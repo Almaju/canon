@@ -336,10 +336,14 @@ impl Planner<'_> {
         let continuing = match staying.as_slice() {
             [one] => one.name.clone(),
             [] => {
-                let taken: Vec<&Variant> = variants
+                let mut taken: Vec<&Variant> = variants
                     .iter()
                     .filter(|v| self.next_takes(next, v))
                     .collect();
+                if taken.len() != 1 {
+                    let is_asked = |v: &&Variant| matches!(&v.name[..], "Ok" | "Some");
+                    taken = variants.iter().filter(is_asked).collect();
+                }
                 match taken.as_slice() {
                     [one] => one.name.clone(),
                     _ => {

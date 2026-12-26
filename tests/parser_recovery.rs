@@ -19,7 +19,7 @@ fn recover(src: &str) -> (canon::ast::Module, Vec<canon::error::CanonError>) {
 /// error, and the well-formed definition between them still parses.
 #[test]
 fn recovers_across_top_level_items() {
-    let src = "Foo = *\n\nBar = String\n\nBaz = +\n";
+    let src = "Foo = *\n\nBar = Text\n\nBaz = +\n";
     let (module, errors) = recover(src);
     assert_eq!(errors.len(), 2, "expected one error per broken definition");
     // The good definition in the middle survived recovery.

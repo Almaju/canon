@@ -1,321 +1,214 @@
-Admitted = Grown
+Actuals & Arm & Formals & Items -> Rearmed
+  Rearmed = Arm(
+    Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    & Patterns = List(
+        Patterns(Arm)
+        & (Pattern -> Pattern
+            Pattern = Number when Pattern = Number
+            Pattern = Pattern(Variant = Retyped(Actuals & Formals & Variant)) when Pattern = Variant
+            Pattern = Quoted when Pattern = Quoted
+          )
+      )
+    & Nothing
+  )
+    when Returned(Arm) = Nothing
+  Rearmed = Arm(
+    Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    & Patterns = List(
+        Patterns(Arm)
+        & (Pattern -> Pattern
+            Pattern = Number when Pattern = Number
+            Pattern = Pattern(Variant = Retyped(Actuals & Formals & Variant)) when Pattern = Variant
+            Pattern = Quoted when Pattern = Quoted
+          )
+      )
+    & Retyped(Actuals & Formals & Type)
+  )
+    when Returned(Arm) = Type
+
+Actuals & Arrow & Formals & Items -> Instance
+  Instance = Arrow(
+    Arrow
+    & Body = List(Body(Arrow) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    & Inputs = Substituted(Actuals & Formals & Types = Inputs(Arrow))
+    & Parameters = List()
+    & Retyped(Actuals & Formals & Type(Arrow))
+  )
+
+Actuals & Call & Formals & Items -> Recalled | Nothing
+  Recalled = Call(
+    Arguments = List(Arguments(Call) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    & Generalized(Actuals & Formals & Items & Type(Call))
+  )
+
+Actuals & Datum & Formals & Items -> Recut
+  Recut = Datum(
+    Object(
+      List(
+        Object
+        & (Member -> Member
+            = Member(Member & Datum = Recut(Actuals & Datum(Member) & Formals & Items))
+          )
+      )
+    )
+  )
+    when Datum = Object
+  Recut = Datum(Array(List(Array & (Datum -> Datum = Recut(Actuals & Datum & Formals & Items)))))
+    when Datum = Array
+  Recut = Datum(Hole = Recast(Actuals & Hole & Formals & Items)) when Datum = Hole
+  Recut = Datum(Keyword) when Datum = Keyword
+  Recut = Datum(Negative = Recast(Actuals & Negative & Formals & Items)) when Datum = Negative
+
+Actuals & Expr & Formals & Items -> Recast
+  Recast = Expr(
+    Operand = Reworded(Actuals & Formals & Items & Operand(Expr))
+    & Steps = List(Steps(Expr) & (Step -> Step = Restepped(Actuals & Formals & Items & Step)))
+  )
+
+Actuals & Formals & Items & Operand -> Reworded
+  Reworded = Operand(
+    Object(
+      List(
+        Object
+        & (Member -> Member
+            = Member(Member & Datum = Recut(Actuals & Datum(Member) & Formals & Items))
+          )
+      )
+    )
+  )
+    when Operand = Object
+  Reworded = Operand(Array(List(Array & (Datum -> Datum = Recut(Actuals & Datum & Formals & Items)))))
+    when Operand = Array
+  Reworded = Operand(Decimal) when Operand = Decimal
+  Reworded = Operand(Instance(Actuals & Arrow & Formals & Items))
+    when Operand = Arrow & Instance(Actuals & Arrow & Formals & Items) = Arrow
+  Reworded = Operand(Markup = Repieced(Actuals & Formals & Items & Pieces = Markup))
+    when Operand = Markup
+  Reworded = Operand(Number) when Operand = Number
+  Reworded = Operand(Quoted) when Operand = Quoted
+  Reworded = Operand(Recalled(Actuals & Call & Formals & Items))
+    when Operand = Call & Recalled(Actuals & Call & Formals & Items) = Call
+  Reworded = Operand(Template = Repieced(Actuals & Formals & Items & Pieces = Template))
+    when Operand = Template
+  Reworded = Operand(Word = Instantiated(Actuals & Formals & Named = Word)) when Operand = Word
+  Reworded = Operand(Word(""))
+    when Operand = Arrow & Instance(Actuals & Arrow & Formals & Items) = Nothing
+  Reworded = Operand(Word(""))
+    when Operand = Call & Recalled(Actuals & Call & Formals & Items) = Nothing
+
+Actuals & Formals & Items & Pieces -> Repieced
+  Repieced = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece(Hole = Recast(Actuals & Hole & Formals & Items)) when Piece = Hole
+        Piece = Words when Piece = Words
+      )
+  )
+
+Actuals & Formals & Items & Step -> Restepped
+  Restepped = Step(
+    Method(
+      Arguments = List(Arguments(Method) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+      & Named(Method)
+    )
+  )
+    when Step = Method
+  Restepped = Step(Field(""))
+    when Step = Call & Recalled(Actuals & Call & Formals & Items) = Nothing
+  Restepped = Step(Field) when Step = Field
+  Restepped = Step(Match(List(Match & (Arm -> Arm = Rearmed(Actuals & Arm & Formals & Items)))))
+    when Step = Match
+  Restepped = Step(Recalled(Actuals & Call & Formals & Items))
+    when Step = Call & Recalled(Actuals & Call & Formals & Items) = Call
+  Restepped = Step(Try) when Step = Try
+
+Actuals & Formals & Items & Type -> Generalized
+  Generalized = Retyped(Actuals & Formals & Type(Exponent(Type) & Named(Type(Typedef)) & Types(Type(Typedef))))
+    when Length(Types(Type)) = 0
+      & Seen(Items & Named(Type)) = Typedef
+      & Length(Types(Type(Typedef))) > 0
+      & Covers(Formals & Types(Type(Typedef))) = True
+  Generalized = Retyped(Actuals & Formals & Type)
+    when Length(Types(Type)) = 0
+      & Seen(Items & Named(Type)) = Typedef
+      & (Length(Types(Type(Typedef))) <= 0 | Covers(Formals & Types(Type(Typedef))) = False)
+  Generalized = Retyped(Actuals & Formals & Type)
+    when Length(Types(Type)) = 0 & Seen(Items & Named(Type)) = Nothing
+  Generalized = Retyped(Actuals & Formals & Type) when Length(Types(Type)) != 0
+
+Admitted = Items
+
+Arrow & Named -> Recovered
+  Recovered = Unified(
+    Actuals = List(Parameters(Arrow) & (Parameter -> Named = ""))
+    & Expecting = Contour(Arrow)
+    & Formals(Arrow)
+    & Gathered = 1
+    & Giving = Actuals(Named)
+  )
 
 Covers = Bool
 
+Cursor & Named & Tally -> Ordinal
+  Ordinal = Ordinal(Cursor = Cursor + 1 & Named & Tally = Tally * 10 + (Byte - 48))
+    when ByteAt(Named & Cursor) = Byte
+  Ordinal = Tally when ByteAt(Named & Cursor) = Nothing
+
+Formals & Types -> Covers
+  Covers = (Length(
+     Filtered(
+       Types
+       & Test = (Type -> Bool = Position(Expected = Named(Type) & Formals & Gathered = 1) = 0)
+     )
+   ) = 0)
+
 Generalized = Type
 
-Grown = Failure + Items
+Inputs & Items & Named -> Present
+  Present = Folded(
+    Items
+    & False
+    & (Bool & Item -> Bool
+        Bool
+          = ((Named(Type(Arrow)) = Named & Spelled(Inputs(Arrow)) = Spelled(Inputs)) | Bool = True)
+          when Item = Arrow
+        Bool = (False = True | Bool = True) when Item = Import
+        Bool = (False = True | Bool = True) when Item = Signature
+        Bool = (False = True | Bool = True) when Item = Typedef
+      )
+  )
 
-Instance = Option<Arrow>
+Inputs -> Spelled
+  Spelled = Folded(Inputs & "" & (Text & Type -> Text = "{Text},{Named(Type)}"))
+
+Instance = Arrow | Nothing
+
+Instance & Items & Named -> Admitted | Failure
+  Admitted = Items(Items then Arrow)
+    when Instance = Arrow & Present(Inputs(Arrow) & Items & Named(Type(Arrow))) = False
+  Failure = "{Named}" when Instance = Nothing
+  Failure = "{Named}: instantiated twice"
+    when Instance = Arrow & Present(Inputs(Arrow) & Items & Named(Type(Arrow))) = True
+
+Items & Named -> Widened | Failure
+  Failure = "{Named}"
+    when At(Items & Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)) = Item
+      & Item = (Import | Signature | Typedef)
+  Failure = "{Named}"
+    when At(Items & Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)) = Nothing
+  Widened = Admitted(Instance(Recovered(Arrow & Named) & Arrow & Formals(Arrow) & Items) & Items & Named)
+    when At(Items & Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)) = Item & Item = Arrow
 
 Ordinal = Int
-
 Present = Bool
-
 Rearmed = Arm
-
-Recalled = Option<Call>
-
+Recalled = Call
 Recast = Expr
-
 Recovered = Actuals
-
 Recut = Datum
-
 Repieced = Pieces
-
 Restepped = Step
-
-Instance * Items * Named => Admitted {
-    Instance -> (
-        * None { Failure(`{Named}`) -> Grown }
-        * Some<Arrow> {
-            Arrow.Inputs -> Present(Items * Arrow.Type.Named) -> (
-                * False { Items -> joined(List(Arrow -> Item)) -> Items -> Grown }
-                * True { Failure(`{Named}: instantiated twice`) -> Grown }
-            )
-        }
-    )
-}
-
-Formals * Types => Covers {
-    Types
-        -> filter(
-            (Type) => Bool { Formals -> Position(Type.Named -> Expected * Gathered(1)) -> eq(0) }
-        )
-        -> length
-        -> eq(0)
-        -> Covers
-}
-
-Actuals * Formals * Items * Type => Generalized {
-    Type.Types -> length -> eq(0) -> (
-        * False { Type -> Retyped(Actuals * Formals) }
-        * True {
-            Items -> Seen(Type.Named) -> (
-                * None { Type -> Retyped(Actuals * Formals) }
-                * Some<Typedef> {
-                    Typedef.Type.Types
-                        -> length
-                        -> gt(0)
-                        -> and(Typedef.Type.Types -> Covers(Formals)) -> (
-                        * False { Type -> Retyped(Actuals * Formals) }
-                        * True {
-                            Type.Exponent
-                                -> Type(Typedef.Type.Named * Typedef.Type.Types)
-                                -> Retyped(Actuals * Formals)
-                        }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Actuals * Arrow * Formals * Items => Instance {
-    Arrow
-        -> Arrow(
-            Arrow.Body
-                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
-                -> Body
-            * Arrow.Inputs
-                -> Types
-                -> Substituted(Actuals * Formals)
-                -> Inputs
-            * List() -> Parameters
-            * Arrow.Type -> Retyped(Actuals * Formals)
-        )
-        -> Some
-}
-
-Cursor * Named * Tally => Ordinal {
-    Named -> byteAt(Cursor) -> (
-        * None { Tally -> Ordinal }
-        * Some<Byte> {
-            Cursor
-                -> sum(1)
-                -> Cursor
-                -> Ordinal(Named * Tally -> product(10) -> sum(Byte -> difference(48)) -> Tally)
-        }
-    )
-}
-
-Inputs * Items * Named => Present {
-    Items
-        -> folded(
-            False()
-            * (Bool * Item) => Bool {
-                Item -> (
-                    * Arrow => Bool {
-                        Arrow.Type.Named
-                            -> eq(Named)
-                            -> and(Arrow.Inputs -> Spelled -> eq(Inputs -> Spelled))
-                    }
-                    * Import => Bool { False() }
-                    * Signature => Bool { False() }
-                    * Typedef => Bool { False() }
-                ) -> or(Bool)
-            }
-        )
-}
-
-Actuals * Arm * Formals * Items => Rearmed {
-    Arm.Body
-        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
-        -> Body
-        -> Arm(
-            Arm.Patterns
-                -> List(
-                    (Pattern) => Pattern {
-                        Pattern -> (
-                            * Number { Number -> Pattern }
-                            * Quoted { Quoted -> Pattern }
-                            * Variant {
-                                Variant
-                                    -> Retyped(Actuals * Formals)
-                                    -> Variant
-                                    -> Pattern
-                            }
-                        )
-                    }
-                )
-                -> Patterns
-            * Arm.Returned -> (
-                * None => Returned { None() }
-                * Some<Type> => Returned { Type -> Retyped(Actuals * Formals) -> Some }
-            )
-        )
-}
-
 Reworded = Operand
-
-Spelled = String
-
+Spelled = Text
 Tally = Int
-
-Widened = Grown
-
-Actuals * Call * Formals * Items => Recalled {
-    Call.Arguments
-        -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
-        -> Arguments
-        -> Call(Call.Type -> Generalized(Actuals * Formals * Items))
-        -> Some
-}
-
-Actuals * Expr * Formals * Items => Recast {
-    Expr.Operand
-        -> Reworded(Actuals * Formals * Items)
-        -> Operand
-        -> Expr(
-            Expr.Steps
-                -> List((Step) => Step { Step -> Restepped(Actuals * Formals * Items) -> Step })
-                -> Steps
-        )
-}
-
-Arrow * Named => Recovered {
-    Arrow.Parameters
-        -> List((Parameter) => Named { "" })
-        -> Actuals
-        -> Unified(
-            Arrow
-                -> Contour
-                -> Expecting
-            * Arrow -> Formals
-            * Gathered(1)
-            * Named
-                -> Actuals
-                -> Giving
-        )
-        -> Recovered
-}
-
-Actuals * Datum * Formals * Items => Recut {
-    Datum -> (
-        * Array {
-            Array
-                -> List((Datum) => Datum { Datum -> Recut(Actuals * Formals * Items) -> Datum })
-                -> Array
-                -> Datum
-        }
-        * Hole { Hole -> Recast(Actuals * Formals * Items) -> Hole -> Datum }
-        * Keyword { Keyword -> Datum }
-        * Negative { Negative -> Recast(Actuals * Formals * Items) -> Negative -> Datum }
-        * Object {
-            Object
-                -> List(
-                    (Member) => Member {
-                        Member -> Member(Member.Datum -> Recut(Actuals * Formals * Items) -> Datum)
-                    }
-                )
-                -> Object
-                -> Datum
-        }
-    )
-}
-
-Actuals * Formals * Items * Pieces => Repieced {
-    Pieces
-        -> List(
-            (Piece) => Piece {
-                Piece -> (
-                    * Hole { Hole -> Recast(Actuals * Formals * Items) -> Hole -> Piece }
-                    * Text { Text -> Piece }
-                )
-            }
-        )
-}
-
-Actuals * Formals * Items * Step => Restepped {
-    Step -> (
-        * Call {
-            Call -> Recalled(Actuals * Formals * Items) -> (
-                * None { Field("") -> Step }
-                * Some<Call> { Call -> Step }
-            )
-        }
-        * Field { Field -> Step }
-        * Match {
-            Match
-                -> List((Arm) => Arm { Arm -> Rearmed(Actuals * Formals * Items) })
-                -> Match
-                -> Step
-        }
-        * Method {
-            Method.Arguments
-                -> List((Expr) => Expr { Expr -> Recast(Actuals * Formals * Items) })
-                -> Arguments
-                -> Method(Method.Named)
-                -> Step
-        }
-        * Try { Try -> Step }
-    )
-}
-
-Actuals * Formals * Items * Operand => Reworded {
-    Operand -> (
-        * Array {
-            Array
-                -> List((Datum) => Datum { Datum -> Recut(Actuals * Formals * Items) -> Datum })
-                -> Array
-                -> Operand
-        }
-        * Arrow {
-            Arrow -> Instance(Actuals * Formals * Items) -> (
-                * None { Word("") -> Operand }
-                * Some<Arrow> { Arrow -> Operand }
-            )
-        }
-        * Call {
-            Call -> Recalled(Actuals * Formals * Items) -> (
-                * None { Word("") -> Operand }
-                * Some<Call> { Call -> Operand }
-            )
-        }
-        * Decimal { Decimal -> Operand }
-        * Markup { Markup -> Pieces -> Repieced(Actuals * Formals * Items) -> Markup -> Operand }
-        * Number { Number -> Operand }
-        * Object {
-            Object
-                -> List(
-                    (Member) => Member {
-                        Member -> Member(Member.Datum -> Recut(Actuals * Formals * Items) -> Datum)
-                    }
-                )
-                -> Object
-                -> Operand
-        }
-        * Quoted { Quoted -> Operand }
-        * Template {
-            Template
-                -> Pieces
-                -> Repieced(Actuals * Formals * Items)
-                -> Template
-                -> Operand
-        }
-        * Word { Actuals -> Instantiated(Formals * Word -> Named) -> Word -> Operand }
-    )
-}
-
-Inputs => Spelled {
-    Inputs -> folded("" * (String * Type) => String { `{String},{Type.Named}` })
-}
-
-Items * Named => Widened {
-    Items -> at(Cursor(2) -> Ordinal(Named -> Stem -> Named * Tally(0))) -> (
-        * None { Failure(`{Named}`) -> Grown }
-        * Some<Item> {
-            Item -> (
-                * Arrow {
-                    Arrow
-                        -> Instance(Arrow -> Recovered(Named) * Arrow -> Formals * Items)
-                        -> Admitted(Items * Named)
-                }
-                * Import { Failure(`{Named}`) -> Grown }
-                * Signature { Failure(`{Named}`) -> Grown }
-                * Typedef { Failure(`{Named}`) -> Grown }
-            )
-        }
-    )
-}
+Widened = Items

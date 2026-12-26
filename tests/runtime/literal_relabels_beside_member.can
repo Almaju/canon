@@ -7,8 +7,8 @@ Floored = Int
 Name = Text
 
 Name -> Ext ! Output
-  ! Ext = Name
   ! new Output = old Output then "constructed"
+  Ext = Name
 
 Run -> 0 ! Output
   ! new Output = old Output then Said(Ext = "x") then Floored(Shift = 3) then Floored(Shift = 4)

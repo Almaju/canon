@@ -1,13 +1,9 @@
-Heft = String
+Heft = Text
 
-Type => Heft {
-    Type.Named -> Stem -> String -> (
-        * "Future" + "Option" + "Result" {
-            Type.Types -> first -> (
-                * None { `{Type.Named -> Stem}` }
-                * Some<Type> { Type -> Heft }
-            )
-        }
-        * String { `{String}` }
-    )
-}
+Type -> Heft
+  Heft = "{Stem(Named(Type))}"
+    when Stem(Named(Type)) = ("Future" | "Option" | "Result") & First(Types(Type)) = Nothing
+  Heft = "{Stem(Named(Type))}"
+    when Stem(Named(Type)) = (Text without ("Future" | "Option" | "Result"))
+  Heft = Heft(First(Types(Type)))
+    when Stem(Named(Type)) = ("Future" | "Option" | "Result") & First(Types(Type)) = Type

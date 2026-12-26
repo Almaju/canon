@@ -5,5 +5,5 @@ Run -> 0 | 1 ! Client & Output
   1 = "no" when Url("https://example.com") = InvalidUrl
 
 Url -> Fastest ! Client
-  ! Fastest = "x"
+  Fastest = "x"
   ! Race(Fetched(Url) & Fetched(Url))

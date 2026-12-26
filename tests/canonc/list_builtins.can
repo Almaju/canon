@@ -1,22 +1,12 @@
 Answer = Int
 
-Numbers = List<Int>
+Nothing -> Answer
+  Answer = Total(Numbers = Reversed(1 then 2 then 3 then 10)) + Length(4 then 5)
 
-Unit => Answer {
-    List(1 * 2 * 3)
-        -> Numbers
-        -> joined(List(10) -> Numbers)
-        -> reverse
-        -> Numbers
-        -> Total
-        -> sum(List(4 * 5) -> length)
-}
+Numbers = List(Int)
+
+Numbers -> Total
+  Total = 0 when First(Numbers) = Nothing
+  Total = Int + Total(Numbers = Skipped(Numbers & 1)) when First(Numbers) = Int
 
 Total = Int
-
-Numbers => Total {
-    Numbers -> first -> (
-        * None { 0 }
-        * Some<Int> { Int -> sum(Numbers -> skip(1) -> Numbers -> Total) }
-    )
-}

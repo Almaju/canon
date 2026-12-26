@@ -1,33 +1,16 @@
 Answer = Int
+Chain = Link | Stop
 
-Chain = Link + Stop
+Chain -> Total
+  Total = 0 when Chain = Stop
+  Total = Length(Head(Link)) + Total(Tail(Link)) when Chain = Link
 
-Head = Text
+Head = Words
+Link = Head & Tail
 
-Link = Head * Tail
-
-Stop = Unit
+Nothing -> Answer
+  Answer = Total(Chain = Link(Head = "de" & Chain = Link(Head = "abc" & Chain = Stop))) + 0
 
 Tail = Chain
-
-Text = String
-
 Total = Int
-
-Unit => Answer {
-    Stop()
-        -> Chain
-        -> Link(Head("abc"))
-        -> Chain
-        -> Link(Head("de"))
-        -> Chain
-        -> Total
-        -> sum(0)
-}
-
-Chain => Total {
-    Chain -> (
-        * Link { Link.Head -> length -> sum(Link.Tail -> Total) }
-        * Stop { 0 }
-    )
-}
+Words = Text

@@ -1,139 +1,93 @@
-Audited = Assembled
+Assembly & Catalog & Items -> Pruned | Failure
+  Pruned = Audited(
+    Assembly
+    & Gathered = 1
+    & Live = Covered(
+        Calls = Callees(Skipped(Bodies(Assembly) & 1))
+        & Laments(Assembly)
+        & Roots(Catalog & Gathered = 1 & Index = 54 & Items)
+      )
+  )
 
-Calls = List<Callees>
+Assembly & Gathered & Live -> Audited | Failure
+  Audited = Assembly(
+    Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live)
+    & Count(Assembly)
+    & Exported(Assembly)
+    & Exports(Assembly)
+    & Functypes(Assembly)
+    & Laments(Assembly)
+  )
+    when At(Laments(Assembly) & Gathered) = Nothing
+  Audited = Audited(Assembly & Gathered = Gathered + 1 & Live)
+    when At(Laments(Assembly) & Gathered) = Text
+      & (Reached(At(Live & Gathered)) = False | Length(Text) <= 0)
+  Failure = Text
+    when At(Laments(Assembly) & Gathered) = Text & Reached(At(Live & Gathered)) = True & Length(Text) > 0
+
+Audited = Assembly
+
+Bodies & Gathered & Live -> Stubbed
+  Stubbed = List() when At(Bodies & Gathered) = Nothing
+  Stubbed = List(3 then 0 then 0 then 11) then Stubbed(Bodies & Gathered = Gathered + 1 & Live)
+    when At(Bodies & Gathered) = Code & Gathered != 1 & Reached(At(Live & Gathered - 1)) = False
+  Stubbed = List(Code) then Stubbed(Bodies & Gathered = Gathered + 1 & Live)
+    when At(Bodies & Gathered) = Code & (Gathered = 1 | Reached(At(Live & Gathered - 1)) = True)
+
+Calls = List(Callees)
+
+Calls & Index & Toured -> Live
+  Live = Folded(
+    Callees
+    & Live = (Taken(Toured & Index - 54) then True then Skipped(Toured & Index - 53))
+    & (Int & Live -> Live = Live(Calls & Index = Int & Toured = Live))
+  )
+    when Index >= 54 & Reached(At(Toured & Index - 53)) = False & At(Calls & Index - 53) = Callees
+  Live = Toured
+    when Index >= 54 & Reached(At(Toured & Index - 53)) = False & At(Calls & Index - 53) = Nothing
+  Live = Toured when Index < 54 | Reached(At(Toured & Index - 53)) = True
+
+Calls & Laments & Roots -> Covered
+  Covered = Folded(
+    Roots
+    & Live = List(Laments & (Text -> Bool = False))
+    & (Int & Live -> Live = Live(Calls & Index = Int & Toured = Live))
+  )
+    when Length(Roots) != 0
+  Covered = List(Laments & (Text -> Bool = True)) when Length(Roots) = 0
+
+Catalog & Gathered & Index & Items -> Roots
+  Roots = Index then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
+    when At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & (Named(Type(Arrow)) = "Answer"
+           | Named(Type(Arrow)) = "Run"
+           | Handles(Arrow) = True
+           | Role(Arrow & Modeled(Catalog & Items)) > 0)
+  Roots = List() then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
+    when At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & Named(Type(Arrow)) != "Answer"
+      & Named(Type(Arrow)) != "Run"
+      & Handles(Arrow) = False
+      & Role(Arrow & Modeled(Catalog & Items)) <= 0
+  Roots = List() when At(Items & Gathered) = Nothing
+  Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
+    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+  Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
+    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
 
 Covered = Live
+Live = List(Bool)
 
-Live = List<Bool>
+Option(Bool) -> Reached
+  Reached = Bool when Option = Bool
+  Reached = False when Option = Nothing
 
-Pruned = Assembled
-
+Pruned = Assembly
 Reached = Bool
-
-Roots = List<Int>
-
+Roots = List(Int)
 Stubbed = Bodies
-
 Toured = Live
-
-Assembly * Gathered * Live => Audited {
-    Assembly.Laments -> at(Gathered) -> (
-        * None {
-            Assembly.Bodies
-                -> Stubbed(Gathered(1) * Live)
-                -> Bodies
-                -> Assembly(
-                    Assembly.Count
-                    * Assembly.Exported
-                    * Assembly.Exports
-                    * Assembly.Functypes
-                    * Assembly.Laments
-                )
-                -> Assembled
-        }
-        * Some<String> {
-            Live -> at(Gathered) -> Reached -> and(String -> length -> gt(0)) -> (
-                * False { Assembly -> Audited(Gathered -> sum(1) -> Gathered * Live) }
-                * True { String -> Failure -> Assembled }
-            )
-        }
-    )
-}
-
-Calls * Laments * Roots => Covered {
-    Roots -> length -> eq(0) -> (
-        * False {
-            Roots
-                -> folded(
-                    Laments
-                        -> List((String) => Bool { False() })
-                        -> Toured
-                        -> Live
-                    * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
-                )
-        }
-        * True { Laments -> List((String) => Bool { True() }) }
-    )
-}
-
-Calls * Index * Toured => Live {
-    Index -> lt(54) -> or(Toured -> at(Index -> difference(53)) -> Reached) -> (
-        * False {
-            Calls -> at(Index -> difference(53)) -> (
-                * None { Toured -> Live }
-                * Some<Callees> {
-                    Callees
-                        -> folded(
-                            Toured
-                                -> take(Index -> difference(54))
-                                -> joined(List(True()))
-                                -> joined(Toured -> skip(Index -> difference(53)))
-                                -> Toured
-                                -> Live
-                            * (Int * Live) => Live { Calls -> Live(Int -> Index * Live -> Toured) }
-                        )
-                }
-            )
-        }
-        * True { Toured -> Live }
-    )
-}
-
-Assembly * Catalog * Items => Pruned {
-    Assembly.Bodies
-        -> skip(1)
-        -> Bodies
-        -> List((Code) => Callees { Code -> Callees })
-        -> Calls
-        -> Covered(Items -> Roots(Catalog * Gathered(1) * Index(54)) * Assembly.Laments)
-        -> Live
-        -> Audited(Assembly * Gathered(1))
-        -> Pruned
-}
-
-(Option<Bool>) => Reached {
-    Option -> (
-        * None { False() }
-        * Some<Bool> { Bool }
-    )
-}
-
-Catalog * Gathered * Index * Items => Roots {
-    Items -> at(Gathered) -> (
-        * None { List() }
-        * Some<Item> {
-            Item -> (
-                * Arrow {
-                    Arrow.Parameters -> length -> eq(0) -> (
-                        * False { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
-                        * True {
-                            Arrow.Type.Named
-                                -> eq("Answer")
-                                -> or(Arrow.Type.Named -> eq("Run"))
-                                -> or(Arrow -> Handles)
-                                -> or(Arrow -> Role(Items -> Modeled(Catalog)) -> gt(0)) -> (
-                                * False => Roots { List() }
-                                * True => Roots { List(Index -> Int) }
-                            ) -> joined(Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index -> sum(1) -> Index))
-                        }
-                    )
-                }
-                * Import { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
-                * Signature { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
-                * Typedef { Items -> Roots(Catalog * Gathered -> sum(1) -> Gathered * Index) }
-            )
-        }
-    )
-}
-
-Bodies * Gathered * Live => Stubbed {
-    Bodies -> at(Gathered) -> (
-        * None { List() }
-        * Some<Code> {
-            Gathered -> eq(1) -> or(Live -> at(Gathered -> difference(1)) -> Reached) -> (
-                * False => Bodies { List(List(3 * 0 * 0 * 11) -> Code) }
-                * True => Bodies { List(Code) }
-            ) -> joined(Bodies -> Stubbed(Gathered -> sum(1) -> Gathered * Live))
-        }
-    )
-}

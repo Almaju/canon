@@ -1,70 +1,38 @@
-Bulk = String
+Bulk = Text
+Fault = Text
+Line = Text
+Marks = List(Int)
 
-Fault = String
+Marks -> Reply | Fault
+  Reply = Words(Marks)
 
-Line = String
+Marks -> Words | Fault
+  Fault = "none" when Length(Marks) = 0
+  Words = List("some") when Length(Marks) != 0
 
-Marks = List<Int>
+Reply = Bulk | Line | Words
 
-Reply = Bulk
-  + Line
-  + Words
+Reply -> Shown
+  Shown = "b" when Reply = Bulk
+  Shown = "l{Line}" when Reply = Line
+  Shown = Json(Words) when Reply = Words
 
-Shown = String
+Result(Line & Fault) -> Shown
+  Shown = Fault when Result = Fault
+  Shown = Shown(Reply = Line) when Result = Line
 
-Words = List<String>
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Reply(Marks = (1 then 2)))
+        then Shown(Reply = Bulk("s"))
+        then Shown(Line(""))
+        then Shown(Line("ab"))
 
-String => Result<Line, Fault> {
-    String -> length -> eq(0) -> (
-        * False { String -> Ok }
-        * True { Fault("empty") -> Err }
-    )
-}
+Shown = Text
 
-Marks => Result<Reply, Fault> {
-    Marks
-        -> Words?
-        -> Reply
-        -> Ok
-}
+Text -> Line | Fault
+  Fault = "empty" when Length(Text) = 0
+  Line = Text when Length(Text) != 0
 
-Reply => Shown {
-    Reply -> (
-        * Bulk { "b" }
-        * Line { `l{Line}` }
-        * Words { Words -> Json -> String -> Shown }
-    )
-}
-
-(Result<Line, Fault>) => Shown {
-    Result -> (
-        * Err<Fault> { Fault -> String -> Shown }
-        * Ok<Line> { Line -> Reply -> Shown }
-    )
-}
-
-Marks => Result<Words, Fault> {
-    Marks -> length -> eq(0) -> (
-        * False { List("some") -> Words -> Ok }
-        * True { Fault("none") -> Err }
-    )
-}
-
-Stdout => Run {
-    List(1 * 2)
-        -> Marks
-        -> Reply?
-        -> Shown
-        -> print(Stdout)
-    Bulk("s")
-        -> Reply
-        -> Shown
-        -> print(Stdout)
-    Line("")
-        -> Shown
-        -> print(Stdout)
-    Line("ab")
-        -> Shown
-        -> print(Stdout)
-    Ok()
-}
+Words = List(Text)

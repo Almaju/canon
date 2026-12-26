@@ -1,29 +1,19 @@
 Actualized = Arms
 
-Actuals * Arms => Actualized {
+Actuals & Arms -> Actualized
+  Actualized = List(
     Arms
-        -> List(
-            (Arm) => Arm {
-                Arm
-                    -> Arm(
-                        Arm.Patterns
-                            -> List(
-                                (Pattern) => Pattern {
-                                    Pattern -> (
-                                        * Number { Number -> Pattern }
-                                        * Quoted { Quoted -> Pattern }
-                                        * Variant {
-                                            Actuals
-                                                -> Fleshed(Variant)
-                                                -> Variant
-                                                -> Pattern
-                                        }
-                                    )
-                                }
-                            )
-                            -> Patterns
-                    )
-            }
-        )
-        -> Actualized
-}
+    & (Arm -> Arm
+        = Arm(
+            Arm
+            & Patterns = List(
+                Patterns(Arm)
+                & (Pattern -> Pattern
+                    Pattern = Number when Pattern = Number
+                    Pattern = Quoted when Pattern = Quoted
+                    Pattern = Variant(Fleshed(Actuals & Variant)) when Pattern = Variant
+                  )
+              )
+          )
+      )
+  )

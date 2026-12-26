@@ -44,29 +44,18 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
     String::from_utf8(out.stdout).expect("utf-8 stdout")
 }
 
-const LINES: &str = "Stdin * Stdout => Run {
-    Stdin -> Read? -> String -> Lines -> sort -> first -> (
-        * None => Unit { \"empty\" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Stdin
-        -> Read?
-        -> String
-        -> Lines
-        -> length
-        -> print(Stdout)
-    Ok()
-}
-";
+const LINES: &str = r#"FirstLine = Text
 
-const LENGTH: &str = "Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> String
-        -> length
-        -> print(Stdout)
-    Ok()
-}
+Read -> FirstLine
+  FirstLine = "empty" when First(Sorted(Lines(Text(Read)))) = Nothing
+  FirstLine = Text when First(Sorted(Lines(Text(Read)))) = Text
+
+Run -> 0 ! Input & Output
+  ! new Output = old Output then FirstLine(Read(Input)) then Length(Lines(Text(Read(Input))))
+"#;
+
+const LENGTH: &str = r"Run -> 0 ! Input & Output
+  ! new Output = old Output then Length(Text(Read(Input)))
 ";
 
 #[test]
@@ -90,34 +79,26 @@ fn empty_stdin_is_the_empty_string() {
     assert_eq!(run_with_stdin("empty", LENGTH, b""), "0\n");
 }
 
-const UPPER: &str = "Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> mapped((String) => String { String -> uppercased })
-        -> String
-        -> print(Stdout)
-    Ok()
-}
+const UPPER: &str = r"Run -> 0 ! Input & Output
+  ! new Output = old Output then Text(Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
 ";
 
-const FIRST_CHUNK: &str = "Stdin * Stdout => Run {
-    Stdin -> Read? -> take(1) -> first -> (
-        * None => Unit { \"none\" -> print(Stdout) }
-        * Some<String> => Unit { String -> print(Stdout) }
-    )
-    Ok()
-}
-";
+const FIRST_CHUNK: &str = r#"FirstChunk = Text
 
-const TOTAL: &str = "Total = Int
+Read -> FirstChunk
+  FirstChunk = "none" when First(Taken(Read & 1)) = Nothing
+  FirstChunk = Text when First(Taken(Read & 1)) = Text
 
-Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> folded(Total(0) * (String * Total) => Total { Total -> sum(String -> length) -> Total })
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Input & Output
+  ! new Output = old Output then FirstChunk(Read(Input))
+"#;
+
+const TOTAL: &str = r"Run -> 0 ! Input & Output
+  ! new Output
+    = old Output
+        then Folded(Read(Input) & Total = 0 & (Text & Total -> Total = Total + Length(Text)))
+
+Total = Int
 ";
 
 #[test]
@@ -140,24 +121,15 @@ fn stdin_folds_over_every_chunk() {
     assert_eq!(run_with_stdin("total", TOTAL, &input), "300000\n");
 }
 
-const PIPE: &str = "Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> Printed(Stdout)?
-    Ok()
-}
+const PIPE: &str = r"Run -> 0 ! Input & Output
+  ! Printed(Read(Input))
 ";
 
-const LOUD_PIPE: &str = "Loud = String
+const LOUD_PIPE: &str = r#"Loud = Text
 
-Stdin * Stdout => Run {
-    Stdin
-        -> Read?
-        -> mapped((String) => Loud { Loud(`{String}!`) })
-        -> Printed(Stdout)?
-    Ok()
-}
-";
+Run -> 0 ! Input & Output
+  ! Printed(Mapped(Read(Input) & (Text -> Loud = "{Text}!")))
+"#;
 
 #[test]
 fn stdin_pumps_to_stdout_a_chunk_at_a_time() {

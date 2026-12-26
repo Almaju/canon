@@ -16,11 +16,3 @@ Text -> EnvironmentVariable | Nothing ! Environment
       )
       & 1
     ) = GetEnvironmentItem
-  ! Nothing
-    when At(
-      Filtered(
-        GetEnvironment(Environment)
-        & Test = (GetEnvironmentItem -> Bool = EnvironmentVariableName(GetEnvironmentItem) = Text)
-      )
-      & 1
-    ) = Nothing

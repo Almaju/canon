@@ -143,8 +143,9 @@ fn main() {
 fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
     let trees = pkg.files.iter().map(|file| {
         let text = fs::read_to_string(&file.abs_path).expect("read a bundled file");
-        let tree = syntax::read(&text, 0, false)
-            .unwrap_or_else(|e| panic!("{}: {e}", file.abs_path.display()));
+        let path = file.abs_path.to_string_lossy();
+        let tree = syntax::read(&text, error::file_id(&path), false)
+            .unwrap_or_else(|e| panic!("{path}: {e}"));
         (file, text, tree)
     });
     let trees: Vec<_> = trees.collect();

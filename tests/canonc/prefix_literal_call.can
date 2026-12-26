@@ -1,11 +1,9 @@
 Answer = Int
 
+Int -> Twice
+  Twice = Int * 2
+
+Nothing -> Answer
+  Answer = Twice(21) + Twice(0)
+
 Twice = Int
-
-Unit => Answer {
-    Twice(21) -> sum(Twice(0))
-}
-
-Int => Twice {
-    Int -> product(2)
-}

@@ -1,16 +1,10 @@
 Answer = Int
-
 Counter = Int
 
+Counter & Step -> Counter
+  Counter = Counter + Step
+
+Nothing -> Answer
+  Answer = Counter(Counter(Counter = 1 & Step = 2) & Step = 3)
+
 Step = Int
-
-Unit => Answer {
-    Counter(1)
-        -> Step(2)
-        -> Step(3)
-        -> Answer
-}
-
-Counter * Step => Counter {
-    Counter -> sum(Step)
-}

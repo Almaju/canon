@@ -1,8 +1,5 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    "b" -> (
-        * "a" { "first" }
-        * String { "other" }
-    )
-}
+Nothing -> Answer
+  Answer = "first" when "b" = "a"
+  Answer = "other" when "b" != "a"

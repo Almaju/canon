@@ -1,32 +1,19 @@
 Answer = Int
+Name = Words
 
-Name = Text
+Nothing -> Answer
+  Answer = Width(Token(Words = "abc")) + Width(Token(Words = "12"))
 
-Number = Text
+Number = Words
+Token = Name | Number
 
-Text = String
-
-Token = Name + Number
+Token -> Width
+  Width = Length(Name) when Token = Name
+  Width = Length(Number) * 100 when Token = Number
 
 Width = Int
+Words = Text
 
-Unit => Answer {
-    Text("abc")
-        -> Token
-        -> Width
-        -> sum(Text("12") -> Token -> Width)
-}
-
-Text => Token {
-    Text -> length -> lt(3) -> (
-        * False { Text -> Name -> Token }
-        * True { Text -> Number -> Token }
-    )
-}
-
-Token => Width {
-    Token -> (
-        * Name { Name -> length }
-        * Number { Number -> length -> product(100) }
-    )
-}
+Words -> Token
+  Token = Name(Words) when Length(Words) >= 3
+  Token = Number(Words) when Length(Words) < 3

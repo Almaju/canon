@@ -1,25 +1,14 @@
-Bag = List<Int>
+Bag = List(Int)
+
+Bag & Grow -> Bag
+  Bag = Grow then Bag
+
+Bag -> Total
+  Total = Folded(Bag & Total = 0 & (Int & Total -> Total = Total + Int))
 
 Grow = Int
 
+Run -> 0 ! Output
+  ! new Output = old Output then Total(Bag(Bag = List(1) & Grow = 2))
+
 Total = Int
-
-Bag * Grow => Bag {
-    List(Grow)
-        -> joined(Bag)
-        -> List
-}
-
-Bag => Total {
-    Bag -> folded(Total(0) * (Int * Total) => Total { Total -> sum(Int) })
-}
-
-Stdout => Run {
-    List(1)
-        -> Bag
-        -> Grow(2)
-        -> Total
-        -> String
-        -> print(Stdout)
-    Ok()
-}

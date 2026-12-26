@@ -86,9 +86,15 @@ fn install_emits_one_file_per_interface() {
     // Each function is a string-anchored anonymous constructor over a
     // minted result newtype, its body naming the WIT fragment verbatim.
     assert!(content.contains("Now = Instant"));
-    assert!(content.contains("MonotonicClock => Now {\n    \"now\"\n}"));
+    assert!(content.contains(
+        r#"MonotonicClock -> Now
+  "now""#
+    ));
     assert!(content.contains("GetResolution = Duration"));
-    assert!(content.contains("MonotonicClock => GetResolution {\n    \"get-resolution\"\n}"));
+    assert!(content.contains(
+        r#"MonotonicClock -> GetResolution
+  "get-resolution""#
+    ));
 
     // The index sidecar should map this file to the correct URN.
     let index_content = fs::read_to_string(&expected_index).expect("read index");
@@ -205,7 +211,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "main = () => Unit {\n    Spin() -> print(Stdout)\n}\n",
+        "Run -> 0 ! Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -236,7 +242,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "main = () => Unit {\n    Spin() -> print(Stdout)\n}\n",
+        "Run -> 0 ! Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -312,7 +318,7 @@ fn ensure_installed_no_project_when_outside_any_project() {
     // project (e.g. our own `tests/runtime/` fixtures).
     let root = tmpdir("ensure_no_project");
     let loose = root.join("loose.can");
-    fs::write(&loose, "main = () => Unit { Unit() }\n").unwrap();
+    fs::write(&loose, "Run -> 0\n").unwrap();
 
     let outcome = install::ensure_installed(&loose).expect("ensure_installed should not fail");
     assert!(

@@ -1,8 +1,5 @@
 Answer = Int
 
-Unit => Answer {
-    "abc" -> byteAt(4) -> (
-        * None { 7 }
-        * Some<Byte> { Byte }
-    )
-}
+Nothing -> Answer
+  Answer = 7 when ByteAt("abc" & 4) = Nothing
+  Answer = Byte when ByteAt("abc" & 4) = Byte

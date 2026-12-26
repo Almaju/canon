@@ -2,24 +2,18 @@
 //!
 //! Each test feeds a `.wit` fixture from `tests/fixtures/wit/` through
 //! `canon::bindgen::generate_from_path` and asserts on the produced
-//! Canon source. The source is then re-parsed via the Canon lexer +
-//! parser to make sure it's syntactically valid.
+//! Canon source. The source is then formatted, to make sure it is valid
+//! and canonical.
 
 use std::path::Path;
 
 use canon::bindgen;
-use canon::lexer::Scanner;
-use canon::parser::Parser;
+use canon::syntax;
 
+/// The generated source reads, and is written as the formatter would.
 fn parse_canon(source: &str) {
-    let mut scanner = Scanner::new(source);
-    let tokens = scanner
-        .scan_tokens()
-        .expect("generated source should lex cleanly");
-    let mut parser = Parser::new(tokens);
-    parser
-        .parse()
-        .expect("generated source should parse cleanly");
+    let formatted = syntax::format(source).expect("generated source should parse cleanly");
+    assert_eq!(source, formatted);
 }
 
 #[test]
@@ -56,17 +50,15 @@ fn monotonic_clock_roundtrip() {
     // minted result newtype (`now -> instant` mints `Now = Instant`),
     // whose body names the WIT fragment verbatim.
     assert!(f.content.contains("Now = Instant"));
-    assert!(f
-        .content
-        .contains("MonotonicClock => Now {\n    \"now\"\n}"));
+    assert!(f.content.contains("MonotonicClock -> Now\n  \"now\"\n"));
     assert!(f.content.contains("GetResolution = Duration"));
     assert!(f
         .content
-        .contains("MonotonicClock => GetResolution {\n    \"get-resolution\"\n}"));
+        .contains("MonotonicClock -> GetResolution\n  \"get-resolution\"\n"));
 
     // Alphabetical ordering by constructed type: GetResolution < Now.
-    let g = f.content.find("MonotonicClock => GetResolution").unwrap();
-    let n = f.content.find("MonotonicClock => Now").unwrap();
+    let g = f.content.find("MonotonicClock -> GetResolution").unwrap();
+    let n = f.content.find("MonotonicClock -> Now").unwrap();
     assert!(g < n, "constructors should be alphabetical");
 
     parse_canon(&f.content);
@@ -86,15 +78,15 @@ fn resources_bind_with_the_handle_as_an_input() {
     for binding in [
         "Counter = Handle",
         "Gauge = Handle",
-        "Unit => Counter {\n    \"[constructor]counter\"\n}",
+        "Nothing -> Counter\n  \"[constructor]counter\"\n",
         "Current = Int",
-        "Counter => Current {\n    \"[method]counter.current\"\n}",
-        "Increment = Unit",
-        "Counter => Increment {\n    \"[method]counter.increment\"\n}",
+        "Counter -> Current\n  \"[method]counter.current\"\n",
+        "Increment = Nothing",
+        "Counter -> Increment\n  \"[method]counter.increment\"\n",
         "Zero = Counter",
-        "Unit => Zero {\n    \"[static]counter.zero\"\n}",
-        "(Handles * Gauge) => Consume {\n    \"consume\"\n}",
-        "Handles => Tick {\n    \"tick\"\n}",
+        "Nothing -> Zero\n  \"[static]counter.zero\"\n",
+        "Gauge -> Consume ! Handles\n  \"consume\"\n",
+        "Handles -> Tick\n  \"tick\"\n",
     ] {
         assert!(
             f.content.contains(binding),
@@ -131,7 +123,9 @@ fn kitchen_sink_roundtrip() {
     // A record, enum, variant or flags type is a module of its own,
     // declared with its parts — named as the WIT names them — in its
     // folder, and imported where it is used.
-    assert!(f.content.contains("Color <- demo.sink.kitchen-sink.color"));
+    assert!(f
+        .content
+        .contains("Color from demo.sink.kitchen-sink.color"));
     let parts = |rel: &str, decls: &[&str]| {
         let t = file(rel);
         for decl in decls {
@@ -143,47 +137,38 @@ fn kitchen_sink_roundtrip() {
     // types (Canon's "alphabetical-distinct" rule).
     parts(
         "point/main.can",
-        &["Point = X * Y", "X = Float", "Y = Float"],
+        &["Point = X & Y", "X = Float", "Y = Float"],
     );
-    // Enums: zero-data unions.
-    parts(
-        "color/main.can",
-        &["Color = Blue + Green + Red", "Blue = Unit"],
-    );
-    // Variants: data-carrying arms are newtypes of their payload, the
-    // others `Unit`.
+    // Enums: choices whose cases carry nothing.
+    parts("color/main.can", &["Color = Blue | Green | Red"]);
+    // Variants: data-carrying arms are newtypes of their payload.
     parts(
         "shape/main.can",
         &[
-            "Shape = Circle + Empty + Rectangle",
+            "Shape = Circle | Empty | Rectangle",
             "Circle = Float",
-            "Empty = Unit",
             "Rectangle = Point",
         ],
     );
     // Flags: a product of Bool newtypes.
     parts(
         "style/main.can",
-        &["Style = Bold * Italic * Underline", "Bold = Bool"],
+        &["Style = Bold & Italic & Underline", "Bold = Bool"],
     );
 
     // Pure alias.
-    assert!(f.content.contains("ColorList = List<Color>"));
+    assert!(f.content.contains("ColorList = List(Color)"));
 
-    // Tuple of identical types collapses to the `T^N` repeat form
-    // (rather than `Float * Float * Float`, which would violate the
-    // distinct-types rule on products).
+    // The values of a tuple of one type are told apart by their place.
     assert!(
-        f.content.contains("Triple = Float^3"),
-        "tuple of identical types should emit `Float^3`:\n{}",
+        f.content.contains("Triple = Float 1 & Float 2 & Float 3"),
+        "a tuple of one type numbers its values:\n{}",
         f.content
     );
 
     // A function with no parameters takes only its interface's capability.
-    assert!(f.content.contains("Reset = Unit"));
-    assert!(f
-        .content
-        .contains("KitchenSink => Reset {\n    \"reset\"\n}"));
+    assert!(f.content.contains("Reset = Nothing"));
+    assert!(f.content.contains("KitchenSink -> Reset\n  \"reset\"\n"));
 
     parse_canon(&f.content);
 }
@@ -198,25 +183,24 @@ fn wasi_scalar_payload_returns_are_emitted() {
     let f = &files[0];
 
     // Narrow list element (`list<u8>`) — the `get-random-bytes` shape.
-    assert!(f.content.contains("ReadBytes = List<Int>"));
+    assert!(f.content.contains("ReadBytes = List(Int)"));
     assert!(f
         .content
-        .contains("(Shapes * Int) => ReadBytes {\n    \"read-bytes\"\n}"));
+        .contains("Int -> ReadBytes ! Shapes\n  \"read-bytes\"\n"));
     // Wide list element.
-    assert!(f.content.contains("ReadWords = List<Int>"));
+    assert!(f.content.contains("ReadWords = List(Int)"));
     // Scalar option payloads, wide and narrow.
-    assert!(f.content.contains("PeekValue = Option<Int>"));
-    assert!(f.content.contains("PeekFlag = Option<Int>"));
+    assert!(f.content.contains("PeekValue = Int | Nothing"));
+    assert!(f.content.contains("PeekFlag = Int | Nothing"));
 
-    assert!(f.content.contains("ReadPairs = List<Pair>"));
-    assert!(f.content.contains("PeekPair = Option<Pair>"));
+    assert!(f.content.contains("ReadPairs = List(Pair)"));
+    assert!(f.content.contains("PeekPair = Nothing | Pair"));
 
-    // Bare `result` returns are emitted (the mint aliases the absent ok
-    // payload as `Unit`, so the constructor still returns a `Result`).
-    assert!(f.content.contains("SyncAll = Unit"));
+    // A bare `result` refuses without a word: its answer may be missing.
+    assert!(f.content.contains("SyncAll = Nothing"));
     assert!(f
         .content
-        .contains("Shapes => Result<SyncAll, Unit> {\n    \"sync-all\"\n}"));
+        .contains("Shapes -> SyncAll | Nothing\n  \"sync-all\"\n"));
 
     parse_canon(&f.content);
 }

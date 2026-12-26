@@ -1,10 +1,8 @@
 Attempt = (Nothing -> Int | Text)
 
 Attempt & Factor -> Attempted | Text ! MonotonicClock
-  ! Attempted = Int * Factor when Attempt() = Int
-  ! Slept(Duration = 1) when Attempt() = Int
-  ! Slept(Duration = 1) when Attempt() = Text
-  ! Text when Attempt() = Text
+  ! Slept(Duration = 1)
+  Attempted = Int * Factor when Attempt() = Int
 
 Attempted = Int
 Factor = Int

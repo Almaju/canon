@@ -1,0 +1,45 @@
+Broken = Text
+
+Int -> Middle | Broken | Missing | Odd
+  Broken = "ten" when Int = 10
+  Middle = Loud() when Int = 12
+  Middle = Quiet() + Int when Int < 10
+  Missing = Nothing when Int = 11
+  Odd = Int when Int > 12
+
+Int -> Outer | Broken | Missing | Odd | Other
+  Other = Nothing when Int = 0
+  Outer = Middle(Int) when Int != 0
+
+Int -> Shown
+  Shown = "broken {Broken}" when Outer(Int) = Broken
+  Shown = "missing" when Outer(Int) = Missing
+  Shown = "odd {Odd}" when Outer(Int) = Odd
+  Shown = "other" when Outer(Int) = Other
+  Shown = "{Outer}" when Outer(Int) = Outer
+
+Loud = Int
+Middle = Int
+Missing = Nothing
+
+Nothing -> Loud | Missing
+  Missing = Nothing
+
+Nothing -> Quiet | Broken
+  Quiet = 7
+
+Odd = Int
+Outer = Int
+Quiet = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(0)
+        then Shown(1)
+        then Shown(10)
+        then Shown(11)
+        then Shown(12)
+        then Shown(13)
+
+Shown = Text

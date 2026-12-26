@@ -1,0 +1,255 @@
+ArgumentsAt = Arguments & Cursor
+
+ArgumentsAt & Named -> StepAt | Failure
+  StepAt = StepAt(Cursor(ArgumentsAt) & Step = Method(Arguments(ArgumentsAt) & Named))
+
+ArgumentsAt & Type -> CallAt | Failure
+  CallAt = CallAt(Call(Arguments(ArgumentsAt) & Type) & Cursor(ArgumentsAt))
+
+Arm & Source & Start -> ArmAt | Failure
+  ArmAt = ArmAt(Arm(Arm & Body(BodyAt)) & Cursor(BodyAt))
+    when Past(Cursor = Start & Source & Wanted = "{{") = Past & BodyAt(Cursor = Past & Source) = BodyAt
+
+ArmAt = Arm & Cursor
+
+ArmAt & Source -> ArmsAt | Failure
+  ArmsAt = ArmsAt(Arms = (Arm(ArmAt) then Arms(ArmsAt)) & Cursor(ArmsAt))
+    when ArmsAt(Cursor(ArmAt) & Source) = ArmsAt
+
+ArmsAt = Arms & Cursor
+
+ArmsAt -> StepAt | Failure
+  StepAt = StepAt(Cursor(ArmsAt) & Step(Match = Arms(ArmsAt)))
+
+ArrowAt -> OperandAt | Failure
+  OperandAt = OperandAt(Cursor(ArrowAt) & Operand = Arrow(ArrowAt))
+
+BodyAt = Body & Cursor
+CallAt = Call & Cursor
+
+CallAt -> OperandAt | Failure
+  OperandAt = OperandAt(Cursor(CallAt) & Operand = Call(CallAt))
+
+CallAt -> StepAt | Failure
+  StepAt = StepAt(Cursor(CallAt) & Step = Call(CallAt))
+
+Cursor & Source -> ArgumentsAt | Failure
+  ArgumentsAt = ArgumentsAt(Arguments = List() & Cursor = Next(Cursor & Source))
+    when Spelled(Cursor & Source) = ")"
+  ArgumentsAt = ArgumentsAt(ExprAt(Cursor & Source) & Source) when Spelled(Cursor & Source) != ")"
+
+Cursor & Source -> ArmAt | Failure
+  ArmAt = ArmAt(PatternsAt(Cursor & Source) & Source)
+
+Cursor & Source -> ArmsAt | Failure
+  ArmsAt = ArmsAt(ArmAt(Cursor = Next(Cursor & Source) & Source) & Source)
+    when Spelled(Cursor & Source) = "*"
+  ArmsAt = ArmsAt(Arms = List() & Cursor = Next(Cursor & Source))
+    when Spelled(Cursor & Source) = ")"
+  Failure = Failure(Cursor & Source & Wanted = "* or )")
+    when Spelled(Cursor & Source) = (Text without (")" | "*"))
+
+Cursor & Source -> BodyAt | Failure
+  BodyAt = BodyAt(Body = List() & Cursor = Next(Cursor & Source))
+    when Spelled(Cursor & Source) = "}}"
+  BodyAt = BodyAt(ExprAt(Cursor & Source) & Source)
+    when Spelled(Cursor & Source) = (Text without ("" | "}}"))
+  Failure = Failure(Cursor & Source & Wanted = "}}") when Spelled(Cursor & Source) = ""
+
+Cursor & Source -> CallAt | Failure
+  CallAt = CallAt(ArgumentsAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) & Type(TypeAt))
+    when TypeAt(Cursor & Source) = TypeAt & Glued(Cursor(TypeAt) & Source) = "("
+  CallAt = CallAt(Call(Arguments = List() & Type(TypeAt)) & Cursor(TypeAt))
+    when TypeAt(Cursor & Source) = TypeAt & Glued(Cursor(TypeAt) & Source) != "("
+
+Cursor & Source -> Escaped
+  Escaped = (Byte = 123) when ByteAt(Source & Cursor + 1) = Byte
+  Escaped = False when ByteAt(Source & Cursor + 1) = Nothing
+
+Cursor & Source -> ExprAt | Failure
+  ExprAt = ExprAt(OperandAt(Cursor & Source) & Source)
+
+Cursor & Source -> OperandAt | Failure
+  Failure
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = Punct
+      & Punct = "`"
+      & PiecesAt(Cursor(Lexeme) & Source) = Failure
+  Failure = Failure(Cursor & Source & Wanted = "an operand")
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = Punct
+      & Punct = (Text without ("(" | "<" | "[" | "`" | "{{"))
+  Failure = Failure(Cursor & Source & Wanted = "an operand")
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = End
+  Failure = Unexpected when Lexed(Offset = Cursor & Source) = Unexpected
+  OperandAt = ArrowAt(Cursor & Parameters = List() & Source)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = "("
+  OperandAt = CallAt(Cursor & Source)
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = Word
+      & Glued(Cursor(Lexeme) & Source) = ("(" | "<")
+  OperandAt = DatumAt(Cursor & Source)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = ("[" | "{{")
+  OperandAt = MarkupAt(Cursor = Start(Cursor & Source) & Depth = 0 & Quote = 0 & Source & Tagged = 0)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Punct & Punct = "<"
+  OperandAt = OperandAt(Cursor(Lexeme) & Operand = Decimal)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Decimal
+  OperandAt = OperandAt(Cursor(Lexeme) & Operand = Number)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Number
+  OperandAt = OperandAt(Cursor(Lexeme) & Operand = Quoted)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Quoted
+  OperandAt = OperandAt(Cursor(Lexeme) & Operand = Word)
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = Word
+      & Glued(Cursor(Lexeme) & Source) = (Text without ("(" | "<"))
+  OperandAt = OperandAt(Cursor(PiecesAt) & Operand(Template = Pieces(PiecesAt)))
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = Punct
+      & Punct = "`"
+      & PiecesAt(Cursor(Lexeme) & Source) = PiecesAt
+
+Cursor & Source -> PatternAt | Failure
+  Failure = Failure(Cursor & Source & Wanted = "a pattern")
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = (Decimal | End | Punct)
+  Failure = Unexpected when Lexed(Offset = Cursor & Source) = Unexpected
+  PatternAt = PatternAt(Cursor(Lexeme) & Pattern = Number)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Number
+  PatternAt = PatternAt(Cursor(Lexeme) & Pattern = Quoted)
+    when Lexed(Offset = Cursor & Source) = Lexeme & Token(Lexeme) = Quoted
+  PatternAt = PatternAt(Cursor(TypeAt) & Pattern(Variant = Type(TypeAt)))
+    when Lexed(Offset = Cursor & Source) = Lexeme
+      & Token(Lexeme) = Word
+      & TypeAt(Cursor & Source) = TypeAt
+
+Cursor & Source -> PatternsAt | Failure
+  PatternsAt = PatternsAt(PatternAt(Cursor & Source) & Source)
+
+Cursor & Source -> PiecesAt | Failure
+  Failure = Failure(Cursor & Source & Wanted = "`") when ByteAt(Source & Cursor) = Nothing
+  PiecesAt = PiecesAt(Cursor = Cursor + 1 & Pieces = List())
+    when ByteAt(Source & Cursor) = Byte & Byte = 96
+  PiecesAt = PiecesAt(ExprAt(Cursor = Cursor + 1 & Source) & Source)
+    when ByteAt(Source & Cursor) = Byte & Byte = 123 & Escaped(Cursor & Source) = False
+  PiecesAt = PiecesAt(Plain(Cursor & Source) & Source & Start = Cursor)
+    when ByteAt(Source & Cursor) = Byte & Byte = (Int without (96 | 123))
+  PiecesAt = PiecesAt(Plain(Cursor & Source) & Source & Start = Cursor)
+    when ByteAt(Source & Cursor) = Byte & Byte = 123 & Escaped(Cursor & Source) = True
+
+Cursor & Source -> Plain
+  Plain = Cursor when ByteAt(Source & Cursor) = Byte & Byte = 123 & Escaped(Cursor & Source) = False
+  Plain = Cursor when ByteAt(Source & Cursor) = Byte & Byte = 96
+  Plain = Cursor when ByteAt(Source & Cursor) = Nothing
+  Plain = Plain(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & Byte = (Int without (92 | 96 | 123))
+  Plain = Plain(Cursor = Cursor + 2 & Source)
+    when ByteAt(Source & Cursor) = Byte & Byte = 123 & Escaped(Cursor & Source) = True
+  Plain = Plain(Cursor = Cursor + 2 & Source) when ByteAt(Source & Cursor) = Byte & Byte = 92
+
+Cursor & Source -> StepAt | Failure
+  Failure = Failure(Cursor & Source & Wanted = "a step")
+    when Spelled(Cursor & Source) = (Text without ("->" | "." | "?"))
+  StepAt = ArmsAt(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source)
+    when Spelled(Cursor & Source) = "->" & Spelled(Cursor = Next(Cursor & Source) & Source) = "("
+  StepAt = CallAt(Cursor = Next(Cursor & Source) & Source)
+    when Spelled(Cursor & Source) = "->" & Spelled(Cursor = Next(Cursor & Source) & Source) != "("
+  StepAt = StepAt(
+    ArgumentsAt(
+      Cursor = Next(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source)
+      & Source
+    )
+    & Named = Spelled(Cursor = Next(Cursor & Source) & Source)
+  )
+    when Spelled(Cursor & Source) = "."
+      & Glued(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source) = "("
+  StepAt = StepAt(
+    Cursor = Next(Cursor = Next(Cursor & Source) & Source)
+    & Step(Field = Spelled(Cursor = Next(Cursor & Source) & Source))
+  )
+    when Spelled(Cursor & Source) = "."
+      & Glued(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source) != "("
+  StepAt = StepAt(Cursor = Next(Cursor & Source) & Step = Try) when Spelled(Cursor & Source) = "?"
+
+Cursor & Source -> StepsAt | Failure
+  StepsAt = StepsAt(Cursor & Steps = List())
+    when Spelled(Cursor & Source) = (Text without ("->" | "." | "?"))
+  StepsAt = StepsAt(StepAt(Cursor & Source) & Source)
+    when Spelled(Cursor & Source) = ("->" | "." | "?")
+
+DatumAt -> OperandAt | Failure
+  Failure = Failure(Cursor(DatumAt) & Source = "" & Wanted = "[ or {{")
+    when Datum(DatumAt) = (Hole | Keyword | Negative)
+  OperandAt = OperandAt(Cursor(DatumAt) & Operand = Array) when Datum(DatumAt) = Array
+  OperandAt = OperandAt(Cursor(DatumAt) & Operand = Object) when Datum(DatumAt) = Object
+
+Escaped = Bool
+ExprAt = Cursor & Expr
+
+ExprAt & Source -> ArgumentsAt | Failure
+  ArgumentsAt = ArgumentsAt(Arguments = (Expr(ExprAt) then Arguments(ArgumentsAt)) & Cursor(ArgumentsAt))
+    when Spelled(Cursor(ExprAt) & Source) = "*"
+      & ArgumentsAt(Cursor = Next(Cursor(ExprAt) & Source) & Source) = ArgumentsAt
+  ArgumentsAt = ArgumentsAt(Arguments = List(Expr(ExprAt)) & Cursor = Next(Cursor(ExprAt) & Source))
+    when Spelled(Cursor(ExprAt) & Source) = ")"
+  Failure = Failure(Cursor(ExprAt) & Source & Wanted = "* or )")
+    when Spelled(Cursor(ExprAt) & Source) = (Text without (")" | "*"))
+
+ExprAt & Source -> BodyAt | Failure
+  BodyAt = BodyAt(Body = (Expr(ExprAt) then Body(BodyAt)) & Cursor(BodyAt))
+    when BodyAt(Cursor(ExprAt) & Source) = BodyAt
+
+ExprAt & Source -> PiecesAt | Failure
+  PiecesAt = PiecesAt(Cursor(PiecesAt) & Pieces = (Piece(Hole = Expr(ExprAt)) then Pieces(PiecesAt)))
+    when Past(Cursor(ExprAt) & Source & Wanted = "}}") = Past
+      & PiecesAt(Cursor = Past & Source) = PiecesAt
+
+MarkupAt -> OperandAt | Failure
+  OperandAt = OperandAt(Cursor(MarkupAt) & Operand(Markup = Pieces(MarkupAt)))
+
+OperandAt = Cursor & Operand
+
+OperandAt & Source -> ExprAt | Failure
+  ExprAt = ExprAt(Cursor(StepsAt) & Expr(Operand(OperandAt) & Steps(StepsAt)))
+    when StepsAt(Cursor(OperandAt) & Source) = StepsAt
+
+PatternAt = Cursor & Pattern
+
+PatternAt & Source -> PatternsAt | Failure
+  PatternsAt = PatternsAt(Cursor(PatternAt) & Patterns = List(Pattern(PatternAt)))
+    when Spelled(Cursor(PatternAt) & Source) != "+"
+  PatternsAt = PatternsAt(Cursor(PatternsAt) & Patterns = (Pattern(PatternAt) then Patterns(PatternsAt)))
+    when Spelled(Cursor(PatternAt) & Source) = "+"
+      & PatternsAt(Cursor = Next(Cursor(PatternAt) & Source) & Source) = PatternsAt
+
+PatternsAt = Cursor & Patterns
+
+PatternsAt & Source -> ArmAt | Failure
+  ArmAt = ArmAt(
+    Arm(Body = List() & Patterns(PatternsAt) & Returned = Nothing)
+    & Source
+    & Start = Cursor(PatternsAt)
+  )
+    when Spelled(Cursor(PatternsAt) & Source) != "=>"
+  ArmAt = ArmAt(
+    Arm(Body = List() & Patterns(PatternsAt) & Returned = Type(TypeAt))
+    & Source
+    & Start = Cursor(TypeAt)
+  )
+    when Spelled(Cursor(PatternsAt) & Source) = "=>"
+      & TypeAt(Cursor = Next(Cursor(PatternsAt) & Source) & Source) = TypeAt
+
+PiecesAt = Cursor & Pieces
+Plain = Int
+
+Plain & Source & Start -> PiecesAt | Failure
+  PiecesAt = PiecesAt(
+    Cursor(PiecesAt)
+    & Pieces = (Words(Substring(Source & From = Start & To = Plain - 1)) then Pieces(PiecesAt))
+  )
+    when PiecesAt(Cursor = Plain & Source) = PiecesAt
+
+Source & StepAt -> StepsAt | Failure
+  StepsAt = StepsAt(Cursor(StepsAt) & Steps = (Step(StepAt) then Steps(StepsAt)))
+    when StepsAt(Cursor(StepAt) & Source) = StepsAt
+
+StepAt = Cursor & Step
+StepsAt = Cursor & Steps

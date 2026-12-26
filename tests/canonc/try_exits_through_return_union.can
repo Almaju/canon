@@ -1,42 +1,21 @@
 Answer = Int
+Failure = Text
 
-Checked = Failure + Small
-
-Failure = String
-
-Parsed = Failure + Total
+Nothing -> Answer
+  Answer = Told(Value = 4) + Told(Value = 12) * 100
 
 Small = Int
-
+Told = Int
 Total = Int
-
 Value = Int
 
-Parsed => Answer {
-    Parsed -> (
-        * Failure { Failure -> length }
-        * Total { Total }
-    )
-}
+Value -> Small | Failure
+  Failure = "too big" when Value > 9
+  Small = Value when Value <= 9
 
-Unit => Answer {
-    Value(4)
-        -> Parsed
-        -> Answer
-        -> sum(Value(12) -> Parsed -> Answer -> product(100))
-}
+Value -> Told
+  Told = Length(Failure) when Total(Value) = Failure
+  Told = Total when Total(Value) = Total
 
-Value => Checked {
-    Value -> gt(9) -> (
-        * False { Value -> Small -> Checked }
-        * True { Failure("too big") -> Checked }
-    )
-}
-
-Value => Parsed {
-    Value
-        -> Checked?
-        -> product(2)
-        -> Total
-        -> Parsed
-}
+Value -> Total | Failure
+  Total = Small(Value) * 2

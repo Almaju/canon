@@ -32,7 +32,7 @@ pub fn generate(loaded: &LoadResult) -> Option<Vec<u8>> {
         .validate(true)
         .module(&core)
         .and_then(|e| e.encode())
-        .map_err(|e|        .ok()
+        .ok()
 }
 
 /// Whether `canonc` lowers every binding the program reaches: the

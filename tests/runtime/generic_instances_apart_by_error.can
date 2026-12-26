@@ -2,7 +2,6 @@ Again(T) = T
 
 Bool & Try(T & E) -> Again(T) | E
   Again = T when Try() = T
-  E when Try() = E
 
 ErrA = Text
 ErrB = Int

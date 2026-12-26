@@ -1,42 +1,104 @@
+Catalog & Items & Named -> Rooted
+  Rooted = "Bool" when Stem(Named) = "Bool"
+  Rooted = "Byte" when Stem(Named) = "Byte"
+  Rooted = "Float" when Stem(Named) = "Float"
+  Rooted = "Int" when Stem(Named) = ("Handle" | "Int")
+  Rooted = "List" when Stem(Named) = "List"
+  Rooted = "Product"
+    when Stem(Named)
+        = (Text
+              without ("Bool"
+                         | "Byte"
+                         | "Float"
+                         | "Handle"
+                         | "Int"
+                         | "List"
+                         | "Option"
+                         | "String"
+                         | "Unit"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) != 1
+  Rooted = "Product"
+    when Stem(Named)
+        = (Text
+              without ("Bool"
+                         | "Byte"
+                         | "Float"
+                         | "Handle"
+                         | "Int"
+                         | "List"
+                         | "Option"
+                         | "String"
+                         | "Unit"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) != 1
+  Rooted = "String" when Stem(Named) = "String"
+  Rooted = "Union"
+    when Stem(Named)
+        = (Text
+              without ("Bool"
+                         | "Byte"
+                         | "Float"
+                         | "Handle"
+                         | "Int"
+                         | "List"
+                         | "Option"
+                         | "String"
+                         | "Unit"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Variants
+  Rooted = "Union" when Stem(Named) = "Option"
+  Rooted = "Unit" when Stem(Named) = "Unit"
+  Rooted = "Unknown"
+    when Stem(Named)
+        = (Text
+              without ("Bool"
+                         | "Byte"
+                         | "Float"
+                         | "Handle"
+                         | "Int"
+                         | "List"
+                         | "Option"
+                         | "String"
+                         | "Unit"))
+      & Declared(Catalog & Items & Named) = Nothing
+  Rooted = "Unknown"
+    when Stem(Named)
+        = (Text
+              without ("Bool"
+                         | "Byte"
+                         | "Float"
+                         | "Handle"
+                         | "Int"
+                         | "List"
+                         | "Option"
+                         | "String"
+                         | "Unit"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Nothing
+  Rooted = Rooted(Catalog & Items & Named(Type))
+    when Stem(Named)
+        = (Text
+              without ("Bool"
+                         | "Byte"
+                         | "Float"
+                         | "Handle"
+                         | "Int"
+                         | "List"
+                         | "Option"
+                         | "String"
+                         | "Unit"))
+      & Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) = 1
+
 Gathered = Int
-
-Rooted = String
-
-Catalog * Items * Named => Rooted {
-    Named -> Stem -> (
-        * "Bool" { "Bool" }
-        * "Byte" { "Byte" }
-        * "Float" { "Float" }
-        * "Int" { "Int" }
-        * "List" { "List" }
-        * "Option" { "Union" }
-        * "String" { "String" }
-        * "Unit" { "Unit" }
-        * String {
-            Items -> Declared(Catalog * Named) -> (
-                * None { "Unknown" }
-                * Some<Typedef> {
-                    Typedef.Shape -> (
-                        * Factors {
-                            Factors -> length -> eq(1) -> (
-                                * False { "Product" }
-                                * True {
-                                    Factors -> first -> (
-                                        * None { "Unknown" }
-                                        * Some<Type> {
-                                            Type.Exponent -> eq(1) -> (
-                                                * False { "Product" }
-                                                * True { Items -> Rooted(Catalog * Type.Named) }
-                                            )
-                                        }
-                                    )
-                                }
-                            )
-                        }
-                        * Variants { "Union" }
-                    )
-                }
-            )
-        }
-    )
-}
+Rooted = Text

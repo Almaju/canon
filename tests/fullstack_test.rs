@@ -26,36 +26,24 @@ fn fullstack_serves_bundle_and_backend_on_one_address() {
     std::fs::write(
         src.join("browser-side.can"),
         r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <p>{Model}</p>
-}
+Model -> Html
+  Html = <p>{Model}</p>
 
-Unit => Init {
-    Model("hello") -> Init
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("hello")
 "#,
     )
     .unwrap();
     std::fs::write(
         src.join("http-side.can"),
-        r#"Request => Response {
-    Request.path() -> (
-        * None { Body("missing") -> Response(Headers() * Status(404)) }
-        * Some<String> {
-            String -> (
-                * "/api" { Body("api: ok") -> Response(Headers() * Status(200)) }
-                * String { Body("missing") -> Response(Headers() * Status(404)) }
-            )
-        }
-    )
-}
+        r#"Request -> Response
+  Response = Response(Body = "api: ok" & Headers() & Status = 200) when Path(Request) = "/api"
+  Response = Response(Body = "missing" & Headers() & Status = 404) when Path(Request) != "/api"
 "#,
     )
     .unwrap();
@@ -141,7 +129,9 @@ fn conflicting_entries_are_an_error() {
     for name in ["first.can", "second.can"] {
         std::fs::write(
             src.join(name),
-            "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n",
+            r#"Run -> 0 ! Output
+  ! new Output = old Output then "hi"
+"#,
         )
         .unwrap();
     }

@@ -1,18 +1,11 @@
 Answer = Int
+Bump = Nothing
 
-Bump = Unit
+Bump & Count -> Count
+  Count = Count + 1
 
 Count = Int
-
 Counter = Count
 
-Unit => Answer {
-    Count(41)
-        -> Counter
-        -> Bump
-        -> Answer
-}
-
-Count * Bump => Count {
-    Count -> sum(1)
-}
+Nothing -> Answer
+  Answer = Count(Bump & Counter = Count(41))

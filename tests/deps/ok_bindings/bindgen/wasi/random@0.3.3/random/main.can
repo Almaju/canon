@@ -1,5 +1,4 @@
-Seed = Int
+Nothing -> Seed
+  "get-random-u64"
 
-Unit => Seed {
-    "get-random-u64"
-}
+Seed = Int

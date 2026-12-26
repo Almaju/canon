@@ -1,979 +1,495 @@
 BodyCells = Frag
-
 BodyRows = Frag
-
 BracketClose = Int
-
 DigitRun = Int
-
 FenceBody = Frag
-
 FenceEnd = Int
-
 FenceInfo = Frag
-
-Frag = String
-
+Frag = Text
 HashCount = Int
-
 HeadCells = Frag
-
 HeadingHtml = Frag
-
 Inline = Frag
 
+Int & Pattern & Text -> Opens
+  Opens = Matches(Checked = 0 & Pattern & Position = Int & Text)
+
+Int & Text -> BodyCells
+  BodyCells = "" when ByteAt(Text & Int) = Byte & Byte = 10
+  BodyCells = "" when ByteAt(Text & Int) = Nothing
+  BodyCells = "<td>{Inline(1 & Substring(Text & From = Int & To = NextPipe(Int & Text) - 1))}</td>{
+    BodyCells(NextPipe(Int & Text) + 1 & Text)
+  }"
+    when ByteAt(Text & Int) = Byte & Byte != 10
+
+Int & Text -> BodyRows
+  BodyRows = "" when ByteAt(Text & Int) = Byte & Byte != 124
+  BodyRows = "" when ByteAt(Text & Int) = Nothing
+  BodyRows = "<tr>{BodyCells(Int + 1 & Text)}</tr>{BodyRows(LineEnd(Int & Text) + 1 & Text)}"
+    when ByteAt(Text & Int) = Byte & Byte = 124
+
+Int & Text -> BracketClose
+  BracketClose = BracketClose(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte != 93
+  BracketClose = Int when ByteAt(Text & Int) = Byte & Byte = 93
+  BracketClose = Int when ByteAt(Text & Int) = Nothing
+
+Int & Text -> DigitRun
+  DigitRun = 0 when ByteAt(Text & Int) = Byte & (Byte < 48 | Byte > 57)
+  DigitRun = 0 when ByteAt(Text & Int) = Nothing
+  DigitRun = DigitRun(Int + 1 & Text) + 1 when ByteAt(Text & Int) = Byte & Byte >= 48 & Byte <= 57
+
+Int & Text -> FenceBody
+  FenceBody = "" when Int <= Length(Text) & IsFence(Int & Text) = True
+  FenceBody = "" when Int > Length(Text)
+  FenceBody = "\n{FenceBody(LineEnd(Int & Text) + 1 & Text)}"
+    when Int <= Length(Text) & IsFence(Int & Text) = False & LineEnd(Int & Text) <= Int
+  FenceBody = "{Escaped(Substring(Text & From = Int & To = LineEnd(Int & Text) - 1))}\n{
+    FenceBody(LineEnd(Int & Text) + 1 & Text)
+  }"
+    when Int <= Length(Text) & IsFence(Int & Text) = False & LineEnd(Int & Text) > Int
+
+Int & Text -> FenceEnd
+  FenceEnd = FenceEnd(LineEnd(Int & Text) + 1 & Text)
+    when Int <= Length(Text) & IsFence(Int & Text) = False
+  FenceEnd = Int when Int > Length(Text)
+  FenceEnd = LineEnd(Int & Text) + 1 when Int <= Length(Text) & IsFence(Int & Text) = True
+
+Int & Text -> FenceInfo
+  FenceInfo = "" when Int + 3 > LineEnd(Int & Text) - 1
+  FenceInfo = Escaped(Substring(Text & From = Int + 3 & To = LineEnd(Int & Text) - 1))
+    when Int + 3 <= LineEnd(Int & Text) - 1
+
+Int & Text -> HashCount
+  HashCount = 0 when ByteAt(Text & Int) = Byte & Byte != 35
+  HashCount = 0 when ByteAt(Text & Int) = Nothing
+  HashCount = HashCount(Int + 1 & Text) + 1 when ByteAt(Text & Int) = Byte & Byte = 35
+
+Int & Text -> HeadCells
+  HeadCells = "" when ByteAt(Text & Int) = Byte & Byte = 10
+  HeadCells = "" when ByteAt(Text & Int) = Nothing
+  HeadCells = "<th>{Inline(1 & Substring(Text & From = Int & To = NextPipe(Int & Text) - 1))}</th>{
+    HeadCells(NextPipe(Int & Text) + 1 & Text)
+  }"
+    when ByteAt(Text & Int) = Byte & Byte != 10
+
+Int & Text -> HeadingHtml
+  HeadingHtml = "<h1>{Text}</h1>" when Int = 1
+  HeadingHtml = "<h2>{Text}</h2>" when Int != 1 & Int = 2
+  HeadingHtml = "<h3>{Text}</h3>" when Int != 1 & Int != 2
+
+Int & Text -> Inline
+  Inline = "" when ByteAt(Text & Int) = Nothing
+  Inline = "*" when ByteAt(Text & Int) = Byte & Byte != 96 & Byte = 42 & Int + 1 > Length(Text)
+  Inline = "*{Inline(Int + 1 & Text)}"
+    when ByteAt(Text & Int) = Byte
+      & Byte != 96
+      & Byte = 42
+      & Int + 1 <= Length(Text)
+      & Opens(Int + 1 & Pattern = "*" & Text) = False
+      & StarOneClose(Int + 1 & Text) > Length(Text)
+  Inline = "<a href=\"{
+    Escaped(
+      Substring(
+        Text
+        & From = BracketClose(Int + 1 & Text) + 2
+        & To = ParenClose(BracketClose(Int + 1 & Text) + 1 & Text) - 1
+      )
+    )
+  }\">{Inline(1 & Substring(Text & From = Int + 1 & To = BracketClose(Int + 1 & Text) - 1))}</a>{
+    Inline(ParenClose(BracketClose(Int + 1 & Text) + 1 & Text) + 1 & Text)
+  }"
+    when ByteAt(Text & Int) = Byte
+      & Byte != 96
+      & Byte != 42
+      & Byte = 91
+      & BracketClose(Int + 1 & Text) + 1 <= Length(Text)
+      & Opens(BracketClose(Int + 1 & Text) + 1 & Pattern = "(" & Text) = True
+  Inline = "<code>{Escaped(Substring(Text & From = Int + 1 & To = TickClose(Int + 1 & Text) - 1))}</code>{
+    Inline(TickClose(Int + 1 & Text) + 1 & Text)
+  }"
+    when ByteAt(Text & Int) = Byte & Byte = 96
+  Inline = "<em>{Inline(1 & Substring(Text & From = Int + 1 & To = StarOneClose(Int + 1 & Text) - 1))}</em>{
+    Inline(StarOneClose(Int + 1 & Text) + 1 & Text)
+  }"
+    when ByteAt(Text & Int) = Byte
+      & Byte != 96
+      & Byte = 42
+      & Int + 1 <= Length(Text)
+      & Opens(Int + 1 & Pattern = "*" & Text) = False
+      & StarOneClose(Int + 1 & Text) <= Length(Text)
+  Inline = "<strong>{Inline(1 & Substring(Text & From = Int + 2 & To = StarClose(Int + 2 & Text) - 1))}</strong>{
+    Inline(StarClose(Int + 2 & Text) + 2 & Text)
+  }"
+    when ByteAt(Text & Int) = Byte
+      & Byte != 96
+      & Byte = 42
+      & Int + 1 <= Length(Text)
+      & Opens(Int + 1 & Pattern = "*" & Text) = True
+  Inline = "[{Inline(Int + 1 & Text)}"
+    when ByteAt(Text & Int) = Byte
+      & Byte != 96
+      & Byte != 42
+      & Byte = 91
+      & BracketClose(Int + 1 & Text) + 1 <= Length(Text)
+      & Opens(BracketClose(Int + 1 & Text) + 1 & Pattern = "(" & Text) = False
+  Inline = "[{Inline(Int + 1 & Text)}"
+    when ByteAt(Text & Int) = Byte
+      & Byte != 96
+      & Byte != 42
+      & Byte = 91
+      & BracketClose(Int + 1 & Text) + 1 > Length(Text)
+  Inline = "{Escaped(Substring(Text & From = Int & To = Int))}{Inline(Int + 1 & Text)}"
+    when ByteAt(Text & Int) = Byte & Byte != 96 & Byte != 42 & Byte != 91
+
+Int & Text -> IsBlockStart
+  IsBlockStart
+    = (IsFence(Int & Text) = True
+         | IsHeading(Int & Text) = True
+         | IsItem(Int & Text) = True
+         | IsSubItem(Int & Text) = True
+         | IsOrdered(Int & Text) = True
+         | IsQuote(Int & Text) = True
+         | IsTable(Int & Text) = True)
+
+Int & Text -> IsFence
+  IsFence = Opens(Int & Pattern = "```" & Text)
+
+Int & Text -> IsHeading
+  IsHeading = False when Opens(Int & Pattern = "#" & Text) = False
+  IsHeading = Opens(Int + HashCount(Int & Text) & Pattern = " " & Text)
+    when Opens(Int & Pattern = "#" & Text) = True
+
+Int & Text -> IsItem
+  IsItem = Opens(Int & Pattern = "- " & Text)
+
+Int & Text -> IsOrdered
+  IsOrdered = False
+    when ByteAt(Text & Int) = Byte
+      & Byte >= 48
+      & Byte <= 57
+      & Int + DigitRun(Int & Text) + 1 > Length(Text)
+  IsOrdered = False when ByteAt(Text & Int) = Byte & (Byte < 48 | Byte > 57)
+  IsOrdered = False when ByteAt(Text & Int) = Nothing
+  IsOrdered = Opens(Int + DigitRun(Int & Text) & Pattern = ". " & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte >= 48
+      & Byte <= 57
+      & Int + DigitRun(Int & Text) + 1 <= Length(Text)
+
+Int & Text -> IsPara
+  IsPara = (IsBlockStart(Int & Text) = False) when ByteAt(Text & Int) = Byte & Byte != 10
+  IsPara = False when ByteAt(Text & Int) = Byte & Byte = 10
+  IsPara = False when ByteAt(Text & Int) = Nothing
+
+Int & Text -> IsQuote
+  IsQuote = Opens(Int & Pattern = "> " & Text)
+
+Int & Text -> IsSepLine
+  IsSepLine = False
+    when ByteAt(Text & Int) = Byte & Byte != 10 & Byte != 45 & Byte != 58 & Byte != 124 & Byte != 32
+  IsSepLine = IsSepLine(Int + 1 & Text)
+    when ByteAt(Text & Int) = Byte & Byte != 10 & (Byte = 45 | Byte = 58 | Byte = 124 | Byte = 32)
+  IsSepLine = True when ByteAt(Text & Int) = Byte & Byte = 10
+  IsSepLine = True when ByteAt(Text & Int) = Nothing
+
+Int & Text -> IsSubItem
+  IsSubItem = Opens(Int & Pattern = "  - " & Text)
+
+Int & Text -> IsTable
+  IsTable
+    = (Opens(LineEnd(Int & Text) + 1 & Pattern = "|" & Text) = True
+         & IsSepLine(LineEnd(Int & Text) + 1 & Text) = True)
+    when Opens(Int & Pattern = "|" & Text) = True
+  IsTable = False when Opens(Int & Pattern = "|" & Text) = False
+
+Int & Text -> ItemEnd
+  ItemEnd = ItemEnd(LineEnd(Int & Text) + 1 & Text)
+    when IsPara(LineEnd(Int & Text) + 1 & Text) = True
+  ItemEnd = LineEnd(Int & Text) + 1 when IsPara(LineEnd(Int & Text) + 1 & Text) = False
+
+Int & Text -> ItemText
+  ItemText = "{Substring(Text & From = Int & To = LineEnd(Int & Text) - 1)} {
+    ItemText(LineEnd(Int & Text) + 1 & Text)
+  }"
+    when IsPara(LineEnd(Int & Text) + 1 & Text) = True
+  ItemText = "{Substring(Text & From = Int & To = LineEnd(Int & Text) - 1)}"
+    when IsPara(LineEnd(Int & Text) + 1 & Text) = False
+
+Int & Text -> LineEnd
+  LineEnd = Int when ByteAt(Text & Int) = Byte & Byte = 10
+  LineEnd = Int when ByteAt(Text & Int) = Nothing
+  LineEnd = LineEnd(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte != 10
+
+Int & Text -> ListEnd
+  ListEnd = Int when IsItem(Int & Text) = False & IsSubItem(Int & Text) = False
+  ListEnd = ListEnd(ItemEnd(Int & Text) & Text)
+    when IsItem(Int & Text) = True | IsSubItem(Int & Text) = True
+
+Int & Text -> ListItems
+  ListItems = "" when IsItem(Int & Text) = False
+  ListItems = "<li></li>{ListItems(LineEnd(Int & Text) + 1 & Text)}"
+    when IsItem(Int & Text) = True & Int + 2 > LineEnd(Int & Text) - 1
+  ListItems = "<li>{Inline(1 & Text = ItemText(Int + 2 & Text))}{
+    "<ul>{SubItems(ItemEnd(Int & Text) & Text)}</ul>"
+  }</li>{ListItems(ItemEnd(Int & Text) & Text)}"
+    when IsItem(Int & Text) = True
+      & Int + 2 <= LineEnd(Int & Text) - 1
+      & IsSubItem(ItemEnd(Int & Text) & Text) = True
+      & IsSubItem(ItemEnd(Int & Text) & Text) = False
+  ListItems = "<li>{Inline(1 & Text = ItemText(Int + 2 & Text))}{
+    "<ul>{SubItems(ItemEnd(Int & Text) & Text)}</ul>"
+  }</li>{ListItems(SubEnd(ItemEnd(Int & Text) & Text) & Text)}"
+    when IsItem(Int & Text) = True
+      & Int + 2 <= LineEnd(Int & Text) - 1
+      & IsSubItem(ItemEnd(Int & Text) & Text) = True
+  ListItems = "<li>{Inline(1 & Text = ItemText(Int + 2 & Text))}{""}</li>{
+    ListItems(ItemEnd(Int & Text) & Text)
+  }"
+    when IsItem(Int & Text) = True
+      & Int + 2 <= LineEnd(Int & Text) - 1
+      & IsSubItem(ItemEnd(Int & Text) & Text) = False
+  ListItems = "<li>{Inline(1 & Text = ItemText(Int + 2 & Text))}{""}</li>{
+    ListItems(SubEnd(ItemEnd(Int & Text) & Text) & Text)
+  }"
+    when IsItem(Int & Text) = True
+      & Int + 2 <= LineEnd(Int & Text) - 1
+      & IsSubItem(ItemEnd(Int & Text) & Text) = False
+      & IsSubItem(ItemEnd(Int & Text) & Text) = True
+
+Int & Text -> NextPipe
+  NextPipe = Int when ByteAt(Text & Int) = Byte & Byte != 124 & Byte = 10
+  NextPipe = Int when ByteAt(Text & Int) = Byte & Byte = 124
+  NextPipe = Int when ByteAt(Text & Int) = Nothing
+  NextPipe = NextPipe(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte != 124 & Byte != 10
+
+Int & Text -> OrderedEnd
+  OrderedEnd = Int when IsOrdered(Int & Text) = False
+  OrderedEnd = OrderedEnd(ItemEnd(Int & Text) & Text) when IsOrdered(Int & Text) = True
+
+Int & Text -> OrderedItems
+  OrderedItems = "" when IsOrdered(Int & Text) = False
+  OrderedItems = "<li></li>{OrderedItems(LineEnd(Int & Text) + 1 & Text)}"
+    when IsOrdered(Int & Text) = True & Int + DigitRun(Int & Text) + 2 > LineEnd(Int & Text) - 1
+  OrderedItems = "<li>{Inline(1 & Text = ItemText(Int + DigitRun(Int & Text) + 2 & Text))}</li>{
+    OrderedItems(ItemEnd(Int & Text) & Text)
+  }"
+    when IsOrdered(Int & Text) = True & Int + DigitRun(Int & Text) + 2 <= LineEnd(Int & Text) - 1
+
+Int & Text -> ParaBody
+  ParaBody = Text(Inline(1 & Text = ParaText(Int & Text)))
+
+Int & Text -> ParaEnd
+  ParaEnd = Int when IsPara(Int & Text) = False
+  ParaEnd = ParaEnd(LineEnd(Int & Text) + 1 & Text) when IsPara(Int & Text) = True
+
+Int & Text -> ParaText
+  ParaText = "{Substring(Text & From = Int & To = LineEnd(Int & Text) - 1)} {
+    ParaText(LineEnd(Int & Text) + 1 & Text)
+  }"
+    when IsPara(LineEnd(Int & Text) + 1 & Text) = True
+  ParaText = "{Substring(Text & From = Int & To = LineEnd(Int & Text) - 1)}"
+    when IsPara(LineEnd(Int & Text) + 1 & Text) = False
+
+Int & Text -> ParenClose
+  ParenClose = Int when ByteAt(Text & Int) = Byte & Byte = 41
+  ParenClose = Int when ByteAt(Text & Int) = Nothing
+  ParenClose = ParenClose(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte != 41
+
+Int & Text -> QuoteBody
+  QuoteBody = Text(Inline(1 & Text = QuoteText(Int & Text)))
+
+Int & Text -> QuoteEnd
+  QuoteEnd = Int when IsQuote(Int & Text) = False
+  QuoteEnd = QuoteEnd(LineEnd(Int & Text) + 1 & Text) when IsQuote(Int & Text) = True
+
+Int & Text -> QuoteText
+  QuoteText = " {QuoteText(LineEnd(Int & Text) + 1 & Text)}"
+    when Int + 2 > LineEnd(Int & Text) - 1 & IsQuote(LineEnd(Int & Text) + 1 & Text) = True
+  QuoteText = ""
+    when Int + 2 > LineEnd(Int & Text) - 1 & IsQuote(LineEnd(Int & Text) + 1 & Text) = False
+  QuoteText = "{Substring(Text & From = Int + 2 & To = LineEnd(Int & Text) - 1)} {
+    QuoteText(LineEnd(Int & Text) + 1 & Text)
+  }"
+    when Int + 2 <= LineEnd(Int & Text) - 1 & IsQuote(LineEnd(Int & Text) + 1 & Text) = True
+  QuoteText = "{Substring(Text & From = Int + 2 & To = LineEnd(Int & Text) - 1)}"
+    when Int + 2 <= LineEnd(Int & Text) - 1 & IsQuote(LineEnd(Int & Text) + 1 & Text) = False
+
+Int & Text -> RenderedBlocks
+  RenderedBlocks = "" when ByteAt(Text & Int) = Nothing
+  RenderedBlocks = RenderedBlocks(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte = 10
+  RenderedBlocks = RenderedFence(Int & Text)
+    when ByteAt(Text & Int) = Byte & Byte != 10 & IsFence(Int & Text) = True
+  RenderedBlocks = RenderedList(Int & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte != 10
+      & IsFence(Int & Text) = False
+      & IsQuote(Int & Text) = False
+      & IsItem(Int & Text) = True
+  RenderedBlocks = RenderedNonList(Int & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte != 10
+      & IsFence(Int & Text) = False
+      & IsQuote(Int & Text) = False
+      & IsItem(Int & Text) = False
+      & IsOrdered(Int & Text) = False
+      & IsTable(Int & Text) = False
+  RenderedBlocks = RenderedOrdered(Int & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte != 10
+      & IsFence(Int & Text) = False
+      & IsQuote(Int & Text) = False
+      & IsItem(Int & Text) = False
+      & IsOrdered(Int & Text) = True
+  RenderedBlocks = RenderedQuote(Int & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte != 10
+      & IsFence(Int & Text) = False
+      & IsQuote(Int & Text) = True
+  RenderedBlocks = RenderedTable(Int & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte != 10
+      & IsFence(Int & Text) = False
+      & IsQuote(Int & Text) = False
+      & IsItem(Int & Text) = False
+      & IsOrdered(Int & Text) = False
+      & IsTable(Int & Text) = True
+
+Int & Text -> RenderedFence
+  RenderedFence = "<pre data-info=\"{FenceInfo(Int & Text)}\"><code>{FenceBody(LineEnd(Int & Text) + 1 & Text)}</code></pre>{
+    RenderedBlocks(FenceEnd(LineEnd(Int & Text) + 1 & Text) & Text)
+  }"
+
+Int & Text -> RenderedHeading
+  RenderedHeading = "{
+    HeadingHtml(
+      HashCount(Int & Text)
+      & Inline(
+          1
+          & Substring(Text & From = Int + HashCount(Int & Text) + 1 & To = LineEnd(Int & Text) - 1)
+        )
+    )
+  }{RenderedBlocks(LineEnd(Int & Text) + 1 & Text)}"
+    when Int + HashCount(Int & Text) + 1 <= LineEnd(Int & Text) - 1
+  RenderedHeading = "{HeadingHtml(HashCount(Int & Text) & "")}{RenderedBlocks(LineEnd(Int & Text) + 1 & Text)}"
+    when Int + HashCount(Int & Text) + 1 > LineEnd(Int & Text) - 1
+
+Int & Text -> RenderedList
+  RenderedList = "<ul>{ListItems(Int & Text)}</ul>{RenderedBlocks(ListEnd(Int & Text) & Text)}"
+
+Int & Text -> RenderedNonList
+  RenderedNonList = RenderedHeading(Int & Text)
+    when Opens(Int & Pattern = "#" & Text) = True
+      & Int + HashCount(Int & Text) <= Length(Text)
+      & Opens(Int + HashCount(Int & Text) & Pattern = " " & Text) = True
+  RenderedNonList = RenderedParagraph(Int & Text)
+    when Opens(Int & Pattern = "#" & Text) = True
+      & Int + HashCount(Int & Text) <= Length(Text)
+      & Opens(Int + HashCount(Int & Text) & Pattern = " " & Text) = False
+  RenderedNonList = RenderedParagraph(Int & Text)
+    when Opens(Int & Pattern = "#" & Text) = True & Int + HashCount(Int & Text) > Length(Text)
+  RenderedNonList = RenderedParagraph(Int & Text) when Opens(Int & Pattern = "#" & Text) = False
+
+Int & Text -> RenderedOrdered
+  RenderedOrdered = "<ol>{OrderedItems(Int & Text)}</ol>{RenderedBlocks(OrderedEnd(Int & Text) & Text)}"
+
+Int & Text -> RenderedParagraph
+  RenderedParagraph = "<p>{ParaBody(Int & Text)}</p>{RenderedBlocks(ParaEnd(Int & Text) & Text)}"
+
+Int & Text -> RenderedQuote
+  RenderedQuote = "<blockquote>{QuoteBody(Int & Text)}</blockquote>{RenderedBlocks(QuoteEnd(Int & Text) & Text)}"
+
+Int & Text -> RenderedTable
+  RenderedTable = "<table><thead><tr>{HeadCells(Int + 1 & Text)}</tr></thead><tbody>{
+    BodyRows(LineEnd(LineEnd(Int & Text) + 1 & Text) + 1 & Text)
+  }</tbody></table>{
+    RenderedBlocks(TableEnd(LineEnd(LineEnd(Int & Text) + 1 & Text) + 1 & Text) & Text)
+  }"
+
+Int & Text -> StarClose
+  StarClose = Int when ByteAt(Text & Int + 1) = Byte & Opens(Int & Pattern = "**" & Text) = True
+  StarClose = Int when ByteAt(Text & Int + 1) = Nothing
+  StarClose = StarClose(Int + 1 & Text)
+    when ByteAt(Text & Int + 1) = Byte & Opens(Int & Pattern = "**" & Text) = False
+
+Int & Text -> StarOneClose
+  StarOneClose = Int
+    when ByteAt(Text & Int) = Byte
+      & Byte = 42
+      & Int + 1 <= Length(Text)
+      & Opens(Int + 1 & Pattern = "*" & Text) = False
+  StarOneClose = Int when ByteAt(Text & Int) = Byte & Byte = 42 & Int + 1 > Length(Text)
+  StarOneClose = Int when ByteAt(Text & Int) = Nothing
+  StarOneClose = StarOneClose(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte != 42
+  StarOneClose = StarOneClose(StarClose(Int + 2 & Text) + 2 & Text)
+    when ByteAt(Text & Int) = Byte
+      & Byte = 42
+      & Int + 1 <= Length(Text)
+      & Opens(Int + 1 & Pattern = "*" & Text) = True
+
+Int & Text -> SubEnd
+  SubEnd = Int when IsSubItem(Int & Text) = False
+  SubEnd = SubEnd(ItemEnd(Int & Text) & Text) when IsSubItem(Int & Text) = True
+
+Int & Text -> SubItems
+  SubItems = "" when IsSubItem(Int & Text) = False
+  SubItems = "<li></li>{SubItems(LineEnd(Int & Text) + 1 & Text)}"
+    when IsSubItem(Int & Text) = True & Int + 4 > LineEnd(Int & Text) - 1
+  SubItems = "<li>{Inline(1 & Text = ItemText(Int + 4 & Text))}</li>{SubItems(ItemEnd(Int & Text) & Text)}"
+    when IsSubItem(Int & Text) = True & Int + 4 <= LineEnd(Int & Text) - 1
+
+Int & Text -> TableEnd
+  TableEnd = Int when ByteAt(Text & Int) = Byte & Byte != 124
+  TableEnd = Int when ByteAt(Text & Int) = Nothing
+  TableEnd = TableEnd(LineEnd(Int & Text) + 1 & Text) when ByteAt(Text & Int) = Byte & Byte = 124
+
+Int & Text -> TickClose
+  TickClose = Int when ByteAt(Text & Int) = Byte & Byte = 96
+  TickClose = Int when ByteAt(Text & Int) = Nothing
+  TickClose = TickClose(Int + 1 & Text) when ByteAt(Text & Int) = Byte & Byte != 96
+
 IsBlockStart = Bool
-
 IsFence = Bool
-
 IsHeading = Bool
-
 IsItem = Bool
-
 IsOrdered = Bool
-
 IsPara = Bool
-
 IsQuote = Bool
-
 IsSepLine = Bool
-
 IsSubItem = Bool
-
 IsTable = Bool
-
 ItemEnd = Int
-
-ItemText = String
-
+ItemText = Text
 LineEnd = Int
-
 ListEnd = Int
-
 ListItems = Frag
+Markdown = Text
 
-Markdown = String
+Markdown -> Html
+  Html = RenderedBlocks(1 & Markdown)
 
 NextPipe = Int
-
 Opens = Bool
-
 OrderedEnd = Int
-
 OrderedItems = Frag
-
 ParaBody = Frag
-
 ParaEnd = Int
-
-ParaText = String
-
+ParaText = Text
 ParenClose = Int
-
 QuoteBody = Frag
-
 QuoteEnd = Int
-
-QuoteText = String
-
+QuoteText = Text
 RenderedBlocks = Frag
-
 RenderedFence = Frag
-
 RenderedHeading = Frag
-
 RenderedList = Frag
-
 RenderedNonList = Frag
-
 RenderedOrdered = Frag
-
 RenderedParagraph = Frag
-
-Int * String => BodyCells {
-    String -> byteAt(Int) -> (
-        * None { "" }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False {
-                    `<td>{
-                        1
-                            -> Inline(
-                                String
-                                    -> substring(
-                                        Int -> From
-                                        * Int
-                                            -> NextPipe(String)
-                                            -> difference(1)
-                                            -> To
-                                    )
-                            )
-                    }</td>{Int -> NextPipe(String) -> sum(1) -> BodyCells(String)}`
-                }
-                * True { "" }
-            )
-        }
-    )
-}
-
-Int * String => BodyRows {
-    String -> byteAt(Int) -> (
-        * None { "" }
-        * Some<Byte> {
-            Byte -> eq(124) -> (
-                * False { "" }
-                * True {
-                    `<tr>{Int -> sum(1) -> BodyCells(String)}</tr>{
-                        Int
-                            -> LineEnd(String)
-                            -> sum(1)
-                            -> BodyRows(String)
-                    }`
-                }
-            )
-        }
-    )
-}
-
-Int * String => BracketClose {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(93) -> (
-                * False { Int -> sum(1) -> BracketClose(String) }
-                * True { Int }
-            )
-        }
-    )
-}
-
-Int * String => DigitRun {
-    String -> byteAt(Int) -> (
-        * None { 0 }
-        * Some<Byte> {
-            Byte -> ge(48) -> and(Byte -> le(57)) -> (
-                * False { 0 }
-                * True { Int -> sum(1) -> DigitRun(String) -> sum(1) }
-            )
-        }
-    )
-}
-
-Int * String => FenceBody {
-    Int -> gt(String -> length) -> (
-        * False {
-            Int -> IsFence(String) -> (
-                * False {
-                    Int -> LineEnd(String) -> gt(Int) -> (
-                        * False { `\n{Int -> LineEnd(String) -> sum(1) -> FenceBody(String)}` }
-                        * True {
-                            `{
-                                String
-                                    -> substring(
-                                        Int -> From
-                                        * Int
-                                            -> LineEnd(String)
-                                            -> difference(1)
-                                            -> To
-                                    )
-                                    -> Escaped
-                            }\n{Int -> LineEnd(String) -> sum(1) -> FenceBody(String)}`
-                        }
-                    )
-                }
-                * True { "" }
-            )
-        }
-        * True { "" }
-    )
-}
-
-Int * String => FenceEnd {
-    Int -> gt(String -> length) -> (
-        * False {
-            Int -> IsFence(String) -> (
-                * False { Int -> LineEnd(String) -> sum(1) -> FenceEnd(String) }
-                * True { Int -> LineEnd(String) -> sum(1) }
-            )
-        }
-        * True { Int }
-    )
-}
-
-Int * String => FenceInfo {
-    Int -> sum(3) -> gt(Int -> LineEnd(String) -> difference(1)) -> (
-        * False {
-            String
-                -> substring(Int -> sum(3) -> From * Int -> LineEnd(String) -> difference(1) -> To)
-                -> Escaped
-        }
-        * True { "" }
-    )
-}
-
-Int * String => HashCount {
-    String -> byteAt(Int) -> (
-        * None { 0 }
-        * Some<Byte> {
-            Byte -> eq(35) -> (
-                * False { 0 }
-                * True { Int -> sum(1) -> HashCount(String) -> sum(1) }
-            )
-        }
-    )
-}
-
-Int * String => HeadCells {
-    String -> byteAt(Int) -> (
-        * None { "" }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False {
-                    `<th>{
-                        1
-                            -> Inline(
-                                String
-                                    -> substring(
-                                        Int -> From
-                                        * Int
-                                            -> NextPipe(String)
-                                            -> difference(1)
-                                            -> To
-                                    )
-                            )
-                    }</th>{Int -> NextPipe(String) -> sum(1) -> HeadCells(String)}`
-                }
-                * True { "" }
-            )
-        }
-    )
-}
-
-Int * String => HeadingHtml {
-    Int -> eq(1) -> (
-        * False {
-            Int -> eq(2) -> (
-                * False { `<h3>{String}</h3>` }
-                * True { `<h2>{String}</h2>` }
-            )
-        }
-        * True { `<h1>{String}</h1>` }
-    )
-}
-
-Markdown => Html {
-    1
-        -> RenderedBlocks(Markdown)
-        -> Html
-}
-
-Int * String => Inline {
-    String -> byteAt(Int) -> (
-        * None { "" }
-        * Some<Byte> {
-            Byte -> eq(96) -> (
-                * False {
-                    Byte -> eq(42) -> (
-                        * False {
-                            Byte -> eq(91) -> (
-                                * False {
-                                    String
-                                        -> substring(Int -> From * Int -> To)
-                                        -> Escaped
-                                        -> joined(Int -> sum(1) -> Inline(String))
-                                }
-                                * True {
-                                    Int
-                                        -> sum(1)
-                                        -> BracketClose(String)
-                                        -> sum(1)
-                                        -> gt(String -> length) -> (
-                                        * False {
-                                            Int
-                                                -> sum(1)
-                                                -> BracketClose(String)
-                                                -> sum(1)
-                                                -> Opens(Pattern("(") * String) -> (
-                                                * False { `[{Int -> sum(1) -> Inline(String)}` }
-                                                * True {
-                                                    `<a href="{
-                                                        String
-                                                            -> substring(
-                                                                Int
-                                                                    -> sum(1)
-                                                                    -> BracketClose(String)
-                                                                    -> sum(2)
-                                                                    -> From
-                                                                * Int
-                                                                    -> sum(1)
-                                                                    -> BracketClose(String)
-                                                                    -> sum(1)
-                                                                    -> ParenClose(String)
-                                                                    -> difference(1)
-                                                                    -> To
-                                                            )
-                                                            -> Escaped
-                                                    }">{
-                                                        1
-                                                            -> Inline(
-                                                                String
-                                                                    -> substring(
-                                                                        Int
-                                                                            -> sum(1)
-                                                                            -> From
-                                                                        * Int
-                                                                            -> sum(1)
-                                                                            -> BracketClose(String)
-                                                                            -> difference(1)
-                                                                            -> To
-                                                                    )
-                                                            )
-                                                    }</a>{
-                                                        Int
-                                                            -> sum(1)
-                                                            -> BracketClose(String)
-                                                            -> sum(1)
-                                                            -> ParenClose(String)
-                                                            -> sum(1)
-                                                            -> Inline(String)
-                                                    }`
-                                                }
-                                            )
-                                        }
-                                        * True { `[{Int -> sum(1) -> Inline(String)}` }
-                                    )
-                                }
-                            )
-                        }
-                        * True {
-                            Int -> sum(1) -> gt(String -> length) -> (
-                                * False {
-                                    Int -> sum(1) -> Opens(Pattern("*") * String) -> (
-                                        * False {
-                                            Int
-                                                -> sum(1)
-                                                -> StarOneClose(String)
-                                                -> gt(String -> length) -> (
-                                                * False {
-                                                    `<em>{
-                                                        1
-                                                            -> Inline(
-                                                                String
-                                                                    -> substring(
-                                                                        Int
-                                                                            -> sum(1)
-                                                                            -> From
-                                                                        * Int
-                                                                            -> sum(1)
-                                                                            -> StarOneClose(String)
-                                                                            -> difference(1)
-                                                                            -> To
-                                                                    )
-                                                            )
-                                                    }</em>{
-                                                        Int
-                                                            -> sum(1)
-                                                            -> StarOneClose(String)
-                                                            -> sum(1)
-                                                            -> Inline(String)
-                                                    }`
-                                                }
-                                                * True { `*{Int -> sum(1) -> Inline(String)}` }
-                                            )
-                                        }
-                                        * True {
-                                            `<strong>{
-                                                1
-                                                    -> Inline(
-                                                        String
-                                                            -> substring(
-                                                                Int
-                                                                    -> sum(2)
-                                                                    -> From
-                                                                * Int
-                                                                    -> sum(2)
-                                                                    -> StarClose(String)
-                                                                    -> difference(1)
-                                                                    -> To
-                                                            )
-                                                    )
-                                            }</strong>{
-                                                Int
-                                                    -> sum(2)
-                                                    -> StarClose(String)
-                                                    -> sum(2)
-                                                    -> Inline(String)
-                                            }`
-                                        }
-                                    )
-                                }
-                                * True { "*" }
-                            )
-                        }
-                    )
-                }
-                * True {
-                    `<code>{
-                        String
-                            -> substring(
-                                Int
-                                    -> sum(1)
-                                    -> From
-                                * Int
-                                    -> sum(1)
-                                    -> TickClose(String)
-                                    -> difference(1)
-                                    -> To
-                            )
-                            -> Escaped
-                    }</code>{Int -> sum(1) -> TickClose(String) -> sum(1) -> Inline(String)}`
-                }
-            )
-        }
-    )
-}
-
-Int * String => IsBlockStart {
-    Int
-        -> IsFence(String)
-        -> or(Int -> IsHeading(String))
-        -> or(Int -> IsItem(String))
-        -> or(Int -> IsSubItem(String))
-        -> or(Int -> IsOrdered(String))
-        -> or(Int -> IsQuote(String))
-        -> or(Int -> IsTable(String))
-        -> IsBlockStart
-}
-
-Int * String => IsFence {
-    Int
-        -> Opens(Pattern("```") * String)
-        -> IsFence
-}
-
-Int * String => IsHeading {
-    Int -> Opens(Pattern("#") * String) -> (
-        * False { False() }
-        * True { Int -> sum(Int -> HashCount(String)) -> Opens(Pattern(" ") * String) }
-    )
-}
-
-Int * String => IsItem {
-    Int
-        -> Opens(Pattern("- ") * String)
-        -> IsItem
-}
-
-Int * String => IsOrdered {
-    String -> byteAt(Int) -> (
-        * None { False() }
-        * Some<Byte> {
-            Byte -> ge(48) -> and(Byte -> le(57)) -> (
-                * False { False() }
-                * True {
-                    Int -> sum(Int -> DigitRun(String)) -> sum(1) -> gt(String -> length) -> (
-                        * False {
-                            Int
-                                -> sum(Int -> DigitRun(String))
-                                -> Opens(Pattern(". ") * String)
-                        }
-                        * True { False() }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Int * String => IsPara {
-    String -> byteAt(Int) -> (
-        * None { False() }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False { Int -> IsBlockStart(String) -> not }
-                * True { False() }
-            )
-        }
-    )
-}
-
-Int * String => IsQuote {
-    Int
-        -> Opens(Pattern("> ") * String)
-        -> IsQuote
-}
-
-Int * String => IsSepLine {
-    String -> byteAt(Int) -> (
-        * None { True() }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False {
-                    Byte
-                        -> eq(45)
-                        -> or(Byte -> eq(58))
-                        -> or(Byte -> eq(124))
-                        -> or(Byte -> eq(32)) -> (
-                        * False { False() }
-                        * True { Int -> sum(1) -> IsSepLine(String) }
-                    )
-                }
-                * True { True() }
-            )
-        }
-    )
-}
-
-Int * String => IsSubItem {
-    Int
-        -> Opens(Pattern("  - ") * String)
-        -> IsSubItem
-}
-
-Int * String => IsTable {
-    Int -> Opens(Pattern("|") * String) -> (
-        * False { False() }
-        * True {
-            Int
-                -> LineEnd(String)
-                -> sum(1)
-                -> Opens(Pattern("|") * String)
-                -> and(Int -> LineEnd(String) -> sum(1) -> IsSepLine(String))
-        }
-    )
-}
-
-Int * String => ItemEnd {
-    Int -> LineEnd(String) -> sum(1) -> IsPara(String) -> (
-        * False { Int -> LineEnd(String) -> sum(1) }
-        * True { Int -> LineEnd(String) -> sum(1) -> ItemEnd(String) }
-    )
-}
-
-Int * String => ItemText {
-    String
-        -> substring(Int -> From * Int -> LineEnd(String) -> difference(1) -> To)
-        -> joined(
-            Int -> LineEnd(String) -> sum(1) -> IsPara(String) -> (
-                * False => Frag { "" }
-                * True => Frag { ` {Int -> LineEnd(String) -> sum(1) -> ItemText(String)}` }
-            )
-        )
-}
-
-Int * String => LineEnd {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False { Int -> sum(1) -> LineEnd(String) }
-                * True { Int }
-            )
-        }
-    )
-}
-
-Int * String => ListEnd {
-    Int -> IsItem(String) -> or(Int -> IsSubItem(String)) -> (
-        * False { Int }
-        * True { Int -> ItemEnd(String) -> ListEnd(String) }
-    )
-}
-
-Int * String => ListItems {
-    Int -> IsItem(String) -> (
-        * False { "" }
-        * True {
-            Int -> sum(2) -> gt(Int -> LineEnd(String) -> difference(1)) -> (
-                * False {
-                    `<li>{1 -> Inline(Int -> sum(2) -> ItemText(String) -> String)}{
-                        Int -> ItemEnd(String) -> IsSubItem(String) -> (
-                            * False => Frag { "" }
-                            * True => Frag {
-                                `<ul>{Int -> ItemEnd(String) -> SubItems(String)}</ul>`
-                            }
-                        )
-                    }</li>{
-                        Int -> ItemEnd(String) -> IsSubItem(String) -> (
-                            * False => Frag { Int -> ItemEnd(String) -> ListItems(String) }
-                            * True => Frag {
-                                Int
-                                    -> ItemEnd(String)
-                                    -> SubEnd(String)
-                                    -> ListItems(String)
-                            }
-                        )
-                    }`
-                }
-                * True { `<li></li>{Int -> LineEnd(String) -> sum(1) -> ListItems(String)}` }
-            )
-        }
-    )
-}
-
-Int * String => NextPipe {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(124) -> (
-                * False {
-                    Byte -> eq(10) -> (
-                        * False { Int -> sum(1) -> NextPipe(String) }
-                        * True { Int }
-                    )
-                }
-                * True { Int }
-            )
-        }
-    )
-}
-
-Int * Pattern * String => Opens {
-    Checked(0)
-        -> Matches(Pattern * Int -> Position * String)
-        -> Opens
-}
-
-Int * String => OrderedEnd {
-    Int -> IsOrdered(String) -> (
-        * False { Int }
-        * True { Int -> ItemEnd(String) -> OrderedEnd(String) }
-    )
-}
-
-Int * String => OrderedItems {
-    Int -> IsOrdered(String) -> (
-        * False { "" }
-        * True {
-            Int
-                -> sum(Int -> DigitRun(String))
-                -> sum(2)
-                -> gt(Int -> LineEnd(String) -> difference(1)) -> (
-                * False {
-                    `<li>{
-                        1
-                            -> Inline(
-                                Int
-                                    -> sum(Int -> DigitRun(String))
-                                    -> sum(2)
-                                    -> ItemText(String)
-                                    -> String
-                            )
-                    }</li>{Int -> ItemEnd(String) -> OrderedItems(String)}`
-                }
-                * True { `<li></li>{Int -> LineEnd(String) -> sum(1) -> OrderedItems(String)}` }
-            )
-        }
-    )
-}
-
-Int * String => ParaBody {
-    1
-        -> Inline(Int -> ParaText(String) -> String)
-        -> String
-}
-
-Int * String => ParaEnd {
-    Int -> IsPara(String) -> (
-        * False { Int }
-        * True { Int -> LineEnd(String) -> sum(1) -> ParaEnd(String) }
-    )
-}
-
-Int * String => ParaText {
-    String
-        -> substring(Int -> From * Int -> LineEnd(String) -> difference(1) -> To)
-        -> joined(
-            Int -> LineEnd(String) -> sum(1) -> IsPara(String) -> (
-                * False => Frag { "" }
-                * True => Frag { ` {Int -> LineEnd(String) -> sum(1) -> ParaText(String)}` }
-            )
-        )
-}
-
-Int * String => ParenClose {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(41) -> (
-                * False { Int -> sum(1) -> ParenClose(String) }
-                * True { Int }
-            )
-        }
-    )
-}
-
-Int * String => QuoteBody {
-    1
-        -> Inline(Int -> QuoteText(String) -> String)
-        -> String
-}
-
-Int * String => QuoteEnd {
-    Int -> IsQuote(String) -> (
-        * False { Int }
-        * True { Int -> LineEnd(String) -> sum(1) -> QuoteEnd(String) }
-    )
-}
-
-Int * String => QuoteText {
-    Int -> sum(2) -> gt(Int -> LineEnd(String) -> difference(1)) -> (
-        * False {
-            String
-                -> substring(Int -> sum(2) -> From * Int -> LineEnd(String) -> difference(1) -> To)
-                -> joined(
-                    Int -> LineEnd(String) -> sum(1) -> IsQuote(String) -> (
-                        * False => Frag { "" }
-                        * True => Frag {
-                            ` {Int -> LineEnd(String) -> sum(1) -> QuoteText(String)}`
-                        }
-                    )
-                )
-        }
-        * True {
-            Int -> LineEnd(String) -> sum(1) -> IsQuote(String) -> (
-                * False { "" }
-                * True { ` {Int -> LineEnd(String) -> sum(1) -> QuoteText(String)}` }
-            )
-        }
-    )
-}
-
-Int * String => RenderedBlocks {
-    String -> byteAt(Int) -> (
-        * None { "" }
-        * Some<Byte> {
-            Byte -> eq(10) -> (
-                * False {
-                    Int -> IsFence(String) -> (
-                        * False {
-                            Int -> IsQuote(String) -> (
-                                * False {
-                                    Int -> IsItem(String) -> (
-                                        * False {
-                                            Int -> IsOrdered(String) -> (
-                                                * False {
-                                                    Int -> IsTable(String) -> (
-                                                        * False { Int -> RenderedNonList(String) }
-                                                        * True { Int -> RenderedTable(String) }
-                                                    )
-                                                }
-                                                * True { Int -> RenderedOrdered(String) }
-                                            )
-                                        }
-                                        * True { Int -> RenderedList(String) }
-                                    )
-                                }
-                                * True { Int -> RenderedQuote(String) }
-                            )
-                        }
-                        * True { Int -> RenderedFence(String) }
-                    )
-                }
-                * True { Int -> sum(1) -> RenderedBlocks(String) }
-            )
-        }
-    )
-}
-
-Int * String => RenderedFence {
-    `<pre data-info="{Int -> FenceInfo(String)}"><code>{
-        Int
-            -> LineEnd(String)
-            -> sum(1)
-            -> FenceBody(String)
-    }</code></pre>{Int -> LineEnd(String) -> sum(1) -> FenceEnd(String) -> RenderedBlocks(String)}`
-}
-
-Int * String => RenderedHeading {
-    Int -> sum(Int -> HashCount(String)) -> sum(1) -> gt(Int -> LineEnd(String) -> difference(1)) -> (
-        * False {
-            Int
-                -> HashCount(String)
-                -> HeadingHtml(
-                    1
-                        -> Inline(
-                            String
-                                -> substring(
-                                    Int
-                                        -> sum(Int -> HashCount(String))
-                                        -> sum(1)
-                                        -> From
-                                    * Int
-                                        -> LineEnd(String)
-                                        -> difference(1)
-                                        -> To
-                                )
-                        )
-                )
-                -> joined(Int -> LineEnd(String) -> sum(1) -> RenderedBlocks(String))
-        }
-        * True {
-            Int
-                -> HashCount(String)
-                -> HeadingHtml("")
-                -> joined(Int -> LineEnd(String) -> sum(1) -> RenderedBlocks(String))
-        }
-    )
-}
-
-Int * String => RenderedList {
-    `<ul>{Int -> ListItems(String)}</ul>{Int -> ListEnd(String) -> RenderedBlocks(String)}`
-}
-
-Int * String => RenderedNonList {
-    Int -> Opens(Pattern("#") * String) -> (
-        * False { Int -> RenderedParagraph(String) }
-        * True {
-            Int -> sum(Int -> HashCount(String)) -> gt(String -> length) -> (
-                * False {
-                    Int -> sum(Int -> HashCount(String)) -> Opens(Pattern(" ") * String) -> (
-                        * False { Int -> RenderedParagraph(String) }
-                        * True { Int -> RenderedHeading(String) }
-                    )
-                }
-                * True { Int -> RenderedParagraph(String) }
-            )
-        }
-    )
-}
-
-Int * String => RenderedOrdered {
-    `<ol>{Int -> OrderedItems(String)}</ol>{Int -> OrderedEnd(String) -> RenderedBlocks(String)}`
-}
-
-Int * String => RenderedParagraph {
-    `<p>{Int -> ParaBody(String)}</p>{Int -> ParaEnd(String) -> RenderedBlocks(String)}`
-}
-
 RenderedQuote = Frag
-
 RenderedTable = Frag
-
 StarClose = Int
-
 StarOneClose = Int
-
 SubEnd = Int
-
 SubItems = Frag
-
 TableEnd = Int
-
 TickClose = Int
-
-Int * String => RenderedQuote {
-    `<blockquote>{Int -> QuoteBody(String)}</blockquote>{
-        Int
-            -> QuoteEnd(String)
-            -> RenderedBlocks(String)
-    }`
-}
-
-Int * String => RenderedTable {
-    `<table><thead><tr>{Int -> sum(1) -> HeadCells(String)}</tr></thead><tbody>{
-        Int
-            -> LineEnd(String)
-            -> sum(1)
-            -> LineEnd(String)
-            -> sum(1)
-            -> BodyRows(String)
-    }</tbody></table>{
-        Int
-            -> LineEnd(String)
-            -> sum(1)
-            -> LineEnd(String)
-            -> sum(1)
-            -> TableEnd(String)
-            -> RenderedBlocks(String)
-    }`
-}
-
-Int * String => StarClose {
-    String -> byteAt(Int -> sum(1)) -> (
-        * None { Int }
-        * Some<Byte> {
-            Int -> Opens(Pattern("**") * String) -> (
-                * False { Int -> sum(1) -> StarClose(String) }
-                * True { Int }
-            )
-        }
-    )
-}
-
-Int * String => StarOneClose {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(42) -> (
-                * False { Int -> sum(1) -> StarOneClose(String) }
-                * True {
-                    Int -> sum(1) -> gt(String -> length) -> (
-                        * False {
-                            Int -> sum(1) -> Opens(Pattern("*") * String) -> (
-                                * False { Int }
-                                * True {
-                                    Int
-                                        -> sum(2)
-                                        -> StarClose(String)
-                                        -> sum(2)
-                                        -> StarOneClose(String)
-                                }
-                            )
-                        }
-                        * True { Int }
-                    )
-                }
-            )
-        }
-    )
-}
-
-Int * String => SubEnd {
-    Int -> IsSubItem(String) -> (
-        * False { Int }
-        * True { Int -> ItemEnd(String) -> SubEnd(String) }
-    )
-}
-
-Int * String => SubItems {
-    Int -> IsSubItem(String) -> (
-        * False { "" }
-        * True {
-            Int -> sum(4) -> gt(Int -> LineEnd(String) -> difference(1)) -> (
-                * False {
-                    `<li>{1 -> Inline(Int -> sum(4) -> ItemText(String) -> String)}</li>{
-                        Int
-                            -> ItemEnd(String)
-                            -> SubItems(String)
-                    }`
-                }
-                * True { `<li></li>{Int -> LineEnd(String) -> sum(1) -> SubItems(String)}` }
-            )
-        }
-    )
-}
-
-Int * String => TableEnd {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(124) -> (
-                * False { Int }
-                * True { Int -> LineEnd(String) -> sum(1) -> TableEnd(String) }
-            )
-        }
-    )
-}
-
-Int * String => TickClose {
-    String -> byteAt(Int) -> (
-        * None { Int }
-        * Some<Byte> {
-            Byte -> eq(96) -> (
-                * False { Int -> sum(1) -> TickClose(String) }
-                * True { Int }
-            )
-        }
-    )
-}

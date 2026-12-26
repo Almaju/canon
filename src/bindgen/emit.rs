@@ -17,7 +17,7 @@ use wit_parser::{
     TypeId, TypeOwner,
 };
 
-use super::naming::{interface_file_path, kebab_to_pascal, split_interface_id};
+use super::naming::{interface_file_path, kebab_to_type, split_interface_id};
 use crate::error::Span;
 use crate::syntax::tree::{File, Import, Item, Kind, Law, Node, Passage, Piece};
 use crate::syntax::{printer, tree, written};
@@ -210,7 +210,7 @@ fn emit_interface(
         if is_external_alias(resolve, *type_id, self_iface) {
             continue;
         }
-        let pascal = kebab_to_pascal(wit_name);
+        let pascal = kebab_to_type(wit_name);
         match emit_type_decl(resolve, &pascal, *type_id) {
             Ok((decl, false)) => {
                 items.extend(decl);
@@ -218,7 +218,10 @@ fn emit_interface(
             }
             Ok((decl, true)) => {
                 let cases = decl.iter().filter_map(|item| match item {
-                    Item::Type(t) if matches!(t.body.kind, Kind::Or(_)) => Some(&t.body),
+                    Item::Type(t) if t.name == pascal => match &t.body.kind {
+                        Kind::Or(_) => Some(&t.body),
+                        _ => None,
+                    },
                     _ => None,
                 });
                 let dir = path.trim_end_matches("main.can");
@@ -238,7 +241,7 @@ fn emit_interface(
 
     // A free function asks for its interface's capability, a zero-data
     // type of the name the interface has.
-    let capability = written(&kebab_to_pascal(&iface_name)).to_string();
+    let capability = written(&kebab_to_type(&iface_name)).to_string();
     let mut needs_capability = false;
     for (wit_name, func) in &iface.functions {
         match emit_function(resolve, &capability, wit_name, func) {
@@ -309,7 +312,7 @@ fn emit_type_decl(
             let mut fields = Vec::new();
             let mut items = Vec::new();
             for f in &record.fields {
-                let (field, ty) = (kebab_to_pascal(&f.name), render_type(resolve, &f.ty)?);
+                let (field, ty) = (kebab_to_type(&f.name), render_type(resolve, &f.ty)?);
                 if ty != name(&field) {
                     items.push(is(&field, ty));
                 }
@@ -319,7 +322,7 @@ fn emit_type_decl(
             Ok((items, true))
         }
         TypeDefKind::Enum(e) => {
-            let cases: Vec<String> = e.cases.iter().map(|c| kebab_to_pascal(&c.name)).collect();
+            let cases: Vec<String> = e.cases.iter().map(|c| kebab_to_type(&c.name)).collect();
             let all = cases.iter().map(|c| name(c)).collect();
             let mut items: Vec<Item> = cases.iter().filter_map(|c| bare_case(c)).collect();
             items.push(is(called, node(Kind::Or(all))));
@@ -329,7 +332,7 @@ fn emit_type_decl(
             let mut cases = Vec::new();
             let mut items = Vec::new();
             for c in &v.cases {
-                let case = kebab_to_pascal(&c.name);
+                let case = kebab_to_type(&c.name);
                 match &c.ty {
                     Some(held) => items.push(is(&case, render_type(resolve, held)?)),
                     None => items.extend(bare_case(&case)),
@@ -340,7 +343,7 @@ fn emit_type_decl(
             Ok((items, true))
         }
         TypeDefKind::Flags(f) => {
-            let flags: Vec<String> = f.flags.iter().map(|f| kebab_to_pascal(&f.name)).collect();
+            let flags: Vec<String> = f.flags.iter().map(|f| kebab_to_type(&f.name)).collect();
             let all = flags.iter().map(|f| name(f)).collect();
             let mut items: Vec<Item> = flags.iter().map(|f| is(f, name("Bool"))).collect();
             items.push(is(called, node(Kind::And(all))));
@@ -372,8 +375,8 @@ fn emit_type_decl(
 /// its name is already another type's.
 fn bare_case(case: &str) -> Option<Item> {
     let core = crate::syntax::core_name(case);
-    let is_taken = crate::checker::BUILTIN_TYPES.contains(&&core[..])
-        || crate::loader::prelude_names().any(|name| name == core);
+    let is_taken =
+        crate::checker::BUILTIN_TYPES.contains(&&core[..]) || crate::loader::is_prelude_name(&core);
     is_taken.then(|| is(case, name("Nothing")))
 }
 
@@ -444,7 +447,7 @@ fn emit_function(
         FunctionKind::Constructor(id) => resolve.types[id].name.as_deref().unwrap_or(wit_name),
         _ => func.item_name(),
     };
-    let gives = kebab_to_pascal(leaf);
+    let gives = kebab_to_type(leaf);
     let (refusal, mut items) = match func.kind {
         FunctionKind::Constructor(_) => (None, Vec::new()),
         _ => binding_return(resolve, func, &gives)?,
@@ -578,7 +581,7 @@ pub(crate) fn render_type(resolve: &Resolve, t: &Type) -> Result<Node, String> {
         Type::Id(id) => {
             let td = &resolve.types[*id];
             match (&td.name, &td.owner) {
-                (Some(named), TypeOwner::Interface(_)) => Ok(name(&kebab_to_pascal(named))),
+                (Some(named), TypeOwner::Interface(_)) => Ok(name(&kebab_to_type(named))),
                 _ => render_kind(resolve, *id),
             }
         }
@@ -609,12 +612,12 @@ fn render_kind(resolve: &Resolve, id: TypeId) -> Result<Node, String> {
             // the source.
             let target = resolve.types[*target].name.as_deref();
             let target = target.ok_or("handle to anonymous resource")?;
-            Ok(name(&kebab_to_pascal(target)))
+            Ok(name(&kebab_to_type(target)))
         }
         TypeDefKind::Future(_) => Err("future".into()),
         TypeDefKind::Stream(_) => Err("stream".into()),
         _ => match &td.name {
-            Some(named) => Ok(name(&kebab_to_pascal(named))),
+            Some(named) => Ok(name(&kebab_to_type(named))),
             None => Err("anonymous type without a name".into()),
         },
     }

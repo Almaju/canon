@@ -3579,10 +3579,8 @@ pub fn capabilities(items: &[Item]) -> HashSet<String> {
             Item::TypeDef(td)
                 if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
             {
-                let path = crate::error::file_path(td.span.file)?;
                 let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
-                let interface = format!("/{}/main.can", crate::loader::kebab_case(bare));
-                (path.ends_with(&interface) && path.contains('@')).then(|| td.name.name.clone())
+                crate::syntax::types::names_interface(bare, td.span).then(|| td.name.name.clone())
             }
             _ => None,
         })
@@ -3874,7 +3872,10 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     // scalar's slot (`Put(Sack)` with `Put = String`).
                     let root = repr_root(&arg_ty, symbols);
                     let pointer = symbols.union_members.contains_key(&root)
-                        || matches!(root.as_str(), "List" | "Option" | "Result" | "Stream");
+                        || matches!(
+                            root.as_str(),
+                            "Handle" | "List" | "Option" | "Result" | "Stream"
+                        );
                     if pointer && !converted {
                         errors.push(CanonError::CheckError {
                             message: format!(
@@ -4394,6 +4395,16 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                                 message: format!(
                                     "a `{0}` is a `{1}`, and this is a stream: read it whole as a `String`",
                                     method.name, target_scalar
+                                ),
+                                span: *span,
+                            });
+                        } else if recv_terminal == "Handle" {
+                            // The host holds the thing: its number says
+                            // nothing of it.
+                            errors.push(CanonError::CheckError {
+                                message: format!(
+                                    "a `{0}` is a `{1}`, not a `{2}`",
+                                    method.name, target_scalar, recv_ty
                                 ),
                                 span: *span,
                             });
@@ -5088,7 +5099,8 @@ fn check_branch_value(
         true => format!("a `{name}`"),
         false => format!("a `{name}`, a `{root}`,"),
     };
-    let cell = symbols.union_members.contains_key(given) || symbols.product_fields.contains_key(given);
+    let cell =
+        symbols.union_members.contains_key(given) || symbols.product_fields.contains_key(given);
     if held(declared) && (held(given) || cell) && declared != given {
         errors.push(CanonError::CheckError {
             message: format!(

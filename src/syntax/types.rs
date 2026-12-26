@@ -1,7 +1,9 @@
 //! What each expression is: a name says its type, so an answer is found
 //! from the headers alone.
 
+use super::core;
 use super::tree::*;
+use crate::error::Span;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -317,6 +319,12 @@ impl<'a> Env<'a> {
                 return Some((20 + far, Fit::Climbs));
             }
         }
+        // Two things made of the same parts are not each other.
+        let (from, to) = (self.chain(value), self.chain(wanted));
+        let apart = matches!(root, Ty::And(_)) && from.len() > 1;
+        if apart && !from[..from.len() - 1].iter().any(|t| to.contains(t)) {
+            return None;
+        }
         if root != *wanted {
             let far = self.widens(value, &root, vars)?;
             return Some((100 + far, Fit::Called));
@@ -522,10 +530,11 @@ impl<'a> Env<'a> {
     pub fn builtin(&self, name: &str, args: &[Ty]) -> Option<Ty> {
         let item = |i: usize| args.get(i).and_then(|a| self.item(a));
         let listed = args.iter().position(|a| self.item(a).is_some());
-        let streamed = args.iter().find_map(|a| match self.root(a) {
+        let stream_of = |a: &Ty| match self.root(a) {
             Ty::Named(name, mut of) if name == "Stream" => of.pop(),
             _ => None,
-        });
+        };
+        let streamed = args.iter().find_map(stream_of);
         let is_open = |a: &Ty| *a == Ty::Unknown || a.head().is_some_and(is_any);
         let scalar = || args.first().map(|a| self.root(a.asked()));
         let maybe = |ty: Ty| Ty::Or(vec![ty, Ty::Nothing]);
@@ -537,10 +546,10 @@ impl<'a> Env<'a> {
             "Substring" => named("Text"),
             "At" | "First" if streamed.is_some() => maybe(streamed?),
             "At" | "First" => maybe(item(listed.or(args.iter().position(is_open))?)?),
-            "Skipped" | "Taken" => match listed {
-                Some(i) => args[i].clone(),
-                None => args.last()?.clone(),
-            },
+            "Skipped" | "Taken" => {
+                let from = listed.or(args.iter().position(|a| stream_of(a).is_some()));
+                from.map_or(args.last(), |i| args.get(i))?.clone()
+            }
             "Folded" => args.iter().find_map(|a| match self.root(a) {
                 Ty::To(_, to) => Some(*to),
                 _ => None,
@@ -569,6 +578,7 @@ impl<'a> Env<'a> {
             Kind::Name(name) if name == "Nothing" => Ty::Nothing,
             Kind::Name(name) => match self.said(name, scope) {
                 Said::Bound(ty) | Said::Part(_, ty) | Said::Answer(_, ty) => ty,
+                Said::Constant if name == "False" || name == "True" => named("Bool"),
                 Said::Constant | Said::Free => named(name),
             },
             Kind::Nth(of, _) => match (&of.kind, of.head()) {
@@ -595,10 +605,15 @@ impl<'a> Env<'a> {
             Kind::Or(_) => named("Bool"),
             Kind::Then(items) => {
                 let mut all: Vec<Ty> = items.iter().map(|i| self.infer(i, scope)).collect();
-                match (
-                    self.mixed(&all),
-                    all.iter().find(|t| self.item(t).is_some()),
-                ) {
+                // A list among things it could not hold is one of them.
+                let holds = |of: &Ty| {
+                    let fits = |t: &Ty| self.fit(t, of, &mut HashMap::new()).is_some();
+                    all.iter().all(|t| self.item(t).is_some() || fits(t))
+                };
+                let mut lists = all
+                    .iter()
+                    .filter(|t| self.item(t).is_some_and(|of| holds(&of)));
+                match (self.mixed(&all), lists.next()) {
                     (Some(item), _) => list(item),
                     (None, Some(list)) => self.root(list),
                     _ => list(all.remove(0)),
@@ -606,7 +621,10 @@ impl<'a> Env<'a> {
             }
             Kind::With(a, _) | Kind::Without(a, _) => self.infer(a, scope),
             Kind::Compare(..) => named("Bool"),
-            Kind::Math(_, a, _) => self.root(self.infer(a, scope).asked()),
+            Kind::Math(_, a, _) => {
+                let of = self.infer(a, scope);
+                self.root(&self.may(&of).map_or(of, |mut answers| answers.remove(0)))
+            }
             Kind::Old(of) | Kind::New(of) => self.infer(of, scope),
             Kind::Arrow(..) => ty(node),
             Kind::Passage(p) => {
@@ -710,7 +728,7 @@ impl<'a> Env<'a> {
             return Ty::Or(vec![of.asked().clone(), Ty::Nothing]);
         }
         if let [of] = args {
-            if let Some(item) = self.item(of) {
+            if let Some(item) = self.item(of.asked()) {
                 if self.is_type(name) && self.each(name, &item) {
                     return list(self.of(name, &[item], scope));
                 }
@@ -736,8 +754,17 @@ impl<'a> Env<'a> {
             [one] => one.head(),
             _ => None,
         });
-        !known.passages.is_empty()
+        let is_product = matches!(self.root(&named(name)), Ty::And(_));
+        (is_product || !known.passages.is_empty())
             && firsts.all(|first| chain[..=at].iter().all(|t| t.head() != Some(first)))
+    }
+
+    /// Whether `name` is a part of the world the host answers for.
+    pub fn is_world(&self, name: &str) -> bool {
+        let known = self.known(name);
+        let is_bare = |t: &&Type| t.is() == Ty::Nothing;
+        let ty = known.ty.as_ref().filter(is_bare);
+        ty.is_some_and(|t| names_interface(&core::name(name), t.span))
     }
 
     pub fn is_type(&self, name: &str) -> bool {
@@ -764,6 +791,15 @@ impl<'a> Env<'a> {
         name != "Encoded"
             && (self.part(&item[0], name).is_some() || self.taken(name, item).is_some())
     }
+}
+
+/// Whether the type declared at `span` is named as its binding file's
+/// interface is.
+pub fn names_interface(name: &str, span: Span) -> bool {
+    let path = crate::error::file_path(span.file).unwrap_or_default();
+    let module = path.strip_suffix("/main.can").unwrap_or_default();
+    let folder = module.rsplit('/').next().unwrap_or_default();
+    path.contains('@') && folder.replace('-', "") == name.to_lowercase()
 }
 
 /// `Name = X`, an X given as a Name.

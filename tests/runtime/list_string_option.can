@@ -1,13 +1,13 @@
 Listed = Text
 
 Nothing -> Listed | Nothing ! Output
-  ! Listed = "done"
   ! new Output
     = old Output
         then At(("aa" then "bb") & 2)
         then First("aa" then "bb")
         then Length(At(("aa" then "bb") & 1))
         then At((11 then 22) & 2)
+  Listed = "done"
 
 Run -> 0 ! Output
   ! new Output = old Output then "none" when Listed() = Nothing

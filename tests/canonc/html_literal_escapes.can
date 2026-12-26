@@ -1,11 +1,9 @@
-Answer = String
+Answer = Text
+
+Nothing -> Answer
+  Answer = <p class="a\b">{{x}} {Shown("1 < 2")} &amp;</p>
 
 Shown = Html
 
-Unit => Answer {
-    <p class="a\b">{{x}} {Shown("1 < 2")} &amp;</p> -> Answer
-}
-
-String => Shown {
-    <b>{String}</b>
-}
+Text -> Shown
+  Shown = <b>{Text}</b>

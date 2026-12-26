@@ -1,7 +1,4 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    "cano"
-        -> length
-        -> String
-}
+Nothing -> Answer
+  Answer = Text(Length("cano"))

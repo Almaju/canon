@@ -16,9 +16,9 @@ Message & Model -> Model
 
 Model -> Html
   Html = Div(
-    "<h1>Canon Todos</h1>{Text(AddForm())}{Text(Filters())}{
-      RenderedItems(1 & Shown(Model) & Todos(Model))
-    }{Text(ClearButton())}{Text(LoadButton())}"
+    "<h1>Canon Todos</h1>{AddForm()}{Filters()}{RenderedItems(1 & Shown(Model) & Todos(Model))}{
+      ClearButton()
+    }{LoadButton()}"
   )
 
 Nothing -> AddForm

@@ -2,8 +2,8 @@ Age = Int
 Name = Text
 
 Nothing -> Shown | Nothing ! Output
-  ! Shown = "done"
   ! new Output = old Output then Name(At(Users() & 1)) then Age(First(Users()))
+  Shown = "done"
 
 Nothing -> Users
   Users = List(User(Age = 4 & Name = "dee"))

@@ -1,15 +1,14 @@
 //! Differential testing of the self-hosted compiler against the reference.
 //!
 //! Every program under `tests/canonc/` is written in the subset `canonc`
-//! compiles and ends in a nullary `Unit => Answer` declaration, with
-//! `Answer = Int` or `Answer = String`. Each is compiled twice: `canonc`
-//! emits a core module whose `answer` export evaluates the declaration,
-//! and the reference compiler runs the same source with a `Unit =>
-//! Run { Answer() -> print(Stdout) }` entry appended. The two answers must
+//! compiles and has a passage `Nothing -> Answer`, with `Answer = Int` or
+//! `Answer = Text`. Each is compiled twice: `canonc` emits a core module
+//! whose `answer` export evaluates it, and the reference compiler runs the
+//! same source with a `Run -> 0` that prints it. The two answers must
 //! agree — the fixpoint (`canonc_self_hosts.rs`) proves `canonc` is
 //! self-consistent, and this proves it computes what Canon means.
 //!
-//! A program with its own `Unit => Run` entry is run whole instead:
+//! A program with its own `Run -> 0` is run whole instead:
 //! `canonc`'s module, made a component by `wit-component`, must print
 //! what the reference's does and exit with the same code.
 //!
@@ -140,7 +139,7 @@ fn core_of(stdout: &[u8]) -> Result<Vec<u8>, String> {
 const BEGIN: &str = "<<canonc-program>>";
 const END: &str = "<</canonc-program>>";
 
-/// What `canonc`'s module for a `Unit => Run` prints, with its exit
+/// What `canonc`'s module for a `Run -> 0` prints, with its exit
 /// code: the module made a component by `wit-component`, then run on
 /// Canon's runtime in a child process, so its stdout can be read back.
 fn program_output(path: &Path, core: &[u8]) -> Result<String, String> {
@@ -201,7 +200,8 @@ fn reference_answer(name: &str, source: &str, is_program: bool) -> Result<String
     path.push(name);
     let source = match is_program {
         false => {
-            format!("{source}\nStdout => Run {{\n    Answer() -> print(Stdout)\n    Ok()\n}}\n")
+            let entry = "Run -> 0 ! Output\n  ! new Output = old Output then Answer()\n";
+            canon::syntax::format(&format!("{source}\n{entry}")).expect("the program parses")
         }
         true => source.to_string(),
     };
@@ -241,8 +241,8 @@ fn canonc_agrees_with_the_reference_compiler() {
     for path in &programs {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let source = fs::read_to_string(path).expect("read program");
-        let is_string = source.contains("Answer = String");
-        let is_program = source.contains("=> Run");
+        let is_string = source.contains("Answer = Text");
+        let is_program = source.contains("Run -> 0");
         // A folder of its own: the loader reads a file's siblings.
         let mut alone = scratch(&format!("canonc-{name}"));
         fs::create_dir_all(&alone).expect("create the program's folder");
@@ -703,18 +703,22 @@ fn canonc_reads_environment_variables() {
     dir.push("main.can");
     fs::write(
         &dir,
-        "Environment * Stdout => Run {
-    Environment -> EnvironmentVariable(\"CANONC_PROBE_SET\") -> (
-        * None => Unit { \"unset\" -> print(Stdout) }
-        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> print(Stdout) }
-    )
-    Environment -> EnvironmentVariable(\"CANONC_PROBE_UNSET\") -> (
-        * None => Unit { \"unset\" -> print(Stdout) }
-        * Some<EnvironmentVariable> => Unit { EnvironmentVariable -> print(Stdout) }
-    )
-    Ok()
-}
-",
+        r#"FirstLine = Text
+
+Nothing -> FirstLine
+  FirstLine = "unset" when EnvironmentVariable("CANONC_PROBE_SET") = Nothing
+  FirstLine = EnvironmentVariable when EnvironmentVariable("CANONC_PROBE_SET") = EnvironmentVariable
+
+Nothing -> SecondLine
+  SecondLine = "unset" when EnvironmentVariable("CANONC_PROBE_UNSET") = Nothing
+  SecondLine = EnvironmentVariable
+    when EnvironmentVariable("CANONC_PROBE_UNSET") = EnvironmentVariable
+
+Run -> 0 ! Environment & Output
+  ! new Output = old Output then FirstLine() then SecondLine()
+
+SecondLine = Text
+"#,
     )
     .expect("write source");
     let loaded = canon::loader::load_module(&dir).expect("load");

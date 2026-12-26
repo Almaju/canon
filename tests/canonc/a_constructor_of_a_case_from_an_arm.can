@@ -1,26 +1,15 @@
-Mark = Blank
-  + O
-  + X
+Mark = Blank | Omicron | X
 
-O = Unit
+Mark -> Shows
+  Shows = Shown("blank") when Mark = Blank
+  Shows = Shown("x") when Mark = X
+  Shows = Shown(Omicron) when Mark = Omicron
 
-O => Shown {
-    Shown("o")
-}
+Omicron -> Shown
+  Shown = "o"
 
-Shown = String
+Run -> 0 ! Output
+  ! new Output = old Output then Shows(Omicron)
 
-shows = Mark => Shown {
-    Mark -> (
-        * Blank { Shown("blank") }
-        * O { O -> Shown }
-        * X { Shown("x") }
-    )
-}
-
-Stdout => Run {
-    O()
-        -> shows
-        -> print(Stdout)
-    Ok()
-}
+Shown = Text
+Shows = Shown

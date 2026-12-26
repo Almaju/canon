@@ -1,5 +1,4 @@
-Labelled = String
+Key -> Labelled
+  Labelled = "k={Key}"
 
-Key => Labelled {
-    `k={Key}`
-}
+Labelled = Text

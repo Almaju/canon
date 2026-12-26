@@ -477,7 +477,7 @@ pub struct LoadResult {
 pub struct LoadedSource {
     pub path: PathBuf,
     pub source: String,
-    /// The file's import lines as written (`Name <- path`).
+    /// The file's import lines, as the core has them (`Name <- path`).
     pub written_imports: Vec<String>,
     /// The import lines the file needs: one per name it takes from
     /// outside its own folder and the prelude, sorted. The format phase
@@ -506,6 +506,8 @@ struct LoadCtx {
     homes: Vec<Home>,
     /// The file each entry of `items` came from, index for index.
     files: Vec<u32>,
+    /// The passages between what is refused, whichever file wrote them.
+    carried: HashSet<(String, String)>,
     /// Per file: the homes each imported name resolved to.
     file_imports: HashMap<u32, HashMap<String, Vec<Home>>>,
     /// Per file: the name and path of each import it needs (see `LoadedSource::imports`).
@@ -1742,7 +1744,7 @@ fn written_imports(imports: &[Import]) -> Result<HashMap<String, &Import>> {
     Ok(written)
 }
 
-/// Load what `Name <- path` names: the declarations of the name in the
+/// Load what `Name from path` names: the declarations of the name in the
 /// module the path spells.
 fn resolve_import(
     import: &Import,
@@ -1753,14 +1755,7 @@ fn resolve_import(
     let name = crate::ast::capitalised(&import.name.name);
     let targets = ctx.module_declarers(&name, &import.path, home)?;
     if targets.is_empty() {
-        return Err(CanonError::CheckError {
-            message: format!(
-                "`{name} <- {}`: no module `{}` declares `{name}` — a path names a folder from \
-                 its package's root, behind the package's name when it is another package",
-                import.path, import.path
-            ),
-            span: import.name.span,
-        });
+        return Err(undeclared(&name, &import.path, import.name.span));
     }
     let homes = targets.iter().map(|f| ctx.home_of(f)).collect();
     ctx.file_imports
@@ -2182,7 +2177,16 @@ impl LoadCtx {
         }
     }
 
-    fn extend_items(&mut self, items: Vec<Item>, home: Home, file: u32) {
+    fn extend_items(&mut self, mut items: Vec<Item>, home: Home, file: u32) {
+        // Each file writes the passages its refusals climb by.
+        let cases: Vec<_> = items.iter().filter_map(refusals_of).collect();
+        items.retain(|item| match item {
+            Item::Function(f) => match crate::ast::type_expr_canonical(&f.return_ty) {
+                into if cases.contains(&into) => self.carried.insert((carried_from(f), into)),
+                _ => true,
+            },
+            _ => true,
+        });
         self.homes.extend(std::iter::repeat_n(home, items.len()));
         self.files.extend(std::iter::repeat_n(file, items.len()));
         self.items.extend(items);
@@ -2197,6 +2201,25 @@ impl LoadCtx {
             .get_or_insert_with(|| build_decl_index(&root, false));
         index.get(name).cloned().unwrap_or_default()
     }
+}
+
+/// The name of the type that is one of several refusals, `AOrB = AOrB1 +
+/// AOrB2`, which no source writes.
+fn refusals_of(item: &Item) -> Option<String> {
+    let Item::TypeDef(td) = item else { return None };
+    let TypeExpr::Union { variants, .. } = &td.body else {
+        return None;
+    };
+    let name = &td.name.name;
+    let first = variants.first()?.simple_name()?;
+    (first.strip_suffix('1') == Some(name)).then(|| name.clone())
+}
+
+/// What a constructor of one input takes.
+fn carried_from(f: &FunctionDef) -> String {
+    let receiver = f.receiver.iter().map(|r| r.name.clone());
+    let params = { f.params.iter() }.map(|p| crate::ast::type_expr_canonical(&p.ty));
+    receiver.chain(params).collect::<Vec<_>>().join(" ")
 }
 
 const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];
@@ -2252,6 +2275,13 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
 /// misspelt reference is measured against.
 pub(crate) fn prelude_names() -> impl Iterator<Item = &'static str> {
     bundled_decl_index().keys().map(String::as_str)
+}
+
+/// Whether the prelude declares `name` where every file sees it.
+pub(crate) fn is_prelude_name(name: &str) -> bool {
+    let hits = bundled_decl_index().get(name).into_iter().flatten();
+    let mut files = hits.map(|&(pi, fi)| &BUNDLED_PACKAGES[pi].files[fi]);
+    files.any(|file| !file.path.contains('/'))
 }
 
 /// Global declaration index over every bundled file:
@@ -3001,8 +3031,19 @@ fn distinct_bodies(profiles: &[Option<NameDeclProfile>]) -> usize {
     bodies.len()
 }
 
+/// An import of `name` from the module `path`, which has none.
+fn undeclared(name: &str, path: &str, span: Span) -> CanonError {
+    CanonError::CheckError {
+        message: format!(
+            "`{name} from {path}`: no module `{path}` declares `{name}` — a path names a folder \
+             from its package's root, behind the package's name when it is another package"
+        ),
+        span,
+    }
+}
+
 fn module_ambiguity(name: &str, paths: &[String], span: Span) -> CanonError {
-    let mut lines: Vec<String> = paths.iter().map(|p| format!("{name} <- {p}")).collect();
+    let mut lines: Vec<String> = paths.iter().map(|p| format!("{name} from {p}")).collect();
     lines.sort();
     lines.dedup();
     CanonError::CheckError {
@@ -3097,6 +3138,14 @@ impl LoadCtx {
             return Ok(source.to_string());
         }
         let read = tree(source, file, false)?;
+        for import in &read.imports {
+            for (name, span) in &import.names {
+                let core = crate::syntax::core_name(name);
+                if self.module_declarers(&core, &import.path, home)?.is_empty() {
+                    return Err(undeclared(name, &import.path, *span));
+                }
+            }
+        }
         let ctx = std::cell::RefCell::new(&mut *self);
         // Programs side by side in a folder see the files they name only.
         let is_package = dir.iter().any(|s| s == "src") || home.origin != Origin::Local;
@@ -3150,7 +3199,7 @@ impl LoadCtx {
             })
         };
         let is_near = |found: &Found| match found {
-            Found::Local(path) => near.is_none_or(|near| near.contains(path)),
+            Found::Local(path) => is_packaged(path) || near.is_none_or(|near| near.contains(path)),
             Found::Bundled(..) => true,
         };
         let mut seen: HashSet<String> = HashSet::new();

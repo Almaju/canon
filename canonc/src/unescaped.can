@@ -1,218 +1,94 @@
-Braced = String
+Braced = Text
+Collapsed = Text
 
-Collapsed = String
+Cursor & Raw & Sign -> Unbraced
+  Unbraced = Collapsed(Mark(Cursor & Raw & Sign) & Raw & Sign & Start = Cursor)
 
-Escape = String
+Cursor & Raw -> Unslashed
+  Unslashed = Unquoted(Mark(Cursor & Raw & Sign = 92) & Raw & Start = Cursor)
 
+Escape = Text
 Glyph = Int
 
-Nibble = Int
+Glyph -> Utf8
+  Utf8 = "{Text(Byte = Quotient(Glyph & 262144) + 240)}{Trailing(Quotient(Glyph & 4096))}{
+    Trailing(Quotient(Glyph & 64))
+  }{Trailing(Glyph)}"
+    when Glyph >= 128 & Glyph >= 2048 & Glyph >= 65536
+  Utf8 = "{Text(Byte = Quotient(Glyph & 4096) + 224)}{Trailing(Quotient(Glyph & 64))}{Trailing(Glyph)}"
+    when Glyph >= 128 & Glyph >= 2048 & Glyph < 65536
+  Utf8 = "{Text(Byte = Quotient(Glyph & 64) + 192)}{Trailing(Glyph)}"
+    when Glyph >= 128 & Glyph < 2048
+  Utf8 = Text(Byte = Glyph) when Glyph < 128
 
+Int -> Trailing
+  Trailing = Text(Byte = Remainder(Int & 64) + 128)
+
+Mark & Raw & Remaining & Total -> Glyph
+  Glyph = Glyph(Mark = Mark + 1 & Raw & Remaining = Remaining - 1 & Total = Total * 16 + Nibble(Mark & Raw))
+    when Remaining != 0
+  Glyph = Total when Remaining = 0
+
+Mark & Raw & Sign & Start -> Collapsed
+  Collapsed = "{Substring(Raw & From = Start & To = Mark)}{
+    Unbraced(Cursor = Paired(Mark & Raw & Sign) & Raw & Sign)
+  }"
+    when ByteAt(Raw & Mark) = Byte
+  Collapsed = Substring(Raw & From = Start & To = Mark - 1) when ByteAt(Raw & Mark) = Nothing
+
+Mark & Raw & Sign -> Paired
+  Paired = Mark + 1 when ByteAt(Raw & Mark + 1) = Byte & Byte != Sign
+  Paired = Mark + 1 when ByteAt(Raw & Mark + 1) = Nothing
+  Paired = Mark + 2 when ByteAt(Raw & Mark + 1) = Byte & Byte = Sign
+
+Mark & Raw & Start -> Unquoted
+  Unquoted = "{Substring(Raw & From = Start & To = Mark - 1)}{Escape(Mark & Raw)}{
+    Unslashed(Cursor = Resume(Mark & Raw) & Raw)
+  }"
+    when ByteAt(Raw & Mark) = Byte
+  Unquoted = Substring(Raw & From = Start & To = Mark - 1) when ByteAt(Raw & Mark) = Nothing
+
+Mark & Raw -> Escape
+  Escape = "" when ByteAt(Raw & Mark + 1) = Nothing
+  Escape = Text(Byte = 0) when ByteAt(Raw & Mark + 1) = Byte & Byte = 48
+  Escape = Text(Byte = 10) when ByteAt(Raw & Mark + 1) = Byte & Byte = 110
+  Escape = Text(Byte = 13) when ByteAt(Raw & Mark + 1) = Byte & Byte = 114
+  Escape = Text(Byte = 9) when ByteAt(Raw & Mark + 1) = Byte & Byte = 116
+  Escape = Text(Byte = Nibble(Mark = Mark + 2 & Raw) * 16 + Nibble(Mark = Mark + 3 & Raw))
+    when ByteAt(Raw & Mark + 1) = Byte & Byte = 120
+  Escape = Text(Byte)
+    when ByteAt(Raw & Mark + 1) = Byte & Byte = (Int without (48 | 85 | 110 | 114 | 116 | 117 | 120))
+  Escape = Utf8(Glyph(Mark = Mark + 2 & Raw & Remaining = 4 & Total = 0))
+    when ByteAt(Raw & Mark + 1) = Byte & Byte = 117
+  Escape = Utf8(Glyph(Mark = Mark + 2 & Raw & Remaining = 8 & Total = 0))
+    when ByteAt(Raw & Mark + 1) = Byte & Byte = 85
+
+Mark & Raw -> Nibble
+  Nibble = 0 when ByteAt(Raw & Mark) = Nothing
+  Nibble = Byte - 48 when ByteAt(Raw & Mark) = Byte & Byte < 97 & Byte < 65
+  Nibble = Byte - 55 when ByteAt(Raw & Mark) = Byte & Byte < 97 & Byte >= 65
+  Nibble = Byte - 87 when ByteAt(Raw & Mark) = Byte & Byte >= 97
+
+Mark & Raw -> Resume
+  Resume = Mark + 10 when ByteAt(Raw & Mark + 1) = Byte & Byte = 85
+  Resume = Mark + 2 when ByteAt(Raw & Mark + 1) = Byte & Byte = (Int without (85 | 117 | 120))
+  Resume = Mark + 2 when ByteAt(Raw & Mark + 1) = Nothing
+  Resume = Mark + 4 when ByteAt(Raw & Mark + 1) = Byte & Byte = 120
+  Resume = Mark + 6 when ByteAt(Raw & Mark + 1) = Byte & Byte = 117
+
+Nibble = Int
 Paired = Int
 
+Quoted -> Unescaped
+  Unescaped = Unslashed(Cursor = 1 & Raw = Quoted)
+
 Resume = Int
+Trailing = Text
+Unbraced = Text
+Unescaped = Text
+Unquoted = Text
+Unslashed = Text
+Utf8 = Text
 
-Trailing = String
-
-Unbraced = String
-
-Unescaped = String
-
-Unquoted = String
-
-Unslashed = String
-
-Utf8 = String
-
-Text => Braced {
-    Text
-        -> Raw
-        -> Unbraced(Cursor(1) * Sign(123))
-        -> Raw
-        -> Unbraced(Cursor(1) * Sign(125))
-        -> Braced
-}
-
-Mark * Raw * Sign * Start => Collapsed {
-    Raw -> byteAt(Mark) -> (
-        * None { Raw -> substring(Start -> From * Mark -> difference(1) -> To) }
-        * Some<Byte> {
-            Raw
-                -> substring(Start -> From * Mark -> To)
-                -> joined(Mark -> Paired(Raw * Sign) -> Cursor -> Unbraced(Raw * Sign))
-        }
-    )
-}
-
-Mark * Raw => Escape {
-    Raw -> byteAt(Mark -> sum(1)) -> (
-        * None { "" }
-        * Some<Byte> {
-            Byte -> (
-                * 48 { Byte(0) -> String }
-                * 85 { Mark -> sum(2) -> Mark -> Glyph(Raw * Remaining(8) * Total(0)) -> Utf8 }
-                * 110 { Byte(10) -> String }
-                * 114 { Byte(13) -> String }
-                * 116 { Byte(9) -> String }
-                * 117 { Mark -> sum(2) -> Mark -> Glyph(Raw * Remaining(4) * Total(0)) -> Utf8 }
-                * 120 {
-                    Mark
-                        -> sum(2)
-                        -> Mark
-                        -> Nibble(Raw)
-                        -> product(16)
-                        -> sum(Mark -> sum(3) -> Mark -> Nibble(Raw))
-                        -> Byte
-                        -> String
-                }
-                * Int { Byte -> String }
-            )
-        }
-    )
-}
-
-Mark * Raw * Remaining * Total => Glyph {
-    Remaining -> eq(0) -> (
-        * False {
-            Mark
-                -> sum(1)
-                -> Mark
-                -> Glyph(
-                    Raw
-                    * Remaining
-                        -> difference(1)
-                        -> Remaining
-                    * Total
-                        -> product(16)
-                        -> sum(Mark -> Nibble(Raw))
-                        -> Total
-                )
-        }
-        * True { Total -> Glyph }
-    )
-}
-
-Mark * Raw => Nibble {
-    Raw -> byteAt(Mark) -> (
-        * None { 0 }
-        * Some<Byte> {
-            Byte -> ge(97) -> (
-                * False {
-                    Byte -> ge(65) -> (
-                        * False { Byte -> difference(48) }
-                        * True { Byte -> difference(55) }
-                    )
-                }
-                * True { Byte -> difference(87) }
-            )
-        }
-    )
-}
-
-Mark * Raw * Sign => Paired {
-    Raw -> byteAt(Mark -> sum(1)) -> (
-        * None { Mark -> sum(1) }
-        * Some<Byte> {
-            Byte -> eq(Sign) -> (
-                * False { Mark -> sum(1) }
-                * True { Mark -> sum(2) }
-            )
-        }
-    )
-}
-
-Mark * Raw => Resume {
-    Raw -> byteAt(Mark -> sum(1)) -> (
-        * None { Mark -> sum(2) }
-        * Some<Byte> {
-            Byte -> (
-                * 85 { Mark -> sum(10) }
-                * 117 { Mark -> sum(6) }
-                * 120 { Mark -> sum(4) }
-                * Int { Mark -> sum(2) }
-            )
-        }
-    )
-}
-
-Int => Trailing {
-    Int
-        -> remainder(64)
-        -> sum(128)
-        -> Byte
-        -> String
-}
-
-Cursor * Raw * Sign => Unbraced {
-    Cursor
-        -> Mark(Raw * Sign)
-        -> Collapsed(Raw * Sign * Cursor -> Start)
-        -> Unbraced
-}
-
-Quoted => Unescaped {
-    Quoted
-        -> Raw
-        -> Unslashed(Cursor(1))
-        -> Unescaped
-}
-
-Mark * Raw * Start => Unquoted {
-    Raw -> byteAt(Mark) -> (
-        * None { Raw -> substring(Start -> From * Mark -> difference(1) -> To) }
-        * Some<Byte> {
-            Raw
-                -> substring(Start -> From * Mark -> difference(1) -> To)
-                -> joined(Mark -> Escape(Raw))
-                -> joined(Mark -> Resume(Raw) -> Cursor -> Unslashed(Raw))
-        }
-    )
-}
-
-Cursor * Raw => Unslashed {
-    Cursor
-        -> Mark(Raw * Sign(92))
-        -> Unquoted(Raw * Cursor -> Start)
-        -> Unslashed
-}
-
-Glyph => Utf8 {
-    Glyph -> lt(128) -> (
-        * False {
-            Glyph -> lt(2048) -> (
-                * False {
-                    Glyph -> lt(65536) -> (
-                        * False {
-                            Glyph
-                                -> quotient(262144)
-                                -> sum(240)
-                                -> Byte
-                                -> String
-                                -> joined(Glyph -> quotient(4096) -> Trailing)
-                                -> joined(Glyph -> quotient(64) -> Trailing)
-                                -> joined(Glyph -> Trailing)
-                        }
-                        * True {
-                            Glyph
-                                -> quotient(4096)
-                                -> sum(224)
-                                -> Byte
-                                -> String
-                                -> joined(Glyph -> quotient(64) -> Trailing)
-                                -> joined(Glyph -> Trailing)
-                        }
-                    )
-                }
-                * True {
-                    Glyph
-                        -> quotient(64)
-                        -> sum(192)
-                        -> Byte
-                        -> String
-                        -> joined(Glyph -> Trailing)
-                }
-            )
-        }
-        * True { Glyph -> Byte -> String }
-    )
-}
+Words -> Braced
+  Braced = Unbraced(Cursor = 1 & Raw = Unbraced(Cursor = 1 & Raw = Words & Sign = 123) & Sign = 125)

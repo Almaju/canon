@@ -15,36 +15,24 @@ fn build_writes_an_app_that_answers_the_window_in_process() {
     std::fs::write(
         src.join("web.can"),
         r#"Init = Model
+Model = Text
 
-Model = String
+Model & Msg -> Model
+  Model = Msg
 
-Model => Html {
-    <p>{Model}</p>
-}
+Model -> Html
+  Html = <p>{Model}</p>
 
-Unit => Init {
-    Model("hello") -> Init
-}
-
-Model * Msg => Model {
-    Msg -> Model
-}
+Nothing -> Init
+  Init = Model("hello")
 "#,
     )
     .unwrap();
     std::fs::write(
         src.join("server.can"),
-        r#"Request => Response {
-    Request.path() -> (
-        * None { Body("missing") -> Response(Headers() * Status(404)) }
-        * Some<String> {
-            String -> (
-                * "/api" { Body("api: ok") -> Response(Headers() * Status(200)) }
-                * String { Body("missing") -> Response(Headers() * Status(404)) }
-            )
-        }
-    )
-}
+        r#"Request -> Response
+  Response = Response(Body = "api: ok" & Headers() & Status = 200) when Path(Request) = "/api"
+  Response = Response(Body = "missing" & Headers() & Status = 404) when Path(Request) != "/api"
 "#,
     )
     .unwrap();

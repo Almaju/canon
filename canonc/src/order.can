@@ -1,44 +1,18 @@
-Greater = Unit
-
 Lead = Int
 
-Lesser = Unit
+Lead & Literal & Pivot & Place -> Order
+  Order = Greater when ByteAt(Pivot & Place) = Byte & Lead >= Byte & Lead > Byte
+  Order = Greater when ByteAt(Pivot & Place) = Nothing
+  Order = Lesser when ByteAt(Pivot & Place) = Byte & Lead < Byte
+  Order = Order(Literal & Pivot & Place = Place + 1)
+    when ByteAt(Pivot & Place) = Byte & Lead >= Byte & Lead <= Byte
 
-Literal = String
+Literal = Text
 
-Order = Greater
-  + Lesser
-  + Same
+Literal & Pivot & Place -> Order
+  Order = Lesser when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Byte
+  Order = Order(Lead = Byte & Literal & Pivot & Place) when ByteAt(Literal & Place) = Byte
+  Order = Same when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Nothing
 
-Pivot = String
-
-Same = Unit
-
-Literal * Pivot * Place => Order {
-    Literal -> byteAt(Place) -> (
-        * None {
-            Pivot -> byteAt(Place) -> (
-                * None { Same() -> Order }
-                * Some<Byte> { Lesser() -> Order }
-            )
-        }
-        * Some<Byte> { Byte -> Lead -> Order(Literal * Pivot * Place) }
-    )
-}
-
-Lead * Literal * Pivot * Place => Order {
-    Pivot -> byteAt(Place) -> (
-        * None { Greater() -> Order }
-        * Some<Byte> {
-            Lead -> lt(Byte) -> (
-                * False {
-                    Lead -> gt(Byte) -> (
-                        * False { Literal -> Order(Pivot * Place -> sum(1) -> Place) }
-                        * True { Greater() -> Order }
-                    )
-                }
-                * True { Lesser() -> Order }
-            )
-        }
-    )
-}
+Order = Greater | Lesser | Same
+Pivot = Text

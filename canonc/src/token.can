@@ -1,18 +1,6 @@
-Decimal = String
-
-End = Unit
-
+Decimal = Text
 Number = Int
-
-Punct = String
-
-Quoted = String
-
-Token = Decimal
-  + End
-  + Number
-  + Punct
-  + Quoted
-  + Word
-
-Word = String
+Punct = Text
+Quoted = Text
+Token = Decimal | End | Number | Punct | Quoted | Word
+Word = Text

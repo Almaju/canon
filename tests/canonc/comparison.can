@@ -1,8 +1,5 @@
 Answer = Int
 
-Unit => Answer {
-    1 -> lt(2) -> (
-        * False { 0 }
-        * True { 7 }
-    )
-}
+Nothing -> Answer
+  Answer = 0 when 1 >= 2
+  Answer = 7 when 1 < 2

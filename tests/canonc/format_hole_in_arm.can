@@ -1,23 +1,14 @@
-Answer = String
-
+Answer = Text
 Circle = Int
+Label = Text
 
-Label = String
+Nothing -> Answer
+  Answer = Label(Shape = Circle(7))
 
-Shape = Circle + Square
+Shape = Circle | Square
+
+Shape -> Label
+  Label = "circle {Circle}" when Shape = Circle
+  Label = "square {Square}" when Shape = Square
 
 Square = Int
-
-Unit => Answer {
-    Circle(7)
-        -> Shape
-        -> Label
-        -> Answer
-}
-
-Shape => Label {
-    Shape -> (
-        * Circle { `circle {Circle}` }
-        * Square { `square {Square}` }
-    )
-}

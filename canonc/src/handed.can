@@ -1,86 +1,55 @@
+Arguments -> Handed
+  Handed = List(
+    Arguments
+    & (Expr -> Named
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Array
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Arrow
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Decimal
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Markup
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Number
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Object
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Quoted
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Template
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Field
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Match
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Method
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Try
+        Named = Container(Type(Call))
+          when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+        Named = Container(Type(Call)) when First(Reversed(Steps(Expr))) = Step & Step = Call
+      )
+  )
+
+Arguments -> Vouched
+  Vouched = List(
+    Arguments
+    & (Expr -> Named
+        Named = "" when Length(Steps(Expr)) != 0 & First(Handed(Arguments = List(Expr))) = Nothing
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Array
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Object
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+        Named = "" when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+        Named = Container(Type(Call))
+          when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Container(Type(Call)) != ""
+        Named = Named when Length(Steps(Expr)) != 0 & First(Handed(Arguments = List(Expr))) = Named
+        Named = Named(Type(Call))
+          when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Container(Type(Call)) = ""
+        Named = Word when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
+      )
+  )
+
 Container = Named
+Handed = List(Named)
 
-Handed = List<Named>
+Type -> Container
+  Container = "" when Named(Type) = (Text without ("Err" | "List" | "None" | "Ok" | "Some"))
+  Container = "List" when Named(Type) = "List"
+  Container = "Option" when Named(Type) = ("None" | "Some")
+  Container = "Result" when Named(Type) = ("Err" | "Ok")
 
-Type => Container {
-    Type.Named -> (
-        * "Err" { "Result" }
-        * "List" { "List" }
-        * "None" { "Option" }
-        * "Ok" { "Result" }
-        * "Some" { "Option" }
-        * String { "" }
-    )
-}
-
-Arguments => Handed {
-    Arguments
-        -> List(
-            (Expr) => Named {
-                Expr.Steps -> reverse -> first -> (
-                    * None {
-                        Expr.Operand -> (
-                            * Array { "" }
-                            * Arrow { "" }
-                            * Call { Call.Type -> Container }
-                            * Decimal { "" }
-                            * Markup { "" }
-                            * Number { "" }
-                            * Object { "" }
-                            * Quoted { "" }
-                            * Template { "" }
-                            * Word { "" }
-                        )
-                    }
-                    * Some<Step> {
-                        Step -> (
-                            * Call { Call.Type -> Container }
-                            * Field { "" }
-                            * Match { "" }
-                            * Method { "" }
-                            * Try { "" }
-                        )
-                    }
-                )
-            }
-        )
-        -> Handed
-}
-
-Vouched = List<Named>
-
-Arguments => Vouched {
-    Arguments
-        -> List(
-            (Expr) => Named {
-                Expr.Steps -> length -> eq(0) -> (
-                    * False {
-                        List(Expr) -> Arguments -> Handed -> first -> (
-                            * None { "" }
-                            * Some<Named> { Named }
-                        )
-                    }
-                    * True {
-                        Expr.Operand -> (
-                            * Array { "" }
-                            * Arrow { "" }
-                            * Call {
-                                Call.Type -> Container -> eq("") -> (
-                                    * False { Call.Type -> Container }
-                                    * True { Call.Type.Named }
-                                )
-                            }
-                            * Decimal { "" }
-                            * Markup { "" }
-                            * Number { "" }
-                            * Object { "" }
-                            * Quoted { "" }
-                            * Template { "" }
-                            * Word { Word -> String -> Named }
-                        )
-                    }
-                )
-            }
-        )
-        -> Vouched
-}
+Vouched = List(Named)

@@ -1,40 +1,20 @@
 Move = Int
+Moved = Zoom
+Msg = Move | ZoomIn | ZoomOut
 
-Msg = Move
-  + ZoomIn
-  + ZoomOut
+Msg & Zoom -> Moved
+  Moved = Zoom when Msg = ZoomOut
+  Moved = Zoom(Zoom & ZoomIn) when Msg = ZoomIn
+  Moved = Zoom(Zoom + Move) when Msg = Move
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Moved(Msg = ZoomIn & Zoom = 4)
+        then Moved(Msg = Move(3) & Zoom = 4)
+        then Zoom(Zoom = 5 & ZoomIn)
 
 Zoom = Int
 
-ZoomIn = Unit
-
-ZoomOut = Unit
-
-moved = Msg * Zoom => Zoom {
-    Msg -> (
-        * Move { Zoom -> sum(Move) -> Zoom }
-        * ZoomIn { Zoom -> ZoomIn(ZoomIn) }
-        * ZoomOut { Zoom }
-    )
-}
-
-Zoom * ZoomIn => Zoom {
-    Zoom
-        -> product(2)
-        -> Zoom
-}
-
-Stdout => Run {
-    ZoomIn()
-        -> Msg
-        -> moved(Zoom(4))
-        -> print(Stdout)
-    Move(3)
-        -> Msg
-        -> moved(Zoom(4))
-        -> print(Stdout)
-    Zoom(5)
-        -> ZoomIn
-        -> print(Stdout)
-    Ok()
-}
+Zoom & ZoomIn -> Zoom
+  Zoom = Zoom * 2

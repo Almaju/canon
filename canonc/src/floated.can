@@ -1,131 +1,73 @@
+Decimal & Place -> Point
+  Point = Place when ByteAt(Decimal & Place) = Byte & Byte = 46
+  Point = Place when ByteAt(Decimal & Place) = Nothing
+  Point = Point(Decimal & Place = Place + 1) when ByteAt(Decimal & Place) = Byte & Byte != 46
+
+Decimal -> Floated
+  Floated = Floated(
+    Numeral = "{Substring(Decimal & From = 1 & To = Point(Decimal & Place = 1) - 1)}{
+      Substring(Decimal & From = Point(Decimal & Place = 1) + 1 & To = Length(Decimal))
+    }"
+    & Places = Length(Decimal) - Point(Decimal & Place = 1)
+  )
+
 Exact = Bool
-
 Floated = Code
-
 Mantissa = Int
+
+Mantissa & Places -> Floated
+  Floated
+    = 66
+        then Sleb(Mantissa)
+        then 185
+        then 66
+        then Sleb(Tens(Places & Running = 1))
+        then 185
+        then 163
+    when Places >= 0 & Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places != 0
+  Floated = 66 then Sleb(Mantissa) then 185 then List()
+    when Places >= 0 & Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places = 0
+  Floated = 66 then Sleb(Mantissa) then 185 then Powered(Places) then 162
+    when Places < 0 & Places >= 0 - 22 & Exact(Mantissa) = True
+  Floated = List() when Places < 0 & (Places < 0 - 22 | Exact(Mantissa) = False)
+  Floated = List() when Places >= 0 & (Places > 18 | (Places > 0 & Mantissa > 9007199254740992))
+
+Mantissa -> Exact
+  Exact = Exact(Mantissa = Quotient(Mantissa & 2))
+    when Mantissa > 9007199254740992 & Remainder(Mantissa & 2) = 0
+  Exact = False when Mantissa > 9007199254740992 & Remainder(Mantissa & 2) != 0
+  Exact = True when Mantissa <= 9007199254740992
+
+Numeral & Places -> Floated
+  Floated = Floated(Mantissa = Int & Places)
+    when (Length(Numeral) <= 1
+         | Substring(Numeral & From = Length(Numeral) & To = Length(Numeral)) != "0")
+      & Magnitude(Numeral & Place = 1 & Running = 0) = Int
+  Floated = Floated(Numeral = Substring(Numeral & From = 1 & To = Length(Numeral) - 1) & Places = Places - 1)
+    when Length(Numeral) > 1 & Substring(Numeral & From = Length(Numeral) & To = Length(Numeral)) = "0"
+  Floated = List()
+    when (Length(Numeral) <= 1
+         | Substring(Numeral & From = Length(Numeral) & To = Length(Numeral)) != "0")
+      & Magnitude(Numeral & Place = 1 & Running = 0) = Nothing
 
 Places = Int
 
+Places & Running -> Tens
+  Tens = Running when Places = 0
+  Tens = Tens(Places = Places - 1 & Running = Running * 10) when Places != 0
+
+Places -> Powered
+  Powered
+    = 66
+        then Sleb(Tens(Places = 18 & Running = 1))
+        then 185
+        then 66
+        then Sleb(Tens(Places = 0 - (Places + 18) & Running = 1))
+        then 185
+        then 162
+    when Places < 0 - 18
+  Powered = 66 then Sleb(Tens(Places = 0 - Places & Running = 1)) then 185 when Places >= 0 - 18
+
 Point = Int
-
 Powered = Code
-
 Tens = Int
-
-Mantissa => Exact {
-    Mantissa -> gt(9007199254740992) -> (
-        * False { True() }
-        * True {
-            Mantissa -> remainder(2) -> eq(0) -> (
-                * False { False() }
-                * True { Mantissa -> quotient(2) -> Mantissa -> Exact }
-            )
-        }
-    )
-}
-
-Decimal => Floated {
-    Decimal
-        -> substring(From(1) * Decimal -> Point(Place(1)) -> difference(1) -> To)
-        -> joined(
-            Decimal
-                -> substring(Decimal -> Point(Place(1)) -> sum(1) -> From * Decimal -> length -> To)
-        )
-        -> Numeral
-        -> Floated(Decimal -> length -> difference(Decimal -> Point(Place(1))) -> Places)
-}
-
-Numeral * Places => Floated {
-    Numeral
-        -> length
-        -> gt(1)
-        -> and(Numeral -> substring(Numeral -> length -> From * Numeral -> length -> To) -> eq("0")) -> (
-        * False {
-            Numeral -> Magnitude(Place(1) * Running(0)) -> (
-                * None { List() -> Floated }
-                * Some<Int> { Int -> Mantissa -> Floated(Places) }
-            )
-        }
-        * True {
-            Numeral
-                -> substring(From(1) * Numeral -> length -> difference(1) -> To)
-                -> Numeral
-                -> Floated(Places -> difference(1) -> Places)
-        }
-    )
-}
-
-Mantissa * Places => Floated {
-    Places -> lt(0) -> (
-        * False {
-            Places -> gt(18) -> or(Places -> gt(0) -> and(Mantissa -> gt(9007199254740992))) -> (
-                * False {
-                    List(66)
-                        -> joined(Mantissa -> Sleb)
-                        -> joined(List(185))
-                        -> joined(
-                            Places -> eq(0) -> (
-                                * False => Code {
-                                    List(66)
-                                        -> joined(Places -> Tens(Running(1)) -> Sleb)
-                                        -> joined(List(185 * 163))
-                                }
-                                * True => Code { List() }
-                            )
-                        )
-                        -> Floated
-                }
-                * True { List() -> Floated }
-            )
-        }
-        * True {
-            Places -> lt(0 -> difference(22)) -> or(Mantissa -> Exact -> not) -> (
-                * False {
-                    List(66)
-                        -> joined(Mantissa -> Sleb)
-                        -> joined(List(185))
-                        -> joined(Places -> Powered)
-                        -> joined(List(162))
-                        -> Floated
-                }
-                * True { List() -> Floated }
-            )
-        }
-    )
-}
-
-Decimal * Place => Point {
-    Decimal -> byteAt(Place) -> (
-        * None { Place -> Point }
-        * Some<Byte> {
-            Byte -> eq(46) -> (
-                * False { Decimal -> Point(Place -> sum(1) -> Place) }
-                * True { Place -> Point }
-            )
-        }
-    )
-}
-
-Places => Powered {
-    Places -> lt(0 -> difference(18)) -> (
-        * False {
-            List(66)
-                -> joined(0 -> difference(Places) -> Places -> Tens(Running(1)) -> Sleb)
-                -> joined(List(185))
-        }
-        * True {
-            List(66)
-                -> joined(Places(18) -> Tens(Running(1)) -> Sleb)
-                -> joined(List(185 * 66))
-                -> joined(0 -> difference(Places -> sum(18)) -> Places -> Tens(Running(1)) -> Sleb)
-                -> joined(List(185 * 162))
-        }
-    )
-}
-
-Places * Running => Tens {
-    Places -> eq(0) -> (
-        * False { Places -> difference(1) -> Places -> Tens(Running -> product(10) -> Running) }
-        * True { Running -> Tens }
-    )
-}

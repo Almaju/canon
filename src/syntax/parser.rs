@@ -522,7 +522,7 @@ impl<'a> Parser<'a> {
     }
 
     fn condition(&mut self) -> Result<Node> {
-        self.link(Self::comparison)
+        Ok(asserted(self.link(Self::comparison)?))
     }
 
     fn comparison(&mut self) -> Result<Node> {
@@ -1023,4 +1023,19 @@ pub fn flat_and(node: Node) -> Vec<Node> {
         Kind::And(parts) => parts,
         kind => vec![Node { kind, ..node }],
     }
+}
+
+/// `(A = 1 & B > 2)` where it holds or not: `A = 1` compares there.
+pub fn asserted(node: Node) -> Node {
+    let each = |all: Vec<Node>| all.into_iter().map(asserted).collect();
+    let kind = match node.kind {
+        Kind::And(all) => Kind::And(each(all)),
+        Kind::Or(all) => Kind::Or(each(all)),
+        Kind::Called(name, value) => {
+            let name = Node::name(&name, node.span);
+            Kind::Compare(vec![name, *value], vec![Sign::Equal])
+        }
+        kind => kind,
+    };
+    Node { kind, ..node }
 }

@@ -1,10 +1,4 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    `{List(2 * 1) -> sort -> joined(List(4 * 3) -> sort) -> Json}{
-        List(1 * 2)
-            -> reverse
-            -> joined(List(3))
-            -> Json
-    }`
-}
+Nothing -> Answer
+  Answer = "{Json(Sorted(2 then 1) then Sorted(4 then 3))}{Json(Reversed(1 then 2) then 3)}"

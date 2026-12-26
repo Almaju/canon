@@ -1,52 +1,37 @@
-Modeled = String
+Arrow & Modeled -> Role
+  Role = 0
+    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} => Html"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Json => {Modeled}"
+  Role = 1 when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "Unit => Init"
+  Role = 2
+    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{Modeled} * Msg => {Modeled}"
+  Role = 3
+    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{Modeled} => Html"
+  Role = 4
+    when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} => Html"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "{Modeled} * Json => {Modeled}"
 
-Penned = String
+Catalog & Items -> Modeled
+  Modeled = Bared(Catalog & Items & Named = "Init")
 
+Inputs -> Penned
+  Penned = "Unit" when Arity(Inputs) = 0
+  Penned = Folded(
+    Inputs = Skipped(Inputs & 1)
+    & Named(Type)
+    & (Text & Type -> Text = "{Text} * {Named(Type)}")
+  )
+    when Arity(Inputs) != 0 & First(Inputs) = Type
+  Penned = Folded(Inputs = Skipped(Inputs & 1) & "" & (Text & Type -> Text = "{Text} * {Named(Type)}"))
+    when Arity(Inputs) != 0 & First(Inputs) = Nothing
+
+Modeled = Text
+Penned = Text
 Role = Int
-
-Catalog * Items => Modeled {
-    Items
-        -> Bared(Catalog * Named("Init"))
-        -> Modeled
-}
-
-Inputs => Penned {
-    Inputs -> Arity -> eq(0) -> (
-        * False {
-            Inputs
-                -> skip(1)
-                -> Inputs
-                -> folded(
-                    Inputs -> first -> (
-                        * None => String { "" }
-                        * Some<Type> => String { Type.Named }
-                    )
-                    * (String * Type) => String { `{String} * {Type.Named}` }
-                )
-                -> Penned
-        }
-        * True { "Unit" }
-    )
-}
-
-Arrow * Modeled => Role {
-    `{Arrow.Inputs -> Penned} => {Arrow.Type.Named}` -> (
-        * "Unit => Init" { 1 }
-        * String {
-            String -> eq(`{Modeled} * Msg => {Modeled}`) -> (
-                * False {
-                    String -> eq(`{Modeled} => Html`) -> (
-                        * False {
-                            String -> eq(`{Modeled} * Json => {Modeled}`) -> (
-                                * False { 0 }
-                                * True { 4 }
-                            )
-                        }
-                        * True { 3 }
-                    )
-                }
-                * True { 2 }
-            )
-        }
-    )
-}

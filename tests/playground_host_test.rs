@@ -12,7 +12,7 @@
 //! A failure here is not necessarily a codegen bug: it means
 //! `canon-play.js` needs to learn about whatever changed.
 
-use canon::{checker, codegen, formatter, loader};
+use canon::{checker, codegen, loader, syntax};
 use std::collections::BTreeSet;
 use std::path::Path;
 use wasmparser::{Imports, Parser, Payload};
@@ -53,7 +53,7 @@ const HOSTED: &[&str] = &[
 /// Format then compile — the playground's own path, so these sources
 /// stay readable here instead of being pre-canonicalised by hand.
 fn compile(source: &str) -> Vec<u8> {
-    let canonical = formatter::format(source).expect("format failed");
+    let canonical = syntax::format(source).expect("format failed");
     let loaded = loader::load_text(Path::new("playground.can"), &canonical).expect("load failed");
     let errors = checker::check_loaded(&loaded);
     assert!(
@@ -120,7 +120,11 @@ fn program_module(component: &[u8]) -> &[u8] {
 
 #[test]
 fn the_program_module_is_self_contained() {
-    let component = compile("Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n");
+    let component = compile(
+        r#"Run -> 0 ! Output
+  ! new Output = old Output then "hi"
+"#,
+    );
     let program = program_module(&component);
     let exported = exports(program);
     assert!(exported.contains(&"cabi_realloc".to_string()));
@@ -140,10 +144,19 @@ fn program_imports_stay_within_the_browser_host() {
     // (`Exited`). The third encodes a float, the one thing JSON still
     // needs a host for. The fourth writes to stderr (`Eprint`).
     let sources = [
-        "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n",
-        "Environment * Exit * Stdout => Run {\n    Environment\n        -> Args\n        -> length\n        -> print(Stdout)\n    Exit -> Exited(0)\n    Ok()\n}\n",
-        "Stdout => Run {\n    Encoded(1.5)\n        -> String\n        -> print(Stdout)\n    Ok()\n}\n",
-        "Stderr => Run {\n    \"oops\" -> eprint(Stderr)\n    Ok()\n}\n",
+        r#"Run -> 0 ! Output
+  ! new Output = old Output then "hi"
+"#,
+        r"Run -> 0 ! Environment & Exit & Output
+  ! Exited(0)
+  ! new Output = old Output then Length(Args(Environment))
+",
+        r"Run -> 0 ! Output
+  ! new Output = old Output then Encoded(1.5)
+",
+        r#"Run -> 0 ! Errors
+  ! new Errors = old Errors then "oops"
+"#,
     ];
     for source in sources {
         let component = compile(source);

@@ -20,7 +20,7 @@ fn labels(items: &[CompletionItem]) -> Vec<&str> {
 // `->` — functions whose input product contains the left value's type
 // ---------------------------------------------------------------------------
 
-const STRING_PIPE_SRC: &str = "Loud = String\n\nGreeting = String\n\nGreeting => Loud {\n    Greeting -> joined(\"!\")\n}\n\nUnit => Run {\n    \"hi\" -> \n}\n";
+const STRING_PIPE_SRC: &str = "Loud = Text\n\nGreeting = Text\n\nGreeting => Loud {\n    Greeting -> joined(\"!\")\n}\n\nUnit => Run {\n    \"hi\" -> \n}\n";
 
 #[test]
 fn arrow_after_string_offers_user_and_stdlib_functions_taking_string() {
@@ -42,7 +42,7 @@ fn arrow_after_string_offers_user_and_stdlib_functions_taking_string() {
     assert!(!labels.contains(&"sum"), "Sum is not on String: {labels:?}");
     let loud = items.iter().find(|i| i.label == "Loud").unwrap();
     assert_eq!(loud.kind, CompletionKind::Constructor);
-    assert_eq!(loud.detail, "Greeting => Loud");
+    assert_eq!(loud.detail, "Greeting -> Loud");
 }
 
 #[test]
@@ -56,7 +56,9 @@ fn arrow_completion_survives_a_partially_typed_name() {
 
 #[test]
 fn arrow_after_int_offers_int_builtins_not_string_ones() {
-    let src = "Unit => Run {\n    1 -> \n    Ok()\n}\n";
+    let src = r"Run -> 0
+  0 = 1
+";
     let items = completion_items(src, BUFFER, 1, 9);
     let labels = labels(&items);
     assert!(labels.contains(&"sum"), "{labels:?}");
@@ -67,7 +69,9 @@ fn arrow_after_int_offers_int_builtins_not_string_ones() {
 #[test]
 fn arrow_types_the_whole_chain_left_of_the_cursor() {
     // `1 -> Sum(2)` is an Int, so the second arrow offers Int builtins.
-    let src = "Unit => Run {\n    1 -> sum(2) -> \n    Ok()\n}\n";
+    let src = r"Run -> 0
+  0 = 1 + 2
+";
     let items = completion_items(src, BUFFER, 1, 19);
     let labels = labels(&items);
     assert!(labels.contains(&"sum"), "{labels:?}");
@@ -78,7 +82,9 @@ fn arrow_types_the_whole_chain_left_of_the_cursor() {
 fn continuation_line_resolves_the_chain_from_the_previous_line() {
     // Canon chains wrap with the operator opening the next line; the
     // provider walks back to type the value.
-    let src = "Unit => Run {\n    \"hi\"\n        -> \n    Ok()\n}\n";
+    let src = r#"Run -> 0
+  0 = "hi"
+"#;
     let items = completion_items(src, BUFFER, 2, 11);
     let labels = labels(&items);
     assert!(labels.contains(&"print"), "{labels:?}");
@@ -91,7 +97,7 @@ fn continuation_line_resolves_the_chain_from_the_previous_line() {
 
 #[test]
 fn dot_after_product_value_offers_component_names() {
-    let src = "Birthday = Int\n\nUsername = String\n\nUser = Birthday * Username\n\nUser => Shown {\n    User.\n}\n";
+    let src = "Birthday = Int\n\nUsername = Text\n\nUser = Birthday * Username\n\nUser => Shown {\n    User.\n}\n";
     let items = completion_items(src, BUFFER, 7, 9);
     assert_eq!(labels(&items), vec!["Birthday", "Username"]);
     assert!(items.iter().all(|i| i.kind == CompletionKind::Field));
@@ -109,7 +115,7 @@ fn dot_after_repeated_component_product_offers_positional_indexes() {
 #[test]
 fn dot_after_newtype_offers_the_unwrap_component() {
     // A newtype is a 1-component product; `.String` unwraps it.
-    let src = "Greeting = String\n\nGreeting => Shown {\n    Greeting.\n}\n";
+    let src = "Greeting = Text\n\nGreeting => Shown {\n    Greeting.\n}\n";
     let items = completion_items(src, BUFFER, 3, 13);
     assert_eq!(labels(&items), vec!["String"]);
 }
@@ -120,7 +126,9 @@ fn dot_after_newtype_offers_the_unwrap_component() {
 
 #[test]
 fn unresolvable_arrow_degrades_to_the_full_declaration_list() {
-    let src = "Unit => Run {\n    mystery -> \n    Ok()\n}\n";
+    let src = r"Run -> 0
+  0 = Mystery
+";
     let items = completion_items(src, BUFFER, 1, 15);
     assert!(!items.is_empty());
     // The full list still surfaces stdlib declarations and builtins.
@@ -136,7 +144,9 @@ fn unresolvable_dot_returns_empty() {
 
 #[test]
 fn position_without_trigger_returns_empty() {
-    let src = "Stdout => Run {\n    \"hi\" -> print(Stdout)\n    Ok()\n}\n";
+    let src = r#"Run -> 0 ! Output
+  ! new Output = old Output then "hi"
+"#;
     assert!(completion_items(src, BUFFER, 0, 5).is_empty());
     // Out-of-range positions degrade to empty, never panic.
     assert!(completion_items(src, BUFFER, 99, 0).is_empty());

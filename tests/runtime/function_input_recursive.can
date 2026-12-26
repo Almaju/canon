@@ -3,7 +3,6 @@ Attempt = (Tries -> Int | Text)
 Attempt & Tries -> Retried | Text
   Retried = Int when Attempt(Tries) = Int
   Retried = Retried(Attempt & Tries = Tries + 1) when Attempt(Tries) = Text & Tries < 5
-  Text when Attempt(Tries) = Text & Tries >= 5
 
 Retried = Int
 

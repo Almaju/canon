@@ -1,14 +1,4 @@
-Environment * Stdout => Run {
-    Environment
-        -> Args
-        -> at(1)
-        -> Required("usage: canonc <file.can> [check|format]")?
-        -> Path
-        -> File
-        -> Read?
-        -> String
-        -> Source
-        -> Shown(Environment -> Args -> at(2) -> Mode)
-        -> print(Stdout)
-    Ok()
-}
+Run -> 0 ! Environment & Output
+  ! Source = Text(Read(File = Required(At(Args(Environment) & 1) & "usage: canonc <file.can> [check]")))
+  ! new Output = old Output then Checked(Source) when Length(Args(Environment)) >= 2
+  ! new Output = old Output then Emitted(Source) when Length(Args(Environment)) < 2

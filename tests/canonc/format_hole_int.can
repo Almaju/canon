@@ -1,5 +1,4 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    `{3 -> sum(1)}`
-}
+Nothing -> Answer
+  Answer = "{3 + 1}"

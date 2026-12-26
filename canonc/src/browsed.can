@@ -1,243 +1,293 @@
 Asked = Int
 
+Asked & Catalog & Items -> Slot
+  Slot = 0
+    when Faced(Asked & Gathered = 1 & Index = 54 & Items & Modeled(Catalog & Items)) = Nothing
+  Slot = Int when Faced(Asked & Gathered = 1 & Index = 54 & Items & Modeled(Catalog & Items)) = Int
+
+Asked & Gathered & Index & Items & Modeled -> Faced | Nothing
+  Faced = Faced(Asked & Gathered = Gathered + 1 & Index & Items & Modeled)
+    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+  Faced = Faced(Asked & Gathered = Gathered + 1 & Index & Items & Modeled)
+    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
+  Faced = Faced(Asked & Gathered = Gathered + 1 & Index = Index + 1 & Items & Modeled)
+    when At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & Role(Arrow & Modeled) != Asked
+  Faced = Int(Index)
+    when At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & Role(Arrow & Modeled) = Asked
+  Nothing when At(Items & Gathered) = Nothing
+
+Assembly & Catalog & Data & Items -> Browsed
+  Browsed
+    = 0
+        then 97
+        then 115
+        then 109
+        then 1
+        then 0
+        then 0
+        then 0
+        then Framed(
+               Code = (Leb(Count(Assembly) + 13)
+                  then Functypes(Assembly)
+                  then Unhexed(Nibbles = "6000017e60037e7f7f017e60017e027f7f")
+                  then Unhexed(
+                         Nibbles = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
+                       ))
+               & Section = 1
+             )
+        then Framed(
+               Code = (5
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 3)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 4)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 5)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 6)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 7))
+               & Section = 2
+             )
+        then Framed(
+               Code = (Leb(Count(Assembly) + 8)
+                  then Indices(Count = Count(Assembly) + 13 & Index = Count(Assembly) + 8)
+                  then Indices(Count(Assembly) & Index = 0)
+                  then Indices(Count = Count(Assembly) + 3 & Index = Count(Assembly)))
+               & Section = 3
+             )
+        then Tail(
+               Bodies = (List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then Bodies(Assembly)
+                  then List(
+                         Counted(
+                           Code = (Roomed(Catalog & Items)
+                              then 16
+                              then Leb(Slot(Asked = 1 & Catalog & Items))
+                              then Widening(Catalog & Items & Local = 0)
+                              then 11)
+                         )
+                       )
+                  then List(
+                         Counted(
+                           Code = (Roomed(Catalog & Items)
+                              then 32
+                              then 0
+                              then Narrowing(Catalog & Items)
+                              then 32
+                              then 1
+                              then 32
+                              then 2
+                              then 16
+                              then Leb(
+                                     Slot(Asked = 2 & Catalog & Items)
+                                       + Slot(Asked = 4 & Catalog & Items)
+                                   )
+                              then Widening(Catalog & Items & Local = 3)
+                              then 11)
+                         )
+                       )
+                  then List(
+                         Counted(
+                           Code = (0
+                              then 32
+                              then 0
+                              then Narrowing(Catalog & Items)
+                              then 16
+                              then Leb(Slot(Asked = 3 & Catalog & Items))
+                              then 11)
+                         )
+                       ))
+               & Count = Count(Assembly) + 8
+               & Data
+               & Exported = 5
+               & Exports = (Unhexed(Nibbles = "066d656d6f7279020005616c6c6f63000a04696e697400")
+                    then Leb(Count(Assembly) + 10)
+                    then Unhexed(Nibbles = "0675706461746500")
+                    then Leb(Count(Assembly) + 11)
+                    then Unhexed(Nibbles = "047669657700")
+                    then Leb(Count(Assembly) + 12))
+             )
+    when Slot(Asked = 4 & Catalog & Items) = 0
+  Browsed
+    = 0
+        then 97
+        then 115
+        then 109
+        then 1
+        then 0
+        then 0
+        then 0
+        then Framed(
+               Code = (Leb(Count(Assembly) + 13)
+                  then Functypes(Assembly)
+                  then Unhexed(Nibbles = "6000017e60037e7f7f017e60017e027f7f")
+                  then Unhexed(
+                         Nibbles = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
+                       ))
+               & Section = 1
+             )
+        then Framed(
+               Code = (5
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 3)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 4)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 5)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 6)
+                  then Unhexed(
+                         Nibbles = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
+                       )
+                  then Leb(Count(Assembly) + 7))
+               & Section = 2
+             )
+        then Framed(
+               Code = (Leb(Count(Assembly) + 8)
+                  then Indices(Count = Count(Assembly) + 13 & Index = Count(Assembly) + 8)
+                  then Indices(Count(Assembly) & Index = 0)
+                  then Indices(Count = Count(Assembly) + 3 & Index = Count(Assembly)))
+               & Section = 3
+             )
+        then Tail(
+               Bodies = (List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then List(3 then 0 then 0 then 11)
+                  then Bodies(Assembly)
+                  then List(
+                         Counted(
+                           Code = (Roomed(Catalog & Items)
+                              then 16
+                              then Leb(Slot(Asked = 1 & Catalog & Items))
+                              then Widening(Catalog & Items & Local = 0)
+                              then 11)
+                         )
+                       )
+                  then List(
+                         Counted(
+                           Code = (Roomed(Catalog & Items)
+                              then 32
+                              then 0
+                              then Narrowing(Catalog & Items)
+                              then 32
+                              then 1
+                              then 32
+                              then 2
+                              then 16
+                              then Leb(
+                                     Slot(Asked = 2 & Catalog & Items)
+                                       + Slot(Asked = 4 & Catalog & Items)
+                                   )
+                              then Widening(Catalog & Items & Local = 3)
+                              then 11)
+                         )
+                       )
+                  then List(
+                         Counted(
+                           Code = (0
+                              then 32
+                              then 0
+                              then Narrowing(Catalog & Items)
+                              then 16
+                              then Leb(Slot(Asked = 3 & Catalog & Items))
+                              then 11)
+                         )
+                       ))
+               & Count = Count(Assembly) + 8
+               & Data
+               & Exported = 5
+               & Exports = (Unhexed(Nibbles = "066d656d6f7279020005616c6c6f63000a04696e697400")
+                    then Leb(Count(Assembly) + 10)
+                    then Unhexed(Nibbles = "0b7570646174652d6a736f6e00")
+                    then Leb(Count(Assembly) + 11)
+                    then Unhexed(Nibbles = "047669657700")
+                    then Leb(Count(Assembly) + 12))
+             )
+    when Slot(Asked = 4 & Catalog & Items) != 0
+
 Browsed = Wasm
 
-Faced = Option<Int>
+Catalog & Items & Local -> Widening
+  Widening
+    = 33
+        then Local + 1
+        then 33
+        then Local
+        then 65
+        then 8
+        then 16
+        then 10
+        then 34
+        then Local + 2
+        then 32
+        then Local
+        then 54
+        then 2
+        then 0
+        then 32
+        then Local + 2
+        then 32
+        then Local + 1
+        then 54
+        then 2
+        then 4
+        then 32
+        then Local + 2
+        then 173
+    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "String"
+  Widening = List() when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Int"
+  Widening = List(173)
+    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
+      = (Text without ("Float" | "Int" | "String"))
+  Widening = List(189) when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Float"
 
+Catalog & Items -> Narrowing
+  Narrowing = 167 then 40 then 2 then 0 then 32 then 0 then 167 then 40 then 2 then 4
+    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "String"
+  Narrowing = List() when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Int"
+  Narrowing = List(167)
+    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
+      = (Text without ("Float" | "Int" | "String"))
+  Narrowing = List(191) when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "Float"
+
+Catalog & Items -> Roomed
+  Roomed = 1 then 3 then 127
+    when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) = "String"
+  Roomed = List(0) when Rooted(Catalog & Items & Named = Modeled(Catalog & Items)) != "String"
+
+Faced = Int
 Narrowing = Code
-
 Roomed = Code
-
 Slot = Int
-
 Widening = Code
-
-Assembly * Catalog * Data * Items => Browsed {
-    List(0 * 97 * 115 * 109 * 1 * 0 * 0 * 0)
-        -> joined(
-            Section(1)
-                -> Framed(
-                    Assembly.Count
-                        -> sum(13)
-                        -> Leb
-                        -> joined(Assembly.Functypes)
-                        -> joined(Nibbles("6000017e60037e7f7f017e60017e027f7f") -> Unhexed)
-                        -> joined(
-                            Nibbles("60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00")
-                                -> Unhexed
-                        )
-                        -> Code
-                )
-        )
-        -> joined(
-            Section(2)
-                -> Framed(
-                    List(5)
-                        -> joined(
-                            Nibbles("15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00")
-                                -> Unhexed
-                        )
-                        -> joined(Assembly.Count -> sum(3) -> Leb)
-                        -> joined(
-                            Nibbles("15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00")
-                                -> Unhexed
-                        )
-                        -> joined(Assembly.Count -> sum(4) -> Leb)
-                        -> joined(
-                            Nibbles("15776173693a636c692f7374646f757440302e332e33205b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00")
-                                -> Unhexed
-                        )
-                        -> joined(Assembly.Count -> sum(5) -> Leb)
-                        -> joined(
-                            Nibbles("15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00")
-                                -> Unhexed
-                        )
-                        -> joined(Assembly.Count -> sum(6) -> Leb)
-                        -> joined(
-                            Nibbles("15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00")
-                                -> Unhexed
-                        )
-                        -> joined(Assembly.Count -> sum(7) -> Leb)
-                        -> Code
-                )
-        )
-        -> joined(
-            Section(3)
-                -> Framed(
-                    Assembly.Count
-                        -> sum(8)
-                        -> Leb
-                        -> joined(
-                            Assembly.Count
-                                -> sum(13)
-                                -> Count
-                                -> Indices(Assembly.Count -> sum(8) -> Index)
-                        )
-                        -> joined(Assembly.Count -> Indices(Index(0)))
-                        -> joined(
-                            Assembly.Count
-                                -> sum(3)
-                                -> Count
-                                -> Indices(Assembly.Count -> Index)
-                        )
-                        -> Code
-                )
-        )
-        -> joined(
-            List(List(3 * 0 * 0 * 11) -> Code)
-                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> joined(List(List(3 * 0 * 0 * 11) -> Code))
-                -> joined(Assembly.Bodies)
-                -> joined(
-                    List(
-                        Items
-                            -> Roomed(Catalog)
-                            -> joined(List(16))
-                            -> joined(Items -> Slot(Catalog * Asked(1)) -> Leb)
-                            -> joined(Items -> Widening(Catalog * Local(0)))
-                            -> joined(List(11))
-                            -> Code
-                            -> Counted
-                            -> Code
-                    )
-                )
-                -> joined(
-                    List(
-                        Items
-                            -> Roomed(Catalog)
-                            -> joined(List(32 * 0))
-                            -> joined(Items -> Narrowing(Catalog))
-                            -> joined(List(32 * 1 * 32 * 2 * 16))
-                            -> joined(
-                                Items
-                                    -> Slot(Catalog * Asked(2))
-                                    -> sum(Items -> Slot(Catalog * Asked(4)))
-                                    -> Leb
-                            )
-                            -> joined(Items -> Widening(Catalog * Local(3)))
-                            -> joined(List(11))
-                            -> Code
-                            -> Counted
-                            -> Code
-                    )
-                )
-                -> joined(
-                    List(
-                        List(0 * 32 * 0)
-                            -> joined(Items -> Narrowing(Catalog))
-                            -> joined(List(16))
-                            -> joined(Items -> Slot(Catalog * Asked(3)) -> Leb)
-                            -> joined(List(11))
-                            -> Code
-                            -> Counted
-                            -> Code
-                    )
-                )
-                -> Bodies
-                -> Tail(
-                    Assembly.Count
-                        -> sum(8)
-                        -> Count
-                    * Data
-                    * Exported(5)
-                    * Nibbles("066d656d6f7279020005616c6c6f63000a04696e697400")
-                        -> Unhexed
-                        -> joined(Assembly.Count -> sum(10) -> Leb)
-                        -> joined(
-                            Items -> Slot(Catalog * Asked(4)) -> eq(0) -> (
-                                * False => Nibbles { Nibbles("0b7570646174652d6a736f6e00") }
-                                * True => Nibbles { Nibbles("0675706461746500") }
-                            ) -> Unhexed
-                        )
-                        -> joined(Assembly.Count -> sum(11) -> Leb)
-                        -> joined(Nibbles("047669657700") -> Unhexed)
-                        -> joined(Assembly.Count -> sum(12) -> Leb)
-                        -> Exports
-                )
-        )
-        -> Browsed
-}
-
-Asked * Gathered * Index * Items * Modeled => Faced {
-    Items -> at(Gathered) -> (
-        * None { None() }
-        * Some<Item> {
-            Item -> (
-                * Arrow {
-                    Arrow.Parameters -> length -> eq(0) -> (
-                        * False {
-                            Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
-                        }
-                        * True {
-                            Arrow -> Role(Modeled) -> eq(Asked) -> (
-                                * False {
-                                    Items
-                                        -> Faced(
-                                            Asked
-                                            * Gathered
-                                                -> sum(1)
-                                                -> Gathered
-                                            * Index
-                                                -> sum(1)
-                                                -> Index
-                                            * Modeled
-                                        )
-                                }
-                                * True { Index -> Int -> Some }
-                            )
-                        }
-                    )
-                }
-                * Import {
-                    Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
-                }
-                * Signature {
-                    Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
-                }
-                * Typedef {
-                    Items -> Faced(Asked * Gathered -> sum(1) -> Gathered * Index * Modeled)
-                }
-            )
-        }
-    )
-}
-
-Catalog * Items => Narrowing {
-    Items -> Rooted(Catalog * Items -> Modeled(Catalog) -> Named) -> (
-        * "Float" { List(191) }
-        * "Int" { List() }
-        * "String" { List(167 * 40 * 2 * 0 * 32 * 0 * 167 * 40 * 2 * 4) }
-        * String { List(167) }
-    )
-}
-
-Catalog * Items => Roomed {
-    Items -> Rooted(Catalog * Items -> Modeled(Catalog) -> Named) -> (
-        * "String" { List(1 * 3 * 127) }
-        * String { List(0) }
-    )
-}
-
-Asked * Catalog * Items => Slot {
-    Items -> Faced(Asked * Gathered(1) * Index(54) * Items -> Modeled(Catalog)) -> (
-        * None { 0 }
-        * Some<Int> { Int }
-    )
-}
-
-Catalog * Items * Local => Widening {
-    Items -> Rooted(Catalog * Items -> Modeled(Catalog) -> Named) -> (
-        * "Float" { List(189) }
-        * "Int" { List() }
-        * "String" {
-            List(33 * Local -> sum(1) * 33 * Local * 65 * 8 * 16 * 10 * 34 * Local -> sum(2))
-                -> joined(
-                    List(32 * Local * 54 * 2 * 0 * 32 * Local -> sum(2) * 32 * Local -> sum(1))
-                )
-                -> joined(List(54 * 2 * 4 * 32 * Local -> sum(2) * 173))
-        }
-        * String { List(173) }
-    )
-}

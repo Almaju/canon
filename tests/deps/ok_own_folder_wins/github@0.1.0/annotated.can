@@ -1,5 +1,4 @@
-Annotated = String
+Annotated = Text
 
-Remark => Annotated {
-    `{Remark}!`
-}
+Remark -> Annotated
+  Annotated = "{Remark}!"

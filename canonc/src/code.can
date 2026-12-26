@@ -1,108 +1,57 @@
-Code = List<Int>
+Byte -> Nibble
+  Nibble = Byte - 48 when Byte < 97
+  Nibble = Byte - 87 when Byte >= 97
 
-Digit = String
+Code = List(Int)
 
-Hexed = String
+Code -> Hexed
+  Hexed = "" when Length(Code) = 0
+  Hexed = "" when Length(Code) = 1 & First(Code) = Nothing
+  Hexed = "{Digit(ShiftedRight(Int & 4))}{Digit(BitAnd(Int & 15))}"
+    when Length(Code) = 1 & First(Code) = Int
+  Hexed = "{Hexed(Code = Taken(Code & Quotient(Length(Code) & 2)))}{
+    Hexed(Code = Skipped(Code & Quotient(Length(Code) & 2)))
+  }"
+    when Length(Code) = (Int without (0 | 1))
 
-Leb = List<Int>
+Digit = Text
+Hexed = Text
 
+Int -> Digit
+  Digit = Substring("0123456789abcdef" & From = Int + 1 & To = Int + 1)
+
+Int -> Leb
+  Leb = BitAnd(Int & 127) + 128 then Leb(ShiftedRight(Int & 7)) when Int >= 128
+  Leb = List(Int) when Int < 128
+
+Int -> Sleb
+  Sleb = BitAnd(Int & 127) + 128 then Sleb(ShiftedRight(Int & 7))
+    when (ShiftedRight(Int & 7) != 0 | BitAnd(Int & 64) != 0)
+      & (ShiftedRight(Int & 7) != 0 - 1 | BitAnd(Int & 64) != 64)
+  Sleb = List(BitAnd(Int & 127))
+    when (ShiftedRight(Int & 7) = 0 & BitAnd(Int & 64) = 0)
+      | (ShiftedRight(Int & 7) = 0 - 1 & BitAnd(Int & 64) = 64)
+
+Leb = List(Int)
 Nibble = Int
+Nibbles = Text
 
-Int => Digit {
-    "0123456789abcdef" -> substring(Int -> sum(1) -> From * Int -> sum(1) -> To)
-}
+Nibbles -> Unhexed
+  Unhexed
+    = Unhexed(Nibbles = Substring(Nibbles & From = 1 & To = Quotient(Length(Nibbles) & 4) * 2))
+        then Unhexed(
+               Nibbles = Substring(
+                 Nibbles
+                 & From = Quotient(Length(Nibbles) & 4) * 2 + 1
+                 & To = Length(Nibbles)
+               )
+             )
+    when Length(Nibbles) > 3
+  Unhexed = List() when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Nothing
+  Unhexed = List(Nibble(Byte) * 16 + 0)
+    when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Nothing
+  Unhexed = List(Nibble(Byte) * 16 + Nibble(ByteAt(Nibbles & 2)))
+    when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Byte
 
-Code => Hexed {
-    Code -> length -> (
-        * 0 { Hexed("") }
-        * 1 {
-            Code -> first -> (
-                * None { Hexed("") }
-                * Some<Int> { `{Int -> shiftedRight(4) -> Digit}{Int -> bitAnd(15) -> Digit}` }
-            )
-        }
-        * Int {
-            Code
-                -> take(Int -> quotient(2))
-                -> Code
-                -> Hexed
-                -> joined(Code -> skip(Int -> quotient(2)) -> Code -> Hexed)
-        }
-    )
-}
-
-Int => Leb {
-    Int -> lt(128) -> (
-        * False { List(Int -> bitAnd(127) -> sum(128)) -> joined(Int -> shiftedRight(7) -> Leb) }
-        * True { List(Int) }
-    )
-}
-
-Byte => Nibble {
-    Byte -> Int -> lt(97) -> (
-        * False { Byte -> Int -> difference(87) }
-        * True { Byte -> Int -> difference(48) }
-    )
-}
-
-Nibbles = String
-
-Sleb = List<Int>
-
+Sleb = List(Int)
 Unhexed = Code
-
-Int => Sleb {
-    Int
-        -> shiftedRight(7)
-        -> eq(0)
-        -> and(Int -> bitAnd(64) -> eq(0))
-        -> or(Int -> shiftedRight(7) -> eq(0 -> difference(1)) -> and(Int -> bitAnd(64) -> eq(64))) -> (
-        * False { List(Int -> bitAnd(127) -> sum(128)) -> joined(Int -> shiftedRight(7) -> Sleb) }
-        * True { List(Int -> bitAnd(127)) }
-    )
-}
-
-Nibbles => Unhexed {
-    Nibbles -> length -> gt(3) -> (
-        * False {
-            Nibbles -> byteAt(1) -> (
-                * None { List() }
-                * Some<Byte> {
-                    List(
-                        Byte
-                            -> Nibble
-                            -> product(16)
-                            -> sum(
-                                Nibbles -> byteAt(2) -> (
-                                    * None => Int { 0 }
-                                    * Some<Byte> => Int { Byte -> Nibble }
-                                )
-                            )
-                    )
-                }
-            )
-        }
-        * True {
-            Nibbles
-                -> substring(From(1) * Nibbles -> length -> quotient(4) -> product(2) -> To)
-                -> Nibbles
-                -> Unhexed
-                -> joined(
-                    Nibbles
-                        -> substring(
-                            Nibbles
-                                -> length
-                                -> quotient(4)
-                                -> product(2)
-                                -> sum(1)
-                                -> From
-                            * Nibbles
-                                -> length
-                                -> To
-                        )
-                        -> Nibbles
-                        -> Unhexed
-                )
-        }
-    )
-}

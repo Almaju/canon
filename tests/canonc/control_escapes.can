@@ -1,7 +1,4 @@
-Answer = String
+Answer = Text
 
-Unit => Answer {
-    "x\u001Fy\u0008"
-        -> length
-        -> String
-}
+Nothing -> Answer
+  Answer = Text(Length("x\u001fy\u0008"))

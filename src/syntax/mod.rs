@@ -92,10 +92,16 @@ fn parsed(text: &str, file: u32) -> Result<File> {
     Ok(tree)
 }
 
-/// Whether `text` is written as the core is.
+/// Whether `text` is written as the core is. A file of types alone reads
+/// either way: the names of the core tell.
 pub fn is_core(text: &str) -> bool {
-    let tokens = crate::lexer::Scanner::new(text).scan_tokens();
-    tokens.is_ok_and(|t| crate::parser::Parser::new(t).parse().is_ok())
+    let Ok(tokens) = crate::lexer::Scanner::new(text).scan_tokens() else {
+        return false;
+    };
+    let of_core = tokens
+        .iter()
+        .any(|t| matches!(&t.lexeme[..], "String" | "Unit"));
+    crate::parser::Parser::new(tokens).parse().is_ok() && (of_core || parsed(text, 0).is_err())
 }
 
 /// What `text` declares, as the core has it, the bodies left out.

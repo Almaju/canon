@@ -21,6 +21,12 @@ pub struct Elaborator<'a> {
     pub in_law: Cell<bool>,
     /// Whether that law is about an answer, and does not give it.
     pub in_property: Cell<bool>,
+    /// What the header read now answers.
+    header: RefCell<Vec<Ty>>,
+    /// The passages from what a value refuses to all that a header does.
+    carried: RefCell<BTreeMap<(String, String), FunctionDef>>,
+    /// The calls of the passage read now that touch the world.
+    touching: RefCell<Vec<Node>>,
 }
 
 pub fn wrong<T>(message: String, span: Span) -> Result<T> {
@@ -72,6 +78,8 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
     }
     let minted = this.minted.into_inner().into_values();
     items.extend(minted.map(ast::Item::TypeDef));
+    let carried = this.carried.into_inner().into_values();
+    items.extend(carried.map(ast::Item::Function));
     let imports = file.imports.iter().flat_map(|import| {
         import.names.iter().map(|(name, span)| ast::Import {
             name: ident(&core::name(name), *span),
@@ -102,6 +110,9 @@ impl<'a> Elaborator<'a> {
             operations: HashSet::new(),
             in_law: Cell::new(false),
             in_property: Cell::new(false),
+            header: RefCell::default(),
+            carried: RefCell::default(),
+            touching: RefCell::default(),
         }
     }
 
@@ -195,22 +206,83 @@ impl<'a> Elaborator<'a> {
             .or_insert(def);
     }
 
-    /// The type that is one of several refusals.
+    /// The type that is one of several refusals. Each has a case of its
+    /// own, `AOrB1` of `A`: a refusal is a type by itself too.
     pub fn refused(&self, refusals: &[Ty]) -> Ty {
-        if let [one] = refusals {
+        let (name, refusals) = several(refusals);
+        if let [one] = &refusals[..] {
             return one.clone();
         }
-        let mut names: Vec<&str> = refusals.iter().filter_map(Ty::head).collect();
-        names.sort();
-        let name = names.join("Or");
-        self.env.declare(&name, refusals);
-        self.mint(
-            &name,
-            vec![],
-            &Ty::Choice(refusals.to_vec()),
-            Span::default(),
-        );
+        self.env.declare(&name, &refusals);
+        let cases = refusals.iter().enumerate().map(|(i, refusal)| {
+            let case = case_of(&name, i);
+            self.mint(&case, vec![], refusal, Span::default());
+            named(&case)
+        });
+        let cases = Ty::Choice(cases.collect());
+        self.mint(&name, vec![], &cases, Span::default());
         named(&name)
+    }
+
+    /// `value`, a refusal, as the one of `refusals` it is.
+    fn refusing(&self, value: Expr, refusal: &Ty, refusals: &[Ty], span: Span) -> Expr {
+        let (name, refusals) = several(refusals);
+        let at = refusals.iter().position(|r| r == refusal);
+        match at.filter(|_| refusals.len() > 1) {
+            Some(at) if self.env.root(refusal) == Ty::Nothing => {
+                make(&case_of(&name, at), vec![], span)
+            }
+            Some(at) => make(&case_of(&name, at), vec![value], span),
+            None => value,
+        }
+    }
+
+    /// The answer of `value`, of which there are several; the others go to
+    /// the header.
+    pub fn climbing(&self, value: Expr, answers: &[Ty], span: Span) -> Expr {
+        let into = match &self.header.borrow()[..] {
+            [] => vec![],
+            answers => several(&sides(answers).2).1,
+        };
+        let (name, from) = several(&sides(answers).2);
+        let known = from.iter().all(|refusal| into.contains(refusal));
+        if !from.is_empty() && from != into && into.len() > 1 && known {
+            self.carry(&name, &from, &into, span);
+        }
+        climbing(value, span)
+    }
+
+    /// The passage from `name`, one of `from`, to one of `into`.
+    fn carry(&self, name: &str, from: &[Ty], into: &[Ty], span: Span) {
+        let refused = self.refused(into);
+        let gives = self.core_ty(&refused, span);
+        let from_core = var(&core::name(name), span);
+        let body = match from {
+            [one] => self.refusing(from_core, one, into, span),
+            _ => {
+                let arms = from.iter().enumerate().map(|(i, one)| {
+                    let case = case_of(name, i);
+                    let is = self.refusing(var(&case, span), one, into, span);
+                    arm(plain(&case, vec![], span), &gives, vec![is], span)
+                });
+                dispatch(from_core, arms.collect(), span)
+            }
+        };
+        let into = refused.head().unwrap_or_default().to_string();
+        let def = FunctionDef {
+            receiver: None,
+            name: ident(&into, span),
+            generic_params: vec![],
+            params: params(vec![plain(&core::name(name), vec![], span)], span),
+            return_ty: gives,
+            body: block(vec![body], span),
+            extern_wasm: None,
+            anonymous: true,
+            span,
+        };
+        self.carried
+            .borrow_mut()
+            .insert((name.to_string(), into), def);
     }
 
     pub fn core_ty(&self, ty: &Ty, span: Span) -> TypeExpr {
@@ -256,6 +328,7 @@ impl<'a> Elaborator<'a> {
 
     fn passage(&self, p: &Passage, solved: bool, out: &mut Vec<ast::Item>) -> Result<()> {
         p.answers[1..].iter().for_each(|a| self.mint_case(a));
+        *self.header.borrow_mut() = self.goal(p);
         let name = p.gives().unwrap_or("Run").to_string();
         let ordered = is_ordered(p);
         let way = match ordered || self.operations.contains(&name) {
@@ -318,10 +391,66 @@ impl<'a> Elaborator<'a> {
         if !p.laws.is_empty() || p.answers[0].kind == Kind::Int(0) {
             let st = State::of(p);
             let laws = p.laws.iter().map(|law| Cased::new(self, p, law));
-            def.body.exprs = self.decide(laws.collect::<Result<_>>()?, &st, &self.goal(p))?;
+            let laws = laws.collect::<Result<Vec<_>>>()?;
+            self.touching.borrow_mut().clear();
+            def.body.exprs = self.decide(laws.clone(), &st, &self.goal(p))?;
+            self.unsaid(p, &laws, &def.body.exprs, &st)?;
+            p.laws.iter().try_for_each(|law| self.marked(law))?;
         }
         out.push(ast::Item::Function(def));
         Ok(())
+    }
+
+    /// A refusal climbs by itself: a line that only says so says nothing.
+    fn unsaid(&self, p: &Passage, laws: &[Cased], body: &[Expr], st: &State) -> Result<()> {
+        let emitted = |body: &[Expr]| {
+            { body.iter() }
+                .map(crate::emit::emit_expr)
+                .collect::<String>()
+        };
+        for (at, law) in p.laws.iter().enumerate() {
+            let is_refusal = |name| p.answers[1..].iter().any(|a| a.head() == Some(name));
+            if law.right.is_some() || law.when.is_none() || !law.left.head().is_some_and(is_refusal)
+            {
+                continue;
+            }
+            let mut others = laws.to_vec();
+            others.remove(at);
+            let without = self.decide(others, st, &self.goal(p));
+            if without.is_ok_and(|without| emitted(&without) == emitted(body)) {
+                let name = printer::line(&law.left);
+                return wrong(
+                    format!("`{name}` climbs by itself: this line is not written"),
+                    law.span,
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// A line that touches the world starts with `!`, and no other does.
+    fn marked(&self, law: &Law) -> Result<()> {
+        let touching = self.touching.borrow();
+        let mut touches = matches!(law.left.kind, Kind::New(_));
+        for side in [Some(&law.left), law.right.as_ref(), law.when.as_ref()] {
+            let mut see = |n: &Node| touches |= touching.contains(n);
+            side.into_iter().for_each(|side| side.each(&mut see));
+        }
+        match (touches, law.acts) {
+            (true, false) => wrong(
+                "this line touches the world: it starts with `!`".to_string(),
+                law.span,
+            ),
+            // `! Written(…)` is done for its own sake.
+            (false, true) if law.right.is_some() || matches!(law.left.kind, Kind::Name(_)) => {
+                wrong(
+                    "this line touches nothing of the world: it does not start with `!`"
+                        .to_string(),
+                    law.span,
+                )
+            }
+            _ => Ok(()),
+        }
     }
 
     fn header(&self, p: &Passage, way: Way, name: &str) -> Result<FunctionDef> {
@@ -553,7 +682,10 @@ impl<'a> Elaborator<'a> {
         let (given, wanted) = (self.env.may(from), self.env.may(want));
         match (given, wanted) {
             (_, None) if *want == Ty::Unknown || from == want => value,
-            (Some(answers), None) => self.coerce(climbing(value, span), &answers[0], want, span),
+            (Some(answers), None) => {
+                let value = self.climbing(value, &answers, span);
+                self.coerce(value, &answers[0], want, span)
+            }
             (None, None) => {
                 let fit = self.env.fit(from, want, &mut Default::default());
                 match (fit, want.head()) {
@@ -670,7 +802,7 @@ impl<'a> Elaborator<'a> {
     }
 
     /// Whether a `from` is one of the cases of `want`, and not yet a `want`.
-    fn is_case(&self, from: &Ty, want: &Ty) -> bool {
+    pub fn is_case(&self, from: &Ty, want: &Ty) -> bool {
         let Ty::Choice(cases) = self.env.root(want) else {
             return false;
         };
@@ -722,6 +854,25 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// A list goes where the list of what it holds is asked for.
+    pub fn same_items(&self, from: &Ty, want: &Ty, span: Span) -> Result<()> {
+        let env = self.env;
+        let (Some(is), Some(asked)) = (env.item(from.asked()), env.item(want.asked())) else {
+            return Ok(());
+        };
+        // `Cross then Naught` is a list of what both are cases of.
+        let fits = |a, b| env.fit(a, b, &mut Default::default()).is_some();
+        let fits = fits(&is, &asked) || fits(&asked, &is);
+        if fits || self.in_law.get() {
+            return Ok(());
+        }
+        let (is, asked) = (spelled(&is), spelled(&asked));
+        wrong(
+            format!("a list of `{asked}` is asked for here, and this is one of `{is}`"),
+            span,
+        )
+    }
+
     /// Whether `value` is a text that a law writes.
     fn is_written(&self, value: &Expr) -> bool {
         self.in_law.get() && matches!(value, Expr::StringLit { .. } | Expr::FormatLit { .. })
@@ -737,6 +888,7 @@ impl<'a> Elaborator<'a> {
     pub fn wrapped(&self, value: Expr, answers: &[Ty], side: usize, span: Span) -> Expr {
         let (_, missing, refusals) = sides(answers);
         if side > 0 && answers[side] != Ty::Nothing {
+            let value = self.refusing(value, &answers[side], &refusals, span);
             return pipe(value, "Err", vec![], span);
         }
         let mut out = match (side, missing) {
@@ -908,7 +1060,8 @@ impl<'a> Elaborator<'a> {
         let (mut value, mut from) = self.valued(node, want, st)?;
         let may = self.env.may(want).is_some();
         if let (Some(answers), false) = (self.env.may(&from), may) {
-            (value, from) = (climbing(value, span), answers[0].clone());
+            value = self.climbing(value, &answers, span);
+            from = answers[0].clone();
         }
         let as_is = matches!(value, Expr::Lambda { .. }) || self.is_written(&value);
         // `Big = (Int then Big)`: the core puts together a list.
@@ -943,7 +1096,10 @@ impl<'a> Elaborator<'a> {
     pub fn main(&self, node: &Node, st: &State) -> Result<(Expr, Ty)> {
         let (value, from) = self.value(node, st)?;
         match self.env.may(&from) {
-            Some(answers) => Ok((climbing(value, node.span), answers[0].clone())),
+            Some(answers) => {
+                let value = self.climbing(value, &answers, node.span);
+                Ok((value, answers[0].clone()))
+            }
             None => Ok((value, from)),
         }
     }
@@ -1021,7 +1177,6 @@ impl<'a> Elaborator<'a> {
                 }
                 want => {
                     let (value, from) = self.main(item, st)?;
-                    let want = want.filter(|_| self.env.item(&from).is_none());
                     match want.filter(|want| self.is_case(&from, want)) {
                         Some(want) => (self.chosen(value, &from, want, item.span), want.clone()),
                         None => (value, from),
@@ -1138,6 +1293,12 @@ impl<'a> Elaborator<'a> {
             let list = list.filter(|_| self.in_law.get());
             let first = list.or_else(|| inputs(p).iter().position(changed));
             let first = first.or_else(|| self.leading(p));
+            // The host's own method is asked of what it is a method of.
+            let of = binding(p).and_then(method).map(|(of, _)| of);
+            let first = match of {
+                Some(of) => inputs(p).iter().position(|i| i.head() == Some(of)),
+                None => first,
+            };
             // What another input is a name for is told apart by coming first.
             let is_named = |i: &Node| {
                 let mut others = inputs(p).iter().filter(|other| *other != i);
@@ -1159,7 +1320,21 @@ impl<'a> Elaborator<'a> {
                         continue;
                     }
                 }
+                // The case an arm has told is what the passage takes.
+                let is_told = |n: &str| {
+                    let is = named(n);
+                    let mut told = st.told.iter();
+                    let bare = |value: &Expr| matches!(value, Expr::Constructor { args, .. } if args.is_empty());
+                    wanted == is && told.any(|(_, value, ty)| *ty == is && bare(value))
+                };
+                if let (Kind::Name(n), true) = (&args[*i].kind, !self.in_law.get()) {
+                    if is_told(n) {
+                        values.push(var(&core::name(n), args[*i].span));
+                        continue;
+                    }
+                }
                 let (value, from) = self.valued(&args[*i], given, st)?;
+                self.same_items(&from, given, args[*i].span)?;
                 values.push(match fit {
                     Fit::Called if list.is_some() && any(&wanted) => value,
                     // What a letter stands for says which passage it is.
@@ -1179,7 +1354,10 @@ impl<'a> Elaborator<'a> {
                     {
                         value
                     }
-                    Fit::Climbs => climbing(value, args[*i].span),
+                    Fit::Climbs => {
+                        let answers = env.may(&from).unwrap_or_default();
+                        self.climbing(value, &answers, args[*i].span)
+                    }
                     _ => self.coerce(value, &from, &wanted, args[*i].span),
                 });
             }
@@ -1215,6 +1393,11 @@ impl<'a> Elaborator<'a> {
                     given => vec![given],
                 };
                 return Ok((pipe(state, &core::name(name), given, span), is));
+            }
+            let is_world = |arg: &Node| matches!(&arg.kind, Kind::Name(n) if env.is_world(n));
+            if !p.world.is_empty() || args.iter().any(is_world) {
+                let call = Kind::Of(name.to_string(), args.to_vec());
+                self.touching.borrow_mut().push(Node::new(call, span));
             }
             let own = match (is_ordered(p), &p.operation) {
                 (true, _) => "Ord".to_string(),
@@ -1297,8 +1480,11 @@ impl<'a> Elaborator<'a> {
         if let ("Option", [of]) = (name, args) {
             return Ok((pipe(self.main(of, st)?.0, "Some", vec![], span), is));
         }
-        if name == "List" && args.len() < 2 {
-            return Ok((make("List", values(st)?, span), is));
+        if name == "List" {
+            return match args.len() < 2 {
+                true => Ok((make("List", values(st)?, span), is)),
+                false => wrong("a list of several is written `1 then 2`".to_string(), span),
+            };
         }
         if env.builtin(name, &tys).is_some() {
             let mut values = values(st)?;
@@ -1322,10 +1508,21 @@ impl<'a> Elaborator<'a> {
                 return Ok((make(&core::name(name), values, span), is));
             }
             let first = values.remove(0);
-            return Ok((pipe(first, &core::method(name), values, span), is));
+            let value = pipe(first, &core::method(name), values, span);
+            // What is left of `Numbers` is `Numbers`.
+            let kept = match &is {
+                Ty::Named(kept, of) if of.is_empty() && !self.in_law.get() => Some(kept),
+                _ => None,
+            };
+            let kept = kept.filter(|_| matches!(name, "Skipped" | "Taken"));
+            let value = match kept.filter(|kept| !is_primitive(kept)) {
+                Some(kept) => pipe(value, &core::name(kept), vec![], span),
+                None => value,
+            };
+            return Ok((value, is));
         }
         if let ([arg], [of]) = (args, &tys[..]) {
-            if let Some(item) = env.item(of) {
+            if let Some(item) = env.item(of.asked()) {
                 if env.is_type(name) && env.each(name, &item) {
                     return self.each(name, arg, &item, is, span, st);
                 }
@@ -1389,7 +1586,8 @@ impl<'a> Elaborator<'a> {
     ) -> Result<(Expr, Ty)> {
         let (mut whole, mut values) = (None, Vec::new());
         for (arg, given) in args.iter().zip(tys) {
-            let wanted = parts.iter().find(|p| p.head() == given.head());
+            let same = parts.iter().find(|p| p.head() == given.head());
+            let wanted = same.or_else(|| parts.iter().find(|p| self.is_a(given, p)));
             if wanted.is_none() && self.env.chain(given).iter().all(|t| *t != named(name)) {
                 let wanted: Vec<String> =
                     parts.iter().map(|p| format!("`{}`", spelled(p))).collect();
@@ -1481,8 +1679,7 @@ impl<'a> Elaborator<'a> {
         };
         let name = message.head()?;
         let is_part = self.env.part(&ty(state), name).is_some();
-        let known = self.env.known(name).ty.is_some();
-        (known && !is_part && !is_primitive(name)).then_some(at)
+        (!is_any(name) && !is_part && !is_primitive(name)).then_some(at)
     }
 }
 
@@ -1523,6 +1720,19 @@ pub fn operations(file: &File) -> HashSet<String> {
 }
 
 /// The name the host gives the function `p` is: a text alone.
+/// The name of a type that is one of `refusals`, and them in order.
+pub fn several(refusals: &[Ty]) -> (String, Vec<Ty>) {
+    let mut refusals = refusals.to_vec();
+    refusals.sort_by_key(|r| r.head().map(str::to_string));
+    let names: Vec<&str> = refusals.iter().filter_map(Ty::head).collect();
+    (names.join("Or"), refusals)
+}
+
+/// The case of the refusal at `i` in the type `name`.
+pub fn case_of(name: &str, i: usize) -> String {
+    format!("{name}{}", i + 1)
+}
+
 fn binding(p: &Passage) -> Option<&str> {
     let [law] = &p.laws[..] else { return None };
     match (&law.left.kind, &law.right) {

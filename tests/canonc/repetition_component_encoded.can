@@ -1,13 +1,7 @@
-Attribute = String^2
+Attribute = Text 1 & Text 2
 
-Stdout => Run {
-    "cart.items"
-        -> Attribute("3")
-        -> Encoded
-        -> print(Stdout)
-    Ok()
-}
+Attribute -> Encoded
+  Encoded = {"key":Text(Attribute) 1,"value":Text(Attribute) 2}
 
-Attribute => Encoded {
-    {"key":Attribute.1,"value":Attribute.2}
-}
+Run -> 0 ! Output
+  ! new Output = old Output then Encoded(Attribute("cart.items" & "3"))

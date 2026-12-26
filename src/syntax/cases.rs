@@ -2,7 +2,8 @@
 //! every way through it has exactly one answer.
 
 use super::core::{self, *};
-use super::elaborate::{spelled, wrong, Elaborator};
+use super::elaborate::{case_of, several, spelled, wrong, Elaborator};
+use super::parser::asserted;
 use super::printer;
 use super::tree::*;
 use super::types::*;
@@ -214,8 +215,6 @@ pub struct Cased {
 enum Role {
     /// Gives the answer of that rank.
     Answers(usize),
-    /// Gives a case of the answer asked for.
-    Case,
     /// Says what a name stands for.
     Names(String),
     /// Changes the world.
@@ -233,7 +232,9 @@ impl Cased {
                 let rank = { p.answers.iter() }.position(|a| a.head() == Some(name));
                 let is_case = || {
                     let cases = of.env.root(&ty(&p.answers[0]));
-                    matches!(cases, Ty::Choice(all) if all.contains(&named(name)))
+                    let is_one = |all: &[Ty]| all.iter().any(|case| case.head() == Some(name));
+                    let is_missing = name == "Nothing";
+                    matches!(cases, Ty::Choice(all) if is_one(&all) || is_missing)
                 };
                 match rank {
                     Some(rank) => Role::Answers(rank),
@@ -254,8 +255,16 @@ impl Cased {
                         }
                         Role::Names(name.clone())
                     }
-                    None if is_case() => Role::Case,
-                    None => Role::Acts,
+                    None if is_case() => {
+                        let asked = p.gives().unwrap_or_default();
+                        let message = format!("`{name}` is a case: write `{asked} = {name}`");
+                        return wrong(message, law.span);
+                    }
+                    None if law.acts => Role::Acts,
+                    None => {
+                        let message = format!("`{name}` is not what this passage answers");
+                        return wrong(message, law.span);
+                    }
                 }
             }
             _ if law.acts && law.right.is_none() => Role::Acts,
@@ -323,16 +332,16 @@ impl Elaborator<'_> {
         let mut answer: Option<Cased> = None;
         let mut ask: Option<(usize, Box<Question>)> = None;
         for law in laws {
-            let when = law.law.when.as_ref();
-            if let Some(name) = when.and_then(|w| self.unnamed(w, &all, st)) {
+            let (is, unnamed) = self.so_far(&law.law.when, &all, st)?;
+            if let (Told::Yes, Some(name)) = (&is, unnamed) {
                 return self.name_it(&name, all, st, goal);
             }
-            match when.map_or(Ok(Told::Yes), |w| self.told(w, st))? {
+            match is {
                 Told::No => continue,
                 Told::Yes => {
                     let mut law = law;
                     law.law.when = None;
-                    let says = matches!(law.role, Role::Answers(_) | Role::Case);
+                    let says = matches!(law.role, Role::Answers(_));
                     match &answer {
                         Some(other) if says && !same(other, &law) => {
                             return wrong(
@@ -353,7 +362,7 @@ impl Elaborator<'_> {
                 Told::Ask(question) => {
                     // An answer is looked for first, then what acts.
                     let rank = match law.role {
-                        Role::Answers(_) | Role::Case => 0,
+                        Role::Answers(_) => 0,
                         Role::Acts => 1,
                         Role::Names(_) => 2,
                     };
@@ -369,8 +378,8 @@ impl Elaborator<'_> {
                 // The other answers must be out: that is checked, not asked.
                 let (others, rest): (Vec<_>, Vec<_>) = left
                     .into_iter()
-                    .partition(|l| matches!(l.role, Role::Answers(_) | Role::Case));
-                self.alone(&others, st)?;
+                    .partition(|l| matches!(l.role, Role::Answers(_)));
+                self.alone(&others, &rest, st)?;
                 let mut laws = rest;
                 laws.push(law);
                 self.decide(laws, st, goal)
@@ -380,13 +389,63 @@ impl Elaborator<'_> {
         }
     }
 
-    /// Whether at most one of `laws` holds in every case.
-    fn alone(&self, laws: &[Cased], st: &State) -> Result<()> {
+    /// What `when` comes to under `st`, up to what speaks of a name that a
+    /// law of `laws` still has to give: that name, too.
+    fn so_far(
+        &self,
+        when: &Option<Node>,
+        laws: &[Cased],
+        st: &State,
+    ) -> Result<(Told, Option<String>)> {
+        let Some(when) = when else {
+            return Ok((Told::Yes, None));
+        };
+        let conds = match &when.kind {
+            Kind::And(conds) => &conds[..],
+            _ => std::slice::from_ref(when),
+        };
+        let unnamed = conds.iter().map(|cond| self.unnamed(cond, laws, st));
+        match { unnamed }
+            .enumerate()
+            .find_map(|(at, name)| Some((at, name?)))
+        {
+            Some((at, name)) => Ok((self.all(&conds[..at], false, st)?, Some(name))),
+            None => Ok((self.told(when, st)?, None)),
+        }
+    }
+
+    /// Whether at most one of `laws` holds in every case, `rest` being the
+    /// names they may speak of.
+    fn alone(&self, laws: &[Cased], rest: &[Cased], st: &State) -> Result<()> {
         let mut yes: Option<&Cased> = None;
         let mut ask = None;
         for law in laws {
-            let when = law.law.when.as_ref();
-            match when.map_or(Ok(Told::Yes), |w| self.told(w, st))? {
+            let (is, unnamed) = self.so_far(&law.law.when, rest, st)?;
+            if let (Told::Yes, Some(name)) = (&is, unnamed) {
+                let mine = rest.iter().filter(|l| l.role == Role::Names(name.clone()));
+                for named in mine {
+                    match self.so_far(&named.law.when, rest, st)? {
+                        (Told::No, _) | (Told::Yes, Some(_)) => {}
+                        (Told::Yes, None) => {
+                            let mut st = st.clone();
+                            let right = named
+                                .law
+                                .right
+                                .as_ref()
+                                .expect("a name stands for something");
+                            let is = match self.env.is_type(&name) {
+                                true => super::types::named(&name),
+                                false => self.env.infer(right, &st.scope()),
+                            };
+                            st.bind(&name, is);
+                            return self.alone(laws, rest, &st);
+                        }
+                        (Told::Ask(question), _) => ask = Some(question),
+                    }
+                }
+                continue;
+            }
+            match is {
                 Told::No => {}
                 Told::Yes => match yes {
                     Some(other) if !same(other, law) => {
@@ -407,7 +466,7 @@ impl Elaborator<'_> {
         }
         let Some(question) = ask else { return Ok(()) };
         for (_, st) in self.ways(&question, laws, st)? {
-            self.alone(laws, &st)?;
+            self.alone(laws, rest, &st)?;
         }
         Ok(())
     }
@@ -439,10 +498,11 @@ impl Elaborator<'_> {
             .into_iter()
             .partition(|l| l.role == Role::Names(name.to_string()));
         for law in &mine {
-            let Some(when) = &law.law.when else { continue };
-            if let Told::Ask(question) = self.told(when, st)? {
-                let laws = mine.iter().chain(&rest).cloned().collect();
-                return self.split(*question, laws, st, goal);
+            let all = || mine.iter().chain(&rest).cloned().collect();
+            match self.so_far(&law.law.when, &rest, st)? {
+                (Told::Ask(question), _) => return self.split(*question, all(), st, goal),
+                (Told::Yes, Some(other)) => return self.name_it(&other, all(), st, goal),
+                _ => {}
             }
         }
         let law = &mine[0].law;
@@ -467,7 +527,7 @@ impl Elaborator<'_> {
             }
             false => {
                 let (value, from) = match self.env.may(&from) {
-                    Some(answers) => (climbing(value, span), answers[0].clone()),
+                    Some(answers) => (self.climbing(value, &answers, span), answers[0].clone()),
                     None => (value, from),
                 };
                 self.mint(name, vec![], &from, span);
@@ -498,10 +558,9 @@ impl Elaborator<'_> {
         st: &State,
         goal: &[Ty],
     ) -> Result<Vec<Expr>> {
-        let acts: Vec<Cased> = { laws.iter() }
-            .filter(|l| l.role == Role::Acts)
-            .cloned()
-            .collect();
+        let acts = laws.iter().filter(|l| l.role == Role::Acts).cloned();
+        let (leaves, acts): (Vec<_>, Vec<_>) = acts.partition(|act| self.leaves(&act.law.left));
+        let acts = [acts, leaves].concat();
         let speaks = answer.iter().chain(&acts).flat_map(|l| {
             let left = (l.role == Role::Acts).then_some(&l.law.left);
             left.into_iter().chain(&l.law.right)
@@ -521,6 +580,10 @@ impl Elaborator<'_> {
                     let nothing = var("Unit", Span::default());
                     out.push(self.wrapped(nothing, goal, 0, Span::default()));
                 }
+                return Ok(out);
+            }
+            if let Some(climbed) = self.climbed(&laws, st, goal)? {
+                out.extend(climbed);
                 return Ok(out);
             }
             let span = laws.first().map_or(Span::default(), |l| l.law.span);
@@ -546,6 +609,7 @@ impl Elaborator<'_> {
                 None => self.valued(right, &goal[rank], st)?,
             },
         };
+        self.same_items(&from, &goal[rank], span)?;
         let other = goal[1..].iter().any(|other| *other == from);
         let other = other && self.env.fit(&from, &goal[0], &mut HashMap::new()).is_none();
         if rank == 0 && other && !self.in_law.get() {
@@ -567,7 +631,8 @@ impl Elaborator<'_> {
                 return Ok(out);
             }
             let answers = self.env.may(&from).filter(|a| a.len() == goal.len());
-            if answers.is_some_and(|a| a.iter().zip(goal).all(|(a, b)| self.is_a(a, b))) {
+            let is_same = |a: &Ty, b: &Ty| self.is_a(a, b) && !self.is_case(a, b);
+            if answers.is_some_and(|a| a.iter().zip(goal).all(|(a, b)| is_same(a, b))) {
                 out.push(value);
                 return Ok(out);
             }
@@ -578,7 +643,7 @@ impl Elaborator<'_> {
         let value = match (self.env.may(&from), rank) {
             (Some(_), _) if self.env.may(&goal[rank]).is_some() => value,
             (Some(answers), _) => {
-                let climbed = climbing(value, span);
+                let climbed = self.climbing(value, &answers, span);
                 match rank {
                     0 => climbed,
                     _ => self.coerce(climbed, &answers[0], &goal[rank], span),
@@ -603,6 +668,15 @@ impl Elaborator<'_> {
             true => value,
             false => self.coerce(value, from, goal, span),
         }
+    }
+
+    /// Whether `node` ends the program: every other line comes before it.
+    fn leaves(&self, node: &Node) -> bool {
+        let known = node.head().map(|name| self.env.known(name));
+        known.is_some_and(|known| {
+            let mut world = known.passages.iter().map(|p| &p.world[..]);
+            world.any(|w| matches!(w, [one] if one.head() == Some("Exit")))
+        })
     }
 
     /// What an acting law does.
@@ -858,6 +932,31 @@ impl Elaborator<'_> {
             _ if asked == known => Told::Yes,
             _ => Told::Ask(Box::new(Question::Pair(a.clone(), b.clone(), mask(sign)))),
         })
+    }
+
+    /// What was refused, or is missing, where no law speaks of it: it goes
+    /// on if the header has a place for it.
+    fn climbed(&self, laws: &[Cased], st: &State, goal: &[Ty]) -> Result<Option<Vec<Expr>>> {
+        let gone = |(node, _, is): &&(Node, Expr, Ty)| self.is_gone(node, is, st);
+        let Some((node, value, is)) = st.told.iter().rev().find(gone) else {
+            return Ok(None);
+        };
+        if self.in_law.get() {
+            return Ok(None);
+        }
+        if let Some(side) = { goal.iter().skip(1) }.position(|answer| self.is_a(is, answer)) {
+            let (side, span) = (side + 1, node.span);
+            let value = self.coerce(value.clone(), is, &goal[side], span);
+            return Ok(Some(vec![self.wrapped(value, goal, side, span)]));
+        }
+        match self.env.root(is) {
+            Ty::Choice(_) => {
+                let question = Question::Case(node.clone(), is.clone());
+                let said = laws.iter().filter(|l| l.role != Role::Acts).cloned();
+                self.split(question, said.collect(), st, goal).map(Some)
+            }
+            _ => Ok(None),
+        }
     }
 
     /// Whether `node` is known to be missing or refused, `is` being its type.
@@ -1332,8 +1431,11 @@ impl Elaborator<'_> {
             }
             (Pattern::Case(pattern), inner)
         };
-        let holding = |wrap: Option<&str>, ty: &Ty| {
-            let core = self.core_ty(ty, span);
+        let holding = |wrap: Option<&str>, ty: &Ty, case: Option<&str>| {
+            let core = match case {
+                Some(case) => plain(case, vec![], span),
+                None => self.core_ty(ty, span),
+            };
             let pattern = match wrap {
                 Some(wrap) => plain(wrap, vec![core.clone()], span),
                 None => core.clone(),
@@ -1357,16 +1459,27 @@ impl Elaborator<'_> {
                 if refusals.is_empty() {
                     let none = plain("None", vec![], span);
                     let none = reply(none, None, make("None", vec![], span), Ty::Nothing);
-                    return vec![none, holding(Some("Some"), &main)];
+                    return vec![none, holding(Some("Some"), &main, None)];
                 }
                 let refused = self.refused(&refusals);
                 let main = match missing {
                     true => Ty::Or(vec![main, Ty::Nothing]),
                     false => main,
                 };
-                vec![holding(Some("Err"), &refused), holding(Some("Ok"), &main)]
+                let refused = holding(Some("Err"), &refused, None);
+                vec![refused, holding(Some("Ok"), &main, None)]
             }
-            Ty::Choice(cases) => cases.iter().map(|case| holding(None, case)).collect(),
+            Ty::Choice(cases) => {
+                let (name, refusals) = several(&cases);
+                let refused = |at| case_of(&name, at);
+                let each = cases.iter().enumerate().map(|(at, case)| {
+                    match of.head() == Some(&name) && refusals == cases {
+                        true => holding(None, case, Some(&refused(at))),
+                        false => holding(None, case, None),
+                    }
+                });
+                each.collect()
+            }
             _ => vec![],
         }
     }
@@ -1464,6 +1577,7 @@ impl Elaborator<'_> {
                     .into_iter()
                     .fold(first, |a, b| pipe(a, op, vec![b], span)))
             }
+            Kind::Called(..) => self.fact(&asserted(node.clone()), st),
             Kind::Compare(sides, signs) if signs.len() > 1 => {
                 let pairs = sides.windows(2).zip(signs);
                 let all = pairs

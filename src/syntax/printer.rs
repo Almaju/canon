@@ -321,7 +321,7 @@ fn bare(n: &Node) -> String {
         Kind::Json(pieces) => pieces
             .iter()
             .map(|piece| match piece {
-                Piece::Raw(text) => text.clone(),
+                Piece::Raw(text) => json_raw(text),
                 Piece::Hole(hole) => json_hole(hole, line(hole)),
             })
             .collect(),
@@ -390,6 +390,21 @@ fn one_law(p: &Passage) -> Option<&Node> {
         [law] if law.when.is_none() && !law.acts && law.left == p.answers[0] => law.right.as_ref(),
         _ => None,
     }
+}
+
+/// JSON as it is written: a brace is doubled in its texts, as in any.
+fn json_raw(text: &str) -> String {
+    let mut out = String::new();
+    let (mut quoted, mut escaped) = (false, false);
+    for c in text.chars() {
+        out.push(c);
+        if quoted && matches!(c, '{' | '}') {
+            out.push(c);
+        }
+        quoted ^= c == '"' && !escaped;
+        escaped = c == '\\' && !escaped;
+    }
+    out
 }
 
 fn json_hole(hole: &Node, text: String) -> String {
@@ -549,7 +564,9 @@ fn at(n: &Node, bound: Bound, indent: usize) -> String {
 fn hole_at(hole: &Node, indent: usize, before: &str) -> String {
     let text = line(hole);
     let used = if before.contains('\n') { 0 } else { indent } + last_width(before);
-    if used + text.len() + 3 <= MAX_WIDTH && !text.contains('\n') {
+    // A name has nothing to break.
+    let is_name = matches!(hole.kind, Kind::Name(_));
+    if is_name || used + text.len() + 3 <= MAX_WIDTH && !text.contains('\n') {
         return format!("{{{text}}}");
     }
     let inner = " ".repeat(indent + 2);

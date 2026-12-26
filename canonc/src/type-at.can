@@ -1,0 +1,43 @@
+After = Int
+
+After & Named & Source & Types -> TypeAt | Failure
+  Failure = Failure(Cursor(Lexeme) & Source & Wanted = "a count")
+    when Spelled(Cursor = After & Source) = "^"
+      & Lexed(Offset = Next(Cursor = After & Source) & Source) = Lexeme
+      & Token(Lexeme) = (Decimal | End | Punct | Quoted | Word)
+  Failure = Unexpected
+    when Spelled(Cursor = After & Source) = "^"
+      & Lexed(Offset = Next(Cursor = After & Source) & Source) = Unexpected
+  TypeAt = TypeAt(Cursor = After & Type(Exponent = 1 & Named = Mangled(Named & Types) & Types))
+    when Spelled(Cursor = After & Source) != "^"
+  TypeAt = TypeAt(Cursor(Lexeme) & Type(Exponent = Number & Named = Mangled(Named & Types) & Types))
+    when Spelled(Cursor = After & Source) = "^"
+      & Lexed(Offset = Next(Cursor = After & Source) & Source) = Lexeme
+      & Token(Lexeme) = Number
+
+Cursor & Source -> Glued
+  Glued = "" when Start(Cursor & Source) != Cursor
+  Glued = Spelled(Cursor & Source) when Start(Cursor & Source) = Cursor
+
+Cursor & Source -> TypeAt | Failure
+  Failure = Failure(Cursor & Source & Wanted = "a type") when IsName(Cursor & Source) = False
+  TypeAt = TypeAt(After = Cursor(TypesAt) & Named = Spelled(Cursor & Source) & Source & Types(TypesAt))
+    when IsName(Cursor & Source) = True
+      & Glued(Cursor = Next(Cursor & Source) & Source) = "<"
+      & TypesAt(Cursor = Next(Cursor = Next(Cursor & Source) & Source) & Source) = TypesAt
+  TypeAt = TypeAt(After = Next(Cursor & Source) & Named = Spelled(Cursor & Source) & Source & Types = List())
+    when IsName(Cursor & Source) = True & Glued(Cursor = Next(Cursor & Source) & Source) != "<"
+
+Cursor & Source -> TypesAt | Failure
+  Failure = Failure(Cursor(TypeAt) & Source & Wanted = ", or >")
+    when TypeAt(Cursor & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) = (Text without ("," | ">"))
+  TypesAt = TypesAt(Cursor = Next(Cursor(TypeAt) & Source) & Types = List(Type(TypeAt)))
+    when TypeAt(Cursor & Source) = TypeAt & Spelled(Cursor(TypeAt) & Source) = ">"
+  TypesAt = TypesAt(Cursor(TypesAt) & Types = (Type(TypeAt) then Types(TypesAt)))
+    when TypeAt(Cursor & Source) = TypeAt
+      & Spelled(Cursor(TypeAt) & Source) = ","
+      & TypesAt(Cursor = Next(Cursor(TypeAt) & Source) & Source) = TypesAt
+
+Glued = Text
+TypeAt = Cursor & Type
+TypesAt = Cursor & Types

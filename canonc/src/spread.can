@@ -1,67 +1,29 @@
 Copies = Types
 
+Inputs -> Unrolled
+  Unrolled = Folded(Inputs & Inputs = List() & (Inputs & Type -> Inputs = Inputs then Copies(Type)))
+
+Items -> Spread
+  Spread = List(
+    Items
+    & (Item -> Item
+        Item = Arrow(Body(Arrow) & Inputs = Unrolled(Inputs(Arrow)) & Parameters(Arrow) & Type(Arrow))
+          when Item = Arrow
+        Item = Import when Item = Import
+        Item = Signature when Item = Signature
+        Item = Typedef when Item = Typedef & Shape(Typedef) = Variants
+        Item = Typedef(Shape = Factors(Unrolled(Inputs = Factors)) & Type(Typedef))
+          when Item = Typedef & Shape(Typedef) = Factors
+      )
+  )
+
 Spread = Items
 
+Type -> Copies
+  Copies
+    = Type(Exponent = 1 & Named(Type) & Types(Type))
+        then Copies(Type(Exponent = Exponent(Type) - 1 & Named(Type) & Types(Type)))
+    when Exponent(Type) > 1
+  Copies = List(Type) when Exponent(Type) <= 1
+
 Unrolled = Inputs
-
-Type => Copies {
-    Type.Exponent -> gt(1) -> (
-        * False => Types { List(Type) }
-        * True => Types {
-            List(Exponent(1) -> Type(Type.Named * Type.Types))
-                -> joined(
-                    Type.Exponent
-                        -> difference(1)
-                        -> Exponent
-                        -> Type(Type.Named * Type.Types)
-                        -> Copies
-                )
-        }
-    ) -> Copies
-}
-
-Items => Spread {
-    Items
-        -> List(
-            (Item) => Item {
-                Item -> (
-                    * Arrow {
-                        Arrow.Body
-                            -> Arrow(
-                                Arrow.Inputs
-                                    -> Unrolled
-                                    -> Inputs
-                                * Arrow.Parameters
-                                * Arrow.Type
-                            )
-                            -> Item
-                    }
-                    * Import { Import -> Item }
-                    * Signature { Signature -> Item }
-                    * Typedef {
-                        Typedef.Shape -> (
-                            * Factors {
-                                Factors
-                                    -> Inputs
-                                    -> Unrolled
-                                    -> Factors
-                                    -> Shape
-                                    -> Typedef(Typedef.Type)
-                                    -> Item
-                            }
-                            * Variants { Typedef -> Item }
-                        )
-                    }
-                )
-            }
-        )
-        -> Spread
-}
-
-Inputs => Unrolled {
-    Inputs
-        -> folded(
-            List() -> Inputs
-            * (Inputs * Type) => Inputs { Inputs -> joined(Type -> Copies) -> Inputs }
-        )
-}

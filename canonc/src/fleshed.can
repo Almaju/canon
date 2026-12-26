@@ -1,26 +1,15 @@
 Actual = Type
 
+Actuals & Gathered & Type -> Actual
+  Actual = Actual(Actuals & Gathered = Gathered + 1 & Type)
+    when At(Actuals & Gathered) = Named & Stem(Named) != Named(Type)
+  Actual = Type when At(Actuals & Gathered) = Nothing
+  Actual = Type(Exponent = 1 & Named & Types = List())
+    when At(Actuals & Gathered) = Named & Stem(Named) = Named(Type)
+
+Actuals & Variant -> Fleshed
+  Fleshed = Type(Exponent(Variant) & Named(Variant) & Types = List(Actual(Actuals & Gathered = 1 & Type)))
+    when First(Types(Variant)) = Type
+  Fleshed = Variant when First(Types(Variant)) = Nothing
+
 Fleshed = Variant
-
-Actuals * Gathered * Type => Actual {
-    Actuals -> at(Gathered) -> (
-        * None { Type -> Actual }
-        * Some<Named> {
-            Named -> Stem -> eq(Type.Named) -> (
-                * False { Actuals -> Actual(Gathered -> sum(1) -> Gathered * Type) }
-                * True { Exponent(1) -> Type(Named * List() -> Types) -> Actual }
-            )
-        }
-    )
-}
-
-Actuals * Variant => Fleshed {
-    Variant.Type.Types -> first -> (
-        * None { Variant -> Fleshed }
-        * Some<Type> {
-            Variant.Type.Exponent
-                -> Type(Variant.Type.Named * List(Actuals -> Actual(Gathered(1) * Type)) -> Types)
-                -> Fleshed
-        }
-    )
-}

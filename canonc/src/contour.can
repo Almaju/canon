@@ -1,8 +1,4 @@
-Contour = List<Named>
+Arrow -> Contour
+  Contour = Named(Inputs(Arrow)) then Named(Type(Arrow))
 
-Arrow => Contour {
-    Arrow.Inputs
-        -> List((Type) => Named { Type.Named })
-        -> joined(List(Arrow.Type.Named))
-        -> Contour
-}
+Contour = List(Named)

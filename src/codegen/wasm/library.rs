@@ -241,7 +241,7 @@ fn surface(func: &FunctionDef) -> String {
 /// The WIT name of a Canon name: its kebab-case, past any module
 /// qualifier.
 fn wit_name(name: &str) -> Option<String> {
-    let plain = name.rsplit('.').next().unwrap_or(name);
+    let plain = crate::syntax::written(name.rsplit('.').next().unwrap_or(name));
     let mut kebab = String::new();
     let mut prev: Option<char> = None;
     for c in plain.chars() {

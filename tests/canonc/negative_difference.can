@@ -1,5 +1,4 @@
 Answer = Int
 
-Unit => Answer {
-    0 -> difference(9)
-}
+Nothing -> Answer
+  Answer = 0 - 9

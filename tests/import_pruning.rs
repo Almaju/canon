@@ -50,7 +50,9 @@ fn print_of_an_int_keeps_the_string_renderer() {
     // a purely syntactic reachability walk drops the renderer and
     // codegen panics looking it up. Generating is the assertion.
     let module = pruned(
-        "Stdout => Run {\n    5\n        -> sum(1)\n        -> print(Stdout)\n    Ok()\n}\n",
+        r"Run -> 0 ! Output
+  ! new Output = old Output then 5 + 1
+",
     );
     assert!(
         !codegen::generate(&module).is_empty(),
