@@ -10,8 +10,11 @@
 //! the constructors, the operations already derived and calls to the
 //! unknown itself, whose law holds by induction on smaller arguments.
 use super::view::{
-    glue, plain, stem, Factor, Item, Law, Letter, Op, Rhs, Same, Types, Val, BACK, FAR, FRONT,
+    glue, plain, Factor, Item, Law, Letter, Lit, Op, Rhs, Same, Types, Val, BACK, FAR, FRONT,
 };
+use super::{held, stem};
+use crate::ast::{self, Expr, TypeExpr};
+use crate::made::{arm, bodied, make, ty, var};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
@@ -19,7 +22,7 @@ type Mask = Vec<u64>;
 
 // Bounds on the measure of a value. The word and the measure are kept
 // apart: rows that differ only in sizes share one evaluation of words.
-pub(super) type Size = (i32, i32);
+pub type Size = (i32, i32);
 const UNDEFINED: Size = (FAR, -FAR);
 
 fn full(n: usize) -> Mask {
@@ -100,8 +103,8 @@ impl Row {
 
 #[derive(Clone)]
 struct Var {
-    text: String,
-    ty: String,
+    expr: Expr,
+    ty: TypeExpr,
     // The record this field was projected from.
     of: Option<usize>,
     // Whether it is an input, or a proper part of one.
@@ -109,9 +112,9 @@ struct Var {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(super) enum Fun {
+pub enum Fun {
     Var(usize),
-    Lit(String),
+    Lit(Lit),
     Op(usize),
     Call,
     Make(String),
@@ -129,15 +132,15 @@ enum Sizing<'a> {
 }
 
 #[derive(Debug)]
-pub(super) struct Term {
+pub struct Term {
     pub fun: Fun,
     pub args: Vec<Rc<Term>>,
-    pub ty: String,
+    pub ty: TypeExpr,
     pub cost: usize,
 }
 
 #[derive(Clone, Debug)]
-pub(super) enum Probe {
+pub enum Probe {
     // Field, and for each variant its name and the number of new variables.
     Open(usize),
     Bind(Rc<Term>),
@@ -147,7 +150,7 @@ pub(super) enum Probe {
 }
 
 #[derive(Clone, Debug)]
-pub(super) enum Plan {
+pub enum Plan {
     // No input leads here. Canon still wants a value.
     Never,
     Done(Rc<Term>),
@@ -234,7 +237,7 @@ enum Measure {
     Gap,
 }
 
-pub(super) struct Solver<'a> {
+pub struct Solver<'a> {
     pub types: &'a Types,
     pub ops: &'a [Op],
     op: &'a Op,
@@ -249,13 +252,13 @@ pub(super) struct Solver<'a> {
 
 const OPENINGS: usize = 2;
 
-/// A plan, its text, and what it adds to the size of its tallest input
+/// A plan, its bodies, and what it adds to the size of its tallest input
 /// by the distance between the two.
-pub(super) type Found = Option<(Plan, Vec<String>, Vec<Size>)>;
+pub type Found = Option<(Plan, Vec<ast::Item>, Vec<Size>)>;
 
 /// Look for a plan, smaller search spaces first. If some operations are
 /// barred, the unknown may not call itself either.
-pub(super) fn solve(
+pub fn solve(
     types: &Types,
     ops: &[Op],
     op: &Op,
@@ -296,7 +299,7 @@ pub(super) fn solve(
 /// Look for a plan that leaves the work to other operations. Only worth
 /// it when every step of the recursion pays for another one. A query has
 /// to be compared on the way down, which nothing else does.
-pub(super) fn delegate(
+pub fn delegate(
     types: &Types,
     ops: &[Op],
     plans: &[Plan],
@@ -413,9 +416,9 @@ fn initial(types: &Types, op: &Op) -> Result<Vec<Row>, String> {
     for ty in &op.inputs {
         let mut next = Vec::new();
         for row in rows {
-            if types.is_carrier(ty) {
+            if types.is_carrier(stem(ty)) {
                 let mut words = vec![vec![]];
-                let open = types.variant(ty).is_some();
+                let open = types.variant(stem(ty)).is_some();
                 let runs: &[&[Same]] = match (op.query(), op.ordered) {
                     (false, _) => &[&[Same::No]],
                     (_, true) => &[
@@ -495,7 +498,9 @@ fn initial(types: &Types, op: &Op) -> Result<Vec<Row>, String> {
                     same: Same::Yes,
                 });
                 row.query.get_or_insert(id);
-                let value = types.fresh(ty, id).ok_or(format!("opaque input {ty}"))?;
+                let value = types
+                    .fresh(ty, id)
+                    .ok_or(format!("opaque input {}", stem(ty)))?;
                 row.args.push(value);
                 next.push(row);
             }
@@ -597,7 +602,7 @@ impl Solver<'_> {
         let mut rows = rows;
         for (i, ty) in self.op.inputs.iter().enumerate() {
             // An input that is itself a variant arrives already open.
-            if self.types.variant(ty).is_some() {
+            if self.types.variant(stem(ty)).is_some() {
                 let mut open = Vec::new();
                 for row in &rows {
                     for (tag, mut row, value) in self.cut(row, &row.args[i].clone()) {
@@ -614,7 +619,7 @@ impl Solver<'_> {
                 }
             }
             vars.push(Var {
-                text: stem(ty).into(),
+                expr: var(stem(ty)),
                 ty: ty.clone(),
                 of: None,
                 part: Some(false),
@@ -632,12 +637,12 @@ impl Solver<'_> {
     // Expose the fields of the last variable, if it is a record.
     fn project(&self, vars: &mut Vec<Var>, rows: &mut [Row]) {
         let of = vars.len() - 1;
-        let Some(fields) = self.types.fields(&vars[of].ty) else {
+        let Some(fields) = self.types.fields(stem(&vars[of].ty)) else {
             return;
         };
         for (i, ty) in fields.iter().enumerate() {
             vars.push(Var {
-                text: format!("{}.{}", vars[of].text, stem(ty)),
+                expr: vars[of].expr.clone().part(stem(ty)),
                 ty: ty.clone(),
                 of: Some(of),
                 part: vars[of].part.map(|_| true),
@@ -785,7 +790,7 @@ impl Solver<'_> {
         rows.retain(|r| seen.insert(r.clone()));
         let layouts = Layouts::new(&rows);
         let goals = layouts.reps.iter().map(|&r| match self.goal(&rows[r]) {
-            v @ Val::Num(..) if !matches!(self.op.law, Law::Measure) => v,
+            v @ Val::Num(..) if !matches!(self.op.law, Law::Measure(_)) => v,
             v => erased(&v),
         });
         let goals = goals.collect::<Vec<_>>();
@@ -794,7 +799,7 @@ impl Solver<'_> {
         let mut good = Vec::new();
         let mut next = Vec::new();
         for (i, var) in vars.iter().enumerate() {
-            let fresh = self.types.is_open(&var.ty) && !opened.contains(&i);
+            let fresh = self.types.is_open(stem(&var.ty)) && !opened.contains(&i);
             if fresh && opened.len() < OPENINGS {
                 next.push((Probe::Open(i), full(rows.len()), vec![]));
             }
@@ -811,7 +816,7 @@ impl Solver<'_> {
                     good.push((term.clone(), ok));
                 }
             }
-            let record = self.types.fields(&term.ty).is_some();
+            let record = self.types.fields(stem(&term.ty)).is_some();
             if record && depth < OPENINGS && !matches!(term.fun, Fun::Var(_)) {
                 let known = mask(rows.len(), |r| sizes[r] != UNDEFINED);
                 next.push((Probe::Bind(term), known, vec![]));
@@ -833,7 +838,7 @@ impl Solver<'_> {
 
     // Beyond its word, a result may have to respect a learned bound.
     fn meets(&self, size: Size, row: &Row) -> bool {
-        if matches!(self.op.law, Law::Measure) {
+        if matches!(self.op.law, Law::Measure(_)) {
             return self.goal(row) == Val::Num(size.0, size.1, vec![]);
         }
         if self.measure == Measure::Entries {
@@ -915,9 +920,9 @@ impl Solver<'_> {
 
     // The denotation of a term from those of its parts, sizes aside.
     fn shape(&self, fun: &Fun, args: &[&Val], row: &Row, parts: bool) -> Option<Val> {
-        let owned = |inputs: &[String]| {
+        let owned = |inputs: &[TypeExpr]| {
             let all = inputs.iter().zip(args);
-            all.map(|(ty, v)| self.types.whole(ty, v))
+            all.map(|(ty, v)| self.types.whole(stem(ty), v))
                 .collect::<Vec<_>>()
         };
         let apply = |op: &Op, args: &[Val]| {
@@ -927,8 +932,8 @@ impl Solver<'_> {
         };
         let value = match fun {
             Fun::Var(i) => erased(&row.env[*i]),
-            Fun::Lit(_) if matches!(self.op.law, Law::Measure) => Val::Num(-1, -1, vec![]),
-            Fun::Lit(s) => self.types.literal(s, &self.op.output),
+            Fun::Lit(_) if matches!(self.op.law, Law::Measure(_)) => Val::Num(-1, -1, vec![]),
+            Fun::Lit(s) => self.types.literal(s),
             Fun::Some => Val::Maybe(Some(Box::new(args[0].clone()))),
             Fun::One => Val::List(vec![Item::One(args[0].atoms()?)]),
             Fun::Join | Fun::Sum => args[0].join(args[1])?,
@@ -954,7 +959,7 @@ impl Solver<'_> {
 
     // How the size of a term follows from those of its arguments.
     fn sizing(&self, fun: &Fun) -> Sizing<'_> {
-        let step = |tag: &'_ str, inputs: &[String]| {
+        let step = |tag: &'_ str, inputs: &[TypeExpr]| {
             let view = self.types.views.iter().find(|(t, _)| t == tag);
             let (tag, factors) = view.expect("a variant");
             let children = factors.iter().flatten().flatten();
@@ -964,18 +969,18 @@ impl Solver<'_> {
         let sized = self.types.measure.is_some();
         match fun {
             Fun::Make(tag) if sized && self.types.variant(tag).is_some() => {
-                step(stem(tag), &self.types.given(tag))
+                step(tag, &self.types.given(tag))
             }
             Fun::Op(i) => match &self.ops[*i].law {
                 Law::Whole(Rhs::Make(tag)) if sized => step(tag, &self.ops[*i].inputs),
                 _ => Sizing::Word,
             },
-            Fun::Lit(s) if matches!(self.op.law, Law::Measure) => {
-                Sizing::Number(s.parse().expect("a numeral"))
+            Fun::Lit(Lit::Number(n)) if matches!(self.op.law, Law::Measure(_)) => {
+                Sizing::Number(*n)
             }
             Fun::Call if self.measure == Measure::Gap => {
                 let trees = self.op.inputs.iter().enumerate();
-                let trees = trees.filter(|(_, ty)| self.types.is_open(ty));
+                let trees = trees.filter(|(_, ty)| self.types.is_open(stem(ty)));
                 Sizing::Learned(trees.map(|(i, _)| i).collect())
             }
             _ => Sizing::Word,
@@ -1016,7 +1021,7 @@ impl Solver<'_> {
     // An entry gathers one argument per field.
     fn concat(&self, fun: &Fun) -> Option<Vec<Vec<usize>>> {
         let (op, tag) = match fun {
-            Fun::Make(tag) => (None, Some(stem(tag))),
+            Fun::Make(tag) => (None, Some(tag)),
             Fun::Op(i) => (Some(&self.ops[*i]), None),
             Fun::Call => (Some(self.op), None),
             _ => return None,
@@ -1036,14 +1041,14 @@ impl Solver<'_> {
             Some(_) => return None,
             None => tag?,
         };
-        let part = |f: &Option<String>| match f {
+        let part = |f: &Option<TypeExpr>| match f {
             Some(child) => Some(vec![at(stem(child))?]),
             None => entry(),
         };
         self.types.variant(tag)?.iter().map(part).collect()
     }
 
-    fn signatures(&self) -> Vec<(Fun, Vec<String>, String, usize)> {
+    fn signatures(&self) -> Vec<(Fun, Vec<TypeExpr>, TypeExpr, usize)> {
         let out = &self.op.output;
         let mut all = Vec::new();
         for s in self.types.literals(out, &self.op.law) {
@@ -1052,22 +1057,20 @@ impl Solver<'_> {
         for (tag, fields, ty) in self.types.makers(out, self.ops) {
             all.push((Fun::Make(tag), fields, ty, 1));
         }
-        if let Some(inner) = out
-            .strip_prefix("Option<")
-            .and_then(|s| s.strip_suffix('>'))
-        {
-            all.push((Fun::Some, vec![inner.into()], out.clone(), 1));
+        if let ("Option", [inner]) = (stem(out), held(out)) {
+            all.push((Fun::Some, vec![inner.clone()], out.clone(), 1));
         }
-        if let Law::List { .. } = &self.op.law {
+        if let Law::List(_) = &self.op.law {
             let root = self.types.root(out);
-            let inner = &root["List<".len()..root.len() - 1];
-            if let Some(fields) = self.types.fields(inner) {
-                all.push((Fun::Make(inner.into()), fields, inner.into(), 1));
+            let inner = &held(&root)[0];
+            if let Some(fields) = self.types.fields(stem(inner)) {
+                let make = Fun::Make(stem(inner).into());
+                all.push((make, fields.to_vec(), inner.clone(), 1));
             }
-            all.push((Fun::One, vec![inner.into()], out.clone(), 1));
+            all.push((Fun::One, vec![inner.clone()], out.clone(), 1));
             all.push((Fun::Join, vec![out.clone(); 2], out.clone(), 1));
         }
-        if let Law::Weight(_) = &self.op.law {
+        if let Law::Count = &self.op.law {
             all.push((Fun::Sum, vec![out.clone(); 2], out.clone(), 1));
         }
         for (i, op) in self.ops.iter().enumerate() {
@@ -1184,14 +1187,14 @@ impl Solver<'_> {
                             Fun::Var(v) => vars[v].part.map(|p| (m, p)),
                             _ => None,
                         });
-                        let open = !self.types.is_carrier(&t.shapes[s].0);
+                        let open = !self.types.is_carrier(stem(&t.shapes[s].0));
                         vars.max_by_key(|v| v.1)
                             .filter(|v| v.1 || open || inputs.len() > 1)
                     };
                     let smaller = pick.iter().map(part).collect::<Option<Vec<_>>>();
                     let smaller = smaller.filter(|vars| {
                         let proper = |(s, v): (&usize, &(usize, bool))| {
-                            v.1 && self.types.is_carrier(&t.shapes[*s].0)
+                            v.1 && self.types.is_carrier(stem(&t.shapes[*s].0))
                         };
                         *fun == Fun::Call
                             && self.measure == Measure::Entries
@@ -1269,8 +1272,8 @@ impl Solver<'_> {
                 for b in 0..vars.len() {
                     let key = self.types.sort_type();
                     if a == b
-                        || !self.types.same(&vars[a].ty, &key)
-                        || !self.types.same(&vars[b].ty, &key)
+                        || !self.types.same(&vars[a].ty, key)
+                        || !self.types.same(&vars[b].ty, key)
                         || !rows.iter().all(|r| Some(atom(r, a)) == r.query)
                     {
                         continue;
@@ -1299,7 +1302,7 @@ impl Solver<'_> {
             }
         }
         if self.types.measure.is_some() {
-            let sized = (0..vars.len()).filter(|&i| self.types.is_open(&vars[i].ty));
+            let sized = (0..vars.len()).filter(|&i| self.types.is_open(stem(&vars[i].ty)));
             let sized = sized.collect::<Vec<_>>();
             let h = |r: &Row, i: usize| heights(&r.env[i]).unwrap().0;
             for &a in &sized {
@@ -1331,7 +1334,7 @@ impl Solver<'_> {
                     let mut vars = s.vars.clone();
                     if view.is_some() {
                         vars.push(Var {
-                            text: tag.clone(),
+                            expr: var(tag),
                             ty: self.types.full(tag),
                             of: None,
                             part: s.vars[i].part,
@@ -1351,7 +1354,7 @@ impl Solver<'_> {
             Probe::Bind(term) => {
                 let mut vars = s.vars.clone();
                 vars.push(Var {
-                    text: stem(&term.ty).into(),
+                    expr: var(stem(&term.ty)),
                     ty: term.ty.clone(),
                     of: None,
                     part: None,
@@ -1504,14 +1507,14 @@ impl Layouts {
 // Candidates share their words, one per layout, and keep their sizes.
 #[derive(Default)]
 struct Terms {
-    shapes: Vec<(String, Vec<Option<Val>>)>,
-    ids: HashMap<(String, Vec<Option<Val>>), usize>,
+    shapes: Vec<(TypeExpr, Vec<Option<Val>>)>,
+    ids: HashMap<(TypeExpr, Vec<Option<Val>>), usize>,
     members: Vec<Vec<usize>>,
     all: Vec<(Rc<Term>, usize, Vec<Size>)>,
 }
 
 impl Terms {
-    fn shape(&mut self, root: String, words: Vec<Option<Val>>) -> usize {
+    fn shape(&mut self, root: TypeExpr, words: Vec<Option<Val>>) -> usize {
         let key = (root, words);
         *self.ids.entry(key).or_insert_with_key(|key| {
             self.shapes.push(key.clone());
@@ -1605,26 +1608,21 @@ fn fewer(new: &[Val], old: &[Val]) -> bool {
 // told apart by the type of its first input.
 struct Emitter<'a> {
     solver: &'a Solver<'a>,
-    bodies: Vec<(Vec<String>, String)>,
+    bodies: Vec<(Vec<TypeExpr>, Option<Expr>)>,
 }
 
 impl Solver<'_> {
     fn emit(&self, plan: Plan) -> Found {
         let mut e = Emitter {
             solver: self,
-            bodies: vec![(self.op.inputs.clone(), String::new())],
+            bodies: vec![(self.op.inputs.clone(), None)],
         };
         let vars = &self.scopes[0].vars;
-        let names = vars
-            .iter()
-            .map(|v| Some(v.text.clone()))
-            .collect::<Vec<_>>();
-        e.bodies[0].1 = e.plan(0, &plan, &names)?;
-        let code = e.bodies.iter().map(|(inputs, body)| {
-            let head = self.op.head(inputs);
-            format!("{head} {{\n{body}\n}}\n\n")
-        });
-        let code = code.collect();
+        let names = vars.iter().map(|v| Some(v.expr.clone()));
+        e.bodies[0].1 = Some(e.plan(0, &plan, &names.collect::<Vec<_>>())?);
+        let bodies = e.bodies.into_iter();
+        let code = bodies.map(|(inputs, body)| Some(bodied(&self.op.of(inputs), body?)));
+        let code = code.collect::<Option<_>>()?;
         let mut lift = self.lifts.clone();
         while matches!(lift[..], [.., a, b] if a == b) {
             lift.pop();
@@ -1633,10 +1631,10 @@ impl Solver<'_> {
     }
 }
 
-type Names = Vec<Option<String>>;
+type Names = Vec<Option<Expr>>;
 
 impl Emitter<'_> {
-    fn plan(&mut self, at: usize, plan: &Plan, names: &Names) -> Option<String> {
+    fn plan(&mut self, at: usize, plan: &Plan, names: &Names) -> Option<Expr> {
         let s = self.solver;
         let name = |i: usize| names[i].clone();
         let (probe, arms) = match plan {
@@ -1645,23 +1643,22 @@ impl Emitter<'_> {
                 let out = &s.op.output;
                 let vars = names.iter().zip(&s.scopes[at].vars);
                 let mut same = vars.filter(|(n, v)| n.is_some() && s.types.same(&v.ty, out));
-                let literal = || s.types.literals(out, &s.op.law).into_iter().next();
-                let found = same.next().and_then(|(n, _)| n.clone()).or_else(literal);
-                return found;
+                let literal = || Some(s.types.literals(out, &s.op.law).first()?.expr());
+                return same.next().and_then(|(n, _)| n.clone()).or_else(literal);
             }
             Plan::Inspect(probe, arms) => (probe, arms),
         };
         let height = |i: usize| {
             let measure = &s.types.measure.as_ref().unwrap().name;
-            Some(format!("{} -> {measure}", name(i)?))
+            Some(name(i)?.to(measure))
         };
         let subject = match probe {
-            Probe::Order(a, b) => format!("{} -> Ord({})", name(*a)?, name(*b)?),
-            Probe::Same(a, b) => format!("{} -> Eq({})", name(*b)?, name(*a)?),
-            Probe::Above(a, None, _) => format!("{} -> Gt(0)", height(*a)?),
-            Probe::Above(a, Some(b), 0) => format!("{} -> Gt({})", height(*a)?, height(*b)?),
+            Probe::Order(a, b) => name(*a)?.with("Ord", [name(*b)?]),
+            Probe::Same(a, b) => name(*b)?.with("Eq", [name(*a)?]),
+            Probe::Above(a, None, _) => height(*a)?.by("Gt", 0),
+            Probe::Above(a, Some(b), 0) => height(*a)?.with("Gt", [height(*b)?]),
             Probe::Above(a, Some(b), k) => {
-                format!("{} -> Gt({} -> Sum({k}))", height(*a)?, height(*b)?)
+                height(*a)?.with("Gt", [height(*b)?.by("Sum", i64::from(*k))])
             }
             Probe::Open(i) => {
                 let mut used = BTreeSet::new();
@@ -1672,8 +1669,8 @@ impl Emitter<'_> {
                     s.types.variant(tag).is_some()
                         && used
                             .iter()
-                            .filter_map(|v| names.get(*v)?.as_deref())
-                            .any(|n| n.split('.').next() == Some(tag))
+                            .filter_map(|v| names.get(*v)?.as_ref())
+                            .any(|n| ends(n).0 == tag)
                 };
                 if arms.iter().any(hides) {
                     let mut keep = used.clone();
@@ -1696,18 +1693,14 @@ impl Emitter<'_> {
                 return self.defer(*child, next, names, &keep, &[], Some(new));
             }
         };
-        let mut out = format!("{subject} -> (\n");
+        let mut told = Vec::new();
         for (tag, child, plan) in arms {
             let mut names = names.clone();
             let vars = &s.scopes[*child].vars;
-            names.extend(vars[names.len()..].iter().map(|v| Some(v.text.clone())));
-            out.push_str(&format!(
-                "* {tag} {{ {} }}\n",
-                self.plan(*child, plan, &names)?
-            ));
+            names.extend(vars[names.len()..].iter().map(|v| Some(v.expr.clone())));
+            told.push(arm(ty(tag), self.plan(*child, plan, &names)?));
         }
-        out.push(')');
-        Some(out)
+        Some(subject.told(told))
     }
 
     // Pass what the rest still needs, under pairwise distinct types.
@@ -1718,33 +1711,35 @@ impl Emitter<'_> {
         names: &Names,
         keep: &BTreeSet<usize>,
         bar: &[String],
-        new: Option<(usize, String)>,
-    ) -> Option<String> {
+        new: Option<(usize, Expr)>,
+    ) -> Option<Expr> {
         let s = self.solver;
         let types = s.types;
         let vars = &s.scopes[at].vars;
-        let mut params: Vec<(String, String)> = Vec::new();
+        let mut params: Vec<(TypeExpr, Expr)> = Vec::new();
         let mut inner: Names = vec![None; vars.len()];
-        let bind = |inner: &mut Names, record: usize, ty: &str| {
-            inner[record] = Some(stem(ty).into());
+        let bind = |inner: &mut Names, record: usize, ty: &TypeExpr| {
+            let whole = var(stem(ty));
             for (i, v) in vars.iter().enumerate() {
                 if v.of == Some(record) {
-                    inner[i] = Some(format!("{}.{}", stem(ty), stem(&v.ty)));
+                    inner[i] = Some(whole.clone().part(stem(&v.ty)));
                 }
             }
+            inner[record] = Some(whole);
         };
         if let Some((i, call)) = new {
             params.push((vars[i].ty.clone(), call));
             bind(&mut inner, i, &vars[i].ty);
         }
         let name = |i: usize| names[i].clone();
-        let taken = |params: &[(String, String)], ty: &str| params.iter().any(|(t, _)| t == ty);
+        let taken =
+            |params: &[(TypeExpr, Expr)], ty: &TypeExpr| params.iter().any(|(t, _)| t == ty);
         for &i in keep {
             if inner[i].is_some() {
                 continue;
             }
             // A whole record costs one parameter.
-            let record = if types.fields(&vars[i].ty).is_some() {
+            let record = if types.fields(stem(&vars[i].ty)).is_some() {
                 Some(i)
             } else {
                 vars[i].of
@@ -1771,85 +1766,72 @@ impl Emitter<'_> {
                     && fields.iter().zip(&group).all(|(f, &j)| f == &vars[j].ty)
             });
             let product = product.filter(|_| vars[i].of.is_some() && types.is_atom(&vars[i].ty));
-            if product.is_none() {
+            let Some((ty, _)) = product else {
                 let aliases = types.aliases(&vars[i].ty);
                 // An input of the result's own type would make a command.
-                let free = |t: &&String| !taken(&params, t) && **t != s.op.output;
-                let ty = aliases.iter().find(free);
-                let ty = ty?;
-                params.push((ty.clone(), tag(&name(i)?, &vars[i].ty, ty)));
-                inner[i] = Some(stem(ty).into());
+                let free = |t: &&TypeExpr| !taken(&params, t) && **t != s.op.output;
+                let ty = aliases.iter().find(free)?;
+                params.push((ty.clone(), tag(name(i)?, &vars[i].ty, stem(ty))));
+                inner[i] = Some(var(stem(ty)));
                 continue;
-            }
-            let (ty, _) = product.unwrap();
+            };
             let parts = group.iter().map(|&j| name(j)).collect::<Option<Vec<_>>>()?;
-            params.push((ty.clone(), format!("{}({})", stem(&ty), parts.join(" * "))));
+            params.push((ty.clone(), make(stem(&ty), parts)));
             for j in group {
-                inner[j] = Some(format!("{}.{}", stem(&ty), stem(&vars[j].ty)));
+                inner[j] = Some(var(stem(&ty)).part(stem(&vars[j].ty)));
             }
         }
         let family = s.op.name();
         if family == types.carrier {
             return None;
         }
-        let used = self
-            .bodies
-            .iter()
-            .map(|(p, _)| p[0].clone())
-            .collect::<Vec<_>>();
-        let first = params.iter().position(|(t, _)| !used.contains(t))?;
+        let used = |ty: &TypeExpr| self.bodies.iter().any(|(p, _)| p[0] == *ty);
+        let first = params.iter().position(|(t, _)| !used(t))?;
         let head = params.remove(first);
         params.insert(0, head);
         let slot = self.bodies.len();
-        let inputs = params.iter().map(|(t, _)| t.clone()).collect();
-        self.bodies.push((inputs, String::new()));
-        let body = self.plan(at, plan, &inner)?;
-        self.bodies[slot].1 = body;
-        let rest = params[1..]
-            .iter()
-            .map(|(_, e)| e.as_str())
-            .collect::<Vec<_>>();
-        Some(format!("{} -> {family}({})", params[0].1, rest.join(" * ")))
+        let (inputs, args): (_, Vec<_>) = params.into_iter().unzip();
+        self.bodies.push((inputs, None));
+        self.bodies[slot].1 = Some(self.plan(at, plan, &inner)?);
+        Some(pipe(family, args))
     }
 
-    fn term(&self, t: &Term, names: &Names) -> Option<String> {
+    fn term(&self, t: &Term, names: &Names) -> Option<Expr> {
         let s = self.solver;
-        let args = t
-            .args
-            .iter()
-            .map(|a| self.term(a, names))
-            .collect::<Option<Vec<_>>>()?;
+        let args = t.args.iter().map(|a| self.term(a, names));
+        let args = args.collect::<Option<Vec<_>>>()?;
         let call = |op: &Op| {
             // A result among the inputs makes the other one a message.
             if let Some(i) = op.inputs.iter().position(|ty| *ty == op.output) {
                 let msg = 1 - i;
-                let ty = &op.inputs[msg];
-                return format!("{} -> {}({})", args[i], stem(ty), args[msg]);
+                return (args[i].clone()).with(stem(&op.inputs[msg]), [args[msg].clone()]);
             }
             let tagged = args.iter().zip(&t.args).zip(&op.inputs);
-            let tagged = tagged.map(|((e, a), ty)| tag(e, &a.ty, s.types.loose(ty)));
+            let tagged = tagged.map(|((e, a), ty)| match s.types.loose(ty) {
+                Some(loose) => tag(e.clone(), &a.ty, loose),
+                None => e.clone(),
+            });
             pipe(op.name(), tagged.collect())
         };
+        let mut all = args.iter().cloned();
+        let mut next = || all.next().expect("an argument");
         Some(match &t.fun {
             Fun::Var(i) => names[*i].clone()?,
-            Fun::Lit(s) => s.clone(),
-            Fun::Some => format!("{} -> Some", args[0]),
-            Fun::One => format!("List({})", args[0]),
-            Fun::Join => format!("{} -> Joined({})", args[0], args[1]),
-            Fun::Sum => format!("{} -> Sum({})", args[0], args[1]),
+            Fun::Lit(lit) => lit.expr(),
+            Fun::Some => next().to("Some"),
+            Fun::One => make("List", args),
+            Fun::Join => next().with("Joined", [next()]),
+            Fun::Sum => next().with("Sum", [next()]),
             Fun::Make(name) => {
                 let inputs = s.types.given(name);
-                let mut all = args
-                    .iter()
-                    .zip(&t.args)
-                    .zip(&inputs)
-                    .map(|((e, a), ty)| tag(e, &a.ty, ty))
-                    .collect::<Vec<_>>();
+                let given = args.iter().zip(&t.args).zip(&inputs);
+                let given = given.map(|((e, a), ty)| tag(e.clone(), &a.ty, stem(ty)));
+                let mut given = given.collect::<Vec<_>>();
                 // Caches are written where the type declares them.
                 if let Some((i, cache)) = s.types.cached(name, &inputs, &args) {
-                    all.insert(i, cache);
+                    given.insert(i, cache);
                 }
-                pipe(stem(name), all)
+                pipe(name, given)
             }
             Fun::Op(i) => call(&s.ops[*i]),
             Fun::Call => call(s.op),
@@ -1857,25 +1839,31 @@ impl Emitter<'_> {
     }
 }
 
-fn pipe(name: &str, mut args: Vec<String>) -> String {
-    let first = args.remove(0);
-    if args.is_empty() {
-        format!("{first} -> {name}")
-    } else {
-        format!("{first} -> {name}({})", args.join(" * "))
+fn pipe(name: &str, args: Vec<Expr>) -> Expr {
+    let mut args = args.into_iter();
+    args.next().expect("an input").with(name, args)
+}
+
+// The names a value starts and ends with, where names are all it says.
+fn ends(expr: &Expr) -> (&str, &str) {
+    match expr {
+        Expr::Ident(name) => (&name.name, &name.name),
+        Expr::FieldAccess {
+            receiver, field, ..
+        } => (ends(receiver).0, &field.name),
+        _ => ("", ""),
     }
 }
 
 // Pass an expression under another type. A bare name says its own.
-fn tag(expr: &str, from: &str, to: &str) -> String {
-    let from = if expr.contains(' ') {
-        stem(from)
-    } else {
-        expr.rsplit('.').next().unwrap()
+fn tag(expr: Expr, from: &TypeExpr, to: &str) -> Expr {
+    let from = match &expr {
+        Expr::MethodCall { .. } => stem(from),
+        expr => ends(expr).1,
     };
-    if to.is_empty() || from == stem(to) {
-        expr.into()
+    if from == to {
+        expr
     } else {
-        format!("{expr} -> {}", stem(to))
+        expr.to(to)
     }
 }

@@ -7,7 +7,9 @@
 //! by elimination. A call is replaced by the law of what it calls, which
 //! for the plan itself is induction: its inputs must be provably smaller.
 use super::induct::{Fun, Plan, Probe, Size, Term};
-use super::view::{stem, Factor, Fold, Law, Library, Op, Part, Place, Rhs, Types, Val};
+use super::stem;
+use super::view::{Factor, Fold, Law, Library, Lit, Op, Part, Place, Rhs, Types};
+use crate::ast::TypeExpr;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A number plus a multiple of each unknown.
@@ -126,7 +128,7 @@ type End = Option<(Vec<usize>, Word)>;
 #[derive(Clone, Debug, PartialEq)]
 enum Span {
     One(Vec<usize>),
-    Many(usize, bool, Option<usize>),
+    Many(usize, Option<usize>),
 }
 
 #[derive(Clone)]
@@ -225,8 +227,8 @@ impl World {
         let mut out = vec![];
         for span in spans {
             match span {
-                Span::Many(id, flip, field) if self.blocks.contains_key(id) => {
-                    out.extend(image(&self.word(&self.blocks[id]), *flip, *field));
+                Span::Many(id, field) if self.blocks.contains_key(id) => {
+                    out.extend(image(&self.word(&self.blocks[id]), *field));
                 }
                 span => out.push(span.clone()),
             }
@@ -360,7 +362,7 @@ impl World {
     fn split(
         self,
         word: &[Piece],
-        factors: &[Option<String>],
+        factors: &[Option<TypeExpr>],
         done: Vec<Word>,
     ) -> Vec<(Self, Vec<Word>)> {
         let word = self.word(word);
@@ -414,16 +416,12 @@ fn length(word: &[Piece]) -> Lin {
     })
 }
 
-fn image(word: &[Piece], flip: bool, field: Option<usize>) -> Vec<Span> {
+fn image(word: &[Piece], field: Option<usize>) -> Vec<Span> {
     let span = |p: &Piece| match p {
         Piece::One(atoms) => Span::One(field.map_or(atoms.clone(), |i| vec![atoms[i]])),
-        Piece::Many(id) => Span::Many(*id, flip, field),
+        Piece::Many(id) => Span::Many(*id, field),
     };
-    let mut out = word.iter().map(span).collect::<Vec<_>>();
-    if flip {
-        out.reverse();
-    }
-    out
+    word.iter().map(span).collect()
 }
 
 fn key(piece: &Piece, sort: usize) -> usize {
@@ -459,7 +457,7 @@ struct Proof<'a> {
 /// Prove that a plan meets its law, keeps the invariants of the type and
 /// ends, whatever the size of its inputs. The lift is what the plan is
 /// said to add to the tallest input, by the distance between the two.
-pub(super) fn prove(
+pub fn prove(
     types: &Types,
     library: &Library,
     op: &Op,
@@ -501,7 +499,7 @@ impl Proof<'_> {
         };
         let mut inputs = Vec::new();
         for ty in &self.op.inputs {
-            let value = if self.types.is_carrier(ty) {
+            let value = if self.types.is_carrier(stem(ty)) {
                 let word = vec![world.block()];
                 let (next, tree) = world.tree(word).expect("nothing is known");
                 world = next;
@@ -509,7 +507,7 @@ impl Proof<'_> {
             } else if self.types.is_atom(ty) {
                 Value::Atom(world.name())
             } else {
-                let fields = self.types.fields(ty).unwrap_or_default();
+                let fields = self.types.fields(stem(ty)).unwrap_or_default();
                 Value::Record(fields.iter().map(|_| Value::Atom(world.name())).collect())
             };
             inputs.push(value);
@@ -528,7 +526,7 @@ impl Proof<'_> {
                 }
                 word
             }
-            Law::Whole(Rhs::Word(word)) if self.types.is_open(&self.op.output) => {
+            Law::Whole(Rhs::Word(word)) if self.types.is_open(stem(&self.op.output)) => {
                 spell(word, &bind(self.op, &self.inputs))?
             }
             _ => {
@@ -559,15 +557,15 @@ impl Proof<'_> {
         &self,
         world: World,
         mut env: Vec<Value>,
-        ty: &str,
+        ty: &TypeExpr,
         value: &Value,
     ) -> Paths<Vec<Value>> {
         env.push(value.clone());
         match value {
             Value::Record(fields) => env.extend(fields.iter().cloned()),
-            Value::Tree(tree) if self.types.variant(ty).is_some() => {
+            Value::Tree(tree) if self.types.variant(stem(ty)).is_some() => {
                 let tag = self.types.root(ty);
-                let open = self.cut(world, tree, &tag)?.into_iter();
+                let open = self.cut(world, tree, stem(&tag))?.into_iter();
                 let scope =
                     |(world, fields): (_, Vec<_>)| (world, [&env[..], &fields[..]].concat());
                 return Ok(open.map(scope).collect());
@@ -893,7 +891,7 @@ impl Proof<'_> {
             return vec![(world, size)];
         };
         let mut paths = vec![(world, Lin::default())];
-        for (fold, part) in measure.folds(tag) {
+        for (fold, part) in measure.folds(tag).unwrap_or_default() {
             let arg = match part {
                 Part::Child(i) => kids[*i].size.clone(),
                 Part::Number(n) => Lin::number(*n),
@@ -918,16 +916,16 @@ impl Proof<'_> {
     // The word and the children of a variant from the fields to supply.
     fn joined(&self, tag: &str, args: &[Value]) -> Result<(Word, Vec<Tree>), String> {
         let given = self.types.given(tag);
-        let arg = |ty: &String| {
+        let arg = |ty: &TypeExpr| {
             let at = given.iter().position(|g| g == ty);
             at.and_then(|i| args.get(i))
-                .ok_or(format!("{tag} needs {ty}"))
+                .ok_or(format!("{tag} needs {}", stem(ty)))
         };
         let (mut word, mut kids) = (vec![], vec![]);
         for factor in self.types.variant(tag).unwrap_or_default() {
             if let Some(child) = factor {
                 let Value::Tree(tree) = arg(child)? else {
-                    return Err(format!("{child} is not a collection"));
+                    return Err(format!("{} is not a collection", stem(child)));
                 };
                 word.extend(tree.word.iter().cloned());
                 kids.push(tree.clone());
@@ -935,7 +933,7 @@ impl Proof<'_> {
             }
             let atoms = self.types.entry.iter().map(|e| match arg(e)? {
                 Value::Atom(a) => Ok(*a),
-                _ => Err(format!("{e} is not a field")),
+                _ => Err(format!("{} is not a field", stem(e))),
             });
             word.push(Piece::One(atoms.collect::<Result<_, String>>()?));
         }
@@ -949,7 +947,7 @@ impl Proof<'_> {
             return Err(format!("{tag} may break the balance"));
         }
         let nodes = nodes(&kids);
-        let paths = self.climb(world, stem(tag), &kids).into_iter();
+        let paths = self.climb(world, tag, &kids).into_iter();
         let tree = |(world, size)| {
             let (word, nodes) = (word.clone(), nodes.clone());
             (world, Value::Tree(Tree { word, size, nodes }))
@@ -973,12 +971,12 @@ impl Proof<'_> {
             let here = |value| Ok(vec![(world.clone(), value)]);
             out.extend(match (&term.fun, &args[..]) {
                 (Fun::Var(i), _) => here(env[*i].clone()),
-                (Fun::Lit(s), _) => match self.types.literal(s, &self.op.output) {
-                    Val::Flag(b) => here(Value::Flag(b)),
-                    Val::Num(n, ..) => here(Value::Number(Lin::number(n))),
-                    Val::List(_) => here(Value::List(vec![])),
-                    Val::Maybe(_) => here(Value::Maybe(None)),
-                    _ => here(Value::Tree(Tree {
+                (Fun::Lit(lit), _) => match lit {
+                    Lit::Flag(b) => here(Value::Flag(*b)),
+                    Lit::Number(n) => here(Value::Number(Lin::number(*n))),
+                    Lit::List => here(Value::List(vec![])),
+                    Lit::Nothing => here(Value::Maybe(None)),
+                    Lit::Empty(_) => here(Value::Tree(Tree {
                         word: vec![],
                         size: Lin::number(world.least),
                         nodes: Lin::default(),
@@ -1084,12 +1082,10 @@ impl Proof<'_> {
         match &op.law {
             Law::Whole(Rhs::Make(tag)) => self.make(world, tag, &named(self.types, op, tag, args)?),
             Law::Whole(rhs) => self.image(world, op, rhs, &names, args, lift),
-            Law::Measure => Ok(vec![(world, Value::Number(trees(args)[0].size.clone()))]),
-            Law::List { flip, field } => {
-                Ok(vec![(world, Value::List(image(&word, *flip, *field)))])
-            }
-            Law::Weight(n) => {
-                let sum = Lin::default().plus(&length(&word), *n as i64);
+            Law::Measure(_) => Ok(vec![(world, Value::Number(trees(args)[0].size.clone()))]),
+            Law::List(field) => Ok(vec![(world, Value::List(image(&word, *field)))]),
+            Law::Count => {
+                let sum = Lin::default().plus(&length(&word), 1);
                 Ok(vec![(world, Value::Number(sum))])
             }
             Law::Cases(cases) => {
@@ -1159,7 +1155,7 @@ impl Proof<'_> {
             Rhs::Word(word) => {
                 let word = world.word(&spell(word, names)?);
                 match &word[..] {
-                    [Piece::One(atoms)] if !self.types.is_open(&op.output) => {
+                    [Piece::One(atoms)] if !self.types.is_open(stem(&op.output)) => {
                         Value::Record(atoms.iter().map(|a| Value::Atom(*a)).collect())
                     }
                     _ => {
@@ -1285,7 +1281,7 @@ fn named(types: &Types, op: &Op, tag: &str, args: &[Value]) -> Result<Vec<Value>
     let given = types.given(tag).into_iter().map(|g| {
         let at = op.inputs.iter().position(|ty| *ty == g);
         at.map(|i| args[i].clone())
-            .ok_or(format!("{tag} needs {g}"))
+            .ok_or(format!("{tag} needs {}", stem(&g)))
     });
     given.collect()
 }
@@ -1314,15 +1310,15 @@ fn spell(word: &[Factor], names: &Names) -> Result<Word, String> {
 #[cfg(test)]
 mod tests {
     use super::super::trial;
-    use super::super::view::{library, Spec};
+    use super::super::view::{library, Asked, ASKED};
     use super::*;
     use std::rc::Rc;
 
-    type Scope = Vec<String>;
+    type Scope = Vec<TypeExpr>;
 
-    fn scope(types: &Types, mut env: Scope, ty: &str) -> Scope {
-        env.push(ty.into());
-        env.extend(types.fields(ty).unwrap_or_default());
+    fn scope(types: &Types, mut env: Scope, ty: &TypeExpr) -> Scope {
+        env.push(ty.clone());
+        env.extend(types.fields(stem(ty)).unwrap_or_default().to_vec());
         env
     }
 
@@ -1338,7 +1334,7 @@ mod tests {
         match term.fun {
             Fun::Var(i) => {
                 let same = |&j: &usize| j != i && types.root(&env[j]) == types.root(&env[i]);
-                let open = |j: usize| types.variant(&env[j]).is_some();
+                let open = |j: usize| types.variant(stem(&env[j])).is_some();
                 let same = (0..env.len()).filter(same).filter(|j| open(*j) == open(i));
                 out.extend(same.map(|j| with(Fun::Var(j), &[])));
             }
@@ -1413,24 +1409,8 @@ mod tests {
         out
     }
 
-    fn sabotage(source: &str) -> (usize, usize) {
-        let mut defs = BTreeMap::new();
-        let mut view = None;
-        let mut specs: Vec<Spec> = vec![];
-        for block in source.trim().split("\n\n") {
-            let Some((head, body)) = block.split_once(" {\n") else {
-                defs.extend(block.split_once(" = "));
-                continue;
-            };
-            let laws = body.lines().filter_map(|l| l.trim().split_once(" = "));
-            let laws = laws.collect::<Vec<_>>();
-            match head.split_once(" => ") {
-                Some((input, output)) => specs.push((head, input, output, laws)),
-                None => view = Some((head, laws)),
-            }
-        }
-        let (carrier, view) = view.unwrap();
-        let (types, library, _) = library(&defs, carrier, &view, &specs).unwrap();
+    fn sabotage((defs, view, specs): Asked) -> (usize, usize) {
+        let (types, library, _) = library(&defs, &view, &specs).unwrap();
         let samples = trial::Samples::new(&types);
         let (mut wrong, mut refused) = (0, 0);
         for (i, op) in library.ops.iter().enumerate() {
@@ -1441,7 +1421,7 @@ mod tests {
                 let works = trial::run(&samples, &library.ops, &library.plans, op, &plan);
                 wrong += usize::from(works.is_err());
                 if let (Err(why), Ok(())) = (&works, &proved) {
-                    panic!("proved a wrong plan for {}: {why}\n{plan:?}", op.output);
+                    panic!("proved a wrong plan for {:?}: {why}\n{plan:?}", op.output);
                 }
                 refused += usize::from(proved.is_err());
             }
@@ -1451,14 +1431,20 @@ mod tests {
 
     #[test]
     fn no_wrong_plan_is_proved() {
-        for source in [
-            include_str!("../../tests/synthesis/map.eq"),
-            include_str!("../../tests/synthesis/set.eq"),
-            include_str!("../../tests/synthesis/rope.eq"),
-        ] {
+        let prelude = crate::loader::bundled_package("canon").unwrap();
+        let all = ["map.can", "set.can"].map(|path| {
+            let file = prelude.files.iter().find(|f| f.path == path).unwrap();
+            let laws = crate::packed::unpacked(file.equations.unwrap());
+            let laws = crate::syntax::spans::numbered(laws, 0);
+            crate::laws::expand(&laws, &|_| None).unwrap();
+            ASKED.take().unwrap()
+        });
+        let playlist = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/laws/playlist.can");
+        crate::loader::load_module(playlist.as_ref()).unwrap();
+        for asked in all.into_iter().chain(ASKED.take()) {
             // A plan that never ends runs out of fuel deep in the stack.
             let run = std::thread::Builder::new().stack_size(1 << 30);
-            let run = run.spawn(move || sabotage(source)).unwrap();
+            let run = run.spawn(move || sabotage(asked)).unwrap();
             let (wrong, refused) = run.join().unwrap();
             assert!(wrong > 30 && refused >= wrong, "{wrong} {refused}");
         }

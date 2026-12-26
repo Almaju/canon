@@ -23,7 +23,7 @@ use crate::ast::{
 };
 use crate::made::{
     arm, arm_of, hole, int, make, named as declared_as, object, of, passage, phrase, raw, text,
-    twice, ty, var,
+    times, ty, var,
 };
 use crate::syntax::{written as written_name, NAMELESS};
 
@@ -522,7 +522,7 @@ impl<'a> Shapes<'a> {
         let mut items = match self.defs[name].1 {
             TypeExpr::Product { fields, .. } => {
                 let parts = fields.iter().map(|f| read(f, field(name_of(f)).climbing()));
-                vec![reads(make(name, parts.collect()).to("Ok"))]
+                vec![reads(make(name, parts).to("Ok"))]
             }
             TypeExpr::Named {
                 name: option,
@@ -1278,7 +1278,7 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
         .filter_map(|(name, (body, _))| {
             Some(Derived {
                 type_index: defs[name].0,
-                items: vec![passage(vec![twice(ty(name))], ty("Eq"), body?)],
+                items: vec![passage(vec![times(ty(name), 2)], ty("Eq"), body?)],
             })
         })
         .collect()
