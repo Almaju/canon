@@ -457,18 +457,9 @@ impl<'a> Address<'a> {
             }
             let field = crate::derive::snake_case(name);
             let field = format!("Field({text} & \"{field}\")");
-            let is = named(name);
-            let read = match (env.root(&is).head(), env.measure(&is)) {
-                (_, Some(measure)) => Some(measure),
-                (Some("Bool"), _) => Some("Bool"),
-                (Some("Int"), _) => Some("Number"),
-                (Some("Text"), _) => Some("Decoded"),
-                _ => None,
-            };
-            let value = match (parts.is_empty(), read) {
-                (false, _) => format!("{name}({text})"),
-                (true, Some(read)) => format!("{name}({read}({field}))"),
-                (true, None) => format!("{name}({field})"),
+            let value = match parts.is_empty() {
+                true => self.from_json(name, &field),
+                false => self.from_json(name, text),
             };
             asked.push(Step {
                 name: name.clone(),
@@ -506,13 +497,13 @@ impl<'a> Address<'a> {
                 Some((table, ..)) if *table == place.name => "[]",
                 _ => "",
             };
-            let read = format!(
-                "{}(Json(PlaceRead(PlacePath = \"{}\" & PlaceText = \"{first}\")))",
-                place.name, place.path
+            let text = format!(
+                "Json(PlaceRead(PlacePath = \"{}\" & PlaceText = \"{first}\"))",
+                place.path
             );
             Step {
                 name: place.name.clone(),
-                value: self.said(&read),
+                value: self.said(&self.from_json(&place.name, &text)),
                 fails: BROKEN,
             }
         });
@@ -547,6 +538,19 @@ impl<'a> Address<'a> {
             world.extend(HOLDS.map(str::to_string));
         }
         Ok((first, world))
+    }
+
+    /// The `name` that `text`, some JSON, says.
+    fn from_json(&self, name: &str, text: &str) -> String {
+        let (env, is) = (self.this.env, named(name));
+        let read = match (env.root(&is).head(), env.measure(&is)) {
+            (_, Some(measure)) => measure,
+            (Some("Bool"), _) => "Bool",
+            (Some("Int"), _) => "Number",
+            (Some("Text"), _) => "Decoded",
+            _ => return format!("{name}({text})"),
+        };
+        format!("{name}({read}({text}))")
     }
 
     /// An expression in the source's words.

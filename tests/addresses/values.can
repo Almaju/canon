@@ -1,0 +1,30 @@
+Clicks = Int
+
+Clicks -> Place
+  Place = "clicks.json"
+
+Get("/motto") -> (200 & Motto) | 500 ! Motto
+
+Motto = Text
+
+Motto -> Place
+  Place = "motto.json"
+
+Post("/clicks") & Step -> 204 | 400 | 409 | 500 ! Clicks
+  ! new Clicks = old Clicks + Step when Step > 0
+  409 when Step <= 0
+
+Post("/tariff") & Price -> (200 & new Tariff) | 400 | 500 ! Tariff
+  ! new Tariff = old Tariff + Price
+
+Price = Dollars
+
+Put("/motto") & Said -> 204 | 400 | 500 ! Motto
+  ! new Motto = "{old Motto}{Said}"
+
+Said = Text
+Step = Int
+Tariff = Dollars
+
+Tariff -> Place
+  Place = "tariff.json"

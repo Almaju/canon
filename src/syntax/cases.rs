@@ -759,7 +759,16 @@ impl Elaborator<'_> {
             }
         };
         for item in items {
-            let (value, from) = self.main(item, st)?;
+            let mut said = item.clone();
+            // A price is printed as its text.
+            if self
+                .env
+                .measure(&self.env.infer(item, &st.scope()))
+                .is_some()
+            {
+                said.kind = Kind::Of("Text".to_string(), vec![item.clone()]);
+            }
+            let (value, from) = self.main(&said, st)?;
             let done = self.env.item(&from).unwrap_or(from);
             match self.env.root(&done) {
                 Ty::Nothing => out.push(value),

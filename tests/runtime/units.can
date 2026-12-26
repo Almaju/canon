@@ -17,6 +17,8 @@ Run -> 0 ! Output
         then Told(Order(Total = 120 $ & Weight = 0.5 kg))
         then Told(Order(Total = 1 $ & Weight = 20.001 kg))
         then Encoded(Order(Total = 90 % * 10.05 $ & Weight = 0.5 kg))
+        then 90 % * 10.05 $
+        then 20 kg
 
 Told = Text
 Total = Dollars

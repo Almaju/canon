@@ -613,6 +613,28 @@ fn addresses_sell_no_more_than_the_shop_has() {
 }
 
 #[test]
+fn addresses_keep_a_number_a_text_or_a_price() {
+    let places = [
+        ("clicks.json", "3"),
+        ("motto.json", r#""é""#),
+        ("tariff.json", "5.5"),
+    ];
+    answering("values", &places, |addr, folder| {
+        let kept = |place: &str| std::fs::read_to_string(folder.join(place)).unwrap();
+        assert_eq!(asked(addr, "POST /clicks", r#"{"step":4}"#), "204");
+        assert_eq!(kept("clicks.json"), "7");
+        assert_eq!(asked(addr, "POST /clicks", r#"{"step":0}"#), "409");
+        assert_eq!(asked(addr, "PUT /motto", r#"{"said":"\"b"}"#), "204");
+        assert_eq!(kept("motto.json"), r#""é\"b""#);
+        assert_eq!(asked(addr, "GET /motto", ""), "200 é\"b");
+        assert_eq!(asked(addr, "POST /tariff", r#"{"price":1.25}"#), "200 6.75");
+        assert_eq!(kept("tariff.json"), "6.75");
+        std::fs::write(folder.join("clicks.json"), "many").unwrap();
+        assert_eq!(asked(addr, "POST /clicks", r#"{"step":1}"#), "500");
+    });
+}
+
+#[test]
 fn addresses_answer_pages_texts_and_numbers() {
     let counter = r#"{"count":2,"label":"clicks"}"#;
     answering("pages", &[("counter.json", counter)], |addr, folder| {
