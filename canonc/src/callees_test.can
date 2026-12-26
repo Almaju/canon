@@ -1,0 +1,8 @@
+Folded(
+  Callees(Code = (8 then 0 then 16 then 29 then 18 then 200 then 1 then 11))
+  & ""
+  & (Int & Text -> Text = "{Text},{Text(Int)}")
+)
+  = ",29,200"
+
+Length(Callees(Code = (8 then 0 then 55 then 3 then 16 then 32 then 5 then 11))) = 0

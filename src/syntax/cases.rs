@@ -1310,12 +1310,19 @@ impl Elaborator<'_> {
     fn compare(&self, a: &Node, op: &str, b: &Node, st: &State) -> Result<Expr> {
         let of = [a, b].map(|n| self.env.infer(n, &st.scope()));
         // A passage may compare them as they are.
-        let whole = self.env.taken("Same", &of);
-        let whole = whole.filter(|t| t.fills.iter().all(|(_, fit)| *fit == Fit::Whole));
+        let taken = self.env.taken("Same", &of);
+        let whole = |t: &&Taken| t.fills.iter().all(|(_, fit)| *fit == Fit::Whole);
         let may = of.each_ref().map(|of| self.env.may(of).is_some());
-        let (a_is, b_is) = match whole {
+        let is_case = |case: &Ty, of: &Ty| {
+            let fit = self.env.fit(case, of, &mut HashMap::new());
+            matches!(fit, Some((_, Fit::Whole))) && self.is_case(case, of)
+        };
+        let (a_is, b_is) = match taken.as_ref().filter(whole) {
+            // A case is compared with a choice as that choice.
+            _ if is_case(&of[0], &of[1]) => (self.given(a, &of[1], st)?, self.value(b, st)?.0),
+            _ if is_case(&of[1], &of[0]) => (self.value(a, st)?.0, self.given(b, &of[0], st)?),
             // One that may be missing is compared with what it may be.
-            Some(t) if may[0] != may[1] && !self.in_law.get() && self.lifts(&t, may[0]) => {
+            Some(t) if may[0] != may[1] && !self.in_law.get() && self.lifts(t, may[0]) => {
                 let want = if may[0] { &of[0] } else { &of[1] };
                 (self.given(a, want, st)?, self.given(b, want, st)?)
             }
@@ -1323,7 +1330,18 @@ impl Elaborator<'_> {
             None if may == [true, true] => (self.value(a, st)?.0, self.value(b, st)?.0),
             None => (self.main(a, st)?.0, self.main(b, st)?.0),
         };
-        Ok(pipe(a_is, op, vec![b_is], a.span))
+        // The first says what every letter is.
+        let letters = |t: &Taken, side: usize| {
+            let at = t.fills.iter().position(|(i, _)| *i == side);
+            let input = at.map(|at| &inputs(&t.passage.passages[t.index])[at]);
+            input.map_or(0, |input| letters_of(&ty(input)).len())
+        };
+        let tells = taken.is_some_and(|t| letters(&t, 1) > letters(&t, 0));
+        let turns = matches!(op, "eq" | "Ne") && may[1] && tells && !self.in_law.get();
+        Ok(match turns {
+            true => pipe(b_is, op, vec![a_is], a.span),
+            false => pipe(a_is, op, vec![b_is], a.span),
+        })
     }
 
     /// Whether the value that is there goes where one may be missing.

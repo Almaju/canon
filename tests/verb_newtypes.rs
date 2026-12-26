@@ -121,13 +121,6 @@ const PINNED: &[&str] = &[
     "canonc/src/relocated.can: Bodies -> Outfitted",
     "canonc/src/relocated.can: Heard -> Hosted",
     "canonc/src/relocated.can: Heard -> Reaching",
-    // canonc's checker: the inputs or spellings a rule picks out are a new list.
-    "canonc/src/verdict.can: Labels & Latter -> Culled",
-    "canonc/src/verdict.can: Links & Noticed -> Closure",
-    "canonc/src/verdict.can: Inputs & Made -> Others",
-    "canonc/src/verdict.can: Inputs & Made -> Selves",
-    "canonc/src/verdict.can: Noticed & Sources -> Lit",
-    "canonc/src/verdict.can: Noticed & Spelling -> Spotted",
     // canonc's lowering: what an expression compiles to is new code after
     // the code it was handed, a list lambda inlined as its loop.
     "canonc/src/looped.can: Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating",

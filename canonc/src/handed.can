@@ -43,8 +43,31 @@ Arguments -> Vouched
       )
   )
 
+Catalog & Items & Named -> Holder
+  Holder = "" when Stem = (Text without ("List" | "Option" | "Result"))
+  Holder = Stem when Stem = ("List" | "Option" | "Result")
+  Stem = Stem(Named = Origin(Catalog & Items & Named))
+
 Container = Named
+Crowded = Bool
 Handed = List(Named)
+
+Handed & Inputs & Stem -> Crowded
+  Crowded = (Length(Filtered(Handed & Test = (Named -> Bool = Named = Stem)))
+     > Length(Filtered(Inputs & Test = (Type -> Bool = Suitable(Named = Named(Type) & Stem)))))
+
+Handed & Inputs -> Welcome
+  Welcome
+    = (Crowded(Handed & Inputs & Stem = "List") = False
+         & Crowded(Handed & Inputs & Stem = "Option") = False
+         & Crowded(Handed & Inputs & Stem = "Result") = False)
+
+Holder = Named
+
+Named & Stem -> Suitable
+  Suitable = (Stem(Named) = Stem | Stem(Named) = (Text without ("List" | "Option" | "Result")))
+
+Suitable = Bool
 
 Type -> Container
   Container = "" when Named(Type) = (Text without ("Err" | "List" | "None" | "Ok" | "Some"))
@@ -53,3 +76,4 @@ Type -> Container
   Container = "Result" when Named(Type) = ("Err" | "Ok")
 
 Vouched = List(Named)
+Welcome = Bool

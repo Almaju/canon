@@ -1073,8 +1073,6 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     Ok(())
 }
 
-/// Loads `source`, written by the compiler, as if declared beside the
-/// type at `type_index`.
 /// Loads a bundled module unless an earlier step did.
 fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
     if let Some((pkg, file)) = resolve_bundled_use(module) {
@@ -1088,6 +1086,8 @@ fn load_bundled_once(ctx: &mut LoadCtx, module: &str) -> Result<()> {
     Ok(())
 }
 
+/// Loads `source`, written by the compiler, as if declared beside the
+/// type at `type_index`.
 fn derived_items(ctx: &mut LoadCtx, type_index: usize, label: &str, source: &str) -> Result<()> {
     let file = ctx.files[type_index];
     let home = ctx.homes[type_index].clone();
@@ -3384,8 +3384,14 @@ fn qualify_names(items: &mut [Item], ctx: &mut LoadCtx) -> HashMap<u32, HashMap<
     let mut maps = contested_names(items, ctx);
     ctx.homes.clear();
     for (item, file) in items.iter_mut().zip(std::mem::take(&mut ctx.files)) {
-        if let Some(names) = maps.get(&file) {
-            crate::ast::rename_item(item, names);
+        if let Some(names) = maps.get(&file).cloned() {
+            crate::ast::rename_item(item, &names);
+            // What is written beside a type is another text.
+            let text = match item {
+                Item::Function(f) => f.span.file,
+                Item::TypeDef(td) => td.span.file,
+            };
+            maps.entry(text).or_insert(names);
         }
     }
     for (text, (file, names)) in &ctx.found {

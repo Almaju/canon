@@ -1,3 +1,2 @@
-Request => Response {
-    Body("hello") -> Response(Status(200) * Headers())
-}
+Request -> Response
+  Response = Response(Body = "hello" & Headers() & Status = 200)

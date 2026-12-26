@@ -100,5 +100,4 @@ Catalog & Items & Named -> Rooted
       & First(Factors) = Type
       & Exponent(Type) = 1
 
-Gathered = Int
 Rooted = Text

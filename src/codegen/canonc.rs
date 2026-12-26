@@ -12,27 +12,40 @@ const SEED: &[u8] = include_bytes!("canonc.wasm");
 
 /// What `canonc` compiles `loaded` to: a component, or a web app's core
 /// module. `None` when `canonc` refuses the program, or the reference is
-/// asked for.
+/// asked for; `CANON_REFERENCE=0` is a test asking for `canonc` alone,
+/// where a refusal ends the run.
 pub fn generate(loaded: &LoadResult) -> Option<Vec<u8>> {
-    if std::env::var_os("CANON_REFERENCE").is_some() || !wires_every_binding(loaded) {
+    let reference = std::env::var("CANON_REFERENCE").ok();
+    if reference.as_ref().is_some_and(|asked| asked != "0") {
         return None;
     }
-    let hex = output(crate::checker::reachable_source(loaded))?;
+    match compiled(loaded) {
+        Err(why) if reference.is_some() => panic!("canonc: {why}"),
+        compiled => compiled.ok(),
+    }
+}
+
+fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
+    if !wires_every_binding(loaded) {
+        return Err("a binding it does not know".to_string());
+    }
+    let hex = output(crate::checker::reachable_source(loaded)).ok_or("trapped")?;
     if !hex.starts_with("0061736d") {
-        return None;
+        return Err(hex);
     }
     let core: Vec<u8> = (0..hex.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
-        .collect::<Option<_>>()?;
+        .collect::<Option<_>>()
+        .ok_or("odd bytes")?;
     if crate::ast::find_web_entry(&loaded.module.items).is_some() {
-        return Some(core);
+        return Ok(core);
     }
     wit_component::ComponentEncoder::default()
         .validate(true)
         .module(&core)
         .and_then(|e| e.encode())
-        .ok()
+        .map_err(|e| format!("{e:?}"))
 }
 
 /// Whether `canonc` lowers every binding the program reaches: the

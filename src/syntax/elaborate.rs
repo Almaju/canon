@@ -1365,7 +1365,14 @@ impl<'a> Elaborator<'a> {
                 let mut others = inputs(p).iter().filter(|other| *other != i);
                 others.any(|other| env.chain(&ty(other))[1..].contains(&ty(i)))
             };
-            let first = first.or_else(|| inputs(p).iter().position(is_named));
+            let known = inputs(p).iter().position(is_named);
+            let first = first.or(known.filter(|at| self.starts_one(p, *at)));
+            // The first says what every letter is.
+            let letters = |i: &Node| letters_of(&ty(i)).len();
+            let most = inputs(p).iter().map(letters).max();
+            let tells = |i: &Node| self.in_law.get() || Some(letters(i)) == most;
+            let first = first.filter(|at| tells(&inputs(p)[*at]));
+            let first = first.or_else(|| inputs(p).iter().position(tells));
             let any = |ty: &Ty| {
                 env.body(ty)
                     .is_some_and(|body| body.head().is_some_and(is_any))

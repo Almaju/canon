@@ -370,9 +370,8 @@ impl Planner<'_> {
                     .collect();
                 self.error(
                     format!(
-                        "this may be {}, and `{}` does not answer it: say what it gives then",
-                        refusals.join(" or "),
-                        head(&ret_shown)
+                        "this may be {}, and the header does not answer it: say what it gives then",
+                        refusals.join(" or ")
                     ),
                     span,
                 );

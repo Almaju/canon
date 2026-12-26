@@ -294,6 +294,14 @@ pub enum Expr {
 }
 
 impl Expr {
+    /// The type a construction names, or nothing.
+    pub fn built_by(&self) -> &str {
+        match self {
+            Self::Constructor { name, .. } | Self::MethodCall { method: name, .. } => &name.name,
+            _ => "",
+        }
+    }
+
     pub fn span(&self) -> Span {
         match self {
             Expr::Ident(ident) => ident.span,

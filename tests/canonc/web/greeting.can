@@ -1,23 +1,16 @@
 Clicks = Int
-
 Init = Model
+Model = Clicks & Name
 
-Model = Clicks * Name
+Model & Msg -> Model
+  Model = Model when Msg = (Text without ("Increment" | "Rename"))
+  Model = Model(Clicks = Clicks(Model) + 1 & Name(Model)) when Msg = "Increment"
+  Model = Model(Clicks(Model) & Name = "Grace") when Msg = "Rename"
 
-Name = String
+Model -> Html
+  Html = <p>{Name(Model)}: {Clicks(Model)}</p>
 
-Model => Html {
-    <p>{Model.Name}: {Model.Clicks -> String}</p>
-}
+Name = Text
 
-Unit => Init {
-    Clicks(0) -> Model(Name("Ada"))
-}
-
-Model * Msg => Model {
-    Msg -> (
-        * "Increment" { Model.Clicks -> sum(1) -> Clicks -> Model(Model.Name) }
-        * "Rename" { Model.Clicks -> Model(Name("Grace")) }
-        * String { Model }
-    )
-}
+Nothing -> Init
+  Init = Model(Clicks = 0 & Name = "Ada")

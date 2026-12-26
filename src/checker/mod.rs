@@ -4106,6 +4106,28 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             for arg in args {
                 check_expr(arg, scope, symbols, errors);
             }
+            // Two cases of one choice are told apart as that choice, not by
+            // what each holds.
+            let case = |e: &Expr| match e {
+                Expr::Constructor { name, .. } | Expr::Ident(name) => {
+                    let of = symbols.variant_of.get(&name.name)?;
+                    Some((name.name.clone(), of.clone()))
+                }
+                _ => None,
+            };
+            if let ("Eq" | "Ne", [other]) = (&method.name[..], &args[..]) {
+                if let (Some((one, of)), Some((other, its))) = (case(receiver), case(other)) {
+                    if of == its && one != other {
+                        errors.push(CanonError::CheckError {
+                            message: format!(
+                                "`{one}` and `{other}` are two cases of `{of}`: write `{of}(…)` around the first"
+                            ),
+                            span: *span,
+                        });
+                        return;
+                    }
+                }
+            }
             // A command is reached through its message, never through the
             // type it returns: `map -> Map(Insert(…))` spells the same
             // call a second way.
@@ -4778,7 +4800,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             }
             // `Call(…) -> (* Call => …)` names the case it has just built.
             let is_built = |arm: &MatchArm| match &arm.param_ty {
-                TypeExpr::Named { name, .. } => built(scrutinee) == Some(name),
+                TypeExpr::Named { name, .. } => scrutinee.built_by() == name,
                 _ => false,
             };
             if !matches!(&arms[..], [arm] if is_built(arm)) {
@@ -5042,22 +5064,14 @@ fn other_union(value: &Expr, name: &str, symbols: &SymbolTable) -> bool {
         && union(from)
         && union(to)
         && !injects_into(&found, to, symbols)
-        && !injects_into(built_by(value), to, symbols)
+        && !injects_into(value.built_by(), to, symbols)
         && !case_taken(value, from, name, symbols)
-}
-
-/// The type a construction names, or nothing.
-fn built_by(value: &Expr) -> &str {
-    match value {
-        Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. } => &name.name,
-        _ => "",
-    }
 }
 
 /// Whether `value`, a case of a prelude type, is taken by a constructor
 /// of `name`: `None() -> Winner` with `None => Winner`.
 fn case_taken(value: &Expr, from: &str, name: &str, symbols: &SymbolTable) -> bool {
-    is_primitive_type_name(from) && member_takes(built_by(value), name, symbols)
+    is_primitive_type_name(from) && member_takes(value.built_by(), name, symbols)
 }
 
 /// A dispatch arm's or a lambda's value takes its declared
@@ -6022,15 +6036,6 @@ fn product_field_match_score(symbols: &SymbolTable, value_ty: &str, field_ty: &s
     0
 }
 
-/// The name an expression builds its value by: `Call(…)`, `x -> Call`.
-fn built(expr: &Expr) -> Option<&str> {
-    match expr {
-        Expr::Constructor { name, .. } => Some(&name.name),
-        Expr::MethodCall { method, .. } => Some(&method.name),
-        _ => None,
-    }
-}
-
 /// Validates that a product construction's argument types admit the same
 /// by-type field assignment codegen's `build_product_value` computes,
 /// instead of silently falling through to its positional floor with an
@@ -6062,12 +6067,12 @@ fn check_product_construction_types(
         return;
     }
     // A case built here fills the field of its own name, not its union's.
-    let is_field = |name: &&str| field_types.iter().any(|field| field == name);
+    let is_field = |name: &str| field_types.iter().any(|field| field == name);
     let arg_types: Vec<String> = args
         .iter()
-        .map(|a| match built(a).filter(is_field) {
-            Some(name) => name.to_string(),
-            None => expr_type_name_in_scope(a, symbols),
+        .map(|a| match a.built_by() {
+            name if is_field(name) => name.to_string(),
+            _ => expr_type_name_in_scope(a, symbols),
         })
         .collect();
     if arg_types.iter().any(|t| t == "<unknown>") {

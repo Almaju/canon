@@ -10,12 +10,12 @@ Run -> 0 ! Output
   ! new Output
     = old Output
         then Text(Circle(1) = Circle(1))
-        then Text(Circle(1) = Square(1))
+        then Text(Shape(Circle(1)) = Square(1))
         then Text((Empty = Empty))
         then Text(Point(Label = "a" & Shape = Square(2)) = Point(Label = "a" & Shape = Square(2)))
         then Text(Point(Label = "a" & Shape = Square(2)) = Point(Label = "b" & Shape = Square(2)))
         then Text(Link(Label = "b" & Next = Stop) = Link(Label = "b" & Next = Stop))
-        then Text(Link(Label = "b" & Next = Stop) = Stop)
+        then Text(Chain(Link(Label = "b" & Next = Stop)) = Stop)
         then Text(
                Post(Label = "p" & Tags = List(Label("x"))) = Post(Label = "p" & Tags = List(Label("x")))
              )

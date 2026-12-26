@@ -1,9 +1,7 @@
+Nothing -> PlainText
+  PlainText = Headers(Headers() & "content-type" & "text/plain")
+
 PlainText = Headers
 
-Unit => PlainText {
-    Headers().set("content-type" * "text/plain")
-}
-
-Request => Response {
-    Status(201) -> Response(Body(`created: {String(2)}`) * PlainText())
-}
+Request -> Response
+  Response = Response(Body = "created: {1 + 1}" & Headers = PlainText() & Status = 201)

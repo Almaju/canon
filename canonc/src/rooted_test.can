@@ -1,0 +1,9 @@
+Named & Source -> Root | Failure
+  Items = Parsed(Source)
+  Root = Rooted(Catalog(Items) & Items & Named)
+
+Root = Text
+
+Root(Named = "Area" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Int"
+Root(Named = "Rect" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Product"
+Root(Named = "Shape" & Source = "Area = Int Rect = Area * Area Shape = Rect + Area") = "Union"
