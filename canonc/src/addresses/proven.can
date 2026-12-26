@@ -4,7 +4,7 @@ Answering & Applied & Cases & Glossary & Head & IsListed & Kind & Known & Meant 
 Bearer = Text
 
 Bearer & Meant & Title -> Claim
-  Claim = Equal(
+  Claim = Equated(
     Left = Asked(
       Nodes = List(
         Asked(
@@ -31,7 +31,7 @@ Bearer & Meant & Title -> Claim
     & Right = Asked(Nodes = List(Word(Bearer)) & Word = "Length")
   )
     when Head(Kind = Meant) = "List"
-  Claim = Equal(
+  Claim = Equated(
     Left = Asked(Nodes = List(Asked(Nodes = List(Word(Bearer)) & Word(Title))) & Word = "Holds0{Title}")
     & Right = Word("True")
   )
@@ -43,7 +43,7 @@ Cases & Items & Title -> Told
     & (Kind -> Law
         = Law(
             Acts = False
-            & Condition = Equal(Left = Word(Title) & Right = Word(Head(Kind)))
+            & Condition = Equated(Left = Word(Title) & Right = Word(Head(Kind)))
             & Fact = Word("Holds0{Title}")
             & Meaning = Verdict(Items & Title = Title(Head(Kind)))
           )
