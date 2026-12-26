@@ -1,0 +1,68 @@
+Doorway = Text
+Hop = Text
+Hops = Text
+Onward = Text
+
+Onward & Routing & Turn & World -> Hop
+  Hop = Joint(
+    Mark = "\n"
+    & Texts = ("Routed0At{Turn} = HttpAnswer"
+         then ""
+         then "Request & RouteAsked -> Routed0At{Turn}{Clauses(Mark = " ! " & Nodes = World)}"
+         then "  Routed0At{Turn} = {Onward} when RouteFits(Route = \"{Route(Routing)}\" & RouteAsked) = False"
+         then "  Routed0At{Turn} = {Reply(Routing)} when RouteFits(Route = \"{Route(Routing)}\" & RouteAsked) = True"
+         then ""
+         then "")
+  )
+
+Rank = Text
+Reply = Text
+Routing = Reply & Route
+
+Routing -> Rank
+  Rank = "{
+    Folded(
+      Split(Separator = "/" & Text(Route(Routing)))
+      & ""
+      & (Row & Text -> Text
+          Text = "{Text}0" when Row != "*"
+          Text = "{Text}1" when Row = "*"
+        )
+    )
+  }\u0001{Joint(Mark = "\u0001" & Texts = Split(Separator = "/" & Text(Route(Routing))))}"
+
+Routing 1 & Routing 2 -> Order
+  Order = Order(Rank(Routing 1) & Rank(Routing 2))
+
+Routings = List(Routing)
+
+Routings & Turn & World -> Hops
+  Hops = "" when First(Routings) = Nothing
+  Hops = "{Hop(Turn & Onward(Turn & Routings) & Routing & World)}{
+    Hops(Turn = Turn + 1 & Routings = Skipped(Routings & 1) & World)
+  }"
+    when First(Routings) = Routing
+
+Routings & Turn -> Onward
+  Onward = "HttpRefused(HttpStatus = 404)" when Length(Routings) = 1
+  Onward = "Routed0At{Turn + 1}(Request & RouteAsked)" when Length(Routings) != 1
+
+Routings & World -> Served | Unread
+  Served = Items(Parsed(Source = "{Doorway(World)}{Hops(Turn = 1 & Routings = Sorted(Routings) & World)}"))
+    when Length(Routings) != 0
+  Served = List() when Length(Routings) = 0
+
+Served = List(Item)
+Turn = Int
+
+World -> Doorway
+  Doorway = Joint(
+    Mark = "\n"
+    & Texts = ("Request -> Response{Clauses(Mark = " ! " & Nodes = World)}"
+         then "  Response = Response(HttpSent(HttpAnswer = HttpRefused(HttpStatus = 404)))"
+         then "    when Path(Request) = Nothing"
+         then "  Response = Response(HttpSent(HttpAnswer = Routed0At1(Request & RouteAsked = RouteAsked(Method(Request) & Path))))"
+         then "    when Path(Request) = Path"
+         then ""
+         then "")
+  )

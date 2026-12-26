@@ -1,0 +1,47 @@
+Fragments = List(Text)
+
+Fragments -> Serving | Unread
+  Serving = Laid(
+    Listing(
+      Imports = List()
+      & Items = Served(
+          Routings = List(Fragments & (Text -> Routing = Routing(Reply = "Reply(Request)" & Route = Text)))
+          & World = (Word("Clock") then Word("Todos"))
+        )
+    )
+  )
+
+Serving = Text
+
+Serving(Fragments = ("GET /a/*" then "GET /a/b" then "GET /*/b"))
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Request & RouteAsked -> Routed0At1 ! Clock & Todos"
+           then "  Routed0At1 = Reply(Request) when RouteFits(Route = \"GET /a/b\" & RouteAsked) = True"
+           then "  Routed0At1 = Routed0At2(Request & RouteAsked)"
+           then "    when RouteFits(Route = \"GET /a/b\" & RouteAsked) = False"
+           then ""
+           then "Request & RouteAsked -> Routed0At2 ! Clock & Todos"
+           then "  Routed0At2 = Reply(Request) when RouteFits(Route = \"GET /a/*\" & RouteAsked) = True"
+           then "  Routed0At2 = Routed0At3(Request & RouteAsked)"
+           then "    when RouteFits(Route = \"GET /a/*\" & RouteAsked) = False"
+           then ""
+           then "Request & RouteAsked -> Routed0At3 ! Clock & Todos"
+           then "  Routed0At3 = HttpRefused(HttpStatus = 404) when RouteFits(Route = \"GET /*/b\" & RouteAsked) = False"
+           then "  Routed0At3 = Reply(Request) when RouteFits(Route = \"GET /*/b\" & RouteAsked) = True"
+           then ""
+           then "Request -> Response ! Clock & Todos"
+           then "  Response = Response("
+           then "    HttpSent(HttpAnswer = Routed0At1(Request & RouteAsked = RouteAsked(Method(Request) & Path)))"
+           then "  )"
+           then "    when Path(Request) = Path"
+           then "  Response = Response(HttpSent(HttpAnswer = HttpRefused(HttpStatus = 404)))"
+           then "    when Path(Request) = Nothing"
+           then ""
+           then "Routed0At1 = HttpAnswer"
+           then "Routed0At2 = HttpAnswer"
+           then "Routed0At3 = HttpAnswer"
+           then "")
+    )
+
+Serving(Fragments = List()) = ""
