@@ -23,6 +23,29 @@ const PINNED: &[&str] = &[
     "canonc/src/core/built.can: Expr & Step -> Built",
     "canonc/src/core/built.can: Expr & Title -> Parted",
     "canonc/src/core/built.can: Expr -> Raised",
+    // What is known at one point of a decision grows as it is asked, by each
+    // reply too, a verdict is turned round or kept, and kinds are sifted.
+    "canonc/src/decision/branch.can: IsOne & Node & State & Texts & Whence -> Reworded",
+    "canonc/src/decision/branch.can: IsTrue & Node & State -> Checking",
+    "canonc/src/decision/branch.can: Relation & State -> Pairing",
+    "canonc/src/decision/branch.can: Sizing & State -> Resized",
+    "canonc/src/decision/faring.can: Kinds & Sought -> Akins",
+    "canonc/src/decision/faring.can: Kinds -> Distinct",
+    "canonc/src/decision/forks.can: Expr & Kind & Laws & Node & State -> Baptized",
+    "canonc/src/decision/forks.can: Expr & Kind & Node & State -> Informed",
+    "canonc/src/decision/forks.can: Glossary & Kinds -> Refusing",
+    "canonc/src/decision/forks.can: Kinds -> Ranged",
+    "canonc/src/decision/likened.can: Node -> Excluded",
+    "canonc/src/decision/state.can: Kind & State & Title -> Bound",
+    "canonc/src/decision/state.can: Like & Node & Ranges & State -> Narrowed",
+    "canonc/src/decision/state.can: Node & State & Title -> Recalled",
+    "canonc/src/decision/state.can: Node & State -> Introduced",
+    "canonc/src/decision/state.can: Passage & State -> Entered",
+    "canonc/src/decision/state.can: Reading & State -> Noted",
+    "canonc/src/decision/state.can: State & Text -> Steered",
+    "canonc/src/decision/state.can: State & Title -> Forgotten",
+    "canonc/src/decision/verdict.can: IsContrary & Verdict -> Leaned",
+    "canonc/src/decision/verdict.can: Verdict -> Flipped",
     // What a type is a name for, what it holds and what it becomes with its
     // letters told are other types, and how far a value is from one grows
     // as it is looked for.

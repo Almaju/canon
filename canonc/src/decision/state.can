@@ -1,0 +1,229 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & Joint & Left & Mark & Markup & Measure & Moment & Named & Node & Nodes & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
+Binding & Bindings & IsLoose & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
+Cored & Parted & Worded from core
+Expr from canonc
+
+Accepted = Kinds
+Bound = State
+Ceiling = Text
+Check = IsTrue & Node
+Checks = List(Check)
+Count = Like & Node & Ranges
+
+Count & Range -> Edged
+  Ceiling = Counting(Amount = High(Range) & Node = Like(Count))
+  Edged = "{Floor} <= {Named} <= {Ceiling}"
+    when Low(Range) != Lowest() & High(Range) != Highest() & Low(Range) != High(Range)
+  Edged = "{Named} <= {Ceiling}" when Low(Range) = Lowest()
+  Edged = "{Named} = {Ceiling}"
+    when Low(Range) != Lowest() & High(Range) != Highest() & Low(Range) = High(Range)
+  Edged = "{Named} >= {Floor}" when Low(Range) != Lowest() & High(Range) = Highest()
+  Floor = Counting(Amount = Low(Range) & Node = Like(Count))
+  Named = Flat(Node(Count))
+
+Count -> Counted
+  Counted = "{Flat(Node(Count))} is another number"
+    when Length(Ranges(Count)) != 1 | First(Ranges(Count)) = Nothing
+  Counted = Edged(Count & Range) when Length(Ranges(Count)) = 1 & First(Ranges(Count)) = Range
+
+Counted = Text
+Counts = List(Count)
+Edged = Text
+Entered = State
+Floor = Text
+Forgotten = State
+Introduced = State
+IsEntry = Bool
+IsFree = Bool
+
+IsFree & IsLoose -> State
+  State = State(
+    Accepted = List()
+    & Checks = List()
+    & Counts = List()
+    & IsFree
+    & IsLoose
+    & Readings = List()
+    & Relations = List()
+    & Tellings = List()
+    & Touched = List()
+    & Way = List()
+    & Wordings = List()
+  )
+
+IsOne = Bool
+IsTrue = Bool
+
+Kind & State & Title -> Bound
+  Bound = Noted(Reading(Expr = Worded(Title = Cored(Title)) & Kind & Title) & State)
+
+Like = Node
+
+Like & Node & Ranges & State -> Narrowed
+  Narrowed = State(
+    State
+    & Counts = (Filtered(Counts(State) & Test = (Count -> Bool = Node(Count) != Node))
+         then Count(Like & Node & Ranges))
+  )
+
+Narrowed = State
+
+Node & State & Title -> Recalled
+  Recalled = State when Node = Word
+  Recalled = State(
+    State
+    & Tellings = (Tellings(State)
+         then Telling(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Node))
+  )
+    when Node = (Node without Word)
+
+Node & State -> Count | Nothing
+  Count = First(Filtered(Counts(State) & Test = (Count -> Bool = Node(Count) = Node)))
+
+Node & State -> Introduced
+  Introduced = Bound(
+    Kind(Node)
+    & State = Forgotten(State & Title = Title(Head(Node)))
+    & Title = Title(Head(Node))
+  )
+    when Head(Node) != "" & Node != Word("Nothing") & Node = (Node without Numbered)
+  Introduced = Noted(
+    Reading(
+      Expr = Parted(Expr = Worded(Title = Cored(Title(Head(Node)))) & Title = "{Which(Numbered)}")
+      & Kind(Node)
+      & Title = "{Head(Node)} {Which(Numbered)}"
+    )
+    & State = Bound(
+        Kind(Node)
+        & State = Forgotten(State & Title = Title(Head(Node)))
+        & Title = Title(Head(Node))
+      )
+  )
+    when Head(Node) != "" & Node != Word("Nothing") & Node = Numbered
+  Introduced = State when Head(Node) = "" | Node = Word("Nothing")
+
+Node & State -> Remaining
+  Remaining = List(Range(High = Highest() & Low = 0))
+    when Count(Node & State) = Nothing & Head(Node) = "Length"
+  Remaining = List(Range(High = Highest() & Low = Lowest()))
+    when Count(Node & State) = Nothing & Head(Node) != "Length"
+  Remaining = Ranges(Count) when Count(Node & State) = Count
+
+Noted = State
+
+Passage & State -> Entered
+  Entered = State(
+    State = Introduced
+    & Touched = (Touched(Introduced) then List(World(Passage) & (Node -> Title = Title(Head(Node)))))
+  )
+  Introduced = Folded(
+    (Inputs(Passage) then World(Passage))
+    & State
+    & (Node & State -> State = Introduced(Node & State))
+  )
+
+Passage -> IsEntry
+  IsEntry = (First(Answers(Passage)) = Node(Whole = 0))
+
+Passage -> State
+  State = Entered(
+    Passage
+    & State = State(State(IsFree = False & IsLoose = False) & Accepted = Kinds(Nodes = Answers(Passage)))
+  )
+    when IsEntry(Passage) = False
+  State = Entered(Passage & State = State(IsFree = False & IsLoose = False))
+    when IsEntry(Passage) = True
+
+Reading = Expr & Kind & Title
+
+Reading & State -> Noted
+  Noted = State(
+    State
+    & Readings = (Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) != Title)) then Reading)
+  )
+  Title = Title(Reading)
+
+Readings = List(Reading)
+Recalled = State
+Relation = Left & Right & Stance
+Relations = List(Relation)
+Remaining = Ranges
+
+State
+  = Accepted
+      & Checks
+      & Counts
+      & IsFree
+      & IsLoose
+      & Readings
+      & Relations
+      & Tellings
+      & Touched
+      & Way
+      & Wordings
+
+State & Text -> Steered
+  Steered = State(State & Way = (Way(State) then Text))
+
+State & Title -> Forgotten
+  Forgotten = State when Reading(State & Title) = Nothing
+  Forgotten = State(
+    State
+    & Checks = Filtered(
+        Checks(State)
+        & Test = (Check -> Bool = Contains(Contained = Title & Mentions(Node(Check))) = False)
+      )
+    & Counts = Filtered(
+        Counts(State)
+        & Test = (Count -> Bool = Contains(Contained = Title & Mentions(Node(Count))) = False)
+      )
+    & Readings = Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) != Title))
+    & Relations = Filtered(
+        Relations(State)
+        & Test = (Relation -> Bool
+            = (Contains(Contained = Title & Mentions(Node = Left(Relation))) = False
+                 & Contains(Contained = Title & Mentions(Node = Right(Relation))) = False)
+          )
+      )
+    & Tellings = Filtered(
+        Tellings(State)
+        & Test = (Telling -> Bool
+            = (Contains(Contained = Title & Mentions(Node(Telling))) = False
+                 & IsRead(Expr(Telling) & Title) = False)
+          )
+      )
+    & Wordings = Filtered(
+        Wordings(State)
+        & Test = (Wording -> Bool = Contains(Contained = Title & Mentions(Node(Wording))) = False)
+      )
+  )
+    when Reading(State & Title) = Reading
+
+State & Title -> Reading | Nothing
+  Reading = First(Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) = Title)))
+
+State -> Scope
+  Scope = Scope(
+    Bindings = List(Readings(State) & (Reading -> Binding = Binding(Kind(Reading) & Title(Reading))))
+    & IsLoose(State)
+    & Notes = List(Tellings(State) & (Telling -> Note = Note(Kind(Telling) & Node(Telling))))
+  )
+
+State -> Whence
+  Whence = " when `{
+    Joint(
+      Mark = " & "
+      & Texts = (Way(State) then List(Counts(State) & (Count -> Text = Counted(Count))))
+    )
+  }`"
+    when Length(Way(State)) != 0 | Length(Counts(State)) != 0
+  Whence = "" when Length(Way(State)) = 0 & Length(Counts(State)) = 0
+
+Steered = State
+Telling = Expr & Kind & Node
+Tellings = List(Telling)
+Touched = List(Title)
+Way = List(Text)
+Whence = Text
+Wording = IsOne & Node & Texts
+Wordings = List(Wording)

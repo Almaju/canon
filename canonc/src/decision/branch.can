@@ -1,0 +1,189 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & IsAny & Laws & Markup & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Pieces & Quoted & Row & Sequence & Table & Texts & Together & Whole & Word from written
+Asking & Glossary & Inferred & Kind & Scope & Title & Within from kinds
+Cored from core
+Pattern from canonc
+
+Bearings & Glossary & Node & Ranges & State -> Tally
+  Pronoun = Pronoun(Glossary & Node & State & Title = "Int")
+  Tally
+    = Branch(
+          Glossary
+          & Pattern = Shell(Numeral = Int)
+          & State = Narrowed(Like = Node & Node & Ranges = List(Range(High = Int & Low = Int)) & State)
+        )
+        then Tally(
+               Bearings = Skipped(Bearings & 1)
+               & Glossary
+               & Node
+               & Ranges = Kept(Pivot = Int & Ranges & Stance = 5)
+               & State
+             )
+    when First(Bearings) = Int
+  Tally = List(
+    Branch(
+      Glossary
+      & Pattern = Shell(Yielding = Text(Cored(Title = Pronoun)))
+      & State = Recalled(Node & State = Narrowed(Like = Node & Node & Ranges & State) & Title = Pronoun)
+    )
+  )
+    when First(Bearings) = Nothing
+
+Branch = Glossary & Pattern & State
+Branches = List(Branch)
+Checking = State
+Failing = State
+
+Failing & Glossary & Holding & Stance -> Halves
+  Halves
+    = Branch(Glossary & Pattern = Shell(Yielding = "False") & State = Failing)
+        then Branch(Glossary & Pattern = Shell(Yielding = "True") & State = Holding)
+    when Stance != 5
+  Halves
+    = Branch(Glossary & Pattern = Shell(Yielding = "False") & State = Holding)
+        then Branch(Glossary & Pattern = Shell(Yielding = "True") & State = Failing)
+    when Stance = 5
+
+Glossary & Laws & State & Verdict -> Branches
+  Branches = Forks(Glossary & Kind(Casing) & Laws & Node(Casing) & State) when Verdict = Casing
+  Branches = Halves(
+    Failing = Checking(IsTrue = False & Node = Doubt & State)
+    & Glossary
+    & Holding = Checking(IsTrue = True & Node = Doubt & State)
+    & Stance = 2
+  )
+    when Verdict = Doubt
+  Branches = Halves(
+    Failing = Pairing(Relation(Left(Relation) & Right(Relation) & Stance = 7 - Stance(Relation)) & State)
+    & Glossary
+    & Holding = Pairing(Relation & State)
+    & Stance(Relation)
+  )
+    when Verdict = Relation
+  Branches = Halves(
+    Failing = Resized(Sizing(Like(Sizing) & Node(Sizing) & Stance = 7 - Stance(Sizing)) & State)
+    & Glossary
+    & Holding = Resized(Sizing & State)
+    & Stance(Sizing)
+  )
+    when Verdict = Sizing & IsTallied(Laws & Sizing & State) = False
+  Branches = List() when Verdict = (No | Yes)
+  Branches = Recital(
+    Glossary
+    & Node = Reciting
+    & State
+    & Texts = Spoken(Nodes = Likened(Laws & Node = Reciting))
+  )
+    when Verdict = Reciting
+  Branches = Tally(
+    Bearings(Laws & Sizing & State)
+    & Glossary
+    & Node(Sizing)
+    & Ranges = Remaining(Node(Sizing) & State)
+    & State
+  )
+    when Verdict = Sizing & IsTallied(Laws & Sizing & State) = True
+
+Glossary & Node & State & Texts -> Recital
+  Pronoun = Pronoun(Glossary & Node & State & Title = "Text")
+  Recital
+    = List(
+          Texts
+          & (Text -> Branch
+              = Branch(
+                  Glossary
+                  & Pattern = Shell(Phrase = Text)
+                  & State = Reworded(
+                      IsOne = True
+                      & Node
+                      & State
+                      & Texts = List(Text)
+                      & Whence = "{Flat(Node)} = \"{Text}\""
+                    )
+                )
+            )
+        )
+        then Branch(
+               Glossary
+               & Pattern = Shell(Yielding = Text(Cored(Title = Pronoun)))
+               & State = Recalled(
+                   Node
+                   & State = Reworded(
+                       IsOne = False
+                       & Node
+                       & State
+                       & Texts
+                       & Whence = "{Flat(Node)} is another text"
+                     )
+                   & Title = Pronoun
+                 )
+             )
+
+Glossary & Node & State & Title -> Pronoun
+  Kind = Asking(Inferred(Glossary & Node & Scope(State)))
+  Pronoun = Title
+    when Head(Kind) = "" | Length(Within(Kind)) != 0 | IsAny(Title = Title(Head(Kind))) = True
+  Pronoun = Title(Head(Kind))
+    when Head(Kind) != "" & Length(Within(Kind)) = 0 & IsAny(Title = Title(Head(Kind))) = False
+
+Halves = Branches
+Holding = State
+
+IsOne & Node & State & Texts & Whence -> Reworded
+  Reworded = State(
+    State = Steered(State & Text = Text(Whence))
+    & Wordings = (Wordings(State) then Wording(IsOne & Node & Texts))
+  )
+
+IsTrue & Node & State -> Checking
+  Checking = State(
+    State = Steered(State & Text = "{Flat(Node)} = {IsTrue}")
+    & Checks = (Checks(State) then Check(IsTrue & Node))
+  )
+
+Like -> Pivot
+  Pivot = 0 when Amount(Node = Like) = Nothing
+  Pivot = Amount when Amount(Node = Like) = Amount
+
+Nodes -> Spoken
+  Spoken = Folded(
+    Nodes
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List
+          when Node = Quoted
+            & (IsRaw(Pieces = Quoted) = False
+                 | Contains(Contained = Raw(Pieces = Quoted) & List) = True)
+        List = List then Raw(Pieces = Quoted)
+          when Node = Quoted
+            & IsRaw(Pieces = Quoted) = True
+            & Contains(Contained = Raw(Pieces = Quoted) & List) = False
+        List = List when Node = (Node without Quoted)
+      )
+  )
+
+Pairing = State
+Pronoun = Title
+Recital = Branches
+
+Relation & State -> Pairing
+  Pairing = State(
+    State = Steered(
+      State
+      & Text = "{Flat(Node = Left(Relation))} {Operator(Stance(Relation))} {Flat(Node = Right(Relation))}"
+    )
+    & Relations = (Relations(State) then Relation)
+  )
+
+Resized = State
+Reworded = State
+
+Sizing & State -> Resized
+  Resized = Narrowed(
+    Like(Sizing)
+    & Node(Sizing)
+    & Ranges = Kept(Pivot = Pivot(Like(Sizing)) & Ranges = Remaining(Node(Sizing) & State) & Stance(Sizing))
+    & State
+  )
+
+Spoken = List(Text)
+Tally = Branches

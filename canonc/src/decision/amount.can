@@ -1,0 +1,78 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Unit & Whole & Word from written
+
+Amount = Int
+
+Amount & Node -> Counting
+  Counting = "{Amounting(Amount & Unit(Measure))} {Unit(Measure)}" when Node = Measure
+  Counting = "{Amount}" when Node = (Node without Measure)
+
+Amount & Unit -> Amounting
+  Amounting = "-{Amounting(Amount = 0 - Amount & Unit)}" when Amount < 0
+  Amounting = "{Quotient(Amount & Holds(Unit))}{
+    Tenths(Holds(Unit) & Magnitude = Remainder(Amount & Holds(Unit)))
+  }"
+    when Amount >= 0
+
+Amounting = Text
+Converted = Int
+Counting = Text
+
+Decimal -> Fraction
+  Fraction = "" when At(Split(Separator = "." & Text = Decimal) & 2) = Nothing
+  Fraction = Text when At(Split(Separator = "." & Text = Decimal) & 2) = Text
+
+Digits = Text
+Fraction = Text
+
+Fraction -> Scale
+  Scale = 1 when Length(Fraction) = 0
+  Scale = Scale(Fraction = Substring(Fraction & From = 2 & To = Length(Fraction))) * 10
+    when Length(Fraction) != 0
+
+Holds = Int
+
+Holds & Magnitude -> Digits
+  Digits = "" when Magnitude = 0
+  Digits = "{Quotient(Magnitude * 10 & Holds)}{
+    Digits(Holds & Magnitude = Remainder(Magnitude * 10 & Holds))
+  }"
+    when Magnitude != 0
+
+Holds & Magnitude -> Tenths
+  Tenths = "" when Magnitude = 0
+  Tenths = ".{Digits(Holds & Magnitude)}" when Magnitude != 0
+
+IsCounted = Bool
+Magnitude = Int
+
+Magnitude & Measure -> IsCounted
+  Fraction = Fraction(Decimal(Measure))
+  IsCounted
+    = (Length(Fraction) <= 18
+         & Quotient(Magnitude * Holds(Unit(Measure)) & Holds(Unit(Measure))) = Magnitude
+         & Remainder(Magnitude * Holds(Unit(Measure)) & Scale(Fraction)) = 0)
+
+Measure -> Converted | Nothing
+  Converted = Quotient(Magnitude * Holds(Unit(Measure)) & Scale(Fraction(Decimal(Measure))))
+    when Magnitude(Measure) = Magnitude & IsCounted(Magnitude & Measure) = True
+  Nothing when Magnitude(Measure) = Magnitude & IsCounted(Magnitude & Measure) = False
+
+Measure -> Magnitude | Nothing
+  Digits = "{Text(First(Split(Separator = "." & Text = Decimal(Measure))))}{Fraction(Decimal(Measure))}"
+  Magnitude = Int(Digits) when Int(Digits) = Int
+  Nothing when Int(Digits) = MalformedInt
+
+Node -> Amount | Nothing
+  Amount = Converted(Measure) when Node = Measure
+  Amount = Whole when Node = Whole
+  Nothing when Node = (Node without (Measure | Whole))
+
+Scale = Int
+Tenths = Text
+
+Unit -> Holds
+  Holds = 1 when Unit = (Text without ("$" | "%" | "kg" | "min" | "s"))
+  Holds = 100 when Unit = ("$" | "%")
+  Holds = 1000 when Unit = "kg"
+  Holds = 1000000000 when Unit = "s"
+  Holds = 60000000000 when Unit = "min"

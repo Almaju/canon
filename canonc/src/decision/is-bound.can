@@ -1,0 +1,7 @@
+Title from kinds
+
+IsBound = Bool
+
+State & Title -> IsBound
+  IsBound = False when Reading(State & Title) = Nothing
+  IsBound = True when Reading(State & Title) = Reading
