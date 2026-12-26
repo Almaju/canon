@@ -620,11 +620,7 @@ impl Elaborator<'_> {
             }
         };
         let mut inner = st.clone();
-        let mut core = var(&core::name(&own), Span::default());
-        // A name of no type is only the value, wherever it goes.
-        if let (false, false, Some(of)) = (is_declared, self.in_law.get(), is.head()) {
-            core = part(core, &core::name(of), Span::default());
-        }
+        let core = var(&core::name(&own), Span::default());
         let pattern = match is_declared {
             true => self.core_ty(&is, span),
             false => plain(&core::name(&own), vec![], span),
@@ -1129,7 +1125,9 @@ impl Elaborator<'_> {
                 if !several {
                     return Some(told(same_case(is, &wanted)));
                 }
-            } else if self.env.chain(is).iter().any(|t| same_case(t, &wanted)) {
+            } else if !same_case(is, &wanted)
+                && self.env.chain(is).iter().any(|t| same_case(t, &wanted))
+            {
                 return Some(Told::Yes);
             }
         }
