@@ -2,31 +2,24 @@ Bool -> Lookup | Missing
   Lookup = Reason("ada") when Bool = True
   Missing = "user.name" when Bool = False
 
+Bool -> Printed ! Output
+  ! new Output = old Output then "missing key: {Missing}" when Lookup(Bool) = Missing
+  ! new Output = old Output then Lookup when Lookup(Bool) = Lookup
+
 Code = Int
 HttpError = Code & Reason
 
 HttpError -> Printed ! Output
-  ! Nothing
   ! new Output = old Output then "http {Text(Code(HttpError))}: {Reason(HttpError)}"
 
 Lookup = Reason
 Missing = Text
-
-Missing -> Printed ! Output
-  ! Nothing
-  ! new Output = old Output then "missing key: {Missing}"
-
 Printed = Nothing
 Reason = Text
 
 Run -> 0 ! Output
-  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Missing & False = Missing
-  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Missing & False = Reason
-  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Reason & False = Missing
-  ! Printed(HttpError(Code = 500 & Reason = "boom")) when True = Reason & False = Reason
-  ! Printed(Missing) when True = Missing & False = Missing
-  ! Printed(Missing) when True = Missing & False = Reason
-  ! Printed(Missing) when True = Reason & False = Missing
-  ! new Output = old Output then Reason then Reason when True = Reason & False = Reason
-  ! new Output = old Output then Reason when True = Missing & False = Reason
-  ! new Output = old Output then Reason when True = Reason & False = Missing
+  ! new Output
+    = old Output
+        then Printed(HttpError(Code = 500 & Reason = "boom"))
+        then Printed(True)
+        then Printed(False)

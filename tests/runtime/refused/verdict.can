@@ -6,6 +6,6 @@ Fault -> Verdict
   Verdict = "{Code(Fault)}: {Detail(Fault)}"
 
 Json -> Verdict | MalformedJson
-  Verdict = Verdict(Fault = Json)
+  Verdict = Verdict(Fault(Json))
 
 Verdict = Text

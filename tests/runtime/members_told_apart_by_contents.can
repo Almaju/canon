@@ -1,10 +1,10 @@
-List(Int) -> Same
-  Same = True
+List(Int) -> Numeric
+  Numeric = True
 
-List(Text) -> Same
-  Same = False
+List(Text) -> Numeric
+  Numeric = False
+
+Numeric = Bool
 
 Run -> 0 ! Output
-  ! new Output = old Output then Text(Same(List(1))) then Text(Same(List("a")))
-
-Same = Bool
+  ! new Output = old Output then Text(Numeric(List(1))) then Text(Numeric(List("a")))

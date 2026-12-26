@@ -2,5 +2,6 @@ Cells = Empty | Full
 Full = Int
 
 Run -> 0 ! Output
-  ! new Output = old Output then 0 when Empty = Full
-  ! new Output = old Output then Length(1 then 2) when Empty = Empty
+  ! new Output = old Output then 0 when Cells = Full
+  ! new Output = old Output then Length(1 then 2) when Cells = Empty
+  Cells = Empty

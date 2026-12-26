@@ -1,7 +1,8 @@
 Run -> 0 ! Output
-  ! new Output = old Output then "{Segment}!" when "a" != "a"
-  ! new Output = old Output then "{Segment}!" when "a" = "a"
-  Segment = "no" when "a" != "a"
-  Segment = "yes" when "a" = "a"
+  ! new Output = old Output then "{Segment("a")}!"
 
 Segment = Text
+
+Text -> Segment
+  Segment = "no" when Text != "a"
+  Segment = "yes" when Text = "a"

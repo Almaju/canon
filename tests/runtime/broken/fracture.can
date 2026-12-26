@@ -8,4 +8,4 @@ Fault -> Fracture
 Fracture = Text
 
 Json -> Fracture | MalformedJson
-  Fracture = Fracture(Fault = Json)
+  Fracture = Fracture(Fault(Json))

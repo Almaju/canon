@@ -1,9 +1,12 @@
 Int & Text -> Routed
-  Routed = Int + Length(Text) when Substring(Text & From = 1 & To = 4) = "Add:"
-  Routed = Int when Substring(Text & From = 1 & To = 4) != "Add:"
+  Routed = Int + Length(Text) when Prefix(Text) = "Add:"
+  Routed = Int when Prefix(Text) != "Add:"
 
 Prefix = Text
 Routed = Int
 
 Run -> 0 ! Output
   ! new Output = old Output then Routed(10 & "Add:xyz") then Routed(10 & "Nope")
+
+Text -> Prefix
+  Prefix = Substring(Text & From = 1 & To = 4)

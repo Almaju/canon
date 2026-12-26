@@ -10,4 +10,4 @@ Run -> 0 ! Output
         then {"label":"life"}
         then [1,2,3]
         then [1 + 0,2 + 0,3 + 0]
-        then Json({"who":"team","members":["alice","bob","carol"]})
+        then {"who":"team","members":["alice","bob","carol"]}

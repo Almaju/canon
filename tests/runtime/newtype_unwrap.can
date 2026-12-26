@@ -1,4 +1,4 @@
 Greeting = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then "hello"
+  ! new Output = old Output then Greeting("hello")

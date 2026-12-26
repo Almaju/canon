@@ -2,8 +2,9 @@ Fail = Text
 FirstLine = Text
 
 Nothing -> FirstLine
-  FirstLine = "unreachable" when "broken" = Pass
-  FirstLine = Shown(Reported = Fail) when "broken" = Fail
+  FirstLine = "unreachable" when Verdict = Pass
+  FirstLine = Shown(Reported = Fail) when Verdict = Fail
+  Verdict = Fail("broken")
 
 Reported = Verdict
 

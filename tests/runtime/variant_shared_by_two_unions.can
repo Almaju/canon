@@ -3,16 +3,19 @@ FirstLine = Text
 Lexed = Failure | Word
 
 Nothing -> FirstLine
-  FirstLine = "{Number}" when Text(Length("parse")) = Number
-  FirstLine = Failure when Text(Length("parse")) = Failure
+  FirstLine = "{Number}" when Parsed = Number
+  FirstLine = Failure when Parsed = Failure
+  Parsed = Failure(Text(Length("parse")))
 
 Nothing -> SecondLine
-  SecondLine = Failure when Substring("word" & From = 1 & To = 2) = Failure
-  SecondLine = Word when Substring("word" & From = 1 & To = 2) = Word
+  Lexed = Word(Substring("word" & From = 1 & To = 2))
+  SecondLine = Failure when Lexed = Failure
+  SecondLine = Word when Lexed = Word
 
 Nothing -> ThirdLine
-  ThirdLine = "{Number}" when Length("word") = Number
-  ThirdLine = Word when Length("word") = Word
+  Operand = Number(Length("word"))
+  ThirdLine = "{Number}" when Operand = Number
+  ThirdLine = Word when Operand = Word
 
 Number = Int
 Operand = Number | Word

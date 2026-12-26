@@ -8,6 +8,6 @@ Found = Bool
 Key = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then Text(Found(Key = "a" & Box = "a"))
+  ! new Output = old Output then Text(Found(Key = "a" & Box = Wrapped(Key("a"))))
 
 Wrapped = Key

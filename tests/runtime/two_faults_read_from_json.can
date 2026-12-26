@@ -1,11 +1,12 @@
 Fracture from broken
 Verdict from refused
 
-Output -> Read | MalformedJson
+Nothing -> Read | MalformedJson ! Output
   ! Read = Nothing
-  ! new Output = old Output then {"code":4,"detail":"no"} then {"bone":"tibia","depth":7}
+  ! new Output
+    = old Output then Verdict({"code":4,"detail":"no"}) then Fracture({"bone":"tibia","depth":7})
 
 Read = Nothing
 
 Run -> 0 | 1 ! Output
-  ! 1 = "malformed" when Read(Output) = MalformedJson
+  ! 1 = "malformed" when Read() = MalformedJson

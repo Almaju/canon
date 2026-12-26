@@ -1,7 +1,6 @@
 Fault = Half | Lost | Note | Seconds
 
 Fault -> Shown ! Output
-  ! Nothing
   ! new Output = old Output then "<{Fault}>"
 
 Fault -> Text
@@ -14,14 +13,16 @@ Half = Float
 Note = Text
 
 Note -> Told
-  Told = Text(Note)
+  Told = Note
 
 Run -> 0 ! Output
-  ! Shown(Fault = "slow")
-  ! Shown(Fault = 1.5)
-  ! Shown(Fault = 3)
-  ! Shown(Fault = Lost)
-  ! new Output = old Output then Told(Note = "slow")
+  ! new Output
+    = old Output
+        then Told(Note = "slow")
+        then Shown(Fault = Half(1.5))
+        then Shown(Fault = Lost)
+        then Shown(Fault = Note("slow"))
+        then Shown(Fault = Seconds(3))
 
 Seconds = Int
 Shown = Nothing

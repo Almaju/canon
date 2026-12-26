@@ -1,28 +1,28 @@
 Asked = Text
 
 Asked -> Said ! Output
-  ! Nothing when Json(Asked) = Json
-  ! Nothing when Json(Asked) = MalformedJson
   ! new Output = old Output then "{Asked}: read" when Json(Asked) = Json
   ! new Output = old Output then "{Asked}: {MalformedJson}" when Json(Asked) = MalformedJson
 
 Run -> 0 ! Output
-  ! Said(Asked = "")
-  ! Said(Asked = "-")
-  ! Said(Asked = "01")
-  ! Said(Asked = "1.")
-  ! Said(Asked = "[1 2]")
-  ! Said(Asked = "[1, 2")
-  ! Said(Asked = "[1,]")
-  ! Said(Asked = "[1] x")
-  ! Said(Asked = "\"\\q\"")
-  ! Said(Asked = "\"\\u00zz\"")
-  ! Said(Asked = "\"a\tb\"")
-  ! Said(Asked = "\"abc")
-  ! Said(Asked = "tru")
-  ! Said(Asked = "{{\"a\" 1}}")
-  ! Said(Asked = "{{\"a\": 1 \"b\": 2}}")
-  ! Said(Asked = "{{\"a\": 1")
-  ! Said(Asked = "{{a: 1}}")
+  ! new Output
+    = old Output
+        then Said(Asked = "")
+        then Said(Asked = "[1, 2")
+        then Said(Asked = "[1 2]")
+        then Said(Asked = "[1,]")
+        then Said(Asked = "{{\"a\": 1")
+        then Said(Asked = "{{\"a\" 1}}")
+        then Said(Asked = "{{\"a\": 1 \"b\": 2}}")
+        then Said(Asked = "{{a: 1}}")
+        then Said(Asked = "\"abc")
+        then Said(Asked = "\"\\q\"")
+        then Said(Asked = "\"\\u00zz\"")
+        then Said(Asked = "\"a\tb\"")
+        then Said(Asked = "tru")
+        then Said(Asked = "01")
+        then Said(Asked = "[1] x")
+        then Said(Asked = "1.")
+        then Said(Asked = "-")
 
 Said = Nothing

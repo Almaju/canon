@@ -1,13 +1,16 @@
 Birthday = Text
 Bit = One | Zero
-Order = Equal | Greater | Less
+
+Bit & OtherUser -> Parsed
+  Parsed = "type definitions parsed" when Bit = One
+  Parsed = Birthday(OtherUser) when Bit = Zero
+
 OtherUser = User
+Parsed = Text
 
 Run -> 0 ! Output
-  ! Equal
-  ! One
-  ! OtherUser = User(Birthday = "1990" & Username = "canon")
-  ! new Output = old Output then "type definitions parsed"
+  ! new Output
+    = old Output then Parsed(One & OtherUser = User(Birthday = "1990" & Username = "canon"))
 
 User = Birthday & Username
 Username = Text

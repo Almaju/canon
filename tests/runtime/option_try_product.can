@@ -1,16 +1,16 @@
 Age = Int
 Name = Text
 
-Nothing -> Users
-  Users = List(User(Age = 4 & Name = "dee"))
-
-Output -> Shown | Nothing
+Nothing -> Shown | Nothing ! Output
   ! Shown = "done"
   ! new Output = old Output then Name(At(Users() & 1)) then Age(First(Users()))
 
+Nothing -> Users
+  Users = List(User(Age = 4 & Name = "dee"))
+
 Run -> 0 ! Output
-  ! new Output = old Output then "none" when Shown(Output) = Nothing
-  ! new Output = old Output then Text when Shown(Output) = Text
+  ! new Output = old Output then "none" when Shown() = Nothing
+  ! new Output = old Output then Shown when Shown() = Shown
 
 Shown = Text
 User = Age & Name

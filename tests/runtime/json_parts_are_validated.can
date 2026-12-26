@@ -15,11 +15,9 @@ Json -> Label | MalformedJson
   MalformedJson = "no label" when Decoded(Json) = ""
 
 Json -> Tried ! Output
-  ! Nothing when Json = MalformedJson
-  ! Nothing when Json = Row
   ! new Output = old Output then "{Heading(Row)} {Length(Percents(Row))} {Label(Row)}"
-    when Json = Row
-  ! new Output = old Output then MalformedJson when Json = MalformedJson
+    when Row(Json) = Row
+  ! new Output = old Output then MalformedJson when Row(Json) = MalformedJson
 
 Label = Text
 
@@ -32,12 +30,16 @@ Percents = List(Percent)
 Row = Done & Heading & Key(Title) & Label & Percents
 
 Run -> 0 ! Output
-  ! Tried({"done":true,"heading":"p","key":"abc","label":"l","percents":[1,2]})
-  ! Tried({"done":true,"heading":"pain","key":"abc","label":"","percents":[1,2]})
-  ! Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,200]})
-  ! Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,2]})
-  ! Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1]})
-  ! Tried({"done":true,"heading":"pain","key":"much too long","label":"l","percents":[1,2]})
+  ! new Output
+    = old Output
+        then Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,2]})
+        then Tried({"done":true,"heading":"p","key":"abc","label":"l","percents":[1,2]})
+        then Tried(
+               {"done":true,"heading":"pain","key":"much too long","label":"l","percents":[1,2]}
+             )
+        then Tried({"done":true,"heading":"pain","key":"abc","label":"","percents":[1,2]})
+        then Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,200]})
+        then Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1]})
 
 Text -> Title | Bad
   Bad = Long when Length(Text) > 2 & Length(Text) > 8

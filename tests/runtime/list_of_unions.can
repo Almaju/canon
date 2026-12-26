@@ -11,7 +11,7 @@ Nothing -> SecondLine
   SecondLine = "{Area(Shape)}" when At(Shapes() & 1) = Shape
 
 Nothing -> Shapes
-  Shapes = 2 then 3
+  Shapes = Circle(2) then Square(3)
 
 Run -> 0 ! Output
   ! new Output = old Output then FirstLine() then SecondLine()

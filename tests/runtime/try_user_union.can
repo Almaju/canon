@@ -1,29 +1,24 @@
 Area = Int
-FirstLine = Text
 
 Int -> Shape
-  Shape = "no area" when Int <= 0
-  Shape = Shape(Area = Int) when Int > 0
+  Shape = Area(Int) when Int > 0
+  Shape = Missing("no area") when Int <= 0
 
+Line = Text
 Missing = Text
-
-Nothing -> FirstLine
-  FirstLine = Missing when Report(Shape(21)) = Missing
-  FirstLine = Shown when Report(Shape(21)) = Shown
-
-Nothing -> SecondLine
-  SecondLine = Missing when Report(Shape(0)) = Missing
-  SecondLine = Shown when Report(Shape(0)) = Shown
-
 Report = Missing | Shown
 
-Run -> 0 ! Output
-  ! new Output = old Output then FirstLine() then SecondLine()
+Report -> Line
+  Line = Missing when Report = Missing
+  Line = Shown when Report = Shown
 
-SecondLine = Text
+Run -> 0 ! Output
+  ! new Output = old Output then Line(Report(Shape(21))) then Line(Report(Shape(0)))
+
 Shape = Area | Missing
 
 Shape -> Report
-  Report = Text(Shape * 2)
+  Report = Missing when Shape = Missing
+  Report = Shown("{Area * 2}") when Shape = Area
 
 Shown = Text

@@ -11,6 +11,7 @@ mod spans;
 pub mod tree;
 pub mod types;
 
+#[allow(unused_imports)]
 pub use self::core::{name as core_name, written};
 
 use crate::ast;
@@ -27,7 +28,7 @@ pub struct Core {
 /// The core of the source `text`, the declarations of a name being those
 /// `find` gives.
 pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<Core> {
-    let tree = parser::parse(text, file | SOURCE)?;
+    let tree = parsed(text, file)?;
     let find = |name: &str| {
         let mut own = declaring(&tree, name);
         own.extend(find(name));
@@ -61,7 +62,16 @@ pub fn read(text: &str, file: u32, is_core: bool) -> Result<File> {
         let module = crate::parser::Parser::new(tokens).parse()?;
         return Ok(given(&module.items));
     }
-    parser::parse(text, file | SOURCE)
+    parsed(text, file)
+}
+
+fn parsed(text: &str, file: u32) -> Result<File> {
+    let mut tree = parser::parse(text, file | SOURCE)?;
+    let operations = elaborate::operations(&tree);
+    tree::operate(&mut tree.items, |p| {
+        p.gives().is_some_and(|name| operations.contains(name))
+    });
+    Ok(tree)
 }
 
 /// Whether `text` is written as the core is.
@@ -75,7 +85,7 @@ pub fn is_core(text: &str) -> bool {
 pub fn declaring(file: &File, name: &str) -> Vec<Item> {
     let mine = file.items.iter().filter(|item| match item {
         Item::Type(t) => t.name == name,
-        Item::Passage(p) => p.answers[0].head() == Some(name),
+        Item::Passage(p) => p.gives() == Some(name),
         Item::Example(..) => false,
     });
     mine.cloned().collect()
@@ -97,7 +107,7 @@ pub fn names(file: &File) -> Vec<String> {
             Item::Type(t) => Some(&t.name[..]),
             // How two things compare is the order's, not the type's.
             Item::Passage(p) if elaborate::is_ordered(p) => Some("Ord"),
-            Item::Passage(p) => p.answers[0].head(),
+            Item::Passage(p) => p.gives(),
             Item::Example(..) => None,
         };
         out.extend(name.map(core::name));
@@ -111,7 +121,12 @@ pub fn bodies(file: &File, name: &str) -> Option<Vec<String>> {
     let mut found = declaring(file, written(name));
     let ordered = |item: &Item| matches!(item, Item::Passage(p) if elaborate::is_ordered(p));
     match name {
-        "Ord" => found = declaring(file, "Order").into_iter().filter(ordered).collect(),
+        "Ord" => {
+            found = declaring(file, "Order")
+                .into_iter()
+                .filter(ordered)
+                .collect()
+        }
         _ => found.retain(|item| !ordered(item)),
     }
     let env = types::Env::new(|_| vec![]);

@@ -2,7 +2,6 @@ File = Text
 Folder = Text
 
 Folder -> Shown ! Output
-  ! Nothing
   ! new Output
     = old Output
         then Folded(

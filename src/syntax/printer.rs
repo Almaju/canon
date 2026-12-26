@@ -222,7 +222,10 @@ fn law(l: &Law, indent: usize) -> String {
             out.push_str(&format!(" = {line}"));
         } else if wide || matches!(right.kind, Kind::And(_) | Kind::Or(_) | Kind::Then(_)) {
             let pad = " ".repeat(indent + 2);
-            out.push_str(&format!("\n{pad}= {}", at(right, answer(right), indent + 4)));
+            out.push_str(&format!(
+                "\n{pad}= {}",
+                at(right, answer(right), indent + 4)
+            ));
         } else {
             out.push_str(&format!(" = {}", at(right, answer(right), indent)));
         }

@@ -9,4 +9,4 @@ Link = Next
 Next = Chain
 
 Run -> 0 ! Output
-  ! new Output = old Output then Len(Link = Stop)
+  ! new Output = old Output then Len(Next(Link(Next(Link(Stop)))))

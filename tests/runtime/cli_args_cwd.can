@@ -1,7 +1,7 @@
 FirstLine = Text
 
 Nothing -> FirstLine ! Environment
-  ! FirstLine = "cwd: {Text}" when Cwd(Environment) = Text
+  ! FirstLine = "cwd: {Cwd}" when Cwd(Environment) = Cwd
   ! FirstLine = "no cwd" when Cwd(Environment) = Nothing
 
 Run -> 0 ! Environment & Output

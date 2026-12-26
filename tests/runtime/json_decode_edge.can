@@ -2,32 +2,27 @@ DecodedShown = Nothing
 FieldShown = Nothing
 
 Run -> 0 ! Output
-  ! DecodedShown("42")
-  ! DecodedShown("\"bad\\qesc\"")
-  ! DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
-  ! DecodedShown("\"esc \\\" quote and \\\\ slash\"")
-  ! DecodedShown("\"line\\nbreak\\ttab.\"")
-  ! FieldShown(Sought = "a" & "[1,2]")
-  ! FieldShown(Sought = "b" & "{{\"a\":1,\"b\":\"two\",\"c\":[1,2]}}")
-  ! FieldShown(Sought = "c" & "{{\"a\":1,\"b\":\"two\",\"c\":[1,{{\"d\":4}}]}}")
-  ! FieldShown(Sought = "missing" & "{{\"a\":1,\"b\":\"two\"}}")
+  ! new Output
+    = old Output
+        then FieldShown(Sought = "b" & "{{\"a\":1,\"b\":\"two\",\"c\":[1,2]}}")
+        then FieldShown(Sought = "c" & "{{\"a\":1,\"b\":\"two\",\"c\":[1,{{\"d\":4}}]}}")
+        then FieldShown(Sought = "missing" & "{{\"a\":1,\"b\":\"two\"}}")
+        then FieldShown(Sought = "a" & "[1,2]")
+        then DecodedShown("\"line\\nbreak\\ttab.\"")
+        then DecodedShown("\"esc \\\" quote and \\\\ slash\"")
+        then DecodedShown("\"caf\\u00e9 \\u2713 ok\"")
+        then DecodedShown("\"bad\\qesc\"")
+        then DecodedShown("42")
 
 Sought = Text
 
 Sought & Text -> FieldShown ! Output
-  ! Nothing when Json(Text) = Json & Field(Json & Sought) = Json
-  ! Nothing when Json(Text) = Json & Field(Json & Sought) = MalformedJson
-  ! Nothing when Json(Text) = MalformedJson
-  ! new Output = old Output then Field(Json & Sought)
-    when Json(Text) = Json & Field(Json & Sought) = Json
+  ! new Output = old Output then Field when Json(Text) = Json & Field(Json & Sought) = Field
   ! new Output = old Output then MalformedJson
     when Json(Text) = Json & Field(Json & Sought) = MalformedJson
   ! new Output = old Output then MalformedJson when Json(Text) = MalformedJson
 
 Text -> DecodedShown ! Output
-  ! Nothing when Json(Text) = Json & Decoded(Json) = Decoded
-  ! Nothing when Json(Text) = Json & Decoded(Json) = MalformedJson
-  ! Nothing when Json(Text) = MalformedJson
   ! new Output = old Output then Decoded when Json(Text) = Json & Decoded(Json) = Decoded
   ! new Output = old Output then MalformedJson
     when Json(Text) = Json & Decoded(Json) = MalformedJson

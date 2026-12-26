@@ -46,19 +46,29 @@ pub const SIGNS: [&str; 9] = [
     "Same",
 ];
 
-/// The compiler's name for a type.
+/// The compiler's name for a type; a program's own `Eq` takes the place
+/// that `Same` leaves.
 pub fn name(written: &str) -> String {
-    let known = NAMES.iter().find(|(new, _)| *new == written);
-    match known {
-        Some((_, core)) if written != "Order" => core.to_string(),
-        _ => written.to_string(),
+    match written {
+        "Order" | "Ord" => written.to_string(),
+        _ => swapped(written).to_string(),
     }
 }
 
 /// The source's name for what the compiler calls `core`.
 pub fn written(core: &str) -> &str {
-    let known = NAMES.iter().find(|(_, c)| *c == core);
-    known.map_or(core, |(new, _)| new)
+    swapped(core)
+}
+
+fn swapped(name: &str) -> &str {
+    let known = NAMES
+        .iter()
+        .find(|(new, core)| *new == name || *core == name);
+    match known {
+        Some((new, core)) if *new == name => core,
+        Some((new, _)) => new,
+        None => name,
+    }
 }
 
 /// The name of an operation behind a `->`: `sum`, or a type's.
@@ -226,6 +236,19 @@ pub fn dispatch(scrutinee: Expr, arms: Vec<MatchArm>, span: Span) -> Expr {
         arms,
         span,
     }
+}
+
+/// `value`, its arms answering a `ty`.
+pub fn answering(mut value: Expr, ty: &TypeExpr) -> Expr {
+    if let Expr::Match { arms, .. } = &mut value {
+        for arm in arms {
+            arm.return_ty = ty.clone();
+            if let Some(last) = arm.body.exprs.pop() {
+                arm.body.exprs.push(answering(last, ty));
+            }
+        }
+    }
+    value
 }
 
 pub fn block(exprs: Vec<Expr>, span: Span) -> Block {

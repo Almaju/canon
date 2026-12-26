@@ -4320,7 +4320,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 check_list_literal_elements(args, symbols, *span, errors);
             }
             if args.is_empty() && !is_variant && !matches_free_func {
-                let is_zero_data_builtin = ZERO_DATA_BUILTINS.contains(&name.name.as_str());
+                let is_zero_data_builtin = ZERO_DATA_BUILTINS.contains(&name.name.as_str())
+                    || symbols.resolve_alias(&name.name) == "Unit";
                 let has_zero_arg_ctor = symbols
                     .methods
                     .get(&(name.name.clone(), "Self".to_string()))

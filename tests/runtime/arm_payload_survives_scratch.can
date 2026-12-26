@@ -1,7 +1,7 @@
 Bool -> Kept
-  Kept = Bool when At(List(Bool) & 1) = False & Second(Pair = (0 then 1)) = Int
-  Kept = False when At(List(Bool) & 1) = False
-  Kept = False when At(List(Bool) & 1) = False & Second(Pair = (0 then 1)) = Nothing
+  Kept = At(List(Bool) & 1) when At(List(Bool) & 1) = Bool & Second(Pair = (0 then 1)) = Int
+  Kept = False when At(List(Bool) & 1) = Bool & Second(Pair = (0 then 1)) = Nothing
+  Kept = False when At(List(Bool) & 1) = Nothing
 
 Counted = List(Int)
 FirstLine = Text
@@ -30,6 +30,6 @@ Pair -> Second
   Second = At(Pair & 2)
 
 Run -> 0 ! Output
-  ! new Output = old Output then FirstLine() then Halved(5.0) then Text(Kept = True)
+  ! new Output = old Output then FirstLine() then Halved(5.0) then Text(Kept(True))
 
 Second = Int | Nothing

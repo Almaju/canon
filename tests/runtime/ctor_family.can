@@ -11,4 +11,4 @@ Nothing -> Greeting
   Greeting = "hello"
 
 Run -> 0 ! Output
-  ! new Output = old Output then Greeting() then Greeting(7) then True then Greeting(7)
+  ! new Output = old Output then Greeting() then Greeting(7) then Greeting(True) then Greeting(7)

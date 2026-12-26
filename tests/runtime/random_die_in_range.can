@@ -1,2 +1,2 @@
 Run -> 0 ! Output & Random
-  ! new Output = old Output then (Remainder(Remainder(GetRandomU64 = Random & 6) + 6 & 6) + 1 >= 1)
+  ! new Output = old Output then (Remainder(Remainder(GetRandomU64(Random) & 6) + 6 & 6) + 1 >= 1)

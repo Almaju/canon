@@ -43,11 +43,11 @@ mod lexer;
 #[path = "src/parser/mod.rs"]
 mod parser;
 
-#[path = "src/synthesis/mod.rs"]
-mod synthesis;
 #[allow(dead_code)]
 #[path = "src/syntax/mod.rs"]
 mod syntax;
+#[path = "src/synthesis/mod.rs"]
+mod synthesis;
 
 use std::collections::BTreeMap;
 use std::env;
@@ -151,10 +151,14 @@ fn cores(pkg: &DiscoveredPackage) -> Vec<(String, String)> {
     let cores = trees.iter().map(|(file, text, tree)| {
         let own = file.rel_path.contains('@');
         let find = |name: &str| {
-            let import = tree.imports.iter().find(|i| i.names.iter().any(|(n, _)| n == name));
+            let import = tree
+                .imports
+                .iter()
+                .find(|i| i.names.iter().any(|(n, _)| n == name));
             let all = |seen: &dyn Fn(&str) -> bool| -> Vec<_> {
                 let seen = trees.iter().filter(|(other, ..)| seen(&other.rel_path));
-                seen.flat_map(|(.., tree)| syntax::declaring(tree, name)).collect()
+                seen.flat_map(|(.., tree)| syntax::declaring(tree, name))
+                    .collect()
             };
             match import {
                 Some(import) => all(&|other| syntax::is_module(other, &import.path)),

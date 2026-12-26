@@ -7,7 +7,14 @@ Number = Words
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Text(Counted(Tokens = Cons(Head = "a" & Tokens = Cons(Head = "b" & Tokens = Nil))))
+        then Text(
+               Counted(
+                 Tokens = Cons(
+                   Head = Name(Words("a"))
+                   & Tokens = Cons(Head = Number(Words("b")) & Tokens = Nil)
+                 )
+               )
+             )
 
 Tail = Tokens
 Token = Name | Number

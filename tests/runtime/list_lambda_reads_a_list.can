@@ -10,7 +10,6 @@ Shown = Nothing
 Steps = List(Int)
 
 Steps -> Shown ! Output
-  ! Nothing
   ! new Output
     = old Output
         then Folded(

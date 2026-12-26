@@ -1,4 +1,4 @@
 Name = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then Text("a" = "a") then Text(List("a") = List("b"))
+  ! new Output = old Output then Text(Name("a") = "a") then Text(List(Name("a")) = List("b"))

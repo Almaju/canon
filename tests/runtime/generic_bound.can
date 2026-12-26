@@ -8,6 +8,6 @@ Bag(T) -> Shown(T) where Order(T)
 One(T) = T
 
 Run -> 0 ! Output
-  ! new Output = old Output then Shown(Bag = 1)
+  ! new Output = old Output then Shown(Bag = One(1))
 
 Shown(T) = Text

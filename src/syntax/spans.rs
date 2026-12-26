@@ -123,9 +123,9 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
     };
     match of {
         Expr::Ident(ident) => see(&mut ident.span),
-        Expr::StringLit { span, .. }
-        | Expr::IntLit { span, .. }
-        | Expr::FloatLit { span, .. } => see(span),
+        Expr::StringLit { span, .. } | Expr::IntLit { span, .. } | Expr::FloatLit { span, .. } => {
+            see(span)
+        }
         Expr::Constructor {
             name,
             type_args,

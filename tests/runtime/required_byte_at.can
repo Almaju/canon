@@ -1,18 +1,14 @@
 First = Byte
-FirstLine = Text
-
-Nothing -> FirstLine
-  FirstLine = "{First}" when First("A") = First
-  FirstLine = Text when First("A") = Text
-
-Nothing -> SecondLine
-  SecondLine = "{First}" when First("") = First
-  SecondLine = Text when First("") = Text
+Line = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then FirstLine() then SecondLine()
+  ! new Output = old Output then Line(Word = "A") then Line(Word = "")
 
-SecondLine = Text
+Word = Text
 
-Text -> First | Text
-  First = First(Required(ByteAt(Text & 1) & "empty"))
+Word -> First | Text
+  First = Required(ByteAt(Word & 1) & "empty")
+
+Word -> Line
+  Line = "{Int(First)}" when First(Word) = First
+  Line = Text when First(Word) = Text

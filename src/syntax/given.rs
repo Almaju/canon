@@ -3,6 +3,7 @@
 
 use super::core::written;
 use super::tree::*;
+use super::types::Ty;
 use crate::ast::{self, Param, TypeExpr};
 use crate::error::Span;
 
@@ -11,7 +12,11 @@ pub fn declared(items: &[ast::Item]) -> Vec<Item> {
     let each = items.iter().filter_map(|item| match item {
         ast::Item::TypeDef(t) => Some(Item::Type(Type {
             name: written(&t.name.name).to_string(),
-            params: t.generic_params.iter().map(|g| g.name.name.clone()).collect(),
+            params: t
+                .generic_params
+                .iter()
+                .map(|g| g.name.name.clone())
+                .collect(),
             body: node(&t.body, true),
             cond: None,
             span: t.span,
@@ -19,7 +24,9 @@ pub fn declared(items: &[ast::Item]) -> Vec<Item> {
         ast::Item::Function(f) if f.sides().is_some() => None,
         ast::Item::Function(f) => Some(Item::Passage(header(f))),
     });
-    each.collect()
+    let mut items: Vec<Item> = each.collect();
+    operate(&mut items, |p| p.operation.is_some());
+    items
 }
 
 fn new(kind: Kind) -> Node {
@@ -71,6 +78,7 @@ fn header(f: &ast::FunctionDef) -> Passage {
             when: None,
             span: f.span,
         }],
+        operation: (!f.anonymous && !ast::is_type_name(&f.name.name)).then_some(Ty::Unknown),
         span: f.span,
     }
 }

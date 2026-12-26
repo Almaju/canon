@@ -23,7 +23,9 @@ Run -> 0 ! Output
                  )
                )
              )
-        then Folded((5 then 6) & Digits = List(7) & (Digits & Int -> Digits = Digits then Int))
+        then Words(
+               Folded((5 then 6) & Digits = List(7) & (Digits & Int -> Digits = Digits then Int))
+             )
 
 Seed = Int
 

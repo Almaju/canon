@@ -32,5 +32,5 @@ Run -> 0 ! Output
 Sack = Hollow | Knot
 
 Sack -> List(Bead)
-  List = Bead(Knot) then More(Knot) when Sack = Knot
+  List = Bead(Knot) then List(More(Knot)) when Sack = Knot
   List = List() when Sack = Hollow

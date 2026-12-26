@@ -17,7 +17,6 @@ Shown = Nothing
 Threshold = Int
 
 Threshold -> Shown ! Output
-  ! Nothing
   ! new Output
     = old Output
         then Length(List(Keep = (Int -> Bool = Int > Threshold) & (1 then 5 then 3 then 8)))

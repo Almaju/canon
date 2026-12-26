@@ -3,12 +3,12 @@ Index = Int
 
 Index & Outcome -> Passed
   Passed = Outcome(Broken) when Outcome = Broken
-  Passed = Outcome(Made + Index) when Outcome = Made
+  Passed = Outcome(Made(Made + Index)) when Outcome = Made
 
 Made = Int
 Outcome = Broken | Made
 Passed = Outcome
 
 Run -> 0 ! Output
-  ! new Output = old Output then Broken when Passed(Index = 1 & Outcome = "nope") = Broken
-  ! new Output = old Output then Text(Made) when Passed(Index = 1 & Outcome = "nope") = Made
+  ! new Output = old Output then Broken when Passed(Index = 1 & Outcome = Broken("nope")) = Broken
+  ! new Output = old Output then Text(Made) when Passed(Index = 1 & Outcome = Broken("nope")) = Made

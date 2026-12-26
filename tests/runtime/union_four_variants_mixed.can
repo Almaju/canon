@@ -20,18 +20,16 @@ Nothing -> MadeRatio
 Ratio = Float
 
 Run -> 0 ! Output
-  ! Shown(MadeCount())
-  ! Shown(MadeEmpty())
-  ! Shown(MadeName())
-  ! Shown(MadeRatio())
+  ! new Output
+    = old Output
+        then Shown(MadeCount())
+        then Shown(MadeEmpty())
+        then Shown(MadeName())
+        then Shown(MadeRatio())
 
 Shape = Count | Empty | Name | Ratio
 
 Shape -> Shown ! Output
-  ! Nothing when Shape = Count
-  ! Nothing when Shape = Empty
-  ! Nothing when Shape = Name
-  ! Nothing when Shape = Ratio
   ! new Output = old Output then "empty" when Shape = Empty
   ! new Output = old Output then Count when Shape = Count
   ! new Output = old Output then Name when Shape = Name

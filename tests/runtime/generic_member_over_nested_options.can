@@ -1,20 +1,17 @@
-Int 1 & Int 2 -> Same
-  Same = (Int 1 = Int 2)
+Alike = Bool
 
-Option(T) 1 & Option(T) 2 -> Same
-  Same = False when Option 1 = Nothing & Option 2 = T
-  Same = False when Option 1 = T & Option 2 = Nothing
-  Same = False when Option 1 = T & Option 2 = T & Required(Option 1 & "") = Text
-  Same = Same(Required & Option 2)
-    when Option 1 = T & Option 2 = T & Required(Option 1 & "") = Required
-  Same = True when Option 1 = Nothing & Option 2 = Nothing
+Int 1 & Int 2 -> Alike
+  Alike = (Int 1 = Int 2)
+
+Option(T) 1 & Option(T) 2 -> Alike
+  Alike = (Option 2 = Nothing) when Option 1 = Nothing
+  Alike = Alike(T & Required) when Option 1 = T & Required(Option 2 & "") = Required
+  Alike = False when Option 1 = T & Required(Option 2 & "") = Text
 
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Text(Same(1 & 1))
-        then Text(Same(1 & 2))
-        then Text(Same(1 & 1))
-        then Text(Same(1 & 1))
-
-Same = Bool
+        then Text(Alike(Option(1) & Option(1)))
+        then Text(Alike(Option(1) & Option(2)))
+        then Text(Alike(Option(3) & Option(3)))
+        then Text(Alike(1 & 1))

@@ -10,11 +10,11 @@ Int -> Second | Nothing
 
 Nothing -> FirstLine
   FirstLine = "none" when Second(5) = Nothing
-  FirstLine = Text when Second(5) = Text
+  FirstLine = Second when Second(5) = Second
 
 Nothing -> SecondLine
   SecondLine = "none" when Second(0) = Nothing
-  SecondLine = Text when Second(0) = Text
+  SecondLine = Second when Second(0) = Second
 
 Run -> 0 ! Output
   ! new Output = old Output then FirstLine() then SecondLine()

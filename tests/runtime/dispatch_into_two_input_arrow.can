@@ -8,6 +8,8 @@ Glued = Text
 Pieces = List(Text)
 
 Run -> 0 ! Output
-  ! new Output = old Output then (Text = Glued(Pieces = (Text then "b") & Glue = ","))
-    when "q" = Text
-  ! new Output = old Output then (Text = Glued(Pieces = List() & Glue = ",")) when "q" = Nothing
+  ! new Output = old Output then Glued(Glue = "," & Pieces("q"))
+
+Text -> Pieces
+  Pieces = List() when Text = ""
+  Pieces = Text then "b" when Text != ""

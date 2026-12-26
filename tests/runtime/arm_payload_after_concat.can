@@ -1,4 +1,10 @@
+Model = Text
+
 Run -> 0 ! Output
-  ! new Output = old Output then "err" when "model" = Nothing
-  ! new Output = old Output then "first: literal" then Text then "echo: {Text}:{Text}"
-    when "model" = Text
+  ! new Output = old Output then "err" when Model("model") = Nothing
+  ! new Output = old Output then "first: literal" then Model then "echo: {Model}:{Model}"
+    when Model("model") = Model
+
+Text -> Model | Nothing
+  Model = Text when Text != ""
+  Nothing when Text = ""

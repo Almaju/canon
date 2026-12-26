@@ -1,2 +1,2 @@
 Run -> 0 ! MonotonicClock & Output
-  ! new Output = old Output then Length(Parallel(Slept = 1 & Slept = 2))
+  ! new Output = old Output then Length(Parallel(Slept(Duration = 1) & Slept(Duration = 2)))

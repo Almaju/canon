@@ -1,24 +1,11 @@
-FirstLine = Text
-
-Nothing -> FirstLine
-  FirstLine = "equal" when Equal = Equal
-  FirstLine = "greater" when Equal = Greater
-  FirstLine = "less" when Equal = Less
-
-Nothing -> SecondLine
-  SecondLine = "equal" when Greater = Equal
-  SecondLine = "greater" when Greater = Greater
-  SecondLine = "less" when Greater = Less
-
-Nothing -> ThirdLine
-  ThirdLine = "equal" when Less = Equal
-  ThirdLine = "greater" when Less = Greater
-  ThirdLine = "less" when Less = Less
-
 Order = Equal | Greater | Less
 
-Run -> 0 ! Output
-  ! new Output = old Output then FirstLine() then SecondLine() then ThirdLine()
+Order -> Word
+  Word = "equal" when Order = Equal
+  Word = "greater" when Order = Greater
+  Word = "less" when Order = Less
 
-SecondLine = Text
-ThirdLine = Text
+Run -> 0 ! Output
+  ! new Output = old Output then Word(Equal) then Word(Greater) then Word(Less)
+
+Word = Text

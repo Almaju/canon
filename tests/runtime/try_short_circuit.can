@@ -10,9 +10,11 @@ Int -> Described | Text
   Described = "{Classified(Int)} indeed"
 
 Nothing -> FirstLine
+  FirstLine = Described when Described(3) = Described
   FirstLine = Text when Described(3) = Text
 
 Nothing -> SecondLine
+  SecondLine = Described when Described(0) = Described
   SecondLine = Text when Described(0) = Text
 
 Run -> 0 ! Output

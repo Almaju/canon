@@ -1,17 +1,18 @@
-Mark = Blank | O | X
+Mark = Blank | Cross | Nought
 
 Mark -> Name
   Name = "blank" when Mark = Blank
-  Name = "o" when Mark = O
-  Name = "x" when Mark = X
+  Name = "o" when Mark = Nought
+  Name = "x" when Mark = Cross
 
 Name = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then Name(Mark = O) then Name(Winner = O) then Name(Winner = X)
+  ! new Output
+    = old Output then Name(Mark = Nought) then Name(Winner = Nought) then Name(Winner = Cross)
 
-Winner = O | X
+Winner = Cross | Nought
 
 Winner -> Name
-  Name = "o" when Winner = O
-  Name = "x" when Winner = X
+  Name = "o" when Winner = Nought
+  Name = "x" when Winner = Cross

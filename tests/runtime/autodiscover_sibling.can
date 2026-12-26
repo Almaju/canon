@@ -1,4 +1,4 @@
 Greeting from imports
 
 Run -> 0 ! Output
-  ! new Output = old Output then "hello autodiscovery"
+  ! new Output = old Output then Greeting("hello autodiscovery")

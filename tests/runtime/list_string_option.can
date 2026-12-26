@@ -1,6 +1,6 @@
 Listed = Text
 
-Output -> Listed | Nothing
+Nothing -> Listed | Nothing ! Output
   ! Listed = "done"
   ! new Output
     = old Output
@@ -10,5 +10,5 @@ Output -> Listed | Nothing
         then At((11 then 22) & 2)
 
 Run -> 0 ! Output
-  ! new Output = old Output then "none" when Listed(Output) = Nothing
-  ! new Output = old Output then Text when Listed(Output) = Text
+  ! new Output = old Output then "none" when Listed() = Nothing
+  ! new Output = old Output then Listed when Listed() = Listed

@@ -4,4 +4,4 @@ Id -> Mention
 Mention = Text
 
 Nothing -> Mention
-  Mention = "ada"
+  Mention = Mention(Id = "ada")

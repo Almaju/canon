@@ -1,4 +1,6 @@
 Run -> 0 ! Output
-  ! Printed(Stream = ("ab" then "c" then "\n"))
-  ! Printed(Stream = List())
-  ! new Output = old Output then "after"
+  ! new Output
+    = old Output
+        then Printed(Stream = ("ab" then "c" then "\n"))
+        then Printed(Stream = List())
+        then "after"

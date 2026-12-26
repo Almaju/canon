@@ -1,8 +1,9 @@
-FirstLine = Text
-
-Nothing -> FirstLine
-  FirstLine = "absent" when 7 = Nothing
-  FirstLine = "present" when 7 = Int
+Int -> Seven | Nothing
+  Nothing when Int != 7
+  Seven = Int when Int = 7
 
 Run -> 0 ! Output
-  ! new Output = old Output then Int("42") then FirstLine()
+  ! new Output = old Output then Int("42") then "absent" when Seven(7) = Nothing
+  ! new Output = old Output then Int("42") then "present" when Seven(7) = Seven
+
+Seven = Int

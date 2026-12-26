@@ -1,70 +1,12 @@
-Actual(T) = T
-Equation(T) = Actual(T) & Expected(T)
-
-Equation(Int) -> Holds
-  Holds = (Actual(Equation) = Expected(Equation))
-
-Equation(List(T)) -> Holds
-  Holds = False
-    when Length(Actual(Equation)) = Length(Expected(Equation))
-      & Length(Actual(Equation)) != 0
-      & Holds(Equation(Actual = First(Actual(Equation)) & Expected = First(Expected(Equation))))
-          = False
-  Holds = False when Length(Actual(Equation)) != Length(Expected(Equation))
-  Holds = Holds(
-    Equation(Actual = Skipped(Actual(Equation) & 1) & Expected = Skipped(Expected(Equation) & 1))
-  )
-    when Length(Actual(Equation)) = Length(Expected(Equation))
-      & Length(Actual(Equation)) != 0
-      & Holds(Equation(Actual = First(Actual(Equation)) & Expected = First(Expected(Equation))))
-          = True
-  Holds = True
-    when Length(Actual(Equation)) = Length(Expected(Equation)) & Length(Actual(Equation)) = 0
-
-Equation(MalformedInt) -> Holds
-  Holds = (Actual(Equation) = Expected(Equation))
-
-Equation(T | E) -> Holds
-  Holds = Holds(ErrAgainst(Actual = E & Expected(Equation))) when Actual(Equation) = E
-  Holds = Holds(OkAgainst(Actual = T & Expected(Equation))) when Actual(Equation) = T
-
-Equation(T | Nothing) -> Holds
-  Holds = False when Actual(Equation) = Nothing & Expected(Equation) = T
-  Holds = Holds(SomeAgainst(Actual = T & Expected(Equation))) when Actual(Equation) = T
-  Holds = True when Actual(Equation) = Nothing & Expected(Equation) = Nothing
-
-Equation(Text) -> Holds
-  Holds = (Actual(Equation) = Expected(Equation))
-
-ErrAgainst(T & E) = Actual(E) & Expected(T | E)
-
-ErrAgainst(T & E) -> Holds
-  Holds = False when Expected(ErrAgainst) = T
-  Holds = Holds(Equation(Actual(ErrAgainst) & Expected = E)) when Expected(ErrAgainst) = E
-
-Expected(T) = T
-Holds = Bool
-OkAgainst(T & E) = Actual(T) & Expected(T | E)
-
-OkAgainst(T & E) -> Holds
-  Holds = False when Expected(OkAgainst) = E
-  Holds = Holds(Equation(Actual(OkAgainst) & Expected = T)) when Expected(OkAgainst) = T
-
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Text(Holds(Equation(Actual = Int("12") & Expected = 12)))
-        then Text(Holds(Equation(Actual = Int("12") & Expected = 13)))
-        then Text(Holds(Equation(Actual = 1 & Expected = 1)))
-        then Text(Holds(Equation(Actual = 1 & Expected = 2)))
-        then Text(Holds(Equation(Actual = (1 then 2) & Expected = (1 then 2))))
-        then Text(Holds(Equation(Actual = (1 then 2) & Expected = (1 then 3))))
-        then Text(Holds(Equation(Actual = Int("x") & Expected = "expected `-` or `0` to `9` at 1")))
-        then Text(Holds(Equation(Actual = Int("x") & Expected = 1)))
-        then Text(Holds(Equation(Actual = (1 then Nothing) & Expected = (1 then Nothing))))
-
-SomeAgainst(T) = Actual(T) & Expected(T | Nothing)
-
-SomeAgainst(T) -> Holds
-  Holds = False when Expected(SomeAgainst) = Nothing
-  Holds = Holds(Equation(Actual(SomeAgainst) & Expected = T)) when Expected(SomeAgainst) = T
+        then Text(Int("12") = 12)
+        then Text(Int("12") = 13)
+        then Text(Option(1) = 1)
+        then Text(Option(1) = 2)
+        then Text((1 then 2) = (1 then 2))
+        then Text((1 then 2) = (1 then 3))
+        then Text(Int("x") = MalformedInt("expected `-` or `0` to `9` at 1"))
+        then Text(Int("x") = 1)
+        then Text((Option(1) then Nothing) = (Option(1) then Nothing))

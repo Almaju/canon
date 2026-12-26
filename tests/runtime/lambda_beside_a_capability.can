@@ -2,41 +2,24 @@ Attempt = (Nothing -> Int | Text)
 
 Attempt & Factor -> Attempted | Text ! MonotonicClock
   ! Attempted = Int * Factor when Attempt() = Int
-  ! Slept = 1 when Attempt() = Int
-  ! Slept = 1 when Attempt() = Text
+  ! Slept(Duration = 1) when Attempt() = Int
+  ! Slept(Duration = 1) when Attempt() = Text
   ! Text when Attempt() = Text
 
 Attempted = Int
 Factor = Int
 FirstLine = Text
 
-Nothing -> FirstLine
-  FirstLine = Text when Attempted(Factor = 3 & (Nothing -> Int | Text = 7)) = Text
-  FirstLine = Text(Attempted) when Attempted(Factor = 3 & (Nothing -> Int | Text = 7)) = Attempted
+Nothing -> FirstLine ! MonotonicClock
+  ! FirstLine = Text when Attempted(Factor = 3 & (Nothing -> Int | Text = 7)) = Text
+  ! FirstLine = Text(Attempted) when Attempted(Factor = 3 & (Nothing -> Int | Text = 7)) = Attempted
 
 Run -> 0 ! MonotonicClock & Output
-  ! Waited(Started = Mark(MonotonicClock))
-  ! new Output = old Output then FirstLine()
+  ! new Output = old Output then FirstLine() then Waited(Started = Mark(MonotonicClock))
 
 Started = Mark
 
 Started -> Waited ! MonotonicClock & Output
-  ! Nothing
-    when Attempted(
-      Factor = 4
-      & (Nothing -> Int | Text
-          ! Int = 5 when Mark(MonotonicClock) - Started >= 0
-          ! Text = "before it started" when Mark(MonotonicClock) - Started < 0
-        )
-    ) = Attempted
-  ! Nothing
-    when Attempted(
-      Factor = 4
-      & (Nothing -> Int | Text
-          ! Int = 5 when Mark(MonotonicClock) - Started >= 0
-          ! Text = "before it started" when Mark(MonotonicClock) - Started < 0
-        )
-    ) = Text
   ! new Output = old Output then Text
     when Attempted(
       Factor = 4

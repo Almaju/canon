@@ -3,10 +3,10 @@ FirstLine = Text
 
 Nothing -> FirstLine
   FirstLine = "err" when Doubled("21") = MalformedInt
-  FirstLine = "{Int}" when Doubled("21") = Int
+  FirstLine = "{Doubled}" when Doubled("21") = Doubled
 
 Nothing -> SecondLine
-  SecondLine = "{Int}" when Doubled("x") = Int
+  SecondLine = "{Doubled}" when Doubled("x") = Doubled
   SecondLine = MalformedInt when Doubled("x") = MalformedInt
 
 Run -> 0 ! Output

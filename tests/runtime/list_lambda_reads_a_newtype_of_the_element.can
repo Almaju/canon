@@ -6,7 +6,6 @@ Shown = Nothing
 Word = Int
 
 Word -> Shown ! Output
-  ! Nothing
   ! new Output
     = old Output
         then Folded(

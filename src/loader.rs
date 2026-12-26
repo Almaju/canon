@@ -2338,10 +2338,17 @@ fn bundled_decl_matches(
         .map(resolve)
         .filter(|(_, f)| in_binding_tree(f.path) == referrer_is_bindgen)
         .collect();
-    if !tier.is_empty() {
-        return tier;
+    // A tier whose passages only answer `name` leaves its type to the other.
+    let has_type = |(_, f): &(_, &'static BundledFile)| {
+        let tree = bundled_tree(f);
+        let mut items = tree.items.iter();
+        items.any(|i| matches!(i, SyntaxItem::Type(t) if crate::syntax::core_name(&t.name) == name))
+    };
+    let all: Vec<_> = hits.iter().map(resolve).collect();
+    match tier.is_empty() || !tier.iter().any(has_type) && all.iter().any(has_type) {
+        true => all,
+        false => tier,
     }
-    hits.iter().map(resolve).collect()
 }
 
 /// Mark the types that stand for the functions `source` declares. One
@@ -3160,16 +3167,45 @@ impl LoadCtx {
     /// A passage may stand beside any of the types it starts from.
     fn declaring(&mut self, name: &str, file: &File, dir: &Path, home: &Home) -> Vec<SyntaxItem> {
         let core = crate::syntax::core_name(name);
-        let import = file.imports.iter().find(|i| i.names.iter().any(|(n, _)| n == name));
+        let import = file
+            .imports
+            .iter()
+            .find(|i| i.names.iter().any(|(n, _)| n == name));
         let mut found = match import {
-            Some(import) => self.module_declarers(&core, &import.path, home).unwrap_or_default(),
+            Some(import) => self
+                .module_declarers(&core, &import.path, home)
+                .unwrap_or_default(),
             None => implicit_candidates(&core, dir),
         };
+        let named = found.len();
         found.extend(self.declarers(&core).unwrap_or_default());
+        let is_type = |item: &SyntaxItem| matches!(item, SyntaxItem::Type(_));
+        // Programs side by side in a folder do not see each other's.
+        let is_package = dir.iter().any(|s| s == "src") || !matches!(home.origin, Origin::Local);
+        let beside = |found: &Found, item: &SyntaxItem| match (found, item) {
+            (Found::Local(path), SyntaxItem::Passage(p)) if !is_package => {
+                let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+                { p.inputs.iter() }.any(|i| i.head().is_some_and(|h| kebab_case(h) == *stem))
+            }
+            (Found::Local(_), _) => is_package,
+            _ => true,
+        };
         let mut seen: HashSet<String> = HashSet::new();
-        found.retain(|f| seen.insert(f.label()));
-        let trees = found.iter().filter_map(tree_of);
-        trees.flat_map(|tree| crate::syntax::declaring(&tree, name)).collect()
+        let mut own = { crate::syntax::declaring(file, name).iter() }.any(is_type);
+        let mut out = Vec::new();
+        for (i, found) in found.iter().enumerate() {
+            let is_prelude = matches!(found, Found::Bundled(..));
+            // A type of the package takes the place of the prelude's.
+            if !seen.insert(found.label()) || own && is_prelude && home.origin == Origin::Local {
+                continue;
+            }
+            let Some(tree) = tree_of(found) else { continue };
+            let mut items = crate::syntax::declaring(&tree, name);
+            items.retain(|item| i < named || beside(found, item));
+            own |= !is_prelude && items.iter().any(is_type);
+            out.extend(items);
+        }
+        out
     }
 
     /// A file with the bodies its laws ask for, a text of its own that

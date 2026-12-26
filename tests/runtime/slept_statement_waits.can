@@ -5,5 +5,5 @@ Started = Mark
 
 Started -> Bool ! MonotonicClock
   ! Bool = (Mark(MonotonicClock) - Started >= 20000000)
-  ! Slept = 10000000
-  ! Slept = Started - Started + 10000000
+  ! Slept(Duration = 10000000)
+  ! Slept(Duration = Started - Started + 10000000)

@@ -6,11 +6,11 @@ Int -> Picked | Nothing
 
 Nothing -> FirstLine
   FirstLine = "none" when Picked(1) = Nothing
-  FirstLine = Text when Picked(1) = Text
+  FirstLine = Picked when Picked(1) = Picked
 
 Nothing -> SecondLine
   SecondLine = "none" when Picked(0) = Nothing
-  SecondLine = Text when Picked(0) = Text
+  SecondLine = Picked when Picked(0) = Picked
 
 Picked = Text
 

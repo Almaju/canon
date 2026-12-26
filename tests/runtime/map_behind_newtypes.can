@@ -1,7 +1,7 @@
 Entity = Int
 
 Entity -> Positions
-  Positions = Inserted(Key = Entity & Positions = Map(Int & Int)() & Value = 2 + 1)
+  Positions = Inserted(Key = Entity & Positions = Map(Int & Int)() & Value = Speed(2) + 1)
 
 FirstLine = Text
 Names = Map(Entity & Text)
@@ -19,8 +19,8 @@ Run -> 0 ! Output
         then Json(
                Values(
                  Inserted(
-                   Key = 1
-                   & Inserted(Key = 2 & Names = Map(Entity & Text)() & Value = "b")
+                   Key = Entity(1)
+                   & Inserted(Key = Entity(2) & Names = Map(Entity & Text)() & Value = "b")
                    & Value = "a"
                  )
                )

@@ -1,7 +1,6 @@
 Limit = Int
 
 Limit -> Shown ! Output
-  ! Nothing
   ! new Output
     = old Output
         then Folded(

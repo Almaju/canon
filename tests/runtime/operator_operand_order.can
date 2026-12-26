@@ -11,5 +11,5 @@ Run -> 0 ! Output
         then Text("a" > "b")
         then Text("b" > "a")
         then Text(1.5 > 0.5)
-        then Text(True = True & False = True)
-        then Text(False = True | True = True)
+        then Text(Both(True & False))
+        then Text(Either(False & True))

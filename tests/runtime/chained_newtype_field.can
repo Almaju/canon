@@ -3,8 +3,9 @@ Head = Token
 Number = Words
 
 Run -> 0 ! Output
-  ! new Output = old Output then "none" when Cons(Head = "hi" & Tokens = Nil) = Nil
-  ! new Output = old Output then Head(Cons) when Cons(Head = "hi" & Tokens = Nil) = Cons
+  ! new Output = old Output then "none" when Tokens = Nil
+  ! new Output = old Output then Head(Cons) when Tokens = Cons
+  Tokens = Cons(Head = Words("hi") & Tokens = Nil)
 
 Tail = Tokens
 Token = Number

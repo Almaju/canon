@@ -1,7 +1,6 @@
 High = Int
 
 High & Low & Name -> Shown ! Output
-  ! Nothing
   ! new Output
     = old Output
         then "kept {

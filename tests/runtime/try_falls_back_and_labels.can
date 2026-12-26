@@ -16,7 +16,7 @@ Run -> 0 ! Output
     = old Output then Length(Names("[\"a\",\"b\"]")) then Length(Names("nope")) then FirstLine()
 
 Text -> First | NoName
-  First = First(Required(ByteAt(Text & 1) & "empty"))
+  First = Required(ByteAt(Text & 1) & "empty")
 
 Text -> Names
   Names = Names(Json(Text))

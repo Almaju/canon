@@ -1,3 +1,9 @@
 Run -> 0 ! Output
-  ! new Output = old Output then "err" when "worked" = Nothing
-  ! new Output = old Output then Text when "worked" = Text
+  ! new Output = old Output then "err" when Work("worked") = Refused
+  ! new Output = old Output then Work when Work("worked") = Work
+
+Text -> Work | Refused
+  Refused when Text = ""
+  Work = Text when Text != ""
+
+Work = Text

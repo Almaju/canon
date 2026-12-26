@@ -1,12 +1,12 @@
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Json(List((List(1) then (2 then 3)) & (List(Int) -> Int = Length(List))))
+        then Json(List((List(List(1)) then List(2 then 3)) & (List(Int) -> Int = Length(List))))
         then Json(
                Required(
                  At(
                    List(
-                     (List(1) then (2 then 3))
+                     (List(List(1)) then List(2 then 3))
                      & (List(Int) -> List(Int)
                          List = List then 9
                        )
@@ -17,6 +17,9 @@ Run -> 0 ! Output
                )
              )
         then Length(
-               Filtered((List(1) then (2 then 3)) & Test = (List(Int) -> Bool = Length(List) > 1))
+               Filtered(
+                 (List(List(1)) then List(2 then 3))
+                 & Test = (List(Int) -> Bool = Length(List) > 1)
+               )
              )
-        then Json(Required(At(Reversed(List(1) then (2 then 3)) & 1) & "none"))
+        then Json(Required(At(Reversed(List(List(1)) then List(2 then 3)) & 1) & "none"))

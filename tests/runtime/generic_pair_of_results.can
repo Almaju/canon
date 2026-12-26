@@ -1,6 +1,6 @@
 Expected(T) = T
 
-Expected(T | E) & Result(T & E) -> Matches
+Expected(Result(T & E)) & Result(T & E) -> Matches
   Matches = False when Result = E & Expected = T
   Matches = False when Result = T & Expected = E
   Matches = True when Result = E & Expected = E

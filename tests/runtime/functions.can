@@ -18,26 +18,26 @@ Name & Ticket -> Shown
 Priority = Int
 
 Run -> 0 ! Output
-  ! List(
-    Reversed(
-      Sorted(
-        Ticket(Name = "A" & Priority = 2)
-          then Ticket(Name = "B" & Priority = 1)
-          then Ticket(Name = "C" & Priority = 2)
-      )
-    )
-    & (Ticket -> Nothing
-        ! new Output = old Output then Shown(Name = "#" & Ticket)
-      )
-  )
-  ! List(
-    Turned(Taken(Sorted(5 then 3 then 9 then 1 then 4) & 3))
-    & (Int -> Nothing
-        ! new Output = old Output then Double(Int)
-      )
-  )
   ! new Output
     = old Output
+        then List(
+               Turned(Taken(Sorted(5 then 3 then 9 then 1 then 4) & 3))
+               & (Int -> Nothing
+                   ! new Output = old Output then Double(Int)
+                 )
+             )
+        then List(
+               Reversed(
+                 Sorted(
+                   Ticket(Name = "A" & Priority = 2)
+                     then Ticket(Name = "B" & Priority = 1)
+                     then Ticket(Name = "C" & Priority = 2)
+                 )
+               )
+               & (Ticket -> Nothing
+                   ! new Output = old Output then Shown(Name = "#" & Ticket)
+                 )
+             )
         then Large(Square(Name = "S" & Side = 3))
         then Large(Ticket(Name = "T" & Priority = 2))
 
@@ -60,6 +60,6 @@ Ticket -> Size
   Size = Priority(Ticket)
 
 Ticket 1 & Ticket 2 -> Order
-  Order(Name(Ticket) 1 & Priority(Ticket) 2) = Order(Priority(Name(Ticket) 1) & Priority(Ticket) 2)
+  Order = Order(Priority(Ticket 1) & Priority(Ticket 2))
 
 Turned(T) = List(T)

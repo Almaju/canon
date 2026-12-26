@@ -1,27 +1,25 @@
-Doc = Text
-
-Result -> Shown ! Output
-  ! Nothing when Result = Json
-  ! Nothing when Result = MalformedJson
-  ! new Output = old Output then "FAIL" when Result = MalformedJson
-  ! new Output = old Output then "OK" when Result = Json
-
 Run -> 0 ! Output
-  ! Shown = Json("  true  ")
-  ! Shown = Json("-3.14e2")
-  ! Shown = Json("42")
-  ! Shown = Json("\"hello\"")
-  ! Shown = Json("false")
-  ! Shown = Json("garbage")
-  ! Shown = Json("null")
-  ! Shown = Json("true junk")
-  ! Shown = Json("true")
-  ! Shown = Json("{{bad}}")
-  ! Shown = Json(Doc = "[1, 2, 3]")
-  ! Shown = Json(Doc = "[1, 2,]")
-  ! Shown = Json(Doc = "[]")
-  ! Shown = Json(Doc = "{{\"a\": 1, \"b\": [true, false, null]}}")
-  ! Shown = Json(Doc = "{{\"nested\": {{\"deep\": [1, [2, [3]]]}}}}")
-  ! Shown = Json(Doc = "{{}}")
+  ! new Output
+    = old Output
+        then Seen("true")
+        then Seen("false")
+        then Seen("null")
+        then Seen("42")
+        then Seen("-3.14e2")
+        then Seen("\"hello\"")
+        then Seen("[1, 2, 3]")
+        then Seen("[]")
+        then Seen("{{}}")
+        then Seen("{{\"a\": 1, \"b\": [true, false, null]}}")
+        then Seen("{{\"nested\": {{\"deep\": [1, [2, [3]]]}}}}")
+        then Seen("  true  ")
+        then Seen("garbage")
+        then Seen("{{bad}}")
+        then Seen("[1, 2,]")
+        then Seen("true junk")
 
-Shown = Nothing
+Seen = Text
+
+Text -> Seen
+  Seen = "FAIL" when Json(Text) = MalformedJson
+  Seen = "OK" when Json(Text) = Json

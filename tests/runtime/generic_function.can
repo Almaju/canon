@@ -1,7 +1,7 @@
+Echo(T) = T
+
 Run -> 0 ! Output
-  ! new Output = old Output then Text(Same(7)) then Same("echo")
+  ! new Output = old Output then Text(Echo(7)) then Echo("echo")
 
-Same(T) = T
-
-T -> Same(T)
-  Same = T
+T -> Echo(T)
+  Echo = T

@@ -1,4 +1,8 @@
 Ext = Text
+
+Ext -> Said
+  Said = Ext
+
 Floored = Int
 Name = Text
 
@@ -7,8 +11,9 @@ Name -> Ext ! Output
   ! new Output = old Output then "constructed"
 
 Run -> 0 ! Output
-  ! new Output = old Output then Ext(Name = "x") then Floored(Shift = 3) then Floored(Shift = 4)
+  ! new Output = old Output then Said(Ext = "x") then Floored(Shift = 3) then Floored(Shift = 4)
 
+Said = Text
 Shift = Int
 
 Shift -> Floored

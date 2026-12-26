@@ -1,4 +1,4 @@
 Box(T) = T
 
 Run -> 0 ! Output
-  ! new Output = old Output then Text(Box = 42) then "generic"
+  ! new Output = old Output then Text(Box = 42) then Box("generic")

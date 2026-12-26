@@ -1,6 +1,7 @@
 Row = List(Tree)
 
 Run -> 0 ! Output
-  ! new Output = old Output then Length(List(List(List()) & (Tree -> Row = Tree then Tree)))
+  ! new Output
+    = old Output then Length(List(List(List()) & (Tree -> Row = List(Tree) then List(Tree))))
 
 Tree = List(Tree)

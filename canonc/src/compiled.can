@@ -72,6 +72,8 @@ Converter = Option<Call>
 
 Dated = Code
 
+Dealt = String
+
 Delivered = Compiled
 
 Drawn = Code
@@ -248,11 +250,11 @@ Tested = Code
 
 Tried = Compiled
 
+Uncased = Compiled
+
 Underlying = String
 
 Uniform = Named
-
-Unioned = Failure + Lowerings
 
 Catalog * Gathered * Inputs * Items * Named * Strict => Accepts {
     Inputs -> at(Gathered) -> (
@@ -1487,35 +1489,14 @@ Operand * Scope => Compiled {
                                 ) -> (
                                 * None {
                                     Scope.Items
-                                        -> Owner(
-                                            Scope.Catalog
-                                            * Call.Type.Named
-                                            * Scope.Catalog.Roster
-                                                -> Seating(Call.Type.Named -> Stem -> Key)
-                                        ) -> (
-                                        * None {
-                                            Scope.Items
-                                                -> Rooted(Scope.Catalog * Call.Type.Named)
-                                                -> eq("Unit") -> (
-                                                * False {
-                                                    Failure(`no {Call.Type.Named} takes no input`)
-                                                        -> Compiled
-                                                }
-                                                * True {
-                                                    List()
-                                                        -> Code
-                                                        -> Lowered(Scope.Locals * Call.Type.Named)
-                                                        -> Compiled
-                                                }
-                                            )
-                                        }
-                                        * Some<Typedef> {
-                                            Typedef.Shape -> (
-                                                * Factors => Tag { 0 }
-                                                * Variants => Tag {
-                                                    Variants -> Tag(Gathered(1) * Call.Type.Named)
-                                                }
-                                            ) -> Celled(Scope.Params) -> Code -> Lowered(Scope.Locals * Typedef -> Owned(Scope)) -> Compiled
+                                        -> Rooted(Scope.Catalog * Call.Type.Named)
+                                        -> eq("Unit") -> (
+                                        * False { Call.Type.Named -> Uncased(Scope) -> Compiled }
+                                        * True {
+                                            List()
+                                                -> Code
+                                                -> Lowered(Scope.Locals * Call.Type.Named)
+                                                -> Compiled
                                         }
                                     )
                                 }
@@ -1647,7 +1628,7 @@ Operand * Scope => Compiled {
 }
 
 Arms * Code * Named * Scope => Compiled {
-    Scope.Items -> Rooted(Scope.Catalog * Named) -> (
+    Scope.Items -> Rooted(Scope.Catalog * Named) -> Dealt(Arms * Named) -> (
         * "Bool" {
             Arms -> Branched(Gathered(1) * Scope * Local(0) -> Binding(Named("Bool"))) -> (
                 * Failure { Failure -> Compiled }
@@ -2550,7 +2531,7 @@ Arguments * Code * Named * Scope * Type => Constructed {
     )
 }
 
-Unwrapped = Bool
+Unioned = Failure + Lowerings
 
 Arguments * Type => Converter {
     Arguments
@@ -2577,6 +2558,18 @@ Scope => Dated {
         -> joined(List(53 * 2 * 16 * 55 * 3 * 0 * 32))
         -> joined(Scope.Params -> sum(Scope.Locals -> length) -> Leb)
         -> Dated
+}
+
+Arms * Named * Rooted => Dealt {
+    Arms -> first -> (
+        * None { Rooted }
+        * Some<Arm> {
+            Arm.Patterns -> Caught -> eq(Named -> Stem) -> (
+                * False { Rooted }
+                * True { "Whole" }
+            )
+        }
+    )
 }
 
 Lowered * Scope => Delivered {
@@ -3756,6 +3749,16 @@ Scope * Typedef => Owned {
     )
 }
 
+Unwrapped = Bool
+
+Valtypes = List<Int>
+
+Waitables = Code
+
+Wrapped = Compiled
+
+Written = Code
+
 Catalog * Items * Named * Seating => Owner {
     Seating -> first -> (
         * None {
@@ -3804,16 +3807,6 @@ Catalog * Items * Named * Seating => Owner {
         }
     )
 }
-
-Valtypes = List<Int>
-
-Waitables = Code
-
-Wrapped = Compiled
-
-Written = Code
-
-Yields = Named
 
 Scope * Type => Payload {
     Type.Named -> (
@@ -4648,6 +4641,19 @@ Code * Named * Scope => Tried {
     )
 }
 
+Named * Scope => Uncased {
+    Scope.Items
+        -> Owner(Scope.Catalog * Named * Scope.Catalog.Roster -> Seating(Named -> Stem -> Key)) -> (
+        * None { Failure(`no {Named} takes no input`) -> Compiled -> Uncased }
+        * Some<Typedef> {
+            Typedef.Shape -> (
+                * Factors => Tag { 0 }
+                * Variants => Tag { Variants -> Tag(Gathered(1) * Named) }
+            ) -> Celled(Scope.Params) -> Code -> Lowered(Scope.Locals * Typedef -> Owned(Scope)) -> Compiled -> Uncased
+        }
+    )
+}
+
 Catalog * Items * Named => Underlying {
     Named
         -> Stem
@@ -4828,6 +4834,8 @@ Code * Named * Scope * Type => Wrapped {
         )
         -> Compiled
 }
+
+Yields = Named
 
 Binding * Catalog * Items * Local * Offset => Written {
     Items -> Valtypes(Catalog * Binding.Named) -> first -> (

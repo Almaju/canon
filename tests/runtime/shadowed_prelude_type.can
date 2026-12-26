@@ -3,4 +3,4 @@ Pairs from shadowed
 Key = Int
 
 Run -> 0 ! Output
-  ! new Output = old Output then 7 + 1 then Pairs
+  ! new Output = old Output then Key(7) + 1 then Pairs()

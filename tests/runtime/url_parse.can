@@ -1,15 +1,15 @@
 Reported = Nothing
 
 Run -> 0 ! Output
-  ! Reported("ftp://example.com")
-  ! Reported("http://")
-  ! Reported("http:///path")
-  ! Reported("http://example.com/path")
-  ! Reported("https://example.com")
-  ! Reported("https://x")
+  ! new Output
+    = old Output
+        then Reported("http://example.com/path")
+        then Reported("https://example.com")
+        then Reported("ftp://example.com")
+        then Reported("http://")
+        then Reported("http:///path")
+        then Reported("https://x")
 
 Text -> Reported ! Output
-  ! Nothing when Url(Text) = InvalidUrl
-  ! Nothing when Url(Text) = Url
   ! new Output = old Output then InvalidUrl when Url(Text) = InvalidUrl
   ! new Output = old Output then Url when Url(Text) = Url

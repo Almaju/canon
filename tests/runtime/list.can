@@ -1,19 +1,15 @@
-FirstLine = Text
+Kept = List(Int)
 
-Nothing -> FirstLine
-  FirstLine = "empty" when First(7 then 8 then 9) = Nothing
-  FirstLine = "non-empty" when First(7 then 8 then 9) = Int
+Kept -> Peek
+  Peek = "empty" when First(Kept) = Nothing
+  Peek = "non-empty" when First(Kept) = Int
 
-Nothing -> SecondLine
-  SecondLine = "empty" when First(List()) = Nothing
-  SecondLine = "non-empty" when First(List()) = Int
+Peek = Text
 
 Run -> 0 ! Output
   ! new Output
     = old Output
         then Length(1 then 2 then 3)
         then Length(List((10 then 20 then 30) & (Int -> Int = Int * 2)))
-        then FirstLine()
-        then SecondLine()
-
-SecondLine = Text
+        then Peek(Kept = (7 then 8 then 9))
+        then Peek(Kept = List())

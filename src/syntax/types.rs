@@ -69,6 +69,8 @@ pub struct Taken {
     /// For each input, the value that fills it and how.
     pub fills: Vec<(usize, Fit)>,
     pub answers: Vec<Ty>,
+    /// What each input is, the letters told.
+    pub inputs: Vec<Ty>,
 }
 
 /// How far the values are, which one fills each input, and what the
@@ -216,6 +218,7 @@ impl<'a> Env<'a> {
         }
         match (&name[..], &args[..]) {
             ("Byte", _) => return Some(named("Int")),
+            ("False" | "True", _) => return Some(named("Bool")),
             ("Option", [of]) => return Some(Ty::Or(vec![of.clone(), Ty::Nothing])),
             _ => {}
         }
@@ -269,6 +272,13 @@ impl<'a> Env<'a> {
         }
     }
 
+    /// The type of the items where some are `Nothing`.
+    pub fn mixed(&self, items: &[Ty]) -> Option<Ty> {
+        let one = items.iter().find(|item| **item != Ty::Nothing)?;
+        let is_mixed = items.contains(&Ty::Nothing) && self.item(one).is_none();
+        is_mixed.then(|| Ty::Or(vec![one.asked().clone(), Ty::Nothing]))
+    }
+
     /// The parts of a type that puts several together.
     pub fn parts(&self, of: &Ty) -> Vec<Ty> {
         match self.root(of) {
@@ -295,12 +305,18 @@ impl<'a> Env<'a> {
         if let Some(far) = self.widens(value, wanted, vars) {
             return Some((far, Fit::Whole));
         }
+        let root = self.root(wanted);
         if let Ty::Or(answers) = value {
+            if matches!(root, Ty::Or(_)) {
+                if let Some(far) = self.widens(value, &root, vars) {
+                    let is_name = matches!(wanted.head(), Some("Option" | "Result"));
+                    return Some((far, if is_name { Fit::Whole } else { Fit::Called }));
+                }
+            }
             if let Some(far) = self.widens(&answers[0], wanted, vars) {
                 return Some((20 + far, Fit::Climbs));
             }
         }
-        let root = self.root(wanted);
         if root != *wanted {
             let far = self.widens(value, &root, vars)?;
             return Some((100 + far, Fit::Called));
@@ -354,6 +370,17 @@ impl<'a> Env<'a> {
                 return Some(far as u32 + more);
             }
         }
+        // What may be missing goes where it is expected under a name.
+        if let (Ty::Or(a), Ty::Or(b)) = (self.root(value), self.root(wanted)) {
+            if a.len() == b.len() {
+                let mut told = vars.clone();
+                let fits = a.iter().zip(&b).map(|(a, b)| self.widens(a, b, &mut told));
+                if let Some(far) = fits.sum::<Option<u32>>() {
+                    *vars = told;
+                    return Some(1 + far);
+                }
+            }
+        }
         // A case goes where its choice is expected.
         let options = match self.root(wanted) {
             Ty::Or(options) | Ty::Choice(options) if !options.contains(wanted) => options,
@@ -369,6 +396,14 @@ impl<'a> Env<'a> {
         far.map(|far| 10 + far)
     }
 
+    /// What an operation answers, its own name left out.
+    pub fn done(&self, p: &Passage) -> Option<Ty> {
+        let is = p.operation.clone()?;
+        // The name of a sign is declared once, for the passages of any file.
+        let elsewhere = (is.head() == p.gives()).then(|| self.body(&is)).flatten();
+        Some(elsewhere.unwrap_or(is))
+    }
+
     /// The passage of `name` that takes these values.
     pub fn taken(&self, name: &str, args: &[Ty]) -> Option<Taken> {
         let known = self.known(name);
@@ -381,22 +416,41 @@ impl<'a> Env<'a> {
             let Some((far, fills, vars)) = self.filling(&inputs, args) else {
                 continue;
             };
+            // A JSON is read, rather than taken for any text.
+            if far > 0 && matches!(args, [one] if self.is_read(name, one)) {
+                continue;
+            }
             if best.as_ref().is_some_and(|(least, _)| *least <= far) {
                 continue;
             }
-            let answers = passage.answers.iter().map(|a| ty(a).filled(&vars));
+            let answers = passage.answers.iter().map(|a| match ty(a) {
+                Ty::Named(name, mut of) if name == "Future" => of.remove(0).filled(&vars),
+                ty => ty.filled(&vars),
+            });
+            let mut answers: Vec<Ty> = answers.collect();
+            if let Some(is) = self.done(passage) {
+                answers[0] = is.filled(&vars);
+            }
             let taken = Taken {
                 passage: known.clone(),
                 index,
                 fills,
-                answers: answers.collect(),
+                answers,
+                inputs: inputs.iter().map(|i| i.filled(&vars)).collect(),
             };
             best = Some((far, taken));
         }
         // A thing given all its parts is made of them.
         let made = self.filling(&self.parts(&named(name)), args);
         let made = made.filter(|_| !args.is_empty()).map(|(far, ..)| far);
-        let best = best.filter(|(far, _)| made.is_none_or(|made| *far <= made));
+        // A thing is what it is a name for: no passage from further away.
+        let is = match args {
+            [one] => self.chain(one).iter().position(|t| t.head() == Some(name)),
+            _ => None,
+        };
+        let is = is.map(|far| far as u32);
+        let near = |far: u32| made.is_none_or(|made| far <= made) && is.is_none_or(|is| far < is);
+        let best = best.filter(|(far, _)| near(*far));
         best.map(|(_, taken)| taken)
     }
 
@@ -445,6 +499,11 @@ impl<'a> Env<'a> {
     pub fn builtin(&self, name: &str, args: &[Ty]) -> Option<Ty> {
         let item = |i: usize| args.get(i).and_then(|a| self.item(a));
         let listed = args.iter().position(|a| self.item(a).is_some());
+        let streamed = args.iter().find_map(|a| match self.root(a) {
+            Ty::Named(name, mut of) if name == "Stream" => of.pop(),
+            _ => None,
+        });
+        let is_open = |a: &Ty| *a == Ty::Unknown || a.head().is_some_and(is_any);
         let scalar = || args.first().map(|a| self.root(a.asked()));
         let maybe = |ty: Ty| Ty::Or(vec![ty, Ty::Nothing]);
         Some(match name {
@@ -453,12 +512,16 @@ impl<'a> Env<'a> {
             "Length" if args.len() == 1 => named("Int"),
             "ByteAt" => maybe(named("Byte")),
             "Substring" => named("Text"),
-            "At" | "First" => maybe(item(listed.unwrap_or(0)).unwrap_or(Ty::Unknown)),
+            "At" | "First" if streamed.is_some() => maybe(streamed?),
+            "At" | "First" => maybe(item(listed.or(args.iter().position(is_open))?)?),
             "Skipped" | "Taken" => match listed {
                 Some(i) => args[i].clone(),
                 None => args.last()?.clone(),
             },
-            "Folded" => args.iter().find(|a| self.item(a).is_none()).cloned()?,
+            "Folded" => args.iter().find_map(|a| match self.root(a) {
+                Ty::To(_, to) => Some(*to),
+                _ => None,
+            })?,
             "Mapped" | "Unfolded" => Ty::Named("Stream".to_string(), vec![Ty::Unknown]),
             "Parallel" => list(args.first()?.clone()),
             "Race" => args.first()?.clone(),
@@ -508,13 +571,14 @@ impl<'a> Env<'a> {
             Kind::And(items) => Ty::And(items.iter().map(|i| self.infer(i, scope)).collect()),
             Kind::Or(_) => named("Bool"),
             Kind::Then(items) => {
-                let first = self.infer(&items[0], scope);
-                let lists = items.iter().map(|i| self.infer(i, scope));
-                let listed = { lists }.find(|t| self.item(t).is_some());
-                match (listed, self.root(&first)) {
-                    (Some(list), _) => self.root(&list),
-                    (None, Ty::Named(name, _)) if name == "Text" => named("Text"),
-                    _ => list(first),
+                let mut all: Vec<Ty> = items.iter().map(|i| self.infer(i, scope)).collect();
+                match (
+                    self.mixed(&all),
+                    all.iter().find(|t| self.item(t).is_some()),
+                ) {
+                    (Some(item), _) => list(item),
+                    (None, Some(list)) => self.root(list),
+                    _ => list(all.remove(0)),
                 }
             }
             Kind::With(a, _) | Kind::Without(a, _) => self.infer(a, scope),
@@ -556,7 +620,10 @@ impl<'a> Env<'a> {
         }
         let known = self.known(name);
         if known.passages.is_empty() {
-            let holds = known.ty.as_ref().is_some_and(|t| ty(&t.body) != Ty::Nothing);
+            let holds = known
+                .ty
+                .as_ref()
+                .is_some_and(|t| ty(&t.body) != Ty::Nothing);
             return match holds || is_any(name) {
                 true => Said::Free,
                 false => Said::Constant,
@@ -618,12 +685,32 @@ impl<'a> Env<'a> {
         }
         if let [of] = args {
             if let Some(item) = self.item(of) {
-                if self.known(name).ty.is_some() && self.each(name, &item) {
+                if self.is_type(name) && self.each(name, &item) {
                     return list(self.of(name, &[item], scope));
                 }
             }
+            if self.is_read(name, of) {
+                return Ty::Or(vec![named(name), named("MalformedJson")]);
+            }
         }
         named(name)
+    }
+
+    pub fn is_type(&self, name: &str) -> bool {
+        self.known(name).ty.is_some() || is_primitive(name)
+    }
+
+    /// Whether `X(Json)` reads an X, which the text may not hold.
+    pub fn is_read(&self, name: &str, from: &Ty) -> bool {
+        let is_json = self
+            .chain(from.asked())
+            .iter()
+            .any(|t| t.head() == Some("Json"));
+        let is_made = matches!(
+            self.root(&named(name)),
+            Ty::And(_) | Ty::Choice(_) | Ty::Or(_)
+        );
+        is_json && (is_made || self.item(&named(name)).is_some())
     }
 
     /// Whether `X(Y)` on a list is the X of each item.
@@ -649,6 +736,21 @@ pub fn inputs(p: &Passage) -> &[Node] {
         }] if name == "Nothing" => &[],
         inputs => inputs,
     }
+}
+
+/// The letters `ty` holds, each once.
+pub fn letters_of(ty: &Ty) -> Vec<String> {
+    let mut out: Vec<String> = match ty {
+        Ty::Named(name, _) if is_any(name) => vec![name.clone()],
+        Ty::Named(_, of) | Ty::Or(of) | Ty::Choice(of) | Ty::And(of) => {
+            of.iter().flat_map(letters_of).collect()
+        }
+        Ty::To(a, b) => [letters_of(a), letters_of(b)].concat(),
+        Ty::Nothing | Ty::Unknown => vec![],
+    };
+    out.sort();
+    out.dedup();
+    out
 }
 
 pub fn answer(answers: &[Node]) -> Ty {

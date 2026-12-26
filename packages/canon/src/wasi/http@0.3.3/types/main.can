@@ -10,12 +10,9 @@ Headers = Handle
 Headers & Text 1 & Text 2 -> Headers
   "Headers.set"
 
-Method = Text
-
 Nothing -> Headers
   "Headers.new"
 
-Path = Text
 Request = Handle
 
 Request & Text -> Header | Nothing

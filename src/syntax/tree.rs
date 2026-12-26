@@ -1,6 +1,7 @@
 //! The tree of a source file, as it is written: a type, an expression
 //! and a condition are all `Node`s, told apart by where they stand.
 
+use super::types::Ty;
 use crate::error::Span;
 
 #[derive(Debug, Clone)]
@@ -143,7 +144,36 @@ pub struct Passage {
     pub world: Vec<Node>,
     pub bounds: Vec<Node>,
     pub laws: Vec<Law>,
+    /// What its answer is a name for, where it does something to a type of
+    /// its own, as `Sorted` does.
+    pub operation: Option<Ty>,
     pub span: Span,
+}
+
+impl Passage {
+    /// The name of what it answers: `Slept`, for `Future(Slept)` too.
+    pub fn gives(&self) -> Option<&str> {
+        match &self.answers[0].kind {
+            Kind::Of(name, of) if name == "Future" => of[0].head(),
+            _ => self.answers[0].head(),
+        }
+    }
+
+    /// What it answers, `Sorted(T)` being a name for a `List(T)`.
+    fn named_for(&self, of: &[Item]) -> Ty {
+        let answer = super::types::ty(&self.answers[0]);
+        let is = of.iter().find_map(|item| match item {
+            Item::Type(t) if Some(&t.name[..]) == answer.head() => Some(t),
+            _ => None,
+        });
+        match (is, &answer) {
+            (Some(t), Ty::Named(_, args)) => {
+                let vars = t.params.iter().cloned().zip(args.iter().cloned());
+                t.is().filled(&vars.collect())
+            }
+            _ => answer,
+        }
+    }
 }
 
 /// As two nodes, wherever they stand.
@@ -156,8 +186,19 @@ impl PartialEq for Law {
 
 impl PartialEq for Passage {
     fn eq(&self, other: &Self) -> bool {
-        (&self.inputs, &self.answers, &self.world, &self.bounds, &self.laws)
-            == (&other.inputs, &other.answers, &other.world, &other.bounds, &other.laws)
+        (
+            &self.inputs,
+            &self.answers,
+            &self.world,
+            &self.bounds,
+            &self.laws,
+        ) == (
+            &other.inputs,
+            &other.answers,
+            &other.world,
+            &other.bounds,
+            &other.laws,
+        )
     }
 }
 
@@ -168,6 +209,16 @@ pub struct Type {
     pub body: Node,
     pub cond: Option<Node>,
     pub span: Span,
+}
+
+/// Say which of the passages of `items` are operations.
+pub fn operate(items: &mut [Item], is_one: impl Fn(&Passage) -> bool) {
+    let all = items.to_vec();
+    for item in items {
+        if let Item::Passage(p) = item {
+            p.operation = is_one(p).then(|| p.named_for(&all));
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

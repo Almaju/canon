@@ -5,8 +5,8 @@ Message = Added | Clear | Delete | Rename
 Name = Text
 
 Nothing -> FirstLine
-  FirstLine = "read" when {"remove":1} = Message
-  FirstLine = MalformedJson when {"remove":1} = MalformedJson
+  FirstLine = "read" when Message({"remove":1}) = Message
+  FirstLine = MalformedJson when Message({"remove":1}) = MalformedJson
 
 Place = Int
 Rename = Name & Place
@@ -14,9 +14,9 @@ Rename = Name & Place
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Encoded(3)
-        then Encoded(Clear)
-        then Encoded({"add":"milk \"2%\""})
-        then Encoded(Json("\"clear\""))
-        then Encoded({"rename":{"name":"bread","place":2}})
+        then Encoded(Message = Delete(3))
+        then Encoded(Message = Clear)
+        then Encoded(Message({"add":"milk \"2%\""}))
+        then Encoded(Message(Json("\"clear\"")))
+        then Encoded(Message({"rename":{"name":"bread","place":2}}))
         then FirstLine()

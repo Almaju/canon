@@ -1,10 +1,8 @@
 Alpha = Beta
 
 Alpha -> Reported ! Output
-  ! Nothing when Alpha = Dalet
-  ! Nothing when Alpha = Epsilon
-  ! new Output = old Output then "got Dalet" when Alpha = Dalet
-  ! new Output = old Output then "got Epsilon" when Alpha = Epsilon
+  ! new Output = old Output then "got D" when Alpha = Dalet
+  ! new Output = old Output then "got E" when Alpha = Epsilon
 
 Beta = Gamma
 Gamma = Dalet | Epsilon

@@ -1,12 +1,13 @@
 Int -> Shown ! Output
-  ! Nothing
   ! new Output = old Output then Now(Unix = Int)
 
 Run -> 0 ! Output
-  ! Shown(0)
-  ! Shown(1078099199)
-  ! Shown(1751756400)
-  ! Shown(4102444799)
-  ! Shown(951826154)
+  ! new Output
+    = old Output
+        then Shown(0)
+        then Shown(951826154)
+        then Shown(1078099199)
+        then Shown(1751756400)
+        then Shown(4102444799)
 
 Shown = Nothing

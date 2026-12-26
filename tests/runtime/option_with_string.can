@@ -1,3 +1,9 @@
+Greeting = Text
+
 Run -> 0 ! Output
-  ! new Output = old Output then "none" when "hello" = Nothing
-  ! new Output = old Output then Text when "hello" = Text
+  ! new Output = old Output then "none" when Greeting("hello") = Nothing
+  ! new Output = old Output then Greeting when Greeting("hello") = Greeting
+
+Text -> Greeting | Nothing
+  Greeting = Text when Text != ""
+  Nothing when Text = ""

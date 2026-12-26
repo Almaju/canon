@@ -1,13 +1,5 @@
-FirstLine = Text
 Loud = Text
-
-Nothing -> FirstLine
-  FirstLine = "none" when First("x" then "y") = Nothing
-  FirstLine = Text when First("x" then "y") = Text
-
-Nothing -> SecondLine
-  SecondLine = "none" when First(List()) = Nothing
-  SecondLine = Text when First(List()) = Text
+Peek = Text
 
 Run -> 0 ! Output
   ! new Output
@@ -20,10 +12,13 @@ Run -> 0 ! Output
                & Total = 0
                & (Text & Total -> Total = Total + Length(Text))
              )
-        then FirstLine()
-        then SecondLine()
+        then Peek(Stream = ("x" then "y"))
+        then Peek(Stream = List(Text)())
         then Text(Stream = ("p" then "q"))
         then Length(Text(Taken(Stream = ("p" then "q") & 0)))
 
-SecondLine = Text
+Stream(Text) -> Peek
+  Peek = "none" when First(Stream) = Nothing
+  Peek = Text when First(Stream) = Text
+
 Total = Int

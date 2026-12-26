@@ -1,11 +1,12 @@
 Color = Blue | Red
-FirstLine = Text
 
-Nothing -> FirstLine
-  FirstLine = "blue" when Blue = Blue
-  FirstLine = "red" when Blue = Red
+Color -> Hue
+  Hue = "blue" when Color = Blue
+  Hue = "red" when Color = Red
+
+Hue = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then Text then Text then Text(Int * Int) then FirstLine()
+  ! new Output = old Output then Text then Text then Text(Int * Int) then Hue(Blue)
   Int = 3 + 4
   Text = "abcd"

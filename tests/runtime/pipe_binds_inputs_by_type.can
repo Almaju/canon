@@ -13,8 +13,8 @@ Named = Text
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Text(Spelt(Gathered = 10 & Text = "abc"))
-        then Text(Total(Count = 1 + 2 & Gathered = 100 & Named = "ab"))
+        then Text(Spelt(Gathered = 10 & Text = Named("abc")))
+        then Text(Total(Count = Count(1) + 2 & Gathered = 100 & Named = "ab"))
 
 Spelt = Int
 Total = Int

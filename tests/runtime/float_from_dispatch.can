@@ -5,4 +5,4 @@ Bool -> Halved
 Halved = Float
 
 Run -> 0 ! Output
-  ! new Output = old Output then True then False
+  ! new Output = old Output then Halved(True) then Halved(False)

@@ -5,12 +5,12 @@ Gesture = Added | Cut
 Label = Text
 
 Run -> 0 ! Output
-  ! new Output = old Output then "added" when Gesture("x") = Gesture & Gesture = Added
-  ! new Output = old Output then "cut" when Gesture("x") = Gesture & Gesture = Cut
+  ! new Output = old Output then "added" when Gesture("x") = Added
+  ! new Output = old Output then "cut" when Gesture("x") = Cut
   ! new Output = old Output then "none" when Gesture("x") = Nothing
 
 Source = Text
 Target = Text
 
 Text -> Gesture | Nothing
-  Gesture("{Text}") = Text
+  Gesture = Added(Text)

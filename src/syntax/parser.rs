@@ -382,6 +382,7 @@ impl<'a> Parser<'a> {
             world,
             bounds,
             laws: vec![],
+            operation: None,
             span: self.since(from),
         })
     }
@@ -640,7 +641,10 @@ impl<'a> Parser<'a> {
             self.at += 1;
             let args = match self.sees(")") {
                 true => vec![],
-                false => flat_and(self.group()?).into_iter().map(|n| self.as_called(n)).collect(),
+                false => flat_and(self.group()?)
+                    .into_iter()
+                    .map(|n| self.as_called(n))
+                    .collect(),
             };
             self.wants(")")?;
             let given = !args.is_empty();
@@ -1013,4 +1017,3 @@ pub fn flat_and(node: Node) -> Vec<Node> {
         kind => vec![Node { kind, ..node }],
     }
 }
-

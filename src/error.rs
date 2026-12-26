@@ -31,7 +31,8 @@ pub const SOURCE: u32 = 1 << 31;
 /// The path behind a span's file id; `None` for id `0`.
 pub fn file_path(id: u32) -> Option<String> {
     let files = files().lock().unwrap();
-    (id & !SOURCE).checked_sub(1)
+    (id & !SOURCE)
+        .checked_sub(1)
         .and_then(|i| files.get(i as usize).cloned())
 }
 

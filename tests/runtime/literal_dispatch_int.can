@@ -1,14 +1,9 @@
 Described = Nothing
 
 Int -> Described ! Output
-  ! Nothing when Int = (Int without (0 | 1))
-  ! Nothing when Int = 0
-  ! Nothing when Int = 1
   ! new Output = old Output then "one" when Int = 1
   ! new Output = old Output then "zero" when Int = 0
   ! new Output = old Output then Int when Int = (Int without (0 | 1))
 
 Run -> 0 ! Output
-  ! Described(0)
-  ! Described(1)
-  ! Described(42)
+  ! new Output = old Output then Described(0) then Described(1) then Described(42)
