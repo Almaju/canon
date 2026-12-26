@@ -74,6 +74,7 @@ Declared -> Parametric
   Parametric = (Length(Types(Type(Typedef))) != 0) when Declared = Typedef
   Parametric = False when Declared = Nothing
 
+Depth = Int
 Erased = Named
 Expected = Named
 
@@ -147,6 +148,7 @@ Named -> Stem
 Parametric = Bool
 Position = Int
 Specialized = Typedef
+Start = Int
 Stem = Text
 Substituted = Types
 

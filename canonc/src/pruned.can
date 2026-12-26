@@ -69,7 +69,7 @@ Catalog & Gathered & Index & Items -> Roots
       & Role <= 0
   Roots = List() when At(Items & Gathered) = Nothing
   Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
   Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
 

@@ -37,7 +37,7 @@ Expr -> Pool
 
 Gathered & Items -> Pool
   Pool = List() then Pool(Gathered = Gathered + 1 & Items)
-    when At(Items & Gathered) = Item & Item = (Import | Signature | Typedef)
+    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
   Pool = List() when At(Items & Gathered) = Nothing
   Pool = Pool(Body(Arrow)) then Pool(Gathered = Gathered + 1 & Items)
     when At(Items & Gathered) = Item & Item = Arrow
@@ -47,27 +47,26 @@ Nook = Address & Literal & Lower & Upper
 
 Operand -> Pool
   Pool = List() when Operand = (Decimal | Number | Word)
-  Pool = List(Unescaped(Quoted)) when Operand = Quoted
+  Pool = List(Quoted) when Operand = Quoted
   Pool = Pool(Arguments(Call)) when Operand = Call
   Pool = Pool(Body(Arrow)) when Operand = Arrow
-  Pool = Pool(Pieces = Marked(Markup)) when Operand = Markup
-  Pool = Pool(Pieces = Spliced(Datum = Array)) when Operand = Array
-  Pool = Pool(Pieces = Spliced(Datum = Object)) when Operand = Object
+  Pool = Pool(Pieces = Datum) when Operand = Datum
+  Pool = Pool(Pieces = Markup) when Operand = Markup
   Pool = Pool(Pieces = Template) when Operand = Template
 
 Patterns -> Pool
   Pool = List() then Pool(Patterns = Skipped(Patterns & 1))
     when First(Patterns) = Pattern & Pattern = (Number | Variant)
   Pool = List() when First(Patterns) = Nothing
-  Pool = Unescaped(Quoted) then Pool(Patterns = Skipped(Patterns & 1))
+  Pool = List(Quoted) then Pool(Patterns = Skipped(Patterns & 1))
     when First(Patterns) = Pattern & Pattern = Quoted
 
 Pieces -> Pool
   Pool = List() when First(Pieces) = Nothing
+  Pool = List(Words) then Pool(Pieces = Skipped(Pieces & 1))
+    when First(Pieces) = Piece & Piece = Words
   Pool = Pool(Hole) then Pool(Pieces = Skipped(Pieces & 1))
     when First(Pieces) = Piece & Piece = Hole
-  Pool = Unslashed(Cursor = 1 & Raw = Braced(Words)) then Pool(Pieces = Skipped(Pieces & 1))
-    when First(Pieces) = Piece & Piece = Words
 
 Placed = Shelf
 Pool = List(Text)

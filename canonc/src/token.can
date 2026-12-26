@@ -1,6 +1,0 @@
-Decimal = Text
-Number = Int
-Punct = Text
-Quoted = Text
-Token = Decimal | End | Number | Punct | Quoted | Word
-Word = Text

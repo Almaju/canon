@@ -4,12 +4,12 @@ Instance -> Concretely
   Concretely = "none" when Instance = Nothing
   Concretely = Linear(Arrow) when Instance = Arrow
 
-Source -> Concretely | Failure
-  Concretely = "no passage" when At(Items & 2) = Item & Item = (Import | Signature | Typedef)
+Source -> Concretely
+  Concretely = "no passage" when At(Items & 2) = Item & Item = (Signature | Typedef)
   Concretely = "nothing" when At(Items & 2) = Nothing
   Concretely = Concretely(Instance(Actuals = List(Named("Int")) & Arrow & Formals = List(Named("T")) & Items))
     when At(Items & 2) = Item & Item = Arrow
   Items = Parsed(Source)
 
-Concretely(Source = "Box<T> = T <T>(T) => Box<T> {{ Nil() -> One(T) }}")
+Concretely(Source = "t3:Box1:T-;f1:1:T;;a0:1:T-;1:1:T;;1:3:Box1:1:T;;c1:3:Nil;;>1:3:One;w1:T;;;;;")
   = "(Int) => Box<Int> {{ Nil() -> One(Int) }}"

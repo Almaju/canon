@@ -5,18 +5,26 @@ Catalog & Items & Named -> Declared
     when Stem(Named)
         = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
       & Beheld(Items & Named & Seating) = Nothing
-  Declared = Prelude(Named & Source = "From = Int") when Stem(Named) = "From"
-  Declared = Prelude(Named & Source = "Html = String") when Stem(Named) = "Html"
-  Declared = Prelude(Named & Source = "Json = String") when Stem(Named) = "Json"
-  Declared = Prelude(Named & Source = "Option = None + Some") when Stem(Named) = "Option"
-  Declared = Prelude(Named & Source = "Result = Err + Ok") when Stem(Named) = "Result"
-  Declared = Prelude(Named & Source = "Run = Err + Ok") when Stem(Named) = "Run"
-  Declared = Prelude(Named & Source = "Stream<T> = List<T>") when Stem(Named) = "Stream"
-  Declared = Prelude(Named & Source = "To = Int") when Stem(Named) = "To"
   Declared = Specialized(Named & Typedef)
     when Stem(Named)
         = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
       & Beheld(Items & Named & Seating) = Typedef
+  Declared = Typedef(Shape = Factors(List(OfAny("List"))) & Type = OfAny("Stream"))
+    when Stem(Named) = "Stream"
+  Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("From"))
+    when Stem(Named) = "From"
+  Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("To"))
+    when Stem(Named) = "To"
+  Declared = Typedef(Shape = Factors(List(Plain("String"))) & Type = Plain("Html"))
+    when Stem(Named) = "Html"
+  Declared = Typedef(Shape = Factors(List(Plain("String"))) & Type = Plain("Json"))
+    when Stem(Named) = "Json"
+  Declared = Typedef(Shape = Variants(Plain("Err") then Plain("Ok")) & Type = Plain("Result"))
+    when Stem(Named) = "Result"
+  Declared = Typedef(Shape = Variants(Plain("Err") then Plain("Ok")) & Type = Plain("Run"))
+    when Stem(Named) = "Run"
+  Declared = Typedef(Shape = Variants(Plain("None") then Plain("Some")) & Type = Plain("Option"))
+    when Stem(Named) = "Option"
   Seating = Seating(Key = Stem(Named) & Roster(Catalog))
 
 Declared = Nothing | Typedef
@@ -36,7 +44,7 @@ Items & Named & Seating -> Beheld | Nothing
       & Length(Types(Type(Typedef))) = 0
       & Named(Type(Typedef)) != Stem(Named)
   Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
-    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Import | Signature)
+    when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Signature)
   Beheld = Typedef
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
@@ -67,7 +75,6 @@ Items & Named -> Seen | Nothing
               & Length(Types(Type(Typedef))) = 0
               & Named(Type(Typedef)) != Hunting
           Search = Search when Search = Hunting & Item = Arrow
-          Search = Search when Search = Hunting & Item = Import
           Search = Search when Search = Hunting & Item = Signature
           Search = Search when Search = Typedef
           Search = Typedef
@@ -84,11 +91,8 @@ Items & Named -> Seen | Nothing
     )
   )
 
-Named & Source -> Prelude | Nothing
-  Nothing when Parsed(Source) = Failure
-  Prelude = Seen(Items & Named) when Parsed(Source) = Items
-
-Prelude = Typedef
+OfAny = Type
+Plain = Type
 Search = Hunting | Typedef
 
 Search -> Seen | Nothing
@@ -96,3 +100,9 @@ Search -> Seen | Nothing
   Seen = Typedef when Search = Typedef
 
 Seen = Typedef
+
+Text -> OfAny
+  OfAny = Type(Exponent = 1 & Named = "{Text}<T>" & Types = List(Plain("T")))
+
+Text -> Plain
+  Plain = Type(Exponent = 1 & Named = Text & Types = List())

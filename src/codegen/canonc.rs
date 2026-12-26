@@ -29,7 +29,8 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
     if !wires_every_binding(loaded) {
         return Err("a binding it does not know".to_string());
     }
-    let hex = output(crate::checker::reachable_source(loaded)).ok_or("trapped")?;
+    let program = crate::packed::packed(&crate::checker::reachable(loaded)).ok_or("not packed")?;
+    let hex = output(program).ok_or("trapped")?;
     if !hex.starts_with("0061736d") {
         return Err(hex);
     }
@@ -69,8 +70,8 @@ fn wires_every_binding(loaded: &LoadResult) -> bool {
         })
 }
 
-/// The string the seed's `emitted` export gives back for `source`: the
-/// module as hex, or a diagnostic. `canonc` recurses where a Rust
+/// The string the seed's `emitted` export gives back for `source`, a
+/// packed program: the module as hex, or a diagnostic. `canonc` recurses where a Rust
 /// program would loop, so it runs on a thread with a deep stack.
 fn output(source: String) -> Option<String> {
     std::thread::Builder::new()

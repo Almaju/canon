@@ -5,6 +5,7 @@ use crate::ast::{
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
 
+use crate::packed::unpacked;
 use crate::parser::Parser;
 use crate::settled::settled;
 use crate::syntax::spans::numbered;
@@ -307,11 +308,11 @@ pub struct BundledFile {
     /// Path relative to the package root, e.g. `"wasi/clocks@0.3.3/monotonic-clock/main.can"`.
     /// Always uses `/` separators.
     pub path: &'static str,
-    /// The file's source, embedded at build time via `include_str!`.
-    pub source: &'static str,
-    /// The file as it is written, which `source` is the core of.
+    /// What the file declares, packed at build time.
+    pub tree: &'static str,
+    /// The file as it is written.
     pub written: &'static str,
-    /// The equations from which this source was generated, if any.
+    /// The equations, packed, from which `tree` was generated, if any.
     pub equations: Option<&'static str>,
     /// Build-time absolute path. Used by the LSP for go-to-definition when
     /// the binary is run against its source tree. For an installed binary
@@ -466,7 +467,7 @@ pub struct LoadResult {
     /// Why no body follows from them, reported once they are well typed.
     pub refusal: Option<CanonError>,
     /// The entry `canon test` writes, calling each test of the file.
-    pub harness: String,
+    pub harness: Vec<Item>,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -758,7 +759,7 @@ fn load(
         laws,
         refusal: ctx.refusal,
         library,
-        harness: String::new(),
+        harness: Vec::new(),
     })
 }
 
@@ -2390,9 +2391,8 @@ fn note_functions(module: &mut Module, written: Option<&Module>, outside: bool) 
                     && crate::ast::type_def_canonical(given) == body)
         };
         let is_bundled = |(pkg, file): &(&BundledPackage, &BundledFile)| {
-            let text = file.equations.unwrap_or(file.source);
-            pkg.name == PRELUDE
-                && crate::settled::read(text, 0).is_ok_and(|m| m.items.iter().any(is_it))
+            let tree = unpacked(file.equations.unwrap_or(file.tree));
+            pkg.name == PRELUDE && settled(tree).items.iter().any(is_it)
         };
         !outside
             || !bundled_decl_matches(&td.name.name, false)
@@ -2496,7 +2496,7 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
                 let files = bundled_package("canon").into_iter().flat_map(|p| p.files);
                 let files = files.filter(|f| !f.path.contains('@'));
                 files
-                    .filter_map(|f| Parser::read(f.equations.unwrap_or(f.source), 0).ok())
+                    .map(|f| unpacked(f.equations.unwrap_or(f.tree)))
                     .flat_map(crate::laws::types_of)
                     .collect()
             });
@@ -2956,13 +2956,13 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     type Cache = HashMap<(&'static str, usize), Parsed>;
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(Cache::new()));
-    let key = (current.path, current.source.as_ptr() as usize);
+    let key = (current.path, current.tree.as_ptr() as usize);
     if let Some(parsed) = cache.lock().unwrap().get(&key) {
         return Ok(parsed.clone());
     }
 
     let file = bundled_file_id(current);
-    let written = numbered(Parser::read(current.source, file)?, file);
+    let written = numbered(unpacked(current.tree), file);
     let kept = pieces(&written);
     let mut module = settled(written);
     // A bundled file at a versioned package path
@@ -2970,8 +2970,8 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     // exactly like a vendored file under `deps/`.
     let seed_urn = urn_base_for_bundled_path(current.path);
     apply_bindings(&mut module.items, seed_urn.as_deref());
-    let laws = current.equations.map(|text| crate::settled::read(text, 0));
-    note_functions(&mut module, laws.transpose()?.as_ref(), false);
+    let laws = current.equations.map(|laws| settled(unpacked(laws)));
+    note_functions(&mut module, laws.as_ref(), false);
     resolve_new_syntax(&mut module);
 
     let parsed = (module.imports, module.items, kept);

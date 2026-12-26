@@ -1,7 +1,6 @@
 //! The program the passes read, from its declarations as a source writes
 //! them: a function is the type it gives and the constructor of that type,
-//! what a literal is filled with at compile time is part of its text, and
-//! the arms of a dispatch are in order.
+//! and the arms of a dispatch are in order.
 
 use crate::ast::*;
 use crate::error::Result;
@@ -157,7 +156,6 @@ fn settle(expr: &mut Expr) {
                     settle(e);
                 }
             }
-            fill(expr);
         }
     }
 }
@@ -166,15 +164,10 @@ fn settle(expr: &mut Expr) {
 /// text, a number or a literal of the same kind. A format string with no
 /// hole left is a text.
 pub fn filled(mut expr: Expr) -> Expr {
-    fill(&mut expr);
-    expr
-}
-
-fn fill(expr: &mut Expr) {
     let (Expr::JsonLit { parts, .. } | Expr::HtmlLit { parts, .. } | Expr::FormatLit { parts, .. }) =
-        expr
+        &mut expr
     else {
-        return;
+        return expr;
     };
     let given = std::mem::take(parts);
     let mut out: Vec<LitPart> = Vec::new();
@@ -191,7 +184,7 @@ fn fill(expr: &mut Expr) {
             }
             LitPart::Interp(hole) => hole,
         };
-        match (&*expr, *hole) {
+        match (&expr, *hole) {
             (Expr::JsonLit { .. }, Expr::StringLit { value, .. }) => {
                 push(&mut out, &json_encode_string(&value))
             }
@@ -214,20 +207,25 @@ fn fill(expr: &mut Expr) {
             (_, hole) => out.push(LitPart::Interp(Box::new(hole))),
         }
     }
-    match (expr, &mut out[..]) {
-        (Expr::JsonLit { parts, .. } | Expr::HtmlLit { parts, .. }, _) => *parts = out,
-        (expr, []) => {
-            let span = expr.span();
-            *expr = Expr::StringLit {
-                value: String::new(),
-                span,
-            }
+    let span = expr.span();
+    match (&mut expr, &mut out[..]) {
+        (Expr::FormatLit { .. }, []) => Expr::StringLit {
+            value: String::new(),
+            span,
+        },
+        (Expr::FormatLit { .. }, [LitPart::Static(value)]) => Expr::StringLit {
+            value: std::mem::take(value),
+            span,
+        },
+        (
+            Expr::JsonLit { parts, .. }
+            | Expr::HtmlLit { parts, .. }
+            | Expr::FormatLit { parts, .. },
+            _,
+        ) => {
+            *parts = out;
+            expr
         }
-        (expr, [LitPart::Static(value)]) => {
-            let (value, span) = (std::mem::take(value), expr.span());
-            *expr = Expr::StringLit { value, span };
-        }
-        (Expr::FormatLit { parts, .. }, _) => *parts = out,
         _ => unreachable!("a literal with holes"),
     }
 }

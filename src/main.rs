@@ -1605,8 +1605,11 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     } else {
         &received
     };
-    loaded.harness = format!("{input} => Run {body}");
-    let mut synth_items = match parse_synthesised(&synthesised) {
+    let harness = canon::parser::Parser::read(&format!("{input} => Run {body}"), 0);
+    let mut synth_items = match harness.and_then(|harness| {
+        loaded.harness = harness.items;
+        parse_synthesised(&synthesised)
+    }) {
         Ok(items) => items,
         Err(err) => {
             eprintln!(

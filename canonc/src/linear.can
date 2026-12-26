@@ -11,12 +11,6 @@ Arms -> Linear
   Linear = " * {Linear(Arm)}{Linear(Arms = Skipped(Arms & 1))}" when First(Arms) = Arm
   Linear = "" when First(Arms) = Nothing
 
-Array -> Linear
-  Linear = "" when First(Array) = Nothing
-  Linear = "{Linear(Datum)},{Linear(Array = Skipped(Array & 1))}"
-    when First(Array) = Datum & Length(Skipped(Array & 1)) != 0
-  Linear = Linear(Datum) when First(Array) = Datum & Length(Skipped(Array & 1)) = 0
-
 Arrow -> Linear
   Linear = "({Linear(Names = Inputs(Arrow) & Separator = " * ")}) => {Linear(Type(Arrow))} {{ {
     Linear(Body(Arrow))
@@ -28,20 +22,11 @@ Body -> Linear
     when First(Body) = Expr & Length(Skipped(Body & 1)) != 0
   Linear = Linear(Expr) when First(Body) = Expr & Length(Skipped(Body & 1)) = 0
 
-Datum -> Linear
-  Linear = "-{Linear(Negative)}" when Datum = Negative
-  Linear = "[{Linear(Array)}]" when Datum = Array
-  Linear = "{Keyword}" when Datum = Keyword
-  Linear = "{{{Linear(Object)}}}" when Datum = Object
-  Linear = Linear(Hole) when Datum = Hole
-
 Expr -> Linear
   Linear = "{Linear(Operand(Expr))}{Linear(Steps(Expr))}"
 
 Linear = Text
-
-Member -> Linear
-  Linear = "\"{Label(Member)}\":{Linear(Datum(Member))}"
+Names = List(Type)
 
 Names & Separator -> Linear
   Linear = "" when First(Names) = Nothing
@@ -49,21 +34,14 @@ Names & Separator -> Linear
     when First(Names) = Type & Length(Skipped(Names & 1)) != 0
   Linear = Linear(Type) when First(Names) = Type & Length(Skipped(Names & 1)) = 0
 
-Object -> Linear
-  Linear = "" when First(Object) = Nothing
-  Linear = "{Linear(Member)},{Linear(Object = Skipped(Object & 1))}"
-    when First(Object) = Member & Length(Skipped(Object & 1)) != 0
-  Linear = Linear(Member) when First(Object) = Member & Length(Skipped(Object & 1)) = 0
-
 Operand -> Linear
-  Linear = "[{Linear(Array)}]" when Operand = Array
+  Linear = "[{Linear(Pieces = Datum)}]" when Operand = Datum
   Linear = "\"{Quoted}\"" when Operand = Quoted
   Linear = "`{Linear(Pieces = Template)}`" when Operand = Template
   Linear = "{Decimal}" when Operand = Decimal
   Linear = "{Linear(Type(Call))}({Linear(Arguments(Call))})" when Operand = Call
   Linear = "{Number}" when Operand = Number
   Linear = "{Word}" when Operand = Word
-  Linear = "{{{Linear(Object)}}}" when Operand = Object
   Linear = Linear(Arrow) when Operand = Arrow
   Linear = Linear(Pieces = Markup) when Operand = Markup
 
@@ -99,6 +77,8 @@ Pieces -> Linear
 Returned -> Linear
   Linear = " => {Linear(Type)}" when Returned = Type
   Linear = "" when Returned = Nothing
+
+Separator = Text
 
 Step -> Linear
   Linear = " -> ({Linear(Arms = Match)})" when Step = Match

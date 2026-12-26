@@ -1,0 +1,5 @@
+Number = Int
+Pattern = Number | Quoted | Variant
+Patterns = List(Pattern)
+Quoted = Text
+Variant = Type

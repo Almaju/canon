@@ -241,14 +241,12 @@ Arguments -> Lambda | Nothing
   Lambda = Arrow when First(Arguments) = Expr & Operand(Expr) = Arrow
   Lambda = Lambda(Arguments = Skipped(Arguments & 1))
     when First(Arguments) = Expr
-      & Operand(Expr)
-          = (Array | Call | Decimal | Markup | Number | Object | Quoted | Template | Word)
+      & Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
 
 Arguments -> Seed | Nothing
   Seed = Expr
     when First(Arguments) = Expr
-      & Operand(Expr)
-          = (Array | Call | Decimal | Markup | Number | Object | Quoted | Template | Word)
+      & Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
   Seed = Seed(Arguments = Skipped(Arguments & 1))
     when First(Arguments) = Expr & Operand(Expr) = Arrow
 

@@ -1037,6 +1037,7 @@ Rehomed = Code
 Relocated = Bodies
 Retraced = Code
 Shifted = Int
+Stop = Int
 Target = Int
 Traced = List(Int)
 Transcribed = Traced

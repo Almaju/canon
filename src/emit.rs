@@ -329,7 +329,7 @@ fn escape_string(s: &str) -> String {
     out
 }
 
-fn format_float(value: f64) -> String {
+pub fn format_float(value: f64) -> String {
     let s = value.to_string();
     if s.contains('.') {
         s

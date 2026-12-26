@@ -3,8 +3,8 @@
 //!
 //! `canonc/src/main.can` is the only host boundary: it reads a file and
 //! prints. Every other file is the compiler proper, whose `Source ->
-//! Emitted` takes the core of a program and gives back the module as hex,
-//! or a diagnostic.
+//! Emitted` takes a program packed (`src/packed.rs`) and gives back the
+//! module as hex, or a diagnostic.
 //!
 //! So the fixpoint is: run `canonc` over its own source, and the wasm it
 //! emits is a compiler. Instantiate that, hand it the same source, and it
@@ -79,12 +79,12 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
 
 #[test]
 fn canonc_compiles_itself() {
-    // What the compiler proper is, as the core it reads.
+    // What the compiler proper is, packed as it reads a program.
     let entry = std::path::Path::new("canonc/src/emitted.can");
     let loaded = canon::loader::load_module(entry).expect("load the compiler");
-    let source = canon::checker::reachable_source(&loaded);
+    let source = canon::packed::packed(&canon::checker::reachable(&loaded)).expect("packed");
     let mut path = std::env::temp_dir();
-    path.push("canonc-self.can");
+    path.push("canonc-self.packed");
     std::fs::write(&path, &source).expect("write the source");
 
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
