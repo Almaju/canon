@@ -61,6 +61,75 @@ Files remain a gap: a `Path` still comes from a `Text`, not from what the
 host opened for the program, and the header does not say that a file is
 read.
 
+## Places
+
+A **place** is a type whose value outlives the program. One passage says
+where it is kept, a JSON file in the folder the program runs in:
+`Todos -> Place`. What [answers a request](#addresses) names it after `!`,
+and its laws say what it holds before (`old`) and after (`new`):
+
+```canon
+Delete("/todos/{Id(Todo)}") -> 204 | 404 | 500 ! Todos
+  ! new Todos = old Todos without old Todo
+
+Get("/todos") -> (200 & Todos) | 500 ! Todos
+
+Id = Text
+
+Put("/todos/{Id(Todo)}/done") -> (200 & new Todo) | 404 | 409 | 500 ! Todos
+  ! new Todo = old Todo with Done when old State = Open
+  409 when old State = Done
+
+State = Done | Open
+Title = Text where 1 <= Length(Title) <= 100
+Todo = Id & State & Title
+Todos = (Id -> Todo)
+
+Todos -> Place
+  Place = "todos.json"
+```
+
+- `Todos = (Id -> Todo)` is a **table**: one `Todo` for each `Id`. It is
+  empty until something is written; any other place needs its file first.
+- `with` changes the parts it names and keeps the others. `without` takes
+  a row away. What no line changes stays as it was.
+- A line without `!` changes nothing: it is a fact the change must keep,
+  such as `Worth(new Accounts) = Worth(old Accounts)`.
+- Requests that change one place take turns, so none of them is lost.
+- One request changes one place. What must change together is one type.
+- The conditions of the types hold in the file too: a place that cannot be
+  read as its type answers `500`, and is left as it is.
+
+Places are for addresses only: a `Run` reads and writes a `File`.
+
+## Addresses
+
+An **address** is a passage from a method and a path to a status:
+`Delete`, `Get`, `Patch`, `Post` or `Put`. The addresses of a module are an
+[HTTP service](./passages.md#the-entry).
+
+- A hole in the path is an input. `{Name}` is that part of the path, read
+  as a `Name`. `{Id(Todo)}` is the `Id` of a row, and the `Todo` is that
+  row. A plain word wins over a hole: `/hello/world` before
+  `/hello/{Name}`.
+- The other inputs are read from the body, a JSON object: `Post("/todos") &
+  Title` takes `{"title":"Buy milk"}`.
+- The answer is a status alone, or with what is sent: `200 & Todos`. JSON,
+  HTML and texts are sent with their own content type. A refused status
+  has no body.
+
+The header lists every status that can be answered, and no other. Besides
+those the laws give, three come by themselves:
+
+| Status | When |
+|---|---|
+| `400` | the body cannot be read as what the header asks |
+| `404` | no such row, or a part of the path cannot be read |
+| `500` | the place cannot be read or written |
+
+An address nobody wrote answers `404`. For the rest of HTTP, such as
+headers, write [`Request -> Response`](../reference/stdlib.md#http-server-request-response).
+
 ## Waiting Is Inferred
 
 A passage **waits** if it asks for a host function that waits, reads a
