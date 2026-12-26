@@ -1,2 +1,0 @@
-error[tests/checker/fail/generic_param_unbound.can:3:1]: `Count` declares type parameter(s) `T` that no input carries: a call site binds a parameter from the values it passes, so nothing can bind these — take them in an input, or construct `Count<T>`
-error[tests/checker/fail/generic_param_unbound.can:8:5]: the values handed to `Count` don't give its type parameters: no member of `Count` takes them

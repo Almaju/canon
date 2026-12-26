@@ -1,0 +1,1 @@
+error[tests/checker/fail/number_plus_a_text.can:2:34]: `Sum` from an `Int` takes an `Int`, not a `Text`

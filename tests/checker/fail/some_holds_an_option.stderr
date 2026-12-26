@@ -1,1 +1,0 @@
-error[tests/checker/fail/some_holds_an_option.can:8:18]: `Some` holds a `Halved` here, and `Int -> Halved` calls the constructor that may fail: give the value itself to `Some`, or take the call's with `?`

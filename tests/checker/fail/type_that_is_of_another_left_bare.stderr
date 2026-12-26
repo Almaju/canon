@@ -1,0 +1,2 @@
+error[tests/checker/fail/type_that_is_of_another_left_bare.can:2:1]: what this `Box` is of is not said: write it (`Box(Int)`)
+error[tests/checker/fail/type_that_is_of_another_left_bare.can:1:1]: `Box` is never used: use it or delete it

@@ -1,0 +1,1 @@
+error[tests/checker/fail/which_part_is_not_said.can:8:67]: a `Scan` is made of `Hits` and `Mode` and `Prev`, not of `Text`

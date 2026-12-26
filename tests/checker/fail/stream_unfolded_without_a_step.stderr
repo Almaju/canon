@@ -1,0 +1,1 @@
+error[tests/checker/fail/stream_unfolded_without_a_step.can:5:28]: `Unfolded` from a `Counter` asks for its next step, a `Text` and the next `Counter`, or `Nothing`: this gives a `Counter | Nothing`

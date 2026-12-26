@@ -1,0 +1,9 @@
+Keep = (Int -> Bool)
+
+Keep & Kept -> Bool
+  Bool = Keep("x")
+
+Kept = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Bool(Keep = (Int -> Bool = Int > 1) & Kept = 1)

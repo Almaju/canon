@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_over_another_list.can:4:19]: `List` gives each `List(Int)` of the list, not a `List(Text)`

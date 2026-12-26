@@ -1,0 +1,1 @@
+error[tests/checker/fail/message_applied_to_another.can:8:46]: a `Put` is a `Text`, not a `Sack`

@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_calls_itself_on_its_input.can:5:13]: this `Floored` calls the passage it is in on the same `Int`, so it never ends: call it on a smaller one

@@ -1,0 +1,9 @@
+Int -> Next | TooFar
+  Next = Int + 1 when Int < 10
+  Next = TooFar when Int >= 10
+
+Next = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then "far" when Next(1) = TooFar
+  ! new Output = old Output then Next when Next(1) = Next

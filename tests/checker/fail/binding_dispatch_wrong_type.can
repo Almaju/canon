@@ -1,6 +1,0 @@
-Stdout => Run {
-    3 -> sum(4) -> (
-        * String => Unit { "x" -> print(Stdout) }
-    )
-    Ok()
-}

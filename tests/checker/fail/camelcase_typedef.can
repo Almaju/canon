@@ -1,6 +1,0 @@
-speed = Int
-
-Stdout => Run {
-    "hi" -> print(Stdout)
-    Ok()
-}

@@ -751,19 +751,21 @@ fn load_program(
 /// `error` as the source has it, the passes having read the core.
 fn placed(cores: &HashMap<u32, Core>, error: CanonError) -> CanonError {
     let at = source_span(cores, error.span());
-    match error.span().file & crate::error::SOURCE {
-        0 => error.moved(at).reworded(crate::syntax::shown),
-        _ => error.moved(at),
-    }
+    let error = match error.span().file & crate::error::SOURCE {
+        0 => error.reworded(crate::syntax::shown),
+        _ => error,
+    };
+    error.moved(at).reworded(crate::syntax::aloud)
 }
 
 /// Where the source has what `span` covers, in the core or in it already.
 fn source_span(cores: &HashMap<u32, Core>, span: &Span) -> Span {
-    let source = match cores.get(&span.file) {
-        Some(core) => core.at(span).with_file(span.file),
+    let source = match cores.get(&span.file).map(|core| core.at(span)) {
+        Some(at) if at.line > 0 => at,
+        Some(at) => at.with_file(span.file),
         None => *span,
     };
-    source.with_file(span.file & !crate::error::SOURCE)
+    source.with_file(source.file & !crate::error::SOURCE)
 }
 
 impl LoadResult {
@@ -3103,7 +3105,15 @@ impl LoadCtx {
             let near = near.as_ref();
             ctx.borrow_mut().declaring(name, &read, near, dir, home)
         };
-        let core = crate::syntax::core(source, file, &find)?;
+        let core = crate::syntax::core(source, file, &find).map_err(|error| {
+            let unknown = error.message().strip_prefix('`');
+            let Some((name, _)) = unknown.and_then(|m| m.split_once("` is not known here")) else {
+                return error;
+            };
+            let own = crate::syntax::names(&read);
+            let hint = crate::checker::did_you_mean(name, own.iter().map(String::as_str));
+            error.reworded(|message| format!("{message}{hint}"))
+        })?;
         let text = core.text.clone();
         self.texts.insert(file, text.clone());
         self.cores.insert(file, core);
@@ -3197,6 +3207,8 @@ impl LoadCtx {
         };
         let text = crate::error::file_id(&format!("{path} (found)"));
         self.texts.insert(text, found.clone());
+        let core = self.cores.get(&file).and_then(|c| c.solved(&found));
+        core.map(|core| self.cores.insert(text, core));
         let names = crate::laws::names_found(source, &found);
         let names = names.into_iter().map(|name| {
             let spelling = format!("{FOUND}{text}.{name}");

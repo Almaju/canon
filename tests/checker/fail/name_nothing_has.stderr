@@ -1,0 +1,1 @@
+error[tests/checker/fail/name_nothing_has.can:2:17]: `Fee` is not known here

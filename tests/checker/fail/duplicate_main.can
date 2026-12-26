@@ -1,9 +1,0 @@
-Stdout => Run {
-    "first".print(Stdout)
-    Ok()
-}
-
-Stdout => Run {
-    "second".print(Stdout)
-    Ok()
-}

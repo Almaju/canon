@@ -1,1 +1,0 @@
-error[tests/checker/fail/stream_gap.can:3:1]: `Stream<Int>` in this signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md

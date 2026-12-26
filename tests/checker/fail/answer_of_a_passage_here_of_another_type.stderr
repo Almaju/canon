@@ -1,0 +1,1 @@
+error[tests/checker/fail/answer_of_a_passage_here_of_another_type.can:2:78]: an `Int` is asked for here, and this is a `Text`

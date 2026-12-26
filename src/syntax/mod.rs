@@ -18,7 +18,7 @@ pub use self::core::{name as core_name, written};
 #[allow(unused_imports)]
 pub use layout::{format, format_error, format_with_imports};
 #[allow(unused_imports)]
-pub use shown::{quoted, shown};
+pub use shown::{aloud, quoted, shown};
 
 use crate::ast;
 use crate::error::{Result, Span, SOURCE};
@@ -58,6 +58,18 @@ impl Core {
             before.max_by_key(|(a, ..)| *a)
         });
         nearest.map_or(Span::default(), |(_, _, span)| *span)
+    }
+
+    /// This core with the bodies the solver found: `text`, whose pieces come
+    /// from where they came from.
+    pub fn solved(&self, text: &str) -> Option<Core> {
+        let tokens = crate::lexer::Scanner::new(&self.text).scan_tokens().ok()?;
+        let mut module = crate::parser::Parser::surface(tokens).parse().ok()?;
+        let pieces = spans::pairs(text, &mut module).into_iter();
+        Some(Core {
+            text: text.to_string(),
+            spans: pieces.map(|(a, b, span)| (a, b, self.at(&span))).collect(),
+        })
     }
 }
 

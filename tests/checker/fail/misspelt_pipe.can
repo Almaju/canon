@@ -1,4 +1,0 @@
-Unit => Run {
-    "hello" -> Prnt
-    Ok()
-}

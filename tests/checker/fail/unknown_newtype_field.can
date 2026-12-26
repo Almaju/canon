@@ -1,6 +1,0 @@
-Greeting = String
-
-Stdout => Run {
-    Greeting("hi").Int.print(Stdout)
-    Ok()
-}

@@ -1,1 +1,0 @@
-error[tests/checker/fail/equation_nothing_runs.can:12:1]: nothing runs `Shout("hi") = "hi?"`: it is an example, not a law, so it goes in a `*_test.can` file, where `canon test` checks it

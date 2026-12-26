@@ -1,0 +1,1 @@
+error[tests/checker/fail/number_that_is_a_text.can:5:39]: an `Acc` is an `Int`, not a `Text`

@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_of_two_types.can:2:41]: a list holds one type: this one has an `Int` and a `Text`

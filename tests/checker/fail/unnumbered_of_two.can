@@ -1,0 +1,7 @@
+Doubled = Int
+
+Int 1 & Int 2 -> Doubled
+  Doubled = Int + 1
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Doubled(3 & 5))

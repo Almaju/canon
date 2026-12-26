@@ -1,6 +1,0 @@
-Stdout => Run {
-    List("a")
-        -> first?
-        -> print(Stdout)
-    Ok()
-}

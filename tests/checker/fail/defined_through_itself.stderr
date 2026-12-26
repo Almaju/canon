@@ -1,0 +1,1 @@
+error[tests/checker/fail/defined_through_itself.can:1:1]: `Bag` is defined through itself

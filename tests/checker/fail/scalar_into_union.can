@@ -1,7 +1,0 @@
-Color = Blue + Red
-
-Stdout => Run {
-    Color("abcd")
-    "x" -> print(Stdout)
-    Ok()
-}

@@ -1,2 +1,0 @@
-error[tests/checker/fail/eq_of_two_container_types.can:3:12]: no `eq` takes `Option<Int>` and `Option<String>` together: a type parameter is one type in a call
-error[tests/checker/fail/eq_of_two_container_types.can:7:12]: no `eq` takes `List<Int>` and `List<String>` together: a type parameter is one type in a call

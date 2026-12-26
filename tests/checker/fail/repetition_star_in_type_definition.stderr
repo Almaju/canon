@@ -1,1 +1,0 @@
-error[tests/checker/fail/repetition_star_in_type_definition.can:5:14]: expected a count after `^` (`T^3`); an unbounded sequence is a `List<T>` (got `*`)

@@ -1,0 +1,1 @@
+error[tests/checker/fail/type_of_too_many.can:4:1]: `Option` takes 1 between its parentheses, not 2

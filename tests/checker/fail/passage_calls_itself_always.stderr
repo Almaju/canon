@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_calls_itself_always.can:7:15]: this `Escaped` calls the passage it is in, in every case, so it never ends: `Text` already has a passage to `Escaped`

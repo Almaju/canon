@@ -1,1 +1,0 @@
-error[tests/checker/fail/ok_holds_another_type.can:8:5]: `Ok` holds a `Twist` here, and this is a `Text`

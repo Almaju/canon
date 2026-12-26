@@ -1,0 +1,4 @@
+Pair(T & T) = List(T)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "hi"

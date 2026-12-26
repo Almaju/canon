@@ -1,0 +1,11 @@
+Full = Text
+Put = Text
+
+Put & Sack -> Sack
+  Sack = Full(Put)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "done" when Sack(Put = Empty & Empty) = Empty
+  ! new Output = old Output then Full when Sack(Put = Empty & Empty) = Full
+
+Sack = Empty | Full

@@ -1,0 +1,11 @@
+Acc = Text
+
+Acc & Left -> Grown
+  Grown = Acc when Left != 0
+  Grown = Acc when Left = 0
+
+Grown = Left
+Left = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Grown(Acc = "" & Left = 2))

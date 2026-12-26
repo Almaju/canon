@@ -1,0 +1,10 @@
+Expected(T) = T
+
+Expected(T | Nothing) & Option(T) -> Matches
+  Matches = False when Option = T
+  Matches = True when Option = Nothing
+
+Matches = Bool
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Matches(Expected = Nothing & 1))

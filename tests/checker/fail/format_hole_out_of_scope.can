@@ -1,6 +1,0 @@
-Total = Int
-
-Stdout => Run {
-    `{Total}!` -> print(Stdout)
-    Ok()
-}

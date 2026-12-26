@@ -40,7 +40,8 @@ fn gather(module: &mut Module) -> Vec<(String, Vec<Span>)> {
         };
         let mut spans = Vec::new();
         each_item(item, &mut |span| spans.push(*span));
-        (key, spans)
+        // The solver writes an operation as a type.
+        (key.to_lowercase(), spans)
     });
     items.collect()
 }

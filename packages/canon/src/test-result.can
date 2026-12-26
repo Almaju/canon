@@ -1,6 +1,5 @@
 Bool -> TestResult
+  TestResult = "" when Bool = False
+  TestResult = Nothing when Bool = True
 
 TestResult = Result(Nothing & Text)
-
-TestResult(False) = ""
-TestResult(True) = Nothing

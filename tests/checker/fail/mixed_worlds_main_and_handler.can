@@ -1,8 +1,0 @@
-Request => Response {
-    Response(Body("") * Headers() * Status(200))
-}
-
-Stdout => Run {
-    "ok" -> print(Stdout)
-    Ok()
-}

@@ -1,0 +1,1 @@
+error[tests/checker/fail/two_answers.can:6:3]: two answers when `Code = 410`: `Gone = False` and `Gone = True`

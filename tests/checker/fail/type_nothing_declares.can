@@ -1,0 +1,4 @@
+Foo = NeverDeclared
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Foo)

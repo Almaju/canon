@@ -1,5 +1,0 @@
-Stdout => Run {
-    Unit("12")
-    "x" -> print(Stdout)
-    Ok()
-}

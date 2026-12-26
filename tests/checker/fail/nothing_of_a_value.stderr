@@ -1,0 +1,1 @@
+error[tests/checker/fail/nothing_of_a_value.can:2:59]: a `Nothing` is never `Nothing`

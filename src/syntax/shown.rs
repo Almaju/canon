@@ -14,6 +14,20 @@ pub fn shown(message: &str) -> String {
     pieces.collect::<Vec<_>>().join("`")
 }
 
+/// `message` as it is read out: an `Int`.
+pub fn aloud(message: &str) -> String {
+    let mut out = String::new();
+    let mut rest = message;
+    while let Some((before, after)) = rest.split_once("a `") {
+        let is_word = before.is_empty() || before.ends_with([' ', '(']);
+        let is_vowel = after.starts_with(['A', 'E', 'I', 'O']);
+        out += before;
+        out += if is_word && is_vowel { "an `" } else { "a `" };
+        rest = after;
+    }
+    out + rest
+}
+
 /// A piece of the core as the source writes it.
 pub fn quoted(text: &str) -> String {
     let Ok(mut tokens) = Scanner::new(text).scan_tokens() else {
@@ -48,6 +62,37 @@ fn piece(text: &str, tokens: &[Token]) -> String {
                 out += &each.collect::<Vec<_>>().join(" & ");
                 at = count.span.end;
                 rest = after;
+            }
+            // One of several, `Column.1`.
+            (TokenKind::Ident, [dot, nth, after @ ..])
+                if dot.kind == TokenKind::Dot && nth.kind == TokenKind::IntLit =>
+            {
+                out += &format!("{} {}", written(&token.lexeme), nth.lexeme);
+                at = nth.span.end;
+                rest = after;
+            }
+            // `canon.time.Now`, and `User.Name`, a part.
+            (TokenKind::Ident, [dot, ..]) if dot.kind == TokenKind::Dot => {
+                let dotted = |two: &&[Token]| matches!(two, [dot, name] if dot.kind == TokenKind::Dot && name.kind == TokenKind::Ident);
+                let more = 2 * next.chunks(2).take_while(dotted).count();
+                let last = next[..more].last();
+                if !last.is_some_and(|name| name.lexeme.starts_with(char::is_uppercase)) {
+                    out += written(&token.lexeme);
+                    continue;
+                };
+                let applied = match &next[more..] {
+                    [open, inner @ ..] if open.kind == TokenKind::Lt => closing(inner) + 2,
+                    _ => 0,
+                };
+                let end = (more + applied).min(next.len());
+                let name = piece(text, &next[more - 1..end]);
+                let of = &text[token.span.start..next[more - 2].span.start];
+                out += &match of.starts_with(char::is_lowercase) {
+                    true => format!("{name} from {of}"),
+                    false => format!("{name}({})", quoted(of)),
+                };
+                at = next[end - 1].span.end;
+                rest = &next[end..];
             }
             (TokenKind::Ident, _) => out += written(&token.lexeme),
             (TokenKind::FatArrow, _) => out += "->",
@@ -96,7 +141,7 @@ fn applied(name: &str, args: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::shown;
+    use super::{aloud, shown};
 
     #[test]
     fn a_message_speaks_the_words_of_the_source() {
@@ -108,11 +153,15 @@ mod tests {
                 "a `List(Int | Nothing)`, not `Int | Text`",
             ),
             ("write `Name * User => Tag`", "write `Name & User -> Tag`"),
+            ("a `canon.time.Now`", "a `Now from canon.time`"),
+            ("a `canon.Key<Int>`", "a `Key(Int) from canon`"),
+            ("the `User.Eq`", "the `Same(User)`"),
             ("in a `*_test.can` file", "in a `*_test.can` file"),
             ("run `canon check --fix`", "run `canon check --fix`"),
         ];
         for (core, source) in said {
             assert_eq!(shown(core), source);
         }
+        assert_eq!(aloud("a `Int`, not a `Text`"), "an `Int`, not a `Text`");
     }
 }

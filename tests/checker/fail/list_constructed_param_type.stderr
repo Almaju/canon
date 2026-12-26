@@ -1,1 +1,0 @@
-error[tests/checker/fail/list_constructed_param_type.can:2:5]: `List` on `List<String>` hands the lambda each element as `String`, not `Int`

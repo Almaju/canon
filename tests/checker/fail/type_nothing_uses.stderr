@@ -1,0 +1,1 @@
+error[tests/checker/fail/type_nothing_uses.can:4:1]: `Unused` is never used: use it or delete it

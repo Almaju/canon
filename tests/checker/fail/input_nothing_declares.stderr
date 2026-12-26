@@ -1,0 +1,2 @@
+error[tests/checker/fail/input_nothing_declares.can:3:1]: `Mystery` is not known here
+error[tests/checker/fail/input_nothing_declares.can:1:1]: `Described` is never used: use it or delete it

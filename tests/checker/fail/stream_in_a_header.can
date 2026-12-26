@@ -1,0 +1,7 @@
+Description = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Description("x")
+
+Stream(Int) -> Description
+  Description = "a stream"

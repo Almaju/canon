@@ -1,0 +1,12 @@
+Failure = Missing | Seconds
+
+Int -> Report | Failure
+  Failure = Seconds(List(Int)) when Int > 5
+  Report = "waited {Int}s" when Int <= 5
+
+Report = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Report(2)
+
+Seconds = List(Int)

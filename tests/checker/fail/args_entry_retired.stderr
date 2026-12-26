@@ -1,2 +1,0 @@
-error[tests/checker/fail/args_entry_retired.can:0:0]: no entry point defined: expected a CLI entry (`Stdout => Run`), an HTTP handler (`Request => Response`), or a web-app triple (a `Model => Html` view with its `Unit => Init` and `Model * Msg => Model` constructors).
-error[tests/checker/fail/args_entry_retired.can:1:1]: `Args => Exit` is no longer an entry: write `Environment => Run` and read the argument vector with `Environment -> Args`. An exact exit code is `Exit -> Exited(n)`; a failure is the `Err` the body returns.

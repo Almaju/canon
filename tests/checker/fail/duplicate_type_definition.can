@@ -1,9 +1,0 @@
-Foo = String
-
-Foo = Int
-
-Stdout => Run {
-    "ok" -> Foo
-    "ok" -> print(Stdout)
-    Ok()
-}

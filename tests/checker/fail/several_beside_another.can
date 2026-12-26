@@ -1,0 +1,5 @@
+Channel = Int
+Pixel = Channel 1 & Channel 2 & Channel 3 & Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Pixel(Channel = 1 & Channel = 2 & Channel = 3 & "x") then "nested"

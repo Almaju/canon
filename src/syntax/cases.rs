@@ -168,8 +168,8 @@ impl State {
     }
 
     /// With `node` known to be one of `known`.
-    fn within(&self, node: &Node, known: Vec<(i64, i64)>, told: String) -> Self {
-        let mut st = self.with(told);
+    fn within(&self, node: &Node, known: Vec<(i64, i64)>) -> Self {
+        let mut st = self.clone();
         st.numbers.retain(|(of, _)| of != node);
         st.numbers.push((node.clone(), known));
         st
@@ -185,9 +185,20 @@ impl State {
     }
 
     fn way(&self) -> String {
-        match self.path.is_empty() {
+        let numbers = self.numbers.iter().map(|(of, known)| {
+            let of = printer::line(of);
+            match known[..] {
+                [(i64::MIN, most)] => format!("{of} <= {most}"),
+                [(least, i64::MAX)] => format!("{of} >= {least}"),
+                [(least, most)] if least == most => format!("{of} = {least}"),
+                [(least, most)] => format!("{least} <= {of} <= {most}"),
+                _ => format!("{of} is another number"),
+            }
+        });
+        let said: Vec<String> = self.path.iter().cloned().chain(numbers).collect();
+        match said.is_empty() {
             true => String::new(),
-            false => format!(" when {}", self.path.join(" & ")),
+            false => format!(" when `{}`", said.join(" & ")),
         }
     }
 }
@@ -586,7 +597,8 @@ impl Elaborator<'_> {
     /// An answer called as the header does, where it has another name.
     fn named_as(&self, value: Expr, from: &Ty, goal: &Ty, span: Span) -> Expr {
         let mut names = self.env.chain(goal).into_iter();
-        let is_goal = from.head().is_none() || names.any(|t| t.head() == from.head());
+        let is_told = *from == Ty::Nothing && self.env.may(goal).is_some();
+        let is_goal = !is_told && (from.head().is_none() || names.any(|t| t.head() == from.head()));
         match is_goal || self.in_property.get() {
             true => value,
             false => self.coerce(value, from, goal, span),
@@ -608,7 +620,7 @@ impl Elaborator<'_> {
         };
         if !st.world.iter().any(|w| w == place) {
             return wrong(
-                format!("`{place}` changes here: the header says it, `! {place}`"),
+                format!("`{place}` changes here: the header names it after `!`"),
                 span,
             );
         }
@@ -774,6 +786,12 @@ impl Elaborator<'_> {
                 _ if is_type(b, st) => {
                     if let Some(it) = self.case(a, &of, b, st) {
                         return Ok(flip(it));
+                    }
+                    let is_case = |name| matches!(self.env.said(name, &scope), Said::Constant);
+                    let known = of != Ty::Nothing && of.head().is_some_and(|of| !is_any(of));
+                    if known && !st.any && b.head().is_some_and(is_case) {
+                        let (of, case) = (spelled(&of), printer::line(b));
+                        return wrong(format!("a `{of}` is never `{case}`"), b.span);
                     }
                 }
                 _ => {}
@@ -1219,26 +1237,18 @@ impl Elaborator<'_> {
             }
             Question::Number(node, mask, n) => {
                 let known = st.known(node);
-                let said = printer::line(node);
-                let reply = |mask: u8| {
-                    st.within(
-                        node,
-                        cut(&known, mask, *n),
-                        format!("{said} {} {n}", sign(mask)),
-                    )
-                };
+                let reply = |mask: u8| st.within(node, cut(&known, mask, *n));
                 two(reply(*mask), reply(7 & !mask), operation(*mask).1)
             }
             Question::Numbers(node, numbers) => {
                 let mut left = st.known(node);
-                let said = printer::line(node);
                 let mut out = Vec::new();
                 for n in numbers {
-                    let st = st.within(node, vec![(*n, *n)], format!("{said} = {n}"));
+                    let st = st.within(node, vec![(*n, *n)]);
                     out.push((Pattern::Literal(ast::ArmLiteral::Int(*n)), st));
                     left = cut(&left, LESS | GREATER, *n);
                 }
-                let st = st.within(node, left, format!("{said} is another number"));
+                let st = st.within(node, left);
                 let of = self.called_as(node, "Int", st0);
                 out.push((Pattern::Other(core::name(&of)), st.given_by(node, &of)));
                 Ok(out)

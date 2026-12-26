@@ -1,1 +1,0 @@
-error[tests/checker/fail/result_as_a_list.can:4:5]: `Top` is a `List`: a `Result` can't become one

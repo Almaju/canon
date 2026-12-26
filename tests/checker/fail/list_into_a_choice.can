@@ -1,0 +1,12 @@
+Blob = List(Int)
+Num = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Thing = (1 then 2 then 3))
+
+Shown = Text
+Thing = Blob | Num
+
+Thing -> Shown
+  Shown = "blob {Length(Blob)}" when Thing = Blob
+  Shown = "num {Num}" when Thing = Num

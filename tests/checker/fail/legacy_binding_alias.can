@@ -1,4 +1,0 @@
-Stdout => Run {
-    5.twice() -> print(Stdout)
-    Ok()
-}

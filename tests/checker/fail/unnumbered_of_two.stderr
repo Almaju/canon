@@ -1,0 +1,1 @@
+error[tests/checker/fail/unnumbered_of_two.can:4:13]: which `Int` is not said: the header has 2, `Int 1` to `Int 2`

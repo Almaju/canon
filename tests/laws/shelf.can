@@ -1,5 +1,8 @@
 Book(T) = Rest(T) & Title(T)
 Count = Int
+Lifted(T) = T
+
+Lifted(T) & Shelf(T) -> Shelf(T) where Order(T)
 
 Nothing -> Shelf(T)
   Titles(Shelf()) = List()
@@ -7,7 +10,7 @@ Nothing -> Shelf(T)
     = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title < Placed))
         then Placed
         then Filtered(Titles(Shelf) & Test = (Title -> Bool = Title > Placed))
-  Titles(Shelf(Shelf & Taken)) = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title != Taken))
+  Titles(Shelf(Shelf & Lifted)) = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title != Lifted))
 
 Placed(T) = T
 
@@ -19,8 +22,6 @@ Shelf(T) = Bare | Book(T)
 Shelf(T) & T -> Wanted where Order(T)
   Wanted = Contains(T & Titles(Shelf))
 
-Shelf(T) & Taken(T) -> Shelf(T) where Order(T)
-
 Shelf(T) -> Count
   Count = Length(Titles(Shelf))
 
@@ -30,7 +31,6 @@ Shelf(T) -> Titles(T)
   Titles(Bare) = List()
   Titles(Book) = Titles(Rest(Book)) then Title(Book)
 
-Taken(T) = T
 Title(T) = T
 Titles(T) = List(Title(T))
 Wanted = Bool

@@ -1,1 +1,0 @@
-error[tests/checker/fail/free_function_ordering_violation.can:9:1]: function declarations must be in alphabetical order: `Apple` should come before `Zebra`

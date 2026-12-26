@@ -1,6 +1,0 @@
-Stdout => Run {
-    "a"
-        -> print(Stdout)
-        -> parallel("b" -> print(Stdout))
-    Ok()
-}

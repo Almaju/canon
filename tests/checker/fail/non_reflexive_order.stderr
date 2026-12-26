@@ -1,1 +1,0 @@
-error[tests/checker/fail/non_reflexive_order.can:17:12]: `sort` needs `Ticket` to satisfy `ord`: comparing a value with itself must yield Equal

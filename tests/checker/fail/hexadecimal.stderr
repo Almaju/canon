@@ -1,0 +1,1 @@
+error[tests/checker/fail/hexadecimal.can:2:35]: expected the end of the line, found `xFF`

@@ -1,1 +1,0 @@
-error[tests/checker/fail/payloadless_takes_no_value.can:4:5]: `None` carries nothing, so it takes no `Int`: build it as `None()`

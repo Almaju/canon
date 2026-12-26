@@ -1,2 +1,0 @@
-error[tests/checker/fail/bare_generic_type_argument.can:2:9]: generic type `Key` needs its type arguments here
-error[tests/checker/fail/bare_generic_type_argument.can:2:9]: `Map` does not take type arguments

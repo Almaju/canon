@@ -355,23 +355,20 @@ impl Planner<'_> {
                 }
             }
             many => {
-                let names: Vec<String> = many.iter().map(|v| format!("`{}`", v.name)).collect();
-                // A same-named variant whose payload only a constructor
-                // could carry over names the constructor to declare.
-                let remedy = many
+                let refusals: Vec<String> = many
                     .iter()
-                    .find_map(|v| {
-                        let p = type_expr_canonical(v.payload.as_ref()?);
-                        let r = receiving.iter().find(|r| r.name == v.name)?;
-                        let q = type_expr_canonical(r.payload.as_ref()?);
-                        Some("write `{p} => {q}`, or say what it gives then".to_string())
+                    .filter(|v| !matches!(&v.name[..], "Ok" | "Some"))
+                    .map(|v| match (&v.name[..], &v.payload) {
+                        ("None", _) => "`Unit`".to_string(),
+                        ("Err", Some(payload)) => format!("`{}`", type_expr_canonical(payload)),
+                        (name, _) => format!("`{name}`"),
                     })
-                    .unwrap_or_else(|| "dispatch on the value instead".to_string());
+                    .collect();
                 self.error(
                     format!(
-                        "this may be refused, `{}`, and the passage gives `{ret_shown}`, none of {}: {remedy}",
-                        type_expr_canonical(ty.as_ref()?),
-                        names.join(", ")
+                        "this may be {}, and `{}` does not answer it: say what it gives then",
+                        refusals.join(" or "),
+                        head(&ret_shown)
                     ),
                     span,
                 );

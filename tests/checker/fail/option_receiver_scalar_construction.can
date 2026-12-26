@@ -1,9 +1,0 @@
-Slug = String
-
-Stdout => Run {
-    List("a" * "b")
-        -> at(1)
-        -> Slug
-        -> print(Stdout)
-    Ok()
-}

@@ -1,6 +1,0 @@
-Loaded = String
-
-Stdout => Run {
-    Loaded("a").Loaded -> print(Stdout)
-    Ok()
-}

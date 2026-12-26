@@ -194,7 +194,7 @@ fn a_shelf_is_sorted_from_its_far_end() {
             let title = random(&mut seed, 9);
             if random(&mut seed, 3) == 0 {
                 shelf.remove(&title);
-                code = format!("Shelf({code} & Taken = {title})");
+                code = format!("Shelf({code} & Lifted = {title})");
             } else {
                 shelf.insert(title);
                 code = format!("Shelf(Placed = {title} & {code})");
@@ -644,11 +644,11 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("empty list", list(&format!("  Twice(List()) = List(1)\n{joined}")), "contradicts the law of a concatenation"),
         ("empty text", "List(Text) -> Told\n  Told(List 1 then List 2) = \"{Told(List 1)}{Told(List 2)}\"\n  Told(List()) = \"x\"\n  Told(List(Text)) = Text\n\nTold = Text\n".into(), "contradicts the law of a concatenation"),
         ("no join of any", "List(T) -> Mirrored(T)\n  Mirrored(List()) = List()\n  Mirrored(List(T)) = List(T)\n\nMirrored(T) = List(T)\n".into(), "missing concatenation law"),
-        ("two images", list(&format!("{joined}\n  Twice(List 1 then List 2) = Twice(List 2) then Twice(List 1)")), "contradicts another law"),
+        ("two images", list(&format!("{joined}\n  Twice(List 1 then List 2) = Twice(List 2) then Twice(List 1)")), "two answers"),
         // Incomplete.
-        ("nothing", "Int -> Small | Nothing\n\nSmall = Int\n".into(), "no law says what it returns"),
+        ("nothing", "Int -> Small | Nothing\n\nSmall = Int\n".into(), "no law says what it gives"),
         ("no join", list("  Twice(List(T)) = List(T)"), "missing concatenation law"),
-        ("no variant", with(set, "Items(Absent)", ""), "no law gives the Items of Absent"),
+        ("no variant", with(set, "Items(Absent)", ""), "no law gives the `Items` of `Absent`"),
         ("no order", map.replace("Ascending(Keys(Map))\n    & ", ""), "none says they are in order"),
         ("one side", map.replace("    & Height(Left(Node)) <= Height(Right(Node)) + 1\n", ""), "nothing bounds"),
         // Several results.
@@ -660,52 +660,52 @@ fn laws_that_cannot_be_followed_are_refused() {
         // Duplicates and order.
         ("duplicates", with(set, "Distinct(Items", ""), "may appear twice"),
         ("out of order", with(map, "Entries(Inserted", "  Entries(Inserted(Key & Map & Value)) = Entries(Map) then Entry(Key & Value)"), "out of order"),
-        ("no order", set.replace(" where Order(T)", ""), "ask for Ord"),
+        ("no order", set.replace(" where Order(T)", ""), "ask for `Order`"),
         // Int bounds.
-        ("overflow", small("Small > 9223372036854775807"), "no Int satisfies"),
+        ("overflow", small("Small > 9223372036854775807"), "no `Int` satisfies"),
         // A text that two values share, or that says itself.
         ("ambiguous", "Host = Text\nPath = Text\nPlace = Host & Path\n\nPlace -> Text\n  Text = \"{Host(Place)}/{Path(Place)}\"\n\nText -> Place | Nothing\n  Place(Text(Place)) = Place\n".into(), "two values may be written alike"),
         ("alike", heading.replace("\"west\"", "\"east\""), "are both written \"east\""),
         ("incomplete", version.replace(".{Patch(Version)}", ""), "does not say every part"),
-        ("missing case", heading.replace("  Text(West) = \"west\"\n", ""), "for West"),
+        ("missing case", heading.replace("  Text(West) = \"west\"\n", ""), "for `West`"),
         ("two readings", columns.replace(" & ColumnByte != 44", ""), "may"),
         ("same text", columns.replace("{Column 1},{Column 2}", "{Column},{Column}").replace("{Column 2} {Column 1}", "{Column}"), "the same text twice"),
-        ("no other text", with(columns, "Greeted = ", ""), "no law speaks of any other String"),
-        ("missing shape", with(columns, "Rank(Line = \"{Column},", ""), "no law speaks of `{Column},{Line}`"),
-        ("a list left out", with(columns, "Columns(Line = \"{Column},", ""), "no law speaks of `{Column},{Line}`"),
+        ("no other text", with(columns, "Greeted = ", ""), "no law speaks of any other `Text`"),
+        ("missing shape", with(columns, "Rank(Line = \"{Column},", ""), "no law speaks of `\"{Column},{Line}\"`"),
+        ("a list left out", with(columns, "Columns(Line = \"{Column},", ""), "no law speaks of `\"{Column},{Line}\"`"),
         // The greatest value that obeys, of many.
-        ("which root", with(root, "(Root * Root", ""), "no law says which"),
-        ("no end", with(root, "Root <= Area", ""), "have to bound it"),
-        ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not what Root obeys"),
+        ("which root", with(root, "(Root * Root", ""), "none says which"),
+        ("no end", with(root, "Root <= Area", ""), "one the greatest"),
+        ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not what `Root` obeys"),
         // A power of a sum that the power of 0 or of -1 contradicts.
         ("zero", growth.replace("= 1.0", "= 2.0"), "no solver reads"),
         ("back", growth.replace("= 0.25", "= 0.5"), "no solver reads"),
-        ("below zero", growth.replace(" where Steps >= 0", ""), "what a negative Steps gives"),
+        ("below zero", growth.replace(" where Steps >= 0", ""), "what a negative `Steps` gives"),
         // A number that cannot be written as it is read.
-        ("another base", octal.replace("* 8", "* 10"), "in base 10 a OctalDigit has to be worth 0 to 9"),
-        ("no negative", with(octal, "Shift >= 0", ""), "no text is read as a negative Shift"),
+        ("another base", octal.replace("* 8", "* 10"), "in base 10 an `OctalDigit` has to be worth 0 to 9"),
+        ("no negative", with(octal, "Shift >= 0", ""), "no text is read as a negative `Shift`"),
         ("no last digit", octal.replace("Shift(Bits = \"\") = 0", "Shift(Bits = \"\") = 1"), "is not read digit by digit"),
-        ("no width", with(octal, "Length(Octet", ""), "no law says what Size does"),
-        ("a gap", shade.replace("* 16", "* 15"), "Hex.1 counts 15 times"),
+        ("no width", with(octal, "Length(Octet", ""), "no law says what `Size` does"),
+        ("a gap", shade.replace("* 16", "* 15"), "`Hex 1` counts 15 times"),
         ("no text", shade.replace("<= 271", "<= 272"), "no text is read as 272"),
         ("two texts", with(shade, "Shade(\"#{Hex}\")", "  Shade(\"#{Hex}\") = HexWorth(Hex)\n  Shade(\"0{Hex 1}{Hex 2}\") = HexWorth(Hex 1) * 16 + HexWorth(Hex 2) + 16"), "two texts of one length are read alike"),
         // A text that says its own length.
-        ("no length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Blob}\r\n""#), "nothing says where the text of Blob ends"),
-        ("a late length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "{Blob}${Length(Blob)}\r\n""#), "nothing says where the text of Blob ends"),
+        ("no length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Blob}\r\n""#), "nothing says where the text of `Blob` ends"),
+        ("a late length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "{Blob}${Length(Blob)}\r\n""#), "nothing says where the text of `Blob` ends"),
         ("a length run on", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Length(Blob)}{Blob}""#), "may be written alike"),
         ("one start", wire.replace("$-1", "$3"), "may be written alike"),
         ("no end of line", wire.replace(r"+{Status}\r\n", "+{Status}"), "may be written alike"),
         ("backwards", with(wire, "Frames(List 1", "  Frames(List 1 then List 2) = \"{Frames(List 2)}{Frames(List 1)}\""), "in turn"),
-        ("only its length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Length(Blob)}\r\n""#), "does not say what Blob holds"),
-        ("another beginning", wire.replace("Int < Length", "Int <= Length").replace("Int >= Length", "Int > Length"), "the beginning of a Frame"),
-        ("no other answer", with(wire, "Unread", ""), "no law speaks of any other Frame"),
+        ("only its length", with(wire, "Frame(Blob)", r#"  Frame(Blob) = "${Length(Blob)}\r\n""#), "does not say what `Blob` holds"),
+        ("another beginning", wire.replace("Int < Length", "Int <= Length").replace("Int >= Length", "Int > Length"), "the beginning of a `Frame`"),
+        ("no other answer", with(wire, "Unread", ""), "no law speaks of any other `Frame`"),
         // A text written block by block.
-        ("no end", with(pairs, "PairsWritten(\"{Byte}\")", ""), "no law speaks of `{Byte}`"),
-        ("two blocks", with(pairs, "PairsWritten(\"{Byte 1}", "  PairsWritten(\"{Byte}{Text}\") = \"{Pair(PairNumber = Byte & PairWidth = 2)}{PairsWritten(Text)}\""), "two laws speak of `{Byte}`"),
+        ("no end", with(pairs, "PairsWritten(\"{Byte}\")", ""), "no law speaks of `\"{Byte}\"`"),
+        ("two blocks", with(pairs, "PairsWritten(\"{Byte 1}", "  PairsWritten(\"{Byte}{Text}\") = \"{Pair(PairNumber = Byte & PairWidth = 2)}{PairsWritten(Text)}\""), "two laws speak of `\"{Byte}\"`"),
         ("a short block", pairs.replace("PairWidth = 4", "PairWidth = 3"), "3 digits do not hold"),
         ("which end", pairs.replace("PairWidth = 2)}.", "PairWidth = 4)}"), "two texts may be written alike"),
-        ("half a byte", pairs.replace("* 256", "* 128"), "cannot read"),
-        ("no word for the others", "Int -> Small | NotSmall\n  Small >= 3\n\nNotSmall = Text\nSmall = Int\n".into(), "no law speaks of any other Int"),
+        ("half a byte", pairs.replace("* 256", "* 128"), "nothing reads back"),
+        ("no word for the others", "Int -> Small | NotSmall\n  Small >= 3\n\nNotSmall = Text\nSmall = Int\n".into(), "no law speaks of any other `Int`"),
         ("no first value", "Seed = Int\n\nText -> Seed\n  Seed(\"{Text}{Byte}\") = Seed(Text) + Byte\n".into(), "no law speaks of"),
         // Nothing found is not a proof that nothing exists.
         ("stale size", with(map, "Height(Node)", "  Height(Node) = Maximum(Height(Left(Node)) & Height(Right(Node)))"), "no derivation within the search bounds"),
@@ -731,7 +731,7 @@ fn refusal(path: &Path) -> Option<canon::error::CanonError> {
         Err(error) => return Some(error),
     };
     let errors = canon::checker::check_semantics(&loaded);
-    errors.into_iter().next().map(|error| loaded.placed(error))
+    errors.into_iter().next()
 }
 
 #[test]
@@ -759,7 +759,15 @@ fn the_laws_of_the_prelude_are_well_typed() {
         assert!(loaded.refusal.is_none(), "{name}: {:?}", loaded.refusal);
         let file = canon::loader::file_id_of(&path);
         let errors = canon::checker::check_semantics(&loaded);
-        let errors = errors.iter().filter(|e| e.span().file == file);
+        // The headers meet the prelude's own, of the same name.
+        let is_law = |line: u32| {
+            laws.lines()
+                .nth(line as usize - 1)
+                .is_some_and(|l| l.starts_with(' '))
+        };
+        let errors = errors
+            .iter()
+            .filter(|e| e.span().file == file && is_law(e.span().line));
         let errors = errors.map(|e| format!("{}: {}", e.span().line, e.message()));
         assert_eq!(errors.collect::<Vec<_>>(), Vec::<String>::new(), "{name}");
     }

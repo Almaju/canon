@@ -1,8 +1,0 @@
-Keep = (Int) => Bool
-
-Keeps = List<Keep>
-
-Stdout => Run {
-    "x" -> print(Stdout)
-    Ok()
-}

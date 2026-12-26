@@ -1,0 +1,11 @@
+Code = Int
+
+Code -> Gone
+  Gone = False when Code = (Int without (404 | 410 | 410))
+  Gone = False when Code = 410
+  Gone = True when Code = (404 | 410)
+
+Gone = Bool
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Gone(Code = 410))

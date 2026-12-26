@@ -1,0 +1,1 @@
+error[tests/checker/fail/html_read_from_a_text.can:4:17]: `Html("…")` reads a text that is written here: write the Html itself (`<tag>…</tag>`)

@@ -1,0 +1,1 @@
+error[tests/checker/fail/name_of_a_package.can:2:34]: `Seed` is not known here — the package `prng` declares it: `canon add https://github.com/Almaju/canon-packages//prng@v0.2.0`

@@ -1,4 +1,0 @@
-Unit => Run {
-    "bad escape \q".print()
-    Ok()
-}

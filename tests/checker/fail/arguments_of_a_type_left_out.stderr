@@ -1,0 +1,1 @@
+error[tests/checker/fail/arguments_of_a_type_left_out.can:2:41]: what this `Key` is of is not said: write it (`Key(Int)`)

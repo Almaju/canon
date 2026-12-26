@@ -1,0 +1,1 @@
+error[tests/checker/fail/escape_unknown.can:2:35]: this escape is none of `\"`, `\\`, `\n`, `\r`, `\t` and `\u`

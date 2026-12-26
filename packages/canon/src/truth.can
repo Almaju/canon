@@ -1,4 +1,3 @@
 Bool -> Text
-
-Text(False) = "False"
-Text(True) = "True"
+  Text = "False" when Bool = False
+  Text = "True" when Bool = True

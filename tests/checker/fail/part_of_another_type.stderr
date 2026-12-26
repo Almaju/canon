@@ -1,0 +1,1 @@
+error[tests/checker/fail/part_of_another_type.can:4:39]: a `User` is made of `Birthday` and `Username`, not of `Int`

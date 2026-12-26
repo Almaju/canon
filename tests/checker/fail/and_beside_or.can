@@ -1,0 +1,3 @@
+Shape = Circle & Square | Triangle
+
+Run -> 0

@@ -281,20 +281,19 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .into_iter()
             .filter(|e| !unsatisfied || local.contains(&e.span().file)),
     );
-    // A law is checked over several choices of its types.
-    let mut seen = HashSet::new();
-    let laws: HashSet<u32> = loaded.laws.iter().map(|law| law.span.file).collect();
-    errors.retain(|e| {
-        let at = (e.span().start, e.span().file);
-        !laws.contains(&at.1) || seen.insert(at)
-    });
     if let Some(refusal) = &loaded.refusal {
+        let laws: HashSet<u32> = loaded.laws.iter().map(|law| law.span.file).collect();
         errors.retain(|e| laws.contains(&e.span().file));
         if errors.is_empty() {
             errors.push(refusal.clone());
         }
     }
-    errors.into_iter().map(|e| loaded.placed(e)).collect()
+    // What is said second of one place follows from the first.
+    let mut seen = HashSet::new();
+    { errors.into_iter() }
+        .map(|e| loaded.placed(e))
+        .filter(|e| seen.insert((e.span().file, e.span().start)))
+        .collect()
 }
 
 /// A file whose import lines differ from the ones it needs: one per
@@ -413,13 +412,10 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
                     && !f.is_law()
                     && !(tested && i >= entry_items_start) =>
             {
-                let said = crate::emit::emit_item(item);
                 errors.push(CanonError::CheckError {
-                    message: format!(
-                        "nothing runs `{}`: it is an example, not a law, so it goes in \
-                         a `*_test.can` file, where `canon test` checks it",
-                        said.trim()
-                    ),
+                    message: "this is an example, not a law: it goes in a `*_test.can` file, \
+                              where `canon test` checks it"
+                        .to_string(),
                     span: f.span,
                 });
             }
@@ -2976,7 +2972,7 @@ fn check_type_expr(
                     message: format!(
                         "`{}` is not known here{}",
                         name,
-                        did_you_mean(name, symbols)
+                        did_you_mean(name, names_of(symbols))
                     ),
                     span: *span,
                 });
@@ -2984,8 +2980,7 @@ fn check_type_expr(
                 if !generics.is_empty() && generics.len() != params.len() {
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "`{}` is of {} type(s), not {}",
-                            name,
+                            "`{name}` takes {} between its parentheses, not {}",
                             params.len(),
                             generics.len()
                         ),
@@ -3005,9 +3000,7 @@ fn check_type_expr(
                     // before checking.
                     errors.push(CanonError::CheckError {
                         message: format!(
-                            "`{}` is of {} type(s): write them (`{0}<Int>`)",
-                            name,
-                            params.len()
+                            "what this `{name}` is of is not said: write it (`{name}<Int>`)"
                         ),
                         span: *span,
                     });
@@ -3141,8 +3134,7 @@ fn check_lambda_position(e: &Expr, handed: bool, errors: &mut Vec<CanonError>) {
         Expr::Lambda { body, span, .. } => {
             if !handed {
                 errors.push(CanonError::CheckError {
-                    message: "a lambda is handed to a call, as an argument: here nothing \
-                              receives it"
+                    message: "a passage written here is given to what asks for one: nothing does"
                         .to_string(),
                     span: *span,
                 });
@@ -3627,7 +3619,7 @@ fn entry_inputs_are_capabilities(
 /// and every declaration on the way down takes it as an input.
 fn capability_out_of_scope(name: &str, span: Span) -> CanonError {
     CanonError::CheckError {
-        message: format!("`{name}` is touched here: the header says it, `! {name}`"),
+        message: format!("`{name}` is touched here: the header names it after `!`"),
         span,
     }
 }
@@ -3830,7 +3822,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     message: format!(
                         "`{}` is not known here{}",
                         name.name,
-                        did_you_mean(&name.name, symbols)
+                        did_you_mean(&name.name, names_of(symbols))
                     ),
                     span: name.span,
                 });
@@ -4232,12 +4224,32 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                         {
                             String::new()
                         } else {
-                            did_you_mean(&method.name, symbols)
+                            did_you_mean(&method.name, names_of(symbols))
                         };
-                        format!(
-                            "nothing gives a `{}` from a `{}` and {} other(s){}",
-                            method.name, recv_ty, effective_arity, hint
-                        )
+                        let place = match &method.name[..] {
+                            "Print" | "print" => Some("Stdout"),
+                            "Eprint" | "eprint" => Some("Stderr"),
+                            _ => None,
+                        };
+                        let given = match &args[..] {
+                            [Expr::ProductValue { fields, .. }] => fields,
+                            _ => args,
+                        };
+                        let given = given.iter().map(|a| expr_type_name_in_scope(a, symbols));
+                        let given: Vec<_> = std::iter::once(recv_ty.clone())
+                            .chain(given)
+                            .map(|ty| format!("a `{ty}`"))
+                            .collect();
+                        match place {
+                            Some(place) => {
+                                format!("a `String` goes on `{place}`, not a `{recv_ty}`")
+                            }
+                            None => format!(
+                                "nothing gives a `{}` from {}{hint}",
+                                method.name,
+                                given.join(" and ")
+                            ),
+                        }
                     },
                     span: *span,
                 });
@@ -4406,8 +4418,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             // ran, and printed nothing at all.
                             errors.push(CanonError::CheckError {
                                 message: format!(
-                                    "a `{0}` is a `{1}`, and a `{2}` is a choice: say what each case gives",
-                                    method.name, target_scalar, recv_terminal
+                                    "a `{1}` is a choice, not a `{0}`: say what each case gives",
+                                    method.name, recv_terminal
                                 ),
                                 span: *span,
                             });
@@ -4580,7 +4592,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 if let (TypeExpr::Named { name, .. }, Some(last)) =
                     (&arm.return_ty, arm.body.exprs.last())
                 {
-                    check_branch_value("arm", name, last, symbols, errors);
+                    check_branch_value(name, last, symbols, errors);
                     check_held(last, &arm.return_ty, symbols, errors);
                 }
             }
@@ -4910,7 +4922,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 check_expr(expr, &inner_scope, symbols, errors);
             }
             if let (TypeExpr::Named { name, .. }, Some(last)) = (return_ty, body.exprs.last()) {
-                check_branch_value("lambda", name, last, symbols, errors);
+                check_branch_value(name, last, symbols, errors);
                 check_held(last, return_ty, symbols, errors);
             }
         }
@@ -4931,6 +4943,7 @@ fn check_combined(
     symbols: &SymbolTable,
     errors: &mut Vec<CanonError>,
 ) {
+    let shown = name;
     let name = name.to_lowercase();
     let given = sides.map(|side| {
         let (called, taken) = match side {
@@ -4944,11 +4957,11 @@ fn check_combined(
     for (side, given) in sides.iter().zip(given) {
         let message = match given {
             None => format!(
-                "`{name}` runs two calls to the host that take time, as `Slept` does: this is not one"
+                "`{shown}` runs two calls to the host that take time, as `Slept` does: this is not one"
             ),
             Some((_, "String" | "Unit")) => continue,
             Some((_, "Float" | "Int")) if name == "parallel" => continue,
-            Some((called, _)) => format!("`{name}` can't give back a `{called}` yet"),
+            Some((called, _)) => format!("`{shown}` can't give back a `{called}` yet"),
         };
         errors.push(CanonError::CheckError {
             message,
@@ -4959,7 +4972,7 @@ fn check_combined(
         if a != b {
             errors.push(CanonError::CheckError {
                 message: format!(
-                    "`{name}` runs a `{first}` beside a `{second}`: they must be of one type"
+                    "`{shown}` runs a `{first}` beside a `{second}`: they must be of one type"
                 ),
                 span: sides[1].span(),
             });
@@ -5026,7 +5039,6 @@ fn case_taken(value: &Expr, from: &str, name: &str, symbols: &SymbolTable) -> bo
 /// representation: a `String` where an `Int` is declared is no newtype of
 /// it, and the wrong values would be left on the stack.
 fn check_branch_value(
-    what: &str,
     name: &str,
     last: &Expr,
     symbols: &SymbolTable,
@@ -5074,14 +5086,15 @@ fn check_branch_value(
     let held = |name: &str| is_primitive_type_name(name) && !matches!(name, "Never" | "Unit");
     let spelt = |name: &str, root: &str| match name == root {
         true => format!("a `{name}`"),
-        false => format!("a `{name}`, a `{root}`"),
+        false => format!("a `{name}`, a `{root}`,"),
     };
-    if held(declared) && held(given) && declared != given {
+    let cell = symbols.union_members.contains_key(given) || symbols.product_fields.contains_key(given);
+    if held(declared) && (held(given) || cell) && declared != given {
         errors.push(CanonError::CheckError {
             message: format!(
-                "this {what} is {}, but its value is {}",
+                "{} is asked for here, and this is {}",
                 spelt(name, declared),
-                spelt(&found, given)
+                spelt(&found, given).trim_end_matches(',')
             ),
             span: last.span(),
         });
@@ -5547,7 +5560,7 @@ fn non_scalar_kind(symbols: &SymbolTable, name: &str) -> Option<&'static str> {
     }
     let root = symbols.resolve_alias(name);
     if symbols.union_members.contains_key(root) {
-        Some("a union")
+        Some("a choice")
     } else if root == "List" {
         Some("a `List`")
     } else if root == "Stream" {
@@ -6159,7 +6172,14 @@ fn check_product_rebuild(
 /// or not, since a misspelt reference is exactly the one that loaded
 /// nothing. A name a package of canon-packages declares is not a typo:
 /// the hint is the command that adds that package.
-fn did_you_mean(name: &str, symbols: &SymbolTable) -> String {
+fn names_of(symbols: &SymbolTable) -> impl Iterator<Item = &str> {
+    { symbols.types.iter() }
+        .chain(symbols.free_funcs.keys())
+        .chain(symbols.methods.keys().map(|(_, m)| m))
+        .map(String::as_str)
+}
+
+pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> String {
     match crate::add::declaring_packages(name).as_slice() {
         [] => {}
         [package] => {
@@ -6176,12 +6196,6 @@ fn did_you_mean(name: &str, symbols: &SymbolTable) -> String {
         }
     }
     let budget = (name.chars().count() / 3).max(1);
-    let in_scope = symbols
-        .types
-        .iter()
-        .chain(symbols.free_funcs.keys())
-        .chain(symbols.methods.keys().map(|(_, m)| m))
-        .map(String::as_str);
     let fixed: Vec<&str> = crate::ast::builtin_pipe_vocabulary()
         .chain(crate::loader::prelude_names())
         .collect();

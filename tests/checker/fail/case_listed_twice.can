@@ -1,0 +1,12 @@
+Name = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Shape = Name("alex"))
+
+Shape = Empty | Empty | Name
+
+Shape -> Shown
+  Shown = "empty" when Shape = Empty
+  Shown = Shown(Name) when Shape = Name
+
+Shown = Text

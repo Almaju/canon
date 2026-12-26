@@ -1,0 +1,1 @@
+error[tests/checker/fail/text_without_an_end.can:2:34]: this text has no end

@@ -1,0 +1,5 @@
+Keep = (Int -> Bool)
+Keeps = List(Keep)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "x"

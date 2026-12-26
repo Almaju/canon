@@ -1,0 +1,1 @@
+error[tests/checker/fail/world_touched_by_a_passage.can:2:25]: `Clock` is touched here: the header names it after `!`

@@ -1,0 +1,2 @@
+error[tests/checker/fail/parts_already_a_type.can:3:1]: `Int 1 & Int 2` already is a `Pair`, so a passage from the same parts only calls itself: give them a name (`Draft = Int 1 & Int 2`) and write `Draft -> Pair`, or check a part where it is made
+error[tests/checker/fail/parts_already_a_type.can:9:1]: `Low & Title` already is a `Row`, so a passage from the same parts only calls itself: give them a name (`Draft = Low & Title`) and write `Draft -> Row`, or check a part where it is made

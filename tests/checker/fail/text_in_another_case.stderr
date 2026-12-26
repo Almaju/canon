@@ -1,0 +1,1 @@
+error[tests/checker/fail/text_in_another_case.can:4:29]: a `Label` is never `False`

@@ -1,0 +1,8 @@
+Floored = Int
+
+Int -> Floored
+  Floored = 0 when Int < 0
+  Floored = Floored(Int) when Int >= 0
+
+Run -> 0 ! Output
+  ! new Output = old Output then Text(Floored(5))

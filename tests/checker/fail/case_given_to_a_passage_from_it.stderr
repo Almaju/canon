@@ -1,0 +1,1 @@
+error[tests/checker/fail/case_given_to_a_passage_from_it.can:7:34]: `Omicron` is a `Mark` here, and `Shown` takes an `Omicron` alone: say `when Mark = Omicron`

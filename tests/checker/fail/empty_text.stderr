@@ -1,0 +1,1 @@
+error[tests/checker/fail/empty_text.can:2:34]: nothing gives a `Text` from `Nothing`

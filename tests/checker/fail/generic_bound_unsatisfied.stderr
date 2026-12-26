@@ -1,1 +1,0 @@
-error[tests/checker/fail/generic_bound_unsatisfied.can:19:12]: `Shown` needs `List` to satisfy `ord`: no `ord` constructor accepts a `List`

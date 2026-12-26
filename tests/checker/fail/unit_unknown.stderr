@@ -1,0 +1,1 @@
+error[tests/checker/fail/unit_unknown.can:2:39]: this unit has no type yet

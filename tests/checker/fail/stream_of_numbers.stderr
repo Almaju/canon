@@ -1,0 +1,1 @@
+error[tests/checker/fail/stream_of_numbers.can:2:39]: a stream carries `Text`, not `Int`

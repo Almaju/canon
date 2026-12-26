@@ -1,0 +1,9 @@
+Counted = Text
+
+Int -> Counted | Text
+  Counted = "" when Int = 0
+  Counted = "{Counted(Int - 1)}x" when Int != 0
+
+Run -> 0 ! Output
+  ! new Output = old Output then Counted when Counted(3) = Counted
+  ! new Output = old Output then Text when Counted(3) = Text

@@ -1,0 +1,1 @@
+error[tests/checker/fail/type_nothing_declares.can:4:39]: `Foo` is not known here: nothing the header names has one

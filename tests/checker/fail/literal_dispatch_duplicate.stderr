@@ -1,1 +1,0 @@
-error[tests/checker/fail/literal_dispatch_duplicate.can:6:11]: duplicate literal arm `"/a"` in dispatch

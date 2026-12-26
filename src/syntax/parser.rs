@@ -204,7 +204,14 @@ impl<'a> Parser<'a> {
     }
 
     fn unexpected(&mut self, wanted: &str) -> CanonError {
+        let is_comment = self.text[self.at..].trim_start().starts_with(['#', '/']);
         let (token, span) = self.next();
+        if is_comment {
+            return CanonError::ParseError {
+                message: "there are no comments: a law or an example says it".to_string(),
+                span,
+            };
+        }
         let found = match token {
             Token::Name(t) | Token::Number(t) | Token::Sign(t) => format!("`{t}`"),
             Token::Quote => "a text".to_string(),

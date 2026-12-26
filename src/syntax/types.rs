@@ -460,6 +460,29 @@ impl<'a> Env<'a> {
         fits.then(|| self.fill(inputs, args, 0, &mut vec![], &HashMap::new()))?
     }
 
+    /// Two inputs of different types whose values could be exchanged.
+    pub fn unsaid<'t>(
+        &self,
+        inputs: &'t [Ty],
+        args: &[Ty],
+        fills: &[(usize, Fit)],
+    ) -> Option<(&'t Ty, &'t Ty)> {
+        let far = |arg: usize, input: &Ty| {
+            let fit = self.fit(&args[arg], input, &mut HashMap::new());
+            fit.map(|(far, _)| far)
+        };
+        let pairs = (0..inputs.len()).flat_map(|b| (0..b).map(move |a| (a, b)));
+        let said = |(a, b): (usize, usize)| {
+            let (one, other) = (&inputs[a], &inputs[b]);
+            let exchanged = far(fills[a].0, other).zip(far(fills[b].0, one));
+            let given = far(fills[a].0, one).zip(far(fills[b].0, other));
+            let is_open = one.head().is_none_or(is_any) || other.head().is_none_or(is_any);
+            let same = exchanged.map(|(a, b)| a + b) == given.map(|(a, b)| a + b);
+            (one != other && !is_open && same).then_some((one, other))
+        };
+        { pairs }.find_map(said)
+    }
+
     fn fill(
         &self,
         inputs: &[Ty],

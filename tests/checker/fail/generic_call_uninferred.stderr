@@ -1,2 +1,0 @@
-error[tests/checker/fail/generic_call_uninferred.can:14:30]: the values handed to `Expected` don't give its type arguments: write them (`Expected<…>`)
-error[tests/checker/fail/generic_call_uninferred.can:14:12]: the values handed to `Matches` don't give its type parameters: no member of `Matches` takes them

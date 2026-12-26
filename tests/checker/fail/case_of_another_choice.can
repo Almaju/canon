@@ -1,0 +1,3 @@
+Run -> 0 ! Output
+  ! new Output = old Output then "f" when True = False
+  ! new Output = old Output then "wrong" when True = Nothing

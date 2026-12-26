@@ -1,5 +1,0 @@
-Greeting = String
-
-Unit => Greeting {
-    "hello"
-}

@@ -1,2 +1,0 @@
-error[tests/checker/fail/eq_of_twin_fields.can:6:5]: no method `eq` on type `Pair` with 1 argument(s)
-error[tests/checker/fail/eq_of_twin_fields.can:6:5]: `eq` expects a `Bool`, found `Pair`

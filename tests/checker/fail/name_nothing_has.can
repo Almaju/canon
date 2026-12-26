@@ -1,0 +1,7 @@
+Int -> Total
+  Total = Int + Fee
+
+Run -> 0 ! Output
+  ! new Output = old Output then Total(1)
+
+Total = Int

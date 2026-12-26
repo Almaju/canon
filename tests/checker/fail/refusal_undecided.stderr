@@ -1,0 +1,1 @@
+error[tests/checker/fail/refusal_undecided.can:5:15]: which answer goes on is not said: the passage gives `Counted | Text`, and this `Counted | Text`

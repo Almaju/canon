@@ -900,7 +900,7 @@ impl Expander {
 
     fn arity_error(&mut self, head: &str, expected: usize, found: usize, span: Span) {
         self.errors.push(CanonError::CheckError {
-            message: format!("`{}` is of {} type(s), not {}", head, expected, found),
+            message: format!("`{head}` takes {expected} between its parentheses, not {found}"),
             span,
         });
     }

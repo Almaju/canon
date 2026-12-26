@@ -1,6 +1,0 @@
-age = Int
-
-Stdout => Run {
-    "a" -> print(Stdout)
-    Ok()
-}

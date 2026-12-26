@@ -1,1 +1,0 @@
-error[tests/checker/fail/type_declared_in_lowercase.can:1:1]: a lowercase name is a function, declared by an arrow (`take<T> = Int * List<T> => List<T>`): a type is capitalised

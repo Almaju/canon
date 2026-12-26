@@ -1,0 +1,5 @@
+Foo = Int
+Foo = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Foo(1)}"

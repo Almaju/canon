@@ -1,0 +1,1 @@
+error[tests/checker/fail/type_named_as_an_operation.can:1:1]: `Length` is an operation of the library: give this type another name

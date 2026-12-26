@@ -1,0 +1,7 @@
+Birthday = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then User(1 & "a" & "extra")
+
+User = Birthday & Username
+Username = Text

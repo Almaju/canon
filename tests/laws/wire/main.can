@@ -1,5 +1,5 @@
 Result(Answer & Unread) -> Shown
-  Shown = Answer when Result = Answer
+  Shown = Frame(Answer) when Result = Answer
   Shown = Shown(Unread) when Result = Unread
 
 Run -> 0 ! Environment & Output

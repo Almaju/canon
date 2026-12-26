@@ -54,7 +54,13 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
                     this.holds(cond, &mut items)?;
                 }
             }
-            Item::Passage(p) => this.passage(p, solved, &mut items)?,
+            Item::Passage(p) => {
+                let done = this.passage(p, solved, &mut items);
+                done.map_err(|e| match e.span().line {
+                    0 => e.moved(p.span),
+                    _ => e,
+                })?
+            }
             Item::Example(left, right) => {
                 let st = State::example();
                 let (l, r) = this.example(left, right, &st)?;
@@ -126,6 +132,23 @@ impl<'a> Elaborator<'a> {
     /// A name that already says something else is no type's, unless the file
     /// has a passage to it.
     fn named(&self, t: &Type, file: &File) -> Result<()> {
+        let again = file.items.iter().find_map(|item| match item {
+            Item::Type(other) if other.name == t.name => Some(other.span != t.span),
+            _ => None,
+        });
+        if again == Some(true) {
+            return wrong(format!("`{}` is declared twice", t.name), t.span);
+        }
+        let cases: Vec<&str> = match &t.body.kind {
+            Kind::Or(cases) => cases.iter().filter_map(Node::head).collect(),
+            _ => vec![],
+        };
+        for names in [cases, t.params.iter().map(String::as_str).collect()] {
+            let twice = (1..names.len()).find(|n| names[..*n].contains(&names[*n]));
+            if let Some(n) = twice {
+                return wrong(format!("`{}` is listed twice", names[n]), t.span);
+            }
+        }
         let given = file.items.iter().any(|item| match item {
             Item::Passage(p) => p.gives() == Some(&t.name),
             _ => false,
@@ -274,6 +297,13 @@ impl<'a> Elaborator<'a> {
             out.push(ast::Item::Function(def));
             return Ok(());
         }
+        // A law speaks of any `Agenda(S & T)`: one of an `Agenda(Int & Int)`
+        // alone is computed.
+        let is_one = |input: &Node| match ty(input) {
+            Ty::Named(_, of) => !of.is_empty() && !of.iter().all(|t| t.head().is_some_and(is_any)),
+            _ => false,
+        };
+        let solved = solved && !inputs(p).iter().any(is_one);
         let as_laws = p.world.is_empty()
             && (self.has_properties(p)
                 || self.gathers(p)
@@ -1097,6 +1127,8 @@ impl<'a> Elaborator<'a> {
         }
         if let Some(taken) = env.taken(name, &tys) {
             let p = &taken.passage.passages[taken.index];
+            let wanted: Vec<Ty> = inputs(p).iter().map(ty).collect();
+            self.said(name, &wanted, &tys, &taken.fills, span)?;
             let mut values = Vec::new();
             // The solver starts a law from the list, and anything from what
             // the passage gives back changed.
@@ -1194,7 +1226,7 @@ impl<'a> Elaborator<'a> {
                 let name = world.head().unwrap_or_default();
                 if !st.world.iter().any(|w| w == name) && !st.open {
                     return wrong(
-                        format!("`{name}` is touched here: the header says it, `! {name}`"),
+                        format!("`{name}` is touched here: the header names it after `!`"),
                         span,
                     );
                 }
@@ -1247,6 +1279,7 @@ impl<'a> Elaborator<'a> {
             let Some((_, fills, _)) = env.filling(&parts, &tys) else {
                 return self.rebuilt(name, args, &parts, &tys, span, st);
             };
+            self.said(name, &parts, &tys, &fills, span)?;
             let mut values = Vec::new();
             for ((i, _), wanted) in fills.iter().zip(&parts) {
                 values.push(self.given(&args[*i], wanted, st)?);
@@ -1314,9 +1347,32 @@ impl<'a> Elaborator<'a> {
             let first = values.remove(0);
             return Ok((pipe(first, &core::method(name), values, span), is));
         }
+        let known = env.known(name);
+        if known.ty.is_none() && known.passages.is_empty() && !is_any(name) {
+            return wrong(format!("`{name}` is not known here"), span);
+        }
         let given: Vec<String> = tys.iter().map(|t| format!("`{}`", spelled(t))).collect();
         wrong(
-            format!("nothing answers a `{name}` from {}", given.join(" and ")),
+            format!("nothing gives a `{name}` from {}", given.join(" and ")),
+            span,
+        )
+    }
+
+    /// The order of the values never says which is which.
+    fn said(
+        &self,
+        name: &str,
+        inputs: &[Ty],
+        args: &[Ty],
+        fills: &[(usize, Fit)],
+        span: Span,
+    ) -> Result<()> {
+        let Some((one, other)) = self.env.unsaid(inputs, args, fills) else {
+            return Ok(());
+        };
+        let (one, other) = (spelled(one), spelled(other));
+        wrong(
+            format!("which is the `{one}` and which is the `{other}` is not said: write `{name}({one} = … & {other} = …)`"),
             span,
         )
     }

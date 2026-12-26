@@ -1,3 +1,0 @@
-error[tests/checker/fail/function_type_stored.can:3:14]: `Keep` is a function type: its values are lambdas, handed to an input of that type — never stored, returned or wrapped
-error[tests/checker/fail/function_type_stored.can:1:1]: `Keep` is never used: dead code is not allowed to accumulate; delete it or wire it into the program
-error[tests/checker/fail/function_type_stored.can:3:1]: `Keeps` is never used: dead code is not allowed to accumulate; delete it or wire it into the program

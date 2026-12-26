@@ -1,0 +1,1 @@
+error[tests/checker/fail/which_is_which_not_said.can:5:38]: which is the `Key` and which is the `Value` is not said: write `Pair(Key = … & Value = …)`

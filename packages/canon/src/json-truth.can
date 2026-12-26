@@ -1,6 +1,5 @@
 Bool -> Encoded
+  Encoded = "false" when Bool = False
+  Encoded = "true" when Bool = True
 
 Encoded = Json
-
-Encoded(False) = "false"
-Encoded(True) = "true"

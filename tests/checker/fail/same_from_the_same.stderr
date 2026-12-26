@@ -1,0 +1,1 @@
+error[tests/checker/fail/same_from_the_same.can:4:1]: two passages give a `Label` from an `Int`
