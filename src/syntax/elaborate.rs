@@ -1247,19 +1247,18 @@ impl<'a> Elaborator<'a> {
             },
             Kind::Then(items) => return self.then(items, None, span, st),
             Kind::Math(..) => return self.math(node, st),
-            Kind::Compare(sides, _) => {
-                let fact = self.fact(node, st)?;
-                // `IsKnown = (Contains(…) = True)`: what is so has no name.
+            // `IsKnown = (Contains(…) = True)`: what is so keeps its name.
+            Kind::Compare(sides, signs)
+                if signs[..] == [Sign::Equal]
+                    && sides[1].head() == Some("True")
+                    && !self.in_law.get()
+                    && self.is_fact(&sides[0], st) =>
+            {
                 let of = self.env.infer(&sides[0], &st.scope());
-                let is_so = sides[1].head() == Some("True") && !self.in_law.get();
-                let is_named = is_so && of.head().is_some_and(|name| name != "Bool");
-                let fact = match is_named {
-                    true => part(fact, "Bool", span),
-                    false => fact,
-                };
-                return Ok((fact, named("Bool")));
+                let of = self.env.may(&of).map_or(of, |answers| answers[0].clone());
+                return Ok((self.fact(node, st)?, of));
             }
-            Kind::Or(_) => return Ok((self.fact(node, st)?, named("Bool"))),
+            Kind::Compare(..) | Kind::Or(_) => return Ok((self.fact(node, st)?, named("Bool"))),
             Kind::Passage(p) => {
                 let mut inner = st.clone();
                 inner.enter(p);

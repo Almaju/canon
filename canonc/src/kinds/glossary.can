@@ -1,4 +1,4 @@
-Declared & Example & Item & Items & Named & Node & Nodes & Parameters & Passage from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Item & Items & Markup & Measure & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Answered = Kind
 Answering = Text
@@ -97,6 +97,7 @@ Glossary & Kind -> Root
 Inborn = Kind
 IsJson = Bool
 IsListed = Bool
+IsLiteral = Bool
 IsPrimitive = Bool
 IsRead = Bool
 
@@ -140,9 +141,16 @@ Passage -> Answered
   Answered = Foremost(Kinds = Kind(Nodes = Answers(Passage)))
 
 Passage -> Answering
-  Answering = Head(Kind = Answered(Passage)) when Head(Kind = Answered(Passage)) != "Future"
+  Answering = "" when IsLiteral(Passage) = True
+  Answering = Head(Kind = Answered(Passage))
+    when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) != "Future"
   Answering = Head(Kind = Asking(Foremost(Kinds = Within(Kind = Answered(Passage)))))
-    when Head(Kind = Answered(Passage)) = "Future"
+    when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) = "Future"
+
+Passage -> IsLiteral
+  IsLiteral = False when First(Answers(Passage)) = Node & Node = (Node without (Quoted | Whole))
+  IsLiteral = False when First(Answers(Passage)) = Nothing
+  IsLiteral = True when First(Answers(Passage)) = Node & Node = (Quoted | Whole)
 
 Passes = List(Pass)
 Recorded = Map(Title & Known)
