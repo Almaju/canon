@@ -114,12 +114,7 @@ Query -> Hits
       & Words = Text(LexicalStructure())
     )
   }{Hit(Query & Slug = "types" & Label = "Types" & Words = Text(Types()))}{
-    Hit(
-      Query
-      & Slug = "expressions"
-      & Label = "Values & Holes"
-      & Words = Text(Expressions())
-    )
+    Hit(Query & Slug = "expressions" & Label = "Values & Holes" & Words = Text(Expressions()))
   }{Hit(Query & Slug = "passages" & Label = "Passages" & Words = Text(Passages()))}{
     Hit(Query & Slug = "ordering" & Label = "Ordering Rules" & Words = Text(Ordering()))
   }{Hit(Query & Slug = "modules" & Label = "Modules & Packages" & Words = Text(Modules()))}{

@@ -347,7 +347,7 @@ pub struct Ident {
 /// Which WASI world's primary export shape a function's return type
 /// matches, if any. Used by both the parser (to suppress receiver
 /// extraction for entry-shaped functions) and the checker (for the
-/// entry-detection rule documented in the entry-point rule (docs/src/spec/functions.md)).
+/// entry-detection rule documented in the entry-point rule (docs/src/spec/passages.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryWorld {
     /// `wasi:cli/command`, exporting `wasi:cli/run.run`.

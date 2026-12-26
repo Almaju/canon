@@ -22,7 +22,7 @@
 //! `packages/` is exempt from the standalone check: it belongs to a
 //! package that already compiles as a whole (`just examples`, the
 //! bundled stdlib), and cross-file references make it unfair to check
-//! alone. `tests/docs_examples_inline.rs` pins those quotes verbatim.
+//! alone.
 //!
 //! Blocks that are deliberately not Canon (annotated schematics, retired
 //! syntax shown for contrast) opt out by using a ` ```text ` fence, which
@@ -265,7 +265,10 @@ fn every_docs_canon_block_checks() {
             // A snippet that imports nothing is a program over the
             // prelude alone, as a reader's would be before any `canon
             // add`: a package's names can't contest the prelude's there.
-            let imports = s.body.lines().any(|l| l.contains(" from ") && !l.starts_with(' '));
+            let imports = s
+                .body
+                .lines()
+                .any(|l| l.contains(" from ") && !l.starts_with(' '));
             check_failure(&canon, if imports { &scratch } else { &bare }, s, n)
         })
         .collect();

@@ -636,7 +636,7 @@ impl Parser {
                 // extraction so `home = (Request) -> Response { … }` stays
                 // a free function with `Request` as its parameter (not
                 // a method on `Request`). See the entry-point rule
-                // (docs/src/spec/functions.md).
+                // (docs/src/spec/passages.md).
                 (None, params)
             } else if Self::is_pascal_case_str(&name.name) {
                 // PascalCase: defer to post-parse resolve_new_syntax

@@ -316,7 +316,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   behind the package's name for another package (`greet`, `canon.time`). The
   loader finds what each file needs (`LoadedSource::imports`); the format phase
   reports a difference from what is written (`import_error` in
-  `src/checker/mod.rs`) and `--fix` writes it (`formatter::format_with_imports`).
+  `src/checker/mod.rs`) and `--fix` writes it (`syntax::format_with_imports`).
   An unimported name two modules declare is an ambiguity error. Same-named
   declarations from different modules get internal spellings
   (`canon.time.Now`, `qualify_names`), each reference the one its file

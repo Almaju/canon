@@ -15,7 +15,7 @@ Every name `canon` declares is in scope without an import. A
 declaration of the same name in a file's own folder shadows it there
 ([imports](../spec/modules.md#imports)).
 The complete set, internal helpers included, is the index of the
-[generated API reference](api/canon/index.html), which `canon doc`
+[generated API reference](https://almaju.github.io/canon-packages/canon/api/), which `canon doc`
 derives from the stdlib source itself and therefore cannot drift from
 it. This page is the prose the generator has no way to write.
 

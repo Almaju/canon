@@ -370,7 +370,7 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
 
     // Detect HTTP entries (free functions returning `Response` or
     // `Result<Response, _>`). See the entry-point rule in the language
-    // spec (docs/src/spec/functions.md).
+    // spec (docs/src/spec/passages.md).
     let http_entries: Vec<&FunctionDef> = module.items[entry_items_start..]
         .iter()
         .filter_map(|item| match item {
@@ -4505,7 +4505,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 // receiver standing in for the first constructor arg.
                 // A constructor's *declared input components* are checked
                 // the same way a product type's fields are: the Binding
-                // Rule (`docs/src/spec/functions.md`) says types alone must
+                // Rule (`docs/src/spec/passages.md`) says types alone must
                 // select each component, so written order deciding one is
                 // the error. `product_fields` covers `B(a * b)` where `B`
                 // is a product type; `ctor_components` covers

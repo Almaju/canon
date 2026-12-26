@@ -1,5 +1,5 @@
 //! Every compiler builtin earns its place. The minimal-primitives doctrine
-//! (CLAUDE.md, `docs/src/spec/types-and-functions.md`) admits one only for wasm
+//! (CLAUDE.md, `docs/src/spec/passages.md`) admits one only for wasm
 //! numerics, linear-memory layout, canonical-ABI machinery or a host
 //! boundary; everything else is Canon in `packages/canon`. `REASONS` gives
 //! each name in `BUILTIN_ALIASES` (`src/ast.rs`) its reason.

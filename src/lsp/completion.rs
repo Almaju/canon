@@ -1,5 +1,5 @@
 //! `textDocument/completion` — the discovery providers the `->` / `.`
-//! operator split was designed for (docs/src/spec/types-and-functions.md, § The
+//! operator split was designed for (docs/src/spec/passages.md, § The
 //! One-Operator Endgame — "typing `.` offers fields and typing `->`
 //! offers functions"):
 //!

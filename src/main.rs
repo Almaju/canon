@@ -361,7 +361,7 @@ struct SrcEntries {
 }
 
 /// Discover a package's entry files by **shape** — the filesystem half
-/// of the language's entry rule (docs/src/spec/functions.md): nothing is
+/// of the language's entry rule (docs/src/spec/passages.md): nothing is
 /// named, so no filename is reserved. Each top-level `src/*.can` is
 /// parsed and normalized exactly as the loader would (`resolve_new_syntax`
 /// renames a world-shaped CLI entry to `main`, keeps an HTTP entry a free
@@ -1096,7 +1096,7 @@ fn load_fullstack_entry(spec: &BuildSpec, want_web: bool, fix: bool) -> Option<L
 }
 
 /// Whether the items declare an HTTP entry (a free function returning
-/// `Response`, per the entry-point rule in docs/src/spec/functions.md).
+/// `Response`, per the entry-point rule in docs/src/spec/passages.md).
 fn has_http_entry(items: &[Item]) -> bool {
     items.iter().any(|item| match item {
         Item::Function(func) => {
