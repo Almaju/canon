@@ -15,8 +15,8 @@ Option(Version) -> Shown
   Shown = "{Major(Version)}/{Minor(Version)}/{Patch(Version)}" when Option = Version
 
 Pairs -> PairsShown
-  PairsShown = PairText when Pairs = PairText
-  PairsShown = PairsFailure when Pairs = PairsFailure
+  PairsShown = PairText when PairText(Pairs) = PairText
+  PairsShown = PairsFailure when PairText(Pairs) = PairsFailure
 
 PairsShown = Text
 
@@ -32,18 +32,18 @@ Run -> 0 ! Output
   ! new Output
     = old Output
         then Slug("hello big world")
-        then Shown(Percent = 3)
-        then Shown(Percent = 101)
-        then Shown(Version = "1.20.3")
-        then Shown(Version = "1.-2.0")
-        then Shown(Version = "01.2.3")
-        then Shown(Version = "1.2.3.4")
-        then Shown(Version = "1.2.99999999999999999999")
-        then Shown(Heading = "north")
-        then Shown(Heading = "up")
-        then Text(Contains(Insertion(Insertion(Tags(Int)() & 4) & 3) & 3))
-        then Length(Insertion(Insertion(Tags(Int)() & 4) & 4))
-        then Length(Required(Line = "ab,,c" & "no line"))
+        then Shown(Percent(3))
+        then Shown(Percent(101))
+        then Shown(Version("1.20.3"))
+        then Shown(Version("1.-2.0"))
+        then Shown(Version("01.2.3"))
+        then Shown(Version("1.2.3.4"))
+        then Shown(Version("1.2.99999999999999999999"))
+        then Shown(Heading("north"))
+        then Shown(Heading("up"))
+        then Text(Contains(Tags(Tags(Tags(Int)() & Insertion = 4) & Insertion = 3) & 3))
+        then Length(Tags(Tags(Tags(Int)() & Insertion = 4) & Insertion = 4))
+        then Length(Columns(Required(Line("ab,,c") & "no line")))
         then Greeted("hello Ada,Lovelace")
         then Greeted("Ada")
         then Text(Root = Area(0))
@@ -55,23 +55,23 @@ Run -> 0 ! Output
         then Text(Floor = Metres(6))
         then Text(Floor = Metres(900))
         then Text(Floor = Metres(906))
-        then Measured(Extent = "12x345")
-        then Measured(Extent = "12x")
-        then Measured(Extent = "12y3")
-        then Shown(Cells = "[1;2]")
-        then Shown(Cells = "[1;2")
-        then Shown(Cells = "[1,2]")
-        then Shown(Cells = "(")
-        then Offset(8)
-        then Offset(0)
-        then 0 - 9223372036854775807 - 1
-        then "[{Shift(0)}]"
-        then Shift(10)
+        then Measured(Extent("12x345"))
+        then Measured(Extent("12x"))
+        then Measured(Extent("12y3"))
+        then Shown(Cells("[1;2]"))
+        then Shown(Cells("[1;2"))
+        then Shown(Cells("[1,2]"))
+        then Shown(Cells("("))
+        then Octal(Offset = 8)
+        then Octal(Offset = 0)
+        then Octal(Offset = 0 - 9223372036854775807 - 1)
+        then "[{Bits(Shift = 0)}]"
+        then Bits(Shift = 10)
         then Octet(Shift = 10 & Size = 8)
-        then Shade(0)
-        then Shade(15)
-        then Shade(16)
-        then Shade(271)
+        then ShadeCode(Shade = 0)
+        then ShadeCode(Shade = 15)
+        then ShadeCode(Shade = 16)
+        then ShadeCode(Shade = 271)
         then PairsWritten("abc")
         then PairsShown(Pairs = "6162.")
         then PairsShown(Pairs = "616263.")

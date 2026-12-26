@@ -233,84 +233,24 @@ pub fn check(module: &Module) -> Vec<CanonError> {
 /// semantic checker, over a loaded target. Formatting is part of the
 /// language, so each user-authored source that has drifted from
 /// canonical form contributes a `FormatError` (spanning its first
-/// divergence) to the same error list as sort-order and type errors —
-/// one run reports both. Skips `.md` assets (their `LoadedSource`
-/// carries synthesized Canon the author never edits) and sources that
-/// don't parse (the parse diagnostic is better located); bundled
-/// packages never appear in `local_sources`. `check_with_entry` stays
-/// the AST-only layer for callers without source text (fixtures,
-/// synthetic-module tests).
+/// divergence) to the same error list as type errors: one run reports
+/// both. Skips `.md` assets (their `LoadedSource` carries synthesized
+/// Canon the author never edits) and dependencies, published as they
+/// stand; bundled packages never appear in `local_sources`.
+/// `check_with_entry` stays the AST-only layer for callers without
+/// source text (fixtures, synthetic-module tests).
 pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let mut errors: Vec<CanonError> = loaded
         .local_sources
         .iter()
         .filter(|src| src.path.extension().and_then(|e| e.to_str()) != Some("md"))
+        .filter(|src| !crate::loader::is_packaged(&src.path))
         .filter_map(|src| {
             let file = crate::loader::file_id_of(&src.path);
-            import_error(src, file).or_else(|| crate::formatter::format_error(&src.source, file))
+            import_error(src, file).or_else(|| crate::syntax::format_error(&src.source, file))
         })
         .collect();
     errors.extend(check_semantics(loaded));
-    errors
-}
-
-/// A function written as a type (`-> Sort`), or a type as a function
-/// (`-> percent`).
-fn case_errors(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
-    let mut functions: HashSet<&str> = crate::ast::builtin_pipe_vocabulary().collect();
-    let mut types: HashSet<&str> = HashSet::new();
-    for item in &loaded.module.items {
-        if let Item::TypeDef(td) = item {
-            let name = td.name.name.as_str();
-            if td.function {
-                functions.insert(name.split('<').next().unwrap_or(name));
-            } else {
-                types.insert(name);
-            }
-        }
-    }
-    let mut errors = Vec::new();
-    for src in &loaded.local_sources {
-        // A dependency is published as it stands.
-        let dependency = src.path.iter().any(|s| s.to_string_lossy().contains('@'));
-        if dependency || src.path.extension().is_some_and(|e| e == "md") {
-            continue;
-        }
-        let file = crate::loader::file_id_of(&src.path);
-        let Ok(tokens) = crate::lexer::Scanner::in_file(&src.source, file).scan_tokens() else {
-            continue;
-        };
-        let mut parser = crate::parser::Parser::surface(tokens.clone());
-        if parser.parse().is_err() {
-            continue;
-        }
-        // What the file means by a name several modules declare.
-        let spellings = loaded.spellings.get(&file);
-        let is = |kind: &HashSet<&str>, name: &str| {
-            let spelled = spellings.and_then(|names| names.get(name));
-            kind.contains(spelled.map_or(name, String::as_str))
-        };
-        let wrong = tokens
-            .iter()
-            .filter(|t| is(&functions, &t.lexeme) && !is(&types, &t.lexeme))
-            .filter(|t| t.kind == crate::lexer::TokenKind::Ident)
-            .map(|t| (t.lexeme.as_str(), "a function", t.span));
-        let wrong = wrong.chain(parser.functions().0.iter().filter_map(|f| {
-            let name = f.name.as_str();
-            (is(&types, name) && !is(&functions, name)).then_some((name, "a type", f.span))
-        }));
-        errors.extend(wrong.map(|(name, what, span)| {
-            let lower = crate::ast::lowercased(name);
-            let (written, right) = match what {
-                "a type" => (lower.as_str(), name),
-                _ => (name, lower.as_str()),
-            };
-            CanonError::CheckError {
-                message: format!("`{written}` is {what}: write `{right}`"),
-                span,
-            }
-        }));
-    }
     errors
 }
 
@@ -354,18 +294,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             errors.push(refusal.clone());
         }
     }
-    let declared = loaded.module.items.iter().filter_map(|item| match item {
-        Item::TypeDef(td) if td.function => Some(crate::ast::plain_name(&td.name.name)),
-        _ => None,
-    });
-    let mut functions: HashSet<&str> = crate::ast::builtin_pipe_vocabulary().collect();
-    functions.extend(declared.map(|name| name.split('<').next().unwrap_or(name)));
-    let mut errors: Vec<CanonError> = errors
-        .into_iter()
-        .map(|e| e.reworded(|message| crate::ast::in_lowercase(message, &functions)))
-        .collect();
-    errors.extend(case_errors(loaded));
-    errors
+    errors.into_iter().map(|e| loaded.placed(e)).collect()
 }
 
 /// A file whose import lines differ from the ones it needs: one per
@@ -400,11 +329,8 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
     })
 }
 
-/// Variant of `check` that limits per-file ordering rules (free-function
-/// and type-definition alphabetical order) to items at or after
-/// `entry_items_start`. Items before that index originated from `use`
-/// imports and follow their own ordering — they are not the entry file's
-/// concern.
+/// `check` of a program whose own items start at `entry_items_start`,
+/// after those it imports.
 pub fn check_with_entry(module: &Module, entry_items_start: usize) -> Vec<CanonError> {
     check_entry(module, entry_items_start, false)
 }
@@ -458,10 +384,6 @@ fn check_entry(module: &Module, entry_items_start: usize, library: bool) -> Vec<
             _ => None,
         })
         .collect();
-
-    let http_entry_name = http_entries.first().map(|f| f.name.name.as_str());
-
-    check_ordering(module, entry_items_start, http_entry_name, &mut errors);
 
     // Detect the web-app entry triple (view / init / update, see
     // docs/src/reference/web-target.md). Scanned over the whole module —
@@ -660,111 +582,6 @@ fn is_retired_args_entry(func: &FunctionDef) -> bool {
         _ => false,
     };
     lone_args_input && returns_exit(&func.return_ty)
-}
-
-fn check_ordering(
-    module: &Module,
-    entry_items_start: usize,
-    http_entry_name: Option<&str>,
-    errors: &mut Vec<CanonError>,
-) {
-    let entry_items = &module.items[entry_items_start..];
-    // Union variants and product fields are checked in check_type_expr (covers
-    // every position they appear in, not just top-level TypeDef bodies).
-
-    // Function declarations in the entry file must be alphabetical by
-    // *surface* name — the single sequence `canon check --fix` sorts (constructors
-    // spell their type name; a self-named constructor is rewritten to
-    // `Self` by `resolve_new_syntax`, so map it back). Constructors,
-    // shape implementations, and free functions all share the one
-    // sequence: a per-receiver-only check would never compare two
-    // anonymous arrows constructing different types. Equal surface names
-    // (one shape's implementations for several receivers) keep their
-    // written order — `canon check --fix`'s sort is stable, so the checker
-    // accepts any order among equals. Imported items are exempt — they
-    // follow their own file's ordering. `main` is also exempt: it's the
-    // entry point, a distinguished role rather than a regular free
-    // function, and forcing it into alphabetical position with peers (or
-    // with synthesised mains produced by `canon test`) is arbitrary.
-    let functions: HashSet<&str> = entry_items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td) if td.function => Some(td.name.name.as_str()),
-            _ => None,
-        })
-        .collect();
-    let funcs: Vec<(&str, crate::error::Span)> = entry_items
-        .iter()
-        .filter_map(|item| {
-            if let Item::Function(func) = item {
-                if func.name.name == "main"
-                    || func.sides().is_some()
-                    || Some(func.name.name.as_str()) == http_entry_name
-                {
-                    return None;
-                }
-                let message = crate::ast::message_shape(func).map(|(_, message)| message);
-                let surface = if let Some(function) = message.and_then(|m| functions.get(&*m)) {
-                    function
-                } else if func.name.name == "Self" {
-                    func.receiver
-                        .as_ref()
-                        .map(|r| r.name.as_str())
-                        .unwrap_or(func.name.name.as_str())
-                } else {
-                    func.name.name.as_str()
-                };
-                // Minted instantiations (`Inserted<String, Int>` — a `<`
-                // can't appear in a source-declared name) are compiler
-                // output appended after the source items, not part of
-                // the file's ordering.
-                if crate::monomorph::instantiation_head(surface).is_some() {
-                    return None;
-                }
-                return Some((surface, func.name.span));
-            }
-            None
-        })
-        .collect();
-    check_sorted_named("function declaration", &funcs, errors);
-
-    // Type definitions in the entry file must be alphabetical.
-    let type_defs: Vec<(&str, crate::error::Span)> = entry_items
-        .iter()
-        .filter_map(|item| {
-            if let Item::TypeDef(td) = item {
-                if td.function || crate::monomorph::instantiation_head(&td.name.name).is_some() {
-                    return None;
-                }
-                Some((td.name.name.as_str(), td.name.span))
-            } else {
-                None
-            }
-        })
-        .collect();
-    check_sorted_named("type definition", &type_defs, errors);
-}
-
-fn check_sorted_named(
-    kind: &str,
-    items: &[(&str, crate::error::Span)],
-    errors: &mut Vec<CanonError>,
-) {
-    for window in items.windows(2) {
-        let (prev, prev_span) = window[0];
-        let (next, span) = window[1];
-        if prev_span.file == span.file
-            && crate::ast::plain_name(next) < crate::ast::plain_name(prev)
-        {
-            errors.push(CanonError::CheckError {
-                message: format!(
-                    "{}s must be in alphabetical order: `{}` should come before `{}`",
-                    kind, next, prev
-                ),
-                span,
-            });
-        }
-    }
 }
 
 /// Dead-code lint: entry-file declarations not reachable from the
@@ -1475,7 +1292,16 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
         if span.end <= span.start {
             continue;
         }
-        let text = &text[span.start..span.end];
+        let text = match item {
+            // An example, that the harness calls by its number.
+            Item::Function(f) if f.sides().is_some() => {
+                let name = f.name.name.replace(crate::ast::EQUATION, "Equation");
+                let left = &text[span.start..f.name.span.start];
+                let right = &text[f.name.span.end..span.end];
+                &format!("{name} = Bool\n\nUnit => {name} {{ {left} -> eq({right}) }}")
+            }
+            _ => &text[span.start..span.end],
+        };
         if seen.insert((span.file, span.start)) {
             match spellings.get(&span.file) {
                 Some(spellings) => out.push_str(&respelled(text, spellings)),
@@ -1484,7 +1310,7 @@ pub fn reachable_source(loaded: &crate::loader::LoadResult) -> String {
             out.push_str("\n\n");
         }
     }
-    out
+    out + &loaded.harness
 }
 
 /// `text` with each name two modules declare written as one type name
@@ -2717,7 +2543,6 @@ fn check_function(
     check_unconditional_self_call(func, symbols, errors);
     check_self_call_on_own_input(func, symbols, errors);
     check_block(&func.body, &func.return_ty, &scope, symbols, errors);
-    check_contextual_arm_annotations(&func.body, Some(&func.return_ty), symbols, errors);
     for e in &func.body.exprs {
         check_lambda_position(e, false, errors);
     }
@@ -3249,12 +3074,12 @@ fn check_type_expr(
                     }
                 })
                 .collect();
-            check_sorted_named("union variant", &names, errors);
-            for window in names.windows(2) {
-                if window[0].0 == window[1].0 {
+            let mut seen = HashSet::new();
+            for (name, span) in names {
+                if !seen.insert(name) {
                     errors.push(CanonError::CheckError {
-                        message: format!("union variant `{}` is listed twice", window[1].0),
-                        span: window[1].1,
+                        message: format!("union variant `{name}` is listed twice"),
+                        span,
                     });
                 }
             }
@@ -3263,24 +3088,6 @@ fn check_type_expr(
             }
         }
         TypeExpr::Product { fields, .. } => {
-            let names: Vec<(&str, crate::error::Span)> = fields
-                .iter()
-                .filter_map(|f| {
-                    if let TypeExpr::Named { name, span, .. } = f {
-                        Some((name.as_str(), *span))
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            // A substituted type parameter carries no source span: the
-            // product is an instantiation's, ordered by its schema.
-            if names
-                .iter()
-                .all(|(_, span)| *span != crate::error::Span::default())
-            {
-                check_sorted_named("product field", &names, errors);
-            }
             for f in fields {
                 check_type_expr(f, symbols, generic_scope, errors);
             }
@@ -3354,107 +3161,6 @@ fn push_param_names(ty: &TypeExpr, names: &mut Vec<String>) {
         TypeExpr::Product { fields, .. } => {
             for f in fields {
                 push_param_names(f, names);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// The canonicity backstop for elided arm types. The formatter strips
-/// an arm annotation that *syntactically* restates the context type;
-/// it cannot see alias chains, so an annotation that restates the
-/// context through an alias (`=> Unit` inside a `Unit => Run`
-/// entry, `=> TestResult` inside a test newtype's constructor) would
-/// survive as a second spelling of the elided form. The checker owns
-/// the alias table, so it closes the leak: such an annotation is an
-/// error directing to the elided spelling. Only bare `Named`-to-`Named`
-/// alias equivalence is flagged — generic annotations either match
-/// canonically (already stripped) or genuinely differ.
-fn check_contextual_arm_annotations(
-    block: &Block,
-    expected: Option<&TypeExpr>,
-    symbols: &SymbolTable,
-    errors: &mut Vec<CanonError>,
-) {
-    let n = block.exprs.len();
-    for (i, expr) in block.exprs.iter().enumerate() {
-        let exp = if i + 1 == n { expected } else { None };
-        contextual_arm_annotations_expr(expr, exp, symbols, errors);
-    }
-}
-
-fn contextual_arm_annotations_expr(
-    expr: &Expr,
-    expected: Option<&TypeExpr>,
-    symbols: &SymbolTable,
-    errors: &mut Vec<CanonError>,
-) {
-    match expr {
-        Expr::Match {
-            scrutinee, arms, ..
-        } => {
-            contextual_arm_annotations_expr(scrutinee, None, symbols, errors);
-            for arm in arms {
-                if let (
-                    Some(TypeExpr::Named { name: ctx_name, .. }),
-                    TypeExpr::Named {
-                        name: arm_name,
-                        generics,
-                        span,
-                    },
-                ) = (expected, &arm.return_ty)
-                {
-                    // A minted context (`Eq<Option<Int>>`) is compiler
-                    // output: its arms keep the source's spelling.
-                    if generics.is_empty()
-                        && arm_name != ctx_name
-                        && !symbols.given.contains(ctx_name)
-                        && crate::monomorph::instantiation_head(ctx_name).is_none()
-                        && arm_name != crate::ast::ELIDED_RETURN
-                        && symbols.resolve_alias(arm_name) == symbols.resolve_alias(ctx_name)
-                    {
-                        errors.push(CanonError::CheckError {
-                            message: format!(
-                                "arm type `{arm_name}` restates the context type `{ctx_name}` \
-                                 through its alias chain: elide it (`* Pattern {{ … }}`)"
-                            ),
-                            span: *span,
-                        });
-                    }
-                }
-                let semantic = if crate::ast::is_elided_return_ty(&arm.return_ty) {
-                    expected.cloned()
-                } else {
-                    Some(arm.return_ty.clone())
-                };
-                check_contextual_arm_annotations(&arm.body, semantic.as_ref(), symbols, errors);
-            }
-        }
-        Expr::Lambda {
-            return_ty, body, ..
-        } => {
-            check_contextual_arm_annotations(body, Some(return_ty), symbols, errors);
-        }
-        Expr::MethodCall { receiver, args, .. } => {
-            contextual_arm_annotations_expr(receiver, None, symbols, errors);
-            for a in args {
-                contextual_arm_annotations_expr(a, None, symbols, errors);
-            }
-        }
-        Expr::Constructor { args, .. } => {
-            for a in args {
-                contextual_arm_annotations_expr(a, None, symbols, errors);
-            }
-        }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => {
-            contextual_arm_annotations_expr(inner, None, symbols, errors);
-        }
-        Expr::FieldAccess { receiver, .. } => {
-            contextual_arm_annotations_expr(receiver, None, symbols, errors);
-        }
-        Expr::ProductValue { fields, .. } => {
-            for f in fields {
-                contextual_arm_annotations_expr(f, None, symbols, errors);
             }
         }
         _ => {}
@@ -3914,55 +3620,6 @@ fn check_literal_dispatch(
         for expr in &arm.body.exprs {
             check_expr(expr, &inner_scope, symbols, errors);
         }
-    }
-    // Canonical order + no duplicates: the literals of an arm ascend,
-    // the arms ascend by their first literal, and no literal appears
-    // twice in the dispatch.
-    let key = |l: &ArmLiteral| match l {
-        ArmLiteral::Int(v) => (*v, String::new()),
-        ArmLiteral::Str(s) => (0, s.clone()),
-    };
-    let spell = |l: &ArmLiteral| match l {
-        ArmLiteral::Int(v) => v.to_string(),
-        ArmLiteral::Str(s) => format!("\"{s}\""),
-    };
-    let order = |l: &ArmLiteral| match l {
-        ArmLiteral::Int(_) => "ascending",
-        ArmLiteral::Str(_) => "alphabetical",
-    };
-    let mut seen: HashSet<(i64, String)> = HashSet::new();
-    let mut previous_first: Option<&ArmLiteral> = None;
-    for arm in arms.iter().filter(|a| !a.literals.is_empty()) {
-        for (i, literal) in arm.literals.iter().enumerate() {
-            if !seen.insert(key(literal)) {
-                errors.push(CanonError::CheckError {
-                    message: format!("duplicate literal arm `{}` in dispatch", spell(literal)),
-                    span: arm.span,
-                });
-                continue;
-            }
-            let before = if i == 0 {
-                previous_first
-            } else {
-                arm.literals.get(i - 1)
-            };
-            if let Some(before) = before {
-                if std::mem::discriminant(before) == std::mem::discriminant(literal)
-                    && key(literal) < key(before)
-                {
-                    errors.push(CanonError::CheckError {
-                        message: format!(
-                            "literal dispatch arms must be in {} order: `{}` should come before `{}`",
-                            order(literal),
-                            spell(literal),
-                            spell(before)
-                        ),
-                        span: arm.span,
-                    });
-                }
-            }
-        }
-        previous_first = arm.literals.first();
     }
 }
 

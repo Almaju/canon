@@ -671,6 +671,9 @@ impl<'a> Env<'a> {
                 return part;
             }
         }
+        if self.is_already(name, args) {
+            return named(name);
+        }
         if let Some(taken) = self.taken(name, args) {
             return match taken.answers.len() {
                 1 => taken.answers[0].clone(),
@@ -696,6 +699,24 @@ impl<'a> Env<'a> {
         named(name)
     }
 
+    /// Whether `X(Y)` says what a Y is already: no passage to an X takes
+    /// anything nearer to it.
+    pub fn is_already(&self, name: &str, args: &[Ty]) -> bool {
+        let [of] = args else { return false };
+        let chain = self.chain(of);
+        let mut names = chain.iter().skip(1).map(Ty::head);
+        let Some(at) = names.position(|head| head == Some(name)) else {
+            return false;
+        };
+        let known = self.known(name);
+        let mut firsts = { known.passages.iter() }.filter_map(|p| match inputs(p) {
+            [one] => one.head(),
+            _ => None,
+        });
+        !known.passages.is_empty()
+            && firsts.all(|first| chain[..=at].iter().all(|t| t.head() != Some(first)))
+    }
+
     pub fn is_type(&self, name: &str) -> bool {
         self.known(name).ty.is_some() || is_primitive(name)
     }
@@ -713,9 +734,12 @@ impl<'a> Env<'a> {
         is_json && (is_made || self.item(&named(name)).is_some())
     }
 
-    /// Whether `X(Y)` on a list is the X of each item.
+    /// Whether `X(Y)` on a list is the X of each item: the JSON of a list
+    /// is one text.
     pub fn each(&self, name: &str, item: &Ty) -> bool {
-        self.part(item, name).is_some() || self.taken(name, std::slice::from_ref(item)).is_some()
+        let item = std::slice::from_ref(item);
+        name != "Encoded"
+            && (self.part(&item[0], name).is_some() || self.taken(name, item).is_some())
     }
 }
 

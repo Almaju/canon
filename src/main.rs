@@ -2,7 +2,6 @@ use canon::ast::{is_test_constructor, is_test_newtype, resolve_new_syntax, Expr,
 use canon::checker;
 use canon::codegen;
 use canon::error::CanonError;
-use canon::formatter;
 use canon::lexer::Scanner;
 use canon::loader::{self, LoadResult};
 use canon::parser::Parser;
@@ -1659,25 +1658,24 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     // Each equation is numbered (`=1`, `=2`, …) so the harness can call
     // it, and labelled with what it says.
     let mut equations: Vec<String> = Vec::new();
-    for item in &mut loaded.module.items[loaded.entry_items_start..] {
+    let mut items = std::mem::take(&mut loaded.module.items);
+    for item in &mut items[loaded.entry_items_start..] {
         let Item::Function(f) = item else { continue };
         if f.sides().is_none() {
             continue;
         }
-        let Some(text) = loaded.texts.get(&f.span.file) else {
+        let Some(text) = loaded.written(&f.span) else {
             continue;
         };
-        equations.push(format!(
-            "{} = {}",
-            text[f.span.start..f.name.span.start].trim(),
-            text[f.name.span.end..f.span.end].trim()
-        ));
+        let lines: Vec<&str> = text.lines().map(str::trim).collect();
+        equations.push(lines.join(" "));
         f.name.name = format!("{}{}", canon::ast::EQUATION, equations.len());
     }
+    loaded.module.items = items;
 
     if tests.is_empty() && equations.is_empty() {
         eprintln!(
-            "error: no tests found in `{}`: write an equation (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)",
+            "error: no tests found in `{}`: write an example (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)",
             file_path
         );
         return None;
@@ -1687,7 +1685,19 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     // resulting items into the loaded module. Parsing the synthesised
     // source (rather than building AST by hand) keeps this code small
     // and means the runtime sees ordinary Canon expressions.
-    let synthesised = synthesise_test_main(&tests, &equations);
+    let received: std::collections::BTreeSet<&str> = tests
+        .iter()
+        .flat_map(|(_, caps)| caps.iter().map(String::as_str))
+        .collect();
+    let received = received.into_iter().collect::<Vec<_>>().join(" * ");
+    let body = synthesise_test_body(&tests, &equations);
+    let synthesised = format!("main = ({received}) => Result<Unit, String> {body}");
+    let input = if received.is_empty() {
+        "Unit"
+    } else {
+        &received
+    };
+    loaded.harness = format!("{input} => Run {body}");
     let mut synth_items = match parse_synthesised(&synthesised) {
         Ok(items) => items,
         Err(err) => {
@@ -1724,7 +1734,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
 }
 
-fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -> String {
+fn synthesise_test_body(tests: &[(String, Vec<String>)], equations: &[String]) -> String {
     // ASCII markers keep the generated source clean of multi-byte escapes.
     //
     // The harness receives every capability a test takes, like any entry
@@ -1733,11 +1743,11 @@ fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -
     // `[FAIL] testName: message` line (the assertion message is the
     // `String` payload of `TestResult = Result<Unit, String>`) and
     // yields 1; the `Ok` arm prints `[ ok ] testName` and yields 0. The per-test values are
-    // summed with `.add`, and any failure ends the run with an empty
+    // summed, and any failure ends the run with an empty
     // error: exit code 1.
     let probes = tests.iter().map(|(name, caps)| {
         format!(
-            "{name}({}) -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \".concat(String).print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\".print(Unit) 0 }}\n    )",
+            "{name}({}) -> (\n        * Err<String> => Int {{ \"[FAIL] {name}: \" -> joined(String) -> print(Unit) 1 }}\n        * Ok<Unit> => Int {{ \"[ ok ] {name}\" -> print(Unit) 0 }}\n    )",
             caps.join(" * ")
         )
     });
@@ -1755,28 +1765,21 @@ fn synthesise_test_main(tests: &[(String, Vec<String>)], equations: &[String]) -
             })
             .collect();
         format!(
-            "Equation{}() -> (\n        * False => Int {{ \"[FAIL] {label}\".print(Unit) 1 }}\n        * True => Int {{ \"[ ok ] {label}\".print(Unit) 0 }}\n    )",
+            "Equation{}() -> (\n        * False => Int {{ \"[FAIL] {label}\" -> print(Unit) 1 }}\n        * True => Int {{ \"[ ok ] {label}\" -> print(Unit) 0 }}\n    )",
             i + 1
         )
     });
-    let received: std::collections::BTreeSet<&str> = tests
-        .iter()
-        .flat_map(|(_, caps)| caps.iter().map(String::as_str))
-        .collect();
-    let mut src = format!(
-        "main = ({}) => Result<Unit, String> {{\n    ",
-        received.into_iter().collect::<Vec<_>>().join(" * ")
-    );
+    let mut src = "{\n    ".to_string();
     for (i, probe) in probes.chain(checks).enumerate() {
         if i > 0 {
-            src.push_str(".add(");
+            src.push_str(" -> sum(");
         }
         src.push_str(&probe);
         if i > 0 {
             src.push(')');
         }
     }
-    src.push_str(".eq(0) -> (\n");
+    src.push_str(" -> eq(0) -> (\n");
     src.push_str("        * False { Err(\"\") }\n");
     src.push_str("        * True { Ok() }\n");
     src.push_str("    )\n");
@@ -2111,7 +2114,7 @@ fn apply_fixes(loaded: &LoadResult) -> bool {
         if src.path.extension().and_then(|e| e.to_str()) == Some("md") {
             continue;
         }
-        let Ok(canonical) = formatter::format_with_imports(&src.source, &src.imports) else {
+        let Ok(canonical) = canon::syntax::format_with_imports(&src.source, &src.imports) else {
             continue;
         };
         if canonical == src.source {

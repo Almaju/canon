@@ -1,23 +1,10 @@
-Greeted = Greeting
+Greeted = Text
 Greeting = Text
 
 Greeting & Name -> Greeted
-  Greeted = Greeting
+  Greeted = "{Greeting} {Name}"
 
 Name = Text
 
-Nothing -> ProductCallableBothWays
-  ! Greeted(Greeting = "hello" & Name = "world")
-  ProductCallableBothWays = Nothing
-
-Nothing -> ProductCanonicalDirection
-  ! Greeted(Greeting = "hello" & Name = "world")
-  ProductCanonicalDirection = Nothing
-
-Nothing -> ProductNonCanonicalDirection
-  ! Greeted(Greeting = "hello" & Name = "world")
-  ProductNonCanonicalDirection = Nothing
-
-ProductCallableBothWays = TestResult
-ProductCanonicalDirection = TestResult
-ProductNonCanonicalDirection = TestResult
+Greeted(Greeting = "hello" & Name = "world") = "hello world"
+Greeted(Name = "world" & Greeting = "hello") = "hello world"

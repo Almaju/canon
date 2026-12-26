@@ -30,7 +30,7 @@ Run -> 0 ! Output
         then Shown(Greeted("Hi bob!"))
         then Shown(Greeted("Hi Bob!"))
         then Shown(Word("abc"))
-        then Attribute("a" & "b")
+        then Named(Attribute("a" & "b"))
         then Shown(PairOfBytes(Offset = 1 & "AB"))
         then Shown(PairOfBytes(Offset = 2 & "AB"))
         then Query("a?b?c")

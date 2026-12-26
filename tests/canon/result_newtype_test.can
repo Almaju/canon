@@ -8,10 +8,7 @@ Name = Text
 Name -> Shown
   Shown = "Alice"
 
-Nothing -> ShownResolvesByInputType
-  ! Shown(Greeting = "hi")
-  ! Shown(Name = "Alice")
-  ShownResolvesByInputType = Nothing
-
 Shown = Text
-ShownResolvesByInputType = TestResult
+
+Shown(Greeting = "hi") = "HELLO!"
+Shown(Name = "Alice") = "Alice"

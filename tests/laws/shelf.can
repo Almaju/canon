@@ -17,7 +17,7 @@ Rest(T) = Shelf(T)
 Shelf(T) = Bare | Book(T)
 
 Shelf(T) & T -> Wanted where Order(T)
-  Wanted = Contains(Contained = T & Titles(Shelf))
+  Wanted = Contains(T & Titles(Shelf))
 
 Shelf(T) & Taken(T) -> Shelf(T) where Order(T)
 

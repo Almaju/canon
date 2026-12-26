@@ -3767,8 +3767,8 @@ String => {name}Start {{ {begin} }}
         )))
     }
 
-    // What `Int -> Lt(X -> W -> Length)` gives when it holds, if the whole
-    // is read when it does not.
+    // What a text of `Int < Length(W(X))` gives, if the whole is read when
+    // it is as long.
     fn beginning(&self, value: &Expr, name: &str, writing: &str, whole: &str) -> Option<String> {
         let Expr::Match {
             scrutinee, arms, ..
@@ -3776,12 +3776,17 @@ String => {name}Start {{ {begin} }}
         else {
             return None;
         };
-        let asked = format!("Int -> Lt({name} -> {writing} -> Length)");
+        let asked = |sign: &str| format!("Int -> {sign}({name} -> {writing} -> Length)");
         let [no, yes] = &arms[..] else { return None };
-        let ([all], [begun]) = (&no.body.exprs[..], &yes.body.exprs[..]) else {
+        let ([no], [yes]) = (&no.body.exprs[..], &yes.body.exprs[..]) else {
             return None;
         };
-        (on_one_line(scrutinee) == asked && on_one_line(all) == whole).then(|| emit(begun))
+        let (all, begun) = match on_one_line(scrutinee) {
+            it if it == asked("Lt") => (no, yes),
+            it if it == asked("Ge") => (yes, no),
+            _ => return None,
+        };
+        (on_one_line(all) == whole).then(|| emit(begun))
     }
 
     // How a variant is written: fixed bytes, then at most one part that is

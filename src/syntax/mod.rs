@@ -5,6 +5,7 @@ mod cases;
 mod core;
 pub mod elaborate;
 mod given;
+mod layout;
 pub mod parser;
 pub mod printer;
 mod spans;
@@ -13,6 +14,8 @@ pub mod types;
 
 #[allow(unused_imports)]
 pub use self::core::{name as core_name, written};
+#[allow(unused_imports)]
+pub use layout::{format, format_error, format_with_imports};
 
 use crate::ast;
 use crate::error::{Result, Span, SOURCE};

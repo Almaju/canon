@@ -3,11 +3,8 @@ Run -> 0 ! Output
     = old Output
         then Text(
                BigFloor(
-                 BigFactor(
-                   BigPower(Big(7) & BigPower = 20)
-                   & BigDivisor = BigPower(Big(3) & BigPower = 25)
-                 )
-                 & BigDivisor = BigPower(Big(1) & BigPower = 37)
+                 Big(Big(Big(7) & BigPower = 20) & BigFactor = Big(Big(3) & BigPower = 25))
+                 & BigDivisor = Big(Big(1) & BigPower = 37)
                )
              )
         then Text(BigFloor(Big(20) & BigDivisor = Big(7)))

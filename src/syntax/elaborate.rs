@@ -39,7 +39,8 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
         .collect();
     let solved = file.items.iter().any(|item| match item {
         Item::Passage(p) => this.has_properties(p),
-        _ => false,
+        Item::Type(t) => t.cond.is_some(),
+        Item::Example(..) => false,
     });
     for item in &file.items {
         match item {
@@ -54,13 +55,10 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
             }
             Item::Passage(p) => this.passage(p, solved, &mut items)?,
             Item::Example(left, right) => {
-                let st = State::open();
-                let (l, from) = this.value(left, &st)?;
-                let r = match env.may(&from) {
-                    Some(_) => this.given(right, &from, &st)?,
-                    None => this.main(right, &st)?.0,
-                };
-                let law = ast::equation(l, r, left.span, left.span);
+                let st = State::example();
+                let (l, r) = this.example(left, right, &st)?;
+                let end = left.span.end.max(right.span.end);
+                let law = ast::equation(l, r, left.span, Span { end, ..left.span });
                 items.push(ast::Item::Function(law));
             }
         }
@@ -190,6 +188,24 @@ impl<'a> Elaborator<'a> {
         }
     }
 
+    /// Whether `p` tells a list by its beginning, then by itself: the
+    /// solver gathers one in place.
+    fn gathers(&self, p: &Passage) -> bool {
+        let is_told = |law: &Law| {
+            let mut itself = false;
+            law.right.iter().for_each(|right| {
+                right.each(&mut |node| {
+                    if let Kind::Then(items) = &node.kind {
+                        itself |= matches!(&items[items.len() - 1].kind,
+                            Kind::Of(name, _) if Some(&name[..]) == p.gives());
+                    }
+                });
+            });
+            itself
+        };
+        p.laws.iter().any(is_told) && self.env.item(&ty(&p.answers[0])).is_some()
+    }
+
     fn refuses(&self, p: &Passage, name: &str) -> bool {
         p.answers.iter().any(|a| a.head() == Some(name))
     }
@@ -238,7 +254,9 @@ impl<'a> Elaborator<'a> {
             return Ok(());
         }
         let as_laws = p.world.is_empty()
-            && (self.has_properties(p) || solved && p.laws.iter().all(|l| !l.acts));
+            && (self.has_properties(p)
+                || self.gathers(p)
+                || solved && p.laws.iter().all(|l| !l.acts));
         if as_laws {
             out.push(ast::Item::Function(def));
             self.in_law.set(true);
@@ -377,12 +395,38 @@ impl<'a> Elaborator<'a> {
                 false => self.goal(p),
             };
             let goal: Vec<Ty> = goal.iter().map(loose).collect();
+            let of_text = matches!(&l, Expr::MethodCall { receiver, .. }
+                if matches!(**receiver, Expr::FormatLit { .. }));
+            let said = laws[0].right.clone().filter(|_| laws.len() == 1);
             let laws = laws.into_iter().map(|law| match property {
                 true => Cased::said(law),
                 false => Cased::new(self, p, law),
             });
             let mut body = self.decide(laws.collect::<Result<_>>()?, &st, &goal)?;
-            let right = body.pop().expect("a law says something");
+            let mut right = body.pop().expect("a law says something");
+            // What is read piece by piece is written piece by piece.
+            if let (true, true, Some(said)) = (of_text, property, said) {
+                let from = self.env.infer(&said, &st.scope());
+                right = match said.kind {
+                    Kind::Text(_) => in_pieces(right),
+                    Kind::Of(..) if goal.len() == 1 && !self.is_a(&from, &goal[0]) => {
+                        self.coerce(right, &from, &goal[0], span)
+                    }
+                    _ => right,
+                };
+            }
+            // What a fact is called says nothing to the solver.
+            if self.env.root(&goal[0]).head() == Some("Bool") {
+                right = match right {
+                    Expr::MethodCall {
+                        receiver,
+                        method,
+                        args,
+                        ..
+                    } if args.is_empty() && method.name == core::name(name) => *receiver,
+                    right => right,
+                };
+            }
             out.push(ast::Item::Function(ast::equation(l, right, span, span)));
         }
         self.in_property.set(false);
@@ -514,9 +558,11 @@ impl<'a> Elaborator<'a> {
                 self.coerce(climbed, &given[0], want, span)
             }
             (None, Some(wanted)) => {
+                let fits = |w: &Ty| self.env.fit(from, w, &mut Default::default()).is_some();
                 let side = { wanted.iter() }
                     .position(|w| w == from)
                     .or_else(|| wanted.iter().position(|w| self.is_a(from, w)))
+                    .or_else(|| wanted.iter().position(fits))
                     .unwrap_or(0);
                 let value = match side {
                     0 => self.coerce(value, from, &wanted[0], span),
@@ -806,14 +852,19 @@ impl<'a> Elaborator<'a> {
         Ok((value, is))
     }
 
-    /// `value` as a `want`, by its name.
-    fn called(&self, value: &Node, want: &Ty, span: Span, st: &State) -> Result<Expr> {
-        let (mut value, mut from) = self.valued(value, want, st)?;
+    /// `node` as a `want`, by its name.
+    fn called(&self, node: &Node, want: &Ty, span: Span, st: &State) -> Result<Expr> {
+        let (mut value, mut from) = self.valued(node, want, st)?;
         let may = self.env.may(want).is_some();
         if let (Some(answers), false) = (self.env.may(&from), may) {
             (value, from) = (climbing(value, span), answers[0].clone());
         }
         let as_is = matches!(value, Expr::Lambda { .. }) || self.is_written(&value);
+        // `Big = (Int then Big)`: the core puts together a list.
+        let is_list = |ty: &Ty| matches!(ty.head(), Some("List" | "Text"));
+        if matches!(node.kind, Kind::Then(_)) && from.head() == want.head() && !is_list(want) {
+            return Ok(self.relabel(value, want.head().unwrap_or_default(), span));
+        }
         Ok(match as_is || from.head() == want.head() {
             true => value,
             false if may => self.coerce(value, &from, want, span),
@@ -1019,6 +1070,10 @@ impl<'a> Elaborator<'a> {
                 return Ok((pipe(values.remove(0), "List", vec![each], span), is));
             }
         }
+        if !self.in_law.get() && env.is_already(name, &tys) {
+            let value = self.main(&args[0], st)?.0;
+            return Ok((part(value, &core::name(name), span), is));
+        }
         if let Some(taken) = env.taken(name, &tys) {
             let p = &taken.passage.passages[taken.index];
             let mut values = Vec::new();
@@ -1043,6 +1098,14 @@ impl<'a> Elaborator<'a> {
             let inner = taken.inputs.iter();
             for (((i, fit), input), given) in taken.fills.iter().zip(inputs(p)).zip(inner) {
                 let wanted = ty(input);
+                if let (Kind::Called(name, of), true) =
+                    (&args[*i].kind, list.is_some() && any(&wanted))
+                {
+                    if Some(&name[..]) == wanted.head() {
+                        values.push(self.main(of, st)?.0);
+                        continue;
+                    }
+                }
                 let (value, from) = self.valued(&args[*i], given, st)?;
                 values.push(match fit {
                     Fit::Called if list.is_some() && any(&wanted) => value,
@@ -1247,7 +1310,7 @@ impl<'a> Elaborator<'a> {
         span: Span,
         st: &State,
     ) -> Result<(Expr, Ty)> {
-        let mut values = Vec::new();
+        let (mut whole, mut values) = (None, Vec::new());
         for (arg, given) in args.iter().zip(tys) {
             let wanted = parts.iter().find(|p| p.head() == given.head());
             if wanted.is_none() && self.env.chain(given).iter().all(|t| *t != named(name)) {
@@ -1262,9 +1325,18 @@ impl<'a> Elaborator<'a> {
                     arg.span,
                 );
             }
-            values.push(self.main(arg, st)?.0);
+            let value = self.main(arg, st)?.0;
+            match wanted {
+                Some(_) => values.push(value),
+                None => whole = Some(value),
+            }
         }
-        Ok((make(&core::name(name), values, span), named(name)))
+        let own = core::name(name);
+        let value = match whole {
+            Some(whole) => pipe(whole, &own, values, span),
+            None => make(&own, values, span),
+        };
+        Ok((value, named(name)))
     }
 
     /// `X(Y)` on a list: the X of each item.
@@ -1473,5 +1545,27 @@ pub fn spelled(ty: &Ty) -> String {
         Ty::And(of) => all(of, " & "),
         Ty::To(a, b) => format!("{} -> {}", spelled(a), spelled(b)),
         Ty::Unknown => "?".to_string(),
+    }
+}
+
+/// Two texts put together, as one with two holes.
+fn in_pieces(value: Expr) -> Expr {
+    match value {
+        Expr::MethodCall {
+            receiver,
+            method,
+            mut args,
+            span,
+            ..
+        } if method.name == "joined" => {
+            let parts = vec![*receiver, args.remove(0)].into_iter();
+            Expr::FormatLit {
+                parts: parts
+                    .map(|part| ast::FormatLitPart::Interp(Box::new(part)))
+                    .collect(),
+                span,
+            }
+        }
+        value => value,
     }
 }

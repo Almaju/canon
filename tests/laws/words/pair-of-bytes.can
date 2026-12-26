@@ -1,11 +1,9 @@
-None -> PairOfBytes
-
 Offset = Int
 
 Offset & Text -> PairOfBytes
-  PairOfBytes = ByteAt(Text & Offset) * 256 + ByteAt(Text & Offset + 1)
+  PairOfBytes = Missing when ByteAt(Text & Offset) = Nothing | ByteAt(Text & Offset + 1) = Nothing
+  PairOfBytes = Worth(ByteAt(Text & Offset) * 256 + ByteAt(Text & Offset + 1))
+    when ByteAt(Text & Offset) != Nothing & ByteAt(Text & Offset + 1) != Nothing
 
 PairOfBytes = Missing | Worth
 Worth = Int
-
-PairOfBytes(Nothing) = Missing

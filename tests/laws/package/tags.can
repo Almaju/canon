@@ -22,7 +22,7 @@ Removal(T) & Tags(T) -> Tags(T)
   Items(Tags(Removal & Tags)) = Filtered(Items(Tags) & Test = (Item -> Bool = Item != Removal))
 
 T & Tags(T) -> Contains
-  Contains = Contains(Contained = T & Items(Tags))
+  Contains = Contains(T & Items(Tags))
 
 Tags(T) = Absent | Present(T)
 

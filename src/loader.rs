@@ -466,6 +466,8 @@ pub struct LoadResult {
     pub laws: Vec<FunctionDef>,
     /// Why no body follows from them, reported once they are well typed.
     pub refusal: Option<CanonError>,
+    /// The entry `canon test` writes, calling each test of the file.
+    pub harness: String,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -483,6 +485,7 @@ pub struct LoadedSource {
     pub imports: Vec<String>,
 }
 
+#[derive(Default)]
 struct LoadCtx {
     /// The text of every file loaded, by file id: the local ones, the
     /// bundled ones, and the JSON codecs `derive` writes.
@@ -674,57 +677,31 @@ fn unnamed_decl_error(module: &Module, unnamed: &[(String, Span, PathBuf)]) -> R
 }
 
 pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
-    let mut ctx = LoadCtx {
-        seen: HashSet::new(),
-        seen_bundled: HashSet::new(),
-        items: Vec::new(),
-        homes: Vec::new(),
-        files: Vec::new(),
-        file_imports: HashMap::new(),
-        required: HashMap::new(),
-        defined: HashSet::new(),
-        defined_bundled: HashSet::new(),
-        defined_types: HashSet::new(),
-        module_types: HashSet::new(),
-        bindgen_decls: None,
-        deps_decls: None,
-        unnamed_decls: Vec::new(),
-        local_decls: None,
-        texts: HashMap::new(),
-        cores: HashMap::new(),
-        refusal: None,
-        found: HashMap::new(),
+    let dir = path.parent().unwrap_or_else(|| Path::new(""));
+    let ctx = LoadCtx {
         local_sources: vec![LoadedSource {
             path: path.to_path_buf(),
             source: source.to_string(),
             written_imports: Vec::new(),
             imports: Vec::new(),
         }],
-        project_root: None,
-        deps_dir: None,
-        bindgen_dir: None,
-        local_root: path.parent().unwrap_or_else(|| Path::new("")).to_path_buf(),
-        local_name: local_package_name(path.parent().unwrap_or_else(|| Path::new(""))),
+        local_root: dir.to_path_buf(),
+        local_name: local_package_name(dir),
+        ..LoadCtx::default()
     };
-    let dir = path.parent().unwrap_or_else(|| Path::new(""));
-    let mut entry_items_start =
-        load_entry_sources(&[(source.to_string(), file_id_of(path))], dir, &mut ctx)?;
-    derive_from_shapes(&mut ctx, &mut entry_items_start)?;
-    let mut items = std::mem::take(&mut ctx.items);
-    let spellings = qualify_names(&mut items, &mut ctx);
-    ctx.finish_imports(&items, &spellings);
-    let mut module = Module {
-        imports: Vec::new(),
-        items,
-        span: Span::default(),
-        wit: None,
-    };
-    unnamed_decl_error(&module, &ctx.unnamed_decls)?;
-    let (mut expand_errors, minted) = crate::monomorph::expand(&mut module);
-    entry_items_start += minted;
-    crate::checker::auto_await::transform(&mut module);
-    expand_errors.extend(crate::checker::try_plan::plan(&mut module));
-    let laws = take_laws(&mut module, &mut entry_items_start);
+    load(ctx, &[(source.to_string(), file_id_of(path))], dir, false)
+}
+
+/// The program entered at `sources`, its errors where the source has them.
+fn load(
+    mut ctx: LoadCtx,
+    sources: &[(String, u32)],
+    dir: &Path,
+    library: bool,
+) -> Result<LoadResult> {
+    let read = load_program(&mut ctx, sources, dir);
+    let (module, entry_items_start, spellings, expand_errors, laws) =
+        read.map_err(|error| placed(&ctx.cores, error))?;
     Ok(LoadResult {
         module,
         entry_items_start,
@@ -735,8 +712,70 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         expand_errors,
         laws,
         refusal: ctx.refusal,
-        library: false,
+        library,
+        harness: String::new(),
     })
+}
+
+type Spellings = HashMap<u32, HashMap<String, String>>;
+
+fn load_program(
+    ctx: &mut LoadCtx,
+    sources: &[(String, u32)],
+    dir: &Path,
+) -> Result<(Module, usize, Spellings, Vec<CanonError>, Vec<FunctionDef>)> {
+    let mut entry_items_start = load_entry_sources(sources, dir, ctx)?;
+    derive_from_shapes(ctx, &mut entry_items_start)?;
+    let mut items = std::mem::take(&mut ctx.items);
+    let spellings = qualify_names(&mut items, ctx);
+    ctx.finish_imports();
+    let mut module = Module {
+        imports: Vec::new(),
+        items,
+        span: Span::default(),
+        wit: project_wit(ctx.project_root.as_deref())?,
+    };
+    // Generic instantiation, then auto-await: insert implicit
+    // `Expr::Await` nodes wherever a `Future<T>` value is used in a
+    // position that expects `T`. Both run before the checker so type
+    // comparisons see the post-rewrite tree.
+    unnamed_decl_error(&module, &ctx.unnamed_decls)?;
+    let (mut expand_errors, minted) = crate::monomorph::expand(&mut module);
+    entry_items_start += minted;
+    crate::checker::auto_await::transform(&mut module);
+    expand_errors.extend(crate::checker::try_plan::plan(&mut module));
+    let laws = take_laws(&mut module, &mut entry_items_start);
+    Ok((module, entry_items_start, spellings, expand_errors, laws))
+}
+
+/// `error` where the source has it, the passes having read the core.
+fn placed(cores: &HashMap<u32, Core>, error: CanonError) -> CanonError {
+    let at = source_span(cores, error.span());
+    error.moved(at)
+}
+
+/// Where the source has what `span` covers, in the core or in it already.
+fn source_span(cores: &HashMap<u32, Core>, span: &Span) -> Span {
+    let source = match cores.get(&span.file) {
+        Some(core) => core.at(span).with_file(span.file),
+        None => *span,
+    };
+    source.with_file(span.file & !crate::error::SOURCE)
+}
+
+impl LoadResult {
+    /// `error` where the source has it.
+    pub fn placed(&self, error: CanonError) -> CanonError {
+        placed(&self.cores, error)
+    }
+
+    /// What the source writes at `span`, a span of the core.
+    pub fn written(&self, span: &Span) -> Option<&str> {
+        let at = source_span(&self.cores, span);
+        let is_it = |src: &&LoadedSource| file_id_of(&src.path) == at.file;
+        let source = &self.local_sources.iter().find(is_it)?.source;
+        source.get(at.start..at.end)
+    }
 }
 
 /// A law has nothing to run: it leaves the program for the checker.
@@ -787,44 +826,11 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
     } else {
         canonical.parent().unwrap_or_else(|| Path::new("."))
     };
-    let project_root = find_project_root(dir);
-    let deps_dir = crate::deps::dir(dir)
-        .map_err(|message| CanonError::CheckError {
-            message,
-            span: Span::default(),
-        })?
-        .and_then(|d| d.canonicalize().ok());
-    let bindgen_dir = project_root
-        .as_ref()
-        .map(|root| root.join("bindgen"))
-        .and_then(|p| p.canonicalize().ok());
-    let mut ctx = LoadCtx {
-        seen: HashSet::new(),
-        seen_bundled: HashSet::new(),
-        items: Vec::new(),
-        homes: Vec::new(),
-        files: Vec::new(),
-        file_imports: HashMap::new(),
-        required: HashMap::new(),
-        defined: HashSet::new(),
-        defined_bundled: HashSet::new(),
-        defined_types: HashSet::new(),
-        module_types: HashSet::new(),
-        bindgen_decls: None,
-        deps_decls: None,
-        unnamed_decls: Vec::new(),
-        local_decls: None,
-        texts: HashMap::new(),
-        cores: HashMap::new(),
-        refusal: None,
-        found: HashMap::new(),
-        local_sources: Vec::new(),
-        local_root: dir.to_path_buf(),
-        local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
-        project_root,
-        deps_dir,
-        bindgen_dir,
-    };
+    let deps_dir = crate::deps::dir(dir).map_err(|message| CanonError::CheckError {
+        message,
+        span: Span::default(),
+    })?;
+    let mut ctx = LoadCtx::rooted(dir, deps_dir);
     let mut sources = Vec::new();
     for path in entries {
         let source = fs::read_to_string(&path).map_err(|err| CanonError::CheckError {
@@ -840,39 +846,7 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         });
         sources.push((source, file_id_of(&path)));
     }
-    let mut entry_items_start = load_entry_sources(&sources, dir, &mut ctx)?;
-    derive_from_shapes(&mut ctx, &mut entry_items_start)?;
-    let mut items = std::mem::take(&mut ctx.items);
-    let spellings = qualify_names(&mut items, &mut ctx);
-    ctx.finish_imports(&items, &spellings);
-    let mut module = Module {
-        imports: Vec::new(),
-        items,
-        span: Span::default(),
-        wit: project_wit(ctx.project_root.as_deref())?,
-    };
-    // Generic instantiation, then auto-await: insert implicit
-    // `Expr::Await` nodes wherever a `Future<T>` value is used in a
-    // position that expects `T`. Both run before the checker so type
-    // comparisons see the post-rewrite tree.
-    unnamed_decl_error(&module, &ctx.unnamed_decls)?;
-    let (mut expand_errors, minted) = crate::monomorph::expand(&mut module);
-    entry_items_start += minted;
-    crate::checker::auto_await::transform(&mut module);
-    expand_errors.extend(crate::checker::try_plan::plan(&mut module));
-    let laws = take_laws(&mut module, &mut entry_items_start);
-    Ok(LoadResult {
-        module,
-        entry_items_start,
-        local_sources: ctx.local_sources,
-        texts: ctx.texts,
-        cores: ctx.cores,
-        spellings,
-        expand_errors,
-        laws,
-        refusal: ctx.refusal,
-        library,
-    })
+    load(ctx, &sources, dir, library)
 }
 
 /// The WIT a project's bindings import: each source directly under its
@@ -1902,9 +1876,26 @@ fn local_tree(path: &Path) -> Option<Arc<File>> {
     tree(&text, file_id_of(path), is_core).ok()
 }
 
+/// The files that the program at `path` names, and those that they do.
+fn named_from(path: &Path) -> HashSet<PathBuf> {
+    let dir = path.parent().unwrap_or(Path::new(""));
+    let mut near = HashSet::new();
+    let mut queue = vec![path.to_path_buf()];
+    while let Some(path) = queue.pop() {
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        let words = text.split(|c: char| !c.is_ascii_alphanumeric());
+        let names: HashSet<&str> = words.filter(|w| crate::ast::is_type_name(w)).collect();
+        for name in names {
+            let found = LoadCtx::local_stem_matches(dir, &kebab_case(name));
+            queue.extend(found.into_iter().filter(|p| near.insert(p.clone())));
+        }
+    }
+    near
+}
+
 /// Whether the file at `path` is one of a package fetched or generated,
 /// which may still be written as the core is.
-fn is_packaged(path: &Path) -> bool {
+pub fn is_packaged(path: &Path) -> bool {
     path.iter().any(|s| s.to_string_lossy().contains('@'))
 }
 
@@ -2070,6 +2061,19 @@ struct NameDeclProfile {
 }
 
 impl LoadCtx {
+    fn rooted(dir: &Path, deps_dir: Option<PathBuf>) -> Self {
+        let project_root = find_project_root(dir);
+        let bindgen_dir = project_root.as_ref().map(|root| root.join("bindgen"));
+        LoadCtx {
+            local_root: dir.to_path_buf(),
+            local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
+            project_root,
+            deps_dir: deps_dir.and_then(|d| d.canonicalize().ok()),
+            bindgen_dir: bindgen_dir.and_then(|d| d.canonicalize().ok()),
+            ..LoadCtx::default()
+        }
+    }
+
     /// The file `stem` names in the folder `dir`: `<stem>.can`, or a
     /// Markdown document `<stem>.md` — referencing the PascalCase name
     /// it kebab-cases to (`Notes` → `notes.md`) loads its contents as a
@@ -2406,42 +2410,8 @@ fn note_functions(module: &mut Module, source: &str, outside: bool) {
 /// ambiguous name.
 pub fn load_import_closure(module: &Module, dir: &Path) -> Vec<Item> {
     let items = &module.items;
-    let project_root = find_project_root(dir);
-    let deps_dir = crate::deps::dir(dir)
-        .ok()
-        .flatten()
-        .and_then(|d| d.canonicalize().ok());
-    let bindgen_dir = project_root
-        .as_ref()
-        .map(|root| root.join("bindgen"))
-        .and_then(|p| p.canonicalize().ok());
-    let mut ctx = LoadCtx {
-        texts: HashMap::new(),
-        cores: HashMap::new(),
-        refusal: None,
-        found: HashMap::new(),
-        seen: HashSet::new(),
-        seen_bundled: HashSet::new(),
-        items: Vec::new(),
-        homes: Vec::new(),
-        files: Vec::new(),
-        file_imports: HashMap::new(),
-        required: HashMap::new(),
-        defined: HashSet::new(),
-        defined_bundled: HashSet::new(),
-        defined_types: HashSet::new(),
-        module_types: HashSet::new(),
-        bindgen_decls: None,
-        deps_decls: None,
-        unnamed_decls: Vec::new(),
-        local_decls: None,
-        local_sources: Vec::new(),
-        local_root: dir.to_path_buf(),
-        local_name: local_package_name(project_root.as_deref().unwrap_or(dir)),
-        project_root,
-        deps_dir,
-        bindgen_dir,
-    };
+    let deps_dir = crate::deps::dir(dir).ok().flatten();
+    let mut ctx = LoadCtx::rooted(dir, deps_dir);
     register_defined_names(items, &mut ctx, &Home::local_root());
     let _ = inject_json_prelude(items, &mut ctx);
     let _ = inject_html_prelude(items, &mut ctx);
@@ -2487,7 +2457,14 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
     static PRELUDE: OnceLock<HashMap<String, crate::laws::Known>> = OnceLock::new();
     let near = path.with_file_name(format!("{}.can", kebab_case(name)));
     let near = std::fs::read_to_string(near).unwrap_or_default();
-    let near = crate::syntax::core(&near, 0, &|_| vec![]);
+    let of_prelude = |name: &str| {
+        let found = bundled_decl_matches(&crate::syntax::core_name(name), false).into_iter();
+        let trees = found.map(|(_, file)| bundled_tree(file));
+        trees
+            .flat_map(|tree| crate::syntax::declaring(&tree, name))
+            .collect()
+    };
+    let near = crate::syntax::core(&near, 0, &of_prelude);
     let near = near.map_or(String::new(), |core| core.text);
     let mut near = crate::laws::types_of(&near).into_iter();
     near.find(|(n, _)| n == name)
@@ -2721,6 +2698,12 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
         });
     }
     Ok(())
+}
+
+/// `Name from path`, as the source calls what the core does `name`.
+fn import_line(name: &str, path: &str) -> String {
+    let name = crate::ast::capitalised(name);
+    format!("{} from {path}", crate::syntax::written(&name))
 }
 
 /// The id spans lexed from `path` carry (`error::file_id` over the
@@ -3164,7 +3147,13 @@ impl LoadCtx {
         }
         let read = tree(source, file, false)?;
         let ctx = std::cell::RefCell::new(&mut *self);
-        let find = |name: &str| ctx.borrow_mut().declaring(name, &read, dir, home);
+        // Programs side by side in a folder see the files they name only.
+        let is_package = dir.iter().any(|s| s == "src") || home.origin != Origin::Local;
+        let near = (!is_package).then(|| named_from(&path));
+        let find = |name: &str| {
+            let near = near.as_ref();
+            ctx.borrow_mut().declaring(name, &read, near, dir, home)
+        };
         let core = crate::syntax::core(source, file, &find)?;
         let text = core.text.clone();
         self.texts.insert(file, text.clone());
@@ -3172,9 +3161,16 @@ impl LoadCtx {
         Ok(text)
     }
 
-    /// What other files declare under `name`, as `file` in `dir` sees it.
-    /// A passage may stand beside any of the types it starts from.
-    fn declaring(&mut self, name: &str, file: &File, dir: &Path, home: &Home) -> Vec<SyntaxItem> {
+    /// What other files declare under `name`, as `file` in `dir` sees it:
+    /// those `near`, where not every file of the folder is its package's.
+    fn declaring(
+        &mut self,
+        name: &str,
+        file: &File,
+        near: Option<&HashSet<PathBuf>>,
+        dir: &Path,
+        home: &Home,
+    ) -> Vec<SyntaxItem> {
         let core = crate::syntax::core_name(name);
         let import = file
             .imports
@@ -3194,27 +3190,20 @@ impl LoadCtx {
                 SyntaxItem::Passage(_) | SyntaxItem::Example(..) => None,
             })
         };
-        // Programs side by side in a folder do not see each other's.
-        let is_package = dir.iter().any(|s| s == "src") || !matches!(home.origin, Origin::Local);
-        let beside = |found: &Found, item: &SyntaxItem| match (found, item) {
-            (Found::Local(path), SyntaxItem::Passage(p)) if !is_package => {
-                let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-                { p.inputs.iter() }.any(|i| i.head().is_some_and(|h| kebab_case(h) == *stem))
-            }
-            (Found::Local(_), _) => is_package,
-            _ => true,
+        let is_near = |found: &Found| match found {
+            Found::Local(path) => near.is_none_or(|near| near.contains(path)),
+            Found::Bundled(..) => true,
         };
         let mut seen: HashSet<String> = HashSet::new();
         let mut own = body_of(&crate::syntax::declaring(file, name));
         let mut out = Vec::new();
         let mut prelude = Vec::new();
         for (i, found) in found.iter().enumerate() {
-            if !seen.insert(found.label()) {
+            if !seen.insert(found.label()) || (i >= named && !is_near(found)) {
                 continue;
             }
             let Some(tree) = tree_of(found) else { continue };
-            let mut items = crate::syntax::declaring(&tree, name);
-            items.retain(|item| i < named || beside(found, item));
+            let items = crate::syntax::declaring(&tree, name);
             if matches!(found, Found::Bundled(..)) && home.origin == Origin::Local {
                 prelude.extend(items);
             } else {
@@ -3284,41 +3273,21 @@ impl LoadCtx {
         {
             src.written_imports = imports
                 .iter()
-                .map(|i| format!("{} <- {}", i.name.name, i.path))
+                .map(|i| import_line(&i.name.name, &i.path))
                 .collect();
         }
     }
 
-    /// Hand each local file the import lines it needs, a function's name
-    /// in lowercase.
-    fn finish_imports(
-        &mut self,
-        items: &[Item],
-        spellings: &HashMap<u32, HashMap<String, String>>,
-    ) {
-        let functions: HashSet<&str> = items
-            .iter()
-            .filter_map(|item| match item {
-                Item::TypeDef(td) if td.function => Some(td.name.name.as_str()),
-                _ => None,
-            })
-            .collect();
+    /// Hand each local file the import lines it needs.
+    fn finish_imports(&mut self) {
         for src in &mut self.local_sources {
-            let file = file_id_of(&src.path);
-            let required = self.required.remove(&file).unwrap_or_default();
-            let line = |(name, path): (String, String)| {
-                let spelled = spellings.get(&file).and_then(|names| names.get(&name));
-                if functions.contains(spelled.unwrap_or(&name).as_str()) {
-                    format!("{} <- {path}", crate::ast::lowercased(&name))
-                } else {
-                    format!("{name} <- {path}")
-                }
-            };
-            src.imports = required.into_iter().map(line).collect();
+            let required = self.required.remove(&file_id_of(&src.path));
+            let lines = required.iter().flatten();
+            src.imports = lines.map(|(name, path)| import_line(name, path)).collect();
         }
     }
 
-    /// Record that `file` needs `name <- path`.
+    /// Record that `file` needs `name from path`.
     fn require(&mut self, file: u32, name: &str, path: &str) {
         self.required
             .entry(file)

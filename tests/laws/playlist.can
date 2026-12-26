@@ -2,7 +2,7 @@ Added(T) = T
 
 Added(T) & Playlist(T) -> Playlist(T)
   Tracks(Playlist()) = List()
-  Tracks(Playlist(Added & Playlist)) = Tracks(Playlist) then Added
+  Tracks(Playlist(Added & Playlist)) = Tracks(Playlist) then Track(Added)
 
 Calls = Int
 Closing(T) = Playlist(T)
@@ -23,8 +23,10 @@ Playlist(T) -> Calls
 
 Playlist(T) -> Tall
   Tall(Closing(Mix)) <= Tall(Opening(Mix)) + 1
+  Tall(Mix) = Maximum(Tall(Opening(Mix)) & Tall(Closing(Mix))) + 1
   Tall(Opening(Mix)) <= Tall(Closing(Mix)) + 1
   Tall(Silence) = 0
+  Tall(Single) = 1
 
 Playlist(T) -> Tracks(T)
   Tracks(Mix) = Tracks(Opening(Mix)) then Tracks(Closing(Mix))

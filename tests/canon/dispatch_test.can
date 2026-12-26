@@ -4,19 +4,16 @@ Article -> Vowel
   Vowel = False when Article = (Text without ("Absolute" | "Abstract" | "Action"))
   Vowel = True when Article = ("Absolute" | "Abstract" | "Action")
 
-DispatchSelectsDarkArm = TestResult
-DispatchSelectsLightArm = TestResult
+Hour = Text
 Mode = Dark | Light
 
-Nothing -> DispatchSelectsDarkArm
-  DispatchSelectsDarkArm = Err() when Dark = Light
-  DispatchSelectsDarkArm = Nothing when Dark = Dark
-
-Nothing -> DispatchSelectsLightArm
-  DispatchSelectsLightArm = Err() when Light = Dark
-  DispatchSelectsLightArm = Nothing when Light = Light
+Mode -> Hour
+  Hour = "day" when Mode = Light
+  Hour = "night" when Mode = Dark
 
 Vowel = Bool
 
+Hour(Mode = Dark) = "night"
+Hour(Mode = Light) = "day"
 Vowel(Article = "Abstract") = True
 Vowel(Article = "Bevy") = False

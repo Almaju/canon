@@ -16,7 +16,7 @@ Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)
         then Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) > Key))
 
 Key(K) & Map(K & V) -> Contains where Order(K)
-  Contains = Contains(Contained = Key & Keys(Map))
+  Contains = Contains(Key & Keys(Map))
 
 Key(K) & Map(K & V) -> Value(V) | Nothing where Order(K)
   Value = At(Value(Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) = Key))) & 1)

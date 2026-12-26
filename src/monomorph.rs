@@ -2064,6 +2064,10 @@ impl Expander {
                     ty => vec![ty.clone()],
                 })
                 .collect();
+            // `Bool -> Contains` names a `Contains = Bool`: it asks nothing.
+            if values.len() < patterns.len() && self.aliases.contains_key(name) {
+                continue;
+            }
             let Some(args) = self.bind_values(&params, &patterns, values, true, exact) else {
                 continue;
             };

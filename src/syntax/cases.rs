@@ -87,6 +87,14 @@ impl State {
         }
     }
 
+    /// Where an example stands: nothing takes what is refused.
+    pub fn example() -> Self {
+        State {
+            answers: vec![named("Bool")],
+            ..State::open()
+        }
+    }
+
     pub fn of(p: &Passage) -> Self {
         let mut st = State::default();
         if p.answers[0].kind != Kind::Int(0) {
@@ -540,7 +548,9 @@ impl Elaborator<'_> {
         if rank == 0 && goal.len() > 1 {
             // The solver reads what a law answers as it is written.
             if self.in_law.get() && self.env.may(&from).is_none() && from != Ty::Nothing {
-                let side = goal.iter().position(|w| *w == from).unwrap_or(0);
+                let side = goal.iter().position(|w| *w == from);
+                let side = side.or_else(|| goal.iter().position(|w| self.is_a(&from, w)));
+                let side = side.unwrap_or(0);
                 let value = self.named_as(value, &from, &goal[side], span);
                 out.push(self.wrapped(value, goal, side, span));
                 return Ok(out);
@@ -654,14 +664,16 @@ impl Elaborator<'_> {
 
     /// What `node` is made of is there: `None`, or what to ask for that.
     fn inside(&self, node: &Node, st: &State) -> Option<Told> {
-        let Kind::Of(name, args) = &node.kind else {
-            return None;
+        let (name, args) = match &node.kind {
+            Kind::Of(name, args) => (&name[..], args.iter().collect()),
+            Kind::Math(_, a, b) => ("", vec![&**a, &**b]),
+            _ => return None,
         };
         if let Some(it) = args.iter().find_map(|arg| self.inside(arg, st)) {
             return Some(it);
         }
         let mut scope = st.scope();
-        scope.told.retain(|(of, _)| !args.contains(of));
+        scope.told.retain(|(of, _)| !args.contains(&of));
         let tys: Vec<Ty> = args.iter().map(|a| self.env.infer(a, &scope)).collect();
         let taken = self.env.taken(name, &tys);
         for (i, (arg, of)) in args.iter().zip(&tys).enumerate() {
@@ -672,10 +684,13 @@ impl Elaborator<'_> {
             if taken.as_ref().is_some_and(is_taken) {
                 continue;
             }
-            match st.told.iter().find(|(node, ..)| node == arg) {
+            match st.told.iter().find(|(node, ..)| node == *arg) {
                 Some((.., is)) if self.is_gone(arg, is, st) => return Some(Told::No),
                 None if !self.climbs(&answers, st) => {
-                    return Some(Told::Ask(Box::new(Question::Case(arg.clone(), of.clone()))))
+                    return Some(Told::Ask(Box::new(Question::Case(
+                        (*arg).clone(),
+                        of.clone(),
+                    ))))
                 }
                 _ => {}
             }
@@ -1346,6 +1361,71 @@ impl Elaborator<'_> {
         }
     }
 
+    /// The two sides of an example, or what it says and `True`: which case
+    /// it is, or what stands where a part of it is not refused.
+    pub fn example(&self, left: &Node, right: &Node, st: &State) -> Result<(Expr, Expr)> {
+        let is_asked = match right.head() {
+            Some("Nothing" | "True" | "False") => self.inside(left, st).is_some(),
+            _ => self.is_asked(left, right, st),
+        };
+        if is_asked {
+            let sides = vec![left.clone(), right.clone()];
+            let same = Node::new(Kind::Compare(sides, vec![Sign::Equal]), left.span);
+            let is_true = Node::name("True", left.span);
+            return Ok((self.fact(&same, st)?, self.value(&is_true, st)?.0));
+        }
+        let (value, from) = self.value(left, st)?;
+        let is = match self.env.may(&from) {
+            Some(_) => self.given(right, &from, st)?,
+            None => self.main(right, st)?.0,
+        };
+        if let Expr::MethodCall {
+            receiver, method, ..
+        } = &is
+        {
+            let of = self.core_ty(&from, left.span);
+            if let (true, TypeExpr::Named { generics, .. }) = (method.name == "Err", of) {
+                return Ok((self.refusal(value, receiver, generics, left.span), {
+                    let is_true = Node::name("True", left.span);
+                    self.value(&is_true, st)?.0
+                }));
+            }
+        }
+        Ok((value, is))
+    }
+
+    /// Whether `value`, one of `sides`, is refused with `why`.
+    fn refusal(&self, value: Expr, why: &Expr, sides: Vec<TypeExpr>, span: Span) -> Expr {
+        let bool = plain("Bool", vec![], span);
+        let why = pipe(
+            var(sides[1].simple_name().unwrap_or_default(), span),
+            "Eq",
+            vec![why.clone()],
+            span,
+        );
+        let [ok, err] = [("Ok", 0), ("Err", 1)].map(|(of, i)| {
+            let side = plain(of, vec![sides[i].clone()], span);
+            let is = match i {
+                0 => make("False", vec![], span),
+                _ => why.clone(),
+            };
+            arm(side, &bool, vec![is], span)
+        });
+        dispatch(value, vec![err, ok], span)
+    }
+
+    /// Whether `a = b` is a question on a case, or needs one first.
+    fn is_asked(&self, a: &Node, b: &Node, st: &State) -> bool {
+        match &b.kind {
+            Kind::Or(_) | Kind::Without(..) => true,
+            _ if is_type(b, st) => {
+                let of = self.env.infer(a, &st.scope());
+                self.case(a, &of, b, st).is_some()
+            }
+            _ => [a, b].iter().any(|side| self.inside(side, st).is_some()),
+        }
+    }
+
     /// A condition as a `Bool`.
     pub fn fact(&self, node: &Node, st: &State) -> Result<Expr> {
         let span = node.span;
@@ -1384,6 +1464,7 @@ impl Elaborator<'_> {
                 let of = self.env.infer(&sides[0], &st.scope());
                 let is_equal = signs[0] == Sign::Equal;
                 let is_true = match sides[1].head() {
+                    _ if !self.in_law.get() && self.inside(&sides[0], st).is_some() => None,
                     _ if signs[0] != Sign::Equal && signs[0] != Sign::NotEqual => None,
                     _ if !self.is_fact(&sides[0], st) => None,
                     Some("True") => Some(is_equal),
@@ -1397,14 +1478,9 @@ impl Elaborator<'_> {
                         false => pipe(fact, "Not", vec![], span),
                     });
                 }
-                let is_case = match &sides[1].kind {
-                    Kind::Or(_) | Kind::Without(..) => true,
-                    _ if is_type(&sides[1], st) => {
-                        self.case(&sides[0], &of, &sides[1], st).is_some()
-                    }
-                    _ => false,
-                };
-                if is_case && matches!(signs[0], Sign::Equal | Sign::NotEqual) {
+                let is_asked =
+                    self.is_asked(&sides[0], &sides[1], st) || self.inside(&sides[0], st).is_some();
+                if is_asked && matches!(signs[0], Sign::Equal | Sign::NotEqual) {
                     let law = |is: &str, when: Node| Cased {
                         law: Law {
                             acts: false,
@@ -1427,12 +1503,18 @@ impl Elaborator<'_> {
                     let mut body = self.decide(laws, st, &[named("Bool")])?;
                     return Ok(body.pop().expect("a fact"));
                 }
+                let is_scalar = |ty: &Ty| matches!(ty.head(), Some("Float" | "Int" | "Text"));
                 let (op, contrary) = match signs[0] {
-                    Sign::NotEqual => ("Ne", false),
+                    Sign::NotEqual if self.in_law.get() || is_scalar(&self.env.root(&of)) => {
+                        ("Ne", false)
+                    }
                     sign => operation(mask(sign)),
                 };
-                debug_assert!(!contrary);
-                self.compare(&sides[0], op, &sides[1], st)
+                let fact = self.compare(&sides[0], op, &sides[1], st)?;
+                Ok(match contrary {
+                    true => pipe(fact, "Not", vec![], span),
+                    false => fact,
+                })
             }
             _ => Ok(self.main(node, st)?.0),
         }

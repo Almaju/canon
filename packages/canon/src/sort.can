@@ -19,8 +19,8 @@ List(T) -> Ascending where Order(T)
 
 List(T) -> Distinct
   Distinct = Distinct(Skipped(List & 1))
-    when At(List & 1) = T & Contains(Contained = T & Skipped(List & 1)) = False
-  Distinct = False when At(List & 1) = T & Contains(Contained = T & Skipped(List & 1)) = True
+    when At(List & 1) = T & Contains(T & Skipped(List & 1)) = False
+  Distinct = False when At(List & 1) = T & Contains(T & Skipped(List & 1)) = True
   Distinct = True when At(List & 1) = Nothing
 
 List(T) -> Sorted(T) where Order(T)

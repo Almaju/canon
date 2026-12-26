@@ -21,7 +21,7 @@ Set(T) & T -> Added(T) where Order(T)
   Items(Added(Set & T)) = Items(Set) when Contains(Set & T) = True
 
 Set(T) & T -> Contains
-  Contains = Contains(Contained = T & Items(Set))
+  Contains = Contains(T & Items(Set))
 
 Set(T) & T -> Removed(T)
   Items(Removed(Set & T)) = Filtered(Items(Set) & Test = (Item -> Bool = Item != T))

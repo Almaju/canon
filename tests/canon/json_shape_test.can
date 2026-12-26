@@ -1,4 +1,3 @@
-AbsentOptionIsNone = TestResult
 Admin = Bool
 Age = Int
 Flags = FooBarCamel & FooBarDashed
@@ -15,46 +14,20 @@ FooBarDashed -> JsonKey
 Name = Text
 Names = List(Name)
 Note = Nothing | Text
-
-Nothing -> AbsentOptionIsNone
-  AbsentOptionIsNone = Nothing
-    when Person({"admin":false,"age":7,"role":"viewer","user":"Bo"}) = Person & Note(Person) = Nothing
-  Text = "no note was given"
-    when Person({"admin":false,"age":7,"role":"viewer","user":"Bo"}) = Person & Note(Person) = Text
-  Text = MalformedJson
-    when Person({"admin":false,"age":7,"role":"viewer","user":"Bo"}) = MalformedJson
-
-Nothing -> NullOptionIsNone
-  NullOptionIsNone = Nothing
-    when Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"}) = Person
-      & Note(Person) = Nothing
-  Text = "a null note is none"
-    when Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"}) = Person
-      & Note(Person) = Text
-  Text = MalformedJson
-    when Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"}) = MalformedJson
-
-Nothing -> UnionReadsFromItsVariantName
-  Text = "ada owns"
-    when Person({"admin":true,"age":36,"role":"owner","user":"Ada"}) = Person & Role(Person) = Viewer
-  Text = MalformedJson
-    when Person({"admin":true,"age":36,"role":"owner","user":"Ada"}) = MalformedJson
-  UnionReadsFromItsVariantName = Nothing
-    when Person({"admin":true,"age":36,"role":"owner","user":"Ada"}) = Person & Role(Person) = Owner
-
-NullOptionIsNone = TestResult
 People = List(Person)
 Person = Admin & Age & Note & Role & User
 Role = Owner | Viewer
-UnionReadsFromItsVariantName = TestResult
 User = Text
 
 Age(Person({"admin":true,"age":36,"note":"hi","role":"owner","user":"Ada"})) = 36
+Encoded(Flags({"foo-bar":false,"fooBar":true})) = "{{\"fooBar\":true,\"foo-bar\":false}}"
 Encoded(Names = (Name("a") then Name("b"))) = "[\"a\",\"b\"]"
-Flags({"foo-bar":false,"fooBar":true}) = "{{\"fooBar\":true,\"foo-bar\":false}}"
+
+Encoded(Person({"admin":true,"age":36,"role":"owner","user":"Ada"}))
+  = "{{\"admin\":true,\"age\":36,\"note\":null,\"role\":\"owner\",\"user\":\"Ada\"}}"
 
 Folded(
-  People(People([{"admin":false,"age":7,"note":"hi","role":"viewer","user":"Bo"}]))
+  People(Json(Encoded(People([{"admin":false,"age":7,"note":"hi","role":"viewer","user":"Bo"}]))))
   & User = ""
   & (Person & User -> User = "{User}{User(Person)}")
 )
@@ -69,9 +42,8 @@ Folded(
 )
   = "AdaBo"
 
+Note(Person({"admin":false,"age":7,"note":null,"role":"viewer","user":"Bo"})) = Nothing
+Note(Person({"admin":false,"age":7,"role":"viewer","user":"Bo"})) = Nothing
 Person({"admin":true,"age":36,"role":"guest","user":"Ada"}) = "no Role is \"guest\""
-
-Person({"admin":true,"age":36,"role":"owner","user":"Ada"})
-  = "{{\"admin\":true,\"age\":36,\"note\":null,\"role\":\"owner\",\"user\":\"Ada\"}}"
-
 Person({"age":7,"role":"viewer","user":"Bo"}) = "field `admin` not found"
+Role(Person({"admin":true,"age":36,"role":"owner","user":"Ada"})) = Owner

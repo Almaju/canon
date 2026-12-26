@@ -127,10 +127,11 @@ pub fn typed(ty: &Ty, span: Span, refused: &dyn Fn(&[Ty]) -> Ty) -> TypeExpr {
         },
         Ty::To(a, b) => {
             let inputs = match &**a {
-                Ty::And(parts) => vec![TypeExpr::Product {
-                    fields: repeated(parts, span, &core),
-                    span,
-                }],
+                Ty::And(parts) => {
+                    let mut fields = repeated(parts, span, &core);
+                    fields.sort_by_key(|f| f.simple_name().map(str::to_string));
+                    vec![TypeExpr::Product { fields, span }]
+                }
                 a => vec![core(a)],
             };
             TypeExpr::Function {

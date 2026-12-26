@@ -121,8 +121,9 @@ pub fn json_codecs(items: &[Item], written: impl Fn(usize) -> bool) -> Vec<Deriv
             targets
                 .written
                 .iter()
+                .map(|t| shapes.under(t))
                 .filter(|t| shapes.writes(t))
-                .map(|t| (t.as_str(), true)),
+                .map(|t| (t, true)),
         )
         .filter_map(|(t, w)| defs.get_key_value(t).map(|(k, _)| (*k, w)))
         .collect();
@@ -230,6 +231,28 @@ impl<'a> Shapes<'a> {
     /// Whether `name` writes: each part reads, or has a writer of its own.
     fn writes(&self, name: &str) -> bool {
         self.reads_within(name, true, &mut Vec::new())
+    }
+
+    /// The shape `name` is one more name of, or `name`.
+    fn under<'b>(&self, mut name: &'b str) -> &'b str
+    where
+        'a: 'b,
+    {
+        while let Some((
+            _,
+            TypeExpr::Named {
+                name: under,
+                generics,
+                ..
+            },
+        )) = self.defs.get(name)
+        {
+            if !generics.is_empty() || !self.defs.contains_key(under.as_str()) {
+                break;
+            }
+            name = under;
+        }
+        name
     }
 
     fn reads_within(&self, name: &str, writing: bool, seen: &mut Vec<String>) -> bool {
