@@ -1,0 +1,89 @@
+Source -> Tabled | Unread
+  Tabled = "{Laid(Listing(Imports = List() & Items = Items(Expanded(Parsed(Source)))))}---\n{
+    Laid(Listing(Imports = List() & Items = Made(Expanded(Parsed(Source)))))
+  }"
+
+Tabled = Text
+
+Tabled(
+  Source = "Hidden = Todo\n\nTodo -> Hidden | Visible\n  Hidden = Todo when State = Done\n  Visible = Todo when State = Open\n\nVisible = Todo"
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Hidden = Todo"
+           then ""
+           then "Todo -> Hidden | Visible"
+           then "  Hidden = Todo when State = Done"
+           then "  Visible = Todo when State = Open"
+           then ""
+           then "Visible = Todo"
+           then "---"
+           then "Is0Hidden = Bool"
+           then "Is0Visible = Bool"
+           then ""
+           then "Todo -> Is0Hidden"
+           then "  Is0Hidden = False when Hidden(Todo) = Visible"
+           then "  Is0Hidden = True when Hidden(Todo) = Hidden"
+           then ""
+           then "Todo -> Is0Visible"
+           then "  Is0Visible = False when Hidden(Todo) = Hidden"
+           then "  Is0Visible = True when Hidden(Todo) = Visible"
+           then "")
+    )
+
+Tabled(
+  Source = "Id = Text\n\nSaleAccount = Id & Name\n\nTransfer = Amount & Id(SaleAccount) & Id(Card) where Id(SaleAccount) != \"\""
+)
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Id = Text"
+           then "SaleAccount = Id & Name"
+           then "Transfer = (Amount & Id(Card) & Id0SaleAccount) where Id0SaleAccount != \"\""
+           then "---"
+           then "Id0SaleAccount = Id"
+           then ""
+           then "Id0SaleAccount -> JsonKey"
+           then "  \"sale_account\""
+           then "")
+    )
+
+Tabled(Source = "Id = Text\n\nTodo = Id & Title\n\nTodos = (Id -> Todo)")
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Id = Text"
+           then "Todo = Id & Title"
+           then "Todos = List(Todo)"
+           then "---"
+           then "Cut0Todos = Todos"
+           then "Found0Todos = Todo"
+           then ""
+           then "Id & Todo & Todos -> Put0Todos"
+           then "  Put0Todos"
+           then "    = Filtered(Todos & (Todo -> Bool = Id(Todo) < Id))"
+           then "        then Todo"
+           then "        then Filtered(Todos & (Todo -> Bool = Id(Todo) > Id))"
+           then ""
+           then "Id & Todos -> Cut0Todos"
+           then "  Cut0Todos = Filtered(Todos & (Todo -> Bool = Id(Todo) != Id))"
+           then ""
+           then "Id & Todos -> Found0Todos | Nothing"
+           then "  Found0Todos = First(Filtered(Todos & (Todo -> Bool = Id(Todo) = Id)))"
+           then ""
+           then "Put0Todos = Todos"
+           then "")
+    )
+
+Tabled(Source = "Table = (Name -> Id)")
+  = Joint(Mark = "\n" & Texts = ("Table = (Name -> Id)" then "---" then ""))
+
+Tabled(Source = "Todo -> Unnamed | Visible\n  Unnamed = \"x\"\n\nUnnamed = Todo\n\nVisible = Todo")
+  = Joint(
+      Mark = "\n"
+      & Texts = ("Todo -> Unnamed | Visible"
+           then "  Unnamed = \"x\""
+           then ""
+           then "Unnamed = Todo"
+           then "Visible = Todo"
+           then "---"
+           then "")
+    )

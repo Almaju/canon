@@ -1,0 +1,2 @@
+Fault = Message & Node
+Message = Text
