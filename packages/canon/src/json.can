@@ -228,9 +228,7 @@ Text -> JsonMembers | Nothing
   JsonMembers(
     "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3},{JsonSpaces 4}{JsonMembers}"
   )
-    = "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3},{JsonSpaces 4}{
-        JsonMembers
-      }"
+    = "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3},{JsonSpaces 4}{JsonMembers}"
   JsonMembers("{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3}") = "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3}"
 
 Text -> JsonNatural | Nothing
