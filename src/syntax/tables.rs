@@ -241,8 +241,8 @@ impl Elaborator<'_> {
                 Kind::Name(_) | Kind::Int(_) => law.left.clone(),
                 _ => node(&law.left),
             },
-            right: law.right.as_ref().map(&node),
-            when: law.when.as_ref().map(&node),
+            right: law.right.as_ref().map(node),
+            when: law.when.as_ref().map(node),
             ..law.clone()
         });
         Passage {
