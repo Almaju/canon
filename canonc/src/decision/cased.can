@@ -1,79 +1,121 @@
-Answering & Foremost & Form & Glossary & Kind & Kinds & Known & Passes & Portion & Root & Simple & Title & Vocabulary & Within from kinds
-Acts & Answers & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Flat & Head & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Answering & Foremost & Form & Glossary & Kind & Kinds & Known & Portion & Root & Simple & Title & Within from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Asserted = Cased
+Astray = Fault
 Cased = Law & Role
-IsCase = Bool
-IsSpoken = Bool
-Owned = Cased
-Rank = Int
-Role = Deed | Rank | Term
-Seat = Int
-Term = Title
-Voices = List(Node)
-
-Law -> Asserted
-  Asserted = Cased(Law & Role = Rank(1)) when Meaning(Law) = Node
-  Asserted = Cased(Law = Law(Acts(Law) & Condition(Law) & Fact(Law) & Meaning = Word("True")) & Role = Rank(1)) when Meaning(Law) = Nothing
-
-Law -> Voices
-  Voices = Skipped(Clauses(Law) & 1) when Fact(Law) = Word
-  Voices = Clauses(Law) when Fact(Law) = (Node without Word)
-
-Glossary & Node & State & Title -> IsSpoken
-  IsSpoken = (Length(Filtered(Nested(Node) & Test = (Node -> Bool = IsTold(Glossary & Node & State & Title)))) != 0)
-
-Glossary & Node & State & Title -> IsTold
-  IsTold = False when Node = (Node without (Asked | Word))
-  IsTold = (Title(Word(Asked)) = Title & Length(Passes(Known(Title & Vocabulary(Glossary)))) = 0) when Node = Asked
-  IsTold = (Title(Word) = Title | (IsBound(State & Title = Title(Word)) = False & Length(Portion(Glossary & Kind = Simple(Title) & Title = Title(Word))) != 0)) when Node = Word
-
-IsTold = Bool
-
-Passage & Title -> Seat | Nothing
-  Seat = Sat(Nodes = Answers(Passage) & Seat = 1 & Title)
-
-Nodes & Seat & Title -> Sat | Nothing
-  Sat = Seat when First(Nodes) = Node & Head(Node) = Head(Title)
-  Sat = Sat(Nodes = Skipped(Nodes & 1) & Seat = Seat + 1 & Title) when First(Nodes) = Node & Head(Node) != Head(Title)
-
-Sat = Int
-
-Glossary & Law & Passage & Title -> Owned | Fault
-  Owned = Cased(Law & Role = Rank(Seat)) when Seat(Passage & Title) = Seat
-  Owned = Cased(Law & Role = Term(Title)) when Seat(Passage & Title) = Nothing & Meaning(Law) != Nothing & IsVoiced(Glossary & Law & Passage & Title) = True
-  Fault = Fault(Message = "`{Title}` is said here and nothing speaks of it" & Node = Fact(Law)) when Seat(Passage & Title) = Nothing & Meaning(Law) != Nothing & IsVoiced(Glossary & Law & Passage & Title) = False
-  Fault = Fault(Message = "`{Title}` is a case: write `{Answering(Passage)} = {Title}`" & Node = Fact(Law)) when Seat(Passage & Title) = Nothing & Meaning(Law) = Nothing & IsCase(Glossary & Passage & Title) = True
-  Owned = Cased(Law & Role = Deed) when Seat(Passage & Title) = Nothing & Meaning(Law) = Nothing & IsCase(Glossary & Passage & Title) = False & Acts(Law) = True
-  Fault = Astray(Law) when Seat(Passage & Title) = Nothing & Meaning(Law) = Nothing & IsCase(Glossary & Passage & Title) = False & Acts(Law) = False
-
-IsVoiced = Bool
 
 Glossary & Law & Passage & Title -> IsVoiced
-  Uttering = Law
+  IsVoiced = (Length(
+     Filtered(
+       Folded(
+         Laws
+         & List(Node)()
+         & (Law & List(Node) -> List(Node)
+             List = List then Voices(Law)
+           )
+       )
+       & Test = (Node -> Bool = IsSpoken(Glossary & Node & State(Passage) & Title))
+     )
+   ) != 0)
   Laws = Filtered(Laws(Passage) & Test = (Law -> Bool = Law != Law(Uttering)))
-  IsVoiced = (Length(Filtered(Folded(Laws & List(Node)() & (Law & List(Node) -> List(Node)
-      List = List then Voices(Law))) & Test = (Node -> Bool = IsSpoken(Glossary & Node & State(Passage) & Title)))) != 0)
+  Uttering = Law
 
-Glossary & Passage & Title -> IsCase
-  IsCase = False when Form(Kind = Root) != "cases"
-  IsCase = (Title = "Nothing" | Contains(Contained = Head(Title) & Head(Within(Kind = Root))) = True) when Form(Kind = Root) = "cases"
-  Root = Root(Glossary & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
+Glossary & Law & Passage & Title -> Owned | Fault
+  Fault = Astray(Law)
+    when Seat(Passage & Title) = Nothing
+      & Meaning(Law) = Nothing
+      & IsCase(Glossary & Passage & Title) = False
+      & Acts(Law) = False
+  Fault = Fault(Message = "`{Title}` is a case: write `{Answering(Passage)} = {Title}`" & Node = Fact(Law))
+    when Seat(Passage & Title) = Nothing
+      & Meaning(Law) = Nothing
+      & IsCase(Glossary & Passage & Title) = True
+  Fault = Fault(Message = "`{Title}` is said here and nothing speaks of it" & Node = Fact(Law))
+    when Seat(Passage & Title) = Nothing
+      & Meaning(Law) != Nothing
+      & IsVoiced(Glossary & Law & Passage & Title) = False
+  Owned = Cased(Law & Role = Deed)
+    when Seat(Passage & Title) = Nothing
+      & Meaning(Law) = Nothing
+      & IsCase(Glossary & Passage & Title) = False
+      & Acts(Law) = True
+  Owned = Cased(Law & Role = Rank(Seat)) when Seat(Passage & Title) = Seat
+  Owned = Cased(Law & Role = Term(Title))
+    when Seat(Passage & Title) = Nothing
+      & Meaning(Law) != Nothing
+      & IsVoiced(Glossary & Law & Passage & Title) = True
 
 Glossary & Law & Passage -> Cased | Fault
+  Cased = Cased(Law & Role = Deed)
+    when Fact(Law) = (Node without (Moment | Whole | Word)) & Acts(Law) = True & Meaning(Law) = Nothing
+  Cased = Cased(Law & Role = Deed)
+    when Fact(Law) = Moment & Word(Moment) != "new" & Acts(Law) = True & Meaning(Law) = Nothing
+  Cased = Cased(Law & Role = Deed)
+    when Fact(Law) = Whole & IsEntry(Passage) = False & Acts(Law) = True & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed) when Fact(Law) = Moment & Word(Moment) = "new"
   Cased = Cased(Law & Role = Rank(Whole + 1)) when Fact(Law) = Whole & IsEntry(Passage) = True
   Cased = Owned(Glossary & Law & Passage & Title = Title(Word)) when Fact(Law) = Word
-  Cased = Cased(Law & Role = Deed) when Fact(Law) = (Node without (Moment | Whole | Word)) & Acts(Law) = True & Meaning(Law) = Nothing
-  Fault = Astray(Law) when Fact(Law) = (Node without (Moment | Whole | Word)) & (Acts(Law) = False | Meaning(Law) != Nothing)
-  Cased = Cased(Law & Role = Deed) when Fact(Law) = Moment & Word(Moment) != "new" & Acts(Law) = True & Meaning(Law) = Nothing
-  Fault = Astray(Law) when Fact(Law) = Moment & Word(Moment) != "new" & (Acts(Law) = False | Meaning(Law) != Nothing)
-  Cased = Cased(Law & Role = Deed) when Fact(Law) = Whole & IsEntry(Passage) = False & Acts(Law) = True & Meaning(Law) = Nothing
-  Fault = Astray(Law) when Fact(Law) = Whole & IsEntry(Passage) = False & (Acts(Law) = False | Meaning(Law) != Nothing)
+  Fault = Astray(Law)
+    when Fact(Law) = (Node without (Moment | Whole | Word))
+      & (Acts(Law) = False | Meaning(Law) != Nothing)
+  Fault = Astray(Law)
+    when Fact(Law) = Moment & Word(Moment) != "new" & (Acts(Law) = False | Meaning(Law) != Nothing)
+  Fault = Astray(Law)
+    when Fact(Law) = Whole & IsEntry(Passage) = False & (Acts(Law) = False | Meaning(Law) != Nothing)
 
-Astray = Fault
+Glossary & Node & State & Title -> IsSpoken
+  IsSpoken = (Length(Filtered(Nested(Node) & Test = (Node -> Bool = IsTold(Glossary & Node & State & Title))))
+     != 0)
+
+Glossary & Node & State & Title -> IsTold
+  IsTold
+    = (Title(Word) = Title
+         | (IsBound(State & Title = Title(Word)) = False
+              & Length(Portion(Glossary & Kind = Simple(Title) & Title = Title(Word))) != 0))
+    when Node = Word
+  IsTold = (Title(Word(Asked)) = Title & Length(Passes(Known(Title & Vocabulary(Glossary)))) = 0)
+    when Node = Asked
+  IsTold = False when Node = (Node without (Asked | Word))
+
+Glossary & Passage & Title -> IsCase
+  IsCase
+    = (Title = "Nothing" | Contains(Contained = Head(Title) & Head(Within(Kind = Root))) = True)
+    when Form(Kind = Root) = "cases"
+  IsCase = False when Form(Kind = Root) != "cases"
+  Root = Root(Glossary & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
+
+IsCase = Bool
+IsSpoken = Bool
+IsTold = Bool
+IsVoiced = Bool
+
+Law -> Asserted
+  Asserted = Cased(Law & Role = Rank(1)) when Meaning(Law) = Node
+  Asserted = Cased(Law = Law(Acts(Law) & Condition(Law) & Fact(Law) & Meaning = Word("True")) & Role = Rank(1))
+    when Meaning(Law) = Nothing
 
 Law -> Astray
   Astray = Fault(Message = "`{Flat(Node = Fact(Law))}` is not what this passage answers" & Node = Fact(Law))
 
+Law -> Voices
+  Voices = Clauses(Law) when Fact(Law) = (Node without Word)
+  Voices = Skipped(Clauses(Law) & 1) when Fact(Law) = Word
+
+Nodes & Seat & Title -> Sat | Nothing
+  Sat = Sat(Nodes = Skipped(Nodes & 1) & Seat = Seat + 1 & Title)
+    when First(Nodes) = Node & Head(Node) != Head(Title)
+  Sat = Seat when First(Nodes) = Node & Head(Node) = Head(Title)
+
+Owned = Cased
+
+Passage & Title -> Seat | Nothing
+  Seat = Sat(Nodes = Answers(Passage) & Seat = 1 & Title)
+
+Rank = Int
+Role = Deed | Rank | Term
+Sat = Int
+Seat = Int
+Term = Title
 Uttering = Law
+Voices = List(Node)

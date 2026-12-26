@@ -106,7 +106,6 @@ Glossary & Node & Sought & State -> Early | Nothing
 
 IsAkin = Bool
 IsAmong = Bool
-IsBound = Bool
 IsSeveral = Bool
 IsUnbound = Bool
 
@@ -139,9 +138,4 @@ Outset = Kinds
 Pending = Kinds
 Sifting = Kinds
 Sought = Kind
-
-State & Title -> IsBound
-  IsBound = False when Reading(State & Title) = Nothing
-  IsBound = True when Reading(State & Title) = Reading
-
 Varied = Kinds

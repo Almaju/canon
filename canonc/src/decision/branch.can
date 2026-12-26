@@ -44,7 +44,7 @@ Failing & Glossary & Holding & Stance -> Halves
     when Stance = 5
 
 Glossary & Laws & State & Verdict -> Branches
-  Branches = Forks(Glossary & Kind(Casing) & Node(Casing) & State) when Verdict = Casing
+  Branches = Forks(Glossary & Kind(Casing) & Laws & Node(Casing) & State) when Verdict = Casing
   Branches = Halves(
     Failing = Checking(IsTrue = False & Node = Doubt & State)
     & Glossary

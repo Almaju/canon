@@ -1,4 +1,4 @@
-Decimal & Measure & Node & Unit from written
+Measure & Node & Unit from written
 
 Node -> Tally
   Tally = "none" when Amount(Node) = Nothing
