@@ -2,4 +2,3 @@ Again(T) = T
 
 Bool & Try(T & E) -> Again(T) | E
   Again = T when Try() = T
-  E = E when Try() = E
