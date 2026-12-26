@@ -1032,6 +1032,9 @@ impl Elaborator<'_> {
 
     /// Whether the header has a place for each refusal of `answers`.
     fn climbs(&self, answers: &[Ty], st: &State) -> bool {
+        if self.climbed.borrow().is_some() {
+            return true;
+        }
         let (_, missing, refusals) = sides(answers);
         let takes = match &st.answers[..] {
             [] => return true,

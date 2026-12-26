@@ -347,8 +347,8 @@ impl Walk<'_> {
                 let offsets = self.sizes.field_offsets(t.types.iter());
                 let mut out = Vec::new();
                 for (offset, wit) in offsets {
-                    let taken = (0..fields.len())
-                        .find_map(|i| Some((i, self.value(wit, &fields[i].1)?)));
+                    let taken =
+                        (0..fields.len()).find_map(|i| Some((i, self.value(wit, &fields[i].1)?)));
                     let (i, value) = taken?;
                     let offset = offset.size_wasm32() as u32;
                     out.push((fields.remove(i).0, Field { offset, value }));

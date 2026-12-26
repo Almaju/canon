@@ -724,7 +724,7 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
 
     declared_order
         .iter()
-        .filter(|n| !reached.contains(*n))
+        .filter(|n| !reached.contains(*n) && !crate::syntax::elaborate::is_made(n))
         .map(|n| CanonError::CheckError {
             message: format!("`{}` is never used: use it or delete it", n),
             span: spans.get(n.as_str()).copied().unwrap_or_default(),

@@ -207,6 +207,11 @@ impl<'a> Env<'a> {
         known
     }
 
+    /// Look `name` up again: more is declared of it by now.
+    pub fn forget(&self, name: &str) {
+        self.known.borrow_mut().remove(name);
+    }
+
     /// What a type is declared to be, one step down.
     pub fn body(&self, of: &Ty) -> Option<Ty> {
         let Ty::Named(name, args) = of else {

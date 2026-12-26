@@ -1,6 +1,7 @@
 //! The source a person writes, and the core the rest of the compiler
 //! reads it as.
 
+mod addresses;
 mod cases;
 mod core;
 pub mod elaborate;
@@ -10,6 +11,7 @@ pub mod parser;
 pub mod printer;
 mod shown;
 mod spans;
+mod tables;
 pub mod tree;
 pub mod types;
 mod units;
@@ -35,13 +37,18 @@ pub struct Core {
 /// The core of the source `text`, the declarations of a name being those
 /// `find` gives.
 pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<Core> {
-    let tree = parsed(text, file)?;
+    let mut tree = parsed(text, file)?;
+    let made = std::cell::RefCell::new(vec![]);
+    let read = tree.clone();
     let find = |name: &str| {
-        let mut own = declaring(&tree, name);
+        let mut own = declaring(&read, name);
+        own.extend(made_of(&made.borrow(), name));
         own.extend(find(name));
         own
     };
     let env = types::Env::new(find);
+    addresses::declare(&tree, &env, &made)?;
+    tree.made.extend(made.borrow().iter().cloned());
     let mut module = elaborate::elaborate(&tree, &env)?;
     let text = crate::emit::emit_module(&module);
     let spans = spans::pairs(&text, &mut module);
@@ -90,6 +97,7 @@ fn parsed(text: &str, file: u32) -> Result<File> {
     tree::operate(&mut tree.items, |p| {
         p.gives().is_some_and(|name| operations.contains(name))
     });
+    tables::declare(&mut tree);
     Ok(tree)
 }
 
@@ -139,7 +147,14 @@ pub fn unshadowed(text: String) -> String {
 /// The declarations of `name` in `file`, its passages being those that
 /// answer it.
 pub fn declaring(file: &File, name: &str) -> Vec<Item> {
-    let mine = file.items.iter().filter(|item| match item {
+    [&file.items, &file.made]
+        .into_iter()
+        .flat_map(|items| made_of(items, name))
+        .collect()
+}
+
+fn made_of(items: &[Item], name: &str) -> Vec<Item> {
+    let mine = items.iter().filter(|item| match item {
         Item::Type(t) => t.name == name,
         Item::Passage(p) => p.gives() == Some(name),
         Item::Example(..) => false,
@@ -152,13 +167,14 @@ pub fn given(items: &[ast::Item]) -> File {
     File {
         imports: vec![],
         items: given::declared(items),
+        made: vec![],
     }
 }
 
 /// Every name a source declares, as the core calls it.
 pub fn names(file: &File) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for item in &file.items {
+    for item in file.items.iter().chain(&file.made) {
         let name = match item {
             Item::Type(t) => Some(&t.name[..]),
             // How two things compare is the order's, not the type's.

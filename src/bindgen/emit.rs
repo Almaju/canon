@@ -91,6 +91,7 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
         let content = printer::print(&File {
             imports: imports.collect(),
             items: file.items,
+            ..File::default()
         });
         EmittedFile {
             relative_path: file.path,

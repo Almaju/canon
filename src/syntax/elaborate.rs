@@ -1,6 +1,7 @@
 //! From the tree of a source file to the core one, which the checker, the
 //! law solver and the generators read.
 
+use super::addresses;
 use super::cases::{Cased, State};
 use super::core::{self, *};
 use super::printer;
@@ -27,6 +28,14 @@ pub struct Elaborator<'a> {
     carried: RefCell<BTreeMap<(String, String), FunctionDef>>,
     /// The calls of the passage read now that touch the world.
     touching: RefCell<Vec<Node>>,
+    /// What climbs out of a passage whose header is not written yet.
+    pub climbed: RefCell<Option<Vec<Ty>>>,
+}
+
+/// Whether the compiler made `name`: no source writes a `0` before a capital.
+pub fn is_made(name: &str) -> bool {
+    let letters = name.as_bytes().windows(3);
+    { letters }.any(|w| w[1] == b'0' && w[0].is_ascii_lowercase() && w[2].is_ascii_uppercase())
 }
 
 pub fn wrong<T>(message: String, span: Span) -> Result<T> {
@@ -43,13 +52,19 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
             _ => None,
         })
         .collect();
-    let solved = file.items.iter().any(|item| match item {
-        Item::Passage(p) => this.has_properties(p),
-        Item::Type(t) => t.cond.is_some(),
-        Item::Example(..) => false,
-    });
-    for item in &file.items {
+    // What a server's types ask is looked at where they are read and kept.
+    let serves = addresses::entry(file).is_some();
+    let solved = !serves
+        && file.items.iter().any(|item| match item {
+            Item::Passage(p) => this.has_properties(p),
+            Item::Type(t) => t.cond.is_some(),
+            Item::Example(..) => false,
+        });
+    let written = file.items.iter().map(|item| (item, true));
+    for (item, is_written) in written.chain(file.made.iter().map(|item| (item, false))) {
         match item {
+            // What it stands for is among those made.
+            Item::Passage(p) if addresses::route(p).is_some() || addresses::is_place(p) => {}
             Item::Type(t) => {
                 this.named(t, file)?;
                 this.cases(t);
@@ -61,7 +76,11 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
                 }
             }
             Item::Passage(p) => {
-                let done = this.passage(p, solved, &mut items);
+                let p = &this.tabled(p, &State::of(p).scope());
+                let mut done = this.passage(p, solved, &mut items);
+                if is_written {
+                    done = done.and_then(|()| p.laws.iter().try_for_each(|law| this.marked(law)));
+                }
                 done.map_err(|e| match e.span().line {
                     0 => e.moved(p.span),
                     _ => e,
@@ -113,20 +132,27 @@ impl<'a> Elaborator<'a> {
             header: RefCell::default(),
             carried: RefCell::default(),
             touching: RefCell::default(),
+            climbed: RefCell::default(),
         }
     }
 
     /// The declarations of `file`, the bodies left out.
     pub fn signatures(&self, file: &File) -> Result<Vec<ast::Item>> {
-        let each = file.items.iter().filter_map(|item| match item {
-            Item::Type(t) => Some(self.type_def(t).map(ast::Item::TypeDef)),
-            Item::Passage(p) => {
-                let name = p.gives().unwrap_or("Run");
-                let header = self.header(p, Way::Constructor, name);
-                Some(header.map(ast::Item::Function))
-            }
-            Item::Example(..) => None,
-        });
+        let entry = addresses::entry(file);
+        let each = file
+            .items
+            .iter()
+            .chain(&entry)
+            .filter_map(|item| match item {
+                Item::Type(t) => Some(self.type_def(t).map(ast::Item::TypeDef)),
+                Item::Passage(p) if addresses::route(p).is_some() || addresses::is_place(p) => None,
+                Item::Passage(p) => {
+                    let name = p.gives().unwrap_or("Run");
+                    let header = self.header(p, Way::Constructor, name);
+                    Some(header.map(ast::Item::Function))
+                }
+                Item::Example(..) => None,
+            });
         each.collect()
     }
 
@@ -242,6 +268,13 @@ impl<'a> Elaborator<'a> {
     /// The answer of `value`, of which there are several; the others go to
     /// the header.
     pub fn climbing(&self, value: Expr, answers: &[Ty], span: Span) -> Expr {
+        if let Some(climbed) = &mut *self.climbed.borrow_mut() {
+            for refusal in &answers[1..] {
+                if !climbed.contains(refusal) {
+                    climbed.push(refusal.clone());
+                }
+            }
+        }
         let into = match &self.header.borrow()[..] {
             [] => vec![],
             answers => several(&sides(answers).2).1,
@@ -328,7 +361,17 @@ impl<'a> Elaborator<'a> {
         p.answers.iter().any(|a| a.head() == Some(name))
     }
 
+    /// What the passage `p` refuses, whatever its header says.
+    pub fn refusals(&self, p: &Passage) -> Result<Vec<Ty>> {
+        *self.climbed.borrow_mut() = Some(vec![]);
+        let p = self.tabled(p, &State::of(p).scope());
+        let done = self.passage(&p, false, &mut vec![]);
+        let climbed = self.climbed.take().unwrap_or_default();
+        done.map(|()| climbed)
+    }
+
     fn passage(&self, p: &Passage, solved: bool, out: &mut Vec<ast::Item>) -> Result<()> {
+        self.touching.borrow_mut().clear();
         p.answers[1..].iter().for_each(|a| self.mint_case(a));
         *self.header.borrow_mut() = self.goal(p);
         let name = p.gives().unwrap_or("Run").to_string();
@@ -394,10 +437,8 @@ impl<'a> Elaborator<'a> {
             let st = State::of(p);
             let laws = p.laws.iter().map(|law| Cased::new(self, p, law));
             let laws = laws.collect::<Result<Vec<_>>>()?;
-            self.touching.borrow_mut().clear();
             def.body.exprs = self.decide(laws.clone(), &st, &self.goal(p))?;
             self.unsaid(p, &laws, &def.body.exprs, &st)?;
-            p.laws.iter().try_for_each(|law| self.marked(law))?;
         }
         out.push(ast::Item::Function(def));
         Ok(())
@@ -696,6 +737,13 @@ impl<'a> Elaborator<'a> {
                     (Some((_, Fit::Called)), Some(name))
                         if !self.is_written(&value) && self.answers_itself(name, from) =>
                     {
+                        let parts = self.env.parts(from);
+                        if !parts.is_empty() {
+                            // By its parts: the thing itself would be told again.
+                            let names = parts.iter().filter_map(Ty::head).map(core::name);
+                            let parts = names.map(|name| part(value.clone(), &name, span));
+                            return make(&core::name(name), parts.collect(), span);
+                        }
                         let root = self.core_ty(&self.env.root(from), span);
                         let root = root.simple_name().unwrap_or_default().to_string();
                         self.relabel(part(value, &root, span), name, span)
@@ -795,6 +843,11 @@ impl<'a> Elaborator<'a> {
 
     /// A case as the choice it is one of: `Circle(2)` where a `Shape` goes.
     fn chosen(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
+        // A name of the thing asked for: the thing it names.
+        let is_named = from != want && self.env.chain(from).contains(want);
+        if let (Ty::And(_), Some(name), true) = (self.env.root(want), want.head(), is_named) {
+            return part(value, &core::name(name), span);
+        }
         let names = self.env.chain(want);
         let mut names: Vec<&str> = names.iter().filter_map(Ty::head).collect();
         if !self.is_case(from, want) {
