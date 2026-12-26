@@ -30,6 +30,7 @@ module.exports = grammar({
         $.operator,
         $.text,
         $.type,
+        $.unit,
       ),
 
     // Order    Fee    T
@@ -64,6 +65,9 @@ module.exports = grammar({
     group: ($) => seq("(", repeat($._element), ")"),
 
     number: ($) => /[0-9]+(\.[0-9]+)?(e-?[0-9]+)?/,
+
+    // 10 $    0.5 kg
+    unit: ($) => choice("$", "%", "kg", "min", "s"),
 
     // ─── Texts ───────────────────────────────────────────────────────────
 

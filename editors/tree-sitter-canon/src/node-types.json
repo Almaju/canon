@@ -46,6 +46,10 @@
         {
           "type": "type",
           "named": true
+        },
+        {
+          "type": "unit",
+          "named": true
         }
       ]
     }
@@ -96,6 +100,10 @@
         },
         {
           "type": "type",
+          "named": true
+        },
+        {
+          "type": "unit",
           "named": true
         }
       ]
@@ -228,6 +236,10 @@
         {
           "type": "type",
           "named": true
+        },
+        {
+          "type": "unit",
+          "named": true
         }
       ]
     }
@@ -314,6 +326,10 @@
         {
           "type": "type",
           "named": true
+        },
+        {
+          "type": "unit",
+          "named": true
         }
       ]
     }
@@ -376,6 +392,10 @@
         {
           "type": "type",
           "named": true
+        },
+        {
+          "type": "unit",
+          "named": true
         }
       ]
     }
@@ -404,6 +424,11 @@
     }
   },
   {
+    "type": "unit",
+    "named": true,
+    "fields": {}
+  },
+  {
     "type": "!",
     "named": false
   },
@@ -413,6 +438,14 @@
   },
   {
     "type": "\"",
+    "named": false
+  },
+  {
+    "type": "$",
+    "named": false
+  },
+  {
+    "type": "%",
     "named": false
   },
   {
@@ -508,6 +541,14 @@
     "named": true
   },
   {
+    "type": "kg",
+    "named": false
+  },
+  {
+    "type": "min",
+    "named": false
+  },
+  {
     "type": "module_path",
     "named": true
   },
@@ -530,6 +571,10 @@
   {
     "type": "quoted",
     "named": true
+  },
+  {
+    "type": "s",
+    "named": false
   },
   {
     "type": "text_content",

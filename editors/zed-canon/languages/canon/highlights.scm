@@ -44,6 +44,7 @@
 
 ; ─── Literals ─────────────────────────────────────────────────────────────────
 (number) @number
+(unit) @number
 (text) @string
 (quoted) @string
 (escape) @string.escape
