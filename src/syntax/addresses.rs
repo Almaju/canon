@@ -3,7 +3,7 @@
 //! find what it names, hold the place that changes and reply. They are
 //! written here in the source's own words.
 
-use super::elaborate::{spelled, wrong, Elaborator};
+use super::elaborate::{is_made, spelled, wrong, Elaborator};
 use super::printer;
 use super::tables::{all, contrary, key_of, table, written};
 use super::tree::*;
@@ -35,9 +35,11 @@ pub fn route(p: &Passage) -> Option<(&str, &[Piece], &Node)> {
     })
 }
 
-/// `Todos -> Place`, which says where the todos are kept.
-pub fn is_place(p: &Passage) -> bool {
-    p.gives() == Some("Place") && p.inputs.len() == 1
+/// Whether `p` stands for others: an address, or `Todos -> Place`, which
+/// says where the todos are kept.
+pub fn stands(p: &Passage, env: &Env) -> bool {
+    let is_place = p.gives() == Some("Place") && p.inputs.len() == 1;
+    route(p).is_some() || is_place && !env.is_type("Place")
 }
 
 /// The header of the server that the addresses of `file` make.
@@ -308,7 +310,7 @@ impl<'a> Address<'a> {
     fn place(&self, name: &str) -> Result<Option<Place>> {
         let env = self.this.env;
         let known = env.known("Place");
-        let mut own = known.passages.iter();
+        let mut own = known.passages.iter().filter(|p| stands(p, env));
         let Some(p) = own.find(|p| p.inputs[0].head() == Some(name)) else {
             return Ok(None);
         };
@@ -419,8 +421,15 @@ impl<'a> Address<'a> {
                 Kind::Of(key, _) => key.clone(),
                 _ => name.clone(),
             };
+            let is = named(&as_key);
+            let value = match (env.root(&is).head(), env.measure(&is)) {
+                (_, Some(read)) => format!("{as_key}({read}(Json(Text = {part})))"),
+                (Some("Bool"), _) => format!("{as_key}(Bool(Json(Text = {part})))"),
+                (Some("Int"), _) => format!("{as_key}(Int(Text = {part}))"),
+                _ => format!("{as_key}(Text = {part})"),
+            };
             asked.push(Step {
-                value: self.said(&format!("{as_key}(Text = {part})")),
+                value: self.said(&value),
                 name: name.clone(),
                 fails: UNKNOWN,
             });
@@ -944,6 +953,9 @@ impl<'a> Address<'a> {
     ) -> Result<()> {
         let value = match &right.kind {
             Kind::And(parts) => self.of(is, parts.clone()),
+            Kind::Compare(sides, signs) if signs.iter().all(|sign| *sign == Sign::Equal) => {
+                self.of(is, called(sides))
+            }
             Kind::With(..) | Kind::Without(..) => right.clone(),
             _ if self.names.contains_key(owner) => right.clone(),
             _ => return wrong(format!("a `{is}` is made of its parts"), span),
@@ -1064,12 +1076,12 @@ impl<'a> Address<'a> {
             }
         }
         let holds = all(checks.clone());
-        let mut add = |status: i64, sent: Option<&Node>, when: Option<Node>, span: Span| {
+        // Each reply, when, and whether it is one only where `holds`.
+        let mut replies: Vec<(Law, bool)> = Vec::new();
+        let mut add = |status: i64, sent: Option<&Node>, conds: Vec<Node>, done: bool, span| {
             let answer = self.answer(status, sent, changed, &scope)?;
-            laws.push(Law {
-                span,
-                ..law(&settled, answer, when)
-            });
+            let reply = law(&settled, answer, all(conds));
+            replies.push((Law { span, ..reply }, done));
             Ok(())
         };
         let mut others = Vec::new();
@@ -1077,11 +1089,7 @@ impl<'a> Address<'a> {
             if let Some(when) = &when {
                 others.push(contrary(when));
             }
-            let mut conds: Vec<Node> = when.into_iter().collect();
-            if status < 300 {
-                conds.extend(holds.clone());
-            }
-            add(status, sent, all(conds), span)?;
+            add(status, sent, when.into_iter().collect(), status < 300, span)?;
         }
         if let [(_, _), (status, _), ..] = unsaid[..] {
             return wrong(
@@ -1106,40 +1114,61 @@ impl<'a> Address<'a> {
             None => all(others),
         };
         if let Some((status, sent)) = unsaid.pop() {
-            let conds = done.clone().into_iter().chain(holds.clone()).collect();
-            add(status, sent, all(conds), self.span)?;
+            add(
+                status,
+                sent,
+                done.clone().into_iter().collect(),
+                true,
+                self.span,
+            )?;
         }
-        if let Some(holds) = holds {
-            let conds = done.into_iter().chain([contrary(&holds)]).collect();
-            add(BROKEN, None, all(conds), self.span)?;
-        }
-        let mut spoken: Vec<String> = Vec::new();
-        for law in &laws {
-            let sides = [law.right.as_ref(), law.when.as_ref()];
-            for side in sides.into_iter().flatten() {
-                super::cases::each_name(side, &mut |name| spoken.push(name.to_string()));
+        let passage = |laws: Vec<Law>| {
+            let mut spoken: Vec<String> = Vec::new();
+            for law in &laws {
+                let sides = [law.right.as_ref(), law.when.as_ref()];
+                for side in sides.into_iter().flatten() {
+                    super::cases::each_name(side, &mut |name| spoken.push(name.to_string()));
+                }
             }
-        }
-        // `new Todos` is made though nothing sends it: the place keeps it.
-        laws.retain(|law| match &law.left.kind {
-            Kind::Name(name) if name.starts_with("New0") => spoken.contains(name),
-            _ => true,
-        });
-        let mut inputs: Vec<Node> = self.names.keys().map(|name| self.node(name)).collect();
-        inputs.sort_by_key(|n| n.head().map(str::to_string));
-        if inputs.is_empty() {
-            inputs.push(self.node("Nothing"));
-        }
-        let mut p = Passage {
-            inputs,
-            answers: vec![self.node(&settled)],
-            world: world.iter().map(|w| self.node(w)).collect(),
-            bounds: vec![],
-            laws,
-            operation: None,
-            span: self.span,
+            // `new Todos` is made though nothing sends it: the place keeps it.
+            let is_spoken = |law: &Law| match &law.left.kind {
+                Kind::Name(name) if name.starts_with("New0") => spoken.contains(name),
+                _ => true,
+            };
+            let mut inputs: Vec<Node> = self.names.keys().map(|name| self.node(name)).collect();
+            inputs.sort_by_key(|n| n.head().map(str::to_string));
+            if inputs.is_empty() {
+                inputs.push(self.node("Nothing"));
+            }
+            Passage {
+                inputs,
+                answers: vec![self.node(&settled)],
+                world: world.iter().map(|w| self.node(w)).collect(),
+                bounds: vec![],
+                laws: laws.into_iter().filter(is_spoken).collect(),
+                operation: None,
+                span: self.span,
+            }
         };
         self.made(&format!("{settled} = HttpAnswer\n"), &[]);
+        if let Some(holds) = holds {
+            // What the lines say by themselves is looked at first.
+            let said = replies.iter().map(|(reply, _)| reply.clone());
+            self.this
+                .refusals(&passage(laws.iter().cloned().chain(said).collect()))?;
+            let conds = done.into_iter().chain([contrary(&holds)]).collect();
+            for (reply, is_done) in &mut replies {
+                if *is_done {
+                    reply.when = all({ reply.when.take().into_iter() }
+                        .chain([holds.clone()])
+                        .collect());
+                }
+            }
+            let broken = self.answer(BROKEN, None, changed, &scope)?;
+            replies.push((law(&settled, broken, all(conds)), false));
+        }
+        laws.extend(replies.into_iter().map(|(reply, _)| reply));
+        let mut p = passage(laws);
         let refusals = self.this.refusals(&p)?;
         let may = !checks.is_empty() || !refusals.is_empty();
         if !refusals.is_empty() {
@@ -1378,4 +1407,52 @@ impl<'a> Address<'a> {
         }
         Ok(first)
     }
+}
+
+/// `Label & Count = Step & Size`, the sides of its `=`: a Label, the Step as
+/// a Count, a Size.
+fn called(sides: &[Node]) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
+    for side in sides {
+        let mut parts = match &side.kind {
+            Kind::And(parts) => parts.clone(),
+            _ => vec![side.clone()],
+        };
+        if let Some(name) = out.pop() {
+            let value = Box::new(parts.remove(0));
+            let called = Kind::Called(name.head().unwrap_or_default().to_string(), value);
+            out.push(Node::new(called, name.span));
+        }
+        out.append(&mut parts);
+    }
+    out
+}
+
+/// `message`, the names made here told as the source writes them:
+/// `new Todo`, `409`.
+pub fn plain(message: &str) -> String {
+    let pieces = message.split('`').map(|piece| {
+        let reply = piece.contains("0At") && piece.contains(" = HttpAnswer(");
+        if let (true, Some((_, status))) = (reply, piece.split_once("HttpStatus = ")) {
+            return status.chars().take_while(char::is_ascii_digit).collect();
+        }
+        let mut out = String::new();
+        let mut rest = piece;
+        while let Some(at) = rest.find(|c: char| c.is_ascii_uppercase()) {
+            let (before, name) = rest.split_at(at);
+            let end = name.find(|c: char| !c.is_ascii_alphanumeric());
+            let (name, after) = name.split_at(end.unwrap_or(name.len()));
+            out += before;
+            out += &match name.split('0').collect::<Vec<_>>()[..] {
+                _ if !is_made(name) => name.to_string(),
+                ["New", "Rows", of] | ["New", of] => format!("new {of}"),
+                ["New", part, of] => format!("new {part}({of})"),
+                [key, row] => format!("{key}({row})"),
+                _ => name.to_string(),
+            };
+            rest = after;
+        }
+        out + rest
+    });
+    pieces.collect::<Vec<String>>().join("`")
 }

@@ -1,0 +1,40 @@
+Delete("/todos/{Id(Todo)}") -> 204 | 404 | 500 ! Todos
+  ! new Todos = old Todos without old Todo
+
+Draw = Id
+Fresh = Id
+
+Get("/todos") -> (200 & Visible(Todos)) | 500 ! Todos
+
+Hidden = Todo
+Id = Text
+
+Post("/todos") & Title -> (201 & new Todo) | 400 | 500 ! Random & Todos
+  ! new Todo = Fresh(old Todos) & Open & Title
+
+Put("/todos/{Id(Todo)}/done") -> (200 & new Todo) | 404 | 409 | 500 ! Todos
+  ! new Todo = old Todo with Done when old State = (Done | Open)
+  409 when old State = Archived
+
+Random -> Id
+  ! Id = "{GetRandomU64(Random)}"
+
+State = Archived | Done | Open
+Title = Text where 1 <= Length(Title) <= 100
+Todo = Id & State & Title
+
+Todo -> Hidden | Visible
+  Hidden = Todo when State = Archived
+  Visible = Todo when State = (Done | Open)
+
+Todos = (Id -> Todo)
+
+Todos -> Fresh | Known ! Random
+  ! Draw = Id(Random)
+  Fresh = Draw when Todo(Draw) = Nothing
+  Known when Todo(Draw) = Todo
+
+Todos -> Place
+  Place = "todos.json"
+
+Visible = Todo

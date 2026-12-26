@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_change_without_mark.can:2:3]: this line changes the world: it starts with `!`

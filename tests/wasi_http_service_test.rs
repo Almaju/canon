@@ -466,6 +466,182 @@ Request -> Response ! Output
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
+/// The server of `tests/addresses/<name>.can`, in a folder of its own that
+/// holds `places`, asked what `ask` asks: by both generators.
+fn answering(name: &str, places: &[(&str, &str)], ask: impl Fn(&str, &Path)) {
+    let program = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/addresses/{name}.can"));
+    for reference in [false, true] {
+        let folder = format!("canon_address_{name}_{reference}_{}", std::process::id());
+        let folder = std::env::temp_dir().join(folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        for (place, text) in places {
+            std::fs::write(folder.join(place), text).unwrap();
+        }
+        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+        command.current_dir(&folder);
+        if reference {
+            command.env("CANON_REFERENCE", "1");
+        }
+        let (mut child, addr) = serve_with(command, &program);
+        let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ask(&addr, &folder)));
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = std::fs::remove_dir_all(&folder);
+        if let Err(panic) = asked {
+            std::panic::resume_unwind(panic);
+        }
+    }
+}
+
+/// What `line` (`POST /todos`) with `body` is answered: `201 {…}`.
+fn asked(addr: &str, line: &str, body: &str) -> String {
+    let response = send_to(addr, line, body).expect("a response");
+    let (head, body) = response.split_once("\r\n\r\n").expect("a head");
+    let status = head.split(' ').nth(1).expect("a status");
+    format!("{status} {body}").trim_end().to_string()
+}
+
+/// How many of `count` requests at the same time are answered `status`.
+fn at_once(count: usize, status: &str, ask: impl Fn(usize) -> String + Sync) -> usize {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let ask = || {
+        let mut answered = 0;
+        loop {
+            let n = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if n >= count {
+                return answered;
+            }
+            answered += usize::from(ask(n).starts_with(status));
+        }
+    };
+    std::thread::scope(|threads| {
+        let asking: Vec<_> = (0..20).map(|_| threads.spawn(ask)).collect();
+        { asking.into_iter() }
+            .map(|asking| asking.join().unwrap())
+            .sum()
+    })
+}
+
+#[test]
+fn addresses_keep_a_table() {
+    answering("todos", &[], |addr, folder| {
+        assert_eq!(asked(addr, "GET /todos", ""), "200 []");
+        let made = asked(addr, "POST /todos", r#"{"title":"Pain é"}"#);
+        let id = { made.split('"').nth(3) }.expect("an id").to_string();
+        let todo = |state: &str| format!(r#"{{"id":"{id}","state":"{state}","title":"Pain é"}}"#);
+        assert_eq!(made, format!("201 {}", todo("open")));
+        for malformed in [r#"{"title":""}"#, r#"{"title":3}"#, "{}", "no", ""] {
+            assert_eq!(asked(addr, "POST /todos", malformed), "400", "{malformed}");
+        }
+        assert_eq!(asked(addr, "PUT /todos/none/done", ""), "404");
+        let done = asked(addr, &format!("PUT /todos/{id}/done"), "");
+        assert_eq!(done, format!("200 {}", todo("done")));
+        assert_eq!(
+            asked(addr, "GET /todos?all", ""),
+            format!("200 [{}]", todo("done"))
+        );
+        assert_eq!(asked(addr, "PATCH /todos", ""), "404");
+
+        // One set aside is hidden, and stays as it is.
+        let kept = folder.join("todos.json");
+        std::fs::write(&kept, format!("[{}]", todo("archived"))).unwrap();
+        assert_eq!(asked(addr, &format!("PUT /todos/{id}/done"), ""), "409");
+        assert_eq!(asked(addr, "GET /todos", ""), "200 []");
+        assert_eq!(asked(addr, &format!("DELETE /todos/{id}"), ""), "204");
+        assert_eq!(asked(addr, &format!("DELETE /todos/{id}"), ""), "404");
+
+        // What the place asks is asked of what is read there.
+        for broken in ["oops", r#"[{"id":"1","state":"open","title":""}]"#] {
+            std::fs::write(&kept, broken).unwrap();
+            assert_eq!(asked(addr, "GET /todos", ""), "500", "{broken}");
+            assert_eq!(asked(addr, "POST /todos", r#"{"title":"x"}"#), "500");
+            assert_eq!(std::fs::read_to_string(&kept).unwrap(), broken);
+        }
+    });
+}
+
+/// None of the changes asked at the same time is lost, nor made twice.
+#[test]
+fn addresses_change_a_place_one_at_a_time() {
+    let accounts = r#"[{"balance":50,"id":"ann"},{"balance":50,"id":"bob"}]"#;
+    answering(
+        "transfers",
+        &[("accounts.json", accounts)],
+        |addr, folder| {
+            let transfer = |amount: &str, from: &str, to: &str| {
+                let body =
+                    format!(r#"{{"amount":{amount},"destination":"{to}","origin":"{from}"}}"#);
+                asked(addr, "POST /transfers", &body)
+            };
+            let kept = || std::fs::read_to_string(folder.join("accounts.json")).unwrap();
+            assert_eq!(transfer("10.25", "ann", "bob"), "200");
+            let after = r#"[{"balance":39.75,"id":"ann"},{"balance":60.25,"id":"bob"}]"#;
+            assert_eq!(kept(), after);
+            assert_eq!(transfer("40", "ann", "bob"), "409");
+            assert_eq!(transfer("0", "ann", "bob"), "400");
+            assert_eq!(transfer("1", "ann", "ann"), "400");
+            assert_eq!(transfer("1", "ann", "zoe"), "404");
+            assert_eq!(kept(), after);
+            at_once(60, "200", |n| match n % 2 {
+                0 => transfer("7", "ann", "bob"),
+                _ => transfer("7", "bob", "ann"),
+            });
+            let kept = kept();
+            let cents = kept.split("\"balance\":").skip(1).map(|rest| {
+                let end = rest.find(',').unwrap();
+                (rest[..end].parse::<f64>().unwrap() * 100.0).round() as i64
+            });
+            assert_eq!(cents.sum::<i64>(), 10000, "{kept}");
+        },
+    );
+}
+
+#[test]
+fn addresses_sell_no_more_than_the_shop_has() {
+    let shop = r#"{"orders":[],"price":12.5,"supply":25}"#;
+    answering("shop", &[("shop.json", shop)], |addr, folder| {
+        let made = asked(addr, "POST /orders", r#"{"quantity":5}"#);
+        assert!(made.starts_with("201 "), "{made}");
+        assert_eq!(asked(addr, "POST /orders", r#"{"quantity":0}"#), "400");
+        assert_eq!(asked(addr, "POST /orders", r#"{"quantity":21}"#), "409");
+        let sold = at_once(40, "201", |_| {
+            asked(addr, "POST /orders", r#"{"quantity":1}"#)
+        });
+        assert_eq!(sold, 20);
+        let shop = std::fs::read_to_string(folder.join("shop.json")).unwrap();
+        assert_eq!(shop.matches("\"id\"").count(), 21, "{shop}");
+        let id: String = { made.split('"').nth(3) }.expect("an id").to_string();
+        let refund = format!("POST /orders/{id}/refund");
+        assert!(asked(addr, &refund, "").ends_with(r#""state":"refunded"}"#));
+        assert_eq!(asked(addr, &refund, ""), "409");
+        assert_eq!(asked(addr, "POST /orders/none/refund", ""), "404");
+    });
+}
+
+#[test]
+fn addresses_answer_pages_texts_and_numbers() {
+    let counter = r#"{"count":2,"label":"clicks"}"#;
+    answering("pages", &[("counter.json", counter)], |addr, folder| {
+        let page = send_path(addr, "/").expect("a page").to_ascii_lowercase();
+        assert!(page.contains("content-type: text/html"), "{page}");
+        assert_eq!(asked(addr, "GET /", ""), "200 <h1>Hello</h1>");
+        assert_eq!(asked(addr, "GET /count", ""), "200 clicks: 2");
+        assert_eq!(asked(addr, "GET /hello/Zo%C3%A9", ""), "200 Hello, Zoé!");
+        assert_eq!(asked(addr, "GET /hello/world", ""), "200 Hello, everyone!");
+        assert_eq!(asked(addr, "GET /hello", ""), "404");
+        let counted = r#"200 {"count":5,"label":"clicks"}"#;
+        assert_eq!(asked(addr, "POST /count", r#"{"step":3}"#), counted);
+        assert_eq!(asked(addr, "POST /count", r#"{"step":-1}"#), "409");
+        assert_eq!(asked(addr, "POST /count", r#"{"step":"3"}"#), "400");
+        assert_eq!(asked(addr, "PUT /count/9", r#"{"label":"taps"}"#), "204");
+        assert_eq!(asked(addr, "PUT /count/nine", r#"{"label":"taps"}"#), "404");
+        assert_eq!(asked(addr, "PUT /count/9", "{}"), "400");
+        assert_eq!(asked(addr, "GET /count", ""), "200 taps: 9");
+        std::fs::remove_file(folder.join("counter.json")).unwrap();
+        assert_eq!(asked(addr, "GET /count", ""), "500");
+    });
+}
+
 /// `canon run --addr` on `target` (a file or a package directory), and the
 /// address it listens on.
 fn serve(target: &Path) -> (Child, String) {
@@ -487,11 +663,15 @@ fn send_path(addr: &str, path: &str) -> std::io::Result<String> {
 }
 
 fn send_body(addr: &str, body: &str) -> std::io::Result<String> {
+    send_to(addr, "POST /", body)
+}
+
+fn send_to(addr: &str, line: &str, body: &str) -> std::io::Result<String> {
     let mut stream = TcpStream::connect(addr)?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.write_all(
         format!(
-            "POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            "{line} HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         )
         .as_bytes(),

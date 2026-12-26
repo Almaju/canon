@@ -47,9 +47,10 @@ pub fn core(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<C
         own
     };
     let env = types::Env::new(find);
-    addresses::declare(&tree, &env, &made)?;
+    let plain = |error: crate::error::CanonError| error.reworded(addresses::plain);
+    addresses::declare(&tree, &env, &made).map_err(plain)?;
     tree.made.extend(made.borrow().iter().cloned());
-    let mut module = elaborate::elaborate(&tree, &env)?;
+    let mut module = elaborate::elaborate(&tree, &env).map_err(plain)?;
     let text = crate::emit::emit_module(&module);
     let spans = spans::pairs(&text, &mut module);
     Ok(Core { text, spans })

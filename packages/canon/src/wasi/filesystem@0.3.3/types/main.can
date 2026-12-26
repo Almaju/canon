@@ -3,16 +3,6 @@ ErrorCode from wasi.filesystem.types.error-code
 Contents & Path -> Stored | FsCode
   "[method]descriptor.write-via-stream"
 
-File -> Streamed | FsCode
-  "[method]descriptor.read-via-stream"
-
-Folder -> ReadDirectory | FsCode
-  "[method]descriptor.read-directory"
-
-FsCode = Text
-ReadDirectory = Text
-Stored = Path
-Streamed = Stream(Text)
 CreateDirectoryAt = Nothing
 Descriptor = Handle
 
@@ -28,9 +18,19 @@ Descriptor & Path -> Future(RemoveDirectoryAt | ErrorCode)
 Descriptor & Path -> Future(UnlinkFileAt | ErrorCode)
   "[method]descriptor.unlink-file-at"
 
+File -> Streamed | FsCode
+  "[method]descriptor.read-via-stream"
+
+Folder -> ReadDirectory | FsCode
+  "[method]descriptor.read-directory"
+
 FromPath = Text
+FsCode = Text
 Into = Descriptor
+ReadDirectory = Text
 RemoveDirectoryAt = Nothing
 RenameAt = Nothing
+Stored = Path
+Streamed = Stream(Text)
 ToPath = Text
 UnlinkFileAt = Nothing

@@ -64,7 +64,7 @@ pub fn elaborate(file: &File, env: &Env) -> Result<ast::Module> {
     for (item, is_written) in written.chain(file.made.iter().map(|item| (item, false))) {
         match item {
             // What it stands for is among those made.
-            Item::Passage(p) if addresses::route(p).is_some() || addresses::is_place(p) => {}
+            Item::Passage(p) if addresses::stands(p, env) => {}
             Item::Type(t) => {
                 this.named(t, file)?;
                 this.cases(t);
@@ -145,7 +145,7 @@ impl<'a> Elaborator<'a> {
             .chain(&entry)
             .filter_map(|item| match item {
                 Item::Type(t) => Some(self.type_def(t).map(ast::Item::TypeDef)),
-                Item::Passage(p) if addresses::route(p).is_some() || addresses::is_place(p) => None,
+                Item::Passage(p) if addresses::stands(p, self.env) => None,
                 Item::Passage(p) => {
                     let name = p.gives().unwrap_or("Run");
                     let header = self.header(p, Way::Constructor, name);

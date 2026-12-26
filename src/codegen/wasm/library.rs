@@ -84,7 +84,8 @@ impl Plan {
         let mut skipped = Vec::new();
         let blocking_names = blocking_names(ast);
         let mut candidates = Vec::new();
-        for func in roots {
+        let is_said = |func: &&FunctionDef| !crate::syntax::elaborate::is_made(&surface(func));
+        for func in roots.iter().filter(is_said) {
             match shapes.candidate(ast, func, &blocking_names) {
                 Some(Ok(c)) => candidates.push(c),
                 Some(Err(why)) => skipped.push(why),

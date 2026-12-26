@@ -1,0 +1,12 @@
+Put("/todos/{Id(Todo)}/done") -> (200 & new Todo) | 404 | 409 | 500 ! Todos
+  ! new State = Done when old State = (Done | Open)
+  409 when old State = (Archived | Done)
+
+Id = Text
+State = Archived | Done | Open
+Title = Text
+Todo = Id & State & Title
+Todos = (Id -> Todo)
+
+Todos -> Place
+  Place = "todos.json"

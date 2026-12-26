@@ -1,0 +1,31 @@
+Count = Int
+Counter = Count & Label
+
+Counter -> Place
+  Place = "counter.json"
+
+Get("/") -> 200 & Html
+  Html = <h1>Hello</h1>
+
+Get("/count") -> (200 & Text) | 500 ! Counter
+  Text = "{Label(Counter)}: {Count(Counter)}"
+
+Get("/hello/world") -> 200 & Greeting
+  Greeting = "Hello, everyone!"
+
+Get("/hello/{Name}") -> 200 & Greeting
+  Greeting = "Hello, {Name}!"
+
+Greeting = Text
+Label = Text
+
+Label & Put("/count/{Step}") -> 204 | 400 | 404 | 500 ! Counter
+  ! new Counter = ((Label & Count) = Step)
+
+Name = Text
+
+Post("/count") & Step -> (200 & new Counter) | 400 | 409 | 500 ! Counter
+  ! new Count = old Count + Step when Step > 0
+  409 when Step <= 0
+
+Step = Int

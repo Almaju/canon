@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_two_places.can:3:3]: `Count` and `Todos` change together, and only one place changes in one go: put them in one

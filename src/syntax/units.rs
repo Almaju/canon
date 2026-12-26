@@ -121,8 +121,11 @@ impl Elaborator<'_> {
     /// A number with no unit is no price, and a price no number: `Price = 5 $`.
     pub fn has_unit(&self, from: &Ty, want: &Ty, span: Span) -> Result<()> {
         let (is, wanted) = (self.env.measure(from), self.env.measure(want));
-        let of_library = crate::error::file_path(span.file)
-            .is_none_or(|p| matches!(&p[..], "canon/json-units.can" | "canon/units.can"));
+        let of_library = crate::error::file_path(span.file).is_none_or(|p| {
+            let name = p.rsplit_once("packages/canon/src/").map(|(_, name)| name);
+            let name = name.or(p.strip_prefix("canon/"));
+            matches!(name, Some("json-units.can" | "units.can"))
+        });
         let is_number = |ty: &Ty| {
             let ty = self.env.may(ty).map_or(ty.clone(), |a| a[0].clone());
             self.env.root(&ty).head() == Some("Int")

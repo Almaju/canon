@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_of_no_table.can:1:14]: `Id(Todo)` is looked for in a table, and the header names none after `!`

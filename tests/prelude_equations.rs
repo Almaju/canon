@@ -41,7 +41,7 @@ fn every_passage_of_the_prelude_is_stated_by_laws() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 208);
+    assert_eq!(stated, 250);
 }
 
 // The laws written in Canon and those of the internal notation are the

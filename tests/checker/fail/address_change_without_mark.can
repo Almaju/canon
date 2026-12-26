@@ -1,0 +1,11 @@
+Put("/todos/{Id(Todo)}") & Title -> 204 | 400 | 404 | 500 ! Todos
+  new Title(Todo) = Title
+
+Id = Text
+State = Archived | Done | Open
+Title = Text
+Todo = Id & State & Title
+Todos = (Id -> Todo)
+
+Todos -> Place
+  Place = "todos.json"
