@@ -1,0 +1,8 @@
+Node & Nodes & Piece & Quoted & Whole & Words from written
+
+Literals = Nodes
+
+Nature -> Literals
+  Literals = List() when Nature = (Compound | Fractional | Callback | Titular | Muddled)
+  Literals = List(Node(Quoted = List(Piece(Words = Phrase)))) when Nature = Phrase
+  Literals = List(Node(Whole = Tally)) when Nature = Tally

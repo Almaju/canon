@@ -1,4 +1,4 @@
-Declared & Example & Item & Items & Named & Node & Nodes & Parameters & Passage from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Item & Items & Markup & Measure & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Answered = Kind
 Answering = Text
@@ -59,7 +59,7 @@ Glossary = Coined & Vocabulary
 
 Glossary & Kind & Title -> IsRead
   IsRead
-    = (Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind)))) = True
+    = (IsJson(Glossary & Kind) = True
          & (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
               | IsListed(Glossary & Kind = Simple(Title)) = True))
 
@@ -78,6 +78,9 @@ Glossary & Kind -> Components
   Components = Within(Kind = Root(Glossary & Kind))
     when Form(Kind = Root(Glossary & Kind)) = "parts"
 
+Glossary & Kind -> IsJson
+  IsJson = (Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind)))) = True)
+
 Glossary & Kind -> IsListed
   IsListed
     = (Head(Kind = Root(Glossary & Kind)) = "List"
@@ -92,7 +95,9 @@ Glossary & Kind -> Root
   Root = Root(Chain(Glossary & Kind))
 
 Inborn = Kind
+IsJson = Bool
 IsListed = Bool
+IsLiteral = Bool
 IsPrimitive = Bool
 IsRead = Bool
 
@@ -136,9 +141,16 @@ Passage -> Answered
   Answered = Foremost(Kinds = Kind(Nodes = Answers(Passage)))
 
 Passage -> Answering
-  Answering = Head(Kind = Answered(Passage)) when Head(Kind = Answered(Passage)) != "Future"
+  Answering = "" when IsLiteral(Passage) = True
+  Answering = Head(Kind = Answered(Passage))
+    when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) != "Future"
   Answering = Head(Kind = Asking(Foremost(Kinds = Within(Kind = Answered(Passage)))))
-    when Head(Kind = Answered(Passage)) = "Future"
+    when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) = "Future"
+
+Passage -> IsLiteral
+  IsLiteral = False when First(Answers(Passage)) = Node & Node = (Node without (Quoted | Whole))
+  IsLiteral = False when First(Answers(Passage)) = Nothing
+  IsLiteral = True when First(Answers(Passage)) = Node & Node = (Quoted | Whole)
 
 Passes = List(Pass)
 Recorded = Map(Title & Known)

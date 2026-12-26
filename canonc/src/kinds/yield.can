@@ -43,10 +43,21 @@ Glossary & Kinds & Scope & Title -> Early
   Calling = Calling(Glossary & Scope & Title)
   Early = Calling when Length(Calling) != 0
   Early = List()
-    when Length(Calling) = 0 & Length(Portion) = 0 & IsAlready(Glossary & Kinds & Title) = False
+    when Length(Calling) = 0
+      & Length(Portion) = 0
+      & IsAlready(Glossary & Kinds & Title) = False
+      & (Title != "List" | Length(Kinds) != 2 | Length(Givings) = 0)
+  Early = List(Gathering(Kind = Foremost(Kinds = Givings)))
+    when Length(Calling) = 0
+      & Length(Portion) = 0
+      & IsAlready(Glossary & Kinds & Title) = False
+      & Title = "List"
+      & Length(Kinds) = 2
+      & Length(Givings) != 0
   Early = List(Simple(Title))
     when Length(Calling) = 0 & Length(Portion) = 0 & IsAlready(Glossary & Kinds & Title) = True
   Early = Portion when Length(Calling) = 0 & Length(Portion) != 0
+  Givings = Givings(Glossary & Kinds)
   Portion = List() when Length(Kinds) != 1
   Portion = Portion(Glossary & Kind = Asking(Foremost(Kinds)) & Title) when Length(Kinds) = 1
 

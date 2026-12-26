@@ -1,0 +1,111 @@
+Chain & Foremost & Form & Glossary & Head & Kind & Kinds & Root & Simple & Title & Wanted & Within from kinds
+Expr from canonc
+Node from written
+
+Bearings = Kinds
+
+Coerced & Kinds & Node & Setting -> Retold
+  Relabelled = Relabelled(
+    Expr(Coerced)
+    & Node
+    & Offered = List()
+    & Setting
+    & Title = Title(Head(Kind = Foremost(Kinds)))
+  )
+  Retold = Coerced when First(Kinds) = Nothing
+  Retold = Retold(
+    Coerced = Coerced(Expr = Expr(Relabelled) & Traces = (Traces(Coerced) then Traces(Relabelled)))
+    & Kinds = Skipped(Kinds & 1)
+    & Node
+    & Setting
+  )
+    when First(Kinds) = Kind
+
+Deeper = Kinds
+Deepest = Kinds
+Elect = Coerced
+Entitling = Kinds
+
+Expr & Kind & Node & Setting & Wanted -> Elect
+  Bearings = Bearings(Kind & Kinds = Chain & Setting & Wanted)
+  Chain = Chain(Glossary(Setting) & Kind = Wanted)
+  Elect = Augmented(
+    Coerced = Elect(Expr = Expr(Stage) & Kind = Medial & Node & Setting & Wanted)
+    & Traces(Stage)
+  )
+    when IsCalled = False & First(Medials) = Medial
+  Elect = Coerced(Expr = Parted(Expr & Title = Cored(Title = Title(Head(Kind = Wanted)))) & Traces = List())
+    when IsCalled = True
+  Elect = Retold(
+    Coerced(
+      Expr
+      & Traces = Unasked(Expr & Kinds = List(Kind) & Node & Setting & Title = Title(Head(Kind = Wanted)))
+    )
+    & Kinds = Reversed(Bearings)
+    & Node
+    & Setting
+  )
+    when IsCalled = False & First(Medials) = Nothing
+  IsCalled
+    = (Form(Kind = Root(Glossary(Setting) & Kind = Wanted)) = "parts"
+         & Head(Kind = Wanted) != ""
+         & Kind != Kind(Wanted)
+         & Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)) = True)
+  Medials = Medials(Kind & Setting & Wanted)
+  Stage = Elect(Expr & Kind & Node & Setting & Wanted = Foremost(Kinds = Medials))
+
+Glossary & Kinds -> Deepest
+  Deeper = Deepest(Glossary & Kinds = Skipped(Kinds & 1))
+  Deepest = Deeper
+    when Length(Kinds) >= 2 & Length(Deeper) + 1 >= Length(Kinds) & IsPaired(Glossary & Kinds) = True
+  Deepest = Deeper when Length(Kinds) >= 2 & Length(Deeper) + 1 < Length(Kinds)
+  Deepest = Kinds
+    when Length(Kinds) >= 2 & Length(Deeper) + 1 >= Length(Kinds) & IsPaired(Glossary & Kinds) = False
+  Deepest = Kinds when Length(Kinds) < 2
+
+Glossary & Kinds -> IsPaired
+  IsPaired = IsTelling(
+    Glossary
+    & Kind = Simple(Title = Title(Head(Kind = Foremost(Kinds = Skipped(Kinds & 1)))))
+    & Title = Title(Head(Kind = Foremost(Kinds)))
+  )
+
+IsCalled = Bool
+IsPaired = Bool
+
+Kind & Kinds & Setting & Wanted -> Bearings
+  Bearings = Deepest(Glossary(Setting) & Kinds = Entitling)
+    when IsCase(Kind & Setting & Wanted) = True
+  Bearings = Taken(Entitling & 1) when IsCase(Kind & Setting & Wanted) = False
+  Entitling = Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) != ""))
+
+Kind & Setting & Wanted -> Medials
+  Elected = Root(Glossary(Setting) & Kind = Wanted)
+  Entitling = Chain(Glossary(Setting) & Kind)
+  Medials
+    = Filtered(
+          Entitling
+          & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True)
+        )
+        then Filtered(
+               Within(Kind = Elected)
+               & Test = (Kind -> Bool
+                   = (Form(Kind = Root(Glossary(Setting) & Kind)) = "cases"
+                        & Suiting(Glossary(Setting) & Kind = Pursued & Wanted = Kind) = "outright")
+                 )
+             )
+    when Form(Kind = Elected) = "cases"
+      & IsLaw(Setting) = False
+      & Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = False
+      & Contains(Contained = Kind(Wanted) & Kinds = Entitling) = False
+  Medials = List()
+    when Form(Kind = Elected) != "cases"
+      | IsLaw(Setting) = True
+      | Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True
+      | Contains(Contained = Kind(Wanted) & Kinds = Entitling) = True
+  Pursued = Kind
+
+Medial = Kind
+Medials = Kinds
+Retold = Coerced
+Stage = Coerced

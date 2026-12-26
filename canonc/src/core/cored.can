@@ -1,29 +1,29 @@
-Alias = Coined & Settled
+Alias = Settled & Sourced
 
 Alias & Title -> Swapped
-  Swapped = Coined(Alias) when Settled(Alias) = Title
   Swapped = Settled(Alias) when Settled(Alias) != Title
+  Swapped = Sourced(Alias) when Settled(Alias) = Title
 
 Aliases = List(Alias)
 
 Aliases & Title -> Swapping
   Swapping = Swapped(Alias & Title)
-    when First(Aliases) = Alias & (Coined(Alias) = Title | Settled(Alias) = Title)
+    when First(Aliases) = Alias & (Sourced(Alias) = Title | Settled(Alias) = Title)
   Swapping = Swapping(Aliases = Skipped(Aliases & 1) & Title)
-    when First(Aliases) = Alias & Coined(Alias) != Title & Settled(Alias) != Title
+    when First(Aliases) = Alias & Sourced(Alias) != Title & Settled(Alias) != Title
   Swapping = Title when First(Aliases) = Nothing
 
-Coined = Text
 Cored = Text
 Pairs = List(Text)
 
 Pairs -> Aliases
-  Aliases = List() when At(Pairs & 1) = Coined & At(Pairs & 2) = Nothing
   Aliases = List() when At(Pairs & 1) = Nothing
-  Aliases = List(Alias(Coined & Settled)) then Aliases(Pairs = Skipped(Pairs & 2))
-    when At(Pairs & 1) = Coined & At(Pairs & 2) = Settled
+  Aliases = List() when At(Pairs & 1) = Sourced & At(Pairs & 2) = Nothing
+  Aliases = List(Alias(Sourced & Settled)) then Aliases(Pairs = Skipped(Pairs & 2))
+    when At(Pairs & 1) = Sourced & At(Pairs & 2) = Settled
 
 Settled = Text
+Sourced = Text
 Swapped = Text
 Swapping = Text
 Title = Text

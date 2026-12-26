@@ -23,6 +23,19 @@ const PINNED: &[&str] = &[
     "canonc/src/core/built.can: Expr & Step -> Built",
     "canonc/src/core/built.can: Expr & Title -> Parted",
     "canonc/src/core/built.can: Expr -> Raised",
+    // A value where another type is asked for is told the way there.
+    "canonc/src/core/coerced.can: Coerced & Kind & Node & Setting & Wanted -> Renaming",
+    "canonc/src/core/coerced.can: Coerced & Traces -> Augmented",
+    "canonc/src/core/coerced.can: Expr & Kind & Setting -> Stripped",
+    "canonc/src/core/coerced.can: Expr & Glossary & Kind -> Undressed",
+    "canonc/src/core/elect.can: Coerced & Kinds & Node & Setting -> Retold",
+    "canonc/src/core/elect.can: Glossary & Kinds -> Deepest",
+    "canonc/src/core/elect.can: Kind & Kinds & Setting & Wanted -> Bearings",
+    "canonc/src/core/enclosed.can: Expr & Glossary & Kind & Kinds -> Refusing",
+    "canonc/src/core/enclosed.can: Expr & Glossary & Kinds & Which -> Enclosed",
+    "canonc/src/core/enclosed.can: Expr & Kinds & Which -> Lodged",
+    "canonc/src/core/enclosed.can: Expr & Kinds -> Accepted",
+    "canonc/src/core/relabelled.can: Expr & Title -> Retitled",
     // What is known at one point of a decision grows as it is asked, by each
     // reply too, a verdict is turned round or kept, and kinds are sifted.
     "canonc/src/decision/branch.can: IsOne & Node & State & Texts & Whence -> Reworded",

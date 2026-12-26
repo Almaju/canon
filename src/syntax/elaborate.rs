@@ -1247,6 +1247,17 @@ impl<'a> Elaborator<'a> {
             },
             Kind::Then(items) => return self.then(items, None, span, st),
             Kind::Math(..) => return self.math(node, st),
+            // `IsKnown = (Contains(…) = True)`: what is so keeps its name.
+            Kind::Compare(sides, signs)
+                if signs[..] == [Sign::Equal]
+                    && sides[1].head() == Some("True")
+                    && !self.in_law.get()
+                    && self.is_fact(&sides[0], st) =>
+            {
+                let of = self.env.infer(&sides[0], &st.scope());
+                let of = self.env.may(&of).map_or(of, |answers| answers[0].clone());
+                return Ok((self.fact(node, st)?, of));
+            }
             Kind::Compare(..) | Kind::Or(_) => return Ok((self.fact(node, st)?, named("Bool"))),
             Kind::Passage(p) => {
                 let mut inner = st.clone();

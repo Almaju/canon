@@ -1,21 +1,15 @@
-Applied & Cases & Foremost & Head & Kind & Kinds & Outcomes & Parts & Passing & Title & Wanted from kinds
+Applied & Cases & Foremost & Kind & Kinds & Outcomes & Parts & Passing & Title & Wanted from kinds
 Exponent & Type & Types from canonc
-Joint & Mark & Texts from written
 
 Actual = List(Kind)
 Alike = List(Kind)
-Answering = Type
-Barred = List(Kind)
 Factored = Types
-Heads = List(Text)
-IsMissing = Bool
 
 Kind -> Factored
   Factored = List(Shaped(Kind)) when Kind = (Kind without Parts)
   Factored = Repeated(Kinds = Parts) when Kind = Parts
 
 Kind -> Shaped
-  Shaped = Answering(Outcomes) when Kind = Outcomes
   Shaped = Plain(
     Title = Cored(Title(Applied))
     & Types = List(Kinds(Applied) & (Kind -> Type = Shaped(Kind)))
@@ -23,6 +17,7 @@ Kind -> Shaped
     when Kind = Applied
   Shaped = Plain(Title = "Unit" & Types = List())
     when Kind = (Cases | Nil | Parts | Passing | Untold)
+  Shaped = Resulting(Outcomes) when Kind = Outcomes
 
 Kinds & Wanted -> Alike
   Alike = Filtered(Kinds & Test = (Kind -> Bool = Kind = Kind(Wanted)))
@@ -30,31 +25,10 @@ Kinds & Wanted -> Alike
 Kinds & Wanted -> Others
   Others = Filtered(Kinds & Test = (Kind -> Bool = Kind != Kind(Wanted)))
 
-Kinds -> Answering
-  Answering = Plain(
-    Title = "Result"
-    & Types = (Possible(Kinds)
-         then Plain(Title = Cored(Title = Refused(Kinds = Barred(Kinds))) & Types = List()))
-  )
-    when Length(Barred(Kinds)) != 0
-  Answering = Possible(Kinds) when Length(Barred(Kinds)) = 0
-
-Kinds -> Barred
-  Barred = Filtered(Skipped(Kinds & 1) & Test = (Kind -> Bool = Kind != Nil))
-
-Kinds -> Heads
-  Heads = Sorted(List(Kinds & (Kind -> Text = Head(Kind))))
-
-Kinds -> IsMissing
-  IsMissing = (Length(Barred(Kinds)) + 1 < Length(Kinds))
-
 Kinds -> Possible
   Possible = Plain(Title = "Option" & Types = List(Shaped(Kind = Foremost(Kinds))))
     when IsMissing(Kinds) = True
   Possible = Shaped(Kind = Foremost(Kinds)) when IsMissing(Kinds) = False
-
-Kinds -> Refused
-  Refused = Joint(Mark = "Or" & Texts = Heads(Kinds))
 
 Kinds -> Repeated
   Alike = Alike(Kinds & Wanted = Kind) when First(Kinds) = Kind
@@ -69,8 +43,17 @@ Kinds -> Repeated
     when First(Kinds) = Kind
   Repeated = List() when First(Kinds) = Nothing
 
+Kinds -> Resulting
+  Resulting = Plain(
+    Title = "Result"
+    & Types = (Possible(Kinds)
+         then Plain(Title = Cored(Title = Refused(Kinds = Barred(Kinds))) & Types = List()))
+  )
+    when Length(Barred(Kinds)) != 0
+  Resulting = Possible(Kinds) when Length(Barred(Kinds)) = 0
+
 Others = List(Kind)
 Possible = Type
-Refused = Text
 Repeated = Types
+Resulting = Type
 Shaped = Type

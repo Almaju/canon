@@ -1,0 +1,19 @@
+Id = Text
+
+Id & Names -> IsKnown
+  IsKnown = (Contains(Contained = Id & Names) = True)
+
+Id & Names -> IsNew
+  IsNew = (Contains(Contained = Id & Names) != True)
+
+Id -> Told
+  Told = "{Id} {IsKnown(Id & Names = List("a"))} {IsNew(Id & Names = List("a"))}"
+
+IsKnown = Bool
+IsNew = Bool
+Names = List(Text)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Told(Id = "a")}, {Told(Id = "b")}"
+
+Told = Text

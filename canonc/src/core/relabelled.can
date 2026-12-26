@@ -1,0 +1,28 @@
+Arguments & Expr from canonc
+Kinds & Title from kinds
+Node from written
+
+Coerced = Expr & Traces
+
+Expr & Node & Offered & Setting & Title -> Relabelled
+  Relabelled = Coerced(
+    Expr = Retitled(Expr & Title = Cored(Title))
+    & Traces = Unasked(Expr & Kinds = Offered & Node & Setting & Title)
+  )
+
+Expr & Setting -> IsWritten
+  IsWritten
+    = (IsLaw(Setting) = True & Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Muddled | Phrase))
+
+Expr & Title -> Retitled
+  Retitled = Built(Arguments = List(Expr) & Title) when IsSolid(Expr) = True
+  Retitled = Piped(Arguments = List() & Expr & Title) when IsSolid(Expr) = False
+
+Expr -> IsSolid
+  IsSolid = (Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Fractional | Phrase | Tally))
+
+IsSolid = Bool
+IsWritten = Bool
+Offered = Kinds
+Relabelled = Coerced
+Retitled = Expr

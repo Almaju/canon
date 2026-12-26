@@ -1,0 +1,40 @@
+Form & Glossary & Head & IsPrimitive & IsStated & Kind & Kinds & Known & Root & Title & Wanted & Within from kinds
+
+Aims = Kinds
+Climbers = Kinds
+
+Glossary & Kind & Wanted -> Climbers
+  Climbers = List()
+    when IsSeveral(Glossary & Kind) = False | IsSettled(Glossary & Kind & Wanted) = True
+  Climbers = Possibilities(Glossary & Kind)
+    when IsSeveral(Glossary & Kind) = True & IsSettled(Glossary & Kind & Wanted) = False
+
+Glossary & Kind & Wanted -> IsSettled
+  IsSettled
+    = (Head(Kind) != ""
+         & (IsPrimitive(Title = Title(Head(Kind))) = True
+              | IsStated(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary))) = True)
+         & Length(
+             Filtered(
+               Aims(Glossary & Wanted)
+               & Test = (Kind -> Bool
+                   = (Form(Kind = Root(Glossary & Kind)) = "cases"
+                        & Suiting(Glossary & Kind = Pursued & Wanted = Kind) = "outright")
+                 )
+             )
+           ) != 0)
+  Pursued = Kind
+
+Glossary & Kind -> IsSeveral
+  IsSeveral = (Form(Kind = Root(Glossary & Kind)) = "outcomes")
+
+Glossary & Kind -> Possibilities
+  Possibilities = Within(Kind = Root(Glossary & Kind))
+
+Glossary & Wanted -> Aims
+  Aims = List(Kind(Wanted)) when IsSeveral(Glossary & Kind = Wanted) = False
+  Aims = Possibilities(Glossary & Kind = Wanted) when IsSeveral(Glossary & Kind = Wanted) = True
+
+IsSettled = Bool
+IsSeveral = Bool
+Possibilities = Kinds
