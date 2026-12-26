@@ -2,60 +2,46 @@
 //! Its image is fixed by the image of a letter and the order of the
 //! factors. F([]) = [] follows by length from F([]) = F([]) ++ F([]).
 //! The same induction admits a fold or a balanced tree of adjacent spans.
+use super::stem;
+use crate::ast::{Expr, TypeExpr};
+use crate::made::{lambda, make, ty, var};
 
-fn join(a: &str, b: &str, backwards: bool) -> String {
-    let (left, right) = if backwards { (b, a) } else { (a, b) };
-    format!("{left} -> Joined({right})")
+/// What a letter `T` becomes: itself, what a passage gives of it, or itself
+/// where a test holds.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Image {
+    Itself,
+    Each(String),
+    Kept(String),
 }
 
-pub fn derive(input: &str, output: &str, laws: &[(&str, &str)]) -> Result<String, String> {
-    let mut order = None;
-    let mut singleton = None;
-    for &(lhs, rhs) in laws {
-        match lhs {
-            "F(A ++ B)" if order.is_none() => {
-                order = Some(match rhs {
-                    "F(A) ++ F(B)" => false,
-                    "F(B) ++ F(A)" => true,
-                    _ => return Err("expected both factors exactly once".into()),
-                })
-            }
-            "F([T])" if singleton.is_none() => singleton = Some((lhs, rhs)),
-            _ => return Err(format!("unknown or duplicate word equation {lhs}")),
+pub fn derive(
+    inputs: &[TypeExpr],
+    output: &TypeExpr,
+    backwards: bool,
+    image: &Image,
+) -> Result<Expr, String> {
+    let list = || var("List");
+    match (inputs, image) {
+        ([_], Image::Itself) => {
+            let half = || list().to("Length").by("Quotient", 2);
+            let a = list().with("Take", [half()]).to(stem(output));
+            let b = list().with("Skip", [half()]).to(stem(output));
+            let (first, last) = if backwards { (b, a) } else { (a, b) };
+            let both = first.with("Joined", [last]);
+            Ok(list().to("Length").by("Lt", 2).choosing(both, list()))
         }
-    }
-    let backwards = order.ok_or("missing concatenation law")?;
-    let (atom, image) = singleton.ok_or("missing singleton law")?;
-    match (input, atom) {
-        ("<T>(List<T>)", "F([T])") if image == "[T]" => {
-            let name = output.strip_suffix("<T>").ok_or("expected a list result")?;
-            let a = format!("List -> Take(List -> Length -> Quotient(2)) -> {name}");
-            let b = format!("List -> Skip(List -> Length -> Quotient(2)) -> {name}");
-            let both = join(&a, &b, backwards);
-            Ok(format!(
-                "List -> Length -> Lt(2) -> (\n* False {{ {both} }}\n* True {{ List }}\n)"
-            ))
-        }
-        (_, "F([T])") if input.ends_with(" * List<T>)") && !backwards => {
-            let image = image
-                .strip_prefix('[')
-                .and_then(|s| s.strip_suffix(']'))
-                .ok_or("expected a singleton")?;
-            let (value, guard) = image
-                .split_once(" | ")
-                .map_or((image, None), |(v, g)| (v, Some(g)));
-            let on_element = |s: &str| s.strip_prefix("T -> ").is_some_and(super::identifier);
-            if !(value == "T" || on_element(value)) || guard.is_some_and(|g| !on_element(g)) {
-                return Err("expected a pointwise image or guard".into());
-            }
-            let append = format!("List -> Append({value})");
-            let step = match guard {
-                Some(g) => format!("{g} -> (\n* False {{ List }}\n* True {{ {append} }}\n)"),
-                None => append,
+        ([_, last], _) if !backwards && stem(last) == "List" => {
+            let step = match image {
+                Image::Itself => list().with("Append", [var("T")]),
+                Image::Each(name) => list().with("Append", [var("T").to(name)]),
+                Image::Kept(test) => {
+                    let more = list().with("Append", [var("T")]);
+                    var("T").to(test).choosing(list(), more)
+                }
             };
-            Ok(format!(
-                "List -> Folded(List() * ({output} * T) => {output} {{ {step} }})"
-            ))
+            let step = lambda(vec![output.clone(), ty("T")], output.clone(), step);
+            Ok(list().with("Folded", [make("List", []), step]))
         }
         _ => Err("unsupported combination of word carrier and singleton".into()),
     }
