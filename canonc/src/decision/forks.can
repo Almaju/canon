@@ -1,0 +1,167 @@
+Applied & Asking & Cases & Coined & Foremost & Glossary & IsPrimitive & Kind & Kinds & Outcomes & Parts & Passing & Root & Simple & Spelled & Title from kinds
+Arguments & Expr & Pattern & Stem & Type & Types from canonc
+Barred & Built & Cored & IsMissing & Plain & Refused & Shaped & Worded from core
+Flat & Head & IsAny & Node & Word from written
+
+Baptized = State
+Bottom = Kind
+Casework = Branches
+Entries = List(Entry)
+Entry = Head & Kind
+
+Entry 1 & Entry 2 -> Order
+  Order = Order(Head(Entry 1) & Head(Entry 2))
+
+Expr & Kind & Node & State -> Baptized
+  Baptized = Noted(Reading(Expr & Kind & Title = Title(Head(Kind))) & State)
+    when Head(Kind) != ""
+      & (IsBound(State & Title = Title(Head(Kind))) = False | Node = Word(Head(Kind)))
+  Baptized = State
+    when Head(Kind) != "" & IsBound(State & Title = Title(Head(Kind))) = True & Node != Word(Head(Kind))
+  Baptized = State when Head(Kind) = ""
+
+Expr & Kind & Node & State -> Informed
+  Informed = State(
+    State = Steered(State & Text = "{Flat(Node)} = {Spelled(Kind = Asking(Kind))}")
+    & Tellings = (Tellings(State) then Telling(Expr & Kind & Node))
+  )
+
+Fork = Branch
+Forks = Branches
+
+Glossary & IsUnion & Kinds & Node & Ordinal & State & Title -> Casework
+  Casework
+    = Fork(
+          Glossary
+          & Kind
+          & Node
+          & State
+          & Type = Plain(Title = "{Title}{Ordinal}" & Types = List())
+          & Wrap = ""
+        )
+        then Casework(
+               Glossary
+               & IsUnion
+               & Kinds = Skipped(Kinds & 1)
+               & Node
+               & Ordinal = Ordinal + 1
+               & State
+               & Title
+             )
+    when First(Kinds) = Kind & IsUnion = True
+  Casework
+    = Fork(Glossary & Kind & Node & State & Type = Shaped(Kind) & Wrap = "")
+        then Casework(
+               Glossary
+               & IsUnion
+               & Kinds = Skipped(Kinds & 1)
+               & Node
+               & Ordinal = Ordinal + 1
+               & State
+               & Title
+             )
+    when First(Kinds) = Kind & IsUnion = False
+  Casework = List() when First(Kinds) = Nothing
+
+Glossary & Kind & Node & State & Type & Wrap -> Fork
+  Fork = Branch(
+    Glossary
+    & Pattern = Shell(Type & Wrap)
+    & State = Baptized(
+        Expr = Obtained(Glossary & Kind & Type)
+        & Kind
+        & Node
+        & State = Informed(Expr = Obtained(Glossary & Kind & Type) & Kind & Node & State)
+      )
+  )
+
+Glossary & Kind & Node & State -> Forks
+  Forks = Casework(
+    Glossary
+    & IsUnion = (Head(Kind) = Refused(Kinds = Cases) & Kinds(Cases) = Kinds(Ranged(Kinds = Cases)))
+    & Kinds = Cases
+    & Node
+    & Ordinal = 1
+    & State
+    & Title = Title(Refused(Kinds = Cases))
+  )
+    when Root = Cases
+  Forks = List() when Root = (Root without (Cases | Outcomes))
+  Forks = Outcome(Glossary & Kinds = Outcomes & Node & State) when Root = Outcomes
+  Root = Root(Glossary & Kind)
+
+Glossary & Kind & Type -> Obtained
+  Obtained = Built(Arguments = List() & Title = Cored(Title = Title(Head(Kind))))
+    when Hollow(Glossary & Kind) = True
+  Obtained = Worded(Title = Title(Stem(Named(Type)))) when Hollow(Glossary & Kind) = False
+
+Glossary & Kind -> Hollow
+  Bottom = Root(Glossary & Kind = Simple(Title = Title(Head(Kind))))
+  Hollow
+    = (Head(Kind) != ""
+         & IsAny(Title = Title(Head(Kind))) = False
+         & (Bottom = Nil | (Bottom = Kind(Kind) & IsPrimitive(Title = Title(Head(Kind))) = False)))
+
+Glossary & Kinds & Node & State -> Outcome
+  Outcome
+    = Branch(
+          Glossary
+          & Pattern = Shell(Yielding = "None")
+          & State = Informed(Expr = Built(Arguments = List() & Title = "None") & Kind = Nil & Node & State)
+        )
+        then Fork(
+               Glossary
+               & Kind = Foremost(Kinds)
+               & Node
+               & State
+               & Type = Shaped(Kind = Foremost(Kinds))
+               & Wrap = "Some"
+             )
+    when Length(Barred(Kinds)) = 0
+  Outcome
+    = Fork(
+          Glossary = Refusing(Glossary & Kinds = Barred(Kinds))
+          & Kind = Refusal(Kinds = Barred(Kinds))
+          & Node
+          & State
+          & Type = Shaped(Kind = Refusal(Kinds = Barred(Kinds)))
+          & Wrap = "Err"
+        )
+        then Fork(
+               Glossary
+               & Kind = Main(Kinds)
+               & Node
+               & State
+               & Type = Shaped(Kind = Main(Kinds))
+               & Wrap = "Ok"
+             )
+    when Length(Barred(Kinds)) != 0
+
+Glossary & Kinds -> Refusing
+  Refusing = Glossary when Length(Kinds) <= 1
+  Refusing = Glossary(
+    Glossary
+    & Coined = Inserted(Key = Title(Refused(Kinds)) & Coined(Glossary) & Value = Cases(Ranged(Kinds)))
+  )
+    when Length(Kinds) > 1
+
+Hollow = Bool
+Informed = State
+IsUnion = Bool
+
+Kinds -> Main
+  Main = Foremost(Kinds) when IsMissing(Kinds) = False
+  Main = Kind(Outcomes(Foremost(Kinds) then Kind(Nil))) when IsMissing(Kinds) = True
+
+Kinds -> Ranged
+  Ranged = List(
+    Sorted(List(Kinds & (Kind -> Entry = Entry(Head(Kind) & Kind))))
+    & (Entry -> Kind = Kind(Entry))
+  )
+
+Main = Kind
+Obtained = Expr
+Ordinal = Int
+Outcome = Branches
+Ranged = Kinds
+Refusing = Glossary

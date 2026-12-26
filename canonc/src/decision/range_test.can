@@ -1,3 +1,5 @@
+Operator from written
+
 Ranges -> Shown
   Shown = Folded(Ranges & "" & (Range & Text -> Text = "{Text}[{Low(Range)} {High(Range)}]"))
 

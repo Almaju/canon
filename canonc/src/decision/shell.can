@@ -1,0 +1,25 @@
+Number & Pattern & Quoted & Type & Types & Variant from canonc
+Plain from core
+Title from kinds
+
+Numeral = Int
+
+Numeral -> Shell
+  Shell = Pattern(Number = Numeral)
+
+Phrase = Text
+
+Phrase -> Shell
+  Shell = Pattern(Quoted = Phrase)
+
+Shell = Pattern
+
+Type & Wrap -> Shell
+  Shell = Pattern(Variant = Plain(Title = Title(Wrap) & Types = List(Type))) when Wrap != ""
+  Shell = Pattern(Variant = Type) when Wrap = ""
+
+Wrap = Text
+Yielding = Text
+
+Yielding -> Shell
+  Shell = Pattern(Variant = Plain(Title = Title(Yielding) & Types = List()))

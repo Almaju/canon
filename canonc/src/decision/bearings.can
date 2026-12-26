@@ -1,0 +1,50 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Laws & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+
+Bearings = List(Int)
+
+Bearings & Ranges & Sizing -> IsTallied
+  IsTallied
+    = (Stance(Sizing) = (2 | 5)
+         & (Length(Bearings) > 1 | IsNamed(Node(Sizing)) = False)
+         & Length(Filtered(Bearings & Test = (Int -> Bool = Int < 0))) = 0
+         & Length(
+             Folded(
+               Bearings
+               & Ranges
+               & (Int & Ranges -> Ranges = Kept(Pivot = Int & Ranges & Stance = 5))
+             )
+           ) != 0)
+    when Like(Sizing) = Whole
+  IsTallied = False when Like(Sizing) = (Node without Whole)
+
+IsNamed = Bool
+IsTallied = Bool
+
+Laws & Sizing & State -> Bearings
+  Bearings = Bearings(Nodes = Likened(Laws & Node(Sizing)) & Ranges = Remaining(Node(Sizing) & State))
+
+Laws & Sizing & State -> IsTallied
+  IsTallied = IsTallied(Bearings(Laws & Sizing & State) & Ranges = Remaining(Node(Sizing) & State) & Sizing)
+
+Node -> IsNamed
+  IsNamed = False when Node = (Node without Word)
+  IsNamed = True when Node = Word
+
+Nodes & Ranges -> Bearings
+  Bearings = Sorted(
+    Folded(
+      Nodes
+      & List(Int)()
+      & (List(Int) & Node -> List(Int)
+          List = List
+            when Node = Whole
+              & (Length(Kept(Pivot = Whole & Ranges & Stance = 2)) = 0
+                   | Contains(Contained = Whole & List) = True)
+          List = List then Whole
+            when Node = Whole
+              & Length(Kept(Pivot = Whole & Ranges & Stance = 2)) != 0
+              & Contains(Contained = Whole & List) = False
+          List = List when Node = (Node without Whole)
+        )
+    )
+  )

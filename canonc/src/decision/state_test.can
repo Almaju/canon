@@ -1,6 +1,7 @@
-Coined & Glossary & Inferred & IsLoose & Kind & Scope & Simple & Spelled & Title & Vocabulary from kinds
-Declared & Example & Item & Joint & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
+Expr & Total from canonc
 Packed from core
+Cases & Coined & Glossary & Inferred & IsLoose & Kind & Known & Scope & Simple & Spelled & Title & Vocabulary from kinds
+Item & Items & Joint & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
 
 Item -> Outlined
   Outlined = "" when Item = (Item without Passage)
