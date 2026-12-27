@@ -1487,7 +1487,7 @@ impl<'a> Elaborator<'a> {
     fn hole(&self, node: &Node, st: &State) -> Result<Expr> {
         let (value, from) = self.main(node, st)?;
         Ok(match self.env.measure(&from) {
-            Some(of) if from.head() != Some(of) => self.relabel(value, of, node.span),
+            Some(of) if from.head() != Some(&of) => self.relabel(value, &of, node.span),
             _ => value,
         })
     }

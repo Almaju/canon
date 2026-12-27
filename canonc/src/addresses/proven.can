@@ -1,4 +1,4 @@
-Acts & Answers & Asked & Bounds & Condition & Contrary & Declared & Example & Fact & Inputs & Item & Items & Law & Laws & Left & Meaning & Named & Node & Nodes & Parameters & Passage & Right & Word & World from written
+Acts & Answers & Asked & Bounds & Condition & Contrary & Declared & Example & Fact & Inputs & Item & Items & Law & Laws & Left & Meaning & Named & Node & Nodes & Parameters & Passage & Right & Word & World & Yardsticks from written
 Answering & Applied & Cases & Glossary & Head & IsListed & Kind & Known & Meant & Member & Outcomes & Parts & Passing & Title & Within from kinds
 
 Bearer = Text
@@ -151,6 +151,7 @@ Items & Title & Told -> Sealed
                  & Named = "Holds0{Title}"
                  & Node = Word("Bool")
                  & Parameters = List()
+                 & Yardsticks = List()
                )
              )
         then Item(

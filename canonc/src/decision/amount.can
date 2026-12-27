@@ -1,17 +1,15 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Unit & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Holds & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Amount = Int
 
-Amount & Node -> Counting
-  Counting = "{Amounting(Amount & Unit(Measure))} {Unit(Measure)}" when Node = Measure
-  Counting = "{Amount}" when Node = (Node without Measure)
-
-Amount & Unit -> Amounting
-  Amounting = "-{Amounting(Amount = 0 - Amount & Unit)}" when Amount < 0
-  Amounting = "{Quotient(Amount & Holds(Unit))}{
-    Tenths(Holds(Unit) & Magnitude = Remainder(Amount & Holds(Unit)))
-  }"
+Amount & Holds -> Amounting
+  Amounting = "-{Amounting(Amount = 0 - Amount & Holds)}" when Amount < 0
+  Amounting = "{Quotient(Amount & Holds)}{Tenths(Holds & Magnitude = Remainder(Amount & Holds))}"
     when Amount >= 0
+
+Amount & Node -> Counting
+  Counting = "{Amounting(Amount & Holds(Measure))} {Unit(Measure)}" when Node = Measure
+  Counting = "{Amount}" when Node = (Node without Measure)
 
 Amounting = Text
 Converted = Int
@@ -28,8 +26,6 @@ Fraction -> Scale
   Scale = 1 when Length(Fraction) = 0
   Scale = Scale(Fraction = Substring(Fraction & From = 2 & To = Length(Fraction))) * 10
     when Length(Fraction) != 0
-
-Holds = Int
 
 Holds & Magnitude -> Digits
   Digits = "" when Magnitude = 0
@@ -49,13 +45,15 @@ Magnitude & Measure -> IsCounted
   Fraction = Fraction(Decimal(Measure))
   IsCounted
     = (Length(Fraction) <= 18
-         & Quotient(Magnitude * Holds(Unit(Measure)) & Holds(Unit(Measure))) = Magnitude
-         & Remainder(Magnitude * Holds(Unit(Measure)) & Scale(Fraction)) = 0)
+         & Quotient(Magnitude * Holds(Measure) & Holds(Measure)) = Magnitude
+         & Remainder(Magnitude * Holds(Measure) & Scale(Fraction)) = 0)
 
 Measure -> Converted | Nothing
-  Converted = Quotient(Magnitude * Holds(Unit(Measure)) & Scale(Fraction(Decimal(Measure))))
-    when Magnitude(Measure) = Magnitude & IsCounted(Magnitude & Measure) = True
-  Nothing when Magnitude(Measure) = Magnitude & IsCounted(Magnitude & Measure) = False
+  Converted = Quotient(Magnitude * Holds(Measure) & Scale(Fraction(Decimal(Measure))))
+    when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = True
+  Nothing
+    when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False
+  Nothing when Holds(Measure) = 0
 
 Measure -> Magnitude | Nothing
   Digits = "{Text(First(Split(Separator = "." & Text = Decimal(Measure))))}{Fraction(Decimal(Measure))}"
@@ -69,10 +67,3 @@ Node -> Amount | Nothing
 
 Scale = Int
 Tenths = Text
-
-Unit -> Holds
-  Holds = 1 when Unit = (Text without ("$" | "%" | "kg" | "min" | "s"))
-  Holds = 100 when Unit = ("$" | "%")
-  Holds = 1000 when Unit = "kg"
-  Holds = 1000000000 when Unit = "s"
-  Holds = 60000000000 when Unit = "min"

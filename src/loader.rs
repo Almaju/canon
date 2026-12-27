@@ -771,6 +771,7 @@ type Program = (Module, usize, Spellings, Vec<CanonError>, Vec<FunctionDef>);
 fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Result<Program> {
     let mut entry_items_start = load_entry_sources(sources, dir, ctx)?;
     derive_from_shapes(ctx, &mut entry_items_start)?;
+    settle_measures(ctx, &mut entry_items_start)?;
     let mut items = std::mem::take(&mut ctx.items);
     let spellings = qualify_names(&mut items, ctx);
     carry_once(&mut items, &mut entry_items_start);
@@ -1060,6 +1061,61 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     ctx.items.splice(at..at, items);
     ctx.homes.splice(at..at, homes);
     ctx.files.splice(at..at, files);
+    Ok(())
+}
+
+/// Whether `item` reads or writes in JSON a type that declares a unit: the
+/// compiler makes it where the type stands (`syntax::units`).
+pub fn counts_in_json(item: &Item) -> bool {
+    let Item::Function(f) = item else {
+        return false;
+    };
+    let inputs = f.params.iter().filter_map(|p| match &p.ty {
+        TypeExpr::Named { name, .. } => Some(&name[..]),
+        _ => None,
+    });
+    let mut inputs = inputs.chain(f.receiver.as_ref().map(|r| &r.name[..]));
+    if f.name.name != "Encoded" && !inputs.any(|name| name == "Json") {
+        return false;
+    }
+    let mut names = HashSet::new();
+    crate::ast::each_name(&mut item.clone(), &mut |name, _| {
+        names.insert(name.clone());
+    });
+    let is_one = f.params.len() + usize::from(f.receiver.is_some())
+        - usize::from(f.name.name == "Self")
+        == 1;
+    is_one
+        && (names.contains("UnitDigits") && names.contains("Encoded")
+            || names.contains("UnitsRead"))
+}
+
+/// Brings what the measures are read from JSON with, or leaves their
+/// readers and writers out of a program that has no JSON.
+fn settle_measures(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Result<()> {
+    let (mut is_kept, before) = (Vec::new(), ctx.items.len());
+    let has_json = ctx.defined_bundled.contains("JsonEntries");
+    let is_made: Vec<bool> = ctx.items.iter().map(counts_in_json).collect();
+    is_kept.extend(is_made.iter().map(|is| has_json || !is));
+    if has_json && is_made.contains(&true) {
+        load_bundled_once(ctx, "canon/JsonUnits")?;
+    }
+    is_kept.resize(ctx.items.len(), true);
+    let at = is_kept[..*entry_items_start]
+        .iter()
+        .filter(|is| **is)
+        .count();
+    let made = ctx.items.len() - before;
+    fn settle<T>(all: &mut Vec<T>, is_kept: &[bool], at: usize, made: usize) {
+        let mut is_kept = is_kept.iter();
+        all.retain(|_| *is_kept.next().unwrap());
+        let start = all.len() - made;
+        all[at..].rotate_left(start - at);
+    }
+    settle(&mut ctx.items, &is_kept, at, made);
+    settle(&mut ctx.homes, &is_kept, at, made);
+    settle(&mut ctx.files, &is_kept, at, made);
+    *entry_items_start = at + made;
     Ok(())
 }
 
@@ -1719,7 +1775,7 @@ fn discover_references(
     let words = source.split(|c: char| !c.is_alphanumeric());
     let said: HashSet<String> = words.map(crate::syntax::core_name).collect();
     let mut refs = Refs::new();
-    for item in items {
+    for item in items.iter().filter(|item| !counts_in_json(item)) {
         collect_item_refs(item, &mut refs);
     }
     for (name, span) in refs {
@@ -2584,7 +2640,7 @@ fn discover_bundled_references(
     let referrer_is_bindgen = in_binding_tree(current.path);
     let written = written_imports(imports)?;
     let mut refs = Refs::new();
-    for item in items {
+    for item in items.iter().filter(|item| !counts_in_json(item)) {
         collect_item_refs(item, &mut refs);
     }
     // A file's own declarations aren't references: `string.can`

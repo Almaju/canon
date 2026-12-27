@@ -8,7 +8,11 @@ Cargo = Links & Loaded & Needs
 Depot & Volumes -> Cargo | Fault
   Cargo = Cargo(Links(Hauled) & Loaded(Hauled) & Needs(Hauled)) when First(Unnamed) = Nothing
   Fault = Misnamed(Stray) when First(Unnamed) = Stray
-  Hauled = Hauled(Depot & Haul = Started & Volumes)
+  Hauled = Hauled(
+    Depot
+    & Haul = Hauled(Depot & Haul = Started & Volumes)
+    & Volumes = Tallies(Depot & Volumes = Loaded(Hauled(Depot & Haul = Started & Volumes)))
+  )
   Provided = Provided(Volumes = Loaded(Hauled))
   Started = Haul(
     Links = Map(Text & Homes)()
@@ -24,6 +28,11 @@ Depot & Volumes -> Cargo | Fault
       )
   )
 
+Depot & Volumes -> Tallies
+  Tallies = List() when IsTallied(Volumes) = False
+  Tallies = Shelved(Berth = "canon:json-units.can" & Stock(Depot)) when IsTallied(Volumes) = True
+
+IsTallied = Bool
 Misnamed = Fault
 Offered = List(Title)
 Provided = Map(Title & Bool)
@@ -36,6 +45,8 @@ Stray -> Misnamed
     & Node = Word(Cored(Title(Stray)))
   )
 
+Tallies = Volumes
+Tallying = Program
 Unnamed = Strays
 
 Volume -> Offered
@@ -49,6 +60,14 @@ Volume -> Offered
         Offered = Offered when Item = Typedef & Shape(Typedef) = Factors
       )
   )
+
+Volume -> Tallying
+  Tallying = Filtered(Program(Volume) & Test = (Item -> Bool = IsTallying(Item) = True))
+
+Volumes -> IsTallied
+  IsTallied
+    = (Length(Filtered(Volumes & Test = (Volume -> Bool = Berth(Volume) = "canon:json.can"))) != 0
+         & Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Tallying(Volume)) != 0))) != 0)
 
 Volumes -> Provided
   Provided = Folded(

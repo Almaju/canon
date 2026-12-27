@@ -230,6 +230,8 @@ pub struct Type {
     pub params: Vec<String>,
     pub body: Node,
     pub cond: Option<Node>,
+    /// The units it counts in, and how many of what it counts each holds.
+    pub units: Vec<(String, i64)>,
     pub span: Span,
 }
 

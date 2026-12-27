@@ -1,4 +1,4 @@
-Declared = Condition & Named & Node & Parameters
+Declared = Condition & Named & Node & Parameters & Yardsticks
 Example = Left & Right
 Import = Names & Path
 Imports = List(Import)
@@ -9,3 +9,5 @@ Named = Text
 Names = List(Named)
 Parameters = List(Named)
 Path = Text
+Yardstick = Holds & Unit
+Yardsticks = List(Yardstick)

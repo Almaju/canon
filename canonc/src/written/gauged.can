@@ -1,0 +1,142 @@
+Amount from decision
+
+Coarsest = Yardstick
+
+Condition -> Facts
+  Facts = List() when Condition = Nothing
+  Facts = List(Node) when Condition = Node & Node = (Node without Together)
+  Facts = Together when Condition = Node & Node = Together
+
+Decade = Int
+
+Decade & Named & Unit -> Exhibit
+  Exhibit = "Json -> {Named} | MalformedJson\n  {Named} = UnitsRead(Json & UnitPlaces = {Decade}) * {Single}\n\n{Named} -> Encoded\n  Encoded = \"{{{Figures}}}\"\n\n{Named} -> Text\n  Text = \"{{{Figures}}} {Unit}\"\n\n"
+  Figures = "UnitDigits(UnitCount = Quotient({Named} & {Single}) & UnitPlaces = {Decade})"
+  Single = Single(Decade & Unit)
+
+Decade & Unit -> Single
+  Single = "0.{Zeros(Decade - 1)}1 {Unit}" when Decade != 0
+  Single = "1 {Unit}" when Decade = 0
+
+Declared -> Gauged
+  Gauged = Declared when First(Ripe(Declared)) = Nothing
+  Gauged = Gauged(
+    Declared = Declared(
+      Condition = Rejoined(
+        Facts = Filtered(Facts(Condition(Declared)) & Test = (Node -> Bool = Node != Settling))
+      )
+      & Named(Declared)
+      & Node(Declared)
+      & Parameters(Declared)
+      & Yardsticks = (Yardsticks(Declared) then Yardage(Node = Settling & Yardsticks(Declared)))
+    )
+  )
+    when First(Ripe(Declared)) = Node
+  Settling = Node when First(Ripe(Declared)) = Node
+
+Declared -> Ripe
+  Ripe = Filtered(
+    Facts(Condition(Declared))
+    & Test = (Node -> Bool = Length(Yardage(Node & Yardsticks(Declared))) != 0)
+  )
+
+Displayed = Text
+Exhibit = Text
+Facts = List(Node)
+
+Facts -> Rejoined
+  Rejoined = First(Facts) when Length(Facts) <= 1
+  Rejoined = Node(Together = Facts) when Length(Facts) > 1
+
+Figures = Text
+Gauged = Item
+Held = List(Holds)
+
+Holds -> Decade | Nothing
+  Decade = 0 when Holds = 1
+  Decade = Decade(Holds = Quotient(Holds & 10)) + 1 when Holds > 1 & Remainder(Holds & 10) = 0
+  Nothing when Holds < 1 | (Holds > 1 & Remainder(Holds & 10) != 0)
+
+Int -> Zeros
+  Zeros = "" when Int <= 0
+  Zeros = "0{Zeros(Int - 1)}" when Int > 0
+
+Item -> Displayed
+  Coarsest = Folded(
+    Tens(Yardsticks(Declared))
+    & Coarsest = Yardstick
+    & (Coarsest & Yardstick -> Coarsest
+        Coarsest = Coarsest when Holds(Yardstick) < Holds(Coarsest)
+        Coarsest = Yardstick when Holds(Yardstick) >= Holds(Coarsest)
+      )
+  )
+    when Item = Declared & First(Tens(Yardsticks(Declared))) = Yardstick
+  Displayed = "" when Item = (Example | Passage)
+  Displayed = "" when Item = Declared & First(Tens(Yardsticks(Declared))) = Nothing
+  Displayed = Exhibit(Named(Declared) & Yardstick(Coarsest))
+    when Item = Declared & First(Tens(Yardsticks(Declared))) = Yardstick
+
+Item -> Gauged
+  Gauged = Gauged(Declared) when Item = Declared
+  Gauged = Item when Item = (Example | Passage)
+
+Named & Yardstick -> Exhibit
+  Exhibit = "" when Decade(Holds(Yardstick)) = Nothing
+  Exhibit = Exhibit(Decade & Named & Unit(Yardstick)) when Decade(Holds(Yardstick)) = Decade
+
+Node & Yardsticks -> Held
+  Held = List() when Node = (Node without (Measure | Whole))
+  Held = List() when Node = Measure & Amount(Node = Rated) = Nothing
+  Held = List(Holds(Amount)) when Node = Measure & Amount(Node = Rated) = Amount
+  Held = List(Holds(Whole)) when Node = Whole
+  Rated = Node(
+    Measure(
+      Decimal(Measure)
+      & Holds = Folded(
+          Yardsticks
+          & 0
+          & (Int & Yardstick -> Int
+              Int = Holds(Yardstick) when Unit(Yardstick) = Unit(Measure)
+              Int = Int when Unit(Yardstick) != Unit(Measure)
+            )
+        )
+      & Measurand(Measure)
+      & Unit(Measure)
+    )
+  )
+    when Node = Measure
+
+Node & Yardsticks -> Yardage
+  Yardage = List() when Node = (Node without Comparison)
+  Yardage = Yardage(Subject(Comparison) & Sides(Comparison) & Yardsticks) when Node = Comparison
+
+Rejoined = Node | Nothing
+Ripe = List(Node)
+Settling = Node
+
+Sides & Subject & Yardsticks -> Yardage
+  Yardage = List(
+    Filtered(Held(Node(Side) & Yardsticks) & Test = (Holds -> Bool = Holds > 0))
+    & (Holds -> Yardstick = Yardstick(Holds & Unit(Measure)))
+  )
+    when Subject = Measure
+      & Length(Sides) = 1
+      & First(Sides) = Side
+      & Operator(Side) = "="
+      & Decimal(Measure) = "1"
+  Yardage = List()
+    when Subject = Measure
+      & Length(Sides) = 1
+      & First(Sides) = Side
+      & (Operator(Side) != "=" | Decimal(Measure) != "1")
+  Yardage = List() when Subject = (Node without Measure)
+  Yardage = List() when Subject = Measure & (Length(Sides) != 1 | First(Sides) = Nothing)
+
+Single = Text
+Tens = Yardsticks
+Yardage = Yardsticks
+
+Yardsticks -> Tens
+  Tens = Filtered(Yardsticks & Test = (Yardstick -> Bool = Decade(Holds(Yardstick)) != Nothing))
+
+Zeros = Text

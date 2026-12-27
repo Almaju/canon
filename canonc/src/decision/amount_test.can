@@ -1,4 +1,4 @@
-Decimal & Measure & Node & Unit from written
+Decimal & Holds & Measurand & Measure & Node & Unit from written
 
 Node -> Tally
   Tally = "none" when Amount(Node) = Nothing
@@ -6,10 +6,27 @@ Node -> Tally
 
 Tally = Text
 
-Counting(Amount = -5 & Node = Measure(Decimal = "1" & Unit = "$")) = "-0.05 $"
-Counting(Amount = 1500000000 & Node = Measure(Decimal = "1" & Unit = "s")) = "1.5 s"
-Counting(Amount = 9000 & Node = Measure(Decimal = "1" & Unit = "%")) = "90 %"
-Tally(Node = Measure(Decimal = "-0.05" & Unit = "$")) = "-5"
-Tally(Node = Measure(Decimal = "0.001" & Unit = "$")) = "none"
-Tally(Node = Measure(Decimal = "10" & Unit = "$")) = "1000"
-Tally(Node = Measure(Decimal = "2" & Unit = "min")) = "120000000000"
+Counting(
+  Amount = -5
+  & Node = Measure(Decimal = "1" & Holds = 100 & Measurand = "Dollars" & Unit = "$")
+)
+  = "-0.05 $"
+
+Counting(
+  Amount = 1500000000
+  & Node = Measure(Decimal = "1" & Holds = 1000000000 & Measurand = "Duration" & Unit = "s")
+)
+  = "1.5 s"
+
+Counting(
+  Amount = 9000
+  & Node = Measure(Decimal = "1" & Holds = 100 & Measurand = "Share" & Unit = "%")
+)
+  = "90 %"
+
+Tally(Node = Measure(Decimal = "-0.05" & Holds = 100 & Measurand = "Dollars" & Unit = "$")) = "-5"
+Tally(Node = Measure(Decimal = "0.001" & Holds = 100 & Measurand = "Dollars" & Unit = "$")) = "none"
+Tally(Node = Measure(Decimal = "10" & Holds = 100 & Measurand = "Dollars" & Unit = "$")) = "1000"
+
+Tally(Node = Measure(Decimal = "2" & Holds = 60000000000 & Measurand = "Duration" & Unit = "min"))
+  = "120000000000"

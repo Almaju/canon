@@ -1,20 +1,33 @@
 Coined & Glossary & Kind & Simple & Title & Vocabulary & Wanted from kinds
-Parsed & Source & Unread from written
+Gauged & Item & Items & Parsed & Source & Unread from written
 
 Announced = Text
 
 Source -> Announced | Unread
   Announced = "none" when Metered = Nothing
   Announced = Metered when Metered = Text
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Glossary = Glossary(
+    Coined = Map(Title & Cases)()
+    & Vocabulary(Items = List(Items(Parsed(Source)) & (Item -> Item = Gauged(Item))))
+  )
   Metered = Metered(Glossary & Kind = Simple(Title = "Given") & Wanted = Simple(Title = "Asked"))
 
-Announced(Source = "Dollars = Int\nMass = Int\nGiven = Dollars\nAsked = Text") = "none"
+Announced(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Dollars\nAsked = Text"
+)
+  = "none"
 
-Announced(Source = "Dollars = Int\nMass = Int\nGiven = Int\nAsked = Dollars")
+Announced(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Int\nAsked = Dollars"
+)
   = "a `Asked` is counted in `$`, and this is a number with no unit"
 
-Announced(Source = "Dollars = Int\nMass = Int\nGiven = Int\nAsked = Duration") = "none"
+Announced(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Int\nAsked = Duration"
+)
+  = "none"
 
-Announced(Source = "Dollars = Int\nMass = Int\nGiven = Mass\nAsked = Int")
+Announced(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Mass\nAsked = Int"
+)
   = "a `Asked` is a number with no unit, and this is a `Mass`"

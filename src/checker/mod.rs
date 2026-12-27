@@ -610,7 +610,8 @@ pub fn lint_dead_code(module: &Module, entry_items_start: usize) -> Vec<CanonErr
                 // *type* name, not `Self`. Key it under the receiver so
                 // reachability connects — otherwise every anonymous/
                 // self constructor reads as dead code.
-                let key = if func.name.name == "Self" {
+                let is_measured = crate::loader::counts_in_json(item);
+                let key = if func.name.name == "Self" || is_measured {
                     func.receiver
                         .as_ref()
                         .map(|r| r.name.clone())
