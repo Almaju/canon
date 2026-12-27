@@ -1,0 +1,84 @@
+Arrow & Bound & Call & Capital & Datum & Decimal & Expr & Factors & Field & Item & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word from canonc
+Denoting & Excerpts & Making & Vocables from derived
+Title from kinds
+
+Arrow -> Summoned
+  Summoned = Unlettered(
+    Parameters(Arrow)
+    & Vocables = (Vocables(Types = (Inputs(Arrow) then Type(Arrow)))
+         then Folded(
+                Excerpts(Body(Arrow))
+                & List(Title)()
+                & (Expr & List(Title) -> List(Title)
+                    List = List then Invoked(Expr)
+                  )
+              ))
+  )
+
+Expr -> Invoked
+  Invoked = Denoting(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+  Invoked = Invoked(Step) then Receiving(Expr)
+    when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Step
+  Invoked = List() when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  Invoked = List() when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Arrow | Call))
+  Invoked = List(Stem(Named(Type(Call)))) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+
+Expr -> Receiving
+  Receiving = List()
+    when First(Steps(Expr)) = Step & Length(Steps(Expr)) = 1 & Step = (Field | Match | Try)
+  Receiving = List() when First(Steps(Expr)) = Nothing
+  Receiving = List() when First(Steps(Expr)) = Step & Length(Steps(Expr)) != 1
+  Receiving = Receiving(Operand(Expr))
+    when First(Steps(Expr)) = Step & Length(Steps(Expr)) = 1 & Step = (Call | Method)
+
+Invoked = List(Title)
+
+Item -> Summoned
+  Summoned = Summoned(Arrow(Signature)) when Item = Signature
+  Summoned = Summoned(Arrow) when Item = Arrow
+  Summoned = Unlettered(
+    Parameters = List(Types(Type(Typedef)) & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type))))
+    & Vocables(Types = Factors)
+  )
+    when Item = Typedef & Shape(Typedef) = Factors
+  Summoned = Unlettered(
+    Parameters = List(Types(Type(Typedef)) & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type))))
+    & Vocables(Types = Variants)
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+
+Operand -> Receiving
+  Receiving = List() when Operand = (Operand without Word)
+  Receiving = List() when Operand = Word & Capital(Named = Word) != Word
+  Receiving = List(Title(Word)) when Operand = Word & Capital(Named = Word) = Word
+
+Parameters & Vocables -> Unlettered
+  Unlettered = Filtered(
+    Vocables
+    & Test = (Title -> Bool
+        = (Contains(
+             Contained = Text(Title)
+             & List(Parameters & (Parameter -> Text = Text(Named(Parameter))))
+           ) = False)
+      )
+  )
+
+Program -> Summoned
+  Summoned = Folded(
+    Program
+    & List(Title)()
+    & (Item & List(Title) -> List(Title)
+        List = List then Summoned(Item)
+      )
+  )
+
+Receiving = List(Title)
+
+Step -> Invoked
+  Invoked = "Byte" then Making(Step) when Step = Call & Making(Step) = "ByteAt"
+  Invoked = Denoting(Step) when Step = Match
+  Invoked = List() when Step = (Field | Method | Try)
+  Invoked = List(Making(Step)) when Step = Call & Making(Step) != "ByteAt"
+
+Summoned = List(Title)
+Unlettered = List(Title)

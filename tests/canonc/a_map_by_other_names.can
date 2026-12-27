@@ -1,0 +1,40 @@
+Bag = Map(Title & Volumes)
+Holding = Volumes
+Marks = Map(Text & Bool)
+Path = Text
+Route = Path
+Row = Int
+
+Row -> Holding
+  Holding = List(Volume(Row))
+
+Row -> Route
+  Route = "{Row}"
+
+Rows = List(Row)
+
+Rows -> Bag
+  Bag = Folded(
+    Rows
+    & Bag = Map(Title & Volumes)()
+    & (Bag & Row -> Bag
+        = Inserted(Key = Title("{Row}") & Map = Bag & Value = (Holding(Row) then Volume(Row)))
+      )
+  )
+
+Rows -> Marks
+  Marks = Folded(
+    Rows
+    & Marks = Map(Text & Bool)()
+    & (Marks & Row -> Marks = Inserted(Key = Text(Route(Row)) & Map = Marks & Value = True))
+  )
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then "{Length(Bag(Rows = (1 then 2)))}"
+        then "{Length(Marks(Rows = (1 then 2 then 3)))}"
+
+Title = Text
+Volume = Int
+Volumes = List(Volume)

@@ -1,0 +1,94 @@
+Title from kinds
+
+Cargo & Depot -> Spellings
+  Coinages = Coinages(Volumes = Loaded(Cargo))
+  Contested = Contested(Depot & Lexicon)
+  Lexicon = Divided(Lexicon(Coinages) & Links(Cargo) & Sites(Coinages))
+  Spellings = Folded(
+    Loaded(Cargo)
+    & Spellings = List(Spelling)()
+    & (Spellings & Volume -> Spellings
+        = Spellings then Spellings(Contested & Lexicon & Links(Cargo) & Volume)
+      )
+  )
+
+Chief = Lodging
+Contested = Map(Title & Labels)
+
+Contested & Lexicon & Links & Title & Volume -> Meant | Nothing
+  Meant = At(
+    Value
+    & Seat(Berth(Volume) & Links & Lodging(Volume) & Senses = Meanings(Lexicon & Title) & Title)
+  )
+    when Value(Key = Title & Contested) = Value
+
+Contested & Lexicon & Links & Volume -> Spellings
+  Spellings = Folded(
+    Keys(Contested)
+    & Spellings = List(Spelling)()
+    & (Spellings & Title -> Spellings
+        Spellings = Spellings then Spelling(Berth(Volume) & Text & Title)
+          when Meant(Contested & Lexicon & Links & Title & Volume) = Text
+        Spellings = Spellings when Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
+      )
+  )
+
+Depot & Lexicon -> Contested
+  Contested = Folded(
+    Keys(Lexicon)
+    & Contested = Map(Title & Labels)()
+    & (Contested & Title -> Contested
+        Contested = Contested
+          when IsAgreed(Labels(Depot & Senses = Meanings(Lexicon & Title) & Title)) = True
+        Contested = Inserted(
+          Key = Title
+          & Map = Contested
+          & Value = Labels(Depot & Senses = Meanings(Lexicon & Title) & Title)
+        )
+          when IsAgreed(Labels(Depot & Senses = Meanings(Lexicon & Title) & Title)) = False
+      )
+  )
+
+Depot & Senses & Title -> Labels
+  Labels = List(
+    Senses
+    & (Sense -> Text
+        Text = "{Label(Depot & Lodging = Chief(Sense))}.{Module(Chief(Sense))}.{Title}"
+          when (IsLocal(Sense) = False | Length(Locals) != 1) & Module(Chief(Sense)) != ""
+        Text = "{Label(Depot & Lodging = Chief(Sense))}.{Title}"
+          when (IsLocal(Sense) = False | Length(Locals) != 1) & Module(Chief(Sense)) = ""
+        Text = "{Title}" when IsLocal(Sense) = True & Length(Locals) = 1
+      )
+  )
+  Locals = Filtered(Senses & Test = (Sense -> Bool = IsLocal(Sense) = True))
+
+IsAgreed = Bool
+IsLocal = Bool
+Labels = List(Text)
+
+Labels -> IsAgreed
+  IsAgreed = (Length(
+     Filtered(
+       Labels
+       & Test = (Text -> Bool = Contains(Contained = Text & Taken(Labels & 1)) = False)
+     )
+   ) = 0)
+
+Locals = Senses
+Meant = Text
+
+Sense -> Chief
+  Chief = Folded(
+    Homes(Sense)
+    & Chief(IsBinding = False & Module = "~" & Origin = "")
+    & (Chief & Lodging -> Chief
+        Chief = Chief when Module(Lodging) >= Module(Chief)
+        Chief = Lodging when Module(Lodging) < Module(Chief)
+      )
+  )
+
+Sense -> IsLocal
+  IsLocal = (Length(Filtered(Homes(Sense) & Test = (Lodging -> Bool = Origin(Lodging) = ""))) != 0)
+
+Spelling = Berth & Text & Title
+Spellings = List(Spelling)

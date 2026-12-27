@@ -1,0 +1,69 @@
+Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Piece & Pieces & Quoted & Stem & Step & Template & Word & Words from canonc
+Bodies & Excerpts & Making & Written from derived
+
+Call -> Rations
+  Maker = Stem(Named(Type(Call)))
+  Rations = List() when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr) = True
+  Rations = List() when Maker = ("Int" | "String") & First(Arguments(Call)) = Nothing
+  Rations = List() when Maker = (Text without ("Int" | "Json" | "String"))
+  Rations = List(Maker) when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr) = False
+  Rations = List(Maker) when Maker = "Json"
+  Rations = List(Maker) when Maker = "String" & First(Arguments(Call)) = Expr
+
+Expr -> IsCounted
+  IsCounted = False
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Decimal | Number))
+  IsCounted = False when Length(Steps(Expr)) != 0
+  IsCounted = True when Length(Steps(Expr)) = 0 & Operand(Expr) = (Decimal | Number)
+
+Expr -> Rations
+  Rations = List("Html")
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup & IsPierced(Pieces = Markup) = True
+  Rations = List("Json")
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & IsPierced(Pieces = Datum) = True
+  Rations = List("String") when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+  Rations = List()
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Call | Datum | Markup | Template))
+  Rations = List()
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & IsPierced(Pieces = Datum) = False
+  Rations = List()
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup & IsPierced(Pieces = Markup) = False
+  Rations = List() when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  Rations = Rations(Call) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+  Rations = Rations(Step)
+    when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Step
+
+IsCounted = Bool
+IsPierced = Bool
+Maker = Text
+
+Pieces -> IsPierced
+  IsPierced = (Length(
+     Filtered(
+       Pieces
+       & Test = (Piece -> Bool
+           Bool = False when Piece = Words
+           Bool = True when Piece = Hole
+         )
+     )
+   ) != 0)
+
+Program -> Rations
+  Rations = Folded(
+    Excerpts(Body = Bodies(Written = Program))
+    & Rations = List(Text)()
+    & (Expr & Rations -> Rations = Rations then Rations(Expr))
+  )
+
+Rations = List(Text)
+
+Step -> Rations
+  Rations = List("Json") when Making(Step) = "Json"
+  Rations = List("String") when Making(Step) = ("Eprint" | "Print")
+  Rations = List()
+    when Making(Step) = ("Int" | "String") & Step = Call & Length(Arguments(Call)) != 0
+  Rations = List()
+    when Making(Step) = (Text without ("Eprint" | "Int" | "Json" | "Print" | "String"))
+  Rations = List() when Making(Step) = ("Int" | "String") & Step = (Step without Call)
+  Rations = List(Making(Step))
+    when Making(Step) = ("Int" | "String") & Step = Call & Length(Arguments(Call)) = 0

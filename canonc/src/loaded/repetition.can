@@ -1,0 +1,17 @@
+Fault & Import & Imports & Message & Named & Names & Node & Word from written
+
+Imports -> Repetition | Nothing
+  Repetition = Repetition(
+    Names = Folded(Imports & Names = List(Named)() & (Import & Names -> Names = Names then Names(Import)))
+  )
+
+Names -> Repetition | Nothing
+  Repetition = Fault(
+    Message = "`{Named}` is imported twice: a file names one declaration per name"
+    & Node = Word(Named)
+  )
+    when First(Names) = Named & Contains(Contained = Named & Skipped(Names & 1)) = True
+  Repetition = Repetition(Names = Skipped(Names & 1))
+    when First(Names) = Named & Contains(Contained = Named & Skipped(Names & 1)) = False
+
+Repetition = Fault

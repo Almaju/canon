@@ -1,0 +1,8 @@
+Declaration & Packed from core
+Declared from written
+Item from canonc
+
+Declared -> Rendering
+  Rendering = Packed(Item = Declaration(Declared))
+
+Rendering = Text

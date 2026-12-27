@@ -1,0 +1,142 @@
+Actuals & Arrow & Commas & Factors & Formals & Item & Named & Signature & Stem & Substituted & Type & Typedef & Types & Variants from canonc
+Joint & Mark & Texts from written
+Title from kinds
+
+Coinage = Contour & Title & Titles & Volume
+Coinages = List(Coinage)
+
+Coinages & Taker -> IsTaken
+  IsTaken
+    = (Title(Taker) = "Nameless"
+         | (Origin(Lodging(Volume(Taker))) != "canon"
+              & Contour(Taker) != "&1:Unit"
+              & Length(Renderings(Title(Taker) & Volume(Taker))) = 0
+              & Length(
+                  Filtered(
+                    Coinages
+                    & Test = (Coinage -> Bool
+                        = (Origin(Lodging(Volume(Coinage))) = "canon"
+                             & Contour(Coinage) = Contour(Taker)
+                             & Title(Coinage) = Title(Taker))
+                      )
+                  )
+                ) != 0))
+
+Contour = Text
+Defined = Map(Text & Bool)
+
+Defined & Origin & Title -> IsDefined
+  IsDefined
+    = (Title
+           = ("Bool" | "False" | "Float" | "Handle" | "Int" | "Never" | "String" | "True" | "Unit")
+         | Contains(Key = "{Origin} {Title}" & Defined) = True
+         | Contains(Key = "canon {Title}" & Defined) = True
+         | (Origin = "" & Contains(Key = "* {Title}" & Defined) = True))
+
+Defined & Origin & Title -> Recorded
+  Recorded = Inserted(
+    Key = "{Origin} {Title}"
+    & Map = Inserted(Key = "* {Title}" & Map = Defined & Value = True)
+    & Value = True
+  )
+
+Defined & Typedef & Volume -> Unsaid
+  Unsaid = List(
+    Filtered(
+      Variants
+      & Test = (Type -> Bool
+          = (Length(Types(Type)) = 0
+               & IsDefined(Defined & Origin(Lodging(Volume)) & Title(Named(Type))) = False)
+        )
+    )
+    & (Type -> Coinage = Coinage(Contour = "Unit" & Title(Named(Type)) & Titles = List() & Volume))
+  )
+    when Shape(Typedef) = Variants
+  Unsaid = List() when Shape(Typedef) = Factors
+
+Defined & Volume -> Coinages
+  Coinages = Folded(
+    Program(Volume)
+    & Coinages = List(Coinage)()
+    & (Coinages & Item -> Coinages
+        Coinages
+          = Coinages
+              then Coinage(
+                     Contour = Contour(Signature)
+                     & Title(Named(Signature))
+                     & Titles = Summoned(Item)
+                     & Volume
+                   )
+          when Item = Signature
+        Coinages
+          = Coinages
+              then Unsaid(Defined & Typedef & Volume)
+              then Coinage(
+                     Contour = Contour(Typedef)
+                     & Title(Stem(Named(Type(Typedef))))
+                     & Titles = Summoned(Item)
+                     & Volume
+                   )
+          when Item = Typedef
+        Coinages = Coinages when Item = Arrow
+      )
+  )
+
+Int -> Places
+  Places = List() when Int <= 0
+  Places = Places(Int - 1) then "${Int}" when Int > 0
+
+IsDefined = Bool
+IsTaken = Bool
+Minted = Coinages
+Places = Actuals
+Recorded = Defined
+
+Signature -> Contour
+  Contour = "({Commas(Actuals = Named(Inputs(Arrow(Signature))))}) {Named(Type(Arrow(Signature)))}"
+
+Spelled = Text
+Taker = Coinage
+
+Typedef & Types -> Spelled
+  Formals = Formals(Typedef)
+  Spelled = Joint(
+    Mark = " "
+    & Texts = List(
+        Substituted(Actuals = Places(Length(Formals)) & Formals & Types)
+        & (Type -> Text = "{Int(Exponent(Type))}:{Named(Type)}")
+      )
+  )
+
+Typedef -> Contour
+  Contour = "&{Spelled(Typedef & Types = Factors)}" when Shape(Typedef) = Factors
+  Contour = "|{Spelled(Typedef & Types = Variants)}" when Shape(Typedef) = Variants
+
+Unsaid = Coinages
+
+Volumes -> Coinages
+  Coinages = Filtered(Minted & Test = (Coinage -> Bool = IsTaken(Coinages = Minted & Taker = Coinage) = False))
+  Minted = Folded(
+    Volumes
+    & Minted = List(Coinage)()
+    & (Minted & Volume -> Minted = Minted then Coinages(Defined(Volumes) & Volume))
+  )
+
+Volumes -> Defined
+  Defined = Folded(
+    Volumes
+    & Defined = Map(Text & Bool)()
+    & (Defined & Volume -> Defined
+        = Folded(
+            Program(Volume)
+            & Defined
+            & (Defined & Item -> Defined
+                Defined = Defined when Item = Arrow
+                Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Named(Signature)))
+                  when Item = Signature
+                Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Stem(Named(Type(Typedef)))))
+                  when Item = Typedef
+              )
+          )
+      )
+  )

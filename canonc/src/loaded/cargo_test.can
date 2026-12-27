@@ -1,0 +1,91 @@
+Cored from core
+Fault & Joint & Mark & Source & Texts & Unread from written
+
+Depot & Volumes -> Spelt
+  Spelt = Joint(
+    Mark = ", "
+    & Texts = List(
+        Spellings(Cargo & Depot)
+        & (Spelling -> Text = "{Title(Spelling)} is {Text(Spelling)} in {Berth(Spelling)}")
+      )
+  )
+    when Cargo(Depot & Volumes) = Cargo
+  Spelt = Message(Fault) when Cargo(Depot & Volumes) = Fault
+
+Depot & Volumes -> Told
+  Told = Joint(
+    Mark = ", "
+    & Texts = (List(Loaded(Cargo) & (Volume -> Text = Text(Place(Volume))))
+         then List(Needs(Cargo) & (Need -> Text = "{Cored(Title(Need))} from {Path(Need)}")))
+  )
+    when Cargo(Depot & Volumes) = Cargo
+  Told = Message(Fault) when Cargo(Depot & Volumes) = Fault
+
+Scroll = Place & Raw & Source
+Scrolls = List(Scroll)
+
+Scrolls -> Shelf | Unread
+  Shelf
+    = List(Volume(Origin = "" & Place(Scroll) & Program(Raw(Scroll)) & Source(Scroll)))
+        then Shelf(Scrolls = Skipped(Scrolls & 1))
+    when First(Scrolls) = Scroll
+  Shelf = List() when First(Scrolls) = Nothing
+
+Scrolls -> Spelt | Unread
+  Spelt = Spelt(Depot(Owner = "app" & Volumes = Shelf) & Volumes = Taken(Shelf & 1))
+
+Scrolls -> Told | Unread
+  Told = Told(Depot(Owner = "app" & Volumes = Shelf) & Volumes = Taken(Shelf & 1))
+
+Shelf = Volumes
+Spelt = Text
+Told = Text
+
+Spelt(
+  Scrolls = (Scroll(
+       Place = "main.can"
+       & Raw = "t3:Age;f1:2:Id;;t4:Bill;f1:4:Code;;;"
+       & Source = "Code from b\nId from a\n\nAge = Id\nBill = Code\n"
+     )
+     then Scroll(Place = "a/id.can" & Raw = "t2:Id;f1:3:Int;;;" & Source = "Id = Int\n")
+     then Scroll(Place = "b/code.can" & Raw = "t4:Code;f1:2:Id;;;" & Source = "Code = Id\n")
+     then Scroll(Place = "b/id.can" & Raw = "t2:Id;f1:4:Text;;;" & Source = "Id = Text\n"))
+)
+  = "Id is app.b.Id in :b/id.can, Id is app.b.Id in :b/code.can, Id is app.a.Id in :a/id.can, Id is app.a.Id in :main.can"
+
+Told(
+  Scrolls = (Scroll(Place = "main.can" & Raw = "t3:Age;f1:2:Id;;;" & Source = "Age = Id\n")
+     then Scroll(Place = "a/id.can" & Raw = "t2:Id;f1:3:Int;;;" & Source = "Id = Int\n")
+     then Scroll(Place = "b/id.can" & Raw = "t2:Id;f1:3:Int;;;" & Source = "Id = Int\n"))
+)
+  = "`Id` is ambiguous: more than one module declares it — import the one meant (`Id from a` or `Id from b`)"
+
+Told(
+  Scrolls = (Scroll(Place = "main.can" & Raw = "t3:Age;f1:2:Id;;;" & Source = "Age = Id\n")
+     then Scroll(Place = "ids.can" & Raw = "t2:Id;f1:3:Int;;;" & Source = "Id = Int\n"))
+)
+  = "`Id` is declared in `ids.can`, but nothing loads that file: a reference resolves name → file, and no reference names a type it declares. Rename it to `id.can`, or reference one of its types."
+
+Told(
+  Scrolls = (Scroll(Place = "main.can" & Raw = "t3:Age;f1:2:Id;;;" & Source = "Age = Id\n")
+     then Scroll(Place = "user/id.can" & Raw = "t2:Id;f1:3:Int;;;" & Source = "Id = Int\n"))
+)
+  = "user/id.can, main.can, Id from user"
+
+Told(
+  Scrolls = List(
+    Scroll(
+      Place = "main.can"
+      & Raw = "t3:Age;f1:2:Id;;;"
+      & Source = "Id from a\nId from b\n\nAge = Id\n"
+    )
+  )
+)
+  = "`Id` is imported twice: a file names one declaration per name"
+
+Told(
+  Scrolls = List(
+    Scroll(Place = "main.can" & Raw = "t3:Age;f1:2:Id;;;" & Source = "Id from user\n\nAge = Id\n")
+  )
+)
+  = "`Id from user`: no module `user` declares `Id` — a path names a folder from its package's root, behind the package's name when it is another package"

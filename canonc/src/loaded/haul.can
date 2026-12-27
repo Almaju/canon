@@ -1,0 +1,214 @@
+Arrow & Item & Signature & Stem & Typedef from canonc
+Fault & Path from written
+Title from kinds
+
+Boarded = Haul
+Brought = Volumes
+Combed = Haul
+Declaring = List(Title)
+
+Depot & Haul & Heard & Titles & Volume -> Combed | Fault
+  Combed = Combed(
+    Depot
+    & Haul = Hauled(Depot & Haul = Noticed(Find & Haul & Title & Volume) & Volumes = Brought(Find))
+    & Heard
+    & Titles = Skipped(Titles & 1)
+    & Volume
+  )
+    when First(Titles) = Title
+  Combed = Haul when First(Titles) = Nothing
+  Find = Find(Depot & Heard & Marks(Haul) & Title & Volume) when First(Titles) = Title
+
+Depot & Haul & Volume -> Boarded | Fault
+  Boarded = Haul when Contains(Key = Text(Berth(Volume)) & Marks(Haul)) = True
+  Boarded = Stowed(Depot & Haul = Marked(Haul & Volume) & Volume)
+    when Contains(Key = Text(Berth(Volume)) & Marks(Haul)) = False
+
+Depot & Haul & Volume -> Provisions
+  Provisions = Folded(
+    ("Json" then "Html" then "Int" then "String")
+    & Provisions = List(Volume)()
+    & (Provisions & Text -> Provisions
+        Provisions = Provisions
+          when Contains(Contained = Text & Rations) = False
+            | Contains(Contained = Text & Supplied) = True
+        Provisions = Provisions then Provision(Depot & Text)
+          when Contains(Contained = Text & Rations) = True
+            & Contains(Contained = Text & Supplied) = False
+      )
+  )
+  Rations = Rations(Program(Volume))
+  Supplied = Supplied(Haul & Volume)
+
+Depot & Haul & Volume -> Stowed | Fault
+  Combed = Combed(
+    Depot
+    & Haul = Hauled(Depot & Haul & Volumes = Provisions(Depot & Haul & Volume))
+    & Heard(Source(Volume))
+    & Titles = Struck(
+        Folded(
+          Summoned(Program(Volume))
+          & Marks = Map(Text & Bool)()
+          & (Marks & Title -> Marks = Inserted(Key = Text(Title) & Map = Marks & Value = True))
+        )
+      )
+    & Volume
+  )
+  Fault = Repetition when Repetition(Imports(Volume)) = Repetition
+  Stowed = Haul(
+    Links(Combed)
+    & Loaded = (Loaded(Combed) then Volume)
+    & Marks(Combed)
+    & Needs(Combed)
+    & Strays(Combed)
+  )
+    when Repetition(Imports(Volume)) = Nothing
+
+Depot & Haul & Volumes -> Hauled | Fault
+  Hauled = Haul when First(Volumes) = Nothing
+  Hauled = Hauled(Depot & Haul = Boarded(Depot & Haul & Volume) & Volumes = Skipped(Volumes & 1))
+    when First(Volumes) = Volume
+
+Depot & Text -> Provision
+  Provision
+    = Shelved(Berth = "canon:json.can" & Stock(Depot))
+        then Tier(Depot & IsBinding = False & Title = "Encoded")
+    when Text = "Json"
+  Provision = Shelved(Berth = "canon:int.can" & Stock(Depot)) when Text = "Int"
+  Provision = Shelved(Berth = "canon:web/html.can" & Stock(Depot)) when Text = "Html"
+  Provision = Tier(Depot & IsBinding = False & Title = Text)
+    when Text = (Text without ("Html" | "Int" | "Json"))
+
+Find & Haul & Title & Volume -> Linked
+  Linked = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Links(Haul) & Value = Homes(Find))
+    when IsMeant(Find) = True
+  Linked = Links(Haul) when IsMeant(Find) = False
+
+Find & Haul & Title & Volume -> Needed
+  Needed = Needs(Haul) then Need(Berth(Volume) & Path(Find) & Title) when Path(Find) != ""
+  Needed = Needs(Haul) when Path(Find) = ""
+
+Find & Haul & Title & Volume -> Noticed
+  Noticed = Haul(
+    Links = Linked(Find & Haul & Title & Volume)
+    & Loaded(Haul)
+    & Marks(Haul)
+    & Needs = Needed(Find & Haul & Title & Volume)
+    & Strays = Strayed(Find & Haul & Title)
+  )
+
+Find & Haul & Title -> Strayed
+  Strayed = Strays(Haul) then List(Volumes(Find) & (Volume -> Stray = Stray(Title & Volume)))
+    when IsStray(Find) = True
+  Strayed = Strays(Haul) when IsStray(Find) = False
+
+Find -> Brought
+  Brought = List() when IsStray(Find) = True
+  Brought = Volumes(Find) when IsStray(Find) = False
+
+Find -> Homes
+  Homes = List(Brought(Find) & (Volume -> Lodging = Lodging(Volume)))
+
+Find -> IsMeant
+  IsMeant
+    = (Path(Find) != ""
+         | Length(Filtered(Homes(Find) & Test = (Lodging -> Bool = Origin(Lodging) != "canon")))
+             != 0)
+
+Haul = Links & Loaded & Marks & Needs & Strays
+
+Haul & Volume -> Marked
+  Marked = Haul(
+    Links(Haul)
+    & Loaded(Haul)
+    & Marks = Folded(
+        Program(Volume)
+        & Marks = Inserted(Key = Text(Berth(Volume)) & Map = Marks(Haul) & Value = True)
+        & (Item & Marks -> Marks = Noted(Item & Marks & Volume))
+      )
+    & Needs(Haul)
+    & Strays(Haul)
+  )
+
+Haul & Volume -> Supplied
+  Making = Making(Program(Volume))
+  Supplied
+    = Making
+        then Filtered(
+               ("Html" then "Json")
+               & Test = (Text -> Bool
+                   = Contains(
+                       Key = Text(
+                         Homed(
+                           Lodging = Lodging(IsBinding = False & Module = "" & Origin = "")
+                           & Title = Text
+                         )
+                       )
+                       & Marks(Haul)
+                     )
+                 )
+             )
+    when Origin(Lodging(Volume)) != "canon"
+  Supplied = "Html" then "Json" then Making when Origin(Lodging(Volume)) = "canon"
+
+Hauled = Haul
+IsMeant = Bool
+
+Item & Marks & Volume -> Noted
+  Noted = Folded(
+    Declaring(Item)
+    & Marks
+    & (Marks & Title -> Marks
+        = Inserted(
+            Key = Text(Homed(Lodging(Volume) & Title))
+            & Map = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Marks & Value = True)
+            & Value = True
+          )
+      )
+  )
+    when Item = (Signature | Typedef)
+  Noted = Folded(
+    Declaring(Item)
+    & Marks
+    & (Marks & Title -> Marks
+        = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Marks & Value = True)
+      )
+  )
+    when Item = Arrow
+
+Item -> Declaring
+  Declaring = List(Title(Named(Signature))) when Item = Signature
+  Declaring = List(Title(Stem(Named(Type(Arrow))))) when Item = Arrow
+  Declaring = List(Title(Stem(Named(Type(Typedef))))) when Item = Typedef
+
+Linked = Links
+Links = Map(Text & Homes)
+Loaded = Volumes
+Making = List(Text)
+Marked = Haul
+Need = Berth & Path & Title
+Needed = Needs
+Needs = List(Need)
+Noted = Marks
+Noticed = Haul
+
+Program -> Making
+  Making = List(
+    Filtered(
+      Program
+      & Test = (Item -> Bool
+          Bool = (Stem(Named(Type(Arrow))) = "Int") when Item = Arrow
+          Bool = False when Item = (Signature | Typedef)
+        )
+    )
+    & (Item -> Text = "Int")
+  )
+
+Provision = Volumes
+Provisions = Volumes
+Stowed = Haul
+Stray = Title & Volume
+Strayed = Strays
+Strays = List(Stray)
+Supplied = List(Text)
+Titles = List(Title)
