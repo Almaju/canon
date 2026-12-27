@@ -6,7 +6,7 @@ use crate::ast::{self, Block, Expr, GenericParam, Ident, MatchArm, Param, TypeEx
 use crate::error::Span;
 
 /// What the source calls each thing, and what the compiler does.
-const NAMES: [(&str, &str); 24] = [
+const NAMES: [(&str, &str); 28] = [
     ("Above", "Gt"),
     ("Added", "Add"),
     ("AtLeast", "Ge"),
@@ -16,11 +16,14 @@ const NAMES: [(&str, &str); 24] = [
     ("Clock", "SystemClock"),
     ("Different", "Ne"),
     ("Either", "Or"),
+    ("Err_", "Err"),
     ("Errors", "Stderr"),
     ("Filtered", "Filter"),
     ("Input", "Stdin"),
     ("Inserted", "Insert"),
+    ("None_", "None"),
     ("Nothing", "Unit"),
+    ("Ok_", "Ok"),
     ("Opposite", "Not"),
     ("Order", "Ord"),
     ("Output", "Stdout"),
@@ -28,6 +31,7 @@ const NAMES: [(&str, &str); 24] = [
     ("Reversed", "Reverse"),
     ("Same", "Eq"),
     ("Skipped", "Skip"),
+    ("Some_", "Some"),
     ("Sorted", "Sort"),
     ("Taken", "Take"),
     ("Text", "String"),
