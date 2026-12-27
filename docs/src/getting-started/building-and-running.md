@@ -79,7 +79,8 @@ canon test tests/               # every *_test.can under a directory
 ```
 
 Runs every example and prints a `[ ok ]` / `[FAIL]` line
-per example; exits `1` on any failure. See [Testing](../tour/testing.md).
+per example, a failed one with what its left side gives (`[FAIL] 1 + 2 = 4: it
+is 3`) when that is a number, a text or a case; exits `1` on any failure. See [Testing](../tour/testing.md).
 
 ## Doc
 

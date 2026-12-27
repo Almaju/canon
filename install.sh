@@ -172,8 +172,11 @@ fi
 # identical across toolchains, so keeping it current is harmless and picks up
 # launcher fixes). There is no separate "default" state: the launcher falls
 # back to stable, or to the sole installed toolchain when stable isn't on disk.
-cp "$tc_dir/canon" "$BIN_DIR/canon"
-chmod +x "$BIN_DIR/canon"
+# It is moved into place: `canon use` runs this from the launcher itself, and
+# Linux refuses to write over a program that runs.
+cp "$tc_dir/canon" "$BIN_DIR/canon.new"
+chmod +x "$BIN_DIR/canon.new"
+mv -f "$BIN_DIR/canon.new" "$BIN_DIR/canon"
 
 ok ""
 ok "  ✓ Installed canon ${version} (${channel}) to ${tc_dir}/canon"

@@ -1089,13 +1089,24 @@ impl Expander {
                 args,
                 ..
             } => {
+                // An empty list holds what is written between its
+                // parentheses: `List(Int)()`.
+                if name.name == "List" && !type_args.is_empty() {
+                    let mut of = std::mem::take(type_args);
+                    of.iter_mut().for_each(|t| self.rewrite_type(t, binding));
+                    let list = self.structured(&named("List", of));
+                    self.call_results.insert(name.span.piece, list);
+                    return;
+                }
                 let errors = self.errors.len();
                 for a in args.iter_mut() {
                     self.rewrite_expr(a, binding);
                 }
                 let handed = self.handed_types(None, args);
                 self.note_site(&name.name, name.span);
-                self.resolve_call(&mut name.name, type_args, handed, binding, name.span);
+                if !holds_one(&name.name, None, args) {
+                    self.resolve_call(&mut name.name, type_args, handed, binding, name.span);
+                }
                 self.type_by_destination(&name.name, args.iter_mut().collect(), errors);
             }
             Expr::MethodCall {
@@ -1126,6 +1137,7 @@ impl Expander {
                         method.name = self.enqueue(&method.name, &of);
                         self.type_by_destination(&method.name, args.iter_mut().collect(), errors);
                     }
+                    None if holds_one(&method.name, Some(receiver), args) => {}
                     None => {
                         self.resolve_call(&mut method.name, type_args, handed, binding, method.span)
                     }
@@ -1200,9 +1212,33 @@ impl Expander {
                     }
                 }
             }
-            Expr::JsonLit { parts, .. }
-            | Expr::HtmlLit { parts, .. }
-            | Expr::FormatLit { parts, .. } => {
+            Expr::JsonLit { parts, .. } => {
+                for p in parts {
+                    let crate::ast::LitPart::Interp(inner) = p else {
+                        continue;
+                    };
+                    self.rewrite_expr(inner, binding);
+                    // A hole is written by `Encoded`, by a member of the
+                    // family when it holds a `List(T)`.
+                    let Some(of) = self.static_type(inner) else {
+                        continue;
+                    };
+                    if self.is_written(&of) {
+                        if let Some((name, _)) = self.infer_member("Encoded", &[of]) {
+                            **inner = (**inner).clone().to(&name);
+                        }
+                    } else if head_of(&self.bare(&of)) == Some("List") {
+                        let ty = type_expr_canonical(&of);
+                        self.errors.push(CanonError::CheckError {
+                            message: format!(
+                                "nothing says how a `{ty}` is written in JSON: write `{ty} => Encoded`"
+                            ),
+                            span: inner.span(),
+                        });
+                    }
+                }
+            }
+            Expr::HtmlLit { parts, .. } | Expr::FormatLit { parts, .. } => {
                 for p in parts {
                     if let crate::ast::LitPart::Interp(inner) = p {
                         self.rewrite_expr(inner, binding);
@@ -1212,6 +1248,23 @@ impl Expander {
             Expr::Await { inner, .. } => self.rewrite_expr(inner, binding),
             Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
         }
+    }
+
+    /// Whether a passage says how `ty`, or each `ty` of a list, is
+    /// written in JSON.
+    fn is_written(&self, ty: &TypeExpr) -> bool {
+        let writers = self.plain_sigs.get("Encoded");
+        std::iter::once(ty.clone())
+            .chain(self.bases(ty))
+            .any(|ty| match &ty {
+                TypeExpr::Named { name, generics, .. } if name == "List" => {
+                    generics.iter().all(|of| self.is_written(of))
+                }
+                ty => {
+                    let is_it = |of: &TypeExpr| type_expr_canonical(of) == type_expr_canonical(ty);
+                    writers.is_some_and(|all| all.iter().any(|(of, _)| of.iter().any(is_it)))
+                }
+            })
     }
 
     /// What an entry that is itself a container holds is known here only:
@@ -1762,6 +1815,8 @@ impl Expander {
                     Some(ty)
                 }
                 "Joined" | "Append" | "Skip" | "Take" => self.static_type(receiver),
+                // `List = Mine` says what is a list already.
+                "List" if args.is_empty() => self.static_type(receiver),
                 name if head_of(&named(name, Vec::new()))
                     .is_some_and(|h| self.messages.contains(h)) =>
                 {
@@ -2183,19 +2238,21 @@ impl Expander {
             .collect()
     }
 
-    /// What `None()`, `Ok(x)` or `Err(x)` says of its type: the side it
-    /// does not hold is [`OPEN`], for the value beside it to give.
+    /// What `None()`, `Ok(x)`, `Err(x)` or `List()` says of its type: what
+    /// it does not hold is [`OPEN`], for the value beside it to give.
     fn half_type(&self, e: &Expr) -> Option<TypeExpr> {
         let (name, held) = match e {
-            Expr::Constructor { name, args, .. } => (&name.name, args.first()),
+            Expr::Constructor { name, args, .. } => (name, args.first()),
             Expr::MethodCall {
                 receiver, method, ..
-            } => (&method.name, Some(&**receiver)),
+            } => (method, Some(&**receiver)),
             _ => return None,
         };
         let open = || named(OPEN, Vec::new());
+        let is_said = held.is_some() || self.call_results.contains_key(&name.span.piece);
         let held = || held.and_then(|h| self.static_type(h)).unwrap_or_else(open);
-        match name.as_str() {
+        match name.name.as_str() {
+            "List" if !is_said => Some(named("List", vec![open()])),
             "None" => Some(named("Option", vec![open()])),
             "Ok" => Some(named("Result", vec![held(), open()])),
             "Err" => Some(named("Result", vec![open(), held()])),
@@ -2321,6 +2378,19 @@ impl Expander {
         }
         if let Some(resolved) = self.infer_construction(name, &handed) {
             *name = resolved;
+            return;
+        }
+        // A bare `List()` says nothing of what the family's member is of.
+        if binding.is_empty()
+            && self.func_schemas.contains_key(name.as_str())
+            && given
+                .iter()
+                .any(|g| is_open(g) && head_of(g) == Some("List"))
+        {
+            self.errors.push(CanonError::CheckError {
+                message: "what this `List` is of is not said: write it (`List<Int>()`)".into(),
+                span,
+            });
             return;
         }
         // A family with only generic members is reached by inference
@@ -2596,6 +2666,16 @@ fn complete_arm(written: &mut TypeExpr, variant: &TypeExpr, generic: &dyn Fn(&st
 /// The part of a type a value leaves unsaid, as `None()` does of its
 /// `Option`. No source can spell it.
 const OPEN: &str = "_";
+
+/// Whether a call to `name` is a `List(x)`, which holds its one value and
+/// asks nothing.
+fn holds_one(name: &str, receiver: Option<&Expr>, args: &[Expr]) -> bool {
+    let count = match args {
+        [Expr::ProductValue { fields, .. }] => fields.len(),
+        _ => args.len(),
+    };
+    name == "List" && count + usize::from(receiver.is_some()) == 1
+}
 
 fn is_open(ty: &TypeExpr) -> bool {
     matches!(ty, TypeExpr::Named { name, generics, .. }

@@ -1,4 +1,4 @@
-Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Field & Hole & Markup & Match & Method & Number & Operand & Piece & Pieces & Quoted & Step & Template & Word & Words from canonc
+Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Operand & Piece & Pieces & Quoted & Step & Template & Word & Words from canonc
 
 Arms -> Holdings
   Holdings = Folded(Arms & Holdings = List(Expr)() & (Arm & Holdings -> Holdings = Holdings then Body(Arm)))
