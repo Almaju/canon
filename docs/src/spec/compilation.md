@@ -51,9 +51,10 @@ syntax. Every value lowers to one of two places:
 | `Text`, `List`, a type with parts or cases | the **bump heap** |
 
 The bump heap is an arena: allocation moves a pointer forward. A call
-whose answer is an `Int`, `Float`, `Bool` or `Byte` gives back all it
-allocated when it returns; one answering a `Text` keeps only that text,
-moved down to where the call began. The rest of the heap is reclaimed
+that touches nothing of the world and whose answer is an `Int`, `Float`,
+`Bool` or `Byte` gives back all it allocated when it returns; one
+answering a `Text` keeps only that text, moved down to where the call
+began. The rest of the heap is reclaimed
 when the instance ends (a CLI run, one served HTTP connection). Recursive types are
 boxed into it automatically. There are no lifetimes and no references
 in source, and no program is ever rejected for memory reasons: every checked program
