@@ -55,11 +55,19 @@ Bid -> IsTaking
          | Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2
          | Goal(Bid) = ("Err" | "Ok" | "Some"))
 
+Bid -> Nudging
+  IsBroached
+    = (IsVocal(Goal(Bid)) = True
+         | Arity(Registry(Bid) & Title = Goal(Bid)) = Arity
+         | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)) = True)
+  Nudging = "" when IsBroached = True
+  Nudging = Nudge(Registry(Bid) & Title = Goal(Bid)) when IsBroached = False
+
 Bid -> Unanswered
   Unanswered = List(
     "nothing gives a `{Goal(Bid)}` from {
       Linked(Mark = " and " & Texts = List(Handful(Bid) & (Text -> Text = "a `{Text}`")))
-    }"
+    }{Nudging(Bid)}"
   )
     when Receiver(Bid) != "<unknown>" & Goal(Bid) = (Text without ("Eprint" | "Print"))
   Unanswered = List(
@@ -74,10 +82,12 @@ Goal -> Outlet
   Outlet = "Stdout" when Goal = (Text without "Eprint")
 
 Handful = List(Text)
+IsBroached = Bool
 IsBuilding = Bool
 IsHeeded = Bool
 IsKnown = Bool
 IsRebuilt = Bool
 IsTaking = Bool
+Nudging = Text
 Outlet = Text
 Unanswered = Claims

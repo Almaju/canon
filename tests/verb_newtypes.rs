@@ -18,6 +18,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
+    // What a value flows into, and which of its answers stay, are asked of it.
+    "canonc/src/checked/denials.can: Block & Spot & Voyage -> Ensuing",
+    "canonc/src/checked/denials.can: Exits & Receiving & Registry & Type -> Staying",
+    "canonc/src/checked/denials.can: Steps & Voyage -> Upcoming",
     // What a program declares and says is read one declaration at a time.
     "canonc/src/checked/choices.can: Choice & Choices & Title -> Chosen",
     "canonc/src/checked/choices.can: Choice & Choices -> Supplied",
@@ -37,6 +41,9 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/unused.can: Expanse & Frontier & Ropes -> Reaching",
     "canonc/src/checked/unused.can: Frontier & Holder & Ropes -> Tied",
     "canonc/src/checked/unused.can: Item & Ropes -> Reversing",
+    // The nearest name so far, once another is heard.
+    "canonc/src/checked/nudge.can: Front & Guessed -> Overtaken",
+    "canonc/src/checked/nudge.can: Guessed & Rival -> Nearer",
     // An expression without its last step, or any, is an expression.
     "canonc/src/checked/blocks.can: Spot -> Rooted",
     "canonc/src/checked/passing.can: Expr -> Earlier",

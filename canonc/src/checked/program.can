@@ -30,6 +30,7 @@ Header & Registry -> Bodies
 Header & Registry -> Faults
   Faults
     = Circles(Header & Registry)
+        then Denials(Header & Registry)
         then Echoes(Mentions = Listings(Header))
         then Endless(Header & Registry)
         then Heaps(Header)
@@ -47,9 +48,10 @@ Headers & Registry -> Faults
   )
 
 Imported = Items
+Lexicon = List(Text)
 Operations = List(Text)
 Own = Items
-Program = Capabilities & Imported & Operations & Own
+Program = Capabilities & Imported & Lexicon & Operations & Own & Shelf
 
 Program -> Every
   Every = Imported(Program) then Own(Program)
@@ -94,4 +96,5 @@ Registry & Scope & Spot -> Entered
       )
   )
 
+Shelf = List(Text)
 Walked = Faults
