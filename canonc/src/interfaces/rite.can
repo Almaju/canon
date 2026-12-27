@@ -1,0 +1,32 @@
+Arms & Cursor & Held & Home & Lexemes -> Rite | Unread
+  Grouped = Grouped(
+    Arms
+    & Cursor = Past(Cursor & Lexemes & Wanted = "(")
+    & Ending = ")"
+    & Home
+    & Lexemes
+    & Family = "func"
+  )
+  Reading = Reading(Cursor = Cursor(Grouped) + 1 & Home & Lexemes)
+  Rite = Reading(Cursor = Cursor(Grouped) & Shape = Vow(Arms = Arms(Grouped) & Held))
+    when Lexeme(Cursor = Cursor(Grouped) & Lexemes) != "->"
+  Rite = Reading(Cursor = Cursor(Reading) & Shape = Vow(Arms = Arms(Grouped) & Held = Shape(Reading)))
+    when Lexeme(Cursor = Cursor(Grouped) & Lexemes) = "->"
+
+Arms & Cursor & Home & Lexemes -> Rite | Unread
+  Rite = Rite(
+    Arms
+    & Cursor = Past(Cursor = Cursor + 1 & Lexemes & Wanted = "func")
+    & Held = Nothing
+    & Home
+    & Lexemes
+  )
+    when Lexeme(Cursor & Lexemes) = "async"
+  Rite = Rite(Arms & Cursor = Past(Cursor & Lexemes & Wanted = "func") & Held = Nothing & Home & Lexemes)
+    when Lexeme(Cursor & Lexemes) != "async"
+
+Arms & Held -> Vow
+  Vow = Shape(Arms = (Arm(Held & Label = "") then Arms) & Family = "func")
+
+Rite = Reading
+Vow = Shape

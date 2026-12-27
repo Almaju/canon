@@ -1,0 +1,35 @@
+Cursor & Lexemes & Wanted -> Past | Unread
+  Past = Cursor + 1 when Lexeme(Cursor & Lexemes) = Wanted
+  Unread = "expected `{Wanted}`, found `{Lexeme(Cursor & Lexemes)}`"
+    when Lexeme(Cursor & Lexemes) != Wanted
+
+Cursor & Lexemes -> Lexeme
+  Lexeme = "" when At(Lexemes & Cursor) = Nothing
+  Lexeme = Text when At(Lexemes & Cursor) = Text
+
+Int -> IsInitial
+  IsInitial = (Int >= 65 & Int <= 90) | (Int >= 97 & Int <= 122)
+
+IsInitial = Bool
+IsKeyword = Bool
+Lexeme = Text
+
+Lexeme -> IsKeyword
+  IsKeyword = Contains(
+    " as async bool borrow char constructor enum error-context export f32 f64 flags from func future import include interface list map option own package record resource result s16 s32 s64 s8 static stream string tuple type u16 u32 u64 u8 use variant with world "
+    & " {Lexeme} "
+  )
+
+Lexeme -> Term | Unread
+  Term = Lexeme
+    when ByteAt(Lexeme & 1) = Byte & Byte != 37 & IsInitial(Byte) = True & IsKeyword(Lexeme) = False
+  Term = Substring(Lexeme & From = 2 & To = Length(Lexeme))
+    when ByteAt(Lexeme & 1) = Byte & Byte = 37
+  Unread = "expected a name, found `{Lexeme}`"
+    when ByteAt(Lexeme & 1) = Byte & Byte != 37 & (IsInitial(Byte) = False | IsKeyword(Lexeme) = True)
+  Unread = "expected a name, found the end" when ByteAt(Lexeme & 1) = Nothing
+
+Past = Cursor
+Term = Text
+Unread = Text
+Wanted = Text
