@@ -1,0 +1,5 @@
+IsComparison = Bool
+
+Node -> IsComparison
+  IsComparison = False when Node = (Node without Comparison)
+  IsComparison = True when Node = Comparison

@@ -1,0 +1,9 @@
+Glossary & Head & IsPrimitive & IsStated & Kind & Known & Title from kinds
+
+Glossary & Kind -> IsEntitled
+  IsEntitled
+    = (Head(Kind) != ""
+         & (IsPrimitive(Title = Title(Head(Kind))) = True
+              | IsStated(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary))) = True))
+
+IsEntitled = Bool

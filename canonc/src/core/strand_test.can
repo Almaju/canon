@@ -1,0 +1,36 @@
+Coined & Glossary & Kind & Listed & Simple & Spelled & Title & Vocabulary from kinds
+Expr from canonc
+
+Knotted = Text
+Pattern = Text
+
+Pattern & Text -> Strand
+  Strand = Strand(Expr = Worded(Title = Text) & IsLone = False & Kind = Listed(Kind = Simple(Title = "Int")))
+    when Pattern = "many"
+  Strand = Strand(Expr = Worded(Title = Text) & IsLone = False & Kind = Simple(Title = "Int"))
+    when Pattern = "one"
+  Strand = Strand(Expr = Worded(Title = Text) & IsLone = True & Kind = Listed(Kind = Simple(Title = "Int")))
+    when Pattern = (Text without ("many" | "one"))
+
+Strands -> Knotted
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(List(Item)()))
+  Knotted = "none" when First(Skein(Glossary & Strands)) = Nothing
+  Knotted = "{Spelled(Kind = Threading(Glossary & Strands))} {Packed(Expr)}"
+    when First(Skein(Glossary & Strands)) = Expr
+
+Knotted(Strand(Pattern = "lone" & Text = "a") then Strand(Pattern = "lone" & Text = "b"))
+  = "List(List(Int)) c1:4:List;w1:a;w1:b;;;"
+
+Knotted(
+  Strand(Pattern = "many" & Text = "a")
+    then Strand(Pattern = "one" & Text = "b")
+    then Strand(Pattern = "one" & Text = "c")
+    then Strand(Pattern = "many" & Text = "d")
+)
+  = "List(Int) w1:a>1:6:joined;c1:4:List;w1:b;w1:c;;;;>1:6:joined;w1:d;;;"
+
+Knotted(Strand(Pattern = "many" & Text = "a") then Strand(Pattern = "one" & Text = "b"))
+  = "List(Int) w1:a>1:6:append;w1:b;;;"
+
+Knotted(Strand(Pattern = "one" & Text = "a") then Strand(Pattern = "one" & Text = "b"))
+  = "List(Int) c1:4:List;w1:a;w1:b;;;"

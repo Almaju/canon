@@ -1,0 +1,10 @@
+Message & Node & Passage from written
+State from decision
+
+Decided = Valued
+
+Passage & Setting & State -> Decided
+  Decided = Barren(
+    Message = "passage {Length(Laws(Passage))} {IsFree(State)} {IsLaw(Setting)}"
+    & Node = Passage
+  )

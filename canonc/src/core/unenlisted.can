@@ -1,0 +1,107 @@
+Arguments & Expr from canonc
+Asking & Assigned & Builtin & Components & Each & Fill & Filling & Fills & Foremost & Inferences & IsRead & IsStated & Kind & Kinds & Known & Offered & Scope & Simple & Sought & Title & Wanted from kinds
+Message & Node & Nodes from written
+State from decision
+
+Arguments & Kinds & Title -> Fused
+  Fused = Built(Arguments & Title = Cored(Title)) when Distinct(Kinds) = True
+  Fused = Sending(Arguments & Title = Cored(Title)) when Distinct(Kinds) = False
+
+Elementary = Valued
+Fashioned = Valued
+
+Fills & Kinds & Nodes & Setting & State -> Slots
+  Slots
+    = List(
+          Bestowed(
+            Node = Lone(Nodes = Skipped(Nodes & Index(Fill) - 1))
+            & Setting
+            & State
+            & Wanted = Foremost(Kinds)
+          )
+        )
+        then Slots(
+               Fills = Skipped(Fills & 1)
+               & Kinds = Skipped(Kinds & 1)
+               & Nodes
+               & Setting
+               & State
+             )
+    when First(Fills) = Fill
+  Slots = List() when First(Fills) = Nothing
+
+Fragments = Kinds
+Fused = Expr
+IsMade = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> Elementary
+  Builtin = Builtin(Glossary(Setting) & Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))) & Title)
+  Elementary = Barren(Message = "a list of several is written `1 then 2`" & Node)
+    when Title = "List" & Length(Nodes) >= 2
+  Elementary = Gleaned(
+    Expr = Piped(Arguments = List() & Expr = Leader(Arguments = Expr(Supply)) & Title = "Some")
+    & Kind
+    & Supply
+  )
+    when Title = "Option" & Length(Nodes) = 1
+  Elementary = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "List") & Kind & Supply)
+    when Title = "List" & Length(Nodes) < 2
+  Elementary = Primeval(Kind & Node & Nodes & Setting & State & Title)
+    when (Title = (Text without ("List" | "Option")) | (Title = "Option" & Length(Nodes) != 1))
+      & Length(Builtin) != 0
+  Elementary = Sundry(Kind & Node & Nodes & Setting & State & Title)
+    when (Title = (Text without ("List" | "Option")) | (Title = "Option" & Length(Nodes) != 1))
+      & Length(Builtin) = 0
+  Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
+
+Kind & Node & Nodes & Setting & State & Title -> Fashioned
+  Assigned = Assigned(Glossary(Setting) & Offered = Kinds(Inferences) & Sought = Fragments)
+  Each = Each(Glossary(Setting) & Kind = Asking(Foremost(Kinds(Inferences))) & Title)
+    when Length(Nodes) = 1
+  Each = List() when Length(Nodes) != 1
+  Fashioned = Apiece(
+    Kind = Foremost(Kinds = Each)
+    & Node = Lone(Nodes)
+    & Setting
+    & State
+    & Title
+    & Wanted = Kind
+  )
+    when Assigned = Unfilled & Length(Each) != 0
+  Fashioned = Gleaned(
+    Expr = Fused(Arguments = Expr(Supply) & Kinds = Fragments & Title)
+    & Kind
+    & Supply = (Valued(
+           Expr = Worded(Title = "Unit")
+           & Kind
+           & Traces = Quandaries(
+               Fills(Filling)
+               & Glossary(Setting)
+               & Node
+               & Offered = Kinds(Inferences)
+               & Sought = Fragments
+               & Title
+             )
+         )
+         then Supply)
+  )
+    when Assigned = Filling
+  Fashioned = Rebuilt(Kinds = Fragments & Node & Nodes & Setting & State & Title)
+    when Assigned = Unfilled & Length(Each) = 0
+  Fragments = Components(Glossary(Setting) & Kind = Simple(Title))
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  Supply = Slots(Fills(Filling) & Kinds = Fragments & Nodes & Setting & State)
+    when Assigned = Filling
+
+Kind & Node & Nodes & Setting & State & Title -> Unenlisted
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  IsMade
+    = (Length(Components(Glossary(Setting) & Kind = Simple(Title))) != 0
+         & IsStated(Known(Title & Vocabulary(Glossary(Setting)))) = True
+         & (Length(Nodes) != 1
+              | IsRead(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Title) = False))
+  Unenlisted = Elementary(Kind & Node & Nodes & Setting & State & Title) when IsMade = False
+  Unenlisted = Fashioned(Kind & Node & Nodes & Setting & State & Title) when IsMade = True
+
+Slots = Supply
+Unenlisted = Valued

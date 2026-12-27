@@ -1,0 +1,23 @@
+Amount from decision
+Fault & Flat & Measure & Message & Node from written
+Head & Kind & Measured & Title from kinds
+Number from canonc
+
+Node & Setting -> Tallied
+  Tallied = Coerced(
+    Expr = Counted(Number = 0)
+    & Traces = List(Fault(Message = "`{Flat(Node)}` is finer than what is counted" & Node))
+  )
+    when Amount(Node) = Nothing
+  Tallied = Coerced(Expr = Counted(Number = Amount) & Traces = List())
+    when Amount(Node) = Amount & Node = (Node without Measure)
+  Tallied = Relabelled(
+    Expr = Counted(Number = Amount)
+    & Node
+    & Offered = List()
+    & Setting
+    & Title = Title(Head(Kind = Measured(Unit(Measure))))
+  )
+    when Amount(Node) = Amount & Node = Measure
+
+Tallied = Coerced

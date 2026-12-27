@@ -1,0 +1,10 @@
+Fault & Message & Node from written
+Kind from kinds
+
+Barren = Valued
+
+Fault -> Barren
+  Barren = Valued(Expr = Worded(Title = "Unit") & Kind = Untold & Traces = List(Fault))
+
+Message & Node -> Barren
+  Barren = Barren(Fault(Message & Node))

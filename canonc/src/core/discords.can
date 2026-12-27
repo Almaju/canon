@@ -1,0 +1,28 @@
+Asking & Kind & Member & Spelled & Wanted from kinds
+Fault & Message & Node from written
+
+Demand = Kind
+Discords = Traces
+IsApart = Bool
+
+Kind & Node & Setting & Wanted -> Discords
+  Demand = Member(Glossary(Setting) & Kind = Asking(Kind(Wanted)))
+  Discords = List(
+    Fault(
+      Message = "a list of `{Spelled(Kind = Demand)}` is asked for here, and this is one of `{
+        Spelled(Kind = Stock)
+      }`"
+      & Node
+    )
+  )
+    when IsApart = True
+  Discords = List() when IsApart = False
+  IsApart
+    = (IsLaw(Setting) = False
+         & Demand != Untold
+         & Stock != Untold
+         & Suiting(Glossary(Setting) & Kind = Stock & Wanted = Demand) = "none"
+         & Suiting(Glossary(Setting) & Kind = Demand & Wanted = Stock) = "none")
+  Stock = Member(Glossary(Setting) & Kind = Asking(Kind))
+
+Stock = Kind

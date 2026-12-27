@@ -1,6 +1,7 @@
 Answering & Entrances & Foremost & Form & Glossary & Head & IsAny & IsPrimitive & Kind & Kinds & Known & Pass & Portion & Root & Title from kinds
 Answers & Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
+Bedrock = Kind
 Captions = List(Text)
 
 Captions & Place & Rivals -> IsOpening
@@ -45,12 +46,12 @@ Glossary & Heralds & Passage -> IsHeralding
            ) = 0)
 
 Glossary & Kind -> Posture
-  Ground = Root(Glossary & Kind)
-  Posture = "alone" when Head(Kind = Ground) = (Text without ("" | "List" | "Stream"))
+  Bedrock = Root(Glossary & Kind)
+  Posture = "alone" when Head(Kind = Bedrock) = (Text without ("" | "List" | "Stream"))
   Posture = "holding"
-    when Head(Kind = Ground) = ("List" | "Stream")
-      | (Head(Kind = Ground) = "" & Form(Kind = Ground) = (Text without ("nothing" | "passing")))
-  Posture = "none" when Head(Kind = Ground) = "" & Form(Kind = Ground) = ("nothing" | "passing")
+    when Head(Kind = Bedrock) = ("List" | "Stream")
+      | (Head(Kind = Bedrock) = "" & Form(Kind = Bedrock) = (Text without ("nothing" | "passing")))
+  Posture = "none" when Head(Kind = Bedrock) = "" & Form(Kind = Bedrock) = ("nothing" | "passing")
 
 Glossary & Kinds -> Frontal
   Frontal = 0 when First(Kinds) = Kind & Posture(Glossary & Kind) = "none"
@@ -89,7 +90,6 @@ Glossary & Passage -> Starting
     when IsNumbering(Passage) = False
       & (Frontal = 0 | IsOpening(Captions & Place = Frontal & Rivals) = False)
 
-Ground = Kind
 Heralding = Int
 Heralds = List(Node)
 IsHeralding = Bool

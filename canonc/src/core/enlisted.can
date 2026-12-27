@@ -1,0 +1,212 @@
+Arguments & Expr & Method & Named & Step from canonc
+Asked & Called & Fault & Message & Node & Nodes & Numbered & Passage & Word from written
+Entrances & Fill & Fills & Foremost & Glossary & Head & Inferences & Kind & Kinds & Manner & Pass & Scope & Simple & Sought & Spelled & Taker & Title & Wanted from kinds
+State from decision
+
+Abroad = Arguments
+
+Arguments & Glossary & IsProperty & Pass & Title -> Bidding
+  Bidding = Dispatch(Arguments & Pass & Title) when Heralding(Glossary & Passage(Pass)) = 0
+  Bidding = Piped(
+    Arguments = Unboxed(
+      Expr = Leader(Arguments = Skipped(Arguments & 1))
+      & IsProperty
+      & Title = Cored(Title = Title(Entranced))
+    )
+    & Expr = Leader(Arguments)
+    & Title = Cored(Title)
+  )
+    when Heralding(Glossary & Passage(Pass)) != 0
+  Entranced = Head(
+    Kind = Foremost(Kinds = Skipped(Entrances(Passage(Pass)) & Heralding(Glossary & Passage(Pass)) - 1))
+  )
+
+Arguments & Leadoff -> Marched
+  Marched
+    = Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr) = False))
+        then Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr) = True))
+  Trailed
+    = Taken(Skipped(Arguments & Leadoff - 1) & 1)
+        then Taken(Arguments & Leadoff - 1)
+        then Skipped(Arguments & Leadoff)
+    when Leadoff != 0
+  Trailed = Arguments when Leadoff = 0
+
+Arguments & Pass & Title -> Dispatch
+  Abroad = List(World(Passage(Pass)) & (Node -> Expr = Worded(Title = Cored(Title(Head(Node))))))
+  Dispatch = Ordained(Arguments = (Abroad then Arguments) & Pass & Title)
+    when Bonding(Passage(Pass)) != ""
+  Dispatch = Ordained(Arguments = (Arguments then Abroad) & Pass & Title)
+    when Bonding(Passage(Pass)) = ""
+
+Arguments & Pass & Title -> Ordained
+  IsPlacid = (Length(Arguments) = 1 & IsSolid(Leader(Arguments)) = True & Operation(Pass) = Nothing)
+  Naturally = Substring(
+    Text = Bonding(Passage(Pass))
+    & From = Length(Hook(Passage(Pass))) + 2
+    & To = Length(Bonding(Passage(Pass)))
+  )
+  Ordained = Built(
+    Expr = Leader(Arguments)
+    & Step = Method(Arguments = Skipped(Arguments & 1) & Named = Naturally)
+  )
+    when Length(Arguments) != 0 & Hook(Passage(Pass)) != "" & Naturally != "new"
+  Ordained = Built(Arguments & Title = Cored(Title))
+    when Length(Arguments) = 0 | (Hook(Passage(Pass)) != "" & Naturally = "new")
+  Ordained = Built(Arguments & Title = Verbal(Pass & Title))
+    when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid = True
+  Ordained = Sending(Arguments & Title = Verbal(Pass & Title))
+    when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid = False
+
+Arguments -> Leader
+  Leader = Expr when First(Arguments) = Expr
+  Leader = Worded(Title = "Unit") when First(Arguments) = Nothing
+
+Bidding = Expr
+
+Cradle & Fills & IsVying & Nodes & Setting & Sought & State & Wanteds -> Lineup
+  Lineup
+    = List(
+          Donation(
+            Bequest = Foremost(Kinds = Sought)
+            & Cradle
+            & IsSole = (Length(Nodes) <= 1)
+            & IsVying
+            & Manner(Fill)
+            & Node = Lone(Nodes = Skipped(Nodes & Index(Fill) - 1))
+            & Setting
+            & State
+            & Wanted = Foremost(Kinds = Wanteds)
+          )
+        )
+        then Lineup(
+               Cradle
+               & Fills = Skipped(Fills & 1)
+               & IsVying
+               & Nodes
+               & Setting
+               & Sought = Skipped(Sought & 1)
+               & State
+               & Wanteds = Skipped(Wanteds & 1)
+             )
+    when First(Fills) = Fill
+  Lineup = List() when First(Fills) = Nothing
+
+Dispatch = Expr
+Enlisted = Valued
+Entranced = Text
+
+Fills & Node & Nodes & Offered & Setting & Sought & Title -> Misgivings
+  Misgivings = List() when Length(Fills) = 1 & First(Fills) = Nothing
+  Misgivings = Misnamed(
+    Glossary(Setting)
+    & Kind = Foremost(Kinds = Offered)
+    & Manner(Fill)
+    & Node
+    & Setting
+    & Title
+    & Wanted = Foremost(Kinds = Sought)
+  )
+    when Length(Fills) = 1 & First(Fills) = Fill
+  Misgivings = Quandaries(Fills & Glossary(Setting) & Node & Offered & Sought & Title)
+    when Length(Fills) != 1
+
+Glossary & Kind & Manner & Node & Setting & Title & Wanted -> Misnamed
+  IsMisnamed
+    = (Manner = Naming
+         & IsLaw(Setting) = False
+         & Suiting(Glossary & Kind & Wanted = Simple(Title)) != "none")
+  Misnamed = List(
+    Fault(
+      Message = "a `{Spelled(Kind)}` is not a `{Spelled(Kind = Wanted)}`: write `{Title}({
+        Spelled(Kind = Wanted)
+      } = …)`, or name it `{Title} = …`"
+      & Node
+    )
+  )
+    when IsMisnamed = True & Node = (Node without Called)
+  Misnamed = List() when IsMisnamed = False
+  Misnamed = List() when IsMisnamed = True & Node = Called
+
+Glossary & Node & Passage & State -> Trespasses
+  Summons = Node
+  Trespasses
+    = List(Trace(Touching = Node))
+        then List(
+               Filtered(
+                 World(Passage)
+                 & Test = (Node -> Bool
+                     = (IsFree(State) = False
+                          & Contains(Contained = Title(Head(Node)) & Touched(State)) = False)
+                   )
+               )
+               & (Node -> Trace
+                   = Trace(
+                       Fault(
+                         Message = "`{Head(Node)}` is touched here: the header names it after `!`"
+                         & Node = Summons
+                       )
+                     )
+                 )
+             )
+    when Length(World(Passage)) != 0 & Heralding(Glossary & Passage) = 0
+  Trespasses = List() when Length(World(Passage)) = 0 | Heralding(Glossary & Passage) != 0
+
+IsComparing = Bool
+IsMisnamed = Bool
+IsPlacid = Bool
+
+Kind & Node & Nodes & Setting & State & Taker & Title -> Enlisted
+  Contenders = Contenders(Kinds(Inferences) & Passage & Setting)
+  Enlisted = Valued(
+    Expr = Bidding(Arguments = Marched & Glossary(Setting) & IsProperty(Setting) & Pass(Taker) & Title)
+    & Kind
+    & Traces = (Misgivings(
+           Fills(Taker)
+           & Node
+           & Nodes
+           & Offered = Kinds(Inferences)
+           & Setting
+           & Sought = Entrances(Passage)
+           & Title
+         )
+         then Gleaning(Supply = Lineup)
+         then Trespasses(Glossary(Setting) & Node & Passage & State))
+  )
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  Lineup = Lineup(
+    Cradle = Cradle(IsLaw(Setting) & Passage)
+    & Fills(Taker)
+    & IsVying = (Length(Contenders) != 0)
+    & Nodes
+    & Setting
+    & Sought(Taker)
+    & State
+    & Wanteds = Entrances(Passage)
+  )
+  Marched = Marched(Arguments = Expr(Lineup) & Leadoff(Kinds(Inferences) & Passage & Setting))
+  Passage = Passage(Pass(Taker))
+
+Leader = Expr
+Lineup = Supply
+Marched = Arguments
+Misgivings = Traces
+Misnamed = Traces
+Naturally = Text
+Ordained = Expr
+
+Pass & Title -> Verbal
+  Verbal = "Ord" when IsComparing(Passage(Pass)) = True
+  Verbal = Uncapped(Title) when IsComparing(Passage(Pass)) = False & Operation(Pass) = Kind
+  Verbal = Verb(Title) when IsComparing(Passage(Pass)) = False & Operation(Pass) = Nothing
+
+Passage -> IsComparing
+  IsComparing = (IsRanked(Node = Lone(Nodes = Inputs(Passage))) = True)
+    when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
+  IsComparing = False when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
+
+Summons = Node
+Trailed = Arguments
+Trespasses = Traces
+Verbal = Text
+Wanteds = Kinds

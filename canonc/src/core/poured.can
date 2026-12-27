@@ -1,0 +1,97 @@
+Arrow & Call & Datum & Decimal & Expr & Hole & Markup & Number & Operand & Piece & Pieces & Quoted & Steps & Template & Word & Words from canonc
+
+Entity = Text
+
+Expr & Mould -> Ladled
+  Ladled = Datum when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & Mould = "Json"
+  Ladled = List(Piece(Hole = Expr))
+    when Length(Steps(Expr)) != 0
+      | Operand(Expr) = (Arrow | Call | Word)
+      | (Operand(Expr) = Datum & Mould != "Json")
+      | (Operand(Expr) = Markup & Mould != "Html")
+      | (Operand(Expr) = Template & Mould != "Text")
+  Ladled = List(Piece(Words = "{Number}")) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+  Ladled = List(Piece(Words = Decimal)) when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
+  Ladled = List(Piece(Words = Inked(Mould & Text = Quoted)))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+  Ladled = Markup when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup & Mould = "Html"
+  Ladled = Template when Length(Steps(Expr)) = 0 & Operand(Expr) = Template & Mould = "Text"
+
+Glued = Pieces
+Inked = Text
+Ladled = Pieces
+Mark = Text
+
+Mark & Text -> Swept
+  Marked = Strung(Texts = List(Split(Separator = Mark & Text) & (Text -> Text = "{Entity(Mark)}{Text}")))
+  Swept = Substring(Marked & From = Length(Entity(Mark)) + 1 & To = Length(Marked))
+
+Mark -> Entity
+  Entity = "&amp;" when Mark = "&"
+  Entity = "&gt;" when Mark = ">"
+  Entity = "&lt;" when Mark = "<"
+  Entity = "&quot;" when Mark = (Text without ("&" | "<" | ">"))
+
+Marked = Text
+Melted = Pieces
+
+Melted & Pieces -> Stuck
+  Stuck = Folded(Pieces & Stuck = Melted & (Piece & Stuck -> Stuck = Glued(Piece & Stuck)))
+
+Mould = Text
+
+Mould & Piece -> Portions
+  Portions = Ladled(Expr = Hole & Mould) when Piece = Hole
+  Portions = List(Piece) when Piece = Words
+
+Mould & Pieces -> Melted
+  Melted = Folded(
+    Pieces
+    & Melted = List(Piece)()
+    & (Melted & Piece -> Melted = Stuck(Melted & Pieces = Portions(Mould & Piece)))
+  )
+
+Mould & Pieces -> Poured
+  Melted = Melted(Mould & Pieces)
+  Poured = Expr(Operand(Datum = Melted) & Steps = List()) when Mould = "Json"
+  Poured = Expr(Operand(Markup = Melted) & Steps = List()) when Mould = "Html"
+  Poured = Expr(Operand(Quoted = "") & Steps = List())
+    when Mould = (Text without ("Html" | "Json")) & First(Melted) = Nothing
+  Poured = Expr(Operand(Quoted = Words) & Steps = List())
+    when Mould = (Text without ("Html" | "Json"))
+      & Length(Melted) = 1
+      & First(Melted) = Piece
+      & Piece = Words
+  Poured = Expr(Operand(Template = Melted) & Steps = List())
+    when Mould = (Text without ("Html" | "Json"))
+      & First(Melted) = Piece
+      & (Length(Melted) != 1 | Piece = Hole)
+
+Mould & Text -> Inked
+  Inked = "{Encoded(Text)}" when Mould = "Json"
+  Inked = Folded(
+    ("&" then "<" then ">" then "\"")
+    & Inked = Text
+    & (Inked & Mark -> Inked = Swept(Mark & Text = Inked))
+  )
+    when Mould = "Html"
+  Inked = Text when Mould = (Text without ("Html" | "Json"))
+
+Piece & Stuck -> Glued
+  Glued = Stuck then Piece when Piece = Hole
+  Glued = Stuck then Piece when Piece = Words & Words != "" & Tail(Stuck) = ""
+  Glued = Stuck when Piece = Words & Words = ""
+  Glued = Taken(Stuck & Length(Stuck) - 1) then Piece(Words = "{Tail(Stuck)}{Words}")
+    when Piece = Words & Words != "" & Tail(Stuck) != ""
+
+Portions = Pieces
+Poured = Expr
+Stuck = Pieces
+
+Stuck -> Tail
+  Tail = "" when At(Stuck & Length(Stuck)) = Nothing
+  Tail = "" when At(Stuck & Length(Stuck)) = Piece & Piece = Hole
+  Tail = Words when At(Stuck & Length(Stuck)) = Piece & Piece = Words
+
+Swept = Text
+Tail = Text
