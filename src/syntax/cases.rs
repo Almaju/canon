@@ -132,9 +132,7 @@ impl State {
 
     /// What is known of the `name` that another one hides.
     fn forget(&mut self, name: &str) {
-        if self.names.remove(name).is_none() {
-            return;
-        }
+        self.names.remove(name);
         let core = core::name(name);
         let other = |node: &Node| {
             let mut other = true;

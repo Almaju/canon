@@ -1,0 +1,25 @@
+Crate = List(Kind)
+Kind = Crate | Label
+
+Kind -> Size
+  Size = 0 when Kind = Crate
+  Size = 1 when Kind = Label
+
+Label = Text
+Node = Text
+
+Node -> Kind
+  Kind = Crate(List(Kind = Label(Node))) when Node != ""
+  Kind = Label(Text = "") when Node = ""
+
+Node -> Odd
+  Odd = (Length(Filtered(Crate & Test = (Kind -> Bool = Size(Kind) = 0))) != 0)
+    when Kind(Node) = Kind & Kind = Crate
+  Odd = False when Kind(Node) = Kind & Kind = Label
+
+Odd = Bool
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Odd(Node("a"))}"
+
+Size = Int
