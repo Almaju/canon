@@ -1,0 +1,182 @@
+Bay & Bays & Bundle & Bundles from solved
+Joint & Mark & Texts from written
+MeasureBase & MeasureName & TypeFacts from solved.orchard
+
+Bay & RawPlot -> PlaceWord
+  PlaceWord = Bundle(Bay & Bundles = InputWords(RawPlot)) when Bay <= Length(InputWords(RawPlot))
+  PlaceWord = Bundle(Bay = Bay - Length(InputWords(RawPlot)) & Bundles = ScopeWords(RawPlot))
+    when Bay > Length(InputWords(RawPlot))
+
+Bays & CutWords & KnownBlocks & MeasureBase & TopHeight -> ChildBlocks
+  ChildBlocks = ChildBlocks(
+    Bays = Skipped(Bays & 1)
+    & CutWords
+    & KnownBlocks = Folded(
+        KnownBlocks
+        & NextBlocks = List(Text)()
+        & (NextBlocks & Text -> NextBlocks
+            = NextBlocks
+                then StackedBlocks(
+                       ChildHeights = ChildHeights(
+                         MeasureBase
+                         & SymbolWord = Bundle(Bay & Bundles = CutWords)
+                         & TopHeight
+                       )
+                       & Text
+                     )
+          )
+      )
+    & MeasureBase
+    & TopHeight
+  )
+    when First(Bays) = Bay
+  ChildBlocks = KnownBlocks when First(Bays) = Nothing
+
+Bays & CutWords & RowPair & SizeRule & TypeFacts -> PairedChildren
+  PairedChildren = Filtered(
+    ChildBlocks(
+      KnownBlocks = List("")
+      & Bays
+      & CutWords
+      & MeasureBase(TypeFacts)
+      & TopHeight = SignCode(Bay = 1 & Text = RowPair) - 40
+    )
+    & Test = (Text -> Bool
+        = (StepHeight(
+             ChildBlock = Text
+             & ChildCount = Length(Bays)
+             & LineSpan = 2
+             & RowBay = 1
+             & SizeRule
+           ) = RowPair)
+      )
+  )
+    when MeasureName(TypeFacts) != ""
+  PairedChildren = List(SignText(Bay = Length(Bays) & Text = "((")) when MeasureName(TypeFacts) = ""
+
+Bays & FieldSpot & RowPair & Text -> FieldPair
+  ChildPlace = SlotPlace(Bay(FieldSpot) & GivenSpots = Bays)
+  FieldPair = "((" when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) != 0
+  FieldPair = RowPair when Bay(FieldSpot) = 0
+  FieldPair = Substring(Text & From = ChildPlace * 2 - 1 & To = ChildPlace * 2)
+    when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) = 0
+
+Bays & FieldSpots & RowPair & Text -> FieldPairs
+  FieldPairs = Joint(
+    Mark = ""
+    & Texts = List(FieldSpots & (FieldSpot -> Text = FieldPair(Bays & FieldSpot & RowPair & Text)))
+  )
+
+ChildBlocks = List(Text)
+ChildPlace = Bay
+CutGroups = RawGroups
+
+CutShape & CutStage & GroupRows & Origin & TypeFacts -> SlicedGroup
+  SlicedGroup = RawGroup(
+    GroupRows = SlicedRows(CutShape & CutWords(CutStage) & GroupRows & Origin & TypeFacts)
+    & RawPlot = WidenedPlot(NewWords = FieldWords(CutShape & CutStage) & RawPlot(CutStage))
+  )
+
+CutShape & CutStage -> FieldWords
+  FieldWords
+    = PlaceWord(Bay = AskedPlace(CutShape) & RawPlot(CutStage))
+        then List(
+               FieldSpots(CutShape)
+               & (FieldSpot -> SymbolWord = SpotWord(CutWords(CutStage) & FieldSpot))
+             )
+    when Length(Types(CutShape)) != 0
+  FieldWords = List() when Length(Types(CutShape)) = 0
+
+CutShape & CutWords & GroupRow & Origin & TypeFacts -> SlicedRow
+  RowPair = Substring(
+    Text = RowHeights(GroupRow)
+    & From = AskedPlace(CutShape) * 2 - 1
+    & To = AskedPlace(CutShape) * 2
+  )
+  SlicedRow = List(
+    PairedChildren(Bays(CutShape) & CutWords & RowPair & SizeRule(CutShape) & TypeFacts)
+    & (Text -> GroupRow
+        = GroupRow(
+            Origin
+            & RowHeights = "{RowHeights(GroupRow)}(({
+                FieldPairs(Bays(CutShape) & FieldSpots(CutShape) & RowPair & Text)
+              }"
+          )
+      )
+  )
+    when Length(Types(CutShape)) != 0
+  SlicedRow = List(GroupRow(Origin & RowHeights(GroupRow))) when Length(Types(CutShape)) = 0
+
+CutShape & CutWords & GroupRows & Origin & TypeFacts -> SlicedRows
+  SlicedRows
+    = SlicedRow(CutShape & CutWords & GroupRow & Origin & TypeFacts)
+        then SlicedRows(
+               CutShape
+               & CutWords
+               & GroupRows = Skipped(GroupRows & 1)
+               & Origin = Origin + 1
+               & TypeFacts
+             )
+    when First(GroupRows) = GroupRow
+  SlicedRows = List() when First(GroupRows) = Nothing
+
+CutShape & ItemSpan & Origin & RawGroup & TypeFacts -> SlicedGroups
+  SlicedGroups = List(
+    CutStages(
+      ItemSpan
+      & RawPlot(RawGroup)
+      & SymbolWord = PlaceWord(Bay = AskedPlace(CutShape) & RawPlot(RawGroup))
+      & Types(CutShape)
+    )
+    & (CutStage -> RawGroup
+        = SlicedGroup(CutShape & CutStage & GroupRows(RawGroup) & Origin & TypeFacts)
+      )
+  )
+
+CutShape & ItemSpan & Origin & RawGroups & TypeFacts -> CutGroups
+  CutGroups
+    = SlicedGroups(CutShape & ItemSpan & Origin & RawGroup & TypeFacts)
+        then CutGroups(
+               CutShape
+               & ItemSpan
+               & Origin = Origin + Length(GroupRows(RawGroup))
+               & RawGroups = Skipped(RawGroups & 1)
+               & TypeFacts
+             )
+    when First(RawGroups) = RawGroup
+  CutGroups = List() when First(RawGroups) = Nothing
+
+CutWords & FieldSpot -> SpotWord
+  SpotWord = "'" when Bay(FieldSpot) = 0
+  SpotWord = Bundle(Bay(FieldSpot) & Bundles = CutWords)
+    when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) = 0
+  SpotWord = Substring(
+    Text = Bundle(Bay(FieldSpot) & Bundles = CutWords)
+    & From = AtomPlace(FieldSpot)
+    & To = AtomPlace(FieldSpot)
+  )
+    when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) != 0
+
+FieldPair = Text
+FieldPairs = Text
+FieldWords = List(SymbolWord)
+NewWords = List(SymbolWord)
+
+NewWords & RawPlot -> WidenedPlot
+  WidenedPlot = RawPlot(
+    InputWords(RawPlot)
+    & LetterRanks(RawPlot)
+    & LetterSames(RawPlot)
+    & ScopeWords = (ScopeWords(RawPlot) then NewWords)
+    & SearchCode(RawPlot)
+  )
+
+PairedChildren = List(Text)
+PlaceWord = SymbolWord
+RowPair = Text
+SlicedGroup = RawGroup
+SlicedGroups = RawGroups
+SlicedRow = GroupRows
+SlicedRows = GroupRows
+SpotWord = SymbolWord
+WidenedPlot = RawPlot

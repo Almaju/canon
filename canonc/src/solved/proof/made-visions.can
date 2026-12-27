@@ -1,0 +1,48 @@
+Genre from solved.orchard
+Title from kinds
+
+Cosmos & Figments & ProofTask & Title -> MadeVisions
+  IsPoised = (Length(
+     Filtered(
+       KidGaps(
+         Figments = SlotKids(Figments & Title & TypeFacts(ProofTask))
+         & SizeGap(TypeFacts(ProofTask))
+       )
+       & Test = (LinearSize -> Bool = IsProvable(Cosmos & LinearSize) = False)
+     )
+   ) = 0)
+  MadeVisions = List(
+    ClimbedVisions(
+      Cosmos
+      & Figments = SlotKids(Figments & Title & TypeFacts(ProofTask))
+      & Title
+      & TypeFacts(ProofTask)
+    )
+    & (Vision -> Vision
+        = Vision(
+            Cosmos(Vision)
+            & Figment = Figment(
+                Genre = "tree"
+                & LinearSize(Figment(Vision))
+                & NodeSize = NodeSum(Figments = SlotKids(Figments & Title & TypeFacts(ProofTask)))
+                & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
+              )
+          )
+      )
+  )
+    when IsPoised = True
+      & IsInOrder(
+          Cosmos
+          & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
+          & ProofTask
+        ) = True
+  MadeVisions = List(BrokenVision(Cosmos))
+    when IsPoised = False
+      | IsInOrder(
+          Cosmos
+          & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
+          & ProofTask
+        ) = False
+
+IsPoised = Bool
+MadeVisions = Visions

@@ -1,0 +1,112 @@
+Bay from solved
+
+Bay & BlockCode & ItemSpan & RebuiltHead & SymbolWord & WithWord -> RebuiltWord
+  HeadSign = SignCode(Bay & Text = SymbolWord)
+  RebuiltWord = RebuiltHead when Bay > Length(SymbolWord)
+  RebuiltWord = RebuiltWord(
+    Bay = Bay + 1
+    & BlockCode
+    & ItemSpan
+    & RebuiltHead = "{RebuiltHead}{
+        SwappedAtom(
+          BlockCode
+          & ItemSpan
+          & Text = Substring(Text = SymbolWord & From = Bay & To = Bay)
+          & WithWord
+        )
+      }"
+    & SymbolWord
+    & WithWord
+  )
+    when Bay <= Length(SymbolWord) & HeadSign = (Int without (33 | 35))
+  RebuiltWord = RebuiltWord(
+    Bay = Bay + ItemSpan
+    & BlockCode
+    & ItemSpan
+    & RebuiltHead = SymbolWord(
+        ItemSpan
+        & LeftWord = RebuiltHead
+        & RightWord = SwappedItem(BlockCode & ItemSpan & WithWord & WordItem(Bay & ItemSpan & SymbolWord))
+      )
+    & SymbolWord
+    & WithWord
+  )
+    when Bay <= Length(SymbolWord) & HeadSign = (33 | 35)
+
+Bay & BlockCode & ItemSpan & WithWord & WordItem -> SwappedAtoms
+  SwappedAtoms = "" when Bay > ItemSpan
+  SwappedAtoms = "{
+    SwappedAtom(
+      BlockCode
+      & ItemSpan
+      & Text = Substring(Text = WordItem & From = Bay & To = Bay)
+      & WithWord
+    )
+  }{SwappedAtoms(Bay = Bay + 1 & BlockCode & ItemSpan & WithWord & WordItem)}"
+    when Bay <= ItemSpan
+
+BlockCode = SignCode
+
+BlockCode & ItemSpan & SymbolWord & WithWord -> SwappedWord
+  SwappedWord = RebuiltWord(Bay = 1 & BlockCode & ItemSpan & RebuiltHead = "" & SymbolWord & WithWord)
+    when IsTouched(BlockCode & SymbolWord) = True
+  SwappedWord = SymbolWord when IsTouched(BlockCode & SymbolWord) = False
+
+BlockCode & ItemSpan & Text & WithWord -> SwappedAtom
+  SwappedAtom = EndAtom(ItemSpan & SideShift = SignCode(Bay = 1 & Text) - BlockCode & WithWord)
+    when SignCode(Bay = 1 & Text) - BlockCode = (1 | 2)
+  SwappedAtom = Text when SignCode(Bay = 1 & Text) - BlockCode = (Int without (1 | 2))
+
+BlockCode & ItemSpan & WithWord & WordItem -> SwappedItem
+  ItemShift = SignCode(Bay = 2 & Text = WordItem) - BlockCode
+  SwappedItem = "#{SwappedAtoms(Bay = 2 & BlockCode & ItemSpan & WithWord & WordItem)}"
+    when StartsWith(WordItem & "#") = True
+  SwappedItem = EndRest(ItemSpan & SideShift = ItemShift & WithWord)
+    when StartsWith(WordItem & "#") = False & ItemShift = (1 | 2)
+  SwappedItem = WithWord when StartsWith(WordItem & "#") = False & ItemShift = 0
+  SwappedItem = WordItem
+    when StartsWith(WordItem & "#") = False & ItemShift = (Int without (0 | 1 | 2))
+
+BlockCode & SymbolWord -> IsTouched
+  IsTouched
+    = (Contains(Text = SymbolWord & Sign(Bay = BlockCode - 40)) = True
+         | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 39)) = True
+         | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 38)) = True)
+
+EndAtom = Text
+EndItem = WordItem
+EndLeft = SymbolWord
+EndRest = SymbolWord
+HeadSign = SignCode
+IsTouched = Bool
+ItemShift = Int
+
+ItemSpan & SideShift & WithWord -> EndAtom
+  EndAtom = Sign(Bay = SignCode(Bay = 2 & Text = EndItem) - 40 + SideShift)
+    when StartsWith(EndItem & "#") = False
+  EndAtom = Substring(Text = EndItem & From = 2 & To = 2) when StartsWith(EndItem & "#") = True
+  EndItem = EndItem(ItemSpan & SideShift & WithWord)
+
+ItemSpan & SideShift & WithWord -> EndItem
+  EndItem = WordItem(Bay = 1 & ItemSpan & SymbolWord = WithWord) when SideShift = 1
+  EndItem = WordItem(Bay = Length(WithWord) - ItemSpan + 1 & ItemSpan & SymbolWord = WithWord)
+    when SideShift != 1
+
+ItemSpan & SideShift & WithWord -> EndRest
+  EndItem = EndItem(ItemSpan & SideShift & WithWord)
+  EndLeft = "" when StartsWith(EndItem & "#") = True
+  EndLeft = BlockItem(ItemSpan & SignCode = SignCode(Bay = 2 & Text = EndItem) + SideShift)
+    when StartsWith(EndItem & "#") = False
+  EndRest = "{EndLeft}{Substring(Text = WithWord & From = ItemSpan + 1 & To = Length(WithWord))}"
+    when SideShift = 1
+  EndRest = "{Substring(Text = WithWord & From = 1 & To = Length(WithWord) - ItemSpan)}{EndLeft}"
+    when SideShift != 1
+
+RebuiltHead = SymbolWord
+RebuiltWord = SymbolWord
+SideShift = Int
+SwappedAtom = Text
+SwappedAtoms = Text
+SwappedItem = WordItem
+SwappedWord = SymbolWord
+WithWord = SymbolWord

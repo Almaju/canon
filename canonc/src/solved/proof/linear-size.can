@@ -1,0 +1,126 @@
+Bay from solved
+
+AddedSize = LinearSize
+
+AddedSize & LinearSize & TermLoad -> BlendedSize
+  BlendedSize = LinearSize(
+    SizeOffset = SizeOffset(LinearSize) + SizeOffset(LinearSize = AddedSize) * TermLoad
+    & SizeTerms = MergedTerms(
+        AddedTerms = SizeTerms(LinearSize = AddedSize)
+        & FarSpot = 1
+        & DoneTerms = List(SizeTerm)()
+        & NearSpot = 1
+        & SizeTerms(LinearSize)
+        & TermLoad
+      )
+  )
+
+AddedTerms = SizeTerms
+
+AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerms
+  FarBay = Bay(SizeTerm = FarTerm)
+  FarTerm = NthTerm(Bay = FarSpot & SizeTerms = AddedTerms)
+  JointLoad = TermLoad(SizeTerm = NearTerm) + TermLoad(SizeTerm = FarTerm) * TermLoad
+  MergedTerms = DoneTerms when NearBay = FarBay & NearBay = 1000000000
+  MergedTerms = MergedTerms(
+    AddedTerms
+    & FarSpot
+    & DoneTerms = (DoneTerms then NearTerm)
+    & NearSpot = NearSpot + 1
+    & SizeTerms
+    & TermLoad
+  )
+    when NearBay < FarBay
+  MergedTerms = MergedTerms(
+    AddedTerms
+    & FarSpot = FarSpot + 1
+    & DoneTerms = (DoneTerms
+         then Filtered(
+                List(SizeTerm(Bay(SizeTerm = NearTerm) & TermLoad = JointLoad))
+                & Test = (SizeTerm -> Bool = TermLoad(SizeTerm) != 0)
+              ))
+    & NearSpot = NearSpot + 1
+    & SizeTerms
+    & TermLoad
+  )
+    when NearBay = FarBay & NearBay != 1000000000
+  MergedTerms = MergedTerms(
+    AddedTerms
+    & FarSpot = FarSpot + 1
+    & DoneTerms = (DoneTerms
+         then SizeTerm(Bay(SizeTerm = FarTerm) & TermLoad = TermLoad(SizeTerm = FarTerm) * TermLoad))
+    & NearSpot
+    & SizeTerms
+    & TermLoad
+  )
+    when NearBay > FarBay
+  NearBay = Bay(SizeTerm = NearTerm)
+  NearTerm = NthTerm(Bay = NearSpot & SizeTerms)
+
+Bay & SizeTerms -> NthTerm
+  NthTerm = SizeTerm when At(SizeTerms & Bay) = SizeTerm
+  NthTerm = SizeTerm(Bay = 1000000000 & TermLoad = 0) when At(SizeTerms & Bay) = Nothing
+
+Bay -> LinearSize
+  LinearSize = LinearSize(SizeOffset = 0 & SizeTerms = List(SizeTerm(Bay & TermLoad = 1)))
+
+BlendedSize = LinearSize
+CommonLoad = Int
+
+CommonLoad & TermLoad -> SharedLoad
+  SharedLoad = Maximum(CommonLoad & 0 - CommonLoad) when TermLoad = 0
+  SharedLoad = SharedLoad(CommonLoad = TermLoad & TermLoad = Remainder(CommonLoad & TermLoad))
+    when TermLoad != 0
+
+DoneTerms = SizeTerms
+FarBay = Bay
+FarSpot = Bay
+FarTerm = SizeTerm
+JointLoad = TermLoad
+LinearSize = SizeOffset & SizeTerms
+
+LinearSize & SizeOffset -> RaisedSize
+  RaisedSize = LinearSize(SizeOffset = SizeOffset(LinearSize) + SizeOffset & SizeTerms(LinearSize))
+
+LinearSize -> CommonLoad
+  CommonLoad = Folded(
+    SizeTerms(LinearSize)
+    & CommonLoad = 0
+    & (CommonLoad & SizeTerm -> CommonLoad = SharedLoad(CommonLoad & TermLoad(SizeTerm)))
+  )
+
+LinearSize -> TightSize
+  CommonLoad = CommonLoad(LinearSize)
+  TightSize = LinearSize when CommonLoad <= 1
+  TightSize = LinearSize(
+    SizeOffset = Quotient(
+      SizeOffset(LinearSize)
+        - Remainder(Remainder(SizeOffset(LinearSize) & CommonLoad) + CommonLoad & CommonLoad)
+      & CommonLoad
+    )
+    & SizeTerms = List(
+        SizeTerms(LinearSize)
+        & (SizeTerm -> SizeTerm
+            = SizeTerm(Bay(SizeTerm) & TermLoad = Quotient(TermLoad(SizeTerm) & CommonLoad))
+          )
+      )
+  )
+    when CommonLoad > 1
+
+LinearSizes = List(LinearSize)
+MergedTerms = SizeTerms
+NearBay = Bay
+NearSpot = Bay
+NearTerm = SizeTerm
+NthTerm = SizeTerm
+RaisedSize = LinearSize
+SharedLoad = Int
+SizeOffset = Int
+
+SizeOffset -> LinearSize
+  LinearSize = LinearSize(SizeOffset & SizeTerms = List())
+
+SizeTerm = Bay & TermLoad
+SizeTerms = List(SizeTerm)
+TermLoad = Int
+TightSize = LinearSize

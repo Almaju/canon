@@ -1,0 +1,315 @@
+Bay from solved
+CarrierView & Genre & ShapeName & TypeFacts & VariantSlots from solved.orchard
+LiftLine & PlanArm & PlanArms & SearchPlan & SearchTerm & SearchTerms & Sounding from solved.search
+Stem & Type from canonc
+Title from kinds
+
+ArmPlan = SearchPlan
+AtomFigments = Figments
+
+Bay & Figments -> FigmentAtom
+  FigmentAtom = PieceAtom(
+    Bay = 1
+    & WordPiece = NthPiece(Bay = 1 & PieceWord = PieceWord(NthFigment(Bay & Figments)))
+  )
+
+BoundScenes = Scenes
+
+CarrierView & Cosmos & Figments & ProofTask & SearchPlan -> IsViewFollowed
+  IsViewFollowed = IsEachFollowed(
+    ProofTask
+    & Scenes = GrownBy(
+        Figments = (Figments
+           then OpenedFigments(
+                  CarrierView
+                  & Figment = SoundedFigment(Figments & Sounding(SearchPlan))
+                ))
+        & Scenes = CutScenes(
+            Cosmos
+            & Figment = SoundedFigment(Figments & Sounding(SearchPlan))
+            & Title(CarrierView)
+            & TypeFacts(ProofTask)
+          )
+      )
+    & SearchPlan = ArmPlan(SearchPlan & Title(CarrierView))
+  )
+
+CarrierView & Figment -> OpenedFigments
+  OpenedFigments = List() when Length(Types(CarrierView)) = 0
+  OpenedFigments = List(Figment) when Length(Types(CarrierView)) != 0
+
+Cosmos & Figments & KeySide & ProofTask & SearchPlan & Title -> IsSideFollowed
+  IsSideFollowed = IsEachFollowed(
+    ProofTask
+    & Scenes = StoodScenes(
+        Cosmoses = PlacedCosmoses(
+          Cosmos
+          & FarKey = FigmentAtom(Bay = FarPlace(Sounding(SearchPlan)) & Figments)
+          & KeySide
+          & NearKey = FigmentAtom(Bay = NearPlace(Sounding(SearchPlan)) & Figments)
+          & ProofTask
+        )
+        & Figments
+      )
+    & SearchPlan = ArmPlan(SearchPlan & Title)
+  )
+
+Cosmos & Figments & OverSize & ProofTask & SearchPlan -> IsSizeFollowed
+  IsSizeFollowed
+    = (IsEachFollowed(
+           ProofTask
+           & Scenes = StoodScenes(Cosmoses = SuchCosmoses(Cosmos & LinearSize = OverSize) & Figments)
+           & SearchPlan = ArmPlan(SearchPlan & Title = "True")
+         ) = True
+         & IsEachFollowed(
+             ProofTask
+             & Scenes = StoodScenes(
+                 Cosmoses = SuchCosmoses(
+                   Cosmos
+                   & LinearSize = BlendedSize(
+                       AddedSize = OverSize
+                       & LinearSize = LinearSize(SizeOffset = 0 - 1)
+                       & TermLoad = 0 - 1
+                     )
+                 )
+                 & Figments
+               )
+             & SearchPlan = ArmPlan(SearchPlan & Title = "False")
+           ) = True)
+
+Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
+  IsFollowed
+    = (IsSideFollowed(
+           Cosmos
+           & Figments
+           & KeySide = "before"
+           & ProofTask
+           & SearchPlan
+           & Title = "Less"
+         ) = True
+         & IsSideFollowed(
+             Cosmos
+             & Figments
+             & KeySide = "equal"
+             & ProofTask
+             & SearchPlan
+             & Title = "Equal"
+           ) = True
+         & IsSideFollowed(
+             Cosmos
+             & Figments
+             & KeySide = "after"
+             & ProofTask
+             & SearchPlan
+             & Title = "Greater"
+           ) = True)
+    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "order"
+  IsFollowed
+    = (IsSideFollowed(
+           Cosmos
+           & Figments
+           & KeySide = "equal"
+           & ProofTask
+           & SearchPlan
+           & Title = "True"
+         ) = True
+         & IsSideFollowed(
+             Cosmos
+             & Figments
+             & KeySide = "apart"
+             & ProofTask
+             & SearchPlan
+             & Title = "False"
+           ) = True)
+    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "same"
+  IsFollowed = (Length(
+     Filtered(
+       CarrierViews(TypeFacts(ProofTask))
+       & Test = (CarrierView -> Bool
+           = (IsViewFollowed(CarrierView & Cosmos & Figments & ProofTask & SearchPlan) = False)
+         )
+     )
+   ) = 0)
+    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "open"
+  IsFollowed = False when IsBroken(Cosmos) = True | Genre(Sounding(SearchPlan)) = "never"
+  IsFollowed = IsEachFollowed(
+    ProofTask
+    & Scenes = BoundScenes(
+        Figments
+        & ProofTask
+        & SearchTerms(Sounding(SearchPlan))
+        & Visions = SoundVisions(Cosmos & Figments & ProofTask & SearchTerms(Sounding(SearchPlan)))
+      )
+    & SearchPlan = ArmPlan(SearchPlan & Title = "")
+  )
+    when IsBroken(Cosmos) = False
+      & Genre(Sounding(SearchPlan))
+          = (Text without ("above" | "done" | "never" | "open" | "order" | "same"))
+  IsFollowed = IsSizeFollowed(
+    Cosmos
+    & Figments
+    & OverSize = OverSize(Figments & Sounding(SearchPlan))
+    & ProofTask
+    & SearchPlan
+  )
+    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "above"
+  IsFollowed = IsWellEnded(
+    ProofTask
+    & Visions = SoundVisions(Cosmos & Figments & ProofTask & SearchTerms(Sounding(SearchPlan)))
+  )
+    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "done"
+
+Cosmos & Figments & ProofTask & SearchTerms -> SoundVisions
+  SoundVisions = List(BrokenVision(Cosmos)) when First(SearchTerms) = Nothing
+  SoundVisions = TermVisions(Cosmos & Figments & ProofTask & SearchTerm)
+    when First(SearchTerms) = SearchTerm
+
+Cosmoses & Figments -> StoodScenes
+  StoodScenes = List(Cosmoses & (Cosmos -> Scene = Scene(Cosmos & Figments)))
+
+Figment & ProofTask & Vision -> IsWellSettled
+  IsWellSettled
+    = (IsBroken(Cosmos(Vision)) = False
+         & Length(
+             Filtered(
+               SettledCosmoses(Cosmos(Vision))
+               & Test = (Cosmos -> Bool
+                   = (IsMatching(Cosmos & Figment & GoalFigment = Figment(Vision)) = False
+                        | (Genre(Figment) = "tree"
+                             & IsRaised(
+                                 Cosmos
+                                 & Figment
+                                 & Figments = GivenFigments(ProofTask)
+                                 & LiftLine(ProofTask)
+                               ) = False))
+                 )
+             )
+           ) = 0)
+
+FigmentAtom = Bay
+
+Figments & ProofTask & SearchTerms & Visions -> BoundScenes
+  BoundScenes = Folded(
+    Visions
+    & BoundScenes = List(Scene)()
+    & (BoundScenes & Vision -> BoundScenes
+        = BoundScenes
+            then PushedScenes(
+                   Scene = Scene(Cosmos(Vision) & Figments)
+                   & NewFigment = Figment(Vision)
+                   & Type(SearchTerm)
+                   & TypeFacts(ProofTask)
+                 )
+      )
+  )
+    when First(SearchTerms) = SearchTerm
+  BoundScenes = List() when First(SearchTerms) = Nothing
+
+Figments & Scenes -> GrownBy
+  GrownBy = List(
+    Scenes
+    & (Scene -> Scene = Scene(Cosmos(Scene) & Figments = (Figments then Figments(Scene))))
+  )
+
+Figments & Sounding -> OverSize
+  OverSize = RaisedSize(
+    LinearSize = BlendedSize(
+      AddedSize = LinearSize(NthFigment(Bay = FarPlace(Sounding) & Figments))
+      & LinearSize = LinearSize(NthFigment(Bay = NearPlace(Sounding) & Figments))
+      & TermLoad = 0 - 1
+    )
+    & SizeOffset = 0 - Clearance(Sounding) - 1
+  )
+
+Figments & Sounding -> SoundedFigment
+  SoundedFigment = NthFigment(Bay = NearPlace(Sounding) & Figments)
+
+GrownBy = Scenes
+IsEachFollowed = Bool
+IsFollowed = Bool
+IsSideFollowed = Bool
+IsSizeFollowed = Bool
+IsViewFollowed = Bool
+IsWellEnded = Bool
+IsWellMet = Bool
+IsWellSettled = Bool
+NewFigment = Figment
+
+NewFigment & Scene & Type & TypeFacts -> PushedScenes
+  PushedScenes = GrownBy(
+    Figments = (Figments(Scene) then NewFigment)
+    & Scenes = CutScenes(
+        Cosmos(Scene)
+        & Figment = NewFigment
+        & Title = Title(ShapeName(Lexicon(TypeFacts) & Title = Stem(Named(Type))))
+        & TypeFacts
+      )
+  )
+    when Genre(NewFigment) = "tree" & Length(VariantSlots(Title = Stem(Named(Type)) & TypeFacts)) != 0
+  PushedScenes = List(
+    Scene(
+      Cosmos(Scene)
+      & Figments = (Figments(Scene) then NewFigment then AtomFigments(NewFigment))
+    )
+  )
+    when Genre(NewFigment) != "tree" | Length(VariantSlots(Title = Stem(Named(Type)) & TypeFacts)) = 0
+
+NewFigment -> AtomFigments
+  AtomFigments = Folded(
+    PieceWord(NewFigment)
+    & AtomFigments = List(Figment)()
+    & (AtomFigments & WordPiece -> AtomFigments
+        = AtomFigments then List(Bays(WordPiece) & (Bay -> Figment = AtomFigment(Bay)))
+      )
+  )
+    when Genre(NewFigment) = "record"
+  AtomFigments = List() when Genre(NewFigment) != "record"
+
+OpenedFigments = Figments
+OverSize = LinearSize
+OwnFigment = Figment
+
+ProofTask & Scenes & SearchPlan -> IsEachFollowed
+  IsEachFollowed = False
+    when First(Scenes) = Scene
+      & IsFollowed(Cosmos(Scene) & Figments(Scene) & ProofTask & SearchPlan) = False
+  IsEachFollowed = IsEachFollowed(ProofTask & Scenes = Skipped(Scenes & 1) & SearchPlan)
+    when First(Scenes) = Scene
+      & IsFollowed(Cosmos(Scene) & Figments(Scene) & ProofTask & SearchPlan) = True
+  IsEachFollowed = True when First(Scenes) = Nothing
+
+ProofTask & Vision -> IsWellMet
+  IsWellMet = (Length(
+     Filtered(
+       CallVisions(
+         Cosmos(Vision)
+         & Figments = GivenFigments(ProofTask)
+         & LiftLine = ""
+         & ProofTask
+         & SearchOp = SelfOp(ProofTask)
+       )
+       & Test = (Vision -> Bool = IsWellSettled(Figment = OwnFigment & ProofTask & Vision) = False)
+     )
+   ) = 0)
+    when IsBroken(Cosmos(Vision)) = False
+  IsWellMet = False when IsBroken(Cosmos(Vision)) = True
+  OwnFigment = Figment(Vision)
+
+ProofTask & Visions -> IsWellEnded
+  IsWellEnded = (Length(Filtered(Visions & Test = (Vision -> Bool = IsWellMet(ProofTask & Vision) = False))) = 0)
+
+PushedScenes = Scenes
+
+SearchPlan & Title -> ArmPlan
+  ArmPlan = ArmPlan(
+    SearchPlan = SearchPlan(PlanArms = Skipped(PlanArms(SearchPlan) & 1) & Sounding(SearchPlan))
+    & Title
+  )
+    when First(PlanArms(SearchPlan)) = PlanArm & "{Title(PlanArm)}" != "{Title}"
+  ArmPlan = SearchPlan(Genre = "never") when First(PlanArms(SearchPlan)) = Nothing
+  ArmPlan = SearchPlan(PlanArm)
+    when First(PlanArms(SearchPlan)) = PlanArm & "{Title(PlanArm)}" = "{Title}"
+
+SoundVisions = Visions
+SoundedFigment = Figment
+StoodScenes = Scenes

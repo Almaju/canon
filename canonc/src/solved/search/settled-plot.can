@@ -1,0 +1,125 @@
+Bay & Bays from solved
+Joint & Mark & Texts from written
+
+Bay & LetterOrder & RenamedHead & Text -> RenamedText
+  RenamedText = RenamedHead when Bay > Length(Text)
+  RenamedText = RenamedText(
+    Bay = Bay + 1
+    & LetterOrder
+    & RenamedHead = "{RenamedHead}{Sign(Bay = RenamedCode(LetterOrder & SignCode(Bay & Text)) - 40)}"
+    & Text
+  )
+    when Bay <= Length(Text) & SignCode(Bay & Text) >= 40
+  RenamedText = RenamedText(
+    Bay = Bay + 1
+    & LetterOrder
+    & RenamedHead = "{RenamedHead}{Substring(Text & From = Bay & To = Bay)}"
+    & Text
+  )
+    when Bay <= Length(Text) & SignCode(Bay & Text) < 40
+
+Bay & LetterOrder & Text -> PickedSigns
+  LetterPlace = Quotient(SignCode(Bay & Text = LetterOrder) - 40 & 3) + 1
+  PickedSigns = "" when Bay > Length(LetterOrder)
+  PickedSigns = "{Substring(Text & From = LetterPlace & To = LetterPlace)}{
+    PickedSigns(Bay = Bay + 1 & LetterOrder & Text)
+  }"
+    when Bay <= Length(LetterOrder)
+
+Bay & LetterRank & LetterRanks -> LowerTally
+  IsLower
+    = (SignCode(Bay & Text = LetterRanks) < LetterRank
+         & Contains(
+             Text = Substring(Text = LetterRanks & From = 1 & To = Bay - 1)
+             & Substring(Text = LetterRanks & From = Bay & To = Bay)
+           ) = False)
+  LowerTally = 0 when Bay > Length(LetterRanks)
+  LowerTally = LowerTally(Bay = Bay + 1 & LetterRank & LetterRanks)
+    when Bay <= Length(LetterRanks) & IsLower = False
+  LowerTally = LowerTally(Bay = Bay + 1 & LetterRank & LetterRanks) + 1
+    when Bay <= Length(LetterRanks) & IsLower = True
+
+Bay & OrderHead & Text -> LetterOrder
+  LetterOrder = LetterOrder(
+    Bay = Bay + 1
+    & OrderHead = QueryOrder(LetterOrder = OrderHead & SearchCode = SignCode(Bay & Text))
+    & Text
+  )
+    when Bay <= Length(Text)
+  LetterOrder = OrderHead when Bay > Length(Text)
+
+DenseRanks = LetterRanks
+
+InputWords & ScopeWords -> PlotKey
+  PlotKey = Joint(
+    Mark = "\n"
+    & Texts = (List(InputWords & (SymbolWord -> Text = SymbolWord))
+         then List(ScopeWords & (SymbolWord -> Text = SymbolWord)))
+  )
+
+IsLower = Bool
+
+LetterOrder & SearchCode -> QueryOrder
+  QueryOrder = "{LetterOrder}{WholeSign(SignCode = SearchCode)}"
+    when SearchCode >= 40 & Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = False
+  QueryOrder = LetterOrder
+    when SearchCode < 40 | Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = True
+
+LetterOrder & SignCode -> RenamedCode
+  RenamedCode = SignCode when SignCode < 40
+  RenamedCode = SignPlace(Bay = 1 & LetterOrder & SearchCode = WholeCode(SignCode)) * 3 + 37 + SignCode
+    - WholeCode(SignCode)
+    when SignCode >= 40
+
+LetterPlace = Bay
+
+LetterRanks -> DenseRanks
+  DenseRanks = Joint(
+    Mark = ""
+    & Texts = List(
+        Bays(Bay = Length(LetterRanks))
+        & (Bay -> Text
+            = Sign(
+                Bay = LowerTally(Bay = 1 & LetterRank = SignCode(Bay & Text = LetterRanks) & LetterRanks)
+              )
+          )
+      )
+  )
+
+LowerTally = Int
+OrderHead = LetterOrder
+PickedSigns = Text
+PlotKey = Text
+QueryOrder = LetterOrder
+
+RawPlot -> SettledPlot
+  LetterOrder = LetterOrder(Bay = 1 & OrderHead = "" & Text = PlotKey)
+  PlotKey = PlotKey(InputWords(RawPlot) & ScopeWords(RawPlot))
+  QueryOrder = QueryOrder(LetterOrder & SearchCode(RawPlot))
+  RenamedWords = List(
+    Split(
+      Separator = "\n"
+      & Text = RenamedText(Bay = 1 & LetterOrder = QueryOrder & RenamedHead = "" & Text = PlotKey)
+    )
+    & (Text -> SymbolWord = "{Text}")
+  )
+  SettledPlot = RawPlot(
+    InputWords = Taken(RenamedWords & Length(InputWords(RawPlot)))
+    & LetterRanks = DenseRanks(
+        LetterRanks = PickedSigns(Bay = 1 & LetterOrder = QueryOrder & Text = LetterRanks(RawPlot))
+      )
+    & LetterSames = PickedSigns(Bay = 1 & LetterOrder = QueryOrder & Text = LetterSames(RawPlot))
+    & ScopeWords = Skipped(RenamedWords & Length(InputWords(RawPlot)))
+    & SearchCode = RenamedCode(LetterOrder = QueryOrder & SignCode = SearchCode(RawPlot))
+  )
+
+RenamedCode = SignCode
+RenamedHead = Text
+RenamedText = Text
+RenamedWords = List(SymbolWord)
+SettledPlot = RawPlot
+
+SignCode -> WholeSign
+  WholeSign = Sign(Bay = WholeCode(SignCode) - 40)
+
+WholeSign = Text

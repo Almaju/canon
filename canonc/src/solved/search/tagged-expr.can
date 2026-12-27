@@ -1,0 +1,52 @@
+Arrow & Call & Expr & Field & Number & Operand & Quoted & Stem & Step & Steps & Type & Word from canonc
+Title from kinds
+Turned from solved
+
+EndName = Title
+
+Expr & Title & Type -> TaggedExpr
+  TaggedExpr = Expr when Text(OwnName(Expr & Type)) = Text(Title)
+  TaggedExpr = Turned(Expr & Title) when Text(OwnName(Expr & Type)) != Text(Title)
+
+Expr & Type -> OwnName
+  OwnName = EndName(Expr)
+    when IsCalling(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1)) = False
+  OwnName = Stem(Named(Type))
+    when IsCalling(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1)) = True
+
+Expr -> EndName
+  EndName = FieldName(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1))
+    when Length(Steps(Expr)) != 0
+  EndName = WordName(Operand(Expr)) when Length(Steps(Expr)) = 0
+
+Expr -> StartName
+  StartName = ""
+    when Length(Filtered(Steps(Expr) & Test = (Step -> Bool = IsFielded(Step) = False))) != 0
+  StartName = WordName(Operand(Expr))
+    when Length(Filtered(Steps(Expr) & Test = (Step -> Bool = IsFielded(Step) = False))) = 0
+
+FieldName = Title
+IsCalling = Bool
+IsFielded = Bool
+
+Operand -> WordName
+  WordName = "" when Operand = (Operand without Word)
+  WordName = Word when Operand = Word
+
+OwnName = Title
+StartName = Title
+
+Step -> IsFielded
+  IsFielded = False when Step = (Step without Field)
+  IsFielded = True when Step = Field
+
+Steps -> FieldName
+  FieldName = "" when First(Steps) = Nothing | (First(Steps) = Step & Step = (Step without Field))
+  FieldName = Field when First(Steps) = Step & Step = Field
+
+Steps -> IsCalling
+  IsCalling = False when First(Steps) = Nothing | (First(Steps) = Step & Step = (Step without Call))
+  IsCalling = True when First(Steps) = Step & Step = Call
+
+TaggedExpr = Expr
+WordName = Title

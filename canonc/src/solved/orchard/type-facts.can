@@ -1,0 +1,253 @@
+Alias & Bay & Lead & Lexicon & Rebuff & Simply from solved
+Factors & Item & Stem & Type & Typedef & Types & Variants from canonc
+Joint & Mark & Row & Texts from written
+Plain from core
+Title from kinds
+
+Anchor & FieldTypes & Lexicon & Title & Wreath -> ViewSlots | Rebuff
+  SlotCut = SlotCut(FieldTypes & Texts = List(Text) & Title)
+    when First(Wreath) = Text & IsKnot(Text) = False
+  SlotCut = SlotCut(FieldTypes & Texts = Twists(Text) & Title)
+    when First(Wreath) = Text & IsKnot(Text) = True
+  ViewSlots
+    = Offspring(Anchor & Lexicon & Text & Type = Lead(Types(SlotCut)))
+        then ViewSlots(
+               Anchor
+               & FieldTypes(SlotCut)
+               & Lexicon
+               & Title
+               & Wreath = Skipped(Wreath & 1)
+             )
+    when First(Wreath) = Text & IsKnot(Text) = False
+  ViewSlots
+    = Plain(Title = "" & Types(SlotCut))
+        then ViewSlots(
+               Anchor
+               & FieldTypes(SlotCut)
+               & Lexicon
+               & Title
+               & Wreath = Skipped(Wreath & 1)
+             )
+    when First(Wreath) = Text & IsKnot(Text) = True
+  ViewSlots = List() when First(Wreath) = Nothing
+
+Anchor & Lexicon & Sprig -> CarrierView | Rebuff
+  CarrierView = CarrierView(
+    Title(Sprig)
+    & Types = ViewSlots(
+        Anchor
+        & Lexicon
+        & FieldTypes(Lexicon & Title(Sprig))
+        & Title(Sprig)
+        & Wreath(Sprig)
+      )
+  )
+    when Length(Wreath(Sprig)) != 0 | Length(FieldTypes(Lexicon & Title(Sprig))) = 0
+  Rebuff = "{Title(Sprig)} would forget its fields"
+    when Length(Wreath(Sprig)) = 0 & Length(FieldTypes(Lexicon & Title(Sprig))) != 0
+
+Anchor & Lexicon & Sprigs -> CarrierViews | Rebuff
+  CarrierViews
+    = CarrierView(Anchor & Lexicon & Sprig)
+        then CarrierViews(Anchor & Lexicon & Sprigs = Skipped(Sprigs & 1))
+    when First(Sprigs) = Sprig
+  CarrierViews = List() when First(Sprigs) = Nothing
+
+Anchor & Lexicon & Text & Type -> Offspring | Rebuff
+  Offspring = Type when Text(ShapeName(Lexicon & Title = Stem(Named(Type)))) = Text(Anchor)
+  Rebuff = "{Text} is not a child"
+    when Text(ShapeName(Lexicon & Title = Stem(Named(Type)))) != Text(Anchor)
+
+AtomToken = Text
+CachePlace = Bay
+CarrierView = Title & Types
+CarrierViews = List(CarrierView)
+
+CarrierViews -> EntrySlots
+  EntrySlots = Folded(
+    CarrierViews
+    & EntrySlots = List(Type)()
+    & (CarrierView & EntrySlots -> EntrySlots
+        = EntrySlots
+            then Filtered(Types(CarrierView) & Test = (Type -> Bool = Stem(Named(Type)) = ""))
+      )
+  )
+
+EntrySlots = Types
+EntryType = Type
+EntryTypes = Types
+FieldPlace = Bay
+FieldTypes = Types
+
+FieldTypes & Texts & Title -> SlotCut | Rebuff
+  FieldPlace = StrandPlace(Text & Texts = Calyces(Types = FieldTypes)) when First(Texts) = Text
+  LaterCut = SlotCut(
+    FieldTypes = (Taken(FieldTypes & FieldPlace - 1) then Skipped(FieldTypes & FieldPlace))
+    & Texts = Skipped(Texts & 1)
+    & Title
+  )
+    when First(Texts) = Text & FieldPlace != 0
+  Rebuff = "{Title} has no unused field {Text}" when First(Texts) = Text & FieldPlace = 0
+  SlotCut = SlotCut(
+    FieldTypes(SlotCut = LaterCut)
+    & Types = (Lead(Types = Skipped(FieldTypes & FieldPlace - 1)) then Types(SlotCut = LaterCut))
+  )
+    when First(Texts) = Text & FieldPlace != 0
+  SlotCut = SlotCut(FieldTypes & Types = List()) when First(Texts) = Nothing
+
+FullType = Type
+GivenTypes = Types
+
+Grove & Lexicon -> TypeFacts | Rebuff
+  CarrierViews = CarrierViews(Anchor(Grove) & Lexicon & Sprigs(Grove))
+  EntryType = Type when First(EntrySlots(CarrierViews)) = Type
+  OddSlots = Filtered(
+    EntrySlots(CarrierViews)
+    & Test = (Type -> Bool = TypeToken(Type) != TypeToken(Type = EntryType))
+  )
+    when First(EntrySlots(CarrierViews)) != Nothing
+  Rebuff = "no variant holds an entry" when First(EntrySlots(CarrierViews)) = Nothing
+  Rebuff = "the order needs a field of the entry"
+    when First(EntrySlots(CarrierViews)) != Nothing
+      & Length(OddSlots) = 0
+      & OrderField(Grove) != ""
+      & SortPlace = 0
+  Rebuff = "variants disagree on the entry"
+    when First(EntrySlots(CarrierViews)) != Nothing & Length(OddSlots) != 0
+  SortPlace = StrandPlace(Text = OrderField(Grove) & Texts = Calyces(Types(Type = EntryType)))
+    when First(EntrySlots(CarrierViews)) != Nothing
+  TypeFacts = TypeFacts(
+    Anchor(Grove)
+    & CarrierViews
+    & EntryTypes = Types(Type = EntryType)
+    & Growths = List()
+    & Lexicon
+    & MeasureBase = 0
+    & MeasureName = ""
+    & SizeGap(Grove)
+    & SortPlace
+  )
+    when First(EntrySlots(CarrierViews)) != Nothing
+      & Length(OddSlots) = 0
+      & (OrderField(Grove) = "" | SortPlace != 0)
+
+IsAtomic = Bool
+IsHolder = Bool
+IsOpenType = Bool
+LaterCut = SlotCut
+
+Lexicon & Title -> FieldTypes
+  FieldTypes = Factors
+    when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+  FieldTypes = List()
+    when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
+      & (Item = (Item without Typedef) | (Item = Typedef & Shape(Typedef) = Variants))
+  FieldTypes = List() when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Nothing
+
+Lexicon & Title -> FullType
+  FullType = Simply(Title)
+    when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = (Item without Typedef)
+  FullType = Simply(Title) when Value(Key = Text(Title) & Map = Lexicon) = Nothing
+  FullType = Type(Typedef) when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = Typedef
+
+Lexicon & Title -> ShapeName
+  ShapeName = ""
+    when Title = ("List" | "Option") | Value(Key = Text(Title) & Map = Lexicon) = Nothing
+  ShapeName = ""
+    when Title = (Text without ("List" | "Option"))
+      & Value(Key = Text(Title) & Map = Lexicon) = Item
+      & Item = (Item without Typedef)
+  ShapeName = ShapeName(Lexicon & Title = Stem(Named(Type = Alias)))
+    when Title = (Text without ("List" | "Option"))
+      & Value(Key = Text(Title) & Map = Lexicon) = Item
+      & Item = Typedef
+      & Alias(Item) = Alias
+  ShapeName = Text(Title)
+    when Title = (Text without ("List" | "Option"))
+      & Value(Key = Text(Title) & Map = Lexicon) = Item
+      & Item = Typedef
+      & Alias(Item) = Nothing
+
+Lexicon & Type -> RootToken
+  RootToken = Stem(Named(Type = RootType))
+    when ShapeName(Lexicon & Title = Stem(Named(Type = RootType))) != ""
+  RootToken = TypeToken(Type = RootType)
+    when ShapeName(Lexicon & Title = Stem(Named(Type = RootType))) = ""
+  RootType = RootType(Lexicon & Type)
+
+Lexicon & Type -> RootType
+  RootType = RootType(Lexicon & Type = Alias)
+    when Stem(Named(Type)) = (Text without ("List" | "Option")) & Alias(Lexicon & Type) = Alias
+  RootType = Type when Stem(Named(Type)) = ("List" | "Option") | Alias(Lexicon & Type) = Nothing
+
+MeasureBase = Int
+MeasureName = Text
+OddSlots = Types
+Offspring = Type
+RootToken = Text
+RootType = Type
+ShapeName = Text
+SlotCut = FieldTypes & Types
+SortPlace = Bay
+
+Title & TypeFacts -> CachePlace
+  CachePlace = 0 when Length(VariantSlots(Title & TypeFacts)) = 0 | MeasureName(TypeFacts) = ""
+  CachePlace = StrandPlace(
+    Text = MeasureName(TypeFacts)
+    & Texts = Calyces(Types = FieldTypes(Lexicon(TypeFacts) & Title))
+  )
+    when Length(VariantSlots(Title & TypeFacts)) != 0 & MeasureName(TypeFacts) != ""
+
+Title & TypeFacts -> GivenTypes
+  GivenTypes = Filtered(
+    FieldTypes(Lexicon(TypeFacts) & Title)
+    & Test = (Type -> Bool
+        = (Text(Stem(Named(Type))) != MeasureName(TypeFacts)
+             | Length(VariantSlots(Title & TypeFacts)) = 0)
+      )
+  )
+
+Title & TypeFacts -> IsHolder
+  IsHolder = (IsOpenType(Title & TypeFacts) = True | Length(VariantSlots(Title & TypeFacts)) != 0)
+
+Title & TypeFacts -> IsOpenType
+  IsOpenType = (Text(ShapeName(Lexicon(TypeFacts) & Title)) = Text(Anchor(TypeFacts)))
+
+Title & TypeFacts -> VariantSlots
+  VariantSlots = Folded(
+    Filtered(
+      CarrierViews(TypeFacts)
+      & Test = (CarrierView -> Bool = Text(Title(CarrierView)) = ShapeName(Lexicon(TypeFacts) & Title))
+    )
+    & VariantSlots = List(Type)()
+    & (CarrierView & VariantSlots -> VariantSlots = VariantSlots then Types(CarrierView))
+  )
+
+Type & TypeFacts -> IsAtomic
+  AtomToken = RootToken(Lexicon(TypeFacts) & Type)
+  IsAtomic = (Length(
+     Filtered(
+       EntryTypes(TypeFacts)
+       & Test = (Type -> Bool = RootToken(Lexicon(TypeFacts) & Type) = AtomToken)
+     )
+   ) != 0)
+
+Type -> TypeToken
+  TypeToken = "{Named(Type)}({Joint(Mark = "," & Texts = List(Types(Type) & (Type -> Text = TypeToken(Type))))})"
+
+TypeFacts
+  = Anchor
+      & CarrierViews
+      & EntryTypes
+      & Growths
+      & Lexicon
+      & MeasureBase
+      & MeasureName
+      & SizeGap
+      & SortPlace
+
+TypeToken = Text
+VariantSlots = Types
+ViewSlots = Types

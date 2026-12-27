@@ -1,0 +1,4 @@
+Type from canonc
+
+SearchTerm = Cost & Feat & SearchTerms & Type
+SearchTerms = List(SearchTerm)

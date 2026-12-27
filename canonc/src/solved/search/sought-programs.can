@@ -1,0 +1,141 @@
+Bay & Bays from solved
+TypeFacts from solved.orchard
+
+AskedTask = SearchTask
+CloserPrograms = FoundPrograms
+FarthestSpread = Int
+
+FarthestSpread & LiftLine & PlanLift & RawGroups & SearchAsk -> NextLifts
+  IsSteady
+    = (Length(Text = LiftLine) > SizeGap(TypeFacts(SearchAsk)) * 2
+         & EndsWith(LiftLine & "{PlanLift}{PlanLift}") = True)
+  NextLifts = "" when PlanLift = ""
+  NextLifts = "{LiftLine}{
+    SignText(Bay = FarthestSpread + 1 - Quotient(Length(Text = LiftLine) & 2) & Text = PlanLift)
+  }"
+    when PlanLift != "" & IsSteady = True
+  NextLifts = LearnedLifts(FarthestSpread & LiftLine = "{LiftLine}{PlanLift}" & RawGroups & SearchAsk)
+    when PlanLift != "" & IsSteady = False
+
+FarthestSpread & LiftLine & RawGroups & SearchAsk -> LearnedLifts
+  LearnedLifts = LiftLine when Length(Text = LiftLine) >= FarthestSpread * 2 + 2
+  LearnedLifts = NextLifts(
+    FarthestSpread
+    & LiftLine
+    & PlanLift = PlanLift(
+        RunOutcome = RunOutcome(
+          RawGroups = SpreadGroups(
+            RawGroups
+            & RowSpread = Quotient(Length(Text = LiftLine) & 2)
+            & SelfOp(SearchAsk)
+          )
+          & RoundLimit = 7
+          & SearchTask = AskedTask(IsLearning = True & LiftLine & Nesting = 2 & SearchAsk)
+        )
+        & SearchTask = AskedTask(IsLearning = True & LiftLine & Nesting = 2 & SearchAsk)
+      )
+    & RawGroups
+    & SearchAsk
+  )
+    when Length(Text = LiftLine) < FarthestSpread * 2 + 2
+
+IsClosing = Bool
+
+IsLearning & LiftLine & Nesting & SearchAsk -> AskedTask
+  AskedTask = SearchTask(
+    BarredOps(SearchAsk)
+    & IsLearning
+    & LiftLine
+    & Nesting
+    & SearchOps = KnownOps(SolvedOps(SearchAsk))
+    & SelfOp(SearchAsk)
+    & TypeFacts(SearchAsk)
+  )
+
+IsSteady = Bool
+LearnedLifts = LiftLine
+
+LiftLine & RawGroups & SearchAsk -> SettledPrograms
+  SettledPrograms = FoundPrograms(
+    RunOutcome = RunOutcome(
+      RawGroups
+      & RoundLimit = 7
+      & SearchTask = AskedTask(IsLearning = True & LiftLine & Nesting = 2 & SearchAsk)
+    )
+    & SearchTask = AskedTask(IsLearning = True & LiftLine & Nesting = 2 & SearchAsk)
+  )
+    when LiftLine != ""
+  SettledPrograms = List() when LiftLine = ""
+
+Nesting & RawGroups & SearchAsk -> SoughtPrograms
+  SoughtPrograms = FoundPrograms(
+    RunOutcome = RunOutcome(
+      RawGroups
+      & RoundLimit = 3
+      & SearchTask = AskedTask(IsLearning = False & LiftLine = "" & Nesting & SearchAsk)
+    )
+    & SearchTask = AskedTask(IsLearning = False & LiftLine = "" & Nesting & SearchAsk)
+  )
+
+NextLifts = LiftLine
+
+RawGroups & RowSpread & SelfOp -> SpreadGroups
+  SpreadGroups = List(
+    RawGroups
+    & (RawGroup -> RawGroup
+        = RawGroup(
+            GroupRows = Filtered(
+              GroupRows(RawGroup)
+              & Test = (GroupRow -> Bool
+                  = (RowSpread(Bays = CarrierSpots(SelfOp) & Text = RowHeights(GroupRow))
+                       = RowSpread)
+                )
+            )
+            & RawPlot(RawGroup)
+          )
+      )
+  )
+
+RawGroups & SearchAsk -> CloserPrograms
+  CloserPrograms = List() when IsClosing(SearchAsk) = False
+  CloserPrograms = SettledPrograms(
+    LiftLine = LearnedLifts(
+      FarthestSpread = FarthestSpread(RawGroups & SelfOp(SearchAsk))
+      & LiftLine = ""
+      & RawGroups
+      & SearchAsk
+    )
+    & RawGroups
+    & SearchAsk
+  )
+    when IsClosing(SearchAsk) = True
+
+RawGroups & SelfOp -> FarthestSpread
+  FarthestSpread = Folded(
+    RawGroups
+    & FarthestSpread = 0
+    & (FarthestSpread & RawGroup -> FarthestSpread
+        = Folded(
+            GroupRows(RawGroup)
+            & FarthestSpread
+            & (FarthestSpread & GroupRow -> FarthestSpread
+                = Maximum(
+                    FarthestSpread
+                    & RowSpread(Bays = CarrierSpots(SelfOp) & Text = RowHeights(GroupRow))
+                  )
+              )
+          )
+      )
+  )
+
+SearchAsk = BarredOps & SelfOp & SolvedOps & TypeFacts
+
+SearchAsk -> IsClosing
+  IsClosing
+    = (SizeGap(TypeFacts(SearchAsk)) >= 0
+         & Length(BarredOps(SearchAsk)) = 0
+         & Length(CarrierSpots(SelfOp(SearchAsk))) = 2)
+
+SettledPrograms = FoundPrograms
+SoughtPrograms = FoundPrograms
+SpreadGroups = RawGroups

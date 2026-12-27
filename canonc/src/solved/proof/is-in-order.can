@@ -1,0 +1,33 @@
+Bay from solved
+
+Bay & Cosmos & PieceWord & ProofTask -> IsAscendingFrom
+  IsAscendingFrom = False when Bay < Length(PieceWord) & IsLeading = False
+  IsAscendingFrom = IsAscendingFrom(Bay = Bay + 1 & Cosmos & PieceWord & ProofTask)
+    when Bay < Length(PieceWord) & IsLeading = True
+  IsAscendingFrom = True when Bay >= Length(PieceWord)
+  IsLeading = (Length(
+     Filtered(
+       Skipped(PieceWord & Bay)
+       & Test = (WordPiece -> Bool
+           = (StoodSide(
+                Cosmos
+                & FarKey = PieceKey(Cosmos & WordPiece)
+                & NearKey = LeadKey
+                & ProofTask
+              ) != "before")
+         )
+     )
+   ) = 0)
+  LeadKey = PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord))
+
+Cosmos & PieceWord & ProofTask -> IsInOrder
+  FullParts = FullWord(Cosmos & PieceWord)
+  IsInOrder
+    = (SortPlace(TypeFacts(ProofTask)) = 0
+         | IsAscendingFrom(Bay = 1 & Cosmos & PieceWord = FullParts & ProofTask) = True)
+
+FullParts = PieceWord
+IsAscendingFrom = Bool
+IsInOrder = Bool
+IsLeading = Bool
+LeadKey = Bay

@@ -1,0 +1,15 @@
+Bay from solved
+
+Bay & Text & WantedCode -> ClearBay
+  ClearBay = Bay when Bay > Length(Text) | SignCode(Bay & Text) != Int(WantedCode)
+  ClearBay = ClearBay(Bay = Bay + 1 & Text & WantedCode)
+    when Bay <= Length(Text) & SignCode(Bay & Text) = Int(WantedCode)
+
+Bay & Text & WantedCode -> SignBay
+  SignBay = Bay when Bay > Length(Text) | SignCode(Bay & Text) = Int(WantedCode)
+  SignBay = SignBay(Bay = Bay + 1 & Text & WantedCode)
+    when Bay <= Length(Text) & SignCode(Bay & Text) != Int(WantedCode)
+
+ClearBay = Bay
+SignBay = Bay
+WantedCode = Int

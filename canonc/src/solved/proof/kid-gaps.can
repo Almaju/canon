@@ -1,0 +1,51 @@
+SizeGap from solved.orchard
+
+Cosmos & KidGaps -> GappedCosmoses
+  GappedCosmoses = Folded(
+    KidGaps
+    & GappedCosmoses = List(Cosmos)
+    & (GappedCosmoses & LinearSize -> GappedCosmoses
+        = StillCosmoses(Cosmoses = GappedCosmoses & LinearSize)
+      )
+  )
+
+Figments & LinearSize & SizeGap -> SizeGaps
+  LowSize = LinearSize
+  SizeGaps = Filtered(
+    List(
+      Figments
+      & (Figment -> LinearSize
+          = RaisedSize(
+              LinearSize = BlendedSize(AddedSize = LowSize & LinearSize = LinearSize(Figment) & TermLoad = 0 - 1)
+              & SizeOffset = SizeGap
+            )
+        )
+    )
+    & Test = (LinearSize -> Bool = Length(SizeTerms(LinearSize)) != 0)
+  )
+
+Figments & SizeGap -> KidGaps
+  KidGaps = Folded(
+    Figments
+    & KidGaps = List(LinearSize)()
+    & (Figment & KidGaps -> KidGaps
+        = KidGaps then SizeGaps(Figments & LinearSize = LinearSize(Figment) & SizeGap)
+      )
+  )
+    when SizeGap >= 0
+  KidGaps = List() when SizeGap < 0
+
+Figments -> NodeSum
+  NodeSum = Folded(
+    Figments
+    & NodeSum = LinearSize(SizeOffset = 1)
+    & (Figment & NodeSum -> NodeSum
+        = BlendedSize(AddedSize = NodeSize(Figment) & LinearSize = NodeSum & TermLoad = 1)
+      )
+  )
+
+GappedCosmoses = Cosmoses
+KidGaps = LinearSizes
+LowSize = LinearSize
+NodeSum = LinearSize
+SizeGaps = LinearSizes

@@ -1,0 +1,179 @@
+Arrow & Body & Bound & Factors & Inputs & Item & Items & Named & Parameter & Parameters & Shape & Stem & Type & Typedef & Types from canonc
+Label & Lexicon & Task from solved
+Texts from written
+Title from kinds
+
+Broad = Types
+CarrierType = Type
+
+CarrierView & TypeFacts -> CuttingLemmas
+  Broad = List(CarrierType(TypeFacts))
+  CuttingLemmas
+    = NewLemma(
+          LemmaInputs = List(FullType(Lexicon(TypeFacts) & Title(CarrierView)))
+          & LemmaName = "{Title(CarrierView)}First"
+          & Maxim = Maxim(Text = "first")
+          & TypeFacts
+          & Types = EntryTypes(TypeFacts)
+        )
+        then NewLemma(
+               LemmaInputs = Broad
+               & LemmaName = "{Title(CarrierView)}Rest"
+               & Maxim = Maxim(Text = "rest")
+               & TypeFacts
+               & Types = Broad
+             )
+    when Length(Types(CarrierView)) > 1 & Length(Children(CarrierView)) != Length(Types(CarrierView))
+  CuttingLemmas = List()
+    when Length(Types(CarrierView)) <= 1 | Length(Children(CarrierView)) = Length(Types(CarrierView))
+
+CarrierView & TypeFacts -> FillingLemmas
+  Broad = List(CarrierType(TypeFacts))
+  EntryKnot = Knot(Texts = Calyces(Types = EntryTypes(TypeFacts)))
+  FillingLemmas
+    = NewLemma(
+          LemmaInputs = GivenTypes(Title(CarrierView) & TypeFacts)
+          & LemmaName = "{Title(CarrierView)}Built"
+          & Maxim = WordMaxim(Text = "make" & Wreath = List(Text(Title(CarrierView))))
+          & TypeFacts
+          & Types = Broad
+        )
+        then NewLemma(
+               LemmaInputs = GivenTypes(Title(CarrierView) & TypeFacts)
+               & LemmaName = "{Title(CarrierView)}Balanced"
+               & Maxim = WordMaxim(
+                   Text = "word"
+                   & Wreath = List(Types(CarrierView) & (Type -> Text = SlotName(EntryKnot & Type)))
+                 )
+               & TypeFacts
+               & Types = Broad
+             )
+    when SizeGap(TypeFacts) >= 0 & Length(Children(CarrierView)) > 1
+  FillingLemmas = List() when SizeGap(TypeFacts) < 0 | Length(Children(CarrierView)) <= 1
+
+CarrierView & TypeFacts -> JoiningLemmas
+  JoiningLemmas = List(
+    NewLemma(
+      LemmaInputs = Children(CarrierView)
+      & LemmaName = "{Anchor(TypeFacts)}Joined"
+      & Maxim = WordMaxim(
+          Text = "word"
+          & Wreath = List(Children(CarrierView) & (Type -> Text = Text(Stem(Named(Type)))))
+        )
+      & TypeFacts
+      & Types = List(CarrierType(TypeFacts))
+    )
+  )
+    when Length(Children(CarrierView)) = 2 & Length(Types(CarrierView)) >= 3
+  JoiningLemmas = List() when Length(Children(CarrierView)) != 2 | Length(Types(CarrierView)) < 3
+
+CarrierView -> Children
+  Children = Filtered(Types(CarrierView) & Test = (Type -> Bool = Stem(Named(Type)) != ""))
+
+Children = Types
+CuttingLemmas = Lemmas
+EntryKnot = Knot
+
+EntryKnot & Type -> SlotName
+  SlotName = EntryKnot when Stem(Named(Type)) = ""
+  SlotName = Text(Stem(Named(Type))) when Stem(Named(Type)) != ""
+
+FillingLemmas = Lemmas
+IsNamesake = Bool
+IsSpoken = Bool
+
+Item & LemmaName -> IsSpoken
+  IsSpoken = (Length(
+     Filtered(
+       (Inputs(Arrow) then Type(Arrow) then Types(Type(Arrow)))
+       & Test = (Type -> Bool = Text(Stem(Named(Type))) = LemmaName)
+     )
+   ) != 0)
+    when Item = Arrow
+  IsSpoken = False when Item = (Item without Arrow)
+
+Items & LemmaName -> IsNamesake
+  IsNamesake = (Length(Filtered(Items & Test = (Item -> Bool = IsSpoken(Item & LemmaName) = True))) != 0)
+
+Items & Lemmas -> SpokenTypedefs
+  SpokenTypedefs = List(
+    Filtered(
+      Lemmas
+      & Test = (Lemma -> Bool = IsNamesake(Items & LemmaName = Text(LemmaTitle(Lemma))) = True)
+    )
+    & (Lemma -> Item = Item(Typedef(Lemma)))
+  )
+
+JoiningLemmas = Lemmas
+Lemma = Behest & Typedef
+
+Lemma -> LemmaTitle
+  LemmaTitle = Stem(Named(Type(Typedef(Lemma))))
+
+LemmaFacts = TypeFacts
+LemmaInputs = Types
+
+LemmaInputs & LemmaName & Maxim & TypeFacts & Types -> NewLemma
+  NewLemma = Lemma(
+    Behest = Behest(
+      Maxim
+      & Task = Task(
+          Arrow = Arrow(
+            Body = List()
+            & Inputs = LemmaInputs
+            & Parameters = List(
+                Types(Type = CarrierType(TypeFacts))
+                & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type)))
+              )
+            & Type = LemmaType(LemmaName & TypeFacts)
+          )
+          & Label = LemmaName
+        )
+    )
+    & Typedef = Typedef(Shape = Factors(Types) & Type = LemmaType(LemmaName & TypeFacts))
+  )
+
+LemmaName = Text
+
+LemmaName & TypeFacts -> LemmaType
+  LemmaType = Type(CarrierType(TypeFacts) & Named = LemmaName)
+
+LemmaTitle = Title
+LemmaType = Type
+Lemmas = List(Lemma)
+
+Lemmas & TypeFacts -> LemmaFacts
+  LemmaFacts = TypeFacts(
+    TypeFacts
+    & Lexicon = Folded(
+        Lemmas
+        & Lexicon(TypeFacts)
+        & (Lemma & Lexicon -> Lexicon
+            = Inserted(Key = Text(LemmaTitle(Lemma)) & Map = Lexicon & Value = Item(Typedef(Lemma)))
+          )
+      )
+  )
+
+NewLemma = Lemma
+SlotName = Text
+SpokenTypedefs = Items
+
+Text & Wreath -> WordMaxim
+  WordMaxim = Maxim(Maxim(Text) & Appraisal = Appraisal(Genre = "list" & Wreath))
+
+TypeFacts -> CarrierType
+  CarrierType = FullType(Lexicon(TypeFacts) & Title = Anchor(TypeFacts))
+
+TypeFacts -> Lemmas
+  Lemmas = Folded(
+    CarrierViews(TypeFacts)
+    & Lemmas = List(Lemma)()
+    & (CarrierView & Lemmas -> Lemmas
+        = Lemmas
+            then FillingLemmas(CarrierView & TypeFacts)
+            then JoiningLemmas(CarrierView & TypeFacts)
+            then CuttingLemmas(CarrierView & TypeFacts)
+      )
+  )
+
+WordMaxim = Maxim

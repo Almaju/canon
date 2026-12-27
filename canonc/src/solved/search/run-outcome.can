@@ -1,0 +1,140 @@
+Bay & Bays & Intake & Lead from solved
+FieldTypes & VariantSlots from solved.orchard
+Title from kinds
+Types from canonc
+Worded from core
+
+AdmittedGroup = RawGroup
+AdmittedGroups = RawGroups
+AdmittedSeed = ScopeSeed
+
+Bay & FieldTally & RawGroup -> AdmittedGroup
+  AdmittedGroup = RawGroup(
+    GroupRows = List(
+      GroupRows(RawGroup)
+      & (GroupRow -> GroupRow
+          = GroupRow(
+              Origin(GroupRow)
+              & RowHeights = "{RowHeights(GroupRow)}{
+                  Substring(Text = RowHeights(GroupRow) & From = Bay * 2 - 1 & To = Bay * 2)
+                }{SignText(Bay = FieldTally & Text = "((")}"
+            )
+        )
+    )
+    & RawPlot = WidenedPlot(
+        NewWords = (PlaceWord(Bay & RawPlot(RawGroup))
+           then FieldWordRow(FieldTally & SymbolWord = PlaceWord(Bay & RawPlot(RawGroup))))
+        & RawPlot(RawGroup)
+      )
+  )
+
+Bay & RawGroups & SearchTask -> AdmittedGroups
+  AdmittedGroups = CutGroups(
+    CutShape(
+      AskedPlace = Bay
+      & Title = InputStem(Bay & Task(SelfOp(SearchTask)))
+      & TypeFacts(SearchTask)
+    )
+    & ItemSpan = Length(EntryTypes(TypeFacts(SearchTask))) + 1
+    & Origin = 1
+    & RawGroups
+    & TypeFacts(SearchTask)
+  )
+    when Length(VariantSlots(Title = InputStem(Bay & Task(SelfOp(SearchTask))) & TypeFacts(SearchTask)))
+      != 0
+  AdmittedGroups = List(
+    RawGroups
+    & (RawGroup -> RawGroup
+        = AdmittedGroup(
+            Bay
+            & FieldTally = Length(
+                FieldTypes(
+                  Lexicon(TypeFacts(SearchTask))
+                  & Title = InputStem(Bay & Task(SelfOp(SearchTask)))
+                )
+              )
+            & RawGroup
+          )
+      )
+  )
+    when Length(VariantSlots(Title = InputStem(Bay & Task(SelfOp(SearchTask))) & TypeFacts(SearchTask)))
+      = 0
+
+Bay & ScopeSeed & SearchTask -> AdmittedSeed
+  AdmittedSeed = ScopeSeed(
+    DepthCount(ScopeSeed)
+    & OpenedSpots(ScopeSeed)
+    & RawGroups = AdmittedGroups(Bay & RawGroups(ScopeSeed) & SearchTask)
+    & ScopeVars = RevealedVars(
+        Expr = Worded(Title = InputStem(Bay & Task(SelfOp(SearchTask))))
+        & PartKind = "no"
+        & ScopeVars(ScopeSeed)
+        & Type = Lead(Types = Skipped(Intake(Task(SelfOp(SearchTask))) & Bay - 1))
+        & TypeFacts(SearchTask)
+      )
+  )
+
+DepthLeft & RoundLimit & RowMask & SearchState & SearchTask -> RoundOutcome
+  RoundOutcome = NextOutcome(
+    DepthLeft
+    & RoundLimit
+    & RowMask
+    & SearchStep = DecidedStep(DepthLeft & RowMask & ScopeSpot = 1 & SearchState & SearchTask)
+    & SearchTask
+  )
+    when DepthLeft <= RoundLimit
+  RoundOutcome = RunOutcome(Ratings = List() & SearchState) when DepthLeft > RoundLimit
+
+DepthLeft & RoundLimit & RowMask & SearchStep & SearchTask -> NextOutcome
+  NextOutcome = RoundOutcome(
+    DepthLeft = DepthLeft + 1
+    & RoundLimit
+    & RowMask
+    & SearchState(SearchStep)
+    & SearchTask
+  )
+    when Length(Ratings(SearchStep)) = 0
+  NextOutcome = RunOutcome(Ratings(SearchStep) & SearchState(SearchStep))
+    when Length(Ratings(SearchStep)) != 0
+
+FieldTally & SymbolWord -> FieldWordRow
+  FieldWordRow = List(Bays(Bay = FieldTally) & (Bay -> SymbolWord = FieldWord(Bay & SymbolWord)))
+
+FieldWordRow = List(SymbolWord)
+GroupTally = Int
+NextOutcome = RunOutcome
+
+OpeningGroups & SearchTask -> StartSeed
+  StartSeed = Folded(
+    Bays(Bay = Length(Intake(Task(SelfOp(SearchTask)))))
+    & StartSeed = ScopeSeed(
+        DepthCount = 0
+        & OpenedSpots = List()
+        & RawGroups = OpeningGroups
+        & ScopeVars = List()
+      )
+    & (Bay & StartSeed -> StartSeed = AdmittedSeed(Bay & ScopeSeed = StartSeed & SearchTask))
+  )
+
+RawGroups & RoundLimit & SearchTask -> RunOutcome
+  RunOutcome = RoundOutcome(
+    DepthLeft = 0
+    & RoundLimit
+    & RowMask = SignText(Bay = GroupTally(SearchScope) & Text = "1")
+    & SearchState(SearchScope)
+    & SearchTask
+  )
+  SearchScope = SearchScope(ScopeSeed = StartSeed(OpeningGroups = RawGroups & SearchTask) & SearchTask)
+
+RoundLimit = Int
+RoundOutcome = RunOutcome
+RunOutcome = Ratings & SearchState
+
+SearchScope -> GroupTally
+  GroupTally = Folded(
+    RowGroups(SearchScope)
+    & GroupTally = 0
+    & (GroupTally & RowGroup -> GroupTally = GroupTally + Length(GroupRows(RowGroup)))
+  )
+
+StartSeed = ScopeSeed

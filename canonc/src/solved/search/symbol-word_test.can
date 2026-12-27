@@ -1,0 +1,8 @@
+SymbolWord(ItemSpan = 2 & LeftWord = "!(" & RightWord = "!+") = "!(!+"
+SymbolWord(ItemSpan = 2 & LeftWord = "!)" & RightWord = "") = "!)"
+SymbolWord(ItemSpan = 2 & LeftWord = "!)" & RightWord = "#)") = "!)#)"
+SymbolWord(ItemSpan = 2 & LeftWord = "!+!*" & RightWord = "#*!.") = "!+!(!."
+SymbolWord(ItemSpan = 2 & LeftWord = "!+#)" & RightWord = "!)!.") = "!+!(!."
+SymbolWord(ItemSpan = 2 & LeftWord = "" & RightWord = "!+") = "!+"
+SymbolWord(ItemSpan = 3 & LeftWord = "!**" & RightWord = "#*)") = "!**#*)"
+SymbolWord(ItemSpan = 3 & LeftWord = "!**" & RightWord = "#**") = "!(("

@@ -1,0 +1,51 @@
+Bay & Bays from solved
+
+AtomBay = Bay
+
+Bay & PieceWords -> NthWord
+  NthWord = List() when At(PieceWords & Bay) = Nothing
+  NthWord = PieceWord when At(PieceWords & Bay) = PieceWord
+
+Bay & WordPiece -> PieceAtom
+  PieceAtom = 0 when At(Bays(WordPiece) & Bay) = Nothing
+  PieceAtom = AtomBay when At(Bays(WordPiece) & Bay) = AtomBay
+
+Bay & WordPiece -> PieceImage
+  PieceImage = WordPiece when Bay = 0
+  PieceImage = WordPiece(Bays = List(PieceAtom(Bay & WordPiece)) & IsOpenPiece = False & PieceField = 0)
+    when Bay != 0 & IsOpenPiece(WordPiece) = False
+  PieceImage = WordPiece(Bays(WordPiece) & IsOpenPiece = True & PieceField = Bay)
+    when Bay != 0 & IsOpenPiece(WordPiece) = True
+
+Bay -> OpenPiece
+  OpenPiece = WordPiece(Bays = List(Bay) & IsOpenPiece = True & PieceField = 0)
+
+Bays -> SolidPiece
+  SolidPiece = WordPiece(Bays & IsOpenPiece = False & PieceField = 0)
+
+IsOpenPiece = Bool
+NthWord = PieceWord
+OpenPiece = WordPiece
+PieceAtom = Bay
+PieceField = Bay
+PieceImage = WordPiece
+PieceLength = LinearSize
+PieceWord = List(WordPiece)
+
+PieceWord -> WordLength
+  WordLength = Folded(
+    PieceWord
+    & WordLength = LinearSize(SizeOffset = 0)
+    & (WordLength & WordPiece -> WordLength
+        = BlendedSize(AddedSize = PieceLength(WordPiece) & LinearSize = WordLength & TermLoad = 1)
+      )
+  )
+
+PieceWords = List(PieceWord)
+SolidPiece = WordPiece
+WordLength = LinearSize
+WordPiece = Bays & IsOpenPiece & PieceField
+
+WordPiece -> PieceLength
+  PieceLength = LinearSize(Bay = PieceAtom(Bay = 1 & WordPiece)) when IsOpenPiece(WordPiece) = True
+  PieceLength = LinearSize(SizeOffset = 1) when IsOpenPiece(WordPiece) = False

@@ -1,0 +1,19 @@
+Bay & Bundle & Bundles from solved
+GivenTypes & TypeFacts from solved.orchard
+SearchOp & TypeSpot from solved.search
+Title from kinds
+Type & Types from canonc
+
+Figments & SearchOp & Title & TypeFacts -> NamedFigments
+  NamedFigments = List(
+    GivenTypes(Title & TypeFacts)
+    & (Type -> Figment
+        = NthFigment(Bay = TypeSpot(Type & Types = Intake(Task(SearchOp))) & Figments)
+      )
+  )
+
+MadeTitle = Title
+NamedFigments = Figments
+
+SearchOp -> MadeTitle
+  MadeTitle = Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp))))

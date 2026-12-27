@@ -1,0 +1,75 @@
+Bay from solved
+Stair & Stairs from solved.orchard
+
+Bay & ChildBlock & LineSpan & Stair & StairHeight -> ClimbedHeight
+  ClimbedHeight = Maximum(StairHeight & StairRise) when IsPiled(Stair) = False
+  ClimbedHeight = Minimum(StairHeight + StairRise & 86) when IsPiled(Stair) = True
+  StairRise = ChildHeight(Bay = Bay + (Bay(Stair) - 1) * LineSpan & ChildBlock) when Bay(Stair) != 0
+  StairRise = Number(Stair) when Bay(Stair) = 0
+
+Bay & ChildBlock & LineSpan & Stairs -> StairHeight
+  StairHeight = Folded(
+    Stairs
+    & StairHeight = 0
+    & (Stair & StairHeight -> StairHeight
+        = ClimbedHeight(Bay & ChildBlock & LineSpan & Stair & StairHeight)
+      )
+  )
+
+Bay & ChildBlock -> ChildHeight
+  ChildHeight = SignCode(Bay & Text = ChildBlock) - 40
+
+ChildBlock = Text
+
+ChildBlock & ChildCount & LineSpan & RowBay & SizeRule -> StepHeight
+  IsBalanced
+    = (SizeGap(SizeRule) < 0
+         | ChildCount < 2
+         | (ChildCount = 2
+              & SignCode(Bay = RowBay * 2 & Text = ChildBlock)
+                  - SignCode(Bay = RowBay * 2 - 1 + LineSpan & Text = ChildBlock)
+                  <= SizeGap(SizeRule)
+              & SignCode(Bay = RowBay * 2 + LineSpan & Text = ChildBlock)
+                  - SignCode(Bay = RowBay * 2 - 1 & Text = ChildBlock) <= SizeGap(SizeRule))
+         | (ChildCount > 2
+              & HighReach(ChildBlock & ChildCount & LineSpan & RowBay) - LowReach
+                  <= SizeGap(SizeRule)))
+  LowReach = LowReach(ChildBlock & ChildCount & LineSpan & RowBay)
+  StepHeight = "  " when LowReach < 0 | IsBalanced = False
+  StepHeight = "{HeightSign(StairHeight(Bay = RowBay * 2 - 1 & ChildBlock & LineSpan & Stairs(SizeRule)))}{
+    HeightSign(StairHeight(Bay = RowBay * 2 & ChildBlock & LineSpan & Stairs(SizeRule)))
+  }"
+    when LowReach >= 0 & IsBalanced = True
+
+ChildBlock & ChildCount & LineSpan & RowBay -> HighReach
+  HighReach = 0 when ChildCount <= 0
+  HighReach = Maximum(
+    ChildHeight(Bay = RowBay * 2 + (ChildCount - 1) * LineSpan & ChildBlock)
+    & HighReach(ChildBlock & ChildCount = ChildCount - 1 & LineSpan & RowBay)
+  )
+    when ChildCount > 0
+
+ChildBlock & ChildCount & LineSpan & RowBay -> LowReach
+  LowReach = 86 when ChildCount <= 0
+  LowReach = Minimum(
+    ChildHeight(Bay = RowBay * 2 - 1 + (ChildCount - 1) * LineSpan & ChildBlock)
+    & LowReach(ChildBlock & ChildCount = ChildCount - 1 & LineSpan & RowBay)
+  )
+    when ChildCount > 0
+
+ChildCount = Int
+ChildHeight = Int
+ClimbedHeight = Int
+HeightSign = Text
+HighReach = Int
+IsBalanced = Bool
+LineSpan = Int
+LowReach = Int
+RowBay = Int
+StairHeight = Int
+
+StairHeight -> HeightSign
+  HeightSign = Sign(Bay = Minimum(StairHeight & 86))
+
+StairRise = Int
+StepHeight = Text

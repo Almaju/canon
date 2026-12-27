@@ -1,0 +1,36 @@
+Behest & Behests & TypeFacts from solved.orchard
+
+Behests & TypeFacts -> PendingOps
+  PendingOps = Folded(
+    Behests
+    & PendingOps = List(SearchOp)()
+    & (Behest & PendingOps -> PendingOps
+        = SlottedOps(SearchOp = SearchOp(Behest & TypeFacts) & SearchOps = PendingOps)
+      )
+  )
+
+IsHit = Bool
+
+IsHit -> Spotted
+  Spotted = 0 when IsHit = False
+  Spotted = 1 when IsHit = True
+
+NewRank = OpRank
+OpRank = Int
+PendingOps = SearchOps
+
+SearchOp & SearchOps -> SlottedOps
+  NewRank = OpRank(SearchOp)
+  SlottedOps
+    = Filtered(SearchOps & Test = (SearchOp -> Bool = OpRank(SearchOp) <= NewRank))
+        then SearchOp
+        then Filtered(SearchOps & Test = (SearchOp -> Bool = OpRank(SearchOp) > NewRank))
+
+SearchOp -> OpRank
+  OpRank = Spotted(IsHit = (Genre(Maxim(SearchOp)) != "make")) * 100
+    + Spotted(IsHit = IsAsking(SearchOp)) * 10
+    + 9
+    - Length(CarrierSpots(SearchOp))
+
+SlottedOps = SearchOps
+Spotted = Int
