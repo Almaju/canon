@@ -1,0 +1,117 @@
+Bay & Lead & Ranks & Rebuff & Rulebook & Task from solved
+Plain from core
+Stem & Type & Types from canonc
+Title from kinds
+
+Bay & Type & TypeFacts -> IsLikened
+  IsLikened = (TypeToken(
+     Type = Plain(Title = "" & Types = FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type))))
+   ) = TypeToken(Type = Plain(Title = "" & Types = EntryTypes(TypeFacts))))
+    when Bay = 0
+  IsLikened = (TypeToken(Type) = TypeToken(Type = Lead(Types = Skipped(EntryTypes(TypeFacts) & Bay - 1))))
+    when Bay != 0
+
+Behest & TypeFacts -> IsMisplaced
+  IsMisplaced
+    = (Genre(Maxim(Behest)) = "word"
+         & SortPlace(TypeFacts) != 0
+         & Length(Wreath(Appraisal(Maxim(Behest)))) > 1
+         & Length(
+             Filtered(
+               CarrierViews(TypeFacts)
+               & Test = (CarrierView -> Bool
+                   = (IsStanding(Types(CarrierView) & Wreath(Appraisal(Maxim(Behest)))) = True)
+                 )
+             )
+           ) = 0)
+
+Behest & TypeFacts -> LabelledFacts | Rebuff
+  LabelledFacts = Vetted when Vetted(Behest & TypeFacts) = Vetted
+  Rebuff = "{Label(Task(Behest))}: {Rebuff}" when Vetted(Behest & TypeFacts) = Rebuff
+
+Behest & TypeFacts -> Vetted | Rebuff
+  ImageType = Lead(Types = Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest))))))
+  ImageWord = Stem(Named(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest))))))
+  IsUncached = (Length(
+     Filtered(
+       Growths(Maxim(Behest))
+       & Test = (Growth -> Bool
+           = (Contains(
+                Contained = TypeToken(Type(Arrow(Task(Behest))))
+                & List(
+                    FieldTypes(Lexicon(TypeFacts) & Title(Growth))
+                    & (Type -> Text = TypeToken(Type))
+                  )
+              ) = False)
+         )
+     )
+   ) != 0)
+  Rebuff = "a count needs an integer" when Genre(Maxim(Behest)) = "count" & ImageWord != "Int"
+  Rebuff = "a measure must be cached by its type"
+    when Genre(Maxim(Behest)) = "measure" & IsUncached = True
+  Rebuff = "expected a list"
+    when Genre(Maxim(Behest)) = "list"
+      & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest)))))) != 1
+  Rebuff = "the image must match the element type"
+    when Genre(Maxim(Behest)) = "list"
+      & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest)))))) = 1
+      & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts) = False
+  Rebuff = "two measures of one type"
+    when Genre(Maxim(Behest)) = "measure" & IsUncached = False & MeasureName(TypeFacts) != ""
+  Vetted = TypeFacts
+    when Genre(Maxim(Behest)) = (Text without ("count" | "list" | "measure"))
+      | (Genre(Maxim(Behest)) = "count" & ImageWord = "Int")
+      | (Genre(Maxim(Behest)) = "list"
+           & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest))))))
+               = 1
+           & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts) = True)
+  Vetted = TypeFacts(
+    TypeFacts
+    & Growths(Maxim(Behest))
+    & MeasureBase = Bay(Maxim(Behest))
+    & MeasureName = Stem(Named(Type(Arrow(Task(Behest)))))
+  )
+    when Genre(Maxim(Behest)) = "measure" & IsUncached = False & MeasureName(TypeFacts) = ""
+
+Behests & TypeFacts -> Husbanded | Rebuff
+  Husbanded = Husbanded(Behests = Skipped(Behests & 1) & TypeFacts = LabelledFacts(Behest & TypeFacts))
+    when First(Behests) = Behest
+  Husbanded = TypeFacts
+    when First(Behests) = Nothing & (SizeGap(TypeFacts) < 0 | MeasureName(TypeFacts) != "")
+  Rebuff = "a gap needs a measure"
+    when First(Behests) = Nothing & SizeGap(TypeFacts) >= 0 & MeasureName(TypeFacts) = ""
+
+Husbanded = TypeFacts
+ImageType = Type
+ImageWord = Text
+IsLikened = Bool
+IsMisplaced = Bool
+IsSeated = Bool
+IsStanding = Bool
+IsUncached = Bool
+LabelledFacts = TypeFacts
+Misplaced = Behests
+Orchard = Grove & TypeFacts
+
+Ranks & Rulebook & Task -> Orchard | Rebuff
+  Grove = Grove(Ranks & Rulebook & Task)
+  Misplaced = Filtered(Behests(Grove) & Test = (Behest -> Bool = IsMisplaced(Behest & TypeFacts) = True))
+  Orchard = Orchard(Grove & TypeFacts) when First(Misplaced) = Nothing
+  Rebuff = "{Label(Task(Behest))}: the result may be out of order or hold a key twice"
+    when First(Misplaced) = Behest
+  TypeFacts = Husbanded(Behests(Grove) & TypeFacts = TypeFacts(Grove & Lexicon(Rulebook)))
+
+Text & Type -> IsSeated
+  IsSeated
+    = (IsKnot(Text) = True & Stem(Named(Type)) = "")
+        | (IsKnot(Text) = False & Stem(Named(Type)) != "" & Text(Stem(Named(Type))) = Text)
+
+Types & Wreath -> IsStanding
+  IsStanding = False when First(Wreath) = Text & First(Types) = Nothing
+  IsStanding = IsStanding(Types = Skipped(Types & 1) & Wreath = Skipped(Wreath & 1))
+    when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type) = True
+  IsStanding = IsStanding(Types = Skipped(Types & 1) & Wreath)
+    when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type) = False
+  IsStanding = True when First(Wreath) = Nothing
+
+Vetted = TypeFacts

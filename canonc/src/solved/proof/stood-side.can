@@ -1,0 +1,50 @@
+Bay & Bays & Foremost from solved
+SortPlace from solved.orchard
+
+BaseParts = PieceWord
+BaseSide = KeySide
+
+Bay & Cosmos & PieceWord -> KeySpot
+  KeySpot = Foremost(
+    Bays = Filtered(
+      Bays(Bay = Length(PieceWord))
+      & Test = (Bay -> Bool = PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord)) = SoughtKey)
+    )
+  )
+  SoughtKey = Bay
+
+Bay & PieceWord -> NthPiece
+  NthPiece = SolidPiece(Bays = List(Bay)()) when At(PieceWord & Bay) = Nothing
+  NthPiece = WordPiece when At(PieceWord & Bay) = WordPiece
+
+Cosmos & FarKey & NearKey & ProofTask -> BaseSide
+  BaseParts = FullWord(Cosmos & PieceWord = BaseWord(ProofTask))
+  BaseSide = "" when SortPlace(TypeFacts(ProofTask)) = 0 | NearSpot = 0 | FarSpot = 0
+  BaseSide = "after"
+    when SortPlace(TypeFacts(ProofTask)) != 0 & NearSpot != 0 & FarSpot != 0 & NearSpot >= FarSpot
+  BaseSide = "before"
+    when SortPlace(TypeFacts(ProofTask)) != 0 & NearSpot != 0 & FarSpot != 0 & NearSpot < FarSpot
+  FarSpot = KeySpot(Bay = FarKey & Cosmos & PieceWord = BaseParts)
+  NearSpot = KeySpot(Bay = NearKey & Cosmos & PieceWord = BaseParts)
+
+Cosmos & FarKey & NearKey & ProofTask -> StoodSide
+  StoodSide = "equal" when NearKey = FarKey
+  StoodSide = BaseSide(Cosmos & FarKey & NearKey & ProofTask)
+    when NearKey != FarKey & FarKey != QueryAtom(ProofTask) & NearKey != QueryAtom(ProofTask)
+  StoodSide = KeySide(Bay = NearKey & Cosmos) when NearKey != FarKey & FarKey = QueryAtom(ProofTask)
+  StoodSide = TurnedSide(KeySide = KeySide(Bay = FarKey & Cosmos))
+    when NearKey != FarKey & FarKey != QueryAtom(ProofTask) & NearKey = QueryAtom(ProofTask)
+
+FarKey = Bay
+
+KeySide -> TurnedSide
+  TurnedSide = "after" when KeySide = "before"
+  TurnedSide = "before" when KeySide = "after"
+  TurnedSide = KeySide when KeySide = (Text without ("after" | "before"))
+
+KeySpot = Bay
+NearKey = Bay
+NthPiece = WordPiece
+SoughtKey = Bay
+StoodSide = KeySide
+TurnedSide = KeySide

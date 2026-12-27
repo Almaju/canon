@@ -1,0 +1,9 @@
+Bay from solved
+StrandPlace & TypeToken from solved.orchard
+Texts from written
+Type & Types from canonc
+
+Type & Types -> TypeSpot
+  TypeSpot = StrandPlace(Text = TypeToken(Type) & Texts = List(Types & (Type -> Text = TypeToken(Type))))
+
+TypeSpot = Bay

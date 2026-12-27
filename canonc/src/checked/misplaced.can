@@ -12,7 +12,11 @@ Arrow & IsHanding & Place & Registry & Steps -> Misplaced
                & Message = "repetition inputs (`T^N`) are supported in top-level constructors, not lambdas"
                & Place
              )
-        then Strangers(Letters = List(Text)() & Registry & Sites = Heads(Arrow & Place))
+        then Strangers(
+               Letters = List(Text)()
+               & Registry
+               & Sites = Heads(Arrow & Place & Type(Arrow))
+             )
 
 IsHanding & Registry & Spot -> Misplaced
   Misplaced = List(Fault)()

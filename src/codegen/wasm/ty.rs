@@ -188,52 +188,60 @@ pub(super) fn type_expr_val_types(
     ty: &TypeExpr,
     type_defs: &HashMap<String, TypeExpr>,
 ) -> Vec<ValType> {
+    val_types_within(ty, type_defs, &mut Vec::new())
+}
+
+/// Resolves a named type to its WASM stack types, walking through any
+/// user-defined aliases.
+pub(super) fn resolve_name_val_types(
+    name: &str,
+    type_defs: &HashMap<String, TypeExpr>,
+) -> Vec<ValType> {
+    name_val_types_within(name, type_defs, &mut Vec::new())
+}
+
+/// The stack types of `ty`, met inside the types `holders`.
+fn val_types_within<'t>(
+    ty: &'t TypeExpr,
+    type_defs: &'t HashMap<String, TypeExpr>,
+    holders: &mut Vec<&'t str>,
+) -> Vec<ValType> {
     match ty {
-        TypeExpr::Named { name, .. } => resolve_name_val_types(name, type_defs),
-        TypeExpr::Product { fields, .. } => {
-            let mut out = Vec::new();
-            for f in fields {
-                out.extend(type_expr_val_types(f, type_defs));
-            }
-            out
-        }
+        TypeExpr::Named { name, .. } => name_val_types_within(name, type_defs, holders),
+        TypeExpr::Product { fields, .. } => fields
+            .iter()
+            .flat_map(|f| val_types_within(f, type_defs, holders))
+            .collect(),
         // Unions, functions, etc. are not currently supported in extern
         // signatures — fall back to an i32 placeholder.
         _ => vec![ValType::I32],
     }
 }
 
-/// Resolves a named type to its WASM stack types, walking through any
-/// user-defined aliases. Bounded depth keeps us safe against cycles.
-pub(super) fn resolve_name_val_types(
-    name: &str,
-    type_defs: &HashMap<String, TypeExpr>,
+fn name_val_types_within<'t>(
+    name: &'t str,
+    type_defs: &'t HashMap<String, TypeExpr>,
+    holders: &mut Vec<&'t str>,
 ) -> Vec<ValType> {
-    fn go(name: &str, type_defs: &HashMap<String, TypeExpr>, depth: u32) -> Vec<ValType> {
-        if depth > 20 {
-            return vec![ValType::I32];
-        }
-        match name {
-            "Int" => vec![ValType::I64],
-            "Float" => vec![ValType::F64],
-            "Bool" => vec![ValType::I32],
-            "Unit" | "Never" => vec![],
-            // Prelude String-aliases (see `resolve_repr_depth`): known
-            // without the stdlib module being loaded.
-            "String" | "Html" | "Json" | "List" => vec![ValType::I32, ValType::I32],
-            _ => {
-                if let Some(body) = type_defs.get(name) {
-                    return match body {
-                        TypeExpr::Named { name: alias, .. } => go(alias, type_defs, depth + 1),
-                        other => type_expr_val_types(other, type_defs),
-                    };
-                }
-                // Unknown user type — default to an i32 handle.
-                vec![ValType::I32]
+    match name {
+        "Int" => vec![ValType::I64],
+        "Float" => vec![ValType::F64],
+        "Bool" => vec![ValType::I32],
+        "Unit" | "Never" => vec![],
+        // Prelude String-aliases (see `resolve_repr_depth`): known
+        // without the stdlib module being loaded.
+        "String" | "Html" | "Json" | "List" => vec![ValType::I32, ValType::I32],
+        // Unknown, or a type that holds itself: an i32 handle.
+        _ => match type_defs.get(name) {
+            Some(body) if !holders.contains(&name) => {
+                holders.push(name);
+                let types = val_types_within(body, type_defs, holders);
+                holders.pop();
+                types
             }
-        }
+            _ => vec![ValType::I32],
+        },
     }
-    go(name, type_defs, 0)
 }
 
 /// What a compiled expression leaves on the WASM stack.

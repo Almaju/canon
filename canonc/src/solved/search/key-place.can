@@ -1,0 +1,43 @@
+Bay from solved
+
+Bay & ItemSpan & KeyCode & Plot & SymbolWord -> OrderedPlace
+  ItemRank = LetterRank(LetterRanks(RawPlot(Plot)) & SignCode(Bay = Bay + 1 & Text = SymbolWord))
+  KeyRank = LetterRank(LetterRanks(RawPlot(Plot)) & SignCode = KeyCode)
+  OrderedPlace = HitPlace(Bay & SymbolWord) when Bay <= Length(SymbolWord) & ItemRank = KeyRank
+  OrderedPlace = KeyPlace(Bay & Fortune = "miss")
+    when Bay <= Length(SymbolWord) & ItemRank > KeyRank
+  OrderedPlace = KeyPlace(Bay & Fortune = "miss") when Bay > Length(SymbolWord)
+  OrderedPlace = OrderedPlace(Bay = Bay + ItemSpan & ItemSpan & KeyCode & Plot & SymbolWord)
+    when Bay <= Length(SymbolWord) & ItemRank < KeyRank
+
+Bay & ItemSpan & Plot & SymbolWord -> PlainPlace
+  LetterSame = Substring(Text = LetterSames(RawPlot(Plot)) & From = SameBay & To = SameBay)
+  PlainPlace = HitPlace(Bay & SymbolWord) when Bay <= Length(SymbolWord) & LetterSame = "y"
+  PlainPlace = KeyPlace(Bay & Fortune = "lost") when Bay <= Length(SymbolWord) & LetterSame = "a"
+  PlainPlace = KeyPlace(Bay & Fortune = "miss") when Bay > Length(SymbolWord)
+  PlainPlace = PlainPlace(Bay = Bay + ItemSpan & ItemSpan & Plot & SymbolWord)
+    when Bay <= Length(SymbolWord) & LetterSame = (Text without ("a" | "y"))
+  SameBay = Quotient(SignCode(Bay = Bay + 1 & Text = SymbolWord) - 40 & 3) + 1
+
+Bay & SymbolWord -> HitPlace
+  HitPlace = KeyPlace(Bay & Fortune = "hit") when SignCode(Bay & Text = SymbolWord) = 35
+  HitPlace = KeyPlace(Bay & Fortune = "lost") when SignCode(Bay & Text = SymbolWord) != 35
+
+Fortune = Text
+HitPlace = KeyPlace
+IsSorting = Bool
+
+IsSorting & ItemSpan & KeyCode & Plot & SymbolWord -> KeyPlace
+  KeyPlace = KeyPlace(Bay = 1 & Fortune = "lost")
+    when IsSorting = False & KeyCode != SearchCode(RawPlot(Plot))
+  KeyPlace = OrderedPlace(Bay = 1 & ItemSpan & KeyCode & Plot & SymbolWord) when IsSorting = True
+  KeyPlace = PlainPlace(Bay = 1 & ItemSpan & Plot & SymbolWord)
+    when IsSorting = False & KeyCode = SearchCode(RawPlot(Plot))
+
+KeyCode = SignCode
+KeyPlace = Bay & Fortune
+KeyRank = LetterRank
+LetterSame = Text
+OrderedPlace = KeyPlace
+PlainPlace = KeyPlace
+SameBay = Bay

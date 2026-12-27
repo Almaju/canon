@@ -1,0 +1,15 @@
+Bay & Bundle & Bundles from solved
+Genre & TypeFacts from solved.orchard
+Title from kinds
+Types from canonc
+
+OpSize = SizeRule
+
+SearchOp & TypeFacts -> OpSize
+  OpSize = SizeRule(Genre = "word") when Genre(Maxim(SearchOp)) != "make"
+  OpSize = StepRule(
+    Title = Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp))))
+    & TypeFacts
+    & Types = Intake(Task(SearchOp))
+  )
+    when Genre(Maxim(SearchOp)) = "make"

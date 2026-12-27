@@ -1,0 +1,25 @@
+Bay from solved
+
+Bay & ItemSpan & KeyShift & LeastRank & LetterRanks & SymbolWord -> IsOrdered
+  IsOrdered = False when Bay <= Length(SymbolWord) & ItemRank <= LeastRank
+  IsOrdered = IsOrdered(
+    Bay = Bay + ItemSpan
+    & ItemSpan
+    & KeyShift
+    & LeastRank = ItemRank
+    & LetterRanks
+    & SymbolWord
+  )
+    when Bay <= Length(SymbolWord) & ItemRank > LeastRank
+  IsOrdered = True when Bay > Length(SymbolWord)
+  ItemRank = LetterRank(LetterRanks & SignCode = SignCode(Bay = Bay + KeyShift & Text = SymbolWord))
+
+IsOrdered = Bool
+ItemRank = LetterRank
+KeyShift = Int
+LeastRank = LetterRank
+LetterRank = Int
+LetterRanks = Text
+
+LetterRanks & SignCode -> LetterRank
+  LetterRank = SignCode(Bay = Quotient(SignCode - 40 & 3) + 1 & Text = LetterRanks)

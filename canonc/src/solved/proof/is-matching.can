@@ -1,0 +1,13 @@
+Cosmos & Figment & GoalFigment -> IsMatching
+  IsMatching
+    = (Genre(Figment) = Genre(Figment = GoalFigment)
+         & FullWord(Cosmos & PieceWord(Figment)) = FullWord(Cosmos & PieceWord = PieceWord(Figment = GoalFigment))
+         & (Genre(Figment) != "number"
+              | IsSameSize(
+                  AddedSize = LinearSize(Figment)
+                  & Cosmos
+                  & LinearSize = LinearSize(Figment = GoalFigment)
+                ) = True))
+
+GoalFigment = Figment
+IsMatching = Bool

@@ -1,0 +1,10 @@
+Genre from solved.orchard
+
+BrokenCosmos = Cosmos
+BrokenVision = Vision
+
+Cosmos -> BrokenCosmos
+  BrokenCosmos = Cosmos(Cosmos & IsBroken = True)
+
+Cosmos -> BrokenVision
+  BrokenVision = Vision(Cosmos = BrokenCosmos(Cosmos) & Figment = Figment(Genre = ""))

@@ -1,0 +1,138 @@
+Bay & Bays from solved
+RootToken from solved.orchard
+
+AddedHaul = ShapeHaul
+
+Bay & HeightLine -> IsUnsized
+  IsUnsized = False when Bay <= Length(HeightLine) & SignCode(Bay & Text = HeightLine) != 32
+  IsUnsized = IsUnsized(Bay = Bay + 2 & HeightLine)
+    when Bay <= Length(HeightLine) & SignCode(Bay & Text = HeightLine) = 32
+  IsUnsized = True when Bay > Length(HeightLine)
+
+Bay & KnownLine & NewLine -> IsTighter
+  IsInside
+    = (SignCode(Bay & Text = NewLine) = 32
+         | (SignCode(Bay & Text = KnownLine) != 32
+              & SignCode(Bay & Text = NewLine) <= SignCode(Bay & Text = KnownLine)
+              & SignCode(Bay = Bay + 1 & Text = KnownLine)
+                  <= SignCode(Bay = Bay + 1 & Text = NewLine)))
+  IsTighter = False when Bay <= Length(NewLine) & IsInside = False
+  IsTighter = IsTighter(Bay = Bay + 2 & KnownLine & NewLine)
+    when Bay <= Length(NewLine) & IsInside = True
+  IsTighter = True when Bay > Length(NewLine)
+
+Bay & PlacedTerms -> NthTerm
+  NthTerm = NthTerm(Bay = 1 & PlacedTerms) when At(PlacedTerms & Bay) = Nothing
+  NthTerm = PlacedTerm when At(PlacedTerms & Bay) = PlacedTerm
+
+HeightLine & PlacedTerm & SearchTerm -> IsCovering
+  IsCovering
+    = (Cost(SearchTerm(PlacedTerm)) <= Cost(SearchTerm)
+         & (HeightLine(PlacedTerm) = HeightLine
+              | IsTighter(Bay = 1 & KnownLine = HeightLine(PlacedTerm) & NewLine = HeightLine)
+                  = True))
+
+HeightLine & PlacedTerms & SearchTerm & ShapeMembers -> IsCovered
+  IsCovered = Folded(
+    ShapeMembers
+    & IsCovered = False
+    & (Bay & IsCovered -> IsCovered
+        = (IsCovered = True
+             | IsCovering(HeightLine & PlacedTerm = NthTerm(Bay & PlacedTerms) & SearchTerm) = True)
+      )
+  )
+
+HeightLine & SearchTerm & ShapeHaul -> AddedHaul
+  AddedHaul = ShapeHaul
+    when IsUnsized(Bay = 1 & HeightLine) = True
+      | IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul)) = True
+  AddedHaul = ShapeHaul(
+    PlacedTerms = (PlacedTerms(ShapeHaul) then PlacedTerm(HeightLine & SearchTerm & ShapeSpot(ShapeHaul)))
+    & ShapeMembers = (ShapeMembers(ShapeHaul) then Length(PlacedTerms(ShapeHaul)) + 1)
+    & ShapeSpot(ShapeHaul)
+    & TermShape(ShapeHaul)
+  )
+    when IsUnsized(Bay = 1 & HeightLine) = False
+      & IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul))
+          = False
+
+IsCovered = Bool
+IsCovering = Bool
+IsInside = Bool
+IsTighter = Bool
+IsUnsized = Bool
+IsWanted = Bool
+KnownLine = HeightLine
+NewLine = HeightLine
+NthTerm = PlacedTerm
+PlacedTerm = HeightLine & SearchTerm & ShapeSpot
+PlacedTerms = List(PlacedTerm)
+
+RootToken & ShapeWords & TermTable -> ShapeHaul
+  ShapeHaul = ShapeHaul(
+    PlacedTerms(TermTable)
+    & ShapeMembers = List()
+    & ShapeSpot = Length(TermShapes(TermTable)) + 1
+    & TermShape = WantedShape
+  )
+    when At(TermShapes(TermTable) & ShapeSpot) = Nothing
+  ShapeHaul = ShapeHaul(PlacedTerms(TermTable) & ShapeMembers(TermShape) & ShapeSpot & TermShape)
+    when At(TermShapes(TermTable) & ShapeSpot) = TermShape
+  ShapeSpot = ShapeSpot(TermShapes(TermTable) & WantedShape)
+  WantedShape = TermShape(RootToken & ShapeMembers = List() & ShapeWords)
+
+ShapeHaul = PlacedTerms & ShapeMembers & ShapeSpot & TermShape
+
+ShapeHaul & TermTable -> StoredTable
+  StoredTable = TermTable
+    when Length(ShapeMembers(ShapeHaul)) = Length(ShapeMembers(TermShape(ShapeHaul)))
+  StoredTable = TermTable(
+    PlacedTerms(ShapeHaul)
+    & TermShapes = StoredShapes(
+        ShapeSpot(ShapeHaul)
+        & TermShape = TermShape(TermShape(ShapeHaul) & ShapeMembers(ShapeHaul))
+        & TermShapes(TermTable)
+      )
+  )
+    when Length(ShapeMembers(ShapeHaul)) != Length(ShapeMembers(TermShape(ShapeHaul)))
+
+ShapeMembers = Bays
+ShapeSpot = Bay
+
+ShapeSpot & TermShape & TermShapes -> StoredShapes
+  StoredShapes
+    = Taken(TermShapes & ShapeSpot - 1) then TermShape then Skipped(TermShapes & ShapeSpot)
+    when ShapeSpot <= Length(TermShapes)
+  StoredShapes = TermShapes then TermShape when ShapeSpot > Length(TermShapes)
+
+ShapeTally = Int
+
+ShapeTally & TermShape & WantedShape -> StepTally
+  IsWanted
+    = (RootToken(TermShape) = RootToken(TermShape = WantedShape)
+         & ShapeWords(TermShape) = ShapeWords(TermShape = WantedShape))
+  StepTally = 0 - ShapeTally when ShapeTally >= 0 & IsWanted = True
+  StepTally = ShapeTally + 1 when ShapeTally >= 0 & IsWanted = False
+  StepTally = ShapeTally when ShapeTally < 0
+
+StepTally = Int
+StoredShapes = TermShapes
+StoredTable = TermTable
+TermShape = RootToken & ShapeMembers & ShapeWords
+TermShapes = List(TermShape)
+
+TermShapes & WantedShape -> ShapeSpot
+  ShapeSpot = Maximum(
+    0
+    & 0
+        - Folded(
+            TermShapes
+            & ShapeTally = 1
+            & (ShapeTally & TermShape -> ShapeTally
+                = StepTally(ShapeTally & TermShape & WantedShape)
+              )
+          )
+  )
+
+TermTable = PlacedTerms & TermShapes
+WantedShape = TermShape

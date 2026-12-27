@@ -1,0 +1,75 @@
+Bay & Bays from solved
+Genre from solved.orchard
+
+AtomFigment = Figment
+
+Bay & Figments -> NthFigment
+  NthFigment = Figment when At(Figments & Bay) = Figment
+  NthFigment = Figment(Genre = "") when At(Figments & Bay) = Nothing
+
+Bay -> AtomFigment
+  AtomFigment = Figment(Figment(Genre = "atom") & PieceWord = List(SolidPiece(Bays = List(Bay))))
+
+Bays -> RecordFigment
+  RecordFigment = Figment(Figment(Genre = "record") & PieceWord = List(SolidPiece(Bays)))
+
+Cosmos & PieceWord -> TreeVisions
+  NewNodes = LinearSize(Bay = LastName(Cosmos) + 2)
+  NewSize = LinearSize(Bay = LastName(Cosmos) + 1)
+  TreeVisions = List(
+    MeasuredCosmoses(
+      Cosmos = Cosmos(
+        Cosmos
+        & KnownFacts = (KnownFacts(Cosmos)
+             then RaisedSize(LinearSize = NewSize & SizeOffset = 0 - LeastHeight(Cosmos))
+             then NewNodes)
+        & LastName = LastName(Cosmos) + 2
+        & MetWords = (MetWords(Cosmos) then MetWord(LinearSize = NewSize & PieceWord))
+      )
+      & LinearSize = NewSize
+      & PieceWord
+    )
+    & (Cosmos -> Vision
+        = Vision(
+            Cosmos
+            & Figment = Figment(Genre = "tree" & LinearSize = NewSize & NodeSize = NewNodes & PieceWord)
+          )
+      )
+  )
+
+Figment = Genre & LinearSize & NodeSize & PieceWord
+FigmentWord = PieceWord
+Figments = List(Figment)
+
+Figments -> FigmentWord
+  FigmentWord = Folded(
+    Figments
+    & FigmentWord = List(WordPiece)()
+    & (Figment & FigmentWord -> FigmentWord = FigmentWord then PieceWord(Figment))
+  )
+
+Figments -> KidFigments
+  KidFigments = Filtered(Figments & Test = (Figment -> Bool = Genre(Figment) = "tree"))
+
+Genre -> Figment
+  Figment = Figment(
+    Genre
+    & LinearSize = LinearSize(SizeOffset = 0)
+    & NodeSize = LinearSize(SizeOffset = 0)
+    & PieceWord = List(WordPiece)()
+  )
+
+KidFigments = Figments
+
+LinearSize -> NumberFigment
+  NumberFigment = Figment(Figment(Genre = "number") & LinearSize)
+
+NewNodes = LinearSize
+NewSize = LinearSize
+NodeSize = LinearSize
+NthFigment = Figment
+NumberFigment = Figment
+RecordFigment = Figment
+TreeVisions = Visions
+Vision = Cosmos & Figment
+Visions = List(Vision)

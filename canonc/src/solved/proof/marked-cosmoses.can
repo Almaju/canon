@@ -1,0 +1,93 @@
+Bay from solved
+SortPlace from solved.orchard
+
+Bay & Cosmos & KeySide & ProofTask -> MarkedCosmoses
+  BaseParts = FullWord(Cosmos & PieceWord = BaseWord(ProofTask))
+  MarkSpot = KeySpot(Bay & Cosmos & PieceWord = BaseParts)
+  MarkedCosmoses = List() when MarkSpot = 0
+  MarkedCosmoses = SpreadCosmoses(
+    Bay = 1
+    & Cosmoses = List(Cosmos)
+    & KeySide
+    & MarkSpot
+    & PieceWord = BaseParts
+    & ProofTask
+  )
+    when MarkSpot != 0
+
+Bay & Cosmoses & KeySide & MarkSpot & PieceWord & ProofTask -> SpreadCosmoses
+  SpreadCosmoses = Cosmoses when Bay > Length(PieceWord) | First(Cosmoses) = Nothing
+  SpreadCosmoses = SpreadCosmoses(
+    Bay = Bay + 1
+    & Cosmoses = TaggedCosmoses(
+        Cosmos
+        & KeySide = MarkSide(Bay & KeySide & MarkSpot & ProofTask)
+        & WordPiece = NthPiece(Bay & PieceWord)
+      )
+    & KeySide
+    & MarkSpot
+    & PieceWord
+    & ProofTask
+  )
+    when Bay <= Length(PieceWord) & First(Cosmoses) = Cosmos
+
+Bay & KeySide & MarkSpot & ProofTask -> MarkSide
+  MarkSide = ""
+    when Bay != MarkSpot
+      & ((IsSorting(SelfOp(ProofTask)) = False
+              & (KeySide = (Text without "equal") | SortPlace(TypeFacts(ProofTask)) = 0))
+           | (IsSorting(SelfOp(ProofTask)) = True
+                & Bay < MarkSpot
+                & KeySide = (Text without ("before" | "equal")))
+           | (IsSorting(SelfOp(ProofTask)) = True
+                & Bay > MarkSpot
+                & KeySide = (Text without ("after" | "equal"))))
+  MarkSide = "after"
+    when Bay > MarkSpot & IsSorting(SelfOp(ProofTask)) = True & KeySide = ("after" | "equal")
+  MarkSide = "apart"
+    when Bay != MarkSpot
+      & IsSorting(SelfOp(ProofTask)) = False
+      & KeySide = "equal"
+      & SortPlace(TypeFacts(ProofTask)) != 0
+  MarkSide = "before"
+    when Bay < MarkSpot & IsSorting(SelfOp(ProofTask)) = True & KeySide = ("before" | "equal")
+  MarkSide = KeySide when Bay = MarkSpot
+
+Cosmos & FarKey & KeySide & NearKey & ProofTask -> PlacedCosmoses
+  IsTold = (StoodSide = KeySide | (KeySide = "apart" & StoodSide != "equal"))
+  PlacedCosmoses = List() when StoodSide != "" & IsTold = False
+  PlacedCosmoses = List(BrokenCosmos(Cosmos))
+    when StoodSide = "" & FarKey != QueryAtom(ProofTask) & NearKey != QueryAtom(ProofTask)
+  PlacedCosmoses = List(Cosmos) when StoodSide != "" & IsTold = True
+  PlacedCosmoses = MarkedCosmoses(Bay = FarKey & Cosmos & KeySide = TurnedSide(KeySide) & ProofTask)
+    when StoodSide = "" & FarKey != QueryAtom(ProofTask) & NearKey = QueryAtom(ProofTask)
+  PlacedCosmoses = MarkedCosmoses(Bay = NearKey & Cosmos & KeySide & ProofTask)
+    when StoodSide = "" & FarKey = QueryAtom(ProofTask)
+  StoodSide = StoodSide(Cosmos & FarKey & NearKey & ProofTask)
+
+Cosmos & KeySide & WordPiece -> TaggedCosmoses
+  OldSide = KeySide(Bay = PieceKey(Cosmos & WordPiece) & Cosmos)
+  SidedCosmos = Cosmos(
+    Cosmos
+    & KeySides = Inserted(Key = PieceKey(Cosmos & WordPiece) & Map = KeySides(Cosmos) & Value = Text(KeySide))
+  )
+  TaggedCosmoses = BoundCosmoses(
+    Bay = PieceAtom(Bay = 1 & WordPiece)
+    & Cosmos = SidedCosmos
+    & PieceWord = List(WordPiece)()
+  )
+    when KeySide != "" & OldSide != "" & OldSide != KeySide & IsOpenPiece(WordPiece) = True
+  TaggedCosmoses = List()
+    when KeySide != "" & OldSide != "" & OldSide != KeySide & IsOpenPiece(WordPiece) = False
+  TaggedCosmoses = List(Cosmos) when KeySide = ""
+  TaggedCosmoses = List(SidedCosmos) when KeySide != "" & (OldSide = "" | OldSide = KeySide)
+
+IsTold = Bool
+MarkSide = KeySide
+MarkSpot = Bay
+MarkedCosmoses = Cosmoses
+OldSide = KeySide
+PlacedCosmoses = Cosmoses
+SidedCosmos = Cosmos
+SpreadCosmoses = Cosmoses
+TaggedCosmoses = Cosmoses

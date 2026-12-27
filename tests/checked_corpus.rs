@@ -8,32 +8,57 @@
 //! the fourth declaration, and `4.0` its answer.
 
 use canon::ast::*;
+use canon::bindgen::{generate_from_path, EmittedFile};
 use canon::checker::{capabilities, check_with_entry};
+use canon::codegen::vendored_resolve;
 use canon::error::Span;
+use canon::loader;
 use canon::packed::packed;
-use canon::{loader, syntax::spans::numbered};
+use canon::settled::settled;
+use canon::syntax::{self, spans::numbered};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use wit_parser::Resolve;
 
-/// Each argument is a program, in four files: what it imports, what it
-/// declares, the names of its capabilities, and those of what is an operation.
-const MAIN: &str = r#"Capabilities & Fault & Faults & Imported & Lexicon & Operations & Own & Program & Shelf from checked
+/// Each argument is a program, in six files: what it imports, what it
+/// declares, the names of its capabilities, those of what is an operation,
+/// where each binding is with the function it names, and the project's WIT.
+const MAIN: &str = r#"Capabilities & Fault & Faults & Imported & Lexicon & Mooring & Moorings & Operations & Own & Place & Program & Shelf from checked
 Items from canonc
+Library & Lore & Shape & Texts & Unread from interfaces
 
-Paths = List(Text)
+Bindings = List(Text)
 
-Paths -> Told | IoError
+Bindings -> Moorings
+  Moorings = List(Mooring(Address = Text & Place)) then Moorings(Bindings = Skipped(Bindings & 2))
+    when At(Bindings & 1) = Place & At(Bindings & 2) = Text
+  Moorings = List(Mooring)() when At(Bindings & 1) = Nothing
+  Moorings = List(Mooring)() when At(Bindings & 1) = Place & At(Bindings & 2) = Nothing
+
+Lore & Paths -> Told | IoError | Unread
   Program = Program(
     Capabilities = Split(Separator = " " & Text = Text(Read(File = "{Text}.capabilities")))
     & Imported = Items(Parsed(Source = Text(Read(File = "{Text}.imported"))))
     & Lexicon = Lines(Text(Read(File = "target/tmp/checked_corpus/lexicon")))
+    & Lore = Library(Lore & Texts = Texts(Text(Read(File = "{Text}.interfaces"))))
+    & Moorings = Moorings(Bindings = Split(Separator = " " & Text = Text(Read(File = "{Text}.bindings"))))
     & Operations = Split(Separator = " " & Text = Text(Read(File = "{Text}.operations")))
     & Own = Items(Parsed(Source = Text(Read(File = "{Text}.own"))))
     & Shelf = Lines(Text(Read(File = "src/canon_packages.txt")))
   )
   Told = "" when First(Paths) = Nothing
-  Told = "{Told(Program)}\u0000{Told(Paths = Skipped(Paths & 1))}" when First(Paths) = Text
+  Told = "{Told(Program)}\u0000{Told(Lore & Paths = Skipped(Paths & 1))}" when First(Paths) = Text
+
+Lore & Texts -> Shore | IoError | Unread
+  Shore = Lore when First(Texts) = Nothing
+  Shore = Shore(
+    Lore = Library(Lore & Texts = List(Text(Read(File = "packages/canon/wit/wasi/{Text}.wit"))))
+    & Texts = Skipped(Texts & 1)
+  )
+    when First(Texts) = Text
+
+Paths = List(Text)
 
 Program -> Told
   Told = Folded(
@@ -43,17 +68,20 @@ Program -> Told
   )
 
 Run -> 0 | 1 ! Environment & Output
-  ! new Output = old Output then Told(Paths = Args(Environment))
+  ! new Output = old Output then Told(Lore = Shore & Paths = Args(Environment))
+  Shore = Shore(
+    Lore = Map(Text & Shape)()
+    & Texts = ("cli" then "clocks" then "filesystem" then "http" then "random" then "sockets")
+  )
+
+Shore = Lore
+
+Text -> Texts
+  Texts = List(Text) when Text != ""
+  Texts = List(Text)() when Text = ""
 
 Told = Text
 "#;
-
-/// What is said of a program elsewhere than in `checked`, or not yet there.
-const ELSEWHERE: &[&str] = &[
-    "binding parameters and results beyond",
-    "in its WIT signature",
-    "is not a function of any WIT",
-];
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type
 /// it constructs, or free for an entry.
@@ -341,10 +369,13 @@ impl Places {
     }
 }
 
+#[derive(Clone)]
 struct Program {
     name: String,
     module: Module,
     start: usize,
+    /// The WIT of its project.
+    interfaces: String,
 }
 
 impl Program {
@@ -370,7 +401,84 @@ impl Program {
             name: path.display().to_string(),
             module,
             start,
+            interfaces: String::new(),
         })
+    }
+
+    /// One program for each interface of the WIT at `path`: its bindings, and
+    /// the types they name.
+    fn bound(path: &Path) -> Vec<Program> {
+        let files = generate_from_path(path).unwrap();
+        let folder = |file: &EmittedFile| {
+            let folder = file.relative_path.trim_end_matches("/main.can");
+            let names = folder
+                .split('/')
+                .map(|name| name.split('@').next().unwrap());
+            names.collect::<Vec<_>>().join(".")
+        };
+        let read = |text: &str| settled(syntax::module(text, 0, &|_| vec![]).unwrap());
+        let interfaces = match path.is_dir() {
+            true => String::new(),
+            false => std::fs::read_to_string(path).unwrap(),
+        };
+        let wit = (!interfaces.is_empty()).then(|| {
+            let mut own = Resolve::default();
+            own.push_file(path).unwrap();
+            let mut wit = vendored_resolve().clone();
+            wit.merge(own).unwrap();
+            std::sync::Arc::new(wit)
+        });
+        let mut programs = Vec::new();
+        for file in &files {
+            let mut module = read(&file.content);
+            if file.urn.starts_with("demo:corners") {
+                let by_hand = read(BY_HAND);
+                module.items.extend(by_hand.items);
+            }
+            loader::apply_bindings(&mut module.items, Some(&file.urn));
+            let is_binding = |i: &Item| matches!(i, Item::Function(f) if f.extern_wasm.is_some());
+            if !module.items.iter().any(is_binding) {
+                continue;
+            }
+            let mut wanted: Vec<String> = module.imports.iter().map(|i| i.path.clone()).collect();
+            wanted.extend(
+                files
+                    .iter()
+                    .map(folder)
+                    .filter(|f| f.starts_with(&folder(file))),
+            );
+            let mut seen = BTreeSet::from([folder(file)]);
+            while let Some(path) = wanted.pop() {
+                let Some(file) = files.iter().find(|f| folder(f) == path) else {
+                    continue;
+                };
+                if seen.insert(path) {
+                    let types = read(&file.content);
+                    wanted.extend(types.imports.iter().map(|i| i.path.clone()));
+                    let is_new = |item: &Item| {
+                        matches!(item, Item::TypeDef(t) if !module.items.iter()
+                        .any(|i| matches!(i, Item::TypeDef(own) if own.name.name == t.name.name)))
+                    };
+                    let types: Vec<Item> = types.items.into_iter().filter(is_new).collect();
+                    module.items.extend(types);
+                }
+            }
+            resolve_new_syntax(&mut module);
+            module.imports.clear();
+            module.wit = wit.clone();
+            for item in &mut module.items {
+                if let Item::Function(f) = item {
+                    unified(f);
+                }
+            }
+            programs.push(Program {
+                name: file.urn.clone(),
+                module,
+                start: 0,
+                interfaces: interfaces.clone(),
+            });
+        }
+        programs
     }
 
     /// The program with one thing changed.
@@ -386,7 +494,7 @@ impl Program {
         // Mostly what the program itself declares.
         let from = if below(3) == 0 { 0 } else { start };
         let at = from + below(items.len() - from);
-        let kind = below(10);
+        let kind = below(11);
         match kind {
             0 => {
                 items.insert(at, items[at].clone());
@@ -417,6 +525,19 @@ impl Program {
                 }
             }
             4 => {
+                let wit = self.module.wit.as_deref();
+                let functions = functions(wit.unwrap_or_else(|| vendored_resolve()));
+                if let Item::Function(f) = &mut items[at] {
+                    if let Some(binding) = &mut f.extern_wasm {
+                        match below(4) {
+                            0 => binding.path.pop().map(drop).unwrap(),
+                            1 => binding.is_async ^= true,
+                            _ => binding.path = functions[below(functions.len())].clone(),
+                        }
+                    }
+                }
+            }
+            5 => {
                 let letters = match &items[at] {
                     Item::Function(f) => &f.generic_params,
                     Item::TypeDef(t) => &t.generic_params,
@@ -457,12 +578,19 @@ impl Program {
         for item in items.iter_mut() {
             if let Item::Function(f) = item {
                 answering(f);
+                // Which is how one with no input is packed.
+                let is_nothing =
+                    |ty: &TypeExpr| matches!(ty, TypeExpr::Named { name, .. } if name == "Unit");
+                if matches!(&f.params[..], [p] if is_nothing(&p.ty)) {
+                    f.params.clear();
+                }
             }
         }
         Program {
             name: format!("{} altered ({kind}, {at})", self.name),
             module,
             start,
+            interfaces: self.interfaces.clone(),
         }
     }
 
@@ -495,6 +623,16 @@ impl Program {
             _ => None,
         });
         write("operations", operations.collect::<Vec<_>>().join(" "));
+        write("interfaces", self.interfaces);
+        let bindings = module
+            .items
+            .iter()
+            .enumerate()
+            .filter_map(|(n, item)| match item {
+                Item::Function(f) => Some(format!("{} {}", n + 1, f.extern_wasm.as_ref()?.path)),
+                Item::TypeDef(_) => None,
+            });
+        write("bindings", bindings.collect::<Vec<_>>().join(" "));
         let mut places = Places::default();
         for (n, item) in module.items.iter().enumerate() {
             places.item(item, &(n + 1).to_string());
@@ -502,10 +640,9 @@ impl Program {
         let climbs = canon::checker::try_plan::plan(&mut module.clone());
         let errors = check_with_entry(&module, self.start).into_iter();
         let errors = errors.chain(climbs);
-        let errors = errors.filter_map(|e| {
+        let errors = errors.map(|e| {
             let place = places.0.get(&e.span().piece).cloned().unwrap_or_default();
-            let is_told = !ELSEWHERE.iter().any(|m| e.message().contains(m));
-            is_told.then(|| format!("{place} {}", e.message().replace("(Unit) ->", "() ->")))
+            format!("{place} {}", e.message().replace("(Unit) ->", "() ->"))
         });
         let mut errors: BTreeSet<String> = errors.collect();
         // What a name stands for is not known when it is declared twice.
@@ -514,6 +651,14 @@ impl Program {
         }
         Some((self.name, errors))
     }
+}
+
+/// The functions of `wit`, as a binding names them.
+fn functions(wit: &Resolve) -> Vec<String> {
+    let interfaces = wit.interfaces.iter();
+    let named = interfaces.filter_map(|(id, i)| Some((wit.id_of(id)?, i)));
+    let each = named.flat_map(|(home, i)| i.functions.keys().map(move |f| format!("{home}#{f}")));
+    each.collect()
 }
 
 /// Puts the arms of each dispatch in the order they are packed in.
@@ -569,14 +714,26 @@ fn canonc_finds_the_same_wrong() {
         can_files(&root.join("tests").join(tree), &mut files);
     }
     files.sort();
-    let numbered: Vec<_> = files.iter().enumerate().collect();
+    let wit = |path: &str| Program::bound(&root.join(path));
+    let bound = [
+        "packages/canon/wit/wasi",
+        "packages/canon/sandbox/wit/sandbox.wit",
+        "tests/fixtures/packages/sqlite/wit/sqlite.wit",
+        "tests/fixtures/wit/corners.wit",
+        "tests/fixtures/wit/payloads.wit",
+        "tests/fixtures/wit/resources.wit",
+        "tests/fixtures/wit/widget.wit",
+    ];
+    let bound: Vec<_> = bound.into_iter().flat_map(wit).collect();
+    let programs = files.iter().filter_map(|path| Program::read(path));
+    let programs: Vec<_> = programs.chain(bound).enumerate().collect();
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let (wrong, differing) = std::thread::scope(|scope| {
-        let shares = (0..threads).map(|n| numbered.iter().skip(n).step_by(threads));
+        let shares = (0..threads).map(|n| programs.iter().skip(n).step_by(threads));
         let ran: Vec<_> = shares
             .map(|share| {
                 scope.spawn(|| {
-                    let programs = share.flat_map(|(n, path)| programs(*n, path, &scratch));
+                    let programs = share.flat_map(|(n, program)| altered(*n, program, &scratch));
                     let programs: Vec<_> = programs.collect();
                     let chunks = programs.chunks(25).map(|chunk| compared(&canonc, chunk));
                     chunks.fold((0, String::new()), |a, b| (a.0 + b.0, a.1 + &b.1))
@@ -593,19 +750,22 @@ fn canonc_finds_the_same_wrong() {
 /// A program, where it is written for `canonc`, and what the Rust says of it.
 type Told = (String, PathBuf, BTreeSet<String>);
 
-/// The `n`th program, at `path`, and the same one altered.
-fn programs(n: usize, path: &Path, scratch: &Path) -> Vec<Told> {
-    let Some(program) = Program::read(path) else {
-        return Vec::new();
-    };
+/// The `n`th program, and the same one altered.
+fn altered(n: usize, program: &Program, scratch: &Path) -> Vec<Told> {
     // Its own name: another program added beside it changes nothing here.
-    let name = path.strip_prefix(env!("CARGO_MANIFEST_DIR")).unwrap();
+    let name = program.name.trim_start_matches(env!("CARGO_MANIFEST_DIR"));
     let mix = |seed: u64, byte: &u8| (seed ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
-    let mut seed = (name.to_str().unwrap().as_bytes().iter()).fold(0xcbf2_9ce4_8422_2325, mix);
-    let altered: Vec<_> = (0..ALTERED).map(|_| program.altered(&mut seed)).collect();
-    let programs = std::iter::once(program).chain(altered).enumerate();
+    let mut seed = name.as_bytes().iter().fold(0xcbf2_9ce4_8422_2325, mix);
+    // Nothing but alterations tells the bindings of an interface wrong.
+    let times = if program.start == 0 {
+        10 * ALTERED
+    } else {
+        ALTERED
+    };
+    let altered: Vec<_> = (0..times).map(|_| program.altered(&mut seed)).collect();
+    let programs = std::iter::once(program.clone()).chain(altered).enumerate();
     let told = programs.filter_map(|(nth, program)| {
-        let at = scratch.join(format!("programs/{}", n * (ALTERED + 1) + nth));
+        let at = scratch.join(format!("programs/{n}-{nth}"));
         let (name, told) = program.told(&at)?;
         Some((name, at, told))
     });
@@ -642,6 +802,18 @@ fn compared(canonc: &Path, programs: &[Told]) -> (usize, String) {
     }
     (wrong, differing)
 }
+
+/// Bindings of `corners.wit` that `canon install` does not write yet.
+const BY_HAND: &str = r#"Bool & Door & Int & Text -> Future(Push)
+  "[method]door.push"
+
+Calls = Twice
+
+List(Text) & Name & Text -> Future(Calls)
+  "calls"
+
+Push = Bool
+"#;
 
 /// How many times each program is altered.
 const ALTERED: usize = 4;

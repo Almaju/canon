@@ -1,0 +1,108 @@
+Bay & Bays from solved
+LiftCode & LiftLine from solved.search
+
+BandRow = LiftBands
+
+Bay & Cosmos & FarFigment & LiftLine & NearFigment -> SoleBands
+  FarGap = RaisedSize(
+    LinearSize = BlendedSize(
+      AddedSize = LinearSize(Figment = FarFigment)
+      & LinearSize = LinearSize(Figment = NearFigment)
+      & TermLoad = 0 - 1
+    )
+    & SizeOffset = 1 - Bay
+  )
+  SoleBands = List(
+    SameCosmoses(AddedSize = LinearSize(SizeOffset = 0) & Cosmos & LinearSize = FarGap)
+    & (Cosmos -> LiftBand
+        = LiftBand(
+            Cosmos
+            & HighLift = LiftCode(Bay = Bay * 2 & LiftLine)
+            & LinearSize = LinearSize(Figment = NearFigment)
+            & LowLift = LiftCode(Bay = Bay * 2 - 1 & LiftLine)
+          )
+      )
+  )
+    when Bay * 2 != Length(Text = LiftLine)
+  SoleBands = List(
+    SuchCosmoses(Cosmos & LinearSize = FarGap)
+    & (Cosmos -> LiftBand
+        = LiftBand(
+            Cosmos
+            & HighLift = LiftCode(Bay = Bay * 2 & LiftLine)
+            & LinearSize = LinearSize(Figment = NearFigment)
+            & LowLift = LiftCode(Bay = Bay * 2 - 1 & LiftLine)
+          )
+      )
+  )
+    when Bay * 2 = Length(Text = LiftLine)
+
+Bay & Cosmos & Figments & LiftLine -> BandRow
+  BandRow
+    = SoleBands(
+          Bay
+          & Cosmos
+          & FarFigment = NthFigment(Bay = 2 & Figments)
+          & LiftLine
+          & NearFigment = NthFigment(Bay = 1 & Figments)
+        )
+        then SoleBands(
+               Bay
+               & Cosmos
+               & FarFigment = NthFigment(Bay = 1 & Figments)
+               & LiftLine
+               & NearFigment = NthFigment(Bay = 2 & Figments)
+             )
+
+Cosmos & Figment & Figments & LiftLine -> IsRaised
+  IsRaised = (Length(
+     Filtered(
+       LiftBands(Cosmos & Figments & LiftLine)
+       & Test = (LiftBand -> Bool
+           = (IsProvable(
+                  Cosmos(LiftBand)
+                  & LinearSize = FloorSize(LiftBand & LinearSize(Figment))
+                ) = False
+                | IsProvable(
+                    Cosmos(LiftBand)
+                    & LinearSize = RoofSize(LiftBand & LinearSize(Figment))
+                  ) = False)
+         )
+     )
+   ) = 0)
+
+Cosmos & Figments & LiftLine -> LiftBands
+  LiftBands = Folded(
+    Bays(Bay = Quotient(Length(Text = LiftLine) & 2))
+    & LiftBands = List(LiftBand)()
+    & (Bay & LiftBands -> LiftBands
+        = LiftBands then BandRow(Bay & Cosmos & Figments = KidFigments(Figments) & LiftLine)
+      )
+  )
+    when LiftLine != "" & Length(KidFigments(Figments)) = 2
+  LiftBands = List() when LiftLine = "" | Length(KidFigments(Figments)) != 2
+
+FarFigment = Figment
+FarGap = LinearSize
+FloorSize = LinearSize
+HighLift = Int
+IsRaised = Bool
+LiftBand = Cosmos & HighLift & LinearSize & LowLift
+
+LiftBand & LinearSize -> FloorSize
+  FloorSize = RaisedSize(
+    LinearSize = BlendedSize(AddedSize = LinearSize(LiftBand) & LinearSize & TermLoad = 0 - 1)
+    & SizeOffset = 0 - LowLift(LiftBand)
+  )
+
+LiftBand & LinearSize -> RoofSize
+  RoofSize = RaisedSize(
+    LinearSize = BlendedSize(AddedSize = LinearSize & LinearSize = LinearSize(LiftBand) & TermLoad = 0 - 1)
+    & SizeOffset = HighLift(LiftBand)
+  )
+
+LiftBands = List(LiftBand)
+LowLift = Int
+NearFigment = Figment
+RoofSize = LinearSize
+SoleBands = LiftBands

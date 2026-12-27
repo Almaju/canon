@@ -1,0 +1,14 @@
+Bay from solved
+
+Bay & Text -> SignText
+  SignText = "" when Bay <= 0
+  SignText = "{Text}{SignText(Bay = Bay - 1 & Text)}" when Bay > 0 & Remainder(Bay & 2) != 0
+  SignText = Twofold(Text = SignText(Bay = Quotient(Bay & 2) & Text))
+    when Bay > 0 & Remainder(Bay & 2) = 0
+
+SignText = Text
+
+Text -> Twofold
+  Twofold = "{Text}{Text}"
+
+Twofold = Text

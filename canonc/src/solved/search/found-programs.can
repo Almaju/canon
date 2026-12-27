@@ -1,0 +1,83 @@
+Arrow & Body & Inputs & Item & Items & Types from canonc
+Task from solved
+Title from kinds
+Worded from core
+
+EmittedBody & Task -> EmittedItem
+  EmittedItem = Item(Arrow = Arrow(Arrow(Task) & Body = List(Expr(EmittedBody)) & Inputs = Types(EmittedBody)))
+    when Length(Types(EmittedBody)) != 0
+  EmittedItem = Item(Arrow = Arrow(Arrow(Task) & Body = List(Expr(EmittedBody))))
+    when Length(Types(EmittedBody)) = 0
+
+EmittedItem = Item
+
+EmittedStep & SearchPlan & SearchTask -> WrittenPrograms
+  WrittenPrograms = List(
+    FoundProgram(
+      Items = List(
+        WrittenBodies(
+          EmittedBodies(EmittedStep)
+          & Expr = Expr(KnownName(EmittedStep))
+          & SlotSpot = 1
+        )
+        & (EmittedBody -> Item = EmittedItem(EmittedBody & Task(SelfOp(SearchTask))))
+      )
+      & LiftLine = TrimmedLifts(LiftLine(SearchTask))
+      & SearchPlan
+    )
+  )
+    when IsShown(KnownName(EmittedStep)) = True
+  WrittenPrograms = List() when IsShown(KnownName(EmittedStep)) = False
+
+FoundProgram = Items & LiftLine & SearchPlan
+FoundPrograms = List(FoundProgram)
+
+LiftLine -> TrimmedLifts
+  TrimmedLifts = LiftLine
+    when Length(Text = LiftLine) < 4
+      | Substring(
+          Text = LiftLine
+          & From = Length(Text = LiftLine) - 1
+          & To = Length(Text = LiftLine)
+        )
+          != Substring(
+               Text = LiftLine
+               & From = Length(Text = LiftLine) - 3
+               & To = Length(Text = LiftLine) - 2
+             )
+  TrimmedLifts = TrimmedLifts(LiftLine = Substring(Text = LiftLine & From = 1 & To = Length(Text = LiftLine) - 2))
+    when Length(Text = LiftLine) >= 4
+      & Substring(
+          Text = LiftLine
+          & From = Length(Text = LiftLine) - 1
+          & To = Length(Text = LiftLine)
+        ) = Substring(
+          Text = LiftLine
+          & From = Length(Text = LiftLine) - 3
+          & To = Length(Text = LiftLine) - 2
+        )
+
+RunOutcome & SearchTask -> FoundPrograms
+  EmittedStep = EmittedStep(
+    EmitRound(SearchState(RunOutcome) & SearchTask)
+    & EmittedBodies = List(
+        EmittedBody(
+          Expr = Worded(Title = "")
+          & IsShown = False
+          & Types = Intake(Task(SelfOp(SearchTask)))
+        )
+      )
+    & KnownNames = List(
+        SpotVars(ScopeSpot = 1 & SearchScopes(SearchState(RunOutcome)))
+        & (ScopeVar -> KnownName = KnownName(Expr(ScopeVar) & IsShown = True))
+      )
+    & ScopeSpot = 1
+    & SearchPlan(Rating)
+  )
+    when First(Ratings(RunOutcome)) = Rating
+  FoundPrograms = List() when First(Ratings(RunOutcome)) = Nothing
+  FoundPrograms = WrittenPrograms(EmittedStep & SearchPlan(Rating) & SearchTask)
+    when First(Ratings(RunOutcome)) = Rating
+
+TrimmedLifts = LiftLine
+WrittenPrograms = FoundPrograms

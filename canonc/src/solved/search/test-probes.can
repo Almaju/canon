@@ -1,0 +1,329 @@
+Bay & Bays & Bundle & Bundles & Lead from solved
+EntryTypes & Genre & MeasureName & RootToken & TypeFacts from solved.orchard
+Joint & Mark & Texts from written
+Types from canonc
+
+AllHeights = Text
+AskedProbes = TestProbes
+
+Bay & RowGroup -> ScopeCode
+  ScopeCode = SignCode(Bay = 1 & Text = Bundle(Bay & Bundles = ScopeWords(RawPlot(Plot(RowGroup)))))
+
+Bay & RowGroups -> IsAskedWord
+  IsAskedWord = (Length(
+     Filtered(
+       RowGroups
+       & Test = (RowGroup -> Bool = ScopeCode(Bay & RowGroup) != SearchCode(RawPlot(Plot(RowGroup))))
+     )
+   ) = 0)
+
+Bay & RowMask & Text -> FlippedMask
+  FlippedMask = FlippedMask(Bay = Bay + 1 & RowMask = "{RowMask}0" & Text)
+    when Bay <= Length(Text) & SignCode(Bay & Text) = 49
+  FlippedMask = FlippedMask(Bay = Bay + 1 & RowMask = "{RowMask}1" & Text)
+    when Bay <= Length(Text) & SignCode(Bay & Text) != 49
+  FlippedMask = RowMask when Bay > Length(Text)
+
+Bay & ScopeVars & TypeFacts -> VarToken
+  VarToken = "" when At(ScopeVars & Bay) = Nothing
+  VarToken = RootToken(Lexicon(TypeFacts) & Type(ScopeVar)) when At(ScopeVars & Bay) = ScopeVar
+
+Bay -> ClearanceSteps
+  ClearanceSteps = List(Bays(Bay) & (Bay -> Clearance = Bay - 1))
+
+Bays & Clearances & Heights & NearPlace & RowShift & RowSpan -> TallProbes
+  TallProbes
+    = Folded(
+          Clearances
+          & TallProbes = List(TestProbe)()
+          & (Clearance & TallProbes -> TallProbes
+              = TallProbes
+                  then List(
+                         Filtered(Bays & Test = (Bay -> Bool = Bay != NearPlace))
+                         & (Bay -> TestProbe
+                             = TallSounding(
+                                 FarPlace = Bay
+                                 & Heights
+                                 & Clearance
+                                 & NearPlace
+                                 & RowShift
+                                 & RowSpan
+                               )
+                           )
+                       )
+            )
+        )
+        then TallSounding(FarPlace = 0 & Heights & Clearance = 0 & NearPlace & RowShift & RowSpan)
+
+Bays & IsSorting & NearPlace & RowGroups -> PairedProbes
+  PairedProbes = List(
+    Filtered(Bays & Test = (Bay -> Bool = Bay != NearPlace))
+    & (Bay -> TestProbe = KeySounding(FarPlace = Bay & IsSorting & NearPlace & RowGroups))
+  )
+    when IsAskedWord(Bay = NearPlace & RowGroups) = True
+  PairedProbes = List() when IsAskedWord(Bay = NearPlace & RowGroups) = False
+
+Clearance & FarBay & Heights & NearBay & RowMask & RowSpan -> TallMask
+  FarHeight = 40 when FarBay = 0
+  FarHeight = SignCode(Bay = FarBay & Text = Heights) when FarBay != 0
+  TallMask = RowMask when NearBay > Length(Text = Heights)
+  TallMask = TallMask(
+    FarBay = NextBay(FarBay & RowSpan)
+    & Heights
+    & Clearance
+    & NearBay = NearBay + RowSpan
+    & RowMask = "{RowMask}0"
+    & RowSpan
+  )
+    when NearBay <= Length(Text = Heights)
+      & SignCode(Bay = NearBay & Text = Heights) <= FarHeight + Clearance
+  TallMask = TallMask(
+    FarBay = NextBay(FarBay & RowSpan)
+    & Heights
+    & Clearance
+    & NearBay = NearBay + RowSpan
+    & RowMask = "{RowMask}1"
+    & RowSpan
+  )
+    when NearBay <= Length(Text = Heights)
+      & SignCode(Bay = NearBay & Text = Heights) > FarHeight + Clearance
+
+Clearance & FarPlace & Heights & NearPlace & RowShift & RowSpan -> TallSounding
+  TallSounding = TestProbe(
+    Sounding(FarPlace & Genre = "above" & Clearance & NearPlace)
+    & RowMasks = (List(
+           FlippedMask(
+             Bay = 1
+             & RowMask = ""
+             & Text = TallMask(
+                 FarBay = FarBay(FarPlace & RowShift)
+                 & Heights
+                 & Clearance
+                 & NearBay = (RowShift + NearPlace) * 2 - 1
+                 & RowMask = ""
+                 & RowSpan
+               )
+           )
+         )
+         then TallMask(
+                FarBay = FarBay(FarPlace & RowShift)
+                & Heights
+                & Clearance
+                & NearBay = (RowShift + NearPlace) * 2 - 1
+                & RowMask = ""
+                & RowSpan
+              ))
+  )
+
+ClearanceSteps = Clearances
+Clearances = List(Clearance)
+FarBay = Bay
+
+FarBay & RowSpan -> NextBay
+  NextBay = 0 when FarBay = 0
+  NextBay = FarBay + RowSpan when FarBay != 0
+
+FarHeight = SignCode
+
+FarPlace & IsSorting & NearPlace & RowGroups -> KeySounding
+  KeySounding = TestProbe(
+    Sounding(FarPlace & Genre = "order" & Clearance = 0 & NearPlace)
+    & RowMasks = List(
+        ProbeTags(Genre = "order")
+        & (Text -> RowMask
+            = GroupMask(
+                RowGroups
+                & Witnesses = List(
+                    RowGroups
+                    & (RowGroup -> Witness = KeyWitness(FarPlace & NearPlace & RowGroup))
+                  )
+                & Text
+              )
+          )
+      )
+  )
+    when IsSorting = True
+  KeySounding = TestProbe(
+    Sounding(FarPlace & Genre = "same" & Clearance = 0 & NearPlace)
+    & RowMasks = List(
+        ProbeTags(Genre = "same")
+        & (Text -> RowMask
+            = GroupMask(
+                RowGroups
+                & Witnesses = List(RowGroups & (RowGroup -> Witness = SameWitness(FarPlace & RowGroup)))
+                & Text
+              )
+          )
+      )
+  )
+    when IsSorting = False
+
+FarPlace & NearPlace & RowGroup -> KeyWitness
+  FarRank = LetterRank(LetterRanks(RawPlot(Plot(RowGroup))) & SignCode = ScopeCode(Bay = FarPlace & RowGroup))
+  KeyWitness = "Equal" when NearRank = FarRank
+  KeyWitness = "Greater" when NearRank > FarRank
+  KeyWitness = "Less" when NearRank < FarRank
+  NearRank = LetterRank(
+    LetterRanks(RawPlot(Plot(RowGroup)))
+    & SignCode = ScopeCode(Bay = NearPlace & RowGroup)
+  )
+
+FarPlace & RowGroup -> SameWitness
+  SameWitness = "False"
+    when SameSign(LetterSames(RawPlot(Plot(RowGroup))) & SignCode = ScopeCode(Bay = FarPlace & RowGroup))
+      != "y"
+  SameWitness = "True"
+    when SameSign(LetterSames(RawPlot(Plot(RowGroup))) & SignCode = ScopeCode(Bay = FarPlace & RowGroup)) = "y"
+
+FarPlace & RowShift -> FarBay
+  FarBay = (RowShift + FarPlace) * 2 - 1 when FarPlace != 0
+  FarBay = 0 when FarPlace = 0
+
+FarRank = LetterRank
+FlippedMask = RowMask
+GroupMask = RowMask
+Heights = Text
+IsAskedWord = Bool
+IsFlat = Bool
+IsKnown = Bool
+KeyPlaces = Bays
+KeySounding = TestProbe
+KeyToken = Text
+KeyWitness = Witness
+KnownMasks = RowMasks
+MaskSign = Text
+NearRank = LetterRank
+NextBay = Bay
+OpenPlaces = Bays
+PairedProbes = TestProbes
+
+RowGroups & ScopeVars & SearchTask -> AskedProbes
+  AskedProbes = Folded(
+    KeyPlaces(ScopeVars & TypeFacts(SearchTask))
+    & AskedProbes = List(TestProbe)()
+    & (AskedProbes & Bay -> AskedProbes
+        = AskedProbes
+            then PairedProbes(
+                   Bays = KeyPlaces(ScopeVars & TypeFacts(SearchTask))
+                   & IsSorting(SelfOp(SearchTask))
+                   & NearPlace = Bay
+                   & RowGroups
+                 )
+      )
+  )
+    when IsAsking(SelfOp(SearchTask)) = True
+  AskedProbes = List() when IsAsking(SelfOp(SearchTask)) = False
+
+RowGroups & ScopeVars & SearchTask -> SizedProbes
+  SizedProbes = Folded(
+    OpenPlaces(ScopeVars & TypeFacts(SearchTask))
+    & SizedProbes = List(TestProbe)()
+    & (Bay & SizedProbes -> SizedProbes
+        = SizedProbes
+            then TallProbes(
+                   Bays = OpenPlaces(ScopeVars & TypeFacts(SearchTask))
+                   & Heights = AllHeights(RowGroups)
+                   & Clearances = ClearanceSteps(Bay = Maximum(SizeGap(TypeFacts(SearchTask)) & 0) + 2)
+                   & NearPlace = Bay
+                   & RowShift = Length(Intake(Task(SelfOp(SearchTask))))
+                   & RowSpan = (Length(Intake(Task(SelfOp(SearchTask)))) + Length(ScopeVars)) * 2
+                 )
+      )
+  )
+    when MeasureName(TypeFacts(SearchTask)) != ""
+  SizedProbes = List() when MeasureName(TypeFacts(SearchTask)) = ""
+
+RowGroups & ScopeVars & SearchTask -> TestProbes
+  TestProbes = SpareProbes(
+    TestProbes = (AskedProbes(RowGroups & ScopeVars & SearchTask)
+       then SizedProbes(RowGroups & ScopeVars & SearchTask))
+  )
+
+RowGroups & Text & Witnesses -> GroupMask
+  GroupMask = "" when First(Witnesses) = Nothing | First(RowGroups) = Nothing
+  GroupMask = "{SignText(Bay = Length(GroupRows(RowGroup)) & Text = MaskSign(Witness & Text))}{
+    GroupMask(Witnesses = Skipped(Witnesses & 1) & RowGroups = Skipped(RowGroups & 1) & Text)
+  }"
+    when First(Witnesses) = Witness & First(RowGroups) = RowGroup
+
+RowGroups -> AllHeights
+  AllHeights = Joint(
+    Mark = ""
+    & Texts = List(
+        RowGroups
+        & (RowGroup -> Text
+            = Joint(
+                Mark = ""
+                & Texts = List(GroupRows(RowGroup) & (GroupRow -> Text = RowHeights(GroupRow)))
+              )
+          )
+      )
+  )
+
+RowMasks = List(RowMask)
+
+RowMasks -> IsFlat
+  IsFlat = (Length(
+     Filtered(
+       RowMasks
+       & Test = (RowMask -> Bool
+           = (SignBay(Bay = 1 & Text = RowMask & WantedCode = 48) > Length(Text = RowMask))
+         )
+     )
+   ) != 0)
+
+RowShift = Int
+RowSpan = Int
+SameWitness = Witness
+ScopeCode = SignCode
+
+ScopeVars & TypeFacts -> KeyPlaces
+  KeyPlaces = Filtered(
+    Bays(Bay = Length(ScopeVars))
+    & Test = (Bay -> Bool = VarToken(Bay & ScopeVars & TypeFacts) = KeyToken)
+  )
+  KeyToken = RootToken(
+    Lexicon(TypeFacts)
+    & Type = Lead(Types = Skipped(EntryTypes(TypeFacts) & Maximum(SortPlace(TypeFacts) & 1) - 1))
+  )
+
+ScopeVars & TypeFacts -> OpenPlaces
+  OpenPlaces = Filtered(
+    Bays(Bay = Length(ScopeVars))
+    & Test = (Bay -> Bool = VarToken(Bay & ScopeVars & TypeFacts) = Text(Anchor(TypeFacts)))
+  )
+
+SizedProbes = TestProbes
+SpareProbes = TestProbes
+SparedProbes = TestProbes
+TallMask = RowMask
+TallProbes = TestProbes
+TallSounding = TestProbe
+TestProbe = RowMasks & Sounding
+
+TestProbe & TestProbes -> IsKnown
+  IsKnown = (Length(Filtered(TestProbes & Test = (TestProbe -> Bool = RowMasks(TestProbe) = KnownMasks))) != 0)
+  KnownMasks = RowMasks(TestProbe)
+
+TestProbe & TestProbes -> SparedProbes
+  SparedProbes = TestProbes
+    when IsFlat(RowMasks(TestProbe)) = True | IsKnown(TestProbe & TestProbes) = True
+  SparedProbes = TestProbes then TestProbe
+    when IsFlat(RowMasks(TestProbe)) = False & IsKnown(TestProbe & TestProbes) = False
+
+TestProbes = List(TestProbe)
+
+TestProbes -> SpareProbes
+  SpareProbes = Folded(
+    TestProbes
+    & SpareProbes = List(TestProbe)()
+    & (SpareProbes & TestProbe -> SpareProbes = SparedProbes(TestProbe & TestProbes = SpareProbes))
+  )
+
+Text & Witness -> MaskSign
+  MaskSign = "0" when Witness != Text
+  MaskSign = "1" when Witness = Text
+
+VarToken = Text
+Witness = Text
+Witnesses = List(Witness)

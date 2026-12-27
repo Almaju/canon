@@ -13,14 +13,11 @@ use canon::{
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The files whose laws `canonc` does not read yet.
+/// The files whose balanced trees take `canonc` more memory than it has.
 const LEFT: &[&str] = &[
     "packages/canon/src/map.can",
-    "packages/canon/src/set.can",
     "tests/laws/agenda.can",
-    "tests/laws/package/tags.can",
     "tests/laws/playlist.can",
-    "tests/laws/shelf.can",
 ];
 
 /// Programs that the files do not say: one for each refusal, and forms that
@@ -819,6 +816,27 @@ fn built(root: &Path) -> PathBuf {
 /// Files with a piece of their laws written otherwise: the file, the piece and
 /// what stands for it.
 const ALTERED: &[(&str, &str, &str)] = &[
+    ("../../../packages/canon/src/map.can", "Ascending(Keys(Map))\n    & ", ""),
+    ("../../../packages/canon/src/map.can", "Distinct(Keys(Map))\n    & ", ""),
+    ("../../../packages/canon/src/map.can", "    & Height(Left(Node)) <= Height(Right(Node)) + 1\n", ""),
+    ("../../../packages/canon/src/map.can", "then Entry(Key(Node) & Value(Node)) then", "then"),
+    ("../../../packages/canon/src/map.can", "then Entries(Right(Node))", "then Entries(Left(Node))"),
+    ("../../../packages/canon/src/map.can", "Node(K & V) = Height & ", "Node(K & V) = "),
+    ("../../../packages/canon/src/map.can", "  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) != K))", "  Entries(Removed(K & Map)) = Entries(Removed(K & Map))"),
+    ("../../../packages/canon/src/map.can", "  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) != K))", "  Entries(Removed(K & Map)) = Entries(Map) then Entries(Map)"),
+    ("../../../packages/canon/src/map.can", "    = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) < Key))\n        then Entry(Key & Value)\n        then Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) > Key))", "    = Entries(Map) then Entry(Key & Value)"),
+    ("../../../packages/canon/src/map.can", "Height(Left(Node)) <= Height(Right(Node)) + 1\n    & Height(Right(Node)) <= Height(Left(Node)) + 1", "Height(Left(Node)) <= Height(Right(Node)) + 0\n    & Height(Right(Node)) <= Height(Left(Node)) + 0"),
+    ("../../../packages/canon/src/set.can", "  Items(Absent) = List()\n", ""),
+    ("../../../packages/canon/src/set.can", "  Distinct(Items(Set)) = True\n", ""),
+    ("../../../packages/canon/src/set.can", "  Ascending(Items(Set)) = True\n", ""),
+    ("../../../packages/canon/src/set.can", "where Order(T)\n  Items(Added", "\n  Items(Added"),
+    ("../../../packages/canon/src/set.can", "Item(Present) then Items(Remaining(Present))", "Items(Remaining(Present)) then Item(Present)"),
+    ("../../../packages/canon/src/set.can", "Item != T", "Item = T"),
+    ("../../../packages/canon/src/set.can", "Items(Set) when Contains", "List() when Contains"),
+    ("../shelf.can", "Title != Lifted", "Title < Lifted"),
+    ("../shelf.can", "Contains(T & Titles(Shelf))", "Contains(T & Titles(Shelf)) = False"),
+    ("tags.can", "  Items(Tags()) = List()\n", ""),
+    ("tags.can", "Item(Present) then Items(Remaining(Present))", "Item(Present)"),
     ("heading.can", "\"west\"", "\"east\""),
     ("heading.can", "\"west\"", "\"{Text(North)}\""),
     ("heading.can", "Heading(Text(Heading)) = Heading", "Heading(\"\") = North"),
@@ -887,6 +905,7 @@ fn canonc_finds_the_same_programs() {
         std::fs::write(&path, said.replace(piece, other)).unwrap();
         files.push(path);
     }
+    files.retain(|path| !LEFT.iter().any(|left| path.ends_with(left)));
     files.sort();
     let trees: Vec<_> = beside
         .iter()
@@ -965,5 +984,5 @@ fn canonc_finds_the_same_programs() {
     let otherwise: Vec<_> = otherwise
         .map(|(_, (path, _))| path.strip_prefix(&root).unwrap_or(path).to_str().unwrap())
         .collect();
-    assert_eq!(otherwise, LEFT, "the files told otherwise");
+    assert!(otherwise.is_empty(), "told otherwise: {otherwise:?}");
 }

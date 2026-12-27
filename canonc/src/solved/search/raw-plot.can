@@ -1,0 +1,5 @@
+InputWords = List(SymbolWord)
+LetterSames = Text
+RawPlot = InputWords & LetterRanks & LetterSames & ScopeWords & SearchCode
+ScopeWords = List(SymbolWord)
+SearchCode = SignCode
