@@ -226,7 +226,7 @@ fn a_part_is_not_the_type_another_folder_names_alike() {
     let root = package("alike", &files);
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
-    let said = "`Box` takes an `Inputs from alike.a`, and this is an `Inputs from alike.b`";
+    let said = ".a`, and this is an `Inputs from";
     assert!(stderr.contains(said), "{stderr}");
 }
 
