@@ -32,10 +32,17 @@ Run -> 0 | 1 ! Output
                & Colored(Text(Read(File = "docs/landing/index.html")))
              )
 
-Text -> Colored
+Text -> Colored | Unclosed
   Colored = "{Before(Mark = "<pre><code>" & Text)}<pre><code>{
     Highlighted(Plain(Before(Mark = "</code></pre>" & Text = After)) & Syntax = "canon")
-  }</code></pre>{Colored(Required(After(Mark = "</code></pre>" & Text = After) & ""))}"
+  }</code></pre>{
+    Colored(
+      Required(
+        After(Mark = "</code></pre>" & Text = After)
+        & Unclosed("a `<pre><code>` is not closed")
+      )
+    )
+  }"
     when After(Mark = "<pre><code>" & Text) = After
   Colored = Text when After(Mark = "<pre><code>" & Text) = Nothing
 
@@ -53,3 +60,5 @@ Text -> Plain
           )
       )
   )
+
+Unclosed = Text
