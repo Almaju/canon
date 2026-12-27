@@ -6,7 +6,6 @@ use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
 
 use crate::packed::unpacked;
-use crate::parser::Parser;
 use crate::settled::settled;
 use crate::syntax::spans::numbered;
 use crate::syntax::tree::{File, Item as SyntaxItem};
@@ -704,7 +703,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
 pub fn load_open(path: &Path, source: &str) -> Result<LoadResult> {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let mut ctx = LoadCtx::within(dir)?;
-    let file = tree(source, file_id_of(path), false)?;
+    let file = tree(source, file_id_of(path))?;
     ctx.is_part = !file.items.iter().any(is_entry);
     load(
         ctx,
@@ -1874,26 +1873,16 @@ fn tree_of(found: &Found) -> Option<Arc<File>> {
 }
 
 fn bundled_tree(file: &BundledFile) -> Arc<File> {
-    tree(file.written, bundled_file_id(file), false).unwrap_or_default()
-}
-
-/// The text of a file, or of a package still written as the core is.
-fn read_source(path: &Path) -> std::io::Result<String> {
-    let text = fs::read_to_string(path)?;
-    Ok(match is_packaged(path) && crate::syntax::is_core(&text) {
-        true => crate::syntax::unshadowed(text),
-        false => text,
-    })
+    tree(file.written, bundled_file_id(file)).unwrap_or_default()
 }
 
 fn local_tree(path: &Path) -> Option<Arc<File>> {
-    let text = read_source(path).ok()?;
+    let text = fs::read_to_string(path).ok()?;
     let text = match path.extension().is_some_and(|e| e == "md") {
         true => markdown_asset_source(path, &text),
         false => text,
     };
-    let is_core = is_packaged(path) && crate::syntax::is_core(&text);
-    tree(&text, file_id_of(path), is_core).ok()
+    tree(&text, file_id_of(path)).ok()
 }
 
 /// The files that the program at `path` names, and those that they do.
@@ -1913,13 +1902,12 @@ fn named_from(path: &Path) -> HashSet<PathBuf> {
     near
 }
 
-/// Whether the file at `path` is one of a package fetched or generated,
-/// which may still be written as the core is.
+/// Whether the file at `path` is one of a package fetched or generated.
 pub fn is_packaged(path: &Path) -> bool {
     path.iter().any(|s| s.to_string_lossy().contains('@'))
 }
 
-fn tree(text: &str, file: u32, is_core: bool) -> Result<Arc<File>> {
+fn tree(text: &str, file: u32) -> Result<Arc<File>> {
     type Trees = HashMap<(u32, String), Arc<File>>;
     static TREES: OnceLock<Mutex<Trees>> = OnceLock::new();
     let trees = TREES.get_or_init(Mutex::default);
@@ -1927,7 +1915,7 @@ fn tree(text: &str, file: u32, is_core: bool) -> Result<Arc<File>> {
     if let Some(tree) = trees.lock().unwrap().get(&key) {
         return Ok(tree.clone());
     }
-    let tree = Arc::new(crate::syntax::read(text, file, is_core)?);
+    let tree = Arc::new(crate::syntax::read(text, file)?);
     trees.lock().unwrap().insert(key, tree.clone());
     Ok(tree)
 }
@@ -2737,7 +2725,7 @@ fn load_into(path: &Path, ctx: &mut LoadCtx) -> Result<()> {
     if !ctx.seen.insert(canonical.clone()) {
         return Ok(());
     }
-    let raw = read_source(&canonical).map_err(|err| CanonError::CheckError {
+    let raw = fs::read_to_string(&canonical).map_err(|err| CanonError::CheckError {
         message: format!("could not read `{}`: {}", path.display(), err),
         span: Span::default(),
     })?;
@@ -3257,10 +3245,7 @@ impl LoadCtx {
     /// The declarations of a file of the package `home`, in `dir`.
     fn written(&mut self, source: &str, file: u32, dir: &Path, home: &Home) -> Result<Module> {
         let path = PathBuf::from(crate::error::file_path(file).unwrap_or_default());
-        if is_packaged(&path) && crate::syntax::is_core(source) {
-            return Parser::read(source, file);
-        }
-        let read = tree(source, file, false)?;
+        let read = tree(source, file)?;
         for import in &read.imports {
             for (name, span) in &import.names {
                 let core = crate::syntax::core_name(name);

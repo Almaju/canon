@@ -34,6 +34,14 @@ pub fn bare(item: &Item) -> Item {
     item
 }
 
+/// `body` with no place.
+pub fn bare_body(body: &[Expr]) -> Vec<Expr> {
+    let mut body = body.to_vec();
+    let bare = &mut |span: &mut Span| *span = crate::packed::NOWHERE;
+    body.iter_mut().for_each(|e| expr(e, bare));
+    body
+}
+
 /// Gives the pieces of `found`, the bodies that the laws of `given` ask
 /// for, the places they come from. What has no place of its own is where
 /// the declaration before it is, or the first one.

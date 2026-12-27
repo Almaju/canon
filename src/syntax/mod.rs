@@ -5,7 +5,6 @@ mod addresses;
 mod cases;
 pub mod core;
 pub mod elaborate;
-mod given;
 mod layout;
 pub mod parser;
 pub mod printer;
@@ -33,7 +32,7 @@ pub const NAMELESS: &str = "Nameless";
 /// The program the source `text` declares, the declarations of a name
 /// being those `find` gives.
 pub fn module(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result<ast::Module> {
-    let mut tree = parsed(text, file)?;
+    let mut tree = read(text, file)?;
     let made = std::cell::RefCell::new(vec![]);
     let read = tree.clone();
     let find = |name: &str| {
@@ -51,15 +50,8 @@ pub fn module(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result
     elaborate::elaborate(&tree, &env).map_err(plain)
 }
 
-/// `text`, a source or a package still written as the core is.
-pub fn read(text: &str, file: u32, is_core: bool) -> Result<File> {
-    if is_core {
-        return Ok(given(&crate::settled::read(text, file)?.items));
-    }
-    parsed(text, file)
-}
-
-fn parsed(text: &str, file: u32) -> Result<File> {
+/// What the source `text` declares.
+pub fn read(text: &str, file: u32) -> Result<File> {
     let mut tree = parser::parse(text, file | SOURCE)?;
     let operations = elaborate::operations(&tree);
     tree::operate(&mut tree.items, |p| {
@@ -69,21 +61,9 @@ fn parsed(text: &str, file: u32) -> Result<File> {
     Ok(tree)
 }
 
-/// Whether `text` is written as the core is. A file of types alone reads
-/// either way: the names of the core tell.
-pub fn is_core(text: &str) -> bool {
-    let Ok(tokens) = crate::lexer::Scanner::new(text).scan_tokens() else {
-        return false;
-    };
-    let of_core = tokens
-        .iter()
-        .any(|t| matches!(&t.lexeme[..], "String" | "Unit"));
-    crate::parser::Parser::new(tokens).parse().is_ok() && (of_core || parsed(text, 0).is_err())
-}
-
 /// What `text` declares, as the core has it, the bodies left out.
 pub fn signatures(text: &str, file: u32) -> Result<Vec<ast::Item>> {
-    let tree = parsed(text, file)?;
+    let tree = read(text, file)?;
     let env = types::Env::new(|name| declaring(&tree, name));
     let mut module = ast::Module {
         imports: vec![],
@@ -93,23 +73,6 @@ pub fn signatures(text: &str, file: u32) -> Result<Vec<ast::Item>> {
     };
     ast::resolve_new_syntax(&mut module);
     Ok(module.items)
-}
-
-/// A package still written as the core is, without the names of its own
-/// that the source gives to the prelude's.
-pub fn unshadowed(text: String) -> String {
-    let own = [("Below", "Drawn"), ("Input", "Stdin")];
-    let Ok(tokens) = crate::lexer::Scanner::new(&text).scan_tokens() else {
-        return text;
-    };
-    let mut out = text.clone();
-    for token in tokens.iter().rev() {
-        let is_name = token.kind == crate::lexer::TokenKind::Ident;
-        if let Some((_, core)) = own.iter().find(|(n, _)| is_name && *n == token.lexeme) {
-            out.replace_range(token.span.start..token.span.end, core);
-        }
-    }
-    out
 }
 
 /// The declarations of `name` in `file`, its passages being those that
@@ -151,15 +114,6 @@ fn made_of(items: &[Item], name: &str) -> Vec<Item> {
         Item::Example(..) => false,
     });
     mine.cloned().collect()
-}
-
-/// The declarations of a file read as the core.
-pub fn given(items: &[ast::Item]) -> File {
-    File {
-        imports: vec![],
-        items: given::declared(items),
-        made: vec![],
-    }
 }
 
 /// Every name a source declares, as the core calls it.
