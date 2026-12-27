@@ -1,0 +1,47 @@
+Methods = Text
+
+Methods & Outcome & Outcomes -> Recorded
+  Recorded = Folded(
+    Split(Separator = ", " & Text = Methods)
+    & Outcomes
+    & (Outcomes & Text -> Outcomes = Inserted(Key = Text & Map = Outcomes & Value = Outcome))
+  )
+
+Nothing -> Outcomes
+  Outcomes = Recorded(
+    Methods = "Bool Eprint, Bool Print, Float Eprint, Float Print, Int Eprint, Int Print, String Eprint, String Print"
+    & Outcomes = Recorded(
+        Methods = "String Joined, String Substring"
+        & Outcomes = Recorded(
+            Methods = "List Stream, Stream Mapped, Stream Take"
+            & Outcomes = Recorded(
+                Methods = "List At, List First, Stream First, String ByteAt"
+                & Outcomes = Recorded(
+                    Methods = "List Append, List Joined, List Skip, List Take"
+                    & Outcomes = Recorded(
+                        Methods = "Float Int, Int BitAnd, Int BitOr, Int BitXor, Int Difference, Int Product, Int Quotient, Int Remainder, Int ShiftedLeft, Int ShiftedRight, Int Sum, List Length, String Length"
+                        & Outcomes = Recorded(
+                            Methods = "Float Difference, Float Product, Float Quotient, Float Remainder, Float Sum, Int Float"
+                            & Outcomes = Recorded(
+                                Methods = "Float Eq, Float Lt, Int Eq, Int Lt, String Eq, String Lt"
+                                & Outcomes = Map(Text & Outcome)()
+                                & Outcome = "Bool"
+                              )
+                            & Outcome = "Float"
+                          )
+                        & Outcome = "Int"
+                      )
+                    & Outcome = "List"
+                  )
+                & Outcome = "Option"
+              )
+            & Outcome = "Stream"
+          )
+        & Outcome = "String"
+      )
+    & Outcome = "Unit"
+  )
+
+Outcome = Text
+Outcomes = Map(Text & Outcome)
+Recorded = Outcomes

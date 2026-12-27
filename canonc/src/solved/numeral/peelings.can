@@ -43,9 +43,9 @@ Extent & Figure & Lofty & Radix -> Peelings
     when Floored(Radix & Reach = Nethermost(Extent)) != Floored(Radix & Reach = Most(Extent))
       & Nethermost(Extent) < 0
 
-Figure & Known & Quest -> Fitting
-  Fitting = List() when IsSmall(Span = Extent(Figure & Known & Quest)) = False
-  Fitting = List(Figure) when IsSmall(Span = Extent(Figure & Known & Quest)) = True
+Figure & Known & Quest -> Tailored
+  Tailored = List() when IsSmall(Span = Extent(Figure & Known & Quest)) = False
+  Tailored = List(Figure) when IsSmall(Span = Extent(Figure & Known & Quest)) = True
 
 Figure & Stake -> Shifted
   Shifted = Dyad(Elder = Figure & Younger = Constantly(Stake = 0 - Stake) & Form = Summing)
@@ -56,22 +56,21 @@ Figure & Stake -> Shifted
 Figures & Known & Quest -> Chained
   Chained = Folded(
     Skipped(Figures & 1)
-    & Chained = Fitting(Figure = Initial(Figures) & Known & Quest)
+    & Chained = Tailored(Figure = Initial(Figures) & Known & Quest)
     & (Chained & Figure -> Chained
-        Chained = Fitting(
+        Chained = List() when Length(Chained) = 0
+        Chained = Tailored(
           Figure = Dyad(Elder = Initial(Figures = Chained) & Younger = Figure & Form = Multiplying)
           & Known
           & Quest
         )
           when Length(Chained) != 0
-        Chained = List() when Length(Chained) = 0
       )
   )
 
-Fitting = Scalars
-
 Known & Monomial & Quest & Scalars -> Tacked
-  Tacked = Fitting(
+  Tacked = List() when Length(Termed(Known & Monomial & Quest)) = 0
+  Tacked = Tailored(
     Figure = Dyad(
       Elder = Initial(Figures = Scalars)
       & Younger = Initial(Figures = Termed(Known & Monomial & Quest))
@@ -81,7 +80,6 @@ Known & Monomial & Quest & Scalars -> Tacked
     & Quest
   )
     when Length(Termed(Known & Monomial & Quest)) != 0
-  Tacked = List() when Length(Termed(Known & Monomial & Quest)) = 0
 
 Known & Monomial & Quest -> Outset
   Outset = Tacked(Known & Monomial & Quest & Scalars = List(Constantly(Stake = 0)))
@@ -95,7 +93,11 @@ Known & Monomial & Quest -> Termed
       & IsPlain(Figures(Monomial) & Quest) = True
       & Length(Chained(Figures(Monomial) & Known & Quest)) != 0
       & Absolute = 1
-  Termed = Fitting(
+  Termed = List()
+    when Length(Figures(Monomial)) != 0
+      & (IsPlain(Figures(Monomial) & Quest) = False
+           | Length(Chained(Figures(Monomial) & Known & Quest)) = 0)
+  Termed = Tailored(
     Figure = Dyad(
       Elder = Initial(Figures = Chained(Figures(Monomial) & Known & Quest))
       & Younger = Constantly(Stake = Absolute)
@@ -108,12 +110,8 @@ Known & Monomial & Quest -> Termed
       & IsPlain(Figures(Monomial) & Quest) = True
       & Length(Chained(Figures(Monomial) & Known & Quest)) != 0
       & Absolute != 1
-  Termed = Fitting(Figure = Constantly(Stake = Absolute) & Known & Quest)
+  Termed = Tailored(Figure = Constantly(Stake = Absolute) & Known & Quest)
     when Length(Figures(Monomial)) = 0
-  Termed = List()
-    when Length(Figures(Monomial)) != 0
-      & (IsPlain(Figures(Monomial) & Quest) = False
-           | Length(Chained(Figures(Monomial) & Known & Quest)) = 0)
 
 Known & Polynomial & Quest -> Peelings
   Bottom = Scalars(Known & Polynomial = Lower(Polynomial & Quest) & Quest)
@@ -182,6 +180,7 @@ Scalars = Figures
 Shifted = Figure
 Signed = Form
 Tacked = Scalars
+Tailored = Scalars
 Termed = Scalars
 Unison = Figure
 Upper = Polynomial
