@@ -1,24 +1,142 @@
+Alcoves & Cavity & Cue & Octave & Preset & Sketch & Sketches & Vouchsafed from solved.sketch
 Equation & Statement & Statements from core
 Item & Stem & Typedef from canonc
 Title from kinds
 
-Acquaintance = Item & Limits
+Acquaintance = Item & Limits & Retainers & Sketches
+
+Acquaintance & Acquaintances & Title -> Mannered
+  Mannered = Acquaintance(
+    Acquaintance
+    & Retainers = List(
+        Kinfolk(
+          Acquaintances
+          & Holdouts = Alcoves(Sketches(Acquaintance))
+          & Retainers = List(Retainer)()
+          & Title
+        )
+        & (Retainer -> Retainer
+            = Retainer(Retainer & Sketches = Emblazoned(Acquaintances & Sketches(Retainer) & Title))
+          )
+      )
+    & Sketches = Emblazoned(Acquaintances & Sketches(Acquaintance) & Title)
+  )
+
 Acquaintances = Map(Text & Acquaintance)
 
-Statements -> Acquaintances
-  Acquaintances = Folded(
-    Statements
-    & Acquaintances = Map(Text & Acquaintance)()
-    & (Acquaintances & Statement -> Acquaintances
-        Acquaintances = Acquaintances
-          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) != 0
-        Acquaintances = Acquaintances when Statement = Equation
-        Acquaintances = Acquaintances when Statement = Item & Item = (Item without Typedef)
-        Acquaintances = Inserted(
-          Key = Text(Stem(Named(Type(Typedef))))
-          & Map = Acquaintances
-          & Value = Acquaintance(Item & Limits(Statements & Title = Title(Stem(Named(Type(Typedef))))))
+Acquaintances & Cue & Title -> Livery
+  Livery = Cue
+    when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title) = False
+  Livery = Cue when Cue = (Cue without Cavity)
+  Livery = Cue(Cavity(Cavity & Title = "{Title}{Title(Cavity)}"))
+    when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title) = True
+
+Acquaintances & Holdouts & Retainers & Title -> Kinfolk
+  Enrollees = Enrollees(Acquaintances & Retainers & Text & Title) when First(Holdouts) = Text
+  Kinfolk = Kinfolk(
+    Acquaintances
+    & Holdouts = (Skipped(Holdouts & 1) then Holdouts(Enrollees))
+    & Retainers = (Retainers then Enrollees)
+    & Title
+  )
+    when First(Holdouts) = Text
+  Kinfolk = Retainers when First(Holdouts) = Nothing
+
+Acquaintances & Retainers & Text & Title -> Enrollees
+  Enrollees = List(
+    Retainer(
+      Item(Acquaintance)
+      & Limits(Acquaintance)
+      & Sketches(Acquaintance)
+      & Title = "{Title}{Text}"
+    )
+  )
+    when IsEnrolled = False & Text != Title & Value(Key = Text & Map = Acquaintances) = Acquaintance
+  Enrollees = List()
+    when IsEnrolled = True | Text = Title | Value(Key = Text & Map = Acquaintances) = Nothing
+  IsEnrolled = (Contains(
+     Contained = "{Title}{Text}"
+     & List(Retainers & (Retainer -> Text = Text(Title(Retainer))))
+   ) = True)
+
+Acquaintances & Sketches & Title -> Emblazoned
+  Emblazoned = List(
+    Sketches
+    & (Sketch -> Sketch = List(Sketch & (Cue -> Cue = Livery(Acquaintances & Cue & Title))))
+  )
+
+Acquaintances & Text & Title -> IsVassal
+  IsVassal = (Text != Title & Value(Key = Text & Map = Acquaintances) != Nothing)
+
+Acquaintances & Townsfolk -> Naturalised
+  Naturalised = Folded(
+    Keys(Townsfolk)
+    & Naturalised = Acquaintances
+    & (Naturalised & Text -> Naturalised
+        Naturalised = Inserted(
+          Key = Text
+          & Map = Naturalised
+          & Value = Mannered(Acquaintances = Townsfolk & Acquaintance & Title = Text)
         )
-          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) = 0
+          when Value(Key = Text & Map = Townsfolk) = Acquaintance
+        Naturalised = Naturalised when Value(Key = Text & Map = Townsfolk) = Nothing
       )
   )
+
+Archives = List(Statements)
+
+Archives -> Acquaintances
+  Acquaintances = Folded(
+    Archives
+    & Acquaintances = Map(Text & Acquaintance)()
+    & (Acquaintances & Statements -> Acquaintances
+        = Naturalised(Acquaintances & Townsfolk(Statements))
+      )
+  )
+
+Emblazoned = Sketches
+Enrollees = Retainers
+Holdouts = Bundles
+IsEnrolled = Bool
+IsVassal = Bool
+Kinfolk = Retainers
+Livery = Cue
+Mannered = Acquaintance
+Naturalised = Acquaintances
+Retainer = Item & Limits & Sketches & Title
+Retainers = List(Retainer)
+
+Retainers -> Holdouts
+  Holdouts = Folded(
+    Retainers
+    & Holdouts = List(Text)()
+    & (Holdouts & Retainer -> Holdouts = Holdouts then Alcoves(Sketches(Retainer)))
+  )
+
+Statements -> Acquaintances
+  Acquaintances = Acquaintances(Archives = List(Statements))
+
+Statements -> Townsfolk
+  Townsfolk = Folded(
+    Statements
+    & Townsfolk = Map(Text & Acquaintance)()
+    & (Statement & Townsfolk -> Townsfolk
+        Townsfolk = Inserted(
+          Key = Text(Stem(Named(Type(Typedef))))
+          & Map = Townsfolk
+          & Value = Acquaintance(
+              Item
+              & Limits(Statements & Title = Title(Stem(Named(Type(Typedef)))))
+              & Retainers = List(Retainer)()
+              & Sketches = Sketches(Vouchsafed(Statements & Title = Title(Stem(Named(Type(Typedef))))))
+            )
+        )
+          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) = 0
+        Townsfolk = Townsfolk
+          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) != 0
+        Townsfolk = Townsfolk when Statement = Equation
+        Townsfolk = Townsfolk when Statement = Item & Item = (Item without Typedef)
+      )
+  )
+
+Townsfolk = Acquaintances

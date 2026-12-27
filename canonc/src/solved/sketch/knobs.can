@@ -1,0 +1,11 @@
+Bundles from solved
+
+Cue -> Knob
+  Knob = "" when Cue = (Cue without Cavity) | (Cue = Cavity & Numeration(Cavity) != "")
+  Knob = Text(Title(Cavity)) when Cue = Cavity & Numeration(Cavity) = ""
+
+Knob = Text
+Knobs = Bundles
+
+Sketch -> Knobs
+  Knobs = List(Sketch & (Cue -> Text = Knob(Cue)))

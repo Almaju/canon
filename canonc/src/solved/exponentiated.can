@@ -43,12 +43,12 @@ Exponential & Precepts -> Floors
     Filtered(
       Precepts
       & Test = (Precept -> Bool
-          = (Sort(Notion = Claim(Precept)) = Invoking
+          = (Stripe(Notion = Claim(Precept)) = Invoking
                & Title(Notion = Claim(Precept)) = "Ge"
                & Length(Notions(Notion = Claim(Precept))) = 2
                & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title = Exponential)
                    = True
-               & Sort(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
+               & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
                    = Tallying
                & Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
                    >= 0)

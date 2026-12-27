@@ -1,0 +1,146 @@
+Bundles & Conjoint from solved
+Mark from written
+Title from kinds
+
+Alternated = Primer
+Beginners = Swaths
+
+Bundles & Openings -> Consolidated
+  Consolidated
+    = Bundles
+        then Filtered(
+               Openings
+               & Test = (Text -> Bool = Contains(Contained = Text & Bundles) = False)
+             )
+
+Consolidated = Bundles
+
+Edicts & Primers -> Matured
+  Matured = Matured(Edicts & Primers = Rerun) when Emblem(Primers = Rerun) != Emblem(Primers)
+  Matured = Primers when Emblem(Primers = Rerun) = Emblem(Primers)
+  Rerun = Rerun(Edicts & Primers)
+
+Edicts & Primers -> Rerun
+  Rerun = Folded(
+    Edicts
+    & Rerun = Map(Text & Primer)()
+    & (Edict & Rerun -> Rerun
+        = Inserted(
+            Key = Text(Title(Edict))
+            & Map = Rerun
+            & Value = Primer(Locution(Edict) & Primers)
+          )
+      )
+  )
+
+Follow = Primer
+
+Follow & Primer -> Alternated
+  Alternated = Primer(
+    Beginners = Whetted(Supplement = Beginners(Follow) & Swaths = Beginners(Primer))
+    & IsFinite = (IsFinite(Primer) = True | IsFinite(Follow) = True)
+    & IsVoidable = (IsVoidable(Primer) = True | IsVoidable(Follow) = True)
+    & Openings = Consolidated(Openings(Follow) & Bundles = Openings(Primer))
+    & Prolongers = Whetted(Supplement = Prolongers(Follow) & Swaths = Prolongers(Primer))
+  )
+
+Follow & Primer -> Protracted
+  Protracted = Primer(
+    Beginners = Whetted(Supplement = Beginners(Follow) & Swaths = Beginners(Primer))
+    & IsFinite = (IsFinite(Primer) = True & IsFinite(Follow) = True)
+    & IsVoidable(Follow)
+    & Openings = Consolidated(Openings(Follow) & Bundles = Openings(Primer))
+    & Prolongers = Resumption(Follow & Primer)
+  )
+    when IsVoidable(Primer) = True
+  Protracted = Primer(
+    Beginners(Primer)
+    & IsFinite = (IsFinite(Primer) = True & IsFinite(Follow) = True)
+    & IsVoidable = False
+    & Openings(Primer)
+    & Prolongers = Resumption(Follow & Primer)
+  )
+    when IsVoidable(Primer) = False
+
+Follow & Primer -> Resumption
+  Resumption = Prolongers(Follow) when IsVoidable(Follow) = False
+  Resumption = Whetted(Supplement = Prolongers(Follow) & Swaths = Prolongers(Primer))
+    when IsVoidable(Follow) = True
+
+Foretold = Primer
+IsFinite = Bool
+IsVoidable = Bool
+
+Locution & Primers -> Primer
+  Primer = Folded(
+    Locution
+    & Primer = Primer(
+        Beginners = List(Swath)()
+        & IsFinite = True
+        & IsVoidable = True
+        & Openings = List(Text)()
+        & Prolongers = List(Swath)()
+      )
+    & (Morsel & Primer -> Primer = Protracted(Follow = Primer(Morsel & Primers) & Primer))
+  )
+
+Matured = Primers
+
+Morsel & Primers -> Primer
+  Primer = Folded(
+    Bifurcation
+    & Primer = Nought()
+    & (Locution & Primer -> Primer = Alternated(Follow = Primer(Locution & Primers) & Primer))
+  )
+    when Morsel = Bifurcation
+  Primer = Foretold(Primers & Title = Invocation) when Morsel = Invocation
+  Primer = Foretold(Primers & Title = Keeping) when Morsel = Keeping
+  Primer = Primer(Primer = Nought() & Beginners = Assortment & IsFinite = True)
+    when Morsel = Assortment
+  Primer = Repeatable(Primer = Primer(Locution = Optional & Primers)) when Morsel = Optional
+  Primer = Repeatable(Primer = Primer(Locution = Reiteration & Primers)) when Morsel = Reiteration
+
+Nothing -> Nought
+  Nought = Primer(
+    Beginners = List(Swath)()
+    & IsFinite = False
+    & IsVoidable = False
+    & Openings = List(Text)()
+    & Prolongers = List(Swath)()
+  )
+
+Nought = Primer
+Openings = Bundles
+Primer = Beginners & IsFinite & IsVoidable & Openings & Prolongers
+
+Primer -> Emblem
+  Emblem = "{Emblem(Swaths = Beginners(Primer))}/{IsFinite(Primer)}/{IsVoidable(Primer)}/{
+    Length(Openings(Primer))
+  }/{Emblem(Swaths = Prolongers(Primer))}"
+
+Primer -> Repeatable
+  Repeatable = Primer(
+    Primer
+    & IsFinite = True
+    & IsVoidable = True
+    & Prolongers = Whetted(Supplement = Beginners(Primer) & Swaths = Prolongers(Primer))
+  )
+
+Primers = Map(Text & Primer)
+
+Primers & Title -> Foretold
+  Foretold = Nought() when Value(Key = Text(Title) & Map = Primers) = Nothing
+  Foretold = Primer(
+    Value
+    & Openings = Consolidated(Openings = List(Text(Title)) & Bundles = Openings(Primer = Value))
+  )
+    when Value(Key = Text(Title) & Map = Primers) = Value
+
+Primers -> Emblem
+  Emblem = Conjoint(Mark = ";" & Bundles = List(Values(Primers) & (Primer -> Text = Emblem(Primer))))
+
+Prolongers = Swaths
+Protracted = Primer
+Repeatable = Primer
+Rerun = Primers
+Resumption = Swaths

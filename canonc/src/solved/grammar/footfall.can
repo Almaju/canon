@@ -1,0 +1,85 @@
+Ampler = Footstep
+Carriage = Locution
+Converged = Footfall
+Footfall = Footsteps & IsEnding
+
+Footfall & Overtaking -> Converged
+  Converged = Footfall(
+    Footsteps = Folded(
+      Footsteps(Overtaking)
+      & Footsteps = Footsteps(Footfall)
+      & (Footstep & Footsteps -> Footsteps = Regrouped(Footstep & Footsteps))
+    )
+    & IsEnding = (IsEnding(Footfall) = True | IsEnding(Overtaking) = True)
+  )
+
+Footstep = Carriage & Locution & Swaths
+
+Footstep & Footsteps -> Regrouped
+  Regrouped = Footsteps then Footstep
+    when Contains(Contained = Emblem(Footstep) & List(Footsteps & (Footstep -> Text = Emblem(Footstep))))
+      = False
+  Regrouped = List(Footsteps & (Pace -> Footstep = Ampler(Footstep & Pace)))
+    when Contains(Contained = Emblem(Footstep) & List(Footsteps & (Footstep -> Text = Emblem(Footstep))))
+      = True
+
+Footstep & Pace -> Ampler
+  Ampler = Footstep(Pace & Swaths = Whetted(Supplement = Swaths(Footstep) & Swaths = Swaths(Pace)))
+    when Emblem(Footstep) = Emblem(Footstep = Pace)
+  Ampler = Pace when Emblem(Footstep) != Emblem(Footstep = Pace)
+
+Footstep -> Emblem
+  Emblem = "{Emblem(Locution = Carriage(Footstep))};{Emblem(Locution(Footstep))}"
+
+Footsteps = List(Footstep)
+
+Locution & Morsel & Primer & Primers -> Tended
+  Tended = Footfall(
+    Footsteps = (Footstep(Carriage = List(Morsel) & Locution & Swaths = Beginners(Primer))
+       then Footsteps(Footfall(Locution & Primers)))
+    & IsEnding = IsEnding(Footfall(Locution & Primers))
+  )
+    when IsVoidable(Primer) = True
+  Tended = Footfall(
+    Footsteps = List(Footstep(Carriage = List(Morsel) & Locution & Swaths = Beginners(Primer)))
+    & IsEnding = False
+  )
+    when IsVoidable(Primer) = False
+
+Locution & Morsel & Primers -> Footfall
+  Footfall = Converged(
+    Footfall = Footfall(Locution = (Optional then Locution) & Primers)
+    & Overtaking = Footfall(Locution & Primers)
+  )
+    when Morsel = Optional
+  Footfall = Converged(
+    Footfall = Footfall(Locution = (Reiteration then List(Morsel(Reiteration)) then Locution) & Primers)
+    & Overtaking = Footfall(Locution & Primers)
+  )
+    when Morsel = Reiteration
+  Footfall = Folded(
+    Bifurcation
+    & Footfall = Footfall(Footsteps = List(Footstep)() & IsEnding = False)
+    & (Footfall & Prong -> Footfall
+        = Converged(Footfall & Overtaking = Footfall(Locution = (Prong then Locution) & Primers))
+      )
+  )
+    when Morsel = Bifurcation
+  Footfall = Footfall(
+    Footsteps = List(Footstep(Carriage = List(Morsel)() & Locution & Swaths = Assortment))
+    & IsEnding = False
+  )
+    when Morsel = Assortment
+  Footfall = Tended(Locution & Morsel & Primer = Primer(Morsel & Primers) & Primers)
+    when Morsel = (Invocation | Keeping)
+
+Locution & Primers -> Footfall
+  Footfall = Footfall(Footsteps = List(Footstep)() & IsEnding = True) when First(Locution) = Nothing
+  Footfall = Footfall(Locution = Skipped(Locution & 1) & Morsel & Primers)
+    when First(Locution) = Morsel
+
+Overtaking = Footfall
+Pace = Footstep
+Prong = Locution
+Regrouped = Footsteps
+Tended = Footfall

@@ -1,4 +1,5 @@
 Items from canonc
+Regalia from solved.sketch
 
 Commenced = Progress
 Culminated = Progress
@@ -71,12 +72,16 @@ Rulebook -> Progress | Rebuff
   Rebuff = "no passage follows from {Sigil(Precept)}" when First(Dangling) = Precept
   Reckoning = Culminated(
     Progress = Commenced(
-      Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks = List())
+      Progress = Progress(Items = (Items(Overture) then Items(Regalia)) & Ranks(Regalia) & Tasks = List())
       & Rulebook
-      & Tasks(Overture)
+      & Tasks = Filtered(
+          Tasks(Overture)
+          & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Regalia)) = False)
+        )
     )
     & Rulebook
   )
+  Regalia = Regalia(Ranks(Overture) & Rulebook)
 
 Straightway = Finding
 Unanswered = Precepts

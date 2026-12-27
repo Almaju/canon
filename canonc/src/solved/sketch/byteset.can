@@ -1,0 +1,51 @@
+Limit & Limits & Precept & Rulebook & Sense from solved
+Lowmost & Neighbour & Overlapped & Panoply & Supplement & Swath & Swaths & Topmost & Unlit from solved.grammar
+Title from kinds
+
+Byteset = Swaths
+Confine = Swaths
+
+Limit -> Confine
+  Confine = Spectrum(Limit) when IsHeld(Limit) = True
+  Confine = Unlit(Swaths = Spectrum(Limit)) when IsHeld(Limit) = False
+
+Limit -> Spectrum
+  Spectrum = List() when Sense(Limit) = (Text without ("Eq" | "Ge" | "Gt" | "Le" | "Lt"))
+  Spectrum = Spectrum(Lowmost = 0 & Topmost = Stake(Limit) - 1) when Sense(Limit) = "Lt"
+  Spectrum = Spectrum(Lowmost = 0 & Topmost = Stake(Limit)) when Sense(Limit) = "Le"
+  Spectrum = Spectrum(Lowmost = Stake(Limit) & Topmost = 255) when Sense(Limit) = "Ge"
+  Spectrum = Spectrum(Lowmost = Stake(Limit) & Topmost = Stake(Limit)) when Sense(Limit) = "Eq"
+  Spectrum = Spectrum(Lowmost = Stake(Limit) + 1 & Topmost = 255) when Sense(Limit) = "Gt"
+
+Limits -> Byteset
+  Byteset = Folded(
+    Limits
+    & Byteset = Byteset(Panoply())
+    & (Byteset & Limit -> Byteset
+        Byteset = List() when Sense(Limit) = (Text without ("Eq" | "Ge" | "Gt" | "Le" | "Lt"))
+        Byteset = Overlapped(Supplement = Confine(Limit) & Swaths = Byteset)
+          when Sense(Limit) = ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+      )
+  )
+
+Lowmost & Topmost -> Spectrum
+  Spectrum = Overlapped(Neighbour = Swath(Lowmost & Topmost) & Swaths = Panoply())
+
+Rulebook & Title -> Byteset
+  Byteset = Byteset(
+    Limits = (Stipulated(Rulebook & Title)
+       then Folded(
+              Precepts(Rulebook)
+              & Limits = List(Limit)()
+              & (Limits & Precept -> Limits
+                  = Limits then Limits(Claim(Precept) & Title & Worth(Precept))
+                )
+            ))
+  )
+
+Rulebook & Title -> Stipulated
+  Stipulated = List() when Value(Key = Text(Title) & Map = Edges(Rulebook)) = Nothing
+  Stipulated = Value when Value(Key = Text(Title) & Map = Edges(Rulebook)) = Value
+
+Spectrum = Swaths
+Stipulated = Limits

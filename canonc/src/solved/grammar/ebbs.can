@@ -1,0 +1,149 @@
+Bundles & Conjoint from solved
+Mark from written
+Title from kinds
+
+Alighted = Footfall
+Backlog = Stopovers
+
+Backlog & Bygone & Ebb & Ebbs & Primers -> Receded
+  Footfall = Alighted(Locution(Stopover) & Primers) when First(Backlog) = Stopover
+  Receded = Ebb when First(Backlog) = Nothing
+  Receded = Receded(
+    Backlog = (Skipped(Backlog & 1) then Unsighted)
+    & Bygone = (Bygone then List(Unsighted & (Stopover -> Text = Emblem(Stopover))))
+    & Ebb = Waned(Ebb & Footfall & Stopover)
+    & Ebbs
+    & Primers
+  )
+    when First(Backlog) = Stopover
+  Unsighted = Unsighted(Bygone & Stopovers = Stopovers(Ebbs & Footsteps(Footfall)))
+    when First(Backlog) = Stopover
+
+Bygone = Bundles
+
+Bygone & Stopovers -> Unsighted
+  Unsighted = Folded(
+    Stopovers
+    & Unsighted = List(Stopover)()
+    & (Stopover & Unsighted -> Unsighted
+        Unsighted = Unsighted
+          when Contains(Contained = Emblem(Stopover) & Bygone) = True
+            | Contains(
+                Contained = Emblem(Stopover)
+                & List(Unsighted & (Stopover -> Text = Emblem(Stopover)))
+              ) = True
+        Unsighted = Unsighted then Stopover
+          when Contains(Contained = Emblem(Stopover) & Bygone) = False
+            & Contains(
+                Contained = Emblem(Stopover)
+                & List(Unsighted & (Stopover -> Text = Emblem(Stopover)))
+              ) = False
+      )
+  )
+
+Ebb = Swaths
+
+Ebb & Footfall & Stopover -> Waned
+  Waned = Ebb when IsEnding(Footfall) = False
+  Waned = Overlapped(
+    Supplement = Folded(
+      Footsteps(Footfall)
+      & Whetted = Residual(Stopover)
+      & (Footstep & Whetted -> Whetted = Whetted(Supplement = Swaths(Footstep) & Swaths = Whetted))
+    )
+    & Swaths = Ebb
+  )
+    when IsEnding(Footfall) = True
+
+Ebbed = Ebbs
+Ebbs = Map(Text & Ebb)
+
+Ebbs & Edicts & Primers -> Ebbed
+  Ebbed = Ebbed(Ebbs = Slackened & Edicts & Primers) when Emblem(Ebbs = Slackened) != Emblem(Ebbs)
+  Ebbed = Ebbs when Emblem(Ebbs = Slackened) = Emblem(Ebbs)
+  Slackened = Slackened(Ebbs & Edicts & Primers)
+
+Ebbs & Edicts & Primers -> Slackened
+  Slackened = Folded(
+    Edicts
+    & Slackened = Map(Text & Ebb)()
+    & (Edict & Slackened -> Slackened
+        = Inserted(
+            Key = Text(Title(Edict))
+            & Map = Slackened
+            & Value = Ebb(
+                Receded(
+                  Backlog = List(Stopover(Locution(Edict) & Residual = List(Swath)()))
+                  & Bygone = List(Text)()
+                  & Ebb = Panoply()
+                  & Ebbs
+                  & Primers
+                )
+              )
+          )
+      )
+  )
+
+Ebbs & Footsteps -> Stopovers
+  Stopovers = List(
+    Footsteps
+    & (Footstep -> Stopover
+        = Stopover(Locution(Footstep) & Residual = Residual(Ebbs & Locution = Carriage(Footstep)))
+      )
+  )
+
+Ebbs & Locution -> Residual
+  Residual = List() when First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping))
+  Residual = List() when First(Locution) = Nothing
+  Residual = Residual(Ebbs & Title = Invocation) when First(Locution) = Morsel & Morsel = Invocation
+  Residual = Residual(Ebbs & Title = Keeping) when First(Locution) = Morsel & Morsel = Keeping
+
+Ebbs & Title -> Residual
+  Residual = List() when Value(Key = Text(Title) & Map = Ebbs) = Nothing
+  Residual = Value when Value(Key = Text(Title) & Map = Ebbs) = Value
+
+Ebbs -> Emblem
+  Emblem = Conjoint(Mark = ";" & Bundles = List(Values(Ebbs) & (Ebb -> Text = Emblem(Swaths = Ebb))))
+
+Edicts & Primers -> Ebbs
+  Ebbs = Ebbs(
+    Ebbed(
+      Ebbs = Folded(
+        Edicts
+        & Ebbs = Map(Text & Ebb)()
+        & (Ebbs & Edict -> Ebbs
+            = Inserted(Key = Text(Title(Edict)) & Map = Ebbs & Value = Ebb(Panoply()))
+          )
+      )
+      & Edicts
+      & Primers
+    )
+  )
+
+Locution & Primers -> Alighted
+  Alighted = Footfall(
+    Footsteps = List(
+      Footstep(
+        Carriage = Taken(Locution & 1)
+        & Locution = Skipped(Locution & 1)
+        & Swaths = List(Swath)()
+      )
+    )
+    & IsEnding = False
+  )
+    when First(Locution) = Morsel & Morsel = (Invocation | Keeping)
+  Alighted = Footfall(Locution & Primers)
+    when First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping))
+  Alighted = Footfall(Locution & Primers) when First(Locution) = Nothing
+
+Receded = Ebb
+Residual = Swaths
+Slackened = Ebbs
+Stopover = Locution & Residual
+
+Stopover -> Emblem
+  Emblem = "{Emblem(Locution(Stopover))};{Emblem(Swaths = Residual(Stopover))}"
+
+Stopovers = List(Stopover)
+Unsighted = Stopovers
+Waned = Ebb

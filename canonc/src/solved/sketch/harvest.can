@@ -1,0 +1,76 @@
+Arguments & Expr & Item & Items & Number & Type & Types from canonc
+Base & Dubbed & Measuring & Original & Put & Replacement & Rulebook & Simply & Task & Titles & Turned from solved
+Invocation & Keeping & Morsel from solved.grammar
+Packed & Worded from core
+Title from kinds
+
+Byname = Title
+
+Byname & Expr & IsBytewide & Task -> Scooped
+  Scooped = Paraded(
+    Expr = Measuring(Expr & Number = 1 & Title = "ByteAt")
+    & Titles = (List("{Title(Task)}PartByte") then Byname)
+  )
+    when IsBytewide = True
+  Scooped = Turned(Expr & Title = Byname) when IsBytewide = False
+
+Cavity & Harvest & Rulebook & Sobriquet & Task -> Garnering
+  Byname = "{Sobriquet}{Title(Cavity)}{Numeration(Cavity)}"
+  Garnering = Harvest(
+    Arguments = (Arguments(Harvest)
+       then Scooped(
+              Byname
+              & Expr = Turned(
+                  Expr = Measuring(
+                    Expr = Worded(Title = Sobriquet)
+                    & Number = Length(Arguments(Harvest)) + 1
+                    & Title = "At"
+                  )
+                  & Title = "{Title(Task)}Part"
+                )
+              & IsBytewide = (Text(Base(Rulebook & Type = Simply(Title(Cavity)))) = "Int")
+              & Task
+            ))
+    & Avowed = Put(
+        Expr = Avowed(Harvest)
+        & Original = Orifice(Cavity)
+        & Replacement = Worded(Title = Byname)
+      )
+    & Items = (Items(Harvest) then Dubbed(Title = Byname & Type = Simply(Title(Cavity))))
+    & Sketch = (Sketch(Harvest) then Cue(Preset = List(Morsel(Keeping = Lectern(Rulebook & Title(Cavity))))))
+    & Types = (Types(Harvest) then Simply(Title = Byname))
+  )
+
+Cue & Harvest & Rulebook & Sobriquet & Task -> Harvested
+  Harvested = Garnering(Cavity & Harvest & Rulebook & Sobriquet & Task)
+    when Cue = Cavity & IsHoused(Expr = Avowed(Harvest) & Original = Orifice(Cavity)) = True
+  Harvested = Harvest(
+    Harvest
+    & Sketch = (Sketch(Harvest)
+         then Cue(Preset = List(Morsel(Invocation = Lectern(Rulebook & Title(Cavity))))))
+  )
+    when Cue = Cavity & IsHoused(Expr = Avowed(Harvest) & Original = Orifice(Cavity)) = False
+  Harvested = Harvest(Harvest & Sketch = (Sketch(Harvest) then Cue)) when Cue = (Cue without Cavity)
+
+Deposition & Rulebook & Sobriquet & Task -> Harvest
+  Harvest = Folded(
+    Sketch(Deposition)
+    & Harvest = Harvest(
+        Arguments = List(Expr)()
+        & Avowed(Deposition)
+        & Items = List(Item)()
+        & Sketch = List(Cue)()
+        & Types = List(Type)()
+      )
+    & (Cue & Harvest -> Harvest = Harvested(Cue & Harvest & Rulebook & Sobriquet & Task))
+  )
+
+Expr & Original -> IsHoused
+  IsHoused = (Packed(Expr) != Packed(Expr = Put(Expr & Original & Replacement = Worded(Title = "@"))))
+
+Garnering = Harvest
+Harvest = Arguments & Avowed & Items & Sketch & Types
+Harvested = Harvest
+IsBytewide = Bool
+IsHoused = Bool
+Scooped = Expr

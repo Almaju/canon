@@ -176,7 +176,7 @@ Nothing -> Extremity
 
 Notion & Task -> IsBarely
   IsBarely
-    = (Sort(Notion) = Invoking
+    = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title(Task))
          & Length(Notions(Notion)) = Length(Intake(Task))
          & Length(

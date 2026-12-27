@@ -148,8 +148,8 @@ Notion -> Fibres
     & Fibres = List(Notion)()
     & (Fibres & Notion -> Fibres = Fibres then Fibres(Notion))
   )
-    when Sort(Notion) = Invoking & Title(Notion) = "Joined"
-  Fibres = List(Notion) when Sort(Notion) != Invoking | Title(Notion) != "Joined"
+    when Stripe(Notion) = Invoking & Title(Notion) = "Joined"
+  Fibres = List(Notion) when Stripe(Notion) != Invoking | Title(Notion) != "Joined"
 
 Overrun = Expr
 
@@ -167,7 +167,7 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
          & Length(
              Filtered(
                Fibres
-               & Test = (Notion -> Bool = Sort(Notion) != Naming & Sort(Notion) != Parting)
+               & Test = (Notion -> Bool = Stripe(Notion) != Naming & Stripe(Notion) != Parting)
              )
            ) = 0
          & IsRepeating(Bundles = Bundles(Notions = Fibres)) = False)

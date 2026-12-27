@@ -1,0 +1,38 @@
+Lead & Leading & Notion & Precepts & Rebuff & Task & Tasks from solved
+Title from kinds
+Types from canonc
+
+Disclosed = Notion
+Hired = Task
+IsReceiving = Bool
+IsWrapping = Bool
+Muster = Chronicle
+
+Notion & Title -> Disclosed
+  Disclosed = Leading(Notions(Notion)) when IsWrapping = True
+  Disclosed = Notion when IsWrapping = False
+  IsWrapping
+    = (Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title)
+         & Length(Notions(Notion)) = 1
+         & Stripe(Notion = Leading(Notions(Notion))) = (Invoking | Tallying))
+
+Postulant = Title
+
+Postulant & Tasks & Title -> Hired | Nothing
+  Hired = First(
+    Filtered(
+      Tasks
+      & Test = (Task -> Bool = Text(Title(Task)) = Text(Postulant) & IsReceiving(Task & Title) = True)
+    )
+  )
+
+Precepts & Task -> Muster | Rebuff
+  Muster = List(
+    Chronicle(Depositions = Depositions(Precepts & Task) & Task)
+    & (Verset -> Verset = Verset(Verset & Notion = Disclosed(Notion(Verset) & Title(Task))))
+  )
+
+Task & Title -> IsReceiving
+  IsReceiving
+    = (Length(Intake(Task)) = 1 & Text(Named(Type = Lead(Types = Intake(Task)))) = Text(Title))

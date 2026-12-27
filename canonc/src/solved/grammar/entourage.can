@@ -1,0 +1,188 @@
+Arguments & Arms & Expr & Item & Items & Number & Type & Types from canonc
+Branched & Bridged & Dubbed & Limbed & Rebuff & Simply & Turned & Wrought from solved
+Counted & Parted & Piped & Plain & Worded from core
+Title from kinds
+
+Attendants = Types
+
+Curio & Title -> Trappings
+  Trappings
+    = Dubbed(
+          Title = "{Title}Kept"
+          & Type = Plain(Title = "List" & Types = List(Simply(Title = Hoarded(Curio))))
+        )
+        then Dubbed(Title = "{Title}Start" & Type = Simply(Title = "Int"))
+    when Length(Compartments(Curio)) != 0
+  Trappings
+    = Dubbed(Title = "{Title}Entry" & Type = Simply(Title = Hoarded(Curio)))
+        then Dubbed(
+               Title = "{Title}Kept"
+               & Type = Plain(Title = "List" & Types = List(Simply(Title = "{Title}Entry")))
+             )
+        then Dubbed(Title = "{Title}Start" & Type = Simply(Title = "Int"))
+    when Length(Compartments(Curio)) = 0
+
+Edict & Interpreter -> Welcoming | Rebuff
+  Inaugurated = Mission(
+    Booty = Booty(
+      Hoard = Turned(Expr = Wrought(Title = "List") & Title = "{Title(Edict)}Kept")
+      & Trophies = List(Expr)()
+    )
+    & Interpreter
+    & Locus = Counted(Number = 1)
+    & Locution(Edict)
+  )
+    when IsCursory(Edict) = False
+  Welcoming
+    = Dubbed(Title = Gripe(Curio) & Type = Simply(Title = "String"))
+        then Dubbed(
+               Title(Edict)
+               & Type = Plain(Title = "List" & Types = List(Simply(Title = Hoarded(Curio))))
+             )
+        then Bridged(
+               Expr = Inaugurated
+               & Type = Offering(Edict & Title(Edict))
+               & Types = List(Simply(Title = "String"))
+             )
+        then Trappings(Curio & Title(Edict))
+    when IsCursory(Edict) = False & Direction(Edict) = Curio
+  Welcoming
+    = Dubbed(Title(Edict) & Type = Produce(Edict))
+        then Bridged(
+               Expr = Turned(Expr = Inaugurated & Title(Edict))
+               & Type = Simply(Title(Edict))
+               & Types = List(Simply(Title = "String"))
+             )
+    when IsCursory(Edict) = False & Direction(Edict) = (Direction without Curio)
+  Welcoming = List(Dubbed(Title(Edict) & Type = Produce(Edict))) when IsCursory(Edict) = True
+
+Edict & Sighting -> Attendants
+  Attendants
+    = Simply(Title = "String")
+        then Simply(Title = "{Title(Edict)}Kept")
+        then List(
+               Taken(Compartments(Edict) & Headcount(Sighting))
+               & (Title -> Type = Simply(Title))
+             )
+        then Escort(Edict & Sighting)
+    when Direction(Edict) = Curio
+  Attendants = List(Simply(Title = "String")) when Direction(Edict) = (Direction without Curio)
+
+Edict & Sighting -> Escort
+  Escort = List() when IsGarnered(Sighting) = False
+  Escort = List(Simply(Title = "{Title(Edict)}Start")) when IsGarnered(Sighting) = True
+
+Edict & Title -> Offering
+  Offering = Plain(Title = "Result" & Types = (Simply(Title) then Simply(Title = Gripe(Curio))))
+    when Direction(Edict) = Curio
+  Offering = Simply(Title) when Direction(Edict) = (Direction without Curio)
+
+Edict -> Mishap
+  Mishap = Turned(
+    Expr = Turned(
+      Expr = Parted(Expr = Worded(Title = "ParseFail") & Title = "String")
+      & Title = Gripe(Curio)
+    )
+    & Title = "Err"
+  )
+    when Direction(Edict) = Curio
+  Mishap = Worded(Title = "ParseFail") when Direction(Edict) = (Direction without Curio)
+
+Edict -> Orientation
+  Orientation = "Int" when IsRearward(Edict) = False
+  Orientation = "Position" when IsRearward(Edict) = True
+
+Edict -> Produce
+  Produce = Simply(Title = "Int")
+    when Direction(Edict) = (Direction without Curio) & Temper(Edict) = Infallible
+  Produce = Simply(Title = "ParseStep")
+    when Direction(Edict) = (Direction without Curio) & Temper(Edict) != Infallible
+  Produce = Simply(Title(Edict)) when Direction(Edict) = Curio
+
+Entourage = Items
+Escort = Types
+Escorted = Item
+
+Expr & Interpreter & Signpost & Title -> Escorted
+  Escorted = Bridged(
+    Expr
+    & Type = Offering(Edict(Interpreter) & Title = Appellation(Interpreter & Sighting(Signpost)))
+    & Types = (Simply(Title) then Attendants(Edict(Interpreter) & Sighting(Signpost)))
+  )
+
+Inaugurated = Expr
+
+Interpreter & Locus & Signpost -> Intoned | Rebuff
+  Intoned = Recitative(Interpreter & Locus & Signpost) when IsGarnered(Sighting(Signpost)) = False
+  Intoned = Salvaged(Interpreter & Locus & Signpost) when IsGarnered(Sighting(Signpost)) = True
+
+Interpreter & Locus & Signpost -> Touchdown | Rebuff
+  Touchdown = Intoned(Interpreter & Locus & Signpost) when IsDirect(Signpost) = False
+  Touchdown = Piped(
+    Arguments = List(
+      Attendants(Edict(Interpreter) & Sighting(Signpost))
+      & (Type -> Expr = Worded(Title = Named(Type)))
+    )
+    & Expr = Locus
+    & Title = Appellation(Interpreter & Sighting(Signpost))
+  )
+    when IsDirect(Signpost) = True
+
+Interpreter & Signpost -> Entourage | Rebuff
+  Entourage
+    = Prow(Interpreter & Signpost)
+        then Straight(Interpreter & Signpost)
+        then Sequelae(Interpreter & Signpost)
+
+Interpreter & Signpost -> Prow
+  Appellation = Appellation(Interpreter & Sighting(Signpost))
+  Prow = List() when Text(Appellation) = Text(Title(Edict(Interpreter)))
+  Prow = List(Dubbed(Title = Appellation & Type = Produce(Edict(Interpreter))))
+    when Text(Appellation) != Text(Title(Edict(Interpreter)))
+
+Interpreter & Signpost -> Sequelae | Rebuff
+  Sequelae = List(
+    Escorted(
+      Expr = Branched(
+        Arms = (Limbed(Expr = Mishap(Edict(Interpreter)) & Type = Simply(Title = "ParseFail"))
+           then Limbed(
+                  Expr = Touchdown(
+                    Interpreter
+                    & Locus = Parted(Expr = Worded(Title = "ParsePos") & Title = "Int")
+                    & Signpost
+                  )
+                  & Type = Simply(Title = "ParsePos")
+                ))
+        & Expr = Worded(Title = "ParseStep")
+      )
+      & Interpreter
+      & Signpost
+      & Title = "ParseStep"
+    )
+  )
+    when IsHeeded(Signpost) = True
+  Sequelae = List() when IsHeeded(Signpost) = False
+
+Interpreter & Signpost -> Straight | Rebuff
+  Straight = List(
+    Escorted(
+      Expr = Intoned(Interpreter & Locus = Worded(Title = Orientation(Edict(Interpreter))) & Signpost)
+      & Interpreter
+      & Signpost
+      & Title = Orientation(Edict(Interpreter))
+    )
+  )
+    when IsDirect(Signpost) = True
+  Straight = List() when IsDirect(Signpost) = False
+
+Intoned = Expr
+Mishap = Expr
+Offering = Type
+Orientation = Title
+Produce = Type
+Prow = Items
+Sequelae = Items
+Straight = Items
+Touchdown = Expr
+Trappings = Items
+Welcoming = Items

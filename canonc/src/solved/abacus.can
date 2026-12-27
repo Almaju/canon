@@ -163,7 +163,7 @@ IsCounted = Bool
 IsNaught = Bool
 
 Notion -> IsNaught
-  IsNaught = (Sort(Notion) = Tallying & Tally(Notion) = 0)
+  IsNaught = (Stripe(Notion) = Tallying & Tally(Notion) = 0)
 
 Polynomial -> IsAlone
   IsAlone = (Written(

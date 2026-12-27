@@ -5,7 +5,7 @@ IsExceeding = Bool
 
 Precept & Rulebook & Yardstick -> IsExceeding
   IsExceeding
-    = (Sort(Notion = Claim(Precept)) = Invoking
+    = (Stripe(Notion = Claim(Precept)) = Invoking
          & Title(Notion = Claim(Precept)) = "Ge"
          & Length(Notions(Notion = Claim(Precept))) = 2
          & IsUpheld(Notion = Worth(Precept)) = True

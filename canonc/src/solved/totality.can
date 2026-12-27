@@ -52,21 +52,21 @@ Givens & Notion & Rulebook & Yardstick -> Totality
         & Yardstick
       )
   )
-    when Sort(Notion) = Invoking & Length(Notions(Notion)) = 2
+    when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 2
   Totality = Ordered(Alignment(Givens & Notion = Leading(Notions(Notion))))
-    when Sort(Notion) = Invoking & Length(Notions(Notion)) = 1 & Title(Notion) = Yardstick
+    when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 1 & Title(Notion) = Yardstick
   Totality = Ordered(Alignment(Givens & Notion))
-    when Sort(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int"
+    when Stripe(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int"
   Totality = Totality(IsSummable = False & Polynomial = List())
-    when Sort(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
+    when Stripe(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
   Totality = Totality(IsSummable = False & Polynomial = List())
-    when Sort(Notion) = Invoking
+    when Stripe(Notion) = Invoking
       & Length(Notions(Notion)) != 2
       & (Length(Notions(Notion)) != 1 | Title(Notion) != Yardstick)
   Totality = Totality(IsSummable = False & Polynomial = List())
-    when Sort(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) != "Int"
+    when Stripe(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) != "Int"
   Totality = Totality(IsSummable = True & Polynomial = Elevated(Figure = Constantly(Stake = Tally(Notion))))
-    when Sort(Notion) = Tallying
+    when Stripe(Notion) = Tallying
 
 Givens & Notion -> Alignment
   Alignment = 0 when First(Givens) = Nothing
@@ -79,8 +79,8 @@ IsSummation = Bool
 
 Notion & Rulebook & Yardstick -> IsSummation
   IsSummation
-    = (Length(Notions(Notion)) = 1 & Sort(Notion = Leading(Notions(Notion))) = (Naming | Parting))
-    when Sort(Notion) = Invoking & Title(Notion) = Yardstick
+    = (Length(Notions(Notion)) = 1 & Stripe(Notion = Leading(Notions(Notion))) = (Naming | Parting))
+    when Stripe(Notion) = Invoking & Title(Notion) = Yardstick
   IsSummation
     = (Title(Notion) = ("Difference" | "Product" | "Sum")
          & Length(
@@ -89,11 +89,11 @@ Notion & Rulebook & Yardstick -> IsSummation
                & Test = (Notion -> Bool = IsSummation(Rulebook & Notion & Yardstick) = False)
              )
            ) = 0)
-    when Sort(Notion) = Invoking & Title(Notion) != Yardstick
+    when Stripe(Notion) = Invoking & Title(Notion) != Yardstick
   IsSummation = (Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int")
-    when Sort(Notion) = Naming
-  IsSummation = False when Sort(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
-  IsSummation = True when Sort(Notion) = Tallying
+    when Stripe(Notion) = Naming
+  IsSummation = False when Stripe(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
+  IsSummation = True when Stripe(Notion) = Tallying
 
 Onward = Alignment
 Ordered = Totality

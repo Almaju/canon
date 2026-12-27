@@ -1,0 +1,14 @@
+Rulebook & Task from solved
+Title from kinds
+
+Lectern = Title
+
+Rulebook & Title -> Lectern
+  Lectern = "{Title(Task)}{Title}Read"
+    when Value(Key = Text(Title) & Map = Folios(Rulebook)) = Value
+      & Length(Value) = 0
+      & First(Tasks(Rulebook)) = Task
+  Lectern = "{Title}Read"
+    when Value(Key = Text(Title) & Map = Folios(Rulebook)) = Nothing
+      | (Value(Key = Text(Title) & Map = Folios(Rulebook)) = Value
+           & (Length(Value) != 0 | (Length(Value) = 0 & First(Tasks(Rulebook)) = Nothing)))

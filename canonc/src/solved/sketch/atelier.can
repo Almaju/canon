@@ -1,0 +1,287 @@
+Affirmation & Base & Bay & Bays & Bundles & Chosen & Embodied & Labels & Lead & Negation & Rank & Ranks & Rebuff & Rulebook & Task & Tasks & Titles & Turned & Wrapped & Wrought from solved
+Arguments & Expr & Items & Number & Stem & Types from canonc
+Assortment & Direction & Edict & Edicts & Morsel & Reiteration & Scrawled & Swaths & Temper from solved.grammar
+Built & Counted & Packed & Parted & Piped & Worded from core
+Title from kinds
+
+Assay = Edict
+Assays = Edicts
+Atelier = Edicts & Inspections & IsAnnounced & IsVerbatim & Items & Labels & Ranks
+
+Atelier & Depositions & Familiars & Provisos & Ranks & Rulebook & Task & Umbrage & Wardrobe
+    -> Ministered | Rebuff
+  Assays = List(
+    Assay(
+      Locution = Medley(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))) & Wardrobe)
+      & Title = "{Title(Task)}Shapes"
+    )
+  )
+  Ministered = Atelier(
+    Edicts = (Edicts(Atelier)
+       then Filtered(Assays & Test = (Edict -> Bool = Umbrage != ""))
+       then Edicts(Oration))
+    & Inspections = (Inspections(Atelier)
+         then Filtered(
+                Assays
+                & Test = (Edict -> Bool = Umbrage = "" & (Length(Familiars) = 0 | Length(Provisos) != 0))
+              ))
+    & IsAnnounced = (IsAnnounced(Atelier) = True | Umbrage != "")
+    & IsVerbatim = (IsVerbatim(Atelier) = True
+         | Contains(
+             Contained = "String"
+             & Alcoves(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))))
+           ) = True)
+    & Items = (Items(Atelier) then Items(Oration))
+    & Labels = (Labels(Atelier) then Label(Task))
+    & Ranks = (Ranks(Atelier) then Ranks then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
+  )
+    when Qualm = ""
+  Oration = Oration(
+    Depositions
+    & Lingering = Lingering(Familiars & Provisos & Task & Umbrage)
+    & Rulebook
+    & Task
+  )
+  Qualm = Qualm(Depositions & Familiars & Provisos & Task & Umbrage)
+  Rebuff = "{Label(Task)}: {Qualm}" when Qualm != ""
+
+Atelier & Depositions & Ranks & Rulebook & Task & Wardrobe -> Garbed | Rebuff
+  Familiars = Familiars(Depositions & Task & Wardrobe)
+  Garbed = Atelier
+    when Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing & IsBland = True
+  Garbed = Groomed(Atelier & Provisos & Ranks & Swaths = Sheared & Task)
+    when Sheared(Depositions & Familiars & Task & Wardrobe) = Sheared
+  Garbed = Ministered(
+    Atelier
+    & Depositions
+    & Familiars
+    & Provisos
+    & Ranks
+    & Rulebook
+    & Task
+    & Umbrage = Umbrage(Familiars & Provisos & Rulebook & Task)
+    & Wardrobe
+  )
+    when Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing & IsBland = False
+  IsBland
+    = (Length(Depositions) = 0
+         | (Length(Familiars) = 0
+              & Length(
+                  Alcoves(
+                    Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition)))
+                  )
+                ) = 0))
+  Provisos = Provisos(Precepts(Rulebook) & Task)
+
+Atelier & Provisos & Ranks & Swaths & Task -> Groomed | Rebuff
+  Groomed = Atelier(
+    Edicts = (Edicts(Atelier)
+       then Edict(
+              Direction = Frontward
+              & Locution = Locution
+              & Temper = Infallible
+              & Title = "{Title(Task)}From"
+            )
+       then Edict(
+              Direction = Rearward
+              & Locution = Locution
+              & Temper = Infallible
+              & Title = "{Title(Task)}To"
+            ))
+    & Inspections(Atelier)
+    & IsAnnounced(Atelier)
+    & IsVerbatim(Atelier)
+    & Items = (Items(Atelier) then Embodied(Expr = Pared(Task) & Task))
+    & Labels = (Labels(Atelier) then Label(Task))
+    & Ranks = (Ranks(Atelier) then Ranks then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
+  )
+    when IsHalting = True
+  IsHalting = (Length(
+     Filtered(
+       Provisos
+       & Test = (Proviso -> Bool = Packed(Expr(Proviso)) = Packed(Expr = Worded(Title = "String")))
+     )
+   ) != 0)
+  Locution = List(Morsel(Reiteration = List(Morsel(Assortment = Swaths))))
+  Rebuff = "{Label(Task)}: no law says when to stop" when IsHalting = False
+
+Atelier & Rulebook & Task & Wardrobe -> Garbed | Rebuff
+  Depositions = Depositions(Precepts(Rulebook) & Task)
+  Garbed = Atelier when IsPending(Atelier & Rulebook & Task) = False
+  Garbed = Garbed(
+    Atelier
+    & Depositions = Filtered(
+        Depositions
+        & Test = (Deposition -> Bool = Contains(Contained = Rank(Deposition) & Ranks(Atelier)) = False)
+      )
+    & Ranks = List(Depositions & (Deposition -> Rank = Rank(Deposition)))
+    & Rulebook
+    & Task
+    & Wardrobe
+  )
+    when IsPending(Atelier & Rulebook & Task) = True
+
+Atelier & Rulebook & Task -> IsPending
+  IsPending
+    = (IsLettered(Rulebook & Task) = True
+         & Contains(Contained = Label(Task) & Labels(Atelier)) = False)
+
+Atelier & Rulebook & Tasks & Wardrobe -> Upholstered | Rebuff
+  Upholstered = Atelier when First(Tasks) = Nothing
+  Upholstered = Upholstered(
+    Atelier = Garbed(Atelier & Rulebook & Task & Wardrobe)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+    & Wardrobe
+  )
+    when First(Tasks) = Task
+
+Bundles & Sketches -> Unmatched
+  Unmatched = Filtered(
+    Sketches
+    & Test = (Sketch -> Bool = Contains(Contained = Text(Emblem(Sketch)) & Bundles) = False)
+  )
+
+Depositions & Familiars & Provisos & Task & Umbrage -> Qualm
+  Qualm = ""
+    when Length(Provisos) != 0 | (Length(Familiars) = 0 & (Umbrage != "" | Text(Wrapped(Task)) = "Some"))
+  Qualm = "no law speaks of any other {Ingress(Task)}"
+    when Length(Provisos) = 0 & Length(Familiars) = 0 & Umbrage = "" & Text(Wrapped(Task)) != "Some"
+  Qualm = Qualm(Depositions & Sketches = Levelled(Familiars) & Title = Ingress(Task))
+    when Length(Provisos) = 0 & Length(Familiars) != 0
+
+Depositions & Familiars & Task & Wardrobe -> Sheared | Nothing
+  Nothing when Length(Familiars) != 0
+  Sheared = Sheared(Depositions & Task & Wardrobe) when Length(Familiars) = 0
+
+Depositions & Sketches & Title -> Qualm
+  Neglected = Unmatched(
+    Bundles = List(Depositions & (Deposition -> Text = Emblem(Sketch(Deposition))))
+    & Sketches
+  )
+  Qualm = "" when First(Neglected) = Nothing & First(Strange) = Nothing
+  Qualm = "no law speaks of {Lithograph(Sketch)}" when First(Neglected) = Sketch
+  Qualm = "{Lithograph(Sketch)} is no shape of {Title}"
+    when First(Neglected) = Nothing & First(Strange) = Sketch
+  Strange = Unmatched(
+    Bundles = List(Sketches & (Sketch -> Text = Emblem(Sketch)))
+    & Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition)))
+  )
+
+Depositions & Task & Wardrobe -> Familiars
+  Bytebound
+    = Bytewise(Text = "")
+        then Cue(Cavity(Numeration = "" & Title = "String"))
+        then Cue(Cavity(Numeration = "" & Title = "Byte"))
+  Familiars = List()
+    when IsSpelled = False & Value(Key = Ingress(Task) & Map = Scripts(Wardrobe)) = Nothing
+  Familiars = List(List(Bays(Bay = 2) & (Bay -> Sketch = Taken(Bytebound & 2 * (Bay - 1)))))
+    when IsSpelled = True
+  Familiars = List(Value)
+    when IsSpelled = False & Value(Key = Ingress(Task) & Map = Scripts(Wardrobe)) = Value
+  IsSpelled
+    = (Ingress(Task) = "String"
+         & Length(
+             Filtered(
+               Depositions
+               & Test = (Deposition -> Bool = Emblem(Sketch(Deposition)) = Emblem(Sketch = Bytebound))
+             )
+           ) != 0)
+
+Expostulated = Expr
+Familiars = List(Sketches)
+
+Familiars & Provisos & Rulebook & Task -> Umbrage
+  Umbrage = "" when Length(Familiars) != 0 | Length(Provisos) != 0
+  Umbrage = Umbrage(Rulebook & Task) when Length(Familiars) = 0 & Length(Provisos) = 0
+
+Familiars & Provisos & Task & Umbrage -> Lingering
+  Lingering = List()
+    when Length(Provisos) = 0 & (Length(Familiars) != 0 | (Umbrage = "" & Text(Wrapped(Task)) = ""))
+  Lingering = List(Expostulated(Task & Umbrage))
+    when Length(Provisos) = 0 & Length(Familiars) = 0 & Umbrage != ""
+  Lingering = List(Provisos & (Proviso -> Expr = Expr(Proviso))) when Length(Provisos) != 0
+  Lingering = List(Wrought(Title = "None"))
+    when Length(Provisos) = 0 & Length(Familiars) = 0 & Umbrage = "" & Text(Wrapped(Task)) != ""
+
+Familiars -> Levelled
+  Levelled = Folded(
+    Familiars
+    & Levelled = List(Sketch)()
+    & (Levelled & Sketches -> Levelled = Levelled then Sketches)
+  )
+
+Garbed = Atelier
+Groomed = Atelier
+Inspections = Edicts
+IsAnnounced = Bool
+IsLettered = Bool
+IsPending = Bool
+IsVerbatim = Bool
+Levelled = Sketches
+
+Locution & Title -> Assay
+  Assay = Edict(Direction = Wholly & Locution & Temper = Terse & Title)
+
+Ministered = Atelier
+Pared = Expr
+Qualm = Text
+
+Rulebook & Task -> IsLettered
+  IsLettered
+    = (Length(Intake(Task)) = 1
+         & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "String")
+
+Rulebook & Task -> Umbrage
+  Grievant = Lead(Types = Skipped(Types(Type(Arrow(Task))) & 1))
+  IsProse = (Text(Base(Rulebook & Type = Grievant)) = "String")
+  Umbrage = "" when Text(Wrapped(Task)) != "Ok" | IsProse = False
+  Umbrage = Text(Stem(Named(Type = Grievant))) when Text(Wrapped(Task)) = "Ok" & IsProse = True
+
+Task & Umbrage -> Expostulated
+  Expostulated = Traversing(
+    Expr = Turned(Expr = Worded(Title = "String") & Title = "{Title(Task)}Shapes")
+    & Footpace = Turned(
+        Expr = Built(Arguments = List(Scrawled(Text = "too large for an Int")) & Title = Umbrage)
+        & Title = "Err"
+      )
+    & Fumble = Paraded(
+        Expr = Parted(Expr = Worded(Title = "ParseFail") & Title = "String")
+        & Titles = (List(Text(Umbrage)) then "Err")
+      )
+  )
+
+Task -> Pared
+  Beginning = Piped(
+    Arguments = List(Worded(Title = Ingress(Task)))
+    & Expr = Counted(Number = 1)
+    & Title = "{Title(Task)}From"
+  )
+  Pared = Chosen(
+    Affirmation = Scrawled(Text = "")
+    & Expr = Piped(
+        Arguments = List(Turned(Expr = Worded(Title = Ingress(Task)) & Title = "Length"))
+        & Expr = Beginning
+        & Title = "Gt"
+      )
+    & Negation = Piped(
+        Arguments = (Turned(Expr = Beginning & Title = "From")
+           then Turned(
+                  Expr = Piped(
+                    Arguments = List(Worded(Title = Ingress(Task)))
+                    & Expr = Paraded(
+                        Expr = Worded(Title = Ingress(Task))
+                        & Titles = (List("Length") then "Position")
+                      )
+                    & Title = "{Title(Task)}To"
+                  )
+                  & Title = "To"
+                ))
+        & Expr = Worded(Title = Ingress(Task))
+        & Title = "Substring"
+      )
+  )
+
+Umbrage = Text
+Unmatched = Sketches
+Upholstered = Atelier

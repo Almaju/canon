@@ -3,7 +3,6 @@ Item from canonc
 
 Precept = Claim & Equation & Rank & Sigil & Worth
 Precepts = List(Precept)
-Rank = Int
 
 Rank & Statements -> Precepts
   Precepts

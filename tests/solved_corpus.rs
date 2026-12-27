@@ -17,19 +17,13 @@ use std::process::Command;
 const LEFT: &[&str] = &[
     "packages/canon/src/case.can",
     "packages/canon/src/escaped-text.can",
-    "packages/canon/src/http/url.can",
     "packages/canon/src/int.can",
     "packages/canon/src/json.can",
     "packages/canon/src/map.can",
     "packages/canon/src/set.can",
-    "packages/canon/src/trimmed.can",
     "packages/canon/src/utf8.can",
     "packages/canon/src/web/html.can",
     "tests/laws/agenda.can",
-    "tests/laws/names/alpha.can",
-    "tests/laws/octal.can",
-    "tests/laws/package/columns.can",
-    "tests/laws/package/grid.can",
     "tests/laws/package/heading.can",
     "tests/laws/package/octal.can",
     "tests/laws/package/pairs.can",
@@ -40,12 +34,7 @@ const LEFT: &[&str] = &[
     "tests/laws/playlist.can",
     "tests/laws/shelf.can",
     "tests/laws/wire/answer.can",
-    "tests/laws/words/greeted.can",
-    "tests/laws/words/query.can",
-    "tests/laws/words/seed.can",
-    "tests/laws/words/verdict.can",
     "tests/laws/words/wire-block.can",
-    "tests/laws/words/word.can",
 ];
 
 /// Programs that the files do not say: one for each refusal, and forms that
@@ -375,10 +364,359 @@ Int -> Big
   BigValue(Big(Big & BigTimes)) = BigValue(Big) * BigTimes
   BigValue(Big(Int)) = Maximum(Int & 0)
 "#,
+    r#"Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Text -> Word | Nothing
+  Word("{Letter}") = "{Letter}"
+  Word("{Word}{Letter}") = "{Word}{Letter}"
+
+Word = Text
+"#,
+    r#"Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Text -> Word | Nothing
+  Word("{Letter}{Word}") = "{Letter}{Word}"
+
+Word = Text
+"#,
+    r#"Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Text -> Word | Nothing
+  Word("") = ""
+  Word("{Word}") = "{Word}"
+  Word("{Word}{Letter}") = "{Word}{Letter}"
+
+Word = Text
+"#,
+    r#"Couple = Text
+
+Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Text -> Couple | Nothing
+  Couple("{Word 1}{Word 2}") = "{Word 1}{Word 2}"
+
+Text -> Word | Nothing
+  Word("") = ""
+  Word("{Word}{Letter}") = "{Word}{Letter}"
+
+Word = Text
+"#,
+    r#"Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Text -> Word | Nothing
+  Word("a") = "a"
+  Word("ab") = "ab"
+
+Word = Text
+"#,
+    r#"Text -> Weight
+  Weight("") = 0
+  Weight("{Text}{Byte}") = Weight(Text) + Byte
+
+Weight = Int
+"#,
+    r#"Text -> Weight
+  Weight("{Text}{Byte}") = Weight(Text) + Byte
+
+Weight = Int
+"#,
+    r#"Text -> Weight
+  Weight("") = 0
+  Weight("{Byte}{Text}") = Weight(Text) * 3 + Byte
+
+Weight = Int
+"#,
+    r#"Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Misfit = Text
+
+Text -> Word | Misfit
+  Misfit = "{Text} is no word"
+  Word("") = ""
+  Word("{Word}{Letter}") = "{Word}{Letter}"
+
+Word = Text
+"#,
+    r#"Pair = Text
+
+Text -> Pair | Nothing
+  Pair("({Text})") = "({Text})"
+"#,
+    r#"Stripped = Text
+
+Text -> Stripped
+  Stripped(" {Text}") = Stripped(Text)
+  Stripped("") = ""
+"#,
+    r#"Blank = Byte where Blank = 32
+
+Int -> Blank | Nothing
+
+Stripped = Text
+
+Text -> Stripped
+  Stripped("{Blank}{Text}") = Stripped(Text)
+  Stripped(Text) = Text
+"#,
+    r#"Shout = Text
+
+Text -> Shout | Nothing
+  Shout("a{Shout}") = "a{Shout}"
+  Shout("b{Shout}") = "b{Shout}"
+"#,
+    r#"Echo = Text
+
+Text -> Echo | Nothing
+  Echo("") = ""
+  Echo("a{Echo}a") = "a{Echo}a"
+"#,
+    r#"Int -> Letter | Nothing
+
+Letter = Byte where 97 <= Letter <= 122
+
+Name = Text
+
+Tail = Text
+
+Text -> Name | Nothing
+  Name("{Letter}{Tail}") = "{Letter}{Tail}"
+
+Text -> Tail | Nothing
+  Tail("") = ""
+  Tail("{Tail}{Letter}") = "{Tail}{Letter}"
+"#,
+    r#"Amount = Int
+
+Digit = Byte where 48 <= Digit <= 57
+
+Int -> Digit | Nothing
+
+Text -> Amount | Nothing
+  Amount("{Amount}{Digit}") = Amount * 10 + (Digit - 48)
+  Amount("{Digit}") = Digit - 48
+  Amount("-{Amount}") = 0 - Amount
+"#,
+    r#"Mood = Glad | Sad
+
+Text -> Mood | Nothing
+  Mood("glad") = Glad
+  Mood("gladly") = Sad
+"#,
+    r#"Mood = Glad | Sad
+
+Text -> Mood | Nothing
+  Mood("glad") = Glad
+  Mood("{Text}") = Sad
+"#,
+    r#"Int -> OctalDigit | Nothing
+
+OctalDigit = Byte where 48 <= OctalDigit <= 55
+OctalDigits = Text
+
+OctalDigits -> OctalWorth
+  OctalWorth(OctalDigits = "{OctalDigits}{OctalDigit}") = OctalWorth(OctalDigits) * 8 + (OctalDigit - 47)
+  OctalWorth(OctalDigits = "{OctalDigit}") = OctalDigit - 47
+
+OctalWorth = Int
+
+Text -> OctalDigits | Nothing
+  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
+  OctalDigits("{OctalDigit}") = "{OctalDigit}"
+"#,
+    r#"Int -> OctalDigit | Nothing
+
+OctalDigit = Byte where 48 <= OctalDigit <= 55
+OctalDigits = Text
+
+OctalDigits -> OctalWorth
+  OctalWorth(OctalDigits = "{OctalDigits}{OctalDigit}") = OctalWorth(OctalDigits) * 10 + (OctalDigit - 48)
+  OctalWorth(OctalDigits = "{OctalDigit}") = OctalDigit - 48
+
+OctalWorth = Int
+
+Text -> OctalDigits | Nothing
+  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
+  OctalDigits("{OctalDigit}") = "{OctalDigit}"
+"#,
+    r#"Int -> OctalDigit | Nothing
+
+OctalDigit = Byte where 48 <= OctalDigit <= 55
+OctalDigits = Text
+
+OctalDigits -> OctalWorth
+  OctalWorth(OctalDigits = "{OctalDigits}{OctalDigit}") = OctalWorth(OctalDigits) * 8 + (OctalDigit - 48)
+
+OctalWorth = Int
+
+Text -> OctalDigits | Nothing
+  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
+  OctalDigits("{OctalDigit}") = "{OctalDigit}"
+"#,
+    r#"Int -> OctalDigit | Nothing
+
+OctalDigit = Byte where 48 <= OctalDigit <= 55
+OctalDigits = Text
+
+OctalDigits -> OctalWorth
+  OctalWorth(OctalDigits = "{OctalDigits}{OctalDigit}") = OctalWorth(OctalDigits) * 8 + (OctalDigit - 48)
+  OctalWorth(OctalDigits = "{OctalDigit}") = 3
+
+OctalWorth = Int
+
+Text -> OctalDigits | Nothing
+  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
+  OctalDigits("{OctalDigit}") = "{OctalDigit}"
+"#,
+    r#"Int -> OctalDigit | Nothing
+
+OctalDigit = Byte where 48 <= OctalDigit <= 55
+OctalDigits = Text
+
+OctalDigits -> OctalWorth
+  OctalWorth(OctalDigits = "{OctalDigits}{OctalDigit}") = (OctalDigit - 48) * 8 + OctalWorth(OctalDigits)
+  OctalWorth(OctalDigits = "{OctalDigit}") = OctalDigit - 48
+
+OctalWorth = Int
+
+Text -> OctalDigits | Nothing
+  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
+  OctalDigits("{OctalDigit}") = "{OctalDigit}"
+"#,
+    r#"Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
+Columns = List(Column)
+
+Int -> ColumnByte | Nothing
+
+Line = Text
+
+Line -> Columns
+  Columns(Line = "{Column}") = List(Column)
+  Columns(Line = "{Column},{Line}") = Columns(Line) then Column
+
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
+
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"
+"#,
+    r#"Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
+Columns = List(Column)
+
+Int -> ColumnByte | Nothing
+
+Line = Text
+
+Line -> Columns
+  Columns(Line = "{Column}") = List(Column)
+  Columns(Line = "{Column},{Line}") = Columns(Line)
+
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
+
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"
+"#,
+    r#"Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
+Columns = List(Column)
+
+Int -> ColumnByte | Nothing
+
+Line = Text
+
+Line -> Columns
+  Columns(Line = "{Column}") = List()
+  Columns(Line = "{Column},{Line}") = Column then Columns(Line)
+
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
+
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"
+"#,
+    r#"Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255
+Columns = List(Column)
+
+Int -> ColumnByte | Nothing
+
+Line = Text
+
+Line -> Columns
+  Columns(Line = "{Column}") = List(Column)
+  Columns(Line = "{Column},{Line}") = Column then Columns(Line)
+
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
+
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"
+"#,
+    r#"Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
+Columns = List(Column)
+
+Int -> ColumnByte | Nothing
+
+Line = Text
+
+Line -> Columns
+  Columns(Line = "{Column},{Line}") = Column then Columns(Line)
+
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
+
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"
+"#,
+    r#"Column = Text
+ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
+Columns = List(Column)
+
+Int -> ColumnByte | Nothing
+
+Line = Text
+
+Line -> Columns
+  Columns(Line = "{Column}") = List(Column)
+  Columns(Line = "{Column},{Line}") = Column then Columns(Line)
+
+Text -> Column | Nothing
+  Column("") = ""
+  Column("{ColumnByte}{Column}") = "{Column}{ColumnByte}"
+
+Text -> Line | Nothing
+  Line("{Column}") = "{Column}"
+  Line("{Column},{Line}") = "{Column},{Line}"
+"#,
 ];
 
 /// Programs, `beside`, then the ones whose types they may name.
-const MAIN: &str = r#"Acquaintances & Solved & Unlawful from solved
+const MAIN: &str = r#"Acquaintances & Archives & Solved & Unlawful from solved
 Arrow & Cursor & ExprAt & HeadAt & ItemAt & Kind & Signature & Source from canonc
 Equation & Packed & Statement & Statements & Tenor & Upshot from core
 
@@ -428,7 +766,7 @@ Cursor & Source & Statements -> StatementsAt
     when Kind(Cursor & Source) != ";" & Kind(Cursor & Source) != "="
 
 Lettered = Item
-Library = Statements
+Library = Archives
 Paths = List(Text)
 
 Paths -> Asked
@@ -437,14 +775,15 @@ Paths -> Asked
   Asked = Text then Asked(Paths = Skipped(Paths & 1)) when First(Paths) = Text & Text != "beside"
 
 Paths -> Library | IoError
-  Library = List() when First(Paths) = Nothing
-  Library = Statements(Source = Text(Read(File = Text))) then Library(Paths = Skipped(Paths & 1))
+  Library
+    = List(Statements(Source = Text(Read(File = Text)))) then Library(Paths = Skipped(Paths & 1))
     when First(Paths) = Text
+  Library = List() when First(Paths) = Nothing
 
 Paths -> Told | IoError
   Asked = Asked(Paths)
   Told = Verdicts(
-    Acquaintances = Acquaintances(Statements = Library(Paths = Skipped(Paths & Length(Asked) + 1)))
+    Acquaintances = Acquaintances(Archives = Library(Paths = Skipped(Paths & Length(Asked) + 1)))
     & Paths = Asked
   )
 

@@ -1,0 +1,55 @@
+Conjoint from solved
+Mark from written
+Texts from core
+
+Affix = Text
+
+Affix & Clashes & Texts -> Costumes
+  Costumes = Folded(
+    Clashes
+    & Costumes = Map(Text & Text)()
+    & (Costumes & Text -> Costumes
+        = Inserted(Key = Text & Map = Costumes & Value = Text(Garb(Affix & Text & Texts)))
+      )
+  )
+
+Affix & Garb & Texts -> Freshened
+  Freshened = Freshened(Affix & Garb = "{Garb}{Affix}" & Texts)
+    when Contains(Contained = Text(Garb) & Texts) = True
+  Freshened = Garb when Contains(Contained = Text(Garb) & Texts) = False
+
+Affix & Text & Texts -> Garb
+  Garb = Freshened(Affix & Garb = "{Text}{Affix}" & Texts)
+
+Clashes = Texts
+
+Clashes & Rebuff & Texts -> Plainspoken
+  Plainspoken = Folded(
+    Clashes
+    & Plainspoken = Rebuff
+    & (Plainspoken & Text -> Plainspoken
+        = Conjoint(
+            Mark = Text
+            & Bundles = Split(Separator = Text(Garb(Affix = "Given" & Text & Texts)) & Text = Plainspoken)
+          )
+      )
+  )
+
+Clashes & Texts -> Unmasking
+  Unmasking = Folded(
+    Clashes
+    & Unmasking = Costumes(Affix = "Found" & Clashes & Texts)
+    & (Text & Unmasking -> Unmasking
+        = Inserted(
+            Key = Text(Garb(Affix = "Given" & Text & Texts))
+            & Map = Unmasking
+            & Value = Text
+          )
+      )
+  )
+
+Costumes = Map(Text & Text)
+Freshened = Text
+Garb = Text
+Plainspoken = Text
+Unmasking = Costumes

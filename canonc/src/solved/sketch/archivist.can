@@ -1,0 +1,40 @@
+Base & Labels & Lead & Rank & Ranks & Rebuff & Rulebook & Simply & Task & Tasks from solved
+Types from canonc
+
+Annotated = Tailor
+Archivist = Tailor
+
+Chronicle & Tailor & Task -> Annotated
+  Annotated = Tailor when Length(Chronicle) = 0
+  Annotated = Tailor(
+    Labels = (Labels(Tailor) then Label(Task))
+    & Ranks = (Ranks(Tailor) then List(Chronicle & (Verset -> Rank = Rank(Verset))))
+    & Wardrobe = Wardrobe(
+        Wardrobe(Tailor)
+        & Chronicles = Inserted(Key = Text(Title(Task)) & Map = Chronicles(Wardrobe(Tailor)) & Value = Chronicle)
+      )
+  )
+    when Length(Chronicle) != 0
+
+Chronicled = Tailor
+IsListing = Bool
+
+Rulebook & Tailor & Task -> Chronicled | Rebuff
+  Chronicled = Annotated(
+    Chronicle = Chronicle(Depositions = Depositions(Precepts(Rulebook) & Task) & Task)
+    & Tailor
+    & Task
+  )
+    when IsListing(Rulebook & Task) = True
+  Chronicled = Tailor when IsListing(Rulebook & Task) = False
+
+Rulebook & Tailor & Tasks -> Archivist | Rebuff
+  Archivist = Archivist(Rulebook & Tailor = Chronicled(Rulebook & Tailor & Task) & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task
+  Archivist = Tailor when First(Tasks) = Nothing
+
+Rulebook & Task -> IsListing
+  IsListing
+    = (Length(Intake(Task)) = 1
+         & Base(Rulebook & Type = Lead(Types = Intake(Task))) = "String"
+         & Base(Rulebook & Type = Simply(Title(Task))) = "List")

@@ -1,0 +1,14 @@
+Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Stem & Step & Template & Word from canonc
+
+Expr -> Spoken
+  Spoken = ""
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & Operand(Expr) = (Operand without (Call | Word))
+  Spoken = "" when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Field | Match | Try)
+  Spoken = Named(Method) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Method
+  Spoken = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  Spoken = Stem(Named(Type(Call))) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  Spoken = Word when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word
+
+Spoken = Text

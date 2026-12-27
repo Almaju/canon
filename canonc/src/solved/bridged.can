@@ -1,6 +1,12 @@
 Arrow & Body & Expr & Inputs & Item & Parameters & Type & Types from canonc
+Title from kinds
 
+Admissions = Types
 Bridged = Item
 
 Expr & Type & Types -> Bridged
-  Bridged = Item(Arrow = Arrow(Body = List(Expr) & Inputs = Types & Parameters = List() & Type))
+  Bridged = Item(Arrow = Arrow(Body = List(Expr) & Inputs = Admissions(Types) & Parameters = List() & Type))
+
+Types -> Admissions
+  Admissions = List(Simply(Title = "Unit")) when Length(Types) = 0
+  Admissions = Types when Length(Types) != 0

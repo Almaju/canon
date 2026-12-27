@@ -1,0 +1,195 @@
+Bay from solved
+Title from kinds
+
+Anchorage = Sighting
+
+Anchorage & Journal -> Recurrences
+  Recurrences = Filtered(Journal & Test = (Sighting -> Bool = Emblem(Sighting = Anchorage) = Emblem(Sighting)))
+
+Bay & Edict & Excursion & Primers & Statutes -> Expedition
+  Expedition = Excursion when At(Landings(Excursion) & Bay) = Nothing
+  Expedition = Expedition(
+    Bay = Bay + 1
+    & Edict
+    & Excursion = Prolonged(Excursion & Sightings = Prospects(Edict & Primers & Sighting & Statutes))
+    & Primers
+    & Statutes
+  )
+    when At(Landings(Excursion) & Bay) = Sighting
+
+Denomination = Title
+Dispatches = Sightings
+
+Ebbs & Edict & Primers & Statutes -> Signposts
+  Expedition = Expedition(
+    Bay = 1
+    & Edict
+    & Excursion = Prolonged(
+        Excursion = Excursion(Journal = List(Sighting)() & Landings = List(Sighting)())
+        & Sightings = Embarkation(Edict & Statutes)
+      )
+    & Primers
+    & Statutes
+  )
+  Signposts = List(
+    Landings(Expedition)
+    & (Sighting -> Signpost
+        = Signpost(
+            Ebbs
+            & Recurrences = Recurrences(Journal(Expedition) & Anchorage = Sighting)
+            & Sighting
+          )
+      )
+  )
+
+Ebbs & Recurrences & Sighting -> Signpost
+  Signpost = Signpost(
+    Frontier = Frontier(Ebbs & Recurrences)
+    & IsDirect = (Length(Filtered(Recurrences & Test = (Sighting -> Bool = Text(Wake(Sighting)) = ""))) != 0)
+    & IsHeeded = (Length(Filtered(Recurrences & Test = (Sighting -> Bool = Text(Wake(Sighting)) != ""))) != 0)
+    & Sighting
+  )
+
+Ebbs & Recurrences -> Frontier
+  Frontier = Folded(
+    Skipped(Recurrences & 1)
+    & Frontier = Frontier(Ebbs & Sighting)
+    & (Frontier & Sighting -> Frontier
+        = Overlapped(Supplement = Frontier(Ebbs & Sighting) & Swaths = Frontier)
+      )
+  )
+    when First(Recurrences) = Sighting
+  Frontier = List() when First(Recurrences) = Nothing
+
+Ebbs & Sighting -> Frontier
+  Frontier = List() when Population(Swaths = Visible) > 16
+  Frontier = Visible when Population(Swaths = Visible) <= 16
+  Visible = Overlapped(
+    Neighbour = Swath(Lowmost = 33 & Topmost = 126)
+    & Swaths = Residual(Ebbs & Title = Wake(Sighting))
+  )
+
+Edict & Headcount & Locution & Morsel & Statutes -> Dispatches
+  Dispatches = List()
+    when IsUnerring(Statutes & Title = Wake) = False & Length(Locution) = 0 & IsCursory(Edict) = True
+  Dispatches = List(Sighting(Headcount & IsGarnered = IsKeepsake(Morsel) & Locution & Wake))
+    when IsUnerring(Statutes & Title = Wake) = False & (Length(Locution) != 0 | IsCursory(Edict) = False)
+  Dispatches = Sightings(Edict & Headcount & Locution & Statutes)
+    when IsUnerring(Statutes & Title = Wake) = True
+  Wake = Denomination(Morsel)
+
+Edict & Headcount & Locution & Statutes -> Sightings
+  Sightings = Dispatches(Edict & Headcount & Locution = Skipped(Locution & 1) & Morsel & Statutes)
+    when First(Locution) = Morsel & Morsel = (Invocation | Keeping)
+  Sightings = List() when First(Locution) = Nothing & IsCursory(Edict) = True
+  Sightings = List(Sighting(Headcount & IsGarnered = False & Locution & Wake = ""))
+    when (First(Locution) = Nothing & IsCursory(Edict) = False)
+      | (First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping)))
+
+Edict & Headcount -> Headway
+  Headway = 0 when Headcount + 1 >= Length(Compartments(Edict))
+  Headway = Headcount + 1 when Headcount + 1 < Length(Compartments(Edict))
+
+Edict & Primers & Sighting & Statutes -> Prospects
+  Prospects = Folded(
+    Footsteps(Footfall(Locution(Sighting) & Primers))
+    & Prospects = List(Sighting)()
+    & (Footstep & Prospects -> Prospects
+        = Prospects
+            then Sightings(
+                   Edict
+                   & Headcount(Sighting)
+                   & Locution = (Carriage(Footstep) then Locution(Footstep))
+                   & Statutes
+                 )
+      )
+  )
+    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = False & Length(Watchword) = 0
+  Prospects = Sightings(
+    Edict
+    & Headcount = Headway(Edict & Headcount(Sighting))
+    & Locution(Sighting)
+    & Statutes
+  )
+    when IsGarnered(Sighting) = True
+  Prospects = Sightings(
+    Edict
+    & Headcount(Sighting)
+    & Locution = Skipped(Locution(Sighting) & Length(Watchword))
+    & Statutes
+  )
+    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = False & Length(Watchword) != 0
+  Prospects = Sightings(Edict & Headcount(Sighting) & Locution(Sighting) & Statutes)
+    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = True
+  Watchword = Watchword(Edict & Locution(Sighting))
+
+Edict & Statutes -> Embarkation
+  Embarkation = List(Sighting(Headcount = 0 & IsGarnered = False & Locution(Edict) & Wake = ""))
+    when IsCursory(Edict) = True
+  Embarkation = Sightings(Edict & Headcount = 0 & Locution(Edict) & Statutes)
+    when IsCursory(Edict) = False
+
+Embarkation = Sightings
+Excursion = Journal & Landings
+
+Excursion & Sightings -> Prolonged
+  Prolonged = Excursion(
+    Journal = (Journal(Excursion) then Sightings)
+    & Landings = Folded(
+        Sightings
+        & Landings = Landings(Excursion)
+        & (Landings & Sighting -> Landings
+            Landings = Landings
+              when Length(Recurrences(Journal = Landings & Anchorage = Sighting)) != 0
+            Landings = Landings then Sighting
+              when Length(Recurrences(Journal = Landings & Anchorage = Sighting)) = 0
+          )
+      )
+  )
+
+Expedition = Excursion
+Frontier = Swaths
+Headcount = Int
+Headway = Int
+IsDelegating = Bool
+IsDirect = Bool
+IsGarnered = Bool
+IsHeeded = Bool
+IsKeepsake = Bool
+IsUnerring = Bool
+Journal = Sightings
+Landings = Sightings
+
+Locution -> IsDelegating
+  IsDelegating = (Length(
+     Filtered(Taken(Locution & 1) & Test = (Morsel -> Bool = Text(Denomination(Morsel)) != ""))
+   ) != 0)
+
+Morsel -> Denomination
+  Denomination = "" when Morsel = (Morsel without (Invocation | Keeping))
+  Denomination = Invocation when Morsel = Invocation
+  Denomination = Keeping when Morsel = Keeping
+
+Morsel -> IsKeepsake
+  IsKeepsake = False when Morsel = (Morsel without Keeping)
+  IsKeepsake = True when Morsel = Keeping
+
+Prolonged = Excursion
+Prospects = Sightings
+Recurrences = Sightings
+Sighting = Headcount & IsGarnered & Locution & Wake
+
+Sighting -> Emblem
+  Emblem = "{Headcount(Sighting)}{IsGarnered(Sighting)}{Emblem(Locution(Sighting))}"
+
+Sightings = List(Sighting)
+Signpost = Frontier & IsDirect & IsHeeded & Sighting
+Signposts = List(Signpost)
+Statutes = Map(Text & Edict)
+
+Statutes & Title -> IsUnerring
+  IsUnerring = (Temper(Value) = Infallible) when Value(Key = Text(Title) & Map = Statutes) = Value
+  IsUnerring = False when Value(Key = Text(Title) & Map = Statutes) = Nothing
+
+Visible = Swaths
+Wake = Title

@@ -1,0 +1,245 @@
+Affirmation & Base & Bay & Branched & Bridged & Bundle & Bundles & Chosen & Cradled & Dubbed & Embodied & Limbed & Measuring & Negation & Occupancy & Rebuff & Rulebook & Simply & Spoken & Task & Titles & Turned & Vacancy & Wrought from solved
+Arguments & Arm & Arms & Arrow & Body & Expr & Hole & Item & Items & Number & Operand & Pattern & Patterns & Piece & Quoted & Returned & Steps & Template & Type & Types & Word from canonc
+Compartments & Curio & Direction & Edict & Edicts & Gripe & Hoarded & Locution & Scrawled & Temper from solved.grammar
+Counted & Piped & Plain & Worded from core
+Title from kinds
+
+Arguments & Title -> Funneled
+  Funneled = Piped(Arguments = Skipped(Arguments & 1) & Expr & Title) when First(Arguments) = Expr
+  Funneled = Wrought(Title) when First(Arguments) = Nothing
+
+Arms & Expr -> Finality
+  Finality = Branched(
+    Arms = (Arms then Limbed(Expr & Type = Simply(Title = "String")))
+    & Expr = Worded(Title = "String")
+  )
+    when Length(Arms) != 0
+  Finality = Expr when Length(Arms) = 0
+
+Backfilled = Item
+Backstop = Expr
+Burden = Edicts & Items & Lingering
+
+Burden & Deposition & Harvest & Rulebook & Sobriquet & Task -> Encumbered | Rebuff
+  Encumbered = Burden(
+    Edicts = (Edicts(Burden)
+       then Edict(
+              Direction = Curio(Compartments = List() & Gripe = "{Sobriquet}Refused" & Hoarded = "String")
+              & Locution = Phrasebook(Sketch(Harvest) & Wardrobe = Unclad())
+              & Temper = Terse
+              & Title = Sobriquet
+            ))
+    & Items = (Items(Burden)
+         then Items(Harvest)
+         then Dubbed(Title = "{Sobriquet}Value" & Type(Arrow(Task)))
+         then Bridged(
+                Expr = Restyled(Expr = Avowed(Harvest) & Rulebook & Task)
+                & Type = Simply(Title = "{Sobriquet}Value")
+                & Types(Harvest)
+              )
+         then Overspill
+         then Dubbed(Title = "{Sobriquet}Read" & Type(Arrow(Task)))
+         then Bridged(
+                Expr = Turned(
+                  Expr = Funneled(Arguments(Harvest) & Title = "{Sobriquet}Value")
+                  & Title = "{Sobriquet}Read"
+                )
+                & Type = Simply(Title = "{Sobriquet}Read")
+                & Types = List(Simply(Title = Sobriquet))
+              ))
+    & Lingering = List(
+        Decrypting(
+          Expr = Turned(Expr = Worded(Title = "String") & Title = Sobriquet)
+          & Footpace = Forthwith(IsOverspilling = (Length(Overspill) != 0) & Lingering(Burden) & Sobriquet)
+          & Fumble = Backstop(Lingering(Burden) & Sobriquet)
+          & Gripe = "{Sobriquet}Refused"
+          & Hoarded = Sobriquet
+        )
+      )
+  )
+  Overspill = Overspill(Deposition & Rulebook & Sobriquet & Task)
+
+Burden & Depositions & Rulebook & Task -> Unfurled | Rebuff
+  Sobriquet = "{Title(Task)}Shape{Length(Depositions)}"
+  Unfurled = Burden when At(Depositions & Length(Depositions)) = Nothing
+  Unfurled = Unfurled(
+    Burden = Encumbered(
+      Burden
+      & Deposition
+      & Harvest(Deposition & Rulebook & Sobriquet & Task)
+      & Rulebook
+      & Sobriquet
+      & Task
+    )
+    & Depositions = Taken(Depositions & Length(Depositions) - 1)
+    & Rulebook
+    & Task
+  )
+    when At(Depositions & Length(Depositions)) = Deposition
+
+Burden & Depositions & Task -> Oration | Rebuff
+  Oration = Oration(
+    Edicts(Burden)
+    & Items = (Items(Burden)
+         then Spillway(IsBarren = (Length(Edicts(Burden)) = 0) & Task)
+         then Dubbed(Title = "{Title(Task)}Told" & Type(Arrow(Task)))
+         then Bridged(
+                Expr = Finality(
+                  Arms = List(
+                    Taken(Depositions & Length(Depositions) + Length(Lingering(Burden)) - 1)
+                    & (Deposition -> Arm
+                        = Arm(
+                            Body = List(Avowed(Deposition))
+                            & Patterns = List(Pattern(Quoted = Ticket(Deposition)))
+                            & Returned = Nothing
+                          )
+                      )
+                  )
+                  & Expr
+                )
+                & Type = Simply(Title = "{Title(Task)}Told")
+                & Types = List(Simply(Title = "String"))
+              )
+         then Embodied(
+                Expr = Paraded(
+                  Expr = Worded(Title = Ingress(Task))
+                  & Titles = (List("String") then "{Title(Task)}Told")
+                )
+                & Task
+              ))
+  )
+    when First(
+      Lingering(Burden)
+        then List(
+               Skipped(Depositions & Length(Depositions) - 1)
+               & (Deposition -> Expr = Avowed(Deposition))
+             )
+    ) = Expr
+  Rebuff = "{Label(Task)}: no law"
+    when First(
+      Lingering(Burden)
+        then List(
+               Skipped(Depositions & Length(Depositions) - 1)
+               & (Deposition -> Expr = Avowed(Deposition))
+             )
+    ) = Nothing
+
+Deposition -> IsUnholed
+  IsUnholed = (Length(Cavities(Sketch(Deposition))) = 0)
+    when Operand(Expr = Inscription(Deposition)) = Quoted
+  IsUnholed = False when Operand(Expr = Inscription(Deposition)) = (Operand without Quoted)
+
+Deposition -> Ticket
+  Ticket = "" when Operand(Expr = Inscription(Deposition)) = (Operand without Quoted)
+  Ticket = Quoted when Operand(Expr = Inscription(Deposition)) = Quoted
+
+Depositions & Lingering & Rulebook & Task -> Oration | Rebuff
+  IsRecounted = (Length(
+     Filtered(
+       Depositions
+       & Test = (Deposition -> Bool
+           = (Length(Sketch(Deposition)) = 2
+                & Bundle(Bay = 1 & Bundles = Knobs(Sketch(Deposition))) = Ingress(Task))
+         )
+     )
+   ) != 0)
+  Oration = Oration(
+    Burden = Unfurled(
+      Burden = Burden(Edicts = List() & Items = List() & Lingering)
+      & Depositions = Filtered(Depositions & Test = (Deposition -> Bool = IsUnholed(Deposition) = False))
+      & Rulebook
+      & Task
+    )
+    & Depositions = Filtered(Depositions & Test = (Deposition -> Bool = IsUnholed(Deposition) = True))
+    & Task
+  )
+    when IsRecounted = False
+  Oration = Oration(Edicts = List() & Items = Countdown(Depositions & Rulebook & Task))
+    when IsRecounted = True
+
+Encumbered = Burden
+
+Expr & Rulebook & Task -> Restyled
+  Based = Text(Base(Rulebook & Type(Arrow(Task))))
+  Restyled = Expr
+    when Based = (Text without ("Int" | "String")) | IsOutlandish(Expr & Rulebook) = False
+  Restyled = Expr(Operand(Template = List(Piece(Hole = Expr))) & Steps = List())
+    when Based = "String" & IsOutlandish(Expr & Rulebook) = True
+  Restyled = Measuring(Expr & Number = 0 & Title = "Sum")
+    when Based = "Int" & IsOutlandish(Expr & Rulebook) = True
+
+Expr & Rulebook -> IsOutlandish
+  IsOutlandish = (Operand(Expr) = Word) when Length(Steps(Expr)) = 0
+  IsOutlandish = (Value(Key = Text(Spoken(Expr)) & Map = Lexicon(Rulebook)) != Nothing)
+    when Length(Steps(Expr)) != 0
+
+Finality = Expr
+Forthwith = Expr
+Funneled = Expr
+IsBarren = Bool
+
+IsBarren & Task -> Spillway
+  Spillway
+    = Dubbed(Title = "{Title(Task)}Part" & Type = Simply(Title = "String"))
+        then Backfilled(
+               Sobriquet = "{Title(Task)}Part"
+               & Title = "String"
+               & Vacancy = Scrawled(Text = "")
+             )
+        then Dubbed(Title = "{Title(Task)}PartByte" & Type = Simply(Title = "Int"))
+        then Backfilled(
+               Sobriquet = "{Title(Task)}PartByte"
+               & Title = "Byte"
+               & Vacancy = Counted(Number = 0)
+             )
+    when IsBarren = False
+  Spillway = List() when IsBarren = True
+
+IsOutlandish = Bool
+IsOverspilling = Bool
+
+IsOverspilling & Lingering & Sobriquet -> Forthwith
+  Forthwith = Chosen(
+    Affirmation = Turned(Expr = Worded(Title = Sobriquet) & Title = "{Sobriquet}Read")
+    & Expr = Turned(Expr = Worded(Title = Sobriquet) & Title = "{Sobriquet}Fits")
+    & Negation = Backstop(Lingering & Sobriquet)
+  )
+    when IsOverspilling = True & Length(Lingering) != 0
+  Forthwith = Turned(Expr = Worded(Title = Sobriquet) & Title = "{Sobriquet}Read")
+    when IsOverspilling = False | Length(Lingering) = 0
+
+IsRecounted = Bool
+IsUnholed = Bool
+Lingering = Arguments
+
+Lingering & Sobriquet -> Backstop
+  Backstop = Expr when First(Lingering) = Expr
+  Backstop = Paraded(Expr = Wrought(Title = "List") & Titles = (List(Sobriquet) then "{Sobriquet}Read"))
+    when First(Lingering) = Nothing
+
+Nothing -> Unclad
+  Unclad = Wardrobe(
+    Bytesets = Map(Text & Swaths)()
+    & Chronicles = Map(Text & Chronicle)()
+    & Scripts = Map(Text & Sketches)()
+  )
+
+Oration = Edicts & Items
+Restyled = Expr
+
+Sobriquet & Title & Vacancy -> Backfilled
+  Backfilled = Bridged(
+    Expr = Cradled(
+      Expr = Worded(Title = "Option")
+      & Occupancy = Worded(Title)
+      & Type = Simply(Title)
+      & Vacancy
+    )
+    & Type = Simply(Title = Sobriquet)
+    & Types = List(Plain(Title = "Option" & Types = List(Simply(Title))))
+  )
+
+Spillway = Items
+Ticket = Text
+Unclad = Wardrobe
+Unfurled = Burden
