@@ -9,7 +9,7 @@ use crate::packed::unpacked;
 use crate::parser::Parser;
 use crate::settled::settled;
 use crate::syntax::spans::numbered;
-use crate::syntax::tree::{File, Item as SyntaxItem, Kind as SyntaxKind};
+use crate::syntax::tree::{File, Item as SyntaxItem};
 use crate::syntax::types::names_interface;
 use crate::syntax::NAMELESS;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -1736,7 +1736,7 @@ fn discover_references(
             let known = said
                 .iter()
                 .map(|name| (name, written.get(name).map(|i| &i.path[..])));
-            if resolve_unsaid(&name, known, dir, home, file, ctx)? {
+            if resolve_unsaid(&name, span, known, dir, home, file, ctx)? {
                 continue;
             }
         }
@@ -1947,9 +1947,11 @@ fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
 
 /// Load the type `name`, which the file does not write, where what it does
 /// write (`said`, each with the module it is imported from) leads to one of
-/// its package or of a dependency: the item of a `Values` it reads.
+/// its package or of a dependency: the item of a `Values` it reads. The
+/// nearest is meant, and two as near are an ambiguity.
 fn resolve_unsaid<'a>(
     name: &str,
+    span: Span,
     said: impl Iterator<Item = (&'a String, Option<&'a str>)>,
     dir: &Path,
     home: &Home,
@@ -1965,34 +1967,48 @@ fn resolve_unsaid<'a>(
         next.extend(ctx.near(name, module, dir, home)?);
     }
     let mut seen = HashSet::new();
-    while let Some((path, from)) = next.pop() {
-        if !seen.insert((path.clone(), from.clone())) {
-            continue;
-        }
-        let Some(tree) = local_tree(&path) else {
-            continue;
-        };
-        let home = ctx.home_of(&Found::Local(path.clone()));
-        let dir = path.parent().unwrap_or(Path::new(""));
-        for reached in crate::syntax::leads_to(&tree, &from) {
-            let module = crate::syntax::module_of(&tree, &reached);
-            let mut found = ctx.near(&reached, module, dir, &home)?;
-            if !crate::syntax::declaring(&tree, &reached).is_empty() {
-                found.push((path.clone(), reached.clone()));
-            }
-            if reached != name || found.is_empty() {
-                next.extend(found);
+    while !next.is_empty() {
+        let mut meant: BTreeMap<String, Vec<Found>> = BTreeMap::new();
+        for (path, from) in std::mem::take(&mut next) {
+            if !seen.insert((path.clone(), from.clone())) {
                 continue;
             }
-            let found: Vec<Found> = found.into_iter().map(|(p, _)| Found::Local(p)).collect();
-            let homes = found.iter().map(|f| ctx.home_of(f)).collect();
-            let imports = ctx.file_imports.entry(file).or_default();
-            imports.insert(name.to_string(), homes);
-            for f in &found {
-                load_found(f, ctx)?;
+            let Some(tree) = local_tree(&path) else {
+                continue;
+            };
+            let at = ctx.home_of(&Found::Local(path.clone()));
+            let dir = path.parent().unwrap_or(Path::new(""));
+            for reached in crate::syntax::leads_to(&tree, &from) {
+                let module = crate::syntax::module_of(&tree, &reached);
+                let mut found = ctx.near(&reached, module, dir, &at)?;
+                if !crate::syntax::declaring(&tree, &reached).is_empty() {
+                    found.push((path.clone(), reached.clone()));
+                }
+                if reached != name {
+                    next.extend(found);
+                    continue;
+                }
+                for (path, _) in found {
+                    let found = Found::Local(path);
+                    let module = ctx.import_path(home, &ctx.home_of(&found));
+                    meant.entry(module).or_default().push(found);
+                }
             }
-            return Ok(true);
         }
+        if meant.len() > 1 {
+            let paths: Vec<String> = meant.into_keys().collect();
+            return Err(module_ambiguity(name, &paths, span));
+        }
+        let Some(found) = meant.into_values().next() else {
+            continue;
+        };
+        let homes = found.iter().map(|f| ctx.home_of(f)).collect();
+        let imports = ctx.file_imports.entry(file).or_default();
+        imports.insert(name.to_string(), homes);
+        for f in &found {
+            load_found(f, ctx)?;
+        }
+        return Ok(true);
     }
     Ok(false)
 }
@@ -2010,14 +2026,7 @@ fn resolve_reference(
     // in another folder wins over the prelude's, as an import.
     let own_package_first = !found.is_empty()
         && found.iter().all(|f| matches!(f, Found::Bundled(..)))
-        && ctx.local_decl_matches(name).into_iter().any(|path| {
-            path.file_stem()
-                .is_some_and(|stem| stem == file_stem(name).as_str())
-                && local_found(path, name).is_some_and(|f| {
-                    matches!(f, Found::Local(_))
-                        && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
-                })
-        });
+        && ctx.shadows_prelude(name);
     if found.is_empty() || own_package_first {
         return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
     }
@@ -3368,7 +3377,12 @@ impl LoadCtx {
         });
         let types: Vec<_> = types.collect();
         // A name that is not imported is of a part, and of the folder that
-        // the type which holds it comes from.
+        // the type which holds it comes from, or else the prelude's.
+        let of_prelude = { found.iter().zip(&trees) }
+            .filter(|(found, _)| matches!(found, Found::Bundled(..)))
+            .filter_map(|(_, tree)| tree.as_ref())
+            .any(|tree| body_of(&crate::syntax::declaring(tree, name)).is_some())
+            && !self.shadows_prelude(&core);
         let mut beside: Vec<_> = Vec::new();
         for (at, body) in &types {
             let path = self.import_path(home, at);
@@ -3378,19 +3392,20 @@ impl LoadCtx {
                 beside.push((path, names, body));
             }
         }
-        if import.is_none() && beside.len() > 1 {
-            beside.retain(|(path, names, _)| {
-                names.iter().any(|of| {
-                    let found = self.module_declarers(of, path, home).unwrap_or_default();
-                    found.iter().filter_map(tree_of).any(|tree| {
-                        let body = body_of(&crate::syntax::declaring(&tree, of));
-                        body.is_some_and(|body| match &body.kind {
-                            SyntaxKind::And(parts) => parts.iter().any(|p| p.head() == Some(name)),
-                            _ => false,
-                        })
-                    })
-                })
-            });
+        if import.is_none() && (of_prelude || beside.len() > 1) {
+            let mut near = Vec::new();
+            for (path, names, body) in beside {
+                near.extend(
+                    self.depth(name, names, &path, home)
+                        .map(|far| (far, path, body)),
+                );
+            }
+            let least = near.iter().map(|(far, ..)| *far).min();
+            near.retain(|(far, ..)| Some(*far) == least);
+            beside = near
+                .into_iter()
+                .map(|(_, path, body)| (path, vec![], body))
+                .collect();
         }
         let beside = match beside[..] {
             [(.., body)] => Some(body),
@@ -3416,7 +3431,7 @@ impl LoadCtx {
             }
             let Some(tree) = &trees[i] else { continue };
             let theirs = sees(&homes[i], tree);
-            if mine.is_some() && theirs.is_some() && mine != theirs {
+            if theirs.is_some() && mine != theirs && (of_prelude || mine.is_some()) {
                 continue;
             }
             let items = crate::syntax::declaring(tree, name);
@@ -3432,6 +3447,47 @@ impl LoadCtx {
             out.extend(prelude);
         }
         out
+    }
+
+    /// Whether a file of the package named after `name` declares it as a type,
+    /// which is then meant before the prelude's.
+    fn shadows_prelude(&mut self, name: &str) -> bool {
+        self.local_decl_matches(name).into_iter().any(|path| {
+            path.file_stem()
+                .is_some_and(|stem| stem == file_stem(name).as_str())
+                && local_found(path, name).is_some_and(|f| {
+                    matches!(f, Found::Local(_))
+                        && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
+                })
+        })
+    }
+
+    /// How many types of the module `path` stand between the types `names`
+    /// and `name`, which one of them holds.
+    fn depth(&mut self, name: &str, names: Vec<&String>, path: &str, home: &Home) -> Option<usize> {
+        let mut next: Vec<String> = names.into_iter().cloned().collect();
+        let mut seen: HashSet<String> = HashSet::new();
+        for far in 0.. {
+            next.retain(|of| seen.insert(of.clone()));
+            if next.is_empty() {
+                break;
+            }
+            for of in std::mem::take(&mut next) {
+                let found = self.module_declarers(&of, path, home).unwrap_or_default();
+                for tree in found.iter().filter_map(tree_of) {
+                    for item in crate::syntax::declaring(&tree, &of) {
+                        if let SyntaxItem::Type(t) = item {
+                            t.body
+                                .each(&mut |n| next.extend(n.head().map(String::from)));
+                        }
+                    }
+                }
+            }
+            if next.iter().any(|of| of == name) {
+                return Some(far);
+            }
+        }
+        None
     }
 
     /// The declarations of a file with the bodies its laws ask for, if they

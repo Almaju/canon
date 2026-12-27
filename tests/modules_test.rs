@@ -302,6 +302,53 @@ fn a_part_is_what_the_folder_of_its_holder_says() {
     assert_eq!(out.stdout, b"3 to Ann\n", "stderr:\n{stderr}");
 }
 
+/// A name of the prelude stays the prelude's beside a folder that has a type
+/// of the same name, which no type imported from there holds.
+#[test]
+fn a_name_of_the_prelude_is_not_hidden_by_another_folder() {
+    let main = "Row from deep\n\nList(Int) -> Told\n  Told = \"alone\" when Distinct(List) = True\n  Told = \"twice\" when Distinct(List) = False\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(1 then 2)} {Length(Row(1 then 3))}\"\n\nTold = Text\n";
+    let row = "Distinct = List(Int)\n\nList(Int) -> Distinct\n  Distinct = Filtered(List & Test = (Int -> Bool = Int > 1))\n\nList(Int) -> Row\n  Row = Distinct(List)\n\nRow = List(Int)\n";
+    let root = package(
+        "name_of_the_prelude",
+        &[("deep/row.can", row), ("main.can", main)],
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"alone 1\n", "stderr:\n{stderr}");
+}
+
+/// Of two types of one name that a file reaches without writing either, the
+/// nearest is meant.
+#[test]
+fn a_name_nobody_imports_is_the_nearest() {
+    let near = "Item = Text\nKind = Item | Row\nRow = Int\n";
+    let far = "Box = Lid & Side\nLid = Text\nSide = Item & Mark\nItem = Int\nMark = Int\n";
+    let main = "Lid from far\nKind from near\n\nKind & Lid -> Told\n  Told = \"another\" when Kind = (Kind without Row)\n  Told = Lid when Kind = Row\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Kind(Row = 1) & Lid = \"row\")}\"\n\nTold = Text\n";
+    let root = package(
+        "nearest_name",
+        &[
+            ("far/lid.can", far),
+            ("main.can", main),
+            ("near/kind.can", near),
+        ],
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"row\n", "stderr:\n{stderr}");
+}
+
 /// A name that a law gives a value to is no type of another folder.
 #[test]
 fn a_type_of_a_folder_nobody_imports_leaves_its_name_free() {

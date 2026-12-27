@@ -1354,7 +1354,7 @@ pub fn plain_name(text: &str) -> &str {
             .is_some_and(|c| c.is_ascii_lowercase())
             && segment
                 .chars()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_'));
         if !is_module {
             return text;
         }
