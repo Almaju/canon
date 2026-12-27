@@ -1,0 +1,198 @@
+Arrow & Factors & Item & Items & Signature & Type & Typedef & Types & Variants from canonc
+
+Arrow & Model & Registry -> IsModel
+  IsModel
+    = (Realm(Arrow) = Ordinary
+         & Length(Types(Type(Arrow))) = 0
+         & Contains(Contained = Model & Lineage(Registry & Title(Type(Arrow)))) = True)
+
+Arrow & Model -> IsHeeding
+  IsHeeding
+    = (Length(Inputs(Arrow)) = 2
+         & Length(Listened) = 1
+         & Length(Filtered(Listened & Test = (Text -> Bool = Text = ("Json" | "Msg")))) = 1
+         & Spelling(Type(Arrow)) = Model)
+  Listened = Filtered(
+    List(Inputs(Arrow) & (Type -> Text = Spelling(Type)))
+    & Test = (Text -> Bool = Text != Model)
+  )
+
+Arrow & Program -> IsTried
+  IsTried
+    = (Contains(Contained = Title(Type = Made(Arrow)) & Trials(Program)) = True
+         & Length(
+             Filtered(
+               Inputs(Arrow)
+               & Test = (Type -> Bool
+                   = (Spelling(Type) != "Unit"
+                        & Contains(Contained = Spelling(Type) & Capabilities(Program)) = False)
+                 )
+             )
+           ) = 0)
+
+Arrow -> IsView
+  IsView
+    = (Realm(Arrow) = Ordinary
+         & Spelling(Type(Arrow)) = "Html"
+         & Length(Inputs(Arrow)) = 1
+         & Length(
+             Filtered(
+               Inputs(Arrow)
+               & Test = (Type -> Bool
+                   = (Spelling(Type) = Title(Type)
+                        & Contains(
+                            Contained = Title(Type)
+                            & ("Bool"
+                                 then "Byte"
+                                 then "Float"
+                                 then "Html"
+                                 then "Int"
+                                 then "String"
+                                 then "Unit")
+                          ) = False)
+                 )
+             )
+           ) = 1)
+
+IsHeeding = Bool
+IsModel = Bool
+IsPage = Bool
+
+IsPage & IsRun & IsTested & Servers -> Worlds
+  Worlds
+    = Blamed(
+          IsBad = (IsPage = True & IsRun = True)
+          & Message = "this module is a program (`Run`) and a page (`Model => Html`): a component is one of them"
+          & Place = ""
+        )
+        then Blamed(
+               IsBad = (IsPage = False & IsRun = False & IsTested = False)
+               & Message = "nothing to run: a program answers `Run`, a server is `Request => Response`, a page is `Model => Html` with its `Unit => Init` and `Model * Msg => Model`"
+               & Place = ""
+             )
+    when First(Servers) = Nothing
+  Worlds = List(
+    Fault(
+      Message = "this module is a program (`Run`) and a server (`Request => Response`): a component is one of them"
+      & Place(Header)
+    )
+  )
+    when First(Servers) = Header & IsRun = True
+  Worlds = List(
+    Fault(
+      Message = "this module is a server (`Request => Response`) and a page (`Model => Html`): a component is one of them"
+      & Place(Header)
+    )
+  )
+    when First(Servers) = Header & IsRun = False & IsPage = True
+  Worlds = List(
+    Taken(Skipped(Servers & 1) & 1)
+    & (Header -> Fault
+        = Fault(
+            Message = "two passages give a `Response`: the server is one, the other gives a type of its own"
+            & Place(Header)
+          )
+      )
+  )
+    when First(Servers) = Header & IsRun = False & IsPage = False
+
+IsPaged = Bool
+IsRun = Bool
+IsServer = Bool
+IsTested = Bool
+IsTried = Bool
+IsView = Bool
+
+Item -> IsServer
+  IsServer = (Realm(Arrow) = Handler) when Item = Arrow
+  IsServer = False when Item = (Signature | Typedef)
+
+Items -> Performed
+  Performed = Folded(
+    Items
+    & Performed = List(Arrow)()
+    & (Item & Performed -> Performed
+        Performed = Performed then Arrow when Item = Arrow & Length(Body(Arrow)) != 0
+        Performed = Performed when Item = (Signature | Typedef)
+        Performed = Performed when Item = Arrow & Length(Body(Arrow)) = 0
+      )
+  )
+
+Listened = List(Text)
+Model = Text
+
+Model & Performed & Registry -> IsPaged
+  IsPaged
+    = (Length(
+           Filtered(
+             Performed
+             & Test = (Arrow -> Bool
+                 = (Length(Components(Arrow)) = 0 & IsModel(Arrow & Model & Registry) = True)
+               )
+           )
+         ) = 1
+         & Length(Filtered(Performed & Test = (Arrow -> Bool = IsHeeding(Arrow & Model)))) = 1)
+
+Models = List(Text)
+Performed = List(Arrow)
+
+Performed & Registry -> Models
+  Models = Filtered(
+    Titles(
+      Types = Folded(
+        Filtered(Performed & Test = (Arrow -> Bool = IsView(Arrow)))
+        & Types = List(Type)()
+        & (Arrow & Types -> Types = Types then Inputs(Arrow))
+      )
+    )
+    & Test = (Text -> Bool = IsPaged(Performed & Model = Text & Registry))
+  )
+
+Program & Registry -> Worlds
+  Worlds = Worlds(
+    IsPage = (Length(Models(Performed(Items = Every(Program)) & Registry)) = 1)
+    & IsRun = (Length(
+         Filtered(
+           Performed(Items = Every(Program))
+           & Test = (Arrow -> Bool = Realm(Arrow) = Command)
+         )
+       ) != 0)
+    & IsTested = (Length(
+         Filtered(
+           Performed(Items = Own(Program))
+           & Test = (Arrow -> Bool = IsTried(Arrow & Program))
+         )
+       ) != 0)
+    & Servers(Program)
+  )
+
+Program -> Servers
+  Servers = Filtered(
+    Skipped(Headers(Program) & Length(Imported(Program)))
+    & Test = (Header -> Bool = IsServer(Item(Header)))
+  )
+
+Program -> Trials
+  Trials = Folded(
+    Own(Program)
+    & Trials = List(Text)()
+    & (Item & Trials -> Trials
+        Trials = Trials
+          when Item = Typedef
+            & Shape(Typedef) = Factors
+            & (Length(Letters(Item)) != 0
+                 | Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type))))
+                     != "TestResult")
+        Trials = Trials then Title(Item)
+          when Item = Typedef
+            & Shape(Typedef) = Factors
+            & Length(Letters(Item)) = 0
+            & Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type)))) = "TestResult"
+        Trials = Trials when Item = (Arrow | Signature)
+        Trials = Trials when Item = Typedef & Shape(Typedef) = Variants
+      )
+  )
+
+Servers = Headers
+Trials = List(Text)
+Worlds = Faults

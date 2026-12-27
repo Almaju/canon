@@ -1,0 +1,235 @@
+Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Named & Number & Operand & Parameter & Piece & Pieces & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word & Words from canonc
+
+Arms -> Uses
+  Uses = Folded(
+    Arms
+    & Uses = List(Text)()
+    & (Arm & Uses -> Uses
+        Uses = Uses then Uses(Types = Awaited(Arm)) then Uses(Body(Arm))
+          when Returned(Arm) = Nothing
+        Uses = Uses then Uses(Types = Awaited(Arm)) then Uses(Body(Arm)) then Uses(Type)
+          when Returned(Arm) = Type
+      )
+  )
+
+Arrow -> Uses
+  Uses = Uses(Types = Inputs(Arrow)) then Uses(Type(Arrow)) then Uses(Body(Arrow))
+
+Berth = Place
+
+Body -> Uses
+  Uses = Folded(Body & Uses = List(Text)() & (Expr & Uses -> Uses = Uses then Uses(Expr)))
+
+Bounds = Frontier
+Expanse = Map(Text & Bool)
+
+Expanse & Frontier & Ropes -> Reaching
+  Marked = Folded(
+    Frontier
+    & Expanse
+    & (Expanse & Text -> Expanse = Inserted(Key = Text & Map = Expanse & Value = True))
+  )
+  Reaching = Expanse when Length(Frontier) = 0
+  Reaching = Reaching(
+    Frontier = Frontier(Expanse = Marked & Ropes & Uses = Frontier)
+    & Expanse = Marked
+    & Ropes
+  )
+    when Length(Frontier) != 0
+
+Expanse & Headers -> Unused
+  Holder = Holder(Item(Header))
+  IsIdle
+    = (Contains(Key = Holder & Map = Expanse) = False
+         & IsMade(Texts = Split(Separator = "0" & Text = Holder)) = False)
+  Unused
+    = List(
+          Fault(Message = "`{Holder}` is never used: use it or delete it" & Place = Berth(Header))
+        )
+        then Unused(
+               Expanse = Inserted(Key = Holder & Map = Expanse & Value = True)
+               & Headers = Skipped(Headers & 1)
+             )
+    when First(Headers) = Header & IsIdle = True
+  Unused = List(Fault)() when First(Headers) = Nothing
+  Unused = Unused(Expanse & Headers = Skipped(Headers & 1))
+    when First(Headers) = Header & IsIdle = False
+
+Expanse & Ropes & Uses -> Frontier
+  Frontier = Folded(
+    Uses
+    & Frontier = List(Text)()
+    & (Frontier & Text -> Frontier
+        = Frontier
+            then Fresh(Expanse & Uses = List(Stem(Named = Text)))
+            then Fresh(Expanse & Uses = Uses(Ropes & Title = Text))
+      )
+  )
+
+Expanse & Uses -> Fresh
+  Fresh = Filtered(Uses & Test = (Text -> Bool = Contains(Key = Text & Map = Expanse) = False))
+
+Expr -> Uses
+  Uses = Folded(Steps(Expr) & Uses = Uses(Operand(Expr)) & (Step & Uses -> Uses = Uses then Uses(Step)))
+
+Fresh = Frontier
+Frontier = List(Text)
+
+Frontier & Holder & Ropes -> Tied
+  Tied = Inserted(Key = Holder & Map = Ropes & Value = Uses(Frontier))
+    when Value(Key = Holder & Map = Ropes) = Nothing
+  Tied = Inserted(Key = Holder & Map = Ropes & Value = Uses(Uses then Frontier))
+    when Value(Key = Holder & Map = Ropes) = Uses
+
+Header -> Berth
+  Berth = "{Place(Header)}.0" when Item(Header) = Arrow
+  Berth = Place(Header) when Item(Header) = (Signature | Typedef)
+
+Holder = Text
+IsIdle = Bool
+IsMade = Bool
+
+Item & Ropes -> Reversing
+  Reversing = Folded(
+    Variants
+    & Reversing = Ropes
+    & (Reversing & Type -> Reversing
+        = Tied(Frontier = List(Title(Item)) & Holder = Title(Type) & Ropes = Reversing)
+      )
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+  Reversing = Ropes
+    when Item = Arrow & First(Inputs(Arrow)) = Type & Title(Type = Made(Arrow)) != "JsonKey"
+  Reversing = Ropes when Item = Arrow & First(Inputs(Arrow)) = Nothing
+  Reversing = Ropes when Item = Signature
+  Reversing = Ropes when Item = Typedef & Shape(Typedef) = Factors
+  Reversing = Tied(Frontier = List("JsonKey") & Holder = Title(Type) & Ropes)
+    when Item = Arrow & First(Inputs(Arrow)) = Type & Title(Type = Made(Arrow)) = "JsonKey"
+
+Item -> Bounds
+  Bounds = Folded(
+    Parameters(Arrow)
+    & Bounds = List(Text)()
+    & (Bounds & Parameter -> Bounds
+        Bounds = Bounds then Uses(Type) when Bound(Parameter) = Type
+        Bounds = Bounds when Bound(Parameter) = Nothing
+      )
+  )
+    when Item = Arrow
+  Bounds = List(Text)() when Item = (Signature | Typedef)
+
+Item -> Holder
+  Holder = "Response" when Item = Arrow & Realm(Arrow) = Handler
+  Holder = "main" when Item = Arrow & Realm(Arrow) = Command
+  Holder = Title(Item) when Item = (Signature | Typedef)
+  Holder = Title(Item) when Item = Arrow & Realm(Arrow) = Ordinary
+
+Item -> Uses
+  Uses = Uses(Arrow(Signature)) when Item = Signature
+  Uses = Uses(Arrow) when Item = Arrow
+  Uses = Uses(Types = Factors) when Item = Typedef & Shape(Typedef) = Factors
+  Uses = Uses(Types = Variants) when Item = Typedef & Shape(Typedef) = Variants
+
+Marked = Expanse
+
+Operand -> Uses
+  Uses = List(Text)() when Operand = (Decimal | Number | Quoted)
+  Uses = List(Word) when Operand = Word
+  Uses = Title(Type(Call)) then Uses(Body = Arguments(Call)) when Operand = Call
+  Uses = Uses(Arrow) when Operand = Arrow
+  Uses = Uses(Pieces = Datum & Title = "Encoded") when Operand = Datum
+  Uses = Uses(Pieces = Markup & Title = "Escaped") when Operand = Markup
+  Uses = Uses(Pieces = Template & Title = "String") when Operand = Template
+
+Passing -> Uses
+  Uses = Goal(Passing) then "String" then Uses(Body = Arguments(Passing))
+    when Goal(Passing) = ("Eprint" | "Print")
+  Uses = Goal(Passing) then Uses(Body = Arguments(Passing))
+    when Goal(Passing) = (Text without ("Eprint" | "Print"))
+
+Pieces & Title -> Uses
+  Uses = Folded(
+    Pieces
+    & Uses = List(Text)()
+    & (Piece & Uses -> Uses
+        Uses = Uses then Title then Uses(Expr = Hole) when Piece = Hole
+        Uses = Uses when Piece = Words
+      )
+  )
+
+Program -> Ropes
+  Ropes = Folded(
+    Own(Program)
+    & Ropes = Folded(
+        Imported(Program)
+        & Ropes = Map(Text & Uses)()
+        & (Item & Ropes -> Ropes = Tied(Frontier = Bounds(Item) & Holder(Item) & Ropes))
+      )
+    & (Item & Ropes -> Ropes
+        = Reversing(Item & Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder(Item) & Ropes))
+      )
+  )
+
+Program -> Seeds
+  Seeds = Folded(
+    Own(Program)
+    & Seeds = List(Text)()
+    & (Item & Seeds -> Seeds
+        Seeds = Seeds then Holder(Item) when Item = Arrow & Realm(Arrow) != Ordinary
+        Seeds = Seeds when Item = (Signature | Typedef)
+        Seeds = Seeds when Item = Arrow & Realm(Arrow) = Ordinary
+      )
+  )
+
+Program -> Unused
+  Unused = List(Fault)() when Length(Seeds(Program)) = 0
+  Unused = Unused(
+    Expanse = Reaching(Frontier = Seeds(Program) & Expanse = Map(Text & Bool)() & Ropes(Program))
+    & Headers = Skipped(Headers(Program) & Length(Imported(Program)))
+  )
+    when Length(Seeds(Program)) != 0
+
+Reaching = Expanse
+Reversing = Ropes
+Ropes = Map(Text & Uses)
+
+Ropes & Title -> Uses
+  Uses = List(Text)() when Value(Key = Title & Map = Ropes) = Nothing
+  Uses = Uses when Value(Key = Title & Map = Ropes) = Uses
+
+Seeds = Frontier
+
+Step -> Uses
+  Uses = List(Field) when Step = Field
+  Uses = List(Text)() when Step = (Call | Method) & Passing(Step) = Nothing
+  Uses = List(Text)() when Step = Try
+  Uses = Uses(Arms = Match) when Step = Match
+  Uses = Uses(Passing) when Step = (Call | Method) & Passing(Step) = Passing
+
+Texts -> IsMade
+  IsMade
+    = (IsMade(Texts = Skipped(Texts & 1)) = True
+         | (Text != ""
+              & First(Texts) != ""
+              & Contains(
+                  "abcdefghijklmnopqrstuvwxyz"
+                  & Substring(
+                      First(Texts)
+                      & From = Length(First(Texts))
+                      & To = Length(First(Texts))
+                    )
+                ) = True
+              & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)) = True))
+    when At(Texts & 2) = Text
+  IsMade = False when At(Texts & 2) = Nothing
+
+Tied = Ropes
+
+Type -> Uses
+  Uses = Title(Type) then Uses(Types(Type))
+
+Types -> Uses
+  Uses = Folded(Types & Uses = List(Text)() & (Type & Uses -> Uses = Uses then Uses(Type)))
+
+Unused = Faults
+Uses = List(Text)

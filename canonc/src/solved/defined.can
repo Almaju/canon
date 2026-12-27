@@ -21,20 +21,10 @@ Defining & Inlets & Title -> Clauses
     when First(Defining) = Precept
   Clauses = List() when First(Defining) = Nothing
 
-Defining & Rulebook & Task -> Rewound
-  Rewound = List()
-    when IsWindable(Rulebook & Task) = True
-      & Rewinding(Defining & Task) = Rewinding
-      & IsLooping(Rewinding) = False
-  Rewound = List() when IsWindable(Rulebook & Task) = False | Rewinding(Defining & Task) = Nothing
-  Rewound = Precepts(Rewinding)
-    when IsWindable(Rulebook & Task) = True
-      & Rewinding(Defining & Task) = Rewinding
-      & IsLooping(Rewinding) = True
-
-Defining & Task -> Rewinding | Nothing
-  Handover = Handover(Expr = Upshot(Equation(Precept)) & Task) when First(Defining) = Precept
-  Remnant = Rewinding(Defining = Skipped(Defining & 1) & Task)
+Defining & Rulebook & Task -> Rewinding | Nothing
+  Handover = Handover(Expr = Upshot(Equation(Precept)) & Rulebook & Task)
+    when First(Defining) = Precept
+  Remnant = Rewinding(Defining = Skipped(Defining & 1) & Rulebook & Task)
   Rewinding = Rewinding(
     IsLooping = (IsLooping(Handover) = True | IsLooping(Rewinding = Remnant) = True)
     & Precepts = (Precept(Precept & Equation = Equation(Tenor(Equation(Precept)) & Upshot = Expr(Handover)))
@@ -42,6 +32,18 @@ Defining & Task -> Rewinding | Nothing
   )
     when First(Defining) = Precept
   Rewinding = Rewinding(IsLooping = False & Precepts = List()) when First(Defining) = Nothing
+
+Defining & Rulebook & Task -> Rewound
+  Rewound = List()
+    when IsWindable(Rulebook & Task) = False | Rewinding(Defining & Rulebook & Task) = Nothing
+  Rewound = List()
+    when IsWindable(Rulebook & Task) = True
+      & Rewinding(Defining & Rulebook & Task) = Rewinding
+      & IsLooping(Rewinding) = False
+  Rewound = Precepts(Rewinding)
+    when IsWindable(Rulebook & Task) = True
+      & Rewinding(Defining & Rulebook & Task) = Rewinding
+      & IsLooping(Rewinding) = True
 
 Dictated = Expr
 

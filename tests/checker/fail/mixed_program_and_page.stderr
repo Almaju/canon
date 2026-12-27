@@ -1,0 +1,6 @@
+error[tests/checker/fail/mixed_program_and_page.can:0:0]: this module is a program (`Run`) and a page (`Model -> Html`): a component is one of them
+error[tests/checker/fail/mixed_program_and_page.can:1:1]: `Clicks` is never used: use it or delete it
+error[tests/checker/fail/mixed_program_and_page.can:2:1]: `Init` is never used: use it or delete it
+error[tests/checker/fail/mixed_program_and_page.can:3:1]: `Model` is never used: use it or delete it
+error[tests/checker/fail/mixed_program_and_page.can:10:1]: `Html` is never used: use it or delete it
+error[tests/checker/fail/mixed_program_and_page.can:13:1]: `Name` is never used: use it or delete it

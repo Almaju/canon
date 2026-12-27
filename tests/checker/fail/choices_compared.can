@@ -1,0 +1,15 @@
+Code = High | Low | Mid
+
+Int -> Code
+  Code = High when Int > 0
+  Code = Low when Int < 0
+  Code = Mid when Int = 0
+
+Int -> Shown
+  Shown = "high" when Code(Int) = High
+  Shown = "other" when Code(Int) = (Code without High) = (Code without Low)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(1)
+
+Shown = Text

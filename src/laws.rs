@@ -1102,9 +1102,29 @@ impl Laws {
         let mut values: Vec<Expr> = values.cloned().collect();
         let mut again = false;
         for value in &mut values {
-            again |= handed_on(value, op)?;
+            again |= handed_on(value, op, &|given| self.repeats(op, given))?;
         }
         again.then_some(values)
+    }
+
+    // Whether `op` given these values is itself, not another passage to the
+    // same type: none is of a type that only the other takes.
+    fn repeats(&self, op: &Operation, given: &[Expr]) -> bool {
+        let takes = |op: &Operation, name: &str| op.inputs.iter().any(|i| stem(i) == name);
+        let is_other = |name: &str| {
+            let of = |ty| stem(self.root(ty));
+            let rooted = self.body(name).map(of);
+            rooted.is_some_and(|root| op.inputs.iter().all(|i| of(i) != root)) || { &self.ops }
+                .iter()
+                .any(|o| o.name == op.name && takes(o, name))
+        };
+        !{ given }.iter().any(|e| match e {
+            Expr::Constructor { name: of, .. }
+            | Expr::MethodCall { method: of, .. }
+            | Expr::FieldAccess { field: of, .. }
+            | Expr::Ident(of) => !takes(op, &of.name) && is_other(&of.name),
+            _ => false,
+        })
     }
 
     // The arms that tell the values of a type apart, by name.
@@ -4470,7 +4490,7 @@ fn called(e: &Expr, op: &Operation) -> Option<Vec<Expr>> {
 // `first -> Joined(rest -> Op)` as `Before -> Joined(first) -> After(rest)`,
 // wherever the value ends. Whether there was one, or None if the rest is
 // used in another way.
-fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
+fn handed_on(e: &mut Expr, op: &Operation, repeats: &dyn Fn(&[Expr]) -> bool) -> Option<bool> {
     if let Expr::Match {
         scrutinee, arms, ..
     } = e
@@ -4483,7 +4503,7 @@ fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
             let [value] = &mut arm.body.exprs[..] else {
                 return None;
             };
-            again |= handed_on(value, op)?;
+            again |= handed_on(value, op, repeats)?;
             if let TypeExpr::Named { name, .. } = &mut arm.return_ty {
                 *name = format!("{}After", op.name);
             }
@@ -4501,10 +4521,12 @@ fn handed_on(e: &mut Expr, op: &Operation) -> Option<bool> {
             method,
             args,
             ..
-        } if method.name == "Joined" && args.len() == 1 => match called(&args[0], op) {
-            Some(rest) => ((**receiver).clone(), Some(rest)),
-            None => (e.clone(), None),
-        },
+        } if method.name == "Joined" && args.len() == 1 => {
+            match called(&args[0], op).filter(|given| repeats(given)) {
+                Some(rest) => ((**receiver).clone(), Some(rest)),
+                None => (e.clone(), None),
+            }
+        }
         _ => (e.clone(), None),
     };
     if says(&first, &op.name) || rest.iter().flatten().any(|r| says(r, &op.name)) {

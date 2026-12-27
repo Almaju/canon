@@ -978,6 +978,10 @@ impl Elaborator<'_> {
             .find(|s| mask(*s) == swapped(mask(sign)));
             return self.compared(b, sign.expect("every sign turns"), a, st);
         }
+        if let Kind::Without(..) = &a.kind {
+            let message = format!("`{}` is not a value here", printer::line(a));
+            return wrong(message, a.span);
+        }
         if let Some(it) = [a, b].iter().find_map(|side| self.inside(side, st)) {
             return Ok(flip(it));
         }
@@ -1098,8 +1102,10 @@ impl Elaborator<'_> {
     /// What was refused, or is missing, where no law speaks of it: it goes
     /// on if the header has a place for it.
     fn climbed(&self, laws: &[Cased], st: &State, goal: &[Ty]) -> Result<Option<Vec<Expr>>> {
-        let gone = |(node, _, is): &&(Node, Expr, Ty)| self.is_gone(node, is, st);
-        let Some((node, value, is)) = st.told.iter().rev().find(gone) else {
+        let last = |of: &Node| st.told.iter().rposition(|(node, ..)| node == of);
+        let gone = { st.told.iter().enumerate().rev() }
+            .find(|(at, (node, _, is))| last(node) == Some(*at) && self.is_gone(node, is, st));
+        let Some((_, (node, value, is))) = gone else {
             return Ok(None);
         };
         if self.in_law.get() {

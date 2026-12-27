@@ -48,14 +48,9 @@ Told = Text
 
 /// What is said of a program elsewhere than in `checked`, or not yet there.
 const ELSEWHERE: &[&str] = &[
-    "a component is one of them",
     "codegen-gaps.md",
-    "is never used",
     "is not a function of any WIT",
-    "nothing to run",
     "reads a text that is written here",
-    "so it never ends",
-    "two passages give a `Response`: the server is one",
 ];
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type
@@ -89,9 +84,10 @@ fn answering(f: &mut FunctionDef) {
     let Some(TypeExpr::Named { name, .. }) = constructed_type_expr(&f.return_ty) else {
         return;
     };
+    let span = f.name.span;
     let ident = |name: &str| Ident {
         name: name.to_string(),
-        span: f.name.span,
+        span,
     };
     let entry = entry_world_of(&f.return_ty).filter(|_| f.extern_wasm.is_none());
     (f.receiver, f.name) = match entry {
@@ -99,6 +95,16 @@ fn answering(f: &mut FunctionDef) {
         Some(EntryWorld::Http) => (None, ident("Response")),
         None => (Some(ident(name)), ident("Self")),
     };
+    // A page and a key are looked for under what they are from.
+    if let ("Html" | "JsonKey", [Param { ty, .. }]) = (&name[..], &f.params[..]) {
+        if let TypeExpr::Named { name: from, .. } = ty {
+            let from = Ident {
+                name: from.clone(),
+                span: ty.span(),
+            };
+            (f.receiver, f.name, f.params) = (Some(from), ident(name), Vec::new());
+        }
+    }
 }
 
 fn named(name: &str, span: Span) -> TypeExpr {
@@ -112,7 +118,11 @@ fn named(name: &str, span: Span) -> TypeExpr {
 /// `f` as a source writes it, for the packer: what a binding waits for is
 /// its answer, and it has no body.
 fn written(mut f: FunctionDef) -> FunctionDef {
-    f.receiver = None;
+    let from = f.receiver.take().filter(|_| f.name.name != "Self");
+    f.params.extend(from.map(|r| Param {
+        ty: named(&r.name, r.span),
+        span: r.span,
+    }));
     f.anonymous = true;
     if f.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
         f.return_ty = TypeExpr::Named {
@@ -179,9 +189,13 @@ impl Places {
                 self.see(&f.span, place);
                 self.ty(&f.return_ty, &answer);
                 self.see(&f.name.span, &answer);
-                f.receiver
-                    .iter()
-                    .for_each(|r| self.see(&r.span, &made(&f.return_ty, &answer)));
+                f.receiver.iter().for_each(|r| {
+                    let at = match &f.name.name[..] {
+                        "Self" => made(&f.return_ty, &answer),
+                        _ => format!("{place}.1"),
+                    };
+                    self.see(&r.span, &at)
+                });
                 for (n, p) in f.params.iter().enumerate() {
                     self.see(&p.span, &format!("{place}.{}", n + 1));
                     self.ty(&p.ty, &format!("{place}.{}", n + 1));
@@ -553,7 +567,7 @@ fn canonc_finds_the_same_wrong() {
     std::fs::create_dir_all(scratch.join("programs")).unwrap();
     let canonc = built(&root, &scratch);
     let mut files = Vec::new();
-    for tree in ["canon", "checker", "laws", "runtime"] {
+    for tree in ["canon", "canonc/web", "checker", "laws", "runtime"] {
         can_files(&root.join("tests").join(tree), &mut files);
     }
     files.sort();
@@ -566,7 +580,7 @@ fn canonc_finds_the_same_wrong() {
                 scope.spawn(|| {
                     let programs = share.flat_map(|(n, path)| programs(*n, path, &scratch));
                     let programs: Vec<_> = programs.collect();
-                    let chunks = programs.chunks(50).map(|chunk| compared(&canonc, chunk));
+                    let chunks = programs.chunks(25).map(|chunk| compared(&canonc, chunk));
                     chunks.fold((0, String::new()), |a, b| (a.0 + b.0, a.1 + &b.1))
                 })
             })

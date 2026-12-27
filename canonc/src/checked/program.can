@@ -31,6 +31,7 @@ Header & Registry -> Faults
   Faults
     = Circles(Header & Registry)
         then Echoes(Mentions = Listings(Header))
+        then Endless(Header & Registry)
         then Heaps(Header)
         then Intruders(Header & Registry)
         then Kept(Header & Registry)
@@ -54,7 +55,10 @@ Program -> Every
   Every = Imported(Program) then Own(Program)
 
 Program -> Faults
-  Faults = Faults(Headers = Headers(Program) & Registry = Registry(Program))
+  Faults
+    = Faults(Headers = Headers(Program) & Registry = Registry(Program))
+        then Unused(Program)
+        then Worlds(Program & Registry(Program))
     when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) = 0
   Faults = Twins(Headers = Headers(Program) & Registry = Registry(Program))
     when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) != 0
