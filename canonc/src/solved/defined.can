@@ -61,7 +61,7 @@ Equation & Title -> IsVacuous
          | (Text(Title) = "String"
               & Contains(
                   Contained = Text(Packed(Expr = Tenor(Equation)))
-                  & List = Restatements(Expr = Upshot(Equation))
+                  & Restatements(Expr = Upshot(Equation))
                 ) = True))
   Marks = List(Vocables(Expr = Tenor(Equation)) & (Expr -> Text = Spoken(Expr)))
 
@@ -126,12 +126,12 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
   Defining = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & List = Ranks) = False
+        = (Contains(Contained = Rank(Precept) & Ranks) = False
              & Length(Clausal(Equation(Precept) & Inlets & Title(Task))) != 0)
       )
   )
   Inlets = Inlets(Rulebook & Task)
-  Rebuff = "{Label(Task)}: {Mark(Precept)} says nothing"
+  Rebuff = "{Label(Task)}: {Sigil(Precept)} says nothing"
     when Length(Defining) != 0 & First(Vacuities) = Precept
   Rewound = Rewound(Defining & Rulebook & Task)
   Vacuities = Filtered(Defining & Test = (Precept -> Bool = IsVacuous(Equation(Precept) & Title(Task)) = True))
@@ -151,10 +151,8 @@ Rulebook & Task & Title -> Spool
               Filtered(
                 Parameters(Arrow(Task))
                 & Test = (Parameter -> Bool
-                    = (Contains(
-                         Contained = Text(Named(Parameter))
-                         & List = Bodily(Type(Arrow(Task)))
-                       ) = True)
+                    = (Contains(Contained = Text(Named(Parameter)) & Bodily(Type(Arrow(Task))))
+                         = True)
                   )
               )
               & (Parameter -> Type = Simply(Title = Named(Parameter)))

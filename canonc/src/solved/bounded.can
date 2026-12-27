@@ -55,10 +55,10 @@ High = Int
 Interval = Exclusions & High & Low
 
 Interval & Limit & Precept & Task -> Tightened | Rebuff
-  Rebuff = "{Label(Task)}: cannot use {Mark(Precept)}"
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when (IsHeld(Limit) = False & Sense(Limit) != "Eq")
       | (IsHeld(Limit) = True & Sense(Limit) = (Text without ("Ge" | "Gt" | "Le" | "Lt")))
-  Rebuff = "{Label(Task)}: no Int satisfies {Mark(Precept)}"
+  Rebuff = "{Label(Task)}: no Int satisfies {Sigil(Precept)}"
     when IsHeld(Limit) = True
       & ((Sense(Limit) = "Gt" & Stake(Limit) = 9223372036854775807)
            | (Sense(Limit) = "Lt" & Stake(Limit) < 0 - 9223372036854775807))
@@ -82,7 +82,7 @@ Interval & Limit & Precept & Task -> Tightened | Rebuff
 
 Interval & Precepts & Task -> Tapered | Rebuff
   Limits = Limits(Claim(Precept) & Title(Task) & Worth(Precept)) when First(Precepts) = Precept
-  Rebuff = "{Label(Task)}: cannot use {Mark(Precept)}"
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when First(Precepts) = Precept & First(Limits) = Nothing
   Tapered = Interval when First(Precepts) = Nothing
   Tapered = Tapered(
@@ -118,8 +118,7 @@ Precepts & Ranks & Task -> Bounded | Rebuff
   Fencing = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & List = Ranks) = False
-             & IsBounding(Precept & Task) = True)
+        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsBounding(Precept & Task) = True)
       )
   )
   Guarded = Guarded(Fencing & Fallback = Upshot(Equation(Precept)) & Task)

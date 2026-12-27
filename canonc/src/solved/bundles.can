@@ -1,0 +1,17 @@
+Joint & Mark & Texts from written
+Packed from core
+
+Bay & Bundles -> Bundle
+  Bundle = "" when At(Bundles & Bay) = Nothing
+  Bundle = Text when At(Bundles & Bay) = Text
+
+Bundle = Text
+Bundles = List(Text)
+
+Bundles & Mark -> Conjoint
+  Conjoint = Joint(Mark & Texts = Bundles)
+
+Conjoint = Text
+
+Terms -> Bundles
+  Bundles = List(Terms & (Term -> Text = Packed(Expr(Term))))

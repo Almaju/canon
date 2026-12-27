@@ -1,0 +1,93 @@
+Arguments & Arrow & Body & Expr & Item from canonc
+Equation & Packed & Statement & Statements from core
+Mark from written
+Title from kinds
+
+Arguments -> Packings
+  Packings = List(Arguments & (Expr -> Text = Packed(Expr)))
+
+Conjecture = Statements & Withdrawn
+Conjectures = List(Conjecture)
+
+Conjectures -> Conjecture | Nothing
+  Conjecture = Conjecture when First(Conjectures) = Conjecture
+
+Embodying = Statements
+
+Expr & Label & Rank & Statement -> Refleshed
+  Refleshed = Statement
+    when Text(Sigil(Rank)) != Label
+      | Statement = Equation
+      | (Statement = Item & Item = (Item without Arrow))
+  Refleshed = Statement(Item(Arrow = Arrow(Arrow & Body = List(Expr))))
+    when Text(Sigil(Rank)) = Label & Statement = Item & Item = Arrow
+
+Expr & Label & Rank & Statements -> Embodying
+  Embodying
+    = Refleshed(Expr & Label & Rank & Statement)
+        then Embodying(Expr & Label & Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement
+  Embodying = List() when First(Statements) = Nothing
+
+Expr & Title -> Overheard
+  Overheard = Handed when Handed(Expr & Title) = Handed
+  Overheard = List() when Handed(Expr & Title) = Nothing
+
+IsConvincing = Bool
+Overheard = Arguments
+Packings = List(Text)
+Pertaining = Precepts
+
+Precept & Rebuff & Statements & Task & Withdrawn -> Conjectures
+  Conjectures = List(
+    Conjecture(
+      Statements = Embodying(Expr = Upshot(Equation(Precept)) & Label(Task) & Rank = 1 & Statements)
+      & Withdrawn = (Withdrawn then Rank(Precept))
+    )
+  )
+    when IsConvincing = True
+  Conjectures = List() when IsConvincing = False
+  IsConvincing
+    = (Conjoint(Mark = " " & Bundles = Packings(Arguments = Subjects(Task))) = Conjoint(
+           Mark = " "
+           & Bundles = Packings(Arguments = Overheard(Expr = Tenor(Equation(Precept)) & Title(Task)))
+         )
+         & (StartsWith(Rebuff & Sigil(Precept)) = True | StartsWith(Rebuff & Label(Task)) = True)
+         & Contains(
+             Contained = Text(Packed(Expr = Tenor(Equation(Precept))))
+             & Packings(Arguments = Innards(Expr = Upshot(Equation(Precept))))
+           ) = False)
+
+Precepts & Rebuff & Statements & Tasks & Withdrawn -> Conjectures
+  Conjectures
+    = Conjectures(Precept & Rebuff & Statements & Task & Withdrawn)
+        then Conjectures(Precepts & Rebuff & Statements & Tasks = Skipped(Tasks & 1) & Withdrawn)
+    when First(Tasks) = Task
+      & Length(Pertaining(Precepts & Task)) = 1
+      & First(Pertaining(Precepts & Task)) = Precept
+  Conjectures = Conjectures(Precepts & Rebuff & Statements & Tasks = Skipped(Tasks & 1) & Withdrawn)
+    when First(Tasks) = Task
+      & (Length(Pertaining(Precepts & Task)) != 1 | First(Pertaining(Precepts & Task)) = Nothing)
+  Conjectures = List() when First(Tasks) = Nothing
+
+Precepts & Task -> Pertaining
+  Pertaining = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (IsSaying(Expr = Tenor(Equation(Precept)) & Title(Task)) = True
+             | IsSaying(Expr = Upshot(Equation(Precept)) & Title(Task)) = True)
+      )
+  )
+
+Rebuff & Statements & Withdrawn -> Conjecture | Nothing
+  Conjecture = Conjecture(
+    Conjectures = Conjectures(
+      Precepts = Unanswered(Precepts(Rank = 1 & Statements) & Ranks = Withdrawn)
+      & Rebuff
+      & Statements
+      & Tasks = Tasks(Rank = 1 & Statements)
+      & Withdrawn
+    )
+  )
+
+Refleshed = Statement

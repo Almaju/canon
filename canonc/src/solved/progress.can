@@ -1,0 +1,81 @@
+Items from canonc
+
+Commenced = Progress
+Culminated = Progress
+Dangling = Precepts
+
+Finding & Progress -> Furthered
+  Furthered = Progress(
+    Items = (Items(Progress) then Items(Finding))
+    & Ranks = (Ranks(Progress) then Ranks(Finding))
+    & Tasks(Progress)
+  )
+
+Furthered = Progress
+
+Precepts & Ranks & Rulebook & Task -> Straightway | Rebuff
+  Bounded = Bounded(Precepts & Ranks & Task)
+  Straightway = Bounded when Length(Items(Finding = Bounded)) != 0
+  Straightway = Defined(Precepts & Ranks & Rulebook & Task)
+    when Length(Items(Finding = Bounded)) = 0
+
+Precepts & Ranks -> Unanswered
+  Unanswered = Filtered(
+    Precepts
+    & Test = (Precept -> Bool = Contains(Contained = Rank(Precept) & Ranks) = False)
+  )
+
+Progress = Items & Ranks & Tasks
+
+Progress & Rulebook & Tasks -> Commenced | Rebuff
+  Commenced = Commenced(
+    Progress = Furthered(Finding = Straightway & Progress)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task & Length(Items(Finding = Straightway)) != 0
+  Commenced = Commenced(
+    Progress = Progress(Progress & Tasks = (Tasks(Progress) then Task))
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task & Length(Items(Finding = Straightway)) = 0
+  Commenced = Progress when First(Tasks) = Nothing
+  Straightway = Straightway(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
+    when First(Tasks) = Task
+
+Progress & Rulebook -> Culminated | Rebuff
+  Alone = Alone(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
+    when First(Tasks(Progress)) = Task
+  Culminated = Culminated(
+    Progress = Furthered(
+      Finding = Alone
+      & Progress = Progress(Progress & Tasks = Skipped(Tasks(Progress) & 1))
+    )
+    & Rulebook
+  )
+    when First(Tasks(Progress)) = Task
+  Culminated = Progress when First(Tasks(Progress)) = Nothing
+
+Reckoning = Progress
+
+Rulebook -> Progress | Rebuff
+  Dangling = Filtered(
+    Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning))
+    & Test = (Precept -> Bool
+        = (IsOpen(Term = Claim(Precept)) = True | IsOpen(Term = Worth(Precept)) = True)
+      )
+  )
+  Progress = Reckoning when First(Dangling) = Nothing
+  Rebuff = "no passage follows from {Sigil(Precept)}" when First(Dangling) = Precept
+  Reckoning = Culminated(
+    Progress = Commenced(
+      Progress = Progress(Items = List() & Ranks = List() & Tasks = List())
+      & Rulebook
+      & Tasks(Rulebook)
+    )
+    & Rulebook
+  )
+
+Straightway = Finding
+Unanswered = Precepts

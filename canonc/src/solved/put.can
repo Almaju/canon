@@ -8,9 +8,9 @@ Expr & Original & Replacement -> Put
     when Packed(Expr) != Packed(Expr = Original)
       & At(Steps(Expr) & Length(Steps(Expr))) = Step
       & Step = Field
-  Put = Expr(Operand = Reworded(Operand(Expr) & Original & Replacement) & Steps = List())
+  Put = Expr(Operand = Reworked(Operand(Expr) & Original & Replacement) & Steps = List())
     when Packed(Expr) != Packed(Expr = Original) & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  Put = Expr(Operand(Stub) & Steps = (Steps(Stub) then Restepped(Original & Replacement & Step)))
+  Put = Expr(Operand(Stub) & Steps = (Steps(Stub) then Resituated(Original & Replacement & Step)))
     when Packed(Expr) != Packed(Expr = Original)
       & At(Steps(Expr) & Length(Steps(Expr))) = Step
       & Step = (Step without Field)
@@ -26,16 +26,16 @@ Expressions = Arguments
 Expressions & Original & Replacement -> Exchanged
   Exchanged = List(Expressions & (Expr -> Expr = Put(Expr & Original & Replacement)))
 
-Operand & Original & Replacement -> Reworded
-  Reworded = Operand when Operand = (Arrow | Decimal | Number | Quoted | Word)
-  Reworded = Operand(
+Operand & Original & Replacement -> Reworked
+  Reworked = Operand when Operand = (Arrow | Decimal | Number | Quoted | Word)
+  Reworked = Operand(
     Call = Call(Call & Arguments = Exchanged(Expressions = Arguments(Call) & Original & Replacement))
   )
     when Operand = Call
-  Reworded = Operand(Datum = Rehung(Original & Pieces = Datum & Replacement)) when Operand = Datum
-  Reworded = Operand(Markup = Rehung(Original & Pieces = Markup & Replacement))
+  Reworked = Operand(Datum = Rehung(Original & Pieces = Datum & Replacement)) when Operand = Datum
+  Reworked = Operand(Markup = Rehung(Original & Pieces = Markup & Replacement))
     when Operand = Markup
-  Reworded = Operand(Template = Rehung(Original & Pieces = Template & Replacement))
+  Reworked = Operand(Template = Rehung(Original & Pieces = Template & Replacement))
     when Operand = Template
 
 Original = Expr
@@ -49,20 +49,20 @@ Original & Pieces & Replacement -> Rehung
       )
   )
 
-Original & Replacement & Step -> Restepped
-  Restepped = Step when Step = (Field | Try)
-  Restepped = Step(
+Original & Replacement & Step -> Resituated
+  Resituated = Step when Step = (Field | Try)
+  Resituated = Step(
     Call = Call(Call & Arguments = Exchanged(Expressions = Arguments(Call) & Original & Replacement))
   )
     when Step = Call
-  Restepped = Step(
+  Resituated = Step(
     Match = List(
       Match
       & (Arm -> Arm = Arm(Arm & Body = Exchanged(Expressions = Body(Arm) & Original & Replacement)))
     )
   )
     when Step = Match
-  Restepped = Step(
+  Resituated = Step(
     Method = Method(Method & Arguments = Exchanged(Expressions = Arguments(Method) & Original & Replacement))
   )
     when Step = Method
@@ -70,6 +70,6 @@ Original & Replacement & Step -> Restepped
 Put = Expr
 Rehung = Pieces
 Replacement = Expr
-Restepped = Step
-Reworded = Operand
+Resituated = Step
+Reworked = Operand
 Stub = Expr

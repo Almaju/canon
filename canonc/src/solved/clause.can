@@ -12,8 +12,6 @@ Arguments & Clause & Docked & Inlets -> Boarded | Nothing
     when First(Arguments) = Expr & Landing(Clause & Docked & Expr & Inlets) = Landing
   Boarded = Clause when First(Arguments) = Nothing
 
-Bay = Int
-
 Bay & Clause & Title -> Flagged
   Flagged = Clause(
     Clause
@@ -34,16 +32,6 @@ Bay & Expr & Inlets -> Versions
 Bay & Inlets -> Berthed
   Berthed = Expr(Inlet) when At(Inlets & Bay) = Inlet
   Berthed = Worded(Title = "") when At(Inlets & Bay) = Nothing
-
-Bay -> Bays
-  Bays = Bays(Bay = Bay - 1) then Bay when Bay > 0
-  Bays = List() when Bay <= 0
-
-Bays = List(Bay)
-
-Bays -> Foremost
-  Foremost = 0 when First(Bays) = Nothing
-  Foremost = Bay when First(Bays) = Bay
 
 Berthed = Expr
 Boarded = Clause
@@ -93,7 +81,7 @@ Docked & Expr & Inlets -> Vaguely
 Docked & Inlets -> Vacancies
   Vacancies = Filtered(
     Bays(Bay = Length(Inlets))
-    & Test = (Bay -> Bool = Contains(Contained = Bay & List = Docked) = False)
+    & Test = (Bay -> Bool = Contains(Contained = Bay & Docked) = False)
   )
 
 Equation & Inlets & Title -> Clause | Nothing
@@ -133,7 +121,6 @@ Expr -> Sought
   Term = Term(Expr)
 
 Flagged = Clause
-Foremost = Bay
 IsRiding = Bool
 IsVersion = Bool
 IsVying = Bool

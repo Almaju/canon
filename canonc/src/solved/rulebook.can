@@ -1,4 +1,4 @@
-Arrow & Factors & Item & Named & Parameter & Signature & Stem & Type & Typedef & Types & Variants from canonc
+Arrow & Factors & Item & Parameter & Signature & Stem & Type & Typedef & Types & Variants from canonc
 Equation & Plain & Statement & Statements & Texts from core
 Title from kinds
 
@@ -56,14 +56,23 @@ Acquaintances & Statements -> Rulebook
   Tasks = Tasks(Rank = 1 & Statements)
 
 Alias = Type
+
+Arrow & Label -> Assignments
+  Assignments = List() when Length(Body(Arrow)) != 0
+  Assignments = List(Task(Arrow & Label)) when Length(Body(Arrow)) = 0
+
+Assignments = Tasks
 Base = Title
 Drawn = Types
 Edges = Map(Text & Limits)
 Entered = Lexicon
 Entitled = Title
 Generics = Texts
-Ilk = Title
 IsLone = Bool
+
+Item & Label -> Assignments
+  Assignments = Assignments(Arrow & Label) when Item = Arrow
+  Assignments = List() when Item = (Item without Arrow)
 
 Item & Lexicon & Text -> Entered
   Entered = Inserted(Key = Text & Map = Lexicon & Value = Item)
@@ -81,6 +90,10 @@ Item -> Entitled
   Entitled = "" when Item = Arrow
   Entitled = Title(Stem(Named(Signature))) when Item = Signature
   Entitled = Title(Stem(Named(Type(Typedef)))) when Item = Typedef
+
+Label & Statement -> Assignments
+  Assignments = Assignments(Item & Label) when Statement = Item
+  Assignments = List() when Statement = Equation
 
 Learned = Edges & Lexicon
 Lexicon = Map(Text & Item)
@@ -118,25 +131,13 @@ Options = Types
 
 Rank & Statements -> Tasks
   Tasks
-    = Task(Arrow & Label = Mark(Rank))
+    = Assignments(Label = Sigil(Rank) & Statement)
         then Tasks(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
-    when First(Statements) = Statement & Statement = Item & Item = Arrow & Length(Body(Arrow)) = 0
-  Tasks = List() when First(Statements) = Nothing
-  Tasks = Tasks(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
     when First(Statements) = Statement
-      & (Statement = Equation
-           | (Statement = Item
-                & (Item = (Item without Arrow) | (Item = Arrow & Length(Body(Arrow)) != 0))))
+  Tasks = List() when First(Statements) = Nothing
 
 Rooted = Type
 Rulebook = Edges & Generics & Lexicon & Precepts & Tasks
-
-Rulebook & Title -> Ilk
-  Ilk = Title
-    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias & Named(Type = Alias) = ""
-  Ilk = Title when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Nothing
-  Ilk = Title(Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type = Alias))))
-    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias & Named(Type = Alias) != ""
 
 Rulebook & Type -> Base
   Base = Title(Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type))))

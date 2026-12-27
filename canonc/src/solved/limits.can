@@ -1,8 +1,6 @@
-Equation & Statement & Statements & Worded from core
+Equation & Statement & Statements from core
 Item from canonc
 Title from kinds
-
-Claim = Term
 
 Claim & Title & Worth -> IsLimiting
   IsLimiting
@@ -26,8 +24,6 @@ Claim & Title & Worth -> Limits
 
 IsHeld = Bool
 IsLimiting = Bool
-IsNamed = Bool
-Leading = Term
 Limit = IsHeld & Sense & Stake
 Limits = List(Limit)
 Sense = Title
@@ -49,12 +45,3 @@ Statements & Title -> Limits
         Limits = Limits when Statement = Item
       )
   )
-
-Term & Title -> IsNamed
-  IsNamed = (Sort(Term) = Naming & Text(Title(Term)) = Text(Title))
-
-Terms -> Leading
-  Leading = Obscured(Expr = Worded(Title = "Unit")) when First(Terms) = Nothing
-  Leading = Term when First(Terms) = Term
-
-Worth = Term

@@ -1,0 +1,86 @@
+Items & Stem & Type & Types from canonc
+Title from kinds
+
+Alone = Finding
+
+Claim & Task -> IsHollow
+  Headword = Leading(Terms(Term = Claim))
+  IsHollow
+    = (Sort(Term = Claim) = Invoking
+         & Text(Title(Term = Claim)) = Text(Title(Task))
+         & (IsBlank(Term = Headword) = True
+              | (Sort(Term = Headword) = Verbatim & Pointed(Term = Headword) = "\"\"")))
+
+Engine = Text
+IsFamiliar = Bool
+IsHollow = Bool
+IsMine = Bool
+IsOfList = Bool
+IsPetition = Bool
+Outworked = Items
+Pertinent = Precepts
+
+Precept & Task -> IsMine
+  Claim = Claim(Precept)
+  IsMine
+    = ((IsOpen(Term = Claim) = True
+            | IsOpen(Term = Worth(Precept)) = True
+            | IsHollow(Claim & Task) = True)
+         & Sort(Term = Claim) = Invoking
+         & (IsPetition(Task & Term = Claim) = True
+              | (Text(Title(Term = Claim)) != Text(Title(Task))
+                   & (IsPetition(Task & Term = Leading(Terms(Term = Claim))) = True
+                        | IsNamed(Term = Leading(Terms(Term = Claim)) & Title(Task)) = True))))
+
+Precepts & Ranks & Rulebook & Task -> Alone | Rebuff
+  Alone = Finding(
+    Items = Outworked(Precepts = Pertinent & Rulebook & Task)
+    & Ranks = List(Pertinent & (Precept -> Rank = Rank(Precept)))
+  )
+    when First(Unfamiliar) = Nothing & Length(Pertinent) != 0
+  Pertinent = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsMine(Precept & Task) = True)
+      )
+  )
+  Rebuff = "{Label(Task)}: a law speaks of values and {Stem(Named(Type))} is not one of this file, an effect needs a body"
+    when First(Unfamiliar) = Type
+  Rebuff = "{Label(Task)}: no law says what it gives"
+    when First(Unfamiliar) = Nothing & Length(Pertinent) = 0
+  Unfamiliar = Filtered(Intake(Task) & Test = (Type -> Bool = IsFamiliar(Rulebook & Type) = False))
+
+Precepts & Rulebook & Task -> Outworked | Rebuff
+  Engine = Engine(Rulebook & Task)
+  Outworked = Imaged(Precepts & Task) when Engine = "imaged"
+  Outworked = Sorting(Precepts & Task) when Engine = "sorted"
+  Outworked = Whereabouts(Precepts & Rulebook & Task) when Engine = "located"
+  Rebuff = "{Label(Task)}: no solver reads these laws"
+    when Engine != "imaged" & Engine != "located" & Engine != "sorted"
+
+Rulebook & Task -> Engine
+  Base = Base(Rulebook & Type(Arrow(Task)))
+  Engine = "imaged"
+    when IsOfList = True & (Length(Intake(Task)) != 1 | IsRanked(Task) = False) & Text(Base) = "List"
+  Engine = "located" when Text(Base) = "Bool" & Length(Intake(Task)) = 2
+  Engine = "none"
+    when Text(Base) != "List"
+      & (Text(Base) != "Bool" | Length(Intake(Task)) != 2)
+      & (IsOfList = False | Length(Intake(Task)) != 1 | IsRanked(Task) = False)
+  Engine = "none" when IsOfList = False & Text(Base) = "List"
+  Engine = "sorted" when IsOfList = True & Length(Intake(Task)) = 1 & IsRanked(Task) = True
+  IsOfList = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = Stem(Named(Type)) = "List"))) != 0)
+
+Rulebook & Type -> IsFamiliar
+  IsFamiliar
+    = (Stem(Named(Type)) = ("Bool" | "Float" | "Int" | "List" | "Option" | "String")
+         | Contains(Contained = Text(Stem(Named(Type))) & Generics(Rulebook)) = True
+         | Value(Key = Text(Stem(Named(Type))) & Map = Lexicon(Rulebook)) != Nothing)
+
+Task & Term -> IsPetition
+  IsPetition
+    = (Sort(Term) = Invoking
+         & Text(Title(Term)) = Text(Title(Task))
+         & Length(Terms(Term)) = Length(Intake(Task)))
+
+Unfamiliar = Types

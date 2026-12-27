@@ -38,6 +38,7 @@ Body -> Sole
   Sole = Expr when First(Body) = Expr
   Sole = Worded(Title = "Unit") when First(Body) = Nothing
 
+Claim = Term
 Counter = Term
 
 Expr & Step -> Extended
@@ -62,10 +63,14 @@ Expr -> Term
 Extended = Term
 Forked = Term
 Grounded = Term
+Headword = Term
 Inner = Term
 Invoked = Term
+IsNamed = Bool
 IsOpen = Bool
 IsPlainly = Bool
+IsUpheld = Bool
+Leading = Term
 Limb = Title
 
 Match & Term -> Forked
@@ -120,6 +125,9 @@ Sort = Conferring | Forking | Invoking | Naming | Parting | Tallying | Unfathome
 Tally = Int
 Term = Expr & Sort & Terms & Titles
 
+Term & Title -> IsNamed
+  IsNamed = (Sort(Term) = Naming & Text(Title(Term)) = Text(Title))
+
 Term & Title -> Part
   Part = Term(
     Expr = Parted(Expr(Term) & Title)
@@ -133,6 +141,9 @@ Term -> IsOpen
   IsOpen = IsOpen(Terms = Taken(Terms(Term) & 1)) when Sort(Term) = Forking
   IsOpen = IsOpen(Terms(Term)) when Sort(Term) = (Invoking | Parting)
   IsOpen = True when Sort(Term) = (Naming | Unfathomed)
+
+Term -> IsUpheld
+  IsUpheld = (Sort(Term) = Invoking & Title(Term) = "True" & Length(Terms(Term)) = 0)
 
 Term -> Pointed
   Pointed = "{Encoded(Quoted)}" when Sort(Term) = Verbatim & Operand(Expr(Term)) = Quoted
@@ -174,8 +185,13 @@ Terms & Title -> Invoked
 Terms -> IsOpen
   IsOpen = (Length(Filtered(Terms & Test = (Term -> Bool = IsOpen(Term) = True))) != 0)
 
+Terms -> Leading
+  Leading = Obscured(Expr = Worded(Title = "Unit")) when First(Terms) = Nothing
+  Leading = Term when First(Terms) = Term
+
 Title -> Name
   Name = Term(Expr = Worded(Title) & Sort = Naming & Terms = List() & Titles = List(Title))
 
 Titles = List(Title)
+Worth = Term
 Yielder = Term

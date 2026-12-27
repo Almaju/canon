@@ -22,7 +22,6 @@ Arrow -> Intake
 
 Copies = Types
 Embodied = Item
-Errand = Title
 
 Expr & Task -> Embodied
   Embodied = Item(Arrow = Arrow(Arrow(Task) & Body = List(Expr)))
@@ -81,10 +80,6 @@ Subjected = Expr
 Subjects = Arguments
 Tallied = Int
 Task = Arrow & Intake & Label & Title
-
-Task -> Errand
-  Errand = "" when Wrapped(Task) != "Ok" | At(Types(Type(Arrow(Task))) & 2) = Nothing
-  Errand = Stem(Named(Type)) when Wrapped(Task) = "Ok" & At(Types(Type(Arrow(Task))) & 2) = Type
 
 Task -> IsRanked
   IsRanked = (Length(

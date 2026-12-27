@@ -1,8 +1,7 @@
 Equation & Statement & Statements from core
 Item from canonc
 
-Mark = Text
-Precept = Claim & Equation & Mark & Rank & Worth
+Precept = Claim & Equation & Rank & Sigil & Worth
 Precepts = List(Precept)
 Rank = Int
 
@@ -11,7 +10,7 @@ Rank & Statements -> Precepts
     = Precept(
           Claim = Term(Expr = Tenor(Equation))
           & Equation
-          & Mark(Rank)
+          & Sigil(Rank)
           & Rank
           & Worth = Term(Expr = Upshot(Equation))
         )
@@ -21,5 +20,7 @@ Rank & Statements -> Precepts
   Precepts = Precepts(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
     when First(Statements) = Statement & Statement = Item
 
-Rank -> Mark
-  Mark = "§{Rank}§"
+Rank -> Sigil
+  Sigil = "§{Rank}§"
+
+Sigil = Text

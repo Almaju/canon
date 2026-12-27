@@ -1,0 +1,85 @@
+Arrow & Item from canonc
+Equation & Statement & Statements & Texts from core
+Mark from written
+
+Amended = Reproof
+Bareword = Text
+IsBlamed = Bool
+IsTicked = Bool
+IsWithin = Bool
+
+IsWithin & Text -> Quoth
+  Bareword = Bareword(Text)
+  Quoth = "`{Bareword}`{Substring(Text & From = Length(Bareword) + 1 & To = Length(Text))}"
+    when IsWithin = False & "A" <= Bareword & Bareword < "["
+  Quoth = Text when IsWithin = True | Bareword < "A" | Bareword >= "["
+
+IsWithin & Texts -> Recitation
+  IsTicked = (Remainder(Length(Split(Separator = "`" & Text)) + Length(Split(Separator = "\"" & Text)) & 2)
+     = 1)
+    when First(Texts) = Text
+  Recitation
+    = Quoth(IsWithin & Text)
+        then Recitation(IsWithin = (IsWithin = False) & Texts = Skipped(Texts & 1))
+    when First(Texts) = Text & IsTicked = True
+  Recitation = List() when First(Texts) = Nothing
+  Recitation = Quoth(IsWithin & Text) then Recitation(IsWithin & Texts = Skipped(Texts & 1))
+    when First(Texts) = Text & IsTicked = False
+
+Onus = Rank & Reproof
+
+Onus & Rank & Statement -> Shouldered
+  IsBlamed = (Contains(Reproof(Onus) & Separator = Text(Sigil(Rank))) = True)
+  Shouldered = Onus when IsBlamed = False | (Statement = Item & Item = (Item without Arrow))
+  Shouldered = Onus(Rank & Reproof = Amended(Rank & Reproof(Onus)))
+    when IsBlamed = True & (Statement = Equation | (Statement = Item & Item = Arrow & Rank(Onus) = 0))
+  Shouldered = Onus(Rank(Onus) & Reproof = Amended(Rank & Reproof(Onus)))
+    when IsBlamed = True & Statement = Item & Item = Arrow & Rank(Onus) != 0
+
+Onus & Rank & Statements -> Shouldered
+  Shouldered = Onus when First(Statements) = Nothing
+  Shouldered = Shouldered(
+    Onus = Shouldered(Onus & Rank & Statement)
+    & Rank = Rank + 1
+    & Statements = Skipped(Statements & 1)
+  )
+    when First(Statements) = Statement
+
+Quoth = Text
+
+Rank & Reproof -> Amended
+  Amended = Conjoint(
+    Mark = "this law"
+    & Bundles = Split(
+        Text = Conjoint(Mark = "" & Bundles = Split(Separator = "{Sigil(Rank)}: " & Text = Reproof))
+        & Separator = Text(Sigil(Rank))
+      )
+  )
+
+Rebuff & Statements -> Unlawful
+  Onus = Shouldered(Onus = Onus(Rank = 0 & Reproof = Rebuff) & Rank = 1 & Statements)
+  Unlawful = Unlawful(
+    Rank(Onus)
+    & Reproof = Conjoint(
+        Mark = " "
+        & Bundles = Recitation(IsWithin = False & Texts = Split(Separator = " " & Text = Reproof(Onus)))
+      )
+  )
+
+Recitation = Texts
+Reproof = Text
+Shouldered = Onus
+
+Text -> Bareword
+  Bareword = Bareword(Text = Substring(Text & From = 1 & To = Length(Text) - 1))
+    when EndsWith(Text & ",") = True
+      | EndsWith(Text & ":") = True
+      | EndsWith(Text & ";") = True
+      | EndsWith(Text & ".") = True
+      | EndsWith(Text & ")") = True
+  Bareword = Text
+    when EndsWith(Text & ",") = False
+      & EndsWith(Text & ":") = False
+      & EndsWith(Text & ";") = False
+      & EndsWith(Text & ".") = False
+      & EndsWith(Text & ")") = False

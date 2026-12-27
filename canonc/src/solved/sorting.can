@@ -207,7 +207,52 @@ Factors & Title -> Strung
 
 Forwards = Expr
 Fronting = Expr
+IsRogue = Bool
 Merging = Type
+
+Precept & Task -> IsRogue
+  Headword = Leading(Terms(Term = Claim(Precept)))
+  IsRogue
+    = (Tidings(Precept) = ""
+         | Sort(Term = Headword) != Invoking
+         | Text(Title(Term = Headword)) != Text(Title(Task))
+         | Length(Terms(Term = Headword)) != 1)
+
+Precept -> Tidings
+  Tidings = ""
+    when Text(Title(Term = Claim(Precept))) != "Ascending" & Text(Title(Term = Claim(Precept))) != "Ties"
+  Tidings = ""
+    when Text(Title(Term = Claim(Precept))) = "Ascending" & IsUpheld(Term = Worth(Precept)) = False
+  Tidings = ""
+    when Text(Title(Term = Claim(Precept))) = "Ties"
+      & (Text(Title(Term = Worth(Precept))) != "Ties"
+           | Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Claim(Precept))))
+               != Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Worth(Precept)))))
+  Tidings = "ascending"
+    when Text(Title(Term = Claim(Precept))) = "Ascending" & IsUpheld(Term = Worth(Precept)) = True
+  Tidings = "ties"
+    when Text(Title(Term = Claim(Precept))) = "Ties"
+      & Text(Title(Term = Worth(Precept))) = "Ties"
+      & Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Worth(Precept))))
+
+Precepts & Task -> Sorting | Rebuff
+  Epithet = "" when Text(Title(Task)) = "Sort"
+  Epithet = Text(Title(Task)) when Text(Title(Task)) != "Sort"
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}" when First(Rogues) = Precept
+  Rebuff = "{Label(Task)}: missing Ties: [] and [a] both satisfy the order for [a]"
+    when First(Rogues) = Nothing & Contains(Contained = "ties" & Witnesses) = False
+  Rebuff = "{Label(Task)}: missing direction: [a,b] and [b,a] both preserve distinct keys"
+    when First(Rogues) = Nothing
+      & Contains(Contained = "ties" & Witnesses) = True
+      & Contains(Contained = "ascending" & Witnesses) = False
+  Rogues = Filtered(Precepts & Test = (Precept -> Bool = IsRogue(Precept & Task) = True))
+  Sorting = Sorting(Epithet & Strategy = Strategy() & Task)
+    when First(Rogues) = Nothing
+      & Contains(Contained = "ties" & Witnesses) = True
+      & Contains(Contained = "ascending" & Witnesses) = True
+  Witnesses = List(Precepts & (Precept -> Text = Tidings(Precept)))
+
+Rogues = Precepts
 Selvage = Expr
 Shorn = Expr
 Singly = Types
@@ -237,4 +282,6 @@ Strategy -> Cut
 
 Strung = Item
 Threadbare = Title
+Tidings = Text
 Weighed = Expr
+Witnesses = Bundles
