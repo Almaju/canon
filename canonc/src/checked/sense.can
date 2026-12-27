@@ -237,13 +237,7 @@ Goal & Registry -> Shapes
   )
 
 Goal -> IsVocal
-  IsVocal = Contains(
-    Contained = Goal
-    & Split(
-        Separator = " "
-        & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Parallel Print Product Quotient Race Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
-      )
-  )
+  IsVocal = Contains(Contained = Goal & Vocabulary())
 
 Guesses = List(Text)
 
@@ -272,6 +266,12 @@ Makings -> Answers
 Minted = Guesses
 Multiple = Types
 Multiples = Types
+
+Nothing -> Vocabulary
+  Vocabulary = Split(
+    Separator = " "
+    & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Parallel Print Product Quotient Race Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+  )
 
 Operand & Registry -> Sense
   Sense = "Float" when Operand = Decimal
@@ -323,3 +323,4 @@ Sense = Text
 Shapes = Makings
 Sounded = Heard
 Starts = List(Text)
+Vocabulary = List(Text)

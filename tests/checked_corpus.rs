@@ -18,7 +18,7 @@ use std::process::Command;
 
 /// Each argument is a program, in four files: what it imports, what it
 /// declares, the names of its capabilities, and those of what is an operation.
-const MAIN: &str = r#"Capabilities & Fault & Faults & Imported & Operations & Own & Program from checked
+const MAIN: &str = r#"Capabilities & Fault & Faults & Imported & Lexicon & Operations & Own & Program & Shelf from checked
 Items from canonc
 
 Paths = List(Text)
@@ -27,8 +27,10 @@ Paths -> Told | IoError
   Program = Program(
     Capabilities = Split(Separator = " " & Text = Text(Read(File = "{Text}.capabilities")))
     & Imported = Items(Parsed(Source = Text(Read(File = "{Text}.imported"))))
+    & Lexicon = Lines(Text(Read(File = "target/tmp/checked_corpus/lexicon")))
     & Operations = Split(Separator = " " & Text = Text(Read(File = "{Text}.operations")))
     & Own = Items(Parsed(Source = Text(Read(File = "{Text}.own"))))
+    & Shelf = Lines(Text(Read(File = "src/canon_packages.txt")))
   )
   Told = "" when First(Paths) = Nothing
   Told = "{Told(Program)}\u0000{Told(Paths = Skipped(Paths & 1))}" when First(Paths) = Text
@@ -497,19 +499,13 @@ impl Program {
         for (n, item) in module.items.iter().enumerate() {
             places.item(item, &(n + 1).to_string());
         }
+        let climbs = canon::checker::try_plan::plan(&mut module.clone());
         let errors = check_with_entry(&module, self.start).into_iter();
+        let errors = errors.chain(climbs);
         let errors = errors.filter_map(|e| {
             let place = places.0.get(&e.span().piece).cloned().unwrap_or_default();
-            let hints = [" — did you mean", " — the package"];
-            let hint = hints.iter().find_map(|hint| e.message().find(hint));
-            let hint = hint.unwrap_or(e.message().len());
             let is_told = !ELSEWHERE.iter().any(|m| e.message().contains(m));
-            is_told.then(|| {
-                format!(
-                    "{place} {}",
-                    e.message()[..hint].replace("(Unit) ->", "() ->")
-                )
-            })
+            is_told.then(|| format!("{place} {}", e.message().replace("(Unit) ->", "() ->")))
         });
         let mut errors: BTreeSet<String> = errors.collect();
         // What a name stands for is not known when it is declared twice.
@@ -565,6 +561,8 @@ fn canonc_finds_the_same_wrong() {
     let scratch = Path::new(env!("CARGO_TARGET_TMPDIR")).join("checked_corpus");
     let _ = std::fs::remove_dir_all(&scratch);
     std::fs::create_dir_all(scratch.join("programs")).unwrap();
+    let lexicon: Vec<_> = loader::prelude_names().collect();
+    std::fs::write(scratch.join("lexicon"), lexicon.join("\n")).unwrap();
     let canonc = built(&root, &scratch);
     let mut files = Vec::new();
     for tree in ["canon", "canonc/web", "checker", "laws", "runtime"] {

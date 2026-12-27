@@ -2357,7 +2357,7 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
 
 /// Every name the prelude declares, loaded or not — the vocabulary a
 /// misspelt reference is measured against.
-pub(crate) fn prelude_names() -> impl Iterator<Item = &'static str> {
+pub fn prelude_names() -> impl Iterator<Item = &'static str> {
     bundled_decl_index().keys().map(String::as_str)
 }
 

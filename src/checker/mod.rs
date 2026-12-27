@@ -1650,39 +1650,26 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                     }
                 }
                 for (at, param_name) in components.iter().enumerate() {
-                    member_arities
-                        .entry((param_name.clone(), func.name.name.clone()))
-                        .or_default()
-                        .insert(arity);
-                    if func.name.name == "Self" {
-                        member_arities
-                            .entry((param_name.clone(), recv.name.clone()))
-                            .or_default()
-                            .insert(ctor_arity);
-                    }
-                    methods
-                        .entry((param_name.clone(), func.name.name.clone()))
-                        .or_insert(MethodSig {
-                            arity,
-                            return_ty: return_ty.clone(),
-                            returns: peel_future(&func.return_ty),
-                            result_ok_ty: result_ok_ty.clone(),
-                        });
-                    if func.name.name == "Self" {
-                        // e.g. "str".JsonValue() (arity 0) or Port(...).HttpServer(state) (arity 1)
-                        let sig = MethodSig {
-                            arity: ctor_arity,
-                            return_ty: return_ty.clone(),
-                            returns: peel_future(&func.return_ty),
-                            result_ok_ty: result_ok_ty.clone(),
-                        };
-                        let key = (param_name.clone(), recv.name.clone());
-                        // The member whose first input this is owns the name.
-                        if at == 0 {
-                            methods.insert(key, sig);
-                        } else {
-                            methods.entry(key).or_insert(sig);
-                        }
+                    // A constructor is asked by its type's name:
+                    // "str".JsonValue() (arity 0) or
+                    // Port(...).HttpServer(state) (arity 1).
+                    let (name, arity) = match &func.name.name[..] {
+                        "Self" => (&recv.name, ctor_arity),
+                        _ => (&func.name.name, arity),
+                    };
+                    let key = (param_name.clone(), name.clone());
+                    member_arities.entry(key.clone()).or_default().insert(arity);
+                    let sig = MethodSig {
+                        arity,
+                        return_ty: return_ty.clone(),
+                        returns: peel_future(&func.return_ty),
+                        result_ok_ty: result_ok_ty.clone(),
+                    };
+                    // The member whose first input this is owns the name.
+                    if at == 0 && func.name.name == "Self" {
+                        methods.insert(key, sig);
+                    } else {
+                        methods.entry(key).or_insert(sig);
                     }
                 }
             }
@@ -2376,14 +2363,15 @@ fn check_function(
     }
 
     if let Some(recv) = &func.receiver {
-        if !symbols.knows_type(&recv.name) && !generic_scope.contains(&recv.name) {
-            errors.push(CanonError::CheckError {
-                message: format!("`{}` is not known here", recv.name),
-                span: recv.span,
-            });
-        }
         if func.name.name == "Self" {
             check_endomorphism_input(func, &recv.name, symbols, errors);
+        } else {
+            let from = TypeExpr::Named {
+                name: recv.name.clone(),
+                generics: Vec::new(),
+                span: recv.span,
+            };
+            check_type_expr(&from, symbols, &generic_scope, errors);
         }
     } else if func.name.name != "main" {
         // A receiver-less constructor (the constructed type's TypeDef
@@ -6169,8 +6157,7 @@ fn check_product_rebuild(
 /// the hint is the command that adds that package.
 fn names_of(symbols: &SymbolTable) -> impl Iterator<Item = &str> {
     { symbols.types.iter() }
-        .chain(symbols.free_funcs.keys())
-        .chain(symbols.methods.keys().map(|(_, m)| m))
+        .chain(symbols.generic_types.keys())
         .map(String::as_str)
 }
 

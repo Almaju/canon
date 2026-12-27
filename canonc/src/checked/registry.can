@@ -62,6 +62,8 @@ Program -> Registry
         & (Cases & Item -> Cases = Cased(Cases & Item))
       )
     & Choices(Program)
+    & Lexicon(Program)
+    & Shelf(Program)
     & Declarations = Folded(
         Every(Program)
         & Declarations = Map(Text & Item)()
@@ -76,7 +78,8 @@ Program -> Registry
     & Outcomes()
   )
 
-Registry = Capabilities & Cases & Choices & Declarations & Makers & Operating & Outcomes
+Registry
+  = Capabilities & Cases & Choices & Declarations & Lexicon & Makers & Operating & Outcomes & Shelf
 
 Registry & Title -> Arity | Nothing
   Arity = 0
