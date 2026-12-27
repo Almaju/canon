@@ -1,0 +1,4 @@
+Sent = Text
+
+Thread -> Sent
+  Sent = "<{Thread}>"

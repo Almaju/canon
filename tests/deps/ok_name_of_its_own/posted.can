@@ -1,0 +1,4 @@
+Posted = Text
+
+Text -> Posted
+  Posted = Sent(Thread(Text))

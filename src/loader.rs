@@ -3439,7 +3439,7 @@ impl LoadCtx {
         let trees: Vec<_> = found.iter().map(tree_of).collect();
         let types = homes.iter().zip(&trees).filter_map(|(home, tree)| {
             let body = body_of(&crate::syntax::declaring(tree.as_ref()?, name))?;
-            (home.origin == Origin::Local).then_some((home, body))
+            (!matches!(home.origin, Origin::Bundled(_))).then_some((home, body))
         });
         let types: Vec<_> = types.collect();
         // A name that is not imported is of a part, and of the folder that

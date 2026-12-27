@@ -1,0 +1,26 @@
+Busy = Nothing
+
+Int -> Titled | Text
+  Text = "no" when Int < 0
+  Titled = "{Int}" when Int >= 0
+
+Int -> Update | Text
+  Update = Busy when Int > 9
+  Update = Titled(Int) when Int <= 9
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then "{Shown(Titled = Title("a"))}{Shown(Update(3))}{Shown(Update(12))}{
+               Shown(Titled = Nothing)
+             }"
+
+Shown = Text
+Title = Nothing | Text
+Titled = Title
+Update = Busy | Titled
+
+Update -> Shown
+  Shown = "<busy>" when Update = Busy
+  Shown = "<none>" when Update = Titled & Titled = Nothing
+  Shown = "<{Text}>" when Update = Titled & Titled = Text

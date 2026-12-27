@@ -39,6 +39,7 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
         .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
         .collect::<Option<_>>()
         .ok_or("odd bytes")?;
+    let core = super::wasm::tail::calls(&core);
     if crate::ast::find_web_entry(&loaded.module.items).is_some() {
         return Ok(core);
     }

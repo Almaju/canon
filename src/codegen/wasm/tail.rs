@@ -14,7 +14,7 @@ use wasm_encoder::{CodeSection, Module};
 use wasmparser::{FuncType, FunctionBody, Operator, Parser, Payload, TypeRef};
 
 /// Rewrite every tail call in `core` (see the module docs).
-pub(super) fn calls(core: &[u8]) -> Vec<u8> {
+pub(in crate::codegen) fn calls(core: &[u8]) -> Vec<u8> {
     let mut types: Vec<FuncType> = Vec::new();
     let mut funcs: Vec<u32> = Vec::new();
     let mut imported = 0u32;
