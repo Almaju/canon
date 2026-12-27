@@ -1,0 +1,231 @@
+Answers & Fault & Item & Items & Joint & Left & Mark & Node & Right & Swap & Swaps & Texts & Word from written
+Head & Title from kinds
+Titular from core
+
+Amount = Int
+Baggage = List(Text)
+Beforehand = List(Step)
+Behindhand = List(Step)
+Bolt = Text
+Bolting = Text
+Dues = List(Text)
+
+Dues -> Tolled
+  Tolled = " ! {Joint(Mark = " & " & Texts = Dues)}" when Length(Dues) != 0
+  Tolled = "" when Length(Dues) = 0
+
+Embarked = Voyage
+
+Enquiry -> Taxed
+  Taxed = Folded(
+    Sorted(Outer(Enquiry) then "MonotonicClock" then "Preopens" then "Random")
+    & Taxed = List()
+    & (Taxed & Text -> Taxed
+        Taxed = Taxed then Text when Contains(Contained = Text & Taxed) = False
+        Taxed = Taxed when Contains(Contained = Text & Taxed) = True
+      )
+  )
+
+Errand & Items -> Embarked
+  Embarked = Voyage(
+    Amount = Length(Steps(Trip(Enquiry(Errand)))) + Length(Changed(Enquiry(Errand)))
+      + Length(Reads(Enquiry(Errand)))
+      + Length(Finds(Trip(Enquiry(Errand))))
+    & Beforehand = Steps(Trip(Enquiry(Errand)))
+    & Behindhand = (Reads(Enquiry(Errand)) then Finds(Trip(Enquiry(Errand))))
+    & Errand
+    & Items
+    & Latch = Changed(Enquiry(Errand))
+    & Luggage = ("Request" then "RouteAsked")
+    & Turn = 0
+  )
+
+Errand & Items -> Stages | Fault
+  Stages = Voyaged(Voyage = Voyage(Voyage = Embarked(Errand & Items) & Turn = 1))
+
+Errand & Turn -> Station
+  Station = "Step0At{Nth(Errand)}From{Turn}"
+
+Errand -> Threshold
+  Threshold = Onwards(
+    Luggage = ("Request" then "RouteAsked")
+    & Novel = ""
+    & Titular = ""
+    & Voyage = Embarked(Errand & Items = List())
+  )
+
+Fares = List(Text)
+Fee = Text
+Grip = Text
+Heaped = Text
+
+Items & Luggage & Voyage -> Onset
+  Onset = Voyage(Voyage & Items = (Items(Voyage) then Items) & Luggage & Turn = Turn(Voyage) + 1)
+
+Latch = List(Spot)
+Latched = Voyage
+Levied = List(Text)
+Luggage = List(Text)
+
+Luggage & Novel & Titular & Voyage -> Onwards
+  Baggage = Filtered(
+    Luggage
+    & Test = (Text -> Bool
+        = (Contains(Titles(View(Trip(Enquiry(Errand(Voyage))))) & Contained = Title(Text)) = True)
+      )
+  )
+  Onwards = "Settled0At{Nth(Errand(Voyage))}({
+    Heaped(Luggage = Retagged(Luggage = Baggage & Novel & Titular))
+  })"
+    when Turn(Voyage) >= Amount(Voyage)
+  Onwards = "{Station(Errand(Voyage) & Turn = Turn(Voyage) + 1)}({
+    Heaped(Luggage = Retagged(Luggage & Novel & Titular))
+  })"
+    when Turn(Voyage) < Amount(Voyage)
+
+Luggage & Novel & Titular -> Retagged
+  Retagged = List(
+    Luggage
+    & (Text -> Text
+        Text = Novel when Text = Titular
+        Text = Text when Text != Titular
+      )
+  )
+
+Luggage -> Heaped
+  Heaped = Joint(Mark = " & " & Texts = Sorted(Luggage))
+
+Mementos = List(Item)
+Novel = Text
+Onset = Voyage
+Onwards = Text
+
+Perusal & Reading & Souvenir & Voyage -> Recounted
+  Fee = "{Souvenir}({Heaped(Luggage = Fares(Perusal))})"
+  Recounted = "{Prologue(Voyage)}  {Station(Errand(Voyage) & Turn(Voyage))} = {
+    Onwards(
+      Luggage = (Luggage(Voyage) then Title(Reading))
+      & Novel = "{Title(Reading)} = {Fee}"
+      & Titular = Title(Reading)
+      & Voyage
+    )
+  }\n"
+    when Length(Answers(Perusal)) = 1
+  Recounted = "{Prologue(Voyage)}  {Station(Errand(Voyage) & Turn(Voyage))} = {Rebuffing(Status(Reading))} when {Fee} = ({
+    Joint(Mark = " | " & Texts = List(Skipped(Answers(Perusal) & 1) & (Node -> Text = Head(Node))))
+  })\n  {Station(Errand(Voyage) & Turn(Voyage))} = {
+    Onwards(
+      Luggage = (Luggage(Voyage) then Title(Reading))
+      & Novel = "{Title(Reading)} = {Souvenir}"
+      & Titular = Title(Reading)
+      & Voyage
+    )
+  } when {Fee} = {Souvenir}\n"
+    when Length(Answers(Perusal)) != 1
+
+Perusal -> Fares
+  Fares = Filtered(
+    List(Inputs(Perusal) & (Node -> Text = Head(Node)))
+    & Test = (Text -> Bool = Text != "Nothing")
+  )
+
+Prologue = Text
+
+Proof & Voyage -> Proofed | Fault
+  Proofed = Onset(
+    Items = Composed(
+      Prose = "{Prologue(Voyage)}  {Station(Errand(Voyage) & Turn(Voyage))} = {Rebuffing(Status(Proof))} when Value0 = False\n  {
+        Station(Errand(Voyage) & Turn(Voyage))
+      } = {Onwards(Luggage(Voyage) & Novel = "" & Titular = "" & Voyage)} when Value0 = True\n"
+      & Swaps = List(Swap(Left = Word("Value0") & Right = Query(Proof)))
+    )
+    & Luggage(Voyage)
+    & Voyage
+  )
+
+Proofed = Voyage
+
+Reading & Souvenir & Voyage -> Skimmed | Fault
+  Mementos = Items(Voyage) then Composed(Prose = "{Souvenir} = {Title(Reading)}\n" & Swaps = List())
+  Perusal = Perusal(
+    Glossary = Versed(Glossary(View(Trip(Enquiry(Errand(Voyage))))) & Items = Mementos)
+    & Node = Query(Reading)
+    & Title = Title(Souvenir)
+    & View(Trip(Enquiry(Errand(Voyage))))
+  )
+  Skimmed = Onset(
+    Items = (Item(Passage(Perusal))
+       then Composed(Prose = Recounted(Perusal & Reading & Souvenir & Voyage) & Swaps = List()))
+    & Luggage = (Luggage(Voyage) then Title(Reading))
+    & Voyage = Voyage(Voyage & Items = Mementos)
+  )
+
+Rebuffing = Text
+Recounted = Text
+Retagged = List(Text)
+Skimmed = Voyage
+Souvenir = Text
+
+Spot & Voyage -> Bolting
+  Bolt = "PlaceLock(PlacePath = \"{Path(Spot)}\")"
+  Bolting = "{Prologue(Voyage)}  {Station(Errand(Voyage) & Turn(Voyage))} = {Rebuffing(Status = 500)} when {Bolt} = IoError\n  {
+    Station(Errand(Voyage) & Turn(Voyage))
+  } = {Grip}({Heaped(Luggage(Voyage))} & PlaceLock) when {Bolt} = PlaceLock\n\n{Grip} = HttpAnswer\n\n{
+    Heaped(Luggage = (Luggage(Voyage) then "PlaceLock"))
+  } -> {Grip}{Tolled(Dues = Sorted(Outer(Enquiry(Errand(Voyage)))))}\n  HttpAnswer = {
+    Onwards(Luggage(Voyage) & Novel = "" & Titular = "" & Voyage)
+  }\n  {Grip} = {Rebuffing(Status = 500)} when PlaceDone(PlaceLock & PlaceText(HttpAnswer)) = False\n  {Grip} = HttpAnswer when PlaceDone(PlaceLock & PlaceText(HttpAnswer)) = True\n"
+  Grip = "Held0At{Nth(Errand(Voyage))}"
+
+Spot & Voyage -> Latched | Fault
+  Latched = Onset(
+    Items = Composed(Prose = Bolting(Spot & Voyage) & Swaps = List())
+    & Luggage(Voyage)
+    & Voyage = Voyage(Voyage & Latch = List())
+  )
+
+Stages = List(Item)
+Station = Text
+
+Status -> Rebuffing
+  Rebuffing = "HttpRefused(HttpStatus = {Status})"
+
+Step & Voyage -> Stepped | Fault
+  Stepped = Proofed(Proof & Voyage) when Step = Proof
+  Stepped = Skimmed(Reading & Souvenir = "Got0At{Nth(Errand(Voyage))}From{Turn(Voyage)}" & Voyage)
+    when Step = Reading
+
+Stepped = Voyage
+Taxed = List(Text)
+Threshold = Text
+Tolled = Text
+Voyage = Amount & Beforehand & Behindhand & Errand & Items & Latch & Luggage & Turn
+
+Voyage -> Levied
+  Levied = Sorted(Outer(Enquiry(Errand(Voyage)))) when Length(Latch(Voyage)) = 0
+  Levied = Taxed(Enquiry(Errand(Voyage))) when Length(Latch(Voyage)) != 0
+
+Voyage -> Prologue
+  Prologue = "{Station(Errand(Voyage) & Turn(Voyage))} = HttpAnswer\n\n{Heaped(Luggage(Voyage))} -> {
+    Station(Errand(Voyage) & Turn(Voyage))
+  }{Tolled(Dues = Levied(Voyage))}\n"
+
+Voyage -> Voyaged | Fault
+  Voyaged = Items(Voyage)
+    when First(Beforehand(Voyage)) = Nothing
+      & First(Latch(Voyage)) = Nothing
+      & First(Behindhand(Voyage)) = Nothing
+  Voyaged = Voyaged(
+    Voyage = Stepped(Step & Voyage = Voyage(Voyage & Beforehand = Skipped(Beforehand(Voyage) & 1)))
+  )
+    when First(Beforehand(Voyage)) = Step
+  Voyaged = Voyaged(
+    Voyage = Stepped(Step & Voyage = Voyage(Voyage & Behindhand = Skipped(Behindhand(Voyage) & 1)))
+  )
+    when First(Beforehand(Voyage)) = Nothing
+      & First(Latch(Voyage)) = Nothing
+      & First(Behindhand(Voyage)) = Step
+  Voyaged = Voyaged(Voyage = Latched(Spot & Voyage))
+    when First(Beforehand(Voyage)) = Nothing & First(Latch(Voyage)) = Spot
+
+Voyaged = List(Item)

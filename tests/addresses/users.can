@@ -1,0 +1,34 @@
+Active = Bool
+
+Active & Kind & Name & Patch("/users/{Id(User)}")
+    -> (200 & new User) | 400 | 404 | 500
+    ! Book & Output
+  ! new Output = old Output then Name(old User)
+  ! new User = old User with (Name = Name)
+
+Age = Int where 0 <= Age <= 150
+
+Age & Delete("/users/{Id(User)}") -> 204 | 400 | 404 | 500 ! Book
+  ! new Users = old Users without old User
+
+Book = (Motto & Users) where Length(Users) <= 3
+
+Book -> Place
+  Place = "book.json"
+
+Get("/users/{Active}/{Price}/{Age}") -> (200 & Users) | 404 | 500 ! Book
+  404 when Age > 100
+
+Id = Text
+Kind = Large | Small
+Large = Age
+Motto = Text
+Name = Text where Name != ""
+
+Post("/users") & User -> (201 & new User) | 400 | 500 ! Book
+  ! new User = User
+
+Price = Dollars
+Small = Name
+User = Active & Age & Id & Name
+Users = (Id -> User)

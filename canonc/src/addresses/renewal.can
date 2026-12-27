@@ -1,0 +1,236 @@
+Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Contraries & Datum & Decimal & Emptied & Fact & Fault & Given & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Purport & Quoted & Sequence & Side & Table & Together & Whole & Word from written
+Altered & Owned from tables
+Components & Head & Kind & Kinds & Simple & Title from kinds
+Lone from core
+
+Abiding = List(Law)
+Appellations = List(Node)
+
+Bearers & Stakes & View -> Renewal | Fault
+  Renewal
+    = Overhaul(
+          IsEven(Stakes)
+          & Entireties = Entireties(Stakes = Belongings(Stakes & Title))
+          & Partials = Partials(Stakes = Belongings(Stakes & Title))
+          & Title
+          & View
+        )
+        then Renewal(Bearers = Skipped(Bearers & 1) & Stakes & View)
+    when First(Bearers) = Title
+  Renewal = List() when First(Bearers) = Nothing
+
+Belongings = List(Stake)
+
+Bit & IsEven & Law & Title -> Mended
+  Mended = Law(
+    Acts = False
+    & Condition(Law = Eased(IsEven & Law))
+    & Fact = Word(Title)
+    & Meaning = Called(Given = Purport(Law) & Word = Bit)
+  )
+
+Bit & Stakes -> Likenesses
+  Likenesses = Filtered(Stakes & Test = (Stake -> Bool = Text(Bit(Stake)) = Bit))
+
+Comparison -> Appellations
+  Appellations = Folded(
+    Sides(Comparison)
+    & Appellations = Flattened(Node = Subject(Comparison))
+    & (Appellations & Side -> Appellations = Appellations(Nodes = Appellations & Node(Side)))
+  )
+
+Comparison -> IsLabelling
+  IsLabelling = (Length(Filtered(Sides(Comparison) & Test = (Side -> Bool = Operator(Side) != "="))) = 0)
+
+Eased = Law
+Entireties = List(Stake)
+
+Entireties & IsEven & Partials & Title & View -> Overhaul | Fault
+  Fault = Fault(Message = "`{Title}` changes twice here" & Node = Word(Title))
+    when Length(Entireties) != 0 & (Length(Partials) != 0 | (IsEven = True & Length(Entireties) != 1))
+  Overhaul
+    = Repairs(IsEven & Past = List() & Stakes = Partials & Title)
+        then Law(
+               Acts = False
+               & Condition = Nothing
+               & Fact = Word("New0{Title}")
+               & Meaning = Refashioned(Stakes = Partials & Title & View)
+             )
+    when Length(Entireties) = 0
+  Overhaul
+    = Revamp(IsEven & Stakes = Entireties & Title & View)
+        then Staying(IsEven & Stakes = Entireties & Title & View)
+    when Length(Entireties) != 0 & Length(Partials) = 0 & (IsEven = False | Length(Entireties) = 1)
+
+Ground = Node
+Grounds = List(Node)
+IsEven = Bool
+
+IsEven & Law -> Eased
+  Eased = Law when IsEven = False
+  Eased = Law(Law & Condition = Nothing) when IsEven = True
+
+IsEven & Past & Stakes & Title -> Repairs | Fault
+  Fault = Fault(Message = "the `{Bit(Stake)}` of `{Title}` changes twice here" & Node = Word(Title))
+    when First(Stakes) = Stake & IsNovelty = False & IsEven = True
+  IsNovelty = (Length(Likenesses(Bit(Stake) & Stakes = Past)) = 0) when First(Stakes) = Stake
+  Repairs
+    = Mended(IsEven & Law(Stake) & Title = Title("New0{Bit(Stake)}0{Title}") & Bit(Stake))
+        then Abiding(
+               Laws = Lawful(Stakes = Likenesses(Bit(Stake) & Stakes))
+               & Node = Asked(Nodes = List(Word(Title)) & Word = Bit(Stake))
+               & Title = Title("New0{Bit(Stake)}0{Title}")
+             )
+        then Repairs(IsEven & Past = (Past then Stake) & Stakes = Skipped(Stakes & 1) & Title)
+    when First(Stakes) = Stake & IsNovelty = True & IsEven = False
+  Repairs
+    = Mended(IsEven & Law(Stake) & Title = Title("New0{Bit(Stake)}0{Title}") & Bit(Stake))
+        then Repairs(IsEven & Past = (Past then Stake) & Stakes = Skipped(Stakes & 1) & Title)
+    when First(Stakes) = Stake
+      & (IsNovelty = False | IsEven = True)
+      & (IsNovelty = True | IsEven = False)
+  Repairs = List() when First(Stakes) = Nothing
+
+IsEven & Stakes & Title & View -> Revamp | Fault
+  Revamp
+    = Law(
+          Acts = False
+          & Condition(Law = Eased(IsEven & Law(Stake)))
+          & Fact = Word("New0{Title}")
+          & Meaning = Remodelled(Node = Purport(Law(Stake)) & Title & View)
+        )
+        then Revamp(IsEven & Stakes = Skipped(Stakes & 1) & Title & View)
+    when First(Stakes) = Stake
+  Revamp = List() when First(Stakes) = Nothing
+
+IsEven & Stakes & Title & View -> Staying
+  Staying = Abiding(Laws = Lawful(Stakes) & Node = Word(Title) & Title = Title("New0{Title}"))
+    when IsEven = False & Contains(Titles(View) & Contained = Title) = True
+  Staying = List() when IsEven = True | Contains(Titles(View) & Contained = Title) = False
+
+IsLabelling = Bool
+IsNovelty = Bool
+
+Law -> Ground
+  Ground = Node when Condition(Law) = Node
+  Ground = Word("") when Condition(Law) = Nothing
+
+Lawful = List(Law)
+
+Laws & Node & Title -> Abiding
+  Abiding = List(
+    Law(
+      Acts = False
+      & Condition = Every(Nodes = Contraries(Nodes = Reasons(Laws)))
+      & Fact = Word(Title)
+      & Meaning = Node
+    )
+  )
+    when Length(Reasons(Laws)) = Length(Laws) & Length(Laws) != 0
+  Abiding = List() when Length(Reasons(Laws)) != Length(Laws) | Length(Laws) = 0
+
+Laws -> Reasons
+  Reasons = Folded(
+    Laws
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = List then Node when Condition(Law) = Node
+        List = List when Condition(Law) = Nothing
+      )
+  )
+
+Likenesses = List(Stake)
+Mended = Law
+
+Node & Nodes -> Appellations
+  Appellations
+    = Taken(Nodes & Length(Nodes) - 1)
+        then Called(
+               Given = Lone(Nodes = Flattened(Node))
+               & Word = Head(Node = Lone(Nodes = Skipped(Nodes & Length(Nodes) - 1)))
+             )
+        then Skipped(Flattened(Node) & 1)
+
+Node & Title & View -> Remodelled | Fault
+  Remodelled = Asked(Nodes = Appellations(Comparison) & Word = Origin(Founds(View) & Title))
+    when Node = Comparison & IsLabelling(Comparison) = True
+  Remodelled = Asked(Nodes = Together & Word = Origin(Founds(View) & Title)) when Node = Together
+  Remodelled = Node when Node = Change
+  Remodelled = Unmade(Node & Title & View)
+    when Node = (Node without (Change | Comparison | Together))
+  Remodelled = Unmade(Node & Title & View) when Node = Comparison & IsLabelling(Comparison) = False
+
+Node & Title & View -> Unmade | Fault
+  Fault = Fault(Message = "a `{Origin(Founds(View) & Title)}` is made of its parts" & Node)
+    when Contains(Titles(View) & Contained = Title) = False
+  Unmade = Node when Contains(Titles(View) & Contained = Title) = True
+
+Nodes -> Thinned
+  Thinned = Folded(
+    Nodes
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then Node when Skipped(List & Length(List) - 1) != List(Node)
+        List = List when Skipped(List & Length(List) - 1) = List(Node)
+      )
+  )
+
+Overhaul = List(Law)
+Partials = List(Stake)
+Past = List(Stake)
+Reasons = List(Node)
+Refashioned = Node
+Remodelled = Node
+Renewal = List(Law)
+Repairs = List(Law)
+Replacement = Node
+Replacements = List(Node)
+Revamp = List(Law)
+
+Stake & Title -> Replacement
+  Replacement = Called(Given = Word("New0{Bit(Stake)}0{Title}") & Word = Bit(Stake))
+
+Stakes & Title & View -> Refashioned
+  Refashioned = Asked(
+    Nodes = Altered(
+      Glossary(View)
+      & Kinds = Components(Glossary(View) & Kind = Simple(Title = Origin(Founds(View) & Title)))
+      & Nodes = Replacements(Stakes & Title)
+      & Owned = Word(Title)
+      & Scope = Purview(View)
+    )
+    & Word = Origin(Founds(View) & Title)
+  )
+
+Stakes & Title -> Belongings
+  Belongings = Filtered(Stakes & Test = (Stake -> Bool = Title(Whose(Stake)) = Title))
+
+Stakes & Title -> Replacements
+  Replacements = Folded(
+    Stakes
+    & List(Node)()
+    & (List(Node) & Stake -> List(Node)
+        List = List then Replacement(Stake & Title)
+          when Contains(Contained = Replacement(Stake & Title) & List) = False
+        List = List when Contains(Contained = Replacement(Stake & Title) & List) = True
+      )
+  )
+
+Stakes -> Entireties
+  Entireties = Filtered(Stakes & Test = (Stake -> Bool = Bit(Stake) = ""))
+
+Stakes -> Grounds
+  Grounds = List(Lawful(Stakes) & (Law -> Node = Ground(Law)))
+
+Stakes -> IsEven
+  IsEven = (Length(Thinned(Nodes = Grounds(Stakes))) <= 1)
+
+Stakes -> Lawful
+  Lawful = List(Stakes & (Stake -> Law = Law(Stake)))
+
+Stakes -> Partials
+  Partials = Filtered(Stakes & Test = (Stake -> Bool = Bit(Stake) != ""))
+
+Staying = List(Law)
+Thinned = List(Node)
+Unmade = Node

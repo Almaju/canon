@@ -1,0 +1,62 @@
+Accepted & Casts & Decision & State from decision
+Answering & Glossary & Kind & Kinds & Scope & Title from kinds
+Fault & Passage from written
+Tabled from tables
+
+Glossary & Passage -> Rebuffed
+  Rebuffed = List(Trace(Fault)) when Heeding(Glossary & Laws(Passage) & Passage) = Fault
+  Rebuffed = Traces(
+    Decision(
+      Casts = Heeding
+      & Setting = Setting(
+          Glossary
+          & Goal = Quest(Passage)
+          & IsLaw = False
+          & IsProperty = False
+          & Title = Answering(Passage)
+        )
+      & State = State(State(Passage) & Accepted = List())
+    )
+  )
+    when Heeding(Glossary & Laws(Passage) & Passage) = Heeding
+
+Glossary & Passage -> Rebuffs | Fault
+  Rebuffs = Rebuffs(Rebuffed(Glossary & Passage = Tabled(Glossary & Passage & Scope(State(Passage)))))
+
+Kinds & Rebuffs -> Swollen
+  Swollen = Folded(
+    Kinds
+    & Rebuffs
+    & (Kind & Rebuffs -> Rebuffs
+        Rebuffs = Rebuffs then Kind when Contains(Contained = Kind & Kinds = Rebuffs) = False
+        Rebuffs = Rebuffs when Contains(Contained = Kind & Kinds = Rebuffs) = True
+      )
+  )
+
+Lapses = List(Fault)
+Rebuffed = List(Trace)
+
+Rebuffed -> Rebuffs | Fault
+  Fault when First(Lapses(Traces = Rebuffed)) = Fault
+  Rebuffs = Folded(
+    Rebuffed
+    & Rebuffs = List()
+    & (Rebuffs & Trace -> Rebuffs
+        Rebuffs = Rebuffs when Trace = (Trace without Escaping)
+        Rebuffs = Swollen(Kinds = Skipped(Escaping & 1) & Rebuffs) when Trace = Escaping
+      )
+  )
+    when First(Lapses(Traces = Rebuffed)) = Nothing
+
+Rebuffs = List(Kind)
+Swollen = List(Kind)
+
+Traces -> Lapses
+  Lapses = Folded(
+    Traces
+    & List(Fault)()
+    & (List(Fault) & Trace -> List(Fault)
+        List = List then Fault when Trace = Fault
+        List = List when Trace = (Trace without Fault)
+      )
+  )

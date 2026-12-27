@@ -1,0 +1,82 @@
+Address & Entrance & Entrances & Fault & Imports & Item & Items & Listing & Message & Node & Outcomes & Reply & Routing & Routings & Served & Unread & Word & World from written
+Glossary from kinds
+
+Address & Entrance & Glossary & Tour -> Hosted | Fault
+  Enquiry = Briefing(Enquiry = Enquiry(Address & Glossary & Items(Tour) & Passage(Entrance)))
+  Errand = Errand(Enquiry & Nth = Length(Routings(Tour)) + 1)
+  Hosted = Tour(
+    Dues = (Dues(Tour) then Levy(Enquiry))
+    & Items = (Items(Trip(Enquiry))
+         then Stages(Errand & Items = Avowed(Enquiry & Outcomes & Passage(Entrance) & Settlement)))
+    & Routings = (Routings(Tour) then Routing(Reply = Threshold(Errand) & Route(Entrance)))
+  )
+  Outcomes = Outcomes(Passage(Entrance))
+  Settlement = Settlement(
+    Amends = Amends(Enquiry & Gist = Gist(Enquiry & Laws(Passage(Entrance)) & Outcomes))
+    & Errand
+    & Laws(Passage(Entrance))
+    & Outcomes
+  )
+
+Berths = List(Node)
+Briefing = Enquiry
+Catered = List(Item)
+
+Enquiry -> Briefing
+  Briefing = Enquiry(
+    Enquiry
+    & Trip = Trip(
+        Trip(Enquiry)
+        & View = View(
+            View(Trip(Enquiry))
+            & Glossary = Versed(Glossary(View(Trip(Enquiry))) & Items(Trip(Enquiry)))
+          )
+      )
+  )
+
+Enquiry -> Levy
+  Levy = Outer(Enquiry) when Length(Changed(Enquiry)) = 0
+  Levy = Taxed(Enquiry) when Length(Changed(Enquiry)) != 0
+
+Entrance & Glossary & Tour -> Visited | Fault
+  Visited = Hosted(Address & Entrance & Glossary & Tour) when Address(Passage(Entrance)) = Address
+  Visited = Tour when Address(Passage(Entrance)) = Nothing
+
+Entrances & Glossary & Tour -> Toured | Fault
+  Toured = Tour when First(Entrances) = Nothing
+  Toured = Toured(Entrances = Skipped(Entrances & 1) & Glossary & Tour = Visited(Entrance & Glossary & Tour))
+    when First(Entrances) = Entrance
+
+Glossary & Items -> Service | Fault
+  Entrances = Entrances(Listing(Imports = List() & Items))
+  Service = Catered(
+    Tour = Toured(Entrances & Glossary & Tour = Tour(Dues = List() & Items = List() & Routings = List()))
+  )
+    when Length(Entrances) != 0
+  Service = List() when Length(Entrances) = 0
+
+Hosted = Tour
+Levy = List(Text)
+Service = List(Item)
+Tour = Dues & Items & Routings
+
+Tour -> Berths
+  Berths = List(
+    Folded(
+      Sorted(Dues(Tour))
+      & List(Text)()
+      & (List(Text) & Text -> List(Text)
+          List = List then Text when Contains(Contained = Text & List) = False
+          List = List when Contains(Contained = Text & List) = True
+        )
+    )
+    & (Text -> Node = Word(Text))
+  )
+
+Tour -> Catered | Fault
+  Catered = Items(Tour) then Served when Served(Routings(Tour) & World = Berths(Tour)) = Served
+  Fault = Fault(Message = Unread & Node = Word(""))
+    when Served(Routings(Tour) & World = Berths(Tour)) = Unread
+
+Toured = Tour
+Visited = Tour

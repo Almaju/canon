@@ -1,0 +1,120 @@
+Acts & Asked & Called & Condition & Fact & Fault & Given & Law & Laws & Meaning & Message & Node & Nodes & Word from written
+Altered & Ledger & Owned from tables
+Components & Kind & Kinds & Simple & Title from kinds
+
+Bearers & Changed & Stakes & View -> Shelving | Fault
+  Shelving = List() when First(Changed) = Nothing
+  Shelving = Rehoused(Bearers & Spot & Stakes & Tenants = Tenants(Bearers & Spot) & View)
+    when First(Changed) = Spot
+
+Bearers & Spot & Stakes & Tenants & View -> Rehoused | Fault
+  Fault = Fault(
+    Message = "`{Title(Spot)}` and what it holds both change here: say one of them"
+    & Node = Word(Title(Spot))
+  )
+    when Length(Tenants) != 0 & Length(Tenants) != Length(Bearers)
+  Rehoused = List()
+    when Length(Tenants) != 0 & Length(Tenants) = Length(Bearers) & Shelved(Spot) = Nothing
+  Rehoused = List() when Length(Tenants) = 0
+  Rehoused = Lodgings(Ledger & Spot & Stakes & Tenants & View) then Uplift(Ledger & Spot & View)
+    when Length(Tenants) != 0 & Length(Tenants) = Length(Bearers) & Shelved(Spot) = Ledger
+
+Bearers & Spot -> Tenants
+  Tenants = Folded(
+    Bearers
+    & List(Title)()
+    & (List(Title) & Title -> List(Title)
+        List = List then Title when Title != Title(Spot)
+        List = List when Title = Title(Spot)
+      )
+  )
+
+Haven = Text
+IsOccasional = Bool
+
+Ledger & Node & Title -> Stowed
+  Stowed = Asked(
+    Nodes = (Asked(Nodes = List(Word("New0{Title}")) & Word = Key(Ledger))
+       then Word("New0{Title}")
+       then Node)
+    & Word = "Put0{Title(Ledger)}"
+  )
+
+Ledger & Spot & Stakes & Tenants & View -> Lodgings | Fault
+  Fault = Fault(
+    Message = "a new `{Title}` is made in some cases, and others change beside it: say them apart"
+    & Node = Word(Title)
+  )
+    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) = True & Length(Tenants) != 1
+  Lodgings
+    = List(
+          Reasons(Laws = Lawful(Stakes = Entireties(Stakes = Belongings(Stakes & Title))))
+          & (Node -> Law
+              = Law(
+                  Acts = False
+                  & Condition = Node
+                  & Fact = Word(Haven(Ledger & Spot))
+                  & Meaning = Stowed(Ledger & Node = Rows(Ledger & Spot) & Title)
+                )
+            )
+        )
+        then Abiding(
+               Laws = Lawful(Stakes = Entireties(Stakes = Belongings(Stakes & Title)))
+               & Node = Rows(Ledger & Spot)
+               & Title = Title(Haven(Ledger & Spot))
+             )
+    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) = True & Length(Tenants) = 1
+  Lodgings = List(
+    Law(
+      Acts = False
+      & Condition = Nothing
+      & Fact = Word(Haven(Ledger & Spot))
+      & Meaning = Folded(
+          Tenants
+          & Node(Rows(Ledger & Spot))
+          & (Node & Title -> Node = Stowed(Ledger & Node & Title))
+        )
+    )
+  )
+    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) = False
+  Lodgings = List() when First(Tenants) = Nothing
+
+Ledger & Spot & View -> Uplift
+  Uplift = List(
+    Law(
+      Acts = False
+      & Condition = Nothing
+      & Fact = Word("New0{Title(Spot)}")
+      & Meaning = Asked(
+          Nodes = Altered(
+            Glossary(View)
+            & Kinds = Components(Glossary(View) & Kind = Simple(Title(Spot)))
+            & Nodes = List(Called(Given = Word(Haven(Ledger & Spot)) & Word = Title(Ledger)))
+            & Owned = Word(Title(Spot))
+            & Scope = Purview(View)
+          )
+          & Word = Title(Spot)
+        )
+    )
+  )
+    when Title(Ledger) != Title(Spot)
+  Uplift = List() when Title(Ledger) = Title(Spot)
+
+Ledger & Spot -> Haven
+  Haven = "New0Rows0{Title(Ledger)}" when Title(Ledger) != Title(Spot)
+  Haven = "New0{Title(Ledger)}" when Title(Ledger) = Title(Spot)
+
+Lodgings = List(Law)
+Rehoused = List(Law)
+Shelving = List(Law)
+
+Stakes & Title & View -> IsOccasional
+  IsOccasional
+    = (IsEven(Stakes) = False
+         & Contains(Titles(View) & Contained = Title) = False
+         & Length(Entireties(Stakes = Belongings(Stakes & Title))) != 0
+         & Length(Reasons(Laws = Lawful(Stakes = Entireties(Stakes = Belongings(Stakes & Title))))) = Length(Entireties(Stakes = Belongings(Stakes & Title))))
+
+Stowed = Node
+Tenants = List(Title)
+Uplift = List(Law)

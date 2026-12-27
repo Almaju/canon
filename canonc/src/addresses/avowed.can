@@ -1,0 +1,77 @@
+Fault & Item & Items & Message & Node & Outcome & Outcomes & Passage & Sent & Whole from written
+
+Avowed = List(Item)
+Chance = IsLikely & Status
+
+Chance & Outcomes & Passage -> Plea
+  IsNumbered = IsNumbered(Node = Node(Whole = Status(Chance)) & Outcomes)
+  IsUnsaid = (Length(Retorts(Laws(Passage) & Outcome = Outcome(Sent = Nothing & Status(Chance)))) = 0)
+  Plea = "" when IsNumbered = False & IsLikely(Chance) = False
+  Plea = "" when IsNumbered = True & (IsLikely(Chance) = True | IsUnsaid = False)
+  Plea = "nothing here answers `{Status(Chance)}`"
+    when IsNumbered = True & IsLikely(Chance) = False & IsUnsaid = True
+  Plea = "this may answer `{Status(Chance)}`, as {Worry(Status(Chance))}: the header names it"
+    when IsNumbered = False & IsLikely(Chance) = True
+
+Chances = List(Chance)
+
+Chances & Items & Outcomes & Passage -> Avowed | Fault
+  Avowed = Avowed(Chances = Skipped(Chances & 1) & Items & Outcomes & Passage)
+    when First(Chances) = Chance & Plea(Chance & Outcomes & Passage) = ""
+  Avowed = Items when First(Chances) = Nothing
+  Fault = Fault(Message = Plea(Chance & Outcomes & Passage) & Node = Passage)
+    when First(Chances) = Chance & Plea(Chance & Outcomes & Passage) != ""
+
+Enquiry & Outcomes & Passage & Settlement -> Avowed | Fault
+  Avowed = Avowed(
+    Chances = (Chance(IsLikely = IsLooked(Enquiry & Status = 400 & Steps(Trip(Enquiry))) & Status = 400)
+       then Chance(
+              IsLikely = (Length(Finds(Trip(Enquiry))) != 0
+                 | IsLooked(Enquiry & Status = 404 & Steps(Trip(Enquiry))) = True)
+              & Status = 404
+            )
+       then Chance(
+              IsLikely = (Length(Reads(Enquiry)) != 0 | IsRisky(Settlement) = True)
+              & Status = 500
+            ))
+    & Items(Settlement)
+    & Outcomes
+    & Passage
+  )
+
+Enquiry & Reading -> IsRebuffing | Fault
+  IsRebuffing = (Length(
+     Answers(
+       Passage = Perusal(
+         Glossary(View(Trip(Enquiry)))
+         & Node = Query(Reading)
+         & Title(Reading)
+         & View(Trip(Enquiry))
+       )
+     )
+   ) != 1)
+
+Enquiry & Status & Steps -> IsLooked | Fault
+  IsLooked
+    = (IsRebuffing(Enquiry & Reading) = True
+         | IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1)) = True)
+    when First(Steps) = Step & Step = Reading & Status(Reading) = Status
+  IsLooked = False when First(Steps) = Nothing
+  IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Step = Proof & Status(Proof) != Status
+  IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step & Step = Reading & Status(Reading) != Status
+  IsLooked = True when First(Steps) = Step & Step = Proof & Status(Proof) = Status
+
+IsLikely = Bool
+IsLooked = Bool
+IsRebuffing = Bool
+IsUnsaid = Bool
+Plea = Text
+
+Status -> Worry
+  Worry = "something may fail" when Status = (Int without (400 | 404))
+  Worry = "what it is sent may be malformed" when Status = 400
+  Worry = "what it names may not exist" when Status = 404
+
+Worry = Text

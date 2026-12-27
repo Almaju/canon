@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_change_of_nothing.can:7:9]: nothing here has a `Colour`

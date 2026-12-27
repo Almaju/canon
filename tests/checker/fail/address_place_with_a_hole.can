@@ -1,0 +1,10 @@
+Id = Text
+Title = Text
+Todo = Id & Title
+Todos = (Id -> Todo)
+
+Delete("/a/{Id(Todo)}") -> 204 | 404 | 500 ! Todos
+  ! new Todos = old Todos without old Todo
+
+Todos -> Place
+  Place = "{Length(Todos)}"
