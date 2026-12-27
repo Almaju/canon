@@ -2,6 +2,7 @@
 
 use crate::ast::*;
 use crate::error::{Span, SOURCE};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// `module`, that `file` declares, with each of its pieces told apart from
@@ -46,17 +47,28 @@ pub fn bare_body(body: &[Expr]) -> Vec<Expr> {
 /// for, the places they come from. What has no place of its own is where
 /// the declaration before it is, or the first one.
 pub fn placed(found: &mut [Item], given: &[Item]) {
-    let places = given.iter().map(|item| {
+    let is_law = |item: &Item| matches!(item, Item::Function(f) if f.sides().is_some());
+    let places = given.iter().enumerate().map(|(i, item)| {
         let mut spans = Vec::new();
         each_item(&mut item.clone(), &mut |span| spans.push(*span));
-        (key(item), spans)
+        // The files that say what the names of its laws are.
+        let mut files = HashMap::new();
+        let laws = given[i + 1..].iter().take_while(|item| is_law(item));
+        for law in std::iter::once(item).chain(laws) {
+            each_name(&mut law.clone(), &mut |name, of| {
+                files.extend(of.map(|file| (name.clone(), *file)));
+            });
+        }
+        (key(item), spans, files)
     });
     let mut places: Vec<_> = places.collect();
     let mut last = given[0].span();
     for item in found {
         let this = key(item);
-        let at = places.iter().position(|(key, _)| *key == this);
-        let mut spans = at.map_or(vec![], |at| places.remove(at).1);
+        let at = places.iter().position(|(key, ..)| *key == this);
+        let of = at.map(|at| places.remove(at));
+        let (mut spans, files) =
+            of.map_or_else(Default::default, |(_, spans, files)| (spans, files));
         last = spans.first().copied().unwrap_or(last);
         // What a body holds that the laws do not is of no other file.
         if spans.len() != pieces(item.clone()).len() {
@@ -64,6 +76,11 @@ pub fn placed(found: &mut [Item], given: &[Item]) {
         }
         let mut spans = spans.into_iter();
         each_item(item, &mut |span| *span = spans.next().unwrap_or(last));
+        each_name(item, &mut |name, of| {
+            if let (Some(of), Some(file)) = (of, files.get(name)) {
+                *of = *file;
+            }
+        });
     }
 }
 

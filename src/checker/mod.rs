@@ -1238,7 +1238,7 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
     for mut item in written {
         if let Some(spellings) = loaded.spellings.get(&item.span().file) {
             crate::ast::each_name(&mut item, &mut |name, of| {
-                let theirs = of.and_then(|of| loaded.spellings.get(&of));
+                let theirs = of.and_then(|of| loaded.spellings.get(of));
                 respell(name, theirs.unwrap_or(spellings), &word);
             });
         }

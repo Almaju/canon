@@ -1,0 +1,6 @@
+Marks = Map(Text & Bool)
+
+Marks -> Struck
+  Struck = Folded(Keys(Marks) & Struck = List(Text)() & (Struck & Text -> Struck = Struck then Text))
+
+Struck = List(Text)

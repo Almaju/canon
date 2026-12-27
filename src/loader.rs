@@ -2329,6 +2329,8 @@ fn build_decl_index(root: &Path, skip_nested_roots: bool) -> HashMap<String, Vec
                     }
                 }
                 stack.push(path);
+            } else if path.to_string_lossy().ends_with("_test.can") {
+                // What a test declares is its own.
             } else if path.extension().is_some_and(|x| x == "can") {
                 let Some(tree) = local_tree(&path) else {
                     continue;

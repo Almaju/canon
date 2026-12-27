@@ -1,0 +1,64 @@
+Arrow & Factors & Item & Signature & Stem & Type & Typedef & Variants from canonc
+Cored & IsVocal from core
+Fault & Message & Node & Word from written
+Title from kinds
+
+Cargo = Loaded & Needs
+
+Depot & Volumes -> Cargo | Fault
+  Cargo = Cargo(Loaded(Hauled) & Needs(Hauled)) when First(Unnamed) = Nothing
+  Fault = Misnamed(Stray) when First(Unnamed) = Stray
+  Hauled = Hauled(Depot & Haul = Started & Volumes)
+  Provided = Provided(Volumes = Loaded(Hauled))
+  Started = Haul(Loaded = List() & Marks = Map(Text & Bool)() & Needs = List() & Strays = List())
+  Unnamed = Filtered(
+    Strays(Hauled)
+    & Test = (Stray -> Bool
+        = (IsVocal(Title(Stray)) = False & Contains(Key = Title(Stray) & Provided) = False)
+      )
+  )
+
+Misnamed = Fault
+Offered = List(Title)
+Provided = Map(Title & Bool)
+
+Stray -> Misnamed
+  Misnamed = Fault(
+    Message = "`{Cored(Title(Stray))}` is declared in `{Place(Volume(Stray))}`, but nothing loads that file: a reference resolves name → file, and no reference names a type it declares. Rename it to `{
+      Filed(Title(Stray))
+    }.can`, or reference one of its types."
+    & Node = Word(Cored(Title(Stray)))
+  )
+
+Unnamed = Strays
+
+Volume -> Offered
+  Offered = Folded(
+    Program(Volume)
+    & Offered = List(Title)()
+    & (Item & Offered -> Offered
+        Offered = Offered then List(Variants & (Type -> Title = Title(Stem(Named(Type)))))
+          when Item = Typedef & Shape(Typedef) = Variants
+        Offered = Offered when Item = (Arrow | Signature)
+        Offered = Offered when Item = Typedef & Shape(Typedef) = Factors
+      )
+  )
+
+Volumes -> Provided
+  Provided = Folded(
+    Volumes
+    & Provided = Map(Title & Bool)()
+    & (Provided & Volume -> Provided
+        = Folded(
+            Offered(Volume)
+            & Provided = Folded(
+                Keys(Entries(Volume))
+                & Provided
+                & (Provided & Title -> Provided
+                    = Inserted(Key = Title & Map = Provided & Value = True)
+                  )
+              )
+            & (Provided & Title -> Provided = Inserted(Key = Title & Map = Provided & Value = True))
+          )
+      )
+  )

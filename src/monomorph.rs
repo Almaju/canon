@@ -716,6 +716,49 @@ impl Expander {
         }
     }
 
+    /// What the message `name` to `value` is of when `value` says it
+    /// (`Insert<K, V>` to a `Map<K, V>`) and what it holds, `handed`, may
+    /// go by other names of the same.
+    fn message_to(
+        &self,
+        value: &TypeExpr,
+        name: &str,
+        handed: &[TypeExpr],
+    ) -> Option<Vec<TypeExpr>> {
+        let schema = self.type_schemas.get(name)?;
+        let TypeExpr::Product { fields, .. } = &schema.body else {
+            return None;
+        };
+        let value = self.structured(value);
+        let of = std::iter::once(value.clone()).chain(self.bases(&value));
+        let (value, member) = of.into_iter().find_map(|ty| {
+            let mut family = self.func_schemas.get(head_of(&ty)?)?.iter();
+            let member = family
+                .find(|f| message_of(&Item::Function((*f).clone())).as_deref() == Some(name))?;
+            Some((ty, member))
+        })?;
+        let letters = member.generic_params.iter().map(|g| g.name.name.clone());
+        let input = |head| { member.params.iter() }.find(|p| head_of(&p.ty) == head);
+        let mut binding = HashMap::new();
+        let taken = &input(head_of(&value))?.ty;
+        if !self.unify(
+            taken,
+            &value,
+            &letters.collect::<Vec<_>>(),
+            &mut binding,
+            false,
+        ) {
+            return None;
+        }
+        let TypeExpr::Named { generics, .. } = substitute(&input(Some(name))?.ty, &binding) else {
+            return None;
+        };
+        let bound = make_binding(&schema.generic_params, &generics);
+        let fields: Vec<TypeExpr> = fields.iter().map(|f| substitute(f, &bound)).collect();
+        let fits = |h| { fields.iter() }.any(|f| self.unify(f, h, &[], &mut HashMap::new(), false));
+        handed.iter().all(fits).then_some(generics)
+    }
+
     fn enqueue_member(&mut self, surface: &str, index: usize, args: &[TypeExpr]) -> String {
         let schema = self.func_schemas[surface][index].clone();
         let binding = make_binding(&schema.generic_params, args);
@@ -1076,7 +1119,17 @@ impl Expander {
                 };
                 let handed = self.handed_types((!message).then_some(&**receiver), args);
                 self.note_site(&method.name, method.span);
-                self.resolve_call(&mut method.name, type_args, handed, binding, method.span);
+                let asked = value.as_ref().filter(|_| type_args.is_empty());
+                let asked = asked.and_then(|value| self.message_to(value, &method.name, &handed));
+                match asked {
+                    Some(of) => {
+                        method.name = self.enqueue(&method.name, &of);
+                        self.type_by_destination(&method.name, args.iter_mut().collect(), errors);
+                    }
+                    None => {
+                        self.resolve_call(&mut method.name, type_args, handed, binding, method.span)
+                    }
+                }
                 if !message {
                     let parts = std::iter::once(&mut **receiver).chain(args.iter_mut());
                     self.type_by_destination(&method.name, parts.collect(), errors);
@@ -1567,6 +1620,11 @@ impl Expander {
         matches!(body, TypeExpr::Named { .. }).then(|| self.structured(&body))
     }
 
+    /// The types that `ty` is a name for, from the nearest.
+    fn bases(&self, ty: &TypeExpr) -> impl Iterator<Item = TypeExpr> + '_ {
+        std::iter::successors(self.unalias(ty), |ty| self.unalias(ty)).take(20)
+    }
+
     /// A type's body with its parameters substituted, when it is a
     /// product or union (`Node<String, Int>` → its three fields).
     fn body_of(&self, ty: &TypeExpr) -> Option<TypeExpr> {
@@ -1751,11 +1809,10 @@ impl Expander {
                     return Some(recv);
                 }
                 // A newtype's one component is named by its base
-                // (`Entity.Int` on `Entity = Int`).
-                if let Some(base) = self.unalias(&recv) {
-                    if head_of(&base) == Some(field.name.as_str()) {
-                        return Some(base);
-                    }
+                // (`Entity.Int` on `Entity = Int`), however far it is.
+                let mut bases = self.bases(&recv);
+                if let Some(base) = bases.find(|b| head_of(b) == Some(field.name.as_str())) {
+                    return Some(base);
                 }
                 let TypeExpr::Product { fields, .. } = self.body_of(&recv)? else {
                     return None;
@@ -1871,7 +1928,10 @@ impl Expander {
         }
         if p_args.is_empty() && params.contains(p_name) {
             return match binding.get(p_name) {
-                Some(bound) => agrees(bound, concrete),
+                Some(bound) => {
+                    agrees(bound, concrete)
+                        || loose && self.bases(concrete).any(|b| agrees(bound, &b))
+                }
                 None if is_open(concrete) => true,
                 None => {
                     binding.insert(p_name.clone(), concrete.clone());

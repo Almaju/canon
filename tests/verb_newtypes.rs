@@ -179,6 +179,23 @@ const PINNED: &[&str] = &[
     "canonc/src/catalog.can: Gathered & Key & Roster -> Filed",
     "canonc/src/code.can: Code & Suffix -> Grown",
     "canonc/src/catalog.can: Gathered & Rank & Roster & Variants -> Enrolled",
+    "canonc/src/loaded/depot.can: Depot & Title & Volume & Volumes -> Rivals",
+    "canonc/src/loaded/depot.can: Volumes -> Distinguished",
+    "canonc/src/loaded/depot.can: Volumes -> Foreign",
+    "canonc/src/loaded/entries.can: Entries & Item -> Entered",
+    "canonc/src/loaded/entries.can: Entries & Renderings & Title -> Entered",
+    "canonc/src/loaded/find.can: Title & Volume & Volumes -> Chosen",
+    "canonc/src/loaded/haul.can: Depot & Haul & Heard & Titles & Volume -> Combed",
+    "canonc/src/loaded/haul.can: Depot & Haul & Volume -> Boarded",
+    "canonc/src/loaded/haul.can: Depot & Haul & Volume -> Stowed",
+    "canonc/src/loaded/haul.can: Depot & Haul & Volumes -> Hauled",
+    "canonc/src/loaded/haul.can: Find & Haul & Title & Volume -> Noticed",
+    "canonc/src/loaded/haul.can: Haul & Volume -> Marked",
+    "canonc/src/loaded/haul.can: Item & Marks & Volume -> Noted",
+    "canonc/src/loaded/heard.can: Cursor & Heard & Source -> Hearing",
+    "canonc/src/loaded/nearest.can: Depot & Lead & Title & Trail -> Trod",
+    "canonc/src/loaded/nearest.can: Depot & Sought & Title & Trail & Volume -> Reached",
+    "canonc/src/lowered.can: Arguments & Found & Scope & Type -> Sent",
     "canonc/src/lowered.can: Code & Named & Scope -> Stored",
     "canonc/src/lowered.can: Labels & Types -> Strangers",
     "canonc/src/wasm.can: Code & Section -> Framed",
@@ -196,7 +213,6 @@ const PINNED: &[&str] = &[
     "canonc/src/lowered.can: Bindings & Catalog & Items & Named & Types -> Fitting",
     // What a command's call hands over is its message: the arguments build
     // it, or the `Unit` one the arm bound stands for itself.
-    "canonc/src/lowered.can: Arguments & Scope & Type -> Sent",
     // A Float's digits: a division gives the next digit of its quotient and
     // what is left to divide.
     "packages/canon/src/float/magnitude.can: DecimalDivided & LimbsDivisor & LimbsFloor -> DecimalTaken",

@@ -1,0 +1,75 @@
+Cored from core
+Title from kinds
+
+Depot & Heard & Title & Volume -> Nearest
+  Known = Foreign(Volumes = Holding(Index(Depot) & Title))
+  Nearest = List() when Length(Known) = 0
+  Nearest = Nearest(
+    Depot
+    & Leads = Folded(
+        Keys(Heard)
+        & Leads = List(Lead)()
+        & (Leads & Text -> Leads = Leads then Led(Depot & Title = Cored(Title = Text) & Volume))
+      )
+    & Marks = Map(Text & Bool)()
+    & Title
+  )
+    when Length(Known) != 0
+
+Depot & Lead & Title & Trail -> Trod
+  Tread = "{Berth(Volume(Lead))} {Title(Lead)}"
+  Trod = Folded(
+    Titles = Leadings(Items(Volume(Lead)) & Title(Lead))
+    & Trail(
+        Goals(Trail)
+        & Leads(Trail)
+        & Marks = Inserted(Key = Tread & Map = Marks(Trail) & Value = True)
+      )
+    & (Text & Trail -> Trail
+        = Reached(Depot & Sought = Title & Title = Text & Trail & Volume(Lead))
+      )
+  )
+    when Contains(Key = Tread & Marks(Trail)) = False
+  Trod = Trail when Contains(Key = Tread & Marks(Trail)) = True
+
+Depot & Leads & Marks & Title -> Nearest
+  Nearest = Goals(Trail) when Length(Goals(Trail)) != 0 | Length(Leads(Trail)) = 0
+  Nearest = Nearest(Depot & Leads(Trail) & Marks(Trail) & Title)
+    when Length(Goals(Trail)) = 0 & Length(Leads(Trail)) != 0
+  Trail = Folded(
+    Leads
+    & Trail(Goals = List() & Leads = List() & Marks)
+    & (Lead & Trail -> Trail = Trod(Depot & Lead & Title & Trail))
+  )
+
+Depot & Sought & Title & Trail & Volume -> Reached
+  Landed = Led(Depot & Title & Volume) then Resting(Title & Volume)
+  Reached = Trail(
+    Goals = (Goals(Trail) then List(Landed & (Lead -> Volume = Volume(Lead))))
+    & Leads(Trail)
+    & Marks(Trail)
+  )
+    when Sought = Title
+  Reached = Trail(Goals(Trail) & Leads = (Leads(Trail) then Landed) & Marks(Trail))
+    when Sought != Title
+
+Depot & Title & Volume -> Led
+  Led = List(Foreign(Volumes = Sighted(Depot & Title & Volume)) & (Volume -> Lead = Lead(Title & Volume)))
+
+Goals = Volumes
+Landed = Leads
+Lead = Title & Volume
+Leads = List(Lead)
+Led = Leads
+Nearest = Volumes
+Reached = Trail
+Resting = Leads
+Sought = Title
+
+Title & Volume -> Resting
+  Resting = List() when Contains(Entries(Volume) & Key = Title) = False
+  Resting = List(Lead(Title & Volume)) when Contains(Entries(Volume) & Key = Title) = True
+
+Trail = Goals & Leads & Marks
+Tread = Text
+Trod = Trail

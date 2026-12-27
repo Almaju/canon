@@ -1,0 +1,207 @@
+Cored from core
+Fault & Joint & Mark & Message & Node & Path & Texts & Word from written
+Title from kinds
+
+Ambiguity = Fault
+Chosen = Volumes
+Cited = Find
+
+Depot & Heard & Marks & Title & Volume -> Find | Fault
+  Find = Cited(Depot & Path = Value & Title & Volume)
+    when IsUnseen(Title) = False & Value(Key = Title & Routes(Volume)) = Value
+  Find = Find(IsStray = False & Path = "" & Volumes = List()) when IsUnseen(Title) = True
+  Find = Inner(Depot & Marks & Title & Volume)
+    when IsUnseen(Title) = False
+      & Value(Key = Title & Routes(Volume)) = Nothing
+      & Origin(Lodging(Volume)) = "canon"
+  Find = Outer(Depot & Heard & Marks & Title & Volume)
+    when IsUnseen(Title) = False
+      & Value(Key = Title & Routes(Volume)) = Nothing
+      & Origin(Lodging(Volume)) != "canon"
+
+Depot & Heard & Marks & Title & Volume -> Outer | Fault
+  Fault = Ambiguity(Paths & Title) when IsKnown = False & Length(Paths) > 1
+  IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
+  Nearest = List() when IsKnown = True | Contains(Heard & Key = Cored(Title)) = True
+  Nearest = Nearest(Depot & Heard & Title & Volume)
+    when IsKnown = False & Contains(Heard & Key = Cored(Title)) = False
+  Outer = Find(IsStray = False & Path = "" & Volumes = List()) when IsKnown = True
+  Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
+    when IsKnown = False & Length(Paths) = 1
+  Outer = Referred(Depot & Title & Volume) when IsKnown = False & Length(Paths) = 0
+  Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
+
+Depot & IsWithin & Title & Volume -> Elsewhere | Fault
+  Beside = Filtered(Foreign(Volumes = Known) & Test = (Volume -> Bool = Lodging(Volume) = Lodging))
+  Elsewhere = Find(IsStray = False & Path = "" & Volumes = List())
+    when Length(Beside) = 0 & First(Paths) = Nothing
+  Elsewhere = Find(IsStray = False & Path = Text & Volumes = Known)
+    when Length(Beside) = 0 & Length(Paths) <= 1 & First(Paths) = Text
+  Elsewhere = Find(IsStray = True & Path = "" & Volumes = Beside) when Length(Beside) != 0
+  Fault = Ambiguity(Paths & Title) when Length(Beside) = 0 & Length(Paths) > 1 & First(Paths) = Text
+  Known = Filtered(
+    Authors(Depot & Title)
+    & Test = (Volume -> Bool = IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging))
+  )
+  Lodging = Lodging(Volume)
+  Paths = Paths(Depot & Lodging & Volumes = Known)
+
+Depot & Lodging & Volumes -> Paths
+  Paths = Struck(
+    Folded(
+      Volumes
+      & Marks = Map(Text & Bool)()
+      & (Marks & Volume -> Marks
+          = Inserted(
+              Key = Text(Route(Depot & Lodging & There = Lodging(Volume)))
+              & Map = Marks
+              & Value = True
+            )
+        )
+    )
+  )
+
+Depot & Marks & Title & Volume -> Inner | Fault
+  Inner = Find(IsStray = False & Path = "" & Volumes = List())
+    when Contains(Marks & Key = "{Berth(Volume)} {Title}") = True
+  Inner = Singled(
+    Depot
+    & Title
+    & Volume
+    & Volumes = Chosen(Title & Volume & Volumes = Tier(Depot & IsBinding(Lodging(Volume)) & Title))
+  )
+    when Contains(Marks & Key = "{Berth(Volume)} {Title}") = False
+
+Depot & Path & Title & Volume -> Cited | Fault
+  Cited = Find(IsStray = False & Path & Volumes = Modular)
+    when Length(Modular) != 0
+      & (IsAlike(Others = Implied & Volumes = Modular) = False
+           | Length(Rivals(Depot & Title & Volume & Volumes = Implied)) != 0)
+  Cited = Find(IsStray = False & Path = "" & Volumes = Modular)
+    when Length(Modular) != 0
+      & IsAlike(Others = Implied & Volumes = Modular) = True
+      & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
+  Fault = Unfound(Path & Title) when Length(Modular) = 0
+  Implied = Implied(Depot & Title & Volume)
+  Modular = Modular(Depot & Lodging(Volume) & Path & Title)
+
+Depot & Title & Volume & Volumes -> Singled | Fault
+  Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes) & Title)
+    when IsOneFamily = False & Length(Shapes(Title & Volumes)) > 1
+  IsOneFamily = (Length(Filtered(Volumes & Test = (Volume -> Bool = IsCommon(Lodging(Volume)) = False))) = 0)
+  Singled = Find(IsStray = False & Path = "" & Volumes)
+    when IsOneFamily = True | Length(Shapes(Title & Volumes)) <= 1
+
+Depot & Title & Volume & Volumes -> Unrivalled | Fault
+  Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes = (Volumes then Rivals)) & Title)
+    when Length(Rivals) != 0
+  Rivals = Rivals(Depot & Title & Volume & Volumes)
+  Unrivalled = Singled(Depot & Title & Volume & Volumes) when Length(Rivals) = 0
+
+Depot & Title & Volume -> Referred | Fault
+  Implied = Implied(Depot & Title & Volume)
+  IsOwn
+    = (Length(Foreign(Volumes = Implied)) = 0
+         & Origin(Lodging(Volume)) = ""
+         & IsShadowing(Depot & Title) = True)
+  Referred = Elsewhere(Depot & IsWithin = (Length(Implied) != 0) & Title & Volume)
+    when Length(Implied) = 0 | IsOwn = True
+  Referred = Unrivalled(Depot & Title & Volume & Volumes = Implied)
+    when Length(Implied) != 0 & IsOwn = False
+
+Elsewhere = Find
+Find = IsStray & Path & Volumes
+Homed = Text
+Inner = Find
+IsAlike = Bool
+IsCommon = Bool
+IsKnown = Bool
+IsOneFamily = Bool
+IsOwn = Bool
+IsStray = Bool
+IsUnseen = Bool
+IsWithin = Bool
+Known = Volumes
+Lines = List(Text)
+
+Lodging & Title -> Homed
+  Homed = "{Origin(Lodging)} {Module(Lodging)} {Title}"
+
+Lodging -> IsCommon
+  IsCommon = (Origin(Lodging) = "canon" & IsBinding(Lodging) = False)
+
+Others = Volumes
+
+Others & Volumes -> IsAlike
+  IsAlike = (Sorted(Berths(Volumes = Others)) = Sorted(Berths(Volumes)))
+
+Outer = Find
+Own = Volumes
+
+Path & Title -> Unfound
+  Unfound = Fault(
+    Message = "`{Cored(Title)} from {Path}`: no module `{Path}` declares `{Cored(Title)}` — a path names a folder from its package's root, behind the package's name when it is another package"
+    & Node = Word(Cored(Title))
+  )
+
+Paths = List(Text)
+
+Paths & Title -> Ambiguity
+  Ambiguity = Fault(
+    Message = "`{Title}` is ambiguous: more than one module declares it — import the one meant (`{
+      Joint(Mark = "` or `" & Texts = List(Paths & (Text -> Text = "{Cored(Title)} from {Text}")))
+    }`)"
+    & Node = Word(Cored(Title))
+  )
+
+Referred = Find
+Shapes = List(Text)
+Singled = Find
+
+Title & Volume & Volumes -> Chosen
+  Chosen = Own when Length(Shapes(Title & Volumes)) > 1 & IsTyped(Title & Volumes = Own) = True
+  Chosen = Volumes
+    when Length(Shapes(Title & Volumes)) <= 1 | IsTyped(Title & Volumes = Own) = False
+  Lodging = Lodging(Volume)
+  Own = Filtered(Volumes & Test = (Volume -> Bool = Lodging(Volume) = Lodging))
+
+Title & Volumes -> Shapes
+  Shapes = Struck(
+    Folded(
+      Volumes
+      & Marks = Map(Text & Bool)()
+      & (Marks & Volume -> Marks
+          = Folded(
+              Renderings(Title & Volume)
+              & Marks
+              & (Marks & Text -> Marks = Inserted(Key = Text & Map = Marks & Value = True))
+            )
+        )
+    )
+  )
+
+Title -> IsUnseen
+  IsUnseen = (Title
+     = ("Bool"
+           | "Err"
+           | "False"
+           | "Float"
+           | "Future"
+           | "Handle"
+           | "Int"
+           | "Json"
+           | "Never"
+           | "None"
+           | "Ok"
+           | "Option"
+           | "Result"
+           | "Self"
+           | "Some"
+           | "Stream"
+           | "String"
+           | "True"
+           | "Unit"))
+
+Unfound = Fault
+Unrivalled = Find
+Within = Volumes

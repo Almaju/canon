@@ -244,7 +244,14 @@ Arguments & Code & Named & Scope & Type -> Borne | Failure
       & (Length(Arguments) != 0 | Rooted = "Unit")
       & Commanded(Catalog(Scope) & Items(Scope) & Named = Bearer & Sought = Named(Type)) = Nothing
   Borne = Constructed when Bearer = "" | (Length(Arguments) = 0 & Rooted != "Unit")
-  Borne = Invoked(Arguments = Sent(Arguments & Scope & Type) & Code & Found & Named = Bearer & Scope & Type)
+  Borne = Invoked(
+    Arguments = Sent(Arguments & Found & Scope & Type)
+    & Code
+    & Found
+    & Named = Bearer
+    & Scope
+    & Type
+  )
     when Bearer != ""
       & (Length(Arguments) != 0 | Rooted = "Unit")
       & Commanded(Catalog(Scope) & Items(Scope) & Named = Bearer & Sought = Named(Type)) = Found
@@ -293,6 +300,8 @@ Arguments & Code & Named & Scope & Type -> Constructed | Failure
       & Guessed != ""
   Formed = Formed(Arguments & Code & Named & Scope & Type)
   Guessed = Guessed(Bindings(Parked) & Items(Scope) & Typedef)
+    when Length(Arguments) != 0 | Walked = ""
+  Guessed = Walked when Length(Arguments) = 0 & Walked != ""
   Parametric = Parametric(Declared(Catalog(Scope) & Items(Scope) & Named(Type)))
   Parked = Parked(
     Arguments
@@ -302,6 +311,7 @@ Arguments & Code & Named & Scope & Type -> Constructed | Failure
     & Locals = (Locals(Scope) then Valtypes(Catalog(Scope) & Items(Scope) & Named))
     & Scope
   )
+  Walked = Walked(Catalog(Scope) & Items(Scope) & Named & Stem(Named(Type)))
 
 Arguments & Code & Named & Scope & Type -> Formed | Failure
   Failure = "a {Named} is not a {Named(Type)}"
@@ -396,11 +406,18 @@ Arguments & Code & Named & Scope & Type -> Relayed | Failure
 
 Arguments & Code & Named & Scope & Type -> Told | Failure
   Handed = Gauged(Arguments & Named & Scope & Type)
+  Told = Invoked(
+    Arguments = Sent(Arguments & Found = Bidden & Scope & Type)
+    & Code
+    & Found = Bidden
+    & Named
+    & Scope
+    & Type
+  )
+    when Bidden(Arguments & Named & Scope & Type) = Bidden
   Told = Invoked(Arguments & Code & Found & Named & Scope & Type)
     when Bidden(Arguments & Named & Scope & Type) = Nothing
       & Direct(Arguments & Handed & Named & Scope & Type) = Found
-  Told = Invoked(Arguments = Sent(Arguments & Scope & Type) & Code & Found = Bidden & Named & Scope & Type)
-    when Bidden(Arguments & Named & Scope & Type) = Bidden
   Told = Relayed(Arguments & Code & Named & Scope & Type)
     when Bidden(Arguments & Named & Scope & Type) = Nothing
       & Direct(Arguments & Handed & Named & Scope & Type) = Nothing
@@ -425,6 +442,20 @@ Arguments & Found & Named & Scope & Type -> Itemized
       & Shape(Typedef) = Variants
   Itemized = False when Declared(Catalog(Scope) & Items(Scope) & Named = Named(Type)) = Nothing
   Labels = Labels(Arguments) then Named
+
+Arguments & Found & Scope & Type -> Sent
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named(Type))
+  Sent = List(
+    Expr(
+      Operand = Call(
+        Arguments
+        & Type(Exponent = 1 & Named = Sending(Arrow(Found) & Sought = Named(Type)) & Types(Type))
+      )
+      & Steps = List()
+    )
+  )
+    when Rooted != "Unit"
+  Sent = List(Expr(Operand(Word = Named(Type)) & Steps = List())) when Rooted = "Unit"
 
 Arguments & Handed & Named & Scope & Type -> Direct | Nothing
   Direct = Found
@@ -469,12 +500,6 @@ Arguments & Op -> Short | Nothing
   Nothing when Length(Arguments) != 1
   Nothing when Length(Arguments) = 1 & Hexed(Code(Op)) = (Text without ("101f" | "71" | "72"))
   Short = First(Arguments) when Length(Arguments) = 1 & Hexed(Code(Op)) = ("101f" | "71" | "72")
-
-Arguments & Scope & Type -> Sent
-  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named(Type))
-  Sent = List(Expr(Operand = Call(Arguments & Type(Type & Exponent = 1)) & Steps = List()))
-    when Rooted != "Unit"
-  Sent = List(Expr(Operand(Word = Named(Type)) & Steps = List())) when Rooted = "Unit"
 
 Arguments & Scope -> Weighed | Failure
   Failure = Failure
@@ -955,10 +980,16 @@ Arrow & Catalog & Items & Named -> Aimed
     when Generic(Named(Type(Arrow))) = True | Length(Parameters(Arrow)) > 0
   Aimed = Text(Named) when Generic(Named(Type(Arrow))) = False & Length(Parameters(Arrow)) <= 0
 
+Arrow & Sought -> Sending
+  Awaited = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought)))
+  Sending = Named(Type) when First(Awaited) = Type
+  Sending = Sought when First(Awaited) = Nothing
+
 Arrow -> Taker
   Taker = "" when First(Inputs(Arrow)) = Nothing
   Taker = Named(Type) when First(Inputs(Arrow)) = Type
 
+Awaited = List(Type)
 Awaiting = Code
 Bared = Text
 Base = Binding
@@ -3359,6 +3390,7 @@ Scope -> Situated
         then Leb(Params(Scope) + Length(Locals(Scope)))
 
 Scrutinized = Code
+Sending = Text
 Sent = Arguments
 Settled = Locals
 Shared = Lowered
