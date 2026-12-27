@@ -4,6 +4,9 @@ Byte -> Nibble
 
 Code = List(Int)
 
+Code & Suffix -> Grown
+  Grown = Folded(Suffix & Code & (Code & Int -> Code = Code then Int))
+
 Code -> Hexed
   Hexed = "" when Length(Code) = 0
   Hexed = "" when Length(Code) = 1 & First(Code) = Nothing
@@ -15,6 +18,7 @@ Code -> Hexed
     when Length(Code) = (Int without (0 | 1))
 
 Digit = Text
+Grown = Code
 Hexed = Text
 
 Int -> Digit
@@ -54,4 +58,5 @@ Nibbles -> Unhexed
     when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Byte
 
 Sleb = List(Int)
+Suffix = Code
 Unhexed = Code

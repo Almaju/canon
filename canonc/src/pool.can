@@ -35,12 +35,14 @@ Body -> Pool
 Expr -> Pool
   Pool = Pool(Operand(Expr)) then Pool(Steps(Expr))
 
-Gathered & Items -> Pool
-  Pool = List() then Pool(Gathered = Gathered + 1 & Items)
-    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Pool = List() when At(Items & Gathered) = Nothing
-  Pool = Pool(Body(Arrow)) then Pool(Gathered = Gathered + 1 & Items)
-    when At(Items & Gathered) = Item & Item = Arrow
+Items -> Pool
+  Pool
+    = Pool(Items = Taken(Items & Quotient(Length(Items) & 2)))
+        then Pool(Items = Skipped(Items & Quotient(Length(Items) & 2)))
+    when Length(Items) != 1 & First(Items) = Item
+  Pool = List() when First(Items) = Nothing
+  Pool = List() when Length(Items) = 1 & First(Items) = Item & Item = (Signature | Typedef)
+  Pool = Pool(Body(Arrow)) when Length(Items) = 1 & First(Items) = Item & Item = Arrow
 
 Lower = Shelf
 Nook = Address & Literal & Lower & Upper
