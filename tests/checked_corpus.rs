@@ -16,9 +16,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Each argument is a program, in three files: what it imports, what it
-/// declares, and the names of its capabilities.
-const MAIN: &str = r#"Capabilities & Fault & Faults & Imported & Own & Program from checked
+/// Each argument is a program, in four files: what it imports, what it
+/// declares, the names of its capabilities, and those of what is an operation.
+const MAIN: &str = r#"Capabilities & Fault & Faults & Imported & Operations & Own & Program from checked
 Items from canonc
 
 Paths = List(Text)
@@ -27,6 +27,7 @@ Paths -> Told | IoError
   Program = Program(
     Capabilities = Split(Separator = " " & Text = Text(Read(File = "{Text}.capabilities")))
     & Imported = Items(Parsed(Source = Text(Read(File = "{Text}.imported"))))
+    & Operations = Split(Separator = " " & Text = Text(Read(File = "{Text}.operations")))
     & Own = Items(Parsed(Source = Text(Read(File = "{Text}.own"))))
   )
   Told = "" when First(Paths) = Nothing
@@ -53,6 +54,15 @@ const ELSEWHERE: &[&str] = &[
     "is not a function of any WIT",
     "nothing to run",
     "two passages give a `Response`: the server is one",
+];
+
+/// What `checked` says of a body so far.
+const IN_BODIES: &[&str] = &[
+    "is written in JSON",
+    "is written in a text",
+    ", and the passage gives a",
+    "is asked for here, and this is",
+    "is asked for here, and `",
 ];
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type
@@ -183,7 +193,8 @@ impl Places {
                     self.see(&p.span, &format!("{place}.{}", n + 1));
                     self.ty(&p.ty, &format!("{place}.{}", n + 1));
                 }
-                self.body(&f.body, place, f.params.len());
+                // One with no input is packed with a lone `Unit`.
+                self.body(&f.body, place, f.params.len().max(1));
             }
         }
     }
@@ -480,6 +491,11 @@ impl Program {
         write("imported", pack(&module.items[..self.start])?);
         write("own", pack(&module.items[self.start..])?);
         write("capabilities", capabilities.join(" "));
+        let operations = module.items.iter().filter_map(|item| match item {
+            Item::TypeDef(t) if t.function => Some(&t.name.name[..]),
+            _ => None,
+        });
+        write("operations", operations.collect::<Vec<_>>().join(" "));
         let mut places = Places::default();
         for (n, item) in module.items.iter().enumerate() {
             places.item(item, &(n + 1).to_string());
@@ -489,7 +505,8 @@ impl Program {
             let place = places.0.get(&e.span().piece).cloned().unwrap_or_default();
             let hint = e.message().find(" — ").unwrap_or(e.message().len());
             let is_told = !ELSEWHERE.iter().any(|m| e.message().contains(m))
-                && !is_in_a_body(&module, &place);
+                && (!is_in_a_body(&module, &place)
+                    || IN_BODIES.iter().any(|m| e.message().contains(m)));
             is_told.then(|| format!("{place} {}", &e.message()[..hint]))
         });
         let mut errors: BTreeSet<String> = errors.collect();

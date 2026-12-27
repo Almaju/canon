@@ -5,6 +5,18 @@ Arrow & Letters -> Definition
     Numbered(Letters & Type = Type(Arrow))
   }"
 
+Declarations & Item -> IsTwin
+  IsTwin
+    = (Definition(Declarations & Title(Item)) != ""
+         & Definition(Declarations & Title(Item)) != Definition(Item))
+    when Item = (Signature | Typedef) & Native(Title(Item)) = Nothing
+  IsTwin = False when Item = Arrow
+  IsTwin = True when Item = (Signature | Typedef) & Native(Title(Item)) = Int
+
+Declarations & Title -> Definition
+  Definition = "" when Value(Key = Title & Map = Declarations) = Nothing
+  Definition = Definition(Item) when Value(Key = Title & Map = Declarations) = Item
+
 Definition = Text
 
 Headers & Registry -> Twins
@@ -14,20 +26,12 @@ Headers & Registry -> Twins
     & (Header & Twins -> Twins
         Twins
           = Twins then Fault(Message = "`{Title(Item(Header))}` is declared twice" & Place(Header))
-          when IsTwin(Item(Header) & Registry) = True
-        Twins = Twins when IsTwin(Item(Header) & Registry) = False
+          when IsTwin(Declarations(Registry) & Item(Header)) = True
+        Twins = Twins when IsTwin(Declarations(Registry) & Item(Header)) = False
       )
   )
 
 IsTwin = Bool
-
-Item & Registry -> IsTwin
-  IsTwin
-    = (Definition(Registry & Title(Item)) != ""
-         & Definition(Registry & Title(Item)) != Definition(Item))
-    when Item = (Signature | Typedef) & Native(Title(Item)) = Nothing
-  IsTwin = False when Item = Arrow
-  IsTwin = True when Item = (Signature | Typedef) & Native(Title(Item)) = Int
 
 Item -> Definition
   Definition = "{Length(Letters(Item))} {Definition(Arrow(Signature) & Letters(Item))}"
@@ -56,9 +60,4 @@ Letters & Type -> Numbered
 
 Numbered = Text
 Rank = Int
-
-Registry & Title -> Definition
-  Definition = "" when Value(Key = Title & Map = Declarations(Registry)) = Nothing
-  Definition = Definition(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item
-
 Twins = Faults

@@ -1,0 +1,83 @@
+Arrow & Item & Signature & Type & Typedef & Variants from canonc
+
+Choice = Text
+
+Choice & Choices & Title -> Chosen
+  Chosen = Choices when IsChosen(Choices & Title) = True
+  Chosen = Inserted(Key = Title & Map = Choices & Value = Choice)
+    when IsChosen(Choices & Title) = False
+
+Choice & Choices -> Supplied
+  Supplied = Folded(
+    Prelude(Title = Choice)
+    & Choices
+    & (Choices & Text -> Choices = Inserted(Key = Text & Map = Choices & Value = Choice))
+  )
+
+Choices = Map(Text & Text)
+
+Choices & Item -> Chosen
+  Chosen = Choices when Item = (Arrow | Signature)
+  Chosen = Choices when Item = Typedef & Shape(Typedef) = Factors
+  Chosen = Folded(
+    Variants
+    & Chosen = Choices
+    & (Chosen & Type -> Chosen
+        = Chosen(Choice = Title(Typedef) & Choices = Chosen & Title = Title(Type))
+      )
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+
+Choices & Title -> IsChosen
+  IsChosen = False when Value(Key = Title & Map = Choices) = Nothing
+  IsChosen = True when Value(Key = Title & Map = Choices) = Text
+
+Chosen = Choices
+IsChosen = Bool
+Members = List(Text)
+Prelude = List(Text)
+
+Program -> Choices
+  Choices = Folded(
+    Every(Program)
+    & Choices = Supplied(
+        Choice = "Result"
+        & Choices = Supplied(
+            Choice = "Option"
+            & Choices = Supplied(Choice = "Bool" & Choices = Map(Text & Text)())
+          )
+      )
+    & (Choices & Item -> Choices = Chosen(Choices & Item))
+  )
+
+Registry & Title -> Members
+  Members = List(Text)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+  Members = List(Text)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+  Members = List(Variants & (Type -> Text = Title(Type)))
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Variants
+  Members = Prelude(Title) when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+Registry & Title -> Widened
+  Widened = List(Text)
+    when Value(Key = Title & Map = Choices(Registry)) = Text
+      & Length(Members(Registry & Title = Root(Registry & Title))) = 0
+  Widened = List(Text)()
+    when Value(Key = Title & Map = Choices(Registry)) = Text
+      & Length(Members(Registry & Title = Root(Registry & Title))) != 0
+  Widened = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
+
+Supplied = Choices
+
+Title -> Prelude
+  Prelude = "Err" then "Ok" when Title = "Result"
+  Prelude = "False" then "True" when Title = "Bool"
+  Prelude = "None" then "Some" when Title = "Option"
+  Prelude = List(Text)() when Title = (Text without ("Bool" | "Option" | "Result"))
+
+Widened = List(Text)

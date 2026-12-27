@@ -1,0 +1,80 @@
+Arrow & Call & Datum & Decimal & Markup & Number & Operand & Quoted & Template & Word from canonc
+
+Block & Registry -> Mutes
+  Mutes = Folded(
+    Strand(Block)
+    & Mutes = List(Fault)()
+    & (Mutes & Spot -> Mutes = Mutes then Mutes(Registry & Spot))
+  )
+
+Claims = List(Text)
+
+Claims & Spot -> Told
+  Told = List(
+    Claims
+    & (Text -> Fault = Fault(Message = Text & Place = "{Place(Spot)}.{Length(Steps(Expr(Spot)))}"))
+  )
+
+Goal & Registry & Title -> IsTold
+  IsTold
+    = (Contains(Contained = Goal & Lineage(Registry & Title)) = True
+         | Length(
+             Filtered(
+               Takers(Goal & Lineage(Registry & Title) & Registry)
+               & Test = (Arrow -> Bool = Length(Components(Arrow)) = 1)
+             )
+           ) != 0)
+
+Holes = List(Spot)
+IsTold = Bool
+Mutes = Faults
+
+Operand & Place -> Holes
+  Holes = Folded(
+    Blocks(Operand & Place = "{Place}.0")
+    & Holes = List(Spot)()
+    & (Block & Holes -> Holes = Holes then Strand(Block))
+  )
+
+Registry & Spot -> Mutes
+  Mutes = Folded(
+    Holes(Operand(Expr(Spot)) & Place(Spot))
+    & Mutes = List(Fault)()
+    & (Mutes & Spot -> Mutes
+        = Mutes
+            then Told(Claims = Unwritten(Registry & Title = Sense(Expr(Spot) & Registry)) & Spot)
+      )
+  )
+    when Operand(Expr(Spot)) = Datum
+  Mutes = Folded(
+    Holes(Operand(Expr(Spot)) & Place(Spot))
+    & Mutes = List(Fault)()
+    & (Mutes & Spot -> Mutes
+        = Mutes then Told(Claims = Unspoken(Registry & Title = Sense(Expr(Spot) & Registry)) & Spot)
+      )
+  )
+    when Operand(Expr(Spot)) = Template
+  Mutes = List(Fault)()
+    when Operand(Expr(Spot)) = (Arrow | Call | Decimal | Markup | Number | Quoted | Word)
+
+Registry & Title -> Unspoken
+  Unspoken = List("nothing says how a `{Title}` is written in a text: fold it into a `String`")
+    when Title != "<unknown>"
+      & IsTold(Goal = "String" & Registry & Title) = False
+      & Substring(Text = Title & From = 1 & To = 4) = "List"
+  Unspoken = List("nothing says how a `{Title}` is written in a text: write `{Title} => String`")
+    when Title != "<unknown>"
+      & IsTold(Goal = "String" & Registry & Title) = False
+      & Substring(Text = Title & From = 1 & To = 4) != "List"
+  Unspoken = List(Text)()
+    when Title = "<unknown>" | IsTold(Goal = "String" & Registry & Title) = True
+
+Registry & Title -> Unwritten
+  Unwritten = List("nothing says how a `{Title}` is written in JSON: write `{Title} => Encoded`")
+    when Title != "<unknown>" & IsTold(Goal = "Encoded" & Registry & Title) = False
+  Unwritten = List(Text)()
+    when Title = "<unknown>" | IsTold(Goal = "Encoded" & Registry & Title) = True
+
+Told = Faults
+Unspoken = Claims
+Unwritten = Claims

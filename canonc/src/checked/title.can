@@ -1,4 +1,15 @@
-Exponent & Stem & Type from canonc
+Arrow & Exponent & Stem & Type from canonc
+
+Arrow -> Spelling
+  Spelling = "({
+    Linked(
+      Mark = " * "
+      & Texts = List(
+          Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != "Unit"))
+          & (Type -> Text = Spelling(Type))
+        )
+    )
+  }) -> {Spelling(Type(Arrow))}"
 
 Linked = Text
 Mark = Text

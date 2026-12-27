@@ -19,12 +19,19 @@ use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
     // What a program declares and says is read one declaration at a time.
+    "canonc/src/checked/choices.can: Choice & Choices & Title -> Chosen",
+    "canonc/src/checked/choices.can: Choice & Choices -> Supplied",
+    "canonc/src/checked/choices.can: Choices & Item -> Chosen",
     "canonc/src/checked/echoes.can: Echoed & Mention -> Hearing",
     "canonc/src/checked/heads.can: Sites -> Within",
     "canonc/src/checked/made.can: Type -> Made",
+    "canonc/src/checked/makers.can: Item & Makers -> Stocked",
+    "canonc/src/checked/outcomes.can: Methods & Outcome & Outcomes -> Recorded",
     "canonc/src/checked/parts.can: Parts & Registry & Sought -> Reached",
     "canonc/src/checked/registry.can: Cases & Item -> Cased",
     "canonc/src/checked/registry.can: Declarations & Item -> Declaring",
+    // An expression without its last step is an expression.
+    "canonc/src/checked/passing.can: Expr -> Earlier",
     // An expression of the core is built one step at a time.
     "canonc/src/core/built.can: Arguments & Expr & Title -> Piped",
     "canonc/src/core/built.can: Expr & Step -> Built",

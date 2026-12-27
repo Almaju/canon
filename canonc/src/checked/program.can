@@ -1,7 +1,26 @@
 Items from canonc
 
+Bodies = Faults
 Capabilities = List(Text)
 Every = Items
+
+Header & Registry -> Bodies
+  Bodies = Folded(
+    Blocks(Header)
+    & Bodies = List(Fault)()
+    & (Block & Bodies -> Bodies
+        = Bodies
+            then Conclusion(Block & Registry)
+            then Mutes(Block & Registry)
+            then Folded(
+                   Skipped(Woven(Block) & 1)
+                   & Bodies = List(Fault)()
+                   & (Block & Bodies -> Bodies
+                       = Bodies then Closing(Block & Registry) then Mutes(Block & Registry)
+                     )
+                 )
+      )
+  )
 
 Header & Registry -> Faults
   Faults
@@ -10,6 +29,7 @@ Header & Registry -> Faults
         then Heaps(Header)
         then Intruders(Header & Registry)
         then Kept(Header & Registry)
+        then Bodies(Header & Registry)
         then Riddles(Header & Registry)
         then Strangers(Header & Registry)
 
@@ -21,8 +41,9 @@ Headers & Registry -> Faults
   )
 
 Imported = Items
+Operations = List(Text)
 Own = Items
-Program = Capabilities & Imported & Own
+Program = Capabilities & Imported & Operations & Own
 
 Program -> Every
   Every = Imported(Program) then Own(Program)

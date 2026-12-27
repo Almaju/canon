@@ -1,0 +1,60 @@
+Arrow & Exponent & Item & Signature & Type & Typedef from canonc
+
+Arrow -> Components
+  Components = Folded(
+    Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != "Unit"))
+    & Components = List(Text)()
+    & (Components & Type -> Components = Components then Repeated(Exponent(Type) & Title(Type)))
+  )
+
+Arrow -> Label
+  Label = "-> {Text}" when Errand(Arrow) = Text & Contains(Contained = Text & Scalars()) = False
+  Label = Title(Type = Made(Arrow))
+    when Errand(Arrow) = Text & Contains(Contained = Text & Scalars()) = True
+  Label = Title(Type = Made(Arrow)) when Errand(Arrow) = Nothing
+
+Components = List(Text)
+
+Exponent & Title -> Repeated
+  Repeated = List(Text)() when Exponent <= 0
+  Repeated = List(Title) then Repeated(Exponent = Exponent - 1 & Title) when Exponent > 0
+
+Item & Makers -> Stocked
+  Stocked = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(List(Arrow)))
+    when Item = Arrow & Realm(Arrow) = Ordinary & Value(Key = Label(Arrow) & Map = Makers) = Nothing
+  Stocked = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(Makings then Arrow))
+    when Item = Arrow & Realm(Arrow) = Ordinary & Value(Key = Label(Arrow) & Map = Makers) = Makings
+  Stocked = Makers when Item = (Signature | Typedef)
+  Stocked = Makers when Item = Arrow & Realm(Arrow) != Ordinary
+
+Label = Text
+Makers = Map(Text & Makings)
+Makings = List(Arrow)
+
+Nothing -> Scalars
+  Scalars
+    = "Bool"
+        then "Float"
+        then "Int"
+        then "String"
+        then "Unit"
+        then "Never"
+        then "List"
+        then "Option"
+        then "Result"
+
+Program -> Makers
+  Makers = Folded(
+    Every(Program)
+    & Makers = Map(Text & Makings)()
+    & (Item & Makers -> Makers = Stocked(Item & Makers))
+  )
+
+Registry & Title -> Makings
+  Makings = List(Arrow)() when Value(Key = Title & Map = Makers(Registry)) = Nothing
+  Makings = Value(Key = Title & Map = Makers(Registry))
+    when Value(Key = Title & Map = Makers(Registry)) = Makings
+
+Repeated = List(Text)
+Scalars = List(Text)
+Stocked = Makers
