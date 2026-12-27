@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Expanded & Imports & Item & Items & Joint & Laid & Listing & Mark & Markup & Measure & Moment & Node & Numbered & Parsed & Passage & Quoted & Sequence & Source & Table & Texts & Together & Unread & Whole & Word from written
-Binding & Bindings & Coined & Glossary & Head & IsLoose & Kind & Notes & Scope & Title & Vocabulary from kinds
+Binding & Bindings & Cases & Coined & Glossary & Head & IsLoose & Kind & Notes & Scope & Title & Vocabulary from kinds
 
 Glossary & Items -> Shown
   Shown = "" when At(Items & Length(Items)) = Item & Item = (Declared | Example)

@@ -2,18 +2,21 @@ Arrow & Factors & Item & Signature & Type & Typedef & Types & Variants from cano
 
 Answer = Type
 
-Arrow & Place -> Heads
-  Heads = Sites(Place & Types = Inputs(Arrow)) then Site(Place = "{Place}.0" & Type = Answer(Arrow))
+Arrow & Place & Type -> Heads
+  Heads = Sites(Place & Types = Inputs(Arrow)) then Site(Place = "{Place}.0" & Type)
 
 Arrow -> Answer
-  Answer = Type when Title(Type(Arrow)) = "Future" & First(Types(Type(Arrow))) = Type
-  Answer = Type(Arrow) when Title(Type(Arrow)) != "Future" | First(Types(Type(Arrow))) = Nothing
+  Answer = Type
+    when Length(Body(Arrow)) = 0 & Title(Type(Arrow)) = "Future" & First(Types(Type(Arrow))) = Type
+  Answer = Type(Arrow)
+    when Length(Body(Arrow)) != 0 | Title(Type(Arrow)) != "Future" | First(Types(Type(Arrow))) = Nothing
 
 Header = Item & Place
 
 Header -> Heads
-  Heads = Heads(Arrow & Place(Header)) when Item(Header) = Arrow
-  Heads = Heads(Arrow(Signature) & Place(Header)) when Item(Header) = Signature
+  Heads = Heads(Arrow & Place(Header) & Type = Answer(Arrow)) when Item(Header) = Arrow
+  Heads = Heads(Arrow(Signature) & Place(Header) & Type(Arrow(Signature)))
+    when Item(Header) = Signature
   Heads = Sites(Place(Header) & Types = Factors)
     when Item(Header) = Typedef & Shape(Typedef) = Factors
   Heads = Sites(Place(Header) & Types = Variants)
