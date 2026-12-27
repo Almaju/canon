@@ -1,0 +1,184 @@
+Answering & Applied & Assigned & Chain & Entrances & Filling & Foremost & Glossary & Head & IsAny & Kind & Kinds & Known & Pass & Sought & Title & Within from kinds
+Fact & Hole & Law & Node & Nodes & Passage & Piece & Quoted & Words from written
+
+Berthing = Int
+
+Berthing & Passage & Setting -> Opened
+  Opened = 0
+    when IsOpening(Captions(Passage) & Place = Berthing & Rivals(Glossary(Setting) & Passage)) = False
+  Opened = Berthing
+    when IsOpening(Captions(Passage) & Place = Berthing & Rivals(Glossary(Setting) & Passage)) = True
+
+Bonding = Text
+Changing = Int
+Contenders = Rivals
+Cradle = Int
+Crowded = Rivals
+Endings = List(Text)
+
+Fact -> Uttermost
+  Uttermost = "" when Fact = (Node without Quoted)
+  Uttermost = "" when Fact = Quoted & Length(Quoted) != 1
+  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Nothing
+  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Hole
+  Uttermost = Words when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Words
+
+Flags = List(Bool)
+
+Flags -> Berthing
+  Berthing = 0 when First(Flags) = Nothing
+  Berthing = 1 when First(Flags) = Bool & Bool = True
+  Berthing = Onward(Place = Berthing(Flags = Skipped(Flags & 1)))
+    when First(Flags) = Bool & Bool = False
+
+Glossary & Kind & Kinds -> IsNamesake
+  IsNamesake = (Length(
+     Filtered(
+       Kinds
+       & Test = (Kind -> Bool
+           = (Kind != Sibling
+                & Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1))
+                    = True)
+         )
+     )
+   ) != 0)
+  Sibling = Kind
+
+Glossary & Kinds & Passage -> Crowded
+  Crowded = List(
+    Filtered(
+      Passes(Known(Title = Title(Answering(Passage)) & Vocabulary(Glossary)))
+      & Test = (Pass -> Bool
+          = (Entrances(Passage(Pass)) != Entrances(Passage)
+               & Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass)))
+                   != Unfilled)
+        )
+    )
+    & (Pass -> Captions = Captions(Passage(Pass)))
+  )
+
+Glossary & Kinds -> Kinship
+  Kinship = Berthing(Flags = List(Kinds & (Kind -> Bool = IsNamesake(Glossary & Kind & Kinds) = True)))
+
+Hook = Text
+Hooking = Int
+Hooks = List(Text)
+
+IsLaw & Kinds -> Marks
+  Marks = List(Kinds & (Kind -> Bool = Length(Letters(Kind)) = Widest)) when IsLaw = False
+  Marks = List(Kinds & (Kind -> Bool = True)) when IsLaw = True
+  Widest = Folded(Kinds & Widest = 0 & (Kind & Widest -> Widest = Maximum(Widest & Length(Letters(Kind)))))
+
+IsLaw & Passage -> Cradle
+  Cradle = 0 when IsLaw = False
+  Cradle = Berthing(Flags = List(Captions(Passage) & (Text -> Bool = Text = "List")))
+    when IsLaw = True
+
+IsNamesake = Bool
+
+Kind -> Letters
+  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied)) = True
+  Letters = Pooled(Kinds = Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
+  Letters = Pooled(Kinds = Within(Kind)) when Kind = (Kind without Applied)
+
+Kinds & Passage & Setting -> Contenders
+  Contenders = Crowded(Glossary(Setting) & Kinds & Passage)
+    when Length(Kinds) > 1 & IsLaw(Setting) = False & Heralding(Glossary(Setting) & Passage) = 0
+  Contenders = List()
+    when Length(Kinds) <= 1 | IsLaw(Setting) = True | Heralding(Glossary(Setting) & Passage) != 0
+
+Kinds & Passage & Setting -> Leadoff
+  Leadoff = Berthing(Flags = Marks) when Preferred = 0 | At(Marks & Preferred) != True
+  Leadoff = Preferred when Preferred != 0 & At(Marks & Preferred) = True
+  Marks = Marks(IsLaw(Setting) & Kinds = Entrances(Passage))
+  Preferred = Preferred(Kinds & Passage & Setting)
+
+Kinds & Passage & Setting -> Preferred
+  Contenders = Contenders(Kinds & Passage & Setting)
+  Owning = 0 when Length(Contenders) = 0 | Hook(Passage) != ""
+  Owning = Unshared(
+    Captions(Passage)
+    & Shared = Folded(
+        Contenders
+        & Shared = List(Text)()
+        & (Captions & Shared -> Shared = Shared then Captions)
+      )
+  )
+    when Length(Contenders) != 0 & Hook(Passage) = ""
+  Preferred = Uppermost(
+    Places = (Owning
+       then Hooking(Passage & Setting)
+       then Opened(
+              Berthing = Kinship(Glossary(Setting) & Kinds = Entrances(Passage))
+              & Passage
+              & Setting
+            ))
+  )
+
+Kinds -> Pooled
+  Pooled
+    = Rest
+        then Filtered(
+               Letters(Kind)
+               & Test = (Text -> Bool = Contains(Contained = Text & Rest) = False)
+             )
+    when First(Kinds) = Kind
+  Pooled = List() when First(Kinds) = Nothing
+  Rest = Pooled(Kinds = Skipped(Kinds & 1))
+
+Kinship = Int
+Leadoff = Int
+Letters = List(Text)
+Marks = List(Bool)
+Opened = Int
+Owning = Int
+
+Passage & Setting -> Hooking
+  Hooking = Berthing(Flags = List(Captions(Passage) & (Text -> Bool = Text = Hook(Passage))))
+    when Hook(Passage) != ""
+  Hooking = Uppermost(
+    Places = (Cradle(IsLaw(Setting) & Passage)
+       then Regained(Passage & Setting)
+       then Starting(Glossary(Setting) & Passage))
+  )
+    when Hook(Passage) = ""
+
+Passage & Setting -> Regained
+  Changing = Berthing(
+    Flags = List(Captions(Passage) & (Text -> Bool = Contains(Contained = Text & Endings) = True))
+  )
+  Endings = List(
+    Chain(Glossary(Setting) & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
+    & (Kind -> Text = Head(Kind))
+  )
+  Regained = Changing when Heralding(Glossary(Setting) & Passage) != 0
+  Regained = Opened(Berthing = Changing & Passage & Setting)
+    when Heralding(Glossary(Setting) & Passage) = 0
+
+Passage -> Bonding
+  Bonding = "" when Length(Laws(Passage)) != 1
+  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Node
+  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
+  Bonding = Uttermost(Fact(Law))
+    when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
+
+Passage -> Hook
+  Hook = "" when First(Hooks) = Nothing
+  Hook = "" when First(Hooks) = Text & (Length(Hooks) < 2 | Contains(Bonding(Passage) & "[") = True)
+  Hook = Text
+    when First(Hooks) = Text & Length(Hooks) >= 2 & Contains(Bonding(Passage) & "[") = False
+  Hooks = Split(Separator = "." & Text = Bonding(Passage))
+
+Places = List(Int)
+
+Places -> Uppermost
+  Uppermost = 0 when First(Filtered(Places & Test = (Int -> Bool = Int != 0))) = Nothing
+  Uppermost = Int when First(Filtered(Places & Test = (Int -> Bool = Int != 0))) = Int
+
+Pooled = List(Text)
+Preferred = Int
+Regained = Int
+Sibling = Kind
+Uppermost = Int
+Uttermost = Text
+Widest = Int

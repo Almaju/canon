@@ -1,0 +1,69 @@
+Applied & Head & IsAny & IsLoose & Kind & Kinds & Scope & Simple & Title & Wanted & Yield from kinds
+Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps & Type from canonc
+Bound & IsFree & State from decision
+Message & Node & Nodes & Word from written
+
+Apiece = Valued
+Hailing = Valued
+Inner = State
+
+Kind & Node & Setting & State & Title & Wanted -> Apiece
+  Apiece = Barren(Message = "an item has no `{Title}`" & Node) when Head(Kind) = ""
+  Apiece = Garnered(
+    Glossary(Setting)
+    & Kind(Wanted)
+    & Valued = Valued(
+        Expr = Piped(
+          Arguments = List(
+            Expr(
+              Operand = Mapping(
+                Kind
+                & Yield(Glossary(Setting) & Kinds = List(Kind) & Scope(State = Inner) & Title)
+                & Valued = Hailing
+              )
+              & Steps = List()
+            )
+          )
+          & Expr(Principal)
+          & Title = "List"
+        )
+        & Kind(Wanted)
+        & Traces = (Traces(Principal) then Traces(Hailing))
+      )
+  )
+    when Head(Kind) != ""
+  Hailing = Hailed(Node & Nodes = List(Node(Word = Head(Kind))) & Setting & State = Inner & Title)
+  Inner = Bound(Kind & State(IsFree = True & IsLoose = False) & Title(Head(Kind)))
+  Principal = Principal(Node & Setting & State)
+
+Kind & Valued & Yield -> Mapping
+  Mapping = Arrow(
+    Body = List(Expr(Valued))
+    & Inputs = List(Shaped(Kind = Unlettered(Kind)))
+    & Parameters = List()
+    & Type = Shaped(Kind = Unlettered(Kind = Yield))
+  )
+
+Kind -> Unlettered
+  Unlettered = Kind
+    when Kind = Applied
+      & Contains(
+          Contained = True
+          & List(
+              Kinds(Applied)
+              & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
+            )
+        ) = False
+  Unlettered = Kind when Kind = (Kind without Applied)
+  Unlettered = Simple(Title(Applied))
+    when Kind = Applied
+      & Contains(
+          Contained = True
+          & List(
+              Kinds(Applied)
+              & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
+            )
+        ) = True
+
+Mapping = Arrow
+Unlettered = Kind

@@ -1,0 +1,92 @@
+Arguments & Expr from canonc
+Asked & Joint & Mark & Message & Node & Nodes & Sequence & Texts & Word from written
+Asking & Each & Foremost & Glossary & Inferences & IsAny & IsStated & Kind & Kinds & Known & Scope & Simple & Spelled & Title & Wanted from kinds
+State from decision
+
+Embodied = Valued
+Embryo = Valued
+
+Glossary & Kinds & Title -> Lament
+  Known = Known(Title & Vocabulary(Glossary))
+  Lament = "`{Title}` is not known here"
+    when IsStated(Known) = False & Length(Passes(Known)) = 0 & IsAny(Title) = False
+  Lament = "nothing gives a `{Title}` from {
+    Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{Spelled(Kind)}`")))
+  }{Givers(Glossary & Kinds & Title)}"
+    when IsStated(Known) = True | Length(Passes(Known)) != 0 | IsAny(Title) = True
+
+IsTyping = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> Sundry
+  Bestowed = Bestowed(Node = Lone(Nodes) & Setting & State & Wanted = Simple(Title))
+  Each = Each(
+    Glossary(Setting)
+    & Kind = Asking(Foremost(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State)))))
+    & Title
+  )
+    when Length(Nodes) = 1
+  Each = List() when Length(Nodes) != 1
+  IsTyping = (IsFree(State) = True | IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True)
+  Sundry = Apiece(
+    Kind = Foremost(Kinds = Each)
+    & Node = Lone(Nodes)
+    & Setting
+    & State
+    & Title
+    & Wanted = Kind
+  )
+    when Length(Each) != 0
+  Sundry = Embodied(Kind & Node = Lone(Nodes) & Setting & State & Title)
+    when Length(Each) = 0
+      & Length(Nodes) = 1
+      & IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False
+      & IsTyping = True
+  Sundry = Vagrant(Kind & Node & Nodes & Setting & State & Title)
+    when Length(Each) = 0
+      & (Length(Nodes) != 1
+           | (IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False & IsTyping = False))
+  Sundry = Valued(Expr(Bestowed) & Kind & Traces(Bestowed))
+    when Length(Each) = 0
+      & Length(Nodes) = 1
+      & IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = True
+
+Kind & Node & Nodes & Setting & State & Title -> Vagrant
+  Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
+  Vagrant = Barren(
+    Message = Lament(
+      Glossary(Setting)
+      & Kinds = Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State)))
+      & Title
+    )
+    & Node
+  )
+    when Length(Nodes) != 0 & IsFree(State) = False
+  Vagrant = Gleaned(Expr = Sending(Arguments = Expr(Supply) & Title = Verb(Title)) & Kind & Supply)
+    when Length(Nodes) != 0 & IsFree(State) = True
+  Vagrant = Plainly(Expr = Built(Arguments = List() & Title = Cored(Title)) & Kind)
+    when Length(Nodes) = 0
+
+Kind & Node & Setting & State & Title -> Embodied
+  Becoming = Becoming(Expr(Embryo) & Kind(Embryo) & Node & Setting & Wanted = Simple(Title))
+  Embodied = Valued(
+    Expr(Becoming)
+    & Kind
+    & Traces = (Traces(Embryo)
+         then Overweight(
+                Metered = Metered(Glossary(Setting) & Kind(Embryo) & Wanted = Simple(Title))
+                & Node
+              )
+         then Traces(Becoming))
+  )
+  Embryo = Embryo(Node & Setting & State & Wanted = Kind)
+
+Lament = Message
+
+Node & Setting & State & Wanted -> Embryo
+  Embryo = Destined(Node & Setting & State & Wanted) when Node = Asked & Word(Asked) = "List"
+  Embryo = Destined(Node & Setting & State & Wanted) when Node = Sequence
+  Embryo = Principal(Node & Setting & State) when Node = (Node without (Asked | Sequence))
+  Embryo = Principal(Node & Setting & State) when Node = Asked & Word(Asked) != "List"
+
+Sundry = Valued
+Vagrant = Valued

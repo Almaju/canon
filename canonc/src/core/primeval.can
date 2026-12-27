@@ -1,0 +1,108 @@
+Applied & Form & Glossary & Head & Inferred & IsPrimitive & Kind & Label & Root & Scope & Sized & Title & Within from kinds
+Arguments & Expr from canonc
+Called & Left & Node & Nodes & Right & Word from written
+Mismatch & State from decision
+
+Divisor = Node
+
+Expr & Kind & Node & Setting & Title & Traces -> Labelling
+  IsKeeping
+    = (Title = ("Skipped" | "Taken")
+         & IsProperty(Setting) = False
+         & Head(Kind) != ""
+         & Length(Within(Kind)) = 0
+         & IsPrimitive(Title = Title(Head(Kind))) = False)
+  Labelling = Metred(Expr & Kind & Node & Setting & Traces) when Title = ("Quotient" | "Remainder")
+  Labelling = Valued(
+    Expr = Piped(Arguments = List() & Expr & Title = Cored(Title = Title(Head(Kind))))
+    & Kind
+    & Traces
+  )
+    when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = True
+  Labelling = Valued(Expr & Kind & Traces)
+    when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = False
+
+Footed = Kind
+
+Glossary & Node & Scope -> Grade
+  Footed = Root(Glossary & Kind = Inferred(Glossary & Node & Scope))
+  Grade = 0 when Head(Kind = Footed) = ("List" | "Stream" | "Text")
+  Grade = 1
+    when Head(Kind = Footed) = (Text without ("List" | "Stream" | "Text"))
+      & Form(Kind = Footed) != "passing"
+  Grade = 2
+    when Head(Kind = Footed) = (Text without ("List" | "Stream" | "Text"))
+      & Form(Kind = Footed) = "passing"
+
+Glossary & Nodes & Scope & Title -> Miscounts
+  Divisor = Lone(Nodes = Skipped(Nodes & 1))
+  IsRatio
+    = (Title = ("Quotient" | "Remainder")
+         & Length(Nodes) = 2
+         & Sized(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Untold)
+  Miscounts = List()
+    when IsRatio = True
+      & Mismatch(Glossary & Label = "`{Title}`" & Left = Lone(Nodes) & Right = Divisor & Scope)
+          = Nothing
+  Miscounts = List() when IsRatio = False
+  Miscounts = List(Trace(Fault = Mismatch))
+    when IsRatio = True
+      & Mismatch(Glossary & Label = "`{Title}`" & Left = Lone(Nodes) & Right = Divisor & Scope)
+          = Mismatch
+
+Grade = Int
+
+Grade & Nodes & Setting & State -> Graded
+  Graded = Filtered(Nodes & Test = (Node -> Bool = Grade(Glossary(Setting) & Node & Scope(State)) = Grade))
+
+Graded = List(Node)
+IsKeeping = Bool
+IsRatio = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> Primeval
+  Primeval = Labelling(
+    Expr = Built(Arguments = List() & Title = Cored(Title))
+    & Kind
+    & Node
+    & Setting
+    & Title = ""
+    & Traces = List()
+  )
+    when Length(Nodes) = 0
+  Primeval = Labelling(
+    Expr = Sending(Arguments = Expr(Supply) & Title = Verb(Title))
+    & Kind
+    & Node
+    & Setting
+    & Title
+    & Traces = (Miscounts(Glossary(Setting) & Nodes & Scope(State) & Title) then Gleaning(Supply))
+  )
+    when Length(Nodes) != 0
+  Supply = List(
+    Sequenced(Nodes & Setting & State & Title)
+    & (Node -> Valued = Tinged(Node & Setting & State))
+  )
+
+Labelling = Valued
+Miscounts = Traces
+
+Node & Setting & State -> Tinged
+  Principal = Principal(Node & Setting & State)
+  Relabelled = Relabelled(Expr(Principal) & Node & Offered = List() & Setting & Title = Title(Word(Called)))
+    when Node = Called
+  Tinged = Principal when Node = (Node without Called)
+  Tinged = Principal when Node = Called & IsWritten(Expr(Principal) & Setting) = False
+  Tinged = Valued(Expr(Relabelled) & Kind(Principal) & Traces = (Traces(Principal) then Traces(Relabelled)))
+    when Node = Called & IsWritten(Expr(Principal) & Setting) = True
+
+Nodes & Setting & State & Title -> Sequenced
+  Sequenced
+    = Graded(Grade = 0 & Nodes & Setting & State)
+        then Graded(Grade = 1 & Nodes & Setting & State)
+        then Graded(Grade = 2 & Nodes & Setting & State)
+    when Title = (Text without ("Difference" | "Quotient" | "Remainder"))
+  Sequenced = Nodes when Title = ("Difference" | "Quotient" | "Remainder")
+
+Primeval = Valued
+Sequenced = List(Node)
+Tinged = Valued

@@ -1,0 +1,104 @@
+Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
+Asking & Glossary & Head & Inferred & IsListed & Kind & Root & Scope & Simple & Title & Wanted from kinds
+State & Uttered from decision
+
+Base = Valued
+
+Comparison & Setting & State -> Pronounced
+  IsAffirmed
+    = (IsLaw(Setting) = False
+         & Length(Sides(Comparison)) = 1
+         & Contains(Contained = Side(Node(Word = "True") & Operator = "=") & Sides(Comparison))
+             = True
+         & IsFactual(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)) = True)
+  Pronounced = Asking(Kind = Inferred(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
+    when IsAffirmed = True
+  Pronounced = Simple(Title = "Bool") when IsAffirmed = False
+
+Emptied & Glossary -> Vacant
+  Vacant = Built(Arguments = List() & Title = "List")
+    when IsListed(Glossary & Kind(Node = Asked(Nodes(Emptied) & Word(Emptied)))) = True
+      & Word(Emptied) = "List"
+  Vacant = Expr(
+    Operand = Call(
+      Arguments = List()
+      & Type = Plain(
+          Title = Cored(Title(Word(Emptied)))
+          & Types = List(Nodes(Emptied) & (Node -> Type = Shaped(Kind(Node))))
+        )
+    )
+    & Steps = List()
+  )
+    when IsListed(Glossary & Kind(Node = Asked(Nodes(Emptied) & Word(Emptied)))) = False
+      | Word(Emptied) != "List"
+
+Glossary & Node & Scope -> IsFactual
+  IsFactual
+    = (Head(Kind = Unlabelled) = ("False" | "True")
+         | Head(Kind = Root(Glossary & Kind = Unlabelled)) = "Bool")
+  Unlabelled = Inferred(Glossary & Node & Scope)
+
+IsAffirmed = Bool
+IsAsserting = Bool
+IsFactual = Bool
+
+Node & Setting & State -> Worthy
+  Christened = Christened(Node = Given(Called) & Setting & State & Wanted = Kind(Unlabelled))
+    when Node = Called
+  Supply = List(Together & (Node -> Valued = Principal(Node & Setting & State)))
+    when Node = Together
+  Unlabelled = Inferred(Glossary(Setting) & Node & Scope(State))
+  Worthy = Barren(Message = "`{Flat(Node)}` is not a value here" & Node)
+    when Node = (Change | Moment | Table)
+  Worthy = Computed(Arithmetic & Setting & State) when Node = Arithmetic
+  Worthy = Decided(Passage & Setting & State) when Node = Passage
+  Worthy = Factual(Node & Setting & State)
+    when Node = Together & IsAsserting(Nodes = Together & Setting & State) = True
+  Worthy = Factual(Node & Setting & State) when Node = Choice
+  Worthy = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "") & Kind = Unlabelled & Supply)
+    when Node = Together & IsAsserting(Nodes = Together & Setting & State) = False
+  Worthy = Hailed(Node & Nodes(Asked) & Setting & State & Title(Word(Asked))) when Node = Asked
+  Worthy = Lengthened(Nodes = Sequence & Setting & State & Wanted = Untold) when Node = Sequence
+  Worthy = Plainly(Expr = Vacant(Emptied & Glossary(Setting)) & Kind = Unlabelled)
+    when Node = Emptied
+  Worthy = Plainly(Expr = Worded(Title = "Unit") & Kind = Unlabelled)
+    when Node = Word & Word = "Nothing"
+  Worthy = Plainly(Expr(Operand(Decimal) & Steps = List()) & Kind = Unlabelled) when Node = Decimal
+  Worthy = Pouring(Kind = Unlabelled & Mould = "Html" & Pieces = Markup & Setting & State)
+    when Node = Markup
+  Worthy = Pouring(Kind = Unlabelled & Mould = "Json" & Pieces = Datum & Setting & State)
+    when Node = Datum
+  Worthy = Pouring(Kind = Unlabelled & Mould = "Text" & Pieces = Quoted & Setting & State)
+    when Node = Quoted
+  Worthy = Valued(Expr = Parted(Expr(Base) & Title = "{Which(Numbered)}") & Kind = Unlabelled & Traces(Base))
+    when Node = Numbered & Base(Numbered & Setting & State) = Base
+  Worthy = Valued(Expr(Christened) & Kind = Unlabelled & Traces(Christened)) when Node = Called
+  Worthy = Valued(Expr(Factual) & Kind = Pronounced(Comparison & Setting & State) & Traces(Factual))
+    when Node = Comparison & Factual(Node & Setting & State) = Factual
+  Worthy = Valued(Expr(Tallied) & Kind = Unlabelled & Traces(Tallied))
+    when Node = (Measure | Whole) & Tallied(Node & Setting) = Tallied
+  Worthy = Voicing(Node & Setting & State & Title = Title(Word))
+    when Node = Word & Word != "Nothing"
+
+Nodes & Setting & State -> IsAsserting
+  IsAsserting = (Length(
+     Filtered(
+       Nodes
+       & Test = (Node -> Bool = IsFactual(Glossary(Setting) & Node & Scope(State)) = False)
+     )
+   ) = 0)
+
+Numbered & Setting & State -> Base
+  Base = Barren(Message = "only a name is numbered" & Node = Numbered)
+    when Given(Numbered) = (Node without (Asked | Word))
+  Base = Barren(Message = "only a name is numbered" & Node = Numbered)
+    when Given(Numbered) = Asked & Length(Nodes(Asked)) != 1
+  Base = Plainly(Expr = Uttered(State & Title = Title(Word)) & Kind = Untold)
+    when Given(Numbered) = Word
+  Base = Principal(Node = Lone(Nodes(Asked)) & Setting & State)
+    when Given(Numbered) = Asked & Length(Nodes(Asked)) = 1
+
+Pronounced = Kind
+Vacant = Expr
+Worthy = Valued

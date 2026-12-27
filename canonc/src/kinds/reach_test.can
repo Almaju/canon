@@ -1,15 +1,14 @@
 Parsed & Source & Unread from written
 
-Reach -> Reckoned
-  Reckoned = "no" when Reach = Unreached
-  Reckoned = "{Far(Widened)}" when Reach = Widened
+Reach -> Spanned
+  Spanned = "no" when Reach = Unreached
+  Spanned = "{Far(Widened)}" when Reach = Widened
 
 Reached = Text
-Reckoned = Text
 
 Source -> Reached | Unread
   Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
-  Reached = Reckoned(
+  Reached = Spanned(
     Reach(
       Glossary
       & Kind = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "From"))
@@ -17,6 +16,8 @@ Source -> Reached | Unread
       & Wanted = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "Into"))
     )
   )
+
+Spanned = Text
 
 Reached(Source = "Age = Int\nFrom = Age\nInto = Int") = "1"
 Reached(Source = "From = (Int & Age)\nAge = Int\nInto = (T & T)") = "6"

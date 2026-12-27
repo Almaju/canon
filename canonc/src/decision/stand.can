@@ -1,0 +1,16 @@
+Cored & Parted & Worded from core
+Expr from canonc
+Form & Glossary & Kind & Root & Spelled & Title from kinds
+Head from written
+
+Glossary & Kind & Title -> Stand
+  Stand = Parted(Expr = Worded(Title = Nickname(Kind & Title)) & Title = Cored(Title = Title(Head(Kind))))
+    when Head(Kind) != "" & Form(Kind = Root(Glossary & Kind)) = "parts"
+  Stand = Worded(Title = Nickname(Kind & Title))
+    when Head(Kind) = "" | Form(Kind = Root(Glossary & Kind)) != "parts"
+
+Kind & Title -> Nickname
+  Nickname = "{Title}@{Spelled(Kind)}"
+
+Nickname = Title
+Stand = Expr

@@ -1,0 +1,35 @@
+Arguments & Word from canonc
+Bounded & Kind & Lent & Owner & Replied & Said & Scope & Simple & Title from kinds
+Message & Node & Nodes from written
+State & Uttered from decision
+
+Node & Setting & State & Title -> Voicing
+  Said = Said(Glossary(Setting) & Scope(State) & Title)
+  Voicing = Barren(Message = "`{Title}` is not known here: nothing the header names has one" & Node)
+    when Said = Loose & IsFree(State) = False
+  Voicing = Hailed(
+    Node
+    & Nodes = List(Owners(Replied) & (Owner -> Node = Node(Word = Owner)))
+    & Setting
+    & State
+    & Title
+  )
+    when Said = Replied
+  Voicing = Valued(
+    Expr = Built(Arguments = List() & Title = Cored(Title))
+    & Kind = Simple(Title)
+    & Traces = List()
+  )
+    when Said = Constant
+  Voicing = Valued(
+    Expr = Parted(Expr = Uttered(State & Title = Title(Owner(Lent))) & Title = Cored(Title))
+    & Kind(Lent)
+    & Traces = List()
+  )
+    when Said = Lent
+  Voicing = Valued(Expr = Uttered(State & Title) & Kind(Bounded) & Traces = List())
+    when Said = Bounded
+  Voicing = Valued(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Traces = List())
+    when Said = Loose & IsFree(State) = True
+
+Voicing = Valued

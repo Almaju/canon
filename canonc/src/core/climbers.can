@@ -1,4 +1,4 @@
-Form & Glossary & Head & IsPrimitive & IsStated & Kind & Kinds & Known & Root & Title & Wanted & Within from kinds
+Form & Glossary & Kind & Kinds & Root & Wanted & Within from kinds
 
 Aims = Kinds
 Climbers = Kinds
@@ -11,9 +11,7 @@ Glossary & Kind & Wanted -> Climbers
 
 Glossary & Kind & Wanted -> IsSettled
   IsSettled
-    = (Head(Kind) != ""
-         & (IsPrimitive(Title = Title(Head(Kind))) = True
-              | IsStated(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary))) = True)
+    = (IsEntitled(Glossary & Kind) = True
          & Length(
              Filtered(
                Aims(Glossary & Wanted)

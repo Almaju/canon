@@ -1,0 +1,63 @@
+Bindings & Fill & Fills & Fit & Fitted & Foremost & Glossary & Head & IsAny & Kind & Kinds & Offered & Sought & Spelled & Title & Wanted from kinds
+Fault & Message & Node from written
+
+Ahead = Kind
+Behind = Kind
+Doubtful = Traces
+Farness = Int
+
+Fills & Glossary & Later & Node & Offered & Sooner & Sought & Title -> Doubtful
+  Ahead = Foremost(Kinds = Skipped(Sought & Sooner - 1))
+  Behind = Foremost(Kinds = Skipped(Sought & Later - 1))
+  Doubtful = Doubtful(Fills & Glossary & Later & Node & Offered & Sooner = Sooner + 1 & Sought & Title)
+    when Later <= Length(Sought) & Sooner < Later & IsSwappable = False
+  Doubtful = Doubtful(Fills & Glossary & Later = Later + 1 & Node & Offered & Sooner = 1 & Sought & Title)
+    when Later <= Length(Sought) & Sooner >= Later
+  Doubtful = List(
+    Fault(
+      Message = "which is the `{Spelled(Kind = Ahead)}` and which is the `{Spelled(Kind = Behind)}` is not said: write `{Title}({
+        Spelled(Kind = Ahead)
+      } = … & {Spelled(Kind = Behind)} = …)`"
+      & Node
+    )
+  )
+    when Later <= Length(Sought) & Sooner < Later & IsSwappable = True
+  Doubtful = List() when Later > Length(Sought)
+  IsSwappable = IsSwappable(Fills & Glossary & Later & Offered & Sooner & Sought)
+
+Fills & Glossary & Later & Offered & Sooner & Sought -> IsSwappable
+  Ahead = Foremost(Kinds = Skipped(Sought & Sooner - 1))
+  Backman = Presented(Fills & Offered & Position = Later)
+  Behind = Foremost(Kinds = Skipped(Sought & Later - 1))
+  Foreman = Presented(Fills & Offered & Position = Sooner)
+  IsSwappable
+    = (Ahead != Behind
+         & IsLoosened(Kind = Ahead) = False
+         & IsLoosened(Kind = Behind) = False
+         & Farness(Glossary & Kind = Foreman & Wanted = Behind)
+             + Farness(Glossary & Kind = Backman & Wanted = Ahead)
+             = Farness(Glossary & Kind = Foreman & Wanted = Ahead)
+                  + Farness(Glossary & Kind = Backman & Wanted = Behind))
+
+Fills & Glossary & Node & Offered & Sought & Title -> Quandaries
+  Quandaries = Doubtful(Fills & Glossary & Later = 2 & Node & Offered & Sooner = 1 & Sought & Title)
+
+Fills & Offered & Position -> Presented
+  Presented = Foremost(Kinds = Skipped(Offered & Index(Fill) - 1)) when At(Fills & Position) = Fill
+  Presented = Untold when At(Fills & Position) = Nothing
+
+Glossary & Kind & Wanted -> Farness
+  Farness = 1000000000 when Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit
+  Farness = Far(Fitted) when Fit(Bindings = List() & Glossary & Kind & Wanted) = Fitted
+
+IsLoosened = Bool
+IsSwappable = Bool
+
+Kind -> IsLoosened
+  IsLoosened = (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = True)
+
+Later = Int
+Position = Int
+Presented = Kind
+Quandaries = Traces
+Sooner = Int

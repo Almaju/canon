@@ -1,0 +1,56 @@
+Arrow & Expr & Inputs & Operand & Parameters & Steps & Type & Types from canonc
+Cased & Casts & Decision & Entered & IsEntry & State from decision
+Entrances & Glossary & Inferred & Kind & Kinds & Parts & Scope & Simple from kinds
+Fault & Law & Laws & Node & Passage from written
+
+Decided = Valued
+
+Decision & Kind & Passage -> Incarnate
+  Incarnate = Valued(
+    Expr(
+      Operand(
+        Arrow = Arrow(
+          Body(Decision)
+          & Inputs = Intake(Kinds = Entrances(Passage))
+          & Parameters = List()
+          & Type = Resulting(Kinds = List(Answers(Passage) & (Node -> Kind = Kind(Node))))
+        )
+      )
+      & Steps = List()
+    )
+    & Kind
+    & Traces(Decision)
+  )
+
+Glossary & Laws & Passage -> Heeding | Fault
+  Heeding
+    = Cased(Glossary & Law & Passage) then Heeding(Glossary & Laws = Skipped(Laws & 1) & Passage)
+    when First(Laws) = Law
+  Heeding = List() when First(Laws) = Nothing
+
+Heeding = Casts
+Incarnate = Valued
+Intake = Types
+
+Kinds -> Intake
+  Intake = Factored(Kind(Parts = Kinds)) when Length(Kinds) != 0
+  Intake = List(Shaped(Kind = Nil)) when Length(Kinds) = 0
+
+Passage & Setting & State -> Decided
+  Decided = Barren(Fault) when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Fault
+  Decided = Incarnate(
+    Decision = Decision(
+      Casts = Heeding
+      & Setting = Setting(Setting & Goal = Quest(Passage))
+      & State = Entered(Passage & State)
+    )
+    & Kind = Inferred(Glossary(Setting) & Node = Passage & Scope(State))
+    & Passage
+  )
+    when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
+
+Passage -> Quest
+  Quest = Kind(Nil) then Simple(Title = "Text") when IsEntry(Passage) = True
+  Quest = List(Answers(Passage) & (Node -> Kind = Kind(Node))) when IsEntry(Passage) = False
+
+Quest = Kinds

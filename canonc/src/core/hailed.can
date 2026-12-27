@@ -1,0 +1,52 @@
+Arguments & Expr from canonc
+Calling & Chain & Foremost & Head & Inferences & Inferred & Kind & Kinds & Portion & Root & Scope & Title & Yield from kinds
+Node & Nodes from written
+Spelling & State from decision
+
+Bearer = Expr
+Carved = Valued
+Dialled = Valued
+Hailed = Valued
+IsVeiled = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> Dialled
+  Arguments = Expr(Supply) when Length(Nodes) != 0
+  Arguments = List(Worded(Title = "Unit")) when Length(Nodes) = 0
+  Dialled = Gleaned(Expr = Sending(Arguments & Title = Spelling(State & Title)) & Kind & Supply)
+  Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
+
+Kind & Node & Setting & State & Title -> Carved
+  Bearer = Expr(Principal) when IsVeiled = False
+  Bearer = Parted(Expr(Principal) & Title = Cored(Title = Title(Head(Kind = Through))))
+    when IsVeiled = True
+  Carved = Valued(Expr = Parted(Expr = Bearer & Title = Cored(Title)) & Kind & Traces(Principal))
+  Certain = Certain(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node & Scope(State)))
+  IsVeiled
+    = (Head(Kind = Through) != ""
+         & Head(Kind = Through) != Head(Kind = Certain)
+         & IsLaw(Setting) = False)
+  Principal = Principal(Node & Setting & State)
+  Through = Root(
+    Chain = Filtered(Chain(Glossary(Setting) & Kind = Certain) & Test = (Kind -> Bool = Head(Kind) != ""))
+  )
+
+Node & Nodes & Setting & State & Title -> Hailed
+  Hailed = Carved(Kind = Yield & Node = Lone(Nodes) & Setting & State & Title)
+    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0 & IsPortion = True
+  Hailed = Dialled(Kind = Yield & Node & Nodes & Setting & State & Title)
+    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) != 0
+  Hailed = Replying(Kind = Yield & Node & Nodes & Setting & State & Title)
+    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0 & IsPortion = False
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  IsPortion
+    = (Length(Nodes) = 1
+         & Length(
+             Portion(
+               Glossary(Setting)
+               & Kind = Certain(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)))
+               & Title
+             )
+           ) != 0)
+  Yield = Yield(Glossary(Setting) & Kinds(Inferences) & Scope(State) & Title)
+
+Through = Kind

@@ -7,26 +7,28 @@ Besides = Verdict
 Compared = Verdict
 Equated = List(Verdict)
 
+Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
+  Equated = List() when Operator = (Text without ("!=" | "="))
+  Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
+    when Operator = ("!=" | "=") & Head(Node = Object) = "False" & IsBool = True
+  Equated = List(Verdict(Glossary & Node = Subject & State))
+    when Operator = ("!=" | "=") & Head(Node = Object) = "True" & IsBool = True
+  Equated = Matched(Glossary & Kind & Object & State & Subject)
+    when Operator = ("!=" | "=")
+      & (IsBool = False | Head(Node = Object) = (Text without ("False" | "True")))
+  IsBool = (Head(Kind = Root(Glossary & Kind)) = "Bool")
+
 Glossary & Kind & Object & State & Subject -> Belonging
   Belonging = Faring
-    when Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Faring
+    when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Faring
   Belonging = Settled(IsTrue = (IsGone(Glossary & Kind & Node = Subject & State) = False))
-    when Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Nothing
-
-Glossary & Kind & Object & State & Subject -> Equated | Fault
-  Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
-    when Head(Node = Object) = "False" & IsBool = True
-  Equated = List(Verdict(Glossary & Node = Subject & State))
-    when Head(Node = Object) = "True" & IsBool = True
-  Equated = Matched(Glossary & Kind & Object & State & Subject)
-    when IsBool = False | Head(Node = Object) = (Text without ("False" | "True"))
-  IsBool = (Head(Kind = Root(Glossary & Kind)) = "Bool")
+    when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
 
 Glossary & Kind & Object & State & Subject -> Matched | Fault
   Fault = Fault(Message = "a `{Spelled(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
     when Object = (Node without (Change | Choice))
       & IsTyped(Node = Object & State) = True
-      & Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Nothing
+      & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
       & IsNever(Glossary & Kind & Object & State) = True
   Matched = List(
     Besides(
@@ -41,7 +43,7 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
   Matched = List()
     when Object = (Node without (Change | Choice))
       & IsTyped(Node = Object & State) = True
-      & Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Nothing
+      & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
       & IsNever(Glossary & Kind & Object & State) = False
   Matched = List()
     when Object = (Node without (Change | Choice)) & IsTyped(Node = Object & State) = False
@@ -50,7 +52,7 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
   Matched = List(Faring)
     when Object = (Node without (Change | Choice))
       & IsTyped(Node = Object & State) = True
-      & Faring(Glossary & Kind & Node = Subject & Sought = Kind(Node = Object) & State) = Faring
+      & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Faring
 
 Glossary & Kind & Object & State -> IsNever
   IsNever
@@ -88,6 +90,7 @@ Glossary & Object & Operator & State & Subject -> Sided | Fault
     Glossary
     & Kind = Inferred(Glossary & Node = Subject & Scope(State))
     & Object
+    & Operator
     & State
     & Subject
   )
@@ -95,7 +98,6 @@ Glossary & Object & Operator & State & Subject -> Sided | Fault
     when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Deeper
   Sided = Leaned(IsContrary = (Operator = "!=") & Verdict)
     when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
-      & Operator = ("!=" | "=")
       & First(Equated) = Verdict
   Sided = Weighed(
     Glossary
@@ -106,7 +108,7 @@ Glossary & Object & Operator & State & Subject -> Sided | Fault
     & Subject
   )
     when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
-      & (Operator = (Text without ("!=" | "=")) | First(Equated) = Nothing)
+      & First(Equated) = Nothing
 
 Glossary & Object & Prior & State & Subject -> Besides | Fault
   Besides = Flipped(Verdict = Compared(Glossary & Object & Operator = "=" & State & Subject))

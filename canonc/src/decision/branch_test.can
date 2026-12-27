@@ -54,7 +54,7 @@ Reported = Text
 
 Role -> Part
   Part = "acts" when Role = Deed
-  Part = "answers {Rank}" when Role = Rank
+  Part = "answers {Slot}" when Role = Slot
   Part = "names {Term}" when Role = Term
 
 Source -> Played | Unread

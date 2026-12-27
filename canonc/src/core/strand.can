@@ -1,0 +1,54 @@
+Arguments & Expr from canonc
+Foremost & Glossary & IsListed & Kind & Kinds & Listed from kinds
+
+Batch = Arguments
+
+Batch & Glossary & Skein & Strands -> Spun
+  Spun = Sealed(Batch & Skein) when First(Strands) = Nothing
+  Spun = Spun(
+    Batch = List()
+    & Glossary
+    & Skein = Spliced(Expr(Strand) & Skein = Sealed(Batch & Skein))
+    & Strands = Skipped(Strands & 1)
+  )
+    when First(Strands) = Strand & IsRope(Glossary & Strand) = True
+  Spun = Spun(Batch = (Batch then Expr(Strand)) & Glossary & Skein & Strands = Skipped(Strands & 1))
+    when First(Strands) = Strand & IsRope(Glossary & Strand) = False
+
+Batch & Skein -> Sealed
+  Sealed = List(Built(Arguments = Batch & Title = "List"))
+    when Length(Batch) != 0 & First(Skein) = Nothing
+  Sealed = List(Piped(Arguments = Batch & Expr & Title = "append"))
+    when Length(Batch) = 1 & First(Skein) = Expr
+  Sealed = List(Piped(Arguments = List(Built(Arguments = Batch & Title = "List")) & Expr & Title = "joined"))
+    when Length(Batch) > 1 & First(Skein) = Expr
+  Sealed = Skein when Length(Batch) = 0
+
+Expr & Skein -> Spliced
+  Spliced = List(Expr) when First(Skein) = Nothing
+  Spliced = List(Piped(Arguments = List(Expr) & Expr = Forerunner & Title = "joined"))
+    when First(Skein) = Forerunner
+
+Forerunner = Expr
+
+Glossary & Strand -> IsRope
+  IsRope = (IsLone(Strand) = False & IsListed(Glossary & Kind(Strand)) = True)
+
+Glossary & Strands -> Skein
+  Skein = Spun(Batch = List() & Glossary & Skein = List() & Strands)
+
+Glossary & Strands -> Threading
+  Threading = Kind(Strand)
+    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand) = True))) = Strand
+  Threading = Listed(Kind = Foremost(Kinds = Kind(Strands)))
+    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand) = True))) = Nothing
+
+IsLone = Bool
+IsRope = Bool
+Sealed = Skein
+Skein = List(Expr)
+Spliced = Skein
+Spun = Skein
+Strand = Expr & IsLone & Kind
+Strands = List(Strand)
+Threading = Kind

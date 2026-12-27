@@ -1,0 +1,131 @@
+Addend & Augend & Glossary & Head & Inferred & Kind & Label & Reckoned & Scope & Sized & Title from kinds
+Arguments & Expr from canonc
+Arithmetic & Fault & Message & Node & Operator from written
+Mismatch & State from decision
+
+Addition = Valued
+
+Arithmetic & Glossary & Scope -> Miscount | Nothing
+  Miscount = Fault(Message = "a `{Multiplicand}` times a `{Multiplier}` is not counted" & Node = Arithmetic)
+    when Operator(Arithmetic) = "*"
+      & Multiplicand = (Text without ("" | "Share"))
+      & Multiplier = (Text without ("" | "Share"))
+  Miscount = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
+    when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier = "Share"
+  Miscount = Mismatch(
+    Glossary
+    & Label = "`{Operator(Arithmetic)}`"
+    & Left(Arithmetic)
+    & Right(Arithmetic)
+    & Scope
+  )
+    when Operator(Arithmetic) = (Text without "*")
+  Multiplicand = Gauging(Glossary & Node = Left(Arithmetic) & Scope)
+  Multiplier = Gauging(Glossary & Node = Right(Arithmetic) & Scope)
+  Nothing
+    when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier = (Text without ("" | "Share"))
+  Nothing
+    when Operator(Arithmetic) = "*" & Multiplicand = (Text without ("" | "Share")) & Multiplier = "Share"
+  Nothing when Operator(Arithmetic) = "*" & (Multiplicand = "" | Multiplier = "")
+
+Arithmetic & Kind & Setting & State -> Addition
+  Addition = Metred(
+    Expr = Piped(
+      Arguments = List(Expr(Secondary))
+      & Expr(Primary)
+      & Title = Reckoner(Operator(Arithmetic))
+    )
+    & Kind
+    & Node = Arithmetic
+    & Setting
+    & Traces = (Traces(Primary) then Traces(Secondary))
+  )
+  Primary = Principal(Node = Left(Arithmetic) & Setting & State)
+  Secondary = Principal(Node = Right(Arithmetic) & Setting & State)
+
+Arithmetic & Setting & State -> Computed
+  Computed = Addition(Arithmetic & Kind & Setting & State)
+    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing & IsPortion = False
+  Computed = Barren(Fault = Miscount)
+    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Miscount
+  Computed = Portioned(
+    Entirety = Left(Arithmetic)
+    & Fraction = Right(Arithmetic)
+    & Kind
+    & Node = Arithmetic
+    & Setting
+    & State
+  )
+    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
+      & IsPortion = True
+      & Multiplicand = (Text without "Share")
+  Computed = Portioned(
+    Entirety = Right(Arithmetic)
+    & Fraction = Left(Arithmetic)
+    & Kind
+    & Node = Arithmetic
+    & Setting
+    & State
+  )
+    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
+      & IsPortion = True
+      & Multiplicand = "Share"
+  IsPortion = (Operator(Arithmetic) = "*" & Multiplicand != "" & Multiplier != "")
+  Kind = Reckoned(
+    Addend = Inferred(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
+    & Augend = Inferred(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
+    & Glossary(Setting)
+    & Operator(Arithmetic)
+  )
+  Multiplicand = Gauging(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
+  Multiplier = Gauging(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
+
+Computed = Valued
+Entirety = Node
+
+Entirety & Fraction & Kind & Node & Setting & State -> Portioned
+  Percentage = Principal(Node = Fraction & Setting & State)
+  Portioned = Valued(
+    Expr(Relabelled)
+    & Kind
+    & Traces = (Traces(Principal) then Traces(Remained) then Traces(Percentage) then Traces(Relabelled))
+  )
+  Principal = Principal(Node = Entirety & Setting & State)
+  Relabelled = Relabelled(
+    Expr = Piped(Arguments = List(Expr(Percentage)) & Expr(Remained) & Title = "Portion")
+    & Node
+    & Offered = List()
+    & Setting
+    & Title = Title(Head(Kind))
+  )
+  Remained = Relabelled(Expr(Principal) & Node & Offered = List() & Setting & Title = "Int")
+
+Expr & Kind & Node & Setting & Traces -> Metred
+  Gauge = Head(Kind = Sized(Glossary(Setting) & Kind))
+  Metred = Valued(Expr & Kind & Traces) when Gauge = "" | Head(Kind) != Gauge
+  Metred = Valued(Expr(Relabelled) & Kind & Traces = (Traces then Traces(Relabelled)))
+    when Gauge = (Text without "") & Head(Kind) = Gauge
+  Relabelled = Relabelled(Expr & Node & Offered = List() & Setting & Title = Title(Gauge))
+
+Fraction = Node
+Gauge = Text
+Gauging = Text
+
+Glossary & Node & Scope -> Gauging
+  Gauging = Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope)))
+
+IsPortion = Bool
+Metred = Valued
+Miscount = Fault
+Multiplicand = Text
+Multiplier = Text
+
+Operator -> Reckoner
+  Reckoner = "difference" when Operator = "-"
+  Reckoner = "product" when Operator = "*"
+  Reckoner = "sum" when Operator = (Text without ("*" | "-"))
+
+Percentage = Valued
+Portioned = Valued
+Reckoner = Text
+Remained = Coerced

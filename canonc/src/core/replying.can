@@ -1,0 +1,52 @@
+Arguments from canonc
+Foremost & Glossary & Inferences & IsAlready & IsListed & Kind & Kinds & Scope & Taker & Takers & Title & Wanted from kinds
+Node & Nodes from written
+State from decision
+
+Appointed = Valued
+Garnered = Valued
+
+Glossary & Kind & Valued -> Garnered
+  Garnered = Valued(
+    Expr = Piped(Arguments = List() & Expr(Valued) & Title = "Gathered")
+    & Kind
+    & Traces(Valued)
+  )
+    when IsListed(Glossary & Kind) = False
+  Garnered = Valued(Expr(Valued) & Kind & Traces(Valued)) when IsListed(Glossary & Kind) = True
+
+IsStamped = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> Appointed
+  Appointed = Enlisted(Kind & Node & Nodes & Setting & State & Taker & Title)
+    when IsStamped = False & Takers = Taker
+  Appointed = Unenlisted(Kind & Node & Nodes & Setting & State & Title)
+    when IsStamped = False & Takers = Nobody
+  Appointed = Valued(Expr = Parted(Expr(Principal) & Title = Cored(Title)) & Kind & Traces(Principal))
+    when IsStamped = True
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  IsStamped
+    = (IsLaw(Setting) = False & IsAlready(Glossary(Setting) & Kinds(Inferences) & Title) = True)
+  Principal = Principal(Node = Lone(Nodes) & Setting & State)
+  Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title)
+
+Kind & Node & Nodes & Setting & State & Title -> Replying
+  Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
+  Overweight = List() when Title != "Int" | Length(Nodes) != 1
+  Overweight = Overweight(
+    Metered = Metered(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Wanted = Kind)
+    & Node
+  )
+    when Title = "Int" & Length(Nodes) = 1
+  Replying = Valued(Expr(Resolved) & Kind(Resolved) & Traces = (Overweight then Traces(Resolved)))
+  Resolved = Resolved(Kind & Node & Nodes & Setting & State & Title)
+
+Kind & Node & Nodes & Setting & State & Title -> Resolved
+  Resolved = Appointed(Kind & Node & Nodes & Setting & State & Title)
+    when Title = "List" & Funnelled(Nodes & Setting & State) = Nothing
+  Resolved = Appointed(Kind & Node & Nodes & Setting & State & Title) when Title != "List"
+  Resolved = Garnered(Glossary(Setting) & Kind & Valued = Funnelled)
+    when Title = "List" & Funnelled(Nodes & Setting & State) = Funnelled
+
+Replying = Valued
+Resolved = Valued

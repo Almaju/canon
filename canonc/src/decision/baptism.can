@@ -1,0 +1,228 @@
+Arm & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
+Built & Coerced & Cored & Crafted & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Uplifted & Valued & Worded from core
+Fault & Head & Message & Node & Word from written
+Foremost & Glossary & Kind & Kinds & Root & Simple & Spelled & Title & Wanted from kinds
+
+Baptism = Decision
+Bystanders = Casts
+
+Bystanders & Errands & Heard & Mine & Setting & State & Title & Untried -> Hearing | Fault
+  Hearing = Chased(Casts = (Mine then Bystanders) & Errands & Setting & State & Title = Awaited)
+    when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Awaited
+  Hearing = Cleft(Casts = (Mine then Bystanders) & Setting & State & Verdict(Reach))
+    when First(Untried) = Cased & Verdict(Reach) = (Verdict without (No | Yes))
+  Hearing = Granting(Errands & Heard & Bystanders & Setting & State & Title)
+    when First(Untried) = Nothing
+  Hearing = Hearing(
+    Errands
+    & Heard
+    & Mine
+    & Bystanders
+    & Setting
+    & State
+    & Title
+    & Untried = Skipped(Untried & 1)
+  )
+    when First(Untried) = Cased & Verdict(Reach) = No
+  Hearing = Hearing(
+    Errands
+    & Heard = (Heard then Cased)
+    & Mine
+    & Bystanders
+    & Setting
+    & State
+    & Title
+    & Untried = Skipped(Untried & 1)
+  )
+    when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Nothing
+  Reach = SoFar(Casts = Bystanders & Glossary(Setting) & Law(Cased) & State)
+    when First(Untried) = Cased
+
+Bystanders & Errands & Heard & Setting & State & Title -> Granting | Fault
+  Fault = Fault(Message = "nothing says what `{Title}` is{Whence(State)}" & Node = Word(Title))
+    when Purport(Heard) = Nothing
+  Granting = Chased(Casts = (Heard then Bystanders) & Errands & Setting & State & Title = Awaited)
+    when Purport(Heard) = Purport
+      & Awaited(Casts = Bystanders & Glossary(Setting) & Node = Purport & State) = Awaited
+  Granting = Granted(Heard & Bystanders & Setting & State & Title & Node = Purport)
+    when Purport(Heard) = Purport
+      & Awaited(Casts = Bystanders & Glossary(Setting) & Node = Purport & State) = Nothing
+
+Bystanders & Heard & Node & Setting & State & Title -> Granted
+  Furnished = Furnished(Node & Setting & State & Title)
+  Granted = Placing(
+    Placed = Placed(Node & Setting & Title & Valued = Furnished)
+    & Bystanders
+    & Setting
+    & State
+    & Traces = (Traces(Furnished) then Misgivings)
+  )
+    when IsPouring = False
+  Granted = Tracked(
+    Decision = Decision(
+      Casts = Bystanders
+      & Setting
+      & State = Noted(Reading(Expr(Furnished) & Kind(Furnished) & Title) & State)
+    )
+    & Traces = (Traces(Furnished) then Misgivings)
+  )
+    when IsPouring = True
+  IsPouring
+    = (Length(Heard) = 1
+         & IsLaw(Setting) = False
+         & IsUnfolding(Glossary(Setting) & Node & State) = True)
+  Misgivings = Misgivings(Heard & Kind(Furnished) & Node & Setting & Title)
+
+Bystanders & Placed & Setting & State & Traces -> Placing
+  Inside = Decision(Casts = Bystanders & Setting & State = Noted(Reading(Placed) & State))
+  Placing = Decision(
+    Body = List(
+      Built(
+        Expr(Placed)
+        & Step(
+            Match = List(
+              Arm(
+                Body(Inside)
+                & Patterns = List(Pattern(Variant = Type(Placed)))
+                & Returned = Resulting(Kinds = Goal(Setting))
+              )
+            )
+          )
+      )
+    )
+    & Traces = (Traces then Traces(Placed) then Traces(Inside))
+  )
+
+Casts & Errands & Setting & State & Title -> Chased | Fault
+  Chased = Hearing(
+    Heard = List()
+    & Errands = (Errands then Title)
+    & Mine = Sharing(Casts & Title)
+    & Bystanders = Bystanders(Casts & Title)
+    & Setting
+    & State
+    & Title
+    & Untried = Sharing(Casts & Title)
+  )
+    when Contains(Contained = Title & Errands) = False
+  Fault = Fault(Message = "what `{Title}` stands for needs `{Title}` itself" & Node = Word(Title))
+    when Contains(Contained = Title & Errands) = True
+
+Casts & Setting & State & Title -> Baptism | Fault
+  Baptism = Chased(Casts & Errands = List() & Setting & State & Title)
+
+Casts & Title -> Bystanders
+  Bystanders = Filtered(Casts & Test = (Cased -> Bool = Role(Cased) != Term(Title)))
+
+Chased = Decision
+
+Decision & Traces -> Tracked
+  Tracked = Decision(Body(Decision) & Traces = (Traces then Traces(Decision)))
+
+Errands = List(Title)
+Furnished = Valued
+
+Glossary & Kind -> Lifted
+  Lifted = Foremost(Kinds = Opted) when Opted(Glossary & Kind) = Opted
+  Lifted = Kind when Opted(Glossary & Kind) = Nothing
+
+Granted = Decision
+Granting = Decision
+Heard = Casts
+
+Heard & Kind & Node & Setting & Title -> Misgivings
+  Misgivings = Misnamed(Kind & Node & Setting & Title) then Twice(Heard & Title)
+
+Heard & Title -> Twice
+  Twice = List() when At(Heard & 2) = Nothing
+  Twice = List(Fault(Message = "`{Title}` already stands for something" & Node = Fact(Law(Cased))))
+    when At(Heard & 2) = Cased
+
+Heard -> Purport | Nothing
+  Purport = Node when First(Heard) = Cased & Meaning(Law(Cased)) = Node
+
+Hearing = Decision
+Housed = Placed
+Inside = Decision
+IsMisnamed = Bool
+IsPouring = Bool
+
+Kind & Node & Setting & Title -> Misnamed
+  Misnamed = List(
+    Fault(
+      Message = "`{Title}` is already a type, a `{
+        Spelled(Kind = Root(Glossary(Setting) & Kind = Simple(Title)))
+      }`, and this is a `{Spelled(Kind)}`: give this value another name"
+      & Node
+    )
+  )
+    when IsMisnamed(Kind & Setting & Title) = True
+  Misnamed = List() when IsMisnamed(Kind & Setting & Title) = False
+
+Kind & Setting & Title -> IsMisnamed
+  IsMisnamed
+    = (IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+         & IsVague(Kind) = False
+         & IsLaw(Setting) = False
+         & Suiting(Glossary(Setting) & Kind & Wanted = Simple(Title)) = "none"
+         & Suiting(
+             Glossary(Setting)
+             & Kind = Lifted(Glossary(Setting) & Kind)
+             & Wanted = Simple(Title)
+           ) = "none")
+
+Lifted = Kind
+Mine = Casts
+Misgivings = Traces
+Misnamed = Traces
+Native = Kind
+
+Node & Setting & State & Title -> Furnished
+  Furnished = Valued(Expr(Crafted) & Kind = Simple(Title) & Traces(Crafted))
+    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+      & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted
+  Furnished = Valued(Node & Setting & State)
+    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
+  Furnished = Valued(Node & Setting & State)
+    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+      & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing
+
+Node & Setting & Title & Valued -> Housed
+  Coerced = Coerced(Expr(Valued) & Kind(Valued) & Node & Setting & Wanted = Native)
+  Housed = Placed(
+    Expr(Coerced)
+    & Reading(Expr = Worded(Title = Cored(Title)) & Kind = Native & Title)
+    & Traces = (Overweight(Metered = Metered(Glossary(Setting) & Kind(Valued) & Wanted = Native) & Node)
+         then Traces(Coerced))
+    & Type = Shaped(Kind = Native)
+  )
+  Native = Kind(Valued) when Head(Kind(Valued)) = Text(Title)
+  Native = Simple(Title) when Head(Kind(Valued)) != Text(Title)
+
+Node & Setting & Title & Valued -> Placed
+  Placed = Housed(Node & Setting & Title & Valued)
+    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+  Placed = Sheltered(
+    Node
+    & Setting
+    & Title
+    & Valued = Uplifted(Glossary(Setting) & Valued = Valued(Expr(Valued) & Kind(Valued) & Traces = List()))
+  )
+    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
+
+Node & Setting & Title & Valued -> Sheltered
+  Nickname = Nickname(Kind(Valued) & Title)
+  Relabelled = Relabelled(Expr(Valued) & Node & Offered = List() & Setting & Title = Nickname)
+  Sheltered = Placed(
+    Expr(Relabelled)
+    & Reading(Expr = Worded(Title = Cored(Title = Nickname)) & Kind(Valued) & Title)
+    & Traces = (Traces(Valued) then Shelved(Kind(Valued) & Title) then Traces(Relabelled))
+    & Type = Plain(Title = Cored(Title = Nickname) & Types = List())
+  )
+
+Placed = Expr & Reading & Traces & Type
+Placing = Decision
+Purport = Node
+Sheltered = Placed
+Tracked = Decision
+Twice = Traces

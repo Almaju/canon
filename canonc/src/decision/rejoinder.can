@@ -1,0 +1,211 @@
+Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Goal & Metered & Overweight & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Valued & Which & Worded from core
+Applied & Cases & Chain & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Simple & Spelled & Title & Wanted from kinds
+Arguments & Body & Expr from canonc
+Fault & Head & IsAny & Law & Message & Node from written
+
+Akin = Int
+
+Climbers & Expr & Node & Setting & Slot & Wanted -> Hoisted
+  Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
+    when Slot != 1
+  Coerced = Coerced(Expr = Raised(Expr) & Traces = List()) when Slot = 1
+  Hoisted = Coerced(Expr(Coerced) & Traces = (List(Trace(Escaping = Climbers)) then Traces(Coerced)))
+
+Coerced & Setting & Which -> Ensconced
+  Ensconced = Coerced(
+    Expr = Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which)
+    & Traces(Coerced)
+  )
+
+Coerced & Setting -> Reset
+  Reset = Coerced(Expr = Retyped(Expr(Coerced) & Type = Resulting(Kinds = Goal(Setting))) & Traces(Coerced))
+
+Demanded & Provided & Setting -> IsStraddling
+  IsStraddling
+    = (IsCase(Kind & Setting & Wanted = Pursued) = True
+         | IsStraddling(
+             Demanded = Skipped(Demanded & 1)
+             & Provided = Skipped(Provided & 1)
+             & Setting
+           ) = True)
+    when First(Provided) = Kind & First(Demanded) = Pursued
+  IsStraddling = False when First(Provided) = Nothing | First(Demanded) = Nothing
+
+Ensconced = Coerced
+Entitled = Coerced
+Expected = Valued
+
+Expr & Kind & Node & Setting & Slot & Wanted -> Lofted
+  Climbers = Climbers(Glossary(Setting) & Kind & Wanted)
+  Lofted = Coerced(Expr & Kind & Node & Setting & Wanted) when Length(Climbers) = 0 & Slot != 1
+  Lofted = Coerced(Expr & Traces = List())
+    when Length(Climbers) != 0 & IsSeveral(Glossary(Setting) & Kind = Wanted) = True
+  Lofted = Entitled(Expr & Kind & Node & Setting & Wanted) when Length(Climbers) = 0 & Slot = 1
+  Lofted = Hoisted(Climbers & Expr & Node & Slot & Setting & Wanted)
+    when Length(Climbers) != 0 & IsSeveral(Glossary(Setting) & Kind = Wanted) = False
+
+Expr & Kind & Node & Setting & Slot & Wanted -> Yielded
+  Yielded = Coerced(Expr & Traces = List())
+    when Slot = 1
+      & Length(Goal(Setting)) > 1
+      & IsLawful(Kind & Setting) = False
+      & IsPassed(Kind & Setting) = True
+  Yielded = Ensconced(Coerced = Lofted(Expr & Kind & Node & Slot & Setting & Wanted) & Setting & Which = Slot)
+    when Slot != 1
+  Yielded = Ensconced(Coerced(Expr & Kind & Node & Setting & Wanted) & Setting & Which = 1)
+    when Slot = 1
+      & Length(Goal(Setting)) > 1
+      & IsLawful(Kind & Setting) = False
+      & IsPassed(Kind & Setting) = False
+  Yielded = Reset(Coerced = Lofted(Expr & Kind & Node & Slot & Setting & Wanted) & Setting)
+    when Slot = 1 & Length(Goal(Setting)) <= 1
+  Yielded = Sidled(Expr & Kind & Node & Setting)
+    when Slot = 1 & Length(Goal(Setting)) > 1 & IsLawful(Kind & Setting) = True
+
+Expr & Kind & Node & Setting & Wanted -> Entitled
+  Entitled = Coerced(Expr & Kind & Node & Setting & Wanted)
+    when IsProperty(Setting) = False & IsNative(Glossary(Setting) & Kind & Wanted) = False
+  Entitled = Coerced(Expr & Traces = List())
+    when IsProperty(Setting) = True | IsNative(Glossary(Setting) & Kind & Wanted) = True
+
+Expr & Kind & Node & Setting -> Sidled
+  Flank = Flank(Kind & Setting)
+  Sidled = Ensconced(
+    Coerced = Entitled(
+      Expr
+      & Kind
+      & Node
+      & Setting
+      & Wanted = Foremost(Kinds = Skipped(Goal(Setting) & Flank - 1))
+    )
+    & Setting
+    & Which = Flank
+  )
+
+Firm = Int
+Firmness = Int
+Flank = Int
+
+Glossary & Kind & Kinds -> Firmness
+  Firmness = 0 when First(Kinds) = Nothing
+  Firmness = 1 when First(Kinds) = Pursued & IsFirm(Glossary & Kind & Wanted = Pursued) = True
+  Firmness = Farther(Bourn = Firmness(Glossary & Kind & Kinds = Skipped(Kinds & 1)))
+    when First(Kinds) = Pursued & IsFirm(Glossary & Kind & Wanted = Pursued) = False
+
+Glossary & Kind & Wanted -> IsFirm
+  IsFirm
+    = (IsAny(Title = Title(Head(Kind = Wanted))) = False
+         & Suiting(Glossary & Kind & Wanted) = "outright")
+
+Glossary & Kind & Wanted -> IsNative
+  IsNative
+    = (Kind != Nil | IsSeveral(Glossary & Kind = Wanted) = False)
+        & (Head(Kind) = ""
+             | Contains(Contained = Head(Kind) & Head(Chain(Glossary & Kind = Wanted))) = True)
+
+Hoisted = Coerced
+IsElsewhere = Bool
+IsFirm = Bool
+IsFitting = Bool
+IsLawful = Bool
+IsNative = Bool
+IsPassed = Bool
+IsStraddling = Bool
+
+Kind & Kinds -> Standpoint
+  Standpoint = 0 when Contains(Contained = Kind & Kinds) = False
+  Standpoint = Length(Kinds)
+    when Contains(Contained = Kind & Kinds) = True
+      & Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1)) = False
+  Standpoint = Standpoint(Kind & Kinds = Taken(Kinds & Length(Kinds) - 1))
+    when Contains(Contained = Kind & Kinds) = True
+      & Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1)) = True
+
+Kind & Node & Setting & Slot & Wanted -> Reproach
+  Reproach
+    = Discords(Kind & Node & Setting & Wanted)
+        then Overweight(Metered = Metered(Glossary(Setting) & Kind & Wanted) & Node)
+        then Misplaced(Kind & Node & Slot & Setting)
+
+Kind & Node & Setting & Slot -> Misplaced
+  IsElsewhere
+    = (Slot = 1
+         & IsLaw(Setting) = False
+         & Contains(Contained = Kind & Kinds = Skipped(Goal(Setting) & 1)) = True
+         & Suiting(Glossary(Setting) & Kind & Wanted = Foremost(Kinds = Goal(Setting))) = "none")
+  Misplaced = List() when IsElsewhere = False
+  Misplaced = List(Fault(Message = "this answer is another: say it as `{Spelled(Kind)} when …`" & Node))
+    when IsElsewhere = True
+
+Kind & Setting -> Flank
+  Akin = Bourn(Glossary(Setting) & Kind & Kinds = Goal(Setting))
+  Firm = Firmness(Glossary(Setting) & Kind & Kinds = Goal(Setting))
+  Flank = 1 when Rightful = 0 & Firm = 0 & (IsFitting = True | Akin = 0)
+  Flank = Akin when Rightful = 0 & Firm = 0 & IsFitting = False & Akin != 0
+  Flank = Firm when Rightful = 0 & Firm != 0
+  Flank = Rightful when Rightful != 0
+  IsFitting = (Suiting(Glossary(Setting) & Kind & Wanted = Foremost(Kinds = Goal(Setting))) != "none")
+  Rightful = Standpoint(Kind & Kinds = Goal(Setting))
+
+Kind & Setting -> IsLawful
+  IsLawful = (IsLaw(Setting) = True & IsSeveral(Glossary(Setting) & Kind) = False & Kind != Nil)
+
+Kind & Setting -> IsPassed
+  IsPassed
+    = (Agreeing(Demanded = Goal(Setting) & Glossary(Setting) & Provided = Opted) = True
+         & IsStraddling(Demanded = Goal(Setting) & Provided = Opted & Setting) = False)
+    when Opted(Glossary(Setting) & Kind) = Opted
+  IsPassed = False when Opted(Glossary(Setting) & Kind) = Nothing
+
+Law & Setting & Slot & State -> Rejoinder
+  Rejoinder = Decision(
+    Body = List(Expr(Yielded))
+    & Traces = (Traces(Retort)
+         then Reproach(Kind(Retort) & Node = Spot(Law) & Slot & Setting & Wanted)
+         then Traces(Yielded))
+  )
+  Retort = Retort(Law & Setting & State & Wanted)
+  Wanted = Foremost(Kinds = Skipped(Goal(Setting) & Slot - 1))
+  Yielded = Yielded(Expr(Retort) & Kind(Retort) & Node = Spot(Law) & Slot & Setting & Wanted)
+
+Law & Setting & State & Wanted -> Retort
+  Retort = Expected(Node & Setting & State & Wanted) when Meaning(Law) = Node
+  Retort = Repeated(State & Title = Title(Head(Node = Fact(Law))))
+    when Meaning(Law) = Nothing & Kind(Wanted) != Nil
+  Retort = Valued(Expr = Worded(Title = "Unit") & Kind = Nil & Traces = List())
+    when Meaning(Law) = Nothing & Kind(Wanted) = Nil
+
+Law -> Spot
+  Spot = Fact(Law) when Meaning(Law) = Nothing
+  Spot = Node when Meaning(Law) = Node
+
+Lofted = Coerced
+Misplaced = Traces
+
+Node & Setting & State & Wanted -> Expected
+  Expected = Destined(Node & Setting & State & Wanted)
+    when Crafted(Node & Setting & State & Wanted) = Nothing
+  Expected = Valued(Expr(Crafted) & Kind(Wanted) & Traces(Crafted))
+    when Crafted(Node & Setting & State & Wanted) = Crafted
+
+Rejoinder = Decision
+Repeated = Valued
+Reproach = Traces
+Reset = Coerced
+Retort = Valued
+Rightful = Int
+Sidled = Coerced
+Spot = Node
+Standpoint = Int
+
+State & Title -> Repeated
+  Repeated = Valued(
+    Expr = Built(Arguments = List() & Title = Cored(Title))
+    & Kind = Simple(Title)
+    & Traces = List()
+  )
+    when Reading(State & Title) = Nothing
+  Repeated = Valued(Expr(Reading) & Kind(Reading) & Traces = List())
+    when Reading(State & Title) = Reading
+
+Yielded = Coerced

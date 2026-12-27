@@ -1,0 +1,83 @@
+Asking & Entrances & Glossary & Head & Kind & Kinds & Known & Pass & Passes & Spelled & Title from kinds
+Declared & Headline & Joint & Mark & Node & Texts from written
+
+Appending = Headings
+Givers = Text
+
+Glossary & Headings & Title -> Hinting
+  Hinting = ""
+    when Length(Headings) = 0
+      & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+      & Kind(Node(Declared)) = Nil
+  Hinting = "" when Length(Headings) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Nothing
+  Hinting = ": a `{Title}` is a `{Spelled(Kind(Node(Declared)))}`"
+    when Length(Headings) = 0
+      & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+      & Kind(Node(Declared)) != Nil
+  Hinting = ": there is `{Joint(Mark = "` and `" & Texts = Taken(Headings & 4))}`"
+    when Length(Headings) != 0
+
+Glossary & Kind & Title -> Takings
+  Takings = Leaves(
+    Passes = Filtered(
+      Passes(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary)))
+      & Test = (Pass -> Bool = Contains(Contained = Head(Title) & Head(Entrances(Passage(Pass)))) = True)
+    )
+  )
+    when Head(Kind) != ""
+  Takings = List() when Head(Kind) = ""
+
+Glossary & Kinds & Title -> Givers
+  Givers = ": `{Head(Kind)}` is not given, the header of this passage names it after `!`"
+    when First(Outsiders) = Kind
+  Givers = Hinting(Glossary & Headings & Title) when First(Outsiders) = Nothing
+  Headings = Headings(Glossary & Kinds & Title)
+  Outsiders = Outsiders(Kinds & Passes(Known(Title & Vocabulary(Glossary))))
+
+Glossary & Kinds & Title -> Headings
+  Headings = Folded(
+    (Leaves(Passes(Known(Title & Vocabulary(Glossary))))
+       then Folded(
+              Kinds
+              & Takings = List(Text)()
+              & (Kind & Takings -> Takings
+                  = Takings then Takings(Glossary & Kind = Asking(Kind) & Title)
+                )
+            ))
+    & Headings = List(Text)()
+    & (Headings & Text -> Headings = Appending(Headings & Text))
+  )
+
+Headings = List(Text)
+
+Headings & Text -> Appending
+  Appending = Headings then Text when At(Headings & Length(Headings)) = Nothing
+  Appending = Headings then Text when At(Headings & Length(Headings)) = Trailing & Trailing != Text
+  Appending = Headings when At(Headings & Length(Headings)) = Trailing & Trailing = Text
+
+Hinting = Text
+
+Kinds & Passes -> Outsiders
+  Outsiders = Filtered(
+    Kinds
+    & Test = (Kind -> Bool
+        = (Head(Kind) != ""
+             & Length(
+                 Filtered(
+                   Passes
+                   & Test = (Pass -> Bool
+                       = (Contains(Contained = Head(Kind) & Head(World(Passage(Pass)))) = True)
+                     )
+                 )
+               ) != 0)
+      )
+  )
+
+Leaves = Headings
+Outsiders = List(Kind)
+
+Passes -> Leaves
+  Leaves = List(Passes & (Pass -> Text = Headline(Passage(Pass))))
+
+Takings = Headings
+Trailing = Text

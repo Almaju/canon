@@ -1,11 +1,17 @@
-Arguments & Arms & Call & Expr & Field & Match & Number & Operand & Step & Steps & Types & Word from canonc
+Arguments & Arms & Arrow & Call & Expr & Field & Match & Named & Number & Operand & Quoted & Step & Steps & Types & Word from canonc
 Title from kinds
 
 Arguments & Expr & Title -> Piped
-  Piped = Built(Expr & Step = Call(Arguments & Type = Plain(Title & Types = List())))
+  Piped = Built(Expr & Step = Call(Arguments = Fanned(Arguments) & Type = Plain(Title & Types = List())))
 
 Arguments & Title -> Built
-  Built = Expr(Operand = Call(Arguments & Type = Plain(Title & Types = List())) & Steps = List())
+  Built = Expr(
+    Operand = Call(Arguments = Fanned(Arguments) & Type = Plain(Title & Types = List()))
+    & Steps = List()
+  )
+
+Arguments -> Fanned
+  Fanned = Folded(Arguments & Fanned = List(Expr)() & (Expr & Fanned -> Fanned = Fanned then Prongs(Expr)))
 
 Arms & Expr -> Told
   Told = Built(Expr & Step(Match = Arms))
@@ -19,8 +25,17 @@ Expr & Step -> Built
 Expr & Title -> Parted
   Parted = Built(Expr & Step(Field = Title))
 
+Expr -> Prongs
+  Prongs = Arguments(Call)
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) = ""
+  Prongs = List(Expr) when Length(Steps(Expr)) != 0
+  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without Call)
+  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) != ""
+
 Expr -> Raised
   Raised = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step(Try)))
+
+Fanned = Arguments
 
 Number -> Counted
   Counted = Expr(Operand = Number & Steps = List()) when Number >= 0
@@ -40,6 +55,7 @@ Number -> Counted
 
 Parted = Expr
 Piped = Expr
+Prongs = Arguments
 Raised = Expr
 
 Title -> Worded

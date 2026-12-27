@@ -1,0 +1,5 @@
+Int -> Total
+  Left = Right + 1
+  Right = Left + 1
+  Total = Left
+Total = Int

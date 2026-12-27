@@ -3,6 +3,7 @@ Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & E
 
 Bearing = Verdict
 Bounding = Verdict
+Echoed = Wordings
 Figured = Kind
 
 Glossary & Kind & Object & Operator & State & Subject -> Weighed | Fault
@@ -89,16 +90,11 @@ Label = Text
 Mismatch = Fault
 
 Node & State & Text -> Recited
-  Recited = No
-    when Wording(Node & State) = Wording & IsOne(Wording) = False & IsSaid(Text & Wording) = True
-  Recited = Reciting(Node)
-    when Wording(Node & State) = Wording & IsOne(Wording) = False & IsSaid(Text & Wording) = False
-  Recited = Reciting(Node) when Wording(Node & State) = Nothing
-  Recited = Settled(IsTrue = IsSaid(Text & Wording))
-    when Wording(Node & State) = Wording & IsOne(Wording) = True
-
-Node & State -> Wording | Nothing
-  Wording = First(Filtered(Wordings(State) & Test = (Wording -> Bool = Node(Wording) = Node)))
+  Recited = No when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) != 0
+  Recited = Reciting(Node) when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) = 0
+  Recited = Settled(IsTrue = (Length(Echoed(Text & Wordings = Sole)) != 0)) when Length(Sole) != 0
+  Sole = Filtered(Spelt & Test = (Wording -> Bool = IsOne(Wording) = True))
+  Spelt = Filtered(Wordings(State) & Test = (Wording -> Bool = Node(Wording) = Node))
 
 Object & Operator & State & Subject -> Phrased
   Phrased = Leaned(
@@ -145,10 +141,15 @@ Recited = Verdict
 Related = Verdict
 Relating = Stance
 Scaled = Text
+Sole = Wordings
+Spelt = Wordings
 
 Text & Wording -> IsSaid
   IsSaid = (Length(Filtered(Texts(Wording) & Test = (Text -> Bool = Text = Raw))) != 0)
   Raw = Text
+
+Text & Wordings -> Echoed
+  Echoed = Filtered(Wordings & Test = (Wording -> Bool = IsSaid(Text & Wording) = True))
 
 Weighed = Verdict
 Weight = Text
