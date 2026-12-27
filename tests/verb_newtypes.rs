@@ -53,6 +53,11 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/unused.can: Expanse & Ropes & Title -> Swept",
     "canonc/src/checked/unused.can: Frontier & Holder & Ropes -> Tied",
     "canonc/src/checked/unused.can: Item & Ropes -> Reversing",
+    // What a type is under its names, and which of them a WIT type takes.
+    "canonc/src/checked/bedrock.can: Registry & Type -> Bedrock",
+    "canonc/src/checked/is-suited.can: Arms -> Padded",
+    "canonc/src/checked/moorings.can: Arms & Lore & Types -> Lineup",
+    "canonc/src/checked/picks.can: Picks & Rung & Ticks -> Pick",
     // The nearest name so far, once another is heard.
     "canonc/src/checked/nudge.can: Front & Guessed -> Overtaken",
     "canonc/src/checked/nudge.can: Guessed & Rival -> Nearer",

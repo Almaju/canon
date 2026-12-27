@@ -10,18 +10,21 @@ Dams & Expanse -> Dammed
       Dams
       & Test = (Dam -> Bool = Contains(Key = Holder(Item(Header(Dam))) & Map = Expanse) = True)
     )
-    & (Dam -> Fault
-        = Fault(
-            Message = "`Stream<{Text(Dam)}>` in this signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
-            & Place = "{Place(Header(Dam))}.0"
-          )
-      )
+    & (Dam -> Fault = Fault(Message = Text(Dam) & Place = "{Place(Header(Dam))}.0"))
   )
+
+Header & Program & Registry -> Dams
+  Dams = List(Moored(Header & Program & Registry) & (Text -> Dam = Dam(Header & Text)))
 
 Header & Registry -> Dams
   Dams = List(
     Taken(Silts(Registry & Types = (Inputs(Arrow) then Type(Arrow))) & 1)
-    & (Text -> Dam = Dam(Header & Text))
+    & (Text -> Dam
+        = Dam(
+            Header
+            & Text = "`Stream<{Text}>` in this signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
+          )
+      )
   )
     when Item(Header) = Arrow
   Dams = List(Dam)() when Item(Header) = (Signature | Typedef)
@@ -48,7 +51,9 @@ Program & Registry -> Dammed
   Dams = Folded(
     Headers(Program)
     & Dams = List(Dam)()
-    & (Dams & Header -> Dams = Dams then Dams(Header & Registry))
+    & (Dams & Header -> Dams
+        = Dams then Dams(Header & Registry) then Dams(Header & Program & Registry)
+      )
   )
 
 Registry & Type -> Silts
