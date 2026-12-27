@@ -310,3 +310,37 @@ pub fn vendor_from(example: &str, project: &Path) {
         copy(&root.join("bindgen"), &project.join("bindgen"));
     }
 }
+
+/// Every `.can` file under `dir`.
+pub fn can_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(dir).expect("a directory").flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            can_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "can") {
+            out.push(path);
+        }
+    }
+}
+
+/// `canonc` built for the test `name`, entered at `main` instead.
+pub fn canonc_entered(name: &str, main: &str) -> PathBuf {
+    let package = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(name)
+        .join("canonc");
+    let _ = fs::remove_dir_all(&package);
+    let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("canonc/src");
+    let mut files = Vec::new();
+    can_files(&from, &mut files);
+    files.retain(|path| !path.to_string_lossy().ends_with("_test.can"));
+    for path in files {
+        let to = package.join("src").join(path.strip_prefix(&from).unwrap());
+        fs::create_dir_all(to.parent().unwrap()).unwrap();
+        fs::copy(&path, to).unwrap();
+    }
+    fs::write(package.join("src/main.can"), main).unwrap();
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    let built = canon.arg("build").arg(&package).output().unwrap();
+    assert!(built.status.success(), "{built:?}");
+    package.join("build/canonc.wasm")
+}

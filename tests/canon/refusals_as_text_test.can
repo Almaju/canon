@@ -1,0 +1,48 @@
+Banned = Reason & Wide
+Basic = Nothing
+Big = Int
+Count = Int
+Even = Int
+
+Int -> Even | Refusal
+  Even = Int when Int > 5
+  Refusal = Basic when Int < 0
+  Refusal = Basic when Int = 1
+  Refusal = Refusal(Banned = Banned(Reason = "r" & Wide = Wide(Bool = True & Count = 1)))
+    when Int = 0
+  Refusal = Refusal(Label = "l") when Int = 2
+  Refusal = Refusal(Many = Many(Kind = Kind(Big = 3) & Label = "m")) when Int = 3
+  Refusal = Refusal(Many = Many(Kind = Small & Label = "m")) when Int = 4
+  Refusal = Refusal(Ratio = 1.5) when Int = 5
+
+Int -> Told | Text
+  ! Even(Int)
+  Told = Nothing
+
+Kind = Big | Small
+Label = Text
+Many = Kind & Label
+Named = Text
+Ratio = Float
+Reason = Text
+Refusal = Banned | Basic | Label | Many | Ratio
+Small = Nothing
+
+Text -> Named | Wide
+  Named = Text when Text != ""
+  Wide = Wide(Bool = False & Count = 0) when Text = ""
+
+Text -> Told | Text
+  ! Named(Text)
+  Told = Nothing
+
+Told = Nothing
+Wide = Bool & Count
+
+Told("") = "Wide(False & Count = 0)"
+Told(0) = "Banned(Reason = \"r\" & Wide(True & Count = 1))"
+Told(1) = "Basic"
+Told(2) = "Label(\"l\")"
+Told(3) = "Many(Big(3) & Label = \"m\")"
+Told(4) = "Many(Small & Label = \"m\")"
+Told(5) = "Ratio(1.5)"

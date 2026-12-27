@@ -1,0 +1,14 @@
+Arguments & Expr & Type & Types from canonc
+
+Arguments & Intake & Rulebook -> Inlets
+  Inlets
+    = Inlet(Expr & Types = Options(Rulebook & Type))
+        then Inlets(Arguments = Skipped(Arguments & 1) & Intake = Skipped(Intake & 1) & Rulebook)
+    when First(Arguments) = Expr & First(Intake) = Type
+  Inlets = List() when First(Arguments) = Nothing | First(Intake) = Nothing
+
+Inlet = Expr & Types
+Inlets = List(Inlet)
+
+Rulebook & Task -> Inlets
+  Inlets = Inlets(Arguments = Subjects(Task) & Intake(Task) & Rulebook)

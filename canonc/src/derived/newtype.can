@@ -1,0 +1,38 @@
+Arrow & Factors & Item & Items & Named & Signature & Stem & Type & Typedef & Variants from canonc
+Title from kinds
+
+IsWrapper = Bool
+
+Items -> Newtypes
+  Newtypes = Folded(
+    Items
+    & Newtypes = List(Typedef)()
+    & (Item & Newtypes -> Newtypes
+        Newtypes = Newtypes then Typedef
+          when Item = Typedef
+            & Length(Types(Type(Typedef))) != 0
+            & Shape(Typedef) = Factors
+            & Length(Factors) = 1
+        Newtypes = Newtypes when Item = (Arrow | Signature)
+        Newtypes = Newtypes when Item = Typedef & Length(Types(Type(Typedef))) = 0
+        Newtypes = Newtypes when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+        Newtypes = Newtypes when Item = Typedef & Shape(Typedef) = Variants
+      )
+  )
+
+Namesakes = Newtypes
+Newtype = Typedef
+Newtypes = List(Typedef)
+
+Newtypes & Title -> IsWrapper
+  IsWrapper
+    = (Length(Factors) = 1
+         & Length(Types(Type(Newtype))) = 1
+         & Named(Factors) = Named(Types(Type(Newtype))))
+    when Newtype(Newtypes & Title) = Newtype & Shape(Newtype) = Factors
+  IsWrapper = False when Newtype(Newtypes & Title) = Newtype & Shape(Newtype) = Variants
+  IsWrapper = False when Newtype(Newtypes & Title) = Nothing
+
+Newtypes & Title -> Newtype | Nothing
+  Namesakes = Filtered(Newtypes & Test = (Typedef -> Bool = Stem(Named(Type(Typedef))) = Title))
+  Newtype = At(Namesakes & Length(Namesakes))

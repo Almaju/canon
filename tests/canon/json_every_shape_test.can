@@ -1,0 +1,53 @@
+Badge = Votes
+Ballot = Votes
+Basket(T) = T
+Choice = Shut | Tally | Vast
+Count = Int
+
+Count -> JsonKey
+  JsonKey = "how-many"
+
+Crate = Basket(Text) & Choice & Count & Extra & Tags & Verified
+Crates = List(Crate)
+Doc = Count & Note & Pair
+Extra = Nothing | Positive
+
+Int -> Positive | Odd
+  Odd = "not {Int}" when Int <= 0
+  Positive = Int when Int > 0
+
+Note = Json
+Odd = Text
+
+Odd -> MalformedJson
+  MalformedJson = Odd
+
+Pair = List(Positive)
+Positive = Int
+Shut = Nothing
+Tags = List(Text)
+Tally = Int
+Vast = Tags
+Verified = Bool
+Votes = List(Count)
+
+Crate({"basket":"a","choice":"shut","extra":0,"how-many":1,"tags":[],"verified":false}) = "not 0"
+Doc({"how-many":1,"note":null,"pair":[0]}) = "not 0"
+Encoded(Badge([1])) = "[1]"
+Encoded(Ballot([1,2])) = "[1,2]"
+
+Encoded(Crate({"basket":"a","choice":"shut","how-many":1,"tags":[],"verified":false}))
+  = "{{\"basket\":\"a\",\"choice\":\"shut\",\"how-many\":1,\"extra\":null,\"tags\":[],\"verified\":false}}"
+
+Encoded(
+  Crate({"basket":"a","choice":{"tally":3},"extra":2,"how-many":1,"tags":["x"],"verified":true})
+)
+  = "{{\"basket\":\"a\",\"choice\":{{\"tally\":3}},\"how-many\":1,\"extra\":2,\"tags\":[\"x\"],\"verified\":true}}"
+
+Encoded(Crate({"basket":"a","choice":{"vast":["y"]},"how-many":1,"tags":[],"verified":false}))
+  = "{{\"basket\":\"a\",\"choice\":{{\"vast\":[\"y\"]}},\"how-many\":1,\"extra\":null,\"tags\":[],\"verified\":false}}"
+
+Encoded(Doc({"how-many":1,"note":{"a":1},"pair":[3,4]}))
+  = "{{\"how-many\":1,\"note\":{{\"a\":1}},\"pair\":[3,4]}}"
+
+Length(Crates([])) = 0

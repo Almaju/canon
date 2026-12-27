@@ -1,0 +1,12 @@
+Arm & Arms & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Variant from canonc
+Built from core
+
+Arms & Expr -> Branched
+  Branched = Built(Expr & Step(Match = Arms))
+
+Branched = Expr
+
+Expr & Type -> Limbed
+  Limbed = Arm(Body = List(Expr) & Patterns = List(Pattern(Variant = Type)) & Returned = Nothing)
+
+Limbed = Arm

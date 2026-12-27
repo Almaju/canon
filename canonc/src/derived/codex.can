@@ -1,0 +1,166 @@
+Arguments & Arrow & Exponent & Expr & Item & Items & Operand & Quoted & Signature & Stem & Steps & Type & Typedef & Types from canonc
+Piped & Raised & Yielded from core
+Title from kinds
+
+Ancestor = Type
+
+Ancestor & Codex & Title -> Check | Nothing
+  Check = Arrow
+    when Value(Roads(Codex) & Key = "{Named(Ancestor)} {Title}") = Arrow & Refusing(Arrow) = True
+  Nothing
+    when Value(Roads(Codex) & Key = "{Named(Ancestor)} {Title}") = Arrow & Refusing(Arrow) = False
+
+Arrow & Expr -> Lifted
+  Lifted = Expr when Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+  Lifted = Raised(
+    Expr = Piped(
+      Arguments = List(Expr(Operand(Quoted = "not a {Local(Title = Answering(Type(Arrow)))}") & Steps = List()))
+      & Expr
+      & Title = "Required"
+    )
+  )
+    when Stem(Named(Type(Arrow))) = "Option"
+  Lifted = Raised(Expr) when Stem(Named(Type(Arrow))) = "Result"
+
+Arrow -> Refusing
+  Refusing = (Stem(Named(Type(Arrow))) = ("Option" | "Result"))
+
+Arrow -> Taker | Nothing
+  Nothing when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1 & Exponent(Type) != 1
+  Nothing when Length(Inputs(Arrow)) != 1
+  Taker = Type when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1 & Exponent(Type) = 1
+
+Assayed = Expr
+
+Census & Fuel & Title -> Grain | Nothing
+  Grain = "number" when Title = "Int"
+  Grain = "optional"
+    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+      & Fuel != 0
+      & Makeup(Census & Title) = Alias
+      & Length(Types(Alias)) != 0
+      & Stem(Named(Alias)) = "Option"
+  Grain = "raw" when Title = "Json"
+  Grain = "shape"
+    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+      & Fuel != 0
+      & Makeup(Census & Title) = (Cases | Fields | Opaque)
+  Grain = "shape"
+    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+      & Fuel != 0
+      & Makeup(Census & Title) = Alias
+      & Length(Types(Alias)) != 0
+      & Stem(Named(Alias)) != "Option"
+  Grain = "text" when Title = "String"
+  Grain = "truth" when Title = "Bool"
+  Grain = Grain(Census & Fuel = Fuel - 1 & Title = Named(Alias))
+    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+      & Fuel != 0
+      & Makeup(Census & Title) = Alias
+      & Length(Types(Alias)) = 0
+  Nothing when Title = (Text without ("Bool" | "Int" | "Json" | "String")) & Fuel = 0
+
+Census & Fuel & Title -> Lineage | Nothing
+  Lineage = List()
+    when IsAtomic(Title) = False & Makeup(Census & Title) = (Cases | Fields | Nothing | Opaque)
+  Lineage = List() when IsAtomic(Title) = True
+  Lineage = List(Type = Alias) then Lineage(Census & Fuel = Fuel - 1 & Title = Named(Alias))
+    when IsAtomic(Title) = False & Makeup(Census & Title) = Alias & Length(Types(Alias)) = 0 & Fuel != 0
+  Nothing
+    when IsAtomic(Title) = False & Makeup(Census & Title) = Alias & Length(Types(Alias)) = 0 & Fuel = 0
+  Nothing when IsAtomic(Title) = False & Makeup(Census & Title) = Alias & Length(Types(Alias)) != 0
+
+Check = Arrow
+Checked = Expr
+Climbed = Expr
+Codex = Census & Newtypes & Roads
+
+Codex & Expr & Lineage & Title -> Assayed | Nothing
+  Assayed = Lifted(
+    Arrow = Check(Ancestor & Codex & Title)
+    & Expr = Yielded(Expr = Climbed(Codex & Expr & Type = Ancestor) & Title)
+  )
+    when First(Proven) = Ancestor
+  Assayed = Yielded(Expr = Checked(Codex & Expr & Type = Ancestor) & Title)
+    when First(Proven) = Nothing & First(Lineage) = Ancestor
+  Proven = Filtered(Lineage & Test = (Type -> Bool = Check(Ancestor = Type & Codex & Title) != Nothing))
+
+Codex & Expr & Type -> Checked | Nothing
+  Checked = Assayed(
+    Codex
+    & Expr
+    & Lineage = Lineage(Census(Codex) & Fuel = 32 & Title = Named(Type))
+    & Title = Named(Type)
+  )
+    when Length(Types(Type)) != 1
+      & IsAtomic(Title = Named(Type)) = False
+      & Value(Roads(Codex) & Key = "Json {Stem(Named(Type))}") = Nothing
+  Checked = Lifted(Arrow & Expr = Yielded(Expr & Title = Stem(Named(Type))))
+    when Length(Types(Type)) != 1
+      & IsAtomic(Title = Named(Type)) = False
+      & Value(Roads(Codex) & Key = "Json {Stem(Named(Type))}") = Arrow
+  Checked = Yielded(Expr = Checked(Codex & Expr & Type = Held) & Title = Stem(Named(Type)))
+    when Length(Types(Type)) = 1
+      & First(Types(Type)) = Held
+      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = True
+  Nothing
+    when Length(Types(Type)) = 1 & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = False
+  Nothing when Length(Types(Type)) != 1 & IsAtomic(Title = Named(Type)) = True
+
+Codex & Expr & Type -> Climbed | Nothing
+  Climbed = Checked when Checked(Codex & Expr & Type) = Checked
+  Climbed = Primary(Expr & Grain(Codex & Type)) when Checked(Codex & Expr & Type) = Nothing
+
+Codex & Type -> Grain | Nothing
+  Grain = Grain(Census(Codex) & Fuel = 32 & Title = Kernel(Codex & Type))
+
+Codex & Type -> Kernel | Nothing
+  Kernel = Kernel(Codex & Type = Held)
+    when Exponent(Type) = 1
+      & Length(Types(Type)) = 1
+      & First(Types(Type)) = Held
+      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = True
+  Kernel = Named(Type) when Exponent(Type) = 1 & Length(Types(Type)) = 0
+  Nothing
+    when Exponent(Type) = 1
+      & Length(Types(Type)) = 1
+      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = False
+  Nothing when Exponent(Type) != 1
+  Nothing when Exponent(Type) = 1 & Length(Types(Type)) > 1
+
+Expr & Grain -> Primary | Nothing
+  Nothing when Grain = (Text without ("number" | "raw" | "text" | "truth"))
+  Primary = Expr when Grain = "raw"
+  Primary = Raised(Expr = Yielded(Expr & Title = "Bool")) when Grain = "truth"
+  Primary = Raised(Expr = Yielded(Expr & Title = "Decoded")) when Grain = "text"
+  Primary = Raised(Expr = Yielded(Expr & Title = "Number")) when Grain = "number"
+
+Grain = Text
+IsAtomic = Bool
+
+Items -> Codex
+  Codex = Codex(Census(Items) & Newtypes(Items) & Roads(Items))
+
+Items -> Roads
+  Roads = Folded(
+    Items
+    & Roads = Map(Text & Arrow)()
+    & (Item & Roads -> Roads
+        Roads = Inserted(Roads & Key = "{Named(Taker)} {Answering(Type(Arrow))}" & Value = Arrow)
+          when Item = Arrow & Taker(Arrow) = Taker
+        Roads = Roads when Item = (Signature | Typedef)
+        Roads = Roads when Item = Arrow & Taker(Arrow) = Nothing
+      )
+  )
+
+Kernel = Title
+Lifted = Expr
+Lineage = Types
+Primary = Expr
+Proven = Lineage
+Refusing = Bool
+Roads = Map(Text & Arrow)
+Taker = Type
+
+Title -> IsAtomic
+  IsAtomic = (Title = ("Bool" | "Int" | "Json" | "String"))

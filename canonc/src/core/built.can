@@ -26,6 +26,9 @@ Expr & Step -> Built
 Expr & Title -> Parted
   Parted = Built(Expr & Step(Field = Title))
 
+Expr & Title -> Yielded
+  Yielded = Piped(Arguments = List() & Expr & Title)
+
 Expr -> Prongs
   Prongs = Arguments(Call)
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) = ""
@@ -75,3 +78,4 @@ Title -> Worded
 
 Told = Expr
 Worded = Expr
+Yielded = Expr

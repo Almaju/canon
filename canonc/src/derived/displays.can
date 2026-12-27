@@ -1,0 +1,254 @@
+Arm & Arms & Arrow & Body & Expr & Hole & Inputs & Item & Items & Parameters & Pattern & Patterns & Piece & Pieces & Returned & Signature & Stem & Type & Typedef & Types & Variant & Words from canonc
+Cored & Mould & Parted & Plain & Poured & Told & Worded from core
+Title from kinds
+
+Assembled = Pieces
+Between = Pieces
+
+Census & Displayed & Links & Pending -> Links
+  Links = Links when First(Pending) = Nothing
+  Links = Links(
+    Census
+    & Displayed
+    & Links = (Links then Link(Title & Titles = Wanted))
+    & Pending = (Skipped(Pending & 1) then Wanted)
+  )
+    when First(Pending) = Title
+      & Contains(Contained = Title & Displayed) = False
+      & Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = False
+      & IsDisplayed(Census & Title) = True
+  Links = Links(Census & Displayed & Links & Pending = Skipped(Pending & 1))
+    when First(Pending) = Title
+      & (Contains(Contained = Title & Displayed) = True
+           | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = True
+           | IsDisplayed(Census & Title) = False)
+  Wanted = List() when First(Pending) = Nothing
+  Wanted = Wanted(Census & Title) when First(Pending) = Title
+
+Census & Expr & Title -> Exhibited
+  Exhibited = Hollow(Expr) when Rendering(Census & Title) = "bare" & Title = ("Float" | "Int")
+  Exhibited = Hollow(Expr) when Rendering(Census & Title) = (Text without ("bare" | "quoted"))
+  Exhibited = Quoting(Expr) when Rendering(Census & Title) = "quoted" & Title = "String"
+  Exhibited = Uttering(Pieces = Hollow(Expr) & Title)
+    when Rendering(Census & Title) = "bare" & Title = (Text without ("Float" | "Int"))
+  Exhibited = Uttering(Pieces = Quoting(Expr) & Title)
+    when Rendering(Census & Title) = "quoted" & Title != "String"
+
+Census & Expr & Title -> Labelled
+  Label = Piece(Words = "{Source(Title)} = ")
+  Labelled = Exhibited(Census & Expr & Title)
+    when Rendering(Census & Title) = (Text without ("bare" | "quoted"))
+      | Title = ("Float" | "Int" | "String")
+  Labelled = Label then Hollow(Expr)
+    when Rendering(Census & Title) = "bare" & Title = (Text without ("Float" | "Int" | "String"))
+  Labelled = Label then Quoting(Expr)
+    when Rendering(Census & Title) = "quoted" & Title = (Text without ("Float" | "Int" | "String"))
+
+Census & Fields & Title -> Assembled
+  Assembled = Uttering(
+    Pieces = Folded(
+      Fields
+      & Phrasing = List(Piece)()
+      & (Phrasing & Type -> Phrasing
+          = Phrasing
+              then Between(Phrasing)
+              then Labelled(
+                     Census
+                     & Expr = Parted(Expr = Worded(Title) & Title = Named(Type))
+                     & Title = Named(Type)
+                   )
+        )
+    )
+    & Title
+  )
+
+Census & Fields -> Whole
+  Whole = List(
+    Filtered(Fields & Test = (Type -> Bool = Rendering(Census & Title = Named(Type)) = "whole"))
+    & (Type -> Title = Named(Type))
+  )
+
+Census & Title -> Display
+  Display = Arrow(
+    Body = List(Displaying(Census & Title))
+    & Inputs = List(Plain(Title & Types = List()))
+    & Parameters = List()
+    & Type = Plain(Title = "String" & Types = List())
+  )
+
+Census & Title -> Displaying
+  Displaying = Poured(Mould = "Text" & Pieces = Assembled(Census & Fields & Title))
+    when Makeup(Census & Title) = Fields
+  Displaying = Told(
+    Arms = List(
+      Cases
+      & (Type -> Arm
+          = Arm(
+              Body = List(Poured(Mould = "Text" & Pieces = Varied(Census & Title = Named(Type))))
+              & Patterns = List(Pattern(Variant = Type))
+              & Returned = Nothing
+            )
+        )
+    )
+    & Expr = Worded(Title)
+  )
+    when Makeup(Census & Title) = Cases
+  Displaying = Worded(Title) when Makeup(Census & Title) = (Alias | Nothing | Opaque)
+
+Census & Title -> IsDisplayed
+  IsDisplayed = (Length(Filtered(Cases & Test = (Type -> Bool = IsVaried(Census & Type) = False))) = 0)
+    when Makeup(Census & Title) = Cases
+  IsDisplayed = (Length(Filtered(Fields & Test = (Type -> Bool = IsHeld(Census & Type) = False))) = 0)
+    when Makeup(Census & Title) = Fields
+  IsDisplayed = False when Makeup(Census & Title) = (Alias | Nothing | Opaque)
+
+Census & Title -> Rendering
+  Rendering = "bare" when Basis(Census & Title) = ("Float" | "Int")
+  Rendering = "none"
+    when Basis(Census & Title) = (Text without ("Float" | "Int" | "String"))
+      & Title != "Bool"
+      & (Basis(Census & Title) != Title | Makeup(Census & Title) = (Alias | Nothing | Opaque))
+  Rendering = "quoted" when Basis(Census & Title) = "String"
+  Rendering = "whole"
+    when Basis(Census & Title) = (Text without ("Float" | "Int" | "String"))
+      & (Title = "Bool"
+           | (Basis(Census & Title) = Title & Makeup(Census & Title) = (Cases | Fields)))
+
+Census & Title -> Varied
+  Varied = Assembled(Census & Fields & Title)
+    when IsBare(Census & Title) = False & Makeup(Census & Title) = Fields
+  Varied = Exhibited(Census & Expr = Worded(Title) & Title)
+    when IsBare(Census & Title) = False & Makeup(Census & Title) = (Alias | Cases | Nothing | Opaque)
+  Varied = List(Piece(Words = Source(Title))) when IsBare(Census & Title) = True
+
+Census & Title -> Wanted
+  Wanted = Folded(
+    Cases
+    & Wanted = List(Title)()
+    & (Type & Wanted -> Wanted
+        Wanted = Wanted then Whole(Census & Fields = List(Type))
+          when Makeup(Census & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
+        Wanted = Wanted then Whole(Census & Fields)
+          when Makeup(Census & Title = Named(Type)) = Fields
+      )
+  )
+    when Makeup(Census & Title) = Cases
+  Wanted = List() when Makeup(Census & Title) = (Alias | Nothing | Opaque)
+  Wanted = Whole(Census & Fields) when Makeup(Census & Title) = Fields
+
+Census & Type -> IsHeld
+  IsHeld
+    = (Length(Types(Type)) = 0
+         & Exponent(Type) = 1
+         & Rendering(Census & Title = Named(Type)) != "none")
+
+Census & Type -> IsVaried
+  IsVaried = False when Length(Types(Type)) != 0
+  IsVaried = IsDisplayed(Census & Title = Named(Type))
+    when Length(Types(Type)) = 0
+      & IsBare(Census & Title = Named(Type)) = False
+      & Makeup(Census & Title = Named(Type)) = Fields
+  IsVaried = IsHeld(Census & Type)
+    when Length(Types(Type)) = 0
+      & IsBare(Census & Title = Named(Type)) = False
+      & Makeup(Census & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
+  IsVaried = True when Length(Types(Type)) = 0 & IsBare(Census & Title = Named(Type)) = True
+
+Display = Arrow
+Displaying = Expr
+Displays = Items
+Errands = List(Title)
+Errors = List(Title)
+Exhibited = Pieces
+
+Expr -> Hollow
+  Hollow = List(Piece(Hole = Expr))
+
+Expr -> Quoting
+  Quoting = Piece(Words = "\"") then Piece(Hole = Expr) then Piece(Words = "\"")
+
+Hollow = Pieces
+IsDisplayed = Bool
+IsHeld = Bool
+IsVaried = Bool
+
+Item -> Speakers
+  Speakers = List()
+    when Item = Arrow
+      & (Stem(Named(Type(Arrow))) != "String"
+           | Length(Inputs(Arrow)) != 1
+           | Length(Parameters(Arrow)) != 0)
+  Speakers = List() when Item = (Signature | Typedef)
+  Speakers = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
+    when Item = Arrow
+      & Stem(Named(Type(Arrow))) = "String"
+      & Length(Inputs(Arrow)) = 1
+      & Length(Parameters(Arrow)) = 0
+
+Items & Written -> Displays
+  Census = Census(Items)
+  Displayed = Displayed(Items)
+  Displays = List(
+    Sorted(
+      List(
+        Kept(Displayed & Links(Census & Displayed & Links = List() & Pending = Errors(Written)))
+        & (Link -> Title = Title(Link))
+      )
+    )
+    & (Title -> Item = Item(Display(Census & Title)))
+  )
+
+Items -> Displayed
+  Displayed = Folded(
+    Items
+    & Displayed = List("Bool")
+    & (Displayed & Item -> Displayed = Displayed then Speakers(Item))
+  )
+
+Label = Piece
+Labelled = Pieces
+Pending = List(Title)
+Phrasing = Pieces
+
+Phrasing -> Between
+  Between = List() when Length(Phrasing) = 0
+  Between = List(Piece(Words = " & ")) when Length(Phrasing) != 0
+
+Pieces & Title -> Uttering
+  Uttering = Piece(Words = "{Source(Title)}(") then Pieces then Piece(Words = ")")
+
+Quoting = Pieces
+Rendering = Text
+Source = Title
+Speakers = List(Title)
+
+Title -> Source
+  Source = "Order" when Local(Title) = "Ord"
+  Source = Cored(Title = Local(Title)) when Local(Title) != "Ord"
+
+Uttering = Pieces
+Varied = Pieces
+Wanted = List(Title)
+Whole = List(Title)
+Written = Items
+
+Written -> Errors
+  Errors = Folded(
+    Items = Written
+    & Errors = List(Title)()
+    & (Errors & Item -> Errors
+        Errors = Errors
+          when Item = Arrow
+            & Stem(Named(Type(Arrow))) = "Result"
+            & At(Types(Type(Arrow)) & 2) = Type
+            & Length(Types(Type)) != 0
+        Errors = Errors then Named(Type)
+          when Item = Arrow
+            & Stem(Named(Type(Arrow))) = "Result"
+            & At(Types(Type(Arrow)) & 2) = Type
+            & Length(Types(Type)) = 0
+        Errors = Errors when Item = (Signature | Typedef)
+        Errors = Errors when Item = Arrow & At(Types(Type(Arrow)) & 2) = Nothing
+        Errors = Errors when Item = Arrow & Stem(Named(Type(Arrow))) != "Result"
+      )
+  )

@@ -1,0 +1,383 @@
+//! What `canonc` finds from the laws of a file is what `canon` does, for the
+//! prelude, the programs of `tests/` and the files below: the same program,
+//! or the same refusal of the same declaration.
+
+use canon::{
+    ast::{Item, Module},
+    error::CanonError,
+    laws,
+    packed::packed,
+    settled::settled,
+    syntax,
+};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// The files whose laws `canonc` does not read yet.
+const LEFT: &[&str] = &[
+    "packages/canon/src/case.can",
+    "packages/canon/src/escaped-text.can",
+    "packages/canon/src/float/limbs.can",
+    "packages/canon/src/float/magnitude.can",
+    "packages/canon/src/http/url.can",
+    "packages/canon/src/int.can",
+    "packages/canon/src/json.can",
+    "packages/canon/src/map.can",
+    "packages/canon/src/set.can",
+    "packages/canon/src/split.can",
+    "packages/canon/src/time/date.can",
+    "packages/canon/src/trimmed.can",
+    "packages/canon/src/utf8.can",
+    "packages/canon/src/web/html.can",
+    "tests/laws/agenda.can",
+    "tests/laws/big/big.can",
+    "tests/laws/names/alpha.can",
+    "tests/laws/octal.can",
+    "tests/laws/package/columns.can",
+    "tests/laws/package/grid.can",
+    "tests/laws/package/heading.can",
+    "tests/laws/package/octal.can",
+    "tests/laws/package/pairs.can",
+    "tests/laws/package/root.can",
+    "tests/laws/package/shade.can",
+    "tests/laws/package/slug.can",
+    "tests/laws/package/tags.can",
+    "tests/laws/package/version.can",
+    "tests/laws/playlist.can",
+    "tests/laws/powers/growth.can",
+    "tests/laws/shelf.can",
+    "tests/laws/wire/answer.can",
+    "tests/laws/words/greeted.can",
+    "tests/laws/words/query.can",
+    "tests/laws/words/seed.can",
+    "tests/laws/words/verdict.can",
+    "tests/laws/words/wire-block.can",
+    "tests/laws/words/word.can",
+];
+
+/// Programs that the files do not say: one for each refusal, and forms that
+/// no file has.
+const SAID: &[&str] = &[
+    r#"Int -> Small | Nothing
+
+Small = Int where 9 <= Small & Small <= 1
+"#,
+    r#"Int -> Small | Nothing
+
+Small = Int where Small > 3 & Small < 9 & Small != 5
+"#,
+    r#"Int -> Small | Nothing
+
+Small = Int where Small > 9223372036854775807
+"#,
+    r#"Int -> Small | Nothing
+
+Small = Int
+"#,
+    r#"Int -> Small | NotSmall
+  Small >= 3
+
+NotSmall = Text
+Small = Int
+"#,
+    r#"Int -> Small | NotSmall
+  NotSmall = "{Int} is too small"
+  Small >= 3
+
+NotSmall = Text
+Small = Int
+"#,
+    r#"List(T) -> Twice(T)
+  Twice(List(T)) = List(T)
+
+Twice(T) = List(T)
+"#,
+    r#"List(T) -> Twice(T)
+  Twice(List 1 then List 2) = Twice(List 1) then Twice(List 2)
+
+Twice(T) = List(T)
+"#,
+    r#"List(T) -> Twice(T)
+  Twice(List 1 then List 2) = Twice(List 1) then Twice(List 2)
+  Twice(List(T)) = List(T)
+
+Twice(T) = List(T)
+"#,
+    r#"List(T) -> Twice(T)
+  Twice(List()) = List(1)
+  Twice(List 1 then List 2) = Twice(List 1) then Twice(List 2)
+  Twice(List(T)) = List(T)
+
+Twice(T) = List(T)
+"#,
+    r#"List(T) -> Twice(T)
+  Twice(List) = Twice(List)
+
+Twice(T) = List(T)
+"#,
+    r#"List(T) -> Twice(T)
+  Twice(List 1 then List 2) = Twice(List 1) then List 2
+  Twice(List(T)) = List(T)
+
+Twice(T) = List(T)
+"#,
+    r#"Each(T & U) = (T -> U)
+
+Each(T & U) & List(T) -> List(U)
+  List(Each & (List 1 then List 2)) = List(Each & List 2) then List(Each & List 1)
+  List(Each & List(T)) = List(Each(T))
+"#,
+    r#"List(T) -> Ranked(T) where Order(T)
+  Ascending(Ranked(List))
+
+Ranked(T) = List(T)
+"#,
+    r#"List(T) -> Ranked(T) where Order(T)
+  Ties(Tied & Ranked(List)) = Ties(Tied & List)
+
+Ranked(T) = List(T)
+Tied(T) = T
+"#,
+    r#"List(T) -> Ranked(T) where Order(T)
+  Ascending(Ranked(List))
+  Ties(Tied & Ranked(List)) = Ties(Tied & List)
+
+Ranked(T) = List(T)
+Tied(T) = T
+"#,
+    r#"Holds = Bool
+
+Text 1 & Text 2 -> Holds
+  Holds("{Text 1}{Text 2}" & Text 3) = True
+"#,
+    r#"Holds = Bool
+Needle = Text
+
+Needle & Text -> Holds
+  Holds(Needle & "{Text}{Needle}") = True
+"#,
+    r#"Holds = Bool
+Needle = Text
+
+Needle & Text -> Holds
+  Holds(Needle & "{Text 1}{Needle}{Text 2}") = True
+"#,
+];
+
+/// Programs, `beside`, then the ones whose types they may name.
+const MAIN: &str = r#"Acquaintances & Solved & Unlawful from solved
+Arrow & Cursor & ExprAt & HeadAt & ItemAt & Kind & Signature & Source from canonc
+Equation & Packed & Statement & Statements & Tenor & Upshot from core
+
+Acquaintances & Paths -> Verdicts | IoError
+  Verdicts = "" when First(Paths) = Nothing
+  Verdicts = "{Verdict(Acquaintances & Statements = Statements(Source = Text(Read(File = Text))))}\u0000{
+    Verdicts(Acquaintances & Paths = Skipped(Paths & 1))
+  }"
+    when First(Paths) = Text
+
+Acquaintances & Statements -> Verdict
+  Verdict = "!{Rank(Unlawful)}:{Reproof(Unlawful)}"
+    when Solved(Acquaintances & Statements) = Unlawful
+  Verdict = "{Packed(Statements = Solved)};" when Solved(Acquaintances & Statements) = Solved
+
+Answered = ExprAt
+Asked = List(Text)
+
+Cursor & Item & Source -> Lettered
+  HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
+  Lettered = Item when Item = (Item without Signature)
+  Lettered = Item(
+    Signature = Signature(
+      Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt))
+      & Named(HeadAt)
+      & Operation(Signature)
+    )
+  )
+    when Item = Signature
+
+Cursor & Source & Statements -> StatementsAt
+  Answered = ExprAt(Cursor(ExprAt) & Source)
+  ExprAt = ExprAt(Cursor = Cursor + 1 & Source)
+  ItemAt = ItemAt(Cursor & Source)
+  StatementsAt = Statements when Kind(Cursor & Source) = ";"
+  StatementsAt = StatementsAt(
+    Cursor(ExprAt = Answered)
+    & Source
+    & Statements = (Statements then Statement(Equation(Tenor = Expr(ExprAt) & Upshot = Expr(ExprAt = Answered))))
+  )
+    when Kind(Cursor & Source) = "="
+  StatementsAt = StatementsAt(
+    Cursor(ItemAt)
+    & Source
+    & Statements = (Statements then Statement(Item = Lettered(Cursor & Item(ItemAt) & Source)))
+  )
+    when Kind(Cursor & Source) != ";" & Kind(Cursor & Source) != "="
+
+Lettered = Item
+Library = Statements
+Paths = List(Text)
+
+Paths -> Asked
+  Asked = List() when First(Paths) = Nothing
+  Asked = List() when First(Paths) = Text & Text = "beside"
+  Asked = Text then Asked(Paths = Skipped(Paths & 1)) when First(Paths) = Text & Text != "beside"
+
+Paths -> Library | IoError
+  Library = List() when First(Paths) = Nothing
+  Library = Statements(Source = Text(Read(File = Text))) then Library(Paths = Skipped(Paths & 1))
+    when First(Paths) = Text
+
+Paths -> Told | IoError
+  Asked = Asked(Paths)
+  Told = Verdicts(
+    Acquaintances = Acquaintances(Statements = Library(Paths = Skipped(Paths & Length(Asked) + 1)))
+    & Paths = Asked
+  )
+
+Run -> 0 | 1 ! Environment & Output
+  ! new Output = old Output then Told(Paths = Args(Environment))
+
+Source -> Statements
+  Statements = StatementsAt(Cursor = 1 & Source & Statements = List())
+
+StatementsAt = Statements
+Told = Text
+Verdict = Text
+Verdicts = Text
+"#;
+
+fn can_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).expect("a directory").flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            can_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "can") {
+            out.push(path);
+        }
+    }
+}
+
+/// `canonc` with an entry that writes what it finds from the laws of a program.
+fn built(root: &Path) -> PathBuf {
+    let package = Path::new(env!("CARGO_TARGET_TMPDIR")).join("solved_corpus/canonc");
+    let _ = std::fs::remove_dir_all(&package);
+    let from = root.join("canonc/src");
+    let mut files = Vec::new();
+    can_files(&from, &mut files);
+    files.retain(|path| !path.to_string_lossy().ends_with("_test.can"));
+    for path in files {
+        let to = package.join("src").join(path.strip_prefix(&from).unwrap());
+        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+        std::fs::copy(&path, to).unwrap();
+    }
+    std::fs::write(package.join("src/main.can"), MAIN).unwrap();
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    let built = canon.arg("build").arg(&package).output().unwrap();
+    assert!(built.status.success(), "{built:?}");
+    package.join("build/canonc.wasm")
+}
+
+fn written(folder: &Path, at: usize, module: &Module) -> PathBuf {
+    std::fs::create_dir_all(folder).unwrap();
+    let path = folder.join(format!("{at}.txt"));
+    std::fs::write(&path, packed(module).expect("a program that packs")).unwrap();
+    path
+}
+
+#[test]
+fn canonc_finds_the_same_programs() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let canonc = built(&root);
+    let is_test = |path: &PathBuf| path.to_string_lossy().ends_with("_test.can");
+    let mut beside = Vec::new();
+    can_files(&root.join("packages/canon/src"), &mut beside);
+    beside.retain(|path| !is_test(path));
+    beside.sort();
+    let mut files = beside.clone();
+    for tree in ["laws", "checker/ok", "checker/fail", "runtime", "canon"] {
+        can_files(&root.join("tests").join(tree), &mut files);
+    }
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("solved_corpus");
+    std::fs::create_dir_all(folder.join("said")).unwrap();
+    for (at, said) in SAID.iter().enumerate() {
+        let path = folder.join(format!("said/{at}.can"));
+        std::fs::write(&path, said).unwrap();
+        files.push(path);
+    }
+    files.sort();
+    let trees: Vec<_> = beside
+        .iter()
+        .map(|path| {
+            let text = std::fs::read_to_string(path).unwrap();
+            (path, syntax::read(&text, 7).unwrap())
+        })
+        .collect();
+    let module = |path: &PathBuf| {
+        let text = std::fs::read_to_string(path).unwrap();
+        let find = |name: &str| {
+            let others = trees.iter().filter(|(other, _)| *other != path);
+            others
+                .flat_map(|(_, tree)| syntax::declaring(tree, name))
+                .collect()
+        };
+        let mut module = settled(syntax::module(&text, 0, &find).ok()?);
+        module.imports.clear();
+        for (at, item) in module.items.iter_mut().enumerate() {
+            match item {
+                Item::TypeDef(def) => def.span.line = at as u32 + 1,
+                Item::Function(f) => f.span.line = at as u32 + 1,
+            }
+        }
+        Some(module)
+    };
+    let known: std::collections::BTreeMap<_, _> = beside
+        .iter()
+        .filter_map(module)
+        .flat_map(laws::types_of)
+        .collect();
+    let (mut asked, mut expected) = (Vec::new(), Vec::new());
+    for path in &files {
+        let Some(module) = module(path) else {
+            assert!(!path.starts_with(&folder), "{path:?} is not read");
+            continue;
+        };
+        let found = match laws::expand(&module, &|name| known.get(name).cloned()) {
+            Ok(None) => continue,
+            Ok(Some(found)) => packed(&found),
+            Err(CanonError::CheckError { message, span }) => {
+                Some(format!("!{}:{message}", span.line))
+            }
+            Err(error) => panic!("{path:?}: {error}"),
+        };
+        asked.push((path, written(&folder, asked.len(), &module)));
+        expected.push(found.expect("a program that packs"));
+    }
+    let library = beside.iter().filter_map(module).enumerate();
+    let library: Vec<_> = library
+        .map(|(at, module)| written(&folder.join("beside"), at, &module))
+        .collect();
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    canon
+        .arg("run")
+        .arg(&canonc)
+        .args(asked.iter().map(|(_, file)| file));
+    let ran = canon.arg("beside").args(&library).output().unwrap();
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    let said = String::from_utf8(ran.stdout).expect("utf-8");
+    let said: Vec<&str> = said.split('\0').collect();
+    assert_eq!(said.len(), asked.len() + 1, "one program for each file");
+    let alike = said
+        .iter()
+        .zip(&expected)
+        .map(|(said, found)| said == found);
+    let otherwise = alike.zip(&asked).filter(|(is_alike, _)| !is_alike);
+    let otherwise: Vec<_> = otherwise
+        .map(|(_, (path, _))| path.strip_prefix(&root).unwrap_or(path).to_str().unwrap())
+        .collect();
+    assert_eq!(otherwise, LEFT, "the files told otherwise");
+}

@@ -1,0 +1,15 @@
+Expr from canonc
+Title from kinds
+
+Argued = Expr
+
+Expr & Title -> Argued | Nothing
+  Argued = Lone(Handed) when Handed(Expr & Title) = Handed & Length(Handed) = 1
+  Nothing
+    when Handed(Expr & Title) = Nothing | (Handed(Expr & Title) = Handed & Length(Handed) != 1)
+
+Handed -> Lone
+  Lone = Expr when First(Handed) = Expr
+  Lone = Wrought(Title = "Unit") when First(Handed) = Nothing
+
+Lone = Expr

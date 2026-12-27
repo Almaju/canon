@@ -1,0 +1,210 @@
+Arguments & Expr & Items & Number & Type & Types from canonc
+Counted & Packed & Piped & Worded from core
+Joint & Mark & Texts from written
+Title from kinds
+
+Abode = Expr
+
+Abode & Expr & Lodger -> Fenced
+  Fenced = Chosen(
+    Affirmation = Wrought(Title = "False")
+    & Expr = Piped(
+        Arguments = List(Turned(Expr = Abode & Title = "Length"))
+        & Expr = Turned(Expr = Lodger & Title = "Length")
+        & Title = "Gt"
+      )
+    & Negation = Expr
+  )
+
+Abode & Expr & Lodger -> Roomy
+  Finish = Measuring(
+    Expr = Piped(Arguments = List(Turned(Expr = Lodger & Title = "Length")) & Expr & Title = "Sum")
+    & Number = 1
+    & Title = "Difference"
+  )
+  Roomy = Piped(
+    Arguments = List(Lodger)
+    & Expr = Piped(
+        Arguments = (Turned(Expr & Title = "From") then Turned(Expr = Finish & Title = "To"))
+        & Expr = Abode
+        & Title = "Substring"
+      )
+    & Title = "Eq"
+  )
+
+Abode & Lodger & Silhouette & Task -> Whereabouts
+  Whereabouts = List(
+    Embodied(
+      Expr = Fenced(
+        Abode
+        & Expr = Roomy(
+            Abode
+            & Expr = Measuring(
+                Expr = Piped(
+                  Arguments = List(Turned(Expr = Lodger & Title = "Length"))
+                  & Expr = Turned(Expr = Abode & Title = "Length")
+                  & Title = "Difference"
+                )
+                & Number = 1
+                & Title = "Sum"
+              )
+            & Lodger
+          )
+        & Lodger
+      )
+      & Task
+    )
+  )
+    when Silhouette = "01"
+  Whereabouts = List(
+    Embodied(
+      Expr = Fenced(Abode & Expr = Roomy(Abode & Expr = Counted(Number = 1) & Lodger) & Lodger)
+      & Task
+    )
+  )
+    when Silhouette = "10"
+  Whereabouts = Roving(Abode & Lodger & Task) when Silhouette != "10" & Silhouette != "01"
+
+Abode & Lodger & Task -> Roving
+  Nextward = Piped(
+    Arguments = (Abode then Lodger)
+    & Expr = Turned(
+        Expr = Measuring(Expr = Worded(Title = Vantage) & Number = 1 & Title = "Sum")
+        & Title = Vantage
+      )
+    & Title = "{Title(Task)}Found"
+  )
+  Overrun = Piped(
+    Arguments = List(Turned(Expr = Abode & Title = "Length"))
+    & Expr = Measuring(
+        Expr = Piped(
+          Arguments = List(Turned(Expr = Lodger & Title = "Length"))
+          & Expr = Worded(Title = Vantage)
+          & Title = "Sum"
+        )
+        & Number = 1
+        & Title = "Difference"
+      )
+    & Title = "Gt"
+  )
+  Roving
+    = Dubbed(Title = "{Title(Task)}Found" & Type = Simply(Title(Task)))
+        then Dubbed(Title = Vantage & Type = Simply(Title = "Int"))
+        then Embodied(
+               Expr = Piped(
+                 Arguments = (Abode then Lodger)
+                 & Expr = Turned(Expr = Counted(Number = 1) & Title = Vantage)
+                 & Title = "{Title(Task)}Found"
+               )
+               & Task
+             )
+        then Bridged(
+               Expr = Chosen(
+                 Affirmation = Wrought(Title = "False")
+                 & Expr = Overrun
+                 & Negation = Chosen(
+                     Affirmation = Wrought(Title = "True")
+                     & Expr = Roomy(Abode & Expr = Worded(Title = Vantage) & Lodger)
+                     & Negation = Nextward
+                   )
+               )
+               & Type = Simply(Title = "{Title(Task)}Found")
+               & Types = (Simply(Title = Vantage) then Reunited(Intake(Task)))
+             )
+  Vantage = "{Title(Task)}Start"
+
+Bay & Task -> Tenancy
+  IsTwin = (Named(Type = Lead(Types = Intake(Task))) = Named(Type = Lead(Types = Skipped(Intake(Task) & 1))))
+  Tenancy = 2 when IsTwin = True
+  Tenancy = Bay when IsTwin = False
+
+Bay & Task -> Tenant
+  Tenant = Expr when At(Subjects(Task) & Bay) = Expr
+  Tenant = Worded(Title = "") when At(Subjects(Task) & Bay) = Nothing
+
+Bool -> Shade
+  Shade = "0" when Bool = False
+  Shade = "1" when Bool = True
+
+Bundles -> IsRepeating
+  IsRepeating
+    = (Contains(Contained = Text & Skipped(Bundles & 1)) = True
+         | IsRepeating(Bundles = Skipped(Bundles & 1)) = True)
+    when First(Bundles) = Text
+  IsRepeating = False when First(Bundles) = Nothing
+
+Fenced = Expr
+Fibres = Notions
+Finish = Expr
+IsRepeating = Bool
+IsTold = Bool
+IsTwin = Bool
+Lodger = Expr
+Nextward = Expr
+
+Notion -> Fibres
+  Fibres = Folded(
+    Notions(Notion)
+    & Fibres = List(Notion)()
+    & (Fibres & Notion -> Fibres = Fibres then Fibres(Notion))
+  )
+    when Sort(Notion) = Invoking & Title(Notion) = "Joined"
+  Fibres = List(Notion) when Sort(Notion) != Invoking | Title(Notion) != "Joined"
+
+Overrun = Expr
+
+Precept & Rulebook & Task -> Whereabouts | Rebuff
+  Fibres = Fibres(Notion = Leading(Notions(Notion = Claim(Precept))))
+  IsTold
+    = (IsUpheld(Notion = Worth(Precept)) = True
+         & Length(Notions(Notion = Claim(Precept))) = 2
+         & Length(
+             Filtered(
+               Intake(Task)
+               & Test = (Type -> Bool = Text(Base(Rulebook & Type)) != "String")
+             )
+           ) = 0
+         & Length(
+             Filtered(
+               Fibres
+               & Test = (Notion -> Bool = Sort(Notion) != Naming & Sort(Notion) != Parting)
+             )
+           ) = 0
+         & IsRepeating(Bundles = Bundles(Notions = Fibres)) = False)
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
+    when IsTold = False | Tenure = 0 | (Silhouette != "01" & Silhouette != "10" & Silhouette != "010")
+  Resident = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))
+  Silhouette = Joint(Mark = "" & Texts = List(Fibres & (Notion -> Text = Shade(Bool = Same(Notion & Resident)))))
+  Tenure = Tenancy(
+    Bay = Foremost(
+      Bays = Filtered(
+        Bays(Bay = 2)
+        & Test = (Bay -> Bool = Packed(Expr = Tenant(Bay & Task)) = Packed(Expr(Notion = Resident)))
+      )
+    )
+    & Task
+  )
+  Whereabouts = Whereabouts(
+    Abode = Tenant(Bay = 3 - Tenure & Task)
+    & Lodger = Tenant(Bay = Tenure & Task)
+    & Silhouette
+    & Task
+  )
+    when IsTold = True & Tenure != 0 & Silhouette = ("01" | "10" | "010")
+
+Precepts & Rulebook & Task -> Whereabouts | Rebuff
+  Rebuff = "{Label(Task)}: one law has to say when it is True"
+    when First(Precepts) = Nothing | Length(Precepts) != 1
+  Whereabouts = Whereabouts(Precept & Rulebook & Task)
+    when First(Precepts) = Precept & Length(Precepts) = 1
+
+Resident = Notion
+Roomy = Expr
+Roving = Items
+Shade = Text
+Silhouette = Text
+Tenancy = Bay
+Tenant = Expr
+Tenure = Bay
+Vantage = Title
+Whereabouts = Items

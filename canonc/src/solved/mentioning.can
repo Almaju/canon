@@ -1,0 +1,102 @@
+Arguments & Arm & Arms & Arrow & Bound & Call & Datum & Decimal & Expr & Factors & Field & Item & Markup & Match & Method & Number & Operand & Parameter & Parameters & Pattern & Patterns & Quoted & Shape & Signature & Stem & Step & Template & Type & Typedef & Types & Variant & Variants & Word from canonc
+Texts from core
+
+Arm -> Attire
+  Attire = Bodily(Bound = Returned(Arm)) then Sworn(Patterns(Arm))
+
+Arms -> Worn
+  Worn = Folded(Arms & Worn = List(Text)() & (Arm & Worn -> Worn = Worn then Attire(Arm)))
+
+Arrow -> Mentioning
+  Mentioning
+    = Bodily(Types = Inputs(Arrow))
+        then Bodily(Types = List(Type(Arrow)))
+        then Uttering(Expressions = Body(Arrow))
+
+Attire = Texts
+Bodily = Texts
+
+Bound -> Bodily
+  Bodily = Bodily(Types = List(Type)) when Bound = Type
+  Bodily = List(Text)() when Bound = Nothing
+
+Expr -> Uttered
+  Uttered = Folded(
+    Steps(Expr)
+    & Uttered = Uttered(Operand(Expr))
+    & (Step & Uttered -> Uttered = Uttered then Uttered(Step))
+  )
+
+Expressions = Arguments
+
+Expressions -> Uttering
+  Uttering = Folded(
+    Expressions
+    & Uttering = List(Text)()
+    & (Expr & Uttering -> Uttering = Uttering then Uttered(Expr))
+  )
+
+Item -> Mentioning
+  Mentioning
+    = List(Text(Stem(Named(Signature))))
+        then Reined(Parameters(Arrow(Signature)))
+        then Mentioning(Arrow(Signature))
+    when Item = Signature
+  Mentioning = List(Text(Stem(Named(Type(Typedef))))) then Bodily(Types = Portions(Shape(Typedef)))
+    when Item = Typedef
+  Mentioning = Mentioning(Arrow) then Reined(Parameters(Arrow)) when Item = Arrow
+
+Mentioning = Texts
+
+Operand -> Uttered
+  Uttered = Bodily(Types = List(Type(Call))) then Uttering(Expressions = Arguments(Call))
+    when Operand = Call
+  Uttered = List(Text(Word)) when Operand = Word
+  Uttered = List(Text)() when Operand = (Decimal | Number | Quoted)
+  Uttered = Mentioning(Arrow) when Operand = Arrow
+  Uttered = Uttering(Expressions = Holdings(Operand)) when Operand = (Datum | Markup | Template)
+
+Parameters -> Reined
+  Reined = Folded(
+    Parameters
+    & Reined = List(Text)()
+    & (Parameter & Reined -> Reined = Reined then Bodily(Bound(Parameter)))
+  )
+
+Patterns -> Sworn
+  Sworn = Folded(
+    Patterns
+    & Sworn = List(Text)()
+    & (Pattern & Sworn -> Sworn
+        Sworn = Sworn then Bodily(Types = List(Type(Variant))) when Pattern = Variant
+        Sworn = Sworn when Pattern = (Number | Quoted)
+      )
+  )
+
+Portions = Types
+Reined = Texts
+
+Shape -> Portions
+  Portions = Factors when Shape = Factors
+  Portions = Variants when Shape = Variants
+
+Step -> Uttered
+  Uttered = Bodily(Types = List(Type(Call))) then Uttering(Expressions = Arguments(Call))
+    when Step = Call
+  Uttered = List(Text(Field)) when Step = Field
+  Uttered = List(Text)() when Step = Try
+  Uttered = Text(Named(Method)) then Uttering(Expressions = Arguments(Method)) when Step = Method
+  Uttered = Worn(Arms = Match) then Uttering(Expressions = Holdings(Arms = Match)) when Step = Match
+
+Sworn = Texts
+
+Types -> Bodily
+  Bodily = Folded(
+    Types
+    & Bodily = List(Text)()
+    & (Bodily & Type -> Bodily = Bodily then Text(Stem(Named(Type))) then Bodily(Types(Type)))
+  )
+
+Uttered = Texts
+Uttering = Texts
+Worn = Texts

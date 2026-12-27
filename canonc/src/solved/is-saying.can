@@ -1,0 +1,45 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Stem & Step & Steps & Template & Word from canonc
+Texts from core
+Title from kinds
+
+Expr & Title -> IsSaying
+  IsSaying = (Contains(Contained = Text(Title) & Voiced(Expr)) = True)
+
+Expr -> Innards
+  Innards
+    = Expr
+        then Innards(
+               Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+             )
+        then Innards(Expressions = Holdings(Step))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  Innards = Expr then Innards(Expressions = Holdings(Operand(Expr)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+Expr -> Spoken
+  Spoken = ""
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & Operand(Expr) = (Operand without (Call | Word))
+  Spoken = "" when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Field | Match | Try)
+  Spoken = Named(Method) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Method
+  Spoken = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  Spoken = Stem(Named(Type(Call))) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  Spoken = Word when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word
+
+Expr -> Voiced
+  Voiced = Filtered(List(Innards(Expr) & (Expr -> Text = Spoken(Expr))) & Test = (Text -> Bool = Text != ""))
+
+Expressions = Arguments
+
+Expressions -> Innards
+  Innards = Folded(
+    Expressions
+    & Innards = List(Expr)()
+    & (Expr & Innards -> Innards = Innards then Innards(Expr))
+  )
+
+Innards = Arguments
+IsSaying = Bool
+Spoken = Text
+Voiced = Texts
