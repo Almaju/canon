@@ -1432,9 +1432,13 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
                         if !members.contains(&name_s) {
                             members.push(name_s.clone());
                         }
-                        variant_of
-                            .entry(name_s)
-                            .or_insert_with(|| td.name.name.clone());
+                        // `Tried = Int | Text`: an `Int` stays an `Int`
+                        // until it is asked to be a `Tried`.
+                        if !is_primitive_type_name(&name_s) {
+                            variant_of
+                                .entry(name_s)
+                                .or_insert_with(|| td.name.name.clone());
+                        }
                     }
                 }
             }
@@ -4668,7 +4672,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     // If the variant itself has a TypeDef (e.g. Branch = Left * Right * Value),
                     // the matched value is accessible under the variant name.
                     if symbols.knows_type(variant_name)
-                        && symbols.variant_of.contains_key(variant_name.as_str())
+                        && (symbols.variant_of.contains_key(variant_name.as_str())
+                            || is_primitive_type_name(variant_name))
                     {
                         inner_scope.names.push(variant_name.clone());
                     }

@@ -62,10 +62,13 @@ Registry & Title -> Bases
 
 Registry & Title -> Tagged
   Tagged = List(Text)()
-    when Arity(Registry & Title) = Arity & IsChosen(Choices(Registry) & Title) = False
+    when Arity(Registry & Title) = Arity
+      & IsChosen(Choices(Registry) & Title) = False
+      & IsBuiltin(Title) = False
   Tagged = List(Text)() when Arity(Registry & Title) = Nothing
   Tagged = List(Title)
-    when Arity(Registry & Title) = Arity & IsChosen(Choices(Registry) & Title) = True
+    when Arity(Registry & Title) = Arity
+      & (IsChosen(Choices(Registry) & Title) = True | IsBuiltin(Title) = True)
 
 Repeats = Types
 Scope = Names & Repeats

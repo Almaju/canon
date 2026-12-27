@@ -485,7 +485,8 @@ impl<'m> WasmGen<'m> {
         // A variant two unions share (`Missing` in `Shape = Area +
         // Missing` and `Report = Missing + Shown`) has no one parent: its
         // value is the variant's own, injected into a union where the
-        // pipe names it (`inject_union_variant`). One that no type
+        // pipe names it (`inject_union_variant`). So is a primitive's, an
+        // `Int` of `Tried = Int | Text`. One that no type
         // declares has no value of its own: bare, it is its first union's.
         let mut parents: HashMap<&String, usize> = HashMap::new();
         for names in self.union_variants.values() {
@@ -495,7 +496,7 @@ impl<'m> WasmGen<'m> {
         }
         let shared: Vec<String> = parents
             .into_iter()
-            .filter(|(_, count)| *count > 1)
+            .filter(|(n, count)| *count > 1 || crate::checker::is_primitive_type_name(n))
             .map(|(n, _)| n.clone())
             .collect();
         for n in shared {

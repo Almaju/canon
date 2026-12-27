@@ -297,6 +297,20 @@ impl<'m> WasmGen<'m> {
                     return self.build_union_value(&parent, name, tag, total, args, scope, f);
                 }
 
+                // An `Int` of `Tried = Int | Text`, whatever gives it.
+                if let [value] = args {
+                    let union = resolve_alias_terminal_name(name, &self.type_defs);
+                    let of = self.infer_ctor_arg_type_name(value);
+                    let is_case = |of: &String| {
+                        let cases = self.union_variants.get(&union);
+                        crate::checker::is_primitive_type_name(of)
+                            && cases.is_some_and(|cases| cases.contains(of))
+                    };
+                    if let Some(case) = of.filter(is_case) {
+                        return self.inject_union_variant(&union, &case, value, scope, f);
+                    }
+                }
+
                 // 4. Type-def newtype / product constructor.
                 if self.type_defs.contains_key(name) {
                     let body = self.type_defs.get(name).cloned().unwrap();
