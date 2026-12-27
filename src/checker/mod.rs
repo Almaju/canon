@@ -2407,7 +2407,7 @@ fn check_function(
         return;
     }
 
-    let scope = ExprScope::from_function(func, symbols);
+    let scope = ExprScope::from_function(func);
     if func.is_law() {
         for side in &func.body.exprs {
             check_expr(side, &scope, symbols, errors);
@@ -2981,27 +2981,16 @@ struct ExprScope {
 }
 
 impl ExprScope {
-    fn from_function(func: &FunctionDef, symbols: &SymbolTable) -> Self {
+    fn from_function(func: &FunctionDef) -> Self {
         let mut names: Vec<String> = Vec::new();
         let mut repeated: HashMap<String, u64> = HashMap::new();
         for p in &func.params {
             push_param_names(&p.ty, &mut names);
             push_repeated_params(&p.ty, &mut repeated);
         }
-        if let Some(recv) = &func.receiver {
-            // A constructor's own type names its first input (`Json` for
-            // the `String` a `String => Json` takes) only when the two
-            // share a representation: in `Age => Wrapped`, `Wrapped`
-            // would read an `Int` as a string.
-            let aliases_input = func.name.name != "Self"
-                || func.params.first().is_some_and(|p| {
-                    p.ty.simple_name()
-                        .is_some_and(|n| repr_root(n, symbols) == repr_root(&recv.name, symbols))
-                });
-            if aliases_input {
-                names.push(recv.name.clone());
-            }
-        }
+        // The first input of a member stands apart from the others.
+        let first = func.receiver.as_ref().filter(|_| func.name.name != "Self");
+        names.extend(first.map(|first| first.name.clone()));
         Self { names, repeated }
     }
 
@@ -3083,6 +3072,15 @@ fn check_lambda_position(e: &Expr, handed: bool, errors: &mut Vec<CanonError>) {
             }
         }
         Expr::FieldAccess { receiver, .. } => check_lambda_position(receiver, false, errors),
+        Expr::JsonLit { parts, .. }
+        | Expr::HtmlLit { parts, .. }
+        | Expr::FormatLit { parts, .. } => {
+            for part in parts {
+                if let crate::ast::LitPart::Interp(hole) = part {
+                    check_lambda_position(hole, false, errors);
+                }
+            }
+        }
         _ => {}
     }
 }

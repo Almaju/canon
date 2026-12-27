@@ -1,7 +1,32 @@
 Items from canonc
 
+Block & Registry -> Walked
+  Walked = Folded(
+    Strand(Block)
+    & Walked = List(Fault)()
+    & (Spot & Walked -> Walked
+        = Walked
+            then Told(Claims = Misnamed(Registry & Scope(Block) & Spot) & Spot = Rooted(Spot))
+            then Misplaced(IsHanding(Block) & Registry & Spot)
+            then Folded(
+                   Strides(Spot)
+                   & Walked = List(Fault)()
+                   & (Spot & Walked -> Walked
+                       = Walked
+                           then Walked(
+                                  Registry
+                                  & Scope(Block)
+                                  & Spot
+                                  & Uneven(Expr(Spot) & Registry)
+                                )
+                     )
+                 )
+      )
+  )
+
 Bodies = Faults
 Capabilities = List(Text)
+Entered = Faults
 Every = Items
 
 Header & Registry -> Bodies
@@ -9,16 +34,7 @@ Header & Registry -> Bodies
     Blocks(Header)
     & Bodies = List(Fault)()
     & (Block & Bodies -> Bodies
-        = Bodies
-            then Conclusion(Block & Registry)
-            then Mutes(Block & Registry)
-            then Folded(
-                   Skipped(Woven(Block) & 1)
-                   & Bodies = List(Fault)()
-                   & (Block & Bodies -> Bodies
-                       = Bodies then Closing(Block & Registry) then Mutes(Block & Registry)
-                     )
-                 )
+        = Bodies then Conclusion(Block & Registry) then Walked(Block & Registry)
       )
   )
 
@@ -53,3 +69,27 @@ Program -> Faults
     when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) = 0
   Faults = Twins(Headers = Headers(Program) & Registry = Registry(Program))
     when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) != 0
+
+Registry & Scope & Spot & Uneven -> Walked
+  Walked
+    = Mutes(Registry & Scope & Spot)
+        then Overtold(Spot)
+        then Told(
+               Claims = (Misread(Expr(Spot) & Registry & Scope) then Unsent(Expr(Spot) & Registry))
+               & Spot
+             )
+        then Unmatched(Registry & Spot)
+        then Entered(Registry & Scope & Spot)
+    when First(Uneven) = Nothing
+  Walked = Told(Claims = Uneven & Spot) when First(Uneven) = Text
+
+Registry & Scope & Spot -> Entered
+  Entered = Folded(
+    Blocks(Registry & Scope & Spot)
+    & Entered = List(Fault)()
+    & (Block & Entered -> Entered
+        = Entered then Closing(Block & Registry) then Walked(Block & Registry)
+      )
+  )
+
+Walked = Faults

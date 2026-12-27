@@ -1,0 +1,76 @@
+Arm & Arms & Arrow & Number & Pattern & Quoted & Type & Types & Variant from canonc
+
+Arm & Manner & Registry & Title -> Bound
+  Bound = Bases(Registry & Title) when Manner = "literal"
+  Bound = List(Text)() when Manner = (Text without "literal") & First(Awaited(Arm)) = Nothing
+  Bound = Title(Type) then Bases(Registry & Title)
+    when Manner = "binding" & First(Awaited(Arm)) = Type
+  Bound = Titles(Types = Types(Type)) then Tagged(Registry & Title(Type))
+    when Manner = (Text without ("binding" | "literal")) & First(Awaited(Arm)) = Type
+
+Arm -> Awaited
+  Awaited = Folded(
+    Patterns(Arm)
+    & Awaited = List(Type)()
+    & (Awaited & Pattern -> Awaited
+        Awaited = Awaited then Type(Variant) when Pattern = Variant
+        Awaited = Awaited when Pattern = (Number | Quoted)
+      )
+  )
+
+Arms & Registry & Title -> Manner
+  IsLiteral = (Length(Filtered(Arms & Test = (Arm -> Bool = Length(Awaited(Arm)) = 0))) != 0)
+  Manner = "binding"
+    when IsLiteral = False
+      & First(Arms) = Arm
+      & Length(Arms) = 1
+      & IsKin(Registry & Title & Types = Awaited(Arm)) = False
+  Manner = "literal" when IsLiteral = True
+  Manner = "union"
+    when IsLiteral = False
+      & First(Arms) = Arm
+      & Length(Arms) = 1
+      & IsKin(Registry & Title & Types = Awaited(Arm)) = True
+  Manner = "union" when IsLiteral = False & First(Arms) = Arm & Length(Arms) != 1
+  Manner = "union" when IsLiteral = False & First(Arms) = Nothing
+
+Arrow -> Scope
+  Scope = Scope(
+    Names = Titles(Types = Inputs(Arrow))
+    & Repeats = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))
+  )
+
+Awaited = Types
+Bases = Names
+Bound = Names
+IsKin = Bool
+IsLiteral = Bool
+Manner = Text
+Names = List(Text)
+
+Registry & Title & Types -> IsKin
+  IsKin = False when First(Types) = Nothing
+  IsKin = False when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = False
+  IsKin = IsAmong(Goal = Title(Type) & Registry & Title)
+    when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = True & Title != "<unknown>"
+  IsKin = True
+    when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = True & Title = "<unknown>"
+
+Registry & Title -> Bases
+  Bases = List(Text)() when Title = "<unknown>"
+  Bases = Title then Root(Registry & Title) when Title != "<unknown>"
+
+Registry & Title -> Tagged
+  Tagged = List(Text)()
+    when Arity(Registry & Title) = Arity & IsChosen(Choices(Registry) & Title) = False
+  Tagged = List(Text)() when Arity(Registry & Title) = Nothing
+  Tagged = List(Title)
+    when Arity(Registry & Title) = Arity & IsChosen(Choices(Registry) & Title) = True
+
+Repeats = Types
+Scope = Names & Repeats
+Tagged = Names
+Titles = Names
+
+Types -> Titles
+  Titles = List(Filtered(Types & Test = (Type -> Bool = Exponent(Type) = 1)) & (Type -> Text = Title(Type)))

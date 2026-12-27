@@ -1,0 +1,41 @@
+Arrow & Call & Datum & Decimal & Field & Markup & Match & Method & Number & Quoted & Step & Steps & Template & Type & Word from canonc
+
+Arrow & IsHanding & Place & Registry & Steps -> Misplaced
+  Misplaced
+    = Blamed(
+          IsBad = (IsHanding = False | Length(Steps) != 0)
+          & Message = "a passage written here is given to what asks for one: nothing does"
+          & Place
+        )
+        then Blamed(
+               IsBad = (Length(Repeats(Scope(Arrow))) != 0)
+               & Message = "repetition inputs (`T^N`) are supported in top-level constructors, not lambdas"
+               & Place
+             )
+        then Strangers(Letters = List(Text)() & Registry & Sites = Heads(Arrow & Place))
+
+IsHanding & Registry & Spot -> Misplaced
+  Misplaced = List(Fault)()
+    when Operand(Expr(Spot)) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  Misplaced = Misplaced(Arrow & IsHanding & Place = "{Place(Spot)}.0" & Registry & Steps(Expr(Spot)))
+    when Operand(Expr(Spot)) = Arrow
+
+Misplaced = Faults
+Overtold = Faults
+
+Place & Type -> Overtold
+  Overtold = Blamed(
+    IsBad = (Length(Types(Type)) != 0)
+    & Message = "`{Title(Type)}` is of no other type"
+    & Place = "{Place}.1"
+  )
+
+Spot -> Overtold
+  Overtold = List(Fault)()
+    when Latest(Expr(Spot)) = Nothing
+      & Operand(Expr(Spot)) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  Overtold = List(Fault)() when Latest(Expr(Spot)) = Step & Step = (Field | Match | Method | Try)
+  Overtold = Overtold(Place = "{Place(Spot)}.0" & Type(Call))
+    when Latest(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Call
+  Overtold = Overtold(Place = Stepped(Spot) & Type(Call))
+    when Latest(Expr(Spot)) = Step & Step = Call

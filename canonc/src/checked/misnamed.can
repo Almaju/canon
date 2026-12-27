@@ -1,0 +1,150 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Step & Steps & Template & Type & Word from canonc
+
+Arguments & Goal & Registry & Title -> Unsent
+  IsSent
+    = (Length(Errant(Goal & Lineage(Registry & Title) & Registry)) != 0
+         & IsVoid(Registry & Title = Goal) = False
+         & IsWhole(Arguments & Goal & Registry) = False)
+  Unsent = Baseless(Arguments & Registry & Title = Goal) when IsSent = True
+  Unsent = List(Text)() when IsSent = False
+
+Arguments & Goal & Registry -> IsWhole
+  IsWhole = (Length(
+     Filtered(
+       Arguments
+       & Test = (Expr -> Bool
+           = Contains(Contained = Goal & Lineage(Registry & Title = Sense(Expr & Registry)))
+         )
+     )
+   ) != 0)
+    when Length(Arguments) = 1
+  IsWhole = False when Length(Arguments) != 1
+
+Arguments & Registry & Title -> Baseless
+  Baseless = Touched(Title) when IsTouched = True
+  Baseless = Unfound(Registry & Title) when IsTouched = False
+  IsTouched = (Length(Arguments) = 0 & Contains(Contained = Title & Capabilities(Registry)) = True)
+
+Baseless = Claims
+Count = Int
+
+Expr & Registry -> Unsent
+  Unsent = List(Text)() when Passing(Expr) = Nothing
+  Unsent = List(Text)() when Passing(Expr) = Passing & Opening(Expr) = Passing
+  Unsent = Unsent(
+    Arguments(Passing)
+    & Goal(Passing)
+    & Registry
+    & Title = Sense(Expr = Earlier(Expr) & Registry)
+  )
+    when Passing(Expr) = Passing & Opening(Expr) = Nothing
+
+Expr & Scope -> IsCounted
+  IsCounted = (Index(Field) >= 0 & Count(Scope & Title = Heard) != 0)
+    when First(Steps(Expr)) = Step
+      & Step = Field
+      & Heard(Expr(Operand(Expr) & Steps = List(Step)())) = Heard
+  IsCounted = False
+    when First(Steps(Expr)) = Step
+      & Step = Field
+      & Heard(Expr(Operand(Expr) & Steps = List(Step)())) = Nothing
+  IsCounted = False when First(Steps(Expr)) = Nothing
+  IsCounted = False when First(Steps(Expr)) = Step & Step = (Call | Match | Method | Try)
+
+Field -> Index
+  Index = -1 when Int(Field) = MalformedInt
+  Index = Int when Int(Field) = Int
+
+Hollow = Claims
+Index = Int
+IsCounted = Bool
+IsKept = Bool
+IsSent = Bool
+IsTouched = Bool
+IsWhole = Bool
+Misnamed = Claims
+
+Registry & Scope & Spot -> Misnamed
+  Misnamed = Baseless(Arguments(Call) & Registry & Title(Type(Call)))
+    when IsCounted(Expr(Spot) & Scope) = False & Operand(Expr(Spot)) = Call
+  Misnamed = List(Text)()
+    when IsCounted(Expr(Spot) & Scope) = False
+      & Operand(Expr(Spot)) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+  Misnamed = List(Text)() when IsCounted(Expr(Spot) & Scope) = True
+  Misnamed = Misnamed(Registry & Scope & Title = Word)
+    when IsCounted(Expr(Spot) & Scope) = False & Operand(Expr(Spot)) = Word
+
+Registry & Scope & Title -> Misnamed
+  Count = Count(Scope & Title)
+  IsKept = Contains(Contained = Title & Names(Scope))
+  Misnamed = Hollow(Registry & Title) when IsKept = True
+  Misnamed = List("which `{Title}` is not said: the header has {Count}, `{Title} 1` to `{Title} {Count}`")
+    when IsKept = False & Count != 0
+  Misnamed = Touched(Title)
+    when IsKept = False & Count = 0 & Contains(Contained = Title & Capabilities(Registry)) = True
+  Misnamed = Unheard(Registry & Title)
+    when IsKept = False & Count = 0 & Contains(Contained = Title & Capabilities(Registry)) = False
+
+Registry & Title -> Hollow
+  Hollow = List("`{Title}` carries no payload, so its arm binds nothing: build the value as `{Title}()`")
+    when IsChosen(Choices(Registry) & Title) = True & IsFiled(Declarations(Registry) & Title) = False
+  Hollow = List(Text)()
+    when IsChosen(Choices(Registry) & Title) = False | IsFiled(Declarations(Registry) & Title) = True
+
+Registry & Title -> Unfound
+  Unfound = List(
+    "`{Title}(…)` is not a call form: combinators are methods on the first future: `a.{Title}(b)`"
+  )
+    when Title = ("Parallel" | "Race")
+  Unfound = Unmade(Registry & Title) when Title = (Text without ("Parallel" | "Race"))
+
+Registry & Title -> Unheard
+  Unheard = List("`{Title}` is a type here, not a value: nothing in scope is called `{Title}`")
+    when Title != "Self"
+      & Value(Key = Title & Map = Choices(Registry)) = Nothing
+      & IsVoid(Registry & Title) = False
+      & Arity(Registry & Title) = Arity
+  Unheard = List("`{Title}` is a variant of `{Text}`: it names a value only inside its own `* {Title}` arm")
+    when Title != "Self" & Value(Key = Title & Map = Choices(Registry)) = Text
+  Unheard = List("unknown name `{Title}`")
+    when Title != "Self"
+      & Value(Key = Title & Map = Choices(Registry)) = Nothing
+      & IsVoid(Registry & Title) = False
+      & Arity(Registry & Title) = Nothing
+  Unheard = List(Text)()
+    when Title != "Self"
+      & Value(Key = Title & Map = Choices(Registry)) = Nothing
+      & IsVoid(Registry & Title) = True
+  Unheard = List(Text)() when Title = "Self"
+
+Registry & Title -> Unmade
+  Unmade = List("`{Title}` is a builtin and has no prefix form: pipe into it (`… -> {Title}`)")
+    when Arity(Registry & Title) = Nothing & IsVocal(Goal = Title) = True
+  Unmade = List("`{Title}` is not known here")
+    when Arity(Registry & Title) = Nothing
+      & IsVocal(Goal = Title) = False
+      & IsChosen(Choices(Registry) & Title) = False
+  Unmade = List(Text)()
+    when Arity(Registry & Title) = Nothing
+      & IsVocal(Goal = Title) = False
+      & IsChosen(Choices(Registry) & Title) = True
+  Unmade = List(Text)() when Arity(Registry & Title) = Arity
+
+Scope & Title -> Count
+  Count = Folded(
+    Repeats(Scope)
+    & Count = 0
+    & (Count & Type -> Count
+        Count = Count when Title(Type) != Title
+        Count = Exponent(Type) when Title(Type) = Title
+      )
+  )
+
+Title -> Touched
+  Touched = List("`{Title}` is touched here: the header names it after `!`")
+
+Touched = Claims
+Unfound = Claims
+Unheard = Claims
+Unmade = Claims
+Unsent = Claims

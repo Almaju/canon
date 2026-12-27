@@ -40,13 +40,7 @@ Arity & Asked & Letters & Registry & Title -> IsFit
 Asked = Int
 
 Header & Registry -> Strangers
-  Strangers = Folded(
-    Within(Header)
-    & Strangers = List(Fault)()
-    & (Site & Strangers -> Strangers
-        = Strangers then Strangers(Letters(Item(Header)) & Registry & Site)
-      )
-  )
+  Strangers = Strangers(Letters(Item(Header)) & Registry & Sites = Heads(Header))
 
 IsFit = Bool
 
@@ -64,5 +58,12 @@ Letters & Registry & Site -> Strangers
   Strangers = Strangers(List(Fault(Message = "`{Title(Type(Site))}` is not known here" & Place(Site))))
     when Contains(Contained = Title(Type(Site)) & Letters) = False
       & Arity(Registry & Title(Type(Site))) = Nothing
+
+Letters & Registry & Sites -> Strangers
+  Strangers = Folded(
+    Within(Sites)
+    & Strangers = List(Fault)()
+    & (Site & Strangers -> Strangers = Strangers then Strangers(Letters & Registry & Site))
+  )
 
 Strangers = Faults
