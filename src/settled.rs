@@ -39,7 +39,7 @@ pub fn is_function(func: &FunctionDef) -> bool {
 }
 
 fn is_function_name(name: &str) -> bool {
-    name.starts_with(char::is_lowercase) && name != "main"
+    name.starts_with(char::is_lowercase) && name != "main" && !name.contains('.')
 }
 
 /// A function is written in lowercase and builds a type of its own that no

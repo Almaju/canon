@@ -560,6 +560,23 @@ Told = Text
 }
 
 #[test]
+fn a_type_two_files_declare_has_the_passages_of_both() {
+    let fib = "Fib = Int
+
+Int -> Fib
+  Fib = Fib(Int - 1) + Fib(Int - 2) when Int > 1
+  Fib = Int when Int <= 1
+";
+    let main = r#"Fib = Int
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then "{Fib(10)}"
+"#;
+    let root = package("two_files", &[("fib.can", fib), ("main.can", main)]);
+    assert_eq!(printed(&root), "55\n");
+}
+
+#[test]
 fn a_type_named_only_by_an_empty_map_is_imported() {
     let root = package(
         "empty_map",
