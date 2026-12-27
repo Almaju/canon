@@ -329,6 +329,35 @@ fn a_part_is_what_the_folder_of_its_holder_says() {
     assert_eq!(out.stdout, b"3 to Ann\n", "stderr:\n{stderr}");
 }
 
+/// A choice that is a case of another is the one of its folder, where
+/// another file asks for the whole.
+#[test]
+fn a_case_is_what_the_folder_of_its_choice_says() {
+    let main = "Hill & Item & Lake from b\n\nItem -> Tag\n  Tag = \"lake\" when Item = Lake\n  Tag = Label(Whole(Made(Int(Hill)))) when Item = Hill\n\nRun -> 0 ! Output\n  ! new Output = old Output then Tag(Item(Hill(5)))\n\nTag = Text\n";
+    let made = "Dent & Depth & Edge & Item from a\n\nInt & Item -> Made\n  Made = Dent(Depth = Int & Width = 1) when Item = Dent\n  Made = Item when Item = Edge\n\nInt -> Made\n  Made = Edge(Int) when Int <= 3\n  Made = Made(Int & Item = Dent(Depth = 1 & Width = 2)) when Int > 3\n\nMade = Item\n";
+    let whole = "Dent & Edge & Item from a\n\nBlob = Int\nLabel = Text\nWhole = Blob | Item\n\nWhole -> Label\n  Label = \"blob {Blob}\" when Whole = Blob\n  Label = \"dent {Depth(Dent)}\" when Whole = Item & Item = Dent\n  Label = \"edge {Edge}\" when Whole = Item & Item = Edge\n";
+    let root = package(
+        "case_of_its_choice",
+        &[
+            (
+                "a/item.can",
+                "Dent = Depth & Width\nDepth = Int\nEdge = Int\nItem = Dent | Edge\nWidth = Int\n",
+            ),
+            ("b/item.can", "Hill = Int\nItem = Hill | Lake\nLake = Int\n"),
+            ("main.can", main),
+            ("made.can", made),
+            ("whole.can", whole),
+        ],
+    );
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"dent 5\n", "stderr:\n{stderr}");
+}
+
 /// A name of the prelude stays the prelude's beside a folder that has a type
 /// of the same name, which no type imported from there holds.
 #[test]

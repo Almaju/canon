@@ -941,7 +941,12 @@ impl<'a> Elaborator<'a> {
         }
         // A case of a choice that is itself a case: one, then the other.
         if let Some(between) = self.between(from, want) {
-            let value = self.chosen(value, from, &between, span);
+            let mut value = self.chosen(value, from, &between, span);
+            // The case is the one the choice names, where it is declared.
+            let choice = self.env.known(want.head().unwrap_or_default());
+            if let (Expr::MethodCall { method, .. }, Some(choice)) = (&mut value, &choice.ty) {
+                method.span.file = choice.span.file;
+            }
             return self.chosen(value, &between, want, span);
         }
         let names = self.env.chain(want);
@@ -992,11 +997,13 @@ impl<'a> Elaborator<'a> {
         let item = self.env.item(want);
         let item = item.filter(|item| !item.head().is_none_or(is_any));
         match (&node.kind, item) {
-            // `Key(Int)` from the name of an Int: the Int itself.
+            // `Key(Item)` from the name of an Item: the Item itself.
             (Kind::Called(name, of), _) if !self.in_law.get() && Some(&name[..]) == want.head() => {
                 let (value, is) = (self.called(of, want, node.span, st)?, want.clone());
                 let from = self.env.infer(of, &st.scope());
                 let body = self.env.body(want).unwrap_or(Ty::Unknown);
+                let is_named =
+                    |ty: &Ty, body: &str| self.env.chain(ty).iter().any(|t| t.head() == Some(body));
                 let is_generic = matches!(want, Ty::Named(_, args) if !args.is_empty());
                 match (body.head(), from.head(), value) {
                     (
@@ -1008,7 +1015,11 @@ impl<'a> Elaborator<'a> {
                             args,
                             ..
                         },
-                    ) if is_generic && is_primitive(body) && !is_primitive(from) => {
+                    ) if is_generic
+                        && from != body
+                        && !is_any(body)
+                        && is_named(&named(from), body) =>
+                    {
                         let of = part(*receiver, &core::name(body), node.span);
                         Ok((pipe(of, &method.name, args, node.span), is))
                     }
@@ -1322,7 +1333,12 @@ impl<'a> Elaborator<'a> {
         if self.has_passage(&from, want) {
             return Ok(self.unasked_as(value, &from, want, span));
         }
-        let as_is = matches!(value, Expr::Lambda { .. }) || self.is_written(&value);
+        // `Map = Fleet`, whose name says what the Map is of.
+        let is_generic =
+            matches!(want, Ty::Named(name, of) if !of.is_empty() && !is_primitive(name));
+        let is_itself = is_generic && self.env.chain(&from).contains(want);
+        let is_told = is_itself || self.is_written(&value);
+        let as_is = matches!(value, Expr::Lambda { .. }) || is_told;
         // `Big = (Int then Big)`: the core puts together a list.
         let is_list = |ty: &Ty| matches!(ty.head(), Some("List" | "Text"));
         if matches!(node.kind, Kind::Then(_)) && from.head() == want.head() && !is_list(want) {
