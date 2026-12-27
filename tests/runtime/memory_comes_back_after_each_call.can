@@ -1,0 +1,25 @@
+Int & Text -> Repeated
+  Repeated = Repeated(Int - 1 & "{Text}{Text}") when Int != 0
+  Repeated = Text when Int = 0
+
+Int -> Tail
+  Tail = Substring(Repeated(20 & "{Int}") & From = 1 & To = 1)
+
+Int -> Weight
+  Weight = Length(Repeated(20 & "x")) - 1048575
+
+Repeated = Text
+Rounds = Int
+
+Rounds & Total -> Score
+  Score = Score(Rounds = Rounds - 1 & Total = Total + Weight(Rounds) + Length(Tail(Rounds)))
+    when Rounds != 0
+  Score = Total when Rounds = 0
+
+Run -> 0 ! Output
+  ! new Output = old Output then Score(Rounds = 2500 & Total = 0)
+
+Score = Int
+Tail = Text
+Total = Int
+Weight = Int

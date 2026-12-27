@@ -204,17 +204,23 @@ Arguments & Code & Found & Named & Scope & Type -> Invoked | Failure
     when Index(Found) >= 0 & Fits = False
   Invoked = Lowered(
     Code = (Code(Parked)
-       then Fetched(
-              Bindings(Parked)
-              & Catalog(Scope)
-              & Gathered = 1
-              & Inputs(Arrow(Found))
-              & Items(Scope)
-              & Spare = Params(Scope) + Length(Locals(Parked))
-            )
-       then Opcode(Found & Scope & Type)
-       then Leb(Index(Found)))
-    & Locals = (Locals(Parked) then 127)
+       then Reclaimed(
+              Found
+              & Local = Params(Scope) + Length(Locals(Parked)) + 1
+              & Scope
+              & Ringing = (Fetched(
+                     Bindings(Parked)
+                     & Catalog(Scope)
+                     & Gathered = 1
+                     & Inputs(Arrow(Found))
+                     & Items(Scope)
+                     & Spare = Params(Scope) + Length(Locals(Parked))
+                   )
+                   then Opcode(Found & Scope & Type)
+                   then Leb(Index(Found)))
+              & Type
+            ))
+    & Locals = (Locals(Parked) then 127 then 127 then 127 then 127)
     & Named = Named(Type(Arrow(Found)))
   )
     when Index(Found) >= 0 & Fits = True
