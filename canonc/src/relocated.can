@@ -1,9 +1,5 @@
-Bodies & Externs -> Relocated
-  Relocated = Bodies when Length(Externs) = 0
-  Relocated = List(Bodies & (Code -> Code = Rehomed(Code & Externs))) when Length(Externs) != 0
-
-Bodies -> Connected
-  Calling = Calling(Heard = Externs(Bodies) & Target = 62)
+Bodies & Externs -> Connected
+  Calling = Contains(Contained = 62 & Externs)
   Connected
     = List(
           Taken(Code & Length(Code) - 24)
@@ -17,8 +13,8 @@ Bodies -> Connected
   Connected = Bodies when Calling = False
   Connected = Bodies when Calling = True & First(Bodies) = Nothing
 
-Bodies -> Dialed
-  Calling = Calling(Heard = Externs(Bodies) & Target = 73)
+Bodies & Externs -> Dialed
+  Calling = Contains(Contained = 73 & Externs)
   Dialed
     = List(
           Taken(Code & Length(Code) - 20)
@@ -32,8 +28,8 @@ Bodies -> Dialed
   Dialed = Bodies when Calling = False
   Dialed = Bodies when Calling = True & First(Bodies) = Nothing
 
-Bodies -> Directed
-  Calling = Calling(Heard = Externs(Bodies) & Target = 81)
+Bodies & Externs -> Directed
+  Calling = Contains(Contained = 81 & Externs)
   Directed
     = List(
           Taken(Code & Length(Code) - 8)
@@ -47,8 +43,8 @@ Bodies -> Directed
   Directed = Bodies when Calling = False
   Directed = Bodies when Calling = True & First(Bodies) = Nothing
 
-Bodies -> Equipped
-  Calling = Calling(Heard = Externs(Bodies) & Target = 6)
+Bodies & Externs -> Equipped
+  Calling = Contains(Contained = 6 & Externs)
   Equipped
     = List(
           Taken(Code & Length(Code) - 84)
@@ -61,6 +57,45 @@ Bodies -> Equipped
     when Calling = True & First(Bodies) = Code
   Equipped = Bodies when Calling = False
   Equipped = Bodies when Calling = True & First(Bodies) = Nothing
+
+Bodies & Externs -> Foldered
+  Calling = Contains(Contained = 6 & Externs)
+  Foldered
+    = List(
+          Taken(Code & Length(Code) - 4)
+            then Unhexed(
+                   Nibbles = "6a01067f4108100a2100200010c6843d200028020021022000280204210120011013210302400340200420014f0d014110100a21052005200235020037030020052002290204370308200320044103746a20053602082002410c6a2102200441016a21040c000b0b20030b"
+                 )
+        )
+        then Skipped(Bodies & 1)
+    when Calling = True & First(Bodies) = Code
+  Foldered = Bodies when Calling = False
+  Foldered = Bodies when Calling = True & First(Bodies) = Nothing
+
+Bodies & Externs -> Furnished
+  Furnished = Foldered(
+    Bodies = Directed(Bodies = Dialed(Bodies = Connected(Bodies & Externs) & Externs) & Externs)
+    & Externs
+  )
+
+Bodies & Externs -> Outfitted
+  Calling = Contains(Contained = 24 & Externs)
+  Outfitted
+    = List(
+          Taken(Code & Length(Code) - 56)
+            then Unhexed(
+                   Nibbles = "810103017f017e047f4110100a210410da843d21052005a7210620042005422088a736020c10df843d21052005a7210720042005422088a736020020042000360204200420013602084108100a21082002a7410120072006200810d9843d20082802002109200828020410dc843d20092003a710de843d1a410020043602002009ad0b17002000a720012002200320044110100a10e3843d20000b820101017f4104280200450440200110090b4104410036020041002000a741004200410041004100410010e2843d4100280200210220020440200228020020022802002002280204200228020810e0843d102d1a200228020010e1843d200228020c200228020c4110100a10db843d102d1a200228020c10dd843d410041003602000b0b3601027f2001417f460440100521022000200210064108100a21032002200310071a20032802042101200041001006200210080b20010b3301017f4110100a21012000a7200110e4843d2001200128020836020c20012001280204360208200120012d000036020020010bf40101037f4110100a21012000a7200110e5843d20012d0000210220024109460440200128020420012802080f0b4108100a210302400240024002400240024002400240024020020e080001020304050607080b200342c78ad102370300200341030f0b200342c88a85a204370300200341040f0b200342d09ecda205370300200341040f0b200342d0aad102370300200341030f0b200342c48ab1aac4aa11370300200341060f0b200342c39eb9f2d4e8902a370300200341070f0b200342cfa0d1caf4c9d329370300200341070f0b200342d4a4859ad408370300200341050f0b200342d082d19a8409370300200341050f000b5701047f2000a710ed843d21034108100a2104200320012002200410ee843d200310ef843d4110100a2105200428020404402004280200210620054101360200200520062802003602082005200628020436020c0b20050bb90102017e097f4104410136020010e7843d21012001422088a721024108100a21032000a72001a7200310e6843d200328020021040240034041808004100a21052004200420054180800410ea843d102d210620064104762107200704402008200920052007100c210921080b2006410f710d0120070d000b0b200410eb843d200328020410ec843d200220024128100a10e8843d102d1a200210e9843d41011013210a200a2802042008360208200a280204200936020c200a0b"
+                 )
+            then Skipped(Code & Length(Code) - 24)
+        )
+        then Skipped(Bodies & 1)
+    when Calling = True & First(Bodies) = Code
+  Outfitted = Bodies when Calling = False
+  Outfitted = Bodies when Calling = True & First(Bodies) = Nothing
+
+Bodies & Externs -> Relocated
+  Relocated = Bodies when Length(Externs) = 0
+  Relocated = List(Bodies & (Code -> Code = Rehomed(Code & Externs))) when Length(Externs) != 0
 
 Bodies -> Externs
   Externs = Needed(
@@ -81,35 +116,6 @@ Bodies -> Externs
         )
       )
   )
-
-Bodies -> Foldered
-  Calling = Calling(Heard = Externs(Bodies) & Target = 6)
-  Foldered
-    = List(
-          Taken(Code & Length(Code) - 4)
-            then Unhexed(
-                   Nibbles = "6a01067f4108100a2100200010c6843d200028020021022000280204210120011013210302400340200420014f0d014110100a21052005200235020037030020052002290204370308200320044103746a20053602082002410c6a2102200441016a21040c000b0b20030b"
-                 )
-        )
-        then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
-  Foldered = Bodies when Calling = False
-  Foldered = Bodies when Calling = True & First(Bodies) = Nothing
-
-Bodies -> Outfitted
-  Calling = Calling(Heard = Externs(Bodies) & Target = 24)
-  Outfitted
-    = List(
-          Taken(Code & Length(Code) - 56)
-            then Unhexed(
-                   Nibbles = "810103017f017e047f4110100a210410da843d21052005a7210620042005422088a736020c10df843d21052005a7210720042005422088a736020020042000360204200420013602084108100a21082002a7410120072006200810d9843d20082802002109200828020410dc843d20092003a710de843d1a410020043602002009ad0b17002000a720012002200320044110100a10e3843d20000b820101017f4104280200450440200110090b4104410036020041002000a741004200410041004100410010e2843d4100280200210220020440200228020020022802002002280204200228020810e0843d102d1a200228020010e1843d200228020c200228020c4110100a10db843d102d1a200228020c10dd843d410041003602000b0b3601027f2001417f460440100521022000200210064108100a21032002200310071a20032802042101200041001006200210080b20010b3301017f4110100a21012000a7200110e4843d2001200128020836020c20012001280204360208200120012d000036020020010bf40101037f4110100a21012000a7200110e5843d20012d0000210220024109460440200128020420012802080f0b4108100a210302400240024002400240024002400240024020020e080001020304050607080b200342c78ad102370300200341030f0b200342c88a85a204370300200341040f0b200342d09ecda205370300200341040f0b200342d0aad102370300200341030f0b200342c48ab1aac4aa11370300200341060f0b200342c39eb9f2d4e8902a370300200341070f0b200342cfa0d1caf4c9d329370300200341070f0b200342d4a4859ad408370300200341050f0b200342d082d19a8409370300200341050f000b5701047f2000a710ed843d21034108100a2104200320012002200410ee843d200310ef843d4110100a2105200428020404402004280200210620054101360200200520062802003602082005200628020436020c0b20050bb90102017e097f4104410136020010e7843d21012001422088a721024108100a21032000a72001a7200310e6843d200328020021040240034041808004100a21052004200420054180800410ea843d102d210620064104762107200704402008200920052007100c210921080b2006410f710d0120070d000b0b200410eb843d200328020410ec843d200220024128100a10e8843d102d1a200210e9843d41011013210a200a2802042008360208200a280204200936020c200a0b"
-                 )
-            then Skipped(Code & Length(Code) - 24)
-        )
-        then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
-  Outfitted = Bodies when Calling = False
-  Outfitted = Bodies when Calling = True & First(Bodies) = Nothing
 
 Calling = Bool
 
@@ -214,6 +220,7 @@ Externs -> Prototypes
 
 Filing = Heard
 Foldered = Bodies
+Furnished = Bodies
 
 Gathered & Heard -> Needed
   Calling = Calling(Heard & Target = Gathered + 1000000)

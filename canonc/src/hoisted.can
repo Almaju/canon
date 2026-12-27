@@ -1,4 +1,4 @@
-Actuals & Arrow & Carrier & Items & Named & Site -> Specific
+Actuals & Arrow & Carrier & Catalog & Items & Named & Site -> Specific
   Specific = Item(
     Arrow(
       Body = List(
@@ -8,6 +8,7 @@ Actuals & Arrow & Carrier & Items & Named & Site -> Specific
                 Actuals = (Carrier then Actuals)
                 & Rewritten(Expr & Applying(Carrier & Named & Type(Arrow(Site))))
                 & Formals = (Named then Formals(Arrow))
+                & Catalog
                 & Items
               )
           )
@@ -46,7 +47,7 @@ Arm -> Patterned
       )
   )
 
-Arrow & Carrier & Items & Site -> Copied
+Arrow & Carrier & Catalog & Items & Site -> Copied
   Copied = Item(Arrow) when Facet(Arrow & Items) = Nothing
   Copied = Specific(
     Unified(
@@ -58,6 +59,7 @@ Arrow & Carrier & Items & Site -> Copied
     )
     & Arrow
     & Carrier
+    & Catalog
     & Items
     & Named = Stem(Named(Type))
     & Site
@@ -190,7 +192,7 @@ Call -> Lambdas
 
 Captures = List(Named)
 
-Captures & Carrier & Items & Site -> Spawned
+Captures & Carrier & Catalog & Items & Site -> Spawned
   Spawned
     = Housed(Captures & Carrier)
         then Arrow(
@@ -204,7 +206,7 @@ Captures & Carrier & Items & Site -> Spawned
              )
         then List(
                Takers(Items & Named(Site))
-               & (Arrow -> Item = Copied(Arrow & Carrier & Items & Site))
+               & (Arrow -> Item = Copied(Arrow & Carrier & Catalog & Items & Site))
              )
 
 Captures & Carrier -> Carrying
@@ -247,6 +249,14 @@ Carrier & Inputs & Items -> Swapping
   )
 
 Carrying = Expr
+
+Catalog & Gathered & Items & Sites -> Lifts
+  Lifts
+    = Spawned(Captures(Arrow(Site)) & Catalog & Lettered(Site & Sites) & Items & Site)
+        then Lifts(Catalog & Gathered = Gathered + 1 & Items & Sites)
+    when At(Sites & Gathered) = Site
+  Lifts = List() when At(Sites & Gathered) = Nothing
+
 Constructing = Call
 Copied = Item
 
@@ -427,14 +437,6 @@ Facet -> Taking
 Flattened = List(Expr)
 Fronted = Bool
 Functional = Bool
-
-Gathered & Items & Sites -> Lifts
-  Lifts
-    = Spawned(Captures(Arrow(Site)) & Lettered(Site & Sites) & Items & Site)
-        then Lifts(Gathered = Gathered + 1 & Items & Sites)
-    when At(Sites & Gathered) = Site
-  Lifts = List() when At(Sites & Gathered) = Nothing
-
 Hoisted = Items
 Hoisting = Items & Sites
 Housed = Item
@@ -505,7 +507,7 @@ Items & Sites -> Planted
           Filtered(Items & Test = (Item -> Bool = Retained(Item & Items)))
           & (Item -> Item = Rewritten(Item & Hoisting(Items & Sites)))
         )
-        then Lifts(Gathered = 1 & Items & Sites)
+        then Lifts(Catalog(Items) & Gathered = 1 & Items & Sites)
     when Length(Sites) != 0
   Planted = Items when Length(Sites) = 0
 

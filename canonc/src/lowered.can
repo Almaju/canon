@@ -930,7 +930,13 @@ Arrow & Catalog & Gathered & Items & Named -> Bid | Nothing
       & Receives(Receiver = Aimed & Type(Arrow)) = True
       & Length(Kindred) != 0
       & At(Numbering(Catalog) & Gathered) = Index
-  Bid = Offer(Arrow & Fitted(Arrow & Catalog & Items & Named & Sought = Aimed) & Gathered & Items)
+  Bid = Offer(
+    Arrow
+    & Catalog
+    & Fitted(Arrow & Catalog & Items & Named & Sought = Aimed)
+    & Gathered
+    & Items
+  )
     when Length(Parameters(Arrow)) != 0 & Stem(Named(Type(Arrow))) = Stem(Named = Aimed)
   Kindred = Filtered(
     Inputs(Arrow)

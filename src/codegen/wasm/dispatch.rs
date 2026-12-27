@@ -522,7 +522,10 @@ impl<'m> WasmGen<'m> {
                 }
             }
         }
-        let ty = self.compile_block_return(&body, scope, f);
+        let mut ty = self.compile_block_return(&body, scope, f);
+        if let Ty::NamedPtr(name) = result_ty {
+            ty = self.out_of_its_union(ty, name, f);
+        }
         // Save result to scratch locals so we can reload after if/else
         match result_ty {
             Ty::Str | Ty::NamedStr(_) => {

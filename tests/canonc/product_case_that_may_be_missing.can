@@ -1,0 +1,37 @@
+Arrow = Int
+Declared = Nothing | Typedef
+
+Declared -> Told
+  Told = "none" when Declared = Nothing
+  Told = "{Title(Typedef)} {Size(Typedef)}" when Declared = Typedef
+
+Fresh = Typedef
+Item = Arrow | Typedef
+
+Item -> Size
+  Size = Arrow when Item = Arrow
+  Size = Size(Typedef) when Item = Typedef
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Told(Declared(Text = "Option"))
+        then Told(Declared(Text = "y"))
+        then Told(Declared(Text = "yy"))
+        then Told(Declared(Text = "x"))
+        then "{Size(Item(Arrow(4)))}"
+
+Size = Int
+
+Text & Typedef -> Fresh
+  Fresh = Typedef when Length(Text) = 1
+  Fresh = Typedef(Size(Typedef) & Title = Text) when Length(Text) != 1
+
+Text -> Declared
+  Declared = Fresh(Text & Typedef(Size = 5 & Title = "fresh")) when Text = ("y" | "yy")
+  Declared = Nothing when Text = "x"
+  Declared = Typedef(Size = 3 & Title = "seen") when Text = (Text without ("x" | "y" | "yy"))
+
+Title = Text
+Told = Text
+Typedef = Size & Title
