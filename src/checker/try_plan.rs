@@ -18,10 +18,12 @@
 //! supplies for the canonical ABI.
 
 use super::{
-    effective_call_arity, expr_type_name_in_scope, list_elem_type, method_return_type, SymbolTable,
+    effective_call_arity, expr_type_name_in_scope, list_elem_type, method_known_via_aliases,
+    method_return_type, SymbolTable,
 };
 use crate::ast::{type_expr_canonical, Block, Expr, Item, LitPart, Module, TypeExpr};
 use crate::error::{CanonError, Span};
+use crate::made;
 use std::collections::HashMap;
 
 /// The payload of a literal variant's absent side (`Ok(42)` has no
@@ -62,22 +64,7 @@ struct Planner<'a> {
 
 pub fn plan(module: &mut Module) -> Vec<CanonError> {
     let symbols = super::symbols_for_tooling(module);
-    let bodies = module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td) if td.generic_params.is_empty() => {
-                Some((td.name.name.clone(), td.body.clone()))
-            }
-            _ => None,
-        })
-        .collect();
-    let mut planner = Planner {
-        symbols: &symbols,
-        bodies,
-        in_lambda: false,
-        errors: Vec::new(),
-    };
+    let mut planner = Planner::over(module, &symbols);
     for item in &mut module.items {
         if let Item::Function(func) = item {
             if !func.generic_params.is_empty() || func.extern_wasm.is_some() {
@@ -90,7 +77,78 @@ pub fn plan(module: &mut Module) -> Vec<CanonError> {
     planner.errors
 }
 
-impl Planner<'_> {
+/// The text of what each of `values` gives, where its type has one: of the
+/// value the passes read, and of the same as its file writes it. The value
+/// asked whether it is a case (`Colour(2) = Red`) is what is shown.
+pub fn shown(module: &Module, values: Vec<(Expr, Expr)>) -> Vec<Option<[Expr; 2]>> {
+    let symbols = super::symbols_for_tooling(module);
+    let planner = Planner::over(module, &symbols);
+    let asked = |value| match value {
+        Expr::Match { scrutinee, .. } => *scrutinee,
+        value => value,
+    };
+    let of_value = |(read, written)| {
+        let read = asked(read);
+        let ty = planner.type_of(&read)?;
+        let told = |value| {
+            let told = planner.told(value, &ty, 3)?;
+            Some(crate::syntax::core::answering(told, &made::ty("String")))
+        };
+        Some([told(read)?, told(asked(written))?])
+    };
+    values.into_iter().map(of_value).collect()
+}
+
+impl<'a> Planner<'a> {
+    fn over(module: &Module, symbols: &'a SymbolTable) -> Self {
+        let bodies = module.items.iter().filter_map(|item| match item {
+            Item::TypeDef(td) if td.generic_params.is_empty() => {
+                Some((td.name.name.clone(), td.body.clone()))
+            }
+            _ => None,
+        });
+        Planner {
+            symbols,
+            bodies: bodies.collect(),
+            in_lambda: false,
+            errors: Vec::new(),
+        }
+    }
+
+    /// The text of `value`, a `ty`, its cases told `depth` types deep.
+    fn told(&self, value: Expr, ty: &TypeExpr, depth: usize) -> Option<Expr> {
+        let depth = depth.checked_sub(1)?;
+        let name = type_expr_canonical(ty);
+        match self.symbols.resolve_alias(&name) {
+            "Bool" => return Some(value.choosing(made::text("False"), made::text("True"))),
+            "Int" | "Float" => return Some(value.to("String")),
+            "String" => {
+                let quote = || made::raw("\"");
+                return Some(made::phrase(vec![quote(), made::hole(value), quote()]));
+            }
+            _ if method_known_via_aliases(&name, "String", 0, self.symbols) => {
+                return Some(value.to("String"));
+            }
+            _ => {}
+        }
+        let arms = self.variants_of(ty)?.into_iter().map(|v| {
+            let called = |name: &str| made::text(crate::syntax::written(name));
+            let held = v.payload.as_ref().and_then(TypeExpr::simple_name);
+            let said = v.payload.as_ref().zip(held);
+            let said = said.and_then(|(of, held)| self.told(made::var(held), of, depth));
+            Some(match (&v.name[..], &v.payload) {
+                ("None", _) => made::arm(made::ty("None"), made::text("Nothing")),
+                ("Err", Some(of)) => made::arm(made::of("Err", vec![of.clone()]), called(held?)),
+                (name @ ("Ok" | "Some"), Some(of)) => {
+                    let said = said.or_else(|| held.map(called))?;
+                    made::arm(made::of(name, vec![of.clone()]), said)
+                }
+                (name, _) => made::arm(made::ty(name), said.unwrap_or_else(|| called(name))),
+            })
+        });
+        Some(value.told(arms.collect::<Option<_>>()?))
+    }
+
     /// A field read names the field its receiver declares. The loader
     /// spells a contested name as the file imports it, but a field is
     /// reached through its record, not imported: `Row.Value` reads the

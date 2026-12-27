@@ -64,9 +64,19 @@ WorkingMath = TestResult
         .expect("canon test spawns");
     assert_eq!(out.status.code(), Some(0), "passing suite exits 0");
 
-    // An equation that does not hold fails the suite and names itself.
+    // An equation that does not hold fails the suite, names itself and says
+    // what its left side gives.
     let equations = workdir.join("equations_test.can");
-    std::fs::write(&equations, "1 + 2 = 3\n1 + 2 = 4\n").unwrap();
+    let written = "\
+1 + 2 = 3
+1 + 2 = 4
+First(List(3)) = Nothing
+Int(\"7\") = MalformedInt
+Int(\"x\") = 5
+Substring(\"hi!\" & From = 1 & To = 2) = \"hi?\"
+Value(Inserted(Key = \"a\" & Map(Text & Int)() & Value = 1) & Key = \"a\") = 2
+";
+    std::fs::write(&equations, written).unwrap();
     let out = Command::new(&canon_bin)
         .arg("test")
         .arg(&equations)
@@ -74,7 +84,16 @@ WorkingMath = TestResult
         .expect("canon test spawns");
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(stdout.contains("[ ok ] 1 + 2 = 3"), "got:\n{stdout}");
-    assert!(stdout.contains("[FAIL] 1 + 2 = 4"), "got:\n{stdout}");
+    for line in [
+        "1 + 2 = 4: it is 3",
+        "First(List(3)) = Nothing: it is 3",
+        "Int(\"7\") = MalformedInt: it is 7",
+        "Int(\"x\") = 5: it is MalformedInt",
+        "= \"hi?\": it is \"hi",
+        "Key = \"a\") = 2: it is 1",
+    ] {
+        assert!(stdout.contains(line), "no `{line}` in:\n{stdout}");
+    }
     assert_eq!(out.status.code(), Some(1), "a false equation exits 1");
 
     let _ = std::fs::remove_dir_all(&workdir);

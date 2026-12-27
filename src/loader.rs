@@ -487,6 +487,8 @@ pub struct LoadedSource {
 
 #[derive(Default)]
 struct LoadCtx {
+    /// Loaded by `canon test`.
+    is_tested: bool,
     /// Every declaration loaded, as `LoadResult::pieces` has them.
     pieces: HashMap<u32, Arc<Item>>,
     refusal: Option<CanonError>,
@@ -835,6 +837,16 @@ fn take_laws(module: &mut Module, entry_items_start: &mut usize) -> Vec<Function
 /// package's `src/` folder, the library it holds: every file at the top
 /// of the folder, its tests left out, is the entry.
 pub fn load_module(entry: &Path) -> Result<LoadResult> {
+    load_entry(entry, false)
+}
+
+/// Loads a test file, and what writes a number as a text: `canon test`
+/// says what a failed example gives.
+pub fn load_tests(entry: &Path) -> Result<LoadResult> {
+    load_entry(entry, true)
+}
+
+fn load_entry(entry: &Path, is_tested: bool) -> Result<LoadResult> {
     let canonical = entry.canonicalize().map_err(|err| CanonError::CheckError {
         message: format!("could not resolve `{}`: {}", entry.display(), err),
         span: Span::default(),
@@ -869,7 +881,9 @@ pub fn load_module(entry: &Path) -> Result<LoadResult> {
         })?;
         sources.push((path, source));
     }
-    load(LoadCtx::within(dir)?, sources, dir, library)
+    let mut ctx = LoadCtx::within(dir)?;
+    ctx.is_tested = is_tested;
+    load(ctx, sources, dir, library)
 }
 
 fn deps_of(dir: &Path) -> Result<Option<PathBuf>> {
@@ -938,6 +952,9 @@ fn load_entry_sources(sources: &[(String, u32)], dir: &Path, ctx: &mut LoadCtx) 
         inject_int_prelude(items, ctx)?;
         inject_string_prelude(items, ctx)?;
         discover_references(source, &module.imports, items, dir, home, *file, ctx)?;
+    }
+    if ctx.is_tested {
+        load_family(ctx, "String")?;
     }
     let start = ctx.items.len();
     for (module, file, home) in modules {
