@@ -1,0 +1,204 @@
+Adopted = Digest
+After = Cursor
+Aliased = Digest
+Borrowed = Shape
+Cursor = Int
+
+Cursor & Family & Lore & Page -> Shaped | Unread
+  Grouped = Grouped(
+    Arms = List(Arm)()
+    & Cursor = Past(Cursor = Cursor + 1 & Lexemes(Page) & Wanted = "{{")
+    & Ending = "}}"
+    & Home(Page)
+    & Lexemes(Page)
+    & Family
+  )
+  Shaped = Digest(
+    Cursor = Cursor(Grouped)
+    & Lore = Inserted(
+        Key = "{Home(Page)}.{Term(Lexeme = Lexeme(Cursor & Lexemes(Page)))}"
+        & Map = Lore
+        & Value = Shape(Arms = Arms(Grouped) & Family)
+      )
+  )
+
+Cursor & Lexemes -> Gate | Unread
+  Gate = Gate(Cursor & IsKept = True) when Lexeme(Cursor & Lexemes) != "@"
+  Gate = Gate(Cursor = Cursor(Rest) & IsKept = False)
+    when Lexeme(Cursor & Lexemes) = "@" & Lexeme(Cursor = Cursor + 1 & Lexemes) = "unstable"
+  Gate = Rest
+    when Lexeme(Cursor & Lexemes) = "@" & Lexeme(Cursor = Cursor + 1 & Lexemes) != "unstable"
+  Rest = Gate(
+    Cursor = Unlocked(Cursor = Past(Cursor = Cursor + 2 & Lexemes & Wanted = "(") & Lexemes)
+    & Lexemes
+  )
+
+Cursor & Lexemes -> Unlocked | Unread
+  Unlocked = Cursor + 1 when Lexeme(Cursor & Lexemes) = ")"
+  Unlocked = Unlocked(Cursor = Cursor + 1 & Lexemes)
+    when Lexeme(Cursor & Lexemes) = (Text without ("" | ")"))
+  Unread = "expected `)`, found the end" when Lexeme(Cursor & Lexemes) = ""
+
+Cursor & Lore & Page & Term -> Member | Unread
+  After = Past(Cursor = Cursor + 1 & Lexemes(Page) & Wanted = ":")
+  Label = Term(Lexeme = Lexeme(Cursor & Lexemes(Page)))
+  Member = Kept(
+    Rite = Rite(
+      Arms = List(Arm(Held = Borrowed(Home(Page) & Term) & Label = "self"))
+      & Cursor = After
+      & Home(Page)
+      & Lexemes(Page)
+    )
+    & Lore
+    & Page
+    & Urn = "{Home(Page)}#[method]{Term}.{Label}"
+  )
+    when Lexeme(Cursor & Lexemes(Page)) != "constructor"
+      & Lexeme(Cursor = After & Lexemes(Page)) != "static"
+  Member = Kept(
+    Rite = Rite(
+      Arms = List(Arm)()
+      & Cursor = Cursor + 1
+      & Held = Shape(Home(Page) & Term)
+      & Home(Page)
+      & Lexemes(Page)
+    )
+    & Lore
+    & Page
+    & Urn = "{Home(Page)}#[constructor]{Term}"
+  )
+    when Lexeme(Cursor & Lexemes(Page)) = "constructor"
+  Member = Kept(
+    Rite = Rite(Arms = List(Arm)() & Cursor = After + 1 & Home(Page) & Lexemes(Page))
+    & Lore
+    & Page
+    & Urn = "{Home(Page)}#[static]{Term}.{Label}"
+  )
+    when Lexeme(Cursor & Lexemes(Page)) != "constructor"
+      & Lexeme(Cursor = After & Lexemes(Page)) = "static"
+
+Cursor & Lore & Page & Term -> Members | Unread
+  Gate = Gate(Cursor & Lexemes(Page))
+  Member = Member(Cursor = Cursor(Gate) & Lore & Page & Term)
+  Members = Digest(Cursor = Cursor + 1 & Lore) when Lexeme(Cursor & Lexemes(Page)) = "}}"
+  Members = Members(Cursor = Cursor(Member) & Lore & Page & Term)
+    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate) = False
+  Members = Members(Cursor = Cursor(Member) & Lore = Lore(Member) & Page & Term)
+    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate) = True
+
+Cursor & Lore & Page & Term -> Performed | Unread
+  Performed = Kept(Rite & Lore & Page & Urn = "{Home(Page)}#{Term}")
+  Rite = Rite(Arms = List(Arm)() & Cursor & Home(Page) & Lexemes(Page))
+
+Cursor & Lore & Page & There -> Adopted | Unread
+  Adopted = Adopted(
+    Cursor = Parted(Cursor = After & Ending = "}}" & Lexemes(Page))
+    & There
+    & Lore = Inserted(
+        Key = "{Home(Page)}.{Term}"
+        & Map = Lore
+        & Value = Shape(Home = There & Term = Term(Lexeme = Lexeme(Cursor & Lexemes(Page))))
+      )
+    & Page
+  )
+    when Lexeme(Cursor & Lexemes(Page)) != "}}"
+  Adopted = Digest(Cursor = Past(Cursor = Cursor + 1 & Lexemes(Page) & Wanted = ";") & Lore)
+    when Lexeme(Cursor & Lexemes(Page)) = "}}"
+  After = Cursor + 1 when Lexeme(Cursor = Cursor + 1 & Lexemes(Page)) != "as"
+  After = Cursor + 3 when Lexeme(Cursor = Cursor + 1 & Lexemes(Page)) = "as"
+  Term = Term(Lexeme = Lexeme(Cursor = After - 1 & Lexemes(Page)))
+
+Cursor & Lore & Page -> Aliased | Unread
+  Aliased = Digest(
+    Cursor = Past(Cursor = Cursor(Reading) & Lexemes(Page) & Wanted = ";")
+    & Lore = Inserted(
+        Key = "{Home(Page)}.{Term(Lexeme = Lexeme(Cursor & Lexemes(Page)))}"
+        & Map = Lore
+        & Value = Shape(Reading)
+      )
+  )
+  Reading = Reading(
+    Cursor = Past(Cursor = Cursor + 1 & Lexemes(Page) & Wanted = "=")
+    & Home(Page)
+    & Lexemes(Page)
+  )
+
+Cursor & Lore & Page -> Entries | Unread
+  Entries = Digest(Cursor = Cursor + 1 & Lore) when Lexeme(Cursor & Lexemes(Page)) = "}}"
+  Entries = Entries(Cursor = Cursor(Entry) & Lore & Page)
+    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate) = False
+  Entries = Entries(Cursor = Cursor(Entry) & Lore = Lore(Entry) & Page)
+    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate) = True
+  Entry = Entry(Cursor = Cursor(Gate) & Lore & Page)
+  Gate = Gate(Cursor & Lexemes(Page))
+
+Cursor & Lore & Page -> Entry | Unread
+  Entry = Adopted(
+    Cursor = Past(
+      Cursor = Past(Cursor = Cursor(Reach) & Lexemes(Page) & Wanted = ".")
+      & Lexemes(Page)
+      & Wanted = "{{"
+    )
+    & There = Home(Reach)
+    & Lore
+    & Page
+  )
+    when Lexeme = "use"
+  Entry = Aliased(Cursor = Cursor + 1 & Lore & Page) when Lexeme = "type"
+  Entry = Performed(
+    Cursor = Past(Cursor = Cursor + 1 & Lexemes(Page) & Wanted = ":")
+    & Lore
+    & Page
+    & Term = Term(Lexeme)
+  )
+    when Lexeme = (Text without ("enum" | "flags" | "record" | "resource" | "type" | "use" | "variant"))
+  Entry = Possessed(Cursor = Cursor + 1 & Lore & Page) when Lexeme = "resource"
+  Entry = Shaped(Cursor = Cursor + 1 & Lore & Page & Family = Lexeme)
+    when Lexeme = ("enum" | "flags" | "record" | "variant")
+  Lexeme = Lexeme(Cursor & Lexemes(Page))
+  Reach = Reach(Cursor = Cursor + 1 & Lexemes(Page) & Nicknames(Page) & Package(Page))
+
+Cursor & Lore & Page -> Possessed | Unread
+  Known = Inserted(
+    Key = "{Home(Page)}.{Term}"
+    & Map = Lore
+    & Value = Shape(Arms = List(Arm)() & Family = "resource")
+  )
+  Possessed = Digest(Cursor = Cursor + 2 & Lore = Known)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes(Page)) = ";"
+  Possessed = Members(
+    Cursor = Past(Cursor = Cursor + 1 & Lexemes(Page) & Wanted = "{{")
+    & Lore = Known
+    & Page
+    & Term
+  )
+    when Lexeme(Cursor = Cursor + 1 & Lexemes(Page)) != ";"
+  Term = Term(Lexeme = Lexeme(Cursor & Lexemes(Page)))
+
+Entries = Digest
+Entry = Digest
+Gate = Cursor & IsKept
+
+Home & Term -> Borrowed
+  Borrowed = Shape(Arms = List(Arm(Held = Shape(Home & Term) & Label = "")) & Family = "borrow")
+
+IsKept = Bool
+Kept = Digest
+Known = Lore
+
+Lore & Page & Rite & Urn -> Kept | Unread
+  Kept = Digest(
+    Cursor = Past(Cursor = Cursor(Rite) & Lexemes(Page) & Wanted = ";")
+    & Lore = Inserted(Key = Urn & Map = Lore & Value = Shape(Rite))
+  )
+
+Member = Digest
+Members = Digest
+Page = Home & Lexemes & Nicknames & Package
+Performed = Digest
+Possessed = Digest
+Rest = Gate
+Shaped = Digest
+There = Home
+Unlocked = Cursor
+Urn = Text

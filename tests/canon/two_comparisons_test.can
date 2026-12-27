@@ -1,0 +1,15 @@
+Heard = Text
+
+Int -> Heard
+  Heard = "{Int}"
+
+Int -> Shown
+  Shown = "one" when Heard(Int) = "1"
+  Shown = "{Heard(Int)}, then three" when Heard(Int) != "1" & Heard(Int = Int + 2) = "3"
+  Shown = "{Heard(Int)}, then {Heard(Int = Int + 2)}"
+    when Heard(Int) != "1" & Heard(Int = Int + 2) != "3"
+
+Shown = Text
+
+Shown(1) = "one"
+Shown(5) = "5, then 7"

@@ -1,0 +1,59 @@
+Colon = Cursor
+Cursor = Int
+
+Cursor & Lexemes & Nicknames & Package -> Reach | Unread
+  Reach = Reach(Cursor = Cursor + 1 & Home = Home(Package & Term) & Term)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes) != ":" & Value(Key = Term & Map = Nicknames) = Nothing
+  Reach = Reach(Cursor = Cursor + 1 & Home = Text & Term)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes) != ":" & Value(Key = Term & Map = Nicknames) = Text
+  Reach = Reached(Cursor = Cursor + 2 & Lexemes & Realm = Term)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes) = ":"
+  Term = Term(Lexeme = Lexeme(Cursor & Lexemes))
+
+Cursor & Lexemes & Realm -> Reached | Unread
+  Edition = Edition(Cursor = Slash + 1 & Lexemes)
+  Reached = Reach(
+    Cursor = Slash + 1 + Span(Edition)
+    & Home = Home(
+        Package = Package(Edition & Realm = "{Realm}:{Term(Lexeme = Lexeme(Cursor & Lexemes))}")
+        & Term
+      )
+    & Term
+  )
+  Slash = Past(Cursor = Cursor + 1 & Lexemes & Wanted = "/")
+  Term = Term(Lexeme = Lexeme(Cursor = Slash & Lexemes))
+
+Cursor & Lexemes -> Edition
+  Edition = "" when Lexeme(Cursor & Lexemes) != "@"
+  Edition = "@{Lexeme(Cursor = Cursor + 1 & Lexemes)}" when Lexeme(Cursor & Lexemes) = "@"
+
+Cursor & Lexemes -> Headed | Unread
+  Colon = Past(Cursor = Cursor + 1 & Lexemes & Wanted = ":")
+  Edition = Edition(Cursor = Colon + 1 & Lexemes)
+  Headed = Headed(
+    Cursor = Colon + 1 + Span(Edition)
+    & Package = Package(
+        Edition
+        & Realm = "{Term(Lexeme = Lexeme(Cursor & Lexemes))}:{
+            Term(Lexeme = Lexeme(Cursor = Colon & Lexemes))
+          }"
+      )
+  )
+
+Edition = Text
+
+Edition -> Span
+  Span = 0 when Edition = ""
+  Span = 2 when Edition != ""
+
+Headed = Cursor & Package
+Package = Edition & Realm
+
+Package & Term -> Home
+  Home = "{Realm(Package)}/{Term}{Edition(Package)}"
+
+Reach = Cursor & Home & Term
+Reached = Reach
+Realm = Text
+Slash = Cursor
+Span = Int

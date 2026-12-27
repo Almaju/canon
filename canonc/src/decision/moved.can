@@ -7,6 +7,23 @@ Aside = Expr & Kind & Title
 Asides = List(Aside)
 Binder = Text
 
+Binder & Casts & Glossary & Moved -> Unhidden
+  Overlooked = Filtered(
+    Tellings(State(Moved))
+    & Test = (Telling -> Bool
+        = (Handling(Expr(Telling)) = Binder
+             & Contains(Contained = Node(Telling) & Nested(Nodes = Spokens(Casts))) = True)
+      )
+  )
+  Unhidden = Moved when Length(Holders(Binder & State(Moved))) != 0 | First(Overlooked) = Nothing
+  Unhidden = Parted(
+    Binder
+    & Glossary
+    & Moved
+    & Reading = Reading(Expr(Telling) & Kind(Telling) & Title = "{Length(Tellings(State(Moved)))}{Binder}")
+  )
+    when Length(Holders(Binder & State(Moved))) = 0 & First(Overlooked) = Telling
+
 Binder & Casts & Glossary & State & Title -> IsWanted
   Held = List(
     Filtered(
@@ -62,29 +79,35 @@ Binder & Casts & Moved & Node & Setting & Title -> Stepped | Fault
       & IsWanted(Binder & Casts & Glossary(Setting) & State(Moved) & Title) = True
       & IsLaw(Setting) = True
 
+Binder & Glossary & Moved & Reading -> Parted
+  Parted = Moved(
+    Asides = (Asides(Moved) then Aside(Expr(Reading) & Kind(Reading) & Title = "Outer{Title(Reading)}"))
+    & State = State(
+        State(Moved)
+        & Tellings = List(
+            Tellings(State(Moved))
+            & (Telling -> Telling
+                = Restood(
+                    Binder
+                    & Stand = Stand(Glossary & Kind(Reading) & Title = "Outer{Title(Reading)}")
+                    & Telling
+                  )
+              )
+          )
+      )
+  )
+
 Binder & Glossary & Moved & Title -> Shifted
   Shifted = Moved when Reading(State(Moved) & Title) = Nothing
   Shifted = Moved(
-    Asides = (Asides(Moved) then Aside(Expr(Reading) & Kind(Reading) & Title = "Outer{Title}"))
+    Asides(Parted(Binder & Glossary & Moved & Reading))
     & State = Noted(
         Reading = Reading(
           Expr = Stand(Glossary & Kind(Reading) & Title = "Outer{Title}")
           & Kind(Reading)
           & Title
         )
-        & State = State(
-            State(Moved)
-            & Tellings = List(
-                Tellings(State(Moved))
-                & (Telling -> Telling
-                    = Restood(
-                        Binder
-                        & Stand = Stand(Glossary & Kind(Reading) & Title = "Outer{Title}")
-                        & Telling
-                      )
-                  )
-              )
-          )
+        & State = State(Parted(Binder & Glossary & Moved & Reading))
       )
   )
     when Reading(State(Moved) & Title) = Reading
@@ -113,13 +136,18 @@ Binders & Casts & Moved & Node & Setting -> Moving | Fault
   Moving = Moving(
     Binders = Skipped(Binders & 1)
     & Casts
-    & Moved = Displaced(
+    & Moved = Unhidden(
         Binder = Text
         & Casts
-        & Holders = Holders(Binder = Text & State(Moved))
-        & Moved
-        & Node
-        & Setting
+        & Glossary(Setting)
+        & Moved = Displaced(
+            Binder = Text
+            & Casts
+            & Holders = Holders(Binder = Text & State(Moved))
+            & Moved
+            & Node
+            & Setting
+          )
       )
     & Node
     & Setting
@@ -186,6 +214,9 @@ Node & Title -> Times
   Hunted = Title
   Times = Length(Filtered(Mentions(Node) & Test = (Title -> Bool = Title = Title(Hunted))))
 
+Overlooked = Tellings
+Parted = Moved
+
 Pattern -> Bindery
   Bindery = List() when Pattern = (Number | Quoted)
   Bindery = List(Fastened(Variant)) when Pattern = Variant
@@ -197,6 +228,7 @@ Shifted = Moved
 Spokens = List(Node)
 Stepped = Moved
 Times = Int
+Unhidden = Moved
 
 Variant -> Fastened
   Fastened = Stem(Named(Type)) when IsWrapping(Variant) = True & First(Types(Variant)) = Type
