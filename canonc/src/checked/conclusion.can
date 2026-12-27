@@ -1,0 +1,206 @@
+Arrow & Expr & Named & Stem & Type & Types from canonc
+
+Arrow & Goal & Title -> Refused
+  Refused = "" when Title(Answer(Arrow)) = (Text without ("Option" | "Result"))
+  Refused = "{Title} => {Goal}" when Title(Answer(Arrow)) = ("Option" | "Result")
+
+Block & Registry -> Closing
+  Closing
+    = Told(Claims = Swerved(Built = Built(Expr(Spot)) & Registry & Spot & Title(Type)) & Spot)
+        then Clutched(Registry & Spot & Type)
+    when Ending(Block) = Spot & Returned(Block) = Type
+  Closing = List(Fault)() when Ending(Block) = Nothing | Returned(Block) = Nothing
+
+Block & Registry -> Conclusion
+  Conclusion = Conclusion(Claims = Unlike(Registry & Spot & Title(Type)) & Registry & Spot & Type)
+    when Ending(Block) = Spot & Returned(Block) = Type
+  Conclusion = List(Fault)() when Ending(Block) = Nothing | Returned(Block) = Nothing
+
+Block -> Ending | Nothing
+  Ending = At(Strand(Block) & Length(Strand(Block)))
+
+Built = Text
+
+Built & Given & Registry & Title -> Misheld
+  IsHeld
+    = (Built = Title
+         | IsPlain(Registry & Title = Stem(Named = Given)) = False
+         | IsPlain(Registry & Title = Stem(Named = Title)) = False
+         | IsAgreed(Given & Registry & Title) = True
+         | Length(
+             Filtered(
+               Union(Registry & Title = Given)
+               & Test = (Text -> Bool = IsAgreed(Given = Text & Registry & Title) = True)
+             )
+           ) != 0)
+  Misheld = List("a `{Title}` is asked for here, and this is a `{Given}`") when IsHeld = False
+  Misheld = List(Text)() when IsHeld = True
+
+Claims & Registry & Spot & Type -> Conclusion
+  Conclusion = Clutched(Registry & Spot & Type) when First(Claims) = Nothing
+  Conclusion = Told(Claims & Spot) when First(Claims) = Text
+
+Closing = Faults
+Clutch = Rung & Spot
+
+Clutch & Registry & Types -> Clutched
+  Clutched = List(Fault)() when At(Types & Rung(Clutch)) = Nothing
+  Clutched = Told(
+    Claims = Misheld(Registry & Spot(Clutch) & Title = Granted(Registry & Title(Type)))
+    & Spot(Clutch)
+  )
+    when At(Types & Rung(Clutch)) = Type
+
+Clutched = Faults
+Clutches = List(Clutch)
+Conclusion = Faults
+Ending = Spot
+
+Expr & Place & Registry -> Refusable
+  Refusable = Folded(
+    Lodged(Expr & Place)
+    & Refusable = List(Text)()
+    & (Refusable & Spot -> Refusable
+        = Refusable
+            then Refusable(
+                   Goal(Passing)
+                   & Lineage(Registry & Title = Sense(Expr(Spot) & Registry))
+                   & Registry
+                 )
+      )
+  )
+    when Passing(Expr) = Passing
+  Refusable = List(Text)() when Passing(Expr) = Nothing
+
+Expr & Place -> Clutches
+  Clutches = List(Clutch)() when Passing(Expr) = Nothing
+  Clutches = List(Clutch)() when Passing(Expr) = Passing & Rung(Goal(Passing)) = 0
+  Clutches = List(Lodged(Expr & Place) & (Spot -> Clutch = Clutch(Rung(Goal(Passing)) & Spot)))
+    when Passing(Expr) = Passing & Rung(Goal(Passing)) != 0
+
+Expr & Place -> Lodged
+  Lodged = List(
+    Filtered(Arguments(Passing) & Test = (Expr -> Bool = Length(Arguments(Passing)) = 1))
+    & (Expr -> Spot = Spot(Expr & Place = "{Place}.0.1"))
+  )
+    when Passing(Expr) = Passing & Opening(Expr) = Passing
+  Lodged = List(Spot(Expr = Earlier(Expr) & Place))
+    when Passing(Expr) = Passing & Opening(Expr) = Nothing & Length(Arguments(Passing)) = 0
+  Lodged = List(Spot)()
+    when Passing(Expr) = Passing & Opening(Expr) = Nothing & Length(Arguments(Passing)) != 0
+  Lodged = List(Spot)() when Passing(Expr) = Nothing
+
+Expr -> Built
+  Built = "" when Passing(Expr) = Nothing
+  Built = Goal(Passing) when Passing(Expr) = Passing
+
+Given = Text
+
+Given & Registry & Spot & Title -> Unlike
+  IsAlike
+    = (Given = "<unknown>"
+         | IsAgreed(Given & Registry & Title) = True
+         | Length(
+             Filtered(
+               Owned(Expr(Spot) & Registry)
+               & Test = (Text -> Bool = Contains(Contained = Text & Lineage(Registry & Title)) = True)
+             )
+           ) != 0)
+  Unlike = List("this is a `{Given}`, and the passage gives a `{Title}`")
+    when IsAlike = False & (Title != "Run" | IsVoid(Registry & Title = Given) = False)
+  Unlike = List("this is a `{Given}`, and the passage gives a `{Title}`: say `0`")
+    when IsAlike = False & Title = "Run" & IsVoid(Registry & Title = Given) = True
+  Unlike = List(Text)() when IsAlike = True
+
+Given & Registry & Title -> IsAgreed
+  IsAgreed
+    = (Contains(Contained = Title & Lineage(Registry & Title = Given)) = True
+         | Contains(Contained = Given & Lineage(Registry & Title)) = True
+         | (IsVoid(Registry & Title = Given) = True & IsVoid(Registry & Title) = True))
+
+Goal & Lineage & Registry -> Refusable
+  Refusable = Taken(
+    Folded(
+      Lineage
+      & Refusable = List(Text)()
+      & (Refusable & Text -> Refusable
+          = Refusable
+              then List(
+                     Filtered(
+                       Taken(Taking(Goal & Registry & Title = Text) & 1)
+                       & Test = (Arrow -> Bool = Length(Components(Arrow)) = 1)
+                     )
+                     & (Arrow -> Text = Refused(Arrow & Goal & Title = Text))
+                   )
+        )
+    )
+    & 1
+  )
+
+Goal -> Rung
+  Rung = 0 when Goal = (Text without ("Err" | "Ok" | "Some"))
+  Rung = 1 when Goal = ("Ok" | "Some")
+  Rung = 2 when Goal = "Err"
+
+Granted = Text
+IsAgreed = Bool
+IsAlike = Bool
+IsHeld = Bool
+IsOperation = Bool
+IsVoid = Bool
+Lodged = List(Spot)
+Misheld = Claims
+Refusable = Claims
+
+Refusable -> Refusals
+  Refusals = Filtered(Refusable & Test = (Text -> Bool = Text != ""))
+
+Refusals = Claims
+Refused = Text
+
+Registry & Spot & Title -> Misheld
+  Misheld = List("a `{Title}` is asked for here, and `{Text}` may be refused")
+    when First(Refusals(Refusable = Refusable(Expr(Spot) & Place(Spot) & Registry))) = Text
+  Misheld = Misheld(Built = Built(Expr(Spot)) & Given = Sense(Expr(Spot) & Registry) & Registry & Title)
+    when First(Refusals(Refusable = Refusable(Expr(Spot) & Place(Spot) & Registry))) = Nothing
+
+Registry & Spot & Title -> Unlike
+  Unlike = Unlike(
+    Given = Granted(Registry & Title = Settled(Registry & Title = Sense(Expr(Spot) & Registry)))
+    & Registry
+    & Spot
+    & Title = Granted(Registry & Title)
+  )
+
+Registry & Spot & Type -> Clutched
+  Clutched = Folded(
+    Clutches(Expr(Spot) & Place(Spot))
+    & Clutched = List(Fault)()
+    & (Clutch & Clutched -> Clutched = Clutched then Clutched(Clutch & Registry & Types(Type)))
+  )
+
+Registry & Title -> Granted
+  Granted = Text when Beneath(Registry & Title) = Text & IsOperation(Registry & Title) = True
+  Granted = Title when Beneath(Registry & Title) = Nothing
+  Granted = Title when Beneath(Registry & Title) = Text & IsOperation(Registry & Title) = False
+
+Registry & Title -> IsOperation
+  IsOperation = False when Value(Key = Title & Map = Operating(Registry)) = Nothing
+  IsOperation = True when Value(Key = Title & Map = Operating(Registry)) = Text
+
+Registry & Title -> IsVoid
+  IsVoid = (Root(Registry & Title) = "Unit")
+
+Registry & Title -> Settled
+  Settled = Text when Beneath(Registry & Title) = Text & Stem(Named = Title) != Title
+  Settled = Title when Beneath(Registry & Title) = Nothing
+  Settled = Title when Beneath(Registry & Title) = Text & Stem(Named = Title) = Title
+
+Registry & Title -> Union
+  Union = List(Text) when Value(Key = Title & Map = Choices(Registry)) = Text
+  Union = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
+
+Rung = Int
+Settled = Text
+Union = List(Text)
+Unlike = Claims

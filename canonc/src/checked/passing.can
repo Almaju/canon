@@ -1,0 +1,43 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Step & Steps & Template & Word from canonc
+
+Earlier = Expr
+
+Expr -> Earlier
+  Earlier = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+Expr -> Heard | Nothing
+  Heard = Word when Operand(Expr) = Word & Length(Steps(Expr)) = 0
+  Nothing
+    when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  Nothing when Operand(Expr) = Word & Length(Steps(Expr)) != 0
+
+Expr -> Lambda | Nothing
+  Lambda = Arrow when Operand(Expr) = Arrow & Length(Steps(Expr)) = 0
+  Nothing when Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  Nothing when Operand(Expr) = Arrow & Length(Steps(Expr)) != 0
+
+Expr -> Latest | Nothing
+  Latest = At(Steps(Expr) & Length(Steps(Expr)))
+
+Expr -> Opening | Nothing
+  Nothing
+    when Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  Nothing when Operand(Expr) = Call & Length(Steps(Expr)) != 0
+  Opening = Passing(Arguments(Call) & Goal = Title(Type(Call)))
+    when Operand(Expr) = Call & Length(Steps(Expr)) = 0
+
+Expr -> Passing | Nothing
+  Passing = Opening(Expr) when Latest(Expr) = Nothing
+  Passing = Passing(Step) when Latest(Expr) = Step
+
+Goal = Text
+Heard = Text
+Lambda = Arrow
+Latest = Step
+Opening = Passing
+Passing = Arguments & Goal
+
+Step -> Passing | Nothing
+  Nothing when Step = (Field | Match | Try)
+  Passing = Passing(Arguments(Call) & Goal = Title(Type(Call))) when Step = Call
+  Passing = Passing(Arguments(Method) & Goal = Named(Method)) when Step = Method

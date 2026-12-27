@@ -1,0 +1,88 @@
+Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Operand & Piece & Pieces & Quoted & Returned & Signature & Step & Steps & Template & Typedef & Word & Words from canonc
+
+Arms & Before & Place -> Blocks
+  Blocks
+    = Block(Before = 1 & Body(Arm) & Place = "{Place}.{Before + 1}" & Returned(Arm))
+        then Blocks(Arms = Skipped(Arms & 1) & Before = Before + 1 & Place)
+    when First(Arms) = Arm
+  Blocks = List(Block)() when First(Arms) = Nothing
+
+Before = Int
+
+Before & Pieces & Place -> Blocks
+  Blocks
+    = Block(Before & Body = List(Hole) & Place & Returned = Nothing)
+        then Blocks(Before = Before + 1 & Pieces = Skipped(Pieces & 1) & Place)
+    when First(Pieces) = Piece & Piece = Hole
+  Blocks = Blocks(Before = Before + 1 & Pieces = Skipped(Pieces & 1) & Place)
+    when First(Pieces) = Piece & Piece = Words
+  Blocks = List(Block)() when First(Pieces) = Nothing
+
+Before & Place & Steps -> Blocks
+  Blocks
+    = Blocks(Place = "{Place}.{Before + 1}" & Step)
+        then Blocks(Before = Before + 1 & Place & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step
+  Blocks = List(Block)() when First(Steps) = Nothing
+
+Block = Before & Body & Place & Returned
+
+Block -> Strand
+  Strand = Folded(
+    Body(Block)
+    & Strand = List(Spot)()
+    & (Expr & Strand -> Strand
+        = Strand then Spot(Expr & Place = "{Place(Block)}.{Before(Block) + Length(Strand) + 1}")
+      )
+  )
+
+Block -> Woven
+  Woven
+    = List(Block)
+        then Folded(
+               Strand(Block)
+               & Woven = List(Block)()
+               & (Spot & Woven -> Woven
+                   = Woven
+                       then Folded(
+                              Blocks(Spot)
+                              & Woven = List(Block)()
+                              & (Block & Woven -> Woven = Woven then Woven(Block))
+                            )
+                 )
+             )
+
+Blocks = List(Block)
+
+Header -> Blocks
+  Blocks = List(Block(Before = Length(Inputs(Arrow)) & Body(Arrow) & Place(Header) & Returned = Type(Arrow)))
+    when Item(Header) = Arrow & Length(Parameters(Arrow)) = 0
+  Blocks = List(Block)() when Item(Header) = (Signature | Typedef)
+  Blocks = List(Block)() when Item(Header) = Arrow & Length(Parameters(Arrow)) != 0
+
+Operand & Place -> Blocks
+  Blocks = Blocks(Before = 0 & Pieces = Datum & Place) when Operand = Datum
+  Blocks = Blocks(Before = 0 & Pieces = Markup & Place) when Operand = Markup
+  Blocks = Blocks(Before = 0 & Pieces = Template & Place) when Operand = Template
+  Blocks = List(Block(Before = 0 & Body = Arguments(Call) & Place & Returned = Nothing))
+    when Operand = Call
+  Blocks = List(Block(Before = Length(Inputs(Arrow)) & Body(Arrow) & Place & Returned = Type(Arrow)))
+    when Operand = Arrow
+  Blocks = List(Block)() when Operand = (Decimal | Number | Quoted | Word)
+
+Place & Step -> Blocks
+  Blocks = Blocks(Arms = Match & Before = 0 & Place) when Step = Match
+  Blocks = List(Block(Before = 0 & Body = Arguments(Passing) & Place & Returned = Nothing))
+    when Step = (Call | Method) & Passing(Step) = Passing
+  Blocks = List(Block)() when Step = (Call | Method) & Passing(Step) = Nothing
+  Blocks = List(Block)() when Step = (Field | Try)
+
+Spot = Expr & Place
+
+Spot -> Blocks
+  Blocks
+    = Blocks(Operand(Expr(Spot)) & Place = "{Place(Spot)}.0")
+        then Blocks(Before = 0 & Place(Spot) & Steps(Expr(Spot)))
+
+Strand = List(Spot)
+Woven = Blocks
