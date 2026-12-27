@@ -1,0 +1,32 @@
+Exponent & Stem & Type from canonc
+
+Linked = Text
+Mark = Text
+
+Mark & Texts -> Linked
+  Linked = Substring(
+    Text = Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}"))
+    & From = Length(Mark) + 1
+    & To = Length(Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}")))
+  )
+
+Row = Text
+Single = Text
+Spelling = Text
+Texts = List(Text)
+Title = Text
+
+Type -> Single
+  Single = "{Title(Type)}<{
+    Linked(Mark = ", " & Texts = List(Types(Type) & (Type -> Text = Spelling(Type))))
+  }>"
+    when Length(Types(Type)) != 0
+  Single = Title(Type) when Length(Types(Type)) = 0
+
+Type -> Spelling
+  Spelling = "{Single(Type)}^{Exponent(Type)}" when Exponent(Type) != 1
+  Spelling = Single(Type) when Exponent(Type) = 1
+
+Type -> Title
+  Title = Named(Type) when Length(Types(Type)) = 0
+  Title = Stem(Named(Type)) when Length(Types(Type)) != 0

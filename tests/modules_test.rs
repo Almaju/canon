@@ -450,3 +450,58 @@ fn a_value_is_read_through_its_name_where_that_name_is_given() {
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.stdout, b"r4x 5\n", "stderr:\n{stderr}");
 }
+
+#[test]
+fn a_part_is_the_one_its_type_holds() {
+    // The prelude has an `Item` too, that of a `Set`. The bodies found for
+    // the laws of a file say the same one.
+    let count = r"Arrow & Word from tree
+
+Count = Int
+
+Header -> Count
+  Count = Arrow when Item(Header) = Arrow
+  Count = Length(Word) when Item(Header) = Word
+";
+    let sizes = r"Arrow & Word from tree
+
+Header -> Sizes
+  Sizes = List() when Item(Header) = Arrow
+  Sizes = Turned(List(Length(Word)) then Place(Header)) when Item(Header) = Word
+
+List(T) -> Turned(T)
+  Turned(List 1 then List 2) = Turned(List 2) then Turned(List 1)
+  Turned(List()) = List()
+  Turned(List(T)) = List(T)
+
+Sizes = List(Int)
+Turned(T) = List(T)
+";
+    let main = r#"Count & Header & Place & Sizes from header
+Item & Word from tree
+
+Header -> Told
+  Told = "{Count(Header)} {Length(Sizes(Header))}"
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Told(Header(Item = Word("abc") & Place = 1))
+
+Told = Text
+"#;
+    let item = "Arrow = Int\nItem = Arrow | Word\nWord = Text\n";
+    let header = "Item from tree\n\nHeader = Item & Place\nPlace = Int\n";
+    let files = [
+        ("header/count.can", count),
+        ("header/header.can", header),
+        ("header/sizes.can", sizes),
+        ("main.can", main),
+        ("tree/item.can", item),
+    ];
+    let root = package("part", &files);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let ran = Command::new(canon_bin()).arg("run").arg(&root).output();
+    let ran = ran.expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&ran.stderr);
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "3 2\n", "{stderr}");
+}

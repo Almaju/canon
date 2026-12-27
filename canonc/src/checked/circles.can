@@ -1,0 +1,81 @@
+Arrow & Exponent & Factors & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+Arrow & Factors -> IsCircle
+  IsCircle
+    = (Length(Fields(Factors)) > 1 & Mixed(Fields(Factors)) = Mixed(Fields(Types = Inputs(Arrow))))
+
+Circles = Faults
+Copied = List(Text)
+
+Exponent & Text -> Copied
+  Copied = Copied(Exponent = Exponent - 1 & Text) then Text when Exponent > 0
+  Copied = List(Text)() when Exponent <= 0
+
+Factors -> Fields
+  Fields = Fields(
+    List(
+      Filtered(Factors & Test = (Type -> Bool = Exponent(Type) = 1))
+      & (Type -> Text = Title(Type))
+    )
+  )
+    when Length(Factors) != 1
+  Fields = Fields(Types = Factors) when Length(Factors) = 1
+
+Factors -> Recipe
+  Recipe = Mixed(Fields(Factors)) when Length(Factors) != 1 | First(Factors) = Nothing
+  Recipe = Spelling(Type) when Length(Factors) = 1 & First(Factors) = Type
+
+Fields = List(Text)
+
+Fields -> Mixed
+  Mixed = Linked(Mark = " * " & Texts = Sorted(Fields))
+
+Header & Registry -> Circles
+  Circles = List(
+    Fault(
+      Message = "`{Recipe(Factors)}` already is a `{Maker}`, so a passage from the same parts only calls itself: give them a name (`Draft = {
+        Recipe(Factors)
+      }`) and write `Draft => {Maker}`, or check a part where it is made"
+      & Place(Header)
+    )
+  )
+    when Item(Header) = Arrow & Length(Body(Arrow)) != 0 & IsCircle(Arrow & Factors) = True
+  Circles = List(Fault)()
+    when Item(Header) = Arrow & (Length(Body(Arrow)) = 0 | IsCircle(Arrow & Factors) = False)
+  Circles = List(Fault)() when Item(Header) = (Signature | Typedef)
+  Factors = Factors(Registry & Title = Maker)
+  Maker = Title(Type = Made(Arrow))
+
+IsCircle = Bool
+Mixed = Text
+Recipe = Text
+
+Registry & Title -> Factors
+  Factors = Factors
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Letters(Item)) = 0
+  Factors = List(Type)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Letters(Item)) != 0
+  Factors = List(Type)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Variants
+  Factors = List(Type)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+  Factors = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+Types -> Fields
+  Fields = Folded(
+    Types
+    & Fields = List(Text)()
+    & (Fields & Type -> Fields
+        Fields = Fields then Copied(Exponent(Type) & Text = Title(Type))
+          when Length(Types(Type)) = 0
+        Fields = Fields when Length(Types(Type)) != 0
+      )
+  )

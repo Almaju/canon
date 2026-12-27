@@ -1939,58 +1939,6 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     }
 }
 
-fn check_self_constructor_signature(
-    func: &FunctionDef,
-    receiver_name: &str,
-    symbols: &SymbolTable,
-    errors: &mut Vec<CanonError>,
-) {
-    // Collect this constructor's generic param names so we can accept
-    // return types like `HttpServer<S>` when S is a declared generic.
-    let generic_names: std::collections::HashSet<&str> = func
-        .generic_params
-        .iter()
-        .map(|g| g.name.name.as_str())
-        .collect();
-
-    let is_self_ty = |name: &str, generics: &[TypeExpr]| {
-        name == receiver_name
-            && (generics.is_empty()
-                || name == "List"
-                || generics.iter().all(|g| {
-                    matches!(g, TypeExpr::Named { name, generics: inner, .. }
-                        if generic_names.contains(name.as_str()) && inner.is_empty())
-                }))
-    };
-
-    let valid = match &func.return_ty {
-        TypeExpr::Named { name, generics, .. } => {
-            if is_self_ty(name, generics) {
-                true
-            } else if (name == "Result" || name == "Option") && !generics.is_empty() {
-                matches!(
-                    &generics[0],
-                    TypeExpr::Named { name, generics, .. } if is_self_ty(name, generics)
-                )
-            } else {
-                false
-            }
-        }
-        _ => false,
-    };
-    if !valid {
-        errors.push(CanonError::CheckError {
-            message: format!(
-                "constructor `{}` must return `{}`, `Result<{}, E>`, or `Option<{}>`",
-                receiver_name, receiver_name, receiver_name, receiver_name
-            ),
-            span: func.return_ty.span(),
-        });
-    }
-
-    check_endomorphism_input(func, receiver_name, symbols, errors);
-}
-
 /// An arrow that returns one of its own input types is a **command**, and
 /// the types of a command cannot identify it — insert, remove, and update
 /// all share `Map * String => Map` — so a command takes exactly one other
@@ -2435,7 +2383,7 @@ fn check_function(
             });
         }
         if func.name.name == "Self" {
-            check_self_constructor_signature(func, &recv.name, symbols, errors);
+            check_endomorphism_input(func, &recv.name, symbols, errors);
         }
     } else if func.name.name != "main" {
         // A receiver-less constructor (the constructed type's TypeDef
@@ -2963,6 +2911,8 @@ fn check_type_expr(
                         span: *span,
                     });
                 }
+            } else if !matches!(name.as_str(), "Err" | "None" | "Ok" | "Some") {
+                check_expr_type_args(name, generics, errors);
             }
             for g in generics {
                 check_type_expr(g, symbols, generic_scope, errors);

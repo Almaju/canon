@@ -1,0 +1,111 @@
+Actuals & Arrow & Factors & Item & Named & Parameter & Signature & Stem & Type & Typedef & Variants from canonc
+
+Arity = Int
+Cased = Cases
+Cases = Map(Text & Bool)
+
+Cases & Item -> Cased
+  Cased = Cases when Item = (Arrow | Signature)
+  Cased = Cases when Item = Typedef & Shape(Typedef) = Factors
+  Cased = Folded(
+    Filtered(Variants & Test = (Type -> Bool = Length(Types(Type)) = 0))
+    & Cased = Cases
+    & (Cased & Type -> Cased = Inserted(Key = Named(Type) & Map = Cased & Value = True))
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+
+Declarations = Map(Text & Item)
+
+Declarations & Item -> Declaring
+  Declaring = Declarations
+    when Item = (Signature | Typedef) & Contains(Key = Title(Item) & Map = Declarations) = True
+  Declaring = Declarations when Item = Arrow
+  Declaring = Inserted(Key = Title(Item) & Map = Declarations & Value = Item)
+    when Item = (Signature | Typedef) & Contains(Key = Title(Item) & Map = Declarations) = False
+
+Declaring = Declarations
+
+Item -> Letters
+  Letters = Filtered(Actuals(Named(Signature)) & Test = (Text -> Bool = Length(Text) = 1))
+    when Item = Signature
+  Letters = List(Parameters(Arrow) & (Parameter -> Text = Named(Parameter))) when Item = Arrow
+  Letters = Named(Types(Type(Typedef))) when Item = Typedef
+
+Item -> Title
+  Title = Named(Signature) when Item = Signature & Length(Letters(Item)) = 0
+  Title = Stem(Named(Signature)) when Item = Signature & Length(Letters(Item)) != 0
+  Title = Title(Type = Made(Arrow)) when Item = Arrow
+  Title = Title(Type(Typedef)) when Item = Typedef
+
+Letters = List(Text)
+Native = Int
+
+Program -> Registry
+  Registry = Registry(
+    Capabilities(Program)
+    & Cases = Folded(
+        Every(Program)
+        & Cases = Inserted(
+            Key = "Html"
+            & Map = Inserted(Key = "Json" & Map = Map(Text & Bool)() & Value = True)
+            & Value = True
+          )
+        & (Cases & Item -> Cases = Cased(Cases & Item))
+      )
+    & Declarations = Folded(
+        Every(Program)
+        & Declarations = Map(Text & Item)()
+        & (Declarations & Item -> Declarations = Declaring(Declarations & Item))
+      )
+  )
+
+Registry = Capabilities & Cases & Declarations
+
+Registry & Title -> Arity | Nothing
+  Arity = 0
+    when Native(Title) = Nothing
+      & Value(Key = Title & Map = Declarations(Registry)) = Nothing
+      & Contains(Key = Title & Map = Cases(Registry)) = True
+  Arity = Length(Letters(Item))
+    when Native(Title) = Nothing & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Arity = Native when Native(Title) = Native
+
+Title -> Native | Nothing
+  Native = 0
+    when Title
+      = ("Bool"
+            | "Err"
+            | "False"
+            | "Float"
+            | "Handle"
+            | "Int"
+            | "Never"
+            | "None"
+            | "Ok"
+            | "Some"
+            | "String"
+            | "True"
+            | "Unit")
+  Native = 1 when Title = ("Future" | "List" | "Option" | "Stream")
+  Native = 2 when Title = "Result"
+  Nothing
+    when Title
+      = (Text
+            without ("Bool"
+                       | "Err"
+                       | "False"
+                       | "Float"
+                       | "Future"
+                       | "Handle"
+                       | "Int"
+                       | "List"
+                       | "Never"
+                       | "None"
+                       | "Ok"
+                       | "Option"
+                       | "Result"
+                       | "Some"
+                       | "Stream"
+                       | "String"
+                       | "True"
+                       | "Unit"))

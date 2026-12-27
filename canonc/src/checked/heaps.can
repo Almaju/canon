@@ -1,0 +1,26 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Variants from canonc
+
+Header -> Heaps
+  Heaps = Heaps(
+    List(
+      Taken(Filtered(Within(Header) & Test = (Site -> Bool = Exponent(Type(Site)) != 1)) & 1)
+      & (Site -> Fault
+          = Fault(
+              Message = "`{Title(Item(Header))}` holds several of one type beside others: give them a name (`Rgb = Channel^3`) and use it"
+              & Place(Site)
+            )
+        )
+    )
+  )
+    when IsHeap(Item(Header)) = False & Item(Header) = (Signature | Typedef)
+  Heaps = List(Fault)() when IsHeap(Item(Header)) = True | Item(Header) = Arrow
+
+Heaps = Faults
+IsHeap = Bool
+
+Item -> IsHeap
+  IsHeap = (Length(Factors) = 1 & Exponent(Type) != 1)
+    when Item = Typedef & Shape(Typedef) = Factors & First(Factors) = Type
+  IsHeap = False when Item = (Arrow | Signature)
+  IsHeap = False when Item = Typedef & Shape(Typedef) = Factors & First(Factors) = Nothing
+  IsHeap = False when Item = Typedef & Shape(Typedef) = Variants
