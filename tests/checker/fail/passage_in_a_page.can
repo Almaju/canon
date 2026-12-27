@@ -1,0 +1,9 @@
+Age = Int
+
+Age -> Page
+  Page = <b>{(Int -> Int = Int + 1)}</b>
+
+Page = Html
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Text(Page(Age = 1))

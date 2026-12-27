@@ -133,8 +133,8 @@ Casts -> Spelt
       )
   )
 
-Casts -> Untold
-  Untold = List(
+Casts -> Unspelt
+  Unspelt = List(
     Taken(Filtered(Casts & Test = (Cast -> Bool = Returned(Arm(Cast)) = Nothing)) & 1)
     & (Cast -> Fault
         = Fault(
@@ -199,7 +199,7 @@ Registry & Site & Title -> IsApart
 
 Registry & Spot -> Unmatched
   Unmatched
-    = Untold(Casts(Arms = Match & Place = Stepped(Spot)))
+    = Unspelt(Casts(Arms = Match & Place = Stepped(Spot)))
         then Strangers(
                Letters = List(Text)()
                & Registry
@@ -260,4 +260,4 @@ Title -> Simple
 
 Uncovered = Faults
 Unmatched = Faults
-Untold = Faults
+Unspelt = Faults

@@ -30,7 +30,8 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/parts.can: Parts & Registry & Sought -> Reached",
     "canonc/src/checked/registry.can: Cases & Item -> Cased",
     "canonc/src/checked/registry.can: Declarations & Item -> Declaring",
-    // An expression without its last step is an expression.
+    // An expression without its last step, or any, is an expression.
+    "canonc/src/checked/blocks.can: Spot -> Rooted",
     "canonc/src/checked/passing.can: Expr -> Earlier",
     // An expression of the core is built one step at a time.
     "canonc/src/core/built.can: Arguments & Expr & Title -> Piped",
