@@ -1,0 +1,415 @@
+Arguments & Arm & Arms & Arrow & Body & Expr & Factors & Hole & Inputs & Item & Items & Number & Operand & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Shape & Stem & Steps & Type & Typedef & Types & Variant & Words from canonc
+Built & Counted & Mould & Piped & Plain & Poured & Raised & Told & Worded & Yielded from core
+Title from kinds
+
+Alias & Codex & Expr & Title -> Listed
+  Listed
+    = Item(
+          Typedef(
+            Shape = Factors(List(Type = Alias))
+            & Type = Plain(Title = Gathering(Census(Codex) & Title) & Types = List())
+          )
+        )
+        then Obtained(
+               Expr = Concluded(
+                 Codex
+                 & Expr = Raised(
+                     Expr = Yielded(
+                       Expr = Backwards(Title = "Json")
+                       & Title = Gathering(Census(Codex) & Title)
+                     )
+                   )
+                 & Title
+               )
+               & Sipping = "Json"
+               & Title
+             )
+        then Walked(Expr & Title = Gathering(Census(Codex) & Title))
+    when Checking(Codex & Title) = Check
+  Listed
+    = List(
+          Obtained(
+            Expr = Yielded(Expr = Backwards(Title = "Json") & Title)
+            & Sipping = "Json"
+            & Title
+          )
+        )
+        then Walked(Expr & Title)
+    when Checking(Codex & Title) = Nothing
+
+Anonymous = List(Title)
+Backwards = Expr
+Bafflement = Expr
+Branching = Expr
+
+Census & Title -> Gathering
+  Gathering = Unheard(Census & Title = "{Local(Title)}Elements")
+
+Census & Title -> Unheard
+  Unheard = Title when Contains(Key = Title & Map = Census) = False
+  Unheard = Unheard(Census & Title = "{Title}s") when Contains(Key = Title & Map = Census) = True
+
+Certain = Expr
+Checking = Check
+Christened = Items
+Clad = Type
+
+Codex & Expr & Grain & Type -> Reading | Nothing
+  Reading = Piped(
+    Arguments = List(Expr)
+    & Expr = Built(Arguments = List(Expr = Counted(Number = 0)) & Title = "Nameless")
+    & Title = Stem(Named(Type))
+  )
+    when Grain = "raw" & IsTextual(Codex & Type) = True
+  Reading = Raised(Expr = Yielded(Expr & Title = Kernel(Codex & Type))) when Grain = "shape"
+  Reading = Raised(Expr = Yielded(Expr = Worded(Title = "Json") & Title = Kernel(Codex & Type)))
+    when Grain = "optional"
+  Reading = Yielded(Expr & Title = Stem(Named(Type)))
+    when Grain = "raw" & IsTextual(Codex & Type) = False
+  Reading = Yielded(Expr = Primary(Expr & Grain) & Title = Stem(Named(Type)))
+    when Grain = (Text without ("optional" | "raw" | "shape"))
+
+Codex & Expr & Title & Types -> Branching | Nothing
+  Branching = Expr when First(Types) = Nothing
+  Branching = Told(
+    Arms = (Replying(
+         Expr = Branching(Codex & Expr & Title & Types = Skipped(Types & 1))
+         & Type = Clad(Title = "Err" & Wearing = "MalformedJson")
+       )
+       then Replying(
+              Expr = Certain(Expr = Reading(Codex & Expr = Worded(Title = "Field") & Type) & Title)
+              & Type = Clad(Title = "Ok" & Wearing = "Field")
+            ))
+    & Expr = Retrieved(Codex & Title = Named(Type))
+  )
+    when First(Types) = Type
+
+Codex & Expr & Title -> Concluded
+  Concluded = Told(
+    Arms = (Replying(
+         Expr = Refused(
+           Expr = Poured(Mould = "Text" & Pieces = List(Piece(Hole = Worded(Title = Named(Type)))))
+         )
+         & Type = Clad(Title = "Err" & Wearing = Named(Type))
+       )
+       then Replying(Expr = Granting(Title) & Type = Clad(Title = "Ok" & Wearing = Title)))
+    & Expr = Yielded(Expr & Title)
+  )
+    when Checking(Codex & Title) = Check & At(Types(Type(Check)) & 2) = Type
+  Concluded = Told(
+    Arms = (Replying(
+         Expr = Refused(Reason = Counsel(Text = "not a {Local(Title)}"))
+         & Type = Plain(Title = "None" & Types = List())
+       )
+       then Replying(Expr = Granting(Title) & Type = Clad(Title = "Some" & Wearing = Title)))
+    & Expr = Yielded(Expr & Title)
+  )
+    when Checking(Codex & Title) = Check & At(Types(Type(Check)) & 2) = Nothing
+  Concluded = Yielded(Expr & Title = "Ok") when Checking(Codex & Title) = Nothing
+
+Codex & Expr & Title -> Optioned
+  Optioned = Told(
+    Arms = (Replying(Expr = Vacant & Type = Clad(Title = "Err" & Wearing = "MalformedJson"))
+       then Replying(
+              Expr = Told(
+                Arms = (Replying(
+                     Expr = Concluded(Codex & Expr = Yielded(Expr & Title = "Some") & Title)
+                     & Type = Plain(Title = "False" & Types = List())
+                   )
+                   then Replying(Expr = Vacant & Type = Plain(Title = "True" & Types = List())))
+                & Expr = Piped(
+                    Arguments = List(Counsel(Text = "null"))
+                    & Expr = Worded(Title = "Field")
+                    & Title = "Eq"
+                  )
+              )
+              & Type = Clad(Title = "Ok" & Wearing = "Field")
+            ))
+    & Expr = Retrieved(Codex & Title)
+  )
+  Vacant = Concluded(Codex & Expr = Built(Arguments = List() & Title = "None") & Title)
+
+Codex & Expr & Type -> Reading | Nothing
+  Reading = Checked when Checked(Codex & Expr & Type) = Checked
+  Reading = Reading(Codex & Expr & Grain(Codex & Type) & Type)
+    when Checked(Codex & Expr & Type) = Nothing
+
+Codex & Hollowed & Title -> Unread
+  Unread = Bafflement(Title) when Length(Hollowed) = 0
+  Unread = Told(
+    Arms = (Replying(Expr = Bafflement(Title) & Type = Clad(Title = "Err" & Wearing = "MalformedJson"))
+       then Replying(
+              Expr = Told(
+                Arms = (List(
+                     Hollowed
+                     & (Type -> Arm
+                         = Arm(
+                             Body = List(
+                               Certain(
+                                 Expr = Built(Arguments = List() & Title = Named(Type))
+                                 & Title
+                               )
+                             )
+                             & Patterns = List(Pattern(Quoted = Spelling(Codex & Title = Named(Type))))
+                             & Returned = Nothing
+                           )
+                       )
+                   )
+                   then Replying(
+                          Expr = Bafflement(Title)
+                          & Type = Plain(Title = "String" & Types = List())
+                        ))
+                & Expr = Worded(Title = "Decoded")
+              )
+              & Type = Clad(Title = "Ok" & Wearing = "Decoded")
+            ))
+    & Expr = Yielded(Expr = Worded(Title = "Json") & Title = "Decoded")
+  )
+    when Length(Hollowed) != 0
+
+Codex & Title -> Checking | Nothing
+  Checking = Check(Ancestor = Alias & Codex & Title) when Makeup(Census(Codex) & Title) = Alias
+  Nothing when Makeup(Census(Codex) & Title) = (Cases | Fields | Opaque)
+
+Codex & Title -> Christened | Nothing
+  Anonymous = Sorted(
+    List(
+      Filtered(
+        Ingredients(Codex & Title)
+        & Test = (Type -> Bool
+            = (Grain(Codex & Type) = "raw"
+                 & IsTextual(Codex & Type) = True
+                 & Checked(Codex & Expr = Worded(Title = "Json") & Type) = Nothing)
+          )
+      )
+      & (Type -> Title = Stem(Named(Type)))
+    )
+  )
+  Christened = Folded(
+    Titles = Anonymous
+    & Christened = List(Item)()
+    & (Christened & Title -> Christened
+        = Christened
+            then Item(
+                   Typedef(
+                     Shape = Factors(List(Plain(Title = "Int" & Types = List())))
+                     & Type = Plain(Title = "Nameless" & Types = List())
+                   )
+                 )
+            then Item(
+                   Arrow(
+                     Body = List(Worded(Title = "Json"))
+                     & Inputs = (Plain(Title = "Nameless" & Types = List())
+                          then Plain(Title = "Json" & Types = List()))
+                     & Parameters = List()
+                     & Type = Plain(Title & Types = List())
+                   )
+                 )
+      )
+  )
+
+Codex & Title -> Readered | Nothing
+  Nothing when Makeup(Census(Codex) & Title) = Opaque
+  Readered = List(
+    Obtained(
+      Expr = Branching(
+        Codex
+        & Title
+        & Expr = Unread(
+            Hollowed = Filtered(
+              Cases
+              & Test = (Type -> Bool = IsBare(Census(Codex) & Title = Named(Type)) = True)
+            )
+            & Codex
+            & Title
+          )
+        & Types = Laden(Cases & Census(Codex))
+      )
+      & Sipping = "Json"
+      & Title
+    )
+  )
+    when Makeup(Census(Codex) & Title) = Cases
+  Readered = List(
+    Obtained(
+      Expr = Concluded(
+        Codex
+        & Expr = Reading(Codex & Expr = Worded(Title = "Json") & Type = Alias)
+        & Title
+      )
+      & Sipping = "Json"
+      & Title
+    )
+  )
+    when Makeup(Census(Codex) & Title) = Alias
+      & First(Types(Alias)) = Nothing
+      & Checking(Codex & Title) = Check
+  Readered = List(
+    Obtained(
+      Expr = Concluded(
+        Codex
+        & Expr = Yielded(Expr = Reading(Codex & Expr = Worded(Title = "Json") & Type = Alias) & Title)
+        & Title
+      )
+      & Sipping = "Json"
+      & Title
+    )
+  )
+    when Makeup(Census(Codex) & Title) = Alias
+      & First(Types(Alias)) = Nothing
+      & Checking(Codex & Title) = Nothing
+  Readered = List(
+    Obtained(
+      Expr = Optioned(Codex & Expr = Reading(Codex & Expr = Worded(Title = "Field") & Type) & Title)
+      & Sipping = "Json"
+      & Title
+    )
+  )
+    when Makeup(Census(Codex) & Title) = Alias
+      & First(Types(Alias)) = Type
+      & Stem(Named(Alias)) = "Option"
+  Readered = List(
+    Obtained(
+      Expr = Yielded(Expr = Built(Arguments = Portrayed(Codex & Types = Fields) & Title) & Title = "Ok")
+      & Sipping = "Json"
+      & Title
+    )
+  )
+    when Makeup(Census(Codex) & Title) = Fields
+  Readered = Listed(Alias & Codex & Expr = Reading(Codex & Expr = Worded(Title = "Json") & Type) & Title)
+    when Makeup(Census(Codex) & Title) = Alias
+      & First(Types(Alias)) = Type
+      & Stem(Named(Alias)) != "Option"
+
+Codex & Title -> Readers | Nothing
+  Readers = Readered(Codex & Title) then Christened(Codex & Title)
+
+Codex & Title -> Retrieved
+  Retrieved = Piped(
+    Arguments = List(Counsel(Text = Spelling(Codex & Title)))
+    & Expr = Worded(Title = "Json")
+    & Title = "Field"
+  )
+
+Codex & Type -> IsTextual
+  IsTextual = Contains(Key = "String {Stem(Named(Type))}" & Map = Roads(Codex))
+
+Codex & Types -> Portrayed | Nothing
+  Portrayed
+    = List(
+          Reading(Codex & Expr = Raised(Expr = Retrieved(Codex & Title = Stem(Named(Type)))) & Type)
+        )
+        then Portrayed(Codex & Types = Skipped(Types & 1))
+    when First(Types) = Type
+  Portrayed = List() when First(Types) = Nothing
+
+Concluded = Expr
+Counsel = Expr
+
+Expr & Sipping & Title -> Obtained
+  Obtained = Item(
+    Arrow(
+      Body = List(Expr)
+      & Inputs = List(Plain(Title = Sipping & Types = List()))
+      & Parameters = List()
+      & Type = Plain(
+          Title = "Result"
+          & Types = (Plain(Title & Types = List()) then Plain(Title = "MalformedJson" & Types = List()))
+        )
+    )
+  )
+
+Expr & Title -> Certain
+  Certain = Yielded(Expr = Yielded(Expr & Title) & Title = "Ok")
+
+Expr & Title -> Walked
+  Walked = Obtained(
+    Expr = Told(
+      Arms = (Replying(
+           Expr = Certain(Expr = Built(Arguments = List() & Title = "List") & Title)
+           & Type = Plain(Title = "None" & Types = List())
+         )
+         then Replying(
+                Expr = Certain(
+                  Expr = Piped(Arguments = List(Expr) & Expr = Leftover(Title) & Title = "Append")
+                  & Title
+                )
+                & Type = Clad(Title = "Some" & Wearing = "Json")
+              ))
+      & Expr = Yielded(Expr = Worded(Title = "Elements") & Title = "First")
+    )
+    & Sipping = "Elements"
+    & Title
+  )
+
+Expr & Type -> Replying
+  Replying = Arm(Body = List(Expr) & Patterns = List(Pattern(Variant = Type)) & Returned = Nothing)
+
+Gathering = Title
+Granting = Expr
+Hollowed = Types
+IsTextual = Bool
+Leftover = Expr
+Listed = Items
+Obtained = Item
+Optioned = Expr
+Portrayed = List(Expr)
+Readered = Items
+Readers = Items
+Reading = Expr
+Reason = Expr
+
+Reason -> Refused
+  Refused = Yielded(Expr = Built(Arguments = List(Expr = Reason) & Title = "MalformedJson") & Title = "Err")
+
+Refused = Expr
+Replying = Arm
+Retrieved = Expr
+Sipping = Title
+
+Text -> Counsel
+  Counsel = Expr(Operand(Quoted = Text) & Steps = List())
+
+Title & Wearing -> Clad
+  Clad = Plain(Title & Types = List(Plain(Title = Wearing & Types = List())))
+
+Title -> Backwards
+  Backwards = Yielded(
+    Expr = Yielded(
+      Expr = Raised(Expr = Yielded(Expr = Worded(Title) & Title = "Elements"))
+      & Title = "Reverse"
+    )
+    & Title = "Elements"
+  )
+
+Title -> Bafflement
+  Bafflement = Refused(
+    Reason = Poured(
+      Mould = "Text"
+      & Pieces = (Piece(Words = "no {Local(Title)} is ") then Piece(Hole = Worded(Title = "Json")))
+    )
+  )
+
+Title -> Granting
+  Granting = Yielded(Expr = Worded(Title) & Title = "Ok")
+
+Title -> Leftover
+  Leftover = Raised(
+    Expr = Yielded(
+      Expr = Yielded(
+        Expr = Piped(
+          Arguments = List(Expr = Counted(Number = 1))
+          & Expr = Worded(Title = "Elements")
+          & Title = "Skip"
+        )
+        & Title = "Elements"
+      )
+      & Title
+    )
+  )
+
+Unheard = Title
+Unread = Expr
+Vacant = Expr
+Walked = Item
+Wearing = Title

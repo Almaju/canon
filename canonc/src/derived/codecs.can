@@ -1,0 +1,214 @@
+Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Inputs & Item & Items & Markup & Match & Method & Named & Number & Parameters & Piece & Pieces & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Word & Words from canonc
+Mould & Parted & Plain & Poured & Told & Worded & Yielded from core
+Title from kinds
+
+Asking = List(Title)
+
+Asking & Codex & Purpose -> Encompassed
+  Encompassed = Folded(
+    Asking
+    & Visited = List(Title)()
+    & (Title & Visited -> Visited
+        Visited = Explored
+          when Explored(Codex & Pending = List(Heir(Codex & Purpose & Title)) & Purpose & Visited)
+            = Explored
+        Visited = Visited
+          when Explored(Codex & Pending = List(Heir(Codex & Purpose & Title)) & Purpose & Visited)
+            = Nothing
+      )
+  )
+
+Census & Expr -> IsData
+  IsData = (Grain(Census & Fuel = 32 & Title = Spoken(Expr)) = "raw")
+    when Length(Steps(Expr)) != 0 | Operand(Expr) = (Operand without Datum)
+  IsData = True when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+
+Census & Expr -> Perused
+  Perused = List() when IsPiping(Expr) = False | IsData(Census & Expr = Preceding(Expr)) = False
+  Perused = List(Making(Expr))
+    when IsPiping(Expr) = True & IsData(Census & Expr = Preceding(Expr)) = True
+
+Census & Items -> Furnishing
+  Furnishing = Folded(
+    Items
+    & Furnishing = List(Title)()
+    & (Furnishing & Item -> Furnishing
+        Furnishing = Furnishing
+          when Item = Arrow
+            & Taker(Arrow) = Taker
+            & (Named(Taker) = "Json"
+                 | Grain(Census & Fuel = 32 & Title = Named(Taker))
+                     = (Nothing | (Text without "raw")))
+        Furnishing = Furnishing then Answering(Type(Arrow))
+          when Item = Arrow
+            & Taker(Arrow) = Taker
+            & Named(Taker) != "Json"
+            & Grain(Census & Fuel = 32 & Title = Named(Taker)) = "raw"
+        Furnishing = Furnishing when Item = (Signature | Typedef)
+        Furnishing = Furnishing when Item = Arrow & Taker(Arrow) = Nothing
+      )
+  )
+
+Codecs = Items
+
+Codex & Pairings -> Outlined
+  Outlined = Poured(
+    Mould = "Json"
+    & Pieces = (Piece(Words = "{{")
+         then Folded(
+                Pairings
+                & Outlining = List(Piece)()
+                & (Outlining & Pairing -> Outlining
+                    Outlining
+                      = Outlining
+                          then Piece(Words = ",{Encoded(Text = Spelling(Codex & Title(Pairing)))}:")
+                          then Piece(Hole = Expr(Pairing))
+                      when Length(Outlining) != 0
+                    Outlining
+                      = Outlining
+                          then Piece(Words = "{Encoded(Text = Spelling(Codex & Title(Pairing)))}:")
+                          then Piece(Hole = Expr(Pairing))
+                      when Length(Outlining) = 0
+                  )
+              )
+         then Piece(Words = "}}"))
+  )
+
+Codex & Receiving & Title -> Received
+  Received = List()
+    when Contains(Contained = Title & Receiving) = True & Readers(Codex & Title) = Nothing
+  Received = List() when Contains(Contained = Title & Receiving) = False
+  Received = Readers
+    when Contains(Contained = Title & Receiving) = True & Readers(Codex & Title) = Readers
+
+Codex & Sending & Title -> Sent
+  Sent = List() when Contains(Contained = Title & Sending) = False
+  Sent = List() when Contains(Contained = Title & Sending) = True & Writer(Codex & Title) = Nothing
+  Sent = List(Item(Arrow = Writer))
+    when Contains(Contained = Title & Sending) = True & Writer(Codex & Title) = Writer
+
+Codex & Title -> Inscribed
+  Inscribed = Counsel(Text = "{Encoded(Text = Spelling(Codex & Title))}")
+    when IsBare(Census(Codex) & Title) = True
+  Inscribed = Outlined(Codex & Pairings = List(Pairing(Expr = Worded(Title) & Title)))
+    when IsBare(Census(Codex) & Title) = False
+
+Codex & Title -> Sketched | Nothing
+  Nothing when Makeup(Census(Codex) & Title) = Opaque
+  Sketched = Outlined(
+    Codex
+    & Pairings = List(
+        Fields
+        & (Type -> Pairing
+            = Pairing(
+                Expr = Parted(Expr = Worded(Title) & Title = Stem(Named(Type)))
+                & Title = Stem(Named(Type))
+              )
+          )
+      )
+  )
+    when Makeup(Census(Codex) & Title) = Fields
+  Sketched = Told(
+    Arms = (Replying(Expr = Counsel(Text = "null") & Type = Plain(Title = "None" & Types = List()))
+       then Replying(
+              Expr = Yielded(Expr = Worded(Title = Stem(Named(Type))) & Title = "Encoded")
+              & Type = Clad(Title = "Some" & Wearing = Stem(Named(Type)))
+            ))
+    & Expr = Worded(Title)
+  )
+    when Makeup(Census(Codex) & Title) = Alias
+      & First(Types(Alias)) = Type
+      & Stem(Named(Alias)) = "Option"
+  Sketched = Told(
+    Arms = List(Cases & (Type -> Arm = Replying(Expr = Inscribed(Codex & Title = Named(Type)) & Type)))
+    & Expr = Worded(Title)
+  )
+    when Makeup(Census(Codex) & Title) = Cases
+  Sketched = Yielded(Expr = Worded(Title) & Title = "Json")
+    when Makeup(Census(Codex) & Title) = Alias
+      & (First(Types(Alias)) = Nothing
+           | (First(Types(Alias)) = Type & Stem(Named(Alias)) != "Option"))
+
+Codex & Title -> Writer | Nothing
+  Writer = Arrow(
+    Body = List(Sketched(Codex & Title))
+    & Inputs = List(Plain(Title & Types = List()))
+    & Parameters = List()
+    & Type = Plain(Title = "Encoded" & Types = List())
+  )
+
+Desired = Excerpts
+Encompassed = List(Title)
+
+Expr -> IsPiping
+  IsPiping = (Length(Arguments(Call)) = 0)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  IsPiping = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  IsPiping = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+
+Expr -> Penned
+  Penned = Folded(
+    Pieces = Datum
+    & Penned = List(Title)()
+    & (Penned & Piece -> Penned
+        Penned = Penned then Spoken(Expr = Hole) when Piece = Hole
+        Penned = Penned when Piece = Words
+      )
+  )
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+  Penned = List()
+    when Length(Steps(Expr)) != 0 & (IsPiping(Expr) = False | Making(Expr) != "Encoded")
+  Penned = List() when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without Datum)
+  Penned = List(Spoken(Expr = Preceding(Expr)))
+    when Length(Steps(Expr)) != 0 & IsPiping(Expr) = True & Making(Expr) = "Encoded"
+
+Furnishing = List(Title)
+Inscribed = Expr
+IsData = Bool
+IsPiping = Bool
+
+Items & Written -> Codecs
+  Codecs = Folded(
+    Titles = Sorted(
+      List = (Receiving
+         then Filtered(
+                Titles = Sending
+                & Test = (Title -> Bool = Contains(Contained = Title & Receiving) = False)
+              ))
+    )
+    & Codecs = List(Item)()
+    & (Codecs & Title -> Codecs
+        = Codecs then Received(Codex & Receiving & Title) then Sent(Codex & Sending & Title)
+      )
+  )
+  Codex = Codex(Items)
+  Desired = Excerpts(Body = Bodies(Written))
+  Furnishing = Furnishing(Census(Codex) & Items)
+  Penned = Folded(
+    Excerpts = Desired
+    & Penned = List(Title)()
+    & (Expr & Penned -> Penned = Penned then Penned(Expr))
+  )
+  Perused = Filtered(
+    Folded(
+      Excerpts = Desired
+      & Perused = List(Title)()
+      & (Expr & Perused -> Perused = Perused then Perused(Census(Codex) & Expr))
+    )
+    & Test = (Title -> Bool = Contains(Contained = Title & Furnishing) = False)
+  )
+  Receiving = Encompassed(Asking = Perused & Codex & Purpose = "read")
+  Sending = Encompassed(Asking = Penned & Codex & Purpose = "write")
+
+Outlined = Expr
+Outlining = Pieces
+Pairing = Expr & Title
+Pairings = List(Pairing)
+Penned = List(Title)
+Perused = List(Title)
+Received = Items
+Receiving = List(Title)
+Sending = List(Title)
+Sent = Items
+Sketched = Expr
+Writer = Arrow

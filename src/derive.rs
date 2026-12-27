@@ -267,7 +267,8 @@ impl<'a> Shapes<'a> {
         self.reads_within(name, true, &mut Vec::new())
     }
 
-    /// The shape `name` is one more name of, or `name`.
+    /// The shape `name` is one more name of, or `name`: a name with a
+    /// writer of its own is written by it.
     fn under<'b>(&self, mut name: &'b str) -> &'b str
     where
         'a: 'b,
@@ -281,7 +282,8 @@ impl<'a> Shapes<'a> {
             },
         )) = self.defs.get(name)
         {
-            if !generics.is_empty() || !self.defs.contains_key(under.as_str()) {
+            let is_last = !generics.is_empty() || !self.defs.contains_key(under.as_str());
+            if is_last || self.writers_declared.contains(name) {
                 break;
             }
             name = under;
@@ -992,7 +994,9 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
             TypeExpr::Product { fields, .. } => built(name, fields, &mut reached).map(phrase),
             _ => None,
         };
-        queue.extend(reached.iter().copied());
+        if body.is_some() {
+            queue.extend(reached.iter().copied());
+        }
         derived.insert(name, (body, reached));
     }
     // A shape shows only when every shape it reaches does.
@@ -1303,7 +1307,9 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
                 .map(|arms| side("1").told(arms)),
             _ => None,
         };
-        queue.extend(reached.iter().copied());
+        if body.is_some() {
+            queue.extend(reached.iter().copied());
+        }
         derived.insert(name, (body, reached));
     }
     // A shape compares only when every shape it reaches does.

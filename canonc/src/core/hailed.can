@@ -21,10 +21,7 @@ Kind & Node & Setting & State & Title -> Carved
     when IsVeiled = True
   Carved = Valued(Expr = Parted(Expr = Bearer & Title = Cored(Title)) & Kind & Traces(Principal))
   Certain = Certain(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node & Scope(State)))
-  IsVeiled
-    = (Head(Kind = Through) != ""
-         & Head(Kind = Through) != Head(Kind = Certain)
-         & IsLaw(Setting) = False)
+  IsVeiled = (Head(Kind = Through) != "" & Head(Kind = Through) != Head(Kind = Certain))
   Principal = Principal(Node & Setting & State)
   Through = Root(
     Chain = Filtered(Chain(Glossary(Setting) & Kind = Certain) & Test = (Kind -> Bool = Head(Kind) != ""))

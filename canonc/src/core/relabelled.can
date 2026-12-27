@@ -16,7 +16,7 @@ Expr & Setting -> IsWritten
 
 Expr & Title -> Retitled
   Retitled = Built(Arguments = List(Expr) & Title) when IsSolid(Expr) = True
-  Retitled = Piped(Arguments = List() & Expr & Title) when IsSolid(Expr) = False
+  Retitled = Yielded(Expr & Title) when IsSolid(Expr) = False
 
 Expr -> IsSolid
   IsSolid = (Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Fractional | Phrase | Tally))
