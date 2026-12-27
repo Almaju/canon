@@ -1572,7 +1572,12 @@ impl<'a> Elaborator<'a> {
                             let value = self.item(value, &from, want, item.span)?;
                             (value, want.clone(), is_one)
                         }
-                        None => (value, from, false),
+                        None => {
+                            if let Some(want) = want {
+                                self.same_items(&from, &list(want.clone()), item.span)?;
+                            }
+                            (value, from, false)
+                        }
                     }
                 }
             });

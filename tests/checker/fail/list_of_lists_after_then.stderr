@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_of_lists_after_then.can:9:29]: a list of `Deed` is asked for here, and this is one of `Deeds`

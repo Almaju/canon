@@ -1,0 +1,14 @@
+Deed = Int
+Deeds = List(Deed)
+
+Int -> Deeds
+  Deeds = List() when Int > 100
+  Deeds = List(Deed(Int)) when Int <= 100
+
+Int -> Several
+  Several = Deeds(Int) then List((1 then 2) & (Int -> Deeds = Deeds(Int)))
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Length(Several(3))}"
+
+Several = List(Deed)
