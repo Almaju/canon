@@ -1,0 +1,195 @@
+Path from written
+Title from kinds
+
+Abroad = Volumes
+Authors = Volumes
+
+Berth & Stock -> Shelved
+  Shelved = List() when Value(Key = Text(Berth) & Stock) = Nothing
+  Shelved = List(Value) when Value(Key = Text(Berth) & Stock) = Value
+
+Berths = List(Berth)
+Beside = Volumes
+Bundled = Volumes
+Depot = Index & Owner & Stock
+
+Depot & IsBinding & Title -> Tier
+  Bundled = Filtered(
+    Holding(Index(Depot) & Title)
+    & Test = (Volume -> Bool = Origin(Lodging(Volume)) = "canon")
+  )
+  Near = Filtered(Bundled & Test = (Volume -> Bool = IsBinding(Lodging(Volume)) = IsBinding))
+  Tier = Bundled
+    when Length(Near) != 0
+      & IsTyped(Title & Volumes = Near) = False
+      & IsTyped(Title & Volumes = Bundled) = True
+  Tier = Bundled when Length(Near) = 0
+  Tier = Near
+    when Length(Near) != 0
+      & (IsTyped(Title & Volumes = Near) = True | IsTyped(Title & Volumes = Bundled) = False)
+
+Depot & Lodging & Path & Title -> Modular
+  Abroad = Filtered(
+    Authors
+    & Test = (Volume -> Bool
+        = ((Path = Label(Depot & Lodging(Volume)) & Module(Lodging(Volume)) = "")
+             | Path = "{Label(Depot & Lodging(Volume))}.{Module(Lodging(Volume))}")
+      )
+  )
+  Authors = Authors(Depot & Title)
+  Home = Filtered(
+    Authors
+    & Test = (Volume -> Bool
+        = (Origin(Lodging(Volume)) = Origin(Lodging)
+             & ((Module(Lodging(Volume)) = Path & Path != "")
+                  | (Module(Lodging(Volume)) = "" & Path = Label(Depot & Lodging))))
+      )
+  )
+  Modular = Abroad when Length(Home) = 0
+  Modular = Home when Length(Home) != 0
+
+Depot & Lodging & There -> Route
+  Route = "{Label(Depot & Lodging = There)}.{Module(There)}"
+    when Origin(Lodging) != Origin(There) & Module(There) != ""
+  Route = Label(Depot & Lodging = There) when Module(There) = ""
+  Route = Module(There) when Origin(Lodging) = Origin(There) & Module(There) != ""
+
+Depot & Lodging -> Label
+  Label = Origin(Lodging) when Origin(Lodging) != ""
+  Label = Owner(Depot) when Origin(Lodging) = ""
+
+Depot & Title & Volume & Volumes -> Rivals
+  Rivals = Filtered(
+    Foreign(Volumes = Authors(Depot & Title))
+    & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "" & Length(Renderings(Title & Volume)) != 0)
+  )
+    when Origin(Lodging(Volume)) = "" & Length(Volumes) != 0 & Length(Foreign(Volumes)) = 0
+  Rivals = List()
+    when Origin(Lodging(Volume)) != "" | Length(Volumes) = 0 | Length(Foreign(Volumes)) != 0
+
+Depot & Title & Volume -> Implied
+  Beside = Filtered(
+    (Shelved(Berth = "{Folder}{Filed(Title)}.can" & Stock(Depot))
+       then Shelved(Berth = "{Folder}{Filed(Title)}.md" & Stock(Depot)))
+    & Test = (Volume -> Bool = Contains(Entries(Volume) & Key = Title) = True)
+  )
+  Folder = Substring(
+    Berth(Volume)
+    & From = 1
+    & To = Length(Berth(Volume)) - Length(Text(Leaf(Place(Volume))))
+  )
+  Implied = Beside then Tier(Depot & IsBinding = False & Title)
+    when IsTyped(Title & Volumes = Beside) = False
+  Implied = Beside when IsTyped(Title & Volumes = Beside) = True
+
+Depot & Title & Volume -> Sighted
+  Sighted = Implied(Depot & Title & Volume) when Value(Key = Title & Routes(Volume)) = Nothing
+  Sighted = Modular(Depot & Lodging(Volume) & Path = Value & Title)
+    when Value(Key = Title & Routes(Volume)) = Value
+
+Depot & Title -> Authors
+  Authors = Distinguished(
+    Volumes = (Foreign(Volumes = Holding(Index(Depot) & Title))
+       then Tier(Depot & IsBinding = True & Title)
+       then Tier(Depot & IsBinding = False & Title))
+  )
+
+Depot & Title -> IsShadowing
+  IsShadowing = (Length(
+     Filtered(
+       Holding(Index(Depot) & Title)
+       & Test = (Volume -> Bool
+           = (Origin(Lodging(Volume)) = ""
+                & Stemmed(Place(Volume)) = Filed(Title)
+                & Length(Renderings(Title & Volume)) != 0)
+         )
+     )
+   ) != 0)
+
+Distinguished = Volumes
+Folder = Text
+Foreign = Volumes
+Holding = Volumes
+Home = Volumes
+Implied = Volumes
+Index = Map(Title & Volumes)
+
+Index & Title -> Holding
+  Holding = List() when Value(Index & Key = Title) = Nothing
+  Holding = Value when Value(Index & Key = Title) = Value
+
+IsShadowing = Bool
+IsTest = Bool
+IsTyped = Bool
+Label = Text
+Modular = Volumes
+Near = Volumes
+Owner = Text
+
+Owner & Volumes -> Depot
+  Depot = Depot(
+    Index = Folded(
+      Filtered(Volumes & Test = (Volume -> Bool = IsTest(Place(Volume)) = False))
+      & Index = Map(Title & Volumes)()
+      & (Index & Volume -> Index
+          = Folded(
+              Keys(Entries(Volume))
+              & Index
+              & (Index & Title -> Index
+                  = Inserted(
+                      Key = Title
+                      & Map = Index
+                      & Value = (Holding(Index & Title) then Volume)
+                    )
+                )
+            )
+        )
+    )
+    & Owner
+    & Stock = Folded(
+        Volumes
+        & Stock = Map(Text & Volume)()
+        & (Stock & Volume -> Stock
+            = Inserted(Key = Text(Berth(Volume)) & Map = Stock & Value = Volume)
+          )
+      )
+  )
+
+Place -> IsTest
+  IsTest = (Substring(Text(Place) & From = Length(Text(Place)) - 8 & To = Length(Text(Place))) = "_test.can")
+
+Rivals = Volumes
+Route = Path
+Shelved = Volumes
+Sighted = Volumes
+Stock = Map(Text & Volume)
+There = Lodging
+Tier = Volumes
+
+Title & Volume -> Renderings
+  Renderings = List() when Value(Entries(Volume) & Key = Title) = Nothing
+  Renderings = Value when Value(Entries(Volume) & Key = Title) = Value
+
+Title & Volumes -> IsTyped
+  IsTyped = (Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Renderings(Title & Volume)) != 0)))
+     != 0)
+
+Volumes = List(Volume)
+
+Volumes -> Berths
+  Berths = List(Volumes & (Volume -> Berth = Berth(Volume)))
+
+Volumes -> Distinguished
+  Distinguished = Folded(
+    Volumes
+    & Distinguished = List(Volume)()
+    & (Distinguished & Volume -> Distinguished
+        Distinguished = Distinguished
+          when Contains(Contained = Berth(Volume) & Berths(Volumes = Distinguished)) = True
+        Distinguished = Distinguished then Volume
+          when Contains(Contained = Berth(Volume) & Berths(Volumes = Distinguished)) = False
+      )
+  )
+
+Volumes -> Foreign
+  Foreign = Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "canon"))

@@ -1,0 +1,31 @@
+Answering & Title from kinds
+Cored from core
+Declared & Example & Item & Items & Node & Nodes & Passage from written
+Mentions from decision
+
+Items & Title -> Leadings
+  Leadings = Folded(
+    Items
+    & Leadings = List(Title)()
+    & (Item & Leadings -> Leadings
+        Leadings = Leadings then Leadings(Nodes = (Inputs(Passage) then Answers(Passage)))
+          when Item = Passage & Cored(Title = Answering(Passage)) = Title
+        Leadings = Leadings then Leadings(Nodes = List(Node(Declared)))
+          when Item = Declared & Cored(Title(Named(Declared))) = Title
+        Leadings = Leadings when Item = Declared & Cored(Title(Named(Declared))) != Title
+        Leadings = Leadings when Item = Example
+        Leadings = Leadings when Item = Passage & Cored(Title = Answering(Passage)) != Title
+      )
+  )
+
+Leadings = List(Title)
+Learned = Title
+
+Nodes -> Leadings
+  Leadings = Folded(
+    Nodes
+    & List(Title)()
+    & (List(Title) & Node -> List(Title)
+        List = List then List(Mentions(Node) & (Title -> Learned = Title(Cored(Title))))
+      )
+  )

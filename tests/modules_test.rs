@@ -39,6 +39,19 @@ fn check(root: &PathBuf, extra: &[&str]) -> (Option<i32>, String) {
     )
 }
 
+/// What the package at `root` prints, compiled by `canonc` alone.
+fn printed(root: &PathBuf) -> String {
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(root)
+        .env("CANON_REFERENCE", "0")
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "stderr:\n{stderr}");
+    String::from_utf8(out.stdout).unwrap()
+}
+
 const TWO_IDS: [(&str, &str); 2] = [
     ("billing/id.can", "Id = Int\n"),
     ("user/id.can", "Id = Text\n"),
@@ -441,14 +454,54 @@ fn a_value_is_read_through_its_name_where_that_name_is_given() {
             ("scope.can", scope),
         ],
     );
-    let out = Command::new(canon_bin())
-        .arg("run")
-        .arg(&root)
-        .env("CANON_REFERENCE", "0")
-        .output()
-        .expect("canon run spawns");
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert_eq!(out.stdout, b"r4x 5\n", "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "r4x 5\n");
+}
+
+/// A part of a value from another module is that module's, in a list put
+/// together item by item too, whatever a namesake here is.
+#[test]
+fn a_part_is_its_modules_in_a_list_put_together() {
+    let passage = "Inputs = List(Text)\n\nInt -> Passage\n  Passage = Passage(Inputs = List(\"{Int}\") & Path = \"b\")\n\nPassage = Inputs & Path\nPath = Text\n";
+    let main = r#"Passage from written
+
+Inputs = List(Int)
+Passages = List(Passage)
+
+Passages -> Words
+  Words = Folded(
+    Passages
+    & Words = List(Text)()
+    & (Passage & Words -> Words = Words then Words(Texts = (Inputs(Passage) then ".")))
+  )
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output then "{Length(Words(Passages = List(Passage(1))))}{Length(Inputs = List(1))}"
+
+Texts = List(Text)
+
+Texts -> Words
+  Words = Texts
+
+Words = List(Text)
+"#;
+    let files = [("main.can", main), ("written/passage.can", passage)];
+    assert_eq!(printed(&package("put_together", &files)), "21\n");
+}
+
+/// What a test declares is its own: an import from its folder does not find it.
+#[test]
+fn a_name_of_a_test_is_not_its_folders() {
+    let files = [
+        (
+            "main.can",
+            "Id from user\n\nRun -> 0 ! Output\n  ! new Output = old Output then Id(\"ada\")\n",
+        ),
+        ("user/id.can", "Id = Text\n"),
+        ("user/id_test.can", "Id = Int\n\nId(3) = 3\n"),
+    ];
+    let (code, stderr) = check(&package("of_a_test", &files), &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
 }
 
 #[test]

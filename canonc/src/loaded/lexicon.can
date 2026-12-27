@@ -1,0 +1,58 @@
+Title from kinds
+
+Admitted = Senses
+Akin = Senses
+
+Coinage & Sense -> IsAkin
+  IsAkin
+    = (Contour(Coinage) = Contour(Sense)
+         & Length(
+             Filtered(
+               Homes(Sense)
+               & Test = (Lodging -> Bool = Origin(Lodging) = Origin(Lodging(Volume(Coinage))))
+             )
+           ) != 0)
+
+Coinage & Sense -> Welcomed
+  IsHere
+    = (IsAkin(Coinage & Sense) = True
+         & Contains(Contained = Lodging(Volume(Coinage)) & Homes(Sense)) = False)
+  Welcomed = Sense when IsHere = False
+  Welcomed = Sense(Contour(Sense) & Homes = (Homes(Sense) then Lodging(Volume(Coinage))) & Titles(Sense))
+    when IsHere = True
+
+Coinage & Senses -> Admitted
+  Admitted
+    = Senses then Sense(Contour(Coinage) & Homes = List(Lodging(Volume(Coinage))) & Titles(Coinage))
+    when Length(Akin(Coinage & Senses)) = 0
+  Admitted = List(Senses & (Sense -> Welcomed = Welcomed(Coinage & Sense)))
+    when Length(Akin(Coinage & Senses)) != 0
+
+Coinage & Senses -> Akin
+  Akin = Filtered(Senses & Test = (Sense -> Bool = IsAkin(Coinage & Sense) = True))
+
+Coinages -> Lexicon
+  Lexicon = Folded(
+    Coinages
+    & Lexicon = Map(Title & Senses)()
+    & (Coinage & Lexicon -> Lexicon
+        = Inserted(
+            Key = Title(Coinage)
+            & Map = Lexicon
+            & Value = Admitted(Coinage & Senses = Meanings(Lexicon & Title(Coinage)))
+          )
+      )
+  )
+
+IsAkin = Bool
+IsHere = Bool
+Lexicon = Map(Title & Senses)
+
+Lexicon & Title -> Meanings
+  Meanings = List() when Value(Key = Title & Lexicon) = Nothing
+  Meanings = Value when Value(Key = Title & Lexicon) = Value
+
+Meanings = Senses
+Sense = Contour & Homes & Titles
+Senses = List(Sense)
+Welcomed = Sense
