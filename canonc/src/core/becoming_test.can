@@ -18,6 +18,7 @@ Kind & Source -> Protest | Unread
     & Goal = List()
     & IsLaw = False
     & IsProperty = False
+    & IsTelling = False
     & Title = ""
   )
 

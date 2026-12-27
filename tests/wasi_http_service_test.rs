@@ -559,6 +559,21 @@ fn addresses_keep_a_table() {
     });
 }
 
+/// A part changes by its name, and a path asks what its type asks.
+#[test]
+fn addresses_change_one_part() {
+    answering("notes", &[], |addr, _| {
+        let made = asked(addr, "POST /notes", r#"{"done":true,"title":"avant"}"#);
+        let id = made.split('"').nth(5).expect("an id").to_string();
+        let changed = asked(addr, &format!("PATCH /notes/{id}"), r#"{"title":"après"}"#);
+        let note = format!(r#"{{"done":true,"id":"{id}","title":"après"}}"#);
+        assert_eq!(changed, format!("200 {note}"));
+        assert_eq!(asked(addr, "GET /notes", ""), format!("200 [{note}]"));
+        assert_eq!(asked(addr, "GET /echo/ann", ""), r#"200 "ann""#);
+        assert_eq!(asked(addr, "GET /echo/abcdefg", ""), "404");
+    });
+}
+
 /// None of the changes asked at the same time is lost, nor made twice.
 #[test]
 fn addresses_change_a_place_one_at_a_time() {

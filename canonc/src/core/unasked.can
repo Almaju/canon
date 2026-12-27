@@ -87,8 +87,10 @@ Literal & Node & Setting & Subject & Title -> Judging
 Needed = Int
 
 Node & Setting & Title -> Hushed
-  Hushed = List() when Title(Setting) = Title
-  Hushed = Query(Node & Setting & Title) when Title(Setting) != Title
+  Ground = Ground(Known(Title & Vocabulary(Glossary(Setting))))
+  Hushed = List() when Title(Setting) = Title & (Ground = Nothing | IsTelling(Setting) = True)
+  Hushed = Query(Node & Setting & Title)
+    when Title(Setting) != Title | (Ground != Nothing & IsTelling(Setting) = False)
 
 Node & Setting & Title -> Query
   IsKept = IsAsking(Among = List() & Glossary(Setting) & Needed = 1 & Title)

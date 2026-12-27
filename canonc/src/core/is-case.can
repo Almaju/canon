@@ -1,4 +1,4 @@
-Chain & Entrances & Fill & Fills & Form & Glossary & Head & IsPrimitive & Kind & Kinds & Known & Manner & Pass & Root & Taker & Takers & Title & Wanted & Within from kinds
+Entrances & Fill & Fills & Form & Glossary & Head & IsPrimitive & Kind & Kinds & Known & Manner & Pass & Root & Taker & Takers & Title & Wanted & Within from kinds
 
 Elected = Kind
 
@@ -22,7 +22,6 @@ Glossary & Kind & Title -> IsTelling
 
 IsAnswering = Bool
 IsCase = Bool
-IsChoosing = Bool
 IsTelling = Bool
 
 Kind & Setting & Wanted -> IsCase
@@ -34,15 +33,6 @@ Kind & Setting & Wanted -> IsCase
               | Form(Kind = Outset) != "cases"
               | Head(Within(Kind = Outset)) != Head(Within(Kind = Elected))))
   Outset = Root(Glossary(Setting) & Kind)
-
-Kind & Setting & Wanted -> IsChoosing
-  Elected = Root(Glossary(Setting) & Kind = Wanted)
-  IsChoosing
-    = (IsLaw(Setting) = False
-         & Form(Kind = Elected) = "cases"
-         & Head(Kind) != Head(Kind = Wanted)
-         & Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True
-         & Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind))) = True)
 
 Manners = List(Manner)
 Outset = Kind

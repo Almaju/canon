@@ -1,0 +1,20 @@
+Fault & Message & Node & Nodes & Sequence from written
+Foremost & Head & Inferences & Kind & Kinds & Scope & Spelled & Wanted from kinds
+Ledger from tables
+State from decision
+
+Node & Nodes & Setting & State -> Unlaid
+  Rowed = Foremost(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))))
+  Unlaid = List() when Ledger(Glossary(Setting) & Title = Head(Kind = Rowed)) = Nothing
+  Unlaid = List(Fault(Message = "`{Spelled(Kind = Rowed)}` is a table: a row goes in it by `with`" & Node))
+    when Ledger(Glossary(Setting) & Title = Head(Kind = Rowed)) = Ledger
+
+Node & Setting & State & Wanted -> Unrowed
+  Unrowed = List()
+    when Node = (Node without Sequence) | Kind(Wanted) = Untold | Head(Kind = Wanted) = "List"
+  Unrowed = Unlaid(Node & Nodes = Sequence & Setting & State)
+    when Node = Sequence & Kind(Wanted) != Untold & Head(Kind = Wanted) != "List"
+
+Rowed = Kind
+Unlaid = Traces
+Unrowed = Traces

@@ -1,7 +1,9 @@
-CodePoint = Int where 0 <= CodePoint <= 65535
+CodePoint = Int where 0 <= CodePoint <= 1114111
 
 CodePoint -> Utf8
   CodePoint(Utf8(CodePoint)) = CodePoint
+
+Int -> Utf8LeadOfFour | Nothing
 
 Int -> Utf8LeadOfThree | Nothing
 
@@ -12,11 +14,14 @@ Int -> Utf8Next | Nothing
 Int -> Utf8Single | Nothing
 
 Text -> CodePoint | Nothing
+  CodePoint("{Utf8LeadOfFour}{Utf8Next 1}{Utf8Next 2}{Utf8Next 3}") = (Utf8LeadOfFour - 240) * 262144 + (Utf8Next 1 - 128) * 4096 + (Utf8Next 2 - 128) * 64
+    + (Utf8Next 3 - 128)
   CodePoint("{Utf8LeadOfThree}{Utf8Next 1}{Utf8Next 2}") = (Utf8LeadOfThree - 224) * 4096 + (Utf8Next 1 - 128) * 64 + (Utf8Next 2 - 128)
   CodePoint("{Utf8LeadOfTwo}{Utf8Next}") = (Utf8LeadOfTwo - 192) * 64 + (Utf8Next - 128)
   CodePoint("{Utf8Single}") = Utf8Single
 
 Utf8 = Text
+Utf8LeadOfFour = Byte where 240 <= Utf8LeadOfFour <= 247
 Utf8LeadOfThree = Byte where 224 <= Utf8LeadOfThree <= 239
 Utf8LeadOfTwo = Byte where 192 <= Utf8LeadOfTwo <= 223
 Utf8Next = Byte where 128 <= Utf8Next <= 191

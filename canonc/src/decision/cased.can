@@ -32,9 +32,12 @@ Glossary & Law & Passage & Title -> Owned | Fault
     when Seat(Passage & Title) = Nothing
       & Meaning(Law) = Nothing
       & IsCase(Glossary & Passage & Title) = True
+  Fault = Fault(Message = "`{Title}` is given: no line says what it is" & Node = Fact(Law))
+    when Seat(Passage & Title) = Nothing & Meaning(Law) != Nothing & IsGiven(Passage & Title) = True
   Fault = Fault(Message = "`{Title}` is said here and nothing speaks of it" & Node = Fact(Law))
     when Seat(Passage & Title) = Nothing
       & Meaning(Law) != Nothing
+      & IsGiven(Passage & Title) = False
       & IsVoiced(Glossary & Law & Passage & Title) = False
   Owned = Cased(Law & Role = Deed)
     when Seat(Passage & Title) = Nothing
@@ -45,6 +48,7 @@ Glossary & Law & Passage & Title -> Owned | Fault
   Owned = Cased(Law & Role = Term(Title))
     when Seat(Passage & Title) = Nothing
       & Meaning(Law) != Nothing
+      & IsGiven(Passage & Title) = False
       & IsVoiced(Glossary & Law & Passage & Title) = True
 
 Glossary & Law & Passage -> Cased | Fault
@@ -87,6 +91,7 @@ Glossary & Passage & Title -> IsCase
   Root = Root(Glossary & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
 
 IsCase = Bool
+IsGiven = Bool
 IsSpoken = Bool
 IsTold = Bool
 IsVoiced = Bool
@@ -109,6 +114,9 @@ Nodes & Seat & Title -> Sat | Nothing
   Sat = Seat when First(Nodes) = Node & Head(Node) = Head(Title)
 
 Owned = Cased
+
+Passage & Title -> IsGiven
+  IsGiven = Contains(Contained = Node(Word(Title)) & Nodes = Inputs(Passage))
 
 Passage & Title -> Seat | Nothing
   Seat = Sat(Nodes = Answers(Passage) & Seat = 1 & Title)

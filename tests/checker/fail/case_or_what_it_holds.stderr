@@ -1,0 +1,1 @@
+error[tests/checker/fail/case_or_what_it_holds.can:11:34]: a `Neg` is a case of `Expr` and holds one: write `Expr = …` for the case, `Expr(Neg)` for what it holds

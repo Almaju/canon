@@ -1,0 +1,12 @@
+Int -> Percent | Nothing
+
+Ints = List(Int)
+
+Ints -> Percents
+  Percents = Percent(Ints)
+
+Percent = Int where 0 <= Percent <= 100
+Percents = List(Percent)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Length(Percents(2 then 400))}"

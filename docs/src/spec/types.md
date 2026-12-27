@@ -29,6 +29,10 @@ A case is a type of its own (`Branch | Leaf`, with
 says what each case gives with
 [one law per case](./passages.md#every-case-has-one-answer).
 
+A case may name the choice it is one of: in `Expr = Lit | Neg`,
+`Neg = Expr`. `Expr = Neg(…)` is then the case, `Expr(Neg)` what it holds,
+and a bare `Neg` where an `Expr` goes is refused.
+
 ## Parts (`&`)
 
 `A & B` is an `A` **and** a `B`:
@@ -83,6 +87,8 @@ Percent = Int where 0 <= Percent <= 100
 
 - `Percent(150)` is `Nothing`, and whoever asks says what happens then.
   The passage needs no law: the condition is the law.
+- Nothing goes around it: a passage that gives a `Percent` from something
+  else asks for it, `Percent(Int)`.
 - The condition may join several facts with `&`, and speak of the whole
   value: `Map` asks for `Ascending(Keys(Map))`.
 - When the refusal should say why, write the passage with its cases, and

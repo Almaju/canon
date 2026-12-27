@@ -1,0 +1,34 @@
+Byte -> Vowel
+  Vowel = 0 when Byte != 97
+  Vowel = 1 when Byte = 97
+
+Hex = Text
+
+Hex -> Worth
+  Worth(Hex = "{HexDigit}") = Rank(HexDigit)
+  Worth(Hex = "{Hex}{HexDigit}") = Worth(Hex) * 16 + Rank(HexDigit)
+
+HexDigit = Byte where 48 <= HexDigit <= 102
+
+HexDigit -> Rank
+  Rank = HexDigit - 48 when HexDigit < 97
+  Rank = HexDigit - 87 when HexDigit >= 97
+
+Int -> HexDigit | Nothing
+
+Rank = Int
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Vowels("banal") then Worth(Required(Hex("7e4") & "bad"))
+
+Text -> Hex | Nothing
+  Hex("{HexDigit}") = "{HexDigit}"
+  Hex("{Hex}{HexDigit}") = "{Hex}{HexDigit}"
+
+Text -> Vowels
+  Vowels("") = 0
+  Vowels("{Text}{Byte}") = Vowels(Text) + Vowel(Byte)
+
+Vowel = Int
+Vowels = Int
+Worth = Int

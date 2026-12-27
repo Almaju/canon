@@ -490,10 +490,9 @@ impl<'a> Parser<'a> {
                 let mut items = items.into_iter();
                 let first = items.next().unwrap();
                 return Ok(items.fold(first, |a, b| {
-                    let (a, b) = (Box::new(a), Box::new(b));
                     let kind = match word {
-                        "with" => Kind::With(a, b),
-                        _ => Kind::Without(a, b),
+                        "with" => Kind::With(Box::new(a), Box::new(called(b))),
+                        _ => Kind::Without(Box::new(a), Box::new(b)),
                     };
                     Node::new(kind, span)
                 }));
@@ -505,18 +504,9 @@ impl<'a> Parser<'a> {
     /// `Name = X` among the values given to a passage: X, as a Name. In
     /// parentheses it is whether they are equal.
     fn as_called(&self, node: Node) -> Node {
-        let Kind::Compare(sides, signs) = &node.kind else {
-            return node;
-        };
-        match (&sides[..], &signs[..]) {
-            ([name, value], [Sign::Equal]) if self.text.as_bytes()[node.span.start] != b'(' => {
-                let Kind::Name(name) = &name.kind else {
-                    return node;
-                };
-                let called = Kind::Called(name.clone(), Box::new(value.clone()));
-                Node::new(called, node.span)
-            }
-            _ => node,
+        match self.text.as_bytes()[node.span.start] {
+            b'(' => node,
+            _ => called(node),
         }
     }
 
@@ -1068,4 +1058,24 @@ pub fn asserted(node: Node) -> Node {
         kind => kind,
     };
     Node { kind, ..node }
+}
+
+/// `Name = value` as the value under that name.
+fn called(node: Node) -> Node {
+    match &node.kind {
+        Kind::Compare(sides, signs) => match (&sides[..], &signs[..]) {
+            (
+                [Node {
+                    kind: Kind::Name(name),
+                    ..
+                }, value],
+                [Sign::Equal],
+            ) => {
+                let called = Kind::Called(name.clone(), Box::new(value.clone()));
+                Node::new(called, node.span)
+            }
+            _ => node,
+        },
+        _ => node,
+    }
 }

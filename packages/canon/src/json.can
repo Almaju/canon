@@ -40,10 +40,6 @@ Int -> JsonHexUpper | Nothing
 
 Int -> JsonNonzero | Nothing
 
-Int -> Spoken
-  Spoken = 65533 when Int >= 55296 & Int <= 57343
-  Spoken = Int when Int < 55296 | Int > 57343
-
 Json = Text
 
 Json & Text -> Field | MalformedJson
@@ -95,10 +91,8 @@ JsonCharacter -> Character
   Character(JsonCharacter = "\\t") = "\t"
   Character(JsonCharacter = "\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}") = Text(
     Utf8(
-      CodePoint = Spoken(
-        HexValue(JsonHex 1) * 4096 + HexValue(JsonHex 2) * 256 + HexValue(JsonHex 3) * 16
-          + HexValue(JsonHex 4)
-      )
+      CodePoint = HexValue(JsonHex 1) * 4096 + HexValue(JsonHex 2) * 256 + HexValue(JsonHex 3) * 16
+        + HexValue(JsonHex 4)
     )
   )
   Character(JsonCharacter = "{JsonByte}") = Text(Byte = JsonByte)
@@ -132,6 +126,13 @@ JsonItems -> JsonValues
   JsonValues(JsonItems = "{JsonValue}{JsonSpaces}") = List(JsonValue)
 
 JsonKey = Text
+JsonLead = Int
+
+JsonLead -> JsonLone
+  JsonLone = "" when JsonLead = 0
+  JsonLone = "�" when JsonLead != 0
+
+JsonLone = Text
 JsonMembers = Text
 
 JsonMembers -> Fields
@@ -145,15 +146,58 @@ JsonNonzero = Byte where 49 <= JsonNonzero <= 57
 JsonNumber = Text
 JsonObject = Text
 JsonSign = Text
+JsonSounds = List(Text)
 JsonSpaces = Text
+JsonSpeaking = JsonLead & JsonSounds
 JsonString = Text
+JsonTogether = Text
+JsonUnit = Int
 JsonValue = Json
 JsonValues = List(Json)
 
 List(JsonCharacter) -> SpokenText
-  SpokenText(List 1 then List 2) = "{SpokenText(List 1)}{SpokenText(List 2)}"
-  SpokenText(List()) = ""
-  SpokenText(List(JsonCharacter)) = Character(JsonCharacter)
+  JsonSpeaking = Folded(
+    List
+    & JsonSpeaking(JsonLead = 0 & JsonSounds = List(Text)())
+    & (JsonCharacter & JsonSpeaking -> JsonSpeaking
+        JsonSpeaking = JsonSpeaking(
+          JsonLead = 0
+          & JsonSounds = (JsonSounds(JsonSpeaking)
+               then "{JsonLone(JsonLead(JsonSpeaking))}{Character(JsonCharacter)}")
+        )
+          when JsonUnit(Text = JsonCharacter) = JsonUnit & (JsonUnit < 55296 | JsonUnit > 57343)
+        JsonSpeaking = JsonSpeaking(
+          JsonLead = 0
+          & JsonSounds = (JsonSounds(JsonSpeaking)
+               then "{JsonLone(JsonLead(JsonSpeaking))}{Character(JsonCharacter)}")
+        )
+          when JsonUnit(Text = JsonCharacter) = Nothing
+        JsonSpeaking = JsonSpeaking(
+          JsonLead = 0
+          & JsonSounds = (JsonSounds(JsonSpeaking)
+               then Text(
+                      Utf8(
+                        CodePoint = (JsonLead(JsonSpeaking) - 55296) * 1024 + JsonUnit - 56320 + 65536
+                      )
+                    ))
+        )
+          when JsonUnit(Text = JsonCharacter) = JsonUnit
+            & JsonUnit >= 56320
+            & JsonUnit <= 57343
+            & JsonLead(JsonSpeaking) != 0
+        JsonSpeaking = JsonSpeaking(
+          JsonLead = JsonUnit
+          & JsonSounds = (JsonSounds(JsonSpeaking) then JsonLone(JsonLead(JsonSpeaking)))
+        )
+          when JsonUnit(Text = JsonCharacter) = JsonUnit & JsonUnit >= 55296 & JsonUnit <= 56319
+        JsonSpeaking = JsonSpeaking(JsonLead = 0 & JsonSounds = (JsonSounds(JsonSpeaking) then "�"))
+          when JsonUnit(Text = JsonCharacter) = JsonUnit
+            & JsonUnit >= 56320
+            & JsonUnit <= 57343
+            & JsonLead(JsonSpeaking) = 0
+      )
+  )
+  SpokenText = "{JsonTogether(JsonSounds(JsonSpeaking))}{JsonLone(JsonLead(JsonSpeaking))}"
 
 List(T) -> Encoded
   Encoded = Json(List)
@@ -168,6 +212,11 @@ List(T) -> Json
         Members = Encoded(T) when Members = ""
       )
   )
+
+List(Text) -> JsonTogether
+  JsonTogether(List 1 then List 2) = "{JsonTogether(List 1)}{JsonTogether(List 2)}"
+  JsonTogether(List()) = ""
+  JsonTogether(List(Text)) = Text
 
 Members = Text
 Number = Int
@@ -261,6 +310,10 @@ Text -> JsonSpaces | Nothing
 
 Text -> JsonString | Nothing
   JsonString("\"{JsonCharacters}\"") = "\"{JsonCharacters}\""
+
+Text -> JsonUnit | Nothing
+  JsonUnit("\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}") = HexValue(JsonHex 1) * 4096 + HexValue(JsonHex 2) * 256 + HexValue(JsonHex 3) * 16
+    + HexValue(JsonHex 4)
 
 Text -> JsonValue | Nothing
   JsonValue("false") = "false"

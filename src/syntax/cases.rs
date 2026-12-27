@@ -278,6 +278,10 @@ impl Cased {
                 match rank {
                     Some(rank) => Role::Answers(rank),
                     None if law.right.is_some() => {
+                        if inputs(p).iter().any(|i| i.kind == Kind::Name(name.clone())) {
+                            let message = format!("`{name}` is given: no line says what it is");
+                            return wrong(message, law.span);
+                        }
                         let st = State::of(p);
                         let said = p
                             .laws
@@ -749,6 +753,12 @@ impl Elaborator<'_> {
         };
         self.same_items(&from, &goal[rank], span)?;
         self.has_unit(&from, &goal[rank], span)?;
+        if let (0, Some(name)) = (rank, goal[0].head()) {
+            // A value that is one already has been asked.
+            if !self.is_a(&from, &goal[0]) {
+                self.ask(&value, None, name, span);
+            }
+        }
         let other = goal[1..].contains(&from);
         let other = other && self.env.fit(&from, &goal[0], &mut HashMap::new()).is_none();
         if rank == 0 && other && !self.in_law.get() {
@@ -1467,13 +1477,12 @@ impl Elaborator<'_> {
         self.alike(a, "a comparison", b, &st.scope(), a.span)?;
         // A passage may compare them as they are.
         let taken = self.env.taken("Same", &of);
-        let whole = |t: &&Taken| t.fills.iter().all(|(_, fit)| *fit == Fit::Whole);
         let may = of.each_ref().map(|of| self.env.may(of).is_some());
         let is_case = |case: &Ty, of: &Ty| {
             let fit = self.env.fit(case, of, &mut HashMap::new());
             matches!(fit, Some((_, Fit::Whole))) && self.is_case(case, of)
         };
-        let (a_is, b_is) = match taken.as_ref().filter(whole) {
+        let (a_is, b_is) = match taken.as_ref().filter(|t| is_whole(t)) {
             // A case is compared with a choice as that choice.
             _ if is_case(&of[0], &of[1]) => (self.given(a, &of[1], st)?, self.value(b, st)?.0),
             _ if is_case(&of[1], &of[0]) => (self.value(a, st)?.0, self.given(b, &of[0], st)?),
@@ -1875,8 +1884,13 @@ impl Elaborator<'_> {
                     return Ok(body.pop().expect("a fact"));
                 }
                 let is_scalar = |ty: &Ty| matches!(ty.head(), Some("Float" | "Int" | "Text"));
+                // A name for one may say itself what is the same.
+                let both = [of.clone(), self.env.infer(&sides[1], &st.scope())];
+                let is_own = self.env.taken("Same", &both).is_some_and(|t| is_whole(&t));
                 let (op, contrary) = match signs[0] {
-                    Sign::NotEqual if self.in_law.get() || is_scalar(&self.env.root(&of)) => {
+                    Sign::NotEqual
+                        if self.in_law.get() || is_scalar(&self.env.root(&of)) && !is_own =>
+                    {
                         ("Ne", false)
                     }
                     sign => operation(mask(sign)),
@@ -2120,4 +2134,9 @@ pub fn each_name(node: &Node, say: &mut dyn FnMut(&str)) {
             say(name);
         }
     });
+}
+
+/// Whether a passage takes what it is given as it is.
+fn is_whole(taken: &Taken) -> bool {
+    taken.fills.iter().all(|(_, fit)| *fit == Fit::Whole)
 }

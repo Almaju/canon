@@ -1,2 +1,4 @@
 Substring("canon" & From = 0 & To = 99) = "canon"
+Substring("canon" & From = 2 & To = 4294967298) = "anon"
+Substring("canon" & From = 4294967298 & To = 4294967300) = ""
 Substring("canon" & From = 9 & To = 12) = ""

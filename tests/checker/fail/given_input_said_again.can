@@ -1,0 +1,10 @@
+Bill = Int
+
+Bill -> Tax
+  Bill = 100
+  Tax = Bill * 2
+
+Tax = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Tax(Bill = 5)}"

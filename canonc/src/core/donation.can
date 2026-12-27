@@ -28,7 +28,8 @@ Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted -
   Endorsed = Valued(
     Expr(Moulded)
     & Kind(Wanted)
-    & Traces = (Traces(Destined)
+    & Traces = (Unrowed(Node & Setting & State & Wanted)
+         then Traces(Destined)
          then Discords(Kind(Destined) & Node & Setting & Wanted = Bequest)
          then Overweight(
                 Metered = Metered(Glossary(Setting) & Kind(Destined) & Wanted = Bequest)
@@ -77,8 +78,7 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Setting & Wanted -> Course
   Course = "part" when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = True
   IsKept
     = (IsSeveral(Glossary(Setting) & Kind = Wanted) = False
-         & IsCase(Kind & Setting & Wanted) = False
-         & IsChoosing(Kind & Setting & Wanted) = False)
+         & IsCase(Kind & Setting & Wanted) = False)
   IsLoosely
     = (Manner = Naming & Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)) = True)
         | (IsLaw(Setting) = False
