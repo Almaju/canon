@@ -105,7 +105,7 @@ Low = Int
 
 Precept & Task -> IsBounding
   IsBounding
-    = (Sort(Notion = Claim(Precept)) = Invoking
+    = (Stripe(Notion = Claim(Precept)) = Invoking
          & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)) = True)
 
 Precept & Task -> IsElsewhere

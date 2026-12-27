@@ -1,0 +1,6 @@
+Swaths from solved.grammar
+
+Bytesets = Map(Text & Swaths)
+Chronicles = Map(Text & Chronicle)
+Scripts = Map(Text & Sketches)
+Wardrobe = Bytesets & Chronicles & Scripts

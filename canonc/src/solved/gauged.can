@@ -50,12 +50,12 @@ Precept & Task -> Brink | Rebuff
 
 Precept & Task -> IsEdged
   IsEdged
-    = (Sort(Notion = Claim(Precept)) = Invoking
+    = (Stripe(Notion = Claim(Precept)) = Invoking
          & Title(Notion = Claim(Precept)) = ("Ge" | "Le")
          & Length(Notions(Notion = Claim(Precept))) = 2
          & IsUpheld(Notion = Worth(Precept)) = True
          & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)) = True
-         & Sort(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
              = Verbatim)
 
 Precepts & Task -> Brinks | Rebuff

@@ -1,0 +1,139 @@
+Base & Bundles & Labels & Lead & Rank & Ranks & Rebuff & Rulebook & Simply & Task & Tasks & Wrapped from solved
+Stem & Type & Types from canonc
+Title from kinds
+
+Byteset & Tailor & Title -> Papered
+  Papered = Tailor when Length(Byteset) = 0
+  Papered = Tailor(
+    Tailor
+    & Wardrobe = Wardrobe(
+        Wardrobe(Tailor)
+        & Bytesets = Inserted(Key = Text(Title) & Map = Bytesets(Wardrobe(Tailor)) & Value = Byteset)
+      )
+  )
+    when Length(Byteset) != 0
+
+Depositions & Tailor & Task -> Draped
+  Draped = Tailor when Length(Depositions) = 0
+  Draped = Tailor(
+    Labels = (Labels(Tailor) then Label(Task))
+    & Ranks = (Ranks(Tailor) then List(Depositions & (Deposition -> Rank = Rank(Deposition))))
+    & Wardrobe = Wardrobe(
+        Wardrobe(Tailor)
+        & Scripts = Inserted(Key = Text(Title(Task)) & Map = Scripts(Wardrobe(Tailor)) & Value = Sketches)
+      )
+  )
+    when Length(Depositions) != 0
+  Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition)))
+
+Depositions & Task -> Interviews
+  Interviews
+    = List(Intake(Task) & (Type -> Text = Text(Stem(Named(Type)))))
+        then Alcoves(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))))
+    when Length(Depositions) != 0
+  Interviews = List() when Length(Depositions) = 0
+
+Donned = Tailor
+Draped = Tailor
+Fabric = Text
+Gowned = Tailor
+Inquiries = Bundles
+
+Inquiries & Rulebook & Scripts -> Reachable
+  Reachable = Reachable(
+    Inquiries = (Skipped(Inquiries & 1) then Alcoves(Sketches = Repertory))
+    & Rulebook
+    & Scripts = Inserted(Key = Text & Map = Scripts & Value = Repertory)
+  )
+    when First(Inquiries) = Text & Length(Repertory) != 0 & Value(Key = Text & Map = Scripts) = Nothing
+  Reachable = Reachable(Inquiries = Skipped(Inquiries & 1) & Rulebook & Scripts)
+    when First(Inquiries) = Text & (Length(Repertory) = 0 | Value(Key = Text & Map = Scripts) != Nothing)
+  Reachable = Scripts when First(Inquiries) = Nothing
+  Repertory = Repertory(Rulebook & Text) when First(Inquiries) = Text
+
+Interviews = Bundles
+Papered = Tailor
+Reachable = Scripts
+Repertory = Sketches
+
+Rulebook & Tailor & Task -> Gowned | Rebuff
+  Fabric = Fabric(Rulebook & Task)
+  Gowned = Draped(
+    Depositions = Filtered(
+      Depositions(Precepts(Rulebook) & Task)
+      & Test = (Deposition -> Bool
+          = (IsEchoed(Expr = Avowed(Deposition) & Inscription(Deposition) & Title = Wrapped(Task))
+               = True)
+        )
+    )
+    & Tailor
+    & Task
+  )
+    when Fabric = "script"
+  Gowned = Papered(Byteset(Rulebook & Title(Task)) & Tailor & Title(Task)) when Fabric = "octet"
+  Gowned = Tailor when Fabric != "octet" & Fabric != "script"
+
+Rulebook & Tailor & Tasks -> Donned | Rebuff
+  Donned = Donned(Rulebook & Tailor = Gowned(Rulebook & Tailor & Task) & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task
+  Donned = Tailor when First(Tasks) = Nothing
+
+Rulebook & Task -> Fabric
+  Base = Base(Rulebook & Type = Simply(Title(Task)))
+  Fabric = "none"
+    when Length(Intake(Task)) != 1
+      | (Length(Intake(Task)) = 1
+           & (Tissue != "String" | Text(Base) != "String" | Wrapped(Task) = "")
+           & (Tissue != "Int" | Text(Base) != "Int" | Wrapped(Task) != "Some"))
+  Fabric = "octet"
+    when Length(Intake(Task)) = 1 & Tissue = "Int" & Text(Base) = "Int" & Wrapped(Task) = "Some"
+  Fabric = "script"
+    when Length(Intake(Task)) = 1 & Tissue = "String" & Text(Base) = "String" & Wrapped(Task) != ""
+  Tissue = Text(Stem(Named(Type = Lead(Types = Intake(Task)))))
+
+Rulebook & Tasks -> Inquiries | Rebuff
+  Inquiries
+    = Interviews(Task & Depositions = Depositions(Precepts(Rulebook) & Task))
+        then Inquiries(Rulebook & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task
+  Inquiries = List() when First(Tasks) = Nothing
+
+Rulebook & Text -> Repertory
+  Repertory = List() when Value(Key = Text & Map = Folios(Rulebook)) = Nothing
+  Repertory = Value when Value(Key = Text & Map = Folios(Rulebook)) = Value
+
+Rulebook -> Bytesets
+  Bytesets = Folded(
+    Keys(Edges(Rulebook))
+    & Bytesets = Map(Text & Swaths)()
+    & (Bytesets & Text -> Bytesets
+        Bytesets = Bytesets
+          when Length(Stipulated(Rulebook & Title = Text)) = 0
+            | Length(Byteset(Rulebook & Title = Text)) = 0
+        Bytesets = Inserted(Key = Text & Map = Bytesets & Value = Byteset(Rulebook & Title = Text))
+          when Length(Stipulated(Rulebook & Title = Text)) != 0
+            & Length(Byteset(Rulebook & Title = Text)) != 0
+      )
+  )
+
+Rulebook -> Tailor | Rebuff
+  Tailor = Donned(
+    Rulebook
+    & Tailor = Tailor(
+        Labels = List(Label)()
+        & Ranks = List(Rank)()
+        & Wardrobe = Wardrobe(
+            Bytesets(Rulebook)
+            & Chronicles = Map(Text & Chronicle)()
+            & Scripts = Reachable(
+                Inquiries = Inquiries(Rulebook & Tasks(Rulebook))
+                & Rulebook
+                & Scripts = Map(Text & Sketches)()
+              )
+          )
+      )
+    & Tasks(Rulebook)
+  )
+
+Tailor = Labels & Ranks & Wardrobe
+Tissue = Text

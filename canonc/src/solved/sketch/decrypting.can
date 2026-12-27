@@ -1,0 +1,17 @@
+Arms & Expr & Type & Types from canonc
+Branched & Limbed & Simply from solved
+Gripe & Hoarded from solved.grammar
+Plain from core
+Title from kinds
+
+Decrypting = Expr
+
+Expr & Footpace & Fumble & Gripe & Hoarded -> Decrypting
+  Decrypting = Branched(
+    Arms = (Limbed(Expr = Fumble & Type = Plain(Title = "Err" & Types = List(Simply(Title = Gripe))))
+       then Limbed(
+              Expr = Footpace
+              & Type = Plain(Title = "Ok" & Types = List(Simply(Title = Hoarded)))
+            ))
+    & Expr
+  )

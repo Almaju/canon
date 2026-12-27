@@ -1,0 +1,187 @@
+Affirmation & Argued & Base & Bridged & Chosen & Cradled & Dubbed & Leading & Measuring & Negation & Notion & Occupancy & Rebuff & Rulebook & Simply & Task & Titles & Turned & Vacancy & Wrapped & Wrought from solved
+Arguments & Expr & Items & Number & Type & Types from canonc
+Counted & Piped & Worded from core
+Title from kinds
+
+Cardinality & Headroom -> Leeway
+  Leeway = 0 when Headroom < Cardinality
+  Leeway = 1 + Leeway(Cardinality & Headroom = Quotient(Headroom & Cardinality))
+    when Headroom >= Cardinality
+
+Deposition & Rulebook & Sobriquet & Task -> Overspill
+  Overspill = List() when Surety(Deposition & Rulebook & Task) = Nothing
+  Overspill = Overspill(Sobriquet & Surety & Task)
+    when Surety(Deposition & Rulebook & Task) = Surety
+
+Deposition & Rulebook & Task -> Surety | Nothing
+  IsPromising
+    = (Text(Wrapped(Task)) != ""
+         & Text(Base(Rulebook & Type = Simply(Title(Task)))) = "Int"
+         & Length(Cavities(Sketch(Deposition))) = 1)
+  Nothing when IsPromising = False
+  Surety = Surety(
+    Gradient = Gradient(Notion = Notion(Expr = Argued(Expr = Avowed(Deposition) & Title = Wrapped(Task))))
+    & Rulebook
+    & Task
+  )
+    when IsPromising = True
+
+Gradient & Rulebook & Task -> Surety | Nothing
+  Nothing when Ordinate(Gradient) != 0 | Length(Pitches(Gradient)) != 1
+  Surety = Surety(Pitch & Rulebook & Task)
+    when Ordinate(Gradient) = 0 & Length(Pitches(Gradient)) = 1 & First(Pitches(Gradient)) = Pitch
+
+Headroom = Int
+IsNegated = Bool
+
+IsNegated & Sobriquet -> Verging
+  Verging = Turned(
+    Expr = Piped(
+      Arguments = List(
+        Measuring(Expr = Counted(Number = 0) & Number = 9223372036854775807 & Title = "Difference")
+      )
+      & Expr = Worded(Title = "{Sobriquet}Below")
+      & Title = "Lt"
+    )
+    & Title = "Not"
+  )
+    when IsNegated = False
+  Verging = Wrought(Title = "True") when IsNegated = True
+
+IsPromising = Bool
+IsSeated = Bool
+Leeway = Int
+Overspill = Items
+
+Pitch & Rulebook & Sponsor & Task -> Surety | Nothing
+  Nothing when Cipher(Label(Task) & Rulebook & Task = Sponsor) = Rebuff
+  Surety = Surety(
+    Cardinality(Cipher)
+    & IsNegated = (Steepness(Pitch) = -1)
+    & Postulant = Title(Notion(Pitch))
+    & Title(Notion = Leading(Notions(Notion(Pitch))))
+  )
+    when Cipher(Label(Task) & Rulebook & Task = Sponsor) = Cipher
+
+Pitch & Rulebook & Task -> Surety | Nothing
+  Nothing when IsSeated(Pitch) = False
+  Surety = Surety(
+    Pitch
+    & Rulebook
+    & Sponsor = Hired(
+        Postulant = Title(Notion(Pitch))
+        & Tasks(Rulebook)
+        & Title(Notion = Leading(Notions(Notion(Pitch))))
+      )
+    & Task
+  )
+    when IsSeated(Pitch) = True
+
+Pitch -> IsSeated
+  IsSeated
+    = (Steepness(Pitch) = (1 | -1)
+         & Stripe(Notion(Pitch)) = Invoking
+         & Length(Notions(Notion(Pitch))) = 1
+         & Stripe(Notion = Leading(Notions(Notion(Pitch)))) = Naming)
+
+Sobriquet & Surety & Task -> Overspill
+  Aground = Cradled(
+    Expr = Piped(
+      Arguments = List(Worded(Title = "{Title(Task)}At"))
+      & Expr = Worded(Title = "String")
+      & Title = "ByteAt"
+    )
+    & Occupancy = Piped(
+        Arguments = (Worded(Title = "{Title(Task)}At")
+           then Worded(Title = "{Sobriquet}Below")
+           then Worded(Title = "String"))
+        & Expr = Piped(
+            Arguments = List(
+              Paraded(
+                Expr = Worded(Title = "Byte")
+                & Titles = (List("String") then "{Sobriquet}Digits" then Postulant(Surety))
+              )
+            )
+            & Expr = Measuring(
+                Expr = Worded(Title = "{Sobriquet}Below")
+                & Number = Cardinality(Surety)
+                & Title = "Product"
+              )
+            & Title = "Difference"
+          )
+        & Title = "{Sobriquet}Next"
+      )
+    & Type = Simply(Title = "Byte")
+    & Vacancy = Verging(IsNegated(Surety) & Sobriquet)
+  )
+  Grasped = Paraded(
+    Expr = Measuring(Expr = Worded(Title = Sobriquet) & Number = 1 & Title = "At")
+    & Titles = (List("{Title(Task)}Part") then "String")
+  )
+  Overspill
+    = Dubbed(Title = "{Sobriquet}Digits" & Type = Simply(Title(Surety)))
+        then Dubbed(Title = "{Sobriquet}Below" & Type = Simply(Title = "Int"))
+        then Dubbed(Title = "{Sobriquet}Fits" & Type = Simply(Title = "Bool"))
+        then Bridged(
+               Expr = Chosen(
+                 Affirmation = Wrought(Title = "True")
+                 & Expr = Measuring(
+                     Expr = Turned(Expr = Grasped & Title = "Length")
+                     & Number = Leeway(Cardinality(Surety) & Headroom = 9223372036854775807)
+                     & Title = "Le"
+                   )
+                 & Negation = Reprised
+               )
+               & Type = Simply(Title = "{Sobriquet}Fits")
+               & Types = List(Simply(Title = Sobriquet))
+             )
+        then Bridged(
+               Expr = Aground
+               & Type = Simply(Title = "{Sobriquet}Fits")
+               & Types = (Simply(Title = "{Title(Task)}At")
+                    then Simply(Title = "{Sobriquet}Below")
+                    then Simply(Title = "String"))
+             )
+        then Dubbed(Title = "{Sobriquet}Next" & Type = Simply(Title = "Bool"))
+        then Bridged(
+               Expr = Chosen(
+                 Affirmation = Piped(
+                   Arguments = (Turned(
+                        Expr = Measuring(
+                          Expr = Worded(Title = "{Title(Task)}At")
+                          & Number = 1
+                          & Title = "Sum"
+                        )
+                        & Title = "{Title(Task)}At"
+                      )
+                      then Worded(Title = "String"))
+                   & Expr = Turned(Expr = Worded(Title = "Int") & Title = "{Sobriquet}Below")
+                   & Title = "{Sobriquet}Fits"
+                 )
+                 & Expr = Piped(
+                     Arguments = List(Worded(Title = "{Sobriquet}Below"))
+                     & Expr = Measuring(
+                         Expr = Worded(Title = "Int")
+                         & Number = Cardinality(Surety)
+                         & Title = "Quotient"
+                       )
+                     & Title = "Eq"
+                   )
+                 & Negation = Wrought(Title = "False")
+               )
+               & Type = Simply(Title = "{Sobriquet}Next")
+               & Types = (Simply(Title = "Int")
+                    then Simply(Title = "{Title(Task)}At")
+                    then Simply(Title = "{Sobriquet}Below")
+                    then Simply(Title = "String"))
+             )
+        then Dubbed(Title = "{Title(Task)}At" & Type = Simply(Title = "Int"))
+  Reprised = Piped(
+    Arguments = (Turned(Expr = Counted(Number = 1) & Title = "{Title(Task)}At") then Grasped)
+    & Expr = Turned(Expr = Counted(Number = 0) & Title = "{Sobriquet}Below")
+    & Title = "{Sobriquet}Fits"
+  )
+
+Sponsor = Task
+Surety = Cardinality & IsNegated & Postulant & Title
+Verging = Expr

@@ -1,0 +1,80 @@
+Argued & Bay & Bundle & Bundles & Task from solved
+Lowmost & Neighbour & Swath & Swaths & Topmost & Whetted from solved.grammar
+Packed & Worded from core
+Title from kinds
+
+Bundles -> Rind
+  IsEdged = (Bundle(Bay = 2 & Bundles) = "String" & Bundle(Bay = 3 & Bundles) = "String")
+  IsFlanked = (Bundle(Bay = 1 & Bundles) = "String" & Bundle(Bay = 4 & Bundles) = "String")
+  Rind = ""
+    when IsEdged = False & IsFlanked = True & Bundle(Bay = 2 & Bundles) != Bundle(Bay = 3 & Bundles)
+  Rind = "" when IsEdged = False & IsFlanked = False
+  Rind = "" when IsEdged = True & Bundle(Bay = 1 & Bundles) != Bundle(Bay = 4 & Bundles)
+  Rind = Bundle(Bay = 1 & Bundles)
+    when IsEdged = True & Bundle(Bay = 1 & Bundles) = Bundle(Bay = 4 & Bundles)
+  Rind = Bundle(Bay = 2 & Bundles)
+    when IsEdged = False & IsFlanked = True & Bundle(Bay = 2 & Bundles) = Bundle(Bay = 3 & Bundles)
+
+Clipping = Swaths
+
+Cue -> Clipping
+  Clipping = List() when Cue = (Cue without Octave)
+  Clipping = List(Swath(Lowmost = Octave & Topmost = Octave)) when Cue = Octave
+
+Deposition & Task -> IsLessened
+  IsLessened
+    = (Length(Sketch(Deposition)) = 2
+         & Packed(Expr = Argued) = Packed(Expr = Worded(Title = "String")))
+    when Argued(Expr = Avowed(Deposition) & Title(Task)) = Argued
+  IsLessened = False when Argued(Expr = Avowed(Deposition) & Title(Task)) = Nothing
+
+Depositions & Task & Wardrobe -> Sheared | Nothing
+  IsShearable
+    = (Length(Depositions) = 2
+         & Text(Rind) != ""
+         & Length(
+             Filtered(
+               Depositions
+               & Test = (Deposition -> Bool = IsLessened(Deposition & Task) = False)
+             )
+           ) = 0)
+  Nothing when IsShearable = False
+  Rind = Rind(
+    Bundles = Folded(
+      Depositions
+      & Bundles = List(Text)()
+      & (Bundles & Deposition -> Bundles = Bundles then Knobs(Sketch(Deposition)))
+    )
+  )
+  Sheared = Sheared(Sketches = Value(Key = Text(Rind) & Map = Scripts(Wardrobe)))
+    when IsShearable = True
+
+IsEdged = Bool
+IsFlanked = Bool
+IsLessened = Bool
+IsShearable = Bool
+Rind = Text
+Sheared = Swaths
+
+Sketch -> Clipping
+  Clipping = Folded(
+    Sketch
+    & Clipping = List(Swath)()
+    & (Clipping & Cue -> Clipping = Clipping then Clipping(Cue))
+  )
+
+Sketches -> Sheared | Nothing
+  Nothing when Length(Snippets) != Length(Sketches)
+  Sheared = Folded(
+    Snippets
+    & Sheared = List(Swath)()
+    & (Sheared & Swath -> Sheared = Whetted(Neighbour = Swath & Swaths = Sheared))
+  )
+    when Length(Snippets) = Length(Sketches)
+  Snippets = Folded(
+    Filtered(Sketches & Test = (Sketch -> Bool = Length(Sketch) = 1))
+    & Snippets = List(Swath)()
+    & (Sketch & Snippets -> Snippets = Snippets then Clipping(Sketch))
+  )
+
+Snippets = Swaths

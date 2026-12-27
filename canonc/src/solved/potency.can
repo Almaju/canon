@@ -47,16 +47,6 @@ Exponential & Notion & Precepts & Title -> Exemplars
 Exponential & Number -> Share
   Share = Part(Notion = Name(Title = Exponential) & Title = "{Number}")
 
-Exponential & Precept & Title -> IsMultiplied
-  Factored = Invoked(
-    Notions = (Invoked(Notions = List(Share(Exponential & Number = 1)) & Title)
-       then Invoked(Notions = List(Share(Exponential & Number = 2)) & Title))
-    & Title = "Product"
-  )
-  IsMultiplied
-    = (Same(Model = Worth(Precept) & Notion = Factored) = True
-         | Same(Model = Worth(Precept) & Notion = Invoked(Notions = List(Factored) & Title)) = True)
-
 Exponential & Precepts & Title -> Additive
   Additive = Taken(
     Filtered(
@@ -84,10 +74,8 @@ Exponential & Precepts & Title -> Additive
     & 1
   )
 
-Factored = Notion
 Foil = Grade
 IsExponential = Bool
-IsMultiplied = Bool
 IsReciprocal = Bool
 Mainstay = Exemplars
 
@@ -99,9 +87,9 @@ Model = Notion
 
 Notion & Title -> Bared
   Bared = Leading(Notions(Notion))
-    when Sort(Notion) = Invoking & Title(Notion) = Title & Length(Notions(Notion)) = 1
+    when Stripe(Notion) = Invoking & Title(Notion) = Title & Length(Notions(Notion)) = 1
   Bared = Notion
-    when Sort(Notion) != Invoking | Title(Notion) != Title | Length(Notions(Notion)) != 1
+    when Stripe(Notion) != Invoking | Title(Notion) != Title | Length(Notions(Notion)) != 1
 
 Potency = Exemplar & Mainstay & Ranks
 

@@ -1,0 +1,107 @@
+Keeping & Locution & Morsel from solved.grammar
+Pointed & Rebuff & Rulebook from solved
+Title from kinds
+
+Adorned = Sketch
+Beading = Sketch
+Cameos = Sketches
+
+Cavity & Trinkets -> IsClasped
+  IsClasped = (Emblem(Cue = Cue(Cavity(Trinket))) = Emblem(Cue = Cue(Cavity)))
+    when First(Trinkets) = Trinket
+  IsClasped = False when First(Trinkets) = Nothing
+
+Chronicle & Rulebook & Title & Wardrobe -> Cameos | Rebuff
+  Cameos
+    = List(
+          Sketch(
+            Stringing(
+              Refrain = "{Title}: {Pointed(Notion(Verset))}"
+              & Rosary = Rosary(Notion(Verset) & Rulebook & Wardrobe)
+              & Rulebook
+              & Sketch(Verset)
+              & Title
+              & Wardrobe
+            )
+          )
+        )
+        then Cameos(Chronicle = Skipped(Chronicle & 1) & Rulebook & Title & Wardrobe)
+    when First(Chronicle) = Verset
+  Cameos = List() when First(Chronicle) = Nothing
+
+Cue & Trinkets -> IsStrung
+  IsStrung = False when Cue = (Cue without Cavity)
+  IsStrung = IsClasped(Cavity & Trinkets) when Cue = Cavity
+
+Festooned = Sketch
+IsClasped = Bool
+IsLast = Bool
+
+IsLast & Refrain & Rulebook & Title & Trinket & Wardrobe -> Festooned | Rebuff
+  Cavity = Cavity(Trinket)
+  Festooned = List(Cue(Cavity(Cavity & Title)))
+    when IsSpiralled(Title & Trinket) = True & IsLast = True & Text(Title(Cavity)) != Text(Title)
+  Festooned = List(Cue(Preset = List(Morsel(Keeping = "{Title(Cavity)}Read"))))
+    when IsSpiralled(Title & Trinket) = False
+      & Text(Garland(Trinket)) = ""
+      & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) != Nothing
+  Festooned = List(Cue(Preset = Necklace(Rulebook & Title = Garland(Trinket) & Wardrobe)))
+    when IsSpiralled(Title & Trinket) = False & Text(Garland(Trinket)) != ""
+  Rebuff = "{Refrain} comes back before the end"
+    when IsSpiralled(Title & Trinket) = True & (IsLast = False | Text(Title(Cavity)) = Text(Title))
+  Rebuff = "{Refrain} keeps what is no text"
+    when IsSpiralled(Title & Trinket) = False
+      & Text(Garland(Trinket)) = ""
+      & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) = Nothing
+
+IsLast & Refrain & Rulebook & Title & Trinkets & Wardrobe -> Adorned | Rebuff
+  Adorned = Festooned(IsLast & Trinket & Refrain & Rulebook & Title & Wardrobe)
+    when First(Trinkets) = Trinket
+  Adorned = List() when First(Trinkets) = Nothing
+
+IsSpiralled = Bool
+IsStrung = Bool
+Necklace = Locution
+Refrain = Text
+
+Refrain & Rosary & Rulebook & Sketch & Title & Wardrobe -> Stringing | Rebuff
+  Rebuff = "{Refrain} is no list of texts" when IsFlawless(Rosary) = False
+  Stringing = Beading(Trinkets(Rosary) & Refrain & Rulebook & Sketch & Title & Wardrobe)
+    when IsFlawless(Rosary) = True
+
+Refrain & Rulebook & Sketch & Title & Trinkets & Wardrobe -> Beading | Rebuff
+  Beading
+    = Adorned(IsLast = (Length(Sketch) = 1) & Trinkets & Refrain & Rulebook & Title & Wardrobe)
+        then Beading(
+               Trinkets = Skipped(Trinkets & 1)
+               & Refrain
+               & Rulebook
+               & Sketch = Skipped(Sketch & 1)
+               & Title
+               & Wardrobe
+             )
+    when First(Sketch) = Cue & IsStrung(Cue & Trinkets) = True
+  Beading
+    = Cue
+        then Beading(
+               Trinkets
+               & Refrain
+               & Rulebook
+               & Sketch = Skipped(Sketch & 1)
+               & Title
+               & Wardrobe
+             )
+    when First(Sketch) = Cue & IsStrung(Cue & Trinkets) = False
+  Beading = List() when First(Sketch) = Nothing & First(Trinkets) = Nothing
+  Rebuff = "{Refrain} does not follow the order of the text"
+    when First(Sketch) = Nothing & First(Trinkets) = Trinket
+
+Rulebook & Title & Wardrobe -> Necklace | Rebuff
+  Necklace = Braided(Sketches = Cameos(Chronicle = Value & Rulebook & Title & Wardrobe) & Title & Wardrobe)
+    when Value(Key = Text(Title) & Map = Chronicles(Wardrobe)) = Value
+  Necklace = List() when Value(Key = Text(Title) & Map = Chronicles(Wardrobe)) = Nothing
+
+Stringing = Sketch
+
+Title & Trinket -> IsSpiralled
+  IsSpiralled = (Text(Garland(Trinket)) = Text(Title))

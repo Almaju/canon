@@ -215,7 +215,7 @@ Precept & Task -> IsRogue
   Headword = Leading(Notions(Notion = Claim(Precept)))
   IsRogue
     = (Tidings(Precept) = ""
-         | Sort(Notion = Headword) != Invoking
+         | Stripe(Notion = Headword) != Invoking
          | Text(Title(Notion = Headword)) != Text(Title(Task))
          | Length(Notions(Notion = Headword)) != 1)
 

@@ -1,19 +1,7 @@
-Affirmation & Branched & Chosen & Dubbed & Limbed & Measuring & Negation & Simply & Turned & Wrought from solved
-Arguments & Arms & Expr & Items & Number & Type & Types from canonc
-Built & Counted & Packed & Parted & Piped & Plain & Worded from core
+Affirmation & Branched & Chosen & Cradled & Dubbed & Limbed & Measuring & Negation & Occupancy & Simply & Turned & Vacancy & Wrought from solved
+Arguments & Arms & Expr & Items & Number from canonc
+Built & Counted & Packed & Parted & Piped & Worded from core
 Title from kinds
-
-Absence = Expr
-
-Absence & Expr & Presence -> Unfolded
-  Unfolded = Branched(
-    Arms = (Limbed(Expr = Absence & Type = Simply(Title = "None"))
-       then Limbed(
-              Expr = Presence
-              & Type = Plain(Title = "Some" & Types = List(Simply(Title = "Int")))
-            ))
-    & Expr
-  )
 
 Alias = Text
 
@@ -150,7 +138,12 @@ Expr & Scripted & Tail -> Balloted
 
 Expr & Scripted & Tail -> Sundered
   Sundered = Scripted(
-    Expr = Unfolded(Absence = Expr(Scripted) & Expr & Presence = Expr(Scripted = Tail))
+    Expr = Cradled(
+      Expr
+      & Occupancy = Expr(Scripted = Tail)
+      & Type = Simply(Title = "Int")
+      & Vacancy = Expr(Scripted)
+    )
     & Extras(Scripted = Tail)
   )
 
@@ -310,7 +303,6 @@ Ordinal & Script -> Inlet
 Phrased = Expr
 Place = Ordinal
 Prefix = Expr
-Presence = Expr
 Rechristened = Scripted
 Renamed = Head
 Script = Caption & Duty & IsFront & Plans
@@ -326,5 +318,4 @@ Suffix = Expr
 Summoned = Expr
 Sundered = Scripted
 Tail = Scripted
-Unfolded = Expr
 Uprooted = Scripted

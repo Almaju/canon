@@ -1,0 +1,253 @@
+Bay & Bundle & Bundles & Invoked & IsNamed & Label & Lead & Leading & Model & Name & Notion & Notions & Pointed & Rebuff & Rulebook & Task from solved
+Stem & Types from canonc
+Swath from solved.grammar
+Title from kinds
+
+Adjunct = Stint
+
+Adjunct & Stints -> Tiered
+  Tiered
+    = Filtered(Stints & Test = (Stint -> Bool = Incipit(Stint) <= Incipit(Stint = Adjunct)))
+        then Adjunct
+        then Filtered(Stints & Test = (Stint -> Bool = Incipit(Stint) > Incipit(Stint = Adjunct)))
+
+Cardinality = Int
+Cessation = Int
+
+Cessation & Stints -> IsAbutting
+  IsAbutting = False when First(Stints) = Stint & Incipit(Stint) != Cessation + 1
+  IsAbutting = IsAbutting(Cessation(Stint) & Stints = Skipped(Stints & 1))
+    when First(Stints) = Stint & Incipit(Stint) = Cessation + 1
+  IsAbutting = True when First(Stints) = Nothing
+
+Cipher = Cardinality & IsNought & Stints
+
+Cue & Gradient & Rulebook -> Stint | Nothing
+  Nothing
+    when Cue = Cavity
+      & IsPlumb(Gradient & Title(Cavity)) = True
+      & Length(Byteset(Rulebook & Title(Cavity))) != 1
+  Nothing when Cue = Cavity & IsPlumb(Gradient & Title(Cavity)) = False
+  Nothing when Cue = Octave & Length(Pitches(Gradient)) != 0
+  Nothing when Cue = Preset
+  Stint = Stint(
+    Cessation = Ordinate(Gradient)
+    & Drift = Octave - Ordinate(Gradient)
+    & Incipit = Ordinate(Gradient)
+  )
+    when Cue = Octave & Length(Pitches(Gradient)) = 0
+  Stint = Stint(
+    Cessation = Topmost(Swath) + Ordinate(Gradient)
+    & Drift = 0 - Ordinate(Gradient)
+    & Incipit = Lowmost(Swath) + Ordinate(Gradient)
+  )
+    when Cue = Cavity
+      & IsPlumb(Gradient & Title(Cavity)) = True
+      & Length(Byteset(Rulebook & Title(Cavity))) = 1
+      & First(Byteset(Rulebook & Title(Cavity))) = Swath
+
+Drift = Int
+Finisher = Notion & Title
+
+Finisher & Rulebook & Task -> Perception | Nothing
+  Benchmark = Invoked(Notions = List(Name(Title = Ingress(Task))) & Title(Task))
+  Gradient = Gradient(Notion(Finisher))
+  Notched = Filtered(
+    Pitches(Gradient)
+    & Test = (Pitch -> Bool
+        = (Steepness(Pitch) = 1 & Same(Model = Notion(Pitch) & Notion = Benchmark) = False)
+      )
+  )
+  Nothing when Length(Pitches(Gradient)) != 2
+  Perception = Perception(
+    Cardinality = Steepness(
+      Pitch = First(
+        Filtered(
+          Pitches(Gradient)
+          & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion = Benchmark) = True)
+        )
+      )
+    )
+    & Notion = Notion(Pitch)
+    & Ordinate(Gradient)
+    & Stints = List(
+        Stints(
+          Lector = Lector(Notion = Notion(Pitch) & Title(Finisher))
+          & Rulebook
+          & Title(Finisher)
+        )
+        & (Stint -> Stint
+            = Stint(
+                Cessation = Cessation(Stint) + Ordinate(Gradient)
+                & Drift = Drift(Stint) - Ordinate(Gradient)
+                & Incipit = Incipit(Stint) + Ordinate(Gradient)
+              )
+          )
+      )
+    & Title(Finisher)
+  )
+    when Length(Pitches(Gradient)) = 2 & First(Notched) = Pitch
+
+Gradient & Title -> IsPlumb
+  IsPlumb
+    = (Length(Pitches(Gradient)) = 1
+         & Length(
+             Filtered(
+               Pitches(Gradient)
+               & Test = (Pitch -> Bool = Steepness(Pitch) = 1 & IsNamed(Notion(Pitch) & Title) = True)
+             )
+           ) = 1)
+
+Incipit = Int
+IsAbutting = Bool
+IsAdopted = Bool
+IsBottomed = Bool
+IsConsecutive = Bool
+IsLaddered = Bool
+IsMeagre = Bool
+IsNought = Bool
+IsPlumb = Bool
+IsSettled = Bool
+
+Knobs & Muster -> Finisher | Nothing
+  Finisher = Finisher(Knobs & Muster = Skipped(Muster & 1))
+    when First(Muster) = Verset & IsSettled(Knobs & Verset) = False
+  Finisher = Finisher(Notion(Verset) & Title = Bundle(Bay = 2 & Bundles = Knobs(Sketch(Verset))))
+    when First(Muster) = Verset & IsSettled(Knobs & Verset) = True
+
+Knobs & Verset -> IsSettled
+  IsSettled
+    = (Length(Sketch(Verset)) = 2
+         & Bundle(Bay = 1 & Bundles = Knobs(Sketch(Verset))) = Bundle(Bay = 1 & Bundles = Knobs)
+         & Bundle(Bay = 2 & Bundles = Knobs(Sketch(Verset))) != "")
+
+Label & Rulebook & Task -> Cipher | Rebuff
+  Cipher = Cipher(
+    Cardinality(Perception)
+    & IsNought = (Length(Filtered(Muster & Test = (Verset -> Bool = Length(Sketch(Verset)) = 0))) != 0)
+    & Stints(Perception)
+  )
+    when Perception(Muster & Rulebook & Task) = Perception
+      & IsLaddered(Perception) = True
+      & IsBottomed(Muster & Perception) = True
+  Muster = Muster(Precepts(Rulebook) & Task)
+  Rebuff = "{Label}: in base {Cardinality(Perception)} a {Title(Perception)} has to be worth 0 to {
+    Cardinality(Perception) - 1
+  }"
+    when Perception(Muster & Rulebook & Task) = Perception & IsLaddered(Perception) = False
+  Rebuff = "{Label}: {Stem(Named(Type = Lead(Types = Intake(Task))))} is not read digit by digit"
+    when Perception(Muster & Rulebook & Task) = Nothing
+      | (Perception(Muster & Rulebook & Task) = Perception
+           & IsLaddered(Perception) = True
+           & IsBottomed(Muster & Perception) = False)
+
+Lector = Title
+
+Lector & Rulebook & Title -> Stints | Nothing
+  Nothing when Text(Lector) != "" & IsConsecutive(Stints = Tiered) = False
+  Nothing when Text(Lector) = "" & Length(Byteset(Rulebook & Title)) != 1
+  Stints = List(
+    Byteset(Rulebook & Title)
+    & (Swath -> Stint = Stint(Cessation = Topmost(Swath) & Drift = 0 & Incipit = Lowmost(Swath)))
+  )
+    when Text(Lector) = "" & Length(Byteset(Rulebook & Title)) = 1
+  Stints = Tiered when Text(Lector) != "" & IsConsecutive(Stints = Tiered) = True
+  Tiered = Tiered(
+    Stints = Stinted(
+      Muster = Prospected(Rulebook & Task = Hired(Postulant = Lector & Tasks(Rulebook) & Title))
+      & Rulebook
+    )
+  )
+    when Text(Lector) != ""
+
+Muster & Perception -> IsBottomed
+  IsBottomed
+    = (Length(Meagre) != 0
+         & Length(
+             Filtered(
+               Muster = Meagre
+               & Test = (Verset -> Bool = IsMeagre(Perception & Verset) = False)
+             )
+           ) = 0)
+  Meagre = Filtered(Muster & Test = (Verset -> Bool = Length(Sketch(Verset)) != 2))
+
+Muster & Rulebook & Task -> Perception | Nothing
+  Perception = Perception(Finisher = Finisher(Knobs = List(Ingress(Task)) & Muster) & Rulebook & Task)
+
+Muster & Rulebook -> Stinted | Nothing
+  Stinted = List(Stint)() when First(Muster) = Nothing
+  Stinted = Stint(Rulebook & Verset) then Stinted(Muster = Skipped(Muster & 1) & Rulebook)
+    when First(Muster) = Verset
+
+Notion & Title -> Lector | Nothing
+  IsAdopted
+    = (Stripe(Notion) = Invoking
+         & Length(Notions(Notion)) = 1
+         & IsNamed(Notion = Leading(Notions(Notion)) & Title) = True)
+  Lector = "" when IsNamed(Notion & Title) = True
+  Lector = Title(Notion) when IsNamed(Notion & Title) = False & IsAdopted = True
+  Nothing when IsNamed(Notion & Title) = False & IsAdopted = False
+
+Perception = Cardinality & Notion & Ordinate & Stints & Title
+
+Perception & Verset -> IsMeagre
+  IsMeagre
+    = (Length(Sketch(Verset)) = 1
+         & Bundle(Bay = 1 & Bundles = Knobs(Sketch(Verset))) = Text(Title(Perception))
+         & Ordinate(Gradient) = Ordinate(Perception)
+         & Length(Pitches(Gradient)) = 1
+         & Length(
+             Filtered(
+               Pitches(Gradient)
+               & Test = (Pitch -> Bool
+                   = (Steepness(Pitch) = 1
+                        & Same(Model = Notion(Pitch) & Notion(Perception)) = True)
+                 )
+             )
+           ) = 1)
+    when Length(Sketch(Verset)) != 0 & Gradient(Notion(Verset)) = Gradient
+  IsMeagre = (Pointed(Notion(Verset)) = "0") when Length(Sketch(Verset)) = 0
+  IsMeagre = False when Length(Sketch(Verset)) != 0 & Gradient(Notion(Verset)) = Nothing
+
+Perception -> IsLaddered
+  IsLaddered
+    = (Cardinality(Perception) >= 2
+         & Incipit(Stint) = 0
+         & Length(
+             Filtered(
+               Stints(Perception)
+               & Test = (Stint -> Bool = Cessation(Stint) = Cardinality(Perception) - 1)
+             )
+           ) != 0)
+    when First(Stints(Perception)) = Stint
+  IsLaddered = False when First(Stints(Perception)) = Nothing
+
+Prospected = Muster
+
+Rulebook & Task -> Prospected | Nothing
+  Nothing when Muster(Precepts(Rulebook) & Task) = Rebuff
+  Prospected = Muster when Muster(Precepts(Rulebook) & Task) = Muster
+
+Rulebook & Verset -> Stint | Nothing
+  Gradient = Gradient(Notion(Verset))
+  Nothing when Length(Sketch(Verset)) != 1
+  Stint = Stint(Cue & Gradient & Rulebook)
+    when First(Sketch(Verset)) = Cue & Length(Sketch(Verset)) = 1
+
+Stint = Cessation & Drift & Incipit
+Stinted = Stints
+Stints = List(Stint)
+
+Stints -> IsConsecutive
+  IsConsecutive = False when First(Stints) = Nothing
+  IsConsecutive = IsAbutting(Cessation(Stint) & Stints = Skipped(Stints & 1))
+    when First(Stints) = Stint
+
+Stints -> Tiered
+  Tiered = Folded(
+    Stints
+    & Tiered = List(Stint)()
+    & (Stint & Tiered -> Tiered = Tiered(Adjunct = Stint & Stints = Tiered))
+  )
+
+Tiered = Stints

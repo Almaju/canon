@@ -88,9 +88,9 @@ Grip -> Gamut
     Nethermost = Tally(Notion = Notion(Expr = Nadir(Grip)))
     & Most = Tally(Notion = Notion(Expr = Peak(Grip)))
   )
-    when Sort(Notion(Expr = Nadir(Grip))) = Tallying & Sort(Notion(Expr = Peak(Grip))) = Tallying
+    when Stripe(Notion(Expr = Nadir(Grip))) = Tallying & Stripe(Notion(Expr = Peak(Grip))) = Tallying
   Gamut = Unlimited()
-    when Sort(Notion(Expr = Nadir(Grip))) != Tallying | Sort(Notion(Expr = Peak(Grip))) != Tallying
+    when Stripe(Notion(Expr = Nadir(Grip))) != Tallying | Stripe(Notion(Expr = Peak(Grip))) != Tallying
 
 Holding = Expr
 Hunt = Contrast & Expr & Fallback & Grip & IsGreatest & IsHalving & Task
@@ -342,7 +342,7 @@ Nothing -> Unlimited
 
 Notion & Rulebook & Task -> IsComparing
   IsComparing
-    = (Sort(Notion) = Invoking
+    = (Stripe(Notion) = Invoking
          & Title(Notion) = ("Ge" | "Le")
          & Length(Notions(Notion)) = 2
          & Length(Intake(Task)) = 1

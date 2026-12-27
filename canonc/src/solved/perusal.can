@@ -41,11 +41,11 @@ Following & Innermost & Preceding & Protagonist & Stride & Task & Worth & Yard -
   IsKin = (Text(Title(Notion = Stride)) = Text(Title(Task)) & Length(Innermost) = 1)
   IsRising
     = (Same(Model = Seat & Notion = Following) = True
-         & Sort(Notion = Worth) = Invoking
+         & Stripe(Notion = Worth) = Invoking
          & Title(Notion = Worth) = "Product"
          & Length(Notions(Notion = Worth)) = 2
          & Same(Model = Leading(Notions(Notion = Worth)) & Notion = Preceding) = True
-         & Sort(Notion = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))) = Tallying)
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))) = Tallying)
   Seat = Leading(Notions = Innermost)
   Stage = "" when IsKin = False | (IsGrounded = False & IsRising = False)
   Stage = "start" when IsKin = True & IsGrounded = True
@@ -192,20 +192,23 @@ Mode = Text
 Notion -> Innermost
   Innermost = Notions(Notion = Leading(Notions(Notion)))
     when Length(Notions(Notion)) = 1
-      & Sort(Notion = Leading(Notions(Notion))) = Invoking
+      & Stripe(Notion = Leading(Notions(Notion))) = Invoking
       & Text(Title(Notion = Leading(Notions(Notion)))) = Text(Title(Notion))
   Innermost = Notions(Notion)
     when Length(Notions(Notion)) != 1
-      | Sort(Notion = Leading(Notions(Notion))) != Invoking
+      | Stripe(Notion = Leading(Notions(Notion))) != Invoking
       | Text(Title(Notion = Leading(Notions(Notion)))) != Text(Title(Notion))
 
 Notions -> IsStriding
   IsStriding
-    = (Length(Notions) = 2 & Sort(Notion = Leading(Notions = Skipped(Notions & 1))) = Invoking)
+    = (Length(Notions) = 2 & Stripe(Notion = Leading(Notions = Skipped(Notions & 1))) = Invoking)
 
 Notions -> IsUnladen
   IsUnladen = (Length(
-     Filtered(Notions & Test = (Notion -> Bool = Sort(Notion) != Naming & Sort(Notion) != Parting))
+     Filtered(
+       Notions
+       & Test = (Notion -> Bool = Stripe(Notion) != Naming & Stripe(Notion) != Parting)
+     )
    ) = 0)
 
 Outlay = Abacus & Milestones & Rulebook & Surpluses
@@ -274,7 +277,7 @@ Outlay & Precept & Task -> IsBare
 
 Outlay & Precept & Task -> IsTold
   IsTold
-    = (Sort(Notion = Claim(Precept)) = Invoking
+    = (Stripe(Notion = Claim(Precept)) = Invoking
          & Text(Title(Notion = Claim(Precept))) = Text(Title(Task(Abacus(Outlay))))
          & Length(Notions(Notion = Claim(Precept))) = 1
          & IsPetition(Notion = Leading(Notions(Notion = Claim(Precept))) & Task) = True)
@@ -338,7 +341,7 @@ Strode = Perusal
 
 Title & Worth -> IsDyadic
   IsDyadic
-    = (Sort(Notion = Worth) = Invoking
+    = (Stripe(Notion = Worth) = Invoking
          & Text(Title(Notion = Worth)) = Text(Title)
          & Length(Notions(Notion = Worth)) = 2)
 

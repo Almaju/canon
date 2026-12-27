@@ -1,0 +1,8 @@
+Expr from canonc
+Title from kinds
+Titles & Turned from solved
+
+Expr & Titles -> Paraded
+  Paraded = Folded(Titles & Expr & (Expr & Title -> Expr = Turned(Expr & Title)))
+
+Paraded = Expr

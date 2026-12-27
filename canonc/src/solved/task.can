@@ -59,6 +59,7 @@ Intake & Remnants & Task -> Subjects
 IsRanked = Bool
 IsReturned = Bool
 Label = Text
+Labels = List(Label)
 Lead = Type
 
 Number & Total & Type -> Subjected

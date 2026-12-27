@@ -4,10 +4,10 @@ Title from kinds
 Claim & Task -> IsHollow
   Headword = Leading(Notions(Notion = Claim))
   IsHollow
-    = (Sort(Notion = Claim) = Invoking
+    = (Stripe(Notion = Claim) = Invoking
          & Text(Title(Notion = Claim)) = Text(Title(Task))
          & (IsBlank(Notion = Headword) = True
-              | (Sort(Notion = Headword) = Verbatim & Pointed(Notion = Headword) = "\"\"")))
+              | (Stripe(Notion = Headword) = Verbatim & Pointed(Notion = Headword) = "\"\"")))
 
 Engine = Text
 IsFamiliar = Bool
@@ -18,7 +18,7 @@ IsPetition = Bool
 
 Notion & Task -> IsPetition
   IsPetition
-    = (Sort(Notion) = Invoking
+    = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title(Task))
          & Length(Notions(Notion)) = Length(Intake(Task)))
 
@@ -31,7 +31,7 @@ Precept & Task -> IsMine
     = ((IsOpen(Notion = Claim) = True
             | IsOpen(Notion = Worth(Precept)) = True
             | IsHollow(Claim & Task) = True)
-         & Sort(Notion = Claim) = Invoking
+         & Stripe(Notion = Claim) = Invoking
          & (IsPetition(Task & Notion = Claim) = True
               | (Text(Title(Notion = Claim)) != Text(Title(Task))
                    & (IsPetition(Task & Notion = Leading(Notions(Notion = Claim))) = True

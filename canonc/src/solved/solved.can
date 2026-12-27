@@ -1,27 +1,64 @@
 Arrow & Item & Items & Signature & Stem & Typedef from canonc
+Conjoint from solved
 Equation & Packed & Statement & Statements & Texts from core
 Mark from written
 Title from kinds
 
-Acquaintances & Statements & Withdrawn -> Fabricated | Rebuff
-  Clashes = Filtered(
-    Entitlements(Items = Requisites)
-    & Test = (Text -> Bool = Contains(Contained = Text & Bespoken(Statements)) = True)
+Acquaintances & Clashes & Statements & Withdrawn -> Unmasked | Rebuff
+  Costumes = Costumes(Affix = "Given" & Clashes & Texts = Bespoken(Statements))
+  Rebuff = "the bodies found need the name {Conjoint(Mark = ", " & Bundles = Keys(Costumes))}"
+    when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
+      & Length(Clashes(Contrivance = Masquerade)) != 0
+  Rebuff = Plainspoken(Clashes & Rebuff & Texts = Bespoken(Statements))
+    when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Rebuff
+  Unmasked = Disguised(
+    Costumes = Unmasking(Clashes & Texts = Bespoken(Statements))
+    & Statements(Contrivance = Masquerade)
   )
+    when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
+      & Length(Clashes(Contrivance = Masquerade)) = 0
+
+Acquaintances & Costumes & Statements & Withdrawn -> Masquerade | Rebuff
+  Masquerade = Contrivance(
+    Acquaintances = Incognito(Acquaintances & Costumes)
+    & Statements = Disguised(Costumes & Statements)
+    & Withdrawn
+  )
+
+Acquaintances & Costumes -> Incognito
+  Incognito = Folded(
+    Keys(Costumes)
+    & Incognito = Acquaintances
+    & (Incognito & Text -> Incognito
+        Incognito = Incognito when Value(Key = Text & Map = Acquaintances) = Nothing
+        Incognito = Inserted(Key = Text(Alibi(Costumes & Text)) & Map = Incognito & Value = Acquaintance)
+          when Value(Key = Text & Map = Acquaintances) = Acquaintance
+      )
+  )
+
+Acquaintances & Statements & Withdrawn -> Contrivance | Rebuff
   Codex = Rulebook(Acquaintances & Statements)
-  Fabricated
-    = Incumbents(Statements)
-        then List(
-               Unanswered(Precepts(Rulebook) & Ranks(Progress))
-               & (Precept -> Statement = Equation(Precept))
-             )
-        then List(Requisites & (Item -> Statement = Item))
-    when First(Clashes) = Nothing
+  Contrivance = Contrivance(
+    Clashes = Filtered(
+      Entitlements(Items = Requisites)
+      & Test = (Text -> Bool = Contains(Contained = Text & Bespoken(Statements)) = True)
+    )
+    & Statements = (Incumbents(Statements)
+         then List(
+                Unanswered(Precepts(Rulebook) & Ranks(Progress))
+                & (Precept -> Statement = Equation(Precept))
+              )
+         then List(Requisites & (Item -> Statement = Item)))
+  )
   Progress = Progress(Rulebook)
-  Rebuff = "the bodies found need the name {Conjoint(Mark = ", " & Bundles = Clashes)}"
-    when First(Clashes) = Text
   Requisites = Requisites(Items = Uniques(Items(Progress)) & Texts = Entitlements(Items(Progress)))
   Rulebook = Rulebook(Rulebook = Codex & Precepts = Unanswered(Precepts(Rulebook = Codex) & Ranks = Withdrawn))
+
+Acquaintances & Statements & Withdrawn -> Fabricated | Rebuff
+  Contrivance = Contrivance(Acquaintances & Statements & Withdrawn)
+  Fabricated = Statements(Contrivance) when Length(Clashes(Contrivance)) = 0
+  Fabricated = Unmasked(Acquaintances & Clashes(Contrivance) & Statements & Withdrawn)
+    when Length(Clashes(Contrivance)) != 0
 
 Acquaintances & Statements & Withdrawn -> Solved | Unlawful
   Solved = Fabricated
@@ -41,11 +78,12 @@ Acquaintances & Statements -> Solved | Unlawful
   Solved = Solved(Acquaintances & Statements & Withdrawn = List(Rank)())
 
 Bespoken = Texts
-Clashes = Texts
 Codex = Rulebook
+Contrivance = Clashes & Statements
 Diction = Texts
 Entitlements = Texts
 Fabricated = Statements
+Incognito = Acquaintances
 Incumbents = Statements
 IsExtra = Bool
 IsIncumbent = Bool
@@ -98,6 +136,7 @@ Items -> Uniques
       )
   )
 
+Masquerade = Contrivance
 Offspring = Title
 Requisites = Items
 Solved = Statements
@@ -124,4 +163,5 @@ Statements -> Incumbents
 
 Uniques = Items
 Unlawful = Rank & Reproof
+Unmasked = Statements
 Withdrawn = Ranks

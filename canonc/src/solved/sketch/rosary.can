@@ -1,0 +1,124 @@
+Base & Leading & Notion & Notions & Rulebook & Simply from solved
+Factors & Item & Typedef & Types & Variants from canonc
+Title from kinds
+
+Brooched = Rosary
+Brooches = Notions
+Clasped = Rosary
+Follower = Rosary
+
+Follower & Rosary -> Clasped
+  Clasped = Rosary(
+    IsFlawless = (IsFlawless(Rosary) = True & IsFlawless(Rosary = Follower) = True)
+    & Trinkets = (Trinkets(Rosary) then Trinkets(Rosary = Follower))
+  )
+
+Garland = Title
+Ingredients = Types
+IsFlawless = Bool
+IsPlausible = Bool
+IsSheath = Bool
+IsSublist = Bool
+Marred = Rosary
+
+Nothing -> Marred
+  Marred = Rosary(IsFlawless = False & Trinkets = List(Trinket)())
+
+Notion & Rulebook & Wardrobe -> Rosary
+  Rosary = Folded(
+    Notions(Notion)
+    & Rosary = Rosary(IsFlawless = True & Trinkets = List(Trinket)())
+    & (Notion & Rosary -> Rosary
+        = Clasped(Follower = Rosary(Notion & Rulebook & Wardrobe) & Rosary)
+      )
+  )
+    when Weave(Notion & Rulebook & Wardrobe) = "both"
+  Rosary = Folded(
+    Notions(Notion)
+    & Rosary = Rosary(IsFlawless = True & Trinkets = List(Trinket)())
+    & (Notion & Rosary -> Rosary = Clasped(Follower = Brooched(Notion & Rulebook) & Rosary))
+  )
+    when Weave(Notion & Rulebook & Wardrobe) = "list"
+  Rosary = Marred()
+    when Weave(Notion & Rulebook & Wardrobe) = (Text without ("alias" | "both" | "list" | "sublist"))
+  Rosary = Rosary(
+    IsFlawless = True
+    & Trinkets = List(Trinket(Cavity(Notion = Leading(Notions(Notion))) & Garland = Title(Notion)))
+  )
+    when Weave(Notion & Rulebook & Wardrobe) = "sublist"
+  Rosary = Rosary(Notion = Leading(Notions(Notion)) & Rulebook & Wardrobe)
+    when Weave(Notion & Rulebook & Wardrobe) = "alias"
+
+Notion & Rulebook & Wardrobe -> Weave
+  IsSublist
+    = (Value(Key = Text(Title(Notion)) & Map = Chronicles(Wardrobe)) != Nothing
+         & Length(Notions(Notion)) = 1
+         & IsInterloper(Notion = Leading(Notions(Notion))) = False)
+  Weave = "alias"
+    when Stripe(Notion) = Invoking
+      & Title(Notion) != "List"
+      & IsSublist = False
+      & Length(Notions(Notion)) = 1
+      & Base(Rulebook & Type = Simply(Title(Notion))) = "List"
+  Weave = "both"
+    when Stripe(Notion) = Invoking
+      & Title(Notion) = "Joined"
+      & Length(Notions(Notion)) = 2
+      & IsSublist = False
+  Weave = "list" when Stripe(Notion) = Invoking & Title(Notion) = "List"
+  Weave = "none"
+    when Stripe(Notion) != Invoking
+      | (Title(Notion) != "List"
+           & IsSublist = False
+           & (Length(Notions(Notion)) != 1
+                | Base(Rulebook & Type = Simply(Title(Notion))) != "List")
+           & (Title(Notion) != "Joined" | Length(Notions(Notion)) != 2))
+  Weave = "sublist" when Stripe(Notion) = Invoking & Title(Notion) != "List" & IsSublist = True
+
+Notion & Rulebook -> Brooched
+  Brooched = Folded(
+    Brooches(Notion & Rulebook)
+    & Rosary = Rosary(IsFlawless = IsPlausible(Notion & Rulebook) & Trinkets = List(Trinket)())
+    & (Notion & Rosary -> Rosary = Clasped(Follower = Pinned(Notion & Rulebook) & Rosary))
+  )
+
+Notion & Rulebook -> Brooches
+  Brooches = List(Notion)
+    when Stripe(Notion) != Invoking | Length(Ingredients(Rulebook & Title(Notion))) <= 1
+  Brooches = Notions(Notion)
+    when Stripe(Notion) = Invoking & Length(Ingredients(Rulebook & Title(Notion))) > 1
+
+Notion & Rulebook -> IsPlausible
+  IsPlausible
+    = (Stripe(Notion) != Invoking
+         | Value(Key = Text(Title(Notion)) & Map = Lexicon(Rulebook)) != Nothing)
+
+Notion & Rulebook -> IsSheath
+  IsSheath
+    = (Stripe(Notion) = Invoking
+         & Length(Notions(Notion)) = 1
+         & Base(Rulebook & Type = Simply(Title(Notion))) = "String")
+
+Notion & Rulebook -> Pinned
+  Pinned = Marred() when IsInterloper(Notion) = True & IsSheath(Notion & Rulebook) = False
+  Pinned = Pinned(Notion = Leading(Notions(Notion)) & Rulebook)
+    when IsInterloper(Notion) = True & IsSheath(Notion & Rulebook) = True
+  Pinned = Rosary(IsFlawless = True & Trinkets = List(Trinket(Cavity(Notion) & Garland = "")))
+    when IsInterloper(Notion) = False
+
+Pinned = Rosary
+Rosary = IsFlawless & Trinkets
+
+Rulebook & Title -> Ingredients
+  Ingredients = Factors
+    when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+  Ingredients = List()
+    when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+      & (Item = (Item without Typedef) | (Item = Typedef & Shape(Typedef) = Variants))
+  Ingredients = List() when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing
+
+Trinket = Cavity & Garland
+Trinkets = List(Trinket)
+Weave = Text

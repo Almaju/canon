@@ -19,7 +19,7 @@ Bundles -> Tailpiece
 
 Claim & Notion & Task -> Moiety
   IsOurs
-    = (Sort(Notion) = Invoking
+    = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title(Task))
          & Tailpiece(Bundles(Notions(Notion))) = Tailpiece(Bundles(Notions(Notion = Claim))))
   Moiety = 0 when IsOurs = False
@@ -37,7 +37,7 @@ Claim & Notion & Task -> Moiety
 Claim & Task & Worth -> Tendency
   Halved = Notions(Notion = Worth)
   IsHalved
-    = (Sort(Notion = Worth) = Invoking & Title(Notion = Worth) = "Joined" & Length(Halved) = 2)
+    = (Stripe(Notion = Worth) = Invoking & Title(Notion = Worth) = "Joined" & Length(Halved) = 2)
   Seesaw = "{Moiety(Claim & Task & Notion = Leading(Notions = Halved))} {
     Moiety(Claim & Task & Notion = Leading(Notions = Skipped(Halved & 1)))
   }"
@@ -49,14 +49,14 @@ Entrant = Notion
 
 Entrant & Notion & Title -> IsApplied
   IsApplied
-    = (Sort(Notion) = Invoking
+    = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title)
          & Length(Notions(Notion)) = 1
          & Same(Entrant & Leading(Notions(Notion))) = True)
 
 Entrant & Worth -> IsSifted
   IsSifted
-    = (Sort(Notion = Worth) = Forking
+    = (Stripe(Notion = Worth) = Forking
          & Joint(Mark = " " & Texts = List(Titles(Notion = Worth) & (Title -> Text = Text(Title)))) = "False True"
          & IsBlank(Notion = Leading(Notions = Offshoots)) = True
          & IsApplied(Entrant & Notion = Leading(Notions = Skipped(Offshoots & 1)) & Title = "List")
@@ -70,7 +70,7 @@ Entrant & Worth -> IsSifted
 
 Entrant & Worth -> Likeness
   IsWrapped
-    = (Sort(Notion = Worth) = Invoking
+    = (Stripe(Notion = Worth) = Invoking
          & Title(Notion = Worth) = "List"
          & Length(Notions(Notion = Worth)) = 1)
   Likeness = ""
@@ -118,7 +118,7 @@ Likeness -> Specimen
 Moiety = Int
 
 Notion -> IsBlank
-  IsBlank = (Sort(Notion) = Invoking & Title(Notion) = "List" & Length(Notions(Notion)) = 0)
+  IsBlank = (Stripe(Notion) = Invoking & Title(Notion) = "List" & Length(Notions(Notion)) = 0)
 
 Offshoots = Notions
 Paving = Expr

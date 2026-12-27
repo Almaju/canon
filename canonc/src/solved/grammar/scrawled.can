@@ -1,0 +1,6 @@
+Expr & Operand & Quoted & Steps from canonc
+
+Scrawled = Expr
+
+Text -> Scrawled
+  Scrawled = Expr(Operand(Quoted = Text) & Steps = List())

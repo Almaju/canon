@@ -56,13 +56,13 @@ Notion & Precepts -> Definitions
   Definitions = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Sort(Notion = Claim(Precept)) = Invoking
+        = (Stripe(Notion = Claim(Precept)) = Invoking
              & Text(Title(Notion = Claim(Precept))) = Text(Title(Notion))
              & Length(Notions(Notion = Claim(Precept))) = Length(Notions(Notion))
              & Length(
                  Filtered(
                    Notions(Notion = Claim(Precept))
-                   & Test = (Notion -> Bool = Sort(Notion) != Naming)
+                   & Test = (Notion -> Bool = Stripe(Notion) != Naming)
                  )
                ) = 0)
       )
@@ -76,13 +76,13 @@ Notion & Rulebook & Slope & Title -> Ramp
   IsShare
     = (Length(Notions(Notion)) = 2
          & Title(Notion) = "Quotient"
-         & Sort(Notion = Follower) = Tallying
+         & Stripe(Notion = Follower) = Tallying
          & Tally(Notion = Follower) > 0
          & Nethermost(Slope) >= 0)
   IsShifted
     = (Length(Notions(Notion)) = 2
          & Title(Notion) = "Product"
-         & Sort(Notion = Follower) = Invoking
+         & Stripe(Notion = Follower) = Invoking
          & Length(Notions(Notion = Follower)) = 1
          & Nethermost(Slope) >= 0
          & IsSaying(Expr(Notion = Follower) & Title) = False)
@@ -93,7 +93,7 @@ Notion & Rulebook & Slope & Title -> Ramp
   IsTimes
     = (Length(Notions(Notion)) = 2
          & Title(Notion) = "Product"
-         & Sort(Notion = Follower) = Tallying
+         & Stripe(Notion = Follower) = Tallying
          & 0 <= Tally(Notion = Follower)
          & Tally(Notion = Follower) < 1048576)
   Ramp = List(
@@ -147,16 +147,16 @@ Notion & Rulebook & Title -> Slopes
     & Notion
     & Title
   )
-    when IsSaying(Expr(Notion) & Title) = True & Sort(Notion) = Invoking
+    when IsSaying(Expr(Notion) & Title) = True & Stripe(Notion) = Invoking
   Slopes = List()
-    when IsSaying(Expr(Notion) & Title) = True & Sort(Notion) != Invoking & Sort(Notion) != Naming
+    when IsSaying(Expr(Notion) & Title) = True & Stripe(Notion) != Invoking & Stripe(Notion) != Naming
   Slopes = List(Slope(Nethermost = 0 & Most = 0)) when IsSaying(Expr(Notion) & Title) = False
   Slopes = List(Slope(Nethermost = 1 & Most = 1))
-    when IsSaying(Expr(Notion) & Title) = True & Sort(Notion) = Naming
+    when IsSaying(Expr(Notion) & Title) = True & Stripe(Notion) = Naming
 
 Notion & Rulebook -> Listing
   Listing = 0
-    when Sort(Notion = Leading(Notions(Notion))) != Naming
+    when Stripe(Notion = Leading(Notions(Notion))) != Naming
       | IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion))))) = False
       | Length(
           Filtered(
@@ -165,7 +165,7 @@ Notion & Rulebook -> Listing
           )
         ) = 0
   Listing = 1
-    when Sort(Notion = Leading(Notions(Notion))) = Naming
+    when Stripe(Notion = Leading(Notions(Notion))) = Naming
       & IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion))))) = True
       & Length(
           Filtered(

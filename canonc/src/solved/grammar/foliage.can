@@ -1,0 +1,220 @@
+Affirmation & Bay & Bays & Chosen & Measuring & Negation & Rebuff from solved
+Expr & Number from canonc
+Title from kinds
+Worded from core
+
+Affirmed = Sentence
+
+Affirmed & Litmus & Refuted -> Upstart
+  Upstart = Sentence(
+    Expense = 1 + Expense(Refuted) + Expense(Affirmed)
+    & Nomination = List(Litmus)
+    & Perching = 0
+    & Plunge = 1 + Maximum(Plunge(Refuted) & Plunge(Affirmed))
+  )
+
+Asks = Title
+
+Bay & Cutoff & Fronds -> IsNestled
+  IsNestled = (Length(
+     Filtered(
+       Swaths(Frond)
+       & Test = (Swath -> Bool = Lowmost(Swath) <= Cutoff & Cutoff <= Topmost(Swath))
+     )
+   ) != 0)
+    when At(Fronds & Bay) = Frond
+  IsNestled = False when At(Fronds & Bay) = Nothing
+
+Broached = Sentences
+Champion = Sentence & Sentences
+
+Champion & Litmus & Mask & Quandary -> Triumph
+  Pondering = Pondering(
+    Mask = Yea
+    & Quandary
+    & Sentences = Pondering(Mask = Mask - Yea & Quandary & Sentences(Champion))
+  )
+  Triumph = Champion when Yea = 0 | Yea = Mask
+  Triumph = Champion(
+    Sentence = Superseded(
+      Sentence(Champion)
+      & Upstart = Upstart(
+          Affirmed = Sentence(Mask = Yea & Sentences = Pondering)
+          & Refuted = Sentence(Mask = Mask - Yea & Sentences = Pondering)
+          & Litmus
+        )
+    )
+    & Sentences = Pondering
+  )
+    when Yea != 0 & Yea != Mask
+  Yea = Yea(Litmus & Mask)
+
+Concord = Int
+Cutoff = Int
+
+Cutoff & Fronds -> Perching
+  Perching = Folded(
+    Bays(Bay = Length(Fronds))
+    & Perching = 0
+    & (Bay & Perching -> Perching
+        Perching = Bay when IsNestled(Bay & Cutoff & Fronds) = True
+        Perching = Perching when IsNestled(Bay & Cutoff & Fronds) = False
+      )
+  )
+
+Cutoffs = List(Cutoff)
+
+Cutoffs & Weighting -> Litmuses
+  Litmuses
+    = Litmus(Asks = "Eq" & Cutoff & Weighting)
+        then Litmus(Asks = "Lt" & Cutoff & Weighting)
+        then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs) = True
+  Litmuses
+    = Litmus(Asks = "Lt" & Cutoff & Weighting)
+        then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs) = False
+  Litmuses = List() when First(Cutoffs) = Nothing
+
+Cutoffs -> Mask
+  Mask = Folded(Cutoffs & Yea = 1 & (Cutoff & Yea -> Yea = Yea * 2)) - 1
+
+Elsewise = Expr
+
+Elsewise & Fronds & Mask & Sentences -> Foliage
+  Foliage = Chosen(
+    Affirmation = Foliage(Elsewise & Fronds & Mask = Yea(Litmus & Mask) & Sentences)
+    & Expr = Measuring(Expr = Worded(Title = "Byte") & Number = Cutoff(Litmus) & Title = Asks(Litmus))
+    & Negation = Foliage(Elsewise & Fronds & Mask = Mask - Yea(Litmus & Mask) & Sentences)
+  )
+    when First(Nomination(Sentence(Mask & Sentences))) = Litmus
+  Foliage = Foliage(Elsewise & Fronds & Perching(Sentence(Mask & Sentences)))
+    when First(Nomination(Sentence(Mask & Sentences))) = Nothing
+
+Elsewise & Fronds & Perching -> Foliage
+  Foliage = Elsewise when At(Fronds & Perching) = Nothing
+  Foliage = Expr(Frond) when At(Fronds & Perching) = Frond
+
+Elsewise & Fronds & Title -> Foliage | Rebuff
+  Cutoffs = Cutoffs(Fronds)
+  Foliage = Foliage(
+    Elsewise
+    & Fronds
+    & Mask
+    & Sentences = Pondering(
+        Mask
+        & Quandary = Quandary(
+            Litmuses = Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = 2)
+            & Perchings = List(Cutoffs & (Cutoff -> Perching = Perching(Cutoff & Fronds)))
+          )
+        & Sentences = Map(Mask & Sentence)()
+      )
+  )
+    when Length(Cutoffs) <= 63
+  Mask = Mask(Cutoffs)
+  Rebuff = "{Title}: more than 63 integer cells" when Length(Cutoffs) > 63
+
+Expense = Int
+Foliage = Expr
+Frond = Expr & Swaths
+Fronds = List(Frond)
+
+Fronds -> Cutoffs
+  Cutoffs = Keys(
+    Folded(
+      Fronds
+      & Map = Inserted(Key = 0 - 1 & Map = Map(Int & Int)() & Value = 0)
+      & (Frond & Map(Int & Int) -> Map(Int & Int)
+          Map = Folded(
+            Swaths(Frond)
+            & Map
+            & (Map(Int & Int) & Swath -> Map(Int & Int)
+                Map = Inserted(
+                  Key = Lowmost(Swath)
+                  & Map = Inserted(Key = Topmost(Swath) + 1 & Map & Value = 0)
+                  & Value = 0
+                )
+              )
+          )
+        )
+    )
+  )
+
+IsNestled = Bool
+Litmus = Asks & Cutoff & Weighting
+
+Litmus & Mask -> Yea
+  Yea = 0 when Asks(Litmus) = "Eq" & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) = 0
+  Yea = Remainder(Mask & Weighting(Litmus)) when Asks(Litmus) != "Eq"
+  Yea = Weighting(Litmus)
+    when Asks(Litmus) = "Eq" & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) != 0
+
+Litmuses = List(Litmus)
+Mask = Int
+
+Mask & Perching & Perchings & Tentative -> Mooted
+  Mooted = 0 - 2 when Tentative != 0 - 1 & Tentative != Perching
+  Mooted = Concord(Mask & Perchings & Tentative = Perching)
+    when Tentative = 0 - 1 | Tentative = Perching
+
+Mask & Perchings & Tentative -> Concord
+  Concord = Concord(Mask = Quotient(Mask & 2) & Perchings = Skipped(Perchings & 1) & Tentative)
+    when Mask != 0 & (Remainder(Mask & 2) = 0 | First(Perchings) = Nothing)
+  Concord = Mooted(Mask = Quotient(Mask & 2) & Perching & Perchings = Skipped(Perchings & 1) & Tentative)
+    when Mask != 0 & Remainder(Mask & 2) != 0 & First(Perchings) = Perching
+  Concord = Tentative when Mask = 0
+
+Mask & Quandary & Sentences -> Broached
+  Broached = Inserted(
+    Key = Mask
+    & Map = Sentences
+    & Value = Sentence(Expense = 0 & Nomination = List(Litmus)() & Perching = Concord & Plunge = 0)
+  )
+    when Concord != 0 - 2
+  Broached = Inserted(Key = Mask & Map = Sentences(Triumph) & Value = Sentence(Triumph))
+    when Concord = 0 - 2
+  Concord = Concord(Mask & Perchings(Quandary) & Tentative = 0 - 1)
+  Triumph = Folded(
+    Litmuses(Quandary)
+    & Champion = Champion(
+        Sentence = Sentence(Expense = 1000000 & Nomination = List(Litmus)() & Perching = 0 & Plunge = 0)
+        & Sentences
+      )
+    & (Champion & Litmus -> Champion = Champion(Triumph(Champion & Litmus & Mask & Quandary)))
+  )
+
+Mask & Quandary & Sentences -> Pondering
+  Pondering = Broached(Mask & Quandary & Sentences)
+    when Value(Key = Mask & Map = Sentences) = Nothing
+  Pondering = Sentences when Value(Key = Mask & Map = Sentences) = Sentence
+
+Mask & Sentences -> Sentence
+  Sentence = Sentence(Expense = 0 & Nomination = List(Litmus)() & Perching = 0 & Plunge = 0)
+    when Value(Key = Mask & Map = Sentences) = Nothing
+  Sentence = Value when Value(Key = Mask & Map = Sentences) = Value
+
+Mooted = Int
+Nomination = Litmuses
+Perching = Int
+Perchings = List(Perching)
+Plunge = Int
+Pondering = Sentences
+Quandary = Litmuses & Perchings
+Refuted = Sentence
+Sentence = Expense & Nomination & Perching & Plunge
+
+Sentence & Upstart -> Superseded
+  Superseded = Sentence
+    when Expense(Upstart) > Expense(Sentence)
+      | (Expense(Upstart) = Expense(Sentence) & Plunge(Upstart) >= Plunge(Sentence))
+  Superseded = Upstart
+    when Expense(Upstart) < Expense(Sentence)
+      | (Expense(Upstart) = Expense(Sentence) & Plunge(Upstart) < Plunge(Sentence))
+
+Sentences = Map(Mask & Sentence)
+Superseded = Sentence
+Tentative = Int
+Triumph = Champion
+Upstart = Sentence
+Weighting = Int
+Yea = Int
