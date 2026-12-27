@@ -1,3 +1,5 @@
+Accepting = List(Node)
+
 Asked & Registry -> IsKey
   IsKey
     = (Length(Nodes(Asked)) = 1
@@ -59,7 +61,6 @@ Expanded = Items & Made
 Final = Text
 Heads = List(Text)
 Implied = Text
-Accepting = List(Node)
 IsHeld = Bool
 IsKey = Bool
 IsKind = Bool
