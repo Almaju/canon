@@ -203,6 +203,33 @@ Run -> 0 ! Output
     assert_eq!(said.trim_end(), "1 on 2, one on 3", "{run:?}");
 }
 
+/// A `Box` holds the `Inputs` of its own folder: another folder's, made of
+/// what the `Parameters` hold, is no part of it.
+#[test]
+fn a_part_is_not_the_type_another_folder_names_alike() {
+    let files = [
+        (
+            "a/box.can",
+            "Box = Inputs & Parameters\n\nInputs = List(Int)\n\nParameters = List(Text)\n",
+        ),
+        (
+            "b/crate.can",
+            "Crate = Inputs & Parameters\n\nInputs = List(Text)\n\nParameters = List(Int)\n",
+        ),
+        (
+            "main.can",
+            "Box from a\nInputs & Parameters from b\n\nMade = Box\n\nNothing -> Made\n  \
+             Made = Box(Inputs = List(\"a\") & Parameters = List(3))\n\nRun -> 0 ! Output\n  \
+             ! new Output = old Output then Text(Length(Parameters(Made())))\n",
+        ),
+    ];
+    let root = package("alike", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    let said = "`Box` takes an `Inputs from alike.a`, and this is an `Inputs from alike.b`";
+    assert!(stderr.contains(said), "{stderr}");
+}
+
 /// A test beside what it tests is one of its package's, and reaches the
 /// folders its package does.
 #[test]

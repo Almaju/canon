@@ -3910,7 +3910,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                     );
                 }
                 if product == name.name && !member_call {
-                    let arg_refs: Vec<&Expr> = args.iter().collect();
+                    let arg_refs: Vec<&Expr> = flatten_product_args(args).iter().collect();
                     check_product_construction_types(
                         &name.name,
                         "field",
@@ -6032,6 +6032,19 @@ fn check_product_construction_types(
             _ => expr_type_name_in_scope(a, symbols),
         })
         .collect();
+    // Two modules may give one name to two types: neither is the other,
+    // whatever they hold.
+    let bare = |name: &str| name.rsplit('.').next().map(str::to_string);
+    for ty in arg_types.iter().filter(|ty| !is_field(ty)) {
+        let namesake = field_types.iter().find(|field| bare(field) == bare(ty));
+        if let Some(field) = namesake.filter(|f| !symbols.alias_chain(ty).contains(f)) {
+            errors.push(CanonError::CheckError {
+                message: format!("`{type_name}` takes a `{field}`, and this is a `{ty}`"),
+                span,
+            });
+            return;
+        }
+    }
     if arg_types.iter().any(|t| t == "<unknown>") {
         return;
     }
