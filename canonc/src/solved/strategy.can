@@ -1,0 +1,100 @@
+Bystander = Int
+Contender = Strategy
+Contest = Int
+
+Contest & Strategy -> IsUpset
+  Bystander = Remainder(Contest & 3)
+  IsUpset = (Newcomer <= Bystander & Oldtimer > Bystander)
+    when IsSwayed(Newcomer & Oldtimer & Strategy) = False
+  IsUpset = (Oldtimer <= Bystander & Newcomer >= Bystander)
+    when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  Newcomer = Remainder(Quotient(Contest & 3) & 3)
+  Oldtimer = Quotient(Contest & 9)
+
+Cost = Int
+Deepness = Int
+Eastward = Tract
+IsDeep = Bool
+IsOrderly = Bool
+IsSound = Bool
+IsSwayed = Bool
+IsUpset = Bool
+Newcomer = Int
+
+Newcomer & Oldtimer & Strategy -> IsSwayed
+  IsSwayed = (Remainder(Quotient(Strategy & 2) & 2) = 1) when Oldtimer = Newcomer
+  IsSwayed = (Remainder(Quotient(Strategy & 4) & 2) = 1) when Oldtimer > Newcomer
+  IsSwayed = (Remainder(Strategy & 2) = 1) when Oldtimer < Newcomer
+
+Nothing -> Strategies
+  Strategies = Filtered(Outspan(To = 511) & Test = (Int -> Bool = IsSound(Strategy = Int) = True))
+
+Nothing -> Strategy | Rebuff
+  Rebuff = "no decreasing plan satisfies both equations" when First(Strategies()) = Nothing
+  Strategy = Folded(
+    Strategies()
+    & Contender = Strategy
+    & (Contender & Strategy -> Contender
+        Contender = Contender when Cost(Strategy = Contender) <= Cost(Strategy)
+        Contender = Strategy when Cost(Strategy = Contender) > Cost(Strategy)
+      )
+  )
+    when First(Strategies()) = Strategy
+
+Oldtimer = Int
+Onset = Text
+Outspan = List(Int)
+Strategies = List(Strategy)
+Strategy = Int
+
+Strategy -> Cost
+  Cost = Deepness + 4 when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) != "half"
+  Cost = Deepness when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) = "half"
+  Deepness = Remainder(Quotient(Strategy & 256) & 2) + Remainder(Quotient(Strategy & 32) & 2)
+
+Strategy -> IsSound
+  Eastward = Tract(Strategy = Quotient(Strategy & 8))
+  IsSound
+    = (IsOrderly(Tract = Westward) = True
+         & IsOrderly(Tract = Eastward) = True
+         & Onset(Tract = Westward) = "start"
+         & Terminus(Tract = Westward) = ("half" | "one")
+         & Onset(Tract = Eastward) = Terminus(Tract = Westward)
+         & Terminus(Tract = Eastward) = "end"
+         & Length(
+             Filtered(
+               Outspan(To = 26)
+               & Test = (Int -> Bool = IsUpset(Contest = Int & Strategy) = True)
+             )
+           ) = 0)
+  Westward = Tract(Strategy = Quotient(Strategy & 64))
+
+Strategy -> Onset
+  Onset = "half" when Remainder(Strategy & 4) = 3
+  Onset = "one" when Remainder(Strategy & 4) = 1
+  Onset = "start" when Remainder(Strategy & 4) != 1 & Remainder(Strategy & 4) != 3
+
+Strategy -> Terminus
+  Terminus = "end" when Remainder(Strategy & 4) != 0 & Remainder(Strategy & 4) != 2
+  Terminus = "half" when Remainder(Strategy & 4) = 2
+  Terminus = "one" when Remainder(Strategy & 4) = 0
+
+Strategy -> Tract
+  Tract = Tract(
+    IsDeep = (Remainder(Quotient(Strategy & 4) & 2) = 1)
+    & Onset = Onset(Strategy)
+    & Terminus = Terminus(Strategy)
+  )
+
+Terminus = Text
+
+To -> Outspan
+  Outspan = List() when To < 0
+  Outspan = Outspan(To = To - 1) then To when To >= 0
+
+Tract = IsDeep & Onset & Terminus
+
+Tract -> IsOrderly
+  IsOrderly = (IsDeep(Tract) = True | (Onset(Tract) = "start" & Terminus(Tract) = "one"))
+
+Westward = Tract

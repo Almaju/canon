@@ -1,0 +1,31 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Stem & Step & Steps & Template & Word from canonc
+Fanned from core
+Title from kinds
+
+Expr & Title -> Handed | Nothing
+  Handed = Offered(Expr) when IsCalling(Expr & Title) = True
+  Nothing when IsCalling(Expr & Title) = False
+
+Expr & Title -> IsCalling
+  IsCalling = (Stem(Named(Type(Call))) = Text(Title))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  IsCalling = (Stem(Named(Type(Call))) = Text(Title))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  IsCalling = False
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Call)
+  IsCalling = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+
+Expr -> Offered
+  Offered
+    = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+        then Fanned(Arguments(Call))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  Offered = Fanned(Arguments(Call))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  Offered = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Call)
+  Offered = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+
+Handed = Arguments
+IsCalling = Bool
+Offered = Arguments

@@ -1,0 +1,47 @@
+Equation & Statement & Statements from core
+Item from canonc
+Title from kinds
+
+Claim & Title & Worth -> IsLimiting
+  IsLimiting
+    = (Sort(Notion = Claim) = Invoking
+         & Sort(Notion = Worth) = Invoking
+         & Length(Notions(Notion = Worth)) = 0
+         & Length(Notions(Notion = Claim)) = 2
+         & IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title) = True
+         & Sort(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying)
+
+Claim & Title & Worth -> Limits
+  Limits = List(
+    Limit(
+      IsHeld = (Title(Notion = Worth) = "True")
+      & Sense = Title(Notion = Claim)
+      & Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)))
+    )
+  )
+    when IsLimiting(Claim & Title & Worth) = True
+  Limits = List() when IsLimiting(Claim & Title & Worth) = False
+
+IsHeld = Bool
+IsLimiting = Bool
+Limit = IsHeld & Sense & Stake
+Limits = List(Limit)
+Sense = Title
+Stake = Int
+
+Statements & Title -> Limits
+  Limits = Folded(
+    Statements
+    & Limits = List(Limit)()
+    & (Limits & Statement -> Limits
+        Limits
+          = Limits
+              then Limits(
+                     Claim = Notion(Expr = Tenor(Equation))
+                     & Title
+                     & Worth = Notion(Expr = Upshot(Equation))
+                   )
+          when Statement = Equation
+        Limits = Limits when Statement = Item
+      )
+  )

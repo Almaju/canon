@@ -1,0 +1,127 @@
+Arrow & Item & Items & Signature & Stem & Typedef from canonc
+Equation & Packed & Statement & Statements & Texts from core
+Mark from written
+Title from kinds
+
+Acquaintances & Statements & Withdrawn -> Fabricated | Rebuff
+  Clashes = Filtered(
+    Entitlements(Items = Requisites)
+    & Test = (Text -> Bool = Contains(Contained = Text & Bespoken(Statements)) = True)
+  )
+  Codex = Rulebook(Acquaintances & Statements)
+  Fabricated
+    = Incumbents(Statements)
+        then List(
+               Unanswered(Precepts(Rulebook) & Ranks(Progress))
+               & (Precept -> Statement = Equation(Precept))
+             )
+        then List(Requisites & (Item -> Statement = Item))
+    when First(Clashes) = Nothing
+  Progress = Progress(Rulebook)
+  Rebuff = "the bodies found need the name {Conjoint(Mark = ", " & Bundles = Clashes)}"
+    when First(Clashes) = Text
+  Requisites = Requisites(Items = Uniques(Items(Progress)) & Texts = Entitlements(Items(Progress)))
+  Rulebook = Rulebook(Rulebook = Codex & Precepts = Unanswered(Precepts(Rulebook = Codex) & Ranks = Withdrawn))
+
+Acquaintances & Statements & Withdrawn -> Solved | Unlawful
+  Solved = Fabricated
+    when Length(Tasks(Rank = 1 & Statements)) != 0
+      & Fabricated(Acquaintances & Statements & Withdrawn) = Fabricated
+  Solved = List() when Length(Tasks(Rank = 1 & Statements)) = 0
+  Solved = Solved(Acquaintances & Statements(Conjecture) & Withdrawn(Conjecture))
+    when Length(Tasks(Rank = 1 & Statements)) != 0
+      & Fabricated(Acquaintances & Statements & Withdrawn) = Rebuff
+      & Conjecture(Rebuff & Statements & Withdrawn) = Conjecture
+  Unlawful = Unlawful(Rebuff & Statements)
+    when Length(Tasks(Rank = 1 & Statements)) != 0
+      & Fabricated(Acquaintances & Statements & Withdrawn) = Rebuff
+      & Conjecture(Rebuff & Statements & Withdrawn) = Nothing
+
+Acquaintances & Statements -> Solved | Unlawful
+  Solved = Solved(Acquaintances & Statements & Withdrawn = List(Rank)())
+
+Bespoken = Texts
+Clashes = Texts
+Codex = Rulebook
+Diction = Texts
+Entitlements = Texts
+Fabricated = Statements
+Incumbents = Statements
+IsExtra = Bool
+IsIncumbent = Bool
+
+Item & Texts -> IsExtra
+  IsExtra = (Contains(Contained = "{Offspring(Item)}" & Texts) = True)
+
+Item -> Offspring
+  Offspring = Entitled(Item) when Item = (Item without Arrow)
+  Offspring = Title(Stem(Named(Type = Peeled(Type(Arrow))))) when Item = Arrow
+
+Items & Texts -> Requisites
+  Requisites = Filtered(Items & Test = (Item -> Bool = IsExtra(Item & Texts) = False))
+    when Length(Spares) = Length(Texts)
+  Requisites = Requisites(Items & Texts = Spares) when Length(Spares) != Length(Texts)
+  Spares = Spares(Items & Texts)
+
+Items & Texts -> Spares
+  Diction = Folded(
+    Items
+    & Diction = List(Text)()
+    & (Diction & Item -> Diction
+        Diction = Diction then Mentioning(Item) when IsExtra(Item & Texts) = False
+        Diction = Diction when IsExtra(Item & Texts) = True
+      )
+  )
+  Spares = Filtered(Texts & Test = (Text -> Bool = Contains(Contained = Text & Diction) = False))
+
+Items -> Entitlements
+  Entitlements = Folded(
+    Items
+    & Entitlements = List(Text)()
+    & (Entitlements & Item -> Entitlements
+        Entitlements = Entitlements then Text(Entitled(Item)) when Item = Typedef
+        Entitlements = Entitlements when Item = (Item without Typedef)
+      )
+  )
+
+Items -> Uniques
+  Uniques = Folded(
+    Items
+    & Uniques = List(Item)()
+    & (Item & Uniques -> Uniques
+        Uniques = Uniques
+          when Contains(Contained = Text(Packed(Item)) & List(Uniques & (Item -> Text = Packed(Item))))
+            = True
+        Uniques = Uniques then Item
+          when Contains(Contained = Text(Packed(Item)) & List(Uniques & (Item -> Text = Packed(Item))))
+            = False
+      )
+  )
+
+Offspring = Title
+Requisites = Items
+Solved = Statements
+Spares = Texts
+
+Statement -> IsIncumbent
+  IsIncumbent = (Length(Assignments(Label = "" & Statement)) = 0) when Statement = Item
+  IsIncumbent = False when Statement = Equation
+
+Statements -> Bespoken
+  Bespoken = Folded(
+    Statements
+    & Bespoken = List(Text)()
+    & (Bespoken & Statement -> Bespoken
+        Bespoken
+          = Bespoken then Uttered(Expr = Tenor(Equation)) then Uttered(Expr = Upshot(Equation))
+          when Statement = Equation
+        Bespoken = Bespoken then Mentioning(Item) when Statement = Item
+      )
+  )
+
+Statements -> Incumbents
+  Incumbents = Filtered(Statements & Test = (Statement -> Bool = IsIncumbent(Statement) = True))
+
+Uniques = Items
+Unlawful = Rank & Reproof
+Withdrawn = Ranks

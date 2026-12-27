@@ -1,0 +1,20 @@
+Exponent & Type & Types from canonc
+
+Foregoing = Type
+
+Intake -> Reunited
+  Reunited = Folded(
+    Intake
+    & Reunited = List(Type)()
+    & (Reunited & Type -> Reunited
+        Foregoing = Lead(Types = Skipped(Reunited & Length(Reunited) - 1))
+        Reunited
+          = Taken(Reunited & Length(Reunited) - 1)
+              then Type(Exponent = Exponent(Foregoing) + 1 & Named(Type) & Types(Type))
+          when Length(Reunited) != 0 & Named(Type = Foregoing) = Named(Type)
+        Reunited = Reunited then Type
+          when Length(Reunited) = 0 | Named(Type = Foregoing) != Named(Type)
+      )
+  )
+
+Reunited = Types

@@ -1,0 +1,26 @@
+Equation & Statement & Statements from core
+Item from canonc
+
+Precept = Claim & Equation & Rank & Sigil & Worth
+Precepts = List(Precept)
+Rank = Int
+
+Rank & Statements -> Precepts
+  Precepts
+    = Precept(
+          Claim = Notion(Expr = Tenor(Equation))
+          & Equation
+          & Sigil(Rank)
+          & Rank
+          & Worth = Notion(Expr = Upshot(Equation))
+        )
+        then Precepts(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement & Statement = Equation
+  Precepts = List() when First(Statements) = Nothing
+  Precepts = Precepts(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement & Statement = Item
+
+Rank -> Sigil
+  Sigil = "§{Rank}§"
+
+Sigil = Text

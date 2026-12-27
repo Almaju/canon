@@ -1,0 +1,6 @@
+Arrow & Body & Expr & Inputs & Item & Parameters & Type & Types from canonc
+
+Bridged = Item
+
+Expr & Type & Types -> Bridged
+  Bridged = Item(Arrow = Arrow(Body = List(Expr) & Inputs = Types & Parameters = List() & Type))

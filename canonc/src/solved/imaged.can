@@ -1,0 +1,248 @@
+Arguments & Arrow & Body & Expr & Inputs & Items & Number & Operand & Parameters & Stem & Steps & Type & Types from canonc
+Joint & Mark & Texts from written
+Piped & Worded from core
+Title from kinds
+
+Adjoined = Expr
+
+Arguments -> Adjoined
+  Adjoined = Piped(Arguments & Expr = Worded(Title = "List") & Title = "Append")
+
+Bisection = Expr
+
+Bundles -> Tailpiece
+  Tailpiece = Folded(
+    Skipped(Bundles & 1)
+    & Tailpiece = ""
+    & (Tailpiece & Text -> Tailpiece = "{Tailpiece} {Text}")
+  )
+
+Claim & Notion & Task -> Moiety
+  IsOurs
+    = (Sort(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task))
+         & Tailpiece(Bundles(Notions(Notion))) = Tailpiece(Bundles(Notions(Notion = Claim))))
+  Moiety = 0 when IsOurs = False
+  Moiety = Foremost(
+    Bays = Filtered(
+      Bays(Bay = Length(Wholes))
+      & Test = (Bay -> Bool
+          = (Bundle(Bay & Bundles = Wholes) = Bundle(Bay = 1 & Bundles = Bundles(Notions(Notion))))
+        )
+    )
+  )
+    when IsOurs = True
+  Wholes = Bundles(Notions = Notions(Notion = Leading(Notions(Notion = Claim))))
+
+Claim & Task & Worth -> Tendency
+  Halved = Notions(Notion = Worth)
+  IsHalved
+    = (Sort(Notion = Worth) = Invoking & Title(Notion = Worth) = "Joined" & Length(Halved) = 2)
+  Seesaw = "{Moiety(Claim & Task & Notion = Leading(Notions = Halved))} {
+    Moiety(Claim & Task & Notion = Leading(Notions = Skipped(Halved & 1)))
+  }"
+  Tendency = "" when IsHalved = False | (Seesaw != "1 2" & Seesaw != "2 1")
+  Tendency = "backwards" when IsHalved = True & Seesaw = "2 1"
+  Tendency = "forwards" when IsHalved = True & Seesaw = "1 2"
+
+Entrant = Notion
+
+Entrant & Notion & Title -> IsApplied
+  IsApplied
+    = (Sort(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title)
+         & Length(Notions(Notion)) = 1
+         & Same(Entrant & Leading(Notions(Notion))) = True)
+
+Entrant & Worth -> IsSifted
+  IsSifted
+    = (Sort(Notion = Worth) = Forking
+         & Joint(Mark = " " & Texts = List(Titles(Notion = Worth) & (Title -> Text = Text(Title)))) = "False True"
+         & IsBlank(Notion = Leading(Notions = Offshoots)) = True
+         & IsApplied(Entrant & Notion = Leading(Notions = Skipped(Offshoots & 1)) & Title = "List")
+             = True
+         & IsApplied(
+             Entrant
+             & Notion = Leading(Notions(Notion = Worth))
+             & Title = Title(Notion = Leading(Notions(Notion = Worth)))
+           ) = True)
+  Offshoots = Skipped(Notions(Notion = Worth) & 1)
+
+Entrant & Worth -> Likeness
+  IsWrapped
+    = (Sort(Notion = Worth) = Invoking
+         & Title(Notion = Worth) = "List"
+         & Length(Notions(Notion = Worth)) = 1)
+  Likeness = ""
+    when IsWrapped = True
+      & Same(Entrant & Pith) = False
+      & IsApplied(Entrant & Notion = Pith & Title(Notion = Pith)) = False
+  Likeness = "" when IsWrapped = False & IsSifted(Entrant & Worth) = False
+  Likeness = "each {Title(Notion = Pith)}"
+    when IsWrapped = True
+      & Same(Entrant & Pith) = False
+      & IsApplied(Entrant & Notion = Pith & Title(Notion = Pith)) = True
+  Likeness = "itself" when IsWrapped = True & Same(Entrant & Pith) = True
+  Likeness = "kept {Title(Notion = Pith)}" when IsWrapped = False & IsSifted(Entrant & Worth) = True
+  Pith = Leading(Notions(Notion = Worth))
+
+Frontage = Expr
+Halved = Notions
+Hemisphere = Expr
+Hindmost = Expr
+Imaged = Items
+IsApplied = Bool
+IsBlank = Bool
+IsFolding = Bool
+IsHalved = Bool
+IsHalving = Bool
+IsOurs = Bool
+IsSifted = Bool
+IsWrapped = Bool
+Likeness = Text
+
+Likeness -> Paving
+  Paving = Adjoined(Arguments = List(Turned(Expr = Worded(Title = "T") & Title = Specimen(Likeness))))
+    when StartsWith(Likeness & "each ") = True & Likeness != "itself"
+  Paving = Adjoined(Arguments = List(Worded(Title = "T"))) when Likeness = "itself"
+  Paving = Chosen(
+    Affirmation = Adjoined(Arguments = List(Worded(Title = "T")))
+    & Expr = Turned(Expr = Worded(Title = "T") & Title = Specimen(Likeness))
+    & Negation = Worded(Title = "List")
+  )
+    when StartsWith(Likeness & "each ") = False & Likeness != "itself"
+
+Likeness -> Specimen
+  Specimen = Substring(Likeness & From = 6 & To = Length(Likeness))
+
+Moiety = Int
+
+Notion -> IsBlank
+  IsBlank = (Sort(Notion) = Invoking & Title(Notion) = "List" & Length(Notions(Notion)) = 0)
+
+Offshoots = Notions
+Paving = Expr
+Pith = Notion
+Portrait = Likeness & Tendency
+
+Portrait & Precept & Task -> Portrayed | Rebuff
+  Headword = Leading(Notions(Notion = Claim(Precept)))
+  Likeness = Likeness(Entrant = Leading(Notions(Notion = Headword)) & Worth(Precept))
+  Portrayed = Portrait
+    when Title(Notion = Headword) = "List"
+      & Length(Notions(Notion = Headword)) = 0
+      & IsBlank(Notion = Worth(Precept)) = True
+  Portrayed = Portrait(Likeness & Tendency(Portrait))
+    when Title(Notion = Headword) = "List"
+      & Length(Notions(Notion = Headword)) != 0
+      & Likeness != ""
+      & Likeness(Portrait) = ("" | Likeness)
+  Portrayed = Portrait(Likeness(Portrait) & Tendency)
+    when Title(Notion = Headword) = "Joined" & Tendency != "" & Tendency(Portrait) = ("" | Tendency)
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
+    when (Title(Notion = Headword) = "List" & Length(Notions(Notion = Headword)) != 0 & Likeness = "")
+      | (Title(Notion = Headword) = "Joined" & Tendency = "")
+      | (Title(Notion = Headword) != "List" & Title(Notion = Headword) != "Joined")
+  Rebuff = "{Label(Task)}: {Sigil(Precept)} contradicts another law"
+    when (Title(Notion = Headword) = "List"
+         & Length(Notions(Notion = Headword)) != 0
+         & Likeness != ""
+         & Likeness(Portrait) != ""
+         & Likeness(Portrait) != Likeness)
+      | (Title(Notion = Headword) = "Joined"
+           & Tendency != ""
+           & Tendency(Portrait) != ""
+           & Tendency(Portrait) != Tendency)
+  Rebuff = "{Label(Task)}: {Sigil(Precept)} contradicts the law of a concatenation, whose image of an empty list is empty"
+    when Title(Notion = Headword) = "List"
+      & Length(Notions(Notion = Headword)) = 0
+      & IsBlank(Notion = Worth(Precept)) = False
+  Tendency = Tendency(Claim(Precept) & Task & Worth(Precept))
+
+Portrait & Precepts & Task -> Portraits | Rebuff
+  Portraits = Portrait when First(Precepts) = Nothing
+  Portraits = Portraits(
+    Portrait = Portrayed(Portrait & Precept & Task)
+    & Precepts = Skipped(Precepts & 1)
+    & Task
+  )
+    when First(Precepts) = Precept
+
+Portrait & Task -> Vignette | Rebuff
+  IsFolding
+    = (Length(Intake(Task)) = 2
+         & Tendency(Portrait) = "forwards"
+         & Stem(Named(Type = Lead(Types = Skipped(Intake(Task) & 1)))) = "List")
+  IsHalving = (Length(Intake(Task)) = 1 & Likeness(Portrait) = "itself")
+  Rebuff = "{Label(Task)}: unsupported combination of word carrier and singleton"
+    when IsFolding = False & IsHalving = False
+  Vignette = Bisection(Task & Tendency(Portrait)) when IsHalving = True
+  Vignette = Piped(
+    Arguments = (Wrought(Title = "List")
+       then Expr(
+              Operand(
+                Arrow = Arrow(
+                  Body = List(Paving(Likeness(Portrait)))
+                  & Inputs = (Type(Arrow(Task)) then Simply(Title = "T"))
+                  & Parameters = List()
+                  & Type(Arrow(Task))
+                )
+              )
+              & Steps = List()
+            ))
+    & Expr = Worded(Title = "List")
+    & Title = "Folded"
+  )
+    when IsFolding = True & IsHalving = False
+
+Portraits = Portrait
+Portrayed = Portrait
+
+Precepts & Task -> Imaged | Rebuff
+  Imaged = List(Embodied(Expr = Vignette(Portrait & Task) & Task))
+    when Likeness(Portrait) != "" & Tendency(Portrait) != ""
+  Portrait = Portraits(Portrait = Portrait(Likeness = "" & Tendency = "") & Precepts & Task)
+  Rebuff = "{Label(Task)}: no law gives the image of a concatenation"
+    when Likeness(Portrait) != "" & Tendency(Portrait) = ""
+  Rebuff = "{Label(Task)}: no law gives the image of one entry" when Likeness(Portrait) = ""
+
+Seesaw = Text
+Specimen = Title
+Tailpiece = Text
+
+Task & Tendency -> Bisection
+  Bisection = Chosen(
+    Affirmation = Worded(Title = "List")
+    & Expr = Measuring(
+        Expr = Turned(Expr = Worded(Title = "List") & Title = "Length")
+        & Number = 2
+        & Title = "Lt"
+      )
+    & Negation = Negation
+  )
+  Frontage = Hemisphere(Task & Title = "Take")
+  Hindmost = Hemisphere(Task & Title = "Skip")
+  Negation = Piped(Arguments = List(Frontage) & Expr = Hindmost & Title = "Joined")
+    when Tendency = "backwards"
+  Negation = Piped(Arguments = List(Hindmost) & Expr = Frontage & Title = "Joined")
+    when Tendency != "backwards"
+
+Task & Title -> Hemisphere
+  Hemisphere = Turned(
+    Expr = Piped(
+      Arguments = List(
+        Measuring(
+          Expr = Turned(Expr = Worded(Title = "List") & Title = "Length")
+          & Number = 2
+          & Title = "Quotient"
+        )
+      )
+      & Expr = Worded(Title = "List")
+      & Title
+    )
+    & Title(Task)
+  )
+
+Tendency = Text
+Vignette = Expr
+Wholes = Bundles
