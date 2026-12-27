@@ -45,16 +45,16 @@ Intake & Peeled & Reply -> Addressed
     & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type) = False & Length(Restored) != 0)
   )
 
-Intake & Rest & Task -> Subjects
+Intake & Remnants & Task -> Subjects
   Subjects
     = Subjected(
           Number = Tallied(Intake & Named(Type)) + 1
           & Total = Tallied(Intake(Task) & Named(Type))
           & Type
         )
-        then Subjects(Intake = (Intake then Type) & Rest = Skipped(Rest & 1) & Task)
-    when First(Rest) = Type
-  Subjects = List() when First(Rest) = Nothing
+        then Subjects(Intake = (Intake then Type) & Remnants = Skipped(Remnants & 1) & Task)
+    when First(Remnants) = Type
+  Subjects = List() when First(Remnants) = Nothing
 
 IsRanked = Bool
 IsReturned = Bool
@@ -72,8 +72,8 @@ Number & Type -> Copies
     when Number > 0 & Named(Type) != "Unit"
 
 Peeled = Type
+Remnants = Types
 Reply = Type
-Rest = Types
 Restored = Types
 Senders = Types
 Subjected = Expr
@@ -87,7 +87,7 @@ Task -> IsRanked
    ) != 0)
 
 Task -> Subjects
-  Subjects = Subjects(Intake = List(Type)() & Rest = Intake(Task) & Task)
+  Subjects = Subjects(Intake = List(Type)() & Remnants = Intake(Task) & Task)
 
 Task -> Wrapped
   Reply = Type(Arrow(Task))

@@ -19,10 +19,11 @@ Bay & Clause & Title -> Flagged
   )
 
 Bay & Expr & Inlets -> IsRiding
-  IsRiding = (Sort(Term) = Parting & Packed(Expr(Term = Leading(Terms(Term)))) = Packed(Expr))
+  IsRiding
+    = (Sort(Notion) = Parting & Packed(Expr(Notion = Leading(Notions(Notion)))) = Packed(Expr))
     when At(Inlets & Bay) = Inlet
   IsRiding = False when At(Inlets & Bay) = Nothing
-  Term = Term(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
+  Notion = Notion(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
 
 Bay & Expr & Inlets -> Versions
   Versions = Filtered(Types(Inlet) & Test = (Type -> Bool = IsVersion(Expr & Type) = True))
@@ -39,34 +40,34 @@ Clause = Expr & Markers
 
 Clause & Docked & Expr & Inlets -> Landing | Nothing
   Landing = Landing(Bay = Loosely & Clause = Clause(Clause & Expr = Put))
-    when Outright = 0 & Loosely != 0
-  Landing = Landing(Bay = Outright & Clause) when Outright != 0
-  Landing = Landing(Bay = Vaguely & Clause = Flagged(Bay = Vaguely & Clause & Title(Term(Expr))))
-    when Outright = 0 & Loosely = 0 & Vaguely != 0
+    when Squarely = 0 & Loosely != 0
+  Landing = Landing(Bay = Squarely & Clause) when Squarely != 0
+  Landing = Landing(Bay = Vaguely & Clause = Flagged(Bay = Vaguely & Clause & Title(Notion(Expr))))
+    when Squarely = 0 & Loosely = 0 & Vaguely != 0
   Loosely = Loosely(Docked & Expr & Inlets)
-  Nothing when Outright = 0 & Loosely = 0 & Vaguely = 0
-  Outright = Outright(Docked & Expr & Inlets)
+  Nothing when Squarely = 0 & Loosely = 0 & Vaguely = 0
   Put = Put(Expr = Expr(Clause) & Original = Expr & Replacement = Berthed(Bay = Loosely & Inlets))
+  Squarely = Squarely(Docked & Expr & Inlets)
   Vaguely = Vaguely(Docked & Expr & Inlets)
 
 Clauses = List(Clause)
 Docked = Bays
 
 Docked & Expr & Inlets -> Loosely
-  Loosely = 0 when Sort(Term(Expr)) != Naming
+  Loosely = 0 when Sort(Notion(Expr)) != Naming
   Loosely = Foremost(
     Bays = Filtered(
       Vacancies(Docked & Inlets)
       & Test = (Bay -> Bool = IsRiding(Bay & Expr & Inlets) = True)
     )
   )
-    when Sort(Term(Expr)) = Naming
+    when Sort(Notion(Expr)) = Naming
 
-Docked & Expr & Inlets -> Outright
-  Outright = Foremost(
+Docked & Expr & Inlets -> Squarely
+  Squarely = Foremost(
     Bays = Filtered(
       Vacancies(Docked & Inlets)
-      & Test = (Bay -> Bool = Packed(Expr = Berthed(Bay & Inlets)) = Packed(Expr = Sought(Expr)))
+      & Test = (Bay -> Bool = Packed(Expr = Berthed(Bay & Inlets)) = Packed(Expr = Quested(Expr)))
     )
   )
 
@@ -97,28 +98,29 @@ Equation & Inlets & Title -> Clause | Nothing
 
 Expr & Inlets -> IsVying
   IsVying
-    = (Sort(Term(Expr)) = Naming
+    = (Sort(Notion(Expr)) = Naming
          & Length(Filtered(Inlets & Test = (Inlet -> Bool = Packed(Expr(Inlet)) = Packed(Expr))))
              = 0)
 
 Expr & Type -> IsVersion
   IsVersion
-    = (Stem(Named(Type)) = Text(Title(Term))
-         & Sort(Term = Leading(Terms(Term))) = Naming
-         & Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Term = Leading(Terms(Term)))))
-    when Sort(Term) = Invoking & Length(Terms(Term)) = 1
-  IsVersion = (Stem(Named(Type)) = Text(Title(Term)))
-    when Sort(Term) = Naming | (Sort(Term) = Invoking & Length(Terms(Term)) = 0)
+    = (Stem(Named(Type)) = Text(Title(Notion))
+         & Sort(Notion = Leading(Notions(Notion))) = Naming
+         & Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Notion = Leading(Notions(Notion)))))
+    when Sort(Notion) = Invoking & Length(Notions(Notion)) = 1
+  IsVersion = (Stem(Named(Type)) = Text(Title(Notion)))
+    when Sort(Notion) = Naming | (Sort(Notion) = Invoking & Length(Notions(Notion)) = 0)
   IsVersion = False
-    when (Sort(Term) != Naming & Sort(Term) != Invoking)
-      | (Sort(Term) = Invoking & Length(Terms(Term)) > 1)
-  Term = Term(Expr)
+    when (Sort(Notion) != Naming & Sort(Notion) != Invoking)
+      | (Sort(Notion) = Invoking & Length(Notions(Notion)) > 1)
+  Notion = Notion(Expr)
 
-Expr -> Sought
-  Sought = Expr when Sort(Term) != Invoking | Length(Terms(Term)) != 0 | Title(Term) = "List"
-  Sought = Worded(Title(Term))
-    when Sort(Term) = Invoking & Length(Terms(Term)) = 0 & Title(Term) != "List"
-  Term = Term(Expr)
+Expr -> Quested
+  Notion = Notion(Expr)
+  Quested = Expr
+    when Sort(Notion) != Invoking | Length(Notions(Notion)) != 0 | Title(Notion) = "List"
+  Quested = Worded(Title(Notion))
+    when Sort(Notion) = Invoking & Length(Notions(Notion)) = 0 & Title(Notion) != "List"
 
 Flagged = Clause
 IsRiding = Bool
@@ -127,8 +129,8 @@ IsVying = Bool
 Landing = Bay & Clause
 Loosely = Bay
 Markers = List(Text)
-Outright = Bay
-Sought = Expr
+Quested = Expr
+Squarely = Bay
 Vacancies = Bays
 Vaguely = Bay
 Versions = Types

@@ -134,20 +134,30 @@ Bundles -> IsRepeating
   IsRepeating = False when First(Bundles) = Nothing
 
 Fenced = Expr
-Fibres = Terms
+Fibres = Notions
 Finish = Expr
 IsRepeating = Bool
 IsTold = Bool
 IsTwin = Bool
 Lodger = Expr
 Nextward = Expr
+
+Notion -> Fibres
+  Fibres = Folded(
+    Notions(Notion)
+    & Fibres = List(Notion)()
+    & (Fibres & Notion -> Fibres = Fibres then Fibres(Notion))
+  )
+    when Sort(Notion) = Invoking & Title(Notion) = "Joined"
+  Fibres = List(Notion) when Sort(Notion) != Invoking | Title(Notion) != "Joined"
+
 Overrun = Expr
 
 Precept & Rulebook & Task -> Whereabouts | Rebuff
-  Fibres = Fibres(Term = Leading(Terms(Term = Claim(Precept))))
+  Fibres = Fibres(Notion = Leading(Notions(Notion = Claim(Precept))))
   IsTold
-    = (IsUpheld(Term = Worth(Precept)) = True
-         & Length(Terms(Term = Claim(Precept))) = 2
+    = (IsUpheld(Notion = Worth(Precept)) = True
+         & Length(Notions(Notion = Claim(Precept))) = 2
          & Length(
              Filtered(
                Intake(Task)
@@ -155,18 +165,21 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
              )
            ) = 0
          & Length(
-             Filtered(Fibres & Test = (Term -> Bool = Sort(Term) != Naming & Sort(Term) != Parting))
+             Filtered(
+               Fibres
+               & Test = (Notion -> Bool = Sort(Notion) != Naming & Sort(Notion) != Parting)
+             )
            ) = 0
-         & IsRepeating(Bundles = Bundles(Terms = Fibres)) = False)
+         & IsRepeating(Bundles = Bundles(Notions = Fibres)) = False)
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when IsTold = False | Tenure = 0 | (Silhouette != "01" & Silhouette != "10" & Silhouette != "010")
-  Resident = Leading(Terms = Skipped(Terms(Term = Claim(Precept)) & 1))
-  Silhouette = Joint(Mark = "" & Texts = List(Fibres & (Term -> Text = Shade(Bool = Same(Term & Resident)))))
+  Resident = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))
+  Silhouette = Joint(Mark = "" & Texts = List(Fibres & (Notion -> Text = Shade(Bool = Same(Notion & Resident)))))
   Tenure = Tenancy(
     Bay = Foremost(
       Bays = Filtered(
         Bays(Bay = 2)
-        & Test = (Bay -> Bool = Packed(Expr = Tenant(Bay & Task)) = Packed(Expr(Term = Resident)))
+        & Test = (Bay -> Bool = Packed(Expr = Tenant(Bay & Task)) = Packed(Expr(Notion = Resident)))
       )
     )
     & Task
@@ -185,7 +198,7 @@ Precepts & Rulebook & Task -> Whereabouts | Rebuff
   Whereabouts = Whereabouts(Precept & Rulebook & Task)
     when First(Precepts) = Precept & Length(Precepts) = 1
 
-Resident = Term
+Resident = Notion
 Roomy = Expr
 Roving = Items
 Shade = Text
@@ -193,11 +206,5 @@ Silhouette = Text
 Tenancy = Bay
 Tenant = Expr
 Tenure = Bay
-
-Term -> Fibres
-  Fibres = Folded(Terms(Term) & Fibres = List(Term)() & (Fibres & Term -> Fibres = Fibres then Fibres(Term)))
-    when Sort(Term) = Invoking & Title(Term) = "Joined"
-  Fibres = List(Term) when Sort(Term) != Invoking | Title(Term) != "Joined"
-
 Vantage = Title
 Whereabouts = Items

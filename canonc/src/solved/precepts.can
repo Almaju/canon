@@ -8,11 +8,11 @@ Rank = Int
 Rank & Statements -> Precepts
   Precepts
     = Precept(
-          Claim = Term(Expr = Tenor(Equation))
+          Claim = Notion(Expr = Tenor(Equation))
           & Equation
           & Sigil(Rank)
           & Rank
-          & Worth = Term(Expr = Upshot(Equation))
+          & Worth = Notion(Expr = Upshot(Equation))
         )
         then Precepts(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
     when First(Statements) = Statement & Statement = Equation

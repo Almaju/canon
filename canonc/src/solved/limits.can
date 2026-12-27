@@ -4,19 +4,19 @@ Title from kinds
 
 Claim & Title & Worth -> IsLimiting
   IsLimiting
-    = (Sort(Term = Claim) = Invoking
-         & Sort(Term = Worth) = Invoking
-         & Length(Terms(Term = Worth)) = 0
-         & Length(Terms(Term = Claim)) = 2
-         & IsNamed(Term = Leading(Terms(Term = Claim)) & Title) = True
-         & Sort(Term = Leading(Terms = Skipped(Terms(Term = Claim) & 1))) = Tallying)
+    = (Sort(Notion = Claim) = Invoking
+         & Sort(Notion = Worth) = Invoking
+         & Length(Notions(Notion = Worth)) = 0
+         & Length(Notions(Notion = Claim)) = 2
+         & IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title) = True
+         & Sort(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying)
 
 Claim & Title & Worth -> Limits
   Limits = List(
     Limit(
-      IsHeld = (Title(Term = Worth) = "True")
-      & Sense = Title(Term = Claim)
-      & Stake = Tally(Term = Leading(Terms = Skipped(Terms(Term = Claim) & 1)))
+      IsHeld = (Title(Notion = Worth) = "True")
+      & Sense = Title(Notion = Claim)
+      & Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)))
     )
   )
     when IsLimiting(Claim & Title & Worth) = True
@@ -37,9 +37,9 @@ Statements & Title -> Limits
         Limits
           = Limits
               then Limits(
-                     Claim = Term(Expr = Tenor(Equation))
+                     Claim = Notion(Expr = Tenor(Equation))
                      & Title
-                     & Worth = Term(Expr = Upshot(Equation))
+                     & Worth = Notion(Expr = Upshot(Equation))
                    )
           when Statement = Equation
         Limits = Limits when Statement = Item

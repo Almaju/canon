@@ -211,29 +211,30 @@ IsRogue = Bool
 Merging = Type
 
 Precept & Task -> IsRogue
-  Headword = Leading(Terms(Term = Claim(Precept)))
+  Headword = Leading(Notions(Notion = Claim(Precept)))
   IsRogue
     = (Tidings(Precept) = ""
-         | Sort(Term = Headword) != Invoking
-         | Text(Title(Term = Headword)) != Text(Title(Task))
-         | Length(Terms(Term = Headword)) != 1)
+         | Sort(Notion = Headword) != Invoking
+         | Text(Title(Notion = Headword)) != Text(Title(Task))
+         | Length(Notions(Notion = Headword)) != 1)
 
 Precept -> Tidings
   Tidings = ""
-    when Text(Title(Term = Claim(Precept))) != "Ascending" & Text(Title(Term = Claim(Precept))) != "Ties"
+    when Text(Title(Notion = Claim(Precept))) != "Ascending"
+      & Text(Title(Notion = Claim(Precept))) != "Ties"
   Tidings = ""
-    when Text(Title(Term = Claim(Precept))) = "Ascending" & IsUpheld(Term = Worth(Precept)) = False
+    when Text(Title(Notion = Claim(Precept))) = "Ascending" & IsUpheld(Notion = Worth(Precept)) = False
   Tidings = ""
-    when Text(Title(Term = Claim(Precept))) = "Ties"
-      & (Text(Title(Term = Worth(Precept))) != "Ties"
-           | Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Claim(Precept))))
-               != Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Worth(Precept)))))
+    when Text(Title(Notion = Claim(Precept))) = "Ties"
+      & (Text(Title(Notion = Worth(Precept))) != "Ties"
+           | Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim(Precept))))
+               != Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept)))))
   Tidings = "ascending"
-    when Text(Title(Term = Claim(Precept))) = "Ascending" & IsUpheld(Term = Worth(Precept)) = True
+    when Text(Title(Notion = Claim(Precept))) = "Ascending" & IsUpheld(Notion = Worth(Precept)) = True
   Tidings = "ties"
-    when Text(Title(Term = Claim(Precept))) = "Ties"
-      & Text(Title(Term = Worth(Precept))) = "Ties"
-      & Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Terms(Term = Worth(Precept))))
+    when Text(Title(Notion = Claim(Precept))) = "Ties"
+      & Text(Title(Notion = Worth(Precept))) = "Ties"
+      & Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
 
 Precepts & Task -> Sorting | Rebuff
   Epithet = "" when Text(Title(Task)) = "Sort"

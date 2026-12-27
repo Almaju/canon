@@ -45,17 +45,17 @@ Progress & Rulebook & Tasks -> Commenced | Rebuff
     when First(Tasks) = Task
 
 Progress & Rulebook -> Culminated | Rebuff
-  Alone = Alone(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
-    when First(Tasks(Progress)) = Task
   Culminated = Culminated(
     Progress = Furthered(
-      Finding = Alone
+      Finding = Unaided
       & Progress = Progress(Progress & Tasks = Skipped(Tasks(Progress) & 1))
     )
     & Rulebook
   )
     when First(Tasks(Progress)) = Task
   Culminated = Progress when First(Tasks(Progress)) = Nothing
+  Unaided = Unaided(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
+    when First(Tasks(Progress)) = Task
 
 Reckoning = Progress
 
@@ -63,7 +63,7 @@ Rulebook -> Progress | Rebuff
   Dangling = Filtered(
     Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning))
     & Test = (Precept -> Bool
-        = (IsOpen(Term = Claim(Precept)) = True | IsOpen(Term = Worth(Precept)) = True)
+        = (IsOpen(Notion = Claim(Precept)) = True | IsOpen(Notion = Worth(Precept)) = True)
       )
   )
   Progress = Reckoning when First(Dangling) = Nothing

@@ -1,0 +1,215 @@
+Arguments & Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Inputs & Markup & Match & Method & Number & Operand & Parameters & Pattern & Patterns & Quoted & Returned & Stem & Step & Steps & Template & Type & Types & Variant & Word from canonc
+Built & Fanned & Packed & Parted & Piped & Plain & Worded from core
+Joint & Mark & Texts from written
+Title from kinds
+
+Arguments -> Notions
+  Notions = List(Fanned(Arguments) & (Expr -> Notion = Notion(Expr)))
+
+Arm -> Limb
+  Limb = "" when First(Patterns(Arm)) = Nothing
+  Limb = "" when First(Patterns(Arm)) = Pattern & Pattern = (Number | Quoted)
+  Limb = Stem(Named(Type = Variant)) when First(Patterns(Arm)) = Pattern & Pattern = Variant
+
+Arms -> IsPlainly
+  IsPlainly = (Length(Filtered(Arms & Test = (Arm -> Bool = Limb(Arm) = "" | Length(Body(Arm)) != 1))) = 0)
+
+Arrow -> Yielder
+  Inner = Notion(Expr = Sole(Body(Arrow)))
+  Titles = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
+  Yielder = Notion(
+    Expr = Expr(
+      Operand(
+        Arrow = Arrow(
+          Body = List(Expr(Inner))
+          & Inputs = List(Titles & (Title -> Type = Plain(Title & Types = List())))
+          & Parameters = List()
+          & Type = Plain(Title = "<elided>" & Types = List())
+        )
+      )
+      & Steps = List()
+    )
+    & Sort = Conferring
+    & Notions = List(Inner)
+    & Titles
+  )
+
+Body -> Sole
+  Sole = Expr when First(Body) = Expr
+  Sole = Worded(Title = "Unit") when First(Body) = Nothing
+
+Claim = Notion
+Counter = Notion
+
+Expr & Step -> Extended
+  Extended = Forked(Match & Notion(Expr)) when Step = Match & IsPlainly(Arms = Match) = True
+  Extended = Invoked(Notions = (Notion(Expr) then Notions(Arguments(Call))) & Title = Stem(Named(Type(Call))))
+    when Step = Call
+  Extended = Invoked(Notions = (Notion(Expr) then Notions(Arguments(Method))) & Title = Stem(Named(Method)))
+    when Step = Method
+  Extended = Obscured(Expr(Operand(Expr) & Steps = (Steps(Expr) then Step)))
+    when Step = Match & IsPlainly(Arms = Match) = False
+  Extended = Obscured(Expr(Operand(Expr) & Steps = (Steps(Expr) then Step))) when Step = Try
+  Extended = Part(Notion(Expr) & Title = Field) when Step = Field
+
+Expr -> Notion
+  Notion = Extended(Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)) & Step)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  Notion = Grounded(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+Expr -> Obscured
+  Obscured = Notion(Expr & Sort = Unfathomed & Notions = List() & Titles = List())
+
+Extended = Notion
+Forked = Notion
+Grounded = Notion
+Headword = Notion
+Inner = Notion
+Invoked = Notion
+IsNamed = Bool
+IsOpen = Bool
+IsPlainly = Bool
+IsUpheld = Bool
+Leading = Notion
+Limb = Title
+
+Match & Notion -> Forked
+  Bodies = List(Match & (Arm -> Notion = Notion(Expr = Sole(Body(Arm)))))
+  Forked = Notion(
+    Expr = Built(
+      Step(
+        Match = List(
+          Match
+          & (Arm -> Arm
+              = Arm(
+                  Body = List(Expr(Notion(Expr = Sole(Body(Arm)))))
+                  & Patterns = List(Pattern(Variant = Plain(Title = Limb(Arm) & Types = List())))
+                  & Returned = Nothing
+                )
+            )
+        )
+      )
+      & Expr(Notion)
+    )
+    & Sort = Forking
+    & Notions = (Notion then Bodies)
+    & Titles = List(Match & (Arm -> Title = Limb(Arm)))
+  )
+
+Name = Notion
+Notion = Expr & Notions & Sort & Titles
+
+Notion & Title -> IsNamed
+  IsNamed = (Sort(Notion) = Naming & Text(Title(Notion)) = Text(Title))
+
+Notion & Title -> Part
+  Part = Notion(
+    Expr = Parted(Expr(Notion) & Title)
+    & Sort = Parting
+    & Notions = List(Notion)
+    & Titles = List(Title)
+  )
+
+Notion -> IsOpen
+  IsOpen = False when Sort(Notion) = (Tallying | Verbatim | Conferring)
+  IsOpen = IsOpen(Notions = Taken(Notions(Notion) & 1)) when Sort(Notion) = Forking
+  IsOpen = IsOpen(Notions(Notion)) when Sort(Notion) = (Invoking | Parting)
+  IsOpen = True when Sort(Notion) = (Naming | Unfathomed)
+
+Notion -> IsUpheld
+  IsUpheld = (Sort(Notion) = Invoking & Title(Notion) = "True" & Length(Notions(Notion)) = 0)
+
+Notion -> Pointed
+  Pointed = "{Encoded(Quoted)}" when Sort(Notion) = Verbatim & Operand(Expr(Notion)) = Quoted
+  Pointed = "{Joint(Mark = " " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))} {
+    Title(Notion)
+  }"
+    when Sort(Notion) = Parting & Int(Text = Title(Notion)) = Int
+  Pointed = "{Tally(Notion)}" when Sort(Notion) = Tallying
+  Pointed = "{Title(Notion)}" when Sort(Notion) = Naming
+  Pointed = "{Title(Notion)}({
+    Joint(Mark = " & " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))
+  })"
+    when Sort(Notion) = Invoking | (Sort(Notion) = Parting & Int(Text = Title(Notion)) = MalformedInt)
+  Pointed = "…"
+    when Sort(Notion) = (Forking | Unfathomed | Conferring)
+      | (Sort(Notion) = Verbatim & Operand(Expr(Notion)) = (Operand without (Decimal | Quoted)))
+  Pointed = Decimal when Sort(Notion) = Verbatim & Operand(Expr(Notion)) = Decimal
+
+Notion -> Tally
+  Tally = 0 when Operand(Expr(Notion)) = (Operand without Number)
+  Tally = Number when Operand(Expr(Notion)) = Number
+
+Notion -> Title
+  Title = "" when First(Titles(Notion)) = Nothing
+  Title = Text(Title) when First(Titles(Notion)) = Title
+
+Notion 1 & Notion 2 -> Same
+  Same = (Packed(Expr(Notion 1)) = Packed(Expr(Notion 2)))
+
+Notions = List(Notion)
+
+Notions & Title -> Invoked
+  Invoked = Notion(
+    Expr = Built(Arguments = List() & Title)
+    & Sort = Invoking
+    & Notions
+    & Titles = List(Title)
+  )
+    when First(Notions) = Nothing
+  Invoked = Notion(
+    Expr = Piped(
+      Arguments = List(Skipped(Notions & 1) & (Notion -> Expr = Expr(Notion)))
+      & Expr(Notion)
+      & Title
+    )
+    & Sort = Invoking
+    & Notions
+    & Titles = List(Title)
+  )
+    when First(Notions) = Notion
+
+Notions -> IsOpen
+  IsOpen = (Length(Filtered(Notions & Test = (Notion -> Bool = IsOpen(Notion) = True))) != 0)
+
+Notions -> Leading
+  Leading = Notion when First(Notions) = Notion
+  Leading = Obscured(Expr = Worded(Title = "Unit")) when First(Notions) = Nothing
+
+Number -> Counter
+  Counter = Notion(
+    Expr = Expr(Operand(Number) & Steps = List())
+    & Sort = Tallying
+    & Notions = List()
+    & Titles = List()
+  )
+
+Obscured = Notion
+
+Operand -> Grounded
+  Grounded = Counter(Number) when Operand = Number
+  Grounded = Invoked(Notions(Arguments(Call)) & Title = Stem(Named(Type(Call)))) when Operand = Call
+  Grounded = Name(Title = Word) when Operand = Word
+  Grounded = Notion(
+    Expr = Expr(Operand & Steps = List())
+    & Sort = Verbatim
+    & Notions = List()
+    & Titles = List()
+  )
+    when Operand = (Decimal | Quoted)
+  Grounded = Obscured(Expr(Operand & Steps = List()))
+    when Operand = (Datum | Markup | Template) | (Operand = Arrow & Length(Body(Arrow)) != 1)
+  Grounded = Yielder(Arrow) when Operand = Arrow & Length(Body(Arrow)) = 1
+
+Part = Notion
+Pointed = Text
+Sole = Expr
+Sort = Conferring | Forking | Invoking | Naming | Parting | Tallying | Unfathomed | Verbatim
+Tally = Int
+
+Title -> Name
+  Name = Notion(Expr = Worded(Title) & Sort = Naming & Notions = List() & Titles = List(Title))
+
+Titles = List(Title)
+Worth = Notion
+Yielder = Notion

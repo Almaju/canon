@@ -46,8 +46,8 @@ Clauses & Inlets -> Dispatched | Rebuff
     when Bay != 0
   Dispatched = Outturn(Clauses) when Bay = 0 & Length(Clauses) = 1
   Rebuff = "no law says what it gives" when Bay = 0 & Length(Clauses) = 0
-  Rebuff = "two laws hold at once, they give {Pointed(Term(Expr = Outturn(Clauses)))} and {
-    Pointed(Term(Expr = Outturn(Clauses = Skipped(Clauses & 1))))
+  Rebuff = "two laws hold at once, they give {Pointed(Notion(Expr = Outturn(Clauses)))} and {
+    Pointed(Notion(Expr = Outturn(Clauses = Skipped(Clauses & 1))))
   }"
     when Bay = 0 & Length(Clauses) > 1
 

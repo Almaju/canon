@@ -13,5 +13,5 @@ Bundles & Mark -> Conjoint
 
 Conjoint = Text
 
-Terms -> Bundles
-  Bundles = List(Terms & (Term -> Text = Packed(Expr(Term))))
+Notions -> Bundles
+  Bundles = List(Notions & (Notion -> Text = Packed(Expr(Notion))))

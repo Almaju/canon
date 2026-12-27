@@ -1,15 +1,13 @@
 Items & Stem & Type & Types from canonc
 Title from kinds
 
-Alone = Finding
-
 Claim & Task -> IsHollow
-  Headword = Leading(Terms(Term = Claim))
+  Headword = Leading(Notions(Notion = Claim))
   IsHollow
-    = (Sort(Term = Claim) = Invoking
-         & Text(Title(Term = Claim)) = Text(Title(Task))
-         & (IsBlank(Term = Headword) = True
-              | (Sort(Term = Headword) = Verbatim & Pointed(Term = Headword) = "\"\"")))
+    = (Sort(Notion = Claim) = Invoking
+         & Text(Title(Notion = Claim)) = Text(Title(Task))
+         & (IsBlank(Notion = Headword) = True
+              | (Sort(Notion = Headword) = Verbatim & Pointed(Notion = Headword) = "\"\"")))
 
 Engine = Text
 IsFamiliar = Bool
@@ -17,27 +15,29 @@ IsHollow = Bool
 IsMine = Bool
 IsOfList = Bool
 IsPetition = Bool
+
+Notion & Task -> IsPetition
+  IsPetition
+    = (Sort(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task))
+         & Length(Notions(Notion)) = Length(Intake(Task)))
+
 Outworked = Items
 Pertinent = Precepts
 
 Precept & Task -> IsMine
   Claim = Claim(Precept)
   IsMine
-    = ((IsOpen(Term = Claim) = True
-            | IsOpen(Term = Worth(Precept)) = True
+    = ((IsOpen(Notion = Claim) = True
+            | IsOpen(Notion = Worth(Precept)) = True
             | IsHollow(Claim & Task) = True)
-         & Sort(Term = Claim) = Invoking
-         & (IsPetition(Task & Term = Claim) = True
-              | (Text(Title(Term = Claim)) != Text(Title(Task))
-                   & (IsPetition(Task & Term = Leading(Terms(Term = Claim))) = True
-                        | IsNamed(Term = Leading(Terms(Term = Claim)) & Title(Task)) = True))))
+         & Sort(Notion = Claim) = Invoking
+         & (IsPetition(Task & Notion = Claim) = True
+              | (Text(Title(Notion = Claim)) != Text(Title(Task))
+                   & (IsPetition(Task & Notion = Leading(Notions(Notion = Claim))) = True
+                        | IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title(Task)) = True))))
 
-Precepts & Ranks & Rulebook & Task -> Alone | Rebuff
-  Alone = Finding(
-    Items = Outworked(Precepts = Pertinent & Rulebook & Task)
-    & Ranks = List(Pertinent & (Precept -> Rank = Rank(Precept)))
-  )
-    when First(Unfamiliar) = Nothing & Length(Pertinent) != 0
+Precepts & Ranks & Rulebook & Task -> Unaided | Rebuff
   Pertinent = Filtered(
     Precepts
     & Test = (Precept -> Bool
@@ -48,6 +48,11 @@ Precepts & Ranks & Rulebook & Task -> Alone | Rebuff
     when First(Unfamiliar) = Type
   Rebuff = "{Label(Task)}: no law says what it gives"
     when First(Unfamiliar) = Nothing & Length(Pertinent) = 0
+  Unaided = Finding(
+    Items = Outworked(Precepts = Pertinent & Rulebook & Task)
+    & Ranks = List(Pertinent & (Precept -> Rank = Rank(Precept)))
+  )
+    when First(Unfamiliar) = Nothing & Length(Pertinent) != 0
   Unfamiliar = Filtered(Intake(Task) & Test = (Type -> Bool = IsFamiliar(Rulebook & Type) = False))
 
 Precepts & Rulebook & Task -> Outworked | Rebuff
@@ -77,10 +82,5 @@ Rulebook & Type -> IsFamiliar
          | Contains(Contained = Text(Stem(Named(Type))) & Generics(Rulebook)) = True
          | Value(Key = Text(Stem(Named(Type))) & Map = Lexicon(Rulebook)) != Nothing)
 
-Task & Term -> IsPetition
-  IsPetition
-    = (Sort(Term) = Invoking
-         & Text(Title(Term)) = Text(Title(Task))
-         & Length(Terms(Term)) = Length(Intake(Task)))
-
+Unaided = Finding
 Unfamiliar = Types

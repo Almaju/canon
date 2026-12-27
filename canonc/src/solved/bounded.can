@@ -100,8 +100,8 @@ Low = Int
 
 Precept & Task -> IsBounding
   IsBounding
-    = (Sort(Term = Claim(Precept)) = Invoking
-         & IsNamed(Term = Leading(Terms(Term = Claim(Precept))) & Title(Task)) = True)
+    = (Sort(Notion = Claim(Precept)) = Invoking
+         & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)) = True)
 
 Precept & Task -> IsElsewhere
   IsElsewhere = (Packed(Expr) = Packed(Expr = Worded(Title = "Int")))
