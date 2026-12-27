@@ -20,7 +20,7 @@ Choices & Item -> Chosen
   Chosen = Choices when Item = (Arrow | Signature)
   Chosen = Choices when Item = Typedef & Shape(Typedef) = Factors
   Chosen = Folded(
-    Variants
+    Filtered(Variants & Test = (Type -> Bool = IsBuiltin(Title(Type)) = False))
     & Chosen = Choices
     & (Chosen & Type -> Chosen
         = Chosen(Choice = Title(Typedef) & Choices = Chosen & Title = Title(Type))
@@ -41,6 +41,7 @@ Goal & Registry & Title -> IsAmong
   IsAmong = False when First(Choosing(Registry & Title)) = Nothing
 
 IsAmong = Bool
+IsBuiltin = Bool
 IsChosen = Bool
 Members = List(Text)
 Prelude = List(Text)
@@ -90,6 +91,9 @@ Registry & Title -> Widened
   Widened = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
 
 Supplied = Choices
+
+Title -> IsBuiltin
+  IsBuiltin = (Title = ("Bool" | "Float" | "Int" | "List" | "Never" | "Option" | "Result" | "String" | "Unit"))
 
 Title -> Prelude
   Prelude = "Err" then "Ok" when Title = "Result"
