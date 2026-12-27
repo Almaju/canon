@@ -3342,7 +3342,9 @@ impl LoadCtx {
             && !self.shadows_prelude(&core);
         let mut beside: Vec<_> = { types.iter() }
             .map(|(at, body)| (self.import_path(home, at), body))
-            .filter(|(path, _)| file.imports.iter().any(|import| import.path == *path))
+            .filter(|(path, _)| {
+                of_prelude || file.imports.iter().any(|import| import.path == *path)
+            })
             .collect();
         if import.is_none() && (of_prelude || beside.len() > 1) {
             let said: Vec<_> = { file.imports.iter() }
@@ -3352,7 +3354,10 @@ impl LoadCtx {
                         .map(|(n, _)| (crate::syntax::core_name(n), &i.path))
                 })
                 .collect();
-            let said = said.iter().map(|(name, path)| (name, Some(&path[..])));
+            let own = crate::syntax::names(file);
+            let said = { said.iter() }
+                .map(|(name, path)| (name, Some(&path[..])))
+                .chain(own.iter().map(|name| (name, None)));
             let meant = self.nearest(&core, said, dir, home).unwrap_or_default();
             beside.retain(|(path, _)| meant.contains_key(path));
         }

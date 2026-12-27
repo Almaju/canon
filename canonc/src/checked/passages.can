@@ -1,0 +1,84 @@
+Arrow & Signature & Type & Typedef & Types from canonc
+
+Arrow -> Errand | Nothing
+  Errand = Title(Type) when First(Others) = Type & IsErrand = True
+  IsErrand
+    = (Length(Inputs(Arrow)) = 2
+         & Length(Others) = 1
+         & Length(Several) = 0
+         & Realm(Arrow) != Handler)
+  Nothing when First(Others) = Type & IsErrand = False
+  Others = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != Spelling(Type = Made(Arrow))))
+  Several = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))
+
+Arrow -> IsWide
+  Containing = Filtered(
+    Inputs(Arrow)
+    & Test = (Type -> Bool
+        = (Length(Types(Type)) != 0
+             & Contains(
+                 Contained = Title(Type)
+                 & ("Future" then "List" then "Option" then "Result" then "Stream")
+               ) = True)
+      )
+  )
+  IsWide = (Length(Parameters(Arrow)) != 0 & Length(Containing) != 0)
+
+Arrow -> Message
+  Message = "two passages give a `Response`" when Realm(Arrow) = Handler
+  Message = "two passages give a `{Title(Type = Made(Arrow))}` from {Origin(Arrow)}"
+    when Realm(Arrow) != Handler
+
+Arrow -> Origin
+  Origin = "`Unit`"
+    when Errand(Arrow) = Nothing
+      & First(Inputs(Arrow)) = Type
+      & IsWide(Arrow) = False
+      & Single(Type) = "Unit"
+  Origin = "`Unit`" when Errand(Arrow) = Nothing & First(Inputs(Arrow)) = Nothing
+  Origin = "a `{Linked(Mark = " * " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))}`"
+    when Errand(Arrow) = Nothing & IsWide(Arrow) = True & First(Inputs(Arrow)) = Type
+  Origin = "a `{Single(Type)}`"
+    when Errand(Arrow) = Nothing
+      & IsWide(Arrow) = False
+      & First(Inputs(Arrow)) = Type
+      & Single(Type) != "Unit"
+  Origin = "a `{Text}`" when Errand(Arrow) = Text
+
+Arrow -> Over
+  Over = "" when Errand(Arrow) = Nothing
+  Over = Spelling(Type(Arrow)) when Errand(Arrow) = Text
+
+Containing = Types
+Errand = Text
+
+Header -> Passages
+  Passages = List(Mention)() when Item(Header) = (Signature | Typedef)
+  Passages = Mentions(
+    List(
+      Mention(
+        Fault(Message(Arrow) & Place = "{Place(Header)}.0")
+        & Claim = "{Message(Arrow)} {Origin(Arrow)} {Over(Arrow)}"
+      )
+    )
+  )
+    when Item(Header) = Arrow & Realm(Arrow) != Command
+  Passages = Mentions(
+    List(Mention(Fault(Message = "a program has one `Run`" & Place(Header)) & Claim = "Run"))
+  )
+    when Item(Header) = Arrow & Realm(Arrow) = Command
+
+Headers -> Passages
+  Passages = Folded(
+    Headers
+    & Passages = List(Mention)()
+    & (Header & Passages -> Passages = Passages then Passages(Header))
+  )
+
+IsErrand = Bool
+IsWide = Bool
+Origin = Text
+Others = Types
+Over = Text
+Passages = Mentions
+Several = Types

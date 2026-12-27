@@ -45,30 +45,26 @@ pub fn bare_body(body: &[Expr]) -> Vec<Expr> {
 
 /// Gives the pieces of `found`, the bodies that the laws of `given` ask
 /// for, the places they come from. What has no place of its own is where
-/// the declaration before it is, or the first one.
+/// the declaration before it is, or the first one; a part is still the one
+/// that the file of its type says.
 pub fn placed(found: &mut [Item], given: &[Item]) {
-    let is_law = |item: &Item| matches!(item, Item::Function(f) if f.sides().is_some());
-    let places = given.iter().enumerate().map(|(i, item)| {
+    let places = given.iter().map(|item| {
         let mut spans = Vec::new();
         each_item(&mut item.clone(), &mut |span| spans.push(*span));
-        // The files that say what the names of its laws are.
-        let mut files = HashMap::new();
-        let laws = given[i + 1..].iter().take_while(|item| is_law(item));
-        for law in std::iter::once(item).chain(laws) {
-            each_name(&mut law.clone(), &mut |name, of| {
-                files.extend(of.map(|file| (name.clone(), *file)));
-            });
-        }
-        (key(item), spans, files)
+        (key(item), spans)
     });
     let mut places: Vec<_> = places.collect();
     let mut last = given[0].span();
+    let mut parts = HashMap::new();
+    for item in given {
+        each_part(&mut item.clone(), &mut |part| {
+            parts.insert(part.name.clone(), part.span.file);
+        });
+    }
     for item in found {
         let this = key(item);
-        let at = places.iter().position(|(key, ..)| *key == this);
-        let of = at.map(|at| places.remove(at));
-        let (mut spans, files) =
-            of.map_or_else(Default::default, |(_, spans, files)| (spans, files));
+        let at = places.iter().position(|(key, _)| *key == this);
+        let mut spans = at.map_or(vec![], |at| places.remove(at).1);
         last = spans.first().copied().unwrap_or(last);
         // What a body holds that the laws do not is of no other file.
         if spans.len() != pieces(item.clone()).len() {
@@ -76,11 +72,22 @@ pub fn placed(found: &mut [Item], given: &[Item]) {
         }
         let mut spans = spans.into_iter();
         each_item(item, &mut |span| *span = spans.next().unwrap_or(last));
-        each_name(item, &mut |name, of| {
-            if let (Some(of), Some(file)) = (of, files.get(name)) {
-                *of = *file;
-            }
+        each_part(item, &mut |part| {
+            part.span.file = *parts.get(&part.name).unwrap_or(&part.span.file);
         });
+    }
+}
+
+/// Every part that `item` reads.
+fn each_part(item: &mut Item, see: &mut dyn FnMut(&mut Ident)) {
+    fn each(e: &mut Expr, see: &mut dyn FnMut(&mut Ident)) {
+        if let Expr::FieldAccess { field, .. } = e {
+            see(field);
+        }
+        within(e).into_iter().for_each(|e| each(e, see));
+    }
+    if let Item::Function(f) = item {
+        f.body.exprs.iter_mut().for_each(|e| each(e, see));
     }
 }
 

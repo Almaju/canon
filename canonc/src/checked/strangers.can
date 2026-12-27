@@ -1,0 +1,68 @@
+Item from canonc
+
+Arity & Asked & Letters & Registry & Site -> Strangers
+  IsFit = IsFit(Arity & Asked & Letters & Registry & Title(Type(Site)))
+  Strangers = List(Fault)() when IsFit = True
+  Strangers = Strangers(
+    List(
+      Fault(
+        Message = "`{Title(Type(Site))}` takes {Arity} between its parentheses, not {Asked}"
+        & Place(Site)
+      )
+    )
+  )
+    when IsFit = False & Asked != 0 & Arity != 0
+  Strangers = Strangers(
+    List(
+      Fault(
+        Message = "what this `{Title(Type(Site))}` is of is not said: write it (`{Title(Type(Site))}<Int>`)"
+        & Place(Site)
+      )
+    )
+  )
+    when IsFit = False & Asked = 0
+  Strangers = Strangers(
+    List(Fault(Message = "`{Title(Type(Site))}` is of no other type" & Place = "{Place(Site)}.1"))
+  )
+    when IsFit = False & Asked != 0 & Arity = 0
+
+Arity & Asked & Letters & Registry & Title -> IsFit
+  IsFit = (Length(
+     Filtered(Letters(Item) & Test = (Text -> Bool = Contains(Contained = Text & Letters) = False))
+   ) = 0)
+    when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Item
+  IsFit = Contains(Contained = Title & ("Err" then "None" then "Ok" then "Some"))
+    when Asked != Arity & Asked != 0
+  IsFit = True
+    when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  IsFit = True when Asked = Arity
+
+Asked = Int
+
+Header & Registry -> Strangers
+  Strangers = Folded(
+    Within(Header)
+    & Strangers = List(Fault)()
+    & (Site & Strangers -> Strangers
+        = Strangers then Strangers(Letters(Item(Header)) & Registry & Site)
+      )
+  )
+
+IsFit = Bool
+
+Letters & Registry & Site -> Strangers
+  Asked = Length(Types(Type(Site)))
+  Strangers = List(Fault)()
+    when Contains(Contained = Title(Type(Site)) & Letters) = True & Asked = 0
+  Strangers = Strangers(
+    List(Fault(Message = "`{Title(Type(Site))}` is any type: it is of no other" & Place(Site)))
+  )
+    when Contains(Contained = Title(Type(Site)) & Letters) = True & Asked != 0
+  Strangers = Strangers(Arity & Asked & Letters & Registry & Site)
+    when Contains(Contained = Title(Type(Site)) & Letters) = False
+      & Arity(Registry & Title(Type(Site))) = Arity
+  Strangers = Strangers(List(Fault(Message = "`{Title(Type(Site))}` is not known here" & Place(Site))))
+    when Contains(Contained = Title(Type(Site)) & Letters) = False
+      & Arity(Registry & Title(Type(Site))) = Nothing
+
+Strangers = Faults
