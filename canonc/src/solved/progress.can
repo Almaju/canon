@@ -1,3 +1,4 @@
+IsTended & Orchard & Vintage from solved.orchard
 Items from canonc
 Precept & Tasks from solved
 Regalia from solved.sketch
@@ -7,6 +8,7 @@ Transcription from solved.quill
 
 Bolstered = Progress
 Commenced = Progress
+Cropped = Progress
 Culminated = Progress
 Dangling = Precepts
 Engraved = Progress
@@ -24,6 +26,7 @@ Finding & Progress -> Furthered
   )
 
 Furthered = Progress
+Ploughed = Progress
 
 Precepts & Ranks & Rulebook & Task -> Straightway | Rebuff
   Bounded = Bounded(Precepts & Ranks & Task)
@@ -61,6 +64,17 @@ Progress & Rulebook & Tasks -> Engraved | Rebuff
     when First(Tasks) = Task
   Engraved = Progress when First(Tasks) = Nothing
 
+Progress & Rulebook & Tasks -> Ploughed | Rebuff
+  Ploughed = Ploughed(
+    Progress = Cropped(Vintage(Orchard(Ranks(Progress) & Rulebook & Task)) & Progress)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task & IsTended(Rulebook & Task) = True
+  Ploughed = Ploughed(Progress & Rulebook & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task & IsTended(Rulebook & Task) = False
+  Ploughed = Progress when First(Tasks) = Nothing
+
 Progress & Rulebook & Tasks -> Revisited | Rebuff
   Revisited = Progress when First(Tasks) = Nothing
   Revisited = Revisited(
@@ -82,6 +96,16 @@ Progress & Rulebook -> Culminated | Rebuff
   Culminated = Progress when First(Tasks(Progress)) = Nothing
   Unaided = Unaided(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
     when First(Tasks(Progress)) = Task
+
+Progress & Vintage -> Cropped
+  Cropped = Progress(
+    Items = (Items(Progress) then Items(Vintage))
+    & Ranks = (Ranks(Progress) then Ranks(Vintage))
+    & Tasks = Filtered(
+        Tasks(Progress)
+        & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Vintage)) = False)
+      )
+  )
 
 Reckoning = Progress
 Revisited = Progress
@@ -106,13 +130,14 @@ Rulebook -> Progress | Rebuff
       )
   )
   Overture = Overture(Rulebook)
+  Ploughed = Ploughed(Progress = Engraved & Rulebook & Tasks(Rulebook))
   Progress = Reckoning when First(Dangling) = Nothing
   Rebuff = "no passage follows from {Sigil(Precept)}" when First(Dangling) = Precept
   Reckoning = Culminated(
     Progress = Commenced(
-      Progress = Progress(Items(Progress = Engraved) & Ranks(Progress = Engraved) & Tasks = List())
+      Progress = Progress(Items(Progress = Ploughed) & Ranks(Progress = Ploughed) & Tasks = List())
       & Rulebook
-      & Tasks = Tasks(Progress = Engraved)
+      & Tasks = Tasks(Progress = Ploughed)
     )
     & Rulebook
   )

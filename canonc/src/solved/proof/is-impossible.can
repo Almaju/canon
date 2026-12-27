@@ -1,0 +1,122 @@
+Bay & Bays from solved
+
+AddedSize & Bay & HighSizes & LeanSizes -> CrossedSizes
+  CrossedSizes = Folded(
+    HighSizes
+    & CrossedSizes = LeanSizes
+    & (CrossedSizes & LinearSize -> CrossedSizes
+        = SpareSizes(
+            LinearSize = CrossedSize(AddedSize & Bay & LinearSize)
+            & LinearSizes = CrossedSizes
+          )
+      )
+  )
+
+AddedSize & Bay & LinearSize -> CrossedSize
+  CrossedSize = TightSize(
+    LinearSize = BlendedSize(
+      AddedSize
+      & LinearSize = BlendedSize(
+          AddedSize = LinearSize
+          & LinearSize = LinearSize(SizeOffset = 0)
+          & TermLoad = BayLoad(Bay & LinearSize = AddedSize)
+        )
+      & TermLoad = 0 - BayLoad(Bay & LinearSize)
+    )
+  )
+
+Bay & LinearSize -> BayLoad
+  BayLoad = Folded(
+    Filtered(SizeTerms(LinearSize) & Test = (SizeTerm -> Bool = Bay(SizeTerm) = Bay))
+    & BayLoad = 0
+    & (BayLoad & SizeTerm -> BayLoad = TermLoad(SizeTerm))
+  )
+
+Bay & LinearSizes -> CrossCost
+  CrossCost = Length(Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) > 0)))
+    * Length(Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) < 0)))
+
+Bay & LinearSizes -> LeanSizes
+  HighSizes = Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) < 0))
+  LeanSizes = Folded(
+    Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) > 0))
+    & LeanSizes = Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) = 0))
+    & (LeanSizes & LinearSize -> LeanSizes
+        = CrossedSizes(AddedSize = LinearSize & Bay & HighSizes & LeanSizes)
+      )
+  )
+
+Bay & UsedBays -> WidenedBays
+  WidenedBays = UsedBays then Bay when Contains(Contained = Bay & UsedBays) = False
+  WidenedBays = UsedBays when Contains(Contained = Bay & UsedBays) = True
+
+BayLoad = TermLoad
+
+Bays & BestBay & BestCost & LinearSizes -> CheapBay
+  CheapBay = BestBay when First(Bays) = Nothing
+  CheapBay = CheapBay(
+    Bays = Skipped(Bays & 1)
+    & BestBay = Bay
+    & BestCost = CrossCost(Bay & LinearSizes)
+    & LinearSizes
+  )
+    when First(Bays) = Bay & CrossCost(Bay & LinearSizes) < BestCost
+  CheapBay = CheapBay(Bays = Skipped(Bays & 1) & BestBay & BestCost & LinearSizes)
+    when First(Bays) = Bay & CrossCost(Bay & LinearSizes) >= BestCost
+
+BestBay = Bay
+BestCost = CrossCost
+CheapBay = Bay
+CrossCost = Int
+CrossedSize = LinearSize
+CrossedSizes = LinearSizes
+HighSizes = LinearSizes
+IdleSizes = LinearSizes
+IsImpossible = Bool
+LeanSizes = LinearSizes
+
+LinearSize & LinearSizes -> SpareSizes
+  SpareSizes = LinearSizes then LinearSize
+    when Contains(Contained = LinearSize & LinearSizes) = False
+  SpareSizes = LinearSizes when Contains(Contained = LinearSize & LinearSizes) = True
+
+LinearSize & UsedBays -> MoreBays
+  MoreBays = Folded(
+    SizeTerms(LinearSize)
+    & MoreBays = UsedBays
+    & (MoreBays & SizeTerm -> MoreBays = WidenedBays(Bay(SizeTerm) & UsedBays = MoreBays))
+  )
+
+LinearSizes -> IsImpossible
+  IdleSizes = Filtered(
+    LinearSizes
+    & Test = (LinearSize -> Bool = Length(SizeTerms(LinearSize)) = 0 & SizeOffset(LinearSize) < 0)
+  )
+  IsImpossible = False when Length(IdleSizes) = 0 & Length(LiveSizes) = 0
+  IsImpossible = IsImpossible(
+    LinearSizes = LeanSizes(
+      Bay = CheapBay(
+        Bays = UsedBays(LinearSizes = LiveSizes)
+        & BestBay = 0
+        & BestCost = 1000000000
+        & LinearSizes = LiveSizes
+      )
+      & LinearSizes = LiveSizes
+    )
+  )
+    when Length(IdleSizes) = 0 & Length(LiveSizes) != 0
+  IsImpossible = True when Length(IdleSizes) != 0
+  LiveSizes = Filtered(LinearSizes & Test = (LinearSize -> Bool = Length(SizeTerms(LinearSize)) != 0))
+
+LinearSizes -> UsedBays
+  UsedBays = Folded(
+    LinearSizes
+    & UsedBays = List(Bay)()
+    & (LinearSize & UsedBays -> UsedBays = MoreBays(LinearSize & UsedBays))
+  )
+
+LiveSizes = LinearSizes
+MoreBays = Bays
+SpareSizes = LinearSizes
+UsedBays = Bays
+WidenedBays = Bays

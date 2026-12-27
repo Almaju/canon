@@ -1,0 +1,124 @@
+Bundles from solved
+IsHolder from solved.orchard
+Joint & Mark & Texts from written
+Stem from canonc
+Title from kinds
+
+AimText = List(Text)
+BarePlot = Plot
+
+BarePlot & SearchTask -> AimText
+  AimText = List(
+    RuleWord(
+      Bundles = InputWords(RawPlot(BarePlot))
+      & Plot = BarePlot
+      & WordRule(SelfOp(SearchTask))
+    )
+  )
+    when IsHolder(Title = Stem(Named(Type(Arrow(Task(SelfOp(SearchTask)))))) & TypeFacts(SearchTask))
+      = True
+  AimText = List()
+    when IsHolder(Title = Stem(Named(Type(Arrow(Task(SelfOp(SearchTask)))))) & TypeFacts(SearchTask))
+      = False
+
+GroupRows -> SpareRows
+  SpareRows = Values(
+    Folded(
+      GroupRows
+      & RowShelf = Map(Text & GroupRow)()
+      & (GroupRow & RowShelf -> RowShelf
+          = Inserted(
+              Key = "{RowHeights(GroupRow)}{Origin(GroupRow)}"
+              & Map = RowShelf
+              & Value = GroupRow
+            )
+        )
+    )
+  )
+
+IsWord = Bool
+NearPlot = Plot
+PlotShelf = Map(Text & RawGroup)
+
+PlotShelf & RawGroup -> ShelvedGroup
+  ShelfKey = ShelfKey(RawPlot(RawGroup))
+  ShelvedGroup = Inserted(
+    Key = ShelfKey
+    & Map = PlotShelf
+    & Value = RawGroup(
+        GroupRows = (ShelvedRows(PlotShelf & ShelfKey) then GroupRows(RawGroup))
+        & RawPlot(RawGroup)
+      )
+  )
+    when Length(GroupRows(RawGroup)) != 0
+  ShelvedGroup = PlotShelf when Length(GroupRows(RawGroup)) = 0
+
+PlotShelf & RawGroups -> ShelvedPlots
+  ShelvedPlots = Folded(
+    RawGroups
+    & ShelvedPlots = PlotShelf
+    & (RawGroup & ShelvedPlots -> ShelvedPlots
+        = ShelvedGroup(
+            PlotShelf = ShelvedPlots
+            & RawGroup = RawGroup(GroupRows(RawGroup) & RawPlot = SettledPlot(RawPlot(RawGroup)))
+          )
+      )
+  )
+
+PlotShelf & ShelfKey -> ShelvedRows
+  ShelvedRows = GroupRows(RawGroup) when Value(Key = ShelfKey & Map = PlotShelf) = RawGroup
+  ShelvedRows = List() when Value(Key = ShelfKey & Map = PlotShelf) = Nothing
+
+RawGroups & SearchTask -> RowGroups
+  RowGroups = List(
+    Values(ShelvedPlots(PlotShelf = Map(Text & RawGroup)() & RawGroups))
+    & (RawGroup -> RowGroup
+        = RowGroup(
+            GroupRows = SpareRows(GroupRows(RawGroup))
+            & Plot = NearPlot(RawPlot(RawGroup) & SearchTask)
+          )
+      )
+  )
+
+RawPlot & SearchTask -> NearPlot
+  BarePlot = Plot(
+    GivenWord = CarriedWord(ArgWords = InputWords(RawPlot) & CarrierSpots(SelfOp(SearchTask)))
+    & NearWords = ""
+    & RawPlot
+  )
+  NearPlot = Plot(
+    GivenWord(BarePlot)
+    & NearWords = " {
+        Joint(
+          Mark = " "
+          & Texts = (AimText(BarePlot & SearchTask)
+               then List(
+                      Filtered(
+                        ScopeWords(RawPlot)
+                        & Test = (SymbolWord -> Bool = IsWord(SymbolWord))
+                      )
+                      & (SymbolWord -> Text = SymbolWord)
+                    ))
+        )
+      } "
+    & RawPlot
+  )
+
+RawPlot -> ShelfKey
+  ShelfKey = "{PlotKey(InputWords(RawPlot) & ScopeWords(RawPlot))}\n{LetterRanks(RawPlot)}\n{
+    LetterSames(RawPlot)
+  }\n{SearchCode(RawPlot)}"
+
+RowGroup = GroupRows & Plot
+RowGroups = List(RowGroup)
+RowShelf = Map(Text & GroupRow)
+ShelfKey = Text
+ShelvedGroup = PlotShelf
+ShelvedPlots = PlotShelf
+ShelvedRows = GroupRows
+SpareRows = GroupRows
+
+SymbolWord -> IsWord
+  IsWord
+    = ((StartsWith(SymbolWord & "!") = True | StartsWith(SymbolWord & "#") = True)
+         & Contains(Text = SymbolWord & "&") = False)

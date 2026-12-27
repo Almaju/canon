@@ -1,0 +1,413 @@
+Bay & Bays & Bundle & Bundles & Foremost & Intake & Lead & Rebuff from solved
+FieldTypes & Genre & IsAtomic & MeasureName & TypeFacts & VariantSlots from solved.orchard
+Joint & Mark & Texts from written
+Title from kinds
+Type & Types from canonc
+
+AskedCode = SignCode
+AskedPlot = RawPlot
+
+Bay & ItemSpan & KeyShift & SymbolWord -> ItemSigns
+  ItemSigns = "" when Bay > Length(SymbolWord)
+  ItemSigns = "{Substring(Text = SymbolWord & From = Bay + KeyShift & To = Bay + KeyShift)}{
+    ItemSigns(Bay = Bay + ItemSpan & ItemSpan & KeyShift & SymbolWord)
+  }"
+    when Bay <= Length(SymbolWord)
+
+Bay & ItemSpan & RunSign & SignCode -> SpunWord
+  SpunWord = "" when Bay > Length(Text = RunSign)
+  SpunWord = "{RunItem(ItemSpan & SameSign = Substring(Text = RunSign & From = Bay & To = Bay) & SignCode)}{
+    SpunWord(Bay = Bay + 1 & ItemSpan & RunSign & SignCode = SignCode + 3)
+  }"
+    when Bay <= Length(Text = RunSign)
+
+Bay & LetterOrder & LetterSames -> HitSlot
+  HitSlot = 0 when Bay > Length(LetterOrder)
+  HitSlot = Bay
+    when Bay <= Length(LetterOrder) & SameSign(SignCode(Bay & Text = LetterOrder) & LetterSames) = "y"
+  HitSlot = HitSlot(Bay = Bay + 1 & LetterOrder & LetterSames)
+    when Bay <= Length(LetterOrder) & SameSign(SignCode(Bay & Text = LetterOrder) & LetterSames) != "y"
+
+Bay & LetterOrder & QuerySlot & RawPlot -> OrderedRanks
+  ImagePlace = SignPlace(Bay = 1 & LetterOrder & SearchCode = Bay * 3 + 37)
+  OrderedRanks = "" when Bay > Length(LetterRanks(RawPlot))
+  OrderedRanks = "{Sign(Bay = ImageRank(Bay = ImagePlace & LetterOrder))}{
+    OrderedRanks(Bay = Bay + 1 & LetterOrder & QuerySlot & RawPlot)
+  }"
+    when Bay <= Length(LetterRanks(RawPlot)) & (QuerySlot < 0 | Bay * 3 + 37 != SearchCode(RawPlot))
+  OrderedRanks = "{Sign(Bay = QuerySlot)}{OrderedRanks(Bay = Bay + 1 & LetterOrder & QuerySlot & RawPlot)}"
+    when Bay <= Length(LetterRanks(RawPlot)) & QuerySlot >= 0 & Bay * 3 + 37 = SearchCode(RawPlot)
+
+Bay & LetterOrder -> ImageRank
+  ImageRank = 0 when Bay > Length(LetterOrder)
+  ImageRank = Bay * 2 when Bay <= Length(LetterOrder)
+
+Bay & SearchOp & TypeFacts -> IsPlain
+  IsPlain
+    = (IsAtomic(Type = Lead(Types = Skipped(Intake(Task(SearchOp)) & Bay - 1)) & TypeFacts) = True
+         | (Length(FieldTypes(Lexicon(TypeFacts) & Title = InputStem(Bay & Task(SearchOp)))) != 0
+              & Length(
+                  Filtered(
+                    FieldTypes(Lexicon(TypeFacts) & Title = InputStem(Bay & Task(SearchOp)))
+                    & Test = (Type -> Bool = IsAtomic(Type & TypeFacts) = False)
+                  )
+                ) = 0))
+
+Bay & SearchOp & TypeFacts -> IsVariant
+  IsVariant = (Length(VariantSlots(Title = InputStem(Bay & Task(SearchOp)) & TypeFacts)) != 0)
+
+Bays & InputWords & KnownBlocks & SearchOp & TypeFacts -> OpeningBlocks
+  OpeningBlocks = KnownBlocks when First(Bays) = Nothing
+  OpeningBlocks = OpeningBlocks(
+    Bays = Skipped(Bays & 1)
+    & InputWords
+    & KnownBlocks = Folded(
+        KnownBlocks
+        & NextBlocks = List(Text)()
+        & (NextBlocks & Text -> NextBlocks
+            = NextBlocks
+                then StackedBlocks(
+                       ChildHeights = OpeningHeights(
+                         IsTall = (Contains(Contained = Bay & CarrierSpots(SearchOp)) = True
+                            & MeasureName(TypeFacts) != "")
+                         & SymbolWord = Bundle(Bay & Bundles = InputWords)
+                         & WordTop = WordTop(SearchOp & TypeFacts)
+                       )
+                       & Text
+                     )
+          )
+      )
+    & SearchOp
+    & TypeFacts
+  )
+    when First(Bays) = Bay
+
+Bays & OpeningPlots & SearchOp & TypeFacts -> LengthenedPlots | Rebuff
+  LengthenedPlots = LengthenedPlots(
+    Bays = Skipped(Bays & 1)
+    & OpeningPlots = ExtendedPlots(
+        OpeningPlots
+        & RunSigns = RunSigns(IsNeeded = IsVariant(Bay & SearchOp & TypeFacts) & SearchOp)
+        & TypeFacts
+      )
+    & SearchOp
+    & TypeFacts
+  )
+    when First(Bays) = Bay & Contains(Contained = Bay & CarrierSpots(SearchOp)) = True
+  LengthenedPlots = LengthenedPlots(
+    Bays = Skipped(Bays & 1)
+    & OpeningPlots = List(
+        OpeningPlots
+        & (RawPlot -> RawPlot
+            = AskedPlot(
+                FieldCount = Length(FieldTypes(Lexicon(TypeFacts) & Title = InputStem(Bay & Task(SearchOp))))
+                & RawPlot
+              )
+          )
+      )
+    & SearchOp
+    & TypeFacts
+  )
+    when First(Bays) = Bay
+      & Contains(Contained = Bay & CarrierSpots(SearchOp)) = False
+      & IsPlain(Bay & SearchOp & TypeFacts) = True
+  LengthenedPlots = OpeningPlots when First(Bays) = Nothing
+  Rebuff = "opaque input {InputStem(Bay & Task(SearchOp))}"
+    when First(Bays) = Bay
+      & Contains(Contained = Bay & CarrierSpots(SearchOp)) = False
+      & IsPlain(Bay & SearchOp & TypeFacts) = False
+
+Bays & RowHeights -> SpotPairs
+  SpotPairs = Joint(
+    Mark = ""
+    & Texts = List(Bays & (Bay -> Text = Substring(Text = RowHeights & From = Bay * 2 - 1 & To = Bay * 2)))
+  )
+
+CarrierSpots & RowHeights -> LowestRow
+  LowestRow = Minimum(
+    PairLow(Bay = Foremost(Bays = CarrierSpots) & Text = RowHeights)
+    & PairLow(Bay = Foremost(Bays = Skipped(CarrierSpots & 1)) & Text = RowHeights)
+  )
+
+ExtendedPlots = OpeningPlots
+FieldCount = Int
+
+FieldCount & RawPlot -> AskedPlot
+  AskedPlot = RawPlot(
+    InputWords = (InputWords(RawPlot)
+       then SignText(Bay = Maximum(FieldCount & 1) & Text = Sign(Bay = FreshCode - 40)))
+    & LetterRanks = "{LetterRanks(RawPlot)}("
+    & LetterSames = "{LetterSames(RawPlot)}y"
+    & ScopeWords(RawPlot)
+    & SearchCode = AskedCode(FreshCode & SearchCode(RawPlot))
+  )
+  FreshCode = FreshCode(RawPlot)
+
+FittingGroups = RawGroups
+
+FreshCode & SearchCode -> AskedCode
+  AskedCode = FreshCode when SearchCode = 0
+  AskedCode = SearchCode when SearchCode != 0
+
+HitSlot = Bay
+ImageOrder = LetterOrder
+ImagePlace = Bay
+ImageRank = Bay
+ImageWord = SymbolWord
+
+InputWords & SearchOp & TypeFacts -> OpeningRows
+  OpeningRows = List(
+    Filtered(
+      OpeningBlocks(
+        Bays(Bay = Length(InputWords))
+        & InputWords
+        & KnownBlocks = List("")
+        & SearchOp
+        & TypeFacts
+      )
+      & Test = (Text -> Bool = IsBounded(RowHeights = Text & SearchOp & TypeFacts))
+    )
+    & (Text -> GroupRow = GroupRow(Origin = 0 & RowHeights = Text))
+  )
+
+IsBounded = Bool
+IsLoneField = Bool
+IsMatched = Bool
+IsNeeded = Bool
+
+IsNeeded & SearchOp -> RunSigns
+  RunSigns = LikelyRuns(SearchOp) when IsNeeded = True
+  RunSigns = List("") then LikelyRuns(SearchOp) when IsNeeded = False
+
+IsPlain = Bool
+IsRepeating = Bool
+IsTall = Bool
+
+IsTall & SymbolWord & WordTop -> OpeningHeights
+  OpeningHeights = List(0) when IsTall = False | SymbolWord = ""
+  OpeningHeights = List(Bays(Bay = WordTop) & (Bay -> Int = Bay))
+    when IsTall = True & SymbolWord != ""
+
+IsUnranked = Bool
+IsVariant = Bool
+ItemSigns = Text
+
+ItemSpan & RawPlot & RunSign -> RunPlot
+  RunPlot = RawPlot(
+    InputWords = (InputWords(RawPlot)
+       then SpunWord(
+              Bay = 1
+              & ItemSpan
+              & RunSign
+              & SignCode = Length(LetterRanks(RawPlot)) * 3 + 40
+            ))
+    & LetterRanks = "{LetterRanks(RawPlot)}{SignText(Bay = Length(Text = RunSign) & Text = "(")}"
+    & LetterSames = "{LetterSames(RawPlot)}{RunSign}"
+    & ScopeWords(RawPlot)
+    & SearchCode(RawPlot)
+  )
+
+ItemSpan & SameSign & SignCode -> RunItem
+  RunItem = "#{SignText(Bay = ItemSpan - 1 & Text = Sign(Bay = SignCode - 40))}" when SameSign = "y"
+  RunItem = BlockItem(ItemSpan & SignCode) when SameSign != "y"
+
+LengthenedPlots = OpeningPlots
+
+LetterOrder & RawPlot & SearchOp & TypeFacts -> RankedPlots | Rebuff
+  RankedPlots = List(
+    QuerySlots(LetterOrder & RawPlot & SearchOp)
+    & (Int -> RawPlot
+        = RawPlot(
+            InputWords(RawPlot)
+            & LetterRanks = OrderedRanks(Bay = 1 & LetterOrder & QuerySlot = Int & RawPlot)
+            & LetterSames(RawPlot)
+            & ScopeWords(RawPlot)
+            & SearchCode(RawPlot)
+          )
+      )
+  )
+
+LetterOrder & RawPlot & SearchOp -> QuerySlots
+  HitSlot = HitSlot(Bay = 1 & LetterOrder & LetterSames(RawPlot))
+  QuerySlots = List(0 - 1) when IsAsking(SearchOp) = False | IsSorting(SearchOp) = False
+  QuerySlots = List(Bays(Bay = Length(LetterOrder) + 1) & (Bay -> Int = Bay * 2 - 1))
+    when IsAsking(SearchOp) = True & IsSorting(SearchOp) = True & HitSlot = 0
+  QuerySlots = List(HitSlot * 2)
+    when IsAsking(SearchOp) = True & IsSorting(SearchOp) = True & HitSlot != 0
+
+LikelyRuns = RunSigns
+LowestRow = Int
+MadeRule = SizeRule
+OpeningBlocks = List(Text)
+OpeningGroups = RawGroups
+OpeningHeights = ChildHeights
+OpeningPlots = List(RawPlot)
+
+OpeningPlots & RunSigns & TypeFacts -> ExtendedPlots
+  ExtendedPlots = Folded(
+    OpeningPlots
+    & ExtendedPlots = List(RawPlot)()
+    & (ExtendedPlots & RawPlot -> ExtendedPlots
+        = ExtendedPlots
+            then List(
+                   RunSigns
+                   & (RunSign -> RawPlot
+                       = RunPlot(ItemSpan = Length(EntryTypes(TypeFacts)) + 1 & RawPlot & RunSign)
+                     )
+                 )
+      )
+  )
+
+OpeningRows = GroupRows
+OrderedRanks = LetterRanks
+PlotImage = SymbolWord
+QuerySlot = Int
+QuerySlots = List(Int)
+RankedGroups = RawGroups
+RankedPlots = OpeningPlots
+
+RawGroups & SearchOp & TypeFacts -> RankedGroups | Rebuff
+  RankedGroups
+    = List(
+          RankedPlots(
+            LetterOrder = ImageOrder(RawPlot(RawGroup) & SearchOp & TypeFacts)
+            & RawPlot(RawGroup)
+            & SearchOp
+            & TypeFacts
+          )
+          & (RawPlot -> RawGroup = RawGroup(GroupRows(RawGroup) & RawPlot))
+        )
+        then RankedGroups(RawGroups = Skipped(RawGroups & 1) & SearchOp & TypeFacts)
+    when First(RawGroups) = RawGroup
+  RankedGroups = List() when First(RawGroups) = Nothing
+
+RawPlot & SearchOp & TypeFacts -> ImageOrder | Rebuff
+  ImageOrder = ItemSigns(
+    Bay = 1
+    & ItemSpan(WordRule(SearchOp))
+    & KeyShift = Maximum(SortPlace(TypeFacts) & 1)
+    & SymbolWord = ImageWord
+  )
+    when IsRepeating(
+      Text = ItemSigns(
+        Bay = 1
+        & ItemSpan(WordRule(SearchOp))
+        & KeyShift = Maximum(SortPlace(TypeFacts) & 1)
+        & SymbolWord = ImageWord
+      )
+    ) = False
+  ImageWord = Bundle(Bay = Foremost(Bays = CarrierSpots(SearchOp)) & Bundles = InputWords(RawPlot))
+    when Genre(Maxim(SearchOp)) = (Text without ("make" | "word"))
+  ImageWord = PlotImage(RawPlot & SearchOp) when Genre(Maxim(SearchOp)) = ("make" | "word")
+  Rebuff = "the image repeats an entry"
+    when IsRepeating(
+      Text = ItemSigns(
+        Bay = 1
+        & ItemSpan(WordRule(SearchOp))
+        & KeyShift = Maximum(SortPlace(TypeFacts) & 1)
+        & SymbolWord = ImageWord
+      )
+    ) = True
+
+RawPlot & SearchOp -> PlotImage
+  PlotImage = RuleWord(
+    Bundles = InputWords(RawPlot)
+    & Plot = Plot(GivenWord = "" & NearWords = "" & RawPlot)
+    & WordRule(SearchOp)
+  )
+
+RowHeights & SearchOp & TypeFacts -> IsBounded
+  IsBounded
+    = (IsMatched(RowHeights & SearchOp & TypeFacts) = True
+         & (Length(CarrierSpots(SearchOp)) != 2
+              | SizeGap(TypeFacts) < 0
+              | (RowSpread(Bays = CarrierSpots(SearchOp) & Text = RowHeights)
+                     <= 2 * SizeGap(TypeFacts) + 4
+                   & LowestRow(CarrierSpots(SearchOp) & RowHeights) <= SizeGap(TypeFacts) + 2)))
+
+RowHeights & SearchOp & TypeFacts -> IsMatched
+  IsMatched = (StepHeight(
+     ChildBlock = SpotPairs(Bays(MadeRule) & RowHeights)
+     & ChildCount = Length(Bays(MadeRule))
+     & LineSpan = 2
+     & RowBay = 1
+     & SizeRule = MadeRule
+   ) != "  ")
+    when Genre(Maxim(SearchOp)) = "make" & MeasureName(TypeFacts) != ""
+  IsMatched = True when Genre(Maxim(SearchOp)) != "make" | MeasureName(TypeFacts) = ""
+  MadeRule = OpSize(SearchOp & TypeFacts)
+
+RunItem = WordItem
+RunPlot = RawPlot
+RunSign = Text
+RunSigns = List(RunSign)
+
+SearchOp & TypeFacts -> OpeningGroups | Rebuff
+  FittingGroups = Filtered(
+    List(
+      OpeningPlots(SearchOp & TypeFacts)
+      & (RawPlot -> RawGroup
+          = RawGroup(GroupRows = OpeningRows(InputWords(RawPlot) & SearchOp & TypeFacts) & RawPlot)
+        )
+    )
+    & Test = (RawGroup -> Bool
+        = (Length(GroupRows(RawGroup)) != 0
+             & (Genre(Maxim(SearchOp)) != "make" | PlotImage(RawPlot(RawGroup) & SearchOp) != " "))
+      )
+  )
+  OpeningGroups = RankedGroups(RawGroups = FittingGroups & SearchOp & TypeFacts)
+    when Length(FittingGroups) != 0
+  Rebuff = "the constructor accepts none of these fields" when Length(FittingGroups) = 0
+
+SearchOp & TypeFacts -> OpeningPlots | Rebuff
+  IsLoneField = (Genre(Maxim(SearchOp)) = "first" & Length(EntryTypes(TypeFacts)) = 1)
+  IsUnranked
+    = (IsSorting(SearchOp) = False
+         & Contains(
+             Contained = "Less"
+             & (Wreath(Appraisal(Maxim(SearchOp))) then Wreath(Appraisal = Fallow(Maxim(SearchOp))))
+           ) = True)
+  OpeningPlots = LengthenedPlots(
+    Bays(Bay = Length(Intake(Task(SearchOp))))
+    & OpeningPlots = List(
+        RawPlot(
+          InputWords = List()
+          & LetterRanks = ""
+          & LetterSames = ""
+          & ScopeWords = List()
+          & SearchCode = 0
+        )
+      )
+    & SearchOp
+    & TypeFacts
+  )
+    when IsUnranked = False & IsLoneField = False
+  Rebuff = "its laws compare keys, but none says they are in order"
+    when IsUnranked = True & IsLoneField = False
+  Rebuff = "the image does not fit the result" when IsLoneField = True
+
+SearchOp & TypeFacts -> WordTop
+  WordTop = 3 * Maximum(SizeGap(TypeFacts) & 0) + 6 when Length(CarrierSpots(SearchOp)) = 2
+  WordTop = 3 when Length(CarrierSpots(SearchOp)) != 2
+
+SearchOp -> LikelyRuns
+  LikelyRuns = List("n") then "y" then "nn" then "ny" then "yn" then "nyn"
+    when IsAsking(SearchOp) = True & IsSorting(SearchOp) = True
+  LikelyRuns = List("n") then "y" then "ya" then "ny" then "nya"
+    when IsAsking(SearchOp) = True & IsSorting(SearchOp) = False
+  LikelyRuns = List("n") when IsAsking(SearchOp) = False
+
+SpotPairs = Text
+SpunWord = SymbolWord
+
+Text -> IsRepeating
+  IsRepeating
+    = (Contains(
+           Text = Substring(Text & From = 2 & To = Length(Text))
+           & Substring(Text & From = 1 & To = 1)
+         ) = True
+         | IsRepeating(Text = Substring(Text & From = 2 & To = Length(Text))) = True)
+    when Text != ""
+  IsRepeating = False when Text = ""
+
+WordTop = Int

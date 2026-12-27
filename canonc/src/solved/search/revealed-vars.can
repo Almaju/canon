@@ -1,0 +1,31 @@
+Bay from solved
+Expr & Stem & Type from canonc
+FieldTypes & TypeFacts from solved.orchard
+Parted from core
+Title from kinds
+
+Expr & PartKind & ScopeVars & Type & TypeFacts -> RevealedVars
+  OwnPlace = Length(ScopeVars) + 1
+  RevealedVars
+    = ScopeVars
+        then ScopeVar(Expr & OwnerSpot = 0 & PartKind & Type)
+        then List(
+               FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))
+               & (Type -> ScopeVar
+                   = ScopeVar(
+                       Expr = Parted(Expr & Title = Stem(Named(Type)))
+                       & OwnerSpot = OwnPlace
+                       & PartKind = FieldKind(PartKind)
+                       & Type
+                     )
+                 )
+             )
+
+FieldKind = PartKind
+OwnPlace = Bay
+
+PartKind -> FieldKind
+  FieldKind = "" when PartKind = ""
+  FieldKind = "yes" when PartKind != ""
+
+RevealedVars = ScopeVars

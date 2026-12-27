@@ -1,0 +1,30 @@
+Bay from solved
+Joint & Mark & Row & Texts from written
+
+Bay & InnerMask & OuterMask & Texts -> SharedParts
+  KeptBay = SignBay(Bay = SpoiltBay & Text = OuterMask & WantedCode = 49)
+  SharedParts = SharedParts(
+    Bay = KeptBay
+    & InnerMask
+    & OuterMask
+    & Texts = (Texts
+         then Substring(Text = InnerMask & From = Bay & To = SpoiltBay - 1)
+         then Substring(Text = OuterMask & From = SpoiltBay & To = KeptBay - 1))
+  )
+    when SpoiltBay <= Length(Text = InnerMask)
+  SharedParts = Texts then Substring(Text = InnerMask & From = Bay & To = Length(Text = InnerMask))
+    when SpoiltBay > Length(Text = InnerMask)
+  SpoiltBay = SpoiltBay(Bay & InnerMask & OuterMask)
+
+InnerMask & OuterMask -> SharedMask
+  SharedMask = InnerMask when IsWithin(InnerMask & OuterMask) = True
+  SharedMask = Joint(Mark = "" & Texts = SharedParts(Bay = 1 & InnerMask & OuterMask & Texts = List(Text)()))
+    when IsWithin(InnerMask & OuterMask) = False
+      & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask) = False
+  SharedMask = OuterMask
+    when IsWithin(InnerMask & OuterMask) = False
+      & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask) = True
+
+KeptBay = Bay
+SharedMask = RowMask
+SharedParts = Texts

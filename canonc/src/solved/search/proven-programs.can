@@ -1,0 +1,42 @@
+IsCertified from solved.proof
+
+CertifiedPrograms = FoundPrograms
+
+FoundPrograms & NestingSpot & RawGroups & SearchAsk -> PickedPrograms
+  CertifiedPrograms = Filtered(
+    FoundPrograms
+    & Test = (FoundProgram -> Bool
+        = (IsCertified(
+             FoundProgram
+             & SearchOp = SelfOp(SearchAsk)
+             & SolvedOps(SearchAsk)
+             & TypeFacts(SearchAsk)
+           ) = True)
+      )
+  )
+  PickedPrograms = CertifiedPrograms when Length(FoundPrograms = CertifiedPrograms) != 0
+  PickedPrograms = ProvenPrograms(NestingSpot = NestingSpot + 1 & RawGroups & SearchAsk)
+    when Length(FoundPrograms = CertifiedPrograms) = 0
+
+NestingSpot = Int
+
+NestingSpot & RawGroups & SearchAsk -> ProvenPrograms
+  ProvenPrograms = List() when NestingSpot > 4
+  ProvenPrograms = PickedPrograms(
+    FoundPrograms = TriedPrograms(NestingSpot & RawGroups & SearchAsk)
+    & NestingSpot
+    & RawGroups
+    & SearchAsk
+  )
+    when NestingSpot <= 4
+
+NestingSpot & RawGroups & SearchAsk -> TriedPrograms
+  TriedPrograms = CloserPrograms(RawGroups & SearchAsk) when NestingSpot = 2
+  TriedPrograms = List() when NestingSpot < 1
+  TriedPrograms = SoughtPrograms(Nesting = 1 & RawGroups & SearchAsk) when NestingSpot = 1
+  TriedPrograms = SoughtPrograms(Nesting = NestingSpot - 1 & RawGroups & SearchAsk)
+    when NestingSpot > 2
+
+PickedPrograms = FoundPrograms
+ProvenPrograms = FoundPrograms
+TriedPrograms = FoundPrograms

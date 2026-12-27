@@ -1,0 +1,27 @@
+Bay from solved
+Genre from solved.orchard
+
+Clearance = Int
+
+Clearance & FarPlace & Genre & NearPlace -> Sounding
+  Sounding = Sounding(FarPlace & Genre & Clearance & NearPlace & SearchTerms = List())
+
+FarPlace = Bay
+
+Genre -> ProbeTags
+  ProbeTags = List("Equal") then "Greater" then "Less" when Genre = "order"
+  ProbeTags = List("False") then "True" when Genre != "order"
+
+NearPlace = Bay
+ProbeTags = List(Text)
+
+SearchTerm -> Sounding
+  Sounding = Sounding(
+    FarPlace = 0
+    & Genre = "bind"
+    & Clearance = 0
+    & NearPlace = 0
+    & SearchTerms = List(SearchTerm)
+  )
+
+Sounding = Clearance & FarPlace & Genre & NearPlace & SearchTerms

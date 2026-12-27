@@ -1,0 +1,7 @@
+Bay from solved
+Expr & Type from canonc
+
+OwnerSpot = Bay
+PartKind = Text
+ScopeVar = Expr & OwnerSpot & PartKind & Type
+ScopeVars = List(ScopeVar)

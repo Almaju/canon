@@ -1,0 +1,18 @@
+Bay from solved
+
+Bay & InnerMask & OuterMask -> SpoiltBay
+  SpoiltBay = Bay
+    when Bay > Length(Text = InnerMask)
+      | (SignCode(Bay & Text = InnerMask) = 49 & SignCode(Bay & Text = OuterMask) != 49)
+  SpoiltBay = SpoiltBay(Bay = Bay + 1 & InnerMask & OuterMask)
+    when Bay <= Length(Text = InnerMask)
+      & (SignCode(Bay & Text = InnerMask) != 49 | SignCode(Bay & Text = OuterMask) = 49)
+
+InnerMask = RowMask
+
+InnerMask & OuterMask -> IsWithin
+  IsWithin = (SpoiltBay(Bay = 1 & InnerMask & OuterMask) > Length(Text = InnerMask))
+
+IsWithin = Bool
+OuterMask = RowMask
+SpoiltBay = Bay

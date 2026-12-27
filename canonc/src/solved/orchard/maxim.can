@@ -1,0 +1,48 @@
+Bay from solved
+Joint & Mark & Texts from written
+Number from canonc
+Title from kinds
+
+Fallow = Appraisal
+Germ = Text
+Growth = Stairs & Title
+Growths = List(Growth)
+
+Growths -> Germ
+  Germ = Joint(
+    Mark = ","
+    & Texts = List(
+        Growths
+        & (Growth -> Text
+            = "{Title(Growth)} {
+                Joint(
+                  Mark = " "
+                  & Texts = List(
+                      Stairs(Growth)
+                      & (Stair -> Text = "{IsPiled(Stair)}{Bay(Stair)}{Number(Stair)}")
+                    )
+                )
+              }"
+          )
+      )
+  )
+
+IsPiled = Bool
+Maxim = Appraisal & Bay & Fallow & Genre & Growths
+
+Maxim -> Germ
+  Germ = "{Genre(Maxim)}|{Bay(Maxim)}|{Genre(Appraisal(Maxim))}|{
+    Joint(Mark = "," & Texts = Wreath(Appraisal(Maxim)))
+  }|{Germ(Growths(Maxim))}"
+
+Stair = Bay & IsPiled & Number
+Stairs = List(Stair)
+
+Text -> Maxim
+  Maxim = Maxim(
+    Appraisal = Appraisal(Genre = "" & Wreath = List())
+    & Bay = 0
+    & Fallow = Appraisal(Genre = "" & Wreath = List())
+    & Genre = Text
+    & Growths = List()
+  )

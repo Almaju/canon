@@ -1,0 +1,22 @@
+LiftLine from solved.search
+
+Cosmos & Figment & Figments & LiftLine -> LiftedVisions
+  LiftedVisions = Folded(
+    LiftBands(Cosmos & Figments & LiftLine)
+    & LiftedVisions = List(Vision)()
+    & (LiftBand & LiftedVisions -> LiftedVisions
+        = LiftedVisions
+            then List(
+                   StillCosmoses(
+                     Cosmoses = SuchCosmoses(
+                       Cosmos(LiftBand)
+                       & LinearSize = FloorSize(LiftBand & LinearSize(Figment))
+                     )
+                     & LinearSize = RoofSize(LiftBand & LinearSize(Figment))
+                   )
+                   & (Cosmos -> Vision = Vision(Cosmos & Figment))
+                 )
+      )
+  )
+
+LiftedVisions = Visions

@@ -1,0 +1,5 @@
+SwappedWord(BlockCode = 40 & ItemSpan = 2 & SymbolWord = "!(!+" & WithWord = "#.!1") = "#.!1!+"
+SwappedWord(BlockCode = 40 & ItemSpan = 2 & SymbolWord = "!)!+" & WithWord = "!.!1") = "!/!1!+"
+SwappedWord(BlockCode = 40 & ItemSpan = 2 & SymbolWord = "!)!+" & WithWord = "#.!1") = "!1!+"
+SwappedWord(BlockCode = 40 & ItemSpan = 2 & SymbolWord = "#)!)" & WithWord = "!.!1") = "!.!1"
+SwappedWord(BlockCode = 40 & ItemSpan = 2 & SymbolWord = "*&!+" & WithWord = "!.!1") = "3&!+"

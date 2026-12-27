@@ -1,0 +1,54 @@
+Bay & Bays & Foremost & Lead from solved
+FieldTypes & GivenTypes & TypeFacts & VariantSlots from solved.orchard
+Stem & Type & Types from canonc
+Title from kinds
+
+AskedPlace = Bay
+
+AskedPlace & Title & TypeFacts -> CutShape
+  CutShape = CutShape(
+    AskedPlace
+    & Bays = Filtered(
+        Bays(Bay = Length(ViewTypes))
+        & Test = (Bay -> Bool = Stem(Named(Type = Lead(Types = Skipped(ViewTypes & Bay - 1)))) != "")
+      )
+    & FieldSpots = List(
+        ShownFields(Title & TypeFacts)
+        & (Type -> FieldSpot = FieldSpot(Type & TypeFacts & Types = ViewTypes))
+      )
+    & SizeRule = StepRule(Title & TypeFacts & Types = GivenTypes(Title & TypeFacts))
+    & Types = ViewTypes
+  )
+  ViewTypes = VariantSlots(Title & TypeFacts)
+
+AtomPlace = Bay
+CutShape = AskedPlace & Bays & FieldSpots & SizeRule & Types
+EntryPlace = Bay
+EntrySlot = Bay
+FieldSpot = AtomPlace & Bay
+FieldSpots = List(FieldSpot)
+ShownFields = Types
+
+Title & TypeFacts -> ShownFields
+  ShownFields = FieldTypes(Lexicon(TypeFacts) & Title)
+    when Length(VariantSlots(Title & TypeFacts)) != 0
+  ShownFields = List() when Length(VariantSlots(Title & TypeFacts)) = 0
+
+Type & TypeFacts & Types -> FieldSpot
+  EntryPlace = TypeSpot(Type & Types = EntryTypes(TypeFacts))
+  FieldSpot = FieldSpot(Bay = 0 & AtomPlace = 0)
+    when TypeSpot(Type & Types) = 0 & Text(Stem(Named(Type))) = MeasureName(TypeFacts)
+  FieldSpot = FieldSpot(Bay = EntrySlot(Types) & AtomPlace = EntryPlace)
+    when TypeSpot(Type & Types) = 0 & Text(Stem(Named(Type))) != MeasureName(TypeFacts)
+  FieldSpot = FieldSpot(Bay = TypeSpot(Type & Types) & AtomPlace = 0)
+    when TypeSpot(Type & Types) != 0
+
+Types -> EntrySlot
+  EntrySlot = Foremost(
+    Bays = Filtered(
+      Bays(Bay = Length(Types))
+      & Test = (Bay -> Bool = Stem(Named(Type = Lead(Types = Skipped(Types & Bay - 1)))) = "")
+    )
+  )
+
+ViewTypes = Types
