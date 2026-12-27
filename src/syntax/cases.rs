@@ -573,6 +573,7 @@ impl Elaborator<'_> {
         };
         let (value, from) = match made {
             Some(value) => (value, named(name)),
+            None if is_declared => self.valued(right, &named(name), st)?,
             None => self.value(right, st)?,
         };
         let is_known = from != Ty::Unknown && from.head().is_none_or(|of| !is_any(of));

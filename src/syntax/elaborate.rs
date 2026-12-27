@@ -793,6 +793,8 @@ impl<'a> Elaborator<'a> {
                 self.coerce(value, &answers[0], want, span)
             }
             (None, None) => {
+                let (value, from) = self.items_as(value, from, want, span);
+                let from = &from;
                 let fit = self.env.fit(from, want, &mut Default::default());
                 if let (Some((_, Fit::Called)), Some(name)) = (fit, want.head()) {
                     self.ask(&value, Some(from), name, span);
@@ -930,6 +932,8 @@ impl<'a> Elaborator<'a> {
 
     /// A case as the choice it is one of: `Circle(2)` where a `Shape` goes.
     fn chosen(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
+        let (value, from) = self.items_as(value, from, want, span);
+        let from = &from;
         // A name of the thing asked for: the thing it names.
         let is_named = from != want && self.env.chain(from).contains(want);
         if let (Ty::And(_), Some(name), true) = (self.env.root(want), want.head(), is_named) {
@@ -1075,6 +1079,26 @@ impl<'a> Elaborator<'a> {
     /// Whether `value` is a text that a law writes.
     fn is_written(&self, value: &Expr) -> bool {
         self.in_law.get() && matches!(value, Expr::StringLit { .. } | Expr::FormatLit { .. })
+    }
+
+    /// A list of a case, given for a list of the choice: each is the choice.
+    fn items_as(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> (Expr, Ty) {
+        let is_one = |is: &Ty, asked: &Ty| {
+            is.head().is_some() && is != asked && self.is_a(is, asked) && self.is_case(is, asked)
+        };
+        match (self.env.item(from), self.env.item(want)) {
+            (Some(is), Some(asked)) if is_one(&is, &asked) => {
+                let one = var(&core::name(is.head().unwrap_or_default()), span);
+                let lambda = Expr::Lambda {
+                    params: params(vec![self.core_ty(&is, span)], span),
+                    return_ty: self.core_ty(&asked, span),
+                    body: block(vec![self.coerce(one, &is, &asked, span)], span),
+                    span,
+                };
+                (pipe(value, "List", vec![lambda], span), list(asked))
+            }
+            _ => (value, from.clone()),
+        }
     }
 
     /// Whether a `from` is a `to` as it stands.
