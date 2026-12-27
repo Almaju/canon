@@ -1,4 +1,5 @@
 Items from canonc
+Lore from interfaces
 
 Ailments = Faults
 
@@ -51,7 +52,7 @@ Imported = Items
 Lexicon = List(Text)
 Operations = List(Text)
 Own = Items
-Program = Capabilities & Imported & Lexicon & Operations & Own & Shelf
+Program = Capabilities & Imported & Lexicon & Lore & Moorings & Operations & Own & Shelf
 
 Program -> Every
   Every = Imported(Program) then Own(Program)

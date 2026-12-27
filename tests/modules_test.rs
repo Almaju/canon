@@ -558,3 +558,24 @@ Told = Text
     let stderr = String::from_utf8_lossy(&ran.stderr);
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "3 2\n", "{stderr}");
 }
+
+#[test]
+fn a_type_named_only_by_an_empty_map_is_imported() {
+    let root = package(
+        "empty_map",
+        &[
+            ("depot/shape.can", "Shape = Int\n"),
+            (
+                "depot/lore.can",
+                "Lore = Map(Text & Shape)\n\nLore -> Told\n  Told = \"{Length(Keys(Map = Lore))}\"\n\nTold = Text\n",
+            ),
+            (
+                "main.can",
+                "Lore & Shape & Told from depot\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Lore = Map(Text & Shape)())\n",
+            ),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "0\n");
+}

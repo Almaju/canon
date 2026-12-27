@@ -1,0 +1,41 @@
+package demo:corners@1.0.0;
+
+/// Every kind of value a binding takes or gives, and those none does.
+interface corners {
+    resource door {
+        constructor(name: string);
+        latch: func(%text: string, depth: u8, height: f64) -> result<_, fault>;
+        open: async func(name: string, by: string, at: string) -> result<u32, fault>;
+        push: async func(name: string, strength: u64, wide: bool) -> bool;
+        lend: static func(to: borrow<door>) -> option<door>;
+    }
+    variant fault { closed, %order(u32), told(string), text }
+    enum tone { high, input, low }
+    flags marks { bold, thin }
+    record lone { only: list<string> }
+    record both { left: tone, right: option<string> }
+    record deep { inside: both, fault: option<fault>, seen: list<both> }
+    type name = string;
+    type twice = tuple<u64, u64>;
+    type mixed = tuple<string, u64, tone>;
+    type held = tuple<string, option<u8>>;
+    type rows = list<mixed>;
+    type fixed = list<u8, 4>;
+
+    alone: func() -> lone;
+    begun: func(both: list<both>, deep: list<deep>, tones: list<tone>) -> deep;
+    bytes: func(of: list<u8>) -> list<list<u8>>;
+    calls: async func(a: name, b: list<string>, c: string) -> twice;
+    drawn: func(letter: char) -> char;
+    floats: func(of: list<f32>, at: f64) -> f32;
+    given: func(rows: rows) -> rows;
+    kept: func(name: name, other: string) -> mixed;
+    marked: func(tone: tone) -> marks;
+    paired: func(at: u8, held: held) -> held;
+    poured: func() -> tuple<stream<u8>, future<result<_, fault>>>;
+    refused: func(code: s32) -> result<option<string>, tone>;
+    silent: func(flag: bool) -> result;
+    sized: func() -> fixed;
+    sometimes: func(maybe: list<option<u8>>) -> result<string>;
+    streamed: func(of: stream<u8>) -> future<string>;
+}

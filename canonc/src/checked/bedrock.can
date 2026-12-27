@@ -1,0 +1,93 @@
+Arrow & Exponent & Factors & Item & Plain & Signature & Type & Typedef & Types & Variants from canonc
+
+Bedrock = Type
+Bottom = Text
+Bulk = Int
+
+Depth & Registry & Title -> Bottom
+  Bottom = Bottom(Depth = Depth + 1 & Registry & Title = Title(Type))
+    when First(Renames(Registry & Title)) = Type & Length(Types(Type)) = 0 & Depth < 20
+  Bottom = Title
+    when First(Renames(Registry & Title)) = Type & (Length(Types(Type)) != 0 | Depth >= 20)
+  Bottom = Title when First(Renames(Registry & Title)) = Nothing
+
+Hoard = Int
+Holders = List(Text)
+
+Holders & Registry & Title -> Bulk
+  Bulk = 0 when Title = ("Never" | "Unit")
+  Bulk = 1 when Title = ("Bool" | "Float" | "Int")
+  Bulk = 2 when Title = ("Html" | "Json" | "List" | "String")
+  Bulk = Hoard(Holders & Registry & Title)
+    when Title
+      = (Text
+            without ("Bool"
+                       | "Float"
+                       | "Html"
+                       | "Int"
+                       | "Json"
+                       | "List"
+                       | "Never"
+                       | "String"
+                       | "Unit"))
+
+Holders & Registry & Title -> Hoard
+  Hoard = 1
+    when Contains(Contained = Text(Title) & Holders) = True
+      | Length(Renames(Registry & Title) then Holdings(Registry & Title)) = 0
+  Hoard = Folded(
+    (Renames(Registry & Title) then Holdings(Registry & Title))
+    & Hoard = 0
+    & (Hoard & Type -> Hoard
+        = Hoard + Tonnage(Holders = (Holders then Text(Title)) & Registry & Type)
+      )
+  )
+    when Contains(Contained = Text(Title) & Holders) = False
+      & Length(Renames(Registry & Title) then Holdings(Registry & Title)) != 0
+
+Holders & Registry & Type -> Tonnage
+  Tonnage = 1 when Exponent(Type) != 1
+  Tonnage = Bulk(Holders & Registry & Title(Type)) when Exponent(Type) = 1
+
+Holdings = Types
+
+Registry & Title -> Bottom
+  Bottom = Bottom(Depth = 0 & Registry & Title)
+
+Registry & Title -> Holdings
+  Holdings = Factors
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) >= 2
+  Holdings = List(Type)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) < 2
+  Holdings = List(Type)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Variants
+  Holdings = List(Type)()
+    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+  Holdings = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+Registry & Title -> Renames
+  Renames = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  Renames = Lone(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item
+
+Registry & Type -> Bedrock
+  Bedrock = Folded(
+    Renames(Registry & Title = Bottom(Registry & Title(Type)))
+    & Bedrock = Plain(Bottom(Registry & Title(Type)))
+    & (Bedrock & Type -> Bedrock
+        Bedrock = Bedrock when Length(Types(Type)) = 0
+        Bedrock = Type when Length(Types(Type)) != 0
+      )
+  )
+    when Exponent(Type) = 1 & Length(Types(Type)) = 0
+  Bedrock = Type when Exponent(Type) != 1 | Length(Types(Type)) != 0
+
+Renames = Types
+Tonnage = Int

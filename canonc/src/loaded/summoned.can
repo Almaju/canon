@@ -1,4 +1,4 @@
-Arrow & Bound & Call & Capital & Datum & Decimal & Expr & Factors & Field & Item & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word from canonc
+Arrow & Bound & Call & Capital & Datum & Decimal & Expr & Factors & Field & Item & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Quoted & Signature & Step & Template & Type & Typedef & Types & Variants & Word from canonc
 Denoting & Excerpts & Making & Vocables from derived
 Title from kinds
 
@@ -23,7 +23,7 @@ Expr -> Invoked
     when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Step
   Invoked = List() when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
   Invoked = List() when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Arrow | Call))
-  Invoked = List(Stem(Named(Type(Call)))) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+  Invoked = Vocables(Types = List(Type(Call))) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
 
 Expr -> Receiving
   Receiving = List()
@@ -87,9 +87,9 @@ Receiving = List(Title)
 
 Step -> Invoked
   Invoked = "Byte" then Making(Step) when Step = Call & Making(Step) = "ByteAt"
+  Invoked = Denoting(Step) when Step = Call & Making(Step) != "ByteAt"
   Invoked = Denoting(Step) when Step = Match
   Invoked = List() when Step = (Field | Method | Try)
-  Invoked = List(Making(Step)) when Step = Call & Making(Step) != "ByteAt"
 
 Summoned = List(Title)
 Unlettered = List(Title)

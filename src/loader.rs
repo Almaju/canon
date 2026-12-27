@@ -1649,8 +1649,16 @@ fn collect_ty_refs(ty: &TypeExpr, skip: &HashSet<&str>, out: &mut Refs) {
 /// loads.
 fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
     match expr {
-        Expr::Constructor { name, args, .. } => {
+        Expr::Constructor {
+            name,
+            type_args,
+            args,
+            ..
+        } => {
             add_ref(&name.name, name.span, skip, out);
+            for g in type_args {
+                collect_ty_refs(g, skip, out);
+            }
             for a in args {
                 collect_expr_refs(a, skip, out);
             }
@@ -1658,10 +1666,14 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
         Expr::MethodCall {
             receiver,
             method,
+            type_args,
             args,
             ..
         } => {
             add_ref(&method.name, method.span, skip, out);
+            for g in type_args {
+                collect_ty_refs(g, skip, out);
+            }
             // `ByteAt` answers `Option<Byte>`: the chain after it names
             // `Byte` without spelling it.
             if method.name == "ByteAt" {

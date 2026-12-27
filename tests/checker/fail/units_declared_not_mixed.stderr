@@ -1,0 +1,1 @@
+error[tests/checker/fail/units_declared_not_mixed.can:4:34]: `10 €` is counted in `€` and `5 $` is counted in `$`: `+` takes two of one kind
