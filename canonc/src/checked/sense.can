@@ -271,6 +271,7 @@ Makings -> Answers
 
 Minted = Guesses
 Multiple = Types
+Multiples = Types
 
 Operand & Registry -> Sense
   Sense = "Float" when Operand = Decimal
@@ -301,19 +302,20 @@ Registry & Title -> IsPlain
   IsPlain = (Arity = 0) when Arity(Registry & Title) = Arity
   IsPlain = False when Arity(Registry & Title) = Nothing
 
-Registry & Title -> Repeating
-  Repeating = Repeating(
-    Folded(
-      Lineage(Registry & Title)
-      & Types = List(Type)()
-      & (Text & Types -> Types
-          Types = Types then Multiple(Item)
-            when Value(Key = Text & Map = Declarations(Registry)) = Item
-          Types = Types when Value(Key = Text & Map = Declarations(Registry)) = Nothing
-        )
-    )
-    & Title
+Registry & Title -> Multiples
+  Multiples = Folded(
+    Lineage(Registry & Title)
+    & Multiples = List(Type)()
+    & (Multiples & Text -> Multiples
+        Multiples = Multiples then Multiple(Item)
+          when Value(Key = Text & Map = Declarations(Registry)) = Item
+        Multiples = Multiples when Value(Key = Text & Map = Declarations(Registry)) = Nothing
+      )
   )
+
+Registry & Title -> Repeating
+  Repeating = Title when First(Multiples(Registry & Title)) = Nothing
+  Repeating = Title(Type) when First(Multiples(Registry & Title)) = Type
 
 Repeating = Text
 Said = List(Text)
@@ -321,7 +323,3 @@ Sense = Text
 Shapes = Makings
 Sounded = Heard
 Starts = List(Text)
-
-Title & Types -> Repeating
-  Repeating = Title when First(Types) = Nothing
-  Repeating = Title(Type) when First(Types) = Type

@@ -1,0 +1,88 @@
+Call & Expr & Field & Match & Method & Step & Type & Types from canonc
+
+Count & Index & Title -> Miscounted
+  Miscounted = List("there is no `{Title} {Index}`: the header has {Count}")
+    when Index < 1 | Index > Count
+  Miscounted = List(Text)() when Index >= 1 & Index <= Count
+
+Expr & Index & Registry & Scope -> Recounted
+  Recounted = Miscounted(Count(Scope & Title = Heard) & Index & Title = Heard)
+    when Heard(Expr) = Heard & Count(Scope & Title = Heard) != 0
+  Recounted = Outnumbered(Index & Registry & Title = Sense(Expr & Registry))
+    when Heard(Expr) = Heard & Count(Scope & Title = Heard) = 0
+  Recounted = Outnumbered(Index & Registry & Title = Sense(Expr & Registry))
+    when Heard(Expr) = Nothing
+
+Expr & Registry & Scope -> Misread
+  Misread = List(Text)() when Latest(Expr) = Nothing
+  Misread = List(Text)() when Latest(Expr) = Step & Step = (Call | Match | Method | Try)
+  Misread = Recounted(Expr = Earlier(Expr) & Index(Field) & Registry & Scope)
+    when Latest(Expr) = Step & Step = Field & Index(Field) >= 0
+  Misread = Unfielded(
+    Field
+    & Registry
+    & Sense = Specific(Expr = Earlier(Expr) & Registry)
+    & Title = Sense(Expr = Earlier(Expr) & Registry)
+  )
+    when Latest(Expr) = Step & Step = Field & Index(Field) < 0
+
+Expr & Registry -> Specific
+  Specific = Heard
+    when Heard(Expr) = Heard
+      & IsFiled(Declarations(Registry) & Title = Heard) = True
+      & IsChosen(Choices(Registry) & Title = Heard) = True
+  Specific = Sense(Expr & Registry)
+    when Heard(Expr) = Heard
+      & (IsFiled(Declarations(Registry) & Title = Heard) = False
+           | IsChosen(Choices(Registry) & Title = Heard) = False)
+  Specific = Sense(Expr & Registry) when Heard(Expr) = Nothing
+
+Field & Registry & Sense & Title -> Unfielded
+  IsRead
+    = (Contains(Contained = Field & Titles(Types = Contents(Registry & Title = Sense))) = True
+         | Contains(Contained = Field & Skipped(Lineage(Registry & Title = Sense) & 1)) = True)
+  Unfielded = List("field access `.{Field}` on `{Sense}`: not a product field")
+    when Title != "<unknown>"
+      & Field != Sense
+      & IsRead = False
+      & IsGiven(Goal = Field & Registry & Title = Sense) = False
+      & Length(Contents(Registry & Title = Sense)) = 0
+  Unfielded = List("the value already is a `{Field}`: drop `.{Field}`")
+    when Title != "<unknown>" & Field = Sense
+  Unfielded = List("type `{Sense}` has no field `{Field}`")
+    when Title != "<unknown>"
+      & Field != Sense
+      & IsRead = False
+      & IsGiven(Goal = Field & Registry & Title = Sense) = False
+      & Length(Contents(Registry & Title = Sense)) != 0
+  Unfielded = List("type `{Sense}` has no field `{Field}`: `-> {Field}` constructs one")
+    when Title != "<unknown>"
+      & Field != Sense
+      & IsRead = False
+      & IsGiven(Goal = Field & Registry & Title = Sense) = True
+  Unfielded = List(Text)() when Title != "<unknown>" & Field != Sense & IsRead = True
+  Unfielded = List(Text)() when Title = "<unknown>"
+
+Goal & Registry & Title -> IsGiven
+  IsGiven
+    = (IsTold(Goal & Registry & Title) = True
+         | (Contains(Contained = Goal & ("First" then "Length" then "Stream")) = True
+              & Contains(Contained = Root(Registry & Title) & ("List" then "Stream" then "String"))
+                  = True))
+
+Index & Registry & Title -> Outnumbered
+  Outnumbered = List("a `{Title}` has {Exponent(Type)} `{Title(Type)}`, no {Index}")
+    when First(Multiples(Registry & Title)) = Type & (Index < 1 | Index > Exponent(Type))
+  Outnumbered = List("positional access `.{Index}` applies only to repetition parameters (`T^N` inputs)")
+    when First(Multiples(Registry & Title)) = Nothing
+  Outnumbered = List(Text)()
+    when First(Multiples(Registry & Title)) = Type & Index >= 1 & Index <= Exponent(Type)
+
+IsGiven = Bool
+IsRead = Bool
+Miscounted = Claims
+Misread = Claims
+Outnumbered = Claims
+Recounted = Claims
+Specific = Text
+Unfielded = Claims

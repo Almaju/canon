@@ -1,0 +1,263 @@
+Arm & Arms & Call & Field & Match & Method & Number & Pattern & Quoted & Step & Type & Variant from canonc
+
+Arms & Built & Place & Registry & Title -> Unmatched
+  Casts = Casts(Arms & Place)
+  Unmatched
+    = Blamed(
+          IsBad = (Title != "<unknown>"
+             & Root(Registry & Title) != "Int"
+             & Root(Registry & Title) != "String")
+          & Message = "literal dispatch requires a `String` or `Int` scrutinee: `{Title}` is neither"
+          & Place
+        )
+        then Blamed(
+               IsBad = (Length(Sites(Casts)) = 0)
+               & Message = "literal dispatch must end with a catch-all arm `({Hoped(Title)})`: literal arms can never be exhaustive"
+               & Place
+             )
+        then Folded(
+               Casts
+               & Unmatched = List(Fault)()
+               & (Cast & Unmatched -> Unmatched = Unmatched then Refuted(Cast & Registry & Title))
+             )
+    when Manner(Arms & Registry & Title) = "literal"
+  Unmatched = Folded(
+    Sites(Casts)
+    & Unmatched = List(Fault)()
+    & (Site & Unmatched -> Unmatched
+        = Unmatched
+            then Blamed(
+                   IsBad = IsApart(Registry & Site & Title)
+                   & Message = "this is a `{Title}`, and a `{Title(Type(Site))}` is asked for here"
+                   & Place(Site)
+                 )
+      )
+  )
+    when Manner(Arms & Registry & Title) = "binding"
+  Unmatched = Unmatched(Built & Choosing(Registry & Title) & Place & Registry & Sites(Casts) & Title)
+    when Manner(Arms & Registry & Title) = (Text without ("binding" | "literal"))
+
+Arms & Place -> Casts
+  Casts = Folded(
+    Arms
+    & Casts = List(Cast)()
+    & (Arm & Casts -> Casts = Casts then Cast(Arm & Place = "{Place}.{Length(Casts) + 1}"))
+  )
+
+Base = Text
+
+Built & Choosing & Place & Registry & Sites & Title -> Unmatched
+  Unmatched
+    = Blamed(
+          IsBad = (Length(Sites) = 0)
+          & Message = "dispatch expression must have at least one arm"
+          & Place
+        )
+        then Folded(
+               Sites
+               & Unmatched = List(Fault)()
+               & (Site & Unmatched -> Unmatched
+                   = Unmatched then Foreign(Choosing & Registry & Site & Title)
+                 )
+             )
+        then Shapeless(Built & Choosing & Registry & Sites)
+    when Title != "<unknown>"
+  Unmatched = List(Fault)() when Title = "<unknown>"
+
+Built & Choosing & Registry & Sites -> Shapeless
+  Members = Members(Registry & Title = Text)
+  Outsiders = Filtered(
+    Sites
+    & Test = (Site -> Bool = Contains(Contained = Title(Type(Site)) & Members) = False)
+  )
+  Shapeless = Disordered(Sites) then Uncovered(Members & Sites & Title = Text)
+    when First(Choosing) = Text & Length(Outsiders) = 0 & (Length(Sites) != 1 | Lead(Sites) != Built)
+  Shapeless = List(Fault)()
+    when First(Choosing) = Text & (Length(Outsiders) != 0 | (Length(Sites) = 1 & Lead(Sites) = Built))
+  Shapeless = List(Fault)() when First(Choosing) = Nothing
+
+Cast = Arm & Place
+
+Cast & Registry & Title -> Refuted
+  Base = Root(Registry & Title)
+  Refuted = Folded(
+    Patterns(Arm(Cast))
+    & Refuted = List(Fault)()
+    & (Pattern & Refuted -> Refuted
+        Refuted
+          = Refuted
+              then Blamed(
+                     IsBad = (Base = "Int")
+                     & Message = "a number is compared with a text"
+                     & Place(Cast)
+                   )
+          when Pattern = Quoted
+        Refuted
+          = Refuted
+              then Blamed(
+                     IsBad = (Base = "String")
+                     & Message = "a text is compared with a number"
+                     & Place(Cast)
+                   )
+          when Pattern = Number
+        Refuted
+          = Refuted
+              then Blamed(
+                     IsBad = IsApart(Registry & Site = Site(Place = "" & Type(Variant)) & Title)
+                     & Message = "catch-all arm `({Title(Type(Variant))})` does not match the scrutinee type `{Title}`"
+                     & Place = "{Place(Cast)}.0"
+                   )
+          when Pattern = Variant
+      )
+  )
+
+Casts = List(Cast)
+
+Casts -> Sites
+  Sites = Folded(
+    Casts
+    & Sites = List(Site)()
+    & (Cast & Sites -> Sites
+        = Sites
+            then List(Awaited(Arm(Cast)) & (Type -> Site = Site(Place = "{Place(Cast)}.0" & Type)))
+      )
+  )
+
+Casts -> Spelt
+  Spelt = Folded(
+    Casts
+    & Spelt = Sites(Casts)
+    & (Cast & Spelt -> Spelt
+        Spelt = Spelt then Site(Place = "{Place(Cast)}.1" & Type) when Returned(Arm(Cast)) = Type
+        Spelt = Spelt when Returned(Arm(Cast)) = Nothing
+      )
+  )
+
+Casts -> Unspelt
+  Unspelt = List(
+    Taken(Filtered(Casts & Test = (Cast -> Bool = Returned(Arm(Cast)) = Nothing)) & 1)
+    & (Cast -> Fault
+        = Fault(
+            Message = "a dispatch outside return position spells its arm types (`* Pattern => Type {{ … }}`): there is no context type to elide into"
+            & Place(Cast)
+          )
+      )
+  )
+
+Choosing & Registry & Site & Title -> Foreign
+  Foreign = Blamed(
+    IsBad = (Contains(Contained = Title(Type(Site)) & Members(Registry & Title = Text)) = False)
+    & Message = "`{Title(Type(Site))}` is not a case of `{Text}`"
+    & Place(Site)
+  )
+    when First(Choosing) = Text
+  Foreign = Blamed(
+    IsBad = (Root(Registry & Title) = "Unit"
+       | Length(Contents(Registry & Title = Root(Registry & Title))) != 0)
+    & Message = "a `{Title}` has no cases"
+    & Place(Site)
+  )
+    when First(Choosing) = Nothing & IsScalar(Title = Root(Registry & Title)) = False
+  Foreign = List(
+    Fault(Message = "a `{Title}` is a `{Root(Registry & Title)}`: it has no cases" & Place(Site))
+  )
+    when First(Choosing) = Nothing & IsScalar(Title = Root(Registry & Title)) = True
+
+Disordered = Faults
+Foreign = Faults
+Hoped = Text
+IsApart = Bool
+IsScalar = Bool
+Lead = Text
+
+Members & Sites & Title -> Uncovered
+  Missing = Filtered(
+    Members
+    & Test = (Text -> Bool
+        = (Length(Filtered(Sites & Test = (Site -> Bool = Title(Type(Site)) = Text))) = 0)
+      )
+  )
+  Uncovered = Blamed(
+    IsBad = (Length(Missing) != 0)
+    & Message = "non-exhaustive dispatch on `{Title}`: every variant must be handled (there is no wildcard arm) — missing `{
+        Linked(Mark = "`, `" & Texts = Sorted(Missing))
+      }`"
+    & Place(Site)
+  )
+    when First(Sites) = Site
+  Uncovered = List(Fault)() when First(Sites) = Nothing
+
+Missing = List(Text)
+Outsiders = Sites
+Refuted = Faults
+
+Registry & Site & Title -> IsApart
+  IsApart
+    = (Title != "<unknown>"
+         & Title(Type(Site)) != Title
+         & Root(Registry & Title(Type(Site))) != Root(Registry & Title))
+
+Registry & Spot -> Unmatched
+  Unmatched
+    = Unspelt(Casts(Arms = Match & Place = Stepped(Spot)))
+        then Strangers(
+               Letters = List(Text)()
+               & Registry
+               & Sites = Spelt(Casts(Arms = Match & Place = Stepped(Spot)))
+             )
+        then Unmatched(
+               Arms = Match
+               & Built(Expr = Earlier(Expr(Spot)))
+               & Place = Stepped(Spot)
+               & Registry
+               & Title = Sense(Expr = Earlier(Expr(Spot)) & Registry)
+             )
+    when Latest(Expr(Spot)) = Step & Step = Match
+  Unmatched = List(Fault)() when Latest(Expr(Spot)) = Nothing
+  Unmatched = List(Fault)() when Latest(Expr(Spot)) = Step & Step = (Call | Field | Method | Try)
+
+Shapeless = Faults
+Simple = Text
+
+Sites -> Disordered
+  Disordered
+    = Blamed(
+          IsBad = (Simple(Title = Lead(Sites)) > Simple(Title(Type(Site))))
+          & Message = "dispatch arms must follow the union's variant order: `{Title(Type(Site))}` before `{
+              Lead(Sites)
+            }`"
+          & Place(Site)
+        )
+        then Blamed(
+               IsBad = (Lead(Sites) = Title(Type(Site)))
+               & Message = "duplicate dispatch arm `{Title(Type(Site))}`"
+               & Place(Site)
+             )
+        then Disordered(Sites = Skipped(Sites & 1))
+    when At(Sites & 2) = Site
+  Disordered = List(Fault)() when At(Sites & 2) = Nothing
+
+Sites -> Lead
+  Lead = "" when First(Sites) = Nothing
+  Lead = Title(Type(Site)) when First(Sites) = Site
+
+Spelt = Sites
+
+Title -> Hoped
+  Hoped = "String" when Title = "<unknown>"
+  Hoped = Title when Title != "<unknown>"
+
+Title -> IsScalar
+  IsScalar = False when Title = (Text without ("Bool" | "Float" | "Int" | "String"))
+  IsScalar = True when Title = ("Bool" | "Float" | "Int" | "String")
+
+Title -> Simple
+  Simple = ""
+    when At(Split(Separator = "." & Text = Title) & Length(Split(Separator = "." & Text = Title)))
+      = Nothing
+  Simple = Text
+    when At(Split(Separator = "." & Text = Title) & Length(Split(Separator = "." & Text = Title))) = Text
+
+Uncovered = Faults
+Unmatched = Faults
+Unspelt = Faults

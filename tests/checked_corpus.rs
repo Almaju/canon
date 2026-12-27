@@ -58,11 +58,42 @@ const ELSEWHERE: &[&str] = &[
 
 /// What `checked` says of a body so far.
 const IN_BODIES: &[&str] = &[
+    " is asked for here",
+    " is not said: the header has",
+    ", and the passage gives a",
+    ", no ",
+    "a dispatch outside return position",
+    "a number is compared with a text",
+    "a passage written here is given",
+    "a text is compared with a number",
+    "already is a",
+    "applies only to repetition parameters",
+    "carries no payload",
+    "does not match the scrutinee",
+    "duplicate dispatch arm",
+    "of the list, not a `",
+    "has no cases",
+    "has no field",
+    "has no prefix form",
+    "is a type here, not a value",
+    "is a variant of",
+    "is not a call form",
+    "is not a case of",
+    "is not known here",
+    "is of no other type",
+    "is touched here",
     "is written in JSON",
     "is written in a text",
-    ", and the passage gives a",
-    "is asked for here, and this is",
-    "is asked for here, and `",
+    "it has no cases",
+    "literal dispatch",
+    "non-exhaustive dispatch",
+    "not a product field",
+    "repetition inputs",
+    "between its parentheses",
+    "there is no `",
+    "unknown name",
+    "variant order",
+    "what this `",
 ];
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type
@@ -503,7 +534,9 @@ impl Program {
         let errors = check_with_entry(&module, self.start).into_iter();
         let errors = errors.filter_map(|e| {
             let place = places.0.get(&e.span().piece).cloned().unwrap_or_default();
-            let hint = e.message().find(" — ").unwrap_or(e.message().len());
+            let hints = [" — did you mean", " — the package"];
+            let hint = hints.iter().find_map(|hint| e.message().find(hint));
+            let hint = hint.unwrap_or(e.message().len());
             let is_told = !ELSEWHERE.iter().any(|m| e.message().contains(m))
                 && (!is_in_a_body(&module, &place)
                     || IN_BODIES.iter().any(|m| e.message().contains(m)));

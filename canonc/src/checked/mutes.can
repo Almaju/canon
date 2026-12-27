@@ -1,19 +1,9 @@
-Arrow & Call & Datum & Decimal & Markup & Number & Operand & Quoted & Template & Word from canonc
-
-Block & Registry -> Mutes
-  Mutes = Folded(
-    Strand(Block)
-    & Mutes = List(Fault)()
-    & (Mutes & Spot -> Mutes = Mutes then Mutes(Registry & Spot))
-  )
+Arrow & Call & Datum & Decimal & Markup & Number & Quoted & Template & Word from canonc
 
 Claims = List(Text)
 
 Claims & Spot -> Told
-  Told = List(
-    Claims
-    & (Text -> Fault = Fault(Message = Text & Place = "{Place(Spot)}.{Length(Steps(Expr(Spot)))}"))
-  )
+  Told = List(Claims & (Text -> Fault = Fault(Message = Text & Place = Stepped(Spot))))
 
 Goal & Registry & Title -> IsTold
   IsTold
@@ -29,33 +19,35 @@ Holes = List(Spot)
 IsTold = Bool
 Mutes = Faults
 
-Operand & Place -> Holes
+Registry & Scope & Spot -> Holes
   Holes = Folded(
-    Blocks(Operand & Place = "{Place}.0")
+    Blocks(Registry & Scope & Spot)
     & Holes = List(Spot)()
     & (Block & Holes -> Holes = Holes then Strand(Block))
   )
 
-Registry & Spot -> Mutes
+Registry & Scope & Spot -> Mutes
   Mutes = Folded(
-    Holes(Operand(Expr(Spot)) & Place(Spot))
+    Holes(Registry & Scope & Spot)
     & Mutes = List(Fault)()
     & (Mutes & Spot -> Mutes
         = Mutes
             then Told(Claims = Unwritten(Registry & Title = Sense(Expr(Spot) & Registry)) & Spot)
       )
   )
-    when Operand(Expr(Spot)) = Datum
+    when Length(Steps(Expr(Spot))) = 0 & Operand(Expr(Spot)) = Datum
   Mutes = Folded(
-    Holes(Operand(Expr(Spot)) & Place(Spot))
+    Holes(Registry & Scope & Spot)
     & Mutes = List(Fault)()
     & (Mutes & Spot -> Mutes
         = Mutes then Told(Claims = Unspoken(Registry & Title = Sense(Expr(Spot) & Registry)) & Spot)
       )
   )
-    when Operand(Expr(Spot)) = Template
+    when Length(Steps(Expr(Spot))) = 0 & Operand(Expr(Spot)) = Template
   Mutes = List(Fault)()
-    when Operand(Expr(Spot)) = (Arrow | Call | Decimal | Markup | Number | Quoted | Word)
+    when Length(Steps(Expr(Spot))) = 0
+      & Operand(Expr(Spot)) = (Arrow | Call | Decimal | Markup | Number | Quoted | Word)
+  Mutes = List(Fault)() when Length(Steps(Expr(Spot))) != 0
 
 Registry & Title -> Unspoken
   Unspoken = List("nothing says how a `{Title}` is written in a text: fold it into a `String`")

@@ -32,7 +32,15 @@ Choices & Title -> IsChosen
   IsChosen = False when Value(Key = Title & Map = Choices) = Nothing
   IsChosen = True when Value(Key = Title & Map = Choices) = Text
 
+Choosing = List(Text)
 Chosen = Choices
+
+Goal & Registry & Title -> IsAmong
+  IsAmong = Contains(Contained = Goal & Members(Registry & Title = Text))
+    when First(Choosing(Registry & Title)) = Text
+  IsAmong = False when First(Choosing(Registry & Title)) = Nothing
+
+IsAmong = Bool
 IsChosen = Bool
 Members = List(Text)
 Prelude = List(Text)
@@ -48,6 +56,15 @@ Program -> Choices
           )
       )
     & (Choices & Item -> Choices = Chosen(Choices & Item))
+  )
+
+Registry & Title -> Choosing
+  Choosing = Taken(
+    Filtered(
+      Lineage(Registry & Title)
+      & Test = (Text -> Bool = Length(Members(Registry & Title = Text)) != 0)
+    )
+    & 1
   )
 
 Registry & Title -> Members
