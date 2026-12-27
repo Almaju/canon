@@ -1,0 +1,50 @@
+Title from kinds
+
+Berth & Links & Lodging & Senses & Title -> Seat
+  Housed = Housed(IsBinding(Lodging) & Senses)
+  Native = Foremost(Homes = List(Lodging) & Senses)
+  Seat = Foremost(Homes = Housed(IsBinding = (IsBinding(Lodging) = False) & Senses) & Senses)
+    when Tied = 0 & Native = 0 & Length(Housed) = 0
+  Seat = Foremost(Homes = Housed(IsBinding(Lodging) & Senses) & Senses)
+    when Tied = 0 & Native = 0 & Length(Housed) != 0
+  Seat = Native when Tied = 0 & Native != 0
+  Seat = Tied when Tied != 0
+  Tied = 0 when Value(Key = "{Berth} {Title}" & Links) = Nothing
+  Tied = Foremost(Homes = Value & Senses) when Value(Key = "{Berth} {Title}" & Links) = Value
+
+Foremost = Int
+
+Homes & Sense -> Shared
+  Shared = Filtered(Homes & Test = (Lodging -> Bool = Contains(Contained = Lodging & Homes(Sense)) = True))
+
+Homes & Senses -> Foremost
+  Foremost = 0
+    when First(Senses) = Sense
+      & Length(Shared(Homes & Sense)) = 0
+      & Foremost(Homes & Senses = Skipped(Senses & 1)) = 0
+  Foremost = 0 when First(Senses) = Nothing
+  Foremost = 1 when First(Senses) = Sense & Length(Shared(Homes & Sense)) != 0
+  Foremost = Foremost(Homes & Senses = Skipped(Senses & 1)) + 1
+    when First(Senses) = Sense
+      & Length(Shared(Homes & Sense)) = 0
+      & Foremost(Homes & Senses = Skipped(Senses & 1)) != 0
+
+Housed = Homes
+
+IsBinding & Senses -> Housed
+  Housed = Folded(
+    Senses
+    & Housed = List(Lodging)()
+    & (Housed & Sense -> Housed
+        = Housed
+            then Filtered(
+                   Homes(Sense)
+                   & Test = (Lodging -> Bool = Origin(Lodging) = "canon" & IsBinding(Lodging) = IsBinding)
+                 )
+      )
+  )
+
+Native = Int
+Seat = Int
+Shared = Homes
+Tied = Int

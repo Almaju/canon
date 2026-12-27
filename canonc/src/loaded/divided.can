@@ -1,0 +1,138 @@
+Joint & Mark & Texts from written
+Title from kinds
+
+Apart = Homes
+Bearing = Text
+Bearings = List(Text)
+
+Coinages -> Sites
+  Sites = Folded(
+    Coinages
+    & Sites = Map(Text & Berth)()
+    & (Coinage & Sites -> Sites
+        Sites = Inserted(
+          Key = Text(Homed(Lodging(Volume(Coinage)) & Title(Coinage)))
+          & Map = Sites
+          & Value = Berth(Volume(Coinage))
+        )
+          when Contains(Key = Text(Homed(Lodging(Volume(Coinage)) & Title(Coinage))) & Sites) = False
+        Sites = Sites
+          when Contains(Key = Text(Homed(Lodging(Volume(Coinage)) & Title(Coinage))) & Sites) = True
+      )
+  )
+
+Disputed = Titles
+Divided = Lexicon
+Halved = Lexicon
+Halves = Lexicon
+Kept = Senses
+
+Lexicon & Links & Lodging & Sites & Title & Titles -> Bearing
+  Bearing = Joint(
+    Mark = " "
+    & Texts = List(
+        Titles
+        & (Sought -> Text
+            = "{
+                Int(
+                  Seat(
+                    Berth = Site
+                    & Links
+                    & Lodging
+                    & Senses = Meanings(Lexicon & Title = Sought)
+                    & Title = Sought
+                  )
+                )
+              }"
+          )
+      )
+  )
+  Site = "" when Value(Key = Text(Homed(Lodging & Title)) & Sites) = Nothing
+  Site = Value when Value(Key = Text(Homed(Lodging & Title)) & Sites) = Value
+
+Lexicon & Links & Sense & Sites & Title -> Apart
+  Apart = Filtered(
+    Homes(Sense)
+    & Test = (Lodging -> Bool
+        = (Contains(
+             Contained = Text(Bearing(Lexicon & Links & Lodging & Sites & Title & Titles = Disputed))
+             & Bearings
+           ) = False)
+      )
+  )
+    when Length(Homes(Sense)) > 1 & Length(Disputed) != 0
+  Apart = List() when Length(Homes(Sense)) <= 1 | Length(Disputed) = 0
+  Bearings = List(
+    Taken(Homes(Sense) & 1)
+    & (Lodging -> Text
+        = Text(Bearing(Lexicon & Links & Lodging & Sites & Title & Titles = Disputed))
+      )
+  )
+  Disputed = Filtered(Titles(Sense) & Test = (Title -> Bool = Length(Meanings(Lexicon & Title)) > 1))
+
+Lexicon & Links & Senses & Sites & Title -> Kept
+  Kept = List(
+    Senses
+    & (Sense -> Sense
+        = Sense(
+            Contour(Sense)
+            & Homes = Filtered(
+                Homes(Sense)
+                & Test = (Lodging -> Bool
+                    = (Contains(
+                         Contained = Lodging
+                         & Apart(Lexicon & Links & Sense & Sites & Title)
+                       ) = False)
+                  )
+              )
+            & Titles(Sense)
+          )
+      )
+  )
+
+Lexicon & Links & Senses & Sites & Title -> Parted
+  Parted = List(
+    Filtered(
+      Senses
+      & Test = (Sense -> Bool = Length(Apart(Lexicon & Links & Sense & Sites & Title)) != 0)
+    )
+    & (Sense -> Sense
+        = Sense(
+            Contour(Sense)
+            & Homes = Apart(Lexicon & Links & Sense & Sites & Title)
+            & Titles(Sense)
+          )
+      )
+  )
+
+Lexicon & Links & Sites -> Divided
+  Divided = Divided(Lexicon = Halved & Links & Sites) when Tally(Lexicon) != Tally(Lexicon = Halved)
+  Divided = Lexicon when Tally(Lexicon) = Tally(Lexicon = Halved)
+  Halved = Halves(Lexicon & Links & Sites)
+
+Lexicon & Links & Sites -> Halves
+  Halves = Folded(
+    Keys(Lexicon)
+    & Halves = Map(Title & Senses)()
+    & (Halves & Title -> Halves
+        = Inserted(
+            Key = Title
+            & Map = Halves
+            & Value = (Kept(Lexicon & Links & Senses = Meanings(Lexicon & Title) & Sites & Title)
+                 then Parted(Lexicon & Links & Senses = Meanings(Lexicon & Title) & Sites & Title))
+          )
+      )
+  )
+
+Lexicon -> Tally
+  Tally = Folded(
+    Keys(Lexicon)
+    & Tally = 0
+    & (Tally & Title -> Tally = Tally + Length(Meanings(Lexicon & Title)))
+  )
+
+Parted = Senses
+Site = Berth
+Sites = Map(Text & Berth)
+Sought = Title
+Tally = Int

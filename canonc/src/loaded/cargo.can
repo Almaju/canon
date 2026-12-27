@@ -3,14 +3,20 @@ Cored & IsVocal from core
 Fault & Message & Node & Word from written
 Title from kinds
 
-Cargo = Loaded & Needs
+Cargo = Links & Loaded & Needs
 
 Depot & Volumes -> Cargo | Fault
-  Cargo = Cargo(Loaded(Hauled) & Needs(Hauled)) when First(Unnamed) = Nothing
+  Cargo = Cargo(Links(Hauled) & Loaded(Hauled) & Needs(Hauled)) when First(Unnamed) = Nothing
   Fault = Misnamed(Stray) when First(Unnamed) = Stray
   Hauled = Hauled(Depot & Haul = Started & Volumes)
   Provided = Provided(Volumes = Loaded(Hauled))
-  Started = Haul(Loaded = List() & Marks = Map(Text & Bool)() & Needs = List() & Strays = List())
+  Started = Haul(
+    Links = Map(Text & Homes)()
+    & Loaded = List()
+    & Marks = Map(Text & Bool)()
+    & Needs = List()
+    & Strays = List()
+  )
   Unnamed = Filtered(
     Strays(Hauled)
     & Test = (Stray -> Bool

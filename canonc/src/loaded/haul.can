@@ -55,7 +55,13 @@ Depot & Haul & Volume -> Stowed | Fault
     & Volume
   )
   Fault = Repetition when Repetition(Imports(Volume)) = Repetition
-  Stowed = Haul(Loaded = (Loaded(Combed) then Volume) & Marks(Combed) & Needs(Combed) & Strays(Combed))
+  Stowed = Haul(
+    Links(Combed)
+    & Loaded = (Loaded(Combed) then Volume)
+    & Marks(Combed)
+    & Needs(Combed)
+    & Strays(Combed)
+  )
     when Repetition(Imports(Volume)) = Nothing
 
 Depot & Haul & Volumes -> Hauled | Fault
@@ -73,32 +79,48 @@ Depot & Text -> Provision
   Provision = Tier(Depot & IsBinding = False & Title = Text)
     when Text = (Text without ("Html" | "Int" | "Json"))
 
+Find & Haul & Title & Volume -> Linked
+  Linked = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Links(Haul) & Value = Homes(Find))
+    when IsMeant(Find) = True
+  Linked = Links(Haul) when IsMeant(Find) = False
+
+Find & Haul & Title & Volume -> Needed
+  Needed = Needs(Haul) then Need(Berth(Volume) & Path(Find) & Title) when Path(Find) != ""
+  Needed = Needs(Haul) when Path(Find) = ""
+
 Find & Haul & Title & Volume -> Noticed
-  Noticed = Haul when IsStray(Find) = False & Path(Find) = ""
   Noticed = Haul(
-    Loaded(Haul)
+    Links = Linked(Find & Haul & Title & Volume)
+    & Loaded(Haul)
     & Marks(Haul)
-    & Needs = (Needs(Haul) then Need(Berth(Volume) & Path(Find) & Title))
-    & Strays(Haul)
+    & Needs = Needed(Find & Haul & Title & Volume)
+    & Strays = Strayed(Find & Haul & Title)
   )
-    when IsStray(Find) = False & Path(Find) != ""
-  Noticed = Haul(
-    Loaded(Haul)
-    & Marks(Haul)
-    & Needs(Haul)
-    & Strays = (Strays(Haul) then List(Volumes(Find) & (Volume -> Stray = Stray(Title & Volume))))
-  )
+
+Find & Haul & Title -> Strayed
+  Strayed = Strays(Haul) then List(Volumes(Find) & (Volume -> Stray = Stray(Title & Volume)))
     when IsStray(Find) = True
+  Strayed = Strays(Haul) when IsStray(Find) = False
 
 Find -> Brought
   Brought = List() when IsStray(Find) = True
   Brought = Volumes(Find) when IsStray(Find) = False
 
-Haul = Loaded & Marks & Needs & Strays
+Find -> Homes
+  Homes = List(Brought(Find) & (Volume -> Lodging = Lodging(Volume)))
+
+Find -> IsMeant
+  IsMeant
+    = (Path(Find) != ""
+         | Length(Filtered(Homes(Find) & Test = (Lodging -> Bool = Origin(Lodging) != "canon")))
+             != 0)
+
+Haul = Links & Loaded & Marks & Needs & Strays
 
 Haul & Volume -> Marked
   Marked = Haul(
-    Loaded(Haul)
+    Links(Haul)
+    & Loaded(Haul)
     & Marks = Folded(
         Program(Volume)
         & Marks = Inserted(Key = Text(Berth(Volume)) & Map = Marks(Haul) & Value = True)
@@ -130,6 +152,7 @@ Haul & Volume -> Supplied
   Supplied = "Html" then "Json" then Making when Origin(Lodging(Volume)) = "canon"
 
 Hauled = Haul
+IsMeant = Bool
 
 Item & Marks & Volume -> Noted
   Noted = Folded(
@@ -158,10 +181,13 @@ Item -> Declaring
   Declaring = List(Title(Stem(Named(Type(Arrow))))) when Item = Arrow
   Declaring = List(Title(Stem(Named(Type(Typedef))))) when Item = Typedef
 
+Linked = Links
+Links = Map(Text & Homes)
 Loaded = Volumes
 Making = List(Text)
 Marked = Haul
 Need = Berth & Path & Title
+Needed = Needs
 Needs = List(Need)
 Noted = Marks
 Noticed = Haul
@@ -182,6 +208,7 @@ Provision = Volumes
 Provisions = Volumes
 Stowed = Haul
 Stray = Title & Volume
+Strayed = Strays
 Strays = List(Stray)
 Supplied = List(Text)
 Titles = List(Title)

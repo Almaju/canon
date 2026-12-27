@@ -3,7 +3,7 @@
 
 use canon::ast::{Item, Module, EQUATION};
 use canon::error::file_path;
-use canon::loader::{bundled_package, load_module, LoadResult, PRELUDE};
+use canon::loader::{bundled_package, load_module, LoadResult, FOUND, PRELUDE};
 use canon::{deps, install, packed};
 use common::canonc_entered;
 use std::collections::{BTreeMap, BTreeSet};
@@ -12,7 +12,7 @@ use std::process::Command;
 
 mod common;
 
-const MAIN: &str = r#"Berth & Cargo & Depot & Need & Origin & Owner & Place & Program & Shelved & Volume & Volumes from loaded
+const MAIN: &str = r#"Berth & Cargo & Depot & Need & Origin & Owner & Place & Program & Shelved & Spelling & Spellings & Volume & Volumes from loaded
 Cored from core
 Fault & Joint & Mark & Source & Texts & Unread from written
 
@@ -39,6 +39,14 @@ Depot & Volumes -> Told
     Joint(
       Mark = "\n"
       & Texts = List(Needs(Cargo) & (Need -> Text = "{Berth(Need)} {Cored(Title(Need))} from {Path(Need)}"))
+    )
+  }\u0001{
+    Joint(
+      Mark = "\n"
+      & Texts = List(
+          Spellings(Cargo & Depot)
+          & (Spelling -> Text = "{Berth(Spelling)} {Title(Spelling)} {Text(Spelling)}")
+        )
     )
   }\u0001"
     when Cargo(Depot & Volumes) = Cargo
@@ -130,6 +138,8 @@ struct Program {
     /// The files loaded, by package and path.
     loaded: BTreeSet<String>,
     needs: BTreeSet<String>,
+    /// The name that each file's contested ones have inside.
+    spellings: BTreeSet<String>,
 }
 
 /// What each file loaded declares, what its types' shapes give with it,
@@ -220,6 +230,7 @@ impl Universe {
             place: String::new(),
             loaded: BTreeSet::new(),
             needs: BTreeSet::new(),
+            spellings: BTreeSet::new(),
         };
         for source in &result.local_sources {
             let is_it = |(_, _, path): &&(String, String, PathBuf)| *path == source.path;
@@ -231,6 +242,21 @@ impl Universe {
             let lines = source.imports.iter();
             let lines = lines.map(|line| format!("{origin}:{place} {line}"));
             program.needs.extend(lines);
+        }
+        for (file, names) in &result.spellings {
+            let path = file_path(*file).unwrap();
+            let is_it = |(_, _, at): &&(String, String, PathBuf)| at.display().to_string() == path;
+            let berth = match path.strip_prefix("canon/") {
+                Some(place) if !place.contains(DERIVED) => format!("{PRELUDE}:{place}"),
+                _ => match self.files.iter().find(is_it) {
+                    Some((origin, place, _)) => format!("{origin}:{place}"),
+                    None => continue,
+                },
+            };
+            // What the solver finds goes by a name of its own.
+            let lines = names.iter().filter(|(_, of)| !of.starts_with(FOUND));
+            let lines = lines.map(|(name, of)| format!("{berth} {name} {of}"));
+            program.spellings.extend(lines);
         }
         let of_library = declared
             .keys()
@@ -280,13 +306,14 @@ fn differences(universe: &Universe, canonc: &Path, library: &Path, at: &Path) ->
             let lines = parts.next().unwrap_or_default().lines();
             lines.map(str::to_string).collect()
         };
-        let (loaded, mut needs) = (told(), told());
+        let (loaded, mut needs, spellings) = (told(), told(), told());
         // The library's own lines are not checked again.
         needs.retain(|line| !line.starts_with(PRELUDE));
         let mut lines = Vec::new();
         for (what, canon, canonc) in [
             ("loads", &program.loaded, &loaded),
             ("asks", &program.needs, &needs),
+            ("spells", &program.spellings, &spellings),
         ] {
             let mut less = canon.difference(canonc).peekable();
             let mut more = canonc.difference(canon).peekable();
@@ -364,8 +391,12 @@ fn canonc_loads_the_same() {
             alone.enter(entry, &result);
             universes.push(alone);
         } else {
-            let universe = shared.entry(dir).or_insert_with(|| universe(dir));
-            universe.enter(entry, &result);
+            let some = shared.entry(dir).or_insert_with(|| universe(dir));
+            some.enter(entry, &result);
+            // One run holds what it reads in memory.
+            if some.programs.len() == 60 {
+                universes.extend(shared.remove(dir));
+            }
         }
     }
     universes.extend(shared.into_values());
