@@ -7,7 +7,15 @@ Instance -> Concretely
 Source -> Concretely
   Concretely = "no passage" when At(Items & 2) = Item & Item = (Signature | Typedef)
   Concretely = "nothing" when At(Items & 2) = Nothing
-  Concretely = Concretely(Instance(Actuals = List(Named("Int")) & Arrow & Formals = List(Named("T")) & Items))
+  Concretely = Concretely(
+    Instance(
+      Actuals = List(Named("Int"))
+      & Arrow
+      & Catalog(Items)
+      & Formals = List(Named("T"))
+      & Items
+    )
+  )
     when At(Items & 2) = Item & Item = Arrow
   Items = Parsed(Source)
 

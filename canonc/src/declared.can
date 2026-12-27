@@ -28,7 +28,6 @@ Catalog & Items & Named -> Declared
   Seating = Seating(Key = Stem(Named) & Roster(Catalog))
 
 Declared = Nothing | Typedef
-Hunting = Named
 
 Items & Named & Seating -> Beheld | Nothing
   Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
@@ -58,48 +57,8 @@ Items & Named & Seating -> Beheld | Nothing
       & Length(Types(Type(Typedef))) = 0
       & Named(Type(Typedef)) = Stem(Named)
 
-Items & Named -> Seen | Nothing
-  Seen = Seen(
-    Folded(
-      Items
-      & Search(Hunting = Stem(Named))
-      & (Item & Search -> Search
-          Search = Search
-            when Search = Hunting
-              & Item = Typedef
-              & Length(Types(Type(Typedef))) != 0
-              & Stem(Named(Type(Typedef))) != Hunting
-          Search = Search
-            when Search = Hunting
-              & Item = Typedef
-              & Length(Types(Type(Typedef))) = 0
-              & Named(Type(Typedef)) != Hunting
-          Search = Search when Search = Hunting & Item = Arrow
-          Search = Search when Search = Hunting & Item = Signature
-          Search = Search when Search = Typedef
-          Search = Typedef
-            when Search = Hunting
-              & Item = Typedef
-              & Length(Types(Type(Typedef))) != 0
-              & Stem(Named(Type(Typedef))) = Hunting
-          Search = Typedef
-            when Search = Hunting
-              & Item = Typedef
-              & Length(Types(Type(Typedef))) = 0
-              & Named(Type(Typedef)) = Hunting
-        )
-    )
-  )
-
 OfAny = Type
 Plain = Type
-Search = Hunting | Typedef
-
-Search -> Seen | Nothing
-  Nothing when Search = Hunting
-  Seen = Typedef when Search = Typedef
-
-Seen = Typedef
 
 Text -> OfAny
   OfAny = Type(Exponent = 1 & Named = "{Text}<T>" & Types = List(Plain("T")))

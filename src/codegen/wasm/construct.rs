@@ -166,10 +166,18 @@ impl<'m> WasmGen<'m> {
             // Option built-ins
             "None" => self.build_option_none(f),
             "Some" => {
-                let payload_ty = if !args.is_empty() {
-                    self.compile_expr(&args[0], scope, f)
-                } else {
-                    Ty::Unit
+                let payload_ty = match args.first() {
+                    Some(payload) => {
+                        let ty = self.compile_expr(payload, scope, f);
+                        match payload {
+                            Expr::Constructor { name, .. }
+                            | Expr::MethodCall { method: name, .. } => {
+                                self.out_of_its_union(ty, &name.name, f)
+                            }
+                            _ => ty,
+                        }
+                    }
+                    None => Ty::Unit,
                 };
                 self.build_option_some(payload_ty, scope, f)
             }
@@ -761,6 +769,24 @@ impl<'m> WasmGen<'m> {
         }
         let _ = self.compile_expr(payload, scope, f);
         self.tag_product(union_name, tag, scope, f)
+    }
+
+    /// The value of type `ty` on the stack, asked for as a `name`: a product
+    /// built where it is a case comes in its union's struct, and leaves it.
+    pub(super) fn out_of_its_union(&self, ty: Ty, name: &str, f: &mut Function) -> Ty {
+        let Ty::NamedPtr(held) = &ty else { return ty };
+        let names = self.collect_alias_chain(name);
+        let case = names.iter().find(|case| {
+            self.variant_parent.get(*case) == Some(held)
+                && self.product_field_layout(case).len() > 1
+        });
+        match case {
+            Some(_) => {
+                f.instruction(&Instruction::I32Load(mem_arg(4, 2)));
+                Ty::NamedPtr(name.to_string())
+            }
+            None => ty,
+        }
     }
 
     /// The product `name` on the stack, as `name` built anew is: its

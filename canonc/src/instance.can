@@ -1,6 +1,6 @@
-Actuals & Arm & Formals & Items -> Rearmed
+Actuals & Arm & Catalog & Formals & Items -> Rearmed
   Rearmed = Arm(
-    Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
     & Patterns = List(
         Patterns(Arm)
         & (Pattern -> Pattern
@@ -13,7 +13,7 @@ Actuals & Arm & Formals & Items -> Rearmed
   )
     when Returned(Arm) = Nothing
   Rearmed = Arm(
-    Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
     & Patterns = List(
         Patterns(Arm)
         & (Pattern -> Pattern
@@ -26,87 +26,88 @@ Actuals & Arm & Formals & Items -> Rearmed
   )
     when Returned(Arm) = Type
 
-Actuals & Arrow & Formals & Items -> Instance
+Actuals & Arrow & Catalog & Formals & Items -> Instance
   Instance = Arrow(
     Arrow
-    & Body = List(Body(Arrow) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+    & Body = List(Body(Arrow) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
     & Inputs = Substituted(Actuals & Formals & Types = Inputs(Arrow))
     & Parameters = List()
     & Retyped(Actuals & Formals & Type(Arrow))
   )
 
-Actuals & Call & Formals & Items -> Recalled | Nothing
+Actuals & Call & Catalog & Formals & Items -> Recalled | Nothing
   Recalled = Call(
-    Arguments = List(Arguments(Call) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
-    & Generalized(Actuals & Formals & Items & Type(Call))
+    Arguments = List(Arguments(Call) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
+    & Generalized(Actuals & Catalog & Formals & Items & Type(Call))
   )
 
-Actuals & Expr & Formals & Items -> Recast
+Actuals & Catalog & Expr & Formals & Items -> Recast
   Recast = Expr(
-    Operand = Reworded(Actuals & Formals & Items & Operand(Expr))
-    & Steps = List(Steps(Expr) & (Step -> Step = Restepped(Actuals & Formals & Items & Step)))
+    Operand = Reworded(Actuals & Catalog & Formals & Items & Operand(Expr))
+    & Steps = List(Steps(Expr) & (Step -> Step = Restepped(Actuals & Catalog & Formals & Items & Step)))
   )
 
-Actuals & Formals & Items & Operand -> Reworded
-  Reworded = Operand(Datum = Repieced(Actuals & Formals & Items & Pieces = Datum))
+Actuals & Catalog & Formals & Items & Operand -> Reworded
+  Reworded = Operand(Datum = Repieced(Actuals & Catalog & Formals & Items & Pieces = Datum))
     when Operand = Datum
   Reworded = Operand(Decimal) when Operand = Decimal
-  Reworded = Operand(Instance(Actuals & Arrow & Formals & Items))
-    when Operand = Arrow & Instance(Actuals & Arrow & Formals & Items) = Arrow
-  Reworded = Operand(Markup = Repieced(Actuals & Formals & Items & Pieces = Markup))
+  Reworded = Operand(Instance(Actuals & Arrow & Catalog & Formals & Items))
+    when Operand = Arrow & Instance(Actuals & Arrow & Catalog & Formals & Items) = Arrow
+  Reworded = Operand(Markup = Repieced(Actuals & Catalog & Formals & Items & Pieces = Markup))
     when Operand = Markup
   Reworded = Operand(Number) when Operand = Number
   Reworded = Operand(Quoted) when Operand = Quoted
-  Reworded = Operand(Recalled(Actuals & Call & Formals & Items))
-    when Operand = Call & Recalled(Actuals & Call & Formals & Items) = Call
-  Reworded = Operand(Template = Repieced(Actuals & Formals & Items & Pieces = Template))
+  Reworded = Operand(Recalled(Actuals & Call & Catalog & Formals & Items))
+    when Operand = Call & Recalled(Actuals & Call & Catalog & Formals & Items) = Call
+  Reworded = Operand(Template = Repieced(Actuals & Catalog & Formals & Items & Pieces = Template))
     when Operand = Template
   Reworded = Operand(Word = Instantiated(Actuals & Formals & Named = Word)) when Operand = Word
   Reworded = Operand(Word(""))
-    when Operand = Arrow & Instance(Actuals & Arrow & Formals & Items) = Nothing
+    when Operand = Arrow & Instance(Actuals & Arrow & Catalog & Formals & Items) = Nothing
   Reworded = Operand(Word(""))
-    when Operand = Call & Recalled(Actuals & Call & Formals & Items) = Nothing
+    when Operand = Call & Recalled(Actuals & Call & Catalog & Formals & Items) = Nothing
 
-Actuals & Formals & Items & Pieces -> Repieced
+Actuals & Catalog & Formals & Items & Pieces -> Repieced
   Repieced = List(
     Pieces
     & (Piece -> Piece
-        Piece = Piece(Hole = Recast(Actuals & Hole & Formals & Items)) when Piece = Hole
+        Piece = Piece(Hole = Recast(Actuals & Hole & Catalog & Formals & Items)) when Piece = Hole
         Piece = Words when Piece = Words
       )
   )
 
-Actuals & Formals & Items & Step -> Restepped
+Actuals & Catalog & Formals & Items & Step -> Restepped
   Restepped = Step(
     Method(
-      Arguments = List(Arguments(Method) & (Expr -> Expr = Recast(Actuals & Expr & Formals & Items)))
+      Arguments = List(Arguments(Method) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
       & Named(Method)
     )
   )
     when Step = Method
   Restepped = Step(Field(""))
-    when Step = Call & Recalled(Actuals & Call & Formals & Items) = Nothing
+    when Step = Call & Recalled(Actuals & Call & Catalog & Formals & Items) = Nothing
   Restepped = Step(Field) when Step = Field
-  Restepped = Step(Match(List(Match & (Arm -> Arm = Rearmed(Actuals & Arm & Formals & Items)))))
+  Restepped = Step(Match(List(Match & (Arm -> Arm = Rearmed(Actuals & Arm & Catalog & Formals & Items)))))
     when Step = Match
-  Restepped = Step(Recalled(Actuals & Call & Formals & Items))
-    when Step = Call & Recalled(Actuals & Call & Formals & Items) = Call
+  Restepped = Step(Recalled(Actuals & Call & Catalog & Formals & Items))
+    when Step = Call & Recalled(Actuals & Call & Catalog & Formals & Items) = Call
   Restepped = Step(Try) when Step = Try
 
-Actuals & Formals & Items & Type -> Generalized
+Actuals & Catalog & Formals & Items & Type -> Generalized
   Covers = Covers(Formals & Types(Type(Typedef)))
   Generalized = Retyped(Actuals & Formals & Type(Exponent(Type) & Named(Type(Typedef)) & Types(Type(Typedef))))
     when Length(Types(Type)) = 0
-      & Seen(Items & Named(Type)) = Typedef
+      & Beheld(Items & Named(Type) & Seating) = Typedef
       & Length(Types(Type(Typedef))) > 0
       & Covers = True
   Generalized = Retyped(Actuals & Formals & Type)
     when Length(Types(Type)) = 0
-      & Seen(Items & Named(Type)) = Typedef
+      & Beheld(Items & Named(Type) & Seating) = Typedef
       & (Length(Types(Type(Typedef))) <= 0 | Covers = False)
   Generalized = Retyped(Actuals & Formals & Type)
-    when Length(Types(Type)) = 0 & Seen(Items & Named(Type)) = Nothing
+    when Length(Types(Type)) = 0 & Beheld(Items & Named(Type) & Seating) = Nothing
   Generalized = Retyped(Actuals & Formals & Type) when Length(Types(Type)) != 0
+  Seating = Seating(Key = Stem(Named(Type)) & Roster(Catalog))
 
 Admitted = Items
 
@@ -118,6 +119,17 @@ Arrow & Named -> Recovered
     & Gathered = 1
     & Giving = Actuals(Named)
   )
+
+Catalog & Items & Named -> Granted | Failure
+  Failure = "{Named}" when At(Items & Ordinal) = Item & Item = (Signature | Typedef)
+  Failure = "{Named}" when At(Items & Ordinal) = Nothing
+  Granted = Admitted(
+    Instance(Recovered(Arrow & Named) & Arrow & Catalog & Formals(Arrow) & Items)
+    & Items
+    & Named
+  )
+    when At(Items & Ordinal) = Item & Item = Arrow
+  Ordinal = Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)
 
 Covers = Bool
 
@@ -162,13 +174,6 @@ Instance & Items & Named -> Admitted | Failure
   Admitted = Items(Items then Arrow) when Instance = Arrow & Present = False
   Failure = "{Named}" when Instance = Nothing
   Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))
-
-Items & Named -> Granted | Failure
-  Failure = "{Named}" when At(Items & Ordinal) = Item & Item = (Signature | Typedef)
-  Failure = "{Named}" when At(Items & Ordinal) = Nothing
-  Granted = Admitted(Instance(Recovered(Arrow & Named) & Arrow & Formals(Arrow) & Items) & Items & Named)
-    when At(Items & Ordinal) = Item & Item = Arrow
-  Ordinal = Ordinal(Cursor = 2 & Named = Stem(Named) & Tally = 0)
 
 Ordinal = Int
 Present = Bool

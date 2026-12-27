@@ -1152,7 +1152,9 @@ impl<'m> WasmGen<'m> {
         self.cur_fn_return_name = None;
         // The function's WASM type already declares the result type;
         // the value should already be on the stack.
-        let _ = result;
+        if let Some(name) = func.return_ty.simple_name() {
+            self.out_of_its_union(result, name, &mut f);
+        }
         f.instruction(&Instruction::End);
         f
     }

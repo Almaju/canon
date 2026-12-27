@@ -1,10 +1,10 @@
-Arrow & Items -> Renamed
+Arrow & Catalog & Items -> Renamed
   Renamed = Item(
     Arrow(
       Arrow
       & Body = List(
           Body(Arrow)
-          & (Expr -> Expr = Recast(Actuals = List() & Expr & Formals = List() & Items))
+          & (Expr -> Expr = Recast(Actuals = List() & Expr & Catalog & Formals = List() & Items))
         )
       & Parameters = List(Parameters(Arrow) & (Parameter -> Parameter = Bounded(Parameter)))
     )
@@ -55,6 +55,7 @@ Items -> Parted
   )
 
 Items -> Typed
+  Catalog = Catalog(Items = Schemes)
   Schemes = Filtered(
     Items
     & Test = (Item -> Bool
@@ -67,7 +68,7 @@ Items -> Typed
     & (Item -> Item
         Item = Item when Item = Signature
         Item = Item when Item = Typedef
-        Item = Renamed(Arrow & Items = Schemes) when Item = Arrow
+        Item = Renamed(Arrow & Catalog & Items = Schemes) when Item = Arrow
       )
   )
 
