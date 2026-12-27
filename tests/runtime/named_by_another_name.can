@@ -1,0 +1,30 @@
+Crate = Route & Weight
+Fleet = Map(Text & Crate)
+Fresh = List(Leaf)
+
+Int & Mines -> Fresh
+  Fresh = List() when Contains(Contained = Mine(Int) & Mines) = True
+  Fresh = List(Mine(Int)) when Contains(Contained = Mine(Int) & Mines) = False
+
+Int -> Mine
+  Mine = Leaf(Int + 1) when Int <= 3
+  Mine = Leaf(Int) when Int > 3
+
+Leaf = Int
+Mine = Leaf
+Mines = List(Leaf)
+Route = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then "{Length(Fresh(5 & Mines = List(Leaf(5))))}"
+        then "{Length(Fresh(2 & Mines = List(Leaf(5))))}"
+        then "{Length(Keys(Fleet))}"
+  Fleet = Inserted(
+    Key = Route(Crate(Route = "north" & Weight = 2))
+    & Map = Map(Text & Crate)()
+    & Value = Crate(Route = "north" & Weight = 2)
+  )
+
+Weight = Int

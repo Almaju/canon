@@ -17,7 +17,7 @@ Add that directory to your PATH as the installer instructs.
 Pin to a specific version:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/almaju/canon/main/install.sh | sh -s v0.3.0
+curl -fsSL https://raw.githubusercontent.com/almaju/canon/main/install.sh | sh -s v0.5.0
 ```
 
 ## Toolchains

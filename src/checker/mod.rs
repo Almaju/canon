@@ -4999,6 +4999,8 @@ fn other_union(value: &Expr, name: &str, symbols: &SymbolTable) -> bool {
     from != to
         && union(from)
         && union(to)
+        // A choice that is a case of another is itself first.
+        && symbols.resolve_alias(value.built_by()) != to
         && !injects_into(&found, to, symbols)
         && !injects_into(value.built_by(), to, symbols)
         && !case_taken(value, from, name, symbols)

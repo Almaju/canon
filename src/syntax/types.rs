@@ -326,6 +326,23 @@ impl<'a> Env<'a> {
         parts.into_iter().find(|p| p.head() == Some(name))
     }
 
+    /// What `name` is for an `of`: `Key = "a"` is a `Key(Text)`.
+    fn named_by(&self, name: &str, of: &Ty) -> Ty {
+        let mut chain = self.chain(of).into_iter();
+        if let Some(itself) = chain.find(|ty| ty.head() == Some(name)) {
+            return itself;
+        }
+        let known = self.known(name);
+        let mut vars = HashMap::new();
+        let params = known.ty.as_ref().and_then(|declared| {
+            self.fit(of, &declared.is(), &mut vars)?;
+            let params = declared.params.iter();
+            let told = |ty: &&Ty| **ty != Ty::Nothing;
+            { params.map(|param| vars.get(param).filter(told).cloned()) }.collect()
+        });
+        Ty::Named(name.to_string(), params.unwrap_or_default())
+    }
+
     /// How far a value is from a type, and how it gets there.
     pub fn fit(
         &self,
@@ -370,8 +387,12 @@ impl<'a> Env<'a> {
                 return match vars.get(name) {
                     Some(bound) if bound != wanted => {
                         let bound = bound.clone();
-                        self.widens(value, &bound, &mut HashMap::new())
-                            .or_else(|| self.widens(&bound, value, &mut HashMap::new()))
+                        self.widens(value, &bound, &mut HashMap::new()).or_else(|| {
+                            // The letter is what both are names for.
+                            let far = self.widens(&bound, value, &mut HashMap::new())?;
+                            vars.insert(name.clone(), value.clone());
+                            Some(far)
+                        })
                     }
                     _ => {
                         vars.insert(name.clone(), value.clone());
@@ -539,7 +560,11 @@ impl<'a> Env<'a> {
             let given = far(fills[a].0, one).zip(far(fills[b].0, other));
             let is_open = one.head().is_none_or(is_any) || other.head().is_none_or(is_any);
             let same = exchanged.map(|(a, b)| a + b) == given.map(|(a, b)| a + b);
-            (one != other && !is_open && same).then_some((one, other))
+            // `Expected = 3`, beside what goes by another name.
+            let heads = [a, b].map(|at| args[fills[at].0].head());
+            let is_told =
+                heads[0] != heads[1] && (heads[0] == one.head() || heads[1] == other.head());
+            (one != other && !is_open && same && !is_told).then_some((one, other))
         };
         { pairs }.find_map(said)
     }
@@ -646,7 +671,7 @@ impl<'a> Env<'a> {
                 let args: Vec<Ty> = args.iter().map(|a| self.infer(a, scope)).collect();
                 self.of(name, &args, scope)
             }
-            Kind::Called(name, _) => named(name),
+            Kind::Called(name, of) => self.named_by(name, &self.infer(of, scope)),
             Kind::And(items) => Ty::And(items.iter().map(|i| self.infer(i, scope)).collect()),
             Kind::Or(_) => named("Bool"),
             Kind::Then(items) => {
