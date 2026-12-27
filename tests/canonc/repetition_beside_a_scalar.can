@@ -1,0 +1,11 @@
+Answer = Int
+Fee = Int
+Lengths = List(Int)
+
+Lengths 1 & Lengths 2 & Steps -> Fee
+  Fee = 100 * Length(Lengths 1) + 10 * Length(Lengths 2) + Steps
+
+Nothing -> Answer
+  Answer = Fee(Lengths = (1 then 2) & Lengths = List(1) & Steps = 3)
+
+Steps = Int
