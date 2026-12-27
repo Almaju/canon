@@ -53,47 +53,9 @@ const ELSEWHERE: &[&str] = &[
     "is never used",
     "is not a function of any WIT",
     "nothing to run",
+    "reads a text that is written here",
+    "so it never ends",
     "two passages give a `Response`: the server is one",
-];
-
-/// What `checked` says of a body so far.
-const IN_BODIES: &[&str] = &[
-    " is asked for here",
-    " is not said: the header has",
-    ", and the passage gives a",
-    ", no ",
-    "a dispatch outside return position",
-    "a number is compared with a text",
-    "a passage written here is given",
-    "a text is compared with a number",
-    "already is a",
-    "applies only to repetition parameters",
-    "carries no payload",
-    "does not match the scrutinee",
-    "duplicate dispatch arm",
-    "of the list, not a `",
-    "has no cases",
-    "has no field",
-    "has no prefix form",
-    "is a type here, not a value",
-    "is a variant of",
-    "is not a call form",
-    "is not a case of",
-    "is not known here",
-    "is of no other type",
-    "is touched here",
-    "is written in JSON",
-    "is written in a text",
-    "it has no cases",
-    "literal dispatch",
-    "non-exhaustive dispatch",
-    "not a product field",
-    "repetition inputs",
-    "between its parentheses",
-    "there is no `",
-    "unknown name",
-    "variant order",
-    "what this `",
 ];
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type
@@ -363,16 +325,6 @@ impl Places {
     }
 }
 
-/// Whether `place` is in a body: what is said there is not in `checked` yet.
-fn is_in_a_body(module: &Module, place: &str) -> bool {
-    let mut numbers = place.split('.').flat_map(str::parse::<usize>);
-    let item = numbers.next().and_then(|n| module.items.get(n - 1));
-    match (item, numbers.next()) {
-        (Some(Item::Function(f)), Some(n)) => n > f.params.len(),
-        _ => false,
-    }
-}
-
 struct Program {
     name: String,
     module: Module,
@@ -537,10 +489,13 @@ impl Program {
             let hints = [" — did you mean", " — the package"];
             let hint = hints.iter().find_map(|hint| e.message().find(hint));
             let hint = hint.unwrap_or(e.message().len());
-            let is_told = !ELSEWHERE.iter().any(|m| e.message().contains(m))
-                && (!is_in_a_body(&module, &place)
-                    || IN_BODIES.iter().any(|m| e.message().contains(m)));
-            is_told.then(|| format!("{place} {}", &e.message()[..hint]))
+            let is_told = !ELSEWHERE.iter().any(|m| e.message().contains(m));
+            is_told.then(|| {
+                format!(
+                    "{place} {}",
+                    e.message()[..hint].replace("(Unit) ->", "() ->")
+                )
+            })
         });
         let mut errors: BTreeSet<String> = errors.collect();
         // What a name stands for is not known when it is declared twice.
@@ -611,7 +566,7 @@ fn canonc_finds_the_same_wrong() {
                 scope.spawn(|| {
                     let programs = share.flat_map(|(n, path)| programs(*n, path, &scratch));
                     let programs: Vec<_> = programs.collect();
-                    let chunks = programs.chunks(100).map(|chunk| compared(&canonc, chunk));
+                    let chunks = programs.chunks(50).map(|chunk| compared(&canonc, chunk));
                     chunks.fold((0, String::new()), |a, b| (a.0 + b.0, a.1 + &b.1))
                 })
             })

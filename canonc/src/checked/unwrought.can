@@ -1,0 +1,264 @@
+Arrow & Type from canonc
+
+Bared = List(Text)
+Bearing = List(Text)
+
+Bid & Mold -> Overfilled
+  IsRelabel
+    = (Length(Arguments(Bid)) = 0
+         & (Mold != Goal(Bid) | Mold != Receiver(Bid))
+         & IsRelated(Given = Receiver(Bid) & Registry(Bid) & Title = Mold) = True)
+  Overfilled = List(Text)() when IsRelabel = True
+  Overfilled = Unparted(
+    Count = Length(Arguments(Bid)) + 1
+    & Slots(Registry(Bid) & Title = Mold)
+    & Title = Goal(Bid)
+  )
+    when IsRelabel = False
+
+Bid & Origin & Root -> Unpoured
+  Preface = "a `{Goal(Bid)}` is a `{Root}`"
+  Rations = Slots(Registry(Bid) & Title = Origin)
+  Unpoured = List("a `{Origin}` is a choice, not a `{Goal(Bid)}`: say what each case gives")
+    when Length(Rations) < 2
+      & Origin = (Text without ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit"))
+      & Length(Members(Registry(Bid) & Title = Origin)) != 0
+  Unpoured = List("{Preface}, and a `{Receiver(Bid)}` carries nothing")
+    when Length(Rations) < 2 & Origin = "Unit"
+  Unpoured = List("{Preface}, and this is a stream: read it whole as a `String`")
+    when Length(Rations) < 2 & Origin = "Stream"
+  Unpoured = List("{Preface}, and this may be missing or refused: `{Origin}`")
+    when Length(Rations) < 2 & Origin = ("List" | "Option" | "Result")
+  Unpoured = List("{Preface}, not a `{Receiver(Bid)}`")
+    when Length(Rations) >= 2 & Contains(Contained = Goal(Bid) & Rations) = False
+  Unpoured = List("{Preface}, not a `{Receiver(Bid)}`") when Length(Rations) < 2 & Origin = "Handle"
+  Unpoured = List(Text)()
+    when Length(Rations) < 2
+      & Origin = (Text without ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit"))
+      & Length(Members(Registry(Bid) & Title = Origin)) = 0
+  Unpoured = List(Text)()
+    when Length(Rations) >= 2 & Contains(Contained = Goal(Bid) & Rations) = True
+
+Bid & Origin -> IsBorne
+  IsBorne
+    = (Contains(Contained = Origin & Scalars()) = True
+         & IsGiven(Goal(Bid) & Registry(Bid) & Title = Built(Bid)) = True)
+
+Bid & Senses -> Ranked
+  Ranked = Linked(
+    Mark = " "
+    & Texts = Sorted(List(Senses & (Text -> Text = Root(Registry(Bid) & Title = Text))))
+  )
+
+Bid & Title -> IsTaken
+  IsTaken = (Length(Taking(Goal(Bid) & Registry(Bid) & Title)) != 0)
+
+Bid & Title -> Roster
+  Roster = Filtered(
+    Makings(Registry(Bid) & Title = Goal(Bid))
+    & Test = (Arrow -> Bool
+        = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))) != 0
+             & Contains(Contained = Title & Components(Arrow)) = True)
+      )
+  )
+
+Bid -> Bared
+  Bared = List(Goal(Opening))
+    when Opening(Expr(Bid)) = Opening
+      & Length(Arguments(Opening)) = 0
+      & IsVoid(Registry(Bid) & Title = Goal(Opening)) = True
+      & IsTaken(Bid & Title = Goal(Opening)) = True
+  Bared = List(Text)()
+    when Opening(Expr(Bid)) = Opening
+      & (Length(Arguments(Opening)) != 0
+           | IsVoid(Registry(Bid) & Title = Goal(Opening)) = False
+           | IsTaken(Bid & Title = Goal(Opening)) = False)
+  Bared = List(Text)() when Opening(Expr(Bid)) = Nothing
+
+Bid -> Bearing
+  Bearing = List(Origin(Bid))
+    when IsScalar(Title = Origin(Bid)) = True
+      | Origin(Bid) = "Unit"
+      | (Origin(Bid) = ("List" | "Option" | "Result" | "Stream")
+           & Origin(Bid) != Root(Registry(Bid) & Title = Goal(Bid)))
+  Bearing = List(Text)()
+    when IsScalar(Title = Origin(Bid)) = False
+      & Origin(Bid) != "Unit"
+      & (Origin(Bid) = (Text without ("List" | "Option" | "Result" | "Stream"))
+           | Origin(Bid) = Root(Registry(Bid) & Title = Goal(Bid)))
+
+Bid -> Built
+  Built = "" when Passing(Expr(Bid)) = Nothing
+  Built = Goal(Passing) when Passing(Expr(Bid)) = Passing
+
+Bid -> IsCrossing
+  IsCrossing
+    = (IsLonely(Bid) = True
+         & Origin(Bid) != Root(Registry(Bid) & Title = Goal(Bid))
+         & Length(Members(Registry(Bid) & Title = Origin(Bid))) != 0
+         & Length(Members(Registry(Bid) & Title = Root(Registry(Bid) & Title = Goal(Bid)))) != 0
+         & Root(Registry(Bid) & Title = Built(Bid)) != Root(Registry(Bid) & Title = Goal(Bid))
+         & IsJoining(Given = Receiver(Bid) & Registry(Bid) & Title = Goal(Bid)) = False
+         & IsJoining(Given = Built(Bid) & Registry(Bid) & Title = Goal(Bid)) = False
+         & IsBorne(Bid & Origin(Bid)) = False)
+
+Bid -> IsLonely
+  IsLonely
+    = (Length(Arguments(Bid)) = 0
+         & IsGiven(Goal(Bid) & Registry(Bid) & Title = Receiver(Bid)) = False)
+
+Bid -> IsPoured
+  IsPoured = IsScalar(Title = Root(Registry(Bid) & Title = Goal(Bid)))
+
+Bid -> IsWrought
+  IsWrought
+    = (IsBuilding(Bid) = True
+         & (IsHeeded(Bid) = False
+              | IsRelated(Given = Receiver(Bid) & Registry(Bid) & Title = Goal(Bid)) = True)
+         & IsRebuilt(Bid) = False)
+
+Bid -> Load
+  Load = "`{Heard}`, a `{Origin(Bid)}`," when Heard(Expr(Bid)) = Heard & Heard != Origin(Bid)
+  Load = "a `{Origin(Bid)}`" when Heard(Expr(Bid)) = Heard & Heard = Origin(Bid)
+  Load = "a `{Origin(Bid)}`" when Heard(Expr(Bid)) = Nothing
+
+Bid -> Lonesome
+  Lonesome = Causeless(Given = Receiver(Bid) & Goal(Bid) & Registry(Bid))
+    when Length(Arguments(Bid)) = 0
+  Lonesome = List(Text)() when Length(Arguments(Bid)) != 0
+
+Bid -> Misordered
+  Misordered = List(
+    Filtered(
+      Taken(Rosters(Bid) & 1)
+      & Test = (Arrow -> Bool
+          = (Contains(Contained = "<unknown>" & Handful(Bid)) = False
+               & Length(Components(Arrow)) = Length(Handful(Bid))
+               & Ranked(Bid & Senses = Components(Arrow)) != Ranked(Bid & Senses = Handful(Bid)))
+        )
+    )
+    & (Arrow -> Text
+        = "`{Goal(Bid)}` takes `{Linked(Mark = " * " & Texts = Components(Arrow))}`, not a `{
+            Receiver(Bid)
+          }` and a `{Linked(Mark = " * " & Texts = Skipped(Handful(Bid) & 1))}`"
+      )
+  )
+
+Bid -> Molding
+  Molding = Molds(Lineage(Registry(Bid) & Title = Goal(Bid)) & Registry(Bid))
+
+Bid -> Origin
+  Origin = Root(Registry(Bid) & Title = Receiver(Bid))
+
+Bid -> Overfilled
+  Overfilled = List(Text)() when IsWrought(Bid) = False
+  Overfilled = List(Text)() when IsWrought(Bid) = True & First(Molding(Bid)) = Nothing
+  Overfilled = Overfilled(Bid & Mold = Text) when IsWrought(Bid) = True & First(Molding(Bid)) = Text
+
+Bid -> Rosters
+  Rosters = Folded(
+    Lineage(Registry(Bid) & Title = Receiver(Bid))
+    & Rosters = List(Arrow)()
+    & (Rosters & Text -> Rosters = Rosters then Taken(Roster(Bid & Title = Text) & 1))
+  )
+
+Bid -> Unborne
+  IsUnborne
+    = (IsBuilding(Bid) = True
+         & IsHeeded(Bid) = False
+         & IsPoured(Bid) = False
+         & IsCrossing(Bid) = False
+         & IsLonely(Bid) = True
+         & Length(Bearing(Bid)) != 0
+         & IsJoining(Given = Receiver(Bid) & Registry(Bid) & Title = Goal(Bid)) = False
+         & IsBorne(Bid & Origin(Bid)) = False)
+  Unborne = List(
+    Sorting(Registry(Bid) & Title = Goal(Bid))
+    & (Text -> Text = "`{Goal(Bid)}` is {Text}: {Load(Bid)} can't become one")
+  )
+    when IsUnborne = True
+  Unborne = List(Text)() when IsUnborne = False
+
+Bid -> Uncased
+  Uncased = Folded(
+    Bared(Bid)
+    & Uncased = List(Text)()
+    & (Text & Uncased -> Uncased
+        Uncased
+          = Uncased
+              then "`{Text}` is a `{Owner(Bid & Title = Text)}` here, and `{Goal(Bid)}` takes a `{Text}` alone: say `when {
+                     Owner(Bid & Title = Text)
+                   } = {Text}`"
+          when Owner(Bid & Title = Text) != "" & IsTaken(Bid & Title = Owner(Bid & Title = Text)) = False
+        Uncased = Uncased
+          when Owner(Bid & Title = Text) = "" | IsTaken(Bid & Title = Owner(Bid & Title = Text)) = True
+      )
+  )
+
+Bid -> Unsplit
+  IsSplit
+    = (IsRelated(Given = Receiver(Bid) & Registry(Bid) & Title = Goal(Bid)) = False
+         & Length(Slots(Registry(Bid) & Title = Origin(Bid))) >= 2
+         & Contains(Contained = Goal(Bid) & Slots(Registry(Bid) & Title = Origin(Bid))) = True)
+  Unsplit = List("nothing gives a `{Goal(Bid)}` from a `{Origin(Bid)}`") when IsSplit = True
+  Unsplit = List(Text)() when IsSplit = False
+
+Bid -> Unturned
+  Unturned = List(
+    "a `{Granted(Registry(Bid) & Title = Receiver(Bid))}` can't become a `{
+      Granted(Registry(Bid) & Title = Goal(Bid))
+    }`, another choice: say what each case gives"
+  )
+    when IsPoured(Bid) = False & IsCrossing(Bid) = True
+  Unturned = List(Text)()
+    when IsPoured(Bid) = False
+      & IsCrossing(Bid) = False
+      & Length(Bearing(Bid)) = 0
+      & IsLonely(Bid) = False
+  Unturned = List(Text)()
+    when IsPoured(Bid) = False & IsCrossing(Bid) = False & Length(Bearing(Bid)) != 0
+  Unturned = Mistyped(Origin(Bid) & Root(Registry(Bid) & Title = Goal(Bid)) & Title = Goal(Bid))
+    when IsPoured(Bid) = True & IsScalar(Title = Origin(Bid)) = True
+  Unturned = Unlisted(Given = Receiver(Bid) & Registry(Bid) & Title = Goal(Bid))
+    when IsPoured(Bid) = False
+      & IsCrossing(Bid) = False
+      & Length(Bearing(Bid)) = 0
+      & IsLonely(Bid) = True
+  Unturned = Unpoured(Bid & Origin(Bid) & Root(Registry(Bid) & Title = Goal(Bid)))
+    when IsPoured(Bid) = True & IsScalar(Title = Origin(Bid)) = False
+
+Bid -> Unwrought
+  Unwrought
+    = Lonesome(Bid)
+        then Unsplit(Bid)
+        then Unturned(Bid)
+        then Unequal(Registry(Bid) & Senses = Handful(Bid) & Title = Goal(Bid))
+    when IsBuilding(Bid) = True & IsHeeded(Bid) = False
+  Unwrought = List(Text)() when IsBuilding(Bid) = False | IsHeeded(Bid) = True
+
+Built = Text
+IsBorne = Bool
+IsCrossing = Bool
+IsLonely = Bool
+IsPoured = Bool
+IsRelabel = Bool
+IsSplit = Bool
+IsTaken = Bool
+IsUnborne = Bool
+IsWrought = Bool
+Load = Text
+Lonesome = Claims
+Misordered = Claims
+Molding = Molds
+Overfilled = Claims
+Preface = Text
+Ranked = Text
+Rations = List(Text)
+Roster = Makings
+Rosters = Makings
+Unborne = Claims
+Uncased = Claims
+Unpoured = Claims
+Unsplit = Claims
+Unturned = Claims
+Unwrought = Claims

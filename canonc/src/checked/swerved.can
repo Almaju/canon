@@ -32,7 +32,7 @@ Built & Declared & Given & Registry & Title -> IsForeign
          & IsTaken = False)
   IsTaken
     = (Contains(Contained = Root(Registry & Title = Given) & Scalars()) = True
-         & IsTold(Goal = Title & Registry & Title = Built) = True)
+         & IsGiven(Goal = Title & Registry & Title = Built) = True)
 
 Built & Given & Registry & Spot & Title -> Strayed
   Strayed

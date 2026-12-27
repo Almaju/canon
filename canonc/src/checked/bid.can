@@ -1,0 +1,83 @@
+Arguments & Expr from canonc
+
+Arguments & Expr & Goal & Registry -> Bid
+  Bid = Bid(Arguments & Expr & Goal & Receiver = Sense(Expr & Registry) & Registry)
+
+Bid = Arguments & Expr & Goal & Receiver & Registry
+
+Bid -> Handful
+  Handful = List(Receiver(Bid)) then Senses(Arguments(Bid) & Registry(Bid))
+
+Bid -> IsBuilding
+  IsBuilding
+    = (IsVocal(Goal(Bid)) = False | Length(Shapes(Goal(Bid) & Registry(Bid))) != 0)
+        & (IsFiled(Declarations(Registry(Bid)) & Title = Goal(Bid)) = True
+             | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)) = True
+             | IsScalar(Title = Goal(Bid)) = True)
+
+Bid -> IsHeeded
+  IsHeeded
+    = (IsOffered(
+           Count = Length(Arguments(Bid))
+           & Goal(Bid)
+           & Registry(Bid)
+           & Title = Receiver(Bid)
+         ) = True
+         | Length(
+             Filtered(
+               Owned(Expr(Bid) & Registry(Bid))
+               & Test = (Text -> Bool
+                   = IsOffered(
+                       Count = Length(Arguments(Bid))
+                       & Goal(Bid)
+                       & Registry(Bid)
+                       & Title = Text
+                     )
+                 )
+             )
+           ) != 0)
+
+Bid -> IsKnown
+  IsKnown
+    = ((Goal(Bid) = ("Parallel" | "Race") & Length(Arguments(Bid)) = 1)
+         | (IsBuilding(Bid) = True & IsTaking(Bid) = True)
+         | IsHeeded(Bid) = True)
+
+Bid -> IsRebuilt
+  IsRebuilt
+    = (Length(Arguments(Bid)) != 0
+         & Goal(Bid) = Receiver(Bid)
+         & Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2)
+
+Bid -> IsTaking
+  IsTaking
+    = (Length(Arguments(Bid)) = 0
+         | Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2
+         | Goal(Bid) = ("Err" | "Ok" | "Some"))
+
+Bid -> Unanswered
+  Unanswered = List(
+    "nothing gives a `{Goal(Bid)}` from {
+      Linked(Mark = " and " & Texts = List(Handful(Bid) & (Text -> Text = "a `{Text}`")))
+    }"
+  )
+    when Receiver(Bid) != "<unknown>" & Goal(Bid) = (Text without ("Eprint" | "Print"))
+  Unanswered = List(
+    "the value piped into `{Goal(Bid)}` has no type the checker can name here — give it one with a relabel (`-> Type`) before the pipe"
+  )
+    when Receiver(Bid) = "<unknown>"
+  Unanswered = List("a `String` goes on `{Outlet(Goal(Bid))}`, not a `{Receiver(Bid)}`")
+    when Receiver(Bid) != "<unknown>" & Goal(Bid) = ("Eprint" | "Print")
+
+Goal -> Outlet
+  Outlet = "Stderr" when Goal = "Eprint"
+  Outlet = "Stdout" when Goal = (Text without "Eprint")
+
+Handful = List(Text)
+IsBuilding = Bool
+IsHeeded = Bool
+IsKnown = Bool
+IsRebuilt = Bool
+IsTaking = Bool
+Outlet = Text
+Unanswered = Claims

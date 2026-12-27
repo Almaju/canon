@@ -1,26 +1,15 @@
 Items from canonc
 
+Ailments = Faults
+
 Block & Registry -> Walked
   Walked = Folded(
     Strand(Block)
     & Walked = List(Fault)()
     & (Spot & Walked -> Walked
         = Walked
-            then Told(Claims = Misnamed(Registry & Scope(Block) & Spot) & Spot = Rooted(Spot))
             then Misplaced(IsHanding(Block) & Registry & Spot)
-            then Folded(
-                   Strides(Spot)
-                   & Walked = List(Fault)()
-                   & (Spot & Walked -> Walked
-                       = Walked
-                           then Walked(
-                                  Registry
-                                  & Scope(Block)
-                                  & Spot
-                                  & Uneven(Expr(Spot) & Registry)
-                                )
-                     )
-                 )
+            then Ailments(Registry & Scope(Block) & Spot)
       )
   )
 
@@ -74,14 +63,23 @@ Registry & Scope & Spot & Uneven -> Walked
   Walked
     = Mutes(Registry & Scope & Spot)
         then Overtold(Spot)
-        then Told(
-               Claims = (Misread(Expr(Spot) & Registry & Scope) then Unsent(Expr(Spot) & Registry))
-               & Spot
-             )
+        then Told(Claims = Misread(Expr(Spot) & Registry & Scope) & Spot)
         then Unmatched(Registry & Spot)
+        then Called(Registry & Scope & Spot)
         then Entered(Registry & Scope & Spot)
     when First(Uneven) = Nothing
   Walked = Told(Claims = Uneven & Spot) when First(Uneven) = Text
+
+Registry & Scope & Spot -> Ailments
+  Ailments
+    = Told(Claims = Misnamed(Registry & Scope & Spot) & Spot = Rooted(Spot))
+        then Folded(
+               Strides(Spot)
+               & Ailments = List(Fault)()
+               & (Ailments & Spot -> Ailments
+                   = Ailments then Walked(Registry & Scope & Spot & Uneven(Expr(Spot) & Registry))
+                 )
+             )
 
 Registry & Scope & Spot -> Entered
   Entered = Folded(
