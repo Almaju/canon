@@ -324,6 +324,56 @@ Nothing -> Init
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A browser's stack is small: a long text in a message is read in
+/// constant stack, by both generators.
+#[test]
+fn web_reads_a_long_text_in_constant_stack() {
+    let dir = std::env::temp_dir().join(format!("canon_web_long_text_{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("src").join("main.can"),
+        r#"Count = Int
+Go = Count & Said
+
+Go & Model -> Model
+  Model = Length(Said(Go)) + Count(Go)
+
+Init = Model
+Model = Int
+
+Model -> Html
+  Html = <p>{Model}</p>
+
+Nothing -> Init
+  Init = 0
+
+Said = Text
+"#,
+    )
+    .unwrap();
+    for reference in [false, true] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+        command.arg("build").arg(&dir);
+        if reference {
+            command.env("CANON_REFERENCE", "1");
+        }
+        let out = command.output().expect("canon build must spawn");
+        assert!(
+            out.status.success(),
+            "canon build failed:\n{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let stem = dir.file_name().unwrap().to_str().unwrap();
+        let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+        let mut app = WebApp::load(&wasm);
+        let model = app.init();
+        let text = "a".repeat(20_000);
+        let model = app.send(model, &format!(r#"{{"go":{{"count":1,"said":"{text}"}}}}"#));
+        assert_eq!(app.render(model), "<p>20001</p>");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A message and a model that are both plain texts: the update takes the
 /// model first, and the page draws what it gives.
 #[test]

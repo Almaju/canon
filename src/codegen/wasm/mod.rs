@@ -51,7 +51,7 @@ mod literals;
 mod mvp;
 mod stream;
 mod strings;
-mod tail;
+pub(super) mod tail;
 mod ty;
 mod web;
 

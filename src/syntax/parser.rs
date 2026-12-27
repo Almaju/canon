@@ -795,7 +795,7 @@ impl<'a> Parser<'a> {
         let mut pieces = Vec::new();
         let mut raw = String::new();
         loop {
-            let span = self.span_from(self.at, 1);
+            let at = self.at;
             let Some(c) = self.char() else {
                 return self.unended("text", from);
             };
@@ -812,8 +812,11 @@ impl<'a> Parser<'a> {
                     }
                     pieces.push(Piece::Hole(self.hole()?));
                 }
-                '}' => return self.error("a brace in a text is written twice, `}}`", span),
-                '\\' => raw.push(self.escape(span)?),
+                '}' => {
+                    let span = self.span_from(at, 1);
+                    return self.error("a brace in a text is written twice, `}}`", span);
+                }
+                '\\' => raw.push(self.escape(at)?),
                 c => raw.push(c),
             }
         }
@@ -823,7 +826,7 @@ impl<'a> Parser<'a> {
         Ok(pieces)
     }
 
-    fn escape(&mut self, span: Span) -> Result<char> {
+    fn escape(&mut self, at: usize) -> Result<char> {
         let escaped = match self.char() {
             Some('n') => '\n',
             Some('r') => '\r',
@@ -836,13 +839,16 @@ impl<'a> Parser<'a> {
                 let code = u32::from_str_radix(digits, 16).ok();
                 match code.and_then(char::from_u32) {
                     Some(c) => c,
-                    None => return self.error("`\\u` takes four hexadecimal digits", span),
+                    None => {
+                        return self
+                            .error("`\\u` takes four hexadecimal digits", self.span_from(at, 1))
+                    }
                 }
             }
             _ => {
                 return self.error(
                     "this escape is none of `\\\"`, `\\\\`, `\\n`, `\\r`, `\\t` and `\\u`",
-                    span,
+                    self.span_from(at, 1),
                 )
             }
         };
