@@ -1,0 +1,45 @@
+Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
+Writing from written
+
+Ceremony = List(Text)
+
+Expr -> Penned | Nothing
+  Nothing when Operand(Expr) = (Operand without Quoted) | Length(Steps(Expr)) != 0
+  Penned = Quoted when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
+
+Goal & Text -> Ceremony
+  Ceremony = List(
+    "`Html(\"…\")` reads a text that is written here: write the Html itself (`<tag>…</tag>`)"
+  )
+    when Goal = "Html" & Writing(Text) = "Html"
+  Ceremony = List(
+    "`Json(\"…\")` reads a text that is written here: write the Json itself (`{{\"k\":v}}` / `[v]`)"
+  )
+    when Goal = "Json" & Writing(Text) = "Json"
+  Ceremony = List(Text)() when Goal = "Html" & Writing(Text) != "Html"
+  Ceremony = List(Text)() when Goal = "Json" & Writing(Text) != "Json"
+  Ceremony = List(Text)() when Goal = (Text without ("Html" | "Json"))
+
+Overdone = Faults
+Penned = Text
+
+Spot -> Overdone
+  Overdone = List(Fault)()
+    when Opening(Expr(Spot)) = Passing
+      & Length(Arguments(Passing)) = 1
+      & First(Arguments(Passing)) = Expr
+      & Penned(Expr) = Nothing
+  Overdone = List(Fault)()
+    when Opening(Expr(Spot)) = Passing
+      & Length(Arguments(Passing)) = 1
+      & First(Arguments(Passing)) = Nothing
+  Overdone = List(Fault)() when Opening(Expr(Spot)) = Nothing
+  Overdone = List(Fault)() when Opening(Expr(Spot)) = Passing & Length(Arguments(Passing)) != 1
+  Overdone = Told(
+    Claims = Ceremony(Goal(Passing) & Text = Penned)
+    & Spot = Spot(Expr & Place = "{Stepped(Spot)}.1")
+  )
+    when Opening(Expr(Spot)) = Passing
+      & Length(Arguments(Passing)) = 1
+      & First(Arguments(Passing)) = Expr
+      & Penned(Expr) = Penned

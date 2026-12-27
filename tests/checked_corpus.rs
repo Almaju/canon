@@ -50,9 +50,9 @@ Told = Text
 
 /// What is said of a program elsewhere than in `checked`, or not yet there.
 const ELSEWHERE: &[&str] = &[
-    "codegen-gaps.md",
+    "binding parameters and results beyond",
+    "in its WIT signature",
     "is not a function of any WIT",
-    "reads a text that is written here",
 ];
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type

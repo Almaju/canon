@@ -39,6 +39,7 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/unfurnished.can: Mending & Mold & Sharing & Title -> Amended",
     // What is reached goes on from what was, one name at a time.
     "canonc/src/checked/unused.can: Expanse & Frontier & Ropes -> Reaching",
+    "canonc/src/checked/unused.can: Expanse & Ropes & Title -> Swept",
     "canonc/src/checked/unused.can: Frontier & Holder & Ropes -> Tied",
     "canonc/src/checked/unused.can: Item & Ropes -> Reversing",
     // The nearest name so far, once another is heard.
