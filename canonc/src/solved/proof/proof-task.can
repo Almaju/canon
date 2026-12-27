@@ -1,0 +1,12 @@
+Bay from solved
+LiftLine & SelfOp & SolvedOps from solved.search
+TypeFacts from solved.orchard
+
+BaseWord = PieceWord
+GivenFigments = Figments
+IsSpreading = Bool
+
+ProofTask
+  = BaseWord & GivenFigments & IsSpreading & LiftLine & QueryAtom & SelfOp & SolvedOps & TypeFacts
+
+QueryAtom = Bay

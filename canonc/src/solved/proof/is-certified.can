@@ -1,0 +1,160 @@
+Bay & Bays from solved
+FieldTypes & Genre & IsAtomic & IsHolder & TypeFacts from solved.orchard
+FoundProgram & SearchOp & SelfOp & SolvedOps from solved.search
+Stem & Type & Types from canonc
+Title from kinds
+
+AddedInput = Scene
+BaseGaps = LinearSizes
+BlankCosmos = Cosmos
+BoundWord = PieceWord
+FieldCount = Int
+
+Figments & Scenes & TypeFacts & Types -> OpenedScenes
+  OpenedScenes = OpenedScenes(
+    Figments = Skipped(Figments & 1)
+    & Scenes = Folded(
+        Scenes
+        & PushedScenes = List(Scene)()
+        & (PushedScenes & Scene -> PushedScenes
+            = PushedScenes then PushedScenes(NewFigment = Figment & Scene & Type & TypeFacts)
+          )
+      )
+    & TypeFacts
+    & Types = Skipped(Types & 1)
+  )
+    when First(Types) = Type & First(Figments) = Figment
+  OpenedScenes = Scenes when First(Types) = Nothing | First(Figments) = Nothing
+
+Figments & SearchOp & TypeFacts -> BaseGaps
+  BaseGaps = KidGaps(
+    Figments = SlotKids(
+      Figments = NamedFigments(Figments & SearchOp & Title = MadeTitle(SearchOp) & TypeFacts)
+      & Title = MadeTitle(SearchOp)
+      & TypeFacts
+    )
+    & SizeGap(TypeFacts)
+  )
+    when Genre(Maxim(SearchOp)) = "make"
+  BaseGaps = List() when Genre(Maxim(SearchOp)) != "make"
+
+Figments & SearchOp & TypeFacts -> BoundWord
+  BoundWord = FigmentWord(Figments = KidFigments(Figments))
+    when Genre(Maxim(SearchOp)) = (Text without ("make" | "word"))
+  BoundWord = JoinedWord(
+    Figments = NamedFigments(Figments & SearchOp & Title = MadeTitle(SearchOp) & TypeFacts)
+    & Title = MadeTitle(SearchOp)
+    & TypeFacts
+  )
+    when Genre(Maxim(SearchOp)) = "make"
+  BoundWord = SpelledWord(
+    PieceWords = CallNames(
+      Figments
+      & HeadWord = List(WordPiece)()
+      & HitWord = List(WordPiece)()
+      & RestWord = List(WordPiece)()
+    )
+    & Stitches(MissSeam(WordRule(SearchOp)))
+  )
+    when Genre(Maxim(SearchOp)) = "word"
+
+Figments & SearchOp & TypeFacts -> QueryKey
+  QueryKey = 0 when IsAsking(SearchOp) = False
+  QueryKey = KeyAtom(Figments & SortPlace(TypeFacts)) when IsAsking(SearchOp) = True
+
+FoundProgram & IsSpreading & SearchOp & SolvedOps & TypeFacts -> IsCertifiedBy
+  GivenScene = GivenScene(
+    Scene = Scene(Cosmos = BlankCosmos(TypeFacts) & Figments = List(Figment)())
+    & TypeFacts
+    & Types = Intake(Task(SearchOp))
+  )
+  IsCertifiedBy = IsEachFollowed(
+    ProofTask
+    & Scenes = OpenedScenes(
+        Figments = Figments(GivenScene)
+        & Scenes = StoodScenes(
+            Cosmoses = GappedCosmoses(
+              Cosmos(GivenScene)
+              & KidGaps = BaseGaps(Figments(GivenScene) & SearchOp & TypeFacts)
+            )
+            & Figments = List(Figment)()
+          )
+        & TypeFacts
+        & Types = Intake(Task(SearchOp))
+      )
+    & SearchPlan(FoundProgram)
+  )
+  ProofTask = ProofTask(
+    BaseWord = BoundWord(Figments(GivenScene) & SearchOp & TypeFacts)
+    & GivenFigments = Figments(GivenScene)
+    & IsSpreading
+    & LiftLine(FoundProgram)
+    & QueryAtom = QueryKey(Figments(GivenScene) & SearchOp & TypeFacts)
+    & SelfOp = SearchOp
+    & SolvedOps
+    & TypeFacts
+  )
+
+FoundProgram & SearchOp & SolvedOps & TypeFacts -> IsCertified
+  IsCertified
+    = (IsCertifiedBy(FoundProgram & IsSpreading = False & SearchOp & SolvedOps & TypeFacts) = True
+         | (Length(CarrierSpots(SearchOp)) = 2
+              & MeasureName(TypeFacts) != ""
+              & IsCertifiedBy(FoundProgram & IsSpreading = True & SearchOp & SolvedOps & TypeFacts)
+                  = True))
+
+GivenScene = Scene
+IsCertified = Bool
+IsCertifiedBy = Bool
+OpenedScenes = Scenes
+QueryKey = Bay
+
+Scene & Type & TypeFacts -> AddedInput
+  AddedInput = Scene
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = True
+      & First(
+          TreeVisions(
+            Cosmos = BlockedCosmos(Cosmos(Scene))
+            & PieceWord = List(OpenPiece(Bay = LastName(Cosmos(Scene)) + 1))
+          )
+        ) = Nothing
+  AddedInput = Scene(
+    Cosmos = NamedCosmos(Bay = 1 & Cosmos(Scene))
+    & Figments = (Figments(Scene) then AtomFigment(Bay = LastName(Cosmos(Scene)) + 1))
+  )
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts) = True
+  AddedInput = Scene(
+    Cosmos = NamedCosmos(Bay = FieldCount & Cosmos(Scene))
+    & Figments = (Figments(Scene)
+         then RecordFigment(
+                Bays = List(Bays(Bay = FieldCount) & (Bay -> Bay = LastName(Cosmos(Scene)) + Bay))
+              ))
+  )
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts) = False
+  AddedInput = Scene(Cosmos(Vision) & Figments = (Figments(Scene) then Figment(Vision)))
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = True
+      & First(
+          TreeVisions(
+            Cosmos = BlockedCosmos(Cosmos(Scene))
+            & PieceWord = List(OpenPiece(Bay = LastName(Cosmos(Scene)) + 1))
+          )
+        ) = Vision
+  FieldCount = Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type))))
+
+Scene & TypeFacts & Types -> GivenScene
+  GivenScene = GivenScene(Scene = AddedInput(Scene & Type & TypeFacts) & TypeFacts & Types = Skipped(Types & 1))
+    when First(Types) = Type
+  GivenScene = Scene when First(Types) = Nothing
+
+TypeFacts -> BlankCosmos
+  BlankCosmos = Cosmos(
+    EntryWidth = Length(EntryTypes(TypeFacts))
+    & IsBroken = False
+    & KeySides = Map(Int & Text)()
+    & KnownFacts = List(LinearSize)()
+    & KnownWords = Map(Int & PieceWord)()
+    & LastName = 0
+    & LeastHeight = MeasureBase(TypeFacts)
+    & MetWords = List(MetWord)()
+    & SortSpot = Maximum(SortPlace(TypeFacts) & 1)
+  )

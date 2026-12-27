@@ -1,0 +1,180 @@
+Bay & Bays from solved
+Genre from solved.orchard
+Joint & Mark & Texts from written
+Title from kinds
+
+ArmLifts = PlanLifts
+
+Bay & HeightLine & PlanLifts & RowMask & RowTops -> RowLifts
+  RowLifts = PlanLifts when Bay > Length(Text = RowMask)
+  RowLifts = RowLifts(
+    Bay = Bay + 1
+    & HeightLine
+    & PlanLifts = PlanLifts(
+        HighLift = Maximum(
+          HighLift(PlanLifts)
+          & SignCode(Bay = Bay * 2 & Text = HeightLine) - SignCode(Bay & Text = RowTops)
+        )
+        & LowLift = Minimum(
+            LowLift(PlanLifts)
+            & SignCode(Bay = Bay * 2 - 1 & Text = HeightLine) - SignCode(Bay & Text = RowTops)
+          )
+      )
+    & RowMask
+    & RowTops
+  )
+    when Bay <= Length(Text = RowMask) & SignCode(Bay & Text = RowMask) = 49
+  RowLifts = RowLifts(Bay = Bay + 1 & HeightLine & PlanLifts & RowMask & RowTops)
+    when Bay <= Length(Text = RowMask) & SignCode(Bay & Text = RowMask) != 49
+
+GoodTerms & PlanLifts & PlanWalk & RowMask & SearchScope -> LeafLifts
+  LeafLifts = PlanLifts when First(GoodTerms) = Nothing
+  LeafLifts = RowLifts(
+    Bay = 1
+    & HeightLine(GoodTerm)
+    & PlanLifts
+    & RowMask
+    & RowTops = ScopeTops(RowGroups(SearchScope) & SearchTask(PlanWalk))
+  )
+    when First(GoodTerms) = GoodTerm
+
+GrownLifts = PlanLifts
+HighLift = Int
+LeafLifts = PlanLifts
+LowLift = Int
+
+PlanArm & PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchScope & Sounding -> ArmLifts
+  ArmLifts = GrownLifts(
+    PlanLifts
+    & PlanWalk
+    & RowMask = OriginMask(RowMask & ScopeSpot(PlanArm) & SearchScopes(PlanWalk))
+    & ScopeSpot(PlanArm)
+    & SearchPlan(PlanArm)
+  )
+    when ScopeSpot(PlanArm) != ScopeSpot
+  ArmLifts = GrownLifts(
+    PlanLifts
+    & PlanWalk
+    & RowMask = SharedMask(
+        InnerMask = TagMask(
+          ProbeTags(Genre(Sounding))
+          & RowMasks = SoundedMasks(Sounding & TestProbes(SearchScope))
+          & Title(PlanArm)
+        )
+        & OuterMask = RowMask
+      )
+    & ScopeSpot(PlanArm)
+    & SearchPlan(PlanArm)
+  )
+    when ScopeSpot(PlanArm) = ScopeSpot
+
+PlanLift = Text
+PlanLifts = HighLift & LowLift
+
+PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
+  GrownLifts = Folded(
+    PlanArms(SearchPlan)
+    & GrownLifts = PlanLifts
+    & (GrownLifts & PlanArm -> GrownLifts
+        = ArmLifts(
+            PlanArm
+            & PlanLifts = GrownLifts
+            & PlanWalk
+            & RowMask
+            & ScopeSpot
+            & SearchScope
+            & Sounding(SearchPlan)
+          )
+      )
+  )
+    when IsLit(RowMask) = True
+      & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
+      & Genre(Sounding(SearchPlan)) = (Text without ("done" | "never"))
+  GrownLifts = LeafLifts(
+    GoodTerms = Taken(
+      Filtered(
+        GoodTerms(SearchScope)
+        & Test = (GoodTerm -> Bool = IsWithin(InnerMask = RowMask & OuterMask = RowMask(GoodTerm)))
+      )
+      & 1
+    )
+    & PlanLifts
+    & PlanWalk
+    & RowMask
+    & SearchScope
+  )
+    when IsLit(RowMask) = True
+      & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
+      & Genre(Sounding(SearchPlan)) = "done"
+  GrownLifts = PlanLifts
+    when IsLit(RowMask) = False
+      | At(SearchScopes(PlanWalk) & ScopeSpot) = Nothing
+      | Genre(Sounding(SearchPlan)) = "never"
+
+PlanLifts -> PlanLift
+  PlanLift = "{Sign(Bay = LowLift(PlanLifts) + 20)}{Sign(Bay = HighLift(PlanLifts) + 20)}"
+
+PlanWalk = SearchScopes & SearchTask
+
+ProbeTags & RowMasks & Title -> TagMask
+  TagMask = "" when First(ProbeTags) = Nothing | First(RowMasks) = Nothing
+  TagMask = RowMask when First(ProbeTags) = Text & First(RowMasks) = RowMask & "{Text}" = "{Title}"
+  TagMask = TagMask(ProbeTags = Skipped(ProbeTags & 1) & RowMasks = Skipped(RowMasks & 1) & Title)
+    when First(ProbeTags) = Text & First(RowMasks) = RowMask & "{Text}" != "{Title}"
+
+RowGroups & SearchTask -> ScopeTops
+  ScopeTops = Joint(
+    Mark = ""
+    & Texts = List(
+        RowGroups
+        & (RowGroup -> Text
+            = Joint(
+                Mark = ""
+                & Texts = List(
+                    GroupRows(RowGroup)
+                    & (GroupRow -> Text
+                        = Sign(
+                            Bay = TallestRow(
+                              Bays = CarrierSpots(SelfOp(SearchTask))
+                              & Text = RowHeights(GroupRow)
+                            )
+                          )
+                      )
+                  )
+              )
+          )
+      )
+  )
+
+RowLifts = PlanLifts
+RowTops = Text
+
+RunOutcome & SearchTask -> PlanLift
+  PlanLift = ""
+    when First(Ratings(RunOutcome)) = Nothing | First(SearchScopes(SearchState(RunOutcome))) = Nothing
+  PlanLift = PlanLift(
+    PlanLifts = GrownLifts(
+      PlanLifts = PlanLifts(HighLift = 0 - 1000 & LowLift = 1000)
+      & PlanWalk(SearchScopes(SearchState(RunOutcome)) & SearchTask)
+      & RowMask = SignText(Bay = GroupTally(SearchScope) & Text = "1")
+      & ScopeSpot = 1
+      & SearchPlan(Rating)
+    )
+  )
+    when First(Ratings(RunOutcome)) = Rating & First(SearchScopes(SearchState(RunOutcome))) = SearchScope
+
+ScopeTops = RowTops
+SoundedMasks = RowMasks
+
+Sounding & TestProbes -> SoundedMasks
+  SoundedMasks = List() when First(TestProbes) = Nothing
+  SoundedMasks = RowMasks(TestProbe)
+    when First(TestProbes) = TestProbe & SoundingKey(Sounding(TestProbe)) = SoundingKey(Sounding)
+  SoundedMasks = SoundedMasks(Sounding & TestProbes = Skipped(TestProbes & 1))
+    when First(TestProbes) = TestProbe & SoundingKey(Sounding(TestProbe)) != SoundingKey(Sounding)
+
+Sounding -> SoundingKey
+  SoundingKey = "{Genre(Sounding)} {NearPlace(Sounding)} {FarPlace(Sounding)} {Clearance(Sounding)}"
+
+SoundingKey = Text
+TagMask = RowMask

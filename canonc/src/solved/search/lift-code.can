@@ -1,0 +1,6 @@
+Bay from solved
+
+Bay & LiftLine -> LiftCode
+  LiftCode = SignCode(Bay & Text = LiftLine) - 60
+
+LiftCode = Int

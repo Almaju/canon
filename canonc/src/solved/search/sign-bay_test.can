@@ -1,0 +1,5 @@
+Bay from solved
+
+ClearBay(Bay = 1 & Text = "0010" & WantedCode = 48) = 3
+SignBay(Bay = 1 & Text = "0000" & WantedCode = 49) = 5
+SignBay(Bay = 1 & Text = "0010" & WantedCode = 49) = 3

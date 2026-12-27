@@ -1,0 +1,18 @@
+Bay from solved
+Genre & SortPlace from solved.orchard
+
+Figments & SortPlace -> KeyAtom
+  KeyAtom = 0 when First(KeyFigments(Figments)) = Nothing
+  KeyAtom = PieceAtom(Bay = 1 & WordPiece = NthPiece(Bay = 1 & PieceWord(Figment)))
+    when First(KeyFigments(Figments)) = Figment & Genre(Figment) = "atom"
+  KeyAtom = PieceAtom(Bay = Maximum(SortPlace & 1) & WordPiece = NthPiece(Bay = 1 & PieceWord(Figment)))
+    when First(KeyFigments(Figments)) = Figment & Genre(Figment) != "atom"
+
+Figments -> KeyFigments
+  KeyFigments = Filtered(
+    Figments
+    & Test = (Figment -> Bool = Genre(Figment) = "atom" | Genre(Figment) = "record")
+  )
+
+KeyAtom = Bay
+KeyFigments = Figments

@@ -1,0 +1,2 @@
+SolvedOp = FoundProgram & SearchOp
+SolvedOps = List(SolvedOp)

@@ -1,0 +1,6 @@
+Bay from solved
+
+IsLit = Bool
+
+RowMask -> IsLit
+  IsLit = (SignBay(Bay = 1 & Text = RowMask & WantedCode = 49) <= Length(Text = RowMask))

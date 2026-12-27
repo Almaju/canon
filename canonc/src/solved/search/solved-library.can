@@ -1,0 +1,57 @@
+Rebuff from solved
+TypeFacts from solved.orchard
+
+KnownOps = SearchOps
+LabelledGroups = OpeningGroups
+PassedLibrary = SolvedLibrary
+RoundLibrary = SolvedLibrary
+
+SearchOp & TypeFacts -> LabelledGroups | Rebuff
+  LabelledGroups = OpeningGroups when OpeningGroups(SearchOp & TypeFacts) = OpeningGroups
+  Rebuff = "{Label(Task(SearchOp))}: {Rebuff}" when OpeningGroups(SearchOp & TypeFacts) = Rebuff
+
+SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Rebuff
+  FoundPrograms = ProvenPrograms(
+    NestingSpot = 1
+    & RawGroups = LabelledGroups(SearchOp & TypeFacts)
+    & SearchAsk = SearchAsk(BarredOps = List() & SelfOp = SearchOp & SolvedOps(SolvedLibrary) & TypeFacts)
+  )
+    when First(SearchOps) = SearchOp
+  PassedLibrary = PassedLibrary(
+    SearchOps = Skipped(SearchOps & 1)
+    & SolvedLibrary = SolvedLibrary(
+        SearchOps(SolvedLibrary)
+        & SolvedOps = (SolvedOps(SolvedLibrary) then SolvedOp(FoundProgram & SearchOp))
+      )
+    & TypeFacts
+  )
+    when First(SearchOps) = SearchOp & First(FoundPrograms) = FoundProgram
+  PassedLibrary = PassedLibrary(
+    SearchOps = Skipped(SearchOps & 1)
+    & SolvedLibrary = SolvedLibrary(SearchOps = (SearchOps(SolvedLibrary) then SearchOp) & SolvedOps(SolvedLibrary))
+    & TypeFacts
+  )
+    when First(SearchOps) = SearchOp & First(FoundPrograms) = Nothing
+  PassedLibrary = SolvedLibrary when First(SearchOps) = Nothing
+
+SearchOps & SolvedOps & TypeFacts -> RoundLibrary | Rebuff
+  PassedLibrary = PassedLibrary(
+    SearchOps
+    & SolvedLibrary = SolvedLibrary(SearchOps = List() & SolvedOps)
+    & TypeFacts
+  )
+  RoundLibrary = PassedLibrary
+    when Length(SearchOps(SolvedLibrary = PassedLibrary)) = 0
+      | Length(SearchOps(SolvedLibrary = PassedLibrary)) = Length(SearchOps)
+  RoundLibrary = RoundLibrary(
+    SearchOps = SearchOps(SolvedLibrary = PassedLibrary)
+    & SolvedOps = SolvedOps(SolvedLibrary = PassedLibrary)
+    & TypeFacts
+  )
+    when Length(SearchOps(SolvedLibrary = PassedLibrary)) != 0
+      & Length(SearchOps(SolvedLibrary = PassedLibrary)) != Length(SearchOps)
+
+SolvedLibrary = SearchOps & SolvedOps
+
+SolvedOps -> KnownOps
+  KnownOps = List(SolvedOps & (SolvedOp -> SearchOp = SearchOp(SolvedOp)))

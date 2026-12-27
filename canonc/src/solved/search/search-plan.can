@@ -1,0 +1,23 @@
+Bay from solved
+Genre from solved.orchard
+Title from kinds
+
+Genre -> SearchPlan
+  SearchPlan = SearchPlan(PlanArms = List() & Sounding(Clearance = 0 & FarPlace = 0 & Genre & NearPlace = 0))
+
+PlanArm = ScopeSpot & SearchPlan & Title
+PlanArms = List(PlanArm)
+ScopeSpot = Bay
+SearchPlan = PlanArms & Sounding
+
+SearchTerm -> SearchPlan
+  SearchPlan = SearchPlan(
+    PlanArms = List()
+    & Sounding = Sounding(
+        Clearance = 0
+        & FarPlace = 0
+        & Genre = "done"
+        & NearPlace = 0
+        & SearchTerms = List(SearchTerm)
+      )
+  )
