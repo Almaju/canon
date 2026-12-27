@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_body_unknown.can:6:14]: `Zed` is not known here

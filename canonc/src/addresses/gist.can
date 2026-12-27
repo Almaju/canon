@@ -1,0 +1,111 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Contrary & Datum & Decimal & Emptied & Fault & Flat & Law & Laws & Left & Markup & Meaning & Measure & Message & Moment & Node & Numbered & Outcome & Outcomes & Passage & Quoted & Right & Sequence & Table & Together & Whole & Word from written
+IsType from tables
+Title from kinds
+
+Amassing = Gist
+Assayed = Gist
+Bent = Text
+Bit = Text
+Effects = List(Law)
+
+Enquiry & Laws & Outcomes -> Gist | Fault
+  Gist = Amassing(
+    Gist = Gist(Effects = List() & Namings = List() & Pledges = List() & Stakes = List())
+    & Laws
+    & Outcomes
+    & View(Trip(Enquiry))
+  )
+
+Gist = Effects & Namings & Pledges & Stakes
+
+Gist & Law & Outcomes & View -> Assayed | Fault
+  Assayed = Gist when Bent(Law & View) = "status" & IsNumbered(Node = Fact(Law) & Outcomes) = True
+  Assayed = Gist(Gist & Effects = (Effects(Gist) then Law)) when Bent(Law & View) = "deed"
+  Assayed = Gist(Gist & Effects = (Effects(Gist) then Retimed(Law & View)))
+    when Bent(Law & View) = "effect"
+  Assayed = Gist(Gist & Namings = (Namings(Gist) then Retimed(Law & View)))
+    when Bent(Law & View) = "name"
+  Assayed = Gist(Gist & Pledges = (Pledges(Gist) then Pledge(Law & View)))
+    when Bent(Law & View) = (Text without ("deed" | "effect" | "name" | "stake" | "status"))
+  Assayed = Gist(Gist & Stakes = (Stakes(Gist) then Stake(Law & View)))
+    when Bent(Law & View) = "stake"
+  Fault = Fault(
+    Message = "`{Flat(Node = Fact(Law))}` is answered here: the header names it"
+    & Node = Fact(Law)
+  )
+    when Bent(Law & View) = "status" & IsNumbered(Node = Fact(Law) & Outcomes) = False
+
+Gist & Laws & Outcomes & View -> Amassing | Fault
+  Amassing = Amassing(
+    Gist = Assayed(Gist & Law & Outcomes & View)
+    & Laws = Skipped(Laws & 1)
+    & Outcomes
+    & View
+  )
+    when First(Laws) = Law
+  Amassing = Gist when First(Laws) = Nothing
+
+Hinged = Law
+IsNumbered = Bool
+
+Law & Left -> Pleaded
+  Pleaded = Choice(Contrary(Node) then Pleading) when Condition(Law) = Node
+  Pleaded = Pleading when Condition(Law) = Nothing
+  Pleading = Pleading(Law & Left)
+
+Law & Left -> Pleading
+  Pleading = Equated(Left & Right = Node) when Meaning(Law) = Node
+  Pleading = Left when Meaning(Law) = Nothing
+
+Law & View -> Bent
+  Bent = "deed" when Meaning(Law) = Nothing & Fact(Law) = (Node without Whole) & Acts(Law) = True
+  Bent = "effect" when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = True
+  Bent = "name"
+    when Meaning(Law) != Nothing & Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word)) = True
+  Bent = "pledge"
+    when Meaning(Law) != Nothing
+      & Fact(Law) = Word
+      & IsType(Glossary(View) & Title = Title(Word)) = False
+  Bent = "pledge"
+    when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = False & Word(Moment) != "new"
+  Bent = "pledge" when Meaning(Law) != Nothing & Fact(Law) = (Node without (Moment | Word))
+  Bent = "pledge" when Meaning(Law) = Nothing & Fact(Law) = (Node without Whole) & Acts(Law) = False
+  Bent = "stake"
+    when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = False & Word(Moment) = "new"
+  Bent = "status" when Meaning(Law) = Nothing & Fact(Law) = Whole
+
+Law & View -> Hinged | Fault
+  Hinged = Law when Condition(Law) = Nothing
+  Hinged = Law(Law & Condition = Timed(Node & View)) when Condition(Law) = Node
+
+Law & View -> Pledge | Fault
+  Pledge = Pleaded(Law = Retimed(Law & View) & Left = Timed(Node = Fact(Law) & View))
+
+Law & View -> Retimed | Fault
+  Retimed = Hinged(Law & View) when Meaning(Law) = Nothing
+  Retimed = Law(Law = Hinged(Law & View) & Meaning = Timed(Node & View)) when Meaning(Law) = Node
+
+Law & View -> Stake | Fault
+  Fault = Timeless(Node = Fact(Law)) when Fact(Law) = (Node without Moment)
+  Stake = Stake(Bit(Node = Given(Moment) & Whose) & Law = Retimed(Law & View) & Whose)
+    when Fact(Law) = Moment
+  Whose = Whose(Node = Given(Moment) & View) when Fact(Law) = Moment
+
+Namings = List(Law)
+
+Node & Outcomes -> IsNumbered
+  IsNumbered = (Length(Filtered(Outcomes & Test = (Outcome -> Bool = Node(Whole = Status(Outcome)) = Node))) != 0)
+
+Node & Whose -> Bit
+  Bit = "" when Node = (Node without (Asked | Word))
+  Bit = "" when Node = Word & Word = Whose
+  Bit = Word when Node = Word & Word != Whose
+  Bit = Word(Asked) when Node = Asked
+
+Pleaded = Node
+Pleading = Node
+Pledge = Node
+Pledges = List(Node)
+Retimed = Law
+Stake = Bit & Law & Whose
+Stakes = List(Stake)

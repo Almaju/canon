@@ -1,0 +1,50 @@
+Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Inputs & Law & Laws & Markup & Meaning & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word & World from written
+Glossary & Head & Kind & Spelled & Standing & Title from kinds
+Nested from decision
+Rebuffs from core
+
+Bared = Passage
+
+Glossary & Node & Title & View -> Perusal | Fault
+  Perusal = Perusing(
+    Passage = Bared(Node & Title & View)
+    & Rebuffs = Rebuffs(Glossary & Passage = Bared(Node & Title & View))
+  )
+
+Ingredients = List(Text)
+IsIngredient = Bool
+
+Node & Title & View -> Bared
+  Bared = Passage(
+    Answers = List(Word(Title))
+    & Bounds = List()
+    & Inputs = Contributed(Titles = List(Ingredients(Node & View) & (Text -> Title = Title(Text))))
+    & Laws = List(Law(Acts = False & Condition = Nothing & Fact = Word(Title) & Meaning = Node))
+    & World = List()
+  )
+
+Node & View -> Ingredients
+  Ingredients = Folded(
+    Nested(Node)
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List
+          when IsIngredient(Node & View) = False | Contains(Contained = Head(Node) & List) = True
+        List = List then Head(Node)
+          when IsIngredient(Node & View) = True & Contains(Contained = Head(Node) & List) = False
+      )
+  )
+
+Node & View -> IsIngredient
+  IsIngredient = (Standing(Bindings(Purview(View)) & Title = Title(Word)) != Nothing)
+    when Node = Word
+  IsIngredient = False when Node = (Node without Word)
+
+Passage & Rebuffs -> Perusing
+  Perusing = Passage(
+    Passage
+    & Answers = (Answers(Passage) then List(Rebuffs & (Kind -> Node = Word(Spelled(Kind)))))
+  )
+
+Perusal = Passage
+Perusing = Passage

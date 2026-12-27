@@ -1,0 +1,14 @@
+Enlarged & Glossary & Vocabulary from kinds
+Item & Items from written
+
+Glossary & Items -> Versed
+  Versed = Glossary(
+    Coined(Glossary)
+    & Vocabulary = Folded(
+        Items
+        & Vocabulary(Glossary)
+        & (Item & Vocabulary -> Vocabulary = Enlarged(Item & Vocabulary))
+      )
+  )
+
+Versed = Glossary

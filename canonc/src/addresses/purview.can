@@ -1,0 +1,13 @@
+Binding & Bindings & IsLoose & Kind & Notes & Scope & Simple & Title from kinds
+
+Purview = Scope
+
+View -> Purview
+  Purview = Scope(
+    Bindings = List(
+      (Titles(View) then Title("Request") then Title("RouteAsked") then Title("RouteBody"))
+      & (Title -> Binding = Binding(Kind = Simple(Title) & Title))
+    )
+    & IsLoose = False
+    & Notes = List()
+  )

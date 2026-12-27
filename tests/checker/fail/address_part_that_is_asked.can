@@ -1,0 +1,9 @@
+Id = Text
+Title = Text
+Todo = Id & Title
+Todos = (Id -> Todo)
+
+Get("/a/{Length(Todos)}") -> (200 & Todos) | 404 | 500 ! Todos
+
+Todos -> Place
+  Place = "t.json"
