@@ -1,0 +1,49 @@
+Arrow & Type from canonc
+
+Arrow & Title -> IsLed
+  IsLed = (Text = Title) when First(Components(Arrow)) = Text
+  IsLed = False when First(Components(Arrow)) = Nothing
+
+Arrow -> Payload | Nothing
+  Nothing when Title(Answer(Arrow)) = (Text without ("Option" | "Result"))
+  Payload = Title(Type)
+    when Title(Answer(Arrow)) = ("Option" | "Result") & First(Types(Answer(Arrow))) = Type
+
+Errant = Makings
+
+Goal & Lineage & Registry -> Errant
+  Errant = Folded(
+    Lineage
+    & Errant = List(Arrow)()
+    & (Errant & Text -> Errant
+        = Errant
+            then Reversed(
+                   Filtered(
+                     Makings(Registry & Title = "-> {Goal}")
+                     & Test = (Arrow -> Bool = Title(Type = Made(Arrow)) = Text)
+                   )
+                 )
+      )
+  )
+
+Goal & Lineage & Registry -> Takers
+  Takers = Folded(
+    Lineage
+    & Takers = List(Arrow)()
+    & (Takers & Text -> Takers = Takers then Taking(Goal & Registry & Title = Text))
+  )
+
+Goal & Registry & Title -> Taking
+  Taking
+    = Reversed(
+          Filtered(Makings(Registry & Title = Goal) & Test = (Arrow -> Bool = IsLed(Arrow & Title)))
+        )
+        then Filtered(
+               Makings(Registry & Title = Goal)
+               & Test = (Arrow -> Bool = Contains(Contained = Title & Components(Arrow)))
+             )
+
+IsLed = Bool
+Payload = Text
+Takers = Makings
+Taking = Makings

@@ -53,8 +53,8 @@ Message & Sites -> Posed
 Posed = Faults
 
 Registry & Title -> IsNamed
-  IsNamed = Contains(Key = Title & Map = Declarations(Registry)) when Native(Title) = Nothing
   IsNamed = False when Native(Title) = Int
+  IsNamed = IsFiled(Declarations(Registry) & Title) when Native(Title) = Nothing
 
 Riddles = Faults
 Selves = Sites

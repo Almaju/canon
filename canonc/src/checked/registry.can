@@ -14,16 +14,24 @@ Cases & Item -> Cased
   )
     when Item = Typedef & Shape(Typedef) = Variants
 
+Cases & Title -> IsNamed
+  IsNamed = Bool when Value(Key = Title & Map = Cases) = Bool
+  IsNamed = False when Value(Key = Title & Map = Cases) = Nothing
+
 Declarations = Map(Text & Item)
 
 Declarations & Item -> Declaring
-  Declaring = Declarations
-    when Item = (Signature | Typedef) & Contains(Key = Title(Item) & Map = Declarations) = True
+  Declaring = Declarations when IsTwin(Declarations & Item) = True
   Declaring = Declarations when Item = Arrow
   Declaring = Inserted(Key = Title(Item) & Map = Declarations & Value = Item)
-    when Item = (Signature | Typedef) & Contains(Key = Title(Item) & Map = Declarations) = False
+    when Item = (Signature | Typedef) & IsTwin(Declarations & Item) = False
+
+Declarations & Title -> IsFiled
+  IsFiled = False when Value(Key = Title & Map = Declarations) = Nothing
+  IsFiled = True when Value(Key = Title & Map = Declarations) = Item
 
 Declaring = Declarations
+IsFiled = Bool
 
 Item -> Letters
   Letters = Filtered(Actuals(Named(Signature)) & Test = (Text -> Bool = Length(Text) = 1))
@@ -39,6 +47,7 @@ Item -> Title
 
 Letters = List(Text)
 Native = Int
+Operating = Map(Text & Text)
 
 Program -> Registry
   Registry = Registry(
@@ -52,20 +61,28 @@ Program -> Registry
           )
         & (Cases & Item -> Cases = Cased(Cases & Item))
       )
+    & Choices(Program)
     & Declarations = Folded(
         Every(Program)
         & Declarations = Map(Text & Item)()
         & (Declarations & Item -> Declarations = Declaring(Declarations & Item))
       )
+    & Makers(Program)
+    & Operating = Folded(
+        Operations(Program)
+        & Operating = Map(Text & Text)()
+        & (Operating & Text -> Operating = Inserted(Key = Text & Map = Operating & Value = Text))
+      )
+    & Outcomes()
   )
 
-Registry = Capabilities & Cases & Declarations
+Registry = Capabilities & Cases & Choices & Declarations & Makers & Operating & Outcomes
 
 Registry & Title -> Arity | Nothing
   Arity = 0
     when Native(Title) = Nothing
       & Value(Key = Title & Map = Declarations(Registry)) = Nothing
-      & Contains(Key = Title & Map = Cases(Registry)) = True
+      & IsNamed(Cases(Registry) & Title) = True
   Arity = Length(Letters(Item))
     when Native(Title) = Nothing & Value(Key = Title & Map = Declarations(Registry)) = Item
   Arity = Native when Native(Title) = Native

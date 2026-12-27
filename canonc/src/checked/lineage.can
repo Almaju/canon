@@ -1,0 +1,39 @@
+Arrow & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+Beneath = Text
+Depth = Int
+
+Depth & Registry & Title -> Lineage
+  Lineage = List(Title) then Lineage(Depth = Depth + 1 & Registry & Title = Text)
+    when Beneath(Registry & Title) = Text & Depth < 20
+  Lineage = List(Title) when Beneath(Registry & Title) = Nothing
+  Lineage = List(Title) when Beneath(Registry & Title) = Text & Depth >= 20
+
+Item -> Lone
+  Lone = Filtered(Factors & Test = (Type -> Bool = Exponent(Type) = 1))
+    when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
+  Lone = List(Type)() when Item = (Arrow | Signature)
+  Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
+
+Lineage = List(Text)
+Lone = Types
+
+Registry & Title -> Beneath | Nothing
+  Beneath = "String"
+    when Value(Key = Title & Map = Declarations(Registry)) = Nothing & Title = ("Html" | "Json")
+  Beneath = Spelling(Arrow(Signature))
+    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = Signature
+  Beneath = Title(Type)
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+      & Item = (Arrow | Typedef)
+      & First(Lone(Item)) = Type
+
+Registry & Title -> Lineage
+  Lineage = Lineage(Depth = 0 & Registry & Title)
+
+Registry & Title -> Root
+  Root = Text when Lineage(Registry & Title) = Lineage & At(Lineage & Length(Lineage)) = Text
+  Root = Title when Lineage(Registry & Title) = Lineage & At(Lineage & Length(Lineage)) = Nothing
+
+Root = Text
