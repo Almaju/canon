@@ -1737,6 +1737,7 @@ fn discover_references(
             continue;
         }
         if ctx.declares(home, &name) {
+            load_namesake(&name, &*tree(source, file)?, dir, home, ctx)?;
             continue;
         }
         if !said.contains(&name) {
@@ -2026,6 +2027,29 @@ fn resolve_reference(
     }
     for f in &found {
         load_found(f, ctx)?;
+    }
+    Ok(())
+}
+
+/// A type its folder already declared may have passages in the file named
+/// after it too, where that file says the same of the type.
+fn load_namesake(name: &str, own: &File, dir: &Path, home: &Home, ctx: &mut LoadCtx) -> Result<()> {
+    for path in LoadCtx::local_stem_matches(dir, &file_stem(name)) {
+        let namesake = Found::Local(path);
+        if ctx.loaded(&namesake) {
+            continue;
+        }
+        let mut profiles = vec![profile_of(&namesake, name)];
+        let own = crate::syntax::bodies(own, name);
+        profiles.extend(own.map(|type_bodies| Some(NameDeclProfile { type_bodies })));
+        for f in ctx.declarers(name)? {
+            if ctx.loaded(&f) && ctx.home_of(&f) == *home {
+                profiles.push(profile_of(&f, name));
+            }
+        }
+        if compatible(&profiles) {
+            load_found(&namesake, ctx)?;
+        }
     }
     Ok(())
 }

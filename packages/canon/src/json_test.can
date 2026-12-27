@@ -24,6 +24,7 @@ Encoded(False) = "false"
 Encoded(Quotient(1.0 & 0.0)) = "null"
 Encoded(True) = "true"
 Encoded({"a":1}) = "{{\"a\":1}}"
+Encoded({"a":List(1)}) = "{{\"a\":[1]}}"
 Field(At(Elements([1,"a",{"b":[2,3]},[]]) & 3) & "b") = "[2,3]"
 Field(Json(Doc = "{{\"model\":\"gpt-4\"}}") & "missing") = MalformedJson
 Field(Json(Doc = "{{}}") & "missing") = MalformedJson
@@ -34,6 +35,9 @@ Json("\"\\u00zz\"") = MalformedJson
 Json("null") = Json
 Json("{{oops") = MalformedJson
 Json(Doc = "[1,2,3]") = Json
+Json(List(1 then 2) then List(3 then 4)) = "[[1,2],[3,4]]"
+Json(List(Int)()) = "[]"
+Json(List(List(Int)())) = "[[]]"
 Length(Decoded(Json("\"{Escapes(16)}\""))) = 262144
 Length(Elements([1,"a",{"b":[2,3]},[]])) = 4
 Length(Elements([])) = 0

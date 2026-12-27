@@ -1,0 +1,4 @@
+Fib = Int
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then "{Fib(10)}"

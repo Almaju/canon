@@ -592,11 +592,15 @@ impl Planner<'_> {
 
     /// Whether the return type declares a constructor from `v`'s
     /// payload (`MalformedJson => Todos`): the variant leaves as what
-    /// it builds, the payload-carrying twin of `None => Hashed`.
+    /// it builds, the payload-carrying twin of `None => Hashed`. A plain
+    /// `Text` names no refusal: `Text => Num` says nothing of one.
     fn falls_back(&self, v: &Variant, ret: &TypeExpr) -> bool {
         let (Some(p), Some(r)) = (v.payload.as_ref(), ret.simple_name()) else {
             return false;
         };
+        if p.simple_name() == Some("String") {
+            return false;
+        }
         // Built as the return type itself, not a `Result` of it: the
         // derived `Json => Todos` reader is a step, not a fallback.
         self.symbols

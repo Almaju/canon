@@ -127,11 +127,11 @@ Count & Goal & Makings & Registry -> Trodden
   Trodden = List(Stark(Goal))
     when Length(Makings) != 0
       & Length(Fitting) = 0
-      & IsFiled(Declarations(Registry) & Title = Goal) = True
+      & IsUnfiled(Registry & Title = Goal) = False
   Trodden = Reaped(Makings)
     when Length(Makings) = 0
       | Length(Fitting) != 0
-      | IsFiled(Declarations(Registry) & Title = Goal) = False
+      | IsUnfiled(Registry & Title = Goal) = True
 
 Denials = Faults
 Displayed = Text
@@ -155,7 +155,8 @@ Exit & Receiving & Registry & Type -> IsBent
                     )
                 )
               ) != 0
-              | (Length(Types(Type)) = 0
+              | (Cargo(Exit) != "String"
+                   & Length(Types(Type)) = 0
                    & Length(
                        Filtered(
                          Taken(Taking(Goal = Title(Type) & Registry & Title = Cargo(Exit)) & 1)
