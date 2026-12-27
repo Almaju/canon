@@ -2557,7 +2557,7 @@ Operand & Scope -> Lowered | Failure
   Failure = Wish(Found)
     when Operand = Call
       & First(Arguments(Call)) = Nothing
-      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Stem(Named(Type(Call))) = (Text without ("False" | "List" | "True"))
       & Callee(
           Arity = 1
           & Catalog(Scope)
@@ -2571,7 +2571,7 @@ Operand & Scope -> Lowered | Failure
   Lowered = Listed(Parked & Scope)
     when Operand = Call
       & First(Arguments(Call)) = Expr
-      & Named(Type(Call)) = "List"
+      & Stem(Named(Type(Call))) = "List"
       & Parked(
           Arguments(Call)
           & Bindings = List()
@@ -2589,7 +2589,7 @@ Operand & Scope -> Lowered | Failure
   )
     when Operand = Call
       & First(Arguments(Call)) = Expr
-      & Named(Type(Call)) != "List"
+      & Stem(Named(Type(Call))) != "List"
       & Lowered(Expr & Scope) = Lowered
   Lowered = Lowered(
     Code = (65 then Sleb(Address(Shelf(Scope) & Sought = Quoted)) then 65 then Sleb(Length(Quoted)))
@@ -2600,7 +2600,7 @@ Operand & Scope -> Lowered | Failure
   Lowered = Lowered(Code = (16 then Leb(Index(Found))) & Locals(Scope) & Named = Named(Type(Arrow(Found))))
     when Operand = Call
       & First(Arguments(Call)) = Nothing
-      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Stem(Named(Type(Call))) = (Text without ("False" | "List" | "True"))
       & Callee(
           Arity = 1
           & Catalog(Scope)
@@ -2611,12 +2611,12 @@ Operand & Scope -> Lowered | Failure
           & Vouched(Arguments = List())
         ) = Found
       & Index(Found) >= 0
-  Lowered = Lowered(Code = (65 then 0 then 16 then 19) & Locals(Scope) & Named = "List")
-    when Operand = Call & First(Arguments(Call)) = Nothing & Named(Type(Call)) = "List"
+  Lowered = Lowered(Code = (65 then 0 then 16 then 19) & Locals(Scope) & Named(Type(Call)))
+    when Operand = Call & First(Arguments(Call)) = Nothing & Stem(Named(Type(Call))) = "List"
   Lowered = Lowered(Code = (65 then 0) & Locals(Scope) & Named = "Bool")
-    when Operand = Call & First(Arguments(Call)) = Nothing & Named(Type(Call)) = "False"
+    when Operand = Call & First(Arguments(Call)) = Nothing & Stem(Named(Type(Call))) = "False"
   Lowered = Lowered(Code = (65 then 1) & Locals(Scope) & Named = "Bool")
-    when Operand = Call & First(Arguments(Call)) = Nothing & Named(Type(Call)) = "True"
+    when Operand = Call & First(Arguments(Call)) = Nothing & Stem(Named(Type(Call))) = "True"
   Lowered = Lowered(Code = (66 then Sleb(Int = Number)) & Locals(Scope) & Named = "Int")
     when Operand = Number
   Lowered = Lowered(Code = Floated(Decimal) & Locals(Scope) & Named = "Float")
@@ -2628,7 +2628,7 @@ Operand & Scope -> Lowered | Failure
   Lowered = Lowered(Code = List() & Locals(Scope) & Named(Type(Call)))
     when Operand = Call
       & First(Arguments(Call)) = Nothing
-      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Stem(Named(Type(Call))) = (Text without ("False" | "List" | "True"))
       & Callee(
           Arity = 1
           & Catalog(Scope)
@@ -2660,7 +2660,7 @@ Operand & Scope -> Lowered | Failure
   Lowered = Uncased(Named(Type(Call)) & Scope)
     when Operand = Call
       & First(Arguments(Call)) = Nothing
-      & Named(Type(Call)) = (Text without ("False" | "List" | "True"))
+      & Stem(Named(Type(Call))) = (Text without ("False" | "List" | "True"))
       & Callee(
           Arity = 1
           & Catalog(Scope)

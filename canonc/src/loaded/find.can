@@ -25,7 +25,8 @@ Depot & Heard & Marks & Title & Volume -> Outer | Fault
   Nearest = List() when IsKnown = True | Contains(Heard & Key = Cored(Title)) = True
   Nearest = Nearest(Depot & Heard & Title & Volume)
     when IsKnown = False & Contains(Heard & Key = Cored(Title)) = False
-  Outer = Find(IsStray = False & Path = "" & Volumes = List()) when IsKnown = True
+  Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
+    when IsKnown = True
   Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
     when IsKnown = False & Length(Paths) = 1
   Outer = Referred(Depot & Title & Volume) when IsKnown = False & Length(Paths) = 0
@@ -71,6 +72,22 @@ Depot & Marks & Title & Volume -> Inner | Fault
     & Volumes = Chosen(Title & Volume & Volumes = Tier(Depot & IsBinding(Lodging(Volume)) & Title))
   )
     when Contains(Marks & Key = "{Berth(Volume)} {Title}") = False
+
+Depot & Marks & Title & Volume -> Namesakes
+  Known
+    = Volume
+        then Filtered(
+               Holding(Index(Depot) & Title)
+               & Test = (Volume -> Bool
+                   = (Lodging(Volume) = Lodging
+                        & Contains(Key = Text(Berth(Volume)) & Marks) = True)
+                 )
+             )
+  Lodging = Lodging(Volume)
+  Namesakes = Filtered(
+    Foreign(Volumes = Implied(Depot & Title & Volume))
+    & Test = (Volume -> Bool = Length(Shapes(Title & Volumes = (Known then Volume))) <= 1)
+  )
 
 Depot & Path & Title & Volume -> Cited | Fault
   Cited = Find(IsStray = False & Path & Volumes = Modular)
@@ -130,6 +147,7 @@ Lodging & Title -> Homed
 Lodging -> IsCommon
   IsCommon = (Origin(Lodging) = "canon" & IsBinding(Lodging) = False)
 
+Namesakes = Volumes
 Others = Volumes
 
 Others & Volumes -> IsAlike

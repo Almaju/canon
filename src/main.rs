@@ -1511,7 +1511,7 @@ fn cmd_test_dir(dir: &str) {
 /// print and return rather than exiting: one bad file in a directory
 /// shouldn't abort the rest.
 fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
-    let mut loaded = load_or_print(file_path)?;
+    let mut loaded = load_with(file_path, loader::load_tests)?;
 
     // Reject test files that try to define their own `main` — we synthesise it.
     if let Some(idx) = loaded.module.items[loaded.entry_items_start..]
@@ -1558,15 +1558,24 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     // Each equation is numbered (`=1`, `=2`, …) so the harness can call
     // it, and labelled with what it says.
     let mut equations: Vec<String> = Vec::new();
+    let mut lefts: Vec<(Expr, Expr)> = Vec::new();
+    let mut file = 0;
     let mut items = std::mem::take(&mut loaded.module.items);
     for item in &mut items[loaded.entry_items_start..] {
         let Item::Function(f) = item else { continue };
-        if f.sides().is_none() {
+        let Some((left, _)) = f.sides() else {
             continue;
-        }
+        };
         let Some(text) = loaded.written(&f.span) else {
             continue;
         };
+        // `canonc` is handed the example as its file writes it.
+        let written = match loaded.pieces.get(&f.span.piece).map(|item| &**item) {
+            Some(Item::Function(f)) => f.sides().map_or(left, |(left, _)| left),
+            _ => left,
+        };
+        file = f.span.file;
+        lefts.push((left.clone(), written.clone()));
         let lines: Vec<&str> = text.lines().map(str::trim).collect();
         equations.push(lines.join(" "));
         f.name.name = format!("{}{}", canon::ast::EQUATION, equations.len());
@@ -1588,6 +1597,14 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         .flat_map(|(_, caps)| caps.iter().map(String::as_str))
         .collect();
     let received: Vec<_> = received.into_iter().map(made::ty).collect();
+    let given = checker::try_plan::shown(&loaded.module, lefts);
+    let given: Vec<bool> = given
+        .into_iter()
+        .enumerate()
+        .map(|(i, values)| values.map(|values| gives(&mut loaded, file, i + 1, values)))
+        .map(|given| given.is_some())
+        .collect();
+    let equations: Vec<_> = equations.into_iter().zip(given).collect();
     let body = test_body(&tests, &equations);
     // `canonc` is handed the equation numbered `=1` as `Equation1`.
     let mut harness = made::passage(received.clone(), made::ty("Run"), body.clone());
@@ -1628,12 +1645,48 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
 }
 
+/// The name of the text of what the `n`th example gives, that no source
+/// can spell.
+fn given_by(n: usize) -> String {
+    format!("Given{}{n}", canon::ast::EQUATION)
+}
+
+/// Declares the text of what the `n`th example gives: `value` as the passes
+/// read it, `written` as its file writes it.
+fn gives(loaded: &mut LoadResult, file: u32, n: usize, [value, written]: [Expr; 2]) {
+    let declared = |name: &str, value: Expr| {
+        let gives = made::passage(vec![], made::ty(name), value);
+        let module = Module {
+            imports: vec![],
+            items: vec![made::named(name, made::ty("String")), gives],
+            span: Span::default(),
+            wit: None,
+        };
+        canon::syntax::spans::numbered(module, file)
+    };
+    let name = given_by(n);
+    let mut written = declared(&name.replace(canon::ast::EQUATION, "Equation"), written);
+    // No file writes the name of a family's member (`Value<Map<…>>`).
+    for item in &mut written.items {
+        canon::ast::each_name(item, &mut |name, _| {
+            name.truncate(name.find('<').unwrap_or(name.len()));
+        });
+    }
+    let mut read = canon::settled::settled(declared(&name, value));
+    resolve_new_syntax(&mut read);
+    for (item, written) in read.items.iter().zip(written.items) {
+        loaded.pieces.insert(item.span().piece, written.into());
+    }
+    loaded.module.items.extend(read.items);
+}
+
 /// Runs each test and says how it went. The harness receives every
 /// capability a test takes, like any entry, and hands each test its own.
 /// A test prints `[ ok ] name` and yields 0, or `[FAIL] name: message`
-/// (the message is what its `TestResult` refuses) and yields 1. Any
+/// (the message is what its `TestResult` refuses, or what the left side
+/// of an example gives, where that has a text) and yields 1. Any
 /// failure ends the run with an empty error: exit code 1.
-fn test_body(tests: &[(String, Vec<String>)], equations: &[String]) -> Expr {
+fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> Expr {
     use made::{arm, int, make, of, text, ty, var};
     let yields = |ty: TypeExpr, said: Expr, value: i64| {
         let printed = said.with("print", vec![var("Unit")]);
@@ -1652,9 +1705,14 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[String]) -> Expr {
         ])
     });
     // The equation numbered `=1`, a name no source can spell.
-    let checks = equations.iter().enumerate().map(|(i, label)| {
+    let checks = equations.iter().enumerate().map(|(i, (label, given))| {
+        let why = match given {
+            true => failed(&format!("{label}: it is "))
+                .with("joined", vec![make(&given_by(i + 1), vec![])]),
+            false => failed(label),
+        };
         make(&format!("{}{}", canon::ast::EQUATION, i + 1), vec![]).told(vec![
-            yields(ty("False"), failed(label), 1),
+            yields(ty("False"), why, 1),
             yields(ty("True"), passed(label), 0),
         ])
     });
@@ -1908,6 +1966,12 @@ fn load_or_exit(file_path: &str) -> LoadResult {
 /// than exiting. Used by workspace iteration so one member's load failure
 /// doesn't terminate the whole run.
 fn load_or_print(file_path: &str) -> Option<LoadResult> {
+    load_with(file_path, loader::load_module)
+}
+
+type Load = fn(&Path) -> canon::error::Result<LoadResult>;
+
+fn load_with(file_path: &str, load: Load) -> Option<LoadResult> {
     // Auto-install: if the file lives inside a Canon project whose
     // `[imports]` are out-of-date with what's materialized under
     // `bindgen/`, run `canon install` first so the binding files exist
@@ -1918,7 +1982,7 @@ fn load_or_print(file_path: &str) -> Option<LoadResult> {
     if !auto_install(file_path) {
         return None;
     }
-    match loader::load_module(Path::new(file_path)) {
+    match load(Path::new(file_path)) {
         Ok(r) => Some(r),
         Err(err) => {
             print_error(file_path, &err);

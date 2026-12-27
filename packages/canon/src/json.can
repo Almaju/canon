@@ -159,6 +159,9 @@ List(JsonCharacter) -> SpokenText
   SpokenText(List()) = ""
   SpokenText(List(JsonCharacter)) = Character(JsonCharacter)
 
+List(T) -> Encoded
+  Encoded = Json(List)
+
 List(T) -> Json
   Json = "[{Members}]"
   Members = Folded(
