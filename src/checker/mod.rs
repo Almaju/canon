@@ -3792,6 +3792,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             span: name.span,
                         });
                     }
+                } else if !converted {
+                    errors.extend(read_as_a_list(&arg_ty, name, symbols));
                 }
             }
             if !args.is_empty() {
@@ -4404,6 +4406,8 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             });
                         }
                     }
+                } else if args.is_empty() && !member_takes(&recv_ty, &method.name, symbols) {
+                    errors.extend(read_as_a_list(&recv_ty, method, symbols));
                 }
             }
             if is_piped_construction && !has_alias_method {
@@ -5492,16 +5496,28 @@ fn product_fields_of(name: &str, symbols: &SymbolTable) -> Option<(String, Vec<S
                 return Some((current.to_string(), fields.clone()));
             }
         }
-        if symbols
-            .methods
-            .keys()
-            .any(|(r, m)| m == current || (r == current && m == "Self"))
-        {
+        if symbols.methods.keys().any(|(_, m)| m == current) {
             return None;
         }
         current = symbols.aliases.get(current)?;
     }
     None
+}
+
+/// A product asked for as a list or a stream nothing gives: the erasure
+/// would read its first part as a length.
+fn read_as_a_list(ty: &str, asked: &Ident, symbols: &SymbolTable) -> Option<CanonError> {
+    let is_list = symbols.standalone_types.contains(&asked.name)
+        && matches!(symbols.resolve_alias(&asked.name), "List" | "Stream");
+    let fields = symbols.product_fields.get(&repr_root(ty, symbols))?;
+    let mut givers = (symbols.member_arities.keys()).filter(|(_, given)| *given == asked.name);
+    let is_given = givers.any(|(from, _)| {
+        widens_to(ty, from, symbols) || injects_into(ty, symbols.resolve_alias(from), symbols)
+    });
+    (is_list && fields.len() >= 2 && !is_given).then(|| CanonError::CheckError {
+        message: format!("nothing gives a `{}` from a `{ty}`", asked.name),
+        span: asked.span,
+    })
 }
 
 /// What a non-scalar type holds, for a scalar that cannot be relabelled

@@ -1,0 +1,159 @@
+Arguments & Arrow & Type from canonc
+
+Amended = Mending
+Best = Fitness
+
+Bid & Title -> Best
+  Best = 1
+    when Length(
+      Filtered(
+        Slots(Registry(Bid) & Title = Goal(Bid))
+        & Test = (Text -> Bool = Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = 2)
+      )
+    ) = 0
+  Best = 2
+    when Length(
+      Filtered(
+        Slots(Registry(Bid) & Title = Goal(Bid))
+        & Test = (Text -> Bool = Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = 2)
+      )
+    ) != 0
+
+Bid & Title -> IsHoused
+  IsHoused = (Length(
+     Filtered(
+       Slots(Registry(Bid) & Title = Goal(Bid))
+       & Test = (Text -> Bool = IsRelated(Given = Title & Registry(Bid) & Title = Text))
+     )
+   ) != 0)
+
+Bid & Title -> Sharing
+  Sharing = Filtered(
+    Slots(Registry(Bid) & Title = Goal(Bid))
+    & Test = (Text -> Bool
+        = (Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = Best(Bid & Title))
+      )
+  )
+    when Title != "<unknown>"
+  Sharing = List(Text)() when Title = "<unknown>"
+
+Bid -> IsFielded
+  IsFielded
+    = (Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2
+         & (IsFull(Bid) = True | IsServed(Bid) = False))
+
+Bid -> IsFull
+  IsFull
+    = (Length(Handful(Bid)) = Length(Slots(Registry(Bid) & Title = Goal(Bid)))
+         & Length(
+             Filtered(Handful(Bid) & Test = (Text -> Bool = IsHoused(Bid & Title = Text) = False))
+           ) = 0)
+
+Bid -> IsServed
+  IsServed = (Length(
+     Filtered(
+       Lineage(Registry(Bid) & Title = Receiver(Bid))
+       & Test = (Text -> Bool
+           = (Length(
+                Filtered(
+                  Taken(Taking(Goal(Bid) & Registry(Bid) & Title = Text) & 1)
+                  & Test = (Arrow -> Bool = Length(Components(Arrow)) = Length(Arguments(Bid)) + 1)
+                )
+              ) != 0)
+         )
+     )
+   ) != 0)
+
+Bid -> Mending
+  Mending = Folded(
+    Senses(Arguments(Bid) & Registry(Bid))
+    & Mending(Claims = List(Text)() & Mended = List(Text)())
+    & (Mending & Text -> Mending
+        = Amended(Mending & Sharing = Sharing(Bid & Title = Text) & Mold = Goal(Bid) & Title = Text)
+      )
+  )
+
+Bid -> Shares
+  Shares = Components(Arrow) when IsFielded(Bid) = False & First(Sole(Bid)) = Arrow
+  Shares = List(Text)() when IsFielded(Bid) = False & First(Sole(Bid)) = Nothing
+  Shares = Slots(Registry(Bid) & Title = Goal(Bid)) when IsFielded(Bid) = True
+
+Bid -> Sole
+  Plenty = Filtered(
+    Makings(Registry(Bid) & Title = Goal(Bid))
+    & Test = (Arrow -> Bool = Length(Components(Arrow)) >= 2)
+  )
+  Sole = List(Arrow)()
+    when Length(Plenty) != 1
+      | Length(
+          Filtered(
+            Makings(Registry(Bid) & Title = Goal(Bid))
+            & Test = (Arrow -> Bool
+                = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1)))
+                     != 0)
+              )
+          )
+        ) != 0
+  Sole = Plenty
+    when Length(Plenty) = 1
+      & Length(
+          Filtered(
+            Makings(Registry(Bid) & Title = Goal(Bid))
+            & Test = (Arrow -> Bool
+                = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1)))
+                     != 0)
+              )
+          )
+        ) = 0
+
+Bid -> Unfurnished
+  Unfurnished = Claims(Mending(Bid)) when IsBuilding(Bid) = True & IsRebuilt(Bid) = True
+  Unfurnished = List(Text)() when IsBuilding(Bid) = False
+  Unfurnished = Unplaced(
+    IsLoose = IsFielded(Bid)
+    & Registry(Bid)
+    & Senses = Fillers(
+        Arguments = (List(Expr(Bid)) then Arguments(Bid))
+        & Registry(Bid)
+        & Slots = Shares(Bid)
+      )
+    & Slots = Shares(Bid)
+    & Title = Goal(Bid)
+  )
+    when IsBuilding(Bid) = True & IsRebuilt(Bid) = False
+
+IsFielded = Bool
+IsFull = Bool
+IsHoused = Bool
+IsServed = Bool
+Mended = List(Text)
+Mending = Claims & Mended
+
+Mending & Mold & Sharing & Title -> Amended
+  Amended = Mending when Title = "<unknown>"
+  Amended = Mending(
+    Claims = (Claims(Mending)
+       then "which part of the `{Mold}` this `{Title}` is is not said: `{
+              Linked(Mark = "` or `" & Texts = Sharing)
+            }`")
+    & Mended(Mending)
+  )
+    when Title != "<unknown>" & First(Sharing) = Text & Length(Sharing) > 1
+  Amended = Mending(Claims = (Claims(Mending) then "`{Text}` is given twice") & Mended(Mending))
+    when Title != "<unknown>"
+      & Length(Sharing) <= 1
+      & First(Sharing) = Text
+      & Contains(Contained = Text & Mended(Mending)) = True
+  Amended = Mending(Claims = (Claims(Mending) then "a `{Mold}` has no `{Title}`") & Mended(Mending))
+    when Title != "<unknown>" & First(Sharing) = Nothing
+  Amended = Mending(Claims(Mending) & Mended = (Mended(Mending) then Sharing))
+    when Title != "<unknown>"
+      & Length(Sharing) <= 1
+      & First(Sharing) = Text
+      & Contains(Contained = Text & Mended(Mending)) = False
+
+Plenty = Makings
+Shares = List(Text)
+Sharing = List(Text)
+Sole = Makings
+Unfurnished = Claims

@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_asked_of_a_product.can:4:20]: nothing gives a `Names` from an `Arrow`

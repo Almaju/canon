@@ -1,0 +1,13 @@
+Arrow = Code & Label
+
+Arrow -> Shown
+  Shown = "{Length(Names(Arrow))}"
+
+Code = Int
+Label = Text
+Names = List(Text)
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Shown(Arrow(Code = 1 & Label = "a"))
+
+Shown = Text

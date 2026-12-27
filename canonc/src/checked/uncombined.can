@@ -1,0 +1,96 @@
+Arrow & Expr from canonc
+
+Bid & Expr -> Unhurried
+  Unhurried = List(
+    Filtered(
+      Delayed(Expr & Registry(Bid))
+      & Test = (Text -> Bool
+          = (Root(Registry(Bid) & Title = Text) = (Text without ("String" | "Unit"))
+               & (Goal(Bid) != "Parallel"
+                    | Root(Registry(Bid) & Title = Text) = (Text without ("Float" | "Int"))))
+        )
+    )
+    & (Text -> Text = "`{Goal(Bid)}` can't give back a `{Text}` yet")
+  )
+    when Length(Delayed(Expr & Registry(Bid))) != 0
+  Unhurried = List("`{Goal(Bid)}` runs two calls to the host that take time, as `Slept` does: this is not one")
+    when Length(Delayed(Expr & Registry(Bid))) = 0
+
+Bid & Latter -> Unmatching
+  Unmatching = List(Text)()
+    when First(Delayed(Expr(Bid) & Registry(Bid))) = Text
+      & First(Delayed(Expr = Latter & Registry(Bid))) = Nothing
+  Unmatching = List(Text)() when First(Delayed(Expr(Bid) & Registry(Bid))) = Nothing
+  Unmatching = Unmatching(Bid & One = Text & Other = Row)
+    when First(Delayed(Expr(Bid) & Registry(Bid))) = Text
+      & First(Delayed(Expr = Latter & Registry(Bid))) = Row
+
+Bid & One & Other -> Unmatching
+  Unmatching = Accused(
+    IsWrong = (Root(Registry(Bid) & Title = One) != Root(Registry(Bid) & Title = Other))
+    & Message = "`{Goal(Bid)}` runs a `{One}` beside a `{Other}`: they must be of one type"
+  )
+
+Bid & Registry & Scope & Spot -> Uncombined
+  Uncombined = List(Fault)()
+    when Goal(Bid) = (Text without ("Parallel" | "Race")) | Length(Arguments(Bid)) != 1
+  Uncombined = Uncombined(Bid & Sides(Expr(Bid) & Registry & Scope & Spot))
+    when Goal(Bid) = ("Parallel" | "Race") & Length(Arguments(Bid)) = 1
+
+Bid & Sides -> Uncombined
+  Uncombined
+    = Folded(
+          Sides
+          & Uncombined = List(Fault)()
+          & (Spot & Uncombined -> Uncombined
+              = Uncombined then Told(Claims = Unhurried(Bid & Expr(Spot)) & Spot)
+            )
+        )
+        then Folded(
+               Skipped(Sides & 1)
+               & Uncombined = List(Fault)()
+               & (Spot & Uncombined -> Uncombined
+                   = Uncombined then Told(Claims = Unmatching(Bid & Latter = Expr(Spot)) & Spot)
+                 )
+             )
+
+Count & Goal & Registry -> Delayed
+  Delayed = List(
+    Taken(
+      Filtered(
+        Makings(Registry & Title = Goal)
+        & Test = (Arrow -> Bool = Title(Type(Arrow)) = "Future" & Length(Components(Arrow)) = Count)
+      )
+      & 1
+    )
+    & (Arrow -> Text = Goal)
+  )
+
+Delayed = List(Text)
+
+Expr & Registry & Scope & Spot -> Sides
+  Sides
+    = Spot(Expr & Place(Spot))
+        then Taken(
+               Folded(
+                 Blocks(Registry & Scope & Spot)
+                 & Sides = List(Spot)()
+                 & (Block & Sides -> Sides = Sides then Strand(Block))
+               )
+               & 1
+             )
+
+Expr & Registry -> Delayed
+  Delayed = Delayed(Count = Length(Arguments(Passing)) & Goal(Passing) & Registry)
+    when Passing(Expr) = Passing & Opening(Expr) = Passing
+  Delayed = Delayed(Count = Length(Arguments(Passing)) + 1 & Goal(Passing) & Registry)
+    when Passing(Expr) = Passing & Opening(Expr) = Nothing
+  Delayed = List(Text)() when Passing(Expr) = Nothing
+
+Latter = Expr
+One = Text
+Other = Text
+Sides = List(Spot)
+Uncombined = Faults
+Unhurried = Claims
+Unmatching = Claims

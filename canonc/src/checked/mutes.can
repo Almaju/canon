@@ -5,18 +5,7 @@ Claims = List(Text)
 Claims & Spot -> Told
   Told = List(Claims & (Text -> Fault = Fault(Message = Text & Place = Stepped(Spot))))
 
-Goal & Registry & Title -> IsTold
-  IsTold
-    = (Contains(Contained = Goal & Lineage(Registry & Title)) = True
-         | Length(
-             Filtered(
-               Takers(Goal & Lineage(Registry & Title) & Registry)
-               & Test = (Arrow -> Bool = Length(Components(Arrow)) = 1)
-             )
-           ) != 0)
-
 Holes = List(Spot)
-IsTold = Bool
 Mutes = Faults
 
 Registry & Scope & Spot -> Holes
@@ -52,20 +41,20 @@ Registry & Scope & Spot -> Mutes
 Registry & Title -> Unspoken
   Unspoken = List("nothing says how a `{Title}` is written in a text: fold it into a `String`")
     when Title != "<unknown>"
-      & IsTold(Goal = "String" & Registry & Title) = False
+      & IsGiven(Goal = "String" & Registry & Title) = False
       & Substring(Text = Title & From = 1 & To = 4) = "List"
   Unspoken = List("nothing says how a `{Title}` is written in a text: write `{Title} => String`")
     when Title != "<unknown>"
-      & IsTold(Goal = "String" & Registry & Title) = False
+      & IsGiven(Goal = "String" & Registry & Title) = False
       & Substring(Text = Title & From = 1 & To = 4) != "List"
   Unspoken = List(Text)()
-    when Title = "<unknown>" | IsTold(Goal = "String" & Registry & Title) = True
+    when Title = "<unknown>" | IsGiven(Goal = "String" & Registry & Title) = True
 
 Registry & Title -> Unwritten
   Unwritten = List("nothing says how a `{Title}` is written in JSON: write `{Title} => Encoded`")
-    when Title != "<unknown>" & IsTold(Goal = "Encoded" & Registry & Title) = False
+    when Title != "<unknown>" & IsGiven(Goal = "Encoded" & Registry & Title) = False
   Unwritten = List(Text)()
-    when Title = "<unknown>" | IsTold(Goal = "Encoded" & Registry & Title) = True
+    when Title = "<unknown>" | IsGiven(Goal = "Encoded" & Registry & Title) = True
 
 Told = Faults
 Unspoken = Claims

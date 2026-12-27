@@ -1,13 +1,5 @@
 Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Step & Steps & Template & Type & Word from canonc
 
-Arguments & Goal & Registry & Title -> Unsent
-  IsSent
-    = (Length(Errant(Goal & Lineage(Registry & Title) & Registry)) != 0
-         & IsVoid(Registry & Title = Goal) = False
-         & IsWhole(Arguments & Goal & Registry) = False)
-  Unsent = Baseless(Arguments & Registry & Title = Goal) when IsSent = True
-  Unsent = List(Text)() when IsSent = False
-
 Arguments & Goal & Registry -> IsWhole
   IsWhole = (Length(
      Filtered(
@@ -20,24 +12,34 @@ Arguments & Goal & Registry -> IsWhole
     when Length(Arguments) = 1
   IsWhole = False when Length(Arguments) != 1
 
+Arguments & Goal & Registry -> Unsent
+  Unsent = Baseless(Arguments & Registry & Title = Goal)
+    when IsWhole(Arguments & Goal & Registry) = False & IsVoid(Registry & Title = Goal) = False
+  Unsent = List("`{Goal}` carries nothing")
+    when IsWhole(Arguments & Goal & Registry) = False
+      & IsVoid(Registry & Title = Goal) = True
+      & Length(Arguments) != 0
+  Unsent = List(Text)()
+    when IsWhole(Arguments & Goal & Registry) = False
+      & IsVoid(Registry & Title = Goal) = True
+      & Length(Arguments) = 0
+  Unsent = List(Text)() when IsWhole(Arguments & Goal & Registry) = True
+
 Arguments & Registry & Title -> Baseless
   Baseless = Touched(Title) when IsTouched = True
-  Baseless = Unfound(Registry & Title) when IsTouched = False
+  Baseless = Unfound(Arguments & Registry & Title) when IsTouched = False
   IsTouched = (Length(Arguments) = 0 & Contains(Contained = Title & Capabilities(Registry)) = True)
+
+Arguments & Registry & Title -> Unfound
+  Unfound = List(
+    "`{Title}(…)` is not a call form: combinators are methods on the first future: `a.{Title}(b)`"
+  )
+    when Title = ("Parallel" | "Race")
+  Unfound = Unmade(Registry & Title) then Unbuilt(Arguments & Registry & Title)
+    when Title = (Text without ("Parallel" | "Race"))
 
 Baseless = Claims
 Count = Int
-
-Expr & Registry -> Unsent
-  Unsent = List(Text)() when Passing(Expr) = Nothing
-  Unsent = List(Text)() when Passing(Expr) = Passing & Opening(Expr) = Passing
-  Unsent = Unsent(
-    Arguments(Passing)
-    & Goal(Passing)
-    & Registry
-    & Title = Sense(Expr = Earlier(Expr) & Registry)
-  )
-    when Passing(Expr) = Passing & Opening(Expr) = Nothing
 
 Expr & Scope -> IsCounted
   IsCounted = (Index(Field) >= 0 & Count(Scope & Title = Heard) != 0)
@@ -59,7 +61,6 @@ Hollow = Claims
 Index = Int
 IsCounted = Bool
 IsKept = Bool
-IsSent = Bool
 IsTouched = Bool
 IsWhole = Bool
 Misnamed = Claims
@@ -90,13 +91,6 @@ Registry & Title -> Hollow
     when IsChosen(Choices(Registry) & Title) = True & IsFiled(Declarations(Registry) & Title) = False
   Hollow = List(Text)()
     when IsChosen(Choices(Registry) & Title) = False | IsFiled(Declarations(Registry) & Title) = True
-
-Registry & Title -> Unfound
-  Unfound = List(
-    "`{Title}(…)` is not a call form: combinators are methods on the first future: `a.{Title}(b)`"
-  )
-    when Title = ("Parallel" | "Race")
-  Unfound = Unmade(Registry & Title) when Title = (Text without ("Parallel" | "Race"))
 
 Registry & Title -> Unheard
   Unheard = List("`{Title}` is a type here, not a value: nothing in scope is called `{Title}`")

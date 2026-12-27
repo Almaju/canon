@@ -1,4 +1,38 @@
-Call & Expr & Field & Match & Method & Step & Type & Types from canonc
+Arrow & Call & Expr & Field & Match & Method & Step & Type & Types from canonc
+
+Count & Goal & Registry & Title -> IsOffered
+  IsOffered
+    = ((Count = 0 & Contains(Contained = Goal & Lineage(Registry & Title)) = True)
+         | IsNative(Count & Goal & Root = Root(Registry & Title)) = True
+         | Length(
+             Filtered(
+               Takers(Goal & Lineage(Registry & Title) & Registry)
+               & Test = (Arrow -> Bool = Length(Components(Arrow)) = Count + 1)
+             )
+           ) != 0)
+
+Count & Goal & Root -> IsNative
+  IsNative
+    = (Goal = "Unfolded"
+         | (Root = ("Float" | "Int")
+              & Goal = ("Difference" | "Eq" | "Lt" | "Product" | "Quotient" | "Remainder" | "Sum"))
+         | (Root = "Int" & Goal = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight"))
+         | (Root = "List" & Goal = ("Append" | "At" | "Joined" | "Mapped" | "Skip" | "Take"))
+         | (Root = "Stream" & Goal = ("Mapped" | "Take"))
+         | (Root = "String" & Goal = ("ByteAt" | "Eq" | "Joined" | "Lt"))
+         | (Root = ("Bool" | "Float" | "Int" | "String") & Goal = ("Eprint" | "Print")))
+    when Count = 1
+  IsNative = Contains(
+    Contained = "{Root} {Goal}"
+    & ("List First" then "List Length" then "List Stream" then "Stream First" then "String Length")
+  )
+    when Count = 0
+  IsNative = Contains(
+    Contained = "{Root} {Goal}"
+    & ("List Folded" then "Stream Folded" then "String Substring")
+  )
+    when Count = 2
+  IsNative = False when Count < 0 | Count > 2
 
 Count & Index & Title -> Miscounted
   Miscounted = List("there is no `{Title} {Index}`: the header has {Count}")
@@ -64,11 +98,7 @@ Field & Registry & Sense & Title -> Unfielded
   Unfielded = List(Text)() when Title = "<unknown>"
 
 Goal & Registry & Title -> IsGiven
-  IsGiven
-    = (IsTold(Goal & Registry & Title) = True
-         | (Contains(Contained = Goal & ("First" then "Length" then "Stream")) = True
-              & Contains(Contained = Root(Registry & Title) & ("List" then "Stream" then "String"))
-                  = True))
+  IsGiven = IsOffered(Count = 0 & Goal & Registry & Title)
 
 Index & Registry & Title -> Outnumbered
   Outnumbered = List("a `{Title}` has {Exponent(Type)} `{Title(Type)}`, no {Index}")
@@ -79,6 +109,8 @@ Index & Registry & Title -> Outnumbered
     when First(Multiples(Registry & Title)) = Type & Index >= 1 & Index <= Exponent(Type)
 
 IsGiven = Bool
+IsNative = Bool
+IsOffered = Bool
 IsRead = Bool
 Miscounted = Claims
 Misread = Claims
