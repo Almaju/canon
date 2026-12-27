@@ -144,9 +144,10 @@ Named & Node -> Verdict
   Verdict = "True" when Head(Node) = Named
 
 Named & Passage -> SortText
-  SortText = Folded(
+  SortText = "{Sorting}\nIs0{Named} = Bool\n"
+  Sorting = Folded(
     Answers(Passage)
-    & "Is0{Named} = Bool\n\n{Leading(Nodes = Inputs(Passage))} -> Is0{Named}\n"
+    & "{Leading(Nodes = Inputs(Passage))} -> Is0{Named}\n"
     & (Node & Text -> Text = "{Text}{SortLine(Named & Node & Passage)}")
   )
 
@@ -225,4 +226,5 @@ RowsText = Text
 Snake = Text
 SortLine = Text
 SortText = Text
+Sorting = Text
 Verdict = Text

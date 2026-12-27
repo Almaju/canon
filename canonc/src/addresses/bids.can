@@ -1,0 +1,114 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Contraries & Contrary & Datum & Decimal & Emptied & Fault & Law & Laws & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Outcome & Outcomes & Passage & Quoted & Reason & Sent & Sequence & Table & Together & Whole & Word from written
+Lone from core
+
+Bid = IsDone & Nodes & Outcome
+
+Bid & Node -> Secured
+  Secured = Bid when IsDone(Bid) = False
+  Secured = Bid(Bid & Nodes = (Nodes(Bid) then Node)) when IsDone(Bid) = True
+
+Bids = List(Bid)
+
+Bids & Doing & Pledges -> Pledged
+  Pledged
+    = List(Bids & (Bid -> Bid = Secured(Bid & Node)))
+        then Bid(
+               IsDone = False
+               & Nodes = (Doing then Contrary(Node))
+               & Outcome = Outcome(Sent = Nothing & Status = 500)
+             )
+    when Every(Nodes = Pledges) = Node
+  Pledged = Bids when Every(Nodes = Pledges) = Nothing
+
+Doing = List(Node)
+Hingings = List(Law)
+IsAlways = Bool
+IsDone = Bool
+IsMishap = Bool
+IsStatus = Bool
+
+Law -> IsStatus
+  IsStatus = False when Fact(Law) = (Node without Whole)
+  IsStatus = True when Fact(Law) = Whole
+
+Laws & Outcome -> Retorts
+  Retorts = Filtered(Laws & Test = (Law -> Bool = Fact(Law) = Node(Whole = Status(Outcome))))
+
+Laws & Outcome -> Sayings
+  Sayings = List(
+    Retorts(Laws & Outcome)
+    & (Law -> Bid = Bid(IsDone = (Status(Outcome) < 300) & Nodes = Reason(Law) & Outcome))
+  )
+
+Laws & Outcomes & Pledges & Stakes -> Bids | Fault
+  Bids = Pledged(
+    Bids = (Folded(
+         Outcomes
+         & Bids = List()
+         & (Bids & Outcome -> Bids = Bids then Sayings(Laws & Outcome))
+       )
+       then List(
+              Unsaid(Laws & Outcomes)
+              & (Outcome -> Bid = Bid(IsDone = True & Nodes = Doing & Outcome))
+            ))
+    & Doing
+    & Pledges
+  )
+    when Length(Unsaid(Laws & Outcomes)) < 2
+  Doing = Doing(Laws & Outcomes & Stakes)
+  Fault = Fault(
+    Message = "nothing says when this answers `{
+      Folded(
+        Taken(Skipped(Unsaid(Laws & Outcomes) & 1) & 1)
+        & ""
+        & (Outcome & Text -> Text = "{Status(Outcome)}")
+      )
+    }`"
+    & Node = Word("")
+  )
+    when Length(Unsaid(Laws & Outcomes)) >= 2
+
+Laws & Outcomes & Stakes -> Doing
+  Doing = List(Choice(Thinned(Nodes = Grounds(Stakes))))
+    when IsAlways(Stakes) = False & IsEven(Stakes) = False
+  Doing = List(Lone(Nodes = Grounds(Stakes))) when IsAlways(Stakes) = False & IsEven(Stakes) = True
+  Doing = Others(Laws & Outcomes) when IsAlways(Stakes) = True
+
+Laws & Outcomes -> Others
+  Others = Contraries(
+    Nodes = Folded(
+      Outcomes
+      & List(Node)()
+      & (List(Node) & Outcome -> List(Node)
+          List = List then Reasons(Laws = Retorts(Laws & Outcome))
+        )
+    )
+  )
+
+Laws & Outcomes -> Unsaid
+  Unsaid = Filtered(
+    Outcomes
+    & Test = (Outcome -> Bool = Length(Retorts(Laws & Outcome)) = 0 & IsMishap(Status(Outcome)) = False)
+  )
+
+Laws & View -> Hingings | Fault
+  Hingings = Hinged(Law & View) then Hingings(Laws = Skipped(Laws & 1) & View)
+    when First(Laws) = Law & IsStatus(Law) = True
+  Hingings = Hingings(Laws = Skipped(Laws & 1) & View)
+    when First(Laws) = Law & IsStatus(Law) = False
+  Hingings = List() when First(Laws) = Nothing
+
+Others = List(Node)
+Pledged = List(Bid)
+Retorts = List(Law)
+Sayings = List(Bid)
+Secured = Bid
+
+Stakes -> IsAlways
+  IsAlways = (Length(Stakes) = 0 | Length(Reasons(Laws = Lawful(Stakes))) != Length(Stakes))
+
+Status -> IsMishap
+  IsMishap = False when Status = (Int without (400 | 404 | 500))
+  IsMishap = True when Status = (400 | 404 | 500)
+
+Unsaid = List(Outcome)

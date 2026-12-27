@@ -1,0 +1,99 @@
+Brink = Int
+Cursor = Int
+
+Cursor & Text -> Brink
+  Brink = Brink(Cursor = Cursor + 1 & Text) when IsNaming(Int = Octet(Index = Cursor & Text)) = True
+  Brink = Cursor when IsNaming(Int = Octet(Index = Cursor & Text)) = False
+
+Cursor & Text -> IsSewn
+  IsSewn = False when Length(Substring(Text & From = Cursor & To = Cursor + 2)) != 3
+  IsSewn = IsSewn(Cursor = Cursor + 1 & Text)
+    when Length(Substring(Text & From = Cursor & To = Cursor + 2)) = 3
+      & IsSeam(Text = Substring(Text & From = Cursor & To = Cursor + 2)) = False
+  IsSewn = True
+    when Length(Substring(Text & From = Cursor & To = Cursor + 2)) = 3
+      & IsSeam(Text = Substring(Text & From = Cursor & To = Cursor + 2)) = True
+
+Cursor & Text -> Retold
+  Brink = Brink(Cursor & Text)
+  Retold = "" when ByteAt(Text & Cursor) = Nothing
+  Retold = "{Substring(Text & From = Cursor & To = Cursor)}{Retold(Cursor = Cursor + 1 & Text)}"
+    when ByteAt(Text & Cursor) = Byte & IsCapital(Byte) = False
+  Retold = "{Unsewn(Text = Substring(Text & From = Cursor & To = Brink - 1))}{Retold(Cursor = Brink & Text)}"
+    when ByteAt(Text & Cursor) = Byte & IsCapital(Byte) = True
+
+Half = Text
+Halves = List(Text)
+
+Halves & Index -> Half
+  Half = "" when At(Halves & Index) = Nothing
+  Half = Text when At(Halves & Index) = Text
+
+Halves & Text -> Unpicked
+  Unpicked = "new {Half(Halves & Index = 2)}"
+    when Length(Halves) = 2 & Half(Halves & Index = 1) = "New"
+  Unpicked = "new {Half(Halves & Index = 2)}({Half(Halves & Index = 3)})"
+    when Length(Halves) = 3 & Half(Halves & Index = 1) = "New" & Half(Halves & Index = 2) != "Rows"
+  Unpicked = "new {Half(Halves & Index = 3)}"
+    when Length(Halves) = 3 & Half(Halves & Index = 1) = "New" & Half(Halves & Index = 2) = "Rows"
+  Unpicked = "{Half(Halves & Index = 1)}({Half(Halves & Index = 2)})"
+    when Length(Halves) = 2 & Half(Halves & Index = 1) != "New"
+  Unpicked = Text
+    when Length(Halves) != 2 & (Length(Halves) != 3 | Half(Halves & Index = 1) != "New")
+
+Index = Int
+
+Index & Text -> Octet
+  Octet = 0 when ByteAt(Text & Index) = Nothing
+  Octet = Byte when ByteAt(Text & Index) = Byte
+
+Int -> IsCapital
+  IsCapital = (Int >= 65 & Int <= 90)
+
+Int -> IsLowly
+  IsLowly = (Int >= 97 & Int <= 122)
+
+Int -> IsNaming
+  IsNaming = (IsCapital(Int) = True | IsLowly(Int) = True | (Int >= 48 & Int <= 57))
+
+IsCapital = Bool
+IsLowly = Bool
+IsNaming = Bool
+IsSeam = Bool
+IsSewn = Bool
+Octet = Int
+Rejoined = Text
+Rephrased = Text
+Restated = Text
+Retold = Text
+
+Text -> IsSeam
+  IsSeam
+    = (IsLowly(Int = Octet(Index = 1 & Text)) = True
+         & Octet(Index = 2 & Text) = 48
+         & IsCapital(Int = Octet(Index = 3 & Text)) = True)
+
+Text -> Rephrased
+  Rejoined = Folded(
+    Split(Separator = "`" & Text)
+    & Rejoined = ""
+    & (Rejoined & Text -> Rejoined = "{Rejoined}`{Restated(Text)}")
+  )
+  Rephrased = Substring(Text = Rejoined & From = 2 & To = Length(Rejoined))
+
+Text -> Restated
+  Restated = Retold(Cursor = 1 & Text) when Contains(Text & " = HttpAnswer(") = False
+  Restated = Substring(
+    Text = Half(Halves = Split(Separator = "HttpStatus = " & Text) & Index = 2)
+    & From = 1
+    & To = 3
+  )
+    when Contains(Text & " = HttpAnswer(") = True
+
+Text -> Unsewn
+  Unsewn = Text when IsSewn(Cursor = 1 & Text) = False
+  Unsewn = Unpicked(Halves = Split(Separator = "0" & Text) & Text)
+    when IsSewn(Cursor = 1 & Text) = True
+
+Unpicked = Text
+Unsewn = Text

@@ -1,7 +1,9 @@
-Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Title & Vocabulary & Within from kinds
+Address & Asked & Declared & Example & Fault & Item & Items & Joint & Law & Mark & Node & Nodes & Passage & Sequence & Texts & Word from written
+Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Scope & Title & Vocabulary & Within from kinds
 Arguments from canonc
-Asked & Declared & Example & Fault & Item & Items & Joint & Law & Mark & Node & Nodes & Passage & Sequence & Texts & Word from written
 IsFree & Nested & State from decision
+IsPlaced & Service & Versed from addresses
+Tabled from tables
 
 Announced = Statements
 Assortments = List(Kind)
@@ -87,37 +89,22 @@ Glossary & Items & Operatives -> Briefed
   )
 
 Glossary & Items -> Rendition
-  Operatives = Operatives(Items)
+  Briefed = Briefed(Glossary & Items & Operatives(Items))
   Rendition = Rendition(
-    Statements = (Folded(
-         Utterings
-         & Statements = List(Statement)()
-         & (Statements & Uttering -> Statements = Statements then Statements(Rendition(Uttering)))
-       )
-       then List(
-              Values(Purse(Items & Rostrum & Utterings))
-              & (Mint -> Statement = Statement(Mintage(Mint)))
-            )
-       then List(
-              Values(Carriers(Rostrum & Utterings))
-              & (Conveyance -> Statement = Statement(Freight(Conveyance)))
-            ))
-    & Traces = Folded(
-        Utterings
-        & List(Trace)()
-        & (List(Trace) & Uttering -> List(Trace)
-            List = List then Traces(Rendition(Uttering))
-          )
+    Items
+    & Rostrum(
+        Glossary = Versed(Glossary = Briefed & Items = Service)
+        & IsSolved = (Length(Service) = 0 & (IsPrincipled(Items) = True | IsHedged(Items) = True))
+        & IsVouched = (Length(Service) = 0 & IsPrincipled(Items) = True)
+        & IsWritten = True
+        & Items
+        & Operatives(Items)
       )
+    & Service
   )
-  Rostrum = Rostrum(
-    Glossary = Briefed(Glossary & Items & Operatives)
-    & IsSolved = (IsPrincipled(Items) = True | IsHedged(Items) = True)
-    & IsVouched = IsPrincipled(Items)
-    & Items
-    & Operatives
-  )
-  Utterings = List(Items & (Item -> Uttering = Uttering(Item & Rostrum)))
+    when Service(Glossary = Briefed & Items) = Service
+  Rendition = Rendition(Statements = List() & Traces = List(Trace(Fault)))
+    when Service(Glossary = Briefed & Items) = Fault
 
 Glossary & Passage -> IsAmassed
   IsAmassed
@@ -146,12 +133,20 @@ IsProvided = Bool
 IsProvisoed = Bool
 IsRecurring = Bool
 IsSolved = Bool
+IsStanding = Bool
 IsTrailing = Bool
 IsVouched = Bool
+IsWritten = Bool
+
+Item & Rostrum -> IsStanding
+  IsStanding = (Address(Passage) != Nothing | IsPlaced(Glossary(Rostrum) & Passage) = True)
+    when Item = Passage
+  IsStanding = False when Item = (Item without Passage)
 
 Item & Rostrum -> Uttering
   Attested = Attested(Example & Glossary(Rostrum)) when Item = Example
-  Mandate = Quest(Passage) when Item = Passage
+  Mandate = Quest(Passage = Ruling) when Item = Passage
+  Ruling = Tabled(Glossary(Rostrum) & Passage & Scope(State(Passage))) when Item = Passage
   Uttering = Uttering(
     Coins = List()
     & Goal = List()
@@ -161,7 +156,7 @@ Item & Rostrum -> Uttering
   Uttering = Uttering(
     Coins = Novelties(Kinds = Skipped(Mandate & 1) & Rostrum)
     & Goal = Mandate
-    & Rendition = Proclaimed(Passage & Rostrum)
+    & Rendition = Proclaimed(Passage = Ruling & Rostrum)
   )
     when Item = Passage
   Uttering = Uttering(
@@ -179,6 +174,41 @@ Item -> Assortments
 Item -> IsProvided
   IsProvided = (Condition(Declared) != Nothing) when Item = Declared
   IsProvided = False when Item = (Item without Declared)
+
+Items & Rostrum & Service -> Rendition
+  Rendition = Rendition(
+    Statements = (Folded(
+         Utterings
+         & Statements = List(Statement)()
+         & (Statements & Uttering -> Statements = Statements then Statements(Rendition(Uttering)))
+       )
+       then List(
+              Values(Purse(Items = (Items then Service) & Rostrum & Utterings))
+              & (Mint -> Statement = Statement(Mintage(Mint)))
+            )
+       then List(
+              Values(Carriers(Rostrum & Utterings))
+              & (Conveyance -> Statement = Statement(Freight(Conveyance)))
+            ))
+    & Traces = Folded(
+        Utterings
+        & List(Trace)()
+        & (List(Trace) & Uttering -> List(Trace)
+            List = List then Traces(Rendition(Uttering))
+          )
+      )
+  )
+  Utterings
+    = List(
+          Filtered(Items & Test = (Item -> Bool = IsStanding(Item & Rostrum) = False))
+          & (Item -> Uttering = Uttering(Item & Rostrum))
+        )
+        then List(
+               Service
+               & (Item -> Uttering
+                   = Uttering(Item & Rostrum = Rostrum(Rostrum & IsWritten = False))
+                 )
+             )
 
 Items & Rostrum & Utterings -> Purse
   Medleys = Folded(
@@ -238,9 +268,9 @@ Kinds & Rostrum -> Novelties
     & (Kind -> Mint = Mint(Kind = Nil & Title = Title(Head(Kind))))
   )
 
-Law & Reached -> Rebuke
-  Rebuke = List() when Reproach(Law & Reached) = Nothing
-  Rebuke = List(Trace(Fault)) when Reproach(Law & Reached) = Fault
+Law & Reached & Rostrum -> Rebuke
+  Rebuke = List() when IsWritten(Rostrum) = False | Reproach(Law & Reached) = Nothing
+  Rebuke = List(Trace(Fault)) when IsWritten(Rostrum) = True & Reproach(Law & Reached) = Fault
 
 Licensed = Glossary
 Loot = Coins
@@ -305,7 +335,7 @@ Passage & Rostrum -> Proclaimed
                 Laws(Passage)
                 & List(Trace)()
                 & (Law & List(Trace) -> List(Trace)
-                    List = List then Rebuke(Law & Reached)
+                    List = List then Rebuke(Law & Reached & Rostrum)
                   )
               ))
   )
@@ -334,7 +364,7 @@ Proclaimed = Rendition
 Purse = Map(Text & Mint)
 Rebuke = Traces
 Rendition = Statements & Traces
-Rostrum = Glossary & IsSolved & IsVouched & Items & Operatives
+Rostrum = Glossary & IsSolved & IsVouched & IsWritten & Items & Operatives
 
 Rostrum & Title -> IsOperated
   IsOperated = (Contains(Contained = Text(Title) & List(Operatives(Rostrum) & (Title -> Text = Title))) = True)
@@ -363,6 +393,7 @@ Rostrum & Utterings -> Carriers
       )
   )
 
+Ruling = Passage
 Said = Text
 
 Traces -> Loot

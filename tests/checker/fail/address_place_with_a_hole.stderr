@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_place_with_a_hole.can:9:1]: a place is one text: `Place = "todos.json"`

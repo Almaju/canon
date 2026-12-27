@@ -110,10 +110,24 @@ fn canonc_makes_the_same_program() {
     can_files(&root.join("packages/canon/src"), &mut beside);
     let mut files = beside.clone();
     beside.retain(|path| !is_test(path));
+    // What draws an id.
+    can_files(
+        &root.join("packages/canon/bindgen/wasi/random@0.3.3/random"),
+        &mut beside,
+    );
     beside.sort();
-    for tree in ["canon", "checker/ok", "laws", "runtime"] {
+    for tree in ["addresses", "canon", "checker/ok", "laws", "runtime"] {
         can_files(&root.join("tests").join(tree), &mut files);
     }
+    let mut refused = Vec::new();
+    can_files(&root.join("tests/checker/fail"), &mut refused);
+    refused.retain(|path| {
+        path.file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("address_")
+    });
+    files.extend(refused);
     // The library says what a unit is of, which no other file may.
     let units = ["json-units.can", "json.can", "units.can"];
     files.retain(|path| {
@@ -125,7 +139,8 @@ fn canonc_makes_the_same_program() {
         .iter()
         .map(|path| {
             let text = std::fs::read_to_string(path).unwrap();
-            (path, syntax::read(&text, 7).unwrap())
+            let file = canon::error::file_id(&path.to_string_lossy());
+            (path, syntax::read(&text, file).unwrap())
         })
         .collect();
     let program = |path: &PathBuf| {
@@ -141,6 +156,7 @@ fn canonc_makes_the_same_program() {
             packed(&module).expect("a program that packs")
         })
     };
+    let servers = root.join("tests/addresses");
     let mut differing = Vec::new();
     for files in files.chunks(100) {
         let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
@@ -157,6 +173,7 @@ fn canonc_makes_the_same_program() {
         for (path, said) in files.iter().zip(said) {
             let is_alike = match program(path) {
                 Ok(program) => bare(&program) == bare(said),
+                Err(error) if path.starts_with(&servers) => panic!("{path:?}: {error}"),
                 Err(error) => {
                     let error = error.to_string();
                     let mut faults = said.strip_prefix('!').unwrap_or_default().lines();

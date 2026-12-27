@@ -23,6 +23,5 @@ Query = Node
 Reader = Text
 Reading = Query & Status & Title
 Scalar = Text
-Status = Int
 Step = Proof | Reading
 Steps = List(Step)

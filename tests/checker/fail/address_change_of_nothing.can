@@ -1,0 +1,10 @@
+Id = Text
+Title = Text
+Todo = Id & Title
+Todos = (Id -> Todo)
+
+Post("/a/{Id(Todo)}") & Title -> (200 & Todos) | 400 | 404 | 500 ! Todos
+  ! new Colour = "red"
+
+Todos -> Place
+  Place = "t.json"

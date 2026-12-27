@@ -1,0 +1,29 @@
+Declared & Node & Word from written
+Glossary & Known & Pass & Title from kinds
+
+Glossary & Title -> IsWorldly
+  IsWorldly = False
+    when Stated(Known(Title & Vocabulary(Glossary))) = Declared & Node(Declared) != Node(Word("Nothing"))
+  IsWorldly = False when Stated(Known(Title & Vocabulary(Glossary))) = Nothing
+  IsWorldly = IsManned(Knowns = Values(Vocabulary(Glossary)) & Title)
+    when Stated(Known(Title & Vocabulary(Glossary))) = Declared & Node(Declared) = Node(Word("Nothing"))
+
+IsEmployed = Bool
+IsManned = Bool
+IsWorldly = Bool
+
+Known & Title -> IsEmployed
+  IsEmployed = (Length(
+     Filtered(
+       Passes(Known)
+       & Test = (Pass -> Bool
+           = (Bonding(Passage(Pass)) != ""
+                & Contains(Contained = Node(Word(Text(Title))) & Inputs(Passage(Pass))) = True)
+         )
+     )
+   ) != 0)
+
+Knowns = List(Known)
+
+Knowns & Title -> IsManned
+  IsManned = (Length(Filtered(Knowns & Test = (Known -> Bool = IsEmployed(Known & Title) = True))) != 0)

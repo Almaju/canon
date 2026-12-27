@@ -1,0 +1,1 @@
+error[tests/checker/fail/address_old_of_two.can:7:20]: this has no before and after
