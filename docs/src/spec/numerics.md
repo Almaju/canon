@@ -45,8 +45,19 @@ toward zero. Both shifts take the distance modulo 64, as wasm does.
 
 ## Units
 
-A number with its unit is a type of its own, counted in whole numbers of
-the smallest thing it holds:
+A type over `Int` may declare the unit its values are written in, and how
+many of what it counts one holds:
+
+```canon
+Euros = Int where 1 € = 100
+```
+
+`2.50 €` is then a `Euros` that holds 250: another way to write a value of
+the type, nothing more. A unit is a sign (`€`, `$`, `%`) or a word in
+lowercase, one space after its number. A type may declare several, one
+held by another: `where 1 min = 60 s & 1 s = 1000000000`.
+
+The library declares these:
 
 | Unit | Type | Counted in |
 |---|---|---|
@@ -64,14 +75,16 @@ Mass -> Fee | TooHeavy
   TooHeavy when Mass > 20 kg
 ```
 
-- Only values of one kind are added or compared. `10 $ + 5 kg` is refused,
-  and so is `Mass > 20`, which forgets the unit.
+- A type that declares a unit does not mix: `10 $ + 5 kg` is refused, and
+  so is `Mass > 20`, which forgets the unit. The quotient by one unit is
+  the plain number: `Quotient(Mass & 1 kg)`.
 - A share of a measure is that measure, rounded to the nearest it counts:
   `90 % * 10.05 $` is `9.05 $`. Two measures are not multiplied, and the
   quotient of two is a plain number.
 - `0.001 $` is refused: it is finer than a cent.
-- A text shows the unit (`99.99 $`), but a `Duration` as its nanoseconds.
-  JSON holds the number alone (`99.99`).
+- A text shows the unit (`99.99 $`), and JSON holds the number alone
+  (`99.99`), in the largest unit that holds 1, 10, 100 and so on. Where
+  there is none (`1 dozen = 12`), the type writes its own `-> Text`.
 
 ## Overflow and Division
 

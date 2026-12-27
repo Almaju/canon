@@ -1,0 +1,1 @@
+Duration = Int where 1 min = 60 s & 1 s = 1000000000

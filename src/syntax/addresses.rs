@@ -543,7 +543,8 @@ impl<'a> Address<'a> {
     /// The `name` that `text`, some JSON, says.
     fn read_as(&self, name: &str, text: &str) -> String {
         let (env, is) = (self.this.env, named(name));
-        let read = match (env.root(&is).head(), env.measure(&is)) {
+        let measure = env.measure(&is);
+        let read = match (env.root(&is).head(), measure.as_deref()) {
             (_, Some(measure)) => measure,
             (Some("Bool"), _) => "Bool",
             (Some("Int"), _) => "Number",

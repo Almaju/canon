@@ -1,0 +1,28 @@
+Distance = Int where 1 cm = 10 mm & 1 km = 1000 m & 1 m = 100 cm & 1 mm = 1
+Dozens = Int where 1 dozen = 12
+
+Dozens -> Text
+  Text = "{Quotient(Dozens & 1 dozen)} dozen"
+
+Euros = Int where 1 € = 100
+Fee = Euros
+Order = Price & Shop
+Price = Euros
+
+Price -> Fee
+  Fee = 0 € when Price >= 50 €
+  Fee = 4.90 € when Price < 50 €
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then 10 € + 5.50 €
+        then Fee(Price = 49.99 €)
+        then 90 % * 10 €
+        then 1.5 km + 20 cm
+        then 2 dozen + 1 dozen
+        then 1 min + 1.5 s
+        then Price(Order({"price":12.5,"shop":"a"}))
+        then {"order":Order(Price = 3.20 € & Shop = "b")}
+
+Shop = Text
