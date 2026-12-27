@@ -75,6 +75,37 @@ Seed = Int
 }
 
 #[test]
+fn a_binding_to_a_type_that_holds_itself_is_refused() {
+    let source = r#"
+Nothing -> Seed
+  Seed = 0
+
+Run -> 0 | 1
+  0 when Seed() = 1
+  1 when Seed() != 1
+
+Seed = Int
+"#;
+    let mut module = parse(source);
+    let path = "wasi:random/insecure-seed@0.3.3#get-insecure-seed";
+    mark_extern(&mut module, "Seed", path);
+    for item in &mut module.items {
+        if let Item::TypeDef(t) = item {
+            let fields = ["Int", "Seed"].map(|name| canon::ast::TypeExpr::Named {
+                name: name.to_string(),
+                generics: vec![],
+                span: t.span,
+            });
+            t.body = canon::ast::TypeExpr::Product {
+                fields: fields.to_vec(),
+                span: t.span,
+            };
+        }
+    }
+    assert_eq!(gap_errors(&module, 0).len(), 1);
+}
+
+#[test]
 fn scalar_option_binding_is_fine() {
     let source = r#"
 Nothing -> Perhaps | Nothing
