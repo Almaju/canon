@@ -33,6 +33,7 @@ Depot & Volumes -> Tallies
   Tallies = Shelved(Berth = "canon:json-units.can" & Stock(Depot)) when IsTallied(Volumes) = True
 
 IsTallied = Bool
+Metering = Program
 Misnamed = Fault
 Offered = List(Title)
 Provided = Map(Title & Bool)
@@ -46,8 +47,10 @@ Stray -> Misnamed
   )
 
 Tallies = Volumes
-Tallying = Program
 Unnamed = Strays
+
+Volume -> Metering
+  Metering = Filtered(Program(Volume) & Test = (Item -> Bool = IsMetering(Item) = True))
 
 Volume -> Offered
   Offered = Folded(
@@ -61,13 +64,10 @@ Volume -> Offered
       )
   )
 
-Volume -> Tallying
-  Tallying = Filtered(Program(Volume) & Test = (Item -> Bool = IsTallying(Item) = True))
-
 Volumes -> IsTallied
   IsTallied
     = (Length(Filtered(Volumes & Test = (Volume -> Bool = Berth(Volume) = "canon:json.can"))) != 0
-         & Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Tallying(Volume)) != 0))) != 0)
+         & Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Metering(Volume)) != 0))) != 0)
 
 Volumes -> Provided
   Provided = Folded(

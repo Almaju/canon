@@ -224,14 +224,17 @@ impl PartialEq for Passage {
     }
 }
 
+/// A unit, and how many of what its type counts it holds.
+pub type Scale = (String, i64);
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Type {
     pub name: String,
     pub params: Vec<String>,
     pub body: Node,
     pub cond: Option<Node>,
-    /// The units it counts in, and how many of what it counts each holds.
-    pub units: Vec<(String, i64)>,
+    /// The units its values are written in.
+    pub units: Vec<Scale>,
     pub span: Span,
 }
 

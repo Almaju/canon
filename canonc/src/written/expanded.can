@@ -59,7 +59,7 @@ Expanded = Items & Made
 Final = Text
 Heads = List(Text)
 Implied = Text
-Incoming = List(Node)
+Accepting = List(Node)
 IsHeld = Bool
 IsKey = Bool
 IsKind = Bool
@@ -229,7 +229,7 @@ Passage & Registry -> IsSorting
   Kind = Leading(Nodes = Inputs(Passage))
 
 Passage -> Rubric
-  Rubric = Rubric(Incoming = Inputs(Passage) & Outgoing = Taken(Answers(Passage) & 1))
+  Rubric = Rubric(Accepting = Inputs(Passage) & Outgoing = Taken(Answers(Passage) & 1))
 
 Registry = List(Declared)
 
@@ -260,7 +260,7 @@ Replaced = Node
 Rest = Text
 Restated = Item
 RowsText = Text
-Rubric = Incoming & Outgoing
+Rubric = Accepting & Outgoing
 Rubrics = List(Rubric)
 Snake = Text
 SortLine = Text

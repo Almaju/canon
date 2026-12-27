@@ -25,7 +25,7 @@ pub struct State {
     pub told: Vec<(Node, Expr, Ty)>,
     facts: Vec<(Node, bool)>,
     /// The numbers each may be, counted as the last one asked about is.
-    numbers: Vec<(Node, Ranges, Option<(String, i64)>)>,
+    numbers: Vec<(Node, Ranges, Option<Scale>)>,
     /// How the first stands to the second: less, equal, greater.
     pairs: Vec<(Node, Node, u8)>,
     texts: Vec<(Node, Is)>,
@@ -198,7 +198,7 @@ impl State {
     }
 
     /// With `node` known to be one of `known`.
-    fn within(&self, node: &Node, known: Ranges, like: Option<(String, i64)>) -> Self {
+    fn within(&self, node: &Node, known: Ranges, like: Option<Scale>) -> Self {
         let mut st = self.clone();
         st.numbers.retain(|(of, ..)| of != node);
         st.numbers.push((node.clone(), known, like));

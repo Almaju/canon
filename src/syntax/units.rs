@@ -11,7 +11,7 @@ use crate::ast::Expr;
 use crate::error::{Result, Span};
 
 /// `n`, a count of what is measured in `unit`, as the source writes it.
-pub fn written(n: i64, unit: Option<&(String, i64)>) -> String {
+pub fn written(n: i64, unit: Option<&Scale>) -> String {
     let Some((unit, holds)) = unit else {
         return n.to_string();
     };
@@ -69,7 +69,7 @@ pub fn declare(file: &mut File) {
 }
 
 /// The unit that `fact` declares, held in `units` or in a plain number.
-fn declared(fact: &Node, units: &[(String, i64)]) -> Option<(String, i64)> {
+fn declared(fact: &Node, units: &[Scale]) -> Option<Scale> {
     let Kind::Compare(sides, signs) = &fact.kind else {
         return None;
     };
@@ -114,7 +114,7 @@ fn shown(t: &Type) -> Vec<Item> {
 
 impl Env<'_> {
     /// What the word `unit` measures, and how much it holds.
-    fn unit(&self, unit: &str) -> Option<(String, i64)> {
+    fn unit(&self, unit: &str) -> Option<Scale> {
         let known = self.known(unit);
         let of = known.ty.as_ref()?;
         let (_, holds) = of.units.iter().find(|(word, _)| word == unit)?;
@@ -127,7 +127,7 @@ impl Env<'_> {
     }
 
     /// The unit of `node`, and how much it holds.
-    pub fn scale(&self, node: &Node) -> Option<(String, i64)> {
+    pub fn scale(&self, node: &Node) -> Option<Scale> {
         let Kind::Measure(_, unit) = &node.kind else {
             return None;
         };
