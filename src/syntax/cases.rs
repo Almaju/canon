@@ -5,6 +5,7 @@ use super::core::{self, *};
 use super::elaborate::{case_of, several, spelled, wrong, Elaborator};
 use super::parser::asserted;
 use super::printer;
+use super::spans::bare_body;
 use super::tree::*;
 use super::types::*;
 use super::units::{counted, written};
@@ -1911,10 +1912,7 @@ impl Question {
 /// Texts that lead to one body share an arm.
 fn merged(arms: Vec<ast::MatchArm>) -> Vec<ast::MatchArm> {
     let mut out: Vec<ast::MatchArm> = Vec::new();
-    let body = |arm: &ast::MatchArm| {
-        let exprs = arm.body.exprs.iter();
-        exprs.map(crate::emit::emit_expr).collect::<Vec<_>>()
-    };
+    let body = |arm: &ast::MatchArm| bare_body(&arm.body.exprs);
     for arm in arms {
         let same = out.iter_mut().find(|other| {
             !arm.literals.is_empty() && !other.literals.is_empty() && body(other) == body(&arm)

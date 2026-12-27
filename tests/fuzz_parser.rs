@@ -1,9 +1,8 @@
-//! Property-based fuzz test for the lexer and parser.
+//! Property-based fuzz test for the parser.
 //!
-//! Reading a source (`src/syntax/parser.rs`), laying it out
-//! (`src/syntax/printer.rs`) and reading the core (`src/lexer/`,
-//! `src/parser/`) are pure functions of their input bytes, each returning a
-//! `Result`. The contract this test pins is
+//! Reading a source (`src/syntax/parser.rs`) and laying it out
+//! (`src/syntax/printer.rs`) are pure functions of their input bytes, each
+//! returning a `Result`. The contract this test pins is
 //! **"structured error or clean parse, never a panic"** — no malformed
 //! input should ever crash the compiler front-end with an index-out-of-
 //! bounds, a slice on a non-char-boundary, an arithmetic overflow, or an
@@ -35,10 +34,8 @@ use std::sync::Mutex;
 /// control here. The outcome is deliberately discarded: the assertion is
 /// simply "it did not panic".
 fn scan_and_parse(source: &str) {
-    // As a source, laid out too, then as a package written as the core is.
     let _ = canon::syntax::format(source);
-    let _ = canon::syntax::read(source, 0, false);
-    let _ = canon::syntax::read(source, 0, true);
+    let _ = canon::syntax::read(source, 0);
 }
 
 // ---------------------------------------------------------------------------

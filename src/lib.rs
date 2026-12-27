@@ -8,17 +8,14 @@ pub mod compose;
 pub mod deps;
 pub mod derive;
 pub mod doc;
-pub mod emit;
 pub mod error;
 pub mod install;
 pub mod laws;
-pub mod lexer;
 pub mod loader;
 pub mod lsp;
 pub mod made;
 pub mod monomorph;
 pub mod packed;
-pub mod parser;
 #[cfg(target_arch = "wasm32")]
 pub mod playground;
 #[cfg(not(target_arch = "wasm32"))]

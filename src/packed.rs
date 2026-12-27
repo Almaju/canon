@@ -145,7 +145,7 @@ impl Packer {
                 self.0 += &format!("i{count}:");
             }
             Expr::FloatLit { value, .. } => {
-                self.tag('x').text(&crate::emit::format_float(*value));
+                self.tag('x').text(&format_float(*value));
             }
             Expr::Constructor {
                 name,
@@ -207,7 +207,7 @@ impl Packer {
             } => {
                 self.steps(scrutinee)?;
                 let mut arms: Vec<_> = arms.iter().collect();
-                arms.sort_by_key(|arm| crate::emit::arm_sort_key(arm));
+                arms.sort_by_key(|arm| arm.rank());
                 self.tag('|').each(arms, Self::arm)?;
             }
             Expr::Try { inner, .. } => {
@@ -572,4 +572,12 @@ impl Unpacker<'_> {
 
 fn param(ty: TypeExpr) -> Param {
     Param { ty, span: NOWHERE }
+}
+
+fn format_float(value: f64) -> String {
+    let text = value.to_string();
+    match text.contains('.') {
+        true => text,
+        false => format!("{text}.0"),
+    }
 }

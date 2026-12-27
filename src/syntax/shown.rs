@@ -1,7 +1,6 @@
 //! What the compiler says of the core, in the words of the source.
 
 use super::core::written;
-use crate::lexer::{Scanner, Token, TokenKind};
 
 /// `message` with each piece of the core it quotes written as the source
 /// writes it.
@@ -30,103 +29,143 @@ pub fn aloud(message: &str) -> String {
 
 /// A piece of the core as the source writes it.
 pub fn quoted(text: &str) -> String {
-    let Ok(mut tokens) = Scanner::new(text).scan_tokens() else {
-        return text.to_string();
-    };
-    tokens.retain(|t| t.span.start < t.span.end);
-    piece(text, &tokens)
+    match words(text) {
+        Some(words) => piece(text, &words),
+        None => text.to_string(),
+    }
 }
 
-fn piece(text: &str, tokens: &[Token]) -> String {
+/// A name, a number, a text or a sign, and where it starts.
+#[derive(Clone, Copy)]
+struct Word<'a>(usize, &'a str);
+
+impl Word<'_> {
+    fn end(&self) -> usize {
+        self.0 + self.1.len()
+    }
+
+    fn is_name(&self) -> bool {
+        self.1
+            .starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+    }
+}
+
+/// What `text` is made of; nothing where it is no piece of the core.
+fn words(text: &str) -> Option<Vec<Word<'_>>> {
+    let mut out = Vec::new();
+    let mut rest = text.trim_start();
+    while let Some(first) = rest.chars().next() {
+        let run = |is_in: fn(char) -> bool| rest.find(|c| !is_in(c)).unwrap_or(rest.len());
+        let long = match first {
+            'a'..='z' | 'A'..='Z' | '_' => run(|c| c.is_ascii_alphanumeric() || c == '_'),
+            '0'..='9' => run(|c| c.is_ascii_digit()),
+            '"' => {
+                let mut escaped = false;
+                let end = rest[1..].find(|c| {
+                    let is_end = c == '"' && !escaped;
+                    escaped = c == '\\' && !escaped;
+                    is_end
+                });
+                end? + 2
+            }
+            _ if rest.starts_with("=>") || rest.starts_with("->") => 2,
+            _ if "(){}[]<>+,:?*^=.-".contains(first) => 1,
+            _ => return None,
+        };
+        out.push(Word(text.len() - rest.len(), &rest[..long]));
+        rest = rest[long..].trim_start();
+    }
+    Some(out)
+}
+
+fn piece(text: &str, words: &[Word]) -> String {
     let mut out = String::new();
-    let mut at = tokens.first().map_or(0, |t| t.span.start);
-    let mut rest = tokens;
-    while let [token, next @ ..] = rest {
-        out += &text[at..token.span.start];
-        at = token.span.end;
+    let mut at = words.first().map_or(0, |w| w.0);
+    let mut rest = words;
+    while let [word, next @ ..] = rest {
+        out += &text[at..word.0];
+        at = word.end();
         rest = next;
-        let apart = text[..token.span.start].ends_with(' ') && text[at..].starts_with(' ');
-        match (&token.kind, next) {
-            (TokenKind::Ident, [open, inner @ ..])
-                if open.kind == TokenKind::Lt && open.span.start == at =>
-            {
+        let apart = text[..word.0].ends_with(' ') && text[at..].starts_with(' ');
+        match (word.1, next) {
+            (_, [Word(open, "<"), inner @ ..]) if word.is_name() && *open == at => {
                 let end = closing(inner);
-                out += &applied(&token.lexeme, &arguments(text, &inner[..end]));
-                at = inner.get(end).map_or(text.len(), |t| t.span.end);
+                out += &applied(word.1, &arguments(text, &inner[..end]));
+                at = inner.get(end).map_or(text.len(), Word::end);
                 rest = inner.get(end + 1..).unwrap_or(&[]);
             }
-            (TokenKind::Ident, [caret, count, after @ ..]) if caret.kind == TokenKind::Caret => {
-                let name = written(&token.lexeme);
-                let times = 1..=count.lexeme.parse().unwrap_or(1);
+            (_, [Word(_, "^"), count, after @ ..]) if word.is_name() => {
+                let name = written(word.1);
+                let times = 1..=count.1.parse().unwrap_or(1);
                 let each = times.map(|n: usize| format!("{name} {n}"));
                 out += &each.collect::<Vec<_>>().join(" & ");
-                at = count.span.end;
+                at = count.end();
                 rest = after;
             }
             // One of several, `Column.1`.
-            (TokenKind::Ident, [dot, nth, after @ ..])
-                if dot.kind == TokenKind::Dot && nth.kind == TokenKind::IntLit =>
+            (_, [Word(_, "."), nth, after @ ..])
+                if word.is_name() && nth.1.starts_with(|c: char| c.is_ascii_digit()) =>
             {
-                out += &format!("{} {}", written(&token.lexeme), nth.lexeme);
-                at = nth.span.end;
+                out += &format!("{} {}", written(word.1), nth.1);
+                at = nth.end();
                 rest = after;
             }
             // `canon.time.Now`, and `User.Name`, a part.
-            (TokenKind::Ident, [dot, ..]) if dot.kind == TokenKind::Dot => {
-                let dotted = |two: &&[Token]| matches!(two, [dot, name] if dot.kind == TokenKind::Dot && name.kind == TokenKind::Ident);
+            (_, [Word(_, "."), ..]) if word.is_name() => {
+                let dotted = |two: &&[Word]| matches!(two, [Word(_, "."), name] if name.is_name());
                 let more = 2 * next.chunks(2).take_while(dotted).count();
                 let last = next[..more].last();
-                if !last.is_some_and(|name| name.lexeme.starts_with(char::is_uppercase)) {
-                    out += written(&token.lexeme);
+                if !last.is_some_and(|name| name.1.starts_with(char::is_uppercase)) {
+                    out += written(word.1);
                     continue;
                 };
                 let applied = match &next[more..] {
-                    [open, inner @ ..] if open.kind == TokenKind::Lt => closing(inner) + 2,
+                    [Word(_, "<"), inner @ ..] => closing(inner) + 2,
                     _ => 0,
                 };
                 let end = (more + applied).min(next.len());
                 let name = piece(text, &next[more - 1..end]);
-                let of = &text[token.span.start..next[more - 2].span.start];
+                let of = &text[word.0..next[more - 2].0];
                 out += &match of.starts_with(char::is_lowercase) {
                     true => format!("{name} from {of}"),
                     false => format!("{name}({})", quoted(of)),
                 };
-                at = next[end - 1].span.end;
+                at = next[end - 1].end();
                 rest = &next[end..];
             }
-            (TokenKind::Ident, _) => out += written(&token.lexeme),
-            (TokenKind::FatArrow, _) => out += "->",
-            (TokenKind::Star, _) if apart => out += "&",
-            (TokenKind::Plus, _) if apart => out += "|",
-            _ => out += &text[token.span.start..at],
+            ("=>", _) => out += "->",
+            ("*", _) if apart => out += "&",
+            ("+", _) if apart => out += "|",
+            (name, _) if word.is_name() => out += written(name),
+            (other, _) => out += other,
         }
     }
-    out + &text[at..tokens.last().map_or(text.len(), |t| t.span.end.max(at))]
+    out + &text[at..words.last().map_or(text.len(), |w| w.end().max(at))]
 }
 
-/// Where the `>` is that closes the arguments `tokens` starts with.
-fn closing(tokens: &[Token]) -> usize {
+/// Where the `>` is that closes the arguments `words` starts with.
+fn closing(words: &[Word]) -> usize {
     let mut depth = 0;
-    let end = tokens.iter().position(|t| {
-        match t.kind {
-            TokenKind::Lt => depth += 1,
-            TokenKind::Gt => depth -= 1,
+    let end = words.iter().position(|w| {
+        match w.1 {
+            "<" => depth += 1,
+            ">" => depth -= 1,
             _ => {}
         }
         depth < 0
     });
-    end.unwrap_or(tokens.len())
+    end.unwrap_or(words.len())
 }
 
-fn arguments(text: &str, tokens: &[Token]) -> Vec<String> {
+fn arguments(text: &str, words: &[Word]) -> Vec<String> {
     let mut depth = 0;
-    let parts = tokens.split(|t| {
-        match t.kind {
-            TokenKind::Lt => depth += 1,
-            TokenKind::Gt => depth -= 1,
+    let parts = words.split(|w| {
+        match w.1 {
+            "<" => depth += 1,
+            ">" => depth -= 1,
             _ => {}
         }
-        depth == 0 && t.kind == TokenKind::Comma
+        depth == 0 && w.1 == ","
     });
     parts.map(|part| piece(text, part)).collect()
 }

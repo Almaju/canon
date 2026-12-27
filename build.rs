@@ -27,9 +27,6 @@ mod ast;
 #[path = "src/derive.rs"]
 mod derive;
 #[allow(dead_code)]
-#[path = "src/emit.rs"]
-mod emit;
-#[allow(dead_code)]
 #[allow(clippy::enum_variant_names)]
 #[path = "src/error.rs"]
 mod error;
@@ -37,17 +34,11 @@ mod error;
 #[path = "src/laws.rs"]
 mod laws;
 #[allow(dead_code)]
-#[path = "src/lexer/mod.rs"]
-mod lexer;
-#[allow(dead_code)]
 #[path = "src/made.rs"]
 mod made;
 #[allow(dead_code)]
 #[path = "src/packed.rs"]
 mod packed;
-#[allow(dead_code)]
-#[path = "src/parser/mod.rs"]
-mod parser;
 #[allow(dead_code)]
 #[path = "src/settled.rs"]
 mod settled;
@@ -161,8 +152,8 @@ fn modules(pkg: &DiscoveredPackage) -> Vec<(String, ast::Module)> {
     let trees = pkg.files.iter().map(|file| {
         let text = fs::read_to_string(&file.abs_path).expect("read a bundled file");
         let path = file.abs_path.to_string_lossy();
-        let tree = syntax::read(&text, error::file_id(&path), false)
-            .unwrap_or_else(|e| panic!("{path}: {e}"));
+        let tree =
+            syntax::read(&text, error::file_id(&path)).unwrap_or_else(|e| panic!("{path}: {e}"));
         (file, text, tree)
     });
     let trees: Vec<_> = trees.collect();

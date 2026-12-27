@@ -3,15 +3,7 @@
 //! and the arms of a dispatch are in order.
 
 use crate::ast::*;
-use crate::error::Result;
-use crate::syntax::spans::numbered;
 use std::collections::{HashMap, HashSet};
-
-/// The program that `text`, a file of the core, declares.
-pub fn read(text: &str, file: u32) -> Result<Module> {
-    let written = crate::parser::Parser::read(text, file)?;
-    Ok(settled(numbered(written, file)))
-}
 
 pub fn settled(mut module: Module) -> Module {
     let mut declared = HashSet::new();
@@ -128,7 +120,7 @@ fn settle(expr: &mut Expr) {
             scrutinee, arms, ..
         } => {
             settle(scrutinee);
-            arms.sort_by_key(crate::emit::arm_sort_key);
+            arms.sort_by_key(MatchArm::rank);
             for arm in arms {
                 flatten(&mut arm.param_ty);
                 flatten(&mut arm.return_ty);

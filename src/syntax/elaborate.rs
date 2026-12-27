@@ -5,6 +5,7 @@ use super::addresses;
 use super::cases::{Cased, State};
 use super::core::{self, *};
 use super::printer;
+use super::spans::bare_body;
 use super::tree::*;
 use super::types::*;
 use super::NAMELESS;
@@ -505,11 +506,6 @@ impl<'a> Elaborator<'a> {
 
     /// A refusal climbs by itself: a line that only says so says nothing.
     fn unsaid(&self, p: &Passage, laws: &[Cased], body: &[Expr], st: &State) -> Result<()> {
-        let emitted = |body: &[Expr]| {
-            { body.iter() }
-                .map(crate::emit::emit_expr)
-                .collect::<String>()
-        };
         for (at, law) in p.laws.iter().enumerate() {
             let is_refusal = |name| p.answers[1..].iter().any(|a| a.head() == Some(name));
             let itself = printer::line(&law.left);
@@ -523,7 +519,7 @@ impl<'a> Elaborator<'a> {
             let mut others = laws.to_vec();
             others.remove(at);
             let without = self.decide(others, st, &self.goal(p));
-            if without.is_ok_and(|without| emitted(&without) == emitted(body)) {
+            if without.is_ok_and(|without| bare_body(&without) == bare_body(body)) {
                 return wrong(
                     format!("`{itself}` climbs by itself: this line is not written"),
                     law.span,

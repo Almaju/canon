@@ -13,7 +13,8 @@ use canon::ast::{ExternWasm, Item, Module};
 use canon::checker::{self, CODEGEN_GAPS};
 
 fn parse(source: &str) -> Module {
-    let mut module = canon::settled::read(source, 0).expect("the source reads");
+    let nothing = |_: &str| vec![];
+    let mut module = canon::syntax::module(source, 0, &nothing).expect("the source reads");
     canon::ast::resolve_new_syntax(&mut module);
     module
 }
@@ -25,7 +26,7 @@ fn parse(source: &str) -> Module {
 fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
     for item in &mut module.items {
         if let Item::Function(f) = item {
-            if f.name.name == fn_name {
+            if f.receiver.as_ref().is_some_and(|r| r.name == fn_name) {
                 f.extern_wasm = Some(ExternWasm {
                     path: path.to_string(),
                     is_async: false,
@@ -45,21 +46,22 @@ fn gap_errors(module: &Module, entry_items_start: usize) -> Vec<String> {
 #[test]
 fn rejects_reachable_binding_codegen_cannot_read_back() {
     // `get-insecure-seed` returns `tuple<u64, u64>`, which only a named
-    // `Int^2` reads back: spelled `Int`, a binding to it that `main`
+    // `Int^2` reads back: spelled `Int`, a binding to it that the entry
     // reaches is rejected.
     let source = r#"
-getInsecureSeed = () => Int {
-    0
-}
+Nothing -> Seed
+  Seed = 0
 
-main = () => Unit {
-    getInsecureSeed()
-}
+Run -> 0 | 1
+  0 when Seed() = 1
+  1 when Seed() != 1
+
+Seed = Int
 "#;
     let mut module = parse(source);
     mark_extern(
         &mut module,
-        "getInsecureSeed",
+        "Seed",
         "wasi:random/insecure-seed@0.3.3#get-insecure-seed",
     );
 
@@ -75,16 +77,17 @@ main = () => Unit {
 #[test]
 fn scalar_option_binding_is_fine() {
     let source = r#"
-readMaybe = () => Option<Int> {
-    List()
-}
+Nothing -> Perhaps | Nothing
+  Perhaps = 1
 
-main = () => Unit {
-    readMaybe()
-}
+Perhaps = Int
+
+Run -> 0 | 1
+  0 when Perhaps() = Nothing
+  1 when Perhaps() = Perhaps
 "#;
     let mut module = parse(source);
-    mark_extern(&mut module, "readMaybe", "wasi:example/x#read");
+    mark_extern(&mut module, "Perhaps", "wasi:example/x#read");
 
     let errors = gap_errors(&module, 0);
     assert!(
@@ -97,26 +100,25 @@ main = () => Unit {
 #[test]
 fn no_error_for_unreachable_binding() {
     // Same binding, but it's an *imported* item (index < entry_items_start)
-    // that `main` never references — the file-granular loader pulls such
+    // that the entry never references — the file-granular loader pulls such
     // siblings in wholesale, and they must not error: a build compiles
     // only the reachable set.
     let source = r#"
-getInsecureSeed = () => Int {
-    0
-}
+Nothing -> Seed
+  Seed = 0
 
-main = () => Unit {
-    "hi".print()
-}
+Seed = Int
+
+Run -> 0
 "#;
     let mut module = parse(source);
     mark_extern(
         &mut module,
-        "getInsecureSeed",
+        "Seed",
         "wasi:random/insecure-seed@0.3.3#get-insecure-seed",
     );
 
-    // Treat everything before `main` as imported; only `main` is entry.
+    // Everything before the entry is imported.
     let entry_start = module.items.len() - 1;
     let errors = gap_errors(&module, entry_start);
     assert!(
@@ -130,16 +132,17 @@ main = () => Unit {
 fn string_list_binding_is_fine() {
     // `List<String>` returns work — no error.
     let source = r#"
-readLines = () => List<String> {
-    List()
-}
+Lines = List(Text)
 
-main = () => Unit {
-    readLines()
-}
+Nothing -> Lines
+  Lines = List()
+
+Run -> 0 | 1
+  0 when Length(Lines()) = 0
+  1 when Length(Lines()) != 0
 "#;
     let mut module = parse(source);
-    mark_extern(&mut module, "readLines", "wasi:example/x#read");
+    mark_extern(&mut module, "Lines", "wasi:example/x#read");
 
     let errors = gap_errors(&module, 0);
     assert!(
@@ -154,13 +157,18 @@ fn rejects_reachable_stream_signature() {
     // A plain (non-extern) helper whose signature mentions `Stream<T>`:
     // codegen drops such imports, so reaching it fails to link.
     let source = r#"
-readChunks = () => Stream<Int> {
-    List()
-}
+Chunks = Stream(Int)
+Counted = Int
 
-main = () => Unit {
-    readChunks()
-}
+Nothing -> Chunks
+  Chunks = List()
+
+Run -> 0 | 1
+  0 when Counted(Chunks()) = 1
+  1 when Counted(Chunks()) != 1
+
+Stream(Int) -> Counted
+  Counted = 1
 "#;
     let module = parse(source);
     let errors = gap_errors(&module, 0);

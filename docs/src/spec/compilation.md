@@ -1,8 +1,8 @@
 # Compilation and the ABI
 
 This chapter describes what the compiler does with a checked program and
-what the resulting artifact is. The pipeline is **source -> lexer ->
-parser -> laws -> checker -> codegen**: the solver writes the bodies that
+what the resulting artifact is. The pipeline is **source -> parser ->
+laws -> checker -> codegen**: the solver writes the bodies that
 [laws](./passages.md#laws) define before the checker reads them. Codegen emits a WebAssembly core module
 and wraps it into a **Component Model component** in-process:
 `wasm-encoder` and `wit-component` produce the final `.wasm`, no

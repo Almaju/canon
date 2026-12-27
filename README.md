@@ -176,7 +176,7 @@ canon run hello.can
 
 | Path | Description |
 |------|-------------|
-| [`src/`](src/) | The `canon` compiler (lexer, parser, checker, law solver, codegen) |
+| [`src/`](src/) | The `canon` compiler (parser, checker, law solver, codegen) |
 | [`packages/canon/`](packages/canon/) | Standard library — the prelude, stated by laws over generated WASI bindings |
 | [`docs/`](docs/) | Documentation site (a Canon web app; see `docs/src/`) |
 | [`examples/`](examples/) | Example `.can` programs |

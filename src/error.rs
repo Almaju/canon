@@ -70,8 +70,6 @@ impl Span {
 /// The set of all error kinds produced by the Canon compiler.
 #[derive(Debug, Clone)]
 pub enum CanonError {
-    /// An error produced during lexical analysis.
-    LexError { message: String, span: Span },
     /// An error produced during parsing.
     ParseError { message: String, span: Span },
     /// An error produced during type/sort checking.
@@ -85,7 +83,6 @@ impl CanonError {
     /// Returns a reference to the span associated with this error.
     pub fn span(&self) -> &Span {
         match self {
-            CanonError::LexError { span, .. } => span,
             CanonError::ParseError { span, .. } => span,
             CanonError::CheckError { span, .. } => span,
             CanonError::FormatError { span, .. } => span,
@@ -95,7 +92,6 @@ impl CanonError {
     /// Returns a reference to the message associated with this error.
     pub fn message(&self) -> &str {
         match self {
-            CanonError::LexError { message, .. } => message,
             CanonError::ParseError { message, .. } => message,
             CanonError::CheckError { message, .. } => message,
             CanonError::FormatError { message, .. } => message,
@@ -104,8 +100,7 @@ impl CanonError {
 
     /// The same error at another place.
     pub fn moved(mut self, to: Span) -> Self {
-        let (CanonError::LexError { span, .. }
-        | CanonError::ParseError { span, .. }
+        let (CanonError::ParseError { span, .. }
         | CanonError::CheckError { span, .. }
         | CanonError::FormatError { span, .. }) = &mut self;
         *span = to;
@@ -115,8 +110,7 @@ impl CanonError {
     /// The same error with its message rewritten.
     pub fn reworded(mut self, reword: impl Fn(&str) -> String) -> Self {
         let message = match &mut self {
-            CanonError::LexError { message, .. }
-            | CanonError::ParseError { message, .. }
+            CanonError::ParseError { message, .. }
             | CanonError::CheckError { message, .. }
             | CanonError::FormatError { message, .. } => message,
         };
@@ -127,7 +121,6 @@ impl CanonError {
     /// Returns the name of the compiler phase that produced this error.
     fn phase(&self) -> &'static str {
         match self {
-            CanonError::LexError { .. } => "lex error",
             CanonError::ParseError { .. } => "parse error",
             CanonError::CheckError { .. } => "check error",
             CanonError::FormatError { .. } => "format error",

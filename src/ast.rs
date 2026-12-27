@@ -320,6 +320,17 @@ pub struct MatchArm {
     pub span: Span,
 }
 
+impl MatchArm {
+    /// Literal arms come first, the arm for any other value last, and the
+    /// arms of a union in the order of its cases.
+    pub fn rank(&self) -> (bool, String) {
+        match self.literals.is_empty() {
+            true => (true, type_expr_canonical(&self.param_ty)),
+            false => (false, String::new()),
+        }
+    }
+}
+
 /// A literal pattern in a dispatch arm. Equality-dispatch is limited to
 /// the two primitive kinds with unambiguous literal syntax.
 #[derive(Debug, Clone, PartialEq)]
