@@ -112,9 +112,12 @@ const PINNED: &[&str] = &[
     "canonc/src/core/strand.can: Expr & Skein -> Spliced",
     "canonc/src/core/tenets.can: Expr & Title -> Unbadged",
     "canonc/src/core/tenets.can: Expr -> Shredded",
+    // Measures with what their unit holds, which the types declare.
+    "canonc/src/core/tariff.can: Item & Tariff -> Priced",
+    "canonc/src/core/tariff.can: Items & Tariff -> Tolled",
     "canonc/src/core/tenets.can: Expr -> Unseated",
     "canonc/src/core/tenets.can: Node -> Unsized",
-    "canonc/src/core/transcript.can: Glossary & Manuscripts -> Apprised",
+    "canonc/src/core/transcript.can: Glossary & Manuscripts & Tariff -> Apprised",
     "canonc/src/core/undressed.can: Expr & Glossary & Kind -> Undressed",
     "canonc/src/kinds/nominated.can: Glossary & Kind & Title -> Nominated",
     // What is derived from a type's shape is an expression put together
@@ -225,6 +228,7 @@ const PINNED: &[&str] = &[
     "canonc/src/catalog.can: Gathered & Key & Roster -> Filed",
     "canonc/src/code.can: Code & Suffix -> Grown",
     "canonc/src/catalog.can: Gathered & Rank & Roster & Variants -> Enrolled",
+    "canonc/src/loaded/cargo.can: Depot & Volumes -> Tallies",
     "canonc/src/loaded/coinage.can: Defined & Origin & Title -> Recorded",
     "canonc/src/loaded/depot.can: Depot & Title & Volume & Volumes -> Rivals",
     "canonc/src/loaded/depot.can: Volumes -> Distinguished",
@@ -366,6 +370,11 @@ const PINNED: &[&str] = &[
     "canonc/src/wasm.can: Assembly & Catalog & Gathered & Item & Items & Lowereds -> Grafted",
     "canonc/src/wasm.can: Assembly & Catalog & Gathered & Items & Lowereds -> Assembled",
     "canonc/src/wasm.can: Catalog & Cursor & Items & Wishes -> Widened",
+    // A declaration without its units among its conditions, and those units.
+    "canonc/src/written/gauged.can: Item -> Gauged",
+    "canonc/src/written/gauged.can: Node & Yardsticks -> Yardage",
+    "canonc/src/written/gauged.can: Sides & Subject & Yardsticks -> Yardage",
+    "canonc/src/written/gauged.can: Yardsticks -> Tens",
     // canonc's reader: `A = B` is a comparison or a value given a name by
     // where it stands, which is told once the node around it is read.
     "canonc/src/written/parsed.can: Laws & Node & Passage -> Written",

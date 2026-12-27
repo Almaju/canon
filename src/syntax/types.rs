@@ -662,7 +662,7 @@ impl<'a> Env<'a> {
             },
             Kind::Int(_) => named("Int"),
             Kind::Float(_) => named("Float"),
-            Kind::Measure(_, unit) => super::units::measured(unit),
+            Kind::Measure(_, unit) => self.measured(unit),
             Kind::Text(_) => named("Text"),
             Kind::Json(_) => named("Json"),
             Kind::Html(_) => named("Html"),

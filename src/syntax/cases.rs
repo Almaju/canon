@@ -8,7 +8,7 @@ use super::printer;
 use super::spans::bare_body;
 use super::tree::*;
 use super::types::*;
-use super::units::{counted, written};
+use super::units::written;
 use crate::ast::{self, Expr, TypeExpr};
 use crate::error::{Result, Span};
 use std::collections::HashMap;
@@ -25,7 +25,7 @@ pub struct State {
     pub told: Vec<(Node, Expr, Ty)>,
     facts: Vec<(Node, bool)>,
     /// The numbers each may be, counted as the last one asked about is.
-    numbers: Vec<(Node, Ranges, Node)>,
+    numbers: Vec<(Node, Ranges, Option<Scale>)>,
     /// How the first stands to the second: less, equal, greater.
     pairs: Vec<(Node, Node, u8)>,
     texts: Vec<(Node, Is)>,
@@ -198,10 +198,10 @@ impl State {
     }
 
     /// With `node` known to be one of `known`.
-    fn within(&self, node: &Node, known: Ranges, like: &Node) -> Self {
+    fn within(&self, node: &Node, known: Ranges, like: Option<Scale>) -> Self {
         let mut st = self.clone();
         st.numbers.retain(|(of, ..)| of != node);
-        st.numbers.push((node.clone(), known, like.clone()));
+        st.numbers.push((node.clone(), known, like));
         st
     }
 
@@ -217,7 +217,7 @@ impl State {
     fn way(&self) -> String {
         let numbers = self.numbers.iter().map(|(of, known, like)| {
             let of = printer::line(of);
-            let said = |n| written(n, like);
+            let said = |n| written(n, like.as_ref());
             match known[..] {
                 [(i64::MIN, most)] => format!("{of} <= {}", said(most)),
                 [(least, i64::MAX)] => format!("{of} >= {}", said(least)),
@@ -963,8 +963,9 @@ impl Elaborator<'_> {
     fn compared(&self, a: &Node, sign: Sign, b: &Node, st: &State) -> Result<Told> {
         let equality = matches!(sign, Sign::Equal | Sign::NotEqual);
         let flip = |it: Told| if sign == Sign::NotEqual { not(it) } else { it };
-        let is_literal =
-            |n: &Node| counted(n).is_some() || matches!(&n.kind, Kind::Text(p) if is_raw(p));
+        let is_literal = |n: &Node| {
+            self.env.counted(n).is_some() || matches!(&n.kind, Kind::Text(p) if is_raw(p))
+        };
         if is_literal(a) && !is_literal(b) {
             let sign = [
                 Sign::Equal,
@@ -1059,7 +1060,7 @@ impl Elaborator<'_> {
                 _ => self.known_fact(&whole, st),
             });
         }
-        if let (Some(n), Some("Int")) = (counted(b), root.head()) {
+        if let (Some(n), Some("Int")) = (self.env.counted(b), root.head()) {
             let known = st.known(a);
             let within = cut(&known, mask(sign), n);
             return Ok(match within.is_empty() {
@@ -1523,7 +1524,7 @@ impl Elaborator<'_> {
             Question::Number(of, mask, n) => {
                 let span = of.span;
                 let (op, _) = operation(*mask);
-                let n = number(counted(n).unwrap_or_default(), span);
+                let n = number(self.env.counted(n).unwrap_or_default(), span);
                 Ok(pipe(self.main(of, st)?.0, op, vec![n], span))
             }
             Question::Pair(a, b, mask) => {
@@ -1557,19 +1558,19 @@ impl Elaborator<'_> {
             }
             Question::Number(node, mask, n) => {
                 let known = st.known(node);
-                let value = counted(n).unwrap_or_default();
-                let reply = |mask: u8| st.within(node, cut(&known, mask, value), n);
+                let value = self.env.counted(n).unwrap_or_default();
+                let reply = |mask: u8| st.within(node, cut(&known, mask, value), self.env.scale(n));
                 two(reply(*mask), reply(7 & !mask), operation(*mask).1)
             }
             Question::Numbers(node, numbers) => {
                 let mut left = st.known(node);
                 let mut out = Vec::new();
                 for n in numbers {
-                    let st = st.within(node, vec![(*n, *n)], node);
+                    let st = st.within(node, vec![(*n, *n)], None);
                     out.push((Pattern::Literal(ast::ArmLiteral::Int(*n)), st));
                     left = cut(&left, LESS | GREATER, *n);
                 }
-                let st = st.within(node, left, node);
+                let st = st.within(node, left, None);
                 let of = self.called_as(node, "Int", st0);
                 out.push((Pattern::Other(core::name(&of)), st.given_by(node, &of)));
                 Ok(out)

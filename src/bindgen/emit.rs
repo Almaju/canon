@@ -148,6 +148,7 @@ fn is(name: &str, body: Node) -> Item {
         params: vec![],
         body,
         cond: None,
+        units: vec![],
         span: Span::default(),
     })
 }

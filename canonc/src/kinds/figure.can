@@ -1,4 +1,28 @@
+Declared & Yardstick & Yardsticks from written
+
 Figure = Kind
+Finer = Yardstick
+Finest = Text
+
+Glossary & Head -> Finest
+  Finer = Folded(
+    Units(Glossary & Head)
+    & Finer = Yardstick
+    & (Finer & Yardstick -> Finer
+        Finer = Finer when Holds(Finer) <= Holds(Yardstick)
+        Finer = Yardstick when Holds(Finer) > Holds(Yardstick)
+      )
+  )
+    when First(Units(Glossary & Head)) = Yardstick
+  Finest = "" when First(Units(Glossary & Head)) = Nothing
+  Finest = Unit(Finer) when First(Units(Glossary & Head)) = Yardstick
+
+Glossary & Head -> IsMeasure
+  IsMeasure = (Length(Units(Glossary & Head)) != 0)
+
+Glossary & Head -> Units
+  Units = List() when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Nothing
+  Units = Yardsticks(Declared) when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Declared
 
 Glossary & Kind -> Figure
   Figure = Root(Glossary & Kind = Prime(Glossary & Kind)) when Sized(Glossary & Kind) = Untold
@@ -13,13 +37,11 @@ Glossary & Kind -> Sized
   Sized = Foremost(
     Kinds = Filtered(
       Chain(Glossary & Kind = Prime(Glossary & Kind))
-      & Test = (Kind -> Bool = IsMeasure(Head(Kind)) = True)
+      & Test = (Kind -> Bool = IsMeasure(Glossary & Head(Kind)) = True)
     )
   )
-
-Head -> IsMeasure
-  IsMeasure = (Head = ("Dollars" | "Duration" | "Mass" | "Share"))
 
 IsMeasure = Bool
 Prime = Kind
 Sized = Kind
+Units = Yardsticks

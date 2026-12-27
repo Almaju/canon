@@ -1,6 +1,6 @@
 Answering & Title from kinds
 Cored & IsOrdering from core
-Declared & Example & Item & Items & Passage from written
+Declared & Example & Item & Items & Passage & Yardstick from written
 
 Entered = Entries
 Entries = Map(Title & Renderings)
@@ -10,10 +10,24 @@ Entries & Item -> Entered
     when Item = Passage & IsOrdering(Passage) = True
   Entered = Entered(Entries & Renderings = List() & Title = Cored(Title = Answering(Passage)))
     when Item = Passage & IsOrdering(Passage) = False & Answering(Passage) != ""
-  Entered = Entered(Entries & Renderings = List(Rendering(Declared)) & Title = Cored(Title(Named(Declared))))
-    when Item = Declared
   Entered = Entries when Item = Example
   Entered = Entries when Item = Passage & IsOrdering(Passage) = False & Answering(Passage) = ""
+  Entered = Folded(
+    Yardsticks(Declared)
+    & Entered = Entered(
+        Entries
+        & Renderings = List(Rendering(Declared))
+        & Title = Cored(Title(Named(Declared)))
+      )
+    & (Entered & Yardstick -> Entered
+        = Entered(
+            Entries = Entered
+            & Renderings = List(Rendering(Declared))
+            & Title = Title(Unit(Yardstick))
+          )
+      )
+  )
+    when Item = Declared
 
 Entries & Renderings & Title -> Entered
   Entered = Inserted(Key = Title & Map = Entries & Value = (Value then Renderings))

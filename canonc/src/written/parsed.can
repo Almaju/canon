@@ -410,7 +410,13 @@ Cursor & Node & Source -> PassageAt | Unread
 
 Cursor & Node & Source -> StatedAt | Unread
   ArrowedAt = ArrowedAt(Cursor(LinkAt) & Node(LinkAt) & Source)
-  Declared = Declared(Condition(WhenAt) & Node(ArrowedAt) & Parameters(Titled) & Named(Titled))
+  Declared = Declared(
+    Condition(WhenAt)
+    & Node(ArrowedAt)
+    & Parameters(Titled)
+    & Named(Titled)
+    & Yardsticks = List()
+  )
   LinkAt = LinkAt(Compares = False & Cursor & Margin = 1 & Source)
   StatedAt = ItemAt(
     Cursor = Ending(Cursor(ValueAt) & Margin = 1 & Source)
@@ -425,7 +431,7 @@ Cursor & Node & Source -> StatedAt | Unread
 Cursor & Numeral & Source -> NumberAt | Unread
   NumberAt = NodeAt(
     Cursor = Cursor + 1 + Length(Measured(Cursor & Source))
-    & Node = Measure(Decimal = Numeral & Unit = Measured(Cursor & Source))
+    & Node = Measure(Decimal = Numeral & Holds = 0 & Measurand = "" & Unit = Measured(Cursor & Source))
   )
     when Measured(Cursor & Source) != ""
   NumberAt = NodeAt(Cursor & Node = Decimal(Normal(Numeral)))
@@ -589,11 +595,9 @@ Cursor & Source -> LineEdge
     when Gap(Cursor & Source) = (Text without ("" | "\n"))
 
 Cursor & Source -> Measured
-  Measured = ""
-    when Gap(Cursor & Source) = " " & Unit = (Text without ("$" | "%" | "kg" | "min" | "s"))
-  Measured = "" when Gap(Cursor & Source) != " "
-  Measured = Unit when Gap(Cursor & Source) = " " & Unit = ("$" | "%" | "kg" | "min" | "s")
-  Unit = Substring(Source & From = Cursor + 1 & To = Stop(Source & Start = Cursor + 1) - 1)
+  Measured = "" when Gap(Cursor & Source) != " " | IsUnit(Unit) = False
+  Measured = Unit when Gap(Cursor & Source) = " " & IsUnit(Unit) = True
+  Unit = Substring(Source & From = Cursor + 1 & To = UnitEdge(Cursor = Cursor + 1 & Source) - 1)
 
 Cursor & Source -> Opening
   Opening = "" when Gap(Cursor & Source) = ""
@@ -611,6 +615,12 @@ Cursor & Source -> Opening
   Opening = "{{" when Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) != "{{"
   Opening = "{{{{" when Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) = "{{"
   Opening = "}}}}" when Gap(Cursor & Source) = "}}" & Gap(Cursor = Cursor + 1 & Source) = "}}"
+
+Cursor & Source -> UnitEdge
+  UnitEdge = Cursor when ByteAt(Source & Cursor) = Byte & IsUnitary(Byte) = False
+  UnitEdge = Cursor when ByteAt(Source & Cursor) = Nothing
+  UnitEdge = UnitEdge(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & IsUnitary(Byte) = True
 
 DatumAt = PiecesAt
 Depth = Int
@@ -635,6 +645,15 @@ HeaderAt = Cursor & Passage
 HeldAt = NodeAt
 HoleAt = NodeAt
 ImportAt = Cursor & Import
+
+Int -> IsUnitary
+  IsUnitary
+    = ((Int >= 48 & Int <= 57)
+         | (Int >= 65 & Int <= 90)
+         | (Int >= 97 & Int <= 122)
+         | Int = (36 | 37)
+         | Int >= 128)
+
 IsAny = Bool
 IsClosed = Bool
 IsCompared = Bool
@@ -647,6 +666,8 @@ IsNaming = Bool
 IsQuoted = Bool
 IsSealed = Bool
 IsTyped = Bool
+IsUnit = Bool
+IsUnitary = Bool
 IsVoid = Bool
 ItemAt = Cursor & Item
 Kept = Node
@@ -915,6 +936,16 @@ Tag -> IsVoid
 
 TagAt = Cursor & IsClosed & Pieces
 Titled = Named & Parameters
+
+Unit -> IsUnit
+  IsUnit
+    = (IsUnitary(Int(Byte)) = True
+         & (Int(Byte) < 48 | Int(Byte) > 90)
+         & Unit != ("from" | "new" | "old" | "then" | "when" | "where" | "with" | "without"))
+    when ByteAt(Unit & 1) = Byte
+  IsUnit = False when ByteAt(Unit & 1) = Nothing
+
+UnitEdge = Int
 Unread = Text
 ValueAt = NodeAt
 Wanted = Text

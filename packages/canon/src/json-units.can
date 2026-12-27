@@ -1,38 +1,29 @@
-Json & Places -> Reckoned | MalformedJson
-  Reckoned = Reckoned(Places & Point = SplitAt(Separator = "." & Text = Json) & Text = Json)
+Json & UnitPlaces -> UnitsRead | MalformedJson
+  UnitsRead = UnitsRead(UnitPlaces & Point = SplitAt(Separator = "." & Text = Json) & Text = Json)
 
-Json -> Dollars | MalformedJson
-  Dollars = Reckoned(Json & Places = 2)
+Point = Int
 
-Json -> Mass | MalformedJson
-  Mass = Reckoned(Json & Places = 3)
-
-Json -> Share | MalformedJson
-  Share = Reckoned(Json & Places = 2)
-
-Places & Point & Text -> Reckoned | MalformedJson
-  MalformedJson = "`{Text}` has more than {Places} decimals"
-    when Point != 0 & Length(Text) != Point & Length(Text) - Point > Places
+Point & Text & UnitPlaces -> UnitsRead | MalformedJson
+  MalformedJson = "`{Text}` has more than {UnitPlaces} decimals"
+    when Point != 0 & Length(Text) != Point & Length(Text) - Point > UnitPlaces
   MalformedJson = "`{Text}` has no digit after its point" when Point != 0 & Length(Text) = Point
   MalformedJson = MalformedInt
     when Point != 0
       & Length(Text) != Point
-      & Length(Text) - Point <= Places
+      & Length(Text) - Point <= UnitPlaces
       & Int(Text = Unpointed(Point & Text)) = MalformedInt
   MalformedJson = MalformedInt when Point = 0 & Int(Text) = MalformedInt
-  Reckoned = Int * Scale(Places = Places - Length(Text) + Point)
+  UnitsRead = Int * Scale(UnitPlaces = UnitPlaces - Length(Text) + Point)
     when Point != 0
       & Length(Text) != Point
-      & Length(Text) - Point <= Places
+      & Length(Text) - Point <= UnitPlaces
       & Int(Text = Unpointed(Point & Text)) = Int
-  Reckoned = Int * Scale(Places) when Point = 0 & Int(Text) = Int
-
-Point = Int
+  UnitsRead = Int * Scale(UnitPlaces) when Point = 0 & Int(Text) = Int
 
 Point & Text -> Unpointed
   Unpointed = "{Substring(Text & From = 1 & To = Point - 1)}{
     Substring(Text & From = Point + 1 & To = Length(Text))
   }"
 
-Reckoned = Int
+UnitsRead = Int
 Unpointed = Text

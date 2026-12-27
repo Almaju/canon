@@ -58,6 +58,7 @@ pub fn read(text: &str, file: u32) -> Result<File> {
         p.gives().is_some_and(|name| operations.contains(name))
     });
     tables::declare(&mut tree);
+    units::declare(&mut tree);
     Ok(tree)
 }
 
@@ -109,7 +110,7 @@ pub fn module_of<'a>(file: &'a File, name: &str) -> Option<&'a str> {
 
 fn made_of(items: &[Item], name: &str) -> Vec<Item> {
     let mine = items.iter().filter(|item| match item {
-        Item::Type(t) => t.name == name,
+        Item::Type(t) => t.name == name || t.units.iter().any(|(unit, _)| unit == name),
         Item::Passage(p) => p.gives() == Some(name),
         Item::Example(..) => false,
     });
@@ -121,7 +122,10 @@ pub fn names(file: &File) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for item in file.items.iter().chain(&file.made) {
         let name = match item {
-            Item::Type(t) => Some(&t.name[..]),
+            Item::Type(t) => {
+                out.extend(t.units.iter().map(|(unit, _)| unit.clone()));
+                Some(&t.name[..])
+            }
             // How two things compare is the order's, not the type's.
             Item::Passage(p) if elaborate::is_ordered(p) => Some("Ord"),
             Item::Passage(p) => p.gives(),

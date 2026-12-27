@@ -39,7 +39,7 @@ Glossary & Node & Scope -> Deduced
   Deduced = Inferred(Glossary & Node = Left(Change) & Scope) when Node = Change
   Deduced = Kind(Node = Asked(Nodes(Emptied) & Word(Emptied))) when Node = Emptied
   Deduced = Kind(Node) when Node = (Table | Whole | Quoted)
-  Deduced = Measured(Unit(Measure)) when Node = Measure
+  Deduced = Measured(Measure) when Node = Measure
   Deduced = Nominated(
     Glossary
     & Kind = Inferred(Glossary & Node = Given(Called) & Scope)

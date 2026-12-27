@@ -1,0 +1,4 @@
+Euros = Int where 1 € = 100
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then 10 € + 5 $

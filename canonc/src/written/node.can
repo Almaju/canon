@@ -13,6 +13,7 @@ Decimal = Text
 Emptied = Nodes & Word
 Fact = Node
 Given = Node
+Holds = Int
 Hole = Node
 Inputs = List(Node)
 Law = Acts & Condition & Fact & Meaning
@@ -20,7 +21,8 @@ Laws = List(Law)
 Left = Node
 Markup = List(Piece)
 Meaning = Node | Nothing
-Measure = Decimal & Unit
+Measurand = Text
+Measure = Decimal & Holds & Measurand & Unit
 Moment = Given & Word
 
 Node

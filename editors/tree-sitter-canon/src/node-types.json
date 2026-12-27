@@ -426,7 +426,17 @@
   {
     "type": "unit",
     "named": true,
-    "fields": {}
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "module_path",
+          "named": true
+        }
+      ]
+    }
   },
   {
     "type": "!",
@@ -541,14 +551,6 @@
     "named": true
   },
   {
-    "type": "kg",
-    "named": false
-  },
-  {
-    "type": "min",
-    "named": false
-  },
-  {
     "type": "module_path",
     "named": true
   },
@@ -571,10 +573,6 @@
   {
     "type": "quoted",
     "named": true
-  },
-  {
-    "type": "s",
-    "named": false
   },
   {
     "type": "text_content",
