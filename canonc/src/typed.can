@@ -55,12 +55,19 @@ Items -> Parted
   )
 
 Items -> Typed
+  Schemes = Filtered(
+    Items
+    & Test = (Item -> Bool
+        Bool = (Length(Types(Type(Typedef))) > 0) when Item = Typedef
+        Bool = False when Item = (Arrow | Signature)
+      )
+  )
   Typed = List(
     Parted(Items)
     & (Item -> Item
         Item = Item when Item = Signature
         Item = Item when Item = Typedef
-        Item = Renamed(Arrow & Items) when Item = Arrow
+        Item = Renamed(Arrow & Items = Schemes) when Item = Arrow
       )
   )
 
@@ -88,6 +95,7 @@ Parameters & Type -> Own
 
 Parted = Items
 Renamed = Item
+Schemes = Items
 
 Signature -> Arrowed
   Arrowed = List(
