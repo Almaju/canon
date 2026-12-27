@@ -66,13 +66,14 @@ Rulebook -> Progress | Rebuff
         = (IsOpen(Notion = Claim(Precept)) = True | IsOpen(Notion = Worth(Precept)) = True)
       )
   )
+  Overture = Overture(Rulebook)
   Progress = Reckoning when First(Dangling) = Nothing
   Rebuff = "no passage follows from {Sigil(Precept)}" when First(Dangling) = Precept
   Reckoning = Culminated(
     Progress = Commenced(
-      Progress = Progress(Items = List() & Ranks = List() & Tasks = List())
+      Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks = List())
       & Rulebook
-      & Tasks(Rulebook)
+      & Tasks(Overture)
     )
     & Rulebook
   )

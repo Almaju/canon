@@ -6,6 +6,7 @@ Backing = Expr
 Backwards = Expr
 Bobbin = Expr
 Cut = Expr
+Embarked = Expr
 Epithet = Text
 
 Epithet & Newcomer & Oldtimer & Strategy & Task & Title -> Stitched
@@ -40,6 +41,35 @@ Epithet & Newcomer & Oldtimer & Strategy & Task & Title -> Stitched
   )
   Threadbare = "T" when IsSwayed(Newcomer & Oldtimer & Strategy) = True
   Threadbare = "{Epithet}Placed" when IsSwayed(Newcomer & Oldtimer & Strategy) = False
+
+Epithet & Strategy & Task -> Embarked
+  Embarked = Turned(
+    Expr = Piped(
+      Arguments = (Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}BackAt")
+         then Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}FrontAt")
+         then Turned(Expr = Wrought(Title = "List") & Title = "{Epithet}Ordered")
+         then Turned(
+                Expr = Shorn(
+                  Strategy
+                  & Task
+                  & Title = "Skip"
+                  & Tract = Tract(Strategy = Quotient(Strategy & 8))
+                )
+                & Title = "{Epithet}Back"
+              ))
+      & Expr = Turned(
+          Expr = Shorn(
+            Strategy
+            & Task
+            & Title = "Take"
+            & Tract = Tract(Strategy = Quotient(Strategy & 64))
+          )
+          & Title = "{Epithet}Front"
+        )
+      & Title = "{Epithet}Merging"
+    )
+    & Title(Task)
+  )
 
 Epithet & Strategy & Task -> Sorting
   Backing = Branched(
@@ -127,7 +157,7 @@ Epithet & Strategy & Task -> Sorting
                      & Number = 2
                      & Title = "Lt"
                    )
-                 & Negation = Started(Epithet & Strategy & Task)
+                 & Negation = Embarked(Epithet & Strategy & Task)
                )
                & Task
              )
@@ -143,35 +173,6 @@ Epithet & Strategy & Task -> Sorting
     Arguments = List(Worded(Title = "T"))
     & Expr = Worded(Title = "{Epithet}Placed")
     & Title = "Ord"
-  )
-
-Epithet & Strategy & Task -> Started
-  Started = Turned(
-    Expr = Piped(
-      Arguments = (Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}BackAt")
-         then Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}FrontAt")
-         then Turned(Expr = Wrought(Title = "List") & Title = "{Epithet}Ordered")
-         then Turned(
-                Expr = Shorn(
-                  Strategy
-                  & Task
-                  & Title = "Skip"
-                  & Tract = Tract(Strategy = Quotient(Strategy & 8))
-                )
-                & Title = "{Epithet}Back"
-              ))
-      & Expr = Turned(
-          Expr = Shorn(
-            Strategy
-            & Task
-            & Title = "Take"
-            & Tract = Tract(Strategy = Quotient(Strategy & 64))
-          )
-          & Title = "{Epithet}Front"
-        )
-      & Title = "{Epithet}Merging"
-    )
-    & Title(Task)
   )
 
 Epithet & Title -> Bobbin
@@ -258,7 +259,6 @@ Selvage = Expr
 Shorn = Expr
 Singly = Types
 Sorting = Items
-Started = Expr
 Stitch = Expr
 Stitched = Arm
 

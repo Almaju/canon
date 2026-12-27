@@ -1,0 +1,20 @@
+Duties = List(Duty)
+Duty = IsNegative & Slots & Statute & Titled
+IsListed = Bool
+IsNegative = Bool
+Ordinal = Int
+
+Ordinal & Slots -> IsListed
+  IsListed = False when At(Slots & Ordinal) = Nothing
+  IsListed = IsListed(Slot) when At(Slots & Ordinal) = Slot
+
+Ordinals = List(Ordinal)
+Slot = IsListed & Span & Titled
+Slots = List(Slot)
+Statute = Polynomial
+Titled = Text
+Upto = Int
+
+Upto -> Ordinals
+  Ordinals = List() when Upto < 1
+  Ordinals = Ordinals(Upto = Upto - 1) then Ordinal(Upto) when Upto >= 1

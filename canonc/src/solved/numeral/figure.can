@@ -1,0 +1,81 @@
+Bulk = Int
+Constantly = Figure
+Dyad = Figure
+Elder = Figure
+
+Elder & Form & Younger -> Dyad
+  Dyad = Figure(Figures = (Elder then Younger) & Form & Stake = 0)
+
+Figure = Bulk & Figures & Form & Spelling & Stake
+Figures = List(Figure)
+
+Figures & Form & Stake -> Figure
+  Figure = Figure(
+    Bulk = Folded(Figures & Bulk = 1 & (Bulk & Figure -> Bulk = Bulk + Bulk(Figure)))
+    & Figures
+    & Form
+    & Spelling = "{Rune(Form)}{Notch(Stake)}{Spelt(Figures)}{Stopper(Form)}"
+    & Stake
+  )
+
+Figures -> Spelt
+  Spelt = Folded(Figures & Spelt = "" & (Figure & Spelt -> Spelt = "{Spelt}{Spelling(Figure)}"))
+
+Form
+  = Constant
+      | Consulting
+      | Dividing
+      | Fore
+      | Incoming
+      | Lessened
+      | Modulus
+      | Multiplying
+      | Naught
+      | Negative
+      | Pair
+      | Powering
+      | Rear
+      | Summing
+      | Truth
+
+Form & Stake -> Leaflet
+  Leaflet = Figure(Figures = List() & Form & Stake)
+
+Form -> Rune
+  Rune = "a" when Form = Constant
+  Rune = "b" when Form = Incoming
+  Rune = "c" when Form = Fore
+  Rune = "d" when Form = Rear
+  Rune = "e" when Form = Naught
+  Rune = "f" when Form = Pair
+  Rune = "g" when Form = Summing
+  Rune = "h" when Form = Lessened
+  Rune = "i" when Form = Multiplying
+  Rune = "j" when Form = Dividing
+  Rune = "k" when Form = Modulus
+  Rune = "l" when Form = Consulting
+  Rune = "m" when Form = Powering
+  Rune = "n" when Form = Negative
+  Rune = "o" when Form = Truth
+
+Form -> Stopper
+  Stopper = "!" when Form = Consulting
+  Stopper = "" when Form = (Form without Consulting)
+
+Leaflet = Figure
+Notch = Text
+Rune = Text
+Spelling = Text
+Spelt = Text
+Stake = Int
+
+Stake -> Constantly
+  Constantly = Leaflet(Form = Constant & Stake)
+
+Stake -> Notch
+  Notch = "-{Padded(Int = Stake + 9223372036854775807 & Width = 19)}" when Stake < 0
+  Notch = "p{Padded(Int = Stake & Width = 19)}" when Stake > 9
+  Notch = "{Stake}" when 0 <= Stake & Stake <= 9
+
+Stopper = Text
+Younger = Figure

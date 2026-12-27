@@ -1,0 +1,95 @@
+Closing = Span
+
+Closing & Form & Opening -> Combined
+  Combined = Opening when Form = Modulus & Nethermost(Opening) >= 0 & Most(Opening) < Most(Closing)
+  Combined = Span(
+    Nethermost = Quotient(Nethermost(Opening) & Nethermost(Closing))
+    & Most = Quotient(Most(Opening) & Nethermost(Closing))
+  )
+    when Form = Dividing
+  Combined = Span(
+    Nethermost = Totted(Reach = Nethermost(Opening) & Stretch = 0 - Most(Closing))
+    & Most = Totted(Reach = Most(Opening) & Stretch = 0 - Nethermost(Closing))
+  )
+    when Form = Lessened
+  Combined = Span(
+    Nethermost = Totted(Reach = Nethermost(Opening) & Stretch = Nethermost(Closing))
+    & Most = Totted(Reach = Most(Opening) & Stretch = Most(Closing))
+  )
+    when Form = Summing
+  Combined = Span(Nethermost = 0 & Most = Most(Closing) - 1)
+    when Form = Modulus & (Nethermost(Opening) < 0 | Most(Opening) >= Most(Closing))
+  Combined = Stretched(Closing & Opening)
+    when Form = (Form without (Dividing | Lessened | Modulus | Summing))
+
+Closing & Opening -> Stretched
+  Stretched = Hull(
+    Spans = (Tip(Reach = Nethermost(Opening) & Stretch = Nethermost(Closing))
+       then Tip(Reach = Nethermost(Opening) & Stretch = Most(Closing))
+       then Tip(Reach = Most(Opening) & Stretch = Nethermost(Closing))
+       then Tip(Reach = Most(Opening) & Stretch = Most(Closing)))
+  )
+
+Combined = Span
+Foremost = Span
+Hull = Span
+IsSmall = Bool
+IsVast = Bool
+IsWithin = Bool
+Most = Int
+Nethermost = Int
+Opening = Span
+
+Reach & Stretch -> IsVast
+  IsVast = (Float(Int = Maximum(Reach & 0 - Reach)) * Float(Int = Maximum(Stretch & 0 - Stretch))
+     >= 9007199254740991.0 * 1024.0)
+
+Reach & Stretch -> Scaled
+  Scaled = 0 - 9223372036854775807
+    when IsVast(Reach & Stretch) = True & (Reach < 0) != (Stretch < 0)
+  Scaled = 9223372036854775807 when IsVast(Reach & Stretch) = True & (Reach < 0) = (Stretch < 0)
+  Scaled = Reach * Stretch when IsVast(Reach & Stretch) = False
+
+Reach & Stretch -> Tip
+  Tip = Span(Nethermost = Scaled(Reach & Stretch) & Most = Scaled(Reach & Stretch))
+
+Reach & Stretch -> Totted
+  Totted = 0 - 9223372036854775807 when Stretch < 0 & Reach < 0 - 9223372036854775807 - Stretch
+  Totted = 9223372036854775807 when Stretch > 0 & Reach > 9223372036854775807 - Stretch
+  Totted = Reach + Stretch
+    when (Stretch >= 0 | Reach >= 0 - 9223372036854775807 - Stretch)
+      & (Stretch <= 0 | Reach <= 9223372036854775807 - Stretch)
+
+Room = Span
+
+Room & Span -> IsWithin
+  IsWithin = (Nethermost(Span) >= Nethermost(Room) & Most(Span) <= Most(Room))
+
+Scaled = Int
+Span = Most & Nethermost
+
+Span -> IsSmall
+  IsSmall = (Nethermost(Span) > 0 - 9223372036854775807 & Most(Span) < 9223372036854775807)
+
+Spans = List(Span)
+
+Spans -> Foremost
+  Foremost = Span when First(Spans) = Span
+  Foremost = Span(Nethermost = 0 & Most = 0) when First(Spans) = Nothing
+
+Spans -> Hull
+  Hull = Folded(
+    Spans
+    & Hull = Foremost(Spans)
+    & (Hull & Span -> Hull
+        = Hull(
+            Nethermost = Minimum(Nethermost(Hull) & Nethermost(Span))
+            & Most = Maximum(Most(Hull) & Most(Span))
+          )
+      )
+  )
+
+Stretch = Int
+Stretched = Span
+Tip = Span
+Totted = Int

@@ -1,0 +1,155 @@
+Expr & Number & Stem & Types from canonc
+Title from kinds
+
+Additive = Precepts
+Bared = Notion
+Exemplar = Expr & Grade & Rank
+
+Exemplar & Mainstay -> IsReciprocal
+  IsReciprocal = (Grade(Exemplar) * Foil(Mainstay) = 1.0) when First(Mainstay) != Nothing
+  IsReciprocal = True when First(Mainstay) = Nothing
+
+Exemplars = List(Exemplar)
+Exponential = Title
+
+Exponential & Notion & Precepts & Title -> Exemplars
+  Exemplars = Folded(
+    Taken(
+      Filtered(
+        Precepts
+        & Test = (Precept -> Bool
+            = (Same(
+                 Model = Claim(Precept)
+                 & Notion = Invoked(
+                     Notions = List(Invoked(Notions = List(Notion) & Title = Exponential))
+                     & Title
+                   )
+               ) = True)
+          )
+      )
+      & 1
+    )
+    & Exemplars = List(Exemplar)()
+    & (Exemplars & Precept -> Exemplars
+        Exemplars
+          = Exemplars
+              then Exemplar(
+                     Expr(Notion = Bared(Notion = Worth(Precept) & Title))
+                     & Grade
+                     & Rank(Precept)
+                   )
+          when Grade(Expr(Notion = Bared(Notion = Worth(Precept) & Title))) = Grade
+        Exemplars = Exemplars
+          when Grade(Expr(Notion = Bared(Notion = Worth(Precept) & Title))) = Nothing
+      )
+  )
+
+Exponential & Number -> Share
+  Share = Part(Notion = Name(Title = Exponential) & Title = "{Number}")
+
+Exponential & Precept & Title -> IsMultiplied
+  Factored = Invoked(
+    Notions = (Invoked(Notions = List(Share(Exponential & Number = 1)) & Title)
+       then Invoked(Notions = List(Share(Exponential & Number = 2)) & Title))
+    & Title = "Product"
+  )
+  IsMultiplied
+    = (Same(Model = Worth(Precept) & Notion = Factored) = True
+         | Same(Model = Worth(Precept) & Notion = Invoked(Notions = List(Factored) & Title)) = True)
+
+Exponential & Precepts & Title -> Additive
+  Additive = Taken(
+    Filtered(
+      Precepts
+      & Test = (Precept -> Bool
+          = (Same(
+               Model = Claim(Precept)
+               & Notion = Invoked(
+                   Notions = List(
+                     Invoked(
+                       Notions = List(
+                         Invoked(
+                           Notions = (Share(Exponential & Number = 1) then Share(Exponential & Number = 2))
+                           & Title = "Sum"
+                         )
+                       )
+                       & Title = Exponential
+                     )
+                   )
+                   & Title
+                 )
+             ) = True)
+        )
+    )
+    & 1
+  )
+
+Factored = Notion
+Foil = Grade
+IsExponential = Bool
+IsMultiplied = Bool
+IsReciprocal = Bool
+Mainstay = Exemplars
+
+Mainstay -> Foil
+  Foil = 0.0 when First(Mainstay) = Nothing
+  Foil = Grade(Exemplar) when First(Mainstay) = Exemplar
+
+Model = Notion
+
+Notion & Title -> Bared
+  Bared = Leading(Notions(Notion))
+    when Sort(Notion) = Invoking & Title(Notion) = Title & Length(Notions(Notion)) = 1
+  Bared = Notion
+    when Sort(Notion) != Invoking | Title(Notion) != Title | Length(Notions(Notion)) != 1
+
+Potency = Exemplar & Mainstay & Ranks
+
+Rulebook & Task -> IsExponential
+  IsExponential
+    = (Length(Intake(Task)) = 1
+         & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int"
+         & Named(Type(Arrow(Task))) = Text(Title(Task))
+         & Length(Types(Type(Arrow(Task)))) = 0)
+
+Rulebook & Task -> Potency | Nothing
+  Additive = Additive(Exponential & Precepts(Rulebook) & Title(Task))
+  Exponential = Title(Stem(Named(Type = Lead(Types = Intake(Task)))))
+  Mainstay = Exemplars(
+    Exponential
+    & Precepts(Rulebook)
+    & Notion = Invoked(Notions = (Counter(Number = 0) then Counter(Number = 1)) & Title = "Difference")
+    & Title(Task)
+  )
+  Nothing
+    when IsExponential(Rulebook & Task) = False
+      | First(Additive) = Nothing
+      | Length(Unities) = 0
+      | First(Singles) = Nothing
+  Nothing
+    when IsExponential(Rulebook & Task) = True
+      & First(Additive) = Precept
+      & Length(Unities) != 0
+      & First(Singles) = Exemplar
+      & IsReciprocal(Mainstay & Exemplar) = False
+  Potency = Potency(
+    Mainstay
+    & Exemplar
+    & Ranks = (Rank(Precept)
+         then Rank(Exemplar)
+         then List((Unities then Mainstay) & (Exemplar -> Rank = Rank(Exemplar))))
+  )
+    when IsExponential(Rulebook & Task) = True
+      & First(Additive) = Precept
+      & Length(Unities) != 0
+      & First(Singles) = Exemplar
+      & IsReciprocal(Mainstay & Exemplar) = True
+  Singles = Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 1) & Title(Task))
+  Unities = Filtered(
+    Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 0) & Title(Task))
+    & Test = (Exemplar -> Bool = Grade(Exemplar) = 1.0)
+  )
+
+Share = Notion
+Singles = Exemplars
+Unities = Exemplars

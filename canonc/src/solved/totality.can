@@ -1,0 +1,101 @@
+Addend & Amassed & Constantly & Elevated & Form & Leaflet & Multiplied & Polynomial & Times from solved.numeral
+Title from kinds
+
+Alignment = Int
+
+Alignment -> Onward
+  Onward = 0 when Alignment = 0
+  Onward = Alignment + 1 when Alignment != 0
+
+Alignment -> Ordered
+  Ordered = Totality(
+    IsSummable = True
+    & Polynomial = Elevated(Figure = Leaflet(Form = Incoming & Stake = Alignment))
+  )
+    when Alignment != 0
+  Ordered = Totality(IsSummable = False & Polynomial = List()) when Alignment = 0
+
+Augend = Totality
+
+Augend & Title & Totality -> Coupled
+  Coupled = Totality(
+    IsSummable = True
+    & Polynomial = Amassed(Addend = Polynomial(Totality = Augend) & Polynomial(Totality) & Times = 0 - 1)
+  )
+    when IsSummable(Totality) = True & IsSummable(Totality = Augend) = True & Title = "Difference"
+  Coupled = Totality(
+    IsSummable = True
+    & Polynomial = Amassed(Addend = Polynomial(Totality = Augend) & Polynomial(Totality) & Times = 1)
+  )
+    when IsSummable(Totality) = True & IsSummable(Totality = Augend) = True & Title = "Sum"
+  Coupled = Totality(
+    IsSummable = True
+    & Polynomial = Multiplied(Addend = Polynomial(Totality = Augend) & Polynomial(Totality))
+  )
+    when IsSummable(Totality) = True & IsSummable(Totality = Augend) = True & Title = "Product"
+  Coupled = Totality(IsSummable = False & Polynomial = List())
+    when IsSummable(Totality) = False
+      | IsSummable(Totality = Augend) = False
+      | Title = (Text without ("Difference" | "Product" | "Sum"))
+
+Coupled = Totality
+Givens = Notions
+
+Givens & Notion & Rulebook & Yardstick -> Totality
+  Totality = Coupled(
+    Augend = Totality(Givens & Rulebook & Notion = Leading(Notions(Notion)) & Yardstick)
+    & Title(Notion)
+    & Totality = Totality(
+        Givens
+        & Rulebook
+        & Notion = Leading(Notions = Skipped(Notions(Notion) & 1))
+        & Yardstick
+      )
+  )
+    when Sort(Notion) = Invoking & Length(Notions(Notion)) = 2
+  Totality = Ordered(Alignment(Givens & Notion = Leading(Notions(Notion))))
+    when Sort(Notion) = Invoking & Length(Notions(Notion)) = 1 & Title(Notion) = Yardstick
+  Totality = Ordered(Alignment(Givens & Notion))
+    when Sort(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int"
+  Totality = Totality(IsSummable = False & Polynomial = List())
+    when Sort(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
+  Totality = Totality(IsSummable = False & Polynomial = List())
+    when Sort(Notion) = Invoking
+      & Length(Notions(Notion)) != 2
+      & (Length(Notions(Notion)) != 1 | Title(Notion) != Yardstick)
+  Totality = Totality(IsSummable = False & Polynomial = List())
+    when Sort(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) != "Int"
+  Totality = Totality(IsSummable = True & Polynomial = Elevated(Figure = Constantly(Stake = Tally(Notion))))
+    when Sort(Notion) = Tallying
+
+Givens & Notion -> Alignment
+  Alignment = 0 when First(Givens) = Nothing
+  Alignment = 1 when First(Givens) = Entrant & Same(Entrant & Notion) = True
+  Alignment = Onward(Alignment = Alignment(Givens = Skipped(Givens & 1) & Notion))
+    when First(Givens) = Entrant & Same(Entrant & Notion) = False
+
+IsSummable = Bool
+IsSummation = Bool
+
+Notion & Rulebook & Yardstick -> IsSummation
+  IsSummation
+    = (Length(Notions(Notion)) = 1 & Sort(Notion = Leading(Notions(Notion))) = (Naming | Parting))
+    when Sort(Notion) = Invoking & Title(Notion) = Yardstick
+  IsSummation
+    = (Title(Notion) = ("Difference" | "Product" | "Sum")
+         & Length(
+             Filtered(
+               Notions(Notion)
+               & Test = (Notion -> Bool = IsSummation(Rulebook & Notion & Yardstick) = False)
+             )
+           ) = 0)
+    when Sort(Notion) = Invoking & Title(Notion) != Yardstick
+  IsSummation = (Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int")
+    when Sort(Notion) = Naming
+  IsSummation = False when Sort(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
+  IsSummation = True when Sort(Notion) = Tallying
+
+Onward = Alignment
+Ordered = Totality
+Totality = IsSummable & Polynomial
+Yardstick = Title

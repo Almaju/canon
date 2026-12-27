@@ -1,0 +1,189 @@
+Addend = Polynomial
+
+Addend & Monomial -> Spread
+  Spread = Folded(
+    Addend
+    & Spread = List(Monomial)()
+    & (Partner & Spread -> Spread
+        = Swollen(Arrival = Compounded(Monomial & Partner) & Polynomial = Spread)
+      )
+  )
+
+Addend & Polynomial & Times -> Amassed
+  Amassed = Folded(
+    Polynomial
+    & Amassed = Addend
+    & (Amassed & Monomial -> Amassed
+        = Swollen(
+            Monomial = Monomial(
+              Monomial
+              & Coefficient = Intensified(Coefficient(Monomial) & Fellow = Lengthy(Int = Times))
+            )
+            & Polynomial = Amassed
+          )
+      )
+  )
+
+Addend & Polynomial -> Multiplied
+  Multiplied = Folded(
+    Polynomial
+    & Multiplied = List(Monomial)()
+    & (Monomial & Multiplied -> Multiplied
+        = Amassed(Addend = Multiplied & Polynomial = Spread(Addend & Monomial) & Times = 1)
+      )
+  )
+
+Amassed = Polynomial
+Arrival = Monomial
+
+Arrival & Peers -> Fused
+  Coalesced = Folded(
+    Peers
+    & Coalesced = Coefficient(Monomial = Arrival)
+    & (Coalesced & Monomial -> Coalesced = Merger(Coefficient(Monomial) & Fellow = Coalesced))
+  )
+  Fused = List() when IsNil(Coefficient = Coalesced) = True
+  Fused = List(Monomial(Monomial = Arrival & Coefficient = Coalesced))
+    when IsNil(Coefficient = Coalesced) = False
+
+Arrival & Polynomial -> Swollen
+  Swollen
+    = Filtered(
+          Polynomial
+          & Test = (Monomial -> Bool = Spelling(Monomial) < Spelling(Monomial = Arrival))
+        )
+        then Fused(
+               Arrival
+               & Peers = Filtered(
+                   Polynomial
+                   & Test = (Monomial -> Bool = Spelling(Monomial) = Spelling(Monomial = Arrival))
+                 )
+             )
+        then Filtered(
+               Polynomial
+               & Test = (Monomial -> Bool = Spelling(Monomial) > Spelling(Monomial = Arrival))
+             )
+
+Coalesced = Coefficient
+
+Coefficient & Figures -> Monomial
+  Monomial = Monomial(Coefficient & Figures & Spelling = Spelt(Figures))
+
+Compounded = Monomial
+Divided = Polynomial
+Divisor = Int
+
+Divisor & Polynomial -> Divided | Nothing
+  Divided = List(
+    Polynomial
+    & (Monomial -> Monomial
+        = Monomial(
+            Monomial
+            & Coefficient = Proportion(Apportioned(Coefficient(Monomial) & Fellow = Lengthy(Int = Divisor)))
+          )
+      )
+  )
+    when IsDivisible(Divisor & Polynomial) = True
+  Nothing when IsDivisible(Divisor & Polynomial) = False
+
+Divisor & Polynomial -> IsDivisible
+  IsDivisible = (Length(
+     Filtered(
+       Polynomial
+       & Test = (Monomial -> Bool
+           = (IsNil(
+                Coefficient = Oddment(Apportioned(Coefficient(Monomial) & Fellow = Lengthy(Int = Divisor)))
+              ) = False)
+         )
+     )
+   ) = 0)
+
+Elevated = Polynomial
+
+Figure & Substitutes -> Substituted
+  Matching = Filtered(
+    Substitutes
+    & Test = (Substitute -> Bool = Spelling(Figure = Original(Substitute)) = Spelling(Figure))
+  )
+  Substituted = Elevated(Figure) when First(Matching) = Nothing
+  Substituted = Polynomial(Substitute) when First(Matching) = Substitute
+
+Figure -> Elevated
+  Elevated = List() when Form(Figure) = Constant & Stake(Figure) = 0
+  Elevated = List(Monomial(Coefficient = Lengthy(1) & Figures = List(Figure)))
+    when Form(Figure) = (Form without Constant)
+  Elevated = List(Monomial(Coefficient = Lengthy(Int = Stake(Figure)) & Figures = List(Figure)()))
+    when Form(Figure) = Constant & Stake(Figure) != 0
+
+Figures & Novel -> Ranged
+  Ranged
+    = Filtered(Figures & Test = (Figure -> Bool = Spelling(Figure) <= Spelling(Figure = Novel)))
+        then Novel
+        then Filtered(
+               Figures
+               & Test = (Figure -> Bool = Spelling(Figure) > Spelling(Figure = Novel))
+             )
+
+Fused = Polynomial
+IsDivisible = Bool
+Matching = Substitutes
+Monomial = Coefficient & Figures & Spelling
+
+Monomial & Partner -> Compounded
+  Compounded = Monomial(
+    Coefficient = Intensified(Coefficient(Monomial) & Fellow = Coefficient(Monomial = Partner))
+    & Figures = Folded(
+        Figures(Monomial = Partner)
+        & Ranged = Figures(Monomial)
+        & (Figure & Ranged -> Ranged = Ranged(Figures = Ranged & Novel = Figure))
+      )
+  )
+
+Monomial & Substitutes -> Reckoned
+  Reckoned = Folded(
+    Figures(Monomial)
+    & Reckoned = List(Monomial(Coefficient(Monomial) & Figures = List(Figure)()))
+    & (Figure & Reckoned -> Reckoned
+        = Multiplied(Addend = Reckoned & Polynomial = Substituted(Figure & Substitutes))
+      )
+  )
+
+Multiplied = Polynomial
+Novel = Figure
+Original = Figure
+Partner = Monomial
+Peers = Polynomial
+Polynomial = List(Monomial)
+
+Polynomial & Substitutes -> Replaced
+  Replaced = Folded(
+    Polynomial
+    & Replaced = List(Monomial)()
+    & (Monomial & Replaced -> Replaced
+        = Amassed(Addend = Replaced & Polynomial = Reckoned(Monomial & Substitutes) & Times = 1)
+      )
+  )
+    when Length(Substitutes) != 0
+  Replaced = Polynomial when Length(Substitutes) = 0
+
+Polynomial -> Written
+  Written = Folded(
+    Polynomial
+    & Written = ""
+    & (Monomial & Written -> Written
+        = "{Written}{Spelling(Monomial)} {Notch(Stake = Crown(Coefficient(Monomial)))}{
+            Notch(Stake = Trunk(Coefficient(Monomial)))
+          }"
+      )
+  )
+
+Ranged = Figures
+Reckoned = Polynomial
+Replaced = Polynomial
+Spread = Polynomial
+Substitute = Original & Polynomial
+Substituted = Polynomial
+Substitutes = List(Substitute)
+Swollen = Polynomial
+Times = Int
+Written = Text

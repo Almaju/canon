@@ -1,0 +1,206 @@
+Arguments & Arms & Expr & Number & Stem & Type & Types from canonc
+Carrier & Elevated & Form & IsFront & Leaflet & Monomial & Polynomial & Proximate & Radix & Stake & Written from solved.numeral
+Counted & Piped & Plain & Worded from core
+Title from kinds
+
+Abaci = List(Abacus)
+Abacus = Carrier & IsFront & Radix & Ranks & Task
+
+Abacus & Givens & Notion & Rulebook -> Summed | Rebuff
+  Rebuff = "{Carrier(Abacus)}: `{Pointed(Notion)}` is no sum of products"
+    when IsSummable(Totality) = False
+  Summed = Polynomial(Totality) when IsSummable(Totality) = True
+  Totality = Totality(Givens & Notion & Rulebook & Yardstick = Title(Task(Abacus)))
+
+Abacus -> Aggregate
+  Aggregate = Piped(
+    Arguments = List(
+      Measuring(
+        Expr = Turned(
+          Expr = Turned(Expr = Residuum(Abacus) & Title = Carrier(Abacus))
+          & Title(Task(Abacus))
+        )
+        & Number = Radix(Abacus)
+        & Title = "Product"
+      )
+    )
+    & Expr = Worded(Title = "Int")
+    & Title = "Sum"
+  )
+
+Abacus -> Counting
+  Counting = Branched(
+    Arms = (Limbed(Expr = Counted(Number = 0) & Type = Simply(Title = "None"))
+       then Limbed(
+              Expr = Aggregate(Abacus)
+              & Type = Plain(Title = "Some" & Types = List(Simply(Title = "Int")))
+            ))
+    & Expr = Glance(Abacus)
+  )
+
+Abacus -> Glance
+  Glance = Piped(
+    Arguments = List(Turned(Expr = Worded(Title = Carrier(Abacus)) & Title = "Length"))
+    & Expr = Worded(Title = Carrier(Abacus))
+    & Title = "At"
+  )
+    when IsFront(Abacus) = False
+  Glance = Turned(Expr = Worded(Title = Carrier(Abacus)) & Title = "First")
+    when IsFront(Abacus) = True
+
+Abacus -> Residuum
+  Residuum = Measuring(Expr = Worded(Title = Carrier(Abacus)) & Number = 1 & Title = "Skip")
+    when IsFront(Abacus) = True
+  Residuum = Piped(
+    Arguments = List(
+      Measuring(
+        Expr = Turned(Expr = Worded(Title = Carrier(Abacus)) & Title = "Length")
+        & Number = 1
+        & Title = "Difference"
+      )
+    )
+    & Expr = Worded(Title = Carrier(Abacus))
+    & Title = "Take"
+  )
+    when IsFront(Abacus) = False
+
+Aggregate = Expr
+Beaded = Abaci
+
+Carrier & Enumerand & Precepts & Task -> Heard
+  Heard = Taken(
+    Filtered(
+      Precepts
+      & Test = (Precept -> Bool
+          = (Same(
+                 Model = Claim(Precept)
+                 & Notion = Invoked(Notions = List(Enumerand) & Title(Task))
+               ) = True
+               | Same(
+                   Model = Claim(Precept)
+                   & Notion = Invoked(
+                       Notions = List(Invoked(Notions = List(Enumerand) & Title = Carrier))
+                       & Title(Task)
+                     )
+                 ) = True)
+        )
+    )
+    & 1
+  )
+
+Carrier & Initially & IsFront & Rulebook & Steadily & Task -> Coiled | Rebuff
+  Coiled = Abacus(
+    Carrier
+    & IsFront
+    & Radix = Scale
+    & Ranks = (Rank(Precept = Initially) then Rank(Precept = Steadily))
+    & Task
+  )
+    when IsSummable(Totality) = True
+      & 1 < Scale
+      & Scale <= 4294967296
+      & IsAlone(Polynomial = Scales) = True
+      & IsNaught(Notion = Worth(Precept = Initially)) = True
+  Rebuff = "{Carrier}: expected a digit and base * the rest"
+    when IsSummable(Totality) = True
+      & Scale > 1
+      & (Scale > 4294967296 | IsAlone(Polynomial = Scales) = False)
+  Rebuff = "{Carrier}: no base in {Pointed(Notion = Worth(Precept = Steadily))}"
+    when IsSummable(Totality) = True & Scale <= 1
+  Rebuff = "{Carrier}: no digit has to be worth 0"
+    when IsSummable(Totality) = True
+      & 1 < Scale
+      & Scale <= 4294967296
+      & IsAlone(Polynomial = Scales) = True
+      & IsNaught(Notion = Worth(Precept = Initially)) = False
+  Rebuff = "{Carrier}: {Pointed(Notion = Worth(Precept = Steadily))} is no sum of products"
+    when IsSummable(Totality) = False
+  Scale = Scale(Polynomial = Scales)
+  Scales = Polynomial(Totality)
+  Totality = Totality(
+    Givens = (Name(Title = "Int") then Name(Title = Carrier))
+    & Notion = Worth(Precept = Steadily)
+    & Rulebook
+    & Yardstick = Title(Task)
+  )
+
+Carrier & Rulebook & Task -> Beaded | Rebuff
+  Backward = Heard(
+    Carrier
+    & Enumerand = Invoked(Notions = (Others then Digit) & Title = "Append")
+    & Precepts(Rulebook)
+    & Task
+  )
+  Beaded = List() when First(Emptiness) = Nothing | First(Forward then Backward) = Nothing
+  Beaded = List(Coiled(Carrier & Initially & IsFront = (Length(Forward) != 0) & Rulebook & Steadily & Task))
+    when First(Emptiness) = Initially & First(Forward then Backward) = Steadily
+  Digit = Name(Title = "Int")
+  Emptiness = Heard(
+    Carrier
+    & Enumerand = Invoked(Notions = List() & Title = "List")
+    & Precepts(Rulebook)
+    & Task
+  )
+  Forward = Heard(
+    Carrier
+    & Enumerand = Invoked(
+        Notions = (Invoked(Notions = List(Digit) & Title = "List") then Others)
+        & Title = "Joined"
+      )
+    & Precepts(Rulebook)
+    & Task
+  )
+  Others = Name(Title = Carrier)
+
+Coiled = Abacus
+Counting = Expr
+Enumerand = Notion
+Glance = Expr
+Heard = Precepts
+Initially = Precept
+IsAlone = Bool
+IsCounted = Bool
+IsNaught = Bool
+
+Notion -> IsNaught
+  IsNaught = (Sort(Notion) = Tallying & Tally(Notion) = 0)
+
+Polynomial -> IsAlone
+  IsAlone = (Written(
+     Polynomial = Filtered(
+       Polynomial
+       & Test = (Monomial -> Bool
+           = (Text(Spelling(Monomial)) != Text(Spelling(Leaflet(Form = Incoming & Stake = 2))))
+         )
+     )
+   ) = Written(Polynomial = Elevated(Figure = Leaflet(Form = Incoming & Stake = 1))))
+
+Polynomial -> Scale
+  Scale = Folded(
+    Filtered(
+      Polynomial
+      & Test = (Monomial -> Bool
+          = (Text(Spelling(Monomial)) = Text(Spelling(Leaflet(Form = Incoming & Stake = 2))))
+        )
+    )
+    & Scale = 0
+    & (Monomial & Scale -> Scale = Scale + Proximate(Coefficient(Monomial)))
+  )
+
+Residuum = Expr
+
+Rulebook & Task -> Abaci | Rebuff
+  Abaci = Beaded(Carrier = Stem(Named(Type = Lead(Types = Intake(Task)))) & Rulebook & Task)
+    when IsCounted(Rulebook & Task) = True
+  Abaci = List() when IsCounted(Rulebook & Task) = False
+
+Rulebook & Task -> IsCounted
+  IsCounted
+    = (Length(Intake(Task)) = 1
+         & IsDigital(Rulebook & Type = Lead(Types = Intake(Task))) = True
+         & Text(Base(Rulebook & Type = Type(Arrow(Task)))) = "Int")
+
+Scale = Int
+Scales = Polynomial
+Steadily = Precept
+Summed = Polynomial

@@ -1,0 +1,186 @@
+Absolute = Int
+Accrued = Scalars
+Arranged = Polynomial
+
+Arranged & Known & Quest & Scalars -> Accrued
+  Accrued = Accrued(
+    Arranged = Skipped(Arranged & 1)
+    & Known
+    & Quest
+    & Scalars = Tacked(Known & Monomial & Quest & Scalars)
+  )
+    when Length(Scalars) != 0 & First(Arranged) = Monomial
+  Accrued = Scalars when Length(Scalars) = 0 | First(Arranged) = Nothing
+
+Bottom = Scalars
+Chained = Scalars
+
+Coefficient -> Signed
+  Signed = Lessened when IsMinus(Coefficient) = True
+  Signed = Summing when IsMinus(Coefficient) = False
+
+Excess = Figure
+
+Extent & Figure & Lofty & Radix -> Peelings
+  Peelings = List(
+    Peeling(
+      Excess = Constantly(Stake = Floored(Radix & Reach = Nethermost(Extent)))
+      & Lofty
+      & Unison = Shifted(Figure & Stake = Floored(Radix & Reach = Nethermost(Extent)) * Radix)
+    )
+  )
+    when Floored(Radix & Reach = Nethermost(Extent)) = Floored(Radix & Reach = Most(Extent))
+  Peelings = List(
+    Peeling(
+      Excess = Dyad(Elder = Figure & Younger = Constantly(Stake = Radix) & Form = Dividing)
+      & Lofty
+      & Unison = Dyad(Elder = Figure & Younger = Constantly(Stake = Radix) & Form = Modulus)
+    )
+  )
+    when Floored(Radix & Reach = Nethermost(Extent)) != Floored(Radix & Reach = Most(Extent))
+      & Nethermost(Extent) >= 0
+  Peelings = List()
+    when Floored(Radix & Reach = Nethermost(Extent)) != Floored(Radix & Reach = Most(Extent))
+      & Nethermost(Extent) < 0
+
+Figure & Known & Quest -> Tailored
+  Tailored = List() when IsSmall(Span = Extent(Figure & Known & Quest)) = False
+  Tailored = List(Figure) when IsSmall(Span = Extent(Figure & Known & Quest)) = True
+
+Figure & Stake -> Shifted
+  Shifted = Dyad(Elder = Figure & Younger = Constantly(Stake = 0 - Stake) & Form = Summing)
+    when Stake < 0
+  Shifted = Dyad(Elder = Figure & Younger = Constantly(Stake) & Form = Lessened) when Stake > 0
+  Shifted = Figure when Stake = 0
+
+Figures & Known & Quest -> Chained
+  Chained = Folded(
+    Skipped(Figures & 1)
+    & Chained = Tailored(Figure = Initial(Figures) & Known & Quest)
+    & (Chained & Figure -> Chained
+        Chained = List() when Length(Chained) = 0
+        Chained = Tailored(
+          Figure = Dyad(Elder = Initial(Figures = Chained) & Younger = Figure & Form = Multiplying)
+          & Known
+          & Quest
+        )
+          when Length(Chained) != 0
+      )
+  )
+
+Known & Monomial & Quest & Scalars -> Tacked
+  Tacked = List() when Length(Termed(Known & Monomial & Quest)) = 0
+  Tacked = Tailored(
+    Figure = Dyad(
+      Elder = Initial(Figures = Scalars)
+      & Younger = Initial(Figures = Termed(Known & Monomial & Quest))
+      & Form = Signed(Coefficient(Monomial))
+    )
+    & Known
+    & Quest
+  )
+    when Length(Termed(Known & Monomial & Quest)) != 0
+
+Known & Monomial & Quest -> Outset
+  Outset = Tacked(Known & Monomial & Quest & Scalars = List(Constantly(Stake = 0)))
+    when IsMinus(Coefficient(Monomial)) = True
+  Outset = Termed(Known & Monomial & Quest) when IsMinus(Coefficient(Monomial)) = False
+
+Known & Monomial & Quest -> Termed
+  Absolute = Proximate(Coefficient = Positively(Coefficient(Monomial)))
+  Termed = Chained(Figures(Monomial) & Known & Quest)
+    when Length(Figures(Monomial)) != 0
+      & IsPlain(Figures(Monomial) & Quest) = True
+      & Length(Chained(Figures(Monomial) & Known & Quest)) != 0
+      & Absolute = 1
+  Termed = List()
+    when Length(Figures(Monomial)) != 0
+      & (IsPlain(Figures(Monomial) & Quest) = False
+           | Length(Chained(Figures(Monomial) & Known & Quest)) = 0)
+  Termed = Tailored(
+    Figure = Dyad(
+      Elder = Initial(Figures = Chained(Figures(Monomial) & Known & Quest))
+      & Younger = Constantly(Stake = Absolute)
+      & Form = Multiplying
+    )
+    & Known
+    & Quest
+  )
+    when Length(Figures(Monomial)) != 0
+      & IsPlain(Figures(Monomial) & Quest) = True
+      & Length(Chained(Figures(Monomial) & Known & Quest)) != 0
+      & Absolute != 1
+  Termed = Tailored(Figure = Constantly(Stake = Absolute) & Known & Quest)
+    when Length(Figures(Monomial)) = 0
+
+Known & Polynomial & Quest -> Peelings
+  Bottom = Scalars(Known & Polynomial = Lower(Polynomial & Quest) & Quest)
+  Peelings = List()
+    when Divided(Divisor = Radix(Quest) & Polynomial = Upper(Polynomial & Quest)) = Nothing
+      | Length(Scalars(Known & Polynomial = Lower(Polynomial & Quest) & Quest)) = 0
+  Peelings = Peelings(
+    Extent = Extent(Figure = Initial(Figures = Bottom) & Known & Quest)
+    & Figure = Initial(Figures = Bottom)
+    & Lofty = Divided
+    & Radix(Quest)
+  )
+    when Divided(Divisor = Radix(Quest) & Polynomial = Upper(Polynomial & Quest)) = Divided
+      & Length(Scalars(Known & Polynomial = Lower(Polynomial & Quest) & Quest)) != 0
+
+Known & Polynomial & Quest -> Scalars
+  Scalars = Accrued(
+    Arranged = Skipped(Arranged(Polynomial) & 1)
+    & Known
+    & Quest
+    & Scalars = Outset(Known & Monomial & Quest)
+  )
+    when First(Arranged(Polynomial)) = Monomial
+  Scalars = List(Constantly(Stake = 0)) when First(Arranged(Polynomial)) = Nothing
+
+Lofty = Polynomial
+Lower = Polynomial
+Outset = Scalars
+Peeling = Excess & Lofty & Unison
+Peelings = List(Peeling)
+
+Polynomial & Quest -> Lower
+  Lower = Filtered(Polynomial & Test = (Monomial -> Bool = IsPlain(Figures(Monomial) & Quest) = True))
+
+Polynomial & Quest -> Upper
+  Upper = Filtered(Polynomial & Test = (Monomial -> Bool = IsPlain(Figures(Monomial) & Quest) = False))
+
+Polynomial -> Arranged
+  Arranged
+    = Filtered(
+          Polynomial
+          & Test = (Monomial -> Bool
+              = (IsMinus(Coefficient(Monomial)) = False & Length(Figures(Monomial)) != 0)
+            )
+        )
+        then Filtered(
+               Polynomial
+               & Test = (Monomial -> Bool
+                   = (IsMinus(Coefficient(Monomial)) = False & Length(Figures(Monomial)) = 0)
+                 )
+             )
+        then Filtered(
+               Polynomial
+               & Test = (Monomial -> Bool
+                   = (IsMinus(Coefficient(Monomial)) = True & Length(Figures(Monomial)) != 0)
+                 )
+             )
+        then Filtered(
+               Polynomial
+               & Test = (Monomial -> Bool
+                   = (IsMinus(Coefficient(Monomial)) = True & Length(Figures(Monomial)) = 0)
+                 )
+             )
+
+Scalars = Figures
+Shifted = Figure
+Signed = Form
+Tacked = Scalars
+Tailored = Scalars
+Termed = Scalars
+Unison = Figure
+Upper = Polynomial

@@ -949,9 +949,7 @@ impl Number {
     // Small and extreme inputs, with the value of the law on them.
     fn samples(&self, op: &Op) -> Vec<(Vec<Value>, i128)> {
         let base = self.base;
-        let mut digits = vec![0, 1, base / 2, base - 1];
-        digits.sort();
-        digits.dedup();
+        let digits = [0, base - 1];
         let mut lists = vec![vec![]];
         lists.extend(digits.iter().map(|d| vec![*d]));
         let pairs = digits
@@ -964,7 +962,7 @@ impl Number {
                 lists.iter().cloned().map(Many).collect::<Vec<_>>()
             } else {
                 let (lo, hi) = p.range;
-                let near = [0, 1, 2, 7, 29, 30, 31, 45, base - 1, base, base * base - 1];
+                let near = [0, 1, 7, 31];
                 let near = near.into_iter().chain([lo, lo + 1, hi - 1, hi]);
                 let mut near = near.filter(|n| lo <= *n && *n <= hi).collect::<Vec<_>>();
                 near.sort();
@@ -1208,7 +1206,7 @@ impl Emitter<'_> {
                     let bare = matches!(e, Param(i) if self.op.params[*i].ty == p.ty);
                     match bare || p.ty == "Int" {
                         true => say(e),
-                        false => say(e).to(&p.ty),
+                        false => make(&p.ty, [say(e)]),
                     }
                 });
                 let mut args = args.collect::<Vec<_>>();

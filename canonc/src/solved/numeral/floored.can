@@ -1,0 +1,8 @@
+Floored = Int
+Radix = Int
+
+Radix & Reach -> Floored
+  Floored = Quotient(Reach & Radix) when Reach >= 0
+  Floored = Quotient(Reach + 1 & Radix) - 1 when Reach < 0
+
+Reach = Int

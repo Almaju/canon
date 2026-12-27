@@ -1,0 +1,151 @@
+Barren = Ordinals
+Cleft = Ordinals
+Constants = Substitutes
+Expanse = Span
+Extent = Span
+
+Extent & Figure -> Steadied
+  Steadied = List(
+    Substitute(
+      Original = Figure
+      & Polynomial = Elevated(Figure = Leaflet(Form = Constant & Stake = Nethermost(Extent)))
+    )
+  )
+    when Nethermost(Extent) = Most(Extent) & Form(Figure) = (Form without Constant)
+  Steadied = List() when Nethermost(Extent) != Most(Extent) | Form(Figure) = Constant
+
+Figure & Known & Quest -> Extent
+  Extent = Inherent(Figure & Known & Quest) when First(Narrowed(Figure & Known)) = Nothing
+  Extent = Span(Narrowing) when First(Narrowed(Figure & Known)) = Narrowing
+
+Figure & Known & Quest -> Inherent
+  Inherent = Combined(
+    Closing = Extent(Figure = Trailing(Figures(Figure)) & Known & Quest)
+    & Form(Figure)
+    & Opening = Extent(Figure = Initial(Figures(Figure)) & Known & Quest)
+  )
+    when Form(Figure) = (Dividing | Lessened | Modulus | Multiplying | Summing)
+  Inherent = Lifted(Radix = Stake(Figure) & Span = Extent(Figure = Initial(Figures(Figure)) & Known & Quest))
+    when Form(Figure) = Powering
+  Inherent = Span(Nethermost = 0 & Most = 9223372036854775807)
+    when Form(Figure) = (Consulting | Naught | Negative | Pair | Rear | Truth)
+  Inherent = Span(Nethermost = 0 & Most = Radix(Quest) - 1) when Form(Figure) = Fore
+  Inherent = Span(Nethermost = Stake(Figure) & Most = Stake(Figure)) when Form(Figure) = Constant
+  Inherent = Territory(Ordinal = Stake(Figure) & Slots(Longing(Quest))) when Form(Figure) = Incoming
+
+Figure & Known -> Narrowed
+  Narrowed = Filtered(
+    Narrowings(Known)
+    & Test = (Narrowing -> Bool = Spelling(Figure(Narrowing)) = Spelling(Figure))
+  )
+
+Figure & Quest -> IsRoll
+  IsRoll
+    = (Form(Figure) = Rear
+         | (Form(Figure) = Incoming
+              & IsListed(Ordinal = Stake(Figure) & Slots(Longing(Quest))) = True))
+
+Figures & Known & Quest -> Constants
+  Constants = Folded(
+    Figures
+    & Constants = List(Substitute)()
+    & (Constants & Figure -> Constants
+        = Constants then Steadied(Extent(Figure & Known & Quest) & Figure)
+      )
+  )
+
+Figures & Quest -> IsPlain
+  IsPlain = (Length(
+     Filtered(
+       Figures
+       & Test = (Figure -> Bool = Form(Figure) = Powering | IsRoll(Figure & Quest) = True)
+     )
+   ) = 0)
+
+Figures -> Initial
+  Initial = Figure when First(Figures) = Figure
+  Initial = Leaflet(Form = Naught & Stake = 0) when First(Figures) = Nothing
+
+Figures -> Trailing
+  Trailing = Initial(Figures = Skipped(Figures & 1))
+
+Fuel = Int
+Inherent = Span
+Initial = Figure
+IsPlain = Bool
+IsRoll = Bool
+Known = Barren & Cleft & Narrowings
+
+Known & Monomial & Quest -> Weighed
+  Weighed = Folded(
+    Figures(Monomial)
+    & Weighed = Span(Nethermost = Proximate(Coefficient(Monomial)) & Most = Proximate(Coefficient(Monomial)))
+    & (Figure & Weighed -> Weighed
+        = Stretched(Closing = Extent(Figure & Known & Quest) & Opening = Weighed)
+      )
+  )
+
+Known & Polynomial & Quest -> Constants
+  Constants = Folded(
+    Polynomial
+    & Constants = List(Substitute)()
+    & (Constants & Monomial -> Constants
+        = Constants then Constants(Figures(Monomial) & Known & Quest)
+      )
+  )
+
+Known & Polynomial & Quest -> Expanse
+  Expanse = Folded(
+    Polynomial
+    & Expanse = Span(Nethermost = 0 & Most = 0)
+    & (Expanse & Monomial -> Expanse
+        = Combined(Closing = Weighed(Known & Monomial & Quest) & Form = Summing & Opening = Expanse)
+      )
+  )
+
+Known & Polynomial & Quest -> Simplified
+  Simplified = Replaced(Polynomial & Substitutes = Constants(Known & Polynomial & Quest))
+
+Lifted = Span
+Lofted = Coefficient
+Loftiness = Int
+
+Loftiness & Radix -> Lofted
+  Lofted = Intensified(
+    Coefficient = Lofted(Loftiness = Loftiness - 1 & Radix)
+    & Fellow = Lengthy(Int = Radix)
+  )
+    when Loftiness > 0
+  Lofted = Lengthy(1) when Loftiness <= 0
+
+Loftiness & Radix -> Upraised
+  Upraised = 1 when Loftiness <= 0
+  Upraised = 9223372036854775807 when Loftiness > 63
+  Upraised = Scaled(Reach = Radix & Stretch = Upraised(Loftiness = Loftiness - 1 & Radix))
+    when 1 <= Loftiness & Loftiness <= 63
+
+Longing = Duty
+Measure = Int
+Narrowed = Narrowings
+Narrowing = Figure & Span
+Narrowings = List(Narrowing)
+
+Ordinal & Slots -> Territory
+  Territory = Span(Nethermost = 0 & Most = 9223372036854775807) when At(Slots & Ordinal) = Nothing
+  Territory = Span(Slot) when At(Slots & Ordinal) = Slot
+
+Outlook = Fuel & Known & Quest
+Quest = Duties & Longing & Measure & Radix
+
+Radix & Span -> Lifted
+  Lifted = Span(
+    Nethermost = Upraised(Loftiness = Nethermost(Span) & Radix)
+    & Most = Upraised(Loftiness = Most(Span) & Radix)
+  )
+
+Simplified = Polynomial
+Steadied = Substitutes
+Territory = Span
+Trailing = Figure
+Upraised = Int
+Weighed = Span

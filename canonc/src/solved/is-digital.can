@@ -1,0 +1,11 @@
+Stem & Type from canonc
+
+IsDigital = Bool
+
+Rulebook & Type -> IsDigital
+  IsDigital
+    = (Stem(Named(Type = Rooted)) = "List"
+         & Length(Types(Type = Rooted)) = 1
+         & Named(Type = Lead(Types(Type = Rooted))) = "Int"
+         & Exponent(Lead(Types(Type = Rooted))) = 1)
+  Rooted = Rooted(Lexicon(Rulebook) & Type)

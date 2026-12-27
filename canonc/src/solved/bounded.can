@@ -14,6 +14,7 @@ Arguments -> Conjoined
   Leadoff = Worded(Title = "True") when First(Arguments) = Nothing
 
 Bounded = Finding
+Checks = Arguments
 Conjoined = Expr
 Elsewhere = Precepts
 End = Int
@@ -30,8 +31,8 @@ Fallback & Fencing & Task -> Guarded | Rebuff
     Items = List(
       Embodied(
         Expr = Chosen(
-          Affirmation = Turned(Expr = Worded(Title = "Int") & Title = Wrapped(Task))
-          & Expr = Conjoined(Arguments = Refined(Precepts = Fencing & Task))
+          Affirmation = Turned(Expr = Worded(Title = Species(Task)) & Title = Wrapped(Task))
+          & Expr = Conjoined(Arguments = Checks(Fencing & Task))
           & Negation = Fallback
         )
         & Task
@@ -43,12 +44,16 @@ Fallback & Fencing & Task -> Guarded | Rebuff
 Fences = Arguments
 Fencing = Precepts
 
+Fencing & Task -> Checks | Rebuff
+  Checks = Gauged(Precepts = Fencing & Task) when Text(Species(Task)) = "Float"
+  Checks = Refined(Precepts = Fencing & Task) when Text(Species(Task)) != "Float"
+
 Fencing & Task -> IsBounded
   IsBounded
     = (Length(Intake(Task)) = 1
          & Wrapped(Task) != ""
          & Length(Fencing) != 0
-         & Stem(Named(Type = Lead(Types = Intake(Task)))) = "Int")
+         & Text(Species(Task)) = ("Float" | "Int"))
 
 Guarded = Finding
 High = Int
@@ -104,7 +109,7 @@ Precept & Task -> IsBounding
          & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)) = True)
 
 Precept & Task -> IsElsewhere
-  IsElsewhere = (Packed(Expr) = Packed(Expr = Worded(Title = "Int")))
+  IsElsewhere = (Packed(Expr) = Packed(Expr = Worded(Title = Species(Task))))
     when Argued(Expr = Tenor(Equation(Precept)) & Title(Task)) = Expr
   IsElsewhere = False when Argued(Expr = Tenor(Equation(Precept)) & Title(Task)) = Nothing
 
@@ -123,7 +128,7 @@ Precepts & Ranks & Task -> Bounded | Rebuff
   )
   Guarded = Guarded(Fencing & Fallback = Upshot(Equation(Precept)) & Task)
     when First(Elsewhere) = Precept
-  Rebuff = "{Label(Task)}: no law speaks of any other Int"
+  Rebuff = "{Label(Task)}: no law speaks of any other {Species(Task)}"
     when IsBounded(Fencing & Task) = True & First(Elsewhere) = Nothing & Wrapped(Task) = "Ok"
 
 Precepts & Task -> Refined | Rebuff
@@ -141,5 +146,10 @@ Precepts & Task -> Refined | Rebuff
     when Low(Interval) <= High(Interval)
 
 Refined = Arguments
+Species = Title
 Tapered = Interval
+
+Task -> Species
+  Species = Title(Stem(Named(Type = Lead(Types = Intake(Task)))))
+
 Tightened = Interval

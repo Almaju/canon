@@ -1,0 +1,308 @@
+Better = Champions
+Branching = Denied & Figure & Granted
+
+Branching & Breadth & Charted & Prior & Quest -> Forked
+  Forked = Charted(Courses(Charted) & Residues(Charted = Prior))
+    when Length(Courses(Charted = Prior)) = 0
+  Forked = Twinned(
+    Charted
+    & Figure(Branching)
+    & Prior
+    & Sequel = Charted(
+        Breadth
+        & Known(Setting = Denied(Branching))
+        & Polynomial(Setting = Denied(Branching))
+        & Quest
+        & Residues(Charted = Prior)
+      )
+  )
+    when Length(Courses(Charted = Prior)) != 0
+
+Branching & Breadth & Charted & Quest -> Explored
+  Explored = Forked(
+    Branching
+    & Breadth
+    & Charted
+    & Prior = Charted(
+        Breadth
+        & Known(Setting = Granted(Branching))
+        & Polynomial(Setting = Granted(Branching))
+        & Quest
+        & Residues(Charted)
+      )
+    & Quest
+  )
+
+Branchings = List(Branching)
+Breadth = Int
+
+Breadth & Known & Polynomial & Quest & Residues -> Charted
+  Charted = Grown(Breadth & Known & Quest & Residues & Simplified = Simplified(Known & Polynomial & Quest))
+
+Breadth & Known & Quest & Residues & Simplified -> Grown
+  Grown = Ramified(
+    Breadth
+    & Known
+    & Quest
+    & Simplified
+    & Yield = Sprouted(
+        Dossier = Dossier(Memos = List() & Residues)
+        & Outlook = Outlook(Fuel = 1 & Known & Quest)
+        & Simplified
+      )
+  )
+
+Breadth & Known & Quest & Simplified & Yield -> Ramified
+  Ramified = Folded(
+    Branchings(Known & Quest & Simplified)
+    & Charted = Outgrowth(Known & Quest & Yield)
+    & (Branching & Charted -> Charted
+        = Explored(Branching & Breadth = Breadth - 1 & Charted & Quest)
+      )
+  )
+    when Breadth != 0
+  Ramified = Outgrowth(Known & Quest & Yield) when Breadth = 0
+
+Carried = Spans
+Carries = Spans
+Challenger = Figure
+
+Challenger & Champions -> Promoted
+  Better = Filtered(Champions & Test = (Figure -> Bool = IsAhead(Challenger & Figure) = True))
+  Promoted = Champions
+    when Length(Better) = 4
+      | Contains(
+          Contained = Spelling(Figure = Challenger)
+          & List(Champions & (Figure -> Spelling = Spelling(Figure)))
+        ) = True
+  Promoted = Taken((Better then Challenger then Skipped(Champions & Length(Better))) & 4)
+    when Length(Better) != 4
+      & Contains(
+          Contained = Spelling(Figure = Challenger)
+          & List(Champions & (Figure -> Spelling = Spelling(Figure)))
+        ) = False
+
+Challenger & Figure -> IsAhead
+  IsAhead
+    = (Bulk(Figure) < Bulk(Figure = Challenger)
+         | (Bulk(Figure) = Bulk(Figure = Challenger)
+              & Spelling(Figure) < Spelling(Figure = Challenger)))
+
+Champions = Figures
+Charted = Courses & Residues
+
+Charted & Figure & Prior & Sequel -> Twinned
+  Twinned = Charted(
+    Courses = Taken(
+      Folded(
+        Courses(Charted = Sequel)
+        & Courses(Charted)
+        & (Course & Courses -> Courses
+            = Courses then Splices(Courses = Courses(Charted = Prior) & Figure & Former = Course)
+          )
+      )
+      & 64
+    )
+    & Residues(Charted = Sequel)
+  )
+
+Course = Endpoint | Fork
+Courses = List(Course)
+
+Courses & Figure & Former -> Splices
+  Splices = List(Courses & (Course -> Course = Course(Fork = Fork(Figure & Former & Latter = Course))))
+
+Denied = Setting
+
+Dossier & Outlook & Simplified -> Leafage
+  Leafage = Listed(IsPledged = True & Dossier & Outlook & Polynomial = Simplified)
+    when IsNegative(Longing(Quest(Outlook))) = False
+  Leafage = Signs(Dossier & Outlook & Polynomial = Simplified)
+    when IsNegative(Longing(Quest(Outlook))) = True
+
+Dossier & Outlook & Simplified -> Sprouted
+  Sprouted = Resprouted(Outlook & Simplified & Yield = Leafage(Dossier & Outlook & Simplified))
+
+Endpoint = Carries & Figure
+Explored = Charted
+
+Figure & Known & Quest -> Carried
+  Carried = List() when Form(Figure) != Consulting | Stake(Figure) != Length(Duties(Quest))
+  Carried = List(Extent(Figure = Initial(Figures(Figure)) & Known & Quest))
+    when Form(Figure) = Consulting & Stake(Figure) = Length(Duties(Quest))
+
+Figure & Known & Quest -> Carries
+  Carries
+    = Carried(Figure & Known & Quest)
+        then Folded(
+               Figures(Figure)
+               & Carries = List(Span)()
+               & (Carries & Figure -> Carries = Carries then Carries(Figure & Known & Quest))
+             )
+
+Figures -> Champions
+  Champions = Folded(
+    Figures
+    & Champions = List(Figure)()
+    & (Champions & Figure -> Champions = Promoted(Champions & Challenger = Figure))
+  )
+
+Filled = Polynomial
+Fork = Figure & Former & Latter
+Forked = Charted
+Former = Course
+Granted = Setting
+Grown = Charted
+Halved = Branching
+IsAhead = Bool
+IsBeyond = Bool
+IsPresent = Bool
+
+Known & Ordinal & Radix & Simplified -> Halved
+  Halved = Branching(
+    Denied = Setting(
+      Known = Known(Known & Barren = (Barren(Known) then Ordinal) & Cleft = (Cleft(Known) then Ordinal))
+      & Polynomial = Filled(Ordinal & Polynomial = Simplified & Stuffing = List(Monomial)())
+    )
+    & Figure = Leaflet(Form = Incoming & Stake = Ordinal)
+    & Granted = Setting(
+        Known = Known(Known & Cleft = (Cleft(Known) then Ordinal))
+        & Polynomial = Filled(Ordinal & Polynomial = Simplified & Stuffing = Whole(Ordinal & Radix))
+      )
+  )
+
+Known & Quest & Simplified & Trial -> Severed
+  Severed = List(
+    Branching(
+      Denied = Setting(
+        Known = Known(
+          Known
+          & Narrowings = (Narrowing(
+                 Figure(Trial)
+                 & Span = Span(Nethermost = Stake(Trial) & Most = Most(Tether))
+               )
+               then Narrowings(Known))
+        )
+        & Polynomial = Simplified
+      )
+      & Figure = Undercut(Figure(Trial) & Stake(Trial))
+      & Granted = Setting(
+          Known = Known(
+            Known
+            & Narrowings = (Narrowing(
+                   Figure(Trial)
+                   & Span = Span(Nethermost = Nethermost(Tether) & Most = Stake(Trial) - 1)
+                 )
+                 then Narrowings(Known))
+          )
+          & Polynomial = Simplified
+        )
+    )
+  )
+    when Nethermost(Tether) < Stake(Trial) & Most(Tether) >= Stake(Trial)
+  Severed = List() when Nethermost(Tether) >= Stake(Trial) | Most(Tether) < Stake(Trial)
+  Tether = Extent(Figure(Trial) & Known & Quest)
+
+Known & Quest & Simplified -> Branchings
+  Branchings
+    = List(
+          Filtered(
+            Ordinals(Upto = Length(Slots(Longing(Quest))))
+            & Test = (Ordinal -> Bool
+                = (IsListed(Ordinal & Slots(Longing(Quest))) = True
+                     & IsBeyond(Known & Upto = Ordinal) = True
+                     & IsPresent(Ordinal & Simplified) = True)
+              )
+          )
+          & (Ordinal -> Branching = Halved(Known & Ordinal & Radix(Quest) & Simplified))
+        )
+        then Folded(
+               Trials(Known & Quest & Simplified)
+               & Branchings = List(Branching)()
+               & (Branchings & Trial -> Branchings
+                   = Branchings then Severed(Known & Quest & Simplified & Trial)
+                 )
+             )
+
+Known & Quest & Simplified -> Trials
+  Trials
+    = Folded(
+          Powers(Polynomial = Simplified)
+          & Trials = List(Trial)()
+          & (Figure & Trials -> Trials
+              = Trials
+                  then List(
+                         Strides(Radix = Stake(Figure) & Threshold = Radix(Quest))
+                         & (Stride -> Trial
+                             = Trial(Figure = Initial(Figures(Figure)) & Stake = Stride)
+                           )
+                       )
+            )
+        )
+        then Folded(
+               Scalars(Known & Polynomial = Lower(Polynomial = Simplified & Quest) & Quest)
+               & Trials = List(Trial)()
+               & (Figure & Trials -> Trials
+                   = Trials
+                       then Trial(Figure & Stake = 0)
+                       then Taken(
+                              List(Trial(Figure & Stake = 1))
+                              & Drain(Polynomial = Simplified & Quest)
+                            )
+                 )
+             )
+
+Known & Quest & Yield -> Outgrowth
+  Outgrowth = Charted(
+    Courses = List(
+      Champions(Figures(Yield))
+      & (Figure -> Course = Course(Endpoint = Endpoint(Carries(Figure & Known & Quest) & Figure)))
+    )
+    & Residues(Dossier(Yield))
+  )
+
+Known & Upto -> IsBeyond
+  IsBeyond = (Length(Filtered(Cleft(Known) & Test = (Ordinal -> Bool = Ordinal >= Upto))) = 0)
+
+Latter = Course
+Leafage = Yield
+
+Ordinal & Polynomial & Stuffing -> Filled
+  Filled = Replaced(
+    Polynomial
+    & Substitutes = List(
+        Substitute(Original = Leaflet(Form = Incoming & Stake = Ordinal) & Polynomial = Stuffing)
+      )
+  )
+
+Ordinal & Simplified -> IsPresent
+  IsPresent = (Length(
+     Filtered(
+       Simplified
+       & Test = (Monomial -> Bool
+           = (Position(Figure = Leaflet(Form = Incoming & Stake = Ordinal) & Figures(Monomial)) != 0)
+         )
+     )
+   ) != 0)
+
+Outgrowth = Charted
+
+Outlook & Simplified & Yield -> Resprouted
+  Resprouted = Sprouted(Dossier(Yield) & Outlook = Outlook(Outlook & Fuel = Fuel(Outlook) + 1) & Simplified)
+    when Length(Figures(Yield)) = 0 & Fuel(Outlook) < 3
+  Resprouted = Yield when Length(Figures(Yield)) != 0 | Fuel(Outlook) >= 3
+
+Prior = Charted
+Promoted = Champions
+Ramified = Charted
+Resprouted = Yield
+Sequel = Charted
+Setting = Known & Polynomial
+Severed = Branchings
+Splices = Courses
+Sprouted = Yield
+Stuffing = Polynomial
+Tether = Span
+Trial = Figure & Stake
+Trials = List(Trial)
+Twinned = Charted
