@@ -9,7 +9,7 @@ use crate::packed::unpacked;
 use crate::parser::Parser;
 use crate::settled::settled;
 use crate::syntax::spans::numbered;
-use crate::syntax::tree::{File, Item as SyntaxItem, Kind as SyntaxKind};
+use crate::syntax::tree::{File, Item as SyntaxItem};
 use crate::syntax::types::names_interface;
 use crate::syntax::NAMELESS;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -1736,7 +1736,7 @@ fn discover_references(
             let known = said
                 .iter()
                 .map(|name| (name, written.get(name).map(|i| &i.path[..])));
-            if resolve_unsaid(&name, known, dir, home, file, ctx)? {
+            if resolve_unsaid(&name, span, known, dir, home, file, ctx)? {
                 continue;
             }
         }
@@ -1947,54 +1947,32 @@ fn load_found(found: &Found, ctx: &mut LoadCtx) -> Result<()> {
 
 /// Load the type `name`, which the file does not write, where what it does
 /// write (`said`, each with the module it is imported from) leads to one of
-/// its package or of a dependency: the item of a `Values` it reads.
+/// its package or of a dependency: the item of a `Values` it reads. The
+/// nearest is meant, and two as near are an ambiguity.
 fn resolve_unsaid<'a>(
     name: &str,
+    span: Span,
     said: impl Iterator<Item = (&'a String, Option<&'a str>)>,
     dir: &Path,
     home: &Home,
     file: u32,
     ctx: &mut LoadCtx,
 ) -> Result<bool> {
-    let is_bundled = |f: &Found| matches!(f, Found::Bundled(..));
-    if ctx.declarers(name)?.iter().all(is_bundled) {
+    let meant = ctx.nearest(name, said, dir, home)?;
+    if meant.len() > 1 {
+        let paths: Vec<String> = meant.into_keys().collect();
+        return Err(module_ambiguity(name, &paths, span));
+    }
+    let Some(found) = meant.into_values().next() else {
         return Ok(false);
+    };
+    let homes = found.iter().map(|f| ctx.home_of(f)).collect();
+    let imports = ctx.file_imports.entry(file).or_default();
+    imports.insert(name.to_string(), homes);
+    for f in &found {
+        load_found(f, ctx)?;
     }
-    let mut next = Vec::new();
-    for (name, module) in said {
-        next.extend(ctx.near(name, module, dir, home)?);
-    }
-    let mut seen = HashSet::new();
-    while let Some((path, from)) = next.pop() {
-        if !seen.insert((path.clone(), from.clone())) {
-            continue;
-        }
-        let Some(tree) = local_tree(&path) else {
-            continue;
-        };
-        let home = ctx.home_of(&Found::Local(path.clone()));
-        let dir = path.parent().unwrap_or(Path::new(""));
-        for reached in crate::syntax::leads_to(&tree, &from) {
-            let module = crate::syntax::module_of(&tree, &reached);
-            let mut found = ctx.near(&reached, module, dir, &home)?;
-            if !crate::syntax::declaring(&tree, &reached).is_empty() {
-                found.push((path.clone(), reached.clone()));
-            }
-            if reached != name || found.is_empty() {
-                next.extend(found);
-                continue;
-            }
-            let found: Vec<Found> = found.into_iter().map(|(p, _)| Found::Local(p)).collect();
-            let homes = found.iter().map(|f| ctx.home_of(f)).collect();
-            let imports = ctx.file_imports.entry(file).or_default();
-            imports.insert(name.to_string(), homes);
-            for f in &found {
-                load_found(f, ctx)?;
-            }
-            return Ok(true);
-        }
-    }
-    Ok(false)
+    Ok(true)
 }
 
 fn resolve_reference(
@@ -2010,14 +1988,7 @@ fn resolve_reference(
     // in another folder wins over the prelude's, as an import.
     let own_package_first = !found.is_empty()
         && found.iter().all(|f| matches!(f, Found::Bundled(..)))
-        && ctx.local_decl_matches(name).into_iter().any(|path| {
-            path.file_stem()
-                .is_some_and(|stem| stem == file_stem(name).as_str())
-                && local_found(path, name).is_some_and(|f| {
-                    matches!(f, Found::Local(_))
-                        && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
-                })
-        });
+        && ctx.shadows_prelude(name);
     if found.is_empty() || own_package_first {
         return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
     }
@@ -3368,32 +3339,30 @@ impl LoadCtx {
         });
         let types: Vec<_> = types.collect();
         // A name that is not imported is of a part, and of the folder that
-        // the type which holds it comes from.
-        let mut beside: Vec<_> = Vec::new();
-        for (at, body) in &types {
-            let path = self.import_path(home, at);
-            let of = file.imports.iter().filter(|import| import.path == path);
-            let names: Vec<&String> = of.flat_map(|i| &i.names).map(|(of, _)| of).collect();
-            if !names.is_empty() {
-                beside.push((path, names, body));
-            }
-        }
-        if import.is_none() && beside.len() > 1 {
-            beside.retain(|(path, names, _)| {
-                names.iter().any(|of| {
-                    let found = self.module_declarers(of, path, home).unwrap_or_default();
-                    found.iter().filter_map(tree_of).any(|tree| {
-                        let body = body_of(&crate::syntax::declaring(&tree, of));
-                        body.is_some_and(|body| match &body.kind {
-                            SyntaxKind::And(parts) => parts.iter().any(|p| p.head() == Some(name)),
-                            _ => false,
-                        })
-                    })
+        // the type which holds it comes from, or else the prelude's.
+        let of_prelude = { found.iter().zip(&trees) }
+            .filter(|(found, _)| matches!(found, Found::Bundled(..)))
+            .filter_map(|(_, tree)| tree.as_ref())
+            .any(|tree| body_of(&crate::syntax::declaring(tree, name)).is_some())
+            && !self.shadows_prelude(&core);
+        let mut beside: Vec<_> = { types.iter() }
+            .map(|(at, body)| (self.import_path(home, at), body))
+            .filter(|(path, _)| file.imports.iter().any(|import| import.path == *path))
+            .collect();
+        if import.is_none() && (of_prelude || beside.len() > 1) {
+            let said: Vec<_> = { file.imports.iter() }
+                .flat_map(|i| {
+                    i.names
+                        .iter()
+                        .map(|(n, _)| (crate::syntax::core_name(n), &i.path))
                 })
-            });
+                .collect();
+            let said = said.iter().map(|(name, path)| (name, Some(&path[..])));
+            let meant = self.nearest(&core, said, dir, home).unwrap_or_default();
+            beside.retain(|(path, _)| meant.contains_key(path));
         }
         let beside = match beside[..] {
-            [(.., body)] => Some(body),
+            [(_, body)] => Some(body),
             _ => None,
         };
         let sees = |home: &Home, file: &File| {
@@ -3416,7 +3385,7 @@ impl LoadCtx {
             }
             let Some(tree) = &trees[i] else { continue };
             let theirs = sees(&homes[i], tree);
-            if mine.is_some() && theirs.is_some() && mine != theirs {
+            if theirs.is_some() && mine != theirs && (of_prelude || mine.is_some()) {
                 continue;
             }
             let items = crate::syntax::declaring(tree, name);
@@ -3432,6 +3401,65 @@ impl LoadCtx {
             out.extend(prelude);
         }
         out
+    }
+
+    /// Whether a file of the package named after `name` declares it as a type,
+    /// which is then meant before the prelude's.
+    fn shadows_prelude(&mut self, name: &str) -> bool {
+        self.local_decl_matches(name).into_iter().any(|path| {
+            path.file_stem()
+                .is_some_and(|stem| stem == file_stem(name).as_str())
+                && local_found(path, name).is_some_and(|f| {
+                    matches!(f, Found::Local(_))
+                        && profile_of(&f, name).is_some_and(|p| !p.type_bodies.is_empty())
+                })
+        })
+    }
+
+    /// The declarations of `name` that the types `said` lead to in the fewest
+    /// steps, each `said` with the module it is imported from, by module.
+    fn nearest<'a>(
+        &mut self,
+        name: &str,
+        said: impl Iterator<Item = (&'a String, Option<&'a str>)>,
+        dir: &Path,
+        home: &Home,
+    ) -> Result<BTreeMap<String, Vec<Found>>> {
+        let mut next: Vec<(PathBuf, String)> = Vec::new();
+        for (name, module) in said {
+            next.extend(self.near(name, module, dir, home)?);
+        }
+        let mut meant: BTreeMap<String, Vec<Found>> = BTreeMap::new();
+        let mut seen = HashSet::new();
+        while !next.is_empty() && meant.is_empty() {
+            for (path, from) in std::mem::take(&mut next) {
+                if !seen.insert((path.clone(), from.clone())) {
+                    continue;
+                }
+                let Some(tree) = local_tree(&path) else {
+                    continue;
+                };
+                let at = self.home_of(&Found::Local(path.clone()));
+                let dir = path.parent().unwrap_or(Path::new(""));
+                for reached in crate::syntax::leads_to(&tree, &from) {
+                    let module = crate::syntax::module_of(&tree, &reached);
+                    let mut found = self.near(&reached, module, dir, &at)?;
+                    if !crate::syntax::declaring(&tree, &reached).is_empty() {
+                        found.push((path.clone(), reached.clone()));
+                    }
+                    if reached != name {
+                        next.extend(found);
+                        continue;
+                    }
+                    for (path, _) in found {
+                        let found = Found::Local(path);
+                        let module = self.import_path(home, &self.home_of(&found));
+                        meant.entry(module).or_default().push(found);
+                    }
+                }
+            }
+        }
+        Ok(meant)
     }
 
     /// The declarations of a file with the bodies its laws ask for, if they

@@ -1052,13 +1052,13 @@ impl Elaborator<'_> {
         if let (Kind::Text(pieces), true) = (&b.kind, equality) {
             if is_raw(pieces) {
                 let text = raw(pieces);
-                let known = st.texts.iter().find(|(of, _)| of == a);
-                let it = match known {
-                    Some((_, Is::One(is))) => told(*is == text),
-                    Some((_, Is::NoneOf(not))) if not.contains(&text) => Told::No,
-                    _ => Told::Ask(Box::new(Question::Text(a.clone()))),
-                };
-                return Ok(flip(it));
+                let mut known = st.texts.iter().filter(|(of, _)| of == a);
+                let it = known.find_map(|(_, is)| match is {
+                    Is::One(is) => Some(told(*is == text)),
+                    Is::NoneOf(not) => not.contains(&text).then_some(Told::No),
+                });
+                let ask = || Told::Ask(Box::new(Question::Text(a.clone())));
+                return Ok(flip(it.unwrap_or_else(ask)));
             }
         }
         if a == b {

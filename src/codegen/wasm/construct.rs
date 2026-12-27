@@ -1256,15 +1256,19 @@ impl<'m> WasmGen<'m> {
                 None => self.infer_ctor_arg_type_name(e),
             })
             .collect();
-        // A repetition (`Int^2 => Gt`) binds positionally: written order
-        // is its meaning.
-        if (1..input_types.len()).any(|i| input_types[..i].contains(&input_types[i])) {
-            return None;
-        }
-        let order = self
+        let mut order = self
             .assign_inputs(input_types, &value_names, Fit::Exact)
             .or_else(|| self.assign_inputs(input_types, &value_names, Fit::Widens))
             .or_else(|| self.assign_inputs(input_types, &value_names, Fit::Base))?;
+        // The values of a repetition (`Int^2 => Gt`) keep their written
+        // order: it is its meaning.
+        for i in 1..order.len() {
+            for j in (0..i).filter(|&j| input_types[j] == input_types[i]) {
+                if order[j] > order[i] {
+                    order.swap(j, i);
+                }
+            }
+        }
         if order.iter().enumerate().all(|(i, &vi)| i == vi) {
             return None;
         }
