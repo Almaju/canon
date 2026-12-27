@@ -1,0 +1,27 @@
+Item from canonc
+
+Direct = Parts
+Parts = List(Text)
+
+Parts & Registry & Sought -> Reached
+  Reached = Folded(
+    Sought
+    & Reached = Parts
+    & (Reached & Text -> Reached
+        Reached = Reached when Contains(Contained = Text & Reached) = True
+        Reached = Reached(Parts = (Reached then Text) & Registry & Sought = Direct(Registry & Title = Text))
+          when Contains(Contained = Text & Reached) = False
+      )
+  )
+
+Reached = Parts
+
+Registry & Title -> Direct
+  Direct = Direct(List(Within(Header(Item & Place = "")) & (Site -> Text = Title(Type(Site)))))
+    when Value(Key = Title & Map = Declarations(Registry)) = Item
+  Direct = List(Text)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+
+Registry & Title -> Parts
+  Parts = Reached(Parts = List(Text)() & Registry & Sought = Direct(Registry & Title))
+
+Sought = List(Text)

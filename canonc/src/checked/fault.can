@@ -1,0 +1,4 @@
+Fault = Message & Place
+Faults = List(Fault)
+Message = Text
+Place = Text

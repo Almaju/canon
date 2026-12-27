@@ -2,6 +2,7 @@
 
 use crate::ast::*;
 use crate::error::{Span, SOURCE};
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// `module`, that `file` declares, with each of its pieces told apart from
@@ -44,7 +45,8 @@ pub fn bare_body(body: &[Expr]) -> Vec<Expr> {
 
 /// Gives the pieces of `found`, the bodies that the laws of `given` ask
 /// for, the places they come from. What has no place of its own is where
-/// the declaration before it is, or the first one.
+/// the declaration before it is, or the first one; a part is still the one
+/// that the file of its type says.
 pub fn placed(found: &mut [Item], given: &[Item]) {
     let places = given.iter().map(|item| {
         let mut spans = Vec::new();
@@ -53,6 +55,12 @@ pub fn placed(found: &mut [Item], given: &[Item]) {
     });
     let mut places: Vec<_> = places.collect();
     let mut last = given[0].span();
+    let mut parts = HashMap::new();
+    for item in given {
+        each_part(&mut item.clone(), &mut |part| {
+            parts.insert(part.name.clone(), part.span.file);
+        });
+    }
     for item in found {
         let this = key(item);
         let at = places.iter().position(|(key, _)| *key == this);
@@ -64,6 +72,22 @@ pub fn placed(found: &mut [Item], given: &[Item]) {
         }
         let mut spans = spans.into_iter();
         each_item(item, &mut |span| *span = spans.next().unwrap_or(last));
+        each_part(item, &mut |part| {
+            part.span.file = *parts.get(&part.name).unwrap_or(&part.span.file);
+        });
+    }
+}
+
+/// Every part that `item` reads.
+fn each_part(item: &mut Item, see: &mut dyn FnMut(&mut Ident)) {
+    fn each(e: &mut Expr, see: &mut dyn FnMut(&mut Ident)) {
+        if let Expr::FieldAccess { field, .. } = e {
+            see(field);
+        }
+        within(e).into_iter().for_each(|e| each(e, see));
+    }
+    if let Item::Function(f) = item {
+        f.body.exprs.iter_mut().for_each(|e| each(e, see));
     }
 }
 

@@ -1,0 +1,64 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+Arrow & Letters -> Definition
+  Definition = "({Definition(Letters & Mark = " * " & Types = Inputs(Arrow))}) -> {
+    Numbered(Letters & Type = Type(Arrow))
+  }"
+
+Definition = Text
+
+Headers & Registry -> Twins
+  Twins = Folded(
+    Headers
+    & Twins = List(Fault)()
+    & (Header & Twins -> Twins
+        Twins
+          = Twins then Fault(Message = "`{Title(Item(Header))}` is declared twice" & Place(Header))
+          when IsTwin(Item(Header) & Registry) = True
+        Twins = Twins when IsTwin(Item(Header) & Registry) = False
+      )
+  )
+
+IsTwin = Bool
+
+Item & Registry -> IsTwin
+  IsTwin
+    = (Definition(Registry & Title(Item)) != ""
+         & Definition(Registry & Title(Item)) != Definition(Item))
+    when Item = (Signature | Typedef) & Native(Title(Item)) = Nothing
+  IsTwin = False when Item = Arrow
+  IsTwin = True when Item = (Signature | Typedef) & Native(Title(Item)) = Int
+
+Item -> Definition
+  Definition = "{Length(Letters(Item))} {Definition(Arrow(Signature) & Letters(Item))}"
+    when Item = Signature
+  Definition = "{Length(Letters(Item))} {Definition(Letters(Item) & Mark = " * " & Types = Factors)}"
+    when Item = Typedef & Shape(Typedef) = Factors
+  Definition = "{Length(Letters(Item))} {Definition(Letters(Item) & Mark = " + " & Types = Variants)}"
+    when Item = Typedef & Shape(Typedef) = Variants
+  Definition = Definition(Arrow & Letters(Item)) when Item = Arrow
+
+Letters & Mark & Types -> Definition
+  Definition = Linked(Mark & Texts = List(Types & (Type -> Text = Numbered(Letters & Type))))
+
+Letters & Title -> Rank
+  Rank = 0 when First(Letters) = Nothing
+  Rank = Length(Letters) when First(Letters) = Text & Text = Title
+  Rank = Rank(Letters = Skipped(Letters & 1) & Title) when First(Letters) = Text & Text != Title
+
+Letters & Type -> Numbered
+  Numbered = "{Rank(Letters & Title(Type))}<{Definition(Letters & Mark = ", " & Types = Types(Type))}>^{
+    Exponent(Type)
+  }"
+    when Rank(Letters & Title(Type)) != 0
+  Numbered = "{Title(Type)}<{Definition(Letters & Mark = ", " & Types = Types(Type))}>^{Exponent(Type)}"
+    when Rank(Letters & Title(Type)) = 0
+
+Numbered = Text
+Rank = Int
+
+Registry & Title -> Definition
+  Definition = "" when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  Definition = Definition(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item
+
+Twins = Faults

@@ -1,0 +1,24 @@
+Claim = Text
+Echoed = Echoes & Seen
+
+Echoed & Mention -> Hearing
+  Hearing = Echoed(Echoes = (Echoes(Echoed) then Fault(Mention)) & Seen(Echoed))
+    when Contains(Key = Claim(Mention) & Map = Seen(Echoed)) = True
+  Hearing = Echoed(Echoes(Echoed) & Seen = Inserted(Key = Claim(Mention) & Map = Seen(Echoed) & Value = True))
+    when Contains(Key = Claim(Mention) & Map = Seen(Echoed)) = False
+
+Echoes = Faults
+Hearing = Echoed
+Mention = Claim & Fault
+Mentions = List(Mention)
+
+Mentions -> Echoes
+  Echoes = Echoes(
+    Folded(
+      Mentions
+      & Echoed = Echoed(Echoes = List(Fault)() & Seen = Map(Text & Bool)())
+      & (Echoed & Mention -> Echoed = Hearing(Echoed & Mention))
+    )
+  )
+
+Seen = Map(Text & Bool)

@@ -1,0 +1,34 @@
+Items from canonc
+
+Capabilities = List(Text)
+Every = Items
+
+Header & Registry -> Faults
+  Faults
+    = Circles(Header & Registry)
+        then Echoes(Mentions = Listings(Header))
+        then Heaps(Header)
+        then Intruders(Header & Registry)
+        then Kept(Header & Registry)
+        then Riddles(Header & Registry)
+        then Strangers(Header & Registry)
+
+Headers & Registry -> Faults
+  Faults = Folded(
+    Headers
+    & Faults = Echoes(Mentions = Passages(Headers))
+    & (Faults & Header -> Faults = Faults then Faults(Header & Registry))
+  )
+
+Imported = Items
+Own = Items
+Program = Capabilities & Imported & Own
+
+Program -> Every
+  Every = Imported(Program) then Own(Program)
+
+Program -> Faults
+  Faults = Faults(Headers = Headers(Program) & Registry = Registry(Program))
+    when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) = 0
+  Faults = Twins(Headers = Headers(Program) & Registry = Registry(Program))
+    when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) != 0

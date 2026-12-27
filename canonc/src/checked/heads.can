@@ -1,0 +1,53 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Types & Variants from canonc
+
+Answer = Type
+
+Arrow & Place -> Heads
+  Heads = Sites(Place & Types = Inputs(Arrow)) then Site(Place = "{Place}.0" & Type = Answer(Arrow))
+
+Arrow -> Answer
+  Answer = Type when Title(Type(Arrow)) = "Future" & First(Types(Type(Arrow))) = Type
+  Answer = Type(Arrow) when Title(Type(Arrow)) != "Future" | First(Types(Type(Arrow))) = Nothing
+
+Header = Item & Place
+
+Header -> Heads
+  Heads = Heads(Arrow & Place(Header)) when Item(Header) = Arrow
+  Heads = Heads(Arrow(Signature) & Place(Header)) when Item(Header) = Signature
+  Heads = Sites(Place(Header) & Types = Factors)
+    when Item(Header) = Typedef & Shape(Typedef) = Factors
+  Heads = Sites(Place(Header) & Types = Variants)
+    when Item(Header) = Typedef & Shape(Typedef) = Variants
+
+Header -> Within
+  Within = Within(Sites = Heads(Header))
+
+Headers = List(Header)
+Heads = Sites
+Nested = Sites
+
+Place & Types -> Sites
+  Sites = Folded(
+    Types
+    & Sites = List(Site)()
+    & (Sites & Type -> Sites = Sites then Site(Place = "{Place}.{Length(Sites) + 1}" & Type))
+  )
+
+Program -> Headers
+  Headers = Folded(
+    Every(Program)
+    & Headers = List(Header)()
+    & (Headers & Item -> Headers = Headers then Header(Item & Place = "{Length(Headers) + 1}"))
+  )
+
+Site = Place & Type
+
+Site -> Nested
+  Nested = Site then Within(Sites = Sites(Place(Site) & Types = Types(Type(Site))))
+
+Sites = List(Site)
+
+Sites -> Within
+  Within = Folded(Sites & Within = List(Site)() & (Site & Within -> Within = Within then Nested(Site)))
+
+Within = Sites
