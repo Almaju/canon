@@ -22,6 +22,17 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/denials.can: Block & Spot & Voyage -> Ensuing",
     "canonc/src/checked/denials.can: Exits & Receiving & Registry & Type -> Staying",
     "canonc/src/checked/denials.can: Steps & Voyage -> Upcoming",
+    // Setting a value aside is a move that several moves are made of.
+    "canonc/src/decision/moved.can: Binder & Casts & Glossary & Moved -> Unhidden",
+    "canonc/src/decision/moved.can: Binder & Glossary & Moved & Reading -> Parted",
+    // A WIT file is read one lexeme, one name and one file at a time.
+    "canonc/src/interfaces/lexemes.can: Cursor & Lexemes & Text -> Gleaned",
+    "canonc/src/interfaces/lore.can: Cursor & Lexemes & Nicknames & Package -> Nicknamed",
+    "canonc/src/interfaces/lore.can: Cursor & Lexemes & Nicknames & Package -> Nicknaming",
+    "canonc/src/interfaces/lore.can: Lore & Package & Text -> Shelved",
+    "canonc/src/interfaces/lore.can: Lore & Package & Texts -> Library",
+    "canonc/src/interfaces/lore.can: Lore & Texts -> Library",
+    "canonc/src/interfaces/shape.can: Shape -> Weighed",
     // What a program declares and says is read one declaration at a time.
     "canonc/src/checked/choices.can: Choice & Choices & Title -> Chosen",
     "canonc/src/checked/choices.can: Choice & Choices -> Supplied",
