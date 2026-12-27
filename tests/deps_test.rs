@@ -243,6 +243,14 @@ fn a_name_unsaid_is_the_packages_own() {
     assert_eq!(out.stdout, "a\n", "{}", out.stderr);
 }
 
+// The program's own `Thread` is only a name for a text, and a dependency has a
+// passage to a `Thread` of its own.
+#[test]
+fn a_name_is_not_given_by_a_dependency_s_passage() {
+    let out = run_canon_subcommand("run", &entry("ok_name_of_its_own"), &[]);
+    assert_eq!(out.stdout, "<a>\n", "{}", out.stderr);
+}
+
 // Both the package and the program say how their own name reads as Html.
 #[test]
 fn a_passage_from_two_modules_is_kept_once() {

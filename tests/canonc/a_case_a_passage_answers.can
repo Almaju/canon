@@ -1,0 +1,46 @@
+Coin = Side & Weight
+Gone = Text
+Held = Thing
+
+Int -> Coin | Text
+  Coin = Coin(Side = Int & Weight = "w{Int}") when Int < 9
+  Text = "no" when Int >= 9
+
+Int -> Held | Text
+  Held = Coin(Int) when Int != 7
+  Held = Gone("g") when Int = 7
+
+Int -> Seen | Text
+  Seen = "{Weight(Coin(Int))}"
+
+Int -> Shown
+  Shown = "err {Text}" when Coin(Int) = Text
+  Shown = "{Weight(Coin)}" when Coin(Int) = Coin
+
+Int -> Told
+  Told = "{Seen} {Told(Thing = Held)}" when Held(Int) = Held & Seen(Int) = Seen
+  Told = "{Text}" when Held(Int) = Held & Seen(Int) = Text
+  Told = "{Text}" when Held(Int) = Text
+
+Kept = Coin | Stone
+
+Kept -> Told
+  Told = "coin {Side(Coin)} {Weight(Coin)}" when Kept = Coin
+  Told = "stone {Stone}" when Kept = Stone
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then "{Shown(1)} {Shown(9)} {Told(2)} {Told(7)} {Told(9)} {Told(Kept = Stone(3))}"
+
+Seen = Text
+Shown = Text
+Side = Int
+Stone = Int
+Thing = Gone | Kept
+
+Thing -> Told
+  Told = "gone" when Thing = Gone
+  Told = Told(Kept) when Thing = Kept
+
+Told = Text
+Weight = Text

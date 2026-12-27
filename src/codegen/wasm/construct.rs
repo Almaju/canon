@@ -167,16 +167,7 @@ impl<'m> WasmGen<'m> {
             "None" => self.build_option_none(f),
             "Some" => {
                 let payload_ty = match args.first() {
-                    Some(payload) => {
-                        let ty = self.compile_expr(payload, scope, f);
-                        match payload {
-                            Expr::Constructor { name, .. }
-                            | Expr::MethodCall { method: name, .. } => {
-                                self.out_of_its_union(ty, &name.name, f)
-                            }
-                            _ => ty,
-                        }
-                    }
+                    Some(payload) => self.compile_payload(payload, scope, f),
                     None => Ty::Unit,
                 };
                 self.build_option_some(payload_ty, scope, f)
@@ -184,7 +175,7 @@ impl<'m> WasmGen<'m> {
             // Result built-ins
             "Ok" => {
                 let payload_ty = if !args.is_empty() {
-                    self.compile_expr(&args[0], scope, f)
+                    self.compile_payload(&args[0], scope, f)
                 } else {
                     Ty::Unit
                 };
@@ -349,6 +340,10 @@ impl<'m> WasmGen<'m> {
                             let repr = self.resolve_repr(name);
                             if !args.is_empty() {
                                 let arg_ty = self.compile_expr(&args[0], scope, f);
+                                let tagged = self.as_case_of(name, &arg_ty, &args[0], scope, f);
+                                if tagged.is_some() {
+                                    return Ty::NamedPtr(name.to_string());
+                                }
                                 self.unwrap_named(&arg_ty, &args[0], name, scope, f);
                                 match &repr {
                                     Ty::NamedStr(_) => {
@@ -699,6 +694,17 @@ impl<'m> WasmGen<'m> {
         }
     }
 
+    /// What `Some` and `Ok` hold: a case just built, out of its union.
+    fn compile_payload(&mut self, payload: &Expr, scope: &LocalScope, f: &mut Function) -> Ty {
+        let ty = self.compile_expr(payload, scope, f);
+        match payload {
+            Expr::Constructor { name, .. } | Expr::MethodCall { method: name, .. } => {
+                self.out_of_its_union(ty, &name.name, f)
+            }
+            _ => ty,
+        }
+    }
+
     pub(super) fn build_result_ok(
         &mut self,
         payload_ty: Ty,
@@ -796,6 +802,32 @@ impl<'m> WasmGen<'m> {
             Some(union) => self.tag_product(union, self.variant_tag[name], scope, f),
             None => Ty::NamedPtr(name.to_string()),
         }
+    }
+
+    /// The value of type `ty` on the stack, tagged as the case of the union
+    /// `name` it is where nothing has yet: the product a passage answers, or
+    /// an `Option` under the name of a case (`Title = Nothing | Text`).
+    pub(super) fn as_case_of(
+        &self,
+        name: &str,
+        ty: &Ty,
+        value: &Expr,
+        scope: &LocalScope,
+        f: &mut Function,
+    ) -> Option<Ty> {
+        let union = resolve_alias_terminal_name(name, &self.type_defs);
+        let cases = self.union_variants.get(&union)?;
+        let (Ty::NamedPtr(held) | Ty::NamedPtrOf(held, ..)) = ty else {
+            return None;
+        };
+        let tagged = resolve_alias_terminal_name(held, &self.type_defs) == union;
+        if tagged || cases.iter().any(|case| case == "Some") {
+            return None;
+        }
+        let written = syntactic_type_name(value).map(str::to_string);
+        let tag = { written.into_iter().chain(self.collect_alias_chain(held)) }
+            .find_map(|name| cases.iter().position(|case| *case == name))?;
+        Some(self.tag_product(&union, tag as u32, scope, f))
     }
 
     /// The struct of `union_name` around the product on the stack.
@@ -961,6 +993,8 @@ impl<'m> WasmGen<'m> {
                 // Direct single arg (non-layout case)
                 let arg = args[0].clone();
                 let ty = self.compile_expr(&arg, scope, f);
+                let tagged = self.as_case_of(variant_name, &ty, &arg, scope, f);
+                let ty = tagged.unwrap_or(ty);
                 match &ty {
                     Ty::I32 | Ty::Ptr | Ty::NamedPtr(_) => {
                         f.instruction(&Instruction::LocalSet(scope.tmp_i32()));

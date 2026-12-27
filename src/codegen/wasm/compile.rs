@@ -2245,6 +2245,9 @@ impl<'m> WasmGen<'m> {
                         return Ty::NamedPtr(method.to_string());
                     }
                 }
+                if let Some(tagged) = self.as_case_of(method, &recv_ty, receiver, scope, f) {
+                    return tagged;
+                }
             }
         }
 
