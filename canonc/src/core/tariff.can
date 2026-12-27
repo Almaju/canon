@@ -1,0 +1,84 @@
+Condition & Decimal & Declared & Example & Inner & Item & Items & Law & Laws & Left & Measurand & Measure & Named & Node & Nodes & Passage & Revised & Right & Rule & Swap & Swapped & Swaps & Yardstick from written
+Nested from decision
+
+Item & Tariff -> Priced
+  Priced = Declared(
+    Condition = Revised(Condition(Declared) & Swaps = Rates)
+    & Named(Declared)
+    & Node(Declared)
+    & Parameters(Declared)
+    & Yardsticks(Declared)
+  )
+    when Item = Declared
+  Priced = Example(
+    Left = Swapped(Node = Left(Example) & Swaps = Rates)
+    & Right = Swapped(Node = Right(Example) & Swaps = Rates)
+  )
+    when Item = Example
+  Priced = Passage(
+    Answers(Passage)
+    & Bounds(Passage)
+    & Inputs(Passage)
+    & Laws = List(Laws(Passage) & (Law -> Law = Rule(Law & Swaps = Rates)))
+    & World(Passage)
+  )
+    when Item = Passage
+  Rates = Rates(Nodes = Phrasing(Item) & Tariff)
+
+Item -> Phrasing
+  Phrasing = Inner(Node = Passage) when Item = Passage
+  Phrasing = Left(Example) then Right(Example) when Item = Example
+  Phrasing = List() when Item = Declared & Condition(Declared) = Nothing
+  Phrasing = List(Node) when Item = Declared & Condition(Declared) = Node
+
+Items & Tariff -> Tolled
+  Tolled = List(Items & (Item -> Item = Priced(Item & Tariff)))
+
+Items -> Tariff
+  Tariff = Folded(
+    Items
+    & Tariff = Map(Text & Measure)()
+    & (Item & Tariff -> Tariff
+        Tariff = Folded(
+          Yardsticks(Declared)
+          & Tariff
+          & (Tariff & Yardstick -> Tariff
+              Tariff = Inserted(
+                Key = Text(Unit(Yardstick))
+                & Map = Tariff
+                & Value = Toll(Named(Declared) & Yardstick)
+              )
+                when Contains(Key = Text(Unit(Yardstick)) & Tariff) = False
+              Tariff = Tariff when Contains(Key = Text(Unit(Yardstick)) & Tariff) = True
+            )
+        )
+          when Item = Declared
+        Tariff = Tariff when Item = (Example | Passage)
+      )
+  )
+
+Measure & Toll -> Paid
+  Paid = Node(Measure(Decimal(Measure) & Holds(Toll) & Measurand(Toll) & Unit(Toll)))
+
+Named & Yardstick -> Toll
+  Toll = Measure(Decimal = "1" & Holds(Yardstick) & Measurand = Named & Unit(Yardstick))
+
+Nodes & Tariff -> Rates
+  Rates = Folded(
+    Nested(Nodes)
+    & Rates = List(Swap)()
+    & (Node & Rates -> Rates
+        Rates = Rates then Swap(Left = Node & Right = Paid(Measure & Toll = Value))
+          when Node = Measure & Value(Key = Text(Unit(Measure)) & Tariff) = Value
+        Rates = Rates when Node = (Node without Measure)
+        Rates = Rates when Node = Measure & Value(Key = Text(Unit(Measure)) & Tariff) = Nothing
+      )
+  )
+
+Paid = Node
+Phrasing = List(Node)
+Priced = Item
+Rates = List(Swap)
+Tariff = Map(Text & Measure)
+Toll = Measure
+Tolled = Items

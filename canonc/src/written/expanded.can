@@ -1,3 +1,5 @@
+Accepting = List(Node)
+
 Asked & Registry -> IsKey
   IsKey
     = (Length(Nodes(Asked)) = 1
@@ -38,6 +40,7 @@ Declared & Registry -> Restated
         List(Together & (Node -> Node = Replaced(Node & Swaps = Swaps(Registry & Together))))
       )
     & Parameters(Declared)
+    & Yardsticks(Declared)
   )
     when Node(Declared) = Together
   Restated = Declared(
@@ -45,6 +48,7 @@ Declared & Registry -> Restated
     & Named(Declared)
     & Node = Asked(Nodes = List(Right(Table)) & Word = "List")
     & Parameters(Declared)
+    & Yardsticks(Declared)
   )
     when Node(Declared) = Table & IsRows(Registry & Table) = True
 
@@ -63,6 +67,11 @@ IsKind = Bool
 IsKnown = Bool
 IsRows = Bool
 IsSorting = Bool
+IsWritten = Bool
+
+Item & Items -> IsWritten
+  IsWritten = Contains(Contained = Rubric(Passage) & Rubrics(Items)) when Item = Passage
+  IsWritten = False when Item = (Declared | Example)
 
 Item & Registry -> Implied
   Implied = "" when Item = Example
@@ -72,6 +81,16 @@ Item & Registry -> Implied
 Item & Registry -> Restated
   Restated = Item when Item = (Example | Passage)
   Restated = Restated(Declared & Registry) when Item = Declared
+
+Items -> Rubrics
+  Rubrics = Folded(
+    Items
+    & Rubrics = List(Rubric)()
+    & (Item & Rubrics -> Rubrics
+        Rubrics = Rubrics then Rubric(Passage) when Item = Passage
+        Rubrics = Rubrics when Item = (Declared | Example)
+      )
+  )
 
 Key = Text
 
@@ -113,13 +132,26 @@ Kind & Named & Registry -> IsKind
 
 Listing -> Expanded | Unread
   Expanded = Expanded(
-    Items = List(Items(Listing) & (Item -> Item = Restated(Item & Registry)))
-    & Made = Items(
-        Parsed(
-          Source = Folded(Items(Listing) & "" & (Item & Text -> Text = "{Text}{Implied(Item & Registry)}"))
-        )
-      )
+    Items = Metrical
+    & Made = (Items(
+           Parsed(
+             Source = Folded(
+               Items(Listing)
+               & ""
+               & (Item & Text -> Text = "{Text}{Implied(Item & Registry)}")
+             )
+           )
+         )
+         then Filtered(
+                Items(
+                  Parsed(
+                    Source = Folded(Metrical & "" & (Item & Text -> Text = "{Text}{Displayed(Item)}"))
+                  )
+                )
+                & Test = (Item -> Bool = IsWritten(Item & Items(Listing)) = False)
+              ))
   )
+  Metrical = List(Items(Listing) & (Item -> Item = Gauged(Item = Restated(Item & Registry))))
   Registry = Registry(Listing)
 
 Listing -> Registry
@@ -134,6 +166,7 @@ Listing -> Registry
   )
 
 Made = List(Item)
+Metrical = Items
 
 Named & Node & Passage -> SortLine
   Asking = "{Leading(Nodes = Answers(Passage))}({Leading(Nodes = Inputs(Passage))})"
@@ -171,6 +204,8 @@ Node -> Heads
   Heads = List() when Node = (Node without Together)
   Heads = List(Together & (Node -> Text = Head(Node))) when Node = Together
 
+Outgoing = List(Node)
+
 Passage & Registry -> Implied
   Implied = "" when IsSorting(Passage & Registry) = False
   Implied = Folded(
@@ -193,6 +228,9 @@ Passage & Registry -> IsSorting
            ) = 0
          & Length(Filtered(Laws(Passage) & Test = (Law -> Bool = Purport(Law) != Word(Kind)))) = 0)
   Kind = Leading(Nodes = Inputs(Passage))
+
+Passage -> Rubric
+  Rubric = Rubric(Accepting = Inputs(Passage) & Outgoing = Taken(Answers(Passage) & 1))
 
 Registry = List(Declared)
 
@@ -223,6 +261,8 @@ Replaced = Node
 Rest = Text
 Restated = Item
 RowsText = Text
+Rubric = Accepting & Outgoing
+Rubrics = List(Rubric)
 Snake = Text
 SortLine = Text
 SortText = Text

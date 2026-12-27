@@ -2,7 +2,6 @@
 //! right than the law it follows continues it.
 
 use super::tree::*;
-use super::units;
 use crate::error::{CanonError, Result, Span};
 
 /// Past this many groups inside one another, reading stops with an error
@@ -333,6 +332,7 @@ impl<'a> Parser<'a> {
             params,
             body,
             cond,
+            units: vec![],
             span: self.since(from),
         }));
         self.ends()
@@ -676,12 +676,7 @@ impl<'a> Parser<'a> {
     }
 
     fn number(&mut self, digits: &str, from: Span) -> Result<Node> {
-        let after = self.rest().strip_prefix(' ').unwrap_or("");
-        let word = |u: &&str| {
-            let next = after.strip_prefix(*u).map(|r| r.chars().next());
-            next.is_some_and(|c| !c.is_some_and(char::is_alphanumeric))
-        };
-        if let Some(unit) = units::words().find(word) {
+        if let Some(unit) = self.unit() {
             self.at += 1 + unit.len();
             let kind = Kind::Measure(digits.to_string(), unit.to_string());
             return Ok(Node::new(kind, self.since(from)));
@@ -695,6 +690,17 @@ impl<'a> Parser<'a> {
             Some(kind) => Ok(Node::new(kind, span)),
             None => self.error(format!("`{digits}` does not fit a number"), span),
         }
+    }
+
+    /// The unit after a number: `kg` or `€`, one space away.
+    fn unit(&self) -> Option<&'a str> {
+        let after = self.rest().strip_prefix(' ')?;
+        let is_sign = |c: char| matches!(c, '$' | '%') || !c.is_ascii();
+        let is_part = |c: char| c.is_ascii_alphanumeric() || is_sign(c);
+        let end = after.find(|c| !is_part(c)).unwrap_or(after.len());
+        let unit = &after[..end];
+        let is_one = unit.starts_with(|c: char| c.is_ascii_lowercase() || is_sign(c));
+        (is_one && !WORDS.contains(&unit)).then_some(unit)
     }
 
     /// What stands between parentheses.

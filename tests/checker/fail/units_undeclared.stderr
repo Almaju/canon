@@ -1,0 +1,1 @@
+error[tests/checker/fail/units_undeclared.can:2:34]: no type counts in `£`: one says what it holds, `1 £ = 100`

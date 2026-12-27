@@ -100,13 +100,6 @@ fn canonc_makes_the_same_program() {
             .any(|told| name.starts_with(told))
     });
     files.extend(refused);
-    // The library says what a unit is of, which no other file may.
-    let units = ["json-units.can", "json.can", "units.can"];
-    files.retain(|path| {
-        !units
-            .iter()
-            .any(|name| path.ends_with(format!("canon/src/{name}")))
-    });
     let trees: Vec<_> = beside
         .iter()
         .map(|path| {

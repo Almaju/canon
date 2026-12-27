@@ -1,4 +1,4 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Declared & Emptied & Fault & Flat & Given & Hole & Item & Items & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Piece & Quoted & Segments & Sequence & Table & Together & Whole & Word & Words from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Declared & Emptied & Fault & Flat & Given & Hole & Item & Items & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Piece & Quoted & Segments & Sequence & Table & Together & Whole & Word & Words & Yardsticks from written
 Glossary & Head & Title from kinds
 IsType & Key & Row from tables
 
@@ -65,6 +65,7 @@ Key & Row & Trip -> Declaring | Fault
                       & Named = "{Key}0{Row}"
                       & Node = Word(Key)
                       & Parameters = List()
+                      & Yardsticks = List()
                     )
                   ))
         & Steps(Trip)

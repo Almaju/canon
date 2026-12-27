@@ -4,60 +4,18 @@
 use super::core::{self, pipe};
 use super::elaborate::{spelled, wrong, Elaborator};
 use super::printer;
+use super::tables::{all, written as written_out};
 use super::tree::*;
 use super::types::*;
 use crate::ast::Expr;
 use crate::error::{Result, Span};
 
-/// Each unit, its type, and how many of what the type counts it holds:
-/// cents, grams, nanoseconds, hundredths of a percent.
-const UNITS: [(&str, &str, i64); 5] = [
-    ("$", "Dollars", 100),
-    ("%", "Share", 100),
-    ("kg", "Mass", 1_000),
-    ("min", "Duration", 60_000_000_000),
-    ("s", "Duration", 1_000_000_000),
-];
-
-pub fn words() -> impl Iterator<Item = &'static str> {
-    UNITS.iter().map(|(unit, ..)| *unit)
-}
-
-/// The type of what is measured in `unit`.
-pub fn measured(unit: &str) -> Ty {
-    let known = UNITS.iter().find(|(word, ..)| *word == unit);
-    known.map_or(Ty::Unknown, |(_, of, _)| named(of))
-}
-
-/// What a `measure` is counted in, as the source says it.
-fn unit(measure: &str) -> &'static str {
-    let unit = UNITS.iter().rfind(|(_, of, _)| *of == measure);
-    unit.map_or("", |(unit, ..)| unit)
-}
-
-/// The whole number that `node` says, in what its type counts.
-pub fn counted(node: &Node) -> Option<i64> {
-    let Kind::Measure(digits, unit) = &node.kind else {
-        return match node.kind {
-            Kind::Int(n) => Some(n),
-            _ => None,
-        };
-    };
-    let (_, _, holds) = UNITS.iter().find(|(word, ..)| word == unit)?;
-    let (whole, part) = digits.split_once('.').unwrap_or((digits, ""));
-    let scale = 10i64.checked_pow(part.len() as u32)?;
-    let all: i64 = format!("{whole}{part}").parse().ok()?;
-    let all = all.checked_mul(*holds)?;
-    (all % scale == 0).then_some(all / scale)
-}
-
-/// `n`, a count of what `like` is measured in, as the source writes it.
-pub fn written(n: i64, like: &Node) -> String {
-    let Kind::Measure(_, unit) = &like.kind else {
+/// `n`, a count of what is measured in `unit`, as the source writes it.
+pub fn written(n: i64, unit: Option<&Scale>) -> String {
+    let Some((unit, holds)) = unit else {
         return n.to_string();
     };
-    let holds = { UNITS.iter() }.find(|(word, ..)| word == unit);
-    let holds = holds.map_or(1, |(.., holds)| *holds).unsigned_abs();
+    let holds = holds.unsigned_abs();
     let (sign, n) = (if n < 0 { "-" } else { "" }, n.unsigned_abs());
     let (whole, mut left) = (n / holds, n % holds);
     let mut part = String::new();
@@ -69,29 +27,153 @@ pub fn written(n: i64, like: &Node) -> String {
     format!("{sign}{whole}{point}{part} {unit}")
 }
 
+/// `digits` of a unit that holds `holds` of what is counted, if whole.
+fn count(digits: &str, holds: i64) -> Option<i64> {
+    let (whole, part) = digits.split_once('.').unwrap_or((digits, ""));
+    let scale = 10i64.checked_pow(part.len() as u32)?;
+    let all: i64 = format!("{whole}{part}").parse().ok()?;
+    let all = all.checked_mul(holds)?;
+    (all % scale == 0).then_some(all / scale)
+}
+
+/// Takes the units that the types of `file` declare out of their
+/// conditions: `1 € = 100`, how many of what it counts one holds.
+pub fn declare(file: &mut File) {
+    let mut made = vec![];
+    for item in &mut file.items {
+        let Item::Type(t) = item else { continue };
+        let mut facts = match t.cond.take() {
+            None => continue,
+            Some(cond) => match cond.kind {
+                Kind::And(facts) => facts,
+                kind => vec![Node::new(kind, cond.span)],
+            },
+        };
+        // One may hold another: `1 min = 60 s & 1 s = 1000000000`.
+        while let Some((at, unit)) = { facts.iter().enumerate() }
+            .find_map(|(at, fact)| Some((at, declared(fact, &t.units)?)))
+        {
+            facts.remove(at);
+            t.units.push(unit);
+        }
+        t.cond = all(facts);
+        made.extend(shown(t));
+    }
+    let gives = |item: &Item| match item {
+        Item::Passage(p) => Some((p.inputs.clone(), p.answers[0].clone())),
+        _ => None,
+    };
+    let written: Vec<_> = file.items.iter().filter_map(gives).collect();
+    made.retain(|item| gives(item).is_none_or(|header| !written.contains(&header)));
+    file.made.extend(made);
+}
+
+/// The unit that `fact` declares, held in `units` or in a plain number.
+fn declared(fact: &Node, units: &[Scale]) -> Option<Scale> {
+    let Kind::Compare(sides, signs) = &fact.kind else {
+        return None;
+    };
+    let (Kind::Measure(one, unit), [Sign::Equal]) = (&sides[0].kind, &signs[..]) else {
+        return None;
+    };
+    let holds = match &sides[1].kind {
+        Kind::Int(n) => *n,
+        Kind::Measure(digits, of) => count(digits, units.iter().find(|(unit, _)| unit == of)?.1)?,
+        _ => return None,
+    };
+    (one == "1" && holds > 0).then(|| (unit.clone(), holds))
+}
+
+/// How a value of `t` is written and read, in its largest unit that
+/// counts in tenths.
+fn shown(t: &Type) -> Vec<Item> {
+    let tenths = |holds: i64| (0..=18).find(|n| 10i64.pow(*n) == holds);
+    let each = t
+        .units
+        .iter()
+        .filter_map(|(unit, holds)| Some((tenths(*holds)?, unit)));
+    let Some((places, unit)) = each.max_by_key(|(places, _)| *places) else {
+        return vec![];
+    };
+    let of = &t.name;
+    let one = written(1, Some(&(unit.clone(), 10i64.pow(places))));
+    let shown = format!("UnitDigits(UnitCount = Quotient({of} & {one}) & UnitPlaces = {places})");
+    let text = format!(
+        "Json -> {of} | MalformedJson
+  {of} = UnitsRead(Json & UnitPlaces = {places}) * {one}
+
+{of} -> Encoded
+  Encoded = \"{{{shown}}}\"
+
+{of} -> Text
+  Text = \"{{{shown}}} {unit}\"
+"
+    );
+    written_out(&text, &[], t.span)
+}
+
 impl Env<'_> {
+    /// What the word `unit` measures, and how much it holds.
+    fn unit(&self, unit: &str) -> Option<Scale> {
+        let known = self.known(unit);
+        let of = known.ty.as_ref()?;
+        let (_, holds) = of.units.iter().find(|(word, _)| word == unit)?;
+        Some((of.name.clone(), *holds))
+    }
+
+    /// The type of what is measured in `unit`.
+    pub fn measured(&self, unit: &str) -> Ty {
+        self.unit(unit).map_or(Ty::Unknown, |(of, _)| named(&of))
+    }
+
+    /// The unit of `node`, and how much it holds.
+    pub fn scale(&self, node: &Node) -> Option<Scale> {
+        let Kind::Measure(_, unit) = &node.kind else {
+            return None;
+        };
+        Some((unit.clone(), self.unit(unit)?.1))
+    }
+
+    /// The whole number that `node` says, in what its type counts.
+    pub fn counted(&self, node: &Node) -> Option<i64> {
+        match &node.kind {
+            Kind::Int(n) => Some(*n),
+            Kind::Measure(digits, unit) => count(digits, self.unit(unit)?.1),
+            _ => None,
+        }
+    }
+
+    /// The finest unit of `measure`.
+    fn finest(&self, measure: &str) -> String {
+        let known = self.known(measure);
+        let units = known.ty.iter().flat_map(|t| &t.units);
+        let finest = units.min_by_key(|(_, holds)| *holds);
+        finest.map_or(String::new(), |(unit, _)| unit.clone())
+    }
+
     /// What `of` is measured as: `Dollars`, for a `Price`.
-    pub fn measure(&self, of: &Ty) -> Option<&'static str> {
+    pub fn measure(&self, of: &Ty) -> Option<String> {
         let of = self.may(of).map_or(of.clone(), |a| a[0].clone());
         let chain = self.chain(&of);
         let mut heads = chain.iter().filter_map(Ty::head);
-        heads.find_map(|head| {
-            let known = UNITS.iter().find(|(_, of, _)| *of == head);
-            known.map(|(_, of, _)| *of)
-        })
+        let is_one = |head: &&str| {
+            let known = self.known(head);
+            known.ty.as_ref().is_some_and(|t| !t.units.is_empty())
+        };
+        heads.find(is_one).map(str::to_string)
     }
 
     /// What a value of the type is to an operation: its measure, or the
     /// number it is.
     pub fn number(&self, of: &Ty) -> Ty {
         match self.measure(of) {
-            Some(measure) => named(measure),
+            Some(measure) => named(&measure),
             None => self.root(&self.may(of).map_or(of.clone(), |a| a[0].clone())),
         }
     }
 
     pub fn reckoned(&self, sign: Operation, a: &Ty, b: &Ty) -> Ty {
-        match (sign, self.measure(a), self.measure(b)) {
+        match (sign, self.measure(a).as_deref(), self.measure(b).as_deref()) {
             (Operation::Product, Some("Share") | None, Some(of)) => named(of),
             _ => self.number(a),
         }
@@ -107,8 +189,12 @@ impl Elaborator<'_> {
         if is_a == is_b || of.iter().any(is_open) {
             return Ok(());
         }
-        let said = |n: &Node, is: Option<&str>| match is {
-            Some(is) => format!("`{}` is counted in `{}`", printer::line(n), unit(is)),
+        let said = |n: &Node, is: Option<String>| match is {
+            Some(is) => format!(
+                "`{}` is counted in `{}`",
+                printer::line(n),
+                self.env.finest(&is)
+            ),
             None => format!("`{}` has no unit", printer::line(n)),
         };
         let (one, other) = (said(a, is_a), said(b, is_b));
@@ -121,18 +207,13 @@ impl Elaborator<'_> {
     /// A number with no unit is no price, and a price no number: `Price = 5 $`.
     pub fn has_unit(&self, from: &Ty, want: &Ty, span: Span) -> Result<()> {
         let (is, wanted) = (self.env.measure(from), self.env.measure(want));
-        let of_library = crate::error::file_path(span.file).is_none_or(|p| {
-            let name = p.rsplit_once("packages/canon/src/").map(|(_, name)| name);
-            let name = name.or(p.strip_prefix("canon/"));
-            matches!(name, Some("json.can" | "json-units.can" | "units.can"))
-        });
         let is_number = |ty: &Ty| {
             let ty = self.env.may(ty).map_or(ty.clone(), |a| a[0].clone());
             self.env.root(&ty).head() == Some("Int")
         };
         // A `Duration` is still made from a count of nanoseconds.
-        let counts = |of: Option<&str>| of.is_none_or(|of| of == "Duration");
-        if is == wanted || of_library || counts(is) && counts(wanted) {
+        let counts = |of: &Option<String>| of.as_ref().is_none_or(|of| of == "Duration");
+        if is == wanted || counts(&is) && counts(&wanted) {
             return Ok(());
         }
         if !is_number(from) || !is_number(want) {
@@ -142,7 +223,7 @@ impl Elaborator<'_> {
             format!("a `{is}`")
         });
         let wanted = match wanted {
-            Some(wanted) => format!("counted in `{}`", unit(wanted)),
+            Some(wanted) => format!("counted in `{}`", self.env.finest(&wanted)),
             None => "a number with no unit".to_string(),
         };
         wrong(
@@ -152,17 +233,24 @@ impl Elaborator<'_> {
     }
 
     pub fn literal(&self, node: &Node) -> Result<Expr> {
-        let Some(value) = counted(node) else {
-            let said = printer::line(node);
-            return wrong(format!("`{said}` is finer than what is counted"), node.span);
-        };
         let span = node.span;
         let Kind::Measure(_, unit) = &node.kind else {
-            return Ok(core::number(value, span));
+            return Ok(core::number(
+                self.env.counted(node).unwrap_or_default(),
+                span,
+            ));
         };
-        let of = measured(unit);
-        let value = core::number(value, span);
-        Ok(self.relabel(value, of.head().unwrap_or_default(), span))
+        let Some((of, _)) = self.env.unit(unit) else {
+            return wrong(
+                format!("no type counts in `{unit}`: one says what it holds, `1 {unit} = 100`"),
+                span,
+            );
+        };
+        let Some(value) = self.env.counted(node) else {
+            let said = printer::line(node);
+            return wrong(format!("`{said}` is finer than what is counted"), span);
+        };
+        Ok(self.relabel(core::number(value, span), &of, span))
     }
 
     /// `a + b`, `a - b`, `a * b`.
@@ -173,7 +261,8 @@ impl Elaborator<'_> {
         let (scope, span) = (st.scope(), node.span);
         let of = [a, b].map(|n| self.env.infer(n, &scope));
         let is = self.env.reckoned(*sign, &of[0], &of[1]);
-        let [is_a, is_b] = of.each_ref().map(|of| self.env.measure(of));
+        let is_measured = of.each_ref().map(|of| self.env.measure(of));
+        let [is_a, is_b] = is_measured.each_ref().map(Option::as_deref);
         match sign {
             Operation::Product => match (is_a, is_b) {
                 (Some("Share"), Some("Share")) => {
@@ -209,7 +298,7 @@ impl Elaborator<'_> {
     /// What an operation gives, by the name of its measure.
     pub fn as_measure(&self, value: Expr, is: &Ty, span: Span) -> Expr {
         match self.env.measure(is) {
-            Some(of) if is.head() == Some(of) => self.relabel(value, of, span),
+            Some(of) if is.head() == Some(&of) => self.relabel(value, &of, span),
             _ => value,
         }
     }
@@ -219,26 +308,21 @@ impl Elaborator<'_> {
 mod tests {
     use super::*;
 
-    fn measure(digits: &str, unit: &str) -> Node {
-        let kind = Kind::Measure(digits.to_string(), unit.to_string());
-        Node::new(kind, Span::default())
-    }
-
     #[test]
     fn a_measure_is_counted_whole_and_written_back() {
-        for (digits, unit, n) in [
-            ("10", "$", 1_000),
-            ("12.5", "$", 1_250),
-            ("-0.05", "$", -5),
-            ("0.5", "kg", 500),
-            ("90", "%", 9_000),
-            ("2", "min", 120_000_000_000),
-            ("1.5", "s", 1_500_000_000),
+        for (digits, unit, holds, n) in [
+            ("10", "$", 100, 1_000),
+            ("12.5", "$", 100, 1_250),
+            ("-0.05", "$", 100, -5),
+            ("0.5", "kg", 1_000, 500),
+            ("90", "%", 100, 9_000),
+            ("2", "min", 60_000_000_000, 120_000_000_000),
+            ("1.5", "s", 1_000_000_000, 1_500_000_000),
         ] {
-            let node = measure(digits, unit);
-            assert_eq!(counted(&node), Some(n));
-            assert_eq!(written(n, &node), format!("{digits} {unit}"));
+            assert_eq!(count(digits, holds), Some(n));
+            let unit = (unit.to_string(), holds);
+            assert_eq!(written(n, Some(&unit)), format!("{digits} {}", unit.0));
         }
-        assert_eq!(counted(&measure("0.001", "$")), None);
+        assert_eq!(count("0.001", 100), None);
     }
 }

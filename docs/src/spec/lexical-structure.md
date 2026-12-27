@@ -45,7 +45,7 @@ There is no `if`, `else`, `match`, `while`, `for`, `return`, `async`,
 |---|---|---|
 | Integer | `123`, `-7` | `Int` |
 | Float | `1.5`, `1e-6` | `Float` |
-| [Measure](./numerics.md#units) | `10 $`, `0.5 kg`, `90 %`, `2 s` | `Dollars`, `Mass`, `Share`, `Duration` |
+| [Measure](./numerics.md#units) | `10 $`, `0.5 kg`, `3 €` | the type that declares the unit |
 | Text | `"abc"`, `"{Name} is {Age}"` | `Text` |
 | JSON object or array | `{"a":1}`, `[1,2]` | `Json` |
 | HTML element | `<div>{X}</div>` | `Html` |

@@ -407,6 +407,7 @@ Todos -> Place
 Delete("/todos/{Id(Todo)}") -> 204 | 404 | 500 ! Todos
   ! new Todos = old Todos without old Todo     the place after, from the one before
 
+Euros = Int where 1 € = 100                    a unit, one space after its number
 10 $        20 kg        90 %        2 s       measures, never mixed
 
 1 then 2 then 3        List()                  lists

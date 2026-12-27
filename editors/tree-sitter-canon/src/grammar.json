@@ -206,16 +206,12 @@
           "value": "%"
         },
         {
-          "type": "STRING",
-          "value": "kg"
+          "type": "PATTERN",
+          "value": "[^\\x00-\\x7F]+"
         },
         {
-          "type": "STRING",
-          "value": "min"
-        },
-        {
-          "type": "STRING",
-          "value": "s"
+          "type": "SYMBOL",
+          "name": "module_path"
         }
       ]
     },

@@ -6,10 +6,11 @@ Apprised = Glossary
 Collated = Items
 Complaints = List(Text)
 
-Glossary & Manuscripts -> Apprised | Unread
+Glossary & Manuscripts & Tariff -> Apprised | Unread
   Apprised = Apprised(
-    Glossary = Briefed(Glossary & Items(Expanded) & Operatives(Items(Expanded)))
+    Glossary = Briefed(Glossary & Items = Tolled(Items(Expanded) & Tariff) & Operatives(Items(Expanded)))
     & Manuscripts = Skipped(Manuscripts & 1)
+    & Tariff
   )
     when First(Manuscripts) = Text
   Apprised = Glossary when First(Manuscripts) = Nothing
@@ -35,11 +36,16 @@ Manuscripts -> Transcript | Unread
   )
   Rendition = Rendition(
     Glossary = Apprised(
-      Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items = Collated(Manuscripts)))
+      Glossary = Glossary(
+        Coined = Map(Title & Cases)()
+        & Vocabulary(Items = Tolled(Items = Collated(Manuscripts) & Tariff))
+      )
       & Manuscripts = Skipped(Manuscripts & 1)
+      & Tariff
     )
-    & Items = Collated(Manuscripts = Taken(Manuscripts & 1))
+    & Items = Tolled(Items = Collated(Manuscripts = Taken(Manuscripts & 1)) & Tariff)
   )
+  Tariff = Tariff(Items = Collated(Manuscripts))
   Transcript = "!{Joint(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
   Transcript = "{Packed(Statements(Rendition))};" when Length(Complaints) = 0
 

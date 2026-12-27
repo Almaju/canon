@@ -20,7 +20,6 @@ Source -> Guess | Unread
   Guess = Guessed(Items(Parsed(Source)))
 
 Guess(Source = "1 + 2 = 3") = "Int"
-Guess(Source = "2 s = 3 s") = "Duration"
 
 Guess(Source = "Age = Int\nAge -> 0 | 1\n  0 when Age = 3\n  1 when Age != 3\nInt(Age(3)) = 3")
   = "Int"
