@@ -1,0 +1,102 @@
+Applied & Foremost & Head & Kind & Kinds & Outcomes & Root & Taker & Takers & Title & Wanted from kinds
+Arguments & Expr & Number from canonc
+Datum & Fault & Message & Node & Sequence from written
+State from decision
+
+Christened = Coerced
+Dubbed = Coerced
+Entrusted = Coerced
+
+Expr & Kind & Node & Setting & Traces & Wanted -> Dubbed
+  Climbers = Climbers(Glossary(Setting) & Kind & Wanted)
+  Dubbed = Augmented(
+    Coerced = Knighted(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
+    & Traces = (Traces then Trace(Escaping = Climbers))
+  )
+    when Length(Climbers) != 0 & IsAimed = False
+  Dubbed = Augmented(Coerced = Knighted(Expr & Kind & Node & Setting & Wanted) & Traces)
+    when Length(Climbers) = 0 | IsAimed = True
+  IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
+
+Expr & Kind & Node & Setting & Wanted -> Knighted
+  IsAnswerable = IsAnswerable(Kind & Setting & Wanted)
+  IsBlended
+    = (Node = Sequence
+         & IsMatched = True
+         & Head(Kind = Wanted) != "List"
+         & Head(Kind = Wanted) != "Text")
+  IsMatched = (Head(Kind) = Head(Kind = Wanted))
+  Knighted = Becoming(Expr & Kind & Node & Setting & Wanted)
+    when IsAnswerable = False
+      & IsBlended = False
+      & IsMatched = False
+      & IsFunction(Expr) = False
+      & IsWritten(Expr & Setting) = False
+      & IsSeveral(Glossary(Setting) & Kind = Wanted) = False
+  Knighted = Coerced(Expr & Kind & Node & Setting & Wanted)
+    when IsAnswerable = False
+      & IsBlended = False
+      & IsMatched = False
+      & IsFunction(Expr) = False
+      & IsWritten(Expr & Setting) = False
+      & IsSeveral(Glossary(Setting) & Kind = Wanted) = True
+  Knighted = Coerced(Expr & Traces = List())
+    when IsAnswerable = False
+      & IsBlended = False
+      & (IsMatched = True | IsFunction(Expr) = True | IsWritten(Expr & Setting) = True)
+  Knighted = Entrusted(Expr & Kind & Wanted) when IsAnswerable = True
+  Knighted = Relabelled(Expr & Node & Offered = List() & Setting & Title = Title(Head(Kind = Wanted)))
+    when IsAnswerable = False & IsBlended = True
+
+Expr & Kind & Wanted -> Entrusted
+  Entrusted = Coerced(
+    Expr = Piped(
+      Arguments = List(Expr)
+      & Expr = Built(Arguments = List(Counted(Number = 0)) & Title = "Nameless")
+      & Title = Cored(Title = Title(Head(Kind = Wanted)))
+    )
+    & Traces = List(Trace(Baring = Baring(Kind & Title = Title(Head(Kind = Wanted)))))
+  )
+
+IsAlias = Bool
+IsAnswerable = Bool
+IsBlended = Bool
+IsMatched = Bool
+
+Kind & Setting & Wanted -> IsAnswerable
+  IsAlias = (Length(Kinds(Applied)) = 0) when Kind = Applied
+  IsAlias = False when Kind = (Kind without Applied)
+  IsAnswerable
+    = (IsLaw(Setting) = False
+         & IsAlias = True
+         & Head(Kind = Wanted) != ""
+         & Head(Kind) != Head(Kind = Wanted)
+         & Root(Glossary(Setting) & Kind) = Root(Glossary(Setting) & Kind = Wanted)
+         & Sureness(
+             Takers = Takers(Glossary(Setting) & Kinds = List(Kind) & Title = Title(Head(Kind = Wanted)))
+           ) = 1)
+
+Knighted = Coerced
+
+Metered & Node -> Overweight
+  Overweight = List() when Metered = Nothing
+  Overweight = List(Fault(Message & Node)) when Metered = Message
+
+Node & Setting & State & Wanted -> Christened
+  Christened = Dubbed(
+    Expr(Destined)
+    & Kind(Destined)
+    & Node
+    & Setting
+    & Traces = (Traces(Destined)
+         then Overweight(Metered = Metered(Glossary(Setting) & Kind(Destined) & Wanted) & Node))
+    & Wanted
+  )
+  Destined = Destined(Node & Setting & State & Wanted)
+
+Overweight = Traces
+Sureness = Int
+
+Takers -> Sureness
+  Sureness = 0 when Takers = Nobody
+  Sureness = Length(Outcomes(Taker)) when Takers = Taker

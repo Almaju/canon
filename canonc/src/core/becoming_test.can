@@ -9,7 +9,8 @@ Kind & Source -> Protest | Unread
     & Setting
     & Wanted = Simple(Title = "Asked")
   )
-  Protest = "" when First(Traces(Becoming)) = Trace & Trace = (Escaping | Touching)
+  Protest = ""
+    when First(Traces(Becoming)) = Trace & Trace = (Baring | Escaping | Shelved | Touching)
   Protest = Message(Fault) when First(Traces(Becoming)) = Trace & Trace = Fault
   Protest = Packed(Expr(Becoming)) when First(Traces(Becoming)) = Nothing
   Setting = Setting(

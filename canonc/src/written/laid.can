@@ -362,7 +362,8 @@ LastWidth = Int
 
 Law & Passage -> IsSole
   IsSole
-    = (Acts(Law) = False & Flat(Node = Fact(Law)) = Flat(Node = Answered(Nodes = Answers(Passage))))
+    = (Acts(Law) = False
+         & Flat(Node = Fact(Law)) = Flat(Node = Answered(Nodes = Taken(Answers(Passage) & 1))))
     when Condition(Law) = Nothing & Meaning(Law) = Node
   IsSole = False when Condition(Law) = Node
   IsSole = False when Condition(Law) = Nothing & Meaning(Law) = Nothing

@@ -11,34 +11,9 @@ Addend & Augend & Glossary & Operator -> Reckoned
   Reckoned = Figure(Glossary & Kind = Augend) when IsScaled = False
 
 Augend = Kind
-Figure = Kind
-
-Glossary & Kind -> Figure
-  Figure = Root(Glossary & Kind = Prime(Glossary & Kind)) when Sized(Glossary & Kind) = Untold
-  Figure = Simple(Title = Title(Head(Kind = Sized(Glossary & Kind))))
-    when Sized(Glossary & Kind) != Untold
-
-Glossary & Kind -> Prime
-  Prime = Asking(Root(Glossary & Kind)) when Form(Kind = Root(Glossary & Kind)) = "outcomes"
-  Prime = Kind when Form(Kind = Root(Glossary & Kind)) != "outcomes"
-
-Glossary & Kind -> Sized
-  Sized = Foremost(
-    Kinds = Filtered(
-      Chain(Glossary & Kind = Prime(Glossary & Kind))
-      & Test = (Kind -> Bool = IsMeasure(Head(Kind)) = True)
-    )
-  )
-
-Head -> IsMeasure
-  IsMeasure = (Head = ("Dollars" | "Duration" | "Mass" | "Share"))
-
-IsMeasure = Bool
 IsScaled = Bool
 Measured = Kind
-Prime = Kind
 Reckoned = Kind
-Sized = Kind
 
 Unit -> Measured
   Measured = Simple(Title = "Dollars") when Unit = "$"

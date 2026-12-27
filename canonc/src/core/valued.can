@@ -1,4 +1,12 @@
 Expr from canonc
 Kind from kinds
+Node from written
+State & Telling & Tellings from decision
+
+Node & Setting & State -> Valued
+  Tellings = Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))
+  Valued = Valued(Expr(Telling) & Kind(Telling) & Traces = List())
+    when At(Tellings & Length(Tellings)) = Telling
+  Valued = Worthy(Node & Setting & State) when At(Tellings & Length(Tellings)) = Nothing
 
 Valued = Expr & Kind & Traces

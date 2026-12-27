@@ -1,0 +1,246 @@
+Arguments & Arm & Arms & Body & Expr & Match & Number & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Head & Law & Laws & Left & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Right & Sequence & Side & Table & Together & Whole & Word from written
+Built & Coerced & Cored & Counted & Piped & Plain & Principal & Resulting & Setting & Shelved & Traces & Valued & Worded from core
+Kind & Kinds & Simple & Title from kinds
+
+About = Node
+Armful = Arms & Traces
+
+Arms & Branches & Casts & Setting & State & Traces & Verdict -> Armful
+  Armful = Armful(
+    Arms = (Arms
+       then Arm(
+              Body(Rebranched)
+              & Patterns = List(Pattern(Branch))
+              & Returned = Resulting(Kinds = Goal(Setting))
+            ))
+    & Branches = Skipped(Branches & 1)
+    & Casts
+    & Setting
+    & State
+    & Verdict
+    & Traces = (Traces then Traces(Rebranched))
+  )
+    when First(Branches) = Branch
+  Armful = Armful(Arms & Traces) when First(Branches) = Nothing
+  Rebranched = Rebranched(Branch & Casts & Setting & State & Verdict) when First(Branches) = Branch
+
+Aside & Decision & Setting -> Veiled
+  Nickname = Nickname(Kind(Aside) & Title(Aside))
+  Veiled = Decision(
+    Body = List(
+      Built(
+        Expr = Piped(Arguments = List() & Expr(Aside) & Title = Nickname)
+        & Step(
+            Match = List(
+              Arm(
+                Body(Decision)
+                & Patterns = List(
+                    Pattern(
+                      Variant = Plain(
+                        Title = Nickname
+                        & Types = List(
+                            Letters(Kind(Aside))
+                            & (Title -> Type = Plain(Title & Types = List()))
+                          )
+                      )
+                    )
+                  )
+                & Returned = Resulting(Kinds = Goal(Setting))
+              )
+            )
+          )
+      )
+    )
+    & Traces = (Traces(Decision) then Shelved(Kind(Aside) & Title(Aside)))
+  )
+
+Asides & Decision & Setting -> Sheathed
+  Sheathed = Folded(
+    Reversed(Asides)
+    & Decision
+    & (Aside & Decision -> Decision = Veiled(Aside & Decision & Setting))
+  )
+
+Body & Expr & Setting & Title -> Reworn
+  Reworn = List(
+    Built(
+      Expr = Piped(Arguments = List() & Expr & Title = Cored(Title))
+      & Step(
+          Match = List(
+            Arm(
+              Body
+              & Patterns = List(Pattern(Variant = Plain(Title = Cored(Title) & Types = List())))
+              & Returned = Resulting(Kinds = Goal(Setting))
+            )
+          )
+        )
+    )
+  )
+
+Branch & Casts & Setting & State & Verdict -> Rebranched
+  Rebranched = Decision(Casts & Setting(Branch & Setting) & State(Branch))
+    when Recent(Branch & Verdict) = Nothing
+  Rebranched = Respoken(
+    Casts
+    & Renames = Fresh(
+        Renames = Renames(Casts & Glossary(Setting) & Kind(Telling) & Node(Telling) & State)
+        & State
+      )
+    & Setting(Branch & Setting)
+    & State(Branch)
+    & Telling
+    & Vacant = IsBound(State & Title = Title(Head(Kind(Telling))))
+  )
+    when Recent(Branch & Verdict) = Telling
+
+Branch & Setting -> Setting
+  Setting = Setting(Setting & Glossary(Branch))
+
+Branch & Verdict -> Recent | Nothing
+  Nothing when Verdict = (Verdict without Casing)
+  Recent = First(Reversed(Tellings(State(Branch)))) when Verdict = Casing
+
+Casts & Renames & Setting & State & Telling & Vacant -> Respoken
+  Respelt = Decision(
+    Casts
+    & Setting
+    & State = Rebound(IsBound = Vacant & Renames & State & Title = Title(Head(Kind(Telling))))
+  )
+  Respoken = Decision(
+    Body = Folded(
+      Renames
+      & Body(Respelt)
+      & (Body & Title -> Body = Reworn(Body & Expr(Telling) & Setting & Title))
+    )
+    & Traces(Respelt)
+  )
+
+Casts & Setting & State & Verdict -> Cleft | Fault
+  About = About(Verdict)
+  Armful = Armful(
+    Arms = List()
+    & Branches = Branches(
+        Glossary(Setting)
+        & Laws = List(Casts & (Cased -> Law = Law(Cased)))
+        & State(Moved)
+        & Verdict
+      )
+    & Casts
+    & Setting
+    & State(Moved)
+    & Traces = List()
+    & Verdict
+  )
+  Cleft = Sheathed(
+    Asides(Moved)
+    & Decision = Decision(
+        Body = List(Built(Expr(Pondered) & Step(Match = Merged(Arms(Armful)))))
+        & Traces = (Traces(Pondered) then Traces(Armful))
+      )
+    & Setting
+  )
+  Moved = Moving(
+    Binders(
+      Branches(
+        Glossary(Setting)
+        & Laws = List(Casts & (Cased -> Law = Law(Cased)))
+        & State
+        & Verdict
+      )
+    )
+    & Casts
+    & Moved(Asides = List() & State)
+    & Node = About
+    & Setting
+  )
+  Pondered = Pondered(Casts & Setting & State(Moved) & Verdict)
+
+Casts & Setting & State & Verdict -> Pondered
+  Pondered = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when Verdict = (No | Yes)
+  Pondered = Coerced(Expr(Principal) & Traces(Principal)) when Verdict = Reciting
+  Pondered = Coerced(Expr(Valued) & Traces(Valued)) when Verdict = Casing
+  Pondered = Doubted(Node(Doubt) & Setting & State) when Verdict = Doubt
+  Pondered = Gauged(
+    IsTallied = IsTallied(Laws = List(Casts & (Cased -> Law = Law(Cased))) & Sizing & State)
+    & Setting
+    & Sizing
+    & State
+  )
+    when Verdict = Sizing
+  Pondered = Paralleled(
+    Left(Relation)
+    & Operating = Operating(Stance(Relation))
+    & Right(Relation)
+    & Setting
+    & State
+  )
+    when Verdict = Relation
+  Principal = Principal(Node = Node(Reciting) & Setting & State) when Verdict = Reciting
+  Valued = Valued(Node(Casing) & Setting & State) when Verdict = Casing
+
+Cleft = Decision
+Doubted = Coerced
+Fresh = Renames
+Gauged = Coerced
+
+IsBound & Renames & State & Title -> Rebound
+  Rebound = Rechristened when Length(Renames) != 0 & (IsBound = True | Title = "")
+  Rebound = State when Length(Renames) = 0
+  Rebound = State(
+    State = Rechristened
+    & Readings = Filtered(Readings(Rechristened) & Test = (Reading -> Bool = Title(Reading) != Title))
+  )
+    when Length(Renames) != 0 & IsBound = False & Title != ""
+  Rechristened = Folded(Renames & State & (State & Title -> State = Bound(Kind = Simple(Title) & State & Title)))
+
+IsTallied & Setting & Sizing & State -> Gauged
+  Gauged = Coerced(
+    Expr = Piped(
+      Arguments = List(Counted(Number = Pivot(Like(Sizing))))
+      & Expr(Principal)
+      & Title = Operating(Stance(Sizing))
+    )
+    & Traces(Principal)
+  )
+    when IsTallied = False
+  Gauged = Coerced(Expr(Principal) & Traces(Principal)) when IsTallied = True
+  Principal = Principal(Node(Sizing) & Setting & State)
+
+Node & Setting & State -> Doubted
+  Doubted = Coerced(Expr(Principal) & Traces(Principal))
+    when Node = Comparison & First(Sides(Comparison)) = Nothing
+  Doubted = Coerced(Expr(Principal) & Traces(Principal)) when Node = (Node without Comparison)
+  Doubted = Paralleled(
+    Left = Subject(Comparison)
+    & Operating = Operating(Stance(Operator(Side)))
+    & Right = Node(Side)
+    & Setting
+    & State
+  )
+    when Node = Comparison & First(Sides(Comparison)) = Side
+  Principal = Principal(Node & Setting & State)
+
+Pondered = Coerced
+Rebound = State
+Rebranched = Decision
+Recent = Telling
+Rechristened = State
+
+Renames & State -> Fresh
+  Fresh = Filtered(Renames & Test = (Title -> Bool = IsBound(State & Title) = False))
+
+Respelt = Decision
+Respoken = Decision
+Reworn = Body
+Sheathed = Decision
+Vacant = Bool
+Veiled = Decision
+
+Verdict -> About
+  About = Left(Relation) when Verdict = Relation
+  About = Node(Casing) when Verdict = Casing
+  About = Node(Doubt) when Verdict = Doubt
+  About = Node(Reciting) when Verdict = Reciting
+  About = Node(Sizing) when Verdict = Sizing
+  About = Word("Nothing") when Verdict = (No | Yes)

@@ -1,7 +1,9 @@
 Fault & Node from written
-Kinds from kinds
+Kind & Kinds & Title from kinds
 
+Baring = Kind & Title
 Escaping = Kinds
+Shelved = Kind & Title
 Touching = Node
-Trace = Escaping | Fault | Touching
+Trace = Baring | Escaping | Fault | Shelved | Touching
 Traces = List(Trace)

@@ -400,7 +400,7 @@ Cursor & Node & Source -> PassageAt | Unread
         Law(
           Acts = False
           & Condition = Nothing
-          & Fact = Answered(Nodes = Answers(Passage(HeaderAt)))
+          & Fact = Answered(Nodes = Taken(Answers(Passage(HeaderAt)) & 1))
           & Meaning = Plain(Node(LinkAt))
         )
       )
@@ -638,7 +638,6 @@ ImportAt = Cursor & Import
 IsAny = Bool
 IsClosed = Bool
 IsCompared = Bool
-IsComparison = Bool
 IsDecimal = Bool
 IsFact = Bool
 IsHole = Bool
@@ -775,10 +774,6 @@ Node -> Fresh
 Node -> IsAny
   IsAny = (Length(Text(Word)) = 1) when Node = Word
   IsAny = False when Node = (Node without Word)
-
-Node -> IsComparison
-  IsComparison = False when Node = (Node without Comparison)
-  IsComparison = True when Node = Comparison
 
 Node -> Kept
   Kept = Node when Node = (Node without (Choice | Sequence))

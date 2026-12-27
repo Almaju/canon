@@ -1,0 +1,51 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Sides & Table & Together & Whole & Word from written
+Bounded & Glossary & Lent & Owner & Replied & Said & Scope & Title from kinds
+
+Echo = Title
+
+Echo & Glossary & State & Title -> IsEcho
+  IsEcho = False when Title(Echo) != Title & IsBound(State & Title = Title(Echo)) = True
+  IsEcho = IsOwned(Said(Glossary & Scope(State) & Title = Title(Echo)) & Title)
+    when Title(Echo) != Title & IsBound(State & Title = Title(Echo)) = False
+  IsEcho = True when Title(Echo) = Title
+
+Glossary & Node & State & Title -> IsEchoing
+  IsEchoing = (Length(
+     Filtered(
+       Mentions(Node)
+       & Test = (Title -> Bool = IsEcho(Echo = Title & Glossary & State & Title = Sounded))
+     )
+   ) != 0)
+  Sounded = Title
+
+Glossary & Node & State & Title -> IsReading
+  IsReading = IsAnyReading(Glossary & Nodes = Choice & State & Title) when Node = Choice
+  IsReading = IsAnyReading(Glossary & Nodes = Together & State & Title) when Node = Together
+  IsReading = IsEchoing(Glossary & Node & State & Title)
+    when Node = (Node without (Choice | Comparison | Together))
+  IsReading = IsEchoing(Glossary & Node & State & Title)
+    when Node = Comparison & IsNaming(Sides(Comparison) & Title) = False
+  IsReading = IsReading(Glossary & Node = Subject(Comparison) & State & Title)
+    when Node = Comparison & IsNaming(Sides(Comparison) & Title) = True
+
+Glossary & Nodes & State & Title -> IsAnyReading
+  IsAnyReading = (Length(Filtered(Nodes & Test = (Node -> Bool = IsReading(Glossary & Node & State & Title)))) != 0)
+
+IsAnyReading = Bool
+IsEcho = Bool
+IsEchoing = Bool
+IsNaming = Bool
+IsOwned = Bool
+IsReading = Bool
+
+Said & Title -> IsOwned
+  IsOwned = (Owner(Lent) = Text(Title)) when Said = Lent
+  IsOwned = Contains(Contained = Owner(Title) & Owners(Replied)) when Said = Replied
+  IsOwned = False when Said = (Said without (Lent | Replied))
+
+Sides & Title -> IsNaming
+  IsNaming
+    = (Length(Sides) = 1
+         & Length(Filtered(Sides & Test = (Side -> Bool = Node(Side) = Word(Title)))) = 1)
+
+Sounded = Title

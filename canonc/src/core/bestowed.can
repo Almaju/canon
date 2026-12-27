@@ -1,0 +1,30 @@
+Asked & Node & Nodes & Together & Word from written
+Head & IsStated & Kind & Known & Title & Wanted from kinds
+State from decision
+
+Bestowed = Valued
+Crafted = Valued
+IsAssembling = Bool
+
+Node & Setting & State & Wanted -> Bestowed
+  Bestowed = Crafted when Crafted(Node & Setting & State & Wanted) = Crafted
+  Bestowed = Valued(
+    Expr(Coerced)
+    & Kind(Wanted)
+    & Traces = (Traces(Destined)
+         then Overweight(Metered = Metered(Glossary(Setting) & Kind(Destined) & Wanted) & Node)
+         then Traces(Coerced))
+  )
+    when Crafted(Node & Setting & State & Wanted) = Nothing
+  Coerced = Coerced(Expr(Destined) & Kind(Destined) & Node & Setting & Wanted)
+  Destined = Destined(Node & Setting & State & Wanted)
+
+Node & Setting & State & Wanted -> Crafted | Nothing
+  Crafted = Hailed(Node & Nodes = Together & Setting & State & Title(Head(Kind = Wanted)))
+    when Node = Together & IsAssembling = True
+  IsAssembling
+    = (IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))) = True
+         & IsAsserting(Nodes = Together & Setting & State) = False)
+    when Node = Together
+  Nothing when Node = (Node without Together)
+  Nothing when Node = Together & IsAssembling = False

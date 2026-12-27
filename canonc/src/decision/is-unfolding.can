@@ -1,0 +1,26 @@
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Head & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Call & Expr & Method & Step from canonc
+Glossary & Kind & Root & Title from kinds
+
+Expr & Glossary & Kind -> IsPoured
+  IsPoured = (Head(Kind = Root(Glossary & Kind)) = "Stream")
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Call | Method)
+  IsPoured = False
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without (Call | Method))
+  IsPoured = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+Glossary & Node & State -> IsUnfolding
+  IsUnfolding = (Length(
+     Filtered(Nodes(Asked) & Test = (Node -> Bool = IsUnfolding(Glossary & Node & State) = True))
+   ) != 0)
+    when Node = Asked & Word(Asked) = ("Mapped" | "Skipped" | "Taken")
+  IsUnfolding = False
+    when Node = Asked & Word(Asked) = (Text without ("Mapped" | "Skipped" | "Taken" | "Unfolded"))
+  IsUnfolding = False when Node = (Node without (Asked | Word))
+  IsUnfolding = False when Node = Word & Reading(State & Title = Title(Word)) = Nothing
+  IsUnfolding = IsPoured(Expr(Reading) & Glossary & Kind(Reading))
+    when Node = Word & Reading(State & Title = Title(Word)) = Reading
+  IsUnfolding = True when Node = Asked & Word(Asked) = "Unfolded"
+
+IsPoured = Bool
+IsUnfolding = Bool

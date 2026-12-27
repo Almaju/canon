@@ -1,0 +1,113 @@
+Applied & Cases & Foremost & Glossary & Kind & Kinds & Known & Outcomes & Parts & Pass & Passing & Root & Title from kinds
+Body & Expr from canonc
+Enclosed & Setting & Traces & Which & Worded from core
+Fault & Head & Node & Nodes & World from written
+
+Casts & Decision & Setting & State & Winners -> Closed | Fault
+  Closed = Decision when First(Winners) = Winner & Role(Winner) = (Deed | Term)
+  Closed = Ensuing(Decision & Sequel = Rejoinder(Law(Winner) & Slot & Setting & State))
+    when First(Winners) = Winner & Role(Winner) = Slot
+  Closed = Ensuing(Decision & Sequel = Relayed(Casts & Setting & State))
+    when First(Winners) = Nothing
+      & Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting))) != Nil
+  Closed = Silent(Decision & Setting)
+    when First(Winners) = Nothing
+      & Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting))) = Nil
+
+Casts & Glossary & Nodes & State -> Unsettled | Nothing
+  Unsettled = Awaited when First(Nodes) = Node & Awaited(Casts & Glossary & Node & State) = Awaited
+  Unsettled = Unsettled(Casts & Glossary & Nodes = Skipped(Nodes & 1) & State)
+    when First(Nodes) = Node & Awaited(Casts & Glossary & Node & State) = Nothing
+
+Casts & Setting & State & Winners -> Leaf | Fault
+  Leaf = Baptism(Casts & Setting & State & Title)
+    when Unsettled(Casts & Glossary(Setting) & Nodes = Voiced(Ordered & Winners) & State) = Title
+  Leaf = Closed(
+    Casts
+    & Decision = Enacted(
+        Deeds = Ordered
+        & Decision = Decision(Body = List() & Traces = List())
+        & Foregone = List()
+        & Setting
+        & State
+      )
+    & Setting
+    & State
+    & Winners
+  )
+    when Unsettled(Casts & Glossary(Setting) & Nodes = Voiced(Ordered & Winners) & State) = Nothing
+  Ordered = Ordered(Deeds = Filtered(Casts & Test = (Cased -> Bool = Role(Cased) = Deed)) & Glossary(Setting))
+
+Closed = Decision
+
+Decision & Sequel -> Ensuing
+  Ensuing = Decision(
+    Body = (Body(Decision) then Body(Sequel))
+    & Traces = (Traces(Decision) then Traces(Sequel))
+  )
+
+Decision & Setting -> Silent
+  Silent = Decision when Length(Goal(Setting)) <= 1 & Length(Body(Decision)) != 0
+  Silent = Decision(
+    Body = (Body(Decision)
+       then Enclosed(
+              Expr = Worded(Title = "Unit")
+              & Glossary(Setting)
+              & Kinds = Goal(Setting)
+              & Which = 1
+            ))
+    & Traces(Decision)
+  )
+    when Length(Goal(Setting)) > 1 | Length(Body(Decision)) = 0
+
+Deeds = Casts
+
+Deeds & Glossary -> Ordered
+  Ordered
+    = Filtered(
+          Deeds
+          & Test = (Cased -> Bool = IsLeaving(Glossary & Node = Fact(Law(Cased))) = False)
+        )
+        then Filtered(
+               Deeds
+               & Test = (Cased -> Bool = IsLeaving(Glossary & Node = Fact(Law(Cased))) = True)
+             )
+
+Ensuing = Decision
+
+Glossary & Node -> IsLeaving
+  IsLeaving = (Length(
+     Filtered(
+       Passes(Known(Title = Title(Head(Node)) & Vocabulary(Glossary)))
+       & Test = (Pass -> Bool = IsParting(World(Passage(Pass))))
+     )
+   ) != 0)
+
+IsLeaving = Bool
+IsParting = Bool
+Leaf = Decision
+Ordered = Casts
+
+Ordered & Winners -> Voiced
+  Voiced = Folded(
+    Ordered
+    & Folded(
+        Taken(Winners & 1)
+        & List(Node)()
+        & (List(Node) & Winner -> List(Node)
+            List = List then Stating(Meaning(Law(Winner)))
+          )
+      )
+    & (Cased & List(Node) -> List(Node)
+        List = List then Fact(Law(Cased)) then Stating(Meaning(Law(Cased)))
+      )
+  )
+
+Sequel = Decision
+Silent = Decision
+Unsettled = Title
+Voiced = List(Node)
+
+World -> IsParting
+  IsParting = (Head(Node) = "Exit") when First(World) = Node & Length(World) = 1
+  IsParting = False when First(World) = Nothing | Length(World) != 1

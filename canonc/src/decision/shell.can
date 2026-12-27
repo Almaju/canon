@@ -7,16 +7,16 @@ Numeral = Int
 Numeral -> Shell
   Shell = Pattern(Number = Numeral)
 
-Phrase = Text
-
-Phrase -> Shell
-  Shell = Pattern(Quoted = Phrase)
-
 Shell = Pattern
 
 Type & Wrap -> Shell
   Shell = Pattern(Variant = Plain(Title = Title(Wrap) & Types = List(Type))) when Wrap != ""
   Shell = Pattern(Variant = Type) when Wrap = ""
+
+Wordage = Text
+
+Wordage -> Shell
+  Shell = Pattern(Quoted = Wordage)
 
 Wrap = Text
 Yielding = Text
