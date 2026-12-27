@@ -1,0 +1,23 @@
+Bag = Shapes & Weight
+Circle = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Told(Shapes = List(Circle(1)))
+        then Told(Shapes(Bag(Shapes = List(Square(2)) & Weight = 1)))
+        then Told(Shapes = Trove)
+  Trove = List(Circle(3))
+
+Shape = Circle | Square
+Shapes = List(Shape)
+
+Shapes -> Told
+  Told = "circle {Circle}" when First(Shapes) = Shape & Shape = Circle
+  Told = "none" when First(Shapes) = Nothing
+  Told = "square {Square}" when First(Shapes) = Shape & Shape = Square
+
+Square = Int
+Told = Text
+Trove = List(Circle)
+Weight = Int
