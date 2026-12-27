@@ -22,6 +22,7 @@ const PINNED: &[&str] = &[
     "canonc/src/core/built.can: Arguments & Expr & Title -> Piped",
     "canonc/src/core/built.can: Expr & Step -> Built",
     "canonc/src/core/built.can: Expr & Title -> Parted",
+    "canonc/src/core/built.can: Expr & Title -> Yielded",
     "canonc/src/core/built.can: Expr -> Raised",
     // A value where another type is asked for is told the way there.
     "canonc/src/core/coerced.can: Coerced & Kind & Node & Setting & Wanted -> Renaming",
@@ -70,6 +71,27 @@ const PINNED: &[&str] = &[
     "canonc/src/core/transcript.can: Glossary & Manuscripts -> Apprised",
     "canonc/src/core/undressed.can: Expr & Glossary & Kind -> Undressed",
     "canonc/src/kinds/nominated.can: Glossary & Kind & Title -> Nominated",
+    // What is derived from a type's shape is an expression put together
+    // around another, or the names it reaches gathered one by one.
+    "canonc/src/derived/census.can: Census & Item -> Enlisted",
+    "canonc/src/derived/codecs.can: Items & Written -> Codecs",
+    "canonc/src/derived/codex.can: Arrow & Expr -> Lifted",
+    "canonc/src/derived/codex.can: Codex & Expr & Lineage & Title -> Assayed",
+    "canonc/src/derived/codex.can: Codex & Expr & Type -> Checked",
+    "canonc/src/derived/codex.can: Codex & Expr & Type -> Climbed",
+    "canonc/src/derived/codex.can: Expr & Grain -> Primary",
+    "canonc/src/derived/displays.can: Items & Written -> Displays",
+    "canonc/src/derived/displays.can: Pieces & Title -> Uttering",
+    "canonc/src/derived/equalities.can: Census & Displayed & Links & Newtypes & Pending -> Likened",
+    "canonc/src/derived/equalities.can: Items & Written -> Equalities",
+    "canonc/src/derived/excerpts.can: Expr -> Preceding",
+    "canonc/src/derived/link.can: Displayed & Links -> Kept",
+    "canonc/src/derived/readers.can: Codex & Expr & Grain & Type -> Reading",
+    "canonc/src/derived/readers.can: Codex & Expr & Title & Types -> Branching",
+    "canonc/src/derived/readers.can: Codex & Expr & Title -> Concluded",
+    "canonc/src/derived/readers.can: Codex & Expr & Title -> Optioned",
+    "canonc/src/derived/readers.can: Codex & Expr & Type -> Reading",
+    "canonc/src/derived/readers.can: Expr & Title -> Certain",
     // What is known at one point of a decision grows as it is asked, by each
     // reply too, a verdict is turned round or kept, and kinds are sifted. A
     // decision takes one name, one case or one value more, and its laws move
@@ -202,8 +224,8 @@ const PINNED: &[&str] = &[
     "canonc/src/spread.can: Inputs -> Unrolled",
     "canonc/src/spread.can: Items -> Spread",
     // A function becomes a type and its constructor, for the later phases.
-    "canonc/src/typed.can: Items & Signature -> Halved",
-    "canonc/src/typed.can: Items -> Parted",
+    "canonc/src/parted.can: Items & Signature -> Halved",
+    "canonc/src/parted.can: Items -> Parted",
     "canonc/src/typed.can: Items -> Typed",
     "canonc/src/typed.can: Parameter -> Bounded",
     "canonc/src/instantiable.can: Actuals & Arrow & Named -> Completed",

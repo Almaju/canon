@@ -38,14 +38,10 @@ Kind & Node & Nodes & Setting & State & Title -> Elementary
   Builtin = Builtin(Glossary(Setting) & Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))) & Title)
   Elementary = Barren(Message = "a list of several is written `1 then 2`" & Node)
     when Title = "List" & Length(Nodes) >= 2
-  Elementary = Gleaned(
-    Expr = Piped(Arguments = List() & Expr = Leader(Arguments = Expr(Supply)) & Title = "Some")
-    & Kind
-    & Supply
-  )
-    when Title = "Option" & Length(Nodes) = 1
   Elementary = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "List") & Kind & Supply)
     when Title = "List" & Length(Nodes) < 2
+  Elementary = Gleaned(Expr = Yielded(Expr = Leader(Arguments = Expr(Supply)) & Title = "Some") & Kind & Supply)
+    when Title = "Option" & Length(Nodes) = 1
   Elementary = Primeval(Kind & Node & Nodes & Setting & State & Title)
     when (Title = (Text without ("List" | "Option")) | (Title = "Option" & Length(Nodes) != 1))
       & Length(Builtin) != 0

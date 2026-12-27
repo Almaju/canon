@@ -13,14 +13,10 @@ Expr & Kind & Node & Setting & Title & Traces -> Labelling
          & Length(Within(Kind)) = 0
          & IsPrimitive(Title = Title(Head(Kind))) = False)
   Labelling = Metred(Expr & Kind & Node & Setting & Traces) when Title = ("Quotient" | "Remainder")
-  Labelling = Valued(
-    Expr = Piped(Arguments = List() & Expr & Title = Cored(Title = Title(Head(Kind))))
-    & Kind
-    & Traces
-  )
-    when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = True
   Labelling = Valued(Expr & Kind & Traces)
     when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = False
+  Labelling = Valued(Expr = Yielded(Expr & Title = Cored(Title = Title(Head(Kind)))) & Kind & Traces)
+    when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = True
 
 Footed = Kind
 

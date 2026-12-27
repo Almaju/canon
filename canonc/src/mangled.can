@@ -50,6 +50,9 @@ Actuals -> Commas
       )
   )
 
+Arrow -> Formals
+  Formals = Named(Parameters(Arrow))
+
 Capital = Named
 Commas = Text
 

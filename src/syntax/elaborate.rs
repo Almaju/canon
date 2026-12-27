@@ -1658,7 +1658,7 @@ impl<'a> Elaborator<'a> {
                 // `Now = Instant`, whose parts are read through it.
                 let through = env.chain(&of).into_iter().rfind(|t| t.head().is_some());
                 let value = match through.as_ref().and_then(Ty::head) {
-                    Some(through) if of.head() != Some(through) && !self.in_law.get() => {
+                    Some(through) if of.head() != Some(through) => {
                         self.part(value, &of, through, span)
                     }
                     _ => value,

@@ -3,8 +3,11 @@
 //! the same files.
 
 use canon::{packed::packed, syntax};
-use std::path::{Path, PathBuf};
+use common::{can_files, canonc_entered};
+use std::path::PathBuf;
 use std::process::Command;
+
+mod common;
 
 /// Files, `beside`, then the ones each of them is read beside.
 const MAIN: &str = r#"Manuscripts & Transcript from core
@@ -47,37 +50,6 @@ Told = Text
 Transcripts = Text
 "#;
 
-fn can_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(dir).expect("a directory").flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            can_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "can") {
-            out.push(path);
-        }
-    }
-}
-
-/// `canonc` with an entry that writes what a file says, read beside others.
-fn built(root: &Path) -> PathBuf {
-    let package = Path::new(env!("CARGO_TARGET_TMPDIR")).join("core_corpus/canonc");
-    let _ = std::fs::remove_dir_all(&package);
-    let from = root.join("canonc/src");
-    let mut files = Vec::new();
-    can_files(&from, &mut files);
-    files.retain(|path| !path.to_string_lossy().ends_with("_test.can"));
-    for path in files {
-        let to = package.join("src").join(path.strip_prefix(&from).unwrap());
-        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-        std::fs::copy(&path, to).unwrap();
-    }
-    std::fs::write(package.join("src/main.can"), MAIN).unwrap();
-    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
-    let built = canon.arg("build").arg(&package).output().unwrap();
-    assert!(built.status.success(), "{built:?}");
-    package.join("build/canonc.wasm")
-}
-
 /// `program` without what tells apart, in `canonc`, two values a passage
 /// gives one name: `9:Half@Side` is `4:Half`.
 fn bare(program: &str) -> String {
@@ -104,7 +76,7 @@ fn bare(program: &str) -> String {
 #[test]
 fn canonc_makes_the_same_program() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let canonc = built(&root);
+    let canonc = canonc_entered("core_corpus", MAIN);
     let is_test = |path: &PathBuf| path.to_string_lossy().ends_with("_test.can");
     let mut beside = Vec::new();
     can_files(&root.join("packages/canon/src"), &mut beside);

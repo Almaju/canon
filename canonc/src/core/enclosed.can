@@ -8,26 +8,20 @@ Expr & Glossary & Kinds & Which -> Enclosed
   Barred = Barred(Kinds)
   Enclosed = Accepted(Expr = Lodged(Expr & Kinds & Which) & Kinds = Barred)
     when Which <= 1 | Refusal = Nil
-  Enclosed = Piped(
-    Arguments = List()
-    & Expr = Refusing(Expr & Glossary & Kind = Refusal & Kinds = Barred)
-    & Title = "Err"
-  )
+  Enclosed = Yielded(Expr = Refusing(Expr & Glossary & Kind = Refusal & Kinds = Barred) & Title = "Err")
     when Which > 1 & Refusal != Nil
   Refusal = Foremost(Kinds = Skipped(Kinds & Which - 1))
 
 Expr & Kinds & Which -> Lodged
   Lodged = Built(Arguments = List() & Title = "None") when Which > 1
   Lodged = Expr when Which <= 1 & IsMissing(Kinds) = False
-  Lodged = Piped(Arguments = List() & Expr & Title = "Some")
-    when Which <= 1 & IsMissing(Kinds) = True
+  Lodged = Yielded(Expr & Title = "Some") when Which <= 1 & IsMissing(Kinds) = True
 
 Expr & Kinds -> Accepted
   Accepted = Built(Arguments = List() & Title = "Ok")
     when Length(Kinds) != 0 & Packed(Expr) = "w4:Unit;"
   Accepted = Expr when Length(Kinds) = 0
-  Accepted = Piped(Arguments = List() & Expr & Title = "Ok")
-    when Length(Kinds) != 0 & Packed(Expr) != "w4:Unit;"
+  Accepted = Yielded(Expr & Title = "Ok") when Length(Kinds) != 0 & Packed(Expr) != "w4:Unit;"
 
 Lodged = Expr
 Refusal = Kind
