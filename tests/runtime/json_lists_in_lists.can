@@ -1,0 +1,8 @@
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then {"empty":List(Int)(),"names":List("a")}
+        then Json(List(1 then 2) then List(3 then 4))
+        then Json(List(List(Int)()))
+        then Json(List(Text)())
+        then Json(Sorted(List(Int)()))

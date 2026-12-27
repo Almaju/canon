@@ -1,0 +1,5 @@
+Fib = Int
+
+Int -> Fib
+  Fib = Fib(Int - 1) + Fib(Int - 2) when Int > 1
+  Fib = Int when Int <= 1

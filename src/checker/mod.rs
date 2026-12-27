@@ -1288,8 +1288,10 @@ fn called(mut example: FunctionDef) -> [Item; 2] {
 /// own: `billing.Id` becomes `BillingId`, and what the laws ask for is
 /// called after `found`.
 fn respell(name: &mut String, spellings: &HashMap<String, String>, found: &str) {
-    let Some(spelling) = spellings.get(&crate::ast::capitalised(name)) else {
-        return;
+    let spelling = match spellings.get(&crate::ast::capitalised(name)) {
+        Some(spelling) => spelling,
+        None if name.contains('.') => &*name,
+        None => return,
     };
     let spelling = match spelling.strip_prefix(crate::loader::FOUND) {
         Some(rest) => format!("{found}-{rest}"),

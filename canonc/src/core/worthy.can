@@ -1,6 +1,6 @@
 Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
-Asking & Glossary & Head & Inferred & IsListed & Kind & Root & Scope & Simple & Title & Wanted from kinds
+Asking & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Title & Wanted from kinds
 State & Uttered from decision
 
 Base = Valued
@@ -16,10 +16,7 @@ Comparison & Setting & State -> Pronounced
     when IsAffirmed = True
   Pronounced = Simple(Title = "Bool") when IsAffirmed = False
 
-Emptied & Glossary -> Vacant
-  Vacant = Built(Arguments = List() & Title = "List")
-    when IsListed(Glossary & Kind(Node = Asked(Nodes(Emptied) & Word(Emptied)))) = True
-      & Word(Emptied) = "List"
+Emptied -> Vacant
   Vacant = Expr(
     Operand = Call(
       Arguments = List()
@@ -30,8 +27,6 @@ Emptied & Glossary -> Vacant
     )
     & Steps = List()
   )
-    when IsListed(Glossary & Kind(Node = Asked(Nodes(Emptied) & Word(Emptied)))) = False
-      | Word(Emptied) != "List"
 
 Glossary & Node & Scope -> IsFactual
   IsFactual
@@ -61,8 +56,7 @@ Node & Setting & State -> Worthy
   Worthy = Hailed(Node & Nodes(Asked) & Setting & State & Title(Word(Asked))) when Node = Asked
   Worthy = Lengthened(Nodes = Sequence & Setting & State & Wanted = Untold) when Node = Sequence
   Worthy = Plainly(Expr = Fractioned(Numeral = Decimal) & Kind = Unlabelled) when Node = Decimal
-  Worthy = Plainly(Expr = Vacant(Emptied & Glossary(Setting)) & Kind = Unlabelled)
-    when Node = Emptied
+  Worthy = Plainly(Expr = Vacant(Emptied) & Kind = Unlabelled) when Node = Emptied
   Worthy = Plainly(Expr = Worded(Title = "Unit") & Kind = Unlabelled)
     when Node = Word & Word = "Nothing"
   Worthy = Pouring(Kind = Unlabelled & Mould = "Html" & Pieces = Markup & Setting & State)

@@ -1219,10 +1219,6 @@ impl<'a> Elaborator<'a> {
                 part(base, &n.to_string(), span)
             }
             Kind::Of(name, args) => return self.call(name, args, span, st),
-            // What its items are is known from where it goes.
-            Kind::Empty(of) if self.env.item(&ty(of)).is_some() && of.head() == Some("List") => {
-                make("List", vec![], span)
-            }
             Kind::Empty(of) => match &of.kind {
                 Kind::Of(name, args) => Expr::Constructor {
                     name: ident(&core::name(name), span),
