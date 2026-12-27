@@ -1,0 +1,100 @@
+Argued = Figure
+Elected = Ordinal
+
+Elected & Multiplicands & Outlook & Slots -> IsAllowed
+  IsAllowed
+    = (Length(
+           Filtered(
+             Ordinals(Upto = Length(Slots))
+             & Test = (Ordinal -> Bool
+                 = (IsFitting(
+                      Figure = Argued(Multiplicands & Ordinal)
+                      & IsUnbidden = (Ordinal <= 1 & Elected = Length(Duties(Quest(Outlook))))
+                      & Outlook
+                      & Slot = Slotted(Ordinal & Slots)
+                    ) = False)
+               )
+           )
+         ) = 0
+         & (Elected != Length(Duties(Quest(Outlook)))
+              | IsLesser(Multiplicands & Outlook & Slots) = True))
+
+Figure & IsUnbidden & Outlook & Slot -> IsFitting
+  IsFitting
+    = (IsUnbidden = True
+         | IsListed(Slot) = True
+         | IsWithin(Room = Span(Slot) & Span = Extent(Figure & Known(Outlook) & Quest(Outlook)))
+             = True)
+
+Figure & Ordinal & Outlook -> IsDwindling
+  Floor = Nethermost(Extent(Figure = Initial(Figures(Figure)) & Known(Outlook) & Quest(Outlook)))
+  IsDwindling
+    = (Spelling(Figure = Initial(Figures(Figure))) = Spelling(Figure = Leaflet(Form = Incoming & Stake = Ordinal))
+         & Form(Figure = Trailing(Figures(Figure))) = Constant
+         & ((Form(Figure) = Dividing & Floor >= 1 & Stake(Trailing(Figures(Figure))) > 1)
+              | (Form(Figure) = Lessened
+                   & Stake(Trailing(Figures(Figure))) >= 1
+                   & Floor >= Stake(Trailing(Figures(Figure))))))
+
+Floor = Int
+IsAllowed = Bool
+IsDwindling = Bool
+IsFitting = Bool
+IsLesser = Bool
+IsShortened = Bool
+IsUnbidden = Bool
+
+Known & Multiplicands -> Usages
+  Usages = Filtered(
+    Multiplicands
+    & Test = (Figure -> Bool
+        = (Form(Figure) != Naught
+             & (Form(Figure) != Incoming
+                  | Contains(Contained = Ordinal(Stake(Figure)) & Barren(Known)) = False))
+      )
+  )
+
+Multiplicands & Ordinal -> Argued
+  Argued = Initial(Figures = Skipped(Multiplicands & Ordinal - 1))
+
+Multiplicands & Outlook & Slots -> IsLesser
+  IsLesser = IsDwindling(
+    Figure = Argued(Multiplicands & Ordinal = Measure(Quest(Outlook)))
+    & Ordinal = Measure(Quest(Outlook))
+    & Outlook
+  )
+    when Measure(Quest(Outlook)) != 0
+  IsLesser = IsShortened(
+    Usages = Usages(
+      Multiplicands = Folded(
+        Ordinals(Upto = Length(Slots))
+        & Usages = List(Figure)()
+        & (Ordinal & Usages -> Usages
+            Usages = Usages then Argued(Multiplicands & Ordinal)
+              when IsListed(Ordinal & Slots) = True
+            Usages = Usages when IsListed(Ordinal & Slots) = False
+          )
+      )
+      & Known(Outlook)
+    )
+  )
+    when Measure(Quest(Outlook)) = 0
+
+Ordinal & Slots -> Slotted
+  Slotted = Slot when At(Slots & Ordinal) = Slot
+  Slotted = Slot(IsListed = False & Span(Nethermost = 0 & Most = 0) & Titled = "")
+    when At(Slots & Ordinal) = Nothing
+
+Slotted = Slot
+Usages = Multiplicands
+
+Usages -> IsShortened
+  IsShortened
+    = (Length(
+           Filtered(
+             Usages
+             & Test = (Figure -> Bool = Form(Figure) != Incoming & Form(Figure) != Rear)
+           )
+         ) = 0
+         & Length(Filtered(Usages & Test = (Figure -> Bool = Form(Figure) = Rear))) != 0
+         & Distinct(List(Usages & (Figure -> Stake = Stake(Figure)))) = True)

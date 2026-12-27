@@ -1,0 +1,198 @@
+Allowance = Int
+
+Allowance & Plans & Radix & Samples & Spent & Toll -> Paid
+  Paid = 0 - 1 when Spent + Toll > Allowance | Toll < 0
+  Paid = Cost(Allowance & Plans & Radix & Samples & Spent = Spent + Toll)
+    when Spent + Toll <= Allowance & Toll >= 0
+
+Allowance & Plans & Radix & Samples & Spent -> Cost
+  Cost = Paid(
+    Allowance
+    & Plans
+    & Radix
+    & Samples = Skipped(Samples & 1)
+    & Spent
+    & Toll = Toll(Consequence = Tested(Plans & Tokens(Sample)) & Radix & Sample)
+  )
+    when First(Samples) = Sample
+  Cost = Spent when First(Samples) = Nothing
+
+Assessed = Searched
+
+Breadth & Duty & Plans & Radix -> Searched
+  Searched = Folded(
+    (List(
+         Filtered(
+           Ordinals(Upto = Length(Slots(Duty)))
+           & Test = (Ordinal -> Bool = IsListed(Ordinal & Slots(Duty)) = False)
+         )
+         & (Ordinal -> Measure = Ordinal)
+       )
+       then Measure(0))
+    & Searched = Searched(Laureates = List() & Residues = List() & Wider = List())
+    & (Measure & Searched -> Searched
+        = Screened(
+            Charted = Charted(
+              Breadth
+              & Known = Known(Barren = List() & Cleft = List() & Narrowings = List())
+              & Polynomial = Statute(Duty)
+              & Quest = Quest(
+                  Duties = (List(Plans & (Plan -> Duty = Duty(Plan))) then Duty)
+                  & Measure
+                  & Radix
+                  & Longing = Duty
+                )
+              & Residues(Searched)
+            )
+            & Duty
+            & Plans
+            & Radix
+            & Samples = Samples(Duty & Radix)
+            & Searched
+          )
+      )
+  )
+
+Burdens = Spans
+
+Charted & Duty & Plans & Radix & Samples & Searched -> Screened
+  Screened = Folded(
+    Courses(Charted)
+    & Searched = Searched(Searched & Residues(Charted))
+    & (Course & Searched -> Searched = Assessed(Course & Duty & Plans & Radix & Samples & Searched))
+  )
+
+Consequence & Radix & Sample -> Toll
+  Toll = 0 - 1
+    when Notches(Consequence) < 1000000000
+      & Token(Consequence) = Quantity
+      & (Quantity = 1) != (IsBelow(Sample) = True)
+  Toll = 0 - 1 when Notches(Consequence) >= 1000000000
+  Toll = Notches(Consequence)
+    when Notches(Consequence) < 1000000000
+      & Token(Consequence) = Quantity
+      & (Quantity = 1) = (IsBelow(Sample) = True)
+  Toll = Tariff(Digits & Radix & Sample & Notches(Consequence))
+    when Notches(Consequence) < 1000000000 & Token(Consequence) = Digits
+
+Contestant = Laureate
+
+Contestant & Laureate -> IsPreferred
+  IsPreferred
+    = (Cost(Laureate = Contestant) * 3 < Cost(Laureate) * 4
+         & (Cost(Laureate = Contestant) < Cost(Laureate)
+              | Load(Laureate = Contestant) < Load(Laureate)))
+    when Load(Laureate = Contestant) < Load(Laureate)
+  IsPreferred
+    = (Cost(Laureate = Contestant) * 4 < Cost(Laureate) * 3
+         & Cost(Laureate = Contestant) < Cost(Laureate))
+    when Load(Laureate = Contestant) >= Load(Laureate)
+
+Contestant & Laureates -> IsBetter
+  IsBetter = IsPreferred(Contestant & Laureate) when First(Laureates) = Laureate
+  IsBetter = True when First(Laureates) = Nothing
+
+Contestant & Searched -> Crowned
+  Crowned = Searched when IsBetter(Contestant & Laureates(Searched)) = False
+  Crowned = Searched(Searched & Laureates = List(Contestant))
+    when IsBetter(Contestant & Laureates(Searched)) = True
+
+Cost = Int
+
+Cost & Load & Plans & Searched -> Judged
+  Judged = Crowned(Contestant = Laureate(Cost & Load & Plans) & Searched) when Cost >= 0
+  Judged = Searched when Cost < 0
+
+Course & Duty & Plans & Radix & Samples & Searched -> Assessed
+  Assessed = Judged(
+    Cost = Cost(
+      Allowance = Allowance(Laureates(Searched))
+      & Plans = (Plans then Plan(Course & Duty))
+      & Radix
+      & Samples
+      & Spent = 0
+    )
+    & Load(Course)
+    & Plans = (Plans then Plan(Course & Duty))
+    & Searched
+  )
+    when IsWithin(
+      Room = Territory(Ordinal = 1 & Slots(Duty))
+      & Span = Demand(Course & Territory = Territory(Ordinal = 1 & Slots(Duty)))
+    ) = True
+  Assessed = Searched(
+    Searched
+    & Wider = Narrower(
+        Span = Demand(Course & Territory = Territory(Ordinal = 1 & Slots(Duty)))
+        & Wider(Searched)
+      )
+  )
+    when IsWithin(
+      Room = Territory(Ordinal = 1 & Slots(Duty))
+      & Span = Demand(Course & Territory = Territory(Ordinal = 1 & Slots(Duty)))
+    ) = False
+
+Course & Territory -> Demand
+  Demand = Hull(Spans = (Territory then Burdens(Course)))
+
+Course -> Burdens
+  Burdens = Burdens(Course = Former(Fork)) then Burdens(Course = Latter(Fork)) when Course = Fork
+  Burdens = Carries(Endpoint) when Course = Endpoint
+
+Course -> Load
+  Load = Bulk(Figure(Endpoint)) when Course = Endpoint
+  Load = Bulk(Figure(Fork)) + Load(Course = Former(Fork)) + Load(Course = Latter(Fork))
+    when Course = Fork
+
+Crowned = Searched
+Demand = Span
+
+Digits & Notches & Radix & Sample -> Tariff
+  Tariff = 0 - 1
+    when Wrapped(Reckoning(Digits & Radix)) != Wrapped(Sample)
+      | Length(Filtered(Digits & Test = (Int -> Bool = Int < 0 | Int >= Radix))) != 0
+  Tariff = Notches + 16 * Nullity(Digits)
+    when Wrapped(Reckoning(Digits & Radix)) = Wrapped(Sample)
+      & Length(Filtered(Digits & Test = (Int -> Bool = Int < 0 | Int >= Radix))) = 0
+
+Digits -> Nullity
+  Nullity = 0 when At(Digits & Length(Digits)) = Int & Int != 0
+  Nullity = 0 when At(Digits & Length(Digits)) = Nothing
+  Nullity = 1 + Nullity(Digits = Taken(Digits & Length(Digits) - 1))
+    when At(Digits & Length(Digits)) = Int & Int = 0
+
+IsBetter = Bool
+IsPreferred = Bool
+Judged = Searched
+Latitude = Int
+Laureate = Cost & Load & Plans
+Laureates = List(Laureate)
+
+Laureates -> Allowance
+  Allowance = 9223372036854775807 when First(Laureates) = Nothing
+  Allowance = Quotient(Cost(Laureate) * 4 & 3) when First(Laureates) = Laureate
+
+Load = Int
+Narrower = Wider
+Nullity = Int
+Paid = Cost
+
+Plans & Tokens -> Tested
+  Tested = Called(Fed = Fed(Notches = 0 & Tokens) & Ordinal = Length(Plans) & Plans)
+
+Screened = Searched
+Searched = Laureates & Residues & Wider
+
+Span & Wider -> Narrower
+  Narrower = List(Span)
+    when Length(Wider) = 0 | Latitude(Span) < Latitude(Span = Hull(Spans = Wider))
+  Narrower = Wider when Length(Wider) != 0 & Latitude(Span) >= Latitude(Span = Hull(Spans = Wider))
+
+Span -> Latitude
+  Latitude = Totted(Reach = Most(Span) & Stretch = 0 - Nethermost(Span))
+
+Spent = Int
+Tariff = Toll
+Tested = Consequence
+Toll = Int
+Wider = Spans

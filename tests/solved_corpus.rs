@@ -17,20 +17,15 @@ use std::process::Command;
 const LEFT: &[&str] = &[
     "packages/canon/src/case.can",
     "packages/canon/src/escaped-text.can",
-    "packages/canon/src/float/limbs.can",
-    "packages/canon/src/float/magnitude.can",
     "packages/canon/src/http/url.can",
     "packages/canon/src/int.can",
     "packages/canon/src/json.can",
     "packages/canon/src/map.can",
     "packages/canon/src/set.can",
-    "packages/canon/src/split.can",
-    "packages/canon/src/time/date.can",
     "packages/canon/src/trimmed.can",
     "packages/canon/src/utf8.can",
     "packages/canon/src/web/html.can",
     "tests/laws/agenda.can",
-    "tests/laws/big/big.can",
     "tests/laws/names/alpha.can",
     "tests/laws/octal.can",
     "tests/laws/package/columns.can",
@@ -38,13 +33,11 @@ const LEFT: &[&str] = &[
     "tests/laws/package/heading.can",
     "tests/laws/package/octal.can",
     "tests/laws/package/pairs.can",
-    "tests/laws/package/root.can",
     "tests/laws/package/shade.can",
     "tests/laws/package/slug.can",
     "tests/laws/package/tags.can",
     "tests/laws/package/version.can",
     "tests/laws/playlist.can",
-    "tests/laws/powers/growth.can",
     "tests/laws/shelf.can",
     "tests/laws/wire/answer.can",
     "tests/laws/words/greeted.can",
@@ -161,6 +154,226 @@ Needle = Text
 
 Needle & Text -> Holds
   Holds(Needle & "{Text 1}{Needle}{Text 2}") = True
+"#,
+    r#"Float -> Slice | Nothing
+
+Slice = Float where 0.0 <= Slice <= 1.5
+"#,
+    r#"Float -> Slice | Nothing
+
+Slice = Float where 2.0 <= Slice <= 1.5
+"#,
+    r#"Float -> Slice | Nothing
+
+Slice = Float where Slice > 0.5
+"#,
+    r#"Float -> NotSlice | Slice
+  NotSlice = "{Float} is no share"
+  Slice >= 0.5
+
+NotSlice = Text
+Slice = Float
+"#,
+    r#"Digits = List(Int)
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int + Worth(Digits)
+  Worth(Digits = List()) = 0
+
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int * 2 + Worth(Digits) * 10
+  Worth(Digits = List()) = 0
+
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Quotient(Int & 2)
+  Worth(Digits = List()) = 0
+
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int + Worth(Digits) * 10
+  Worth(Digits = List()) = 1
+
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int + Worth(Digits) * 10
+  Worth(Digits = List()) = 0
+
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits & More -> Digits
+
+Digits -> Worth
+  Worth(Digits = (Digits then Int)) = Int + Worth(Digits) * 7
+  Worth(Digits = List()) = 0
+  Worth(Digits(Digits & More)) = Worth(Digits) + Worth(More)
+
+More = Digits
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits & Less -> Digits
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int + Worth(Digits) * 10
+  Worth(Digits = List()) = 0
+  Worth(Digits(Digits & Less)) = Worth(Digits) - Worth(Less)
+
+Less = Digits
+Worth = Int
+"#,
+    r#"Growth = Int
+Turns = Int
+
+Turns -> Growth
+  Growth(Turns = 0) = 1
+  Growth(Turns = 1) = 2
+  Growth(Turns = Turns 1 + Turns 2) = Growth(Turns 1) * Growth(Turns 2)
+"#,
+    r#"Digits = List(Int)
+
+Digits & Twist -> Digits
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int + Worth(Digits) * 10
+  Worth(Digits = List()) = 0
+  Worth(Digits(Digits & Twist = 0)) = Worth(Digits)
+  Worth(Digits(Digits & Twist = Twist + 1)) = Worth(Digits(Digits & Twist)) + 3
+
+Twist = Int where Twist >= 0
+Worth = Int
+"#,
+    r#"Digits = List(Int)
+
+Digits -> Worth
+  Worth(Digits = (Int then Digits)) = Int + Worth(Digits) * 10
+  Worth(Digits = List()) = 0
+
+Int -> Digits
+  Worth(Digits(Int)) = Maximum(5 & 0)
+
+Worth = Int
+"#,
+    r#"Int -> Root
+  (Root * Root > Int | Root(Int) >= Root)
+  Root <= 3037000499
+  Root = 0
+  Root >= 0
+  Root(Int) * Root(Int) <= Int
+
+Root = Int
+"#,
+    r#"Int -> Root
+  (Root * Root > Int | Root(Int) >= Root)
+  Root = 0
+  Root >= 0
+  Root(Int) * Root(Int) <= Int
+
+Root = Int
+"#,
+    r#"Int -> Root
+  Root <= 3037000499
+  Root = 0
+  Root >= 0
+  Root(Int) * Root(Int) <= Int
+
+Root = Int
+"#,
+    r#"Divisor = Int
+
+Divisor & Int -> Sixth
+  (Remainder(Sixth & Divisor) > Int | Sixth(Divisor & Int) >= Sixth)
+  Remainder(Sixth(Divisor & Int) & Divisor) <= Int
+  Sixth <= 1000
+  Sixth = 0
+  Sixth >= 0
+
+Sixth = Int
+"#,
+    r#"Int -> Root
+  (Root * Root > Int | Root(Int) >= Root)
+  Root <= 3037000499
+  Root <= 4
+  Root = 0
+  Root >= 0
+  Root(Int) * Root(Int) <= Int
+
+Root = Int
+"#,
+    r#"Ceil = Int
+
+Int -> Ceil
+  (Ceil * Ceil < Int | Ceil(Int) <= Ceil)
+  Ceil <= 3037000499
+  Ceil = 9
+  Ceil >= 0
+  Ceil(Int) * Ceil(Int) >= Int
+"#,
+    r#"Ceil = Int
+
+Int -> Ceil
+  (Ceil < Int | Ceil(Int) <= Ceil)
+  Ceil <= 3037000499
+  Ceil = 9
+  Ceil >= 0
+  Ceil(Int) * Ceil(Int) >= Int
+"#,
+    r#"Big = List(Int)
+
+Big & BigDivisor -> BigFloor
+  BigFloor <= 4294967295
+  BigFloor = 0
+  BigFloor >= 0
+  BigFloor(Big & BigDivisor) * BigValue(BigDivisor) <= BigValue(Big)
+
+Big & BigFactor -> Big
+
+Big & BigPlus -> Big
+
+Big & BigPower -> Big
+
+Big & BigTimes -> Big
+
+Big -> BigValue
+  (BigFloor * BigValue(BigDivisor) > BigValue(Big) | BigFloor(Big & BigDivisor) >= BigFloor)
+  BigValue(Big = (Big then Int)) = Int + BigValue(Big) * 7
+  BigValue(Big = List()) = 0
+
+Big 1 & Big 2 -> BigBelow
+  BigBelow = (BigValue(Big 1) < BigValue(Big 2))
+
+BigBelow = Bool
+BigDivisor = Big
+BigFactor = Big
+BigFloor = Int
+BigPlus = Big
+BigPower = Int where BigPower >= 0
+BigTimes = Int where 0 <= BigTimes <= 4294967295
+BigValue = Int
+
+Int -> Big
+  BigValue(Big(Big & BigFactor)) = BigValue(Big) * BigValue(BigFactor)
+  BigValue(Big(Big & BigPlus)) = BigValue(Big) + BigValue(BigPlus)
+  BigValue(Big(Big & BigPower = 0)) = BigValue(Big)
+  BigValue(Big(Big & BigPower = BigPower + 1)) = BigValue(Big(Big & BigPower)) * 10
+  BigValue(Big(Big & BigTimes)) = BigValue(Big) * BigTimes
+  BigValue(Big(Int)) = Maximum(Int & 0)
 "#,
 ];
 
@@ -357,20 +570,24 @@ fn canonc_finds_the_same_programs() {
     let library: Vec<_> = library
         .map(|(at, module)| written(&folder.join("beside"), at, &module))
         .collect();
-    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
-    canon
-        .arg("run")
-        .arg(&canonc)
-        .args(asked.iter().map(|(_, file)| file));
-    let ran = canon.arg("beside").args(&library).output().unwrap();
-    assert!(
-        ran.status.success(),
-        "{}",
-        String::from_utf8_lossy(&ran.stderr)
-    );
-    let said = String::from_utf8(ran.stdout).expect("utf-8");
-    let said: Vec<&str> = said.split('\0').collect();
-    assert_eq!(said.len(), asked.len() + 1, "one program for each file");
+    // A run never gives its memory back: a few files each.
+    let mut said = Vec::new();
+    for few in asked.chunks(16) {
+        let ran = Command::new(env!("CARGO_BIN_EXE_canon"))
+            .arg("run")
+            .arg(&canonc)
+            .args(few.iter().map(|(_, file)| file))
+            .arg("beside")
+            .args(&library)
+            .output()
+            .unwrap();
+        let error = String::from_utf8_lossy(&ran.stderr);
+        assert!(ran.status.success(), "{error}");
+        let ran = String::from_utf8(ran.stdout).expect("utf-8");
+        let found = ran.trim_end().split_terminator('\0').map(String::from);
+        said.extend(found);
+    }
+    assert_eq!(said.len(), asked.len(), "one program for each file");
     let alike = said
         .iter()
         .zip(&expected)

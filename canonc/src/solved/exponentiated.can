@@ -1,0 +1,125 @@
+Arguments & Arm & Arms & Body & Decimal & Expr & Items & Number & Operand & Pattern & Patterns & Returned & Stem & Steps & Type & Types from canonc
+Counted & Piped & Worded from core
+Title from kinds
+
+Doubled = Expr
+
+Exponential & Potency & Task -> Exponentiation
+  Exponentiation
+    = Dubbed(Title = "{Title(Task)}Half" & Type = Simply(Title(Task)))
+        then Dubbed(Title = "{Title(Task)}Whole" & Type = Simply(Title(Task)))
+        then Embodied(
+               Expr = Branched(
+                 Arms = (Pegged(
+                      Expr = Turned(Expr = Wellspring(Expr(Exemplar(Potency))) & Title(Task))
+                      & Number = 0
+                    )
+                    then Limbed(
+                           Expr = Turned(
+                             Expr = Piped(
+                               Arguments = List(Worded(Title = Exponential))
+                               & Expr = Halfway(Exponential & Title(Task))
+                               & Title = "{Title(Task)}Whole"
+                             )
+                             & Title(Task)
+                           )
+                           & Type = Simply(Title = "Int")
+                         ))
+                 & Expr = Worded(Title = Exponential)
+               )
+               & Task
+             )
+        then Bridged(
+               Expr = Branched(
+                 Arms = Odds(Potency & Title(Task))
+                 & Expr = Measuring(Expr = Worded(Title = Exponential) & Number = 2 & Title = "Remainder")
+               )
+               & Type = Simply(Title = "{Title(Task)}Whole")
+               & Types = (Simply(Title = Exponential) then Simply(Title = "{Title(Task)}Half"))
+             )
+
+Exponential & Precepts -> Floors
+  Floors = Taken(
+    Filtered(
+      Precepts
+      & Test = (Precept -> Bool
+          = (Sort(Notion = Claim(Precept)) = Invoking
+               & Title(Notion = Claim(Precept)) = "Ge"
+               & Length(Notions(Notion = Claim(Precept))) = 2
+               & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title = Exponential)
+                   = True
+               & Sort(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
+                   = Tallying
+               & Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
+                   >= 0)
+        )
+    )
+    & 1
+  )
+
+Exponential & Title -> Halfway
+  Halfway = Turned(
+    Expr = Turned(
+      Expr = Turned(
+        Expr = Measuring(Expr = Worded(Title = Exponential) & Number = 2 & Title = "Quotient")
+        & Title = Exponential
+      )
+      & Title
+    )
+    & Title = "{Title}Half"
+  )
+
+Exponentiated = Finding
+Exponentiation = Items
+
+Expr & Number -> Pegged
+  Pegged = Arm(Body = List(Expr) & Patterns = List(Pattern(Number)) & Returned = Nothing)
+
+Expr & Title -> Doubled
+  Doubled = Turned(
+    Expr = Piped(Arguments = List(Expr) & Expr = Squared(Title) & Title = "Product")
+    & Title = "{Title}Whole"
+  )
+
+Expr -> Wellspring
+  Wellspring = Counted(Number = 1) when Operand(Expr) = (Operand without Decimal)
+  Wellspring = Expr(Operand(Decimal = "1.0") & Steps = List()) when Operand(Expr) = Decimal
+
+Floors = Precepts
+Halfway = Expr
+Odds = Arms
+Pegged = Arm
+
+Potency & Precepts & Task -> Exponentiated | Rebuff
+  Exponential = Title(Stem(Named(Type = Lead(Types = Intake(Task)))))
+  Exponentiated = Finding(
+    Items = Exponentiation(Exponential & Potency & Task)
+    & Ranks = (Ranks(Potency) then Rank(Precept))
+  )
+    when Length(Mainstay(Potency)) = 0 & First(Floors(Exponential & Precepts)) = Precept
+  Exponentiated = Finding(Items = Exponentiation(Exponential & Potency & Task) & Ranks(Potency))
+    when Length(Mainstay(Potency)) != 0
+  Rebuff = "{Label(Task)}: no law says what a negative {Exponential} gives"
+    when Length(Mainstay(Potency)) = 0 & First(Floors(Exponential & Precepts)) = Nothing
+
+Potency & Title -> Odds
+  Odds
+    = Pegged(Expr = Turned(Expr = Squared(Title) & Title = "{Title}Whole") & Number = 0)
+        then Limbed(Expr = Doubled(Expr(Exemplar(Potency)) & Title) & Type = Simply(Title = "Int"))
+    when First(Mainstay(Potency)) = Nothing
+  Odds
+    = Pegged(Expr = Turned(Expr = Squared(Title) & Title = "{Title}Whole") & Number = 0)
+        then Pegged(Expr = Doubled(Expr(Exemplar(Potency)) & Title) & Number = 1)
+        then Limbed(Expr = Doubled(Expr(Exemplar) & Title) & Type = Simply(Title = "Int"))
+    when First(Mainstay(Potency)) = Exemplar
+
+Squared = Expr
+
+Title -> Squared
+  Squared = Piped(
+    Arguments = List(Worded(Title = "{Title}Half"))
+    & Expr = Worded(Title = "{Title}Half")
+    & Title = "Product"
+  )
+
+Wellspring = Expr

@@ -1,0 +1,28 @@
+Dossier = Memos & Residues
+
+Dossier & Residue -> Remarked
+  Remarked = Dossier when Length(Repeats(Dossier & Residue)) != 0
+  Remarked = Dossier(Memos(Dossier) & Residues = (Residues(Dossier) then Residue))
+    when Length(Repeats(Dossier & Residue)) = 0
+
+Dossier & Residue -> Repeats
+  Repeats = Filtered(
+    List(Residues(Dossier) & (Residue -> Marking = Marking(Residue)))
+    & Test = (Marking -> Bool = Marking = Marking(Residue))
+  )
+
+Marking = Text
+Memo = Figures & Marking
+Memos = List(Memo)
+
+Polynomial & Span -> Residue
+  Residue = Residue(
+    Marking = "{Written(Polynomial)} {Notch(Stake = Nethermost(Span))}{Notch(Stake = Most(Span))}"
+    & Polynomial
+    & Span
+  )
+
+Remarked = Dossier
+Repeats = List(Marking)
+Residue = Marking & Polynomial & Span
+Residues = List(Residue)

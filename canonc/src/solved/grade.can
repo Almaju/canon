@@ -1,0 +1,39 @@
+Arrow & Datum & Decimal & Expr & Number & Quoted from canonc
+
+Decades = Int
+
+Decimal & Dotted -> Dotting
+  Dotting = Dotted when ByteAt(Decimal & Dotted) = Byte & Byte = 46
+  Dotting = Dotted when ByteAt(Decimal & Dotted) = Nothing
+  Dotting = Dotting(Decimal & Dotted = Dotted + 1) when ByteAt(Decimal & Dotted) = Byte & Byte != 46
+
+Decimal -> Fraction
+  Fraction = Substring(Decimal & From = Dotting(Decimal & Dotted = 1) + 1 & To = Length(Decimal))
+
+Decimal -> Grade | Nothing
+  Grade = Quotient(Float(Int) & Float(Int = Decades(Depth = Length(Fraction(Decimal)))))
+    when Int(Text = "{Whole(Decimal)}{Fraction(Decimal)}") = Int
+  Nothing when Int(Text = "{Whole(Decimal)}{Fraction(Decimal)}") = MalformedInt
+
+Decimal -> Whole
+  Whole = Substring(Decimal & From = 1 & To = Dotting(Decimal & Dotted = 1) - 1)
+
+Depth = Int
+
+Depth -> Decades
+  Decades = 1 when Depth <= 0
+  Decades = 10 * Decades(Depth = Depth - 1) when Depth > 0
+
+Dotted = Int
+Dotting = Int
+
+Expr -> Grade | Nothing
+  Grade = Float(Int = Number) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+  Grade = Grade(Decimal)
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal & Grade(Decimal) = Grade
+  Nothing when Length(Steps(Expr)) != 0
+  Nothing when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Decimal | Number))
+
+Fraction = Text
+Grade = Float
+Whole = Text

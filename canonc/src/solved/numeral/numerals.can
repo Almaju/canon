@@ -1,0 +1,173 @@
+Bridged & Dubbed & Embodied & Intake & Label & Rebuff & Reunited & Simply & Task from solved
+Expr & Item & Items & Type & Types from canonc
+Title from kinds
+
+Bearing = Text
+Campaign = Headings & Plans & Stuck
+
+Campaign & Carrier & IsFront & Ordinal -> Drafts
+  Drafts = Extras(Scripted) then Embodied(Expr(Scripted) & Task(Commission(Heading)))
+    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Heading
+  Drafts = Extras(Scripted) then Portrayed(Carrier & Duty(Plan) & Expr(Scripted))
+    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Nothing
+  Drafts = List() when At(Plans(Campaign) & Ordinal) = Nothing
+  Scripted = Scripted(
+    Course(Plan)
+    & Extras = List(Item)()
+    & Heads = List(Head)()
+    & Script = Script(Caption = Tag(Commission(Heading)) & Duty(Plan) & IsFront & Plans(Campaign))
+  )
+    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Heading
+  Scripted = Scripted(
+    Course(Plan)
+    & Extras = List(Item)()
+    & Heads = List(Head)()
+    & Script = Script(Caption = Titled(Duty(Plan)) & Duty(Plan) & IsFront & Plans(Campaign))
+  )
+    when At(Plans(Campaign) & Ordinal) = Plan & First(Entitled(Headings(Campaign) & Ordinal)) = Nothing
+
+Campaign & Carrier & IsFront -> Penned
+  Penned = Folded(
+    Ordinals(Upto = Length(Plans(Campaign)))
+    & Penned = List(Item)()
+    & (Ordinal & Penned -> Penned = Penned then Drafts(Campaign & Carrier & IsFront & Ordinal))
+  )
+
+Campaign & Commission & Plans -> Tackled
+  Tackled = Campaign(
+    Campaign
+    & Headings = (Headings(Campaign) then Heading(Commission & Ordinal = Length(Plans)))
+    & Plans
+  )
+    when Length(Plans) != 0
+  Tackled = Campaign(Campaign & Stuck = (Stuck(Campaign) then Commission)) when Length(Plans) = 0
+
+Campaign & Queue & Radix -> Relaunched | Rebuff
+  Rebuff = "{Label(Commission)}: no derivation within the search bounds"
+    when First(Stuck(Campaign)) = Commission & Length(Stuck(Campaign)) = Length(Queue)
+  Relaunched = Waged(Campaign & Queue = Stuck(Campaign) & Radix)
+    when First(Stuck(Campaign)) = Nothing | Length(Stuck(Campaign)) != Length(Queue)
+
+Campaign & Queue & Radix -> Waged | Rebuff
+  Waged = Campaign when Length(Queue) = 0
+  Waged = Relaunched(
+    Campaign = Folded(
+      Queue
+      & Campaign = Campaign(Campaign & Stuck = List())
+      & (Campaign & Commission -> Campaign
+          = Tackled(
+              Campaign
+              & Commission
+              & Plans = Derivation(
+                  Breadth = 2
+                  & Duty(Commission)
+                  & Plans(Campaign)
+                  & Radix
+                  & Tag(Commission)
+                )
+            )
+        )
+    )
+    & Queue
+    & Radix
+  )
+    when Length(Queue) != 0
+
+Caption = Text
+Carrier = Text
+
+Carrier & Commissions & IsFront & Radix -> Numerals | Rebuff
+  Numerals = Penned(
+    Campaign = Waged(
+      Campaign = Campaign(Headings = List() & Plans = List() & Stuck = List())
+      & Queue = Queued(Commissions)
+      & Radix
+    )
+    & Carrier
+    & IsFront
+  )
+    when First(Unfounded(Commissions)) = Nothing
+  Rebuff = "{Label(Commission)}: the result can be negative, give the domain"
+    when First(Unfounded(Commissions)) = Commission
+
+Carrier & Duty & Expr -> Portrayed
+  Portrayed
+    = Dubbed(Title = Titled(Duty) & Type = Simply(Title = Bearing(Carrier & Duty)))
+        then Dubbed(
+               Title = Titled(Slotted(Ordinal = 1 & Slots(Duty)))
+               & Type = Simply(Title = "Int")
+             )
+        then Bridged(
+               Expr
+               & Type = Simply(Title = Titled(Duty))
+               & Types = Reunited(
+                   Intake = List(Slots(Duty) & (Slot -> Type = Simply(Title = Titled(Slot))))
+                 )
+             )
+
+Carrier & Duty -> Bearing
+  Bearing = Carrier when IsNegative(Duty) = False
+  Bearing = Substring(Titled(Duty) & From = 1 & To = Length(Titled(Duty)) - 7)
+    when IsNegative(Duty) = True
+
+Comer = Commission
+
+Comer & Queued -> Lodged
+  Lodged
+    = Filtered(
+          Queued
+          & Test = (Commission -> Bool
+              = (Precedence(Duty(Commission)) <= Precedence(Duty(Commission = Comer)))
+            )
+        )
+        then Comer
+        then Filtered(
+               Queued
+               & Test = (Commission -> Bool
+                   = (Precedence(Duty(Commission)) > Precedence(Duty(Commission = Comer)))
+                 )
+             )
+
+Commission = Duty & IsFounded & Label & Tag & Task
+Commissions = List(Commission)
+
+Commissions -> Queued
+  Queued = Folded(
+    Commissions
+    & Queued = List(Commission)()
+    & (Commission & Queued -> Queued = Lodged(Comer = Commission & Queued))
+  )
+
+Commissions -> Unfounded
+  Unfounded = Filtered(
+    Commissions
+    & Test = (Commission -> Bool = IsNegative(Duty(Commission)) = False & IsFounded(Commission) = False)
+  )
+
+Drafts = Items
+
+Duty -> Precedence
+  Precedence = Length(Statute(Duty)) * 10000 + Length(Slots(Duty)) * 100
+    + Length(Powers(Polynomial = Statute(Duty)))
+
+Entitled = Headings
+Heading = Commission & Ordinal
+Headings = List(Heading)
+
+Headings & Ordinal -> Entitled
+  Entitled = Filtered(Headings & Test = (Heading -> Bool = Ordinal(Heading) = Ordinal))
+
+IsFounded = Bool
+IsFront = Bool
+Lodged = Queued
+Numerals = Items
+Penned = Items
+Portrayed = Items
+Precedence = Int
+Queue = Commissions
+Queued = Commissions
+Relaunched = Campaign
+Stuck = Commissions
+Tackled = Campaign
+Unfounded = Commissions
+Waged = Campaign

@@ -1,0 +1,299 @@
+Arrived = Residue
+
+Arrived & Ranked -> Enrolled
+  Enrolled
+    = Filtered(Ranked & Test = (Residue -> Bool = Rung(Residue) < Rung(Residue = Arrived)))
+        then Arrived
+        then Filtered(Ranked & Test = (Residue -> Bool = Rung(Residue) >= Rung(Residue = Arrived)))
+
+Attempts = Int
+
+Attempts & Duty & Plans & Radix & Searched -> Rebalanced
+  Rebalanced = Balanced(
+    Attempts = Attempts - 1
+    & Duty = Duty(
+        Duty
+        & Slots = (Broadened(Slot = Slotted(Ordinal = 1 & Slots(Duty)) & Span)
+             then Skipped(Slots(Duty) & 1))
+      )
+    & Plans
+    & Radix
+  )
+    when First(Laureates(Searched)) = Nothing & First(Wider(Searched)) = Span
+  Rebalanced = List() when First(Laureates(Searched)) = Nothing & First(Wider(Searched)) = Nothing
+  Rebalanced = List(Laureate) when First(Laureates(Searched)) = Laureate
+
+Attempts & Duty & Plans & Radix -> Balanced
+  Balanced = List() when Attempts = 0
+  Balanced = Rebalanced(
+    Attempts
+    & Duty
+    & Plans
+    & Radix
+    & Searched = Prospect(Breadth = 2 & Duty & Plans & Radix)
+  )
+    when Attempts != 0
+
+Bagged = Pursuit
+Balanced = Laureates
+
+Breadth & Duty & Errand & Marking & Plans & Pursuit & Radix -> Hunted
+  Hunted = Captured(
+    Breadth
+    & Duty
+    & Laureates = Balanced(Attempts = 70 & Duty = Errand & Plans & Radix)
+    & Pursuit = Pursuit(Pursuit & Markings = (Markings(Pursuit) then Marking))
+    & Radix
+  )
+    when Contains(Contained = Marking & Markings(Pursuit)) = False
+  Hunted = Pursuit when Contains(Contained = Marking & Markings(Pursuit)) = True
+
+Breadth & Duty & Errands & Plans & Pursuit & Radix -> Chased
+  Chased = Hunted(
+    Breadth
+    & Duty
+    & Errand
+    & Marking = Written(Polynomial = Statute(Errand))
+    & Plans
+    & Pursuit
+    & Radix
+  )
+    when First(Errands) = Errand
+  Chased = Pursuit when First(Errands) = Nothing
+
+Breadth & Duty & Laureates & Plans & Radix & Tag -> Concluded
+  Concluded = Derivation(Breadth = Breadth + 1 & Duty & Plans & Radix & Tag)
+    when First(Laureates) = Nothing
+  Concluded = Shed(Ordinal = Length(Plans) + 1 & Plans = Plans(Laureate))
+    when First(Laureates) = Laureate
+
+Breadth & Duty & Laureates & Pursuit & Radix -> Captured
+  Captured = Bagged(Laureates = Laureates(Searched(Breadth & Duty & Plans(Laureate) & Radix)) & Pursuit)
+    when First(Laureates) = Laureate
+  Captured = Pursuit when First(Laureates) = Nothing
+
+Breadth & Duty & Plans & Radix & Searched & Tag -> Quarry
+  Quarry = Laureates(
+    Pursuit = Folded(
+      Ranked(Residues(Searched))
+      & Pursuit = Pursuit(Laureates(Searched) & Markings = List(Marking)())
+      & (Pursuit & Residue -> Pursuit
+          = Chased(
+              Breadth
+              & Duty
+              & Errands = Errands(Duty & Residue & Tag)
+              & Plans
+              & Pursuit
+              & Radix
+            )
+        )
+    )
+  )
+
+Breadth & Duty & Plans & Radix & Searched -> Enlarged
+  Enlarged = Prospect(Breadth = Breadth + 1 & Duty & Plans & Radix)
+    when Length(Laureates(Searched)) = 0 & Length(Wider(Searched)) = 0 & Breadth < 3
+  Enlarged = Searched
+    when Length(Laureates(Searched)) != 0 | Length(Wider(Searched)) != 0 | Breadth >= 3
+
+Breadth & Duty & Plans & Radix & Tag -> Derivation
+  Derivation = Concluded(
+    Breadth
+    & Duty
+    & Laureates = Quarry(
+        Breadth
+        & Duty
+        & Plans
+        & Radix
+        & Searched = Searched(Breadth & Duty & Plans & Radix)
+        & Tag
+      )
+    & Plans
+    & Radix
+    & Tag
+  )
+    when Breadth <= 3
+  Derivation = List() when Breadth > 3
+
+Breadth & Duty & Plans & Radix -> Prospect
+  Prospect = Enlarged(Breadth & Duty & Plans & Radix & Searched = Searched(Breadth & Duty & Plans & Radix))
+
+Broadened = Slot
+Captured = Pursuit
+Chased = Pursuit
+Concluded = Plans
+
+Course & Marking -> IsUttered
+  IsUttered
+    = (Contains(Spelling(Figure(Fork)) & Marking) = True
+         | IsUttered(Course = Former(Fork) & Marking) = True
+         | IsUttered(Course = Latter(Fork) & Marking) = True)
+    when Course = Fork
+  IsUttered = Contains(Spelling(Figure(Endpoint)) & Marking) when Course = Endpoint
+
+Derivation = Plans
+
+Duty & Polynomial -> Highs
+  Highs = Filtered(
+    Polynomial
+    & Test = (Monomial -> Bool
+        = (Length(
+             Filtered(
+               Figures(Monomial)
+               & Test = (Figure -> Bool
+                   = (Form(Figure) = Rear
+                        | (Form(Figure) = Incoming
+                             & IsListed(Ordinal = Stake(Figure) & Slots(Duty)) = True))
+                 )
+             )
+           ) != 0)
+      )
+  )
+
+Duty & Residue & Tag -> Errands
+  Errands = List(
+    Duty(
+      IsNegative(Duty)
+      & Statute = Reframed(Highs(Duty & Polynomial(Residue)) & Places(Highs(Duty & Polynomial(Residue))))
+      & Slots = (Slot(
+             IsListed = False
+             & Span = Span(
+                 Nethermost = Minimum(Nethermost(Span(Residue)) & 0)
+                 & Most = Maximum(Most(Span(Residue)) & 0)
+               )
+             & Titled = "{Tag}Carry"
+           )
+           then List(
+                  Places(Highs(Duty & Polynomial(Residue)))
+                  & (Ordinal -> Slot = Slotted(Ordinal & Slots(Duty)))
+                ))
+      & Titled = "{Tag}Carried"
+    )
+  )
+    when Length(Places(Highs(Duty & Polynomial(Residue)))) != 0
+      & IsReadable(Highs(Duty & Polynomial(Residue))) = True
+  Errands = List()
+    when Length(Places(Highs(Duty & Polynomial(Residue)))) = 0
+      | IsReadable(Highs(Duty & Polynomial(Residue))) = False
+
+Enlarged = Searched
+Enrolled = Residues
+Errand = Duty
+Errands = Duties
+Highs = Polynomial
+
+Highs & Places -> Reframed
+  Reframed = Folded(
+    Highs
+    & Reframed = Elevated(Figure = Leaflet(Form = Incoming & Stake = 1))
+    & (Monomial & Reframed -> Reframed
+        = Swollen(
+            Arrival = Monomial(
+              Coefficient(Monomial)
+              & Figures = List(
+                  Figures(Monomial)
+                  & (Figure -> Figure
+                      = Leaflet(
+                          Form = Incoming
+                          & Stake = 2
+                              + Length(
+                                  Filtered(
+                                    Places
+                                    & Test = (Ordinal -> Bool = Ordinal < Venue(Stake(Figure)))
+                                  )
+                                )
+                        )
+                    )
+                )
+            )
+            & Polynomial = Reframed
+          )
+      )
+  )
+
+Highs -> IsReadable
+  IsReadable = (Length(
+     Filtered(
+       Highs
+       & Test = (Monomial -> Bool
+           = (Length(
+                Filtered(
+                  Figures(Monomial)
+                  & Test = (Figure -> Bool = Form(Figure) != Incoming & Form(Figure) != Rear)
+                )
+              ) != 0)
+         )
+     )
+   ) = 0)
+
+Highs -> Places
+  Places = Folded(
+    Highs
+    & Places = List(Ordinal)()
+    & (Monomial & Places -> Places
+        = Folded(
+            Figures(Monomial)
+            & Places
+            & (Figure & Places -> Places = Settling(Places & Venue = Stake(Figure)))
+          )
+      )
+  )
+
+Hunted = Pursuit
+IsReadable = Bool
+IsSummoned = Bool
+IsUttered = Bool
+
+Laureates & Pursuit -> Bagged
+  Bagged = Pursuit
+    when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit)) = False
+  Bagged = Pursuit when First(Laureates) = Nothing
+  Bagged = Pursuit(Pursuit & Laureates)
+    when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit)) = True
+
+Markings = List(Marking)
+
+Ordinal & Plans -> IsSummoned
+  IsSummoned = False when At(Plans & Length(Plans)) = Nothing
+  IsSummoned = IsUttered(Course(Plan) & Marking = "{Rune(Form = Consulting)}{Notch(Stake = Ordinal)}")
+    when At(Plans & Length(Plans)) = Plan
+
+Ordinal & Plans -> Shed
+  Shed = Plans when Length(Plans) != Ordinal + 1 | IsSummoned(Ordinal & Plans) = True
+  Shed = Taken(Plans & Ordinal - 1) then Skipped(Plans & Ordinal)
+    when Length(Plans) = Ordinal + 1 & IsSummoned(Ordinal & Plans) = False
+
+Places = Ordinals
+
+Places & Venue -> Settling
+  Settling
+    = Filtered(Places & Test = (Ordinal -> Bool = Ordinal < Venue))
+        then Venue
+        then Filtered(Places & Test = (Ordinal -> Bool = Ordinal > Venue))
+
+Prospect = Searched
+Pursuit = Laureates & Markings
+Quarry = Laureates
+Ranked = Residues
+Rebalanced = Laureates
+Reframed = Polynomial
+
+Residue -> Rung
+  Rung = "{Notch(Stake = Length(Polynomial(Residue)))}{Marking(Residue)}"
+
+Residues -> Ranked
+  Ranked = Folded(
+    Residues
+    & Ranked = List(Residue)()
+    & (Ranked & Residue -> Ranked = Enrolled(Arrived = Residue & Ranked))
+  )
+
+Rung = Text
+Settling = Places
+Shed = Plans
+
+Slot & Span -> Broadened
+  Broadened = Slot(Slot & Span)
+
+Tag = Text
+Venue = Ordinal

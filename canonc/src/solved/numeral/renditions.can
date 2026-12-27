@@ -1,0 +1,101 @@
+Clout = Int
+
+Clout & Radix & Threshold -> Crowning
+  Crowning = Clout - 1 when Upraised(Loftiness = Clout & Radix) > Threshold | Clout >= 64
+  Crowning = Crowning(Clout = Clout + 1 & Radix & Threshold)
+    when Upraised(Loftiness = Clout & Radix) <= Threshold & Clout < 64
+
+Crowning = Int
+
+Figure & Polynomial & Stride -> Slackened
+  Slackened = Replaced(
+    Polynomial
+    & Substitutes = List(
+        Substitute(
+          Original = Figure
+          & Polynomial = List(
+              Monomial(
+                Coefficient = Lofted(Loftiness = Stride & Radix = Stake(Figure))
+                & Figures = List(
+                    Figure(
+                      Figures = List(
+                        Dyad(
+                          Form = Lessened
+                          & Elder = Initial(Figures(Figure))
+                          & Younger = Constantly(Stake = Stride)
+                        )
+                      )
+                      & Form = Powering
+                      & Stake(Figure)
+                    )
+                  )
+              )
+            )
+        )
+      )
+  )
+
+Outlook & Polynomial -> Renditions
+  Renditions
+    = Rendition(Fuel = 0 & Polynomial)
+        then Folded(
+               Powers(Polynomial)
+               & Renditions = List(Rendition)()
+               & (Figure & Renditions -> Renditions
+                   = Renditions
+                       then List(
+                              Filtered(
+                                Strides(Radix = Stake(Figure) & Threshold = Radix(Quest(Outlook)))
+                                & Test = (Stride -> Bool
+                                    = (Nethermost(
+                                         Extent(
+                                           Figure = Initial(Figures(Figure))
+                                           & Known(Outlook)
+                                           & Quest(Outlook)
+                                         )
+                                       ) >= Stride)
+                                  )
+                              )
+                              & (Stride -> Rendition
+                                  = Rendition(
+                                      Fuel = Stride
+                                      & Polynomial = Slackened(Figure & Polynomial & Stride)
+                                    )
+                                )
+                            )
+                 )
+             )
+
+Polynomial -> Powers
+  Powers = Folded(
+    Polynomial
+    & Powers = List(Figure)()
+    & (Monomial & Powers -> Powers
+        = Powers
+            then Filtered(
+                   Figures(Monomial)
+                   & Test = (Figure -> Bool
+                       = (Form(Figure) = Powering
+                            & Form(Figure = Initial(Figures(Figure))) = Incoming
+                            & Contains(
+                                Contained = Spelling(Figure)
+                                & List(Powers & (Figure -> Spelling = Spelling(Figure)))
+                              ) = False)
+                     )
+                 )
+      )
+  )
+
+Powers = Figures
+
+Radix & Threshold -> Strides
+  Strides = 1 then Crowning(Clout = 2 & Radix & Threshold)
+    when Upraised(Loftiness = 2 & Radix) <= Threshold
+  Strides = List(1) when Upraised(Loftiness = 2 & Radix) > Threshold
+
+Rendition = Fuel & Polynomial
+Renditions = List(Rendition)
+Slackened = Polynomial
+Stride = Int
+Strides = List(Stride)
+Threshold = Int

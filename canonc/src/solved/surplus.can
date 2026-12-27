@@ -1,0 +1,37 @@
+Title from kinds
+
+Bigger = Notion
+IsExceeding = Bool
+
+Precept & Rulebook & Yardstick -> IsExceeding
+  IsExceeding
+    = (Sort(Notion = Claim(Precept)) = Invoking
+         & Title(Notion = Claim(Precept)) = "Ge"
+         & Length(Notions(Notion = Claim(Precept))) = 2
+         & IsUpheld(Notion = Worth(Precept)) = True
+         & Length(Delimited(Precept)) = 0
+         & Length(
+             Filtered(
+               Notions(Notion = Claim(Precept))
+               & Test = (Notion -> Bool = IsSummation(Notion & Rulebook & Yardstick) = False)
+             )
+           ) = 0)
+
+Rulebook & Yardstick -> Surpluses
+  Surpluses = List(
+    Filtered(
+      Precepts(Rulebook)
+      & Test = (Precept -> Bool = IsExceeding(Precept & Rulebook & Yardstick) = True)
+    )
+    & (Precept -> Surplus
+        = Surplus(
+            Bigger = Leading(Notions(Notion = Claim(Precept)))
+            & Rank(Precept)
+            & Smaller = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))
+          )
+      )
+  )
+
+Smaller = Notion
+Surplus = Bigger & Rank & Smaller
+Surpluses = List(Surplus)
