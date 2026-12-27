@@ -1,0 +1,240 @@
+Arguments & Arm & Arms & Arrow & Body & Expr & Factors & Inputs & Item & Items & Number & Shape & Type & Typedef & Types from canonc
+Built & Counted & Parted & Piped & Plain & Worded from core
+Title from kinds
+
+Backing = Expr
+Backwards = Expr
+Bobbin = Expr
+Cut = Expr
+Epithet = Text
+
+Epithet & Newcomer & Oldtimer & Strategy & Task & Title -> Stitched
+  Backwards = Bobbin(Epithet & Title = "BackAt")
+    when IsSwayed(Newcomer & Oldtimer & Strategy) = False
+  Backwards = Stitch(Epithet & Title = "BackAt")
+    when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  Forwards = Bobbin(Epithet & Title = "FrontAt")
+    when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  Forwards = Stitch(Epithet & Title = "FrontAt")
+    when IsSwayed(Newcomer & Oldtimer & Strategy) = False
+  Stitched = Limbed(
+    Expr = Turned(
+      Expr = Piped(
+        Arguments = (Backwards
+           then Bobbin(Epithet & Title = "Front")
+           then Forwards
+           then Turned(
+                  Expr = Piped(
+                    Arguments = List(Worded(Title = Threadbare))
+                    & Expr = Bobbin(Epithet & Title = "Ordered")
+                    & Title = "Append"
+                  )
+                  & Title = "{Epithet}Ordered"
+                ))
+        & Expr = Bobbin(Epithet & Title = "Back")
+        & Title = "{Epithet}Merging"
+      )
+      & Title(Task)
+    )
+    & Type = Simply(Title)
+  )
+  Threadbare = "T" when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  Threadbare = "{Epithet}Placed" when IsSwayed(Newcomer & Oldtimer & Strategy) = False
+
+Epithet & Strategy & Task -> Sorting
+  Backing = Branched(
+    Arms = (Limbed(Expr = Selvage(Epithet & Title = "Front") & Type = Simply(Title = "None"))
+       then Limbed(
+              Expr = Branched(
+                Arms = (Stitched(
+                     Epithet
+                     & Newcomer = 1
+                     & Oldtimer = 1
+                     & Strategy
+                     & Task
+                     & Title = "Equal"
+                   )
+                   then Stitched(
+                          Epithet
+                          & Newcomer = 0
+                          & Oldtimer = 1
+                          & Strategy
+                          & Task
+                          & Title = "Greater"
+                        )
+                   then Stitched(
+                          Epithet
+                          & Newcomer = 1
+                          & Oldtimer = 0
+                          & Strategy
+                          & Task
+                          & Title = "Less"
+                        ))
+                & Expr = Weighed
+              )
+              & Type = Plain(Title = "Some" & Types = Singly)
+            ))
+    & Expr = Piped(
+        Arguments = List(Bobbin(Epithet & Title = "BackAt"))
+        & Expr = Bobbin(Epithet & Title = "Back")
+        & Title = "At"
+      )
+  )
+  Fronting = Branched(
+    Arms = (Limbed(Expr = Selvage(Epithet & Title = "Back") & Type = Simply(Title = "None"))
+       then Limbed(
+              Expr = Piped(
+                Arguments = List(Worded(Title = "{Epithet}Merging"))
+                & Expr = Turned(Expr = Worded(Title = "T") & Title = "{Epithet}Placed")
+                & Title(Task)
+              )
+              & Type = Plain(Title = "Some" & Types = Singly)
+            ))
+    & Expr = Piped(
+        Arguments = List(Bobbin(Epithet & Title = "FrontAt"))
+        & Expr = Bobbin(Epithet & Title = "Front")
+        & Title = "At"
+      )
+  )
+  Merging = Plain(Title = "{Epithet}Merging" & Types = Singly)
+  Singly = List(Simply(Title = "T"))
+  Sorting
+    = Strung(Factors = List(Plain(Title = "List" & Types = Singly)) & Title = "{Epithet}Back")
+        then Dubbed(Title = "{Epithet}BackAt" & Type = Simply(Title = "Int"))
+        then Strung(
+               Factors = (Plain(Title = "{Epithet}Back" & Types = Singly)
+                  then Simply(Title = "{Epithet}BackAt")
+                  then Plain(Title = "{Epithet}Front" & Types = Singly)
+                  then Simply(Title = "{Epithet}FrontAt")
+                  then Plain(Title = "{Epithet}Ordered" & Types = Singly))
+               & Title = "{Epithet}Merging"
+             )
+        then Strung(
+               Factors = List(Plain(Title = "List" & Types = Singly))
+               & Title = "{Epithet}Front"
+             )
+        then Dubbed(Title = "{Epithet}FrontAt" & Type = Simply(Title = "Int"))
+        then Strung(Factors = List(Simply(Title = "T")) & Title = "{Epithet}Placed")
+        then Strung(
+               Factors = List(Plain(Title = "List" & Types = Singly))
+               & Title = "{Epithet}Ordered"
+             )
+        then Embodied(
+               Expr = Chosen(
+                 Affirmation = Worded(Title = "List")
+                 & Expr = Measuring(
+                     Expr = Turned(Expr = Worded(Title = "List") & Title = "Length")
+                     & Number = 2
+                     & Title = "Lt"
+                   )
+                 & Negation = Started(Epithet & Strategy & Task)
+               )
+               & Task
+             )
+        then Item(Arrow = Arrow(Arrow(Task) & Body = List(Fronting) & Inputs = List(Merging)))
+        then Item(
+               Arrow = Arrow(
+                 Arrow(Task)
+                 & Body = List(Backing)
+                 & Inputs = (Plain(Title = "{Epithet}Placed" & Types = Singly) then Merging)
+               )
+             )
+  Weighed = Piped(
+    Arguments = List(Worded(Title = "T"))
+    & Expr = Worded(Title = "{Epithet}Placed")
+    & Title = "Ord"
+  )
+
+Epithet & Strategy & Task -> Started
+  Started = Turned(
+    Expr = Piped(
+      Arguments = (Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}BackAt")
+         then Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}FrontAt")
+         then Turned(Expr = Wrought(Title = "List") & Title = "{Epithet}Ordered")
+         then Turned(
+                Expr = Shorn(
+                  Strategy
+                  & Task
+                  & Title = "Skip"
+                  & Tract = Tract(Strategy = Quotient(Strategy & 8))
+                )
+                & Title = "{Epithet}Back"
+              ))
+      & Expr = Turned(
+          Expr = Shorn(
+            Strategy
+            & Task
+            & Title = "Take"
+            & Tract = Tract(Strategy = Quotient(Strategy & 64))
+          )
+          & Title = "{Epithet}Front"
+        )
+      & Title = "{Epithet}Merging"
+    )
+    & Title(Task)
+  )
+
+Epithet & Title -> Bobbin
+  Bobbin = Parted(Expr = Worded(Title = "{Epithet}Merging") & Title = "{Epithet}{Title}")
+
+Epithet & Title -> Selvage
+  Selvage = Piped(
+    Arguments = List(
+      Piped(
+        Arguments = List(
+          Measuring(
+            Expr = Bobbin(Epithet & Title = "{Title}At")
+            & Number = 1
+            & Title = "Difference"
+          )
+        )
+        & Expr = Bobbin(Epithet & Title)
+        & Title = "Skip"
+      )
+    )
+    & Expr = Bobbin(Epithet & Title = "Ordered")
+    & Title = "Joined"
+  )
+
+Epithet & Title -> Stitch
+  Stitch = Turned(
+    Expr = Measuring(Expr = Bobbin(Epithet & Title) & Number = 1 & Title = "Sum")
+    & Title = "{Epithet}{Title}"
+  )
+
+Factors & Title -> Strung
+  Strung = Item(Typedef = Typedef(Shape = Factors & Type = Plain(Title & Types = List(Simply(Title = "T")))))
+
+Forwards = Expr
+Fronting = Expr
+Merging = Type
+Selvage = Expr
+Shorn = Expr
+Singly = Types
+Sorting = Items
+Started = Expr
+Stitch = Expr
+Stitched = Arm
+
+Strategy & Task & Title & Tract -> Shorn
+  Shorn = Piped(Arguments = List(Cut(Strategy)) & Expr = Worded(Title = "List") & Title)
+    when IsDeep(Tract) = False
+  Shorn = Turned(
+    Expr = Piped(Arguments = List(Cut(Strategy)) & Expr = Worded(Title = "List") & Title)
+    & Title(Task)
+  )
+    when IsDeep(Tract) = True
+
+Strategy -> Cut
+  Cut = Counted(Number = 1)
+    when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) != "half"
+  Cut = Measuring(
+    Expr = Turned(Expr = Worded(Title = "List") & Title = "Length")
+    & Number = 2
+    & Title = "Quotient"
+  )
+    when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) = "half"
+
+Strung = Item
+Threadbare = Title
+Weighed = Expr

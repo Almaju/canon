@@ -1,0 +1,124 @@
+Arguments & Arrow & Body & Exponent & Expr & Item & Named & Parameter & Stem & Type & Types from canonc
+Parted & Worded from core
+Title from kinds
+
+Addressed = Type
+
+Arrow & Label -> Task
+  Peeled = Peeled(Type(Arrow))
+  Task = Task(
+    Arrow
+    & Intake(Arrow)
+    & Label
+    & Title = Title(Stem(Named(Type = Addressed(Intake(Arrow) & Peeled & Reply = Type(Arrow)))))
+  )
+
+Arrow -> Intake
+  Intake = Folded(
+    Inputs(Arrow)
+    & Intake = List(Type)()
+    & (Intake & Type -> Intake = Intake then Copies(Number = Exponent(Type) & Type))
+  )
+
+Copies = Types
+Embodied = Item
+Errand = Title
+
+Expr & Task -> Embodied
+  Embodied = Item(Arrow = Arrow(Arrow(Task) & Body = List(Expr)))
+
+Intake = Types
+
+Intake & Named -> Tallied
+  Tallied = Length(Filtered(Intake & Test = (Type -> Bool = Named(Type) = Named)))
+
+Intake & Peeled & Reply & Type -> IsReturned
+  IsReturned
+    = ((Named(Type) = Named(Type = Reply) | Named(Type) = Named(Type = Peeled))
+         & Tallied(Intake & Named(Type)) = 1)
+
+Intake & Peeled & Reply -> Addressed
+  Addressed = Peeled when First(Senders) = Nothing
+  Addressed = Type when First(Senders) = Type
+  Restored = Filtered(Intake & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type) = True))
+  Senders = Filtered(
+    Intake
+    & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type) = False & Length(Restored) != 0)
+  )
+
+Intake & Rest & Task -> Subjects
+  Subjects
+    = Subjected(
+          Number = Tallied(Intake & Named(Type)) + 1
+          & Total = Tallied(Intake(Task) & Named(Type))
+          & Type
+        )
+        then Subjects(Intake = (Intake then Type) & Rest = Skipped(Rest & 1) & Task)
+    when First(Rest) = Type
+  Subjects = List() when First(Rest) = Nothing
+
+IsRanked = Bool
+IsReturned = Bool
+Label = Text
+Lead = Type
+
+Number & Total & Type -> Subjected
+  Subjected = Parted(Expr = Worded(Title = Stem(Named(Type))) & Title = "{Number}") when Total > 1
+  Subjected = Worded(Title = Stem(Named(Type))) when Total <= 1
+
+Number & Type -> Copies
+  Copies = List() when Number <= 0
+  Copies = List() when Number > 0 & Named(Type) = "Unit"
+  Copies = Type(Exponent = 1 & Named(Type) & Types(Type)) then Copies(Number = Number - 1 & Type)
+    when Number > 0 & Named(Type) != "Unit"
+
+Peeled = Type
+Reply = Type
+Rest = Types
+Restored = Types
+Senders = Types
+Subjected = Expr
+Subjects = Arguments
+Tallied = Int
+Task = Arrow & Intake & Label & Title
+
+Task -> Errand
+  Errand = "" when Wrapped(Task) != "Ok" | At(Types(Type(Arrow(Task))) & 2) = Nothing
+  Errand = Stem(Named(Type)) when Wrapped(Task) = "Ok" & At(Types(Type(Arrow(Task))) & 2) = Type
+
+Task -> IsRanked
+  IsRanked = (Length(
+     Filtered(Parameters(Arrow(Task)) & Test = (Parameter -> Bool = Bound(Parameter) != Nothing))
+   ) != 0)
+
+Task -> Subjects
+  Subjects = Subjects(Intake = List(Type)() & Rest = Intake(Task) & Task)
+
+Task -> Wrapped
+  Reply = Type(Arrow(Task))
+  Wrapped = ""
+    when Named(Type = Peeled(Type = Reply)) != Text(Title(Task))
+      | Named(Type = Reply) = Named(Type = Peeled(Type = Reply))
+  Wrapped = "Ok"
+    when Named(Type = Peeled(Type = Reply)) = Text(Title(Task))
+      & Named(Type = Reply) != Named(Type = Peeled(Type = Reply))
+      & Stem(Named(Type = Reply)) = "Result"
+  Wrapped = "Some"
+    when Named(Type = Peeled(Type = Reply)) = Text(Title(Task))
+      & Named(Type = Reply) != Named(Type = Peeled(Type = Reply))
+      & Stem(Named(Type = Reply)) != "Result"
+
+Tasks = List(Task)
+Total = Int
+
+Type -> Peeled
+  Peeled = Lead(Types(Type))
+    when Stem(Named(Type)) = ("Option" | "Result") & Length(Types(Type)) != 0
+  Peeled = Type
+    when Stem(Named(Type)) = (Text without ("Option" | "Result")) | Length(Types(Type)) = 0
+
+Types -> Lead
+  Lead = Type when First(Types) = Type
+  Lead = Type(Exponent = 1 & Named = "" & Types = List()) when First(Types) = Nothing
+
+Wrapped = Title

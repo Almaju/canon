@@ -1,0 +1,181 @@
+Arguments & Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Inputs & Markup & Match & Method & Number & Operand & Parameters & Pattern & Patterns & Quoted & Returned & Stem & Step & Steps & Template & Type & Types & Variant & Word from canonc
+Built & Fanned & Packed & Parted & Piped & Plain & Worded from core
+Joint & Mark & Texts from written
+Title from kinds
+
+Arguments -> Terms
+  Terms = List(Fanned(Arguments) & (Expr -> Term = Term(Expr)))
+
+Arm -> Limb
+  Limb = "" when First(Patterns(Arm)) = Nothing
+  Limb = "" when First(Patterns(Arm)) = Pattern & Pattern = (Number | Quoted)
+  Limb = Stem(Named(Type = Variant)) when First(Patterns(Arm)) = Pattern & Pattern = Variant
+
+Arms -> IsPlainly
+  IsPlainly = (Length(Filtered(Arms & Test = (Arm -> Bool = Limb(Arm) = "" | Length(Body(Arm)) != 1))) = 0)
+
+Arrow -> Yielder
+  Inner = Term(Expr = Sole(Body(Arrow)))
+  Titles = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
+  Yielder = Term(
+    Expr = Expr(
+      Operand(
+        Arrow = Arrow(
+          Body = List(Expr(Inner))
+          & Inputs = List(Titles & (Title -> Type = Plain(Title & Types = List())))
+          & Parameters = List()
+          & Type = Plain(Title = "<elided>" & Types = List())
+        )
+      )
+      & Steps = List()
+    )
+    & Sort = Conferring
+    & Terms = List(Inner)
+    & Titles
+  )
+
+Body -> Sole
+  Sole = Expr when First(Body) = Expr
+  Sole = Worded(Title = "Unit") when First(Body) = Nothing
+
+Counter = Term
+
+Expr & Step -> Extended
+  Extended = Forked(Match & Term(Expr)) when Step = Match & IsPlainly(Arms = Match) = True
+  Extended = Invoked(Terms = (Term(Expr) then Terms(Arguments(Call))) & Title = Stem(Named(Type(Call))))
+    when Step = Call
+  Extended = Invoked(Terms = (Term(Expr) then Terms(Arguments(Method))) & Title = Stem(Named(Method)))
+    when Step = Method
+  Extended = Obscured(Expr(Operand(Expr) & Steps = (Steps(Expr) then Step)))
+    when Step = Match & IsPlainly(Arms = Match) = False
+  Extended = Obscured(Expr(Operand(Expr) & Steps = (Steps(Expr) then Step))) when Step = Try
+  Extended = Part(Term(Expr) & Title = Field) when Step = Field
+
+Expr -> Obscured
+  Obscured = Term(Expr & Sort = Unfathomed & Terms = List() & Titles = List())
+
+Expr -> Term
+  Term = Extended(Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)) & Step)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  Term = Grounded(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+Extended = Term
+Forked = Term
+Grounded = Term
+Inner = Term
+Invoked = Term
+IsOpen = Bool
+IsPlainly = Bool
+Limb = Title
+
+Match & Term -> Forked
+  Bodies = List(Match & (Arm -> Term = Term(Expr = Sole(Body(Arm)))))
+  Forked = Term(
+    Expr = Built(
+      Step(
+        Match = List(
+          Match
+          & (Arm -> Arm
+              = Arm(
+                  Body = List(Expr(Term(Expr = Sole(Body(Arm)))))
+                  & Patterns = List(Pattern(Variant = Plain(Title = Limb(Arm) & Types = List())))
+                  & Returned = Nothing
+                )
+            )
+        )
+      )
+      & Expr(Term)
+    )
+    & Sort = Forking
+    & Terms = (Term then Bodies)
+    & Titles = List(Match & (Arm -> Title = Limb(Arm)))
+  )
+
+Name = Term
+
+Number -> Counter
+  Counter = Term(
+    Expr = Expr(Operand(Number) & Steps = List())
+    & Sort = Tallying
+    & Terms = List()
+    & Titles = List()
+  )
+
+Obscured = Term
+
+Operand -> Grounded
+  Grounded = Counter(Number) when Operand = Number
+  Grounded = Invoked(Terms(Arguments(Call)) & Title = Stem(Named(Type(Call)))) when Operand = Call
+  Grounded = Name(Title = Word) when Operand = Word
+  Grounded = Obscured(Expr(Operand & Steps = List()))
+    when Operand = (Datum | Markup | Template) | (Operand = Arrow & Length(Body(Arrow)) != 1)
+  Grounded = Term(Expr = Expr(Operand & Steps = List()) & Sort = Verbatim & Terms = List() & Titles = List())
+    when Operand = (Decimal | Quoted)
+  Grounded = Yielder(Arrow) when Operand = Arrow & Length(Body(Arrow)) = 1
+
+Part = Term
+Pointed = Text
+Sole = Expr
+Sort = Conferring | Forking | Invoking | Naming | Parting | Tallying | Unfathomed | Verbatim
+Tally = Int
+Term = Expr & Sort & Terms & Titles
+
+Term & Title -> Part
+  Part = Term(
+    Expr = Parted(Expr(Term) & Title)
+    & Sort = Parting
+    & Terms = List(Term)
+    & Titles = List(Title)
+  )
+
+Term -> IsOpen
+  IsOpen = False when Sort(Term) = (Tallying | Verbatim | Conferring)
+  IsOpen = IsOpen(Terms = Taken(Terms(Term) & 1)) when Sort(Term) = Forking
+  IsOpen = IsOpen(Terms(Term)) when Sort(Term) = (Invoking | Parting)
+  IsOpen = True when Sort(Term) = (Naming | Unfathomed)
+
+Term -> Pointed
+  Pointed = "{Encoded(Quoted)}" when Sort(Term) = Verbatim & Operand(Expr(Term)) = Quoted
+  Pointed = "{Joint(Mark = " " & Texts = List(Terms(Term) & (Term -> Text = Pointed(Term))))} {Title(Term)}"
+    when Sort(Term) = Parting & Int(Text = Title(Term)) = Int
+  Pointed = "{Tally(Term)}" when Sort(Term) = Tallying
+  Pointed = "{Title(Term)}" when Sort(Term) = Naming
+  Pointed = "{Title(Term)}({Joint(Mark = " & " & Texts = List(Terms(Term) & (Term -> Text = Pointed(Term))))})"
+    when Sort(Term) = Invoking | (Sort(Term) = Parting & Int(Text = Title(Term)) = MalformedInt)
+  Pointed = "…"
+    when Sort(Term) = (Forking | Unfathomed | Conferring)
+      | (Sort(Term) = Verbatim & Operand(Expr(Term)) = (Operand without (Decimal | Quoted)))
+  Pointed = Decimal when Sort(Term) = Verbatim & Operand(Expr(Term)) = Decimal
+
+Term -> Tally
+  Tally = 0 when Operand(Expr(Term)) = (Operand without Number)
+  Tally = Number when Operand(Expr(Term)) = Number
+
+Term -> Title
+  Title = "" when First(Titles(Term)) = Nothing
+  Title = Text(Title) when First(Titles(Term)) = Title
+
+Term 1 & Term 2 -> Same
+  Same = (Packed(Expr(Term 1)) = Packed(Expr(Term 2)))
+
+Terms = List(Term)
+
+Terms & Title -> Invoked
+  Invoked = Term(
+    Expr = Piped(Arguments = List(Skipped(Terms & 1) & (Term -> Expr = Expr(Term))) & Expr(Term) & Title)
+    & Sort = Invoking
+    & Terms
+    & Titles = List(Title)
+  )
+    when First(Terms) = Term
+  Invoked = Term(Expr = Built(Arguments = List() & Title) & Sort = Invoking & Terms & Titles = List(Title))
+    when First(Terms) = Nothing
+
+Terms -> IsOpen
+  IsOpen = (Length(Filtered(Terms & Test = (Term -> Bool = IsOpen(Term) = True))) != 0)
+
+Title -> Name
+  Name = Term(Expr = Worded(Title) & Sort = Naming & Terms = List() & Titles = List(Title))
+
+Titles = List(Title)
+Yielder = Term

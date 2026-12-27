@@ -1,0 +1,161 @@
+Arrow & Factors & Item & Named & Parameter & Signature & Stem & Type & Typedef & Types & Variants from canonc
+Equation & Plain & Statement & Statements & Texts from core
+Title from kinds
+
+Acquaintances & Edges & Lexicon & Texts -> Learned
+  Learned = Learned(
+    Acquaintances
+    & Edges = Inserted(Key = Text & Map = Edges & Value = Limits(Acquaintance))
+    & Lexicon = Inserted(Key = Text & Map = Lexicon & Value = Item(Acquaintance))
+    & Texts = (Skipped(Texts & 1) then Mentioning(Item(Acquaintance)))
+  )
+    when First(Texts) = Text
+      & Value(Key = Text & Map = Lexicon) = Nothing
+      & Value(Key = Text & Map = Acquaintances) = Acquaintance
+  Learned = Learned(Acquaintances & Edges & Lexicon & Texts = Skipped(Texts & 1))
+    when First(Texts) = Text
+      & (Value(Key = Text & Map = Lexicon) != Nothing
+           | Value(Key = Text & Map = Acquaintances) = Nothing)
+  Learned = Learned(Edges & Lexicon) when First(Texts) = Nothing
+
+Acquaintances & Statements -> Rulebook
+  Learned = Learned(
+    Acquaintances
+    & Edges = Map(Text & Limits)()
+    & Lexicon = Lexicon(Statements)
+    & Texts = (Folded(
+           Tasks
+           & List(Text)()
+           & (List(Text) & Task -> List(Text)
+               List = List then Bodily(Types = (Intake(Task) then Type(Arrow(Task))))
+             )
+         )
+         then Folded(
+                Values(Lexicon(Statements))
+                & List(Text)()
+                & (Item & List(Text) -> List(Text)
+                    List = List then Mentioning(Item)
+                  )
+              ))
+  )
+  Rulebook = Rulebook(
+    Edges(Learned)
+    & Generics = Folded(
+        Tasks
+        & List(Text)()
+        & (List(Text) & Task -> List(Text)
+            List
+              = List
+                  then List(Parameters(Arrow(Task)) & (Parameter -> Text = Text(Named(Parameter))))
+          )
+      )
+    & Lexicon(Learned)
+    & Precepts(Rank = 1 & Statements)
+    & Tasks
+  )
+  Tasks = Tasks(Rank = 1 & Statements)
+
+Alias = Type
+Base = Title
+Drawn = Types
+Edges = Map(Text & Limits)
+Entered = Lexicon
+Entitled = Title
+Generics = Texts
+Ilk = Title
+IsLone = Bool
+
+Item & Lexicon & Text -> Entered
+  Entered = Inserted(Key = Text & Map = Lexicon & Value = Item)
+
+Item -> Alias | Nothing
+  Alias = Lead(Types = Factors)
+    when Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = True
+  Alias = Plain(Title = "" & Types = List()) when Item = Signature
+  Nothing
+    when Item = Arrow
+      | (Item = Typedef & Shape(Typedef) = Variants)
+      | (Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = False)
+
+Item -> Entitled
+  Entitled = "" when Item = Arrow
+  Entitled = Title(Stem(Named(Signature))) when Item = Signature
+  Entitled = Title(Stem(Named(Type(Typedef)))) when Item = Typedef
+
+Learned = Edges & Lexicon
+Lexicon = Map(Text & Item)
+
+Lexicon & Title -> Variety
+  Variety = List()
+    when Value(Key = Text(Title) & Map = Lexicon) = Item
+      & (Item = (Item without Typedef) | (Item = Typedef & Shape(Typedef) = Factors))
+  Variety = List() when Value(Key = Text(Title) & Map = Lexicon) = Nothing
+  Variety = Variants
+    when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = Typedef & Shape(Typedef) = Variants
+
+Lexicon & Type -> Alias | Nothing
+  Alias = Alias(Item) when Value(Key = Text(Stem(Named(Type))) & Map = Lexicon) = Item
+
+Lexicon & Type -> Drawn
+  Drawn
+    = Plain(Title = "Err" & Types = Skipped(Types(Type) & 1))
+        then Plain(Title = "Ok" & Types = Taken(Types(Type) & 1))
+    when Stem(Named(Type)) = "Result" & Length(Types(Type)) = 2
+  Drawn = Plain(Title = "False" & Types = List()) then Plain(Title = "True" & Types = List())
+    when Stem(Named(Type)) = "Bool"
+  Drawn = Plain(Title = "None" & Types = List()) then Plain(Title = "Some" & Types = Types(Type))
+    when Stem(Named(Type)) = "Option" & Length(Types(Type)) = 1
+  Drawn = Variety(Lexicon & Title = Title(Stem(Named(Type))))
+    when Stem(Named(Type)) != "Bool"
+      & (Stem(Named(Type)) != "Option" | Length(Types(Type)) != 1)
+      & (Stem(Named(Type)) != "Result" | Length(Types(Type)) != 2)
+
+Lexicon & Type -> Rooted
+  Rooted = Rooted(Lexicon & Type = Alias) when Alias(Lexicon & Type) = Alias
+  Rooted = Type when Alias(Lexicon & Type) = Nothing
+
+Options = Types
+
+Rank & Statements -> Tasks
+  Tasks
+    = Task(Arrow & Label = Mark(Rank))
+        then Tasks(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement & Statement = Item & Item = Arrow & Length(Body(Arrow)) = 0
+  Tasks = List() when First(Statements) = Nothing
+  Tasks = Tasks(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement
+      & (Statement = Equation
+           | (Statement = Item
+                & (Item = (Item without Arrow) | (Item = Arrow & Length(Body(Arrow)) != 0))))
+
+Rooted = Type
+Rulebook = Edges & Generics & Lexicon & Precepts & Tasks
+
+Rulebook & Title -> Ilk
+  Ilk = Title
+    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias & Named(Type = Alias) = ""
+  Ilk = Title when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Nothing
+  Ilk = Title(Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type = Alias))))
+    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias & Named(Type = Alias) != ""
+
+Rulebook & Type -> Base
+  Base = Title(Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type))))
+
+Rulebook & Type -> Options
+  Options = Drawn(Lexicon(Rulebook) & Type = Rooted(Lexicon(Rulebook) & Type))
+
+Statements -> Lexicon
+  Lexicon = Folded(
+    Statements
+    & Lexicon = Map(Text & Item)()
+    & (Lexicon & Statement -> Lexicon
+        Lexicon = Entered(Item & Lexicon & Text = Text(Entitled(Item)))
+          when Statement = Item & Item = (Item without Arrow)
+        Lexicon = Lexicon when Statement = Equation | (Statement = Item & Item = Arrow)
+      )
+  )
+
+Types -> IsLone
+  IsLone = (Length(Types) = 1 & Exponent(Lead(Types)) = 1)
+
+Variety = Types

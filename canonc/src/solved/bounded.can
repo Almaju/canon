@@ -1,0 +1,146 @@
+Arguments & Expr & Items & Number & Stem & Types from canonc
+Packed & Piped & Worded from core
+Title from kinds
+
+Arguments -> Conjoined
+  Conjoined = Folded(
+    Skipped(Arguments & 1)
+    & Conjoined = Leadoff
+    & (Conjoined & Expr -> Conjoined
+        = Piped(Arguments = List(Expr) & Expr = Conjoined & Title = "And")
+      )
+  )
+  Leadoff = Expr when First(Arguments) = Expr
+  Leadoff = Worded(Title = "True") when First(Arguments) = Nothing
+
+Bounded = Finding
+Conjoined = Expr
+Elsewhere = Precepts
+End = Int
+
+End & Stake & Title -> Fences
+  Fences = List() when End = Stake
+  Fences = List(Measuring(Expr = Worded(Title = "Int") & Number = Stake & Title)) when End != Stake
+
+Exclusions = Arguments
+Fallback = Expr
+
+Fallback & Fencing & Task -> Guarded | Rebuff
+  Guarded = Finding(
+    Items = List(
+      Embodied(
+        Expr = Chosen(
+          Affirmation = Turned(Expr = Worded(Title = "Int") & Title = Wrapped(Task))
+          & Expr = Conjoined(Arguments = Refined(Precepts = Fencing & Task))
+          & Negation = Fallback
+        )
+        & Task
+      )
+    )
+    & Ranks = List(Fencing & (Precept -> Rank = Rank(Precept)))
+  )
+
+Fences = Arguments
+Fencing = Precepts
+
+Fencing & Task -> IsBounded
+  IsBounded
+    = (Length(Intake(Task)) = 1
+         & Wrapped(Task) != ""
+         & Length(Fencing) != 0
+         & Stem(Named(Type = Lead(Types = Intake(Task)))) = "Int")
+
+Guarded = Finding
+High = Int
+Interval = Exclusions & High & Low
+
+Interval & Limit & Precept & Task -> Tightened | Rebuff
+  Rebuff = "{Label(Task)}: cannot use {Mark(Precept)}"
+    when (IsHeld(Limit) = False & Sense(Limit) != "Eq")
+      | (IsHeld(Limit) = True & Sense(Limit) = (Text without ("Ge" | "Gt" | "Le" | "Lt")))
+  Rebuff = "{Label(Task)}: no Int satisfies {Mark(Precept)}"
+    when IsHeld(Limit) = True
+      & ((Sense(Limit) = "Gt" & Stake(Limit) = 9223372036854775807)
+           | (Sense(Limit) = "Lt" & Stake(Limit) < 0 - 9223372036854775807))
+  Tightened = Interval(
+    Interval
+    & Exclusions = (Exclusions(Interval)
+         then Turned(
+                Expr = Measuring(Expr = Worded(Title = "Int") & Number = Stake(Limit) & Title = "Eq")
+                & Title = "Not"
+              ))
+  )
+    when IsHeld(Limit) = False & Sense(Limit) = "Eq"
+  Tightened = Interval(Interval & High = Minimum(High(Interval) & Stake(Limit) - 1))
+    when IsHeld(Limit) = True & Sense(Limit) = "Lt" & Stake(Limit) >= 0 - 9223372036854775807
+  Tightened = Interval(Interval & High = Minimum(High(Interval) & Stake(Limit)))
+    when IsHeld(Limit) = True & Sense(Limit) = "Le"
+  Tightened = Interval(Interval & Low = Maximum(Low(Interval) & Stake(Limit) + 1))
+    when IsHeld(Limit) = True & Sense(Limit) = "Gt" & Stake(Limit) != 9223372036854775807
+  Tightened = Interval(Interval & Low = Maximum(Low(Interval) & Stake(Limit)))
+    when IsHeld(Limit) = True & Sense(Limit) = "Ge"
+
+Interval & Precepts & Task -> Tapered | Rebuff
+  Limits = Limits(Claim(Precept) & Title(Task) & Worth(Precept)) when First(Precepts) = Precept
+  Rebuff = "{Label(Task)}: cannot use {Mark(Precept)}"
+    when First(Precepts) = Precept & First(Limits) = Nothing
+  Tapered = Interval when First(Precepts) = Nothing
+  Tapered = Tapered(
+    Interval = Tightened(Interval & Limit & Precept & Task)
+    & Precepts = Skipped(Precepts & 1)
+    & Task
+  )
+    when First(Precepts) = Precept & First(Limits) = Limit
+
+IsBounded = Bool
+IsBounding = Bool
+IsElsewhere = Bool
+Leadoff = Expr
+Low = Int
+
+Precept & Task -> IsBounding
+  IsBounding
+    = (Sort(Term = Claim(Precept)) = Invoking
+         & IsNamed(Term = Leading(Terms(Term = Claim(Precept))) & Title(Task)) = True)
+
+Precept & Task -> IsElsewhere
+  IsElsewhere = (Packed(Expr) = Packed(Expr = Worded(Title = "Int")))
+    when Argued(Expr = Tenor(Equation(Precept)) & Title(Task)) = Expr
+  IsElsewhere = False when Argued(Expr = Tenor(Equation(Precept)) & Title(Task)) = Nothing
+
+Precepts & Ranks & Task -> Bounded | Rebuff
+  Bounded = Finding(Items = List() & Ranks = List()) when IsBounded(Fencing & Task) = False
+  Bounded = Finding(Items(Finding = Guarded) & Ranks = (Ranks(Finding = Guarded) then Rank(Precept)))
+    when IsBounded(Fencing & Task) = True & First(Elsewhere) = Precept
+  Bounded = Guarded(Fencing & Fallback = Wrought(Title = "None") & Task)
+    when IsBounded(Fencing & Task) = True & First(Elsewhere) = Nothing & Wrapped(Task) != "Ok"
+  Elsewhere = Filtered(Precepts & Test = (Precept -> Bool = IsElsewhere(Precept & Task) = True))
+  Fencing = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (Contains(Contained = Rank(Precept) & List = Ranks) = False
+             & IsBounding(Precept & Task) = True)
+      )
+  )
+  Guarded = Guarded(Fencing & Fallback = Upshot(Equation(Precept)) & Task)
+    when First(Elsewhere) = Precept
+  Rebuff = "{Label(Task)}: no law speaks of any other Int"
+    when IsBounded(Fencing & Task) = True & First(Elsewhere) = Nothing & Wrapped(Task) = "Ok"
+
+Precepts & Task -> Refined | Rebuff
+  Interval = Tapered(
+    Interval(Exclusions = List() & High = 9223372036854775807 & Low = 0 - 9223372036854775807 - 1)
+    & Precepts
+    & Task
+  )
+  Rebuff = "{Label(Task)}: the laws contradict each other, no {Title(Task)} exists"
+    when Low(Interval) > High(Interval)
+  Refined
+    = Fences(End = 0 - 9223372036854775807 - 1 & Stake = Low(Interval) & Title = "Ge")
+        then Fences(End = 9223372036854775807 & Stake = High(Interval) & Title = "Le")
+        then Exclusions(Interval)
+    when Low(Interval) <= High(Interval)
+
+Refined = Arguments
+Tapered = Interval
+Tightened = Interval

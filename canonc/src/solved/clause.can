@@ -1,0 +1,147 @@
+Arguments & Expr & Stem & Type & Types from canonc
+Equation & Packed & Worded from core
+Title from kinds
+
+Arguments & Clause & Docked & Inlets -> Boarded | Nothing
+  Boarded = Boarded(
+    Arguments = Skipped(Arguments & 1)
+    & Clause(Landing)
+    & Docked = (Docked then Bay(Landing))
+    & Inlets
+  )
+    when First(Arguments) = Expr & Landing(Clause & Docked & Expr & Inlets) = Landing
+  Boarded = Clause when First(Arguments) = Nothing
+
+Bay = Int
+
+Bay & Clause & Title -> Flagged
+  Flagged = Clause(
+    Clause
+    & Markers = (Taken(Markers(Clause) & Bay - 1) then Text(Title) then Skipped(Markers(Clause) & Bay))
+  )
+
+Bay & Expr & Inlets -> IsRiding
+  IsRiding = (Sort(Term) = Parting & Packed(Expr(Term = Leading(Terms(Term)))) = Packed(Expr))
+    when At(Inlets & Bay) = Inlet
+  IsRiding = False when At(Inlets & Bay) = Nothing
+  Term = Term(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
+
+Bay & Expr & Inlets -> Versions
+  Versions = Filtered(Types(Inlet) & Test = (Type -> Bool = IsVersion(Expr & Type) = True))
+    when At(Inlets & Bay) = Inlet
+  Versions = List() when At(Inlets & Bay) = Nothing
+
+Bay & Inlets -> Berthed
+  Berthed = Expr(Inlet) when At(Inlets & Bay) = Inlet
+  Berthed = Worded(Title = "") when At(Inlets & Bay) = Nothing
+
+Bay -> Bays
+  Bays = Bays(Bay = Bay - 1) then Bay when Bay > 0
+  Bays = List() when Bay <= 0
+
+Bays = List(Bay)
+
+Bays -> Foremost
+  Foremost = 0 when First(Bays) = Nothing
+  Foremost = Bay when First(Bays) = Bay
+
+Berthed = Expr
+Boarded = Clause
+Clause = Expr & Markers
+
+Clause & Docked & Expr & Inlets -> Landing | Nothing
+  Landing = Landing(Bay = Loosely & Clause = Clause(Clause & Expr = Put))
+    when Outright = 0 & Loosely != 0
+  Landing = Landing(Bay = Outright & Clause) when Outright != 0
+  Landing = Landing(Bay = Vaguely & Clause = Flagged(Bay = Vaguely & Clause & Title(Term(Expr))))
+    when Outright = 0 & Loosely = 0 & Vaguely != 0
+  Loosely = Loosely(Docked & Expr & Inlets)
+  Nothing when Outright = 0 & Loosely = 0 & Vaguely = 0
+  Outright = Outright(Docked & Expr & Inlets)
+  Put = Put(Expr = Expr(Clause) & Original = Expr & Replacement = Berthed(Bay = Loosely & Inlets))
+  Vaguely = Vaguely(Docked & Expr & Inlets)
+
+Clauses = List(Clause)
+Docked = Bays
+
+Docked & Expr & Inlets -> Loosely
+  Loosely = 0 when Sort(Term(Expr)) != Naming
+  Loosely = Foremost(
+    Bays = Filtered(
+      Vacancies(Docked & Inlets)
+      & Test = (Bay -> Bool = IsRiding(Bay & Expr & Inlets) = True)
+    )
+  )
+    when Sort(Term(Expr)) = Naming
+
+Docked & Expr & Inlets -> Outright
+  Outright = Foremost(
+    Bays = Filtered(
+      Vacancies(Docked & Inlets)
+      & Test = (Bay -> Bool = Packed(Expr = Berthed(Bay & Inlets)) = Packed(Expr = Sought(Expr)))
+    )
+  )
+
+Docked & Expr & Inlets -> Vaguely
+  Vaguely = Foremost(
+    Bays = Filtered(
+      Vacancies(Docked & Inlets)
+      & Test = (Bay -> Bool = Length(Versions(Bay & Expr & Inlets)) != 0)
+    )
+  )
+
+Docked & Inlets -> Vacancies
+  Vacancies = Filtered(
+    Bays(Bay = Length(Inlets))
+    & Test = (Bay -> Bool = Contains(Contained = Bay & List = Docked) = False)
+  )
+
+Equation & Inlets & Title -> Clause | Nothing
+  Clause = Boarded(
+    Arguments = (Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets) = False))
+       then Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets) = True)))
+    & Clause = Clause(Expr = Upshot(Equation) & Markers = List(Inlets & (Inlet -> Text = "")))
+    & Docked = List(Bay)()
+    & Inlets
+  )
+    when Handed(Expr = Tenor(Equation) & Title) = Handed & Length(Handed) = Length(Inlets)
+  Nothing when Handed(Expr = Tenor(Equation) & Title) = Handed & Length(Handed) != Length(Inlets)
+
+Expr & Inlets -> IsVying
+  IsVying
+    = (Sort(Term(Expr)) = Naming
+         & Length(Filtered(Inlets & Test = (Inlet -> Bool = Packed(Expr(Inlet)) = Packed(Expr))))
+             = 0)
+
+Expr & Type -> IsVersion
+  IsVersion
+    = (Stem(Named(Type)) = Text(Title(Term))
+         & Sort(Term = Leading(Terms(Term))) = Naming
+         & Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Term = Leading(Terms(Term)))))
+    when Sort(Term) = Invoking & Length(Terms(Term)) = 1
+  IsVersion = (Stem(Named(Type)) = Text(Title(Term)))
+    when Sort(Term) = Naming | (Sort(Term) = Invoking & Length(Terms(Term)) = 0)
+  IsVersion = False
+    when (Sort(Term) != Naming & Sort(Term) != Invoking)
+      | (Sort(Term) = Invoking & Length(Terms(Term)) > 1)
+  Term = Term(Expr)
+
+Expr -> Sought
+  Sought = Expr when Sort(Term) != Invoking | Length(Terms(Term)) != 0 | Title(Term) = "List"
+  Sought = Worded(Title(Term))
+    when Sort(Term) = Invoking & Length(Terms(Term)) = 0 & Title(Term) != "List"
+  Term = Term(Expr)
+
+Flagged = Clause
+Foremost = Bay
+IsRiding = Bool
+IsVersion = Bool
+IsVying = Bool
+Landing = Bay & Clause
+Loosely = Bay
+Markers = List(Text)
+Outright = Bay
+Sought = Expr
+Vacancies = Bays
+Vaguely = Bay
+Versions = Types

@@ -1,0 +1,124 @@
+Arguments & Arm & Arms & Body & Call & Expr & Field & Match & Method & Returned & Step & Steps & Type & Types from canonc
+Piped & Plain & Worded from core
+Title from kinds
+
+Accrued = Expr
+
+Arm & Task -> Relegated | Nothing
+  Handover = Handover(Expr = Bestowal(Body(Arm)) & Task)
+  Nothing when Length(Body(Arm)) != 1
+  Relegated = Relegated(
+    Arm = Arm(
+      Body = List(Expr(Handover))
+      & Patterns(Arm)
+      & Returned = Plain(Title = "{Title(Task)}After" & Types = Owed(Arm))
+    )
+    & IsLooping(Handover)
+  )
+    when Length(Body(Arm)) = 1
+
+Arm -> Owed
+  Owed = List() when Returned(Arm) = Nothing
+  Owed = Types(Type) when Returned(Arm) = Type
+
+Arms & Task -> Relegations | Nothing
+  Relegations = List() when First(Arms) = Nothing
+  Relegations = Relegated(Arm & Task) then Relegations(Arms = Skipped(Arms & 1) & Task)
+    when First(Arms) = Arm
+
+Bestowal = Expr
+
+Body -> Bestowal
+  Bestowal = Expr when First(Body) = Expr
+  Bestowal = Worded(Title = "") when First(Body) = Nothing
+
+Delegated = Handover
+
+Expr & Task -> Accrued
+  Accrued = Heap when IsHeaped(Expr) = True & Length(Offered(Expr)) = 0
+  Accrued = Piped(Arguments = List(Expr) & Expr = Heap & Title = "Joined")
+    when IsHeaped(Expr) = False
+  Accrued = Piped(Arguments = Offered(Expr) & Expr = Heap & Title = "Append")
+    when IsHeaped(Expr) = True & Length(Offered(Expr)) != 0
+  Heap = Worded(Title = "{Title(Task)}Before")
+
+Expr & Task -> Delegated | Nothing
+  Delegated = Handover(
+    Expr = Piped(
+      Arguments = Leftover
+      & Expr = Turned(Expr = Accrued(Expr = Preface & Task) & Title = "{Title(Task)}Before")
+      & Title = "{Title(Task)}After"
+    )
+    & IsLooping = True
+  )
+    when IsSaying(Expr = Preface & Title(Task)) = False & Length(Leftover) != 0 & Length(Repeats) = 0
+  Delegated = Handover(
+    Expr = Turned(Expr = Accrued(Expr = Preface & Task) & Title = "{Title(Task)}After")
+    & IsLooping = False
+  )
+    when IsSaying(Expr = Preface & Title(Task)) = False & Length(Leftover) = 0
+  Leftover = Leftover(Expr & Task)
+  Nothing
+    when IsSaying(Expr = Preface & Title(Task)) = True | (Length(Leftover) != 0 & Length(Repeats) != 0)
+  Preface = Bestowal(Body = Moieties(Expr)) when Length(Leftover) != 0
+  Preface = Expr when Length(Leftover) = 0
+  Repeats = Filtered(Leftover & Test = (Expr -> Bool = IsSaying(Expr & Title(Task)) = True))
+
+Expr & Task -> Handover | Nothing
+  Handover = Delegated(Expr = Unlisted(Expr & Title(Task)) & Task) when Length(Tines(Expr)) = 0
+  Handover = Handover(
+    Expr = Branched(Arms = List(Relegations & (Relegated -> Arm = Arm(Relegated))) & Expr = Lopped(Expr))
+    & IsLooping = (Length(Filtered(Relegations & Test = (Relegated -> Bool = IsLooping(Relegated) = True))) != 0)
+  )
+    when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task)) = False
+  Nothing when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task)) = True
+  Relegations = Relegations(Arms = Tines(Expr) & Task)
+
+Expr & Task -> Leftover
+  Leftover = Handed
+    when Handed(Expr = Bestowal(Body = Skipped(Moieties(Expr) & 1)) & Title(Task)) = Handed
+      & Length(Handed) = Length(Intake(Task))
+  Leftover = List()
+    when Handed(Expr = Bestowal(Body = Skipped(Moieties(Expr) & 1)) & Title(Task)) = Nothing
+      | (Handed(Expr = Bestowal(Body = Skipped(Moieties(Expr) & 1)) & Title(Task)) = Handed
+           & Length(Handed) != Length(Intake(Task)))
+
+Expr & Title -> Unlisted
+  Unlisted = Argued when Argued(Expr & Title) = Argued
+  Unlisted = Expr when Argued(Expr & Title) = Nothing
+
+Expr -> IsHeaped
+  IsHeaped
+    = (Length(Steps(Expr)) = 0
+         & IsCalling(Expr & Title = "List") = True
+         & Length(Offered(Expr)) <= 1)
+
+Expr -> Lopped
+  Lopped = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+Expr -> Moieties
+  Moieties = Handed when Handed(Expr & Title = "Joined") = Handed & Length(Handed) = 2
+  Moieties = List()
+    when Handed(Expr & Title = "Joined") = Nothing
+      | (Handed(Expr & Title = "Joined") = Handed & Length(Handed) != 2)
+
+Expr -> Tines
+  Tines = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Match))
+  Tines = Match when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+
+Handover = Expr & IsLooping
+Heap = Expr
+IsHeaped = Bool
+IsLooping = Bool
+Leftover = Arguments
+Lopped = Expr
+Moieties = Arguments
+Owed = Types
+Preface = Expr
+Relegated = Arm & IsLooping
+Relegations = List(Relegated)
+Repeats = Arguments
+Tines = Arms
+Unlisted = Expr

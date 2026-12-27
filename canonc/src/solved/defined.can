@@ -1,0 +1,174 @@
+Arguments & Arrow & Body & Expr & Factors & Inputs & Item & Items & Parameter & Pieces & Shape & Template & Type & Typedef & Types & Word from canonc
+Equation & Packed & Piped & Plain & Upshot from core
+Title from kinds
+
+After = Type
+Before = Type
+Clausal = Clauses
+
+Clauses & Inlets & Task -> Dictated | Rebuff
+  Dictated = Dispatched when Dispatched(Clauses & Inlets) = Dispatched
+  Rebuff = "{Label(Task)}: {Rebuff}" when Dispatched(Clauses & Inlets) = Rebuff
+
+Coil = Items
+Defined = Finding
+Defining = Precepts
+
+Defining & Inlets & Title -> Clauses
+  Clauses
+    = Clausal(Equation(Precept) & Inlets & Title)
+        then Clauses(Defining = Skipped(Defining & 1) & Inlets & Title)
+    when First(Defining) = Precept
+  Clauses = List() when First(Defining) = Nothing
+
+Defining & Rulebook & Task -> Rewound
+  Rewound = List()
+    when IsWindable(Rulebook & Task) = True
+      & Rewinding(Defining & Task) = Rewinding
+      & IsLooping(Rewinding) = False
+  Rewound = List() when IsWindable(Rulebook & Task) = False | Rewinding(Defining & Task) = Nothing
+  Rewound = Precepts(Rewinding)
+    when IsWindable(Rulebook & Task) = True
+      & Rewinding(Defining & Task) = Rewinding
+      & IsLooping(Rewinding) = True
+
+Defining & Task -> Rewinding | Nothing
+  Handover = Handover(Expr = Upshot(Equation(Precept)) & Task) when First(Defining) = Precept
+  Remnant = Rewinding(Defining = Skipped(Defining & 1) & Task)
+  Rewinding = Rewinding(
+    IsLooping = (IsLooping(Handover) = True | IsLooping(Rewinding = Remnant) = True)
+    & Precepts = (Precept(Precept & Equation = Equation(Tenor(Equation(Precept)) & Upshot = Expr(Handover)))
+         then Precepts(Rewinding = Remnant))
+  )
+    when First(Defining) = Precept
+  Rewinding = Rewinding(IsLooping = False & Precepts = List()) when First(Defining) = Nothing
+
+Dictated = Expr
+
+Equation & Inlets & Title -> Clausal
+  Clausal = List() when Clause(Equation & Inlets & Title) = Nothing
+  Clausal = List(Clause) when Clause(Equation & Inlets & Title) = Clause
+
+Equation & Title -> IsVacuous
+  IsVacuous
+    = (Contains(
+           Contained = Text(Packed(Expr = Marked(Expr = Tenor(Equation) & Marks)))
+           & List(
+               Innards(Expr = Marked(Expr = Upshot(Equation) & Marks))
+               & (Expr -> Text = Packed(Expr))
+             )
+         ) = True
+         | (Text(Title) = "String"
+              & Contains(
+                  Contained = Text(Packed(Expr = Tenor(Equation)))
+                  & List = Restatements(Expr = Upshot(Equation))
+                ) = True))
+  Marks = List(Vocables(Expr = Tenor(Equation)) & (Expr -> Text = Spoken(Expr)))
+
+Expr & Rulebook & Task -> Coil
+  After = Plain(Title = "{Title(Task)}After" & Types = Types(Type(Arrow(Task))))
+  Before = Plain(Title = "{Title(Task)}Before" & Types = Types(Type(Arrow(Task))))
+  Coil
+    = Spool(Rulebook & Task & Title = "{Title(Task)}Before")
+        then Spool(Rulebook & Task & Title = "{Title(Task)}After")
+        then Embodied(
+               Expr = Turned(
+                 Expr = Piped(
+                   Arguments = Subjects(Task)
+                   & Expr = Turned(Expr = Wrought(Title = "List") & Title = "{Title(Task)}Before")
+                   & Title = "{Title(Task)}After"
+                 )
+                 & Title(Task)
+               )
+               & Task
+             )
+        then Item(
+               Arrow = Arrow(
+                 Arrow(Task)
+                 & Body = List(Expr)
+                 & Inputs = (Reunited(Intake(Task)) then Before)
+                 & Type = After
+               )
+             )
+
+Expr -> Restatements
+  Restatements = List() when Length(Steps(Expr)) != 0 | Operand(Expr) = (Operand without Template)
+  Restatements = List(Holed(Pieces = Template) & (Expr -> Text = Packed(Expr = Turned(Expr & Title = "String"))))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+
+Expr -> Vocables
+  Vocables = Filtered(Innards(Expr) & Test = (Expr -> Bool = Length(Steps(Expr)) = 0 & Operand(Expr) = Word))
+
+IsVacuous = Bool
+IsWindable = Bool
+
+Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
+  Defined = Finding(
+    Items = Coil(
+      Expr = Dictated(Clauses = Clauses(Defining = Rewound & Inlets & Title(Task)) & Inlets & Task)
+      & Rulebook
+      & Task
+    )
+    & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
+  )
+    when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) != 0
+  Defined = Finding(
+    Items = List(
+      Embodied(
+        Expr = Dictated(Clauses = Clauses(Defining & Inlets & Title(Task)) & Inlets & Task)
+        & Task
+      )
+    )
+    & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
+  )
+    when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) = 0
+  Defined = Finding(Items = List() & Ranks = List()) when Length(Defining) = 0
+  Defining = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (Contains(Contained = Rank(Precept) & List = Ranks) = False
+             & Length(Clausal(Equation(Precept) & Inlets & Title(Task))) != 0)
+      )
+  )
+  Inlets = Inlets(Rulebook & Task)
+  Rebuff = "{Label(Task)}: {Mark(Precept)} says nothing"
+    when Length(Defining) != 0 & First(Vacuities) = Precept
+  Rewound = Rewound(Defining & Rulebook & Task)
+  Vacuities = Filtered(Defining & Test = (Precept -> Bool = IsVacuous(Equation(Precept) & Title(Task)) = True))
+
+Remnant = Rewinding
+Restatements = List(Text)
+Rewinding = IsLooping & Precepts
+Rewound = Defining
+
+Rulebook & Task & Title -> Spool
+  Spool = Item(
+    Typedef = Typedef(
+      Shape(Factors = List(Rooted(Lexicon(Rulebook) & Type(Arrow(Task)))))
+      & Type = Plain(
+          Title
+          & Types = List(
+              Filtered(
+                Parameters(Arrow(Task))
+                & Test = (Parameter -> Bool
+                    = (Contains(
+                         Contained = Text(Named(Parameter))
+                         & List = Bodily(Type(Arrow(Task)))
+                       ) = True)
+                  )
+              )
+              & (Parameter -> Type = Simply(Title = Named(Parameter)))
+            )
+        )
+    )
+  )
+
+Rulebook & Task -> IsWindable
+  IsWindable
+    = (Text(Base(Rulebook & Type(Arrow(Task)))) = "List"
+         & (Length(Intake(Task)) != 1
+              | Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) != "List"))
+
+Spool = Item
+Vacuities = Precepts
+Vocables = Arguments

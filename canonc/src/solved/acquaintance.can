@@ -1,0 +1,24 @@
+Equation & Statement & Statements from core
+Item & Stem & Typedef from canonc
+Title from kinds
+
+Acquaintance = Item & Limits
+Acquaintances = Map(Text & Acquaintance)
+
+Statements -> Acquaintances
+  Acquaintances = Folded(
+    Statements
+    & Acquaintances = Map(Text & Acquaintance)()
+    & (Acquaintances & Statement -> Acquaintances
+        Acquaintances = Acquaintances
+          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) != 0
+        Acquaintances = Acquaintances when Statement = Equation
+        Acquaintances = Acquaintances when Statement = Item & Item = (Item without Typedef)
+        Acquaintances = Inserted(
+          Key = Text(Stem(Named(Type(Typedef))))
+          & Map = Acquaintances
+          & Value = Acquaintance(Item & Limits(Statements & Title = Title(Stem(Named(Type(Typedef))))))
+        )
+          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) = 0
+      )
+  )

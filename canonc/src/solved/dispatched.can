@@ -1,0 +1,61 @@
+Arms & Expr & Stem & Type & Types from canonc
+Title from kinds
+Worded from core
+
+Alternatives = Types
+
+Bay & Clause -> Marker
+  Marker = "" when At(Markers(Clause) & Bay) = Nothing
+  Marker = Text when At(Markers(Clause) & Bay) = Text
+
+Bay & Clauses & Inlets & Types -> Boughs | Rebuff
+  Boughs
+    = Limbed(Expr = Dispatched(Clauses = Eased & Inlets) & Type)
+        then Boughs(Bay & Clauses & Inlets & Types = Skipped(Types & 1))
+    when First(Types) = Type & Length(Eased) != 0
+  Boughs = List() when First(Types) = Nothing
+  Eased = Eased(Bay & Clauses & Title = Stem(Named(Type))) when First(Types) = Type
+  Rebuff = "no law says what it gives for {Stem(Named(Type))}"
+    when First(Types) = Type & Length(Eased) = 0
+
+Bay & Clauses & Title -> Eased
+  Eased = List(
+    Filtered(Clauses & Test = (Clause -> Bool = Marker(Bay & Clause) = ("" | Text(Title))))
+    & (Clause -> Clause = Flagged(Bay & Clause & Title = ""))
+  )
+
+Bay & Inlets -> Alternatives
+  Alternatives = List() when At(Inlets & Bay) = Nothing
+  Alternatives = Types(Inlet) when At(Inlets & Bay) = Inlet
+
+Boughs = Arms
+
+Clauses & Inlets -> Dispatched | Rebuff
+  Bay = Foremost(
+    Bays = Filtered(
+      Bays(Bay = Length(Inlets))
+      & Test = (Bay -> Bool
+          = (Length(Filtered(Clauses & Test = (Clause -> Bool = Marker(Bay & Clause) != ""))) != 0)
+        )
+    )
+  )
+  Dispatched = Branched(
+    Arms = Boughs(Bay & Clauses & Inlets & Types = Alternatives(Bay & Inlets))
+    & Expr = Berthed(Bay & Inlets)
+  )
+    when Bay != 0
+  Dispatched = Outturn(Clauses) when Bay = 0 & Length(Clauses) = 1
+  Rebuff = "no law says what it gives" when Bay = 0 & Length(Clauses) = 0
+  Rebuff = "two laws hold at once, they give {Pointed(Term(Expr = Outturn(Clauses)))} and {
+    Pointed(Term(Expr = Outturn(Clauses = Skipped(Clauses & 1))))
+  }"
+    when Bay = 0 & Length(Clauses) > 1
+
+Clauses -> Outturn
+  Outturn = Expr(Clause) when First(Clauses) = Clause
+  Outturn = Worded(Title = "") when First(Clauses) = Nothing
+
+Dispatched = Expr
+Eased = Clauses
+Marker = Text
+Outturn = Expr

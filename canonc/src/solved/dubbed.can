@@ -1,0 +1,10 @@
+Factors & Item & Shape & Type & Typedef & Types from canonc
+Title from kinds
+
+Dubbed = Item
+
+Title & Type -> Dubbed
+  Dubbed = Dubbed(Title & Types = List(Type))
+
+Title & Types -> Dubbed
+  Dubbed = Item(Typedef = Typedef(Shape = Factors(Types) & Type = Simply(Title)))

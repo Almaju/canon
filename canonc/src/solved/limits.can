@@ -1,0 +1,60 @@
+Equation & Statement & Statements & Worded from core
+Item from canonc
+Title from kinds
+
+Claim = Term
+
+Claim & Title & Worth -> IsLimiting
+  IsLimiting
+    = (Sort(Term = Claim) = Invoking
+         & Sort(Term = Worth) = Invoking
+         & Length(Terms(Term = Worth)) = 0
+         & Length(Terms(Term = Claim)) = 2
+         & IsNamed(Term = Leading(Terms(Term = Claim)) & Title) = True
+         & Sort(Term = Leading(Terms = Skipped(Terms(Term = Claim) & 1))) = Tallying)
+
+Claim & Title & Worth -> Limits
+  Limits = List(
+    Limit(
+      IsHeld = (Title(Term = Worth) = "True")
+      & Sense = Title(Term = Claim)
+      & Stake = Tally(Term = Leading(Terms = Skipped(Terms(Term = Claim) & 1)))
+    )
+  )
+    when IsLimiting(Claim & Title & Worth) = True
+  Limits = List() when IsLimiting(Claim & Title & Worth) = False
+
+IsHeld = Bool
+IsLimiting = Bool
+IsNamed = Bool
+Leading = Term
+Limit = IsHeld & Sense & Stake
+Limits = List(Limit)
+Sense = Title
+Stake = Int
+
+Statements & Title -> Limits
+  Limits = Folded(
+    Statements
+    & Limits = List(Limit)()
+    & (Limits & Statement -> Limits
+        Limits
+          = Limits
+              then Limits(
+                     Claim = Term(Expr = Tenor(Equation))
+                     & Title
+                     & Worth = Term(Expr = Upshot(Equation))
+                   )
+          when Statement = Equation
+        Limits = Limits when Statement = Item
+      )
+  )
+
+Term & Title -> IsNamed
+  IsNamed = (Sort(Term) = Naming & Text(Title(Term)) = Text(Title))
+
+Terms -> Leading
+  Leading = Obscured(Expr = Worded(Title = "Unit")) when First(Terms) = Nothing
+  Leading = Term when First(Terms) = Term
+
+Worth = Term
