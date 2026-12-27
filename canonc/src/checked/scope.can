@@ -1,11 +1,11 @@
 Arm & Arms & Arrow & Number & Pattern & Quoted & Type & Types & Variant from canonc
 
-Arm & Manner & Registry & Title -> Bound
-  Bound = Bases(Registry & Title) when Manner = "literal"
-  Bound = List(Text)() when Manner = (Text without "literal") & First(Awaited(Arm)) = Nothing
-  Bound = Title(Type) then Bases(Registry & Title)
+Arm & Manner & Registry & Title -> Brought
+  Brought = Bases(Registry & Title) when Manner = "literal"
+  Brought = List(Text)() when Manner = (Text without "literal") & First(Awaited(Arm)) = Nothing
+  Brought = Title(Type) then Bases(Registry & Title)
     when Manner = "binding" & First(Awaited(Arm)) = Type
-  Bound = Titles(Types = Types(Type)) then Tagged(Registry & Title(Type))
+  Brought = Titles(Types = Types(Type)) then Tagged(Registry & Title(Type))
     when Manner = (Text without ("binding" | "literal")) & First(Awaited(Arm)) = Type
 
 Arm -> Awaited
@@ -42,7 +42,7 @@ Arrow -> Scope
 
 Awaited = Types
 Bases = Names
-Bound = Names
+Brought = Names
 IsKin = Bool
 IsLiteral = Bool
 Manner = Text

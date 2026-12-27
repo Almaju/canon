@@ -94,10 +94,10 @@ fn canonc_makes_the_same_program() {
     let mut refused = Vec::new();
     can_files(&root.join("tests/checker/fail"), &mut refused);
     refused.retain(|path| {
-        path.file_name()
-            .unwrap()
-            .to_string_lossy()
-            .starts_with("address_")
+        let name = path.file_name().unwrap().to_string_lossy();
+        ["address_", "choices_compared", "refusal_no_law_answers"]
+            .iter()
+            .any(|told| name.starts_with(told))
     });
     files.extend(refused);
     // The library says what a unit is of, which no other file may.

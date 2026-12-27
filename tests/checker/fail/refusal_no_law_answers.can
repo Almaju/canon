@@ -1,0 +1,19 @@
+Apart = Text
+Far = Text
+
+Int -> Label | Apart | Far
+  Apart = "apart" when Int < 0
+  Far = "far" when Int > 9
+  Label = "ok" when 0 <= Int <= 9
+
+Int -> Shown
+  Shown = "apart" when Label(Int) = Apart
+  Shown = "ok" when Label(Int) = Label
+  Shown = "too far" when Label(Int) = Far & Int > 20
+
+Label = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(1)
+
+Shown = Text

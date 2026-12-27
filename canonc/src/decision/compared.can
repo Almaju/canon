@@ -83,7 +83,11 @@ Glossary & Object & Operator & State & Subject -> Compared | Fault
   )
     when IsLiteral(Node = Subject) = True & IsLiteral(Node = Object) = False
   Compared = Sided(Glossary & Object & Operator & State & Subject)
-    when IsLiteral(Node = Subject) = False | IsLiteral(Node = Object) = True
+    when IsExcepting(Node = Subject) = False
+      & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object) = True)
+  Fault = Fault(Message = "`{Flat(Node = Subject)}` is not a value here" & Node = Subject)
+    when IsExcepting(Node = Subject) = True
+      & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object) = True)
 
 Glossary & Object & Operator & State & Subject -> Sided | Fault
   Equated = Equated(
@@ -116,6 +120,7 @@ Glossary & Object & Prior & State & Subject -> Besides | Fault
   Besides = Prior when Prior = (Verdict without Yes)
 
 IsBool = Bool
+IsExcepting = Bool
 IsLiteral = Bool
 IsNever = Bool
 IsRaw = Bool
@@ -132,6 +137,10 @@ Node & State -> IsTyped
 Node & State -> IsTyping
   IsTyping = (Reading(State & Title = Title(Word)) = Nothing) when Node = Word
   IsTyping = IsTyped(Node & State) when Node = (Node without Word)
+
+Node -> IsExcepting
+  IsExcepting = (Operator(Change) = "without") when Node = Change
+  IsExcepting = False when Node = (Node without Change)
 
 Node -> IsLiteral
   IsLiteral = (Amount(Node) != Nothing) when Node = (Node without Quoted)

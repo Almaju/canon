@@ -1,0 +1,19 @@
+Clicks = Int
+Init = Model
+Model = Clicks & Name
+
+Model & Msg -> Model
+  Model = Model when Msg = (Text without ("Increment" | "Rename"))
+  Model = Model(Clicks = Clicks(Model) + 1 & Name(Model)) when Msg = "Increment"
+  Model = Model(Clicks(Model) & Name = "Grace") when Msg = "Rename"
+
+Model -> Html
+  Html = <p>{Name(Model)}: {Clicks(Model)}</p>
+
+Name = Text
+
+Nothing -> Init
+  Init = Model(Clicks = 0 & Name = "Ada")
+
+Run -> 0 ! Output
+  ! new Output = old Output then "ok"

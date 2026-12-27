@@ -1,0 +1,1 @@
+error[tests/checker/fail/refusal_no_law_answers.can:9:1]: no answer when `Label(Int) = ApartOrFar & Label(Int) = Far & Int <= 20`

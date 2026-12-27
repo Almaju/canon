@@ -43,6 +43,16 @@ Glossary & Kind & Kinds -> Bourn
   Bourn = Farther(Bourn = Bourn(Glossary & Kind & Kinds = Skipped(Kinds & 1)))
     when First(Kinds) = Pursued & Suiting(Glossary & Kind & Wanted = Pursued) != "outright"
 
+IsLatest = Bool
+
+Kind & Node & State -> IsLatest
+  IsLatest = (Kind(Recent) = Kind)
+    when First(Reversed(Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))))
+      = Recent
+  IsLatest = False
+    when First(Reversed(Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))))
+      = Nothing
+
 Missing = Fault
 Pursued = Kind
 Quitted = Telling
@@ -55,7 +65,8 @@ Setting & State -> Quitted | Nothing
       Filtered(
         Tellings(State)
         & Test = (Telling -> Bool
-            = (IsGone(Glossary(Setting) & Kind(Telling) & Node(Telling) & State) = True)
+            = (IsLatest(Kind(Telling) & Node(Telling) & State) = True
+                 & IsGone(Glossary(Setting) & Kind(Telling) & Node(Telling) & State) = True)
           )
       )
     )

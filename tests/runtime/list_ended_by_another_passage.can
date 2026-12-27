@@ -1,0 +1,24 @@
+Basket = Crates & Label
+
+Basket -> Tags
+  Tags = Text(Label(Basket)) then Tags(Crates(Basket))
+
+Crate = Text
+Crates = List(Crate)
+
+Crates -> Tags
+  Tags = List(Crates & (Crate -> Text = "crate {Crate}"))
+
+Label = Text
+Row = Text
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then Folded(
+               Tags(Basket(Crates(List("a") then "b") & Label = "fruit"))
+               & Row = ""
+               & (Row & Text -> Row = "{Row}{Text}\n")
+             )
+
+Tags = List(Text)

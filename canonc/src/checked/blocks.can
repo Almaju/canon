@@ -13,7 +13,7 @@ Arms & Manner & Place & Registry & Scope & Title -> Blocks
                    & Place = "{Place}.{Length(Blocks) + 1}"
                    & Returned(Arm)
                    & Scope(
-                       Names = (Names(Scope) then Bound(Arm & Manner & Registry & Title))
+                       Names = (Names(Scope) then Brought(Arm & Manner & Registry & Title))
                        & Repeats(Scope)
                      )
                  )

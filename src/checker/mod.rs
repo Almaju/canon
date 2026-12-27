@@ -6474,22 +6474,7 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                 _ => "<unknown>".to_string(),
             })
             .unwrap_or_else(|| "<unknown>".to_string()),
-        Expr::Try { inner, exits, .. } => {
-            // On a user union, the one variant `try_plan` left to
-            // continue is the value's type.
-            if !exits.is_empty() {
-                let union = expr_type_name_in_scope(inner, symbols);
-                let union = symbols.resolve_alias(&union);
-                let mut continuing = symbols
-                    .variant_of
-                    .iter()
-                    .filter(|(v, u)| u.as_str() == union && !exits.contains(v))
-                    .map(|(v, _)| v.clone())
-                    .filter(|v| symbols.standalone_types.contains(v));
-                if let (Some(v), None) = (continuing.next(), continuing.next()) {
-                    return v;
-                }
-            }
+        Expr::Try { inner, .. } => {
             // The payload a named `Option<T>` / `Result<T, _>` alias
             // carries (`MaybeValue = Option<Int>`), reached along the
             // inner expression's alias chain — the fallback every

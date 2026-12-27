@@ -33,6 +33,10 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/registry.can: Cases & Item -> Cased",
     "canonc/src/checked/registry.can: Declarations & Item -> Declaring",
     "canonc/src/checked/unfurnished.can: Mending & Mold & Sharing & Title -> Amended",
+    // What is reached goes on from what was, one name at a time.
+    "canonc/src/checked/unused.can: Expanse & Frontier & Ropes -> Reaching",
+    "canonc/src/checked/unused.can: Frontier & Holder & Ropes -> Tied",
+    "canonc/src/checked/unused.can: Item & Ropes -> Reversing",
     // An expression without its last step, or any, is an expression.
     "canonc/src/checked/blocks.can: Spot -> Rooted",
     "canonc/src/checked/passing.can: Expr -> Earlier",
