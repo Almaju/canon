@@ -1,0 +1,36 @@
+IsBare = Bool
+
+Item -> Writing
+  Writing = "" when Item = (Declared | Example)
+  Writing = "" when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
+  Writing = "" when Item = Passage & First(Laws(Passage)) = Nothing
+  Writing = Writing(Node) when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Node
+
+Items -> Writing
+  Writing = "" when Length(Items) != 1 | First(Items) = Nothing
+  Writing = Writing(Item) when Length(Items) = 1 & First(Items) = Item
+
+Node -> Writing
+  Writing = "" when Node = (Node without (Datum | Markup))
+  Writing = "" when Node = Datum & IsBare(Pieces = Datum) = False
+  Writing = "" when Node = Markup & IsBare(Pieces = Markup) = False
+  Writing = "Html" when Node = Markup & IsBare(Pieces = Markup) = True
+  Writing = "Json" when Node = Datum & IsBare(Pieces = Datum) = True
+
+Pieces -> IsBare
+  IsBare = (Length(
+     Filtered(
+       Pieces
+       & Test = (Piece -> Bool
+           Bool = False when Piece = Words
+           Bool = True when Piece = Hole
+         )
+     )
+   ) = 0)
+
+Text -> Writing
+  Source = "Nothing -> Probe\n  Probe = {Text}\n"
+  Writing = "" when Parsed(Source) = Unread
+  Writing = Writing(Items(Parsed)) when Parsed(Source) = Parsed
+
+Writing = Text

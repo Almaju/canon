@@ -1,0 +1,71 @@
+Arrow & Item & Signature & Type & Typedef & Types from canonc
+
+Dam = Header & Text
+Dammed = Faults
+Dams = List(Dam)
+
+Dams & Expanse -> Dammed
+  Dammed = List(
+    Filtered(
+      Dams
+      & Test = (Dam -> Bool = Contains(Key = Holder(Item(Header(Dam))) & Map = Expanse) = True)
+    )
+    & (Dam -> Fault
+        = Fault(
+            Message = "`Stream<{Text(Dam)}>` in this signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
+            & Place = "{Place(Header(Dam))}.0"
+          )
+      )
+  )
+
+Header & Registry -> Dams
+  Dams = List(
+    Taken(Silts(Registry & Types = (Inputs(Arrow) then Type(Arrow))) & 1)
+    & (Text -> Dam = Dam(Header & Text))
+  )
+    when Item(Header) = Arrow
+  Dams = List(Dam)() when Item(Header) = (Signature | Typedef)
+
+Program & Registry -> Dammed
+  Dammed = Dammed(
+    Dams
+    & Expanse = Reaching(
+        Expanse = Map(Text & Bool)()
+        & Frontier = Folded(
+            Own(Program)
+            & Frontier = List(Text)()
+            & (Frontier & Item -> Frontier = Frontier then Holder(Item) then Frontier(Uses(Item)))
+          )
+        & Ropes = Folded(
+            Every(Program)
+            & Ropes = Map(Text & Uses)()
+            & (Item & Ropes -> Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder(Item) & Ropes))
+          )
+      )
+  )
+    when Length(Dams) != 0
+  Dammed = List(Fault)() when Length(Dams) = 0
+  Dams = Folded(
+    Headers(Program)
+    & Dams = List(Dam)()
+    & (Dams & Header -> Dams = Dams then Dams(Header & Registry))
+  )
+
+Registry & Type -> Silts
+  IsText
+    = (Length(Types(Type)) = 1
+         & Length(
+             Filtered(Types(Type) & Test = (Type -> Bool = Root(Registry & Title(Type)) = "String"))
+           ) = 1)
+  Silts = List(Silt(Types(Type))) when Title(Type) = "Stream" & IsText = False
+  Silts = Silts(Registry & Types(Type)) when Title(Type) != "Stream" | IsText = True
+
+Registry & Types -> Silts
+  Silts = Folded(Types & Silts = List(Text)() & (Silts & Type -> Silts = Silts then Silts(Registry & Type)))
+
+Silt = Text
+Silts = List(Text)
+
+Types -> Silt
+  Silt = "…" when First(Types) = Nothing
+  Silt = Title(Type) when First(Types) = Type

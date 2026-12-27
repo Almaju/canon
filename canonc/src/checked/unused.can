@@ -24,18 +24,7 @@ Bounds = Frontier
 Expanse = Map(Text & Bool)
 
 Expanse & Frontier & Ropes -> Reaching
-  Marked = Folded(
-    Frontier
-    & Expanse
-    & (Expanse & Text -> Expanse = Inserted(Key = Text & Map = Expanse & Value = True))
-  )
-  Reaching = Expanse when Length(Frontier) = 0
-  Reaching = Reaching(
-    Frontier = Frontier(Expanse = Marked & Ropes & Uses = Frontier)
-    & Expanse = Marked
-    & Ropes
-  )
-    when Length(Frontier) != 0
+  Reaching = Folded(Frontier & Expanse & (Expanse & Text -> Expanse = Swept(Expanse & Ropes & Title = Text)))
 
 Expanse & Headers -> Unused
   Holder = Holder(Item(Header))
@@ -55,24 +44,18 @@ Expanse & Headers -> Unused
   Unused = Unused(Expanse & Headers = Skipped(Headers & 1))
     when First(Headers) = Header & IsIdle = False
 
-Expanse & Ropes & Uses -> Frontier
-  Frontier = Folded(
-    Uses
-    & Frontier = List(Text)()
-    & (Frontier & Text -> Frontier
-        = Frontier
-            then Fresh(Expanse & Uses = List(Stem(Named = Text)))
-            then Fresh(Expanse & Uses = Uses(Ropes & Title = Text))
-      )
+Expanse & Ropes & Title -> Swept
+  Swept = Expanse when Value(Key = Title & Map = Expanse) = Bool
+  Swept = Reaching(
+    Expanse = Inserted(Key = Title & Map = Expanse & Value = True)
+    & Frontier = (Stem(Named = Title) then Uses(Ropes & Title))
+    & Ropes
   )
-
-Expanse & Uses -> Fresh
-  Fresh = Filtered(Uses & Test = (Text -> Bool = Contains(Key = Text & Map = Expanse) = False))
+    when Value(Key = Title & Map = Expanse) = Nothing
 
 Expr -> Uses
   Uses = Folded(Steps(Expr) & Uses = Uses(Operand(Expr)) & (Step & Uses -> Uses = Uses then Uses(Step)))
 
-Fresh = Frontier
 Frontier = List(Text)
 
 Frontier & Holder & Ropes -> Tied
@@ -129,8 +112,6 @@ Item -> Uses
   Uses = Uses(Arrow) when Item = Arrow
   Uses = Uses(Types = Factors) when Item = Typedef & Shape(Typedef) = Factors
   Uses = Uses(Types = Variants) when Item = Typedef & Shape(Typedef) = Variants
-
-Marked = Expanse
 
 Operand -> Uses
   Uses = List(Text)() when Operand = (Decimal | Number | Quoted)
@@ -205,6 +186,8 @@ Step -> Uses
   Uses = List(Text)() when Step = Try
   Uses = Uses(Arms = Match) when Step = Match
   Uses = Uses(Passing) when Step = (Call | Method) & Passing(Step) = Passing
+
+Swept = Expanse
 
 Texts -> IsMade
   IsMade

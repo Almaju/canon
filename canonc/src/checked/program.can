@@ -59,6 +59,7 @@ Program -> Every
 Program -> Faults
   Faults
     = Faults(Headers = Headers(Program) & Registry = Registry(Program))
+        then Dammed(Program & Registry(Program))
         then Unused(Program)
         then Worlds(Program & Registry(Program))
     when Length(Twins(Headers = Headers(Program) & Registry = Registry(Program))) = 0
@@ -79,6 +80,7 @@ Registry & Scope & Spot & Uneven -> Walked
 Registry & Scope & Spot -> Ailments
   Ailments
     = Told(Claims = Misnamed(Registry & Scope & Spot) & Spot = Rooted(Spot))
+        then Overdone(Spot = Rooted(Spot))
         then Folded(
                Strides(Spot)
                & Ailments = List(Fault)()
