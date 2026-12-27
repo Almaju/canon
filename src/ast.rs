@@ -1190,6 +1190,13 @@ pub fn names_in_type(ty: &TypeExpr) -> Vec<String> {
     out
 }
 
+/// Every name in `expr`.
+pub fn names_in_value(expr: &Expr) -> Vec<String> {
+    let mut out = Vec::new();
+    names_in_expr(&mut expr.clone(), &mut |name, _| out.push(name.clone()));
+    out
+}
+
 /// The expressions `e` is directly made of.
 pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
     match e {

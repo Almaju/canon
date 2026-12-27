@@ -971,7 +971,8 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
     // Two packages' types of one name (`mcp`'s `Fault` and `acp`'s) are
     // two shapes: told apart by their spellings, which the sources leave
     // out, a type's file resolving the names written beside it. The
-    // prelude's names are the ones `derive` goes by.
+    // prelude's names are the ones `derive` goes by: another's type of
+    // one of them is told apart too.
     let mut spelled = ctx.items.clone();
     let mut spellings: BTreeSet<String> = BTreeSet::new();
     let of_prelude: HashSet<&str> = (ctx.items.iter().zip(&ctx.homes))
@@ -982,9 +983,16 @@ fn derive_from_shapes(ctx: &mut LoadCtx, entry_items_start: &mut usize) -> Resul
             _ => None,
         })
         .collect();
+    let prelude = format!("{}.", ctx.package_name(&Origin::Bundled(PRELUDE)));
     let mut maps = contested_names(&ctx.items, ctx);
     for names in maps.values_mut() {
-        names.retain(|name, _| !of_prelude.contains(name.as_str()));
+        names.retain(|name, spelling| {
+            let is_taken = of_prelude.contains(name.as_str());
+            if is_taken && !spelling.contains('.') {
+                *spelling = format!("own.{name}");
+            }
+            !is_taken || !spelling.starts_with(&prelude)
+        });
         spellings.extend(names.values().filter(|s| s.contains('.')).cloned());
     }
     for (item, file) in spelled.iter_mut().zip(&ctx.files) {

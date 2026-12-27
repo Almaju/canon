@@ -1,0 +1,19 @@
+Choice = Gone | Kept
+Gone = Missing
+Item = Label & Method
+Kept = Int
+Label = Text
+Method = Fast | Slow
+Missing = Nothing
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then "{Contains(Contained = Choice(Gone()) & List(Choice(Kept = 1)))}"
+        then "{Contains(Contained = Choice(Gone()) & List(Choice(Gone())))}"
+        then "{
+               Contains(
+                 Contained = Item(Label = "a" & Method = Fast())
+                 & List(Item(Label = "a" & Method = Fast()))
+               )
+             }"

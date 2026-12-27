@@ -18,8 +18,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::ast::{
-    constructed_type_expr, plain_name, substitute_type_params, type_expr_canonical, Expr,
-    FunctionDef, Item, LitPart, MatchArm, TypeDef, TypeExpr,
+    any_within, constructed_type_expr, names_in_value, plain_name, substitute_type_params,
+    type_expr_canonical, Expr, FunctionDef, Item, LitPart, MatchArm, TypeDef, TypeExpr,
 };
 use crate::made::{
     arm, arm_of, hole, int, make, named as declared_as, object, of, passage, phrase, raw, text,
@@ -1091,6 +1091,48 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             }
         }
     }
+    // A passage of any type may compare its values (`Contains` those of a
+    // `List(T)`), or ask one that does: what it is given is compared.
+    let mut comparing: BTreeSet<&str> = BTreeSet::new();
+    let mut asking = Vec::new();
+    for item in items {
+        let Item::Function(f) = item else { continue };
+        if f.generic_params.is_empty() {
+            continue;
+        }
+        let name = f.receiver.as_ref().filter(|_| f.name.name == "Self");
+        let name = name.unwrap_or(&f.name).name.as_str();
+        let mut own = Targets::default();
+        f.body.exprs.iter().for_each(|e| own.collect(e, &shapes));
+        let is_any = |of: &String| {
+            newtypes.contains_key(of.as_str())
+                || f.generic_params.iter().any(|g| g.name.name == *of)
+        };
+        if own.compared.iter().any(is_any) {
+            comparing.insert(name);
+        } else {
+            asking.push((name, f));
+        }
+    }
+    let asks = |f: &FunctionDef, comparing: &BTreeSet<&str>| {
+        let mut asks = |e: &Expr| comparing.contains(e.built_by());
+        f.body.exprs.iter().any(|e| any_within(e, &mut asks))
+    };
+    while let Some(at) = asking.iter().position(|(_, f)| asks(f, &comparing)) {
+        comparing.insert(asking.swap_remove(at).0);
+    }
+    for (i, item) in items.iter().enumerate() {
+        if let (Item::Function(f), true) = (item, written(i)) {
+            for e in &f.body.exprs {
+                any_within(e, &mut |e| {
+                    if comparing.contains(e.built_by()) {
+                        targets.compared.extend(names_in_value(e));
+                    }
+                    false
+                });
+            }
+        }
+    }
     // What a passage answers is compared with its refusals.
     let answers = items.iter().filter_map(|item| match item {
         Item::Function(f) => match (&f.return_ty, constructed_type_expr(&f.return_ty)) {
@@ -1165,9 +1207,19 @@ pub fn equalities<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec
             _ => None,
         }
     }
-    let payload_less = |v: &str| match defs.get(v).map(|(_, b)| *b) {
-        None => true,
-        Some(b) => b.simple_name() == Some("Unit"),
+    // Nothing, or a name for a type that holds nothing.
+    let payload_less = |v: &str| {
+        let mut of = v;
+        for _ in 0..defs.len() {
+            match defs.get(of) {
+                None => return of == v || of == "Unit",
+                Some((_, body)) => match body.simple_name() {
+                    Some(name) => of = name,
+                    None => return false,
+                },
+            }
+        }
+        false
     };
     let mut derived: BTreeMap<&str, (Option<Expr>, Vec<&str>)> = BTreeMap::new();
     let mut queue: Vec<&str> = targets
