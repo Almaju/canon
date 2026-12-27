@@ -8,14 +8,11 @@ Code & Suffix -> Grown
   Grown = Folded(Suffix & Code & (Code & Int -> Code = Code then Int))
 
 Code -> Hexed
-  Hexed = "" when Length(Code) = 0
-  Hexed = "" when Length(Code) = 1 & First(Code) = Nothing
-  Hexed = "{Digit(ShiftedRight(Int & 4))}{Digit(BitAnd(Int & 15))}"
-    when Length(Code) = 1 & First(Code) = Int
-  Hexed = "{Hexed(Code = Taken(Code & Quotient(Length(Code) & 2)))}{
-    Hexed(Code = Skipped(Code & Quotient(Length(Code) & 2)))
-  }"
-    when Length(Code) = (Int without (0 | 1))
+  Hexed = Folded(
+    Code
+    & ""
+    & (Int & Text -> Text = "{Text}{Digit(ShiftedRight(Int & 4))}{Digit(BitAnd(Int & 15))}")
+  )
 
 Digit = Text
 Grown = Code

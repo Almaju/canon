@@ -1,0 +1,134 @@
+Found & Local & Ringing & Scope & Type -> Reclaimed
+  Reclaimed
+    = 35
+        then 0
+        then 33
+        then Leb(Local)
+        then Ringing
+        then 32
+        then Leb(Local)
+        then 36
+        then 0
+        then 35
+        then 0
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 65
+        then 0
+        then 36
+        then 1
+        then 65
+        then 0
+        then 36
+        then 2
+        then 11
+    when Opcode(Found & Scope & Type) = List(16)
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+          = ("Bool" | "Byte" | "Float" | "Int")
+  Reclaimed
+    = 35
+        then 0
+        then 33
+        then Leb(Local)
+        then Ringing
+        then 33
+        then Leb(Local + 2)
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 79
+        then 32
+        then Leb(Local + 1)
+        then 35
+        then 0
+        then 73
+        then 113
+        then 4
+        then 64
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then Leb(Local)
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 2)
+        then 106
+        then 36
+        then 0
+        then 5
+        then 32
+        then Leb(Local)
+        then 36
+        then 0
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 73
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+        then 106
+        then 32
+        then Leb(Local)
+        then 75
+        then 113
+        then 4
+        then 64
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+        then 106
+        then 36
+        then 0
+        then 11
+        then 11
+        then 35
+        then 0
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 65
+        then 0
+        then 36
+        then 1
+        then 65
+        then 0
+        then 36
+        then 2
+        then 11
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+    when Opcode(Found & Scope & Type) = List(16)
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "String"
+  Reclaimed = Ringing
+    when Opcode(Found & Scope & Type) = List(16)
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "String"))
+  Reclaimed = Ringing when Opcode(Found & Scope & Type) != List(16)
+
+Reclaimed = Code
+Ringing = Code
