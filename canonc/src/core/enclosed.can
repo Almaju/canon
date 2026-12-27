@@ -1,16 +1,8 @@
-Applied & Cases & Foremost & Glossary & Head & Kind & Kinds & Outcomes & Parts & Passing & Root & Title from kinds
+Applied & Cases & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Title from kinds
 Arguments & Expr from canonc
 
 Accepted = Expr
 Enclosed = Expr
-
-Expr & Glossary & Kind & Kinds -> Refusing
-  Rank = Rank(Kind & Kinds)
-  Refusing = Built(Arguments = List() & Title = "{Refused(Kinds)}{Rank}")
-    when Length(Kinds) >= 2 & Rank != 0 & Root(Glossary & Kind) = Nil
-  Refusing = Built(Arguments = List(Expr) & Title = "{Refused(Kinds)}{Rank}")
-    when Length(Kinds) >= 2 & Rank != 0 & Root(Glossary & Kind) != Nil
-  Refusing = Expr when Length(Kinds) < 2 | Rank = 0
 
 Expr & Glossary & Kinds & Which -> Enclosed
   Barred = Barred(Kinds)
@@ -37,14 +29,6 @@ Expr & Kinds -> Accepted
   Accepted = Piped(Arguments = List() & Expr & Title = "Ok")
     when Length(Kinds) != 0 & Packed(Expr) != "w4:Unit;"
 
-Kind & Kinds -> Rank
-  Pursued = Kind
-  Rank = 0 when Contains(Contained = Kind & Kinds) = False
-  Rank = 1 + Length(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) < Head(Kind = Pursued))))
-    when Contains(Contained = Kind & Kinds) = True
-
 Lodged = Expr
-Rank = Int
 Refusal = Kind
-Refusing = Expr
 Which = Int

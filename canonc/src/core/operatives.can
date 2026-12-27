@@ -1,0 +1,89 @@
+Answered & Answering & Beneath & Coined & Entrances & Glossary & Head & IsAny & Kind & Kinds & Known & Pass & Vocabulary from kinds
+Items & Law & Node & Nodes & Passage from written
+
+Answering & Items -> IsAlone
+  IsAlone = (Length(Filtered(Passages(Items) & Test = (Passage -> Bool = Answering(Passage) = Answering)))
+     = 1)
+
+Glossary & Items & Passage -> IsOperative
+  IsOperative
+    = (Title != ""
+         & Title != "Order"
+         & (IsStanding(Glossary & Title) = True
+              | (Beneath(Glossary & Kind = Answered(Passage)) != Answered(Passage)
+                   & ((IsVocal(Title) = True & Length(Lettering(Passage)) != 0)
+                        | (IsReturning(Glossary & Passage) = True
+                             & Length(Answers(Passage)) = 1
+                             & IsAlone(Answering(Passage) & Items) = True
+                             & IsTaken(Items & Title) = False
+                             & IsFeatured(Passage) = True)))))
+  Title = Title(Answering(Passage))
+
+Glossary & Passage -> IsReturning
+  IsReturning = (Contains(
+     Contained = Kind(Beneath(Glossary & Kind = Answered(Passage)))
+     & Kinds = Entrances(Passage)
+   ) = True)
+
+Glossary & Title -> IsStanding
+  IsStanding
+    = (Contains(
+           Contained = Title
+           & Split(
+               Separator = " "
+               & Text = "Above AtLeast AtMost Below Both Different Either Opposite Same"
+             )
+         ) = True
+         | Contains(
+             Contained = True
+             & List(
+                 Passes(Known(Title & Vocabulary(Glossary)))
+                 & (Pass -> Bool = IsTrait(Passage(Pass)))
+               )
+           ) = True)
+
+IsAlone = Bool
+IsFeatured = Bool
+IsNaming = Bool
+IsOperative = Bool
+IsRefusal = Bool
+IsReturning = Bool
+IsStanding = Bool
+IsTaken = Bool
+IsTrait = Bool
+
+Items & Title -> IsTaken
+  IsTaken = (Contains(
+     Contained = True
+     & List(
+         Passages(Items)
+         & (Passage -> Bool = Contains(Contained = Text(Title) & Head(Entrances(Passage))) = True)
+       )
+   ) = True)
+
+Items -> Operatives
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items))
+  Operatives = List(
+    Filtered(
+      Passages(Items)
+      & Test = (Passage -> Bool = IsOperative(Glossary & Items & Passage) = True)
+    )
+    & (Passage -> Title = Title(Answering(Passage)))
+  )
+
+Operatives = List(Title)
+
+Passage -> IsFeatured
+  IsFeatured = (Contains(Contained = True & List(Laws(Passage) & (Law -> Bool = IsProperty(Law & Passage))))
+     = True)
+
+Passage -> IsTrait
+  IsTrait
+    = (Length(Laws(Passage)) = 0
+         & Contains(
+             Contained = True
+             & List(
+                 Kind(Nodes = Inputs(Passage))
+                 & (Kind -> Bool = IsAny(Title = Title(Head(Kind))))
+               )
+           ) = True)

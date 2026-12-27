@@ -1,0 +1,13 @@
+Item & Items & Passage from written
+
+Items -> Passages
+  Passages = Folded(
+    Items
+    & List(Passage)()
+    & (Item & List(Passage) -> List(Passage)
+        List = List then Passage when Item = Passage
+        List = List when Item = (Item without Passage)
+      )
+  )
+
+Passages = List(Passage)

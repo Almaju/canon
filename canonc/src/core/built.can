@@ -1,4 +1,5 @@
-Arguments & Arms & Arrow & Call & Expr & Field & Match & Named & Number & Operand & Quoted & Step & Steps & Types & Word from canonc
+Arguments & Arms & Arrow & Call & Decimal & Expr & Field & Match & Named & Number & Operand & Quoted & Step & Steps & Types & Word from canonc
+Numeral from written
 Title from kinds
 
 Arguments & Expr & Title -> Piped
@@ -36,6 +37,7 @@ Expr -> Raised
   Raised = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step(Try)))
 
 Fanned = Arguments
+Fractioned = Expr
 
 Number -> Counted
   Counted = Expr(Operand = Number & Steps = List()) when Number >= 0
@@ -52,6 +54,16 @@ Number -> Counted
   )
     when Number < 0 & Number = Least
   Least = 0 - 9223372036854775807 - 1
+
+Numeral -> Fractioned
+  Fractioned = Expr(Operand(Decimal = Unscaled(Numeral)) & Steps = List())
+    when StartsWith(Numeral & "-") = False
+  Fractioned = Piped(
+    Arguments = List(Fractioned(Numeral = Substring(Numeral & From = 2 & To = Length(Numeral))))
+    & Expr = Expr(Operand(Decimal = "0.0") & Steps = List())
+    & Title = "difference"
+  )
+    when StartsWith(Numeral & "-") = True
 
 Parted = Expr
 Piped = Expr

@@ -204,7 +204,7 @@ impl<'m> WasmGen<'m> {
     ///   reader  = (i32) handles
     ///   writer  = (i32) (handles >> 32)
     ///   future  = write-via-stream(reader)  ;; (i32) -> i32
-    ///   _       = stream.write<u8>(writer, ptr, len)
+    ///   stream.write<u8>(writer, ptr, len), until all is taken
     ///   stream.drop-writable<u8>(writer)
     ///   future.drop-readable(future)
     /// ```
@@ -213,9 +213,7 @@ impl<'m> WasmGen<'m> {
     ///   goes to the host, the writer stays with us.
     /// - `write-via-stream` is sync-lowered: it synchronously installs
     ///   the host-side pump and returns a future handle.
-    /// - `stream.write` posts our bytes. For buffers smaller than
-    ///   wasmtime-wasi's default capacity (~8 KiB) this completes
-    ///   synchronously; we ignore the status code.
+    /// - `stream.write` posts our bytes (`emit_write_all`).
     /// - `stream.drop-writable` signals end-of-stream so the host
     ///   flushes to the OS file descriptor.
     /// - `future.drop-readable` discards the unused completion handle.
@@ -257,12 +255,8 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::Call(write));
         f.instruction(&Instruction::LocalSet(5));
 
-        // stream.write<u8>(writer, ptr, len)  — status code dropped.
-        f.instruction(&Instruction::LocalGet(4));
-        f.instruction(&Instruction::LocalGet(0));
-        f.instruction(&Instruction::LocalGet(1));
-        f.instruction(&Instruction::Call(FN_STDOUT_STREAM_WRITE));
-        f.instruction(&Instruction::Drop);
+        // `reader` is the host's now, and its local holds the status.
+        self.emit_write_all(FN_STDOUT_STREAM_WRITE, [4, 0, 1, 3], &mut f);
 
         // stream.drop-writable<u8>(writer)
         f.instruction(&Instruction::LocalGet(4));

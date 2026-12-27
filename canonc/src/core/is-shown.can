@@ -1,0 +1,27 @@
+Form & Glossary & Head & Kind & Root & Within from kinds
+
+Depth = Int
+
+Depth & Glossary & Kind -> IsShown
+  IsShown = (Contains(
+     Contained = False
+     & List(
+         Within(Kind = Root(Glossary & Kind))
+         & (Kind -> Bool = IsSpelt(Depth & Glossary & Kind))
+       )
+   ) = False)
+    when Depth < 20 & Form(Kind = Root(Glossary & Kind)) = ("cases" | "parts")
+  IsShown = (Depth < 20 & Head(Kind = Root(Glossary & Kind)) = "Text")
+    when Depth >= 20 | Form(Kind = Root(Glossary & Kind)) = (Text without ("cases" | "parts"))
+
+Depth & Glossary & Kind -> IsSpelt
+  IsSpelt
+    = (Contains(
+           Contained = Text(Head(Kind = Root(Glossary & Kind)))
+           & ("Bool" then "Float" then "Int" then "Text")
+         ) = True
+         | Form(Kind = Root(Glossary & Kind)) = "nothing"
+         | IsShown(Depth = Depth + 1 & Glossary & Kind) = True)
+
+IsShown = Bool
+IsSpelt = Bool

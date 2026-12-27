@@ -25,12 +25,14 @@ Expr -> Packed
   Packed = "{Packed(Operand(Expr))}{Strung(Texts = List(Steps(Expr) & (Step -> Text = Packed(Step))))};"
 
 Item -> Packed
-  Packed = "a0:;{Packed(Arrow)}" when Item = Arrow
+  Packed = "a0:{Lettered(Parameters(Arrow))}{Packed(Arrow)}" when Item = Arrow
   Packed = "d{Prefixed(Title = Named(Signature))}{Lettered(Parameters(Arrow(Signature)))}{
     Packed(Arrow(Signature))
   }"
     when Item = Signature & Operation(Signature) = True
-  Packed = "s{Prefixed(Title = Named(Signature))};{Packed(Arrow(Signature))}"
+  Packed = "s{Prefixed(Title = Named(Signature))}{Lettered(Parameters(Arrow(Signature)))}{
+    Packed(Arrow(Signature))
+  }"
     when Item = Signature & Operation(Signature) = False
   Packed = "t{Prefixed(Title = Stem(Named(Type(Typedef))))}{
     Strung(Texts = List(Types(Type(Typedef)) & (Type -> Text = "{Prefixed(Title = Named(Type))}-")))

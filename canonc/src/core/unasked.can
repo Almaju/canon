@@ -45,8 +45,8 @@ Expr & Kinds & Node & Setting & Title -> Unasked
     & Offered = Kinds
     & Setting
   )
-    when IsLaw(Setting) = False
-  Unasked = List() when IsLaw(Setting) = True
+    when IsLaw(Setting) = False & Length(Goal(Setting)) != 0
+  Unasked = List() when IsLaw(Setting) = True | Length(Goal(Setting)) = 0
 
 Expr & Node & Offered & Setting & Title -> Doubt
   Doubt = Hushed(Node & Setting & Title)

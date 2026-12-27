@@ -32,12 +32,16 @@ Fills & Glossary & Later & Offered & Sooner & Sought -> IsSwappable
   Foreman = Presented(Fills & Offered & Position = Sooner)
   IsSwappable
     = (Ahead != Behind
+         & IsTold = False
          & IsLoosened(Kind = Ahead) = False
          & IsLoosened(Kind = Behind) = False
          & Farness(Glossary & Kind = Foreman & Wanted = Behind)
              + Farness(Glossary & Kind = Backman & Wanted = Ahead)
              = Farness(Glossary & Kind = Foreman & Wanted = Ahead)
                   + Farness(Glossary & Kind = Backman & Wanted = Behind))
+  IsTold
+    = (Head(Kind = Foreman) != Head(Kind = Backman)
+         & (Head(Kind = Foreman) = Head(Kind = Ahead) | Head(Kind = Backman) = Head(Kind = Behind)))
 
 Fills & Glossary & Node & Offered & Sought & Title -> Quandaries
   Quandaries = Doubtful(Fills & Glossary & Later = 2 & Node & Offered & Sooner = 1 & Sought & Title)
@@ -52,6 +56,7 @@ Glossary & Kind & Wanted -> Farness
 
 IsLoosened = Bool
 IsSwappable = Bool
+IsTold = Bool
 
 Kind -> IsLoosened
   IsLoosened = (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = True)

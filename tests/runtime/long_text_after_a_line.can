@@ -1,0 +1,10 @@
+Count = Int
+
+Count -> Long
+  Long = "0123456789abcdef" when Count <= 0
+  Long = "{Long(Count = Count - 1)}{Long(Count = Count - 1)}" when Count > 0
+
+Long = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then "first\n{Long(Count = 7)}"

@@ -1,0 +1,71 @@
+Answered & Answering & Beneath & Entrances & Foremost & Glossary & IsLiteral & Kind & Kinds & Outcomes & Parts from kinds
+Item & Type & Types from canonc
+Node & Nodes & Passage from written
+
+Admitted = Types
+Enumerated = Kinds
+
+Glossary & IsMethodical & Passage -> Headed
+  Headed = Arrow(Outline) when IsMethodical = False
+  Headed = Wielded(Christening = Christening(Title = Title(Answering(Passage))) & Outline)
+    when IsMethodical = True
+  Outline = Outline(
+    Lettering(Passage)
+    & Type = Returning(Glossary & IsMethodical & Passage)
+    & Types = Vacated(Types = Admitted(Glossary & Passage))
+  )
+
+Glossary & IsMethodical & Passage -> Returning
+  Kinds = Kind(Nodes = Answers(Passage))
+  Returning = Plain(Title = "Run" & Types = List()) when IsLiteral(Passage) = True
+  Returning = Yielding(Kinds = (Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Kinds & 1)))
+    when IsLiteral(Passage) = False & IsMethodical = True & Answering(Passage) != "Order"
+  Returning = Yielding(Kinds)
+    when IsLiteral(Passage) = False & (IsMethodical = False | Answering(Passage) = "Order")
+
+Glossary & Passage -> Admitted
+  Admitted = Factored(Kind = Parts(Enumerated(Glossary & Passage))) then Worldly(Passage)
+    when Bonding(Passage) = ""
+  Admitted = Worldly(Passage) then Factored(Kind = Parts(Enumerated(Glossary & Passage)))
+    when Bonding(Passage) != ""
+
+Glossary & Passage -> Enumerated
+  Backward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = True))
+  Enumerated
+    = Taken(Skipped(Entrances(Passage) & Place - 1) & 1)
+        then Taken(Entrances(Passage) & Place - 1)
+        then Skipped(Entrances(Passage) & Place)
+    when IsLiteral(Passage) = False & Place != 0
+  Enumerated = Entrances(Passage) when IsLiteral(Passage) = False & Place = 0 & Length(Backward) = 0
+  Enumerated = Kind(Nodes = Forward) then Kind(Nodes = Backward)
+    when IsLiteral(Passage) = False & Place = 0 & Length(Backward) != 0
+  Enumerated = List() when IsLiteral(Passage) = True
+  Forward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = False))
+  Place = Vanguard(Glossary & Passage)
+
+Glossary & Passage -> Vanguard
+  Vanguard = 3 - Heralding(Glossary & Passage)
+    when Bonding(Passage) = "" & Heralding(Glossary & Passage) != 0
+  Vanguard = Starting(Glossary & Passage)
+    when Bonding(Passage) != "" | Heralding(Glossary & Passage) = 0
+
+Headed = Item
+IsMethodical = Bool
+
+Kinds -> Yielding
+  Yielding = Shaped(Kind = Foremost(Kinds)) when Length(Kinds) = 1
+  Yielding = Shaped(Kind = Outcomes(Kinds)) when Length(Kinds) != 1
+
+Passage -> Worldly
+  Worldly = List(Kind(Nodes = World(Passage)) & (Kind -> Type = Shaped(Kind)))
+
+Returning = Type
+
+Types -> Vacated
+  Vacated = List(Plain(Title = "Unit" & Types = List())) when Length(Types) = 0
+  Vacated = Types when Length(Types) != 0
+
+Vacated = Types
+Vanguard = Int
+Worldly = Types
+Yielding = Type

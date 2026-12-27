@@ -40,6 +40,12 @@ Glossary & Node & Scope -> Deduced
   Deduced = Kind(Node = Asked(Nodes(Emptied) & Word(Emptied))) when Node = Emptied
   Deduced = Kind(Node) when Node = (Table | Whole | Quoted)
   Deduced = Measured(Unit(Measure)) when Node = Measure
+  Deduced = Nominated(
+    Glossary
+    & Kind = Inferred(Glossary & Node = Given(Called) & Scope)
+    & Title = Title(Word(Called))
+  )
+    when Node = Called
   Deduced = Parts(Inferences(Glossary & Nodes = Together & Scope)) when Node = Together
   Deduced = Passing(Entering = Entrance(Passage) & Leaving = Several(Passage)) when Node = Passage
   Deduced = Reckoned(
@@ -55,7 +61,6 @@ Glossary & Node & Scope -> Deduced
   Deduced = Simple(Title = "Float") when Node = Decimal
   Deduced = Simple(Title = "Html") when Node = Markup
   Deduced = Simple(Title = "Json") when Node = Datum
-  Deduced = Simple(Title = Title(Word(Called))) when Node = Called
   Deduced = Spoken(Glossary & Scope & Title = Title(Word)) when Node = Word
   Deduced = Yield(
     Glossary

@@ -1,5 +1,5 @@
 Answering & Entrances & Foremost & Form & Glossary & Head & IsAny & IsPrimitive & Kind & Kinds & Known & Pass & Portion & Root & Title from kinds
-Answers & Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Answers & Node & Nodes & Passage & Word from written
 
 Bedrock = Kind
 Captions = List(Text)
@@ -95,12 +95,6 @@ Heralds = List(Node)
 IsHeralding = Bool
 IsNumbering = Bool
 IsOpening = Bool
-IsRanked = Bool
-
-Node -> IsRanked
-  IsRanked = False when Node = (Node without Numbered)
-  IsRanked = True when Node = Numbered
-
 Onward = Int
 
 Passage -> Captions

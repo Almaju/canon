@@ -1,0 +1,268 @@
+Answering & Foremost & Glossary & Head & Inferred & IsLoose & Kind & Kinds & Outcomes & Root & Scope & Title & Wanted from kinds
+Arguments & Body & Call & Expr & Field & Hole & Match & Method & Named & Piece & Pieces & Step & Steps from canonc
+Asked & Datum & Decimal & Fault & Given & Law & Laws & Markup & Node & Nodes & Numbered & Passage & Quoted & Word from written
+Asserted & Cased & Casts & Decision & IsFree & State from decision
+
+Alleged = Tenet
+Asserting = Setting
+
+Avowal & Glossary & Passage -> Alleged
+  Alleged = Tenet(
+    Equation(
+      Tenor = Expr(Factual)
+      & Upshot = Built(Arguments = List() & Title = "{Verity(Avowal)}")
+    )
+    & Traces(Factual)
+  )
+  Factual = Factual(
+    Node = Allegation(Avowal)
+    & Setting = Setting(
+        Glossary
+        & Goal = List()
+        & IsLaw = True
+        & IsProperty = True
+        & Title = Answering(Passage)
+      )
+    & State(IsFree = True & IsLoose = True)
+  )
+
+Badge = Step
+
+Badge & Title -> IsBadge
+  IsBadge = (Length(Arguments(Call)) = 0 & Named(Type(Call)) = Text(Cored(Title))) when Badge = Call
+  IsBadge = False when Badge = (Step without Call)
+
+Body -> Closing
+  Closing = Expr when At(Body & Length(Body)) = Expr
+  Closing = Worded(Title = "Unit") when At(Body & Length(Body)) = Nothing
+
+Casts & Congruent & Setting & State & Valued -> Settling
+  Decision = Decision(Casts & Setting & State)
+  Finial = Finial(Congruent & Expr = Closing(Body(Decision)) & Setting & State & Tenor = Expr(Valued))
+  Settling = Tenet(
+    Equation(Tenor = Expr(Valued) & Upshot = Expr(Finial))
+    & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
+  )
+    when Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) != "Bool"
+  Settling = Tenet(
+    Equation(Tenor = Expr(Valued) & Upshot = Unbadged(Expr(Finial) & Title(Setting)))
+    & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
+  )
+    when Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) = "Bool"
+
+Closing = Expr
+Congruent = Laws
+
+Congruent & Expr & Setting & State & Tenor -> Finial
+  Adjusted = Coerced(
+    Expr
+    & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+    & Node
+    & Setting
+    & Wanted = Foremost(Kinds = Goal(Setting))
+  )
+    when Predicated(Congruent) = Node
+  Finial = Adjusted
+    when Predicated(Congruent) = Node
+      & IsWoven(Expr = Tenor) = True
+      & IsProperty(Setting) = True
+      & Node = Asked
+      & Length(Goal(Setting)) = 1
+      & Suiting(
+          Glossary(Setting)
+          & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+          & Wanted = Foremost(Kinds = Goal(Setting))
+        ) != "outright"
+  Finial = Coerced(Expr & Traces = List())
+    when Predicated(Congruent) = Node
+      & IsWoven(Expr = Tenor) = True
+      & IsProperty(Setting) = True
+      & Node = (Node without (Asked | Quoted))
+  Finial = Coerced(Expr & Traces = List())
+    when Predicated(Congruent) = Node
+      & IsWoven(Expr = Tenor) = True
+      & IsProperty(Setting) = True
+      & Node = Asked
+      & (Length(Goal(Setting)) != 1
+           | Suiting(
+               Glossary(Setting)
+               & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+               & Wanted = Foremost(Kinds = Goal(Setting))
+             ) = "outright")
+  Finial = Coerced(Expr & Traces = List())
+    when Predicated(Congruent) = Nothing | IsWoven(Expr = Tenor) = False | IsProperty(Setting) = False
+  Finial = Coerced(Expr = Shredded(Expr) & Traces = List())
+    when Predicated(Congruent) = Node
+      & IsWoven(Expr = Tenor) = True
+      & IsProperty(Setting) = True
+      & Node = Quoted
+
+Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
+  Asserting = Setting(Glossary & Goal = List() & IsLaw = True & IsProperty = True & Title = Answering(Passage))
+  Posited = Posited(Setting = Asserting & Theme)
+  Reasoned = Setting(
+    Glossary
+    & Goal = List(Mandate(Glossary & IsMethodical & Passage) & (Kind -> Kind = Unlettered(Kind)))
+    & IsLaw = True
+    & IsProperty = False
+    & Title = Answering(Passage)
+  )
+  Tenet = Alleged(Avowal(Node = Theme) & Glossary & Passage)
+    when IsAlleged(Congruent & Passage) = True
+  Tenet = Settling(
+    Casts = Heeding
+    & Congruent
+    & Setting = Reasoned
+    & State(Passage)
+    & Valued(Node = Theme & Setting = Reasoned & State(Passage))
+  )
+    when IsAlleged(Congruent & Passage) = False
+      & IsLawful(Congruent & Passage) = False
+      & Heeding(Glossary & Laws = Congruent & Passage) = Heeding
+  Tenet = Settling(
+    Casts = List(Congruent & (Law -> Cased = Asserted(Law)))
+    & Congruent
+    & Setting = Setting(
+        Setting = Asserting
+        & Goal = List(Promises(Kind(Posited)) & (Kind -> Kind = Unlettered(Kind)))
+      )
+    & State(IsFree = True & IsLoose = True)
+    & Valued = Posited
+  )
+    when IsAlleged(Congruent & Passage) = False & IsLawful(Congruent & Passage) = True
+  Tenet = Tenet(
+    Equation(Tenor = Worded(Title = "Unit") & Upshot = Worded(Title = "Unit"))
+    & Traces = List(Trace(Fault))
+  )
+    when IsAlleged(Congruent & Passage) = False
+      & IsLawful(Congruent & Passage) = False
+      & Heeding(Glossary & Laws = Congruent & Passage) = Fault
+
+Congruent & Passage -> IsAlleged
+  IsAlleged
+    = (Length(Congruent) = 1
+         & IsProperty(Law & Passage) = True
+         & Meaning(Law) = Nothing
+         & Condition(Law) = Nothing)
+    when First(Congruent) = Law
+  IsAlleged = False when First(Congruent) = Nothing
+
+Congruent & Passage -> IsLawful
+  IsLawful = False when First(Congruent) = Nothing
+  IsLawful = IsProperty(Law & Passage) when First(Congruent) = Law
+
+Congruent -> Predicated | Nothing
+  Nothing when Length(Congruent) != 1 | First(Congruent) = Nothing
+  Predicated = Node when Length(Congruent) = 1 & First(Congruent) = Law & Meaning(Law) = Node
+
+Expr & Title -> Unbadged
+  Unbadged = Expr
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & IsBadge(Badge & Title) = False
+  Unbadged = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  Unbadged = Unseated(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & IsBadge(Badge & Title) = True
+
+Expr -> IsWoven
+  IsWoven = (Length(Steps(Expr)) = 1 & Nature(Operand(Expr)) = Muddled)
+
+Expr -> Shredded
+  Shredded = Expr
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) != "joined"
+  Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = (Step without Call)
+  Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  Shredded = Poured(
+    Mould = "Text"
+    & Pieces = (Piece(Hole = Unseated(Expr))
+         then List(Arguments(Call) & (Expr -> Piece = Piece(Hole = Expr))))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) = "joined"
+
+Expr -> Unseated
+  Unseated = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+Finial = Coerced
+
+Glossary & IsMethodical & Passage -> Tenets
+  Tenets = List(
+    Themes(Passage)
+    & (Theme -> Tenet
+        = Tenet(
+            Congruent = Filtered(Laws(Passage) & Test = (Law -> Bool = Theme(Law & Passage) = Theme))
+            & Glossary
+            & IsMethodical
+            & Passage
+            & Theme
+          )
+      )
+  )
+
+IsAlleged = Bool
+IsBadge = Bool
+IsLawful = Bool
+IsWoven = Bool
+
+Kind -> Promises
+  Promises = List(Kind) when Kind = (Kind without Outcomes)
+  Promises = Outcomes when Kind = Outcomes
+
+Law & Passage & Themes -> Newfound
+  Newfound = List() when Contains(Contained = Theme(Law & Passage) & Themes) = True
+  Newfound = List(Theme(Law & Passage))
+    when Contains(Contained = Theme(Law & Passage) & Themes) = False
+
+Law & Passage -> Theme
+  Theme = Fact(Law) when IsProperty(Law & Passage) = True
+  Theme = Subjected(Passage) when IsProperty(Law & Passage) = False
+
+Newfound = List(Node)
+
+Node -> Unsized
+  Unsized = Numbered(Given = Word(Head(Node)) & Which(Numbered)) when Node = Numbered
+  Unsized = Word(Head(Node)) when Node = (Node without Numbered)
+
+Passage -> Subjected
+  Subjected = Asked(
+    Nodes = List(
+      Filtered(Inputs(Passage) & Test = (Node -> Bool = Head(Node) != ""))
+      & (Node -> Node = Unsized(Node))
+    )
+    & Word = Answering(Passage)
+  )
+
+Passage -> Themes
+  Themes = Folded(
+    Laws(Passage)
+    & Themes = List()
+    & (Law & Themes -> Themes = Themes then Newfound(Law & Passage & Themes))
+  )
+
+Posited = Valued
+Predicated = Node
+Promises = Kinds
+Reasoned = Setting
+
+Setting & Theme -> Posited
+  Posited = Replying(
+    Kind = Inferred(Glossary(Setting) & Node = Theme & Scope(State(IsFree = True & IsLoose = True)))
+    & Node = Theme
+    & Nodes(Asked)
+    & Setting
+    & State(IsFree = True & IsLoose = True)
+    & Title = Title(Word(Asked))
+  )
+    when Theme = Asked & Text(Word(Asked)) = Text(Title(Setting))
+  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
+    when Theme = (Node without Asked)
+  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
+    when Theme = Asked & Text(Word(Asked)) != Text(Title(Setting))
+
+Settling = Tenet
+Shredded = Expr
+Subjected = Node
+Tenet = Equation & Traces
+Tenets = List(Tenet)
+Theme = Node
+Themes = List(Node)
+Unbadged = Expr
+Unseated = Expr
+Unsized = Node

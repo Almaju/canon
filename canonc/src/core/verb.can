@@ -1,25 +1,7 @@
 Title from kinds
 
-IsVocal = Bool
-
-Title -> IsVocal
-  IsVocal = (Contains(
-     Contained = Cored(Title)
-     & Split(
-         Separator = " "
-         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Parallel Print Product Quotient Race Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
-       )
-   ) = True)
-
-Title -> Uncapped
-  Cored = Cored(Title)
-  Uncapped = "{Lowercased(Substring(Cored & From = 1 & To = 1))}{
-    Substring(Cored & From = 2 & To = Length(Cored))
-  }"
-
 Title -> Verb
   Verb = Cored(Title) when IsVocal(Title) = False
   Verb = Uncapped(Title) when IsVocal(Title) = True
 
-Uncapped = Text
 Verb = Text

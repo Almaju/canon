@@ -46,7 +46,15 @@ Bead & Node & Setting & State & Wanted -> Loosened
          & Suiting(Glossary(Setting) & Kind(Principal) & Wanted) != "outright")
   Loosened = Beaded(Bead & Expr(Principal) & IsLone & Kind(Principal) & Node & Setting & Traces(Principal))
     when IsLone = True | IsListed(Glossary(Setting) & Kind(Principal)) = False
-  Loosened = Pearl(IsLone & Valued = Principal)
+  Loosened = Pearl(
+    IsLone
+    & Valued(
+        Expr(Principal)
+        & Kind(Principal)
+        & Traces = (Traces(Principal)
+             then Discords(Kind(Principal) & Node & Setting & Wanted = Listed(Kind = Bead)))
+      )
+  )
     when IsLone = False & IsListed(Glossary(Setting) & Kind(Principal)) = True
   Principal = Principal(Node & Setting & State)
 

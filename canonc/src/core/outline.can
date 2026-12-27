@@ -1,0 +1,10 @@
+Arrow & Body & Inputs & Item & Named & Operation & Parameters & Signature & Type & Types from canonc
+
+Christening & Outline -> Wielded
+  Wielded = Signature(Arrow = Outline & Named = Christening & Operation = True)
+
+Lettering & Type & Types -> Outline
+  Outline = Arrow(Body = List() & Inputs = Types & Parameters = Lettering & Type)
+
+Outline = Arrow
+Wielded = Item

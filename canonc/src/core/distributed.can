@@ -1,0 +1,53 @@
+Applied & Head & Kind & Kinds & Member & Title & Wanted from kinds
+Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps & Type from canonc
+Node from written
+
+Distributed = Valued
+
+Expr & Kind & Node & Setting & Wanted -> Distributed
+  Distributed = Valued(
+    Expr = Piped(
+      Arguments = List(
+        Expr(
+          Operand(
+            Arrow = Arrow(
+              Body = List(Expr(Granular))
+              & Inputs = List(Shaped(Kind = Grain))
+              & Parameters = List()
+              & Type = Shaped(Kind = Quarried)
+            )
+          )
+          & Steps = List()
+        )
+      )
+      & Expr
+      & Title = "List"
+    )
+    & Kind = Applied(Kinds = List(Quarried) & Title = "List")
+    & Traces(Granular)
+  )
+    when IsScattering(Kind = Grain & Setting & Wanted = Quarried) = True
+  Distributed = Valued(Expr & Kind & Traces = List())
+    when IsScattering(Kind = Grain & Setting & Wanted = Quarried) = False
+  Grain = Member(Glossary(Setting) & Kind)
+  Granular = Coerced(
+    Expr = Worded(Title = Cored(Title = Title(Head(Kind = Grain))))
+    & Kind = Grain
+    & Node
+    & Setting
+    & Wanted = Quarried
+  )
+  Quarried = Member(Glossary(Setting) & Kind = Wanted)
+
+Grain = Kind
+Granular = Coerced
+IsScattering = Bool
+
+Kind & Setting & Wanted -> IsScattering
+  IsScattering
+    = (Head(Kind) != ""
+         & Kind != Kind(Wanted)
+         & Suiting(Glossary(Setting) & Kind & Wanted) = "outright"
+         & IsCase(Kind & Setting & Wanted) = True)
+
+Quarried = Kind

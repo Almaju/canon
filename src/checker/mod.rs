@@ -193,6 +193,13 @@ impl SymbolTable {
             .find_map(|t| self.messages.get(&(t, message.to_string())))
     }
 
+    /// The union a case built by `name` is a value of, unless it is a union
+    /// itself: that one is what is built.
+    fn widens_into(&self, name: &str) -> Option<&String> {
+        let is_union = self.union_members.contains_key(self.resolve_alias(name));
+        self.variant_of.get(name).filter(|_| !is_union)
+    }
+
     /// Walks the alias chain starting at `name` and returns the underlying
     /// type name. Falls back to `name` itself when there's no alias entry,
     /// and is bounded against cycles by a depth cap.
@@ -6305,7 +6312,7 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
                 None
             };
             let from = args.first().map(|a| expr_type_name_in_scope(a, symbols));
-            let variant = symbols.variant_of.get(&name.name);
+            let variant = symbols.widens_into(&name.name);
             if let Some(parent) = variant.filter(|_| from.as_ref().and_then(member).is_none()) {
                 parent.clone()
             } else if let Some(t) = from.filter(|t| t != &name.name) {
@@ -6454,7 +6461,7 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             // excluded — their declared return type is resolved by the
             // lookups above (or the builtin fallback), so a shape's result
             // is never masked by its own newtype declaration.
-            if let Some(parent) = symbols.variant_of.get(&method.name) {
+            if let Some(parent) = symbols.widens_into(&method.name) {
                 return parent.clone();
             }
             let is_shape = symbols.methods.keys().any(|(_, m)| m == &method.name)
@@ -6487,7 +6494,7 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             // the value (`Unit() -> Ok` is a `Result`) — the same rule
             // the `Constructor` arm applies to `Read(streamed)`.
             if args.is_empty() {
-                if let Some(parent) = symbols.variant_of.get(&method.name) {
+                if let Some(parent) = symbols.widens_into(&method.name) {
                     return parent.clone();
                 }
                 if symbols.types.contains(&method.name) {

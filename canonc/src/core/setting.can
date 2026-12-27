@@ -2,5 +2,4 @@ Glossary & Kinds & Title from kinds
 
 Goal = Kinds
 IsLaw = Bool
-IsProperty = Bool
 Setting = Glossary & Goal & IsLaw & IsProperty & Title

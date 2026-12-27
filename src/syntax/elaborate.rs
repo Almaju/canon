@@ -847,7 +847,7 @@ impl<'a> Elaborator<'a> {
                     }
                     // One of the cases, and a name of the choice: what it names.
                     (Some((_, Fit::Whole)), Some(name)) if self.names_choice(from, want) => {
-                        part(value, &core::name(name), span)
+                        self.part(value, from, name, span)
                     }
                     (Some((_, Fit::Whole)), Some(_)) if self.is_case(from, want) => {
                         self.chosen(value, from, want, span)
@@ -937,7 +937,7 @@ impl<'a> Elaborator<'a> {
         // A name of the thing asked for: the thing it names.
         let is_named = from != want && self.env.chain(from).contains(want);
         if let (Ty::And(_), Some(name), true) = (self.env.root(want), want.head(), is_named) {
-            return part(value, &core::name(name), span);
+            return self.part(value, from, name, span);
         }
         // A case of a choice that is itself a case: one, then the other.
         if let Some(between) = self.between(from, want) {
@@ -1020,7 +1020,7 @@ impl<'a> Elaborator<'a> {
                         && !is_any(body)
                         && is_named(&named(from), body) =>
                     {
-                        let of = part(*receiver, &core::name(body), node.span);
+                        let of = self.part(*receiver, &named(from), body, node.span);
                         Ok((pipe(of, &method.name, args, node.span), is))
                     }
                     (.., value) => Ok((value, is)),
@@ -1369,7 +1369,7 @@ impl<'a> Elaborator<'a> {
         let root = self.env.chain(from).into_iter().rfind(|ty| is_named(&ty));
         let root = root.unwrap_or_else(|| from.clone());
         match root.head().filter(|_| *from != root) {
-            Some(root) => part(value, &core::name(root), span),
+            Some(root) => self.part(value, from, root, span),
             None => value,
         }
     }
@@ -1618,12 +1618,15 @@ impl<'a> Elaborator<'a> {
         Ok((out.expect("something then something"), whole))
     }
 
-    /// The `name` that `of`, the type of `value`, holds. The file which
-    /// declares that type says what `name` is, not the one read now.
+    /// The `name` that `of`, the type of `value`, holds or is a name for. The
+    /// file which declares that type says what `name` is, not the one read now.
     fn part(&self, value: Expr, of: &Ty, name: &str, span: Span) -> Expr {
         let mut part = part(value, &core::name(name), span);
         let chain = self.env.chain(of);
-        let owner = chain.iter().rev().find_map(Ty::head);
+        let is_it = |ty: &Ty| ty.head() == Some(name);
+        let above = chain.iter().skip(1).position(is_it);
+        let above = above.map_or(chain.len(), |at| at + 1);
+        let owner = chain[..above].iter().rev().find_map(Ty::head);
         let owner = owner.and_then(|owner| self.env.known(owner).ty.clone());
         if let (Expr::FieldAccess { field, .. }, Some(owner)) = (&mut part, owner) {
             field.span.file = owner.span.file;
@@ -1656,7 +1659,7 @@ impl<'a> Elaborator<'a> {
                 let through = env.chain(&of).into_iter().rfind(|t| t.head().is_some());
                 let value = match through.as_ref().and_then(Ty::head) {
                     Some(through) if of.head() != Some(through) && !self.in_law.get() => {
-                        part(value, &core::name(through), span)
+                        self.part(value, &of, through, span)
                     }
                     _ => value,
                 };
@@ -1817,7 +1820,7 @@ impl<'a> Elaborator<'a> {
                             && from.head() != wanted.head()
                             && matches!(&wanted, Ty::Named(name, of) if of.is_empty() && !is_any(name)) =>
                     {
-                        part(value, &core::name(wanted.head().unwrap_or_default()), args[*i].span)
+                        self.part(value, &from, wanted.head().unwrap_or_default(), args[*i].span)
                     }
                     // The letters of the header are whatever is given.
                     Fit::Whole

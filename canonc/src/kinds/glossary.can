@@ -103,9 +103,11 @@ IsRead = Bool
 
 Item & Vocabulary -> Enlarged
   Enlarged = Learned(Declared & Known = Known(Title = Title(Named(Declared)) & Vocabulary) & Vocabulary)
-    when Item = Declared
+    when Item = Declared & Stated(Known(Title = Title(Named(Declared)) & Vocabulary)) = Nothing
   Enlarged = Recorded(Known = Known(Title = Answering(Passage) & Vocabulary) & Passage & Vocabulary)
     when Item = Passage
+  Enlarged = Vocabulary
+    when Item = Declared & Stated(Known(Title = Title(Named(Declared)) & Vocabulary)) != Nothing
   Enlarged = Vocabulary when Item = Example
 
 Items -> Vocabulary
