@@ -1,0 +1,5 @@
+Expr from canonc
+
+Equation = Tenor & Upshot
+Tenor = Expr
+Upshot = Expr

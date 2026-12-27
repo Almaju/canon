@@ -416,3 +416,37 @@ fn a_type_of_a_folder_nobody_imports_leaves_its_name_free() {
     let (code, stderr) = check(&root, &[]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
 }
+
+/// What a value is a name for goes by what the file that names it says, not
+/// by a namesake at the root of the package.
+#[test]
+fn a_value_is_read_through_its_name_where_that_name_is_given() {
+    let scope = "Bulk = Int\n\nInt -> Scope\n  Scope = Scope(Bulk = Int & Tally = 7)\n\nScope = Bulk & Tally\nTally = Int\n";
+    let seen =
+        "Scope & Text -> Seen\n  Seen = \"{Reading(Scope)}{Depth(Scope)}{Text}\"\n\nSeen = Text\n";
+    let opened = "Depth & Reading & Scope from b\n\nInt -> Opened\n  Opened = Scope(Depth = Int & Reading = \"r\")\n\nOpened = Scope\n";
+    let unasked = "Seen from b\n\nInt -> Unasked\n  Unasked = Seen(Scope = Opened(Int) & Text = \"x\")\n\nUnasked = Text\n";
+    let main = "Unasked from c\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Unasked(Int = 4)} {Bulk(Scope(5))}\"\n";
+    let root = package(
+        "read_through_its_name",
+        &[
+            (
+                "b/scope.can",
+                "Depth = Int\nReading = Text\nScope = Depth & Reading\n",
+            ),
+            ("b/seen.can", seen),
+            ("c/opened.can", opened),
+            ("c/unasked.can", unasked),
+            ("main.can", main),
+            ("scope.can", scope),
+        ],
+    );
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .env("CANON_REFERENCE", "0")
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"r4x 5\n", "stderr:\n{stderr}");
+}

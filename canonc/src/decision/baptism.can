@@ -62,7 +62,7 @@ Bystanders & Heard & Node & Setting & State & Title -> Granted
     Decision = Decision(
       Casts = Bystanders
       & Setting
-      & State = Noted(Reading(Expr(Furnished) & Kind(Furnished) & Title) & State)
+      & State = Noted(Reading(Expr(Furnished) & Kind = Streaming & Title) & State)
     )
     & Traces = (Traces(Furnished) then Misgivings)
   )
@@ -72,6 +72,8 @@ Bystanders & Heard & Node & Setting & State & Title -> Granted
          & IsLaw(Setting) = False
          & IsUnfolding(Glossary(Setting) & Node & State) = True)
   Misgivings = Misgivings(Heard & Kind(Furnished) & Node & Setting & Title)
+  Streaming = Kind(Furnished) when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
+  Streaming = Simple(Title) when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
 
 Bystanders & Placed & Setting & State & Traces -> Placing
   Inside = Decision(Casts = Bystanders & Setting & State = Noted(Reading(Placed) & State))
@@ -224,5 +226,6 @@ Placed = Expr & Reading & Traces & Type
 Placing = Decision
 Purport = Node
 Sheltered = Placed
+Streaming = Kind
 Tracked = Decision
 Twice = Traces

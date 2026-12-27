@@ -1,0 +1,19 @@
+Fact & Hole & Law & Node & Passage & Piece & Quoted & Words from written
+
+Bonding = Text
+
+Fact -> Uttermost
+  Uttermost = "" when Fact = (Node without Quoted)
+  Uttermost = "" when Fact = Quoted & Length(Quoted) != 1
+  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Nothing
+  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Hole
+  Uttermost = Words when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Words
+
+Passage -> Bonding
+  Bonding = "" when Length(Laws(Passage)) != 1
+  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Node
+  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
+  Bonding = Uttermost(Fact(Law))
+    when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
+
+Uttermost = Text

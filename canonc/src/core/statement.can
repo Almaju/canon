@@ -1,0 +1,13 @@
+Item from canonc
+
+Statement = Equation | Item
+
+Statement -> Packed
+  Packed = "={Packed(Expr = Tenor(Equation))}{Packed(Expr = Upshot(Equation))}"
+    when Statement = Equation
+  Packed = Packed(Item) when Statement = Item
+
+Statements = List(Statement)
+
+Statements -> Packed
+  Packed = Strung(Texts = List(Statements & (Statement -> Text = Packed(Statement))))

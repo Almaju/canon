@@ -41,18 +41,13 @@ Arguments & Pass & Title -> Dispatch
 
 Arguments & Pass & Title -> Ordained
   IsPlacid = (Length(Arguments) = 1 & IsSolid(Leader(Arguments)) = True & Operation(Pass) = Nothing)
-  Naturally = Substring(
-    Text = Bonding(Passage(Pass))
-    & From = Length(Hook(Passage(Pass))) + 2
-    & To = Length(Bonding(Passage(Pass)))
-  )
   Ordained = Built(
     Expr = Leader(Arguments)
-    & Step = Method(Arguments = Skipped(Arguments & 1) & Named = Naturally)
+    & Step = Method(Arguments = Skipped(Arguments & 1) & Named = Naturally(Passage(Pass)))
   )
-    when Length(Arguments) != 0 & Hook(Passage(Pass)) != "" & Naturally != "new"
+    when Length(Arguments) != 0 & Hook(Passage(Pass)) != "" & Naturally(Passage(Pass)) != "new"
   Ordained = Built(Arguments & Title = Cored(Title))
-    when Length(Arguments) = 0 | (Hook(Passage(Pass)) != "" & Naturally = "new")
+    when Length(Arguments) = 0 | (Hook(Passage(Pass)) != "" & Naturally(Passage(Pass)) = "new")
   Ordained = Built(Arguments & Title = Verbal(Pass & Title))
     when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid = True
   Ordained = Sending(Arguments & Title = Verbal(Pass & Title))
@@ -192,7 +187,6 @@ Lineup = Supply
 Marched = Arguments
 Misgivings = Traces
 Misnamed = Traces
-Naturally = Text
 Ordained = Expr
 
 Pass & Title -> Verbal

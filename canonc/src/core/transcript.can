@@ -1,0 +1,45 @@
+Coined & Glossary & Vocabulary from kinds
+Expanded & Fault & Items & Joint & Mark & Parsed & Source & Texts & Unread from written
+
+Apprised = Glossary
+Collated = Items
+Complaints = List(Text)
+
+Glossary & Manuscripts -> Apprised | Unread
+  Apprised = Apprised(
+    Glossary = Briefed(Glossary & Items(Expanded) & Operatives(Items(Expanded)))
+    & Manuscripts = Skipped(Manuscripts & 1)
+  )
+    when First(Manuscripts) = Text
+  Apprised = Glossary when First(Manuscripts) = Nothing
+  Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
+
+Manuscripts = List(Text)
+
+Manuscripts -> Collated | Unread
+  Collated
+    = Items(Expanded) then Made(Expanded) then Collated(Manuscripts = Skipped(Manuscripts & 1))
+    when First(Manuscripts) = Text
+  Collated = List() when First(Manuscripts) = Nothing
+  Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
+
+Manuscripts -> Transcript | Unread
+  Complaints = Folded(
+    Traces(Rendition)
+    & Complaints = List(Text)()
+    & (Complaints & Trace -> Complaints
+        Complaints = Complaints then "{Message(Fault)}\n" when Trace = Fault
+        Complaints = Complaints when Trace = (Trace without Fault)
+      )
+  )
+  Rendition = Rendition(
+    Glossary = Apprised(
+      Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items = Collated(Manuscripts)))
+      & Manuscripts = Skipped(Manuscripts & 1)
+    )
+    & Items = Collated(Manuscripts = Taken(Manuscripts & 1))
+  )
+  Transcript = "!{Joint(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
+  Transcript = "{Packed(Statements(Rendition))};" when Length(Complaints) = 0
+
+Transcript = Text

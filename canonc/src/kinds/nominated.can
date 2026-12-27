@@ -1,0 +1,34 @@
+Declared & Named & Parameters from written
+
+Bindings & Parameters -> Imparted
+  Imparted = List(Parameters & (Named -> Kind = Imparting(Bindings & Title = Named)))
+
+Bindings & Title -> Imparting
+  Imparting = Kind(Nil) when Standing(Bindings & Title) = Nothing
+  Imparting = Standing when Standing(Bindings & Title) = Standing
+
+Declared & Glossary & Kind & Title -> Instances
+  Fit = Fit(
+    Bindings = List()
+    & Glossary
+    & Kind
+    & Wanted = Applied(Kinds = List(Parameters(Declared) & (Named -> Kind = Simple(Title = Named))) & Title)
+  )
+  Imparted = Imparted(Bindings(Fitted) & Parameters(Declared)) when Fit = Fitted
+  Instances = Imparted when Fit = Fitted & Contains(Contained = Kind(Nil) & Imparted) = False
+  Instances = List() when Fit = Fitted & Contains(Contained = Kind(Nil) & Imparted) = True
+  Instances = List() when Fit = Unfit
+
+Glossary & Kind & Title -> Nominated
+  Itself = Filtered(Chain(Glossary & Kind) & Test = (Kind -> Bool = Head(Kind) = Title))
+  Nominated = Applied(Kinds = Instances(Declared & Glossary & Kind & Title) & Title)
+    when Length(Itself) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+  Nominated = Foremost(Kinds = Itself) when Length(Itself) != 0
+  Nominated = Simple(Title)
+    when Length(Itself) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Nothing
+
+Imparted = List(Kind)
+Imparting = Kind
+Instances = List(Kind)
+Itself = List(Kind)
+Nominated = Kind

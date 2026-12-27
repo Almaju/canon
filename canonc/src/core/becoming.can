@@ -6,9 +6,14 @@ Becoming = Coerced
 Complaint = Message | Nothing
 
 Expr & Kind & Node & Setting & Wanted -> Becoming
+  Becoming = Augmented(
+    Coerced = Elect(Expr(Distributed) & Kind(Distributed) & Node & Setting & Wanted)
+    & Traces(Distributed)
+  )
+    when Complaint = Nothing
   Becoming = Coerced(Expr & Traces = List(Fault(Message & Node))) when Complaint = Message
-  Becoming = Elect(Expr & Kind & Node & Setting & Wanted) when Complaint = Nothing
   Complaint = Complaint(Glossary(Setting) & Kind & Wanted)
+  Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
 
 Glossary & Kind & Wanted -> Complaint
   Complaint = "a `{Spelled(Kind = Wanted)}` is a list: one `{Spelled(Kind)}` goes in a `List(…)`"

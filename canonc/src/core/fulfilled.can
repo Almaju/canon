@@ -1,0 +1,121 @@
+Answered & Answering & Beneath & Entrances & Glossary & Kind & Kinds & Title from kinds
+Arrow & Body & Expr & Inputs & Item & Operand & Operation & Parameters & Quoted & Signature & Steps & Type & Typedef from canonc
+Casts & Decision & IsEntry & State from decision
+Fault & Message & Named & Node & Nodes & Passage & Whole from written
+
+Abrupt = Traces
+
+Body & Item -> Inhabited
+  Inhabited = Arrow(Body & Inputs(Arrow) & Parameters(Arrow) & Type(Arrow)) when Item = Arrow
+  Inhabited = Item when Item = Typedef
+  Inhabited = Signature(
+    Arrow = Arrow(Body & Inputs(Arrow(Signature)) & Parameters(Arrow(Signature)) & Type(Arrow(Signature)))
+    & Named(Signature)
+    & Operation(Signature)
+  )
+    when Item = Signature
+
+Fulfilled = Statements & Traces
+
+Glossary & IsMethodical & Passage -> Fulfilled
+  Fulfilled = Fulfilled(
+    Statements = List(
+      Inhabited(
+        Body = List(Expr(Operand(Quoted = Bonding(Passage)) & Steps = List()))
+        & Item = Headed
+      )
+    )
+    & Traces = List()
+  )
+    when Bonding(Passage) != "" & Hook(Passage) = ""
+  Fulfilled = Fulfilled(Statements = List(Inhabited(Body = List() & Item = Headed)) & Traces = List())
+    when Bonding(Passage) = "" & IsIdle(Passage) = True
+  Fulfilled = Fulfilled(Statements = List(Item(Hooked(Glossary & Passage))) & Traces = List())
+    when Bonding(Passage) != "" & Hook(Passage) != ""
+  Fulfilled = Lived(
+    Item = Headed
+    & Passage
+    & Setting = Setting(
+        Glossary
+        & Goal = Mandate(Glossary & IsMethodical & Passage)
+        & IsLaw = False
+        & IsProperty = False
+        & Title = Answering(Passage)
+      )
+  )
+    when Bonding(Passage) = "" & IsIdle(Passage) = False
+  Headed = Headed(Glossary & IsMethodical & Passage)
+
+Glossary & IsMethodical & Passage -> Mandate
+  Mandate = Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Quest(Passage) & 1)
+    when IsMethodical = True & Answering(Passage) != "Order"
+  Mandate = Quest(Passage) when IsMethodical = False | Answering(Passage) = "Order"
+
+Glossary & Passage & Traces -> Abrupt
+  Abrupt = List(
+    Trace(
+      Fault(
+        Message = "this may be refused, and the program then ends with 1: the header says `Run -> 0 | 1`"
+        & Node = Passage
+      )
+    )
+  )
+    when IsEntry(Passage) = True
+      & Contains(Contained = Node(Whole = 1) & Nodes = Answers(Passage)) = False
+      & Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace) = True))) != 0
+  Abrupt = List()
+    when IsEntry(Passage) = False
+      | Contains(Contained = Node(Whole = 1) & Nodes = Answers(Passage)) = True
+      | Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace) = True))) = 0
+
+Glossary & Passage -> Hooked
+  Hooked = Signature(
+    Arrow = Arrow(
+      Body = List()
+      & Inputs = List(Entrances(Passage) & (Kind -> Type = Shaped(Kind)))
+      & Parameters = List()
+      & Type = Returning(Glossary & IsMethodical = False & Passage)
+    )
+    & Named = Moniker
+    & Operation = False
+  )
+  Moniker = Answering(Passage) when Naturally(Passage) = "new"
+  Moniker = Naturally(Passage) when Naturally(Passage) != "new"
+
+Glossary & Trace -> IsShowing
+  IsShowing
+    = (Length(Barred(Kinds = Escaping)) != 0
+         & Contains(
+             Contained = False
+             & List(
+                 Barred(Kinds = Escaping)
+                 & (Kind -> Bool = IsShown(Depth = 0 & Glossary & Kind))
+               )
+           ) = False)
+    when Trace = Escaping
+  IsShowing = False when Trace = (Trace without Escaping)
+
+Hooked = Signature
+Inhabited = Item
+IsIdle = Bool
+IsShowing = Bool
+
+Item & Passage & Setting -> Lived
+  Decision = Decision(Casts = Heeding & Setting & State(Passage))
+    when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
+  Lived = Fulfilled(
+    Statements = List(Inhabited(Body(Decision) & Item))
+    & Traces = (Traces(Decision)
+         then Abrupt(Glossary(Setting) & Passage & Traces(Decision))
+         then Needless(Casts = Heeding & Decision & Passage & Setting & State(Passage)))
+  )
+    when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
+  Lived = Fulfilled(Statements = List(Item) & Traces = List(Trace(Fault)))
+    when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Fault
+
+Lived = Fulfilled
+Mandate = Kinds
+Moniker = Text
+
+Passage -> IsIdle
+  IsIdle = (Length(Laws(Passage)) = 0 & IsEntry(Passage) = False)

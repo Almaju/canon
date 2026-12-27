@@ -3,13 +3,13 @@ Chain & Glossary & Head & Inferred & Kind & Kinds & Scope & Simple & Spelled & T
 Joint & Mark & Message & Node & Nodes & Texts from written
 State from decision
 
-Claims = Kinds
+Demands = Kinds
 
-Claims & Kinds & Nodes & Setting & State & Title -> Donors
+Demands & Kinds & Nodes & Setting & State & Title -> Donors
   Donors
     = List(Donor(IsWhole = False & Valued = Bestowed(Node & Setting & State & Wanted = Kind)))
         then Donors(
-               Claims = (Claims then Kind)
+               Demands = (Demands then Kind)
                & Kinds
                & Nodes = Skipped(Nodes & 1)
                & Setting
@@ -20,7 +20,7 @@ Claims & Kinds & Nodes & Setting & State & Title -> Donors
   Donors
     = List(Donor(IsWhole = False & Valued = Refitted(Node & Setting & State & Wanted = Kind)))
         then Donors(
-               Claims = (Claims then Kind)
+               Demands = (Demands then Kind)
                & Kinds
                & Nodes = Skipped(Nodes & 1)
                & Setting
@@ -30,7 +30,7 @@ Claims & Kinds & Nodes & Setting & State & Title -> Donors
     when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole = False & First(Fitting) = Kind
   Donors
     = List(Donor(IsWhole = True & Valued = Whittled(Node & Setting & State & Title)))
-        then Donors(Claims & Kinds & Nodes = Skipped(Nodes & 1) & Setting & State & Title)
+        then Donors(Demands & Kinds & Nodes = Skipped(Nodes & 1) & Setting & State & Title)
     when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole = True
   Donors = List(
     Donor(
@@ -45,13 +45,13 @@ Claims & Kinds & Nodes & Setting & State & Title -> Donors
   )
     when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole = False & First(Fitting) = Nothing
   Donors = List() when First(Nodes) = Nothing
-  Fitting = Fitting(Glossary(Setting) & Kind = Offer & Kinds = Unclaimed(Claims & Kinds))
+  Fitting = Fitting(Glossary(Setting) & Kind = Offer & Kinds = Unclaimed(Demands & Kinds))
   IsWhole = IsWhole(Glossary(Setting) & Kind = Offer & Title)
   Namesakes = Namesakes(Kind = Offer & Kinds)
   Offer = Inferred(Glossary(Setting) & Node = Lone(Nodes) & Scope(State))
 
-Claims & Kinds -> Unclaimed
-  Unclaimed = Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Kind & Kinds = Claims) = False))
+Demands & Kinds -> Unclaimed
+  Unclaimed = Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Kind & Kinds = Demands) = False))
 
 Donor = IsWhole & Valued
 Donors = List(Donor)
@@ -84,7 +84,7 @@ Kind & Kinds -> Namesakes
   Portrayed = Kind
 
 Kinds & Node & Nodes & Setting & State & Title -> Rebuilt
-  Claims = Filtered(
+  Demands = Filtered(
     Kinds
     & Test = (Kind -> Bool
         = (Contains(
@@ -96,7 +96,7 @@ Kinds & Node & Nodes & Setting & State & Title -> Rebuilt
            ) = True)
       )
   )
-  Donors = Donors(Claims & Kinds & Nodes & Setting & State & Title)
+  Donors = Donors(Demands & Kinds & Nodes & Setting & State & Title)
   Rebuilt = Valued(
     Expr = Reassembled(Donors & Title)
     & Kind = Simple(Title)

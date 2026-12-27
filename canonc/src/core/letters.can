@@ -1,0 +1,20 @@
+Applied & IsAny & Kind & Kinds & Within from kinds
+
+Kind -> Letters
+  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied)) = True
+  Letters = Pooled(Kinds = Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
+  Letters = Pooled(Kinds = Within(Kind)) when Kind = (Kind without Applied)
+
+Kinds -> Pooled
+  Pooled
+    = Rest
+        then Filtered(
+               Letters(Kind)
+               & Test = (Text -> Bool = Contains(Contained = Text & Rest) = False)
+             )
+    when First(Kinds) = Kind
+  Pooled = List() when First(Kinds) = Nothing
+  Rest = Pooled(Kinds = Skipped(Kinds & 1))
+
+Letters = List(Text)
+Pooled = List(Text)

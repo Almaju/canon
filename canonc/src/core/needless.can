@@ -1,0 +1,69 @@
+Answers & Fault & Flat & Law & Message & Node & Passage from written
+Arguments from canonc
+Cased & Casts & Decision & State from decision
+Head from kinds
+
+Bereft = Casts
+
+Casts & Decision & Passage & Setting & State -> Needless
+  Needless = List(
+    Filtered(
+      Laws(Passage)
+      & Test = (Law -> Bool
+          = (IsRestating(Law & Passage) = True
+               & IsSpare(
+                   Decision
+                   & Likewise = Decision(Casts = Bereft(Casts & Forgone = Law) & Setting & State)
+                 ) = True)
+        )
+    )
+    & (Law -> Trace
+        = Trace(
+            Fault(
+              Message = "`{Flat(Node = Fact(Law))}` climbs by itself: this line is not written"
+              & Node = Fact(Law)
+            )
+          )
+      )
+  )
+
+Casts & Forgone -> Bereft
+  Bereft = Filtered(Casts & Test = (Cased -> Bool = Law(Cased) != Law(Forgone)))
+
+Decision & Likewise -> IsSpare
+  IsSpare
+    = (Length(Faults(Traces(Likewise))) = 0
+         & Ended(Arguments = Body(Decision)) = Ended(Arguments = Body(Likewise)))
+
+Faults = Traces
+Forgone = Law
+IsFault = Bool
+IsRestating = Bool
+IsSpare = Bool
+
+Law & Passage -> IsRestating
+  IsRestating
+    = (Condition(Law) != Nothing
+         & Contains(
+             Contained = Head(Node = Fact(Law))
+             & List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
+           ) = True)
+    when Meaning(Law) = Node & Node = Fact(Law)
+  IsRestating
+    = (Condition(Law) != Nothing
+         & Contains(
+             Contained = Head(Node = Fact(Law))
+             & List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
+           ) = True)
+    when Meaning(Law) = Nothing
+  IsRestating = False when Meaning(Law) = Node & Node != Fact(Law)
+
+Likewise = Decision
+Needless = Traces
+
+Trace -> IsFault
+  IsFault = False when Trace = (Trace without Fault)
+  IsFault = True when Trace = Fault
+
+Traces -> Faults
+  Faults = Filtered(Traces & Test = (Trace -> Bool = IsFault(Trace) = True))

@@ -1,0 +1,156 @@
+Arm & Arms & Arrow & Body & Bound & Expr & Inputs & Item & Named & Parameter & Parameters & Pattern & Patterns & Returned & Type & Types & Variant from canonc
+Cases & Glossary & Kind & Kinds & Outcomes & Simple & Spelled & Title & Within from kinds
+Fault from written
+Nickname & Ranged from decision
+
+Aim = List(Kind)
+
+Aim & Glossary & Kind & Kinds -> Turnstile
+  Stall = "{Refused(Kinds)}{Rank(Kind & Kinds)}"
+  Turnstile = Arm(
+    Body = List(Refusing(Expr = Worded(Title = Stall) & Glossary & Kind & Kinds = Aim))
+    & Patterns = List(Pattern(Variant = Plain(Title = Stall & Types = List())))
+    & Returned = Plain(Title = Cored(Title = Refused(Kinds = Aim)) & Types = List())
+  )
+
+Aim & Glossary & Kinds -> Transfer
+  Transfer = Refusing(Expr = Worded(Title = Cored(Title = Refused(Kinds))) & Glossary & Kind & Kinds = Aim)
+    when Length(Kinds) = 1 & First(Kinds) = Kind
+  Transfer = Told(
+    Arms = List(Kinds & (Kind -> Arm = Turnstile(Aim & Glossary & Kind & Kinds)))
+    & Expr = Worded(Title = Cored(Title = Refused(Kinds)))
+  )
+    when Length(Kinds) != 1 | First(Kinds) = Nothing
+
+Aim & Kinds -> IsHauled
+  IsHauled
+    = (Length(Barred(Kinds)) != 0
+         & Length(Aim) > 1
+         & Refused(Kinds = Barred(Kinds)) != Refused(Kinds = Aim)
+         & Length(
+             Filtered(
+               Barred(Kinds)
+               & Test = (Kind -> Bool = Contains(Contained = Kind & Kinds = Aim) = False)
+             )
+           ) = 0)
+
+Coins = List(Mint)
+Conveyance = Freight & Route
+Conveyances = List(Conveyance)
+Freight = Item
+Haulage = Conveyance
+IsHauled = Bool
+
+Kind -> Medleys
+  Medleys = Medleys(Kinds = Outcomes) then Kind
+    when Kind = Outcomes & Length(Barred(Kinds = Outcomes)) >= 2
+  Medleys = Medleys(Kinds = Outcomes) when Kind = Outcomes & Length(Barred(Kinds = Outcomes)) < 2
+  Medleys = Medleys(Kinds = Within(Kind)) when Kind = (Kind without Outcomes)
+
+Kinds & Setting -> Haulage
+  Aim = Barred(Kinds = Goal(Setting))
+  Haulage = Conveyance(
+    Freight = Arrow(
+      Body = List(Transfer(Aim & Glossary(Setting) & Kinds = Ranged(Kinds = Barred(Kinds))))
+      & Inputs = List(Plain(Title = Cored(Title = Refused(Kinds = Barred(Kinds))) & Types = List()))
+      & Parameters = List()
+      & Type = Plain(Title = Cored(Title = Refused(Kinds = Aim)) & Types = List())
+    )
+    & Route = "{Refused(Kinds = Barred(Kinds))} {Refused(Kinds = Aim)}"
+  )
+
+Kinds -> Medleys
+  Medleys = Folded(
+    Kinds
+    & List(Kind)()
+    & (Kind & List(Kind) -> List(Kind)
+        List = List then Medleys(Kind)
+      )
+  )
+
+Medleys = List(Kind)
+Mint = Kind & Title
+
+Mint -> Mintage
+  Mintage = Declaration(
+    Kind(Mint)
+    & Lettering = List(
+        Sorted(Letters(Kind(Mint)))
+        & (Text -> Parameter = Parameter(Bound = Nothing & Named = Text))
+      )
+    & Title(Mint)
+  )
+
+Mintage = Item
+
+Outcomes -> Coins
+  Coins
+    = Mint(
+          Kind = Kind(
+            Cases = List(
+              Ranged
+              & (Kind -> Kind
+                  = Simple(Title = "{Refused(Kinds = Ranged)}{Rank(Kind & Kinds = Ranged)}")
+                )
+            )
+          )
+          & Title = Title(Refused(Kinds = Ranged))
+        )
+        then List(
+               Ranged
+               & (Kind -> Mint
+                   = Mint(
+                       Kind
+                       & Title = Title("{Refused(Kinds = Ranged)}{Rank(Kind & Kinds = Ranged)}")
+                     )
+                 )
+             )
+  Ranged = Ranged(Kinds = Barred(Kinds = Outcomes))
+
+Portage = Conveyances
+Route = Text
+
+Setting & Trace -> Portage
+  Portage = List(
+    Conveyance(
+      Freight = Arrow(
+        Body = List(
+          Undressed(
+            Expr = Worded(Title = Cored(Title(Spelled(Kind(Baring)))))
+            & Glossary(Setting)
+            & Kind(Baring)
+          )
+        )
+        & Inputs = (Plain(Title = "Nameless" & Types = List()) then Shaped(Kind(Baring)))
+        & Parameters = List()
+        & Type = Plain(Title = Cored(Title(Baring)) & Types = List())
+      )
+      & Route = "Nameless & {Spelled(Kind(Baring))} {Title(Baring)}"
+    )
+  )
+    when Trace = Baring
+  Portage = List()
+    when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = False
+  Portage = List() when Trace = (Fault | Shelved | Touching)
+  Portage = List(Haulage(Kinds = Escaping & Setting))
+    when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = True
+
+Setting & Traces -> Conveyances
+  Conveyances = Folded(
+    Traces
+    & List(Conveyance)()
+    & (List(Conveyance) & Trace -> List(Conveyance)
+        List = List then Portage(Setting & Trace)
+      )
+  )
+
+Stall = Text
+
+Trace -> Coins
+  Coins = List() when Trace = (Escaping | Fault | Touching)
+  Coins = List(Mint(Kind = Simple(Title = "Int") & Title = "Nameless")) when Trace = Baring
+  Coins = List(Mint(Kind(Shelved) & Title = Nickname(Kind(Shelved) & Title(Shelved))))
+    when Trace = Shelved
+
+Transfer = Expr
+Turnstile = Arm

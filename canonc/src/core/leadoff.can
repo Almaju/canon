@@ -1,5 +1,5 @@
-Answering & Applied & Assigned & Chain & Entrances & Filling & Foremost & Glossary & Head & IsAny & Kind & Kinds & Known & Pass & Sought & Title & Within from kinds
-Fact & Hole & Law & Node & Nodes & Passage & Piece & Quoted & Words from written
+Answering & Assigned & Chain & Entrances & Filling & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Sought & Title from kinds
+Node & Nodes & Passage from written
 
 Berthing = Int
 
@@ -9,20 +9,11 @@ Berthing & Passage & Setting -> Opened
   Opened = Berthing
     when IsOpening(Captions(Passage) & Place = Berthing & Rivals(Glossary(Setting) & Passage)) = True
 
-Bonding = Text
 Changing = Int
 Contenders = Rivals
 Cradle = Int
 Crowded = Rivals
 Endings = List(Text)
-
-Fact -> Uttermost
-  Uttermost = "" when Fact = (Node without Quoted)
-  Uttermost = "" when Fact = Quoted & Length(Quoted) != 1
-  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Nothing
-  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Hole
-  Uttermost = Words when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Words
-
 Flags = List(Bool)
 
 Flags -> Berthing
@@ -76,11 +67,6 @@ IsLaw & Passage -> Cradle
 
 IsNamesake = Bool
 
-Kind -> Letters
-  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied)) = True
-  Letters = Pooled(Kinds = Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
-  Letters = Pooled(Kinds = Within(Kind)) when Kind = (Kind without Applied)
-
 Kinds & Passage & Setting -> Contenders
   Contenders = Crowded(Glossary(Setting) & Kinds & Passage)
     when Length(Kinds) > 1 & IsLaw(Setting) = False & Heralding(Glossary(Setting) & Passage) = 0
@@ -115,21 +101,10 @@ Kinds & Passage & Setting -> Preferred
             ))
   )
 
-Kinds -> Pooled
-  Pooled
-    = Rest
-        then Filtered(
-               Letters(Kind)
-               & Test = (Text -> Bool = Contains(Contained = Text & Rest) = False)
-             )
-    when First(Kinds) = Kind
-  Pooled = List() when First(Kinds) = Nothing
-  Rest = Pooled(Kinds = Skipped(Kinds & 1))
-
 Kinship = Int
 Leadoff = Int
-Letters = List(Text)
 Marks = List(Bool)
+Naturally = Text
 Opened = Int
 Owning = Int
 
@@ -155,13 +130,6 @@ Passage & Setting -> Regained
   Regained = Opened(Berthing = Changing & Passage & Setting)
     when Heralding(Glossary(Setting) & Passage) = 0
 
-Passage -> Bonding
-  Bonding = "" when Length(Laws(Passage)) != 1
-  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Node
-  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
-  Bonding = Uttermost(Fact(Law))
-    when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
-
 Passage -> Hook
   Hook = "" when First(Hooks) = Nothing
   Hook = "" when First(Hooks) = Text & (Length(Hooks) < 2 | Contains(Bonding(Passage) & "[") = True)
@@ -169,16 +137,21 @@ Passage -> Hook
     when First(Hooks) = Text & Length(Hooks) >= 2 & Contains(Bonding(Passage) & "[") = False
   Hooks = Split(Separator = "." & Text = Bonding(Passage))
 
+Passage -> Naturally
+  Naturally = Substring(
+    Text = Bonding(Passage)
+    & From = Length(Hook(Passage)) + 2
+    & To = Length(Bonding(Passage))
+  )
+
 Places = List(Int)
 
 Places -> Uppermost
   Uppermost = 0 when First(Filtered(Places & Test = (Int -> Bool = Int != 0))) = Nothing
   Uppermost = Int when First(Filtered(Places & Test = (Int -> Bool = Int != 0))) = Int
 
-Pooled = List(Text)
 Preferred = Int
 Regained = Int
 Sibling = Kind
 Uppermost = Int
-Uttermost = Text
 Widest = Int

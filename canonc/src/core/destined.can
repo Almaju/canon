@@ -1,4 +1,4 @@
-Applied & Asking & Beneath & Each & Foremost & Glossary & Head & Inferences & Inferred & IsAny & IsListed & IsPrimitive & Kind & Kinds & Listed & Member & Scope & Takers & Title & Wanted & Yield from kinds
+Applied & Asking & Beneath & Chain & Each & Foremost & Glossary & Head & Inferences & Inferred & IsAny & IsListed & Kind & Kinds & Listed & Member & Scope & Simple & Takers & Title & Wanted & Yield from kinds
 Asked & Called & Node & Nodes & Sequence & Word from written
 Call & Expr & Step & Steps from canonc
 State from decision
@@ -101,13 +101,19 @@ Expr & Title -> Unsheathed
   Unsheathed = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
 
 Glossary & Kind & Wanted -> IsSheathed
+  Body = Head(Kind = Beneath(Glossary & Kind = Wanted))
   IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
   IsGeneric = False when Wanted = (Kind without Applied)
   IsSheathed
-    = (IsPrimitive(Title = Title(Head(Kind = Beneath(Glossary & Kind = Wanted)))) = True
+    = (IsGeneric = True
+         & Body != ""
          & Head(Kind) != ""
-         & IsPrimitive(Title = Title(Head(Kind))) = False
-         & IsGeneric = True)
+         & Head(Kind) != Body
+         & IsAny(Title = Body) = False
+         & Contains(
+             Contained = Head(Body)
+             & Head(Chain(Glossary & Kind = Simple(Title = Head(Kind))))
+           ) = True)
 
 IsGeneric = Bool
 IsNotable = Bool

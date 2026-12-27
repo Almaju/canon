@@ -1,4 +1,4 @@
-Applied & Cases & Chain & Components & Foremost & Glossary & Head & IsPrimitive & IsStated & Kind & Kinds & Known & Outcomes & Parts & Passing & Root & Title & Wanted from kinds
+Applied & Cases & Components & Foremost & Glossary & Head & IsPrimitive & IsStated & Kind & Kinds & Known & Outcomes & Parts & Passing & Root & Title & Wanted from kinds
 Arguments & Call & Expr & Field & Match & Method & Named & Step from canonc
 Node from written
 
@@ -61,17 +61,6 @@ Demanded & Glossary & Provided -> Agreeing
     when First(Provided) = Kind & First(Demanded) = Pursued
   Agreeing = True when First(Provided) = Nothing | First(Demanded) = Nothing
 
-Expr & Glossary & Kind -> Undressed
-  Nominal = Root(
-    Chain = (Kind
-       then Filtered(
-              Chain(Glossary & Kind)
-              & Test = (Kind -> Bool = Head(Kind) = (Text without ("" | "Handle")))
-            ))
-  )
-  Undressed = Expr when Nominal = Kind
-  Undressed = Parted(Expr & Title = Cored(Title = Title(Head(Kind = Nominal)))) when Nominal != Kind
-
 Expr & Kind & Node & Setting & Title -> Recasting
   Limbs = Components(Glossary(Setting) & Kind)
   Recasting = Coerced(
@@ -118,7 +107,10 @@ Expr & Kind & Node & Setting & Wanted -> Adapted
 
 Expr & Kind & Node & Setting & Wanted -> Coerced
   Climbers = Climbers(Glossary(Setting) & Kind & Wanted)
-  Coerced = Adapted(Expr & Kind & Node & Setting & Wanted)
+  Coerced = Augmented(
+    Coerced = Adapted(Expr(Distributed) & Kind(Distributed) & Node & Setting & Wanted)
+    & Traces(Distributed)
+  )
     when IsSame = False & IsAimed = False & IsGiven = False
   Coerced = Augmented(
     Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
@@ -128,6 +120,7 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
   Coerced = Coerced(Expr & Traces = List()) when IsSame = True & IsAimed = False
   Coerced = Rejoined(Expr & Kind & Node & Setting & Wanted) when IsAimed = True & IsGiven = True
   Coerced = Ushered(Expr & Kind & Node & Setting & Wanted) when IsAimed = True & IsGiven = False
+  Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
   IsGiven = (Length(Climbers) != 0)
   IsSame = (Kind(Wanted) = Untold | Kind = Kind(Wanted))
@@ -228,7 +221,6 @@ IsSetAside = Bool
 IsTitled = Bool
 Limbs = Kinds
 Matching = Int
-Nominal = Kind
 Provided = Kinds
 Pursued = Kind
 Recalled = Coerced
@@ -240,5 +232,4 @@ Seated = Coerced
 Strength = Int
 Strictness = Int
 Stripped = Expr
-Undressed = Expr
 Ushered = Coerced

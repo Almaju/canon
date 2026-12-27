@@ -11,22 +11,22 @@ Bindings & Chain & Choosing & Far & Glossary & Wanted -> Stepped
 
 Bindings & Choosing & Glossary & Kind & Title -> Bound
   Bound = Restored(
-    Bindings
-    & Reach = Turned(Choosing & Glossary & Kind & Bindings = List() & Wanted = Standing)
+    Bindings = Relet
+    & Reach = Widening(Choosing & Glossary & Kind = Standing & Bindings = List() & Wanted = Kind)
   )
-    when Standing(Bindings & Title) = Standing & Standing != Applied(Kinds = List() & Title)
-  Bound = Widened(
-    Far = 5
-    & Bindings = (Filtered(Bindings & Test = (Binding -> Bool = Title(Binding) != Title))
-         then Binding(Kind & Title))
-  )
-    when Standing(Bindings & Title) = Nothing
-  Bound = Widened(
-    Far = 5
-    & Bindings = (Filtered(Bindings & Test = (Binding -> Bool = Title(Binding) != Title))
-         then Binding(Kind & Title))
-  )
+    when Standing(Bindings & Title) = Standing
+      & Standing != Applied(Kinds = List() & Title)
+      & Widening(Choosing & Glossary & Kind & Bindings = List() & Wanted = Standing) = Unreached
+  Bound = Restored(Bindings & Reach = Widened)
+    when Standing(Bindings & Title) = Standing
+      & Standing != Applied(Kinds = List() & Title)
+      & Widening(Choosing & Glossary & Kind & Bindings = List() & Wanted = Standing) = Widened
+  Bound = Widened(Far = 5 & Bindings = Relet)
     when Standing(Bindings & Title) = Standing & Standing = Applied(Kinds = List() & Title)
+  Bound = Widened(Far = 5 & Bindings = Relet) when Standing(Bindings & Title) = Nothing
+  Relet
+    = Filtered(Bindings & Test = (Binding -> Bool = Title(Binding) != Title))
+        then Binding(Kind & Title)
 
 Bindings & Choosing & Glossary & Kind & Wanted -> Alike
   Alike = Pairs
@@ -179,6 +179,7 @@ Options = List(Kind)
 Paired = Reach
 Pairs = Reach
 Reach = Unreached | Widened
+Relet = List(Binding)
 Rest = Reach
 Restored = Reach
 Stepped = Reach

@@ -169,7 +169,6 @@ State & Text -> Steered
   Steered = State(State & Way = (Way(State) then Text))
 
 State & Title -> Forgotten
-  Forgotten = State when Reading(State & Title) = Nothing
   Forgotten = State(
     State
     & Checks = Filtered(
@@ -200,7 +199,6 @@ State & Title -> Forgotten
         & Test = (Wording -> Bool = Contains(Contained = Title & Mentions(Node(Wording))) = False)
       )
   )
-    when Reading(State & Title) = Reading
 
 State & Title -> Reading | Nothing
   Reading = First(Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) = Title)))

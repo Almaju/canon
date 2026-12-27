@@ -502,6 +502,45 @@ impl<'m> WasmGen<'m> {
         self.emit_result_string(scope.par_seen_a(), ok_name, err_name, scope, f)
     }
 
+    /// Hand the text at `ptr`, `len` to a stream, both moved past what is
+    /// taken: one `write` takes at most what the host buffers (64 KiB of a
+    /// file, 1 KiB after the last line break of stdout), so write until every
+    /// byte is taken or the stream is dropped.
+    pub(super) fn emit_write_all(
+        &self,
+        write: u32,
+        [writer, ptr, len, status]: [u32; 4],
+        f: &mut Function,
+    ) {
+        f.instruction(&Instruction::Block(BlockType::Empty));
+        f.instruction(&Instruction::Loop(BlockType::Empty));
+        f.instruction(&Instruction::LocalGet(len));
+        f.instruction(&Instruction::I32Eqz);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(writer));
+        f.instruction(&Instruction::LocalGet(ptr));
+        f.instruction(&Instruction::LocalGet(len));
+        f.instruction(&Instruction::Call(write));
+        f.instruction(&Instruction::LocalSet(status));
+        for (local, moved) in [(ptr, Instruction::I32Add), (len, Instruction::I32Sub)] {
+            f.instruction(&Instruction::LocalGet(local));
+            f.instruction(&Instruction::LocalGet(status));
+            f.instruction(&Instruction::I32Const(4));
+            f.instruction(&Instruction::I32ShrU);
+            f.instruction(&moved);
+            f.instruction(&Instruction::LocalSet(local));
+        }
+        // Again when it completed (0) with some bytes taken.
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::I32Const(0xF));
+        f.instruction(&Instruction::I32And);
+        f.instruction(&Instruction::BrIf(1));
+        f.instruction(&Instruction::LocalGet(status));
+        f.instruction(&Instruction::BrIf(0));
+        f.instruction(&Instruction::End);
+        f.instruction(&Instruction::End);
+    }
+
     /// The pumped stream write — see `IndirectReturnShape::StreamWrite`.
     /// On entry the stream's stage sits on the stack; no user code runs
     /// from here on. The completion is read once the writer is dropped:
@@ -535,8 +574,7 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalGet(reader));
         f.instruction(&Instruction::Call(FN_STDOUT_WRITE_VIA_STREAM));
         f.instruction(&Instruction::LocalSet(future));
-        // Pull and write until the stream ends; the write status is
-        // dropped, as `print_str` drops it.
+        // Pull and write until the stream ends.
         f.instruction(&Instruction::Block(BlockType::Empty));
         f.instruction(&Instruction::Loop(BlockType::Empty));
         f.instruction(&Instruction::LocalGet(stage));
@@ -547,11 +585,11 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::LocalGet(scope.rbool()));
         f.instruction(&Instruction::I32Eqz);
         f.instruction(&Instruction::BrIf(1));
-        f.instruction(&Instruction::LocalGet(writer));
-        f.instruction(&Instruction::LocalGet(scope.rptr()));
-        f.instruction(&Instruction::LocalGet(scope.rlen()));
-        f.instruction(&Instruction::Call(FN_STDOUT_STREAM_WRITE));
-        f.instruction(&Instruction::Drop);
+        self.emit_write_all(
+            FN_STDOUT_STREAM_WRITE,
+            [writer, scope.rptr(), scope.rlen(), scope.rbool()],
+            f,
+        );
         f.instruction(&Instruction::Br(0));
         f.instruction(&Instruction::End);
         f.instruction(&Instruction::End);
@@ -662,39 +700,11 @@ impl<'m> WasmGen<'m> {
         f.instruction(&Instruction::I64Const(0));
         f.instruction(&Instruction::Call(write_fn));
         f.instruction(&Instruction::LocalSet(scope.par_event_ptr()));
-        // Write until every byte is taken or the stream is dropped: one
-        // write takes at most what the host buffers (64 KiB).
-        let (status, taken) = (scope.rptr(), scope.addr_scratch());
-        f.instruction(&Instruction::Block(BlockType::Empty));
-        f.instruction(&Instruction::Loop(BlockType::Empty));
-        f.instruction(&Instruction::LocalGet(contents + 1));
-        f.instruction(&Instruction::I32Eqz);
-        f.instruction(&Instruction::BrIf(1));
-        f.instruction(&Instruction::LocalGet(scope.rbool()));
-        f.instruction(&Instruction::LocalGet(contents));
-        f.instruction(&Instruction::LocalGet(contents + 1));
-        f.instruction(&Instruction::Call(imp(FileWriteImport::ContentsWrite)));
-        f.instruction(&Instruction::LocalTee(status));
-        f.instruction(&Instruction::I32Const(4));
-        f.instruction(&Instruction::I32ShrU);
-        f.instruction(&Instruction::LocalTee(taken));
-        f.instruction(&Instruction::LocalGet(contents));
-        f.instruction(&Instruction::I32Add);
-        f.instruction(&Instruction::LocalSet(contents));
-        f.instruction(&Instruction::LocalGet(contents + 1));
-        f.instruction(&Instruction::LocalGet(taken));
-        f.instruction(&Instruction::I32Sub);
-        f.instruction(&Instruction::LocalSet(contents + 1));
-        f.instruction(&Instruction::LocalGet(status));
-        f.instruction(&Instruction::I32Const(0xF));
-        f.instruction(&Instruction::I32And);
-        f.instruction(&Instruction::BrIf(1));
-        f.instruction(&Instruction::LocalGet(taken));
-        f.instruction(&Instruction::I32Eqz);
-        f.instruction(&Instruction::BrIf(1));
-        f.instruction(&Instruction::Br(0));
-        f.instruction(&Instruction::End);
-        f.instruction(&Instruction::End);
+        self.emit_write_all(
+            imp(FileWriteImport::ContentsWrite),
+            [scope.rbool(), contents, contents + 1, scope.rptr()],
+            f,
+        );
         f.instruction(&Instruction::LocalGet(scope.rbool()));
         f.instruction(&Instruction::Call(imp(
             FileWriteImport::ContentsDropWritable,

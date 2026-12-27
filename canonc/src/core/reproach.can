@@ -1,0 +1,41 @@
+Asked & Called & Fault & Law & Message & Moment & Node & Nodes & Word from written
+Clauses & Nested from decision
+
+IsClaiming = Bool
+IsReaching = Bool
+IsRenewing = Bool
+
+Law & Reached -> IsReaching
+  IsReaching
+    = (IsRenewing(Node = Fact(Law)) = True
+         | Length(
+             Filtered(
+               Nested(Nodes = Clauses(Law))
+               & Test = (Node -> Bool = Contains(Contained = Node & Nodes = Reached) = True)
+             )
+           ) != 0)
+
+Law & Reached -> Reproach
+  IsReaching = IsReaching(Law & Reached)
+  Reproach = Fault(
+    Message = "this line touches nothing of the world: it does not start with `!`"
+    & Node = Fact(Law)
+  )
+    when Acts(Law) = True & IsReaching = False & IsClaiming(Law) = True
+  Reproach = Fault(Message = "this line touches the world: it starts with `!`" & Node = Fact(Law))
+    when Acts(Law) = False & IsReaching = True
+  Reproach = Nothing
+    when (Acts(Law) = True & IsReaching = True)
+      | (Acts(Law) = False & IsReaching = False)
+      | (Acts(Law) = True & IsReaching = False & IsClaiming(Law) = False)
+
+Law -> IsClaiming
+  IsClaiming = False when Meaning(Law) = Nothing & Fact(Law) = (Node without Word)
+  IsClaiming = True when Meaning(Law) = Node | Fact(Law) = Word
+
+Node -> IsRenewing
+  IsRenewing = (Word(Moment) = "new") when Node = Moment
+  IsRenewing = False when Node = (Node without Moment)
+
+Reached = Nodes
+Reproach = Fault | Nothing

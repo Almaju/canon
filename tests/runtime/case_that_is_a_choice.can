@@ -1,0 +1,27 @@
+Arrow = Heads & Tail
+
+Arrow -> Specific
+  Specific = Item(Arrow(Arrow & Heads = List(Heads(Arrow) & (Head -> Head = Head + 1))))
+
+Equation = Text
+Head = Int
+Heads = List(Head)
+Item = Arrow | Typedef
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Said(Statement(Item(Specific(Arrow(Heads = List(Head(3)) & Tail = 1)))))
+        then Said(Statement(Equation = "z"))
+
+Said = Text
+Specific = Item
+Statement = Equation | Item
+
+Statement -> Said
+  Said = "arrow {Length(Heads(Arrow))}" when Statement = Item & Item = Arrow
+  Said = "eq {Equation}" when Statement = Equation
+  Said = "type {Typedef}" when Statement = Item & Item = Typedef
+
+Tail = Int
+Typedef = Text

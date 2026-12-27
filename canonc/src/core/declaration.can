@@ -1,0 +1,50 @@
+Arrow & Bound & Factors & Item & Named & Operation & Parameter & Shape & Signature & Type & Typedef & Types & Variants from canonc
+Cases & Kind & Meant & Passing from kinds
+Declared & Row & Texts from written
+
+Declaration = Item
+
+Declared -> Declaration
+  Declaration = Declaration(
+    Kind = Meant(Declared)
+    & Lettering = List(Parameters(Declared) & (Text -> Parameter = Parameter(Bound = Nothing & Named = Text)))
+    & Title = Title(Named(Declared))
+  )
+
+Herded = Types
+
+Kind & Lettering & Title -> Declaration
+  Declaration = Signature(Arrow = Phrased(Lettering & Passing) & Named = Cored(Title) & Operation = False)
+    when Kind = Passing
+  Declaration = Typedef(Shape = Factors(Factored(Kind)) & Type = Labelled)
+    when Kind = (Kind without (Cases | Passing))
+  Declaration = Typedef(Shape = Variants(List(Cases & (Kind -> Type = Shaped(Kind)))) & Type = Labelled)
+    when Kind = Cases
+  Labelled = Plain(
+    Title = Cored(Title)
+    & Types = List(Lettering & (Parameter -> Type = Plain(Title = Named(Parameter) & Types = List())))
+  )
+
+Labelled = Type
+
+Lettering & Passing -> Phrased
+  Phrased = Outline(
+    Lettering
+    & Type = Shaped(Kind = Leaving(Passing))
+    & Types = Marshalled(Types = Factored(Kind = Entering(Passing)))
+  )
+
+Marshalled = Types
+Phrased = Arrow
+Synonyms = Types
+
+Texts & Types -> Herded
+  Herded = List() when First(Texts) = Nothing
+  Herded = Synonyms then Herded(Texts = Skipped(Texts & Length(Synonyms)) & Types)
+    when First(Texts) = Text
+  Synonyms = Filtered(Types & Test = (Type -> Bool = Text(Named(Type)) = Text))
+    when First(Texts) = Text
+  Synonyms = List() when First(Texts) = Nothing
+
+Types -> Marshalled
+  Marshalled = Herded(Texts = Sorted(List(Types & (Type -> Text = Text(Named(Type))))) & Types)
