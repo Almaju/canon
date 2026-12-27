@@ -1,0 +1,351 @@
+Affirmation & Base & Bay & Bridged & Chosen & Cradled & Dubbed & Measuring & Negation & Occupancy & Rulebook & Simply & Task & Tasks & Titles & Turned & Vacancy & Wrapped & Wrought from solved
+Arguments & Expr & Items & Number & Stem & Type & Types from canonc
+Barony & Ultimatum from solved.tile
+Decrypting & Footpace & Fumble & Paraded & Traversing from solved.sketch
+Gripe & Headcount & Hoarded from solved.grammar
+Parted & Piped & Plain & Raised & Worded from core
+Title from kinds
+
+Accosted = Expr
+Aftermath = Items
+Artisans = Tasks
+Assumed = Expr
+
+Barony & Bay & Headcount -> Whither
+  Whither = "{Barony}Missed" when Bay >= Headcount
+  Whither = "{Barony}Try{Bay + 1}" when Bay < Headcount
+
+Barony & Bay & IsCatalogued -> Fastening
+  Fastening = Piped(
+    Arguments = (Worded(Title = Yoke(Barony & IsCatalogued)) then Worded(Title = "String"))
+    & Expr = Worded(Title = "{Barony}At")
+    & Title = "{Barony}Closed{Bay}"
+  )
+
+Barony & IsCatalogued & Title -> Bounty
+  Bounty = Turned(
+    Expr = Excerpt(
+      Nearside = Worded(Title = "{Barony}At")
+      & Offside = Measuring(Expr = Hereafter(Barony & IsCatalogued) & Number = 1 & Title = "Difference")
+    )
+    & Title
+  )
+    when IsCatalogued = False
+  Bounty = Turned(Expr = Worded(Title = "{Barony}Held") & Title) when IsCatalogued = True
+
+Barony & IsCatalogued -> Hereafter
+  Hereafter = Measuring(Expr = Worded(Title = "{Barony}At") & Number = 0 & Title = "Sum")
+    when IsCatalogued = True
+  Hereafter = Piped(
+    Arguments = List(Worded(Title = "{Barony}Size"))
+    & Expr = Worded(Title = "{Barony}At")
+    & Title = "Sum"
+  )
+    when IsCatalogued = False
+
+Barony & IsCatalogued -> Yoke
+  Yoke = "{Barony}Held" when IsCatalogued = True
+  Yoke = "{Barony}Size" when IsCatalogued = False
+
+Barony & Missive -> Snipped
+  Snipped = Excerpt(
+    Nearside = Measuring(
+      Expr = Worded(Title = "{Barony}From")
+      & Number = Length(Salutation(Missive))
+      & Title = "Sum"
+    )
+    & Offside = Measuring(
+        Expr = Worded(Title = "{Barony}At")
+        & Number = Length(Valediction(Missive)) + 1
+        & Title = "Difference"
+      )
+  )
+
+Barony -> Foundered
+  Foundered = Paraded(
+    Expr = Parted(Expr = Worded(Title = "ParseFail") & Title = "String")
+    & Titles = (List("{Barony}Why") then "{Barony}Lost")
+  )
+
+Barony -> Landfall
+  Landfall = Turned(Expr = Parted(Expr = Worded(Title = "ParsePos") & Title = "Int") & Title = "{Barony}At")
+
+Bay & Courier & Headcount & Missive & Title -> Bulletin
+  Barony = Title(Task(Courier))
+  Bulletin
+    = Broadcast(
+          Courier
+          & Expr = Traversing(
+              Expr = Accosted(Expr = Worded(Title = "Int") & Title = "{Barony}Start{Bay}")
+              & Footpace = Piped(
+                  Arguments = (Landfall(Barony) then Worded(Title = "String"))
+                  & Expr = Turned(Expr = Worded(Title = "Int") & Title = "{Barony}From")
+                  & Title = "{Barony}Got{Bay}"
+                )
+              & Fumble = Accosted(Expr = Worded(Title = "Int") & Title = Whither(Barony & Bay & Headcount))
+            )
+          & Title = "{Barony}Try{Bay}"
+          & Titles = (List("Int") then "String")
+        )
+        then Broadcast(
+               Courier
+               & Expr = Tidbit(Bay & Courier & Missive & Title)
+               & Title = "{Barony}Got{Bay}"
+               & Titles = (List("{Barony}From") then "{Barony}At" then "String")
+             )
+        then Aftermath(Bay & Courier & Missive & Title)
+
+Bay & Courier & IsCatalogued & Missive & Title -> Lockup
+  Barony = Title(Task(Courier))
+  Bounty = Bounty(Barony & IsCatalogued & Title)
+  Lockup = Consummated(
+    Courier
+    & Expr = Turned(Expr = Hereafter(Barony & IsCatalogued) & Title = "{Barony}At")
+    & Windfall = Bounty
+  )
+    when Sealant(Missive) = "" & IsCatalogued = False
+  Lockup = Consummated(Courier & Expr = Worded(Title = "{Barony}At") & Windfall = Bounty)
+    when Sealant(Missive) = "" & IsCatalogued = True
+  Lockup = Traversing(
+    Expr = Accosted(Expr = Hereafter(Barony & IsCatalogued) & Title = "{Barony}End{Bay}")
+    & Footpace = Consummated(Courier & Expr = Landfall(Barony) & Windfall = Bounty)
+    & Fumble = Foundered(Barony)
+  )
+    when Sealant(Missive) != ""
+
+Bay & Courier & IsCatalogued & Missive & Title -> Morphed
+  Barony = Title(Task(Courier))
+  Morphed
+    = Broadcast(
+          Courier
+          & Expr = Lockup(Bay & Courier & IsCatalogued & Missive & Title)
+          & Title = "{Barony}Closed{Bay}"
+          & Titles = (List("{Barony}At") then Yoke(Barony & IsCatalogued) then "String")
+        )
+        then Broadcast(
+               Courier
+               & Expr = Midriff(Bay & Courier & IsCatalogued)
+               & Title = "{Barony}Body{Bay}"
+               & Titles = (List("{Barony}At") then "{Barony}Size" then "String")
+             )
+        then Carousel(Bay & Courier & IsCatalogued)
+
+Bay & Courier & IsCatalogued -> Carousel
+  Barony = Title(Task(Courier))
+  Carousel
+    = Broadcast(
+          Courier
+          & Expr = Chosen(
+              Affirmation = Fastening(Barony & Bay & IsCatalogued)
+              & Expr = Measuring(Expr = Worded(Title = "{Barony}Size") & Number = 0 & Title = "Eq")
+              & Negation = Piped(
+                  Arguments = (Worded(Title = "{Barony}Held")
+                     then Worded(Title = "{Barony}Size")
+                     then Worded(Title = "String"))
+                  & Expr = Raised(
+                      Expr = Accosted(
+                        Expr = Measuring(Expr = Worded(Title = "{Barony}At") & Number = 0 & Title = "Sum")
+                        & Title = "{Barony}Try1"
+                      )
+                    )
+                  & Title = "{Barony}Next{Bay}"
+                )
+            )
+          & Title = "{Barony}Each{Bay}"
+          & Titles = (List("{Barony}At") then "{Barony}Held" then "{Barony}Size" then "String")
+        )
+        then Broadcast(
+               Courier
+               & Expr = Piped(
+                   Arguments = (Turned(
+                        Expr = Piped(
+                          Arguments = List(Parted(Expr = Worded(Title = "{Barony}Told") & Title = Barony))
+                          & Expr = Worded(Title = "{Barony}Held")
+                          & Title = "Append"
+                        )
+                        & Title = "{Barony}Held"
+                      )
+                      then Turned(
+                             Expr = Measuring(
+                               Expr = Worded(Title = "{Barony}Size")
+                               & Number = 1
+                               & Title = "Difference"
+                             )
+                             & Title = "{Barony}Size"
+                           )
+                      then Worded(Title = "String"))
+                   & Expr = Parted(Expr = Worded(Title = "{Barony}Told") & Title = "{Barony}At")
+                   & Title = "{Barony}Each{Bay}"
+                 )
+               & Title = "{Barony}Next{Bay}"
+               & Titles = (List("{Barony}Held") then "{Barony}Size" then "{Barony}Told" then "String")
+             )
+    when IsCatalogued = True
+  Carousel = List() when IsCatalogued = False
+
+Bay & Courier & IsCatalogued -> Midriff
+  Barony = Title(Task(Courier))
+  Midriff = Chosen(
+    Affirmation = Lull(Courier)
+    & Expr = Piped(
+        Arguments = List(Worded(Title = "{Barony}Size"))
+        & Expr = Measuring(
+            Expr = Piped(
+              Arguments = List(Worded(Title = "{Barony}At"))
+              & Expr = Turned(Expr = Worded(Title = "String") & Title = "Length")
+              & Title = "Difference"
+            )
+            & Number = 1
+            & Title = "Sum"
+          )
+        & Title = "Lt"
+      )
+    & Negation = Fastening(Barony & Bay & IsCatalogued)
+  )
+    when IsCatalogued = False
+  Midriff = Piped(
+    Arguments = (Turned(Expr = Wrought(Title = "List") & Title = "{Barony}Held")
+       then Worded(Title = "{Barony}Size")
+       then Worded(Title = "String"))
+    & Expr = Worded(Title = "{Barony}At")
+    & Title = "{Barony}Each{Bay}"
+  )
+    when IsCatalogued = True
+
+Bay & Courier & Missive & Title -> Aftermath
+  Aftermath = List() when Mold(Missive) != "measured"
+  Aftermath = Morphed(
+    Bay
+    & Courier
+    & IsCatalogued = (Text(Base(Rulebook(Courier) & Type = Simply(Title))) = "List")
+    & Missive
+    & Title
+  )
+    when Mold(Missive) = "measured"
+
+Bay & Courier & Missive & Title -> Tidbit
+  Barony = Title(Task(Courier))
+  Pinpoint = Worded(Title = "{Barony}At")
+  Tidbit = Consummated(Courier & Expr = Pinpoint & Windfall = Wrought(Title))
+    when Mold(Missive) = "fixed"
+  Tidbit = Digested(
+    Courier
+    & Expr = Snipped(Barony & Missive)
+    & Footpace = Consummated(
+        Courier
+        & Expr = Pinpoint
+        & Windfall = Turned(Expr = Worded(Title = "Int") & Title)
+      )
+  )
+    when Mold(Missive) = "number"
+  Tidbit = Digested(
+    Courier
+    & Expr = Snipped(Barony & Missive)
+    & Footpace = Piped(
+        Arguments = (Pinpoint then Worded(Title = "String"))
+        & Expr = Turned(Expr = Worded(Title = "Int") & Title = "{Barony}Size")
+        & Title = "{Barony}Body{Bay}"
+      )
+  )
+    when Mold(Missive) = (Text without ("fixed" | "number" | "text"))
+  Tidbit = Rehearsal(
+    Courier
+    & Expr = Turned(Expr = Snipped(Barony & Missive) & Title = Postmark(Missive))
+    & Footpace = Consummated(Courier & Expr = Pinpoint & Windfall = Assumed(Postmark(Missive) & Title))
+    & Postmark(Missive)
+  )
+    when Mold(Missive) = "text"
+
+Bounty = Expr
+Broadcast = Items
+Bulletin = Items
+Carousel = Items
+Consummated = Expr
+Courier = Flop & Lull & Rulebook & Task
+
+Courier & Expr & Footpace & Postmark -> Rehearsal
+  Grudge = Grudge(Postmark & Rulebook(Courier))
+  Rehearsal = Cradled(Expr & Occupancy = Footpace & Type = Simply(Title = Postmark) & Vacancy = Flop(Courier))
+    when Grudge = ""
+  Rehearsal = Decrypting(Expr & Footpace & Fumble = Flop(Courier) & Gripe = Grudge & Hoarded = Postmark)
+    when Grudge != ""
+
+Courier & Expr & Footpace -> Digested
+  Digested = Decrypting(
+    Expr = Turned(Expr & Title = "Int")
+    & Footpace
+    & Fumble = Flop(Courier)
+    & Gripe = "MalformedInt"
+    & Hoarded = "Int"
+  )
+
+Courier & Expr & Title & Titles -> Broadcast
+  Broadcast
+    = Dubbed(Title & Type = Simply(Title = "{Title(Task(Courier))}Told"))
+        then Bridged(
+               Expr
+               & Type = Upshoot(Courier & Title)
+               & Types = List(Titles & (Title -> Type = Simply(Title)))
+             )
+
+Courier & Expr & Windfall -> Consummated
+  Consummated = Turned(
+    Expr = Piped(
+      Arguments = List(Expr)
+      & Expr = Turned(Expr = Windfall & Title(Task(Courier)))
+      & Title = "{Title(Task(Courier))}Told"
+    )
+    & Title = Wrapped(Task(Courier))
+  )
+
+Courier & Title -> Upshoot
+  Upshoot = Plain(
+    Title = Stem(Named(Type(Arrow(Task(Courier)))))
+    & Types = (Simply(Title) then Skipped(Types(Type(Arrow(Task(Courier)))) & 1))
+  )
+
+Digested = Expr
+Excerpt = Expr
+
+Expr & Title -> Accosted
+  Accosted = Piped(Arguments = List(Worded(Title = "String")) & Expr & Title)
+
+Fastening = Expr
+Flop = Expr
+Foundered = Expr
+Grudge = Title
+Hereafter = Expr
+IsCatalogued = Bool
+Landfall = Expr
+Lockup = Expr
+Lull = Expr
+Midriff = Expr
+Morphed = Items
+Nearside = Expr
+
+Nearside & Offside -> Excerpt
+  Excerpt = Piped(
+    Arguments = (Turned(Expr = Nearside & Title = "From") then Turned(Expr = Offside & Title = "To"))
+    & Expr = Worded(Title = "String")
+    & Title = "Substring"
+  )
+
+Offside = Expr
+Pinpoint = Expr
+
+Postmark & Rulebook -> Grudge
+  Artisans = Filtered(Tasks(Rulebook) & Test = (Task -> Bool = Text(Title(Task)) = Text(Postmark)))
+  Grudge = "" when First(Artisans) = Nothing
+  Grudge = Ultimatum(Rulebook & Task) when First(Artisans) = Task
+
+Postmark & Title -> Assumed
+  Assumed = Turned(Expr = Worded(Title = Postmark) & Title) when Text(Postmark) != Text(Title)
+  Assumed = Worded(Title = Postmark) when Text(Postmark) = Text(Title)
+
+Rehearsal = Expr
+Snipped = Expr
+Tidbit = Expr
+Upshoot = Type
+Whither = Title
+Windfall = Expr
+Yoke = Title

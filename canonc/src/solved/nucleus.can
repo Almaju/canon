@@ -1,0 +1,12 @@
+Leading from solved
+
+IsWrapping = Bool
+
+Notion -> IsWrapping
+  IsWrapping = (Stripe(Notion) = Invoking & Length(Notions(Notion)) = 1)
+
+Notion -> Nucleus
+  Nucleus = Leading(Notions(Notion)) when IsWrapping(Notion) = True
+  Nucleus = Notion when IsWrapping(Notion) = False
+
+Nucleus = Notion

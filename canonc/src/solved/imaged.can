@@ -1,4 +1,5 @@
 Arguments & Arrow & Body & Expr & Inputs & Items & Number & Operand & Parameters & Stem & Steps & Type & Types from canonc
+Bundle & Embodied & Lead & Leading from solved
 Joint & Mark & Texts from written
 Piped & Worded from core
 Title from kinds
@@ -92,7 +93,6 @@ Hemisphere = Expr
 Hindmost = Expr
 Imaged = Items
 IsApplied = Bool
-IsBlank = Bool
 IsFolding = Bool
 IsHalved = Bool
 IsHalving = Bool
@@ -116,10 +116,6 @@ Likeness -> Specimen
   Specimen = Substring(Likeness & From = 6 & To = Length(Likeness))
 
 Moiety = Int
-
-Notion -> IsBlank
-  IsBlank = (Stripe(Notion) = Invoking & Title(Notion) = "List" & Length(Notions(Notion)) = 0)
-
 Offshoots = Notions
 Paving = Expr
 Pith = Notion

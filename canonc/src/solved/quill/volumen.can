@@ -1,0 +1,52 @@
+Bundles & Conjoint & Rebuff & Rulebook & Task from solved
+Gravure & Stanzas from solved.quill
+Item & Items from canonc
+Lithograph & Muster & Verset from solved.sketch
+Mark from written
+Packed from core
+
+Bookbinding = Volumen
+Colophon = Volumen
+
+Gravure & Task & Verset & Volumen -> Colophon | Rebuff
+  Colophon = Volumen(
+    Items = (Items(Volumen) then Items(Gravure))
+    & Stanzas = Shelfmarked(Stanza(Gravure) & Stanzas(Volumen))
+  )
+    when IsRestated = False & (IsSerial(Gravure) = False | Length(Items(Volumen)) = 0)
+  Colophon = Volumen(Items(Volumen) & Stanzas = Shelfmarked(Stanza(Gravure) & Stanzas(Volumen)))
+    when IsRestated = True
+  IsRestated = (Conjoint(Mark = " " & Bundles = List(Items(Gravure) & (Item -> Text = Packed(Item)))) = Conjoint(Mark = " " & Bundles = List(Items(Volumen) & (Item -> Text = Packed(Item)))))
+  Rebuff = "{Label(Task)}: cannot write {Lithograph(Sketch(Verset))} back"
+    when IsRestated = False & IsSerial(Gravure) = True & Length(Items(Volumen)) != 0
+
+IsRestated = Bool
+
+Muster & Ration & Rulebook & Serial & Task & Volumen -> Bookbinding | Rebuff
+  Bookbinding = Bookbinding(
+    Muster
+    & Ration
+    & Rulebook
+    & Serial = Serial + 1
+    & Task
+    & Volumen = Colophon(
+        Gravure = Gravure(Ration & Rulebook & Serial & Task & Verset)
+        & Task
+        & Verset
+        & Volumen
+      )
+  )
+    when At(Muster & Serial) = Verset
+  Bookbinding = Volumen when At(Muster & Serial) = Nothing
+
+Shelfmarked = Stanzas
+
+Stanza & Stanzas -> Shelfmarked
+  Shelfmarked
+    = Filtered(Stanzas & Test = (Stanza -> Bool = Girth(Stanza) <= Waistline))
+        then Stanza
+        then Filtered(Stanzas & Test = (Stanza -> Bool = Girth(Stanza) > Waistline))
+  Waistline = Girth(Stanza)
+
+Volumen = Items & Stanzas
+Waistline = Int

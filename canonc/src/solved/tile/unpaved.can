@@ -1,0 +1,71 @@
+Base & Finding & Ranks & Rebuff & Rulebook & Simply & Task & Wrapped from solved
+Bookends & IsMistakable & Mosaics & Relics & Slab from solved.tile
+Ingress from solved.sketch
+Items from canonc
+Pact from solved.quill
+Title from kinds
+
+Allegiance = Ranks
+
+Coping & Exhumed & Rulebook & Task -> Exhuming | Rebuff
+  Exhuming = Exhumed when First(Coping) = Nothing
+  Exhuming = Exhuming(
+    Coping = Skipped(Coping & 1)
+    & Exhumed = (Exhumed then Relic(Rulebook & Slab & Task & Title = "{Title(Task)}End{Length(Exhumed)}"))
+    & Rulebook
+    & Task
+  )
+    when First(Coping) = Slab
+
+Exhumed = Relics
+Exhuming = Relics
+IsMated = Bool
+
+Mosaic & Relic & Rulebook & Task -> Unpaving | Rebuff
+  Bookends = Bookends(Relics = Exhumed & Task)
+  Exhumed = Exhuming(Coping(Mosaic) & Exhumed = List() & Rulebook & Task)
+  Rebuff = "{Label(Task)}: no law speaks of any other {Ingress(Task)}"
+    when IsMistakable(Bookends & Pastures(Relic)) = False
+      & Ultimatum != ""
+      & Text(Base(Rulebook & Type = Simply(Title = Ultimatum))) != "String"
+  Rebuff = "{Label(Task)}: two texts may be written alike"
+    when IsMistakable(Bookends & Pastures(Relic)) = True
+  Ultimatum = Ultimatum(Rulebook & Task)
+  Unpaving
+    = Items(Relic)
+        then Folded(
+               Exhumed
+               & Items = List(Item)()
+               & (Items & Relic -> Items = Items then Items(Relic))
+             )
+        then Repealed(Bookends & Mosaic & Pastures(Relic) & Task & Ultimatum)
+    when IsMistakable(Bookends & Pastures(Relic)) = False
+      & (Ultimatum = "" | Text(Base(Rulebook & Type = Simply(Title = Ultimatum))) = "String")
+
+Mosaic & Rulebook & Task -> IsMated
+  IsMated = (Text(Label(Task(Pact))) = Text(Label(Task)))
+    when Pact(Rulebook & Task = Task(Mosaic)) = Pact
+  IsMated = False when Pact(Rulebook & Task = Task(Mosaic)) = Nothing
+
+Mosaic & Rulebook -> Allegiance
+  Allegiance = List() when Pact(Rulebook & Task = Task(Mosaic)) = Nothing
+  Allegiance = List(Rank(Pact)) when Pact(Rulebook & Task = Task(Mosaic)) = Pact
+
+Mosaics & Rulebook & Task -> Unpaved | Rebuff
+  Reviews = Filtered(Mosaics & Test = (Mosaic -> Bool = IsMated(Mosaic & Rulebook & Task) = True))
+  Unpaved = Finding(
+    Items = Unpaving(
+      Mosaic
+      & Relic = Relic(Rulebook & Slab(Mosaic) & Task & Title = "{Title(Task)}Block")
+      & Rulebook
+      & Task
+    )
+    & Ranks = Allegiance(Mosaic & Rulebook)
+  )
+    when Length(Intake(Task)) = 1 & Wrapped(Task) != "" & First(Reviews) = Mosaic
+  Unpaved = Finding(Items = List() & Ranks = List())
+    when Length(Intake(Task)) != 1 | Wrapped(Task) = "" | First(Reviews) = Nothing
+
+Reviews = Mosaics
+Unpaved = Finding
+Unpaving = Items

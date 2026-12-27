@@ -1,9 +1,20 @@
 Items from canonc
+Precept & Tasks from solved
 Regalia from solved.sketch
+Rereading from solved.mirror
+Tiled from solved.tile
+Transcription from solved.quill
 
+Bolstered = Progress
 Commenced = Progress
 Culminated = Progress
 Dangling = Precepts
+Engraved = Progress
+
+Finding & Progress & Task -> Bolstered
+  Bolstered = Furthered(Finding & Progress) when Length(Items(Finding)) != 0
+  Bolstered = Progress(Progress & Tasks = (Tasks(Progress) then Task))
+    when Length(Items(Finding)) = 0
 
 Finding & Progress -> Furthered
   Furthered = Progress(
@@ -30,19 +41,33 @@ Progress = Items & Ranks & Tasks
 
 Progress & Rulebook & Tasks -> Commenced | Rebuff
   Commenced = Commenced(
-    Progress = Furthered(Finding = Straightway & Progress)
+    Progress = Bolstered(
+      Finding = Straightway(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
+      & Progress
+      & Task
+    )
     & Rulebook
     & Tasks = Skipped(Tasks & 1)
   )
-    when First(Tasks) = Task & Length(Items(Finding = Straightway)) != 0
-  Commenced = Commenced(
-    Progress = Progress(Progress & Tasks = (Tasks(Progress) then Task))
-    & Rulebook
-    & Tasks = Skipped(Tasks & 1)
-  )
-    when First(Tasks) = Task & Length(Items(Finding = Straightway)) = 0
+    when First(Tasks) = Task
   Commenced = Progress when First(Tasks) = Nothing
-  Straightway = Straightway(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task)
+
+Progress & Rulebook & Tasks -> Engraved | Rebuff
+  Engraved = Engraved(
+    Progress = Bolstered(Finding = Transcription(Rulebook & Task) & Progress & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+  Engraved = Progress when First(Tasks) = Nothing
+
+Progress & Rulebook & Tasks -> Revisited | Rebuff
+  Revisited = Progress when First(Tasks) = Nothing
+  Revisited = Revisited(
+    Progress = Bolstered(Finding = Rereading(Rulebook & Task) & Progress & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
     when First(Tasks) = Task
 
 Progress & Rulebook -> Culminated | Rebuff
@@ -59,6 +84,7 @@ Progress & Rulebook -> Culminated | Rebuff
     when First(Tasks(Progress)) = Task
 
 Reckoning = Progress
+Revisited = Progress
 
 Rulebook -> Progress | Rebuff
   Dangling = Filtered(
@@ -67,21 +93,36 @@ Rulebook -> Progress | Rebuff
         = (IsOpen(Notion = Claim(Precept)) = True | IsOpen(Notion = Worth(Precept)) = True)
       )
   )
+  Engraved = Engraved(
+    Progress = Progress(
+      Items = (Items(Progress = Revisited) then Items(Regalia))
+      & Ranks(Regalia)
+      & Tasks = List()
+    )
+    & Rulebook
+    & Tasks = Filtered(
+        Tasks(Progress = Revisited)
+        & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Regalia)) = False)
+      )
+  )
   Overture = Overture(Rulebook)
   Progress = Reckoning when First(Dangling) = Nothing
   Rebuff = "no passage follows from {Sigil(Precept)}" when First(Dangling) = Precept
   Reckoning = Culminated(
     Progress = Commenced(
-      Progress = Progress(Items = (Items(Overture) then Items(Regalia)) & Ranks(Regalia) & Tasks = List())
+      Progress = Progress(Items(Progress = Engraved) & Ranks(Progress = Engraved) & Tasks = List())
       & Rulebook
-      & Tasks = Filtered(
-          Tasks(Overture)
-          & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Regalia)) = False)
-        )
+      & Tasks = Tasks(Progress = Engraved)
     )
     & Rulebook
   )
-  Regalia = Regalia(Ranks(Overture) & Rulebook)
+  Regalia = Regalia(Ranks(Progress = Revisited) & Rulebook)
+  Revisited = Revisited(
+    Progress = Progress(Items(Progress = Tiled) & Ranks(Progress = Tiled) & Tasks = List())
+    & Rulebook
+    & Tasks = Tasks(Progress = Tiled)
+  )
+  Tiled = Tiled(Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks(Overture)) & Rulebook)
 
 Straightway = Finding
 Unanswered = Precepts

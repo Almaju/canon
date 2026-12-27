@@ -1,0 +1,80 @@
+Base & IsNamed & Leading & Notion & Rebuff & Rulebook & Simply & Task from solved
+Bytewise & Cue & Preset & Sketch from solved.sketch
+Hole & Piece & Pieces & Words from canonc
+Keeping & Morsel from solved.grammar
+Title from kinds
+
+Base & IsManifold & Notion & Task -> Namesake
+  Namesake = ""
+    when (IsManifold = True
+         & (Stripe(Notion) != Parting
+              | IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = False))
+      | (IsManifold = False
+           & (Stripe(Notion) != Invoking
+                | Length(Notions(Notion)) != 1
+                | Text(Title(Notion)) != Text(Base)
+                | IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = False))
+  Namesake = Text(Title(Notion))
+    when IsManifold = True
+      & Stripe(Notion) = Parting
+      & IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = True
+  Namesake = Text(Title(Task))
+    when IsManifold = False
+      & Stripe(Notion) = Invoking
+      & Length(Notions(Notion)) = 1
+      & Text(Title(Notion)) = Text(Base)
+      & IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = True
+
+Blazon = Blazonries & Sketch
+
+Blazon & IsManifold & Pieces & Rulebook & Task -> Emblazonry | Rebuff
+  Emblazonry = Blazon when First(Pieces) = Nothing
+  Emblazonry = Emblazonry(
+    Blazon = Blazon(
+      Blazonries = (Blazonries(Blazon)
+         then Blazonry(Base = Base(Rulebook & Type = Simply(Title = Namesake)) & Title = Namesake))
+      & Sketch = (Sketch(Blazon) then Cue(Preset = List(Morsel(Keeping = "{Title(Task)}{Namesake}Read"))))
+    )
+    & IsManifold
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Task
+  )
+    when First(Pieces) = Piece
+      & Piece = Hole
+      & Namesake != ""
+      & IsBorne(Namesake & Blazonries(Blazon)) = False
+  Emblazonry = Emblazonry(
+    Blazon = Blazon(Blazon & Sketch = (Sketch(Blazon) then Bytewise(Text = Words)))
+    & IsManifold
+    & Pieces = Skipped(Pieces & 1)
+    & Rulebook
+    & Task
+  )
+    when First(Pieces) = Piece & Piece = Words
+  Namesake = Namesake(
+    Base = Base(Rulebook & Type = Simply(Title(Task)))
+    & IsManifold
+    & Notion = Notion(Expr = Hole)
+    & Task
+  )
+    when First(Pieces) = Piece & Piece = Hole
+  Rebuff = "{Label(Task)}: nothing reads back what a hole says"
+    when First(Pieces) = Piece & Piece = Hole & Namesake = ""
+  Rebuff = "{Label(Task)}: {Namesake} is written twice"
+    when First(Pieces) = Piece
+      & Piece = Hole
+      & Namesake != ""
+      & IsBorne(Namesake & Blazonries(Blazon)) = True
+
+Blazonries = List(Blazonry)
+
+Blazonries & Namesake -> IsBorne
+  IsBorne = (Length(Filtered(Blazonries & Test = (Blazonry -> Bool = Text(Title(Blazonry)) = Text(Namesake))))
+     != 0)
+
+Blazonry = Base & Title
+Emblazonry = Blazon
+IsBorne = Bool
+IsManifold = Bool
+Namesake = Text

@@ -1,0 +1,194 @@
+Argued & Base & Bay & Bays & Bundles & Conjoint & Lead & Rank & Ranks & Rebuff & Rulebook & Task from solved
+Arguments & Arrow & Expr & Hole & Method & Operand & Piece & Pieces & Quoted & Stem & Step & Steps & Template & Types & Words from canonc
+Cavities & Cavity & Cue & Deposition & Depositions & Lithograph & Numeration & Sketch from solved.sketch
+Mark from written
+Packed & Worded from core
+Title from kinds
+
+Abridged = Expr
+
+Bay & Coping & Stipend -> Omission
+  Omission = "" when Bay > Stipend & At(Coping & Bay) = Nothing
+  Omission = "no law speaks of {Lithograph(Sketch = Threefold(Bay = Bay - 1))}"
+    when Bay <= Stipend
+      & (At(Coping & Bay) = Nothing | (At(Coping & Bay) = Slab & Length(Sketch(Slab)) != Bay - 1))
+  Omission = "two laws speak of {Lithograph(Sketch(Slab))}"
+    when Bay > Stipend & At(Coping & Bay) = Slab
+  Omission = Omission(Bay = Bay + 1 & Coping & Stipend)
+    when Bay <= Stipend & At(Coping & Bay) = Slab & Length(Sketch(Slab)) = Bay - 1
+
+Bay -> Threefold
+  Threefold = List(Bays(Bay) & (Bay -> Cue = Cue(Cavity(Numeration = "{Bay}" & Title = "Byte"))))
+    when Bay != 1
+  Threefold = List(Cue(Cavity(Numeration = "" & Title = "Byte"))) when Bay = 1
+
+Bedded = Slabs
+Clippings = Arguments
+Coping = Slabs
+
+Depositions & Task -> Foundation
+  Foundation = Folded(
+    Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition)) = True))
+    & Foundation = List(Slab)()
+    & (Deposition & Foundation -> Foundation
+        = Foundation
+            then List(
+                   Clippings(Expr = Avowed(Deposition) & Task)
+                   & (Expr -> Slab = Slab(Expr & Sketch = Torso(Sketch(Deposition))))
+                 )
+      )
+  )
+
+Depositions & Task -> Mosaics | Rebuff
+  Foundation = Foundation(Depositions & Task)
+  IsUnmarred
+    = (Length(
+           Filtered(
+             Depositions
+             & Test = (Deposition -> Bool = IsBytelike(Sketch = Torso(Sketch(Deposition))) = False)
+           )
+         ) = 0
+         & Length(
+             Filtered(
+               Depositions
+               & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition)) = True)
+             )
+           ) = 1
+         & Length(Filtered(Foundation & Test = (Slab -> Bool = Length(Sketch(Slab)) != 0))) = 1)
+  Mosaics = List(
+    Taken(Foundation & 1)
+    & (Slab -> Mosaic
+        = Mosaic(
+            Coping = Coping(Depositions)
+            & Ranks = List(Depositions & (Deposition -> Rank = Rank(Deposition)))
+            & Slab
+            & Task
+          )
+      )
+  )
+    when IsUnmarred = True & Omission = ""
+  Mosaics = List() when IsUnmarred = False
+  Omission = Conjoint(
+    Mark = ""
+    & Bundles = List(
+        Taken(Foundation & 1)
+        & (Slab -> Text
+            = Omission(Coping = Coping(Depositions) & Stipend = Length(Sketch(Slab)) & Bay = 1)
+          )
+      )
+  )
+  Rebuff = "{Label(Task)}: {Omission}" when IsUnmarred = True & Omission != ""
+
+Depositions -> Coping
+  Coping = Folded(
+    Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition)) = False))
+    & Coping = List(Slab)()
+    & (Coping & Deposition -> Coping
+        = Bedded(Slab = Slab(Expr = Avowed(Deposition) & Sketch(Deposition)) & Slabs = Coping)
+      )
+  )
+
+Expr & Step & Task -> Unjoined
+  Unjoined = List()
+    when Step = Method
+      & (Stem(Named(Method)) != "Joined"
+           | Length(Arguments(Method)) != 1
+           | Length(
+               Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task) = True))
+             ) != 1)
+  Unjoined = List() when Step = (Step without Method)
+  Unjoined = List(Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
+    when Step = Method
+      & Stem(Named(Method)) = "Joined"
+      & Length(Arguments(Method)) = 1
+      & Length(Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task) = True)))
+          = 1
+
+Expr & Task -> Clippings
+  Clippings = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & Operand(Expr) = Template
+      & At(Template & Length(Template)) = Nothing
+  Clippings = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & Operand(Expr) = Template
+      & At(Template & Length(Template)) = Piece
+      & Piece = Hole
+      & IsResuming(Expr = Hole & Task) = False
+  Clippings = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & Operand(Expr) = Template
+      & At(Template & Length(Template)) = Piece
+      & Piece = Words
+  Clippings = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Template)
+  Clippings = List(Abridged(Pieces = Taken(Template & Length(Template) - 1)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & Operand(Expr) = Template
+      & At(Template & Length(Template)) = Piece
+      & Piece = Hole
+      & IsResuming(Expr = Hole & Task) = True
+  Clippings = Unjoined(Expr & Step & Task) when At(Steps(Expr) & Length(Steps(Expr))) = Step
+
+Expr & Task -> IsResuming
+  IsResuming = (Packed(Expr = Argued) = Packed(Expr = Worded(Title = "String")))
+    when Argued(Expr & Title(Task)) = Argued
+  IsResuming = False when Argued(Expr & Title(Task)) = Nothing
+
+Foundation = Slabs
+IsBytelike = Bool
+IsResuming = Bool
+IsRunning = Bool
+IsTiled = Bool
+IsUnmarred = Bool
+Mosaic = Coping & Ranks & Slab & Task
+Mosaics = List(Mosaic)
+Omission = Text
+
+Pieces -> Abridged
+  Abridged = Expr(Operand(Quoted = "") & Steps = List()) when First(Pieces) = Nothing
+  Abridged = Expr(Operand(Quoted = Words) & Steps = List())
+    when Length(Pieces) = 1 & First(Pieces) = Piece & Piece = Words
+  Abridged = Expr(Operand(Template = Pieces) & Steps = List())
+    when First(Pieces) = Piece & (Length(Pieces) != 1 | Piece = Hole)
+
+Rulebook & Task -> IsTiled
+  IsTiled
+    = (Length(Intake(Task)) = 1
+         & Named(Type = Lead(Types = Intake(Task))) = "String"
+         & Named(Type(Arrow(Task))) = Text(Title(Task))
+         & Text(Base(Rulebook & Type(Arrow(Task)))) = "String")
+
+Rulebook & Task -> Mosaics | Rebuff
+  Mosaics = List() when IsTiled(Rulebook & Task) = False
+  Mosaics = Mosaics(Depositions = Depositions(Precepts(Rulebook) & Task) & Task)
+    when IsTiled(Rulebook & Task) = True
+
+Sketch -> IsBytelike
+  IsBytelike = (Length(Filtered(Cavities(Sketch) & Test = (Cavity -> Bool = Text(Title(Cavity)) = "Byte"))) = Length(Sketch))
+
+Sketch -> IsRunning
+  IsRunning = (Text(Title(Cavity)) = "String" & Numeration(Cavity) = "")
+    when At(Sketch & Length(Sketch)) = Cue & Cue = Cavity
+  IsRunning = False when At(Sketch & Length(Sketch)) = Cue & Cue = (Cue without Cavity)
+  IsRunning = False when At(Sketch & Length(Sketch)) = Nothing
+
+Sketch -> Torso
+  Torso = Sketch when IsRunning(Sketch) = False
+  Torso = Taken(Sketch & Length(Sketch) - 1) when IsRunning(Sketch) = True
+
+Slab = Expr & Sketch
+
+Slab & Slabs -> Bedded
+  Bedded
+    = Filtered(Slabs & Test = (Slab -> Bool = Length(Sketch(Slab)) <= Tonnage))
+        then Slab
+        then Filtered(Slabs & Test = (Slab -> Bool = Length(Sketch(Slab)) > Tonnage))
+  Tonnage = Length(Sketch(Slab))
+
+Slabs = List(Slab)
+Stipend = Int
+Threefold = Sketch
+Tonnage = Int
+Torso = Sketch
+Unjoined = Arguments

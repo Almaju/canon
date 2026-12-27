@@ -1,0 +1,197 @@
+Cavities & Cavity & Cipher & Finisher & Gradient & Hired & Ingress & Knobs & Lithograph & Muster & Ordinate & Orifice & Pitch & Pitches & Postulant & Prospected & Sketch & Verset from solved.sketch
+Expr & Items from canonc
+IsWrapping & Leading & Ranks & Rebuff & Rulebook & Task & Tasks from solved
+Packed from core
+Styli from solved.quill
+Title from kinds
+
+Allusion = Text
+Embossed = Gravure
+
+Ferrule & Ordinate & Sketch & Styli & Task -> Shorthand
+  Etching = Etching(Ferrule & Runt & Styli & Task & Vastness)
+  Runt = Runt(Ordinate & Styli)
+  Shorthand = Gravure(
+    IsSerial = False
+    & Items(Etching)
+    & Stanza = Stanza(
+        Expr = Imprint(Fillings(Etching) & Sketch)
+        & Girth = Length(Sketch)
+        & Strait = Strait(Pit = Runt & Ranks = List() & Zenith = Runt + Vastness - 1)
+      )
+  )
+  Vastness = Vastness(Styli)
+
+Girth = Int
+
+Gradient & Ration & Rulebook & Scribe & Sketch & Task -> Longhand | Rebuff
+  Calligraphy = Calligraphy(
+    Cipher(Label(Task) & Rulebook & Task = Scribe)
+    & Ration
+    & Shrinkage = Length(Sketch) - 1
+    & Task
+  )
+  Longhand = Gravure(
+    IsSerial = True
+    & Items(Calligraphy)
+    & Stanza = Stanza(
+        Expr = Imprint(
+          Fillings = Folded(
+            Cavities(Sketch)
+            & Fillings = Map(Text & Expr)()
+            & (Cavity & Fillings -> Fillings
+                = Inserted(
+                    Key = Text(Packed(Expr = Orifice(Cavity)))
+                    & Map = Fillings
+                    & Value = Spellout(
+                        Arguments(Calligraphy)
+                        & Expr = Subzero(IsSubzero(Pitches(Gradient)) & Task)
+                        & Task
+                      )
+                  )
+              )
+          )
+          & Sketch
+        )
+        & Girth = Length(Sketch) - 1
+        & Strait = Strait(
+            Pit = Lowland(IsSubzero(Pitches(Gradient)))
+            & Ranks = List()
+            & Zenith = Upland(IsSubzero(Pitches(Gradient)))
+          )
+      )
+  )
+
+Gradient & Ration & Rulebook & Serial & Sketch & Task -> Embossed | Rebuff
+  Embossed = Longhand(Gradient & Ration & Rulebook & Scribe & Sketch & Task)
+    when Snag = ""
+      & First(Scribes(Pitches(Gradient) & Rulebook)) = Scribe
+      & Allusion(Pitches(Gradient) & Rulebook) = "whole"
+  Embossed = Shorthand(
+    Ferrule = "{Title(Task)}Digit{Serial}At"
+    & Ordinate(Gradient)
+    & Sketch
+    & Styli = Styles(Gradient & Rulebook)
+    & Task
+  )
+    when Snag = ""
+      & (First(Scribes(Pitches(Gradient) & Rulebook)) = Nothing
+           | Allusion(Pitches(Gradient) & Rulebook) != "whole")
+  Rebuff = "{Label(Task)}: {Snag}" when Snag != ""
+  Snag = Snag(Gradient & Ration & Rulebook & Sketch)
+
+Gradient & Ration & Rulebook & Sketch -> Snag
+  Allusion = Allusion(Pitches(Gradient) & Rulebook)
+  Snag = "" when Allusion = "whole" & Ordinate(Gradient) = 0
+  Snag = "cannot write {Lithograph(Sketch)} back"
+    when Allusion = (Text without ("digits" | "whole"))
+      | (Allusion = "whole" & Ordinate(Gradient) != 0)
+      | (Allusion = "digits" & Text(Ration) != "")
+      | (Allusion = "digits" & Text(Ration) = "" & Styli(Pitches(Gradient) & Rulebook) = Nothing)
+      | (Allusion = "digits"
+           & Text(Ration) = ""
+           & Styli(Pitches(Gradient) & Rulebook) = Styli
+           & IsCovering(Sketch & Styli) = False)
+  Snag = Lacuna(Sketch & Styli & Vastness = 1)
+    when Allusion = "digits"
+      & Text(Ration) = ""
+      & Styli(Pitches(Gradient) & Rulebook) = Styli
+      & IsCovering(Sketch & Styli) = True
+
+Gradient & Rulebook -> Styles
+  Styles = List(Stylus)() when Styli(Pitches(Gradient) & Rulebook) = Nothing
+  Styles = Styli when Styli(Pitches(Gradient) & Rulebook) = Styli
+
+Gravure = IsSerial & Items & Stanza
+IsCovering = Bool
+IsMonody = Bool
+IsSerial = Bool
+
+IsSubzero -> Lowland
+  Lowland = 0 - 9223372036854775807 - 1 when IsSubzero = True
+  Lowland = 0 when IsSubzero = False
+
+IsSubzero -> Upland
+  Upland = 0 when IsSubzero = True
+  Upland = 9223372036854775807 when IsSubzero = False
+
+Longhand = Gravure
+Lowland = Int
+
+Pitch & Rulebook -> Scribe | Nothing
+  Nothing
+    when IsWrapping(Notion(Pitch)) = False | Stripe(Notion = Leading(Notions(Notion(Pitch)))) != Naming
+  Scribe = Hired(
+    Postulant = Title(Notion(Pitch))
+    & Tasks(Rulebook)
+    & Title = Title(Notion = Leading(Notions(Notion(Pitch))))
+  )
+    when IsWrapping(Notion(Pitch)) = True & Stripe(Notion = Leading(Notions(Notion(Pitch)))) = Naming
+
+Pitches & Rulebook -> Allusion
+  Allusion = "digits"
+    when IsMonody(Pitches) = True
+      & First(Scribes(Pitches & Rulebook)) = Task
+      & IsSerial(Rulebook & Task) = False
+  Allusion = "digits" when IsMonody(Pitches) = False
+  Allusion = "whole"
+    when IsMonody(Pitches) = True
+      & First(Scribes(Pitches & Rulebook)) = Task
+      & IsSerial(Rulebook & Task) = True
+  Allusion = "wrong" when IsMonody(Pitches) = True & First(Scribes(Pitches & Rulebook)) = Nothing
+
+Pitches & Rulebook -> Scribes
+  Scribes = Folded(
+    Pitches
+    & Scribes = List(Task)()
+    & (Pitch & Scribes -> Scribes
+        Scribes = Scribes then Scribe when Scribe(Pitch & Rulebook) = Scribe
+        Scribes = Scribes when Scribe(Pitch & Rulebook) = Nothing
+      )
+  )
+
+Pitches -> IsMonody
+  IsMonody
+    = (Length(Pitches) = 1
+         & (Steepness(Pitch) = 1 | Steepness(Pitch) = 0 - 1)
+         & Stripe(Notion(Pitch)) = Invoking)
+    when First(Pitches) = Pitch
+  IsMonody = False when First(Pitches) = Nothing
+
+Pitches -> IsSubzero
+  IsSubzero = (Length(Filtered(Pitches & Test = (Pitch -> Bool = Steepness(Pitch) < 0))) != 0)
+
+Ration & Rulebook & Serial & Task & Verset -> Gravure | Rebuff
+  Gravure = Embossed(Gradient & Ration & Rulebook & Serial & Sketch(Verset) & Task)
+    when Gradient(Notion(Verset)) = Gradient
+  Rebuff = "{Label(Task)}: cannot write {Lithograph(Sketch(Verset))} back"
+    when Gradient(Notion(Verset)) = Nothing
+
+Rulebook & Task -> IsSerial
+  IsSerial = (Finisher(Knobs = List(Ingress(Task)) & Muster = Prospected) != Nothing)
+    when Prospected(Rulebook & Task) = Prospected
+  IsSerial = False when Prospected(Rulebook & Task) = Nothing
+
+Scribe = Task
+Scribes = Tasks
+Serial = Int
+Shorthand = Gravure
+
+Sketch & Styli -> IsCovering
+  IsCovering = (Length(
+     Filtered(
+       Cavities(Sketch)
+       & Test = (Cavity -> Bool
+           = (Contains(
+                Contained = Text(Packed(Expr = Orifice(Cavity)))
+                & List(Styli & (Stylus -> Text = Packed(Expr(Stylus))))
+              ) = False)
+         )
+     )
+   ) = 0)
+
+Snag = Text
+Stanza = Expr & Girth & Strait
+Stanzas = List(Stanza)
+Styles = Styli
+Upland = Int
