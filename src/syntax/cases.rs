@@ -1332,19 +1332,17 @@ impl Elaborator<'_> {
                     );
                 }
                 let (ty, value) = st.names[&said].clone();
-                let other = self.set_aside(&format!("Outer{said}"), &ty);
-                aside.push((other.clone(), value));
-                let mut set = var(&other, Span::default());
-                // The parts are read through the type that has them.
-                if let (Ty::And(_), Some(own)) = (self.env.root(&ty), ty.head()) {
-                    set = part(set, &core::name(own), Span::default());
-                }
-                for (_, value, _) in &mut st.told {
-                    if is_name(value) {
-                        *value = set.clone();
-                    }
-                }
+                let set = self.put_aside(&said, &name, (&ty, value), &mut st, &mut aside);
                 st.names.insert(said, (ty, set));
+            }
+            // What was asked before may be read by that name and by no other.
+            let is_held = st.names.values().any(|(_, value)| is_name(value));
+            let speaks = |of: &Node| laws.iter().any(|law| laws_say(&law.law, of));
+            let mut known = st.told.iter();
+            let known = known.find(|(of, value, _)| is_name(value) && speaks(of));
+            if let (false, Some((_, value, ty))) = (is_held, known.cloned()) {
+                let said = format!("{}{name}", st.told.len());
+                self.put_aside(&said, &name, (&ty, value), &mut st, &mut aside);
             }
         }
         let span = question.about().span;
@@ -1388,6 +1386,30 @@ impl Elaborator<'_> {
             out = dispatch(named, arms, span);
         }
         Ok(vec![out])
+    }
+
+    /// Reads a value that the core names `name` by a type of its own.
+    fn put_aside(
+        &self,
+        said: &str,
+        name: &str,
+        (ty, value): (&Ty, Expr),
+        st: &mut State,
+        aside: &mut Vec<(String, Expr)>,
+    ) -> Expr {
+        let other = self.set_aside(&format!("Outer{said}"), ty);
+        aside.push((other.clone(), value));
+        let mut set = var(&other, Span::default());
+        // The parts are read through the type that has them.
+        if let (Ty::And(_), Some(own)) = (self.env.root(ty), ty.head()) {
+            set = part(set, &core::name(own), Span::default());
+        }
+        for (_, value, _) in &mut st.told {
+            if matches!(value, Expr::Ident(i) if i.name == name) {
+                *value = set.clone();
+            }
+        }
+        set
     }
 
     /// The type a value of `ty` goes by under `name`, two values of one name
