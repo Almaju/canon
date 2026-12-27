@@ -91,7 +91,7 @@ Glossary & Node & State & Texts -> Recital
           & (Text -> Branch
               = Branch(
                   Glossary
-                  & Pattern = Shell(Phrase = Text)
+                  & Pattern = Shell(Wordage = Text)
                   & State = Reworded(
                       IsOne = True
                       & Node

@@ -1,0 +1,42 @@
+Arm & Arms & Expr & Number & Pattern & Patterns & Quoted & Variant from canonc
+Joint & Mark & Texts from written
+Packed from core
+
+Arm & Arms -> Enriched
+  Enriched = Arm(
+    Body(Arm)
+    & Patterns = Folded(Arms & Patterns(Arm) & (Arm & Patterns -> Patterns = Patterns then Patterns(Arm)))
+    & Returned(Arm)
+  )
+
+Arm -> Inscribed
+  Inscribed = "" when IsWorded(Patterns(Arm)) = False
+  Inscribed = "{Joint(Mark = " " & Texts = List(Body(Arm) & (Expr -> Text = Packed(Expr))))}."
+    when IsWorded(Patterns(Arm)) = True
+
+Arms -> Merged
+  Inscribed = Inscribed(Arm) when First(Arms) = Arm
+  Merged
+    = Enriched(
+          Arm
+          & Arms = Filtered(Skipped(Arms & 1) & Test = (Arm -> Bool = Inscribed(Arm) = Script))
+        )
+        then Merged(
+               Arms = Filtered(Skipped(Arms & 1) & Test = (Arm -> Bool = Inscribed(Arm) != Script))
+             )
+    when First(Arms) = Arm & Inscribed != ""
+  Merged = Arm then Merged(Arms = Skipped(Arms & 1)) when First(Arms) = Arm & Inscribed = ""
+  Merged = List() when First(Arms) = Nothing
+  Script = Inscribed
+
+Enriched = Arm
+Inscribed = Text
+IsWorded = Bool
+Merged = Arms
+
+Patterns -> IsWorded
+  IsWorded = False when First(Patterns) = Nothing
+  IsWorded = False when First(Patterns) = Pattern & Pattern = Variant
+  IsWorded = True when First(Patterns) = Pattern & Pattern = (Number | Quoted)
+
+Script = Text

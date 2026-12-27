@@ -1,0 +1,24 @@
+Applied & Cases & Kind & Kinds & Outcomes & Parts & Passing & Title & Within from kinds
+IsAny from written
+
+Kind -> Letters
+  Letters = Lettering(Kinds = Within(Kind)) when Kind = (Cases | Outcomes | Parts | Passing)
+  Letters = Lettering(Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
+  Letters = List() when Kind = (Nil | Untold)
+  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied)) = True
+
+Kinds -> Lettering
+  Lettering = Unrepeated(
+    Titles = Sorted(
+      Folded(
+        Kinds
+        & List(Title)()
+        & (Kind & List(Title) -> List(Title)
+            List = List then Letters(Kind)
+          )
+      )
+    )
+  )
+
+Lettering = List(Title)
+Letters = List(Title)

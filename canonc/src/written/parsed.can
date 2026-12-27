@@ -400,7 +400,7 @@ Cursor & Node & Source -> PassageAt | Unread
         Law(
           Acts = False
           & Condition = Nothing
-          & Fact = Answered(Nodes = Answers(Passage(HeaderAt)))
+          & Fact = Answered(Nodes = Taken(Answers(Passage(HeaderAt)) & 1))
           & Meaning = Plain(Node(LinkAt))
         )
       )

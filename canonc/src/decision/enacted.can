@@ -1,0 +1,133 @@
+Applied & Cases & Glossary & Inferred & Kind & Member & Outcomes & Parts & Passing & Root & Scope & Sized & Title from kinds
+Arguments & Body & Expr from canonc
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Given & Head & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Cored & Piped & Principal & Setting & Traces & Worded from core
+
+Altering = Decision
+Clash = Fault
+
+Decision & Deeds & Foregone & Setting & State -> Enacted | Fault
+  Enacted = Decision when First(Deeds) = Nothing
+  Enacted = Enacted(
+    Deeds = Skipped(Deeds & 1)
+    & Decision = Ensuing(Decision & Sequel = Deeded(Foregone & Law(Cased) & Setting & State))
+    & Foregone = (Foregone then Fact(Law(Cased)))
+    & Setting
+    & State
+  )
+    when First(Deeds) = Cased
+
+Deeded = Decision
+Done = Kind
+Enacted = Decision
+Etched = Decision
+Foregone = List(Node)
+
+Foregone & Law & Setting & State -> Deeded | Fault
+  Deeded = Altering(Law & Setting & State) when Clash(Foregone & Law) = Nothing
+  Fault = Clash when Clash(Foregone & Law) = Clash
+
+Foregone & Law -> Clash | Nothing
+  Clash = Fault(
+    Message = "two lines change `{Flat(Node = Given(Moment))}`, and nothing says which is first: write `new {
+      Flat(Node = Given(Moment))
+    } = old {Flat(Node = Given(Moment))} then … then …`"
+    & Node = Fact(Law)
+  )
+    when Fact(Law) = Moment & Word(Moment) = "new" & Contains(Contained = Fact(Law) & Foregone) = True
+  Nothing
+    when Fact(Law) = Moment
+      & (Word(Moment) != "new" | Contains(Contained = Fact(Law) & Foregone) = False)
+  Nothing when Fact(Law) = (Node without Moment)
+
+Former = Node
+
+Glossary & Node & State -> Rendered
+  Rendered = Asked(Nodes = List(Node) & Word = "Text")
+    when Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) != ""
+  Rendered = Node
+    when Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) = ""
+
+Inking = Decision
+IsKept = Bool
+IsRetained = Bool
+
+Law & Setting & State -> Altering | Fault
+  Altering = Etched(Node & Setting & State & Title = Title(Head(Node = Given(Moment))))
+    when Fact(Law) = Moment & Word(Moment) = "new" & Meaning(Law) = Node
+  Altering = Performing(Node = Fact(Law) & Setting & State)
+    when Fact(Law) = Moment & (Word(Moment) != "new" | Meaning(Law) = Nothing)
+  Altering = Performing(Node = Fact(Law) & Setting & State) when Fact(Law) = (Node without Moment)
+
+Node & Setting & State & Title -> Etched | Fault
+  Etched = Folded(
+    Printable(Node)
+    & Decision(Body = List() & Traces = List())
+    & (Decision & Node -> Decision
+        = Ensuing(
+            Decision
+            & Sequel = Inking(Node = Rendered(Glossary(Setting) & Node & State) & Setting & State & Title)
+          )
+      )
+  )
+    when Objection(Node & State & Title) = Nothing
+  Fault = Fault(Message = Objection & Node) when Objection(Node & State & Title) = Objection
+
+Node & Setting & State & Title -> Inking
+  Done = Kind(Principal) when Member(Glossary(Setting) & Kind(Principal)) = Untold
+  Done = Member(Glossary(Setting) & Kind(Principal))
+    when Member(Glossary(Setting) & Kind(Principal)) != Untold
+  Inking = Decision(
+    Body = List(
+      Piped(
+        Arguments = List(Worded(Title = Cored(Title)))
+        & Expr(Principal)
+        & Title = Printer(Title)
+      )
+    )
+    & Traces(Principal)
+  )
+    when Root(Glossary(Setting) & Kind = Done) != Nil
+  Inking = Decision(Body = List(Expr(Principal)) & Traces(Principal))
+    when Root(Glossary(Setting) & Kind = Done) = Nil
+  Principal = Principal(Node & Setting & State)
+
+Node & Setting & State -> Performing
+  Performing = Decision(Body = List(Expr(Principal)) & Traces(Principal))
+  Principal = Principal(Node & Setting & State)
+
+Node & State & Title -> Objection | Nothing
+  Nothing
+    when Title = ("Errors" | "Output")
+      & Contains(Contained = Title & Touched(State)) = True
+      & IsKept(Node & Title) = True
+  Objection = "`{Title}` changes here: the header names it after `!`"
+    when Title = ("Errors" | "Output") & Contains(Contained = Title & Touched(State)) = False
+  Objection = "`{Title}` is not a place" when Title = (Text without ("Errors" | "Output"))
+  Objection = "what is on `{Title}` stays: `new {Title} = old {Title} then …`"
+    when Title = ("Errors" | "Output")
+      & Contains(Contained = Title & Touched(State)) = True
+      & IsKept(Node & Title) = False
+
+Node & Title -> IsKept
+  IsKept = False when Node = (Node without Sequence)
+  IsKept = False when Node = Sequence & First(Sequence) = Nothing
+  IsKept = IsRetained(Node = Former & Title) when Node = Sequence & First(Sequence) = Former
+
+Node & Title -> IsRetained
+  IsRetained = (Word(Moment) = "old" & Given(Moment) = Word(Title)) when Node = Moment
+  IsRetained = False when Node = (Node without Moment)
+
+Node -> Printable
+  Printable = List() when Node = (Node without Sequence)
+  Printable = Skipped(Sequence & 1) when Node = Sequence
+
+Objection = Text
+Performing = Decision
+Printable = List(Node)
+Printer = Title
+Rendered = Node
+
+Title -> Printer
+  Printer = "eprint" when Title = "Errors"
+  Printer = "print" when Title = (Text without "Errors")

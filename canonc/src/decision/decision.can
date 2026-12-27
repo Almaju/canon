@@ -1,0 +1,134 @@
+Body from canonc
+Condition & Fault & Law from written
+Setting & Trace & Traces from core
+Title from kinds
+
+Ballot = Pursuits & Puzzles & Surviving & Winners
+
+Ballot & Cased & Verdict -> Posed
+  Posed = Ballot(
+    Ballot
+    & Pursuits = (Pursuits(Ballot) then Verdict)
+    & Surviving = (Surviving(Ballot) then Cased)
+  )
+    when Role(Cased) = Deed
+  Posed = Ballot(
+    Ballot
+    & Puzzles = (Puzzles(Ballot) then Verdict)
+    & Surviving = (Surviving(Ballot) then Cased)
+  )
+    when Role(Cased) = Slot
+  Posed = Ballot(Ballot & Surviving = (Surviving(Ballot) then Cased)) when Role(Cased) = Term
+
+Ballot & Cased -> Tallied
+  Tallied = Ballot(
+    Ballot
+    & Surviving = (Surviving(Ballot) then Freed(Cased))
+    & Winners = (Winners(Ballot) then Freed(Cased))
+  )
+    when Role(Cased) = Slot
+  Tallied = Ballot(Ballot & Surviving = (Surviving(Ballot) then Freed(Cased)))
+    when Role(Cased) = (Deed | Term)
+
+Ballot & Casts & Setting & State & Untried -> Ruled | Fault
+  Fault = Rivalry(Cased & Rival & State)
+    when First(Untried) = Cased
+      & Verdict(Reach) = Yes
+      & Awaits(Reach) = Nothing
+      & Rival(Cased & Winners = Contested(Cased & Winners(Ballot))) = Rival
+  Reach = SoFar(Casts & Glossary(Setting) & Law(Cased) & State) when First(Untried) = Cased
+  Ruled = Baptism(Casts & Setting & State & Title)
+    when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Title
+  Ruled = Concluding(Ballot & Setting & State) when First(Untried) = Nothing
+  Ruled = Ruled(
+    Ballot = Posed(Ballot & Cased & Verdict(Reach))
+    & Casts
+    & Setting
+    & State
+    & Untried = Skipped(Untried & 1)
+  )
+    when First(Untried) = Cased & Verdict(Reach) = (Verdict without (No | Yes))
+  Ruled = Ruled(Ballot & Casts & Setting & State & Untried = Skipped(Untried & 1))
+    when First(Untried) = Cased & Verdict(Reach) = No
+  Ruled = Ruled(Ballot = Tallied(Ballot & Cased) & Casts & Setting & State & Untried = Skipped(Untried & 1))
+    when First(Untried) = Cased
+      & Verdict(Reach) = Yes
+      & Awaits(Reach) = Nothing
+      & Rival(Cased & Winners = Contested(Cased & Winners(Ballot))) = Nothing
+
+Ballot & Setting & State -> Concluding | Fault
+  Concluding = Confirmed(
+    Casts = Rivals(Surviving(Ballot))
+    & Namers = Others(Surviving(Ballot))
+    & Setting
+    & State
+    & Winner
+  )
+    when First(Winners(Ballot)) = Winner & Length(Puzzles(Ballot)) != 0
+  Concluding = Pursuing(Ballot & Setting & State)
+    when First(Winners(Ballot)) = Nothing | Length(Puzzles(Ballot)) = 0
+
+Ballot & Setting & State -> Pursuing | Fault
+  Pursuing = Cleft(Casts = Surviving(Ballot) & Setting & State & Verdict)
+    when First(Puzzles(Ballot) then Pursuits(Ballot)) = Verdict
+  Pursuing = Leaf(Casts = Surviving(Ballot) & Setting & State & Winners(Ballot))
+    when First(Puzzles(Ballot) then Pursuits(Ballot)) = Nothing
+
+Cased & Winners -> Contested
+  Contested = List() when Role(Cased) = (Deed | Term)
+  Contested = Winners when Role(Cased) = Slot
+
+Cased -> Freed
+  Freed = Cased(
+    Law = Law(Acts(Law(Cased)) & Condition = Nothing & Fact(Law(Cased)) & Meaning(Law(Cased)))
+    & Role(Cased)
+  )
+
+Cased -> IsRanked
+  IsRanked = False when Role(Cased) = (Deed | Term)
+  IsRanked = True when Role(Cased) = Slot
+
+Casts & Namers & Setting & State & Winner -> Confirmed | Fault
+  Confirmed = Decision(Casts = (Namers then Winner) & Setting & State)
+    when IsAlone(Casts & Glossary(Setting) & Namers & State) = IsAlone
+
+Casts & Setting & State -> Decision
+  Decision = Decision(Body = List() & Traces = List(Trace(Fault)))
+    when Ruled(
+      Ballot = Ballot(Puzzles = List() & Pursuits = List() & Surviving = List() & Winners = List())
+      & Casts
+      & Setting
+      & State
+      & Untried = Casts
+    ) = Fault
+  Decision = Ruled
+    when Ruled(
+      Ballot = Ballot(Puzzles = List() & Pursuits = List() & Surviving = List() & Winners = List())
+      & Casts
+      & Setting
+      & State
+      & Untried = Casts
+    ) = Ruled
+
+Concluding = Decision
+Confirmed = Decision
+Contested = Winners
+Decision = Body & Traces
+Freed = Cased
+IsRanked = Bool
+Others = Casts
+Posed = Ballot
+Pursuing = Decision
+Pursuits = List(Verdict)
+Puzzles = List(Verdict)
+Rivals = Casts
+Ruled = Decision
+Surviving = Casts
+
+Surviving -> Others
+  Others = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased) = False))
+
+Surviving -> Rivals
+  Rivals = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased) = True))
+
+Tallied = Ballot

@@ -1,4 +1,4 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & Joint & Left & Mark & Markup & Measure & Moment & Named & Node & Nodes & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & Joint & Left & Mark & Markup & Measure & Moment & Named & Node & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
 Binding & Bindings & IsLoose & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
 Cored & Parted & Worded from core
 Expr from canonc
@@ -21,15 +21,15 @@ Count & Range -> Edged
   Floor = Counting(Amount = Low(Range) & Node = Like(Count))
   Named = Flat(Node(Count))
 
-Count -> Counted
-  Counted = "{Flat(Node(Count))} is another number"
+Count -> Enumerated
+  Enumerated = "{Flat(Node(Count))} is another number"
     when Length(Ranges(Count)) != 1 | First(Ranges(Count)) = Nothing
-  Counted = Edged(Count & Range) when Length(Ranges(Count)) = 1 & First(Ranges(Count)) = Range
+  Enumerated = Edged(Count & Range) when Length(Ranges(Count)) = 1 & First(Ranges(Count)) = Range
 
-Counted = Text
 Counts = List(Count)
 Edged = Text
 Entered = State
+Enumerated = Text
 Floor = Text
 Forgotten = State
 Introduced = State
@@ -128,7 +128,10 @@ Passage -> IsEntry
 Passage -> State
   State = Entered(
     Passage
-    & State = State(State(IsFree = False & IsLoose = False) & Accepted = Kinds(Nodes = Answers(Passage)))
+    & State = State(
+        State(IsFree = False & IsLoose = False)
+        & Accepted = List(Answers(Passage) & (Node -> Kind = Kind(Node)))
+      )
   )
     when IsEntry(Passage) = False
   State = Entered(Passage & State = State(IsFree = False & IsLoose = False))
@@ -213,7 +216,7 @@ State -> Whence
   Whence = " when `{
     Joint(
       Mark = " & "
-      & Texts = (Way(State) then List(Counts(State) & (Count -> Text = Counted(Count))))
+      & Texts = (Way(State) then List(Counts(State) & (Count -> Text = Enumerated(Count))))
     )
   }`"
     when Length(Way(State)) != 0 | Length(Counts(State)) != 0

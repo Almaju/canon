@@ -4,6 +4,7 @@ Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & E
 Asserted = Cased
 Astray = Fault
 Cased = Law & Role
+Casts = List(Cased)
 
 Glossary & Law & Passage & Title -> IsVoiced
   IsVoiced = (Length(
@@ -40,7 +41,7 @@ Glossary & Law & Passage & Title -> Owned | Fault
       & Meaning(Law) = Nothing
       & IsCase(Glossary & Passage & Title) = False
       & Acts(Law) = True
-  Owned = Cased(Law & Role = Rank(Seat)) when Seat(Passage & Title) = Seat
+  Owned = Cased(Law & Role = Slot(Seat)) when Seat(Passage & Title) = Seat
   Owned = Cased(Law & Role = Term(Title))
     when Seat(Passage & Title) = Nothing
       & Meaning(Law) != Nothing
@@ -54,7 +55,7 @@ Glossary & Law & Passage -> Cased | Fault
   Cased = Cased(Law & Role = Deed)
     when Fact(Law) = Whole & IsEntry(Passage) = False & Acts(Law) = True & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed) when Fact(Law) = Moment & Word(Moment) = "new"
-  Cased = Cased(Law & Role = Rank(Whole + 1)) when Fact(Law) = Whole & IsEntry(Passage) = True
+  Cased = Cased(Law & Role = Slot(Whole + 1)) when Fact(Law) = Whole & IsEntry(Passage) = True
   Cased = Owned(Glossary & Law & Passage & Title = Title(Word)) when Fact(Law) = Word
   Fault = Astray(Law)
     when Fact(Law) = (Node without (Moment | Whole | Word))
@@ -91,8 +92,8 @@ IsTold = Bool
 IsVoiced = Bool
 
 Law -> Asserted
-  Asserted = Cased(Law & Role = Rank(1)) when Meaning(Law) = Node
-  Asserted = Cased(Law = Law(Acts(Law) & Condition(Law) & Fact(Law) & Meaning = Word("True")) & Role = Rank(1))
+  Asserted = Cased(Law & Role = Slot(1)) when Meaning(Law) = Node
+  Asserted = Cased(Law = Law(Acts(Law) & Condition(Law) & Fact(Law) & Meaning = Word("True")) & Role = Slot(1))
     when Meaning(Law) = Nothing
 
 Law -> Astray
@@ -112,10 +113,10 @@ Owned = Cased
 Passage & Title -> Seat | Nothing
   Seat = Sat(Nodes = Answers(Passage) & Seat = 1 & Title)
 
-Rank = Int
-Role = Deed | Rank | Term
+Role = Deed | Slot | Term
 Sat = Int
 Seat = Int
+Slot = Int
 Term = Title
 Uttering = Law
 Voices = List(Node)

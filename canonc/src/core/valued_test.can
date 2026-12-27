@@ -26,6 +26,7 @@ Source -> Weighing | Unread
 Trace -> Heeded
   Heeded = "climbs" when Trace = Escaping
   Heeded = "names" when Trace = Baring
+  Heeded = "sets aside" when Trace = Shelved
   Heeded = "touches" when Trace = Touching
   Heeded = Message(Fault) when Trace = Fault
 

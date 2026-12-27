@@ -1,7 +1,9 @@
-Message & Node from written
-State from decision
+Deemed & State from decision
+Kind & Simple from kinds
+Node from written
 
 Factual = Valued
 
 Node & Setting & State -> Factual
-  Factual = Barren(Message = "fact {IsFree(State)} {IsLaw(Setting)}" & Node)
+  Deemed = Deemed(Node & Setting & State)
+  Factual = Valued(Expr(Deemed) & Kind = Simple(Title = "Bool") & Traces(Deemed))

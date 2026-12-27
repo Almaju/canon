@@ -138,12 +138,12 @@ Passage & Setting -> Hooking
     when Hook(Passage) != ""
   Hooking = Uppermost(
     Places = (Cradle(IsLaw(Setting) & Passage)
-       then Returned(Passage & Setting)
+       then Regained(Passage & Setting)
        then Starting(Glossary(Setting) & Passage))
   )
     when Hook(Passage) = ""
 
-Passage & Setting -> Returned
+Passage & Setting -> Regained
   Changing = Berthing(
     Flags = List(Captions(Passage) & (Text -> Bool = Contains(Contained = Text & Endings) = True))
   )
@@ -151,8 +151,8 @@ Passage & Setting -> Returned
     Chain(Glossary(Setting) & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
     & (Kind -> Text = Head(Kind))
   )
-  Returned = Changing when Heralding(Glossary(Setting) & Passage) != 0
-  Returned = Opened(Berthing = Changing & Passage & Setting)
+  Regained = Changing when Heralding(Glossary(Setting) & Passage) != 0
+  Regained = Opened(Berthing = Changing & Passage & Setting)
     when Heralding(Glossary(Setting) & Passage) = 0
 
 Passage -> Bonding
@@ -177,7 +177,7 @@ Places -> Uppermost
 
 Pooled = List(Text)
 Preferred = Int
-Returned = Int
+Regained = Int
 Sibling = Kind
 Uppermost = Int
 Uttermost = Text

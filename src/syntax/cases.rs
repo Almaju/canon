@@ -376,7 +376,7 @@ impl Elaborator<'_> {
         for law in laws {
             let (is, unnamed) = self.so_far(&law.law.when, &all, st)?;
             if let (Told::Yes, Some(name)) = (&is, unnamed) {
-                return self.name_it(&name, all, st, goal);
+                return self.name_it(&[&name], all, st, goal);
             }
             match is {
                 Told::No => continue,
@@ -542,16 +542,31 @@ impl Elaborator<'_> {
     }
 
     /// Give `name` its value, then go on.
-    fn name_it(&self, name: &str, laws: Vec<Cased>, st: &State, goal: &[Ty]) -> Result<Vec<Expr>> {
+    fn name_it(
+        &self,
+        names: &[&str],
+        laws: Vec<Cased>,
+        st: &State,
+        goal: &[Ty],
+    ) -> Result<Vec<Expr>> {
+        let name = names[names.len() - 1];
         let (mine, rest): (Vec<_>, Vec<_>) = laws
             .into_iter()
             .partition(|l| l.role == Role::Names(name.to_string()));
+        // What a name stands for may need another, said first.
+        let first = |other: &str, laws| match names.contains(&other) {
+            true => wrong(
+                format!("what `{other}` stands for needs `{other}` itself"),
+                mine[0].law.span,
+            ),
+            false => self.name_it(&[names, &[other]].concat(), laws, st, goal),
+        };
         let mut said = Vec::new();
         for law in &mine {
             let all = || mine.iter().chain(&rest).cloned().collect();
             match self.so_far(&law.law.when, &rest, st)? {
                 (Told::Ask(question), _) => return self.split(*question, all(), st, goal),
-                (Told::Yes, Some(other)) => return self.name_it(&other, all(), st, goal),
+                (Told::Yes, Some(other)) => return first(&other, all()),
                 (Told::Yes, None) => said.push(law.clone()),
                 (Told::No, _) => {}
             }
@@ -563,7 +578,7 @@ impl Elaborator<'_> {
         let right = law.right.as_ref().expect("a name stands for something");
         if let Some(other) = self.unnamed(right, &rest, st) {
             let laws = said.iter().chain(&rest).cloned().collect();
-            return self.name_it(&other, laws, st, goal);
+            return first(&other, laws);
         }
         let span = law.span;
         let is_declared = self.env.names_type(name, span);
@@ -680,7 +695,7 @@ impl Elaborator<'_> {
         });
         for node in speaks {
             if let Some(name) = self.unnamed(node, &laws, st) {
-                return self.name_it(&name, laws, st, goal);
+                return self.name_it(&[&name], laws, st, goal);
             }
         }
         let mut out = Vec::new();

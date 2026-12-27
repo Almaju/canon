@@ -14,7 +14,7 @@ Arguments & Glossary & IsProperty & Pass & Title -> Bidding
       & Title = Cored(Title = Title(Entranced))
     )
     & Expr = Leader(Arguments)
-    & Title = Cored(Title)
+    & Title = Cored(Title = Title(Entranced))
   )
     when Heralding(Glossary & Passage(Pass)) != 0
   Entranced = Head(
