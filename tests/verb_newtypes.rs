@@ -84,6 +84,7 @@ const PINNED: &[&str] = &[
     // gives each hole an `-> Encoded` step (an HTML literal `-> Escaped`), a repetition input spreads into its copies, and an `Append` wraps its element in a one-element list. It compiles itself, so it spells commands the message way only once it
     // can compile them.
     "canonc/src/catalog.can: Gathered & Key & Roster -> Filed",
+    "canonc/src/code.can: Code & Suffix -> Grown",
     "canonc/src/catalog.can: Gathered & Rank & Roster & Variants -> Enrolled",
     "canonc/src/lowered.can: Code & Named & Scope -> Stored",
     "canonc/src/lowered.can: Labels & Types -> Strangers",
