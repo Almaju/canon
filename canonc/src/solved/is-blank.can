@@ -1,0 +1,6 @@
+Title from kinds
+
+IsBlank = Bool
+
+Notion -> IsBlank
+  IsBlank = (Stripe(Notion) = Invoking & Title(Notion) = "List" & Length(Notions(Notion)) = 0)

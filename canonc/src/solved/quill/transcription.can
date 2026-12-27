@@ -1,0 +1,259 @@
+Affirmation & Base & Bay & Bays & Chosen & Conjoined & Embodied & Finding & Intake & Invoked & IsUpheld & Lead & Measuring & Model & Name & Negation & Notion & Notions & Precept & Precepts & Rank & Ranks & Rebuff & Rulebook & Task from solved
+Arguments & Expr & Hole & Item & Items & Number & Operand & Piece & Stem & Steps & Template & Type & Types from canonc
+Cipher & Ingress & Muster from solved.sketch
+Ration & Stanzas & Straits from solved.quill
+Title from kinds
+Worded from core
+
+Bay & Stanzas & Strait -> Doublets
+  Doublets = List() when At(Stanzas & Bay) = Nothing
+  Doublets = Rivals(Stanza & Stanzas = Taken(Stanzas & Bay - 1) & Strait)
+    when At(Stanzas & Bay) = Stanza
+
+Cadenza = Expr
+Coda = Expr
+Curtailed = Straits
+Dearth = Text
+Doublets = Stanzas
+Epilogue = Items
+Epode = Items
+IsScribal = Bool
+IsTouching = Bool
+IsTwinned = Bool
+
+IsTwinned & Straits & Task -> Dearth
+  Dearth = "" when IsTwinned = False & First(Straits) = Nothing
+  Dearth = "no text is read as a negative {Ingress(Task)}"
+    when IsTwinned = False & First(Straits) = Strait & Pit(Strait) = 0 - 9223372036854775807 - 1
+  Dearth = "no text is read as {Pit(Strait)}"
+    when IsTwinned = False & First(Straits) = Strait & Pit(Strait) != 0 - 9223372036854775807 - 1
+  Dearth = "two texts of one length are read alike" when IsTwinned = True
+
+Overlaid = Vista
+
+Pact & Rulebook & Task -> Transcribing | Rebuff
+  Rebuff = "{Label(Task)}: no law says what {Ration(Task)} does"
+    when Text(Ration(Task)) != "" & Length(Sentries) = 0
+  Sentries = Sentries(Precepts(Rulebook) & Task)
+  Strait = Strait(Precepts(Rulebook) & Title = Ingress(Task))
+  Transcribing = Finding(
+    Items = Epode(Rulebook & Scribe = Task(Pact) & Strait & Task)
+    & Ranks = (List(Rank(Pact)) then Taken(Sentries & 1) then Ranks(Strait))
+  )
+    when Text(Ration(Task)) = "" | Length(Sentries) != 0
+
+Panorama = Vista
+
+Precepts & Task -> Sentries
+  Sentries = List(
+    Filtered(
+      Precepts
+      & Test = (Precept -> Bool
+          = (IsUpheld(Notion = Worth(Precept)) = True
+               & Same(
+                   Model = Invoked(
+                     Notions = (Wingspan(Task) then Name(Title = Ration(Task)))
+                     & Title = "Ge"
+                   )
+                   & Notion = Claim(Precept)
+                 ) = True)
+        )
+    )
+    & (Precept -> Rank = Rank(Precept))
+  )
+
+Ramparts = Arguments
+Reaped = Straits
+Rivals = Stanzas
+
+Rulebook & Scribe & Strait & Task -> Epode | Rebuff
+  Calligraphy = Calligraphy(Cipher(Label(Task) & Rulebook & Task = Scribe) & Ration(Task) & Shrinkage = 0 & Task)
+    when IsSerial(Rulebook & Task = Scribe) = True
+  Epode
+    = Items(Calligraphy)
+        then Embodied(
+               Expr = Expr(
+                 Operand(
+                   Template = List(
+                     Piece(
+                       Hole = Spellout(
+                         Arguments(Calligraphy)
+                         & Expr = Subzero(IsSubzero = False & Task)
+                         & Task
+                       )
+                     )
+                   )
+                 )
+                 & Steps = List()
+               )
+               & Task
+             )
+    when IsSerial(Rulebook & Task = Scribe) = True & Pit(Strait) >= 0
+  Epode = Epilogue(Strait & Task & Volumen) when IsSerial(Rulebook & Task = Scribe) = False
+  Rebuff = "{Label(Task)}: no text is read as a negative {Ingress(Task)}"
+    when IsSerial(Rulebook & Task = Scribe) = True & Pit(Strait) < 0
+  Volumen = Bookbinding(
+    Muster = Muster(Precepts(Rulebook) & Task = Scribe)
+    & Ration(Task)
+    & Rulebook
+    & Serial = 1
+    & Task
+    & Volumen(Items = List() & Stanzas = List())
+  )
+    when IsSerial(Rulebook & Task = Scribe) = False
+
+Rulebook & Task -> IsScribal
+  IsScribal
+    = ((Length(Intake(Task)) = 1 | Length(Intake(Task)) = 2)
+         & Length(
+             Filtered(Intake(Task) & Test = (Type -> Bool = Text(Base(Rulebook & Type)) != "Int"))
+           ) = 0
+         & Named(Type(Arrow(Task))) = Text(Title(Task))
+         & Text(Base(Rulebook & Type(Arrow(Task)))) = "String")
+
+Rulebook & Task -> Transcription | Rebuff
+  Transcription = Finding(Items = List() & Ranks = List())
+    when IsScribal(Rulebook & Task) = False | Pact(Rulebook & Task) = Nothing
+  Transcription = Transcribing(Pact & Rulebook & Task)
+    when IsScribal(Rulebook & Task) = True & Pact(Rulebook & Task) = Pact
+
+Sentries = Ranks
+
+Stanza & Stanzas & Strait -> Rivals
+  Apogee = Minimum(Zenith(Strait) & Zenith(Strait(Stanza)))
+  Perigee = Maximum(Pit(Strait) & Pit(Strait(Stanza)))
+  Rivals = Filtered(
+    Stanzas
+    & Test = (Stanza -> Bool
+        = (Girth(Stanza) = Waistline
+             & Maximum(Pit(Strait(Stanza)) & Perigee) <= Minimum(Zenith(Strait(Stanza)) & Apogee)
+             & (Maximum(Pit(Strait(Stanza)) & Perigee) != 0
+                  | Minimum(Zenith(Strait(Stanza)) & Apogee) != 0))
+      )
+  )
+  Waistline = Girth(Stanza)
+
+Stanza & Strait -> Curtailed
+  Curtailed = List(
+    Strait(
+      Pit(Strait)
+      & Ranks = List()
+      & Zenith = Minimum(Zenith(Strait) & Pit(Strait(Stanza)) - 1)
+    )
+  )
+    when Pit(Strait) < Pit(Strait(Stanza))
+  Curtailed = List() when Pit(Strait) >= Pit(Strait(Stanza))
+
+Stanza & Strait -> IsTouching
+  IsTouching = (Pit(Strait) <= Zenith(Strait(Stanza)) & Pit(Strait(Stanza)) <= Zenith(Strait))
+
+Stanza & Strait -> Uplifted
+  Uplifted = List(
+    Strait(
+      Pit = Maximum(Pit(Strait) & Zenith(Strait(Stanza)) + 1)
+      & Ranks = List()
+      & Zenith(Strait)
+    )
+  )
+    when Zenith(Strait) > Zenith(Strait(Stanza))
+  Uplifted = List() when Zenith(Strait) <= Zenith(Strait(Stanza))
+
+Stanza & Straits & Title -> Ramparts
+  Ramparts
+    = List(
+          Filtered(Taken(Straits & 1) & Test = (Strait -> Bool = Pit(Strait) < Pit(Strait(Stanza))))
+          & (Strait -> Expr
+              = Measuring(Expr = Worded(Title) & Number = Pit(Strait(Stanza)) & Title = "Ge")
+            )
+        )
+        then List(
+               Filtered(
+                 Skipped(Straits & Length(Straits) - 1)
+                 & Test = (Strait -> Bool = Zenith(Strait) > Zenith(Strait(Stanza)))
+               )
+               & (Strait -> Expr
+                   = Measuring(
+                       Expr = Worded(Title)
+                       & Number = Zenith(Strait(Stanza))
+                       & Title = "Le"
+                     )
+                 )
+             )
+
+Stanza & Straits -> Reaped
+  Reaped = Folded(
+    Straits
+    & Reaped = List(Strait)()
+    & (Reaped & Strait -> Reaped
+        = Reaped then Curtailed(Stanza & Strait) then Uplifted(Stanza & Strait)
+      )
+  )
+
+Stanza & Title & Vista -> Panorama
+  Panorama = Vista
+    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait) = True)))
+      = 0
+  Panorama = Vista(
+    Straits = Reaped(Stanza & Straits(Vista))
+    & Wardens = (Wardens(Vista)
+         then Warden(Arguments = Ramparts(Stanza & Straits(Vista) & Title) & Expr(Stanza)))
+  )
+    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait) = True)))
+      != 0
+
+Stanzas & Strait -> IsTwinned
+  IsTwinned = (Length(
+     Filtered(
+       Bays(Bay = Length(Stanzas))
+       & Test = (Bay -> Bool = Length(Doublets(Bay & Stanzas & Strait)) != 0)
+     )
+   ) != 0)
+
+Stanzas & Title & Vista -> Overlaid
+  Overlaid = Overlaid(Stanzas = Skipped(Stanzas & 1) & Title & Vista = Panorama(Stanza & Title & Vista))
+    when First(Stanzas) = Stanza
+  Overlaid = Vista when First(Stanzas) = Nothing
+
+Strait & Task & Volumen -> Epilogue | Rebuff
+  Epilogue = Items(Volumen) then Embodied(Expr = Cadenza(Wardens(Vista)) & Task) when Snag = ""
+  Rebuff = "{Label(Task)}: {Snag}" when Snag != ""
+  Snag = Dearth(IsTwinned(Stanzas(Volumen) & Strait) & Straits(Vista) & Task)
+  Vista = Overlaid(
+    Stanzas(Volumen)
+    & Title = Ingress(Task)
+    & Vista = Vista(Straits = List(Strait) & Wardens = List())
+  )
+
+Task -> Ration
+  Ration = "" when Length(Intake(Task)) != 2
+  Ration = Title(Stem(Named(Type = Lead(Types = Skipped(Intake(Task) & 1)))))
+    when Length(Intake(Task)) = 2
+
+Task -> Wingspan
+  Wingspan = Invoked(Notions = List(Epigraph(Task)) & Title = "Length")
+
+Transcribing = Finding
+Transcription = Finding
+Uplifted = Straits
+Vista = Straits & Wardens
+Warden = Arguments & Expr
+Wardens = List(Warden)
+
+Wardens -> Cadenza
+  Cadenza = Folded(
+    Reversed(Taken(Wardens & Length(Wardens) - 1))
+    & Cadenza = Coda(Wardens)
+    & (Cadenza & Warden -> Cadenza
+        = Chosen(
+            Affirmation = Expr(Warden)
+            & Expr = Conjoined(Arguments(Warden))
+            & Negation = Cadenza
+          )
+      )
+  )
+
+Wardens -> Coda
+  Coda = Expr(Warden) when At(Wardens & Length(Wardens)) = Warden
+  Coda = Worded(Title = "") when At(Wardens & Length(Wardens)) = Nothing
+
+Wingspan = Notion

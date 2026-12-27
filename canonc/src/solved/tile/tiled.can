@@ -1,0 +1,61 @@
+Bolstered & Progress & Ranks & Rebuff & Rulebook & Task & Tasks from solved
+Items from canonc
+Mosaics from solved.tile
+
+Cemented = Progress
+
+Mosaics & Progress & Rulebook & Tasks -> Untiling | Rebuff
+  Untiling = Progress when First(Tasks) = Nothing
+  Untiling = Untiling(
+    Mosaics
+    & Progress = Bolstered(Finding = Unpaved(Mosaics & Rulebook & Task) & Progress & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+Mosaics & Progress -> Cemented
+  Cemented = Progress(
+    Items = (Items(Progress)
+       then Folded(
+              Mosaics
+              & Items = List(Item)()
+              & (Items & Mosaic -> Items = Items then Pavement(Mosaic))
+            ))
+    & Ranks = (Ranks(Progress)
+         then Folded(
+                Mosaics
+                & Ranks = List(Rank)()
+                & (Mosaic & Ranks -> Ranks = Ranks then Ranks(Mosaic))
+              ))
+    & Tasks = List()
+  )
+
+Progress & Rulebook -> Tiled | Rebuff
+  Quarrying = Quarrying(Rulebook & Tasks(Rulebook))
+  Tiled = Untiling(
+    Mosaics = Quarrying
+    & Progress = Cemented(Mosaics = Quarrying & Progress)
+    & Rulebook
+    & Tasks = Filtered(
+        Tasks(Progress)
+        & Test = (Task -> Bool
+            = (Length(
+                 Filtered(
+                   Quarrying
+                   & Test = (Mosaic -> Bool = Text(Label(Task(Mosaic))) = Text(Label(Task)))
+                 )
+               ) = 0)
+          )
+      )
+  )
+
+Quarrying = Mosaics
+
+Rulebook & Tasks -> Quarrying | Rebuff
+  Quarrying = List() when First(Tasks) = Nothing
+  Quarrying = Mosaics(Rulebook & Task) then Quarrying(Rulebook & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task
+
+Tiled = Progress
+Untiling = Progress

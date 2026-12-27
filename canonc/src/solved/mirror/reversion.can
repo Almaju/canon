@@ -1,0 +1,150 @@
+Arm & Arms & Body & Expr & Factors & Item & Items & Pattern & Patterns & Pieces & Quoted & Returned & Template & Typedef & Types & Variants from canonc
+Branched & Embodied & Invoked & IsLone & Limbed & Model & Notion & Notions & Precept & Precepts & Rebuff & Rulebook & Simply & Task & Turned & Wrought from solved
+IsManifold from solved.mirror
+Sketch from solved.sketch
+Title from kinds
+Worded from core
+
+Blazon & Partage & Task -> Warranted | Rebuff
+  Rebuff = "{Label(Task)}: nothing reads a {Title(Blazonry)} back"
+    when Length(Blazonries(Blazon)) = Partage & First(Uncouth) = Blazonry
+  Rebuff = "{Label(Task)}: the text does not say every part of {Title(Task)}"
+    when Length(Blazonries(Blazon)) != Partage
+  Uncouth = Filtered(
+    Blazonries(Blazon)
+    & Test = (Blazonry -> Bool = Text(Base(Blazonry)) != "Int" & Text(Base(Blazonry)) != "String")
+  )
+  Warranted = Blazon when Length(Blazonries(Blazon)) = Partage & First(Uncouth) = Nothing
+
+Hallowed = Title
+Handwriting = Notion
+IsEmblematic = Bool
+IsRoundtrip = Bool
+
+Map(Text & Text) & Task & Versos -> Tomes | Rebuff
+  Rebuff = "{Label(Task)}: {Text(Verso)} is not written as a fixed text"
+    when First(Versos) = Verso & Operand(Expr(Verso)) = (Operand without Quoted)
+  Rebuff = "{Label(Task)}: {Value} and {Text(Verso)} are both written {Encoded(Quoted)}, which one to read is not said"
+    when First(Versos) = Verso & Operand(Expr(Verso)) = Quoted & Value(Key = Quoted & Map) = Value
+  Tomes = Map when First(Versos) = Nothing
+  Tomes = Tomes(
+    Map = Inserted(Key = Quoted & Map & Value = Text(Verso))
+    & Task
+    & Versos = Skipped(Versos & 1)
+  )
+    when First(Versos) = Verso & Operand(Expr(Verso)) = Quoted & Value(Key = Quoted & Map) = Nothing
+
+Misfit = Text
+Obstacle = Text
+Parrot = Item
+Partage = Int
+
+Precept & Task -> IsRoundtrip
+  IsRoundtrip
+    = (Same(
+           Model = Claim(Precept)
+           & Notion = Invoked(Notions = List(Handwriting(Task)) & Title(Task))
+         ) = True
+         & Same(
+             Model = Worth(Precept)
+             & Notion = Invoked(Notions = List(Ownself(Task)) & Title = "Some")
+           ) = True)
+
+Precepts & Rulebook & Task & Versos -> Misfit
+  Misfit = "cannot use {Sigil(Precept)}"
+    when Length(Precepts) = 1 & First(Precepts) = Precept & IsRoundtrip(Precept & Task) = False
+  Misfit = "one law has to say how it is written"
+    when Length(Precepts) != 1 | First(Precepts) = Nothing
+  Misfit = Obstacle(Rulebook & Task & Versos)
+    when Length(Precepts) = 1 & First(Precepts) = Precept & IsRoundtrip(Precept & Task) = True
+
+Precepts & Rulebook & Task -> Reversion | Rebuff
+  Blazon = Emblazonry(
+    Blazon = Blazon(Blazonries = List() & Sketch = List())
+    & IsManifold = IsManifold(Rulebook & Title(Task))
+    & Pieces = Versicle(Versos)
+    & Rulebook
+    & Task
+  )
+    when Misfit = "" & IsEmblematic(Versos) = False
+  IsManifold = IsManifold(Rulebook & Title(Task))
+  Misfit = Misfit(Precepts & Rulebook & Task & Versos)
+  Partage = Partage(Rulebook & Title(Task))
+  Rebuff = "{Label(Task)}: {Misfit}" when Misfit != ""
+  Reversion = List(Parrot(Task & Tomes = Tomes(Map(Text & Text)() & Task & Versos)))
+    when Misfit = "" & IsEmblematic(Versos) = True
+  Reversion = Transposition(Blazon = Warranted(Blazon & Partage & Task) & IsManifold & Task)
+    when Misfit = "" & IsEmblematic(Versos) = False
+  Versos = Versos(Precepts(Rulebook) & Rulebook & Task & Title = "String")
+
+Reversion = Items
+Riposte = Arm
+
+Rulebook & Task & Versos -> Obstacle
+  Obstacle = ""
+    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) != Nothing
+      & (IsEmblematic(Versos) = True | Length(Versicle(Versos)) != 0)
+  Obstacle = "no text with holes says how {Title(Task)} is written"
+    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) != Nothing
+      & IsEmblematic(Versos) = False
+      & Length(Versicle(Versos)) = 0
+  Obstacle = "unknown {Title(Task)}"
+    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Nothing
+
+Rulebook & Title -> IsManifold
+  IsManifold = (Partage(Rulebook & Title) != 1)
+
+Rulebook & Title -> Partage
+  Partage = 1
+    when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing
+      | (Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+           & (Item = (Item without Typedef)
+                | (Item = Typedef & Shape(Typedef) = Variants)
+                | (Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = True)))
+  Partage = Length(Factors)
+    when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+      & IsLone(Types = Factors) = False
+
+Task & Tomes -> Parrot
+  Parrot = Embodied(
+    Expr = Branched(
+      Arms = (List(Keys(Map = Tomes) & (Text -> Arm = Riposte(Text & Tomes)))
+         then Limbed(Expr = Wrought(Title = "None") & Type = Simply(Title = "String")))
+      & Expr = Worded(Title = "String")
+    )
+    & Task
+  )
+
+Task -> Handwriting
+  Handwriting = Invoked(Notions = List(Ownself(Task)) & Title = "String")
+
+Text & Tomes -> Riposte
+  Hallowed = "" when Value(Key = Text & Map = Tomes) = Nothing
+  Hallowed = Value when Value(Key = Text & Map = Tomes) = Value
+  Riposte = Arm(
+    Body = List(Turned(Expr = Wrought(Title = Hallowed) & Title = "Some"))
+    & Patterns = List(Pattern(Quoted = Text))
+    & Returned = Nothing
+  )
+
+Tomes = Map(Text & Text)
+Uncouth = Blazonries
+Versicle = Pieces
+
+Versos -> IsEmblematic
+  IsEmblematic
+    = (Length(Versos) != 0
+         & Length(Filtered(Versos & Test = (Verso -> Bool = Text(Verso) = ""))) = 0)
+
+Versos -> Versicle
+  Versicle = List()
+    when Length(Versos) = 1
+      & First(Versos) = Verso
+      & (Text(Verso) != "" | Operand(Expr(Verso)) = (Operand without Template))
+  Versicle = List() when Length(Versos) != 1 | First(Versos) = Nothing
+  Versicle = Template
+    when Length(Versos) = 1 & First(Versos) = Verso & Text(Verso) = "" & Operand(Expr(Verso)) = Template
+
+Warranted = Blazon

@@ -1,0 +1,60 @@
+Appeals & Invocation & Locution & Morsel from solved.grammar
+Braided & Cavity & Cue & Preset & Sketch & Sketches & Wardrobe from solved.sketch
+Rebuff from solved
+Title from kinds
+
+Cavity & Pedigree & Title & Wardrobe -> Scion | Rebuff
+  Rebuff = "{Title}: {Title(Cavity)} is a part of itself"
+    when Text(Title(Cavity)) != Text(Title)
+      & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) != Nothing
+      & Contains(Contained = Text(Title(Cavity)) & Pedigree) = True
+  Scion = Cue(Cavity)
+    when Text(Title(Cavity)) = Text(Title)
+      | Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) = Nothing
+  Scion = Cue(Preset = Nestled(Pedigree & Title(Cavity) & Wardrobe))
+    when Text(Title(Cavity)) != Text(Title)
+      & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) != Nothing
+      & Contains(Contained = Text(Title(Cavity)) & Pedigree) = False
+
+Engrafted = Sketch
+Grafts = Sketches
+
+Locution & Title -> Undisturbed | Rebuff
+  Rebuff = "{Title}: a text of it has another inside"
+    when Length(Filtered(Appeals(Locution) & Test = (Morsel -> Bool = Morsel = Invocation))) != 0
+  Undisturbed = Locution
+    when Length(Filtered(Appeals(Locution) & Test = (Morsel -> Bool = Morsel = Invocation))) = 0
+
+Nestled = Locution
+Pedigree = List(Text)
+
+Pedigree & Sketch & Title & Wardrobe -> Engrafted | Rebuff
+  Engrafted
+    = Scion(Cavity & Pedigree & Title & Wardrobe)
+        then Engrafted(Pedigree & Sketch = Skipped(Sketch & 1) & Title & Wardrobe)
+    when First(Sketch) = Cue & Cue = Cavity
+  Engrafted = Cue then Engrafted(Pedigree & Sketch = Skipped(Sketch & 1) & Title & Wardrobe)
+    when First(Sketch) = Cue & Cue = (Cue without Cavity)
+  Engrafted = List() when First(Sketch) = Nothing
+
+Pedigree & Sketches & Title & Wardrobe -> Grafts | Rebuff
+  Grafts
+    = List(Engrafted(Pedigree & Sketch & Title & Wardrobe))
+        then Grafts(Pedigree & Sketches = Skipped(Sketches & 1) & Title & Wardrobe)
+    when First(Sketches) = Sketch
+  Grafts = List() when First(Sketches) = Nothing
+
+Pedigree & Title & Wardrobe -> Nestled | Rebuff
+  Nestled = List() when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
+  Nestled = Undisturbed(
+    Locution = Braided(
+      Sketches = Grafts(Pedigree = (Pedigree then Text(Title)) & Sketches = Value & Title & Wardrobe)
+      & Title
+      & Wardrobe
+    )
+    & Title
+  )
+    when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Value
+
+Scion = Cue
+Undisturbed = Locution

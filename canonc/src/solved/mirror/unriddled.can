@@ -1,0 +1,9 @@
+Deciphered & Edicts from solved.grammar
+Items from canonc
+Label & Rebuff from solved
+
+Edicts & Label -> Unriddled | Rebuff
+  Rebuff = "{Label}: two values may be written alike ({Rebuff})" when Deciphered(Edicts) = Rebuff
+  Unriddled = Deciphered when Deciphered(Edicts) = Deciphered
+
+Unriddled = Items

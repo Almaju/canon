@@ -1,0 +1,173 @@
+Affirmation & Base & Bridged & Chosen & Cradled & Dubbed & Embodied & Negation & Occupancy & Rebuff & Simply & Task & Titles & Turned & Vacancy & Wrought from solved
+Arguments & Expr & Item & Items & Number & Type & Types from canonc
+Assortment & Compartments & Curio & Direction & Edict & Gripe & Hoarded & Locution & Morsel & Panoply & Reiteration & Temper from solved.grammar
+Blazonries & Blazonry & IsManifold from solved.mirror
+Counted & Parted & Piped & Plain & Worded from core
+Decrypting & Footpace & Fumble & Funneled & Paraded & Phrasebook & Unclad from solved.sketch
+Title from kinds
+
+Base -> Blurb
+  Blurb = Decimalform(IsNegatable = True) when Base = "Int"
+  Blurb = List(Morsel(Reiteration = List(Morsel(Assortment = Panoply())))) when Base != "Int"
+
+Blazon & IsManifold & Task -> Transposition | Rebuff
+  Edicts
+    = List(
+          Blazonries(Blazon)
+          & (Blazonry -> Edict
+              = Edict(
+                  Direction = Frontward
+                  & Locution = Blurb(Base(Blazonry))
+                  & Temper = Terse
+                  & Title = "{Title(Task)}{Title(Blazonry)}Read"
+                )
+            )
+        )
+        then Edict(
+               Direction = Curio(
+                 Compartments = Filtered(
+                   List(
+                     Blazonries(Blazon)
+                     & (Blazonry -> Title = "{Title(Task)}{Title(Blazonry)}Text")
+                   )
+                   & Test = (Title -> Bool = IsManifold = True)
+                 )
+                 & Gripe = "{Title(Task)}Refused"
+                 & Hoarded = "{Title(Task)}Texts"
+               )
+               & Locution = Phrasebook(Sketch(Blazon) & Wardrobe = Unclad())
+               & Temper = Terse
+               & Title = "{Title(Task)}Read"
+             )
+  Transposition
+    = List(
+          Blazonries(Blazon)
+          & (Blazonry -> Item
+              = Dubbed(
+                  Title = "{Title(Task)}{Title(Blazonry)}Text"
+                  & Type = Simply(Title = "String")
+                )
+            )
+        )
+        then Dubbed(
+               Title = "{Title(Task)}Texts"
+               & Types = List(
+                   Blazonries(Blazon)
+                   & (Blazonry -> Type = Simply(Title = "{Title(Task)}{Title(Blazonry)}Text"))
+                 )
+             )
+        then Unriddled(Edicts & Label(Task))
+        then Folded(
+               Blazonries(Blazon)
+               & Items = List(Item)()
+               & (Blazonry & Items -> Items = Items then Countable(Blazonry & Task))
+             )
+        then Restoration(Blazonries(Blazon) & IsManifold & Task)
+
+Blazonries & IsManifold & Task -> Restoration
+  Checkup = Simply(Title = "{Title(Task)}Checked")
+  Recouped = Cradled(
+    Expr = Turned(Expr = Worded(Title = "{Title(Task)}Read") & Title = "First")
+    & Occupancy = Piped(
+        Arguments = List(Worded(Title = "String"))
+        & Expr = Funneled(
+            Arguments = List(Blazonries & (Blazonry -> Expr = Reissued(Blazonry & IsManifold & Task)))
+            & Title = "{Title(Task)}Built"
+          )
+        & Title = "{Title(Task)}Checked"
+      )
+    & Type = Simply(Title = "{Title(Task)}Texts")
+    & Vacancy = Wrought(Title = "None")
+  )
+  Restoration
+    = Dubbed(Title = "{Title(Task)}Built" & Type = Simply(Title(Task)))
+        then Dubbed(Title = "{Title(Task)}Checked" & Type = Simply(Title(Task)))
+        then Bridged(
+               Expr = Selfsame(Blazonries & IsManifold & Task)
+               & Type = Simply(Title = "{Title(Task)}Built")
+               & Types = List(Blazonries & (Blazonry -> Type = Simply(Title(Blazonry))))
+             )
+        then Bridged(
+               Expr = Chosen(
+                 Affirmation = Paraded(
+                   Expr = Worded(Title = "{Title(Task)}Built")
+                   & Titles = (List("{Title(Task)}Checked") then "Some")
+                 )
+                 & Expr = Piped(
+                     Arguments = List(Worded(Title = "String"))
+                     & Expr = Turned(Expr = Replica(IsManifold & Task) & Title = "String")
+                     & Title = "Eq"
+                   )
+                 & Negation = Wrought(Title = "None")
+               )
+               & Type = Plain(Title = "Option" & Types = List(Checkup))
+               & Types = (Simply(Title = "{Title(Task)}Built") then Simply(Title = "String"))
+             )
+        then Embodied(
+               Expr = Decrypting(
+                 Expr = Turned(Expr = Worded(Title = "String") & Title = "{Title(Task)}Read")
+                 & Footpace = Recouped
+                 & Fumble = Wrought(Title = "None")
+                 & Gripe = "{Title(Task)}Refused"
+                 & Hoarded = "{Title(Task)}Read"
+               )
+               & Task
+             )
+
+Blazonries & IsManifold & Task -> Selfsame
+  Selfsame = Funneled(
+    Arguments = List(Blazonries & (Blazonry -> Expr = Worded(Title(Blazonry))))
+    & Title(Task)
+  )
+    when IsManifold = True
+  Selfsame = Worded(Title(Task)) when IsManifold = False
+
+Blazonry & IsManifold & Task -> Reissued
+  Reissued = Paraded(
+    Expr = Snippet
+    & Titles = (List("{Title(Task)}{Title(Blazonry)}Value") then Title(Blazonry))
+  )
+    when Text(Base(Blazonry)) = "Int"
+  Reissued = Paraded(Expr = Snippet & Titles = (List("String") then Title(Blazonry)))
+    when Text(Base(Blazonry)) != "Int"
+  Snippet = Parted(Expr = Worded(Title = "{Title(Task)}Texts") & Title = "{Title(Task)}{Title(Blazonry)}Text")
+    when IsManifold = True
+  Snippet = Turned(Expr = Worded(Title = "{Title(Task)}Texts") & Title = "{Title(Task)}{Title(Blazonry)}Text")
+    when IsManifold = False
+
+Blazonry & Task -> Countable
+  Countable
+    = Dubbed(Title = "{Title(Task)}{Title(Blazonry)}Value" & Type = Simply(Title = "Int"))
+        then Bridged(
+               Expr = Decrypting(
+                 Expr = Paraded(
+                   Expr = Worded(Title = "{Title(Task)}{Title(Blazonry)}Text")
+                   & Titles = (List("String") then "Int")
+                 )
+                 & Footpace = Worded(Title = "Int")
+                 & Fumble = Counted(Number = 0)
+                 & Gripe = "MalformedInt"
+                 & Hoarded = "Int"
+               )
+               & Type = Simply(Title = "{Title(Task)}{Title(Blazonry)}Value")
+               & Types = List(Simply(Title = "{Title(Task)}{Title(Blazonry)}Text"))
+             )
+    when Text(Base(Blazonry)) = "Int"
+  Countable = List() when Text(Base(Blazonry)) != "Int"
+
+Blurb = Locution
+Checkup = Type
+Countable = Items
+
+IsManifold & Task -> Replica
+  Replica = Turned(Expr = Worded(Title = "{Title(Task)}Built") & Title(Task))
+    when IsManifold = False
+  Replica = Worded(Title = "{Title(Task)}Built") when IsManifold = True
+
+Recouped = Expr
+Reissued = Expr
+Replica = Expr
+Restoration = Items
+Selfsame = Expr
+Snippet = Expr
+Transposition = Items

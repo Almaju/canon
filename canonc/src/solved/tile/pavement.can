@@ -1,0 +1,166 @@
+Arguments & Arm & Arms & Body & Expr & Hole & Item & Items & Number & Operand & Pattern & Patterns & Piece & Returned & Steps & Template & Type & Types from canonc
+Backfilled & Cavities & Cavity & Funneled & Orifice & Paraded & Sobriquet from solved.sketch
+Bay & Bays & Branched & Bridged & Dubbed & Embodied & Limbed & Measuring & Original & Put & Replacement & Simply & Titles & Turned & Vacancy from solved
+Counted & Piped & Worded from core
+Slab & Spanning from solved.tile
+Title from kinds
+
+Barony & Slab & Title -> Gritted
+  Gritted = Expr(
+    Operand(
+      Template = List(
+        Piece(
+          Hole = Funneled(
+            Arguments = List(
+              Bays(Bay = Length(Sketch(Slab)))
+              & (Bay -> Expr
+                  = Paraded(
+                      Expr = Piped(
+                        Arguments = List(
+                          Measuring(
+                            Expr = Worded(Title = "{Barony}At")
+                            & Number = Bay - 1
+                            & Title = "Sum"
+                          )
+                        )
+                        & Expr = Worded(Title = "String")
+                        & Title = "ByteAt"
+                      )
+                      & Titles = (List("{Barony}Byte") then "{Title}{Bay}")
+                    )
+                )
+            )
+            & Title
+          )
+        )
+      )
+    )
+    & Steps = List()
+  )
+
+Bay & Mosaic -> Rearguard
+  Rearguard = Gritted(Barony = Title(Task(Mosaic)) & Slab & Title = "{Title(Task(Mosaic))}End{Bay - 1}")
+    when At(Coping(Mosaic) & Bay) = Slab
+  Rearguard = Worded(Title = "") when At(Coping(Mosaic) & Bay) = Nothing
+
+Byline = Expr
+Cobblestone = Items
+Edgewise = Expr
+Gritted = Expr
+
+Mosaic -> Byline
+  Byline = Piped(
+    Arguments = List(
+      Piped(
+        Arguments = List(Worded(Title = "String"))
+        & Expr = Turned(
+            Expr = Measuring(
+              Expr = Measuring(Expr = Tileage & Number = Length(Sketch(Slab(Mosaic))) & Title = "Product")
+              & Number = 1
+              & Title = "Sum"
+            )
+            & Title = "{Title(Task(Mosaic))}At"
+          )
+        & Title = "{Title(Task(Mosaic))}End"
+      )
+    )
+    & Expr = Spanning(Expr = Tileage & Title(Task(Mosaic)))
+    & Title = "Joined"
+  )
+  Tileage = Measuring(
+    Expr = Turned(Expr = Worded(Title = "String") & Title = "Length")
+    & Number = Length(Sketch(Slab(Mosaic)))
+    & Title = "Quotient"
+  )
+
+Mosaic -> Edgewise
+  Edgewise = Branched(
+    Arms = (List(
+         Bays(Bay = Length(Coping(Mosaic)) - 1)
+         & (Bay -> Arm
+             = Arm(
+                 Body = List(Rearguard(Bay & Mosaic))
+                 & Patterns = List(Pattern(Number = Bay - 1))
+                 & Returned = Nothing
+               )
+           )
+       )
+       then Limbed(Expr = Rearguard & Type = Simply(Title = "Int")))
+    & Expr = Measuring(
+        Expr = Turned(Expr = Worded(Title = "String") & Title = "Length")
+        & Number = Length(Sketch(Slab(Mosaic)))
+        & Title = "Remainder"
+      )
+  )
+    when Length(Coping(Mosaic)) != 1
+  Edgewise = Rearguard when Length(Coping(Mosaic)) = 1
+  Rearguard = Rearguard(Bay = Length(Coping(Mosaic)) & Mosaic)
+
+Mosaic -> Pavement
+  Pavement
+    = Cobblestone(Slab(Mosaic) & Title = "{Title(Task(Mosaic))}Block")
+        then Folded(
+               Bays(Bay = Length(Coping(Mosaic)))
+               & Items = List(Item)()
+               & (Bay & Items -> Items
+                   Items
+                     = Items then Cobblestone(Slab & Title = "{Title(Task(Mosaic))}End{Bay - 1}")
+                     when At(Coping(Mosaic) & Bay) = Slab
+                   Items = Items when At(Coping(Mosaic) & Bay) = Nothing
+                 )
+             )
+        then Dubbed(Title = "{Title(Task(Mosaic))}Byte" & Type = Simply(Title = "Int"))
+        then Backfilled(
+               Sobriquet = "{Title(Task(Mosaic))}Byte"
+               & Title = "Byte"
+               & Vacancy = Counted(Number = 0)
+             )
+        then Dubbed(Title = "{Title(Task(Mosaic))}End" & Type = Simply(Title = "String"))
+        then Bridged(
+               Expr = Edgewise(Mosaic)
+               & Type = Simply(Title = "{Title(Task(Mosaic))}End")
+               & Types = (Simply(Title = "{Title(Task(Mosaic))}At") then Simply(Title = "String"))
+             )
+        then Bisected(
+               Expr = Gritted(
+                 Barony = Title(Task(Mosaic))
+                 & Slab(Mosaic)
+                 & Title = "{Title(Task(Mosaic))}Block"
+               )
+               & Number = Length(Sketch(Slab(Mosaic)))
+               & Title(Task(Mosaic))
+             )
+        then Embodied(Expr = Byline(Mosaic) & Task(Mosaic))
+
+Pavement = Items
+Rearguard = Expr
+
+Slab & Title -> Cobblestone
+  Cobblestone
+    = List(
+          Bays(Bay = Length(Sketch(Slab)))
+          & (Bay -> Item = Dubbed(Title = "{Title}{Bay}" & Type = Simply(Title = "Byte")))
+        )
+        then Dubbed(Title & Type = Simply(Title = "String"))
+        then Bridged(
+               Expr = Folded(
+                 Bays(Bay = Length(Sketch(Slab)))
+                 & Expr(Slab)
+                 & (Bay & Expr -> Expr
+                     Expr = Expr when At(Cavities(Sketch(Slab)) & Bay) = Nothing
+                     Expr = Put(
+                       Expr
+                       & Original = Orifice(Cavity)
+                       & Replacement = Worded(Title = "{Title}{Bay}")
+                     )
+                       when At(Cavities(Sketch(Slab)) & Bay) = Cavity
+                   )
+               )
+               & Type = Simply(Title)
+               & Types = List(
+                   Bays(Bay = Length(Sketch(Slab)))
+                   & (Bay -> Type = Simply(Title = "{Title}{Bay}"))
+                 )
+             )
+
+Tileage = Expr

@@ -1,0 +1,33 @@
+Affirmation & Chosen & Measuring & Negation from solved
+Cessation from solved.sketch
+Expr & Number from canonc
+Title from kinds
+Worded from core
+
+Expr & Nibs -> Serif
+  Serif = Folded(
+    Skipped(Nibs & 1)
+    & Serif = Firstling(Nibs)
+    & (Nib & Serif -> Serif
+        = Chosen(
+            Affirmation = Expr(Nib)
+            & Expr = Measuring(Expr & Number = Cessation(Nib) & Title = "Le")
+            & Negation = Serif
+          )
+      )
+  )
+
+Expr & Number -> Nudged
+  Nudged = Measuring(Expr & Number & Title = "Sum") when Number >= 0
+  Nudged = Measuring(Expr & Number = 0 - Number & Title = "Difference") when Number < 0
+
+Firstling = Expr
+Nib = Cessation & Expr
+Nibs = List(Nib)
+
+Nibs -> Firstling
+  Firstling = Expr(Nib) when First(Nibs) = Nib
+  Firstling = Worded(Title = "") when First(Nibs) = Nothing
+
+Nudged = Expr
+Serif = Expr

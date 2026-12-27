@@ -1,0 +1,32 @@
+Limit & Limits & Precept & Precepts & Ranks from solved
+Title from kinds
+
+Leashes = Limits
+Pit = Int
+
+Precept & Title -> Leashes
+  Leashes = Filtered(
+    Limits(Claim(Precept) & Title & Worth(Precept))
+    & Test = (Limit -> Bool
+        = (IsHeld(Limit) = True
+             & Contains(Contained = Text(Sense(Limit)) & Split(Separator = " " & Text = "Ge Le"))
+                 = True)
+      )
+  )
+
+Precepts & Title -> Strait
+  Strait = Folded(
+    Precepts
+    & Strait = Strait(Pit = 0 - 9223372036854775807 - 1 & Ranks = List() & Zenith = 9223372036854775807)
+    & (Precept & Strait -> Strait
+        Strait = Strait when First(Leashes(Precept & Title)) = Nothing
+        Strait = Strait(Pit = Stake(Limit) & Ranks = (Ranks(Strait) then Rank(Precept)) & Zenith(Strait))
+          when First(Leashes(Precept & Title)) = Limit & Text(Sense(Limit)) != "Le"
+        Strait = Strait(Pit(Strait) & Ranks = (Ranks(Strait) then Rank(Precept)) & Zenith = Stake(Limit))
+          when First(Leashes(Precept & Title)) = Limit & Text(Sense(Limit)) = "Le"
+      )
+  )
+
+Strait = Pit & Ranks & Zenith
+Straits = List(Strait)
+Zenith = Int

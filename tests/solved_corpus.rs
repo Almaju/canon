@@ -15,26 +15,12 @@ use std::process::Command;
 
 /// The files whose laws `canonc` does not read yet.
 const LEFT: &[&str] = &[
-    "packages/canon/src/case.can",
-    "packages/canon/src/escaped-text.can",
-    "packages/canon/src/int.can",
-    "packages/canon/src/json.can",
     "packages/canon/src/map.can",
     "packages/canon/src/set.can",
-    "packages/canon/src/utf8.can",
-    "packages/canon/src/web/html.can",
     "tests/laws/agenda.can",
-    "tests/laws/package/heading.can",
-    "tests/laws/package/octal.can",
-    "tests/laws/package/pairs.can",
-    "tests/laws/package/shade.can",
-    "tests/laws/package/slug.can",
     "tests/laws/package/tags.can",
-    "tests/laws/package/version.can",
     "tests/laws/playlist.can",
     "tests/laws/shelf.can",
-    "tests/laws/wire/answer.can",
-    "tests/laws/words/wire-block.can",
 ];
 
 /// Programs that the files do not say: one for each refusal, and forms that
@@ -830,6 +816,41 @@ fn built(root: &Path) -> PathBuf {
     package.join("build/canonc.wasm")
 }
 
+/// Files with a piece of their laws written otherwise: the file, the piece and
+/// what stands for it.
+const ALTERED: &[(&str, &str, &str)] = &[
+    ("heading.can", "\"west\"", "\"east\""),
+    ("heading.can", "\"west\"", "\"{Text(North)}\""),
+    ("heading.can", "Heading(Text(Heading)) = Heading", "Heading(\"\") = North"),
+    ("octal.can", "Shift >= 0", "Shift <= 9"),
+    ("octal.can", "Shift(Bits = \"\") = 0", "Shift(Bits = \"\") = 1"),
+    ("octal.can", "  Length(Octet(Shift & Size)) >= Size\n", ""),
+    ("pairs.can", "  PairsWritten(\"{Byte}\") = \"{Pair(PairNumber = Byte & PairWidth = 2)}.\"\n", ""),
+    ("pairs.can", "PairsWritten(\"\") = \"\"", "PairsWritten(\"{Byte 1}{Byte 2}\") = \"\""),
+    ("pairs.can", "PairWidth = 4", "PairWidth = 3"),
+    ("pairs.can", "PairWidth = 2)}.", "PairWidth = 4)}"),
+    ("pairs.can", "PairWidth = 2)}.", "PairWidth = 2)}"),
+    ("pairs.can", "* 256", "* 128"),
+    ("pairs.can", "PairNumber = Byte & PairWidth = 2)}.", "PairNumber = 7 & PairWidth = 2)}."),
+    ("pairs.can", "PairsRead | PairsFailure\n  PairsRead(", "PairsRead | Nothing\n  PairsRead("),
+    ("shade.can", "<= 271", "<= 272"),
+    ("shade.can", "  Shade(\"#{Hex}\") =", "  Shade(\"0{Hex 1}{Hex 2}\") = HexWorth(Hex 1) * 16 + HexWorth(Hex 2) + 16\n  Shade(\"#{Hex}\") ="),
+    ("version.can", "{Patch(Version)}", "{Minor(Version)}"),
+    ("version.can", ".{Patch(Version)}", ""),
+    ("version.can", ".{Minor(Version)}", "{Minor(Version)}"),
+    ("version.can", "Patch = Int", "Patch = Text"),
+    ("version.can", "Patch = Int", "Patch = Bool"),
+    ("version.can", "{Patch(Version)}", "{Patch(Version) + 1}"),
+    ("../wire/answer.can", "\"${Length(Blob)}\\r\\n{Blob}\\r\\n\"", "\"${Length(Blob)}{Blob}\""),
+    ("../wire/answer.can", "\"${Length(Blob)}\\r\\n{Blob}\\r\\n\"", "\"${Length(Blob)}\\r\\n{Blob}\""),
+    ("../wire/answer.can", "\"${Length(Blob)}\\r\\n{Blob}\\r\\n\"", "\"${Blob}\\r\\n\""),
+    ("../wire/answer.can", "$-1", "$3"),
+    ("../wire/answer.can", "+{Status}\\r\\n", "+{Status}"),
+    ("../wire/answer.can", "\":{Number}\\r\\n\"", "\"\""),
+    ("../wire/answer.can", "  Unread = Broken\n", ""),
+    ("../wire/answer.can", "To = Int)) = Unfinished\n    when Int < Length", "To = Int)) = Broken\n    when Int < Length"),
+];
+
 fn written(folder: &Path, at: usize, module: &Module) -> PathBuf {
     std::fs::create_dir_all(folder).unwrap();
     let path = folder.join(format!("{at}.txt"));
@@ -847,6 +868,8 @@ fn canonc_finds_the_same_programs() {
     beside.retain(|path| !is_test(path));
     beside.sort();
     let mut files = beside.clone();
+    let laws = root.join("tests/laws/package");
+    beside.push(laws.join("letter.can"));
     for tree in ["laws", "checker/ok", "checker/fail", "runtime", "canon"] {
         can_files(&root.join("tests").join(tree), &mut files);
     }
@@ -855,6 +878,13 @@ fn canonc_finds_the_same_programs() {
     for (at, said) in SAID.iter().enumerate() {
         let path = folder.join(format!("said/{at}.can"));
         std::fs::write(&path, said).unwrap();
+        files.push(path);
+    }
+    for (at, (file, piece, other)) in ALTERED.iter().enumerate() {
+        let said = std::fs::read_to_string(laws.join(file)).unwrap();
+        assert!(said.contains(piece), "{file} does not say {piece}");
+        let path = folder.join(format!("said/altered-{at}.can"));
+        std::fs::write(&path, said.replace(piece, other)).unwrap();
         files.push(path);
     }
     files.sort();

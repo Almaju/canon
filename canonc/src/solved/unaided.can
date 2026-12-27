@@ -1,4 +1,6 @@
-Items & Stem & Type & Types from canonc
+Base & Lead & Leading & Precept from solved
+Items & Named & Stem & Type & Types from canonc
+Reversion from solved.mirror
 Title from kinds
 
 Claim & Task -> IsHollow
@@ -10,10 +12,12 @@ Claim & Task -> IsHollow
               | (Stripe(Notion = Headword) = Verbatim & Pointed(Notion = Headword) = "\"\"")))
 
 Engine = Text
+Fodder = Text
+IsBouncing = Bool
 IsFamiliar = Bool
 IsHollow = Bool
+IsLaden = Bool
 IsMine = Bool
-IsOfList = Bool
 IsPetition = Bool
 
 Notion & Task -> IsPetition
@@ -58,29 +62,62 @@ Precepts & Ranks & Rulebook & Task -> Unaided | Rebuff
 Precepts & Rulebook & Task -> Outworked | Rebuff
   Engine = Engine(Rulebook & Task)
   Outworked = Imaged(Precepts & Task) when Engine = "imaged"
+  Outworked = Refracted(Precepts & Rulebook & Task) when Engine = "refracted"
+  Outworked = Reversion(Precepts & Rulebook & Task) when Engine = "reversed"
   Outworked = Sorting(Precepts & Task) when Engine = "sorted"
   Outworked = Whereabouts(Precepts & Rulebook & Task) when Engine = "located"
   Rebuff = "{Label(Task)}: no solver reads these laws"
-    when Engine != "imaged" & Engine != "located" & Engine != "sorted"
+    when Engine != "imaged"
+      & Engine != "located"
+      & Engine != "refracted"
+      & Engine != "reversed"
+      & Engine != "sorted"
 
 Rulebook & Task -> Engine
-  Base = Base(Rulebook & Type(Arrow(Task)))
   Engine = "imaged"
-    when IsOfList = True & (Length(Intake(Task)) != 1 | IsRanked(Task) = False) & Text(Base) = "List"
-  Engine = "located" when Text(Base) = "Bool" & Length(Intake(Task)) = 2
+    when Fodder(Task) = ("list" | "lists") & Text(Base(Rulebook & Type(Arrow(Task)))) = "List"
+  Engine = "located"
+    when Fodder(Task) = (Text without ("list" | "ranked" | "text"))
+      & Text(Base(Rulebook & Type(Arrow(Task)))) = "Bool"
+      & Length(Intake(Task)) = 2
   Engine = "none"
-    when Text(Base) != "List"
-      & (Text(Base) != "Bool" | Length(Intake(Task)) != 2)
-      & (IsOfList = False | Length(Intake(Task)) != 1 | IsRanked(Task) = False)
-  Engine = "none" when IsOfList = False & Text(Base) = "List"
-  Engine = "sorted" when IsOfList = True & Length(Intake(Task)) = 1 & IsRanked(Task) = True
-  IsOfList = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = Stem(Named(Type)) = "List"))) != 0)
+    when Fodder(Task) = "lists"
+      & Text(Base(Rulebook & Type(Arrow(Task)))) != "List"
+      & (Text(Base(Rulebook & Type(Arrow(Task)))) != "Bool" | Length(Intake(Task)) != 2)
+  Engine = "none"
+    when Fodder(Task) = (Text without ("list" | "lists" | "ranked" | "text"))
+      & (Text(Base(Rulebook & Type(Arrow(Task)))) != "Bool" | Length(Intake(Task)) != 2)
+  Engine = "refracted"
+    when Fodder(Task) = "list" & Text(Base(Rulebook & Type(Arrow(Task)))) != "List"
+  Engine = "refracted" when Fodder(Task) = "text" & IsBouncing(Task) = False
+  Engine = "reversed" when Fodder(Task) = "text" & IsBouncing(Task) = True
+  Engine = "sorted" when Fodder(Task) = "ranked"
 
 Rulebook & Type -> IsFamiliar
   IsFamiliar
     = (Stem(Named(Type)) = ("Bool" | "Float" | "Int" | "List" | "Option" | "String")
          | Contains(Contained = Text(Stem(Named(Type))) & Generics(Rulebook)) = True
          | Value(Key = Text(Stem(Named(Type))) & Map = Lexicon(Rulebook)) != Nothing)
+
+Task -> Fodder
+  Fodder = "list" when IsLaden(Task) = True & Length(Intake(Task)) = 1 & IsRanked(Task) = False
+  Fodder = "lists" when IsLaden(Task) = True & Length(Intake(Task)) != 1
+  Fodder = "other"
+    when IsLaden(Task) = False
+      & (Length(Intake(Task)) != 1 | Named(Type = Lead(Types = Intake(Task))) != "String")
+  Fodder = "ranked" when IsLaden(Task) = True & Length(Intake(Task)) = 1 & IsRanked(Task) = True
+  Fodder = "text"
+    when IsLaden(Task) = False
+      & Length(Intake(Task)) = 1
+      & Named(Type = Lead(Types = Intake(Task))) = "String"
+
+Task -> IsBouncing
+  IsBouncing
+    = (Stem(Named(Type(Arrow(Task)))) = "Option"
+         & Named(Type = Lead(Types(Type(Arrow(Task))))) = Text(Title(Task)))
+
+Task -> IsLaden
+  IsLaden = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = Stem(Named(Type)) = "List"))) != 0)
 
 Unaided = Finding
 Unfamiliar = Types

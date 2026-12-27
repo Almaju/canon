@@ -1,0 +1,126 @@
+Bay & Bays & Bridged & Dubbed & Measuring & Simply & Task & Titles from solved
+Expr & Item & Items & Number & Type & Types from canonc
+Ingress & Lithograph & Ordinate & Paraded & Sketch & Stint from solved.sketch
+Packed & Worded from core
+Title from kinds
+
+Etching = Fillings & Items
+Exempt = Int
+
+Exempt & Expr & Number & Title -> Unless
+  Unless = Expr when Number = Exempt
+  Unless = Measuring(Expr & Number & Title) when Number != Exempt
+
+Expr & Number -> Paced
+  Paced = Expr when Number = 0
+  Paced = Nudged(Expr & Number) when Number != 0
+
+Expr & Stylus & Vastness -> Sieved
+  Sieved = Expr when Steepness(Stylus) * Multitude(Stylus) = Vastness
+  Sieved = Measuring(Expr & Number = Multitude(Stylus) & Title = "Remainder")
+    when Steepness(Stylus) * Multitude(Stylus) != Vastness
+
+Ferrule = Title
+
+Ferrule & Runt & Styli & Task & Vastness -> Etching
+  Etching = Folded(
+    Reversed(Bays(Bay = Length(Styli)))
+    & Etching = Etching(Fillings = Map(Text & Expr)() & Items = List(Item)())
+    & (Bay & Etching -> Etching
+        Etching = Etching when At(Styli & Bay) = Nothing
+        Etching = Etching(
+          Fillings = Inserted(
+            Key = Text(Packed(Expr(Stylus)))
+            & Map = Fillings(Etching)
+            & Value = Paraded(
+                Expr = Winnowed(Vastness & Runt & Stylus & Task)
+                & Titles = (List("{Ferrule}{Bay}Worth") then "{Ferrule}{Bay}")
+              )
+          )
+          & Items = (Items(Etching) then Pictogram(Ferrule = "{Ferrule}{Bay}" & Stylus))
+        )
+          when At(Styli & Bay) = Stylus
+      )
+  )
+
+Ferrule & Stylus -> Pictogram
+  Pictogram
+    = Dubbed(Title = Ferrule & Type = Simply(Title = "String"))
+        then Dubbed(Title = "{Ferrule}Worth" & Type = Simply(Title = "Int"))
+        then Bridged(
+               Expr = Serif(
+                 Expr = Worded(Title = "{Ferrule}Worth")
+                 & Nibs = List(
+                     Reversed(Stints(Stylus))
+                     & (Stint -> Nib
+                         = Nib(
+                             Cessation(Stint)
+                             & Expr = Paraded(
+                                 Expr = Paced(
+                                   Expr = Worded(Title = "{Ferrule}Worth")
+                                   & Number = Drift(Stint)
+                                 )
+                                 & Titles = (List("Byte") then "String")
+                               )
+                           )
+                       )
+                   )
+               )
+               & Type = Simply(Title = Ferrule)
+               & Types = List(Simply(Title = "{Ferrule}Worth"))
+             )
+
+Lacuna = Text
+
+Ordinate & Styli -> Runt
+  Runt = Folded(
+    Styli
+    & Runt = Ordinate
+    & (Runt & Stylus -> Runt = Runt + Steepness(Stylus) * Perigee(Stints(Stylus)))
+  )
+
+Paced = Expr
+Pictogram = Items
+Runt = Int
+
+Runt & Stylus & Task & Vastness -> Winnowed
+  Winnowed = Unless(
+    Expr = Sieved(
+      Vastness
+      & Expr = Unless(
+          Expr = Unless(
+            Expr = Worded(Title = Ingress(Task))
+            & Number = Runt
+            & Exempt = 0
+            & Title = "Difference"
+          )
+          & Number = Steepness(Stylus)
+          & Exempt = 1
+          & Title = "Quotient"
+        )
+      & Stylus
+    )
+    & Number = Perigee(Stints(Stylus))
+    & Exempt = 0
+    & Title = "Sum"
+  )
+
+Sieved = Expr
+
+Sketch & Styli & Vastness -> Lacuna
+  Lacuna = "" when At(Styli & Length(Styli)) = Nothing
+  Lacuna = "a digit counts {Steepness(Stylus)} times in {Lithograph(Sketch)}, and {Vastness} would leave no gap"
+    when At(Styli & Length(Styli)) = Stylus & Steepness(Stylus) != Vastness
+  Lacuna = Lacuna(
+    Sketch
+    & Vastness = Vastness * Multitude(Stylus)
+    & Styli = Taken(Styli & Length(Styli) - 1)
+  )
+    when At(Styli & Length(Styli)) = Stylus & Steepness(Stylus) = Vastness
+
+Styli -> Vastness
+  Vastness = Folded(Styli & Vastness = 1 & (Stylus & Vastness -> Vastness = Vastness * Multitude(Stylus)))
+
+Unless = Expr
+Vastness = Int
+Winnowed = Expr

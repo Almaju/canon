@@ -1,0 +1,20 @@
+Bay & Bundle & Bundles & Clause & Inlet & Options & Precept & Precepts & Rulebook & Simply & Task from solved
+Expr & Types from canonc
+Title from kinds
+Worded from core
+
+Precepts & Rulebook & Task & Title -> Versos
+  Inlets = List(Inlet(Expr = Worded(Title(Task)) & Types = Options(Rulebook & Type = Simply(Title(Task)))))
+  Versos = Folded(
+    Precepts
+    & Versos = List(Verso)()
+    & (Precept & Versos -> Versos
+        Versos
+          = Versos then Verso(Expr(Clause) & Text = Bundle(Bay = 1 & Bundles = Markers(Clause)))
+          when Clause(Equation(Precept) & Inlets & Title) = Clause
+        Versos = Versos when Clause(Equation(Precept) & Inlets & Title) = Nothing
+      )
+  )
+
+Verso = Expr & Text
+Versos = List(Verso)
