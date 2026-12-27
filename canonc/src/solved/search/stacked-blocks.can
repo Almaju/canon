@@ -1,0 +1,18 @@
+Bay & Bays from solved
+MeasureBase from solved.orchard
+
+ChildHeights = List(Int)
+
+ChildHeights & Text -> StackedBlocks
+  StackedBlocks = List(ChildHeights & (Int -> Text = "{Text}{PlainHeight(Bay = Int)}"))
+
+KnownBlocks = List(Text)
+
+MeasureBase & SymbolWord & TopHeight -> ChildHeights
+  ChildHeights = List(Bays(Bay = TopHeight - MeasureBase - 1) & (Bay -> Int = MeasureBase + Bay))
+    when SymbolWord != ""
+  ChildHeights = List(MeasureBase) when SymbolWord = ""
+
+NextBlocks = List(Text)
+StackedBlocks = List(Text)
+TopHeight = Int

@@ -1,0 +1,20 @@
+Title from kinds
+
+ArmShelf = Map(Text & ScopeArms)
+MemoShelf = Map(Text & Ratings)
+PlanSize = Int
+Rating = Cost & PlanSize & SearchPlan
+Ratings = List(Rating)
+ScopeArm = RowMask & ScopeSpot & Title
+ScopeArms = List(ScopeArm)
+
+SearchScope -> SearchState
+  SearchState = SearchState(
+    ArmShelf = Map(Text & ScopeArms)()
+    & MemoShelf = Map(Text & Ratings)()
+    & SearchScopes = List(SearchScope)
+  )
+
+SearchScopes = List(SearchScope)
+SearchState = ArmShelf & MemoShelf & SearchScopes
+SearchStep = Ratings & SearchState

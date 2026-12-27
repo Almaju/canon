@@ -1,0 +1,33 @@
+Bay & Bays from solved
+Genre & Growth & Growths & MeasureName & SizeGap & Stairs & TypeFacts & VariantSlots from solved.orchard
+Number & Stem & Type & Types from canonc
+Title from kinds
+
+Genre -> SizeRule
+  SizeRule = SizeRule(Bays = List() & Genre & Number = 0 & SizeGap = 0 & Stairs = List())
+
+Growths & Title -> VariantStairs
+  VariantStairs = Folded(
+    Filtered(Growths & Test = (Growth -> Bool = Text(Title(Growth)) = Text(Title)))
+    & VariantStairs = List(Stair)()
+    & (Growth & VariantStairs -> VariantStairs = VariantStairs then Stairs(Growth))
+  )
+
+SizeRule = Bays & Genre & Number & SizeGap & Stairs
+StepRule = SizeRule
+
+Title & TypeFacts & Types -> StepRule
+  StepRule = SizeRule(
+    Bays = List(
+      Filtered(VariantSlots(Title & TypeFacts) & Test = (Type -> Bool = Stem(Named(Type)) != ""))
+      & (Type -> Bay = TypeSpot(Type & Types))
+    )
+    & Genre = "step"
+    & Number = 0
+    & SizeGap(TypeFacts)
+    & Stairs = VariantStairs(Growths(TypeFacts) & Title)
+  )
+    when MeasureName(TypeFacts) != ""
+  StepRule = SizeRule(Genre = "word") when MeasureName(TypeFacts) = ""
+
+VariantStairs = Stairs

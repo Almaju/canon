@@ -1,0 +1,329 @@
+Bay & Bays from solved
+Stem & Type & Types from canonc
+
+Bay & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey -> LocatedCuttings
+  FoundSide = StoodSide(
+    Cosmos
+    & FarKey = SoughtKey
+    & NearKey = PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord = FullParts))
+    & ProofTask
+  )
+  FullParts = FullWord(Cosmos & PieceWord)
+  LocatedCuttings = Folded(
+    GuessedCosmoses(Cosmos & ProofTask & WordPiece = NthPiece(Bay & PieceWord = FullParts))
+    & LocatedCuttings = List(Cutting)()
+    & (Cosmos & LocatedCuttings -> LocatedCuttings
+        = LocatedCuttings
+            then LocatedCuttings(Bay & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey)
+      )
+  )
+    when Bay <= Length(PieceWord = FullParts) & FoundSide = "" & SoughtKey = QueryAtom(ProofTask)
+  LocatedCuttings = List(
+    ThreeCutting(
+      Cosmos
+      & HeadWord = FullParts
+      & HitWord = List(WordPiece)()
+      & RestWord = List(WordPiece)()
+    )
+  )
+    when Bay > Length(PieceWord = FullParts)
+  LocatedCuttings = List(
+    ThreeCutting(
+      Cosmos
+      & HeadWord = Taken(FullParts & Bay - 1)
+      & HitWord = List(NthPiece(Bay & PieceWord = FullParts))
+      & RestWord = Skipped(FullParts & Bay)
+    )
+  )
+    when Bay <= Length(PieceWord = FullParts)
+      & FoundSide = "equal"
+      & IsOpenPiece(NthPiece(Bay & PieceWord = FullParts)) = False
+  LocatedCuttings = List(
+    ThreeCutting(
+      Cosmos
+      & HeadWord = Taken(FullParts & Bay - 1)
+      & HitWord = List(WordPiece)()
+      & RestWord = Skipped(FullParts & Bay - 1)
+    )
+  )
+    when Bay <= Length(PieceWord = FullParts) & FoundSide = "after" & IsOrderly = True
+  LocatedCuttings = List(BrokenCutting(Cosmos))
+    when Bay <= Length(PieceWord = FullParts) & FoundSide = "" & SoughtKey != QueryAtom(ProofTask)
+  LocatedCuttings = LocatedCuttings(Bay = Bay + 1 & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey)
+    when Bay <= Length(PieceWord = FullParts)
+      & ((FoundSide = "after" & IsOrderly = False)
+           | FoundSide = (Text without ("" | "after" | "equal"))
+           | (FoundSide = "equal" & IsOpenPiece(NthPiece(Bay & PieceWord = FullParts)) = True))
+
+Bay & Cosmos & KeySide & ProofTask -> HitCosmoses
+  EntryBays = List(Bays(Bay = EntryWidth(Cosmos)) & (Bay -> Bay = LastName(Cosmos) + 1 + Bay))
+  HitCosmoses = TwiceMarked(
+    Cosmoses = BoundCosmoses(
+      Bay
+      & Cosmos = BlockedCosmos(
+          Cosmos = NamedCosmos(Bay = EntryWidth(Cosmos) & Cosmos = BlockedCosmos(Cosmos))
+        )
+      & PieceWord = (List(OpenPiece(Bay = LastName(Cosmos) + 1))
+           then SolidPiece(Bays = EntryBays)
+           then OpenPiece(Bay = LastName(Cosmos) + EntryWidth(Cosmos) + 2))
+    )
+    & FarKey = LastName(Cosmos) + 1 + SortSpot(Cosmos)
+    & FarMark = "equal"
+    & KeySide
+    & NearKey = LastName(Cosmos) + 1
+    & ProofTask
+  )
+
+Bay & Cosmos & PieceWord & PieceWords & Types -> EdgeCuttings
+  EdgeCuttings = List()
+    when IsBlockSpot(Bay & PieceWord) = True | IsBlockSpot(Bay = Bay - 1 & PieceWord) = True
+  EdgeCuttings = SplitCuttings(
+    Cosmos
+    & PieceWord = Skipped(PieceWord & Bay - 1)
+    & PieceWords = (PieceWords then List(PieceWord = Taken(PieceWord & Bay - 1)))
+    & Types
+  )
+    when IsBlockSpot(Bay & PieceWord) = False & IsBlockSpot(Bay = Bay - 1 & PieceWord) = False
+
+Bay & Cosmos & PieceWord & PieceWords & Types -> MiddleCuttings
+  MiddleCuttings = Folded(
+    BoundCosmoses(
+      Bay = PieceAtom(Bay = 1 & WordPiece = NthPiece(Bay & PieceWord))
+      & Cosmos = BlockedCosmos(Cosmos = BlockedCosmos(Cosmos))
+      & PieceWord = (List(OpenPiece(Bay = LastName(Cosmos) + 1)) then OpenPiece(Bay = LastName(Cosmos) + 2))
+    )
+    & MiddleCuttings = List(Cutting)()
+    & (Cosmos & MiddleCuttings -> MiddleCuttings
+        = MiddleCuttings
+            then SplitCuttings(
+                   Cosmos
+                   & PieceWord = (List(OpenPiece(Bay = OldName + 2)) then Skipped(PieceWord & Bay))
+                   & PieceWords = (PieceWords
+                        then List(
+                               PieceWord = (Taken(PieceWord & Bay - 1) then OpenPiece(Bay = OldName + 1))
+                             ))
+                   & Types
+                 )
+      )
+  )
+    when IsBlockSpot(Bay & PieceWord) = True
+  MiddleCuttings = List() when IsBlockSpot(Bay & PieceWord) = False
+  OldName = LastName(Cosmos)
+
+Bay & Cosmos & PieceWord & PieceWords & Types -> SpotCuttings
+  SpotCuttings
+    = EdgeCuttings(Bay & Cosmos & PieceWord & PieceWords & Types)
+        then MiddleCuttings(Bay & Cosmos & PieceWord & PieceWords & Types)
+
+Bay & Cosmos & ProofTask -> MissCosmoses
+  MissCosmoses = TwiceMarked(
+    Cosmoses = BoundCosmoses(
+      Bay
+      & Cosmos = BlockedCosmos(Cosmos = BlockedCosmos(Cosmos))
+      & PieceWord = (List(OpenPiece(Bay = LastName(Cosmos) + 1)) then OpenPiece(Bay = LastName(Cosmos) + 2))
+    )
+    & FarKey = LastName(Cosmos) + 2
+    & FarMark = "after"
+    & KeySide = "before"
+    & NearKey = LastName(Cosmos) + 1
+    & ProofTask
+  )
+
+Bay & Cosmos -> NamedCosmos
+  NamedCosmos = Cosmos(Cosmos & LastName = LastName(Cosmos) + Bay)
+
+Bay & PieceWord -> IsBlockSpot
+  IsBlockSpot = False when At(PieceWord & Bay) = Nothing
+  IsBlockSpot = IsOpenPiece(WordPiece) when At(PieceWord & Bay) = WordPiece
+
+BrokenCutting = Cutting
+
+Cosmos & HeadWord & HitWord & RestWord -> ThreeCutting
+  ThreeCutting = Cutting(
+    Cosmos
+    & PieceWords = (List(PieceWord)()
+         then List(PieceWord(HeadWord))
+         then List(PieceWord(HitWord))
+         then List(PieceWord(RestWord)))
+  )
+
+Cosmos & PieceWord & PieceWords & Types -> SplitCuttings
+  FullParts = FullWord(Cosmos & PieceWord)
+  SplitCuttings = Folded(
+    Bays(Bay = Length(PieceWord = FullParts) + 1)
+    & SplitCuttings = List(Cutting)()
+    & (Bay & SplitCuttings -> SplitCuttings
+        = SplitCuttings
+            then SpotCuttings(
+                   Bay
+                   & Cosmos
+                   & PieceWord = FullParts
+                   & PieceWords
+                   & Types = Skipped(Types & 1)
+                 )
+      )
+  )
+    when First(Types) = Type & Stem(Named(Type)) != "" & Length(Types) != 1
+  SplitCuttings = Folded(
+    Filtered(
+      HeadCuttings(Cosmos & PieceWord = FullParts)
+      & Test = (Cutting -> Bool = Length(PieceWords(Cutting)) != 0)
+    )
+    & SplitCuttings = List(Cutting)()
+    & (Cutting & SplitCuttings -> SplitCuttings
+        = SplitCuttings
+            then SplitCuttings(
+                   Cosmos(Cutting)
+                   & PieceWord = NthWord(Bay = 2 & PieceWords(Cutting))
+                   & PieceWords = (PieceWords then List(NthWord(Bay = 1 & PieceWords(Cutting))))
+                   & Types = Skipped(Types & 1)
+                 )
+      )
+  )
+    when First(Types) = Type & Stem(Named(Type)) = ""
+  SplitCuttings = List(
+    EmptiedCosmoses(Cosmoses = List(Cosmos) & PieceWord = FullParts)
+    & (Cosmos -> Cutting = Cutting(Cosmos & PieceWords))
+  )
+    when First(Types) = Nothing
+  SplitCuttings = List(Cutting(Cosmos & PieceWords = (PieceWords then List(FullParts))))
+    when First(Types) = Type & Stem(Named(Type)) != "" & Length(Types) = 1
+
+Cosmos & PieceWord -> HeadCuttings
+  FullParts = FullWord(Cosmos & PieceWord)
+  HeadCuttings = Folded(
+    (BoundCosmoses(
+         Bay = PieceAtom(Bay = 1 & WordPiece = HeadPiece)
+         & Cosmos
+         & PieceWord = List(WordPiece)()
+       )
+       then BoundCosmoses(
+              Bay = PieceAtom(Bay = 1 & WordPiece = HeadPiece)
+              & Cosmos = BlockedCosmos(Cosmos = NamedCosmos(Bay = EntryWidth(Cosmos) & Cosmos))
+              & PieceWord = (List(
+                     SolidPiece(
+                       Bays = List(Bays(Bay = EntryWidth(Cosmos)) & (Bay -> Bay = LastName(Cosmos) + Bay))
+                     )
+                   )
+                   then OpenPiece(Bay = LastName(Cosmos) + EntryWidth(Cosmos) + 1))
+            ))
+    & HeadCuttings = List(Cutting)()
+    & (Cosmos & HeadCuttings -> HeadCuttings = HeadCuttings then HeadCuttings(Cosmos & PieceWord))
+  )
+    when Length(PieceWord = FullParts) != 0 & IsOpenPiece(HeadPiece) = True
+  HeadCuttings = List(
+    Cutting(
+      Cosmos
+      & PieceWords = (List(PieceWord)()
+           then List(PieceWord = Taken(FullParts & 1))
+           then List(PieceWord = Skipped(FullParts & 1)))
+    )
+  )
+    when Length(PieceWord = FullParts) != 0 & IsOpenPiece(HeadPiece) = False
+  HeadCuttings = List(Cutting(Cosmos & PieceWords = List(PieceWord)()))
+    when Length(PieceWord = FullParts) = 0
+  HeadPiece = NthPiece(Bay = 1 & PieceWord = FullParts)
+
+Cosmos & ProofTask & WordPiece -> GuessedCosmoses
+  GuessedCosmoses
+    = MarkedCosmoses(
+          Bay = PieceAtom(Bay = 1 & WordPiece)
+          & Cosmos
+          & KeySide = "apart"
+          & ProofTask
+        )
+        then HitCosmoses(
+               Bay = PieceAtom(Bay = 1 & WordPiece)
+               & Cosmos
+               & KeySide = "apart"
+               & ProofTask
+             )
+    when IsOpenPiece(WordPiece) = True & IsSorting(SelfOp(ProofTask)) = False
+  GuessedCosmoses
+    = MarkedCosmoses(
+          Bay = PieceAtom(Bay = 1 & WordPiece)
+          & Cosmos
+          & KeySide = "before"
+          & ProofTask
+        )
+        then HitCosmoses(
+               Bay = PieceAtom(Bay = 1 & WordPiece)
+               & Cosmos
+               & KeySide = "before"
+               & ProofTask
+             )
+        then MissCosmoses(Bay = PieceAtom(Bay = 1 & WordPiece) & Cosmos & ProofTask)
+    when IsOpenPiece(WordPiece) = True & IsSorting(SelfOp(ProofTask)) = True
+  GuessedCosmoses
+    = MarkedCosmoses(Bay = PieceKey(Cosmos & WordPiece) & Cosmos & KeySide = "apart" & ProofTask)
+        then MarkedCosmoses(
+               Bay = PieceKey(Cosmos & WordPiece)
+               & Cosmos
+               & KeySide = "equal"
+               & ProofTask
+             )
+    when IsOpenPiece(WordPiece) = False & IsSorting(SelfOp(ProofTask)) = False
+  GuessedCosmoses
+    = MarkedCosmoses(Bay = PieceKey(Cosmos & WordPiece) & Cosmos & KeySide = "before" & ProofTask)
+        then MarkedCosmoses(
+               Bay = PieceKey(Cosmos & WordPiece)
+               & Cosmos
+               & KeySide = "after"
+               & ProofTask
+             )
+        then MarkedCosmoses(
+               Bay = PieceKey(Cosmos & WordPiece)
+               & Cosmos
+               & KeySide = "equal"
+               & ProofTask
+             )
+    when IsOpenPiece(WordPiece) = False & IsSorting(SelfOp(ProofTask)) = True
+
+Cosmos -> BrokenCutting
+  BrokenCutting = Cutting(Cosmos = BrokenCosmos(Cosmos) & PieceWords = List(PieceWord)())
+
+Cosmoses & FarKey & FarMark & KeySide & NearKey & ProofTask -> TwiceMarked
+  TwiceMarked = FarMarked(
+    Cosmoses = Folded(
+      Cosmoses
+      & MarkedCosmoses = List(Cosmos)()
+      & (Cosmos & MarkedCosmoses -> MarkedCosmoses
+          = MarkedCosmoses then MarkedCosmoses(Bay = NearKey & Cosmos & KeySide & ProofTask)
+        )
+    )
+    & FarKey
+    & FarMark
+    & ProofTask
+  )
+
+Cosmoses & FarKey & FarMark & ProofTask -> FarMarked
+  FarMarked = Folded(
+    Cosmoses
+    & MarkedCosmoses = List(Cosmos)()
+    & (Cosmos & MarkedCosmoses -> MarkedCosmoses
+        = MarkedCosmoses then MarkedCosmoses(Bay = FarKey & Cosmos & KeySide = FarMark & ProofTask)
+      )
+  )
+
+Cutting = Cosmos & PieceWords
+Cuttings = List(Cutting)
+EdgeCuttings = Cuttings
+EntryBays = Bays
+FarMark = KeySide
+FarMarked = Cosmoses
+FoundSide = KeySide
+GuessedCosmoses = Cosmoses
+HeadCuttings = Cuttings
+HeadPiece = WordPiece
+HitCosmoses = Cosmoses
+IsBlockSpot = Bool
+IsOrderly = Bool
+LocatedCuttings = Cuttings
+MiddleCuttings = Cuttings
+MissCosmoses = Cosmoses
+NamedCosmos = Cosmos
+OldName = LastName
+SplitCuttings = Cuttings
+SpotCuttings = Cuttings
+ThreeCutting = Cutting
+TwiceMarked = Cosmoses

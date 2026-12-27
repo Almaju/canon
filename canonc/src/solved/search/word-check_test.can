@@ -1,0 +1,32 @@
+Bay from solved
+
+IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(!(") = False
+IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(!+") = False
+IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(!,") = True
+IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(") = True
+IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "") = True
+IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!)!+") = True
+IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!)#,") = True
+IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!*!+") = False
+IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!+!(") = False
+IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!,") = True
+
+IsOrdered(
+  Bay = 1
+  & ItemSpan = 2
+  & KeyShift = 1
+  & LeastRank = 0
+  & LetterRanks = "12"
+  & SymbolWord = "!(!+"
+)
+  = True
+
+IsOrdered(
+  Bay = 1
+  & ItemSpan = 2
+  & KeyShift = 1
+  & LeastRank = 0
+  & LetterRanks = "21"
+  & SymbolWord = "!(!+"
+)
+  = False

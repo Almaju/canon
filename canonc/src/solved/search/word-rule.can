@@ -1,0 +1,243 @@
+Bay & Bays & Bundle & Bundles & Foremost from solved
+Genre from solved.orchard
+Joint & Mark & Texts from written
+
+AtomSign = Text
+
+Bay & ItemSpan & KeyShift & SymbolWord -> FieldImage
+  FieldImage = "" when Bay > Length(SymbolWord)
+  FieldImage = "{Substring(Text = SymbolWord & From = Bay & To = Bay)}{
+    Substring(Text = SymbolWord & From = Bay + KeyShift & To = Bay + KeyShift)
+  }{FieldImage(Bay = Bay + ItemSpan & ItemSpan & KeyShift & SymbolWord)}"
+    when Bay <= Length(SymbolWord) & KeyShift != 0
+  FieldImage = SymbolWord when Bay <= Length(SymbolWord) & KeyShift = 0
+
+Bay & ItemSpan & SymbolWord -> WordCount
+  WordCount = "" when Bay > Length(SymbolWord)
+  WordCount = "#{WordCount(Bay = Bay + ItemSpan & ItemSpan & SymbolWord)}"
+    when Bay <= Length(SymbolWord) & SignCode(Bay & Text = SymbolWord) != 33
+  WordCount = SummedCount(
+    LeftWord = Substring(Text = SymbolWord & From = Bay + 1 & To = Bay + 1)
+    & RightWord = WordCount(Bay = Bay + ItemSpan & ItemSpan & SymbolWord)
+  )
+    when Bay <= Length(SymbolWord) & SignCode(Bay & Text = SymbolWord) = 33
+
+Bay & SymbolWord -> FieldWord
+  FieldWord = Bundle(
+    Bay
+    & Bundles = List(Split(Separator = "&" & Text = SymbolWord) & (Text -> Text = "{Text}"))
+  )
+    when Contains(Text = SymbolWord & "&") = True
+  FieldWord = Substring(Text = SymbolWord & From = Bay & To = Bay)
+    when Contains(Text = SymbolWord & "&") = False
+
+Bays & Bundles -> AtomSign
+  AtomSign = Substring(
+    Text = Bundle(Bay = Foremost(Bays) & Bundles)
+    & From = Foremost(Bays = Skipped(Bays & 1))
+    & To = Foremost(Bays = Skipped(Bays & 1))
+  )
+
+Bays & Bundles -> StitchText
+  StitchText = "{Bundle(Bay = Foremost(Bays) & Bundles)}{StitchText(Bays = Skipped(Bays & 1) & Bundles)}"
+    when Length(Bays) > 1
+  StitchText = Bundle(Bay = Foremost(Bays) & Bundles) when Length(Bays) <= 1
+
+Bundles & ItemSpan & Seam -> SeamText
+  SeamText = AtomSign(Bundles & Stitches(Seam)) when Genre(Seam) = (Text without ("fixed" | "word"))
+  SeamText = FixedText(Seam) when Genre(Seam) = "fixed"
+  SeamText = SewnWord(Bundles & ItemSpan & Stitches(Seam) & SymbolWord = "")
+    when Genre(Seam) = "word"
+
+Bundles & ItemSpan & Stitches & SymbolWord -> SewnWord
+  SewnPiece = "#{StitchText(Bays(Stitch) & Bundles)}"
+    when First(Stitches) = Stitch & IsKnotted(Stitch) = True
+  SewnPiece = StitchText(Bays(Stitch) & Bundles)
+    when First(Stitches) = Stitch & IsKnotted(Stitch) = False
+  SewnWord = SewnWord(
+    Bundles
+    & ItemSpan
+    & Stitches = Skipped(Stitches & 1)
+    & SymbolWord = SymbolWord(ItemSpan & LeftWord = SymbolWord & RightWord = SewnPiece)
+  )
+    when First(Stitches) = Stitch
+  SewnWord = SymbolWord when First(Stitches) = Nothing
+
+Bundles & Plot & WordRule -> FoundWord
+  CarrierWord = Bundle(Bay = WordInput(WordRule) & Bundles)
+  FoundWord = " " when Fortune(KeyPlace) = (Text without ("hit" | "miss"))
+  FoundWord = SeamText(
+    Bundles = (List(MissedHead(IsSorting(WordRule) & KeyPlace & SymbolWord = CarrierWord))
+       then ""
+       then Substring(Text = CarrierWord & From = Bay(KeyPlace) & To = Length(CarrierWord))
+       then Bundles)
+    & ItemSpan(WordRule)
+    & Seam = MissSeam(WordRule)
+  )
+    when Fortune(KeyPlace) = "miss"
+  FoundWord = SeamText(
+    Bundles = (List(Substring(Text = CarrierWord & From = 1 & To = Bay(KeyPlace) - 1))
+       then Substring(
+              Text = CarrierWord
+              & From = Bay(KeyPlace) + 1
+              & To = Bay(KeyPlace) + ItemSpan(WordRule) - 1
+            )
+       then Substring(
+              Text = CarrierWord
+              & From = Bay(KeyPlace) + ItemSpan(WordRule)
+              & To = Length(CarrierWord)
+            )
+       then Bundles)
+    & ItemSpan(WordRule)
+    & Seam = HitSeam(WordRule)
+  )
+    when Fortune(KeyPlace) = "hit"
+  KeyPlace = KeyPlace(
+    IsSorting(WordRule)
+    & ItemSpan(WordRule)
+    & KeyCode = KeyCode(KeyShift(WordRule) & KeyWord = Bundle(Bay = KeyInput(WordRule) & Bundles))
+    & Plot
+    & SymbolWord = CarrierWord
+  )
+
+Bundles & Plot & WordRule -> RuleWord
+  CarrierWord = Bundle(Bay = WordInput(WordRule) & Bundles)
+  RuleWord = "#{Bundle(Bay = 1 & Bundles)}" when Genre(WordRule) = "one"
+  RuleWord = "'" when Genre(WordRule) = "measure"
+  RuleWord = Bundle(Bay = 1 & Bundles) when Genre(WordRule) = "pass"
+  RuleWord = FieldImage(Bay = 1 & ItemSpan(WordRule) & KeyShift(WordRule) & SymbolWord = CarrierWord)
+    when Genre(WordRule) = "list"
+  RuleWord = FirstItem(ItemSpan(WordRule) & SymbolWord = CarrierWord) when Genre(WordRule) = "first"
+  RuleWord = FoundWord(Bundles & Plot & WordRule)
+    when Genre(WordRule)
+      = (Text
+            without ("count"
+                       | "first"
+                       | "join"
+                       | "list"
+                       | "measure"
+                       | "one"
+                       | "pass"
+                       | "record"
+                       | "rest"
+                       | "seam"
+                       | "sum"))
+  RuleWord = RecordWord(Bundles) when Genre(WordRule) = "record"
+  RuleWord = RestItems(ItemSpan(WordRule) & SymbolWord = CarrierWord) when Genre(WordRule) = "rest"
+  RuleWord = SeamText(Bundles = GivenBundles(Bundles) & ItemSpan(WordRule) & Seam = MissSeam(WordRule))
+    when Genre(WordRule) = "seam"
+  RuleWord = SummedCount(LeftWord = Bundle(Bay = 1 & Bundles) & RightWord = Bundle(Bay = 2 & Bundles))
+    when Genre(WordRule) = "sum"
+  RuleWord = SymbolWord(
+    ItemSpan(WordRule)
+    & LeftWord = Bundle(Bay = 1 & Bundles)
+    & RightWord = Bundle(Bay = 2 & Bundles)
+  )
+    when Genre(WordRule) = "join"
+  RuleWord = WordCount(Bay = 1 & ItemSpan(WordRule) & SymbolWord = CarrierWord)
+    when Genre(WordRule) = "count"
+
+Bundles & Stitches -> AtomSign
+  AtomSign = "" when First(Stitches) = Nothing
+  AtomSign = AtomSign(Bays(Stitch) & Bundles) when First(Stitches) = Stitch
+
+Bundles -> GivenBundles
+  GivenBundles = List("") then "" then "" then Bundles
+
+Bundles -> IsFlatRecord
+  IsFlatRecord = (Length(Filtered(Bundles & Test = (Text -> Bool = Length(Text) != 1))) = 0)
+
+Bundles -> RecordWord
+  RecordWord = Joint(Mark = "" & Texts = Bundles) when IsFlatRecord(Bundles) = True
+  RecordWord = Joint(Mark = "&" & Texts = Bundles) when IsFlatRecord(Bundles) = False
+
+CarrierWord = SymbolWord
+FieldImage = SymbolWord
+FieldWord = SymbolWord
+FirstCode = SignCode
+FirstItem = SymbolWord
+FixedText = Text
+FoundWord = SymbolWord
+GivenBundles = Bundles
+HitSeam = Seam
+IsFlatRecord = Bool
+IsKnotted = Bool
+
+IsSorting & KeyPlace & SymbolWord -> MissedHead
+  MissedHead = Substring(Text = SymbolWord & From = 1 & To = Bay(KeyPlace) - 1)
+    when IsSorting = True
+  MissedHead = SymbolWord when IsSorting = False
+
+ItemSpan & SymbolWord -> FirstItem
+  FirstCode = SignCode(Bay = 2 & Text = SymbolWord)
+  FirstItem = " "
+    when StartsWith(SymbolWord & "#") = False
+      & (SymbolWord = "" | WholeCode(SignCode = FirstCode) != FirstCode)
+  FirstItem = SignText(Bay = ItemSpan - 1 & Text = Sign(Bay = FirstCode - 39))
+    when StartsWith(SymbolWord & "#") = False
+      & SymbolWord != ""
+      & WholeCode(SignCode = FirstCode) = FirstCode
+  FirstItem = Substring(Text = SymbolWord & From = 2 & To = ItemSpan)
+    when StartsWith(SymbolWord & "#") = True
+
+ItemSpan & SymbolWord -> RestItems
+  FirstCode = SignCode(Bay = 2 & Text = SymbolWord)
+  RestItems = " "
+    when StartsWith(SymbolWord & "#") = False
+      & SymbolWord != ""
+      & WholeCode(SignCode = FirstCode) != FirstCode
+  RestItems = "" when SymbolWord = ""
+  RestItems = "{BlockItem(ItemSpan & SignCode = FirstCode + 1)}{
+    Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
+  }"
+    when StartsWith(SymbolWord & "#") = False
+      & SymbolWord != ""
+      & WholeCode(SignCode = FirstCode) = FirstCode
+  RestItems = Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
+    when StartsWith(SymbolWord & "#") = True & SymbolWord != ""
+
+KeyInput = Bay
+
+KeyShift & KeyWord -> KeyCode
+  KeyCode = SignCode(Bay = 1 & Text = KeyWord) when Length(KeyWord) = 1
+  KeyCode = SignCode(Bay = KeyShift & Text = KeyWord) when Length(KeyWord) != 1
+
+KeyWord = Text
+LeftHead = Text
+
+LeftWord & RightWord -> SummedCount
+  LeftHead = Substring(Text = LeftWord & From = 1 & To = 1)
+  RightHead = Substring(Text = RightWord & From = 1 & To = 1)
+  SummedCount = "{LeftHead}{
+    SummedCount(
+      LeftWord = Substring(Text = LeftWord & From = 2 & To = Length(LeftWord))
+      & RightWord
+    )
+  }"
+    when LeftWord != "" & RightWord != "" & LeftHead <= RightHead
+  SummedCount = "{LeftWord}{RightWord}" when LeftWord = "" | RightWord = ""
+  SummedCount = "{RightHead}{
+    SummedCount(
+      LeftWord
+      & RightWord = Substring(Text = RightWord & From = 2 & To = Length(RightWord))
+    )
+  }"
+    when LeftWord != "" & RightWord != "" & LeftHead > RightHead
+
+MissSeam = Seam
+MissedHead = SymbolWord
+RecordWord = SymbolWord
+RestItems = SymbolWord
+RightHead = Text
+RuleWord = SymbolWord
+Seam = FixedText & Genre & Stitches
+SeamText = Text
+SewnPiece = Text
+SewnWord = SymbolWord
+Stitch = Bays & IsKnotted
+StitchText = Text
+Stitches = List(Stitch)
+SummedCount = SymbolWord
+WordCount = SymbolWord
+WordInput = Bay
+WordRule = Genre & HitSeam & IsSorting & ItemSpan & KeyInput & KeyShift & MissSeam & WordInput

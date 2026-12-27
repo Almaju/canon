@@ -1,0 +1,19 @@
+Bay & Bays & Foremost from solved
+
+Bay & Text -> PairHigh
+  PairHigh = SignCode(Bay = Bay * 2 & Text) - 40
+
+Bays & Text -> RowSpread
+  FarSpot = Foremost(Bays = Skipped(Bays & 1))
+  NearSpot = Foremost(Bays)
+  RowSpread = 0 when Length(Bays) != 2
+  RowSpread = Maximum(
+    PairHigh(Bay = NearSpot & Text) - PairLow(Bay = FarSpot & Text)
+    & PairHigh(Bay = FarSpot & Text) - PairLow(Bay = NearSpot & Text)
+  )
+    when Length(Bays) = 2
+
+FarSpot = Bay
+NearSpot = Bay
+PairHigh = Int
+RowSpread = Int

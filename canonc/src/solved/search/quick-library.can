@@ -1,0 +1,89 @@
+Bay & Bays & Rebuff from solved
+TypeFacts from solved.orchard
+
+BarredSpots = Bays
+
+Bay & Bays & SolvedOps -> IsResting
+  IsResting
+    = (Contains(Contained = Bay & Bays) = True
+         | Length(
+             Filtered(
+               Bays
+               & Test = (Bay -> Bool = Contains(Contained = "{Bay}" & RestingCalls) = True)
+             )
+           ) != 0)
+  RestingCalls = SpotCalls(Bay & SolvedOps)
+
+Bay & SolvedOps & TypeFacts -> LighterPrograms | Rebuff
+  LighterPrograms = List() when IsHeavy(Bay & SolvedOps) = False
+  LighterPrograms = ProvenPrograms(
+    NestingSpot = 1
+    & RawGroups = LabelledGroups(SearchOp(NthSolved(Bay & SolvedOps)) & TypeFacts)
+    & SearchAsk = SearchAsk(
+        BarredOps = BarredSpots(Bays = List(Bay) & SolvedOps)
+        & SelfOp = SearchOp(NthSolved(Bay & SolvedOps))
+        & SolvedOps
+        & TypeFacts
+      )
+  )
+    when IsHeavy(Bay & SolvedOps) = True
+
+Bay & SolvedOps & TypeFacts -> QuickenedOps | Rebuff
+  LighterPrograms = LighterPrograms(Bay & SolvedOps & TypeFacts)
+  QuickenedOps = QuickenedOps(
+    Bay = Bay + 1
+    & SolvedOps = (Taken(SolvedOps & Bay - 1)
+         then SolvedOp(FoundProgram & SearchOp(NthSolved(Bay & SolvedOps)))
+         then Skipped(SolvedOps & Bay))
+    & TypeFacts
+  )
+    when Bay <= Length(SolvedOps) & First(LighterPrograms) = FoundProgram
+  QuickenedOps = QuickenedOps(Bay = Bay + 1 & SolvedOps & TypeFacts)
+    when Bay <= Length(SolvedOps) & First(LighterPrograms) = Nothing
+  QuickenedOps = SolvedOps when Bay > Length(SolvedOps)
+
+Bay & SolvedOps -> IsHeavy
+  IsHeavy
+    = (IsAsking(SearchOp(NthSolved(Bay & SolvedOps))) = False
+         & IsRecurring(Bay & SolvedOps) = True
+         & Length(
+             Filtered(
+               Bays(Bay = Length(SolvedOps))
+               & Test = (Bay -> Bool
+                   = (Contains(Contained = "{Bay}" & OwnCalls) = True
+                        & IsRecurring(Bay & SolvedOps) = True)
+                 )
+             )
+           ) != 0)
+  OwnCalls = SpotCalls(Bay & SolvedOps)
+
+Bay & SolvedOps -> IsRecurring
+  IsRecurring = (Contains(Contained = "call" & SpotCalls(Bay & SolvedOps)) = True)
+
+Bays & SolvedOps -> BarredSpots
+  BarredSpots = BarredSpots(Bays = RestingSpots & SolvedOps)
+    when Length(Bays = RestingSpots) != Length(Bays)
+  BarredSpots = Bays when Length(Bays = RestingSpots) = Length(Bays)
+  RestingSpots = Filtered(
+    Bays(Bay = Length(SolvedOps))
+    & Test = (Bay -> Bool = IsResting(Bay & Bays & SolvedOps) = True)
+  )
+
+IsHeavy = Bool
+IsRecurring = Bool
+IsResting = Bool
+LighterPrograms = FoundPrograms
+OwnCalls = OpCalls
+QuickLibrary = SolvedLibrary
+QuickenedOps = SolvedOps
+RestingCalls = OpCalls
+RestingSpots = Bays
+
+SearchOps & TypeFacts -> QuickLibrary | Rebuff
+  QuickLibrary = RoundLibrary when Length(SearchOps(SolvedLibrary = RoundLibrary)) != 0
+  QuickLibrary = SolvedLibrary(
+    SearchOps = List()
+    & SolvedOps = QuickenedOps(Bay = 1 & SolvedOps(SolvedLibrary = RoundLibrary) & TypeFacts)
+  )
+    when Length(SearchOps(SolvedLibrary = RoundLibrary)) = 0
+  RoundLibrary = RoundLibrary(SearchOps & SolvedOps = List() & TypeFacts)

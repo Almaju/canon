@@ -1,0 +1,3 @@
+SharedMask(InnerMask = "0110" & OuterMask = "0101") = "0100"
+SharedMask(InnerMask = "0110" & OuterMask = "1111") = "0110"
+SharedMask(InnerMask = "1111" & OuterMask = "0101") = "0101"

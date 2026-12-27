@@ -1,0 +1,35 @@
+Bay & Bays from solved
+Stitch & Stitches from solved.search
+
+Bays & PieceWords -> LaidWord
+  LaidWord = Folded(
+    Bays
+    & LaidWord = List(WordPiece)()
+    & (Bay & LaidWord -> LaidWord = LaidWord then NthWord(Bay & PieceWords))
+  )
+
+JoinedBays = Bays
+LaidWord = PieceWord
+
+PieceWords & Stitch -> StitchWord
+  StitchWord = LaidWord(Bays(Stitch) & PieceWords) when IsKnotted(Stitch) = False
+  StitchWord = List(
+    SolidPiece(
+      Bays = Folded(
+        LaidWord(Bays(Stitch) & PieceWords)
+        & JoinedBays = List(Bay)()
+        & (JoinedBays & WordPiece -> JoinedBays = JoinedBays then Bays(WordPiece))
+      )
+    )
+  )
+    when IsKnotted(Stitch) = True
+
+PieceWords & Stitches -> SpelledWord
+  SpelledWord = Folded(
+    Stitches
+    & SpelledWord = List(WordPiece)()
+    & (SpelledWord & Stitch -> SpelledWord = SpelledWord then StitchWord(PieceWords & Stitch))
+  )
+
+SpelledWord = PieceWord
+StitchWord = PieceWord

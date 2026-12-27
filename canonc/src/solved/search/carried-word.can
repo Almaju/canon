@@ -1,0 +1,9 @@
+Bay & Bundle & Bundles from solved
+Joint & Mark & Texts from written
+
+ArgWords = List(SymbolWord)
+
+ArgWords & CarrierSpots -> CarriedWord
+  CarriedWord = Joint(Mark = "" & Texts = List(CarrierSpots & (Bay -> Text = Bundle(Bay & Bundles = ArgWords))))
+
+CarriedWord = SymbolWord

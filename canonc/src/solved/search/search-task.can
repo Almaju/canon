@@ -1,0 +1,9 @@
+Bays from solved
+TypeFacts from solved.orchard
+
+BarredOps = Bays
+IsLearning = Bool
+LiftLine = Text
+Nesting = Int
+SearchTask = BarredOps & IsLearning & LiftLine & Nesting & SearchOps & SelfOp & TypeFacts
+SelfOp = SearchOp
