@@ -370,9 +370,13 @@ Count & Externs & Ninth -> Imported
       then Linkage(Externs & Index = Count + 10)
   )
 
+Count & Index & Prefix -> Strided
+  Strided = Prefix when Index >= Count
+  Strided = Strided(Count & Index = Index + 1 & Prefix = (Prefix then Leb(Index)))
+    when Index < Count
+
 Count & Index -> Indices
-  Indices = Leb(Index) then Indices(Count & Index = Index + 1) when Index < Count
-  Indices = List() when Index >= Count
+  Indices = Strided(Count & Index & Prefix = List())
 
 Counted = Code
 
@@ -385,7 +389,6 @@ Custom = Code
 Data = Code
 Drafted = List(Lowered)
 Earlier = Lowered | Nothing
-Entries = Code
 Entry = Int | Nothing
 Exported = Int
 Exports = Code
@@ -415,10 +418,23 @@ Gathered & Index & Items -> Entry
       & (Named(Type(Arrow)) = "Run" | Handles(Arrow) = True)
   Entry = Nothing when At(Items & Gathered) = Nothing
 
-Gathered & Locals -> Entries
-  Entries = 1 then Int then Entries(Gathered = Gathered + 1 & Locals)
-    when At(Locals & Gathered) = Int
-  Entries = List() when At(Locals & Gathered) = Nothing
+Gathered & Lane & Locals & Prefix & Runs & Streak -> Striped
+  Striped = Leb(Runs + 1) then Prefix then Leb(Streak) then Lane
+    when At(Locals & Gathered) = Nothing & Streak != 0
+  Striped = Leb(Runs) then Prefix when At(Locals & Gathered) = Nothing & Streak = 0
+  Striped = Striped(
+    Gathered = Gathered + 1
+    & Lane = Int
+    & Locals
+    & Prefix = (Prefix then Leb(Streak) then Lane)
+    & Runs = Runs + 1
+    & Streak = 1
+  )
+    when At(Locals & Gathered) = Int & Int != Lane & Streak != 0
+  Striped = Striped(Gathered = Gathered + 1 & Lane & Locals & Prefix & Runs & Streak = Streak + 1)
+    when At(Locals & Gathered) = Int & Int = Lane
+  Striped = Striped(Gathered = Gathered + 1 & Lane = Int & Locals & Prefix & Runs & Streak = 1)
+    when At(Locals & Gathered) = Int & Int != Lane & Streak = 0
 
 Gathered & Text -> Spelt
   Spelt = Byte + 32 then Spelt(Gathered = Gathered + 1 & Text)
@@ -537,14 +553,14 @@ Items -> Wasm | Failure
 
 Lament = Text
 Laments = List(Text)
+Lane = Int
 Lanes = Valtypes
 Launch = Code
 Launched = Wasm
 
 Lowered -> Function
   Function = Counted(
-    Code = (Leb(Length(Locals(Lowered)))
-       then Entries(Gathered = 1 & Locals(Lowered))
+    Code = (Striped(Gathered = 1 & Lane = 0 & Locals(Lowered) & Prefix = List() & Runs = 0 & Streak = 0)
        then Code(Lowered)
        then 11)
   )
@@ -624,10 +640,14 @@ Prior = List(Lowered)
 Relowered = Lowered
 Responder = Code
 Round = Wasm
+Runs = Int
 Sealed = Wasm
 Section = Int
 Served = Bool
 Spelt = Code
+Streak = Int
+Strided = Code
+Striped = Code
 Tags = Code
 Tail = Code
 
