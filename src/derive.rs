@@ -980,7 +980,16 @@ pub fn shown<'a>(items: &'a [Item], written: impl Fn(usize) -> bool) -> Vec<Deri
                 .map(|v| {
                     let v = named(v)?;
                     let bare = || vec![raw(written_name(plain_name(v)))];
+                    // A case of several refusals is the refusal itself: it
+                    // shows as that refusal would alone (`AOrB2` of a text).
+                    let refusal = v.strip_prefix(*name).filter(|i| i.parse::<i64>().is_ok());
                     let parts = match defs.get(v).map(|(_, b)| *b) {
+                        Some(TypeExpr::Named { name: one, .. })
+                            if refusal.is_some()
+                                && matches!(part(one), Some(Shown::Quoted | Shown::Bare)) =>
+                        {
+                            vec![hole(var(v))]
+                        }
                         None => bare(),
                         Some(TypeExpr::Named { name: unit, .. }) if unit == "Unit" => bare(),
                         Some(TypeExpr::Product { fields, .. }) => built(v, fields, &mut reached)?,
