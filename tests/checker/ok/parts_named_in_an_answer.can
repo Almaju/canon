@@ -1,0 +1,10 @@
+Left = Text
+Pair = Left & Right
+Right = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then Left(Pair(Text = "x"))
+
+Text -> Pair
+  Pair = (Left = "a" & Right = "b") when Text != "c"
+  Pair = (Left = "c" & Right = "c") when Text = "c"
