@@ -25,11 +25,7 @@ Chances & Items & Outcomes & Passage -> Avowed | Fault
 Enquiry & Outcomes & Passage & Settlement -> Avowed | Fault
   Avowed = Avowed(
     Chances = (Chance(IsLikely = IsLooked(Enquiry & Status = 400 & Steps(Trip(Enquiry))) & Status = 400)
-       then Chance(
-              IsLikely = (Length(Finds(Trip(Enquiry))) != 0
-                 | IsLooked(Enquiry & Status = 404 & Steps(Trip(Enquiry))) = True)
-              & Status = 404
-            )
+       then Chance(IsLikely = IsWanting(Enquiry) & Status = 404)
        then Chance(
               IsLikely = (Length(Reads(Enquiry)) != 0 | IsRisky(Settlement) = True)
               & Status = 500
@@ -52,21 +48,33 @@ Enquiry & Reading -> IsRebuffing | Fault
    ) != 1)
 
 Enquiry & Status & Steps -> IsLooked | Fault
-  IsLooked
-    = (IsRebuffing(Enquiry & Reading) = True
-         | IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1)) = True)
-    when First(Steps) = Step & Step = Reading & Status(Reading) = Status
   IsLooked = False when First(Steps) = Nothing
+  IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
+    when First(Steps) = Step
+      & Step = Reading
+      & Status(Reading) = Status
+      & IsRebuffing(Enquiry & Reading) = False
   IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
     when First(Steps) = Step & Step = Proof & Status(Proof) != Status
   IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
     when First(Steps) = Step & Step = Reading & Status(Reading) != Status
+  IsLooked = True
+    when First(Steps) = Step
+      & Step = Reading
+      & Status(Reading) = Status
+      & IsRebuffing(Enquiry & Reading) = True
   IsLooked = True when First(Steps) = Step & Step = Proof & Status(Proof) = Status
+
+Enquiry -> IsWanting | Fault
+  IsWanting = IsLooked(Enquiry & Status = 404 & Steps(Trip(Enquiry)))
+    when Length(Finds(Trip(Enquiry))) = 0
+  IsWanting = True when Length(Finds(Trip(Enquiry))) != 0
 
 IsLikely = Bool
 IsLooked = Bool
 IsRebuffing = Bool
 IsUnsaid = Bool
+IsWanting = Bool
 Plea = Text
 
 Status -> Worry

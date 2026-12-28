@@ -1,0 +1,57 @@
+Asking & Chain & Entrances & Foremost & Head & IsPrimitive & Kind & Kinds & Known & Pass & Passes & Simple & Spelled & Title from kinds
+Fault & Headline & Joint & Mark & Message & Node & Texts from written
+
+Chain & Kind -> IsReceived
+  IsReceived
+    = (Kind = Foremost(Kinds = Chain)
+         | (Head(Kind) != ""
+              & IsPrimitive(Title(Head(Kind))) = False
+              & Contains(Contained = Kind & Chain) = True))
+
+Chain & Kinds -> Omitted
+  Omitted = Kind then Omitted(Chain & Kinds = Skipped(Kinds & 1))
+    when First(Kinds) = Kind & IsReceived(Chain & Kind) = False
+  Omitted = List() when First(Kinds) = Nothing
+  Omitted = Skipped(Kinds & 1) when First(Kinds) = Kind & IsReceived(Chain & Kind) = True
+
+Chain & Pass & Title -> IsPartial
+  IsPartial
+    = (Length(Omitted) != 0
+         & Length(Omitted) != Length(Entrances(Passage(Pass)))
+         & Contains(Contained = Kind(Simple(Title)) & Entrances(Passage(Pass))) = False)
+  Omitted = Omitted(Chain & Kinds = Entrances(Passage(Pass)))
+
+IsPartial = Bool
+IsReceived = Bool
+
+Kind & Node & Setting & Title -> Shortfall
+  Chain = Chain(Glossary(Setting) & Kind = Asking(Kind))
+  Lopsided = Filtered(
+    Passes(Known(Title & Vocabulary(Glossary(Setting))))
+    & Test = (Pass -> Bool = IsPartial(Chain & Pass & Title) = True)
+  )
+  Shortfall = List(
+    Fault(
+      Message = "a `{Title}` from a `{Spelled(Kind)}` misses {
+        Joint(
+          Mark = " and "
+          & Texts = List(
+              Omitted(Chain & Kinds = Entrances(Passage(Pass)))
+              & (Kind -> Text = "`{Spelled(Kind)}`")
+            )
+        )
+      }: there is `{Headline(Passage(Pass))}`"
+      & Node
+    )
+  )
+    when First(Lopsided) = Pass
+      & IsLaw(Setting) = False
+      & Contains(Contained = Kind(Simple(Title)) & Chain) = False
+  Shortfall = List()
+    when First(Lopsided) = Nothing
+      | IsLaw(Setting) = True
+      | Contains(Contained = Kind(Simple(Title)) & Chain) = True
+
+Lopsided = Passes
+Omitted = List(Kind)
+Shortfall = Traces

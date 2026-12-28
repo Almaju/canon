@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_input_left_out.can:10:36]: a `Toll` from a `Price` misses `Country`: there is `Country & Price -> Toll`

@@ -32,8 +32,8 @@ This prints `14`, `True` and `2.75`. The library writes `<=`, `>`, `>=` and
 equal when what they hold is; two values with parts, part by part, unless
 the program says how with a `Ticket 1 & Ticket 2 -> Same`.
 
-A number keeps its name through arithmetic: `Count + 1` is still a
-`Count`.
+Arithmetic gives a number: `Count + 1` is an `Int`, and so is `Byte + 1`.
+A measure stays one: `Price + 1 €` is counted in euros.
 
 ## Texts and Lists
 

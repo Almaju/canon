@@ -1,0 +1,22 @@
+Flagged = Bool
+
+Flagged -> Word
+  Word = "no" when Flagged = False
+  Word = "yes" when Flagged = True
+
+Int & Mark -> Flagged
+  Flagged = (Mark = "a" & (Int > 3 | Int = 0))
+
+Int & Mark -> Word
+  Word = Word(Flagged = (Mark = "a" & (Int > 3 | Int = 0)))
+
+Mark = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Word(Int = 4 & Mark = "a")
+        then Word(Int = 1 & Mark = "a")
+        then Word(Int = 4 & Mark = "b")
+
+Word = Text
