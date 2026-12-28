@@ -1,0 +1,191 @@
+Declared & Example & Flat & Head & Headline & Item & Laws & Node & Passage & Shown & Uttered from written
+
+Article -> Capital
+  Capital = "A " when Article != "an "
+  Capital = "An " when Article = "an "
+
+Belonging = Html
+Capital = Text
+Definition = Html
+
+Desk & Offer -> Lead
+  Lead = <li><b>{Coded(Desk & Script = Text(Outcome(Offer)))}</b><span>{Sentence(Desk & Offer)}</span></li>
+
+Desk & Title -> Belonging
+  Belonging = Fused(
+    Htmls = List(
+      Filtered(
+        List(Values(Stock(Shelf(Desk))) & (Value(Declared) -> Declared = Declared(Value)))
+        & Test = (Declared -> Bool = Contains(Cased(Node(Declared)) & Text(Title)))
+      )
+      & (Declared -> Html
+          = <p>One of the cases of {Coded(Desk & Script = Text(Named(Declared)))}, beside {
+              Enumerated(
+                Linking = "and"
+                & Sayings = List(
+                    Filtered(Cased(Node(Declared)) & Test = (Text -> Bool = Text != Title))
+                    & (Text -> Html = Coded(Desk & Script = Text))
+                  )
+              )
+            }.</p>
+        )
+    )
+  )
+
+Desk & Title -> Gains
+  Examples = Html("") when Length(Givers) = 1
+  Examples = Titled(Html = Exhibits(Desk & Proofs = Evidence(Shelf(Desk) & Title)) & Title = "For example")
+    when Length(Givers) != 1
+  Gains = Html(
+    "<h2>How to get one</h2>{
+      Fused(
+        Htmls = List(Givers & (Offer -> Html = Card(Desk & Offer & Omitted = List(Text(Title)))))
+      )
+    }{Examples}"
+  )
+    when Length(Givers) != 0
+  Gains = Html("") when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title) = False
+  Gains = Html("<h2>How to write one</h2>{Slab(Desk & Script = Flat(Node))}")
+    when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title) = True
+  Givers = Givers(Shelf(Desk) & Title)
+  Node = Made(Shelf(Desk) & Title & Trail = List(Text)())
+
+Desk & Title -> Leads
+  Leads = Html(
+    "<h2>What it leads to</h2><ul class=\"leads\">{
+      Fused(Htmls = List(Takers & (Offer -> Html = Lead(Desk & Offer))))
+    }</ul>"
+  )
+    when Length(Takers) != 0
+  Leads = Html("") when Length(Takers) = 0
+  Takers = Filtered(Offers(Shelf(Desk)) & Test = (Offer -> Bool = IsTaking(Offer & Title)))
+
+Desk & Title -> Leaf
+  Definition = Html("") when Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Nothing
+  Definition = Slab(Desk & Script = Shown(Item = Declared))
+    when Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Declared
+  Leaf = Fused(
+    Htmls = (<h1>{Title}</h1>
+       then Opening(Desk & Title)
+       then Belonging(Desk & Title)
+       then Definition
+       then Losses(Desk & Title)
+       then Gains(Desk & Title)
+       then Leads(Desk & Title)
+       then Sightings(Desk & Title))
+  )
+
+Desk & Title -> Losses
+  Losers = List(
+    Filtered(
+      Forefront(Shelf(Desk))
+      & Test = (Offer -> Bool = Contains(Refusals(Offer) & Text(Title)))
+    )
+    & (Offer -> Html = <li>{Coded(Desk & Script = Headline(Passage(Offer)))}</li>)
+  )
+  Losses = Html(
+    "<h2>When you get it</h2>{Reasons}{
+      Exhibits(
+        Desk
+        & Proofs = Filtered(
+            Proofs(Shelf(Desk))
+            & Test = (Example -> Bool = Head(Node = Right(Example)) = Text(Title))
+          )
+      )
+    }<ul class=\"decls\">{Fused(Htmls = Losers)}</ul>"
+  )
+    when Length(Losers) != 0
+  Losses = Html("") when Length(Losers) = 0
+  Reasons = "" when Length(Reproofs(Desk & Title)) = 0
+  Reasons = "<p>It says {
+    Enumerated(
+      Linking = "or"
+      & Sayings = List(Reproofs(Desk & Title) & (Text -> Html = Html(Text)))
+    )
+  }.</p>"
+    when Length(Reproofs(Desk & Title)) != 0
+
+Desk & Title -> Opening
+  Opening = <p class="say">{Capital(Article(Title))}{Coded(Desk & Script = Text(Title))} is {
+    Worded(Declared & Desk)
+  }.</p>
+    when IsTelling(Shelf(Desk) & Title) = True
+      & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Declared
+  Opening = <p class="say">{Coded(Desk & Script = Text(Title))} holds nothing more: its name says it all.</p>
+    when IsTelling(Shelf(Desk) & Title) = False & Length(Givers(Shelf(Desk) & Title)) = 0
+  Opening = Html("")
+    when IsTelling(Shelf(Desk) & Title) = False & Length(Givers(Shelf(Desk) & Title)) != 0
+  Opening = Html("")
+    when IsTelling(Shelf(Desk) & Title) = True
+      & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Nothing
+
+Desk & Title -> Sightings
+  Scenes = List(
+    Filtered(
+      Witnesses(Shelf(Desk))
+      & Test = (Passage -> Bool = Contains(Uttering(Laws(Passage)) & Text(Title)))
+    )
+    & (Passage -> Html = Slab(Desk & Script = Shown(Item = Passage)))
+  )
+  Seen = Filtered(
+    Proofs(Shelf(Desk))
+    & Test = (Example -> Bool
+        = (Head(Node = Left(Example)) != Text(Title)
+             & Contains(
+                 (Voiced(Node = Left(Example)) then Labels(Node = Left(Example)))
+                 & Text(Title)
+               ))
+      )
+  )
+  Sightings = Html("") when Length(Seen) = 0 & Length(Scenes) = 0
+  Sightings = Html("<h2>Seen in</h2>{Exhibits(Desk & Proofs = Seen)}{Fused(Htmls = Scenes)}")
+    when Length(Seen) != 0 | Length(Scenes) != 0
+
+Examples = Html
+Gains = Html
+Givers = List(Offer)
+IsTaking = Bool
+IsWritable = Bool
+
+Laws -> Uttering
+  Uttering = Folded(
+    Uttered(Laws)
+    & Uttering = List(Text)()
+    & (Node & Uttering -> Uttering = Uttering then Voiced(Node) then Labels(Node))
+  )
+
+Lead = Html
+Leads = Html
+Leaf = Html
+Losers = List(Html)
+Losses = Html
+
+Node & Shelf & Title -> IsWritable
+  IsWritable
+    = (Value(Key = Text(Title) & Map = Stock(Shelf)) != Nothing
+         & Value(Key = Text(Title) & Map = Refused(Shelf)) = Nothing
+         & Contains(Flat(Node) & "…") = False
+         & (Contains(Flat(Node) & "\"") = True
+              | Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing))
+
+Offer & Title -> IsTaking
+  IsTaking
+    = (Outcome(Offer) != Text(Title)
+         & Length(
+             Filtered(
+               Inputs(Passage(Offer))
+               & Test = (Node -> Bool = Contains(Namings(Node) & Text(Title)))
+             )
+           ) != 0)
+
+Opening = Html
+Reasons = Text
+Scenes = List(Html)
+Seen = List(Example)
+
+Shelf & Title -> Givers
+  Givers = Filtered(Offers(Shelf) & Test = (Offer -> Bool = Outcome(Offer) = Text(Title)))
+
+Sightings = Html
+Takers = List(Offer)
+Uttering = List(Text)

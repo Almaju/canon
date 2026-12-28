@@ -453,7 +453,7 @@ Cursor & Pieces & Source -> DatumAt | Unread
   Token = Token(Cursor & Margin = 0 & Source)
 
 Cursor & Pieces & Source -> QuotedAt | Unread
-  Escaped = Escaped(Cursor = Cursor + 1 & Source)
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Source)
   Halt = Halt(Cursor & Source)
   HoleAt = HoleAt(Cursor = Cursor + 1 & Source)
   QuotedAt = PiecesAt(Cursor = Halt + 1 & Pieces) when Halt = Cursor & Gap(Cursor & Source) = "\""
@@ -473,7 +473,7 @@ Cursor & Pieces & Source -> QuotedAt | Unread
     when Halt = Cursor & Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) = "{{"
   QuotedAt = QuotedAt(Cursor = Cursor + 2 & Pieces = (Pieces then Piece(Words = "}}")) & Source)
     when Halt = Cursor & Gap(Cursor & Source) = "}}" & Gap(Cursor = Cursor + 1 & Source) = "}}"
-  QuotedAt = QuotedAt(Cursor(Escaped) & Pieces = (Pieces then Piece(Words(Escaped))) & Source)
+  QuotedAt = QuotedAt(Cursor(EscapeAt) & Pieces = (Pieces then Piece(Words(EscapeAt))) & Source)
     when Halt = Cursor & Gap(Cursor & Source) = "\\"
   QuotedAt = QuotedAt(Cursor(HoleAt) & Pieces = (Pieces then Piece(Hole = Node(HoleAt))) & Source)
     when Halt = Cursor & Gap(Cursor & Source) = "{{" & Gap(Cursor = Cursor + 1 & Source) != "{{"
@@ -518,14 +518,14 @@ Cursor & Source -> ClosedAt
   ClosedAt = Cursor + 1 when Gap(Cursor & Source) = ">"
   ClosedAt = Cursor when Gap(Cursor & Source) = ""
 
-Cursor & Source -> Escaped | Unread
-  Escaped = Escaped(Cursor = Cursor + 1 & Words = "\n") when Gap(Cursor & Source) = "n"
-  Escaped = Escaped(Cursor = Cursor + 1 & Words = "\r") when Gap(Cursor & Source) = "r"
-  Escaped = Escaped(Cursor = Cursor + 1 & Words = "\t") when Gap(Cursor & Source) = "t"
-  Escaped = Escaped(Cursor = Cursor + 1 & Words = "\u0000") when Gap(Cursor & Source) = "0"
-  Escaped = Escaped(Cursor = Cursor + 1 & Words = Gap(Cursor & Source))
+Cursor & Source -> EscapeAt | Unread
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\n") when Gap(Cursor & Source) = "n"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\r") when Gap(Cursor & Source) = "r"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\t") when Gap(Cursor & Source) = "t"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = "\u0000") when Gap(Cursor & Source) = "0"
+  EscapeAt = EscapeAt(Cursor = Cursor + 1 & Words = Gap(Cursor & Source))
     when Gap(Cursor & Source) = ("\"" | "\\")
-  Escaped = Escaped(Cursor = Cursor + 5 & Words = Letter)
+  EscapeAt = EscapeAt(Cursor = Cursor + 5 & Words = Letter)
     when Gap(Cursor & Source) = "u" & Letter(Cursor & Source) = Letter
   Unread = Unread(Cursor & Source & Wanted = "`\"`, `\\`, `n`, `r`, `t` or `u` after `\\`")
     when Gap(Cursor & Source) != ("0" | "\"" | "\\" | "n" | "r" | "t" | "u")
@@ -620,7 +620,7 @@ Ended = List(Piece)
 Ending = Int
 Equalities = List(Node)
 Equality = Node
-Escaped = Cursor & Words
+EscapeAt = Cursor & Words
 FactAt = NodeAt
 FactorAt = NodeAt
 Following = Token

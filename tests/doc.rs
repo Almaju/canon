@@ -1,10 +1,6 @@
 //! `canon doc` over the standard library — the generator's only corpus
-//! big enough to have edge cases, and the one whose output ships.
-//!
-//! This replaces the hand-maintained Reserved Names appendix and the
-//! line-scraping guard that policed it (`tests/stdlib_doc.rs`): the
-//! generated index *is* the reserved-name list, derived from the same
-//! parser the compiler uses, so the two cannot drift.
+//! big enough to have edge cases, and the one whose output ships — and over
+//! small packages, where what the guide says of one is read whole.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -33,26 +29,19 @@ fn api() -> doc::Api {
 }
 
 fn package_api(name: &str, src: &Path) -> doc::Api {
-    doc::build(name, src)
-        .unwrap_or_else(|(path, err)| panic!("canon doc failed on {}: {:?}", path.display(), err))
+    doc::build(name, src).unwrap_or_else(|message| panic!("canon doc failed on {name}: {message}"))
 }
 
 #[test]
 fn every_stdlib_type_gets_a_page() {
     let api = api();
-    let names: BTreeSet<&str> = api.type_names().map(|s| s.as_str()).collect();
+    let names: BTreeSet<&str> = api.names.iter().map(String::as_str).collect();
 
     assert!(
         names.len() > 150,
         "declaration extraction looks broken: {} names",
         names.len()
     );
-    assert!(
-        api.modules.len() > 30,
-        "stdlib walk looks broken: {} modules",
-        api.modules.len()
-    );
-
     // A spread of shapes: a name for a type, a recursive choice, a
     // product, an operation, a refusal, a type of the host.
     for expected in [
@@ -116,7 +105,7 @@ fn text(html: &str) -> String {
 }
 
 #[test]
-fn a_type_page_says_what_it_is_what_gives_it_and_what_takes_it() {
+fn a_type_page_says_what_it_is_how_to_get_one_and_what_it_leads_to() {
     let out = tmpdir("pages");
     doc::render(&api(), &out).expect("render");
 
@@ -126,43 +115,42 @@ fn a_type_page_says_what_it_is_what_gives_it_and_what_takes_it() {
         map.contains("Map(K & V) = (Empty | Node(K & V))\n  where Ascending(Keys(Map))"),
         "Map's definition is missing:\n{map}"
     );
-    let (given, taken) = map.split_once("Taken by").expect("what takes a Map");
-    assert!(given.contains("Given by\nNothing -> Map(K & V)"), "{given}");
-    for header in [
-        "Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)",
-        "Key(K) & Map(K & V) -> Value(V) | Nothing where Order(K)",
-        "Map(K & V) -> Keys(K)",
+    let (given, taken) = map
+        .split_once("What it leads to")
+        .expect("what takes a Map");
+    assert!(given.contains("Give nothing, get a Map(K & V)."), "{given}");
+    for sentence in [
+        "Give a Key(K), a Map(K & V) and a Value(V), get an Inserted(K & V).",
+        "Give a Key(K) and a Map(K & V), get a Value(V), or nothing if there is none.",
+        "Give a Map(K & V), get a Keys(K).",
     ] {
-        assert!(taken.contains(header), "`{header}` missing:\n{taken}");
+        assert!(taken.contains(sentence), "`{sentence}` missing:\n{taken}");
     }
     assert!(
-        html.contains("-&gt; <a href=\"../type/Keys.html\">Keys</a>(K)"),
-        "a header's names are not links"
+        html.contains("get a <code><a href=\"../type/Keys.html\">Keys</a>(K)</code>"),
+        "the names of a sentence are not links"
     );
 
     // What the world gives is asked of a capability.
-    let read = text(&page(&out, "type/Read.html"));
-    assert!(read.contains("| IoError"), "{read}");
+    let listed = text(&page(&out, "type/Listed.html"));
+    assert!(listed.contains("touches the Disk"), "{listed}");
+    assert!(listed.contains("or an IoError if it fails."), "{listed}");
     let refusal = text(&page(&out, "type/MalformedInt.html"));
-    assert!(
-        refusal.contains("Text -> Int | MalformedInt"),
-        "a refusal does not say what refuses with it:\n{refusal}"
-    );
+    let (_, when) = refusal.split_once("When you get it").expect("what refuses");
+    assert!(when.contains("Text -> Int | MalformedInt"), "{when}");
 }
 
-/// The laws of a passage stand under it, on the page of what it gives and
-/// of its module, and nowhere else.
+/// A passage stands whole, with its laws, on the page of what it gives and
+/// nowhere else.
 #[test]
-fn a_passage_is_shown_with_its_laws() {
+fn a_passage_is_shown_as_it_is_written() {
     let out = tmpdir("laws");
     doc::render(&api(), &out).expect("render");
     let keys = "Map(K & V) -> Keys(K)\n  Keys = Key(Entries(Map))";
-    for path in ["type/Keys.html", "module/map.html"] {
-        assert_eq!(text(&page(&out, path)).matches(keys).count(), 1, "{path}");
-    }
-    let map = text(&page(&out, "type/Map.html"));
-    assert!(!map.contains("Keys = Key(Entries(Map))"), "{map}");
-    // What the compiler finds from them is no part of the API.
+    let page_of = |name: &str| text(&page(&out, &format!("type/{name}.html")));
+    assert_eq!(page_of("Keys").matches(keys).count(), 1);
+    assert!(!page_of("Map").contains("Keys = Key(Entries(Map))"));
+    // What the compiler finds from them is no part of the package.
     assert!(!out.join("type/AuthorityShape1Rest2.html").exists());
 }
 
@@ -170,29 +158,150 @@ fn a_passage_is_shown_with_its_laws() {
 fn a_case_points_at_its_type() {
     let out = tmpdir("cases");
     doc::render(&api(), &out).expect("render");
-    let empty = page(&out, "type/Empty.html");
+    let empty = text(&page(&out, "type/Empty.html"));
+    assert!(empty.contains("Empty holds nothing more"), "{empty}");
     assert!(
-        empty.contains("a case of <a href=\"../type/Map.html\">Map</a>"),
+        empty.contains("One of the cases of Map, beside Node."),
         "{empty}"
     );
-    let index = page(&out, "index.html");
-    assert!(!index.contains("<li><a href=\"type/Empty.html\">"));
+}
+
+/// A package too large for cards lists all it answers, each line leading to
+/// the page of what it gives.
+#[test]
+fn the_index_of_a_large_package_lists_every_answer() {
+    let out = tmpdir("index");
+    doc::render(&api(), &out).expect("render");
+    let html = page(&out, "index.html");
+    let index = text(&html);
+    assert!(
+        index.contains("The prelude: every program has it."),
+        "{index}"
+    );
+    let (_, lists) = index.split_once("With a List").expect("a section");
+    assert!(
+        lists.contains("Give a list of T, get a Sorted(T)."),
+        "{lists}"
+    );
+    for name in ["Contains", "Filtered", "Now", "Sorted", "Url"] {
+        let link = format!("<b><code><a href=\"type/{name}.html\">");
+        assert!(html.contains(&link), "`{name}` is missing from the index");
+    }
+}
+
+/// A small package, with what a reader needs to use it: a README whose
+/// program gives a value, tests, a refusal, a passage only another asks.
+fn shop(name: &str) -> (PathBuf, doc::Api) {
+    let dir = tmpdir(name);
+    fs::create_dir_all(dir.join("src")).unwrap();
+    let write = |file: &str, source: &str| fs::write(dir.join(file), source).unwrap();
+    write(
+        "src/shop.can",
+        "Bill = Int
+
+Bill & Weight -> Fee | TooHeavy
+  Fee = Rate(Weight) when Weight <= 30
+  TooHeavy = \"over 30 kg\" when Weight > 30
+
+Clock & Seller -> Sale ! Clock
+  ! Sale = \"{Seller} at {Unix(Clock)}\"
+
+Fee = Int
+Rate = Int
+Sale = Text
+
+Sealed -> Opened
+  Opened(Sealed(Text)) = Text
+
+Opened = Text
+Sealed = Text
+Seller = Text
+
+Text -> Sealed
+  Sealed = \"<{Text}>\"
+
+TooHeavy = Text
+Weight = Int
+
+Weight -> Rate
+  Rate = 0 when Weight < 5
+  Rate = 9 when Weight >= 5
+",
+    );
+    write(
+        "src/shop_test.can",
+        "Clock -> Sold\n  ! Sold = TestResult(Sale(Clock & Seller = \"ada\") != \"\")\n\n\
+         Sold = TestResult\n\n\
+         Fee(Bill = 10 & Weight = 2) = 0\nFee(Bill = 10 & Weight = 31) = TooHeavy\n\
+         Sealed(\"a Fee\") = \"<a Fee>\"\n",
+    );
+    write(
+        "README.md",
+        "# shop\n\n```canon\nRun -> Nothing ! Clock & Output\n  Bill = Length(\"four\")\n  ! new Output = old Output then \
+         Sale(Clock & Seller = \"grace\")\n```\n",
+    );
+    let api = package_api("shop", &dir.join("src"));
+    let out = dir.join("doc");
+    doc::render(&api, &out).expect("render");
+    (out, api)
 }
 
 #[test]
-fn the_index_lists_every_type_and_module() {
-    let out = tmpdir("index");
-    let api = api();
-    doc::render(&api, &out).expect("render");
-
-    let index = page(&out, "index.html");
-    let modules = api.modules.iter().map(|m| format!("module/{m}.html"));
-    let types = api.type_names().map(|name| format!("type/{name}.html"));
-    for link in modules.chain(types) {
-        assert!(index.contains(&link), "`{link}` is missing from the index");
+fn the_index_of_a_package_says_how_to_use_it() {
+    let (out, _) = shop("shop_index");
+    let html = page(&out, "index.html");
+    let index = text(&html);
+    for told in [
+        "canon add shop",
+        // A header as a sentence, its refusal, and what it is told with.
+        "Give a Bill and a Weight, get a Fee, or a TooHeavy if it fails.",
+        "TooHeavya Text: \"over 30 kg\"",
+        // The laws of a passage that undoes another.
+        "Undoes Sealed: whatever the Text, it comes back.",
+        // What it touches, and where.
+        "Touches the Clock in Sale(Clock & Seller), and nowhere else.",
+        // A value comes from the README's program.
+        "Sale & Seller from shop\n\nSale(Clock & Seller = \"grace\")",
+        // So does one a line of it asks for, and what is left from a test.
+        "Bill & Fee & Weight from shop\n\nFee(Bill = Length(\"four\") & Weight = 2)",
+        // A value is also what an example says a name equals.
+        "Opened & Sealed from shop\n\nOpened(Sealed = \"<a Fee>\")",
+        // What only another passage asks is folded.
+        "1 more, that the ones above ask in turnWeight -> Rate",
+    ] {
+        assert!(index.contains(told), "`{told}` is missing:\n{index}");
     }
-    let list = "Sorted\nSorted(T) = List(T)\nList(T) -> Sorted(T) where Order(T)";
-    assert!(text(&index).contains(list), "{}", text(&index));
+    assert!(!html.contains("id=\"Rate-Weight\""), "{html}");
+    let rows: Vec<&str> = html.split("<tr").collect();
+    let refused = rows.iter().find(|row| row.contains("31"));
+    assert!(
+        refused.is_some_and(|row| row.starts_with(" class=\"no\"")),
+        "a refusal is not told apart"
+    );
+}
+
+#[test]
+fn a_type_page_shows_how_to_write_one_and_where_it_is_seen() {
+    let (out, _) = shop("shop_types");
+    let seller = text(&page(&out, "type/Seller.html"));
+    assert!(seller.contains("How to write one"), "{seller}");
+    assert!(seller.contains("Seller = \"grace\""), "{seller}");
+    // A test that needs the world is an example too.
+    assert!(seller.contains("Clock -> Sold\n  ! Sold = "), "{seller}");
+    // The laws by cases make a table.
+    let rate = text(&page(&out, "type/Rate.html"));
+    assert!(rate.contains("when Weight isyou get< 50≥ 59"), "{rate}");
+    // A name in a text is no name.
+    let fee = page(&out, "type/Fee.html");
+    assert!(!fee.contains("a Fee&quot;"), "{fee}");
+}
+
+#[test]
+fn a_file_that_does_not_read_is_named() {
+    let dir = tmpdir("unread");
+    fs::write(dir.join("shop.can"), "Fee = Int\nPrice = \n").unwrap();
+    let message = doc::build("shop", &dir).err().expect("a refusal");
+    assert!(message.contains("shop.can: line "), "{message}");
 }
 
 /// Cross-links are total by construction — names are global and
@@ -201,20 +310,25 @@ fn the_index_lists_every_type_and_module() {
 #[test]
 fn no_generated_link_dangles() {
     let out = tmpdir("links");
-    let api = api();
-    doc::render(&api, &out).expect("render");
-
+    doc::render(&api(), &out).expect("render");
     let mut pages = Vec::new();
     collect(&out, "html", &mut pages);
+    collect(&shop("shop_links").0, "html", &mut pages);
     assert!(pages.len() > 100, "only {} pages rendered", pages.len());
 
     for page in &pages {
         let html = fs::read_to_string(page).expect("read page");
         let dir = page.parent().expect("page has a parent");
         for href in hrefs(&html) {
-            let target = dir.join(&href);
+            let (path, id) = href.split_once('#').unwrap_or((&href, ""));
+            let target = match path {
+                "" => page.clone(),
+                path => dir.join(path),
+            };
+            let anchor = format!("id=\"{id}\"");
             assert!(
-                target.exists(),
+                target.exists()
+                    && (id.is_empty() || fs::read_to_string(&target).unwrap().contains(&anchor)),
                 "{} links to `{}`, which was not generated",
                 page.strip_prefix(&out).unwrap_or(page).display(),
                 href
@@ -234,63 +348,14 @@ fn collect(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// Every `href="…"` in `html`, skipping absolute URLs and fragments.
+/// Every `href="…"` in `html`, skipping absolute URLs.
 fn hrefs(html: &str) -> Vec<String> {
     html.split("href=\"")
         .skip(1)
         .filter_map(|rest| rest.split('"').next())
-        .filter(|h| !h.starts_with("http") && !h.starts_with("data:") && !h.starts_with('#'))
-        .map(|h| h.split('#').next().unwrap_or(h).to_string())
+        .filter(|h| !h.starts_with("http") && !h.starts_with("data:"))
+        .map(str::to_string)
         .collect()
-}
-
-/// A package's tests are its examples: each stands on the page of every
-/// type it names, and its file is not a module of the reference.
-#[test]
-fn tests_render_as_examples_on_the_types_they_name() {
-    let out = tmpdir("examples");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/packages/router/src");
-    let router = package_api("router", &root);
-    doc::render(&router, &out).expect("render");
-
-    assert!(
-        !router.modules.iter().any(|m| m.ends_with("_test")),
-        "a test file became a module: {:?}",
-        router.modules
-    );
-    let source = fs::read_to_string(root.join("router_test.can")).unwrap();
-    let example = source
-        .lines()
-        .find(|line| line.starts_with("Length(Segments("))
-        .expect("an example of Segments");
-    let segments = text(&page(&out, "type/Segments.html"));
-    let (_, examples) = segments.split_once("Examples").expect("examples");
-    assert!(examples.contains(example), "{examples}");
-    let query = text(&page(&out, "type/Query.html"));
-    assert!(
-        !query.contains(example),
-        "an example is where it says nothing"
-    );
-
-    // A name in a text is no name, and a test that needs the world is an
-    // example too.
-    let dir = tmpdir("examples_src");
-    fs::write(dir.join("shout.can"), "Quiet = Text\n\nShout = Text\n").unwrap();
-    let tests =
-        "Clock -> Heard\n  ! Heard = TestResult(Unix(Clock) > 0 & Shout(\"a\") = \"a\")\n\n\
-                 Heard = TestResult\n\nText(Shout(\"{Text(1)} Quiet\")) = \"1 Quiet\"\n";
-    fs::write(dir.join("shout_test.can"), tests).unwrap();
-    let api = package_api("shout", &dir);
-    assert_eq!(api.example_count(), 2);
-    let out = tmpdir("examples_out");
-    doc::render(&api, &out).expect("render");
-    let shout = text(&page(&out, "type/Shout.html"));
-    assert!(shout.contains("Clock -> Heard\n  ! Heard = "), "{shout}");
-    assert!(
-        shout.contains("Text(Shout(\"{Text(1)} Quiet\"))"),
-        "{shout}"
-    );
-    assert!(!page(&out, "type/Quiet.html").contains("Examples"));
 }
 
 /// `canon doc` over a directory of packages renders them as one site:
@@ -326,7 +391,9 @@ fn a_directory_of_packages_renders_as_one_site() {
         "a package page links back to the site index"
     );
     assert!(
-        segments.contains("<a href=\"../type/RoutePath.html\">RoutePath</a> -&gt; <a href=\"../type/Segments.html\">Segments</a>"),
+        segments.contains(
+            "Give a <code><a href=\"../type/RoutePath.html\">RoutePath</a></code>, get a"
+        ),
         "what gives a Segments is missing:\n{segments}"
     );
 

@@ -1105,18 +1105,17 @@ fn cmd_doc(args: &[String]) {
 
     let build = |name: &str, pkg: &Path| match canon::doc::build(name, &pkg.join("src")) {
         Ok(api) => api,
-        Err((file, err)) => {
-            print_error(&file.to_string_lossy(), &err);
+        Err(message) => {
+            eprintln!("error: {message}");
             process::exit(1);
         }
     };
     let report = |api: &canon::doc::Api, pages: usize, out: &Path| {
         println!(
-            "{}: {} pages ({} types, {} modules) -> {}",
+            "{}: {} pages ({} types) -> {}",
             api.package,
             pages,
-            api.type_names().count(),
-            api.modules.len(),
+            api.names.len(),
             out.display()
         )
     };
@@ -1156,12 +1155,7 @@ fn cmd_doc(args: &[String]) {
     match canon::doc::render_site(&apis, &out_dir) {
         Ok(pages) => {
             for api in &apis {
-                println!(
-                    "{}: {} types, {} modules",
-                    api.package,
-                    api.type_names().count(),
-                    api.modules.len()
-                );
+                println!("{}: {} types", api.package, api.names.len());
             }
             println!(
                 "{} packages, {} pages -> {}",

@@ -1,0 +1,160 @@
+Example & Flat & Head & Item & Joint & Law & Mark & Node & Nodes & Passage & Quoted & Shown & Texts & Tightness & Unique from written
+
+Card = Html
+
+Desk & Example -> Exhibit
+  Exhibit = <tr class="{Tint(IsLost = IsRefusing(Example & Refused(Shelf(Desk))))}"><td>{
+    Coded(Desk & Script = Flat(Node = Left(Example)))
+  }</td><td>{Coded(Desk & Script = Flat(Node = Right(Example)))}</td></tr>
+
+Desk & Law -> Reproof
+  Reproof = "" when Meaning(Law) = Node & Node != Quoted & Head(Node) = ""
+  Reproof = "" when Meaning(Law) = Nothing
+  Reproof = "what the {Coded(Desk & Script = Head(Node))} says"
+    when Meaning(Law) = Node & Node != Quoted & Head(Node) != ""
+  Reproof = Text(Coded(Desk & Script = Flat(Node))) when Meaning(Law) = Node & Node = Quoted
+
+Desk & Offer & Omitted -> Card
+  Card = <section class="card" id="{Slug(Offer)}"><h3>{Coded(Desk & Script = Summons(Offer))}{
+    Tagged(Desk & Offer)
+  }</h3><p class="say">{Sentence(Desk & Offer)}</p>{Truths(Desk & Offer)}{
+    Writing(Desk & Offer & Omitted)
+  }{Examples}{Glossary(Desk & Offer & Omitted = (Omitted then Refusals(Offer)))}{
+    Titled(Html = Tale(Desk & Offer) & Title = "What it answers")
+  }<details><summary>As it is written</summary>{Slab(Desk & Script = Shown(Item = Passage(Offer)))}</details></section>
+  Examples = Html("") when IsSole(Offer & Shelf(Desk)) = False
+  Examples = Titled(
+    Html = Exhibits(Desk & Proofs = Evidence(Shelf(Desk) & Title = Text(Outcome(Offer))))
+    & Title = "For example"
+  )
+    when IsSole(Offer & Shelf(Desk)) = True
+
+Desk & Offer & Omitted -> Glossary
+  Glossary = <dl>{Fused(Htmls = Glosses)}</dl> when Length(Terms) != 0
+  Glossary = Html("") when Length(Terms) = 0
+  Glosses = List(
+    Terms
+    & (Text -> Html
+        = Html("<dt>{Coded(Desk & Script = Text)}</dt><dd>{Meant(Desk & Title = Text)}</dd>")
+      )
+  )
+  Terms = Filtered(
+    Unique(Texts = Kith(Offer))
+    & Test = (Text -> Bool
+        = (Value(Key = Text & Map = Stock(Shelf(Desk))) != Nothing
+             & Contains(Omitted & Text) = False)
+      )
+  )
+
+Desk & Offer & Omitted -> Writing
+  Node = Asking(Offer & Shelf(Desk) & Trail = Omitted)
+  Writing = Html("") when IsShowing(Desk & Offer) = True | IsVague(Node & Offer) = True
+  Writing = Html("<h4>Write</h4>{Slab(Desk & Script = Text(Recipe(Node & Shelf(Desk))))}")
+    when IsShowing(Desk & Offer) = False & IsVague(Node & Offer) = False
+
+Desk & Offer -> IsShowing
+  IsShowing
+    = (IsSole(Offer & Shelf(Desk)) = True
+         & Length(
+             Filtered(
+               Evidence(Shelf(Desk) & Title = Text(Outcome(Offer)))
+               & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = False)
+             )
+           ) != 0)
+
+Desk & Offer -> Tagged
+  Tagged = Fused(
+    Htmls = List(
+      World(Passage(Offer))
+      & (Node -> Html = <span class="tag">touches the {Coded(Desk & Script = Flat(Node))}</span>)
+    )
+  )
+
+Desk & Proofs -> Exhibits
+  Exhibits = <div class="scroll"><table class="ex"><tbody>{
+    Fused(Htmls = List((Fair then Foul) & (Example -> Html = Exhibit(Desk & Example))))
+  }</tbody></table></div>
+    when Length(Proofs) != 0
+  Exhibits = Html("") when Length(Proofs) = 0
+  Fair = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = False))
+  Foul = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = True))
+
+Desk & Script -> Slab
+  Slab = <pre class="def"><code>{Code(Desk & Script)}</code></pre>
+
+Desk & Title -> Reproofs
+  Reproofs = Unique(
+    Texts = Folded(
+      Offers(Shelf(Desk))
+      & Reproofs = List(Text)()
+      & (Offer & Reproofs -> Reproofs
+          = Reproofs
+              then List(
+                     Filtered(
+                       Laws(Passage(Offer))
+                       & Test = (Law -> Bool
+                           = (IsLost(Law & Offer) = True
+                                & Head(Node = Fact(Law)) = Text(Title)
+                                & Reproof(Desk & Law) != "")
+                         )
+                     )
+                     & (Law -> Text = Text(Reproof(Desk & Law)))
+                   )
+        )
+    )
+  )
+
+Evidence = Proofs
+Examples = Html
+Exhibit = Html
+Exhibits = Html
+Fair = Proofs
+Foul = Proofs
+Glossary = Html
+Glosses = List(Html)
+
+Html & Title -> Titled
+  Titled = Html("") when Text(Html) = ""
+  Titled = Html("<h4>{Title}</h4>{Html}") when Text(Html) != ""
+
+IsShowing = Bool
+IsSole = Bool
+IsVague = Bool
+Kith = List(Text)
+
+Node & Offer -> IsVague
+  IsVague
+    = (Contains(Flat(Node) & "…") = True
+         | (Length(Needs(Offer)) != 0 & Flat(Node) = Summons(Offer)))
+
+Offer & Shelf -> IsSole
+  Goal = Outcome(Offer)
+  IsSole = (Length(Filtered(Offers(Shelf) & Test = (Offer -> Bool = Outcome(Offer) = Goal))) = 1)
+
+Offer -> Kith
+  Kith = Folded(
+    (Inputs(Passage(Offer)) then Answers(Passage(Offer)))
+    & Kith = List(Text)()
+    & (Kith & Node -> Kith = Kith then Namings(Node))
+  )
+
+Offer -> Slug
+  Slug = "{Outcome(Offer)}-{Joint(Mark = "-" & Texts = Asks(Offer))}"
+
+Offer -> Summons
+  Summons = "{Outcome(Offer)}({Joint(Mark = " & " & Nodes = Needs(Offer) & Tightness = 1)})"
+
+Omitted = List(Text)
+Reproof = Text
+Reproofs = List(Text)
+
+Shelf & Title -> Evidence
+  Evidence = Filtered(Proofs(Shelf) & Test = (Example -> Bool = Head(Node = Left(Example)) = Text(Title)))
+
+Slab = Html
+Slug = Text
+Summons = Text
+Tagged = Html
+Terms = List(Text)
+Titled = Html
+Writing = Html
