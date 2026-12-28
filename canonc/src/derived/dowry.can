@@ -1,0 +1,5 @@
+Items from canonc
+Title from kinds
+
+Dowries = List(Dowry)
+Dowry = Items & Title

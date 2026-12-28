@@ -1,0 +1,338 @@
+Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Stem & Typedef from canonc
+Codecs & Displays & Dowries & Dowry & Equalities & Refresh & Respelled & Spellbook & Written from derived
+Joint & Mark & Texts from written
+Packed from core
+Sleeved from horizon
+Title from kinds
+
+Backbook = Map(Text & Text)
+
+Backbook & Dowries -> Unspelled
+  Unspelled = List(
+    Dowries
+    & (Dowry -> Dowry
+        = Dowry(Items = Respelled(Items(Dowry) & Spellbook = Backbook) & Title(Dowry))
+      )
+  )
+
+Berths & Cargo & Depot & Legacy & Spellings -> Succession
+  Succession = ""
+    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = "settled" | IsAwaited(Berths & Cargo) = True
+  Succession = "{Sleeved(Text = "updated")}{Sleeved(Text = Joint(Mark = "\n" & Texts = Notional(Depot)))}{
+    Sleeved(Text = Entail(Endowing(Dowries = List(Refresh) & Rolodex(Volumes = Loaded(Cargo)))))
+  }{Sleeved(Text = "")}"
+    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
+      & IsAwaited(Berths & Cargo) = False
+      & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Refresh
+  Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
+    when Sheet(Nth = 1 & Sheets(Text = Legacy)) != ("" | "settled") & IsAwaited(Berths & Cargo) = False
+  Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
+    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
+      & IsAwaited(Berths & Cargo) = False
+      & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Nothing
+
+Berths & Cargo -> IsAwaited
+  IsAwaited = (Length(
+     Filtered(
+       Loaded(Cargo)
+       & Test = (Volume -> Bool = Contains(Contained = Berth(Volume) & Berths) = True)
+     )
+   ) != 0)
+
+Cargo & Depot & Legacy & Spellings -> Inheritance
+  Backbook = Backbook(Reserved(Volumes = Loaded(Cargo)) & Spellings)
+  Codecs = Unspelled(
+    Backbook
+    & Dowries = Filtered(Codecs(Items & Written) & Test = (Dowry -> Bool = Length(Items(Dowry)) != 0))
+  )
+  Displays = Unspelled(Backbook & Dowries = Displays(Items & Written))
+  Equalities = Unspelled(Backbook & Dowries = Equalities(Items & Written))
+  Inheritance = "" when Length(Codecs) = 0 & Length(Displays) = 0 & Length(Equalities) = 0
+  Inheritance = "{Sleeved(Text = "settled")}{
+    Sleeved(
+      Text = Joint(
+        Mark = "\n"
+        & Texts = (Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets(Text = Legacy)))
+             then Needful(Codecs & Depot)
+             then Dressing(Depot & Displays & Equalities))
+      )
+    )
+  }{
+    Sleeved(
+      Text = "{Sheet(Nth = 3 & Sheets(Text = Legacy))}{
+        Entail(Endowing(Dowries = (Equalities then Displays then Codecs) & Rolodex))
+      }"
+    )
+  }{
+    Sleeved(
+      Text = Joint(
+        Mark = ""
+        & Texts = List(
+            Codecs
+            & (Dowry -> Text
+                = "{Sleeved(Text = Postbox(Rolodex & Title(Dowry)))}{
+                    Sleeved(Text = "t6:InJson;f1:7:Encoded;1:7:Reverse;;;")
+                  }"
+              )
+          )
+      )
+    )
+  }"
+    when Length(Codecs) != 0 | Length(Displays) != 0 | Length(Equalities) != 0
+  Items = Stowage(Volumes = Seasoned)
+  Rolodex = Rolodex(Volumes = Seasoned)
+  Seasoned = Seasoned(Cargo & Spellings)
+  Written = Stowage(
+    Volumes = Filtered(Seasoned & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "canon"))
+  )
+
+Cargo & Spellings -> Seasoned
+  Reserved = Reserved(Volumes = Loaded(Cargo))
+  Seasoned = List(
+    Loaded(Cargo)
+    & (Volume -> Volume
+        = Retrofitted(
+            Program = Respelled(Items = Program(Volume) & Spellbook(Spellbooks & Volume))
+            & Volume
+          )
+      )
+  )
+  Spellbooks = Spellbooks(Reserved & Spellings)
+
+Codecs & Depot -> Needful
+  Needful = List() when Length(Codecs) = 0
+  Needful = Notional(Depot)
+    when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster) = False
+  Needful = Notional(Depot) then "canon:required.can"
+    when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster) = True
+  Roster = List(
+    Summoned(
+      Program = Folded(Codecs & Items = List(Item)() & (Dowry & Items -> Items = Items then Items(Dowry)))
+    )
+    & (Title -> Text = Title)
+  )
+
+Coffer = Map(Text & Items)
+
+Coffer & Sheets -> Coffer
+  Coffer = Coffer when First(Sheets) = Nothing
+  Coffer = Coffer(
+    Coffer = Inserted(
+      Key = Text
+      & Map = Coffer
+      & Value = (Value then Program(Raw = Sheet(Nth = 2 & Sheets)))
+    )
+    & Sheets = Skipped(Sheets & 2)
+  )
+    when First(Sheets) = Text & Value(Key = Text & Map = Coffer) = Value
+  Coffer = Coffer(
+    Coffer = Inserted(Key = Text & Map = Coffer & Value = Program(Raw = Sheet(Nth = 2 & Sheets)))
+    & Sheets = Skipped(Sheets & 2)
+  )
+    when First(Sheets) = Text & Value(Key = Text & Map = Coffer) = Nothing
+
+Depot & Displays & Equalities -> Dressing
+  Dressing = List(
+    (Folk(Depot & Title = "Eq") then Folk(Depot & Title = "String"))
+    & (Volume -> Berth = Berth(Volume))
+  )
+    when Length(Equalities) != 0 & Length(Displays) != 0
+  Dressing = List() when Length(Equalities) = 0 & Length(Displays) = 0
+  Dressing = List(Folk(Depot & Title = "Eq") & (Volume -> Berth = Berth(Volume)))
+    when Length(Equalities) != 0 & Length(Displays) = 0
+  Dressing = List(Folk(Depot & Title = "String") & (Volume -> Berth = Berth(Volume)))
+    when Length(Equalities) = 0 & Length(Displays) != 0
+
+Depot & Title -> Folk
+  Folk = Tier(Depot & IsBinding = False & Title)
+
+Depot -> Notional
+  Notional
+    = "canon:int.can"
+        then "canon:json.can"
+        then "canon:reverse.can"
+        then List(Folk(Depot & Title = "Encoded") & (Volume -> Berth = Berth(Volume)))
+
+Dowries & Rolodex -> Endowing
+  Endowing = List(
+    Dowries
+    & (Dowry -> Dowry = Dowry(Items(Dowry) & Title = Text(Postbox(Rolodex & Title(Dowry)))))
+  )
+
+Dressing = Berths
+Endowed = Volumes
+Endowing = Dowries
+
+Endowing -> Entail
+  Entail = Joint(
+    Mark = ""
+    & Texts = List(
+        Dowries = Endowing
+        & (Dowry -> Text
+            = "{Sleeved(Text = Title(Dowry))}{
+                Sleeved(
+                  Text = "{Joint(Mark = "" & Texts = List(Items(Dowry) & (Item -> Text = Packed(Item))))};"
+                )
+              }"
+          )
+      )
+  )
+
+Entail = Text
+Folk = Volumes
+Hitherto = Spellbook
+Inheritance = Text
+IsAwaited = Bool
+Legacy = Text
+
+Legacy & Volumes -> Endowed
+  Coffer = Coffer(
+    Coffer = Map(Text & Items)()
+    & Sheets = (Sheets(Text = Sheet(Nth = 3 & Sheets(Text = Legacy)))
+         then Sheets(Text = Sheet(Nth = 4 & Sheets(Text = Legacy))))
+  )
+  Endowed = List(
+    Volumes
+    & (Volume -> Volume
+        Volume = Retrofitted(Program = (Program(Volume) then Value) & Volume)
+          when Value(Key = Text(Berth(Volume)) & Map = Coffer) = Value
+        Volume = Volume when Value(Key = Text(Berth(Volume)) & Map = Coffer) = Nothing
+      )
+  )
+
+Needful = Berths
+Notional = Berths
+Penname = Text
+Postbox = Text
+
+Program & Volume -> Retrofitted
+  Retrofitted = Volume(
+    Entries(Volume)
+    & Imports(Volume)
+    & Items(Volume)
+    & Lodging(Volume)
+    & Place(Volume)
+    & Program
+    & Routes(Volume)
+    & Source(Volume)
+  )
+
+Reserved = Map(Text & Bool)
+
+Reserved & Spelling -> Penname
+  Penname = "own.{Title(Spelling)}"
+    when Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
+      & Contains(Text(Spelling) & ".") = False
+  Penname = Text(Spelling)
+    when Value(Key = Text(Title(Spelling)) & Map = Reserved) = Nothing
+      | (StartsWith(Text(Spelling) & "canon.") = False & Contains(Text(Spelling) & ".") = True)
+  Penname = Text(Title(Spelling))
+    when Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
+      & StartsWith(Text(Spelling) & "canon.") = True
+      & Contains(Text(Spelling) & ".") = True
+
+Reserved & Spellings -> Backbook
+  Backbook = Folded(
+    Spellings
+    & Backbook = Map(Text & Text)()
+    & (Backbook & Spelling -> Backbook
+        Backbook = Backbook
+          when Contains(Text(Spelling) & ".") = False
+            & Value(Key = Text(Title(Spelling)) & Map = Reserved) = Nothing
+        Backbook = Inserted(Key = "own.{Title(Spelling)}" & Map = Backbook & Value = Text(Title(Spelling)))
+          when Contains(Text(Spelling) & ".") = False
+            & Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
+        Backbook = Inserted(Key = Text(Spelling) & Map = Backbook & Value = Text(Title(Spelling)))
+          when Contains(Text(Spelling) & ".") = True
+      )
+  )
+
+Reserved & Spellings -> Spellbooks
+  Spellbooks = Folded(
+    Spellings
+    & Spellbooks = Map(Text & Spellbook)()
+    & (Spellbooks & Spelling -> Spellbooks
+        = Inserted(
+            Key = Text(Berth(Spelling))
+            & Map = Spellbooks
+            & Value = Inserted(
+                Key = Text(Title(Spelling))
+                & Map = Hitherto(Spellbooks & Text = Berth(Spelling))
+                & Value = Text(Penname(Reserved & Spelling))
+              )
+          )
+      )
+  )
+
+Retrofitted = Volume
+Rolodex = Map(Text & Text)
+
+Rolodex & Title -> Postbox
+  Postbox = "" when Value(Key = Text(Title) & Map = Rolodex) = Nothing
+  Postbox = Value when Value(Key = Text(Title) & Map = Rolodex) = Value
+
+Seasoned = Volumes
+Spellbooks = Map(Text & Spellbook)
+
+Spellbooks & Text -> Hitherto
+  Hitherto = Map(Text & Text)() when Value(Key = Text & Map = Spellbooks) = Nothing
+  Hitherto = Value when Value(Key = Text & Map = Spellbooks) = Value
+
+Spellbooks & Volume -> Spellbook
+  Spellbook = Folded(
+    Keys(Hitherto(Spellbooks & Text = Berth(Volume)))
+    & Spellbook = Hitherto(Spellbooks & Text = "*{Homestead(Lodging(Volume))}")
+    & (Spellbook & Text -> Spellbook
+        Spellbook = Inserted(Key = Text & Map = Spellbook & Value)
+          when Value(Key = Text & Map = Hitherto(Spellbooks & Text = Berth(Volume))) = Value
+        Spellbook = Spellbook
+          when Value(Key = Text & Map = Hitherto(Spellbooks & Text = Berth(Volume))) = Nothing
+      )
+  )
+
+Stowage = Items
+Succession = Text
+Unspelled = Dowries
+
+Volumes -> Reserved
+  Reserved = Folded(
+    Volumes
+    & Reserved = Map(Text & Bool)()
+    & (Reserved & Volume -> Reserved
+        Reserved = Folded(
+          Program(Volume)
+          & Reserved
+          & (Item & Reserved -> Reserved
+              Reserved = Inserted(Key = Text(Stem(Named(Type(Typedef)))) & Map = Reserved & Value = True)
+                when Item = Typedef
+              Reserved = Reserved when Item = (Arrow | Signature)
+            )
+        )
+          when Origin(Lodging(Volume)) = "canon"
+        Reserved = Reserved when Origin(Lodging(Volume)) != "canon"
+      )
+  )
+
+Volumes -> Rolodex
+  Rolodex = Folded(
+    Volumes
+    & Rolodex = Map(Text & Text)()
+    & (Rolodex & Volume -> Rolodex
+        = Folded(
+            Program(Volume)
+            & Rolodex
+            & (Item & Rolodex -> Rolodex
+                Rolodex = Inserted(
+                  Key = Text(Stem(Named(Type(Typedef))))
+                  & Map = Rolodex
+                  & Value = Text(Berth(Volume))
+                )
+                  when Item = Typedef
+                Rolodex = Rolodex when Item = (Arrow | Signature)
+              )
+          )
+      )
+  )
+
+Volumes -> Stowage
+  Stowage = Folded(Volumes & Items = List(Item)() & (Items & Volume -> Items = Items then Program(Volume)))

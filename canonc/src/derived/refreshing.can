@@ -1,0 +1,159 @@
+Arguments & Arms & Arrow & Body & Expr & Inputs & Item & Items & Named & Parameters & Signature & Stem & Type & Typedef & Types from canonc
+Piped & Plain & Told & Worded & Yielded from core
+Snake from written
+Title from kinds
+
+Arrow & Census & Tableau -> IsOpening
+  IsOpening
+    = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) != "Unit"))) = 0
+         & Length(Types(Type(Arrow))) = 0
+         & IsStanding(Census & Fuel = 24 & Tableau & Title = Named(Type(Arrow))) = True)
+
+Arrow & Tableau -> Whispers
+  Others = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) != Text(Tableau)))
+  Whispers = List()
+    when Length(Inputs(Arrow)) != 2 | Length(Others) != 1 | Named(Type(Arrow)) != Text(Tableau)
+  Whispers = List(Others & (Type -> Title = Stem(Named(Type))))
+    when Length(Inputs(Arrow)) = 2 & Length(Others) = 1 & Named(Type(Arrow)) = Text(Tableau)
+
+Arrow -> Tableau | Nothing
+  Nothing
+    when Taker(Arrow) = Taker
+      & Named(Type(Arrow)) = "Html"
+      & Stem(Named(Taker)) = ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
+  Nothing when Taker(Arrow) = Taker & Named(Type(Arrow)) != "Html"
+  Tableau = Stem(Named(Taker))
+    when Taker(Arrow) = Taker
+      & Named(Type(Arrow)) = "Html"
+      & Stem(Named(Taker)) != ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
+
+Census & Dial -> Refreshing
+  Refreshed = Heeding(Dial & Expr = Worded(Title = "Json"))
+    when Makeup(Census & Title(Dial)) != Fields
+  Refreshed = Told(
+    Arms = (Replying(
+         Expr = Worded(Title = Text(Tableau(Dial)))
+         & Type = Clad(Title = "Err" & Wearing = "MalformedJson")
+       )
+       then Replying(
+              Expr = Heeding(Dial & Expr = Worded(Title = "Field"))
+              & Type = Clad(Title = "Ok" & Wearing = "Field")
+            ))
+    & Expr = Piped(
+        Arguments = List(Counsel(Text = Snake(Named = Local(Title(Dial)))))
+        & Expr = Worded(Title = "Json")
+        & Title = "Field"
+      )
+  )
+    when Makeup(Census & Title(Dial)) = Fields
+  Refreshing = Arrow(
+    Body = List(Refreshed)
+    & Inputs = (Plain(Title = Text(Tableau(Dial)) & Types = List())
+         then Plain(Title = "Json" & Types = List()))
+    & Parameters = List()
+    & Type = Plain(Title = Text(Tableau(Dial)) & Types = List())
+  )
+
+Census & Fuel & Tableau & Title -> IsStanding
+  IsStanding = False
+    when Text(Title) != Text(Tableau)
+      & Fuel != 0
+      & Makeup(Census & Title) = (Cases | Fields | Nothing | Opaque)
+  IsStanding = False
+    when Text(Title) != Text(Tableau)
+      & Fuel != 0
+      & Makeup(Census & Title) = Alias
+      & Length(Types(Alias)) != 0
+  IsStanding = False when Text(Title) != Text(Tableau) & Fuel = 0
+  IsStanding = IsStanding(Census & Fuel = Fuel - 1 & Tableau & Title = Named(Alias))
+    when Text(Title) != Text(Tableau)
+      & Fuel != 0
+      & Makeup(Census & Title) = Alias
+      & Length(Types(Alias)) = 0
+  IsStanding = True when Text(Title) = Text(Tableau)
+
+Census & IsHosted & Items & Tableau -> Whispers
+  Murmurs = Filtered(
+    Whispers = Folded(
+      Items
+      & Whispers = List(Title)()
+      & (Item & Whispers -> Whispers
+          Whispers = Whispers then Whispers(Arrow & Tableau) when Item = Arrow
+          Whispers = Whispers when Item = (Signature | Typedef)
+        )
+    )
+    & Test = (Title -> Bool = IsHeeded(Census & IsHosted & Title) = True)
+  )
+  Openings = Filtered(
+    Items
+    & Test = (Item -> Bool
+        Bool = (IsOpening(Arrow & Census & Tableau) = True) when Item = Arrow
+        Bool = False when Item = (Signature | Typedef)
+      )
+  )
+  Whispers = List() when Length(Openings) != 1 | Length(Murmurs) != 1
+  Whispers = Murmurs when Length(Openings) = 1 & Length(Murmurs) = 1
+
+Census & IsHosted & Items -> Dials
+  Dials = Folded(
+    Items
+    & Dials = List(Dial)()
+    & (Dials & Item -> Dials
+        Dials
+          = Dials
+              then List(
+                     Whispers(Census & IsHosted & Items & Tableau)
+                     & (Title -> Dial = Dial(Tableau & Title))
+                   )
+          when Item = Arrow & Tableau(Arrow) = Tableau
+        Dials = Dials when Item = (Signature | Typedef)
+        Dials = Dials when Item = Arrow & Tableau(Arrow) = Nothing
+      )
+  )
+
+Census & IsHosted & Title -> IsHeeded
+  IsHeeded = (Title = ("Json" | "Msg")) when IsHosted = True
+  IsHeeded = False when IsHosted = False & Makeup(Census & Title) = (Alias | Nothing | Opaque)
+  IsHeeded = True when IsHosted = False & Makeup(Census & Title) = (Cases | Fields)
+
+Dial = Tableau & Title
+
+Dial & Expr -> Heeding
+  Heeding = Told(
+    Arms = (Replying(
+         Expr = Worded(Title = Text(Tableau(Dial)))
+         & Type = Clad(Title = "Err" & Wearing = "MalformedJson")
+       )
+       then Replying(
+              Expr = Piped(
+                Arguments = List(Worded(Title(Dial)))
+                & Expr = Worded(Title = Text(Tableau(Dial)))
+                & Title(Dial)
+              )
+              & Type = Clad(Title = "Ok" & Wearing = Title(Dial))
+            ))
+    & Expr = Yielded(Expr & Title(Dial))
+  )
+
+Dials = List(Dial)
+Heeding = Expr
+IsAnswered = Bool
+IsHeeded = Bool
+IsHosted = Bool
+IsOpening = Bool
+IsStanding = Bool
+
+Items -> Refresh | Nothing
+  Census = Census(Items)
+  Dials = Dials(Census & IsHosted = False & Items)
+  IsAnswered = (Length(Dials(Census & IsHosted = True & Items)) = 1)
+  Nothing when IsAnswered = True | Length(Dials) != 1 | First(Dials) = Nothing
+  Refresh = Dowry(Items = List(Item(Arrow = Refreshing(Census & Dial))) & Title = Text(Tableau(Dial)))
+    when IsAnswered = False & Length(Dials) = 1 & First(Dials) = Dial
+
+Murmurs = Whispers
+Refresh = Dowry
+Refreshed = Expr
+Refreshing = Arrow
+Tableau = Title
+Whispers = List(Title)

@@ -25,11 +25,6 @@ Arrow & Expr -> Lifted
 Arrow -> Refusing
   Refusing = (Stem(Named(Type(Arrow))) = ("Option" | "Result"))
 
-Arrow -> Taker | Nothing
-  Nothing when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1 & Exponent(Type) != 1
-  Nothing when Length(Inputs(Arrow)) != 1
-  Taker = Type when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1 & Exponent(Type) = 1
-
 Assayed = Expr
 
 Census & Fuel & Title -> Grain | Nothing
@@ -160,7 +155,6 @@ Primary = Expr
 Proven = Lineage
 Refusing = Bool
 Roads = Map(Text & Arrow)
-Taker = Type
 
 Title -> IsAtomic
   IsAtomic = (Title = ("Bool" | "Int" | "Json" | "String"))

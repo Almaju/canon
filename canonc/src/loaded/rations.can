@@ -49,9 +49,15 @@ Pieces -> IsPierced
 
 Program -> Rations
   Rations = Folded(
-    Excerpts(Body = Bodies(Written = Program))
+    Bodies(Written = Program)
     & Rations = List(Text)()
-    & (Expr & Rations -> Rations = Rations then Rations(Expr))
+    & (Body & Rations -> Rations
+        = Folded(
+            Excerpts(Body)
+            & Rations
+            & (Expr & Rations -> Rations = Rations then Rations(Expr))
+          )
+      )
   )
 
 Rations = List(Text)

@@ -3,9 +3,22 @@ Fault & Flat & Joint & Mark & Source & Texts & Unread from written
 Nth & Sheet & Sheets from canonc
 Title from kinds
 
+Berths & Cargo & Depot & Legacy -> Quittance
+  Quittance = "+{Succession}" when Succession != ""
+  Quittance = Invoice(Cargo & Legacy & Spellings) when Succession = ""
+  Spellings = Spellings(Cargo & Depot)
+  Succession = Succession(Berths & Cargo & Depot & Legacy & Spellings)
+
+Berths & Depot -> Boarders
+  Boarders = Folded(
+    Berths
+    & Boarders = List(Volume)()
+    & (Berth & Boarders -> Boarders = Boarders then Shelved(Berth & Stock(Depot)))
+  )
+
 Boarders = Volumes
 
-Cargo & Depot -> Invoice
+Cargo & Legacy & Spellings -> Invoice
   Invoice = "{
     Joint(
       Mark = "\n"
@@ -20,36 +33,57 @@ Cargo & Depot -> Invoice
     Joint(
       Mark = "\n"
       & Texts = List(
-          Spellings(Cargo & Depot)
+          Spellings
           & (Spelling -> Text = "{Berth(Spelling)} {Title(Spelling)} {Text(Spelling)}")
         )
     )
-  }"
+  }\u0001{Sheet(Nth = 3 & Sheets(Text = Legacy))}"
 
 Consigned = Volume
 Consignment = Volumes
 
-Depot & Text -> Boarders
-  Boarders = Folded(
-    Split(Separator = "\n" & Text)
-    & Boarders = List(Volume)()
-    & (Boarders & Text -> Boarders = Boarders then Shelved(Berth = Text & Stock(Depot)))
+Depot & Legacy & Sheets -> Passengers
+  Passengers = Folded(
+    Split(Separator = " " & Text = Sheet(Nth = 3 & Sheets))
+    & Passengers = (Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
+         then Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets(Text = Legacy))))
+    & (Passengers & Text -> Passengers
+        = Passengers
+            then List(
+                   Tier(Depot & IsBinding = False & Title = Text)
+                   & (Volume -> Berth = Berth(Volume))
+                 )
+      )
   )
 
 Invoice = Text
+
+Legacy & Requisition -> Quittance
+  Depot = Depot(
+    Owner = Sheet(Nth = 1 & Sheets)
+    & Volumes = Endowed(Legacy & Volumes = Consignment(Sheets = Skipped(Sheets & 4)))
+  )
+  Quittance = "!{Message(Fault)}\u0001{Flat(Node(Fault))}"
+    when Cargo(Depot & Volumes = Boarders(Berths = Passengers(Depot & Legacy & Sheets) & Depot)) = Fault
+  Quittance = Quittance(Berths = Unheeded(Sheets) & Cargo & Depot & Legacy)
+    when Cargo(Depot & Volumes = Boarders(Berths = Passengers(Depot & Legacy & Sheets) & Depot)) = Cargo
+  Sheets = Sheets(Text = Requisition)
+
+Passengers = Berths
+Quittance = Text
+
+Quittance & Requisition -> Invoice
+  Invoice = Invoice(
+    Quittance = Quittance(Legacy = Substring(Quittance & From = 2 & To = Length(Quittance)) & Requisition)
+    & Requisition
+  )
+    when StartsWith(Quittance & "+") = True
+  Invoice = Quittance when StartsWith(Quittance & "+") = False
+
 Requisition = Text
 
 Requisition -> Invoice
-  Boarders = Folded(
-    Split(Separator = " " & Text = Sheet(Nth = 3 & Sheets))
-    & Boarders = Boarders(Depot & Text = Sheet(Nth = 2 & Sheets))
-    & (Boarders & Text -> Boarders = Boarders then Tier(Depot & IsBinding = False & Title = Text))
-  )
-  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes = Consignment(Sheets = Skipped(Sheets & 3)))
-  Invoice = "!{Message(Fault)}\u0001{Flat(Node(Fault))}"
-    when Cargo(Depot & Volumes = Boarders) = Fault
-  Invoice = Invoice(Cargo & Depot) when Cargo(Depot & Volumes = Boarders) = Cargo
-  Sheets = Sheets(Text = Requisition)
+  Invoice = Invoice(Quittance = Quittance(Legacy = "" & Requisition) & Requisition)
 
 Sheets -> Consigned | Unread
   Consigned = Volume(
@@ -65,3 +99,8 @@ Sheets -> Consignment
   Consignment = List() when First(Sheets) = Nothing
   Consignment = List(Volume) then Consignment(Sheets = Skipped(Sheets & 4))
     when First(Sheets) = Text & Consigned(Sheets) = Volume
+
+Sheets -> Unheeded
+  Unheeded = List(Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets)) & (Text -> Berth = Text))
+
+Unheeded = Berths

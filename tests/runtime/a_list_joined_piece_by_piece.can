@@ -1,0 +1,28 @@
+Built = Row
+Pair = List(Int)
+Row = List(Int)
+
+Row & Turn -> Built
+  Built = Built(Row = (Row then Pair(Turn)) & Turn = Turn - 1) when Turn != 0
+  Built = Row when Turn = 0
+
+Row -> Shown
+  Shown = Folded(Row & "{Length(Row)}:" & (Int & Text -> Text = "{Text} {Int}"))
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then Length(Built(Row = List(Int)() & Turn = 100000))
+        then Shown(Row = (Base then Pair(Turn = 7)))
+        then Shown(Row = (Base then Pair(Turn = 9)))
+        then Shown(Row = Base)
+        then Shown(Row = (List(Int)() then Base))
+        then Shown(Row = (Base then List(Int)()))
+        then Shown(Row = (Taken(Base & 3) then Pair(Turn = 5)))
+  Base = Built(Row = (1 then 2) & Turn = 9)
+
+Shown = Text
+Turn = Int
+
+Turn -> Pair
+  Pair = Turn then Turn + 1
