@@ -17,22 +17,24 @@ Reply -> Shown
   Shown = "l{Line}" when Reply = Line
   Shown = Json(Words) when Reply = Words
 
-Result(Line & Fault) -> Shown
-  Shown = Fault when Result = Fault
-  Shown = Shown(Reply = Line) when Result = Line
-
 Run -> 0 | 1 ! Output
   ! new Output
     = old Output
         then Shown(Reply(Marks = (1 then 2)))
         then Shown(Reply = Bulk("s"))
-        then Shown(Line(""))
-        then Shown(Line("ab"))
+        then Shown(Told = Line(""))
+        then Shown(Told = Line("ab"))
 
 Shown = Text
 
 Text -> Line | Fault
   Fault = "empty" when Length(Text) = 0
   Line = Text when Length(Text) != 0
+
+Told(T) = T
+
+Told(Line | Fault) -> Shown
+  Shown = Fault when Told = Fault
+  Shown = Shown(Reply = Line) when Told = Line
 
 Words = List(Text)

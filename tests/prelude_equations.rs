@@ -33,7 +33,7 @@ fn every_passage_of_the_prelude_is_stated_by_laws() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 255);
+    assert_eq!(stated, 253);
 }
 
 // `src/prelude_laws.txt` is what `canonc` finds for them, so that no program

@@ -1,15 +1,17 @@
 Expected(T) = T
 
-Expected(Result(T & E)) & Result(T & E) -> Matches
-  Matches = False when Result = E & Expected = T
-  Matches = False when Result = T & Expected = E
-  Matches = True when Result = E & Expected = E
-  Matches = True when Result = T & Expected = T
+Expected(T | E) & Seen(T | E) -> Matches
+  Matches = False when Seen = E & Expected = T
+  Matches = False when Seen = T & Expected = E
+  Matches = True when Seen = E & Expected = E
+  Matches = True when Seen = T & Expected = T
 
 Matches = Bool
 
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Text(Matches(Expected = Int("x") & Int("12")))
-        then Text(Matches(Expected = Int("y") & Int("x")))
+        then Text(Matches(Expected = Int("x") & Seen = Int("12")))
+        then Text(Matches(Expected = Int("y") & Seen = Int("x")))
+
+Seen(T) = T

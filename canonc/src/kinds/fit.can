@@ -1,7 +1,7 @@
 Bindings & Glossary & Kind & Wanted -> Climbed
   Climbed = Fitted(Far = 20 + Far(Widened) & Bindings(Widened) & Manner = Climbing)
     when Form(Kind) = "outcomes" & Entire = Unreached & Led = Widened
-  Climbed = Fitted(Far(Widened) & Bindings(Widened) & Manner = Labelled(Kind = Wanted))
+  Climbed = Fitted(Far(Widened) & Bindings(Widened) & Manner = Naming)
     when Form(Kind) = "outcomes" & Entire = Widened
   Climbed = Unfit when Form(Kind) != "outcomes"
   Climbed = Unfit when Form(Kind) = "outcomes" & Entire = Unreached & Led = Unreached
@@ -58,11 +58,5 @@ Glossary & Kind & Wanted -> IsBarred
   IsBarred = False when Form(Kind = Root(Glossary & Kind = Wanted)) != "parts"
 
 IsBarred = Bool
-
-Kind -> Labelled
-  Labelled = Naming when Form(Kind) != "called Option" & Form(Kind) != "called Result"
-  Labelled = Outright when Form(Kind) = ("called Option" | "called Result")
-
-Labelled = Manner
 Led = Reach
 Manner = Climbing | Naming | Outright

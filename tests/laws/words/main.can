@@ -1,28 +1,23 @@
 FirstLine = Text
+MaybeGreeted = Greeted | Nothing
+
+MaybeGreeted -> Shown
+  Shown = "no greeting" when MaybeGreeted = Nothing
+  Shown = Greeted when MaybeGreeted = Greeted
+
+MaybeWord = Nothing | Word
+
+MaybeWord -> Shown
+  Shown = "no word" when MaybeWord = Nothing
+  Shown = Word when MaybeWord = Word
 
 Nothing -> FirstLine
   FirstLine = "none" when Word("abc") = Nothing
   FirstLine = Sized(Word) when Word("abc") = Word
 
-Option(Greeted) -> Shown
-  Shown = "no greeting" when Option = Nothing
-  Shown = Greeted when Option = Greeted
-
-Option(Word) -> Shown
-  Shown = "no word" when Option = Nothing
-  Shown = Word when Option = Word
-
 PairOfBytes -> Shown
   Shown = "missing" when PairOfBytes = Missing
   Shown = Text(Worth) when PairOfBytes = Worth
-
-Result(Again(Word) & Offset) -> Shown
-  Shown = "a word" when Result = Again
-  Shown = "not {Offset}" when Result = Offset
-
-Result(Again(Word) & Wanted) -> Shown
-  Shown = "a word" when Result = Again
-  Shown = "wanted {Wanted}" when Result = Wanted
 
 Run -> 0 ! Output
   ! new Output
@@ -42,7 +37,7 @@ Run -> 0 ! Output
         then Verdict("grade")
         then FirstLine()
         then Shown(
-               Again(
+               Told = Again(
                  True
                  & (Nothing -> Word | Wanted
                      Wanted = "bob"
@@ -50,7 +45,7 @@ Run -> 0 ! Output
                )
              )
         then Shown(
-               Again(
+               Told = Again(
                  True
                  & (Nothing -> Word | Offset
                      Offset = 3
@@ -60,4 +55,14 @@ Run -> 0 ! Output
         then Text(WireNumber = WireBlock(WireNumber = 300 & WireWidth = 4))
 
 Shown = Text
+Told(T) = T
+
+Told(Again(Word) | Offset) -> Shown
+  Shown = "a word" when Told = Again
+  Shown = "not {Offset}" when Told = Offset
+
+Told(Again(Word) | Wanted) -> Shown
+  Shown = "a word" when Told = Again
+  Shown = "wanted {Wanted}" when Told = Wanted
+
 Wanted = Text

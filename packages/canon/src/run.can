@@ -1,1 +1,1 @@
-Run = Result(Nothing & Text)
+Run = Nothing | Text

@@ -1,4 +1,8 @@
 FirstLine = Text
+Found = Byte | Nothing
+
+Found -> Sextet | Malformed
+  Sextet = Sextet(Required(Found & "missing"))
 
 Int -> Sextet | Malformed
   Sextet = 0 when Int = 65
@@ -13,9 +17,6 @@ Nothing -> FirstLine
 Nothing -> SecondLine
   SecondLine = Malformed when Sextet(ByteAt("AB" & 5)) = Malformed
   SecondLine = Text(Sextet) when Sextet(ByteAt("AB" & 5)) = Sextet
-
-Option(Byte) -> Sextet | Malformed
-  Sextet = Sextet(Required(Option & "missing"))
 
 Run -> 0 ! Output
   ! new Output = old Output then FirstLine() then SecondLine()

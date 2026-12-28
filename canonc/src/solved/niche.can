@@ -1,0 +1,91 @@
+Arms & Expr & Factors & Item & Items & Parameter & Parameters & Shape & Stem & Type & Typedef & Types from canonc
+Joint & Mark & Texts from written
+Plain & Worded from core
+Title from kinds
+
+Bay & Clauses & Type -> IsBeholden
+  IsBeholden = (Length(
+     Filtered(
+       Clauses
+       & Test = (Clause -> Bool
+           = (Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr(Clause))) = True)
+         )
+     )
+   ) != 0)
+
+Bay & Expr & Parameters & Type -> Ensconced
+  Ensconced = Branched(
+    Arms = List(
+      Limbed(
+        Expr
+        & Type = Plain(
+            Title = Niche(Bay & Type)
+            & Types = Monograms(Parameters & Type = Lead(Types(Type)))
+          )
+      )
+    )
+    & Expr = Turned(
+        Expr = Worded(Title = Stem(Named(Type = Lead(Types(Type)))))
+        & Title = Niche(Bay & Type)
+      )
+  )
+    when Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr)) = True
+  Ensconced = Expr when Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr)) = False
+
+Bay & Type -> Niche
+  Niche = "Aside{Sobriquet(Type)}{Bay - 1}"
+
+Clauses & Inlets & Parameters -> Niches
+  Niches = Folded(
+    Bays(Bay = Length(Inlets))
+    & Niches = List()
+    & (Bay & Niches -> Niches
+        = Niches
+            then List(
+                   Filtered(
+                     Alternatives(Bay & Inlets)
+                     & Test = (Type -> Bool = IsBeholden(Bay & Clauses & Type) = True)
+                   )
+                   & (Type -> Item
+                       = Synonym(
+                           Parameters
+                           & Rooting = Lead(Types(Type))
+                           & Title = Niche(Bay & Type)
+                           & Type = Lead(Types(Type))
+                         )
+                     )
+                 )
+      )
+  )
+
+Ensconced = Expr
+IsBeholden = Bool
+Monograms = Types
+Niche = Text
+Niches = Items
+
+Parameters & Rooting & Title & Type -> Synonym
+  Synonym = Item(
+    Typedef = Typedef(
+      Shape(Factors = List(Rooting))
+      & Type = Plain(Title & Types = Monograms(Parameters & Type))
+    )
+  )
+
+Parameters & Type -> Monograms
+  Monograms = List(
+    Filtered(
+      Parameters
+      & Test = (Parameter -> Bool = Contains(Contained = Text(Named(Parameter)) & Bodily(Type)) = True)
+    )
+    & (Parameter -> Type = Simply(Title = Named(Parameter)))
+  )
+
+Rooting = Type
+Sobriquet = Text
+Synonym = Item
+
+Type -> Sobriquet
+  Sobriquet = "{Stem(Named(Type))}{
+    Joint(Mark = "" & Texts = List(Types(Type) & (Type -> Text = Sobriquet(Type))))
+  }"

@@ -121,10 +121,12 @@ said/altered-6.can !27:a measure must be cached by its type
 said/altered-7.can !7:nothing says what `Entries(Remove(Map & Remove))` is in terms of the entries
 said/altered-8.can !7:the result may be out of order or hold a key twice
 said/altered-9.can !11:the result may be out of order or hold a key twice
+tests/canon/law_on_two_lists_test.can 8f5409a00d538763
 tests/canon/lineage_test.can 5619c6ae1ccecf85
 tests/checker/fail/defined_through_itself_unsolved.can !4:`Prices` is defined through itself
 tests/checker/fail/example_beside_the_laws.can 5d783fa980083aa6
 tests/checker/ok/law_on_a_missing_value.can 9f594529535f30d4
+tests/checker/ok/parameterized_type_in_expression.can 3477f8a9c2971695
 tests/laws/agenda.can 6aabeadcfb49fc63
 tests/laws/big/big.can 12d5a501090e3172
 tests/laws/names/alpha.can 30ea37dad9fca1c9
@@ -152,8 +154,11 @@ tests/laws/words/seed.can 1a07860ae5e166be
 tests/laws/words/verdict.can !2:{Word()} is not the text of a type
 tests/laws/words/wire-block.can d5faf89e714e7568
 tests/laws/words/word.can d1e5c27cae61994f
+tests/runtime/cases_of_two_of_one_type.can 65c096d539a17a83
 tests/runtime/command_messages.can 50947bd8170d8f0f
 tests/runtime/functions.can de02da0663d4c50e
 tests/runtime/largest_root.can a67f53eed2d83be7
 tests/runtime/law_of_a_named_byte.can d885ad3c1b23db68
 tests/runtime/list_ended_by_another_passage.can f9aea93249d6bb2a
+tests/runtime/required_from_option_input.can d843019b526f2818
+tests/runtime/some_holds_a_newtype.can 4605affaec9c3e86

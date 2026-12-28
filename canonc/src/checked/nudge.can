@@ -103,7 +103,7 @@ Registry -> Offered
         then Vocabulary()
         then Split(
                Separator = " "
-               & Text = "Bool Err False Float Future Handle Int List Never None Ok Option Result Some Stream String True Unit"
+               & Text = "Bool False Float Future Handle Int List Never Stream String True Unit"
              )
 
 Rival = Guessed
@@ -117,7 +117,7 @@ Text -> Edition
 
 Text -> IsProper
   IsProper
-    = (Text != ""
+    = (Text != ("" | "Err" | "None" | "Ok" | "Option" | "Result" | "Some")
          & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)) = True)
 
 Text -> Leaf
