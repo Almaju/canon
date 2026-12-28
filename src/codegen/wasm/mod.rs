@@ -45,7 +45,6 @@ mod dispatch;
 mod effects;
 mod extern_imports;
 mod http;
-mod library;
 mod lists;
 mod literals;
 mod mvp;
@@ -350,53 +349,19 @@ struct WasmGen<'m> {
     /// `wasi:http/handler@…#handle` instead of `run`. Constructors
     /// `Headers()` / `Response(…)` compile to `wasi:http/types` calls.
     http_mode: bool,
-    /// A library build: the constructors it exports, whose
-    /// `task.return`s stand in `run`'s.
-    library: Option<library::Plan>,
 }
 
 impl<'m> WasmGen<'m> {
     fn new(ast: &'m OModule) -> Self {
         let (extern_imports, decoders) = collect_extern_imports(ast);
-        Self::assemble(ast, extern_imports, decoders, None)
-    }
-
-    /// A library's: its constructors at `roots` exported as
-    /// `canon:<package>/<package>`.
-    fn new_library(ast: &'m OModule, package: &str, roots: &[FunctionDef]) -> Result<Self, String> {
-        let (extern_imports, mut decoders) = collect_extern_imports(ast);
-        let imports = component::world_imports(ast);
-        let probe = Self::probe(ast);
-        let signature = |f: &FunctionDef| (probe.func_wasm_params(f), probe.func_wasm_results(f));
-        let plan = library::Plan::new(ast, package, roots, imports, &signature, &mut decoders)?;
-        Ok(Self::assemble(ast, extern_imports, decoders, Some(plan)))
-    }
-
-    /// A generator that has read `ast`'s types: what a function's core
-    /// signature is, before anything compiles.
-    fn probe(ast: &'m OModule) -> Self {
-        let mut probe = Self::new(ast);
-        probe.build_type_defs();
-        probe.build_variant_info();
-        probe
-    }
-
-    fn assemble(
-        ast: &'m OModule,
-        extern_imports: Vec<ExternImport>,
-        decoders: decode::Decoders,
-        library: Option<library::Plan>,
-    ) -> Self {
         let n_externs: u32 = extern_imports.iter().map(ExternImport::import_slots).sum();
         // After the 6 stdout canonical-builtin imports (FN_STDOUT_*) at
         // indices 0..5, stderr's `write-via-stream` at 6 and the N extern
         // Wasm import slots at 7..7+N, the
-        // next block is the 5 waitable intrinsics and `run`'s task-return
-        // (a library's exports' instead), then the defined functions
-        // follow.
+        // next block is the 5 waitable intrinsics and `run`'s task-return,
+        // then the defined functions follow.
         let base_waitable = FIRST_EXTERN_IMPORT_FN + n_externs; // = 7 + N
-        let task_returns = library.as_ref().map_or(1, library::Plan::task_returns);
-        let base_defined = base_waitable + 5 + task_returns;
+        let base_defined = base_waitable + 6;
         WasmGen {
             ast,
             strings: StringTable::new(),
@@ -435,7 +400,6 @@ impl<'m> WasmGen<'m> {
             cur_fn_return_name: None,
             in_entry: false,
             http_mode: false,
-            library,
         }
     }
 
@@ -1060,64 +1024,6 @@ pub fn generate(module: &OModule) -> Vec<u8> {
     bytes
 }
 
-/// Builds a library's component: the constructors among `module`'s
-/// items from `roots` on that have a WIT shape, exported as the
-/// interface `canon:<package>/<package>`, and the ones left out, each
-/// with why. `Err` when there is no component to build.
-pub fn generate_library(
-    module: &OModule,
-    roots: usize,
-    package: &str,
-) -> Result<(Vec<u8>, Vec<String>), String> {
-    // What the laws of a file ask for stays inside.
-    let found = |f: &FunctionDef| {
-        let inputs = f.params.iter().filter_map(|p| named_type_name(&p.ty));
-        let names = inputs.chain(f.receiver.iter().map(|r| r.name.clone()));
-        let mut names = names.chain([f.name.name.clone()]);
-        names.any(|name| name.starts_with(crate::loader::FOUND))
-    };
-    let root_funcs: Vec<FunctionDef> = module.items[roots..]
-        .iter()
-        .filter_map(|item| match item {
-            Item::Function(f) if !found(f) => Some(f.clone()),
-            _ => None,
-        })
-        .collect();
-    let module = &OModule {
-        imports: Vec::new(),
-        items: module
-            .items
-            .iter()
-            .filter(|item| !matches!(item, Item::Function(f) if !f.generic_params.is_empty()))
-            .cloned()
-            .collect(),
-        span: module.span,
-        wit: module.wit.clone(),
-    };
-    let module = &crate::specialize::lambdas(module);
-    // Planned twice: over every root to choose the exports, then over
-    // only what they reach, which is all the component compiles.
-    let probe = WasmGen::probe(module);
-    let signature = |f: &FunctionDef| (probe.func_wasm_params(f), probe.func_wasm_results(f));
-    let chosen = library::Plan::new(
-        module,
-        package,
-        &root_funcs,
-        component::world_imports(module),
-        &signature,
-        &mut decode::Decoders::default(),
-    )?;
-    let exported = chosen.exported();
-    let roots: Vec<Item> = exported.iter().cloned().map(Item::Function).collect();
-    let module = &crate::checker::prune_to_reached(module, &roots);
-    let mut gen = WasmGen::new_library(module, package, &exported)?;
-    let core = gen.compile();
-    let plan = gen.library.take().expect("a library build");
-    let bytes = component::encode(&plan.resolve, plan.world, &core);
-    validate(&bytes);
-    Ok((bytes, chosen.skipped))
-}
-
 /// The WIT world `component` implements, read back from its bytes —
 /// what `canon build` writes beside the `.wasm`, after any component a
 /// package ships is linked in.
@@ -1128,7 +1034,7 @@ pub fn generate_wit(component: &[u8]) -> String {
     let own: Vec<_> = resolve
         .packages
         .iter()
-        .filter(|(_, p)| p.name.namespace == "canon" && p.name.name != "program")
+        .filter(|(_, p)| p.name.namespace == "canon")
         .map(|(id, _)| id)
         .collect();
     let mut printer = wit_component::WitPrinter::default();

@@ -1,0 +1,6 @@
+Arguments & Call & Expr & Named & Operand & Plain & Step & Steps from canonc
+
+Arguments & Named -> Implored
+  Implored = Expr(Operand(Call(Arguments & Type = Plain(Text = Named))) & Steps = List(Step)())
+
+Implored = Expr

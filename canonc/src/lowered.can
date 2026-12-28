@@ -394,10 +394,16 @@ Arguments & Code & Named & Scope & Type -> Formed | Failure
 
 Arguments & Code & Named & Scope & Type -> Lowered | Failure
   Lowered = Called(Arguments & Code & Named & Scope & Type)
-    when Supplied(Code & Named & Scope & Type) = Nothing & Lambda(Arguments) = Nothing
-  Lowered = Looped(Arguments & Arrow & Code & Scope & Type)
-    when Supplied(Code & Named & Scope & Type) = Nothing & Lambda(Arguments) = Arrow
-  Lowered = Supplied when Supplied(Code & Named & Scope & Type) = Supplied
+    when Instructed(Type) = Nothing
+      & Supplied(Code & Named & Scope & Type) = Nothing
+      & Lambda(Arguments) = Nothing
+  Lowered = Looped(Arguments & Arrow & Code & Named & Scope & Type)
+    when Instructed(Type) = Nothing
+      & Supplied(Code & Named & Scope & Type) = Nothing
+      & Lambda(Arguments) = Arrow
+  Lowered = Lowered(Applied = Code & Arguments & Op & Scope) when Instructed(Type) = Op
+  Lowered = Supplied
+    when Instructed(Type) = Nothing & Supplied(Code & Named & Scope & Type) = Supplied
 
 Arguments & Code & Named & Scope & Type -> Relayed | Failure
   Handed = Gauged(Arguments & Named(Type(Typedef)) & Scope & Type)
@@ -1366,20 +1372,9 @@ Call & Scope & Type -> Shared | Nothing
   Tag = Tag(Gathered = 1 & Named(Type) & Variants)
   Variants = Choices(Catalog(Scope) & Items(Scope) & Named(Type(Call)))
 
-Call & Steps -> Fused
-  Capping = Capping(Steps = Skipped(Steps & 1))
-  Fused = Steps
-    when Named(Type(Call)) != "Unfolded" | Length(Arguments(Call)) != 1 | Length(Capping) != 1
-  Fused = Steps(
-    Stepped(Converter(Arguments = (Arguments(Call) then Capping) & Type(Call)))
-      then Skipped(Steps & 2)
-  )
-    when Named(Type(Call)) = "Unfolded" & Length(Arguments(Call)) = 1 & Length(Capping) = 1
-
 Called = Lowered
 Callee = Found
 Candidate = Found
-Capping = Arguments
 Carried = Text
 
 Catalog & Factors & Gathered & Items & Named & Offset -> Located | Nothing
@@ -1809,15 +1804,13 @@ Code & Members & Named & Scope -> Leaving | Failure
       & Staying(Gathered = 1 & Members & Variants) = Type
 
 Code & Method & Scope -> Requested | Failure
-  Failure = "a method {Named(Method)}"
-    when Named(Method) != ("body" | "header" | "method" | "path" | "set")
+  Failure = "a method {Named(Method)}" when Named(Method) != ("header" | "method" | "path" | "set")
   Op = Op(Code = (16 then 43) & Named = "Headers") when Named(Method) = "set"
   Op = Op(Code = (16 then 46) & Named = "Option<String>") when Named(Method) = "path"
   Op = Op(Code = (16 then 47) & Named = "String") when Named(Method) = "method"
   Op = Op(Code = (16 then 48) & Named = "Option<String>") when Named(Method) = "header"
-  Op = Op(Code = (16 then 49) & Named = "Stream<String>") when Named(Method) = "body"
   Requested = Lowered(Applied = Code & Arguments(Method) & Op & Scope)
-    when Named(Method) = ("body" | "header" | "method" | "path" | "set")
+    when Named(Method) = ("header" | "method" | "path" | "set")
 
 Code & Named & Scope & Step -> Stridden | Failure
   Stridden = Lowered(Arguments(Call) & Code & Named & Scope & Type(Call)) when Step = Call
@@ -1835,10 +1828,10 @@ Code & Named & Scope & Steps -> Lowered | Failure
     Code(Stridden)
     & Named(Stridden)
     & Scope = Scope(Scope & Locals(Stridden))
-    & Steps = Skipped(Fused(Steps) & 1)
+    & Steps = Skipped(Steps & 1)
   )
-    when First(Fused(Steps)) = Step & Stridden(Code & Named & Scope & Step) = Stridden
-  Lowered = Lowered(Code & Locals(Scope) & Named) when First(Fused(Steps)) = Nothing
+    when First(Steps) = Step & Stridden(Code & Named & Scope & Step) = Stridden
+  Lowered = Lowered(Code & Locals(Scope) & Named) when First(Steps) = Nothing
 
 Code & Named & Scope & Steps -> Raising | Failure
   Raising = Lowered(
@@ -2256,7 +2249,6 @@ Fitting = Bindings
 Formed = Lowered
 Found = Arrow & Index
 Frontal = Found
-Fused = Steps
 
 Gathered & Local & Members & Variants -> Escapes
   Escapes
@@ -2333,6 +2325,7 @@ Inputs & Vouched -> Snug
   Snug = (Length(Filtered(Vouched & Test = (Named -> Bool = Named != "" & Alike(Inputs & Named) <= 0)))
      = 0)
 
+Instructed = Nothing | Op
 Invoked = Lowered
 Itemized = Bool
 
@@ -2939,10 +2932,6 @@ Rooted & Scope & Type -> Builtin | Nothing
     when Rooted = "String" & Named(Type) = "Ge"
   Builtin = Op(Code = (16 then 31) & Named = "") when Rooted = "List" & Named(Type) = "Append"
   Builtin = Op(Code = (16 then 32) & Named = "") when Rooted = "Float" & Named(Type) = "Remainder"
-  Builtin = Op(Code = (16 then 33) & Named = "Unit")
-    when Rooted = "String" & Named(Type) = "write-via-stream"
-  Builtin = Op(Code = (16 then 35) & Named = "Result<Streamed,FsCode>")
-    when Rooted = "String" & Named(Type) = "[method]descriptor.read-via-stream"
   Builtin = Op(Code = (16 then 36) & Named = "Result<Stored,FsCode>")
     when Rooted = "String" & Named(Type) = "[method]descriptor.write-via-stream"
   Builtin = Op(Code = (16 then 37) & Named = "Result<ReadDirectory,FsCode>")
@@ -3069,14 +3058,12 @@ Rooted & Scope & Type -> Builtin | Nothing
                 | "[method]descriptor.unlink-file-at"
                 | "[method]descriptor.rename-at"
                 | "[method]descriptor.read-directory"
-                | "[method]descriptor.read-via-stream"
                 | "[method]descriptor.write-via-stream"
                 | "[method]tcp-socket.connect"
                 | "[method]tcp-socket.receive"
                 | "[method]tcp-socket.send"
                 | "[static]response.new"
-                | "send"
-                | "write-via-stream")
+                | "send")
   Nothing
     when Rooted = "Unit"
       & Named(Type) != ("[constructor]fields" | "get-directories" | "get-random-u64" | "now")
@@ -3399,18 +3386,6 @@ Spot = Offset & Type
 Staying = Type
 Stems = Formals
 Stepped = Steps
-
-Steps -> Capping
-  Capping = Arguments(Call) when First(Steps) = Step & Step = Call & Named(Type(Call)) = "Take"
-  Capping = Arguments(List()) when First(Steps) = Nothing
-  Capping = Arguments(List()) when First(Steps) = Step & Step = (Field | Match | Method | Try)
-  Capping = Arguments(List()) when First(Steps) = Step & Step = Call & Named(Type(Call)) != "Take"
-
-Steps -> Fused
-  Fused = Fused(Call & Steps) when First(Steps) = Step & Step = Call
-  Fused = Steps when First(Steps) = Nothing
-  Fused = Steps when First(Steps) = Step & Step = (Field | Match | Method | Try)
-
 Stored = Code
 Strangers = Types
 Strict = Bool
@@ -3428,6 +3403,20 @@ Through = Type
 Titled = Op
 Told = Lowered
 Tried = Lowered
+
+Type -> Instructed
+  Instructed = Nothing when StartsWith(Named(Type) & "Wasm:") = False
+  Instructed = Op(
+    Code = Unhexed(
+      Nibbles = Substring(Named(Type) & From = 6 & To = Mark(Cursor = 6 & Raw = Named(Type) & Sign = 58) - 1)
+    )
+    & Named = Substring(
+        Named(Type)
+        & From = Mark(Cursor = 6 & Raw = Named(Type) & Sign = 58) + 1
+        & To = Length(Named(Type))
+      )
+  )
+    when StartsWith(Named(Type) & "Wasm:") = True
 
 Types -> Stems
   Stems = Formals(List(Types & (Type -> Named = Stem(Named(Type)))))

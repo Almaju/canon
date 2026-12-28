@@ -1,3 +1,5 @@
+Pattern from canonc
+
 Arguments -> Linear
   Linear = "" when First(Arguments) = Nothing
   Linear = "{Linear(Expr)} * {Linear(Arguments = Skipped(Arguments & 1))}"

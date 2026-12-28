@@ -2,16 +2,16 @@
 //!
 //! The binding's WIT shape is `tuple<stream<u8>, future<result<_,
 //! error-code>>>`; Canon spells it `Stdin => Result<Read, IoError>` with
-//! `Read = Stream<String>`, and codegen reads a chunk per pull
-//! (`stream::Stage::Host`). These pin the stream against real pipes:
+//! `Read = Stream<String>`, and `canonc/src/flows/` reads a chunk per
+//! pull. These pin the stream against real pipes:
 //! drained whole, pulled chunk by chunk, an input longer than one read,
 //! nothing, and pumped straight to stdout through `Printed`.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
-fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
+fn canon_run(name: &str, program: &str) -> Child {
     let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     path.push("target");
     path.push("stdin-test");
@@ -21,13 +21,17 @@ fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
     std::fs::create_dir_all(&path).expect("create tmpdir");
     path.push("main.can");
     std::fs::write(&path, program).expect("write program");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_canon"))
+    Command::new(env!("CARGO_BIN_EXE_canon"))
         .args(["run", path.to_str().expect("utf-8 path")])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn canon run");
+        .expect("spawn canon run")
+}
+
+fn run_with_stdin(name: &str, program: &str, input: &[u8]) -> String {
+    let mut child = canon_run(name, program);
     // Written from a thread: a program that pumps stdin to stdout
     // (`Printed`) fills the stdout pipe while the input is still
     // going in, and `wait_with_output` drains stdout only afterwards.
@@ -119,6 +123,66 @@ fn stdin_pulls_one_chunk_at_a_time() {
 fn stdin_folds_over_every_chunk() {
     let input = vec![b'x'; 300_000];
     assert_eq!(run_with_stdin("total", TOTAL, &input), "300000\n");
+}
+
+#[test]
+fn a_piece_is_answered_before_the_input_ends() {
+    let mut child = canon_run("live", FIRST_CHUNK);
+    let mut stdin = child.stdin.take().expect("piped stdin");
+    stdin.write_all(b"hi").expect("write stdin");
+    let mut said = String::new();
+    let mut stdout = child.stdout.take().expect("piped stdout");
+    stdout.read_to_string(&mut said).expect("read stdout");
+    assert_eq!(said, "hi\n");
+    assert!(child.wait().expect("canon run").success());
+    drop(stdin);
+}
+
+const CAPTURES: &str = r#"Counter = Int
+Limit = Int
+
+Limit & Mark -> Shown
+  Shown = Text(
+    Mapped(
+      Unfolded(
+        Counter = 1
+        & (Counter -> Step | Nothing
+            Nothing when Counter > Limit
+            Step = Step(Counter = Counter + 1 & Line = "{Counter}{Mark}") when Counter <= Limit
+          )
+      )
+      & (Text -> Text = "<{Mark}{Text}>")
+    )
+  )
+
+Line = Text
+Mark = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Shown(Limit = 3 & Mark = "!")
+        then Text(
+               Mapped(
+                 Taken(Naturals & 2)
+                 & (Text -> Text = "[{Text}{Shown(Limit = Length(Text) & Mark = Text)}]")
+               )
+             )
+  Naturals = Unfolded(
+    Counter = 1
+    & (Counter -> Step | Nothing = Step(Counter = Counter + 1 & Line = "{Counter}"))
+  )
+
+Shown = Text
+Step = Counter & Line
+"#;
+
+#[test]
+fn a_step_of_a_stream_reads_the_names_around_it() {
+    assert_eq!(
+        run_with_stdin("captures", CAPTURES, b""),
+        "<!1!><!2!><!3!>\n[1<111>][2<212>]\n"
+    );
 }
 
 const PIPE: &str = r"Run -> 0 | 1 ! Input & Output

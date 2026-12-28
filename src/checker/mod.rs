@@ -3,7 +3,7 @@ use crate::error::{CanonError, Span};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub mod auto_await;
-mod ruled;
+pub(crate) mod ruled;
 pub mod try_plan;
 
 pub(crate) const BUILTIN_TYPES: &[&str] = &[
@@ -265,7 +265,7 @@ pub fn check(module: &Module, entry_items_start: usize) -> Vec<CanonError> {
 
 /// The WIT a module's bindings resolve against: its project's, else the
 /// vendored WASI.
-fn wit(module: &Module) -> &wit_parser::Resolve {
+pub(crate) fn wit(module: &Module) -> &wit_parser::Resolve {
     module
         .wit
         .as_deref()
@@ -437,28 +437,6 @@ pub(crate) fn reached_from(module: &Module, item: &Item) -> HashSet<String> {
     reached(module, std::iter::once(name).chain(out).collect())
 }
 
-/// The module reduced to what `roots` reach.
-pub(crate) fn prune_to_reached(module: &Module, roots: &[Item]) -> Module {
-    let mut queue = Vec::new();
-    for item in roots {
-        let (name, out) = item_refs(item);
-        queue.push(name);
-        queue.extend(out);
-    }
-    let reached = reached(module, queue);
-    Module {
-        imports: Vec::new(),
-        items: module
-            .items
-            .iter()
-            .filter(|item| reached.contains(&item_refs(item).0))
-            .cloned()
-            .collect(),
-        span: module.span,
-        wit: module.wit.clone(),
-    }
-}
-
 fn reached(module: &Module, mut queue: Vec<String>) -> HashSet<String> {
     let mut refs: HashMap<String, HashSet<String>> = HashMap::new();
     for item in &module.items {
@@ -568,7 +546,6 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
     let pruned = prune_to_reachable(&module, start);
     let mut seen = HashSet::new();
     let mut written: Vec<Item> = Vec::new();
-    let mut names = HashSet::new();
     for item in &pruned.items {
         let piece = item.span().piece;
         let Some(kept) = loaded.pieces.get(&piece) else {
@@ -584,29 +561,14 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
                 kept.name.name = f.name.name.clone();
             }
         }
-        crate::ast::each_name(&mut kept, &mut |name, _| {
-            names.insert(name.clone());
-        });
         written.push(kept);
-    }
-    // `found-3.Read` becomes `Found3Read`, or another word if the program
-    // writes that one.
-    let mut word = "Found".to_string();
-    let is_taken = |word: &str| {
-        let digit = |rest: &str| rest.starts_with(|c: char| c.is_ascii_digit());
-        names
-            .iter()
-            .any(|name| name.strip_prefix(word).is_some_and(digit))
-    };
-    while is_taken(&word) {
-        word.push('d');
     }
     let mut items = Vec::new();
     for mut item in written {
         if let Some(spellings) = loaded.spellings.get(&item.span().file) {
             crate::ast::each_name(&mut item, &mut |name, of| {
                 let theirs = of.and_then(|of| loaded.spellings.get(&of));
-                respell(name, theirs.unwrap_or(spellings), &word);
+                respell(name, theirs.unwrap_or(spellings));
             });
         }
         match item {
@@ -651,23 +613,20 @@ fn called(mut example: FunctionDef) -> [Item; 2] {
 }
 
 /// Writes `name`, when two modules declare it, as one type name of its
-/// own: `billing.Id` becomes `BillingId`, and what the laws ask for is
-/// called after `found`.
-fn respell(name: &mut String, spellings: &HashMap<String, String>, found: &str) {
+/// own: `acme.billing.Id` becomes `AcmeBilling.Id`.
+fn respell(name: &mut String, spellings: &HashMap<String, String>) {
     let spelling = match spellings.get(&crate::ast::capitalised(name)) {
         Some(spelling) => spelling,
-        None if name.contains('.') => &*name,
-        None => return,
+        None => &*name,
     };
-    let spelling = match spelling.strip_prefix(crate::loader::FOUND) {
-        Some(rest) => format!("{found}-{rest}"),
-        None => spelling.clone(),
+    let Some((home, own)) = spelling.rsplit_once('.') else {
+        return;
     };
-    let word: String = spelling
+    let home: String = home
         .split(['.', '-', '@', '/', ':'])
-        .filter(|part| !part.is_empty())
         .map(crate::ast::capitalised)
         .collect();
+    let word = format!("{home}.{own}");
     *name = match name.starts_with(char::is_lowercase) {
         true => crate::ast::lowercased(&word),
         false => word,
