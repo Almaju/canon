@@ -11,7 +11,7 @@ Briefed = Glossary
 
 Briefed & Items & Known & Title -> Licensed
   Licensed = Glossary(
-    Coined(Briefed)
+    Glossary = Briefed
     & Vocabulary = Inserted(
         Key = Title
         & Vocabulary(Briefed)

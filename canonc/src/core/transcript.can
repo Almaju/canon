@@ -1,5 +1,5 @@
-Cases & Coined & Glossary & Vocabulary from kinds
 Expanded & Fault & Items & Joint & Mark & Parsed & Source & Texts & Unread from written
+Glossary from kinds
 Rephrased from addresses
 
 Apprised = Glossary
@@ -26,6 +26,19 @@ Manuscripts -> Collated | Unread
   Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
 
 Manuscripts -> Transcript | Unread
+  Tariff = Tariff(Items = Collated(Manuscripts))
+  Transcript = Transcript(
+    Rendition(
+      Glossary = Apprised(
+        Glossary = Glossary(Items = Tolled(Items = Collated(Manuscripts) & Tariff))
+        & Manuscripts = Skipped(Manuscripts & 1)
+        & Tariff
+      )
+      & Items = Tolled(Items = Collated(Manuscripts = Taken(Manuscripts & 1)) & Tariff)
+    )
+  )
+
+Rendition -> Transcript
   Complaints = Folded(
     Traces(Rendition)
     & Complaints = List(Text)()
@@ -34,18 +47,6 @@ Manuscripts -> Transcript | Unread
         Complaints = Complaints when Trace != Fault
       )
   )
-  Rendition = Rendition(
-    Glossary = Apprised(
-      Glossary = Glossary(
-        Coined = Map(Title & Cases)()
-        & Vocabulary(Items = Tolled(Items = Collated(Manuscripts) & Tariff))
-      )
-      & Manuscripts = Skipped(Manuscripts & 1)
-      & Tariff
-    )
-    & Items = Tolled(Items = Collated(Manuscripts = Taken(Manuscripts & 1)) & Tariff)
-  )
-  Tariff = Tariff(Items = Collated(Manuscripts))
   Transcript = "!{Joint(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
   Transcript = "{Packed(Statements(Rendition))};" when Length(Complaints) = 0
 

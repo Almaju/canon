@@ -15,17 +15,18 @@ Amounting = Text
 Converted = Int
 Counting = Text
 
-Decimal -> Fraction
-  Fraction = "" when At(Split(Separator = "." & Text = Decimal) & 2) = Nothing
-  Fraction = Text when At(Split(Separator = "." & Text = Decimal) & 2) = Text
+Decimal -> Decimals
+  Decimals = "" when At(Split(Separator = "." & Text = Decimal) & 2) = Nothing
+  Decimals = Text when At(Split(Separator = "." & Text = Decimal) & 2) = Text
+
+Decimals = Text
+
+Decimals -> Scale
+  Scale = 1 when Length(Decimals) = 0
+  Scale = Scale(Decimals = Substring(Decimals & From = 2 & To = Length(Decimals))) * 10
+    when Length(Decimals) != 0
 
 Digits = Text
-Fraction = Text
-
-Fraction -> Scale
-  Scale = 1 when Length(Fraction) = 0
-  Scale = Scale(Fraction = Substring(Fraction & From = 2 & To = Length(Fraction))) * 10
-    when Length(Fraction) != 0
 
 Holds & Magnitude -> Digits
   Digits = "" when Magnitude = 0
@@ -42,21 +43,21 @@ IsCounted = Bool
 Magnitude = Int
 
 Magnitude & Measure -> IsCounted
-  Fraction = Fraction(Decimal(Measure))
+  Decimals = Decimals(Decimal(Measure))
   IsCounted
-    = (Length(Fraction) <= 18
+    = (Length(Decimals) <= 18
          & Quotient(Magnitude * Holds(Measure) & Holds(Measure)) = Magnitude
-         & Remainder(Magnitude * Holds(Measure) & Scale(Fraction)) = 0)
+         & Remainder(Magnitude * Holds(Measure) & Scale(Decimals)) = 0)
 
 Measure -> Converted | Nothing
-  Converted = Quotient(Magnitude * Holds(Measure) & Scale(Fraction(Decimal(Measure))))
+  Converted = Quotient(Magnitude * Holds(Measure) & Scale(Decimals(Decimal(Measure))))
     when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = True
   Nothing
     when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False
   Nothing when Holds(Measure) = 0
 
 Measure -> Magnitude | Nothing
-  Digits = "{Text(First(Split(Separator = "." & Text = Decimal(Measure))))}{Fraction(Decimal(Measure))}"
+  Digits = "{Text(First(Split(Separator = "." & Text = Decimal(Measure))))}{Decimals(Decimal(Measure))}"
   Magnitude = Int(Digits) when Int(Digits) = Int
   Nothing when Int(Digits) = MalformedInt
 

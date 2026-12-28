@@ -42,15 +42,19 @@ Header & Registry -> Faults
         then Bodies(Header & Registry)
         then Strangers(Header & Registry)
 
+Header & Registry -> IsSound
+  IsSound = (Length(Faults(Header & Registry)) = 0)
+
 Headers & Registry -> Faults
   Faults = Folded(
-    Headers
+    Filtered(Headers & Test = (Header -> Bool = IsSound(Header & Registry) = False))
     & Faults = Echoes(Mentions = Passages(Headers))
     & (Faults & Header -> Faults = Faults then Faults(Header & Registry))
   )
 
 Imported = Items
 IsLibrary = Bool
+IsSound = Bool
 Lexicon = List(Text)
 Operations = List(Text)
 Own = Items

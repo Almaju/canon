@@ -1,5 +1,5 @@
-Cases & Coined & Glossary & Kind & Listed & Simple & Spelled & Title & Vocabulary from kinds
 Expr from canonc
+Glossary & Kind & Listed & Simple & Spelled & Title from kinds
 Item from written
 
 Knotted = Text
@@ -14,7 +14,7 @@ Pattern & Text -> Strand
     when Pattern != ("many" | "one")
 
 Strands -> Knotted
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(List(Item)()))
+  Glossary = Glossary(List(Item)())
   Knotted = "none" when First(Skein(Glossary & Strands)) = Nothing
   Knotted = "{Spelled(Kind = Threading(Glossary & Strands))} {Packed(Expr)}"
     when First(Skein(Glossary & Strands)) = Expr

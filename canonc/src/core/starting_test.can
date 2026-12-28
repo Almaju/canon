@@ -1,11 +1,11 @@
-Cases & Coined & Glossary & Vocabulary from kinds
 Declared & Example & Item & Items & Parsed & Passage & Source & Unread from written
+Glossary from kinds
 
 Openers = Text
 Settled = Item | Nothing
 
 Source -> Openers | Unread
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items))
+  Glossary = Glossary(Items)
   Items = Items(Parsed(Source))
   Openers = "none" when Settled = Item & Item = (Declared | Example)
   Openers = "none" when Settled = Nothing

@@ -1,4 +1,4 @@
-Cases & Coined & Glossary & Kind & Simple & Title & Vocabulary & Wanted from kinds
+Glossary & Kind & Simple & Title & Wanted from kinds
 Node & Parsed & Source & Unread & Word from written
 
 Packing = Text
@@ -16,7 +16,7 @@ Source & Title -> Packing | Unread
     )
   )
   Setting = Setting(
-    Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+    Glossary(Items(Parsed(Source)))
     & Goal = List()
     & IsLaw = False
     & IsProperty = False

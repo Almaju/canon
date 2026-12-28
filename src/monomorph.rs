@@ -2150,8 +2150,17 @@ impl Expander {
                     ty => vec![ty.clone()],
                 })
                 .collect();
-            // `Bool -> Contains` names a `Contains = Bool`: it asks nothing.
-            if values.len() < patterns.len() && self.aliases.contains_key(name) {
+            // `Bool -> Contains` names a `Contains = Bool`: it asks nothing,
+            // and neither does a `Map` put in another as its `Value`.
+            let is_anything = |schema: &TypeDef| match &schema.body {
+                TypeExpr::Named { name, .. } => {
+                    schema.generic_params.iter().any(|g| g.name.name == *name)
+                }
+                _ => false,
+            };
+            let is_name = self.aliases.contains_key(name)
+                || self.type_schemas.get(name).is_some_and(is_anything);
+            if values.len() < patterns.len() && is_name {
                 continue;
             }
             let Some(args) = self.bind_values(&params, &patterns, values, true, exact) else {

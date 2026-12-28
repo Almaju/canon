@@ -1,0 +1,9 @@
+Marks = Map(Text & Bool)
+
+Marks & Shelf & Text -> Stored
+  Stored = Inserted(Key = Text & Map = Shelf & Value = Marks)
+
+Shelf = Map(Text & Marks)
+Stored = Shelf
+
+Length(Keys(Stored(Marks = Map(Text & Bool)() & Shelf = Map(Text & Marks)() & Text = "a"))) = 1

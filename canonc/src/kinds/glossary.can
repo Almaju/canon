@@ -48,8 +48,9 @@ Declared & Known & Vocabulary -> Learned
     & Value = Known(Passes(Known) & Stated = Declared)
   )
 
+Distant = Map(Title & Bool)
 Enlarged = Map(Title & Known)
-Glossary = Coined & Vocabulary
+Glossary = Coined & Distant & Vocabulary
 
 Glossary & Kind & Title -> IsRead
   IsRead
@@ -103,6 +104,9 @@ Item & Vocabulary -> Enlarged
   Enlarged = Vocabulary
     when Item = Declared & Stated(Known(Title = Title(Named(Declared)) & Vocabulary)) != Nothing
   Enlarged = Vocabulary when Item = Example
+
+Items -> Glossary
+  Glossary = Glossary(Coined = Map(Title & Cases)() & Distant = Map(Title & Bool)() & Vocabulary(Items))
 
 Items -> Vocabulary
   Vocabulary = Folded(

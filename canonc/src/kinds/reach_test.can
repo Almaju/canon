@@ -7,7 +7,7 @@ Reach -> Spanned
 Reached = Text
 
 Source -> Reached | Unread
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Glossary = Glossary(Items(Parsed(Source)))
   Reached = Spanned(
     Reach(
       Glossary

@@ -1,5 +1,5 @@
-Cases & Coined & Glossary & Inferred & IsLoose & Kind & Known & Scope & Simple & Spelled & Title & Vocabulary from kinds
-Declared & Example & Item & Joint & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
+Declared & Example & Item & Items & Joint & Mark & Node & Parsed & Passage & Source & Texts & Unread & Whole & Word from written
+Glossary & Inferred & IsLoose & Kind & Scope & Simple & Spelled & Title from kinds
 Packed from core
 
 Item -> Outlined
@@ -21,7 +21,7 @@ State -> Outlined
             = "{Title(Reading)}: {
                 Spelled(
                   Kind = Inferred(
-                    Glossary(Coined = Map(Title & Cases)() & Vocabulary = Map(Title & Known)())
+                    Glossary(Items = List(Item)())
                     & Node = Word(Title(Reading))
                     & Scope(State)
                   )

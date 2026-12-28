@@ -33,6 +33,18 @@ const PINNED: &[&str] = &[
     "canonc/src/interfaces/lore.can: Lore & Package & Texts -> Library",
     "canonc/src/interfaces/lore.can: Lore & Texts -> Library",
     "canonc/src/interfaces/shape.can: Shape -> Weighed",
+    // What a file sees of the others is gathered one name at a time, and the
+    // names that several files declare are looked up again for it.
+    "canonc/src/horizon/panorama.can: Compass & Title & Vocabulary & Volumes -> Reconciled",
+    "canonc/src/horizon/panorama.can: Compass & Title & Vocabulary -> Foreground",
+    "canonc/src/horizon/panorama.can: Compass & Title & Weft -> Reknit",
+    "canonc/src/horizon/panorama.can: Compass & Title & Weft -> Webbed",
+    "canonc/src/horizon/panorama.can: Compass & Titles & Weft -> Webbed",
+    "canonc/src/horizon/panorama.can: Crafts & Glossary & Tariff & Vocabulary & Volume -> Enlivened",
+    "canonc/src/horizon/panorama.can: Inklings & Passage & Quarrels -> Hinted",
+    "canonc/src/horizon/panorama.can: Inklings & Title & Voiced -> Broached",
+    "canonc/src/horizon/panorama.can: Inklings & Titles -> Overtones",
+    "canonc/src/horizon/panorama.can: Items & Title -> Homely",
     // What a program declares and says is read one declaration at a time.
     "canonc/src/checked/choices.can: Choice & Choices & Title -> Chosen",
     "canonc/src/checked/choices.can: Choice & Choices -> Supplied",

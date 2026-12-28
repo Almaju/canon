@@ -1,9 +1,9 @@
-Brink = Int
 Cursor = Int
 
-Cursor & Text -> Brink
-  Brink = Brink(Cursor = Cursor + 1 & Text) when IsNaming(Int = Octet(Index = Cursor & Text)) = True
-  Brink = Cursor when IsNaming(Int = Octet(Index = Cursor & Text)) = False
+Cursor & Text -> Hemline
+  Hemline = Cursor when IsNaming(Int = Octet(Index = Cursor & Text)) = False
+  Hemline = Hemline(Cursor = Cursor + 1 & Text)
+    when IsNaming(Int = Octet(Index = Cursor & Text)) = True
 
 Cursor & Text -> IsSewn
   IsSewn = False when Length(Substring(Text & From = Cursor & To = Cursor + 2)) != 3
@@ -15,11 +15,13 @@ Cursor & Text -> IsSewn
       & IsSeam(Text = Substring(Text & From = Cursor & To = Cursor + 2)) = True
 
 Cursor & Text -> Retold
-  Brink = Brink(Cursor & Text)
+  Hemline = Hemline(Cursor & Text)
   Retold = "" when ByteAt(Text & Cursor) = Nothing
   Retold = "{Substring(Text & From = Cursor & To = Cursor)}{Retold(Cursor = Cursor + 1 & Text)}"
     when ByteAt(Text & Cursor) = Byte & IsCapital(Byte) = False
-  Retold = "{Unsewn(Text = Substring(Text & From = Cursor & To = Brink - 1))}{Retold(Cursor = Brink & Text)}"
+  Retold = "{Unsewn(Text = Substring(Text & From = Cursor & To = Hemline - 1))}{
+    Retold(Cursor = Hemline & Text)
+  }"
     when ByteAt(Text & Cursor) = Byte & IsCapital(Byte) = True
 
 Half = Text
@@ -41,6 +43,7 @@ Halves & Text -> Unpicked
   Unpicked = Text
     when Length(Halves) != 2 & (Length(Halves) != 3 | Half(Halves & Index = 1) != "New")
 
+Hemline = Int
 Index = Int
 
 Index & Text -> Octet

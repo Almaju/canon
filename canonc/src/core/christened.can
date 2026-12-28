@@ -1,4 +1,4 @@
-Applied & Chain & Foremost & Head & IsPrimitive & Kind & Kinds & Outcomes & Root & Taker & Takers & Title & Wanted from kinds
+Applied & Chain & Foremost & Head & Kind & Kinds & Outcomes & Root & Taker & Takers & Title & Wanted from kinds
 Arguments & Expr & Number from canonc
 Datum & Fault & Message & Node & Sequence from written
 State from decision
@@ -29,8 +29,7 @@ Expr & Kind & Node & Setting & Wanted -> Knighted
          & IsMatched = True
          & Head(Kind = Wanted) != "List"
          & Head(Kind = Wanted) != "Text")
-  IsGeneric = (Length(Kinds(Applied)) != 0 & IsPrimitive(Title = Title(Applied)) = False)
-    when Wanted = Applied
+  IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
   IsGeneric = False when Wanted != Applied
   IsMatched = (Head(Kind) = Head(Kind = Wanted))
   Knighted = Becoming(Expr & Kind & Node & Setting & Wanted)

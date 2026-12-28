@@ -1,5 +1,5 @@
-Cases & Coined & Glossary & Kind & Simple & Title & Vocabulary & Wanted from kinds
 Fault & Node & Parsed & Source & Unread & Word from written
+Glossary & Kind & Simple & Title & Wanted from kinds
 
 Kind & Source -> Protest | Unread
   Becoming = Becoming(
@@ -14,7 +14,7 @@ Kind & Source -> Protest | Unread
   Protest = Message(Fault) when First(Traces(Becoming)) = Trace & Trace = Fault
   Protest = Packed(Expr(Becoming)) when First(Traces(Becoming)) = Nothing
   Setting = Setting(
-    Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+    Glossary(Items(Parsed(Source)))
     & Goal = List()
     & IsLaw = False
     & IsProperty = False

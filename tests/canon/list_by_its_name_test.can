@@ -1,0 +1,8 @@
+IsMarked = Bool
+Marks = List(Text)
+
+Marks & Text -> IsMarked
+  IsMarked = Contains(Contained = Text & List = Marks)
+
+IsMarked(Marks = ("a" then "b") & Text = "b") = True
+IsMarked(Marks = List("a") & Text = "b") = False

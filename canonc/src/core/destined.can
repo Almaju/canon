@@ -106,7 +106,7 @@ Glossary & Kind & Wanted -> IsSheathed
   IsGeneric = False when Wanted != Applied
   IsSheathed
     = (IsGeneric = True
-         & Body != ""
+         & Body != ("" | Head(Kind = Wanted))
          & Head(Kind) != ""
          & Head(Kind) != Body
          & IsAny(Title = Body) = False
