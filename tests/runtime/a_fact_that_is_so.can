@@ -1,10 +1,10 @@
 Id = Text
 
 Id & Names -> IsKnown
-  IsKnown = (Contains(Contained = Id & Names) = True)
+  IsKnown = Contains(Contained = Id & Names)
 
 Id & Names -> IsNew
-  IsNew = (Contains(Contained = Id & Names) != True)
+  IsNew = (Contains(Contained = Id & Names) = False)
 
 Id -> Told
   Told = "{Id} {IsKnown(Id & Names = List("a"))} {IsNew(Id & Names = List("a"))}"

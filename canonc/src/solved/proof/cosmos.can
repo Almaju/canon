@@ -2,12 +2,11 @@ Bay & Bays from solved
 
 AddedSize & Cosmos & LinearSize -> IsSameSize
   IsSameSize
-    = (IsProvable(Cosmos & LinearSize = BlendedSize(AddedSize & LinearSize & TermLoad = 0 - 1))
-           = True
-         & IsProvable(
-             Cosmos
-             & LinearSize = BlendedSize(AddedSize = LinearSize & LinearSize = AddedSize & TermLoad = 0 - 1)
-           ) = True)
+    = IsProvable(Cosmos & LinearSize = BlendedSize(AddedSize & LinearSize & TermLoad = 0 - 1))
+        & IsProvable(
+            Cosmos
+            & LinearSize = BlendedSize(AddedSize = LinearSize & LinearSize = AddedSize & TermLoad = 0 - 1)
+          )
 
 AddedSize & Cosmos & LinearSize -> SameCosmoses
   SameCosmoses = Folded(
@@ -56,7 +55,7 @@ Bays & LinearSize -> IsTouching
   IsTouching = (Length(
      Filtered(
        SizeTerms(LinearSize)
-       & Test = (SizeTerm -> Bool = Contains(Contained = Bay(SizeTerm) & Bays) = True)
+       & Test = (SizeTerm -> Bool = Contains(Contained = Bay(SizeTerm) & Bays))
      )
    ) != 0)
 
@@ -92,7 +91,7 @@ Cosmos & LinearSize & PieceWord -> MeasuredCosmoses
     Cosmos
     & LinearSize = RaisedSize(LinearSize & SizeOffset = 0 - LeastHeight(Cosmos) - 1)
   )
-    when Length(PieceWord = FullWord) != 0 & HasSolid(PieceWord = FullWord) = True
+    when Length(PieceWord = FullWord) != 0 & HasSolid(PieceWord = FullWord)
 
 Cosmos & LinearSize -> IsProvable
   IsProvable = IsImpossible(
@@ -110,14 +109,14 @@ Cosmos & LinearSize -> IsProvable
 
 Cosmos & LinearSize -> SuchCosmoses
   IsOut = IsImpossible(LinearSizes = NearSizes(KnownFacts(Cosmos) & LinearSizes = List(LinearSize)))
-  SuchCosmoses = List() when IsBroken(Cosmos) = False & IsOut = True
+  SuchCosmoses = List() when IsBroken(Cosmos) = False & IsOut
   SuchCosmoses = List(Cosmos(Cosmos & KnownFacts = (KnownFacts(Cosmos) then LinearSize)))
     when IsBroken(Cosmos) = False & IsOut = False
-  SuchCosmoses = List(Cosmos) when IsBroken(Cosmos) = True
+  SuchCosmoses = List(Cosmos) when IsBroken(Cosmos)
 
 Cosmos & MetWord -> FlatCosmos
   FlatCosmos = EmptiedCosmoses(Cosmoses = List(Cosmos) & PieceWord = FullWord(Cosmos & PieceWord(MetWord)))
-    when IsFlat = True
+    when IsFlat
   FlatCosmos = List(Cosmos) when IsFlat = False
   IsFlat
     = (Length(PieceWord = FullWord(Cosmos & PieceWord(MetWord))) != 0
@@ -128,7 +127,7 @@ Cosmos & MetWord -> FlatCosmos
                  & LinearSize = LinearSize(SizeOffset = LeastHeight(Cosmos))
                  & TermLoad = 0 - 1
                )
-           ) = True)
+           ))
 
 Cosmos & PieceWord -> FullWord
   FullWord = Folded(
@@ -138,7 +137,7 @@ Cosmos & PieceWord -> FullWord
   )
 
 Cosmos & WordPiece -> PieceKey
-  PieceKey = PieceAtom(Bay = 1 & WordPiece) when IsOpenPiece(WordPiece) = True
+  PieceKey = PieceAtom(Bay = 1 & WordPiece) when IsOpenPiece(WordPiece)
   PieceKey = PieceAtom(Bay = SortSpot(Cosmos) & WordPiece) when IsOpenPiece(WordPiece) = False
 
 Cosmos & WordPiece -> PieceParts
@@ -147,7 +146,7 @@ Cosmos & WordPiece -> PieceParts
     FullWord(Cosmos & PieceWord)
     & (WordPiece -> WordPiece = PieceImage(Bay = OwnField & WordPiece))
   )
-    when IsOpenPiece(WordPiece) = True
+    when IsOpenPiece(WordPiece)
       & Value(Key = PieceAtom(Bay = 1 & WordPiece) & Map = KnownWords(Cosmos)) = PieceWord
   PieceParts = List(WordPiece)
     when IsOpenPiece(WordPiece) = False
@@ -211,7 +210,7 @@ Cosmoses & PieceWord -> EmptiedCosmoses
     )
     & PieceWord = Skipped(PieceWord & 1)
   )
-    when First(PieceWord) = WordPiece & IsOpenPiece(WordPiece) = True
+    when First(PieceWord) = WordPiece & IsOpenPiece(WordPiece)
   EmptiedCosmoses = List() when First(PieceWord) = WordPiece & IsOpenPiece(WordPiece) = False
 
 EmptiedCosmoses = Cosmoses
@@ -241,9 +240,7 @@ KnownFacts & LinearSizes -> NearSizes
     & LinearSizes = (LinearSizes
          then Filtered(
                 KnownFacts
-                & Test = (LinearSize -> Bool
-                    = (IsTouching(Bays = UsedBays(LinearSizes) & LinearSize) = True)
-                  )
+                & Test = (LinearSize -> Bool = IsTouching(Bays = UsedBays(LinearSizes) & LinearSize))
               ))
   )
     when Length(LinearSizes = FarFacts) != Length(LinearSizes = KnownFacts)

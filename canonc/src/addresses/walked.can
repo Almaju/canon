@@ -57,7 +57,7 @@ Key & Row & Trip -> Declaring | Fault
     & Node = Asked(Nodes = List(Word(Row)) & Word = Key)
     & Row
     & Trip = Trip(
-        Finds(Trip)
+        Trip
         & Items = (Items(Trip)
              then Item(
                     Declared(
@@ -68,8 +68,6 @@ Key & Row & Trip -> Declaring | Fault
                       & Yardsticks = List()
                     )
                   ))
-        & Steps(Trip)
-        & View(Trip)
       )
     & Query = Word("{Key}0{Row}")
   )
@@ -90,7 +88,7 @@ Node & Trip & Turn -> Crossed | Fault
         & Trip
       )
   )
-    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
+    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word))
   Fault = Astray(Node) when Node != (Asked | Word)
   Fault = Astray(Node) when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
 

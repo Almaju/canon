@@ -8,10 +8,10 @@ Changed & Law & Spot -> Turned | Fault
     Message = "{Paired(Spots = (Changed then Spot))} change together, and only one place changes in one go: put them in one"
     & Node = Fact(Law)
   )
-    when IsSplit(Changed & Title(Spot)) = True
+    when IsSplit(Changed & Title(Spot))
   Fault = Fault(Message = "this line changes the world: it starts with `!`" & Node = Fact(Law))
     when IsSplit(Changed & Title(Spot)) = False & Acts(Law) = False
-  Turned = List(Spot) when IsSplit(Changed & Title(Spot)) = False & Acts(Law) = True
+  Turned = List(Spot) when IsSplit(Changed & Title(Spot)) = False & Acts(Law)
 
 Changed & Laws & View -> Changing | Fault
   Changing = Changed when First(Laws) = Nothing
@@ -20,7 +20,7 @@ Changed & Laws & View -> Changing | Fault
     & Laws = Skipped(Laws & 1)
     & View
   )
-    when First(Laws) = Law & IsTurning(Law) = True
+    when First(Laws) = Law & IsTurning(Law)
   Changing = Changing(Changed & Laws = Skipped(Laws & 1) & View)
     when First(Laws) = Law & IsTurning(Law) = False
 

@@ -111,20 +111,19 @@ IsFact & IsPierced & Node & Offer -> Deepened
 IsFact & IsPierced & Node & Offer -> Dependences
   Dependences = Deepened(IsFact & IsPierced & Node & Offer)
     when IsFact = False | Head(Node) != Outcome(Offer)
-  Dependences = List() when IsFact = True & Head(Node) = Outcome(Offer)
+  Dependences = List() when IsFact & Head(Node) = Outcome(Offer)
 
 IsNamed = Bool
 IsPierced = Bool
 
 IsPierced & Node & Offer -> Direct
-  Direct = List()
-    when Node = Word & IsPierced = True & Contains(Asks(Offer) & Text(Head(Node))) = True
   Direct = List() when Node != (Asked | Word)
   Direct = List() when Node = Asked & Head(Node) = Outcome(Offer)
+  Direct = List() when Node = Word & IsPierced & Contains(Asks(Offer) & Text(Head(Node)))
   Direct = List() when Node = Word & IsPierced = False
   Direct = List(Text(Word(Asked))) when Node = Asked & Head(Node) != Outcome(Offer)
   Direct = List(Text(Word))
-    when Node = Word & IsPierced = True & Contains(Asks(Offer) & Text(Head(Node))) = False
+    when Node = Word & IsPierced & Contains(Asks(Offer) & Text(Head(Node))) = False
 
 IsRefusing = Bool
 IsServing = Bool

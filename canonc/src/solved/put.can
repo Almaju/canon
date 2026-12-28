@@ -11,13 +11,13 @@ Expr & Original & Replacement -> Put
       & Int(Text = Field) = Int
   Put = Expr(Operand = Reworked(Operand(Expr) & Original & Replacement) & Steps = List())
     when Packed(Expr) != Packed(Expr = Original) & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  Put = Expr(Operand(Stub) & Steps = (Steps(Stub) then Resituated(Original & Replacement & Step)))
+  Put = Expr(Stub & Steps = (Steps(Stub) then Resituated(Original & Replacement & Step)))
     when Packed(Expr) != Packed(Expr = Original)
       & At(Steps(Expr) & Length(Steps(Expr))) = Step
       & (Step != Field | (Step = Field & Int(Text = Field) = MalformedInt))
   Put = Replacement when Packed(Expr) = Packed(Expr = Original)
   Stub = Put(
-    Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+    Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
     & Original
     & Replacement
   )

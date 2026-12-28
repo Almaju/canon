@@ -23,7 +23,7 @@ Holders & Registry & Title -> Bulk
 
 Holders & Registry & Title -> Hoard
   Hoard = 1
-    when Contains(Contained = Text(Title) & Holders) = True
+    when Contains(Contained = Text(Title) & Holders)
       | Length(Renames(Registry & Title) then Holdings(Registry & Title)) = 0
   Hoard = Folded(
     (Renames(Registry & Title) then Holdings(Registry & Title))

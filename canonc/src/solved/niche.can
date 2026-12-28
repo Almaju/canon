@@ -7,9 +7,7 @@ Bay & Clauses & Type -> IsBeholden
   IsBeholden = (Length(
      Filtered(
        Clauses
-       & Test = (Clause -> Bool
-           = (Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr(Clause))) = True)
-         )
+       & Test = (Clause -> Bool = Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr(Clause))))
      )
    ) != 0)
 
@@ -29,7 +27,7 @@ Bay & Expr & Parameters & Type -> Ensconced
         & Title = Niche(Bay & Type)
       )
   )
-    when Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr)) = True
+    when Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr))
   Ensconced = Expr when Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr)) = False
 
 Bay & Type -> Niche
@@ -44,7 +42,7 @@ Clauses & Inlets & Parameters -> Niches
             then List(
                    Filtered(
                      Alternatives(Bay & Inlets)
-                     & Test = (Type -> Bool = IsBeholden(Bay & Clauses & Type) = True)
+                     & Test = (Type -> Bool = IsBeholden(Bay & Clauses & Type))
                    )
                    & (Type -> Item
                        = Synonym(
@@ -76,7 +74,7 @@ Parameters & Type -> Monograms
   Monograms = List(
     Filtered(
       Parameters
-      & Test = (Parameter -> Bool = Contains(Contained = Text(Named(Parameter)) & Bodily(Type)) = True)
+      & Test = (Parameter -> Bool = Contains(Contained = Text(Named(Parameter)) & Bodily(Type)))
     )
     & (Parameter -> Type = Simply(Title = Named(Parameter)))
   )

@@ -9,25 +9,25 @@ Climbers & Expr & Node & Setting & Slot & Wanted -> Hoisted
   Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
     when Slot != 1
   Coerced = Coerced(Expr = Raised(Expr) & Traces = List()) when Slot = 1
-  Hoisted = Coerced(Expr(Coerced) & Traces = (List(Trace(Escaping = Climbers)) then Traces(Coerced)))
+  Hoisted = Coerced(Coerced & Traces = (List(Trace(Escaping = Climbers)) then Traces(Coerced)))
 
 Coerced & Setting & Which -> Ensconced
   Ensconced = Coerced(
-    Expr = Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which)
-    & Traces(Coerced)
+    Coerced
+    & Expr = Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which)
   )
 
 Coerced & Setting -> Reset
-  Reset = Coerced(Expr = Retyped(Expr(Coerced) & Type = Resulting(Kinds = Goal(Setting))) & Traces(Coerced))
+  Reset = Coerced(Coerced & Expr = Retyped(Expr(Coerced) & Type = Resulting(Kinds = Goal(Setting))))
 
 Demanded & Provided & Setting -> IsStraddling
   IsStraddling
-    = (IsCase(Kind & Setting & Wanted = Pursued) = True
-         | IsStraddling(
-             Demanded = Skipped(Demanded & 1)
-             & Provided = Skipped(Provided & 1)
-             & Setting
-           ) = True)
+    = IsCase(Kind & Setting & Wanted = Pursued)
+        | IsStraddling(
+            Demanded = Skipped(Demanded & 1)
+            & Provided = Skipped(Provided & 1)
+            & Setting
+          )
     when First(Provided) = Kind & First(Demanded) = Pursued
   IsStraddling = False when First(Provided) = Nothing | First(Demanded) = Nothing
 
@@ -39,7 +39,7 @@ Expr & Kind & Node & Setting & Slot & Wanted -> Lofted
   Climbers = Climbers(Glossary(Setting) & Kind & Wanted)
   Lofted = Coerced(Expr & Kind & Node & Setting & Wanted) when Length(Climbers) = 0 & Slot != 1
   Lofted = Coerced(Expr & Traces = List())
-    when Length(Climbers) != 0 & IsSeveral(Glossary(Setting) & Kind = Wanted) = True
+    when Length(Climbers) != 0 & IsSeveral(Glossary(Setting) & Kind = Wanted)
   Lofted = Entitled(Expr & Kind & Node & Setting & Wanted) when Length(Climbers) = 0 & Slot = 1
   Lofted = Hoisted(Climbers & Expr & Node & Slot & Setting & Wanted)
     when Length(Climbers) != 0 & IsSeveral(Glossary(Setting) & Kind = Wanted) = False
@@ -56,7 +56,7 @@ Expr & Kind & Node & Setting & Slot & Wanted -> Yielded
     when Slot = 1
       & Length(Goal(Setting)) > 1
       & IsLawful(Kind & Setting) = False
-      & IsPassed(Kind & Setting) = True
+      & IsPassed(Kind & Setting)
   Yielded = Ensconced(Coerced = Lofted(Expr & Kind & Node & Slot & Setting & Wanted) & Setting & Which = Slot)
     when Slot != 1
   Yielded = Ensconced(Coerced(Expr & Kind & Node & Setting & Wanted) & Setting & Which = 1)
@@ -67,13 +67,13 @@ Expr & Kind & Node & Setting & Slot & Wanted -> Yielded
   Yielded = Reset(Coerced = Lofted(Expr & Kind & Node & Slot & Setting & Wanted) & Setting)
     when Slot = 1 & Length(Goal(Setting)) <= 1
   Yielded = Sidled(Expr & Kind & Node & Setting)
-    when Slot = 1 & Length(Goal(Setting)) > 1 & IsLawful(Kind & Setting) = True
+    when Slot = 1 & Length(Goal(Setting)) > 1 & IsLawful(Kind & Setting)
 
 Expr & Kind & Node & Setting & Wanted -> Entitled
   Entitled = Coerced(Expr & Kind & Node & Setting & Wanted)
     when IsProperty(Setting) = False & IsNative(Glossary(Setting) & Kind & Wanted) = False
   Entitled = Coerced(Expr & Traces = List())
-    when IsProperty(Setting) = True | IsNative(Glossary(Setting) & Kind & Wanted) = True
+    when IsProperty(Setting) | IsNative(Glossary(Setting) & Kind & Wanted)
 
 Expr & Kind & Node & Setting -> Sidled
   Flank = Flank(Kind & Setting)
@@ -95,7 +95,7 @@ Flank = Int
 
 Glossary & Kind & Kinds -> Firmness
   Firmness = 0 when First(Kinds) = Nothing
-  Firmness = 1 when First(Kinds) = Pursued & IsFirm(Glossary & Kind & Wanted = Pursued) = True
+  Firmness = 1 when First(Kinds) = Pursued & IsFirm(Glossary & Kind & Wanted = Pursued)
   Firmness = Farther(Bourn = Firmness(Glossary & Kind & Kinds = Skipped(Kinds & 1)))
     when First(Kinds) = Pursued & IsFirm(Glossary & Kind & Wanted = Pursued) = False
 
@@ -108,7 +108,7 @@ Glossary & Kind & Wanted -> IsNative
   IsNative
     = (Kind != Nil | IsSeveral(Glossary & Kind = Wanted) = False)
         & (Head(Kind) = ""
-             | Contains(Contained = Head(Kind) & Head(Chain(Glossary & Kind = Wanted))) = True)
+             | Contains(Contained = Head(Kind) & Head(Chain(Glossary & Kind = Wanted))))
 
 Hoisted = Coerced
 IsElsewhere = Bool
@@ -122,26 +122,26 @@ IsStraddling = Bool
 Kind & Kinds -> Standpoint
   Standpoint = 0 when Contains(Contained = Kind & Kinds) = False
   Standpoint = Length(Kinds)
-    when Contains(Contained = Kind & Kinds) = True
+    when Contains(Contained = Kind & Kinds)
       & Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1)) = False
   Standpoint = Standpoint(Kind & Kinds = Taken(Kinds & Length(Kinds) - 1))
-    when Contains(Contained = Kind & Kinds) = True
-      & Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1)) = True
+    when Contains(Contained = Kind & Kinds)
+      & Contains(Contained = Kind & Kinds = Taken(Kinds & Length(Kinds) - 1))
 
 Kind & Node & Setting & Slot -> Misplaced
   IsElsewhere
     = (Slot = 1
          & IsLaw(Setting) = False
-         & Contains(Contained = Kind & Kinds = Skipped(Goal(Setting) & 1)) = True
+         & Contains(Contained = Kind & Kinds = Skipped(Goal(Setting) & 1))
          & Suiting(Glossary(Setting) & Kind & Wanted = Foremost(Kinds = Goal(Setting))) = "none")
   Misplaced = List() when IsElsewhere = False
   Misplaced = List(Fault(Message = "this answer is another: say it as `{Spelled(Kind)} when …`" & Node))
-    when IsElsewhere = True
+    when IsElsewhere
 
 Kind & Setting -> Flank
   Akin = Bourn(Glossary(Setting) & Kind & Kinds = Goal(Setting))
   Firm = Firmness(Glossary(Setting) & Kind & Kinds = Goal(Setting))
-  Flank = 1 when Rightful = 0 & Firm = 0 & (IsFitting = True | Akin = 0)
+  Flank = 1 when Rightful = 0 & Firm = 0 & (IsFitting | Akin = 0)
   Flank = Akin when Rightful = 0 & Firm = 0 & IsFitting = False & Akin != 0
   Flank = Firm when Rightful = 0 & Firm != 0
   Flank = Rightful when Rightful != 0
@@ -149,11 +149,11 @@ Kind & Setting -> Flank
   Rightful = Standpoint(Kind & Kinds = Goal(Setting))
 
 Kind & Setting -> IsLawful
-  IsLawful = (IsLaw(Setting) = True & IsSeveral(Glossary(Setting) & Kind) = False & Kind != Nil)
+  IsLawful = (IsLaw(Setting) & IsSeveral(Glossary(Setting) & Kind) = False & Kind != Nil)
 
 Kind & Setting -> IsPassed
   IsPassed
-    = (Agreeing(Demanded = Goal(Setting) & Glossary(Setting) & Provided = Opted) = True
+    = (Agreeing(Demanded = Goal(Setting) & Glossary(Setting) & Provided = Opted)
          & IsStraddling(Demanded = Goal(Setting) & Provided = Opted & Setting) = False)
     when Opted(Glossary(Setting) & Kind) = Opted
   IsPassed = False when Opted(Glossary(Setting) & Kind) = Nothing

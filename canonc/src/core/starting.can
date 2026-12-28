@@ -11,7 +11,7 @@ Captions & Place & Rivals -> IsOpening
    ) = False)
 
 Captions & Rivals -> Telling
-  Telling = 0 when Length(Captions) < 2 | IsOpening(Captions & Place = 1 & Rivals) = True
+  Telling = 0 when Length(Captions) < 2 | IsOpening(Captions & Place = 1 & Rivals)
   Telling = Unshared(
     Captions
     & Shared = Folded(Rivals & Shared = List(Text)() & (Captions & Shared -> Shared = Shared then Captions))
@@ -22,7 +22,7 @@ Captions & Shared -> Unshared
   Unshared = 0 when First(Captions) = Nothing
   Unshared = 1 when First(Captions) = Text & Contains(Contained = Text & Shared) = False
   Unshared = Onward(Place = Unshared(Captions = Skipped(Captions & 1) & Shared))
-    when First(Captions) = Text & Contains(Contained = Text & Shared) = True
+    when First(Captions) = Text & Contains(Contained = Text & Shared)
 
 Entitled = Title
 Frontal = Int
@@ -63,9 +63,9 @@ Glossary & Kinds -> Frontal
 Glossary & Passage -> Heralding
   Heralding = 0 when IsHeralding(Glossary & Heralds & Passage) = False
   Heralding = 1
-    when IsHeralding(Glossary & Heralds & Passage) = True & First(Heralds) = First(Inputs(Passage))
+    when IsHeralding(Glossary & Heralds & Passage) & First(Heralds) = First(Inputs(Passage))
   Heralding = 2
-    when IsHeralding(Glossary & Heralds & Passage) = True & First(Heralds) != First(Inputs(Passage))
+    when IsHeralding(Glossary & Heralds & Passage) & First(Heralds) != First(Inputs(Passage))
   Heralds = Heralds(Passage)
 
 Glossary & Passage -> Rivals
@@ -81,11 +81,9 @@ Glossary & Passage -> Starting
   Captions = Captions(Passage)
   Frontal = Frontal(Glossary & Kinds = Entrances(Passage))
   Rivals = Rivals(Glossary & Passage)
-  Starting = 0 when IsNumbering(Passage) = True
+  Starting = 0 when IsNumbering(Passage)
   Starting = Frontal
-    when IsNumbering(Passage) = False
-      & Frontal != 0
-      & IsOpening(Captions & Place = Frontal & Rivals) = True
+    when IsNumbering(Passage) = False & Frontal != 0 & IsOpening(Captions & Place = Frontal & Rivals)
   Starting = Telling(Captions & Rivals)
     when IsNumbering(Passage) = False
       & (Frontal = 0 | IsOpening(Captions & Place = Frontal & Rivals) = False)
@@ -107,7 +105,7 @@ Passage -> Heralds
   )
 
 Passage -> IsNumbering
-  IsNumbering = (Length(Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = True))) != 0)
+  IsNumbering = (Length(Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node)))) != 0)
 
 Place = Int
 

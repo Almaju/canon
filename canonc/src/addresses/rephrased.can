@@ -2,8 +2,7 @@ Cursor = Int
 
 Cursor & Text -> Hemline
   Hemline = Cursor when IsNaming(Int = Octet(Index = Cursor & Text)) = False
-  Hemline = Hemline(Cursor = Cursor + 1 & Text)
-    when IsNaming(Int = Octet(Index = Cursor & Text)) = True
+  Hemline = Hemline(Cursor = Cursor + 1 & Text) when IsNaming(Int = Octet(Index = Cursor & Text))
 
 Cursor & Text -> IsSewn
   IsSewn = False when Length(Substring(Text & From = Cursor & To = Cursor + 2)) != 3
@@ -12,7 +11,7 @@ Cursor & Text -> IsSewn
       & IsSeam(Text = Substring(Text & From = Cursor & To = Cursor + 2)) = False
   IsSewn = True
     when Length(Substring(Text & From = Cursor & To = Cursor + 2)) = 3
-      & IsSeam(Text = Substring(Text & From = Cursor & To = Cursor + 2)) = True
+      & IsSeam(Text = Substring(Text & From = Cursor & To = Cursor + 2))
 
 Cursor & Text -> Retold
   Hemline = Hemline(Cursor & Text)
@@ -22,7 +21,7 @@ Cursor & Text -> Retold
   Retold = "{Unsewn(Text = Substring(Text & From = Cursor & To = Hemline - 1))}{
     Retold(Cursor = Hemline & Text)
   }"
-    when ByteAt(Text & Cursor) = Byte & IsCapital(Byte) = True
+    when ByteAt(Text & Cursor) = Byte & IsCapital(Byte)
 
 Half = Text
 Halves = List(Text)
@@ -57,7 +56,7 @@ Int -> IsLowly
   IsLowly = (97 <= Int <= 122)
 
 Int -> IsNaming
-  IsNaming = (IsCapital(Int) = True | IsLowly(Int) = True | 48 <= Int <= 57)
+  IsNaming = (IsCapital(Int) | IsLowly(Int) | 48 <= Int <= 57)
 
 IsCapital = Bool
 IsLowly = Bool
@@ -72,9 +71,9 @@ Retold = Text
 
 Text -> IsSeam
   IsSeam
-    = (IsLowly(Int = Octet(Index = 1 & Text)) = True
+    = (IsLowly(Int = Octet(Index = 1 & Text))
          & Octet(Index = 2 & Text) = 48
-         & IsCapital(Int = Octet(Index = 3 & Text)) = True)
+         & IsCapital(Int = Octet(Index = 3 & Text)))
 
 Text -> Rephrased
   Rejoined = Folded(
@@ -91,12 +90,11 @@ Text -> Restated
     & From = 1
     & To = 3
   )
-    when Contains(Text & " = HttpAnswer(") = True
+    when Contains(Text & " = HttpAnswer(")
 
 Text -> Unsewn
   Unsewn = Text when IsSewn(Cursor = 1 & Text) = False
-  Unsewn = Unpicked(Halves = Split(Separator = "0" & Text) & Text)
-    when IsSewn(Cursor = 1 & Text) = True
+  Unsewn = Unpicked(Halves = Split(Separator = "0" & Text) & Text) when IsSewn(Cursor = 1 & Text)
 
 Unpicked = Text
 Unsewn = Text

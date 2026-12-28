@@ -34,7 +34,7 @@ Expanded -> Dumped
 Glossary & Item & Tale -> Added
   Added = Enquired when Item = Passage & Enquired(Glossary & Passage & Tale) = Enquired
   Added = Tale when Item = (Declared | Example)
-  Added = Tale(Items(Tale) & Text = "{Text(Tale)}error {Message(Fault)}\n")
+  Added = Tale(Tale & Text = "{Text(Tale)}error {Message(Fault)}\n")
     when Item = Passage & Enquired(Glossary & Passage & Tale) = Fault
 
 Glossary & Passage & Tale -> Enquired | Fault

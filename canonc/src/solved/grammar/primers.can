@@ -38,26 +38,25 @@ Follow = Primer
 Follow & Primer -> Alternated
   Alternated = Primer(
     Beginners = Whetted(Supplement = Beginners(Follow) & Swaths = Beginners(Primer))
-    & IsFinite = (IsFinite(Primer) = True | IsFinite(Follow) = True)
-    & IsVoidable = (IsVoidable(Primer) = True | IsVoidable(Follow) = True)
+    & IsFinite = (IsFinite(Primer) | IsFinite(Follow))
+    & IsVoidable = (IsVoidable(Primer) | IsVoidable(Follow))
     & Openings = Consolidated(Openings(Follow) & Bundles = Openings(Primer))
     & Prolongers = Whetted(Supplement = Prolongers(Follow) & Swaths = Prolongers(Primer))
   )
 
 Follow & Primer -> Protracted
   Protracted = Primer(
-    Beginners = Whetted(Supplement = Beginners(Follow) & Swaths = Beginners(Primer))
-    & IsFinite = (IsFinite(Primer) = True & IsFinite(Follow) = True)
-    & IsVoidable(Follow)
+    Follow
+    & Beginners = Whetted(Supplement = Beginners(Follow) & Swaths = Beginners(Primer))
+    & IsFinite = (IsFinite(Primer) & IsFinite(Follow))
     & Openings = Consolidated(Openings(Follow) & Bundles = Openings(Primer))
     & Prolongers = Resumption(Follow & Primer)
   )
-    when IsVoidable(Primer) = True
+    when IsVoidable(Primer)
   Protracted = Primer(
-    Beginners(Primer)
-    & IsFinite = (IsFinite(Primer) = True & IsFinite(Follow) = True)
+    Primer
+    & IsFinite = (IsFinite(Primer) & IsFinite(Follow))
     & IsVoidable = False
-    & Openings(Primer)
     & Prolongers = Resumption(Follow & Primer)
   )
     when IsVoidable(Primer) = False
@@ -65,7 +64,7 @@ Follow & Primer -> Protracted
 Follow & Primer -> Resumption
   Resumption = Prolongers(Follow) when IsVoidable(Follow) = False
   Resumption = Whetted(Supplement = Prolongers(Follow) & Swaths = Prolongers(Primer))
-    when IsVoidable(Follow) = True
+    when IsVoidable(Follow)
 
 Foretold = Primer
 IsFinite = Bool

@@ -5,7 +5,7 @@ Bid = IsDone & Nodes & Outcome
 
 Bid & Node -> Secured
   Secured = Bid when IsDone(Bid) = False
-  Secured = Bid(Bid & Nodes = (Nodes(Bid) then Node)) when IsDone(Bid) = True
+  Secured = Bid(Bid & Nodes = (Nodes(Bid) then Node)) when IsDone(Bid)
 
 Bids = List(Bid)
 
@@ -71,8 +71,8 @@ Laws & Outcomes & Pledges & Stakes -> Bids | Fault
 Laws & Outcomes & Stakes -> Doing
   Doing = List(Choice(Thinned(Nodes = Grounds(Stakes))))
     when IsAlways(Stakes) = False & IsEven(Stakes) = False
-  Doing = List(Lone(Nodes = Grounds(Stakes))) when IsAlways(Stakes) = False & IsEven(Stakes) = True
-  Doing = Others(Laws & Outcomes) when IsAlways(Stakes) = True
+  Doing = List(Lone(Nodes = Grounds(Stakes))) when IsAlways(Stakes) = False & IsEven(Stakes)
+  Doing = Others(Laws & Outcomes) when IsAlways(Stakes)
 
 Laws & Outcomes -> Others
   Others = Contraries(
@@ -93,7 +93,7 @@ Laws & Outcomes -> Unsaid
 
 Laws & View -> Hingings | Fault
   Hingings = Hinged(Law & View) then Hingings(Laws = Skipped(Laws & 1) & View)
-    when First(Laws) = Law & IsStatus(Law) = True
+    when First(Laws) = Law & IsStatus(Law)
   Hingings = Hingings(Laws = Skipped(Laws & 1) & View)
     when First(Laws) = Law & IsStatus(Law) = False
   Hingings = List() when First(Laws) = Nothing

@@ -56,28 +56,25 @@ Glossary & Lenders & Scope & Title -> Narrow
   Narrow = Lent(Kind(Lender) & Owner = Title(Lender))
     when Length(Lenders) = 1 & First(Lenders) = Lender
   Narrow = Loose
-    when Length(Lenders) != 1
-      & Length(Passes(Known)) = 0
-      & (IsHolding(Known) = True | IsAny(Title) = True)
+    when Length(Lenders) != 1 & Length(Passes(Known)) = 0 & (IsHolding(Known) | IsAny(Title))
   Narrow = Loose when Length(Lenders) = 1 & First(Lenders) = Nothing
   Narrow = Unique(Replies = Replies(Bindings(Scope) & Glossary & Passes(Known)))
     when Length(Lenders) != 1 & Length(Passes(Known)) != 0
 
 Glossary & Scope & Title -> Said
   Said = Bounded(Standing) when Standing(Bindings(Scope) & Title) = Standing
-  Said = Broad(Glossary & Title)
-    when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) = True
+  Said = Broad(Glossary & Title) when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope)
   Said = Narrow(Glossary & Lenders = Lenders(Bindings(Scope) & Glossary & Title) & Scope & Title)
     when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) = False
 
 Glossary & Title -> Broad
   Broad = Constant when IsHeld = False
-  Broad = Loose when IsHeld = True
+  Broad = Loose when IsHeld
   IsHeld
-    = (IsAny(Title) = True
-         | IsPrimitive(Title) = True
-         | (IsStated(Known(Title & Vocabulary(Glossary))) = True
-              & Root(Glossary & Kind = Simple(Title)) != Nil))
+    = IsAny(Title)
+        | IsPrimitive(Title)
+        | (IsStated(Known(Title & Vocabulary(Glossary)))
+             & Root(Glossary & Kind = Simple(Title)) != Nil)
 
 IsHeld = Bool
 IsHolding = Bool

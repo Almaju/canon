@@ -14,9 +14,7 @@ AskedWords & RouteWords -> RouteMatched
   RouteMatched = False when First(AskedWords) != Nothing & First(RouteWords) = Nothing
   RouteMatched = False when First(AskedWords) = Nothing & First(RouteWords) != Nothing
   RouteMatched = RouteMatched(AskedWords = Skipped(AskedWords & 1) & RouteWords = Skipped(RouteWords & 1))
-    when First(AskedWords) = AskedWord
-      & First(RouteWords) = RouteWord
-      & WordFits(AskedWord & RouteWord) = True
+    when First(AskedWords) = AskedWord & First(RouteWords) = RouteWord & WordFits(AskedWord & RouteWord)
   RouteMatched = True when First(AskedWords) = Nothing & First(RouteWords) = Nothing
 
 Method & Path -> RouteAsked

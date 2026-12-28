@@ -7,7 +7,7 @@ Angled = Expr
 Appellation = Title
 
 Bay & Edict -> Mileage
-  Mileage = Bay - 1 when IsCursory(Edict) = True
+  Mileage = Bay - 1 when IsCursory(Edict)
   Mileage = Bay when IsCursory(Edict) = False
 
 Bay & Interpreter -> Appellation
@@ -56,7 +56,7 @@ Booty & Interpreter & Locus & Locution & Morsel -> Outsourced | Rebuff
       )
     & Locution
   )
-    when IsUnerring = True & IsKeepsake(Morsel) = False
+    when IsUnerring & IsKeepsake(Morsel) = False
   Outsourced = Piped(
     Arguments = (Endowment(Booty & Edict) then Commencement(Interpreter & Locus & Morsel))
     & Expr = Piped(
@@ -78,12 +78,9 @@ Booty & Interpreter & Locus & Locution & Morsel -> Outsourced | Rebuff
       & Temper(Edict) != Infallible
       & (Length(Locution) != 0 | IsCursory(Edict) = False)
   Outsourced = Piped(Arguments = List(Worded(Title = "String")) & Expr = Locus & Title = Denomination(Morsel))
-    when IsUnerring = False
-      & Temper(Edict) != Infallible
-      & Length(Locution) = 0
-      & IsCursory(Edict) = True
+    when IsUnerring = False & Temper(Edict) != Infallible & Length(Locution) = 0 & IsCursory(Edict)
   Rebuff = "{Title(Edict(Interpreter))}: {Denomination(Morsel)} cannot fail and is not worth keeping"
-    when IsUnerring = True & IsKeepsake(Morsel) = True
+    when IsUnerring & IsKeepsake(Morsel)
   Rebuff = "{Title(Edict(Interpreter))}: {Denomination(Morsel)} may fail"
     when IsUnerring = False & Temper(Edict) = Infallible
 
@@ -97,11 +94,11 @@ Booty & Interpreter & Locus & Locution & Morsel -> Subcontract | Rebuff
   Rebuff = "{Title(Edict(Interpreter))}: {Denomination(Morsel)} reads another way"
     when First(Congestion) = Nothing & IsKindred(Interpreter & Title = Denomination(Morsel)) = False
   Subcontract = Outsourced(Booty & Interpreter & Locus & Locution & Morsel)
-    when First(Congestion) = Nothing & IsKindred(Interpreter & Title = Denomination(Morsel)) = True
+    when First(Congestion) = Nothing & IsKindred(Interpreter & Title = Denomination(Morsel))
 
 Booty & Interpreter & Locus & Locution -> Mission | Rebuff
   Mission = Halting(Booty & Edict(Interpreter) & Locus)
-    when First(Locution) = Nothing & IsCursory(Edict(Interpreter)) = True
+    when First(Locution) = Nothing & IsCursory(Edict(Interpreter))
   Mission = Mustered(Booty & Interpreter & Locus & Locution)
     when First(Locution) = Morsel & Morsel != (Invocation | Keeping)
   Mission = Mustered(Booty & Interpreter & Locus & Locution)
@@ -143,14 +140,14 @@ Interpreter = Edict & Primers & Signposts & Statutes
 Interpreter & Locus & Morsel -> Commencement
   Commencement = List() when IsKeepsake(Morsel) = False
   Commencement = List(Turned(Expr = Locus & Title = "{Title(Edict(Interpreter))}Start"))
-    when IsKeepsake(Morsel) = True
+    when IsKeepsake(Morsel)
 
 Interpreter & Sighting -> Appellation
   Appellation = Appellation(
     Bay = Foremost(
       Bays = Filtered(
         Bays(Bay = Length(Signposts(Interpreter)))
-        & Test = (Bay -> Bool = IsMarking(Bay & Sighting & Signposts(Interpreter)) = True)
+        & Test = (Bay -> Bool = IsMarking(Bay & Sighting & Signposts(Interpreter)))
       )
     )
     & Interpreter
@@ -158,7 +155,7 @@ Interpreter & Sighting -> Appellation
 
 Interpreter & Title -> IsKindred
   IsKindred
-    = (IsCursory(Edict = Value) = True & IsRearward(Edict = Value) = IsRearward(Edict(Interpreter)))
+    = (IsCursory(Edict = Value) & IsRearward(Edict = Value) = IsRearward(Edict(Interpreter)))
     when Value(Key = Text(Title) & Map = Statutes(Interpreter)) = Value
   IsKindred = False when Value(Key = Text(Title) & Map = Statutes(Interpreter)) = Nothing
 

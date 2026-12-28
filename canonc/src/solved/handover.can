@@ -15,8 +15,8 @@ Arm & Rulebook & Task -> Relegated | Nothing
   Nothing when Length(Body(Arm)) != 1
   Relegated = Relegated(
     Arm = Arm(
-      Body = List(Expr(Handover))
-      & Patterns(Arm)
+      Arm
+      & Body = List(Expr(Handover))
       & Returned = Plain(Title = "{Title(Task)}After" & Types = Owed(Arm))
     )
     & IsLooping(Handover)
@@ -60,20 +60,20 @@ Expr & Rulebook & Task -> Delegated | Nothing
     when IsSaying(Expr = Preface & Title(Task)) = False & Length(Leftover) = 0
   Leftover = Leftover(Expr & Rulebook & Task)
   Nothing
-    when IsSaying(Expr = Preface & Title(Task)) = True | (Length(Leftover) != 0 & Length(Repeats) != 0)
+    when IsSaying(Expr = Preface & Title(Task)) | (Length(Leftover) != 0 & Length(Repeats) != 0)
   Preface = Bestowal(Body = Moieties(Expr)) when Length(Leftover) != 0
   Preface = Expr when Length(Leftover) = 0
-  Repeats = Filtered(Leftover & Test = (Expr -> Bool = IsSaying(Expr & Title(Task)) = True))
+  Repeats = Filtered(Leftover & Test = (Expr -> Bool = IsSaying(Expr & Title(Task))))
 
 Expr & Rulebook & Task -> Handover | Nothing
   Handover = Delegated(Expr = Unlisted(Expr & Title(Task)) & Rulebook & Task)
     when Length(Tines(Expr)) = 0
   Handover = Handover(
     Expr = Branched(Arms = List(Relegations & (Relegated -> Arm = Arm(Relegated))) & Expr = Lopped(Expr))
-    & IsLooping = (Length(Filtered(Relegations & Test = (Relegated -> Bool = IsLooping(Relegated) = True))) != 0)
+    & IsLooping = (Length(Filtered(Relegations & Test = (Relegated -> Bool = IsLooping(Relegated)))) != 0)
   )
     when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task)) = False
-  Nothing when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task)) = True
+  Nothing when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task))
   Relegations = Relegations(Arms = Tines(Expr) & Rulebook & Task)
 
 Expr & Rulebook & Task -> Leftover
@@ -88,11 +88,11 @@ Expr & Rulebook & Task -> Leftover
                 | Length(Estranged(Arguments = Handed & Rulebook & Task)) != 0))
 
 Expr & Task -> Accrued
-  Accrued = Heap when IsHeaped(Expr) = True & Length(Offered(Expr)) = 0
+  Accrued = Heap when IsHeaped(Expr) & Length(Offered(Expr)) = 0
   Accrued = Piped(Arguments = List(Expr) & Expr = Heap & Title = "Joined")
     when IsHeaped(Expr) = False
   Accrued = Piped(Arguments = Offered(Expr) & Expr = Heap & Title = "Append")
-    when IsHeaped(Expr) = True & Length(Offered(Expr)) != 0
+    when IsHeaped(Expr) & Length(Offered(Expr)) != 0
   Heap = Worded(Title = "{Title(Task)}Before")
 
 Expr & Title -> Unlisted
@@ -111,12 +111,10 @@ Expr -> Gist
 
 Expr -> IsHeaped
   IsHeaped
-    = (Length(Steps(Expr)) = 0
-         & IsCalling(Expr & Title = "List") = True
-         & Length(Offered(Expr)) <= 1)
+    = (Length(Steps(Expr)) = 0 & IsCalling(Expr & Title = "List") & Length(Offered(Expr)) <= 1)
 
 Expr -> Lopped
-  Lopped = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  Lopped = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Expr -> Moieties
   Moieties = Handed when Handed(Expr & Title = "Joined") = Handed & Length(Handed) = 2
@@ -152,7 +150,7 @@ Rulebook & Task & Text -> IsForeign
     = (Length(
            Filtered(
              Tasks(Rulebook)
-             & Test = (Task -> Bool = Text(Title(Task)) = Byname & IsHeeding(Task & Text) = True)
+             & Test = (Task -> Bool = Text(Title(Task)) = Byname & IsHeeding(Task & Text))
            )
          ) != 0
          | (Value(Key = Text & Map = Lexicon(Rulebook)) != Nothing
@@ -165,7 +163,7 @@ Rulebook & Task & Text -> IsForeign
                   )
                 ) = 0))
     when IsHeeding(Task & Text) = False
-  IsForeign = False when IsHeeding(Task & Text) = True
+  IsForeign = False when IsHeeding(Task & Text)
 
 Task & Text -> IsHeeding
   IsHeeding = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = Stem(Named(Type)) = Text))) != 0)

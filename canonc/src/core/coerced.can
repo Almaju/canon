@@ -23,7 +23,7 @@ Coerced & Kind & Node & Setting & Wanted -> Renaming
   Renaming = Coerced when Head(Kind = Wanted) = "" | Head(Kind = Wanted) = Head(Kind)
 
 Coerced & Traces -> Augmented
-  Augmented = Coerced(Expr(Coerced) & Traces = (Traces then Traces(Coerced)))
+  Augmented = Coerced(Coerced & Traces = (Traces then Traces(Coerced)))
 
 Demanded = Kinds
 
@@ -54,8 +54,7 @@ Demanded & Glossary & Provided -> Agreeing
   Agreeing
     = (Suiting(Glossary & Kind & Wanted = Pursued) = "outright"
          & IsSeveral(Glossary & Kind) = IsSeveral(Glossary & Kind = Pursued)
-         & Agreeing(Demanded = Skipped(Demanded & 1) & Provided = Skipped(Provided & 1) & Glossary)
-             = True)
+         & Agreeing(Demanded = Skipped(Demanded & 1) & Provided = Skipped(Provided & 1) & Glossary))
     when First(Provided) = Kind & First(Demanded) = Pursued
   Agreeing = True when First(Provided) = Nothing | First(Demanded) = Nothing
 
@@ -72,7 +71,7 @@ Expr & Kind & Node & Setting & Title -> Recasting
     & Traces = List()
   )
     when Length(Limbs) != 0
-  Recasting = Coerced(Expr & Traces = List()) when Length(Limbs) = 0 & IsMerged(Expr) = True
+  Recasting = Coerced(Expr & Traces = List()) when Length(Limbs) = 0 & IsMerged(Expr)
   Recasting = Relabelled(
     Expr = Undressed(Expr & Glossary(Setting) & Kind)
     & Node
@@ -93,7 +92,7 @@ Expr & Kind & Node & Setting & Wanted -> Adapted
       | Suiting != ("naming" | "outright")
       | (Suiting = "outright" & IsCase(Kind & Setting & Wanted) = False)
   Adapted = Elect(Expr & Kind & Node & Setting & Wanted)
-    when Head(Kind = Wanted) != "" & Suiting = "outright" & IsCase(Kind & Setting & Wanted) = True
+    when Head(Kind = Wanted) != "" & Suiting = "outright" & IsCase(Kind & Setting & Wanted)
   Suiting = Suiting(Glossary(Setting) & Kind & Wanted)
 
 Expr & Kind & Node & Setting & Wanted -> Coerced
@@ -107,10 +106,10 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
     Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
     & Traces = List(Trace(Escaping = Climbers))
   )
-    when IsSame = False & IsAimed = False & IsGiven = True
-  Coerced = Coerced(Expr & Traces = List()) when IsSame = True & IsAimed = False
-  Coerced = Rejoined(Expr & Kind & Node & Setting & Wanted) when IsAimed = True & IsGiven = True
-  Coerced = Ushered(Expr & Kind & Node & Setting & Wanted) when IsAimed = True & IsGiven = False
+    when IsSame = False & IsAimed = False & IsGiven
+  Coerced = Coerced(Expr & Traces = List()) when IsSame & IsAimed = False
+  Coerced = Rejoined(Expr & Kind & Node & Setting & Wanted) when IsAimed & IsGiven
+  Coerced = Ushered(Expr & Kind & Node & Setting & Wanted) when IsAimed & IsGiven = False
   Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
   IsGiven = (Length(Climbers) != 0)
@@ -118,11 +117,11 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
 
 Expr & Kind & Node & Setting & Wanted -> Recalled
   Recalled = Coerced(Expr = Stripped(Expr & Kind & Setting) & Traces = List())
-    when IsWritten(Expr & Setting) = True
+    when IsWritten(Expr & Setting)
       | (IsTelling(Glossary(Setting) & Kind & Title) = False
-           & (IsFunction(Expr) = True | IsAnswering(Glossary(Setting) & Kind & Title) = True))
+           & (IsFunction(Expr) | IsAnswering(Glossary(Setting) & Kind & Title)))
   Recalled = Recasting(Expr & Kind & Node & Setting & Title)
-    when IsWritten(Expr & Setting) = False & IsTelling(Glossary(Setting) & Kind & Title) = True
+    when IsWritten(Expr & Setting) = False & IsTelling(Glossary(Setting) & Kind & Title)
   Recalled = Relabelled(Expr & Node & Offered = List() & Setting & Title)
     when IsWritten(Expr & Setting) = False
       & IsTelling(Glossary(Setting) & Kind & Title) = False
@@ -133,13 +132,12 @@ Expr & Kind & Node & Setting & Wanted -> Recalled
 Expr & Kind & Node & Setting & Wanted -> Rejoined
   Demanded = Possibilities(Glossary(Setting) & Kind = Wanted)
   IsAlike
-    = (Length(Provided) = Length(Demanded)
-         & Agreeing(Glossary(Setting) & Provided & Demanded) = True)
+    = (Length(Provided) = Length(Demanded) & Agreeing(Glossary(Setting) & Provided & Demanded))
   Provided = Possibilities(Glossary(Setting) & Kind)
   Rejoined = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Provided) & Node & Setting & Wanted)
     when IsAlike = False
   Rejoined = Renaming(Coerced = Coerced(Expr & Traces = List()) & Kind & Node & Setting & Wanted)
-    when IsAlike = True
+    when IsAlike
 
 Expr & Kind & Node & Setting & Wanted -> Ushered
   Berth = Berth(Demanded & Glossary(Setting) & Kind)
@@ -149,8 +147,8 @@ Expr & Kind & Node & Setting & Wanted -> Ushered
   Seated = Coerced(Expr & Traces = List()) when Berth != 1
   Ushered = Renaming(
     Coerced = Coerced(
-      Expr = Enclosed(Expr(Seated) & Glossary(Setting) & Kinds = Demanded & Which = Berth)
-      & Traces(Seated)
+      Seated
+      & Expr = Enclosed(Expr(Seated) & Glossary(Setting) & Kinds = Demanded & Which = Berth)
     )
     & Kind
     & Node
@@ -161,13 +159,13 @@ Expr & Kind & Node & Setting & Wanted -> Ushered
 Expr & Kind & Setting -> Stripped
   Footing = Head(Kind = Root(Glossary(Setting) & Kind))
   Stripped = Expr
-    when IsLaw(Setting) = True
+    when IsLaw(Setting)
       | IsPrimitive(Title = Title(Footing)) = False
       | (IsSetAside(Expr & Kind) = False & IsTitled(Glossary(Setting) & Kind) = False)
   Stripped = Parted(Expr & Title = Cored(Title = Title(Footing)))
     when IsLaw(Setting) = False
-      & IsPrimitive(Title = Title(Footing)) = True
-      & (IsSetAside(Expr & Kind) = True | IsTitled(Glossary(Setting) & Kind) = True)
+      & IsPrimitive(Title = Title(Footing))
+      & (IsSetAside(Expr & Kind) | IsTitled(Glossary(Setting) & Kind))
 
 Expr & Kind -> IsSetAside
   IsSetAside
@@ -200,7 +198,7 @@ Glossary & Kind -> IsTitled
   IsTitled
     = (Head(Kind) != ""
          & IsPrimitive(Title = Title(Head(Kind))) = False
-         & IsStated(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary))) = True)
+         & IsStated(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary))))
 
 IsAimed = Bool
 IsAlike = Bool

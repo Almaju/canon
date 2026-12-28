@@ -7,7 +7,7 @@ Before = Text
 
 Cursor & Named & Text -> Filed
   Filed = Filed(Cursor = Cursor + 1 & Named & Text = "{Text}-{Lowercased(Letter)}")
-    when Cursor <= Length(Named) & IsBreak(Cursor & Named) = True
+    when Cursor <= Length(Named) & IsBreak(Cursor & Named)
   Filed = Filed(Cursor = Cursor + 1 & Named & Text = "{Text}{Lowercased(Letter)}")
     when Cursor <= Length(Named) & IsBreak(Cursor & Named) = False
   Filed = Text when Cursor > Length(Named)

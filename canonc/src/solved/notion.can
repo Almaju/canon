@@ -42,18 +42,18 @@ Claim = Notion
 Counter = Notion
 
 Expr & Step -> Extended
-  Extended = Forked(Match & Notion(Expr)) when Step = Match & IsPlainly(Arms = Match) = True
+  Extended = Forked(Match & Notion(Expr)) when Step = Match & IsPlainly(Arms = Match)
   Extended = Invoked(Notions = (Notion(Expr) then Notions(Arguments(Call))) & Title = Stem(Named(Type(Call))))
     when Step = Call
   Extended = Invoked(Notions = (Notion(Expr) then Notions(Arguments(Method))) & Title = Stem(Named(Method)))
     when Step = Method
-  Extended = Obscured(Expr(Operand(Expr) & Steps = (Steps(Expr) then Step)))
+  Extended = Obscured(Expr(Expr & Steps = (Steps(Expr) then Step)))
     when Step = Match & IsPlainly(Arms = Match) = False
-  Extended = Obscured(Expr(Operand(Expr) & Steps = (Steps(Expr) then Step))) when Step = Try
+  Extended = Obscured(Expr(Expr & Steps = (Steps(Expr) then Step))) when Step = Try
   Extended = Part(Notion(Expr) & Title = Field) when Step = Field
 
 Expr -> Notion
-  Notion = Extended(Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)) & Step)
+  Notion = Extended(Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)) & Step)
     when At(Steps(Expr) & Length(Steps(Expr))) = Step
   Notion = Grounded(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
 
@@ -171,7 +171,7 @@ Notions & Title -> Invoked
     when First(Notions) = Notion
 
 Notions -> IsOpen
-  IsOpen = (Length(Filtered(Notions & Test = (Notion -> Bool = IsOpen(Notion) = True))) != 0)
+  IsOpen = (Length(Filtered(Notions & Test = (Notion -> Bool = IsOpen(Notion)))) != 0)
 
 Notions -> Leading
   Leading = Notion when First(Notions) = Notion

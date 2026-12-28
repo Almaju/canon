@@ -18,7 +18,7 @@ Crucible = Precepts
 
 Expr & Task -> Soldered
   Soldered = Expr(
-    Operand(Expr)
+    Expr
     & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
          then Step(
                 Match = List(
@@ -101,13 +101,12 @@ Ingot & Precept -> Recast
     when Length(Bites) = 1
 
 Ingot & Precepts -> Crucible
-  Crucible = Filtered(Precepts & Test = (Precept -> Bool = IsMolten(Ingot & Precept) = True))
+  Crucible = Filtered(Precepts & Test = (Precept -> Bool = IsMolten(Ingot & Precept)))
 
 Ingot -> Billet
   Billet = Task(
-    Arrow = Arrow(Arrow(Task(Ingot)) & Type = Simply(Title = "{Title(Task(Ingot))}{Facet(Ingot)}"))
-    & Intake(Task(Ingot))
-    & Label(Task(Ingot))
+    Task(Ingot)
+    & Arrow = Arrow(Arrow(Task(Ingot)) & Type = Simply(Title = "{Title(Task(Ingot))}{Facet(Ingot)}"))
     & Title = "{Title(Task(Ingot))}{Facet(Ingot)}"
   )
     when Facet(Ingot) != ""
@@ -148,21 +147,20 @@ Ingots & Precepts -> IsSound
                  = (Length(
                         Filtered(
                           Crucible(Ingot & Precepts)
-                          & Test = (Precept -> Bool = IsWeld(Ingot & Precept) = True)
+                          & Test = (Precept -> Bool = IsWeld(Ingot & Precept))
                         )
                       ) != 1
                       | Length(
                           Filtered(
                             Crucible(Ingot & Precepts)
-                            & Test = (Precept -> Bool = IsBlank(Notion = Worth(Precept)) = True)
+                            & Test = (Precept -> Bool = IsBlank(Notion = Worth(Precept)))
                           )
                         ) != 1)
                )
            )
          ) = 0
          & (Length(Ingots) != 1
-              | Length(Filtered(Precepts & Test = (Precept -> Bool = IsGraded(Precept) = True)))
-                  != 0)
+              | Length(Filtered(Precepts & Test = (Precept -> Bool = IsGraded(Precept)))) != 0)
          & Folded(
              Ingots
              & Int = 0
@@ -231,16 +229,16 @@ Precepts & Ranks & Rulebook & Task -> Melding | Rebuff
             ))
     & Ranks = List(Stock & (Precept -> Rank = Rank(Precept)))
   )
-    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock) = True
+    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock)
   Melding = Finding(Items = List() & Ranks = List())
     when Rump(Loin(Task)) = 0 | IsSound(Ingots & Precepts = Stock) = False
   Smelted = Smelted(Ingots & Precepts = Stock & Task)
-    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock) = True
+    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock)
   Stock = Filtered(
     Precepts
     & Test = (Precept -> Bool
         = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
+             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
       )
   )
 

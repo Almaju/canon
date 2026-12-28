@@ -112,11 +112,11 @@ Declared & Glossary -> Vow
 Deepened = List(Item)
 
 Glossary & Items & Stack & Title -> Proven
-  IsAsked = (IsProven(Items & Title) = True | Contains(Stack & Contained = Title) = True)
+  IsAsked = IsProven(Items & Title) | Contains(Stack & Contained = Title)
   Known = Known(Title & Vocabulary(Glossary))
+  Proven = Items when IsAsked
   Proven = Items when IsAsked = False & Stated(Known) = Declared & Length(Parameters(Declared)) != 0
   Proven = Items when IsAsked = False & Stated(Known) = Nothing
-  Proven = Items when IsAsked = True
   Proven = Proven(
     Declared
     & Glossary
@@ -130,11 +130,10 @@ Glossary & Items & Stack & Title -> Proven
     when IsAsked = False & Stated(Known) = Declared & Length(Parameters(Declared)) = 0
 
 Glossary & Kind -> Constituents
-  Constituents = List()
-    when Kind = Applied & IsListed(Glossary & Kind) = True & Title(Applied) != "List"
   Constituents = List() when Kind = (Nil | Outcomes | Passing | Untold)
+  Constituents = List() when Kind = Applied & IsListed(Glossary & Kind) & Title(Applied) != "List"
   Constituents = List(Title(Head(Kind = Member(Glossary & Kind))))
-    when Kind = Applied & IsListed(Glossary & Kind) = True & Title(Applied) = "List"
+    when Kind = Applied & IsListed(Glossary & Kind) & Title(Applied) = "List"
   Constituents = List(Title(Title(Applied))) when Kind = Applied & IsListed(Glossary & Kind) = False
   Constituents = List(Within(Kind) & (Kind -> Title = Title(Head(Kind))))
     when Kind = (Cases | Parts)
@@ -178,8 +177,7 @@ Items & Title -> IsProven
    ) != 0)
 
 Items & Title -> Verdict
-  Verdict = Asked(Nodes = List(Word(Title)) & Word = "Holds0{Title}")
-    when IsProven(Items & Title) = True
+  Verdict = Asked(Nodes = List(Word(Title)) & Word = "Holds0{Title}") when IsProven(Items & Title)
   Verdict = Word("True") when IsProven(Items & Title) = False
 
 Proven = List(Item)

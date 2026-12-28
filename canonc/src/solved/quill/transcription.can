@@ -27,7 +27,7 @@ IsTwinned & Straits & Task -> Dearth
     when IsTwinned = False & First(Straits) = Strait & Pit(Strait) = 0 - 9223372036854775807 - 1
   Dearth = "no text is read as {Pit(Strait)}"
     when IsTwinned = False & First(Straits) = Strait & Pit(Strait) != 0 - 9223372036854775807 - 1
-  Dearth = "two texts of one length are read alike" when IsTwinned = True
+  Dearth = "two texts of one length are read alike" when IsTwinned
 
 Overlaid = Vista
 
@@ -49,14 +49,11 @@ Precepts & Task -> Sentries
     Filtered(
       Precepts
       & Test = (Precept -> Bool
-          = (IsUpheld(Notion = Worth(Precept)) = True
-               & Same(
-                   Model = Invoked(
-                     Notions = (Wingspan(Task) then Name(Title = Ration(Task)))
-                     & Title = "Ge"
-                   )
-                   & Notion = Claim(Precept)
-                 ) = True)
+          = IsUpheld(Notion = Worth(Precept))
+              & Same(
+                  Model = Invoked(Notions = (Wingspan(Task) then Name(Title = Ration(Task))) & Title = "Ge")
+                  & Notion = Claim(Precept)
+                )
         )
     )
     & (Precept -> Rank = Rank(Precept))
@@ -68,7 +65,7 @@ Rivals = Stanzas
 
 Rulebook & Scribe & Strait & Task -> Epode | Rebuff
   Calligraphy = Calligraphy(Cipher(Label(Task) & Rulebook & Task = Scribe) & Ration(Task) & Shrinkage = 0 & Task)
-    when IsSerial(Rulebook & Task = Scribe) = True
+    when IsSerial(Rulebook & Task = Scribe)
   Epode
     = Items(Calligraphy)
         then Embodied(
@@ -88,10 +85,10 @@ Rulebook & Scribe & Strait & Task -> Epode | Rebuff
                )
                & Task
              )
-    when IsSerial(Rulebook & Task = Scribe) = True & Pit(Strait) >= 0
+    when IsSerial(Rulebook & Task = Scribe) & Pit(Strait) >= 0
   Epode = Epilogue(Strait & Task & Volumen) when IsSerial(Rulebook & Task = Scribe) = False
   Rebuff = "{Label(Task)}: no text is read as a negative {Ingress(Task)}"
-    when IsSerial(Rulebook & Task = Scribe) = True & Pit(Strait) < 0
+    when IsSerial(Rulebook & Task = Scribe) & Pit(Strait) < 0
   Volumen = Bookbinding(
     Muster = Muster(Precepts(Rulebook) & Task = Scribe)
     & Ration(Task)
@@ -115,7 +112,7 @@ Rulebook & Task -> Transcription | Rebuff
   Transcription = Finding(Items = List() & Ranks = List())
     when IsScribal(Rulebook & Task) = False | Pact(Rulebook & Task) = Nothing
   Transcription = Transcribing(Pact & Rulebook & Task)
-    when IsScribal(Rulebook & Task) = True & Pact(Rulebook & Task) = Pact
+    when IsScribal(Rulebook & Task) & Pact(Rulebook & Task) = Pact
 
 Sentries = Ranks
 
@@ -134,29 +131,17 @@ Stanza & Stanzas & Strait -> Rivals
   Waistline = Girth(Stanza)
 
 Stanza & Strait -> Curtailed
-  Curtailed = List(
-    Strait(
-      Pit(Strait)
-      & Ranks = List()
-      & Zenith = Minimum(Zenith(Strait) & Pit(Strait(Stanza)) - 1)
-    )
-  )
-    when Pit(Strait) < Pit(Strait(Stanza))
   Curtailed = List() when Pit(Strait) >= Pit(Strait(Stanza))
+  Curtailed = List(Strait(Strait & Ranks = List() & Zenith = Minimum(Zenith(Strait) & Pit(Strait(Stanza)) - 1)))
+    when Pit(Strait) < Pit(Strait(Stanza))
 
 Stanza & Strait -> IsTouching
   IsTouching = (Pit(Strait) <= Zenith(Strait(Stanza)) & Pit(Strait(Stanza)) <= Zenith(Strait))
 
 Stanza & Strait -> Uplifted
-  Uplifted = List(
-    Strait(
-      Pit = Maximum(Pit(Strait) & Zenith(Strait(Stanza)) + 1)
-      & Ranks = List()
-      & Zenith(Strait)
-    )
-  )
-    when Zenith(Strait) > Zenith(Strait(Stanza))
   Uplifted = List() when Zenith(Strait) <= Zenith(Strait(Stanza))
+  Uplifted = List(Strait(Strait & Pit = Maximum(Pit(Strait) & Zenith(Strait(Stanza)) + 1) & Ranks = List()))
+    when Zenith(Strait) > Zenith(Strait(Stanza))
 
 Stanza & Straits & Title -> Ramparts
   Ramparts
@@ -191,15 +176,13 @@ Stanza & Straits -> Reaped
 
 Stanza & Title & Vista -> Panorama
   Panorama = Vista
-    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait) = True)))
-      = 0
+    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait)))) = 0
   Panorama = Vista(
     Straits = Reaped(Stanza & Straits(Vista))
     & Wardens = (Wardens(Vista)
          then Warden(Arguments = Ramparts(Stanza & Straits(Vista) & Title) & Expr(Stanza)))
   )
-    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait) = True)))
-      != 0
+    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait)))) != 0
 
 Stanzas & Strait -> IsTwinned
   IsTwinned = (Length(

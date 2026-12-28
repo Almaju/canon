@@ -45,7 +45,7 @@ Ledger & Spot & Stakes & Tenants & View -> Lodgings | Fault
     Message = "a new `{Title}` is made in some cases, and others change beside it: say them apart"
     & Node = Word(Title)
   )
-    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) = True & Length(Tenants) != 1
+    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) & Length(Tenants) != 1
   Lodgings
     = List(
           Reasons(Laws = Lawful(Stakes = Entireties(Stakes = Belongings(Stakes & Title))))
@@ -63,7 +63,7 @@ Ledger & Spot & Stakes & Tenants & View -> Lodgings | Fault
                & Node = Rows(Ledger & Spot)
                & Title = Title(Haven(Ledger & Spot))
              )
-    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) = True & Length(Tenants) = 1
+    when First(Tenants) = Title & IsOccasional(Stakes & Title & View) & Length(Tenants) = 1
   Lodgings = List(
     Law(
       Acts = False

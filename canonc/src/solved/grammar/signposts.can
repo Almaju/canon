@@ -71,17 +71,17 @@ Ebbs & Sighting -> Frontier
 
 Edict & Headcount & Locution & Morsel & Statutes -> Dispatches
   Dispatches = List()
-    when IsUnerring(Statutes & Title = Wake) = False & Length(Locution) = 0 & IsCursory(Edict) = True
+    when IsUnerring(Statutes & Title = Wake) = False & Length(Locution) = 0 & IsCursory(Edict)
   Dispatches = List(Sighting(Headcount & IsGarnered = IsKeepsake(Morsel) & Locution & Wake))
     when IsUnerring(Statutes & Title = Wake) = False & (Length(Locution) != 0 | IsCursory(Edict) = False)
   Dispatches = Sightings(Edict & Headcount & Locution & Statutes)
-    when IsUnerring(Statutes & Title = Wake) = True
+    when IsUnerring(Statutes & Title = Wake)
   Wake = Denomination(Morsel)
 
 Edict & Headcount & Locution & Statutes -> Sightings
   Sightings = Dispatches(Edict & Headcount & Locution = Skipped(Locution & 1) & Morsel & Statutes)
     when First(Locution) = Morsel & Morsel = (Invocation | Keeping)
-  Sightings = List() when First(Locution) = Nothing & IsCursory(Edict) = True
+  Sightings = List() when First(Locution) = Nothing & IsCursory(Edict)
   Sightings = List(Sighting(Headcount & IsGarnered = False & Locution & Wake = ""))
     when (First(Locution) = Nothing & IsCursory(Edict) = False)
       | (First(Locution) = Morsel & Morsel != (Invocation | Keeping))
@@ -111,7 +111,7 @@ Edict & Primers & Sighting & Statutes -> Prospects
     & Locution(Sighting)
     & Statutes
   )
-    when IsGarnered(Sighting) = True
+    when IsGarnered(Sighting)
   Prospects = Sightings(
     Edict
     & Headcount(Sighting)
@@ -120,12 +120,12 @@ Edict & Primers & Sighting & Statutes -> Prospects
   )
     when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = False & Length(Watchword) != 0
   Prospects = Sightings(Edict & Headcount(Sighting) & Locution(Sighting) & Statutes)
-    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = True
+    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting))
   Watchword = Watchword(Edict & Locution(Sighting))
 
 Edict & Statutes -> Embarkation
   Embarkation = List(Sighting(Headcount = 0 & IsGarnered = False & Locution(Edict) & Wake = ""))
-    when IsCursory(Edict) = True
+    when IsCursory(Edict)
   Embarkation = Sightings(Edict & Headcount = 0 & Locution(Edict) & Statutes)
     when IsCursory(Edict) = False
 

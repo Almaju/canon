@@ -19,7 +19,7 @@ Notion -> Barrel
 
 Notion -> Inkhorn
   Inkhorn = "" when IsWrapping(Notion) = False
-  Inkhorn = Title(Notion) when IsWrapping(Notion) = True
+  Inkhorn = Title(Notion) when IsWrapping(Notion)
 
 Perigee = Int
 

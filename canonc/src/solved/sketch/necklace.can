@@ -40,7 +40,7 @@ IsLast = Bool
 IsLast & Refrain & Rulebook & Title & Trinket & Wardrobe -> Festooned | Rebuff
   Cavity = Cavity(Trinket)
   Festooned = List(Cue(Cavity(Cavity & Title)))
-    when IsSpiralled(Title & Trinket) = True & IsLast = True & Text(Title(Cavity)) != Text(Title)
+    when IsSpiralled(Title & Trinket) & IsLast & Text(Title(Cavity)) != Text(Title)
   Festooned = List(Cue(Preset = List(Morsel(Keeping = "{Title(Cavity)}Read"))))
     when IsSpiralled(Title & Trinket) = False
       & Text(Garland(Trinket)) = ""
@@ -48,7 +48,7 @@ IsLast & Refrain & Rulebook & Title & Trinket & Wardrobe -> Festooned | Rebuff
   Festooned = List(Cue(Preset = Necklace(Rulebook & Title = Garland(Trinket) & Wardrobe)))
     when IsSpiralled(Title & Trinket) = False & Text(Garland(Trinket)) != ""
   Rebuff = "{Refrain} comes back before the end"
-    when IsSpiralled(Title & Trinket) = True & (IsLast = False | Text(Title(Cavity)) = Text(Title))
+    when IsSpiralled(Title & Trinket) & (IsLast = False | Text(Title(Cavity)) = Text(Title))
   Rebuff = "{Refrain} keeps what is no text"
     when IsSpiralled(Title & Trinket) = False
       & Text(Garland(Trinket)) = ""
@@ -67,7 +67,7 @@ Refrain = Text
 Refrain & Rosary & Rulebook & Sketch & Title & Wardrobe -> Stringing | Rebuff
   Rebuff = "{Refrain} is no list of texts" when IsFlawless(Rosary) = False
   Stringing = Beading(Trinkets(Rosary) & Refrain & Rulebook & Sketch & Title & Wardrobe)
-    when IsFlawless(Rosary) = True
+    when IsFlawless(Rosary)
 
 Refrain & Rulebook & Sketch & Title & Trinkets & Wardrobe -> Beading | Rebuff
   Beading
@@ -80,7 +80,7 @@ Refrain & Rulebook & Sketch & Title & Trinkets & Wardrobe -> Beading | Rebuff
                & Title
                & Wardrobe
              )
-    when First(Sketch) = Cue & IsStrung(Cue & Trinkets) = True
+    when First(Sketch) = Cue & IsStrung(Cue & Trinkets)
   Beading
     = Cue
         then Beading(

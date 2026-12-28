@@ -1,6 +1,6 @@
 Expr & Named -> Printing
   Printing = Expr(
-    Operand(Expr)
+    Expr
     & Steps = (Steps(Expr) then Call(Arguments = List() & Type(Exponent = 1 & Named & Types = List())))
   )
 

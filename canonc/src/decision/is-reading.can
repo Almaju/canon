@@ -4,7 +4,7 @@ Bounded & Glossary & Lent & Owner & Replied & Said & Scope & Title from kinds
 Echo = Title
 
 Echo & Glossary & State & Title -> IsEcho
-  IsEcho = False when Title(Echo) != Title & IsBound(State & Title = Title(Echo)) = True
+  IsEcho = False when Title(Echo) != Title & IsBound(State & Title = Title(Echo))
   IsEcho = IsOwned(Said(Glossary & Scope(State) & Title = Title(Echo)) & Title)
     when Title(Echo) != Title & IsBound(State & Title = Title(Echo)) = False
   IsEcho = True when Title(Echo) = Title
@@ -26,7 +26,7 @@ Glossary & Node & State & Title -> IsReading
   IsReading = IsEchoing(Glossary & Node & State & Title)
     when Node = Comparison & IsNaming(Sides(Comparison) & Title) = False
   IsReading = IsReading(Glossary & Node = Subject(Comparison) & State & Title)
-    when Node = Comparison & IsNaming(Sides(Comparison) & Title) = True
+    when Node = Comparison & IsNaming(Sides(Comparison) & Title)
 
 Glossary & Nodes & State & Title -> IsAnyReading
   IsAnyReading = (Length(Filtered(Nodes & Test = (Node -> Bool = IsReading(Glossary & Node & State & Title)))) != 0)

@@ -2,8 +2,8 @@ Arrow & Call & Expr & Field & Match & Method & Step & Type & Types from canonc
 
 Count & Goal & Registry & Title -> IsOffered
   IsOffered
-    = ((Count = 0 & Contains(Contained = Goal & Lineage(Registry & Title)) = True)
-         | IsNative(Count & Goal & Root = Root(Registry & Title)) = True
+    = ((Count = 0 & Contains(Contained = Goal & Lineage(Registry & Title)))
+         | IsNative(Count & Goal & Root = Root(Registry & Title))
          | Length(
              Filtered(
                Takers(Goal & Lineage(Registry & Title) & Registry)
@@ -63,8 +63,8 @@ Expr & Registry & Scope -> Misread
 Expr & Registry -> Specific
   Specific = Heard
     when Heard(Expr) = Heard
-      & IsFiled(Declarations(Registry) & Title = Heard) = True
-      & IsChosen(Choices(Registry) & Title = Heard) = True
+      & IsFiled(Declarations(Registry) & Title = Heard)
+      & IsChosen(Choices(Registry) & Title = Heard)
   Specific = Sense(Expr & Registry)
     when Heard(Expr) = Heard
       & (IsFiled(Declarations(Registry) & Title = Heard) = False
@@ -73,8 +73,8 @@ Expr & Registry -> Specific
 
 Field & Registry & Sense & Title -> Unfielded
   IsRead
-    = (Contains(Contained = Field & Titles(Types = Contents(Registry & Title = Sense))) = True
-         | Contains(Contained = Field & Skipped(Lineage(Registry & Title = Sense) & 1)) = True)
+    = Contains(Contained = Field & Titles(Types = Contents(Registry & Title = Sense)))
+        | Contains(Contained = Field & Skipped(Lineage(Registry & Title = Sense) & 1))
   Unfielded = List("field access `.{Field}` on `{Sense}`: not a product field")
     when Title != "<unknown>"
       & Field != Sense
@@ -93,8 +93,8 @@ Field & Registry & Sense & Title -> Unfielded
     when Title != "<unknown>"
       & Field != Sense
       & IsRead = False
-      & IsGiven(Goal = Field & Registry & Title = Sense) = True
-  Unfielded = List(Text)() when Title != "<unknown>" & Field != Sense & IsRead = True
+      & IsGiven(Goal = Field & Registry & Title = Sense)
+  Unfielded = List(Text)() when Title != "<unknown>" & Field != Sense & IsRead
   Unfielded = List(Text)() when Title = "<unknown>"
 
 Goal & Registry & Title -> IsGiven

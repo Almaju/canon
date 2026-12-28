@@ -30,6 +30,6 @@ Node & Setting & State & Title -> Voicing
   Voicing = Valued(Expr = Uttered(State & Title) & Kind(Bounded) & Traces = List())
     when Said = Bounded
   Voicing = Valued(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Traces = List())
-    when Said = Loose & IsFree(State) = True
+    when Said = Loose & IsFree(State)
 
 Voicing = Valued

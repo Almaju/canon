@@ -26,7 +26,7 @@ Codex & Pending & Purpose & Visited -> Explored | Nothing
       & IsServed(Codex & Purpose & Title) = False
   Explored = Explored(Codex & Pending = Skipped(Pending & 1) & Purpose & Visited)
     when First(Pending) = Title
-      & (Contains(Contained = Title & Visited) = True | IsServed(Codex & Purpose & Title) = True)
+      & (Contains(Contained = Title & Visited) | IsServed(Codex & Purpose & Title))
   Explored = Visited when First(Pending) = Nothing
 
 Codex & Purpose & Title -> Heir
@@ -35,7 +35,7 @@ Codex & Purpose & Title -> Heir
       & IsServed(Codex & Purpose & Title) = False
       & Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 0
-      & Contains(Key = Title(Named(Alias)) & Map = Census(Codex)) = True
+      & Contains(Key = Title(Named(Alias)) & Map = Census(Codex))
   Heir = Title
     when Purpose = "write"
       & IsServed(Codex & Purpose & Title) = False
@@ -47,7 +47,7 @@ Codex & Purpose & Title -> Heir
       & (Length(Types(Alias)) != 0
            | Contains(Key = Title(Named(Alias)) & Map = Census(Codex)) = False)
   Heir = Title when Purpose != "write"
-  Heir = Title when Purpose = "write" & IsServed(Codex & Purpose & Title) = True
+  Heir = Title when Purpose = "write" & IsServed(Codex & Purpose & Title)
 
 Codex & Purpose & Title -> IsServed
   IsServed = Contains(Key = "Json {Title}" & Map = Roads(Codex)) when Purpose = "read"
@@ -68,8 +68,7 @@ Codex & Purpose & Types -> Needs | Nothing
 Codex & Title -> Ingredients | Nothing
   Ingredients = Fields when Makeup(Census(Codex) & Title) = Fields
   Ingredients = Laden(Cases & Census(Codex))
-    when Makeup(Census(Codex) & Title) = Cases
-      & IsPlain(Codex & Types = Laden(Cases & Census(Codex))) = True
+    when Makeup(Census(Codex) & Title) = Cases & IsPlain(Codex & Types = Laden(Cases & Census(Codex)))
   Ingredients = List(Alias)
     when Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 0
@@ -78,7 +77,7 @@ Codex & Title -> Ingredients | Nothing
     when Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 1
       & Stem(Named(Alias)) = ("List" | "Option")
-      & IsPlain(Codex & Types = Types(Alias)) = True
+      & IsPlain(Codex & Types = Types(Alias))
   Nothing
     when Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 0

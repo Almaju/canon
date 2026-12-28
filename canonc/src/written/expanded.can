@@ -5,8 +5,8 @@ Accepting = List(Node)
 Asked & Registry -> IsKey
   IsKey
     = (Length(Nodes(Asked)) = 1
-         & IsKnown(Named = Text(Word(Asked)) & Registry) = True
-         & IsKnown(Named = Leading(Nodes(Asked)) & Registry) = True)
+         & IsKnown(Named = Text(Word(Asked)) & Registry)
+         & IsKnown(Named = Leading(Nodes(Asked)) & Registry))
 
 Asked -> KeyName
   KeyName = "{Word(Asked)}0{Leading(Nodes(Asked))}"
@@ -30,34 +30,26 @@ Declared & Registry -> Implied
   Implied = Folded(Keys(Registry & Together) & "" & (Asked & Text -> Text = "{Text}{KeyText(Asked)}"))
     when Node(Declared) = Together
   Implied = RowsText(Key = Head(Node = Left(Table)) & Named(Declared) & Row = Head(Node = Right(Table)))
-    when Node(Declared) = Table & IsRows(Registry & Table) = True
+    when Node(Declared) = Table & IsRows(Registry & Table)
 
 Declared & Registry -> Restated
   Restated = Declared when Node(Declared) != (Table | Together)
   Restated = Declared when Node(Declared) = Table & IsRows(Registry & Table) = False
   Restated = Declared(
-    Condition = Revised(Condition(Declared) & Swaps = Swaps(Registry & Together))
-    & Named(Declared)
+    Declared
+    & Condition = Revised(Condition(Declared) & Swaps = Swaps(Registry & Together))
     & Node = Together(
         List(Together & (Node -> Node = Replaced(Node & Swaps = Swaps(Registry & Together))))
       )
-    & Parameters(Declared)
-    & Yardsticks(Declared)
   )
     when Node(Declared) = Together
-  Restated = Declared(
-    Condition(Declared)
-    & Named(Declared)
-    & Node = Asked(Nodes = List(Right(Table)) & Word = "List")
-    & Parameters(Declared)
-    & Yardsticks(Declared)
-  )
-    when Node(Declared) = Table & IsRows(Registry & Table) = True
+  Restated = Declared(Declared & Node = Asked(Nodes = List(Right(Table)) & Word = "List"))
+    when Node(Declared) = Table & IsRows(Registry & Table)
 
 Declared & Table -> IsHeld
   IsHeld
     = (Named(Declared) = Head(Node = Right(Table))
-         & Contains(Heads(Node(Declared)) & Contained = Head(Node = Left(Table))) = True)
+         & Contains(Heads(Node(Declared)) & Contained = Head(Node = Left(Table))))
 
 Expanded = Items & Made
 Final = Text
@@ -215,7 +207,7 @@ Passage & Registry -> Implied
     & ""
     & (Node & Text -> Text = "{Text}{SortText(Named = Head(Node) & Passage)}\n")
   )
-    when IsSorting(Passage & Registry) = True
+    when IsSorting(Passage & Registry)
 
 Passage & Registry -> IsSorting
   IsSorting
@@ -238,8 +230,8 @@ Registry = List(Declared)
 
 Registry & Table -> IsRows
   IsRows
-    = (IsName(Node = Left(Table)) = True
-         & IsName(Node = Right(Table)) = True
+    = (IsName(Node = Left(Table))
+         & IsName(Node = Right(Table))
          & Length(Filtered(Registry & Test = (Declared -> Bool = IsHeld(Declared & Table)))) != 0)
 
 Registry & Together -> Keys
@@ -247,7 +239,7 @@ Registry & Together -> Keys
     Together
     & List(Asked)()
     & (List(Asked) & Node -> List(Asked)
-        List = List then Asked when Node = Asked & IsKey(Asked & Registry) = True
+        List = List then Asked when Node = Asked & IsKey(Asked & Registry)
         List = List when Node != Asked
         List = List when Node = Asked & IsKey(Asked & Registry) = False
       )

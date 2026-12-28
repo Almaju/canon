@@ -13,8 +13,8 @@ Arms & Manner & Place & Registry & Scope & Title -> Blocks
                    & Place = "{Place}.{Length(Blocks) + 1}"
                    & Returned(Arm)
                    & Scope(
-                       Names = (Names(Scope) then Brought(Arm & Manner & Registry & Title))
-                       & Repeats(Scope)
+                       Scope
+                       & Names = (Names(Scope) then Brought(Arm & Manner & Registry & Title))
                      )
                  )
       )
@@ -86,7 +86,7 @@ Operand & Place & Scope -> Blocks
       & IsHanding = False
       & Place
       & Returned = Type(Arrow)
-      & Scope = Scope(Names = (Names(Scope) then Titles(Types = Inputs(Arrow))) & Repeats(Scope))
+      & Scope = Scope(Scope & Names = (Names(Scope) then Titles(Types = Inputs(Arrow))))
     )
   )
     when Operand = Arrow
@@ -122,7 +122,7 @@ Rooted = Spot
 Spot = Expr & Place
 
 Spot -> Rooted
-  Rooted = Spot(Expr(Operand(Expr(Spot)) & Steps = List(Step)()) & Place(Spot))
+  Rooted = Spot(Spot & Expr(Expr(Spot) & Steps = List(Step)()))
 
 Spot -> Stepped
   Stepped = "{Place(Spot)}.{Length(Steps(Expr(Spot)))}"
@@ -133,10 +133,7 @@ Spot -> Strides
     & Strides = List(Rooted(Spot))
     & (Step & Strides -> Strides
         = Strides
-            then Spot(
-                   Expr(Operand(Expr(Spot)) & Steps = Taken(Steps(Expr(Spot)) & Length(Strides)))
-                   & Place(Spot)
-                 )
+            then Spot(Spot & Expr(Expr(Spot) & Steps = Taken(Steps(Expr(Spot)) & Length(Strides))))
       )
   )
 

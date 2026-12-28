@@ -18,8 +18,8 @@ Kind & Node & Nodes & Setting & State & Title -> Dialled
 Kind & Node & Setting & State & Title -> Carved
   Bearer = Expr(Principal) when IsVeiled = False
   Bearer = Parted(Expr(Principal) & Title = Cored(Title = Title(Head(Kind = Through))))
-    when IsVeiled = True
-  Carved = Valued(Expr = Parted(Expr = Bearer & Title = Cored(Title)) & Kind & Traces(Principal))
+    when IsVeiled
+  Carved = Valued(Principal & Expr = Parted(Expr = Bearer & Title = Cored(Title)) & Kind)
   Certain = Certain(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node & Scope(State)))
   IsVeiled = (Head(Kind = Through) != "" & Head(Kind = Through) != Head(Kind = Certain))
   Principal = Principal(Node & Setting & State)
@@ -29,7 +29,7 @@ Kind & Node & Setting & State & Title -> Carved
 
 Node & Nodes & Setting & State & Title -> Hailed
   Hailed = Carved(Kind = Yield & Node = Lone(Nodes) & Setting & State & Title)
-    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0 & IsPortion = True
+    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0 & IsPortion
   Hailed = Dialled(Kind = Yield & Node & Nodes & Setting & State & Title)
     when Length(Calling(Glossary(Setting) & Scope(State) & Title)) != 0
   Hailed = Replying(Kind = Yield & Node & Nodes & Setting & State & Title)

@@ -8,7 +8,7 @@ Enumerated = Kinds
 Glossary & IsMethodical & Passage -> Headed
   Headed = Arrow(Outline) when IsMethodical = False
   Headed = Wielded(Christening = Christening(Title = Title(Answering(Passage))) & Outline)
-    when IsMethodical = True
+    when IsMethodical
   Outline = Outline(
     Lettering(Passage)
     & Type = Returning(Glossary & IsMethodical & Passage)
@@ -17,9 +17,9 @@ Glossary & IsMethodical & Passage -> Headed
 
 Glossary & IsMethodical & Passage -> Returning
   Kinds = Kind(Nodes = Answers(Passage))
-  Returning = Plain(Title = "Run" & Types = List()) when IsEntry(Passage) = True
+  Returning = Plain(Title = "Run" & Types = List()) when IsEntry(Passage)
   Returning = Yielding(Kinds = (Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Kinds & 1)))
-    when IsEntry(Passage) = False & IsMethodical = True & Answering(Passage) != "Order"
+    when IsEntry(Passage) = False & IsMethodical & Answering(Passage) != "Order"
   Returning = Yielding(Kinds)
     when IsEntry(Passage) = False & (IsMethodical = False | Answering(Passage) = "Order")
 
@@ -30,7 +30,7 @@ Glossary & Passage -> Admitted
     when Bonding(Passage) != ""
 
 Glossary & Passage -> Enumerated
-  Backward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = True))
+  Backward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node)))
   Enumerated
     = Taken(Skipped(Entrances(Passage) & Place - 1) & 1)
         then Taken(Entrances(Passage) & Place - 1)
@@ -39,7 +39,7 @@ Glossary & Passage -> Enumerated
   Enumerated = Entrances(Passage) when IsEntry(Passage) = False & Place = 0 & Length(Backward) = 0
   Enumerated = Kind(Nodes = Forward) then Kind(Nodes = Backward)
     when IsEntry(Passage) = False & Place = 0 & Length(Backward) != 0
-  Enumerated = List() when IsEntry(Passage) = True
+  Enumerated = List() when IsEntry(Passage)
   Forward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = False))
   Place = Vanguard(Glossary & Passage)
 

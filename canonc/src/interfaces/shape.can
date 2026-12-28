@@ -150,7 +150,7 @@ Lexeme -> Genus
               | "u32"
               | "u64"
               | "u8")
-      & IsNumbered(Lexeme) = True
+      & IsNumbered(Lexeme)
   Genus = "plain"
     when Lexeme
       = ("bool"
@@ -193,6 +193,6 @@ Shape -> Most
 Shape -> Weighed | Unread
   IsCounted = (Least(Shape) <= Length(Arms(Shape)) <= Most(Shape))
   Unread = "`{Family(Shape)}` of {Length(Arms(Shape))}" when IsCounted = False
-  Weighed = Shape when IsCounted = True
+  Weighed = Shape when IsCounted
 
 Weighed = Shape

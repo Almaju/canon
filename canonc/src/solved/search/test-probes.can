@@ -60,7 +60,7 @@ Bays & IsSorting & NearPlace & RowGroups -> PairedProbes
     Filtered(Bays & Test = (Bay -> Bool = Bay != NearPlace))
     & (Bay -> TestProbe = KeySounding(FarPlace = Bay & IsSorting & NearPlace & RowGroups))
   )
-    when IsAskedWord(Bay = NearPlace & RowGroups) = True
+    when IsAskedWord(Bay = NearPlace & RowGroups)
   PairedProbes = List() when IsAskedWord(Bay = NearPlace & RowGroups) = False
 
 Clearance & FarBay & Heights & NearBay & RowMask & RowSpan -> TallMask
@@ -142,7 +142,7 @@ FarPlace & IsSorting & NearPlace & RowGroups -> KeySounding
           )
       )
   )
-    when IsSorting = True
+    when IsSorting
   KeySounding = TestProbe(
     Sounding(FarPlace & Genre = "same" & Clearance = 0 & NearPlace)
     & RowMasks = List(
@@ -211,7 +211,7 @@ RowGroups & ScopeVars & SearchTask -> AskedProbes
                  )
       )
   )
-    when IsAsking(SelfOp(SearchTask)) = True
+    when IsAsking(SelfOp(SearchTask))
   AskedProbes = List() when IsAsking(SelfOp(SearchTask)) = False
 
 RowGroups & ScopeVars & SearchTask -> SizedProbes
@@ -306,10 +306,9 @@ TestProbe & TestProbes -> IsKnown
   KnownMasks = RowMasks(TestProbe)
 
 TestProbe & TestProbes -> SparedProbes
-  SparedProbes = TestProbes
-    when IsFlat(RowMasks(TestProbe)) = True | IsKnown(TestProbe & TestProbes) = True
   SparedProbes = TestProbes then TestProbe
     when IsFlat(RowMasks(TestProbe)) = False & IsKnown(TestProbe & TestProbes) = False
+  SparedProbes = TestProbes when IsFlat(RowMasks(TestProbe)) | IsKnown(TestProbe & TestProbes)
 
 TestProbes = List(TestProbe)
 

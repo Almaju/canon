@@ -5,7 +5,7 @@ Contest = Int
 Contest & Strategy -> IsUpset
   Bystander = Remainder(Contest & 3)
   IsUpset = (Newcomer <= Bystander < Oldtimer) when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  IsUpset = (Oldtimer <= Bystander <= Newcomer) when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  IsUpset = (Oldtimer <= Bystander <= Newcomer) when IsSwayed(Newcomer & Oldtimer & Strategy)
   Newcomer = Remainder(Quotient(Contest & 3) & 3)
   Oldtimer = Quotient(Contest & 9)
 
@@ -25,7 +25,7 @@ Newcomer & Oldtimer & Strategy -> IsSwayed
   IsSwayed = (Remainder(Strategy & 2) = 1) when Oldtimer < Newcomer
 
 Nothing -> Strategies
-  Strategies = Filtered(Outspan(To = 511) & Test = (Int -> Bool = IsSound(Strategy = Int) = True))
+  Strategies = Filtered(Outspan(To = 511) & Test = (Int -> Bool = IsSound(Strategy = Int)))
 
 Nothing -> Strategy | Rebuff
   Rebuff = "no decreasing plan satisfies both equations" when First(Strategies()) = Nothing
@@ -53,17 +53,14 @@ Strategy -> Cost
 Strategy -> IsSound
   Eastward = Tract(Strategy = Quotient(Strategy & 8))
   IsSound
-    = (IsOrderly(Tract = Westward) = True
-         & IsOrderly(Tract = Eastward) = True
+    = (IsOrderly(Tract = Westward)
+         & IsOrderly(Tract = Eastward)
          & Onset(Tract = Westward) = "start"
          & Terminus(Tract = Westward) = ("half" | "one")
          & Onset(Tract = Eastward) = Terminus(Tract = Westward)
          & Terminus(Tract = Eastward) = "end"
          & Length(
-             Filtered(
-               Outspan(To = 26)
-               & Test = (Int -> Bool = IsUpset(Contest = Int & Strategy) = True)
-             )
+             Filtered(Outspan(To = 26) & Test = (Int -> Bool = IsUpset(Contest = Int & Strategy)))
            ) = 0)
   Westward = Tract(Strategy = Quotient(Strategy & 64))
 
@@ -93,6 +90,6 @@ To -> Outspan
 Tract = IsDeep & Onset & Terminus
 
 Tract -> IsOrderly
-  IsOrderly = (IsDeep(Tract) = True | (Onset(Tract) = "start" & Terminus(Tract) = "one"))
+  IsOrderly = IsDeep(Tract) | (Onset(Tract) = "start" & Terminus(Tract) = "one")
 
 Westward = Tract

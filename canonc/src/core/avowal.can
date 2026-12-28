@@ -19,7 +19,7 @@ Node -> Assertions
 Node -> Avowal
   Avowal = Avowal(
     Allegation = Comparison(
-      Sides = List(Sides(Comparison) & (Side -> Side = Side(Node(Side) & Operator = "=")))
+      Sides = List(Sides(Comparison) & (Side -> Side = Side(Side & Operator = "=")))
       & Subject(Comparison)
     )
     & Verity = False

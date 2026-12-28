@@ -5,7 +5,7 @@ Keep(T) & List(T) -> List(T)
     List
     & List()
     & (List(T) & T -> List(T)
-        List = List then T when Keep(T) = True
+        List = List then T when Keep(T)
         List = List when Keep(T) = False
       )
   )

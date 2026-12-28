@@ -48,7 +48,7 @@ Glossary & Kinds & Node & Scope -> Nearby
           & Turn = Turn(Closest) + 1
         )
           when Strays(Glossary & Kind & Node & Scope) < Far(Closest)
-        Closest = Closest(Far(Closest) & Index(Closest) & Turn = Turn(Closest) + 1)
+        Closest = Closest(Closest & Turn = Turn(Closest) + 1)
           when Strays(Glossary & Kind & Node & Scope) >= Far(Closest)
       )
   )

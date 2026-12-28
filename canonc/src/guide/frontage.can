@@ -5,7 +5,7 @@ Band = Offers & Title
 
 Band & Bands -> Caption
   Caption = "Everything else" when Title(Band) = "" & Length(Bands) > 1 & IsLeading(Bands) = False
-  Caption = "Start here" when Title(Band) = "" & Length(Bands) > 1 & IsLeading(Bands) = True
+  Caption = "Start here" when Title(Band) = "" & Length(Bands) > 1 & IsLeading(Bands)
   Caption = "What you can ask" when Title(Band) = "" & Length(Bands) <= 1
   Caption = "With {Article(Title(Band))}{Title(Band)}" when Title(Band) != ""
 
@@ -22,7 +22,7 @@ Band & Desk -> Bandage
       )
     )
   }</ul>
-    when IsBroad(Shelf(Desk)) = True
+    when IsBroad(Shelf(Desk))
   Bandage = Fused(
     Htmls = List(Offers(Band) & (Offer -> Html = Card(Desk & Offer & Omitted = List(Text(Title(Band))))))
   )
@@ -73,7 +73,7 @@ Bands & Desk -> Itinerary
     )
   }</nav>
     when IsBroad(Shelf(Desk)) = False
-  Itinerary = Html("") when IsBroad(Shelf(Desk)) = True
+  Itinerary = Html("") when IsBroad(Shelf(Desk))
 
 Bands & Desk -> Signposts
   Signposts = Fused(
@@ -101,7 +101,7 @@ Bands & Desk -> Signposts
       )
     }</ul>"
   )
-    when IsBroad(Shelf(Desk)) = True
+    when IsBroad(Shelf(Desk))
 
 Bands -> IsLeading
   IsLeading = (Length(Filtered(Taken(Bands & 1) & Test = (Band -> Bool = Title(Band) = ""))) != 0)
@@ -160,7 +160,7 @@ Desk -> Failures
     }</dl>"
   )
     when Length(Failing) != 0 & IsBroad(Shelf(Desk)) = False
-  Failures = Html("") when Length(Failing) = 0 | IsBroad(Shelf(Desk)) = True
+  Failures = Html("") when Length(Failing) = 0 | IsBroad(Shelf(Desk))
 
 Desk -> Frontage
   Bands = Bands(Shelf(Desk))
@@ -204,7 +204,7 @@ Desk -> Outside
       & Sayings = List(Touched & (Text -> Html = Coded(Desk & Script = Text)))
     )
   }, where it says so, and nothing else outside.</p>
-    when Length(Touched) != 0 & (IsBroad(Shelf(Desk)) = True | Length(Touching) = 0)
+    when Length(Touched) != 0 & (IsBroad(Shelf(Desk)) | Length(Touching) = 0)
   Touched = Unique(
     Texts = Sorted(
       Folded(
@@ -244,7 +244,7 @@ Desk -> Underneath
     }</ul></details>"
   )
     when Length(Inward) != 0 & IsBroad(Shelf(Desk)) = False
-  Underneath = Html("") when Length(Inward) = 0 | IsBroad(Shelf(Desk)) = True
+  Underneath = Html("") when Length(Inward) = 0 | IsBroad(Shelf(Desk))
   Upward = List(Finals(Shelf(Desk)) & (Offer -> Text = Headline(Passage(Offer))))
 
 Failing = List(Text)
@@ -265,7 +265,7 @@ IsBroad & Placed -> Hubs
           & Test = (Text -> Bool = Text != "")
         )
         then ""
-    when IsBroad = True
+    when IsBroad
   Hubs = "" then List(Placed & (Placement -> Text = Text(Hub(Placement)))) when IsBroad = False
 
 IsLeading = Bool
@@ -367,7 +367,7 @@ Shelf -> Forefront
     Offers(Shelf)
     & Test = (Offer -> Bool = Value(Key = Text(Outcome(Offer)) & Map = Names(Shelf)) != Nothing)
   )
-    when IsBroad(Shelf) = True
+    when IsBroad(Shelf)
   Forefront = Finals(Shelf) when IsBroad(Shelf) = False
 
 Shelf -> IsBroad
@@ -377,7 +377,7 @@ Shelf -> Placed
   Placed = List(Finals(Shelf) & (Offer -> Placement = Placement(Hub(Offer & Shelf) & Offer)))
     when IsBroad(Shelf) = False
   Placed = Sorted(List(Forefront(Shelf) & (Offer -> Placement = Placement(Hub(Offer & Tallies) & Offer))))
-    when IsBroad(Shelf) = True
+    when IsBroad(Shelf)
   Tallies = Tallies(Offers = Forefront(Shelf))
 
 Sidebar = Html

@@ -8,21 +8,18 @@ Declared & Items -> Homonym
   Homonym = Nothing when Pseudonym(Declared & Items) = Nothing
 
 Declared & Items -> IsAnswered
-  IsAnswered = (Contains(
-     Contained = Named(Declared)
-     & List(Passages(Items) & (Passage -> Text = Answering(Passage)))
-   ) = True)
+  IsAnswered = Contains(
+    Contained = Named(Declared)
+    & List(Passages(Items) & (Passage -> Text = Answering(Passage)))
+  )
 
 Declared & Items -> IsRedeclared
   IsRedeclared = (Length(
-     Filtered(
-       Items
-       & Test = (Item -> Bool = IsEntitling(Item & Text = Text(Named(Declared))) = True)
-     )
+     Filtered(Items & Test = (Item -> Bool = IsEntitling(Item & Text = Text(Named(Declared)))))
    ) > 1)
 
 Declared & Items -> Pseudonym
-  Pseudonym = "`{Named(Declared)}` is declared twice" when IsRedeclared(Declared & Items) = True
+  Pseudonym = "`{Named(Declared)}` is declared twice" when IsRedeclared(Declared & Items)
   Pseudonym = Ambiguity(
     IsAnswered(Declared & Items)
     & Denominations = Tokens(Declared)
@@ -55,15 +52,15 @@ Denominations & IsAnswered & Named -> Usurped
     when Operational(Denominations) = Nothing
       & IsAny(Title(Named)) = False
       & IsAnswered = False
-      & IsOperating(Title(Named)) = True
+      & IsOperating(Title(Named))
   Usurped = "`{Named}` is any type: give this type another name"
-    when Operational(Denominations) = Nothing & IsAny(Title(Named)) = True
+    when Operational(Denominations) = Nothing & IsAny(Title(Named))
   Usurped = "`{Operational}` is an operation of the library: give this case another name"
     when Operational(Denominations) = Operational
   Usurped = Nothing
     when Operational(Denominations) = Nothing
       & IsAny(Title(Named)) = False
-      & (IsAnswered = True | IsOperating(Title(Named)) = False)
+      & (IsAnswered | IsOperating(Title(Named)) = False)
 
 Denominations -> Encore
   Encore = Encore(Denominations = Skipped(Denominations & 1))
@@ -72,10 +69,10 @@ Denominations -> Encore
   Encore = Nothing when First(Denominations) = Nothing
   Encore = Text
     when First(Denominations) = Text
-      & Contains(Contained = Text & Denominations = Skipped(Denominations & 1)) = True
+      & Contains(Contained = Text & Denominations = Skipped(Denominations & 1))
 
 Denominations -> Operational | Nothing
-  Operational = First(Filtered(Denominations & Test = (Text -> Bool = IsOperating(Title = Text) = True)))
+  Operational = First(Filtered(Denominations & Test = (Text -> Bool = IsOperating(Title = Text))))
 
 Encore = Nothing | Text
 Homonym = Fault | Nothing
@@ -92,13 +89,13 @@ Operational = Text
 Pseudonym = Message | Nothing
 
 Title -> IsOperating
-  IsOperating = (Contains(
-     Contained = Text(Cored(Title))
-     & Split(
-         Separator = " "
-         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
-       )
-   ) = True)
+  IsOperating = Contains(
+    Contained = Text(Cored(Title))
+    & Split(
+        Separator = " "
+        & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+      )
+  )
 
 Tokens = List(Text)
 Usurped = Message | Nothing

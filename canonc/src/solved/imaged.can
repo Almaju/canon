@@ -32,7 +32,7 @@ Claim & Notion & Task -> Moiety
         )
     )
   )
-    when IsOurs = True
+    when IsOurs
   Wholes = Bundles(Notions = Notions(Notion = Leading(Notions(Notion = Claim))))
 
 Claim & Task & Worth -> Tendency
@@ -43,8 +43,8 @@ Claim & Task & Worth -> Tendency
     Moiety(Claim & Task & Notion = Leading(Notions = Skipped(Halved & 1)))
   }"
   Tendency = "" when IsHalved = False | (Seesaw != "1 2" & Seesaw != "2 1")
-  Tendency = "backwards" when IsHalved = True & Seesaw = "2 1"
-  Tendency = "forwards" when IsHalved = True & Seesaw = "1 2"
+  Tendency = "backwards" when IsHalved & Seesaw = "2 1"
+  Tendency = "forwards" when IsHalved & Seesaw = "1 2"
 
 Entrant = Notion
 
@@ -53,20 +53,19 @@ Entrant & Notion & Title -> IsApplied
     = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title)
          & Length(Notions(Notion)) = 1
-         & Same(Entrant & Leading(Notions(Notion))) = True)
+         & Same(Entrant & Leading(Notions(Notion))))
 
 Entrant & Worth -> IsSifted
   IsSifted
     = (Stripe(Notion = Worth) = Forking
          & Joint(Mark = " " & Texts = List(Titles(Notion = Worth) & (Title -> Text = Text(Title)))) = "False True"
-         & IsBlank(Notion = Leading(Notions = Offshoots)) = True
+         & IsBlank(Notion = Leading(Notions = Offshoots))
          & IsApplied(Entrant & Notion = Leading(Notions = Skipped(Offshoots & 1)) & Title = "List")
-             = True
          & IsApplied(
              Entrant
              & Notion = Leading(Notions(Notion = Worth))
              & Title = Title(Notion = Leading(Notions(Notion = Worth)))
-           ) = True)
+           ))
   Offshoots = Skipped(Notions(Notion = Worth) & 1)
 
 Entrant & Worth -> Likeness
@@ -75,16 +74,16 @@ Entrant & Worth -> Likeness
          & Title(Notion = Worth) = "List"
          & Length(Notions(Notion = Worth)) = 1)
   Likeness = ""
-    when IsWrapped = True
+    when IsWrapped
       & Same(Entrant & Pith) = False
       & IsApplied(Entrant & Notion = Pith & Title(Notion = Pith)) = False
   Likeness = "" when IsWrapped = False & IsSifted(Entrant & Worth) = False
   Likeness = "each {Title(Notion = Pith)}"
-    when IsWrapped = True
+    when IsWrapped
       & Same(Entrant & Pith) = False
-      & IsApplied(Entrant & Notion = Pith & Title(Notion = Pith)) = True
-  Likeness = "itself" when IsWrapped = True & Same(Entrant & Pith) = True
-  Likeness = "kept {Title(Notion = Pith)}" when IsWrapped = False & IsSifted(Entrant & Worth) = True
+      & IsApplied(Entrant & Notion = Pith & Title(Notion = Pith))
+  Likeness = "itself" when IsWrapped & Same(Entrant & Pith)
+  Likeness = "kept {Title(Notion = Pith)}" when IsWrapped = False & IsSifted(Entrant & Worth)
   Pith = Leading(Notions(Notion = Worth))
 
 Frontage = Expr
@@ -103,7 +102,7 @@ Likeness = Text
 
 Likeness -> Paving
   Paving = Adjoined(Arguments = List(Turned(Expr = Worded(Title = "T") & Title = Specimen(Likeness))))
-    when StartsWith(Likeness & "each ") = True & Likeness != "itself"
+    when StartsWith(Likeness & "each ") & Likeness != "itself"
   Paving = Adjoined(Arguments = List(Worded(Title = "T"))) when Likeness = "itself"
   Paving = Chosen(
     Affirmation = Adjoined(Arguments = List(Worded(Title = "T")))
@@ -127,13 +126,13 @@ Portrait & Precept & Task -> Portrayed | Rebuff
   Portrayed = Portrait
     when Title(Notion = Headword) = "List"
       & Length(Notions(Notion = Headword)) = 0
-      & IsBlank(Notion = Worth(Precept)) = True
-  Portrayed = Portrait(Likeness & Tendency(Portrait))
+      & IsBlank(Notion = Worth(Precept))
+  Portrayed = Portrait(Portrait & Likeness)
     when Title(Notion = Headword) = "List"
       & Length(Notions(Notion = Headword)) != 0
       & Likeness != ""
       & Likeness(Portrait) = ("" | Likeness)
-  Portrayed = Portrait(Likeness(Portrait) & Tendency)
+  Portrayed = Portrait(Portrait & Tendency)
     when Title(Notion = Headword) = "Joined" & Tendency != "" & Tendency(Portrait) = ("" | Tendency)
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when (Title(Notion = Headword) = "List" & Length(Notions(Notion = Headword)) != 0 & Likeness = "")
@@ -172,16 +171,16 @@ Portrait & Task -> Vignette | Rebuff
   IsHalving = (Length(Intake(Task)) = 1 & Likeness(Portrait) = "itself")
   Rebuff = "{Label(Task)}: unsupported combination of word carrier and singleton"
     when IsFolding = False & IsHalving = False
-  Vignette = Bisection(Task & Tendency(Portrait)) when IsHalving = True
+  Vignette = Bisection(Task & Tendency(Portrait)) when IsHalving
   Vignette = Piped(
     Arguments = (Wrought(Title = "List")
        then Expr(
               Operand(
                 Arrow = Arrow(
-                  Body = List(Paving(Likeness(Portrait)))
+                  Arrow(Task)
+                  & Body = List(Paving(Likeness(Portrait)))
                   & Inputs = (Type(Arrow(Task)) then Simply(Title = "T"))
                   & Parameters = List()
-                  & Type(Arrow(Task))
                 )
               )
               & Steps = List()
@@ -189,7 +188,7 @@ Portrait & Task -> Vignette | Rebuff
     & Expr = Worded(Title = "List")
     & Title = "Folded"
   )
-    when IsFolding = True & IsHalving = False
+    when IsFolding & IsHalving = False
 
 Portraits = Portrait
 Portrayed = Portrait

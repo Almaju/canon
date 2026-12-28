@@ -37,7 +37,7 @@ Bay & LetterRank & LetterRanks -> LowerTally
   LowerTally = LowerTally(Bay = Bay + 1 & LetterRank & LetterRanks)
     when Bay <= Length(LetterRanks) & IsLower = False
   LowerTally = LowerTally(Bay = Bay + 1 & LetterRank & LetterRanks) + 1
-    when Bay <= Length(LetterRanks) & IsLower = True
+    when Bay <= Length(LetterRanks) & IsLower
 
 Bay & OrderHead & Text -> LetterOrder
   LetterOrder = LetterOrder(
@@ -63,7 +63,7 @@ LetterOrder & SearchCode -> QueryOrder
   QueryOrder = "{LetterOrder}{WholeSign(SignCode = SearchCode)}"
     when SearchCode >= 40 & Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = False
   QueryOrder = LetterOrder
-    when SearchCode < 40 | Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = True
+    when SearchCode < 40 | Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode))
 
 LetterOrder & SignCode -> RenamedCode
   RenamedCode = SignCode when SignCode < 40

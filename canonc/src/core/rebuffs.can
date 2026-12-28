@@ -30,7 +30,7 @@ Kinds & Rebuffs -> Swollen
     & Rebuffs
     & (Kind & Rebuffs -> Rebuffs
         Rebuffs = Rebuffs then Kind when Contains(Contained = Kind & Kinds = Rebuffs) = False
-        Rebuffs = Rebuffs when Contains(Contained = Kind & Kinds = Rebuffs) = True
+        Rebuffs = Rebuffs when Contains(Contained = Kind & Kinds = Rebuffs)
       )
   )
 

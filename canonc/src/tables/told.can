@@ -33,7 +33,7 @@ Bindings & Glossary & Kinds & Row -> Shelf | Nothing
   Shelf = Shelf(Owner = Title(Binding) & Title(Ledger))
     when First(Bindings) = Binding
       & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
-      & IsFiled(Kinds & Ledger & Row) = True
+      & IsFiled(Kinds & Ledger & Row)
 
 Change & Glossary & Scope -> Moved
   Kinds = Chain(Glossary & Kind = Inferred(Glossary & Node = Left(Change) & Scope))
@@ -60,20 +60,22 @@ Glossary & Kind & Passage -> IsOne
 Glossary & Kind & Title -> Sort | Nothing
   Nothing
     when Length(Sorts) = 1
-      & IsListed(Glossary & Kind) = True
+      & IsListed(Glossary & Kind)
       & First(Sorts) = Pass
       & IsOne(Glossary & Kind & Passage(Pass)) = False
   Nothing when Length(Sorts) != 1 | IsListed(Glossary & Kind) = False
   Sort = Sort(Passage(Pass) & Title)
     when Length(Sorts) = 1
-      & IsListed(Glossary & Kind) = True
+      & IsListed(Glossary & Kind)
       & First(Sorts) = Pass
-      & IsOne(Glossary & Kind & Passage(Pass)) = True
+      & IsOne(Glossary & Kind & Passage(Pass))
   Sorts = Passes(Known(Title = "Is0{Title}" & Vocabulary(Glossary)))
 
 Glossary & Node & Scope -> Reread
   Reread = Moved(Change & Glossary & Scope) when Node = Change
-  Reread = Node when Node != (Asked | Change)
+  Reread = Node when Node != (Asked | Change | Passage)
+  Reread = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = Sworn(Glossary & Law))))
+    when Node = Passage
   Reread = Sifted(Asked & Glossary & Scope) when Node = Asked
 
 Glossary & Node & Scope -> Told

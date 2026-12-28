@@ -16,4 +16,4 @@ Words = Text
 Words -> Token
   Token = Name(Words) when ByteAt(Words & 1) = Byte & IsIntDigit(Byte) = False
   Token = Name(Words) when ByteAt(Words & 1) = Nothing
-  Token = Number(Words) when ByteAt(Words & 1) = Byte & IsIntDigit(Byte) = True
+  Token = Number(Words) when ByteAt(Words & 1) = Byte & IsIntDigit(Byte)

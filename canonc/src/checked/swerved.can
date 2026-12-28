@@ -8,9 +8,9 @@ Built & Declared & Given & Registry & Root & Spot & Title -> Crossed
   Crossed = Accused(IsWrong & Message = "a `{Title}` is asked for here, and this is a `{Given}`")
   IsPicked
     = (Length(Unladen(Expr(Spot))) != 0
-         & Contains(Contained = Built & Members(Registry & Title = Declared)) = True
+         & Contains(Contained = Built & Members(Registry & Title = Declared))
          & Root != Declared)
-  IsWrong = (Length(Members(Registry & Title = Root)) != 0) when IsPicked = True
+  IsWrong = (Length(Members(Registry & Title = Root)) != 0) when IsPicked
   IsWrong = False when IsPicked = False & Given = Title
   IsWrong = IsForeign(Built & Declared & Given = Sense(Expr(Spot) & Registry) & Registry & Title)
     when IsPicked = False & Given != Title
@@ -31,8 +31,8 @@ Built & Declared & Given & Registry & Title -> IsForeign
          & IsCase(Declared & Registry & Title = Built) = False
          & IsTaken = False)
   IsTaken
-    = (Contains(Contained = Root(Registry & Title = Given) & Scalars()) = True
-         & IsGiven(Goal = Title & Registry & Title = Built) = True)
+    = Contains(Contained = Root(Registry & Title = Given) & Scalars())
+        & IsGiven(Goal = Title & Registry & Title = Built)
 
 Built & Given & Registry & Spot & Title -> Strayed
   Strayed
@@ -63,9 +63,9 @@ Declared = Text
 
 Declared & Given & Registry & Root & Title -> Mistaken
   IsWrong
-    = (IsHeavy(Title = Declared) = True
+    = (IsHeavy(Title = Declared)
          & Root != Declared
-         & (IsHeavy(Title = Root) = True
+         & (IsHeavy(Title = Root)
               | Length(Members(Registry & Title = Root)) != 0
               | Length(Contents(Registry & Title = Root)) != 0))
   Mistaken = Accused(
@@ -78,7 +78,7 @@ Declared & Given & Registry & Root & Title -> Mistaken
 Declared & Given & Registry & Root & Title -> Unnamed
   IsWrong
     = (Contains(Contained = Declared & Scalars()) = False
-         & IsHeavy(Title = Root) = True
+         & IsHeavy(Title = Root)
          & Length(Members(Registry & Title = Declared)) != 0
          & IsCase(Declared & Registry & Title = Given) = False)
   Likely = Filtered(
@@ -94,7 +94,7 @@ Declared & Registry & Title -> IsCase
   IsCase = (Length(
      Filtered(
        Lineage(Registry & Title)
-       & Test = (Text -> Bool = Contains(Contained = Text & Members(Registry & Title = Declared)) = True)
+       & Test = (Text -> Bool = Contains(Contained = Text & Members(Registry & Title = Declared)))
      )
    ) != 0)
 
@@ -111,7 +111,7 @@ Given & Registry & Title -> Emptied
   Emptied = Accused(IsWrong & Message = "a `{Title}` is asked for here, and this is a `{Given}`: say `0`")
     when Title = "Run"
   IsWrong
-    = (Contains(Contained = Root(Registry & Title = Given) & Scalars()) = True
+    = (Contains(Contained = Root(Registry & Title = Given) & Scalars())
          & Root(Registry & Title = Given) != "Never"
          & IsVoid(Registry & Title = Given) != IsVoid(Registry & Title))
 
@@ -124,7 +124,7 @@ IsTaken = Bool
 IsWrong = Bool
 
 IsWrong & Message -> Accused
-  Accused = List(Text(Message)) when IsWrong = True
+  Accused = List(Text(Message)) when IsWrong
   Accused = List(Text)() when IsWrong = False
 
 Mistaken = Claims
@@ -161,7 +161,7 @@ Strewn = Claims
 Swerved = Claims
 
 Title -> IsHeavy
-  IsHeavy = (Contains(Contained = Title & Scalars()) = True & Title != "Never" & Title != "Unit")
+  IsHeavy = (Contains(Contained = Title & Scalars()) & Title != "Never" & Title != "Unit")
 
 Unladen = List(Text)
 Unnamed = Claims

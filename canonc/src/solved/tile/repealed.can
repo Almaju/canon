@@ -177,7 +177,7 @@ Bookend & Pastures & Title -> Gatekeeper
           & Expr = Gatekeeper
           & Title = "And"
         )
-          when At(Pastures(Bookend) & Bay) = Pasture & IsFixed(Pasture) = True
+          when At(Pastures(Bookend) & Bay) = Pasture & IsFixed(Pasture)
       )
   )
 

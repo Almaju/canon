@@ -11,19 +11,14 @@ Bindings & Kind -> Filled
     when Kind = Applied & Length(Kinds(Applied)) = 0 & Standing(Bindings & Title(Applied)) = Nothing
   Filled = Kind when Kind = (Nil | Untold)
   Filled = Kind(
-    Applied(
-      Kinds = List(Kinds(Applied) & (Kind -> Kind = Filled(Kind & Bindings)))
-      & Title(Applied)
-    )
-  )
-    when Kind = Applied & Length(Kinds(Applied)) != 0
-  Filled = Kind(
     Passing(
       Entering = Filled(Kind = Entering(Passing) & Bindings)
       & Leaving = Filled(Kind = Leaving(Passing) & Bindings)
     )
   )
     when Kind = Passing
+  Filled = Kind(Applied(Applied & Kinds = List(Kinds(Applied) & (Kind -> Kind = Filled(Kind & Bindings)))))
+    when Kind = Applied & Length(Kinds(Applied)) != 0
   Filled = Kind(Cases = List(Cases & (Kind -> Kind = Filled(Kind & Bindings)))) when Kind = Cases
   Filled = Kind(Outcomes = List(Outcomes & (Kind -> Kind = Filled(Kind & Bindings))))
     when Kind = Outcomes

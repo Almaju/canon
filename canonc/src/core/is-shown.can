@@ -19,9 +19,9 @@ Depth & Glossary & Kind -> IsSpelt
     = (Contains(
            Contained = Text(Head(Kind = Root(Glossary & Kind)))
            & ("Bool" then "Float" then "Int" then "Text")
-         ) = True
+         )
          | Form(Kind = Root(Glossary & Kind)) = "nothing"
-         | IsShown(Depth = Depth + 1 & Glossary & Kind) = True)
+         | IsShown(Depth = Depth + 1 & Glossary & Kind))
 
 IsShown = Bool
 IsSpelt = Bool

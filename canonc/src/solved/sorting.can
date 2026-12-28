@@ -13,10 +13,8 @@ Epithet = Text
 Epithet & Fleece & Newcomer & Oldtimer & Strategy & Task & Title -> Stitched
   Backwards = Bobbin(Epithet & Title = "BackAt")
     when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  Backwards = Stitch(Epithet & Title = "BackAt")
-    when IsSwayed(Newcomer & Oldtimer & Strategy) = True
-  Forwards = Bobbin(Epithet & Title = "FrontAt")
-    when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  Backwards = Stitch(Epithet & Title = "BackAt") when IsSwayed(Newcomer & Oldtimer & Strategy)
+  Forwards = Bobbin(Epithet & Title = "FrontAt") when IsSwayed(Newcomer & Oldtimer & Strategy)
   Forwards = Stitch(Epithet & Title = "FrontAt")
     when IsSwayed(Newcomer & Oldtimer & Strategy) = False
   Stitched = Limbed(
@@ -41,7 +39,7 @@ Epithet & Fleece & Newcomer & Oldtimer & Strategy & Task & Title -> Stitched
     & Type = Simply(Title)
   )
   Threadbare = "{Epithet}Placed" when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  Threadbare = Title(Warp(Fleece)) when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  Threadbare = Title(Warp(Fleece)) when IsSwayed(Newcomer & Oldtimer & Strategy)
 
 Epithet & Fleece & Strategy & Task -> Sorting
   Backing = Branched(
@@ -266,7 +264,7 @@ Notion & Task -> IsCombed
     = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title(Task))
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title = "List") = True)
+         & IsNamed(Notion = Leading(Notions(Notion)) & Title = "List"))
 
 Precept & Task -> IsLoose
   Claim = Claim(Precept)
@@ -275,17 +273,17 @@ Precept & Task -> IsLoose
          & Title(Notion = Worth(Precept)) = "Filter"
          & Length(Notions(Notion = Claim)) = 2
          & Length(Notions(Notion = Worth(Precept))) = 2
-         & IsCombed(Notion = Leading(Notions(Notion = Claim)) & Task) = True
-         & IsNamed(Notion = Leading(Notions(Notion = Worth(Precept))) & Title = "List") = True
+         & IsCombed(Notion = Leading(Notions(Notion = Claim)) & Task)
+         & IsNamed(Notion = Leading(Notions(Notion = Worth(Precept))) & Title = "List")
          & Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
-         & IsHemmed(Lining = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)) & Task) = True)
+         & IsHemmed(Lining = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)) & Task))
 
 Precept & Task -> IsTufted
   Headword = Leading(Notions(Notion = Claim(Precept)))
   IsTufted
     = (Title(Notion = Headword) = "List"
          & Length(Notions(Notion = Headword)) = 2
-         & IsCombed(Notion = Leading(Notions(Notion = Headword)) & Task) = True
+         & IsCombed(Notion = Leading(Notions(Notion = Headword)) & Task)
          & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Headword) & 1))) = Conferring)
 
 Precept & Task -> Tidings
@@ -293,30 +291,29 @@ Precept & Task -> Tidings
   IsAgreed
     = (Title(Notion = Claim(Precept)) = "Ties"
          & Title(Notion = Worth(Precept)) = "Ties"
-         & IsCombed(Notion = Headword & Task) = True
+         & IsCombed(Notion = Headword & Task)
          & Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept)))))
-  IsRising
-    = (Title(Notion = Claim(Precept)) = "Ascending" & IsUpheld(Notion = Worth(Precept)) = True)
+  IsRising = (Title(Notion = Claim(Precept)) = "Ascending" & IsUpheld(Notion = Worth(Precept)))
   Tidings = ""
     when IsAgreed = False
       & IsLoose(Precept & Task) = False
-      & IsRising = True
+      & IsRising
       & IsCombed(Notion = Headword & Task) = False
       & IsTufted(Precept & Task) = False
   Tidings = "" when IsAgreed = False & IsLoose(Precept & Task) = False & IsRising = False
   Tidings = "ascending by"
     when IsAgreed = False
       & IsLoose(Precept & Task) = False
-      & IsRising = True
+      & IsRising
       & IsCombed(Notion = Headword & Task) = False
-      & IsTufted(Precept & Task) = True
+      & IsTufted(Precept & Task)
   Tidings = "ascending"
     when IsAgreed = False
       & IsLoose(Precept & Task) = False
-      & IsRising = True
-      & IsCombed(Notion = Headword & Task) = True
-  Tidings = "ties by" when IsAgreed = False & IsLoose(Precept & Task) = True
-  Tidings = "ties" when IsAgreed = True
+      & IsRising
+      & IsCombed(Notion = Headword & Task)
+  Tidings = "ties by" when IsAgreed = False & IsLoose(Precept & Task)
+  Tidings = "ties" when IsAgreed
 
 Precept & Task -> Tress
   Lining = Leading(Notions = Skipped(Notions(Notion = Leading(Notions(Notion = Claim(Precept)))) & 1))
@@ -329,7 +326,7 @@ Precept & Task -> Tress
     when Tidings(Precept & Task) != "ascending by" & Tidings(Precept & Task) != "ties by"
 
 Precepts & Task & Text -> Culled
-  Culled = Filtered(Precepts & Test = (Precept -> Bool = StartsWith(Tidings(Precept & Task) & Text) = True))
+  Culled = Filtered(Precepts & Test = (Precept -> Bool = StartsWith(Tidings(Precept & Task) & Text)))
 
 Precepts & Task -> Sorting | Rebuff
   Epithet = "" when Text(Title(Task)) = "Sort"
@@ -351,7 +348,7 @@ Precepts & Task -> Sorting | Rebuff
     when First(Rogues) = Nothing
       & First(Lastings) != Nothing
       & First(Risings) != Nothing
-      & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task) = True
+      & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task)
 
 Risings = Precepts
 
@@ -382,7 +379,7 @@ Strategy & Task & Title & Tract -> Shorn
     Expr = Piped(Arguments = List(Cut(Strategy)) & Expr = Worded(Title = "List") & Title)
     & Title(Task)
   )
-    when IsDeep(Tract) = True
+    when IsDeep(Tract)
 
 Strategy -> Cut
   Cut = Counted(Number = 1)

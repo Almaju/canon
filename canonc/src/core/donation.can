@@ -12,16 +12,16 @@ Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted -
     when Node = Called & IsPlainest(Cradle & Glossary(Setting) & Node & Wanted) = False
   Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
     when Node = Word
-      & (IsLaw(Setting) = True
+      & (IsLaw(Setting)
            | Kind(Wanted) != Simple(Title(Word))
            | IsNarrated(Kind(Wanted) & State) = False)
   Donation = Plainly(Expr = Worded(Title = Cored(Title(Word))) & Kind(Wanted))
     when Node = Word
       & IsLaw(Setting) = False
       & Kind(Wanted) = Simple(Title(Word))
-      & IsNarrated(Kind(Wanted) & State) = True
+      & IsNarrated(Kind(Wanted) & State)
   Donation = Principal(Node = Given(Called) & Setting & State)
-    when Node = Called & IsPlainest(Cradle & Glossary(Setting) & Node & Wanted) = True
+    when Node = Called & IsPlainest(Cradle & Glossary(Setting) & Node & Wanted)
 
 Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted -> Endorsed
   Destined = Destined(Node & Setting & State & Wanted = Bequest)
@@ -68,29 +68,28 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Node & Setting & Wanted -> Mo
 
 Cradle & Expr & IsSole & IsVying & Kind & Manner & Setting & Wanted -> Course
   Course = "asis"
-    when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = False & IsKept = True
-  Course = "asis" when IsLoosely = True
+    when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = False & IsKept
+  Course = "asis" when IsLoosely
   Course = "climbs" when IsLoosely = False & IsNaming = False & Manner = Climbing
   Course = "coerced"
     when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = False & IsKept = False
   Course = "coerced" when IsLoosely = False & IsNaming = False & Manner = Naming
-  Course = "name" when IsLoosely = False & IsNaming = True
+  Course = "name" when IsLoosely = False & IsNaming
   Course = "part" when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = True
   IsKept
     = (IsSeveral(Glossary(Setting) & Kind = Wanted) = False
          & IsCase(Kind & Setting & Wanted) = False)
   IsLoosely
-    = (Manner = Naming & Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)) = True)
+    = (Manner = Naming & Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)))
         | (IsLaw(Setting) = False
              & Head(Kind = Root(Glossary(Setting) & Kind)) != ""
-             & IsAny(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind)))) = True)
+             & IsAny(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind)))))
   IsNaming
     = (IsSole = False
-         & IsWritten(Expr & Setting) = True
-         & IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting))))
-             = True)
+         & IsWritten(Expr & Setting)
+         & IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))))
   IsParted
-    = (IsVying = True
+    = (IsVying
          & Head(Kind) != Head(Kind = Wanted)
          & Head(Kind = Wanted) != ""
          & Length(Within(Kind(Wanted))) = 0
@@ -98,7 +97,7 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Setting & Wanted -> Course
 
 Cradle & Glossary & Node & Wanted -> IsPlainest
   IsPlainest
-    = (Cradle != 0 & IsBodied(Glossary & Kind(Wanted)) = True & Word(Called) = Head(Kind = Wanted))
+    = (Cradle != 0 & IsBodied(Glossary & Kind(Wanted)) & Word(Called) = Head(Kind = Wanted))
     when Node = Called
   IsPlainest = False when Node != Called
 
@@ -109,7 +108,7 @@ Glossary & Kind -> IsBodied
   IsBodied
     = (Beneath(Glossary & Kind) != Kind
          & Head(Kind = Beneath(Glossary & Kind)) != ""
-         & IsAny(Title = Title(Head(Kind = Beneath(Glossary & Kind)))) = True)
+         & IsAny(Title = Title(Head(Kind = Beneath(Glossary & Kind)))))
 
 IsBodied = Bool
 IsNarrated = Bool
@@ -121,7 +120,7 @@ Kind & State -> IsNarrated
   IsNarrated = (Length(
      Filtered(
        Tellings(State)
-       & Test = (Telling -> Bool = Kind(Telling) = Kind & IsBare(Expr(Telling)) = True)
+       & Test = (Telling -> Bool = Kind(Telling) = Kind & IsBare(Expr(Telling)))
      )
    ) != 0)
 

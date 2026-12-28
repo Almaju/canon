@@ -18,7 +18,7 @@ Removal(T) & Tags(T) -> Tags(T)
         then Insertion
         then Filtered(Items(Tags) & Test = (Item -> Bool = Item > Insertion))
     when Contains(Tags & Insertion) = False
-  Items(Tags(Insertion & Tags)) = Items(Tags) when Contains(Tags & Insertion) = True
+  Items(Tags(Insertion & Tags)) = Items(Tags) when Contains(Tags & Insertion)
   Items(Tags(Removal & Tags)) = Filtered(Items(Tags) & Test = (Item -> Bool = Item != Removal))
 
 T & Tags(T) -> Contains
@@ -27,8 +27,8 @@ T & Tags(T) -> Contains
 Tags(T) = Absent | Present(T)
 
 Tags(T) -> Items(T)
-  Ascending(Items(Tags)) = True
-  Distinct(Items(Tags)) = True
+  Ascending(Items(Tags))
+  Distinct(Items(Tags))
   Items(Absent) = List()
   Items(Present) = Item(Present) then Items(Remaining(Present))
 

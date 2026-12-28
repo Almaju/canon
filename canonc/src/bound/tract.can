@@ -6,7 +6,7 @@ Aligned = Int
 
 Allotted & Arms & Bedrock & Lore & Picks & Registry -> Plots
   Monikers = List(Picks & (Int -> Text = Text(Int))) when IsGrouped(Bedrock & Registry) = False
-  Monikers = Titles(Types) when IsGrouped(Bedrock & Registry) = True
+  Monikers = Titles(Types) when IsGrouped(Bedrock & Registry)
   Plots = Plots(Arms & Lore & Monikers & Registry & Types)
   Types = Folded(
     Picks
@@ -64,8 +64,7 @@ Bedrock & Lore & Registry & Solid & Type -> Tract
     when Family(Solid) = ("enum" | "option" | "result" | "variant")
   Tract = Tract(Crossing = "record" & Ground & Laid(Plots) & Type)
     when Family(Solid) = "tuple"
-      | (Family(Solid) = "record"
-           & (Length(Arms(Solid)) != 1 | IsGrouped(Bedrock & Registry) = True))
+      | (Family(Solid) = "record" & (Length(Arms(Solid)) != 1 | IsGrouped(Bedrock & Registry)))
   Tract = Tract(Crossing = Family(Solid) & Ground & Plots & Room = 8 & Stance = 4 & Type)
     when Family(Solid) = ("list" | "string")
 
@@ -168,13 +167,7 @@ Plots -> Laid
     & Laid = Laid(Plots = List(Plot)() & Room = 0 & Stance = 1)
     & (Laid & Plot -> Laid
         = Laid(
-            Plots = (Plots(Laid)
-               then Plot(
-                      Distance = Aligned(Room(Laid) & Stance(Plot))
-                      & Moniker(Plot)
-                      & Tracts(Plot)
-                      & Type(Plot)
-                    ))
+            Plots = (Plots(Laid) then Plot(Plot & Distance = Aligned(Room(Laid) & Stance(Plot))))
             & Room = Aligned(Room(Laid) & Stance(Plot)) + Room(Plot)
             & Stance = Maximum(Stance(Laid) & Stance(Plot))
           )
@@ -190,17 +183,7 @@ Plots -> Notch
 
 Plots -> Sheltered
   Sheltered = Laid(
-    Plots = List(
-      Plots
-      & (Plot -> Plot
-          = Plot(
-              Distance = Aligned(Room = Tag & Stance)
-              & Moniker(Plot)
-              & Tracts(Plot)
-              & Type(Plot)
-            )
-        )
-    )
+    Plots = List(Plots & (Plot -> Plot = Plot(Plot & Distance = Aligned(Room = Tag & Stance))))
     & Room = Aligned(Room = Tag & Stance) + Widest
     & Stance = Maximum(Stance & Tag)
   )

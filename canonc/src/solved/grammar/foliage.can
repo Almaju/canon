@@ -54,7 +54,7 @@ Cutoff & Fronds -> Perching
     Bays(Bay = Length(Fronds))
     & Perching = 0
     & (Bay & Perching -> Perching
-        Perching = Bay when IsNestled(Bay & Cutoff & Fronds) = True
+        Perching = Bay when IsNestled(Bay & Cutoff & Fronds)
         Perching = Perching when IsNestled(Bay & Cutoff & Fronds) = False
       )
   )
@@ -66,7 +66,7 @@ Cutoffs & Weighting -> Litmuses
     = Litmus(Asks = "Eq" & Cutoff & Weighting)
         then Litmus(Asks = "Lt" & Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs) = True
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs)
   Litmuses
     = Litmus(Asks = "Lt" & Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)

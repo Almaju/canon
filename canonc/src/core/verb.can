@@ -2,6 +2,6 @@ Title from kinds
 
 Title -> Verb
   Verb = Cored(Title) when IsVocal(Title) = False
-  Verb = Uncapped(Title) when IsVocal(Title) = True
+  Verb = Uncapped(Title) when IsVocal(Title)
 
 Verb = Text

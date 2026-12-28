@@ -43,6 +43,6 @@ Opposed = List(Node)
 Reverse = Text
 
 Side & Subject -> Flipped
-  Flipped = Comparison(Sides = List(Side(Node(Side) & Operator = Reverse(Operator(Side)))) & Subject)
+  Flipped = Comparison(Sides = List(Side(Side & Operator = Reverse(Operator(Side)))) & Subject)
 
 Walk = Opposed & Subject

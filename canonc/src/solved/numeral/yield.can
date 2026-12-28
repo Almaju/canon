@@ -26,7 +26,7 @@ Allotment & Factor & Ordinal -> Handout
     )
   )
     when First(Remnant(Allotment)) = Monomial
-      & IsNil(Coefficient = Oddment(Apportioned(Coefficient(Monomial) & Fellow = Factor))) = True
+      & IsNil(Coefficient = Oddment(Apportioned(Coefficient(Monomial) & Fellow = Factor)))
   Handout = List()
     when First(Remnant(Allotment)) = Monomial
       & IsNil(Coefficient = Oddment(Apportioned(Coefficient(Monomial) & Fellow = Factor))) = False
@@ -63,7 +63,7 @@ Assignment & Dossier & Duty & Multiplicands & Outlook -> Trying
   Trying = Trying(Bids = List() & Dossier)
     when Length(Multiplicands) = 0 & IsOne(Polynomial = Group(Assignment)) = False
   Trying = Trying(Bids = List(Assignment) & Dossier)
-    when Length(Multiplicands) = 0 & IsOne(Polynomial = Group(Assignment)) = True
+    when Length(Multiplicands) = 0 & IsOne(Polynomial = Group(Assignment))
 
 Assignment & Duty & Multiplicands & Offers & Outlook -> Offered
   Offered = Folded(
@@ -81,7 +81,7 @@ Assignment & Duty & Multiplicands & Offers & Outlook -> Offered
             )
         )
           when IsThwarted(Fillings(Assignment) & Proposal = Filling(Choice)) = False
-        Trying = Trying when IsThwarted(Fillings(Assignment) & Proposal = Filling(Choice)) = True
+        Trying = Trying when IsThwarted(Fillings(Assignment) & Proposal = Filling(Choice))
       )
   )
 
@@ -179,7 +179,7 @@ Coefficient & Content -> Gauge
     & Content = Coefficient
   )
     when IsNil(Coefficient) = False
-  Gauge = Positively(Coefficient = Content) when IsNil(Coefficient) = True
+  Gauge = Positively(Coefficient = Content) when IsNil(Coefficient)
 
 Commons = Choices
 Content = Coefficient
@@ -225,14 +225,14 @@ Dossier & Duty & Group & Multiplicands & Outlook -> Offers
     when Form(Headmost) != Powering & IsListed(Ordinal = Stake(Headmost) & Slots(Duty)) = False
   Offers = Offers(
     Choices = Commons(
-      Candidates = Filtered(Leaders(Group) & Test = (Figure -> Bool = IsRoll(Figure & Quest(Outlook)) = True))
+      Candidates = Filtered(Leaders(Group) & Test = (Figure -> Bool = IsRoll(Figure & Quest(Outlook))))
       & Group
       & Ordinal = Stake(Headmost)
     )
     & Dossier
   )
     when Form(Headmost) != Powering
-      & IsListed(Ordinal = Stake(Headmost) & Slots(Duty)) = True
+      & IsListed(Ordinal = Stake(Headmost) & Slots(Duty))
       & Length(Multiplicands) != 1
   Offers = Offers(
     Choices = List(
@@ -259,7 +259,7 @@ Dossier & Duty & Group & Multiplicands & Outlook -> Offers
     & Yield = Listed(IsPledged = False & Dossier & Outlook & Polynomial = Group)
   )
     when Form(Headmost) != Powering
-      & IsListed(Ordinal = Stake(Headmost) & Slots(Duty)) = True
+      & IsListed(Ordinal = Stake(Headmost) & Slots(Duty))
       & Length(Multiplicands) = 1
 
 Dossier & Evident & Outlook & Simplified -> Worked
@@ -280,7 +280,7 @@ Dossier & Evident & Outlook & Simplified -> Worked
       )
   )
     when IsClosed(Evident) = False
-  Worked = Yield(Figures(Evident) & Dossier) when IsClosed(Evident) = True
+  Worked = Yield(Figures(Evident) & Dossier) when IsClosed(Evident)
 
 Dossier & IsPledged & Marking & Outlook & Simplified -> Pondered
   Pondered = Memorized(Marking & Yield = Surveyed(IsPledged & Dossier & Outlook & Simplified))
@@ -335,12 +335,12 @@ Duty & Fillings -> Tendered
 Duty & Group & Multiplicands & Outlook & Trying -> Advanced
   Advanced = Folded(
     Bids(Trying)
-    & Trying = Trying(Bids = List() & Dossier(Trying))
+    & Trying = Trying(Trying & Bids = List())
     & (Assignment & Trying -> Trying
         = Gained(
             Trying
             & Winnings = Trying(
-                Assignment = Assignment(Fillings(Assignment) & Group)
+                Assignment = Assignment(Assignment & Group)
                 & Duty
                 & Multiplicands
                 & Dossier(Trying)
@@ -357,7 +357,7 @@ Duty & Multiplicands & Ordinal & Outlook -> Appointed
   Appointed = List() when Length(Multiplicands) != Length(Slots(Duty))
   Appointed = List(Figure(Figures = Multiplicands & Form = Consulting & Stake = Ordinal))
     when Length(Multiplicands) = Length(Slots(Duty))
-      & IsAllowed(Elected = Ordinal & Multiplicands & Outlook & Slots(Duty)) = True
+      & IsAllowed(Elected = Ordinal & Multiplicands & Outlook & Slots(Duty))
 
 Duty & Multiplicands -> Lined
   Lined
@@ -370,8 +370,7 @@ Duty & Multiplicands -> Lined
         then Filtered(
                Multiplicands
                & Test = (Figure -> Bool
-                   = (Form(Figure) != Powering
-                        & IsListed(Ordinal = Stake(Figure) & Slots(Duty)) = True)
+                   = (Form(Figure) != Powering & IsListed(Ordinal = Stake(Figure) & Slots(Duty)))
                  )
              )
 
@@ -402,11 +401,11 @@ Expanse & IsPledged & Outlook & Simplified -> Evident
     Figures = Itself(Outlook & Simplified)
     & IsClosed = (Length(Itself(Outlook & Simplified)) != 0 | Fuel(Outlook) = 0)
   )
-    when (IsPledged = True | Nethermost(Expanse) >= 0) & Most(Expanse) > 0
+    when (IsPledged | Nethermost(Expanse) >= 0) & Most(Expanse) > 0
   Evident = Evident(Figures = List() & IsClosed = True)
     when IsPledged = False & Nethermost(Expanse) < 0
   Evident = Evident(Figures = List(Bareness(Known(Outlook))) & IsClosed = True)
-    when (IsPledged = True | Nethermost(Expanse) >= 0) & Most(Expanse) <= 0
+    when (IsPledged | Nethermost(Expanse) >= 0) & Most(Expanse) <= 0
 
 Factor = Coefficient
 
@@ -462,7 +461,7 @@ Group & IsLast & Outlook & Stake & Territory -> Affine
           )
       )
   )
-    when IsLast = True
+    when IsLast
 
 Group & Quest -> Plainly
   Plainly = Filtered(
@@ -530,11 +529,8 @@ Listed = Yield
 
 Marking & Yield -> Memorized
   Memorized = Yield(
-    Figures(Yield)
-    & Dossier = Dossier(
-        Memos = (Memos(Dossier(Yield)) then Memo(Figures(Yield) & Marking))
-        & Residues(Dossier(Yield))
-      )
+    Yield
+    & Dossier = Dossier(Dossier(Yield) & Memos = (Memos(Dossier(Yield)) then Memo(Figures(Yield) & Marking)))
   )
 
 Marshalled = Figures
@@ -608,10 +604,7 @@ Outlook & Polynomial & Yield -> Unrolled
 
 Outlook & Simplified -> Itself
   Itself = Taken(
-    (Filtered(
-         Singled(Simplified)
-         & Test = (Figure -> Bool = IsRoll(Figure & Quest(Outlook)) = True)
-       )
+    (Filtered(Singled(Simplified) & Test = (Figure -> Bool = IsRoll(Figure & Quest(Outlook))))
        then List(
               Filtered(
                 Cleft(Known(Outlook))
@@ -679,16 +672,16 @@ Tried = Trying
 Trying = Bids & Dossier
 
 Trying & Winnings -> Gained
-  Gained = Trying(Bids = (Bids(Trying) then Bids(Trying = Winnings)) & Dossier(Trying = Winnings))
+  Gained = Trying(Trying = Winnings & Bids = (Bids(Trying) then Bids(Trying = Winnings)))
 
 Unison & Winner & Yield -> Prefixed
   Prefixed = Yield(
-    Figures = (Figures(Yield)
-       then List(
-              Figures(Yield = Winner)
-              & (Figure -> Figure = Dyad(Form = Pair & Elder = Unison & Younger = Figure))
-            ))
-    & Dossier(Yield = Winner)
+    Yield = Winner
+    & Figures = (Figures(Yield)
+         then List(
+                Figures(Yield = Winner)
+                & (Figure -> Figure = Dyad(Form = Pair & Elder = Unison & Younger = Figure))
+              ))
   )
 
 Unreeled = Yield

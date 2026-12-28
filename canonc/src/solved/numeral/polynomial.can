@@ -42,7 +42,7 @@ Arrival & Peers -> Fused
     & Coalesced = Coefficient(Monomial = Arrival)
     & (Coalesced & Monomial -> Coalesced = Merger(Coefficient(Monomial) & Fellow = Coalesced))
   )
-  Fused = List() when IsNil(Coefficient = Coalesced) = True
+  Fused = List() when IsNil(Coefficient = Coalesced)
   Fused = List(Monomial(Monomial = Arrival & Coefficient = Coalesced))
     when IsNil(Coefficient = Coalesced) = False
 
@@ -83,7 +83,7 @@ Divisor & Polynomial -> Divided | Nothing
           )
       )
   )
-    when IsDivisible(Divisor & Polynomial) = True
+    when IsDivisible(Divisor & Polynomial)
   Nothing when IsDivisible(Divisor & Polynomial) = False
 
 Divisor & Polynomial -> IsDivisible

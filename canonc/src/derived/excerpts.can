@@ -30,7 +30,7 @@ Excerpts & Expr & Notch -> Excerpts
   Excerpts = Excerpts(
     Excerpts = Folded(
       Extract = Excerpts(Step)
-      & Excerpts = (Excerpts then Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Notch)))
+      & Excerpts = (Excerpts then Expr(Expr & Steps = Taken(Steps(Expr) & Notch)))
       & (Excerpts & Expr -> Excerpts = Excerpts then Expr)
     )
     & Expr
@@ -50,11 +50,7 @@ Expr -> Denoting
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
 
 Expr -> Excerpts
-  Excerpts = Excerpts(
-    Excerpts = (Expr(Operand(Expr) & Steps = List()) then Excerpts(Operand(Expr)))
-    & Expr
-    & Notch = 1
-  )
+  Excerpts = Excerpts(Excerpts = (Expr(Expr & Steps = List()) then Excerpts(Operand(Expr))) & Expr & Notch = 1)
 
 Expr -> Making
   Making = "" when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
@@ -63,7 +59,7 @@ Expr -> Making
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
 
 Expr -> Preceding
-  Preceding = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  Preceding = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Expr -> Spoken
   Spoken = Field
@@ -90,7 +86,7 @@ Making = Title
 
 Named -> Honoured
   Honoured = Capital(Named) when Contains(Named & ".") = False
-  Honoured = Named when Contains(Named & ".") = True
+  Honoured = Named when Contains(Named & ".")
 
 Notch = Int
 Offered = Types

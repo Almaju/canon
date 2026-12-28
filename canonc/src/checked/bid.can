@@ -25,7 +25,7 @@ Bid -> Handful
   Handful = List(Receiver(Bid)) then Senses(Arguments(Bid) & Registry(Bid))
 
 Bid -> IsKnown
-  IsKnown = ((IsBuilding(Bid) = True & IsTaking(Bid) = True) | IsHeeded(Bid) = True)
+  IsKnown = (IsBuilding(Bid) & IsTaking(Bid)) | IsHeeded(Bid)
 
 Bid -> IsRebuilt
   IsRebuilt
@@ -41,10 +41,10 @@ Bid -> IsTaking
 
 Bid -> Nudging
   IsBroached
-    = (IsVocal(Goal(Bid) & Registry(Bid)) = True
+    = (IsVocal(Goal(Bid) & Registry(Bid))
          | Arity(Registry(Bid) & Title = Goal(Bid)) = Arity
-         | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)) = True)
-  Nudging = "" when IsBroached = True
+         | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)))
+  Nudging = "" when IsBroached
   Nudging = Nudge(Registry(Bid) & Title = Goal(Bid)) when IsBroached = False
 
 Bid -> Unanswered
@@ -69,9 +69,9 @@ Count & Goal & Registry & Titles -> IsHeeded
 Goal & Registry -> IsBuilding
   IsBuilding
     = (IsVocal(Goal & Registry) = False | Length(Shapes(Goal & Registry)) != 0)
-        & (IsFiled(Declarations(Registry) & Title = Goal) = True
-             | IsChosen(Choices(Registry) & Title = Goal) = True
-             | IsScalar(Title = Goal) = True)
+        & (IsFiled(Declarations(Registry) & Title = Goal)
+             | IsChosen(Choices(Registry) & Title = Goal)
+             | IsScalar(Title = Goal))
 
 Goal -> Outlet
   Outlet = "Stderr" when Goal = "Eprint"

@@ -116,8 +116,8 @@ Fact & Rulebook & Task & Twig -> IsBorne
     = (Stripe(Notion = Averment) = Invoking
          & Length(Notions(Notion = Averment)) = 2
          & Title(Notion = Worth(Precept = Fact)) = "True"
-         & IsSummable(Totality = Balance) = True
-         & IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment)) = True)
+         & IsSummable(Totality = Balance)
+         & IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment)))
 
 Fact & Rulebook & Task -> IsWitnessed
   Defining = Filtered(
@@ -184,7 +184,7 @@ Offshoot = Twigs
 
 Rulebook & Title -> Foretold
   Foretold = List(
-    Filtered(Restraints(Rulebook & Title) & Test = (Limit -> Bool = IsHeld(Limit) = True))
+    Filtered(Restraints(Rulebook & Title) & Test = (Limit -> Bool = IsHeld(Limit)))
     & (Limit -> Domain = Domain(Span = Acreage(Sense(Limit) & Stake(Limit)) & Title))
   )
 

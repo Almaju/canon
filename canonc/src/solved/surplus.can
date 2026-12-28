@@ -8,7 +8,7 @@ Precept & Rulebook & Yardstick -> IsExceeding
     = (Stripe(Notion = Claim(Precept)) = Invoking
          & Title(Notion = Claim(Precept)) = "Ge"
          & Length(Notions(Notion = Claim(Precept))) = 2
-         & IsUpheld(Notion = Worth(Precept)) = True
+         & IsUpheld(Notion = Worth(Precept))
          & Length(Delimited(Precept)) = 0
          & Length(
              Filtered(
@@ -21,7 +21,7 @@ Rulebook & Yardstick -> Surpluses
   Surpluses = List(
     Filtered(
       Precepts(Rulebook)
-      & Test = (Precept -> Bool = IsExceeding(Precept & Rulebook & Yardstick) = True)
+      & Test = (Precept -> Bool = IsExceeding(Precept & Rulebook & Yardstick))
     )
     & (Precept -> Surplus
         = Surplus(

@@ -10,7 +10,7 @@ Run -> Nothing ! Output
                      & Test = (Word -> Bool = Size(Word) > 0)
                    )
                  ) > 0
-                 | False = True
+                 | False
              )
 
 Size = Int

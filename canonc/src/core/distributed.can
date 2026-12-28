@@ -26,7 +26,7 @@ Expr & Kind & Node & Setting & Wanted -> Distributed
     & Kind = Applied(Kinds = List(Quarried) & Title = "List")
     & Traces(Granular)
   )
-    when IsScattering(Kind = Grain & Setting & Wanted = Quarried) = True
+    when IsScattering(Kind = Grain & Setting & Wanted = Quarried)
   Distributed = Valued(Expr & Kind & Traces = List())
     when IsScattering(Kind = Grain & Setting & Wanted = Quarried) = False
   Grain = Member(Glossary(Setting) & Kind)
@@ -48,6 +48,6 @@ Kind & Setting & Wanted -> IsScattering
     = (Head(Kind) != ""
          & Kind != Kind(Wanted)
          & Suiting(Glossary(Setting) & Kind & Wanted) = "outright"
-         & IsCase(Kind & Setting & Wanted) = True)
+         & IsCase(Kind & Setting & Wanted))
 
 Quarried = Kind

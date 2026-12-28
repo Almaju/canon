@@ -36,19 +36,17 @@ Bay & KeySide & MarkSpot & ProofTask -> MarkSide
     when Bay != MarkSpot
       & ((IsSorting(SelfOp(ProofTask)) = False
               & (KeySide != "equal" | SortPlace(TypeFacts(ProofTask)) = 0))
-           | (IsSorting(SelfOp(ProofTask)) = True
-                & Bay < MarkSpot
-                & KeySide != ("before" | "equal"))
-           | (IsSorting(SelfOp(ProofTask)) = True & Bay > MarkSpot & KeySide != ("after" | "equal")))
+           | (IsSorting(SelfOp(ProofTask)) & Bay < MarkSpot & KeySide != ("before" | "equal"))
+           | (IsSorting(SelfOp(ProofTask)) & Bay > MarkSpot & KeySide != ("after" | "equal")))
   MarkSide = "after"
-    when Bay > MarkSpot & IsSorting(SelfOp(ProofTask)) = True & KeySide = ("after" | "equal")
+    when Bay > MarkSpot & IsSorting(SelfOp(ProofTask)) & KeySide = ("after" | "equal")
   MarkSide = "apart"
     when Bay != MarkSpot
       & IsSorting(SelfOp(ProofTask)) = False
       & KeySide = "equal"
       & SortPlace(TypeFacts(ProofTask)) != 0
   MarkSide = "before"
-    when Bay < MarkSpot & IsSorting(SelfOp(ProofTask)) = True & KeySide = ("before" | "equal")
+    when Bay < MarkSpot & IsSorting(SelfOp(ProofTask)) & KeySide = ("before" | "equal")
   MarkSide = KeySide when Bay = MarkSpot
 
 Cosmos & FarKey & KeySide & NearKey & ProofTask -> PlacedCosmoses
@@ -56,7 +54,7 @@ Cosmos & FarKey & KeySide & NearKey & ProofTask -> PlacedCosmoses
   PlacedCosmoses = List() when StoodSide != "" & IsTold = False
   PlacedCosmoses = List(BrokenCosmos(Cosmos))
     when StoodSide = "" & FarKey != QueryAtom(ProofTask) & NearKey != QueryAtom(ProofTask)
-  PlacedCosmoses = List(Cosmos) when StoodSide != "" & IsTold = True
+  PlacedCosmoses = List(Cosmos) when StoodSide != "" & IsTold
   PlacedCosmoses = MarkedCosmoses(Bay = FarKey & Cosmos & KeySide = TurnedSide(KeySide) & ProofTask)
     when StoodSide = "" & FarKey != QueryAtom(ProofTask) & NearKey = QueryAtom(ProofTask)
   PlacedCosmoses = MarkedCosmoses(Bay = NearKey & Cosmos & KeySide & ProofTask)
@@ -74,7 +72,7 @@ Cosmos & KeySide & WordPiece -> TaggedCosmoses
     & Cosmos = SidedCosmos
     & PieceWord = List(WordPiece)()
   )
-    when KeySide != "" & OldSide != "" & OldSide != KeySide & IsOpenPiece(WordPiece) = True
+    when KeySide != "" & OldSide != "" & OldSide != KeySide & IsOpenPiece(WordPiece)
   TaggedCosmoses = List()
     when KeySide != "" & OldSide != "" & OldSide != KeySide & IsOpenPiece(WordPiece) = False
   TaggedCosmoses = List(Cosmos) when KeySide = ""

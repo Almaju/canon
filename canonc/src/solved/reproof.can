@@ -12,7 +12,7 @@ IsWithin & Text -> Quoth
   Bareword = Bareword(Text)
   Quoth = "`{Bareword}`{Substring(Text & From = Length(Bareword) + 1 & To = Length(Text))}"
     when IsWithin = False & "A" <= Bareword < "["
-  Quoth = Text when IsWithin = True | Bareword < "A" | Bareword >= "["
+  Quoth = Text when IsWithin | Bareword < "A" | Bareword >= "["
 
 IsWithin & Texts -> Recitation
   IsTicked = (Remainder(Length(Split(Separator = "`" & Text)) + Length(Split(Separator = "\"" & Text)) & 2)
@@ -21,7 +21,7 @@ IsWithin & Texts -> Recitation
   Recitation
     = Quoth(IsWithin & Text)
         then Recitation(IsWithin = (IsWithin = False) & Texts = Skipped(Texts & 1))
-    when First(Texts) = Text & IsTicked = True
+    when First(Texts) = Text & IsTicked
   Recitation = List() when First(Texts) = Nothing
   Recitation = Quoth(IsWithin & Text) then Recitation(IsWithin & Texts = Skipped(Texts & 1))
     when First(Texts) = Text & IsTicked = False
@@ -29,12 +29,12 @@ IsWithin & Texts -> Recitation
 Onus = Rank & Reproof
 
 Onus & Rank & Statement -> Shouldered
-  IsBlamed = (Contains(Reproof(Onus) & Separator = Text(Sigil(Rank))) = True)
+  IsBlamed = Contains(Reproof(Onus) & Separator = Text(Sigil(Rank)))
   Shouldered = Onus when IsBlamed = False
+  Shouldered = Onus(Onus & Reproof = Amended(Rank & Reproof(Onus)))
+    when IsBlamed & Statement = Item & Rank(Onus) != 0
   Shouldered = Onus(Rank & Reproof = Amended(Rank & Reproof(Onus)))
-    when IsBlamed = True & (Statement = Equation | (Statement = Item & Rank(Onus) = 0))
-  Shouldered = Onus(Rank(Onus) & Reproof = Amended(Rank & Reproof(Onus)))
-    when IsBlamed = True & Statement = Item & Rank(Onus) != 0
+    when IsBlamed & (Statement = Equation | (Statement = Item & Rank(Onus) = 0))
 
 Onus & Rank & Statements -> Shouldered
   Shouldered = Onus when First(Statements) = Nothing
@@ -72,11 +72,11 @@ Shouldered = Onus
 
 Text -> Bareword
   Bareword = Bareword(Text = Substring(Text & From = 1 & To = Length(Text) - 1))
-    when EndsWith(Text & ",") = True
-      | EndsWith(Text & ":") = True
-      | EndsWith(Text & ";") = True
-      | EndsWith(Text & ".") = True
-      | EndsWith(Text & ")") = True
+    when EndsWith(Text & ",")
+      | EndsWith(Text & ":")
+      | EndsWith(Text & ";")
+      | EndsWith(Text & ".")
+      | EndsWith(Text & ")")
   Bareword = Text
     when EndsWith(Text & ",") = False
       & EndsWith(Text & ":") = False

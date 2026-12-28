@@ -25,7 +25,7 @@ Cipher = Cardinality & IsNought & Stints
 Cue & Gradient & Rulebook -> Stint | Nothing
   Nothing
     when Cue = Cavity
-      & IsPlumb(Gradient & Title(Cavity)) = True
+      & IsPlumb(Gradient & Title(Cavity))
       & Length(Byteset(Rulebook & Title(Cavity))) != 1
   Nothing when Cue = Cavity & IsPlumb(Gradient & Title(Cavity)) = False
   Nothing when Cue = Octave & Length(Pitches(Gradient)) != 0
@@ -42,7 +42,7 @@ Cue & Gradient & Rulebook -> Stint | Nothing
     & Incipit = Lowmost(Swath) + Ordinate(Gradient)
   )
     when Cue = Cavity
-      & IsPlumb(Gradient & Title(Cavity)) = True
+      & IsPlumb(Gradient & Title(Cavity))
       & Length(Byteset(Rulebook & Title(Cavity))) = 1
       & First(Byteset(Rulebook & Title(Cavity))) = Swath
 
@@ -64,7 +64,7 @@ Finisher & Rulebook & Task -> Perception | Nothing
       Pitch = First(
         Filtered(
           Pitches(Gradient)
-          & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion = Benchmark) = True)
+          & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion = Benchmark))
         )
       )
     )
@@ -94,7 +94,7 @@ Gradient & Title -> IsPlumb
          & Length(
              Filtered(
                Pitches(Gradient)
-               & Test = (Pitch -> Bool = Steepness(Pitch) = 1 & IsNamed(Notion(Pitch) & Title) = True)
+               & Test = (Pitch -> Bool = Steepness(Pitch) = 1 & IsNamed(Notion(Pitch) & Title))
              )
            ) = 1)
 
@@ -113,7 +113,7 @@ Knobs & Muster -> Finisher | Nothing
   Finisher = Finisher(Knobs & Muster = Skipped(Muster & 1))
     when First(Muster) = Verset & IsSettled(Knobs & Verset) = False
   Finisher = Finisher(Notion(Verset) & Title = Bundle(Bay = 2 & Bundles = Knobs(Sketch(Verset))))
-    when First(Muster) = Verset & IsSettled(Knobs & Verset) = True
+    when First(Muster) = Verset & IsSettled(Knobs & Verset)
 
 Knobs & Verset -> IsSettled
   IsSettled
@@ -128,8 +128,8 @@ Label & Rulebook & Task -> Cipher | Rebuff
     & Stints(Perception)
   )
     when Perception(Muster & Rulebook & Task) = Perception
-      & IsLaddered(Perception) = True
-      & IsBottomed(Muster & Perception) = True
+      & IsLaddered(Perception)
+      & IsBottomed(Muster & Perception)
   Muster = Muster(Precepts(Rulebook) & Task)
   Rebuff = "{Label}: in base {Cardinality(Perception)} a {Title(Perception)} has to be worth 0 to {
     Cardinality(Perception) - 1
@@ -138,7 +138,7 @@ Label & Rulebook & Task -> Cipher | Rebuff
   Rebuff = "{Label}: {Stem(Named(Type = Lead(Types = Intake(Task))))} is not read digit by digit"
     when Perception(Muster & Rulebook & Task) = Nothing
       | (Perception(Muster & Rulebook & Task) = Perception
-           & IsLaddered(Perception) = True
+           & IsLaddered(Perception)
            & IsBottomed(Muster & Perception) = False)
 
 Lector = Title
@@ -151,7 +151,7 @@ Lector & Rulebook & Title -> Stints | Nothing
     & (Swath -> Stint = Stint(Cessation = Topmost(Swath) & Drift = 0 & Incipit = Lowmost(Swath)))
   )
     when Text(Lector) = "" & Length(Byteset(Rulebook & Title)) = 1
-  Stints = Tiered when Text(Lector) != "" & IsConsecutive(Stints = Tiered) = True
+  Stints = Tiered when Text(Lector) != "" & IsConsecutive(Stints = Tiered)
   Tiered = Tiered(
     Stints = Stinted(
       Muster = Prospected(Rulebook & Task = Hired(Postulant = Lector & Tasks(Rulebook) & Title))
@@ -183,9 +183,9 @@ Notion & Title -> Lector | Nothing
   IsAdopted
     = (Stripe(Notion) = Invoking
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title) = True)
-  Lector = "" when IsNamed(Notion & Title) = True
-  Lector = Title(Notion) when IsNamed(Notion & Title) = False & IsAdopted = True
+         & IsNamed(Notion = Leading(Notions(Notion)) & Title))
+  Lector = "" when IsNamed(Notion & Title)
+  Lector = Title(Notion) when IsNamed(Notion & Title) = False & IsAdopted
   Nothing when IsNamed(Notion & Title) = False & IsAdopted = False
 
 Perception = Cardinality & Notion & Ordinate & Stints & Title
@@ -200,8 +200,7 @@ Perception & Verset -> IsMeagre
              Filtered(
                Pitches(Gradient)
                & Test = (Pitch -> Bool
-                   = (Steepness(Pitch) = 1
-                        & Same(Model = Notion(Pitch) & Notion(Perception)) = True)
+                   = (Steepness(Pitch) = 1 & Same(Model = Notion(Pitch) & Notion(Perception)))
                  )
              )
            ) = 1)

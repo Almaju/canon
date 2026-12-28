@@ -48,7 +48,7 @@ Cosmos & IsPiled & LinearSize & StairSize -> RisenVisions
       & Figment = NumberFigment(LinearSize = BlendedSize(AddedSize = StairSize & LinearSize & TermLoad = 1))
     )
   )
-    when IsPiled = True
+    when IsPiled
 
 Figments & Stair -> StairSize
   StairSize = LinearSize(NthFigment(Bay(Stair) & Figments)) when Bay(Stair) != 0

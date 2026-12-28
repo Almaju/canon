@@ -148,7 +148,7 @@ HeightLine & RowBay & RowEnd & RowGoals & RowMask -> SizeMask
   SizeMask = SizeMask(HeightLine & RowBay = RowBay + 1 & RowEnd & RowGoals & RowMask = "{RowMask}0")
     when RowBay < RowEnd & IsMet = False
   SizeMask = SizeMask(HeightLine & RowBay = RowBay + 1 & RowEnd & RowGoals & RowMask = "{RowMask}1")
-    when RowBay < RowEnd & IsMet = True
+    when RowBay < RowEnd & IsMet
 
 HeightLine & SearchFrame & ShapeWords -> GoalMask
   GoalMask = "" when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords) = False
@@ -156,7 +156,7 @@ HeightLine & SearchFrame & ShapeWords -> GoalMask
     Mark = ""
     & Texts = GoalParts(Bay = 1 & HeightLine & RowBay = 1 & SearchFrame & ShapeWords & Texts = List(Text)())
   )
-    when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords) = True
+    when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords)
 
 IsBindable = Bool
 IsMet = Bool
@@ -253,7 +253,7 @@ SearchFrame & TermTable -> BindProbes
           )
       )
   )
-    when IsBinding(SearchFrame) = True
+    when IsBinding(SearchFrame)
   BindProbes = List() when IsBinding(SearchFrame) = False
 
 SearchFrame & TermTable -> GoodTerms
@@ -283,7 +283,7 @@ SearchFrame & TermTable -> GoodTerms
                 )
             )
         )
-        & Test = (GoodTerm -> Bool = IsLit(RowMask(GoodTerm)) = True)
+        & Test = (GoodTerm -> Bool = IsLit(RowMask(GoodTerm)))
       )
     )
   )

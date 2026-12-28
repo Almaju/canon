@@ -13,16 +13,15 @@ Form & Lore -> Girth
 Form & Lore -> IsFlowing
   IsFlowing
     = (Family(Solid) = ("future" | "stream")
-         | Length(
-             Filtered(Loads(Solid) & Test = (Shape -> Bool = IsFlowing(Form = Shape & Lore) = True))
-           ) != 0)
+         | Length(Filtered(Loads(Solid) & Test = (Shape -> Bool = IsFlowing(Form = Shape & Lore))))
+             != 0)
   Solid = Solid(Form & Lore)
 
 Form & Lore -> IsPassable
   IsPassable
     = (Family(Solid) = ("borrow" | "resource")
          | (Family(Solid) != ("enum" | "option" | "record" | "result" | "variant")
-              & IsWritable(Form & Lore) = True))
+              & IsWritable(Form & Lore)))
   Solid = Solid(Form & Lore)
 
 Form & Lore -> IsPouring
@@ -30,13 +29,13 @@ Form & Lore -> IsPouring
     = (Length(
            Filtered(
              Loads(Arms = Skipped(Arms(Shape = Form) & 1))
-             & Test = (Shape -> Bool = IsFlowing(Form = Shape & Lore) = True)
+             & Test = (Shape -> Bool = IsFlowing(Form = Shape & Lore))
            )
          ) = 0
          & Length(
              Filtered(
                Loads(Arms = Taken(Arms(Shape = Form) & 1))
-               & Test = (Shape -> Bool = IsTwofold(Form = Shape & Lore) = True)
+               & Test = (Shape -> Bool = IsTwofold(Form = Shape & Lore))
              )
            ) = 1)
 
@@ -48,10 +47,7 @@ Form & Lore -> IsSealed
   IsSealed
     = (Family(Solid) = "future"
          & Length(
-             Filtered(
-               Loads(Arms(Solid))
-               & Test = (Shape -> Bool = IsRefusing(Form = Shape & Lore) = True)
-             )
+             Filtered(Loads(Arms(Solid)) & Test = (Shape -> Bool = IsRefusing(Form = Shape & Lore)))
            ) = 1)
   Solid = Solid(Form & Lore)
 
@@ -68,13 +64,13 @@ Form & Lore -> IsTwofold
          & Length(
              Filtered(
                Taken(Loads(Solid) & 1)
-               & Test = (Shape -> Bool = IsSprung(Form = Shape & Lore) = True)
+               & Test = (Shape -> Bool = IsSprung(Form = Shape & Lore))
              )
            ) = 1
          & Length(
              Filtered(
                Skipped(Loads(Solid) & 1)
-               & Test = (Shape -> Bool = IsSealed(Form = Shape & Lore) = True)
+               & Test = (Shape -> Bool = IsSealed(Form = Shape & Lore))
              )
            ) = 1)
   Solid = Solid(Form & Lore)

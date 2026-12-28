@@ -9,7 +9,7 @@ Cited = Find
 Depot & Heard & Marks & Title & Volume -> Find | Fault
   Find = Cited(Depot & Path = Value & Title & Volume)
     when IsUnseen(Title) = False & Value(Key = Title & Routes(Volume)) = Value
-  Find = Find(IsStray = False & Path = "" & Volumes = List()) when IsUnseen(Title) = True
+  Find = Find(IsStray = False & Path = "" & Volumes = List()) when IsUnseen(Title)
   Find = Inner(Depot & Marks & Title & Volume)
     when IsUnseen(Title) = False
       & Value(Key = Title & Routes(Volume)) = Nothing
@@ -24,16 +24,16 @@ Depot & Heard & Marks & Title & Volume -> Outer | Fault
   IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
   IsUsurped
     = (IsTyped(Title & Volumes = List(Volume)) = False
-         & IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume)) = True)
-  Nearest = List() when IsKnown = True | IsHeard(Heard & Title) = True
+         & IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume)))
+  Nearest = List() when IsKnown | IsHeard(Heard & Title)
   Nearest = Nearest(Depot & Heard & Title & Volume)
     when IsKnown = False & IsHeard(Heard & Title) = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
-    when IsKnown = True & IsUsurped = False
+    when IsKnown & IsUsurped = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
     when IsKnown = False & Length(Paths) = 1
   Outer = Referred(Depot & Title & Volume)
-    when (IsKnown = True & IsUsurped = True) | (IsKnown = False & Length(Paths) = 0)
+    when (IsKnown & IsUsurped) | (IsKnown = False & Length(Paths) = 0)
   Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
 
 Depot & IsWithin & Title & Volume -> Elsewhere | Fault
@@ -68,7 +68,7 @@ Depot & Lodging & Volumes -> Paths
 
 Depot & Marks & Title & Volume -> Inner | Fault
   Inner = Find(IsStray = False & Path = "" & Volumes = List())
-    when Contains(Marks & Key = "{Berth(Volume)} {Title}") = True
+    when Contains(Marks & Key = "{Berth(Volume)} {Title}")
   Inner = Singled(
     Depot
     & Title
@@ -83,8 +83,7 @@ Depot & Marks & Title & Volume -> Namesakes
         then Filtered(
                Holding(Index(Depot) & Title)
                & Test = (Volume -> Bool
-                   = (Lodging(Volume) = Lodging
-                        & Contains(Key = Text(Berth(Volume)) & Marks) = True)
+                   = (Lodging(Volume) = Lodging & Contains(Key = Text(Berth(Volume)) & Marks))
                  )
              )
   Lodging = Lodging(Volume)
@@ -97,11 +96,11 @@ Depot & Path & Title & Volume -> Cited | Fault
   Cited = Find(IsStray = False & Path & Volumes = Modular)
     when Length(Modular) != 0
       & (IsAlike(Others = Implied & Volumes = Modular) = False
-           | IsOusting(Depot & Title & Volumes = Implied) = True
+           | IsOusting(Depot & Title & Volumes = Implied)
            | Length(Rivals(Depot & Title & Volume & Volumes = Implied)) != 0)
   Cited = Find(IsStray = False & Path = "" & Volumes = Modular)
     when Length(Modular) != 0
-      & IsAlike(Others = Implied & Volumes = Modular) = True
+      & IsAlike(Others = Implied & Volumes = Modular)
       & IsOusting(Depot & Title & Volumes = Implied) = False
       & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
   Fault = Unfound(Path & Title) when Length(Modular) = 0
@@ -113,7 +112,7 @@ Depot & Title & Volume & Volumes -> Singled | Fault
     when IsOneFamily = False & Length(Shapes(Title & Volumes)) > 1
   IsOneFamily = (Length(Filtered(Volumes & Test = (Volume -> Bool = IsCommon(Lodging(Volume)) = False))) = 0)
   Singled = Find(IsStray = False & Path = "" & Volumes)
-    when IsOneFamily = True | Length(Shapes(Title & Volumes)) <= 1
+    when IsOneFamily | Length(Shapes(Title & Volumes)) <= 1
 
 Depot & Title & Volume & Volumes -> Unrivalled | Fault
   Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes = (Volumes then Rivals)) & Title)
@@ -126,15 +125,15 @@ Depot & Title & Volume -> Referred | Fault
   IsOwn
     = (Length(Foreign(Volumes = Implied)) = 0
          & Origin(Lodging(Volume)) = ""
-         & IsShadowing(Depot & Title) = True)
+         & IsShadowing(Depot & Title))
   Referred = Elsewhere(Depot & IsWithin = (Length(Implied) != 0) & Title & Volume)
-    when Length(Implied) = 0 | IsOwn = True
+    when Length(Implied) = 0 | IsOwn
   Referred = Find(
     IsStray = False
     & Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume))
     & Volumes(Unrivalled(Depot & Title & Volume & Volumes = Implied))
   )
-    when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied) = True
+    when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied)
   Referred = Unrivalled(Depot & Title & Volume & Volumes = Implied)
     when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied) = False
 
@@ -196,7 +195,7 @@ Shapes = List(Text)
 Singled = Find
 
 Title & Volume & Volumes -> Chosen
-  Chosen = Own when Length(Shapes(Title & Volumes)) > 1 & IsTyped(Title & Volumes = Own) = True
+  Chosen = Own when Length(Shapes(Title & Volumes)) > 1 & IsTyped(Title & Volumes = Own)
   Chosen = Volumes
     when Length(Shapes(Title & Volumes)) <= 1 | IsTyped(Title & Volumes = Own) = False
   Lodging = Lodging(Volume)

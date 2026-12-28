@@ -17,16 +17,16 @@ Drawn & Expr & Goal & Registry -> Uneven
     = (Length(Drawn) != 0
          & Goal = ("Filter" | "List")
          & Stem(Named = Root(Registry & Title = Sense(Expr & Registry))) = "List")
+  Uneven = List(Text)() when IsListed & First(Held(Expr & Registry)) = Nothing
   Uneven = List(Text)() when IsListed = False
-  Uneven = List(Text)() when IsListed = True & First(Held(Expr & Registry)) = Nothing
   Uneven = Uneven(Drawn & Goal & Registry & Title = Text)
-    when IsListed = True & First(Held(Expr & Registry)) = Text
+    when IsListed & First(Held(Expr & Registry)) = Text
 
 Drawn & Goal & Registry & Title -> Uneven
   Uneven = List("`{Goal}` gives each `{Title}` of the list, not a `{Text}`")
     when First(Drawn) = Text & IsAgreed(Given = Text & Registry & Title) = False
   Uneven = List(Text)() when First(Drawn) = Nothing
-  Uneven = List(Text)() when First(Drawn) = Text & IsAgreed(Given = Text & Registry & Title) = True
+  Uneven = List(Text)() when First(Drawn) = Text & IsAgreed(Given = Text & Registry & Title)
 
 Expr & Registry -> Uneven
   Uneven = List(Text)() when Passing(Expr) = Nothing

@@ -7,11 +7,11 @@ IsRenewing = Bool
 
 Law & Reached -> IsReaching
   IsReaching
-    = (IsRenewing(Node = Fact(Law)) = True
+    = (IsRenewing(Node = Fact(Law))
          | Length(
              Filtered(
                Nested(Nodes = Clauses(Law))
-               & Test = (Node -> Bool = Contains(Contained = Node & Nodes = Reached) = True)
+               & Test = (Node -> Bool = Contains(Contained = Node & Nodes = Reached))
              )
            ) != 0)
 
@@ -21,13 +21,13 @@ Law & Reached -> Reproach
     Message = "this line touches nothing of the world: it does not start with `!`"
     & Node = Fact(Law)
   )
-    when Acts(Law) = True & IsReaching = False & IsClaiming(Law) = True
+    when Acts(Law) & IsReaching = False & IsClaiming(Law)
   Reproach = Fault(Message = "this line touches the world: it starts with `!`" & Node = Fact(Law))
-    when Acts(Law) = False & IsReaching = True
+    when Acts(Law) = False & IsReaching
   Reproach = Nothing
-    when (Acts(Law) = True & IsReaching = True)
+    when (Acts(Law) & IsReaching)
       | (Acts(Law) = False & IsReaching = False)
-      | (Acts(Law) = True & IsReaching = False & IsClaiming(Law) = False)
+      | (Acts(Law) & IsReaching = False & IsClaiming(Law) = False)
 
 Law -> IsClaiming
   IsClaiming = False when Meaning(Law) = Nothing & Fact(Law) != Word

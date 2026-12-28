@@ -4,8 +4,8 @@ Model = Clicks & Name
 
 Model & Msg -> Model
   Model = Model when Msg != ("Increment" | "Rename")
-  Model = Model(Clicks = Clicks(Model) + 1 & Name(Model)) when Msg = "Increment"
-  Model = Model(Clicks(Model) & Name = "Grace") when Msg = "Rename"
+  Model = Model(Model & Clicks = Clicks(Model) + 1) when Msg = "Increment"
+  Model = Model(Model & Name = "Grace") when Msg = "Rename"
 
 Model -> Html
   Html = <p>{Name(Model)}: {Clicks(Model)}</p>

@@ -44,9 +44,8 @@ Reach & Stretch -> IsVast
      >= 9007199254740991.0 * 1024.0)
 
 Reach & Stretch -> Scaled
-  Scaled = 0 - 9223372036854775807
-    when IsVast(Reach & Stretch) = True & (Reach < 0) != (Stretch < 0)
-  Scaled = 9223372036854775807 when IsVast(Reach & Stretch) = True & (Reach < 0) = (Stretch < 0)
+  Scaled = 0 - 9223372036854775807 when IsVast(Reach & Stretch) & (Reach < 0) != (Stretch < 0)
+  Scaled = 9223372036854775807 when IsVast(Reach & Stretch) & (Reach < 0) = (Stretch < 0)
   Scaled = Reach * Stretch when IsVast(Reach & Stretch) = False
 
 Reach & Stretch -> Tip

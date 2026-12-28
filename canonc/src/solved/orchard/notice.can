@@ -10,12 +10,12 @@ Appraisal & Perch -> ListMaxim | Rebuff
     = (Length(Wreath(Appraisal)) = 1
          & IsKnot(Text = FieldName) = False
          & FieldName != Anchor(Perch))
-  ListMaxim = Maxim(Maxim(Text = "list") & Bay = EntryPlace) when IsField = True & EntryPlace != 0
+  ListMaxim = Maxim(Maxim(Text = "list") & Bay = EntryPlace) when IsField & EntryPlace != 0
   ListMaxim = Maxim(Maxim(Text = "word") & Appraisal)
     when IsField = False & (IsSorted(Perch) = False | Length(Wreath(Appraisal)) <= 1)
-  Rebuff = "the image must match the element type" when IsField = True & EntryPlace = 0
+  Rebuff = "the image must match the element type" when IsField & EntryPlace = 0
   Rebuff = "the result may be out of order or hold a key twice"
-    when IsField = False & IsSorted(Perch) = True & Length(Wreath(Appraisal)) > 1
+    when IsField = False & IsSorted(Perch) & Length(Wreath(Appraisal)) > 1
 
 CaseNotice = Notice
 ChildStairs = List(Stair)
@@ -56,7 +56,7 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
       & IsStraying = False
       & Length(Notions(Notion)) = 2
       & IsInputName(Notion = KeyInput & Task) = False
-  Side = "<" when IsRanked(Task) = True
+  Side = "<" when IsRanked(Task)
   Side = "=" when IsRanked(Task) = False
   TaggedSprigs = Filtered(Sprigs & Test = (Sprig -> Bool = Text(Title(Sprig)) = Text(FirstName)))
   TaskNotices
@@ -64,8 +64,8 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
         then CaseNotice(Notion = Worth & Perch & Sight = "hit{Side}")
     when First(TaggedSprigs) = Nothing
       & IsStraying = False
-      & (Length(Notions(Notion)) != 2 | IsInputName(Notion = KeyInput & Task) = True)
-      & IsHinging(Notion = Worth) = True
+      & (Length(Notions(Notion)) != 2 | IsInputName(Notion = KeyInput & Task))
+      & IsHinging(Notion = Worth)
   TaskNotices = List(
     Notice(
       Maxim = Maxim(
@@ -80,7 +80,7 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
   TaskNotices = List(Notice(Maxim = WholeMaxim(Notion = Worth & Perch) & Sight = "" & Title = ""))
     when First(TaggedSprigs) = Nothing
       & IsStraying = False
-      & (Length(Notions(Notion)) != 2 | IsInputName(Notion = KeyInput & Task) = True)
+      & (Length(Notions(Notion)) != 2 | IsInputName(Notion = KeyInput & Task))
       & IsHinging(Notion = Worth) = False
 
 Notion & Perch -> WholeMaxim | Rebuff
@@ -118,10 +118,7 @@ Notion & Task & Wreath -> Stairs | Rebuff
 
 Notion & Task -> IsInputName
   IsInputName = (Length(
-     Filtered(
-       Intake(Task)
-       & Test = (Type -> Bool = IsNamed(Notion & Title = Stem(Named(Type))) = True)
-     )
+     Filtered(Intake(Task) & Test = (Type -> Bool = IsNamed(Notion & Title = Stem(Named(Type)))))
    ) != 0)
 
 Notion & Title -> StairKind
@@ -147,8 +144,7 @@ Notion & Title -> UnviewedClaim
 
 Notion -> IsHinging
   IsHinging
-    = (IsSaying(Expr(Notion) & Title = "Contains") = True
-         | IsSaying(Expr(Notion) & Title = "Filter") = True)
+    = IsSaying(Expr(Notion) & Title = "Contains") | IsSaying(Expr(Notion) & Title = "Filter")
 
 Perch & Precept & Sprigs -> LawNotices | Rebuff
   IsBare
@@ -171,7 +167,7 @@ Perch & Precept & Sprigs -> LawNotices | Rebuff
         )
       )
   )
-    when First(NamedTasks) = Task & IsBare = True
+    when First(NamedTasks) = Task & IsBare
   LawNotices = LawNotices(
     Label(Task)
     & Notices = TaskNotices(Notion = UnviewedClaim & Perch & Sprigs & Task & Worth(Precept))
@@ -185,7 +181,7 @@ Perch & Precept & Sprigs -> LawNotices | Rebuff
         = (Length(Intake(Task)) = 0 & Text(Stem(Named(Type(Arrow(Task))))) = Anchor(Perch))
       )
   )
-    when IsBare = True
+    when IsBare
   NamedTasks = Filtered(
     Tasks(Rulebook(Perch))
     & Test = (Task -> Bool
@@ -194,7 +190,7 @@ Perch & Precept & Sprigs -> LawNotices | Rebuff
       )
   )
     when IsBare = False
-  Rebuff = "nothing builds {Anchor(Perch)}()" when First(NamedTasks) = Nothing & IsBare = True
+  Rebuff = "nothing builds {Anchor(Perch)}()" when First(NamedTasks) = Nothing & IsBare
   UnviewedClaim = UnviewedClaim(Notion = Claim(Precept) & Title(Perch))
 
 Sprig = Title & Wreath

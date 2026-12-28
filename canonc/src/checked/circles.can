@@ -39,7 +39,7 @@ Header & Registry -> Circles
       & Place(Header)
     )
   )
-    when Item(Header) = Arrow & Length(Body(Arrow)) != 0 & IsCircle(Arrow & Factors) = True
+    when Item(Header) = Arrow & Length(Body(Arrow)) != 0 & IsCircle(Arrow & Factors)
   Circles = List(Fault)()
     when Item(Header) = Arrow & (Length(Body(Arrow)) = 0 | IsCircle(Arrow & Factors) = False)
   Circles = List(Fault)() when Item(Header) = (Signature | Typedef)

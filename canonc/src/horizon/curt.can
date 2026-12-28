@@ -1,0 +1,126 @@
+Asked & Called & Comparison & Condition & Declared & Example & Fact & Flat & Head & Inner & Item & Law & Laws & Left & Meaning & Node & Nodes & Operator & Passage & Rebuilt & Right & Side & Sides & Subject & Swap & Swaps & Word from written
+Bound & Christened & Entered & Inward & IsBound & IsFree & Opted & State from decision
+Glossary & Inferred & IsLoose & Kind & Root & Scope & Title from kinds
+IsProperty from core
+
+Ascertained = State
+
+Comparison & Glossary & State -> Unsaid
+  Unsaid = Comparison
+    when Length(Sides(Comparison)) = 1
+      & First(Sides(Comparison)) = Side
+      & IsSure(Glossary & Node = Subject(Comparison) & State) = False
+  Unsaid = Comparison when Length(Sides(Comparison)) != 1 | First(Sides(Comparison)) = Nothing
+  Unsaid = Unsaid(Side & Subject(Comparison))
+    when Length(Sides(Comparison)) = 1
+      & First(Sides(Comparison)) = Side
+      & IsSure(Glossary & Node = Subject(Comparison) & State)
+
+Curt = Item
+Distilled = Node
+
+Glossary & IsProperty & Law & State -> Paring
+  Fact = Fact(Law) when Acts(Law) = False
+  Fact = Fact(Sober(Glossary & Node = Fact(Law) & State)) when Acts(Law)
+  Paring = Law(
+    Law
+    & Condition = Lean(Glossary & Meaning = Condition(Law) & State)
+    & Fact
+    & Meaning = Lean(Glossary & Meaning(Law) & State)
+  )
+    when IsProperty = False
+      | Meaning(Law) != Word("True")
+      | IsSure(Glossary & Node = Fact(Law) & State) = False
+  Paring = Law(Law & Condition = Lean(Glossary & Meaning = Condition(Law) & State) & Meaning = Nothing)
+    when IsProperty & Meaning(Law) = Word("True") & IsSure(Glossary & Node = Fact(Law) & State)
+
+Glossary & Item -> Curt
+  Curt = Declared(
+    Declared
+    & Condition = Lean(Glossary & Meaning = Condition(Declared) & State(IsFree = True & IsLoose = True))
+  )
+    when Item = Declared
+  Curt = Example when Item = Example
+  Curt = Tidied(Glossary & Passage & State(Passage)) when Item = Passage
+
+Glossary & Law & State -> Ascertained
+  Ascertained = Bound(
+    Kind = Christened(Glossary & Law & State & Title = Title(Word))
+    & State
+    & Title = Title(Word)
+  )
+    when Fact(Law) = Word & Meaning(Law) != Nothing & IsBound(State & Title = Title(Word)) = False
+  Ascertained = State
+    when Fact(Law) = Word & (Meaning(Law) = Nothing | IsBound(State & Title = Title(Word)))
+  Ascertained = State when Fact(Law) != Word
+
+Glossary & Meaning & State -> Lean
+  Lean = Nothing when Meaning = Nothing
+  Lean = Sober(Glossary & Node & State) when Meaning = Node
+
+Glossary & Node & State -> Distilled
+  Distilled = Node when Node != (Asked | Comparison)
+  Distilled = Relieved(Asked & Glossary & State) when Node = Asked
+  Distilled = Unsaid(Comparison & Glossary & State) when Node = Comparison
+
+Glossary & Node & State -> IsSure
+  Inferred = Inferred(Glossary & Node & Scope(State))
+  IsSure
+    = (Inward(Glossary & Node & State) = Nothing
+         & Opted(Glossary & Kind = Inferred) = Nothing
+         & Head(Kind = Root(Glossary & Kind = Inferred)) = "Bool")
+
+Glossary & Node & State -> Sober
+  Sober = Distilled(
+    Glossary
+    & Node = Rebuilt(Node & Swaps = Swaps(Glossary & Nodes = Inner(Node) & State))
+    & State
+  )
+    when Node != Passage
+  Sober = Tidied(Glossary & Passage & State = Entered(Passage & State)) when Node = Passage
+
+Glossary & Nodes & State -> Swaps
+  Swaps = List(Nodes & (Node -> Swap = Swap(Left = Node & Right = Sober(Glossary & Node & State))))
+
+Glossary & Passage & State -> Tidied
+  Settler = Folded(Laws(Passage) & State & (Law & State -> State = Ascertained(Glossary & Law & State)))
+  Tidied = Passage(
+    Passage
+    & Laws = List(
+        Laws(Passage)
+        & (Law -> Law
+            Law = Paring(
+              Glossary
+              & IsProperty(Law = Law(Law & Meaning = Nothing) & Passage)
+              & Law
+              & State = Settler
+            )
+              when IsProperty(Law & Passage) = False
+            Law = Paring(
+              Glossary
+              & IsProperty(Law = Law(Law & Meaning = Nothing) & Passage)
+              & Law
+              & State(IsFree = True & IsLoose = True)
+            )
+              when IsProperty(Law & Passage)
+          )
+      )
+  )
+
+IsSure = Bool
+Lean = Node | Nothing
+Paring = Law
+Saying = Text
+Settler = State
+
+Side & Subject -> Unsaid
+  Saying = "{Operator(Side)} {Flat(Node(Side))}"
+  Unsaid = Comparison(Sides = List(Side(Node = Word("False") & Operator = "=")) & Subject)
+    when Saying = "!= True"
+  Unsaid = Comparison(Sides = List(Side) & Subject)
+    when Saying != ("!= False" | "!= True" | "= True")
+  Unsaid = Subject when Saying = ("!= False" | "= True")
+
+Sober = Node
+Tidied = Passage
+Unsaid = Node

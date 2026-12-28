@@ -56,18 +56,13 @@ Distance & Expr & Tract -> Inscribed
         = Inscribed
             then Inscribed(
                    Distance = Distance + Distance(Plot)
-                   & Expr = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step(Field = Moniker(Plot))))
+                   & Expr = Expr(Expr & Steps = (Steps(Expr) then Step(Field = Moniker(Plot))))
                    & Plot
                  )
       )
   )
     when Crossing(Tract) = "record"
-  Inscribed = List(
-    Expr(
-      Operand(Expr)
-      & Steps = (Steps(Expr) then Step(Match = Inlets(Distance & Nth = 1 & Tract)))
-    )
-  )
+  Inscribed = List(Expr(Expr & Steps = (Steps(Expr) then Step(Match = Inlets(Distance & Nth = 1 & Tract)))))
     when Crossing(Tract) = "choice"
   Inscribed = List(Stored(Crossing(Tract) & Distance & Expr))
     when Crossing(Tract) != ("choice" | "list" | "record" | "string")

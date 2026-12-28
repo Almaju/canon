@@ -1,8 +1,8 @@
 ReplacedAt from lists
 
 Board & Play -> Board
+  Board = Board when Over(Board)
   Board = Board when Over(Board) = False & Piece(Square = Play & Board) != "."
-  Board = Board when Over(Board) = True
   Board = Board(Board = ReplacedAt(Board & Position = Play & Cross) & Reply)
     when Over(Board) = False & Piece(Square = Play & Board) = "."
 

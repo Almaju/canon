@@ -25,7 +25,7 @@ Glossary & Kind -> Opted | Nothing
 
 Glossary & Kinds & State -> IsClimbing
   IsClimbing
-    = (IsMissing(Kinds) = False | IsMissing(Kinds = Takings) = True)
+    = (IsMissing(Kinds) = False | IsMissing(Kinds = Takings))
         & (Length(Barred(Kinds)) = 0 | Length(Barred(Kinds = Takings)) != 0)
     when Length(Accepted(State)) != 0
   IsClimbing = True when Length(Accepted(State)) = 0

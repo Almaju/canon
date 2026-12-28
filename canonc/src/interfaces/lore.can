@@ -19,7 +19,7 @@ Cursor & Lexemes & Lore & Nicknames & Package -> Chapter | Unread
   Chapter = Chapter(Cursor = Cursor(Topic) & Lexemes & Lore & Nicknames & Package)
     when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate) = False
   Chapter = Chapter(Cursor = Cursor(Topic) & Lexemes & Lore = Lore(Topic) & Nicknames & Package)
-    when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate) = True
+    when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate)
   Chapter = Digest(Cursor & Lore) when Lexeme(Cursor & Lexemes) = ("" | "}}")
   Gate = Gate(Cursor & Lexemes)
   Topic = Topic(Cursor = Cursor(Gate) & Lexemes & Lore & Nicknames & Package)

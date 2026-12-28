@@ -31,22 +31,22 @@ Covenant = Precept
 Debut = Sketch
 
 Expr & Task & Title -> IsMetered
-  IsMetered = (Same(
-     Model = Invoked(
-       Notions = (Name(Title = "Int") then Umbrella(Notion = Handwritten(Task) & Title = "Length"))
-       & Title
-     )
-     & Notion = Notion(Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
-   ) = True)
+  IsMetered = Same(
+    Model = Invoked(
+      Notions = (Name(Title = "Int") then Umbrella(Notion = Handwritten(Task) & Title = "Length"))
+      & Title
+    )
+    & Notion = Notion(Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
+  )
 
 Expr & Task -> Truncated
   Sidings = Sidings(Expr)
   Truncated = Inchoate(Unbroken = Skipped(Sidings & 1) & Task & Unfulfilled = Taken(Sidings & 1))
     when Length(Sidings) = 2
       & IsMetered(Expr & Task & Title = "Lt") = False
-      & IsMetered(Expr & Task & Title = "Ge") = True
+      & IsMetered(Expr & Task & Title = "Ge")
   Truncated = Inchoate(Unbroken = Taken(Sidings & 1) & Task & Unfulfilled = Skipped(Sidings & 1))
-    when Length(Sidings) = 2 & IsMetered(Expr & Task & Title = "Lt") = True
+    when Length(Sidings) = 2 & IsMetered(Expr & Task & Title = "Lt")
   Truncated = List()
     when Length(Sidings) = 2
       & IsMetered(Expr & Task & Title = "Lt") = False
@@ -94,7 +94,7 @@ Missive -> Debut
         then Bytewise(Text = Valediction(Missive))
 
 Notion & Precepts -> Precedent | Nothing
-  Analogues = Filtered(Precepts & Test = (Precept -> Bool = Same(Model = Claim(Precept) & Notion) = True))
+  Analogues = Filtered(Precepts & Test = (Precept -> Bool = Same(Model = Claim(Precept) & Notion)))
   Precedent = At(Analogues & Length(Analogues))
 
 Notion & Rulebook -> Hearsay
@@ -128,7 +128,7 @@ Rulebook & Task -> Covenant | Nothing
       & Same(
           Model = Umbrella(Notion = Ownself(Task) & Title = Wrapped(Task))
           & Notion = Worth(Precept)
-        ) = True
+        )
   Nothing
     when Precedent(Notion = Umbrella(Notion = Handwritten(Task) & Title(Task)) & Precepts(Rulebook))
         = Precept
@@ -162,9 +162,9 @@ Rulebook & Task -> Rereading | Rebuff
          then Hearsay(Notion = Catchall(Task) & Rulebook)
          then Hearsay(Notion = Inceptive(Task) & Rulebook))
   )
-    when IsRereadable(Rulebook & Task) = True & Covenant(Rulebook & Task) = Covenant
+    when IsRereadable(Rulebook & Task) & Covenant(Rulebook & Task) = Covenant
   Rereading = Finding(Items = List() & Ranks = List())
-    when IsRereadable(Rulebook & Task) = True & Covenant(Rulebook & Task) = Nothing
+    when IsRereadable(Rulebook & Task) & Covenant(Rulebook & Task) = Nothing
   Rereading = Finding(Items = List() & Ranks = List()) when IsRereadable(Rulebook & Task) = False
 
 Sidings = Arguments
@@ -177,10 +177,10 @@ Task & Unbroken & Unfulfilled -> Inchoate
              Filtered(
                Unbroken
                & Test = (Expr -> Bool
-                   = (Same(
-                        Model = Umbrella(Notion = Ownself(Task) & Title = Wrapped(Task))
-                        & Notion = Notion(Expr)
-                      ) = True)
+                   = Same(
+                       Model = Umbrella(Notion = Ownself(Task) & Title = Wrapped(Task))
+                       & Notion = Notion(Expr)
+                     )
                  )
              )
            ) != 0)

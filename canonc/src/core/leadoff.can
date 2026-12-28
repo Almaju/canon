@@ -7,7 +7,7 @@ Berthing & Passage & Setting -> Opened
   Opened = 0
     when IsOpening(Captions(Passage) & Place = Berthing & Rivals(Glossary(Setting) & Passage)) = False
   Opened = Berthing
-    when IsOpening(Captions(Passage) & Place = Berthing & Rivals(Glossary(Setting) & Passage)) = True
+    when IsOpening(Captions(Passage) & Place = Berthing & Rivals(Glossary(Setting) & Passage))
 
 Changing = Int
 Contenders = Rivals
@@ -18,7 +18,7 @@ Flags = List(Bool)
 
 Flags -> Berthing
   Berthing = 0 when First(Flags) = Nothing
-  Berthing = 1 when First(Flags) = Bool & Bool = True
+  Berthing = 1 when First(Flags) = Bool & Bool
   Berthing = Onward(Place = Berthing(Flags = Skipped(Flags & 1)))
     when First(Flags) = Bool & Bool = False
 
@@ -28,8 +28,7 @@ Glossary & Kind & Kinds -> IsNamesake
        Kinds
        & Test = (Kind -> Bool
            = (Kind != Sibling
-                & Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1))
-                    = True)
+                & Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1)))
          )
      )
    ) != 0)
@@ -49,7 +48,7 @@ Glossary & Kinds & Passage -> Crowded
   )
 
 Glossary & Kinds -> Kinship
-  Kinship = Berthing(Flags = List(Kinds & (Kind -> Bool = IsNamesake(Glossary & Kind & Kinds) = True)))
+  Kinship = Berthing(Flags = List(Kinds & (Kind -> Bool = IsNamesake(Glossary & Kind & Kinds))))
 
 Hook = Text
 Hooking = Int
@@ -57,13 +56,12 @@ Hooks = List(Text)
 
 IsLaw & Kinds -> Marks
   Marks = List(Kinds & (Kind -> Bool = Length(Letters(Kind)) = Widest)) when IsLaw = False
-  Marks = List(Kinds & (Kind -> Bool = True)) when IsLaw = True
+  Marks = List(Kinds & (Kind -> Bool = True)) when IsLaw
   Widest = Folded(Kinds & Widest = 0 & (Kind & Widest -> Widest = Maximum(Widest & Length(Letters(Kind)))))
 
 IsLaw & Passage -> Cradle
   Cradle = 0 when IsLaw = False
-  Cradle = Berthing(Flags = List(Captions(Passage) & (Text -> Bool = Text = "List")))
-    when IsLaw = True
+  Cradle = Berthing(Flags = List(Captions(Passage) & (Text -> Bool = Text = "List"))) when IsLaw
 
 IsNamesake = Bool
 
@@ -71,7 +69,7 @@ Kinds & Passage & Setting -> Contenders
   Contenders = Crowded(Glossary(Setting) & Kinds & Passage)
     when Length(Kinds) > 1 & IsLaw(Setting) = False & Heralding(Glossary(Setting) & Passage) = 0
   Contenders = List()
-    when Length(Kinds) <= 1 | IsLaw(Setting) = True | Heralding(Glossary(Setting) & Passage) != 0
+    when Length(Kinds) <= 1 | IsLaw(Setting) | Heralding(Glossary(Setting) & Passage) != 0
 
 Kinds & Passage & Setting -> Leadoff
   Leadoff = Berthing(Flags = Marks) when Preferred = 0 | At(Marks & Preferred) != True
@@ -119,9 +117,7 @@ Passage & Setting -> Hooking
     when Hook(Passage) = ""
 
 Passage & Setting -> Regained
-  Changing = Berthing(
-    Flags = List(Captions(Passage) & (Text -> Bool = Contains(Contained = Text & Endings) = True))
-  )
+  Changing = Berthing(Flags = List(Captions(Passage) & (Text -> Bool = Contains(Contained = Text & Endings))))
   Endings = List(
     Chain(Glossary(Setting) & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
     & (Kind -> Text = Head(Kind))
@@ -132,7 +128,7 @@ Passage & Setting -> Regained
 
 Passage -> Hook
   Hook = "" when First(Hooks) = Nothing
-  Hook = "" when First(Hooks) = Text & (Length(Hooks) < 2 | Contains(Bonding(Passage) & "[") = True)
+  Hook = "" when First(Hooks) = Text & (Length(Hooks) < 2 | Contains(Bonding(Passage) & "["))
   Hook = Text
     when First(Hooks) = Text & Length(Hooks) >= 2 & Contains(Bonding(Passage) & "[") = False
   Hooks = Split(Separator = "." & Text = Bonding(Passage))

@@ -49,7 +49,7 @@ Bid & Title -> Sharing
 Bid -> IsFielded
   IsFielded
     = (Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2
-         & (IsFull(Bid) = True | IsServed(Bid) = False))
+         & (IsFull(Bid) | IsServed(Bid) = False))
 
 Bid -> IsFull
   IsFull
@@ -85,7 +85,7 @@ Bid -> Mending
 Bid -> Shares
   Shares = Components(Arrow) when IsFielded(Bid) = False & First(Sole(Bid)) = Arrow
   Shares = List(Text)() when IsFielded(Bid) = False & First(Sole(Bid)) = Nothing
-  Shares = Slots(Registry(Bid) & Title = Goal(Bid)) when IsFielded(Bid) = True
+  Shares = Slots(Registry(Bid) & Title = Goal(Bid)) when IsFielded(Bid)
 
 Bid -> Sole
   Plenty = Filtered(
@@ -116,10 +116,9 @@ Bid -> Sole
         ) = 0
 
 Bid -> Unfurnished
-  Unfurnished = Claims(Mending(Bid)) when IsBuilding(Bid) = True & IsRebuilt(Bid) = True
+  Unfurnished = Claims(Mending(Bid)) when IsBuilding(Bid) & IsRebuilt(Bid)
   Unfurnished = List(Text)() when IsBuilding(Bid) = False
-  Unfurnished = Unfurnished(Bid & Slots = Shares(Bid))
-    when IsBuilding(Bid) = True & IsRebuilt(Bid) = False
+  Unfurnished = Unfurnished(Bid & Slots = Shares(Bid)) when IsBuilding(Bid) & IsRebuilt(Bid) = False
 
 IsFielded = Bool
 IsFull = Bool
@@ -131,21 +130,21 @@ Mending = Claims & Mended
 Mending & Mold & Sharing & Title -> Amended
   Amended = Mending when Title = "<unknown>"
   Amended = Mending(
-    Claims = (Claims(Mending)
-       then "which part of the `{Mold}` this `{Title}` is is not said: `{
-              Linked(Mark = "` or `" & Texts = Sharing)
-            }`")
-    & Mended(Mending)
+    Mending
+    & Claims = (Claims(Mending)
+         then "which part of the `{Mold}` this `{Title}` is is not said: `{
+                Linked(Mark = "` or `" & Texts = Sharing)
+              }`")
   )
     when Title != "<unknown>" & First(Sharing) = Text & Length(Sharing) > 1
-  Amended = Mending(Claims = (Claims(Mending) then "`{Text}` is given twice") & Mended(Mending))
+  Amended = Mending(Mending & Claims = (Claims(Mending) then "`{Text}` is given twice"))
     when Title != "<unknown>"
       & Length(Sharing) <= 1
       & First(Sharing) = Text
-      & Contains(Contained = Text & Mended(Mending)) = True
-  Amended = Mending(Claims = (Claims(Mending) then "a `{Mold}` has no `{Title}`") & Mended(Mending))
+      & Contains(Contained = Text & Mended(Mending))
+  Amended = Mending(Mending & Claims = (Claims(Mending) then "a `{Mold}` has no `{Title}`"))
     when Title != "<unknown>" & First(Sharing) = Nothing
-  Amended = Mending(Claims(Mending) & Mended = (Mended(Mending) then Sharing))
+  Amended = Mending(Mending & Mended = (Mended(Mending) then Sharing))
     when Title != "<unknown>"
       & Length(Sharing) <= 1
       & First(Sharing) = Text

@@ -10,7 +10,7 @@ Glossary & Kind & Wanted -> IsStray
          & Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit)
 
 Glossary & Kinds & Wanted -> IsAll
-  IsAll = (Length(Filtered(Kinds & Test = (Kind -> Bool = IsStray(Glossary & Kind & Wanted) = True))) = 0)
+  IsAll = (Length(Filtered(Kinds & Test = (Kind -> Bool = IsStray(Glossary & Kind & Wanted)))) = 0)
 
 Glossary & Kinds -> IsMixed
   IsMixed
@@ -22,14 +22,13 @@ Glossary & Kinds -> Sequel
   Holding = Filtered(
     Kinds
     & Test = (Kind -> Bool
-        = (IsListed(Glossary & Kind) = True
-             & IsAll(Glossary & Kinds & Wanted = Member(Glossary & Kind)) = True)
+        = IsListed(Glossary & Kind) & IsAll(Glossary & Kinds & Wanted = Member(Glossary & Kind))
       )
   )
   Sequel = Listed(Kind = Foremost(Kinds))
     when IsMixed(Glossary & Kinds) = False & Length(Holding) = 0
   Sequel = Listed(Kind = Possibly(Kind = Asking(Foremost(Kinds = Actual(Kinds)))))
-    when IsMixed(Glossary & Kinds) = True
+    when IsMixed(Glossary & Kinds)
   Sequel = Root(Glossary & Kind = Foremost(Kinds = Holding))
     when IsMixed(Glossary & Kinds) = False & Length(Holding) != 0
 

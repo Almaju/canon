@@ -51,7 +51,7 @@ Precept -> Delimited
         & Title = Title(Notion = Leading(Notions(Notion = Claim(Precept))))
         & Worth(Precept)
       )
-      & Test = (Limit -> Bool = IsHeld(Limit) = True & Text(Sense(Limit)) = ("Ge" | "Le"))
+      & Test = (Limit -> Bool = IsHeld(Limit) & Text(Sense(Limit)) = ("Ge" | "Le"))
     )
     & (Limit -> Milestone
         = Milestone(

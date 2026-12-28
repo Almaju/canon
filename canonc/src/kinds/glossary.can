@@ -50,7 +50,7 @@ Declared & Known & Vocabulary -> Learned
   Learned = Inserted(
     Key = Title(Named(Declared))
     & Vocabulary
-    & Value = Known(Purport = Meant(Declared) & Passes(Known) & Stated = Declared)
+    & Value = Known(Known & Purport = Meant(Declared) & Stated = Declared)
   )
 
 Distant = Map(Title & Bool)
@@ -66,15 +66,15 @@ Glossary & Kind & Strides -> Alighted
 
 Glossary & Kind & Title -> IsRead
   IsRead
-    = (IsJson(Glossary & Kind) = True
-         & (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
-              | IsListed(Glossary & Kind = Simple(Title)) = True))
+    = IsJson(Glossary & Kind)
+        & (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
+             | IsListed(Glossary & Kind = Simple(Title)))
 
 Glossary & Kind -> Beneath
   Beneath = Coinage(Applied & Glossary)
     when Kind = Applied & Inborn(Applied) = Kind & IsPrimitive(Title(Applied)) = False
   Beneath = Inborn(Applied)
-    when Kind = Applied & (Inborn(Applied) != Kind | IsPrimitive(Title(Applied)) = True)
+    when Kind = Applied & (Inborn(Applied) != Kind | IsPrimitive(Title(Applied)))
   Beneath = Kind when Kind != Applied
 
 Glossary & Kind -> Chain
@@ -86,7 +86,7 @@ Glossary & Kind -> Components
     when Form(Kind = Root(Glossary & Kind)) = "parts"
 
 Glossary & Kind -> IsJson
-  IsJson = (Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind)))) = True)
+  IsJson = Contains(Contained = Head("Json") & Head(Chain(Glossary & Kind = Asking(Kind))))
 
 Glossary & Kind -> IsListed
   IsListed
@@ -94,8 +94,7 @@ Glossary & Kind -> IsListed
          & Length(Within(Kind = Root(Glossary & Kind))) <= 1)
 
 Glossary & Kind -> Member
-  Member = Foremost(Kinds = Within(Kind = Root(Glossary & Kind)))
-    when IsListed(Glossary & Kind) = True
+  Member = Foremost(Kinds = Within(Kind = Root(Glossary & Kind))) when IsListed(Glossary & Kind)
   Member = Untold when IsListed(Glossary & Kind) = False
 
 Glossary & Kind -> Root
@@ -141,11 +140,7 @@ Known & Passage & Vocabulary -> Recorded
   Recorded = Inserted(
     Key = Title(Answering(Passage))
     & Vocabulary
-    & Value = Known(
-        Purport(Known)
-        & Passes = (Passes(Known) then Pass(Operation = Nothing & Passage))
-        & Stated(Known)
-      )
+    & Value = Known(Known & Passes = (Passes(Known) then Pass(Operation = Nothing & Passage)))
   )
 
 Learned = Map(Title & Known)
@@ -157,7 +152,7 @@ Passage -> Answered
   Answered = Foremost(Kinds = Kind(Nodes = Answers(Passage)))
 
 Passage -> Answering
-  Answering = "" when IsEntry(Passage) = True
+  Answering = "" when IsEntry(Passage)
   Answering = Head(Kind = Answered(Passage))
     when IsEntry(Passage) = False & Head(Kind = Answered(Passage)) != "Future"
   Answering = Head(Kind = Asking(Foremost(Kinds = Within(Kind = Answered(Passage)))))

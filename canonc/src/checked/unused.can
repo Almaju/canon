@@ -39,7 +39,7 @@ Expanse & Headers -> Unused
                Expanse = Inserted(Key = Holder & Map = Expanse & Value = True)
                & Headers = Skipped(Headers & 1)
              )
-    when First(Headers) = Header & IsIdle = True
+    when First(Headers) = Header & IsIdle
   Unused = List(Fault)() when First(Headers) = Nothing
   Unused = Unused(Expanse & Headers = Skipped(Headers & 1))
     when First(Headers) = Header & IsIdle = False
@@ -208,18 +208,14 @@ Taproots = Frontier
 
 Texts -> IsMade
   IsMade
-    = (IsMade(Texts = Skipped(Texts & 1)) = True
-         | (Text != ""
-              & First(Texts) != ""
-              & Contains(
-                  "abcdefghijklmnopqrstuvwxyz"
-                  & Substring(
-                      First(Texts)
-                      & From = Length(First(Texts))
-                      & To = Length(First(Texts))
-                    )
-                ) = True
-              & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)) = True))
+    = IsMade(Texts = Skipped(Texts & 1))
+        | (Text != ""
+             & First(Texts) != ""
+             & Contains(
+                 "abcdefghijklmnopqrstuvwxyz"
+                 & Substring(First(Texts) & From = Length(First(Texts)) & To = Length(First(Texts)))
+               ) = True
+             & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)))
     when At(Texts & 2) = Text
   IsMade = False when At(Texts & 2) = Nothing
 

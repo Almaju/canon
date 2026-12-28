@@ -1,5 +1,5 @@
 Bool -> TestResult
   TestResult = "" when Bool = False
-  TestResult = Nothing when Bool = True
+  TestResult = Nothing when Bool
 
 TestResult = Nothing | Text

@@ -16,7 +16,7 @@ Declared & Glossary & Kind & Title -> Instances
   )
   Imparted = Imparted(Bindings(Fitted) & Parameters(Declared)) when Fit = Fitted
   Instances = Imparted when Fit = Fitted & Contains(Contained = Kind(Nil) & Imparted) = False
-  Instances = List() when Fit = Fitted & Contains(Contained = Kind(Nil) & Imparted) = True
+  Instances = List() when Fit = Fitted & Contains(Contained = Kind(Nil) & Imparted)
   Instances = List() when Fit = Unfit
 
 Glossary & Kind & Title -> Nominated

@@ -66,4 +66,4 @@ Undercut = Figure
 Unsheathed = Yield
 
 Winner & Yield -> Merged
-  Merged = Yield(Figures = (Figures(Yield) then Figures(Yield = Winner)) & Dossier(Yield = Winner))
+  Merged = Yield(Yield = Winner & Figures = (Figures(Yield) then Figures(Yield = Winner)))

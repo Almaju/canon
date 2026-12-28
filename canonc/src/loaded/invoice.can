@@ -77,7 +77,7 @@ Quittance & Requisition -> Invoice
     Quittance = Quittance(Legacy = Substring(Quittance & From = 2 & To = Length(Quittance)) & Requisition)
     & Requisition
   )
-    when StartsWith(Quittance & "+") = True
+    when StartsWith(Quittance & "+")
   Invoice = Quittance when StartsWith(Quittance & "+") = False
 
 Requisition = Text

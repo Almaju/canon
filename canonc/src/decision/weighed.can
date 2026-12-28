@@ -23,10 +23,9 @@ Glossary & Kind & Object & Operator & State & Subject -> Weighed | Fault
       & Mismatch(Glossary & Label = "a comparison" & Left = Subject & Right = Object & Scope(State))
           = Nothing
   Weighed = Casing(Kind & Node = Subject)
-    when IsGone(Glossary & Kind & Node = Subject & State) = False
-      & IsWaiting(Glossary & Kind & State) = True
-  Weighed = Settled(IsTrue = (Operator = "!=" & (IsFree(State) = True | Kind = Nil)))
-    when IsGone(Glossary & Kind & Node = Subject & State) = True
+    when IsGone(Glossary & Kind & Node = Subject & State) = False & IsWaiting(Glossary & Kind & State)
+  Weighed = Settled(IsTrue = (Operator = "!=" & (IsFree(State) | Kind = Nil)))
+    when IsGone(Glossary & Kind & Node = Subject & State)
 
 Glossary & Kind & State -> IsWaiting
   IsWaiting = (IsClimbing(Glossary & Kinds = Opted & State) = False)
@@ -47,7 +46,7 @@ Glossary & Label & Left & Right & Scope -> Mismatch | Nothing
       & IsVague(Kind = Addend) = False
   Nothing
     when Sized(Glossary & Kind = Augend) != Sized(Glossary & Kind = Addend)
-      & (IsVague(Kind = Augend) = True | IsVague(Kind = Addend) = True)
+      & (IsVague(Kind = Augend) | IsVague(Kind = Addend))
   Nothing when Sized(Glossary & Kind = Augend) = Sized(Glossary & Kind = Addend)
 
 Head & Object & Operator & State & Subject -> Bearing
@@ -77,7 +76,7 @@ Kept & Like & Node & Remaining & Stance -> Bounding
   Bounding = Yes when Length(Kept) != 0 & Kept = Ranges(Remaining)
 
 Kind -> IsVague
-  IsVague = (Kind = Untold | IsAny(Title = Title(Head(Kind))) = True)
+  IsVague = (Kind = Untold | IsAny(Title = Title(Head(Kind))))
 
 Label = Text
 Mismatch = Fault
@@ -86,7 +85,7 @@ Node & State & Text -> Recited
   Recited = No when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) != 0
   Recited = Reciting(Node) when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) = 0
   Recited = Settled(IsTrue = (Length(Echoed(Text & Wordings = Sole)) != 0)) when Length(Sole) != 0
-  Sole = Filtered(Spelt & Test = (Wording -> Bool = IsOne(Wording) = True))
+  Sole = Filtered(Spelt & Test = (Wording -> Bool = IsOne(Wording)))
   Spelt = Filtered(Wordings(State) & Test = (Wording -> Bool = Node(Wording) = Node))
 
 Object & Operator & State & Subject -> Phrased
@@ -94,7 +93,7 @@ Object & Operator & State & Subject -> Phrased
     IsContrary = (Operator = "!=")
     & Verdict = Recited(Node = Subject & State & Text = Raw(Pieces = Quoted))
   )
-    when Object = Quoted & IsRaw(Pieces = Quoted) = True & Operator = ("!=" | "=")
+    when Object = Quoted & IsRaw(Pieces = Quoted) & Operator = ("!=" | "=")
   Phrased = Related(Object & Operator & State & Subject)
     when Object = Quoted & (IsRaw(Pieces = Quoted) = False | Operator != ("!=" | "="))
   Phrased = Related(Object & Operator & State & Subject) when Object != Quoted
@@ -141,7 +140,7 @@ Text & Wording -> IsSaid
   Raw = Text
 
 Text & Wordings -> Echoed
-  Echoed = Filtered(Wordings & Test = (Wording -> Bool = IsSaid(Text & Wording) = True))
+  Echoed = Filtered(Wordings & Test = (Wording -> Bool = IsSaid(Text & Wording)))
 
 Weighed = Verdict
 Weight = Text

@@ -1,18 +1,21 @@
 Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & Volumes from loaded
 Cored & Packed & Rendition & Statements & Trace & Traces & Transcript & Uttering & Utterings from core
-Example & Fault & Flat & Import & Item & Named & Node & Shown & Source & Token & Unread from written
+Example & Fault & Flat & Import & Item & Items & Laid & Listing & Named & Node & Parsed & Shown & Source & Token & Unread from written
+Glossary & Title from kinds
 Nth & Sheet & Sheets from canonc
 Rephrased from addresses
-Title from kinds
 
 Berth & Depot & Panorama & Sheets -> Page
-  Glimpse = Glimpse(Depot & Panorama & Volume)
+  Glimpse = Glimpse(Lookout & Panorama & Volume)
+  Lookout = Lookout(Depot & Panorama & Volume)
+  Page = "{Page(Rendition(Glimpse) & Source(Volume) & Utterings(Glimpse))}{Sleeved(Text = Tidings)}"
+    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
   Page = "{Sleeved(Text = "!{Homeless(Depot & Volume)}")}{Sleeved(Text = "")}"
     when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
   Page = "{Sleeved(Text = "!{Stutter(Berth & Sheets)}\n")}{Sleeved(Text = "")}"
     when Value(Key = Berth & Stock(Depot)) = Nothing
-  Page = Page(Rendition(Glimpse) & Source(Volume) & Utterings(Glimpse))
-    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
+  Tidings = "" when Origin(Lodging(Volume)) != ("" | "canon")
+  Tidings = Tidings(Glossary = Lookout & Volume) when Origin(Lodging(Volume)) = ("" | "canon")
 
 Berth & Sheets -> Stutter
   Stutter = ""
@@ -44,6 +47,8 @@ Clipped & Lexis & Traces -> Errata
       )
   )
 
+Curtailed = Items
+
 Depot & Import & Volume -> Homeless
   Homeless = Folded(
     Names(Import)
@@ -71,6 +76,15 @@ Depot & Volume -> Homeless
 
 Errata = Text
 Exhibits = Text
+
+Glossary & Volume -> Tidings
+  Curtailed = List(Items(Parsed) & (Item -> Item = Curt(Glossary & Item)))
+    when Parsed(Source(Volume)) = Parsed
+  Tidings = "" when Parsed(Source(Volume)) = Parsed & Curtailed = Items(Parsed)
+  Tidings = "" when Parsed(Source(Volume)) = Unread
+  Tidings = Laid(Listing(Imports(Volume) & Items = Curtailed))
+    when Parsed(Source(Volume)) = Parsed & Curtailed != Items(Parsed)
+
 Homeless = Text
 
 Item & Statements -> Exhibits
@@ -157,6 +171,8 @@ Survey = Text
 
 Text -> Sleeved
   Sleeved = "{Length(Text)}:{Text}"
+
+Tidings = Text
 
 Utterings -> Exhibits
   Exhibits = Folded(

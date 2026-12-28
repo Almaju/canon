@@ -14,7 +14,7 @@ Basin & Expr & Named & Upstream -> Tapped
     Arrow(
       Body = List(
         Expr(
-          Operand(Expr)
+          Expr
           & Steps = (Steps(Expr)
                then Step(
                       Match = (Arm(
@@ -63,10 +63,10 @@ Basin & Inputs -> Poured
 
 Carrier & Items & Site -> Weir
   Basin = "{Carrier}Over"
-  Inlet = "Stream<String>" when IsMapped(Named(Site)) = True
+  Inlet = "Stream<String>" when IsMapped(Named(Site))
   Inlet = Intake(Arrow(Site)) when IsMapped(Named(Site)) = False
   Inputs = Plain(Text = Carrier) then Encased(Named = "String" & Word = "Stream")
-    when IsMapped(Named(Site)) = True
+    when IsMapped(Named(Site))
   Inputs = Plain(Text = Carrier) then Taken(Inputs(Arrow(Site)) & 1)
     when IsMapped(Named(Site)) = False
   Outlet = Succeeded(Actuals(Named(Type(Arrow(Site)))))
@@ -135,7 +135,7 @@ Carrier & Items & Site -> Weir
                    & Named = "Flow@Step"
                  )
              )
-    when IsMapped(Named(Site)) = True
+    when IsMapped(Named(Site))
 
 Drawn = Expr
 Inlet = Text

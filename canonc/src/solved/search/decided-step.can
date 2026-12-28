@@ -68,7 +68,7 @@ Bay & GoodTerms & RowMask -> IsUncovered
   IsUncovered = False when Bay > Length(Text = RowMask)
   IsUncovered = IsUncovered(Bay = Bay + 1 & GoodTerms & RowMask)
     when Bay <= Length(Text = RowMask)
-      & (SignCode(Bay & Text = RowMask) != 49 | IsServed(Bay & GoodTerms) = True)
+      & (SignCode(Bay & Text = RowMask) != 49 | IsServed(Bay & GoodTerms))
   IsUncovered = True
     when Bay <= Length(Text = RowMask)
       & SignCode(Bay & Text = RowMask) = 49
@@ -95,8 +95,8 @@ ChildSeeds & SearchState & SearchTask & ShelfMark -> NewEntrance
   )
   NewEntrance = Entrance(
     SearchState = SearchState(
-      ArmShelf = Inserted(Key = ShelfMark & Map = ArmShelf(SearchState) & Value = NewArms)
-      & MemoShelf(SearchState)
+      SearchState
+      & ArmShelf = Inserted(Key = ShelfMark & Map = ArmShelf(SearchState) & Value = NewArms)
       & SearchScopes = (SearchScopes(SearchState)
            then List(
                   ChildSeeds
@@ -137,9 +137,9 @@ DepthLeft & RowMask & ScopeSpot & SearchScope & SearchState & SearchTask -> Scop
   IsHopeless
     = (DepthLeft = 0
          | (Length(NextProbes(SearchScope)) = 0
-              & IsUncovered(Bay = 1 & GoodTerms(SearchScope) & RowMask) = True))
+              & IsUncovered(Bay = 1 & GoodTerms(SearchScope) & RowMask)))
   ScopedStep = RecalledStep(DepthLeft & SearchState & RowMask & ScopeSpot & SearchScope & SearchTask)
-    when IsLit(RowMask) = True & Length(FittingTerms) = 0 & IsHopeless = False
+    when IsLit(RowMask) & Length(FittingTerms) = 0 & IsHopeless = False
   ScopedStep = SearchStep(
     SearchState
     & Ratings = List(
@@ -153,14 +153,14 @@ DepthLeft & RowMask & ScopeSpot & SearchScope & SearchState & SearchTask -> Scop
           )
       )
   )
-    when IsLit(RowMask) = True & Length(FittingTerms) != 0
+    when IsLit(RowMask) & Length(FittingTerms) != 0
   ScopedStep = SearchStep(
     SearchState
     & Ratings = List(Rating(Cost = 0 & PlanSize = 0 & SearchPlan(Genre = "never")))
   )
     when IsLit(RowMask) = False
   ScopedStep = SearchStep(SearchState & Ratings = List())
-    when IsLit(RowMask) = True & Length(FittingTerms) = 0 & IsHopeless = True
+    when IsLit(RowMask) & Length(FittingTerms) = 0 & IsHopeless
 
 DepthLeft & RowMask & ScopeSpot & SearchState & SearchTask -> DecidedStep
   DecidedStep = ScopedStep(DepthLeft & SearchState & RowMask & ScopeSpot & SearchScope & SearchTask)
@@ -174,7 +174,7 @@ DepthLeft & RowMask & ScopeSpot & SearchState -> LeastSize
     when DepthLeft > 0
       & Value(Key = MemoKey(DepthLeft & RowMask & ScopeSpot) & Map = MemoShelf(SearchState))
           != Nothing
-      & IsFailed(MemoKey(DepthLeft & RowMask & ScopeSpot) & MemoShelf(SearchState)) = True
+      & IsFailed(MemoKey(DepthLeft & RowMask & ScopeSpot) & MemoShelf(SearchState))
   LeastSize = LeastSize(DepthLeft = DepthLeft - 1 & SearchState & RowMask & ScopeSpot)
     when DepthLeft > 0
       & (Value(Key = MemoKey(DepthLeft & RowMask & ScopeSpot) & Map = MemoShelf(SearchState))
@@ -198,13 +198,12 @@ Entrance & LeastSize & ProbeRound & ProbeSpot & Ratings & Sounding & TriedMasks 
           ScopeArms(Entrance)
           & (ScopeArm -> ScopeArm
               = ScopeArm(
-                  RowMask = OriginMask(
-                    RowMask(ProbeRound)
-                    & ScopeSpot(ScopeArm)
-                    & SearchScopes(SearchState(Entrance))
-                  )
-                  & ScopeSpot(ScopeArm)
-                  & Title(ScopeArm)
+                  ScopeArm
+                  & RowMask = OriginMask(
+                      RowMask(ProbeRound)
+                      & ScopeSpot(ScopeArm)
+                      & SearchScopes(SearchState(Entrance))
+                    )
                 )
             )
         )
@@ -262,7 +261,7 @@ LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TestProbe & TriedMa
     & Ratings
     & TriedMasks
   )
-    when IsIdle(PartMasks & RowMask(ProbeRound) & TriedMasks) = True
+    when IsIdle(PartMasks & RowMask(ProbeRound) & TriedMasks)
 
 LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TriedMasks -> EnteredStep
   EnteredStep = CrossedStep(
@@ -282,7 +281,7 @@ LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TriedMasks -> Enter
     & TriedMasks
   )
     when At(NextProbes(SearchScope(ProbeRound)) & NextSpot) = NextProbe
-      & IsWithin(InnerMask = RowMask(ProbeRound) & OuterMask = RowMask(NextProbe)) = True
+      & IsWithin(InnerMask = RowMask(ProbeRound) & OuterMask = RowMask(NextProbe))
   EnteredStep = SearchStep(SearchState & Ratings)
     when At(NextProbes(SearchScope(ProbeRound)) & NextSpot) = Nothing
   EnteredStep = WalkedStep(
@@ -305,7 +304,7 @@ LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TriedMasks -> Walke
                   + Length(NextProbes(SearchScope(ProbeRound))))
   WalkedStep = EnteredStep(LeastSize & ProbeRound & ProbeSpot & SearchState & Ratings & TriedMasks)
     when IsEnough = False & At(TestProbes(SearchScope(ProbeRound)) & ProbeSpot) = Nothing
-  WalkedStep = SearchStep(SearchState & Ratings) when IsEnough = True
+  WalkedStep = SearchStep(SearchState & Ratings) when IsEnough
   WalkedStep = TestedStep(LeastSize & ProbeRound & ProbeSpot & SearchState & Ratings & TestProbe & TriedMasks)
     when IsEnough = False & At(TestProbes(SearchScope(ProbeRound)) & ProbeSpot) = TestProbe
 
@@ -317,16 +316,15 @@ MemoKey & MemoShelf -> IsFailed
 
 MemoKey & SearchStep -> NotedStep
   NotedStep = SearchStep(
-    SearchState = SearchState(
-      ArmShelf(SearchState(SearchStep))
-      & MemoShelf = Inserted(
-          Key = MemoKey
-          & Map = MemoShelf(SearchState(SearchStep))
-          & Value = Ratings(SearchStep)
-        )
-      & SearchScopes(SearchState(SearchStep))
-    )
-    & Ratings(SearchStep)
+    SearchStep
+    & SearchState = SearchState(
+        SearchState(SearchStep)
+        & MemoShelf = Inserted(
+            Key = MemoKey
+            & Map = MemoShelf(SearchState(SearchStep))
+            & Value = Ratings(SearchStep)
+          )
+      )
   )
 
 NewArms = ScopeArms
@@ -358,7 +356,7 @@ PartMasks = RowMasks
 
 PartMasks & RowMask & TriedMasks -> IsIdle
   IsIdle
-    = (Contains(Contained = RowMask & List = PartMasks) = True
+    = (Contains(Contained = RowMask & List = PartMasks)
          | Length(
              Filtered(TriedMasks & Test = (TriedMask -> Bool = RowMasks(TriedMask) = PartMasks))
            ) != 0)

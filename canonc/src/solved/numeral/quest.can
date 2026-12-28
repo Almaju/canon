@@ -42,8 +42,7 @@ Figure & Known -> Narrowed
 Figure & Quest -> IsRoll
   IsRoll
     = (Form(Figure) = Rear
-         | (Form(Figure) = Incoming
-              & IsListed(Ordinal = Stake(Figure) & Slots(Longing(Quest))) = True))
+         | (Form(Figure) = Incoming & IsListed(Ordinal = Stake(Figure) & Slots(Longing(Quest)))))
 
 Figures & Known & Quest -> Constants
   Constants = Folded(
@@ -56,10 +55,7 @@ Figures & Known & Quest -> Constants
 
 Figures & Quest -> IsPlain
   IsPlain = (Length(
-     Filtered(
-       Figures
-       & Test = (Figure -> Bool = Form(Figure) = Powering | IsRoll(Figure & Quest) = True)
-     )
+     Filtered(Figures & Test = (Figure -> Bool = Form(Figure) = Powering | IsRoll(Figure & Quest)))
    ) = 0)
 
 Figures -> Initial

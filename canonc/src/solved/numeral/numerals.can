@@ -107,8 +107,7 @@ Carrier & Duty & Expr -> Portrayed
 
 Carrier & Duty -> Bearing
   Bearing = Carrier when IsNegative(Duty) = False
-  Bearing = Substring(Titled(Duty) & From = 1 & To = Length(Titled(Duty)) - 7)
-    when IsNegative(Duty) = True
+  Bearing = Substring(Titled(Duty) & From = 1 & To = Length(Titled(Duty)) - 7) when IsNegative(Duty)
 
 Comer = Commission
 

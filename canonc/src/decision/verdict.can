@@ -40,12 +40,12 @@ Inward = Verdict
 IsContrary = Bool
 
 IsContrary & Verdict -> Leaned
-  Leaned = Flipped(Verdict) when IsContrary = True
+  Leaned = Flipped(Verdict) when IsContrary
   Leaned = Verdict when IsContrary = False
 
 IsTrue -> Settled
   Settled = No when IsTrue = False
-  Settled = Yes when IsTrue = True
+  Settled = Yes when IsTrue
 
 Leaned = Verdict
 

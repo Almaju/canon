@@ -23,8 +23,8 @@ Belongings = List(Stake)
 
 Bit & IsEven & Law & Title -> Mended
   Mended = Law(
-    Acts = False
-    & Condition(Law = Eased(IsEven & Law))
+    Law = Eased(IsEven & Law)
+    & Acts = False
     & Fact = Word(Title)
     & Meaning = Called(Given = Purport(Law) & Word = Bit)
   )
@@ -47,7 +47,7 @@ Entireties = List(Stake)
 
 Entireties & IsEven & Partials & Title & View -> Overhaul | Fault
   Fault = Fault(Message = "`{Title}` changes twice here" & Node = Word(Title))
-    when Length(Entireties) != 0 & (Length(Partials) != 0 | (IsEven = True & Length(Entireties) != 1))
+    when Length(Entireties) != 0 & (Length(Partials) != 0 | (IsEven & Length(Entireties) != 1))
   Overhaul
     = Repairs(IsEven & Past = List() & Stakes = Partials & Title)
         then Law(
@@ -68,11 +68,11 @@ IsEven = Bool
 
 IsEven & Law -> Eased
   Eased = Law when IsEven = False
-  Eased = Law(Law & Condition = Nothing) when IsEven = True
+  Eased = Law(Law & Condition = Nothing) when IsEven
 
 IsEven & Past & Stakes & Title -> Repairs | Fault
   Fault = Fault(Message = "the `{Bit(Stake)}` of `{Title}` changes twice here" & Node = Word(Title))
-    when First(Stakes) = Stake & IsNovelty = False & IsEven = True
+    when First(Stakes) = Stake & IsNovelty = False & IsEven
   IsNovelty = (Length(Likenesses(Bit(Stake) & Stakes = Past)) = 0) when First(Stakes) = Stake
   Repairs
     = Mended(IsEven & Law(Stake) & Title = Title("New0{Bit(Stake)}0{Title}") & Bit(Stake))
@@ -82,20 +82,18 @@ IsEven & Past & Stakes & Title -> Repairs | Fault
                & Title = Title("New0{Bit(Stake)}0{Title}")
              )
         then Repairs(IsEven & Past = (Past then Stake) & Stakes = Skipped(Stakes & 1) & Title)
-    when First(Stakes) = Stake & IsNovelty = True & IsEven = False
+    when First(Stakes) = Stake & IsNovelty & IsEven = False
   Repairs
     = Mended(IsEven & Law(Stake) & Title = Title("New0{Bit(Stake)}0{Title}") & Bit(Stake))
         then Repairs(IsEven & Past = (Past then Stake) & Stakes = Skipped(Stakes & 1) & Title)
-    when First(Stakes) = Stake
-      & (IsNovelty = False | IsEven = True)
-      & (IsNovelty = True | IsEven = False)
+    when First(Stakes) = Stake & (IsNovelty = False | IsEven) & (IsNovelty | IsEven = False)
   Repairs = List() when First(Stakes) = Nothing
 
 IsEven & Stakes & Title & View -> Revamp | Fault
   Revamp
     = Law(
-          Acts = False
-          & Condition(Law = Eased(IsEven & Law(Stake)))
+          Law = Eased(IsEven & Law(Stake))
+          & Acts = False
           & Fact = Word("New0{Title}")
           & Meaning = Remodelled(Node = Purport(Law(Stake)) & Title & View)
         )
@@ -105,8 +103,8 @@ IsEven & Stakes & Title & View -> Revamp | Fault
 
 IsEven & Stakes & Title & View -> Staying
   Staying = Abiding(Laws = Lawful(Stakes) & Node = Word(Title) & Title = Title("New0{Title}"))
-    when IsEven = False & Contains(Titles(View) & Contained = Title) = True
-  Staying = List() when IsEven = True | Contains(Titles(View) & Contained = Title) = False
+    when IsEven = False & Contains(Titles(View) & Contained = Title)
+  Staying = List() when IsEven | Contains(Titles(View) & Contained = Title) = False
 
 IsLabelling = Bool
 IsNovelty = Bool
@@ -153,7 +151,7 @@ Node & Nodes -> Appellations
 
 Node & Title & View -> Remodelled | Fault
   Remodelled = Asked(Nodes = Appellations(Comparison) & Word = Origin(Founds(View) & Title))
-    when Node = Comparison & IsLabelling(Comparison) = True
+    when Node = Comparison & IsLabelling(Comparison)
   Remodelled = Asked(Nodes = Together & Word = Origin(Founds(View) & Title)) when Node = Together
   Remodelled = Node when Node = Change
   Remodelled = Unmade(Node & Title & View) when Node != (Change | Comparison | Together)
@@ -162,7 +160,7 @@ Node & Title & View -> Remodelled | Fault
 Node & Title & View -> Unmade | Fault
   Fault = Fault(Message = "a `{Origin(Founds(View) & Title)}` is made of its parts" & Node)
     when Contains(Titles(View) & Contained = Title) = False
-  Unmade = Node when Contains(Titles(View) & Contained = Title) = True
+  Unmade = Node when Contains(Titles(View) & Contained = Title)
 
 Nodes -> Thinned
   Thinned = Folded(
@@ -211,7 +209,7 @@ Stakes & Title -> Replacements
     & (List(Node) & Stake -> List(Node)
         List = List then Replacement(Stake & Title)
           when Contains(Contained = Replacement(Stake & Title) & List) = False
-        List = List when Contains(Contained = Replacement(Stake & Title) & List) = True
+        List = List when Contains(Contained = Replacement(Stake & Title) & List)
       )
   )
 

@@ -2,7 +2,7 @@ Flagged = Bool
 
 Flagged -> Word
   Word = "no" when Flagged = False
-  Word = "yes" when Flagged = True
+  Word = "yes" when Flagged
 
 Int & Mark -> Flagged
   Flagged = (Mark = "a" & (Int > 3 | Int = 0))

@@ -10,7 +10,7 @@ Actuals & Gathered & Type -> Actual
     when At(Actuals & Gathered) = Named & Stem(Named) = Named(Type)
 
 Actuals & Variant -> Fleshed
-  Fleshed = Type(Exponent(Variant) & Named(Variant) & Types = List(Actual(Actuals & Gathered = 1 & Type)))
+  Fleshed = Type(Variant & Types = List(Actual(Actuals & Gathered = 1 & Type)))
     when First(Types(Variant)) = Type
   Fleshed = Variant when First(Types(Variant)) = Nothing
 

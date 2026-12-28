@@ -130,8 +130,7 @@ Passage -> State
       )
   )
     when IsEntry(Passage) = False
-  State = Entered(Passage & State = State(IsFree = False & IsLoose = False))
-    when IsEntry(Passage) = True
+  State = Entered(Passage & State = State(IsFree = False & IsLoose = False)) when IsEntry(Passage)
 
 Reading = Expr & Kind & Title
 

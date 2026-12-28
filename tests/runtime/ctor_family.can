@@ -1,6 +1,6 @@
 Bool -> Greeting
   Greeting = "bool:no" when Bool = False
-  Greeting = "bool:yes" when Bool = True
+  Greeting = "bool:yes" when Bool
 
 Greeting = Text
 

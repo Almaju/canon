@@ -6,7 +6,7 @@ Bay & Bays & SolvedOps -> IsCalled
   IsCalled = (Length(
      Filtered(
        Bays
-       & Test = (Bay -> Bool = Contains(Contained = Callee & SpotCalls(Bay & SolvedOps)) = True)
+       & Test = (Bay -> Bool = Contains(Contained = Callee & SpotCalls(Bay & SolvedOps)))
      )
    ) != 0)
 
@@ -20,9 +20,7 @@ Bay & SolvedOps -> SpotCalls
 Bays & SolvedOps -> ServedSpots
   MoreSpots = Filtered(
     Bays(Bay = Length(SolvedOps))
-    & Test = (Bay -> Bool
-        = (Contains(Contained = Bay & Bays) = True | IsCalled(Bay & Bays & SolvedOps) = True)
-      )
+    & Test = (Bay -> Bool = Contains(Contained = Bay & Bays) | IsCalled(Bay & Bays & SolvedOps))
   )
   ServedSpots = Bays when Length(Bays = MoreSpots) = Length(Bays)
   ServedSpots = ServedSpots(Bays = MoreSpots & SolvedOps)

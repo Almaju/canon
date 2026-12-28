@@ -510,7 +510,7 @@ fn a_case_is_what_the_folder_of_its_choice_says() {
 /// of the same name, which no type imported from there holds.
 #[test]
 fn a_name_of_the_prelude_is_not_hidden_by_another_folder() {
-    let main = "Row from deep\n\nList(Int) -> Told\n  Told = \"alone\" when Distinct(List) = True\n  Told = \"twice\" when Distinct(List) = False\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Told(1 then 2)} {Length(Row(1 then 3))}\"\n\nTold = Text\n";
+    let main = "Row from deep\n\nList(Int) -> Told\n  Told = \"alone\" when Distinct(List)\n  Told = \"twice\" when Distinct(List) = False\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Told(1 then 2)} {Length(Row(1 then 3))}\"\n\nTold = Text\n";
     let row = "Distinct = List(Int)\n\nList(Int) -> Distinct\n  Distinct = Filtered(List & Test = (Int -> Bool = Int > 1))\n\nList(Int) -> Row\n  Row = Distinct(List)\n\nRow = List(Int)\n";
     let root = package(
         "name_of_the_prelude",

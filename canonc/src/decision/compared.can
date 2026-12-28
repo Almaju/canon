@@ -8,9 +8,9 @@ Equated = List(Verdict)
 Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
   Equated = List() when Operator != ("!=" | "=")
   Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
-    when Operator = ("!=" | "=") & Head(Node = Object) = "False" & IsBool = True
+    when Operator = ("!=" | "=") & Head(Node = Object) = "False" & IsBool
   Equated = List(Verdict(Glossary & Node = Subject & State))
-    when Operator = ("!=" | "=") & Head(Node = Object) = "True" & IsBool = True
+    when Operator = ("!=" | "=") & Head(Node = Object) = "True" & IsBool
   Equated = Matched(Glossary & Kind & Object & State & Subject)
     when Operator = ("!=" | "=") & (IsBool = False | Head(Node = Object) != ("False" | "True"))
   IsBool
@@ -21,8 +21,8 @@ Glossary & Kind & Object & State & Subject -> IsConcealed
   IsConcealed
     = (Kind != Nil
          & IsFree(State) = False
-         & IsGone(Glossary & Kind & Node = Subject & State) = True
-         & Length(Filtered(Choice & Test = (Node -> Bool = IsTyped(Node & State) = True))) = 0)
+         & IsGone(Glossary & Kind & Node = Subject & State)
+         & Length(Filtered(Choice & Test = (Node -> Bool = IsTyped(Node & State)))) = 0)
     when Object = Choice
   IsConcealed = False when Object != Choice
 
@@ -36,12 +36,12 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
     when Object = Change & Operator(Change) = "without"
   Fault = Fault(Message = "a `{Spelled(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
     when Object != (Change | Choice)
-      & IsTyped(Node = Object & State) = True
+      & IsTyped(Node = Object & State)
       & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
-      & IsNever(Glossary & Kind & Object & State) = True
+      & IsNever(Glossary & Kind & Object & State)
   Matched = List()
     when Object != (Change | Choice)
-      & IsTyped(Node = Object & State) = True
+      & IsTyped(Node = Object & State)
       & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
       & IsNever(Glossary & Kind & Object & State) = False
   Matched = List() when Object != (Change | Choice) & IsTyped(Node = Object & State) = False
@@ -49,7 +49,7 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
   Matched = List(Any(Glossary & Nodes = Choice & State & Subject)) when Object = Choice
   Matched = List(Faring)
     when Object != (Change | Choice)
-      & IsTyped(Node = Object & State) = True
+      & IsTyped(Node = Object & State)
       & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Faring
 
 Glossary & Kind & Object & State -> IsNever
@@ -62,7 +62,7 @@ Glossary & Kind & Object & State -> IsNever
 
 Glossary & Kind & State -> Prevailing
   Prevailing = Foremost(Kinds = Opted)
-    when Opted(Glossary & Kind) = Opted & IsClimbing(Glossary & Kinds = Opted & State) = True
+    when Opted(Glossary & Kind) = Opted & IsClimbing(Glossary & Kinds = Opted & State)
   Prevailing = Kind
     when Opted(Glossary & Kind) = Opted & IsClimbing(Glossary & Kinds = Opted & State) = False
   Prevailing = Kind when Opted(Glossary & Kind) = Nothing
@@ -85,13 +85,12 @@ Glossary & Object & Operator & State & Subject -> Compared | Fault
     & State
     & Subject = Object
   )
-    when IsLiteral(Node = Subject) = True & IsLiteral(Node = Object) = False
+    when IsLiteral(Node = Subject) & IsLiteral(Node = Object) = False
   Compared = Sided(Glossary & Object & Operator & State & Subject)
     when IsExcepting(Node = Subject) = False
-      & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object) = True)
+      & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object))
   Fault = Fault(Message = "`{Flat(Node = Subject)}` is not a value here" & Node = Subject)
-    when IsExcepting(Node = Subject) = True
-      & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object) = True)
+    when IsExcepting(Node = Subject) & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object))
 
 Glossary & Object & Operator & State & Subject -> Sided | Fault
   Equated = Equated(

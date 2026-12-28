@@ -32,19 +32,13 @@ Node & Samples & Stock -> Samples
     when Node = Asked
       & (IsProduct(Stock & Title = Text(Word(Asked))) = False | IsFilled(Nodes(Asked)) = False)
   Samples = Samples
-    when Node = Called
-      & IsConcrete(Node = Given(Called)) = True
-      & Flat(Node = Given(Called)) = ("\"\"" | "0")
+    when Node = Called & IsConcrete(Node = Given(Called)) & Flat(Node = Given(Called)) = ("\"\"" | "0")
   Samples = Samples when Node != (Asked | Called)
   Samples = Samples when Node = Called & IsConcrete(Node = Given(Called)) = False
   Samples = Samples(Key = "={Word(Asked)}" & Node & Samples)
-    when Node = Asked
-      & IsProduct(Stock & Title = Text(Word(Asked))) = True
-      & IsFilled(Nodes(Asked)) = True
+    when Node = Asked & IsProduct(Stock & Title = Text(Word(Asked))) & IsFilled(Nodes(Asked))
   Samples = Samples(Key = Text(Word(Called)) & Node = Given(Called) & Samples)
-    when Node = Called
-      & IsConcrete(Node = Given(Called)) = True
-      & Flat(Node = Given(Called)) != ("\"\"" | "0")
+    when Node = Called & IsConcrete(Node = Given(Called)) & Flat(Node = Given(Called)) != ("\"\"" | "0")
 
 Node & Shelf -> Recipe
   Imported = Sorted(
@@ -138,7 +132,7 @@ Shelf & Title & Trail -> Dressed
     )
     & Word = Text(Title)
   )
-    when IsProduct(Stock(Shelf) & Title) = True
+    when IsProduct(Stock(Shelf) & Title)
   Dressed = Called(Given = Settled & Word = Text(Title))
     when IsProduct(Stock(Shelf) & Title) = False & Settled(Shelf & Title) = Settled
   Dressed = Word(Bareness(Shelf & Title))
@@ -154,7 +148,7 @@ Shelf & Title & Trail -> Made
       & Primal(Title) = Nothing
       & Value(Key = "={Title}" & Map = Samples(Shelf)) = Node
   Made = Primal when Contains(Trail & Text(Title)) = False & Primal(Title) = Primal
-  Made = Word(Text(Title)) when Contains(Trail & Text(Title)) = True
+  Made = Word(Text(Title)) when Contains(Trail & Text(Title))
 
 Shelf & Title -> Bareness
   Bareness = Folded(

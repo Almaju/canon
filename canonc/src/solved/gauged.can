@@ -42,7 +42,7 @@ IsEdged = Bool
 
 Precept & Task -> Brink | Rebuff
   Brink = Brink(Expr(Notion = Edge) & Grade & Sense = Title(Notion = Claim))
-    when IsEdged(Precept & Task) = True & Grade(Expr(Notion = Edge)) = Grade
+    when IsEdged(Precept & Task) & Grade(Expr(Notion = Edge)) = Grade
   Claim = Claim(Precept)
   Edge = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
@@ -53,8 +53,8 @@ Precept & Task -> IsEdged
     = (Stripe(Notion = Claim(Precept)) = Invoking
          & Title(Notion = Claim(Precept)) = ("Ge" | "Le")
          & Length(Notions(Notion = Claim(Precept))) = 2
-         & IsUpheld(Notion = Worth(Precept)) = True
-         & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)) = True
+         & IsUpheld(Notion = Worth(Precept))
+         & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task))
          & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
              = Verbatim)
 
@@ -77,4 +77,4 @@ Precepts & Task -> Gauged | Rebuff
   )
     when IsContrary(Brinks) = False
   Rebuff = "{Label(Task)}: the laws contradict each other, no {Title(Task)} exists"
-    when IsContrary(Brinks) = True
+    when IsContrary(Brinks)

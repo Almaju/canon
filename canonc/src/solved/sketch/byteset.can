@@ -6,7 +6,7 @@ Byteset = Swaths
 Confine = Swaths
 
 Limit -> Confine
-  Confine = Spectrum(Limit) when IsHeld(Limit) = True
+  Confine = Spectrum(Limit) when IsHeld(Limit)
   Confine = Unlit(Swaths = Spectrum(Limit)) when IsHeld(Limit) = False
 
 Limit -> Spectrum

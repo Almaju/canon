@@ -10,14 +10,12 @@ Backbook = Map(Text & Text)
 Backbook & Dowries -> Unspelled
   Unspelled = List(
     Dowries
-    & (Dowry -> Dowry
-        = Dowry(Items = Respelled(Items(Dowry) & Spellbook = Backbook) & Title(Dowry))
-      )
+    & (Dowry -> Dowry = Dowry(Dowry & Items = Respelled(Items(Dowry) & Spellbook = Backbook)))
   )
 
 Berths & Cargo & Depot & Legacy & Spellings -> Succession
   Succession = ""
-    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = "settled" | IsAwaited(Berths & Cargo) = True
+    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = "settled" | IsAwaited(Berths & Cargo)
   Succession = "{Sleeved(Text = "updated")}{Sleeved(Text = Joint(Mark = "\n" & Texts = Notional(Depot)))}{
     Sleeved(Text = Entail(Endowing(Dowries = List(Refresh) & Rolodex(Volumes = Loaded(Cargo)))))
   }{Sleeved(Text = "")}"
@@ -35,7 +33,7 @@ Berths & Cargo -> IsAwaited
   IsAwaited = (Length(
      Filtered(
        Loaded(Cargo)
-       & Test = (Volume -> Bool = Contains(Contained = Berth(Volume) & Berths) = True)
+       & Test = (Volume -> Bool = Contains(Contained = Berth(Volume) & Berths))
      )
    ) != 0)
 
@@ -104,7 +102,7 @@ Codecs & Depot -> Needful
   Needful = Notional(Depot)
     when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster) = False
   Needful = Notional(Depot) then "canon:required.can"
-    when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster) = True
+    when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster)
   Roster = List(
     Summoned(
       Program = Folded(Codecs & Items = List(Item)() & (Dowry & Items -> Items = Items then Items(Dowry)))
@@ -154,10 +152,7 @@ Depot -> Notional
         then List(Folk(Depot & Title = "Encoded") & (Volume -> Berth = Berth(Volume)))
 
 Dowries & Rolodex -> Endowing
-  Endowing = List(
-    Dowries
-    & (Dowry -> Dowry = Dowry(Items(Dowry) & Title = Text(Postbox(Rolodex & Title(Dowry)))))
-  )
+  Endowing = List(Dowries & (Dowry -> Dowry = Dowry(Dowry & Title = Text(Postbox(Rolodex & Title(Dowry))))))
 
 Dressing = Berths
 Endowed = Volumes
@@ -206,16 +201,7 @@ Penname = Text
 Postbox = Text
 
 Program & Volume -> Retrofitted
-  Retrofitted = Volume(
-    Entries(Volume)
-    & Imports(Volume)
-    & Items(Volume)
-    & Lodging(Volume)
-    & Place(Volume)
-    & Program
-    & Routes(Volume)
-    & Source(Volume)
-  )
+  Retrofitted = Volume(Volume & Program)
 
 Reserved = Map(Text & Bool)
 
@@ -225,11 +211,11 @@ Reserved & Spelling -> Penname
       & Contains(Text(Spelling) & ".") = False
   Penname = Text(Spelling)
     when Value(Key = Text(Title(Spelling)) & Map = Reserved) = Nothing
-      | (StartsWith(Text(Spelling) & "canon.") = False & Contains(Text(Spelling) & ".") = True)
+      | (StartsWith(Text(Spelling) & "canon.") = False & Contains(Text(Spelling) & "."))
   Penname = Text(Title(Spelling))
     when Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
-      & StartsWith(Text(Spelling) & "canon.") = True
-      & Contains(Text(Spelling) & ".") = True
+      & StartsWith(Text(Spelling) & "canon.")
+      & Contains(Text(Spelling) & ".")
 
 Reserved & Spellings -> Backbook
   Backbook = Folded(
@@ -243,7 +229,7 @@ Reserved & Spellings -> Backbook
           when Contains(Text(Spelling) & ".") = False
             & Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
         Backbook = Inserted(Key = Text(Spelling) & Map = Backbook & Value = Text(Title(Spelling)))
-          when Contains(Text(Spelling) & ".") = True
+          when Contains(Text(Spelling) & ".")
       )
   )
 

@@ -9,7 +9,7 @@ Nothing -> Answer
 Nothing -> Flags
   Flags = 0 when At((False then True) & 2) = Bool & Bool = False
   Flags = 0 when At((False then True) & 2) = Nothing
-  Flags = 100 when At((False then True) & 2) = Bool & Bool = True
+  Flags = 100 when At((False then True) & 2) = Bool & Bool
 
 Nothing -> Halves
   Halves = 0 when At((1.5 then 2.5) & 2) = Float & Float != 2.5

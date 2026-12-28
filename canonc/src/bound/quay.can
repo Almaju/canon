@@ -24,7 +24,7 @@ Address & Arrow & Lore & Nth & Registry & Shape -> Quay
 Address -> Dock
   Dock = "Dock@{Address}" when StartsWith(Address & "[export]") = False
   Dock = "Dock@{Substring(Address & From = 9 & To = Length(Address))}"
-    when StartsWith(Address & "[export]") = True
+    when StartsWith(Address & "[export]")
 
 Arguments & Expr & Quay -> Returning
   Returning = Struck(
@@ -45,7 +45,7 @@ Arguments & IsLate & Outbound & Quay -> Handoff
     & Handoff = Returning(Arguments = List(Expr)() & Expr = Unsaid() & Quay)
     & (Expr & Handoff -> Handoff = Returning(Arguments = Skipped(Aboard & 1) & Expr & Quay))
   )
-    when IsLate = True
+    when IsLate
   Handoff = Folded(
     Taken(Arguments & 1)
     & Handoff = Unsaid()
@@ -66,7 +66,7 @@ Docking = Item
 
 Expr & Farewell & Named -> Ashore
   Ashore = Expr(
-    Operand(Expr)
+    Expr
     & Steps = (Steps(Expr)
          then Step(
                 Match = List(
@@ -165,7 +165,7 @@ Quay -> Customs
       & Manifest = "60017f00"
     )
   )
-    when IsLate(Quay) = True & Beam(Gangway = Outbound(Quay)) > 16
+    when IsLate(Quay) & Beam(Gangway = Outbound(Quay)) > 16
   Customs = List(
     Import(
       Address = "[export]{Substring(Dock(Quay) & From = 18 & To = Hash)}[task-return]{Cape}"
@@ -173,7 +173,7 @@ Quay -> Customs
       & Manifest = "60{Tallied(Lanes = Outbound)}00"
     )
   )
-    when IsLate(Quay) = True & Beam(Gangway = Outbound(Quay)) <= 16
+    when IsLate(Quay) & Beam(Gangway = Outbound(Quay)) <= 16
   Customs = List(Import)() when IsLate(Quay) = False
   Hash = Mark(Cursor = 1 & Raw = Dock(Quay) & Sign = 35)
 
@@ -212,7 +212,7 @@ Quay -> Docking
     & Inputs = Inputs(Quay)
     & Named = Dock(Quay)
   )
-    when IsCrowded(Quay) = True
+    when IsCrowded(Quay)
   Jetty = Jetty(Quay)
 
 Quay -> Farewell
@@ -220,7 +220,7 @@ Quay -> Farewell
   Farewell = Boarding(Quay) then Cast(Expr = Unsaid() & Named = Dock(Quay))
     when Length(Tracts(Quay)) = 0 & IsLate(Quay) = False
   Farewell = Boarding(Quay) then Returning(Arguments = List(Expr)() & Expr = Unsaid() & Quay)
-    when Length(Tracts(Quay)) = 0 & IsLate(Quay) = True
+    when Length(Tracts(Quay)) = 0 & IsLate(Quay)
   Farewell = List(Cast(Expr = Castoff & Named = Dock(Quay)))
     when Length(Tracts(Quay)) != 0 & Sternway(Quay) != "Handle"
   Farewell = List(Struck(Expr = Castoff & Named = Dock(Quay) & Nibbles = "a7"))
@@ -239,14 +239,14 @@ Quay -> IsLate
   IsLate = StartsWith(Dock(Quay) & "Dock@[")
 
 Quay -> Jetty
-  Jetty = "7f" when IsCrowded(Quay) = True
+  Jetty = "7f" when IsCrowded(Quay)
   Jetty = Gangway(Tracts = Load(Plots(Laid(Quay)))) when IsCrowded(Quay) = False
 
 Quay -> Outbound
   Outbound = Gangway(Tracts(Quay))
 
 Quay -> Outcome
-  Outcome = "Bool" when IsLate(Quay) = True | Beam(Gangway = Outbound(Quay)) > 1
+  Outcome = "Bool" when IsLate(Quay) | Beam(Gangway = Outbound(Quay)) > 1
   Outcome = "Unit" when IsLate(Quay) = False & Beam(Gangway = Outbound(Quay)) <= 0
   Outcome = Vessel(Lane = Outbound(Quay))
     when IsLate(Quay) = False & Beam(Gangway = Outbound(Quay)) = 1
@@ -272,7 +272,7 @@ Quay -> Slips
 
 Quay -> Sternway
   Sternway = "Handle" when IsLate(Quay) = False & Beam(Gangway = Outbound(Quay)) > 1
-  Sternway = Outcome(Quay) when IsLate(Quay) = True | Beam(Gangway = Outbound(Quay)) <= 1
+  Sternway = Outcome(Quay) when IsLate(Quay) | Beam(Gangway = Outbound(Quay)) <= 1
 
 Returning = Expr
 Sailing = Item

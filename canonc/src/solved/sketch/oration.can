@@ -150,12 +150,12 @@ Depositions & Lingering & Rulebook & Task -> Oration | Rebuff
       & Rulebook
       & Task
     )
-    & Depositions = Filtered(Depositions & Test = (Deposition -> Bool = IsUnholed(Deposition) = True))
+    & Depositions = Filtered(Depositions & Test = (Deposition -> Bool = IsUnholed(Deposition)))
     & Task
   )
     when IsRecounted = False
   Oration = Oration(Edicts = List() & Items = Countdown(Depositions & Rulebook & Task))
-    when IsRecounted = True
+    when IsRecounted
 
 Encumbered = Burden
 
@@ -163,9 +163,9 @@ Expr & Rulebook & Task -> Restyled
   Based = Text(Base(Rulebook & Type(Arrow(Task))))
   Restyled = Expr when Based != ("Int" | "String") | IsOutlandish(Expr & Rulebook) = False
   Restyled = Expr(Operand(Template = List(Piece(Hole = Expr))) & Steps = List())
-    when Based = "String" & IsOutlandish(Expr & Rulebook) = True
+    when Based = "String" & IsOutlandish(Expr & Rulebook)
   Restyled = Measuring(Expr & Number = 0 & Title = "Sum")
-    when Based = "Int" & IsOutlandish(Expr & Rulebook) = True
+    when Based = "Int" & IsOutlandish(Expr & Rulebook)
 
 Expr & Rulebook -> IsOutlandish
   IsOutlandish = (Operand(Expr) = Word) when Length(Steps(Expr)) = 0
@@ -192,7 +192,7 @@ IsBarren & Task -> Spillway
                & Vacancy = Counted(Number = 0)
              )
     when IsBarren = False
-  Spillway = List() when IsBarren = True
+  Spillway = List() when IsBarren
 
 IsOutlandish = Bool
 IsOverspilling = Bool
@@ -203,7 +203,7 @@ IsOverspilling & Lingering & Sobriquet -> Forthwith
     & Expr = Turned(Expr = Worded(Title = Sobriquet) & Title = "{Sobriquet}Fits")
     & Negation = Backstop(Lingering & Sobriquet)
   )
-    when IsOverspilling = True & Length(Lingering) != 0
+    when IsOverspilling & Length(Lingering) != 0
   Forthwith = Turned(Expr = Worded(Title = Sobriquet) & Title = "{Sobriquet}Read")
     when IsOverspilling = False | Length(Lingering) = 0
 

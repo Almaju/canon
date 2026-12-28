@@ -12,8 +12,7 @@ Alternative & Expr & Reflexive & Title & Topic -> Ruled
       & IsEchoing(Alternative & Reflexive & Title & Topic) = False
   Ruled = List() when Queried(Expr & Title = "Not") = Nothing
   Ruled = List(Expr(Queried))
-    when Queried(Expr & Title = "Not") = Queried
-      & IsEchoing(Alternative & Reflexive & Title & Topic) = True
+    when Queried(Expr & Title = "Not") = Queried & IsEchoing(Alternative & Reflexive & Title & Topic)
 
 Alternative & Reflexive & Title & Topic -> IsEchoing
   IsEchoing
@@ -155,7 +154,7 @@ Expr & Title -> Queried | Nothing
   Nothing when At(Steps(Expr) & Length(Steps(Expr))) = Step & Callee(Step) != Text(Title)
   Queried = Queried(
     Arguments = Tendering(Step)
-    & Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+    & Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
   )
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Callee(Step) = Text(Title)
 
@@ -188,7 +187,7 @@ Notion & Task -> IsBarely
            ) = 0)
 
 Notions & Title -> IsAmong
-  IsAmong = (Length(Filtered(Notions & Test = (Notion -> Bool = IsNamed(Notion & Title) = True))) != 0)
+  IsAmong = (Length(Filtered(Notions & Test = (Notion -> Bool = IsNamed(Notion & Title)))) != 0)
 
 Peak = Expr
 Plainest = Precepts
@@ -220,12 +219,12 @@ Precept & Reflexive & Topic -> Clues
                & Precept
                & Vein = "test"
              )
-    when IsUpheld(Notion = Worth(Precept)) = True
+    when IsUpheld(Notion = Worth(Precept))
   Clues = List() when IsUpheld(Notion = Worth(Precept)) = False
 
 Precepts & Task -> Plainest
   Plainest = Taken(
-    Filtered(Precepts & Test = (Precept -> Bool = IsBarely(Task & Notion = Claim(Precept)) = True))
+    Filtered(Precepts & Test = (Precept -> Bool = IsBarely(Task & Notion = Claim(Precept))))
     & 1
   )
 
@@ -235,7 +234,7 @@ Ranking = Arguments
 Ranks & Rulebook & Task -> Extremity | Rebuff
   Extremity = Extremity() when IsNumeric(Rulebook & Task) = False
   Extremity = Plateau(Ranks & Rulebook & Task)
-    when IsNumeric(Rulebook & Task) = True & First(Plainest(Precepts(Rulebook) & Task)) = Nothing
+    when IsNumeric(Rulebook & Task) & First(Plainest(Precepts(Rulebook) & Task)) = Nothing
   Extremity = Vetted(
     Clues = Folded(
       Filtered(
@@ -252,7 +251,7 @@ Ranks & Rulebook & Task -> Extremity | Rebuff
     & Rulebook
     & Task
   )
-    when IsNumeric(Rulebook & Task) = True & First(Plainest(Precepts(Rulebook) & Task)) = Precept
+    when IsNumeric(Rulebook & Task) & First(Plainest(Precepts(Rulebook) & Task)) = Precept
   Topic = Tenor(Equation(Precept)) when First(Plainest(Precepts(Rulebook) & Task)) = Precept
 
 Reflexive = Expr
@@ -262,7 +261,7 @@ Rulebook & Task -> IsNumeric
   IsNumeric
     = (Text(Base(Rulebook & Type(Arrow(Task)))) = "Int"
          & Length(Filtered(Intake(Task) & Test = (Type -> Bool = Length(Types(Type)) != 0))) = 0
-         & Distinct(List(Intake(Task) & (Type -> Named = Named(Type)))) = True)
+         & Distinct(List(Intake(Task) & (Type -> Named = Named(Type)))))
 
 Ruled = Arguments
 Sooner = Clues

@@ -7,10 +7,10 @@ Ambled = Expr
 
 Booty & Coveted & Edict & IsEnding & IsOver & Locus -> Finale | Rebuff
   Finale = Halting(Booty & Edict & Locus)
-    when IsEnding = True & (IsOver = True | Temper(Edict) = Infallible | IsCursory(Edict) = True)
+    when IsEnding & (IsOver | Temper(Edict) = Infallible | IsCursory(Edict))
   Finale = Rue(Coveted & Edict & IsOver & Locus)
     when (IsEnding = False & Temper(Edict) != Infallible)
-      | (IsEnding = True & IsOver = False & Temper(Edict) != Infallible & IsCursory(Edict) = False)
+      | (IsEnding & IsOver = False & Temper(Edict) != Infallible & IsCursory(Edict) = False)
   Rebuff = "{Title(Edict)}: a cursor alone cannot report a failure"
     when IsEnding = False & Temper(Edict) = Infallible
 
@@ -96,7 +96,7 @@ Coveted & Edict & IsOver & Locus -> Woe
     when Temper(Edict) = Expectant
   Woe = Scrawled(Text = "")
     when Temper(Edict) = (Infallible | Terse) | (Temper(Edict) = Unfinished & IsOver = False)
-  Woe = Scrawled(Text = "unfinished") when Temper(Edict) = Unfinished & IsOver = True
+  Woe = Scrawled(Text = "unfinished") when Temper(Edict) = Unfinished & IsOver
 
 Crossroad = Expr
 
@@ -111,7 +111,7 @@ Edict & Footfall -> Loners
           )
         ) = 1
   Loners = List()
-    when IsEnding(Footfall) = True
+    when IsEnding(Footfall)
       | (Length(Footsteps(Footfall)) != 1 & Temper(Edict) = Expectant)
       | Length(
           Filtered(
@@ -121,15 +121,13 @@ Edict & Footfall -> Loners
         ) != 1
 
 Edict & Locus & Number -> Ambled
-  Ambled = Measuring(Expr = Locus & Number & Title = "Difference") when IsRearward(Edict) = True
+  Ambled = Measuring(Expr = Locus & Number & Title = "Difference") when IsRearward(Edict)
   Ambled = Measuring(Expr = Locus & Number & Title = "Sum") when IsRearward(Edict) = False
 
 Edict & Locution -> IsAbridged
   IsAbridged
     = (Direction(Edict) != Curio
-         & Length(
-             Filtered(Taken(Locution & 1) & Test = (Morsel -> Bool = IsKeepsake(Morsel) = True))
-           ) = 0)
+         & Length(Filtered(Taken(Locution & 1) & Test = (Morsel -> Bool = IsKeepsake(Morsel)))) = 0)
 
 Finale = Expr
 
@@ -180,12 +178,12 @@ Interpreter & Locus & Signpost -> Recitative | Rebuff
   )
     when IsDelegating(Locution) = False & Length(Watchword) = 0
   Recitative = Mission(Booty & Interpreter & Locus & Locution)
-    when IsDelegating(Locution) = True & IsAbridged(Edict & Locution) = False
+    when IsDelegating(Locution) & IsAbridged(Edict & Locution) = False
   Recitative = Turned(
     Expr = Mission(Booty & Interpreter & Locus & Locution)
     & Title = Appellation(Interpreter & Sighting(Signpost))
   )
-    when IsDelegating(Locution) = True & IsAbridged(Edict & Locution) = True
+    when IsDelegating(Locution) & IsAbridged(Edict & Locution)
   Watchword = Watchword(Edict & Locution)
 
 IsAbridged = Bool

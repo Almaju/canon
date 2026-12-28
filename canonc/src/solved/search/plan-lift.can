@@ -87,7 +87,7 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
           )
       )
   )
-    when IsLit(RowMask) = True
+    when IsLit(RowMask)
       & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
       & Genre(Sounding(SearchPlan)) != ("done" | "never")
   GrownLifts = LeafLifts(
@@ -103,7 +103,7 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
     & RowMask
     & SearchScope
   )
-    when IsLit(RowMask) = True
+    when IsLit(RowMask)
       & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
       & Genre(Sounding(SearchPlan)) = "done"
   GrownLifts = PlanLifts

@@ -39,17 +39,17 @@ Aerie & Precepts & Task -> Airing
   )
 
 Aerie & Precepts -> Footings
-  Footings = Filtered(Precepts & Test = (Precept -> Bool = IsFooting(Aerie & Precept) = True))
+  Footings = Filtered(Precepts & Test = (Precept -> Bool = IsFooting(Aerie & Precept)))
 
 Aerie & Precepts -> Hardly
   Hardly = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (IsSaying(Expr = Tenor(Equation(Precept)) & Title(Notion(Expr = Aerie))) = True
-             & Contains(
-                 Contained = Text(Packed(Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept)))))
-                 & Packings(Arguments = Obverse(Precepts))
-               ) = True)
+        = IsSaying(Expr = Tenor(Equation(Precept)) & Title(Notion(Expr = Aerie)))
+            & Contains(
+                Contained = Text(Packed(Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept)))))
+                & Packings(Arguments = Obverse(Precepts))
+              )
       )
   )
 
@@ -57,15 +57,15 @@ Aerie & Precepts -> Toppled
   Toppled = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Contains(
-             Contained = Text(Packed(Expr = Contrary(Expr = Tenor(Equation(Precept)))))
-             & Packings(
-                 Arguments = List(
-                   Hardly(Aerie & Precepts)
-                   & (Precept -> Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept))))
-                 )
-               )
-           ) = True)
+        = Contains(
+            Contained = Text(Packed(Expr = Contrary(Expr = Tenor(Equation(Precept)))))
+            & Packings(
+                Arguments = List(
+                  Hardly(Aerie & Precepts)
+                  & (Precept -> Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept))))
+                )
+              )
+          )
       )
   )
 
@@ -106,7 +106,7 @@ Limits & Number -> IsPropped
   IsPropped = (Length(
      Filtered(
        Limits
-       & Test = (Limit -> Bool = IsHeld(Limit) = True & Sense(Limit) = "Ge" & Stake(Limit) >= Number)
+       & Test = (Limit -> Bool = IsHeld(Limit) & Sense(Limit) = "Ge" & Stake(Limit) >= Number)
      )
    ) != 0)
 
@@ -155,30 +155,25 @@ Ranks & Rulebook & Task -> Plateau | Rebuff
   Ground = Counted(Number = Abyss(Footings))
   Hardly = Hardly(Aerie & Precepts = Upheld)
   IsLevel
-    = (IsNumeric(Rulebook & Task) = True
-         & Length(Footings) = 1
-         & Length(Hardly) = 1
-         & Length(Toppled) = 1)
-  IsProven = (IsHalving(Expr = Airing & IsGreatest = True & Nadir = Ground & Rulebook & Title(Task)) = True)
-  IsStanding = (IsPropped(
-     Notion(Expr = Put(Expr = Airing & Original = Worded(Title(Task)) & Replacement = Ground))
-     & Rulebook
-   ) = True)
-  Plateau = Extremity()
-    when IsLevel = True & IsProven = True & IsStanding = True & First(Clues) = Nothing
+    = (IsNumeric(Rulebook & Task) & Length(Footings) = 1 & Length(Hardly) = 1 & Length(Toppled) = 1)
+  IsProven = IsHalving(Expr = Airing & IsGreatest = True & Nadir = Ground & Rulebook & Title(Task))
+  IsStanding = IsPropped(
+    Notion(Expr = Put(Expr = Airing & Original = Worded(Title(Task)) & Replacement = Ground))
+    & Rulebook
+  )
+  Plateau = Extremity() when IsLevel & IsProven & IsStanding & First(Clues) = Nothing
   Plateau = Extremity() when IsLevel = False
   Plateau = Steered(Clue & Clues & Fallback = Ground & Rank(Precept(Clue)) & Rulebook & Task)
-    when IsLevel = True & IsProven = True & IsStanding = True & First(Clues) = Clue
+    when IsLevel & IsProven & IsStanding & First(Clues) = Clue
   Rebuff = "{Label(Task)}: no {Title(Task)} obeys for some of the values it takes, give the domain"
-    when IsLevel = True & IsProven = True & IsStanding = False
+    when IsLevel & IsProven & IsStanding = False
   Rebuff = "{Label(Task)}: several {Title(Task)} may obey these laws, none says which"
-    when IsLevel = True & IsProven = False
+    when IsLevel & IsProven = False
   Toppled = Toppled(Aerie & Precepts = Upheld)
   Upheld = Filtered(
     Precepts(Rulebook)
     & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & IsUpheld(Notion = Worth(Precept)) = True)
+        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsUpheld(Notion = Worth(Precept)))
       )
   )
 

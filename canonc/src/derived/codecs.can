@@ -25,8 +25,7 @@ Census & Expr -> IsData
 
 Census & Expr -> Perused
   Perused = List() when IsPiping(Expr) = False | IsData(Census & Expr = Preceding(Expr)) = False
-  Perused = List(Making(Expr))
-    when IsPiping(Expr) = True & IsData(Census & Expr = Preceding(Expr)) = True
+  Perused = List(Making(Expr)) when IsPiping(Expr) & IsData(Census & Expr = Preceding(Expr))
 
 Census & Items -> Furnishing
   Furnishing = Folded(
@@ -73,21 +72,19 @@ Codex & Pairings -> Outlined
   )
 
 Codex & Receiving & Title -> Received
-  Received = List()
-    when Contains(Contained = Title & Receiving) = True & Readers(Codex & Title) = Nothing
+  Received = List() when Contains(Contained = Title & Receiving) & Readers(Codex & Title) = Nothing
   Received = List() when Contains(Contained = Title & Receiving) = False
-  Received = Readers
-    when Contains(Contained = Title & Receiving) = True & Readers(Codex & Title) = Readers
+  Received = Readers when Contains(Contained = Title & Receiving) & Readers(Codex & Title) = Readers
 
 Codex & Sending & Title -> Sent
+  Sent = List() when Contains(Contained = Title & Sending) & Writer(Codex & Title) = Nothing
   Sent = List() when Contains(Contained = Title & Sending) = False
-  Sent = List() when Contains(Contained = Title & Sending) = True & Writer(Codex & Title) = Nothing
   Sent = List(Item(Arrow = Writer))
-    when Contains(Contained = Title & Sending) = True & Writer(Codex & Title) = Writer
+    when Contains(Contained = Title & Sending) & Writer(Codex & Title) = Writer
 
 Codex & Title -> Inscribed
   Inscribed = Counsel(Text = "{Encoded(Text = Spelling(Codex & Title))}")
-    when IsBare(Census(Codex) & Title) = True
+    when IsBare(Census(Codex) & Title)
   Inscribed = Outlined(Codex & Pairings = List(Pairing(Expr = Worded(Title) & Title)))
     when IsBare(Census(Codex) & Title) = False
 
@@ -157,7 +154,7 @@ Expr -> Penned
     when Length(Steps(Expr)) != 0 & (IsPiping(Expr) = False | Making(Expr) != "Encoded")
   Penned = List() when Length(Steps(Expr)) = 0 & Operand(Expr) != Datum
   Penned = List(Spoken(Expr = Preceding(Expr)))
-    when Length(Steps(Expr)) != 0 & IsPiping(Expr) = True & Making(Expr) = "Encoded"
+    when Length(Steps(Expr)) != 0 & IsPiping(Expr) & Making(Expr) = "Encoded"
 
 Furnishing = List(Title)
 Inscribed = Expr

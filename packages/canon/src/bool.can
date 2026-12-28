@@ -1,18 +1,18 @@
 Bool -> Opposite
-  Opposite = False when Bool = True
+  Opposite = False when Bool
   Opposite = True when Bool = False
 
 Bool 1 & Bool 2 -> Both
-  Both = Bool 2 when Bool 1 = True
+  Both = Bool 2 when Bool 1
   Both = False when Bool 1 = False
 
 Bool 1 & Bool 2 -> Either
   Either = Bool 2 when Bool 1 = False
-  Either = True when Bool 1 = True
+  Either = True when Bool 1
 
 Bool 1 & Bool 2 -> Same
-  Same = Bool 2 when Bool 1 = True
-  Same = False when Bool 1 = False & Bool 2 = True
+  Same = Bool 2 when Bool 1
+  Same = False when Bool 1 = False & Bool 2
   Same = True when Bool 1 = False & Bool 2 = False
 
 Both = Bool

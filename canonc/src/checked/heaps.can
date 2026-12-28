@@ -13,7 +13,7 @@ Header -> Heaps
     )
   )
     when IsHeap(Item(Header)) = False & Item(Header) = (Signature | Typedef)
-  Heaps = List(Fault)() when IsHeap(Item(Header)) = True | Item(Header) = Arrow
+  Heaps = List(Fault)() when IsHeap(Item(Header)) | Item(Header) = Arrow
 
 Heaps = Faults
 IsHeap = Bool

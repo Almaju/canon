@@ -9,10 +9,9 @@ Items & Text -> IsHeaded
      Filtered(
        Items
        & Test = (Item -> Bool
-           Bool = (Contains(Contained = Text & Mustered(Nodes = (Inputs(Passage) then Answers(Passage))))
-              = True)
+           Bool = Contains(Contained = Text & Mustered(Nodes = (Inputs(Passage) then Answers(Passage))))
              when Item = Passage
-           Bool = (Contains(Contained = Text & Mustered(Nodes = List(Node(Declared)))) = True)
+           Bool = Contains(Contained = Text & Mustered(Nodes = List(Node(Declared))))
              when Item = Declared
            Bool = False when Item = Example
          )

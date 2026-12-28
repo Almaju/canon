@@ -3,7 +3,7 @@ Arrow & Item & Signature & Type & Typedef & Variants from canonc
 Choice = Text
 
 Choice & Choices & Title -> Chosen
-  Chosen = Choices when IsChosen(Choices & Title) = True
+  Chosen = Choices when IsChosen(Choices & Title)
   Chosen = Inserted(Key = Title & Map = Choices & Value = Choice)
     when IsChosen(Choices & Title) = False
 

@@ -64,7 +64,7 @@ Lineament & Notion & Title -> IsQuerying
     = (Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title)
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title = Lineament) = True)
+         & IsNamed(Notion = Leading(Notions(Notion)) & Title = Lineament))
 
 Loner = Notion
 Missive = Mold & Nub & Postmark & Salutation & Sealant & Tagline & Valediction
@@ -94,7 +94,7 @@ Missive & Notion & Rulebook & Task & Title & Wardrobe -> Inlaid | Rebuff
 
 Missive & Notion & Rulebook & Task & Title -> Cranny
   Cranny = "length"
-    when Length(Nub(Missive)) = 0 & IsQuerying(Notion & Lineament = Title & Title = "Length") = True
+    when Length(Nub(Missive)) = 0 & IsQuerying(Notion & Lineament = Title & Title = "Length")
   Cranny = "none" when Mold(Missive) != "fixed" & Length(Nub(Missive)) != 0
   Cranny = Bespoke(Notion & Rulebook & Task & Title)
     when Mold(Missive) = "fixed" & Length(Nub(Missive)) != 0
@@ -143,16 +143,15 @@ Notion & Rulebook & Task & Title -> Bespoke
   Bespoke = "disorderly"
     when IsEntire = False & IsRolling = True & IsTidy(Precepts(Rulebook) & Task & Title(Notion)) = False
   Bespoke = "entries"
-    when IsEntire = False & IsRolling = True & IsTidy(Precepts(Rulebook) & Task & Title(Notion)) = True
-  Bespoke = "limited" when IsEntire = True & IsLimited(Rulebook & Title) = True
+    when IsEntire = False & IsRolling = True & IsTidy(Precepts(Rulebook) & Task & Title(Notion))
+  Bespoke = "limited" when IsEntire = True & IsLimited(Rulebook & Title)
   Bespoke = "none" when IsEntire = False & IsRolling = False
-  IsEntire
-    = (IsItself(Notion & Title) = True & Text(Base(Rulebook & Type = Simply(Title))) = "String")
+  IsEntire = (IsItself(Notion & Title) & Text(Base(Rulebook & Type = Simply(Title))) = "String")
   IsRolling
-    = (IsHousing(Rulebook & Task & Title) = True
+    = (IsHousing(Rulebook & Task & Title)
          & Stripe(Notion) = Invoking
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title) = True)
+         & IsNamed(Notion = Leading(Notions(Notion)) & Title))
 
 Notion & Rulebook & Title -> Vestment
   Vestment = "none"
@@ -160,45 +159,37 @@ Notion & Rulebook & Title -> Vestment
       | (Text(Base(Rulebook & Type = Simply(Title))) != "Int"
            & Text(Base(Rulebook & Type = Simply(Title))) != "String")
   Vestment = "number"
-    when IsItself(Notion & Title) = True & Text(Base(Rulebook & Type = Simply(Title))) = "Int"
+    when IsItself(Notion & Title) & Text(Base(Rulebook & Type = Simply(Title))) = "Int"
   Vestment = "text"
-    when IsItself(Notion & Title) = True & Text(Base(Rulebook & Type = Simply(Title))) = "String"
+    when IsItself(Notion & Title) & Text(Base(Rulebook & Type = Simply(Title))) = "String"
 
 Notion & Title -> IsItself
-  IsItself
-    = (IsNamed(Notion & Title) = True
-         | IsQuerying(Notion & Lineament = Title & Title = "String") = True)
+  IsItself = IsNamed(Notion & Title) | IsQuerying(Notion & Lineament = Title & Title = "String")
 
 Nub = Locutions
 Postmark = Title
 
 Precept & Task & Title -> IsSingleton
   IsSingleton
-    = (Same(Model = Claim(Precept) & Notion = Invoked(Notions = List(Loner(Task)) & Title)) = True
-         & Same(Model = Worth(Precept) & Notion = Handwritten(Task)) = True)
+    = Same(Model = Claim(Precept) & Notion = Invoked(Notions = List(Loner(Task)) & Title))
+        & Same(Model = Worth(Precept) & Notion = Handwritten(Task))
 
 Precept & Title -> IsPairwise
   IsPairwise
-    = (Same(Model = Claim(Precept) & Notion = Invoked(Notions = List(Coupling()) & Title)) = True
-         & Same(
-             Model = Worth(Precept)
-             & Notion = Invoked(
-                 Notions = (Reciter(Text = "1" & Title) then Reciter(Text = "2" & Title))
-                 & Title = "Joined"
-               )
-           ) = True)
+    = Same(Model = Claim(Precept) & Notion = Invoked(Notions = List(Coupling()) & Title))
+        & Same(
+            Model = Worth(Precept)
+            & Notion = Invoked(
+                Notions = (Reciter(Text = "1" & Title) then Reciter(Text = "2" & Title))
+                & Title = "Joined"
+              )
+          )
 
 Precepts & Task & Title -> IsTidy
   IsTidy
-    = (Length(
-           Filtered(
-             Precepts
-             & Test = (Precept -> Bool = IsSingleton(Precept & Task & Title) = True)
-           )
-         ) != 0
-         & Length(
-             Filtered(Precepts & Test = (Precept -> Bool = IsPairwise(Precept & Title) = True))
-           ) != 0)
+    = (Length(Filtered(Precepts & Test = (Precept -> Bool = IsSingleton(Precept & Task & Title))))
+           != 0
+         & Length(Filtered(Precepts & Test = (Precept -> Bool = IsPairwise(Precept & Title)))) != 0)
 
 Reciter = Notion
 

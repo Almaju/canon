@@ -20,9 +20,9 @@ Finding & Progress & Task -> Bolstered
 
 Finding & Progress -> Furthered
   Furthered = Progress(
-    Items = (Items(Progress) then Items(Finding))
+    Progress
+    & Items = (Items(Progress) then Items(Finding))
     & Ranks = (Ranks(Progress) then Ranks(Finding))
-    & Tasks(Progress)
   )
 
 Furthered = Progress
@@ -49,7 +49,7 @@ Precepts & Rulebook -> Vouched
           = (Length(
                Filtered(
                  Tasks(Rulebook)
-                 & Test = (Task -> Bool = IsWitnessed(Fact = Precept & Rulebook & Task) = True)
+                 & Test = (Task -> Bool = IsWitnessed(Fact = Precept & Rulebook & Task))
                )
              ) != 0)
         )
@@ -87,7 +87,7 @@ Progress & Rulebook & Tasks -> Ploughed | Rebuff
     & Rulebook
     & Tasks = Skipped(Tasks & 1)
   )
-    when First(Tasks) = Task & IsTended(Rulebook & Task) = True
+    when First(Tasks) = Task & IsTended(Rulebook & Task)
   Ploughed = Ploughed(Progress & Rulebook & Tasks = Skipped(Tasks & 1))
     when First(Tasks) = Task & IsTended(Rulebook & Task) = False
   Ploughed = Progress when First(Tasks) = Nothing
@@ -144,7 +144,7 @@ Rulebook -> Progress | Rebuff
   Dangling = Filtered(
     Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning))
     & Test = (Precept -> Bool
-        = ((IsOpen(Notion = Claim(Precept)) = True | IsOpen(Notion = Worth(Precept)) = True)
+        = ((IsOpen(Notion = Claim(Precept)) | IsOpen(Notion = Worth(Precept)))
              & Contains(Contained = Rank(Precept) & Ranks = Vouched) = False)
       )
   )
@@ -162,7 +162,7 @@ Rulebook -> Progress | Rebuff
   )
   Governed = Filtered(
     Tasks(Rulebook)
-    & Test = (Task -> Bool = IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
+    & Test = (Task -> Bool = IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
   )
     when First(Dangling) = Precept
   Overture = Overture(Rulebook)
@@ -175,7 +175,7 @@ Rulebook -> Progress | Rebuff
     when First(Dangling) = Precept & First(Governed) = Nothing
   Reckoning = Culminated(
     Progress = Commenced(
-      Progress = Progress(Items(Progress = Ploughed) & Ranks(Progress = Ploughed) & Tasks = List())
+      Progress = Progress(Progress = Ploughed & Tasks = List())
       & Rulebook
       & Tasks = Tasks(Progress = Ploughed)
     )
@@ -183,14 +183,14 @@ Rulebook -> Progress | Rebuff
   )
   Regalia = Regalia(Ranks(Progress = Revisited) & Rulebook)
   Revisited = Revisited(
-    Progress = Progress(Items(Progress = Whittled) & Ranks(Progress = Whittled) & Tasks = List())
+    Progress = Progress(Progress = Whittled & Tasks = List())
     & Rulebook
     & Tasks = Tasks(Progress = Whittled)
   )
   Tiled = Tiled(Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks(Overture)) & Rulebook)
   Vouched = Vouched(Precepts = Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning)) & Rulebook)
   Whittled = Whittled(
-    Progress = Progress(Items(Progress = Tiled) & Ranks(Progress = Tiled) & Tasks = List())
+    Progress = Progress(Progress = Tiled & Tasks = List())
     & Rulebook
     & Tasks = Tasks(Progress = Tiled)
   )

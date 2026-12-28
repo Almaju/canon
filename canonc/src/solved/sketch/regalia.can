@@ -36,7 +36,7 @@ Atelier & Rulebook & Wardrobe -> Regalia | Rebuff
     & Labels(Atelier)
     & Ranks(Atelier)
   )
-    when Length(Items(Atelier)) != 0 & IsPassing = True
+    when Length(Items(Atelier)) != 0 & IsPassing
   Regalia = Regalia(Items = List() & Labels = List() & Ranks(Atelier))
     when Length(Items(Atelier)) = 0 | IsPassing = False
 
@@ -52,7 +52,7 @@ Atelier -> Voluminous
                 & Title = "StringRead"
               ))
   )
-    when IsVerbatim(Atelier) = True
+    when IsVerbatim(Atelier)
 
 Canticles = Edicts
 Commissaries = Tasks
@@ -66,12 +66,11 @@ Edicts & IsAnnounced -> Outspoken
         Edict = Edict(Edict & Temper = Expectant) when Temper(Edict) = Terse
       )
   )
-    when IsAnnounced = True
+    when IsAnnounced
 
 Edicts & Title & Wardrobe -> Zeal
-  IsUnfailing
-    = (IsSure(Title & Wardrobe) = True & IsCherished(Edicts & Title = "{Title}Read") = False)
-  Zeal = Infallible when IsUnfailing = True
+  IsUnfailing = (IsSure(Title & Wardrobe) & IsCherished(Edicts & Title = "{Title}Read") = False)
+  Zeal = Infallible when IsUnfailing
   Zeal = Terse when IsUnfailing = False
 
 Edicts & Title -> IsCherished
@@ -178,7 +177,7 @@ Sketch & Title & Wardrobe -> IsReprising
 
 Title & Wardrobe -> IsSure
   IsSure
-    = (Contains(Contained = 0 & List(Value & (Sketch -> Int = Length(Sketch)))) = True
+    = (Contains(Contained = 0 & List(Value & (Sketch -> Int = Length(Sketch))))
          & Length(Persisting) != 0
          & Length(
              Filtered(

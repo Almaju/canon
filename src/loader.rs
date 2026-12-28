@@ -420,6 +420,9 @@ pub struct LoadResult {
 pub struct LoadedSource {
     pub path: PathBuf,
     pub source: String,
+    /// The source as the format phase lays it out: `source`, but for what
+    /// is said there in more words than it takes.
+    pub shorter: String,
     /// The file's import lines, as the core has them (`Name <- path`).
     pub written_imports: Vec<String>,
     /// The import lines the file needs: one per name it takes from
@@ -1143,6 +1146,10 @@ impl Loading {
             sources.push(LoadedSource {
                 path: file.path.clone(),
                 source: file.text.to_string(),
+                shorter: match &told.read.shorter[..] {
+                    "" => file.text.to_string(),
+                    shorter => shorter.to_string(),
+                },
                 written_imports: written
                     .map(|(name, path)| format!("{name} from {path}"))
                     .collect(),

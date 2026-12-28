@@ -24,12 +24,12 @@ BarredTitles & Bay & GroupPlaces & HandedParams & ScopeVars & TypeFacts -> Produ
                  GroupPlaces
                  & ScopeVars
                  & Types = FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))
-               ) = True)
+               ))
       )
   )
-    when IsClashing = True
+    when IsClashing
       & OwnerSpot(NthVar(Bay & ScopeVars)) != 0
-      & IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts) = True
+      & IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts)
   ProductTypes = List()
     when IsClashing = False
       | OwnerSpot(NthVar(Bay & ScopeVars)) = 0
@@ -66,7 +66,7 @@ BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTas
 BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTask -> WholeHandover
   IsWhole
     = (RecordPlace != 0
-         & IsShown(PlaceName(Bay = RecordPlace & KnownNames)) = True
+         & IsShown(PlaceName(Bay = RecordPlace & KnownNames))
          & Contains(
              Contained = Text(Stem(Named(Type(NthVar(Bay = RecordPlace & ScopeVars)))))
              & List = BarredTitles
@@ -88,11 +88,11 @@ BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTas
       )
     & IsBlocked = False
   )
-    when IsWhole = True
+    when IsWhole
 
 BarredTitles & Bay & Handover & KnownNames & ScopeVars & SearchTask -> PackedHandover
   PackedHandover = Handover
-    when IsBlocked(Handover) = True | IsShown(PlaceName(Bay & KnownNames = InnerNames(Handover))) = True
+    when IsBlocked(Handover) | IsShown(PlaceName(Bay & KnownNames = InnerNames(Handover)))
   PackedHandover = WholeHandover(
     BarredTitles
     & Bay
@@ -137,8 +137,8 @@ Bay & Handover & KnownNames & ScopeVars & SearchTask -> LoneHandover
          then Skipped(InnerNames(Handover) & Bay))
     & IsBlocked = False
   )
-    when First(FreeTypes) = Type & IsShown(PlaceName(Bay & KnownNames)) = True
-  LoneHandover = Handover(HandedParams(Handover) & InnerNames(Handover) & IsBlocked = True)
+    when First(FreeTypes) = Type & IsShown(PlaceName(Bay & KnownNames))
+  LoneHandover = Handover(Handover & IsBlocked = True)
     when First(FreeTypes) = Nothing | IsShown(PlaceName(Bay & KnownNames)) = False
 
 Bay & InnerNames & ScopeVars & Type -> RecordNames
@@ -162,7 +162,7 @@ Bay & ScopeVars & TypeFacts -> GroupPlaces
     Bays(Bay = Length(ScopeVars))
     & Test = (Bay -> Bool
         = (OwnerSpot(NthVar(Bay & ScopeVars)) = GroupOwner
-             & IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts) = True)
+             & IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts))
       )
   )
 
@@ -226,8 +226,7 @@ HostPlace & InnerName & IsOwn & ScopeVar & Type -> RecordName
     & IsShown = True
   )
     when IsOwn = False & OwnerSpot(ScopeVar) = HostPlace
-  RecordName = KnownName(Expr = Worded(Title = Stem(Named(Type))) & IsShown = True)
-    when IsOwn = True
+  RecordName = KnownName(Expr = Worded(Title = Stem(Named(Type))) & IsShown = True) when IsOwn
 
 InnerName = KnownName
 
@@ -237,7 +236,7 @@ InnerName & IsOwn & ScopeVar & Type -> GroupName
     Expr = Parted(Expr = Worded(Title = Stem(Named(Type))) & Title = Stem(Named(Type(ScopeVar))))
     & IsShown = True
   )
-    when IsOwn = True
+    when IsOwn
 
 InnerNames = KnownNames
 IsAlike = Bool
@@ -302,6 +301,6 @@ Type & TypeFacts -> AliasTypes
 Type & TypeFacts -> CarrierTypes
   CarrierTypes = List() when IsOpenType(Title = Stem(Named(Type)) & TypeFacts) = False
   CarrierTypes = List(FullType(Lexicon(TypeFacts) & Title = Anchor(TypeFacts)))
-    when IsOpenType(Title = Stem(Named(Type)) & TypeFacts) = True
+    when IsOpenType(Title = Stem(Named(Type)) & TypeFacts)
 
 WholeHandover = Handover

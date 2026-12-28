@@ -13,18 +13,18 @@ List(T) & Tied(T) -> Ties(T) where Order(T)
 
 List(T) -> Ascending where Order(T)
   Ascending = Ascending(Skipped(List & 1))
-    when At(List & 1) = T & Follows(Earlier = T & Skipped(List & 1)) = True
+    when At(List & 1) = T & Follows(Earlier = T & Skipped(List & 1))
   Ascending = False when At(List & 1) = T & Follows(Earlier = T & Skipped(List & 1)) = False
   Ascending = True when At(List & 1) = Nothing
 
 List(T) -> Distinct
   Distinct = Distinct(Skipped(List & 1))
     when At(List & 1) = T & Contains(T & Skipped(List & 1)) = False
-  Distinct = False when At(List & 1) = T & Contains(T & Skipped(List & 1)) = True
+  Distinct = False when At(List & 1) = T & Contains(T & Skipped(List & 1))
   Distinct = True when At(List & 1) = Nothing
 
 List(T) -> Sorted(T) where Order(T)
-  Ascending(Sorted(List)) = True
+  Ascending(Sorted(List))
   Ties(Tied = T & Sorted(List)) = Ties(Tied = T & List)
 
 Sorted(T) = List(T)

@@ -7,7 +7,7 @@ Mood & Rooms -> Shown
       Rooms
       & (Room -> Room
           Room = Room when Key(Room) != Key(Mood)
-          Room = Room(Key(Room) & Phase(Mood)) when Key(Room) = Key(Mood)
+          Room = Room(Room & Phase(Mood)) when Key(Room) = Key(Mood)
         )
     )
     & Shown = ""

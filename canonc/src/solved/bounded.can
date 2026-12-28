@@ -62,9 +62,9 @@ Interval = Exclusions & High & Low
 Interval & Limit & Precept & Task -> Tightened | Rebuff
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when (IsHeld(Limit) = False & Sense(Limit) != "Eq")
-      | (IsHeld(Limit) = True & Sense(Limit) != ("Ge" | "Gt" | "Le" | "Lt"))
+      | (IsHeld(Limit) & Sense(Limit) != ("Ge" | "Gt" | "Le" | "Lt"))
   Rebuff = "{Label(Task)}: no Int satisfies {Sigil(Precept)}"
-    when IsHeld(Limit) = True
+    when IsHeld(Limit)
       & ((Sense(Limit) = "Gt" & Stake(Limit) = 9223372036854775807)
            | (Sense(Limit) = "Lt" & Stake(Limit) < 0 - 9223372036854775807))
   Tightened = Interval(
@@ -77,13 +77,13 @@ Interval & Limit & Precept & Task -> Tightened | Rebuff
   )
     when IsHeld(Limit) = False & Sense(Limit) = "Eq"
   Tightened = Interval(Interval & High = Minimum(High(Interval) & Stake(Limit) - 1))
-    when IsHeld(Limit) = True & Sense(Limit) = "Lt" & Stake(Limit) >= 0 - 9223372036854775807
+    when IsHeld(Limit) & Sense(Limit) = "Lt" & Stake(Limit) >= 0 - 9223372036854775807
   Tightened = Interval(Interval & High = Minimum(High(Interval) & Stake(Limit)))
-    when IsHeld(Limit) = True & Sense(Limit) = "Le"
+    when IsHeld(Limit) & Sense(Limit) = "Le"
   Tightened = Interval(Interval & Low = Maximum(Low(Interval) & Stake(Limit) + 1))
-    when IsHeld(Limit) = True & Sense(Limit) = "Gt" & Stake(Limit) != 9223372036854775807
+    when IsHeld(Limit) & Sense(Limit) = "Gt" & Stake(Limit) != 9223372036854775807
   Tightened = Interval(Interval & Low = Maximum(Low(Interval) & Stake(Limit)))
-    when IsHeld(Limit) = True & Sense(Limit) = "Ge"
+    when IsHeld(Limit) & Sense(Limit) = "Ge"
 
 Interval & Precepts & Task -> Tapered | Rebuff
   Limits = Limits(Claim(Precept) & Title(Task) & Worth(Precept)) when First(Precepts) = Precept
@@ -106,7 +106,7 @@ Low = Int
 Precept & Task -> IsBounding
   IsBounding
     = (Stripe(Notion = Claim(Precept)) = Invoking
-         & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)) = True)
+         & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task)))
 
 Precept & Task -> IsElsewhere
   IsElsewhere = (Packed(Expr) = Packed(Expr = Worded(Title = Species(Task))))
@@ -114,22 +114,22 @@ Precept & Task -> IsElsewhere
   IsElsewhere = False when Argued(Expr = Tenor(Equation(Precept)) & Title(Task)) = Nothing
 
 Precepts & Ranks & Task -> Bounded | Rebuff
+  Bounded = Finding(Finding = Guarded & Ranks = (Ranks(Finding = Guarded) then Rank(Precept)))
+    when IsBounded(Fencing & Task) & First(Elsewhere) = Precept
   Bounded = Finding(Items = List() & Ranks = List()) when IsBounded(Fencing & Task) = False
-  Bounded = Finding(Items(Finding = Guarded) & Ranks = (Ranks(Finding = Guarded) then Rank(Precept)))
-    when IsBounded(Fencing & Task) = True & First(Elsewhere) = Precept
   Bounded = Guarded(Fencing & Fallback = Wrought(Title = "None") & Task)
-    when IsBounded(Fencing & Task) = True & First(Elsewhere) = Nothing & Wrapped(Task) != "Ok"
-  Elsewhere = Filtered(Precepts & Test = (Precept -> Bool = IsElsewhere(Precept & Task) = True))
+    when IsBounded(Fencing & Task) & First(Elsewhere) = Nothing & Wrapped(Task) != "Ok"
+  Elsewhere = Filtered(Precepts & Test = (Precept -> Bool = IsElsewhere(Precept & Task)))
   Fencing = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsBounding(Precept & Task) = True)
+        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsBounding(Precept & Task))
       )
   )
   Guarded = Guarded(Fencing & Fallback = Upshot(Equation(Precept)) & Task)
     when First(Elsewhere) = Precept
   Rebuff = "{Label(Task)}: no law speaks of any other {Species(Task)}"
-    when IsBounded(Fencing & Task) = True & First(Elsewhere) = Nothing & Wrapped(Task) = "Ok"
+    when IsBounded(Fencing & Task) & First(Elsewhere) = Nothing & Wrapped(Task) = "Ok"
 
 Precepts & Task -> Refined | Rebuff
   Interval = Tapered(

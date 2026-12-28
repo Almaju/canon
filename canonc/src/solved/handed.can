@@ -3,7 +3,7 @@ Fanned from core
 Title from kinds
 
 Expr & Title -> Handed | Nothing
-  Handed = Offered(Expr) when IsCalling(Expr & Title) = True
+  Handed = Offered(Expr) when IsCalling(Expr & Title)
   Nothing when IsCalling(Expr & Title) = False
 
 Expr & Title -> IsCalling
@@ -16,8 +16,7 @@ Expr & Title -> IsCalling
 
 Expr -> Offered
   Offered
-    = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
-        then Fanned(Arguments(Call))
+    = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)) then Fanned(Arguments(Call))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
   Offered = Fanned(Arguments(Call))
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call

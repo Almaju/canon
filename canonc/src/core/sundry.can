@@ -13,7 +13,7 @@ Glossary & Kinds & Title -> Lament
   Lament = "nothing gives a `{Title}` from {
     Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{Spelled(Kind)}`")))
   }{Givers(Glossary & Kinds & Title)}"
-    when IsStated(Known) = True | Length(Passes(Known)) != 0 | IsAny(Title) = True
+    when IsStated(Known) | Length(Passes(Known)) != 0 | IsAny(Title)
 
 IsTyping = Bool
 
@@ -26,7 +26,7 @@ Kind & Node & Nodes & Setting & State & Title -> Sundry
   )
     when Length(Nodes) = 1
   Each = List() when Length(Nodes) != 1
-  IsTyping = (IsFree(State) = True | IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True)
+  IsTyping = IsFree(State) | IsEntitled(Glossary(Setting) & Kind = Simple(Title))
   Sundry = Apiece(
     Kind = Foremost(Kinds = Each)
     & Node = Lone(Nodes)
@@ -40,15 +40,13 @@ Kind & Node & Nodes & Setting & State & Title -> Sundry
     when Length(Each) = 0
       & Length(Nodes) = 1
       & IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False
-      & IsTyping = True
+      & IsTyping
   Sundry = Vagrant(Kind & Node & Nodes & Setting & State & Title)
     when Length(Each) = 0
       & (Length(Nodes) != 1
            | (IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False & IsTyping = False))
-  Sundry = Valued(Expr(Bestowed) & Kind & Traces(Bestowed))
-    when Length(Each) = 0
-      & Length(Nodes) = 1
-      & IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = True
+  Sundry = Valued(Bestowed & Kind)
+    when Length(Each) = 0 & Length(Nodes) = 1 & IsSeveral(Glossary(Setting) & Kind = Simple(Title))
 
 Kind & Node & Nodes & Setting & State & Title -> Vagrant
   Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
@@ -62,7 +60,7 @@ Kind & Node & Nodes & Setting & State & Title -> Vagrant
   )
     when Length(Nodes) != 0 & IsFree(State) = False
   Vagrant = Gleaned(Expr = Sending(Arguments = Expr(Supply) & Title = Verb(Title)) & Kind & Supply)
-    when Length(Nodes) != 0 & IsFree(State) = True
+    when Length(Nodes) != 0 & IsFree(State)
   Vagrant = Plainly(Expr = Built(Arguments = List() & Title = Cored(Title)) & Kind)
     when Length(Nodes) = 0
 

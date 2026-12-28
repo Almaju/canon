@@ -12,9 +12,9 @@ Bodies & Externs -> Connected
             then Skipped(Code & Length(Code) - 20)
         )
         then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
+    when Calling & First(Bodies) = Code
+  Connected = Bodies when Calling & First(Bodies) = Nothing
   Connected = Bodies when Calling = False
-  Connected = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies & Externs -> Dialed
   Calling = Contains(Contained = 73 & Externs)
@@ -27,9 +27,9 @@ Bodies & Externs -> Dialed
             then Skipped(Code & Length(Code) - 8)
         )
         then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
+    when Calling & First(Bodies) = Code
+  Dialed = Bodies when Calling & First(Bodies) = Nothing
   Dialed = Bodies when Calling = False
-  Dialed = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies & Externs -> Directed
   Calling = Contains(Contained = 81 & Externs)
@@ -42,9 +42,9 @@ Bodies & Externs -> Directed
             then Skipped(Code & Length(Code) - 4)
         )
         then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
+    when Calling & First(Bodies) = Code
+  Directed = Bodies when Calling & First(Bodies) = Nothing
   Directed = Bodies when Calling = False
-  Directed = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies & Externs -> Equipped
   Calling = Contains(Contained = 6 & Externs)
@@ -57,9 +57,9 @@ Bodies & Externs -> Equipped
             then Skipped(Code & Length(Code) - 56)
         )
         then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
+    when Calling & First(Bodies) = Code
+  Equipped = Bodies when Calling & First(Bodies) = Nothing
   Equipped = Bodies when Calling = False
-  Equipped = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies & Externs -> Foldered
   Calling = Contains(Contained = 6 & Externs)
@@ -71,9 +71,9 @@ Bodies & Externs -> Foldered
                  )
         )
         then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
+    when Calling & First(Bodies) = Code
+  Foldered = Bodies when Calling & First(Bodies) = Nothing
   Foldered = Bodies when Calling = False
-  Foldered = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies & Externs -> Furnished
   Furnished = Foldered(
@@ -92,9 +92,9 @@ Bodies & Externs -> Outfitted
             then Skipped(Code & Length(Code) - 24)
         )
         then Skipped(Bodies & 1)
-    when Calling = True & First(Bodies) = Code
+    when Calling & First(Bodies) = Code
+  Outfitted = Bodies when Calling & First(Bodies) = Nothing
   Outfitted = Bodies when Calling = False
-  Outfitted = Bodies when Calling = True & First(Bodies) = Nothing
 
 Bodies & Externs -> Relocated
   Relocated = Bodies when Length(Externs) = 0
@@ -245,9 +245,8 @@ Furnished = Bodies
 
 Gathered & Heard -> Needed
   Calling = Calling(Heard & Target = Gathered + 1000000)
-  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard)
-    when Gathered >= 1000000 & Calling = True
-  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling = True
+  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling
+  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered >= 1000000 & Calling
   Needed = List() then Needed(Gathered = 1000000 & Heard) when 85 <= Gathered < 1000000
   Needed = List() then Needed(Gathered = Gathered + 1 & Heard)
     when Gathered >= 1000000 & Calling = False & Outlying > 0
@@ -951,7 +950,7 @@ Heard -> Dialing
         then 1000078
         then 1000079
         then 1000080
-    when Calling(Heard & Target = 51) = True
+    when Calling(Heard & Target = 51)
   Dialing = Heard when Calling(Heard & Target = 51) = False
 
 Heard -> Filing
@@ -971,10 +970,10 @@ Heard -> Filing
         then 1000020
         then 1000021
         then 1000022
-    when Calling(Heard & Target = 36) = True
-      | Calling(Heard & Target = 37) = True
-      | Calling(Heard & Target = 38) = True
-      | Calling(Heard & Target = 55) = True
+    when Calling(Heard & Target = 36)
+      | Calling(Heard & Target = 37)
+      | Calling(Heard & Target = 38)
+      | Calling(Heard & Target = 55)
   Filing = Heard
     when Calling(Heard & Target = 36) = False
       & Calling(Heard & Target = 37) = False
@@ -1001,12 +1000,12 @@ Heard -> Hosted
         then 1000045
         then 1000046
         then 1000047
-    when Calling(Heard & Target = 44) = True
+    when Calling(Heard & Target = 44)
   Hosted = Heard when Calling(Heard & Target = 44) = False
 
 Heard -> Moving
   Moving = Heard then 1000001 then 1000081 then 1000082 then 1000083 then 1000084
-    when Calling(Heard & Target = 54) = True
+    when Calling(Heard & Target = 54)
   Moving = Heard when Calling(Heard & Target = 54) = False
 
 Heard -> Reaching
@@ -1036,7 +1035,7 @@ Heard -> Reaching
         then 1000068
         then 1000069
         then 1000070
-    when Calling(Heard & Target = 50) = True
+    when Calling(Heard & Target = 50)
   Reaching = Heard when Calling(Heard & Target = 50) = False
 
 Hosted = Heard
@@ -1054,7 +1053,7 @@ Import & Index -> Linked
         then 0
         then Leb(Index)
   Lowering = "" when IsLate(Import) = False
-  Lowering = "[async-lower]" when IsLate(Import) = True
+  Lowering = "[async-lower]" when IsLate(Import)
   Mark = Mark(Cursor = 1 & Raw = Address(Import) & Sign = 35)
 
 Imprinted = Code

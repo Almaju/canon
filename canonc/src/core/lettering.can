@@ -7,7 +7,7 @@ Bounds & Title -> Limit
     when First(Bounds) = Node & IsBounding(Node & Title) = False
   Limit = Nothing when First(Bounds) = Nothing
   Limit = Plain(Title = Christening(Title = Title(Head(Kind(Node)))) & Types = List())
-    when First(Bounds) = Node & IsBounding(Node & Title) = True
+    when First(Bounds) = Node & IsBounding(Node & Title)
 
 Christening = Text
 IsBounding = Bool
@@ -15,8 +15,7 @@ Lettering = Parameters
 Limit = Bound
 
 Node & Title -> IsBounding
-  IsBounding = (Contains(Contained = Title & List(Nodes(Asked) & (Node -> Title = Title(Head(Kind(Node))))))
-     = True)
+  IsBounding = Contains(Contained = Title & List(Nodes(Asked) & (Node -> Title = Title(Head(Kind(Node))))))
     when Node = Asked
   IsBounding = False when Node != Asked
 

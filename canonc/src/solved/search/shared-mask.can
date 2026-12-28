@@ -17,13 +17,13 @@ Bay & InnerMask & OuterMask & Texts -> SharedParts
   SpoiltBay = SpoiltBay(Bay & InnerMask & OuterMask)
 
 InnerMask & OuterMask -> SharedMask
-  SharedMask = InnerMask when IsWithin(InnerMask & OuterMask) = True
+  SharedMask = InnerMask when IsWithin(InnerMask & OuterMask)
   SharedMask = Joint(Mark = "" & Texts = SharedParts(Bay = 1 & InnerMask & OuterMask & Texts = List(Text)()))
     when IsWithin(InnerMask & OuterMask) = False
       & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask) = False
   SharedMask = OuterMask
     when IsWithin(InnerMask & OuterMask) = False
-      & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask) = True
+      & IsWithin(InnerMask = OuterMask & OuterMask = InnerMask)
 
 KeptBay = Bay
 SharedMask = RowMask

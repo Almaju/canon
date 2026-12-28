@@ -9,9 +9,7 @@ Header -> Listings
   Listings = Listings(Letters(Item(Header)) & Place(Header)) when Item(Header) = Signature
 
 Letters & Place -> Listings
-  Listings = Listings(
-    List(Letters & (Text -> Mention = Mention(Claim = "<{Text}>" & Fault(Listing(Place & Text)))))
-  )
+  Listings = Listings(List(Letters & (Text -> Mention = Mention(Listing(Place & Text) & Claim = "<{Text}>"))))
 
 Listing = Mention
 Listings = Mentions

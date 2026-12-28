@@ -27,12 +27,12 @@ ItemSpan & LeftWord & RightWord -> SymbolWord
              EndCode
              & LeftItem = WordItem(Bay = Length(LeftWord) - ItemSpan + 1 & ItemSpan & SymbolWord = LeftWord)
              & RightItem = WordItem(Bay = 1 & ItemSpan & SymbolWord = RightWord)
-           ) = True)
+           ))
   SymbolWord = "{LeftWord}{RightWord}" when IsHealing = False
   SymbolWord = "{Substring(Text = LeftWord & From = 1 & To = Length(LeftWord) - ItemSpan)}{HealedItem}{
     Substring(Text = RightWord & From = ItemSpan + 1 & To = Length(RightWord))
   }"
-    when IsHealing = True
+    when IsHealing
 
 ItemSpan & SignCode -> BlockItem
   BlockItem = "!{SignText(Bay = ItemSpan - 1 & Text = Sign(Bay = SignCode - 40))}"

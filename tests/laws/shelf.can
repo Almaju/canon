@@ -26,8 +26,8 @@ Shelf(T) -> Count
   Count = Length(Titles(Shelf))
 
 Shelf(T) -> Titles(T)
-  Ascending(Titles(Shelf)) = True
-  Distinct(Titles(Shelf)) = True
+  Ascending(Titles(Shelf))
+  Distinct(Titles(Shelf))
   Titles(Bare) = List()
   Titles(Book) = Titles(Rest(Book)) then Title(Book)
 

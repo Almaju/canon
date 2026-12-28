@@ -27,8 +27,8 @@ Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Atte
     when IsSpent(Index & Offered & Used) = False
       & At(Offered & Index) = Kind
       & Fit(Glossary & Kind & Bindings & Wanted) = Unfit
+  Attempt = Unfilled when IsSpent(Index & Offered & Used)
   Attempt = Unfilled when IsSpent(Index & Offered & Used) = False & At(Offered & Index) = Nothing
-  Attempt = Unfilled when IsSpent(Index & Offered & Used) = True
 
 Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Trying
   Attempt = Attempt(Ceiling & Offered & Glossary & Index & Bindings & Sought & Used & Wanted)
@@ -77,9 +77,9 @@ Fills = List(Fill)
 
 Fitted & Following & Index -> Continued
   Continued = Filling(
-    Far = Far(Fitted) + Far(Filling)
+    Filling
+    & Far = Far(Fitted) + Far(Filling)
     & Fills = (Fill(Index & Manner(Fitted)) then Fills(Filling))
-    & Bindings(Filling)
   )
     when Following = Filling
   Continued = Unfilled when Following = Unfilled
@@ -95,16 +95,15 @@ Index = Int
 
 Index & Offered & Preceding & Used -> IsTwin
   IsTwin
-    = ((Contains(Contained = Index(Preceding) & Used) = False
-            & At(Offered & Preceding) = At(Offered & Index))
-         | IsTwin(Index & Offered & Preceding = Preceding - 1 & Used) = True)
+    = (Contains(Contained = Index(Preceding) & Used) = False
+           & At(Offered & Preceding) = At(Offered & Index))
+        | IsTwin(Index & Offered & Preceding = Preceding - 1 & Used)
     when Preceding != 0
   IsTwin = False when Preceding = 0
 
 Index & Offered & Used -> IsSpent
   IsSpent
-    = (Contains(Contained = Index & Used) = True
-         | IsTwin(Index & Offered & Preceding = Index - 1 & Used) = True)
+    = Contains(Contained = Index & Used) | IsTwin(Index & Offered & Preceding = Index - 1 & Used)
 
 IsSpent = Bool
 IsTwin = Bool

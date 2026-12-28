@@ -8,7 +8,7 @@ Drop = Text
 
 Drop & Sack -> Sack
   Sack = Hollow when Sack = Hollow
-  Sack = Knot(Bead(Knot) & More = Sack(Drop & More(Knot))) when Sack = Knot & Bead(Knot) != Drop
+  Sack = Knot(Knot & More = Sack(Drop & More(Knot))) when Sack = Knot & Bead(Knot) != Drop
   Sack = More(Knot) when Sack = Knot & Bead(Knot) = Drop
 
 Knot = Bead & More
@@ -21,7 +21,7 @@ Put = Text
 
 Put & Sack -> Sack
   Sack = Knot(Bead = Put & Hollow) when Sack = Hollow
-  Sack = Knot(Bead(Knot) & More = Sack(Put & More(Knot))) when Sack = Knot
+  Sack = Knot(Knot & More = Sack(Put & More(Knot))) when Sack = Knot
 
 Run -> Nothing ! Output
   ! new Output

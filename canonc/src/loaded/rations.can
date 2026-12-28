@@ -4,7 +4,7 @@ Bodies & Excerpts & Making & Written from derived
 Call -> Rations
   Maker = Stem(Named(Type(Call)))
   Rations = List() when Maker != ("Int" | "Json" | "String")
-  Rations = List() when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr) = True
+  Rations = List() when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr)
   Rations = List() when Maker = ("Int" | "String") & First(Arguments(Call)) = Nothing
   Rations = List(Maker) when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr) = False
   Rations = List(Maker) when Maker = "Json"
@@ -17,9 +17,9 @@ Expr -> IsCounted
 
 Expr -> Rations
   Rations = List("Html")
-    when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup & IsPierced(Pieces = Markup) = True
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup & IsPierced(Pieces = Markup)
   Rations = List("Json")
-    when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & IsPierced(Pieces = Datum) = True
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & IsPierced(Pieces = Datum)
   Rations = List("String") when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
   Rations = List()
     when Length(Steps(Expr)) = 0 & Operand(Expr) != (Call | Datum | Markup | Template)

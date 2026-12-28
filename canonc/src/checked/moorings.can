@@ -9,31 +9,30 @@ Address & Arrow & Lore & Registry & Shape -> Unlowered
     Address
     & Text = " has a `stream` or `future` in its WIT signature: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
   )
-    when IsFlowing(Form = Shape & Lore) = True & IsPouring(Form = Shape & Lore) = False
+    when IsFlowing(Form = Shape & Lore) & IsPouring(Form = Shape & Lore) = False
   Unlowered = Hitches(
     Address
     & Text = ": the code generator does not implement binding parameters and results beyond the lowered shapes yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
   )
     when IsFlowing(Form = Shape & Lore) = False & IsLowered(Arrow & Lore & Registry & Shape) = False
   Unlowered = List(Text)()
-    when IsFlowing(Form = Shape & Lore) = False & IsLowered(Arrow & Lore & Registry & Shape) = True
-  Unlowered = List(Text)()
-    when IsFlowing(Form = Shape & Lore) = True & IsPouring(Form = Shape & Lore) = True
+    when IsFlowing(Form = Shape & Lore) = False & IsLowered(Arrow & Lore & Registry & Shape)
+  Unlowered = List(Text)() when IsFlowing(Form = Shape & Lore) & IsPouring(Form = Shape & Lore)
 
 Address & Arrow & Lore & Registry -> Moored
   Moored = Hitches(
     Address
     & Text = " takes a `stream`, which Canon spells `Stream<String>`: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
   )
-    when IsFused(Address) = True
+    when IsFused(Address)
       & Address = "wasi:cli/stdout@0.3.3#write-via-stream"
       & IsStreaming(Crew(Arrow & Registry) & Registry) = False
   Moored = Hitches(Address & Text = " is not a function of any WIT the project declares (`wit/`)")
     when IsFused(Address) = False & Value(Key = Address & Map = Lore) = Nothing
   Moored = List(Text)()
-    when IsFused(Address) = True
+    when IsFused(Address)
       & (Address != "wasi:cli/stdout@0.3.3#write-via-stream"
-           | IsStreaming(Crew(Arrow & Registry) & Registry) = True)
+           | IsStreaming(Crew(Arrow & Registry) & Registry))
   Moored = Unlowered(Address & Arrow & Lore & Registry & Shape)
     when IsFused(Address) = False & Value(Key = Address & Map = Lore) = Shape
 
@@ -59,11 +58,9 @@ Arm & Lore & Type -> IsSpelled
 
 Arms & Crew & Lore & Registry -> IsCrewed
   IsCrewed
-    = (Length(
-           Filtered(Loads(Arm) & Test = (Shape -> Bool = IsPassable(Form = Shape & Lore) = True))
-         ) = 1
-         & IsLoaded(Arm & Lore & Registry & Type) = True
-         & IsCrewed(Arms = Skipped(Arms & 1) & Crew = Skipped(Crew & 1) & Lore & Registry) = True)
+    = (Length(Filtered(Loads(Arm) & Test = (Shape -> Bool = IsPassable(Form = Shape & Lore)))) = 1
+         & IsLoaded(Arm & Lore & Registry & Type)
+         & IsCrewed(Arms = Skipped(Arms & 1) & Crew = Skipped(Crew & 1) & Lore & Registry))
     when First(Arms) = Arm & First(Crew) = Type
   IsCrewed = False when First(Arms) = Arm & First(Crew) = Nothing
   IsCrewed = False when First(Arms) = Nothing & First(Crew) = Type
@@ -71,8 +68,8 @@ Arms & Crew & Lore & Registry -> IsCrewed
 
 Arms & Lore & Types -> IsVoiced
   IsVoiced
-    = (IsSpelled(Arm & Lore & Type) = True
-         & IsVoiced(Arms = Skipped(Arms & 1) & Lore & Types = Skipped(Types & 1)) = True)
+    = IsSpelled(Arm & Lore & Type)
+        & IsVoiced(Arms = Skipped(Arms & 1) & Lore & Types = Skipped(Types & 1))
     when First(Arms) = Arm & First(Types) = Type
   IsVoiced = False when First(Arms) = Arm & First(Types) = Nothing
   IsVoiced = True when First(Arms) = Nothing
@@ -100,9 +97,9 @@ Arrow & Loads & Lore & Registry -> IsReturned
 Arrow & Lore & Registry & Shape -> IsLowered
   Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Lore & Types = Crew(Arrow & Registry))
   IsLowered
-    = (IsCrewed(Arms = Skipped(Arms(Shape) & 1) & Crew & Lore & Registry) = True
-         & IsReturned(Arrow & Loads = Loads(Arms = Taken(Arms(Shape) & 1)) & Lore & Registry) = True
-         & (Title(Type(Arrow)) != "Future" | IsLight(Crew & Registry) = True))
+    = IsCrewed(Arms = Skipped(Arms(Shape) & 1) & Crew & Lore & Registry)
+        & IsReturned(Arrow & Loads = Loads(Arms = Taken(Arms(Shape) & 1)) & Lore & Registry)
+        & (Title(Type(Arrow)) != "Future" | IsLight(Crew & Registry))
 
 Arrow & Registry -> Crew
   Crew = Filtered(
@@ -166,9 +163,7 @@ Lineup = Types
 
 Lore & Shape & Type -> IsWorded
   IsWorded
-    = (Title(Type) = "List"
-         & Length(Arms(Shape)) = 1
-         & IsVoiced(Arms(Shape) & Lore & Types(Type)) = True)
+    = (Title(Type) = "List" & Length(Arms(Shape)) = 1 & IsVoiced(Arms(Shape) & Lore & Types(Type)))
     when Family(Shape) = "list"
   IsWorded
     = (Title(Type) = ("Option" | "Result")
@@ -179,7 +174,7 @@ Lore & Shape & Type -> IsWorded
              )
              & Lore
              & Types = Taken((Types(Type) then Plain("Unit")) & 2)
-           ) = True)
+           ))
     when Family(Shape) = ("option" | "result")
   IsWorded = (Length(Types(Type)) = 0 & Title(Type) = "Bool") when Family(Shape) = "bool"
   IsWorded = (Length(Types(Type)) = 0 & Title(Type) = "Float") when Family(Shape) = ("f32" | "f64")

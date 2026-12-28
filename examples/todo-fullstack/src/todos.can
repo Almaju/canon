@@ -20,7 +20,7 @@ Done = Bool
 Int & Shown & Todos -> RenderedItems
   RenderedItems = Html("") when First(Todos) = Nothing
   RenderedItems = Html("{RenderedItem(Int & Todo)}{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}")
-    when First(Todos) = Todo & Kept(Shown & Todo) = True
+    when First(Todos) = Todo & Kept(Shown & Todo)
   RenderedItems = Html("{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}")
     when First(Todos) = Todo & Kept(Shown & Todo) = False
 
@@ -29,7 +29,7 @@ Todo = Done & Title
 Todos = List(Todo)
 
 Todos & Toggle -> Todos
-  Todos = ReplacedAt(Todos & Position = Toggle & Todo(Done = (Done(Todo) = False) & Title(Todo)))
+  Todos = ReplacedAt(Todos & Position = Toggle & Todo(Todo & Done = (Done(Todo) = False)))
     when At(Todos & Toggle) = Todo
   Todos = Todos when At(Todos & Toggle) = Nothing
 

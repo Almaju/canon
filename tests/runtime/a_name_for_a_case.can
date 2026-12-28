@@ -2,7 +2,7 @@ Again = Call
 Call = Name & Size
 
 Call & Int -> Again | Nothing
-  Again = Call(Name(Call) & Size = Size(Call) + Int) when Int > 0
+  Again = Call(Call & Size = Size(Call) + Int) when Int > 0
   Nothing when Int <= 0
 
 Grown = Int

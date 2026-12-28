@@ -16,7 +16,7 @@ Address -> Charted
     & From = Mark(Cursor = 1 & Raw = Address & Sign = 93) + 1
     & To = Length(Address)
   )
-    when StartsWith(Address & "[") = True
+    when StartsWith(Address & "[")
 
 Berthed = Harbour
 Charted = Text
@@ -51,14 +51,13 @@ Flowing & Texts -> Harbour | Unread
 Harbour = Imports & Items
 
 Harbour & Item & Lore & Registry -> Berthed
-  Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
-    when Item = (Signature | Typedef)
-  Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
+  Berthed = Harbour(Harbour & Items = (Items(Harbour) then Item))
     when Item = Arrow
-      & IsForeign(Arrow) = True
+      & IsForeign(Arrow)
       & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Nothing
-  Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
+  Berthed = Harbour(Harbour & Items = (Items(Harbour) then Item))
     when Item = Arrow & IsForeign(Arrow) = False
+  Berthed = Harbour(Harbour & Items = (Items(Harbour) then Item)) when Item = (Signature | Typedef)
   Berthed = Moored(
     Adapter(
       Address = Text(Urn(Arrow))
@@ -71,7 +70,7 @@ Harbour & Item & Lore & Registry -> Berthed
     & Harbour
   )
     when Item = Arrow
-      & IsForeign(Arrow) = True
+      & IsForeign(Arrow)
       & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
       & StartsWith(Address = Text(Urn(Arrow)) & "[") = False
   Berthed = Moored(
@@ -86,9 +85,9 @@ Harbour & Item & Lore & Registry -> Berthed
       )
   )
     when Item = Arrow
-      & IsForeign(Arrow) = True
+      & IsForeign(Arrow)
       & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
-      & StartsWith(Address = Text(Urn(Arrow)) & "[") = True
+      & StartsWith(Address = Text(Urn(Arrow)) & "[")
 
 Harbour & Quay -> Moored
   Moored = Harbour(

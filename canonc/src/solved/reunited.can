@@ -10,7 +10,7 @@ Intake -> Reunited
         Foregoing = Lead(Types = Skipped(Reunited & Length(Reunited) - 1))
         Reunited
           = Taken(Reunited & Length(Reunited) - 1)
-              then Type(Exponent = Exponent(Foregoing) + 1 & Named(Type) & Types(Type))
+              then Type(Type & Exponent = Exponent(Foregoing) + 1)
           when Length(Reunited) != 0 & Named(Type = Foregoing) = Named(Type)
         Reunited = Reunited then Type
           when Length(Reunited) = 0 | Named(Type = Foregoing) != Named(Type)

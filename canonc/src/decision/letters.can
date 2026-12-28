@@ -5,7 +5,7 @@ Kind -> Letters
   Letters = Lettering(Kinds = Within(Kind)) when Kind = (Cases | Outcomes | Parts | Passing)
   Letters = Lettering(Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
   Letters = List() when Kind = (Nil | Untold)
-  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied)) = True
+  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied))
 
 Kinds -> Lettering
   Lettering = Unrepeated(

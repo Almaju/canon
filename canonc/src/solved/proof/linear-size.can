@@ -36,7 +36,7 @@ AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerm
     & FarSpot = FarSpot + 1
     & DoneTerms = (DoneTerms
          then Filtered(
-                List(SizeTerm(Bay(SizeTerm = NearTerm) & TermLoad = JointLoad))
+                List(SizeTerm(SizeTerm = NearTerm & TermLoad = JointLoad))
                 & Test = (SizeTerm -> Bool = TermLoad(SizeTerm) != 0)
               ))
     & NearSpot = NearSpot + 1
@@ -48,7 +48,7 @@ AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerm
     AddedTerms
     & FarSpot = FarSpot + 1
     & DoneTerms = (DoneTerms
-         then SizeTerm(Bay(SizeTerm = FarTerm) & TermLoad = TermLoad(SizeTerm = FarTerm) * TermLoad))
+         then SizeTerm(SizeTerm = FarTerm & TermLoad = TermLoad(SizeTerm = FarTerm) * TermLoad))
     & NearSpot
     & SizeTerms
     & TermLoad
@@ -80,7 +80,7 @@ JointLoad = TermLoad
 LinearSize = SizeOffset & SizeTerms
 
 LinearSize & SizeOffset -> RaisedSize
-  RaisedSize = LinearSize(SizeOffset = SizeOffset(LinearSize) + SizeOffset & SizeTerms(LinearSize))
+  RaisedSize = LinearSize(LinearSize & SizeOffset = SizeOffset(LinearSize) + SizeOffset)
 
 LinearSize -> CommonLoad
   CommonLoad = Folded(
@@ -101,7 +101,7 @@ LinearSize -> TightSize
     & SizeTerms = List(
         SizeTerms(LinearSize)
         & (SizeTerm -> SizeTerm
-            = SizeTerm(Bay(SizeTerm) & TermLoad = Quotient(TermLoad(SizeTerm) & CommonLoad))
+            = SizeTerm(SizeTerm & TermLoad = Quotient(TermLoad(SizeTerm) & CommonLoad))
           )
       )
   )

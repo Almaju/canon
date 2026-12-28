@@ -10,7 +10,7 @@ Names -> Repetition | Nothing
     Message = "`{Named}` is imported twice: a file names one declaration per name"
     & Node = Word(Named)
   )
-    when First(Names) = Named & Contains(Contained = Named & Skipped(Names & 1)) = True
+    when First(Names) = Named & Contains(Contained = Named & Skipped(Names & 1))
   Repetition = Repetition(Names = Skipped(Names & 1))
     when First(Names) = Named & Contains(Contained = Named & Skipped(Names & 1)) = False
 

@@ -7,7 +7,7 @@ Cosmos & Figment & GoalFigment -> IsMatching
                   AddedSize = LinearSize(Figment)
                   & Cosmos
                   & LinearSize = LinearSize(Figment = GoalFigment)
-                ) = True))
+                )))
 
 GoalFigment = Figment
 IsMatching = Bool

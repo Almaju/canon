@@ -29,7 +29,7 @@ Acquaintances & Cue & Title -> Livery
     when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title) = False
   Livery = Cue when Cue != Cavity
   Livery = Cue(Cavity(Cavity & Title = "{Title}{Title(Cavity)}"))
-    when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title) = True
+    when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title)
 
 Acquaintances & Holdouts & Retainers & Title -> Kinfolk
   Enrollees = Enrollees(Acquaintances & Retainers & Text & Title) when First(Holdouts) = Text
@@ -53,11 +53,11 @@ Acquaintances & Retainers & Text & Title -> Enrollees
   )
     when IsEnrolled = False & Text != Title & Value(Key = Text & Map = Acquaintances) = Acquaintance
   Enrollees = List()
-    when IsEnrolled = True | Text = Title | Value(Key = Text & Map = Acquaintances) = Nothing
-  IsEnrolled = (Contains(
-     Contained = "{Title}{Text}"
-     & List(Retainers & (Retainer -> Text = Text(Title(Retainer))))
-   ) = True)
+    when IsEnrolled | Text = Title | Value(Key = Text & Map = Acquaintances) = Nothing
+  IsEnrolled = Contains(
+    Contained = "{Title}{Text}"
+    & List(Retainers & (Retainer -> Text = Text(Title(Retainer))))
+  )
 
 Acquaintances & Sketches & Title -> Emblazoned
   Emblazoned = List(

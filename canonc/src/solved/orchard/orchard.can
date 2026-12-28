@@ -20,7 +20,7 @@ Behest & TypeFacts -> IsMisplaced
              Filtered(
                CarrierViews(TypeFacts)
                & Test = (CarrierView -> Bool
-                   = (IsStanding(Types(CarrierView) & Wreath(Appraisal(Maxim(Behest)))) = True)
+                   = IsStanding(Types(CarrierView) & Wreath(Appraisal(Maxim(Behest))))
                  )
              )
            ) = 0)
@@ -47,8 +47,7 @@ Behest & TypeFacts -> Vetted | Rebuff
      )
    ) != 0)
   Rebuff = "a count needs an integer" when Genre(Maxim(Behest)) = "count" & ImageWord != "Int"
-  Rebuff = "a measure must be cached by its type"
-    when Genre(Maxim(Behest)) = "measure" & IsUncached = True
+  Rebuff = "a measure must be cached by its type" when Genre(Maxim(Behest)) = "measure" & IsUncached
   Rebuff = "expected a list"
     when Genre(Maxim(Behest)) = "list"
       & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest)))))) != 1
@@ -64,7 +63,7 @@ Behest & TypeFacts -> Vetted | Rebuff
       | (Genre(Maxim(Behest)) = "list"
            & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest))))))
                = 1
-           & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts) = True)
+           & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts))
   Vetted = TypeFacts(
     TypeFacts
     & Growths(Maxim(Behest))
@@ -95,7 +94,7 @@ Orchard = Grove & TypeFacts
 
 Ranks & Rulebook & Task -> Orchard | Rebuff
   Grove = Grove(Ranks & Rulebook & Task)
-  Misplaced = Filtered(Behests(Grove) & Test = (Behest -> Bool = IsMisplaced(Behest & TypeFacts) = True))
+  Misplaced = Filtered(Behests(Grove) & Test = (Behest -> Bool = IsMisplaced(Behest & TypeFacts)))
   Orchard = Orchard(Grove & TypeFacts) when First(Misplaced) = Nothing
   Rebuff = "{Label(Task(Behest))}: the result may be out of order or hold a key twice"
     when First(Misplaced) = Behest
@@ -103,13 +102,13 @@ Ranks & Rulebook & Task -> Orchard | Rebuff
 
 Text & Type -> IsSeated
   IsSeated
-    = (IsKnot(Text) = True & Stem(Named(Type)) = "")
+    = (IsKnot(Text) & Stem(Named(Type)) = "")
         | (IsKnot(Text) = False & Stem(Named(Type)) != "" & Text(Stem(Named(Type))) = Text)
 
 Types & Wreath -> IsStanding
   IsStanding = False when First(Wreath) = Text & First(Types) = Nothing
   IsStanding = IsStanding(Types = Skipped(Types & 1) & Wreath = Skipped(Wreath & 1))
-    when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type) = True
+    when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type)
   IsStanding = IsStanding(Types = Skipped(Types & 1) & Wreath)
     when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type) = False
   IsStanding = True when First(Wreath) = Nothing

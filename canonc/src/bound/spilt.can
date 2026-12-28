@@ -57,7 +57,7 @@ Distance & Gangway & Moniker & Nth & Tract -> Spilt
           & Expr = Freight(Gangway & Lane = "7e" & Moniker & Nth)
         )
         then Expr(
-               Operand(Expr = Freight(Gangway & Lane = "7e" & Moniker & Nth))
+               Expr = Freight(Gangway & Lane = "7e" & Moniker & Nth)
                & Steps = List(Step(Match = Hatches))
              )
     when Crossing(Tract) = "choice"

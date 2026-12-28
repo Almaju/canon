@@ -8,7 +8,7 @@ Dams & Expanse -> Dammed
   Dammed = List(
     Filtered(
       Dams
-      & Test = (Dam -> Bool = Contains(Key = Holder(Item(Header(Dam))) & Map = Expanse) = True)
+      & Test = (Dam -> Bool = Contains(Key = Holder(Item(Header(Dam))) & Map = Expanse))
     )
     & (Dam -> Fault = Fault(Message = Text(Dam) & Place = "{Place(Header(Dam))}.0"))
   )

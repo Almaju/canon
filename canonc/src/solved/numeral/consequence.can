@@ -5,10 +5,7 @@ Consequence & Fed -> Served
   Served = Fed(Notches(Consequence) & Tokens = (Tokens(Fed) then Token(Consequence)))
 
 Consequence & Quantity -> Heaped
-  Heaped = Consequence(
-    Notches(Consequence)
-    & Token(Digits = (List(Int(Quantity)) then Figured(Token(Consequence))))
-  )
+  Heaped = Consequence(Consequence & Token(Digits = (List(Int(Quantity)) then Figured(Token(Consequence)))))
 
 Counted = Quantity
 
@@ -17,7 +14,7 @@ Course & Notches & Plans & Tokens -> Walked
   Walked = Walked(Course = Former(Fork) & Plans & Notches = Notches + 1 & Tokens)
     when Course = Fork & IsCrossed(Figure(Fork) & Tokens) = False
   Walked = Walked(Course = Latter(Fork) & Plans & Notches = Notches + 1 & Tokens)
-    when Course = Fork & IsCrossed(Figure(Fork) & Tokens) = True
+    when Course = Fork & IsCrossed(Figure(Fork) & Tokens)
 
 Course -> Entrance
   Entrance = 0 when Course = Endpoint

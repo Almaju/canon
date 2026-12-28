@@ -2,7 +2,7 @@ Dossier = Memos & Residues
 
 Dossier & Residue -> Remarked
   Remarked = Dossier when Length(Repeats(Dossier & Residue)) != 0
-  Remarked = Dossier(Memos(Dossier) & Residues = (Residues(Dossier) then Residue))
+  Remarked = Dossier(Dossier & Residues = (Residues(Dossier) then Residue))
     when Length(Repeats(Dossier & Residue)) = 0
 
 Dossier & Residue -> Repeats

@@ -6,7 +6,7 @@ Int & Todo -> RenderedItem
       Button(Msg(Message = Delete(Int)) & Html = "remove")
     }"
   )
-    when Done(Todo) = True
+    when Done(Todo)
   RenderedItem = Li(
     Html = "{Escaped(Title(Todo))} {Button(Msg(Message = Toggle(Int)) & Html = "done")} {
       Button(Msg(Message = Delete(Int)) & Html = "remove")

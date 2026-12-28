@@ -16,7 +16,6 @@ BarePlot & SearchTask -> AimText
     )
   )
     when IsHolder(Title = Stem(Named(Type(Arrow(Task(SelfOp(SearchTask)))))) & TypeFacts(SearchTask))
-      = True
   AimText = List()
     when IsHolder(Title = Stem(Named(Type(Arrow(Task(SelfOp(SearchTask)))))) & TypeFacts(SearchTask))
       = False
@@ -45,10 +44,7 @@ PlotShelf & RawGroup -> ShelvedGroup
   ShelvedGroup = Inserted(
     Key = ShelfKey
     & Map = PlotShelf
-    & Value = RawGroup(
-        GroupRows = (ShelvedRows(PlotShelf & ShelfKey) then GroupRows(RawGroup))
-        & RawPlot(RawGroup)
-      )
+    & Value = RawGroup(RawGroup & GroupRows = (ShelvedRows(PlotShelf & ShelfKey) then GroupRows(RawGroup)))
   )
     when Length(GroupRows(RawGroup)) != 0
   ShelvedGroup = PlotShelf when Length(GroupRows(RawGroup)) = 0
@@ -60,7 +56,7 @@ PlotShelf & RawGroups -> ShelvedPlots
     & (RawGroup & ShelvedPlots -> ShelvedPlots
         = ShelvedGroup(
             PlotShelf = ShelvedPlots
-            & RawGroup = RawGroup(GroupRows(RawGroup) & RawPlot = SettledPlot(RawPlot(RawGroup)))
+            & RawGroup = RawGroup(RawGroup & RawPlot = SettledPlot(RawPlot(RawGroup)))
           )
       )
   )
@@ -87,7 +83,7 @@ RawPlot & SearchTask -> NearPlot
     & RawPlot
   )
   NearPlot = Plot(
-    GivenWord(BarePlot)
+    BarePlot
     & NearWords = " {
         Joint(
           Mark = " "
@@ -120,5 +116,5 @@ SpareRows = GroupRows
 
 SymbolWord -> IsWord
   IsWord
-    = ((StartsWith(SymbolWord & "!") = True | StartsWith(SymbolWord & "#") = True)
+    = ((StartsWith(SymbolWord & "!") | StartsWith(SymbolWord & "#"))
          & Contains(Text = SymbolWord & "&") = False)

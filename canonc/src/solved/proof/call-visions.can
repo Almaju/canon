@@ -49,13 +49,13 @@ Cosmos & Figments & LiftLine & PieceWord & ProofTask -> WordVisions
         = WordVisions then LiftedVisions(Cosmos(Vision) & Figment(Vision) & Figments & LiftLine)
       )
   )
-    when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask) = True
+    when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask)
       & LiftLine != ""
       & MeasureName(TypeFacts(ProofTask)) != ""
   WordVisions = List(BrokenVision(Cosmos))
     when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask) = False
   WordVisions = TreeVisions(Cosmos & PieceWord = FullParts)
-    when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask) = True
+    when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask)
       & (LiftLine = "" | MeasureName(TypeFacts(ProofTask)) = "")
 
 Cosmos & Figments & LiftLine & PieceWords & ProofTask & Seam & SearchOp -> SeamVisions
@@ -63,14 +63,14 @@ Cosmos & Figments & LiftLine & PieceWords & ProofTask & Seam & SearchOp -> SeamV
   IsLoneEntry
     = (IsOpenType(Title = Stem(Named(Type(Arrow(Task(SearchOp))))) & TypeFacts(ProofTask)) = False
          & Length(PieceWord = FullParts) = 1
-         & HasSolid(PieceWord = FullParts) = True)
+         & HasSolid(PieceWord = FullParts))
   SeamVisions = List(
     Vision(
       Cosmos
       & Figment = RecordFigment(Bays(WordPiece = NthPiece(Bay = 1 & PieceWord = FullParts)))
     )
   )
-    when Genre(Seam) = "word" & IsLoneEntry = True
+    when Genre(Seam) = "word" & IsLoneEntry
   SeamVisions = List(Vision(Cosmos & Figment = SeamFigment(PieceWords & Seam)))
     when Genre(Seam) != "word"
   SeamVisions = WordVisions(Cosmos & Figments & LiftLine & PieceWord = FullParts & ProofTask)
@@ -78,9 +78,9 @@ Cosmos & Figments & LiftLine & PieceWords & ProofTask & Seam & SearchOp -> SeamV
 
 Cosmos & Figments & LiftLine & ProofTask & SearchOp -> CallVisions
   CallVisions = LawfulVisions(Cosmos & Figments & LiftLine & ProofTask & SearchOp)
-    when IsSorting(SearchOp) = False | IsSorting(SelfOp(ProofTask)) = True
+    when IsSorting(SearchOp) = False | IsSorting(SelfOp(ProofTask))
   CallVisions = List(BrokenVision(Cosmos))
-    when IsSorting(SearchOp) = True & IsSorting(SelfOp(ProofTask)) = False
+    when IsSorting(SearchOp) & IsSorting(SelfOp(ProofTask)) = False
 
 Cosmos & Figments & LiftLine & ProofTask & SearchOp -> LawfulVisions
   FullParts = FullWord(Cosmos & PieceWord = FigmentWord(Figments = KidFigments(Figments)))
@@ -133,7 +133,7 @@ Cosmos & Figments & LiftLine & ProofTask & SearchOp -> LawfulVisions
     when Genre(Maxim(SearchOp)) != ("count" | "first" | "list" | "make" | "measure" | "query" | "rest")
 
 Cutting & Figments & LiftLine & ProofTask & SearchOp -> CuttingVisions
-  CuttingVisions = List(BrokenVision(Cosmos(Cutting))) when IsBroken(Cosmos(Cutting)) = True
+  CuttingVisions = List(BrokenVision(Cosmos(Cutting))) when IsBroken(Cosmos(Cutting))
   CuttingVisions = SeamVisions(
     Cosmos(Cutting)
     & Figments
@@ -178,8 +178,7 @@ Cutting & Figments & LiftLine & ProofTask & SearchOp -> TipVisions
     )
   )
     when IsSpent = False & Genre(Maxim(SearchOp)) = "first"
-  TipVisions = List(BrokenVision(Cosmos(Cutting)))
-    when IsSpent = True & Genre(Maxim(SearchOp)) = "first"
+  TipVisions = List(BrokenVision(Cosmos(Cutting))) when IsSpent & Genre(Maxim(SearchOp)) = "first"
   TipVisions = WordVisions(
     Cosmos(Cutting)
     & Figments

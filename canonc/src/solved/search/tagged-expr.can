@@ -11,8 +11,7 @@ Expr & Title & Type -> TaggedExpr
 Expr & Type -> OwnName
   OwnName = EndName(Expr)
     when IsCalling(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1)) = False
-  OwnName = Stem(Named(Type))
-    when IsCalling(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1)) = True
+  OwnName = Stem(Named(Type)) when IsCalling(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Expr -> EndName
   EndName = FieldName(Steps = Skipped(Steps(Expr) & Length(Steps(Expr)) - 1))

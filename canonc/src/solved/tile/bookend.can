@@ -31,7 +31,7 @@ Bookend = Pastures & Title
 Bookend & Bookends -> Shored
   Pastures = Pastures(Bookend)
   Shored
-    = Filtered(Bookends & Test = (Bookend -> Bool = IsForegoing(Bookend & Pastures) = True))
+    = Filtered(Bookends & Test = (Bookend -> Bool = IsForegoing(Bookend & Pastures)))
         then Bookend
         then Filtered(Bookends & Test = (Bookend -> Bool = IsForegoing(Bookend & Pastures) = False))
 
@@ -41,7 +41,7 @@ Bookend & Foe & Pastures -> IsUnlike
        Bays(Bay = Maximum(Length(Pastures(Bookend)) & Length(Pastures(Bookend = Foe))))
        & Test = (Bay -> Bool
            = (Bay <= Length(Pastures(Bookend = Foe))
-                & IsFixed(Pasture = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures)) = True
+                & IsFixed(Pasture = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures))
                 & Length(
                     Overlapped(
                       Supplement = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures)
@@ -84,7 +84,7 @@ Pasture -> IsFixed
          & Length(Filtered(Pasture & Test = (Swath -> Bool = Lowmost(Swath) = Topmost(Swath)))) = 1)
 
 Pastures -> Fixity
-  Fixity = Length(Filtered(Pastures & Test = (Pasture -> Bool = IsFixed(Pasture) = True)))
+  Fixity = Length(Filtered(Pastures & Test = (Pasture -> Bool = IsFixed(Pasture))))
 
 Relics & Task -> Bookends
   Bookends = Folded(

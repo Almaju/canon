@@ -68,7 +68,7 @@ agree on is what a sorted list *is*. So the lines under a header are
 **laws**, which say what is true of the answer:
 
 ```canon
-  Ascending(Sorted(List)) = True
+  Ascending(Sorted(List))
   Ties(Tied = T & Sorted(List)) = Ties(Tied = T & List)
 ```
 

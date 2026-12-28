@@ -14,11 +14,11 @@ Gravure & Task & Verset & Volumen -> Colophon | Rebuff
     & Stanzas = Shelfmarked(Stanza(Gravure) & Stanzas(Volumen))
   )
     when IsRestated = False & (IsSerial(Gravure) = False | Length(Items(Volumen)) = 0)
-  Colophon = Volumen(Items(Volumen) & Stanzas = Shelfmarked(Stanza(Gravure) & Stanzas(Volumen)))
-    when IsRestated = True
+  Colophon = Volumen(Volumen & Stanzas = Shelfmarked(Stanza(Gravure) & Stanzas(Volumen)))
+    when IsRestated
   IsRestated = (Conjoint(Mark = " " & Bundles = List(Items(Gravure) & (Item -> Text = Packed(Item)))) = Conjoint(Mark = " " & Bundles = List(Items(Volumen) & (Item -> Text = Packed(Item)))))
   Rebuff = "{Label(Task)}: cannot write {Lithograph(Sketch(Verset))} back"
-    when IsRestated = False & IsSerial(Gravure) = True & Length(Items(Volumen)) != 0
+    when IsRestated = False & IsSerial(Gravure) & Length(Items(Volumen)) != 0
 
 IsRestated = Bool
 

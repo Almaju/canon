@@ -39,7 +39,7 @@ Run -> Nothing ! Output
 Shown = Text
 
 Text -> Address | InvalidAddress
-  Address = Text when Contains(Text & "@") = True
+  Address = Text when Contains(Text & "@")
   InvalidAddress = "{Text} has no @" when Contains(Text & "@") = False
 
 Text -> Shown

@@ -25,12 +25,12 @@ Atelier & Depositions & Familiars & Provisos & Ranks & Rulebook & Task & Umbrage
                 Assays
                 & Test = (Edict -> Bool = Umbrage = "" & (Length(Familiars) = 0 | Length(Provisos) != 0))
               ))
-    & IsAnnounced = (IsAnnounced(Atelier) = True | Umbrage != "")
-    & IsVerbatim = (IsVerbatim(Atelier) = True
+    & IsAnnounced = (IsAnnounced(Atelier) | Umbrage != "")
+    & IsVerbatim = (IsVerbatim(Atelier)
          | Contains(
              Contained = "String"
              & Alcoves(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))))
-           ) = True)
+           ))
     & Items = (Items(Atelier) then Items(Oration))
     & Labels = (Labels(Atelier) then Label(Task))
     & Ranks = (Ranks(Atelier) then Ranks then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
@@ -47,8 +47,7 @@ Atelier & Depositions & Familiars & Provisos & Ranks & Rulebook & Task & Umbrage
 
 Atelier & Depositions & Ranks & Rulebook & Task & Wardrobe -> Garbed | Rebuff
   Familiars = Familiars(Depositions & Task & Wardrobe)
-  Garbed = Atelier
-    when Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing & IsBland = True
+  Garbed = Atelier when Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing & IsBland
   Garbed = Groomed(Atelier & Provisos & Ranks & Swaths = Sheared & Task)
     when Sheared(Depositions & Familiars & Task & Wardrobe) = Sheared
   Garbed = Ministered(
@@ -75,27 +74,25 @@ Atelier & Depositions & Ranks & Rulebook & Task & Wardrobe -> Garbed | Rebuff
 
 Atelier & Provisos & Ranks & Swaths & Task -> Groomed | Rebuff
   Groomed = Atelier(
-    Edicts = (Edicts(Atelier)
-       then Edict(
-              Direction = Frontward
-              & Locution = Locution
-              & Temper = Infallible
-              & Title = "{Title(Task)}From"
-            )
-       then Edict(
-              Direction = Rearward
-              & Locution = Locution
-              & Temper = Infallible
-              & Title = "{Title(Task)}To"
-            ))
-    & Inspections(Atelier)
-    & IsAnnounced(Atelier)
-    & IsVerbatim(Atelier)
+    Atelier
+    & Edicts = (Edicts(Atelier)
+         then Edict(
+                Direction = Frontward
+                & Locution = Locution
+                & Temper = Infallible
+                & Title = "{Title(Task)}From"
+              )
+         then Edict(
+                Direction = Rearward
+                & Locution = Locution
+                & Temper = Infallible
+                & Title = "{Title(Task)}To"
+              ))
     & Items = (Items(Atelier) then Embodied(Expr = Pared(Task) & Task))
     & Labels = (Labels(Atelier) then Label(Task))
     & Ranks = (Ranks(Atelier) then Ranks then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
   )
-    when IsHalting = True
+    when IsHalting
   IsHalting = (Length(
      Filtered(
        Provisos
@@ -119,12 +116,11 @@ Atelier & Rulebook & Task & Wardrobe -> Garbed | Rebuff
     & Task
     & Wardrobe
   )
-    when IsPending(Atelier & Rulebook & Task) = True
+    when IsPending(Atelier & Rulebook & Task)
 
 Atelier & Rulebook & Task -> IsPending
   IsPending
-    = (IsLettered(Rulebook & Task) = True
-         & Contains(Contained = Label(Task) & Labels(Atelier)) = False)
+    = (IsLettered(Rulebook & Task) & Contains(Contained = Label(Task) & Labels(Atelier)) = False)
 
 Atelier & Rulebook & Tasks & Wardrobe -> Upholstered | Rebuff
   Upholstered = Atelier when First(Tasks) = Nothing
@@ -176,7 +172,7 @@ Depositions & Task & Wardrobe -> Familiars
   Familiars = List()
     when IsSpelled = False & Value(Key = Ingress(Task) & Map = Scripts(Wardrobe)) = Nothing
   Familiars = List(List(Bays(Bay = 2) & (Bay -> Sketch = Taken(Bytebound & 2 * (Bay - 1)))))
-    when IsSpelled = True
+    when IsSpelled
   Familiars = List(Value)
     when IsSpelled = False & Value(Key = Ingress(Task) & Map = Scripts(Wardrobe)) = Value
   IsSpelled
@@ -236,7 +232,7 @@ Rulebook & Task -> Umbrage
   Grievant = Lead(Types = Skipped(Types(Type(Arrow(Task))) & 1))
   IsProse = (Text(Base(Rulebook & Type = Grievant)) = "String")
   Umbrage = "" when Text(Wrapped(Task)) != "Ok" | IsProse = False
-  Umbrage = Text(Stem(Named(Type = Grievant))) when Text(Wrapped(Task)) = "Ok" & IsProse = True
+  Umbrage = Text(Stem(Named(Type = Grievant))) when Text(Wrapped(Task)) = "Ok" & IsProse
 
 Task & Umbrage -> Expostulated
   Expostulated = Traversing(

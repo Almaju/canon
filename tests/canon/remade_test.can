@@ -1,7 +1,7 @@
 Box = Label & Size
 
 Box & Note -> Box
-  Box = Box(Label = "noted {Note}" & Size(Box))
+  Box = Box(Box & Label = "noted {Note}")
 
 Broken = Scan
 Column = Int

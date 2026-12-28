@@ -6,7 +6,7 @@ Condition & Swaps -> Revised
 
 Law & Swaps -> Rule
   Rule = Law(
-    Acts(Law)
+    Law
     & Condition = Revised(Condition(Law) & Swaps)
     & Fact = Swapped(Node = Fact(Law) & Swaps)
     & Meaning = Purpose(Meaning(Law) & Swaps)
@@ -18,42 +18,33 @@ Meaning & Swaps -> Purpose
 
 Node & Swaps -> Rebuilt
   Rebuilt = Arithmetic(
-    Left = Swapped(Node = Left(Arithmetic) & Swaps)
-    & Operator(Arithmetic)
+    Arithmetic
+    & Left = Swapped(Node = Left(Arithmetic) & Swaps)
     & Right = Swapped(Node = Right(Arithmetic) & Swaps)
   )
     when Node = Arithmetic
-  Rebuilt = Asked(Nodes = Renewed(Nodes(Asked) & Swaps) & Word(Asked)) when Node = Asked
-  Rebuilt = Called(Given = Swapped(Node = Given(Called) & Swaps) & Word(Called)) when Node = Called
+  Rebuilt = Asked(Asked & Nodes = Renewed(Nodes(Asked) & Swaps)) when Node = Asked
+  Rebuilt = Called(Called & Given = Swapped(Node = Given(Called) & Swaps)) when Node = Called
   Rebuilt = Change(
-    Left = Swapped(Node = Left(Change) & Swaps)
-    & Operator(Change)
+    Change
+    & Left = Swapped(Node = Left(Change) & Swaps)
     & Right = Swapped(Node = Right(Change) & Swaps)
   )
     when Node = Change
   Rebuilt = Choice(Renewed(Nodes = Choice & Swaps)) when Node = Choice
   Rebuilt = Comparison(
-    Sides = List(
-      Sides(Comparison)
-      & (Side -> Side = Side(Node = Swapped(Node(Side) & Swaps) & Operator(Side)))
-    )
+    Sides = List(Sides(Comparison) & (Side -> Side = Side(Side & Node = Swapped(Node(Side) & Swaps))))
     & Subject = Swapped(Node = Subject(Comparison) & Swaps)
   )
     when Node = Comparison
   Rebuilt = Datum(Refilled(Pieces = Datum & Swaps)) when Node = Datum
-  Rebuilt = Emptied(Nodes = Renewed(Nodes(Emptied) & Swaps) & Word(Emptied)) when Node = Emptied
+  Rebuilt = Emptied(Emptied & Nodes = Renewed(Nodes(Emptied) & Swaps)) when Node = Emptied
   Rebuilt = Markup(Refilled(Pieces = Markup & Swaps)) when Node = Markup
-  Rebuilt = Moment(Given = Swapped(Node = Given(Moment) & Swaps) & Word(Moment)) when Node = Moment
+  Rebuilt = Moment(Moment & Given = Swapped(Node = Given(Moment) & Swaps)) when Node = Moment
   Rebuilt = Node when Node = (Decimal | Measure | Whole | Word)
-  Rebuilt = Numbered(Given = Swapped(Node = Given(Numbered) & Swaps) & Which(Numbered))
+  Rebuilt = Numbered(Numbered & Given = Swapped(Node = Given(Numbered) & Swaps))
     when Node = Numbered
-  Rebuilt = Passage(
-    Answers(Passage)
-    & Bounds(Passage)
-    & Inputs(Passage)
-    & Laws = List(Laws(Passage) & (Law -> Law = Rule(Law & Swaps)))
-    & World(Passage)
-  )
+  Rebuilt = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = Rule(Law & Swaps))))
     when Node = Passage
   Rebuilt = Quoted(Refilled(Pieces = Quoted & Swaps)) when Node = Quoted
   Rebuilt = Sequence(Renewed(Nodes = Sequence & Swaps)) when Node = Sequence

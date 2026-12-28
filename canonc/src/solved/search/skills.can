@@ -16,7 +16,7 @@ BarredOps & Bay & SearchOp & SelfOp -> IsUsable
   IsUsable
     = (Contains(Contained = Bay & BarredOps) = False
          & Length(Intake(Task(SearchOp))) != 0
-         & (IsSorting(SearchOp) = False | IsSorting(SelfOp) = True))
+         & (IsSorting(SearchOp) = False | IsSorting(SelfOp)))
 
 BarredOps & IsLearning & SelfOp & TypeFacts -> CallSkills
   CallSkills = List(
@@ -37,9 +37,7 @@ BarredOps & SearchOps & SelfOp & TypeFacts -> KnownSkills
   KnownSkills = List(
     Filtered(
       Bays(Bay = Length(SearchOps))
-      & Test = (Bay -> Bool
-          = (IsUsable(BarredOps & Bay & SearchOp = NthOp(Bay & SearchOps) & SelfOp) = True)
-        )
+      & Test = (Bay -> Bool = IsUsable(BarredOps & Bay & SearchOp = NthOp(Bay & SearchOps) & SelfOp))
     )
     & (Bay -> Skill = KnownSkill(Bay & SearchOp = NthOp(Bay & SearchOps) & TypeFacts))
   )
@@ -128,10 +126,10 @@ IsLearning & SelfOp & TypeFacts -> CallSize
     SizeRule(Genre = "learned")
     & Bays = Filtered(
         Bays(Bay = Length(Intake(Task(SelfOp))))
-        & Test = (Bay -> Bool = IsOpenType(Title = InputStem(Bay & Task(SelfOp)) & TypeFacts) = True)
+        & Test = (Bay -> Bool = IsOpenType(Title = InputStem(Bay & Task(SelfOp)) & TypeFacts))
       )
   )
-    when IsLearning = True
+    when IsLearning
   CallSize = SizeRule(Genre = "word") when IsLearning = False
 
 IsRecording = Bool
@@ -186,7 +184,7 @@ Maxim & Type & TypeFacts -> LiteralDeeds
     )
     & (CarrierView -> LiteralDeed = LiteralDeed(Bay = 0 & FixedText = "" & Title(CarrierView)))
   )
-    when IsOpenType(Title = Stem(Named(Type)) & TypeFacts) = True
+    when IsOpenType(Title = Stem(Named(Type)) & TypeFacts)
   LiteralDeeds = PlainDeeds(Maxim & Title = RootStem & TypeFacts)
     when IsOpenType(Title = Stem(Named(Type)) & TypeFacts) = False
   RootStem = Stem(Named(Type = RootType(Lexicon(TypeFacts) & Type)))
@@ -217,7 +215,7 @@ SearchOps & SelfOp & TypeFacts -> MakerSkills
     )
     & (CarrierView -> Skill = VariantSkill(Title(CarrierView) & TypeFacts))
   )
-    when IsOpenType(Title = OutputStem & TypeFacts) = True
+    when IsOpenType(Title = OutputStem & TypeFacts)
   MakerSkills = List()
     when IsOpenType(Title = OutputStem & TypeFacts) = False
       & (Length(FieldTypes(Lexicon(TypeFacts) & Title = OutputStem)) = 0
@@ -366,7 +364,7 @@ Type & TypeFacts -> RecordSkill
 
 Types & WordRule -> ArgumentParts
   ArgumentParts = List() when Genre(WordRule) != "seam" | IsComplete = False
-  ArgumentParts = SeamParts when Genre(WordRule) = "seam" & IsComplete = True
+  ArgumentParts = SeamParts when Genre(WordRule) = "seam" & IsComplete
   IsComplete
     = (Length(PartSpots(ArgumentParts = SeamParts)) = Length(Types)
          & Length(

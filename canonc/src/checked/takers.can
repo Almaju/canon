@@ -30,7 +30,7 @@ Arrow -> Strains
     & Strains = List(Text)()
     & (Strains & Text -> Strains
         Strains = Strains then Text when Contains(Contained = Text & Strains) = False
-        Strains = Strains when Contains(Contained = Text & Strains) = True
+        Strains = Strains when Contains(Contained = Text & Strains)
       )
   )
 

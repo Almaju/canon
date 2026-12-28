@@ -27,7 +27,7 @@ Kinds & Wanted -> Others
 
 Kinds -> Possible
   Possible = Plain(Title = "Option" & Types = List(Shaped(Kind = Foremost(Kinds))))
-    when IsMissing(Kinds) = True
+    when IsMissing(Kinds)
   Possible = Shaped(Kind = Foremost(Kinds)) when IsMissing(Kinds) = False
 
 Kinds -> Repeated
@@ -36,10 +36,7 @@ Kinds -> Repeated
   Others = List() when First(Kinds) = Nothing
   Others = Others(Kinds & Wanted = Kind) when First(Kinds) = Kind
   Repeated
-    = List(
-          Type(Exponent = Length(Alike) & Named(Type = Shaped(Kind)) & Types(Type = Shaped(Kind)))
-        )
-        then Repeated(Kinds = Others)
+    = List(Type(Type = Shaped(Kind) & Exponent = Length(Alike))) then Repeated(Kinds = Others)
     when First(Kinds) = Kind
   Repeated = List() when First(Kinds) = Nothing
 

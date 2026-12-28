@@ -21,7 +21,7 @@ Glossary & Kind & Title -> Takings
   Takings = Leaves(
     Passes = Filtered(
       Passes(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary)))
-      & Test = (Pass -> Bool = Contains(Contained = Head(Title) & Head(Entrances(Passage(Pass)))) = True)
+      & Test = (Pass -> Bool = Contains(Contained = Head(Title) & Head(Entrances(Passage(Pass)))))
     )
   )
     when Head(Kind) != ""
@@ -65,9 +65,7 @@ Kinds & Passes -> Outsiders
              & Length(
                  Filtered(
                    Passes
-                   & Test = (Pass -> Bool
-                       = (Contains(Contained = Head(Kind) & Head(World(Passage(Pass)))) = True)
-                     )
+                   & Test = (Pass -> Bool = Contains(Contained = Head(Kind) & Head(World(Passage(Pass)))))
                  )
                ) != 0)
       )

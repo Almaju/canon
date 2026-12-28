@@ -266,3 +266,100 @@ SumAddsOperands = TestResult
         "a test file is a valid unit for check, stderr:\n{stderr}"
     );
 }
+
+/// A program whose every question is asked in the shortest words, but the
+/// one whose answer may be missing.
+const SHORT: &str = r#"Done = Bool
+IsClosed = Bool
+IsLate = Bool
+IsThird = Bool
+Limit = Int
+Live = List(Bool)
+
+Live -> IsThird
+  IsThird = (At(Live & 3) = True)
+
+Model = Done & Limit & Title
+
+Model & Title -> Renamed
+  Renamed = Model(Model & Title)
+
+Model -> IsClosed
+  IsClosed = Done(Model)
+
+Model -> IsLate
+  IsLate = False when Limit(Model) > 2 | Done(Model)
+  IsLate = True when Limit(Model) <= 2 & Done(Model) = False
+
+Models = List(Model)
+
+Models -> Pending
+  Pending = Filtered(Models & Test = (Model -> Bool = IsLate(Model)))
+
+Pending = List(Model)
+Renamed = Model
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "{IsThird((Live = List(False)) then True)} {IsClosed(Model)}"
+        then "{Length(Pending(Models = List(Model)))} {Title(Renamed(Model & Title = "b"))}"
+  Model = Model(Done = False & Limit = 2 & Title = "a")
+
+Title = Text
+"#;
+
+/// What `SHORT` says, and the longer words for it.
+const LONGER: [(&str, &str); 6] = [
+    (
+        "Model(Model & Title)",
+        "Model(Done(Model) & Limit(Model) & Title)",
+    ),
+    (
+        "IsClosed = Done(Model)",
+        "IsClosed = (Done(Model) != False)",
+    ),
+    ("| Done(Model)\n", "| Done(Model) = True\n"),
+    ("Done(Model) = False\n", "Done(Model) != True\n"),
+    ("= IsLate(Model)))", "= IsLate(Model) = True))"),
+    ("(At(Live & 3) = True)", "(At(Live & 3) = True)"),
+];
+
+/// `canon <arguments> <file>`, its exit code and all it says.
+fn canon(arguments: &[&str], file: &PathBuf) -> (Option<i32>, String) {
+    let out = { Command::new(canon_bin()).args(arguments).arg(file) }
+        .output()
+        .expect("canon spawns");
+    let said = [out.stdout, out.stderr].concat();
+    (out.status.code(), String::from_utf8(said).unwrap())
+}
+
+#[test]
+fn a_question_is_asked_in_one_way() {
+    let file = scratch("short").join("main.can");
+    for (short, long) in LONGER {
+        assert_eq!(SHORT.matches(short).count(), 1, "{short}");
+        std::fs::write(&file, SHORT.replace(short, long)).unwrap();
+        let (code, said) = canon(&["check"], &file);
+        assert_eq!(code, Some((short != long) as i32), "{long}: {said}");
+        let (code, said) = canon(&["check", "--fix"], &file);
+        assert_eq!(code, Some(0), "{long}: {said}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), SHORT);
+    }
+    let (_, said) = canon(&["run"], &file);
+    assert_eq!(said, "False False\n1 b\n");
+}
+
+#[test]
+fn a_law_states_a_fact_in_one_way() {
+    let file = scratch("fact").join("shelf.can");
+    let short = include_str!("laws/shelf.can");
+    let long = short.replace(
+        "  Ascending(Titles(Shelf))\n",
+        "  Ascending(Titles(Shelf)) = True\n",
+    );
+    assert_ne!(long, short);
+    std::fs::write(&file, long).unwrap();
+    canon(&["check", "--fix"], &file);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), short);
+}

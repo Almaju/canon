@@ -17,7 +17,7 @@ Coinages -> Sites
         )
           when Contains(Key = Text(Homed(Lodging(Volume(Coinage)) & Title(Coinage))) & Sites) = False
         Sites = Sites
-          when Contains(Key = Text(Homed(Lodging(Volume(Coinage)) & Title(Coinage))) & Sites) = True
+          when Contains(Key = Text(Homed(Lodging(Volume(Coinage)) & Title(Coinage))) & Sites)
       )
   )
 
@@ -76,7 +76,7 @@ Lexicon & Links & Senses & Sites & Title -> Kept
     Senses
     & (Sense -> Sense
         = Sense(
-            Contour(Sense)
+            Sense
             & Homes = Filtered(
                 Homes(Sense)
                 & Test = (Lodging -> Bool
@@ -86,7 +86,6 @@ Lexicon & Links & Senses & Sites & Title -> Kept
                        ) = False)
                   )
               )
-            & Titles(Sense)
           )
       )
   )
@@ -97,13 +96,7 @@ Lexicon & Links & Senses & Sites & Title -> Parted
       Senses
       & Test = (Sense -> Bool = Length(Apart(Lexicon & Links & Sense & Sites & Title)) != 0)
     )
-    & (Sense -> Sense
-        = Sense(
-            Contour(Sense)
-            & Homes = Apart(Lexicon & Links & Sense & Sites & Title)
-            & Titles(Sense)
-          )
-      )
+    & (Sense -> Sense = Sense(Sense & Homes = Apart(Lexicon & Links & Sense & Sites & Title)))
   )
 
 Lexicon & Links & Sites -> Divided

@@ -113,16 +113,16 @@ Expr & Figure & Script & Slot -> Dressed
            & Titled(Slotted(Ordinal = Stake(Figure) & Slots(Duty(Script)))) = Titled(Slot))
 
 Expr & Figure & Script -> Closed
-  Closed = Expr when IsTagged(Figure & Script) = True
+  Closed = Expr when IsTagged(Figure & Script)
   Closed = Turned(Expr & Title = Titled(Duty(Script))) when IsTagged(Figure & Script) = False
 
 Expr & IsFront -> Glance
   Glance = Piped(Arguments = List(Turned(Expr & Title = "Length")) & Expr & Title = "At")
     when IsFront = False
-  Glance = Turned(Expr & Title = "First") when IsFront = True
+  Glance = Turned(Expr & Title = "First") when IsFront
 
 Expr & IsFront -> Hindered
-  Hindered = Measuring(Expr & Number = 1 & Title = "Skip") when IsFront = True
+  Hindered = Measuring(Expr & Number = 1 & Title = "Skip") when IsFront
   Hindered = Piped(
     Arguments = List(Measuring(Expr = Turned(Expr & Title = "Length") & Number = 1 & Title = "Difference"))
     & Expr
@@ -132,19 +132,19 @@ Expr & IsFront -> Hindered
 
 Expr & Scripted & Tail -> Balloted
   Balloted = Scripted(
-    Expr = Chosen(Affirmation = Expr(Scripted = Tail) & Expr & Negation = Expr(Scripted))
-    & Extras(Scripted = Tail)
+    Scripted = Tail
+    & Expr = Chosen(Affirmation = Expr(Scripted = Tail) & Expr & Negation = Expr(Scripted))
   )
 
 Expr & Scripted & Tail -> Sundered
   Sundered = Scripted(
-    Expr = Cradled(
-      Expr
-      & Occupancy = Expr(Scripted = Tail)
-      & Type = Simply(Title = "Int")
-      & Vacancy = Expr(Scripted)
-    )
-    & Extras(Scripted = Tail)
+    Scripted = Tail
+    & Expr = Cradled(
+        Expr
+        & Occupancy = Expr(Scripted = Tail)
+        & Type = Simply(Title = "Int")
+        & Vacancy = Expr(Scripted)
+      )
   )
 
 Extras = Items
@@ -242,7 +242,7 @@ Fork & Heads -> Displaced
                & IsUttered(
                    Course = Latter(Fork)
                    & Marking = Spelling(Figure = Leaflet(Form = Fore & Stake = Ordinal(Head)))
-                 ) = True)
+                 ))
         )
     )
     & 1
@@ -276,7 +276,7 @@ IsFront & Prefix & Suffix -> Concatenated
     & Expr = Built(Arguments = List(Prefix) & Title = "List")
     & Title = "Joined"
   )
-    when IsFront = True
+    when IsFront
   Concatenated = Piped(Arguments = List(Prefix) & Expr = Suffix & Title = "Append")
     when IsFront = False
 

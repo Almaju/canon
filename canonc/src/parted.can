@@ -26,7 +26,7 @@ Items & Named -> Known
    ) > 0)
 
 Items & Signature -> Halved
-  Halved = Items then Arrowed(Signature) when Known = True
+  Halved = Items then Arrowed(Signature) when Known
   Halved = Items then Minted(Signature) then Arrowed(Signature) when Known = False
   Known = Known(Items & Named = Capital(Named(Signature)))
 
@@ -35,8 +35,7 @@ Items -> Parted
     Items
     & Parted = List()
     & (Item & Parted -> Parted
-        Parted = Halved(Items = Parted & Signature)
-          when Item = Signature & Operation(Signature) = True
+        Parted = Halved(Items = Parted & Signature) when Item = Signature & Operation(Signature)
         Parted = Parted then Item when Item = Arrow
         Parted = Parted then Item when Item = Signature & Operation(Signature) = False
         Parted = Parted then Item when Item = Typedef
@@ -63,16 +62,8 @@ Parameters & Type -> Own
 Parted = Items
 
 Signature -> Arrowed
-  Arrowed = List(
-    Arrow(
-      Body(Arrow(Signature))
-      & Inputs(Arrow(Signature))
-      & Parameters(Arrow(Signature))
-      & Entitled(Signature)
-    )
-  )
-    when Trait(Signature) = False
-  Arrowed = List() when Trait(Signature) = True
+  Arrowed = List() when Trait(Signature)
+  Arrowed = List(Arrow(Arrow(Signature) & Type = Entitled(Signature))) when Trait(Signature) = False
 
 Signature -> Entitled
   Entitled = Type(
@@ -90,6 +81,6 @@ Signature -> Minted
 Signature -> Trait
   Trait
     = (Length(Body(Arrow(Signature))) = 0
-         & Trait(Formals(Arrow(Signature)) & Inputs(Arrow(Signature))) = True)
+         & Trait(Formals(Arrow(Signature)) & Inputs(Arrow(Signature))))
 
 Trait = Bool

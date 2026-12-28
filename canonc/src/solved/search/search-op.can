@@ -41,7 +41,7 @@ Bay & Task -> InputStem
 Behest & TypeFacts -> SearchOp
   CarrierSpots = Filtered(
     Bays(Bay = Length(Intake(Task(Behest))))
-    & Test = (Bay -> Bool = IsHolder(Title = InputStem(Bay & Task(Behest)) & TypeFacts) = True)
+    & Test = (Bay -> Bool = IsHolder(Title = InputStem(Bay & Task(Behest)) & TypeFacts))
   )
   IsSorting = IsKeyed(Task(Behest) & TypeFacts)
   SearchOp = SearchOp(
@@ -151,7 +151,7 @@ Text & Texts -> LawStitch
   LawStitch = Stitch(Bays = List(NameSpot(Text & Texts)) & IsKnotted = False)
     when IsKnot(Text) = False
   LawStitch = Stitch(Bays = List(Twists(Text) & (Text -> Bay = NameSpot(Text & Texts))) & IsKnotted = True)
-    when IsKnot(Text) = True
+    when IsKnot(Text)
 
 Text & Texts -> NameSpot
   NameSpot = 1 when Text = ("A" | "Less")

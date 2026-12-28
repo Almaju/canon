@@ -86,7 +86,7 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Widening
   )
   Stepped = Stepped(Chain = Chain(Glossary & Kind) & Choosing & Far = 0 & Glossary & Bindings & Wanted)
   Widening = Bound(Choosing & Glossary & Kind & Bindings & Title = Head(Kind = Wanted))
-    when IsOpen(Kind = Wanted) = True
+    when IsOpen(Kind = Wanted)
   Widening = Chosen(
     Choosing = (Choosing then Wanted)
     & Glossary
@@ -106,12 +106,12 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Widening
       & Stepped = Unreached
       & Paired = Unreached
       & Contains(Contained = Kind & Options(Glossary & Wanted)) = False
-      & Contains(Contained = Kind(Wanted) & Choosing) = True
+      & Contains(Contained = Kind(Wanted) & Choosing)
   Widening = Widened(Far = 10 & Bindings)
     when IsOpen(Kind = Wanted) = False
       & Stepped = Unreached
       & Paired = Unreached
-      & Contains(Contained = Kind & Options(Glossary & Wanted)) = True
+      & Contains(Contained = Kind & Options(Glossary & Wanted))
 
 Bindings & Choosing & Glossary & Kind & Wanteds -> Chosen
   Chosen = Chosen(Choosing & Glossary & Kind & Bindings & Wanteds = Skipped(Wanteds & 1))
@@ -137,14 +137,14 @@ Bindings & Choosing & Glossary & Kinds & Wanteds -> All
 
 Bindings & Far & Rest -> Nearer
   Nearer = Widened(Far & Bindings) when Rest = Unreached
-  Nearer = Widened(Far = Minimum(Far & Far(Widened)) & Bindings(Widened)) when Rest = Widened
+  Nearer = Widened(Widened & Far = Minimum(Far & Far(Widened))) when Rest = Widened
 
 Bindings & Glossary & Kind & Wanted -> Reach
   Reach = Widening(Choosing = List() & Glossary & Kind & Bindings & Wanted)
 
 Bindings & Reach -> Restored
   Restored = Unreached when Reach = Unreached
-  Restored = Widened(Far(Widened) & Bindings) when Reach = Widened
+  Restored = Widened(Widened & Bindings) when Reach = Widened
 
 Bound = Reach
 Choosing = List(Kind)
@@ -165,11 +165,11 @@ Far = Int
 
 Far & Reach -> Added
   Added = Unreached when Reach = Unreached
-  Added = Widened(Far = Far + Far(Widened) & Bindings(Widened)) when Reach = Widened
+  Added = Widened(Widened & Far = Far + Far(Widened)) when Reach = Widened
 
 Glossary & Wanted -> Options
   Options = List()
-    when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = True
+    when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root))
   Options = List() when Root != (Cases | Outcomes)
   Options = Within(Kind = Root)
     when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = False
@@ -178,7 +178,7 @@ Glossary & Wanted -> Options
 IsOpen = Bool
 
 Kind -> IsOpen
-  IsOpen = (Length(Kinds(Applied)) = 0 & IsAny(Title(Applied)) = True) when Kind = Applied
+  IsOpen = (Length(Kinds(Applied)) = 0 & IsAny(Title(Applied))) when Kind = Applied
   IsOpen = False when Kind != Applied
 
 Nearer = Reach

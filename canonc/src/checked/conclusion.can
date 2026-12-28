@@ -26,15 +26,15 @@ Built & Given & Registry & Title -> Misheld
     = (Built = Title
          | IsPlain(Registry & Title = Stem(Named = Given)) = False
          | IsPlain(Registry & Title = Stem(Named = Title)) = False
-         | IsAgreed(Given & Registry & Title) = True
+         | IsAgreed(Given & Registry & Title)
          | Length(
              Filtered(
                Union(Registry & Title = Given)
-               & Test = (Text -> Bool = IsAgreed(Given = Text & Registry & Title) = True)
+               & Test = (Text -> Bool = IsAgreed(Given = Text & Registry & Title))
              )
            ) != 0)
   Misheld = List("a `{Title}` is asked for here, and this is a `{Given}`") when IsHeld = False
-  Misheld = List(Text)() when IsHeld = True
+  Misheld = List(Text)() when IsHeld
 
 Claims & Registry & Spot & Type -> Conclusion
   Conclusion = Clutched(Registry & Spot & Type) when First(Claims) = Nothing
@@ -99,24 +99,24 @@ Given = Text
 Given & Registry & Spot & Title -> Unlike
   IsAlike
     = (Given = "<unknown>"
-         | IsAgreed(Given & Registry & Title) = True
+         | IsAgreed(Given & Registry & Title)
          | Length(
              Filtered(
                Owned(Expr(Spot) & Registry)
-               & Test = (Text -> Bool = Contains(Contained = Text & Lineage(Registry & Title)) = True)
+               & Test = (Text -> Bool = Contains(Contained = Text & Lineage(Registry & Title)))
              )
            ) != 0)
   Unlike = List("this is a `{Given}`, and the passage gives a `{Title}`")
     when IsAlike = False & (Title != "Run" | IsVoid(Registry & Title = Given) = False)
   Unlike = List("this is a `{Given}`, and the passage gives a `{Title}`: say `0`")
-    when IsAlike = False & Title = "Run" & IsVoid(Registry & Title = Given) = True
-  Unlike = List(Text)() when IsAlike = True
+    when IsAlike = False & Title = "Run" & IsVoid(Registry & Title = Given)
+  Unlike = List(Text)() when IsAlike
 
 Given & Registry & Title -> IsAgreed
   IsAgreed
-    = (Contains(Contained = Title & Lineage(Registry & Title = Given)) = True
-         | Contains(Contained = Given & Lineage(Registry & Title)) = True
-         | (IsVoid(Registry & Title = Given) = True & IsVoid(Registry & Title) = True))
+    = Contains(Contained = Title & Lineage(Registry & Title = Given))
+        | Contains(Contained = Given & Lineage(Registry & Title))
+        | (IsVoid(Registry & Title = Given) & IsVoid(Registry & Title))
 
 Goal & Lineage & Registry -> Refusable
   Refusable = Taken(
@@ -180,8 +180,7 @@ Registry & Spot & Type -> Clutched
   )
 
 Registry & Title -> Granted
-  Granted = Text
-    when Beneath(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title) = True
+  Granted = Text when Beneath(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title)
   Granted = Title
     when Beneath(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title) = False
   Granted = Title when Beneath(Declarations(Registry) & Title) = Nothing

@@ -48,7 +48,7 @@ Bay & LinearSizes -> LeanSizes
 
 Bay & UsedBays -> WidenedBays
   WidenedBays = UsedBays then Bay when Contains(Contained = Bay & UsedBays) = False
-  WidenedBays = UsedBays when Contains(Contained = Bay & UsedBays) = True
+  WidenedBays = UsedBays when Contains(Contained = Bay & UsedBays)
 
 BayLoad = TermLoad
 
@@ -78,7 +78,7 @@ LeanSizes = LinearSizes
 LinearSize & LinearSizes -> SpareSizes
   SpareSizes = LinearSizes then LinearSize
     when Contains(Contained = LinearSize & LinearSizes) = False
-  SpareSizes = LinearSizes when Contains(Contained = LinearSize & LinearSizes) = True
+  SpareSizes = LinearSizes when Contains(Contained = LinearSize & LinearSizes)
 
 LinearSize & UsedBays -> MoreBays
   MoreBays = Folded(

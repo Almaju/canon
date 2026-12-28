@@ -6,12 +6,11 @@ Allied = Satisfied
 AnyOf = Satisfied
 
 Asked & Literal & Title -> Reading
-  IsLength
-    = (Word(Asked) = "Length" & Contains(Contained = Node(Word = Title) & Nodes(Asked)) = True)
-  Reading = List() when IsLength != True | Literal != Quoted
-  Reading = List(Node(Whole = 0)) when IsLength = True & Literal = Quoted & Length(Quoted) != 1
+  IsLength = (Word(Asked) = "Length" & Contains(Contained = Node(Word = Title) & Nodes(Asked)))
+  Reading = List() when IsLength = False | Literal != Quoted
+  Reading = List(Node(Whole = 0)) when IsLength & Literal = Quoted & Length(Quoted) != 1
   Reading = List(Node(Whole = Stretch(Quoted)))
-    when IsLength = True & Literal = Quoted & Length(Quoted) = 1
+    when IsLength & Literal = Quoted & Length(Quoted) = 1
 
 Former = Reading
 
@@ -24,8 +23,8 @@ Former & Latter & Operator -> Weighed
     when Length(Former) != 0
       & Length(Latter) != 0
       & Operator != ("=" | "!=")
-      & IsCounted(Reading = Former) = True
-      & IsCounted(Reading = Latter) = True
+      & IsCounted(Reading = Former)
+      & IsCounted(Reading = Latter)
   Weighed = Unclear
     when Length(Former) != 0
       & Length(Latter) != 0
@@ -43,7 +42,7 @@ Further & Latest -> Allied
 Holds = Bool
 
 Holds -> Judged
-  Judged = Met when Holds = True
+  Judged = Met when Holds
   Judged = Unmet when Holds = False
 
 IsCounted = Bool

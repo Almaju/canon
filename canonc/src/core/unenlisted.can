@@ -4,7 +4,7 @@ Message & Node & Nodes from written
 State from decision
 
 Arguments & Kinds & Title -> Fused
-  Fused = Built(Arguments & Title = Cored(Title)) when Distinct(Kinds) = True
+  Fused = Built(Arguments & Title = Cored(Title)) when Distinct(Kinds)
   Fused = Sending(Arguments & Title = Cored(Title)) when Distinct(Kinds) = False
 
 Elementary = Valued
@@ -89,11 +89,11 @@ Kind & Node & Nodes & Setting & State & Title -> Unenlisted
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
   IsMade
     = (Length(Components(Glossary(Setting) & Kind = Simple(Title))) != 0
-         & IsStated(Known(Title & Vocabulary(Glossary(Setting)))) = True
+         & IsStated(Known(Title & Vocabulary(Glossary(Setting))))
          & (Length(Nodes) != 1
               | IsRead(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Title) = False))
   Unenlisted = Elementary(Kind & Node & Nodes & Setting & State & Title) when IsMade = False
-  Unenlisted = Fashioned(Kind & Node & Nodes & Setting & State & Title) when IsMade = True
+  Unenlisted = Fashioned(Kind & Node & Nodes & Setting & State & Title) when IsMade
 
 Slots = Supply
 Unenlisted = Valued

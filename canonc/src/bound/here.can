@@ -4,10 +4,7 @@ Arguments & Expr & Named & Nibbles -> Struck
   Struck = Asked(Arguments & Expr & Named = "Wasm:{Nibbles}:{Named}")
 
 Arguments & Expr & Named -> Asked
-  Asked = Expr(
-    Operand(Expr)
-    & Steps = (Steps(Expr) then Step(Call(Arguments & Type = Plain(Text = Named))))
-  )
+  Asked = Expr(Expr & Steps = (Steps(Expr) then Step(Call(Arguments & Type = Plain(Text = Named)))))
 
 Asked = Expr
 Cast = Expr

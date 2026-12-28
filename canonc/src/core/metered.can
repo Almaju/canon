@@ -9,12 +9,12 @@ Glossary & Kind & Wanted -> Metered
   IsAstray
     = (Is != Wished
          & (Is != ("" | "Duration") | Wished != ("" | "Duration"))
-         & IsNumeric(Glossary & Kind) = True
-         & IsNumeric(Glossary & Kind = Wanted) = True)
+         & IsNumeric(Glossary & Kind)
+         & IsNumeric(Glossary & Kind = Wanted))
   Metered = "a `{Spelled(Kind = Wanted)}` is {Reckoning(Glossary & Head = Wished)}, and this is {
     Meter(Head = Is)
   }"
-    when IsAstray = True
+    when IsAstray
   Metered = Nothing when IsAstray = False
   Wished = Head(Kind = Sized(Glossary & Kind = Wanted))
 

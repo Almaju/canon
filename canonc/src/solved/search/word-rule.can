@@ -27,7 +27,7 @@ Bay & SymbolWord -> FieldWord
     Bay
     & Bundles = List(Split(Separator = "&" & Text = SymbolWord) & (Text -> Text = "{Text}"))
   )
-    when Contains(Text = SymbolWord & "&") = True
+    when Contains(Text = SymbolWord & "&")
   FieldWord = Substring(Text = SymbolWord & From = Bay & To = Bay)
     when Contains(Text = SymbolWord & "&") = False
 
@@ -51,7 +51,7 @@ Bundles & ItemSpan & Seam -> SeamText
 
 Bundles & ItemSpan & Stitches & SymbolWord -> SewnWord
   SewnPiece = "#{StitchText(Bays(Stitch) & Bundles)}"
-    when First(Stitches) = Stitch & IsKnotted(Stitch) = True
+    when First(Stitches) = Stitch & IsKnotted(Stitch)
   SewnPiece = StitchText(Bays(Stitch) & Bundles)
     when First(Stitches) = Stitch & IsKnotted(Stitch) = False
   SewnWord = SewnWord(
@@ -147,7 +147,7 @@ Bundles -> IsFlatRecord
   IsFlatRecord = (Length(Filtered(Bundles & Test = (Text -> Bool = Length(Text) != 1))) = 0)
 
 Bundles -> RecordWord
-  RecordWord = Joint(Mark = "" & Texts = Bundles) when IsFlatRecord(Bundles) = True
+  RecordWord = Joint(Mark = "" & Texts = Bundles) when IsFlatRecord(Bundles)
   RecordWord = Joint(Mark = "&" & Texts = Bundles) when IsFlatRecord(Bundles) = False
 
 CarrierWord = SymbolWord
@@ -163,8 +163,7 @@ IsFlatRecord = Bool
 IsKnotted = Bool
 
 IsSorting & KeyPlace & SymbolWord -> MissedHead
-  MissedHead = Substring(Text = SymbolWord & From = 1 & To = Bay(KeyPlace) - 1)
-    when IsSorting = True
+  MissedHead = Substring(Text = SymbolWord & From = 1 & To = Bay(KeyPlace) - 1) when IsSorting
   MissedHead = SymbolWord when IsSorting = False
 
 ItemSpan & SymbolWord -> FirstItem
@@ -177,7 +176,7 @@ ItemSpan & SymbolWord -> FirstItem
       & SymbolWord != ""
       & WholeCode(SignCode = FirstCode) = FirstCode
   FirstItem = Substring(Text = SymbolWord & From = 2 & To = ItemSpan)
-    when StartsWith(SymbolWord & "#") = True
+    when StartsWith(SymbolWord & "#")
 
 ItemSpan & SymbolWord -> RestItems
   FirstCode = SignCode(Bay = 2 & Text = SymbolWord)
@@ -193,7 +192,7 @@ ItemSpan & SymbolWord -> RestItems
       & SymbolWord != ""
       & WholeCode(SignCode = FirstCode) = FirstCode
   RestItems = Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
-    when StartsWith(SymbolWord & "#") = True & SymbolWord != ""
+    when StartsWith(SymbolWord & "#") & SymbolWord != ""
 
 KeyInput = Bay
 

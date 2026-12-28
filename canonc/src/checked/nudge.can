@@ -3,7 +3,7 @@ Budget = Int
 Budget & Coveted & Heard -> Drift
   Drift = 1 when Coveted != "" & Heard != "" & IsMatched = False & Budget <= 0
   Drift = Drift(Budget & Coveted = Shorn(Text = Coveted) & Heard = Shorn(Text = Heard))
-    when Coveted != "" & Heard != "" & IsMatched = True
+    when Coveted != "" & Heard != "" & IsMatched
   Drift = Length(Coveted) + Length(Heard) when Coveted = "" | Heard = ""
   Drift = Minimum(
     Drift(Budget = Budget - 1 & Coveted = Shorn(Text = Coveted) & Heard = Shorn(Text = Heard))
@@ -44,7 +44,7 @@ Guessed & Rival -> IsNearer
     when Strict(Guessed) = Strict(Rival) & Casual(Guessed) = Casual(Rival)
 
 Guessed & Rival -> Nearer
-  Nearer = Guessed when IsNearer(Rival & Guessed) = True
+  Nearer = Guessed when IsNearer(Rival & Guessed)
   Nearer = Rival when IsNearer(Rival & Guessed) = False
 
 IsMatched = Bool
@@ -67,7 +67,7 @@ Registry & Title -> Nearest | Nothing
             = (Text != Title
                  & Length(Text) <= Length(Title) + Budget
                  & Length(Title) <= Length(Text) + Budget
-                 & IsProper(Text) = True
+                 & IsProper(Text)
                  & Drift(Budget & Coveted = Title & Heard = Text) <= Budget)
           )
       )
@@ -118,7 +118,7 @@ Text -> Edition
 Text -> IsProper
   IsProper
     = (Text != ("" | "Err" | "None" | "Ok" | "Option" | "Result" | "Some")
-         & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)) = True)
+         & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)))
 
 Text -> Leaf
   Leaf = "" when First(Split(Separator = " " & Text)) = Nothing

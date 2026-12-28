@@ -27,11 +27,11 @@ Bygone & Stopovers -> Unsighted
     & Unsighted = List(Stopover)()
     & (Stopover & Unsighted -> Unsighted
         Unsighted = Unsighted
-          when Contains(Contained = Emblem(Stopover) & Bygone) = True
+          when Contains(Contained = Emblem(Stopover) & Bygone)
             | Contains(
                 Contained = Emblem(Stopover)
                 & List(Unsighted & (Stopover -> Text = Emblem(Stopover)))
-              ) = True
+              )
         Unsighted = Unsighted then Stopover
           when Contains(Contained = Emblem(Stopover) & Bygone) = False
             & Contains(
@@ -53,7 +53,7 @@ Ebb & Footfall & Stopover -> Waned
     )
     & Swaths = Ebb
   )
-    when IsEnding(Footfall) = True
+    when IsEnding(Footfall)
 
 Ebbed = Ebbs
 Ebbs = Map(Text & Ebb)

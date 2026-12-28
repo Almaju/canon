@@ -33,7 +33,7 @@ Coerced & Connective & Nodes & Setting & State -> Linked
     when First(Nodes) = Node
 
 Coerced -> Denied
-  Denied = Coerced(Expr = Piped(Arguments = List() & Expr(Coerced) & Title = "Not") & Traces(Coerced))
+  Denied = Coerced(Coerced & Expr = Piped(Arguments = List() & Expr(Coerced) & Title = "Not"))
 
 Condition & Word -> Claimed
   Claimed = Cased(Law = Law(Acts = False & Condition & Fact = Word("Bool") & Meaning = Word) & Role = Slot(1))
@@ -44,7 +44,7 @@ Connective & Node & Setting & State -> Opening
   Opening = Deemed(Node & Setting & State)
     when Connective != "Or" | IsLaw(Setting) = False | IsPlainly(Node) = False
   Opening = Denied(Coerced = Deemed(Node = Contrary(Node) & Setting & State))
-    when Connective = "Or" & IsLaw(Setting) = True & IsPlainly(Node) = True
+    when Connective = "Or" & IsLaw(Setting) & IsPlainly(Node)
 
 Connective & Nodes & Setting & State -> Banded
   Banded = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when First(Nodes) = Nothing
@@ -68,18 +68,16 @@ Glossary & Node & State -> IsInward
 
 Glossary & Object & Operator & State & Subject -> IsEnquired
   IsEnquired
-    = (IsEnquiring(Glossary & Object & State & Subject) = True
-         | IsInward(Glossary & Node = Subject & State) = True)
+    = IsEnquiring(Glossary & Object & State & Subject) | IsInward(Glossary & Node = Subject & State)
     when Operator = ("!=" | "=")
   IsEnquired = False when Operator != ("!=" | "=")
 
 Glossary & Object & State & Subject -> IsEnquiring
   IsEnquiring
-    = (IsInward(Glossary & Node = Subject & State) = True
-         | IsInward(Glossary & Node = Object & State) = True)
+    = IsInward(Glossary & Node = Subject & State) | IsInward(Glossary & Node = Object & State)
     when Object != Choice & IsTyped(Node = Object & State) = False
   IsEnquiring = IsSuited(Glossary & Object & State & Subject)
-    when Object != Choice & IsTyped(Node = Object & State) = True
+    when Object != Choice & IsTyped(Node = Object & State)
   IsEnquiring = True when Object = Choice
 
 Glossary & Object & State & Subject -> IsSuited
@@ -137,21 +135,13 @@ Object & Operator & Setting & State & Subject -> Assent
   Assent = ""
     when IsBare(Operator & Setting & State & Subject) = False | Head(Node = Object) != ("False" | "True")
   Assent = "no"
-    when IsBare(Operator & Setting & State & Subject) = True
-      & Head(Node = Object) = "False"
-      & Operator = "="
+    when IsBare(Operator & Setting & State & Subject) & Head(Node = Object) = "False" & Operator = "="
   Assent = "no"
-    when IsBare(Operator & Setting & State & Subject) = True
-      & Head(Node = Object) = "True"
-      & Operator != "="
+    when IsBare(Operator & Setting & State & Subject) & Head(Node = Object) = "True" & Operator != "="
   Assent = "yes"
-    when IsBare(Operator & Setting & State & Subject) = True
-      & Head(Node = Object) = "False"
-      & Operator != "="
+    when IsBare(Operator & Setting & State & Subject) & Head(Node = Object) = "False" & Operator != "="
   Assent = "yes"
-    when IsBare(Operator & Setting & State & Subject) = True
-      & Head(Node = Object) = "True"
-      & Operator = "="
+    when IsBare(Operator & Setting & State & Subject) & Head(Node = Object) = "True" & Operator = "="
 
 Object & Operator & Setting & State & Subject -> Asserting
   Asserting = Coerced(Expr = Lastly(Body(Decision)) & Traces(Decision))
@@ -185,20 +175,19 @@ Object & Operator & Setting & State & Subject -> Balanced
   )
     when Operator != "!="
   Balanced = Paralleled(Left = Subject & Operating = "Ne" & Right = Object & Setting & State)
-    when IsScalar = True & Operator = "!="
+    when IsScalar & Operator = "!="
   Inferences = Inferences(Glossary(Setting) & Nodes = (Node(Subject) then Node(Object)) & Scope(State))
   IsScalar
-    = (IsLaw(Setting) = True
-         | (Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds(Inferences))))
-                = ("Float" | "Int" | "Text")
-              & IsWhole(Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title = "Same"))
-                  = False))
+    = IsLaw(Setting)
+        | (Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds(Inferences))))
+               = ("Float" | "Int" | "Text")
+             & IsWhole(Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title = "Same"))
+                 = False)
 
 Object & Operator & Setting & State & Subject -> Equalled
   Assent = Assent(Object & Operator & Setting & State & Subject)
   Equalled = Asserting(Object & Operator & Setting & State & Subject)
-    when Assent != ("no" | "yes")
-      & IsEnquired(Glossary(Setting) & Object & Operator & State & Subject) = True
+    when Assent != ("no" | "yes") & IsEnquired(Glossary(Setting) & Object & Operator & State & Subject)
   Equalled = Balanced(Object & Operator & Setting & State & Subject)
     when Assent != ("no" | "yes")
       & IsEnquired(Glossary(Setting) & Object & Operator & State & Subject) = False
@@ -209,8 +198,8 @@ Opening = Coerced
 
 Operator & Setting & State & Subject -> IsBare
   IsBare
-    = (IsFactual(Glossary(Setting) & Node = Subject & Scope(State)) = True
-         & (IsLaw(Setting) = True | IsInward(Glossary(Setting) & Node = Subject & State) = False))
+    = IsFactual(Glossary(Setting) & Node = Subject & Scope(State))
+        & (IsLaw(Setting) | IsInward(Glossary(Setting) & Node = Subject & State) = False)
     when Operator = ("!=" | "=")
   IsBare = False when Operator != ("!=" | "=")
 

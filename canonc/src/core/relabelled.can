@@ -12,10 +12,10 @@ Expr & Node & Offered & Setting & Title -> Relabelled
 
 Expr & Setting -> IsWritten
   IsWritten
-    = (IsLaw(Setting) = True & Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Muddled | Phrase))
+    = (IsLaw(Setting) & Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = (Muddled | Phrase))
 
 Expr & Title -> Retitled
-  Retitled = Built(Arguments = List(Expr) & Title) when IsSolid(Expr) = True
+  Retitled = Built(Arguments = List(Expr) & Title) when IsSolid(Expr)
   Retitled = Yielded(Expr & Title) when IsSolid(Expr) = False
 
 Expr -> IsSolid

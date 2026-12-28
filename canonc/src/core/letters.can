@@ -1,7 +1,7 @@
 Applied & IsAny & Kind & Kinds & Within from kinds
 
 Kind -> Letters
-  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied)) = True
+  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied))
   Letters = Pooled(Kinds = Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
   Letters = Pooled(Kinds = Within(Kind)) when Kind != Applied
 

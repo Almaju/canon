@@ -56,71 +56,71 @@ Cosmos & Figments & KeySide & ProofTask & SearchPlan & Title -> IsSideFollowed
 
 Cosmos & Figments & OverSize & ProofTask & SearchPlan -> IsSizeFollowed
   IsSizeFollowed
-    = (IsEachFollowed(
-           ProofTask
-           & Scenes = StoodScenes(Cosmoses = SuchCosmoses(Cosmos & LinearSize = OverSize) & Figments)
-           & SearchPlan = ArmPlan(SearchPlan & Title = "True")
-         ) = True
-         & IsEachFollowed(
-             ProofTask
-             & Scenes = StoodScenes(
-                 Cosmoses = SuchCosmoses(
-                   Cosmos
-                   & LinearSize = BlendedSize(
-                       AddedSize = OverSize
-                       & LinearSize = LinearSize(SizeOffset = 0 - 1)
-                       & TermLoad = 0 - 1
-                     )
-                 )
-                 & Figments
-               )
-             & SearchPlan = ArmPlan(SearchPlan & Title = "False")
-           ) = True)
+    = IsEachFollowed(
+          ProofTask
+          & Scenes = StoodScenes(Cosmoses = SuchCosmoses(Cosmos & LinearSize = OverSize) & Figments)
+          & SearchPlan = ArmPlan(SearchPlan & Title = "True")
+        )
+        & IsEachFollowed(
+            ProofTask
+            & Scenes = StoodScenes(
+                Cosmoses = SuchCosmoses(
+                  Cosmos
+                  & LinearSize = BlendedSize(
+                      AddedSize = OverSize
+                      & LinearSize = LinearSize(SizeOffset = 0 - 1)
+                      & TermLoad = 0 - 1
+                    )
+                )
+                & Figments
+              )
+            & SearchPlan = ArmPlan(SearchPlan & Title = "False")
+          )
 
 Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
   IsFollowed
-    = (IsSideFollowed(
-           Cosmos
-           & Figments
-           & KeySide = "before"
-           & ProofTask
-           & SearchPlan
-           & Title = "Less"
-         ) = True
-         & IsSideFollowed(
-             Cosmos
-             & Figments
-             & KeySide = "equal"
-             & ProofTask
-             & SearchPlan
-             & Title = "Equal"
-           ) = True
-         & IsSideFollowed(
-             Cosmos
-             & Figments
-             & KeySide = "after"
-             & ProofTask
-             & SearchPlan
-             & Title = "Greater"
-           ) = True)
+    = IsSideFollowed(
+          Cosmos
+          & Figments
+          & KeySide = "before"
+          & ProofTask
+          & SearchPlan
+          & Title = "Less"
+        )
+        & IsSideFollowed(
+            Cosmos
+            & Figments
+            & KeySide = "equal"
+            & ProofTask
+            & SearchPlan
+            & Title = "Equal"
+          )
+        & IsSideFollowed(
+            Cosmos
+            & Figments
+            & KeySide = "after"
+            & ProofTask
+            & SearchPlan
+            & Title = "Greater"
+          )
     when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "order"
   IsFollowed
-    = (IsSideFollowed(
-           Cosmos
-           & Figments
-           & KeySide = "equal"
-           & ProofTask
-           & SearchPlan
-           & Title = "True"
-         ) = True
-         & IsSideFollowed(
-             Cosmos
-             & Figments
-             & KeySide = "apart"
-             & ProofTask
-             & SearchPlan
-             & Title = "False"
-           ) = True)
+    = IsSideFollowed(
+          Cosmos
+          & Figments
+          & KeySide = "equal"
+          & ProofTask
+          & SearchPlan
+          & Title = "True"
+        )
+        & IsSideFollowed(
+            Cosmos
+            & Figments
+            & KeySide = "apart"
+            & ProofTask
+            & SearchPlan
+            & Title = "False"
+          )
     when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "same"
   IsFollowed = (Length(
      Filtered(
@@ -131,7 +131,7 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
      )
    ) = 0)
     when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "open"
-  IsFollowed = False when IsBroken(Cosmos) = True | Genre(Sounding(SearchPlan)) = "never"
+  IsFollowed = False when IsBroken(Cosmos) | Genre(Sounding(SearchPlan)) = "never"
   IsFollowed = IsEachFollowed(
     ProofTask
     & Scenes = BoundScenes(
@@ -205,10 +205,7 @@ Figments & ProofTask & SearchTerms & Visions -> BoundScenes
   BoundScenes = List() when First(SearchTerms) = Nothing
 
 Figments & Scenes -> GrownBy
-  GrownBy = List(
-    Scenes
-    & (Scene -> Scene = Scene(Cosmos(Scene) & Figments = (Figments then Figments(Scene))))
-  )
+  GrownBy = List(Scenes & (Scene -> Scene = Scene(Scene & Figments = (Figments then Figments(Scene)))))
 
 Figments & Sounding -> OverSize
   OverSize = RaisedSize(
@@ -245,12 +242,7 @@ NewFigment & Scene & Type & TypeFacts -> PushedScenes
       )
   )
     when Genre(NewFigment) = "tree" & Length(VariantSlots(Title = Stem(Named(Type)) & TypeFacts)) != 0
-  PushedScenes = List(
-    Scene(
-      Cosmos(Scene)
-      & Figments = (Figments(Scene) then NewFigment then AtomFigments(NewFigment))
-    )
-  )
+  PushedScenes = List(Scene(Scene & Figments = (Figments(Scene) then NewFigment then AtomFigments(NewFigment))))
     when Genre(NewFigment) != "tree" | Length(VariantSlots(Title = Stem(Named(Type)) & TypeFacts)) = 0
 
 NewFigment -> AtomFigments
@@ -273,8 +265,7 @@ ProofTask & Scenes & SearchPlan -> IsEachFollowed
     when First(Scenes) = Scene
       & IsFollowed(Cosmos(Scene) & Figments(Scene) & ProofTask & SearchPlan) = False
   IsEachFollowed = IsEachFollowed(ProofTask & Scenes = Skipped(Scenes & 1) & SearchPlan)
-    when First(Scenes) = Scene
-      & IsFollowed(Cosmos(Scene) & Figments(Scene) & ProofTask & SearchPlan) = True
+    when First(Scenes) = Scene & IsFollowed(Cosmos(Scene) & Figments(Scene) & ProofTask & SearchPlan)
   IsEachFollowed = True when First(Scenes) = Nothing
 
 ProofTask & Vision -> IsWellMet
@@ -291,7 +282,7 @@ ProofTask & Vision -> IsWellMet
      )
    ) = 0)
     when IsBroken(Cosmos(Vision)) = False
-  IsWellMet = False when IsBroken(Cosmos(Vision)) = True
+  IsWellMet = False when IsBroken(Cosmos(Vision))
   OwnFigment = Figment(Vision)
 
 ProofTask & Visions -> IsWellEnded
@@ -301,7 +292,7 @@ PushedScenes = Scenes
 
 SearchPlan & Title -> ArmPlan
   ArmPlan = ArmPlan(
-    SearchPlan = SearchPlan(PlanArms = Skipped(PlanArms(SearchPlan) & 1) & Sounding(SearchPlan))
+    SearchPlan = SearchPlan(SearchPlan & PlanArms = Skipped(PlanArms(SearchPlan) & 1))
     & Title
   )
     when First(PlanArms(SearchPlan)) = PlanArm & "{Title(PlanArm)}" != "{Title}"

@@ -21,7 +21,7 @@ Built = Expr
 Counted = Expr
 
 Expr & Step -> Built
-  Built = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step))
+  Built = Expr(Expr & Steps = (Steps(Expr) then Step))
 
 Expr & Title -> Parted
   Parted = Built(Expr & Step(Field = Title))
@@ -37,7 +37,7 @@ Expr -> Prongs
   Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) != ""
 
 Expr -> Raised
-  Raised = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step(Try)))
+  Raised = Expr(Expr & Steps = (Steps(Expr) then Step(Try)))
 
 Fanned = Arguments
 Fractioned = Expr
@@ -66,7 +66,7 @@ Numeral -> Fractioned
     & Expr = Expr(Operand(Decimal = "0.0") & Steps = List())
     & Title = "difference"
   )
-    when StartsWith(Numeral & "-") = True
+    when StartsWith(Numeral & "-")
 
 Parted = Expr
 Piped = Expr

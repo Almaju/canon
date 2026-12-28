@@ -14,7 +14,7 @@ Entry 1 & Entry 2 -> Order
 
 Expr & Kind & Laws & Node & State -> Baptized
   Baptized = Noted(Reading(Expr & Kind & Title = Title(Head(Kind))) & State)
-    when Head(Kind) != "" & (IsWritten(Kind & Laws & Node & State) = True | Node = Word(Head(Kind)))
+    when Head(Kind) != "" & (IsWritten(Kind & Laws & Node & State) | Node = Word(Head(Kind)))
   Baptized = State
     when Head(Kind) != "" & IsWritten(Kind & Laws & Node & State) = False & Node != Word(Head(Kind))
   Baptized = State when Head(Kind) = ""
@@ -49,7 +49,7 @@ Glossary & IsUnion & Kinds & Laws & Node & Ordinal & State & Title -> Casework
                & State
                & Title
              )
-    when First(Kinds) = Kind & IsUnion = True
+    when First(Kinds) = Kind & IsUnion
   Casework
     = Fork(Glossary & Kind & Laws & Node & State & Type = Shaped(Kind) & Wrap = "")
         then Casework(
@@ -96,7 +96,7 @@ Glossary & Kind & Laws & Node & State -> Forks
 
 Glossary & Kind & Type -> Obtained
   Obtained = Built(Arguments = List() & Title = Cored(Title = Title(Head(Kind))))
-    when Hollow(Glossary & Kind) = True
+    when Hollow(Glossary & Kind)
   Obtained = Worded(Title = Title(Stem(Named(Type)))) when Hollow(Glossary & Kind) = False
 
 Glossary & Kind -> Hollow
@@ -154,9 +154,8 @@ Glossary & Kinds -> Refusing
 
 Handling & Laws & Node & State & Title -> IsMeant
   IsMeant = (Node(Telling) != Node & IsLikened(Laws & Node = Node(Telling) & Title) = False)
-    when Handling != "" & IsLikened(Laws & Node & Title) = True & First(Precedents) = Telling
-  IsMeant = False
-    when Handling != "" & IsLikened(Laws & Node & Title) = True & First(Precedents) = Nothing
+    when Handling != "" & IsLikened(Laws & Node & Title) & First(Precedents) = Telling
+  IsMeant = False when Handling != "" & IsLikened(Laws & Node & Title) & First(Precedents) = Nothing
   IsMeant = False when Handling = "" | IsLikened(Laws & Node & Title) = False
   Precedents = Filtered(Tellings(State) & Test = (Telling -> Bool = Handling(Expr(Telling)) = Handling))
 
@@ -174,7 +173,7 @@ Kind & Laws & Node & State -> IsWritten
 
 Kinds -> Main
   Main = Foremost(Kinds) when IsMissing(Kinds) = False
-  Main = Kind(Outcomes(Foremost(Kinds) then Kind(Nil))) when IsMissing(Kinds) = True
+  Main = Kind(Outcomes(Foremost(Kinds) then Kind(Nil))) when IsMissing(Kinds)
 
 Kinds -> Ranged
   Ranged = List(

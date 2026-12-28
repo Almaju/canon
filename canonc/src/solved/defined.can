@@ -28,8 +28,8 @@ Defining & Rulebook & Task -> Rewinding | Nothing
     when First(Defining) = Precept
   Remnant = Rewinding(Defining = Skipped(Defining & 1) & Rulebook & Task)
   Rewinding = Rewinding(
-    IsLooping = (IsLooping(Handover) = True | IsLooping(Rewinding = Remnant) = True)
-    & Precepts = (Precept(Precept & Equation = Equation(Tenor(Equation(Precept)) & Upshot = Expr(Handover)))
+    IsLooping = (IsLooping(Handover) | IsLooping(Rewinding = Remnant))
+    & Precepts = (Precept(Precept & Equation = Equation(Equation(Precept) & Upshot = Expr(Handover)))
          then Precepts(Rewinding = Remnant))
   )
     when First(Defining) = Precept
@@ -37,15 +37,15 @@ Defining & Rulebook & Task -> Rewinding | Nothing
 
 Defining & Rulebook & Task -> Rewound
   Rewound = List()
-    when IsWindable(Rulebook & Task) = False | Rewinding(Defining & Rulebook & Task) = Nothing
-  Rewound = List()
-    when IsWindable(Rulebook & Task) = True
+    when IsWindable(Rulebook & Task)
       & Rewinding(Defining & Rulebook & Task) = Rewinding
       & IsLooping(Rewinding) = False
+  Rewound = List()
+    when IsWindable(Rulebook & Task) = False | Rewinding(Defining & Rulebook & Task) = Nothing
   Rewound = Precepts(Rewinding)
-    when IsWindable(Rulebook & Task) = True
+    when IsWindable(Rulebook & Task)
       & Rewinding(Defining & Rulebook & Task) = Rewinding
-      & IsLooping(Rewinding) = True
+      & IsLooping(Rewinding)
 
 Dictated = Expr
 
@@ -55,18 +55,18 @@ Equation & Inlets & Title -> Clausal
 
 Equation & Title -> IsVacuous
   IsVacuous
-    = (Contains(
-           Contained = Text(Packed(Expr = Marked(Expr = Tenor(Equation) & Marks)))
-           & List(
-               Innards(Expr = Marked(Expr = Upshot(Equation) & Marks))
-               & (Expr -> Text = Packed(Expr))
-             )
-         ) = True
-         | (Text(Title) = "String"
-              & Contains(
-                  Contained = Text(Packed(Expr = Tenor(Equation)))
-                  & Restatements(Expr = Upshot(Equation))
-                ) = True))
+    = Contains(
+          Contained = Text(Packed(Expr = Marked(Expr = Tenor(Equation) & Marks)))
+          & List(
+              Innards(Expr = Marked(Expr = Upshot(Equation) & Marks))
+              & (Expr -> Text = Packed(Expr))
+            )
+        )
+        | (Text(Title) = "String"
+             & Contains(
+                 Contained = Text(Packed(Expr = Tenor(Equation)))
+                 & Restatements(Expr = Upshot(Equation))
+               ))
   Marks = List(Vocables(Expr = Tenor(Equation)) & (Expr -> Text = Spoken(Expr)))
 
 Expr & Rulebook & Task -> Coil
@@ -137,7 +137,7 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
   Rebuff = "{Label(Task)}: {Sigil(Precept)} says nothing"
     when Length(Defining) != 0 & First(Vacuities) = Precept
   Rewound = Rewound(Defining & Rulebook & Task)
-  Vacuities = Filtered(Defining & Test = (Precept -> Bool = IsVacuous(Equation(Precept) & Title(Task)) = True))
+  Vacuities = Filtered(Defining & Test = (Precept -> Bool = IsVacuous(Equation(Precept) & Title(Task))))
 
 Remnant = Rewinding
 Restatements = List(Text)

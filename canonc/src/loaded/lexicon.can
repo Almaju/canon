@@ -15,11 +15,10 @@ Coinage & Sense -> IsAkin
 
 Coinage & Sense -> Welcomed
   IsHere
-    = (IsAkin(Coinage & Sense) = True
+    = (IsAkin(Coinage & Sense)
          & Contains(Contained = Lodging(Volume(Coinage)) & Homes(Sense)) = False)
   Welcomed = Sense when IsHere = False
-  Welcomed = Sense(Contour(Sense) & Homes = (Homes(Sense) then Lodging(Volume(Coinage))) & Titles(Sense))
-    when IsHere = True
+  Welcomed = Sense(Sense & Homes = (Homes(Sense) then Lodging(Volume(Coinage)))) when IsHere
 
 Coinage & Senses -> Admitted
   Admitted
@@ -29,7 +28,7 @@ Coinage & Senses -> Admitted
     when Length(Akin(Coinage & Senses)) != 0
 
 Coinage & Senses -> Akin
-  Akin = Filtered(Senses & Test = (Sense -> Bool = IsAkin(Coinage & Sense) = True))
+  Akin = Filtered(Senses & Test = (Sense -> Bool = IsAkin(Coinage & Sense)))
 
 Coinages -> Lexicon
   Lexicon = Folded(

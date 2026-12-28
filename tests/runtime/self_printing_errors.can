@@ -1,5 +1,5 @@
 Bool -> Lookup | Missing
-  Lookup = Reason("ada") when Bool = True
+  Lookup = Reason("ada") when Bool
   Missing = "user.name" when Bool = False
 
 Bool -> Printed ! Output

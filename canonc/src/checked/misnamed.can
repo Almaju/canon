@@ -17,18 +17,18 @@ Arguments & Goal & Registry -> Unsent
     when IsWhole(Arguments & Goal & Registry) = False & IsVoid(Registry & Title = Goal) = False
   Unsent = List("`{Goal}` carries nothing")
     when IsWhole(Arguments & Goal & Registry) = False
-      & IsVoid(Registry & Title = Goal) = True
+      & IsVoid(Registry & Title = Goal)
       & Length(Arguments) != 0
   Unsent = List(Text)()
     when IsWhole(Arguments & Goal & Registry) = False
-      & IsVoid(Registry & Title = Goal) = True
+      & IsVoid(Registry & Title = Goal)
       & Length(Arguments) = 0
-  Unsent = List(Text)() when IsWhole(Arguments & Goal & Registry) = True
+  Unsent = List(Text)() when IsWhole(Arguments & Goal & Registry)
 
 Arguments & Registry & Title -> Baseless
-  Baseless = Touched(Title) when IsTouched = True
+  Baseless = Touched(Title) when IsTouched
   Baseless = Unfound(Arguments & Registry & Title) when IsTouched = False
-  IsTouched = (Length(Arguments) = 0 & Contains(Contained = Title & Capabilities(Registry)) = True)
+  IsTouched = (Length(Arguments) = 0 & Contains(Contained = Title & Capabilities(Registry)))
 
 Arguments & Registry & Title -> Unfound
   Unfound = Unmade(Registry & Title) then Unbuilt(Arguments & Registry & Title)
@@ -38,13 +38,9 @@ Count = Int
 
 Expr & Scope -> IsCounted
   IsCounted = (Index(Field) >= 0 & Count(Scope & Title = Heard) != 0)
-    when First(Steps(Expr)) = Step
-      & Step = Field
-      & Heard(Expr(Operand(Expr) & Steps = List(Step)())) = Heard
+    when First(Steps(Expr)) = Step & Step = Field & Heard(Expr(Expr & Steps = List(Step)())) = Heard
   IsCounted = False
-    when First(Steps(Expr)) = Step
-      & Step = Field
-      & Heard(Expr(Operand(Expr) & Steps = List(Step)())) = Nothing
+    when First(Steps(Expr)) = Step & Step = Field & Heard(Expr(Expr & Steps = List(Step)())) = Nothing
   IsCounted = False when First(Steps(Expr)) = Nothing
   IsCounted = False when First(Steps(Expr)) = Step & Step = (Call | Match | Method | Try)
 
@@ -66,26 +62,26 @@ Registry & Scope & Spot -> Misnamed
   Misnamed = List(Text)()
     when IsCounted(Expr(Spot) & Scope) = False
       & Operand(Expr(Spot)) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
-  Misnamed = List(Text)() when IsCounted(Expr(Spot) & Scope) = True
+  Misnamed = List(Text)() when IsCounted(Expr(Spot) & Scope)
   Misnamed = Misnamed(Registry & Scope & Title = Word)
     when IsCounted(Expr(Spot) & Scope) = False & Operand(Expr(Spot)) = Word
 
 Registry & Scope & Title -> Misnamed
   Count = Count(Scope & Title)
   IsKept = Contains(Contained = Title & Names(Scope))
-  Misnamed = Hollow(Registry & Title) when IsKept = True
+  Misnamed = Hollow(Registry & Title) when IsKept
   Misnamed = List("which `{Title}` is not said: the header has {Count}, `{Title} 1` to `{Title} {Count}`")
     when IsKept = False & Count != 0
   Misnamed = Touched(Title)
-    when IsKept = False & Count = 0 & Contains(Contained = Title & Capabilities(Registry)) = True
+    when IsKept = False & Count = 0 & Contains(Contained = Title & Capabilities(Registry))
   Misnamed = Unheard(Registry & Title)
     when IsKept = False & Count = 0 & Contains(Contained = Title & Capabilities(Registry)) = False
 
 Registry & Title -> Hollow
   Hollow = List("`{Title}` carries no payload, so its arm binds nothing: build the value as `{Title}()`")
-    when IsChosen(Choices(Registry) & Title) = True & IsFiled(Declarations(Registry) & Title) = False
+    when IsChosen(Choices(Registry) & Title) & IsFiled(Declarations(Registry) & Title) = False
   Hollow = List(Text)()
-    when IsChosen(Choices(Registry) & Title) = False | IsFiled(Declarations(Registry) & Title) = True
+    when IsChosen(Choices(Registry) & Title) = False | IsFiled(Declarations(Registry) & Title)
 
 Registry & Title -> Unheard
   Unheard = List("`{Title}` is a type here, not a value: nothing in scope is called `{Title}`")
@@ -103,12 +99,12 @@ Registry & Title -> Unheard
   Unheard = List(Text)()
     when Title != "Self"
       & Value(Key = Title & Map = Choices(Registry)) = Nothing
-      & IsVoid(Registry & Title) = True
+      & IsVoid(Registry & Title)
   Unheard = List(Text)() when Title = "Self"
 
 Registry & Title -> Unmade
   Unmade = List("`{Title}` is a builtin and has no prefix form: pipe into it (`… -> {Title}`)")
-    when Arity(Registry & Title) = Nothing & IsVocal(Goal = Title & Registry) = True
+    when Arity(Registry & Title) = Nothing & IsVocal(Goal = Title & Registry)
   Unmade = List("`{Title}` is not known here{Nudge(Registry & Title)}")
     when Arity(Registry & Title) = Nothing
       & IsVocal(Goal = Title & Registry) = False
@@ -116,7 +112,7 @@ Registry & Title -> Unmade
   Unmade = List(Text)()
     when Arity(Registry & Title) = Nothing
       & IsVocal(Goal = Title & Registry) = False
-      & IsChosen(Choices(Registry) & Title) = True
+      & IsChosen(Choices(Registry) & Title)
   Unmade = List(Text)() when Arity(Registry & Title) = Arity
 
 Scope & Title -> Count

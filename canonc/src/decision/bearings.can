@@ -39,7 +39,7 @@ Nodes & Ranges -> Bearings
           List = List
             when Node = Whole
               & (Length(Kept(Pivot = Whole & Ranges & Stance = 2)) = 0
-                   | Contains(Contained = Whole & List) = True)
+                   | Contains(Contained = Whole & List))
           List = List then Whole
             when Node = Whole
               & Length(Kept(Pivot = Whole & Ranges & Stance = 2)) != 0

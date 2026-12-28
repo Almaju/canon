@@ -1,6 +1,6 @@
 Bool -> Halved
   Halved = 1.5 when Bool = False
-  Halved = 2.5 when Bool = True
+  Halved = 2.5 when Bool
 
 Halved = Float
 

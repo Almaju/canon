@@ -4,15 +4,14 @@ Packed from core
 
 Arm & Arms -> Enriched
   Enriched = Arm(
-    Body(Arm)
+    Arm
     & Patterns = Folded(Arms & Patterns(Arm) & (Arm & Patterns -> Patterns = Patterns then Patterns(Arm)))
-    & Returned(Arm)
   )
 
 Arm -> Inscribed
   Inscribed = "" when IsWorded(Patterns(Arm)) = False
   Inscribed = "{Joint(Mark = " " & Texts = List(Body(Arm) & (Expr -> Text = Packed(Expr))))}."
-    when IsWorded(Patterns(Arm)) = True
+    when IsWorded(Patterns(Arm))
 
 Arms -> Merged
   Inscribed = Inscribed(Arm) when First(Arms) = Arm

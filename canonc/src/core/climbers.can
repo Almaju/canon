@@ -4,14 +4,13 @@ Aims = Kinds
 Climbers = Kinds
 
 Glossary & Kind & Wanted -> Climbers
-  Climbers = List()
-    when IsSeveral(Glossary & Kind) = False | IsSettled(Glossary & Kind & Wanted) = True
+  Climbers = List() when IsSeveral(Glossary & Kind) = False | IsSettled(Glossary & Kind & Wanted)
   Climbers = Possibilities(Glossary & Kind)
-    when IsSeveral(Glossary & Kind) = True & IsSettled(Glossary & Kind & Wanted) = False
+    when IsSeveral(Glossary & Kind) & IsSettled(Glossary & Kind & Wanted) = False
 
 Glossary & Kind & Wanted -> IsSettled
   IsSettled
-    = (IsEntitled(Glossary & Kind) = True
+    = (IsEntitled(Glossary & Kind)
          & Length(
              Filtered(
                Aims(Glossary & Wanted)
@@ -31,7 +30,7 @@ Glossary & Kind -> Possibilities
 
 Glossary & Wanted -> Aims
   Aims = List(Kind(Wanted)) when IsSeveral(Glossary & Kind = Wanted) = False
-  Aims = Possibilities(Glossary & Kind = Wanted) when IsSeveral(Glossary & Kind = Wanted) = True
+  Aims = Possibilities(Glossary & Kind = Wanted) when IsSeveral(Glossary & Kind = Wanted)
 
 IsSettled = Bool
 IsSeveral = Bool

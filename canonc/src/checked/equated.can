@@ -25,24 +25,22 @@ Arrow & Header & Registry -> Equated
 Arrow & Registry & Vanguard -> Leveled
   Leveled = Arrow when First(Unions(Vanguard & Registry)) = Nothing
   Leveled = Arrow(
-    Body = (Expr(
-         Operand(Vanguard)
-         & Steps = (List(Step = Call(Arguments = List(Expr)() & Type = Plain(Text))) then Steps(Vanguard))
-       )
-       then Skipped(Body(Arrow) & 1))
-    & Inputs(Arrow)
-    & Parameters(Arrow)
-    & Type(Arrow)
+    Arrow
+    & Body = (Expr(
+           Vanguard
+           & Steps = (List(Step = Call(Arguments = List(Expr)() & Type = Plain(Text))) then Steps(Vanguard))
+         )
+         then Skipped(Body(Arrow) & 1))
   )
     when First(Unions(Vanguard & Registry)) = Text
 
 Arrow & Registry -> Leveled
   Leveled = Arrow when IsLaw(Item = Arrow) = False | First(Body(Arrow)) = Nothing
   Leveled = Leveled(Arrow & Vanguard = Expr & Registry)
-    when IsLaw(Item = Arrow) = True & First(Body(Arrow)) = Expr
+    when IsLaw(Item = Arrow) & First(Body(Arrow)) = Expr
 
 Arrow -> Flanks
-  Flanks = Body(Arrow) when IsLaw(Item = Arrow) = True
+  Flanks = Body(Arrow) when IsLaw(Item = Arrow)
   Flanks = Folded(
     Body(Arrow)
     & Flanks = List(Expr)()
@@ -59,7 +57,7 @@ Flanks = List(Expr)
 
 Header & Registry -> Equated
   Equated = Equated(
-    Header(Item = Leveled(Arrow & Registry) & Place(Header))
+    Header(Header & Item = Leveled(Arrow & Registry))
     & Registry
     & Arrow = Leveled(Arrow & Registry)
   )
@@ -69,7 +67,7 @@ Header & Registry -> Equated
 Headers & IsTaken -> Misfiled
   Misfiled = Misfiled(
     List(
-      Filtered(Headers & Test = (Header -> Bool = IsTaken = True & IsLaw(Item(Header)) = False))
+      Filtered(Headers & Test = (Header -> Bool = IsTaken & IsLaw(Item(Header)) = False))
       & (Header -> Fault
           = Fault(
               Message = "this is an example, not a law: it goes in a `*_test.can` file, where `canon test` checks it"
@@ -110,8 +108,7 @@ Program & Registry -> Equated
   )
 
 Program & Registry -> Misfiled
-  IsTaken
-    = (IsPage(Program & Registry) = True | IsRun(Program) = True | Length(Servers(Program)) != 0)
+  IsTaken = (IsPage(Program & Registry) | IsRun(Program) | Length(Servers(Program)) != 0)
   Misfiled
     = Misfiled(Headers = Skipped(Sayings(Program) & Length(Equations(Program))) & IsTaken = True)
         then Misfiled(Headers = Taken(Sayings(Program) & Length(Equations(Program))) & IsTaken)

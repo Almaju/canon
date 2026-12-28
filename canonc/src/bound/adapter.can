@@ -80,8 +80,7 @@ Named & Passport & Widening -> Summoned
       )
   )
     when IsSpilled(Passport) = False
-  Aboard = List(Struck(Expr = Here() & Named = "Bool" & Nibbles = "a7"))
-    when IsSpilled(Passport) = True
+  Aboard = List(Struck(Expr = Here() & Named = "Bool" & Nibbles = "a7")) when IsSpilled(Passport)
   Arguments
     = Aboard
         then Struck(
@@ -89,7 +88,7 @@ Named & Passport & Widening -> Summoned
                & Named = "Bool"
                & Nibbles = "a741{Hexed(Code = Sleb(Int = Shore(Passport)))}6a"
              )
-    when IsLanded(Passport) = True
+    when IsLanded(Passport)
   Arguments = Aboard when IsLanded(Passport) = False
   Nibbles = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Passport)))}{Widening}"
   Summoned = Struck(Arguments = Skipped(Arguments & 1) & Expr & Named & Nibbles)
@@ -120,7 +119,7 @@ Passport -> Acts
         )
         then Summons(Passport)
         then Welcome
-    when IsSpilled(Passport) = True
+    when IsSpilled(Passport)
   Acts = Summons(Passport) then Welcome when IsSpilled(Passport) = False
   Welcome = Folded(
     Tracts(Passport)
@@ -133,7 +132,7 @@ Passport -> Berthing
 
 Passport -> Body
   Body = Acts(Passport)
-    when IsLate(Passport) = True & IsLanded(Passport) = False & IsSpilled(Passport) = False
+    when IsLate(Passport) & IsLanded(Passport) = False & IsSpilled(Passport) = False
   Body = List(
     Expr(
       Operand(Number = Shore(Passport) + Berthing(Passport))
@@ -149,7 +148,7 @@ Passport -> Body
                 ))
     )
   )
-    when IsLanded(Passport) = True | IsSpilled(Passport) = True
+    when IsLanded(Passport) | IsSpilled(Passport)
   Body = List(
     Folded(
       Tracts(Passport)
@@ -160,10 +159,10 @@ Passport -> Body
     when IsLate(Passport) = False & IsLanded(Passport) = False & IsSpilled(Passport) = False
 
 Passport -> IsLanded
-  IsLanded = (IsWide(Passport) = True | (IsLate(Passport) = True & Length(Tracts(Passport)) != 0))
+  IsLanded = IsWide(Passport) | (IsLate(Passport) & Length(Tracts(Passport)) != 0)
 
 Passport -> IsSpilled
-  IsSpilled = (IsLate(Passport) = True & Length(Lanes(Passport)) > 8)
+  IsSpilled = (IsLate(Passport) & Length(Lanes(Passport)) > 8)
 
 Passport -> Lanes
   Lanes = Folded(
@@ -173,26 +172,26 @@ Passport -> Lanes
   )
 
 Passport -> Manifest
-  Given = "7f" when IsSpilled(Passport) = True
+  Given = "7f" when IsSpilled(Passport)
   Given = Lanes(Passport) when IsSpilled(Passport) = False
   Landing = "" when IsLanded(Passport) = False
-  Landing = "7f" when IsLanded(Passport) = True
-  Left = "" when IsLate(Passport) = False & IsLanded(Passport) = True
-  Left = "7f" when IsLate(Passport) = True
+  Landing = "7f" when IsLanded(Passport)
+  Left = "" when IsLate(Passport) = False & IsLanded(Passport)
+  Left = "7f" when IsLate(Passport)
   Left = Folded(Tracts(Passport) & "" & (Text & Tract -> Text = Lane(Crossing(Tract))))
     when IsLate(Passport) = False & IsLanded(Passport) = False
   Manifest = "60{Tallied(Lanes = "{Given}{Landing}")}{Tallied(Lanes = Left)}"
 
 Passport -> Shore
   Shore = 0 when IsSpilled(Passport) = False
-  Shore = Aligned(Room(Laid(Passport)) & Stance = 8) when IsSpilled(Passport) = True
+  Shore = Aligned(Room(Laid(Passport)) & Stance = 8) when IsSpilled(Passport)
 
 Passport -> Summons
   Summons = Printing(
     Expr = Summoned(Passport & Named = "Wasm@Status" & Widening = "ad")
     & Named = "Wasm@Waited"
   )
-    when IsLate(Passport) = True
+    when IsLate(Passport)
   Summons = Summoned(Passport & Named = "Unit" & Widening = "") when IsLate(Passport) = False
 
 Shore = Int

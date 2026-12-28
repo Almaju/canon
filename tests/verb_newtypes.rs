@@ -231,6 +231,17 @@ const PINNED: &[&str] = &[
     "canonc/src/decision/verdict.can: IsContrary & Verdict -> Leaned",
     "canonc/src/decision/verdict.can: Verdict -> Flipped",
     "canonc/src/decision/weighed.can: Text & Wordings -> Echoed",
+    // The shorter way to write a law is a law, node by node.
+    "canonc/src/horizon/curt.can: Glossary & IsProperty & Law & State -> Paring",
+    "canonc/src/horizon/curt.can: Glossary & Item -> Curt",
+    "canonc/src/horizon/curt.can: Glossary & Law & State -> Ascertained",
+    "canonc/src/horizon/curt.can: Glossary & Node & State -> Distilled",
+    "canonc/src/horizon/curt.can: Glossary & Node & State -> Sober",
+    "canonc/src/horizon/curt.can: Glossary & Passage & State -> Tidied",
+    "canonc/src/horizon/relieved.can: Asked & Entirety & Glossary & Kinds & State -> Relieved",
+    "canonc/src/horizon/relieved.can: Asked & Glossary & Nodes & State -> Guarded",
+    "canonc/src/horizon/relieved.can: Asked & Glossary & State -> Relieved",
+    "canonc/src/tables/sworn.can: Glossary & Law -> Sworn",
     // What a type is a name for, what it holds and what it becomes with its
     // letters told are other types, and how far a value is from one grows
     // as it is looked for.

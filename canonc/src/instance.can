@@ -30,11 +30,10 @@ Actuals & Arm & Catalog & Formals & Items -> Rearmed
 
 Actuals & Arrow & Catalog & Formals & Items -> Instance
   Instance = Arrow(
-    Arrow
-    & Body = List(Body(Arrow) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
+    Body = List(Body(Arrow) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
     & Inputs = Substituted(Actuals & Formals & Types = Inputs(Arrow))
     & Parameters = List()
-    & Retyped(Actuals & Formals & Type(Arrow))
+    & Type = Retyped(Actuals & Formals & Type(Arrow))
   )
 
 Actuals & Call & Catalog & Formals & Items -> Recalled | Nothing
@@ -81,8 +80,11 @@ Actuals & Catalog & Formals & Items & Pieces -> Repieced
 Actuals & Catalog & Formals & Items & Step -> Restepped
   Restepped = Step(
     Method(
-      Arguments = List(Arguments(Method) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))
-      & Named(Method)
+      Method
+      & Arguments = List(
+          Arguments(Method)
+          & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items))
+        )
     )
   )
     when Step = Method
@@ -97,11 +99,11 @@ Actuals & Catalog & Formals & Items & Step -> Restepped
 
 Actuals & Catalog & Formals & Items & Type -> Generalized
   Covers = Covers(Formals & Types(Type(Typedef)))
-  Generalized = Retyped(Actuals & Formals & Type(Exponent(Type) & Named(Type(Typedef)) & Types(Type(Typedef))))
+  Generalized = Retyped(Actuals & Formals & Type(Type & Named(Type(Typedef)) & Types(Type(Typedef))))
     when Length(Types(Type)) = 0
       & Beheld(Items & Named(Type) & Seating) = Typedef
       & Length(Types(Type(Typedef))) > 0
-      & Covers = True
+      & Covers
   Generalized = Retyped(Actuals & Formals & Type)
     when Length(Types(Type)) = 0
       & Beheld(Items & Named(Type) & Seating) = Typedef
@@ -158,11 +160,10 @@ Inputs & Items & Named -> Present
     Items
     & False
     & (Bool & Item -> Bool
-        Bool
-          = ((Named(Type(Arrow)) = Named & Spelled(Inputs(Arrow)) = Spelled(Inputs)) | Bool = True)
+        Bool = (Named(Type(Arrow)) = Named & Spelled(Inputs(Arrow)) = Spelled(Inputs)) | Bool
           when Item = Arrow
-        Bool = (Bool = True) when Item = Signature
-        Bool = (Bool = True) when Item = Typedef
+        Bool = Bool when Item = Signature
+        Bool = Bool when Item = Typedef
       )
   )
 
@@ -172,7 +173,7 @@ Inputs -> Spelled
 Instance = Arrow | Nothing
 
 Instance & Items & Named -> Admitted | Failure
-  Admitted = Items when Instance = Arrow & Present = True
+  Admitted = Items when Instance = Arrow & Present
   Admitted = Items(Items then Arrow) when Instance = Arrow & Present = False
   Failure = "{Named}" when Instance = Nothing
   Present = Present(Inputs(Arrow) & Items & Named(Type(Arrow)))

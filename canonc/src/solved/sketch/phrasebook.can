@@ -23,7 +23,7 @@ Title & Wardrobe -> Phrasebook | Rebuff
     when IsScripted = False
       & Title != ("Byte" | "String")
       & Value(Key = Text(Title) & Map = Bytesets(Wardrobe)) = Value
-  Phrasebook = List(Morsel(Invocation = "{Title}Read")) when IsScripted = True | Title = "String"
+  Phrasebook = List(Morsel(Invocation = "{Title}Read")) when IsScripted | Title = "String"
   Rebuff = "{Title}: no law says which texts it has"
     when IsScripted = False
       & Title != ("Byte" | "String")

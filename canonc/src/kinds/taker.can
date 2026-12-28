@@ -41,7 +41,7 @@ Glossary & Kinds & Pass & Title -> Candidate
     when Assigned = Filling
       & Far(Filling) != 0
       & Length(Kinds) = 1
-      & IsRead(Glossary & Kind = Foremost(Kinds) & Title) = True
+      & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
       & IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = False
   Candidate = Nobody when Assigned = Unfilled
   Candidate = Taker(
@@ -55,7 +55,7 @@ Glossary & Kinds & Pass & Title -> Candidate
       & (Far(Filling) = 0
            | Length(Kinds) != 1
            | IsRead(Glossary & Kind = Foremost(Kinds) & Title) = False
-           | IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = True)
+           | IsReading(Glossary & Kinds = Entrances(Passage(Pass))))
 
 Glossary & Kinds & Passes & Title -> Nearest
   Candidate = Candidate(Glossary & Kinds & Pass & Title) when First(Passes) = Pass
@@ -92,11 +92,11 @@ Glossary & Kinds & Title -> Remade
 
 Glossary & Kinds & Title -> Takers
   Nearest = Nearest(Glossary & Kinds & Passes(Known(Title & Vocabulary(Glossary))) & Title)
-  Takers = Nearest when IsNear(Far = Remoteness(Takers = Nearest) & Glossary & Kinds & Title) = True
+  Takers = Nearest when IsNear(Far = Remoteness(Takers = Nearest) & Glossary & Kinds & Title)
   Takers = Nobody when IsNear(Far = Remoteness(Takers = Nearest) & Glossary & Kinds & Title) = False
 
 Glossary & Kinds -> IsReading
-  IsReading = (Length(Filtered(Kinds & Test = (Kind -> Bool = IsJson(Glossary & Kind) = True))) != 0)
+  IsReading = (Length(Filtered(Kinds & Test = (Kind -> Bool = IsJson(Glossary & Kind)))) != 0)
 
 IsNear = Bool
 IsReading = Bool

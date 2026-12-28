@@ -3,10 +3,10 @@ Title from kinds
 IsVocal = Bool
 
 Title -> IsVocal
-  IsVocal = (Contains(
-     Contained = Cored(Title)
-     & Split(
-         Separator = " "
-         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
-       )
-   ) = True)
+  IsVocal = Contains(
+    Contained = Cored(Title)
+    & Split(
+        Separator = " "
+        & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+      )
+  )

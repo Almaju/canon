@@ -14,14 +14,12 @@ Expr & Inscription & Title -> IsEchoed
 
 Expr & Inscription -> Vouchsafed
   IsEchoed
-    = (IsEchoed(Expr & Inscription & Title = "Some") = True
-         | IsEchoed(Expr & Inscription & Title = "Ok") = True)
+    = IsEchoed(Expr & Inscription & Title = "Some") | IsEchoed(Expr & Inscription & Title = "Ok")
   Vouchsafed = List() when Blemish(Expr = Inscription) != "" | IsEchoed = False
-  Vouchsafed = List(Sketch(Expr = Inscription))
-    when Blemish(Expr = Inscription) = "" & IsEchoed = True
+  Vouchsafed = List(Sketch(Expr = Inscription)) when Blemish(Expr = Inscription) = "" & IsEchoed
 
 Expr & Title -> Inscription | Nothing
-  Inscription = Argued when Argued(Expr & Title) = Argued & IsTextual(Expr = Argued) = True
+  Inscription = Argued when Argued(Expr & Title) = Argued & IsTextual(Expr = Argued)
   Nothing
     when Argued(Expr & Title) = Nothing
       | (Argued(Expr & Title) = Argued & IsTextual(Expr = Argued) = False)

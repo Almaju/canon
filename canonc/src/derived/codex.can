@@ -6,7 +6,7 @@ Ancestor = Type
 
 Ancestor & Codex & Title -> Check | Nothing
   Check = Arrow
-    when Value(Roads(Codex) & Key = "{Named(Ancestor)} {Title}") = Arrow & Refusing(Arrow) = True
+    when Value(Roads(Codex) & Key = "{Named(Ancestor)} {Title}") = Arrow & Refusing(Arrow)
   Nothing
     when Value(Roads(Codex) & Key = "{Named(Ancestor)} {Title}") = Arrow & Refusing(Arrow) = False
 
@@ -58,7 +58,7 @@ Census & Fuel & Title -> Grain | Nothing
 Census & Fuel & Title -> Lineage | Nothing
   Lineage = List()
     when IsAtomic(Title) = False & Makeup(Census & Title) = (Cases | Fields | Nothing | Opaque)
-  Lineage = List() when IsAtomic(Title) = True
+  Lineage = List() when IsAtomic(Title)
   Lineage = List(Type = Alias) then Lineage(Census & Fuel = Fuel - 1 & Title = Named(Alias))
     when IsAtomic(Title) = False & Makeup(Census & Title) = Alias & Length(Types(Alias)) = 0 & Fuel != 0
   Nothing
@@ -97,10 +97,10 @@ Codex & Expr & Type -> Checked | Nothing
   Checked = Yielded(Expr = Checked(Codex & Expr & Type = Held) & Title = Stem(Named(Type)))
     when Length(Types(Type)) = 1
       & First(Types(Type)) = Held
-      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = True
+      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type)))
   Nothing
     when Length(Types(Type)) = 1 & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = False
-  Nothing when Length(Types(Type)) != 1 & IsAtomic(Title = Named(Type)) = True
+  Nothing when Length(Types(Type)) != 1 & IsAtomic(Title = Named(Type))
 
 Codex & Expr & Type -> Climbed | Nothing
   Climbed = Checked when Checked(Codex & Expr & Type) = Checked
@@ -114,7 +114,7 @@ Codex & Type -> Kernel | Nothing
     when Exponent(Type) = 1
       & Length(Types(Type)) = 1
       & First(Types(Type)) = Held
-      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type))) = True
+      & IsWrapper(Newtypes(Codex) & Title = Stem(Named(Type)))
   Kernel = Named(Type) when Exponent(Type) = 1 & Length(Types(Type)) = 0
   Nothing
     when Exponent(Type) = 1

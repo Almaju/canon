@@ -2000,7 +2000,7 @@ fn apply_fixes(loaded: &LoadResult) -> bool {
     let mut wrote = false;
     let own = loaded.own_sources();
     let sources: Vec<_> = { own.iter() }
-        .map(|src| (&src.source[..], &src.imports[..]))
+        .map(|src| (&src.shorter[..], &src.imports[..]))
         .collect();
     let laid = canon::written::laid(&sources);
     for (src, canonical) in own.iter().zip(laid) {

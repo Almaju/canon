@@ -12,7 +12,7 @@ Bearers & Stakes -> Bearers
     & (Bearers & Stake -> Bearers
         Bearers = Bearers then Title(Whose(Stake))
           when Contains(Contained = Title(Whose(Stake)) & Bearers) = False
-        Bearers = Bearers when Contains(Contained = Title(Whose(Stake)) & Bearers) = True
+        Bearers = Bearers when Contains(Contained = Title(Whose(Stake)) & Bearers)
       )
   )
 
@@ -32,6 +32,6 @@ Enquiry -> Assurances
     when First(Changed(Enquiry)) = Spot & IsProven(Items(Trip(Enquiry)) & Title(Spot)) = False
   Assurances = List() when First(Changed(Enquiry)) = Nothing
   Assurances = List(Asked(Nodes = List(Word("New0{Title(Spot)}")) & Word = "Holds0{Title(Spot)}"))
-    when First(Changed(Enquiry)) = Spot & IsProven(Items(Trip(Enquiry)) & Title(Spot)) = True
+    when First(Changed(Enquiry)) = Spot & IsProven(Items(Trip(Enquiry)) & Title(Spot))
 
 News = List(Law)

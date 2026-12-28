@@ -3,8 +3,7 @@ Title from kinds
 
 Expr & IsProperty & Title -> Unboxed
   Unboxed
-    = List(Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
-        then Arguments(Call)
+    = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))) then Arguments(Call)
     when IsProperty = False
       & At(Steps(Expr) & Length(Steps(Expr))) = Step
       & Step = Call
@@ -29,6 +28,6 @@ Expr & IsProperty & Title -> Unboxed
     when IsProperty = False & At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
   Unboxed = List(Expr)
     when IsProperty = False & At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
-  Unboxed = List(Expr) when IsProperty = True
+  Unboxed = List(Expr) when IsProperty
 
 Unboxed = Arguments

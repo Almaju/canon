@@ -79,10 +79,7 @@ Cased & Winners -> Contested
   Contested = Winners when Role(Cased) = Slot
 
 Cased -> Freed
-  Freed = Cased(
-    Law = Law(Acts(Law(Cased)) & Condition = Nothing & Fact(Law(Cased)) & Meaning(Law(Cased)))
-    & Role(Cased)
-  )
+  Freed = Cased(Cased & Law = Law(Law(Cased) & Condition = Nothing))
 
 Cased -> IsRanked
   IsRanked = False when Role(Cased) = (Deed | Term)
@@ -129,6 +126,6 @@ Surviving -> Others
   Others = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased) = False))
 
 Surviving -> Rivals
-  Rivals = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased) = True))
+  Rivals = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased)))
 
 Tallied = Ballot

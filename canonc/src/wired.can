@@ -216,7 +216,7 @@ Arrow -> Unfutured
   Unfutured = Type(Arrow)
     when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Nothing
   Unfutured = Type(Arrow) when Stem(Named(Type(Arrow))) != "Future"
-  Unfutured = Type(Exponent = 1 & Named & Types(Type(Arrow)))
+  Unfutured = Type(Type(Arrow) & Exponent = 1 & Named)
     when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Named
 
 Arrow -> Urn
@@ -285,7 +285,7 @@ Unfutured = Type
 Urn = Text
 
 Urn -> Fragment
-  Fragment = "" when Contains(Urn & "#") = True
+  Fragment = "" when Contains(Urn & "#")
   Fragment = Urn when Contains(Urn & "#") = False
 
 Wired = Items

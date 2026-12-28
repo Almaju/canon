@@ -23,7 +23,7 @@ Kinds & Title & Trip -> Related | Fault
         & Query = Asked(Nodes = List(Word(Title)) & Word = Named)
       )
   )
-    when First(Kinds) = Kind & Contains(Named & "0") = True
+    when First(Kinds) = Kind & Contains(Named & "0")
   Related = Related(Kinds = Skipped(Kinds & 1) & Title & Trip)
     when First(Kinds) = Kind & Contains(Named & "0") = False
   Related = Trip when First(Kinds) = Nothing
@@ -39,7 +39,7 @@ Kinds & Title -> Payload
 
 Node & Trip -> Borne | Fault
   Borne = Borne(Title = Title(Word) & Trip = Opened(Trip))
-    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
+    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word))
   Fault = Fault(Message = "`{Word}` is not known here" & Node)
     when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
   Fault = Fault(Message = "a request carries things by their names" & Node) when Node != Word
@@ -83,10 +83,9 @@ Title & Trip -> Borne | Fault
   Kinds = Components(Glossary(View(Trip)) & Kind = Simple(Title))
 
 Trip -> Opened
-  Opened = Trip when IsOpened(Steps(Trip)) = True
+  Opened = Trip when IsOpened(Steps(Trip))
   Opened = Trip(
-    Finds(Trip)
-    & Items(Trip)
+    Trip
     & Steps = (Steps(Trip)
          then Reading(
                 Query = Asked(
@@ -96,6 +95,5 @@ Trip -> Opened
                 & Status = 400
                 & Title = "RouteBody"
               ))
-    & View(Trip)
   )
     when IsOpened(Steps(Trip)) = False
