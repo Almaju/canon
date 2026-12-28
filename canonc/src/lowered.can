@@ -222,7 +222,17 @@ Arguments & Code & Found & Named & Scope & Type -> Invoked | Failure
                    then Leb(Index(Found)))
               & Type
             ))
-    & Locals = (Locals(Parked) then 127 then 127 then 127 then 127 then 127 then 127 then 127 then 127)
+    & Locals = (Locals(Parked)
+         then 127
+         then 127
+         then 127
+         then 127
+         then 127
+         then 127
+         then 127
+         then 127
+         then 127
+         then 127)
     & Named = Named(Type(Arrow(Found)))
   )
     when Index(Found) >= 0 & Fits = True

@@ -299,6 +299,14 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 0
         then 33
         then Leb(Local)
+        then 35
+        then 1
+        then 33
+        then Leb(Local + 7)
+        then 35
+        then 2
+        then 33
+        then Leb(Local + 8)
         then Ringing
         then 32
         then Leb(Local)
@@ -307,12 +315,12 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 73
         then 4
         then 64
-        then 65
-        then 0
+        then 32
+        then Leb(Local + 7)
         then 36
         then 1
-        then 65
-        then 0
+        then 32
+        then Leb(Local + 8)
         then 36
         then 2
         then 11
@@ -342,6 +350,14 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 0
         then 33
         then Leb(Local)
+        then 35
+        then 1
+        then 33
+        then Leb(Local + 7)
+        then 35
+        then 2
+        then 33
+        then Leb(Local + 8)
         then Ringing
         then 33
         then Leb(Local + 1)
@@ -352,12 +368,12 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 73
         then 4
         then 64
-        then 65
-        then 0
+        then 32
+        then Leb(Local + 7)
         then 36
         then 1
-        then 65
-        then 0
+        then 32
+        then Leb(Local + 8)
         then 36
         then 2
         then 11
@@ -613,6 +629,14 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 0
         then 33
         then Leb(Local)
+        then 35
+        then 1
+        then 33
+        then Leb(Local + 7)
+        then 35
+        then 2
+        then 33
+        then Leb(Local + 8)
         then Ringing
         then 33
         then Leb(Local + 1)
@@ -729,6 +753,14 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 0
         then 33
         then Leb(Local)
+        then 35
+        then 1
+        then 33
+        then Leb(Local + 7)
+        then 35
+        then 2
+        then 33
+        then Leb(Local + 8)
         then Ringing
         then 33
         then Leb(Local + 2)
@@ -741,14 +773,41 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 73
         then 4
         then 64
-        then 65
-        then 0
+        then 32
+        then Leb(Local + 7)
         then 36
         then 1
-        then 65
-        then 0
+        then 32
+        then Leb(Local + 8)
         then 36
         then 2
+        then 11
+        then 32
+        then Leb(Local + 7)
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+        then 106
+        then 73
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+        then 106
+        then 32
+        then Leb(Local + 8)
+        then 77
+        then 113
+        then 4
+        then 64
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 2)
+        then 106
+        then 36
+        then 1
         then 11
         then 32
         then Leb(Local + 1)
