@@ -68,16 +68,16 @@ fn main() {
         "ast.rs",
         "derive.rs",
         "error.rs",
-        "emit.rs",
         "laws.rs",
         "prelude_laws.txt",
-        "lexer",
         "made.rs",
         "packed.rs",
-        "parser",
         "settled.rs",
         "syntax",
     ] {
+        // Cargo takes a file that is not there for one that changed, and
+        // builds the compiler again each time.
+        assert!(Path::new("src").join(module).exists(), "src/{module}");
         println!("cargo:rerun-if-changed=src/{module}");
     }
     let mut packages = discover_packages(&packages_root);
