@@ -842,6 +842,7 @@ Arms & Code & Named & Scope -> Lowered | Failure
                 & Gathered = 1
                 & Local = Params(Scope) + Length(Locals(Scope))
                 & Lowerings = Unioned
+                & Popped(Code & Local = Params(Scope) + Length(Locals(Scope)))
                 & Scope(Scope & Locals = (Locals(Scope) then 127))
                 & Variants
               ))
@@ -874,7 +875,7 @@ Arms & Code & Named & Scope -> Lowered | Failure
         ) = Lowerings
   Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named)
 
-Arms & Gathered & Local & Lowerings & Scope & Variants -> Switched
+Arms & Gathered & Local & Lowerings & Popped & Scope & Variants -> Switched
   Kept = Kept(
     Catalog(Scope)
     & Items(Scope)
@@ -895,6 +896,7 @@ Arms & Gathered & Local & Lowerings & Scope & Variants -> Switched
         then Blocktype(Catalog(Scope) & Items(Scope) & Named(Lowered))
         then Loaded
         then Kept
+        then Popped
         then Code(Lowered)
         then 5
         then Switched(
@@ -902,6 +904,7 @@ Arms & Gathered & Local & Lowerings & Scope & Variants -> Switched
                & Gathered = Gathered + 1
                & Local
                & Lowerings
+               & Popped
                & Scope(Scope & Locals(Lowered))
                & Variants
              )
@@ -909,7 +912,7 @@ Arms & Gathered & Local & Lowerings & Scope & Variants -> Switched
     when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Arms) != Gathered
   Switched = List() when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Nothing
   Switched = List() when At(Arms & Gathered) = Nothing
-  Switched = Loaded then Kept then Code(Lowered)
+  Switched = Loaded then Kept then Popped then Code(Lowered)
     when At(Arms & Gathered) = Arm & At(Lowerings & Gathered) = Lowered & Length(Arms) = Gathered
 
 Arms & Gathered & Scope -> Unioned | Failure
@@ -1773,6 +1776,40 @@ Code & Field & Named & Scope -> Projected | Failure
       & Shape(Typedef) = Factors
       & Located(Catalog(Scope) & Factors & Gathered = 1 & Items(Scope) & Named = Field & Offset = 0)
           = Spot
+
+Code & Local -> Popped
+  Popped
+    = 32
+        then Leb(Local)
+        then 65
+        then 16
+        then 106
+        then 35
+        then 0
+        then 70
+        then 4
+        then 64
+        then 32
+        then Leb(Local)
+        then 66
+        then 0
+        then 55
+        then 3
+        then 0
+        then 32
+        then Leb(Local)
+        then 66
+        then 0
+        then 55
+        then 3
+        then 8
+        then 32
+        then Leb(Local)
+        then 36
+        then 0
+        then 11
+    when Skipped(Code & Length(Code) - 2) = (16 then 18)
+  Popped = List() when Skipped(Code & Length(Code) - 2) != (16 then 18)
 
 Code & Members & Named & Scope -> Leaving | Failure
   Failure = "a ? in a declaration returning {Yields(Scope)}, which is not a union"
@@ -2866,6 +2903,7 @@ Polled & Subtask & Waitables -> Awaiting
         then 8
         then 11
 
+Popped = Code
 Precise = Bool
 Prefix = Code
 Projected = Lowered
