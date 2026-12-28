@@ -51,6 +51,10 @@ A measure stays one: `Price + 1 €` is counted in euros.
 
 `Length` and `then` read texts as well. Positions start at 1.
 
+`Skipped` and `Taken` share the elements of the list they are given:
+walking a list by skipping its first element costs the same per step
+however long it is.
+
 A list that grows at its end costs the same per element however long it is:
 when it has to be copied, the copy reserves as much room again behind it. An
 older version of the list, or any other, is copied. A text grown by `then`
