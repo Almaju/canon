@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use crate::codegen::canonc::said;
 use crate::loader::{bundled_package, PRELUDE};
+use crate::reading::stretch;
 
 /// What `canon doc` writes for one package.
 pub struct Api {
@@ -52,7 +53,11 @@ pub fn build(package: &str, root: &Path) -> Result<Api, String> {
     let handed = sheets.iter().map(|s| format!("{}:{s}", s.len())).collect();
     let answer = said("guide", handed).ok_or("canonc: trapped")?;
     if let Some(refusal) = answer.strip_prefix('!') {
-        return Err(refusal.to_string());
+        let (place, fault) = refusal.split_once(": ").unwrap_or_default();
+        let (at, message) = fault.split_once(' ').unwrap_or_default();
+        let source = fs::read_to_string(place).unwrap_or_default();
+        let span = stretch(&source, at);
+        return Err(format!("{place}:{}:{}: {message}", span.line, span.column));
     }
 
     let mut rest = answer.as_str();

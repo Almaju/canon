@@ -254,7 +254,7 @@ static KEPT: LazyLock<Mutex<HashMap<u32, Kept>>> = LazyLock::new(Mutex::default)
 
 /// The place that `at` gives in `text`, by its first character and the one
 /// after its last.
-fn stretch(text: &str, at: &str) -> Span {
+pub fn stretch(text: &str, at: &str) -> Span {
     let at = at.split_once(':').unwrap_or_default();
     let (Ok(start), Ok(end)) = (at.0.parse::<usize>(), at.1.parse::<usize>()) else {
         return Span::default();

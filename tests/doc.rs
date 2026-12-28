@@ -214,6 +214,11 @@ Sealed -> Opened
   Opened(Sealed(Text)) = Text
 
 Opened = Text
+Parcel = Text
+
+Rate -> Parcel
+  Parcel = \"at {Rate}\"
+
 Sealed = Text
 Seller = Text
 
@@ -233,7 +238,7 @@ Weight -> Rate
         "Clock -> Sold\n  ! Sold = TestResult(Sale(Clock & Seller = \"ada\") != \"\")\n\n\
          Sold = TestResult\n\n\
          Fee(Bill = 10 & Weight = 2) = 0\nFee(Bill = 10 & Weight = 31) = TooHeavy\n\
-         Sealed(\"a Fee\") = \"<a Fee>\"\n",
+         Rate(Weight = 9) = 9\nSealed(\"a Fee\") = \"<a Fee>\"\n",
     );
     write(
         "README.md",
@@ -262,10 +267,8 @@ fn the_index_of_a_package_says_how_to_use_it() {
         "Touches the Clock in Sale(Clock & Seller), and nowhere else.",
         // A value comes from the README's program.
         "Sale & Seller from shop\n\nSale(Clock & Seller = \"grace\")",
-        // So does one a line of it asks for, and what is left from a test.
-        "Bill & Fee & Weight from shop\n\nFee(Bill = Length(\"four\") & Weight = 2)",
-        // A value is also what an example says a name equals.
-        "Opened & Sealed from shop\n\nOpened(Sealed = \"<a Fee>\")",
+        // Or it is what an example says a name equals.
+        "Parcel & Rate from shop\n\nParcel(Rate = 9)",
         // What only another passage asks is folded.
         "1 more, that the ones above ask in turnWeight -> Rate",
     ] {
@@ -286,6 +289,9 @@ fn a_type_page_shows_how_to_write_one_and_where_it_is_seen() {
     let seller = text(&page(&out, "type/Seller.html"));
     assert!(seller.contains("How to write one"), "{seller}");
     assert!(seller.contains("Seller = \"grace\""), "{seller}");
+    // A line of the README's program gives a value too.
+    let bill = text(&page(&out, "type/Bill.html"));
+    assert!(bill.contains("Bill = Length(\"four\")"), "{bill}");
     // A test that needs the world is an example too.
     assert!(seller.contains("Clock -> Sold\n  ! Sold = "), "{seller}");
     // The laws by cases make a table.
@@ -301,7 +307,7 @@ fn a_file_that_does_not_read_is_named() {
     let dir = tmpdir("unread");
     fs::write(dir.join("shop.can"), "Fee = Int\nPrice = \n").unwrap();
     let message = doc::build("shop", &dir).err().expect("a refusal");
-    assert!(message.contains("shop.can: line "), "{message}");
+    assert!(message.contains("shop.can:3:1: expected "), "{message}");
 }
 
 /// Cross-links are total by construction — names are global and
