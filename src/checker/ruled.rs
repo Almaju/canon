@@ -117,7 +117,7 @@ pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
 }
 
 /// The WIT of what `bindings` import, and of the types it names.
-fn interfaces(resolve: &Resolve, bindings: &[String]) -> Option<String> {
+pub(crate) fn interfaces(resolve: &Resolve, bindings: &[String]) -> Option<String> {
     let of = |(id, _): &(wit_parser::InterfaceId, &wit_parser::Interface)| {
         let home = resolve.id_of(*id);
         home.is_some_and(|home| bindings.iter().any(|b| b.contains(&format!(" {home}#"))))

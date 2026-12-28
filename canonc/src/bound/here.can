@@ -1,0 +1,36 @@
+Arguments & Call & Code & Expr & Hexed & Leb & Named & Operand & Plain & Stem & Step & Steps & Word from canonc
+
+Arguments & Expr & Named & Nibbles -> Struck
+  Struck = Asked(Arguments & Expr & Named = "Wasm:{Nibbles}:{Named}")
+
+Arguments & Expr & Named -> Asked
+  Asked = Expr(
+    Operand(Expr)
+    & Steps = (Steps(Expr) then Step(Call(Arguments & Type = Plain(Text = Named))))
+  )
+
+Asked = Expr
+Cast = Expr
+
+Distance -> Offset
+  Offset = Hexed(Code = Leb(Int = Distance))
+
+Expr & Named & Nibbles -> Struck
+  Struck = Struck(Arguments = List(Expr)() & Expr & Named & Nibbles)
+
+Expr & Named -> Cast
+  Cast = Struck(Expr & Named & Nibbles = "")
+
+Here = Expr
+
+Named -> Spoken
+  Spoken = Expr(Operand(Word = Stem(Named)) & Steps = List(Step)())
+
+Nibbles = Text
+
+Nothing -> Here
+  Here = Spoken(Named = "Wasm@")
+
+Offset = Text
+Spoken = Expr
+Struck = Expr

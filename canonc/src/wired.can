@@ -5,19 +5,13 @@ Arguments & Named -> Piped
   Piped = Step(Call(Arguments & Type = Plain(Named)))
 
 Arrow -> Fragment
-  Fragment = ""
-    when Length(Body(Arrow)) = 1
-      & First(Body(Arrow)) = Expr
-      & Length(Steps(Expr)) = 0
-      & Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Template | Word)
-  Fragment = "" when Length(Body(Arrow)) != 1
-  Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
-  Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
-  Fragment = Quoted
-    when Length(Body(Arrow)) = 1
-      & First(Body(Arrow)) = Expr
-      & Length(Steps(Expr)) = 0
-      & Operand(Expr) = Quoted
+  Fragment = Fragment(Urn(Arrow))
+
+Arrow -> IsForeign
+  IsForeign
+    = (Contains(Urn(Arrow) & "#") = True
+         & StartsWith(Urn(Arrow) & "wasi:http/types@") = False
+         & Native(Arrow) = Nothing)
 
 Arrow -> Native | Nothing
   Native = Native(
@@ -247,7 +241,23 @@ Arrow -> Unfutured
   Unfutured = Type(Exponent = 1 & Named & Types(Type(Arrow)))
     when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Named
 
+Arrow -> Urn
+  Urn = ""
+    when Length(Body(Arrow)) = 1
+      & First(Body(Arrow)) = Expr
+      & Length(Steps(Expr)) = 0
+      & Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Template | Word)
+  Urn = "" when Length(Body(Arrow)) != 1
+  Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
+  Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
+  Urn = Quoted
+    when Length(Body(Arrow)) = 1
+      & First(Body(Arrow)) = Expr
+      & Length(Steps(Expr)) = 0
+      & Operand(Expr) = Quoted
+
 Fragment = Text
+IsForeign = Bool
 
 Items -> Wired
   Wired = List(
@@ -294,4 +304,12 @@ Text -> Said
   Said = Expr(Operand(Word = Text) & Steps = List())
 
 Unfutured = Type
+Urn = Text
+
+Urn -> Fragment
+  Fragment = "" when Contains(Urn & "#") = True & StartsWith(Urn & "wasi:") = False
+  Fragment = Substring(Urn & From = Mark(Cursor = 1 & Raw = Urn & Sign = 35) + 1 & To = Length(Urn))
+    when Contains(Urn & "#") = True & StartsWith(Urn & "wasi:") = True
+  Fragment = Urn when Contains(Urn & "#") = False
+
 Wired = Items

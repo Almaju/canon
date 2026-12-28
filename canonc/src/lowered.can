@@ -394,10 +394,16 @@ Arguments & Code & Named & Scope & Type -> Formed | Failure
 
 Arguments & Code & Named & Scope & Type -> Lowered | Failure
   Lowered = Called(Arguments & Code & Named & Scope & Type)
-    when Supplied(Code & Named & Scope & Type) = Nothing & Lambda(Arguments) = Nothing
+    when Instructed(Type) = Nothing
+      & Supplied(Code & Named & Scope & Type) = Nothing
+      & Lambda(Arguments) = Nothing
   Lowered = Looped(Arguments & Arrow & Code & Scope & Type)
-    when Supplied(Code & Named & Scope & Type) = Nothing & Lambda(Arguments) = Arrow
-  Lowered = Supplied when Supplied(Code & Named & Scope & Type) = Supplied
+    when Instructed(Type) = Nothing
+      & Supplied(Code & Named & Scope & Type) = Nothing
+      & Lambda(Arguments) = Arrow
+  Lowered = Lowered(Applied = Code & Arguments & Op & Scope) when Instructed(Type) = Op
+  Lowered = Supplied
+    when Instructed(Type) = Nothing & Supplied(Code & Named & Scope & Type) = Supplied
 
 Arguments & Code & Named & Scope & Type -> Relayed | Failure
   Handed = Gauged(Arguments & Named(Type(Typedef)) & Scope & Type)
@@ -2345,6 +2351,7 @@ Inputs & Vouched -> Snug
   Snug = (Length(Filtered(Vouched & Test = (Named -> Bool = Named != "" & Alike(Inputs & Named) <= 0)))
      = 0)
 
+Instructed = Nothing | Op
 Invoked = Lowered
 Itemized = Bool
 
@@ -3455,6 +3462,20 @@ Through = Type
 Titled = Op
 Told = Lowered
 Tried = Lowered
+
+Type -> Instructed
+  Instructed = Nothing when StartsWith(Named(Type) & "Wasm:") = False
+  Instructed = Op(
+    Code = Unhexed(
+      Nibbles = Substring(Named(Type) & From = 6 & To = Mark(Cursor = 6 & Raw = Named(Type) & Sign = 58) - 1)
+    )
+    & Named = Substring(
+        Named(Type)
+        & From = Mark(Cursor = 6 & Raw = Named(Type) & Sign = 58) + 1
+        & To = Length(Named(Type))
+      )
+  )
+    when StartsWith(Named(Type) & "Wasm:") = True
 
 Types -> Stems
   Stems = Formals(List(Types & (Type -> Named = Stem(Named(Type)))))

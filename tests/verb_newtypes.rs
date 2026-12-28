@@ -334,6 +334,19 @@ const PINNED: &[&str] = &[
     "canonc/src/hoisted.can: Call & Rewrite -> Swapped",
     // A WIT binding canonc implements itself gets its body rewritten.
     "canonc/src/wired.can: Items -> Wired",
+    // Any other binding becomes the passage that moves its values: the same
+    // program with its imports, and the same expression with the steps that
+    // read a value from its WIT's layout or write it there.
+    "canonc/src/bound/harbour.can: Adapter & Harbour -> Moored",
+    "canonc/src/bound/harbour.can: Harbour & Item & Lore & Registry -> Berthed",
+    "canonc/src/bound/here.can: Arguments & Expr & Named & Nibbles -> Struck",
+    "canonc/src/bound/here.can: Arguments & Expr & Named -> Asked",
+    "canonc/src/bound/here.can: Expr & Named & Nibbles -> Struck",
+    "canonc/src/bound/here.can: Expr & Named -> Cast",
+    "canonc/src/bound/inscribed.can: Crossing & Distance & Expr -> Stored",
+    "canonc/src/bound/inscribed.can: Expr & Tract -> Laden",
+    "canonc/src/bound/inscribed.can: Expr & Tract -> Landed",
+    "canonc/src/bound/readout.can: Distance & Expr & Tract -> Chosen",
     // A program that calls an extern gets its function indices moved past
     // the extra imports: each body is rewritten with its calls renumbered.
     "canonc/src/relocated.can: Bodies & Externs -> Relocated",

@@ -1,0 +1,204 @@
+Arguments & Arm & Arrow & Body & Call & Code & Expr & Hexed & Leb & Match & Named & Nth & Number & Operand & Pattern & Patterns & Plain & Printing & Returned & Sleb & Stem & Step & Steps & Type & Types & Unfutured & Variant from canonc
+Arms & Form & Girth & Loads & Lore & Shape from interfaces
+Crew & Lineup & Registry from checked
+
+Acts = Body
+Adapter = Arrow & Import
+Address = Text
+
+Address & Arrow & Lore & Nth & Registry & Shape -> Adapter
+  Adapter = Adapter(
+    Arrow(Arrow & Body = Body(Passport) & Type = Unfutured(Arrow))
+    & Import(Address & IsLate(Passport) & Manifest(Passport))
+  )
+  Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Lore & Types = Crew(Arrow & Registry))
+  Loads = Loads(Arms = Taken(Arms(Shape) & 1))
+  Passport = Passport(
+    IsLate = (Stem(Named(Type(Arrow))) = "Future")
+    & IsWide = (Length(Filtered(Loads & Test = (Shape -> Bool = Girth(Form = Shape & Lore) > 1))) != 0)
+    & Laid = Laid(
+        Plots = Plots(
+          Arms = Skipped(Arms(Shape) & 1)
+          & Lore
+          & Monikers = List(Crew & (Type -> Text = Named(Type)))
+          & Registry
+          & Types = Crew
+        )
+      )
+    & Nth
+    & Tracts = List(
+        Loads
+        & (Shape -> Tract = Tract(Form = Shape & Lore & Registry & Type = Unfutured(Arrow)))
+      )
+    & Type = Unfutured(Arrow)
+  )
+
+Berthing = Int
+
+Crossing -> Lane
+  Lane = "7c" when Crossing = "f64"
+  Lane = "7d" when Crossing = "f32"
+  Lane = "7e" when Crossing = ("s64" | "u64")
+  Lane = "7f" when Crossing = (Text without ("f32" | "f64" | "list" | "s64" | "string" | "u64"))
+  Lane = "7f7f" when Crossing = ("list" | "string")
+
+Crossing -> Widening
+  Widening = "" when Crossing = ("bool" | "f64" | "s64" | "u64")
+  Widening = "ac" when Crossing = ("s16" | "s32" | "s8")
+  Widening = "ad"
+    when Crossing = (Text without ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u64"))
+  Widening = "bb" when Crossing = "f32"
+
+Given = Text
+Greeted = Expr
+Import = Address & IsLate & Manifest
+IsLanded = Bool
+IsLate = Bool
+IsSpilled = Bool
+IsWide = Bool
+Landing = Text
+Lane = Text
+Lanes = Text
+
+Lanes -> Tallied
+  Tallied = "{Hexed(Code = Leb(Int = Quotient(Length(Lanes) & 2)))}{Lanes}"
+
+Left = Text
+Manifest = Text
+
+Named & Passport & Widening -> Summoned
+  Aboard = Folded(
+    Plots(Laid(Passport))
+    & Aboard = List(Expr)()
+    & (Aboard & Plot -> Aboard
+        = Folded(
+            Tracts(Plot)
+            & Aboard
+            & (Aboard & Tract -> Aboard
+                = Aboard then Aboard(Expr = Spoken(Named(Type(Plot))) & Tract)
+              )
+          )
+      )
+  )
+    when IsSpilled(Passport) = False
+  Aboard = List(Struck(Expr = Here() & Named = "Bool" & Nibbles = "a7"))
+    when IsSpilled(Passport) = True
+  Arguments
+    = Aboard
+        then Struck(
+               Expr = Here()
+               & Named = "Bool"
+               & Nibbles = "a741{Hexed(Code = Sleb(Int = Shore(Passport)))}6a"
+             )
+    when IsLanded(Passport) = True
+  Arguments = Aboard when IsLanded(Passport) = False
+  Nibbles = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Passport)))}{Widening}"
+  Summoned = Struck(Arguments = Skipped(Arguments & 1) & Expr & Named & Nibbles)
+    when First(Arguments) = Expr
+  Summoned = Struck(Expr = Unsaid() & Named & Nibbles) when First(Arguments) = Nothing
+
+Passport = IsLate & IsWide & Laid & Nth & Tracts & Type
+
+Passport & Tract -> Greeted
+  Greeted = Chosen(Distance = 0 & Expr = Summoned(Passport & Named = "Int" & Widening = "ad") & Tract)
+    when Crossing(Tract) = "choice"
+  Greeted = Summoned(Passport & Named(Type(Passport)) & Widening(Crossing(Tract)))
+    when Crossing(Tract) != "choice"
+
+Passport -> Acts
+  Acts
+    = Folded(
+          Plots(Laid(Passport))
+          & Inscribed = List(Expr)()
+          & (Inscribed & Plot -> Inscribed
+              = Inscribed
+                  then Inscribed(
+                         Distance = Distance(Plot)
+                         & Expr = Spoken(Named(Type(Plot)))
+                         & Plot
+                       )
+            )
+        )
+        then Summons(Passport)
+        then Welcome
+    when IsSpilled(Passport) = True
+  Acts = Summons(Passport) then Welcome when IsSpilled(Passport) = False
+  Welcome = Folded(
+    Tracts(Passport)
+    & Welcome = Cast(Expr = Unsaid() & Named(Type(Passport)))
+    & (Tract & Welcome -> Welcome = Readout(Distance = Shore(Passport) & Tract))
+  )
+
+Passport -> Berthing
+  Berthing = Folded(Tracts(Passport) & Berthing = 0 & (Berthing & Tract -> Berthing = Room(Tract)))
+
+Passport -> Body
+  Body = Acts(Passport)
+    when IsLate(Passport) = True & IsLanded(Passport) = False & IsSpilled(Passport) = False
+  Body = List(
+    Expr(
+      Operand(Number = Shore(Passport) + Berthing(Passport))
+      & Steps = (Step(Call(Arguments = List(Expr)() & Type = Plain("Wasm:a7100aad:Wasm@")))
+           then Step(
+                  Match = List(
+                    Arm(
+                      Body = Acts(Passport)
+                      & Patterns = List(Pattern(Variant = Plain("Wasm@")))
+                      & Returned = Type(Passport)
+                    )
+                  )
+                ))
+    )
+  )
+    when IsLanded(Passport) = True | IsSpilled(Passport) = True
+  Body = List(
+    Folded(
+      Tracts(Passport)
+      & Summoned = Summoned(Passport & Named(Type(Passport)) & Widening = "")
+      & (Summoned & Tract -> Summoned = Greeted(Passport & Tract))
+    )
+  )
+    when IsLate(Passport) = False & IsLanded(Passport) = False & IsSpilled(Passport) = False
+
+Passport -> IsLanded
+  IsLanded = (IsWide(Passport) = True | (IsLate(Passport) = True & Length(Tracts(Passport)) != 0))
+
+Passport -> IsSpilled
+  IsSpilled = (IsLate(Passport) = True & Length(Lanes(Passport)) > 8)
+
+Passport -> Lanes
+  Lanes = Folded(
+    Load(Plots(Laid(Passport)))
+    & Lanes = ""
+    & (Lanes & Tract -> Lanes = "{Lanes}{Lane(Crossing(Tract))}")
+  )
+
+Passport -> Manifest
+  Given = "7f" when IsSpilled(Passport) = True
+  Given = Lanes(Passport) when IsSpilled(Passport) = False
+  Landing = "" when IsLanded(Passport) = False
+  Landing = "7f" when IsLanded(Passport) = True
+  Left = "" when IsLate(Passport) = False & IsLanded(Passport) = True
+  Left = "7f" when IsLate(Passport) = True
+  Left = Folded(Tracts(Passport) & "" & (Text & Tract -> Text = Lane(Crossing(Tract))))
+    when IsLate(Passport) = False & IsLanded(Passport) = False
+  Manifest = "60{Tallied(Lanes = "{Given}{Landing}")}{Tallied(Lanes = Left)}"
+
+Passport -> Shore
+  Shore = 0 when IsSpilled(Passport) = False
+  Shore = Aligned(Room(Laid(Passport)) & Stance = 8) when IsSpilled(Passport) = True
+
+Passport -> Summons
+  Summons = Printing(
+    Expr = Summoned(Passport & Named = "Wasm@Status" & Widening = "ad")
+    & Named = "Wasm@Waited"
+  )
+    when IsLate(Passport) = True
+  Summons = Summoned(Passport & Named = "Unit" & Widening = "") when IsLate(Passport) = False
+
+Shore = Int
+Summoned = Expr
+Summons = Expr
+Tallied = Text
+Welcome = Expr
+Widening = Text

@@ -486,3 +486,92 @@ Value -> Shown
     });
     assert_eq!(printed, "int 7;text seven;real 1.5;blob 3;null;\n");
 }
+
+/// The shapes left: records in a list, an enum as a refusal, a record that
+/// may be missing, nested lists, narrow and wide numbers.
+#[test]
+fn records_enums_and_nested_lists_round_trip() {
+    let root = tmpdir("wide");
+    write_project(
+        &root,
+        "package demo:wide@0.1.0;\n\ninterface wide {\n    enum mood { calm, wild }\n    record spot { across: s32, name: string, up: u8 }\n    corner: func(turns: u8, scale: f64) -> option<spot>;\n    feeling: func() -> result<_, mood>;\n    names: func() -> list<list<string>>;\n    spread: func(spots: list<spot>) -> f32;\n}\n",
+        r#"Across & Name & Spot & Up from demo.wide.wide.spot
+Corner & Feeling & Names & Spread & Wide from demo.wide.wide
+Mood from demo.wide.wide.mood
+
+Cornered = Text
+Felt = Text
+
+Nothing -> Cornered ! Wide
+  ! Cornered = "no corner" when Corner(2.5 & 3) = Nothing
+  ! Cornered = Shown(Spot) when Corner(2.5 & 3) = Spot
+
+Run -> 0 ! Output & Wide
+  ! new Output
+    = old Output
+        then Cornered()
+        then Felt(Wide)
+        then Json(Names(Wide))
+        then Spread(
+               Spot(Across = -1 & Name = "a" & Up = 255)
+                 then Spot(Across = 2 & Name = "bc" & Up = 0)
+             )
+
+Shown = Text
+
+Spot -> Shown
+  Shown = "{Name(Spot)} {Across(Spot)} {Up(Spot)}"
+
+Wide -> Felt
+  ! Felt = "calm" when Feeling(Wide) = Mood & Mood = Calm
+  ! Felt = "fine" when Feeling(Wide) = Feeling
+  ! Felt = "wild" when Feeling(Wide) = Mood & Mood = Wild
+"#,
+    );
+    assert_builds(&root);
+    let printed = run_on_host(&root, |linker| {
+        let mut wide = linker.instance("demo:wide/wide@0.1.0")?;
+        wide.func_new("corner", |_, _, params, results| {
+            assert_eq!(params, [Val::U8(3), Val::Float64(2.5)]);
+            let spot = Val::Record(vec![
+                ("across".into(), Val::S32(-40)),
+                ("name".into(), Val::String("é".into())),
+                ("up".into(), Val::U8(200)),
+            ]);
+            results[0] = Val::Option(Some(Box::new(spot)));
+            Ok(())
+        })?;
+        wide.func_new("feeling", |_, _, _, results| {
+            results[0] = Val::Result(Err(Some(Box::new(Val::Enum("wild".into())))));
+            Ok(())
+        })?;
+        wide.func_new("names", |_, _, _, results| {
+            let text = |s: &str| Val::String(s.into());
+            results[0] = Val::List(vec![
+                Val::List(vec![text("a"), text("bc")]),
+                Val::List(vec![]),
+                Val::List(vec![text("")]),
+            ]);
+            Ok(())
+        })?;
+        wide.func_new("spread", |_, _, params, results| {
+            let spot = |across: i32, name: &str, up: u8| {
+                Val::Record(vec![
+                    ("across".into(), Val::S32(across)),
+                    ("name".into(), Val::String(name.into())),
+                    ("up".into(), Val::U8(up)),
+                ])
+            };
+            assert_eq!(
+                params,
+                [Val::List(vec![spot(-1, "a", 255), spot(2, "bc", 0)])]
+            );
+            results[0] = Val::Float32(0.5);
+            Ok(())
+        })
+    });
+    assert_eq!(
+        printed,
+        "é -40 200\nwild\n[[\"a\",\"bc\"],[],[\"\"]]\n0.5\n"
+    );
+}

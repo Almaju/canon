@@ -1,0 +1,63 @@
+Abroad & Capabilities & Equations & Imported & IsLibrary & Lexicon & Mooring & Moorings & Operations & Own & Program & Registry & Shelf from checked
+Arrow & IsForeign & Item & Items & Nth & Signature & Typedef & Urn from canonc
+Library & Lore & Shape & Texts & Unread from interfaces
+
+Adapter & Harbour -> Moored
+  Moored = Harbour(
+    Imports = (Imports(Harbour) then Import(Adapter))
+    & Items = (Items(Harbour) then Item(Arrow(Adapter)))
+  )
+
+Berthed = Harbour
+Harbour = Imports & Items
+
+Harbour & Item & Lore & Registry -> Berthed
+  Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
+    when Item = (Signature | Typedef)
+  Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
+    when Item = Arrow & IsForeign(Arrow) = False
+  Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
+    when Item = Arrow & IsForeign(Arrow) = True & Value(Key = Text(Urn(Arrow)) & Map = Lore) = Nothing
+  Berthed = Moored(
+    Adapter(
+      Address = Text(Urn(Arrow))
+      & Arrow
+      & Lore
+      & Nth = Length(Imports(Harbour))
+      & Registry
+      & Shape
+    )
+    & Harbour
+  )
+    when Item = Arrow & IsForeign(Arrow) = True & Value(Key = Text(Urn(Arrow)) & Map = Lore) = Shape
+
+Imports = List(Import)
+
+Items & Lore & Registry -> Harbour
+  Harbour = Folded(
+    Items
+    & Harbour = Harbour(Imports = List(Import)() & Items = Fittings())
+    & (Harbour & Item -> Harbour = Berthed(Harbour & Item & Lore & Registry))
+  )
+
+Items & Texts -> Harbour | Unread
+  Harbour = Harbour(Imports = List(Import)() & Items) when Length(Texts) = 0
+  Harbour = Harbour(Items & Lore & Registry) when Length(Texts) != 0
+  Lore = Library(Lore = Map(Text & Shape)() & Texts)
+  Registry = Registry(
+    Program(
+      Abroad = List(Item)()
+      & Capabilities = List(Text)()
+      & Equations = List(Item)()
+      & Imported = List(Item)()
+      & IsLibrary = True
+      & Lexicon = List(Text)()
+      & Lore
+      & Moorings = List(Mooring)()
+      & Operations = List(Text)()
+      & Own = Items
+      & Shelf = List(Text)()
+    )
+  )
+
+Moored = Harbour

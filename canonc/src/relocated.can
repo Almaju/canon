@@ -1,3 +1,5 @@
+Import & Imports from bound
+
 Bodies & Externs -> Connected
   Calling = Contains(Contained = 62 & Externs)
   Connected
@@ -194,12 +196,35 @@ Equipped = Bodies
 Extended = Transcribed
 Externs = List(Int)
 
-Externs & Index -> Linkage
+Externs & Imports & Index -> Linkage
+  Linkage
+    = Flat(
+          Bodies = List(
+            Taken(Skipped(Imports & Int - 1000000) & 1)
+            & (Import -> Code = Linked(Import & Index))
+          )
+        )
+        then Linkage(Externs = Skipped(Externs & 1) & Imports & Index = Index + 1)
+    when First(Externs) = Int & Int >= 1000000
   Linkage
     = Linked(Gathered = Int & Index)
-        then Linkage(Externs = Skipped(Externs & 1) & Index = Index + 1)
-    when First(Externs) = Int
+        then Linkage(Externs = Skipped(Externs & 1) & Imports & Index = Index + 1)
+    when First(Externs) = Int & Int < 1000000
   Linkage = List() when First(Externs) = Nothing
+
+Externs & Imports -> Prototypes
+  Prototypes
+    = Flat(
+          Bodies = List(
+            Taken(Skipped(Imports & Int - 1000000) & 1)
+            & (Import -> Code = Unhexed(Nibbles = Manifest(Import)))
+          )
+        )
+        then Prototypes(Externs = Skipped(Externs & 1) & Imports)
+    when First(Externs) = Int & Int >= 1000000
+  Prototypes = Imprinted(Gathered = Int) then Prototypes(Externs = Skipped(Externs & 1) & Imports)
+    when First(Externs) = Int & Int < 1000000
+  Prototypes = List() when First(Externs) = Nothing
 
 Externs & Target -> Ranked
   Ranked = 0 when First(Externs) = Int & Int >= Target
@@ -213,20 +238,18 @@ Externs & Unsigned -> Shifted
   Shifted = Unsigned + 0 when Unsigned < 10
   Shifted = Unsigned + Length(Externs) when Unsigned >= 10 & Unsigned < 1000000
 
-Externs -> Prototypes
-  Prototypes = Imprinted(Gathered = Int) then Prototypes(Externs = Skipped(Externs & 1))
-    when First(Externs) = Int
-  Prototypes = List() when First(Externs) = Nothing
-
 Filing = Heard
 Foldered = Bodies
 Furnished = Bodies
 
 Gathered & Heard -> Needed
   Calling = Calling(Heard & Target = Gathered + 1000000)
+  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard)
+    when Gathered >= 1000000 & Calling = True
   Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling = True
+  Needed = List() then Needed(Gathered = 1000000 & Heard) when Gathered >= 85 & Gathered < 1000000
   Needed = List() then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling = False
-  Needed = List() when Gathered >= 85
+  Needed = List() when Gathered >= 1000000 & Calling = False
 
 Gathered & Index -> Linked
   Linked
@@ -1026,6 +1049,23 @@ Heard -> Reaching
   Reaching = Heard when Calling(Heard & Target = 50) = False
 
 Hosted = Heard
+
+Import & Index -> Linked
+  Linked
+    = Counted(Code = Octets(Substring(Address(Import) & From = 1 & To = Mark - 1)))
+        then Counted(
+               Code = Octets(
+                 Text = "{Lowering}{
+                   Substring(Address(Import) & From = Mark + 1 & To = Length(Address(Import)))
+                 }"
+               )
+             )
+        then 0
+        then Leb(Index)
+  Lowering = "" when IsLate(Import) = False
+  Lowering = "[async-lower]" when IsLate(Import) = True
+  Mark = Mark(Cursor = 1 & Raw = Address(Import) & Sign = 35)
+
 Imprinted = Code
 
 Leb & Traced -> Extended
@@ -1033,6 +1073,7 @@ Leb & Traced -> Extended
 
 Linkage = Code
 Linked = Code
+Lowering = Text
 Moving = Heard
 Needed = Externs
 Outfitted = Bodies

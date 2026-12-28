@@ -5,12 +5,15 @@
 //! changes. The Rust generator stays the reference: it compiles what
 //! `canonc` refuses, and everything when `CANON_REFERENCE` is set.
 
-use crate::ast::Item;
+use crate::ast::{Expr, Item};
 use crate::loader::LoadResult;
 use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeSet, HashMap};
+use std::error::Error;
 use std::hash::{Hash, Hasher};
 use std::sync::LazyLock;
 use wasmtime::{Engine, Module};
+use wit_parser::Resolve;
 
 const SEED: &[u8] = include_bytes!("canonc.wasm");
 
@@ -30,11 +33,46 @@ pub fn generate(loaded: &LoadResult) -> Option<Vec<u8>> {
 }
 
 fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
-    if !wires_every_binding(loaded) {
-        return Err("a binding it does not know".to_string());
+    let mut program = crate::checker::reachable(loaded);
+    let resolve = crate::checker::wit(&loaded.module);
+    // A binding is known by its whole path. What one moves is read in its
+    // WIT, but for those of WASI that `canonc` knows by their name.
+    let wired = include_str!("../../canonc/src/wired.can");
+    let is_wired = |path: &str| {
+        let name = path.split_once('#').map_or("", |(_, name)| name);
+        path.starts_with("wasi:http/types@")
+            || path.starts_with("wasi:") && wired.contains(&format!("\"{name}\""))
+    };
+    let paths: HashMap<u32, &str> = loaded
+        .module
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            Item::Function(f) => Some((f.span.piece, &f.extern_wasm.as_ref()?.path[..])),
+            Item::TypeDef(_) => None,
+        })
+        .collect();
+    let mut bindings = Vec::new();
+    for item in &mut program.items {
+        let Item::Function(f) = item else { continue };
+        let Some(path) = paths.get(&f.span.piece) else {
+            continue;
+        };
+        if let [Expr::StringLit { value, .. }] = &mut f.body.exprs[..] {
+            *value = path.to_string();
+            if !is_wired(path) {
+                bindings.push(format!(" {path}"));
+            }
+        }
     }
-    let program = crate::packed::packed(&crate::checker::reachable(loaded)).ok_or("not packed")?;
-    let hex = said("emitted", program).ok_or("trapped")?;
+    let interfaces = (!bindings.is_empty())
+        .then(|| crate::checker::ruled::interfaces(resolve, &bindings))
+        .flatten();
+    let program = crate::packed::packed(&program).ok_or("not packed")?;
+    let question = interfaces.iter().fold(program, |question, text| {
+        format!("{question}{}:{text}", text.len())
+    });
+    let hex = said("emitted", question).ok_or("trapped")?;
     if !hex.starts_with("0061736d") {
         return Err(hex);
     }
@@ -47,32 +85,51 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
     if crate::ast::find_web_entry(&loaded.module.items).is_some() {
         return Ok(core);
     }
-    wit_component::ComponentEncoder::default()
-        .validate(true)
-        .module(&core)
-        .and_then(|e| e.encode())
-        .map_err(|e| format!("{e:?}"))
+    component(resolve, core).map_err(|e| format!("{e:?}"))
 }
 
-/// Whether `canonc` lowers every binding the program reaches: the
-/// `wasi:http/types` ones, which the HTTP world emits inline, and those
-/// it knows by their WIT function (`wired.can`). To it, any other
-/// binding's body is a string.
-fn wires_every_binding(loaded: &LoadResult) -> bool {
-    let wired = include_str!("../../canonc/src/wired.can");
-    crate::checker::prune_to_reachable(&loaded.module, loaded.entry_items_start)
-        .items
-        .iter()
-        .all(|item| match item {
-            Item::Function(f) => f.extern_wasm.as_ref().is_none_or(|e| {
-                e.path.starts_with("wasi:http/types@")
-                    || e.path.starts_with("wasi:")
-                        && e.path
-                            .split_once('#')
-                            .is_some_and(|(_, name)| wired.contains(&format!("\"{name}\"")))
-            }),
-            Item::TypeDef(_) => true,
-        })
+/// `core` made the component of the world that its imports and its exports
+/// name.
+fn component(resolve: &Resolve, mut core: Vec<u8>) -> Result<Vec<u8>, Box<dyn Error>> {
+    let mut lines = BTreeSet::new();
+    for payload in wasmparser::Parser::new(0).parse_all(&core) {
+        match payload? {
+            wasmparser::Payload::ImportSection(section) => {
+                for import in section.into_imports() {
+                    let module = import?.module;
+                    if module != "$root" && !module.starts_with("[export]") {
+                        lines.insert(format!("import {module};"));
+                    }
+                }
+            }
+            wasmparser::Payload::ExportSection(section) => {
+                for export in section {
+                    let name = export?.name;
+                    if let Some((interface, _)) = name
+                        .strip_prefix("[async-lift]")
+                        .and_then(|lifted| lifted.split_once('#'))
+                    {
+                        lines.insert(format!("export {interface};"));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut resolve = resolve.clone();
+    let lines: Vec<String> = lines.into_iter().collect();
+    let world = format!(
+        "package canon:program;\nworld program {{ {} }}",
+        lines.join(" ")
+    );
+    let package = resolve.push_source("program.wit", &world)?;
+    let world = resolve.select_world(&[package], None)?;
+    let encoding = wit_component::StringEncoding::UTF8;
+    wit_component::embed_component_metadata(&mut core, &resolve, world, encoding, false)?;
+    Ok(wit_component::ComponentEncoder::default()
+        .validate(true)
+        .module(&core)?
+        .encode()?)
 }
 
 /// What the seed answers `source` in `phase` (`canonc/src/feedback.can`):

@@ -1,0 +1,166 @@
+Arguments & Arm & Arms & Arrow & Body & Call & Expr & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Stem & Step & Steps & Type & Variant from canonc
+
+Chosen = Expr
+Conversion = Text
+
+Crossing -> Conversion
+  Conversion = "" when Crossing != "f32"
+  Conversion = "bb" when Crossing = "f32"
+
+Crossing -> Fetch
+  Fetch = "2903" when Crossing = ("s64" | "u64")
+  Fetch = "2a02" when Crossing = "f32"
+  Fetch = "2b03" when Crossing = "f64"
+  Fetch = "2d00" when Crossing = "bool"
+  Fetch = "3000" when Crossing = "s8"
+  Fetch = "3100" when Crossing = "u8"
+  Fetch = "3201" when Crossing = "s16"
+  Fetch = "3301" when Crossing = "u16"
+  Fetch = "3402" when Crossing = "s32"
+  Fetch = "3502"
+    when Crossing
+      = (Text
+            without ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u16" | "u64" | "u8"))
+
+Distance & Expr & Tract -> Chosen
+  Chosen = Cast(
+    Expr = Expr(
+      Operand(Expr)
+      & Steps = (Steps(Expr) then Step(Match = Outlets(Distance & Nth = 1 & Tract)))
+    )
+    & Named(Type(Tract))
+  )
+
+Distance & Ground & Plot -> Wrapped
+  Payload = Folded(
+    Tracts(Plot)
+    & Payload = Cast(Expr = Unsaid() & Named(Type(Plot)))
+    & (Payload & Tract -> Payload = Readout(Distance & Tract))
+  )
+  Wrapped = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("None")) & Steps = List(Step)())
+    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) = "None"
+  Wrapped = Printing(Expr = Payload & Named = Moniker(Plot))
+    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) != "None"
+  Wrapped = Printing(Expr = Payload & Named = Named(Ground))
+    when Stem(Named(Ground)) = (Text without ("Option" | "Result"))
+
+Distance & Nth & Tract -> Outlets
+  Outlets
+    = Arm(
+          Body = List(Wrapped(Distance = Distance + Distance(Plot) & Ground(Tract) & Plot))
+          & Patterns = List(Rung(Nth & Plots(Tract)))
+          & Returned = Ground(Tract)
+        )
+        then Outlets(Distance & Nth = Nth + 1 & Tract)
+    when At(Plots(Tract) & Nth) = Plot
+  Outlets = List(Arm)() when At(Plots(Tract) & Nth) = Nothing
+
+Distance & Tract -> Readout
+  Fields = List(
+    Plots(Tract)
+    & (Plot -> Expr
+        = Folded(
+            Tracts(Plot)
+            & Unsaid()
+            & (Tract & Unsaid -> Unsaid = Readout(Distance = Distance + Distance(Plot) & Tract))
+          )
+      )
+  )
+  Named = Named(Type(Tract))
+  Readout = Cast(
+    Expr = Folded(
+      Load(Plots(Tract))
+      & Unsaid()
+      & (Tract & Unsaid -> Unsaid
+          = Asked(
+              Arguments = List(
+                Expr(
+                  Operand(
+                    Arrow(
+                      Body = List(Readout(Distance = 0 & Tract))
+                      & Inputs = List(Plain("Wasm@"))
+                      & Parameters = List(Parameter)()
+                      & Type(Tract)
+                    )
+                  )
+                  & Steps = List(Step)()
+                )
+              )
+              & Expr = Rows(Distance & Tract)
+              & Named = "List"
+            )
+        )
+    )
+    & Named
+  )
+    when Crossing(Tract) = "list"
+  Readout = Cast(
+    Expr = Folded(
+      Taken(Fields & 1)
+      & Unsaid()
+      & (Expr & Unsaid -> Unsaid
+          = Asked(Arguments = Skipped(Fields & 1) & Expr & Named = Named(Ground(Tract)))
+        )
+    )
+    & Named
+  )
+    when Crossing(Tract) = "record"
+  Readout = Chosen(
+    Distance
+    & Expr = Struck(
+        Expr = Here()
+        & Named = "Int"
+        & Nibbles = "a7{Fetch(Crossing = Notch(Plots(Tract)))}{Offset(Distance)}"
+      )
+    & Tract
+  )
+    when Crossing(Tract) = "choice"
+  Readout = Struck(
+    Arguments = List(Struck(Expr = Here() & Named = "Bool" & Nibbles = "a72802{Offset(Distance + 4)}"))
+    & Expr = Struck(Expr = Here() & Named = "Bool" & Nibbles = "a72802{Offset(Distance)}")
+    & Named
+    & Nibbles = ""
+  )
+    when Crossing(Tract) = "string"
+  Readout = Struck(
+    Expr = Here()
+    & Named
+    & Nibbles = "a7{Fetch(Crossing(Tract))}{Offset(Distance)}{Conversion(Crossing(Tract))}"
+  )
+    when Crossing(Tract) = (Text without ("choice" | "list" | "record" | "string"))
+
+Distance & Tract -> Rows
+  Rows = Asked(
+    Arguments = (Struck(Expr = Here() & Named = "Wasm@Count" & Nibbles = "a73502{Offset(Distance + 4)}")
+       then Cast(
+              Expr = Expr(Operand(Number = Room(Tract)) & Steps = List(Step)())
+              & Named = "Wasm@Stride"
+            )
+       then Cast(
+              Expr = Expr(
+                Operand = Call(Arguments = List(Expr)() & Type = Plain("List"))
+                & Steps = List(Step)()
+              )
+              & Named = "Wasm@Kept"
+            ))
+    & Expr = Struck(Expr = Here() & Named = "Wasm@" & Nibbles = "a73502{Offset(Distance)}")
+    & Named = "Wasm@Rows"
+  )
+
+Fetch = Text
+Fields = List(Expr)
+
+Nothing -> Unsaid
+  Unsaid = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("Unit")) & Steps = List(Step)())
+
+Nth & Plots -> Rung
+  Rung = Pattern(Number = Nth - 1) when Nth < Length(Plots)
+  Rung = Pattern(Variant = Plain("Int")) when Nth >= Length(Plots)
+
+Outlets = Arms
+Payload = Expr
+Readout = Expr
+Rows = Expr
+Rung = Pattern
+Unsaid = Expr
+Wrapped = Expr
