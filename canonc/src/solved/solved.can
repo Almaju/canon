@@ -1,4 +1,4 @@
-Arrow & Item & Items & Signature & Stem & Typedef from canonc
+Arrow & Item & Items & Plain & Signature & Stem & Type & Typedef & Types from canonc
 Conjoint from solved
 Equation & Packed & Statement & Statements & Texts from core
 Mark from written
@@ -50,7 +50,10 @@ Acquaintances & Statements & Withdrawn -> Contrivance | Rebuff
               )
          then List(Requisites & (Item -> Statement = Item)))
   )
+    when First(Circuits(Lexicon(Rulebook = Codex))) = Nothing
   Progress = Progress(Rulebook)
+  Rebuff = "{Docket(Rank = 1 & Statements & Text)}{Text} is defined through itself"
+    when First(Circuits(Lexicon(Rulebook = Codex))) = Text
   Requisites = Requisites(Items = Uniques(Items(Progress)) & Texts = Entitlements(Items(Progress)))
   Rulebook = Rulebook(Rulebook = Codex & Precepts = Unanswered(Precepts(Rulebook = Codex) & Ranks = Withdrawn))
 
@@ -78,13 +81,16 @@ Acquaintances & Statements -> Solved | Unlawful
   Solved = Solved(Acquaintances & Statements & Withdrawn = List(Rank)())
 
 Bespoken = Texts
+Circuits = Texts
 Codex = Rulebook
 Contrivance = Clashes & Statements
 Diction = Texts
+Docket = Text
 Entitlements = Texts
 Fabricated = Statements
 Incognito = Acquaintances
 Incumbents = Statements
+IsCircular = Bool
 IsExtra = Bool
 IsIncumbent = Bool
 
@@ -136,8 +142,37 @@ Items -> Uniques
       )
   )
 
+Lexicon & Rank & Title & Type -> IsCircular
+  IsCircular = False when Alias(Lexicon & Type) = Nothing | Rank = 0
+  IsCircular = IsCircular(Lexicon & Rank = Rank - 1 & Title & Type = Alias)
+    when Rank != 0 & Alias(Lexicon & Type) = Alias & Title(Stem(Named(Type = Alias))) != Title
+  IsCircular = True
+    when Rank != 0 & Alias(Lexicon & Type) = Alias & Title(Stem(Named(Type = Alias))) = Title
+
+Lexicon -> Circuits
+  Circuits = Filtered(
+    Keys(Lexicon)
+    & Test = (Text -> Bool
+        = (IsCircular(
+             Lexicon
+             & Rank = Length(Lexicon)
+             & Title = Title(Text)
+             & Type = Plain(Title = Title(Text) & Types = List())
+           ) = True)
+      )
+  )
+
 Masquerade = Contrivance
 Offspring = Title
+
+Rank & Statements & Text -> Docket
+  Docket = "" when First(Statements) = Nothing
+  Docket = "{Sigil(Rank)}: "
+    when First(Statements) = Statement & Statement = Item & Text(Entitled(Item)) = Text
+  Docket = Docket(Rank = Rank + 1 & Statements = Skipped(Statements & 1) & Text)
+    when First(Statements) = Statement
+      & (Statement = Equation | (Statement = Item & Text(Entitled(Item)) != Text))
+
 Requisites = Items
 Solved = Statements
 Spares = Texts

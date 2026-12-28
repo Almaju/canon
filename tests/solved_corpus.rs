@@ -16,6 +16,12 @@ use std::process::Command;
 /// Programs that the files do not say: one for each refusal, and forms that
 /// no file has.
 const SAID: &[&str] = &[
+    r#"Price & Prices -> Cheaper
+
+Cheaper = Prices
+Price = Int
+Prices = Prices(Price)
+"#,
     r#"Int -> Small | Nothing
 
 Small = Int where 9 <= Small & Small <= 1
