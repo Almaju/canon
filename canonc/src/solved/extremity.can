@@ -233,9 +233,9 @@ Queried = Arguments & Expr
 Ranking = Arguments
 
 Ranks & Rulebook & Task -> Extremity | Rebuff
-  Extremity = Extremity()
-    when IsNumeric(Rulebook & Task) = True & First(Plainest(Precepts(Rulebook) & Task)) = Nothing
   Extremity = Extremity() when IsNumeric(Rulebook & Task) = False
+  Extremity = Plateau(Ranks & Rulebook & Task)
+    when IsNumeric(Rulebook & Task) = True & First(Plainest(Precepts(Rulebook) & Task)) = Nothing
   Extremity = Vetted(
     Clues = Folded(
       Filtered(

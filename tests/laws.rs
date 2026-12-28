@@ -56,6 +56,11 @@ fn main_of(texts: &[String]) -> String {
     format!("Run -> 0 | 1 ! Output\n  ! new Output = old Output then {all}\n")
 }
 
+fn list_of(items: &[u32]) -> String {
+    let all: Vec<String> = items.iter().map(|item| format!("List({item})")).collect();
+    all.join(" then ")
+}
+
 fn json<T: std::fmt::Display>(all: impl IntoIterator<Item = T>) -> String {
     let all = all.into_iter().map(|v| v.to_string()).collect::<Vec<_>>();
     format!("[{}]", all.join(","))
@@ -711,7 +716,8 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("a part left out", map.replace("then Entry(Key(Node) & Value(Node)) then", "then"), "the image must match the element type"),
         ("a part twice", map.replace("then Entries(Right(Node))", "then Entries(Left(Node))"), "is not the size of a child"),
         ("a size nobody keeps", map.replace("Node(K & V) = Height & ", "Node(K & V) = "), "a measure must be cached by its type"),
-        ("no worth of a list", with(big, "BigValue(Big = List())", ""), "no solver reads these laws"),
+        ("a law of sorted lists", "List(Int) 1 & List(Int) 2 -> Merged\n  Merged(Sorted(List 1) & Sorted(List 2)) = Sorted(List 1 then List 2)\n\nMerged = List(Int)\n".into(), "cannot use this law"),
+        ("no worth of a list", with(big, "BigValue(Big = List())", ""), "cannot use this law"),
         ("a factor below zero", big.replace(" where 0 <= BigTimes <= 4294967295", ""), "the result can be negative"),
         // Several results.
         ("any order", with(sort, "Ascending(Sorted", ""), "both preserve distinct keys"),
@@ -740,8 +746,8 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("no end", with(root, "Root <= Area", ""), "one the greatest"),
         ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not about what `Root` obeys"),
         // A power of a sum that the power of 0 or of -1 contradicts.
-        ("zero", growth.replace("= 1.0", "= 2.0"), "no solver reads"),
-        ("back", growth.replace("= 0.25", "= 0.5"), "no solver reads"),
+        ("zero", growth.replace("= 1.0", "= 2.0"), "cannot use this law"),
+        ("back", growth.replace("= 0.25", "= 0.5"), "cannot use this law"),
         ("below zero", growth.replace(" where Steps >= 0", ""), "what a negative `Steps` gives"),
         // A number that cannot be written as it is read.
         ("another base", octal.replace("* 8", "* 10"), "in base 10 an `OctalDigit` has to be worth 0 to 9"),
@@ -943,5 +949,173 @@ Shown = Text
     ] {
         let main = main_of(&given.map(|value| format!("Shown({value})")));
         assert_eq!(lines(name, &laws, &main), expected);
+    }
+}
+
+#[test]
+fn a_list_is_known_by_one_element_more() {
+    let laws = "List(T) -> Unique(T)
+  Unique(List then T) = Unique(List) then T when Contains(T & List) = False
+  Unique(List then T) = Unique(List) when Contains(T & List) = True
+  Unique(List()) = List()
+
+Unique(T) = List(T)
+";
+    let mut seed = 5;
+    let mut texts = Vec::new();
+    let mut expected = Vec::new();
+    for length in [1, 2, 3, 7, 12] {
+        let list: Vec<u32> = (0..length).map(|_| random(&mut seed, 6)).collect();
+        let mut seen = Vec::new();
+        for item in &list {
+            if !seen.contains(item) {
+                seen.push(*item);
+            }
+        }
+        texts.push(format!("Json(Unique({}))", list_of(&list)));
+        expected.push(json(seen));
+    }
+    assert_eq!(lines("laws_unique", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_text_is_known_by_its_two_ends() {
+    let laws = "Palindrome = Bool
+
+Text -> Palindrome
+  Palindrome(\"\") = True
+  Palindrome(\"{Byte 1}{Text}{Byte 2}\") = False when Byte 1 != Byte 2
+  Palindrome(\"{Byte 1}{Text}{Byte 2}\") = Palindrome(Text) when Byte 1 = Byte 2
+  Palindrome(\"{Byte}\") = True
+";
+    let words = ["", "a", "ab", "aa", "aba", "abba", "abca", "kayak", "kayac"];
+    let texts = words.map(|word| format!("Text(Palindrome(\"{word}\"))"));
+    let expected = words.map(|word| {
+        let back: String = word.chars().rev().collect();
+        if back == word { "True" } else { "False" }.to_string()
+    });
+    assert_eq!(lines("laws_palindrome", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_sort_by_a_key_keeps_the_order_of_equals() {
+    let laws = "List(Player) -> Ranking
+  Ascending(Points(Ranking(List))) = True
+  Filtered(Ranking(List) & Test = (Player -> Bool = Points(Player) = Points)) = Filtered(List & Test = (Player -> Bool = Points(Player) = Points))
+
+Name = Text
+Player = Name & Points
+Points = Int
+Ranking = List(Player)
+";
+    let mut seed = 11;
+    let mut texts = Vec::new();
+    let mut expected = Vec::new();
+    for length in [1, 2, 5, 9] {
+        let mut team: Vec<(usize, u32)> = (0..length).map(|i| (i, random(&mut seed, 4))).collect();
+        let players: Vec<String> = team
+            .iter()
+            .map(|(i, points)| format!("List(Player(Name = \"n{i}\" & Points = {points}))"))
+            .collect();
+        texts.push(format!("Json(Name(Ranking({})))", players.join(" then ")));
+        team.sort_by_key(|(_, points)| *points);
+        let names = team.iter().map(|(i, _)| format!("\"n{i}\""));
+        expected.push(json(names));
+    }
+    assert_eq!(lines("laws_ranking", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_root_is_known_by_the_next_one_that_fails() {
+    let laws = "Area = Int where Area >= 0
+
+Area -> Root
+  (Root(Area) + 1) * (Root(Area) + 1) > Area
+  Root(Area) * Root(Area) <= Area
+  Root(Area) >= 0
+
+Int -> Area | Nothing
+
+Root = Int
+";
+    let areas: [i64; 9] = [
+        0,
+        1,
+        3,
+        4,
+        15,
+        16,
+        1_000_000_000_000,
+        3_037_000_500,
+        i64::MAX,
+    ];
+    let texts = areas.map(|area| format!("Root(Required(Area({area}) & \"negative\"))"));
+    let expected = areas.map(|area| area.isqrt().to_string());
+    assert_eq!(lines("laws_root", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn the_parts_of_an_answer_have_laws_of_their_own() {
+    let laws = "Large = List(Int)
+
+List(Int) & Pivot -> Parts
+  Large(Parts((List 1 then List 2) & Pivot)) = Large(Parts(List 1 & Pivot)) then Large(Parts(List 2 & Pivot))
+  Large(Parts(List() & Pivot)) = List()
+  Large(Parts(List(Int) & Pivot)) = List() when Int < Pivot
+  Large(Parts(List(Int) & Pivot)) = List(Int) when Int >= Pivot
+  Small(Parts((List 1 then List 2) & Pivot)) = Small(Parts(List 1 & Pivot)) then Small(Parts(List 2 & Pivot))
+  Small(Parts(List() & Pivot)) = List()
+  Small(Parts(List(Int) & Pivot)) = List() when Int >= Pivot
+  Small(Parts(List(Int) & Pivot)) = List(Int) when Int < Pivot
+
+Parts = Large & Small
+Pivot = Int
+Small = List(Int)
+";
+    let mut seed = 3;
+    let mut texts = Vec::new();
+    let mut expected = Vec::new();
+    for length in [1, 2, 5, 9] {
+        let list: Vec<u32> = (0..length).map(|_| random(&mut seed, 9)).collect();
+        let (small, large): (Vec<u32>, Vec<u32>) = list.iter().partition(|item| **item < 4);
+        for (part, kept) in [("Small", small), ("Large", large)] {
+            texts.push(format!(
+                "Json({part}(Parts(({}) & Pivot = 4)))",
+                list_of(&list)
+            ));
+            expected.push(json(kept));
+        }
+    }
+    assert_eq!(lines("laws_parts", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_fact_beside_a_definition_is_checked_in_each_case() {
+    let laws = |fact: &str| {
+        format!(
+            "Amount = Int
+
+Amount -> Due
+  {fact}
+  Due = Amount when Amount < 200
+  Due = Amount - 20 when 200 <= Amount < 500
+  Due = Amount - 100 when Amount >= 500
+
+Due = Int
+"
+        )
+    };
+    let main = main_of(&["Due(Amount = 100)", "Due(Amount = 499)"].map(str::to_string));
+    for fact in ["Due <= Amount", "Due >= Amount - 100"] {
+        assert_eq!(lines("laws_fact", &laws(fact), &main), ["100", "479"]);
+    }
+    for fact in ["Due < Amount", "Due <= 1000", "Due >= Amount - 99"] {
+        let path = write("laws_fact_broken", &laws(fact), &main);
+        let error = refusal(&path).unwrap_or_else(|| panic!("{fact}: accepted"));
+        assert!(
+            error.message().contains("does not follow from them"),
+            "{fact}: {}",
+            error.message()
+        );
     }
 }

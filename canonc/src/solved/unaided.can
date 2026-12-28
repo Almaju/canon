@@ -3,6 +3,8 @@ Items & Named & Stem & Type & Types from canonc
 Reversion from solved.mirror
 Title from kinds
 
+Advised = Rebuff
+
 Claim & Task -> IsHollow
   Headword = Leading(Notions(Notion = Claim))
   IsHollow
@@ -12,13 +14,34 @@ Claim & Task -> IsHollow
               | (Stripe(Notion = Headword) = Verbatim & Pointed(Notion = Headword) = "\"\"")))
 
 Engine = Text
+
+Engine & Rebuff & Task -> Advised
+  Advised = "{Rebuff}; read here: {Advice(Engine & Task)}"
+    when Contains(Rebuff & "cannot use") = True
+  Advised = Rebuff when Contains(Rebuff & "cannot use") = False
+
 Fodder = Text
+IsArrayed = Bool
 IsBouncing = Bool
 IsFamiliar = Bool
 IsHollow = Bool
 IsLaden = Bool
 IsMine = Bool
 IsPetition = Bool
+Leaning = Engine
+
+Leaning & Precepts & Rulebook & Task -> Outworked | Rebuff
+  Outworked = Imaged(Precepts & Task) when Leaning = "imaged"
+  Outworked = Refracted(Precepts & Rulebook & Task) when Leaning = "refracted"
+  Outworked = Reversion(Precepts & Rulebook & Task) when Leaning = "reversed"
+  Outworked = Sorting(Precepts & Task) when Leaning = "sorted"
+  Outworked = Whereabouts(Precepts & Rulebook & Task) when Leaning = "located"
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
+    when First(Precepts) = Precept
+      & Leaning != ("imaged" | "located" | "refracted" | "reversed" | "sorted")
+  Rebuff = "{Label(Task)}: no law says what it gives"
+    when First(Precepts) = Nothing
+      & Leaning != ("imaged" | "located" | "refracted" | "reversed" | "sorted")
 
 Notion & Task -> IsPetition
   IsPetition
@@ -26,6 +49,7 @@ Notion & Task -> IsPetition
          & Text(Title(Notion)) = Text(Title(Task))
          & Length(Notions(Notion)) = Length(Intake(Task)))
 
+Outlying = Precepts
 Outworked = Items
 Pertinent = Precepts
 
@@ -42,36 +66,42 @@ Precept & Task -> IsMine
                         | IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title(Task)) = True))))
 
 Precepts & Ranks & Rulebook & Task -> Unaided | Rebuff
-  Pertinent = Filtered(
+  Leaning = Leaning(Precepts = Outlying & Rulebook & Task)
+  Outlying = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsMine(Precept & Task) = True)
+        = (Contains(Contained = Rank(Precept) & Ranks) = False
+             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
       )
   )
+  Pertinent = Filtered(Outlying & Test = (Precept -> Bool = IsMine(Precept & Task) = True))
+    when Leaning != "sorted"
+  Pertinent = Outlying when Leaning = "sorted"
   Rebuff = "{Label(Task)}: a law speaks of values and {Stem(Named(Type))} is not one of this file, an effect needs a body"
     when First(Unfamiliar) = Type
+  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}; read here: {Advice(Engine = "" & Task)}"
+    when First(Unfamiliar) = Nothing & Length(Pertinent) = 0 & First(Outlying) = Precept
   Rebuff = "{Label(Task)}: no law says what it gives"
-    when First(Unfamiliar) = Nothing & Length(Pertinent) = 0
-  Unaided = Finding(
-    Items = Outworked(Precepts = Pertinent & Rulebook & Task)
-    & Ranks = List(Pertinent & (Precept -> Rank = Rank(Precept)))
-  )
-    when First(Unfamiliar) = Nothing & Length(Pertinent) != 0
+    when First(Unfamiliar) = Nothing & Length(Pertinent) = 0 & First(Outlying) = Nothing
+  Rebuff = Advised(Engine = Leaning & Rebuff & Task)
+    when First(Unfamiliar) = Nothing
+      & Length(Pertinent) != 0
+      & Outworked(Leaning & Precepts = Pertinent & Rulebook & Task) = Rebuff
+  Unaided = Finding(Items = Outworked & Ranks = List(Pertinent & (Precept -> Rank = Rank(Precept))))
+    when First(Unfamiliar) = Nothing
+      & Length(Pertinent) != 0
+      & Outworked(Leaning & Precepts = Pertinent & Rulebook & Task) = Outworked
   Unfamiliar = Filtered(Intake(Task) & Test = (Type -> Bool = IsFamiliar(Rulebook & Type) = False))
 
-Precepts & Rulebook & Task -> Outworked | Rebuff
-  Engine = Engine(Rulebook & Task)
-  Outworked = Imaged(Precepts & Task) when Engine = "imaged"
-  Outworked = Refracted(Precepts & Rulebook & Task) when Engine = "refracted"
-  Outworked = Reversion(Precepts & Rulebook & Task) when Engine = "reversed"
-  Outworked = Sorting(Precepts & Task) when Engine = "sorted"
-  Outworked = Whereabouts(Precepts & Rulebook & Task) when Engine = "located"
-  Rebuff = "{Label(Task)}: no solver reads these laws"
-    when Engine != "imaged"
-      & Engine != "located"
-      & Engine != "refracted"
-      & Engine != "reversed"
-      & Engine != "sorted"
+Precepts & Rulebook & Task -> Leaning
+  IsArrayed = (Length(
+     Filtered(
+       Precepts
+       & Test = (Precept -> Bool = Text(Title(Notion = Claim(Precept))) = "Ascending")
+     )
+   ) != 0)
+  Leaning = "sorted" when IsArrayed = True & Fodder(Task) = "list"
+  Leaning = Engine(Rulebook & Task) when IsArrayed = False | Fodder(Task) != "list"
 
 Rulebook & Task -> Engine
   Engine = "imaged"

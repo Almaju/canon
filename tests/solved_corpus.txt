@@ -2,14 +2,14 @@ said/0.can !4:`Prices` is defined through itself
 said/1.can !1:the laws contradict each other, no `Small` exists
 said/10.can !3:this law contradicts the law of a concatenation, whose image of an empty list is empty
 said/11.can !3:this law says nothing
-said/12.can !3:cannot use this law
+said/12.can !3:cannot use this law; read here: `Twice(List 1 then List 2)`, `Twice(List(T))` and `Twice(List())`, each for any value
 said/13.can !2:unsupported combination of word carrier and singleton
 said/14.can !2:missing `Ties`: [] and [a] both satisfy the order for [a]
 said/15.can !2:missing direction: [a,b] and [b,a] both preserve distinct keys
 said/16.can a28d0526cc84538c
-said/17.can !3:cannot use this law
-said/18.can !4:cannot use this law
-said/19.can !4:cannot use this law
+said/17.can !3:cannot use this law; read here: `Holds("{Text 1}{Text 2}" & Text 1) = True`
+said/18.can !4:cannot use this law; read here: `Holds("{Text 1}{Text 2}" & Text 1) = True`
+said/19.can !4:cannot use this law; read here: `Holds("{Text 1}{Text 2}" & Text 1) = True`
 said/2.can e1056223b356bbe0
 said/20.can 2d356a6c542d00f6
 said/21.can !1:the laws contradict each other, no `Slice` exists
@@ -52,7 +52,7 @@ said/54.can !0:`Shout`: no text of it ends
 said/55.can !0:`EchoRead`: byte 97 may continue `EchoRead` or follow it
 said/56.can f1454b7a6b8c6b6b
 said/57.can !0:`Amount`: no law says which texts it has
-said/58.can !2:no law says what it gives
+said/58.can !3:cannot use this law; read here: `Mood = …`, by cases if need be
 said/59.can !0:`MoodShapes`: byte 103 may be read in two ways
 said/6.can b5ec9b55ad2b609e
 said/60.can e3b1f44560a24678
@@ -66,7 +66,7 @@ said/67.can !0:`ColumnsRead`: byte 32 may be read in two ways
 said/68.can !0:`ColumnsRead`: byte 44 may continue `ColumnRead` or follow it
 said/69.can !9:no law speaks of `"{Column}"`
 said/7.can !2:no law gives the image of a concatenation
-said/70.can !14:no passage follows from this law
+said/70.can !14:cannot use this law, other laws give `ColumnByte` already, and it does not follow from them
 said/8.can !2:no law gives the image of one entry
 said/9.can a4306f8adb5e6f16
 said/altered-0.can !0:`NodeBalanced`: no derivation within the search bounds
@@ -86,7 +86,7 @@ said/altered-20.can !5:no law says what it gives
 said/altered-21.can !0:nothing says what `Item(Present)` is in terms of the entries
 said/altered-22.can !7:`East` and `West` are both written "east", which one to read is not said
 said/altered-23.can !7:`West` is not written as a fixed text
-said/altered-24.can !8:cannot use this law
+said/altered-24.can !8:cannot use this law; read here: `Heading(Text(Heading)) = Heading`, the inverse of writing
 said/altered-25.can !31:no text is read as a negative `Shift`
 said/altered-26.can !31:`Bits` is not read digit by digit
 said/altered-27.can !31:no law says what `Size` does

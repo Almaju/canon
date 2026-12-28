@@ -1,6 +1,6 @@
 acp 0.4.0 Accepted Agent Block Call CancelRequest CancelSession Capabilities Choice Choices Chosen Chunk CloseSession Connected ConnectionId Content Cursor Details Directory Dismissed Event Events Failed Fault FaultCode Form FromAgent FromClient Id IdempotencyKey Identified Idle Incoming Info Initialize Inserted Introduction Invalid KeptAlive Kind Line Links ListSessions Message MessageId Meta Misfit Name NewSession NextCursor Notification Opened OptionId Outcome Page Params ParseError Payload Permission Procedure Progress Prompt ProtocolVersion Question Raw Reason Refusal Rejected Replay ReplayComplete RequiresAction Resolved ResourceLink ResumeSession Rpc Running Said Schema Session SessionId Sessions Speaker StopReason Subject Thought Title Titled ToolCall ToolCallId Unknown UnknownMethod UnknownSession Unsupported Update Updated UpdatedAt Uri User Verdict Version Welcomed
 ansi 0.3.0 Style Styled
-anthropic 0.3.0 ApiKey Block Claude Content Message MessageBody Prompt Reply StopReason Type Words
+anthropic 0.4.0 ApiKey Block Claude Content Message MessageBody Prompt Reply StopReason Type Words
 browser 0.2.1 Save Saved
 chat 0.14.1 Action Actions Alt Answered Approval Approve Approved Arguments Artifact AssistantMessage Attach Attached Attachment Attachments Author Branch BranchPicker BranchStep Branches Checkpoint Choice Citation Code CodeBlock Composer Copy CurrentThread Denied Deny Detail Dictate Dictating Dictation Divider Draft Editing Failed Feedback Frame Gallery Header Hint Index Inset Label Language Launcher Link Mention Messages ModelChoice ModelChosen ModelPicker Name NewThread Next Note Outcome Panel Picture Plain Popup Postbox Pressed Previous PromptBox Question Queue Queued Quote Quoted Reacted Reaction Reactions Reasoning Recommended Renaming Shell Shimmer SidePanel Slug Source Sources Speak Stat Stats Stop Streaming Stylesheet Subagent Suggestion Suggestions Thread ThreadEntry ThreadGroup ThreadItem ThreadLink ThreadList ThreadSearch Title ToBottom Tool ToolCall ToolRunning Toolbar Tray Typing UserMessage Video Voice Waiting Welcome
 cloud-agents 0.4.0 Brief ClaudeCodeSessionId ClaudeCodeSessionUrl LaunchBody Routine RoutineToken Session
@@ -8,7 +8,7 @@ crypto 0.4.1 Accumulated Base64 BigSigma0 BigSigma1 Blocks Choice Chunk Constant
 encoding 0.3.0 Base64 Hex
 flow 0.4.0 Added After Argument Before Box Boxes Class Connected Curve Edge Edges Edit Editor Gesture Graph Id Inlet Label Lead Left Moved Node Nodes Outlet Pan Pending Source Spot Style Target Top Trail Wire Wired Wires Zoom
 game 0.2.0 Elapsed Frame Height Held Pressed Stage Width
-github 0.3.0 Answer Authorization Comment Description Endpoint Issue Issues Link Repository State Title Token
+github 0.4.0 Answer Authorization Comment Description Endpoint Issue Issues Link Repository State Title Token
 go 0.2.0 Kind Token Tokens
 highlight 0.5.0 Fenced Highlighted Palette Syntax
 javascript 0.2.0 Kind Token Tokens
@@ -20,14 +20,14 @@ morph 0.2.0 MorphScript
 openai-server 0.3.0 Answer ApiKey Asked Catalog Chat Completed Completion Content Delta Entries Entry Finished KeptAlive Keyed Listed Message Messages Model Models Part Reply Role Said Streamed Streaming Streams Type Words
 openai 0.3.0 Answer ApiKey Content Gpt Item Items Part Parts Prompt Refusal Refused Reply RequestBody Status Type Words
 opentelemetry 0.3.0 Attribute Attributes Child End Endpoint Exported Failed Failure Hex HexDigit Name Parent Payload Service Span SpanId Start TraceId
-postgres 0.4.1 Array Attribute AttributeName AuthMessage Authenticated Backend Bind Challenge Challenged ClientKey ClientProof Column ColumnName Columns Cursor Database Decoded32 Describe Encoded16 Encoded32 Execute Failure Frame Frames InitialResponse Member Nonce Object Objects Offset Oid Parameters Parse Password Payload Pending Postgres PostgresError Proof Query Ready Refilled Rendered Reply Rows Scram Separated ServerFirst ServerSignature Sql Startup Sync Tag User Verified WireBlock
+postgres 0.5.0 Array Attribute AttributeName AuthMessage Authenticated Backend Bind Challenge Challenged ClientKey ClientProof Column ColumnName Columns Cursor Database Decoded32 Describe Encoded16 Encoded32 Execute Failure Frame Frames InitialResponse Member Nonce Object Objects Offset Oid Parameters Parse Password Payload Pending Postgres PostgresError Proof Query Ready Refilled Rendered Reply Rows Scram Separated ServerFirst ServerSignature Sql Startup Sync Tag User Verified WireBlock
 prng 0.3.0 Bound Drawn Next Seed
 python 0.2.0 Kind Token Tokens
-redis 0.3.0 Acknowledged Answer Answered Array Assignment Bulk Command Deletion Expiration Found Incremented Integer Key Lookup Missing Nil Password Redis RedisError Reply Simple TimeToLive
+redis 0.4.0 Acknowledged Answer Answered Array Assignment Bulk Command Deletion Expiration Found Incremented Integer Key Lookup Missing Nil Password Redis RedisError Reply Simple TimeToLive
 retry 0.3.0 Attempt Attempts Backoff Milliseconds Retried Schedule
 router 0.3.0 HtmlResponse JsonResponse NotFound Param Query Redirect RoutePath Segments TextResponse
 rust 0.2.0 Kind Token Tokens
-slack 0.3.0 Accepted Authorization Channel Endpoint Outcome Posted Problem Reply Succeeded Timestamp Token
+slack 0.4.0 Accepted Authorization Channel Endpoint Outcome Posted Problem Reply Succeeded Timestamp Token
 sqlite 0.3.0 Abandoned Cell Claimed Column Database Enqueued Executed Finished Job JobId Migrated Name Parameters Payload Queue Queued Ran Reason Retried Schema Statement Whole
 stripe 0.4.1 Amount Answer Article Authorization Checkout Currency Endpoint Id Kept Link NoPaymentRequired Paid PaymentStatus Percent Success Token Unpaid
 trace 0.2.0 TraceInsert TraceScript TraceTable
