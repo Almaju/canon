@@ -1,40 +1,31 @@
-Decimal = Text
-Dollars = Int where 1 $ = 100
-
-Dollars -> Money
-  Money = Decimal(UnitCount = Quotient(Dollars & 0.01 $) & UnitPlaces = 2)
-    when Remainder(Dollars & 1 $) != 0 $
-  Money = Decimal(UnitCount = Quotient(Dollars & 1 $) & UnitPlaces = 0)
-    when Remainder(Dollars & 1 $) = 0 $
-
-Dollars -> Text
-  Text = "{Money(Dollars)} $"
+Dollars = Int where 1.00 $ = 100
 
 Int & Share -> Portion
   Portion = Quotient(Int * Quotient(Share & 0.01 %) + 5000 & 10000) when Int >= 0
   Portion = Quotient(Int * Quotient(Share & 0.01 %) - 5000 & 10000) when Int < 0
 
 Mass = Int where 1 kg = 1000
-Money = Text
 Portion = Int
 Scale = Int
 Share = Int where 1 % = 100
 UnitCount = Int
 
-UnitCount & UnitPlaces -> Decimal
-  Decimal = "-{Decimal(UnitCount = 0 - UnitCount & UnitPlaces)}" when UnitCount < 0
-  Decimal = "{Quotient(UnitCount & Scale(UnitPlaces))}.{
+UnitCount & UnitPlaces -> UnitDecimal
+  UnitDecimal = "-{UnitDecimal(UnitCount = 0 - UnitCount & UnitPlaces)}" when UnitCount < 0
+  UnitDecimal = "{Quotient(UnitCount & Scale(UnitPlaces))}.{
     Padded(Remainder(UnitCount & Scale(UnitPlaces)) & Width = UnitPlaces)
   }"
     when UnitCount >= 0 & UnitPlaces != 0
-  Decimal = "{UnitCount}" when UnitCount >= 0 & UnitPlaces = 0
+  UnitDecimal = "{UnitCount}" when UnitCount >= 0 & UnitPlaces = 0
 
 UnitCount & UnitPlaces -> UnitDigits
-  UnitDigits = Decimal(UnitCount & UnitPlaces) when UnitPlaces != 0 & Remainder(UnitCount & 10) != 0
-  UnitDigits = Decimal(UnitCount & UnitPlaces) when UnitPlaces = 0
+  UnitDigits = UnitDecimal(UnitCount & UnitPlaces)
+    when UnitPlaces != 0 & Remainder(UnitCount & 10) != 0
+  UnitDigits = UnitDecimal(UnitCount & UnitPlaces) when UnitPlaces = 0
   UnitDigits = UnitDigits(UnitCount = Quotient(UnitCount & 10) & UnitPlaces = UnitPlaces - 1)
     when UnitPlaces != 0 & Remainder(UnitCount & 10) = 0
 
+UnitDecimal = Text
 UnitDigits = Text
 UnitPlaces = Int
 
