@@ -1,0 +1,9 @@
+Answer = Int
+Asked = Text
+
+Asked -> Answer | MalformedInt | Text
+  Answer = Int(Text = Asked) when Asked != ""
+  Text = "a number, please" when Asked = ""
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Answer(Asked = "")

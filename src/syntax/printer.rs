@@ -241,9 +241,10 @@ fn law(l: &Law, indent: usize) -> String {
     out
 }
 
-/// How tightly the right side of a law is held: `Same = (A = B)`.
+/// How tightly the right side of a law is held: `Same = (A = B)`, and
+/// `Pair = (Left = "a" & Right = "b")`, whose `=` would end the answer.
 fn answer(right: &Node) -> Bound {
-    let compares = |n: &Node| matches!(n.kind, Kind::Compare(..));
+    let compares = |n: &Node| matches!(n.kind, Kind::Compare(..) | Kind::Called(..));
     match &right.kind {
         Kind::Compare(..) => Bound::Sum,
         Kind::And(all) | Kind::Or(all) if all.iter().any(compares) => Bound::Sum,

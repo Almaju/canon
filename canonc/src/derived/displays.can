@@ -2,6 +2,27 @@ Arm & Arms & Arrow & Body & Expr & Hole & Inputs & Item & Items & Parameters & P
 Cored & Mould & Parted & Plain & Poured & Told & Worded from core
 Title from kinds
 
+Alternative = Title
+
+Alternative & Census & Title -> Shown
+  Shown = Hollow(Expr = Worded(Alternative))
+    when IsRefusal(Alternative & Title) = True
+      & Rendering(Census & Title = Alternative) = ("bare" | "quoted")
+  Shown = Varied(Census & Title = Alternative)
+    when IsRefusal(Alternative & Title) = False
+      | Rendering(Census & Title = Alternative) != ("bare" | "quoted")
+
+Alternative & Title -> IsRefusal
+  IsRefusal = False
+    when Substring(Alternative & From = 1 & To = Length(Title)) = Title
+      & Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative)))
+          = MalformedInt
+  IsRefusal = False when Substring(Alternative & From = 1 & To = Length(Title)) != Title
+  IsRefusal = True
+    when Substring(Alternative & From = 1 & To = Length(Title)) = Title
+      & Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative)))
+          = Int
+
 Assembled = Pieces
 Between = Pieces
 
@@ -83,7 +104,9 @@ Census & Title -> Displaying
       Cases
       & (Type -> Arm
           = Arm(
-              Body = List(Poured(Mould = "Text" & Pieces = Varied(Census & Title = Named(Type))))
+              Body = List(
+                Poured(Mould = "Text" & Pieces = Shown(Alternative = Named(Type) & Census & Title))
+              )
               & Patterns = List(Pattern(Variant = Type))
               & Returned = Nothing
             )
@@ -169,6 +192,7 @@ Expr -> Quoting
 Hollow = Pieces
 IsDisplayed = Bool
 IsHeld = Bool
+IsRefusal = Bool
 IsVaried = Bool
 
 Item -> Speakers
@@ -218,6 +242,7 @@ Pieces & Title -> Uttering
 
 Quoting = Pieces
 Rendering = Text
+Shown = Pieces
 Source = Title
 Speakers = List(Title)
 
