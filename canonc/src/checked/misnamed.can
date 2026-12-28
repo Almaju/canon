@@ -113,14 +113,14 @@ Registry & Title -> Unheard
 
 Registry & Title -> Unmade
   Unmade = List("`{Title}` is a builtin and has no prefix form: pipe into it (`… -> {Title}`)")
-    when Arity(Registry & Title) = Nothing & IsVocal(Goal = Title) = True
+    when Arity(Registry & Title) = Nothing & IsVocal(Goal = Title & Registry) = True
   Unmade = List("`{Title}` is not known here{Nudge(Registry & Title)}")
     when Arity(Registry & Title) = Nothing
-      & IsVocal(Goal = Title) = False
+      & IsVocal(Goal = Title & Registry) = False
       & IsChosen(Choices(Registry) & Title) = False
   Unmade = List(Text)()
     when Arity(Registry & Title) = Nothing
-      & IsVocal(Goal = Title) = False
+      & IsVocal(Goal = Title & Registry) = False
       & IsChosen(Choices(Registry) & Title) = True
   Unmade = List(Text)() when Arity(Registry & Title) = Arity
 

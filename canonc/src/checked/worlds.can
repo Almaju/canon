@@ -1,5 +1,18 @@
 Arrow & Factors & Item & Items & Signature & Type & Typedef & Types & Variants from canonc
 
+Arrow & Capabilities & Trials -> IsTried
+  IsTried
+    = (Contains(Contained = Title(Type = Made(Arrow)) & Trials) = True
+         & Length(
+             Filtered(
+               Inputs(Arrow)
+               & Test = (Type -> Bool
+                   = (Spelling(Type) != "Unit"
+                        & Contains(Contained = Spelling(Type) & Capabilities) = False)
+                 )
+             )
+           ) = 0)
+
 Arrow & Model & Registry -> IsModel
   IsModel
     = (Realm(Arrow) = Ordinary
@@ -16,19 +29,6 @@ Arrow & Model -> IsHeeding
     List(Inputs(Arrow) & (Type -> Text = Spelling(Type)))
     & Test = (Text -> Bool = Text != Model)
   )
-
-Arrow & Program -> IsTried
-  IsTried
-    = (Contains(Contained = Title(Type = Made(Arrow)) & Trials(Program)) = True
-         & Length(
-             Filtered(
-               Inputs(Arrow)
-               & Test = (Type -> Bool
-                   = (Spelling(Type) != "Unit"
-                        & Contains(Contained = Spelling(Type) & Capabilities(Program)) = False)
-                 )
-             )
-           ) = 0)
 
 Arrow -> IsView
   IsView
@@ -148,23 +148,21 @@ Performed & Registry -> Models
     & Test = (Text -> Bool = IsPaged(Performed & Model = Text & Registry))
   )
 
+Program & Registry -> IsPage
+  IsPage = (Length(Models(Performed(Items = Every(Program)) & Registry)) = 1)
+
 Program & Registry -> Worlds
   Worlds = Worlds(
-    IsPage = (Length(Models(Performed(Items = Every(Program)) & Registry)) = 1)
-    & IsRun = (Length(
-         Filtered(
-           Performed(Items = Every(Program))
-           & Test = (Arrow -> Bool = Realm(Arrow) = Command)
-         )
-       ) != 0)
-    & IsTested = (Length(
-         Filtered(
-           Performed(Items = Own(Program))
-           & Test = (Arrow -> Bool = IsTried(Arrow & Program))
-         )
-       ) != 0)
+    IsPage(Program & Registry)
+    & IsRun(Program)
+    & IsTested = (IsLibrary(Program) = True | Length(Equations(Program)) != 0 | Length(Tried(Program)) != 0)
     & Servers(Program)
   )
+
+Program -> IsRun
+  IsRun = (Length(
+     Filtered(Performed(Items = Every(Program)) & Test = (Arrow -> Bool = Realm(Arrow) = Command))
+   ) != 0)
 
 Program -> Servers
   Servers = Filtered(
@@ -193,6 +191,14 @@ Program -> Trials
       )
   )
 
+Program -> Tried
+  Trials = Trials(Program)
+  Tried = Filtered(
+    Performed(Items = Own(Program))
+    & Test = (Arrow -> Bool = IsTried(Arrow & Capabilities(Program) & Trials))
+  )
+
 Servers = Headers
 Trials = List(Text)
+Tried = Performed
 Worlds = Faults

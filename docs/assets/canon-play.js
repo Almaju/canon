@@ -1,7 +1,8 @@
 // Compile and run Canon in the browser.
 //
 // The compiler itself is `canon-compiler.wasm` — the crate built for
-// `wasm32-unknown-unknown` (`src/playground.rs`), imports: none. Give it
+// `wasm32-unknown-unknown` (`src/playground.rs`) — and `canonc.wasm`, its
+// part written in Canon, which this file runs for it. Give it
 // source, get a WASI P3 component back. That component is then run right
 // here: a Canon CLI component is a thin canonical-ABI wrapper around two
 // core modules, and a browser instantiates core wasm natively, so the
@@ -25,20 +26,56 @@
 (function () {
   "use strict";
 
-  var COMPILER_URL = "canon-compiler.wasm";
+  var COMPILER_URLS = ["canon-compiler.wasm", "canonc.wasm"];
   var TAG_DIAGNOSTICS = 0;
 
   // ── the compiler ──────────────────────────────────────────────────
-  var moduleReady = null;
-  function compilerModule() {
-    if (!moduleReady) {
-      moduleReady = WebAssembly.compileStreaming
-        ? WebAssembly.compileStreaming(fetch(COMPILER_URL))
-        : fetch(COMPILER_URL)
-            .then(function (r) { return r.arrayBuffer(); })
-            .then(function (b) { return WebAssembly.compile(b); });
+  var modulesReady = null;
+  function compilerModules() {
+    if (!modulesReady) {
+      modulesReady = Promise.all(COMPILER_URLS.map(function (url) {
+        return WebAssembly.compileStreaming
+          ? WebAssembly.compileStreaming(fetch(url))
+          : fetch(url)
+              .then(function (r) { return r.arrayBuffer(); })
+              .then(function (b) { return WebAssembly.compile(b); });
+      }));
     }
-    return moduleReady;
+    return modulesReady;
+  }
+
+  // The compiler asks `canonc.wasm` through its one import. What it is
+  // asked goes at the top of a memory grown to 1 GiB: it allocates from the
+  // bottom and frees nothing.
+  var CANONC_PAGES = 16384;
+  function compiler(modules) {
+    var asking = null;
+    var stubs = {};
+    WebAssembly.Module.imports(modules[1]).forEach(function (im) {
+      stubs[im.module] = stubs[im.module] || {};
+      stubs[im.module][im.name] = function () { throw new Error("canonc is pure"); };
+    });
+    return WebAssembly.instantiate(modules[1], stubs).then(function (canonc) {
+      var memory = canonc.exports.memory;
+      memory.grow(CANONC_PAGES - memory.buffer.byteLength / 65536);
+      var feedback = function (phase, phaseLen, source, sourceLen) {
+        var ex = asking.exports;
+        var at = memory.buffer.byteLength - phaseLen - sourceLen;
+        var write = function (to, ptr, len) {
+          new Uint8Array(memory.buffer, to, len).set(new Uint8Array(ex.memory.buffer, ptr, len));
+        };
+        write(at, phase, phaseLen);
+        write(at + phaseLen, source, sourceLen);
+        try {
+          var said = canonc.exports.feedback(at, phaseLen, at + phaseLen, sourceLen);
+        } catch (e) { return 0n; }
+        var out = ex.canon_alloc(said[1]);
+        new Uint8Array(ex.memory.buffer, out, said[1])
+          .set(new Uint8Array(memory.buffer, said[0], said[1]));
+        return (BigInt(out) << 32n) | BigInt(said[1]);
+      };
+      return WebAssembly.instantiate(modules[0], { canonc: { feedback: feedback } });
+    }).then(function (inst) { return (asking = inst); });
   }
 
   // A fresh instance per call round: the compiler leaks its input buffer
@@ -63,8 +100,8 @@
   }
 
   function formatAndCompile(source) {
-    return compilerModule()
-      .then(function (mod) { return WebAssembly.instantiate(mod, {}); })
+    return compilerModules()
+      .then(compiler)
       .then(function (inst) {
         var formatted = call(inst, "canon_format", source);
         if (!formatted.ok) return formatted;
