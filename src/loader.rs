@@ -557,6 +557,8 @@ struct LoadCtx {
     /// Entered at a file that is no program: the one it is a part of may
     /// declare, in a file of any name, what this one takes from it.
     is_part: bool,
+    /// What each name leads to, by the file that declares it.
+    led: HashMap<(PathBuf, String), Led>,
     /// Lazily-built declaration index over the local package, rooted at
     /// `local_root`.
     local_decls: Option<HashMap<String, Vec<PathBuf>>>,
@@ -1761,6 +1763,10 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
     }
 }
 
+/// The files of the package that a name leads to, each with the name it
+/// declares.
+type Led = Rc<Vec<(PathBuf, String)>>;
+
 /// One place a discovered name resolved to.
 enum Found {
     Local(PathBuf),
@@ -2004,15 +2010,17 @@ pub fn is_packaged(path: &Path) -> bool {
 }
 
 fn tree(text: &str, file: u32) -> Result<Arc<File>> {
-    type Trees = HashMap<(u32, String), Arc<File>>;
+    type Trees = HashMap<u32, (String, Arc<File>)>;
     static TREES: OnceLock<Mutex<Trees>> = OnceLock::new();
     let trees = TREES.get_or_init(Mutex::default);
-    let key = (file, text.to_string());
-    if let Some(tree) = trees.lock().unwrap().get(&key) {
-        return Ok(tree.clone());
+    if let Some((read, tree)) = trees.lock().unwrap().get(&file) {
+        if read == text {
+            return Ok(tree.clone());
+        }
     }
     let tree = Arc::new(crate::syntax::read(text, file)?);
-    trees.lock().unwrap().insert(key, tree.clone());
+    let read = (text.to_string(), tree.clone());
+    trees.lock().unwrap().insert(file, read);
     Ok(tree)
 }
 
@@ -2624,7 +2632,7 @@ pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, SyntaxItem)> {
                         Found::Bundled(_, file) => Path::new(file.abs_path),
                     };
                     let tree = tree_of(&found).unwrap_or_default();
-                    add(at, crate::syntax::declaring(&tree, name));
+                    add(at, crate::syntax::declaring(&tree, name).cloned().collect());
                 }
             }
         }
@@ -2664,9 +2672,9 @@ fn telling(path: &Path, name: &str) -> Option<Rc<Module>> {
     let near = std::fs::read_to_string(near).unwrap_or_default();
     let of_prelude = |name: &str| {
         let found = bundled_decl_matches(&crate::syntax::core_name(name), false).into_iter();
-        let trees = found.map(|(_, file)| bundled_tree(file));
-        trees
-            .flat_map(|tree| crate::syntax::declaring(&tree, name))
+        let trees: Vec<_> = found.map(|(_, file)| bundled_tree(file)).collect();
+        { trees.iter() }
+            .flat_map(|tree| crate::syntax::declaring(tree, name).cloned())
             .collect()
     };
     let near = crate::syntax::module(&near, 0, &of_prelude).ok();
@@ -3466,12 +3474,14 @@ impl LoadCtx {
         let mut others = self.declarers(&core).unwrap_or_default();
         others.sort_by_key(|found| self.home_of(found) != *home);
         found.extend(others);
-        let body_of = |items: &[SyntaxItem]| {
-            items.iter().find_map(|item| match item {
-                SyntaxItem::Type(t) => Some(t.body.clone()),
+        fn body_of<'a>(
+            mut items: impl Iterator<Item = &'a SyntaxItem>,
+        ) -> Option<&'a crate::syntax::tree::Node> {
+            items.find_map(|item| match item {
+                SyntaxItem::Type(t) => Some(&t.body),
                 SyntaxItem::Passage(_) | SyntaxItem::Example(..) => None,
             })
-        };
+        }
         let is_near = |found: &Found| match found {
             // A dependency sees nothing of the package that uses it.
             Found::Local(path) => {
@@ -3485,7 +3495,7 @@ impl LoadCtx {
         let homes: Vec<Home> = found.iter().map(|found| self.home_of(found)).collect();
         let trees: Vec<_> = found.iter().map(tree_of).collect();
         let types = homes.iter().zip(&trees).filter_map(|(home, tree)| {
-            let body = body_of(&crate::syntax::declaring(tree.as_ref()?, name))?;
+            let body = body_of(crate::syntax::declaring(tree.as_ref()?, name))?;
             (!matches!(home.origin, Origin::Bundled(_))).then_some((home, body))
         });
         let types: Vec<_> = types.collect();
@@ -3494,7 +3504,7 @@ impl LoadCtx {
         let of_prelude = { found.iter().zip(&trees) }
             .filter(|(found, _)| matches!(found, Found::Bundled(..)))
             .filter_map(|(_, tree)| tree.as_ref())
-            .any(|tree| body_of(&crate::syntax::declaring(tree, name)).is_some())
+            .any(|tree| body_of(crate::syntax::declaring(tree, name)).is_some())
             && !self.shadows_prelude(&core);
         let mut beside: Vec<_> = { types.iter() }
             .map(|(at, body)| (self.import_path(home, at), body))
@@ -3532,7 +3542,7 @@ impl LoadCtx {
         };
         let mine = sees(home, file).or(beside);
         let mut seen: HashSet<String> = HashSet::new();
-        let mut own = body_of(&crate::syntax::declaring(file, name));
+        let mut own = body_of(crate::syntax::declaring(file, name));
         let mut out = Vec::new();
         let mut prelude = Vec::new();
         for (i, found) in found.iter().enumerate() {
@@ -3544,19 +3554,19 @@ impl LoadCtx {
             if theirs.is_some() && mine != theirs && (of_prelude || mine.is_some()) {
                 continue;
             }
-            let items = crate::syntax::declaring(tree, name);
+            let items: Vec<_> = crate::syntax::declaring(tree, name).collect();
             if matches!(found, Found::Bundled(..)) && !matches!(home.origin, Origin::Bundled(_)) {
                 prelude.extend(items);
             } else {
-                own = own.or_else(|| body_of(&items));
+                own = own.or_else(|| body_of(items.iter().copied()));
                 out.extend(items);
             }
         }
         // A type of the package takes the place of the prelude's.
-        if own.is_none() || own == body_of(&prelude) {
+        if own.is_none() || own == body_of(prelude.iter().copied()) {
             out.extend(prelude);
         }
-        out
+        out.into_iter().cloned().collect()
     }
 
     /// Whether a file of the package named after `name` declares it as a type,
@@ -3592,30 +3602,43 @@ impl LoadCtx {
                 if !seen.insert((path.clone(), from.clone())) {
                     continue;
                 }
-                let Some(tree) = local_tree(&path) else {
-                    continue;
-                };
-                let at = self.home_of(&Found::Local(path.clone()));
-                let dir = path.parent().unwrap_or(Path::new(""));
-                for reached in crate::syntax::leads_to(&tree, &from) {
-                    let module = crate::syntax::module_of(&tree, &reached);
-                    let mut found = self.near(&reached, module, dir, &at)?;
-                    if !crate::syntax::declaring(&tree, &reached).is_empty() {
-                        found.push((path.clone(), reached.clone()));
-                    }
+                for (path, reached) in self.led(path, from)?.iter().cloned() {
                     if reached != name {
-                        next.extend(found);
+                        next.push((path, reached));
                         continue;
                     }
-                    for (path, _) in found {
-                        let found = Found::Local(path);
-                        let module = self.import_path(home, &self.home_of(&found));
-                        meant.entry(module).or_default().push(found);
-                    }
+                    let found = Found::Local(path);
+                    let module = self.import_path(home, &self.home_of(&found));
+                    meant.entry(module).or_default().push(found);
                 }
             }
         }
         Ok(meant)
+    }
+
+    /// The files of the package that `from` leads to, as the file at `path`
+    /// declares it, each with the name it declares.
+    fn led(&mut self, path: PathBuf, from: String) -> Result<Led> {
+        let key = (path, from);
+        if let Some(led) = self.led.get(&key) {
+            return Ok(led.clone());
+        }
+        let (path, from) = &key;
+        let mut out = Vec::new();
+        if let Some(tree) = local_tree(path) {
+            let at = self.home_of(&Found::Local(path.clone()));
+            let dir = path.parent().unwrap_or(Path::new(""));
+            for reached in crate::syntax::leads_to(&tree, from) {
+                let module = crate::syntax::module_of(&tree, &reached);
+                out.extend(self.near(&reached, module, dir, &at)?);
+                if crate::syntax::declaring(&tree, &reached).next().is_some() {
+                    out.push((path.clone(), reached));
+                }
+            }
+        }
+        let led = Led::new(out);
+        self.led.insert(key, led.clone());
+        Ok(led)
     }
 
     /// The declarations of a file with the bodies its laws ask for, if they

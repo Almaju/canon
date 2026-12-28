@@ -174,7 +174,7 @@ fn modules(pkg: &DiscoveredPackage) -> Vec<(String, ast::Module)> {
                 .find(|i| i.names.iter().any(|(n, _)| n == name));
             let all = |seen: &dyn Fn(&str) -> bool| -> Vec<_> {
                 let seen = trees.iter().filter(|(other, ..)| seen(&other.rel_path));
-                seen.flat_map(|(.., tree)| syntax::declaring(tree, name))
+                seen.flat_map(|(.., tree)| syntax::declaring(tree, name).cloned())
                     .collect()
             };
             match import {
@@ -183,7 +183,7 @@ fn modules(pkg: &DiscoveredPackage) -> Vec<(String, ast::Module)> {
                 // binding knows no other one it does not import.
                 None => {
                     let mine = match own {
-                        true => syntax::declaring(tree, name),
+                        true => syntax::declaring(tree, name).cloned().collect(),
                         false => all(&|other| !other.contains('@')),
                     };
                     match mine.is_empty() {
