@@ -192,6 +192,29 @@ List(T) -> Reversed(T)
   Reversed(List(T)) = List(T)
 ```
 
+The other inputs stay as they are, and an answer made of parts has the
+laws of each part:
+
+```canon
+Large = List(Int)
+
+List(Int) & Pivot -> Parts
+  Large(Parts((List 1 then List 2) & Pivot))
+    = Large(Parts(List 1 & Pivot)) then Large(Parts(List 2 & Pivot))
+  Large(Parts(List() & Pivot)) = List()
+  Large(Parts(List(Int) & Pivot)) = List() when Int < Pivot
+  Large(Parts(List(Int) & Pivot)) = List(Int) when Int >= Pivot
+  Small(Parts((List 1 then List 2) & Pivot))
+    = Small(Parts(List 1 & Pivot)) then Small(Parts(List 2 & Pivot))
+  Small(Parts(List() & Pivot)) = List()
+  Small(Parts(List(Int) & Pivot)) = List() when Int >= Pivot
+  Small(Parts(List(Int) & Pivot)) = List(Int) when Int < Pivot
+
+Parts = Large & Small
+Pivot = Int
+Small = List(Int)
+```
+
 A law may also describe where a value is found, and a text of which
 nothing says so gives `False`:
 
@@ -204,6 +227,46 @@ Text 1 & Text 2 -> EndsWith
 
 Text 1 & Text 2 -> StartsWith
   StartsWith("{Text 1}{Text 2}" & Text 1) = True
+```
+
+## One Element More
+
+A law may say what one more element changes, at either end of a list:
+
+```canon
+List(T) -> Unique(T)
+  Unique(List then T) = Unique(List) then T when Contains(T & List) = False
+  Unique(List then T) = Unique(List) when Contains(T & List) = True
+  Unique(List()) = List()
+
+Unique(T) = List(T)
+```
+
+Or at both ends of a text, and then a text of one byte needs its law too:
+
+```canon
+Palindrome = Bool
+
+Text -> Palindrome
+  Palindrome("") = True
+  Palindrome("{Byte 1}{Text}{Byte 2}") = False when Byte 1 != Byte 2
+  Palindrome("{Byte 1}{Text}{Byte 2}") = Palindrome(Text) when Byte 1 = Byte 2
+  Palindrome("{Byte}") = True
+```
+
+## A Sort
+
+A sort ascends, and keeps in their order the elements that share a key:
+
+```canon
+List(Player) -> Ranking
+  Ascending(Points(Ranking(List))) = True
+  Filtered(Ranking(List) & Test = (Player -> Bool = Points(Player) = Points)) = Filtered(List & Test = (Player -> Bool = Points(Player) = Points))
+
+Name = Text
+Player = Name & Points
+Points = Int
+Ranking = List(Player)
 ```
 
 ## The Greatest Value That Obeys
@@ -231,7 +294,23 @@ give when no value obeys. The compiler tries the values in order, or
 halves the range when it sees from the laws that what holds of a value
 holds of every smaller one.
 
-Without the first law several roots would obey and the file is refused.
+Where what holds of a value holds of every smaller one, it is enough to say
+that the next value fails:
+
+```canon
+Area = Int where Area >= 0
+
+Area -> Root
+  (Root(Area) + 1) * (Root(Area) + 1) > Area
+  Root(Area) * Root(Area) <= Area
+  Root(Area) >= 0
+
+Int -> Area | Nothing
+
+Root = Int
+```
+
+Without the law on greater values several roots would obey and the file is refused.
 `Year`, `Month`, the place where `Split` cuts, the quotient of two large
 integers and the shortest decimal of a `Float` are found this way.
 
@@ -312,6 +391,21 @@ Alike = Bool
 Every case has to be answered once, and a law that only repeats itself is
 refused. This is a definition: the compiler has nothing to find.
 
+A comparison of numbers may stand beside a definition. It is checked in
+each case, from the bounds of the case, and refused when one breaks it:
+
+```canon
+Amount = Int
+
+Amount -> Due
+  Due <= Amount
+  Due = Amount - 100 when Amount >= 500
+  Due = Amount - 20 when 200 <= Amount < 500
+  Due = Amount when Amount < 200
+
+Due = Int
+```
+
 A definition may say what comes first and leave the rest to itself. This
 one splits a text at each separator:
 
@@ -346,7 +440,8 @@ There is no default answer.
 | a column whose bytes include the comma | `byte 44 may continue … or follow it` |
 | `Quarter(Int) = Quarter(Int)` | `this law says nothing` |
 | a square root, without the law on greater values | ``several `Root` may obey these laws, none says which`` |
-| a kind of law not on this page | `no law says what it gives` |
+| `Due <= Amount` beside `Due = Amount + 20` | ``other laws give `Due` already, and it does not follow from them`` |
+| a kind of law not on this page | `cannot use this law; read here: …`, then the kind that is read there |
 
 The last row is a limit of the compiler, and says nothing of the law.
 State it as a definition.
@@ -371,8 +466,8 @@ How sure an answer is depends on the kind of law it comes from:
 - The **readers** of texts, the numbers and the balanced recursions are
   correct by the way they are built. Tests compare them with independent
   programs, which is not a proof.
-- A **definition** is what you wrote. Nothing checks it against anything
-  else.
+- A **definition** is what you wrote. Nothing checks it but the
+  comparisons beside it.
 
 The compiler still has to translate what it found correctly, as for any
 Canon program, and none of this leaves a certificate that another tool could

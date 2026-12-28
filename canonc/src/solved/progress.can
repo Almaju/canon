@@ -26,6 +26,7 @@ Finding & Progress -> Furthered
   )
 
 Furthered = Progress
+Governed = Tasks
 Ploughed = Progress
 
 Precepts & Ranks & Rulebook & Task -> Straightway | Rebuff
@@ -38,6 +39,22 @@ Precepts & Ranks -> Unanswered
   Unanswered = Filtered(
     Precepts
     & Test = (Precept -> Bool = Contains(Contained = Rank(Precept) & Ranks) = False)
+  )
+
+Precepts & Rulebook -> Vouched
+  Vouched = List(
+    Filtered(
+      Precepts
+      & Test = (Precept -> Bool
+          = (Length(
+               Filtered(
+                 Tasks(Rulebook)
+                 & Test = (Task -> Bool = IsWitnessed(Fact = Precept & Rulebook & Task) = True)
+               )
+             ) != 0)
+        )
+    )
+    & (Precept -> Rank = Rank(Precept))
   )
 
 Progress = Items & Ranks & Tasks
@@ -84,6 +101,19 @@ Progress & Rulebook & Tasks -> Revisited | Rebuff
   )
     when First(Tasks) = Task
 
+Progress & Rulebook & Tasks -> Whittled | Rebuff
+  Carving = Carving(Precepts(Rulebook) & Ranks(Progress) & Task)
+    when First(Tasks) = Task & Length(Items(Finding = Melding)) = 0
+  Carving = Melding when First(Tasks) = Task & Length(Items(Finding = Melding)) != 0
+  Melding = Melding(Precepts(Rulebook) & Ranks(Progress) & Rulebook & Task) when First(Tasks) = Task
+  Whittled = Progress when First(Tasks) = Nothing
+  Whittled = Whittled(
+    Progress = Bolstered(Finding = Carving & Progress & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
 Progress & Rulebook -> Culminated | Rebuff
   Culminated = Culminated(
     Progress = Furthered(
@@ -114,7 +144,8 @@ Rulebook -> Progress | Rebuff
   Dangling = Filtered(
     Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning))
     & Test = (Precept -> Bool
-        = (IsOpen(Notion = Claim(Precept)) = True | IsOpen(Notion = Worth(Precept)) = True)
+        = ((IsOpen(Notion = Claim(Precept)) = True | IsOpen(Notion = Worth(Precept)) = True)
+             & Contains(Contained = Rank(Precept) & Ranks = Vouched) = False)
       )
   )
   Engraved = Engraved(
@@ -129,10 +160,19 @@ Rulebook -> Progress | Rebuff
         & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Regalia)) = False)
       )
   )
+  Governed = Filtered(
+    Tasks(Rulebook)
+    & Test = (Task -> Bool = IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
+  )
+    when First(Dangling) = Precept
   Overture = Overture(Rulebook)
   Ploughed = Ploughed(Progress = Engraved & Rulebook & Tasks(Rulebook))
-  Progress = Reckoning when First(Dangling) = Nothing
-  Rebuff = "no passage follows from {Sigil(Precept)}" when First(Dangling) = Precept
+  Progress = Progress(Progress = Reckoning & Ranks = (Ranks(Progress = Reckoning) then Vouched))
+    when First(Dangling) = Nothing
+  Rebuff = "cannot use {Sigil(Precept)}, other laws give `{Title(Task)}` already, and it does not follow from them"
+    when First(Dangling) = Precept & First(Governed) = Task
+  Rebuff = "no passage follows from {Sigil(Precept)}"
+    when First(Dangling) = Precept & First(Governed) = Nothing
   Reckoning = Culminated(
     Progress = Commenced(
       Progress = Progress(Items(Progress = Ploughed) & Ranks(Progress = Ploughed) & Tasks = List())
@@ -143,11 +183,19 @@ Rulebook -> Progress | Rebuff
   )
   Regalia = Regalia(Ranks(Progress = Revisited) & Rulebook)
   Revisited = Revisited(
+    Progress = Progress(Items(Progress = Whittled) & Ranks(Progress = Whittled) & Tasks = List())
+    & Rulebook
+    & Tasks = Tasks(Progress = Whittled)
+  )
+  Tiled = Tiled(Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks(Overture)) & Rulebook)
+  Vouched = Vouched(Precepts = Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning)) & Rulebook)
+  Whittled = Whittled(
     Progress = Progress(Items(Progress = Tiled) & Ranks(Progress = Tiled) & Tasks = List())
     & Rulebook
     & Tasks = Tasks(Progress = Tiled)
   )
-  Tiled = Tiled(Progress = Progress(Items(Overture) & Ranks(Overture) & Tasks(Overture)) & Rulebook)
 
 Straightway = Finding
 Unanswered = Precepts
+Vouched = Ranks
+Whittled = Progress

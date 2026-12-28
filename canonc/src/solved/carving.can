@@ -1,0 +1,530 @@
+Arguments & Arm & Arrow & Body & Expr & Factors & Hole & Inputs & Item & Items & Match & Number & Parameter & Piece & Pieces & Stem & Step & Steps & Template & Type & Types & Words from canonc
+Built & Packed & Parted & Piped & Plain & Worded from core
+Title from kinds
+
+Basis = Expr
+
+Basis & Expr & Roast -> Plated
+  Atom = Rib(Loin(Roast))
+  Bearing = Bearing(Roast)
+  Burden = Turned(Expr = Marrow(Loin(Roast)) & Title = "Length")
+  Entryway = Embodied(
+    Expr = Chosen(
+      Affirmation = Ladled(Expr = Basis & Helping = Midway & Roast)
+      & Expr = Measuring(
+          Expr = Measuring(Expr = Burden & Number = 2 & Title = "Remainder")
+          & Number = 0
+          & Title = "Eq"
+        )
+      & Negation = Cradled(
+          Expr = Speared(
+            Expr = Measuring(
+              Expr = Measuring(Expr = Midway & Number = Flitch(Roast) & Title = "Product")
+              & Number = 1
+              & Title = "Sum"
+            )
+            & Loin(Roast)
+          )
+          & Occupancy = Ladled(Expr & Helping = Midway & Roast)
+          & Type = Atom
+          & Vacancy = Ladled(Expr = Basis & Helping = Midway & Roast)
+        )
+    )
+    & Task(Loin(Roast))
+  )
+    when Joints(Roast) != 1
+  Entryway = Embodied(Expr = Ladled(Expr = Basis & Helping = Burden & Roast) & Task(Loin(Roast)))
+    when Joints(Roast) = 1
+  Headway = Ladled(
+    Expr = Basted(
+      Expr(Notion = Worth(Precept(Roast)))
+      & Notion = Name(Title = "{Title(Task(Loin(Roast)))}Carved")
+      & Roast
+    )
+    & Helping = Measuring(Expr = Bearing & Number = 1 & Title = "Difference")
+    & Roast
+  )
+  Midway = Measuring(Expr = Burden & Number = 2 & Title = "Quotient")
+  Plated
+    = Entryway
+        then Strung(
+               Factors = List(Type(Arrow(Task(Loin(Roast)))))
+               & Title = "{Title(Task(Loin(Roast)))}Carved"
+               & Types = Lettering(Task(Loin(Roast)))
+             )
+        then Dubbed(Title = "{Title(Task(Loin(Roast)))}Depth" & Type = Simply(Title = "Int"))
+        then Skewered(Expr = Turnabout & Roast & Types = List())
+        then Sides
+  Sides
+    = Strung(
+          Factors = List(Atom)
+          & Title = "{Title(Task(Loin(Roast)))}Edge"
+          & Types = Lettering(Task(Loin(Roast)))
+        )
+        then Skewered(
+               Expr = Cradled(
+                 Expr = Plucked(Number = 2 & Roast)
+                 & Occupancy = Headway
+                 & Type = Atom
+                 & Vacancy = Worded(Title = "{Title(Task(Loin(Roast)))}Carved")
+               )
+               & Roast
+               & Types = List(
+                   Plain(
+                     Title = "{Title(Task(Loin(Roast)))}Edge"
+                     & Types = Lettering(Task(Loin(Roast)))
+                   )
+                 )
+             )
+    when Joints(Roast) != 1
+  Sides = List() when Joints(Roast) = 1
+  Turnabout = Chosen(
+    Affirmation = Worded(Title = "{Title(Task(Loin(Roast)))}Carved")
+    & Expr = Measuring(Expr = Bearing & Number = 1 & Title = "Lt")
+    & Negation = Cradled(
+        Expr = Plucked(Number = 1 & Roast)
+        & Occupancy = Turnstile
+        & Type = Atom
+        & Vacancy = Worded(Title = "{Title(Task(Loin(Roast)))}Carved")
+      )
+  )
+  Turnstile = Headway when Joints(Roast) = 1
+  Turnstile = Piped(
+    Arguments = (Worded(Title = "{Title(Task(Loin(Roast)))}Carved")
+       then Bearing
+       then Subjects(Task(Loin(Roast))))
+    & Expr = Turned(Expr = Worded(Title = Sinew(Loin(Roast))) & Title = "{Title(Task(Loin(Roast)))}Edge")
+    & Title(Task(Loin(Roast)))
+  )
+    when Joints(Roast) != 1
+
+Basted = Expr
+
+Bay & Loin & Precept -> IsAside
+  IsAside = (Packed(Expr(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & Bay - 1)))) = Packed(Expr = Tenant(Bay & Task(Loin))))
+
+Bearing = Expr
+Bites = Arguments
+Brisket = Expr
+Broiled = Bites
+Burden = Expr
+Carving = Finding
+Chine = Bay
+Edibles = Arguments
+Entryway = Item
+
+Expr & Helping & Roast -> Ladled
+  Ladled = Expr(
+    Operand(Expr)
+    & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
+         then Step(
+                Match = List(
+                  Match
+                  & (Arm -> Arm
+                      = Arm(Arm & Body = List(Ladled(Expr = Sole(Body(Arm)) & Helping & Roast)))
+                    )
+                )
+              ))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+  Ladled = Scooped(Expr & Helping & Roast)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+
+Expr & Helping & Roast -> Scooped
+  Scooped = Piped(
+    Arguments = (Turned(Expr = Helping & Title = "{Title(Task(Loin(Roast)))}Depth")
+       then Subjects(Task(Loin(Roast))))
+    & Expr = Turned(Expr & Title = "{Title(Task(Loin(Roast)))}Carved")
+    & Title(Task(Loin(Roast)))
+  )
+
+Expr & Loin -> IsEdible
+  IsEdible = (Contains(Contained = Text(Packed(Expr)) & Packings(Arguments = Edibles(Loin))) = True)
+
+Expr & Loin -> IsRaw
+  IsRaw
+    = (IsSaying(Expr & Title(Task(Loin))) = True
+         | Length(Filtered(Innards(Expr) & Test = (Expr -> Bool = IsWrapt(Expr & Loin) = True)))
+             != 0)
+
+Expr & Loin -> IsSpilt
+  IsSpilt = (Contains(Contained = Text(Packed(Expr = Marrow(Loin))) & Packings(Arguments = Innards(Expr)))
+     = True)
+
+Expr & Loin -> IsWrapt
+  IsWrapt
+    = (Contains(Contained = Text(Spoken(Expr = Marrow(Loin))) & Uttered(Expr)) = True
+         | Contains(Contained = Text(Title(Task(Loin))) & Uttered(Expr)) = True)
+    when Operand(Expr) = Arrow
+  IsWrapt = False when Operand(Expr) != Arrow
+
+Expr & Loin -> Speared
+  Speared = Piped(
+    Arguments = List(Expr)
+    & Expr = Marrow(Loin)
+    & Title = Watchtower(Glass = Glass(Spoken(Expr = Marrow(Loin))))
+  )
+
+Expr & Notion & Roast -> Basted
+  Basted = Julienned(
+    Expr = Put(
+      Expr = Put(
+        Expr = Simmered(Expr & Notion & Task(Loin(Roast)))
+        & Original = Relish(Number = 1 & Roast)
+        & Replacement = Brisket(Roast)
+      )
+      & Original = Relish(Number = 2 & Roast)
+      & Replacement = Worded(Title = Sinew(Loin(Roast)))
+    )
+    & Roast
+  )
+    when Joints(Roast) != 1
+  Basted = Julienned(
+    Expr = Put(
+      Expr = Simmered(Expr & Notion & Task(Loin(Roast)))
+      & Original = Relish(Number = 1 & Roast)
+      & Replacement = Worded(Title = Sinew(Loin(Roast)))
+    )
+    & Roast
+  )
+    when Joints(Roast) = 1
+
+Expr & Notion & Task -> Simmered
+  Simmered = Put(
+    Expr = Put(
+      Expr
+      & Original = Built(Arguments = Subjects(Task) & Title(Task))
+      & Replacement = Expr(Notion)
+    )
+    & Original = Piped(Arguments = Skipped(Subjects(Task) & 1) & Expr = Tenant(Bay = 1 & Task) & Title(Task))
+    & Replacement = Expr(Notion)
+  )
+
+Expr & Roast & Types -> Skewered
+  Skewered = Item(
+    Arrow = Arrow(
+      Arrow(Task(Loin(Roast)))
+      & Body = List(Expr)
+      & Inputs = (Types
+           then Plain(
+                  Title = "{Title(Task(Loin(Roast)))}Carved"
+                  & Types = Lettering(Task(Loin(Roast)))
+                )
+           then Simply(Title = "{Title(Task(Loin(Roast)))}Depth")
+           then Inputs(Arrow(Task(Loin(Roast)))))
+    )
+  )
+
+Expr & Roast -> Julienned
+  Bearing = Bearing(Roast)
+  Julienned = Put(
+    Expr
+    & Original = Marrow
+    & Replacement = Piped(
+        Arguments = (Turned(
+             Expr = Measuring(
+               Expr = Measuring(Expr = Bearing & Number = Flitch(Roast) & Title = "Product")
+               & Number = 1
+               & Title = "Sum"
+             )
+             & Title = "From"
+           )
+           then Turned(Expr = Leavings(Roast) & Title = "To"))
+        & Expr = Marrow
+        & Title = "Substring"
+      )
+  )
+    when Sinew(Loin(Roast)) = "Byte"
+  Julienned = Put(
+    Expr
+    & Original = Marrow
+    & Replacement = Piped(
+        Arguments = List(Measuring(Expr = Bearing & Number = Flitch(Roast) & Title = "Product"))
+        & Expr = Piped(Arguments = List(Leavings(Roast)) & Expr = Marrow & Title = "Take")
+        & Title = "Skip"
+      )
+  )
+    when Sinew(Loin(Roast)) != "Byte"
+  Marrow = Marrow(Loin(Roast))
+
+Fare = Precepts
+Flitch = Int
+Garnished = Items
+Headway = Expr
+Helping = Expr
+IsAside = Bool
+IsCarvable = Bool
+IsCuttable = Bool
+IsEdible = Bool
+IsRaw = Bool
+IsSpilt = Bool
+IsWrapt = Bool
+Joints = Int
+
+Joints & Loin & Precepts -> Fare
+  Fare = Filtered(
+    Precepts
+    & Test = (Precept -> Bool = Chine(Loin & Precept) = 0 & Length(Bites(Loin & Precept)) = Joints)
+  )
+
+Joints & Precepts & Roast -> Platter
+  Platter = Folded(
+    Fare(Joints & Loin(Roast) & Precepts)
+    & Platter = Worded(Title = "List")
+    & (Platter & Precept -> Platter = Expr(Notion = Worth(Precept)))
+  )
+
+Julienned = Expr
+Ladled = Expr
+Leavings = Expr
+Lettering = Types
+Loin = Marrow & Rib & Rump & Task
+
+Loin & Precept -> Bites
+  Bites = Bites(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & Rump(Loin) - 1)))
+
+Loin & Precept -> Chine
+  Chine = Foremost(
+    Bays = Filtered(
+      Bays(Bay = Length(Bites(Loin & Precept)))
+      & Test = (Bay -> Bool
+          = (Bundle(Bay & Bundles = Packings(Arguments = Bites(Loin & Precept))) = Packed(Expr = Marrow(Loin)))
+        )
+    )
+  )
+
+Loin & Precept -> IsCuttable
+  Claim = Claim(Precept)
+  IsCuttable
+    = (Stripe(Notion = Claim) = Invoking
+         & Text(Title(Notion = Claim)) = Text(Title(Task(Loin)))
+         & Length(Notions(Notion = Claim)) = Length(Intake(Task(Loin)))
+         & Length(
+             Filtered(
+               Bays(Bay = Length(Notions(Notion = Claim)))
+               & Test = (Bay -> Bool = Bay != Rump(Loin) & IsAside(Bay & Loin & Precept) = False)
+             )
+           ) = 0
+         & Length(
+             Filtered(Bites(Loin & Precept) & Test = (Expr -> Bool = IsEdible(Expr & Loin) = False))
+           ) = 0
+         & IsRepeating(Bundles = Packings(Arguments = Bites(Loin & Precept))) = False)
+
+Loin & Precepts -> Shank
+  Shank = Filtered(Precepts & Test = (Precept -> Bool = Chine(Loin & Precept) != 0))
+
+Loin & Shank -> Roast | Nothing
+  Roast = Roast(
+    Joints = Length(Bites(Loin & Precept)) - 1
+    & Loin
+    & Precept
+    & Flitch = Chine(Loin & Precept) - 1
+  )
+    when First(Precepts = Shank) = Precept
+
+Loin -> Edibles
+  Edibles
+    = List(Marrow(Loin))
+        then Worded(Title = Sinew(Loin))
+        then Parted(Expr = Worded(Title = Sinew(Loin)) & Title = "1")
+        then Parted(Expr = Worded(Title = Sinew(Loin)) & Title = "2")
+
+Loin -> Menu
+  Menu = "list" when Sinew(Loin) != "Byte"
+  Menu = "text" when Sinew(Loin) = "Byte"
+
+Loin -> Sinew
+  Sinew = Title(Stem(Named(Type = Rib(Loin))))
+
+Marrow = Expr
+Menu = Text
+Midway = Expr
+
+Notion -> Bites
+  Bites = Broiled(Notions(Notion))
+    when Stripe(Notion) = Invoking & Title(Notion) = ("Append" | "Joined" | "List" | "String")
+  Bites = Broiled(Pieces = Template)
+    when Stripe(Notion) = Unfathomed & Operand(Expr(Notion)) = Template
+  Bites = List() when Stripe(Notion) = Verbatim & Pointed(Notion) = "\"\""
+  Bites = List(Expr(Notion))
+    when (Stripe(Notion) = Invoking & Title(Notion) != ("Append" | "Joined" | "List" | "String"))
+      | (Stripe(Notion) = Unfathomed & Operand(Expr(Notion)) != Template)
+      | (Stripe(Notion) = Verbatim & Pointed(Notion) != "\"\"")
+      | Stripe(Notion) = (Conferring | Forking | Naming | Parting | Tallying)
+
+Notions -> Broiled
+  Broiled = Folded(
+    Notions
+    & Broiled = List(Expr)()
+    & (Broiled & Notion -> Broiled = Broiled then Bites(Notion))
+  )
+
+Number & Roast -> Plucked
+  Plucked = Speared(
+    Expr = Measuring(
+      Expr = Measuring(
+        Expr = Measuring(
+          Expr = Worded(Title = "{Title(Task(Loin(Roast)))}Depth")
+          & Number = 1
+          & Title = "Difference"
+        )
+        & Number = Flitch(Roast)
+        & Title = "Product"
+      )
+      & Number
+      & Title = "Sum"
+    )
+    & Loin(Roast)
+  )
+    when Number <= Flitch(Roast)
+  Plucked = Speared(
+    Expr = Measuring(Expr = Leavings(Roast) & Number = Number - Flitch(Roast) & Title = "Sum")
+    & Loin(Roast)
+  )
+    when Number > Flitch(Roast)
+
+Number & Roast -> Relish
+  Bay = Number + 1 when Number > Flitch(Roast)
+  Bay = Number when Number <= Flitch(Roast)
+  Relish = Expr when At(Bites(Loin(Roast) & Precept(Roast)) & Bay) = Expr
+  Relish = Worded(Title = "") when At(Bites(Loin(Roast) & Precept(Roast)) & Bay) = Nothing
+
+Pieces -> Broiled
+  Broiled = Folded(
+    Pieces
+    & Broiled = List(Expr)()
+    & (Broiled & Piece -> Broiled
+        Broiled = Broiled then Bites(Notion(Expr(Hole))) when Piece = Hole
+        Broiled = Broiled then Worded(Title = "") when Piece = Words
+      )
+  )
+
+Plated = Items
+Platter = Expr
+Plucked = Expr
+
+Precepts & Ranks & Task -> Carving | Rebuff
+  Carving = Finding(
+    Items = Garnished(Precepts = Stock & Roast)
+    & Ranks = List(Stock & (Precept -> Rank = Rank(Precept)))
+  )
+    when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
+      & IsCarvable(Precepts = Stock & Roast) = True
+  Carving = Finding(Items = List() & Ranks = List())
+    when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Nothing
+  Carving = Finding(Items = List() & Ranks = List())
+    when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
+      & IsCarvable(Precepts = Stock & Roast) = False
+  Stock = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (Contains(Contained = Rank(Precept) & Ranks) = False
+             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
+      )
+  )
+
+Precepts & Roast -> Garnished | Rebuff
+  Fare = Fare(Joints = 0 & Loin(Roast) & Precepts)
+  Garnished = Plated(
+    Basis = Platter(Joints = 0 & Precepts & Roast)
+    & Expr = Platter(Joints = 1 & Precepts & Roast)
+    & Roast
+  )
+    when Length(Fare) != 0 & (Joints(Roast) = 1 | Length(Fare(Joints = 1 & Loin(Roast) & Precepts)) != 0)
+  Rebuff = "{Label(Task(Loin(Roast)))}: no law speaks of a {Menu(Loin(Roast))} of one"
+    when Length(Fare) != 0 & Joints(Roast) != 1 & Length(Fare(Joints = 1 & Loin(Roast) & Precepts)) = 0
+  Rebuff = "{Label(Task(Loin(Roast)))}: no law speaks of an empty {Menu(Loin(Roast))}"
+    when Length(Fare) = 0
+
+Precepts & Roast -> IsCarvable
+  IsCarvable
+    = (Wrapped(Task(Loin)) = ""
+         & (Joints(Roast) = 1 | Joints(Roast) = 2)
+         & (Sinew(Loin) != "Byte" | (Joints(Roast) = 2 & Flitch(Roast) = 1))
+         & Length(Shank(Loin & Precepts)) = 1
+         & Length(
+             Filtered(Precepts & Test = (Precept -> Bool = IsCuttable(Loin & Precept) = False))
+           ) = 0
+         & Length(Fare(Joints = 0 & Loin & Precepts)) <= 1
+         & Length(Fare(Joints = 1 & Loin & Precepts)) < Joints(Roast)
+         & Length(Fare(Joints = 0 & Loin & Precepts)) + Length(Fare(Joints = 1 & Loin & Precepts))
+             + 1 = Length(Precepts)
+         & IsRaw(
+             Expr = Simmered(Expr(Notion = Worth(Precept(Roast))) & Notion = Name(Title = "") & Task(Loin))
+             & Loin
+           ) = False
+         & Length(
+             Filtered(
+               (Fare(Joints = 0 & Loin & Precepts) then Fare(Joints = 1 & Loin & Precepts))
+               & Test = (Precept -> Bool
+                   = (IsRaw(Expr(Notion = Worth(Precept)) & Loin) = True
+                        | IsSpilt(Expr(Notion = Worth(Precept)) & Loin) = True)
+                 )
+             )
+           ) = 0)
+  Loin = Loin(Roast)
+
+Relish = Expr
+Rib = Type
+Riblet = Type
+Roast = Flitch & Joints & Loin & Precept
+
+Roast -> Bearing
+  Bearing = Worded(Title = "{Title(Task(Loin(Roast)))}Depth")
+
+Roast -> Brisket
+  Brisket = Turned(Expr = Worded(Title = "{Title(Task(Loin(Roast)))}Edge") & Title = Sinew(Loin(Roast)))
+    when Length(Lettering(Task(Loin(Roast)))) = 0
+  Brisket = Worded(Title = "{Title(Task(Loin(Roast)))}Edge")
+    when Length(Lettering(Task(Loin(Roast)))) != 0
+
+Roast -> Leavings
+  Leavings = Piped(
+    Arguments = List(
+      Measuring(
+        Expr = Worded(Title = "{Title(Task(Loin(Roast)))}Depth")
+        & Number = Joints(Roast) - Flitch(Roast)
+        & Title = "Product"
+      )
+    )
+    & Expr = Turned(Expr = Marrow(Loin(Roast)) & Title = "Length")
+    & Title = "Difference"
+  )
+
+Rump = Bay
+Scooped = Expr
+Shank = Precepts
+Sides = Items
+Simmered = Expr
+Sinew = Title
+Skewered = Item
+Speared = Expr
+Stock = Precepts
+
+Task -> Lettering
+  Lettering = List(Parameters(Arrow(Task)) & (Parameter -> Type = Simply(Title = Title(Named(Parameter)))))
+
+Task -> Loin
+  Loin = Loin(
+    Marrow = Tenant(Bay = Rump & Task)
+    & Rib = Riblet(Type = Lead(Types = Skipped(Intake(Task) & Rump - 1)))
+    & Rump
+    & Task
+  )
+  Rump = Foremost(
+    Bays = Filtered(
+      Bays(Bay = Length(Intake(Task)))
+      & Test = (Bay -> Bool
+          = (Stem(Named(Type = Lead(Types = Skipped(Intake(Task) & Bay - 1))))
+               = ("List" | "String"))
+        )
+    )
+  )
+
+Turnabout = Expr
+Turnstile = Expr
+
+Type -> Riblet
+  Riblet = Lead(Types(Type)) when Stem(Named(Type)) = "List"
+  Riblet = Simply(Title = "Byte") when Stem(Named(Type)) != "List"
