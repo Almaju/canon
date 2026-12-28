@@ -84,6 +84,52 @@ jobs:
           print(len(nav.messages), "navigation messages are JSON")
           PY
 
+      # A browser's stack is a megabyte, and what a step takes of it depends
+      # on the machine: every page must render in half of that, compiled by
+      # the engine's first and hungriest compiler.
+      - name: Check every page renders in half of a browser's stack
+        run: |
+          cat > "$RUNNER_TEMP/pages.js" <<'JS'
+          const { readFileSync } = require("fs");
+          const encoder = new TextEncoder();
+          const decoder = new TextDecoder();
+          (async () => {
+            const module = await WebAssembly.compile(readFileSync("docs/build/docs.wasm"));
+            const imports = {};
+            for (const { module: from, name } of WebAssembly.Module.imports(module))
+              (imports[from] ??= {})[name] = () => 0;
+            const app = (await WebAssembly.instantiate(module, imports)).exports;
+            const told = (text) => {
+              const bytes = encoder.encode(text);
+              const at = app.alloc(bytes.length);
+              new Uint8Array(app.memory.buffer, at, bytes.length).set(bytes);
+              return app["update-json"](app.init(), at, bytes.length);
+            };
+            const seen = new Set();
+            const failed = [];
+            const visit = (page, model) => {
+              let html;
+              try {
+                const [at, length] = app.view(model());
+                html = decoder.decode(new Uint8Array(app.memory.buffer, at, length));
+              } catch (error) {
+                failed.push(`${page}: ${error.message}`);
+                return;
+              }
+              for (const [, link] of html.matchAll(/data-msg="({&quot;nav&quot;:[^"]*)"/g)) {
+                const message = link.replaceAll("&quot;", '"');
+                if (seen.has(message)) continue;
+                seen.add(message);
+                visit(message, () => told(message));
+              }
+            };
+            visit("the first page", app.init);
+            console.log(seen.size, "pages,", failed.length, "failed", failed);
+            process.exitCode = seen.size > 40 && failed.length === 0 ? 0 : 1;
+          })();
+          JS
+          node --liftoff-only --stack-size=500 "$RUNNER_TEMP/pages.js"
+
       - name: Build the compiler for the browser (the playground)
         run: |
           cargo build --lib --profile playground --target wasm32-unknown-unknown
