@@ -12,8 +12,7 @@ Followed = Text
 
 Glossary & Items -> Toured | Fault
   Toured = "" when First(Items) = Nothing
-  Toured = Toured(Glossary & Items = Skipped(Items & 1))
-    when First(Items) = Item & Item = (Item without Passage)
+  Toured = Toured(Glossary & Items = Skipped(Items & 1)) when First(Items) = Item & Item != Passage
   Toured = Toured(Glossary & Laws(Passage) & State(Passage))
     when First(Items) = Item & Item = Passage
 
@@ -59,7 +58,7 @@ Role -> Part
 
 Source -> Played | Unread
   Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
-  Played = "" when First(Items(Parsed(Source))) = Item & Item = (Item without Passage)
+  Played = "" when First(Items(Parsed(Source))) = Item & Item != Passage
   Played = "" when First(Items(Parsed(Source))) = Nothing
   Played = Played(Glossary & Laws(Passage) & Passage)
     when First(Items(Parsed(Source))) = Item & Item = Passage
@@ -74,10 +73,10 @@ Toured = Text
 
 Verdict -> IsAsking
   IsAsking = False when Verdict = (No | Yes)
-  IsAsking = True when Verdict = (Verdict without (No | Yes))
+  IsAsking = True when Verdict != (No | Yes)
 
 Verdict -> Judged
-  Judged = "?" when Verdict = (Verdict without (No | Yes))
+  Judged = "?" when Verdict != (No | Yes)
   Judged = "no" when Verdict = No
   Judged = "yes" when Verdict = Yes
 
@@ -111,7 +110,7 @@ Reported(Source = "Mode -> Fee\n  Fee = 1 when Mode = Bogus\n\nMode = Fast | Slo
   = "a `Mode` is never `Bogus`"
 
 Reported(
-  Source = "Mode -> Fee\n  Fee = 1 when Mode = Slow\n  Fee = 2 when Mode = (Mode without Slow)\n\nMode = Fast | Slow | Still"
+  Source = "Mode -> Fee\n  Fee = 1 when Mode = Slow\n  Fee = 2 when Mode != Slow\n\nMode = Fast | Slow | Still"
 )
   = " when `Mode = Fast`: no yes\n when `Mode = Slow`: yes no\n when `Mode = Still`: no yes\n"
 

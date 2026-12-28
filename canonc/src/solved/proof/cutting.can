@@ -52,7 +52,7 @@ Bay & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey -> LocatedCuttings
   LocatedCuttings = LocatedCuttings(Bay = Bay + 1 & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey)
     when Bay <= Length(PieceWord = FullParts)
       & ((FoundSide = "after" & IsOrderly = False)
-           | FoundSide = (Text without ("" | "after" | "equal"))
+           | FoundSide != ("" | "after" | "equal")
            | (FoundSide = "equal" & IsOpenPiece(NthPiece(Bay & PieceWord = FullParts)) = True))
 
 Bay & Cosmos & KeySide & ProofTask -> HitCosmoses

@@ -78,7 +78,7 @@ IsWanting = Bool
 Plea = Text
 
 Status -> Worry
-  Worry = "something may fail" when Status = (Int without (400 | 404))
+  Worry = "something may fail" when Status != (400 | 404)
   Worry = "what it is sent may be malformed" when Status = 400
   Worry = "what it names may not exist" when Status = 404
 

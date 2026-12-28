@@ -100,7 +100,7 @@ Casts & Glossary & Namers & Outstanding & State & Untried & Winners -> Swept | F
     & Untried = Skipped(Untried & 1)
     & Winners
   )
-    when First(Untried) = Cased & Verdict(Reach) = (Verdict without (No | Yes))
+    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
   Swept = Swept(Casts & Glossary & Outstanding & Namers & State & Untried = Skipped(Untried & 1) & Winners)
     when First(Untried) = Cased & Verdict(Reach) = No
 
@@ -145,7 +145,7 @@ Casts & Glossary & Outstanding & State & Title & Untried -> Bargain | Fault
     & Title
     & Untried = Skipped(Untried & 1)
   )
-    when First(Untried) = Cased & Verdict(Reach) = (Verdict without (No | Yes))
+    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
   Bargain = Bargain(
     Outstanding
     & Renewed = List(Bound(Kind = Christened(Glossary & Law(Cased) & State & Title) & State & Title))
@@ -163,7 +163,7 @@ Casts & State -> Awaiting
     & List(Title)()
     & (Cased & List(Title) -> List(Title)
         List = List then Term when Role(Cased) = Term & IsBound(State & Title = Term) = False
-        List = List when Role(Cased) = (Role without Term)
+        List = List when Role(Cased) != Term
         List = List when Role(Cased) = Term & IsBound(State & Title = Term) = True
       )
   )
@@ -198,8 +198,13 @@ Law -> Phrasing
 Namers = Casts
 
 Node -> Conditions
-  Conditions = List(Node) when Node = (Node without Together)
-  Conditions = Together when Node = Together
+  Conditions = Folded(
+    Together
+    & Conditions = List(Node)()
+    & (Conditions & Node -> Conditions = Conditions then Pairwise(Node))
+  )
+    when Node = Together
+  Conditions = Pairwise(Node) when Node != Together
 
 Outstanding = List(Verdict)
 Phrasing = Text

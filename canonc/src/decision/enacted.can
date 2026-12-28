@@ -38,7 +38,7 @@ Foregone & Law -> Clash | Nothing
   Nothing
     when Fact(Law) = Moment
       & (Word(Moment) != "new" | Contains(Contained = Fact(Law) & Foregone) = False)
-  Nothing when Fact(Law) = (Node without Moment)
+  Nothing when Fact(Law) != Moment
 
 Former = Node
 
@@ -57,7 +57,7 @@ Law & Setting & State -> Altering | Fault
     when Fact(Law) = Moment & Word(Moment) = "new" & Meaning(Law) = Node
   Altering = Performing(Node = Fact(Law) & Setting & State)
     when Fact(Law) = Moment & (Word(Moment) != "new" | Meaning(Law) = Nothing)
-  Altering = Performing(Node = Fact(Law) & Setting & State) when Fact(Law) = (Node without Moment)
+  Altering = Performing(Node = Fact(Law) & Setting & State) when Fact(Law) != Moment
 
 Node & Setting & State & Title -> Etched | Fault
   Etched = Folded(
@@ -103,23 +103,23 @@ Node & State & Title -> Objection | Nothing
       & IsKept(Node & Title) = True
   Objection = "`{Title}` changes here: the header names it after `!`"
     when Title = ("Errors" | "Output") & Contains(Contained = Title & Touched(State)) = False
-  Objection = "`{Title}` is not a place" when Title = (Text without ("Errors" | "Output"))
+  Objection = "`{Title}` is not a place" when Title != ("Errors" | "Output")
   Objection = "what is on `{Title}` stays: `new {Title} = old {Title} then …`"
     when Title = ("Errors" | "Output")
       & Contains(Contained = Title & Touched(State)) = True
       & IsKept(Node & Title) = False
 
 Node & Title -> IsKept
-  IsKept = False when Node = (Node without Sequence)
+  IsKept = False when Node != Sequence
   IsKept = False when Node = Sequence & First(Sequence) = Nothing
   IsKept = IsRetained(Node = Former & Title) when Node = Sequence & First(Sequence) = Former
 
 Node & Title -> IsRetained
   IsRetained = (Word(Moment) = "old" & Given(Moment) = Word(Title)) when Node = Moment
-  IsRetained = False when Node = (Node without Moment)
+  IsRetained = False when Node != Moment
 
 Node -> Printable
-  Printable = List() when Node = (Node without Sequence)
+  Printable = List() when Node != Sequence
   Printable = Skipped(Sequence & 1) when Node = Sequence
 
 Objection = Text
@@ -130,4 +130,4 @@ Rendered = Node
 
 Title -> Printer
   Printer = "eprint" when Title = "Errors"
-  Printer = "print" when Title = (Text without "Errors")
+  Printer = "print" when Title != "Errors"

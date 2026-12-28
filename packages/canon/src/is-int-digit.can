@@ -1,4 +1,4 @@
 Int -> IsIntDigit
-  IsIntDigit = (Int >= 48 & Int <= 57)
+  IsIntDigit = (48 <= Int <= 57)
 
 IsIntDigit = Bool

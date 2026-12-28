@@ -9,7 +9,7 @@ Node & Setting -> Tallied
   Tallied = Coerced(Expr = Counted(Number = 0) & Traces = List(Fault(Message = Miscounted(Node) & Node)))
     when Amount(Node) = Nothing
   Tallied = Coerced(Expr = Counted(Number = Amount) & Traces = List())
-    when Amount(Node) = Amount & Node = (Node without Measure)
+    when Amount(Node) = Amount & Node != Measure
   Tallied = Relabelled(
     Expr = Counted(Number = Amount)
     & Node
@@ -21,7 +21,7 @@ Node & Setting -> Tallied
 
 Node -> Miscounted
   Miscounted = "`{Flat(Node)}` is finer than what is counted"
-    when Node = (Node without Measure) | (Node = Measure & Measurand(Measure) != "")
+    when Node != Measure | (Node = Measure & Measurand(Measure) != "")
   Miscounted = "no type counts in `{Unit(Measure)}`: one says what it holds, `1 {Unit(Measure)} = 100`"
     when Node = Measure & Measurand(Measure) = ""
 

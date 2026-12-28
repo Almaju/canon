@@ -22,7 +22,7 @@ Glossary & Node & State & Title -> IsReading
   IsReading = IsAnyReading(Glossary & Nodes = Choice & State & Title) when Node = Choice
   IsReading = IsAnyReading(Glossary & Nodes = Together & State & Title) when Node = Together
   IsReading = IsEchoing(Glossary & Node & State & Title)
-    when Node = (Node without (Choice | Comparison | Together))
+    when Node != (Choice | Comparison | Together)
   IsReading = IsEchoing(Glossary & Node & State & Title)
     when Node = Comparison & IsNaming(Sides(Comparison) & Title) = False
   IsReading = IsReading(Glossary & Node = Subject(Comparison) & State & Title)
@@ -41,7 +41,7 @@ IsReading = Bool
 Said & Title -> IsOwned
   IsOwned = (Owner(Lent) = Text(Title)) when Said = Lent
   IsOwned = Contains(Contained = Owner & Owners(Replied)) when Said = Replied
-  IsOwned = False when Said = (Said without (Lent | Replied))
+  IsOwned = False when Said != (Lent | Replied)
   Owner = Title
 
 Sides & Title -> IsNaming

@@ -44,7 +44,7 @@ Bays & Bundles -> StitchText
   StitchText = Bundle(Bay = Foremost(Bays) & Bundles) when Length(Bays) <= 1
 
 Bundles & ItemSpan & Seam -> SeamText
-  SeamText = AtomSign(Bundles & Stitches(Seam)) when Genre(Seam) = (Text without ("fixed" | "word"))
+  SeamText = AtomSign(Bundles & Stitches(Seam)) when Genre(Seam) != ("fixed" | "word")
   SeamText = FixedText(Seam) when Genre(Seam) = "fixed"
   SeamText = SewnWord(Bundles & ItemSpan & Stitches(Seam) & SymbolWord = "")
     when Genre(Seam) = "word"
@@ -65,7 +65,7 @@ Bundles & ItemSpan & Stitches & SymbolWord -> SewnWord
 
 Bundles & Plot & WordRule -> FoundWord
   CarrierWord = Bundle(Bay = WordInput(WordRule) & Bundles)
-  FoundWord = " " when Fortune(KeyPlace) = (Text without ("hit" | "miss"))
+  FoundWord = " " when Fortune(KeyPlace) != ("hit" | "miss")
   FoundWord = SeamText(
     Bundles = (List(MissedHead(IsSorting(WordRule) & KeyPlace & SymbolWord = CarrierWord))
        then ""
@@ -110,18 +110,17 @@ Bundles & Plot & WordRule -> RuleWord
   RuleWord = FirstItem(ItemSpan(WordRule) & SymbolWord = CarrierWord) when Genre(WordRule) = "first"
   RuleWord = FoundWord(Bundles & Plot & WordRule)
     when Genre(WordRule)
-      = (Text
-            without ("count"
-                       | "first"
-                       | "join"
-                       | "list"
-                       | "measure"
-                       | "one"
-                       | "pass"
-                       | "record"
-                       | "rest"
-                       | "seam"
-                       | "sum"))
+      != ("count"
+            | "first"
+            | "join"
+            | "list"
+            | "measure"
+            | "one"
+            | "pass"
+            | "record"
+            | "rest"
+            | "seam"
+            | "sum")
   RuleWord = RecordWord(Bundles) when Genre(WordRule) = "record"
   RuleWord = RestItems(ItemSpan(WordRule) & SymbolWord = CarrierWord) when Genre(WordRule) = "rest"
   RuleWord = SeamText(Bundles = GivenBundles(Bundles) & ItemSpan(WordRule) & Seam = MissSeam(WordRule))

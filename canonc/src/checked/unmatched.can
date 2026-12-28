@@ -35,7 +35,7 @@ Arms & Built & Place & Registry & Title -> Unmatched
   )
     when Manner(Arms & Registry & Title) = "binding"
   Unmatched = Unmatched(Built & Choosing(Registry & Title) & Place & Registry & Sites(Casts) & Title)
-    when Manner(Arms & Registry & Title) = (Text without ("binding" | "literal"))
+    when Manner(Arms & Registry & Title) != ("binding" | "literal")
 
 Arms & Place -> Casts
   Casts = Folded(
@@ -248,7 +248,7 @@ Title -> Hoped
   Hoped = Title when Title != "<unknown>"
 
 Title -> IsScalar
-  IsScalar = False when Title = (Text without ("Bool" | "Float" | "Int" | "String"))
+  IsScalar = False when Title != ("Bool" | "Float" | "Int" | "String")
   IsScalar = True when Title = ("Bool" | "Float" | "Int" | "String")
 
 Title -> Simple

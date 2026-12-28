@@ -110,7 +110,8 @@ form (`Quotient(0.0 & 0.0)`) is `NaN`, per IEEE 754.
 `=`, `!=`, `<`, `<=`, `>` and `>=` compare two values of one type. `=` and
 `<` are wasm's (`i64.eq`/`i64.lt_s`, `f64.eq`/`f64.lt`); the others,
 `Maximum` and `Minimum` are Canon in the library, over those two. A
-comparison may hold two signs: `0 <= Percent <= 100`.
+comparison may hold two signs: `0 <= Percent <= 100`. A range has no other
+form: `--fix` writes `Percent >= 0 & Percent <= 100` that way.
 
 For `Float`, `Float != Float` detects NaN. The library's
 [`Order`](../reference/sorting.md) ties signed zeros and groups NaNs after

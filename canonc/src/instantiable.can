@@ -104,7 +104,7 @@ Arrow & Catalog & Items & Named & Sought -> Fitted
     when Generic(Named = Sought) = True
 
 Arrow -> Peeled
-  Peeled = Named(Type(Arrow)) when Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+  Peeled = Named(Type(Arrow)) when Stem(Named(Type(Arrow))) != ("Option" | "Result")
   Peeled = Succeeded(Actuals(Named(Type(Arrow))))
     when Stem(Named(Type(Arrow))) = ("Option" | "Result")
 

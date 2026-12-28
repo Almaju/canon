@@ -62,7 +62,7 @@ Hoard & Nugget & Title -> Consigned
 Interpreter & Locus & Signpost -> Salvaged | Rebuff
   Edict = Edict(Interpreter)
   Rebuff = "{Title(Edict)}: nothing says what to do with what is kept"
-    when Direction(Edict) = (Direction without Curio)
+    when Direction(Edict) != Curio
   Salvaged = Salvaged(
     Booty = Booty(Edict & Headcount(Sighting(Signpost)))
     & Curio

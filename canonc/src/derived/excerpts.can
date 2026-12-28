@@ -28,8 +28,7 @@ Excerpts = List(Expr)
 Expr -> Denoting
   Denoting = Denoting(Step) when At(Steps(Expr) & Length(Steps(Expr))) = Step
   Denoting = List()
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = (Operand without (Arrow | Call | Word))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != (Arrow | Call | Word)
   Denoting = List(Title(Word))
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word
   Denoting = Vocables(Types = (Inputs(Arrow) then Type(Arrow)))
@@ -45,8 +44,7 @@ Expr -> Excerpts
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Length(Steps(Expr)) != 0
 
 Expr -> Making
-  Making = ""
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Call)
+  Making = "" when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
   Making = Making(Step) when At(Steps(Expr) & Length(Steps(Expr))) = Step
   Making = Stem(Named(Type(Call)))
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
@@ -58,9 +56,8 @@ Expr -> Spoken
   Spoken = Field
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Field & Int(Text = Field) = MalformedInt
   Spoken = Making(Expr)
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Word)
-  Spoken = Making(Expr)
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Call | Match | Method)
+  Spoken = Making(Expr) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Word
   Spoken = Spoken(Expr = Preceding(Expr))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Field & Int(Text = Field) = Int
   Spoken = Spoken(Expr = Preceding(Expr))
@@ -83,7 +80,7 @@ Operand -> Excerpts
   Excerpts = Excerpts(Pieces = Datum) when Operand = Datum
   Excerpts = Excerpts(Pieces = Markup) when Operand = Markup
   Excerpts = Excerpts(Pieces = Template) when Operand = Template
-  Excerpts = List() when Operand = (Operand without (Arrow | Call | Datum | Markup | Template))
+  Excerpts = List() when Operand != (Arrow | Call | Datum | Markup | Template)
 
 Pieces -> Excerpts
   Excerpts = Folded(

@@ -57,7 +57,7 @@ Arguments & SearchTask & SearchTerm -> FeatExpr
   FeatExpr = Funneled(Arguments & Title = "Sum") when Genre(Feat(SearchTerm)) = "sum"
   FeatExpr = LiteralExpr(Feat(SearchTerm))
     when Genre(Feat(SearchTerm))
-      = (Text without ("call" | "join" | "one" | "op" | "record" | "some" | "sum" | "variant"))
+      != ("call" | "join" | "one" | "op" | "record" | "some" | "sum" | "variant")
   FeatExpr = MadeExpr(Arguments & SearchTerms(SearchTerm) & Title(Feat(SearchTerm)) & TypeFacts(SearchTask))
     when Genre(Feat(SearchTerm)) = ("record" | "variant")
 

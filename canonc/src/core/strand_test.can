@@ -11,7 +11,7 @@ Pattern & Text -> Strand
   Strand = Strand(Expr = Worded(Title = Text) & IsLone = False & Kind = Simple(Title = "Int"))
     when Pattern = "one"
   Strand = Strand(Expr = Worded(Title = Text) & IsLone = True & Kind = Listed(Kind = Simple(Title = "Int")))
-    when Pattern = (Text without ("many" | "one"))
+    when Pattern != ("many" | "one")
 
 Strands -> Knotted
   Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(List(Item)()))

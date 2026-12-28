@@ -13,8 +13,8 @@ Realm = Command | Handler | Ordinary
 Type -> Made
   Made = Made(First(Types(Type)))
     when Title(Type) = ("Future" | "Option" | "Result") & First(Types(Type)) = Type
+  Made = Type when Title(Type) != ("Future" | "Option" | "Result")
   Made = Type when Title(Type) = ("Future" | "Option" | "Result") & First(Types(Type)) = Nothing
-  Made = Type when Title(Type) = (Text without ("Future" | "Option" | "Result"))
 
 Type -> Realm
   Realm = Command when Title(Type) = ("Run" | "Unit")
@@ -23,5 +23,5 @@ Type -> Realm
   Realm = Handler when Title(Type) = "Response"
   Realm = Ordinary
     when Title(Type) = "Result" & First(Types(Type)) = Type & Realm(First(Types(Type))) != Handler
+  Realm = Ordinary when Title(Type) != ("Response" | "Result" | "Run" | "Unit")
   Realm = Ordinary when Title(Type) = "Result" & First(Types(Type)) = Nothing
-  Realm = Ordinary when Title(Type) = (Text without ("Response" | "Result" | "Run" | "Unit"))

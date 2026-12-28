@@ -1,0 +1,10 @@
+Route = Text
+
+Route -> Shown
+  Shown = "home" when Route = "/"
+  Shown = "other" when Route = (Text without "/")
+
+Run -> 0 ! Output
+  ! new Output = old Output then Shown(Route = "/")
+
+Shown = Text

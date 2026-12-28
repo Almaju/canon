@@ -20,7 +20,7 @@ Glossary & Kind & Node & State -> IsGone
   Unasked = Unasked(Glossary & Node & State)
 
 Glossary & Kind -> Opted | Nothing
-  Nothing when Root(Glossary & Kind) = (Root without Outcomes)
+  Nothing when Root(Glossary & Kind) != Outcomes
   Opted = Outcomes when Root(Glossary & Kind) = Outcomes
 
 Glossary & Kinds & State -> IsClimbing

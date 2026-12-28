@@ -36,7 +36,7 @@ Augend & Title & Totality -> Coupled
   Coupled = Totality(IsSummable = False & Polynomial = List())
     when IsSummable(Totality) = False
       | IsSummable(Totality = Augend) = False
-      | Title = (Text without ("Difference" | "Product" | "Sum"))
+      | Title != ("Difference" | "Product" | "Sum")
 
 Coupled = Totality
 Givens = Notions

@@ -66,7 +66,8 @@ LockTurn -> PlaceLock | IoError ! MonotonicClock
   ! Written(Contents = PlaceOwner(LockTurn) & Path = "{LockPath(LockTurn)}/owner")
     when CreateDirectoryAt(Descriptor(LockTurn) & Path = LockPath(LockTurn)) = CreateDirectoryAt
   IoError = "{LockPath(LockTurn)} cannot be made"
-    when CreateDirectoryAt(Descriptor(LockTurn) & Path = LockPath(LockTurn)) = (ErrorCode without Exist)
+    when CreateDirectoryAt(Descriptor(LockTurn) & Path = LockPath(LockTurn))
+      != (CreateDirectoryAt | Exist)
   PlaceLock = PlaceLock(Descriptor(LockTurn) & LockPath(LockTurn) & PlaceOwner(LockTurn))
     when CreateDirectoryAt(Descriptor(LockTurn) & Path = LockPath(LockTurn)) = CreateDirectoryAt
 

@@ -111,7 +111,7 @@ Figure & Substitutes -> Substituted
 Figure -> Elevated
   Elevated = List() when Form(Figure) = Constant & Stake(Figure) = 0
   Elevated = List(Monomial(Coefficient = Lengthy(1) & Figures = List(Figure)))
-    when Form(Figure) = (Form without Constant)
+    when Form(Figure) != Constant
   Elevated = List(Monomial(Coefficient = Lengthy(Int = Stake(Figure)) & Figures = List(Figure)()))
     when Form(Figure) = Constant & Stake(Figure) != 0
 

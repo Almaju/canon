@@ -6,5 +6,5 @@ Run -> 0 ! Output
 Text -> Kept
   IsKeeping = (Text = ("Skipped" | "Taken") & Length(Text) = 5)
   Kept = "counted" when Text = ("Quotient" | "Remainder")
-  Kept = "kept" when Text = (Text without ("Quotient" | "Remainder")) & IsKeeping = True
-  Kept = "other" when Text = (Text without ("Quotient" | "Remainder")) & IsKeeping = False
+  Kept = "kept" when Text != ("Quotient" | "Remainder") & IsKeeping = True
+  Kept = "other" when Text != ("Quotient" | "Remainder") & IsKeeping = False

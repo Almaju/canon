@@ -248,7 +248,7 @@ IsTaken = Bool
 IsWhole = Bool
 
 Item -> DefinedTypes
-  DefinedTypes = List() when Item = (Item without Typedef)
+  DefinedTypes = List() when Item != Typedef
   DefinedTypes = List(Type(Typedef)) when Item = Typedef
 
 KnownTypes = Types

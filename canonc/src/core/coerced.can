@@ -19,7 +19,7 @@ Coerced & Kind & Node & Setting & Wanted -> Renaming
     )
     & Traces(Coerced)
   )
-    when Head(Kind = Wanted) = (Text without "") & Head(Kind = Wanted) != Head(Kind)
+    when Head(Kind = Wanted) != "" & Head(Kind = Wanted) != Head(Kind)
   Renaming = Coerced when Head(Kind = Wanted) = "" | Head(Kind = Wanted) = Head(Kind)
 
 Coerced & Traces -> Augmented
@@ -90,7 +90,7 @@ Expr & Kind & Node & Setting & Wanted -> Adapted
     when Head(Kind = Wanted) != "" & Suiting = "naming"
   Adapted = Coerced(Expr & Traces = List())
     when Head(Kind = Wanted) = ""
-      | Suiting = (Text without ("naming" | "outright"))
+      | Suiting != ("naming" | "outright")
       | (Suiting = "outright" & IsCase(Kind & Setting & Wanted) = False)
   Adapted = Elect(Expr & Kind & Node & Setting & Wanted)
     when Head(Kind = Wanted) != "" & Suiting = "outright" & IsCase(Kind & Setting & Wanted) = True
@@ -183,7 +183,7 @@ Expr -> IsMerged
   IsMerged = (Named(Type(Call)) = ("append" | "joined"))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
   IsMerged = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  IsMerged = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+  IsMerged = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Followup = Int
 Foothold = Int
@@ -191,7 +191,7 @@ Footing = Text
 
 Glossary & Kind & Wanted -> Strength
   Strength = 0 when Kind != Kind(Wanted) & Suiting = "none"
-  Strength = 1 when Kind != Kind(Wanted) & Suiting = (Text without ("none" | "outright"))
+  Strength = 1 when Kind != Kind(Wanted) & Suiting != ("none" | "outright")
   Strength = 2 when Kind != Kind(Wanted) & Suiting = "outright"
   Strength = 3 when Kind = Kind(Wanted)
   Suiting = Suiting(Glossary & Kind & Wanted)

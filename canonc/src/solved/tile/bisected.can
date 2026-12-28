@@ -83,7 +83,7 @@ Spanning = Expr
 
 Text -> Primal
   Primal = "Int" when Text = ("At" | "From" | "To")
-  Primal = "String" when Text = (Text without ("At" | "From" | "To"))
+  Primal = "String" when Text != ("At" | "From" | "To")
 
 Title -> Hindquarter
   Hindquarter = Piped(

@@ -99,6 +99,6 @@ Title -> Prelude
   Prelude = "Err" then "Ok" when Title = "Result"
   Prelude = "False" then "True" when Title = "Bool"
   Prelude = "None" then "Some" when Title = "Option"
-  Prelude = List(Text)() when Title = (Text without ("Bool" | "Option" | "Result"))
+  Prelude = List(Text)() when Title != ("Bool" | "Option" | "Result")
 
 Widened = List(Text)

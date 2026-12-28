@@ -26,7 +26,7 @@ Gist & Law & Outcomes & View -> Assayed | Fault
   Assayed = Gist(Gist & Namings = (Namings(Gist) then Retimed(Law & View)))
     when Bent(Law & View) = "name"
   Assayed = Gist(Gist & Pledges = (Pledges(Gist) then Pledge(Law & View)))
-    when Bent(Law & View) = (Text without ("deed" | "effect" | "name" | "stake" | "status"))
+    when Bent(Law & View) != ("deed" | "effect" | "name" | "stake" | "status")
   Assayed = Gist(Gist & Stakes = (Stakes(Gist) then Stake(Law & View)))
     when Bent(Law & View) = "stake"
   Fault = Fault(
@@ -58,7 +58,7 @@ Law & Left -> Pleading
   Pleading = Left when Meaning(Law) = Nothing
 
 Law & View -> Bent
-  Bent = "deed" when Meaning(Law) = Nothing & Fact(Law) = (Node without Whole) & Acts(Law) = True
+  Bent = "deed" when Meaning(Law) = Nothing & Fact(Law) != Whole & Acts(Law) = True
   Bent = "effect" when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = True
   Bent = "name"
     when Meaning(Law) != Nothing & Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word)) = True
@@ -68,8 +68,8 @@ Law & View -> Bent
       & IsType(Glossary(View) & Title = Title(Word)) = False
   Bent = "pledge"
     when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = False & Word(Moment) != "new"
-  Bent = "pledge" when Meaning(Law) != Nothing & Fact(Law) = (Node without (Moment | Word))
-  Bent = "pledge" when Meaning(Law) = Nothing & Fact(Law) = (Node without Whole) & Acts(Law) = False
+  Bent = "pledge" when Meaning(Law) != Nothing & Fact(Law) != (Moment | Word)
+  Bent = "pledge" when Meaning(Law) = Nothing & Fact(Law) != Whole & Acts(Law) = False
   Bent = "stake"
     when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = False & Word(Moment) = "new"
   Bent = "status" when Meaning(Law) = Nothing & Fact(Law) = Whole
@@ -86,7 +86,7 @@ Law & View -> Retimed | Fault
   Retimed = Law(Law = Hinged(Law & View) & Meaning = Timed(Node & View)) when Meaning(Law) = Node
 
 Law & View -> Stake | Fault
-  Fault = Timeless(Node = Fact(Law)) when Fact(Law) = (Node without Moment)
+  Fault = Timeless(Node = Fact(Law)) when Fact(Law) != Moment
   Stake = Stake(Bit(Node = Given(Moment) & Whose) & Law = Retimed(Law & View) & Whose)
     when Fact(Law) = Moment
   Whose = Whose(Node = Given(Moment) & View) when Fact(Law) = Moment
@@ -97,7 +97,7 @@ Node & Outcomes -> IsNumbered
   IsNumbered = (Length(Filtered(Outcomes & Test = (Outcome -> Bool = Node(Whole = Status(Outcome)) = Node))) != 0)
 
 Node & Whose -> Bit
-  Bit = "" when Node = (Node without (Asked | Word))
+  Bit = "" when Node != (Asked | Word)
   Bit = "" when Node = Word & Word = Whose
   Bit = Word when Node = Word & Word != Whose
   Bit = Word(Asked) when Node = Asked

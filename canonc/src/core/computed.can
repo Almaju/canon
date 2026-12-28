@@ -7,9 +7,7 @@ Addition = Valued
 
 Arithmetic & Glossary & Scope -> Miscount | Nothing
   Miscount = Fault(Message = "a `{Multiplicand}` times a `{Multiplier}` is not counted" & Node = Arithmetic)
-    when Operator(Arithmetic) = "*"
-      & Multiplicand = (Text without ("" | "Share"))
-      & Multiplier = (Text without ("" | "Share"))
+    when Operator(Arithmetic) = "*" & Multiplicand != ("" | "Share") & Multiplier != ("" | "Share")
   Miscount = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
     when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier = "Share"
   Miscount = Mismatch(
@@ -19,14 +17,12 @@ Arithmetic & Glossary & Scope -> Miscount | Nothing
     & Right(Arithmetic)
     & Scope
   )
-    when Operator(Arithmetic) = (Text without "*")
+    when Operator(Arithmetic) != "*"
   Multiplicand = Gauging(Glossary & Node = Left(Arithmetic) & Scope)
   Multiplier = Gauging(Glossary & Node = Right(Arithmetic) & Scope)
-  Nothing
-    when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier = (Text without ("" | "Share"))
-  Nothing
-    when Operator(Arithmetic) = "*" & Multiplicand = (Text without ("" | "Share")) & Multiplier = "Share"
   Nothing when Operator(Arithmetic) = "*" & (Multiplicand = "" | Multiplier = "")
+  Nothing when Operator(Arithmetic) = "*" & Multiplicand != ("" | "Share") & Multiplier = "Share"
+  Nothing when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier != ("" | "Share")
 
 Arithmetic & Kind & Setting & State -> Addition
   Addition = Metred(
@@ -58,7 +54,7 @@ Arithmetic & Setting & State -> Computed
   )
     when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
       & IsPortion = True
-      & Multiplicand = (Text without "Share")
+      & Multiplicand != "Share"
   Computed = Portioned(
     Entirety = Right(Arithmetic)
     & Fraction = Left(Arithmetic)
@@ -104,7 +100,7 @@ Expr & Kind & Node & Setting & Traces -> Metred
   Gauge = Head(Kind = Sized(Glossary(Setting) & Kind))
   Metred = Valued(Expr & Kind & Traces) when Gauge = "" | Head(Kind) != Gauge
   Metred = Valued(Expr(Relabelled) & Kind & Traces = (Traces then Traces(Relabelled)))
-    when Gauge = (Text without "") & Head(Kind) = Gauge
+    when Gauge != "" & Head(Kind) = Gauge
   Relabelled = Relabelled(Expr & Node & Offered = List() & Setting & Title = Title(Gauge))
 
 Fraction = Node
@@ -123,7 +119,7 @@ Multiplier = Text
 Operator -> Reckoner
   Reckoner = "difference" when Operator = "-"
   Reckoner = "product" when Operator = "*"
-  Reckoner = "sum" when Operator = (Text without ("*" | "-"))
+  Reckoner = "sum" when Operator != ("*" | "-")
 
 Percentage = Valued
 Portioned = Valued

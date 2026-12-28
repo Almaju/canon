@@ -41,7 +41,7 @@ Glossary & Title & Turn -> Passed
     )
     & Word = Title
   )
-    when Reader = (Text without ("" | "Decoded" | "Number"))
+    when Reader != ("" | "Decoded" | "Number")
   Passed = Asked(
     Nodes = List(Asked(Nodes = List(Called(Given = Part & Word = "Text")) & Word = "Int"))
     & Word = Title
@@ -91,7 +91,7 @@ Node & Trip & Turn -> Crossed | Fault
       )
   )
     when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
-  Fault = Astray(Node) when Node = (Node without (Asked | Word))
+  Fault = Astray(Node) when Node != (Asked | Word)
   Fault = Astray(Node) when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
 
 Node -> Astray

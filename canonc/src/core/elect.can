@@ -56,11 +56,9 @@ Expr & Kind & Node & Setting & Wanted -> Elect
 
 Glossary & Kinds -> Deepest
   Deeper = Deepest(Glossary & Kinds = Skipped(Kinds & 1))
-  Deepest = Deeper
-    when Length(Kinds) >= 2 & Length(Deeper) + 1 >= Length(Kinds) & IsPaired(Glossary & Kinds) = True
+  Deepest = Deeper when 2 <= Length(Kinds) <= Length(Deeper) + 1 & IsPaired(Glossary & Kinds) = True
   Deepest = Deeper when Length(Kinds) >= 2 & Length(Deeper) + 1 < Length(Kinds)
-  Deepest = Kinds
-    when Length(Kinds) >= 2 & Length(Deeper) + 1 >= Length(Kinds) & IsPaired(Glossary & Kinds) = False
+  Deepest = Kinds when 2 <= Length(Kinds) <= Length(Deeper) + 1 & IsPaired(Glossary & Kinds) = False
   Deepest = Kinds when Length(Kinds) < 2
 
 Glossary & Kinds -> IsPaired

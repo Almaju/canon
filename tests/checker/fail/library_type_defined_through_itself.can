@@ -1,0 +1,5 @@
+Inner = List(Text)
+List = Inner
+
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Inner())

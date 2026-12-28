@@ -30,12 +30,12 @@ Law & Reached -> Reproach
       | (Acts(Law) = True & IsReaching = False & IsClaiming(Law) = False)
 
 Law -> IsClaiming
-  IsClaiming = False when Meaning(Law) = Nothing & Fact(Law) = (Node without Word)
+  IsClaiming = False when Meaning(Law) = Nothing & Fact(Law) != Word
   IsClaiming = True when Meaning(Law) = Node | Fact(Law) = Word
 
 Node -> IsRenewing
   IsRenewing = (Word(Moment) = "new") when Node = Moment
-  IsRenewing = False when Node = (Node without Moment)
+  IsRenewing = False when Node != Moment
 
 Reached = Nodes
 Reproach = Fault | Nothing

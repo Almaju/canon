@@ -75,7 +75,7 @@ Node & State & Title -> Recalled
     & Tellings = (Tellings(State)
          then Telling(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Node))
   )
-    when Node = (Node without Word)
+    when Node != Word
 
 Node & State -> Count | Nothing
   Count = First(Filtered(Counts(State) & Test = (Count -> Bool = Node(Count) = Node)))
@@ -86,7 +86,7 @@ Node & State -> Introduced
     & State = Forgotten(State & Title = Title(Head(Node)))
     & Title = Title(Head(Node))
   )
-    when Head(Node) != "" & Node != Word("Nothing") & Node = (Node without Numbered)
+    when Head(Node) != "" & Node != Word("Nothing") & Node != Numbered
   Introduced = Noted(
     Reading(
       Expr = Parted(Expr = Worded(Title = Cored(Title(Head(Node)))) & Title = "{Which(Numbered)}")

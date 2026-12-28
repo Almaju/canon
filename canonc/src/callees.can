@@ -11,7 +11,7 @@ Caret & Code & Gleaned -> Heard
   )
     when At(Code & Caret) = Int & Int = (16 | 18)
   Heard = Heard(Code & Caret = Stride(Code & Caret) & Gleaned)
-    when At(Code & Caret) = Int & Int = (Int without (16 | 18))
+    when At(Code & Caret) = Int & Int != (16 | 18)
 
 Caret & Code & Leaps -> Beyond
   Beyond = Beyond(Code & Caret = Leapt(Code & Caret) & Leaps = Leaps - 1) when Leaps != 0
@@ -31,22 +31,20 @@ Caret & Code & Total & Weight -> Unsigned
 Caret & Code -> Leaps
   Leaps = 0
     when At(Code & Caret) = Int
-      & Int = (Int without (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210))
+      & Int != (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210)
       & (Int < 32 | Int > 38)
       & (Int < 40 | Int > 62)
   Leaps = 0 when At(Code & Caret) = Nothing
   Leaps = 1
     when At(Code & Caret) = Int
-      & Int = (Int without (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210))
-      & Int >= 32
-      & Int <= 38
+      & Int != (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210)
+      & 32 <= Int <= 38
   Leaps = 1 when At(Code & Caret) = Int & Int = (12 | 13 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
   Leaps = 2
     when At(Code & Caret) = Int
-      & Int = (Int without (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210))
+      & Int != (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210)
       & (Int < 32 | Int > 38)
-      & Int >= 40
-      & Int <= 62
+      & 40 <= Int <= 62
   Leaps = 2 when At(Code & Caret) = Int & Int = (17 | 19)
 
 Caret & Code -> Leapt
@@ -56,7 +54,7 @@ Caret & Code -> Leapt
 
 Caret & Code -> Stride
   Stride = Beyond(Code & Caret = Caret + 1 & Leaps(Code & Caret))
-    when At(Code & Caret) = Int & Int = (Int without (67 | 68 | 208 | 252))
+    when At(Code & Caret) = Int & Int != (67 | 68 | 208 | 252)
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 0)
     when At(Code & Caret) = Int
       & Int = 252

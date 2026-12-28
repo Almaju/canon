@@ -195,10 +195,6 @@ impl<'m> WasmGen<'m> {
             // pure-Canon `canon/Map` / `canon/Set` recursive
             // unions, whose zero-arg `Self` constructors resolve
             // through the ordinary user-defined path below.
-            // NOTE: the concurrency combinators (`parallel` / `race`) are
-            // *methods* — `a.parallel(b)` — handled at the top of
-            // `compile_method_call`. The checker rejects the bare call
-            // form, so no Constructor arm exists for them here.
             // User-defined types
             _ => {
                 // 1. Free function with this name (no receiver). Lets the

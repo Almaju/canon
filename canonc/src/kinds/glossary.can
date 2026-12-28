@@ -19,7 +19,7 @@ Applied & Glossary -> Coinage
       & (Length(Kinds(Applied)) = 0 | Length(Kinds(Applied)) = Length(Parameters(Declared)))
 
 Applied -> Inborn
-  Inborn = Applied when Title(Applied) = (Text without ("Byte" | "False" | "True"))
+  Inborn = Applied when Title(Applied) != ("Byte" | "False" | "True")
   Inborn = Applied(Kinds = List() & Title = "Bool") when Title(Applied) = ("False" | "True")
   Inborn = Applied(Kinds = List() & Title = "Int") when Title(Applied) = "Byte"
 
@@ -62,7 +62,7 @@ Glossary & Kind -> Beneath
     when Kind = Applied & Inborn(Applied) = Kind & IsPrimitive(Title(Applied)) = False
   Beneath = Inborn(Applied)
     when Kind = Applied & (Inborn(Applied) != Kind | IsPrimitive(Title(Applied)) = True)
-  Beneath = Kind when Kind = (Kind without Applied)
+  Beneath = Kind when Kind != Applied
 
 Glossary & Kind -> Chain
   Chain = Chained(Chain = List(Kind) & Glossary)
@@ -144,7 +144,7 @@ Passage -> Answering
     when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) = "Future"
 
 Passage -> IsLiteral
-  IsLiteral = False when First(Answers(Passage)) = Node & Node = (Node without (Quoted | Whole))
+  IsLiteral = False when First(Answers(Passage)) = Node & Node != (Quoted | Whole)
   IsLiteral = False when First(Answers(Passage)) = Nothing
   IsLiteral = True when First(Answers(Passage)) = Node & Node = (Quoted | Whole)
 

@@ -5,9 +5,8 @@ Glossary & Kind & Root & Title from kinds
 Expr & Glossary & Kind -> IsPoured
   IsPoured = (Head(Kind = Root(Glossary & Kind)) = "Stream")
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Call | Method)
-  IsPoured = False
-    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without (Call | Method))
   IsPoured = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  IsPoured = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != (Call | Method)
 
 Glossary & Node & State -> IsUnfolding
   IsUnfolding = (Length(
@@ -15,8 +14,8 @@ Glossary & Node & State -> IsUnfolding
    ) != 0)
     when Node = Asked & Word(Asked) = ("Mapped" | "Skipped" | "Taken")
   IsUnfolding = False
-    when Node = Asked & Word(Asked) = (Text without ("Mapped" | "Skipped" | "Taken" | "Unfolded"))
-  IsUnfolding = False when Node = (Node without (Asked | Word))
+    when Node = Asked & Word(Asked) != ("Mapped" | "Skipped" | "Taken" | "Unfolded")
+  IsUnfolding = False when Node != (Asked | Word)
   IsUnfolding = False when Node = Word & Reading(State & Title = Title(Word)) = Nothing
   IsUnfolding = IsPoured(Expr(Reading) & Glossary & Kind(Reading))
     when Node = Word & Reading(State & Title = Title(Word)) = Reading

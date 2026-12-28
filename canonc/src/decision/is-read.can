@@ -7,11 +7,11 @@ Expr & Title -> IsRead
     = (Word = Word(Cored(Title))
          & Length(Filtered(Steps(Expr) & Test = (Step -> Bool = IsField(Step) = False))) = 0)
     when Operand(Expr) = Word
-  IsRead = False when Operand(Expr) = (Operand without Word)
+  IsRead = False when Operand(Expr) != Word
 
 IsField = Bool
 IsRead = Bool
 
 Step -> IsField
-  IsField = False when Step = (Step without Field)
+  IsField = False when Step != Field
   IsField = True when Step = Field

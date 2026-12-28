@@ -93,7 +93,7 @@ Declared & Glossary & Items -> Proven
       )
     & Title
   )
-    when Meant = (Kind without Cases)
+    when Meant != Cases
   Proven = Sealed(Items & Told = Told(Cases & Items & Title) & Title)
     when Meant = Cases & Length(Upheld) != 0 & Length(Vow) = 0
   Title = Title(Named(Declared))

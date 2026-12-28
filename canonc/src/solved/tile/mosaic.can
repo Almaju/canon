@@ -96,7 +96,7 @@ Expr & Step & Task -> Unjoined
            | Length(
                Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task) = True))
              ) != 1)
-  Unjoined = List() when Step = (Step without Method)
+  Unjoined = List() when Step != Method
   Unjoined = List(Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
     when Step = Method
       & Stem(Named(Method)) = "Joined"
@@ -121,7 +121,7 @@ Expr & Task -> Clippings
       & At(Template & Length(Template)) = Piece
       & Piece = Words
   Clippings = List()
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Template)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Template
   Clippings = List(Abridged(Pieces = Taken(Template & Length(Template) - 1)))
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
       & Operand(Expr) = Template
@@ -170,7 +170,7 @@ Sketch -> IsBytelike
 Sketch -> IsRunning
   IsRunning = (Text(Title(Cavity)) = "String" & Numeration(Cavity) = "")
     when At(Sketch & Length(Sketch)) = Cue & Cue = Cavity
-  IsRunning = False when At(Sketch & Length(Sketch)) = Cue & Cue = (Cue without Cavity)
+  IsRunning = False when At(Sketch & Length(Sketch)) = Cue & Cue != Cavity
   IsRunning = False when At(Sketch & Length(Sketch)) = Nothing
 
 Sketch -> Torso

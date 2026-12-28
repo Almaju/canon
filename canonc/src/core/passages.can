@@ -6,7 +6,7 @@ Items -> Passages
     & List(Passage)()
     & (Item & List(Passage) -> List(Passage)
         List = List then Passage when Item = Passage
-        List = List when Item = (Item without Passage)
+        List = List when Item != Passage
       )
   )
 

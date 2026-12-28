@@ -33,7 +33,7 @@ Expr -> Prongs
   Prongs = Arguments(Call)
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) = ""
   Prongs = List(Expr) when Length(Steps(Expr)) != 0
-  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without Call)
+  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) != Call
   Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) != ""
 
 Expr -> Raised

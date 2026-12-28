@@ -8,5 +8,5 @@ Type -> Answering
   Answering = Answering(Type = Held)
     when Stem(Named(Type)) = ("Future" | "Option" | "Result") & First(Types(Type)) = Held
   Answering = Stem(Named(Type))
-    when Stem(Named(Type)) = (Text without ("Future" | "Option" | "Result")) & First(Types(Type)) = Held
+    when Stem(Named(Type)) != ("Future" | "Option" | "Result") & First(Types(Type)) = Held
   Answering = Stem(Named(Type)) when First(Types(Type)) = Nothing

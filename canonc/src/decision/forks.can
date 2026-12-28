@@ -90,7 +90,7 @@ Glossary & Kind & Laws & Node & State -> Forks
     & Title = Title(Refused(Kinds = Cases))
   )
     when Root = Cases
-  Forks = List() when Root = (Root without (Cases | Outcomes))
+  Forks = List() when Root != (Cases | Outcomes)
   Forks = Outcome(Glossary & Kinds = Outcomes & Laws & Node & State) when Root = Outcomes
   Root = Root(Glossary & Kind)
 

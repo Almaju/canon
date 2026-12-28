@@ -1,6 +1,6 @@
 Name -> Shade | Text
   Shade = Dark when Name = "dark"
   Shade = Light when Name = "light"
-  Text = "no shade is named {Name}" when Name = (Text without ("dark" | "light"))
+  Text = "no shade is named {Name}" when Name != ("dark" | "light")
 
 Shade = Dark | Light

@@ -18,7 +18,7 @@ Bay & BlockCode & ItemSpan & RebuiltHead & SymbolWord & WithWord -> RebuiltWord
     & SymbolWord
     & WithWord
   )
-    when Bay <= Length(SymbolWord) & HeadSign = (Int without (33 | 35))
+    when Bay <= Length(SymbolWord) & HeadSign != (33 | 35)
   RebuiltWord = RebuiltWord(
     Bay = Bay + ItemSpan
     & BlockCode
@@ -55,7 +55,7 @@ BlockCode & ItemSpan & SymbolWord & WithWord -> SwappedWord
 BlockCode & ItemSpan & Text & WithWord -> SwappedAtom
   SwappedAtom = EndAtom(ItemSpan & SideShift = SignCode(Bay = 1 & Text) - BlockCode & WithWord)
     when SignCode(Bay = 1 & Text) - BlockCode = (1 | 2)
-  SwappedAtom = Text when SignCode(Bay = 1 & Text) - BlockCode = (Int without (1 | 2))
+  SwappedAtom = Text when SignCode(Bay = 1 & Text) - BlockCode != (1 | 2)
 
 BlockCode & ItemSpan & WithWord & WordItem -> SwappedItem
   ItemShift = SignCode(Bay = 2 & Text = WordItem) - BlockCode
@@ -64,8 +64,7 @@ BlockCode & ItemSpan & WithWord & WordItem -> SwappedItem
   SwappedItem = EndRest(ItemSpan & SideShift = ItemShift & WithWord)
     when StartsWith(WordItem & "#") = False & ItemShift = (1 | 2)
   SwappedItem = WithWord when StartsWith(WordItem & "#") = False & ItemShift = 0
-  SwappedItem = WordItem
-    when StartsWith(WordItem & "#") = False & ItemShift = (Int without (0 | 1 | 2))
+  SwappedItem = WordItem when StartsWith(WordItem & "#") = False & ItemShift != (0 | 1 | 2)
 
 BlockCode & SymbolWord -> IsTouched
   IsTouched

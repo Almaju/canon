@@ -11,7 +11,7 @@ IsWithin = Bool
 IsWithin & Text -> Quoth
   Bareword = Bareword(Text)
   Quoth = "`{Bareword}`{Substring(Text & From = Length(Bareword) + 1 & To = Length(Text))}"
-    when IsWithin = False & "A" <= Bareword & Bareword < "["
+    when IsWithin = False & "A" <= Bareword < "["
   Quoth = Text when IsWithin = True | Bareword < "A" | Bareword >= "["
 
 IsWithin & Texts -> Recitation

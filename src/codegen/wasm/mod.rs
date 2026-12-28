@@ -304,11 +304,6 @@ struct WasmGen<'m> {
     fn_subtask_drop: u32,       // `(i32)      -> ()`   (subtask)
     fn_task_return: u32,        // `(i32)      -> ()`   (discriminant for result<_,_>)
     fn_stdout_future_read: u32, // `(i32, i32) -> i32`  (future, ptr) -> state
-    fn_subtask_cancel: u32,     // `(i32)      -> i32`  (subtask) -> new state
-    //                                                  Used by `compile_race` to
-    //                                                  abandon the loser. The
-    //                                                  i32 result is the new
-    //                                                  CallState; we drop it.
     fn_print_str: u32,
     /// `print_str` to standard error: a CLI program's own helper; an
     /// HTTP service and a web app write both through `print_str`.
@@ -396,12 +391,12 @@ impl<'m> WasmGen<'m> {
         // After the 6 stdout canonical-builtin imports (FN_STDOUT_*) at
         // indices 0..5, stderr's `write-via-stream` at 6 and the N extern
         // Wasm import slots at 7..7+N, the
-        // next block is the 6 waitable intrinsics and `run`'s task-return
+        // next block is the 5 waitable intrinsics and `run`'s task-return
         // (a library's exports' instead), then the defined functions
         // follow.
         let base_waitable = FIRST_EXTERN_IMPORT_FN + n_externs; // = 7 + N
         let task_returns = library.as_ref().map_or(1, library::Plan::task_returns);
-        let base_defined = base_waitable + 6 + task_returns;
+        let base_defined = base_waitable + 5 + task_returns;
         WasmGen {
             ast,
             strings: StringTable::new(),
@@ -423,8 +418,7 @@ impl<'m> WasmGen<'m> {
             fn_waitable_set_drop: base_waitable + 3,
             fn_subtask_drop: base_waitable + 4,
             fn_stdout_future_read: FN_STDOUT_FUTURE_READ,
-            fn_subtask_cancel: base_waitable + 5,
-            fn_task_return: base_waitable + 6,
+            fn_task_return: base_waitable + 5,
             fn_print_str: base_defined,
             fn_alloc: base_defined + 1,
             fn_start: base_defined + 2,

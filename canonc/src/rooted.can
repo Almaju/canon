@@ -6,31 +6,13 @@ Catalog & Items & Named -> Rooted
   Rooted = "List" when Stem(Named) = "List"
   Rooted = "Product"
     when Stem(Named)
-        = (Text
-              without ("Bool"
-                         | "Byte"
-                         | "Float"
-                         | "Handle"
-                         | "Int"
-                         | "List"
-                         | "Option"
-                         | "String"
-                         | "Unit"))
+        != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
       & Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Factors
       & Length(Factors) != 1
   Rooted = "Product"
     when Stem(Named)
-        = (Text
-              without ("Bool"
-                         | "Byte"
-                         | "Float"
-                         | "Handle"
-                         | "Int"
-                         | "List"
-                         | "Option"
-                         | "String"
-                         | "Unit"))
+        != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
       & Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Factors
       & Length(Factors) = 1
@@ -39,61 +21,25 @@ Catalog & Items & Named -> Rooted
   Rooted = "String" when Stem(Named) = "String"
   Rooted = "Union"
     when Stem(Named)
-        = (Text
-              without ("Bool"
-                         | "Byte"
-                         | "Float"
-                         | "Handle"
-                         | "Int"
-                         | "List"
-                         | "Option"
-                         | "String"
-                         | "Unit"))
+        != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
       & Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Variants
   Rooted = "Union" when Stem(Named) = "Option"
   Rooted = "Unit" when Stem(Named) = "Unit"
   Rooted = "Unknown"
     when Stem(Named)
-        = (Text
-              without ("Bool"
-                         | "Byte"
-                         | "Float"
-                         | "Handle"
-                         | "Int"
-                         | "List"
-                         | "Option"
-                         | "String"
-                         | "Unit"))
+        != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
       & Declared(Catalog & Items & Named) = Nothing
   Rooted = "Unknown"
     when Stem(Named)
-        = (Text
-              without ("Bool"
-                         | "Byte"
-                         | "Float"
-                         | "Handle"
-                         | "Int"
-                         | "List"
-                         | "Option"
-                         | "String"
-                         | "Unit"))
+        != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
       & Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Factors
       & Length(Factors) = 1
       & First(Factors) = Nothing
   Rooted = Rooted(Catalog & Items & Named(Type))
     when Stem(Named)
-        = (Text
-              without ("Bool"
-                         | "Byte"
-                         | "Float"
-                         | "Handle"
-                         | "Int"
-                         | "List"
-                         | "Option"
-                         | "String"
-                         | "Unit"))
+        != ("Bool" | "Byte" | "Float" | "Handle" | "Int" | "List" | "Option" | "String" | "Unit")
       & Declared(Catalog & Items & Named) = Typedef
       & Shape(Typedef) = Factors
       & Length(Factors) = 1

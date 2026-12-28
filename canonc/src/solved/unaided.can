@@ -77,15 +77,15 @@ Rulebook & Task -> Engine
   Engine = "imaged"
     when Fodder(Task) = ("list" | "lists") & Text(Base(Rulebook & Type(Arrow(Task)))) = "List"
   Engine = "located"
-    when Fodder(Task) = (Text without ("list" | "ranked" | "text"))
+    when Fodder(Task) != ("list" | "ranked" | "text")
       & Text(Base(Rulebook & Type(Arrow(Task)))) = "Bool"
       & Length(Intake(Task)) = 2
   Engine = "none"
-    when Fodder(Task) = "lists"
-      & Text(Base(Rulebook & Type(Arrow(Task)))) != "List"
+    when Fodder(Task) != ("list" | "lists" | "ranked" | "text")
       & (Text(Base(Rulebook & Type(Arrow(Task)))) != "Bool" | Length(Intake(Task)) != 2)
   Engine = "none"
-    when Fodder(Task) = (Text without ("list" | "lists" | "ranked" | "text"))
+    when Fodder(Task) = "lists"
+      & Text(Base(Rulebook & Type(Arrow(Task)))) != "List"
       & (Text(Base(Rulebook & Type(Arrow(Task)))) != "Bool" | Length(Intake(Task)) != 2)
   Engine = "refracted"
     when Fodder(Task) = "list" & Text(Base(Rulebook & Type(Arrow(Task)))) != "List"

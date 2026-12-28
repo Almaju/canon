@@ -55,7 +55,7 @@ Expr & IsGreatest & Nadir & Title -> Rearranged | Nothing
 
 Expr & Leastwise -> IsNatural
   IsNatural = (Number >= Leastwise) when Operand(Expr) = Number & Length(Steps(Expr)) = 0
-  IsNatural = False when Operand(Expr) = (Operand without Number)
+  IsNatural = False when Operand(Expr) != Number
   IsNatural = False when Operand(Expr) = Number & Length(Steps(Expr)) != 0
 
 Expr & Title -> Coefficients

@@ -33,8 +33,7 @@ Run -> 0 ! Clock & MonotonicClock & Output & Random
 the WASI CSPRNG. `Unix(Clock)` is the wall clock in seconds, and `Now` the
 RFC 3339 text of it, formatted by a calendar written in Canon.
 `Slept(Duration = 1000000)` waits that many nanoseconds, with
-`! MonotonicClock` in the header; two of them run at once in
-[`Parallel` or `Race`](../spec/effects-and-async.md#two-at-once).
+`! MonotonicClock` in the header.
 
 ## Dates: `Date`, `Weekday`, `Hour`, `Minute`, `Second`
 

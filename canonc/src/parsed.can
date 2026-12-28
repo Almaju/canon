@@ -37,7 +37,7 @@ Cursor & Kind & Source -> OperandAt
   OperandAt = OperandAt(Cursor(SpelledAt) & Operand(Decimal = Spelled(SpelledAt))) when Kind = "x"
   OperandAt = OperandAt(Cursor(SpelledAt) & Operand(Quoted = Spelled(SpelledAt))) when Kind = "q"
   OperandAt = OperandAt(Cursor(SpelledAt) & Operand(Word = Spelled(SpelledAt)))
-    when Kind = (Text without ("b" | "c" | "h" | "i" | "j" | "l" | "q" | "x"))
+    when Kind != ("b" | "c" | "h" | "i" | "j" | "l" | "q" | "x")
   PiecesAt = PiecesAt(Cursor & Pieces = List() & Source)
   SpelledAt = SpelledAt(Cursor & Source)
 
@@ -120,7 +120,7 @@ Cursor & Source -> ItemAt
   )
     when Kind(Cursor & Source) = "s"
   ItemAt = ItemAt(Cursor(ArrowAt) & Item = Arrow(ArrowAt))
-    when Kind(Cursor & Source) = (Text without ("d" | "s" | "t"))
+    when Kind(Cursor & Source) != ("d" | "s" | "t")
   ItemAt = ItemAt(Cursor(ArrowAt) & Item = Signature(Arrow(ArrowAt) & Named(HeadAt) & Operation = True))
     when Kind(Cursor & Source) = "d"
   ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Factors(Types(TypesAt)) & Type = Headed(HeadAt)))
@@ -147,7 +147,7 @@ Cursor & Source -> PatternAt
   PatternAt = PatternAt(Cursor(SpelledAt) & Pattern(Quoted = Spelled(SpelledAt)))
     when Kind(Cursor & Source) = "q"
   PatternAt = PatternAt(Cursor(TypeAt) & Pattern(Variant = Type(TypeAt)))
-    when Kind(Cursor & Source) = (Text without ("i" | "q"))
+    when Kind(Cursor & Source) != ("i" | "q")
   SpelledAt = SpelledAt(Cursor = Cursor + 1 & Source)
   TypeAt = TypeAt(Cursor = Cursor + 1 & Source)
 
@@ -177,7 +177,7 @@ Cursor & Source -> StepAt
   CallAt = CallAt(Cursor = Cursor + 1 & Source)
   SpelledAt = SpelledAt(Cursor = Cursor + 1 & Source)
   StepAt = StepAt(Cursor = Cursor + 1 & Step = Try)
-    when Kind(Cursor & Source) = (Text without ("." | ">" | "m" | "|"))
+    when Kind(Cursor & Source) != ("." | ">" | "m" | "|")
   StepAt = StepAt(Cursor(ArmsAt) & Step(Match = Arms(ArmsAt))) when Kind(Cursor & Source) = "|"
   StepAt = StepAt(Cursor(BodyAt) & Step = Method(Arguments = Body(BodyAt) & Named = Spelled(SpelledAt)))
     when Kind(Cursor & Source) = "m"

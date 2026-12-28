@@ -59,7 +59,7 @@ Behest & TypeFacts -> Vetted | Rebuff
   Rebuff = "two measures of one type"
     when Genre(Maxim(Behest)) = "measure" & IsUncached = False & MeasureName(TypeFacts) != ""
   Vetted = TypeFacts
-    when Genre(Maxim(Behest)) = (Text without ("count" | "list" | "measure"))
+    when Genre(Maxim(Behest)) != ("count" | "list" | "measure")
       | (Genre(Maxim(Behest)) = "count" & ImageWord = "Int")
       | (Genre(Maxim(Behest)) = "list"
            & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest))))))

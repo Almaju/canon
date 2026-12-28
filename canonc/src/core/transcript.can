@@ -31,7 +31,7 @@ Manuscripts -> Transcript | Unread
     & Complaints = List(Text)()
     & (Complaints & Trace -> Complaints
         Complaints = Complaints then "{Rephrased(Text = Message(Fault))}\n" when Trace = Fault
-        Complaints = Complaints when Trace = (Trace without Fault)
+        Complaints = Complaints when Trace != Fault
       )
   )
   Rendition = Rendition(

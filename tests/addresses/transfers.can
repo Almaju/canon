@@ -19,5 +19,5 @@ Post("/transfers") & Transfer -> 200 | 400 | 404 | 409 | 500 ! Accounts
   409 when Amount > old Balance(Origin)
   Worth(new Accounts) = Worth(old Accounts)
 
-Transfer = (Amount & Id(Destination) & Id(Origin)) where Id(Destination) = (Id without Id(Origin))
+Transfer = (Amount & Id(Destination) & Id(Origin)) where Id(Destination) != Id(Origin)
 Worth = Dollars

@@ -3,8 +3,8 @@ Alpha = Int
 Alpha -> Shade
   Shade = "cold" when Alpha = -3
   Shade = "colder" when Alpha = -4
-  Shade = "x" when Alpha = (Alpha without (-3 | -4)) & Alpha <= -10
-  Shade = "y" when Alpha = (Alpha without (-3 | -4)) & Alpha > -10
+  Shade = "x" when Alpha != (-3 | -4) & Alpha <= -10
+  Shade = "y" when Alpha != (-3 | -4) & Alpha > -10
 
 Run -> 0 ! Output
   ! new Output

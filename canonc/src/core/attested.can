@@ -29,7 +29,7 @@ Example & Glossary -> Attested
     & State
   )
   IsPleading = IsEnquiring(Glossary & Object = Right(Example) & State & Subject = Left(Example))
-    when Head(Node = Right(Example)) = (Text without ("False" | "Nothing" | "True"))
+    when Head(Node = Right(Example)) != ("False" | "Nothing" | "True")
   IsPleading = IsInward(Glossary & Node = Left(Example) & State)
     when Head(Node = Right(Example)) = ("False" | "Nothing" | "True")
   Setting = Setting(
@@ -72,7 +72,7 @@ Expr -> Grievance | Nothing
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call & Named(Type(Call)) = "Err"
   Nothing
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call & Named(Type(Call)) != "Err"
-  Nothing when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+  Nothing when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Grievance = Expr
 IsPleading = Bool

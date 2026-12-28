@@ -50,7 +50,7 @@ Cue & Harvest & Rulebook & Sobriquet & Task -> Harvested
          then Cue(Preset = List(Morsel(Invocation = Lectern(Rulebook & Title(Cavity))))))
   )
     when Cue = Cavity & IsHoused(Expr = Avowed(Harvest) & Original = Orifice(Cavity)) = False
-  Harvested = Harvest(Harvest & Sketch = (Sketch(Harvest) then Cue)) when Cue = (Cue without Cavity)
+  Harvested = Harvest(Harvest & Sketch = (Sketch(Harvest) then Cue)) when Cue != Cavity
 
 Deposition & Rulebook & Sobriquet & Task -> Harvest
   Harvest = Folded(

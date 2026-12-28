@@ -86,7 +86,7 @@ Lament = Message
 Node & Setting & State & Wanted -> Embryo
   Embryo = Destined(Node & Setting & State & Wanted) when Node = Asked & Word(Asked) = "List"
   Embryo = Destined(Node & Setting & State & Wanted) when Node = Sequence
-  Embryo = Principal(Node & Setting & State) when Node = (Node without (Asked | Sequence))
+  Embryo = Principal(Node & Setting & State) when Node != (Asked | Sequence)
   Embryo = Principal(Node & Setting & State) when Node = Asked & Word(Asked) != "List"
 
 Sundry = Valued

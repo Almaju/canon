@@ -92,9 +92,8 @@ Glossary & Scope & Title -> Spoken
   Spoken = Kind(Replied) when Title != "Nothing" & Said = Replied
   Spoken = Nil when Title = "Nothing"
   Spoken = Simple(Title = "Bool") when Title = ("False" | "True") & Said = Constant
-  Spoken = Simple(Title)
-    when Title = (Text without ("False" | "Nothing" | "True")) & Said = Constant
   Spoken = Simple(Title) when Title != "Nothing" & Said = Loose
+  Spoken = Simple(Title) when Title != ("False" | "Nothing" | "True") & Said = Constant
 
 Heard = Notes
 Holding = List(Kind)
@@ -106,7 +105,7 @@ IsStray = Bool
 Label = Text
 
 Numbered -> Label
-  Label = "" when Given(Numbered) = (Node without Word)
+  Label = "" when Given(Numbered) != Word
   Label = "{Word} {Which(Numbered)}" when Given(Numbered) = Word
 
 Passage -> Entrance

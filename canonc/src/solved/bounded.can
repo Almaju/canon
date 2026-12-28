@@ -62,7 +62,7 @@ Interval = Exclusions & High & Low
 Interval & Limit & Precept & Task -> Tightened | Rebuff
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when (IsHeld(Limit) = False & Sense(Limit) != "Eq")
-      | (IsHeld(Limit) = True & Sense(Limit) = (Text without ("Ge" | "Gt" | "Le" | "Lt")))
+      | (IsHeld(Limit) = True & Sense(Limit) != ("Ge" | "Gt" | "Le" | "Lt"))
   Rebuff = "{Label(Task)}: no Int satisfies {Sigil(Precept)}"
     when IsHeld(Limit) = True
       & ((Sense(Limit) = "Gt" & Stake(Limit) = 9223372036854775807)

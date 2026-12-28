@@ -20,7 +20,7 @@ Asking & Codex & Purpose -> Encompassed
 
 Census & Expr -> IsData
   IsData = (Grain(Census & Fuel = 32 & Title = Spoken(Expr)) = "raw")
-    when Length(Steps(Expr)) != 0 | Operand(Expr) = (Operand without Datum)
+    when Length(Steps(Expr)) != 0 | Operand(Expr) != Datum
   IsData = True when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
 
 Census & Expr -> Perused
@@ -36,9 +36,7 @@ Census & Items -> Furnishing
         Furnishing = Furnishing
           when Item = Arrow
             & Taker(Arrow) = Taker
-            & (Named(Taker) = "Json"
-                 | Grain(Census & Fuel = 32 & Title = Named(Taker))
-                     = (Nothing | (Text without "raw")))
+            & (Named(Taker) = "Json" | Grain(Census & Fuel = 32 & Title = Named(Taker)) != "raw")
         Furnishing = Furnishing then Answering(Type(Arrow))
           when Item = Arrow
             & Taker(Arrow) = Taker
@@ -144,7 +142,7 @@ Expr -> IsPiping
   IsPiping = (Length(Arguments(Call)) = 0)
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
   IsPiping = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  IsPiping = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+  IsPiping = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Expr -> Penned
   Penned = Folded(
@@ -158,7 +156,7 @@ Expr -> Penned
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
   Penned = List()
     when Length(Steps(Expr)) != 0 & (IsPiping(Expr) = False | Making(Expr) != "Encoded")
-  Penned = List() when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without Datum)
+  Penned = List() when Length(Steps(Expr)) = 0 & Operand(Expr) != Datum
   Penned = List(Spoken(Expr = Preceding(Expr)))
     when Length(Steps(Expr)) != 0 & IsPiping(Expr) = True & Making(Expr) = "Encoded"
 

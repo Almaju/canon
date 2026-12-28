@@ -67,7 +67,7 @@ Codex & Expr & Grain & Type -> Reading | Nothing
   Reading = Yielded(Expr & Title = Stem(Named(Type)))
     when Grain = "raw" & IsTextual(Codex & Type) = False
   Reading = Yielded(Expr = Primary(Expr & Grain) & Title = Stem(Named(Type)))
-    when Grain = (Text without ("optional" | "raw" | "shape"))
+    when Grain != ("optional" | "raw" | "shape")
 
 Codex & Expr & Title & Types -> Branching | Nothing
   Branching = Expr when First(Types) = Nothing

@@ -143,29 +143,26 @@ Lexicon & Title -> FieldTypes
       & Shape(Typedef) = Factors
   FieldTypes = List()
     when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
-      & (Item = (Item without Typedef) | (Item = Typedef & Shape(Typedef) = Variants))
+      & (Item != Typedef | (Item = Typedef & Shape(Typedef) = Variants))
   FieldTypes = List() when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Nothing
 
 Lexicon & Title -> FullType
-  FullType = Simply(Title)
-    when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = (Item without Typedef)
+  FullType = Simply(Title) when Value(Key = Text(Title) & Map = Lexicon) = Item & Item != Typedef
   FullType = Simply(Title) when Value(Key = Text(Title) & Map = Lexicon) = Nothing
   FullType = Type(Typedef) when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = Typedef
 
 Lexicon & Title -> ShapeName
   ShapeName = ""
-    when Title = ("List" | "Option") | Value(Key = Text(Title) & Map = Lexicon) = Nothing
+    when Title != ("List" | "Option") & Value(Key = Text(Title) & Map = Lexicon) = Item & Item != Typedef
   ShapeName = ""
-    when Title = (Text without ("List" | "Option"))
-      & Value(Key = Text(Title) & Map = Lexicon) = Item
-      & Item = (Item without Typedef)
+    when Title = ("List" | "Option") | Value(Key = Text(Title) & Map = Lexicon) = Nothing
   ShapeName = ShapeName(Lexicon & Title = Stem(Named(Type = Alias)))
-    when Title = (Text without ("List" | "Option"))
+    when Title != ("List" | "Option")
       & Value(Key = Text(Title) & Map = Lexicon) = Item
       & Item = Typedef
       & Alias(Item) = Alias
   ShapeName = Text(Title)
-    when Title = (Text without ("List" | "Option"))
+    when Title != ("List" | "Option")
       & Value(Key = Text(Title) & Map = Lexicon) = Item
       & Item = Typedef
       & Alias(Item) = Nothing
@@ -179,7 +176,7 @@ Lexicon & Type -> RootToken
 
 Lexicon & Type -> RootType
   RootType = RootType(Lexicon & Type = Alias)
-    when Stem(Named(Type)) = (Text without ("List" | "Option")) & Alias(Lexicon & Type) = Alias
+    when Stem(Named(Type)) != ("List" | "Option") & Alias(Lexicon & Type) = Alias
   RootType = Type when Stem(Named(Type)) = ("List" | "Option") | Alias(Lexicon & Type) = Nothing
 
 MeasureBase = Int

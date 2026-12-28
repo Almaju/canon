@@ -445,8 +445,8 @@ impl Elaborator<'_> {
             return Ok((Told::Yes, None));
         };
         let conds = match &when.kind {
-            Kind::And(conds) => &conds[..],
-            _ => std::slice::from_ref(when),
+            Kind::And(conds) => conds.iter().flat_map(links).collect(),
+            _ => links(when),
         };
         let unnamed = conds.iter().map(|cond| self.unnamed(cond, laws, st));
         match { unnamed }
@@ -1027,17 +1027,14 @@ impl Elaborator<'_> {
                         ask => flip(ask.unwrap_or(Told::No)),
                     });
                 }
-                Kind::Without(whole, except) => {
-                    // `Text without "a"` is of the type asked about, or not.
-                    let is = match self.case(a, &of, whole, st) {
-                        Some(is) => is,
-                        None => told(!self.is_gone(a, &of, st)),
-                    };
-                    let is = match is {
-                        Told::Yes => not(self.compared(a, Sign::Equal, except, st)?),
-                        is => is,
-                    };
-                    return Ok(flip(is));
+                Kind::Without(_, except) => {
+                    let sides = vec![a.clone(), (**except).clone()];
+                    let other = Node::new(Kind::Compare(sides, vec![Sign::NotEqual]), b.span);
+                    let (value, other) = (printer::line(b), printer::line(&other));
+                    return wrong(
+                        format!("`{value}` is not a value here: write `{other}`"),
+                        b.span,
+                    );
                 }
                 _ if is_type(b, st) => {
                     if let Some(it) = self.case(a, &of, b, st) {
@@ -1820,7 +1817,7 @@ impl Elaborator<'_> {
     /// Whether `a = b` is a question on a case, or needs one first.
     fn is_asked(&self, a: &Node, b: &Node, st: &State) -> bool {
         match &b.kind {
-            Kind::Or(_) | Kind::Without(..) => true,
+            Kind::Or(_) => true,
             _ if is_type(b, st) => {
                 let of = self.env.infer(a, &st.scope());
                 self.case(a, &of, b, st).is_some()
@@ -1858,11 +1855,8 @@ impl Elaborator<'_> {
                     .fold(first, |a, b| pipe(a, op, vec![b], span)))
             }
             Kind::Called(..) => self.fact(&asserted(node.clone()), st),
-            Kind::Compare(sides, signs) if signs.len() > 1 => {
-                let pairs = sides.windows(2).zip(signs);
-                let all = pairs
-                    .map(|(pair, sign)| Node::new(Kind::Compare(pair.to_vec(), vec![*sign]), span));
-                self.fact(&Node::new(Kind::And(all.collect()), span), st)
+            Kind::Compare(_, signs) if signs.len() > 1 => {
+                self.fact(&Node::new(Kind::And(links(node)), span), st)
             }
             Kind::Compare(sides, signs) => {
                 let of = self.env.infer(&sides[0], &st.scope());
@@ -2057,6 +2051,17 @@ fn raw(pieces: &[Piece]) -> String {
     text.collect()
 }
 
+/// `A < B < C` as `A < B` and `B < C`.
+fn links(node: &Node) -> Vec<Node> {
+    let Kind::Compare(sides, signs) = &node.kind else {
+        return vec![node.clone()];
+    };
+    let pairs = sides.windows(2).zip(signs);
+    pairs
+        .map(|(pair, sign)| Node::new(Kind::Compare(pair.to_vec(), vec![*sign]), node.span))
+        .collect()
+}
+
 /// The literals that `laws` ask `node` to be.
 fn asked<T: PartialEq>(laws: &[Cased], node: &Node, read: impl Fn(&Node) -> Option<T>) -> Vec<T> {
     fn look(cond: &Node, node: &Node, say: &mut dyn FnMut(&Node)) {
@@ -2070,10 +2075,6 @@ fn asked<T: PartialEq>(laws: &[Cased], node: &Node, read: impl Fn(&Node) -> Opti
                         continue;
                     }
                     for side in pair {
-                        let side = match &side.kind {
-                            Kind::Without(_, except) => except,
-                            _ => side,
-                        };
                         match &side.kind {
                             Kind::Or(of) => of.iter().for_each(&mut *say),
                             _ => say(side),

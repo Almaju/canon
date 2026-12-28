@@ -43,7 +43,7 @@ Labels = List(Title)
 
 Node & Pivotal -> Paired
   Paired = Labels(Sides(Comparison)) when Node = Comparison & Subject(Comparison) = Node(Pivotal)
-  Paired = List() when Node = (Node without Comparison)
+  Paired = List() when Node != Comparison
   Paired = List() when Node = Comparison & Subject(Comparison) != Node(Pivotal)
 
 Own = Kind
@@ -54,7 +54,7 @@ Renamings = List(Title)
 
 Sides -> Labels
   Labels = List() when First(Sides) = Nothing
-  Labels = List() when First(Sides) = Side & Node(Side) = (Node without Word)
+  Labels = List() when First(Sides) = Side & Node(Side) != Word
   Labels = List(Title(Word)) when First(Sides) = Side & Node(Side) = Word
 
 Titles = List(Title)

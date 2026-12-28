@@ -135,9 +135,8 @@ IsTag & Members & Root -> Sorting
   Sorting = List("a `{Root}`") when Length(Members) = 0 & Root = ("List" | "Stream")
   Sorting = List("a choice") when Length(Members) != 0
   Sorting = List("a payload-less variant")
-    when Length(Members) = 0 & Root = (Text without ("List" | "Stream")) & IsTag = True
-  Sorting = List(Text)()
-    when Length(Members) = 0 & Root = (Text without ("List" | "Stream")) & IsTag = False
+    when Length(Members) = 0 & Root != ("List" | "Stream") & IsTag = True
+  Sorting = List(Text)() when Length(Members) = 0 & Root != ("List" | "Stream") & IsTag = False
 
 IsUneven = Bool
 Leading = Text
@@ -150,7 +149,7 @@ Origin & Root & Title -> Mistyped
   Mistyped = List("a `{Title}` is a `{Root}`, not a `{Origin}`")
     when IsScalar(Title = Root) = True
       & Origin != Root
-      & "{Origin} {Root}" = (Text without ("Float Int" | "Int Float"))
+      & "{Origin} {Root}" != ("Float Int" | "Int Float")
   Mistyped = List(Text)()
     when IsScalar(Title = Root) = False | Origin = Root | "{Origin} {Root}" = ("Float Int" | "Int Float")
 
@@ -207,7 +206,7 @@ Registry & Title -> Barren
   Barren = List(Text)() when IsMissing = False
   IsMissing
     = (IsChosen(Choices(Registry) & Title) = False
-         & Title = (Text without ("False" | "List" | "True" | "Unit"))
+         & Title != ("False" | "List" | "True" | "Unit")
          & IsVoid(Registry & Title) = False
          & IsBlank(Registry & Title) = False)
 
@@ -239,7 +238,7 @@ Title -> Sealed
   Sealed = List("`Unit` takes nothing") when Title = "Unit"
   Sealed = List("`{Title}` is built by its variants: `Some(…)` / `None()`, `Ok(…)` / `Err(…)`")
     when Title = ("Option" | "Result")
-  Sealed = List(Text)() when Title = (Text without ("Option" | "Result" | "Unit"))
+  Sealed = List(Text)() when Title != ("Option" | "Result" | "Unit")
 
 Unbuilt = Claims
 Uncast = Claims

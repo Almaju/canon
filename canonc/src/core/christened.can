@@ -31,7 +31,7 @@ Expr & Kind & Node & Setting & Wanted -> Knighted
          & Head(Kind = Wanted) != "Text")
   IsGeneric = (Length(Kinds(Applied)) != 0 & IsPrimitive(Title = Title(Applied)) = False)
     when Wanted = Applied
-  IsGeneric = False when Wanted = (Kind without Applied)
+  IsGeneric = False when Wanted != Applied
   IsMatched = (Head(Kind) = Head(Kind = Wanted))
   Knighted = Becoming(Expr & Kind & Node & Setting & Wanted)
     when IsAnswerable = False
@@ -74,7 +74,7 @@ IsMatched = Bool
 
 Kind & Setting & Wanted -> IsAnswerable
   IsAlias = (Length(Kinds(Applied)) = 0) when Kind = Applied
-  IsAlias = False when Kind = (Kind without Applied)
+  IsAlias = False when Kind != Applied
   IsAnswerable
     = (IsLaw(Setting) = False
          & IsAlias = True

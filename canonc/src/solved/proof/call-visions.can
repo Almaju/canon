@@ -130,8 +130,7 @@ Cosmos & Figments & LiftLine & ProofTask & SearchOp -> LawfulVisions
     & Seam = MissSeam(WordRule(SearchOp))
     & SearchOp
   )
-    when Genre(Maxim(SearchOp))
-      = (Text without ("count" | "first" | "list" | "make" | "measure" | "query" | "rest"))
+    when Genre(Maxim(SearchOp)) != ("count" | "first" | "list" | "make" | "measure" | "query" | "rest")
 
 Cutting & Figments & LiftLine & ProofTask & SearchOp -> CuttingVisions
   CuttingVisions = List(BrokenVision(Cosmos(Cutting))) when IsBroken(Cosmos(Cutting)) = True
@@ -203,8 +202,7 @@ PieceWord -> ListFigment
 
 PieceWords & Seam -> SeamFigment
   SeamFigment = Figment(Genre = "false") when Genre(Seam) = "fixed" & FixedText(Seam) = "$"
-  SeamFigment = Figment(Genre = "maybe")
-    when Genre(Seam) = "fixed" & FixedText(Seam) = (Text without ("$" | "%"))
+  SeamFigment = Figment(Genre = "maybe") when Genre(Seam) = "fixed" & FixedText(Seam) != ("$" | "%")
   SeamFigment = Figment(Genre = "true") when Genre(Seam) = "fixed" & FixedText(Seam) = "%"
   SeamFigment = MaybeFigment(
     Bay = SeamAtom(

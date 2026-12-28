@@ -1,0 +1,2 @@
+error[tests/checker/fail/library_type_defined_through_itself.can:1:1]: `Inner` is defined through itself
+error[tests/checker/fail/library_type_defined_through_itself.can:2:1]: `List` is defined through itself

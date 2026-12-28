@@ -295,21 +295,7 @@ impl Elaborator<'_> {
                     let key = of(&key, vec![row.clone()]);
                     of(&format!("Put0{table}"), vec![key, row, (**whole).clone()])
                 }
-                None => {
-                    let is = self.env.infer(whole, scope);
-                    let mut chain = self.env.chain(&is).into_iter();
-                    let named = chain.rfind(|t| t.head().is_some());
-                    match &named.filter(|t| !self.env.parts(t).is_empty()) {
-                        Some(is @ Ty::Named(name, _)) => {
-                            let given = match &part.kind {
-                                Kind::And(all) => &all[..],
-                                _ => std::slice::from_ref(&**part),
-                            };
-                            of(name, self.changed(whole, is, given, scope))
-                        }
-                        _ => inside,
-                    }
-                }
+                None => inside,
             },
             Kind::Without(whole, part) => match table_of(whole) {
                 Some((table, (key, _))) => {
