@@ -92,19 +92,20 @@ Enlisted = Valued
 Entranced = Text
 
 Fills & Node & Nodes & Offered & Setting & Sought & Title -> Misgivings
-  Misgivings = List() when Length(Fills) = 1 & First(Fills) = Nothing
-  Misgivings = Misnamed(
-    Glossary(Setting)
-    & Kind = Foremost(Kinds = Offered)
-    & Manner(Fill)
-    & Node
-    & Setting
-    & Title
-    & Wanted = Foremost(Kinds = Sought)
-  )
+  Misgivings
+    = Misnamed(
+          Glossary(Setting)
+          & Kind = Foremost(Kinds = Offered)
+          & Manner(Fill)
+          & Node
+          & Setting
+          & Title
+          & Wanted = Foremost(Kinds = Sought)
+        )
+        then Quandaries(Fills & Node & Offered & Setting & Sought & Title)
     when Length(Fills) = 1 & First(Fills) = Fill
-  Misgivings = Quandaries(Fills & Glossary(Setting) & Node & Offered & Sought & Title)
-    when Length(Fills) != 1
+  Misgivings = List() when Length(Fills) = 1 & First(Fills) = Nothing
+  Misgivings = Quandaries(Fills & Node & Offered & Setting & Sought & Title) when Length(Fills) != 1
 
 Glossary & Kind & Manner & Node & Setting & Title & Wanted -> Misnamed
   IsMisnamed

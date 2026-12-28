@@ -6,6 +6,7 @@ use super::cases::{Cased, State};
 use super::core::{self, *};
 use super::printer;
 use super::spans::bare_body;
+use super::tables;
 use super::tree::*;
 use super::types::*;
 use super::NAMELESS;
@@ -30,6 +31,8 @@ pub struct Elaborator<'a> {
     header: RefCell<Vec<Ty>>,
     /// The name of that.
     gives: RefCell<String>,
+    /// Whether that passage says which values are one.
+    tells: Cell<bool>,
     /// The passages from what a value refuses to all that a header does.
     carried: RefCell<BTreeMap<(String, String), FunctionDef>>,
     /// The calls of the passage read now that touch the world.
@@ -143,6 +146,7 @@ impl<'a> Elaborator<'a> {
             in_property: Cell::new(false),
             header: RefCell::default(),
             gives: RefCell::default(),
+            tells: Cell::default(),
             carried: RefCell::default(),
             touching: RefCell::default(),
             refused: RefCell::default(),
@@ -420,6 +424,9 @@ impl<'a> Elaborator<'a> {
         *self.header.borrow_mut() = self.goal(p);
         let name = p.gives().unwrap_or("Run").to_string();
         *self.gives.borrow_mut() = name.clone();
+        let made = self.env.chain(&named(&name));
+        let tells = matches!(inputs(p), [one] if made[1..].contains(&ty(one)));
+        self.tells.set(tells);
         let ordered = is_ordered(p);
         let way = match ordered || self.operations.contains(&name) {
             true => Way::Operation,
@@ -468,7 +475,7 @@ impl<'a> Elaborator<'a> {
         };
         // What a type is asked is asked by the solver.
         let known = self.env.known(&name);
-        let is_asked = known.ty.as_ref().is_some_and(|t| t.cond.is_some());
+        let is_asked = tells && known.ty.as_ref().is_some_and(|t| t.cond.is_some());
         let solved = solved && (told || is_asked) && !inputs(p).iter().any(is_one);
         let as_laws = p.world.is_empty()
             && (self.has_properties(p)
@@ -845,10 +852,6 @@ impl<'a> Elaborator<'a> {
                             _ => value,
                         }
                     }
-                    // One of the cases, and a name of the choice: what it names.
-                    (Some((_, Fit::Whole)), Some(name)) if self.names_choice(from, want) => {
-                        self.part(value, from, name, span)
-                    }
                     (Some((_, Fit::Whole)), Some(_)) if self.is_case(from, want) => {
                         self.chosen(value, from, want, span)
                     }
@@ -912,6 +915,7 @@ impl<'a> Elaborator<'a> {
         taken.is_some_and(|t| t.fills[0].1 != Fit::Called)
     }
 
+    /// Whether a `from` is both a case of `want` and a name for one.
     fn names_choice(&self, from: &Ty, want: &Ty) -> bool {
         let Ty::Choice(cases) = self.env.root(want) else {
             return false;
@@ -1076,7 +1080,9 @@ impl<'a> Elaborator<'a> {
         };
         // `Cross then Naught` is a list of what both are cases of.
         let fits = |a, b| env.fit(a, b, &mut Default::default()).is_some();
-        let fits = fits(&is, &asked) || fits(&asked, &is);
+        // An item missing or refused climbs out of no list.
+        let climbs = env.may(&is).is_some() && env.may(&asked).is_none();
+        let fits = !climbs && (fits(&is, &asked) || fits(&asked, &is));
         if fits || self.in_law.get() {
             return Ok(());
         }
@@ -1142,7 +1148,7 @@ impl<'a> Elaborator<'a> {
 
     /// Say so where `value` is called a `name` whose condition it does not
     /// satisfy, or that a passage would ask.
-    fn ask(&self, value: &Expr, from: Option<&Ty>, name: &str, span: Span) {
+    pub fn ask(&self, value: &Expr, from: Option<&Ty>, name: &str, span: Span) {
         if self.in_law.get() || self.unasked.borrow().is_some() {
             return;
         }
@@ -1169,7 +1175,11 @@ impl<'a> Elaborator<'a> {
                     None => format!("whether this is a `{of}` is asked: write `{of}(…)`"),
                 },
                 // Its own passage has asked, or there is none to ask.
-                None if self.gives.borrow()[..] == *of || !self.asks(of, 1, |_| true) => continue,
+                None if self.gives.borrow()[..] == *of && (cond.is_none() || self.tells.get())
+                    || !self.asks(of, 1, |_| true) =>
+                {
+                    continue
+                }
                 None => format!("whether this is a `{of}` is asked: write `{of}(…)`"),
             };
             *self.unasked.borrow_mut() = Some(CanonError::CheckError { message, span });
@@ -1530,6 +1540,17 @@ impl<'a> Elaborator<'a> {
             .iter()
             .map(|i| self.env.infer(i, &st.scope()))
             .collect();
+        let is_table = |ty: &Ty| {
+            ty.head()
+                .is_some_and(|t| tables::table(self.env, t).is_some())
+        };
+        if want.is_some_and(|want| want.head() != Some("List")) && is_table(&tys[0]) {
+            let message = format!(
+                "`{}` is a table: a row goes in it by `with`",
+                spelled(&tys[0])
+            );
+            return wrong(message, span);
+        }
         let mixed = self.env.mixed(&tys);
         let item = want.and_then(|list| self.env.item(list)).or(mixed);
         // `Line then Line` where a list of lines is asked for.
@@ -1821,8 +1842,7 @@ impl<'a> Elaborator<'a> {
                     // The letters of the header are whatever is given.
                     Fit::Whole
                         if env.may(&wanted).is_none()
-                            && !self.is_case(&from, &wanted)
-                            && !self.names_choice(&from, &wanted) =>
+                            && !self.is_case(&from, &wanted) =>
                     {
                         value
                     }
@@ -2079,7 +2099,8 @@ impl<'a> Elaborator<'a> {
         }
     }
 
-    /// The order of the values never says which is which.
+    /// The order of the values never says which is which, nor whether a
+    /// `Neg = Expr`, itself a case of `Expr`, is that case or what it holds.
     fn said(
         &self,
         name: &str,
@@ -2088,6 +2109,14 @@ impl<'a> Elaborator<'a> {
         fills: &[(usize, Fit)],
         span: Span,
     ) -> Result<()> {
+        let mut given = fills.iter().map(|(i, _)| &args[*i]).zip(inputs);
+        if let Some((is, want)) = given.find(|(is, want)| self.names_choice(is, want)) {
+            let (is, want) = (spelled(is), spelled(want));
+            return wrong(
+                format!("a `{is}` is a case of `{want}` and holds one: write `{want} = …` for the case, `{want}({is})` for what it holds"),
+                span,
+            );
+        }
         let Some((one, other)) = self.env.unsaid(inputs, args, fills) else {
             return Ok(());
         };

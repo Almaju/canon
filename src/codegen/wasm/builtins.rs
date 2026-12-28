@@ -3,6 +3,15 @@ use super::compile::*;
 use super::mem_arg;
 use super::*;
 
+/// `[i64] -> [i32]`, `less` than it: a bound past what an `i32` holds stays
+/// past the end it was beyond, where wrapping would bring it back inside.
+fn saturate(less: u8, f: &mut Function) {
+    f.instruction(&Instruction::F64ConvertI64S);
+    f.instruction(&Instruction::F64Const(f64::from(less).into()));
+    f.instruction(&Instruction::F64Sub);
+    f.instruction(&Instruction::I32TruncSatF64S);
+}
+
 impl<'m> WasmGen<'m> {
     pub(super) fn compile_builtin_method(
         &mut self,
@@ -282,17 +291,15 @@ impl<'m> WasmGen<'m> {
                     self.drop_value(ty0, f);
                     f.instruction(&Instruction::I64Const(1));
                 }
-                f.instruction(&Instruction::I64Const(1));
-                f.instruction(&Instruction::I64Sub);
                 let ty1 = self.compile_expr(end_e, scope, f);
                 if !matches!(ty1, Ty::I64) {
                     self.drop_value(ty1, f);
                     f.instruction(&Instruction::I64Const(0));
                 }
                 // Stack: [ptr, len, start_i64, end_i64].
-                f.instruction(&Instruction::I32WrapI64);
+                saturate(0, f);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // end_i32
-                f.instruction(&Instruction::I32WrapI64);
+                saturate(1, f);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b())); // start_i32
                 f.instruction(&Instruction::LocalSet(scope.rlen()));
                 // len is in rlen. Clamp to the receiver: `0 <= start <= len`, `start <= end <= len`.
@@ -394,7 +401,7 @@ impl<'m> WasmGen<'m> {
                 // n clamps to 0; n past the end keeps everything.
                 // Stack: [ptr, len].
                 self.compile_i64_arg(args, scope, f);
-                f.instruction(&Instruction::I32WrapI64);
+                saturate(0, f);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // n
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b())); // len
                                                                           // n0 = n < 0 ? 0 : n
@@ -421,7 +428,7 @@ impl<'m> WasmGen<'m> {
                 // list stays empty and skipping past the end empties
                 // it. Stack: [ptr, len].
                 self.compile_i64_arg(args, scope, f);
-                f.instruction(&Instruction::I32WrapI64);
+                saturate(0, f);
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32())); // n
                 f.instruction(&Instruction::LocalSet(scope.tmp_i32_b())); // len
                 f.instruction(&Instruction::LocalSet(scope.addr_scratch())); // ptr

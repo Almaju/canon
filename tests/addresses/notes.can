@@ -1,0 +1,22 @@
+Done = Bool
+
+Get("/echo/{Nick}") -> (200 & Nick) | 404
+
+Get("/notes") -> (200 & Notes) | 500 ! Notes
+
+Id = Text
+Nick = Text where 1 <= Length(Nick) <= 6
+Note = Done & Id & Title
+
+Note & Post("/notes") -> 201 | 400 | 500 ! Notes
+  ! new Notes = old Notes with Note
+
+Notes = (Id -> Note)
+
+Notes -> Place
+  Place = "notes.json"
+
+Patch("/notes/{Id(Note)}") & Title -> (200 & new Note) | 400 | 404 | 500 ! Notes
+  ! new Note = old Note with (Title = Title)
+
+Title = Text

@@ -156,3 +156,33 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
         "canonc refused a program of many calls"
     );
 }
+
+#[test]
+fn canon_keeps_its_compiler_in_machine_code() {
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("kept-compiler");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a directory");
+    let entry = dir.join("main.can");
+    let source = "Run -> 0 ! Output\n  ! new Output = old Output then \"kept\"\n";
+    std::fs::write(&entry, source).expect("write source");
+    let build = |install: &std::path::Path| {
+        let built = Command::new(env!("CARGO_BIN_EXE_canon"))
+            .arg("build")
+            .arg(&entry)
+            .env("CANON_INSTALL", install)
+            .env("CANON_REFERENCE", "0")
+            .output()
+            .expect("canon build");
+        assert!(built.status.success(), "{built:?}");
+    };
+    build(&dir.join("install"));
+    let kept = std::fs::read_dir(dir.join("install/cache/modules")).expect("a cache");
+    assert_eq!(
+        kept.count(),
+        1,
+        "the compiler, for one version of the engine"
+    );
+    build(&dir.join("install"));
+    // Nowhere to keep it: a slower start, not a refusal.
+    build(&entry);
+}

@@ -1,0 +1,7 @@
+Row = Html
+
+Run -> 0 ! Output
+  ! new Output = old Output then <ul>{Row("a" then "b")}</ul>
+
+Text -> Row
+  Row = <li>{Text}</li>

@@ -1602,7 +1602,7 @@ impl<'m> WasmGen<'m> {
             }
             Ty::Unit => {
                 f.instruction(&Instruction::Drop);
-                None
+                Some(field_repr)
             }
         }
     }

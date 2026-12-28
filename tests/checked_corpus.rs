@@ -381,6 +381,10 @@ struct Program {
 impl Program {
     fn read(path: &Path) -> Option<Program> {
         let loaded = loader::load_module(path).ok()?;
+        // Of a file that the solver refuses, the refusal alone is told.
+        if loaded.refusal.is_some() {
+            return None;
+        }
         let start = loaded.entry_items_start;
         let mut module = canon::checker::prune_to_reachable(&loaded.module, start);
         let own = loaded.module.items.len() - start;

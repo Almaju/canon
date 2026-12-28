@@ -47,7 +47,7 @@ Expr & Givens & Rulebook -> Contrast
       )
   )
 
-Expr & IsGreatest & Rulebook & Title -> IsHalving
+Expr & IsGreatest & Nadir & Rulebook & Title -> IsHalving
   IsHalving = IsLimit(
     Queries = (Queries(Expr & Title = "Ge") then Queries(Expr & Title = "Gt"))
     & Rulebook
@@ -59,7 +59,9 @@ Expr & IsGreatest & Rulebook & Title -> IsHalving
     & Rulebook
     & Title
   )
-    when IsGreatest = True
+    when IsGreatest = True & Rearranged(Expr & IsGreatest & Nadir & Title) = Nothing
+  IsHalving = True
+    when IsGreatest = True & Rearranged(Expr & IsGreatest & Nadir & Title) = Rearranged
 
 Expr & Title -> Queries
   Queries = List() when Queried(Expr & Title) = Nothing
@@ -230,6 +232,16 @@ Hunt -> Presence
   Presence = 0 when IsSummable(Contrast(Hunt)) = False
   Presence = 1 when IsSummable(Contrast(Hunt)) = True
 
+Hunt -> Probing
+  Probing = Holding(Hunt & Title = "{Title(Task(Hunt))}At")
+    when Rearranged(Expr(Hunt) & IsGreatest(Hunt) & Nadir(Grip(Hunt)) & Title(Task(Hunt))) = Nothing
+  Probing = Put(
+    Expr = Rearranged
+    & Original = Worded(Title(Task(Hunt)))
+    & Replacement = Variable(Hunt & Suffix = "At")
+  )
+    when Rearranged(Expr(Hunt) & IsGreatest(Hunt) & Nadir(Grip(Hunt)) & Title(Task(Hunt))) = Rearranged
+
 Hunt -> Prowl
   Prowl
     = List(
@@ -276,7 +288,7 @@ Hunt -> Search
         then Bridged(
                Expr = Chosen(
                  Affirmation = Lofting(Hunt)
-                 & Expr = Holding(Hunt & Title = "{Title(Task(Hunt))}At")
+                 & Expr = Probing(Hunt)
                  & Negation = Lowering(Hunt)
                )
                & Type = Simply(Title = "{Title(Task(Hunt))}Tried")
@@ -354,6 +366,7 @@ Over = Expr
 Overstep = Commission
 Party = Types
 Presence = Int
+Probing = Expr
 Prowl = Items
 Queries = List(Queried)
 

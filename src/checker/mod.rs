@@ -3620,20 +3620,14 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 }
             }
         }
-        Expr::HtmlLit { parts, .. } => {
-            for part in parts {
-                if let crate::ast::LitPart::Interp(inner) = part {
-                    check_expr(inner, scope, symbols, errors);
-                }
-            }
-        }
-        // A hole lowers to `-> String`, so its value must have one.
-        Expr::FormatLit { parts, .. } => {
+        // A hole lowers to `-> String`, so its value must have one; a passage
+        // is refused where it stands.
+        Expr::FormatLit { parts, .. } | Expr::HtmlLit { parts, .. } => {
             for part in parts {
                 if let crate::ast::LitPart::Interp(inner) = part {
                     check_expr(inner, scope, symbols, errors);
                     let ty = expr_type_name_in_scope(inner, symbols);
-                    if !converts_to_string(&ty, symbols) {
+                    if !ty.starts_with('(') && !converts_to_string(&ty, symbols) {
                         let remedy = if ty.starts_with("List") {
                             "fold it into a `String`".to_string()
                         } else {

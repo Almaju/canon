@@ -1,0 +1,86 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
+Packed & Piped & Worded from core
+Title from kinds
+
+Coefficients = List(Expr)
+
+Coefficients & Companions -> Timesed
+  Timesed = Coefficients then Companions when Length(Coefficients) != 0 & Length(Companions) != 0
+  Timesed = List() when Length(Coefficients) = 0 | Length(Companions) = 0
+
+Coefficients & Dividend & Nadir & Title -> Rearranged | Nothing
+  Nothing
+    when IsNatural(Expr = Nadir & Leastwise = 0) = False
+      | IsSaying(Expr = Dividend & Title) = True
+      | Length(Coefficients) < 2
+  Rearranged = Piped(
+    Arguments = List(Quotiented(Dividend & Coefficients = Skipped(Coefficients & 1)))
+    & Expr
+    & Title = "Le"
+  )
+    when IsNatural(Expr = Nadir & Leastwise = 0) = True
+      & IsSaying(Expr = Dividend & Title) = False
+      & Length(Coefficients) > 1
+      & First(Coefficients) = Expr
+
+Coefficients & Dividend -> Quotiented
+  Quotiented = Dividend when First(Coefficients) = Nothing
+  Quotiented = Quotiented(
+    Dividend = Piped(Arguments = List(Expr) & Expr = Dividend & Title = "Quotient")
+    & Coefficients = Skipped(Coefficients & 1)
+  )
+    when First(Coefficients) = Expr
+
+Companions = Coefficients
+Dividend = Expr
+
+Expr & IsGreatest & Nadir & Title -> Rearranged | Nothing
+  Nothing when IsGreatest = False
+  Rearranged = Rearranged(
+    Dividend = Initiated(Arguments(Queried))
+    & Coefficients = Coefficients(Expr(Queried) & Title)
+    & Nadir
+    & Title
+  )
+    when IsGreatest = True & Queried(Expr & Title = "Le") = Queried
+  Rearranged = Rearranged(
+    Dividend = Measuring(Expr = Initiated(Arguments(Queried)) & Number = 1 & Title = "Difference")
+    & Coefficients = Coefficients(Expr(Queried) & Title)
+    & Nadir
+    & Title
+  )
+    when IsGreatest = True
+      & Queried(Expr & Title = "Le") = Nothing
+      & Queried(Expr & Title = "Lt") = Queried
+
+Expr & Leastwise -> IsNatural
+  IsNatural = (Number >= Leastwise) when Operand(Expr) = Number & Length(Steps(Expr)) = 0
+  IsNatural = False when Operand(Expr) = (Operand without Number)
+  IsNatural = False when Operand(Expr) = Number & Length(Steps(Expr)) != 0
+
+Expr & Title -> Coefficients
+  Coefficients = List()
+    when Queried(Expr & Title = "Product") = Nothing & IsPositive(Expr & Title) = False
+  Coefficients = Taken(List(Expr) & 1)
+    when Queried(Expr & Title = "Product") = Nothing & IsPositive(Expr & Title) = True
+  Coefficients = Timesed(
+    Coefficients(Expr(Queried) & Title)
+    & Companions = Coefficients(Expr = Initiated(Arguments(Queried)) & Title)
+  )
+    when Queried(Expr & Title = "Product") = Queried
+
+Expr & Title -> IsPositive
+  IsPositive
+    = (IsNatural(Expr & Leastwise = 1) = True | Packed(Expr) = Packed(Expr = Worded(Title)))
+    when Queried(Expr & Title = "Sum") = Nothing
+  IsPositive
+    = (IsNatural(Expr = Initiated(Arguments(Queried)) & Leastwise = 0) = True
+         & Packed(Expr(Queried)) = Packed(Expr = Worded(Title)))
+    when Queried(Expr & Title = "Sum") = Queried
+
+IsNatural = Bool
+IsPositive = Bool
+Leastwise = Int
+Quotiented = Expr
+Rearranged = Expr
+Timesed = Coefficients

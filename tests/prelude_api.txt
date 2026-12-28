@@ -33,7 +33,7 @@ Clock -> GetResolution
 Clock -> Now
 Clock -> Unix
 CodePoint -> Utf8
-CodePoint = Int where 0 <= CodePoint <= 65535
+CodePoint = Int where 0 <= CodePoint <= 1114111
 Contained(T) & List(T) -> Contains
 Contains = Bool
 Contents & Path -> Stored | FsCode

@@ -1,5 +1,5 @@
-Arrow & Item from canonc
 Equation & Statement & Statements & Texts from core
+Item from canonc
 Mark from written
 
 Amended = Reproof
@@ -30,11 +30,11 @@ Onus = Rank & Reproof
 
 Onus & Rank & Statement -> Shouldered
   IsBlamed = (Contains(Reproof(Onus) & Separator = Text(Sigil(Rank))) = True)
-  Shouldered = Onus when IsBlamed = False | (Statement = Item & Item = (Item without Arrow))
+  Shouldered = Onus when IsBlamed = False
   Shouldered = Onus(Rank & Reproof = Amended(Rank & Reproof(Onus)))
-    when IsBlamed = True & (Statement = Equation | (Statement = Item & Item = Arrow & Rank(Onus) = 0))
+    when IsBlamed = True & (Statement = Equation | (Statement = Item & Rank(Onus) = 0))
   Shouldered = Onus(Rank(Onus) & Reproof = Amended(Rank & Reproof(Onus)))
-    when IsBlamed = True & Statement = Item & Item = Arrow & Rank(Onus) != 0
+    when IsBlamed = True & Statement = Item & Rank(Onus) != 0
 
 Onus & Rank & Statements -> Shouldered
   Shouldered = Onus when First(Statements) = Nothing

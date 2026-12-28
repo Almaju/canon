@@ -1,0 +1,1 @@
+error[tests/checker/fail/given_input_said_again.can:4:3]: `Bill` is given: no line says what it is

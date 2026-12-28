@@ -520,15 +520,15 @@ fn reported(refusal: String, items: &[Item]) -> (String, crate::error::Span) {
     let mut message = refusal;
     let mut span = crate::error::Span::default();
     for (at, item) in items.iter().enumerate() {
-        let (Item::Function(f), label) = (item, label(at)) else {
-            continue;
-        };
+        let label = label(at);
         if message.contains(&label) {
             message = message.replace(&format!("{label}: "), "");
             message = message.replace(&label, "this law");
-            // The law says more than the constructor does.
-            if span.line == 0 || f.sides().is_some() {
-                span = f.span;
+            match item {
+                // The law says more than the constructor does.
+                Item::Function(f) if span.line == 0 || f.sides().is_some() => span = f.span,
+                Item::TypeDef(def) if span.line == 0 => span = def.span,
+                _ => {}
             }
         }
     }
@@ -758,6 +758,20 @@ fn bodies(
             all.types.insert(name.clone(), known.def);
             elsewhere.insert(name);
         }
+    }
+    let alias = |name: &&str| match all.body(name)? {
+        body @ TypeExpr::Named { .. } => Some(stem(body)),
+        _ => None,
+    };
+    let mut names = all.types.keys();
+    if let Some(name) = names.find(|name| {
+        let behind = std::iter::successors(alias(&&name[..]), alias);
+        behind.take(all.types.len()).any(|n| n == *name)
+    }) {
+        let is_it = |item: &Item| matches!(item, Item::TypeDef(def) if def.name.name == *name);
+        let mine = items.iter().find(|(_, item)| is_it(item));
+        let label = mine.map_or(String::new(), |(at, _)| format!("{}: ", label(*at)));
+        return Err(format!("{label}{name} is defined through itself"));
     }
     let (found, tests) = all.solve()?;
     out.extend(tests.into_iter().map(|i| equations[i].clone()));
@@ -1977,6 +1991,10 @@ impl Laws {
             Some(_) => e.to("String").to(&byte),
             None => e.to(&byte),
         };
+        // It goes by its name, for the passages from it to be found.
+        let mut own = rows.iter().filter_map(|r| is_byte(r.0.last()?));
+        let own = own.next().unwrap_or_default();
+        let is_byte = |s: &Shape| is_byte(s).filter(|n| digit.is_some() || *n == own);
         let (mut begin, mut step) = (None, None);
         for row in rows {
             let mut value = row.1.clone();
@@ -2030,7 +2048,7 @@ impl Laws {
         let whole = whole.with(&rest, [make(&at, [int(from as i64 + 1)]), text()]);
         out.extend([
             named(&at, ty("Int")),
-            named(&byte, ty(digit.as_deref().unwrap_or("Int"))),
+            named(&byte, ty(digit.as_deref().unwrap_or(&own))),
             one,
             step,
             passage(
@@ -3011,6 +3029,23 @@ impl Laws {
             let rises = Term::new(of).ok().and_then(|t| self.rise(&t, name));
             args.iter().all(still) && rises.is_some_and(|r| r.0 >= 0)
         });
+        // `Root * Root <= Area` may be too large to compute, and `Root <=
+        // Area / Root` never is.
+        let divided = limit.filter(|(_, args)| greatest && !args.iter().any(|e| says(e, name)));
+        let divided = divided.and_then(|(of, args)| {
+            let is_natural = matches!(low, Expr::IntLit { value: 0.., .. });
+            let mut factors = factors(of, &me).filter(|f| is_natural && f.len() > 1)?;
+            let whole = match asked(&test, "Lt") {
+                Some(_) => args[0].clone().by("Difference", 1),
+                None => args[0].clone(),
+            };
+            let one = factors.remove(0);
+            let left = factors
+                .into_iter()
+                .fold(whole, |left, f| left.with("Quotient", [f]));
+            Some(one.with("Le", [left]))
+        });
+        let halves = halves || divided.is_some();
         let rest = || self.raw[rest].1.clone();
         let [at_name, found, high_name, low_name, past_name, tried] =
             ["At", "Found", "High", "Low", "Past", "Tried"].map(|part| format!("{name}{part}"));
@@ -3111,7 +3146,14 @@ impl Laws {
             passage(
                 given(&[&at_name, &high_name, &low_name]),
                 ty(&tried),
-                holds(&at_name).choosing(no, yes),
+                match divided {
+                    Some(mut holds) => {
+                        put(&mut holds, &me, &var(&at_name));
+                        holds
+                    }
+                    None => holds(&at_name),
+                }
+                .choosing(no, yes),
             ),
         ]);
         Ok(Some(heads))
@@ -4765,6 +4807,28 @@ fn placed(name: &str, right: &str, block: &[Vec<u8>], end: &[Vec<u8>]) -> (Expr,
         );
     }
     out
+}
+
+// What `e` multiplies, each 1 or more where `name` is.
+fn factors(e: &Expr, name: &Expr) -> Option<Vec<Expr>> {
+    let one = || Some(vec![e.clone()]);
+    match e {
+        Expr::IntLit { value: 1.., .. } => one(),
+        e if e == name => one(),
+        Expr::MethodCall {
+            receiver,
+            method,
+            args,
+            ..
+        } => match (&method.name[..], &args[..]) {
+            ("Product", [other]) => {
+                Some([factors(receiver, name)?, factors(other, name)?].concat())
+            }
+            ("Sum", [Expr::IntLit { value: 0.., .. }]) if **receiver == *name => one(),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 // The blocks of a text from one to another: both halves of them, down to

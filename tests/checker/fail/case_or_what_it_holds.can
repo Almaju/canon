@@ -1,0 +1,13 @@
+Expr = Lit | Neg
+
+Expr -> Worth
+  Worth = 0 - Worth(Expr(Neg)) when Expr = Neg
+  Worth = Lit when Expr = Lit
+
+Lit = Int
+Neg = Expr
+
+Run -> 0 ! Output
+  ! new Output = old Output then Worth(Neg(Lit(1)))
+
+Worth = Int

@@ -1,5 +1,5 @@
 Arm & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
-Built & Coerced & Cored & Crafted & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Uplifted & Valued & Worded from core
+Built & Coerced & Cored & Crafted & Destined & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Uplifted & Valued & Worded from core
 Fault & Head & Message & Node & Word from written
 Foremost & Glossary & Kind & Kinds & Root & Simple & Spelled & Title & Wanted from kinds
 
@@ -180,14 +180,14 @@ Misnamed = Traces
 Native = Kind
 
 Node & Setting & State & Title -> Furnished
+  Furnished = Destined(Node & Setting & State & Wanted = Simple(Title))
+    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+      & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing
   Furnished = Valued(Expr(Crafted) & Kind = Simple(Title) & Traces(Crafted))
     when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
       & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted
   Furnished = Valued(Node & Setting & State)
     when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
-  Furnished = Valued(Node & Setting & State)
-    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
-      & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing
 
 Node & Setting & Title & Valued -> Housed
   Coerced = Coerced(Expr(Valued) & Kind(Valued) & Node & Setting & Wanted = Native)

@@ -91,16 +91,9 @@ Expr & Kind & Node & Setting & Wanted -> Adapted
   Adapted = Coerced(Expr & Traces = List())
     when Head(Kind = Wanted) = ""
       | Suiting = (Text without ("naming" | "outright"))
-      | (Suiting = "outright"
-           & IsChoosing(Kind & Setting & Wanted) = False
-           & IsCase(Kind & Setting & Wanted) = False)
-  Adapted = Coerced(Expr = Parted(Expr & Title = Cored(Title = Title(Head(Kind = Wanted)))) & Traces = List())
-    when Head(Kind = Wanted) != "" & Suiting = "outright" & IsChoosing(Kind & Setting & Wanted) = True
+      | (Suiting = "outright" & IsCase(Kind & Setting & Wanted) = False)
   Adapted = Elect(Expr & Kind & Node & Setting & Wanted)
-    when Head(Kind = Wanted) != ""
-      & Suiting = "outright"
-      & IsChoosing(Kind & Setting & Wanted) = False
-      & IsCase(Kind & Setting & Wanted) = True
+    when Head(Kind = Wanted) != "" & Suiting = "outright" & IsCase(Kind & Setting & Wanted) = True
   Suiting = Suiting(Glossary(Setting) & Kind & Wanted)
 
 Expr & Kind & Node & Setting & Wanted -> Coerced

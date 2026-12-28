@@ -32,23 +32,27 @@ Registry & Scope & Spot -> Mutes
         = Mutes then Told(Claims = Unspoken(Registry & Title = Sense(Expr(Spot) & Registry)) & Spot)
       )
   )
-    when Length(Steps(Expr(Spot))) = 0 & Operand(Expr(Spot)) = Template
+    when Length(Steps(Expr(Spot))) = 0 & Operand(Expr(Spot)) = (Markup | Template)
   Mutes = List(Fault)()
     when Length(Steps(Expr(Spot))) = 0
-      & Operand(Expr(Spot)) = (Arrow | Call | Decimal | Markup | Number | Quoted | Word)
+      & Operand(Expr(Spot)) = (Arrow | Call | Decimal | Number | Quoted | Word)
   Mutes = List(Fault)() when Length(Steps(Expr(Spot))) != 0
 
 Registry & Title -> Unspoken
   Unspoken = List("nothing says how a `{Title}` is written in a text: fold it into a `String`")
     when Title != "<unknown>"
+      & Substring(Text = Title & From = 1 & To = 1) != "("
       & IsGiven(Goal = "String" & Registry & Title) = False
       & Substring(Text = Title & From = 1 & To = 4) = "List"
   Unspoken = List("nothing says how a `{Title}` is written in a text: write `{Title} => String`")
     when Title != "<unknown>"
+      & Substring(Text = Title & From = 1 & To = 1) != "("
       & IsGiven(Goal = "String" & Registry & Title) = False
       & Substring(Text = Title & From = 1 & To = 4) != "List"
   Unspoken = List(Text)()
-    when Title = "<unknown>" | IsGiven(Goal = "String" & Registry & Title) = True
+    when Title = "<unknown>"
+      | Substring(Text = Title & From = 1 & To = 1) = "("
+      | IsGiven(Goal = "String" & Registry & Title) = True
 
 Registry & Title -> Unwritten
   Unwritten = List("nothing says how a `{Title}` is written in JSON: write `{Title} => Encoded`")

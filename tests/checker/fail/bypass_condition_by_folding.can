@@ -1,0 +1,12 @@
+Int -> Percent | Nothing
+
+Percent = Int where 0 <= Percent <= 100
+
+Run -> 0 | 1 ! Output
+  ! new Output
+    = old Output
+        then "{Folded(
+          (90 then 90)
+          & Required(Percent(5) & "no")
+          & (Int & Percent -> Percent = Percent + Int)
+        )}"

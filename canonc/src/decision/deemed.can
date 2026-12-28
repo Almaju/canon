@@ -1,7 +1,7 @@
 Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Contrary & Datum & Decimal & Emptied & Fact & Head & Law & Left & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Reverse & Right & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
 Arguments & Body & Expr from canonc
 Coerced & Goal & IsFactual & Piped & Principal & Setting & Traces & Worded from core
-Glossary & Inferred & Kind & Root & Scope & Simple & Title from kinds
+Foremost & Glossary & Inferences & Inferred & Kind & Kinds & Root & Scope & Simple & Takers & Title from kinds
 
 Assent = Text
 Asserting = Coerced
@@ -190,14 +190,13 @@ Object & Operator & Setting & State & Subject -> Balanced
     when Operator != "!="
   Balanced = Paralleled(Left = Subject & Operating = "Ne" & Right = Object & Setting & State)
     when IsScalar = True & Operator = "!="
+  Inferences = Inferences(Glossary(Setting) & Nodes = (Node(Subject) then Node(Object)) & Scope(State))
   IsScalar
     = (IsLaw(Setting) = True
-         | Head(
-             Kind = Root(
-               Glossary(Setting)
-               & Kind = Inferred(Glossary(Setting) & Node = Subject & Scope(State))
-             )
-           ) = ("Float" | "Int" | "Text"))
+         | (Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds(Inferences))))
+                = ("Float" | "Int" | "Text")
+              & IsWhole(Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title = "Same"))
+                  = False))
 
 Object & Operator & Setting & State & Subject -> Equalled
   Assent = Assent(Object & Operator & Setting & State & Subject)

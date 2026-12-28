@@ -21,6 +21,7 @@ Avowal & Glossary & Passage -> Alleged
         & Goal = List()
         & IsLaw = True
         & IsProperty = True
+        & IsTelling = False
         & Title = Answering(Passage)
       )
     & State(IsFree = True & IsLoose = True)
@@ -98,13 +99,21 @@ Congruent & Expr & Setting & State & Tenor -> Finial
       & Node = Quoted
 
 Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
-  Asserting = Setting(Glossary & Goal = List() & IsLaw = True & IsProperty = True & Title = Answering(Passage))
+  Asserting = Setting(
+    Glossary
+    & Goal = List()
+    & IsLaw = True
+    & IsProperty = True
+    & IsTelling = False
+    & Title = Answering(Passage)
+  )
   Posited = Posited(Setting = Asserting & Theme)
   Reasoned = Setting(
     Glossary
     & Goal = List(Mandate(Glossary & IsMethodical & Passage) & (Kind -> Kind = Unlettered(Kind)))
     & IsLaw = True
     & IsProperty = False
+    & IsTelling = False
     & Title = Answering(Passage)
   )
   Tenet = Alleged(Avowal(Node = Theme) & Glossary & Passage)

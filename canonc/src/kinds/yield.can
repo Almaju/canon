@@ -1,5 +1,10 @@
 Calling = List(Kind)
 
+Chain & Kinds -> IsReflected
+  IsReflected = (Length(
+     Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Chain)) = True))
+   ) != 0)
+
 Chain & Pass -> IsNearer
   IsNearer
     = (Length(Entrances(Passage(Pass))) = 1
@@ -98,7 +103,9 @@ Glossary & Kinds & Title -> IsAlready
            & List(Passes(Known) & (Pass -> Bool = IsNearer(Chain = Taken(Chain & Far + 1) & Pass)))
          ) = False
          & (Length(Passes(Known)) != 0
-              | Form(Kind = Root(Glossary & Kind = Simple(Title))) = "parts"))
+              | Form(Kind = Root(Glossary & Kind = Simple(Title))) = "parts"
+              | IsReflected(Chain & Kinds = Within(Kind = Root(Glossary & Kind = Simple(Title))))
+                  = True))
     when Length(Kinds) = 1 & Title != "List" & Far != 1000000000
   IsAlready = False when Length(Kinds) != 1 | Title = "List" | Far = 1000000000
   Known = Known(Title & Vocabulary(Glossary))
@@ -115,6 +122,7 @@ Glossary & Scope & Title -> Calling
 IsAlready = Bool
 IsNearer = Bool
 IsOwn = Bool
+IsReflected = Bool
 
 Kind -> Gathering
   Gathering = Listed(Kind = Lacking) when Kind = Outcomes & Length(Refusals(Outcomes)) = 0

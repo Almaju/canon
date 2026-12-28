@@ -13,6 +13,7 @@ Glossary & Passage -> Rebuffed
           & Goal = Quest(Passage)
           & IsLaw = False
           & IsProperty = False
+          & IsTelling(Glossary & Passage)
           & Title = Answering(Passage)
         )
       & State = State(State(Passage) & Accepted = List())

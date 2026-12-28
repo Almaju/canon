@@ -1,0 +1,9 @@
+Cheaper = Prices
+Price = Int
+
+Price & Prices -> Cheaper
+
+Prices = Prices(Price)
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Length(Cheaper(Price = 50 & Prices = (5 then 20)))}"

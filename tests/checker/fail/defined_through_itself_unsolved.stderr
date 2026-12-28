@@ -1,0 +1,1 @@
+error[tests/checker/fail/defined_through_itself_unsolved.can:6:1]: `Prices` is defined through itself
