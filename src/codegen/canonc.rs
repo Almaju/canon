@@ -37,7 +37,10 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
     let resolve = crate::checker::wit(&loaded.module);
     // A binding is known by its whole path. What one moves is read in its
     // WIT, but for those of WASI that `canonc` knows by their name.
-    let wired = include_str!("../../canonc/src/wired.can");
+    let wired = concat!(
+        include_str!("../../canonc/src/flows/flowing.can"),
+        include_str!("../../canonc/src/wired.can"),
+    );
     let is_wired = |path: &str| {
         let name = path.split_once('#').map_or("", |(_, name)| name);
         path.starts_with("wasi:http/types@")

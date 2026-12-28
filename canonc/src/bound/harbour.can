@@ -1,5 +1,6 @@
 Abroad & Capabilities & Equations & Imported & IsLibrary & Lexicon & Mooring & Moorings & Operations & Own & Program & Registry & Shelf from checked
 Arrow & IsForeign & Item & Items & Nth & Signature & Typedef & Urn from canonc
+Flowing from flows
 Library & Lore & Shape & Texts & Unread from interfaces
 
 Adapter & Harbour -> Moored
@@ -9,6 +10,34 @@ Adapter & Harbour -> Moored
   )
 
 Berthed = Harbour
+
+Flowing & Lore & Registry -> Harbour
+  Harbour = Folded(
+    Items(Flowing)
+    & Harbour = Harbour(Imports(Flowing) & Items = Fittings())
+    & (Harbour & Item -> Harbour = Berthed(Harbour & Item & Lore & Registry))
+  )
+
+Flowing & Texts -> Harbour | Unread
+  Harbour = Harbour(Flowing & Lore & Registry) when Length(Texts) != 0
+  Harbour = Harbour(Imports(Flowing) & Items(Flowing)) when Length(Texts) = 0
+  Lore = Library(Lore = Map(Text & Shape)() & Texts)
+  Registry = Registry(
+    Program(
+      Abroad = List(Item)()
+      & Capabilities = List(Text)()
+      & Equations = List(Item)()
+      & Imported = List(Item)()
+      & IsLibrary = True
+      & Lexicon = List(Text)()
+      & Lore
+      & Moorings = List(Mooring)()
+      & Operations = List(Text)()
+      & Own = Items(Flowing)
+      & Shelf = List(Text)()
+    )
+  )
+
 Harbour = Imports & Items
 
 Harbour & Item & Lore & Registry -> Berthed
@@ -32,32 +61,4 @@ Harbour & Item & Lore & Registry -> Berthed
     when Item = Arrow & IsForeign(Arrow) = True & Value(Key = Text(Urn(Arrow)) & Map = Lore) = Shape
 
 Imports = List(Import)
-
-Items & Lore & Registry -> Harbour
-  Harbour = Folded(
-    Items
-    & Harbour = Harbour(Imports = List(Import)() & Items = Fittings())
-    & (Harbour & Item -> Harbour = Berthed(Harbour & Item & Lore & Registry))
-  )
-
-Items & Texts -> Harbour | Unread
-  Harbour = Harbour(Imports = List(Import)() & Items) when Length(Texts) = 0
-  Harbour = Harbour(Items & Lore & Registry) when Length(Texts) != 0
-  Lore = Library(Lore = Map(Text & Shape)() & Texts)
-  Registry = Registry(
-    Program(
-      Abroad = List(Item)()
-      & Capabilities = List(Text)()
-      & Equations = List(Item)()
-      & Imported = List(Item)()
-      & IsLibrary = True
-      & Lexicon = List(Text)()
-      & Lore
-      & Moorings = List(Mooring)()
-      & Operations = List(Text)()
-      & Own = Items
-      & Shelf = List(Text)()
-    )
-  )
-
 Moored = Harbour

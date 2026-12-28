@@ -138,13 +138,6 @@ Arrow -> Native | Nothing
     when Fragment(Arrow) = "[method]descriptor.read-directory"
   Native = Native(
     Arguments = List()
-    & Expr = Said("String")
-    & Inputs = List(Plain("String"))
-    & Named = "[method]descriptor.read-via-stream"
-  )
-    when Fragment(Arrow) = "[method]descriptor.read-via-stream"
-  Native = Native(
-    Arguments = List()
     & Expr = Said("SystemClock")
     & Inputs = List(Plain("SystemClock"))
     & Named = "system-now"
@@ -199,17 +192,6 @@ Arrow -> Native | Nothing
     & Named = "[method]tcp-socket.receive"
   )
     when Fragment(Arrow) = "[method]tcp-socket.receive"
-  Native = Native(
-    Body = (Expr(
-         Operand(Word = "Stream")
-         & Steps = (Piped(Arguments = List() & Named = "String")
-              then Piped(Arguments = List() & Named = "write-via-stream"))
-       )
-       then Expr(Operand = Call(Arguments = List() & Type = Plain("Ok")) & Steps = List()))
-    & Inputs = (Plain("Stdout")
-         then Type(Exponent = 1 & Named = "Stream<String>" & Types = List(Plain("String"))))
-  )
-    when Fragment(Arrow) = "write-via-stream"
   Nothing
     when Fragment(Arrow)
       != ("[method]descriptor.create-directory-at"
@@ -218,7 +200,6 @@ Arrow -> Native | Nothing
             | "[method]descriptor.unlink-file-at"
             | "get-directories"
             | "[method]descriptor.read-directory"
-            | "[method]descriptor.read-via-stream"
             | "[method]descriptor.write-via-stream"
             | "[method]tcp-socket.connect"
             | "[method]tcp-socket.receive"
@@ -230,8 +211,7 @@ Arrow -> Native | Nothing
             | "get-random-u64"
             | "now"
             | "send"
-            | "wait-for"
-            | "write-via-stream")
+            | "wait-for")
 
 Arrow -> Unfutured
   Unfutured = Type(Arrow)

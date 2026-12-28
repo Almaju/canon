@@ -31,8 +31,8 @@ of mixed types, flags or `char` anywhere — is rejected.
 A `Stream(Text)` is a value: `Read(Input)`, `Read(File)` and the body of a
 request give one, a list of texts becomes one, and `First`, `Folded`,
 `Mapped`, `Taken` and `Text` read it — see
-[Streams](../spec/effects-and-async.md#streams). Its lowering is a
-pull-based stage struct over the host functions that give or take bytes:
+[Streams](../spec/effects-and-async.md#streams). It holds where its pieces
+come from, and gives the next one when asked:
 
 - **Standard input, files and sockets** give a `stream<u8>` with a future
   that says how it ended. The code generator reads a chunk per pull

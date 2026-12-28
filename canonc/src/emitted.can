@@ -1,3 +1,4 @@
+Flowing from flows
 Harbour from bound
 Texts & Unread from interfaces
 
@@ -9,8 +10,8 @@ Harbour -> Emitted
   Wired = Wired(Items = Hoisted(Items = Spread(Items = Typed(Items(Harbour)))))
 
 Items & Texts -> Emitted
-  Emitted = "{Unread}" when Harbour(Items & Texts) = Unread
-  Emitted = Emitted(Harbour) when Harbour(Items & Texts) = Harbour
+  Emitted = "{Unread}" when Harbour(Flowing(Items) & Texts) = Unread
+  Emitted = Emitted(Harbour) when Harbour(Flowing(Items) & Texts) = Harbour
 
 Source -> Emitted
   Emitted = Emitted(Items(ItemsAt) & Texts = Unbound(Cursor(ItemsAt) & Sheets = List(Text)() & Source))

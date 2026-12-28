@@ -1,0 +1,226 @@
+Arguments & Arm & Arrow & Body & Call & Carrier & Dammed & Damming & Expr & Factors & Fragment & Inputs & Invocations & Item & Items & Match & Mentioned & Named & Numbered & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Rebodied & Returned & Rewrite & Rewritten & Shape & Signature & Site & Sites & Stem & Step & Steps & Type & Typedef & Types & Variant & Variants & Word from canonc
+Cast & Import & Imports & IsLate & Manifest & Spoken from bound
+
+Arrow -> Siphoned
+  Siphoned
+    = Printing(Expr = Spoken(Named = "Stream<String>") & Named = "Flow@Shown")
+        then Implored(Arguments = List(Expr)() & Named = "Ok")
+    when Fragment(Arrow) = "write-via-stream"
+  Siphoned = Body(Arrow)
+    when Fragment(Arrow)
+      != ("[method]descriptor.read-via-stream" | "read-via-stream" | "write-via-stream")
+  Siphoned = List(
+    Cast(
+      Expr = Printing(
+        Expr = Cast(Expr = Spoken(Named = Intake(Arrow)) & Named = "Flow@Path")
+        & Named = "Flow@Source"
+      )
+      & Named(Type(Arrow))
+    )
+  )
+    when Fragment(Arrow) = "[method]descriptor.read-via-stream"
+  Siphoned = List(
+    Cast(
+      Expr = Printing(
+        Expr = Printing(Expr = Spoken(Named = "Stdin") & Named = "Flow@Source")
+        & Named = "Ok"
+      )
+      & Named(Type(Arrow))
+    )
+  )
+    when Fragment(Arrow) = "read-via-stream"
+
+Basins = List(Text)
+
+Basins -> Channel
+  Channel
+    = Item(
+          Typedef(
+            Shape = Variants(List(Basins & (Text -> Type = Plain(Text))))
+            & Type = Plain("Stream")
+          )
+        )
+        then Item(
+               Arrow(
+                 Body = List(
+                   Expr(
+                     Operand(Word = "Stream")
+                     & Steps = List(
+                         Step(
+                           Match = List(
+                             Basins
+                             & (Text -> Arm
+                                 = Arm(
+                                     Body = List(
+                                       Printing(Expr = Spoken(Named = Text) & Named = "Flow@Step")
+                                     )
+                                     & Patterns = List(Pattern(Variant = Plain(Text)))
+                                     & Returned = Encased(Named = "Flow@Step" & Word = "Option")
+                                   )
+                               )
+                           )
+                         )
+                       )
+                   )
+                 )
+                 & Inputs = List(Encased(Named = "String" & Word = "Stream"))
+                 & Parameters = List(Parameter)()
+                 & Type = Encased(Named = "Flow@Step" & Word = "Option")
+               )
+             )
+
+Channel = Items
+Dredged = Site
+Flowing = Imports & Items
+
+Fragment & Fragments & Named -> Reached
+  Reached = List(
+    Taken(Filtered(Fragments & Test = (Text -> Bool = Text = Fragment)) & 1)
+    & (Text -> Text = Named)
+  )
+
+Fragments = List(Text)
+
+Fragments -> Inlets
+  Address = "wasi:cli/stdin@0.3.3#"
+  Inlets
+    = Import(Address = "{Address}read-via-stream" & IsLate = False & Manifest = "60017f00")
+        then Import(
+               Address = "{Address}[stream-read-0]read-via-stream"
+               & IsLate = True
+               & Manifest = "60037f7f7f017f"
+             )
+        then Import(
+               Address = "{Address}[stream-drop-readable-0]read-via-stream"
+               & IsLate = False
+               & Manifest = "60017f00"
+             )
+    when Contains(Contained = "read-via-stream" & Fragments) = True
+  Inlets = List(Import)() when Contains(Contained = "read-via-stream" & Fragments) = False
+
+Fragments -> Outflow
+  Outflow = List(Item)() when Contains(Contained = "Chunks" & Fragments) = False
+  Outflow = Outflow() when Contains(Contained = "Chunks" & Fragments) = True
+
+Inlets = Imports
+
+Invocations -> Pooled
+  Pooled = Folded(
+    Invocations
+    & Pooled = List(Site)()
+    & (Call & Pooled -> Pooled
+        Pooled = Pooled then Site when Dammed(Call) = Site & Numbered(Site & Sites = Pooled) = 0
+        Pooled = Pooled when Dammed(Call) = Nothing
+        Pooled = Pooled when Dammed(Call) = Site & Numbered(Site & Sites = Pooled) != 0
+      )
+  )
+
+IsAnswer = Bool
+IsDamp = Bool
+IsDry = Bool
+IsWet = Bool
+
+Item -> Fragment
+  Fragment = "" when Item = Typedef
+  Fragment = "Chunks" when Item = Signature & IsAnswer(Signature) = True
+  Fragment = Fragment(Arrow) when Item = Arrow
+  Fragment = Named(Signature) when Item = Signature & IsAnswer(Signature) = False
+
+Item -> IsDamp
+  IsDamp
+    = (Fragment(Item)
+           = ("Chunks" | "[method]descriptor.read-via-stream" | "body" | "read-via-stream")
+         | Length(
+             Filtered(
+               Invocations(Items = List(Item))
+               & Test = (Call -> Bool
+                   = (Stem(Named(Type(Call)))
+                        = ("Mapped" | "Stream" | "Unfolded" | "eprint" | "mapped" | "unfolded"))
+                 )
+             )
+           ) != 0)
+
+Item -> IsWet
+  IsWet = (Length(
+     Filtered(Strands(Item) & Test = (Type -> Bool = Mentioned(Named = "Stream<String>" & Type)))
+   ) != 0)
+
+Item -> Strands
+  Strands = Inputs(Arrow(Signature)) then Type(Arrow(Signature)) when Item = Signature
+  Strands = Inputs(Arrow) then Type(Arrow) when Item = Arrow
+  Strands = List(Type(Typedef)) when Item = Typedef & Shape(Typedef) = Variants
+  Strands = Type(Typedef) then Factors when Item = Typedef & Shape(Typedef) = Factors
+
+Items & Sites -> Flowing
+  Basins
+    = "Flow@Listed"
+        then "Flow@Taken"
+        then Reached(Fragment = "read-via-stream" & Fragments & Named = "Flow@Stdin")
+        then Reached(
+               Fragment = "[method]descriptor.read-via-stream"
+               & Fragments
+               & Named = "Flow@File"
+             )
+        then Reached(Fragment = "body" & Fragments & Named = "Flow@Body")
+        then List(Sites & (Site -> Text = "Flow@{Numbered(Site & Sites)}Over"))
+  Flowing = Flowing(
+    Imports = Inlets(Fragments)
+    & Items = (Strained(Items & Sites)
+         then Channel(Basins)
+         then Folded(
+                Sites
+                & Weir = List(Item)()
+                & (Site & Weir -> Weir
+                    = Weir
+                        then Weir(
+                               Carrier = "Flow@{Numbered(Site & Sites)}"
+                               & Items
+                               & Site = Dredged(Site & Sites)
+                             )
+                  )
+              )
+         then Springs()
+         then Outflow(Fragments))
+  )
+  Fragments = Fragments(Items)
+
+Items & Sites -> Strained
+  Strained = List(
+    Filtered(Items & Test = (Item -> Bool = Fragment(Item) != "Chunks"))
+    & (Item -> Item
+        Item = Item when Item = (Signature | Typedef)
+        Item = Rewritten(Item(Arrow(Arrow & Body = Siphoned(Arrow))) & Damming(Sites))
+          when Item = Arrow
+      )
+  )
+
+Items -> Flowing
+  Flowing = Flowing(
+    Imports = List(Import)()
+    & Items = Filtered(Items & Test = (Item -> Bool = IsWet(Item) = False))
+  )
+    when IsDry(Items) = True
+  Flowing = Flowing(Items & Sites = Pooled(Invocations(Items))) when IsDry(Items) = False
+
+Items -> Fragments
+  Fragments = List(Items & (Item -> Text = Fragment(Item)))
+
+Items -> IsDry
+  IsDry = (Length(Filtered(Items & Test = (Item -> Bool = IsDamp(Item)))) = 0)
+
+Pooled = Sites
+Reached = List(Text)
+
+Signature -> IsAnswer
+  IsAnswer
+    = (Length(Filtered(Inputs(Arrow(Signature)) & Test = (Type -> Bool = Named(Type) = "Chunks")))
+           != 0
+         & Named(Signature) = "Response")
+
+Siphoned = Body
+
+Site & Sites -> Dredged
+  Dredged = Site(Arrow(Arrow(Site) & Body = Rebodied(Body(Arrow(Site)) & Damming(Sites))) & Named(Site))
+
+Strained = Items
+Strands = Types

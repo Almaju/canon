@@ -1,0 +1,6 @@
+Exponent & Named & Plain & Type & Types & Word from canonc
+
+Encased = Type
+
+Named & Word -> Encased
+  Encased = Type(Exponent = 1 & Named = "{Word}<{Named}>" & Types = List(Plain(Text = Named)))
