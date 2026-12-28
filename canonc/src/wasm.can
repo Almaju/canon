@@ -56,6 +56,7 @@ Assembled = Assembly
 Assembly = Bodies & Count & Exported & Exports & Functypes & Laments
 
 Assembly & Catalog & Data & Entry & Imports & Items & Served -> Sealed
+  Quaysides = Quaysides(Gathered = 1 & Index = 56 & Items)
   Sealed = Browsed(Assembly & Catalog & Data & Items)
     when Entry = Nothing
       & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Int
@@ -74,6 +75,11 @@ Assembly & Catalog & Data & Entry & Imports & Items & Served -> Sealed
   )
     when Entry = Nothing
       & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Nothing
+      & Length(Quaysides) = 0
+  Sealed = Chartered(Assembly & Quaysides & Data & Imports)
+    when Entry = Nothing
+      & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Nothing
+      & Length(Quaysides) != 0
   Sealed = Handled(Assembly & Data & Imports & Index = Int & Sluice(Gathered = 1 & Index = 56 & Items))
     when Entry = Int & Served = True
   Sealed = Launched(Assembly & Data & Imports & Index = Int) when Entry = Int & Served = False
@@ -151,6 +157,47 @@ Assembly & Data & Imports & Index -> Launched
         Nibbles = "1a5b6578706f72745d776173693a636c692f72756e40302e332e33105b7461736b2d72657475726e5d72756e00"
       )
   )
+
+Assembly & Data & Imports & Quaysides -> Chartered
+  Bodies = Bodies(Assembly) then List(Unhexed(Nibbles = "040041000b"))
+  Chartered = Built(
+    Bodies = Furnished(Bodies = Outfitted(Bodies = Equipped(Bodies & Externs) & Externs) & Externs)
+    & Count = Count(Assembly) + 1
+    & Data
+    & Exported = Length(Quaysides) + 2 + Length(Lates)
+    & Exports = (Unhexed(Nibbles = "066d656d6f727902000c636162695f7265616c6c6f6300")
+         then Leb(Length(Externs) + 27)
+         then Folded(
+                Quaysides
+                & Exports = List(Int)()
+                & (Exports & Quayside -> Exports
+                    = Exports
+                        then Counted(Code = Spelt(Gathered = 6 & Text = Named(Quayside)))
+                        then 0
+                        then Leb(Index(Quayside) + Length(Externs))
+                  )
+              )
+         then Folded(
+                Lates
+                & Exports = List(Int)()
+                & (Exports & Quayside -> Exports
+                    = Exports
+                        then Counted(
+                               Code = (Unhexed(Nibbles = "5b63616c6c6261636b5d")
+                                  then Spelt(Gathered = 6 & Text = Named(Quayside)))
+                             )
+                        then 0
+                        then Leb(Hoop)
+                  )
+              ))
+    & Externs
+    & Imports
+    & Functypes = (Functypes(Assembly) then Unhexed(Nibbles = "60037f7f7f017f"))
+    & Ninth = Unhexed(Nibbles = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
+  )
+  Externs = Externs(Bodies)
+  Hoop = Count(Assembly) + 10 + Length(Externs)
+  Lates = Filtered(Quaysides & (Quayside -> Bool = StartsWith(Text = Text(Named(Quayside)) & "Dock@[")))
 
 Bodies = List(Code)
 
@@ -319,6 +366,7 @@ Catalog & Imports & Items & Pool & Prior -> Wasm | Failure
   )
 
 Cells = Code
+Chartered = Wasm
 
 Code & Section -> Framed
   Framed = Section then Leb(Length(Code)) then Code
@@ -408,6 +456,25 @@ Gathered & Index & Items -> Entry
       & (Named(Type(Arrow)) = "Run" | Handles(Arrow) = True)
   Entry = Nothing when At(Items & Gathered) = Nothing
 
+Gathered & Index & Items -> Quaysides
+  Quaysides
+    = Quayside(Index & Named(Type(Arrow)))
+        then Quaysides(Gathered = Gathered + 1 & Index = Index + 1 & Items)
+    when At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & IsDocked(Arrow) = True
+  Quaysides = List(Quayside)() when At(Items & Gathered) = Nothing
+  Quaysides = Quaysides(Gathered = Gathered + 1 & Index & Items)
+    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
+  Quaysides = Quaysides(Gathered = Gathered + 1 & Index & Items)
+    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
+  Quaysides = Quaysides(Gathered = Gathered + 1 & Index = Index + 1 & Items)
+    when At(Items & Gathered) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & IsDocked(Arrow) = False
+
 Gathered & Index & Items -> Sluice
   Sluice = 16 then Leb(Index)
     when At(Items & Gathered) = Item & Item = Arrow & Named(Type(Arrow)) = "Flow@Sent"
@@ -446,6 +513,7 @@ Helpers = Code
 Helpers -> Bodies
   Bodies = List(Helpers)
 
+Hoop = Int
 Idle = Lowered
 Imported = Code
 
@@ -552,6 +620,7 @@ Items -> Served
 Lament = Text
 Laments = List(Text)
 Lanes = Valtypes
+Lates = Quaysides
 Launch = Code
 Launched = Wasm
 
@@ -635,6 +704,8 @@ Pool -> Memory
         then Data(Pool)
 
 Prior = List(Lowered)
+Quayside = Index & Named
+Quaysides = List(Quayside)
 Relowered = Lowered
 Responder = Code
 Round = Wasm

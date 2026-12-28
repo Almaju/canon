@@ -1,0 +1,17 @@
+Factors & Nth & Plain & Shape & Type & Typedef from canonc
+
+Dock = Text
+
+Dock & Vessel -> Tender
+  Tender = Typedef(Shape = Factors(List(Plain(Text = Vessel))) & Type = Plain(Text = Dock))
+
+Gangway & Nth & Slip -> Tenders
+  Tenders
+    = Tender(Dock = "{Slip}/{Nth}" & Vessel = Vessel(Lane = Plank(Gangway & Nth)))
+        then Tenders(Gangway & Nth = Nth + 1 & Slip)
+    when Nth <= Beam(Gangway)
+  Tenders = List(Tender)() when Nth > Beam(Gangway)
+
+Slip = Text
+Tender = Typedef
+Tenders = List(Tender)

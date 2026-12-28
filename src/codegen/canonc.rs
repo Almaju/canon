@@ -6,6 +6,7 @@
 //! `canonc` refuses, and everything when `CANON_REFERENCE` is set.
 
 use crate::ast::{Expr, Item};
+use crate::library::Library;
 use crate::loader::LoadResult;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeSet, HashMap};
@@ -26,15 +27,24 @@ pub fn generate(loaded: &LoadResult) -> Option<Vec<u8>> {
     if reference.as_ref().is_some_and(|asked| asked != "0") {
         return None;
     }
-    match compiled(loaded) {
+    match compiled(loaded, None) {
         Err(why) if reference.is_some() => panic!("canonc: {why}"),
         compiled => compiled.ok(),
     }
 }
 
-fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
-    let mut program = crate::checker::reachable(loaded);
+/// The component of `loaded`, exporting the interface of `library`.
+pub fn library(loaded: &LoadResult, library: &Library) -> Result<Vec<u8>, String> {
+    compiled(loaded, Some(library))
+}
+
+fn compiled(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, String> {
     let resolve = crate::checker::wit(&loaded.module);
+    if library.is_some_and(|library| library.exports.is_empty()) {
+        let empty = wasm_encoder::Module::new().finish();
+        return component(resolve, library, empty).map_err(|e| format!("{e:?}"));
+    }
+    let mut program = crate::checker::reachable(loaded);
     // A binding is known by its whole path. What one moves is read in its
     // WIT, but for those of WASI that `canonc` knows by their name.
     let wired = concat!(
@@ -68,11 +78,25 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
             }
         }
     }
+    // An export is a binding seen from the other side: what it takes and
+    // gives, and the path of the function of the interface.
+    for (piece, path) in library.iter().flat_map(|library| &library.exports) {
+        let is_it = |item: &&Item| item.span().piece == *piece;
+        let mut export = program.items.iter().find(is_it).cloned();
+        if let Some(Item::Function(f)) = &mut export {
+            f.body.exprs = vec![Expr::StringLit {
+                value: path.clone(),
+                span: f.span,
+            }];
+        }
+        program.items.extend(export);
+    }
     let interfaces = (!bindings.is_empty())
         .then(|| crate::checker::ruled::interfaces(resolve, &bindings))
         .flatten();
     let program = crate::packed::packed(&program).ok_or("not packed")?;
-    let question = interfaces.iter().fold(program, |question, text| {
+    let sheets = interfaces.iter().chain(library.map(|library| &library.wit));
+    let question = sheets.fold(program, |question, text| {
         format!("{question}{}:{text}", text.len())
     });
     let hex = said("emitted", question).ok_or("trapped")?;
@@ -88,12 +112,16 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
     if crate::ast::find_web_entry(&loaded.module.items).is_some() {
         return Ok(core);
     }
-    component(resolve, core).map_err(|e| format!("{e:?}"))
+    component(resolve, library, core).map_err(|e| format!("{e:?}"))
 }
 
 /// `core` made the component of the world that its imports and its exports
 /// name.
-fn component(resolve: &Resolve, mut core: Vec<u8>) -> Result<Vec<u8>, Box<dyn Error>> {
+fn component(
+    resolve: &Resolve,
+    library: Option<&Library>,
+    mut core: Vec<u8>,
+) -> Result<Vec<u8>, Box<dyn Error>> {
     let mut lines = BTreeSet::new();
     for payload in wasmparser::Parser::new(0).parse_all(&core) {
         match payload? {
@@ -108,10 +136,9 @@ fn component(resolve: &Resolve, mut core: Vec<u8>) -> Result<Vec<u8>, Box<dyn Er
             wasmparser::Payload::ExportSection(section) => {
                 for export in section {
                     let name = export?.name;
-                    if let Some((interface, _)) = name
-                        .strip_prefix("[async-lift]")
-                        .and_then(|lifted| lifted.split_once('#'))
-                    {
+                    if let Some((interface, _)) = name.split_once('#') {
+                        let interface = interface.trim_start_matches("[callback]");
+                        let interface = interface.trim_start_matches("[async-lift]");
                         lines.insert(format!("export {interface};"));
                     }
                 }
@@ -120,9 +147,12 @@ fn component(resolve: &Resolve, mut core: Vec<u8>) -> Result<Vec<u8>, Box<dyn Er
         }
     }
     let mut resolve = resolve.clone();
+    if let Some(library) = library {
+        resolve.push_source("library.wit", &library.wit)?;
+    }
     let lines: Vec<String> = lines.into_iter().collect();
     let world = format!(
-        "package canon:program;\nworld program {{ {} }}",
+        "package program:program;\nworld program {{ {} }}",
         lines.join(" ")
     );
     let package = resolve.push_source("program.wit", &world)?;

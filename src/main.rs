@@ -4,6 +4,7 @@ use canon::ast::{
 use canon::checker;
 use canon::codegen;
 use canon::error::{CanonError, Span};
+use canon::library::Library;
 use canon::loader::{self, LoadResult};
 use canon::made;
 use std::collections::HashSet;
@@ -1308,30 +1309,28 @@ fn codegen_module(loaded: &LoadResult) -> canon::ast::Module {
 /// components its project ships linked in (`compose::plug`), or a web
 /// app's core module. `None` once a link failure is reported.
 fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
-    let module = codegen_module(loaded);
     let bytes = if loaded.library {
         let package = Path::new(entry)
             .canonicalize()
             .ok()
             .and_then(|src| Some(src.parent()?.file_name()?.to_str()?.to_string()))
             .unwrap_or_default();
-        // Pruning keeps every item of the library's own files, which
-        // close the module.
-        let roots = module.items.len() - (loaded.module.items.len() - loaded.entry_items_start);
-        match codegen::generate_library(&module, roots, &package) {
-            Ok((bytes, skipped)) => {
-                for why in skipped {
-                    eprintln!("note: not exported: {why}");
-                }
-                bytes
+        let made = Library::new(loaded, &package).and_then(|library| {
+            for why in &library.skipped {
+                eprintln!("note: not exported: {why}");
             }
+            codegen::canonc::library(loaded, &library)
+        });
+        match made {
+            Ok(bytes) => bytes,
             Err(e) => {
                 eprintln!("error: {e}");
                 return None;
             }
         }
     } else {
-        codegen::canonc::generate(loaded).unwrap_or_else(|| codegen::generate(&module))
+        codegen::canonc::generate(loaded)
+            .unwrap_or_else(|| codegen::generate(&codegen_module(loaded)))
     };
     let root = canon::install::find_project_root(Path::new(entry));
     match root {

@@ -3,13 +3,24 @@ package root:component;
 world root {
   import wasi:cli/environment@0.3.3;
   import wasi:cli/types@0.3.3;
-  import wasi:cli/stderr@0.3.3;
   import wasi:cli/stdout@0.3.3;
 
   export canon:palette/palette;
 }
 package canon:palette {
   interface palette {
+    record address {
+      city: string,
+      country: string,
+      door: string,
+      floor: string,
+      hall: string,
+      region: string,
+      road: string,
+      tower: string,
+      zone: string,
+    }
+
     variant paint {
       mixed(s64),
       named(string),
@@ -25,6 +36,10 @@ package canon:palette {
       name: string,
       shade: shade,
     }
+
+    posted: async func(address: address) -> address;
+
+    moved: func(address: address) -> address;
 
     count-from-unit: async func() -> s64;
 

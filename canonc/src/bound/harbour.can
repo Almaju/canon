@@ -1,5 +1,5 @@
 Abroad & Capabilities & Equations & Imported & IsLibrary & Lexicon & Mooring & Moorings & Operations & Own & Program & Registry & Shelf from checked
-Arrow & IsForeign & Item & Items & Nth & Signature & Typedef & Urn from canonc
+Arrow & Cursor & IsForeign & Item & Items & Mark & Nth & Raw & Sign & Signature & Typedef & Urn from canonc
 Flowing from flows
 Library & Lore & Shape & Texts & Unread from interfaces
 
@@ -9,7 +9,17 @@ Adapter & Harbour -> Moored
     & Items = (Items(Harbour) then Item(Arrow(Adapter)))
   )
 
+Address -> Charted
+  Charted = Address when StartsWith(Address & "[") = False
+  Charted = Substring(
+    Address
+    & From = Mark(Cursor = 1 & Raw = Address & Sign = 93) + 1
+    & To = Length(Address)
+  )
+    when StartsWith(Address & "[") = True
+
 Berthed = Harbour
+Charted = Text
 
 Flowing & Lore & Registry -> Harbour
   Harbour = Folded(
@@ -44,9 +54,11 @@ Harbour & Item & Lore & Registry -> Berthed
   Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
     when Item = (Signature | Typedef)
   Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
-    when Item = Arrow & IsForeign(Arrow) = False
+    when Item = Arrow
+      & IsForeign(Arrow) = True
+      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Nothing
   Berthed = Harbour(Imports(Harbour) & Items = (Items(Harbour) then Item))
-    when Item = Arrow & IsForeign(Arrow) = True & Value(Key = Text(Urn(Arrow)) & Map = Lore) = Nothing
+    when Item = Arrow & IsForeign(Arrow) = False
   Berthed = Moored(
     Adapter(
       Address = Text(Urn(Arrow))
@@ -58,7 +70,31 @@ Harbour & Item & Lore & Registry -> Berthed
     )
     & Harbour
   )
-    when Item = Arrow & IsForeign(Arrow) = True & Value(Key = Text(Urn(Arrow)) & Map = Lore) = Shape
+    when Item = Arrow
+      & IsForeign(Arrow) = True
+      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
+      & StartsWith(Address = Text(Urn(Arrow)) & "[") = False
+  Berthed = Moored(
+    Harbour
+    & Quay(
+        Address = Text(Urn(Arrow))
+        & Arrow
+        & Lore
+        & Nth = Length(Imports(Harbour))
+        & Registry
+        & Shape
+      )
+  )
+    when Item = Arrow
+      & IsForeign(Arrow) = True
+      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
+      & StartsWith(Address = Text(Urn(Arrow)) & "[") = True
+
+Harbour & Quay -> Moored
+  Moored = Harbour(
+    Imports = (Imports(Harbour) then Customs(Quay))
+    & Items = (Items(Harbour) then Slips(Quay))
+  )
 
 Imports = List(Import)
 Moored = Harbour

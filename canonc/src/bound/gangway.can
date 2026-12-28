@@ -1,0 +1,68 @@
+Expr & Named & Nth from canonc
+
+Beam = Int
+
+Expr & Gangway & Lane -> Ferry
+  Ferry = Struck(Expr & Named = Vessel(Lane) & Nibbles = Transfer(Text = "{Gangway}{Lane}"))
+
+Ferry = Expr
+Gangway = Lanes
+
+Gangway & Nth -> Plank
+  Plank = Substring(Gangway & From = Nth * 2 - 1 & To = Nth * 2)
+
+Gangway & Own -> Jointed
+  Jointed = "{Merged(Gangway & Own)}{
+    Jointed(
+      Gangway = Substring(Gangway & From = 3 & To = Length(Gangway))
+      & Own = Substring(Own & From = 3 & To = Length(Own))
+    )
+  }"
+    when Length(Gangway) != 0 & Length(Own) != 0
+  Jointed = Gangway when Length(Own) = 0
+  Jointed = Own when Length(Gangway) = 0 & Length(Own) != 0
+
+Gangway & Own -> Merged
+  Merged = "7e" when Substring(Gangway & From = 1 & To = 2) != Substring(Own & From = 1 & To = 2)
+  Merged = Substring(Own & From = 1 & To = 2)
+    when Substring(Gangway & From = 1 & To = 2) = Substring(Own & From = 1 & To = 2)
+
+Gangway -> Beam
+  Beam = Quotient(Length(Gangway) & 2)
+
+Hold = Gangway
+Jointed = Gangway
+
+Lane -> Vessel
+  Vessel = "Bool" when Lane = "7f"
+  Vessel = "Float" when Lane = "7c"
+  Vessel = "Int" when Lane != ("7c" | "7f")
+
+Merged = Lane
+Own = Text
+Plank = Lane
+
+Plots -> Hold
+  Hold = Folded(
+    Plots
+    & Hold = ""
+    & (Hold & Plot -> Hold = Jointed(Gangway = Hold & Own = Gangway(Tracts(Plot))))
+  )
+
+Text -> Transfer
+  Transfer = "" when Text != ("7c7e" | "7e7c" | "7e7f" | "7f7e")
+  Transfer = "a7" when Text = "7e7f"
+  Transfer = "ad" when Text = "7f7e"
+  Transfer = "bd" when Text = "7c7e"
+  Transfer = "bf" when Text = "7e7c"
+
+Tract -> Gangway
+  Gangway = "7f{Hold(Plots(Tract))}" when Crossing(Tract) = "choice"
+  Gangway = Gangway(Tracts = Load(Plots(Tract))) when Crossing(Tract) = "record"
+  Gangway = Lane(Crossing(Tract)) when Crossing(Tract) != ("choice" | "record")
+
+Tracts -> Gangway
+  Gangway = Folded(Tracts & Gangway = "" & (Gangway & Tract -> Gangway = "{Gangway}{Gangway(Tract)}"))
+
+Transfer = Nibbles
+Vessel = Text

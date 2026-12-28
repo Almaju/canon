@@ -437,28 +437,6 @@ pub(crate) fn reached_from(module: &Module, item: &Item) -> HashSet<String> {
     reached(module, std::iter::once(name).chain(out).collect())
 }
 
-/// The module reduced to what `roots` reach.
-pub(crate) fn prune_to_reached(module: &Module, roots: &[Item]) -> Module {
-    let mut queue = Vec::new();
-    for item in roots {
-        let (name, out) = item_refs(item);
-        queue.push(name);
-        queue.extend(out);
-    }
-    let reached = reached(module, queue);
-    Module {
-        imports: Vec::new(),
-        items: module
-            .items
-            .iter()
-            .filter(|item| reached.contains(&item_refs(item).0))
-            .cloned()
-            .collect(),
-        span: module.span,
-        wit: module.wit.clone(),
-    }
-}
-
 fn reached(module: &Module, mut queue: Vec<String>) -> HashSet<String> {
     let mut refs: HashMap<String, HashSet<String>> = HashMap::new();
     for item in &module.items {

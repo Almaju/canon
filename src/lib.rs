@@ -11,6 +11,7 @@ pub mod doc;
 pub mod error;
 pub mod install;
 pub mod laws;
+pub mod library;
 pub mod loader;
 pub mod lsp;
 pub mod made;
