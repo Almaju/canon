@@ -1,7 +1,7 @@
 Classified = Text
 
 Int -> Classified
-  Classified = "many" when Int = (Int without (0 | 1))
+  Classified = "many" when Int != (0 | 1)
   Classified = "one" when Int = 1
   Classified = "zero" when Int = 0
 
@@ -10,7 +10,7 @@ Path = Text
 Path -> Routed
   Routed = "home" when Path = "/"
   Routed = "index" when Path = "/notes"
-  Routed = "not found" when Path = (Text without ("/" | "/notes"))
+  Routed = "not found" when Path != ("/" | "/notes")
 
 Routed = Text
 

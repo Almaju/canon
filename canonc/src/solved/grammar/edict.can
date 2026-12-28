@@ -7,7 +7,7 @@ Edict = Direction & Locution & Temper & Title
 
 Edict -> Compartments
   Compartments = Compartments(Curio) when Direction(Edict) = Curio
-  Compartments = List() when Direction(Edict) = (Direction without Curio)
+  Compartments = List() when Direction(Edict) != Curio
 
 Edict -> IsCursory
   IsCursory = (Direction(Edict) = (Frontward | Rearward))

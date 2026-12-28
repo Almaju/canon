@@ -140,8 +140,7 @@ whether a passage waits is *inferred*: it does when it asks for a host
 function that waits, or for another passage that does, and the compiler
 inserts the waiting where the answer is used. You write straight lines;
 there is no function coloring, no executor to pick, and no keyword to
-forget. Doing two things at once is two operations — `Parallel` gives both
-answers, `Race` the first one, and cancels the other.
+forget.
 
 ## The Structure Is the Declaration
 

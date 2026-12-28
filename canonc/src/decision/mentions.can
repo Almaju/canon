@@ -10,6 +10,6 @@ Node -> Mentions
     & (List(Title) & Node -> List(Title)
         List = List then Title(Word(Asked)) when Node = Asked
         List = List then Title(Word) when Node = Word
-        List = List when Node = (Node without (Asked | Word))
+        List = List when Node != (Asked | Word)
       )
   )

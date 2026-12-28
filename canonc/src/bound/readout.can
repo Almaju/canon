@@ -18,9 +18,7 @@ Crossing -> Fetch
   Fetch = "3301" when Crossing = "u16"
   Fetch = "3402" when Crossing = "s32"
   Fetch = "3502"
-    when Crossing
-      = (Text
-            without ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u16" | "u64" | "u8"))
+    when Crossing != ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u16" | "u64" | "u8")
 
 Distance & Expr & Tract -> Chosen
   Chosen = Cast(
@@ -42,7 +40,7 @@ Distance & Ground & Plot -> Wrapped
   Wrapped = Printing(Expr = Payload & Named = Moniker(Plot))
     when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) != "None"
   Wrapped = Printing(Expr = Payload & Named = Named(Ground))
-    when Stem(Named(Ground)) = (Text without ("Option" | "Result"))
+    when Stem(Named(Ground)) != ("Option" | "Result")
 
 Distance & Nth & Tract -> Outlets
   Outlets
@@ -127,7 +125,7 @@ Distance & Tract -> Readout
     & Named
     & Nibbles = "a7{Fetch(Crossing(Tract))}{Offset(Distance)}{Conversion(Crossing(Tract))}"
   )
-    when Crossing(Tract) = (Text without ("choice" | "list" | "record" | "string"))
+    when Crossing(Tract) != ("choice" | "list" | "record" | "string")
 
 Distance & Tract -> Rows
   Rows = Asked(

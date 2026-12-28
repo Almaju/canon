@@ -10,7 +10,7 @@ Reproached = Text
 Source -> Reproached | Unread
   Reproached = ""
     when First(Items(Parsed(Source))) = Item & Item = Passage & First(Laws(Passage)) = Nothing
-  Reproached = "" when First(Items(Parsed(Source))) = Item & Item = (Item without Passage)
+  Reproached = "" when First(Items(Parsed(Source))) = Item & Item != Passage
   Reproached = "" when First(Items(Parsed(Source))) = Nothing
   Reproached = Reproached(Law)
     when First(Items(Parsed(Source))) = Item & Item = Passage & First(Laws(Passage)) = Law

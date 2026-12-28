@@ -2,16 +2,7 @@ Arguments & Arrow & Expr & Item & Named & Stem & Type & Types from canonc
 
 Arguments & Expr & Goal & Registry -> Held
   Held = Elements(Carrying = Rows() & Registry & Title = Sense(Expr & Registry))
-    when Goal
-      = (Text
-            without ("Append"
-                       | "Filter"
-                       | "Joined"
-                       | "List"
-                       | "Mapped"
-                       | "Skip"
-                       | "Stream"
-                       | "Take"))
+    when Goal != ("Append" | "Filter" | "Joined" | "List" | "Mapped" | "Skip" | "Stream" | "Take")
   Held = Held(Expr = Earlier(Expr) & Registry)
     when Goal = ("Append" | "Filter" | "Joined" | "Skip" | "Stream" | "Take")
   Held = Taken(Lambdas(Arguments = Taken(Arguments & 1)) & 1) when Goal = ("List" | "Mapped")
@@ -65,7 +56,7 @@ Expr & Goal & Receiver & Registry -> Freed
 
 Expr & Goal & Registry -> Gleaned
   Gleaned = Held(Expr & Registry) when Goal = ("At" | "First")
-  Gleaned = List(Text)() when Goal = (Text without ("At" | "First"))
+  Gleaned = List(Text)() when Goal != ("At" | "First")
 
 Expr & Registry -> Extracted
   Extracted

@@ -16,9 +16,7 @@ Embodying = Statements
 
 Expr & Label & Rank & Statement -> Refleshed
   Refleshed = Statement
-    when Text(Sigil(Rank)) != Label
-      | Statement = Equation
-      | (Statement = Item & Item = (Item without Arrow))
+    when Text(Sigil(Rank)) != Label | Statement = Equation | (Statement = Item & Item != Arrow)
   Refleshed = Statement(Item(Arrow = Arrow(Arrow & Body = List(Expr))))
     when Text(Sigil(Rank)) = Label & Statement = Item & Item = Arrow
 

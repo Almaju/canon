@@ -9,7 +9,6 @@ use std::path::Path;
 
 #[derive(Debug, PartialEq)]
 enum Reason {
-    CanonicalAbi,
     HostBoundary,
     MemoryLayout,
     WasmNumerics,
@@ -33,11 +32,9 @@ const REASONS: &[(&str, Reason)] = &[
     ("Length", MemoryLayout),
     ("Lt", WasmNumerics),
     ("Mapped", MemoryLayout),
-    ("Parallel", CanonicalAbi),
     ("Print", HostBoundary),
     ("Product", WasmNumerics),
     ("Quotient", WasmNumerics),
-    ("Race", CanonicalAbi),
     ("Remainder", WasmNumerics),
     ("ShiftedLeft", WasmNumerics),
     ("ShiftedRight", WasmNumerics),

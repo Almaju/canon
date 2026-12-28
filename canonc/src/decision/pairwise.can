@@ -1,0 +1,14 @@
+Comparison & Node & Side & Sides & Subject from written
+
+Node -> Pairwise
+  Pairwise = List(Node) when Node != Comparison
+  Pairwise = Pairwise(Sides(Comparison) & Subject(Comparison)) when Node = Comparison
+
+Pairwise = List(Node)
+
+Sides & Subject -> Pairwise
+  Pairwise
+    = List(Node(Comparison = Comparison(Sides = List(Side) & Subject)))
+        then Pairwise(Sides = Skipped(Sides & 1) & Subject = Node(Side))
+    when First(Sides) = Side
+  Pairwise = List() when First(Sides) = Nothing

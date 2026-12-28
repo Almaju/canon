@@ -52,7 +52,7 @@ Figure & Notches & Plans & Tokens -> Consequence
     when Form(Figure) = Incoming
   Consequence = Consequence(Notches & Token(Digits = List(Int)())) when Form(Figure) = Naught
   Consequence = Consequence(Notches & Token(Quantity(Figure & Tokens)))
-    when Form(Figure) = (Form without (Consulting | Incoming | Naught | Pair | Rear))
+    when Form(Figure) != (Consulting | Incoming | Naught | Pair | Rear)
   Consequence = Heaped(
     Consequence = Consequence(Figure = Trailing(Figures(Figure)) & Plans & Notches & Tokens)
     & Quantity(Figure = Initial(Figures(Figure)) & Tokens)

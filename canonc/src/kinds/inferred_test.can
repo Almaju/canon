@@ -5,7 +5,7 @@ Guessed = Text
 
 Items -> Guessed
   Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items))
-  Guessed = "no example" when At(Items & Length(Items)) = Item & Item = (Item without Example)
+  Guessed = "no example" when At(Items & Length(Items)) = Item & Item != Example
   Guessed = "nothing" when At(Items & Length(Items)) = Nothing
   Guessed = Spelled(
     Kind = Inferred(

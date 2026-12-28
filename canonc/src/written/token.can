@@ -66,10 +66,10 @@ Edge = Int
 Fraction = Int
 
 Int -> IsDigit
-  IsDigit = (Int >= 48 & Int <= 57)
+  IsDigit = (48 <= Int <= 57)
 
 Int -> IsLetter
-  IsLetter = ((Int >= 65 & Int <= 90) | (Int >= 97 & Int <= 122) | Int >= 128)
+  IsLetter = (65 <= Int <= 90 | 97 <= Int <= 122 | Int >= 128)
 
 IsDigit = Bool
 IsEnded = Bool
@@ -87,8 +87,7 @@ Source & Start -> Stop
     when ByteAt(Source & Start) = Byte
       & IsDigit(Byte) = False
       & IsLetter(Byte) = False
-      & Substring(Source & From = Start & To = Start + 1)
-          = (Text without ("!=" | "->" | "<=" | ">="))
+      & Substring(Source & From = Start & To = Start + 1) != ("!=" | "->" | "<=" | ">=")
   Stop = Start + 2
     when ByteAt(Source & Start) = Byte
       & IsDigit(Byte) = False

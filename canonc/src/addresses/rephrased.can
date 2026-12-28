@@ -48,13 +48,13 @@ Index & Text -> Octet
   Octet = Byte when ByteAt(Text & Index) = Byte
 
 Int -> IsCapital
-  IsCapital = (Int >= 65 & Int <= 90)
+  IsCapital = (65 <= Int <= 90)
 
 Int -> IsLowly
-  IsLowly = (Int >= 97 & Int <= 122)
+  IsLowly = (97 <= Int <= 122)
 
 Int -> IsNaming
-  IsNaming = (IsCapital(Int) = True | IsLowly(Int) = True | (Int >= 48 & Int <= 57))
+  IsNaming = (IsCapital(Int) = True | IsLowly(Int) = True | 48 <= Int <= 57)
 
 IsCapital = Bool
 IsLowly = Bool

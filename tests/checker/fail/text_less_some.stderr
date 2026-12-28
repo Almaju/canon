@@ -1,0 +1,1 @@
+error[tests/checker/fail/text_less_some.can:5:32]: `Text without "/"` is not a value here: write `Route != "/"`

@@ -86,7 +86,7 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
 Notion & Perch -> WholeMaxim | Rebuff
   Appraisal = Appraisal(Notion & Perch & Sight = "")
   Rebuff = "nothing here depends on the entries"
-    when Genre(Appraisal) = (Text without ("length" | "list"))
+    when Genre(Appraisal) != ("length" | "list")
       | (Genre(Appraisal) = "length" & Rope(Texts = Wreath(Appraisal)) != Anchor(Perch))
   WholeMaxim = ListMaxim(Appraisal & Perch) when Genre(Appraisal) = "list"
   WholeMaxim = Maxim(Text = "count")
@@ -107,8 +107,7 @@ Notion & Task & Wreath -> Stairs | Rebuff
   LastStairs = Stairs(Notion = Rearmost(Notions(Notion)) & Task & Wreath) when StairKind = "fold"
   Rebuff = "`{Pointed(Notion)}` is not a size"
     when StairKind = "fold" & (First(LastStairs) = Nothing | At(LastStairs & 2) != Nothing)
-  Rebuff = "`{Pointed(Notion)}` is not a size"
-    when StairKind = (Text without ("child" | "fold" | "number"))
+  Rebuff = "`{Pointed(Notion)}` is not a size" when StairKind != ("child" | "fold" | "number")
   StairKind = StairKind(Notion & Title(Task))
   Stairs
     = Stairs(Notion = Leading(Notions(Notion)) & Task & Wreath)
@@ -127,18 +126,18 @@ Notion & Task -> IsInputName
 
 Notion & Title -> StairKind
   StairKind = ""
-    when Stripe(Notion) = (Stripe without (Invoking | Tallying))
+    when Stripe(Notion) != (Invoking | Tallying)
       | (Stripe(Notion) = Tallying & (Tally(Notion) < 0 | Tally(Notion) > 65535))
       | (Stripe(Notion) = Invoking
            & Text(Title(Notion)) != Text(Title)
-           & (Title(Notion) = (Text without ("Maximum" | "Sum")) | Length(Notions(Notion)) != 2))
+           & (Title(Notion) != ("Maximum" | "Sum") | Length(Notions(Notion)) != 2))
   StairKind = "child" when Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title)
   StairKind = "fold"
     when Stripe(Notion) = Invoking
       & Text(Title(Notion)) != Text(Title)
       & Title(Notion) = ("Maximum" | "Sum")
       & Length(Notions(Notion)) = 2
-  StairKind = "number" when Stripe(Notion) = Tallying & Tally(Notion) >= 0 & Tally(Notion) <= 65535
+  StairKind = "number" when Stripe(Notion) = Tallying & 0 <= Tally(Notion) <= 65535
 
 Notion & Title -> UnviewedClaim
   UnviewedClaim = Leading(Notions(Notion))

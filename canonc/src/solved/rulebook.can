@@ -119,7 +119,7 @@ IsLone = Bool
 
 Item & Label -> Assignments
   Assignments = Assignments(Arrow & Label) when Item = Arrow
-  Assignments = List() when Item = (Item without Arrow)
+  Assignments = List() when Item != Arrow
 
 Item & Learned & Limits & Sketches & Title -> Acquainted
   Acquainted = Learned(
@@ -155,7 +155,7 @@ Lexicon = Map(Text & Item)
 Lexicon & Title -> Variety
   Variety = List()
     when Value(Key = Text(Title) & Map = Lexicon) = Item
-      & (Item = (Item without Typedef) | (Item = Typedef & Shape(Typedef) = Factors))
+      & (Item != Typedef | (Item = Typedef & Shape(Typedef) = Factors))
   Variety = List() when Value(Key = Text(Title) & Map = Lexicon) = Nothing
   Variety = Variants
     when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = Typedef & Shape(Typedef) = Variants
@@ -218,7 +218,7 @@ Statements -> Lexicon
     & Lexicon = Map(Text & Item)()
     & (Lexicon & Statement -> Lexicon
         Lexicon = Entered(Item & Lexicon & Text = Text(Entitled(Item)))
-          when Statement = Item & Item = (Item without Arrow)
+          when Statement = Item & Item != Arrow
         Lexicon = Lexicon when Statement = Equation | (Statement = Item & Item = Arrow)
       )
   )

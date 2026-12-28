@@ -320,13 +320,15 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
                         message: format!("`{start}` is defined through itself"),
                         span: td.name.span,
                     });
-                    type_schemas.remove(start);
                     break;
                 }
                 Some(&next) => cur = next,
                 None => break,
             }
         }
+    }
+    if !seed_errors.is_empty() {
+        return (seed_errors, 0);
     }
     for members in func_schemas.values() {
         for schema in members {
@@ -2060,11 +2062,6 @@ impl Expander {
             }
             _ => self.aliases.get(name)?.clone(),
         };
-        // `List = List<Int>` names a builtin after itself: the checker
-        // reports the duplicate, unaliasing it would never end.
-        if matches!(&body, TypeExpr::Named { name: own, .. } if own == name) {
-            return None;
-        }
         matches!(body, TypeExpr::Named { .. } | TypeExpr::Function { .. }).then_some(body)
     }
 

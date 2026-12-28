@@ -32,7 +32,7 @@ Expr -> Grade | Nothing
   Grade = Grade(Decimal)
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal & Grade(Decimal) = Grade
   Nothing when Length(Steps(Expr)) != 0
-  Nothing when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Decimal | Number))
+  Nothing when Length(Steps(Expr)) = 0 & Operand(Expr) != (Decimal | Number)
 
 Fraction = Text
 Grade = Float

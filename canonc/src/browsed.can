@@ -217,14 +217,14 @@ Catalog & Items & Local -> Widening
         then 173
     when Rooted = "String"
   Widening = List() when Rooted = "Int"
-  Widening = List(173) when Rooted = (Text without ("Float" | "Int" | "String"))
+  Widening = List(173) when Rooted != ("Float" | "Int" | "String")
   Widening = List(189) when Rooted = "Float"
 
 Catalog & Items -> Narrowing
   Narrowing = 167 then 40 then 2 then 0 then 32 then 0 then 167 then 40 then 2 then 4
     when Rooted = "String"
   Narrowing = List() when Rooted = "Int"
-  Narrowing = List(167) when Rooted = (Text without ("Float" | "Int" | "String"))
+  Narrowing = List(167) when Rooted != ("Float" | "Int" | "String")
   Narrowing = List(191) when Rooted = "Float"
   Rooted = Rooted(Catalog & Items & Named = Modeled(Catalog & Items))
 

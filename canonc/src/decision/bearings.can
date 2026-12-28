@@ -15,7 +15,7 @@ Bearings & Ranges & Sizing -> IsTallied
              )
            ) != 0)
     when Like(Sizing) = Whole
-  IsTallied = False when Like(Sizing) = (Node without Whole)
+  IsTallied = False when Like(Sizing) != Whole
 
 IsNamed = Bool
 IsTallied = Bool
@@ -27,7 +27,7 @@ Laws & Sizing & State -> IsTallied
   IsTallied = IsTallied(Bearings(Laws & Sizing & State) & Ranges = Remaining(Node(Sizing) & State) & Sizing)
 
 Node -> IsNamed
-  IsNamed = False when Node = (Node without Word)
+  IsNamed = False when Node != Word
   IsNamed = True when Node = Word
 
 Nodes & Ranges -> Bearings
@@ -44,7 +44,7 @@ Nodes & Ranges -> Bearings
             when Node = Whole
               & Length(Kept(Pivot = Whole & Ranges & Stance = 2)) != 0
               & Contains(Contained = Whole & List) = False
-          List = List when Node = (Node without Whole)
+          List = List when Node != Whole
         )
     )
   )

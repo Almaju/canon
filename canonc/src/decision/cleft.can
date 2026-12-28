@@ -98,7 +98,7 @@ Branch & Setting -> Setting
   Setting = Setting(Setting & Glossary(Branch))
 
 Branch & Verdict -> Recent | Nothing
-  Nothing when Verdict = (Verdict without Casing)
+  Nothing when Verdict != Casing
   Recent = First(Reversed(Tellings(State(Branch)))) when Verdict = Casing
 
 Casts & Renames & Setting & State & Telling & Vacant -> Respoken
@@ -210,7 +210,7 @@ IsTallied & Setting & Sizing & State -> Gauged
 Node & Setting & State -> Doubted
   Doubted = Coerced(Expr(Principal) & Traces(Principal))
     when Node = Comparison & First(Sides(Comparison)) = Nothing
-  Doubted = Coerced(Expr(Principal) & Traces(Principal)) when Node = (Node without Comparison)
+  Doubted = Coerced(Expr(Principal) & Traces(Principal)) when Node != Comparison
   Doubted = Paralleled(
     Left = Subject(Comparison)
     & Operating = Operating(Stance(Operator(Side)))

@@ -4,7 +4,7 @@ Coarsest = Yardstick
 
 Condition -> Facts
   Facts = List() when Condition = Nothing
-  Facts = List(Node) when Condition = Node & Node = (Node without Together)
+  Facts = List(Node) when Condition = Node & Node != Together
   Facts = Together when Condition = Node & Node = Together
 
 Decade = Int
@@ -85,7 +85,7 @@ Named & Yardstick -> Exhibit
   Exhibit = Exhibit(Decade & Named & Unit(Yardstick)) when Decade(Holds(Yardstick)) = Decade
 
 Node & Yardsticks -> Held
-  Held = List() when Node = (Node without (Measure | Whole))
+  Held = List() when Node != (Measure | Whole)
   Held = List() when Node = Measure & Amount(Node = Rated) = Nothing
   Held = List(Holds(Amount)) when Node = Measure & Amount(Node = Rated) = Amount
   Held = List(Holds(Whole)) when Node = Whole
@@ -107,7 +107,7 @@ Node & Yardsticks -> Held
     when Node = Measure
 
 Node & Yardsticks -> Yardage
-  Yardage = List() when Node = (Node without Comparison)
+  Yardage = List() when Node != Comparison
   Yardage = Yardage(Subject(Comparison) & Sides(Comparison) & Yardsticks) when Node = Comparison
 
 Rejoined = Node | Nothing
@@ -129,7 +129,7 @@ Sides & Subject & Yardsticks -> Yardage
       & Length(Sides) = 1
       & First(Sides) = Side
       & (Operator(Side) != "=" | Decimal(Measure) != "1")
-  Yardage = List() when Subject = (Node without Measure)
+  Yardage = List() when Subject != Measure
   Yardage = List() when Subject = Measure & (Length(Sides) != 1 | First(Sides) = Nothing)
 
 Single = Text

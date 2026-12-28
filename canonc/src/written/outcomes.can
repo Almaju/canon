@@ -1,5 +1,5 @@
 Node -> Outcome | Fault
-  Fault = Unsaid(Node) when Node = (Node without (Together | Whole))
+  Fault = Unsaid(Node) when Node != (Together | Whole)
   Outcome = Outcome(Sent = Nothing & Status = Whole) when Node = Whole
   Outcome = Outcome(Together) when Node = Together
 
@@ -21,9 +21,8 @@ Reckoned = List(Outcome)
 Sent = Node | Nothing
 
 Together -> Outcome | Fault
-  Fault = Unsaid(Node = Together)
-    when Length(Together) = 2 & First(Together) = Node & Node = (Node without Whole)
   Fault = Unsaid(Node = Together) when Length(Together) != 2
+  Fault = Unsaid(Node = Together) when Length(Together) = 2 & First(Together) = Node & Node != Whole
   Fault = Unsaid(Node = Together) when Length(Together) = 2 & First(Together) = Nothing
   Outcome = Outcome(Sent = First(Skipped(Together & 1)) & Status = Whole)
     when Length(Together) = 2 & First(Together) = Node & Node = Whole

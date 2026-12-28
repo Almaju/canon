@@ -8,7 +8,7 @@ Cursor & Lexemes -> Lexeme
   Lexeme = Text when At(Lexemes & Cursor) = Text
 
 Int -> IsInitial
-  IsInitial = (Int >= 65 & Int <= 90) | (Int >= 97 & Int <= 122)
+  IsInitial = (65 <= Int <= 90 | 97 <= Int <= 122)
 
 IsInitial = Bool
 IsKeyword = Bool

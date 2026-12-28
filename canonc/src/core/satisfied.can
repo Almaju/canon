@@ -8,7 +8,7 @@ AnyOf = Satisfied
 Asked & Literal & Title -> Reading
   IsLength
     = (Word(Asked) = "Length" & Contains(Contained = Node(Word = Title) & Nodes(Asked)) = True)
-  Reading = List() when IsLength != True | Literal = (Node without Quoted)
+  Reading = List() when IsLength != True | Literal != Quoted
   Reading = List(Node(Whole = 0)) when IsLength = True & Literal = Quoted & Length(Quoted) != 1
   Reading = List(Node(Whole = Stretch(Quoted)))
     when IsLength = True & Literal = Quoted & Length(Quoted) = 1
@@ -23,13 +23,13 @@ Former & Latter & Operator -> Weighed
   Weighed = Judged(Operator & Lefthand = Worth(Reading = Former) & Righthand = Worth(Reading = Latter))
     when Length(Former) != 0
       & Length(Latter) != 0
-      & Operator = (Text without ("=" | "!="))
+      & Operator != ("=" | "!=")
       & IsCounted(Reading = Former) = True
       & IsCounted(Reading = Latter) = True
   Weighed = Unclear
     when Length(Former) != 0
       & Length(Latter) != 0
-      & Operator = (Text without ("=" | "!="))
+      & Operator != ("=" | "!=")
       & (IsCounted(Reading = Former) = False | IsCounted(Reading = Latter) = False)
   Weighed = Unclear when Length(Former) = 0 | Length(Latter) = 0
 
@@ -56,7 +56,7 @@ Lefthand = Int
 
 Lefthand & Operator & Righthand -> Judged
   Judged = Judged(Holds = (Lefthand < Righthand)) when Operator = "<"
-  Judged = Judged(Holds = (Lefthand <= Righthand)) when Operator = (Text without ("<" | ">" | ">="))
+  Judged = Judged(Holds = (Lefthand <= Righthand)) when Operator != ("<" | ">" | ">=")
   Judged = Judged(Holds = (Lefthand > Righthand)) when Operator = ">"
   Judged = Judged(Holds = (Lefthand >= Righthand)) when Operator = ">="
 
@@ -76,7 +76,7 @@ Literal & Node & Sides & Title -> Linked
   Linked = Met when First(Sides) = Nothing
 
 Literal & Node & Title -> Reading
-  Reading = List() when Node = (Node without (Asked | Quoted | Whole | Word))
+  Reading = List() when Node != (Asked | Quoted | Whole | Word)
   Reading = List() when Node = Word & Word != Title
   Reading = List(Literal) when Node = Word & Word = Title
   Reading = List(Node) when Node = (Quoted | Whole)
@@ -87,7 +87,7 @@ Literal & Node & Title -> Satisfied
   Satisfied = AnyOf(Literal & Nodes = Choice & Title) when Node = Choice
   Satisfied = Linked(Literal & Node = Subject(Comparison) & Sides(Comparison) & Title)
     when Node = Comparison
-  Satisfied = Unclear when Node = (Node without (Choice | Comparison | Together))
+  Satisfied = Unclear when Node != (Choice | Comparison | Together)
 
 Literal & Nodes & Title -> AllOf
   AllOf = AllOf(Literal & Nodes = Skipped(Nodes & 1) & Title)
@@ -115,12 +115,12 @@ Quoted -> Stretch
 Reading = Nodes
 
 Reading -> IsCounted
-  IsCounted = False when First(Reading) = Node & Node = (Node without Whole)
+  IsCounted = False when First(Reading) = Node & Node != Whole
   IsCounted = False when First(Reading) = Nothing
   IsCounted = True when First(Reading) = Node & Node = Whole
 
 Reading -> Worth
-  Worth = 0 when First(Reading) = Node & Node = (Node without Whole)
+  Worth = 0 when First(Reading) = Node & Node != Whole
   Worth = 0 when First(Reading) = Nothing
   Worth = Whole when First(Reading) = Node & Node = Whole
 

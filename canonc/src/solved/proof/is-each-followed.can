@@ -143,8 +143,7 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
     & SearchPlan = ArmPlan(SearchPlan & Title = "")
   )
     when IsBroken(Cosmos) = False
-      & Genre(Sounding(SearchPlan))
-          = (Text without ("above" | "done" | "never" | "open" | "order" | "same"))
+      & Genre(Sounding(SearchPlan)) != ("above" | "done" | "never" | "open" | "order" | "same")
   IsFollowed = IsSizeFollowed(
     Cosmos
     & Figments

@@ -17,10 +17,6 @@ Expr & IsProperty & Title -> Unboxed
   Unboxed = List(Expr)
     when IsProperty = False
       & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = (Operand without Call)
-  Unboxed = List(Expr)
-    when IsProperty = False
-      & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
       & Operand(Expr) = Call
       & Length(Arguments(Call)) != 0
       & Named(Type(Call)) != Title
@@ -30,7 +26,9 @@ Expr & IsProperty & Title -> Unboxed
       & Step = Call
       & Named(Type(Call)) != Title
   Unboxed = List(Expr)
-    when IsProperty = False & At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+    when IsProperty = False & At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
+  Unboxed = List(Expr)
+    when IsProperty = False & At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
   Unboxed = List(Expr) when IsProperty = True
 
 Unboxed = Arguments

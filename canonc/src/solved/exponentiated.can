@@ -82,7 +82,7 @@ Expr & Title -> Doubled
   )
 
 Expr -> Wellspring
-  Wellspring = Counted(Number = 1) when Operand(Expr) = (Operand without Decimal)
+  Wellspring = Counted(Number = 1) when Operand(Expr) != Decimal
   Wellspring = Expr(Operand(Decimal = "1.0") & Steps = List()) when Operand(Expr) = Decimal
 
 Floors = Precepts

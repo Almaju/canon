@@ -10,7 +10,7 @@ Node = Quoted | Word
 
 Node -> Parted
   Parted = List() when Node = Word
-  Parted = List(Node) when Node = (Node without Word)
+  Parted = List(Node) when Node != Word
 
 Node -> Shape
   Shape = "quoted {Amount(Pieces = Quoted)}" when Node = Quoted

@@ -24,13 +24,13 @@ Booty = Hoard & Trophies
 
 Booty & Edict & Locus -> Halting | Rebuff
   Halting = Locus
-    when Direction(Edict) = (Direction without Curio)
+    when Direction(Edict) != Curio
       & Temper(Edict) = Infallible
       & Packed(Expr = Locus) = Packed(Expr = Worded(Title = "Int"))
   Halting = Turned(Expr = Locus & Title = "ParsePos")
-    when Direction(Edict) = (Direction without Curio) & Temper(Edict) != Infallible
+    when Direction(Edict) != Curio & Temper(Edict) != Infallible
   Halting = Turned(Expr = Locus & Title(Edict))
-    when Direction(Edict) = (Direction without Curio)
+    when Direction(Edict) != Curio
       & Temper(Edict) = Infallible
       & Packed(Expr = Locus) != Packed(Expr = Worded(Title = "Int"))
   Halting = Turned(Expr = Turned(Expr = Hoard(Booty) & Title(Edict)) & Title = "Ok")
@@ -41,7 +41,7 @@ Booty & Edict & Locus -> Halting | Rebuff
 Booty & Edict -> Endowment
   Endowment = List(Worded(Title = "String")) then Hoard(Booty) then Trophies(Booty)
     when Direction(Edict) = Curio
-  Endowment = List(Worded(Title = "String")) when Direction(Edict) = (Direction without Curio)
+  Endowment = List(Worded(Title = "String")) when Direction(Edict) != Curio
 
 Booty & Interpreter & Locus & Locution & Morsel -> Outsourced | Rebuff
   Edict = Edict(Interpreter)
@@ -103,7 +103,7 @@ Booty & Interpreter & Locus & Locution -> Mission | Rebuff
   Mission = Halting(Booty & Edict(Interpreter) & Locus)
     when First(Locution) = Nothing & IsCursory(Edict(Interpreter)) = True
   Mission = Mustered(Booty & Interpreter & Locus & Locution)
-    when First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping))
+    when First(Locution) = Morsel & Morsel != (Invocation | Keeping)
   Mission = Mustered(Booty & Interpreter & Locus & Locution)
     when First(Locution) = Nothing & IsCursory(Edict(Interpreter)) = False
   Mission = Subcontract(Booty & Interpreter & Locus & Locution = Skipped(Locution & 1) & Morsel)
@@ -129,7 +129,7 @@ Edict & Headcount -> Booty
   )
 
 Edict & Locus -> Angled
-  Angled = Locus when Direction(Edict) = (Direction without Rearward)
+  Angled = Locus when Direction(Edict) != Rearward
   Angled = Turned(Expr = Locus & Title = "Position") when Direction(Edict) = Rearward
 
 Edict -> IsRearward

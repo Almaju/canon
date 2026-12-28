@@ -199,7 +199,7 @@ Known & Quest & Simplified & Trial -> Severed
         )
     )
   )
-    when Nethermost(Tether) < Stake(Trial) & Most(Tether) >= Stake(Trial)
+    when Nethermost(Tether) < Stake(Trial) <= Most(Tether)
   Severed = List() when Nethermost(Tether) >= Stake(Trial) | Most(Tether) < Stake(Trial)
   Tether = Extent(Figure(Trial) & Known & Quest)
 

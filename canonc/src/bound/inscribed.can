@@ -18,18 +18,7 @@ Crossing -> Put
   Put = "3c00" when Crossing = ("s8" | "u8")
   Put = "3d01" when Crossing = ("s16" | "u16")
   Put = "3e02"
-    when Crossing
-      = (Text
-            without ("bool"
-                       | "f32"
-                       | "f64"
-                       | "s16"
-                       | "s64"
-                       | "s8"
-                       | "string"
-                       | "u16"
-                       | "u64"
-                       | "u8"))
+    when Crossing != ("bool" | "f32" | "f64" | "s16" | "s64" | "s8" | "string" | "u16" | "u64" | "u8")
   Put = "b63802" when Crossing = "f32"
 
 Distance & Expr & Plot -> Inscribed
@@ -81,7 +70,7 @@ Distance & Expr & Tract -> Inscribed
   )
     when Crossing(Tract) = "choice"
   Inscribed = List(Stored(Crossing(Tract) & Distance & Expr))
-    when Crossing(Tract) = (Text without ("choice" | "list" | "record" | "string"))
+    when Crossing(Tract) != ("choice" | "list" | "record" | "string")
 
 Distance & Nth & Tract -> Inlets
   Inlets
@@ -110,7 +99,7 @@ Expr & Tract -> Aboard
     when Crossing(Tract) = "list"
   Aboard = List(Expr) when Crossing(Tract) = ("bool" | "f64" | "s64" | "string" | "u64")
   Aboard = List(Struck(Expr & Named = "Bool" & Nibbles = "a7"))
-    when Crossing(Tract) = (Text without ("bool" | "f32" | "f64" | "list" | "s64" | "string" | "u64"))
+    when Crossing(Tract) != ("bool" | "f32" | "f64" | "list" | "s64" | "string" | "u64")
   Aboard = List(Struck(Expr & Named = "Bool" & Nibbles = "b6")) when Crossing(Tract) = "f32"
 
 Expr & Tract -> Laden
@@ -164,8 +153,7 @@ Ground & Plot -> Opened
     when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) != "None"
   Opened = Pattern(Variant = Plain("None"))
     when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) = "None"
-  Opened = Pattern(Variant = Type(Plot))
-    when Stem(Named(Ground)) = (Text without ("Option" | "Result"))
+  Opened = Pattern(Variant = Type(Plot)) when Stem(Named(Ground)) != ("Option" | "Result")
 
 Inlets = Arms
 Inscribed = Body

@@ -59,15 +59,7 @@ Bedrock & Lore & Registry & Solid & Type -> Tract
     & Type
   )
     when Family(Solid)
-      = (Text
-            without ("enum"
-                       | "list"
-                       | "option"
-                       | "record"
-                       | "result"
-                       | "string"
-                       | "tuple"
-                       | "variant"))
+      != ("enum" | "list" | "option" | "record" | "result" | "string" | "tuple" | "variant")
   Tract = Tract(Crossing = "choice" & Ground & Laid = Sheltered(Plots) & Type)
     when Family(Solid) = ("enum" | "option" | "result" | "variant")
   Tract = Tract(Crossing = "record" & Ground & Laid(Plots) & Type)
@@ -82,8 +74,7 @@ Bedrock & Lore & Registry & Solid -> Plots
   Blank = Arm(Held = Nothing & Label = "")
   Bottom = Bottom(Registry & Title(Type = Bedrock))
   Plots = List(Plot)()
-    when Family(Solid)
-      = (Text without ("enum" | "list" | "option" | "record" | "result" | "tuple" | "variant"))
+    when Family(Solid) != ("enum" | "list" | "option" | "record" | "result" | "tuple" | "variant")
   Plots = Plots(
     Allotted
     & Arms(Solid)
@@ -149,8 +140,7 @@ Distance = Int
 Family -> Width
   Width = 1 when Family = ("bool" | "s8" | "u8")
   Width = 2 when Family = ("s16" | "u16")
-  Width = 4
-    when Family = (Text without ("bool" | "f64" | "s16" | "s64" | "s8" | "u16" | "u64" | "u8"))
+  Width = 4 when Family != ("bool" | "f64" | "s16" | "s64" | "s8" | "u16" | "u64" | "u8")
   Width = 8 when Family = ("f64" | "s64" | "u64")
 
 Form & Lore & Registry & Type -> Tract

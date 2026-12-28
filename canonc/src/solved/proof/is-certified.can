@@ -40,7 +40,7 @@ Figments & SearchOp & TypeFacts -> BaseGaps
 
 Figments & SearchOp & TypeFacts -> BoundWord
   BoundWord = FigmentWord(Figments = KidFigments(Figments))
-    when Genre(Maxim(SearchOp)) = (Text without ("make" | "word"))
+    when Genre(Maxim(SearchOp)) != ("make" | "word")
   BoundWord = JoinedWord(
     Figments = NamedFigments(Figments & SearchOp & Title = MadeTitle(SearchOp) & TypeFacts)
     & Title = MadeTitle(SearchOp)

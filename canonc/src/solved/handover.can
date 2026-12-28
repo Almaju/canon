@@ -100,9 +100,7 @@ Expr & Title -> Unlisted
   Unlisted = Expr when Argued(Expr & Title) = Nothing
 
 Expr -> Gist
-  Gist = ""
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = (Operand without (Call | Word))
+  Gist = "" when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != (Call | Word)
   Gist = "" when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Match | Try)
   Gist = Field when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Field
   Gist = Stem(Named(Method)) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Method
@@ -129,7 +127,7 @@ Expr -> Moieties
 Expr -> Tines
   Tines = List()
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Match))
+      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
   Tines = Match when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
 
 Gist = Text

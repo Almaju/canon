@@ -10,7 +10,7 @@ Decided -> Deciding
 Deciding = Text
 
 Glossary & Item -> Deciding
-  Deciding = "" when Item = (Item without Passage)
+  Deciding = "" when Item != Passage
   Deciding = Deciding(
     Decided = Decided(
       Passage
@@ -96,7 +96,7 @@ Deciding(
   = "l1:4:Tree;;1:5:Total;w4:Tree|t1:4:Leaf;;+1:5:Total;i1:;;t1:3:Two;;+1:5:Total;w4:Tree.1:1>1:5:Total;;>1:3:sum;i1:;;;;;;;;"
 
 Deciding(
-  Source = "Mode = Text\nSpeed = Int\nMode -> Speed\n  Speed = 1 when Mode = (\"slow\" | \"calm\")\n  Speed = 9 when Mode = (Text without (\"calm\" | \"slow\"))"
+  Source = "Mode = Text\nSpeed = Int\nMode -> Speed\n  Speed = 1 when Mode = (\"slow\" | \"calm\")\n  Speed = 9 when Mode != (\"calm\" | \"slow\")"
 )
   = "l1:4:Mode;;1:5:Speed;w4:Mode|q4:slowq4:calm;+1:5:Speed;i1:;;t1:4:Mode;;+1:5:Speed;i9:;;;;;;"
 

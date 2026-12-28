@@ -59,7 +59,7 @@ Glossary & Kind & Outset & Quarry -> IsSeveral
   IsSeveral
     = (Contains(Contained = Kind & Outset) = False
          & Contains(Contained = Kind(Quarry) & Lineage(Glossary & Kind)) = True)
-    when Kind = (Kind without Outcomes)
+    when Kind != Outcomes
   IsSeveral = IsAmong(Kinds = Outcomes & Quarry) when Kind = Outcomes
 
 Glossary & Kind & Quarry & State -> IsUnbound
@@ -74,7 +74,7 @@ Glossary & Kind -> Lineage
 
 Glossary & Kind -> Varied
   Root = Root(Glossary & Kind)
-  Varied = List() when Root = (Root without (Cases | Outcomes))
+  Varied = List() when Root != (Cases | Outcomes)
   Varied = Within(Kind = Root) when Root = (Cases | Outcomes)
 
 Glossary & Kinds & Quarry -> Matching | Nothing

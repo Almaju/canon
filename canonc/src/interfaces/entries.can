@@ -35,8 +35,7 @@ Cursor & Lexemes -> Gate | Unread
 
 Cursor & Lexemes -> Unlocked | Unread
   Unlocked = Cursor + 1 when Lexeme(Cursor & Lexemes) = ")"
-  Unlocked = Unlocked(Cursor = Cursor + 1 & Lexemes)
-    when Lexeme(Cursor & Lexemes) = (Text without ("" | ")"))
+  Unlocked = Unlocked(Cursor = Cursor + 1 & Lexemes) when Lexeme(Cursor & Lexemes) != ("" | ")")
   Unread = "expected `)`, found the end" when Lexeme(Cursor & Lexemes) = ""
 
 Cursor & Lore & Page & Term -> Member | Unread
@@ -151,7 +150,7 @@ Cursor & Lore & Page -> Entry | Unread
     & Page
     & Term = Term(Lexeme)
   )
-    when Lexeme = (Text without ("enum" | "flags" | "record" | "resource" | "type" | "use" | "variant"))
+    when Lexeme != ("enum" | "flags" | "record" | "resource" | "type" | "use" | "variant")
   Entry = Possessed(Cursor = Cursor + 1 & Lore & Page) when Lexeme = "resource"
   Entry = Shaped(Cursor = Cursor + 1 & Lore & Page & Family = Lexeme)
     when Lexeme = ("enum" | "flags" | "record" | "variant")

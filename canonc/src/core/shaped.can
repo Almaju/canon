@@ -6,7 +6,7 @@ Alike = List(Kind)
 Factored = Types
 
 Kind -> Factored
-  Factored = List(Shaped(Kind)) when Kind = (Kind without Parts)
+  Factored = List(Shaped(Kind)) when Kind != Parts
   Factored = Repeated(Kinds = Parts) when Kind = Parts
 
 Kind -> Shaped

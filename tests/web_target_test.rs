@@ -28,7 +28,7 @@ Model = Int
 Model & Msg -> Model
   Model = Model + 1 when Msg = "Increment"
   Model = Model - 1 when Msg = "Decrement"
-  Model = Model when Msg = (Text without ("Decrement" | "Increment"))
+  Model = Model when Msg != ("Decrement" | "Increment")
 
 Model -> Html
   Html = Div(

@@ -5,7 +5,7 @@ Cursor = Int
 
 Cursor & Depth & Lexemes -> Closing | Unread
   Closing = Closing(Cursor = Cursor + 1 & Depth & Lexemes)
-    when Lexeme(Cursor & Lexemes) = (Text without ("" | "{{" | "}}"))
+    when Lexeme(Cursor & Lexemes) != ("" | "{{" | "}}")
   Closing = Closing(Cursor = Cursor + 1 & Depth = Depth + 1 & Lexemes)
     when Lexeme(Cursor & Lexemes) = "{{"
   Closing = Closing(Cursor = Cursor + 1 & Depth = Depth - 1 & Lexemes)
@@ -15,9 +15,9 @@ Cursor & Depth & Lexemes -> Closing | Unread
 
 Cursor & Lexemes & Lore & Nicknames & Package -> Chapter | Unread
   Chapter = Chapter(Cursor = Cursor(Topic) & Lexemes & Lore & Nicknames & Package)
-    when Lexeme(Cursor & Lexemes) = (Text without ("" | "}}")) & IsKept(Gate) = False
+    when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate) = False
   Chapter = Chapter(Cursor = Cursor(Topic) & Lexemes & Lore = Lore(Topic) & Nicknames & Package)
-    when Lexeme(Cursor & Lexemes) = (Text without ("" | "}}")) & IsKept(Gate) = True
+    when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate) = True
   Chapter = Digest(Cursor & Lore) when Lexeme(Cursor & Lexemes) = ("" | "}}")
   Gate = Gate(Cursor & Lexemes)
   Topic = Topic(Cursor = Cursor(Gate) & Lexemes & Lore & Nicknames & Package)
@@ -42,7 +42,7 @@ Cursor & Lexemes & Lore & Nicknames & Package -> Topic | Unread
   Topic = Skimmed(Cursor = Cursor + 1 & Lexemes & Lore & Nicknames & Package)
     when Lexeme(Cursor & Lexemes) = "use"
   Unread = "expected `world`, `interface` or `use`, found `{Lexeme(Cursor & Lexemes)}`"
-    when Lexeme(Cursor & Lexemes) = (Text without ("interface" | "package" | "use" | "world"))
+    when Lexeme(Cursor & Lexemes) != ("interface" | "package" | "use" | "world")
 
 Cursor & Lexemes & Lore & Nicknames -> Nested | Unread
   Chapter = Chapter(
@@ -59,7 +59,7 @@ Cursor & Lexemes & Nicknames & Package -> Nicknamed | Unread
   Mark = Lexeme(Cursor = Cursor(Reach) & Lexemes)
   Nicknamed = Inserted(Key = Term & Map = Nicknames & Value = Home(Reach)) when Mark = "as"
   Nicknamed = Inserted(Key = Term(Reach) & Map = Nicknames & Value = Home(Reach)) when Mark = ";"
-  Nicknamed = Nicknames when Mark = (Text without (";" | "as"))
+  Nicknamed = Nicknames when Mark != (";" | "as")
   Reach = Reach(Cursor & Lexemes & Nicknames & Package)
   Term = Term(Lexeme = Lexeme(Cursor = Cursor(Reach) + 1 & Lexemes))
 
@@ -73,7 +73,7 @@ Cursor & Lexemes & Nicknames & Package -> Nicknaming | Unread
   )
     when Lexeme(Cursor & Lexemes) = "use"
   Nicknaming = Nicknaming(Cursor = Cursor + 1 & Lexemes & Nicknames & Package)
-    when Lexeme(Cursor & Lexemes) = (Text without ("" | "use"))
+    when Lexeme(Cursor & Lexemes) != ("" | "use")
 
 Depth = Int
 Digest = Cursor & Lore

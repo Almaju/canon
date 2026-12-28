@@ -51,7 +51,7 @@ Origin & Place -> Lodging
 Place = Text
 
 Place -> Folders
-  Folders = Parents when First(Parents) = (Text without "bindgen")
+  Folders = Parents when First(Parents) != "bindgen"
   Folders = Parents when First(Parents) = Nothing
   Folders = Skipped(Parents & 1) when First(Parents) = "bindgen"
   Parents = Taken(Segments & Length(Segments) - 1)

@@ -62,7 +62,7 @@ Cursor & Depth & Named & Start -> Actuals
         then Actuals(Cursor = Cursor + 1 & Depth & Named & Start = Cursor + 1)
     when ByteAt(Raw = Named & Cursor) = Byte & Byte = 44 & Depth = 0
   Actuals = Actuals(Cursor = Cursor + 1 & Depth & Named & Start)
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte = (Int without (44 | 60 | 62))
+    when ByteAt(Raw = Named & Cursor) = Byte & Byte != (44 | 60 | 62)
   Actuals = Actuals(Cursor = Cursor + 1 & Depth & Named & Start)
     when ByteAt(Raw = Named & Cursor) = Byte & Byte = 44 & Depth != 0
   Actuals = Actuals(Cursor = Cursor + 1 & Depth = Depth + 1 & Named & Start)
@@ -137,7 +137,7 @@ Named -> Erased
   Erased = "Option" when Stem(Named) = "Option"
   Erased = "Result" when Stem(Named) = "Result"
   Erased = "Stream" when Stem(Named) = "Stream"
-  Erased = Named when Stem(Named) = (Text without ("List" | "Option" | "Result" | "Stream"))
+  Erased = Named when Stem(Named) != ("List" | "Option" | "Result" | "Stream")
 
 Named -> Generic
   Generic = (Byte = 62) when ByteAt(Named & Length(Named)) = Byte

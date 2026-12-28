@@ -70,7 +70,7 @@ Nodes & Tariff -> Rates
     & (Node & Rates -> Rates
         Rates = Rates then Swap(Left = Node & Right = Paid(Measure & Toll = Value))
           when Node = Measure & Value(Key = Text(Unit(Measure)) & Tariff) = Value
-        Rates = Rates when Node = (Node without Measure)
+        Rates = Rates when Node != Measure
         Rates = Rates when Node = Measure & Value(Key = Text(Unit(Measure)) & Tariff) = Nothing
       )
   )

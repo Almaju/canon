@@ -79,9 +79,9 @@ IsTaken = Bool
 
 Node -> Handed
   Handed = Left(Arithmetic) then Right(Arithmetic) when Node = Arithmetic
-  Handed = List() when Node = (Node without (Arithmetic | Asked))
+  Handed = List() when Node != (Arithmetic | Asked)
   Handed = Nodes(Asked) when Node = Asked
 
 Node -> Heading
-  Heading = "" when Node = (Node without Asked)
+  Heading = "" when Node != Asked
   Heading = Title(Word(Asked)) when Node = Asked

@@ -61,6 +61,20 @@ fn divergence_is_a_format_error_spanning_the_first_differing_line() {
 }
 
 #[test]
+fn a_range_has_one_form() {
+    let laid = |condition| {
+        let source = format!("Fee -> IsFair\n  IsFair = ({condition})\n");
+        canon::syntax::format(&source).expect("it reads")
+    };
+    let range = laid("0 <= Fee <= 9");
+    for same in ["Fee >= 0 & Fee <= 9", "9 >= Fee & 0 <= Fee"] {
+        assert_eq!(laid(same), range, "{same}");
+    }
+    let apart = "Fee <= Price & Fee >= Price";
+    assert!(laid(apart).contains(apart), "{}", laid(apart));
+}
+
+#[test]
 fn unparseable_source_defers_to_the_checker() {
     // A parse error is the checker pipeline's diagnostic to report,
     // with its precise location — format_error stays silent.

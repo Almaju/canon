@@ -36,13 +36,13 @@ Int & Text -> BracketClose
 Int & Text -> DigitRun
   DigitRun = 0 when ByteAt(Text & Int) = Byte & (Byte < 48 | Byte > 57)
   DigitRun = 0 when ByteAt(Text & Int) = Nothing
-  DigitRun = DigitRun(Int + 1 & Text) + 1 when ByteAt(Text & Int) = Byte & Byte >= 48 & Byte <= 57
+  DigitRun = DigitRun(Int + 1 & Text) + 1 when ByteAt(Text & Int) = Byte & 48 <= Byte <= 57
 
 Int & Text -> FenceBody
   FenceBody = "" when Int <= Length(Text) & IsFence(Int & Text) = True
   FenceBody = "" when Int > Length(Text)
   FenceBody = "\n{FenceBody(LineEnd(Int & Text) + 1 & Text)}"
-    when Int <= Length(Text) & IsFence(Int & Text) = False & LineEnd(Int & Text) <= Int
+    when LineEnd(Int & Text) <= Int <= Length(Text) & IsFence(Int & Text) = False
   FenceBody = "{Escaped(Substring(Text & From = Int & To = LineEnd(Int & Text) - 1))}\n{
     FenceBody(LineEnd(Int & Text) + 1 & Text)
   }"
@@ -84,9 +84,8 @@ Int & Text -> Inline
     when ByteAt(Text & Int) = Byte
       & Byte != 96
       & Byte = 42
-      & Int + 1 <= Length(Text)
+      & Int + 1 <= Length(Text) < StarOneClose(Int + 1 & Text)
       & Opens(Int + 1 & Pattern = "*" & Text) = False
-      & StarOneClose(Int + 1 & Text) > Length(Text)
   Inline = "<a href=\"{
     Escaped(
       Substring(
@@ -164,17 +163,11 @@ Int & Text -> IsItem
 
 Int & Text -> IsOrdered
   IsOrdered = False
-    when ByteAt(Text & Int) = Byte
-      & Byte >= 48
-      & Byte <= 57
-      & Int + DigitRun(Int & Text) + 1 > Length(Text)
+    when ByteAt(Text & Int) = Byte & 48 <= Byte <= 57 & Int + DigitRun(Int & Text) + 1 > Length(Text)
   IsOrdered = False when ByteAt(Text & Int) = Byte & (Byte < 48 | Byte > 57)
   IsOrdered = False when ByteAt(Text & Int) = Nothing
   IsOrdered = Opens(Int + DigitRun(Int & Text) & Pattern = ". " & Text)
-    when ByteAt(Text & Int) = Byte
-      & Byte >= 48
-      & Byte <= 57
-      & Int + DigitRun(Int & Text) + 1 <= Length(Text)
+    when ByteAt(Text & Int) = Byte & 48 <= Byte <= 57 & Int + DigitRun(Int & Text) + 1 <= Length(Text)
 
 Int & Text -> IsPara
   IsPara = (IsBlockStart(Int & Text) = False) when ByteAt(Text & Int) = Byte & Byte != 10

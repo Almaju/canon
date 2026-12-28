@@ -11,7 +11,7 @@ Items -> Writing
   Writing = Writing(Item) when Length(Items) = 1 & First(Items) = Item
 
 Node -> Writing
-  Writing = "" when Node = (Node without (Datum | Markup))
+  Writing = "" when Node != (Datum | Markup)
   Writing = "" when Node = Datum & IsBare(Pieces = Datum) = False
   Writing = "" when Node = Markup & IsBare(Pieces = Markup) = False
   Writing = "Html" when Node = Markup & IsBare(Pieces = Markup) = True

@@ -1,7 +1,7 @@
 Article = Text
 
 Article -> Vowel
-  Vowel = False when Article = (Text without ("Absolute" | "Abstract" | "Action"))
+  Vowel = False when Article != ("Absolute" | "Abstract" | "Action")
   Vowel = True when Article = ("Absolute" | "Abstract" | "Action")
 
 Hour = Text

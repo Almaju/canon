@@ -10,7 +10,7 @@ Limit -> Confine
   Confine = Unlit(Swaths = Spectrum(Limit)) when IsHeld(Limit) = False
 
 Limit -> Spectrum
-  Spectrum = List() when Sense(Limit) = (Text without ("Eq" | "Ge" | "Gt" | "Le" | "Lt"))
+  Spectrum = List() when Sense(Limit) != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
   Spectrum = Spectrum(Lowmost = 0 & Topmost = Stake(Limit) - 1) when Sense(Limit) = "Lt"
   Spectrum = Spectrum(Lowmost = 0 & Topmost = Stake(Limit)) when Sense(Limit) = "Le"
   Spectrum = Spectrum(Lowmost = Stake(Limit) & Topmost = 255) when Sense(Limit) = "Ge"
@@ -22,7 +22,7 @@ Limits -> Byteset
     Limits
     & Byteset = Byteset(Panoply())
     & (Byteset & Limit -> Byteset
-        Byteset = List() when Sense(Limit) = (Text without ("Eq" | "Ge" | "Gt" | "Le" | "Lt"))
+        Byteset = List() when Sense(Limit) != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
         Byteset = Overlapped(Supplement = Confine(Limit) & Swaths = Byteset)
           when Sense(Limit) = ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
       )

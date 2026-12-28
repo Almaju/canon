@@ -19,8 +19,7 @@ Closing & Form & Opening -> Combined
     when Form = Summing
   Combined = Span(Nethermost = 0 & Most = Most(Closing) - 1)
     when Form = Modulus & (Nethermost(Opening) < 0 | Most(Opening) >= Most(Closing))
-  Combined = Stretched(Closing & Opening)
-    when Form = (Form without (Dividing | Lessened | Modulus | Summing))
+  Combined = Stretched(Closing & Opening) when Form != (Dividing | Lessened | Modulus | Summing)
 
 Closing & Opening -> Stretched
   Stretched = Hull(

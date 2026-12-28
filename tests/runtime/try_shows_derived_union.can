@@ -11,7 +11,7 @@ Int -> Report | Failure
   Failure = Missing when Int = 1
   Failure = Note("slow") when Int = 2
   Failure = Seconds(3) when Int = 3
-  Report = "fine" when Int = (Int without (1 | 2 | 3))
+  Report = "fine" when Int != (1 | 2 | 3)
 
 Note = Text
 

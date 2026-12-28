@@ -212,27 +212,26 @@ Arrow -> Native | Nothing
     when Fragment(Arrow) = "write-via-stream"
   Nothing
     when Fragment(Arrow)
-      = (Text
-            without ("[method]descriptor.create-directory-at"
-                       | "[method]descriptor.remove-directory-at"
-                       | "[method]descriptor.rename-at"
-                       | "[method]descriptor.unlink-file-at"
-                       | "get-directories"
-                       | "[method]descriptor.read-directory"
-                       | "[method]descriptor.read-via-stream"
-                       | "[method]descriptor.write-via-stream"
-                       | "[method]tcp-socket.connect"
-                       | "[method]tcp-socket.receive"
-                       | "[method]tcp-socket.send"
-                       | "get-arguments"
-                       | "get-environment"
-                       | "get-initial-cwd"
-                       | "get-random-bytes"
-                       | "get-random-u64"
-                       | "now"
-                       | "send"
-                       | "wait-for"
-                       | "write-via-stream"))
+      != ("[method]descriptor.create-directory-at"
+            | "[method]descriptor.remove-directory-at"
+            | "[method]descriptor.rename-at"
+            | "[method]descriptor.unlink-file-at"
+            | "get-directories"
+            | "[method]descriptor.read-directory"
+            | "[method]descriptor.read-via-stream"
+            | "[method]descriptor.write-via-stream"
+            | "[method]tcp-socket.connect"
+            | "[method]tcp-socket.receive"
+            | "[method]tcp-socket.send"
+            | "get-arguments"
+            | "get-environment"
+            | "get-initial-cwd"
+            | "get-random-bytes"
+            | "get-random-u64"
+            | "now"
+            | "send"
+            | "wait-for"
+            | "write-via-stream")
 
 Arrow -> Unfutured
   Unfutured = Type(Arrow)
@@ -298,7 +297,7 @@ Signature -> Native | Nothing
     when Named(Signature) = "Headers"
   Nothing
     when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) != "Body"
-  Nothing when Named(Signature) = (Text without ("Headers" | "Response"))
+  Nothing when Named(Signature) != ("Headers" | "Response")
 
 Text -> Said
   Said = Expr(Operand(Word = Text) & Steps = List())

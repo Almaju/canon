@@ -1,4 +1,4 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Actual = List(Kind)
 Applied = Kinds & Title
@@ -42,7 +42,7 @@ Declared -> Meant
   Kinds = Kind(Nodes = Choice) when Node(Declared) = Choice
   Meant = Kind(Cases = Cases(Kinds))
     when Node(Declared) = Choice & (Length(Actual(Kinds)) = Length(Kinds) | Length(Kinds) > 2)
-  Meant = Kind(Node(Declared)) when Node(Declared) = (Node without Choice)
+  Meant = Kind(Node(Declared)) when Node(Declared) != Choice
   Meant = Kind(Outcomes = Outcomes(Actual(Kinds) then Kind(Nil)))
     when Node(Declared) = Choice
       & Length(Actual(Kinds)) != Length(Kinds)
@@ -65,7 +65,7 @@ Kind = Applied | Cases | Nil | Outcomes | Parts | Passing | Untold
 
 Kind -> Asking
   Asking = Foremost(Kinds = Outcomes) when Kind = Outcomes
-  Asking = Kind when Kind = (Kind without Outcomes)
+  Asking = Kind when Kind != Outcomes
 
 Kind -> Form
   Form = "called {Title(Applied)}" when Kind = Applied
@@ -77,7 +77,7 @@ Kind -> Form
   Form = "unsaid" when Kind = Untold
 
 Kind -> Head
-  Head = "" when Kind = (Kind without Applied)
+  Head = "" when Kind != Applied
   Head = Title(Applied) when Kind = Applied
 
 Kind -> Within
@@ -106,7 +106,6 @@ Node -> Kind
   Kind = Applied(Kinds = List() & Title = "Text") when Node = Quoted
   Kind = Applied(Kinds = List() & Title = Word) when Node = Word & Word != "Nothing"
   Kind = Kind(Node = Given(Numbered)) when Node = Numbered
-  Kind = Kind(Node = Left(Change)) when Node = Change & Operator(Change) = "without"
   Kind = Nil when Node = Word & Word = "Nothing"
   Kind = Outcomes(Kind(Nodes = Choice)) when Node = Choice
   Kind = Parts(Kind(Nodes = Together)) when Node = Together
@@ -116,6 +115,7 @@ Node -> Kind
     when Node
       = (Arithmetic
             | Called
+            | Change
             | Comparison
             | Datum
             | Decimal
@@ -125,7 +125,6 @@ Node -> Kind
             | Moment
             | Passage
             | Sequence)
-  Kind = Untold when Node = Change & Operator(Change) != "without"
 
 Outcomes = List(Kind)
 Parts = List(Kind)

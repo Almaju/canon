@@ -13,7 +13,7 @@ Asked & Indent -> Opened
   Opened = "{Word(Asked)}({Handing(Indent & Nodes(Asked))}\n{Blanks(Indent)})"
     when Length(Nodes(Asked)) != 1 & First(Nodes(Asked)) = Node
   Opened = "{Word(Asked)}({Handing(Indent & Nodes(Asked))}\n{Blanks(Indent)})"
-    when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node & Node = (Node without Passage)
+    when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node & Node != Passage
 
 Barred = Text
 Belled = Text
@@ -25,12 +25,10 @@ Clauses = Text
 Compared = Text
 
 Comparison & Int -> EqualHold
-  EqualHold = 0
-    when IsNaming(Comparison) = True & Subject(Comparison) = (Node without Word) & Int <= 1
   EqualHold = 0 when IsNaming(Comparison) = False & Int <= 1
-  EqualHold = 1
-    when IsNaming(Comparison) = True & Subject(Comparison) = (Node without Word) & Int > 1
+  EqualHold = 0 when IsNaming(Comparison) = True & Subject(Comparison) != Word & Int <= 1
   EqualHold = 1 when IsNaming(Comparison) = False & Int > 1
+  EqualHold = 1 when IsNaming(Comparison) = True & Subject(Comparison) != Word & Int > 1
   EqualHold = 2 when IsNaming(Comparison) = True & Subject(Comparison) = Word
 
 Comparison -> Compared
@@ -99,7 +97,7 @@ EqualHold = Int
 Example -> IsTrue
   IsTrue = (Flat(Node = Right(Example)) = "True" & IsEqual(Comparison) = False)
     when Left(Example) = Comparison
-  IsTrue = False when Left(Example) = (Node without Comparison)
+  IsTrue = False when Left(Example) != Comparison
 
 Example -> Plainly
   Plainly = "{Inline(Node = Left(Example) & Tightness = FactHeld(Node = Left(Example)))} = {
@@ -211,7 +209,7 @@ Indent & Node & Tightness -> Broken
 
 Indent & Node & Tightness -> Fits
   Fits = False when Node = Passage & IsSole(Passage) = False
-  Fits = Slim(Indent & Text = Inline(Node & Tightness)) when Node = (Node without Passage)
+  Fits = Slim(Indent & Text = Inline(Node & Tightness)) when Node != Passage
   Fits = Slim(Indent & Text = Inline(Node & Tightness)) when Node = Passage & IsSole(Passage) = True
 
 Indent & Node -> Opened
@@ -305,7 +303,7 @@ Indent & Side & Text -> Extended
   }"
     when Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
       & Operator(Side) = "="
-      & Node(Side) = (Node without (Asked | Quoted))
+      & Node(Side) != (Asked | Quoted)
 
 Indent & Text -> Slim
   Slim = (Indent + Length(Text) <= 100 & Contains(Text & "\n") = False)
@@ -318,8 +316,8 @@ Inline = Text
 Inlined = List(Text)
 
 Int & Node -> Hold
-  Hold = 0 when Int <= 1 & Node = (Node without Comparison)
-  Hold = 1 when Int > 1 & Node = (Node without Comparison)
+  Hold = 0 when Int <= 1 & Node != Comparison
+  Hold = 1 when Int > 1 & Node != Comparison
   Hold = EqualHold(Comparison & Int) when Node = Comparison
 
 Int -> Blanks
@@ -373,7 +371,7 @@ Law -> Conditional
   Conditional = "" when Condition(Law) = Nothing
 
 Law -> FactHold
-  FactHold = 0 when Meaning(Law) = Nothing & Fact(Law) = (Node without (Choice | Together))
+  FactHold = 0 when Meaning(Law) = Nothing & Fact(Law) != (Choice | Together)
   FactHold = 2 when Meaning(Law) = Nothing & Fact(Law) = (Choice | Together)
   FactHold = FactHeld(Node = Fact(Law)) when Meaning(Law) = Node
 
@@ -463,17 +461,17 @@ Node & Tightness -> Inline
   Inline = Flat(Node) when Grip(Node) >= Tightness
 
 Node -> Answer
-  Answer = 0 when Node = (Node without (Choice | Comparison | Together))
+  Answer = 0 when Node != (Choice | Comparison | Together)
   Answer = 2 when Node = Comparison
   Answer = Holding(Nodes = Choice) when Node = Choice
   Answer = Holding(Nodes = Together) when Node = Together
 
 Node -> ChangeHold
   ChangeHold = 0 when Node = Change
-  ChangeHold = 2 when Node = (Node without Change)
+  ChangeHold = 2 when Node != Change
 
 Node -> FactHeld
-  FactHeld = 0 when Node = (Node without (Choice | Comparison | Together))
+  FactHeld = 0 when Node != (Choice | Comparison | Together)
   FactHeld = 2 when Node = (Choice | Comparison | Together)
 
 Node -> Flat
@@ -529,27 +527,27 @@ Node -> Grip
             | Word)
 
 Node -> Head
-  Head = "" when Node = (Node without (Asked | Emptied | Numbered | Word))
+  Head = "" when Node != (Asked | Emptied | Numbered | Word)
   Head = Head(Node = Given(Numbered)) when Node = Numbered
   Head = Word when Node = Word
   Head = Word(Asked) when Node = Asked
   Head = Word(Emptied) when Node = Emptied
 
 Node -> IsJoined
-  IsJoined = False when Node = (Node without (Choice | Sequence | Together))
+  IsJoined = False when Node != (Choice | Sequence | Together)
   IsJoined = True when Node = (Choice | Sequence | Together)
 
 Node -> IsName
-  IsName = False when Node = (Node without Word)
+  IsName = False when Node != Word
   IsName = True when Node = Word
 
 Node -> Leftmost
   Leftmost = Flat(Node) when Node = Change
-  Leftmost = Inline(Node & Tightness = 2) when Node = (Node without Change)
+  Leftmost = Inline(Node & Tightness = 2) when Node != Change
 
 Node -> Neat
   Neat = Choice(Ordered(Nodes = Choice)) when Node = Choice
-  Neat = Node when Node = (Node without (Choice | Together))
+  Neat = Node when Node != (Choice | Together)
   Neat = Together(Ordered(Nodes = Together)) when Node = Together
 
 Node -> Rank
@@ -557,7 +555,7 @@ Node -> Rank
     Which(Numbered)
   }"
     when Node = Numbered
-  Rank = Inline(Node & Tightness = 2) when Node = (Node without Numbered)
+  Rank = Inline(Node & Tightness = 2) when Node != Numbered
 
 Nodes & Tightness -> Inlined
   Inlined = List(Nodes & (Node -> Text = Inline(Node & Tightness)))

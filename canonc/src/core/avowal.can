@@ -8,7 +8,7 @@ Claims = List(Node)
 Facing = List(Node)
 
 Node -> Assertions
-  Assertions = Claims(Node) when Node = (Node without Together)
+  Assertions = Claims(Node) when Node != Together
   Assertions = Folded(
     Together
     & Assertions = List(Node)()
@@ -27,21 +27,21 @@ Node -> Avowal
     when Node = Comparison & Operator(Sides(Comparison)) = List("!=")
   Avowal = Avowal(Allegation = Node & Verity = True)
     when Node = Comparison & Operator(Sides(Comparison)) != List("!=")
-  Avowal = Avowal(Allegation = Node & Verity = True) when Node = (Node without Comparison)
+  Avowal = Avowal(Allegation = Node & Verity = True) when Node != Comparison
 
 Node -> Avowals
   Avowals = List(Assertions(Node) & (Node -> Avowal = Avowal(Node)))
 
 Node -> Claims
   Claims = Facing(Sides(Comparison) & Subject(Comparison)) when Node = Comparison
-  Claims = List(Node) when Node = (Node without Comparison)
+  Claims = List(Node) when Node != Comparison
 
 Operator -> Turnabout
   Turnabout = "<" when Operator = ">"
   Turnabout = "<=" when Operator = ">="
   Turnabout = ">" when Operator = "<"
   Turnabout = ">=" when Operator = "<="
-  Turnabout = Operator when Operator = (Text without ("<" | "<=" | ">" | ">="))
+  Turnabout = Operator when Operator != ("<" | "<=" | ">" | ">=")
 
 Opposed = Node
 
@@ -51,7 +51,7 @@ Side & Subject -> Opposed
     & Subject = Node(Side)
   )
     when Node(Side) = Word
-  Opposed = Comparison(Sides = List(Side) & Subject) when Node(Side) = (Node without Word)
+  Opposed = Comparison(Sides = List(Side) & Subject) when Node(Side) != Word
 
 Sides & Subject -> Facing
   Facing

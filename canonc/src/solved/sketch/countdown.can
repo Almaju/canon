@@ -128,8 +128,7 @@ Byteform & Rulebook & Title -> IsEligible
 Countdown = Items
 
 Cue & Rulebook -> IsSolitary
-  IsSolitary = (Text(Base(Rulebook & Type = Simply(Title = Knob(Cue)))) = "Int")
-    when Cue = (Cue without Octave)
+  IsSolitary = (Text(Base(Rulebook & Type = Simply(Title = Knob(Cue)))) = "Int") when Cue != Octave
   IsSolitary = True when Cue = Octave
 
 Deposition & Digital & Task -> Boarding

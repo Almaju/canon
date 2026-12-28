@@ -31,7 +31,7 @@ Badge = Step
 
 Badge & Title -> IsBadge
   IsBadge = (Length(Arguments(Call)) = 0 & Named(Type(Call)) = Text(Cored(Title))) when Badge = Call
-  IsBadge = False when Badge = (Step without Call)
+  IsBadge = False when Badge != Call
 
 Body -> Closing
   Closing = Expr when At(Body & Length(Body)) = Expr
@@ -78,7 +78,7 @@ Congruent & Expr & Setting & State & Tenor -> Finial
     when Predicated(Congruent) = Node
       & IsWoven(Expr = Tenor) = True
       & IsProperty(Setting) = True
-      & Node = (Node without (Asked | Quoted))
+      & Node != (Asked | Quoted)
   Finial = Coerced(Expr & Traces = List())
     when Predicated(Congruent) = Node
       & IsWoven(Expr = Tenor) = True
@@ -177,7 +177,7 @@ Expr -> IsWoven
 Expr -> Shredded
   Shredded = Expr
     when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) != "joined"
-  Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = (Step without Call)
+  Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge != Call
   Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
   Shredded = Poured(
     Mould = "Text"
@@ -211,7 +211,7 @@ IsLawful = Bool
 IsWoven = Bool
 
 Kind -> Promises
-  Promises = List(Kind) when Kind = (Kind without Outcomes)
+  Promises = List(Kind) when Kind != Outcomes
   Promises = Outcomes when Kind = Outcomes
 
 Law & Passage & Themes -> Newfound
@@ -227,7 +227,7 @@ Newfound = List(Node)
 
 Node -> Unsized
   Unsized = Numbered(Given = Word(Head(Node)) & Which(Numbered)) when Node = Numbered
-  Unsized = Word(Head(Node)) when Node = (Node without Numbered)
+  Unsized = Word(Head(Node)) when Node != Numbered
 
 Passage -> Subjected
   Subjected = Asked(
@@ -261,7 +261,7 @@ Setting & Theme -> Posited
   )
     when Theme = Asked & Text(Word(Asked)) = Text(Title(Setting))
   Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
-    when Theme = (Node without Asked)
+    when Theme != Asked
   Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
     when Theme = Asked & Text(Word(Asked)) != Text(Title(Setting))
 

@@ -157,7 +157,7 @@ Nodes -> Spoken
           when Node = Quoted
             & IsRaw(Pieces = Quoted) = True
             & Contains(Contained = Raw(Pieces = Quoted) & List) = False
-        List = List when Node = (Node without Quoted)
+        List = List when Node != Quoted
       )
   )
 

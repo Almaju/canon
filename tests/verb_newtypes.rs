@@ -181,7 +181,6 @@ const PINNED: &[&str] = &[
     "canonc/src/decision/leaf.can: Casts & Decision & Setting & State & Winners -> Closed",
     "canonc/src/decision/leaf.can: Decision & Sequel -> Ensuing",
     "canonc/src/decision/leaf.can: Decision & Setting -> Silent",
-    "canonc/src/decision/likened.can: Node -> Excluded",
     "canonc/src/decision/merged.can: Arm & Arms -> Enriched",
     "canonc/src/decision/merged.can: Arms -> Merged",
     "canonc/src/decision/moved.can: Binder & Casts & Holders & Moved & Node & Setting -> Displaced",

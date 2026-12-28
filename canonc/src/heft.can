@@ -1,9 +1,0 @@
-Heft = Text
-
-Type -> Heft
-  Heft = "{Stem(Named(Type))}"
-    when Stem(Named(Type)) = ("Future" | "Option" | "Result") & First(Types(Type)) = Nothing
-  Heft = "{Stem(Named(Type))}"
-    when Stem(Named(Type)) = (Text without ("Future" | "Option" | "Result"))
-  Heft = Heft(First(Types(Type)))
-    when Stem(Named(Type)) = ("Future" | "Option" | "Result") & First(Types(Type)) = Type

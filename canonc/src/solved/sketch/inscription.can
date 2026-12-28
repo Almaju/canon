@@ -28,7 +28,7 @@ Expr & Title -> Inscription | Nothing
 
 Expr -> IsTextual
   IsTextual = (Length(Steps(Expr)) = 0) when Operand(Expr) = (Quoted | Template)
-  IsTextual = False when Operand(Expr) = (Operand without (Quoted | Template))
+  IsTextual = False when Operand(Expr) != (Quoted | Template)
 
 Inscription = Expr
 IsEchoed = Bool

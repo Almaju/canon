@@ -3,7 +3,7 @@ Cursor = Int
 
 Cursor & Depth & Text -> CommentEnd
   CommentEnd = CommentEnd(Cursor = Cursor + 1 & Depth & Text)
-    when Depth != 0 & Sign(Cursor & Text) = (Text without ("" | "*/" | "/*"))
+    when Depth != 0 & Sign(Cursor & Text) != ("" | "*/" | "/*")
   CommentEnd = CommentEnd(Cursor = Cursor + 2 & Depth = Depth + 1 & Text)
     when Depth != 0 & Sign(Cursor & Text) = "/*"
   CommentEnd = CommentEnd(Cursor = Cursor + 2 & Depth = Depth - 1 & Text)
@@ -50,7 +50,7 @@ Cursor & Text -> Sign
 
 Cursor & Text -> Start
   Start = Cursor
-    when ByteAt(Text & Cursor) = Byte & Byte > 32 & Sign(Cursor & Text) = (Text without ("/*" | "//"))
+    when ByteAt(Text & Cursor) = Byte & Byte > 32 & Sign(Cursor & Text) != ("/*" | "//")
   Start = Cursor when ByteAt(Text & Cursor) = Nothing
   Start = Start(Cursor = CommentEnd(Cursor = Cursor + 2 & Depth = 1 & Text) & Text)
     when ByteAt(Text & Cursor) = Byte & Byte > 32 & Sign(Cursor & Text) = "/*"
@@ -78,7 +78,7 @@ Depth = Int
 Gleaned = Lexemes
 
 Int -> IsWordy
-  IsWordy = (Int = 45 | IsIntDigit(Int) = True | (Int >= 65 & Int <= 90) | (Int >= 97 & Int <= 122))
+  IsWordy = (Int = 45 | IsIntDigit(Int) = True | 65 <= Int <= 90 | 97 <= Int <= 122)
 
 IsJoined = Bool
 IsJoint = Bool

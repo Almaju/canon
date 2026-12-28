@@ -81,7 +81,7 @@ joins comparisons with `&` and `|`:
 
 - `Level = Warn` and `Shade = (Dark | Mid)`: which case of a choice it is;
 - `Route = "/notes"`, `Int > 100`: what a text or a number is;
-- `Route = (Text without ("/notes" | "/new"))`: any other text;
+- `Route != ("/notes" | "/new")`: any other text;
 - `Size(Text) = Nothing`: whether an answer is missing or refused, and
   which refusal it is.
 

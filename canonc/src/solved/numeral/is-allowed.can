@@ -32,9 +32,7 @@ Figure & Ordinal & Outlook -> IsDwindling
     = (Spelling(Figure = Initial(Figures(Figure))) = Spelling(Figure = Leaflet(Form = Incoming & Stake = Ordinal))
          & Form(Figure = Trailing(Figures(Figure))) = Constant
          & ((Form(Figure) = Dividing & Floor >= 1 & Stake(Trailing(Figures(Figure))) > 1)
-              | (Form(Figure) = Lessened
-                   & Stake(Trailing(Figures(Figure))) >= 1
-                   & Floor >= Stake(Trailing(Figures(Figure))))))
+              | (Form(Figure) = Lessened & 1 <= Stake(Trailing(Figures(Figure))) <= Floor)))
 
 Floor = Int
 IsAllowed = Bool

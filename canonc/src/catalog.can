@@ -37,7 +37,7 @@ Gathered & Item & Roster -> Registered
   )
     when Item = Arrow & Stem(Named(Type(Arrow))) = ("Option" | "Result")
   Registered = Filed(Gathered & Key = Stem(Named(Type(Arrow))) & Roster = Commanding)
-    when Item = Arrow & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+    when Item = Arrow & Stem(Named(Type(Arrow))) != ("Option" | "Result")
   Registered = Roster when Item = Signature
 
 Gathered & Key & Roster -> Filed

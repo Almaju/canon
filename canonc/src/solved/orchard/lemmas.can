@@ -90,7 +90,7 @@ Item & LemmaName -> IsSpoken
      )
    ) != 0)
     when Item = Arrow
-  IsSpoken = False when Item = (Item without Arrow)
+  IsSpoken = False when Item != Arrow
 
 Items & LemmaName -> IsNamesake
   IsNamesake = (Length(Filtered(Items & Test = (Item -> Bool = IsSpoken(Item & LemmaName) = True))) != 0)
