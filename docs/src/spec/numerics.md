@@ -57,6 +57,9 @@ the type, nothing more. A unit is a sign (`€`, `$`, `%`) or a word in
 lowercase, one space after its number. A type may declare several, one
 held by another: `where 1 min = 60 s & 1 s = 1000000000`.
 
+A value is shown as short as it can be: `2.5 €`. Declared with its decimals,
+`1.00 € = 100`, it is shown with all of them: `2.50 €`.
+
 The library declares these:
 
 | Unit | Type | Counted in |

@@ -9,14 +9,20 @@ Condition -> Facts
 
 Decade = Int
 
-Decade & Named & Unit -> Exhibit
-  Exhibit = "Json -> {Named} | MalformedJson\n  {Named} = UnitsRead(Json & UnitPlaces = {Decade}) * {Single}\n\n{Named} -> Encoded\n  Encoded = \"{{{Figures}}}\"\n\n{Named} -> Text\n  Text = \"{{{Figures}}} {Unit}\"\n\n"
-  Figures = "UnitDigits(UnitCount = Quotient({Named} & {Single}) & UnitPlaces = {Decade})"
+Decade & IsPadded & Named & Unit -> Exhibit
+  Exhibit = "Json -> {Named} | MalformedJson\n  {Named} = UnitsRead(Json & UnitPlaces = {Decade}) * {Single}\n\n{Named} -> Encoded\n  Encoded = \"{{UnitDigits{Figures}}}\"\n\n{Named} -> Text\n  Text = \"{{{Fashion}{Figures}}} {Unit}\"\n\n"
+  Fashion = "UnitDecimal" when IsPadded = True
+  Fashion = "UnitDigits" when IsPadded = False
+  Figures = "(UnitCount = Quotient({Named} & {Single}) & UnitPlaces = {Decade})"
   Single = Single(Decade & Unit)
 
 Decade & Unit -> Single
   Single = "0.{Zeros(Decade - 1)}1 {Unit}" when Decade != 0
   Single = "1 {Unit}" when Decade = 0
+
+Decimal & Holds -> IsReckonable
+  IsReckonable = (Decimal = "1" & Holds > 0) when Decade(Holds) = Nothing
+  IsReckonable = (Decimal = "1" | Decimal = "1.{Zeros(Decade)}") when Decade(Holds) = Decade
 
 Declared -> Gauged
   Gauged = Declared when First(Ripe(Declared)) = Nothing
@@ -48,6 +54,7 @@ Facts -> Rejoined
   Rejoined = First(Facts) when Length(Facts) <= 1
   Rejoined = Node(Together = Facts) when Length(Facts) > 1
 
+Fashion = Text
 Figures = Text
 Gauged = Item
 Held = List(Holds)
@@ -60,6 +67,8 @@ Holds -> Decade | Nothing
 Int -> Zeros
   Zeros = "" when Int <= 0
   Zeros = "0{Zeros(Int - 1)}" when Int > 0
+
+IsReckonable = Bool
 
 Item -> Displayed
   Coarsest = Folded(
@@ -82,7 +91,8 @@ Item -> Gauged
 
 Named & Yardstick -> Exhibit
   Exhibit = "" when Decade(Holds(Yardstick)) = Nothing
-  Exhibit = Exhibit(Decade & Named & Unit(Yardstick)) when Decade(Holds(Yardstick)) = Decade
+  Exhibit = Exhibit(Decade & IsPadded(Yardstick) & Named & Unit(Yardstick))
+    when Decade(Holds(Yardstick)) = Decade
 
 Node & Yardsticks -> Held
   Held = List() when Node = (Node without (Measure | Whole))
@@ -116,19 +126,15 @@ Settling = Node
 
 Sides & Subject & Yardsticks -> Yardage
   Yardage = List(
-    Filtered(Held(Node(Side) & Yardsticks) & Test = (Holds -> Bool = Holds > 0))
-    & (Holds -> Yardstick = Yardstick(Holds & Unit(Measure)))
+    Filtered(
+      Held(Node(Side) & Yardsticks)
+      & Test = (Holds -> Bool = IsReckonable(Decimal(Measure) & Holds) = True)
+    )
+    & (Holds -> Yardstick = Yardstick(Holds & IsPadded = (Decimal(Measure) != "1") & Unit(Measure)))
   )
-    when Subject = Measure
-      & Length(Sides) = 1
-      & First(Sides) = Side
-      & Operator(Side) = "="
-      & Decimal(Measure) = "1"
+    when Subject = Measure & Length(Sides) = 1 & First(Sides) = Side & Operator(Side) = "="
   Yardage = List()
-    when Subject = Measure
-      & Length(Sides) = 1
-      & First(Sides) = Side
-      & (Operator(Side) != "=" | Decimal(Measure) != "1")
+    when Subject = Measure & Length(Sides) = 1 & First(Sides) = Side & Operator(Side) != "="
   Yardage = List() when Subject = (Node without Measure)
   Yardage = List() when Subject = Measure & (Length(Sides) != 1 | First(Sides) = Nothing)
 
