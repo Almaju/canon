@@ -37,7 +37,8 @@ fn count(digits: &str, holds: i64) -> Option<i64> {
 }
 
 /// Takes the units that the types of `file` declare out of their
-/// conditions: `1 € = 100`, how many of what it counts one holds.
+/// conditions: `1 € = 100`, how many of what it counts one holds. Written
+/// `1.00 € = 100`, its values are shown with every decimal.
 pub fn declare(file: &mut File) {
     let mut made = vec![];
     for item in &mut file.items {
@@ -49,15 +50,17 @@ pub fn declare(file: &mut File) {
                 kind => vec![Node::new(kind, cond.span)],
             },
         };
+        let mut padded = vec![];
         // One may hold another: `1 min = 60 s & 1 s = 1000000000`.
-        while let Some((at, unit)) = { facts.iter().enumerate() }
+        while let Some((at, (unit, is_padded))) = { facts.iter().enumerate() }
             .find_map(|(at, fact)| Some((at, declared(fact, &t.units)?)))
         {
             facts.remove(at);
+            padded.extend(is_padded.then(|| unit.0.clone()));
             t.units.push(unit);
         }
         t.cond = all(facts);
-        made.extend(shown(t));
+        made.extend(shown(t, &padded));
     }
     let gives = |item: &Item| match item {
         Item::Passage(p) => Some((p.inputs.clone(), p.answers[0].clone())),
@@ -68,8 +71,9 @@ pub fn declare(file: &mut File) {
     file.made.extend(made);
 }
 
-/// The unit that `fact` declares, held in `units` or in a plain number.
-fn declared(fact: &Node, units: &[Scale]) -> Option<Scale> {
+/// The unit that `fact` declares, held in `units` or in a plain number, and
+/// whether its decimals are written out.
+fn declared(fact: &Node, units: &[Scale]) -> Option<(Scale, bool)> {
     let Kind::Compare(sides, signs) = &fact.kind else {
         return None;
     };
@@ -81,13 +85,20 @@ fn declared(fact: &Node, units: &[Scale]) -> Option<Scale> {
         Kind::Measure(digits, of) => count(digits, units.iter().find(|(unit, _)| unit == of)?.1)?,
         _ => return None,
     };
-    (one == "1" && holds > 0).then(|| (unit.clone(), holds))
+    let is_padded = one != "1";
+    let is_one = !is_padded
+        || tenths(holds).is_some_and(|places| *one == format!("1.{}", "0".repeat(places)));
+    (is_one && holds > 0).then(|| ((unit.clone(), holds), is_padded))
+}
+
+/// How many decimals count what `holds` counts, if tenths do.
+fn tenths(holds: i64) -> Option<usize> {
+    (0..=18).find(|places| 10i64.pow(*places as u32) == holds)
 }
 
 /// How a value of `t` is written and read, in its largest unit that
 /// counts in tenths.
-fn shown(t: &Type) -> Vec<Item> {
-    let tenths = |holds: i64| (0..=18).find(|n| 10i64.pow(*n) == holds);
+fn shown(t: &Type, padded: &[String]) -> Vec<Item> {
     let each = t
         .units
         .iter()
@@ -96,17 +107,21 @@ fn shown(t: &Type) -> Vec<Item> {
         return vec![];
     };
     let of = &t.name;
-    let one = written(1, Some(&(unit.clone(), 10i64.pow(places))));
-    let shown = format!("UnitDigits(UnitCount = Quotient({of} & {one}) & UnitPlaces = {places})");
+    let one = written(1, Some(&(unit.clone(), 10i64.pow(places as u32))));
+    let count = format!("(UnitCount = Quotient({of} & {one}) & UnitPlaces = {places})");
+    let digits = match padded.contains(unit) {
+        true => "UnitDecimal",
+        false => "UnitDigits",
+    };
     let text = format!(
         "Json -> {of} | MalformedJson
   {of} = UnitsRead(Json & UnitPlaces = {places}) * {one}
 
 {of} -> Encoded
-  Encoded = \"{{{shown}}}\"
+  Encoded = \"{{UnitDigits{count}}}\"
 
 {of} -> Text
-  Text = \"{{{shown}}} {unit}\"
+  Text = \"{{{digits}{count}}} {unit}\"
 "
     );
     written_out(&text, &[], t.span)
