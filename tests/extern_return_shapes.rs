@@ -1,5 +1,5 @@
-//! End-to-end pins for extern results the decoders read back
-//! (`codegen/wasm/decode.rs`).
+//! End-to-end pins for extern results the adapters read back
+//! (`canonc/src/bound/readout.can`).
 //!
 //! Most pin the *build* half: the
 //! program compiles to a component that passes wasmparser validation
