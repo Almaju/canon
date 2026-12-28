@@ -31,7 +31,7 @@ Appraisal & Texts & TypeFacts -> LawSeam
     & Genre = "fixed"
     & Stitches = List()
   )
-    when Genre(Appraisal) = (Text without ("list" | "maybe"))
+    when Genre(Appraisal) != ("list" | "maybe")
   LawSeam = Seam(FixedText = "" & Genre = "fixed" & Stitches = List())
     when Genre(Appraisal) = "maybe" & Length(Wreath(Appraisal)) = 0
 
@@ -116,7 +116,7 @@ Maxim & Task & TypeFacts -> PlainSeam
 
 Maxim -> RuleGenre
   RuleGenre = "seam" when Genre(Maxim) = ("make" | "word")
-  RuleGenre = Genre(Maxim) when Genre(Maxim) = (Text without ("make" | "word"))
+  RuleGenre = Genre(Maxim) when Genre(Maxim) != ("make" | "word")
 
 NameSpot = Bay
 OpRule = WordRule
@@ -157,8 +157,7 @@ Text & Texts -> NameSpot
   NameSpot = 1 when Text = ("A" | "Less")
   NameSpot = 2 when Text = "Equal"
   NameSpot = 3 when Text = ("B" | "Greater")
-  NameSpot = StrandPlace(Text & Texts) + 3
-    when Text = (Text without ("A" | "B" | "Equal" | "Greater" | "Less"))
+  NameSpot = StrandPlace(Text & Texts) + 3 when Text != ("A" | "B" | "Equal" | "Greater" | "Less")
 
 Text -> FlagSign
   FlagSign = "$" when Text != "True"

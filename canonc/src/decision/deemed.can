@@ -71,17 +71,15 @@ Glossary & Object & Operator & State & Subject -> IsEnquired
     = (IsEnquiring(Glossary & Object & State & Subject) = True
          | IsInward(Glossary & Node = Subject & State) = True)
     when Operator = ("!=" | "=")
-  IsEnquired = False when Operator = (Text without ("!=" | "="))
+  IsEnquired = False when Operator != ("!=" | "=")
 
 Glossary & Object & State & Subject -> IsEnquiring
   IsEnquiring
     = (IsInward(Glossary & Node = Subject & State) = True
          | IsInward(Glossary & Node = Object & State) = True)
-    when Object = (Node without (Change | Choice)) & IsTyped(Node = Object & State) = False
-  IsEnquiring = (Operator(Change) = "without" | IsInward(Glossary & Node = Subject & State) = True)
-    when Object = Change
+    when Object != Choice & IsTyped(Node = Object & State) = False
   IsEnquiring = IsSuited(Glossary & Object & State & Subject)
-    when Object = (Node without (Change | Choice)) & IsTyped(Node = Object & State) = True
+    when Object != Choice & IsTyped(Node = Object & State) = True
   IsEnquiring = True when Object = Choice
 
 Glossary & Object & State & Subject -> IsSuited
@@ -125,8 +123,7 @@ Node & Setting & State -> Deemed
     when Node = Comparison & (Length(Sides(Comparison)) != 1 | First(Sides(Comparison)) = Nothing)
   Deemed = Equalled(Object = Node(Side) & Operator(Side) & Setting & State & Subject(Comparison))
     when Node = Comparison & Length(Sides(Comparison)) = 1 & First(Sides(Comparison)) = Side
-  Deemed = Primary(Node & Setting & State)
-    when Node = (Node without (Called | Choice | Comparison | Together))
+  Deemed = Primary(Node & Setting & State) when Node != (Called | Choice | Comparison | Together)
 
 Node & Setting & State -> Primary
   Primary = Coerced(Expr(Principal) & Traces(Principal))
@@ -134,12 +131,11 @@ Node & Setting & State -> Primary
 
 Node -> IsPlainly
   IsPlainly = (Length(Sides(Comparison)) = 1) when Node = Comparison
-  IsPlainly = False when Node = (Node without Comparison)
+  IsPlainly = False when Node != Comparison
 
 Object & Operator & Setting & State & Subject -> Assent
   Assent = ""
-    when IsBare(Operator & Setting & State & Subject) = False
-      | Head(Node = Object) = (Text without ("False" | "True"))
+    when IsBare(Operator & Setting & State & Subject) = False | Head(Node = Object) != ("False" | "True")
   Assent = "no"
     when IsBare(Operator & Setting & State & Subject) = True
       & Head(Node = Object) = "False"
@@ -201,10 +197,10 @@ Object & Operator & Setting & State & Subject -> Balanced
 Object & Operator & Setting & State & Subject -> Equalled
   Assent = Assent(Object & Operator & Setting & State & Subject)
   Equalled = Asserting(Object & Operator & Setting & State & Subject)
-    when Assent = (Text without ("no" | "yes"))
+    when Assent != ("no" | "yes")
       & IsEnquired(Glossary(Setting) & Object & Operator & State & Subject) = True
   Equalled = Balanced(Object & Operator & Setting & State & Subject)
-    when Assent = (Text without ("no" | "yes"))
+    when Assent != ("no" | "yes")
       & IsEnquired(Glossary(Setting) & Object & Operator & State & Subject) = False
   Equalled = Deemed(Node = Subject & Setting & State) when Assent = "yes"
   Equalled = Denied(Coerced = Deemed(Node = Subject & Setting & State)) when Assent = "no"
@@ -216,14 +212,6 @@ Operator & Setting & State & Subject -> IsBare
     = (IsFactual(Glossary(Setting) & Node = Subject & Scope(State)) = True
          & (IsLaw(Setting) = True | IsInward(Glossary(Setting) & Node = Subject & State) = False))
     when Operator = ("!=" | "=")
-  IsBare = False when Operator = (Text without ("!=" | "="))
+  IsBare = False when Operator != ("!=" | "=")
 
-Pairwise = List(Node)
 Primary = Coerced
-
-Sides & Subject -> Pairwise
-  Pairwise
-    = List(Node(Comparison = Comparison(Sides = List(Side) & Subject)))
-        then Pairwise(Sides = Skipped(Sides & 1) & Subject = Node(Side))
-    when First(Sides) = Side
-  Pairwise = List() when First(Sides) = Nothing

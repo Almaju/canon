@@ -62,7 +62,7 @@ Edicts & IsAnnounced -> Outspoken
   Outspoken = List(
     Edicts
     & (Edict -> Edict
-        Edict = Edict when Temper(Edict) = (Temper without Terse)
+        Edict = Edict when Temper(Edict) != Terse
         Edict = Edict(Edict & Temper = Expectant) when Temper(Edict) = Terse
       )
   )

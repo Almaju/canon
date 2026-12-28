@@ -3,7 +3,7 @@ Expanded & Fault & Item & Items & Joint & Law & Mark & Node & Parsed & Passage &
 State from decision
 
 Glossary & Item -> Weighing
-  Weighing = "" when Item = (Item without Passage)
+  Weighing = "" when Item != Passage
   Weighing = "" when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
   Weighing = "" when Item = Passage & First(Laws(Passage)) = Nothing
   Weighing = Weighing(

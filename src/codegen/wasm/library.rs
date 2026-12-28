@@ -11,7 +11,7 @@
 //! is `styled`), its inputs after their types; where that name is taken,
 //! by a type of the interface or by another member of a constructor
 //! family, after its inputs too (`styled-from-string-style`). One that
-//! may block (it reaches a binding, `Print`, `Parallel` or `Race`) is an
+//! may block (it reaches a binding, or `Print`) is an
 //! `async func`.
 //!
 //! Each export is two core functions. The lifted one takes the flat
@@ -218,12 +218,9 @@ fn repr_types(repr: Repr) -> Vec<ValType> {
 }
 
 /// The names a reach into which may block: every binding's, and the
-/// builtins that wait.
+/// builtin that waits.
 fn blocking_names(ast: &OModule) -> HashSet<String> {
-    let mut names: HashSet<String> = ["Parallel", "Print", "Race"]
-        .into_iter()
-        .map(str::to_string)
-        .collect();
+    let mut names = HashSet::from(["Print".to_string()]);
     for item in &ast.items {
         if let Item::Function(f) = item {
             if f.extern_wasm.is_some() {

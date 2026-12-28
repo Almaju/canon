@@ -37,7 +37,7 @@ Declared -> Tokens
     & (Node -> Text = Text(Head(Kind(Node))))
   )
     when Node(Declared) = Choice
-  Tokens = List() when Node(Declared) = (Node without Choice)
+  Tokens = List() when Node(Declared) != Choice
 
 Denominations = List(Text)
 
@@ -86,7 +86,7 @@ IsRedeclared = Bool
 
 Item & Text -> IsEntitling
   IsEntitling = (Text(Named(Declared)) = Text) when Item = Declared
-  IsEntitling = False when Item = (Item without Declared)
+  IsEntitling = False when Item != Declared
 
 Operational = Text
 Pseudonym = Message | Nothing
@@ -96,7 +96,7 @@ Title -> IsOperating
      Contained = Text(Cored(Title))
      & Split(
          Separator = " "
-         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Parallel Print Product Quotient Race Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
        )
    ) = True)
 

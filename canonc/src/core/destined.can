@@ -98,12 +98,12 @@ Expr & Title -> Unsheathed
   )
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
   Unsheathed = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  Unsheathed = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+  Unsheathed = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Glossary & Kind & Wanted -> IsSheathed
   Body = Head(Kind = Beneath(Glossary & Kind = Wanted))
   IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
-  IsGeneric = False when Wanted = (Kind without Applied)
+  IsGeneric = False when Wanted != Applied
   IsSheathed
     = (IsGeneric = True
          & Body != ""
@@ -147,7 +147,7 @@ Node & Setting & State & Wanted -> Destined
   Destined = Summoned(Asked & Setting & State & Wanted) when Node = Asked
   Destined = Valued(Node & Setting & State)
     when Node = Called & (IsLaw(Setting) = True | Word(Called) != Head(Kind = Wanted))
-  Destined = Valued(Node & Setting & State) when Node = (Node without (Asked | Called | Sequence))
+  Destined = Valued(Node & Setting & State) when Node != (Asked | Called | Sequence)
 
 Nodes -> Lone
   Lone = Node when First(Nodes) = Node

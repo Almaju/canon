@@ -10,7 +10,7 @@ Bystanders & Errands & Heard & Mine & Setting & State & Title & Untried -> Heari
   Hearing = Chased(Casts = (Mine then Bystanders) & Errands & Setting & State & Title = Awaited)
     when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Awaited
   Hearing = Cleft(Casts = (Mine then Bystanders) & Setting & State & Verdict(Reach))
-    when First(Untried) = Cased & Verdict(Reach) = (Verdict without (No | Yes))
+    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
   Hearing = Granting(Errands & Heard & Bystanders & Setting & State & Title)
     when First(Untried) = Nothing
   Hearing = Hearing(

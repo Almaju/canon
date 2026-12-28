@@ -1,0 +1,1 @@
+error[tests/checker/fail/part_changed_with.can:4:14]: `Note with (Done = True)` is not a value here: `with` puts a row in a table

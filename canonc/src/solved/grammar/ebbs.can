@@ -93,7 +93,7 @@ Ebbs & Footsteps -> Stopovers
   )
 
 Ebbs & Locution -> Residual
-  Residual = List() when First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping))
+  Residual = List() when First(Locution) = Morsel & Morsel != (Invocation | Keeping)
   Residual = List() when First(Locution) = Nothing
   Residual = Residual(Ebbs & Title = Invocation) when First(Locution) = Morsel & Morsel = Invocation
   Residual = Residual(Ebbs & Title = Keeping) when First(Locution) = Morsel & Morsel = Keeping
@@ -133,7 +133,7 @@ Locution & Primers -> Alighted
   )
     when First(Locution) = Morsel & Morsel = (Invocation | Keeping)
   Alighted = Footfall(Locution & Primers)
-    when First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping))
+    when First(Locution) = Morsel & Morsel != (Invocation | Keeping)
   Alighted = Footfall(Locution & Primers) when First(Locution) = Nothing
 
 Receded = Ebb

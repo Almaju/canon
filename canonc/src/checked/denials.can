@@ -54,7 +54,7 @@ Arguments & Goal & Registry -> Raised
              )
         then Reaped(Makings = Makings(Registry & Title = Goal))
         then Stark(Goal)
-    when Goal = (Text without ("Err" | "None" | "Ok" | "Some"))
+    when Goal != ("Err" | "None" | "Ok" | "Some")
   Raised = List(Wrapping(Title = "Option" & Types = List(Burden))) when Goal = "Some"
   Raised = List(Wrapping(Title = "Option" & Types = List(Stark("<unknown>")))) when Goal = "None"
   Raised = List(Wrapping(Title = "Result" & Types = (Burden then Stark("<unknown>"))))
@@ -199,7 +199,7 @@ Exit & Registry & Voyage -> IsAccepted
          ) != 0
          | Length(Errant(Goal = Port(Voyage) & Lineage(Registry & Title = Ballast) & Registry)) != 0)
     when Bend(Voyage) = "step"
-  IsAccepted = False when Bend(Voyage) = (Text without ("dropped" | "step" | "value"))
+  IsAccepted = False when Bend(Voyage) != ("dropped" | "step" | "value")
   IsAccepted = IsReceived(Goal = Port(Voyage) & Registry & Title = Ballast)
     when Bend(Voyage) = "value"
   IsAccepted = IsVoid(Registry & Title = Ballast) when Bend(Voyage) = "dropped"
@@ -211,8 +211,8 @@ Exit -> Cargo
 Exit -> Refusal
   Refusal = "`Unit`" when Named(Exit) = "None"
   Refusal = "`{Cargo(Exit)}`" when Named(Exit) = "Err" & Length(Types(Exit)) != 0
+  Refusal = "`{Named(Exit)}`" when Named(Exit) != ("Err" | "None")
   Refusal = "`{Named(Exit)}`" when Named(Exit) = "Err" & Length(Types(Exit)) = 0
-  Refusal = "`{Named(Exit)}`" when Named(Exit) = (Text without ("Err" | "None"))
 
 Exiting = Exit
 Exits = List(Exit)
@@ -224,7 +224,7 @@ Exits & Full & Registry & Staying & Type & Voyage -> Unresolved
       Linked(
         Mark = " or "
         & Texts = List(
-            Filtered(Staying & Test = (Exit -> Bool = Named(Exit) = (Text without ("Ok" | "Some"))))
+            Filtered(Staying & Test = (Exit -> Bool = Named(Exit) != ("Ok" | "Some")))
             & (Exit -> Text = Refusal(Exit))
           )
       )
@@ -257,7 +257,7 @@ Expr & Goal & Registry -> Plucked
     & (Text -> Full = Wrapping(Title = "Option" & Types = List(Stark(Text))))
   )
     when Goal = ("At" | "First")
-  Plucked = List(Full)() when Goal = (Text without ("At" | "First"))
+  Plucked = List(Full)() when Goal != ("At" | "First")
 
 Expr & Outward & Registry & Voyage -> Unrefused
   Unrefused = List(

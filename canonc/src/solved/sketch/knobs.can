@@ -1,7 +1,7 @@
 Bundles from solved
 
 Cue -> Knob
-  Knob = "" when Cue = (Cue without Cavity) | (Cue = Cavity & Numeration(Cavity) != "")
+  Knob = "" when Cue != Cavity | (Cue = Cavity & Numeration(Cavity) != "")
   Knob = Text(Title(Cavity)) when Cue = Cavity & Numeration(Cavity) = ""
 
 Knob = Text

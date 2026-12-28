@@ -40,7 +40,7 @@ Notion & Rulebook & Wardrobe -> Rosary
   )
     when Weave(Notion & Rulebook & Wardrobe) = "list"
   Rosary = Marred()
-    when Weave(Notion & Rulebook & Wardrobe) = (Text without ("alias" | "both" | "list" | "sublist"))
+    when Weave(Notion & Rulebook & Wardrobe) != ("alias" | "both" | "list" | "sublist")
   Rosary = Rosary(
     IsFlawless = True
     & Trinkets = List(Trinket(Cavity(Notion = Leading(Notions(Notion))) & Garland = Title(Notion)))
@@ -116,7 +116,7 @@ Rulebook & Title -> Ingredients
       & Shape(Typedef) = Factors
   Ingredients = List()
     when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
-      & (Item = (Item without Typedef) | (Item = Typedef & Shape(Typedef) = Variants))
+      & (Item != Typedef | (Item = Typedef & Shape(Typedef) = Variants))
   Ingredients = List() when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing
 
 Trinket = Cavity & Garland

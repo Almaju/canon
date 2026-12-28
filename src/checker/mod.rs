@@ -1626,22 +1626,6 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             if let Some(ty) = fold_result_type(&method.name, args) {
                 return ty;
             }
-            if method.name == "parallel" || method.name == "Parallel" {
-                // `a.parallel(b)` returns `Future<List<T>>`; the
-                // auto-await collapses `Future<List<T>>` → `List<T>` at
-                // any consuming site, so we report `List` here to keep
-                // method-chain typing (`.Json()`, `.get(i)`, etc.)
-                // flowing.
-                return "List".to_string();
-            }
-            if method.name == "race" || method.name == "Race" {
-                // `a.race(b) -> Future<T>` collapses to `T`. The receiver
-                // is `Future<T>` where T is what the inner async call
-                // returns; the auto-await transform peels the outer
-                // Future in most call shapes, so the receiver's static
-                // type name is the best available answer.
-                return expr_type_name_in_scope(receiver, symbols);
-            }
             let recv_ty = expr_type_name_in_scope(receiver, symbols);
             // A declared member is found on the receiver's type or any
             // ancestor on its alias chain, the way `method_known_via_aliases`

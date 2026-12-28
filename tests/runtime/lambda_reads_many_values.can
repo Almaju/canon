@@ -4,9 +4,7 @@ High & Low & Name -> Shown ! Output
   ! new Output
     = old Output
         then "kept {
-               Length(
-                 Kept(Keep = (Int -> Bool = Int > Low & Int < High) & (1 then 5 then 3 then 8))
-               )
+               Length(Kept(Keep = (Int -> Bool = Low < Int < High) & (1 then 5 then 3 then 8)))
              }"
         then Spelt(3 & Named = (Int -> Text = "{Name} {Int} {Low + High}"))
         then Titled(3 & Tagging = (Int -> Json = {"high":High,"low":[Low,Int],"name":Name}))

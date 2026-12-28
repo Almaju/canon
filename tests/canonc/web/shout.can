@@ -4,7 +4,7 @@ Model = Text
 Model & Msg -> Model
   Model = "Grace" when Msg = "Rename"
   Model = "{Model}!" when Msg = "Increment"
-  Model = Model when Msg = (Text without ("Increment" | "Rename"))
+  Model = Model when Msg != ("Increment" | "Rename")
 
 Model -> Html
   Html = <h1>{Model}</h1>

@@ -27,13 +27,11 @@ Cursor & Family & Home & Lexemes -> Limb | Unread
   Label = Term(Lexeme = Lexeme(Cursor & Lexemes))
   Limb = Case(Cursor & Home & Label & Lexemes) when Family = "variant"
   Limb = Filled(Cursor & Home & Label = "" & Lexemes)
-    when Family = (Text without ("enum" | "flags" | "func" | "record" | "variant"))
-      & Lexeme(Cursor & Lexemes) != "_"
+    when Family != ("enum" | "flags" | "func" | "record" | "variant") & Lexeme(Cursor & Lexemes) != "_"
   Limb = Filled(Cursor = Past(Cursor = Cursor + 1 & Lexemes & Wanted = ":") & Home & Label & Lexemes)
     when Family = ("func" | "record")
   Limb = Limb(Arm = Arm(Held = Nothing & Label = "") & Cursor = Cursor + 1)
-    when Family = (Text without ("enum" | "flags" | "func" | "record" | "variant"))
-      & Lexeme(Cursor & Lexemes) = "_"
+    when Family != ("enum" | "flags" | "func" | "record" | "variant") & Lexeme(Cursor & Lexemes) = "_"
   Limb = Limb(Arm = Arm(Held = Nothing & Label) & Cursor = Cursor + 1)
     when Family = ("enum" | "flags")
 
@@ -77,7 +75,7 @@ Cursor & Home & Lexemes -> Reading | Unread
   Reading = Reading(Cursor = Cursor + 1 & Shape = Shape(Arms = List(Arm)() & Family = Lexeme))
     when Genus(Lexeme) = "plain"
   Reading = Reading(Cursor = Cursor + 1 & Shape = Shape(Home & Term = Term(Lexeme)))
-    when Genus(Lexeme) = (Text without ("compound" | "own" | "plain"))
+    when Genus(Lexeme) != ("compound" | "own" | "plain")
 
 Ending = Text
 Family = Text
@@ -102,58 +100,56 @@ Lexeme -> Genus
     when Lexeme = ("borrow" | "future" | "list" | "map" | "option" | "result" | "stream" | "tuple")
   Genus = "name"
     when Lexeme
-        = (Text
-              without ("bool"
-                         | "borrow"
-                         | "char"
-                         | "error-context"
-                         | "f32"
-                         | "f64"
-                         | "future"
-                         | "list"
-                         | "map"
-                         | "option"
-                         | "own"
-                         | "result"
-                         | "s16"
-                         | "s32"
-                         | "s64"
-                         | "s8"
-                         | "stream"
-                         | "string"
-                         | "tuple"
-                         | "u16"
-                         | "u32"
-                         | "u64"
-                         | "u8"))
+        != ("bool"
+              | "borrow"
+              | "char"
+              | "error-context"
+              | "f32"
+              | "f64"
+              | "future"
+              | "list"
+              | "map"
+              | "option"
+              | "own"
+              | "result"
+              | "s16"
+              | "s32"
+              | "s64"
+              | "s8"
+              | "stream"
+              | "string"
+              | "tuple"
+              | "u16"
+              | "u32"
+              | "u64"
+              | "u8")
       & IsNumbered(Lexeme) = False
   Genus = "own" when Lexeme = "own"
   Genus = "plain"
     when Lexeme
-        = (Text
-              without ("bool"
-                         | "borrow"
-                         | "char"
-                         | "error-context"
-                         | "f32"
-                         | "f64"
-                         | "future"
-                         | "list"
-                         | "map"
-                         | "option"
-                         | "own"
-                         | "result"
-                         | "s16"
-                         | "s32"
-                         | "s64"
-                         | "s8"
-                         | "stream"
-                         | "string"
-                         | "tuple"
-                         | "u16"
-                         | "u32"
-                         | "u64"
-                         | "u8"))
+        != ("bool"
+              | "borrow"
+              | "char"
+              | "error-context"
+              | "f32"
+              | "f64"
+              | "future"
+              | "list"
+              | "map"
+              | "option"
+              | "own"
+              | "result"
+              | "s16"
+              | "s32"
+              | "s64"
+              | "s8"
+              | "stream"
+              | "string"
+              | "tuple"
+              | "u16"
+              | "u32"
+              | "u64"
+              | "u8")
       & IsNumbered(Lexeme) = True
   Genus = "plain"
     when Lexeme
@@ -185,18 +181,17 @@ Shape = Arms & Family
 
 Shape -> Least
   Least = 0 when Family(Shape) = ("future" | "result" | "stream")
-  Least = 1 when Family(Shape) = (Text without ("future" | "map" | "result" | "stream"))
+  Least = 1 when Family(Shape) != ("future" | "map" | "result" | "stream")
   Least = 2 when Family(Shape) = "map"
 
 Shape -> Most
   Most = 1 when Family(Shape) = ("borrow" | "future" | "option" | "stream")
   Most = 2 when Family(Shape) = ("list" | "map" | "result")
   Most = Length(Arms(Shape))
-    when Family(Shape)
-      = (Text without ("borrow" | "future" | "list" | "map" | "option" | "result" | "stream"))
+    when Family(Shape) != ("borrow" | "future" | "list" | "map" | "option" | "result" | "stream")
 
 Shape -> Weighed | Unread
-  IsCounted = (Length(Arms(Shape)) >= Least(Shape) & Length(Arms(Shape)) <= Most(Shape))
+  IsCounted = (Least(Shape) <= Length(Arms(Shape)) <= Most(Shape))
   Unread = "`{Family(Shape)}` of {Length(Arms(Shape))}" when IsCounted = False
   Weighed = Shape when IsCounted = True
 

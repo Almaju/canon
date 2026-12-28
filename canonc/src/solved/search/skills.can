@@ -171,7 +171,7 @@ Maxim & Title & TypeFacts -> PlainDeeds
         then LiteralDeed(Bay = 0 & FixedText = "%" & Title = "True")
     when Title = "Bool"
   PlainDeeds = List()
-    when Title = (Text without ("Bool" | "Int" | "List" | "Option"))
+    when Title != ("Bool" | "Int" | "List" | "Option")
       | (Title = "Int" & Genre(Maxim) != "count" & MeasureName(TypeFacts) = "")
   PlainDeeds = List(LiteralDeed(Bay = 0 & FixedText = "" & Title = "List")) when Title = "List"
   PlainDeeds = List(LiteralDeed(Bay = 0 & FixedText = "" & Title = "None")) when Title = "Option"
@@ -271,7 +271,7 @@ SelfOp & TypeFacts -> FoldSkills
              )
         then PairSkill(Genre = "join" & SelfOp & TypeFacts)
     when Genre(Maxim(SelfOp)) = "list"
-  FoldSkills = List() when Genre(Maxim(SelfOp)) = (Text without ("count" | "list"))
+  FoldSkills = List() when Genre(Maxim(SelfOp)) != ("count" | "list")
   FoldSkills = List(PairSkill(Genre = "sum" & SelfOp & TypeFacts))
     when Genre(Maxim(SelfOp)) = "count"
 

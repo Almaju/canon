@@ -183,7 +183,7 @@ Catalog & Factors & Items & Local & Offset -> Shipped
     & Offset = Offset + Size(Catalog & Items & Named(Type))
   )
     when First(Factors) = Type
-      & Rooted(Catalog & Items & Named(Type)) = (Text without ("List" | "String"))
+      & Rooted(Catalog & Items & Named(Type)) != ("List" | "String")
 
 Catalog & Factors & Items -> Portable
   Portable = False
@@ -191,14 +191,14 @@ Catalog & Factors & Items -> Portable
       & Exponent(Type) = 1
       & Leased(Catalog & Items & Named(Type)) = False
       & Rooted(Catalog & Items & Named(Type))
-          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit"))
+          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit")
   Portable = False
     when First(Factors) = Type
       & Exponent(Type) = 1
       & Leased(Catalog & Items & Named(Type)) = False
       & Rooted(Catalog & Items & Named(Type)) = "List"
       & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
-          = (Text without ("Bool" | "Byte" | "Float" | "Int"))
+          != ("Bool" | "Byte" | "Float" | "Int")
   Portable = False
     when First(Factors) = Type & Exponent(Type) = 1 & Leased(Catalog & Items & Named(Type)) = True
   Portable = False when First(Factors) = Type & Exponent(Type) != 1
@@ -838,7 +838,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "Product" | "String"))
+          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "Product" | "String")
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
@@ -848,7 +848,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
           Catalog(Scope)
           & Items(Scope)
           & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-        ) = (Text without ("Bool" | "Byte" | "Float" | "Int"))
+        ) != ("Bool" | "Byte" | "Float" | "Int")
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False

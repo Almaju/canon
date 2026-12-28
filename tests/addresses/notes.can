@@ -17,6 +17,6 @@ Notes -> Place
   Place = "notes.json"
 
 Patch("/notes/{Id(Note)}") & Title -> (200 & new Note) | 400 | 404 | 500 ! Notes
-  ! new Note = old Note with (Title = Title)
+  ! new Note = Note(old Note & Title)
 
 Title = Text

@@ -1,6 +1,5 @@
 Arrow & Expr & Item & Signature & Type & Typedef & Types from canonc
 
-Abreasted = Faults
 Applying = List(Arrow)
 
 Bid & Claims & Registry & Scope & Spot -> Doubted
@@ -12,10 +11,6 @@ Bid & Claims & Registry & Scope & Spot -> Doubted
     when Length(Claims) != 0
       & Length(Ailments(Registry & Scope & Spot = Spot(Expr(Bid) & Place(Spot)))) = 0
 
-Bid & Course & Registry & Scope & Spot -> Abreasted
-  Abreasted = List(Fault)() when Course = (Text without ("known" | "missed"))
-  Abreasted = Uncombined(Bid & Registry & Scope & Spot) when Course = ("known" | "missed")
-
 Bid & Course & Registry & Scope & Spot -> Heeded
   Heeded
     = Told(
@@ -23,13 +18,12 @@ Bid & Course & Registry & Scope & Spot -> Heeded
           & Spot
         )
         then Doubted(Bid & Claims = Hesitant(Bid & Course & Scope) & Registry & Scope & Spot)
-        then Abreasted(Bid & Course & Registry & Scope & Spot)
 
 Bid & Course & Scope -> Hesitant
   Hesitant = List(Text)()
     when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = False
+  Hesitant = List(Text)() when Course != ("applied" | "known" | "missed")
   Hesitant = List(Text)() when Course = "missed" & Receiver(Bid) != "<unknown>"
-  Hesitant = List(Text)() when Course = (Text without ("applied" | "known" | "missed"))
   Hesitant = Unanswered(Bid) when Course = "missed" & Receiver(Bid) = "<unknown>"
   Hesitant = Unapplied(Bid)
     when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = True
@@ -48,10 +42,10 @@ Bid & Course & Scope -> Uncalled
   Uncalled = Unanswered(Bid) when Course = "missed" & Receiver(Bid) != "<unknown>"
   Uncalled = Unpaired(Bid) when Course = "paired"
   Uncalled = Unsent(Arguments(Bid) & Goal(Bid) & Registry(Bid))
-    when Course = (Text without ("applied" | "known" | "missed" | "paired" | "returned"))
+    when Course != ("applied" | "known" | "missed" | "paired" | "returned")
 
 Bid & Course -> Undelivered
-  Undelivered = List(Text)() when Course = (Text without ("known" | "missed"))
+  Undelivered = List(Text)() when Course != ("known" | "missed")
   Undelivered = Misordered(Bid) then Uncased(Bid) then Unwrought(Bid) then Unfurnished(Bid)
     when Course = ("known" | "missed")
 
@@ -170,7 +164,7 @@ Bid -> Orders
 Bid -> Pairing
   Pairing = List(Text)()
     when Length(Arguments(Bid)) = 1 & First(Arguments(Bid)) = Nothing & Goal(Bid) = ("Eq" | "Ne")
-  Pairing = List(Text)() when Length(Arguments(Bid)) != 1 | Goal(Bid) = (Text without ("Eq" | "Ne"))
+  Pairing = List(Text)() when Length(Arguments(Bid)) != 1 | Goal(Bid) != ("Eq" | "Ne")
   Pairing = Optional(Bid & Expr = Expr(Bid)) then Optional(Bid & Expr)
     when Length(Arguments(Bid)) = 1 & First(Arguments(Bid)) = Expr & Goal(Bid) = ("Eq" | "Ne")
 
@@ -195,8 +189,8 @@ Bid -> Unlet
     "`{Goal(Bid)}` writes through its stream's capability: `-> {Goal(Bid)}({Outlet(Goal(Bid))})`"
   )
     when Goal(Bid) = ("Eprint" | "Print") & IsLet(Bid) = False
+  Unlet = List(Text)() when Goal(Bid) != ("Eprint" | "Print")
   Unlet = List(Text)() when Goal(Bid) = ("Eprint" | "Print") & IsLet(Bid) = True
-  Unlet = List(Text)() when Goal(Bid) = (Text without ("Eprint" | "Print"))
 
 Bid -> Unpaired
   Unpaired = List(

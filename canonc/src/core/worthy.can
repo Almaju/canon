@@ -45,7 +45,9 @@ Node & Setting & State -> Worthy
     when Node = Together
   Unlabelled = Inferred(Glossary(Setting) & Node & Scope(State))
   Worthy = Barren(Message = "`{Flat(Node)}` is not a value here" & Node)
-    when Node = (Change | Moment | Table)
+    when Node = (Moment | Table) | (Node = Change & Operator(Change) = "without")
+  Worthy = Barren(Message = "`{Flat(Node)}` is not a value here: `with` puts a row in a table" & Node)
+    when Node = Change & Operator(Change) != "without"
   Worthy = Computed(Arithmetic & Setting & State) when Node = Arithmetic
   Worthy = Decided(Passage & Setting & State) when Node = Passage
   Worthy = Factual(Node & Setting & State)
@@ -85,7 +87,7 @@ Nodes & Setting & State -> IsAsserting
 
 Numbered & Setting & State -> Base
   Base = Barren(Message = "only a name is numbered" & Node = Numbered)
-    when Given(Numbered) = (Node without (Asked | Word))
+    when Given(Numbered) != (Asked | Word)
   Base = Barren(Message = "only a name is numbered" & Node = Numbered)
     when Given(Numbered) = Asked & Length(Nodes(Asked)) != 1
   Base = Plainly(Expr = Uttered(State & Title = Title(Word)) & Kind = Untold)

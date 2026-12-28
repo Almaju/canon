@@ -47,11 +47,11 @@ Feat & Figments & ProofTask & ScopeFigments -> PlainFigment
       & (JoinedBays & WordPiece -> JoinedBays = JoinedBays then Bays(WordPiece))
     )
   )
-    when Genre(Feat) = (Text without ("join" | "literal" | "one" | "some" | "sum" | "var"))
+    when Genre(Feat) != ("join" | "literal" | "one" | "some" | "sum" | "var")
 
 Feat & TypeFacts -> LiteralFigment
   LiteralFigment = Figment(Figment(Genre = "tree") & LinearSize = LinearSize(SizeOffset = MeasureBase(TypeFacts)))
-    when Title(Feat) = (Text without ("" | "False" | "List" | "None" | "True"))
+    when Title(Feat) != ("" | "False" | "List" | "None" | "True")
   LiteralFigment = Figment(Genre = "false") when Title(Feat) = "False"
   LiteralFigment = Figment(Genre = "list") when Title(Feat) = "List"
   LiteralFigment = Figment(Genre = "maybe") when Title(Feat) = "None"
@@ -78,8 +78,7 @@ ProofTask & Scene & ScopeFigments & SearchTerm -> WorkedVisions
       & Figment = PlainFigment(Feat(SearchTerm) & Figments(Scene) & ProofTask & ScopeFigments)
     )
   )
-    when IsBroken(Cosmos(Scene)) = False
-      & Genre(Feat(SearchTerm)) = (Text without ("call" | "op" | "variant"))
+    when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) != ("call" | "op" | "variant")
   WorkedVisions = List(BrokenVision(Cosmos(Scene))) when IsBroken(Cosmos(Scene)) = True
   WorkedVisions = MadeVisions(Cosmos(Scene) & Figments(Scene) & ProofTask & Title(Feat(SearchTerm)))
     when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) = "variant"

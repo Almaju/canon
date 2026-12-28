@@ -30,7 +30,7 @@ Mark -> Entity
   Entity = "&amp;" when Mark = "&"
   Entity = "&gt;" when Mark = ">"
   Entity = "&lt;" when Mark = "<"
-  Entity = "&quot;" when Mark = (Text without ("&" | "<" | ">"))
+  Entity = "&quot;" when Mark != ("&" | "<" | ">")
 
 Marked = Text
 Melted = Pieces
@@ -56,16 +56,11 @@ Mould & Pieces -> Poured
   Poured = Expr(Operand(Datum = Melted) & Steps = List()) when Mould = "Json"
   Poured = Expr(Operand(Markup = Melted) & Steps = List()) when Mould = "Html"
   Poured = Expr(Operand(Quoted = "") & Steps = List())
-    when Mould = (Text without ("Html" | "Json")) & First(Melted) = Nothing
+    when Mould != ("Html" | "Json") & First(Melted) = Nothing
   Poured = Expr(Operand(Quoted = Words) & Steps = List())
-    when Mould = (Text without ("Html" | "Json"))
-      & Length(Melted) = 1
-      & First(Melted) = Piece
-      & Piece = Words
+    when Mould != ("Html" | "Json") & Length(Melted) = 1 & First(Melted) = Piece & Piece = Words
   Poured = Expr(Operand(Template = Melted) & Steps = List())
-    when Mould = (Text without ("Html" | "Json"))
-      & First(Melted) = Piece
-      & (Length(Melted) != 1 | Piece = Hole)
+    when Mould != ("Html" | "Json") & First(Melted) = Piece & (Length(Melted) != 1 | Piece = Hole)
 
 Mould & Text -> Inked
   Inked = "{Encoded(Text)}" when Mould = "Json"
@@ -75,7 +70,7 @@ Mould & Text -> Inked
     & (Inked & Mark -> Inked = Swept(Mark & Text = Inked))
   )
     when Mould = "Html"
-  Inked = Text when Mould = (Text without ("Html" | "Json"))
+  Inked = Text when Mould != ("Html" | "Json")
 
 Piece & Stuck -> Glued
   Glued = Stuck then Piece when Piece = Hole

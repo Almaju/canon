@@ -12,7 +12,7 @@ Fills & Glossary & Later & Node & Offered & Sooner & Sought & Title -> Doubtful
   Ahead = Foremost(Kinds = Skipped(Sought & Sooner - 1))
   Behind = Foremost(Kinds = Skipped(Sought & Later - 1))
   Doubtful = Doubtful(Fills & Glossary & Later & Node & Offered & Sooner = Sooner + 1 & Sought & Title)
-    when Later <= Length(Sought) & Sooner < Later & IsSwappable = False
+    when Sooner < Later <= Length(Sought) & IsSwappable = False
   Doubtful = Doubtful(Fills & Glossary & Later = Later + 1 & Node & Offered & Sooner = 1 & Sought & Title)
     when Later <= Length(Sought) & Sooner >= Later
   Doubtful = List(
@@ -23,7 +23,7 @@ Fills & Glossary & Later & Node & Offered & Sooner & Sought & Title -> Doubtful
       & Node
     )
   )
-    when Later <= Length(Sought) & Sooner < Later & IsSwappable = True
+    when Sooner < Later <= Length(Sought) & IsSwappable = True
   Doubtful = List() when Later > Length(Sought)
   IsSwappable = IsSwappable(Fills & Glossary & Later & Offered & Sooner & Sought)
 

@@ -60,7 +60,7 @@ Node & Setting & Valued -> Brimmed
 
 Piece & Setting & State -> IsAnyText
   IsAnyText = (Inferred(Glossary(Setting) & Node = Hole & Scope(State)) = Simple(Title = "Text"))
-    when Piece = Hole & Hole = (Node without Asked)
+    when Piece = Hole & Hole != Asked
   IsAnyText = False when Piece = Words
   IsAnyText = True when Piece = Hole & Hole = Asked
 

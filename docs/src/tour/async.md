@@ -12,12 +12,3 @@ changes none of its callers: there is **no function coloring**.
 Run -> 0 | 1 ! Client & Output
   ! new Output = old Output then Fetched(Url("https://example.com"))
 ```
-
-Two passages run at once when you say so. `Parallel` gives both answers,
-and `Race` gives the first, and cancels the other:
-
-```canon
-Run -> 0 ! MonotonicClock & Output
-  ! Race(Slept(Duration = 1) & Slept(Duration = 60000000000))
-  ! new Output = old Output then Length(Parallel(Slept(Duration = 1) & Slept(Duration = 2)))
-```

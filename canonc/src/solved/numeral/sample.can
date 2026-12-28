@@ -90,7 +90,7 @@ Loftiness & Radix -> Raising
     Addition = Reckoning(Estimate = Float(Int = Radix) & IsLost = False & Wrapped = Radix)
     & Reckoning = Raising(Loftiness = Loftiness - 1 & Radix)
   )
-    when 1 <= Loftiness & Loftiness <= 130
+    when 1 <= Loftiness <= 130
   Raising = Reckoning(Estimate = 0.0 & IsLost = True & Wrapped = 0)
     when Loftiness < 0 | Loftiness > 130
   Raising = Reckoning(Estimate = 1.0 & IsLost = False & Wrapped = 1) when Loftiness = 0
@@ -141,7 +141,7 @@ Radix & Slot -> Range
            then Nethermost(Span(Slot)) + 1
            then Most(Span(Slot)) - 1
            then Most(Span(Slot)))
-        & Test = (Int -> Bool = Nethermost(Span(Slot)) <= Int & Int <= Most(Span(Slot)))
+        & Test = (Int -> Bool = Nethermost(Span(Slot)) <= Int <= Most(Span(Slot)))
       )
     )
     & (Int -> Token = Token(Quantity = Int))

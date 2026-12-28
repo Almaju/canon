@@ -24,7 +24,7 @@ impl<'m> WasmGen<'m> {
         gen.extern_imports
             .retain(|ext| ext.component_namespace != component::WASI_HTTP_TYPES_MODULE);
         number_externs(&mut gen.extern_imports, HTTP_FIRST_EXTERN_IMPORT_FN);
-        // The externs, then the six waitable intrinsics `import_externs`
+        // The externs, then the five waitable intrinsics `import_externs`
         // adds (`handle`'s task-return is in the fixed block), then
         // stdout's `future-read`, then the defined functions.
         let n_externs: u32 = gen
@@ -38,10 +38,9 @@ impl<'m> WasmGen<'m> {
         gen.fn_waitable_set_wait = base_waitable + 2;
         gen.fn_waitable_set_drop = base_waitable + 3;
         gen.fn_subtask_drop = base_waitable + 4;
-        gen.fn_subtask_cancel = base_waitable + 5;
         gen.fn_task_return = u32::MAX;
-        gen.fn_stdout_future_read = base_waitable + 6;
-        let base_defined = base_waitable + 7;
+        gen.fn_stdout_future_read = base_waitable + 5;
+        let base_defined = base_waitable + 6;
         gen.fn_print_str = base_defined;
         gen.fn_eprint_str = base_defined;
         gen.fn_alloc = base_defined + 1;

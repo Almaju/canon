@@ -142,7 +142,7 @@ IsWritten = Bool
 Item & Rostrum -> IsStanding
   IsStanding = (Address(Passage) != Nothing | IsPlaced(Glossary(Rostrum) & Passage) = True)
     when Item = Passage
-  IsStanding = False when Item = (Item without Passage)
+  IsStanding = False when Item != Passage
 
 Item & Rostrum -> Uttering
   Attested = Attested(Example & Glossary(Rostrum)) when Item = Example
@@ -174,7 +174,7 @@ Item -> Assortments
 
 Item -> IsProvided
   IsProvided = (Condition(Declared) != Nothing) when Item = Declared
-  IsProvided = False when Item = (Item without Declared)
+  IsProvided = False when Item != Declared
 
 Items & Rostrum & Service -> Rendition
   Rendition = Rendition(
@@ -239,7 +239,7 @@ Items & Rostrum & Utterings -> Purse
                     when Kind = Outcomes
                       & Contains(Said & Prefixed(Title(Refused(Kinds = Barred(Kinds = Outcomes)))))
                           = True
-                  List = List when Kind = (Kind without Outcomes)
+                  List = List when Kind != Outcomes
                 )
             ))
     & Purse = Map(Text & Mint)()
@@ -279,10 +279,10 @@ Meanings = List(Node)
 
 Node & Title -> IsRecurring
   IsRecurring = (Text(Word(Asked)) = Text(Title)) when Node = Asked
-  IsRecurring = False when Node = (Node without Asked)
+  IsRecurring = False when Node != Asked
 
 Node & Title -> IsTrailing
-  IsTrailing = False when Node = (Node without Sequence)
+  IsTrailing = False when Node != Sequence
   IsTrailing = IsRecurring(Node(Lone(Nodes = Skipped(Sequence & Length(Sequence) - 1))) & Title)
     when Node = Sequence
 
@@ -296,7 +296,7 @@ Node -> IsBespoke
              )
            ) != 0)
     when Kind(Node) = Kind & Kind = Applied
-  IsBespoke = False when Kind(Node) = Kind & Kind = (Kind without Applied)
+  IsBespoke = False when Kind(Node) = Kind & Kind != Applied
 
 Novelties = Coins
 
@@ -348,7 +348,7 @@ Passage & Rostrum -> Proclaimed
     & List(Node)()
     & (List(Node) & Trace -> List(Node)
         List = List then Touching when Trace = Touching
-        List = List when Trace = (Trace without Touching)
+        List = List when Trace != Touching
       )
   )
   Tenets = Tenets(Glossary(Rostrum) & IsMethodical & Passage)

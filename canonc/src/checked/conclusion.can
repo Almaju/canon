@@ -1,7 +1,7 @@
 Arrow & Expr & Named & Stem & Type & Types from canonc
 
 Arrow & Goal & Title -> Refused
-  Refused = "" when Title(Answer(Arrow)) = (Text without ("Option" | "Result"))
+  Refused = "" when Title(Answer(Arrow)) != ("Option" | "Result")
   Refused = "{Title} => {Goal}" when Title(Answer(Arrow)) = ("Option" | "Result")
 
 Block & Registry -> Closing
@@ -138,7 +138,7 @@ Goal & Lineage & Registry -> Refusable
   )
 
 Goal -> Rung
-  Rung = 0 when Goal = (Text without ("Err" | "Ok" | "Some"))
+  Rung = 0 when Goal != ("Err" | "Ok" | "Some")
   Rung = 1 when Goal = ("Ok" | "Some")
   Rung = 2 when Goal = "Err"
 

@@ -10,7 +10,7 @@ Glossary & Node & Title -> Perused
 
 Glossary & Title -> Reader
   Gauge = Head(Kind = Sized(Glossary & Kind = Simple(Title)))
-  Reader = "" when Gauge = "" & Scalar = (Text without ("Bool" | "Int" | "Text"))
+  Reader = "" when Gauge = "" & Scalar != ("Bool" | "Int" | "Text")
   Reader = "Bool" when Gauge = "" & Scalar = "Bool"
   Reader = "Decoded" when Gauge = "" & Scalar = "Text"
   Reader = "Number" when Gauge = "" & Scalar = "Int"

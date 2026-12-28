@@ -44,7 +44,7 @@ Run -> 0 ! Output
 Text -> Title | Bad
   Bad = Long when Length(Text) > 2 & Length(Text) > 8
   Bad = Short when Length(Text) <= 2
-  Title = Text when Length(Text) > 2 & Length(Text) <= 8
+  Title = Text when 2 < Length(Text) <= 8
 
 Title = Text
 Tried = Nothing

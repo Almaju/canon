@@ -94,7 +94,7 @@ Glossary & Trace -> IsShowing
                )
            ) = False)
     when Trace = Escaping
-  IsShowing = False when Trace = (Trace without Escaping)
+  IsShowing = False when Trace != Escaping
 
 Hooked = Signature
 Inhabited = Item

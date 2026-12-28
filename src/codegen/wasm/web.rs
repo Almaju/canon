@@ -66,7 +66,6 @@ impl<'m> WasmGen<'m> {
         gen.fn_waitable_set_drop = u32::MAX;
         gen.fn_subtask_drop = u32::MAX;
         gen.fn_task_return = u32::MAX;
-        gen.fn_subtask_cancel = u32::MAX;
         gen.fn_stdout_future_read = u32::MAX;
         gen
     }

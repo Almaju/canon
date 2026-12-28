@@ -4,7 +4,7 @@ Every = Node | Nothing
 Flattened = List(Node)
 
 Node -> Flattened
-  Flattened = List(Node) when Node = (Node without Together)
+  Flattened = List(Node) when Node != Together
   Flattened = Together when Node = Together
 
 Nodes -> Every

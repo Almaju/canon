@@ -87,7 +87,7 @@ Glossary & Node & Scope -> Nesting | Nothing
       & First(Nodes) = Nested
       & IsListed(Glossary & Kind = Foremost(Kinds(Inferences))) = True
       & Takers(Glossary & Kinds(Inferences) & Title = "List") = Nobody
-  Nodes = List() when Node = (Node without Asked)
+  Nodes = List() when Node != Asked
   Nodes = List() when Node = Asked & Word(Asked) != "List"
   Nodes = Nodes(Asked) when Node = Asked & Word(Asked) = "List"
   Nothing

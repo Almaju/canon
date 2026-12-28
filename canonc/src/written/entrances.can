@@ -16,9 +16,8 @@ Address -> Segments | Fault
 Addresses = List(Address)
 
 Asked -> Addresses
-  Addresses = List()
-    when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node = (Node without Quoted)
   Addresses = List() when IsMethod(Asked) = False
+  Addresses = List() when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node != Quoted
   Addresses = List() when IsMethod(Asked) = True & First(Nodes(Asked)) = Nothing
   Addresses = List(Address(Method = Text(Word(Asked)) & Node = Asked & Pieces = Quoted))
     when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node = Quoted
@@ -101,7 +100,7 @@ Passage -> Address | Nothing
               )
           )
             when Node = Asked
-          List = List when Node = (Node without Asked)
+          List = List when Node != Asked
         )
     )
   )

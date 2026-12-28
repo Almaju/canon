@@ -37,7 +37,7 @@ Count & Goal & Root -> IsNative
 Count & Index & Title -> Miscounted
   Miscounted = List("there is no `{Title} {Index}`: the header has {Count}")
     when Index < 1 | Index > Count
-  Miscounted = List(Text)() when Index >= 1 & Index <= Count
+  Miscounted = List(Text)() when 1 <= Index <= Count
 
 Expr & Index & Registry & Scope -> Recounted
   Recounted = Miscounted(Count(Scope & Title = Heard) & Index & Title = Heard)
@@ -106,7 +106,7 @@ Index & Registry & Title -> Outnumbered
   Outnumbered = List("positional access `.{Index}` applies only to repetition parameters (`T^N` inputs)")
     when First(Multiples(Registry & Title)) = Nothing
   Outnumbered = List(Text)()
-    when First(Multiples(Registry & Title)) = Type & Index >= 1 & Index <= Exponent(Type)
+    when First(Multiples(Registry & Title)) = Type & 1 <= Index <= Exponent(Type)
 
 IsGiven = Bool
 IsNative = Bool

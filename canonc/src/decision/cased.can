@@ -53,7 +53,7 @@ Glossary & Law & Passage & Title -> Owned | Fault
 
 Glossary & Law & Passage -> Cased | Fault
   Cased = Cased(Law & Role = Deed)
-    when Fact(Law) = (Node without (Moment | Whole | Word)) & Acts(Law) = True & Meaning(Law) = Nothing
+    when Fact(Law) != (Moment | Whole | Word) & Acts(Law) = True & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed)
     when Fact(Law) = Moment & Word(Moment) != "new" & Acts(Law) = True & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed)
@@ -62,8 +62,7 @@ Glossary & Law & Passage -> Cased | Fault
   Cased = Cased(Law & Role = Slot(Whole + 1)) when Fact(Law) = Whole & IsEntry(Passage) = True
   Cased = Owned(Glossary & Law & Passage & Title = Title(Word)) when Fact(Law) = Word
   Fault = Astray(Law)
-    when Fact(Law) = (Node without (Moment | Whole | Word))
-      & (Acts(Law) = False | Meaning(Law) != Nothing)
+    when Fact(Law) != (Moment | Whole | Word) & (Acts(Law) = False | Meaning(Law) != Nothing)
   Fault = Astray(Law)
     when Fact(Law) = Moment & Word(Moment) != "new" & (Acts(Law) = False | Meaning(Law) != Nothing)
   Fault = Astray(Law)
@@ -81,7 +80,7 @@ Glossary & Node & State & Title -> IsTold
     when Node = Word
   IsTold = (Title(Word(Asked)) = Title & Length(Passes(Known(Title & Vocabulary(Glossary)))) = 0)
     when Node = Asked
-  IsTold = False when Node = (Node without (Asked | Word))
+  IsTold = False when Node != (Asked | Word)
 
 Glossary & Passage & Title -> IsCase
   IsCase
@@ -105,7 +104,7 @@ Law -> Astray
   Astray = Fault(Message = "`{Flat(Node = Fact(Law))}` is not what this passage answers" & Node = Fact(Law))
 
 Law -> Voices
-  Voices = Clauses(Law) when Fact(Law) = (Node without Word)
+  Voices = Clauses(Law) when Fact(Law) != Word
   Voices = Skipped(Clauses(Law) & 1) when Fact(Law) = Word
 
 Nodes & Seat & Title -> Sat | Nothing

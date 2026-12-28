@@ -119,12 +119,12 @@ Body & Rewrite -> Rebodied
 
 Call & Items -> Sited | Nothing
   Nothing
-    when Named(Type(Call)) = (Text without ("Filter" | "Folded" | "List" | "Unfolded"))
+    when Named(Type(Call)) != ("Filter" | "Folded" | "List" | "Unfolded")
       & First(Lambdas(Call)) = Arrow
       & Length(Takers) <= 0
   Nothing when Named(Type(Call)) = ("Filter" | "Folded" | "List" | "Unfolded")
   Sited = Site(Arrow & Named = Stem(Named(Type(Call))))
-    when Named(Type(Call)) = (Text without ("Filter" | "Folded" | "List" | "Unfolded"))
+    when Named(Type(Call)) != ("Filter" | "Folded" | "List" | "Unfolded")
       & First(Lambdas(Call)) = Arrow
       & Length(Takers) > 0
   Takers = Takers(Items & Named = Stem(Named(Type(Call))))

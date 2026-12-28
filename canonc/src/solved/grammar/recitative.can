@@ -81,7 +81,7 @@ Coveted = Text
 
 Coveted & Edict & IsOver & Locus -> Rue
   Rue = Built(Arguments = List(Woe(Coveted & Edict & IsOver & Locus)) & Title = "ParseFail")
-    when Direction(Edict) = (Direction without Curio)
+    when Direction(Edict) != Curio
   Rue = Turned(
     Expr = Built(Arguments = List(Woe(Coveted & Edict & IsOver & Locus)) & Title = Gripe(Curio))
     & Title = "Err"
@@ -126,7 +126,7 @@ Edict & Locus & Number -> Ambled
 
 Edict & Locution -> IsAbridged
   IsAbridged
-    = (Direction(Edict) = (Direction without Curio)
+    = (Direction(Edict) != Curio
          & Length(
              Filtered(Taken(Locution & 1) & Test = (Morsel -> Bool = IsKeepsake(Morsel) = True))
            ) = 0)

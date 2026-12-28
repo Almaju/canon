@@ -21,7 +21,7 @@ Node -> Contrary
   Contrary = Choice(Opposed(Comparison))
     when Node = Comparison & (Length(Sides(Comparison)) != 1 | First(Sides(Comparison)) = Nothing)
   Contrary = Comparison(Sides = List(Side(Node = Word("False") & Operator = "=")) & Subject = Node)
-    when Node = (Node without (Choice | Comparison | Together))
+    when Node != (Choice | Comparison | Together)
   Contrary = Flipped(Side & Subject(Comparison))
     when Node = Comparison & Length(Sides(Comparison)) = 1 & First(Sides(Comparison)) = Side
   Contrary = Together(Contraries(Nodes = Choice)) when Node = Choice
@@ -35,7 +35,7 @@ Operator -> Reverse
   Reverse = "<=" when Operator = ">"
   Reverse = "=" when Operator = "!="
   Reverse = ">" when Operator = "<="
-  Reverse = ">=" when Operator = (Text without ("!=" | "<=" | "=" | ">" | ">="))
+  Reverse = ">=" when Operator != ("!=" | "<=" | "=" | ">" | ">=")
 
 Opposed = List(Node)
 Reverse = Text

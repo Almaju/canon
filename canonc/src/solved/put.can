@@ -13,7 +13,7 @@ Expr & Original & Replacement -> Put
   Put = Expr(Operand(Stub) & Steps = (Steps(Stub) then Resituated(Original & Replacement & Step)))
     when Packed(Expr) != Packed(Expr = Original)
       & At(Steps(Expr) & Length(Steps(Expr))) = Step
-      & Step = (Step without Field)
+      & Step != Field
   Put = Replacement when Packed(Expr) = Packed(Expr = Original)
   Stub = Put(
     Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))

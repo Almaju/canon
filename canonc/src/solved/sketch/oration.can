@@ -127,10 +127,10 @@ Burden & Depositions & Task -> Oration | Rebuff
 Deposition -> IsUnholed
   IsUnholed = (Length(Cavities(Sketch(Deposition))) = 0)
     when Operand(Expr = Inscription(Deposition)) = Quoted
-  IsUnholed = False when Operand(Expr = Inscription(Deposition)) = (Operand without Quoted)
+  IsUnholed = False when Operand(Expr = Inscription(Deposition)) != Quoted
 
 Deposition -> Ticket
-  Ticket = "" when Operand(Expr = Inscription(Deposition)) = (Operand without Quoted)
+  Ticket = "" when Operand(Expr = Inscription(Deposition)) != Quoted
   Ticket = Quoted when Operand(Expr = Inscription(Deposition)) = Quoted
 
 Depositions & Lingering & Rulebook & Task -> Oration | Rebuff
@@ -161,8 +161,7 @@ Encumbered = Burden
 
 Expr & Rulebook & Task -> Restyled
   Based = Text(Base(Rulebook & Type(Arrow(Task))))
-  Restyled = Expr
-    when Based = (Text without ("Int" | "String")) | IsOutlandish(Expr & Rulebook) = False
+  Restyled = Expr when Based != ("Int" | "String") | IsOutlandish(Expr & Rulebook) = False
   Restyled = Expr(Operand(Template = List(Piece(Hole = Expr))) & Steps = List())
     when Based = "String" & IsOutlandish(Expr & Rulebook) = True
   Restyled = Measuring(Expr & Number = 0 & Title = "Sum")

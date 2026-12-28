@@ -20,11 +20,11 @@ use super::*;
 ///                       from pc+39 on, four per extra level: the i32
 ///                       pair, then arm_payload_i64, then arm_payload_f64)
 ///   pc+9, pc+10 (i32): str_scratch_ptr (+1) — string-builtin scratch
-///   pc+11..pc+18 (i32): par_subtask_a/b, par_retarea_a/b, par_set,
-///                       par_event_ptr, par_seen_a/b — parallel/race state.
+///   pc+11..pc+18 (i32): par_subtask_a, par_retarea_a/b, par_set,
+///                       par_event_ptr, par_seen_a/b — wait state.
 ///                       Eight locals, kept always-on so the wasm validator
 ///                       sees a stable local layout regardless of whether
-///                       the function actually uses concurrency combinators.
+///                       the function actually waits.
 ///                       Cost: ~32 bytes of dead locals per non-using
 ///                       function, which is fine.
 #[derive(Clone, Default)]
@@ -121,17 +121,12 @@ impl LocalScope {
         self.param_count + 9
     }
 
-    // ── Parallel / race scratch locals ───────────────────────────────
+    // ── Wait-state scratch locals ────────────────────────────────────
     //
-    // Eight i32s used by `compile_parallel` and `compile_race` to thread
-    // the multi-subtask wait state through the emitted instruction stream.
-    // Kept in a contiguous block from `pc+11..pc+18` so the wasm validator
-    // can statically prove they exist regardless of the call site.
+    // What a host call that waits threads through the emitted instruction
+    // stream, in a block from `pc+11..pc+18`.
     pub(super) fn par_subtask_a(&self) -> u32 {
         self.param_count + 11
-    }
-    pub(super) fn par_subtask_b(&self) -> u32 {
-        self.param_count + 12
     }
     pub(super) fn par_retarea_a(&self) -> u32 {
         self.param_count + 13
@@ -290,8 +285,8 @@ pub(super) fn extra_locals_decl(arm_depth: u32) -> Vec<(u32, ValType)> {
         (2, ValType::I32), // alloc_ptr, tmp_i32_b
         (2, ValType::I32), // arm_payload_ptr, arm_payload_ptr + 1 (len)
         (2, ValType::I32), // str_scratch_ptr, str_scratch_ptr + 1 (len)
-        (8, ValType::I32), // par_subtask_a/b, par_retarea_a/b, par_set,
-        // par_event_ptr, par_seen_a/b (parallel/race state)
+        (8, ValType::I32), // par_subtask_a, par_retarea_a/b, par_set,
+        // par_event_ptr, par_seen_a/b (wait state)
         (1, ValType::I32), // addr_scratch (store-target address)
         (1, ValType::F64), // tmp_f64
         (1, ValType::I64), // map_elem_i64 (list.map current element)

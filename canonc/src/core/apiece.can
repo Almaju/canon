@@ -54,7 +54,7 @@ Kind -> Unlettered
               & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
             )
         ) = False
-  Unlettered = Kind when Kind = (Kind without Applied)
+  Unlettered = Kind when Kind != Applied
   Unlettered = Simple(Title(Applied))
     when Kind = Applied
       & Contains(

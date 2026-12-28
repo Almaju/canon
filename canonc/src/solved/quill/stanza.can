@@ -84,7 +84,7 @@ Gradient & Ration & Rulebook & Sketch -> Snag
   Allusion = Allusion(Pitches(Gradient) & Rulebook)
   Snag = "" when Allusion = "whole" & Ordinate(Gradient) = 0
   Snag = "cannot write {Lithograph(Sketch)} back"
-    when Allusion = (Text without ("digits" | "whole"))
+    when Allusion != ("digits" | "whole")
       | (Allusion = "whole" & Ordinate(Gradient) != 0)
       | (Allusion = "digits" & Text(Ration) != "")
       | (Allusion = "digits" & Text(Ration) = "" & Styli(Pitches(Gradient) & Rulebook) = Nothing)

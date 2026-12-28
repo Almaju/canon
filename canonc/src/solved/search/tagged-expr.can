@@ -30,22 +30,22 @@ IsCalling = Bool
 IsFielded = Bool
 
 Operand -> WordName
-  WordName = "" when Operand = (Operand without Word)
+  WordName = "" when Operand != Word
   WordName = Word when Operand = Word
 
 OwnName = Title
 StartName = Title
 
 Step -> IsFielded
-  IsFielded = False when Step = (Step without Field)
+  IsFielded = False when Step != Field
   IsFielded = True when Step = Field
 
 Steps -> FieldName
-  FieldName = "" when First(Steps) = Nothing | (First(Steps) = Step & Step = (Step without Field))
+  FieldName = "" when First(Steps) = Nothing | (First(Steps) = Step & Step != Field)
   FieldName = Field when First(Steps) = Step & Step = Field
 
 Steps -> IsCalling
-  IsCalling = False when First(Steps) = Nothing | (First(Steps) = Step & Step = (Step without Call))
+  IsCalling = False when First(Steps) = Nothing | (First(Steps) = Step & Step != Call)
   IsCalling = True when First(Steps) = Step & Step = Call
 
 TaggedExpr = Expr

@@ -58,7 +58,7 @@ Arguments -> Vouched
   )
 
 Catalog & Items & Named -> Holder
-  Holder = "" when Stem = (Text without ("List" | "Option" | "Result"))
+  Holder = "" when Stem != ("List" | "Option" | "Result")
   Holder = Stem when Stem = ("List" | "Option" | "Result")
   Stem = Stem(Named = Origin(Catalog & Items & Named))
 
@@ -80,12 +80,12 @@ Holder = Named
 Labels = List(Named)
 
 Named & Stem -> Suitable
-  Suitable = (Stem(Named) = Stem | Stem(Named) = (Text without ("List" | "Option" | "Result")))
+  Suitable = (Stem(Named) = Stem | Stem(Named) != ("List" | "Option" | "Result"))
 
 Suitable = Bool
 
 Type -> Container
-  Container = "" when Named(Type) = (Text without ("Err" | "List" | "None" | "Ok" | "Some"))
+  Container = "" when Named(Type) != ("Err" | "List" | "None" | "Ok" | "Some")
   Container = "List" when Named(Type) = "List"
   Container = "Option" when Named(Type) = ("None" | "Some")
   Container = "Result" when Named(Type) = ("Err" | "Ok")

@@ -1514,9 +1514,8 @@ const UNDISCOVERABLE_TYPES: &[&str] = &[
     "Option", "Result", "Self", "Some", "Stream", "String", "True", "Unit",
 ];
 
-/// Builtin method names (mirrors the checker's `is_known_method` plus
-/// the concurrency combinators). Calling one of these can never mean
-/// "load a file" — they're implemented by the codegen directly.
+/// Builtin method names (mirrors the checker's `is_known_method`).
+/// Calling one of these can never mean "load a file" — they're implemented by the codegen directly.
 const UNDISCOVERABLE_METHODS: &[&str] = &[
     "add",
     "append",
@@ -1539,9 +1538,7 @@ const UNDISCOVERABLE_METHODS: &[&str] = &[
     "main",
     "map",
     "mul",
-    "parallel",
     "print",
-    "race",
     "rem",
     "remove",
     "shl",

@@ -44,9 +44,8 @@ Glossary & World -> Spots | Fault
 IsPlaced = Bool
 
 Law & Passage -> Path | Fault
-  Fault = Unplaced(Passage)
-    when Condition(Law) = Nothing & Meaning(Law) = Node & Node = (Node without Quoted)
   Fault = Unplaced(Passage) when Condition(Law) = Node
+  Fault = Unplaced(Passage) when Condition(Law) = Nothing & Meaning(Law) = Node & Node != Quoted
   Fault = Unplaced(Passage) when Condition(Law) = Nothing & Meaning(Law) = Nothing
   Path = Path(Passage & Pieces = Quoted)
     when Condition(Law) = Nothing & Meaning(Law) = Node & Node = Quoted

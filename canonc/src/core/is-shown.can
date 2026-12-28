@@ -12,7 +12,7 @@ Depth & Glossary & Kind -> IsShown
    ) = False)
     when Depth < 20 & Form(Kind = Root(Glossary & Kind)) = ("cases" | "parts")
   IsShown = (Depth < 20 & Head(Kind = Root(Glossary & Kind)) = "Text")
-    when Depth >= 20 | Form(Kind = Root(Glossary & Kind)) = (Text without ("cases" | "parts"))
+    when Depth >= 20 | Form(Kind = Root(Glossary & Kind)) != ("cases" | "parts")
 
 Depth & Glossary & Kind -> IsSpelt
   IsSpelt

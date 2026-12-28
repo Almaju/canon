@@ -111,7 +111,7 @@ ChildBlock & ChildCount & LineSpan & RowBay & RowEnd & SearchFrame & SizeRule & 
     & RowEnd
     & RowSpreads(SearchFrame)
   )
-    when SymbolWord != " " & Genre(SizeRule) = (Text without ("number" | "step" | "word"))
+    when SymbolWord != " " & Genre(SizeRule) != ("number" | "step" | "word")
   SizedLine = SignText(Bay = RowEnd - RowBay & Text = "  ") when SymbolWord = " "
   SizedLine = SignText(Bay = RowEnd - RowBay & Text = PlainHeight(Bay = Number(SizeRule)))
     when SymbolWord != " " & Genre(SizeRule) = "number"
@@ -240,7 +240,7 @@ PredictedLow = Int
 RowEnd = Int
 
 SearchFrame & ShapeWords & SizeRule -> PlainLine
-  PlainLine = "" when Genre(SizeRule) = (Text without ("number" | "word"))
+  PlainLine = "" when Genre(SizeRule) != ("number" | "word")
   PlainLine = GroupLines(
     Bay = 1
     & ChildBlock = ""

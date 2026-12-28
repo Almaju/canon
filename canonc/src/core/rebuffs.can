@@ -43,7 +43,7 @@ Rebuffed -> Rebuffs | Fault
     Rebuffed
     & Rebuffs = List()
     & (Rebuffs & Trace -> Rebuffs
-        Rebuffs = Rebuffs when Trace = (Trace without Escaping)
+        Rebuffs = Rebuffs when Trace != Escaping
         Rebuffs = Swollen(Kinds = Skipped(Escaping & 1) & Rebuffs) when Trace = Escaping
       )
   )
@@ -58,6 +58,6 @@ Traces -> Lapses
     & List(Fault)()
     & (List(Fault) & Trace -> List(Fault)
         List = List then Fault when Trace = Fault
-        List = List when Trace = (Trace without Fault)
+        List = List when Trace != Fault
       )
   )

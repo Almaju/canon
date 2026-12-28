@@ -3,9 +3,7 @@ Assortment -> IsSolitary
     = (Length(
            Filtered(
              Assortment
-             & Test = (Swath -> Bool
-                 = (Lowmost(Swath) = Topmost(Swath) & 33 <= Lowmost(Swath) & Lowmost(Swath) <= 126)
-               )
+             & Test = (Swath -> Bool = Lowmost(Swath) = Topmost(Swath) & 33 <= Lowmost(Swath) <= 126)
            )
          ) = 1
          & Length(Assortment) = 1)
@@ -21,7 +19,7 @@ Edict & Locution -> Watchword
       | Contains(Beheading & "\"") = True
       | Contains(Beheading & "\\") = True
   Watchword = Beheading
-    when Direction(Edict) = (Direction without Rearward)
+    when Direction(Edict) != Rearward
       & Temper(Edict) = (Expectant | Terse)
       & Length(Beheading) >= 2
       & Contains(Beheading & "\"") = False
@@ -37,7 +35,7 @@ Locution -> Beheading
       & First(Assortment) = Nothing
   Beheading = ""
     when First(Locution) = Morsel & Morsel = Assortment & IsSolitary(Assortment) = False
-  Beheading = "" when First(Locution) = Morsel & Morsel = (Morsel without Assortment)
+  Beheading = "" when First(Locution) = Morsel & Morsel != Assortment
   Beheading = "" when First(Locution) = Nothing
   Beheading = "{Text(Byte = Lowmost(Swath))}{Beheading(Locution = Skipped(Locution & 1))}"
     when First(Locution) = Morsel
