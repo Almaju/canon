@@ -86,7 +86,6 @@ fn canonc_compiles_itself() {
     std::fs::write(&path, &source).expect("write the source");
 
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .env("CANON_REFERENCE", "0")
         .args(["run", "canonc", path.to_str().expect("utf-8 path")])
         .output()
         .expect("canon run canonc");
@@ -113,28 +112,6 @@ fn canonc_compiles_itself() {
     );
 }
 
-/// `canon` generates code with that seed: every example is a program it
-/// compiles, not one it hands back to the reference generator.
-#[test]
-fn canon_compiles_the_examples_with_canonc() {
-    for entry in [
-        "examples/args-echo/src/main.can",
-        "examples/dice-roll/src/main.can",
-        "examples/markdown-web/src/main.can",
-        "examples/multifile/src/main.can",
-        "examples/notes-api/src/main.can",
-        "examples/tic-tac-toe/src/game.can",
-        "examples/todo-fullstack/src/server.can",
-        "examples/todo-fullstack/src/web.can",
-    ] {
-        let loaded = canon::loader::load_module(std::path::Path::new(entry)).expect("load");
-        assert!(
-            canon::codegen::canonc::generate(&loaded).is_some(),
-            "canonc refused {entry}"
-        );
-    }
-}
-
 /// A program's every call is scanned for the WASI functions it reaches:
 /// thousands of calls stay within canonc's memory.
 #[test]
@@ -149,10 +126,7 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
     )
     .expect("write the program");
     let loaded = canon::loader::load_module(&entry).expect("load");
-    assert!(
-        canon::codegen::canonc::generate(&loaded).is_some(),
-        "canonc refused a program of many calls"
-    );
+    canon::codegen::generate(&loaded, None).expect("canonc compiles it");
 }
 
 #[test]
@@ -168,7 +142,6 @@ fn canon_keeps_its_compiler_in_machine_code() {
             .arg("build")
             .arg(&entry)
             .env("CANON_INSTALL", install)
-            .env("CANON_REFERENCE", "0")
             .output()
             .expect("canon build");
         assert!(built.status.success(), "{built:?}");

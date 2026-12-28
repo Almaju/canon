@@ -1152,20 +1152,6 @@ pub fn inputs(f: &FunctionDef) -> Vec<TypeExpr> {
     given.flat_map(each).collect()
 }
 
-/// Whether `item` declares or uses `name`.
-pub fn speaks_of(item: &Item, name: &str) -> bool {
-    let mut found = false;
-    each_name(&mut item.clone(), &mut |other, _| found |= other == name);
-    found
-}
-
-/// Every name of `ty`.
-pub fn names_in_type(ty: &TypeExpr) -> Vec<String> {
-    let mut out = Vec::new();
-    names_in_ty(&mut ty.clone(), &mut |name, _| out.push(name.clone()));
-    out
-}
-
 /// Every name in `expr`.
 pub fn names_in_value(expr: &Expr) -> Vec<String> {
     let mut out = Vec::new();

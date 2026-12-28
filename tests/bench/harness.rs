@@ -1,6 +1,6 @@
 //! Codegen micro-benchmark harness.
 //!
-//! `src/codegen/wasm/mod.rs` is the hot path for compiling any
+//! `codegen::generate` is the hot path for compiling any
 //! non-trivial program, yet nothing in `cargo test` would catch a
 //! performance regression there — the fixture suites assert *what* the
 //! codegen emits, never *how fast*. This harness closes that gap: it
@@ -162,7 +162,6 @@ pub fn bench_one(entry: &Path) -> Outcome {
         ));
     }
 
-    let module = loaded.module;
     let samples = iters();
 
     // Warmup + timing under one `catch_unwind`: a panicking `generate()`
@@ -170,13 +169,13 @@ pub fn bench_one(entry: &Path) -> Outcome {
     // per-iteration samples plus the output size from the final run.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         for _ in 0..warmup() {
-            let _ = codegen::generate(&module);
+            let _ = codegen::generate(&loaded, None);
         }
         let mut durations: Vec<Duration> = Vec::with_capacity(samples);
         let mut bytes = 0usize;
         for _ in 0..samples {
             let start = Instant::now();
-            let component = codegen::generate(&module);
+            let component = codegen::generate(&loaded, None).expect("canonc compiles it");
             durations.push(start.elapsed());
             bytes = component.len();
         }

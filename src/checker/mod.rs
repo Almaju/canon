@@ -485,7 +485,7 @@ fn reached(module: &Module, mut queue: Vec<String>) -> HashSet<String> {
 ///
 /// Entry-file items are kept unconditionally: they are reachable by
 /// definition, and `lint_dead_code` has already rejected any that aren't.
-pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
+fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
     let reachable = reachable_decl_names(module, entry_items_start);
     let items = module
         .items

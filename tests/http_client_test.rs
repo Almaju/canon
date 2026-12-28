@@ -92,7 +92,6 @@ Url -> Shown ! Client
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    common::assert_canonc_compiles(&main);
     let out = canon()
         .args(["run", main.to_str().expect("utf-8 path")])
         .output()
@@ -149,7 +148,6 @@ Request -> Response ! Client
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    common::assert_canonc_compiles(&main);
     let source = std::fs::read_to_string(&main).expect("read relay");
     let (mut relay, relayed) = serve(&main, &source);
     let answer = (|| -> std::io::Result<String> {

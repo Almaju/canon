@@ -222,21 +222,15 @@ fn a_result_entry_fails_on_err() {
 "#,
     )
     .unwrap();
-    // Both generators: canonc, and the Rust reference.
-    for reference in [false, true] {
-        let mut run = Command::new(&canon_bin);
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run
-            .arg("run")
-            .arg(&final_err)
-            .output()
-            .expect("canon run spawns");
-        assert_eq!(out.status.code(), Some(1), "an Err final value exits 1");
-        assert_eq!(String::from_utf8_lossy(&out.stdout), "start\n");
-        assert_eq!(String::from_utf8_lossy(&out.stderr), "ended badly\n");
-    }
+    let mut run = Command::new(&canon_bin);
+    let out = run
+        .arg("run")
+        .arg(&final_err)
+        .output()
+        .expect("canon run spawns");
+    assert_eq!(out.status.code(), Some(1), "an Err final value exits 1");
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "start\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "ended badly\n");
 
     // An error of its own type leaves through the `String` constructor
     // the program declares for it.
@@ -307,14 +301,9 @@ fn an_error_chosen_by_the_entry_exits_1() {
 "#,
     )
     .unwrap();
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.arg("run").arg(&src_path).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&out.stderr), "no\n");
-        assert_eq!(out.status.code(), Some(1), "reference: {reference}");
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    let out = run.arg("run").arg(&src_path).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "no\n");
+    assert_eq!(out.status.code(), Some(1));
     let _ = std::fs::remove_dir_all(&workdir);
 }

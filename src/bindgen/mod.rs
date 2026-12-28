@@ -17,7 +17,6 @@ use std::path::{Path, PathBuf};
 
 use wit_parser::{Resolve, UnresolvedPackageGroup};
 
-pub(crate) use emit::render_type;
 pub use emit::EmittedFile;
 pub use naming::camel_to_kebab;
 
