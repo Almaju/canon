@@ -1146,7 +1146,8 @@ fn loaded(
         span: Span::default(),
         wit: project_wit(root)?,
     };
-    crate::checker::settle_fields(&mut module);
+    let symbols = crate::checker::symbol_table(&module);
+    crate::checker::settle_fields(&mut module, &symbols);
     let (expand_errors, minted) = crate::monomorph::expand(&mut module);
     start += minted;
     let laws = take_laws(&mut module, &mut start);

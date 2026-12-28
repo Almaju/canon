@@ -8,16 +8,9 @@ Cargo = Links & Loaded & Needs
 Depot & Volumes -> Cargo | Fault
   Cargo = Cargo(Links(Hauled) & Loaded(Hauled) & Needs(Hauled)) when First(Unnamed) = Nothing
   Fault = Misnamed(Stray) when First(Unnamed) = Stray
-  Freight = Hauled(Depot & Haul = Started & Volumes)
+  Freight = Hauled(Depot & Haul = Outset(Volumes) & Volumes)
   Hauled = Hauled(Depot & Haul = Freight & Volumes = Tallies(Depot & Volumes = Loaded(Freight)))
   Provided = Provided(Volumes = Loaded(Hauled))
-  Started = Haul(
-    Links = Map(Text & Homes)()
-    & Loaded = List()
-    & Marks = Map(Text & Bool)()
-    & Needs = List()
-    & Strays = List()
-  )
   Unnamed = Filtered(
     Strays(Hauled)
     & Test = (Stray -> Bool
@@ -33,6 +26,7 @@ IsTallied = Bool
 Metering = Program
 Misnamed = Fault
 Offered = List(Title)
+Outset = Haul
 Provided = Map(Title & Bool)
 
 Stray -> Misnamed
@@ -65,6 +59,19 @@ Volumes -> IsTallied
   IsTallied
     = (Length(Filtered(Volumes & Test = (Volume -> Bool = Berth(Volume) = "canon:json.can"))) != 0
          & Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Metering(Volume)) != 0))) != 0)
+
+Volumes -> Outset
+  Outset = Haul(
+    Links = Map(Text & Homes)()
+    & Loaded = List()
+    & Marks = Folded(
+        Volumes
+        & Marks = Map(Text & Bool)()
+        & (Marks & Volume -> Marks = Foretold(Marks & Volume))
+      )
+    & Needs = List()
+    & Strays = List()
+  )
 
 Volumes -> Provided
   Provided = Folded(
