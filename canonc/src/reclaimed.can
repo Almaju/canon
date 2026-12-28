@@ -182,8 +182,7 @@ Catalog & Factors & Items & Local & Offset -> Shipped
     & Local
     & Offset = Offset + Size(Catalog & Items & Named(Type))
   )
-    when First(Factors) = Type
-      & Rooted(Catalog & Items & Named(Type)) != ("List" | "String")
+    when First(Factors) = Type & Rooted(Catalog & Items & Named(Type)) != ("List" | "String")
 
 Catalog & Factors & Items -> Portable
   Portable = False
