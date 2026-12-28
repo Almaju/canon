@@ -1,0 +1,24 @@
+Int & Text -> Repeated
+  Repeated = Repeated(Int - 1 & "{Text}{Text}") when Int != 0
+  Repeated = Text when Int = 0
+
+Int -> Pair
+  Pair = Length(Repeated(20 & "x")) then Int
+
+Pair = List(Int)
+Repeated = Text
+Rounds = Int
+
+Rounds & Total -> Score
+  Score = Score(
+    Rounds = Rounds - 1
+    & Total = Total + Folded(Pair(Rounds) & 0 & (Int & Total -> Total = Int + Total)) - 1048576
+  )
+    when Rounds != 0
+  Score = Total when Rounds = 0
+
+Run -> 0 ! Output
+  ! new Output = old Output then Score(Rounds = 5000 & Total = 0)
+
+Score = Int
+Total = Int

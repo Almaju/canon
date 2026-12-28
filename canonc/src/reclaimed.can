@@ -95,6 +95,169 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then Leb(Local)
         then Ringing
         then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 65
+        then 0
+        then 36
+        then 1
+        then 65
+        then 0
+        then 36
+        then 2
+        then 11
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 79
+        then 32
+        then Leb(Local + 1)
+        then 35
+        then 0
+        then 73
+        then 113
+        then 4
+        then 64
+        then 32
+        then Leb(Local + 1)
+        then 40
+        then 2
+        then 0
+        then 33
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 79
+        then 4
+        then 64
+        then 32
+        then Leb(Local)
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Local + 1)
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Local + 2)
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 2)
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local)
+        then 54
+        then 2
+        then 4
+        then 32
+        then Leb(Local)
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Local + 2)
+        then 65
+        then 3
+        then 116
+        then 106
+        then 33
+        then Leb(Local)
+        then 5
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 2)
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 1)
+        then 54
+        then 2
+        then 4
+        then 32
+        then Leb(Local)
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 65
+        then 8
+        then 106
+        then 33
+        then Leb(Local)
+        then 11
+        then 11
+        then 32
+        then Leb(Local)
+        then 65
+        then 0
+        then 35
+        then 0
+        then 32
+        then Leb(Local)
+        then 107
+        then 252
+        then 11
+        then 0
+        then 32
+        then Leb(Local)
+        then 36
+        then 0
+        then 32
+        then Leb(Local + 1)
+    when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
+      & Rooted(
+          Catalog(Scope)
+          & Items(Scope)
+          & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+        ) = ("Bool" | "Byte" | "Float" | "Int")
+  Reclaimed
+    = 35
+        then 0
+        then 33
+        then Leb(Local)
+        then Ringing
+        then 33
         then Leb(Local + 2)
         then 33
         then Leb(Local + 1)
@@ -203,7 +366,17 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "String"))
+          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String"))
+  Reclaimed = Ringing
+    when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
+      & Rooted(
+          Catalog(Scope)
+          & Items(Scope)
+          & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+        ) = (Text without ("Bool" | "Byte" | "Float" | "Int"))
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
