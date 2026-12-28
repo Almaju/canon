@@ -21,8 +21,10 @@ Kind & Node & Setting & Wanted -> Discords
     = (IsLaw(Setting) = False
          & Demand != Untold
          & Stock != Untold
-         & Suiting(Glossary(Setting) & Kind = Stock & Wanted = Demand) = "none"
-         & Suiting(Glossary(Setting) & Kind = Demand & Wanted = Stock) = "none")
+         & ((IsSeveral(Glossary(Setting) & Kind = Stock) = True
+                 & IsSeveral(Glossary(Setting) & Kind = Demand) = False)
+              | (Suiting(Glossary(Setting) & Kind = Stock & Wanted = Demand) = "none"
+                   & Suiting(Glossary(Setting) & Kind = Demand & Wanted = Stock) = "none")))
   Stock = Member(Glossary(Setting) & Kind = Asking(Kind))
 
 Stock = Kind

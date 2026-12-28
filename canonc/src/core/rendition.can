@@ -64,6 +64,7 @@ Declared & Rostrum -> Footnotes
                       & Goal = List()
                       & IsLaw = False
                       & IsProperty = False
+                      & IsTelling = False
                       & Title = ""
                     )
                   & State(IsFree = True & IsLoose = True)
@@ -306,7 +307,9 @@ Passage & Rostrum -> IsLegal
          & (IsFeatured(Passage) = True
               | IsAmassed(Glossary(Rostrum) & Passage) = True
               | (IsSolved(Rostrum) = True
-                   & (IsVouched(Rostrum) = True | IsProvisoed(Glossary(Rostrum) & Passage) = True)
+                   & (IsVouched(Rostrum) = True
+                        | (IsProvisoed(Glossary(Rostrum) & Passage) = True
+                             & IsTelling(Glossary(Rostrum) & Passage) = True))
                    & Length(
                        Filtered(Inputs(Passage) & Test = (Node -> Bool = IsBespoke(Node) = True))
                      ) = 0
@@ -381,6 +384,7 @@ Rostrum & Utterings -> Carriers
                 & Goal(Uttering)
                 & IsLaw = False
                 & IsProperty = False
+                & IsTelling = False
                 & Title = ""
               )
               & Traces(Rendition(Uttering))

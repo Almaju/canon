@@ -491,6 +491,8 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/extremity.can: Clues & Vein -> Trail",
     "canonc/src/solved/extremity.can: Clues -> Repeated",
     "canonc/src/solved/extremity.can: Precepts & Task -> Plainest",
+    "canonc/src/solved/rearranged.can: Coefficients & Companions -> Timesed",
+    "canonc/src/solved/rearranged.can: Expr & IsGreatest & Nadir & Title -> Rearranged",
     "canonc/src/solved/grammar/deciphered.can: Edict -> Volte",
     "canonc/src/solved/grammar/deciphered.can: Edicts -> Hoarseness",
     "canonc/src/solved/grammar/ebbs.can: Backlog & Bygone & Ebb & Ebbs & Primers -> Receded",

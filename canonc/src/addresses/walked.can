@@ -78,13 +78,17 @@ Keyed = Trip
 
 Node & Trip & Turn -> Crossed | Fault
   Crossed = Keyed(Asked & Trip & Turn) when Node = Asked
-  Crossed = Lengthened(
-    Reading(
-      Status = 404
-      & Title = Title(Word)
-      & Query = Passed(Glossary(View(Trip)) & Title = Title(Word) & Turn)
-    )
-    & Trip
+  Crossed = Tested(
+    Status = 404
+    & Title = Title(Word)
+    & Trip = Lengthened(
+        Reading(
+          Status = 404
+          & Title = Title(Word)
+          & Query = Passed(Glossary(View(Trip)) & Title = Title(Word) & Turn)
+        )
+        & Trip
+      )
   )
     when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
   Fault = Astray(Node) when Node = (Node without (Asked | Word))

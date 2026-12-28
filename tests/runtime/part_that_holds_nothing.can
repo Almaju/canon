@@ -1,0 +1,13 @@
+Box = Depth & Pass
+
+Box -> Pair
+  Pair = Pair(Depth = Depth(Box) & Pass = Pass(Box))
+
+Depth = Int
+Pair = Depth & Pass
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then "{Depth(Pair(Box(Depth = 3 & Pass)))}" then Length(Map(Text & Pass)())
+
+Verdict = Fail | Pass

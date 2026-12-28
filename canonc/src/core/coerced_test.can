@@ -20,6 +20,7 @@ Source & Title -> Packing | Unread
     & Goal = List()
     & IsLaw = False
     & IsProperty = False
+    & IsTelling = False
     & Title = ""
   )
 

@@ -281,10 +281,13 @@ Arguments & Code & Named & Scope & Type -> Called | Failure
     when Bool = False & Builtin(Rooted & Scope & Type) = Op & Short(Arguments & Op) = Expr
   Called = Told(Arguments & Code & Named & Scope & Type)
     when Bool = False & Builtin(Rooted & Scope & Type) = Nothing
+  Rooted = "" when Length(Arguments) != 0 & Named(Type) = "Eq" & Likened(Named & Scope) = True
   Rooted = "" when Length(Arguments) != 0 & Named(Type) = ("Float" | "Int" | "String")
   Rooted = "" when Length(Arguments) = 0 & Voiced(Named & Scope & Type) = True
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
-    when Length(Arguments) != 0 & Named(Type) = (Text without ("Float" | "Int" | "String"))
+    when Length(Arguments) != 0 & Named(Type) = "Eq" & Likened(Named & Scope) = False
+  Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
+    when Length(Arguments) != 0 & Named(Type) = (Text without ("Eq" | "Float" | "Int" | "String"))
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named)
     when Length(Arguments) = 0 & Voiced(Named & Scope & Type) = False
 
@@ -1633,8 +1636,9 @@ Catalog & Items & Named & Variants -> Tag
 
 Catalog & Items & Named -> Arithmetic
   Arithmetic = "Float" when Rooted(Catalog & Items & Named) = "Float"
-  Arithmetic = "Int" when Rooted(Catalog & Items & Named) = "Int"
-  Arithmetic = Named when Rooted(Catalog & Items & Named) = (Text without ("Float" | "Int"))
+  Arithmetic = "Int" when Rooted(Catalog & Items & Named) = ("Byte" | "Int")
+  Arithmetic = Named
+    when Rooted(Catalog & Items & Named) = (Text without ("Byte" | "Float" | "Int"))
 
 Catalog & Items & Named -> Bared
   Bared = ""
@@ -2417,6 +2421,7 @@ Leaving = Lowered
 Led = List(Gathered)
 Lift = Code
 Lifted = Binding
+Likened = Bool
 Listed = Lowered
 Loaded = Code
 Local = Int
@@ -2521,6 +2526,14 @@ Named & Scope -> Exits
   Exits = (Tag(Gathered = 1 & Named & Variants) >= 0)
     when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Variants
   Exits = False when Choices(Catalog(Scope) & Items(Scope) & Named = Yields(Scope)) = Nothing
+
+Named & Scope -> Likened
+  Likened
+    = (Commanded(Catalog(Scope) & Items(Scope) & Named & Sought = "Eq") != Nothing
+         | Bearer(Catalog(Scope) & Items(Scope) & Named & Sought = "Eq")
+             = (Text without ("" | "Bool" | "Byte" | "Float" | "Int" | "String")))
+    when Named = (Text without ("Bool" | "Byte" | "Float" | "Int" | "String"))
+  Likened = False when Named = ("Bool" | "Byte" | "Float" | "Int" | "String")
 
 Named & Scope -> Uncased | Failure
   Failure = "no {Named} takes no input"

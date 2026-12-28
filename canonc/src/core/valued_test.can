@@ -9,7 +9,14 @@ Glossary & Item -> Weighing
   Weighing = Weighing(
     Valued = Principal(
       Node
-      & Setting = Setting(Glossary & Goal = List() & IsLaw = False & IsProperty = False & Title = "")
+      & Setting = Setting(
+          Glossary
+          & Goal = List()
+          & IsLaw = False
+          & IsProperty = False
+          & IsTelling = False
+          & Title = ""
+        )
       & State(Passage)
     )
   )

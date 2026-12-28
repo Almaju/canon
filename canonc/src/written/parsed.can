@@ -724,8 +724,10 @@ LineEdge = Int
 Link = Text
 
 Link & Node & Nodes -> Several
+  Several = List(Node(Change(Left = Foremost & Operator = Link & Right = Fresh(Node))))
+    when Link = "with" & First(Nodes) = Foremost
   Several = List(Node(Change(Left = Foremost & Operator = Link & Right = Node)))
-    when Link = ("with" | "without") & First(Nodes) = Foremost
+    when Link = "without" & First(Nodes) = Foremost
   Several = List(Node) when Link = ("with" | "without") & First(Nodes) = Nothing
   Several = Nodes then Node when Link = (Text without ("with" | "without"))
 

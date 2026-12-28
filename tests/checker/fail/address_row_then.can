@@ -1,0 +1,12 @@
+Id = Text
+
+Id & Label & Post("/items") -> 201 | 400 | 500 ! Items
+  ! new Items = old Items then Item(Id & Label)
+
+Item = Id & Label
+Items = (Id -> Item)
+
+Items -> Place
+  Place = "items.json"
+
+Label = Text

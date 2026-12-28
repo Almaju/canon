@@ -66,6 +66,7 @@ Clue & Fallback & Grips & Guide & Rank & Rulebook & Task -> Aimed | Rebuff
       & IsHalving = IsHalving(
           Expr(Clue)
           & IsGreatest = (Vein(Clue = Guide) = "greatest")
+          & Nadir(Grip)
           & Rulebook
           & Title(Task)
         )

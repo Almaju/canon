@@ -16,6 +16,17 @@ DayOfYear & Year -> Month
   Month >= 1
   MonthStart(Month(DayOfYear & Year) & Year) <= DayOfYear
 
+DaySecond = Int
+
+DaySecond -> Hour
+  Hour = Quotient(DaySecond & 3600)
+
+DaySecond -> Minute
+  Minute = Quotient(Remainder(DaySecond & 3600) & 60)
+
+DaySecond -> Second
+  Second = Remainder(DaySecond & 60)
+
 Days = Int
 
 Days -> Date
@@ -51,19 +62,25 @@ MonthStart = Int
 Second = Int
 
 Unix -> Date
-  Date = Date(Days = Quotient(Unix & 86400) + 719528)
+  Date = Date(Days(Unix))
+
+Unix -> DaySecond
+  DaySecond = Remainder(Remainder(Unix & 86400) + 86400 & 86400)
+
+Unix -> Days
+  Days = Quotient(Unix - DaySecond(Unix) & 86400) + 719528
 
 Unix -> Hour
-  Hour = Quotient(Remainder(Unix & 86400) & 3600)
+  Hour = Hour(DaySecond(Unix))
 
 Unix -> Minute
-  Minute = Quotient(Remainder(Unix & 3600) & 60)
+  Minute = Minute(DaySecond(Unix))
 
 Unix -> Second
-  Second = Remainder(Unix & 60)
+  Second = Second(DaySecond(Unix))
 
 Unix -> Weekday
-  Weekday = Remainder(Quotient(Unix & 86400) + 3 & 7) + 1
+  Weekday = Remainder(Days(Unix) + 5 & 7) + 1
 
 Weekday = Int
 Year = Int

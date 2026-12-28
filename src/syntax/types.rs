@@ -838,8 +838,14 @@ impl<'a> Env<'a> {
             [one] => one.head(),
             _ => None,
         });
-        let is_product = matches!(self.root(&named(name)), Ty::And(_));
-        (is_product || !known.passages.is_empty())
+        // `Neg = Expr`, a case of the `Expr` it holds.
+        let is_case = |case: &Ty| chain.iter().any(|t| t.head() == case.head());
+        let is_told = match self.root(&named(name)) {
+            Ty::And(_) => true,
+            Ty::Choice(cases) => cases.iter().any(is_case),
+            _ => false,
+        };
+        (is_told || !known.passages.is_empty())
             && firsts.all(|first| chain[..=at].iter().all(|t| t.head() != Some(first)))
     }
 
