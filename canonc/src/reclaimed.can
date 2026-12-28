@@ -1,3 +1,222 @@
+Catalog & Factors & Items & Local & Offset -> Shipped
+  Shipped
+    = 32
+        then Leb(Local + 3)
+        then 40
+        then 2
+        then Leb(Offset)
+        then 33
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local)
+        then 79
+        then 4
+        then 64
+        then 32
+        then Leb(Local + 2)
+        then 40
+        then 2
+        then 0
+        then 33
+        then Leb(Local + 5)
+        then 32
+        then Leb(Local + 2)
+        then 40
+        then 2
+        then 4
+        then 33
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local)
+        then 79
+        then 4
+        then 64
+        then 32
+        then Leb(Local + 5)
+        then 65
+        then 3
+        then 116
+        then 65
+        then 8
+        then 106
+        then 16
+        then 10
+        then 33
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 4)
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Local + 2)
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Local + 5)
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 3)
+        then 107
+        then 32
+        then Leb(Local + 6)
+        then 106
+        then 54
+        then 2
+        then 4
+        then 5
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 2)
+        then 54
+        then 2
+        then 4
+        then 11
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 5)
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Local + 3)
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 3)
+        then 107
+        then 32
+        then Leb(Local + 6)
+        then 106
+        then 54
+        then 2
+        then Leb(Offset)
+        then 11
+        then Shipped(Catalog & Factors = Skipped(Factors & 1) & Items & Local & Offset = Offset + 4)
+    when First(Factors) = Type & Rooted(Catalog & Items & Named(Type)) = "List"
+  Shipped
+    = 32
+        then Leb(Local + 3)
+        then 40
+        then 2
+        then Leb(Offset)
+        then 33
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 3)
+        then 40
+        then 2
+        then Leb(Offset + 4)
+        then 33
+        then Leb(Local + 5)
+        then 32
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 5)
+        then 106
+        then 32
+        then Leb(Local)
+        then 75
+        then 4
+        then 64
+        then 32
+        then Leb(Local + 5)
+        then 16
+        then 10
+        then 33
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 5)
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then Leb(Local + 3)
+        then 32
+        then Leb(Local + 4)
+        then 32
+        then Leb(Local + 3)
+        then 107
+        then 32
+        then Leb(Local + 6)
+        then 106
+        then 54
+        then 2
+        then Leb(Offset)
+        then 11
+        then Shipped(Catalog & Factors = Skipped(Factors & 1) & Items & Local & Offset = Offset + 8)
+    when First(Factors) = Type & Rooted(Catalog & Items & Named(Type)) = "String"
+  Shipped = List() when First(Factors) = Nothing
+  Shipped = Shipped(
+    Catalog
+    & Factors = Skipped(Factors & 1)
+    & Items
+    & Local
+    & Offset = Offset + Size(Catalog & Items & Named(Type))
+  )
+    when First(Factors) = Type
+      & Rooted(Catalog & Items & Named(Type)) = (Text without ("List" | "String"))
+
+Catalog & Factors & Items -> Portable
+  Portable = False
+    when First(Factors) = Type
+      & Exponent(Type) = 1
+      & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named(Type))
+          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit"))
+  Portable = False
+    when First(Factors) = Type
+      & Exponent(Type) = 1
+      & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named(Type)) = "List"
+      & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
+          = (Text without ("Bool" | "Byte" | "Float" | "Int"))
+  Portable = False
+    when First(Factors) = Type & Exponent(Type) = 1 & Leased(Catalog & Items & Named(Type)) = True
+  Portable = False when First(Factors) = Type & Exponent(Type) != 1
+  Portable = Portable(Catalog & Factors = Skipped(Factors & 1) & Items)
+    when First(Factors) = Type
+      & Exponent(Type) = 1
+      & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named(Type))
+          = ("Bool" | "Byte" | "Float" | "Int" | "String" | "Unit")
+  Portable = Portable(Catalog & Factors = Skipped(Factors & 1) & Items)
+    when First(Factors) = Type
+      & Exponent(Type) = 1
+      & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named(Type)) = "List"
+      & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
+          = ("Bool" | "Byte" | "Float" | "Int")
+  Portable = True when First(Factors) = Nothing
+
 Catalog & Inputs & Items -> Earthly
   Earthly = Earthly(Catalog & Inputs = Skipped(Inputs & 1) & Items)
     when First(Inputs) = Type
@@ -8,6 +227,33 @@ Catalog & Inputs & Items -> Earthly
     when First(Inputs) = Type
       & (Rooted(Catalog & Items & Named(Type)) = "Unit"
            | Leased(Catalog & Items & Named(Type)) = True)
+
+Catalog & Items & Named -> Keel | Nothing
+  Keel = Factors
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) > 1
+      & Length(Types(Type(Typedef))) = 0
+  Keel = Keel(Catalog & Items & Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) = 1
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) = 1
+      & First(Factors) = Type
+      & Exponent(Type) != 1
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) > 1
+      & Length(Types(Type(Typedef))) != 0
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Factors & Length(Factors) = 0
+  Nothing when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
 
 Catalog & Items & Named -> Leased
   Leased = False
@@ -45,6 +291,8 @@ Catalog & Items & Named -> Leased
 Earthly = Bool
 
 Found & Local & Ringing & Scope & Type -> Reclaimed
+  Extent = Extent(Catalog(Scope) & Factors & Gathered = 1 & Items(Scope))
+    when Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
   Reclaimed
     = 35
         then 0
@@ -366,6 +614,122 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then Leb(Local)
         then Ringing
         then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 65
+        then 0
+        then 36
+        then 1
+        then 65
+        then 0
+        then 36
+        then 2
+        then 11
+        then 32
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 79
+        then 32
+        then Leb(Local + 1)
+        then 35
+        then 0
+        then 73
+        then 113
+        then 4
+        then 64
+        then 32
+        then Leb(Local)
+        then 65
+        then 7
+        then 106
+        then 65
+        then 120
+        then 113
+        then 33
+        then Leb(Local + 6)
+        then 65
+        then Sleb(Extent)
+        then 16
+        then 10
+        then 33
+        then Leb(Local + 3)
+        then 32
+        then Leb(Local + 3)
+        then 32
+        then Leb(Local + 1)
+        then 65
+        then Sleb(Extent)
+        then 252
+        then 10
+        then 0
+        then 0
+        then Shipped(Catalog(Scope) & Factors & Items(Scope) & Local & Offset = 0)
+        then 32
+        then Leb(Local + 6)
+        then 32
+        then Leb(Local + 3)
+        then 35
+        then 0
+        then 32
+        then Leb(Local + 3)
+        then 107
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then Leb(Local + 6)
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local + 6)
+        then 35
+        then 0
+        then 32
+        then Leb(Local + 3)
+        then 107
+        then 106
+        then 33
+        then Leb(Local)
+        then 11
+        then 32
+        then Leb(Local)
+        then 65
+        then 0
+        then 35
+        then 0
+        then 32
+        then Leb(Local)
+        then 107
+        then 252
+        then 11
+        then 0
+        then 32
+        then Leb(Local)
+        then 36
+        then 0
+        then 32
+        then Leb(Local + 1)
+    when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
+      & Portable(Catalog(Scope) & Factors & Items(Scope)) = True
+  Reclaimed
+    = 35
+        then 0
+        then 33
+        then Leb(Local)
+        then Ringing
+        then 33
         then Leb(Local + 2)
         then 33
         then Leb(Local + 1)
@@ -474,7 +838,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String"))
+          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "Product" | "String"))
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
@@ -488,12 +852,28 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
+      & Portable(Catalog(Scope) & Factors & Items(Scope)) = False
+  Reclaimed = Ringing
+    when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Nothing
+  Reclaimed = Ringing
+    when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = True
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = True
   Reclaimed = Ringing when Opcode(Found & Scope & Type) != List(16)
 
+Keel = Factors
 Leased = Bool
+Portable = Bool
 Reclaimed = Code
 Ringing = Code
+Shipped = Code

@@ -1,8 +1,36 @@
 Catalog = Numbering & Roster
+
+Catalog & Items -> Recataloged
+  Afresh = 56 when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Nothing
+  Afresh = Index
+    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
+      & At(Items & Length(Numbering(Catalog))) = Item
+      & Item = (Signature | Typedef)
+  Afresh = Index
+    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
+      & At(Items & Length(Numbering(Catalog))) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) != 0
+  Afresh = Index
+    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
+      & At(Items & Length(Numbering(Catalog))) = Nothing
+  Afresh = Index + 1
+    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
+      & At(Items & Length(Numbering(Catalog))) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+  Recataloged = Cataloged(
+    Gathered = Length(Numbering(Catalog)) + 1
+    & Index = Afresh
+    & Items
+    & Numbering(Catalog)
+    & Roster(Catalog)
+  )
+
 Cataloged = Catalog
 Enrolled = Roster
 Filed = Roster
-Folio = Key & Left & Right & Seats
+Folio = Key & Left & Right & Scrambled & Seats
 
 Gathered & Index & Items & Numbering & Roster -> Cataloged
   Cataloged = Catalog(Numbering & Roster) when At(Items & Gathered) = Nothing
@@ -40,15 +68,28 @@ Gathered & Item & Roster -> Registered
     when Item = Arrow & Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
   Registered = Roster when Item = Signature
 
-Gathered & Key & Roster -> Filed
-  Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
-  Filed = Roster(Folio(Folio & Right = Filed(Gathered & Key & Roster = Right(Folio))))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
-  Filed = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
-  Filed = Roster(Folio(Key & Left = Bare & Right = Bare & Seats = List(Gathered)))
+Gathered & Key & Roster & Scrambled -> Perched
+  Perched = Roster(Folio(Folio & Left = Perched(Gathered & Key & Roster = Left(Folio) & Scrambled)))
+    when Roster = Folio
+      & Scrambled = Scrambled(Folio)
+      & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
+  Perched = Roster(Folio(Folio & Left = Perched(Gathered & Key & Roster = Left(Folio) & Scrambled)))
+    when Roster = Folio & Scrambled < Scrambled(Folio)
+  Perched = Roster(Folio(Folio & Right = Perched(Gathered & Key & Roster = Right(Folio) & Scrambled)))
+    when Roster = Folio
+      & Scrambled = Scrambled(Folio)
+      & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
+  Perched = Roster(Folio(Folio & Right = Perched(Gathered & Key & Roster = Right(Folio) & Scrambled)))
+    when Roster = Folio & Scrambled > Scrambled(Folio)
+  Perched = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
+    when Roster = Folio
+      & Scrambled = Scrambled(Folio)
+      & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
+  Perched = Roster(Folio(Key & Left = Bare & Right = Bare & Scrambled & Seats = List(Gathered)))
     when Roster = Bare
+
+Gathered & Key & Roster -> Filed
+  Filed = Perched(Gathered & Key & Roster & Scrambled(Key & Place = 1 & Stirred = 0))
 
 Gathered & Rank & Roster & Variants -> Enrolled
   Enrolled = Enrolled(
@@ -67,23 +108,46 @@ Items -> Catalog
 
 Key = Text
 
+Key & Place & Stirred -> Scrambled
+  Scrambled = Scrambled(Key & Place = Place + 1 & Stirred = (Stirred + Byte) * 1099511628211)
+    when ByteAt(Key & Place) = Byte
+  Scrambled = Stirred when ByteAt(Key & Place) = Nothing
+
+Key & Roster & Scrambled -> Roosted
+  Roosted = List() when Roster = Bare
+  Roosted = Roosted(Key & Roster = Left(Folio) & Scrambled)
+    when Roster = Folio
+      & Scrambled = Scrambled(Folio)
+      & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
+  Roosted = Roosted(Key & Roster = Left(Folio) & Scrambled)
+    when Roster = Folio & Scrambled < Scrambled(Folio)
+  Roosted = Roosted(Key & Roster = Right(Folio) & Scrambled)
+    when Roster = Folio
+      & Scrambled = Scrambled(Folio)
+      & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
+  Roosted = Roosted(Key & Roster = Right(Folio) & Scrambled)
+    when Roster = Folio & Scrambled > Scrambled(Folio)
+  Roosted = Seats(Folio)
+    when Roster = Folio
+      & Scrambled = Scrambled(Folio)
+      & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
+
 Key & Roster -> Seating
-  Seating = List() when Roster = Bare
-  Seating = Seating(Key & Roster = Left(Folio))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Less
-  Seating = Seating(Key & Roster = Right(Folio))
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Greater
-  Seating = Seats(Folio)
-    when Roster = Folio & Order(Literal = Key & Pivot = Key(Folio) & Place = 1) = Equal
+  Seating = Roosted(Key & Roster & Scrambled(Key & Place = 1 & Stirred = 0))
 
 Left = Roster
 Numbering = List(Index)
+Perched = Roster
 Rank = Int
+Recataloged = Catalog
 Registered = Roster
 Right = Roster
+Roosted = Seating
 Roster = Bare | Folio
+Scrambled = Int
 Seating = List(Gathered)
 Seats = List(Gathered)
+Stirred = Int
 
 Type -> Key
   Key = "" when First(Actuals(Named(Type))) = Nothing
