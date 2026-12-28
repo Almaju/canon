@@ -31,7 +31,7 @@ either match their host exactly or fail loudly at instantiation.
 
 | Entry | World | Export |
 |---|---|---|
-| `Run -> 0` | `wasi:cli/command` | `wasi:cli/run.run` |
+| `Run -> Nothing` | `wasi:cli/command` | `wasi:cli/run.run` |
 | `Request -> Response` | `wasi:http/service` | `wasi:http/handler.handle` |
 | a page: `Nothing -> Init`, `Model -> Html`, `Model & Msg -> Model` | browser ([web target](../reference/web-target.md)) | core module + JS host |
 

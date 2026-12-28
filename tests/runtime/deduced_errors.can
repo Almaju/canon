@@ -4,7 +4,7 @@ Asked -> Said ! Output
   ! new Output = old Output then "{Asked}: read" when Json(Asked) = Json
   ! new Output = old Output then "{Asked}: {MalformedJson}" when Json(Asked) = MalformedJson
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Said(Asked = "")

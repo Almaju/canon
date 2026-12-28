@@ -10,7 +10,7 @@ Keep(T) & List(T) -> List(T)
       )
   )
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Shown(Threshold = 2)
 
 Shown = Nothing

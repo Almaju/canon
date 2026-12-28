@@ -129,7 +129,7 @@ fn conflicting_entries_are_an_error() {
     for name in ["first.can", "second.can"] {
         std::fs::write(
             src.join(name),
-            r#"Run -> 0 ! Output
+            r#"Run -> Nothing ! Output
   ! new Output = old Output then "hi"
 "#,
         )

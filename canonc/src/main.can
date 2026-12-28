@@ -22,7 +22,7 @@ Paths -> Relays | IoError ! Disk
 Relay = Text
 Relays = Text
 
-Run -> 0 | 1 ! Disk & Environment & Output
+Run -> Nothing | Text ! Disk & Environment & Output
   ! new Output = old Output then "canonc FILE, canonc check FILE... or canonc layout FILE..."
     when At(Args(Environment) & 1) = Nothing
   ! new Output = old Output then Feedback(Phase = "emitted" & Text = Text(Read(File = Text)))

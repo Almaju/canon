@@ -142,7 +142,7 @@ Model -> Tour
 Next = Html
 
 Nothing -> Draft
-  Draft = "Run -> 0 ! Output\n  ! new Output = old Output then \"hello, world\"\n"
+  Draft = "Run -> Nothing ! Output\n  ! new Output = old Output then \"hello, world\"\n"
 
 Nothing -> Init
   Init = Model(Draft() & Page = "introduction" & Query = "" & Source = "")

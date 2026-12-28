@@ -10,7 +10,7 @@ Json -> Shown
 Nothing -> Doc
   Doc = {"id":1}
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown({"id":1}) then Shown(Doc()) then Framed(<b>hi</b>)
 
 Shown = Text

@@ -21,7 +21,7 @@ Number = Int
 Operand = Number | Word
 Parsed = Failure | Number
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine() then ThirdLine()
 
 SecondLine = Text

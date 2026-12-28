@@ -426,6 +426,9 @@ const PINNED: &[&str] = &[
     "canonc/src/written/parsed.can: Node -> Kept",
     "canonc/src/written/parsed.can: Node -> Plain",
     "canonc/src/written/parsed.can: Node -> Settled",
+    // `Run -> 0 | 1` is read as `Run -> Nothing | Text`.
+    "canonc/src/written/parsed.can: Node -> Reworded",
+    "canonc/src/written/parsed.can: Passage -> Worded",
     // The parts of a type are laid out in order.
     "canonc/src/written/laid.can: Node -> Neat",
     // What a declaration stands for is a new tree beside the one read: a

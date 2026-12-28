@@ -2,5 +2,5 @@ Html = Text
 Markdown = Text
 Markdown -> Html
   Html = "<p>{Markdown}</p>"
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Html("x")

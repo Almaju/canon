@@ -19,7 +19,7 @@ List(T) -> Mirrored(T)
 
 Mirrored(T) = List(T)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Json(Mirrored(1 then 2 then 3))
 ```
 

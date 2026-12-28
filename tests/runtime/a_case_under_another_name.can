@@ -10,7 +10,7 @@ Inputs -> Shown
 
 Kind = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Factors = (Kind(1) then Kind(2) then Kind(3)) & 2)
 
 Shape = Factors | Variants

@@ -58,7 +58,7 @@ const TWO_IDS: [(&str, &str); 2] = [
 
 #[test]
 fn a_name_two_modules_declare_needs_an_import() {
-    let main = r"Run -> 0 ! Output
+    let main = r"Run -> Nothing ! Output
   ! new Output = old Output then Id(42)
 ";
     let root = package("ambiguous", &[TWO_IDS[0], TWO_IDS[1], ("main.can", main)]);
@@ -81,7 +81,7 @@ fn an_import_names_a_folder_from_the_package_root() {
     ];
     let main = r#"Id from north.user
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Id("ada")
 "#;
     let root = package("from_root", &[files[0], files[1], ("main.can", main)]);
@@ -89,7 +89,7 @@ Run -> 0 ! Output
 
     let main = r#"Id from user
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Id("ada")
 "#;
     let root = package("not_a_suffix", &[files[0], files[1], ("main.can", main)]);
@@ -105,7 +105,7 @@ Run -> 0 ! Output
 fn fix_writes_the_imports_a_file_needs_and_drops_the_rest() {
     let main = r#"Key from canon
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Id("ada")
 "#;
     let root = package("fix", &[TWO_IDS[1], ("main.can", main)]);
@@ -120,14 +120,14 @@ Run -> 0 ! Output
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
     let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
     assert!(
-        fixed.starts_with("Id from user\n\nRun -> 0 ! Output\n"),
+        fixed.starts_with("Id from user\n\nRun -> Nothing ! Output\n"),
         "{fixed}"
     );
 }
 
 #[test]
 fn the_own_package_comes_before_the_prelude() {
-    let main = r#"Run -> 0 ! Output
+    let main = r#"Run -> Nothing ! Output
   ! new Output = old Output then Text(Prefixed(True)) then "{Number("12")}{Digits("34")}"
 "#;
     let root = package(
@@ -158,7 +158,7 @@ fn the_own_package_comes_before_the_prelude() {
 
 #[test]
 fn a_name_the_folder_takes_from_the_prelude_is_imported() {
-    let main = r#"Run -> 0 ! Output
+    let main = r#"Run -> Nothing ! Output
   ! new Output = old Output then Sorted(1)
 "#;
     let sorted = "Int -> Sorted\n  Sorted = Int + 1\n\nSorted = Int\n";
@@ -181,7 +181,7 @@ fn a_module_gives_its_names_on_one_line() {
     let main = r#"Number from lex
 Digits from lex
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Number("12")}{Digits("34")}"
 "#;
     let files = [
@@ -217,7 +217,7 @@ fn one_spelling_over_two_types_is_two_types() {
     let main = r#"Owed from paid
 Said from told
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Owed(2)}, {Said(3)}"
 "#;
     let (paid, told) = (entry("Int", "1", "Owed"), entry("Text", "\"one\"", "Said"));
@@ -251,7 +251,7 @@ fn a_part_is_not_the_type_another_folder_names_alike() {
         (
             "main.can",
             "Box from a\nInputs & Parameters from b\n\nMade = Box\n\nNothing -> Made\n  \
-             Made = Box(Inputs = List(\"a\") & Parameters = List(3))\n\nRun -> 0 ! Output\n  \
+             Made = Box(Inputs = List(\"a\") & Parameters = List(3))\n\nRun -> Nothing ! Output\n  \
              ! new Output = old Output then Text(Length(Parameters(Made())))\n",
         ),
     ];
@@ -273,7 +273,7 @@ fn a_test_in_a_folder_reads_the_other_folders() {
         &[
             ("billing/told.can", told),
             ("billing/told_test.can", test),
-            ("main.can", "Run -> 0\n"),
+            ("main.can", "Run -> Nothing\n"),
             ("user/id.can", "Id = Int\n"),
         ],
     );
@@ -291,7 +291,7 @@ fn a_test_in_a_folder_reads_the_other_folders() {
 /// `Items`, a part of a type of another folder, is not the prelude's.
 #[test]
 fn a_part_named_as_a_type_of_the_prelude_is_the_part() {
-    let main = "Listing from shop\n\nListing -> Told\n  Told = Length(Items(Listing))\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Listing(Items = (\"a\" then \"b\") & Owner = \"me\"))}\"\n\nTold = Int\n";
+    let main = "Listing from shop\n\nListing -> Told\n  Told = Length(Items(Listing))\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Told(Listing(Items = (\"a\" then \"b\") & Owner = \"me\"))}\"\n\nTold = Int\n";
     let listing = "Items = List(Text)\nListing = Items & Owner\nOwner = Text\n";
     let root = package(
         "part_of_the_prelude",
@@ -312,7 +312,7 @@ fn a_part_named_as_a_type_of_the_prelude_is_the_part() {
 /// of the type that holds it.
 #[test]
 fn a_part_is_what_its_own_folder_says() {
-    let main = "Order from shop\n\nOrder -> Told\n  Told = \"none\" when Given(Order) = Missing\n  Told = \"{Paid}\" when Given(Order) = Paid\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\"))\n\nTold = Text\n";
+    let main = "Order from shop\n\nOrder -> Told\n  Told = \"none\" when Given(Order) = Missing\n  Told = \"{Paid}\" when Given(Order) = Paid\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\"))\n\nTold = Text\n";
     let order = "Given = Missing | Paid\nOrder = Given & Owner\nOwner = Text\nPaid = Int\n\nText -> Order\n  Order = Order(Given = Given(Paid = 3) & Owner = Text)\n";
     let root = package(
         "part_of_its_folder",
@@ -336,7 +336,7 @@ fn a_part_is_what_its_own_folder_says() {
 /// The same where the file imports from both folders.
 #[test]
 fn a_part_is_what_the_folder_of_its_holder_says() {
-    let main = "Order from shop\nTeller from till\n\nOrder & Teller -> Told\n  Told = \"{Paid} to {Teller}\" when Given(Order) = Paid\n  Told = \"{Teller} waits\" when Given(Order) = Missing\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\") & Teller(\"Ann\"))\n\nTold = Text\n";
+    let main = "Order from shop\nTeller from till\n\nOrder & Teller -> Told\n  Told = \"{Paid} to {Teller}\" when Given(Order) = Paid\n  Told = \"{Teller} waits\" when Given(Order) = Missing\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Told(Order(Text = \"a\") & Teller(\"Ann\"))\n\nTold = Text\n";
     let order = "Given = Missing | Paid\nOrder = Given & Owner\nOwner = Text\nPaid = Int\n\nText -> Order\n  Order = Order(Given = Given(Paid = 3) & Owner = Text)\n";
     let root = package(
         "part_of_its_holder",
@@ -362,7 +362,7 @@ fn a_part_is_what_the_folder_of_its_holder_says() {
 /// another file asks for the whole.
 #[test]
 fn a_case_is_what_the_folder_of_its_choice_says() {
-    let main = "Hill & Item & Lake from b\n\nItem -> Tag\n  Tag = \"lake\" when Item = Lake\n  Tag = Label(Whole(Made(Int(Hill)))) when Item = Hill\n\nRun -> 0 ! Output\n  ! new Output = old Output then Tag(Item(Hill(5)))\n\nTag = Text\n";
+    let main = "Hill & Item & Lake from b\n\nItem -> Tag\n  Tag = \"lake\" when Item = Lake\n  Tag = Label(Whole(Made(Int(Hill)))) when Item = Hill\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Tag(Item(Hill(5)))\n\nTag = Text\n";
     let made = "Dent & Depth & Edge & Item from a\n\nInt & Item -> Made\n  Made = Dent(Depth = Int & Width = 1) when Item = Dent\n  Made = Item when Item = Edge\n\nInt -> Made\n  Made = Edge(Int) when Int <= 3\n  Made = Made(Int & Item = Dent(Depth = 1 & Width = 2)) when Int > 3\n\nMade = Item\n";
     let whole = "Dent & Edge & Item from a\n\nBlob = Int\nLabel = Text\nWhole = Blob | Item\n\nWhole -> Label\n  Label = \"blob {Blob}\" when Whole = Blob\n  Label = \"dent {Depth(Dent)}\" when Whole = Item & Item = Dent\n  Label = \"edge {Edge}\" when Whole = Item & Item = Edge\n";
     let root = package(
@@ -391,7 +391,7 @@ fn a_case_is_what_the_folder_of_its_choice_says() {
 /// of the same name, which no type imported from there holds.
 #[test]
 fn a_name_of_the_prelude_is_not_hidden_by_another_folder() {
-    let main = "Row from deep\n\nList(Int) -> Told\n  Told = \"alone\" when Distinct(List) = True\n  Told = \"twice\" when Distinct(List) = False\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(1 then 2)} {Length(Row(1 then 3))}\"\n\nTold = Text\n";
+    let main = "Row from deep\n\nList(Int) -> Told\n  Told = \"alone\" when Distinct(List) = True\n  Told = \"twice\" when Distinct(List) = False\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Told(1 then 2)} {Length(Row(1 then 3))}\"\n\nTold = Text\n";
     let row = "Distinct = List(Int)\n\nList(Int) -> Distinct\n  Distinct = Filtered(List & Test = (Int -> Bool = Int > 1))\n\nList(Int) -> Row\n  Row = Distinct(List)\n\nRow = List(Int)\n";
     let root = package(
         "name_of_the_prelude",
@@ -414,7 +414,7 @@ fn a_name_of_the_prelude_is_not_hidden_by_another_folder() {
 fn a_name_nobody_imports_is_the_nearest() {
     let near = "Item = Text\nKind = Item | Row\nRow = Int\n";
     let far = "Box = Lid & Side\nLid = Text\nSide = Item & Mark\nItem = Int\nMark = Int\n";
-    let main = "Lid from far\nKind from near\n\nKind & Lid -> Told\n  Told = \"another\" when Kind != Row\n  Told = Lid when Kind = Row\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Kind(Row = 1) & Lid = \"row\")}\"\n\nTold = Text\n";
+    let main = "Lid from far\nKind from near\n\nKind & Lid -> Told\n  Told = \"another\" when Kind != Row\n  Told = Lid when Kind = Row\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Told(Kind(Row = 1) & Lid = \"row\")}\"\n\nTold = Text\n";
     let root = package(
         "nearest_name",
         &[
@@ -437,7 +437,7 @@ fn a_name_nobody_imports_is_the_nearest() {
 /// A name that a law gives a value to is no type of another folder.
 #[test]
 fn a_type_of_a_folder_nobody_imports_leaves_its_name_free() {
-    let main = "Int -> Told\n  Later = Int + 1\n  Told = \"{Later}\"\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(41)\n\nTold = Text\n";
+    let main = "Int -> Told\n  Later = Int + 1\n  Told = \"{Later}\"\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Told(41)\n\nTold = Text\n";
     let root = package(
         "free_name",
         &[("main.can", main), ("shop/later.can", "Later = Text\n")],
@@ -455,7 +455,7 @@ fn a_value_is_read_through_its_name_where_that_name_is_given() {
         "Scope & Text -> Seen\n  Seen = \"{Reading(Scope)}{Depth(Scope)}{Text}\"\n\nSeen = Text\n";
     let opened = "Depth & Reading & Scope from b\n\nInt -> Opened\n  Opened = Scope(Depth = Int & Reading = \"r\")\n\nOpened = Scope\n";
     let unasked = "Seen from b\n\nInt -> Unasked\n  Unasked = Seen(Scope = Opened(Int) & Text = \"x\")\n\nUnasked = Text\n";
-    let main = "Unasked from c\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Unasked(Int = 4)} {Bulk(Scope(5))}\"\n";
+    let main = "Unasked from c\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Unasked(Int = 4)} {Bulk(Scope(5))}\"\n";
     let root = package(
         "read_through_its_name",
         &[
@@ -490,7 +490,7 @@ Passages -> Words
     & (Passage & Words -> Words = Words then Words(Texts = (Inputs(Passage) then ".")))
   )
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output then "{Length(Words(Passages = List(Passage(1))))}{Length(Inputs = List(1))}"
 
@@ -511,7 +511,7 @@ fn a_name_of_a_test_is_not_its_folders() {
     let files = [
         (
             "main.can",
-            "Id from user\n\nRun -> 0 ! Output\n  ! new Output = old Output then Id(\"ada\")\n",
+            "Id from user\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Id(\"ada\")\n",
         ),
         ("user/id.can", "Id = Text\n"),
         ("user/id_test.can", "Id = Int\n\nId(3) = 3\n"),
@@ -554,7 +554,7 @@ Item & Word from tree
 Header -> Told
   Told = "{Count(Header)} {Length(Sizes(Header))}"
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Told(Header(Item = Word("abc") & Place = 1))
 
 Told = Text
@@ -587,7 +587,7 @@ Int -> Fib
 ";
     let main = r#"Fib = Int
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then "{Fib(10)}"
 "#;
     let root = package("two_files", &[("fib.can", fib), ("main.can", main)]);
@@ -606,7 +606,7 @@ fn a_type_named_only_by_an_empty_map_is_imported() {
             ),
             (
                 "main.can",
-                "Lore & Shape & Told from depot\n\nRun -> 0 ! Output\n  ! new Output = old Output then Told(Lore = Map(Text & Shape)())\n",
+                "Lore & Shape & Told from depot\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Told(Lore = Map(Text & Shape)())\n",
             ),
         ],
     );
@@ -619,7 +619,7 @@ fn a_type_named_only_by_an_empty_map_is_imported() {
 /// has its own type still.
 #[test]
 fn a_type_of_a_test_stays_in_the_test() {
-    let main = "Asked = List(Text)\n\nInt -> Asked\n  Asked = List(\"a{Int}\")\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Length(List(\"b\") then Asked(1))}\"\n";
+    let main = "Asked = List(Text)\n\nInt -> Asked\n  Asked = List(\"a{Int}\")\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Length(List(\"b\") then Asked(1))}\"\n";
     let root = package(
         "of_a_test",
         &[

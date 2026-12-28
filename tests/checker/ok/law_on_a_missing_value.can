@@ -4,5 +4,5 @@
 
 Expected(T) = T
 
-Run -> 0 | 1 ! Errors & Output
+Run -> Nothing | Text ! Errors & Output
   ! new Output = old Output then Text(Expected(At(List(7) & 1) & "none"))

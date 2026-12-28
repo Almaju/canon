@@ -38,7 +38,7 @@ Nothing -> ThirdLine
   ThirdLine = Text
     when Value(Inserted(Key = "a" & Map(Text & Text)() & Value = "1") & Key = "missing") = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then FirstLine()

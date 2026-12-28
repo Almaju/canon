@@ -16,7 +16,7 @@ Nothing -> FirstLine
 Page = Text
 Pages = List(Page)
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then "{Length(Pages("a" then "b"))}"

@@ -19,7 +19,7 @@ Pending = Lead | Nothing
 Pending -> Size | Nothing
   Size = Length(Pending)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Graph(Pending = Lead("tom") & Size = 2)) then FirstLine()
 
 Shown = Text

@@ -1,6 +1,6 @@
 Num = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "start" then Num("a")
 
 Text -> Num

@@ -25,7 +25,7 @@ Low = Int
 Name = Text
 Named = (Int -> Text)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Shown(High = 7 & Low = 2 & Name = "n")
 
 Shown = Nothing

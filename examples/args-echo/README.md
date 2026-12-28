@@ -4,7 +4,7 @@ Reading the argument vector. `Args(Environment)`, a list of texts, reads it
 through `wasi:cli/environment`.
 
 ```canon
-Run -> 0 ! Environment & Output
+Run -> Nothing ! Environment & Output
   ! new Output = old Output then Length(Args(Environment)) then Json(Args(Environment))
 ```
 
@@ -16,5 +16,5 @@ canon run examples/args-echo one two three
 # ["one","two","three"]
 ```
 
-With no arguments the vector is empty (`0` and `[]`). `Run -> 0`
+With no arguments the vector is empty (`0` and `[]`). `Run -> Nothing`
 exits with 0; an exact exit code is `Exited(3)`, with `! Exit`.

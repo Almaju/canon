@@ -16,7 +16,7 @@ Nothing -> SecondLine
   SecondLine = "none" when Second(0) = Nothing
   SecondLine = Second when Second(0) = Second
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 Second = Text

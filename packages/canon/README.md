@@ -7,7 +7,7 @@ It comes with every Canon toolchain, so there is nothing to add: `Int`, `Text`, 
 ## Example
 
 ```canon
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Int("21") * 2
 ```
 

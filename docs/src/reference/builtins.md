@@ -23,7 +23,7 @@ ordinary Canon in the [standard library](./stdlib.md), written over these.
 | `ShiftedLeft(A & B)`, `ShiftedRight(A & B)` | A moved by B bits |
 
 ```canon
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then (10 - 3) * 2 then (Remainder(7 & 4) = 3) then 2.5 + 0.25
 ```
 
@@ -65,7 +65,7 @@ piece by piece is linear.
 it:
 
 ```canon
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Folded((1 then 2 then 3 then 4) & Total = 0 & (Int & Total -> Total = Total + Int))
@@ -89,7 +89,7 @@ Nothing -> Players
 Player = Name & Score
 Players = List(Player)
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Name(

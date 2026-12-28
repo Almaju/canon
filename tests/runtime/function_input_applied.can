@@ -5,5 +5,5 @@ Attempt & Int -> Doubled
 
 Doubled = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Doubled(Attempt = (Int -> Int = Int * 2) & 3)

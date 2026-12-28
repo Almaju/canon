@@ -21,7 +21,7 @@ Greeting & Name -> Line
 Line = Text
 Name = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Line(Greeting = "hi " & Name = "ada")

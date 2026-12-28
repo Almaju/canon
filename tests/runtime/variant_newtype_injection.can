@@ -2,7 +2,7 @@ Name = Words
 Number = Words
 Picked = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Picked(Token(Words = "abc")) then Picked(Token(Words = "12"))
 
 Token = Name | Number

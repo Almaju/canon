@@ -1,5 +1,5 @@
 Keep = (Int -> Bool)
 Keeps = List(Keep)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "x"

@@ -4,5 +4,5 @@ Int -> Halved | Odd
   Halved = Quotient(Int & 2) when Remainder(Int & 2) = 0
   Odd when Remainder(Int & 2) != 0
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Halved(10)

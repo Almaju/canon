@@ -13,5 +13,5 @@ JsonValue -> Described ! Output
   ! new Output = old Output then "missing" when JsonValue = JsonMissing
   ! new Output = old Output then Extracted(JsonObject) when JsonValue = JsonObject
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Described(JsonObject(JsonEntry = "payload")) then "ok"

@@ -39,7 +39,7 @@ Nothing -> SecondLine
         )
     ) = ErrB
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 SecondLine = Text

@@ -4,7 +4,7 @@ Perhaps -> Shown
   Shown = "none" when Perhaps = Nothing
   Shown = "some" when Perhaps = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Perhaps = 7)
 
 Shown = Text

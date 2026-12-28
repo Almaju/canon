@@ -13,7 +13,7 @@ IsKnown = Bool
 IsNew = Bool
 Names = List(Text)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Told(Id = "a")}, {Told(Id = "b")}"
 
 Told = Text

@@ -17,7 +17,7 @@ Reply -> Shown
   Shown = "l{Line}" when Reply = Line
   Shown = Json(Words) when Reply = Words
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Shown(Reply(Marks = (1 then 2)))

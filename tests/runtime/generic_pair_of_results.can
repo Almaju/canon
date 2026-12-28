@@ -8,7 +8,7 @@ Expected(T | E) & Seen(T | E) -> Matches
 
 Matches = Bool
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Matches(Expected = Int("x") & Seen = Int("12")))

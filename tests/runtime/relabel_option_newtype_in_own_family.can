@@ -5,7 +5,7 @@ Asking -> Reply | Text
 
 Reply = Nothing | Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "err" when Reply(Asking = "x") = Text
   ! new Output = old Output then "none" when Reply(Asking = "x") = Reply & Reply = Nothing
   ! new Output = old Output then "some {Text}" when Reply(Asking = "x") = Reply & Reply = Text

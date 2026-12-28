@@ -8,5 +8,5 @@ Comparison -> Text
   Text = "greater" when Comparison = GreaterByAConsiderableAndUndeniableMargin
   Text = "less" when Comparison = LessByAnEntirelyUnmistakableAmount
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Comparison = EqualBeyondAnyShadowOfADoubtWhatsoever)

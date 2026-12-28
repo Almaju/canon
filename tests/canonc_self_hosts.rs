@@ -122,7 +122,7 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
     let calls = "        then \"x\"\n".repeat(8_000);
     std::fs::write(
         &entry,
-        format!("Run -> 0 ! Output\n  ! new Output\n    = old Output\n{calls}"),
+        format!("Run -> Nothing ! Output\n  ! new Output\n    = old Output\n{calls}"),
     )
     .expect("write the program");
     let loaded = canon::loader::load_module(&entry).expect("load");
@@ -135,7 +135,7 @@ fn canon_keeps_its_compiler_in_machine_code() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a directory");
     let entry = dir.join("main.can");
-    let source = "Run -> 0 ! Output\n  ! new Output = old Output then \"kept\"\n";
+    let source = "Run -> Nothing ! Output\n  ! new Output = old Output then \"kept\"\n";
     std::fs::write(&entry, source).expect("write source");
     let build = |install: &std::path::Path| {
         let built = Command::new(env!("CARGO_BIN_EXE_canon"))

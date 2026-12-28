@@ -13,7 +13,7 @@ Price -> Fee
   Fee = 0 € when Price >= 50 €
   Fee = 4.90 € when Price < 50 €
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then 10 € + 5.50 €

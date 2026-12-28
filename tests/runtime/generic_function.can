@@ -1,6 +1,6 @@
 Echo(T) = T
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Echo(7)) then Echo("echo")
 
 T -> Echo(T)

@@ -5,7 +5,7 @@ Int -> Line
 
 Line = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Greeting("world") then Line(41)
 
 Text -> Greeting

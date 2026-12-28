@@ -17,7 +17,7 @@ Int -> Shown
 
 Percent = Int where 0 <= Percent <= 100
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(42) then Shown(150)
 
 Shown = Text
@@ -33,7 +33,7 @@ it.
 Address = Text
 InvalidAddress = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown("ada@canon.org") then Shown("ada")
 
 Shown = Text

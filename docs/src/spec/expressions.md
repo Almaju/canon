@@ -29,7 +29,7 @@ Greeting & Name -> Line
 Line = Text
 Name = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Line(Greeting = "hi " & Name = "ada")
 ```
 
@@ -54,7 +54,7 @@ A line of a passage may give a value a name, to be used as often as
 needed. The name is a type, and the value takes it:
 
 ```canon
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Word then Length(Word)
   Word = Trimmed("  hello  ")
 
@@ -69,7 +69,7 @@ The value is computed once.
 list. It is how a list of several items is written:
 
 ```canon
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Json(1 then 2 then 3) then Json(List(7))
 ```
 

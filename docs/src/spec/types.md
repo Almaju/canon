@@ -105,14 +105,14 @@ This is the language's entire encapsulation story: there is no `private`.
 `toString`, `from` or `into`:
 
 ```canon
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output then Text(42) then Int("42") then Int(2.9) then Text(Byte = 65) then Json(1 then 2)
 ```
 
 This prints `42`, `42`, `2` (a `Float` truncates toward zero), `A` (a
 `Byte` shows as its character) and `[1,2]`. `Text -> Int | MalformedInt`
-may refuse, so `Run` answers `1` as well.
+may refuse, so `Run` may answer a `Text`.
 
 A program adds its own the same way: `Fahrenheit -> Celsius` is all it
 takes to write `Celsius(Fahrenheit)`. When a conversion has two meanings,
@@ -143,7 +143,7 @@ Person -> Greeting
 
 Role = Owner | Viewer
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Greeting(Person({"age":36,"role":"owner","user":"Ada"}))
 
 User = Text

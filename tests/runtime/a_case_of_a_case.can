@@ -15,7 +15,7 @@ Int -> Answered
 Lost = Text
 Pong = Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Told(Answered(1)) then Told(Answered(2)) then Told(Answered(3))
 
 Said = Int & Text

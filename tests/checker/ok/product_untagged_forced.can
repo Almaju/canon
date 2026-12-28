@@ -1,7 +1,7 @@
 Key = Text
 Pair = Key & Value
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Value(Pair(Key = "a" & Value = "b"))
 
 Value = Text

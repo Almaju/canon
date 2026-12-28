@@ -23,7 +23,7 @@ Item & Way -> Shown | Failure
 
 Label = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Failure when Shown(Item = "b" & Way = 1) = Failure
   ! new Output = old Output then Shown when Shown(Item = "b" & Way = 1) = Shown
 

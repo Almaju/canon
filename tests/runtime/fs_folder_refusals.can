@@ -41,7 +41,7 @@ Made = Text
 Moved = Text
 Razed = Text
 
-Run -> 0 ! Disk & Output
+Run -> Nothing ! Disk & Output
   ! new Output
     = old Output
         then Made(Descriptor(Here))

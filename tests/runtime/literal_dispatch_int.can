@@ -5,5 +5,5 @@ Int -> Described ! Output
   ! new Output = old Output then "zero" when Int = 0
   ! new Output = old Output then Int when Int != (0 | 1)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Described(0) then Described(1) then Described(42)

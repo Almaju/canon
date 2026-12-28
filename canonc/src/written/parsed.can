@@ -212,16 +212,7 @@ Cursor & Lexeme & Node & Source & Start -> ItemAt | Unread
     & Item = Example(Left = Node(ConditionAt) & Right = Word("True"))
   )
     when IsFact(Cursor = Start & Lexeme & Node & Source) = True
-  ItemAt = ItemAt(
-    Cursor(RulesAt)
-    & Item = Passage(
-        Answers(Passage(HeaderAt))
-        & Bounds(Passage(HeaderAt))
-        & Inputs(Passage(HeaderAt))
-        & Laws(RulesAt)
-        & World(Passage(HeaderAt))
-      )
-  )
+  ItemAt = ItemAt(Cursor(RulesAt) & Item = Worded(Passage = Passage(Passage(HeaderAt) & Laws(RulesAt))))
     when IsFact(Cursor = Start & Lexeme & Node & Source) = False & Lexeme = "->"
   ItemAt = StatedAt(Cursor = After(Cursor & Margin = 1 & Seen = "=" & Source) & Node & Source)
     when IsFact(Cursor = Start & Lexeme & Node & Source) = False & Lexeme != "->"
@@ -653,6 +644,7 @@ Int -> IsUnitary
 IsAny = Bool
 IsClaim = Bool
 IsClosed = Bool
+IsCoded = Bool
 IsCompared = Bool
 IsDecimal = Bool
 IsFact = Bool
@@ -805,6 +797,12 @@ Node -> Plain
   Plain = Sequence(Equalities(Nodes = Sequence)) when Node = Sequence
   Plain = Together(Equalities(Nodes = Together)) when Node = Together
 
+Node -> Reworded
+  Reworded = Node when Node != Whole
+  Reworded = Node when Node = Whole & Whole != (0 | 1)
+  Reworded = Word("Nothing") when Node = Whole & Whole = 0
+  Reworded = Word("Text") when Node = Whole & Whole = 1
+
 Node -> Settled
   Settled = Plain(Node)
     when Node = Together
@@ -878,6 +876,22 @@ Numeral -> Normal
 Opening = Text
 Parsed = Listing
 Parted = List(Node)
+
+Passage -> IsCoded
+  IsCoded
+    = (First(Answers(Passage)) = Node(Whole = 0)
+         & First(Inputs(Passage)) = Node(Word("Run"))
+         & Length(Inputs(Passage)) = 1)
+
+Passage -> Worded
+  Worded = Passage when IsCoded(Passage) = False
+  Worded = Passage(
+    Passage
+    & Answers = List(Answers(Passage) & (Node -> Node = Reworded(Node)))
+    & Laws = List(Laws(Passage) & (Law -> Law = Law(Law & Fact = Reworded(Node = Fact(Law)))))
+  )
+    when IsCoded(Passage) = True
+
 PassageAt = NodeAt
 Pathed = Int
 
@@ -903,6 +917,7 @@ Plain = Node
 ProductAt = NodeAt
 QuotedAt = PiecesAt
 RestAt = LawsAt
+Reworded = Node
 Row = Text
 
 Row -> IsImport
@@ -944,5 +959,6 @@ Unread = Text
 ValueAt = NodeAt
 Wanted = Text
 WhenAt = Condition & Cursor
+Worded = Passage
 WorldAt = SeveralAt
 Written = Node

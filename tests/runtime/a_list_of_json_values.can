@@ -16,7 +16,7 @@ Prompt = Content & Id
 Prompt -> Said
   Said = "{Id(Prompt)}: {Said(Content(Prompt))}"
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Said(Prompt({"content":[{"text":"look "},{"text":"here"}],"id":"p"}))

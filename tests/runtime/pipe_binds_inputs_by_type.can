@@ -10,7 +10,7 @@ Gathered & Text -> Spelt
 
 Named = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Spelt(Gathered = 10 & Text = Named("abc")))

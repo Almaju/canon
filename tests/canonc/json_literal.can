@@ -3,5 +3,5 @@ Count = Int
 Count -> Json
   Json = {"n":Count,"neg":-3,"tags":["a\\b","{{x}}"],"ok":true,"none":null}
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Json(Count = 7) then {"nested":{"deep":[1,[2]]}}

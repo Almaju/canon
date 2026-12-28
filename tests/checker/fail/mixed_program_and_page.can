@@ -15,5 +15,5 @@ Name = Text
 Nothing -> Init
   Init = Model(Clicks = 0 & Name = "Ada")
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "ok"

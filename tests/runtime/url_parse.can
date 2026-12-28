@@ -1,6 +1,6 @@
 Reported = Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Reported("http://example.com/path")

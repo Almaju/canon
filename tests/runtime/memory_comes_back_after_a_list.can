@@ -17,7 +17,7 @@ Rounds & Total -> Score
     when Rounds != 0
   Score = Total when Rounds = 0
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Score(Rounds = 5000 & Total = 0)
 
 Score = Int

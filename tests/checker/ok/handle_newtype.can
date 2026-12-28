@@ -12,7 +12,7 @@ GaugeSlot -> Shown
   Shown = "a gauge" when GaugeSlot = Gauge
   Shown = "no gauge" when GaugeSlot = Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Shown(CounterSlot(Nothing)) then Shown(GaugeSlot(Nothing)) then "ok"
 

@@ -4,7 +4,7 @@ Label -> Shown
   Shown = "no" when Label = False
   Shown = "yes" when Label = True
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Label = "x")
 
 Shown = Text

@@ -10,7 +10,7 @@ Name -> Ext ! Output
   ! new Output = old Output then "constructed"
   Ext = Name
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Said(Ext = "x") then Floored(Shift = 3) then Floored(Shift = 4)
 
 Said = Text

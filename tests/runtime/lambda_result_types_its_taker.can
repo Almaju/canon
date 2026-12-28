@@ -4,7 +4,7 @@ Attempt(T & E) & Times -> Tried(T)
   Tried = List() when Attempt() = E
   Tried = T then T when Attempt() = T
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(Tried(Times = 2 & (Nothing -> Int | Text = 4)))

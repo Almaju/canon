@@ -1,4 +1,4 @@
-Run -> 0 | 1 ! Disk & Output
+Run -> Nothing | Text ! Disk & Output
   ! new Output
     = old Output
         then Text(

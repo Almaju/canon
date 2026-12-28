@@ -4,7 +4,7 @@ Nothing -> FirstLine
   FirstLine = "none" when At(Taken((1 then 2 then 3) & 2) & 2) = Nothing
   FirstLine = "{Int}" when At(Taken((1 then 2 then 3) & 2) & 2) = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(Taken((1 then 2 then 3) & 2))

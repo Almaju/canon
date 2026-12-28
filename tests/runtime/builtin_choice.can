@@ -9,7 +9,7 @@ Answer -> Told
 Code = Int
 Count = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Told(Answer(3))

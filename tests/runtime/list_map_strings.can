@@ -6,7 +6,7 @@ Nothing -> FirstLine
   FirstLine = "{Int}"
     when At(List(("xx" then "yyy" then "z") & (Text -> Int = Length(Text))) & 2) = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Json(List(("alpha" then "beta") & (Text -> Text = "{Text}!")))

@@ -6,5 +6,5 @@ List(Text) -> Numeric
 
 Numeric = Bool
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Numeric(List(1))) then Text(Numeric(List("a")))

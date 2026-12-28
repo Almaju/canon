@@ -7,7 +7,7 @@ Msg & Zoom -> Moved
   Moved = Zoom(Zoom & ZoomIn) when Msg = ZoomIn
   Moved = Zoom(Zoom + Move) when Msg = Move
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Moved(Msg = ZoomIn & Zoom = 4)

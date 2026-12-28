@@ -16,7 +16,7 @@ matter: they are what other languages spend variable names on.
 Birthday = Text
 Line = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Line(User)
   Birthday = "1815-12-10"
   User = User(Birthday & Username)

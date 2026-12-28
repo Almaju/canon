@@ -28,7 +28,7 @@ Kept -> Told
   Told = "coin {Side(Coin)} {Weight(Coin)}" when Kept = Coin
   Told = "stone {Stone}" when Kept = Stone
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then "{Shown(1)} {Shown(9)} {Told(2)} {Told(7)} {Told(9)} {Told(Kept = Stone(3))}"
 

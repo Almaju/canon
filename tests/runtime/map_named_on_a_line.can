@@ -6,6 +6,6 @@ Asked -> Found | Nothing
 
 Found = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none" when Found(Asked = 3) = Nothing
   ! new Output = old Output then "{Found}" when Found(Asked = 3) = Found

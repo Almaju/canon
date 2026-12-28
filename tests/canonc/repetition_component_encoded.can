@@ -3,5 +3,5 @@ Attribute = Text 1 & Text 2
 Attribute -> Encoded
   Encoded = {"key":Text(Attribute) 1,"value":Text(Attribute) 2}
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Encoded(Attribute("cart.items" & "3"))

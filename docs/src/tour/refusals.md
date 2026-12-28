@@ -4,14 +4,14 @@ A header lists every answer, good or bad: `Text -> Int | MalformedInt`.
 There is no exception, no `null` and nothing to unwrap.
 
 A refusal climbs by itself, and every header it goes through must list
-it. For `Run` it becomes `1`: its message goes to the error output and
+it. For `Run` it becomes the `Text`: its message goes to the error output and
 the program exits with 1. A line stops it by naming it, as the two lines
 of `Reading` do here.
 
 ```canon,run
 Reading = Text
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Reading("4x") then Total
   Total = Int("42") + 8
 
@@ -30,7 +30,7 @@ What may be missing is `Nothing`. `At(List & 9)` is an element or
 the absence into a refusal that says what was missing:
 
 ```canon,run
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Required(At(List(7) & 1) & "empty list")

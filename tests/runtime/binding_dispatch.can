@@ -6,7 +6,7 @@ Color -> Hue
 
 Hue = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text then Text then Text(Int * Int) then Hue(Blue)
   Int = 3 + 4
   Text = "abcd"

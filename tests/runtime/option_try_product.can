@@ -8,7 +8,7 @@ Nothing -> Shown | Nothing ! Output
 Nothing -> Users
   Users = List(User(Age = 4 & Name = "dee"))
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none" when Shown() = Nothing
   ! new Output = old Output then Shown when Shown() = Shown
 

@@ -250,7 +250,7 @@ Pair 1 & Pair 2 -> Order
 
 Rank = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Folded(
@@ -431,7 +431,7 @@ fn judge(out: &[u8], expected: &[Vec<(i32, i32)>]) {
 // The program that prints each of `texts`.
 fn printing(texts: &[String]) -> String {
     let texts = texts.join(" then ");
-    format!("Run -> 0 ! Output\n  ! new Output = old Output then {texts}\n")
+    format!("Run -> Nothing ! Output\n  ! new Output = old Output then {texts}\n")
 }
 
 fn run(name: &str, program: &str, expected: &str) {

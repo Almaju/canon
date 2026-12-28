@@ -18,7 +18,7 @@ Nothing -> SecondLine
   SecondLine = Malformed when Sextet(ByteAt("AB" & 5)) = Malformed
   SecondLine = Text(Sextet) when Sextet(ByteAt("AB" & 5)) = Sextet
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 SecondLine = Text

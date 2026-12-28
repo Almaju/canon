@@ -11,7 +11,7 @@ Int -> Seen
 
 Rejected = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Seen(1) then Seen(2)
 
 Seen = Text

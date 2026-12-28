@@ -1,4 +1,4 @@
 Length = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Length(1))

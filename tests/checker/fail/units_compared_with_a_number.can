@@ -3,5 +3,5 @@ Heavy = Bool
 Mass -> Heavy
   Heavy = Mass > 20
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Heavy(5 kg))

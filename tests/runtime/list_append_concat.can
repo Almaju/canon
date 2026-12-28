@@ -4,7 +4,7 @@ Nothing -> FirstLine
   FirstLine = "none" when At((10 then 20 then 30) & 3) = Nothing
   FirstLine = "{Int}" when At((10 then 20 then 30) & 3) = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(1 then 2 then 3)

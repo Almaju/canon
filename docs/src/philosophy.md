@@ -114,7 +114,7 @@ Most languages answer "what can this function touch?" with nothing: any
 line can open a socket, read a file, or check the clock. Canon answers
 with the header:
 
-- **What it touches** stands after `!`: `Run -> 0 ! Clock & Output`. Only
+- **What it touches** stands after `!`: `Run -> Nothing ! Clock & Output`. Only
   the entry receives those from the system, so every passage that reads the
   clock says so in its header, and one that says nothing only computes.
 - **How it can fail** stands beside the answer:
@@ -159,7 +159,7 @@ Canon has none:
   and its name is the version pin. There is no `canon.toml` and no
   lockfile, because the file tree already says everything they would.
 - **No entry-point registration.** A program is whatever its types say
-  it is: `Run -> 0` is a CLI command, `Request -> Response` an HTTP
+  it is: `Run -> Nothing` is a CLI command, `Request -> Response` an HTTP
   service, `Model -> Html` (with its start and its update) a browser app.
   Headers select the world; nothing is named `main`.
 

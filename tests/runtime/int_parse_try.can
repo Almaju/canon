@@ -9,7 +9,7 @@ Nothing -> SecondLine
   SecondLine = "{Doubled}" when Doubled("x") = Doubled
   SecondLine = MalformedInt when Doubled("x") = MalformedInt
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 SecondLine = Text

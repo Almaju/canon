@@ -3,5 +3,5 @@ Port -> Heard | SocketError
 
 Heard = Text
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Heard(Port(6379))

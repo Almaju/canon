@@ -6,7 +6,7 @@ Alpha -> Shade
   Shade = "x" when Alpha != (-3 | -4) & Alpha <= -10
   Shade = "y" when Alpha != (-3 | -4) & Alpha > -10
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shade(Alpha = -7)

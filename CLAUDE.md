@@ -287,7 +287,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - **Capabilities.** The zero-data type a WASI binding names after its interface
   (`Clock`, `Output`, `Environment`) comes from the entry alone. A line that
   touches one starts with `!`; `new Output = old Output then X` prints X.
-- **Entries are selected by header**: `Run -> 0 | 1`, `Request -> Response`,
+- **Entries are selected by header**: `Run -> Nothing | Text`, `Request -> Response`,
   addresses (`Get("/todos") -> (200 & Todos) | 500 ! Todos`, every status in the header), or
   a page (`Model -> Html`, `Nothing -> Init`, `Message & Model -> Model`).
 - **A name for `Int`, `Text`, … is that type at run time**: a binding declares
@@ -392,7 +392,7 @@ Age -> Group | TooYoung
   Group = "teen" when 13 <= Age <= 17
   TooYoung when Age < 13
 
-Run -> 0 | 1 ! Clock & Output                  the entry, and what it touches
+Run -> Nothing | Text ! Clock & Output         the entry, and what it touches
   ! new Output = old Output then "it is {Now(Unix(Clock))}"
 
 Int(Text) = MalformedInt                       in a `when`: which answer it was

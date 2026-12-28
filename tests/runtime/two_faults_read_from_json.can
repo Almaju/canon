@@ -8,5 +8,5 @@ Nothing -> Read | MalformedJson ! Output
 
 Read = Nothing
 
-Run -> 0 | 1 ! Output
-  ! 1 = "malformed" when Read() = MalformedJson
+Run -> Nothing | Text ! Output
+  ! Text = "malformed" when Read() = MalformedJson

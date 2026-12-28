@@ -5,5 +5,5 @@ Label & Nick -> Badge
 
 Nick = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Badge(Nick = "ada" & Label = "by")

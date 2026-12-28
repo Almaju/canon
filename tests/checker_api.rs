@@ -40,7 +40,7 @@ Greeting -> Shout
 Int -> Unread
   Unread = Int + 1
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shout(Greeting = "hi")
 
 Shout = Text
@@ -69,7 +69,7 @@ Level -> Described
 Level = High | Low
 Low = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Described(Level = High(1))
 "#,
     );
@@ -112,7 +112,7 @@ Order -> Fee
 
 Order = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Fee(Order = 12))
 "#;
     let loaded = load("placed.can", source);
@@ -121,7 +121,7 @@ Run -> 0 ! Output
         .iter()
         .map(|i| &source[located(i.span()).start..])
         .collect();
-    for header in ["Order -> Fee", "Run -> 0 ! Output"] {
+    for header in ["Order -> Fee", "Run -> Nothing ! Output"] {
         let is_there = written.iter().any(|w| w.starts_with(header));
         assert!(is_there, "`{header}` is not in {written:#?}");
     }

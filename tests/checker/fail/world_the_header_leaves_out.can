@@ -1,2 +1,2 @@
-Run -> 0
+Run -> Nothing
   ! new Output = old Output then "hi"

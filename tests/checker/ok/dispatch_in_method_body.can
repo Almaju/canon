@@ -5,5 +5,5 @@ Mode -> Described
   Described = "closed" when Mode = Closed
   Described = "opened" when Mode = Opened
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Described(Closed)

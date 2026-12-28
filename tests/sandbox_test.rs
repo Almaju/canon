@@ -67,7 +67,7 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-const ECHO: &str = r#"Run -> 0 ! Environment & Exit & Output
+const ECHO: &str = r#"Run -> Nothing ! Environment & Exit & Output
   ! Exited(3)
   ! new Output
     = old Output
@@ -80,7 +80,7 @@ const SPIN: &str = r"Int -> Spun
   Spun = Int when Int = 0
   Spun = Spun(Int + 1) when Int != 0
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Text(Spun(1))
 
 Spun = Int
@@ -92,7 +92,7 @@ Int -> Block
   Block = "0123456789abcdef" when Int = 0
   Block = "{Block(Int - 1)}{Block(Int - 1)}" when Int != 0
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Length(Block(30))
 "#;
 
@@ -109,7 +109,7 @@ Path -> Shown | Text ! Disk
   ! Shown = "exit {ExitCode(Ran)}: {Stdout(Ran)}"
     when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Ran
 
-Run -> 0 | 1 ! Disk & Output
+Run -> Nothing | Text ! Disk & Output
   ! new Output
     = old Output
         then Shown(Path("echo.b64"))
@@ -203,7 +203,7 @@ Arguments & Function -> Shown | Text ! Disk
   ! Shown = Shown(Called)
     when Called(Compiled(Base64(Text(Read(File("lib.b64"))))) & Arguments & Function) = Called
 
-Run -> 0 | 1 ! Disk & Output
+Run -> Nothing | Text ! Disk & Output
   ! new Output
     = old Output
         then Shown(Arguments("[\"Ada\"]") & Function("greeting-from-name"))

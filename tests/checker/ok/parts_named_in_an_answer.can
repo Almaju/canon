@@ -2,7 +2,7 @@ Left = Text
 Pair = Left & Right
 Right = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Left(Pair(Text = "x"))
 
 Text -> Pair

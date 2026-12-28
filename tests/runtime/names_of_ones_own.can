@@ -20,7 +20,7 @@ Result = Name & Score
 Result -> Said
   Said = "{Name} has {Score}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Said(Reply(Err(404)))

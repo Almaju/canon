@@ -46,7 +46,7 @@ Rank -> Fib
   Fib = Fib(Rank = Rank - 1) + Fib(Rank = Rank - 2) when Rank >= 2
   Fib = Rank when Rank < 2
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Fib(Rank = 40)
 ```
 
@@ -80,7 +80,7 @@ Count & Filled -> Filled
 
 Filled = List(Int)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Folded(
@@ -124,7 +124,7 @@ Built & Count -> Built
 
 Count = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Length(Built(Built = "" & Count = 1))
 ```
 

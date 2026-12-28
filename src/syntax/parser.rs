@@ -303,6 +303,7 @@ impl<'a> Parser<'a> {
                 return self.error("a law starts two spaces in", at);
             }
             passage.span = self.since(from);
+            in_words(&mut passage);
             file.items.push(Item::Passage(passage));
             return Ok(());
         }
@@ -1093,6 +1094,23 @@ fn rising(node: &Node) -> Option<(&Node, Sign, &Node)> {
             _ => None,
         },
         _ => None,
+    }
+}
+
+/// `Run -> 0 | 1`, by exit codes, is said by what the program answers:
+/// `Run -> Nothing | Text`.
+fn in_words(p: &mut Passage) {
+    let is_run = matches!(&p.inputs[..], [one] if one.head() == Some("Run"));
+    if !is_run || p.answers[0].kind != Kind::Int(0) {
+        return;
+    }
+    let laws = p.laws.iter_mut().map(|law| &mut law.left);
+    for node in p.answers.iter_mut().chain(laws) {
+        match node.kind {
+            Kind::Int(0) => node.kind = Kind::Name("Nothing".to_string()),
+            Kind::Int(1) => node.kind = Kind::Name("Text".to_string()),
+            _ => {}
+        }
     }
 }
 

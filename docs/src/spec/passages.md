@@ -138,7 +138,7 @@ Nothing marks the places: the header lists both.
 
 - A line **stops** a refusal by naming it: `Shown = "?" when Int(Text) = MalformedInt`.
 - A line that only passes one on is refused: it climbs by itself.
-- For `Run`, a refusal is `1`: it is [shown](./types.md#showing-a-value) on
+- For `Run`, a refusal is the `Text`: it is [shown](./types.md#showing-a-value) on
   the error output, and the program exits with 1.
 - `Required(X & "why")` turns a missing `X` into a refusal that says why.
 - A passage written [as a value](#passages-as-values) has nowhere to send
@@ -224,7 +224,7 @@ used, in parentheses and with its header in full:
 ```canon
 Limit = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Json(Filtered((1 then 5 then 3 then 8) & Test = (Int -> Bool = Int < Limit)))
   Limit = 4
@@ -263,17 +263,18 @@ A program starts at the one passage whose header is a kind of program:
 
 | Header | World | Export |
 |---|---|---|
-| `Run -> 0 ! …` | `wasi:cli/command` | `wasi:cli/run.run` |
+| `Run -> Nothing ! …` | `wasi:cli/command` | `wasi:cli/run.run` |
 | `Request -> Response` | `wasi:http/service` | `wasi:http/handler.handle` |
 | `Get("/…") -> 200 & …` | the same | the same |
 
 ```canon
-Run -> 0 ! Environment & Output
+Run -> Nothing ! Environment & Output
   ! new Output = old Output then Length(Args(Environment))
 ```
 
-- `0` and `1` are the exit codes of `Run`. A program in which nothing can
-  go wrong is `Run -> 0`.
+- A program in which nothing can go wrong is `Run -> Nothing`. One that can
+  fail is `Run -> Nothing | Text`: the text says why, and the system receives
+  the exit code 1 in place of 0.
 - What `Run` lists after `!` is [what it receives](./effects-and-async.md)
   from the system. An exact exit code is `Exited(3)`, which touches `Exit`.
 - A [page in the browser](../reference/web-target.md) is three passages:

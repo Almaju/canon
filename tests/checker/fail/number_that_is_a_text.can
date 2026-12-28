@@ -1,5 +1,5 @@
 Acc = Left
 Left = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Acc = "")

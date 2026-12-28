@@ -1,7 +1,7 @@
 # Hello, Canon
 
-`Run` is the entry point: a command that starts. `0` is what it answers,
-the exit code. `! Output` says what it touches, the screen.
+`Run` is the entry point: a command that starts. It answers `Nothing`:
+there is nothing to hand back. `! Output` says what it touches, the screen.
 
 The second line is a **law** about the screen, before and after. After,
 it holds what it held before, then one more text. The `!` in front marks
@@ -18,6 +18,6 @@ tab, so your program is compiled to a component and executed here —
 nothing is sent to a server. Then change the message and run it again.
 
 ```canon,run
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "hello, world"
 ```

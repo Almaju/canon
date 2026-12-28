@@ -23,7 +23,7 @@ Reproached(Source = "Clock -> Told\n  ! Told = \"{{Now(Clock)}}\"") = ""
 Reproached(Source = "Clock -> Told\n  Told = \"{{Now(Clock)}}\"")
   = "this line touches the world: it starts with `!`"
 
-Reproached(Source = "Run -> 0 ! Output\n  ! Written(Output)") = ""
+Reproached(Source = "Run -> Nothing ! Output\n  ! Written(Output)") = ""
 
-Reproached(Source = "Run -> 0 ! Output\n  new Output = old Output then 1")
+Reproached(Source = "Run -> Nothing ! Output\n  new Output = old Output then 1")
   = "this line touches the world: it starts with `!`"

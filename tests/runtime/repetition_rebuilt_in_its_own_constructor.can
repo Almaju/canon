@@ -11,7 +11,7 @@ Pair & Step -> Pair
 Pair -> Digits
   Digits = Int(Pair) 1 then Int(Pair) 2
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Words(

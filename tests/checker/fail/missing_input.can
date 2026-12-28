@@ -5,7 +5,7 @@ Height & Label & Width -> Shown
 
 Label = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Label = "box" & Height = 2)
 
 Shown = Text

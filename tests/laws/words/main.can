@@ -19,7 +19,7 @@ PairOfBytes -> Shown
   Shown = "missing" when PairOfBytes = Missing
   Shown = Text(Worth) when PairOfBytes = Worth
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(Greeted("Hi bob!"))

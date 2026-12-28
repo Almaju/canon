@@ -1,6 +1,6 @@
 Doc = Text
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Decoded(Field(Json(Doc = "{{\"model\":\"gpt-4\",\"stream\":true}}") & "model"))

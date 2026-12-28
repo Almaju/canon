@@ -71,7 +71,7 @@ fn option_scalar_return_builds() {
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
         r#"MaybeValue & Opt from demo.opt.opt
 
-Run -> 0 ! Opt & Output
+Run -> Nothing ! Opt & Output
   ! new Output = old Output then "none" when MaybeValue(Opt) = Nothing
   ! new Output = old Output then Int when MaybeValue(Opt) = Int
 "#,
@@ -93,7 +93,7 @@ fn option_scalar_try_extraction_builds() {
 Opt -> Shown | Nothing
   ! Shown = MaybeValue(Opt)
 
-Run -> 0 ! Opt & Output
+Run -> Nothing ! Opt & Output
   ! new Output = old Output then "none" when Shown(Opt) = Nothing
   ! new Output = old Output then Shown when Shown(Opt) = Shown
 
@@ -115,7 +115,7 @@ fn list_wide_scalar_return_builds() {
         "package demo:vals@0.1.0;\n\ninterface vals {\n    host-values: func() -> list<s64>;\n}\n",
         r"HostValues & Vals from demo.vals.vals
 
-Run -> 0 ! Output & Vals
+Run -> Nothing ! Output & Vals
   ! new Output = old Output then Length(HostValues(Vals))
 ",
     );
@@ -131,7 +131,7 @@ fn list_narrow_scalar_return_runs() {
     let root = tmpdir("list_narrow_scalar");
     fs::write(
         root.join("main.can"),
-        r"Run -> 0 ! Output & Random
+        r"Run -> Nothing ! Output & Random
   ! new Output = old Output then Length(GetRandomBytes(4))
 ",
     )
@@ -154,7 +154,7 @@ fn bare_result_return_builds() {
         "package demo:sync@0.1.0;\n\ninterface sync {\n    sync-all: func() -> result;\n}\n",
         r#"Sync & SyncAll from demo.sync.sync
 
-Run -> 0 ! Output & Sync
+Run -> Nothing ! Output & Sync
   ! new Output = old Output then "failed" when SyncAll(Sync) = Nothing
   ! new Output = old Output then "synced" when SyncAll(Sync) = SyncAll
 "#,
@@ -259,7 +259,7 @@ Row -> Shown
   Shown = "{FieldName(Row)}={Str}" when Value(Row) = Str
   Shown = "{FieldName(Row)}={Text(Boolean)}" when Value(Row) = Boolean
 
-Run -> 0 ! Db & Output
+Run -> Nothing ! Db & Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 SecondLine = Text
@@ -377,7 +377,7 @@ Text -> Greeting ! Greet
         r#"Greet from greet.acme.greet.greet
 Greeting from greet
 
-Run -> 0 ! Greet & Output
+Run -> Nothing ! Greet & Output
   ! new Output = old Output then Greeting("Ada")
 "#,
     )
@@ -428,7 +428,7 @@ Nothing -> Line | Text
       )
   )
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Line()
 
 Shown = Text
@@ -506,7 +506,7 @@ Nothing -> Cornered ! Wide
   ! Cornered = "no corner" when Corner(2.5 & 3) = Nothing
   ! Cornered = Shown(Spot) when Corner(2.5 & 3) = Spot
 
-Run -> 0 ! Output & Wide
+Run -> Nothing ! Output & Wide
   ! new Output
     = old Output
         then Cornered()

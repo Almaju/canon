@@ -29,7 +29,7 @@ Percent = Int
 Percents = List(Percent)
 Row = Done & Heading & Key(Title) & Label & Percents
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Tried({"done":true,"heading":"pain","key":"abc","label":"l","percents":[1,2]})

@@ -1,7 +1,7 @@
 Cells = Empty | Full
 Full = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then 0 when Cells = Full
   ! new Output = old Output then Length(1 then 2) when Cells = Empty
   Cells = Empty

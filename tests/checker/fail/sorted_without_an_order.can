@@ -2,7 +2,7 @@ Age = Int
 Name = Text
 Person = Age & Name
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(Sorted(Person(Age = 50 & Name = "bob") then Person(Age = 36 & Name = "ada")))

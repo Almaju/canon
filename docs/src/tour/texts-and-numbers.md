@@ -13,7 +13,7 @@ Route -> Body
   Body = "not found" when Route != ("/notes" | "/notes/1")
   Body = "the first note" when Route = "/notes/1"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Body(Route = "/notes/1") then Body(Route = "/nope")
 ```
 
@@ -28,6 +28,6 @@ Int -> Fizz
   Fizz = "FizzBuzz" when Remainder(Int & 3) = 0 & Remainder(Int & 5) = 0
   Fizz = "{Int}" when Remainder(Int & 3) != 0 & Remainder(Int & 5) != 0
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Fizz(9) then Fizz(10) then Fizz(30) then Fizz(31)
 ```

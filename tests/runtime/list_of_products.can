@@ -22,7 +22,7 @@ Nothing -> ThirdLine
 Nothing -> Users
   Users = User(Age = 1 & Name = "ann") then User(Age = 2 & Name = "bob")
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(Users())

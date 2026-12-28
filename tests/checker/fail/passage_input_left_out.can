@@ -6,7 +6,7 @@ Country & Price -> Toll
 
 Price = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Toll(Price = 30)}" then "{Toll(Country = "FR" & Price = 30)}"
 
 Toll = Int

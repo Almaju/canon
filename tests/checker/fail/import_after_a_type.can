@@ -2,4 +2,4 @@ Name = Text
 
 Path from canon.wasi
 
-Run -> 0
+Run -> Nothing

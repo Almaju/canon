@@ -2,7 +2,7 @@ Label = Text
 Price = Float
 Quote = Label & Price
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Label(Quote(Label = "widget" & Price = 19.99))

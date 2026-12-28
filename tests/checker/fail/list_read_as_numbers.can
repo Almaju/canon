@@ -1,4 +1,4 @@
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none"
     when At(List(("a" then "b") & (Int -> Int = Int + 1)) & 1) = Nothing
   ! new Output = old Output then Int

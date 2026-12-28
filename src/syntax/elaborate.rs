@@ -488,18 +488,15 @@ impl<'a> Elaborator<'a> {
             self.in_law.set(false);
             return done;
         }
-        if !p.laws.is_empty() || p.answers[0].kind == Kind::Int(0) {
+        if !p.laws.is_empty() || p.is_entry() {
             let st = State::of(p);
             let laws = p.laws.iter().map(|law| Cased::new(self, p, law));
             let laws = laws.collect::<Result<Vec<_>>>()?;
             self.climbed.set(None);
             self.unasked.take();
             def.body.exprs = self.decide(laws.clone(), &st, &self.goal(p))?;
-            let fails = p.answers.iter().any(|a| a.kind == Kind::Int(1));
-            if let (Kind::Int(0), false, Some(span)) =
-                (&p.answers[0].kind, fails, self.climbed.get())
-            {
-                let message = "this may be refused, and the program then ends with 1: the header says `Run -> 0 | 1`";
+            if let (true, 1, Some(span)) = (p.is_entry(), p.answers.len(), self.climbed.get()) {
+                let message = "this may be refused, and the program then answers why: the header says `Run -> Nothing | Text`";
                 return wrong(message.to_string(), span);
             }
             if let Some(error) = self.unasked.take() {
@@ -564,7 +561,7 @@ impl<'a> Elaborator<'a> {
     fn header(&self, p: &Passage, way: Way, name: &str) -> Result<FunctionDef> {
         let span = p.span;
         let inputs: Vec<Ty> = inputs(p).iter().map(ty).collect();
-        let entry = p.answers[0].kind == Kind::Int(0);
+        let entry = p.is_entry();
         let given = match entry {
             true => vec![],
             // What a message changes comes first; the host has its own order.
@@ -2393,7 +2390,7 @@ fn loose(ty: &Ty) -> Ty {
 
 /// The answers a passage gives.
 pub fn goal(p: &Passage) -> Vec<Ty> {
-    if p.answers[0].kind == Kind::Int(0) {
+    if p.is_entry() {
         return vec![Ty::Nothing, named("Text")];
     }
     match answer(&p.answers) {

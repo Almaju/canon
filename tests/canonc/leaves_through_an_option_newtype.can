@@ -19,7 +19,7 @@ Pending = Lead | Nothing
 Pending -> Size | Nothing
   Size = Size(Pending + 1)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(Graph(Pending = Lead(3) & Size = 2))

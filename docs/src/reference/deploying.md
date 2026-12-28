@@ -20,7 +20,7 @@ the component imports and exports.
 
 | Your entry | World | Exports |
 |---|---|---|
-| `Run -> 0` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
+| `Run -> Nothing` | `wasi:cli/command` | `wasi:cli/run@0.3.3` |
 | `Request -> Response` | `wasi:http/service` | `wasi:http/handler@0.3.3#handle` |
 
 ## Running on the embedded host

@@ -14,7 +14,7 @@ Entries = List(Entry)
 Entry = Key(Text) & Value(Text)
 Reply = Code & Status
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Body(

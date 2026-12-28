@@ -3,5 +3,5 @@ Next = Int + 1
 
 Next = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Next(1)}"

@@ -13,13 +13,13 @@ use std::path::PathBuf;
 use std::process::Command;
 
 /// Two spaces before `then`: line 2 diverges.
-const UNFORMATTED: &str = r#"Run -> 0 ! Output
+const UNFORMATTED: &str = r#"Run -> Nothing ! Output
   ! new Output = old Output  then "hello"
 "#;
 
 /// Lines out of canonical order, which says nothing of what the program
 /// does: `--fix` sorts them.
-const UNSORTED_LINES: &str = r#"Run -> 0 ! Output
+const UNSORTED_LINES: &str = r#"Run -> Nothing ! Output
   ! new Output = old Output then "yes" when 1 = 1
   ! new Output = old Output then "no" when 1 != 1
 "#;
@@ -58,6 +58,16 @@ fn divergence_is_a_format_error_spanning_the_first_differing_line() {
     );
     let span = err.span();
     assert_eq!((span.line, span.column), (2, 29), "first divergence");
+}
+
+#[test]
+fn a_program_answers_in_words() {
+    let laid = |source: &str| canon::syntax::format(source).expect("it reads");
+    let laws = "  Nothing when 1 = 2\n  Text = \"no\" when 1 = 1\n";
+    let words = format!("Run -> Nothing | Text\n{laws}");
+    let codes = "Run -> 0 | 1\n  0 when 1 = 2\n  1 = \"no\" when 1 = 1\n";
+    assert_eq!(laid(codes), words);
+    assert_eq!(laid(&words), words);
 }
 
 #[test]
@@ -197,7 +207,7 @@ SumAddsOperands = TestResult
     std::fs::create_dir_all(&src).unwrap();
     std::fs::write(
         src.join("main.can"),
-        r#"Run -> 0 ! Output
+        r#"Run -> Nothing ! Output
   ! new Output = old Output then "hi"
 "#,
     )

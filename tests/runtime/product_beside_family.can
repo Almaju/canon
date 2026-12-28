@@ -8,7 +8,7 @@ Query = Parameters & Sql
 Query -> Shown
   Shown = "{Sql(Query)}{Text(Length(Parameters(Query)))}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Query(Parameters = List("3") & Sql = "a")) then Other()
 
 Shown = Text

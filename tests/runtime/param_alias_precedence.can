@@ -3,7 +3,7 @@ Attr = Text
 Attr & Tag & Text -> Wrapped
   Wrapped = "<{Tag} {Attr}>{Text}</{Tag}>"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Wrapped(Attr = "class=\"x\"" & "inner" & Tag = "div")
 
 Tag = Text

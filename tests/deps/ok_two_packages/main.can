@@ -1,5 +1,5 @@
 Loudly from echo
 Shouted from greet
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shouted("hello") then Loudly()

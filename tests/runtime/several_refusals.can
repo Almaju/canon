@@ -32,7 +32,7 @@ Odd = Int
 Outer = Int
 Quiet = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(0)

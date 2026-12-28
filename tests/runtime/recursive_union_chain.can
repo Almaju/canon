@@ -15,7 +15,7 @@ Length = Int
 Link = Label & Next
 Next = Chain
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(Link(Label = "a" & Link(Label = "b" & Link(Label = "c" & Stop))))

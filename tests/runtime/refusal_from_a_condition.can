@@ -1,6 +1,6 @@
 Name = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown("ada") then Shown("")
 
 Shown = Text

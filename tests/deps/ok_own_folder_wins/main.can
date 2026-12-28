@@ -1,5 +1,5 @@
 Annotated & Remark from github
 Lexeme & Opening & Tagged from rust
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Annotated(Remark = "hi") then Tagged(Lexeme = Opening())

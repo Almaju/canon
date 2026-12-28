@@ -3,7 +3,7 @@ Home = City & Zip
 Label = Text
 Profile = Home & Label
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Label(Profile(Home(City = "paris" & Zip = 75) & Label = "primary"))

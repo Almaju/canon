@@ -1,7 +1,7 @@
 Int -> Shown ! Output
   ! new Output = old Output then Now(Unix = Int)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(0)

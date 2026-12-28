@@ -8,7 +8,7 @@ Nothing -> FirstLine
 
 Reported = Verdict
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then Length(Length(Map(Text & Text)()))
 
 Shown = Text

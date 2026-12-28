@@ -88,7 +88,9 @@ Played(
 Played(Source = "Age -> Fee\n  Fee = 1 when Age > 12\n  Late when Age <= 12")
   = "answers 1\n`Late` is not what this passage answers\n"
 
-Played(Source = "Run -> 0 | 1 ! Clock\n  0 when Unix(Clock) > 1\n  1 when Unix(Clock) <= 1")
+Played(
+  Source = "Run -> Nothing | Text ! Clock\n  Nothing when Unix(Clock) > 1\n  Text = \"no\" when Unix(Clock) <= 1"
+)
   = "answers 1\nanswers 2\n"
 
 Reported(

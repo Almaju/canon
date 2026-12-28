@@ -8,7 +8,7 @@ Mark -> Shows
 Omicron -> Shown
   Shown = "o"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shows(Omicron)
 
 Shown = Text

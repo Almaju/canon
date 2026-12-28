@@ -3,7 +3,7 @@ Described = Text
 Left = Tree
 Right = Tree
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Described(Leaf) then Described(Branch(Left = Leaf & Right = Leaf & Value = 7))
 

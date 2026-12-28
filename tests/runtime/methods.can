@@ -3,7 +3,7 @@ Greeting = Text
 Greeting -> Shouted
   Shouted = "HELLO"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shouted(Greeting = "howdy")
 
 Shouted = Text

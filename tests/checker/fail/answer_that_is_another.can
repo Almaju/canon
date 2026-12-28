@@ -4,6 +4,6 @@ Int -> Next | TooFar
 
 Next = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "far" when Next(1) = TooFar
   ! new Output = old Output then Next when Next(1) = Next
