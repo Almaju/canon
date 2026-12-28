@@ -155,7 +155,7 @@ tests/laws/words/verdict.can !2:{Word()} is not the text of a type
 tests/laws/words/wire-block.can d5faf89e714e7568
 tests/laws/words/word.can d1e5c27cae61994f
 tests/runtime/cases_of_two_of_one_type.can 65c096d539a17a83
-tests/runtime/command_messages.can 50947bd8170d8f0f
+tests/runtime/command_messages.can ed3d3199793016b3
 tests/runtime/functions.can de02da0663d4c50e
 tests/runtime/largest_root.can a67f53eed2d83be7
 tests/runtime/law_of_a_named_byte.can d885ad3c1b23db68

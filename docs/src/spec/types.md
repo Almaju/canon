@@ -53,6 +53,8 @@ Username = Text
   is refused.
 - **A value given to its own type is rebuilt.**
   `Scan(Scan & Prev = "q")` is the same `Scan` with another `Prev`.
+  It is the one way to say it: `canon check --fix` removes the parts that
+  are only copied, as in `Scan(Next(Scan) & Prev = "q")`.
 - **Several of one type** are numbered: `Rgb = Channel 1 & Channel 2 & Channel 3`,
   made by `Rgb(2 & 5 & 8)` and read by `Channel(Rgb) 3`. This is the one
   shape where order is the meaning. Where the parts mean different

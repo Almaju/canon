@@ -64,7 +64,7 @@ IEEE equality, so a NaN fails those checks even when a NaN is present.
 [laws](./laws.md) and nothing else:
 
 ```canon
-  Ascending(Sorted(List)) = True
+  Ascending(Sorted(List))
   Ties(Tied = T & Sorted(List)) = Ties(Tied = T & List)
 ```
 

@@ -23,7 +23,7 @@ Arrow & Spellbook -> RespelledArrow
     & Parameters = List(
         Parameters(Arrow)
         & (Parameter -> Parameter
-            = Parameter(Bound = RespelledBound(Bound(Parameter) & Spellbook) & Named(Parameter))
+            = Parameter(Parameter & Bound = RespelledBound(Bound(Parameter) & Spellbook))
           )
       )
     & Type = RespelledType(Spellbook & Type(Arrow))
@@ -45,9 +45,9 @@ Expr & Spellbook -> RespelledExpr
 Item & Spellbook -> RespelledItem
   RespelledItem = Item(
     Signature(
-      Arrow = RespelledArrow(Arrow(Signature) & Spellbook)
+      Signature
+      & Arrow = RespelledArrow(Arrow(Signature) & Spellbook)
       & Named = RespelledName(Named(Signature) & Spellbook)
-      & Operation(Signature)
     )
   )
     when Item = Signature
@@ -73,7 +73,7 @@ Items & Spellbook -> Respelled
     when Length(Keys(Spellbook)) != 0
 
 Named & Spellbook -> RespelledAct
-  RespelledAct = Named when IsVocal(Title = Named) = True
+  RespelledAct = Named when IsVocal(Title = Named)
   RespelledAct = RespelledName(Named & Spellbook) when IsVocal(Title = Named) = False
 
 Named & Spellbook -> RespelledName
@@ -146,14 +146,14 @@ Spellbook & Step -> RespelledStep
   )
     when Step = Method
   RespelledStep = Step(Call(Arguments = RespelledBody(Body = Arguments(Call) & Spellbook) & Type = Type(Call)))
-    when Step = Call & IsVocal(Title = Stem(Named(Type(Call)))) = True
+    when Step = Call & IsVocal(Title = Stem(Named(Type(Call))))
   RespelledStep = Step(Field = RespelledName(Named = Field & Spellbook)) when Step = Field
   RespelledStep = Step(Match = List(Match & (Arm -> Arm = RespelledArm(Arm & Spellbook))))
     when Step = Match
 
 Spellbook & Type -> RespelledType
   RespelledType = Type(
-    Exponent(Type)
+    Type
     & Named = Mangled(
         Named = RespelledName(Named = Stem(Named(Type)) & Spellbook)
         & Types = RespelledTypes(Spellbook & Types(Type))

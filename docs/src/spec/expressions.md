@@ -85,7 +85,10 @@ when everything they hold is, unless the type says otherwise with a
 passage to `Same`.
 
 A comparison is a `Bool`. Where it could be read as naming a value, it
-takes parentheses: `Kept = (Done(Todo) = False)`.
+takes parentheses: `Kept = (Done(Todo) = False)`. A `Bool` is asked as it
+is, `when Done(Todo)`, and its opposite is `Done(Todo) = False`:
+`canon check --fix` removes `= True`. The comparison stays where the answer
+may be missing, `At(Live & 3) = True`.
 
 A comparison hides no refusal: where `Int(Text)` may be `MalformedInt`,
 `Text(Int(Text) = 3)` is refused, and a `when` that asks `Int(Text) != 3`

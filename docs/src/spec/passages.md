@@ -241,7 +241,7 @@ Keep(T) & List(T) -> Kept(T)
     List
     & List(T)()
     & (List(T) & T -> List(T)
-        List = List then T when Keep(T) = True
+        List = List then T when Keep(T)
         List = List when Keep(T) = False
       )
   )

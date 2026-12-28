@@ -236,7 +236,7 @@ A law may say what one more element changes, at either end of a list:
 ```canon
 List(T) -> Unique(T)
   Unique(List then T) = Unique(List) then T when Contains(T & List) = False
-  Unique(List then T) = Unique(List) when Contains(T & List) = True
+  Unique(List then T) = Unique(List) when Contains(T & List)
   Unique(List()) = List()
 
 Unique(T) = List(T)
@@ -260,7 +260,7 @@ A sort ascends, and keeps in their order the elements that share a key:
 
 ```canon
 List(Player) -> Ranking
-  Ascending(Points(Ranking(List))) = True
+  Ascending(Points(Ranking(List)))
   Filtered(Ranking(List) & Test = (Player -> Bool = Points(Player) = Points)) = Filtered(List & Test = (Player -> Bool = Points(Player) = Points))
 
 Name = Text

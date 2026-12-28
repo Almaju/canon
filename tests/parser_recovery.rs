@@ -33,7 +33,7 @@ fn recovers_across_top_level_items() {
 /// own are still recovered, laws included.
 #[test]
 fn recovers_across_passages() {
-    let src = "Bool -> Said\n  Said = \"a\" when Bool = False\n  Said = \"b\" when Bool = True\n\n\
+    let src = "Bool -> Said\n  Said = \"a\" when Bool = False\n  Said = \"b\" when Bool\n\n\
                Int -> Broken\n  Broken = \"a\" when Int = 1\n  Broken = 1 2 3\n  Broken = \"c\" when Int = 2\n\n\
                Text -> Told\n  Told = Text\n";
     let (items, errors) = read(src);

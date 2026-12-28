@@ -311,8 +311,14 @@ Title = Text
 
 /// What `SHORT` says, and the longer words for it.
 const LONGER: [(&str, &str); 6] = [
-    ("Model(Model & Title)", "Model(Done(Model) & Limit(Model) & Title)"),
-    ("IsClosed = Done(Model)", "IsClosed = (Done(Model) != False)"),
+    (
+        "Model(Model & Title)",
+        "Model(Done(Model) & Limit(Model) & Title)",
+    ),
+    (
+        "IsClosed = Done(Model)",
+        "IsClosed = (Done(Model) != False)",
+    ),
     ("| Done(Model)\n", "| Done(Model) = True\n"),
     ("Done(Model) = False\n", "Done(Model) != True\n"),
     ("= IsLate(Model)))", "= IsLate(Model) = True))"),
@@ -348,7 +354,10 @@ fn a_question_is_asked_in_one_way() {
 fn a_law_states_a_fact_in_one_way() {
     let file = scratch("fact").join("shelf.can");
     let short = include_str!("laws/shelf.can");
-    let long = short.replace("  Ascending(Titles(Shelf))\n", "  Ascending(Titles(Shelf)) = True\n");
+    let long = short.replace(
+        "  Ascending(Titles(Shelf))\n",
+        "  Ascending(Titles(Shelf)) = True\n",
+    );
     assert_ne!(long, short);
     std::fs::write(&file, long).unwrap();
     canon(&["check", "--fix"], &file);

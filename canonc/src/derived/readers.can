@@ -47,7 +47,7 @@ Census & Title -> Gathering
 
 Census & Title -> Unheard
   Unheard = Title when Contains(Key = Title & Map = Census) = False
-  Unheard = Unheard(Census & Title = "{Title}s") when Contains(Key = Title & Map = Census) = True
+  Unheard = Unheard(Census & Title = "{Title}s") when Contains(Key = Title & Map = Census)
 
 Certain = Expr
 Checking = Check
@@ -59,7 +59,7 @@ Codex & Expr & Grain & Type -> Reading | Nothing
     & Expr = Built(Arguments = List(Expr = Counted(Number = 0)) & Title = "Nameless")
     & Title = Stem(Named(Type))
   )
-    when Grain = "raw" & IsTextual(Codex & Type) = True
+    when Grain = "raw" & IsTextual(Codex & Type)
   Reading = Raised(Expr = Yielded(Expr & Title = Kernel(Codex & Type))) when Grain = "shape"
   Reading = Raised(Expr = Yielded(Expr = Worded(Title = "Json") & Title = Kernel(Codex & Type)))
     when Grain = "optional"
@@ -177,7 +177,7 @@ Codex & Title -> Christened | Nothing
         Ingredients(Codex & Title)
         & Test = (Type -> Bool
             = (Grain(Codex & Type) = "raw"
-                 & IsTextual(Codex & Type) = True
+                 & IsTextual(Codex & Type)
                  & Checked(Codex & Expr = Worded(Title = "Json") & Type) = Nothing)
           )
       )
@@ -215,10 +215,7 @@ Codex & Title -> Readered | Nothing
         Codex
         & Title
         & Expr = Unread(
-            Hollowed = Filtered(
-              Cases
-              & Test = (Type -> Bool = IsBare(Census(Codex) & Title = Named(Type)) = True)
-            )
+            Hollowed = Filtered(Cases & Test = (Type -> Bool = IsBare(Census(Codex) & Title = Named(Type))))
             & Codex
             & Title
           )

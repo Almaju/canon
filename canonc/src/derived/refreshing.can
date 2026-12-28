@@ -7,7 +7,7 @@ Arrow & Census & Tableau -> IsOpening
   IsOpening
     = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) != "Unit"))) = 0
          & Length(Types(Type(Arrow))) = 0
-         & IsStanding(Census & Fuel = 24 & Tableau & Title = Named(Type(Arrow))) = True)
+         & IsStanding(Census & Fuel = 24 & Tableau & Title = Named(Type(Arrow))))
 
 Arrow & Tableau -> Whispers
   Others = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) != Text(Tableau)))
@@ -82,13 +82,13 @@ Census & IsHosted & Items & Tableau -> Whispers
           Whispers = Whispers when Item = (Signature | Typedef)
         )
     )
-    & Test = (Title -> Bool = IsHeeded(Census & IsHosted & Title) = True)
+    & Test = (Title -> Bool = IsHeeded(Census & IsHosted & Title))
   )
   Openings = Filtered(
     Items
     & Test = (Item -> Bool
-        Bool = (IsOpening(Arrow & Census & Tableau) = True) when Item = Arrow
         Bool = False when Item = (Signature | Typedef)
+        Bool = IsOpening(Arrow & Census & Tableau) when Item = Arrow
       )
   )
   Whispers = List() when Length(Openings) != 1 | Length(Murmurs) != 1
@@ -112,7 +112,7 @@ Census & IsHosted & Items -> Dials
   )
 
 Census & IsHosted & Title -> IsHeeded
-  IsHeeded = (Title = ("Json" | "Msg")) when IsHosted = True
+  IsHeeded = (Title = ("Json" | "Msg")) when IsHosted
   IsHeeded = False when IsHosted = False & Makeup(Census & Title) = (Alias | Nothing | Opaque)
   IsHeeded = True when IsHosted = False & Makeup(Census & Title) = (Cases | Fields)
 
@@ -147,7 +147,7 @@ Items -> Refresh | Nothing
   Census = Census(Items)
   Dials = Dials(Census & IsHosted = False & Items)
   IsAnswered = (Length(Dials(Census & IsHosted = True & Items)) = 1)
-  Nothing when IsAnswered = True | Length(Dials) != 1 | First(Dials) = Nothing
+  Nothing when IsAnswered | Length(Dials) != 1 | First(Dials) = Nothing
   Refresh = Dowry(Items = List(Item(Arrow = Refreshing(Census & Dial))) & Title = Text(Tableau(Dial)))
     when IsAnswered = False & Length(Dials) = 1 & First(Dials) = Dial
 
