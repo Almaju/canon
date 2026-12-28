@@ -36,8 +36,8 @@ pub fn module(text: &str, file: u32, find: &dyn Fn(&str) -> Vec<Item>) -> Result
     let made = std::cell::RefCell::new(vec![]);
     let read = tree.clone();
     let find = |name: &str| {
-        let mut own = declaring(&read, name);
-        own.extend(made_of(&made.borrow(), name));
+        let mut own: Vec<Item> = declaring(&read, name).cloned().collect();
+        own.extend(made_of(&made.borrow(), name).cloned());
         own.extend(find(name));
         own
     };
@@ -65,7 +65,7 @@ pub fn read(text: &str, file: u32) -> Result<File> {
 /// What `text` declares, as the core has it, the bodies left out.
 pub fn signatures(text: &str, file: u32) -> Result<Vec<ast::Item>> {
     let tree = read(text, file)?;
-    let env = types::Env::new(|name| declaring(&tree, name));
+    let env = types::Env::new(|name| declaring(&tree, name).cloned().collect());
     let mut module = ast::Module {
         imports: vec![],
         items: elaborate::Elaborator::new(&env).signatures(&tree)?,
@@ -78,11 +78,10 @@ pub fn signatures(text: &str, file: u32) -> Result<Vec<ast::Item>> {
 
 /// The declarations of `name` in `file`, its passages being those that
 /// answer it.
-pub fn declaring(file: &File, name: &str) -> Vec<Item> {
+pub fn declaring<'a>(file: &'a File, name: &'a str) -> impl Iterator<Item = &'a Item> {
     [&file.items, &file.made]
         .into_iter()
-        .flat_map(|items| made_of(items, name))
-        .collect()
+        .flat_map(move |items| made_of(items, name))
 }
 
 /// What the type `name` of `file` is made of, and what the headers that give
@@ -108,13 +107,12 @@ pub fn module_of<'a>(file: &'a File, name: &str) -> Option<&'a str> {
     file.imports.iter().find(is_named).map(|i| &i.path[..])
 }
 
-fn made_of(items: &[Item], name: &str) -> Vec<Item> {
-    let mine = items.iter().filter(|item| match item {
+fn made_of<'a>(items: &'a [Item], name: &'a str) -> impl Iterator<Item = &'a Item> {
+    items.iter().filter(move |item| match item {
         Item::Type(t) => t.name == name || t.units.iter().any(|(unit, _)| unit == name),
         Item::Passage(p) => p.gives() == Some(name),
         Item::Example(..) => false,
-    });
-    mine.cloned().collect()
+    })
 }
 
 /// Every name a source declares, as the core calls it.
@@ -139,17 +137,11 @@ pub fn names(file: &File) -> Vec<String> {
 /// How `file` declares the type or the passages that the core calls
 /// `name`: the bodies of its types, or `None` where it has neither.
 pub fn bodies(file: &File, name: &str) -> Option<Vec<String>> {
-    let mut found = declaring(file, written(name));
     let ordered = |item: &Item| matches!(item, Item::Passage(p) if elaborate::is_ordered(p));
-    match name {
-        "Ord" => {
-            found = declaring(file, "Order")
-                .into_iter()
-                .filter(ordered)
-                .collect()
-        }
-        _ => found.retain(|item| !ordered(item)),
-    }
+    let is_order = name == "Ord";
+    let name = if is_order { "Order" } else { written(name) };
+    let found = declaring(file, name).filter(|item| ordered(item) == is_order);
+    let found: Vec<&Item> = found.collect();
     let env = types::Env::new(|_| vec![]);
     let elaborator = elaborate::Elaborator::new(&env);
     let types = found.iter().filter_map(|item| match item {

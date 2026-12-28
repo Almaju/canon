@@ -805,7 +805,7 @@ fn canonc_finds_these_programs() {
         let find = |name: &str| {
             let others = trees.iter().filter(|(other, _)| *other != path);
             others
-                .flat_map(|(_, tree)| syntax::declaring(tree, name))
+                .flat_map(|(_, tree)| syntax::declaring(tree, name).cloned())
                 .collect()
         };
         let mut module = settled(syntax::module(&text, 0, &find).ok()?);

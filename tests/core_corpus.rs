@@ -120,7 +120,7 @@ fn canonc_makes_the_same_program() {
         let find = |name: &str| {
             let others = trees.iter().filter(|(other, _)| *other != path);
             others
-                .flat_map(|(_, tree)| syntax::declaring(tree, name))
+                .flat_map(|(_, tree)| syntax::declaring(tree, name).cloned())
                 .collect()
         };
         syntax::module(&text, 0, &find).map(|mut module| {

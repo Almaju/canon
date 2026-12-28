@@ -71,7 +71,7 @@ fn canonc_derives_the_same() {
         let find = |name: &str| {
             let others = trees.iter().filter(|(other, _)| *other != path);
             others
-                .flat_map(|(_, tree)| syntax::declaring(tree, name))
+                .flat_map(|(_, tree)| syntax::declaring(tree, name).cloned())
                 .collect()
         };
         let mut module = syntax::module(&text, 0, &find).ok()?;

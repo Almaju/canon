@@ -2313,7 +2313,7 @@ impl<'a> Elaborator<'a> {
 /// The names for an operation: `Inserted(K & V) = Map(K & V)`, given by a
 /// passage that takes a map, and those of any type at all.
 pub fn operations(file: &File) -> HashSet<String> {
-    let env = Env::new(|name| super::declaring(file, name));
+    let env = Env::new(|name| super::declaring(file, name).cloned().collect());
     let this = Elaborator::new(&env);
     let mut out = HashSet::new();
     let passages = || {
