@@ -50,6 +50,15 @@ pub fn said(phase: &str, source: String) -> Option<String> {
         .ok()?
 }
 
+/// What `ask` gives of each of `asked`, all at the same time.
+pub(crate) fn at_once<T: Sync, A: Send>(asked: &[T], ask: impl Fn(&T) -> A + Sync) -> Vec<A> {
+    std::thread::scope(|scope| {
+        let runs = asked.iter().map(|one| scope.spawn(|| ask(one)));
+        let runs: Vec<_> = runs.collect();
+        runs.into_iter().map(|run| run.join().unwrap()).collect()
+    })
+}
+
 /// What `canonc` answers `question` in `phase`. The laws of some take it half
 /// a minute, so what it answers is kept beside its machine code.
 pub(crate) fn kept(phase: &str, question: String) -> Option<String> {

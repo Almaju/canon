@@ -876,10 +876,10 @@ impl Loading {
         }
     }
 
-    /// What the program loads with the files `boarders` and what declares the
-    /// types `families`, every file of it read.
-    fn cargo(&mut self, boarders: &[String], families: &[&str]) -> Result<Cargo> {
-        let mut entries: Vec<String> = self.entries.iter().chain(boarders).cloned().collect();
+    /// What the program loads with what declares the types `families`, every
+    /// file of it read.
+    fn cargo(&mut self, families: &[&str]) -> Result<Cargo> {
+        let mut entries = self.entries.clone();
         loop {
             let cargo = self.shelf.cargo(&entries, families, &self.programs);
             let is_unread = |file: &&Filed| !self.told.contains_key(&file.file);
@@ -1018,37 +1018,20 @@ impl Loading {
         Ok((items, files, start))
     }
 
-    /// Takes `items`, made by the compiler, as if declared beside the type of
-    /// the file `file`, for it to be packed with.
-    fn make(&mut self, file: u32, label: &str, items: Vec<Item>, is_in_json: bool) {
-        let path = crate::error::file_path(file).unwrap_or_default();
-        let text = crate::error::file_id(&format!("{path} (derived {label})"));
-        let module = Module {
-            imports: vec![],
-            items,
-            span: crate::packed::NOWHERE,
-            wit: None,
-        };
-        let packed = crate::packed::packed(&module).unwrap_or_default();
-        let module = numbered(module, text);
-        self.pieces.extend(pieces(&module));
-        let mut module = settled(module);
-        resolve_new_syntax(&mut module);
-        self.made.push((file, module.items));
-        let filed = self.shelf.files.iter().find(|filed| filed.file == file);
-        let Some(program) = filed.and_then(|filed| self.programs.get_mut(&filed.berth())) else {
-            return;
-        };
-        program.pop();
-        *program += &packed;
-        if is_in_json {
-            program.insert_str(program.len() - 1, IN_JSON);
+    /// Takes what `canonc` makes, as if declared beside the types it is of.
+    fn make(&mut self, made: &[(String, Module)]) {
+        for (nth, (berth, module)) in made.iter().enumerate() {
+            let file = self.shelf.at(berth).map_or(0, |filed| filed.file);
+            let path = crate::error::file_path(file).unwrap_or_default();
+            let text = crate::error::file_id(&format!("{path} (derived {nth})"));
+            let module = numbered(module.clone(), text);
+            self.pieces.extend(pieces(&module));
+            let mut module = settled(module);
+            resolve_new_syntax(&mut module);
+            self.made.push((file, module.items));
         }
     }
 }
-
-/// What reading or writing a type in JSON takes of the library, packed.
-const IN_JSON: &str = "t6:InJson;f1:7:Encoded;1:7:Reverse;;";
 
 /// Where `words` are first written in `text`, whole.
 fn written_at(text: &str, words: &str) -> Option<Span> {
@@ -1086,49 +1069,17 @@ impl Loading {
         self.is_part &= !self.told.values().flatten().any(|told| told.is_entered());
         match { self.entries.iter() }.find_map(|berth| self.fault(berth)) {
             Some(error) => Err(placed(error)),
-            None => loaded(self, families.to_vec(), library).map_err(placed),
+            None => loaded(self, families, library).map_err(placed),
         }
     }
 }
 
 /// The whole program: what it loads, what its types' shapes give, and the
 /// name that each file's contested ones have inside.
-fn loaded(
-    mut loading: Loading,
-    mut families: Vec<&'static str>,
-    library: bool,
-) -> Result<LoadResult> {
-    let mut boarders: Vec<String> = Vec::new();
-    let mut cargo = loading.cargo(&boarders, &families)?;
+fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<LoadResult> {
+    let cargo = loading.cargo(families)?;
+    loading.make(&cargo.made);
     let (mut items, mut files, mut start) = loading.assembled(&cargo.loaded)?;
-    let mut again = |loading: &mut Loading, more: &[&str], families: &[&str]| -> Result<_> {
-        boarders.extend(more.iter().map(|place| format!("{PRELUDE}:{place}.can")));
-        let cargo = loading.cargo(&boarders, families)?;
-        let (items, files, start) = loading.assembled(&cargo.loaded)?;
-        Ok((cargo, items, files, start))
-    };
-    if let Some((model, update)) = crate::ast::web_message_reader(&items) {
-        let is_model = |item: &Item| matches!(item, Item::TypeDef(td) if td.name.name == model);
-        if let Some(index) = items.iter().position(is_model) {
-            loading.make(files[index], "update", vec![update], false);
-        }
-        // The update reads a product message through `Field`, which
-        // has to be known as `Json` before the readers are derived.
-        (cargo, items, files, start) =
-            again(&mut loading, &["int", "json", "reverse"], &["Encoded"])?;
-        families.push("Encoded");
-    }
-    let derived = derive_from_shapes(&mut loading, &items, &files, &cargo)?;
-    let mut more = derived.files;
-    families.extend(derived.families);
-    let has_json = more.contains(&"json") || items.iter().any(is_json_entries);
-    let is_made = items.iter().any(counts_in_json);
-    if has_json && is_made {
-        more.push("json-units");
-    }
-    if !loading.made.is_empty() || !more.is_empty() {
-        (cargo, items, files, start) = again(&mut loading, &more, &families)?;
-    }
     if !items.iter().any(is_json_entries) {
         // The readers of measures are left out of a program that has no JSON.
         let is_kept: Vec<bool> = items.iter().map(|item| !counts_in_json(item)).collect();
@@ -1209,99 +1160,6 @@ impl Loading {
         }
         (sources, refusal, examples)
     }
-}
-
-/// What the types that a program reads from or writes to JSON take of the
-/// prelude: its files, and the names whose every passage it is.
-struct Derived {
-    files: Vec<&'static str>,
-    families: Vec<&'static str>,
-}
-
-/// The JSON readers and writers `crate::derive` writes for the types
-/// the program reads from or writes to JSON, and the `T => String` of
-/// each error type it returns without one, each loaded with its type's
-/// file as if declared beside it, together with the prelude
-/// module they go through. All of it goes ahead of the entry file's own items, like
-/// any declaration the program did not write.
-fn derive_from_shapes(
-    loading: &mut Loading,
-    items: &[Item],
-    files: &[u32],
-    cargo: &Cargo,
-) -> Result<Derived> {
-    let written = |i: usize| !is_library(files[i]);
-    // Two packages' types of one name (`mcp`'s `Fault` and `acp`'s) are
-    // two shapes: told apart by their spellings, which the sources leave
-    // out, a type's file resolving the names written beside it. The
-    // prelude's names are the ones `derive` goes by: another's type of
-    // one of them is told apart too.
-    let mut spelled = items.to_vec();
-    let mut spellings: BTreeSet<String> = BTreeSet::new();
-    let of_prelude: HashSet<&str> = (items.iter().zip(files))
-        .filter_map(|(item, file)| match item {
-            Item::TypeDef(td) if is_library(*file) => Some(td.name.name.as_str()),
-            _ => None,
-        })
-        .collect();
-    let prelude = format!("{PRELUDE}.");
-    let mut maps = loading.contested(cargo);
-    for names in maps.values_mut() {
-        names.retain(|name, spelling| {
-            let is_taken = of_prelude.contains(name.as_str());
-            if is_taken && !spelling.contains('.') {
-                *spelling = format!("own.{name}");
-            }
-            !is_taken || !spelling.starts_with(&prelude)
-        });
-        spellings.extend(names.values().filter(|s| s.contains('.')).cloned());
-    }
-    for (item, file) in spelled.iter_mut().zip(files) {
-        if let Some(names) = maps.get(file) {
-            crate::ast::rename_item(item, names);
-        }
-    }
-    let names = spellings.into_iter().map(|spelling| {
-        let name = crate::ast::plain_name(&spelling).to_string();
-        (spelling, name)
-    });
-    let names: HashMap<String, String> = names.collect();
-    let plain = |mut derived: Vec<crate::derive::Derived>| {
-        let items = derived.iter_mut().flat_map(|d| &mut d.items);
-        items.for_each(|item| crate::ast::rename_item(item, &names));
-        derived
-    };
-    let mut codecs = plain(crate::derive::json_codecs(&spelled, written));
-    let shown = plain(crate::derive::shown(&spelled, written));
-    let equalities = plain(crate::derive::equalities(&spelled, written));
-    let mut out = Derived {
-        files: Vec::new(),
-        families: Vec::new(),
-    };
-    if !equalities.is_empty() {
-        out.families.push("Eq");
-    }
-    if !shown.is_empty() {
-        out.families.push("String");
-    }
-    if !codecs.is_empty() {
-        out.files.extend(["int", "json", "reverse"]);
-        out.families.push("Encoded");
-    }
-    for item in codecs.iter_mut().flat_map(|d| &mut d.items) {
-        crate::ast::each_name(item, &mut |name, _| {
-            if name == "Required" && !out.files.contains(&"required") {
-                out.files.push("required");
-            }
-        });
-    }
-    for (label, all) in [("eq ", equalities), ("shown ", shown), ("", codecs)] {
-        for (k, one) in all.into_iter().enumerate() {
-            let file = files[one.type_index];
-            loading.make(file, &format!("{label}{k}"), one.items, label.is_empty());
-        }
-    }
-    Ok(out)
 }
 
 type Spellings = HashMap<u32, HashMap<String, String>>;

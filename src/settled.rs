@@ -547,7 +547,7 @@ fn html_encode_text(s: &str) -> String {
 }
 
 /// `s` as a JSON text, its quotes included.
-pub fn json_encode_string(s: &str) -> String {
+fn json_encode_string(s: &str) -> String {
     let mut out = String::from('"');
     for c in s.chars() {
         match c {

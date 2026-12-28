@@ -1,4 +1,4 @@
-Arguments & Arm & Arms & Arrow & Body & Expr & Factors & Hole & Inputs & Item & Items & Number & Operand & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Shape & Stem & Steps & Type & Typedef & Types & Variant & Words from canonc
+Arguments & Arm & Arms & Arrow & Body & Expr & Factors & Hole & Inputs & Item & Items & Number & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Shape & Stem & Type & Typedef & Types & Words from canonc
 Built & Counted & Mould & Piped & Plain & Poured & Raised & Told & Worded & Yielded from core
 Title from kinds
 
@@ -52,7 +52,6 @@ Census & Title -> Unheard
 Certain = Expr
 Checking = Check
 Christened = Items
-Clad = Type
 
 Codex & Expr & Grain & Type -> Reading | Nothing
   Reading = Piped(
@@ -304,7 +303,6 @@ Codex & Types -> Portrayed | Nothing
   Portrayed = List() when First(Types) = Nothing
 
 Concluded = Expr
-Counsel = Expr
 
 Expr & Sipping & Title -> Obtained
   Obtained = Item(
@@ -342,9 +340,6 @@ Expr & Title -> Walked
     & Title
   )
 
-Expr & Type -> Replying
-  Replying = Arm(Body = List(Expr) & Patterns = List(Pattern(Variant = Type)) & Returned = Nothing)
-
 Gathering = Title
 Granting = Expr
 Hollowed = Types
@@ -363,15 +358,8 @@ Reason -> Refused
   Refused = Yielded(Expr = Built(Arguments = List(Expr = Reason) & Title = "MalformedJson") & Title = "Err")
 
 Refused = Expr
-Replying = Arm
 Retrieved = Expr
 Sipping = Title
-
-Text -> Counsel
-  Counsel = Expr(Operand(Quoted = Text) & Steps = List())
-
-Title & Wearing -> Clad
-  Clad = Plain(Title & Types = List(Plain(Title = Wearing & Types = List())))
 
 Title -> Backwards
   Backwards = Yielded(
@@ -412,4 +400,3 @@ Unheard = Title
 Unread = Expr
 Vacant = Expr
 Walked = Item
-Wearing = Title

@@ -1,5 +1,4 @@
 use crate::error::Span;
-use crate::made;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
@@ -381,7 +380,7 @@ pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
 ///   - **init** — `Unit => Init` where `Init = Model`: the initial model.
 ///   - **update** — `Model * Msg => Model`: the model's command for the
 ///     stdlib `Msg`, the message the host delivers — or for `Json`, the
-///     message as JSON (see `web_message_reader`). `Init` is a
+///     message as JSON, for which `canonc` writes an update. `Init` is a
 ///     model-alias marker newtype that gives `init` a constructor key of
 ///     its own (it would otherwise be the model's nullary constructor).
 ///
@@ -484,58 +483,6 @@ pub fn message_shape(func: &FunctionDef) -> Option<(String, String)> {
 /// unless all three resolve uniquely.
 pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
     web_entry_by(items, |message| matches!(message, "Msg" | "Json"))
-}
-
-/// The web app whose update takes a message type of its own: `Model *
-/// Message => Model` with `Message` a union (`Add + Clear + Toggle`), or
-/// one product when the app has one kind of message (`Model * Frame =>
-/// Model`), read from the JSON the host delivers — a product under its
-/// snake-case key (`{"frame":{…}}`), as it would be as a union's variant.
-/// The loader writes the update the host calls, `Model * Json => Model`,
-/// which reads the message and applies it, leaving the model as it was
-/// when the JSON is no message.
-pub fn web_message_reader(items: &[Item]) -> Option<(String, Item)> {
-    if find_web_entry(items).is_some() {
-        return None;
-    }
-    let shapes: HashMap<&str, bool> = items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td) => match td.body {
-                TypeExpr::Union { .. } => Some((td.name.name.as_str(), true)),
-                TypeExpr::Product { .. } => Some((td.name.name.as_str(), false)),
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect();
-    let entry = web_entry_by(items, |message| shapes.contains_key(message))?;
-    let (model, message) = (entry.model, entry.update);
-    let same = || made::var(&model);
-    let malformed = || made::of("Err", vec![made::ty("MalformedJson")]);
-    let applied = same().with(&message, vec![made::var(&message)]);
-    let read = |json: Expr| {
-        json.to(&message).told(vec![
-            made::arm(malformed(), same()),
-            made::arm(made::of("Ok", vec![made::ty(&message)]), applied),
-        ])
-    };
-    let body = match shapes[message.as_str()] {
-        true => read(made::var("Json")),
-        false => {
-            let key = made::text(crate::derive::snake_case(&message));
-            made::var("Json").with("Field", vec![key]).told(vec![
-                made::arm(malformed(), same()),
-                made::arm(
-                    made::of("Ok", vec![made::ty("Field")]),
-                    read(made::var("Field")),
-                ),
-            ])
-        }
-    };
-    let inputs = vec![made::ty(&model), made::ty("Json")];
-    let update = made::passage(inputs, made::ty(&model), body);
-    Some((model, update))
 }
 
 /// Whether `items` hold a web app's triple, its update taking any

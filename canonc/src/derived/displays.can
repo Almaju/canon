@@ -177,7 +177,7 @@ Census & Type -> IsVaried
 
 Display = Arrow
 Displaying = Expr
-Displays = Items
+Displays = Dowries
 Errands = List(Title)
 Errors = List(Title)
 Exhibited = Pieces
@@ -217,7 +217,7 @@ Items & Written -> Displays
         & (Link -> Title = Title(Link))
       )
     )
-    & (Title -> Item = Item(Display(Census & Title)))
+    & (Title -> Dowry = Dowry(Items = List(Item(Display(Census & Title))) & Title))
   )
 
 Items -> Displayed

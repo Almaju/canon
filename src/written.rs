@@ -2,7 +2,7 @@
 //! and as it sums up what they declare (`canonc/src/horizon/epitomes.can`),
 //! one file on its own.
 
-use crate::codegen::canonc::{kept, said};
+use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Result, Span};
 use crate::loader::imports_of;
 use crate::reading::{sheets, stretch, unbound};
@@ -63,13 +63,11 @@ fn answers(asked: &[String], ask: impl Fn(String) -> Option<String> + Sync) -> V
         said.resize(*count, None);
         said
     };
-    let runs = batches.chunks(batches.len().div_ceil(4).max(1));
-    std::thread::scope(|scope| {
-        let runs = runs.map(|some| scope.spawn(|| some.iter().flat_map(&answer).collect()));
-        let runs: Vec<std::thread::ScopedJoinHandle<Vec<Option<String>>>> = runs.collect();
-        let said = runs.into_iter().flat_map(|run| run.join().unwrap());
-        said.collect()
-    })
+    let runs: Vec<_> = batches.chunks(batches.len().div_ceil(4).max(1)).collect();
+    let said = at_once(&runs, |some| {
+        some.iter().flat_map(answer).collect::<Vec<_>>()
+    });
+    said.into_iter().flatten().collect()
 }
 
 /// What `canonc` says of a text it does not read, `fault`, as an error of

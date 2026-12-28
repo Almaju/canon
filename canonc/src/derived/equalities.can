@@ -77,7 +77,13 @@ Census & Compared & Newtypes -> Likenesses
   Likenesses = Folded(
     Compared
     & Likenesses = List(Title)()
-    & (Likenesses & Title -> Likenesses = Likenesses then Resembled(Census & Newtypes & Title))
+    & (Likenesses & Title -> Likenesses
+        = Likenesses
+            then Filtered(
+                   Titles = Resembled(Census & Newtypes & Title)
+                   & Test = (Title -> Bool = Contains(Contained = Title & Likenesses) = False)
+                 )
+      )
   )
 
 Census & Displayed & Links & Newtypes & Pending -> Likened
@@ -105,23 +111,27 @@ Census & Items & Newtypes & Written -> Compared
   Answered
     = Unasked then Enquired(Comparing = Comparing(Newtypes & Queries = Queries(Items)) & Written)
   Compared = Answered then Repelled(Compared = Answered & Items)
-  Unasked = Weighed(Body = Bodies(Written))
+  Unasked = Folded(
+    Bodies(Written)
+    & Unasked = List(Title)()
+    & (Body & Unasked -> Unasked = Unasked then Weighed(Body))
+  )
 
 Census & Newtypes & Seen & Title -> Likeness | Nothing
   Likeness = Likeness(Census & Newtypes & Seen = (Seen then Title) & Type = Alias)
-    when IsScalar(Title) = False
+    when IsGrounded(Title) = False
       & Contains(Contained = Title & Seen) = False
       & Makeup(Census & Title) = Alias
-  Likeness = List() when IsScalar(Title) = True
+  Likeness = List() when IsGrounded(Title) = True
   Likeness = List(Title)
-    when IsScalar(Title) = False
+    when IsGrounded(Title) = False
       & Contains(Contained = Title & Seen) = False
       & Makeup(Census & Title) = (Cases | Fields)
   Nothing
-    when IsScalar(Title) = False
+    when IsGrounded(Title) = False
       & Contains(Contained = Title & Seen) = False
       & Makeup(Census & Title) = Opaque
-  Nothing when IsScalar(Title) = False & Contains(Contained = Title & Seen) = True
+  Nothing when IsGrounded(Title) = False & Contains(Contained = Title & Seen) = True
 
 Census & Newtypes & Seen & Type -> Likeness | Nothing
   Likeness = Likeness(
@@ -242,18 +252,24 @@ Comparing & Titles -> IsRousing
 
 Comparing & Written -> Enquired
   Enquired = Folded(
-    Excerpts(Body = Bodies(Written))
+    Bodies(Written)
     & Enquired = List(Title)()
-    & (Enquired & Expr -> Enquired
-        Enquired = Enquired then Vocables(Expr)
-          when Contains(Contained = Making(Expr) & Comparing) = True
-        Enquired = Enquired when Contains(Contained = Making(Expr) & Comparing) = False
+    & (Body & Enquired -> Enquired
+        = Folded(
+            Excerpts(Body)
+            & Enquired
+            & (Enquired & Expr -> Enquired
+                Enquired = Enquired then Vocables(Expr)
+                  when Contains(Contained = Making(Expr) & Comparing) = True
+                Enquired = Enquired when Contains(Contained = Making(Expr) & Comparing) = False
+              )
+          )
       )
   )
 
 Coupled = Expr
 Enquired = List(Title)
-Equalities = Items
+Equalities = Dowries
 Equality = Arrow
 Equated = Expr
 Equating = Expr
@@ -269,9 +285,9 @@ Fields & Title -> IsLone
   IsLone = (Length(Filtered(Fields & Test = (Type -> Bool = Stem(Named(Type)) = Title))) = 1)
 
 IsApart = Bool
+IsGrounded = Bool
 IsLone = Bool
 IsRousing = Bool
-IsScalar = Bool
 IsTold = Bool
 IsVoid = Bool
 IsWeighing = Bool
@@ -306,7 +322,7 @@ Items & Written -> Equalities
         & (Link -> Title = Title(Link))
       )
     )
-    & (Title -> Item = Item(Equality(Census & Newtypes & Title)))
+    & (Title -> Dowry = Dowry(Items = List(Item(Equality(Census & Newtypes & Title))) & Title))
   )
   Newtypes = Newtypes(Items)
 
@@ -423,8 +439,8 @@ Title & Types -> Equated
     when First(Types) = Type & Length(Types) != 1
   Equated = Worded(Title) when First(Types) = Nothing
 
-Title -> IsScalar
-  IsScalar = (Title = ("Bool" | "Float" | "Int" | "String" | "Unit"))
+Title -> IsGrounded
+  IsGrounded = (Title = ("Bool" | "Float" | "Int" | "String" | "Unit"))
 
 Unasked = List(Title)
 Verdict = Title

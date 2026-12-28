@@ -1,0 +1,6 @@
+Expr & Operand & Quoted & Steps from canonc
+
+Counsel = Expr
+
+Text -> Counsel
+  Counsel = Expr(Operand(Quoted = Text) & Steps = List())

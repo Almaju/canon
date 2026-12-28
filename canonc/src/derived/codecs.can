@@ -47,7 +47,7 @@ Census & Items -> Furnishing
       )
   )
 
-Codecs = Items
+Codecs = Dowries
 
 Codex & Pairings -> Outlined
   Outlined = Poured(
@@ -135,7 +135,6 @@ Codex & Title -> Writer | Nothing
     & Type = Plain(Title = "Encoded" & Types = List())
   )
 
-Desired = Excerpts
 Encompassed = List(Title)
 
 Expr -> IsPiping
@@ -174,24 +173,33 @@ Items & Written -> Codecs
                 & Test = (Title -> Bool = Contains(Contained = Title & Receiving) = False)
               ))
     )
-    & Codecs = List(Item)()
+    & Codecs = List(Dowry)()
     & (Codecs & Title -> Codecs
-        = Codecs then Received(Codex & Receiving & Title) then Sent(Codex & Sending & Title)
+        = Codecs
+            then Dowry(Items = Received(Codex & Receiving & Title) & Title)
+            then Dowry(Items = Sent(Codex & Sending & Title) & Title)
       )
   )
   Codex = Codex(Items)
-  Desired = Excerpts(Body = Bodies(Written))
   Furnishing = Furnishing(Census(Codex) & Items)
   Penned = Folded(
-    Excerpts = Desired
+    Bodies(Written)
     & Penned = List(Title)()
-    & (Expr & Penned -> Penned = Penned then Penned(Expr))
+    & (Body & Penned -> Penned
+        = Folded(Excerpts(Body) & Penned & (Expr & Penned -> Penned = Penned then Penned(Expr)))
+      )
   )
   Perused = Filtered(
     Folded(
-      Excerpts = Desired
+      Bodies(Written)
       & Perused = List(Title)()
-      & (Expr & Perused -> Perused = Perused then Perused(Census(Codex) & Expr))
+      & (Body & Perused -> Perused
+          = Folded(
+              Excerpts(Body)
+              & Perused
+              & (Expr & Perused -> Perused = Perused then Perused(Census(Codex) & Expr))
+            )
+        )
     )
     & Test = (Title -> Bool = Contains(Contained = Title & Furnishing) = False)
   )

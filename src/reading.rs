@@ -6,7 +6,7 @@
 
 use crate::ast::{Ident, Import, Item, Module};
 use crate::checker::did_you_mean;
-use crate::codegen::canonc::{kept, said};
+use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Span, SOURCE};
 use crate::loader::PRELUDE;
 use crate::packed::{packed, packed_expr, packed_type, unpacked};
@@ -108,10 +108,7 @@ impl Shelf {
         let is_unread = |file: &&&Filed| !pages.contains_key(&file.berth());
         let mut wanted: Vec<&Filed> = wanted.iter().filter(is_unread).copied().collect();
         wanted.sort_by_key(|file| std::cmp::Reverse(file.text.len()));
-        let threads = match cfg!(target_family = "wasm") {
-            true => 1,
-            false => std::thread::available_parallelism().map_or(1, |n| n.get()),
-        };
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
         // To each thread as much to read.
         let count = wanted.len().div_ceil(32).min(threads);
         let parts = (0..count).map(|nth| wanted.iter().skip(nth).step_by(count).copied());
@@ -125,14 +122,7 @@ impl Shelf {
             };
             answer.unwrap_or_default()
         };
-        let answers: Vec<String> = match &parts[..] {
-            [_, _, ..] => std::thread::scope(|scope| {
-                let runs = parts.iter().map(|some| scope.spawn(|| ask(some)));
-                let runs: Vec<_> = runs.collect();
-                runs.into_iter().map(|run| run.join().unwrap()).collect()
-            }),
-            parts => parts.iter().map(ask).collect(),
-        };
+        let answers = at_once(&parts, ask);
         for (part, answer) in parts.iter().zip(&answers) {
             let said = part.iter().zip(unbound(answer));
             pages.extend(said.map(|(file, page)| (file.berth(), page.to_string())));
@@ -329,6 +319,8 @@ pub struct Cargo {
     pub needs: BTreeMap<String, Vec<(String, String)>>,
     /// By file, the spelling of each name that several files declare.
     pub spellings: HashMap<String, HashMap<String, String>>,
+    /// What the shapes of its types give, each beside the file of its type.
+    pub made: Vec<(String, Module)>,
 }
 
 /// What a load refuses: a message, and the words it is about.
@@ -356,7 +348,12 @@ impl Shelf {
             });
             files.collect()
         });
-        let mut brief = sheets([&self.owner[..], &entries.join("\n"), &families.join(" ")]);
+        let unread = { self.files.iter().map(Filed::berth) }
+            .filter(|berth| !programs.contains_key(berth))
+            .collect::<Vec<_>>()
+            .join("\n");
+        let entered = entries.join("\n");
+        let mut brief = sheets([&self.owner[..], &entered, &families.join(" "), &unread]);
         let mut own = HashSet::new();
         for file in &self.files {
             let berth = file.berth();
@@ -377,7 +374,7 @@ impl Shelf {
         if let Some((message, words)) = said.strip_prefix('!').and_then(|s| s.split_once('\u{1}')) {
             return Err(Refused(message.to_string(), words.to_string()));
         }
-        let mut parts = said.split('\u{1}');
+        let mut parts = said.splitn(4, '\u{1}');
         let mut lines = || parts.next().unwrap_or_default().lines();
         // Each with its module, for whose files a name means the same.
         let homes: Vec<(&str, &str)> = lines().filter_map(|line| line.split_once(' ')).collect();
@@ -407,11 +404,17 @@ impl Shelf {
             (berth.to_string(), names)
         });
         let spellings = spellings.collect();
+        let made = unbound(parts.next().unwrap_or_default());
+        let made = made.as_chunks::<2>().0.iter();
+        let made = made
+            .map(|[berth, items]| (berth.to_string(), unpacked(items)))
+            .collect();
         let loaded = homes.iter().map(|(berth, _)| berth.to_string()).collect();
         Ok(Cargo {
             loaded,
             needs,
             spellings,
+            made,
         })
     }
 }

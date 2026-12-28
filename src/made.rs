@@ -63,35 +63,9 @@ pub fn make(name: &str, values: impl IntoIterator<Item = Expr>) -> Expr {
     }
 }
 
-/// What a value of `inputs` gives, as a value itself.
-pub fn lambda(inputs: Vec<TypeExpr>, answer: TypeExpr, body: Expr) -> Expr {
-    Expr::Lambda {
-        params: params(inputs),
-        return_ty: answer,
-        body: block(body),
-        span: NOWHERE,
-    }
-}
-
 /// A text with holes.
 pub fn phrase(parts: Vec<LitPart>) -> Expr {
     filled(Expr::FormatLit {
-        parts,
-        span: NOWHERE,
-    })
-}
-
-/// A JSON object, each key with its value.
-pub fn object(members: Vec<(String, Expr)>) -> Expr {
-    let mut parts = vec![raw("{")];
-    for (i, (key, value)) in members.into_iter().enumerate() {
-        let comma = if i == 0 { "" } else { "," };
-        let key = crate::settled::json_encode_string(&key);
-        parts.push(raw(&format!("{comma}{key}:")));
-        parts.push(hole(value));
-    }
-    parts.push(raw("}"));
-    filled(Expr::JsonLit {
         parts,
         span: NOWHERE,
     })
@@ -123,27 +97,6 @@ impl Expr {
         }
     }
 
-    /// The `name` of this number and of `n`.
-    pub fn by(self, name: &str, n: i64) -> Expr {
-        self.with(name, [int(n)])
-    }
-
-    pub fn part(self, name: &str) -> Expr {
-        Expr::FieldAccess {
-            receiver: Box::new(self),
-            field: ident(name),
-            span: NOWHERE,
-        }
-    }
-
-    /// This value, its refusals leaving.
-    pub fn climbing(self) -> Expr {
-        Expr::Try {
-            inner: Box::new(self),
-            span: NOWHERE,
-        }
-    }
-
     pub fn told(self, arms: Vec<MatchArm>) -> Expr {
         Expr::Match {
             scrutinee: Box::new(self),
@@ -155,18 +108,6 @@ impl Expr {
     /// `no` or `yes`, as this `Bool` says.
     pub fn choosing(self, no: Expr, yes: Expr) -> Expr {
         self.told(vec![arm(ty("False"), no), arm(ty("True"), yes)])
-    }
-
-    /// `none` if this is missing, or `some`, which speaks of the `held`.
-    pub fn holding(self, held: TypeExpr, none: Expr, some: Expr) -> Expr {
-        let some = arm(of("Some", vec![held]), some);
-        self.told(vec![arm(ty("None"), none), some])
-    }
-
-    /// `err` if this is a `refusal`, or `ok`, which speaks of the `held`.
-    pub fn reading(self, refusal: &str, held: &str, err: Expr, ok: Expr) -> Expr {
-        let refused = arm(of("Err", vec![ty(refusal)]), err);
-        self.told(vec![refused, arm(of("Ok", vec![ty(held)]), ok)])
     }
 }
 
@@ -202,18 +143,6 @@ fn params(inputs: Vec<TypeExpr>) -> Vec<Param> {
     }]
 }
 
-/// `count` values of `ty`.
-pub fn times(ty: TypeExpr, count: usize) -> TypeExpr {
-    match count {
-        1 => ty,
-        _ => TypeExpr::Repeat {
-            ty: Box::new(ty),
-            count: count as u64,
-            span: NOWHERE,
-        },
-    }
-}
-
 /// What a value of the case `ty` gives.
 pub fn arm(ty: TypeExpr, body: Expr) -> MatchArm {
     MatchArm {
@@ -222,14 +151,6 @@ pub fn arm(ty: TypeExpr, body: Expr) -> MatchArm {
         return_ty: elided_return_ty(NOWHERE),
         body: block(body),
         span: NOWHERE,
-    }
-}
-
-/// What the text `value` gives.
-pub fn arm_of(value: &str, body: Expr) -> MatchArm {
-    MatchArm {
-        literals: vec![ArmLiteral::Str(value.to_string())],
-        ..arm(ty("String"), body)
     }
 }
 
