@@ -563,13 +563,15 @@ fn addresses_keep_a_table() {
 #[test]
 fn addresses_change_one_part() {
     answering("notes", &[], |addr, _| {
-        let made = asked(addr, "POST /notes", r#"{"done":true,"title":"avant"}"#);
-        let id = made.split('"').nth(5).expect("an id").to_string();
-        let changed = asked(addr, &format!("PATCH /notes/{id}"), r#"{"title":"après"}"#);
-        let note = format!(r#"{{"done":true,"id":"{id}","title":"après"}}"#);
-        assert_eq!(changed, format!("200 {note}"));
-        assert_eq!(asked(addr, "GET /notes", ""), format!("200 [{note}]"));
-        assert_eq!(asked(addr, "GET /echo/ann", ""), r#"200 "ann""#);
+        let note = |title: &str| format!(r#"{{"done":true,"id":"a","title":"{title}"}}"#);
+        assert_eq!(asked(addr, "POST /notes", &note("avant")), "201");
+        let changed = asked(addr, "PATCH /notes/a", r#"{"title":"après"}"#);
+        assert_eq!(changed, format!("200 {}", note("après")));
+        assert_eq!(
+            asked(addr, "GET /notes", ""),
+            format!("200 [{}]", note("après"))
+        );
+        assert_eq!(asked(addr, "GET /echo/ann", ""), "200 ann");
         assert_eq!(asked(addr, "GET /echo/abcdefg", ""), "404");
     });
 }

@@ -31,7 +31,7 @@ fn every_passage_of_the_prelude_is_stated_by_laws() {
             stated += 1;
         }
     }
-    assert_eq!(stated, 245);
+    assert_eq!(stated, 255);
 }
 
 // Headers and type definitions shipped by main at 483eb898.

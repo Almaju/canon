@@ -72,7 +72,7 @@ Rewritten(
   = Joint(
       Mark = "\n"
       & Texts = ("Title & Todo & Todos -> Todos"
-           then "  Todos = Put0Todos(Id(Todo(Title & Title(Todo))) & Todo(Title & Title(Todo)) & old Todos)"
+           then "  Todos = Put0Todos(Id(Todo(Id(Todo) & Title)) & Todo(Id(Todo) & Title) & old Todos)"
            then "")
     )
 
