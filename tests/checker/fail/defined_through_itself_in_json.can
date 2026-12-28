@@ -1,0 +1,5 @@
+Loop = Pool
+Pool = Loop
+
+Run -> 0 ! Output
+  ! new Output = old Output then {"a":Loop(1)}

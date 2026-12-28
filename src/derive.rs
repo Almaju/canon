@@ -273,15 +273,19 @@ impl<'a> Shapes<'a> {
     where
         'a: 'b,
     {
-        while let Some((
-            _,
-            TypeExpr::Named {
-                name: under,
-                generics,
-                ..
-            },
-        )) = self.defs.get(name)
-        {
+        // A type that is only itself ends nowhere: the checker says so.
+        for _ in 0..32 {
+            let Some((
+                _,
+                TypeExpr::Named {
+                    name: under,
+                    generics,
+                    ..
+                },
+            )) = self.defs.get(name)
+            else {
+                break;
+            };
             let is_last = !generics.is_empty() || !self.defs.contains_key(under.as_str());
             if is_last || self.writers_declared.contains(name) {
                 break;
