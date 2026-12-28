@@ -13,7 +13,7 @@ Arm -> Vocables
   Vocables = Vocables(Types = (Offered then Type)) when Returned(Arm) = Type
   Vocables = Vocables(Types = Offered) when Returned(Arm) = Nothing
 
-Bodies = Body
+Bodies = List(Body)
 
 Body -> Excerpts
   Excerpts = Folded(
@@ -24,6 +24,19 @@ Body -> Excerpts
 
 Denoting = Vocables
 Excerpts = List(Expr)
+
+Excerpts & Expr & Notch -> Excerpts
+  Excerpts = Excerpts when At(Steps(Expr) & Notch) = Nothing
+  Excerpts = Excerpts(
+    Excerpts = Folded(
+      Extract = Excerpts(Step)
+      & Excerpts = (Excerpts then Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Notch)))
+      & (Excerpts & Expr -> Excerpts = Excerpts then Expr)
+    )
+    & Expr
+    & Notch = Notch + 1
+  )
+    when At(Steps(Expr) & Notch) = Step
 
 Expr -> Denoting
   Denoting = Denoting(Step) when At(Steps(Expr) & Length(Steps(Expr))) = Step
@@ -37,11 +50,11 @@ Expr -> Denoting
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
 
 Expr -> Excerpts
-  Excerpts = Expr then Excerpts(Expr = Preceding(Expr)) then Excerpts(Step)
-    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Length(Steps(Expr)) != 0
-  Excerpts = Expr then Excerpts(Operand(Expr)) when Length(Steps(Expr)) = 0
-  Excerpts = List(Expr)
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Length(Steps(Expr)) != 0
+  Excerpts = Excerpts(
+    Excerpts = (Expr(Operand(Expr) & Steps = List()) then Excerpts(Operand(Expr)))
+    & Expr
+    & Notch = 1
+  )
 
 Expr -> Making
   Making = "" when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
@@ -71,7 +84,15 @@ Expr -> Vocables
     & (Expr & Vocables -> Vocables = Vocables then Denoting(Expr))
   )
 
+Extract = Excerpts
+Honoured = Title
 Making = Title
+
+Named -> Honoured
+  Honoured = Capital(Named) when Contains(Named & ".") = False
+  Honoured = Named when Contains(Named & ".") = True
+
+Notch = Int
 Offered = Types
 
 Operand -> Excerpts
@@ -103,7 +124,7 @@ Step -> Denoting
   )
     when Step = Match
   Denoting = List() when Step = Try
-  Denoting = List(Title(Capital(Named(Method)))) when Step = Method
+  Denoting = List(Honoured(Named(Method))) when Step = Method
   Denoting = List(Title(Field)) when Step = Field
   Denoting = Making(Step) then Vocables(Types(Type(Call))) when Step = Call
 
@@ -120,8 +141,8 @@ Step -> Excerpts
 
 Step -> Making
   Making = "" when Step = (Field | Match | Try)
-  Making = Capital(Named = Stem(Named(Type(Call)))) when Step = Call
-  Making = Capital(Named(Method)) when Step = Method
+  Making = Honoured(Named = Stem(Named(Type(Call)))) when Step = Call
+  Making = Honoured(Named(Method)) when Step = Method
 
 Types -> Vocables
   Vocables = Folded(
@@ -138,9 +159,9 @@ Written = Items
 Written -> Bodies
   Bodies = Folded(
     Items = Written
-    & Bodies = List(Expr)()
+    & Bodies = List(Body)()
     & (Bodies & Item -> Bodies
-        Bodies = Bodies then Body(Arrow) when Item = Arrow
+        Bodies = Bodies then List(Body(Arrow)) when Item = Arrow
         Bodies = Bodies when Item = (Signature | Typedef)
       )
   )
