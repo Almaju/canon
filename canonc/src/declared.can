@@ -2,13 +2,11 @@ Beheld = Typedef
 
 Catalog & Items & Named -> Declared
   Declared = Nothing
-    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To")
+    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "To")
       & Beheld(Items & Named & Seating) = Nothing
   Declared = Specialized(Named & Typedef)
-    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To")
+    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "To")
       & Beheld(Items & Named & Seating) = Typedef
-  Declared = Typedef(Shape = Factors(List(OfAny("List"))) & Type = OfAny("Stream"))
-    when Stem(Named) = "Stream"
   Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("From"))
     when Stem(Named) = "From"
   Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("To"))
@@ -55,11 +53,7 @@ Items & Named & Seating -> Beheld | Nothing
       & Length(Types(Type(Typedef))) = 0
       & Named(Type(Typedef)) = Stem(Named)
 
-OfAny = Type
 Plain = Type
-
-Text -> OfAny
-  OfAny = Type(Exponent = 1 & Named = "{Text}<T>" & Types = List(Plain("T")))
 
 Text -> Plain
   Plain = Type(Exponent = 1 & Named = Text & Types = List())

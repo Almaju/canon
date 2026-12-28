@@ -6,7 +6,7 @@ use crate::ast::{self, Block, Expr, GenericParam, Ident, MatchArm, Param, TypeEx
 use crate::error::Span;
 
 /// What the source calls each thing, and what the compiler does.
-const NAMES: [(&str, &str); 30] = [
+const NAMES: [(&str, &str); 32] = [
     ("Above", "Gt"),
     ("Added", "Add"),
     ("AtLeast", "Ge"),
@@ -15,12 +15,14 @@ const NAMES: [(&str, &str); 30] = [
     ("Both", "And"),
     ("Clock", "SystemClock"),
     ("Different", "Ne"),
+    ("Disk", "Preopens"),
     ("Either", "Or"),
     ("Err_", "Err"),
     ("Errors", "Stderr"),
     ("Filtered", "Filter"),
     ("Input", "Stdin"),
     ("Inserted", "Insert"),
+    ("Network", "IpNameLookup"),
     ("None_", "None"),
     ("Nothing", "Unit"),
     ("Ok_", "Ok"),
@@ -248,8 +250,6 @@ pub fn part(of: Expr, name: &str, span: Span) -> Expr {
 pub fn climbing(inner: Expr, span: Span) -> Expr {
     Expr::Try {
         inner: Box::new(inner),
-        exits: vec![],
-        converted: vec![],
         span,
     }
 }

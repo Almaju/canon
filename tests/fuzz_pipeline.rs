@@ -39,11 +39,7 @@ fn compile(source: &str) {
     if !checker::check_semantics(&loaded).is_empty() {
         return;
     }
-    // As `canon build` does.
-    let _ = codegen::canonc::generate(&loaded).unwrap_or_else(|| {
-        let module = checker::prune_to_reachable(&loaded.module, loaded.entry_items_start);
-        codegen::generate(&module)
-    });
+    codegen::generate(&loaded, None).expect("an accepted program compiles");
 }
 
 static LAST_PANIC: Mutex<Option<String>> = Mutex::new(None);

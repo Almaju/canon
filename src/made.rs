@@ -116,11 +116,6 @@ impl Expr {
         let refused = arm(of("Err", vec![ty(refusal)]), err);
         self.told(vec![refused, arm(of("Ok", vec![ty(held)]), ok)])
     }
-
-    /// `fail` or `pos`, as this `ParseStep` says.
-    pub fn stepping(self, fail: Expr, pos: Expr) -> Expr {
-        self.told(vec![arm(ty("ParseFail"), fail), arm(ty("ParsePos"), pos)])
-    }
 }
 
 pub fn ty(name: &str) -> TypeExpr {
@@ -162,14 +157,6 @@ pub fn arm_of(value: &str, body: Expr) -> MatchArm {
     }
 }
 
-/// What the number `value` gives.
-pub fn arm_at(value: i64, body: Expr) -> MatchArm {
-    MatchArm {
-        literals: vec![ArmLiteral::Int(value)],
-        ..arm(ty("Int"), body)
-    }
-}
-
 /// `value` read as a text.
 pub fn said(value: Expr) -> Expr {
     phrase(vec![hole(value)])
@@ -182,15 +169,6 @@ pub fn named(name: &str, body: TypeExpr) -> Item {
         body,
         function: false,
         span: NOWHERE,
-    })
-}
-
-/// The same declaration with `body`.
-pub fn bodied(head: &FunctionDef, body: Expr) -> Item {
-    let body = core::block(vec![body], NOWHERE);
-    Item::Function(FunctionDef {
-        body,
-        ..head.clone()
     })
 }
 

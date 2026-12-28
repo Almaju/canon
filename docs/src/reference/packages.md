@@ -17,7 +17,7 @@ index](https://almaju.github.io/canon-packages/) lists every one with
 its version, install command and an example, built from those folders:
 
 ```sh
-canon add https://github.com/Almaju/canon-packages//postgres@v0.1.0
+canon add https://github.com/Almaju/canon-packages//postgres@v0.5.0
 ```
 
 The line between the two is one rule: the prelude holds the
@@ -78,7 +78,7 @@ not know the interface, so a program built on it runs under `canon run`.
 Base64 & Compiled & Ran from sandbox.canon.sandbox.command
 Output from canon.wasi.cli.stdout
 
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Disk & Output
   ! new Output
     = old Output
         then Stdout(

@@ -104,12 +104,12 @@ Nothing -> FirstLine
   FirstLine = "compiled" when Compiled(Base64("aGVsbG8=")) = Compiled
   FirstLine = FirstLine(Text) when Compiled(Base64("aGVsbG8=")) = Text
 
-Path -> Shown | Text
-  Shown = "error: {Text}" when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Text
-  Shown = "exit {ExitCode(Ran)}: {Stdout(Ran)}"
+Path -> Shown | Text ! Disk
+  ! Shown = "error: {Text}" when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Text
+  ! Shown = "exit {ExitCode(Ran)}: {Stdout(Ran)}"
     when Ran(Compiled(Base64(Text(Read(File(Path))))) & ("a" then "b")) = Ran
 
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Disk & Output
   ! new Output
     = old Output
         then Shown(Path("echo.b64"))
@@ -197,13 +197,13 @@ fn serve_once(body: &'static str) -> String {
 
 const CALLER: &str = r#"Output from canon.wasi.cli.stdout
 
-Arguments & Function -> Shown | Text
-  Shown = "error: {Text}"
+Arguments & Function -> Shown | Text ! Disk
+  ! Shown = "error: {Text}"
     when Called(Compiled(Base64(Text(Read(File("lib.b64"))))) & Arguments & Function) = Text
-  Shown = Shown(Called)
+  ! Shown = Shown(Called)
     when Called(Compiled(Base64(Text(Read(File("lib.b64"))))) & Arguments & Function) = Called
 
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Disk & Output
   ! new Output
     = old Output
         then Shown(Arguments("[\"Ada\"]") & Function("greeting-from-name"))

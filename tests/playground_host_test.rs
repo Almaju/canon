@@ -60,7 +60,7 @@ fn compile(source: &str) -> Vec<u8> {
         errors.is_empty(),
         "checker rejected the program: {errors:?}"
     );
-    codegen::generate(&loaded.module)
+    codegen::generate(&loaded, None).expect("canonc compiles it")
 }
 
 /// The nested core modules, in the order the component declares them —

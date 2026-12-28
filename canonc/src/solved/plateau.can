@@ -1,0 +1,212 @@
+Arguments & Expr & Number from canonc
+Counted & Packed & Piped & Worded from core
+Title from kinds
+
+Abyss = Int
+Aerie = Expr
+
+Aerie & Expr -> Beyond
+  Beyond = Contrary(
+    Expr = Contrary(
+      Expr = Put(
+        Expr
+        & Original = Aerie
+        & Replacement = Measuring(Expr = Aerie & Number = 1 & Title = "Sum")
+      )
+    )
+  )
+
+Aerie & Precept -> IsFooting
+  Claim = Claim(Precept)
+  IsFooting
+    = (Stripe(Notion = Claim) = Invoking
+         & Title(Notion = Claim) = "Ge"
+         & Length(Notions(Notion = Claim)) = 2
+         & Packed(Expr(Notion = Leading(Notions(Notion = Claim)))) = Packed(Expr = Aerie)
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying)
+
+Aerie & Precepts & Task -> Airing
+  Airing = Folded(
+    Taken(Precepts & 1)
+    & Airing = Aerie
+    & (Airing & Precept -> Airing
+        = Put(
+            Expr = Tenor(Equation(Precept))
+            & Original = Aerie
+            & Replacement = Worded(Title(Task))
+          )
+      )
+  )
+
+Aerie & Precepts -> Footings
+  Footings = Filtered(Precepts & Test = (Precept -> Bool = IsFooting(Aerie & Precept) = True))
+
+Aerie & Precepts -> Hardly
+  Hardly = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (IsSaying(Expr = Tenor(Equation(Precept)) & Title(Notion(Expr = Aerie))) = True
+             & Contains(
+                 Contained = Text(Packed(Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept)))))
+                 & Packings(Arguments = Obverse(Precepts))
+               ) = True)
+      )
+  )
+
+Aerie & Precepts -> Toppled
+  Toppled = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (Contains(
+             Contained = Text(Packed(Expr = Contrary(Expr = Tenor(Equation(Precept)))))
+             & Packings(
+                 Arguments = List(
+                   Hardly(Aerie & Precepts)
+                   & (Precept -> Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept))))
+                 )
+               )
+           ) = True)
+      )
+  )
+
+Airing = Expr
+Beyond = Expr
+Contrary = Expr
+Edged = Limits
+
+Expr & Precepts & Vein -> Tinge
+  Tinge = List(Precepts & (Precept -> Clue = Clue(Expr & Precept & Vein)))
+
+Expr -> Contrary
+  Contrary = Expr when Queried(Expr & Title(Notion(Expr))) = Nothing
+  Contrary = Piped(Arguments(Queried) & Expr(Queried) & Title = Inverse(Title(Notion(Expr))))
+    when Queried(Expr & Title(Notion(Expr))) = Queried
+
+Footings = Precepts
+
+Footings -> Abyss
+  Abyss = Folded(
+    Footings
+    & Abyss = 0
+    & (Abyss & Precept -> Abyss
+        = Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
+      )
+  )
+
+Ground = Expr
+Hardly = Precepts
+Inverse = Title
+IsFooting = Bool
+IsLevel = Bool
+IsPropped = Bool
+IsProven = Bool
+IsStanding = Bool
+
+Limits & Number -> IsPropped
+  IsPropped = (Length(
+     Filtered(
+       Limits
+       & Test = (Limit -> Bool = IsHeld(Limit) = True & Sense(Limit) = "Ge" & Stake(Limit) >= Number)
+     )
+   ) != 0)
+
+Lower = Notion
+
+Notion & Rulebook -> IsPropped
+  IsPropped = False when Worthing(Notion = Lower) = Nothing
+  IsPropped = IsPropped(Limits = Restraints(Rulebook & Title(Notion = Upper)) & Number = Worthing)
+    when Worthing(Notion = Lower) = Worthing
+  Lower = Leading(Notions = Skipped(Notions(Notion) & 1)) when Title(Notion) != "Le"
+  Lower = Leading(Notions(Notion)) when Title(Notion) = "Le"
+  Upper = Leading(Notions = Skipped(Notions(Notion) & 1)) when Title(Notion) = "Le"
+  Upper = Leading(Notions(Notion)) when Title(Notion) != "Le"
+
+Notion -> Worthing | Nothing
+  Nothing
+    when Stripe(Notion) != Tallying
+      & (Stripe(Notion) != Invoking | (Title(Notion) != "Product" & Title(Notion) != "Sum"))
+  Worthing = Tally(Notion) when Stripe(Notion) = Tallying
+  Worthing = Worthing(Notion = Leading(Notions(Notion)))
+    * Worthing(Notion = Leading(Notions = Skipped(Notions(Notion) & 1)))
+    when Stripe(Notion) = Invoking & Title(Notion) = "Product"
+  Worthing = Worthing(Notion = Leading(Notions(Notion)))
+    + Worthing(Notion = Leading(Notions = Skipped(Notions(Notion) & 1)))
+    when Stripe(Notion) = Invoking & Title(Notion) = "Sum"
+
+Obverse = Arguments
+Plateau = Extremity
+
+Precepts -> Obverse
+  Obverse = List(Precepts & (Precept -> Expr = Contrary(Expr = Tenor(Equation(Precept)))))
+
+Ranks & Rulebook & Task -> Plateau | Rebuff
+  Aerie = Piped(Arguments = Skipped(Subjects(Task) & 1) & Expr = Tenant(Bay = 1 & Task) & Title(Task))
+  Airing = Airing(Aerie & Precepts = Hardly & Task)
+  Clues
+    = Tinge(Expr = Airing & Precepts = Hardly & Vein = "test")
+        then Tinge(Expr = Airing & Precepts = Toppled & Vein = "greatest")
+        then Tinge(
+               Expr = Counted(Number = 9223372036854775806)
+               & Precepts = Footings
+               & Vein = "high"
+             )
+        then Tinge(Expr = Ground & Precepts = Footings & Vein = "low")
+  Footings = Footings(Aerie & Precepts = Upheld)
+  Ground = Counted(Number = Abyss(Footings))
+  Hardly = Hardly(Aerie & Precepts = Upheld)
+  IsLevel
+    = (IsNumeric(Rulebook & Task) = True
+         & Length(Footings) = 1
+         & Length(Hardly) = 1
+         & Length(Toppled) = 1)
+  IsProven = (IsHalving(Expr = Airing & IsGreatest = True & Nadir = Ground & Rulebook & Title(Task)) = True)
+  IsStanding = (IsPropped(
+     Notion(Expr = Put(Expr = Airing & Original = Worded(Title(Task)) & Replacement = Ground))
+     & Rulebook
+   ) = True)
+  Plateau = Extremity()
+    when IsLevel = True & IsProven = True & IsStanding = True & First(Clues) = Nothing
+  Plateau = Extremity() when IsLevel = False
+  Plateau = Steered(Clue & Clues & Fallback = Ground & Rank(Precept(Clue)) & Rulebook & Task)
+    when IsLevel = True & IsProven = True & IsStanding = True & First(Clues) = Clue
+  Rebuff = "{Label(Task)}: no {Title(Task)} obeys for some of the values it takes, give the domain"
+    when IsLevel = True & IsProven = True & IsStanding = False
+  Rebuff = "{Label(Task)}: several {Title(Task)} may obey these laws, none says which"
+    when IsLevel = True & IsProven = False
+  Toppled = Toppled(Aerie & Precepts = Upheld)
+  Upheld = Filtered(
+    Precepts(Rulebook)
+    & Test = (Precept -> Bool
+        = (Contains(Contained = Rank(Precept) & Ranks) = False
+             & IsUpheld(Notion = Worth(Precept)) = True)
+      )
+  )
+
+Restraints = Limits
+
+Rulebook & Title -> Edged
+  Edged = Limits when Value(Key = Text(Title) & Map = Edges(Rulebook)) = Limits
+  Edged = List() when Value(Key = Text(Title) & Map = Edges(Rulebook)) = Nothing
+
+Rulebook & Title -> Restraints
+  Restraints = Folded(
+    Precepts(Rulebook)
+    & Restraints = Edged(Rulebook & Title)
+    & (Precept & Restraints -> Restraints
+        = Restraints then Limits(Claim(Precept) & Title & Worth(Precept))
+      )
+  )
+
+Tinge = Clues
+
+Title -> Inverse
+  Inverse = "Ge" when Title = "Lt"
+  Inverse = "Gt" when Title = "Le"
+  Inverse = "Le" when Title = "Gt"
+  Inverse = "Lt" when Title = "Ge"
+  Inverse = Title when Title != ("Ge" | "Gt" | "Le" | "Lt")
+
+Toppled = Precepts
+Upheld = Precepts
+Upper = Notion
+Worthing = Int

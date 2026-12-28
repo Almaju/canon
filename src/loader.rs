@@ -785,15 +785,10 @@ fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Res
         span: Span::default(),
         wit: project_wit(ctx.project_root.as_deref())?,
     };
-    // Generic instantiation, then auto-await: insert implicit
-    // `Expr::Await` nodes wherever a `Future<T>` value is used in a
-    // position that expects `T`. Both run before the checker so type
-    // comparisons see the post-rewrite tree.
     unnamed_decl_error(&module, &ctx.unnamed_decls)?;
     let (expand_errors, minted) = crate::monomorph::expand(&mut module);
     entry_items_start += minted;
-    crate::checker::auto_await::transform(&mut module);
-    crate::checker::try_plan::plan(&mut module);
+    crate::checker::settle_fields(&mut module);
     let laws = take_laws(&mut module, &mut entry_items_start);
     Ok((module, entry_items_start, spellings, expand_errors, laws))
 }
@@ -1254,7 +1249,7 @@ fn expr_uses_rendering(expr: &Expr) -> bool {
                     .iter()
                     .any(|arm| arm.body.exprs.iter().any(expr_uses_rendering))
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => expr_uses_rendering(inner),
+        Expr::Try { inner, .. } => expr_uses_rendering(inner),
         Expr::Lambda { body, .. } => body.exprs.iter().any(expr_uses_rendering),
         Expr::ProductValue { fields, .. } => fields.iter().any(expr_uses_rendering),
         Expr::FieldAccess { receiver, .. } => expr_uses_rendering(receiver),
@@ -1301,7 +1296,7 @@ fn expr_uses_int_parse(expr: &Expr) -> bool {
                     .iter()
                     .any(|arm| arm.body.exprs.iter().any(expr_uses_int_parse))
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => expr_uses_int_parse(inner),
+        Expr::Try { inner, .. } => expr_uses_int_parse(inner),
         Expr::Lambda { body, .. } => body.exprs.iter().any(expr_uses_int_parse),
         Expr::ProductValue { fields, .. } => fields.iter().any(expr_uses_int_parse),
         Expr::FieldAccess { receiver, .. } => expr_uses_int_parse(receiver),
@@ -1411,7 +1406,7 @@ fn expr_uses_html_machinery(expr: &Expr) -> bool {
                     .iter()
                     .any(|arm| arm.body.exprs.iter().any(expr_uses_html_machinery))
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => expr_uses_html_machinery(inner),
+        Expr::Try { inner, .. } => expr_uses_html_machinery(inner),
         Expr::Lambda { body, .. } => body.exprs.iter().any(expr_uses_html_machinery),
         Expr::ProductValue { fields, .. } => fields.iter().any(expr_uses_html_machinery),
         Expr::FieldAccess { receiver, .. } => expr_uses_html_machinery(receiver),
@@ -1463,7 +1458,7 @@ fn expr_uses_json_machinery(expr: &Expr) -> bool {
                     .iter()
                     .any(|arm| arm.body.exprs.iter().any(expr_uses_json_machinery))
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => expr_uses_json_machinery(inner),
+        Expr::Try { inner, .. } => expr_uses_json_machinery(inner),
         Expr::Lambda { body, .. } => body.exprs.iter().any(expr_uses_json_machinery),
         Expr::ProductValue { fields, .. } => fields.iter().any(expr_uses_json_machinery),
         Expr::FieldAccess { receiver, .. } => expr_uses_json_machinery(receiver),
@@ -1732,7 +1727,7 @@ fn collect_expr_refs(expr: &Expr, skip: &HashSet<&str>, out: &mut Refs) {
                 }
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => collect_expr_refs(inner, skip, out),
+        Expr::Try { inner, .. } => collect_expr_refs(inner, skip, out),
         Expr::Lambda {
             params,
             return_ty,
@@ -1784,8 +1779,8 @@ impl Found {
 /// Resolve every name `items` references but the module doesn't define.
 /// `dir` is the referencing file's directory — its own folder. A name
 /// resolves through the file's import for it, else its own folder, else
-/// the prelude; one declared anywhere else must be imported, and the
-/// line it needs is recorded for the format phase
+/// the prelude; one declared anywhere else, or by the folder and the
+/// prelude both, must be imported, and the line it needs is recorded for the format phase
 /// (`LoadedSource::imports`). Loading a discovered file recursively
 /// discovers *its* references, so a single type reference pulls in the
 /// whole closure.
@@ -1813,6 +1808,7 @@ fn discover_references(
             let targets = resolve_import(import, home, file, ctx)?;
             let implicit = implicit_candidates(&name, dir);
             if !same_files(&targets, &implicit)
+                || takes_from_prelude(&name, &implicit)
                 || !dep_rivals(&name, home, &implicit, ctx)?.is_empty()
             {
                 ctx.require(file, &name, &import.path);
@@ -1896,6 +1892,14 @@ fn dep_rivals(name: &str, home: &Home, found: &[Found], ctx: &mut LoadCtx) -> Re
         .filter(|f| matches!(ctx.home_of(f).origin, Origin::Dep(_)))
         .filter(|f| profile_of(f, name).is_some_and(|p| !p.type_bodies.is_empty()))
         .collect())
+}
+
+/// Whether the file's own folder (`found`, the implicit candidates) takes
+/// `name` from the prelude: its import says so.
+fn takes_from_prelude(name: &str, found: &[Found]) -> bool {
+    !found.is_empty()
+        && found.iter().all(|f| matches!(f, Found::Local(_)))
+        && !bundled_decl_matches(name, false).is_empty()
 }
 
 /// Whether two candidate sets are the same files.
@@ -2071,6 +2075,10 @@ fn resolve_reference(
         && ctx.shadows_prelude(name);
     if found.is_empty() || own_package_first {
         return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
+    }
+    if takes_from_prelude(name, &found) {
+        let path = ctx.import_path(home, home);
+        ctx.require(file, name, &path);
     }
     // A dependency declaring a prelude type's name contests it: the
     // prelude stays bare only where nothing else could be meant.

@@ -39,12 +39,11 @@ fn check(root: &PathBuf, extra: &[&str]) -> (Option<i32>, String) {
     )
 }
 
-/// What the package at `root` prints, compiled by `canonc` alone.
+/// What the package at `root` prints.
 fn printed(root: &PathBuf) -> String {
     let out = Command::new(canon_bin())
         .arg("run")
         .arg(root)
-        .env("CANON_REFERENCE", "0")
         .output()
         .expect("canon run spawns");
     let stderr = String::from_utf8_lossy(&out.stderr);
@@ -155,6 +154,26 @@ fn the_own_package_comes_before_the_prelude() {
         fixed.starts_with("Digits & Number from lex\nPrefixed from rules\n\n"),
         "{fixed}"
     );
+}
+
+#[test]
+fn a_name_the_folder_takes_from_the_prelude_is_imported() {
+    let main = r#"Run -> 0 ! Output
+  ! new Output = old Output then Sorted(1)
+"#;
+    let sorted = "Int -> Sorted\n  Sorted = Int + 1\n\nSorted = Int\n";
+    let root = package("taken_name", &[("main.can", main), ("sorted.can", sorted)]);
+    let name = root.file_name().unwrap().to_string_lossy();
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains(&format!("imports: add `Sorted from {name}`")),
+        "stderr:\n{stderr}"
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let fixed = std::fs::read_to_string(root.join("src/main.can")).unwrap();
+    assert_eq!(fixed, format!("Sorted from {name}\n\n{main}"));
 }
 
 #[test]
@@ -280,16 +299,13 @@ fn a_part_named_as_a_type_of_the_prelude_is_the_part() {
     );
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
-    for reference in ["0", "1"] {
-        let out = Command::new(canon_bin())
-            .arg("run")
-            .arg(&root)
-            .env("CANON_REFERENCE", reference)
-            .output()
-            .expect("canon run spawns");
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(out.stdout, b"2\n", "stderr:\n{stderr}");
-    }
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"2\n", "stderr:\n{stderr}");
 }
 
 /// What a part is, where two folders name one so: what it is in the folder
@@ -509,6 +525,7 @@ fn a_part_is_the_one_its_type_holds() {
     // The prelude has an `Item` too, that of a `Set`. The bodies found for
     // the laws of a file say the same one.
     let count = r"Arrow & Word from tree
+Header from header
 
 Count = Int
 
@@ -517,6 +534,7 @@ Header -> Count
   Count = Length(Word) when Item(Header) = Word
 ";
     let sizes = r"Arrow & Word from tree
+Header from header
 
 Header -> Sizes
   Sizes = List() when Item(Header) = Arrow

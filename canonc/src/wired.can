@@ -5,19 +5,10 @@ Arguments & Named -> Piped
   Piped = Step(Call(Arguments & Type = Plain(Named)))
 
 Arrow -> Fragment
-  Fragment = ""
-    when Length(Body(Arrow)) = 1
-      & First(Body(Arrow)) = Expr
-      & Length(Steps(Expr)) = 0
-      & Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Template | Word)
-  Fragment = "" when Length(Body(Arrow)) != 1
-  Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
-  Fragment = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
-  Fragment = Quoted
-    when Length(Body(Arrow)) = 1
-      & First(Body(Arrow)) = Expr
-      & Length(Steps(Expr)) = 0
-      & Operand(Expr) = Quoted
+  Fragment = Fragment(Urn(Arrow))
+
+Arrow -> IsForeign
+  IsForeign = Contains(Urn(Arrow) & "#")
 
 Arrow -> Native | Nothing
   Native = Native(
@@ -103,7 +94,7 @@ Arrow -> Native | Nothing
               & Steps = List()
             ))
     & Expr = Said("Host")
-    & Inputs = (Plain("Host") then Plain("Port"))
+    & Inputs = (Plain("Host") then Plain("IpNameLookup") then Plain("Port"))
     & Named = "[method]tcp-socket.connect"
   )
     when Fragment(Arrow) = "[method]tcp-socket.connect"
@@ -138,17 +129,10 @@ Arrow -> Native | Nothing
   Native = Native(
     Arguments = List()
     & Expr = Said("String")
-    & Inputs = List(Plain("String"))
+    & Inputs = (Plain("Preopens") then Plain("String"))
     & Named = "[method]descriptor.read-directory"
   )
     when Fragment(Arrow) = "[method]descriptor.read-directory"
-  Native = Native(
-    Arguments = List()
-    & Expr = Said("String")
-    & Inputs = List(Plain("String"))
-    & Named = "[method]descriptor.read-via-stream"
-  )
-    when Fragment(Arrow) = "[method]descriptor.read-via-stream"
   Native = Native(
     Arguments = List()
     & Expr = Said("SystemClock")
@@ -194,7 +178,7 @@ Arrow -> Native | Nothing
   Native = Native(
     Arguments = List(Said("Path"))
     & Expr = Said("Contents")
-    & Inputs = (Plain("Contents") then Plain("Path"))
+    & Inputs = (Plain("Contents") then Plain("Preopens") then Plain("Path"))
     & Named = "[method]descriptor.write-via-stream"
   )
     when Fragment(Arrow) = "[method]descriptor.write-via-stream"
@@ -205,17 +189,6 @@ Arrow -> Native | Nothing
     & Named = "[method]tcp-socket.receive"
   )
     when Fragment(Arrow) = "[method]tcp-socket.receive"
-  Native = Native(
-    Body = (Expr(
-         Operand(Word = "Stream")
-         & Steps = (Piped(Arguments = List() & Named = "String")
-              then Piped(Arguments = List() & Named = "write-via-stream"))
-       )
-       then Expr(Operand = Call(Arguments = List() & Type = Plain("Ok")) & Steps = List()))
-    & Inputs = (Plain("Stdout")
-         then Type(Exponent = 1 & Named = "Stream<String>" & Types = List(Plain("String"))))
-  )
-    when Fragment(Arrow) = "write-via-stream"
   Nothing
     when Fragment(Arrow)
       != ("[method]descriptor.create-directory-at"
@@ -224,7 +197,6 @@ Arrow -> Native | Nothing
             | "[method]descriptor.unlink-file-at"
             | "get-directories"
             | "[method]descriptor.read-directory"
-            | "[method]descriptor.read-via-stream"
             | "[method]descriptor.write-via-stream"
             | "[method]tcp-socket.connect"
             | "[method]tcp-socket.receive"
@@ -236,8 +208,7 @@ Arrow -> Native | Nothing
             | "get-random-u64"
             | "now"
             | "send"
-            | "wait-for"
-            | "write-via-stream")
+            | "wait-for")
 
 Arrow -> Unfutured
   Unfutured = Type(Arrow)
@@ -246,7 +217,23 @@ Arrow -> Unfutured
   Unfutured = Type(Exponent = 1 & Named & Types(Type(Arrow)))
     when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Named
 
+Arrow -> Urn
+  Urn = ""
+    when Length(Body(Arrow)) = 1
+      & First(Body(Arrow)) = Expr
+      & Length(Steps(Expr)) = 0
+      & Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Template | Word)
+  Urn = "" when Length(Body(Arrow)) != 1
+  Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
+  Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
+  Urn = Quoted
+    when Length(Body(Arrow)) = 1
+      & First(Body(Arrow)) = Expr
+      & Length(Steps(Expr)) = 0
+      & Operand(Expr) = Quoted
+
 Fragment = Text
+IsForeign = Bool
 
 Items -> Wired
   Wired = List(
@@ -293,4 +280,10 @@ Text -> Said
   Said = Expr(Operand(Word = Text) & Steps = List())
 
 Unfutured = Type
+Urn = Text
+
+Urn -> Fragment
+  Fragment = "" when Contains(Urn & "#") = True
+  Fragment = Urn when Contains(Urn & "#") = False
+
 Wired = Items

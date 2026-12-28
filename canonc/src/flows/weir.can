@@ -1,0 +1,178 @@
+Actuals & Arguments & Arm & Arrow & Body & Capital & Captures & Carrier & Expr & Factors & Field & Inputs & Item & Items & Lofted & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Shape & Signature & Site & Stem & Step & Steps & Succeeded & Type & Typedef & Variant & Variants & Word from canonc
+Cast & Spoken from bound
+
+Arrow -> Intake
+  Intake = Folded(Taken(Inputs(Arrow) & 1) & Intake = "" & (Intake & Type -> Intake = Named(Type)))
+
+Basin = Text
+
+Basin & Carrier & Expr -> Refilled
+  Refilled = Implored(Arguments = (Drawn(Named = Carrier & Word = Basin) then Expr) & Named = Basin)
+
+Basin & Expr & Named & Upstream -> Tapped
+  Tapped = Item(
+    Arrow(
+      Body = List(
+        Expr(
+          Operand(Expr)
+          & Steps = (Steps(Expr)
+               then Step(
+                      Match = (Arm(
+                           Body = List(Implored(Arguments = List(Expr)() & Named = "None"))
+                           & Patterns = List(Pattern(Variant = Plain("None")))
+                           & Returned = Encased(Named = "Flow@Step" & Word = "Option")
+                         )
+                         then Arm(
+                                Body = List(Printing(Expr = Upstream & Named = "Some"))
+                                & Patterns = List(Pattern(Variant = Encased(Named & Word = "Some")))
+                                & Returned = Encased(Named = "Flow@Step" & Word = "Option")
+                              ))
+                    ))
+        )
+      )
+      & Inputs = List(Plain(Text = Basin))
+      & Parameters = List(Parameter)()
+      & Type = Encased(Named = "Flow@Step" & Word = "Option")
+    )
+  )
+
+Basin & Inputs -> Poured
+  Poured
+    = Item(
+          Typedef(
+            Shape = Factors(List(Encased(Named = "String" & Word = "Stream")))
+            & Type = Plain(Text = "{Basin}flow")
+          )
+        )
+        then Item(
+               Arrow(
+                 Body = List(
+                   Printing(
+                     Expr = Implored(
+                       Arguments = List(Inputs & (Type -> Expr = Spoken(Named(Type))))
+                       & Named = Basin
+                     )
+                     & Named = "Stream<String>"
+                   )
+                 )
+                 & Inputs
+                 & Parameters = List(Parameter)()
+                 & Type = Plain(Text = "{Basin}flow")
+               )
+             )
+
+Carrier & Items & Site -> Weir
+  Basin = "{Carrier}Over"
+  Inlet = "Stream<String>" when IsMapped(Named(Site)) = True
+  Inlet = Intake(Arrow(Site)) when IsMapped(Named(Site)) = False
+  Inputs = Plain(Text = Carrier) then Encased(Named = "String" & Word = "Stream")
+    when IsMapped(Named(Site)) = True
+  Inputs = Plain(Text = Carrier) then Taken(Inputs(Arrow(Site)) & 1)
+    when IsMapped(Named(Site)) = False
+  Outlet = Succeeded(Actuals(Named(Type(Arrow(Site)))))
+  Weir
+    = Lofted(Captures(Arrow(Site)) & Carrier & Site)
+        then Item(Typedef(Shape = Factors(Inputs) & Type = Plain(Text = Basin)))
+        then Poured(Basin & Inputs)
+        then Tapped(
+               Basin
+               & Expr = Implored(
+                   Arguments = (Drawn(Named = Carrier & Word = Basin) then Drawn(Named = Inlet & Word = Basin))
+                   & Named(Type(Arrow(Site)))
+                 )
+               & Named = Outlet
+               & Upstream = Implored(
+                   Arguments = (Printing(
+                        Expr = Refilled(
+                          Basin
+                          & Carrier
+                          & Expr = Drawn(Named = Inlet & Word = Stem(Named = Outlet))
+                        )
+                        & Named = "Stream<String>"
+                      )
+                      then Cast(
+                             Expr = Drawn(
+                               Named = Spray(Inlet & Items & Named = Outlet)
+                               & Word = Stem(Named = Outlet)
+                             )
+                             & Named = "String"
+                           ))
+                   & Named = "Flow@Step"
+                 )
+             )
+    when IsMapped(Named(Site)) = False
+  Weir
+    = Lofted(Captures(Arrow(Site)) & Carrier & Site)
+        then Item(Typedef(Shape = Factors(Inputs) & Type = Plain(Text = Basin)))
+        then Poured(Basin & Inputs)
+        then Tapped(
+               Basin
+               & Expr = Printing(
+                   Expr = Drawn(Named = "Stream<String>" & Word = Basin)
+                   & Named = "Flow@Step"
+                 )
+               & Named = "Flow@Step"
+               & Upstream = Implored(
+                   Arguments = (Printing(
+                        Expr = Refilled(
+                          Basin
+                          & Carrier
+                          & Expr = Drawn(Named = "Stream<String>" & Word = "Flow@Step")
+                        )
+                        & Named = "Stream<String>"
+                      )
+                      then Cast(
+                             Expr = Implored(
+                               Arguments = (Drawn(Named = Carrier & Word = Basin)
+                                  then Cast(
+                                         Expr = Drawn(Named = "String" & Word = "Flow@Step")
+                                         & Named = Intake(Arrow(Site))
+                                       ))
+                               & Named(Type(Arrow(Site)))
+                             )
+                             & Named = "String"
+                           ))
+                   & Named = "Flow@Step"
+                 )
+             )
+    when IsMapped(Named(Site)) = True
+
+Drawn = Expr
+Inlet = Text
+
+Inlet & Items & Named -> Spray
+  Spray = Folded(
+    Items
+    & Spray = ""
+    & (Item & Spray -> Spray
+        Spray = Folded(
+          Factors
+          & Spray
+          & (Spray & Type -> Spray
+              Spray = Named(Type) when Named(Type) != Inlet
+              Spray = Spray when Named(Type) = Inlet
+            )
+        )
+          when Item = Typedef & Named(Type(Typedef)) = Named & Shape(Typedef) = Factors
+        Spray = Spray
+          when Item = Typedef & (Named(Type(Typedef)) != Named | Shape(Typedef) = Variants)
+        Spray = Spray when Item = (Arrow | Signature)
+      )
+  )
+
+Intake = Text
+IsMapped = Bool
+
+Named & Word -> Drawn
+  Drawn = Expr(Operand(Word) & Steps = List(Step(Field = Stem(Named))))
+
+Named -> IsMapped
+  IsMapped = (Capital(Named) = "Mapped")
+
+Outlet = Text
+Poured = Items
+Refilled = Expr
+Spray = Text
+Tapped = Item
+Upstream = Expr
+Weir = Items

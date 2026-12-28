@@ -96,11 +96,11 @@ impl Drop for Editor {
     }
 }
 
-const ORDER: &str = "Order = Name & Weight
+const PARCEL: &str = "Parcel = Name & Weight
 
-Order -> Fee
-  Fee = 5 when Weight(Order) <= 30
-  Fee = 9 when Weight(Order) > 30
+Parcel -> Fee
+  Fee = 5 when Weight(Parcel) <= 30
+  Fee = 9 when Weight(Parcel) > 30
 
 Size = Large | Small
 Weight = Int
@@ -116,7 +116,7 @@ const MAIN: &str = r#"Label from tag
 Name = Text
 
 Run -> 0 | 1 ! Output
-  ! new Output = old Output then "{Label("\"a\"\n")} {Fee(Order(Name = "b" & Weight = 3))}"
+  ! new Output = old Output then "{Label("\"a\"\n")} {Fee(Parcel(Name = "b" & Weight = 3))}"
 "#;
 
 const TAG: &str = "Label = Text\n";
@@ -125,7 +125,7 @@ fn shop(name: &str) -> Editor {
     Editor::on(
         name,
         &[
-            ("order.can", ORDER),
+            ("parcel.can", PARCEL),
             ("fee.can", "Fee = Int\n"),
             ("main.can", MAIN),
             ("tag/label.can", TAG),
@@ -165,11 +165,11 @@ fn an_open_file_shows_what_canon_check_says() {
 #[test]
 fn a_part_of_a_program_is_checked_as_one() {
     let mut editor = shop("part");
-    for (file, text) in [("order.can", ORDER), ("tag/label.can", TAG)] {
+    for (file, text) in [("parcel.can", PARCEL), ("tag/label.can", TAG)] {
         let said = editor.open(file, text);
         assert!(said.contains(NONE), "{file}: {said}");
     }
-    let wrong = editor.open("order.can", &ORDER.replace("Name &", "Nome &"));
+    let wrong = editor.open("parcel.can", &PARCEL.replace("Name &", "Nome &"));
     assert!(wrong.contains("`Nome`"), "{wrong}");
 }
 
@@ -188,27 +188,32 @@ fn the_files_of_the_prelude_and_of_a_dependency_are_left_alone() {
 fn hover_shows_a_name_with_what_gives_it() {
     let mut editor = shop("hover");
     editor.open("main.can", MAIN);
-    editor.open("order.can", ORDER);
+    editor.open("parcel.can", PARCEL);
     let shown = [
-        ("main.can", MAIN, "{Fee", r"Fee = Int\nOrder -> Fee\n```"),
+        ("main.can", MAIN, "{Fee", r"Fee = Int\nParcel -> Fee\n```"),
         ("main.can", MAIN, "{Label", r"Label = Text\n"),
         ("main.can", MAIN, "! Output", r"Output"),
-        ("order.can", ORDER, "Order = Name", r"Name = Text\n"),
+        ("parcel.can", PARCEL, "Parcel = Name", r"Name = Text\n"),
         (
-            "order.can",
-            ORDER,
+            "parcel.can",
+            PARCEL,
             "Size | TooHeavy",
             r"Weight -> Size | TooHeavy\n",
         ),
-        ("order.can", ORDER, "= Large", r"Size = Large | Small\n"),
-        ("order.can", ORDER, "Weight = Int", "`Int`: a whole number"),
+        ("parcel.can", PARCEL, "= Large", r"Size = Large | Small\n"),
+        (
+            "parcel.can",
+            PARCEL,
+            "Weight = Int",
+            "`Int`: a whole number",
+        ),
     ];
     for (file, text, at, expected) in shown {
         let said = editor.ask("hover", file, text, at);
         assert!(said.contains(expected), "{at}: {said}");
         assert!(!said.contains("=>"), "{at}: {said}");
     }
-    let said = editor.ask("hover", "main.can", MAIN, "{Fee(Order(Name =");
+    let said = editor.ask("hover", "main.can", MAIN, "{Fee(Parcel(Name =");
     assert!(said.contains(r#""result":null"#), "{said}");
 }
 
@@ -216,17 +221,17 @@ fn hover_shows_a_name_with_what_gives_it() {
 fn a_definition_is_found_wherever_it_is() {
     let mut editor = shop("definition");
     editor.open("main.can", MAIN);
-    editor.open("order.can", ORDER);
+    editor.open("parcel.can", PARCEL);
     let found = [
-        ("main.can", MAIN, "{Fee(Order", "/src/order.can", 0, 0),
+        ("main.can", MAIN, "{Fee(Parcel", "/src/parcel.can", 0, 0),
         ("main.can", MAIN, "{Label", "/src/tag/label.can", 0, 0),
-        ("order.can", ORDER, "Order = Name", "/src/main.can", 2, 0),
-        ("order.can", ORDER, "  TooHeavy", "/src/order.can", 9, 17),
+        ("parcel.can", PARCEL, "Parcel = Name", "/src/main.can", 2, 0),
+        ("parcel.can", PARCEL, "  TooHeavy", "/src/parcel.can", 9, 17),
         (
-            "order.can",
-            ORDER,
+            "parcel.can",
+            PARCEL,
             "= Large | Small",
-            "/src/order.can",
+            "/src/parcel.can",
             6,
             15,
         ),
@@ -243,9 +248,9 @@ fn a_definition_is_found_wherever_it_is() {
 fn completion_offers_first_what_a_name_is_taken_from() {
     let mut editor = shop("completion");
     // The declaration under the cursor does not read yet.
-    let text = ORDER.replace("Fee = 5 when Weight(Order) <= 30", "Fee = Weight(");
-    let names = editor.offered("order.can", &text, "Fee = Weight(");
-    assert_eq!(names[..2], ["Int", "Order"], "{names:?}");
+    let text = PARCEL.replace("Fee = 5 when Weight(Parcel) <= 30", "Fee = Weight(");
+    let names = editor.offered("parcel.can", &text, "Fee = Weight(");
+    assert_eq!(names[..2], ["Int", "Parcel"], "{names:?}");
     // Every other name follows: the package's, its cases, the prelude's, the world's.
     for name in ["Name", "Output", "Small", "Sorted", "Text"] {
         assert!(names.iter().any(|n| n == name), "{name}: {names:?}");
@@ -253,8 +258,8 @@ fn completion_offers_first_what_a_name_is_taken_from() {
     assert!(!names.iter().any(|n| n == "String"), "{names:?}");
 
     let names = editor.offered("main.can", MAIN, "{Fee(");
-    assert_eq!(names[..2], ["Int", "Order"], "{names:?}");
-    let names = editor.offered("main.can", MAIN, "{Fee(Order(");
+    assert_eq!(names[..2], ["Int", "Parcel"], "{names:?}");
+    let names = editor.offered("main.can", MAIN, "{Fee(Parcel(");
     assert_eq!(names[..2], ["Name", "Weight"], "{names:?}");
     // Nothing goes in a text.
     let names = editor.offered("main.can", MAIN, "old Output then \"");

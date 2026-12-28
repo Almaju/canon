@@ -277,8 +277,7 @@ Nothing -> Init
 }
 
 /// An app whose update takes a typed message is read its JSON through
-/// `Model * Json => Model`; a list still writes itself with `Json`, under
-/// the reference generator as under `canonc`.
+/// `Model * Json => Model`; a list still writes itself with `Json`.
 #[test]
 fn web_typed_message_app_writes_a_list_as_json() {
     let dir = std::env::temp_dir().join(format!("canon_web_list_json_{}", std::process::id()));
@@ -303,24 +302,19 @@ Nothing -> Init
 "#,
     )
     .unwrap();
-    for reference in [false, true] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
-        command.arg("build").arg(&dir);
-        if reference {
-            command.env("CANON_REFERENCE", "1");
-        }
-        let out = command.output().expect("canon build must spawn");
-        assert!(
-            out.status.success(),
-            "canon build failed:\n{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let stem = dir.file_name().unwrap().to_str().unwrap();
-        let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
-        let mut app = WebApp::load(&wasm);
-        let model = app.init();
-        assert_eq!(app.render(model), "<p>24</p>");
-    }
+    let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+    command.arg("build").arg(&dir);
+    let out = command.output().expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stem = dir.file_name().unwrap().to_str().unwrap();
+    let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+    let mut app = WebApp::load(&wasm);
+    let model = app.init();
+    assert_eq!(app.render(model), "<p>24</p>");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -351,26 +345,21 @@ Said = Text
 "#,
     )
     .unwrap();
-    for reference in [false, true] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
-        command.arg("build").arg(&dir);
-        if reference {
-            command.env("CANON_REFERENCE", "1");
-        }
-        let out = command.output().expect("canon build must spawn");
-        assert!(
-            out.status.success(),
-            "canon build failed:\n{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        let stem = dir.file_name().unwrap().to_str().unwrap();
-        let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
-        let mut app = WebApp::load(&wasm);
-        let model = app.init();
-        let text = "a".repeat(20_000);
-        let model = app.send(model, &format!(r#"{{"go":{{"count":1,"said":"{text}"}}}}"#));
-        assert_eq!(app.render(model), "<p>20001</p>");
-    }
+    let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+    command.arg("build").arg(&dir);
+    let out = command.output().expect("canon build must spawn");
+    assert!(
+        out.status.success(),
+        "canon build failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stem = dir.file_name().unwrap().to_str().unwrap();
+    let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
+    let mut app = WebApp::load(&wasm);
+    let model = app.init();
+    let text = "a".repeat(20_000);
+    let model = app.send(model, &format!(r#"{{"go":{{"count":1,"said":"{text}"}}}}"#));
+    assert_eq!(app.render(model), "<p>20001</p>");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

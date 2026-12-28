@@ -1,0 +1,200 @@
+Barren & Cleft & Duties & Duty & Expanse & IsListed & IsNegative & Known & Longing & Measure & Most & Narrowings & Nethermost & Quest & Radix & Slot & Slots & Span & Statute & Titled from solved.numeral
+Expr from canonc
+Packed & Worded from core
+Title from kinds
+
+Acreage = Span
+Augury = Span
+
+Augury & Title -> IsMet
+  IsMet = (Most(Augury) < 0) when Title = "Lt"
+  IsMet = (Most(Augury) <= 0) when Title = "Le"
+  IsMet = (Most(Augury) = 0 & Nethermost(Augury) = 0) when Title = "Eq"
+  IsMet = (Nethermost(Augury) > 0) when Title = "Gt"
+  IsMet = (Nethermost(Augury) >= 0) when Title = "Ge"
+  IsMet = False when Title != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+
+Averment = Notion
+Balance = Totality
+
+Balance & Givens & Twig -> Augury
+  Augury = Expanse(
+    Known(Barren = List() & Cleft = List() & Narrowings = List())
+    & Polynomial(Totality = Balance)
+    & Quest(
+        Duties = List()
+        & Longing = Duty(
+            IsNegative = False
+            & Slots = List(
+                Givens
+                & (Notion -> Slot
+                    = Slot(
+                        IsListed = False
+                        & Span = Meeting(Domains(Twig) & Title(Notion))
+                        & Titled = ""
+                      )
+                  )
+              )
+            & Statute = List()
+            & Titled = ""
+          )
+        & Measure = 0
+        & Radix = 0
+      )
+  )
+
+Bay & Domains & Notion -> Offshoot
+  Offshoot = Twigs(
+    Domains = (Domains
+       then Domain(
+              Span = Hemmed(Notion = Leading(Notions(Notion)) & Title = Ensign(Bay & Notion))
+              & Title = Title(Notion = Leading(Notions(Notion = Leading(Notions(Notion)))))
+            ))
+    & Notion = Leading(Notions = Skipped(Notions(Notion) & Bay))
+  )
+
+Bay & Notion -> Ensign
+  Ensign = "" when At(Titles(Notion) & Bay) = Nothing
+  Ensign = Title when At(Titles(Notion) & Bay) = Title
+
+Domains & Notion -> Twigs
+  Twigs = Folded(
+    Bays(Bay = Length(Titles(Notion)))
+    & Twigs = List(Twig)()
+    & (Bay & Twigs -> Twigs = Twigs then Offshoot(Bay & Domains & Notion))
+  )
+    when Stripe(Notion) = Forking
+  Twigs = List(Twig(Domains & Notion)) when Stripe(Notion) != Forking
+
+Domains & Title -> Meeting
+  Meeting = Folded(
+    Domains
+    & Meeting = Unlimited()
+    & (Domain & Meeting -> Meeting
+        Meeting = Meeting when Text(Title(Domain)) != Text(Title)
+        Meeting = Span(
+          Nethermost = Maximum(Nethermost(Meeting) & Nethermost(Span(Domain)))
+          & Most = Minimum(Most(Meeting) & Most(Span(Domain)))
+        )
+          when Text(Title(Domain)) = Text(Title)
+      )
+  )
+
+Ensign = Title
+Essence = Notion
+Fact = Precept
+
+Fact & Rulebook & Task & Twig -> IsBorne
+  Averment = Notion(
+    Expr = Put(
+      Expr = Put(
+        Expr(Notion = Claim(Precept = Fact))
+        & Original = Ore(Task)
+        & Replacement = Worded(Title(Task))
+      )
+      & Original = Worded(Title(Task))
+      & Replacement = Expr(Notion = Essence(Notion(Twig) & Task))
+    )
+  )
+  Balance = Coupled(
+    Augend = Totality(
+      Givens
+      & Notion = Leading(Notions(Notion = Averment))
+      & Rulebook
+      & Yardstick = Title(Task)
+    )
+    & Title = "Difference"
+    & Totality = Totality(
+        Givens
+        & Notion = Leading(Notions = Skipped(Notions(Notion = Averment) & 1))
+        & Rulebook
+        & Yardstick = Title(Task)
+      )
+  )
+  Givens = List(Subjects(Task) & (Expr -> Notion = Notion(Expr)))
+  IsBorne
+    = (Stripe(Notion = Averment) = Invoking
+         & Length(Notions(Notion = Averment)) = 2
+         & Title(Notion = Worth(Precept = Fact)) = "True"
+         & IsSummable(Totality = Balance) = True
+         & IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment)) = True)
+
+Fact & Rulebook & Task -> IsWitnessed
+  Defining = Filtered(
+    Precepts(Rulebook)
+    & Test = (Precept -> Bool = Packed(Expr(Notion = Claim(Precept))) = Packed(Expr = Ore(Task)))
+  )
+  IsWitnessed = (Length(
+     Filtered(
+       Twigs(
+         Domains = Folded(
+           Subjects(Task)
+           & Domains = List(Domain)()
+           & (Domains & Expr -> Domains = Domains then Foretold(Rulebook & Title(Notion(Expr))))
+         )
+         & Notion = Worth(Precept)
+       )
+       & Test = (Twig -> Bool = IsBorne(Fact & Rulebook & Task & Twig) = False)
+     )
+   ) = 0)
+    when First(Defining) = Precept
+  IsWitnessed = False when First(Defining) = Nothing
+
+Foretold = Domains
+Hemmed = Span
+IsBorne = Bool
+IsMet = Bool
+IsWitnessed = Bool
+Meeting = Span
+
+Notion & Task -> Essence
+  Essence = Essence(Notion = Leading(Notions(Notion)) & Task)
+    when (Stripe(Notion) = Invoking
+         & Length(Notions(Notion)) = 1
+         & Text(Title(Notion)) = Text(Title(Task)))
+      | (Stripe(Notion) = Parting & Title(Notion) = "Int")
+  Essence = Notion
+    when (Stripe(Notion) != Invoking
+         | Length(Notions(Notion)) != 1
+         | Text(Title(Notion)) != Text(Title(Task)))
+      & (Stripe(Notion) != Parting | Title(Notion) != "Int")
+
+Notion & Title -> Hemmed
+  Hemmed = Acreage(Sense = Inverse(Title(Notion)) & Stake)
+    when Title = "False" & Stake(Notion) = Stake & Title(Notion) != "Eq"
+  Hemmed = Acreage(Sense = Title(Notion) & Stake) when Title = "True" & Stake(Notion) = Stake
+  Hemmed = Unlimited()
+    when Stake(Notion) = Nothing
+      | (Title != "False" & Title != "True")
+      | (Title = "False" & Title(Notion) = "Eq")
+
+Notion -> Stake | Nothing
+  Nothing
+    when Stripe(Notion) != Invoking
+      | Length(Notions(Notion)) != 2
+      | Stripe(Notion = Leading(Notions(Notion))) != Naming
+      | Stripe(Notion = Leading(Notions = Skipped(Notions(Notion) & 1))) != Tallying
+  Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion) & 1)))
+    when Stripe(Notion) = Invoking
+      & Length(Notions(Notion)) = 2
+      & Stripe(Notion = Leading(Notions(Notion))) = Naming
+      & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion) & 1))) = Tallying
+
+Offshoot = Twigs
+
+Rulebook & Title -> Foretold
+  Foretold = List(
+    Filtered(Restraints(Rulebook & Title) & Test = (Limit -> Bool = IsHeld(Limit) = True))
+    & (Limit -> Domain = Domain(Span = Acreage(Sense(Limit) & Stake(Limit)) & Title))
+  )
+
+Sense & Stake -> Acreage
+  Acreage = Span(Nethermost = Nethermost(Span = Unlimited()) & Most = Stake - 1) when Sense = "Lt"
+  Acreage = Span(Nethermost = Nethermost(Span = Unlimited()) & Most = Stake) when Sense = "Le"
+  Acreage = Span(Nethermost = Stake & Most = Most(Span = Unlimited())) when Sense = "Ge"
+  Acreage = Span(Nethermost = Stake & Most = Stake) when Sense = "Eq"
+  Acreage = Span(Nethermost = Stake + 1 & Most = Most(Span = Unlimited())) when Sense = "Gt"
+  Acreage = Unlimited() when Sense != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+
+Twig = Domains & Notion
+Twigs = List(Twig)

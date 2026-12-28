@@ -35,7 +35,7 @@ Enquiry -> Briefing
   )
 
 Enquiry -> Levy
-  Levy = Outer(Enquiry) when Length(Changed(Enquiry)) = 0
+  Levy = Tariffs(Enquiry) when Length(Changed(Enquiry)) = 0
   Levy = Taxed(Enquiry) when Length(Changed(Enquiry)) != 0
 
 Entrance & Glossary & Tour -> Visited | Fault

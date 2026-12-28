@@ -92,7 +92,6 @@ Url -> Shown ! Client
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    common::assert_canonc_compiles(&main);
     let out = canon()
         .args(["run", main.to_str().expect("utf-8 path")])
         .output()
@@ -149,7 +148,6 @@ Request -> Response ! Client
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    common::assert_canonc_compiles(&main);
     let source = std::fs::read_to_string(&main).expect("read relay");
     let (mut relay, relayed) = serve(&main, &source);
     let answer = (|| -> std::io::Result<String> {
@@ -173,8 +171,8 @@ Request -> Response ! Client
 }
 
 /// The client closes a request's trailers and a response body's `res`
-/// future by writing `ok(…)` from a buffer of `HTTP_FUTURE_RESULT_SIZE`
-/// bytes (`src/codegen/wasm/mod.rs`): the host bounds-checks the whole
+/// future by writing `ok(…)` from a buffer of 40 bytes
+/// (`canonc/src/flows/springs.can`): the host bounds-checks the whole
 /// value, so a shorter buffer at the end of memory traps. Pins that size
 /// to the vendored WIT.
 #[test]

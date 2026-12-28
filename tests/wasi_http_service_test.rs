@@ -383,23 +383,18 @@ fn wasi_http_service_imports() {
     )
     .unwrap();
 
-    for reference in [false, true] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
-        if reference {
-            command.env("CANON_REFERENCE", "1");
-        }
-        let (mut child, addr) = serve_with(command, &src_path);
-        let response = send_request(&addr).unwrap_or_else(|e| {
-            let _ = child.kill();
-            panic!("request failed: {e}");
-        });
+    let command = Command::new(env!("CARGO_BIN_EXE_canon"));
+    let (mut child, addr) = serve_with(command, &src_path);
+    let response = send_request(&addr).unwrap_or_else(|e| {
         let _ = child.kill();
-        let _ = child.wait();
-        assert!(
-            response.starts_with("HTTP/1.1 200") && response.contains("\r\n\r\n/ at 2"),
-            "expected the path and the clock's RFC 3339 time in the body (reference: {reference}), got:\n{response}"
-        );
-    }
+        panic!("request failed: {e}");
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    assert!(
+        response.starts_with("HTTP/1.1 200") && response.contains("\r\n\r\n/ at 2"),
+        "expected the path and the clock's RFC 3339 time in the body, got:\n{response}"
+    );
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
@@ -427,16 +422,16 @@ fn a_handler_reaches_files_and_sockets() {
         format!(
             r#"Answered = Text
 
-Nothing -> Answered | Text ! Output
+Nothing -> Answered | Text ! Disk & Network & Output
   ! Printed("asking" then "\n")
-  Answered = Received(
+  ! Answered = Received(
     Socket(
       Bytes = Text(Read(File = Written(Contents = "note" & Path = "{note}")))
       & Socket(Host = "127.0.0.1" & Port = {port})
     )
   )
 
-Request -> Response ! Output
+Request -> Response ! Disk & Network & Output
   ! Response = Response(Body = Answered & Headers() & Status = 200) when Answered() = Answered
   ! Response = Response(Body = Text & Headers() & Status = 500) when Answered() = Text
 "#
@@ -448,47 +443,38 @@ Request -> Response ! Output
         .arg(&src_path)
         .status();
     assert!(fix.expect("run canon").success());
-    common::assert_canonc_compiles(&src_path);
 
-    let mut reference = Command::new(env!("CARGO_BIN_EXE_canon"));
-    reference.env("CANON_REFERENCE", "1");
-    for command in [Command::new(env!("CARGO_BIN_EXE_canon")), reference] {
-        let (mut child, addr) = serve_with(command, &src_path);
-        let response = send_request(&addr);
-        let _ = child.kill();
-        let _ = child.wait();
-        let response = response.expect("a response");
-        assert!(
-            response.starts_with("HTTP/1.1 200") && response.ends_with("NOTE"),
-            "got:\n{response}"
-        );
-    }
+    let (mut child, addr) = serve_with(Command::new(env!("CARGO_BIN_EXE_canon")), &src_path);
+    let response = send_request(&addr);
+    let _ = child.kill();
+    let _ = child.wait();
+    let response = response.expect("a response");
+    assert!(
+        response.starts_with("HTTP/1.1 200") && response.ends_with("NOTE"),
+        "got:\n{response}"
+    );
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
 /// The server of `tests/addresses/<name>.can`, in a folder of its own that
-/// holds `places`, asked what `ask` asks: by each generator alone.
+/// holds `places`, asked what `ask` asks.
 fn answering(name: &str, places: &[(&str, &str)], ask: impl Fn(&str, &Path)) {
     let program = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/addresses/{name}.can"));
-    for reference in ["0", "1"] {
-        let folder = format!("canon_address_{name}_{reference}_{}", std::process::id());
-        let folder = std::env::temp_dir().join(folder);
-        std::fs::create_dir_all(&folder).unwrap();
-        for (place, text) in places {
-            std::fs::write(folder.join(place), text).unwrap();
-        }
-        let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
-        command
-            .current_dir(&folder)
-            .env("CANON_REFERENCE", reference);
-        let (mut child, addr) = serve_with(command, &program);
-        let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ask(&addr, &folder)));
-        let _ = child.kill();
-        let _ = child.wait();
-        let _ = std::fs::remove_dir_all(&folder);
-        if let Err(panic) = asked {
-            std::panic::resume_unwind(panic);
-        }
+    let folder = format!("canon_address_{name}_{}", std::process::id());
+    let folder = std::env::temp_dir().join(folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    for (place, text) in places {
+        std::fs::write(folder.join(place), text).unwrap();
+    }
+    let mut command = Command::new(env!("CARGO_BIN_EXE_canon"));
+    command.current_dir(&folder);
+    let (mut child, addr) = serve_with(command, &program);
+    let asked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| ask(&addr, &folder)));
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(&folder);
+    if let Err(panic) = asked {
+        std::panic::resume_unwind(panic);
     }
 }
 

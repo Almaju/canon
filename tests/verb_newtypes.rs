@@ -314,10 +314,6 @@ const PINNED: &[&str] = &[
     "canonc/src/mangled.can: Actuals & Formals & Types -> Substituted",
     "canonc/src/mangled.can: Named & Typedef -> Specialized",
     "canonc/src/retyped.can: Actuals & Formals & Type -> Retyped",
-    // canonc's stream fusion: an Unfolded followed by a Take takes the
-    // bound as its own argument, so an infinite unfold stops.
-    "canonc/src/lowered.can: Call & Steps -> Fused",
-    "canonc/src/lowered.can: Steps -> Fused",
     // canonc's lambda hoisting: a lambda handed to a function-typed input
     // becomes a carrier type, and the tree is rewritten around it.
     "canonc/src/hoisted.can: Arm & Rewrite -> Rearm",
@@ -334,6 +330,28 @@ const PINNED: &[&str] = &[
     "canonc/src/hoisted.can: Call & Rewrite -> Swapped",
     // A WIT binding canonc implements itself gets its body rewritten.
     "canonc/src/wired.can: Items -> Wired",
+    // Any other binding becomes the passage that moves its values: the same
+    // program with its imports, and the same expression with the steps that
+    // read a value from its WIT's layout or write it there.
+    "canonc/src/bound/gangway.can: Expr & Gangway & Lane -> Ferry",
+    "canonc/src/bound/harbour.can: Adapter & Harbour -> Moored",
+    "canonc/src/bound/harbour.can: Harbour & Item & Lore & Registry -> Berthed",
+    "canonc/src/bound/harbour.can: Harbour & Quay -> Moored",
+    "canonc/src/bound/here.can: Arguments & Expr & Named & Nibbles -> Struck",
+    "canonc/src/bound/here.can: Arguments & Expr & Named -> Asked",
+    "canonc/src/bound/here.can: Expr & Named & Nibbles -> Struck",
+    "canonc/src/bound/here.can: Expr & Named -> Cast",
+    "canonc/src/bound/inscribed.can: Crossing & Distance & Expr -> Stored",
+    "canonc/src/bound/inscribed.can: Expr & Tract -> Laden",
+    "canonc/src/bound/inscribed.can: Expr & Tract -> Landed",
+    "canonc/src/bound/quay.can: Arguments & Expr & Quay -> Returning",
+    "canonc/src/bound/quay.can: Expr & Farewell & Named -> Ashore",
+    "canonc/src/bound/readout.can: Distance & Expr & Tract -> Chosen",
+    // A stream becomes the choice of what its pieces come from: the same
+    // program, and what is written for each step that changes or gives one.
+    "canonc/src/flows/flowing.can: Fragments & Items & Sites -> Strained",
+    "canonc/src/flows/weir.can: Basin & Carrier & Expr -> Refilled",
+    "canonc/src/flows/weir.can: Carrier & Items & Site -> Weir",
     // A program that calls an extern gets its function indices moved past
     // the extra imports: each body is rewritten with its calls renumbered.
     "canonc/src/relocated.can: Bodies & Externs -> Relocated",
@@ -360,8 +378,8 @@ const PINNED: &[&str] = &[
     // canonc's lowering: what an expression compiles to is new code after
     // the code it was handed, a list lambda inlined as its loop.
     "canonc/src/looped.can: Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating",
+    "canonc/src/looped.can: Arrow & Code & Lowered & Scope & Seeded -> Drifting",
     "canonc/src/looped.can: Arrow & Code & Lowered & Scope & Seeded -> Folding",
-    "canonc/src/looped.can: Arrow & Code & Lowered & Scope & Seeded -> Unfolding",
     "canonc/src/looped.can: Arrow & Code & Lowered & Scope -> Filtering",
     "canonc/src/looped.can: Arrow & Code & Lowered & Scope -> Mapping",
     "canonc/src/lowered.can: Lowered & Scope -> Delivered",
@@ -469,6 +487,15 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/bounded.can: Interval & Precepts & Task -> Tapered",
     "canonc/src/solved/branched.can: Arms & Expr -> Branched",
     "canonc/src/solved/bridged.can: Types -> Admissions",
+    "canonc/src/solved/carving.can: Expr & Helping & Roast -> Ladled",
+    "canonc/src/solved/carving.can: Expr & Helping & Roast -> Scooped",
+    "canonc/src/solved/carving.can: Expr & Loin -> Speared",
+    "canonc/src/solved/carving.can: Expr & Notion & Roast -> Basted",
+    "canonc/src/solved/carving.can: Expr & Notion & Task -> Simmered",
+    "canonc/src/solved/carving.can: Expr & Roast -> Julienned",
+    "canonc/src/solved/carving.can: Joints & Loin & Precepts -> Fare",
+    "canonc/src/solved/carving.can: Loin & Precepts -> Shank",
+    "canonc/src/solved/carving.can: Type -> Riblet",
     "canonc/src/solved/chosen.can: Affirmation & Expr & Negation -> Chosen",
     "canonc/src/solved/clause.can: Arguments & Clause & Docked & Inlets -> Boarded",
     "canonc/src/solved/clause.can: Bay & Clause & Expr & Type -> Shunted",
@@ -539,12 +566,17 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/hunt.can: Hunt & Types -> Party",
     "canonc/src/solved/imaged.can: Portrait & Precept & Task -> Portrayed",
     "canonc/src/solved/imaged.can: Portrait & Precepts & Task -> Portraits",
+    "canonc/src/solved/is-witnessed.can: Notion & Task -> Essence",
     "canonc/src/solved/marked.can: Arm & Marks -> Badged",
     "canonc/src/solved/marked.can: Expr & Marks -> Marked",
     "canonc/src/solved/marked.can: Marks & Pieces -> Strewn",
     "canonc/src/solved/marked.can: Marks & Step -> Trodden",
     "canonc/src/solved/marked.can: Marks & Texts -> Unbound",
     "canonc/src/solved/measuring.can: Expr & Number & Title -> Measuring",
+    "canonc/src/solved/melding.can: Expr & Task -> Soldered",
+    "canonc/src/solved/melding.can: Ingot & Precept -> Moulded",
+    "canonc/src/solved/melding.can: Ingot & Precept -> Recast",
+    "canonc/src/solved/melding.can: Ingot & Precepts -> Crucible",
     "canonc/src/solved/mirror/blazon.can: Blazon & IsManifold & Pieces & Rulebook & Task -> Emblazonry",
     "canonc/src/solved/mirror/bulletin.can: Courier & Expr & Footpace & Postmark -> Rehearsal",
     "canonc/src/solved/mirror/bulletin.can: Courier & Expr & Footpace -> Digested",
@@ -803,6 +835,11 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/orchard/orchard.can: Behests & TypeFacts -> Husbanded",
     "canonc/src/solved/orchard/type-facts.can: Anchor & Lexicon & Text & Type -> Offspring",
     "canonc/src/solved/orchard/type-facts.can: Lexicon & Type -> RootType",
+    "canonc/src/solved/plateau.can: Aerie & Expr -> Beyond",
+    "canonc/src/solved/plateau.can: Aerie & Precepts -> Footings",
+    "canonc/src/solved/plateau.can: Aerie & Precepts -> Hardly",
+    "canonc/src/solved/plateau.can: Aerie & Precepts -> Toppled",
+    "canonc/src/solved/plateau.can: Expr -> Contrary",
     // The search keeps what it has found so far: each round gives more of it.
     "canonc/src/solved/search/child-seeds.can: NearPlace & ScopeVars & Title & TypeFacts -> OpenedVars",
     "canonc/src/solved/search/child-seeds.can: ScopeVars & SearchTerms & TypeFacts -> BoundVars",
@@ -923,7 +960,9 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/proof/term-visions.can: ProofTask & Scenes & ScopeFigments & SearchTerms -> ArgScenes",
     // The kinds that a law is made of are kept apart.
     "canonc/src/solved/progress.can: Progress & Rulebook & Tasks -> Ploughed",
+    "canonc/src/solved/progress.can: Progress & Rulebook & Tasks -> Whittled",
     "canonc/src/solved/progress.can: Progress & Vintage -> Cropped",
+    "canonc/src/solved/sorting.can: Precepts & Task & Text -> Culled",
 ];
 
 const SCALARS: &[&str] = &["Bool", "Float", "Int", "Nothing", "Text"];

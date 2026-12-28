@@ -151,7 +151,7 @@
     },
     "builtin-types": {
       "name": "support.type.builtin.canon",
-      "match": "\\b(Bool|Byte|Client|Clock|Environment|Errors|Exit|Float|Future|Handle|Html|Input|Int|Json|List|Map|MonotonicClock|Nothing|Output|Random|Request|Response|Run|Set|Stream|Text)\\b"
+      "match": "\\b(Bool|Byte|Client|Clock|Disk|Environment|Errors|Exit|Float|Future|Handle|Html|Input|Int|Json|List|Map|MonotonicClock|Network|Nothing|Output|Random|Request|Response|Run|Set|Stream|Text)\\b"
     },
     "type-parameters": {
       "name": "entity.name.type.parameter.canon",

@@ -1,0 +1,164 @@
+Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Field & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Stem & Step & Steps & Type & Variant from canonc
+
+Aboard = Arguments
+
+Crossing & Distance & Expr -> Stored
+  Stored = Struck(
+    Arguments = List(Expr)
+    & Expr = Struck(Expr = Here() & Named = "Bool" & Nibbles = "a7")
+    & Named = "Unit"
+    & Nibbles = "{Put(Crossing)}{Offset(Distance)}"
+  )
+
+Crossing -> Put
+  Put = "3602" when Crossing = "string"
+  Put = "3703" when Crossing = ("s64" | "u64")
+  Put = "3903" when Crossing = "f64"
+  Put = "3a00" when Crossing = "bool"
+  Put = "3c00" when Crossing = ("s8" | "u8")
+  Put = "3d01" when Crossing = ("s16" | "u16")
+  Put = "3e02"
+    when Crossing != ("bool" | "f32" | "f64" | "s16" | "s64" | "s8" | "string" | "u16" | "u64" | "u8")
+  Put = "b63802" when Crossing = "f32"
+
+Distance & Expr & Plot -> Inscribed
+  Inscribed = Folded(
+    Tracts(Plot)
+    & Inscribed = List(Expr)()
+    & (Inscribed & Tract -> Inscribed = Inscribed(Distance & Expr & Tract))
+  )
+
+Distance & Expr & Tract -> Inscribed
+  Inscribed
+    = Stored(
+          Crossing = "string"
+          & Distance
+          & Expr = Struck(Expr & Named = "Bool" & Nibbles = "1a")
+        )
+        then Stored(
+               Crossing = "u32"
+               & Distance = Distance + 4
+               & Expr = Printing(Expr & Named = "Length")
+             )
+    when Crossing(Tract) = "string"
+  Inscribed
+    = Stored(Crossing = "string" & Distance & Expr = Landed(Expr & Tract))
+        then Stored(
+               Crossing = "u32"
+               & Distance = Distance + 4
+               & Expr = Printing(Expr & Named = "Length")
+             )
+    when Crossing(Tract) = "list"
+  Inscribed = Folded(
+    Plots(Tract)
+    & Inscribed = List(Expr)()
+    & (Inscribed & Plot -> Inscribed
+        = Inscribed
+            then Inscribed(
+                   Distance = Distance + Distance(Plot)
+                   & Expr = Expr(Operand(Expr) & Steps = (Steps(Expr) then Step(Field = Moniker(Plot))))
+                   & Plot
+                 )
+      )
+  )
+    when Crossing(Tract) = "record"
+  Inscribed = List(
+    Expr(
+      Operand(Expr)
+      & Steps = (Steps(Expr) then Step(Match = Inlets(Distance & Nth = 1 & Tract)))
+    )
+  )
+    when Crossing(Tract) = "choice"
+  Inscribed = List(Stored(Crossing(Tract) & Distance & Expr))
+    when Crossing(Tract) != ("choice" | "list" | "record" | "string")
+
+Distance & Nth & Tract -> Inlets
+  Inlets
+    = Arm(
+          Body = (Stored(
+               Crossing = Notch(Plots(Tract))
+               & Distance
+               & Expr = Expr(Operand(Number = Nth - 1) & Steps = List(Step)())
+             )
+             then Inscribed(
+                    Distance = Distance + Distance(Plot)
+                    & Expr = Spoken(Named(Type(Plot)))
+                    & Plot
+                  ))
+          & Patterns = List(Opened(Ground(Tract) & Plot))
+          & Returned = Plain("Unit")
+        )
+        then Inlets(Distance & Nth = Nth + 1 & Tract)
+    when At(Plots(Tract) & Nth) = Plot
+  Inlets = List(Arm)() when At(Plots(Tract) & Nth) = Nothing
+
+Expr & Tract -> Aboard
+  Aboard
+    = Landed(Expr & Tract)
+        then Struck(Expr = Printing(Expr & Named = "Length") & Named = "Bool" & Nibbles = "a7")
+    when Crossing(Tract) = "list"
+  Aboard = List(Expr) when Crossing(Tract) = ("bool" | "f64" | "s64" | "string" | "u64")
+  Aboard = List(Struck(Expr & Named = "Bool" & Nibbles = "a7"))
+    when Crossing(Tract) != ("bool" | "f32" | "f64" | "list" | "s64" | "string" | "u64")
+  Aboard = List(Struck(Expr & Named = "Bool" & Nibbles = "b6")) when Crossing(Tract) = "f32"
+
+Expr & Tract -> Laden
+  Laden = Asked(
+    Arguments = List(Expr(Operand(Number = Room(Tract)) & Steps = List(Step)()))
+    & Expr = Printing(Expr & Named = "Length")
+    & Named = "Product"
+  )
+
+Expr & Tract -> Landed
+  Landed = Folded(
+    Load(Plots(Tract))
+    & Landed = Expr
+    & (Landed & Tract -> Landed
+        = Struck(
+            Arguments = List(Laden(Expr & Tract))
+            & Expr = Asked(
+                Arguments = (Struck(Expr = Laden(Expr & Tract) & Named = "Wasm@" & Nibbles = "a7100aad")
+                   then Expr(
+                          Operand(
+                            Arrow(
+                              Body = (Inscribed(Distance = 0 & Expr = Spoken(Named(Type(Tract))) & Tract)
+                                 then Struck(
+                                        Arguments = List(
+                                          Expr(Operand(Number = Room(Tract)) & Steps = List(Step)())
+                                        )
+                                        & Expr = Here()
+                                        & Named = "Wasm@"
+                                        & Nibbles = "7c"
+                                      ))
+                              & Inputs = (Plain("Wasm@") then Type(Tract))
+                              & Parameters = List(Parameter)()
+                              & Type = Plain("Wasm@")
+                            )
+                          )
+                          & Steps = List(Step)()
+                        ))
+                & Expr
+                & Named = "Folded"
+              )
+            & Named = "Bool"
+            & Nibbles = "7da7"
+          )
+      )
+  )
+
+Ground & Plot -> Opened
+  Opened = Pattern(
+    Variant = Type(Exponent = 1 & Named = "{Moniker(Plot)}<{Named(Type(Plot))}>" & Types = List(Type(Plot)))
+  )
+    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) != "None"
+  Opened = Pattern(Variant = Plain("None"))
+    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) = "None"
+  Opened = Pattern(Variant = Type(Plot)) when Stem(Named(Ground)) != ("Option" | "Result")
+
+Inlets = Arms
+Inscribed = Body
+Laden = Expr
+Landed = Expr
+Opened = Pattern
+Put = Text
+Stored = Expr

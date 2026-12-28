@@ -4,6 +4,7 @@ use canon::ast::{
 use canon::checker;
 use canon::codegen;
 use canon::error::{CanonError, Span};
+use canon::library::Library;
 use canon::loader::{self, LoadResult};
 use canon::made;
 use std::collections::HashSet;
@@ -1296,43 +1297,13 @@ fn build_spec(spec: &BuildSpec) -> bool {
     build_loaded(spec, &loaded)
 }
 
-/// The module codegen compiles: the loaded program narrowed to what the
-/// entry can reach, so the import block is the program's real
-/// dependencies rather than every binding its files happened to declare.
-fn codegen_module(loaded: &LoadResult) -> canon::ast::Module {
-    checker::prune_to_reachable(&loaded.module, loaded.entry_items_start)
-}
-
-/// What `loaded`, entered at `entry`, compiles to — by `canonc`, or the
-/// reference generator where `canonc` refuses it: a component with the
+/// What `loaded`, entered at `entry`, compiles to: a component with the
 /// components its project ships linked in (`compose::plug`), or a web
-/// app's core module. `None` once a link failure is reported.
+/// app's core module. `None` once a failure is reported.
 fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
-    let module = codegen_module(loaded);
-    let bytes = if loaded.library {
-        let package = Path::new(entry)
-            .canonicalize()
-            .ok()
-            .and_then(|src| Some(src.parent()?.file_name()?.to_str()?.to_string()))
-            .unwrap_or_default();
-        // Pruning keeps every item of the library's own files, which
-        // close the module.
-        let roots = module.items.len() - (loaded.module.items.len() - loaded.entry_items_start);
-        match codegen::generate_library(&module, roots, &package) {
-            Ok((bytes, skipped)) => {
-                for why in skipped {
-                    eprintln!("note: not exported: {why}");
-                }
-                bytes
-            }
-            Err(e) => {
-                eprintln!("error: {e}");
-                return None;
-            }
-        }
-    } else {
-        codegen::canonc::generate(loaded).unwrap_or_else(|| codegen::generate(&module))
-    };
+    let bytes = generate(entry, loaded)
+        .map_err(|e| eprintln!("error: {e}"))
+        .ok()?;
     let root = canon::install::find_project_root(Path::new(entry));
     match root {
         Some(root) if canon::ast::find_web_entry(&loaded.module.items).is_none() => {
@@ -1342,6 +1313,22 @@ fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
         }
         _ => Some(bytes),
     }
+}
+
+fn generate(entry: &str, loaded: &LoadResult) -> Result<Vec<u8>, String> {
+    if !loaded.library {
+        return codegen::generate(loaded, None);
+    }
+    let package = Path::new(entry)
+        .canonicalize()
+        .ok()
+        .and_then(|src| Some(src.parent()?.file_name()?.to_str()?.to_string()))
+        .unwrap_or_default();
+    let library = Library::new(loaded, &package)?;
+    for why in &library.skipped {
+        eprintln!("note: not exported: {why}");
+    }
+    codegen::generate(loaded, Some(&library))
 }
 
 /// Writes an already-checked target's artifacts — the tail of
@@ -1606,7 +1593,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         .flat_map(|(_, caps)| caps.iter().map(String::as_str))
         .collect();
     let received: Vec<_> = received.into_iter().map(made::ty).collect();
-    let given = checker::try_plan::shown(&loaded.module, lefts);
+    let given = checker::told::shown(&loaded.module, lefts);
     let given: Vec<bool> = given
         .into_iter()
         .enumerate()
@@ -1908,8 +1895,9 @@ fn run_fullstack(fs: &FullstackSpec, addr: Option<&str>, program_args: &[String]
     let Some(server) = load_fullstack_entry(&fs.server, false, false) else {
         process::exit(1);
     };
-    let web_bytes =
-        codegen::canonc::generate(&web).unwrap_or_else(|| codegen::generate(&codegen_module(&web)));
+    let Some(web_bytes) = compile(fs.web.entry_str(), &web) else {
+        process::exit(1);
+    };
     let Some(server_bytes) = compile(fs.server.entry_str(), &server) else {
         process::exit(1);
     };

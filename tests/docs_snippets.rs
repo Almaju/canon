@@ -280,3 +280,16 @@ fn every_docs_canon_block_checks() {
         failures.join("\n\n")
     );
 }
+
+/// The site is two programs: the app, and the one coloring the landing page.
+#[test]
+fn the_programs_of_the_site_check() {
+    for program in ["docs", "docs/colored"] {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
+            .args(["check", program])
+            .output()
+            .expect("canon check");
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{program}: {said}");
+    }
+}

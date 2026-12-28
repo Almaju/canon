@@ -19,7 +19,7 @@ fn run(name: &str, printed: &str) -> Output {
     let main = dir.join("main.can");
     std::fs::write(
         &main,
-        format!("Run -> 0 | 1 ! Output\n  ! new Output = old Output then {printed}\n"),
+        format!("Run -> 0 | 1 ! Network & Output\n  ! new Output = old Output then {printed}\n"),
     )
     .expect("write program");
     let canon = |args: &[&str]| {
@@ -36,7 +36,6 @@ fn run(name: &str, printed: &str) -> Output {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    common::assert_canonc_compiles(&main);
     canon(&["run"])
 }
 

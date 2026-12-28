@@ -23,8 +23,8 @@ Columns & Int -> Column
   Column = "" when At(Columns & Int) = Nothing
   Column = Text when At(Columns & Int) = Text
 
-Columns -> Laden | IoError
-  Laden = Laden(
+Columns -> Laden | IoError ! Disk
+  ! Laden = Laden(
     Origin = Text(Column(Columns & Int = 1))
     & Place = Text(Column(Columns & Int = 2))
     & Program(Raw = Text(Read(File = Column(Columns & Int = 4))))
@@ -54,8 +54,8 @@ Depot & Volumes -> Told
 Laden = Volumes
 Lines = List(Text)
 
-Lines -> Laden | IoError
-  Laden = Laden(Columns = Split(Separator = "\t" & Text)) then Laden(Lines = Skipped(Lines & 1))
+Lines -> Laden | IoError ! Disk
+  ! Laden = Laden(Columns = Split(Separator = "\t" & Text)) then Laden(Lines = Skipped(Lines & 1))
     when First(Lines) = Text
   Laden = List() when First(Lines) = Nothing
 
@@ -65,14 +65,14 @@ Origin & Place & Program & Source -> Laden
 
 Paths = List(Text)
 
-Paths & Volumes -> Reports | IoError
-  Columns = Split(Separator = "\t" & Text = Joint(Mark = "" & Texts = Taken(Lines & 1)))
-  Depot = Depot(
+Paths & Volumes -> Reports | IoError ! Disk
+  ! Depot = Depot(
     Owner = Text(Column(Columns & Int = 1))
     & Volumes = (Laden(Lines = Skipped(Lines & 1)) then Volumes)
   )
+  ! Lines = Split(Separator = "\n" & Text(Read(File = Text))) when First(Paths) = Text
+  Columns = Split(Separator = "\t" & Text = Joint(Mark = "" & Texts = Taken(Lines & 1)))
   Lines = List() when First(Paths) = Nothing
-  Lines = Split(Separator = "\n" & Text(Read(File = Text))) when First(Paths) = Text
   Reports = Joint(
     Mark = "\u0000"
     & Texts = List(
@@ -81,17 +81,17 @@ Paths & Volumes -> Reports | IoError
       )
   )
 
-Paths -> Reports | IoError
-  Reports = "" when First(Paths) = Nothing
-  Reports = Reports(
+Paths -> Reports | IoError ! Disk
+  ! Reports = Reports(
     Paths = Skipped(Paths & 1)
     & Volumes = Laden(Lines = Split(Separator = "\n" & Text(Read(File = Text))))
   )
     when First(Paths) = Text
+  Reports = "" when First(Paths) = Nothing
 
 Reports = Text
 
-Run -> 0 | 1 ! Environment & Output
+Run -> 0 | 1 ! Disk & Environment & Output
   ! new Output = old Output then Reports(Paths = Args(Environment))
 
 Told = Text

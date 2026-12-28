@@ -1,0 +1,85 @@
+Arm & Arms & Body & Expr & Match & Named & Nth & Pattern & Patterns & Plain & Returned & Step & Steps from canonc
+
+Ballast = Expr
+
+Distance & Hold & Nth & Tract -> Lading
+  Lading
+    = Expr(
+          Operand(Expr = Tally(Distance & Tract))
+          & Steps = List(Step(Match = Lifts(Distance & Hold & Nth & Tract)))
+        )
+        then Lading(Distance & Hold & Nth = Nth + 1 & Tract)
+    when Nth <= Beam(Gangway = Hold)
+  Lading = List(Expr)() when Nth > Beam(Gangway = Hold)
+
+Distance & Hold & Nth & Tract -> Lifts
+  Lane = Plank(Gangway = Hold & Nth)
+  Lifts = Folded(
+    Plots(Tract)
+    & Lifts = List(Arm)()
+    & (Lifts & Plot -> Lifts
+        = Lifts
+            then Arm(
+                   Body = List(
+                     Folded(
+                       Taken(Skipped(Lading(Distance & Plot) & Nth - 1) & 1)
+                       & Ballast(Lane)
+                       & (Ballast & Expr -> Ballast
+                           = Ferry(Expr & Gangway = Plank(Gangway(Tracts(Plot)) & Nth) & Lane)
+                         )
+                     )
+                   )
+                   & Patterns = List(Rung(Nth = Length(Lifts) + 1 & Plots(Tract)))
+                   & Returned = Plain(Text = Vessel(Lane))
+                 )
+      )
+  )
+
+Distance & Plot -> Lading
+  Lading = Folded(
+    Tracts(Plot)
+    & Lading = List(Expr)()
+    & (Lading & Tract -> Lading = Lading then Lading(Distance = Distance + Distance(Plot) & Tract))
+  )
+
+Distance & Tract -> Lading
+  Lading
+    = Struck(Expr = Here() & Named = "Bool" & Nibbles = "a72802{Offset(Distance)}")
+        then Struck(Expr = Here() & Named = "Bool" & Nibbles = "a72802{Offset(Distance + 4)}")
+    when Crossing(Tract) = ("list" | "string")
+  Lading
+    = Struck(Expr = Tally(Distance & Tract) & Named = "Bool" & Nibbles = "a7")
+        then Lading(Distance & Hold(Plots(Tract)) & Nth = 1 & Tract)
+    when Crossing(Tract) = "choice"
+  Lading = Folded(
+    Plots(Tract)
+    & Lading = List(Expr)()
+    & (Lading & Plot -> Lading = Lading then Lading(Distance & Plot))
+  )
+    when Crossing(Tract) = "record"
+  Lading = List(
+    Struck(
+      Expr = Here()
+      & Named = Vessel(Lane(Crossing(Tract)))
+      & Nibbles = "a7{Fetch(Crossing(Tract))}{Offset(Distance)}"
+    )
+  )
+    when Crossing(Tract) != ("choice" | "list" | "record" | "string")
+
+Distance & Tract -> Tally
+  Tally = Struck(
+    Expr = Here()
+    & Named = "Int"
+    & Nibbles = "a7{Fetch(Crossing = Notch(Plots(Tract)))}{Offset(Distance)}"
+  )
+
+Lading = List(Expr)
+
+Lane -> Ballast
+  Ballast = Struck(Expr = Unsaid() & Named = "Bool" & Nibbles = "4100") when Lane = "7f"
+  Ballast = Struck(Expr = Unsaid() & Named = "Float" & Nibbles = "440000000000000000")
+    when Lane = "7c"
+  Ballast = Struck(Expr = Unsaid() & Named = "Int" & Nibbles = "4200") when Lane != ("7c" | "7f")
+
+Lifts = Arms
+Tally = Expr

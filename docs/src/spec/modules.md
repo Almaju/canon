@@ -42,8 +42,8 @@ loads the files of that folder that declare the name, binding files
 and dependencies included.
 
 The lines are derived, not chosen: a file imports exactly the names
-it takes from outside its folder and the prelude, a line per module
-sorted by path, its names sorted, and
+it takes from outside its folder and the prelude, and those that both
+declare, a line per module sorted by path, its names sorted, and
 `canon check --fix` writes them. A missing line, a line nothing uses,
 and a line that restates what resolves without it are each an error
 the fix repairs. A name two modules declare that the file doesn't
@@ -55,10 +55,11 @@ A part needs no import: it is reached through what it is a part of, so
 `Value(Row)` reads the `Value` that `Row` declares, whichever module
 that is from.
 
-A type the file's own package declares shadows the prelude's -- in the
-file's own folder bare, in another folder through its import: a project
+A type the file's own package declares shadows the prelude's: a project
 is free to name its types without consulting the standard library's
-list. A dependency's type does not shadow it: where a dependency and the
+list. The import says so, in the file's own folder too: beside a
+`sorted.can`, a file of the package `shop` that writes `Sorted` starts with
+`Sorted from shop`. A dependency's type does not shadow it: where a dependency and the
 prelude both declare a name, the name is ambiguous in the local package
 until a file imports the one it means (`Key from redis` or `Key from canon`),
 so a package may use the prelude's names and a program never takes the

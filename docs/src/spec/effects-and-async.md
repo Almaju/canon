@@ -37,7 +37,7 @@ same way.
 
 Each WASI interface a program reaches has a name: `Output`, `Errors`,
 `Input`, `Environment`, `Exit`, `Clock`, `MonotonicClock`, `Random`,
-`Client` for the network. The system gives them to the entry, and to
+`Client` for HTTP, `Disk` for files, `Network` for sockets. The system gives them to the entry, and to
 nothing else: what `Run` lists after `!` is the whole authority of the
 program, and its component imports those interfaces and no others. A
 passage gets one from whoever asks it.
@@ -57,9 +57,9 @@ Stamped = Unix
 `Clock -> Stamped` shows where its answer comes from. A test receives what
 its header names in the same way.
 
-Files remain a gap: a `Path` still comes from a `Text`, not from what the
-host opened for the program, and the header does not say that a file is
-read.
+Opening touches, and what is open carries its right with it: a passage that
+opens a `File` or a `Socket` says `! Disk` or `! Network`, one that is
+handed an open `Socket` only names it as an input.
 
 ## Places
 

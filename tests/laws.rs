@@ -1,6 +1,5 @@
 //! Programs written with laws alone: no constructor of `tests/laws/*.can`
-//! has a body. The compiler finds the bodies, the program runs on both
-//! backends, and an independent Rust collection judges what it prints.
+//! has a body. The compiler finds the bodies, the program runs, and an independent Rust collection judges what it prints.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,24 +15,14 @@ fn write(name: &str, laws: &str, main: &str) -> PathBuf {
 
 fn lines(name: &str, laws: &str, main: &str) -> Vec<String> {
     let path = write(name, laws, main);
-    let loaded = canon::loader::load_module(&path).unwrap();
-    assert!(
-        canon::codegen::canonc::generate(&loaded).is_some(),
-        "{name} fell back to the reference"
-    );
-    let run = |reference: bool| {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_canon"));
-        cmd.arg("run").arg(&path).env_remove("CANON_REFERENCE");
-        if reference {
-            cmd.env("CANON_REFERENCE", "1");
-        }
-        let out = cmd.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert!(out.status.success(), "{name}: {err}");
-        String::from_utf8(out.stdout).unwrap()
-    };
-    let printed = run(false);
-    assert_eq!(printed, run(true), "{name}: the backends disagree");
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{name}: {err}");
+    let printed = String::from_utf8(out.stdout).unwrap();
     printed.lines().map(str::to_string).collect()
 }
 
@@ -54,6 +43,11 @@ fn random(seed: &mut u32, below: u32) -> u32 {
 fn main_of(texts: &[String]) -> String {
     let all = texts.join(" then ");
     format!("Run -> 0 | 1 ! Output\n  ! new Output = old Output then {all}\n")
+}
+
+fn list_of(items: &[u32]) -> String {
+    let all: Vec<String> = items.iter().map(|item| format!("List({item})")).collect();
+    all.join(" then ")
 }
 
 fn json<T: std::fmt::Display>(all: impl IntoIterator<Item = T>) -> String {
@@ -247,19 +241,14 @@ fn a_package_is_written_in_laws() {
         std::fs::copy(file.path(), package.join(file.file_name())).unwrap();
     }
     std::fs::write(src.join("main.can"), include_str!("laws/package_main.can")).unwrap();
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n616263.\nexpected `0` to `9` or `a` to `f` at 5\nabc\nj\nexpected `0` to `9` or `a` to `f` at 4\nexpected `0` to `9` or `a` to `f` at 4\n", "")
-        );
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(src.parent().unwrap());
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n616263.\nexpected `0` to `9` or `a` to `f` at 5\nabc\nj\nexpected `0` to `9` or `a` to `f` at 4\nexpected `0` to `9` or `a` to `f` at 4\n", "")
+    );
 }
 
 // Each file of `laws/words` has one kind of law: a text of another file, a
@@ -276,19 +265,14 @@ fn laws_of_every_kind_meet_in_a_program() {
     for file in std::fs::read_dir(laws).unwrap().flatten() {
         std::fs::copy(file.path(), src.join(file.file_name())).unwrap();
     }
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n5 letters\nwanted bob\nnot 3\n300\n", "")
-        );
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(src.parent().unwrap());
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n5 letters\nwanted bob\nnot 3\n300\n", "")
+    );
 }
 
 // A hole names a type of another package, which says its bytes there.
@@ -529,7 +513,7 @@ fn a_reader_follows_from_a_text_that_says_its_own_length() {
     beside_given("wire", &given, &expected);
 }
 
-// The program `tests/laws/<name>/`, by both generators.
+// The program `tests/laws/<name>/`.
 fn beside(name: &str, said: &str) {
     beside_given(name, &[], said);
 }
@@ -539,22 +523,11 @@ fn beside_given(name: &str, given: &[String], said: &str) {
         .join("tests/laws")
         .join(name);
     let main = dir.join("main.can");
-    let loaded = canon::loader::load_module(&main).unwrap();
-    assert!(
-        canon::codegen::canonc::generate(&loaded).is_some(),
-        "{name} fell back to the reference"
-    );
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(&main).args(given);
-        run.env_remove("CANON_REFERENCE");
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!((&*String::from_utf8_lossy(&out.stdout), &*err), (said, ""));
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(&main).args(given);
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((&*String::from_utf8_lossy(&out.stdout), &*err), (said, ""));
 }
 
 // The reader found for `Alpha` would be called `AlphaRead`, which its file
@@ -568,19 +541,14 @@ fn a_name_found_never_meets_a_name_written() {
     let whole = include_str!("laws/names/alpha-whole.can");
     std::fs::write(src.join("alpha-whole.can"), whole).unwrap();
     std::fs::write(src.join("main.can"), include_str!("laws/names/main.can")).unwrap();
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("b\nnone\n4\nTrue\nmine\n12\n", "")
-        );
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(src.parent().unwrap());
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("b\nnone\n4\nTrue\nmine\n12\n", "")
+    );
 }
 
 // A text of digits that no Int is worth is read like any other text.
@@ -711,7 +679,8 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("a part left out", map.replace("then Entry(Key(Node) & Value(Node)) then", "then"), "the image must match the element type"),
         ("a part twice", map.replace("then Entries(Right(Node))", "then Entries(Left(Node))"), "is not the size of a child"),
         ("a size nobody keeps", map.replace("Node(K & V) = Height & ", "Node(K & V) = "), "a measure must be cached by its type"),
-        ("no worth of a list", with(big, "BigValue(Big = List())", ""), "no solver reads these laws"),
+        ("a law of sorted lists", "List(Int) 1 & List(Int) 2 -> Merged\n  Merged(Sorted(List 1) & Sorted(List 2)) = Sorted(List 1 then List 2)\n\nMerged = List(Int)\n".into(), "cannot use this law"),
+        ("no worth of a list", with(big, "BigValue(Big = List())", ""), "cannot use this law"),
         ("a factor below zero", big.replace(" where 0 <= BigTimes <= 4294967295", ""), "the result can be negative"),
         // Several results.
         ("any order", with(sort, "Ascending(Sorted", ""), "both preserve distinct keys"),
@@ -740,8 +709,8 @@ fn laws_that_cannot_be_followed_are_refused() {
         ("no end", with(root, "Root <= Area", ""), "one the greatest"),
         ("another root", root.replace("(Root * Root >", "(Root * 3 >"), "is not about what `Root` obeys"),
         // A power of a sum that the power of 0 or of -1 contradicts.
-        ("zero", growth.replace("= 1.0", "= 2.0"), "no solver reads"),
-        ("back", growth.replace("= 0.25", "= 0.5"), "no solver reads"),
+        ("zero", growth.replace("= 1.0", "= 2.0"), "cannot use this law"),
+        ("back", growth.replace("= 0.25", "= 0.5"), "cannot use this law"),
         ("below zero", growth.replace(" where Steps >= 0", ""), "what a negative `Steps` gives"),
         // A number that cannot be written as it is read.
         ("another base", octal.replace("* 8", "* 10"), "in base 10 an `OctalDigit` has to be worth 0 to 9"),
@@ -943,5 +912,173 @@ Shown = Text
     ] {
         let main = main_of(&given.map(|value| format!("Shown({value})")));
         assert_eq!(lines(name, &laws, &main), expected);
+    }
+}
+
+#[test]
+fn a_list_is_known_by_one_element_more() {
+    let laws = "List(T) -> Unique(T)
+  Unique(List then T) = Unique(List) then T when Contains(T & List) = False
+  Unique(List then T) = Unique(List) when Contains(T & List) = True
+  Unique(List()) = List()
+
+Unique(T) = List(T)
+";
+    let mut seed = 5;
+    let mut texts = Vec::new();
+    let mut expected = Vec::new();
+    for length in [1, 2, 3, 7, 12] {
+        let list: Vec<u32> = (0..length).map(|_| random(&mut seed, 6)).collect();
+        let mut seen = Vec::new();
+        for item in &list {
+            if !seen.contains(item) {
+                seen.push(*item);
+            }
+        }
+        texts.push(format!("Json(Unique({}))", list_of(&list)));
+        expected.push(json(seen));
+    }
+    assert_eq!(lines("laws_unique", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_text_is_known_by_its_two_ends() {
+    let laws = "Palindrome = Bool
+
+Text -> Palindrome
+  Palindrome(\"\") = True
+  Palindrome(\"{Byte 1}{Text}{Byte 2}\") = False when Byte 1 != Byte 2
+  Palindrome(\"{Byte 1}{Text}{Byte 2}\") = Palindrome(Text) when Byte 1 = Byte 2
+  Palindrome(\"{Byte}\") = True
+";
+    let words = ["", "a", "ab", "aa", "aba", "abba", "abca", "kayak", "kayac"];
+    let texts = words.map(|word| format!("Text(Palindrome(\"{word}\"))"));
+    let expected = words.map(|word| {
+        let back: String = word.chars().rev().collect();
+        if back == word { "True" } else { "False" }.to_string()
+    });
+    assert_eq!(lines("laws_palindrome", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_sort_by_a_key_keeps_the_order_of_equals() {
+    let laws = "List(Player) -> Ranking
+  Ascending(Points(Ranking(List))) = True
+  Filtered(Ranking(List) & Test = (Player -> Bool = Points(Player) = Points)) = Filtered(List & Test = (Player -> Bool = Points(Player) = Points))
+
+Name = Text
+Player = Name & Points
+Points = Int
+Ranking = List(Player)
+";
+    let mut seed = 11;
+    let mut texts = Vec::new();
+    let mut expected = Vec::new();
+    for length in [1, 2, 5, 9] {
+        let mut team: Vec<(usize, u32)> = (0..length).map(|i| (i, random(&mut seed, 4))).collect();
+        let players: Vec<String> = team
+            .iter()
+            .map(|(i, points)| format!("List(Player(Name = \"n{i}\" & Points = {points}))"))
+            .collect();
+        texts.push(format!("Json(Name(Ranking({})))", players.join(" then ")));
+        team.sort_by_key(|(_, points)| *points);
+        let names = team.iter().map(|(i, _)| format!("\"n{i}\""));
+        expected.push(json(names));
+    }
+    assert_eq!(lines("laws_ranking", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_root_is_known_by_the_next_one_that_fails() {
+    let laws = "Area = Int where Area >= 0
+
+Area -> Root
+  (Root(Area) + 1) * (Root(Area) + 1) > Area
+  Root(Area) * Root(Area) <= Area
+  Root(Area) >= 0
+
+Int -> Area | Nothing
+
+Root = Int
+";
+    let areas: [i64; 9] = [
+        0,
+        1,
+        3,
+        4,
+        15,
+        16,
+        1_000_000_000_000,
+        3_037_000_500,
+        i64::MAX,
+    ];
+    let texts = areas.map(|area| format!("Root(Required(Area({area}) & \"negative\"))"));
+    let expected = areas.map(|area| area.isqrt().to_string());
+    assert_eq!(lines("laws_root", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn the_parts_of_an_answer_have_laws_of_their_own() {
+    let laws = "Large = List(Int)
+
+List(Int) & Pivot -> Parts
+  Large(Parts((List 1 then List 2) & Pivot)) = Large(Parts(List 1 & Pivot)) then Large(Parts(List 2 & Pivot))
+  Large(Parts(List() & Pivot)) = List()
+  Large(Parts(List(Int) & Pivot)) = List() when Int < Pivot
+  Large(Parts(List(Int) & Pivot)) = List(Int) when Int >= Pivot
+  Small(Parts((List 1 then List 2) & Pivot)) = Small(Parts(List 1 & Pivot)) then Small(Parts(List 2 & Pivot))
+  Small(Parts(List() & Pivot)) = List()
+  Small(Parts(List(Int) & Pivot)) = List() when Int >= Pivot
+  Small(Parts(List(Int) & Pivot)) = List(Int) when Int < Pivot
+
+Parts = Large & Small
+Pivot = Int
+Small = List(Int)
+";
+    let mut seed = 3;
+    let mut texts = Vec::new();
+    let mut expected = Vec::new();
+    for length in [1, 2, 5, 9] {
+        let list: Vec<u32> = (0..length).map(|_| random(&mut seed, 9)).collect();
+        let (small, large): (Vec<u32>, Vec<u32>) = list.iter().partition(|item| **item < 4);
+        for (part, kept) in [("Small", small), ("Large", large)] {
+            texts.push(format!(
+                "Json({part}(Parts(({}) & Pivot = 4)))",
+                list_of(&list)
+            ));
+            expected.push(json(kept));
+        }
+    }
+    assert_eq!(lines("laws_parts", laws, &main_of(&texts)), expected);
+}
+
+#[test]
+fn a_fact_beside_a_definition_is_checked_in_each_case() {
+    let laws = |fact: &str| {
+        format!(
+            "Amount = Int
+
+Amount -> Due
+  {fact}
+  Due = Amount when Amount < 200
+  Due = Amount - 20 when 200 <= Amount < 500
+  Due = Amount - 100 when Amount >= 500
+
+Due = Int
+"
+        )
+    };
+    let main = main_of(&["Due(Amount = 100)", "Due(Amount = 499)"].map(str::to_string));
+    for fact in ["Due <= Amount", "Due >= Amount - 100"] {
+        assert_eq!(lines("laws_fact", &laws(fact), &main), ["100", "479"]);
+    }
+    for fact in ["Due < Amount", "Due <= 1000", "Due >= Amount - 99"] {
+        let path = write("laws_fact_broken", &laws(fact), &main);
+        let error = refusal(&path).unwrap_or_else(|| panic!("{fact}: accepted"));
+        assert!(
+            error.message().contains("does not follow from them"),
+            "{fact}: {}",
+            error.message()
+        );
     }
 }

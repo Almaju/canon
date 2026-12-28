@@ -1,0 +1,272 @@
+Arguments & Arm & Arrow & Body & Expr & Factors & Item & Items & Match & Stem & Step & Steps & Type & Typedef & Variants from canonc
+Packed & Parted & Piped & Worded from core
+Title from kinds
+
+Alloy = Expr
+Billet = Task
+Bullion = Expr
+
+Bullion & Ingot -> Alloy
+  Alloy = Put(
+    Expr = Molten(Ingot)
+    & Original = Tenant(Bay = Rump(Loin(Task(Ingot))) & Task(Ingot))
+    & Replacement = Bullion
+  )
+
+Coined = Expr
+Crucible = Precepts
+
+Expr & Task -> Soldered
+  Soldered = Expr(
+    Operand(Expr)
+    & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
+         then Step(
+                Match = List(
+                  Match
+                  & (Arm -> Arm = Arm(Arm & Body = List(Soldered(Expr = Sole(Body(Arm)) & Task))))
+                )
+              ))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+  Soldered = Tacked(Notion(Expr) & Task)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+
+Facet = Title
+Halves = Arguments
+
+Halves -> Joinery
+  Joinery = Expr when First(Halves) = Expr & Length(Halves) = 1
+  Joinery = Piped(Arguments = Skipped(Halves & 1) & Expr & Title = "Joined")
+    when First(Halves) = Expr & Length(Halves) != 1
+  Joinery = Worded(Title = "List") when First(Halves) = Nothing
+
+Ingot = Facet & Task
+
+Ingot & Precept -> IsMolten
+  Claim = Claim(Precept)
+  Core = Leading(Notions(Notion = Claim))
+  IsMolten
+    = (Text(Title(Notion = Claim)) = Text(Facet(Ingot))
+         & Length(Notions(Notion = Claim)) = 1
+         & Text(Title(Notion = Core)) = Text(Title(Task(Ingot)))
+         & Length(Notions(Notion = Core)) = Length(Intake(Task(Ingot))))
+    when Facet(Ingot) != ""
+  IsMolten
+    = (Text(Title(Notion = Claim)) = Text(Title(Task(Ingot)))
+         & Length(Notions(Notion = Claim)) = Length(Intake(Task(Ingot))))
+    when Facet(Ingot) = ""
+
+Ingot & Precept -> IsWeld
+  Halves = List(("1" then "2") & (Text -> Expr = Parted(Expr = Marrow(Loin(Task(Ingot))) & Title = Text)))
+  IsWeld
+    = (Packed(Expr(Notion = Claim(Precept))) = Packed(Expr = Alloy(Bullion = Joinery(Halves) & Ingot))
+         & Packed(Expr(Notion = Worth(Precept))) = Packed(
+             Expr = Joinery(Halves = List(Halves & (Expr -> Expr = Alloy(Bullion = Expr & Ingot))))
+           ))
+
+Ingot & Precept -> Moulded
+  Core = Claim(Precept) when Facet(Ingot) = ""
+  Core = Leading(Notions(Notion = Claim(Precept))) when Facet(Ingot) != ""
+  Moulded = Precept(
+    Precept
+    & Claim = Notion(
+        Expr = Piped(
+          Arguments = List(Skipped(Notions(Notion = Core) & 1) & (Notion -> Expr = Expr(Notion)))
+          & Expr(Notion = Leading(Notions(Notion = Core)))
+          & Title(Task = Billet(Ingot))
+        )
+      )
+  )
+
+Ingot & Precept -> Recast
+  Billet = Billet(Ingot)
+  Bites = Bites(Loin(Task = Billet) & Precept = Moulded)
+  Moulded = Moulded(Ingot & Precept)
+  Recast = Moulded when Length(Bites) != 1
+  Recast = Precept(
+    Precept
+    & Claim = Notion(
+        Expr = Put(
+          Expr(Notion = Claim(Precept = Moulded))
+          & Original = Turned(Expr = Joinery(Halves = Bites) & Title = "List")
+          & Replacement = Joinery(
+              Halves = (Marrow(Loin(Task(Ingot)))
+                 then Turned(Expr = Joinery(Halves = Bites) & Title = "List"))
+            )
+        )
+      )
+    & Worth = Notion(Expr = Soldered(Expr(Notion = Worth(Precept)) & Task = Billet))
+  )
+    when Length(Bites) = 1
+
+Ingot & Precepts -> Crucible
+  Crucible = Filtered(Precepts & Test = (Precept -> Bool = IsMolten(Ingot & Precept) = True))
+
+Ingot -> Billet
+  Billet = Task(
+    Arrow = Arrow(Arrow(Task(Ingot)) & Type = Simply(Title = "{Title(Task(Ingot))}{Facet(Ingot)}"))
+    & Intake(Task(Ingot))
+    & Label(Task(Ingot))
+    & Title = "{Title(Task(Ingot))}{Facet(Ingot)}"
+  )
+    when Facet(Ingot) != ""
+  Billet = Task(Ingot) when Facet(Ingot) = ""
+
+Ingot -> Coined
+  Coined = Turned(Expr = Ore(Task = Billet(Ingot)) & Title = Facet(Ingot))
+
+Ingot -> Molten
+  Molten = Ore(Task(Ingot)) when Facet(Ingot) = ""
+  Molten = Parted(Expr = Ore(Task(Ingot)) & Title = Facet(Ingot)) when Facet(Ingot) != ""
+
+Ingots = List(Ingot)
+
+Ingots & Precepts & Task -> Smelted | Rebuff
+  Carving = Carving(
+    Precepts = List(
+      Filtered(
+        Crucible(Ingot & Precepts)
+        & Test = (Precept -> Bool = IsWeld(Ingot & Precept) = False)
+      )
+      & (Precept -> Precept = Recast(Ingot & Precept))
+    )
+    & Ranks = List()
+    & Task = Billet(Ingot)
+  )
+    when First(Ingots) = Ingot
+  Smelted = List() when First(Ingots) = Nothing
+  Smelted = List(Carving) then Smelted(Ingots = Skipped(Ingots & 1) & Precepts & Task)
+    when First(Ingots) = Ingot
+
+Ingots & Precepts -> IsSound
+  IsSound
+    = (Length(
+           Filtered(
+             Ingots
+             & Test = (Ingot -> Bool
+                 = (Length(
+                        Filtered(
+                          Crucible(Ingot & Precepts)
+                          & Test = (Precept -> Bool = IsWeld(Ingot & Precept) = True)
+                        )
+                      ) != 1
+                      | Length(
+                          Filtered(
+                            Crucible(Ingot & Precepts)
+                            & Test = (Precept -> Bool = IsBlank(Notion = Worth(Precept)) = True)
+                          )
+                        ) != 1)
+               )
+           )
+         ) = 0
+         & (Length(Ingots) != 1
+              | Length(Filtered(Precepts & Test = (Precept -> Bool = IsGraded(Precept) = True)))
+                  != 0)
+         & Folded(
+             Ingots
+             & Int = 0
+             & (Ingot & Int -> Int = Int + Length(Crucible(Ingot & Precepts)))
+           ) = Length(Precepts))
+
+Ingots & Task -> Minted
+  Minted
+    = Embodied(
+          Expr = Piped(
+            Arguments = List(Skipped(Ingots & 1) & (Ingot -> Expr = Coined(Ingot)))
+            & Expr = Joinery(Halves = List(Taken(Ingots & 1) & (Ingot -> Expr = Coined(Ingot))))
+            & Title(Task)
+          )
+          & Task
+        )
+        then List(
+               Ingots
+               & (Ingot -> Item
+                   = Dubbed(Title(Task = Billet(Ingot)) & Type = Simply(Title = Facet(Ingot)))
+                 )
+             )
+    when Length(Ingots) != 1
+  Minted = List() when Length(Ingots) = 1
+
+IsGraded = Bool
+IsMolten = Bool
+IsSound = Bool
+IsWeld = Bool
+Joinery = Expr
+Melding = Finding
+Minted = Items
+Molten = Expr
+Moulded = Precept
+
+Notion & Task -> Tacked
+  Tacked = Folded(
+    Notions(Notion)
+    & Tacked = Ore(Task)
+    & (Notion & Tacked -> Tacked
+        = Piped(Arguments = List(Expr(Notion)) & Expr = Tacked & Title = "Append")
+      )
+  )
+    when Stripe(Notion) = Invoking & Title(Notion) = "List"
+  Tacked = Piped(Arguments = List(Expr(Notion)) & Expr = Ore(Task) & Title = "Joined")
+    when Stripe(Notion) != Invoking | Title(Notion) != "List"
+
+Ore = Expr
+
+Precept -> IsGraded
+  Core = Leading(Notions(Notion = Claim(Precept)))
+  IsGraded
+    = (Length(Notions(Notion = Claim(Precept))) != 1
+         | (Stripe(Notion = Worth(Precept)) = Forking
+              & Length(Notions(Notion = Core)) = 1
+              & IsSifted(Entrant = Leading(Notions(Notion = Core)) & Worth(Precept)) = False))
+
+Precepts & Ranks & Rulebook & Task -> Melding | Rebuff
+  Ingots = Ingots(Rulebook & Task)
+  Melding = Finding(
+    Items = (Minted(Ingots & Task)
+       then Folded(
+              Smelted
+              & Items = List(Item)()
+              & (Finding & Items -> Items = Items then Items(Finding))
+            ))
+    & Ranks = List(Stock & (Precept -> Rank = Rank(Precept)))
+  )
+    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock) = True
+  Melding = Finding(Items = List() & Ranks = List())
+    when Rump(Loin(Task)) = 0 | IsSound(Ingots & Precepts = Stock) = False
+  Smelted = Smelted(Ingots & Precepts = Stock & Task)
+    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock) = True
+  Stock = Filtered(
+    Precepts
+    & Test = (Precept -> Bool
+        = (Contains(Contained = Rank(Precept) & Ranks) = False
+             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
+      )
+  )
+
+Recast = Precept
+
+Rulebook & Task -> Factors | Nothing
+  Factors = Factors
+    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
+      & Item = Typedef
+      & Shape(Typedef) = Factors
+      & Length(Factors) >= 2
+  Nothing
+    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
+      & (Item != Typedef
+           | (Item = Typedef & Shape(Typedef) = Variants)
+           | (Item = Typedef & Shape(Typedef) = Factors & Length(Factors) < 2))
+
+Rulebook & Task -> Ingots
+  Ingots = List(Factors & (Type -> Ingot = Ingot(Facet = Stem(Named(Type)) & Task)))
+    when Factors(Rulebook & Task) = Factors
+  Ingots = List(Ingot(Facet = "" & Task)) when Factors(Rulebook & Task) = Nothing
+
+Smelted = List(Finding)
+Soldered = Expr
+Stock = Precepts
+Tacked = Expr
+
+Task -> Ore
+  Ore = Piped(Arguments = Skipped(Subjects(Task) & 1) & Expr = Tenant(Bay = 1 & Task) & Title(Task))

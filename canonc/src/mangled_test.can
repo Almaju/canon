@@ -1,3 +1,5 @@
+Pattern from canonc
+
 Pattern -> Spoken
   Fleshed = Fleshed(Actuals = List(Named("Found<Int>")) & Variant)
   Spoken = "" when Pattern = (Number | Quoted)

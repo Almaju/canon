@@ -148,6 +148,26 @@ fn a_list_of_records_passes_and_a_blocking_export_is_async() {
 }
 
 #[test]
+fn more_values_than_a_call_holds_pass_through_the_memory() {
+    let address = |parts: [&str; 9]| {
+        let names = [
+            "city", "country", "door", "floor", "hall", "region", "road", "tower", "zone",
+        ];
+        let parts = names.iter().zip(parts);
+        Val::Record(parts.map(|(n, p)| (n.to_string(), string(p))).collect())
+    };
+    let given = address(["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
+    assert_eq!(
+        call("moved", std::slice::from_ref(&given)),
+        address(["b", "a", "c", "d", "e", "f", "g", "h", "i"])
+    );
+    assert_eq!(
+        call("posted", &[given]),
+        address(["a", "b", "0", "d", "e", "f", "g", "h", "i"])
+    );
+}
+
+#[test]
 fn a_list_built_with_a_lambda_passes() {
     let swatches = Val::List(vec![swatch("teal", "dark"), swatch("rose", "light")]);
     assert_eq!(

@@ -36,8 +36,8 @@ CodePoint -> Utf8
 CodePoint = Int where 0 <= CodePoint <= 1114111
 Contained(T) & List(T) -> Contains
 Contains = Bool
-Contents & Path -> Stored | FsCode
-Contents & Path -> Written | IoError
+Contents & Path -> Stored | FsCode ! Disk
+Contents & Path -> Written | IoError ! Disk
 Contents = Text
 Cut = Int
 Cwd = Text
@@ -81,8 +81,8 @@ Exchanged = Text
 Exited = Nothing
 Fetched = Body
 Field = Json
-File -> Read | IoError
-File -> Streamed | FsCode
+File -> Read | IoError ! Disk
+File -> Streamed | FsCode ! Disk
 File = Text
 Files = List(File)
 Float -> Encoded
@@ -105,8 +105,8 @@ FloatParts = FloatExponent & FloatMantissa
 FloatUnequal = Int
 Folder & ReadDirectory -> Files
 Folder & ReadDirectory -> Folders
-Folder -> Listed | IoError
-Folder -> ReadDirectory | FsCode
+Folder -> Listed | IoError ! Disk
+Folder -> ReadDirectory | FsCode ! Disk
 Folder = Text
 Folders = List(Folder)
 From = Int
@@ -120,7 +120,7 @@ Headers = Handle
 Height = Int
 HexDigit = Text
 HexDigitValue -> HexDigit
-Host & Port -> Socket | SocketError
+Host & Port -> Socket | SocketError ! Network
 Host = Text
 Hour = Int
 Html -> Escaped

@@ -20,9 +20,9 @@ LockEmptied = Bool
 LockOwner = Text
 LockPath = Text
 
-LockPath -> LockOwner
-  LockOwner = "" when Read(File = "{LockPath}/owner") = IoError
-  LockOwner = Text(Read) when Read(File = "{LockPath}/owner") = Read
+LockPath -> LockOwner ! Disk
+  ! LockOwner = "" when Read(File = "{LockPath}/owner") = IoError
+  ! LockOwner = Text(Read) when Read(File = "{LockPath}/owner") = Read
 
 LockRemoved = Bool
 LockSince = Int
@@ -45,10 +45,11 @@ LockTurn -> LockStolen
       & ToPath = "{LockPath(LockTurn)}.{PlaceOwner(LockTurn)}"
     ) = RenameAt
 
-LockTurn -> LockTurned ! MonotonicClock
+LockTurn -> LockTurned ! Disk & MonotonicClock
   ! LockStolen(LockTurn)
     when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
       & Mark(MonotonicClock) - LockSince(LockTurn) > 5000000000
+  ! LockTurned = LockTurn when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
   ! LockTurned = LockTurn(
     Descriptor(LockTurn)
     & LockOwner(LockPath(LockTurn))
@@ -58,9 +59,8 @@ LockTurn -> LockTurned ! MonotonicClock
   )
     when LockOwner(LockPath(LockTurn)) != LockOwner(LockTurn)
   ! Slept(Duration = 5000000)
-  LockTurned = LockTurn when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
 
-LockTurn -> PlaceLock | IoError ! MonotonicClock
+LockTurn -> PlaceLock | IoError ! Disk & MonotonicClock
   ! PlaceLock = PlaceLock(LockTurned(LockTurn))
     when CreateDirectoryAt(Descriptor(LockTurn) & Path = LockPath(LockTurn)) = Exist
   ! Written(Contents = PlaceOwner(LockTurn) & Path = "{LockPath(LockTurn)}/owner")
@@ -77,22 +77,22 @@ PlaceDone = Bool
 PlaceKept = Nothing
 PlaceLock = Descriptor & LockPath & PlaceOwner
 
-PlaceLock & PlaceText -> PlaceDone
+PlaceLock & PlaceText -> PlaceDone ! Disk
   ! LockDropped(Descriptor(PlaceLock) & LockPath(PlaceLock))
-  PlaceDone = False when PlaceText != "" & PlaceKept(PlaceLock & PlaceText) = IoError
-  PlaceDone = True when PlaceText = "" | PlaceKept(PlaceLock & PlaceText) = PlaceKept
+  ! PlaceDone = False when PlaceText != "" & PlaceKept(PlaceLock & PlaceText) = IoError
+  ! PlaceDone = True when PlaceText = "" | PlaceKept(PlaceLock & PlaceText) = PlaceKept
 
-PlaceLock & PlaceText -> PlaceKept | IoError
+PlaceLock & PlaceText -> PlaceKept | IoError ! Disk
+  ! PlaceKept = PlaceReplaced(PlaceLock)
   ! Written(Contents = PlaceText & Path = "{LockPath(PlaceLock)}/next")
-  PlaceKept = PlaceReplaced(PlaceLock)
 
 PlaceLock -> PlacePath
   PlacePath = Substring(LockPath(PlaceLock) & From = 1 & To = Length(LockPath(PlaceLock)) - 5)
 
-PlaceLock -> PlaceReplaced | IoError
-  IoError = "the turn of {PlacePath(PlaceLock)} is over"
+PlaceLock -> PlaceReplaced | IoError ! Disk
+  ! IoError = "the turn of {PlacePath(PlaceLock)} is over"
     when LockOwner(LockPath(PlaceLock)) != PlaceOwner(PlaceLock)
-  IoError = "{PlacePath(PlaceLock)} cannot be written"
+  ! IoError = "{PlacePath(PlaceLock)} cannot be written"
     when LockOwner(LockPath(PlaceLock)) = PlaceOwner(PlaceLock)
       & RenameAt(
           Descriptor(PlaceLock)
@@ -100,7 +100,7 @@ PlaceLock -> PlaceReplaced | IoError
           & Into = Descriptor(PlaceLock)
           & ToPath = PlacePath(PlaceLock)
         ) = ErrorCode
-  PlaceReplaced = Nothing
+  ! PlaceReplaced = Nothing
     when LockOwner(LockPath(PlaceLock)) = PlaceOwner(PlaceLock)
       & RenameAt(
           Descriptor(PlaceLock)
@@ -112,12 +112,12 @@ PlaceLock -> PlaceReplaced | IoError
 PlaceOwner = Text
 PlacePath = Text
 
-PlacePath & PlaceText -> PlaceRead | IoError
-  PlaceRead = PlaceText when Read(File = PlacePath) = IoError & IoError = "no-entry"
-  PlaceRead = Text(Read) when Read(File = PlacePath) = Read
+PlacePath & PlaceText -> PlaceRead | IoError ! Disk
+  ! PlaceRead = PlaceText when Read(File = PlacePath) = IoError & IoError = "no-entry"
+  ! PlaceRead = Text(Read) when Read(File = PlacePath) = Read
 
-PlacePath -> PlaceLock | IoError ! MonotonicClock & Preopens & Random
-  ! IoError = "no folder is open" when OpenFolder(GetDirectories(Preopens)) = Nothing
+PlacePath -> PlaceLock | IoError ! Disk & MonotonicClock & Random
+  ! IoError = "no folder is open" when OpenFolder(GetDirectories(Disk)) = Nothing
   ! PlaceLock = PlaceLock(
     LockTurn(
       Descriptor(OpenFolder)
@@ -127,7 +127,7 @@ PlacePath -> PlaceLock | IoError ! MonotonicClock & Preopens & Random
       & PlaceOwner = "{GetRandomU64(Random)}"
     )
   )
-    when OpenFolder(GetDirectories(Preopens)) = OpenFolder
+    when OpenFolder(GetDirectories(Disk)) = OpenFolder
 
 PlaceRead = Text
 PlaceReplaced = Nothing

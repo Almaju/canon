@@ -1,0 +1,1 @@
+error[tests/checker/fail/socket_opened_unsaid.can:2:20]: `Network` is touched here: the header names it after `!`

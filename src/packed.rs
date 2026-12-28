@@ -214,7 +214,6 @@ impl Packer {
                 self.steps(inner)?;
                 self.tag('?');
             }
-            Expr::Await { inner, .. } => self.steps(inner)?,
         }
         Some(())
     }
@@ -537,12 +536,7 @@ impl Unpacker<'_> {
                     arms: self.each(Self::arm),
                     span,
                 },
-                _ => Expr::Try {
-                    inner: from,
-                    exits: Vec::new(),
-                    converted: Vec::new(),
-                    span,
-                },
+                _ => Expr::Try { inner: from, span },
             };
         }
         expr

@@ -23,7 +23,7 @@ Plain = Text
 Replaced = Text
 Replacement = Text
 
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Disk & Output
   ! new Output
     = old Output
         then Replaced(

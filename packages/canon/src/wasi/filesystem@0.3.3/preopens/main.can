@@ -1,9 +1,10 @@
 Descriptor from wasi.filesystem.types
 
 DirectoryName = Text
+Disk = Nothing
+
+Disk -> GetDirectories
+  "get-directories"
+
 GetDirectories = List(Preopen)
 Preopen = Descriptor & DirectoryName
-Preopens = Nothing
-
-Preopens -> GetDirectories
-  "get-directories"
