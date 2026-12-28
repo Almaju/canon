@@ -97,6 +97,7 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Widening
     when IsOpen(Kind = Wanted) = False
       & Stepped = Unreached
       & Paired = Unreached
+      & Contains(Contained = Kind & Options(Glossary & Wanted)) = False
       & Contains(Contained = Kind(Wanted) & Choosing) = False
   Widening = Paired when IsOpen(Kind = Wanted) = False & Stepped = Unreached & Paired = Widened
   Widening = Stepped when IsOpen(Kind = Wanted) = False & Stepped = Widened
@@ -104,7 +105,13 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Widening
     when IsOpen(Kind = Wanted) = False
       & Stepped = Unreached
       & Paired = Unreached
+      & Contains(Contained = Kind & Options(Glossary & Wanted)) = False
       & Contains(Contained = Kind(Wanted) & Choosing) = True
+  Widening = Widened(Far = 10 & Bindings)
+    when IsOpen(Kind = Wanted) = False
+      & Stepped = Unreached
+      & Paired = Unreached
+      & Contains(Contained = Kind & Options(Glossary & Wanted)) = True
 
 Bindings & Choosing & Glossary & Kind & Wanteds -> Chosen
   Chosen = Chosen(Choosing & Glossary & Kind & Bindings & Wanteds = Skipped(Wanteds & 1))

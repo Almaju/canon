@@ -1,3 +1,6 @@
+(A | Nothing) & (A | Nothing) -> Same
+(T | E) & (T | E) -> Same
+(T | Nothing) & Text -> Required(T) | Text
 Above = Bool
 Added(T) = Set(T)
 Args = List(Text)
@@ -180,7 +183,6 @@ LimbsPlus = Limbs
 LimbsShift = Int where LimbsShift >= 0
 LimbsTimes = Int where 0 <= LimbsTimes <= 4294967295
 Lines = List(Text)
-List(E) & Result(T & E) -> Same
 List(T) -> Json
 List(T) -> Reversed(T)
 List(T) -> Sorted(T) where Order(T)
@@ -218,9 +220,6 @@ Now = Mark
 Now = Text
 Number = Int
 Opposite = Bool
-Option(T) & Result(T & E) -> Same
-Option(T) & Text -> Required(T) | Text
-Option(T) 1 & Option(T) 2 -> Same
 Order = Equal | Greater | Less
 Output = Nothing
 Padded = Text
@@ -250,10 +249,9 @@ Request = Handle
 RequestHeaders = Text
 Required(T) = T
 Response = Handle
-Result(T & E) 1 & Result(T & E) 2 -> Same
 Reversed(T) = List(T)
 Right(K & V) = Map(K & V)
-Run = Result(Nothing & Text)
+Run = Nothing | Text
 Same = Bool
 Scanned = List(Text)
 Scheme = Text
@@ -281,7 +279,7 @@ Stream(Text) -> Printed | Text ! Output
 Stream(Text) -> Text
 Streamed = Stream(Text)
 T 1 & T 2 -> Order
-TestResult = Result(Nothing & Text)
+TestResult = Nothing | Text
 Text -> CodePoint | Nothing
 Text -> Encoded
 Text -> EnvironmentVariable | Nothing ! Environment

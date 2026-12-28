@@ -1,32 +1,38 @@
 Area & Bits & Cells & Columns & Extent & Floor & Greeted & Heading & Insertion & Line & Malformed & Metres & Octal & Octet & Offset & PairText & Pairs & PairsFailure & PairsWritten & Percent & Root & Shade & ShadeCode & Shift & Size & Slug & Tags & Version from slug
 
+Cells | Malformed -> Shown
+  Shown(Cells) = Text(Length(Cells))
+  Shown(Malformed) = Text(Malformed)
+
+Extent | Malformed -> Measured
+  Measured(Extent) = Text(Extent)
+  Measured(Malformed) = Text(Malformed)
+
+MaybeHeading = Heading | Nothing
+
+MaybeHeading -> Shown
+  Shown = "none" when MaybeHeading = Nothing
+  Shown = Text(Heading) when MaybeHeading = Heading
+
+MaybePercent = Nothing | Percent
+
+MaybePercent -> Shown
+  Shown = "none" when MaybePercent = Nothing
+  Shown = Text(Int(Percent)) when MaybePercent = Percent
+
+MaybeVersion = Nothing | Version
+
+MaybeVersion -> Shown
+  Shown = "none" when MaybeVersion = Nothing
+  Shown = "{Major(Version)}/{Minor(Version)}/{Patch(Version)}" when MaybeVersion = Version
+
 Measured = Text
-
-Option(Heading) -> Shown
-  Shown = "none" when Option = Nothing
-  Shown = Text(Heading) when Option = Heading
-
-Option(Percent) -> Shown
-  Shown = "none" when Option = Nothing
-  Shown = Text(Int(Percent)) when Option = Percent
-
-Option(Version) -> Shown
-  Shown = "none" when Option = Nothing
-  Shown = "{Major(Version)}/{Minor(Version)}/{Patch(Version)}" when Option = Version
 
 Pairs -> PairsShown
   PairsShown = PairText when PairText(Pairs) = PairText
   PairsShown = PairsFailure when PairText(Pairs) = PairsFailure
 
 PairsShown = Text
-
-Result(Cells & Malformed) -> Shown
-  Shown = Text(Length(Cells)) when Result = Cells
-  Shown = Text(Malformed) when Result = Malformed
-
-Result(Extent & Malformed) -> Measured
-  Measured = Text(Extent) when Result = Extent
-  Measured = Text(Malformed) when Result = Malformed
 
 Run -> 0 | 1 ! Output
   ! new Output

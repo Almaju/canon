@@ -1,0 +1,7 @@
+Alike = Bool
+
+List(T) 1 & List(T) 2 -> Alike
+  Alike(List 1 & List 2) = (Length(List 1) = Length(List 2))
+
+Alike((1 then 2) & (3 then 4)) = True
+Alike(List("a") & ("a" then "b")) = False

@@ -1,0 +1,37 @@
+Err = Int
+Name = Text
+None = Nothing
+Ok = Name
+Option = Heads | Tails
+
+Option -> Said
+  Said = "heads" when Option = Heads
+  Said = "tails" when Option = Tails
+
+Reply = Err | None | Ok
+
+Reply -> Said
+  Said = "code {Err}" when Reply = Err
+  Said = "hello {Ok}" when Reply = Ok
+  Said = "nobody" when Reply = None
+
+Result = Name & Score
+
+Result -> Said
+  Said = "{Name} has {Score}"
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Said(Reply(Err(404)))
+        then Said(Reply(Ok("Ada")))
+        then Said(Reply = None)
+        then Said(Option = Heads)
+        then Said(Result(Name("Ada") & Score(3)))
+        then Text(Int("7") = 7)
+        then Json(Some(1 then 2))
+        then {"a":Result(Name("Ada") & Score(3)),"b":Option(Heads)}
+
+Said = Text
+Score = Int
+Some = List(Int)

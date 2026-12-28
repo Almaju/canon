@@ -6161,7 +6161,7 @@ fn check_product_rebuild(
 /// meant as, or nothing when no name is close. The vocabulary is every
 /// name in scope, every builtin, and every prelude declaration — loaded
 /// or not, since a misspelt reference is exactly the one that loaded
-/// nothing. A name a package of canon-packages declares is not a typo:
+/// nothing. What the core alone names is not said. A name a package of canon-packages declares is not a typo:
 /// the hint is the command that adds that package.
 fn names_of(symbols: &SymbolTable) -> impl Iterator<Item = &str> {
     { symbols.types.iter() }
@@ -6192,6 +6192,7 @@ pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> 
     in_scope
         .chain(fixed)
         .filter(|c| *c != name && c.starts_with(|ch: char| ch.is_ascii_uppercase()))
+        .filter(|c| !crate::syntax::core::written(c).ends_with('_'))
         .map(|c| (edit_distance(name, c), c))
         .filter(|(d, _)| *d <= budget)
         .min_by_key(|&(d, c)| (d, edit_distance(&name.to_lowercase(), &c.to_lowercase()), c))

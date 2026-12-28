@@ -1,4 +1,4 @@
-Arms & Expr & Stem & Type & Types from canonc
+Arms & Expr & Parameters & Stem & Type & Types from canonc
 Title from kinds
 Worded from core
 
@@ -8,10 +8,18 @@ Bay & Clause -> Marker
   Marker = "" when At(Markers(Clause) & Bay) = Nothing
   Marker = Text when At(Markers(Clause) & Bay) = Text
 
-Bay & Clauses & Inlets & Types -> Boughs | Rebuff
+Bay & Clauses & Inlets & Parameters & Types -> Boughs | Rebuff
   Boughs
-    = Limbed(Expr = Dispatched(Clauses = Eased & Inlets) & Type)
-        then Boughs(Bay & Clauses & Inlets & Types = Skipped(Types & 1))
+    = Limbed(
+          Expr = Ensconced(
+            Bay
+            & Expr = Dispatched(Clauses = Eased & Inlets & Parameters)
+            & Parameters
+            & Type
+          )
+          & Type
+        )
+        then Boughs(Bay & Clauses & Inlets & Parameters & Types = Skipped(Types & 1))
     when First(Types) = Type & Length(Eased) != 0
   Boughs = List() when First(Types) = Nothing
   Eased = Eased(Bay & Clauses & Title = Stem(Named(Type))) when First(Types) = Type
@@ -30,7 +38,7 @@ Bay & Inlets -> Alternatives
 
 Boughs = Arms
 
-Clauses & Inlets -> Dispatched | Rebuff
+Clauses & Inlets & Parameters -> Dispatched | Rebuff
   Bay = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(Inlets))
@@ -40,7 +48,7 @@ Clauses & Inlets -> Dispatched | Rebuff
     )
   )
   Dispatched = Branched(
-    Arms = Boughs(Bay & Clauses & Inlets & Types = Alternatives(Bay & Inlets))
+    Arms = Boughs(Bay & Clauses & Inlets & Parameters & Types = Alternatives(Bay & Inlets))
     & Expr = Berthed(Bay & Inlets)
   )
     when Bay != 0

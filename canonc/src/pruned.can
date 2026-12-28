@@ -13,19 +13,18 @@ Assembly & Gathered & Live -> Audited | Failure
   Audited = Assembly(Assembly & Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live))
     when At(Laments(Assembly) & Gathered) = Nothing
   Audited = Audited(Assembly & Gathered = Gathered + 1 & Live)
-    when At(Laments(Assembly) & Gathered) = Text
-      & (Reached(At(Live & Gathered)) = False | Length(Text) <= 0)
+    when At(Laments(Assembly) & Gathered) = Text & (At(Live & Gathered) != True | Length(Text) <= 0)
   Failure = Text
-    when At(Laments(Assembly) & Gathered) = Text & Reached(At(Live & Gathered)) = True & Length(Text) > 0
+    when At(Laments(Assembly) & Gathered) = Text & At(Live & Gathered) = True & Length(Text) > 0
 
 Audited = Assembly
 
 Bodies & Gathered & Live -> Stubbed
   Stubbed = List() when At(Bodies & Gathered) = Nothing
   Stubbed = List(3 then 0 then 0 then 11) then Stubbed(Bodies & Gathered = Gathered + 1 & Live)
-    when At(Bodies & Gathered) = Code & Gathered != 1 & Reached(At(Live & Gathered - 1)) = False
+    when At(Bodies & Gathered) = Code & Gathered != 1 & At(Live & Gathered - 1) != True
   Stubbed = List(Code) then Stubbed(Bodies & Gathered = Gathered + 1 & Live)
-    when At(Bodies & Gathered) = Code & (Gathered = 1 | Reached(At(Live & Gathered - 1)) = True)
+    when At(Bodies & Gathered) = Code & (Gathered = 1 | At(Live & Gathered - 1) = True)
 
 Calls = List(Callees)
 
@@ -35,10 +34,10 @@ Calls & Index & Toured -> Live
     & Live = (Taken(Toured & Index - 56) then True then Skipped(Toured & Index - 55))
     & (Int & Live -> Live = Live(Calls & Index = Int & Toured = Live))
   )
-    when Index >= 56 & Reached(At(Toured & Index - 55)) = False & At(Calls & Index - 55) = Callees
+    when Index >= 56 & At(Toured & Index - 55) != True & At(Calls & Index - 55) = Callees
   Live = Toured
-    when Index >= 56 & Reached(At(Toured & Index - 55)) = False & At(Calls & Index - 55) = Nothing
-  Live = Toured when Index < 56 | Reached(At(Toured & Index - 55)) = True
+    when Index >= 56 & At(Toured & Index - 55) != True & At(Calls & Index - 55) = Nothing
+  Live = Toured when Index < 56 | At(Toured & Index - 55) = True
 
 Calls & Laments & Roots -> Covered
   Covered = Folded(
@@ -75,13 +74,7 @@ Catalog & Gathered & Index & Items -> Roots
 
 Covered = Live
 Live = List(Bool)
-
-Option(Bool) -> Reached
-  Reached = Bool when Option = Bool
-  Reached = False when Option = Nothing
-
 Pruned = Assembly
-Reached = Bool
 Roots = List(Int)
 Stubbed = Bodies
 Toured = Live

@@ -33,7 +33,7 @@ Title -> Cored
     Aliases = Aliases(
       Pairs = Split(
         Separator = " "
-        & Text = "Above Gt Added Add AtLeast Ge AtMost Le Below Lt Both And Clock SystemClock Different Ne Either Or Errors Stderr Filtered Filter Input Stdin Inserted Insert Nothing Unit Opposite Not Order Ord Output Stdout Removed Remove Reversed Reverse Same Eq Skipped Skip Sorted Sort Taken Take Text String"
+        & Text = "Above Gt Added Add AtLeast Ge AtMost Le Below Lt Both And Clock SystemClock Different Ne Either Or Err_ Err Errors Stderr Filtered Filter Input Stdin Inserted Insert None_ None Nothing Unit Ok_ Ok Opposite Not Option_ Option Order Ord Output Stdout Removed Remove Result_ Result Reversed Reverse Same Eq Skipped Skip Some_ Some Sorted Sort Taken Take Text String"
       )
     )
     & Title

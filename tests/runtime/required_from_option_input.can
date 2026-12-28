@@ -1,3 +1,7 @@
+Byte | Nothing -> Sextet | Text
+  Sextet(Byte) = Byte - 65
+  Sextet(Nothing) = "missing"
+
 FirstLine = Text
 
 Nothing -> FirstLine
@@ -7,9 +11,6 @@ Nothing -> FirstLine
 Nothing -> SecondLine
   SecondLine = "{Sextet}" when Sextet(ByteAt("AB" & 5)) = Sextet
   SecondLine = Text when Sextet(ByteAt("AB" & 5)) = Text
-
-Option(Byte) -> Sextet | Text
-  Sextet = Required(Option & "missing") - 65
 
 Run -> 0 ! Output
   ! new Output = old Output then FirstLine() then SecondLine()

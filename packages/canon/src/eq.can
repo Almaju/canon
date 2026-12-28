@@ -1,24 +1,19 @@
-List(E) & Result(T & E) -> Same
-  Same = (List = List(E)) when Result = E
-  Same = False when Result = T
+(A | Nothing) & (A | Nothing) -> Same
+  Same(A & Nothing) = False
+  Same(A 1 & A 2) = (A 1 = A 2)
+  Same(Nothing & A) = False
+  Same(Nothing & Nothing) = True
+
+(T | E) & (T | E) -> Same
+  Same(E & T) = False
+  Same(E 1 & E 2) = (E 1 = E 2)
+  Same(T & E) = False
+  Same(T 1 & T 2) = (T 1 = T 2)
 
 List(T) 1 & List(T) 2 -> Same
   Same = (First(List 1) = First(List 2) & Skipped(List 1 & 1) = Skipped(List 2 & 1))
     when Length(List 1) = Length(List 2) & Length(List 1) != 0
   Same = False when Length(List 1) != Length(List 2)
   Same = True when Length(List 1) = Length(List 2) & Length(List 1) = 0
-
-Option(T) & Result(T & E) -> Same
-  Same = (Option = Option(T)) when Result = T
-  Same = False when Result = E
-
-Option(T) 1 & Option(T) 2 -> Same
-  Same = (Option 2 = Nothing) when Option 1 = Nothing
-  Same = (T = Required) when Option 1 = T & Required(Option 2 & "") = Required
-  Same = False when Option 1 = T & Required(Option 2 & "") = Text
-
-Result(T & E) 1 & Result(T & E) 2 -> Same
-  Same = (List(E) = Result 2) when Result 1 = E
-  Same = (Option(T) = Result 2) when Result 1 = T
 
 Same = Bool

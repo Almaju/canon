@@ -12,6 +12,19 @@ Arguments & Clause & Docked & Inlets -> Boarded | Nothing
     when First(Arguments) = Expr & Landing(Clause & Docked & Expr & Inlets) = Landing
   Boarded = Clause when First(Arguments) = Nothing
 
+Bay & Clause & Expr & Type -> Shunted
+  Inner = Leading(Notions(Notion(Expr)))
+  Shunted = Clause when Length(Notions(Notion(Expr))) = 0 | Stripe(Notion = Inner) != Parting
+  Shunted = Clause(
+    Clause
+    & Expr = Put(
+        Expr = Expr(Clause)
+        & Original = Expr(Notion = Inner)
+        & Replacement = Worded(Title = Niche(Bay & Type))
+      )
+  )
+    when Length(Notions(Notion(Expr))) != 0 & Stripe(Notion = Inner) = Parting
+
 Bay & Clause & Title -> Flagged
   Flagged = Clause(
     Clause
@@ -39,11 +52,23 @@ Boarded = Clause
 Clause = Expr & Markers
 
 Clause & Docked & Expr & Inlets -> Landing | Nothing
+  Landing = Landing(
+    Bay = Vaguely
+    & Clause = Flagged(
+        Bay = Vaguely
+        & Clause = Shunted(
+            Bay = Vaguely
+            & Clause
+            & Expr
+            & Type = Lead(Types = Versions(Bay = Vaguely & Expr & Inlets))
+          )
+        & Title(Notion(Expr))
+      )
+  )
+    when Squarely = 0 & Loosely = 0 & Vaguely != 0
   Landing = Landing(Bay = Loosely & Clause = Clause(Clause & Expr = Put))
     when Squarely = 0 & Loosely != 0
   Landing = Landing(Bay = Squarely & Clause) when Squarely != 0
-  Landing = Landing(Bay = Vaguely & Clause = Flagged(Bay = Vaguely & Clause & Title(Notion(Expr))))
-    when Squarely = 0 & Loosely = 0 & Vaguely != 0
   Loosely = Loosely(Docked & Expr & Inlets)
   Nothing when Squarely = 0 & Loosely = 0 & Vaguely = 0
   Put = Put(Expr = Expr(Clause) & Original = Expr & Replacement = Berthed(Bay = Loosely & Inlets))
@@ -103,10 +128,11 @@ Expr & Inlets -> IsVying
              = 0)
 
 Expr & Type -> IsVersion
+  Held = Held(Notion = Leading(Notions(Notion)))
   IsVersion
     = (Stem(Named(Type)) = Text(Title(Notion))
-         & Stripe(Notion = Leading(Notions(Notion))) = Naming
-         & Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Notion = Leading(Notions(Notion)))))
+         & Stripe(Notion = Held) = Naming
+         & Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Notion = Held)))
     when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 1
   IsVersion = (Stem(Named(Type)) = Text(Title(Notion)))
     when Stripe(Notion) = Naming | (Stripe(Notion) = Invoking & Length(Notions(Notion)) = 0)
@@ -123,13 +149,20 @@ Expr -> Quested
     when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 0 & Title(Notion) != "List"
 
 Flagged = Clause
+Held = Notion
 IsRiding = Bool
 IsVersion = Bool
 IsVying = Bool
 Landing = Bay & Clause
 Loosely = Bay
 Markers = List(Text)
+
+Notion -> Held
+  Held = Leading(Notions(Notion)) when Stripe(Notion) = Parting
+  Held = Notion when Stripe(Notion) != Parting
+
 Quested = Expr
+Shunted = Clause
 Squarely = Bay
 Vacancies = Bays
 Vaguely = Bay

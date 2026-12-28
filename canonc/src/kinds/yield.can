@@ -66,19 +66,15 @@ Glossary & Kinds & Scope & Title -> Late
   Each = Each(Glossary & Kind = Asking(Foremost(Kinds)) & Title)
   Late = Foremost(Kinds = Builtin) when Length(Builtin) != 0
   Late = Gathering(Kind = Yield(Glossary & Kinds = Each & Scope & Title))
-    when Length(Builtin) = 0 & Length(Kinds) = 1 & Title != "Option" & Length(Each) != 0
-  Late = Outcomes(Asking(Foremost(Kinds)) then Kind(Nil))
-    when Length(Builtin) = 0 & Length(Kinds) = 1 & Title = "Option"
+    when Length(Builtin) = 0 & Length(Kinds) = 1 & Length(Each) != 0
   Late = Outcomes(Simple(Title) then Simple(Title = "MalformedJson"))
     when Length(Builtin) = 0
       & Length(Kinds) = 1
-      & Title != "Option"
       & Length(Each) = 0
       & IsRead(Glossary & Kind = Foremost(Kinds) & Title) = True
   Late = Simple(Title)
     when Length(Builtin) = 0
       & Length(Kinds) = 1
-      & Title != "Option"
       & Length(Each) = 0
       & IsRead(Glossary & Kind = Foremost(Kinds) & Title) = False
   Late = Simple(Title) when Length(Builtin) = 0 & Length(Kinds) != 1

@@ -2448,7 +2448,9 @@ impl Expander {
     /// handed, and none takes these: an `Option<Int>` beside an
     /// `Option<String>` for the `<T>(Option<T>^2)` of `eq`.
     fn clashes(&self, name: &str, handed: &[TypeExpr]) -> bool {
-        if handed.len() < 2 {
+        // The `List` of a law is of any type.
+        let is_any = |ty: &TypeExpr| matches!(ty, TypeExpr::Named { name, generics, .. } if name == "List" && generics.is_empty());
+        if handed.len() < 2 || handed.iter().any(is_any) {
             return false;
         }
         let takes = |inputs: &mut dyn Iterator<Item = &TypeExpr>| {

@@ -7,7 +7,7 @@ Int -> Reply | Fault
   Reply = Bulk("b") when Int > 0
 
 Nothing -> Answer
-  Answer = "{Shown(Reply(0))} {Shown(Reply(1))}"
+  Answer = "{Shown(Told = Reply(0))} {Shown(Told = Reply(1))}"
 
 Reply = Bulk | Nil
 
@@ -15,8 +15,9 @@ Reply -> Shown
   Shown = "bulk {Bulk}" when Reply = Bulk
   Shown = "nil" when Reply = Nil
 
-Result(Reply & Fault) -> Shown
-  Shown = "err {Fault}" when Result = Fault
-  Shown = Shown(Reply) when Result = Reply
-
 Shown = Text
+Told(T) = T
+
+Told(Reply | Fault) -> Shown
+  Shown = "err {Fault}" when Told = Fault
+  Shown = Shown(Reply) when Told = Reply

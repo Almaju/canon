@@ -2,8 +2,8 @@ Even = Bool
 Halved = Int
 
 Int -> Even
-  ! Halved(Int)
-  Even = True
+  Even = False when Halved(Int) = Nothing
+  Even = True when Halved(Int) = Halved
 
 Int -> Halved | Nothing
   Halved = Quotient(Int & 2) when Remainder(Int & 2) = 0
@@ -11,15 +11,10 @@ Int -> Halved | Nothing
 
 Name = Text
 
-None -> Even
-  Even = False
-
-None -> Name
-  Name = ""
-
-Text -> Name
+Text -> Name | Nothing
   Name = First(Split(Separator = "<" & At(Split(Separator = " " & Text) & 2)))
 
 Even(3) = False
 Even(4) = True
 Name("struct Pair<T> {{") = "Pair"
+Name("struct") = Nothing

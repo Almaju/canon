@@ -1,11 +1,11 @@
+Alpha | Nothing -> Shown
+  Shown(Alpha) = Alpha
+  Shown(Nothing) = "none"
+
 IntDigitsRead = Text
 
 Nothing -> IntDigitsRead
   IntDigitsRead = "mine"
-
-Option(Alpha) -> Shown
-  Shown = "none" when Option = Nothing
-  Shown = Alpha when Option = Alpha
 
 Run -> 0 ! Output
   ! new Output
