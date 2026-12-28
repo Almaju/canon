@@ -269,6 +269,7 @@ const PINNED: &[&str] = &[
     "canonc/src/loaded/haul.can: Haul & Volume -> Marked",
     "canonc/src/loaded/haul.can: Heard & Items & Program -> Muffled",
     "canonc/src/loaded/haul.can: Item & Marks & Volume -> Noted",
+    "canonc/src/loaded/haul.can: Marks & Volume -> Foretold",
     "canonc/src/loaded/heard.can: Cursor & Heard & Source -> Hearing",
     "canonc/src/loaded/lexicon.can: Coinage & Sense -> Welcomed",
     "canonc/src/loaded/lexicon.can: Coinage & Senses -> Admitted",

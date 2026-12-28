@@ -176,6 +176,62 @@ fn a_name_the_folder_takes_from_the_prelude_is_imported() {
     assert_eq!(fixed, format!("Sorted from {name}\n\n{main}"));
 }
 
+/// Every file at the top of a library is its entry, so none waits for
+/// another to know its names.
+#[test]
+fn a_library_knows_its_names_whatever_file_comes_first() {
+    let files = [
+        ("assignment.can", "Assignment = Key & Text\n"),
+        ("key.can", "Key = Text\n"),
+    ];
+    let (code, stderr) = check(&package("own_names", &files), &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+}
+
+/// `Items(Parsed(Text))` reads the `Listing` that `Parsed` stands for, which
+/// its file never names; another folder has a `Listing` too.
+#[test]
+fn a_name_read_on_the_way_is_the_one_its_type_stands_for() {
+    let main = r#"Shelf from guide
+Slope from other
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "no" when Shelf("abc") != Shelf
+  ! new Output = old Output then "{Shelf}{Slope("de")}" when Shelf("abc") = Shelf
+"#;
+    let shelf = r#"Parsed & Unread from written
+
+Shelf = Int
+
+Text -> Shelf | Unread
+  Shelf = Items(Parsed(Text))
+"#;
+    let slope = r#"Listing = Int
+Slope = Text
+
+Text -> Slope
+  Listing = Length(Text)
+  Slope = "{Listing}"
+"#;
+    let parsed = r#"Parsed = Listing
+
+Text -> Parsed | Unread
+  Parsed = Listing(Imports = 1 & Items = Length(Text)) when Length(Text) < 9
+  Unread = "long" when Length(Text) >= 9
+
+Unread = Text
+"#;
+    let listing = "Imports = Int\nItems = Int\nListing = Imports & Items\n";
+    let files = [
+        ("guide/shelf.can", shelf),
+        ("main.can", main),
+        ("other/slope.can", slope),
+        ("written/listing.can", listing),
+        ("written/parsed.can", parsed),
+    ];
+    assert_eq!(printed(&package("on_the_way", &files)), "32\n");
+}
+
 #[test]
 fn a_module_gives_its_names_on_one_line() {
     let main = r#"Number from lex

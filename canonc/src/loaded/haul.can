@@ -114,16 +114,16 @@ Find -> IsMeant
          | Length(Filtered(Homes(Find) & Test = (Lodging -> Bool = Origin(Lodging) != "canon")))
              != 0)
 
+Foretold = Marks
 Haul = Links & Loaded & Marks & Needs & Strays
 
 Haul & Volume -> Marked
   Marked = Haul(
     Links(Haul)
     & Loaded(Haul)
-    & Marks = Folded(
-        Program(Volume)
-        & Marks = Inserted(Key = Text(Berth(Volume)) & Map = Marks(Haul) & Value = True)
-        & (Item & Marks -> Marks = Noted(Item & Marks & Volume))
+    & Marks = Foretold(
+        Marks = Inserted(Key = Text(Berth(Volume)) & Map = Marks(Haul) & Value = True)
+        & Volume
       )
     & Needs(Haul)
     & Strays(Haul)
@@ -199,6 +199,10 @@ Links = Map(Text & Homes)
 Loaded = Volumes
 Making = List(Text)
 Marked = Haul
+
+Marks & Volume -> Foretold
+  Foretold = Folded(Program(Volume) & Marks & (Item & Marks -> Marks = Noted(Item & Marks & Volume)))
+
 Muffled = Heard
 Need = Berth & Path & Title
 Needed = Needs

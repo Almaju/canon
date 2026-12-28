@@ -718,7 +718,11 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
         span: module.span,
         wit: None,
     };
-    settle_fields(&mut module);
+    // What a passage gives is known of the settled program only.
+    let mut settled = crate::settled::settled(module.clone());
+    crate::ast::resolve_new_syntax(&mut settled);
+    let symbols = symbol_table(&settled);
+    settle_fields(&mut module, &symbols);
     module
 }
 
@@ -2091,12 +2095,11 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
 /// Loading spells a contested name as the file imports it, but a field is
 /// reached through its record, not imported: `Row.Value` reads the `Value`
 /// that `Row` declares, whichever module that is from.
-pub(crate) fn settle_fields(module: &mut Module) {
-    let symbols = symbol_table(module);
+pub(crate) fn settle_fields(module: &mut Module, symbols: &SymbolTable) {
     for item in &mut module.items {
         let Item::Function(f) = item else { continue };
         for expr in &mut f.body.exprs {
-            settle_field(expr, &symbols);
+            settle_field(expr, symbols);
         }
     }
 }
@@ -2114,13 +2117,18 @@ fn settle_field(expr: &mut Expr, symbols: &SymbolTable) {
             *name = declared;
         }
     };
+    let named = |name: &&String| symbols.aliases.get(*name);
     match expr {
+        // A part of a record, or what a name stands for.
         Expr::FieldAccess {
             receiver, field, ..
         } => {
             let of = expr_type_name_in_scope(receiver, symbols);
-            let fields = symbols.product_fields.get(&of);
-            settle(&mut field.name, &mut fields.into_iter().flatten());
+            let names = std::iter::successors(Some(&of), named).take(20);
+            let fields = names
+                .clone()
+                .filter_map(|of| symbols.product_fields.get(of));
+            settle(&mut field.name, &mut fields.flatten().chain(names.skip(1)));
         }
         Expr::MethodCall {
             receiver, method, ..
@@ -2128,7 +2136,6 @@ fn settle_field(expr: &mut Expr, symbols: &SymbolTable) {
             let of = expr_type_name_in_scope(receiver, symbols);
             let called = (of, method.name.clone());
             if !symbols.methods.contains_key(&called) {
-                let named = |name: &&String| symbols.aliases.get(*name);
                 let mut names = std::iter::successors(named(&&called.0), named).take(20);
                 settle(&mut method.name, &mut names);
             }
