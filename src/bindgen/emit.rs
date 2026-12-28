@@ -412,7 +412,7 @@ fn emit_function(
     if let Some(p) = func
         .params
         .iter()
-        .find(|p| !crate::codegen::wit_param_passes(resolve, &p.ty))
+        .find(|p| !wit_param_passes(resolve, &p.ty))
     {
         return Err(format!(
             "parameter `{}` (no Canon value passes as it)",
@@ -622,5 +622,39 @@ fn render_kind(resolve: &Resolve, id: TypeId) -> Result<Node, String> {
             Some(named) => Ok(name(&kebab_to_type(named))),
             None => Err("anonymous type without a name".into()),
         },
+    }
+}
+
+/// Whether a WIT parameter has a Canon value that passes: a scalar
+/// (not `char`, and not `f32`: Canon's `Float` is `f64`), a string, a
+/// handle, or a list of values.
+fn wit_param_passes(resolve: &Resolve, wit: &Type) -> bool {
+    fn element(resolve: &Resolve, t: &Type) -> bool {
+        let id = match t {
+            Type::Char | Type::F32 | Type::ErrorContext => return false,
+            Type::Id(id) => *id,
+            _ => return true,
+        };
+        let each = |t: Option<&Type>| t.is_none_or(|t| element(resolve, t));
+        match &resolve.types[id].kind {
+            TypeDefKind::Type(t) | TypeDefKind::List(t) | TypeDefKind::Option(t) => {
+                element(resolve, t)
+            }
+            TypeDefKind::Result(r) => each(r.ok.as_ref()) && each(r.err.as_ref()),
+            TypeDefKind::Variant(v) => v.cases.iter().all(|c| each(c.ty.as_ref())),
+            TypeDefKind::Record(r) => r.fields.iter().all(|f| element(resolve, &f.ty)),
+            TypeDefKind::Enum(_) => true,
+            _ => false,
+        }
+    }
+    match wit {
+        Type::Char | Type::F32 | Type::ErrorContext => false,
+        Type::Id(id) => match &resolve.types[*id].kind {
+            TypeDefKind::Type(inner) => wit_param_passes(resolve, inner),
+            TypeDefKind::Handle(_) => true,
+            TypeDefKind::List(elem) => element(resolve, elem),
+            _ => false,
+        },
+        _ => true,
     }
 }

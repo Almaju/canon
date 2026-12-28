@@ -1,7 +1,7 @@
 # tests/bench — codegen benchmark suite
 
 A smoke-grade wall-clock benchmark over `codegen::generate()`, the hot
-path in `src/codegen/wasm/mod.rs`. It exists to surface a performance
+path in `src/codegen/mod.rs`. It exists to surface a performance
 regression in codegen as a wall-clock number before it ships — the
 correctness fixture suites (`tests/checker/`, `tests/runtime/`,
 `tests/canon/`) assert *what* is emitted, never *how fast*.

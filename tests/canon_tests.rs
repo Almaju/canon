@@ -33,61 +33,25 @@ use std::process::Command;
 
 #[test]
 fn canon_test_files() {
-    run_dir(Path::new("tests/canon"), &[]);
+    run_dir(Path::new("tests/canon"));
 }
 
 /// The prelude's own tests, beside its sources.
 #[test]
 fn prelude_test_files() {
-    run_dir(Path::new("packages/canon/src"), &[]);
+    run_dir(Path::new("packages/canon/src"));
 }
-
-/// `canon test` compiles with `canonc`; the reference must agree.
-#[test]
-fn canon_test_files_on_the_reference() {
-    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("on_the_reference");
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    for file in std::fs::read_dir("tests/canon").unwrap() {
-        let file = file.unwrap();
-        if !BEYOND_THE_REFERENCE
-            .iter()
-            .any(|name| file.file_name() == *name)
-        {
-            std::fs::copy(file.path(), dir.join(file.file_name())).unwrap();
-        }
-    }
-    run_dir(&dir, REFERENCE);
-}
-
-/// What `canonc` alone compiles: the reference, which is on its way out,
-/// writes a wrong module for a list compared where it may be refused, and
-/// for a case that is a name for another.
-const BEYOND_THE_REFERENCE: &[&str] = &[
-    "case_named_test.can",
-    "choice_in_json_test.can",
-    "items_refused_test.can",
-    "refused_two_ways_test.can",
-];
-
-#[test]
-fn prelude_test_files_on_the_reference() {
-    run_dir(Path::new("packages/canon/src"), REFERENCE);
-}
-
-const REFERENCE: &[(&str, &str)] = &[("CANON_REFERENCE", "1")];
 
 /// The self-hosted compiler's own tests, beside its sources.
 #[test]
 fn canonc_test_files() {
-    run_dir(Path::new("canonc/src"), &[]);
+    run_dir(Path::new("canonc/src"));
 }
 
-fn run_dir(dir: &Path, envs: &[(&str, &str)]) {
+fn run_dir(dir: &Path) {
     let output = Command::new(canon_binary())
         .arg("test")
         .arg(dir)
-        .envs(envs.iter().copied())
         .output()
         .expect("canon test spawns");
     let stdout = String::from_utf8_lossy(&output.stdout);

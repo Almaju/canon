@@ -35,14 +35,6 @@ fn mangle(head: &str, args: &[TypeExpr]) -> String {
     })
 }
 
-/// The schema head of a minted instantiation name (`Map<String, Int>` →
-/// `Map`), `None` for a source-declared name — `<` cannot appear in
-/// one. The single reader of `mangle`'s format; every "is this item
-/// compiler-minted?" question goes through here.
-pub fn instantiation_head(name: &str) -> Option<&str> {
-    name.split_once('<').map(|(head, _)| head)
-}
-
 /// By constructed type, the members told apart by what their containers
 /// hold: each one's inputs and the newtype it now constructs.
 type SplitMembers = HashMap<String, Vec<(Vec<TypeExpr>, String)>>;
@@ -1247,7 +1239,6 @@ impl Expander {
                     }
                 }
             }
-            Expr::Await { inner, .. } => self.rewrite_expr(inner, binding),
             Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
         }
     }

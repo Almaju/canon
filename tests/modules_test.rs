@@ -39,12 +39,11 @@ fn check(root: &PathBuf, extra: &[&str]) -> (Option<i32>, String) {
     )
 }
 
-/// What the package at `root` prints, compiled by `canonc` alone.
+/// What the package at `root` prints.
 fn printed(root: &PathBuf) -> String {
     let out = Command::new(canon_bin())
         .arg("run")
         .arg(root)
-        .env("CANON_REFERENCE", "0")
         .output()
         .expect("canon run spawns");
     let stderr = String::from_utf8_lossy(&out.stderr);
@@ -300,16 +299,13 @@ fn a_part_named_as_a_type_of_the_prelude_is_the_part() {
     );
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
-    for reference in ["0", "1"] {
-        let out = Command::new(canon_bin())
-            .arg("run")
-            .arg(&root)
-            .env("CANON_REFERENCE", reference)
-            .output()
-            .expect("canon run spawns");
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(out.stdout, b"2\n", "stderr:\n{stderr}");
-    }
+    let out = Command::new(canon_bin())
+        .arg("run")
+        .arg(&root)
+        .output()
+        .expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.stdout, b"2\n", "stderr:\n{stderr}");
 }
 
 /// What a part is, where two folders name one so: what it is in the folder

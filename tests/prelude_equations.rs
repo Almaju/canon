@@ -93,22 +93,6 @@ fn preserves_the_entire_prelude_interface() {
     }
 }
 
-#[test]
-fn prelude_suite_on_reference_backend() {
-    // tests/canon_tests.rs already exercises the default generator.
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
-        .args(["test", "packages/canon/src"])
-        .env("CANON_REFERENCE", "1")
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}\n{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
-}
-
 // Written from RFC 8259, with a stack of open brackets.
 fn is_json(s: &[u8]) -> bool {
     fn value(s: &[u8], mut i: usize) -> Option<usize> {
@@ -244,7 +228,7 @@ Text -> Accepted
 "#,
         printing(&texts)
     );
-    run_both("json", &program, &expected);
+    run("json", &program, &expected);
 }
 
 #[test]
@@ -280,7 +264,7 @@ Run -> 0 ! Output
           & (Pair & Text -> Text = "{Text}{Id(Pair)}")
         )
 "#;
-    run_both("orders", program, "13NN\n312\n");
+    run("orders", program, "13NN\n312\n");
 }
 
 // The plan checker reasons about abstract ranks. Exercise the emitter,
@@ -318,7 +302,7 @@ fn every_small_priority_list_is_stable() {
     let defs = tickets.split("\n\n").filter(|b| !b.starts_with("Run "));
     let defs = defs.collect::<Vec<_>>().join("\n\n");
     let program = format!("{defs}\n{}", printing(&texts));
-    run_both("priorities", &program, &expected);
+    run("priorities", &program, &expected);
 }
 
 #[test]
@@ -362,7 +346,7 @@ Seen = Text
 "#,
         printing(&texts)
     );
-    run_both("ordered_collections", &program, &expected);
+    run("ordered_collections", &program, &expected);
 }
 
 #[test]
@@ -412,7 +396,7 @@ Shape = Text
 "#,
         printing(&texts)
     );
-    check_both("tree_edits", &program, |out| judge(out, &expected));
+    checked("tree_edits", &program, |out| judge(out, &expected));
 }
 
 // Read a preorder dump back, checking the balance and every cached size.
@@ -450,39 +434,27 @@ fn printing(texts: &[String]) -> String {
     format!("Run -> 0 ! Output\n  ! new Output = old Output then {texts}\n")
 }
 
-fn run_both(name: &str, program: &str, expected: &str) {
-    check_both(name, program, |out| {
+fn run(name: &str, program: &str, expected: &str) {
+    checked(name, program, |out| {
         assert_eq!(out, expected.as_bytes(), "{name}")
     });
 }
 
-fn check_both(name: &str, program: &str, check: impl Fn(&[u8])) {
+fn checked(name: &str, program: &str, check: impl Fn(&[u8])) {
     let dir = &std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     let program = canon::syntax::format(program).unwrap();
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(dir.join("main.can"), program).unwrap();
-    if std::env::var_os("CANON_REFERENCE").is_none() {
-        let loaded = canon::loader::load_module(&dir.join("main.can")).unwrap();
-        assert!(
-            canon::codegen::canonc::generate(&loaded).is_some(),
-            "unexpected fallback to reference for {}",
-            dir.display()
-        );
-    }
-    for reference in [false, true] {
-        let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
-        cmd.current_dir(dir).args(["run", "main.can"]);
-        if reference {
-            cmd.env("CANON_REFERENCE", "1");
-        } else {
-            cmd.env_remove("CANON_REFERENCE");
-        }
-        let out = cmd.output().unwrap();
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        check(&out.stdout);
-    }
+    let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
+    let out = cmd
+        .current_dir(dir)
+        .args(["run", "main.can"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    check(&out.stdout);
 }

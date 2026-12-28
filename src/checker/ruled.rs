@@ -382,11 +382,6 @@ impl Places {
                 self.see(&field.span, &step(n));
                 n
             }
-            Expr::Await { inner, span } => {
-                let n = self.expr(inner, place);
-                self.see(span, &step(n));
-                n
-            }
             first => {
                 self.see(&first.span(), &step(0));
                 match first {

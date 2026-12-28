@@ -22,7 +22,6 @@ pub mod playground;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod settled;
-pub mod specialize;
 pub mod syntax;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]

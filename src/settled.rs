@@ -127,7 +127,7 @@ fn settle(expr: &mut Expr) {
                 arm.body.exprs.iter_mut().for_each(settle);
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => settle(inner),
+        Expr::Try { inner, .. } => settle(inner),
         Expr::Lambda {
             params,
             return_ty,

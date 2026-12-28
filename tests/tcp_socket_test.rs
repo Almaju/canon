@@ -36,7 +36,6 @@ fn run(name: &str, printed: &str) -> Output {
         String::from_utf8_lossy(&fix.stdout),
         String::from_utf8_lossy(&fix.stderr)
     );
-    common::assert_canonc_compiles(&main);
     canon(&["run"])
 }
 

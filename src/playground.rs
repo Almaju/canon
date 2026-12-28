@@ -113,8 +113,10 @@ pub extern "C" fn canon_compile(ptr: *const u8, len: usize) {
     if !errors.is_empty() {
         return set_result(TAG_DIAGNOSTICS, render(&errors).as_bytes());
     }
-    let module = checker::prune_to_reachable(&loaded.module, loaded.entry_items_start);
-    set_result(TAG_PAYLOAD, &codegen::generate(&module))
+    match codegen::generate(&loaded, None) {
+        Ok(component) => set_result(TAG_PAYLOAD, &component),
+        Err(why) => set_result(TAG_DIAGNOSTICS, format!("canonc: {why}").as_bytes()),
+    }
 }
 
 /// Borrows the host-written source, installing the panic hook on the way

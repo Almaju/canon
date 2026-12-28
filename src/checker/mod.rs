@@ -2,9 +2,8 @@ use crate::ast::*;
 use crate::error::{CanonError, Span};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-pub mod auto_await;
 pub(crate) mod ruled;
-pub mod try_plan;
+pub mod told;
 
 pub(crate) const BUILTIN_TYPES: &[&str] = &[
     "Bool", "False", "Float",
@@ -98,7 +97,7 @@ pub(crate) struct MethodSig {
     /// `<unknown>` so subsequent method dispatch on the payload works.
     pub result_ok_ty: Option<String>,
     /// The declared return type in full, one `Future<…>` peeled — what
-    /// `try_plan` reads a `?`'s union (and its payloads) from.
+    /// `told` reads a `?`'s union (and its payloads) from.
     pub returns: TypeExpr,
 }
 
@@ -345,7 +344,7 @@ fn collect_expr_names(expr: &Expr, out: &mut HashSet<String>) {
                 }
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => collect_expr_names(inner, out),
+        Expr::Try { inner, .. } => collect_expr_names(inner, out),
         Expr::Lambda {
             params,
             return_ty,
@@ -485,7 +484,7 @@ fn reached(module: &Module, mut queue: Vec<String>) -> HashSet<String> {
 ///
 /// Entry-file items are kept unconditionally: they are reachable by
 /// definition, and `lint_dead_code` has already rejected any that aren't.
-pub fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
+fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
     let reachable = reachable_decl_names(module, entry_items_start);
     let items = module
         .items
@@ -1249,13 +1248,8 @@ fn effective_call_arity(args: &[Expr]) -> usize {
 ///   - the Ok-payload name when the return is a `Result<X, Y>` or
 ///     `Option<X>`, so `?` can give the extracted value its proper type.
 ///
-/// `Future<T>` is transparent here: a method declared as returning
-/// `Future<Result<X, Y>>` is summarised exactly like one declared
-/// `Result<X, Y>`. The auto-await rule (`auto_await::transform`) inserts
-/// the implicit `Expr::Await` at use sites, so the user-visible type after
-/// awaiting is the inner type. Keeping the summary in lock-step means
-/// `?` and arm-pattern inference work the same way regardless of whether
-/// the method is sync or async.
+/// `Future<T>` is transparent here: what a passage answers is there when
+/// it is read.
 ///
 /// `Stream<T>` is **not** peeled. A function returning `Stream<T>` is
 /// producing a stream value that downstream combinators (`map`, `take`,
@@ -1898,7 +1892,6 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
         Expr::HtmlLit { .. } => "Html".to_string(),
         // A backtick format string produces a plain `String`.
         Expr::FormatLit { .. } => "String".to_string(),
-        Expr::Await { inner, .. } => expr_type_name_in_scope(inner, symbols),
     }
 }
 
@@ -1952,5 +1945,33 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
         ("List", "Stream") | ("Stream", "map" | "take") | (_, "unfold") => "Stream".to_string(),
         ("Stream", "first") => "Option".to_string(),
         _ => "<unknown>".to_string(),
+    }
+}
+
+/// Gives each field that `module` reads the spelling its receiver declares.
+/// Loading spells a contested name as the file imports it, but a field is
+/// reached through its record, not imported: `Row.Value` reads the `Value`
+/// that `Row` declares, whichever module that is from.
+pub(crate) fn settle_fields(module: &mut Module) {
+    let symbols = symbol_table(module);
+    for item in &mut module.items {
+        let Item::Function(f) = item else { continue };
+        let mut left: Vec<&mut Expr> = f.body.exprs.iter_mut().collect();
+        while let Some(e) = left.pop() {
+            if let Expr::FieldAccess {
+                receiver, field, ..
+            } = e
+            {
+                let of = expr_type_name_in_scope(receiver, &symbols);
+                let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
+                let fields = symbols.product_fields.get(&of).into_iter().flatten();
+                let mut fields = fields.filter(|f| bare(f) == bare(&field.name));
+                let declared = fields.clone().find(|f| **f == field.name);
+                if let Some(declared) = declared.or_else(|| fields.next()) {
+                    field.name = declared.clone();
+                }
+            }
+            left.extend(crate::ast::within(e));
+        }
     }
 }

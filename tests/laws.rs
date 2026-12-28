@@ -1,6 +1,5 @@
 //! Programs written with laws alone: no constructor of `tests/laws/*.can`
-//! has a body. The compiler finds the bodies, the program runs on both
-//! backends, and an independent Rust collection judges what it prints.
+//! has a body. The compiler finds the bodies, the program runs, and an independent Rust collection judges what it prints.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,24 +15,14 @@ fn write(name: &str, laws: &str, main: &str) -> PathBuf {
 
 fn lines(name: &str, laws: &str, main: &str) -> Vec<String> {
     let path = write(name, laws, main);
-    let loaded = canon::loader::load_module(&path).unwrap();
-    assert!(
-        canon::codegen::canonc::generate(&loaded).is_some(),
-        "{name} fell back to the reference"
-    );
-    let run = |reference: bool| {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_canon"));
-        cmd.arg("run").arg(&path).env_remove("CANON_REFERENCE");
-        if reference {
-            cmd.env("CANON_REFERENCE", "1");
-        }
-        let out = cmd.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert!(out.status.success(), "{name}: {err}");
-        String::from_utf8(out.stdout).unwrap()
-    };
-    let printed = run(false);
-    assert_eq!(printed, run(true), "{name}: the backends disagree");
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("run")
+        .arg(&path)
+        .output()
+        .unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{name}: {err}");
+    let printed = String::from_utf8(out.stdout).unwrap();
     printed.lines().map(str::to_string).collect()
 }
 
@@ -247,19 +236,14 @@ fn a_package_is_written_in_laws() {
         std::fs::copy(file.path(), package.join(file.file_name())).unwrap();
     }
     std::fs::write(src.join("main.can"), include_str!("laws/package_main.can")).unwrap();
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n616263.\nexpected `0` to `9` or `a` to `f` at 5\nabc\nj\nexpected `0` to `9` or `a` to `f` at 4\nexpected `0` to `9` or `a` to `f` at 4\n", "")
-        );
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(src.parent().unwrap());
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("hello-big-world\n3\nnone\n1/20/3\n1/-2/0\nnone\nnone\nnone\nnorth\nnone\nTrue\n1\n3\nLovelace Ada\nwho is Ada?\n0\n1\n9\n10\n0\n0\n1\n299\n-1\n6\nexpected `0` to `9` at 4\nexpected `0` to `9` or `x` at 3\n2\nexpected `]` at 5\nexpected `;` at 3\nexpected `[` at 1\n0o10\n0o0\n-0o1000000000000000000000\n[]\n1010\n00001010\n#0\n#f\n#00\n#ff\n616263.\nexpected `0` to `9` or `a` to `f` at 5\nabc\nj\nexpected `0` to `9` or `a` to `f` at 4\nexpected `0` to `9` or `a` to `f` at 4\n", "")
+    );
 }
 
 // Each file of `laws/words` has one kind of law: a text of another file, a
@@ -276,19 +260,14 @@ fn laws_of_every_kind_meet_in_a_program() {
     for file in std::fs::read_dir(laws).unwrap().flatten() {
         std::fs::copy(file.path(), src.join(file.file_name())).unwrap();
     }
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n5 letters\nwanted bob\nnot 3\n300\n", "")
-        );
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(src.parent().unwrap());
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("bob\nno greeting\nabc\n{\"key\":\"a\",\"value\":\"b\"}\n16706\nmissing\nb?c\n[]\n0\n3105\nbest\nnot b\nnone\n5 letters\nwanted bob\nnot 3\n300\n", "")
+    );
 }
 
 // A hole names a type of another package, which says its bytes there.
@@ -529,7 +508,7 @@ fn a_reader_follows_from_a_text_that_says_its_own_length() {
     beside_given("wire", &given, &expected);
 }
 
-// The program `tests/laws/<name>/`, by both generators.
+// The program `tests/laws/<name>/`.
 fn beside(name: &str, said: &str) {
     beside_given(name, &[], said);
 }
@@ -539,22 +518,11 @@ fn beside_given(name: &str, given: &[String], said: &str) {
         .join("tests/laws")
         .join(name);
     let main = dir.join("main.can");
-    let loaded = canon::loader::load_module(&main).unwrap();
-    assert!(
-        canon::codegen::canonc::generate(&loaded).is_some(),
-        "{name} fell back to the reference"
-    );
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(&main).args(given);
-        run.env_remove("CANON_REFERENCE");
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!((&*String::from_utf8_lossy(&out.stdout), &*err), (said, ""));
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(&main).args(given);
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((&*String::from_utf8_lossy(&out.stdout), &*err), (said, ""));
 }
 
 // The reader found for `Alpha` would be called `AlphaRead`, which its file
@@ -568,19 +536,14 @@ fn a_name_found_never_meets_a_name_written() {
     let whole = include_str!("laws/names/alpha-whole.can");
     std::fs::write(src.join("alpha-whole.can"), whole).unwrap();
     std::fs::write(src.join("main.can"), include_str!("laws/names/main.can")).unwrap();
-    for reference in [false, true] {
-        let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
-        run.arg("run").arg(src.parent().unwrap());
-        if reference {
-            run.env("CANON_REFERENCE", "1");
-        }
-        let out = run.output().unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(
-            (&*String::from_utf8_lossy(&out.stdout), &*err),
-            ("b\nnone\n4\nTrue\nmine\n12\n", "")
-        );
-    }
+    let mut run = Command::new(env!("CARGO_BIN_EXE_canon"));
+    run.arg("run").arg(src.parent().unwrap());
+    let out = run.output().unwrap();
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        (&*String::from_utf8_lossy(&out.stdout), &*err),
+        ("b\nnone\n4\nTrue\nmine\n12\n", "")
+    );
 }
 
 // A text of digits that no Int is worth is read like any other text.
