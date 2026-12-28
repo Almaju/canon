@@ -31,6 +31,7 @@ Source -> Weighing | Unread
   Weighing = Weighing(Glossary(Items) & Item) when At(Items & Length(Items)) = Item
 
 Trace -> Heeded
+  Heeded = "" when Trace = Provenance
   Heeded = "climbs" when Trace = Escaping
   Heeded = "names" when Trace = Baring
   Heeded = "sets aside" when Trace = Shelved
@@ -39,7 +40,13 @@ Trace -> Heeded
 
 Valued -> Weighing
   Weighing = "{Packed(Expr(Valued))} {Spelled(Kind(Valued))} {
-    Joint(Mark = ", " & Texts = List(Traces(Valued) & (Trace -> Text = Heeded(Trace))))
+    Joint(
+      Mark = ", "
+      & Texts = List(
+          Filtered(Traces(Valued) & Test = (Trace -> Bool = Trace != Provenance))
+          & (Trace -> Text = Heeded(Trace))
+        )
+    )
   }"
 
 Weighing = Text

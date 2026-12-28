@@ -1,5 +1,5 @@
 Arrow & Item & Signature & Stem & Typedef from canonc
-Fault & Path from written
+Fault & Items & Path from written
 Title from kinds
 
 Boarded = Haul
@@ -44,7 +44,7 @@ Depot & Haul & Volume -> Stowed | Fault
   Combed = Combed(
     Depot
     & Haul = Hauled(Depot & Haul & Volumes = Provisions(Depot & Haul & Volume))
-    & Heard(Source(Volume))
+    & Heard = Muffled(Heard(Source(Volume)) & Items(Volume) & Program(Volume))
     & Titles = Struck(
         Folded(
           Summoned(Program(Volume))
@@ -151,6 +151,20 @@ Haul & Volume -> Supplied
   Supplied = "Html" then "Json" then Making when Origin(Lodging(Volume)) = "canon"
 
 Hauled = Haul
+
+Heard & Items & Program -> Muffled
+  Muffled = Folded(
+    Program
+    & Heard
+    & (Heard & Item -> Heard
+        Heard = Heard
+          when Item = Typedef & First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Nothing
+        Heard = Heard when Item = (Arrow | Signature)
+        Heard = Inserted(Key = Text & Map = Heard & Value = IsHeaded(Items & Text))
+          when Item = Typedef & First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Text
+      )
+  )
+
 IsMeant = Bool
 
 Item & Marks & Volume -> Noted
@@ -185,6 +199,7 @@ Links = Map(Text & Homes)
 Loaded = Volumes
 Making = List(Text)
 Marked = Haul
+Muffled = Heard
 Need = Berth & Path & Title
 Needed = Needs
 Needs = List(Need)

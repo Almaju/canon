@@ -1,40 +1,168 @@
-Depot & Origin & Owner & Place & Program & Volume & Volumes from loaded
+Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & Volumes from loaded
+Cored & Packed & Rendition & Statements & Trace & Traces & Transcript & Uttering & Utterings from core
+Example & Fault & Flat & Import & Item & Named & Node & Shown & Source & Token & Unread from written
 Nth & Sheet & Sheets from canonc
-Source & Unread from written
-Transcript from core
+Rephrased from addresses
+Title from kinds
 
-Depot & Panorama & Volume -> Page
-  Page = "{Length(Transcript)}:{Transcript}"
-  Transcript = Transcript(Rendition = Glimpse(Depot & Panorama & Volume))
+Berth & Depot & Panorama & Sheets -> Page
+  Glimpse = Glimpse(Depot & Panorama & Volume)
+  Page = "{Sleeved(Text = "!{Homeless(Depot & Volume)}")}{Sleeved(Text = "")}"
+    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
+  Page = "{Sleeved(Text = "!{Stutter(Berth & Sheets)}\n")}{Sleeved(Text = "")}"
+    when Value(Key = Berth & Stock(Depot)) = Nothing
+  Page = Page(Rendition(Glimpse) & Source(Volume) & Utterings(Glimpse))
+    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
+
+Berth & Sheets -> Stutter
+  Stutter = ""
+    when First(Sheets) = Text & "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & Shipped(Sheets) = Volume
+  Stutter = "" when First(Sheets) = Nothing
+  Stutter = Stutter(Berth & Sheets = Skipped(Sheets & 3))
+    when First(Sheets) = Text & "{Text}:{Sheet(Nth = 2 & Sheets)}" != Berth
+  Stutter = Text(Unread)
+    when First(Sheets) = Text & "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & Shipped(Sheets) = Unread
+
+Clipped & Lexis & Node -> Placard
+  Defined = Confined(Lexis & Text = "{Flat(Node)} =")
+  Interior = Confined(Lexis = Corpus(Clipped & Lexis) & Text = Flat(Node))
+  Placard = Confined(Lexis & Text = Flat(Node))
+    when Defined = "" & Interior = "" & Confined(Lexis & Text = Flat(Node)) != ""
+  Placard = Defined when Defined != ""
+  Placard = Interior when Defined = "" & Interior != ""
+  Placard = Opener(Lexis)
+    when Defined = "" & Interior = "" & Confined(Lexis & Text = Flat(Node)) = ""
+
+Clipped & Lexis & Traces -> Errata
+  Errata = Folded(
+    Traces
+    & Errata = ""
+    & (Errata & Trace -> Errata
+        Errata = "{Errata}{Placard(Clipped & Lexis & Node(Fault))} {Rephrased(Text = Message(Fault))}\n"
+          when Trace = Fault
+        Errata = Errata when Trace != Fault
+      )
+  )
+
+Depot & Import & Volume -> Homeless
+  Homeless = Folded(
+    Names(Import)
+    & Homeless = ""
+    & (Homeless & Named -> Homeless
+        Homeless = "{Homeless}{
+          Errata(
+            Clipped = ""
+            & Lexis(Source(Volume))
+            & Traces = List(Trace(Unfound(Path(Import) & Title = Cored(Title(Named)))))
+          )
+        }"
+          when Length(Modular(Depot & Lodging(Volume) & Path(Import) & Title = Cored(Title(Named)))) = 0
+        Homeless = Homeless
+          when Length(Modular(Depot & Lodging(Volume) & Path(Import) & Title = Cored(Title(Named)))) != 0
+      )
+  )
+
+Depot & Volume -> Homeless
+  Homeless = Folded(
+    Imports(Volume)
+    & Homeless = ""
+    & (Homeless & Import -> Homeless = "{Homeless}{Homeless(Depot & Import & Volume)}")
+  )
+
+Errata = Text
+Exhibits = Text
+Homeless = Text
+
+Item & Statements -> Exhibits
+  Exhibits = "" when Item != Example
+  Exhibits = "{Sleeved(Text = Packed(Statements))}{Sleeved(Text = Shown(Example))}"
+    when Item = Example
 
 Manifesto = Text
 
-Manifesto -> Survey | Unread
-  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes)
+Manifesto -> Depot
+  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes = Shipment(Sheets = Skipped(Sheets & 2)))
+  Sheets = Sheets(Text = Manifesto)
+
+Manifesto -> Survey
+  Depot = Depot(Manifesto)
   Panorama = Panorama(Depot)
   Sheets = Sheets(Text = Manifesto)
   Survey = Folded(
-    Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) = ""))
-    & Text = ""
-    & (Text & Volume -> Text = "{Text}{Page(Depot & Panorama & Volume)}")
+    Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
+    & Survey = ""
+    & (Survey & Text -> Survey
+        = "{Survey}{
+            Sleeved(Text = Page(Berth = Text & Depot & Panorama & Sheets = Skipped(Sheets & 2)))
+          }"
+      )
   )
-  Volumes = Shipment(Sheets = Skipped(Sheets & 1))
 
 Page = Text
+Placard = Text
 
-Sheets -> Shipment | Unread
-  Shipment
-    = List(
-          Volume(
-            Origin = Text(Sheet(Nth = 1 & Sheets))
-            & Place = Text(Sheet(Nth = 2 & Sheets))
-            & Program = List()
-            & Source = Text(Sheet(Nth = 3 & Sheets))
-          )
-        )
-        then Shipment(Sheets = Skipped(Sheets & 3))
-    when First(Sheets) = Text
+Rendition & Source & Utterings -> Page
+  Page = "{Sleeved(Text = "!{Errata(Clipped = "" & Lexis(Source) & Traces(Rendition))}")}{
+    Sleeved(Text = "")
+  }"
+    when Errata(Source & Utterings) = ""
+      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
+  Page = "{Sleeved(Text = "!{Errata(Source & Utterings)}")}{Sleeved(Text = "")}"
+    when Errata(Source & Utterings) != ""
+  Page = "{Sleeved(Text = Transcript(Rendition))}{Sleeved(Text = Exhibits(Utterings))}"
+    when Errata(Source & Utterings) = ""
+      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
+
+Sheets -> Shipment
   Shipment = List() when First(Sheets) = Nothing
+  Shipment = List(Volume) then Shipment(Sheets = Skipped(Sheets & 3))
+    when First(Sheets) = Text & Shipped(Sheets) = Volume
+  Shipment = Shipment(Sheets = Skipped(Sheets & 3))
+    when First(Sheets) = Text & Shipped(Sheets) = Unread
+
+Sheets -> Shipped | Unread
+  Shipped = Volume(
+    Origin = Text(Sheet(Nth = 1 & Sheets))
+    & Place = Text(Sheet(Nth = 2 & Sheets))
+    & Program = List()
+    & Source = Text(Sheet(Nth = 3 & Sheets))
+  )
 
 Shipment = Volumes
+Shipped = Volume
+Sleeved = Text
+
+Source & Utterings -> Errata
+  Errata = Folded(
+    Filtered(
+      Utterings
+      & Test = (Uttering -> Bool
+          = (Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition(Uttering))) != "")
+        )
+    )
+    & Errata = ""
+    & (Errata & Uttering -> Errata
+        = "{Errata}{
+            Errata(
+              Clipped(Item(Uttering))
+              & Lexis = Region(Clipped(Item(Uttering)) & Lexis(Source) & Source)
+              & Traces(Rendition(Uttering))
+            )
+          }"
+      )
+  )
+
+Stutter = Text
 Survey = Text
+
+Text -> Sleeved
+  Sleeved = "{Length(Text)}:{Text}"
+
+Utterings -> Exhibits
+  Exhibits = Folded(
+    Utterings
+    & Exhibits = ""
+    & (Exhibits & Uttering -> Exhibits
+        = "{Exhibits}{Exhibits(Item(Uttering) & Statements(Rendition(Uttering)))}"
+      )
+  )

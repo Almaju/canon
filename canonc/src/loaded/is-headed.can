@@ -1,0 +1,31 @@
+Declared & Example & Item & Items & Node & Nodes & Passage from written
+Mentions from decision
+Title from kinds
+
+IsHeaded = Bool
+
+Items & Text -> IsHeaded
+  IsHeaded = (Length(
+     Filtered(
+       Items
+       & Test = (Item -> Bool
+           Bool = (Contains(Contained = Text & Mustered(Nodes = (Inputs(Passage) then Answers(Passage))))
+              = True)
+             when Item = Passage
+           Bool = (Contains(Contained = Text & Mustered(Nodes = List(Node(Declared)))) = True)
+             when Item = Declared
+           Bool = False when Item = Example
+         )
+     )
+   ) != 0)
+
+Mustered = List(Text)
+
+Nodes -> Mustered
+  Mustered = Folded(
+    Nodes
+    & List(Text)()
+    & (List(Text) & Node -> List(Text)
+        List = List then List(Mentions(Node) & (Title -> Text = Text(Title)))
+      )
+  )

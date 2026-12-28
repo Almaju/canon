@@ -1,12 +1,24 @@
 Expr from canonc
 Kind from kinds
-Node from written
+Node & Passage from written
 State & Telling & Tellings from decision
+
+Ascending = Traces
 
 Node & Setting & State -> Valued
   Tellings = Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))
+  Valued = Valued(
+    Expr(Worthy)
+    & Kind(Worthy)
+    & Traces = (Ascending(Node & Traces(Worthy)) then Provenance(Expr(Worthy) & Node))
+  )
+    when At(Tellings & Length(Tellings)) = Nothing
   Valued = Valued(Expr(Telling) & Kind(Telling) & Traces = List())
     when At(Tellings & Length(Tellings)) = Telling
-  Valued = Worthy(Node & Setting & State) when At(Tellings & Length(Tellings)) = Nothing
+  Worthy = Worthy(Node & Setting & State)
+
+Node & Traces -> Ascending
+  Ascending = Filtered(Traces & Test = (Trace -> Bool = Trace != Escaping)) when Node = Passage
+  Ascending = Traces when Node != Passage
 
 Valued = Expr & Kind & Traces

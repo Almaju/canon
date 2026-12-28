@@ -1,0 +1,9 @@
+Reason = Text
+
+Reason -> Refused
+  Refused = "refused: {Reason}"
+
+Refused = Text
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Refused(Text = "late")}"

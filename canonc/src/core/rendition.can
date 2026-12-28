@@ -1,4 +1,4 @@
-Address & Asked & Declared & Example & Fault & Item & Items & Joint & Law & Mark & Node & Nodes & Passage & Sequence & Texts & Word from written
+Address & Asked & Choice & Declared & Example & Fault & Item & Items & Joint & Law & Mark & Node & Nodes & Passage & Sequence & Texts & Word from written
 Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Scope & Title & Vocabulary & Within from kinds
 Arguments from canonc
 IsFree & Nested & State from decision
@@ -16,18 +16,18 @@ Briefed & Items & Known & Title -> Licensed
         Key = Title
         & Vocabulary(Briefed)
         & Value = Known(
-            Passes = List(
-              Passes(Known)
-              & (Pass -> Pass
-                  Pass = Pass when Contains(Contained = Passage(Pass) & Passages(Items)) = False
-                  Pass = Pass(
-                    Operation = Beneath(Glossary = Briefed & Kind = Answered(Passage(Pass)))
-                    & Passage(Pass)
+            Known
+            & Passes = List(
+                Passes(Known)
+                & (Pass -> Pass
+                    Pass = Pass when Contains(Contained = Passage(Pass) & Passages(Items)) = False
+                    Pass = Pass(
+                      Operation = Beneath(Glossary = Briefed & Kind = Answered(Passage(Pass)))
+                      & Passage(Pass)
+                    )
+                      when Contains(Contained = Passage(Pass) & Passages(Items)) = True
                   )
-                    when Contains(Contained = Passage(Pass) & Passages(Items)) = True
-                )
-            )
-            & Stated(Known)
+              )
           )
       )
   )
@@ -89,22 +89,21 @@ Glossary & Items & Operatives -> Briefed
       )
   )
 
-Glossary & Items -> Rendition
-  Briefed = Briefed(Glossary & Items & Operatives(Items))
-  Rendition = Rendition(
-    Items
-    & Rostrum(
-        Glossary = Versed(Glossary = Briefed & Items = Service)
-        & IsSolved = (Length(Service) = 0 & (IsPrincipled(Items) = True | IsHedged(Items) = True))
-        & IsVouched = (Length(Service) = 0 & IsPrincipled(Items) = True)
-        & IsWritten = True
-        & Items
-        & Operatives(Items)
-      )
-    & Service
+Glossary & Items & Service -> Rostrum
+  Rostrum = Rostrum(
+    Glossary = Versed(Glossary & Items = Service)
+    & IsSolved = (Length(Service) = 0 & (IsPrincipled(Items) = True | IsHedged(Items) = True))
+    & IsVouched = (Length(Service) = 0 & IsPrincipled(Items) = True)
+    & IsWritten = True
+    & Items
+    & Operatives(Items)
   )
+
+Glossary & Items -> Staging
+  Briefed = Briefed(Glossary & Items & Operatives(Items))
+  Staging = Staging(Items & Rostrum(Glossary = Briefed & Items & Service) & Service)
     when Service(Glossary = Briefed & Items) = Service
-  Rendition = Rendition(Statements = List() & Traces = List(Trace(Fault)))
+  Staging = Staging(Rendition(Statements = List() & Traces = List(Trace(Fault))) & Utterings = List())
     when Service(Glossary = Briefed & Items) = Fault
 
 Glossary & Passage -> IsAmassed
@@ -151,21 +150,26 @@ Item & Rostrum -> Uttering
   Uttering = Uttering(
     Coins = List()
     & Goal = List()
+    & Item
     & Rendition = Rendition(Statements = List(Statement(Equation(Attested))) & Traces(Attested))
   )
     when Item = Example
   Uttering = Uttering(
     Coins = Novelties(Kinds = Skipped(Mandate & 1) & Rostrum)
     & Goal = Mandate
+    & Item
     & Rendition = Proclaimed(Passage = Ruling & Rostrum)
   )
     when Item = Passage
   Uttering = Uttering(
-    Coins = Novelties(Kinds = Within(Kind = Meant(Declared)) & Rostrum)
+    Coins = Novelties(Kinds = Ventured & Rostrum)
     & Goal = List()
+    & Item
     & Rendition = Declaimed(Declared & Rostrum)
   )
     when Item = Declared
+  Ventured = List() when Item = Declared & Node(Declared) != Choice
+  Ventured = Within(Kind = Meant(Declared)) when Item = Declared & Node(Declared) = Choice
 
 Item -> Assortments
   Assortments = List() when Item = Example
@@ -176,7 +180,7 @@ Item -> IsProvided
   IsProvided = (Condition(Declared) != Nothing) when Item = Declared
   IsProvided = False when Item != Declared
 
-Items & Rostrum & Service -> Rendition
+Items & Rostrum & Service -> Staging
   Rendition = Rendition(
     Statements = (Folded(
          Utterings
@@ -199,6 +203,7 @@ Items & Rostrum & Service -> Rendition
           )
       )
   )
+  Staging = Staging(Rendition & Utterings)
   Utterings
     = List(
           Filtered(Items & Test = (Item -> Bool = IsStanding(Item & Rostrum) = False))
@@ -399,6 +404,7 @@ Rostrum & Utterings -> Carriers
 
 Ruling = Passage
 Said = Text
+Staging = Rendition & Utterings
 
 Traces -> Loot
   Loot = Folded(
@@ -409,5 +415,6 @@ Traces -> Loot
       )
   )
 
-Uttering = Coins & Goal & Rendition
+Uttering = Coins & Goal & Item & Rendition
 Utterings = List(Uttering)
+Ventured = Kinds

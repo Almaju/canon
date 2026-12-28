@@ -1,10 +1,16 @@
 Answering & Glossary & Title from kinds
-Baring & Decided & Escaping & Goal & IsLaw & IsProperty & IsTelling & Packed & Setting & Shelved & Touching & Trace from core
+Baring & Decided & Escaping & Goal & IsLaw & IsProperty & IsTelling & Packed & Provenance & Setting & Shelved & Touching & Trace from core
 Fault & Item & Items & Joint & Mark & Parsed & Passage & Source & Texts & Unread from written
 
 Decided -> Deciding
   Deciding = "{Packed(Expr(Decided))}{
-    Joint(Mark = "" & Texts = List(Traces(Decided) & (Trace -> Text = Voicing(Trace))))
+    Joint(
+      Mark = ""
+      & Texts = List(
+          Filtered(Traces(Decided) & Test = (Trace -> Bool = Trace != Provenance))
+          & (Trace -> Text = Voicing(Trace))
+        )
+    )
   }"
 
 Deciding = Text
@@ -38,6 +44,7 @@ Trace -> Voicing
   Voicing = " names {Title(Baring)}" when Trace = Baring
   Voicing = " sets aside {Title(Shelved)}" when Trace = Shelved
   Voicing = " touches" when Trace = Touching
+  Voicing = "" when Trace = Provenance
 
 Voicing = Text
 

@@ -1,15 +1,16 @@
 Appeal & Decree from solved
 Brief & Ruling from checked
-Manifesto & Survey from horizon
-Unread from written
+Invoice & Requisition from loaded
+Locating & Manifesto & Survey & Whereat from horizon
 
 Feedback = Text
 Phase = Text
 
 Phase & Text -> Feedback
-  Feedback = "!{Text(Unread)}" when Phase = "survey" & Survey(Manifesto = Text) = Unread
-  Feedback = "" when Phase != ("emitted" | "ruling" | "solved" | "survey")
+  Feedback = "" when Phase != ("emitted" | "loading" | "locating" | "ruling" | "solved" | "survey")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
+  Feedback = Invoice(Requisition = Text) when Phase = "loading"
+  Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
-  Feedback = Survey when Phase = "survey" & Survey(Manifesto = Text) = Survey
+  Feedback = Survey(Manifesto = Text) when Phase = "survey"

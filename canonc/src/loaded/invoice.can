@@ -1,0 +1,67 @@
+Cored from core
+Fault & Flat & Joint & Mark & Source & Texts & Unread from written
+Nth & Sheet & Sheets from canonc
+Title from kinds
+
+Boarders = Volumes
+
+Cargo & Depot -> Invoice
+  Invoice = "{
+    Joint(
+      Mark = "\n"
+      & Texts = List(Loaded(Cargo) & (Volume -> Text = "{Berth(Volume)} {Homestead(Lodging(Volume))}"))
+    )
+  }\u0001{
+    Joint(
+      Mark = "\n"
+      & Texts = List(Needs(Cargo) & (Need -> Text = "{Berth(Need)} {Cored(Title(Need))} from {Path(Need)}"))
+    )
+  }\u0001{
+    Joint(
+      Mark = "\n"
+      & Texts = List(
+          Spellings(Cargo & Depot)
+          & (Spelling -> Text = "{Berth(Spelling)} {Title(Spelling)} {Text(Spelling)}")
+        )
+    )
+  }"
+
+Consigned = Volume
+Consignment = Volumes
+
+Depot & Text -> Boarders
+  Boarders = Folded(
+    Split(Separator = "\n" & Text)
+    & Boarders = List(Volume)()
+    & (Boarders & Text -> Boarders = Boarders then Shelved(Berth = Text & Stock(Depot)))
+  )
+
+Invoice = Text
+Requisition = Text
+
+Requisition -> Invoice
+  Boarders = Folded(
+    Split(Separator = " " & Text = Sheet(Nth = 3 & Sheets))
+    & Boarders = Boarders(Depot & Text = Sheet(Nth = 2 & Sheets))
+    & (Boarders & Text -> Boarders = Boarders then Tier(Depot & IsBinding = False & Title = Text))
+  )
+  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes = Consignment(Sheets = Skipped(Sheets & 3)))
+  Invoice = "!{Message(Fault)}\u0001{Flat(Node(Fault))}"
+    when Cargo(Depot & Volumes = Boarders) = Fault
+  Invoice = Invoice(Cargo & Depot) when Cargo(Depot & Volumes = Boarders) = Cargo
+  Sheets = Sheets(Text = Requisition)
+
+Sheets -> Consigned | Unread
+  Consigned = Volume(
+    Origin = Text(Sheet(Nth = 1 & Sheets))
+    & Place = Text(Sheet(Nth = 2 & Sheets))
+    & Program(Raw = Sheet(Nth = 4 & Sheets))
+    & Source = Text(Sheet(Nth = 3 & Sheets))
+  )
+
+Sheets -> Consignment
+  Consignment = Consignment(Sheets = Skipped(Sheets & 4))
+    when First(Sheets) = Text & Consigned(Sheets) = Unread
+  Consignment = List() when First(Sheets) = Nothing
+  Consignment = List(Volume) then Consignment(Sheets = Skipped(Sheets & 4))
+    when First(Sheets) = Text & Consigned(Sheets) = Volume

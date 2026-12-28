@@ -1,1 +1,1 @@
-error[tests/checker/fail/number_too_large.can:2:34]: `99999999999999999999` does not fit a number
+error[tests/checker/fail/number_too_large.can:2:34]: expected a number that fits, found `99999999999999999999`

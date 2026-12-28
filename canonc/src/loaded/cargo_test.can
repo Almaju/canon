@@ -51,7 +51,7 @@ Spelt(
      then Scroll(Place = "b/code.can" & Raw = "t4:Code;f1:2:Id;;;" & Source = "Code = Id\n")
      then Scroll(Place = "b/id.can" & Raw = "t2:Id;f1:4:Text;;;" & Source = "Id = Text\n"))
 )
-  = "Id is app.b.Id in :b/id.can, Id is app.b.Id in :b/code.can, Id is app.a.Id in :a/id.can, Id is app.a.Id in :main.can"
+  = "Id is app.a.Id in *:a:False, Id is app.b.Id in *:b:False, Id is app.b.Id in :b/code.can, Id is app.a.Id in :main.can"
 
 Told(
   Scrolls = (Scroll(Place = "main.can" & Raw = "t3:Age;f1:2:Id;;;" & Source = "Age = Id\n")

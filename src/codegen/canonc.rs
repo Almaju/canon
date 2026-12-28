@@ -50,21 +50,20 @@ pub fn said(phase: &str, source: String) -> Option<String> {
         .ok()?
 }
 
-/// The bodies that `canonc` finds for the laws of `question`
-/// (`canonc/src/solved/appeal.can`). Some take it half a minute, so what it
-/// answers is kept beside its machine code.
-pub(crate) fn solved(question: String) -> Option<String> {
+/// What `canonc` answers `question` in `phase`. The laws of some take it half
+/// a minute, so what it answers is kept beside its machine code.
+pub(crate) fn kept(phase: &str, question: String) -> Option<String> {
     static BY: LazyLock<u64> = LazyLock::new(|| {
         let mut hasher = DefaultHasher::new();
         SEED.hash(&mut hasher);
         hasher.finish()
     });
-    let folder = crate::deps::home().ok()?.join("cache/laws");
+    let folder = crate::deps::home().ok()?.join("cache").join(phase);
     let kept = folder.join(crate::laws::key(&format!("{}{question}", *BY)));
     if let Ok(answer) = std::fs::read_to_string(&kept) {
         return Some(answer);
     }
-    let answer = said("solved", question)?;
+    let answer = said(phase, question)?;
     if std::fs::read_dir(&folder).is_ok_and(|kept| kept.count() > 4096) {
         let _ = std::fs::remove_dir_all(&folder);
     }

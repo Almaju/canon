@@ -131,7 +131,7 @@ Setting & Trace -> Portage
     when Trace = Baring
   Portage = List()
     when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = False
-  Portage = List() when Trace = (Fault | Shelved | Touching)
+  Portage = List() when Trace = (Fault | Provenance | Shelved | Touching)
   Portage = List(Haulage(Kinds = Escaping & Setting))
     when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = True
 
@@ -147,7 +147,7 @@ Setting & Traces -> Conveyances
 Stall = Text
 
 Trace -> Coins
-  Coins = List() when Trace = (Escaping | Fault | Touching)
+  Coins = List() when Trace = (Escaping | Fault | Provenance | Touching)
   Coins = List(Mint(Kind = Simple(Title = "Int") & Title = "Nameless")) when Trace = Baring
   Coins = List(Mint(Kind(Shelved) & Title = Nickname(Kind(Shelved) & Title(Shelved))))
     when Trace = Shelved

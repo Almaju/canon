@@ -84,23 +84,6 @@ pub fn declaring<'a>(file: &'a File, name: &'a str) -> impl Iterator<Item = &'a 
         .flat_map(move |items| made_of(items, name))
 }
 
-/// What the type `name` of `file` is made of, and what the headers that give
-/// it say, as the core calls them.
-pub fn leads_to(file: &File, name: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut say = |name: &str| out.push(core_name(name));
-    for item in declaring(file, written(name)) {
-        match item {
-            Item::Type(t) => cases::each_name(&t.body, &mut say),
-            Item::Passage(p) => {
-                { p.inputs.iter().chain(&p.answers) }.for_each(|n| cases::each_name(n, &mut say))
-            }
-            Item::Example(..) => {}
-        }
-    }
-    out
-}
-
 /// The module that `file` imports `name` from.
 pub fn module_of<'a>(file: &'a File, name: &str) -> Option<&'a str> {
     let is_named = |i: &&Import| i.names.iter().any(|(n, _)| core_name(n) == name);

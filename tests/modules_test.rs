@@ -614,3 +614,18 @@ fn a_type_named_only_by_an_empty_map_is_imported() {
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
     assert_eq!(printed(&root), "0\n");
 }
+
+/// What a test declares is its own: a file elsewhere that names a type alike
+/// has its own type still.
+#[test]
+fn a_type_of_a_test_stays_in_the_test() {
+    let main = "Asked = List(Text)\n\nInt -> Asked\n  Asked = List(\"a{Int}\")\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Length(List(\"b\") then Asked(1))}\"\n";
+    let root = package(
+        "of_a_test",
+        &[
+            ("a/told_test.can", "Asked = Tale\n\nTale = Int & Text\n"),
+            ("main.can", main),
+        ],
+    );
+    assert_eq!(printed(&root), "2\n");
+}

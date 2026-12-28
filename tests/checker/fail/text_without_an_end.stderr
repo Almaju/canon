@@ -1,1 +1,1 @@
-error[tests/checker/fail/text_without_an_end.can:2:34]: this text has no end
+error[tests/checker/fail/text_without_an_end.can:3:1]: expected the end of a text, and the file ends

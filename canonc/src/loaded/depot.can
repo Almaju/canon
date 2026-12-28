@@ -135,23 +135,7 @@ Owner = Text
 
 Owner & Volumes -> Depot
   Depot = Depot(
-    Index = Folded(
-      Filtered(Volumes & Test = (Volume -> Bool = IsTest(Place(Volume)) = False))
-      & Index = Map(Title & Volumes)()
-      & (Index & Volume -> Index
-          = Folded(
-              Keys(Entries(Volume))
-              & Index
-              & (Index & Title -> Index
-                  = Inserted(
-                      Key = Title
-                      & Map = Index
-                      & Value = (Holding(Index & Title) then Volume)
-                    )
-                )
-            )
-        )
-    )
+    Index(Volumes = Filtered(Volumes & Test = (Volume -> Bool = IsTest(Place(Volume)) = False)))
     & Owner
     & Stock = Folded(
         Volumes
@@ -200,3 +184,18 @@ Volumes -> Distinguished
 
 Volumes -> Foreign
   Foreign = Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "canon"))
+
+Volumes -> Index
+  Index = Folded(
+    Volumes
+    & Index = Map(Title & Volumes)()
+    & (Index & Volume -> Index
+        = Folded(
+            Keys(Entries(Volume))
+            & Index
+            & (Index & Title -> Index
+                = Inserted(Key = Title & Map = Index & Value = (Holding(Index & Title) then Volume))
+              )
+          )
+      )
+  )

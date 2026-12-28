@@ -1,1 +1,1 @@
-error[tests/checker/fail/address_change_of_whose.can:7:9]: whose `Title` is not said: `Title(Other)` or `Title(Todo)`
+error[tests/checker/fail/address_change_of_whose.can:2:1]: whose `Title` is not said: `Title(Other)` or `Title(Todo)`

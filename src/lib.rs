@@ -19,6 +19,7 @@ pub mod monomorph;
 pub mod packed;
 #[cfg(target_arch = "wasm32")]
 pub mod playground;
+pub mod reading;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod settled;

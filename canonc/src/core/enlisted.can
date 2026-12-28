@@ -98,6 +98,7 @@ Fills & Node & Nodes & Offered & Setting & Sought & Title -> Misgivings
           & Kind = Foremost(Kinds = Offered)
           & Manner(Fill)
           & Node
+          & Nodes
           & Setting
           & Title
           & Wanted = Foremost(Kinds = Sought)
@@ -107,10 +108,11 @@ Fills & Node & Nodes & Offered & Setting & Sought & Title -> Misgivings
   Misgivings = List() when Length(Fills) = 1 & First(Fills) = Nothing
   Misgivings = Quandaries(Fills & Node & Offered & Setting & Sought & Title) when Length(Fills) != 1
 
-Glossary & Kind & Manner & Node & Setting & Title & Wanted -> Misnamed
+Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> Misnamed
   IsMisnamed
     = (Manner = Naming
          & IsLaw(Setting) = False
+         & Length(Filtered(Nodes & Test = (Node -> Bool = Node = Called))) = 0
          & Suiting(Glossary & Kind & Wanted = Simple(Title)) != "none")
   Misnamed = List(
     Fault(
@@ -120,9 +122,8 @@ Glossary & Kind & Manner & Node & Setting & Title & Wanted -> Misnamed
       & Node
     )
   )
-    when IsMisnamed = True & Node != Called
+    when IsMisnamed = True
   Misnamed = List() when IsMisnamed = False
-  Misnamed = List() when IsMisnamed = True & Node = Called
 
 Glossary & Node & Nodes & Passage & State -> Trespasses
   Summons = Node

@@ -25,6 +25,20 @@ pub fn packed(module: &Module) -> Option<String> {
     Some(out.0)
 }
 
+/// `expr` as `packed` writes it.
+pub fn packed_expr(expr: &Expr) -> Option<String> {
+    let mut out = Packer(String::new());
+    out.expr(expr)?;
+    Some(out.0)
+}
+
+/// `ty` as `packed` writes it.
+pub fn packed_type(ty: &TypeExpr) -> Option<String> {
+    let mut out = Packer(String::new());
+    out.ty(ty)?;
+    Some(out.0)
+}
+
 struct Packer(String);
 
 impl Packer {

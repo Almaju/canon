@@ -1,1 +1,1 @@
-error[tests/checker/fail/bypass_condition_by_another_passage.can:9:3]: whether this is a `Percent` is asked: write `Percent(…)`
+error[tests/checker/fail/bypass_condition_by_another_passage.can:9:13]: whether this is a `Percent` is asked: write `Percent(…)`

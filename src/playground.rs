@@ -63,9 +63,9 @@ pub(crate) fn said(phase: &str, source: String) -> Option<String> {
     String::from_utf8(unsafe { Vec::from_raw_parts(ptr as *mut u8, len, len) }).ok()
 }
 
-/// The bodies that `canonc` finds for the laws of `question`.
-pub(crate) fn solved(question: String) -> Option<String> {
-    said("solved", question)
+/// What `canonc` answers, which no disk keeps here.
+pub(crate) fn kept(phase: &str, question: String) -> Option<String> {
+    said(phase, question)
 }
 
 thread_local! {

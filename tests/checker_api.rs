@@ -9,14 +9,17 @@
 
 use canon::checker::check;
 use canon::loader::{load_text, LoadResult};
+use canon::reading::located;
 use std::path::Path;
 
-fn load(source: &str) -> LoadResult {
-    load_text(Path::new("api.can"), source).expect("the program loads")
+/// `source` as the file `path`: what is kept of a file is its last reading,
+/// so two tests don't share one.
+fn load(path: &str, source: &str) -> LoadResult {
+    load_text(Path::new(path), source).expect("the program loads")
 }
 
 fn dead_code(source: &str) -> Vec<String> {
-    let loaded = load(source);
+    let loaded = load("dead.can", source);
     let errors = check(&loaded.module, loaded.entry_items_start);
     let messages = errors.iter().map(|e| e.message().to_string());
     messages.filter(|m| m.contains("is never used")).collect()
@@ -93,8 +96,7 @@ Int -> Helped
 /// laws ask for bodies too.
 #[test]
 fn a_piece_of_the_program_is_where_the_source_has_it() {
-    let loaded = load(
-        r#"
+    let source = r#"
 Fee = Int
 
 List(T) -> Mirrored(T)
@@ -112,12 +114,12 @@ Order = Int
 
 Run -> 0 ! Output
   ! new Output = old Output then Text(Fee(Order = 12))
-"#,
-    );
+"#;
+    let loaded = load("placed.can", source);
     let own = &loaded.module.items[loaded.entry_items_start..];
     let written: Vec<&str> = own
         .iter()
-        .filter_map(|i| loaded.written(&i.span()))
+        .map(|i| &source[located(i.span()).start..])
         .collect();
     for header in ["Order -> Fee", "Run -> 0 ! Output"] {
         let is_there = written.iter().any(|w| w.starts_with(header));
