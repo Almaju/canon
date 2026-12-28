@@ -398,7 +398,7 @@ fn a_name_of_the_prelude_is_not_hidden_by_another_folder() {
 fn a_name_nobody_imports_is_the_nearest() {
     let near = "Item = Text\nKind = Item | Row\nRow = Int\n";
     let far = "Box = Lid & Side\nLid = Text\nSide = Item & Mark\nItem = Int\nMark = Int\n";
-    let main = "Lid from far\nKind from near\n\nKind & Lid -> Told\n  Told = \"another\" when Kind = (Kind without Row)\n  Told = Lid when Kind = Row\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Kind(Row = 1) & Lid = \"row\")}\"\n\nTold = Text\n";
+    let main = "Lid from far\nKind from near\n\nKind & Lid -> Told\n  Told = \"another\" when Kind != Row\n  Told = Lid when Kind = Row\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Told(Kind(Row = 1) & Lid = \"row\")}\"\n\nTold = Text\n";
     let root = package(
         "nearest_name",
         &[

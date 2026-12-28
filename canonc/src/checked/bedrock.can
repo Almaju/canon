@@ -19,17 +19,7 @@ Holders & Registry & Title -> Bulk
   Bulk = 1 when Title = ("Bool" | "Float" | "Int")
   Bulk = 2 when Title = ("Html" | "Json" | "List" | "String")
   Bulk = Hoard(Holders & Registry & Title)
-    when Title
-      = (Text
-            without ("Bool"
-                       | "Float"
-                       | "Html"
-                       | "Int"
-                       | "Json"
-                       | "List"
-                       | "Never"
-                       | "String"
-                       | "Unit"))
+    when Title != ("Bool" | "Float" | "Html" | "Int" | "Json" | "List" | "Never" | "String" | "Unit")
 
 Holders & Registry & Title -> Hoard
   Hoard = 1

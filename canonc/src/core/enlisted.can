@@ -120,7 +120,7 @@ Glossary & Kind & Manner & Node & Setting & Title & Wanted -> Misnamed
       & Node
     )
   )
-    when IsMisnamed = True & Node = (Node without Called)
+    when IsMisnamed = True & Node != Called
   Misnamed = List() when IsMisnamed = False
   Misnamed = List() when IsMisnamed = True & Node = Called
 

@@ -155,7 +155,6 @@ pub fn ty(node: &Node) -> Ty {
         Kind::Arrow(a, b) => Ty::To(Box::new(ty(a)), Box::new(ty(b))),
         Kind::Int(_) => named("Int"),
         Kind::Text(_) => named("Text"),
-        Kind::Without(of, _) => ty(of),
         _ => Ty::Unknown,
     }
 }
@@ -633,8 +632,6 @@ impl<'a> Env<'a> {
             }
             "Folded" => args.iter().find_map(|a| self.goes_to(a))?,
             "Mapped" | "Unfolded" => Ty::Named("Stream".to_string(), vec![Ty::Unknown]),
-            "Parallel" => list(args.first()?.clone()),
-            "Race" => args.first()?.clone(),
             "List" => list(args.first().cloned().unwrap_or(Ty::Unknown)),
             _ => return None,
         })

@@ -1,0 +1,1 @@
+error[tests/checker/fail/ranges_that_overlap.can:9:3]: two answers when `51 <= Score <= 59`: `Band = "high"` and `Band = "low"`

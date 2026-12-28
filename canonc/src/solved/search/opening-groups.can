@@ -297,7 +297,7 @@ RawPlot & SearchOp & TypeFacts -> ImageOrder | Rebuff
       )
     ) = False
   ImageWord = Bundle(Bay = Foremost(Bays = CarrierSpots(SearchOp)) & Bundles = InputWords(RawPlot))
-    when Genre(Maxim(SearchOp)) = (Text without ("make" | "word"))
+    when Genre(Maxim(SearchOp)) != ("make" | "word")
   ImageWord = PlotImage(RawPlot & SearchOp) when Genre(Maxim(SearchOp)) = ("make" | "word")
   Rebuff = "the image repeats an entry"
     when IsRepeating(

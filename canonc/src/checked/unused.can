@@ -129,7 +129,7 @@ Passing -> Uses
   Uses = Goal(Passing) then "String" then Uses(Body = Arguments(Passing))
     when Goal(Passing) = ("Eprint" | "Print")
   Uses = Goal(Passing) then Uses(Body = Arguments(Passing))
-    when Goal(Passing) = (Text without ("Eprint" | "Print"))
+    when Goal(Passing) != ("Eprint" | "Print")
 
 Pieces & Title -> Uses
   Uses = Folded(

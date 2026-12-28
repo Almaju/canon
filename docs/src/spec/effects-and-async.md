@@ -77,7 +77,7 @@ Get("/todos") -> (200 & Todos) | 500 ! Todos
 Id = Text
 
 Put("/todos/{Id(Todo)}/done") -> (200 & new Todo) | 404 | 409 | 500 ! Todos
-  ! new Todo = old Todo with Done when old State = Open
+  ! new Todo = Todo(old Todo & State = Done) when old State = Open
   409 when old State = Done
 
 State = Done | Open
@@ -91,8 +91,9 @@ Todos -> Place
 
 - `Todos = (Id -> Todo)` is a **table**: one `Todo` for each `Id`. It is
   empty until something is written; any other place needs its file first.
-- `with` changes the parts it names and keeps the others. `without` takes
-  a row away. What no line changes stays as it was.
+- `Todo(old Todo & State = Done)` is the old one with another `State`.
+  `with` puts a row in a table, and `without` takes one away. What no line
+  changes stays as it was.
 - A line without `!` changes nothing: it is a fact the change must keep,
   such as `Worth(new Accounts) = Worth(old Accounts)`.
 - Requests that change one place take turns, so none of them is lost.
@@ -142,6 +143,8 @@ Run -> 0 | 1 ! Client & Output
   ! new Output = old Output then Fetched(Url("https://example.com"))
 ```
 
+- **One wait at a time.** What a line asks is answered before the next
+  thing is asked: nothing runs beside it.
 - **No function coloring.** A passage that waits is asked as any other. If
   one starts to wait tomorrow, nothing that asks it changes.
 - **No executor to choose.** The runtime is the host's implementation of
@@ -199,17 +202,3 @@ Step = Counter & Line
 Nothing is read until something asks, and a stream nobody asks is never
 read. A `Stream` of anything but `Text` is refused: see the
 [codegen gaps](../reference/codegen-gaps.md).
-
-## Two at Once
-
-Two host calls that wait run at once when they are asked together:
-
-```canon
-Run -> 0 ! MonotonicClock & Output
-  ! new Output = old Output then Length(Parallel(Slept(Duration = 1) & Slept(Duration = 2)))
-```
-
-`Parallel(A & B)` waits for both and gives a list, A's answer first.
-`Race(A & B)` gives the first answer and cancels the other. Each side is
-the call of a host function that waits, as `Slept` is; anything else is
-refused. There is nothing else to cancel: what nobody asks for never runs.

@@ -95,7 +95,7 @@ Expr & Rulebook & Task -> Coil
              )
 
 Expr -> Restatements
-  Restatements = List() when Length(Steps(Expr)) != 0 | Operand(Expr) = (Operand without Template)
+  Restatements = List() when Length(Steps(Expr)) != 0 | Operand(Expr) != Template
   Restatements = List(Holed(Pieces = Template) & (Expr -> Text = Packed(Expr = Turned(Expr & Title = "String"))))
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
 

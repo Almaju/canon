@@ -26,23 +26,22 @@ Census & Displayed & Links & Pending -> Links
   Wanted = Wanted(Census & Title) when First(Pending) = Title
 
 Census & Expr & Title -> Exhibited
+  Exhibited = Hollow(Expr) when Rendering(Census & Title) != ("bare" | "quoted")
   Exhibited = Hollow(Expr) when Rendering(Census & Title) = "bare" & Title = ("Float" | "Int")
-  Exhibited = Hollow(Expr) when Rendering(Census & Title) = (Text without ("bare" | "quoted"))
   Exhibited = Quoting(Expr) when Rendering(Census & Title) = "quoted" & Title = "String"
   Exhibited = Uttering(Pieces = Hollow(Expr) & Title)
-    when Rendering(Census & Title) = "bare" & Title = (Text without ("Float" | "Int"))
+    when Rendering(Census & Title) = "bare" & Title != ("Float" | "Int")
   Exhibited = Uttering(Pieces = Quoting(Expr) & Title)
     when Rendering(Census & Title) = "quoted" & Title != "String"
 
 Census & Expr & Title -> Labelled
   Label = Piece(Words = "{Source(Title)} = ")
   Labelled = Exhibited(Census & Expr & Title)
-    when Rendering(Census & Title) = (Text without ("bare" | "quoted"))
-      | Title = ("Float" | "Int" | "String")
+    when Rendering(Census & Title) != ("bare" | "quoted") | Title = ("Float" | "Int" | "String")
   Labelled = Label then Hollow(Expr)
-    when Rendering(Census & Title) = "bare" & Title = (Text without ("Float" | "Int" | "String"))
+    when Rendering(Census & Title) = "bare" & Title != ("Float" | "Int" | "String")
   Labelled = Label then Quoting(Expr)
-    when Rendering(Census & Title) = "quoted" & Title = (Text without ("Float" | "Int" | "String"))
+    when Rendering(Census & Title) = "quoted" & Title != ("Float" | "Int" | "String")
 
 Census & Fields & Title -> Assembled
   Assembled = Uttering(
@@ -105,12 +104,12 @@ Census & Title -> IsDisplayed
 Census & Title -> Rendering
   Rendering = "bare" when Basis(Census & Title) = ("Float" | "Int")
   Rendering = "none"
-    when Basis(Census & Title) = (Text without ("Float" | "Int" | "String"))
+    when Basis(Census & Title) != ("Float" | "Int" | "String")
       & Title != "Bool"
       & (Basis(Census & Title) != Title | Makeup(Census & Title) = (Alias | Nothing | Opaque))
   Rendering = "quoted" when Basis(Census & Title) = "String"
   Rendering = "whole"
-    when Basis(Census & Title) = (Text without ("Float" | "Int" | "String"))
+    when Basis(Census & Title) != ("Float" | "Int" | "String")
       & (Title = "Bool"
            | (Basis(Census & Title) = Title & Makeup(Census & Title) = (Cases | Fields)))
 

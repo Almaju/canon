@@ -21,7 +21,7 @@ Form & Lore -> IsFlowing
 Form & Lore -> IsPassable
   IsPassable
     = (Family(Solid) = ("borrow" | "resource")
-         | (Family(Solid) = (Text without ("enum" | "option" | "record" | "result" | "variant"))
+         | (Family(Solid) != ("enum" | "option" | "record" | "result" | "variant")
               & IsWritable(Form & Lore) = True))
   Solid = Solid(Form & Lore)
 
@@ -82,17 +82,16 @@ Form & Lore -> IsTwofold
 Form & Lore -> IsWritable
   IsWritable
     = (Family(Solid)
-           = (Text
-                 without ("borrow"
-                            | "char"
-                            | "error-context"
-                            | "f32"
-                            | "flags"
-                            | "future"
-                            | "map"
-                            | "resource"
-                            | "stream"
-                            | "tuple"))
+           != ("borrow"
+                 | "char"
+                 | "error-context"
+                 | "f32"
+                 | "flags"
+                 | "future"
+                 | "map"
+                 | "resource"
+                 | "stream"
+                 | "tuple")
          & (Family(Solid) != "list" | Length(Arms(Solid)) = 1)
          & Length(
              Filtered(
@@ -134,16 +133,15 @@ Lore & Shape -> Thickness
 Lore & Solid -> Girth
   Girth = 1
     when Family(Solid)
-      = (Text
-            without ("flags"
-                       | "list"
-                       | "map"
-                       | "option"
-                       | "record"
-                       | "result"
-                       | "string"
-                       | "tuple"
-                       | "variant"))
+      != ("flags"
+            | "list"
+            | "map"
+            | "option"
+            | "record"
+            | "result"
+            | "string"
+            | "tuple"
+            | "variant")
   Girth = 1 + Widest(Loads(Solid) & Lore) when Family(Solid) = ("option" | "result" | "variant")
   Girth = 2 when Family(Solid) = "list" & Length(Arms(Solid)) = 1
   Girth = 2 when Family(Solid) = ("map" | "string")
@@ -164,8 +162,7 @@ Solid = Shape
 
 Solid -> Loads
   Loads = List(Shape)()
-    when Family(Solid)
-        = (Text without ("func" | "list" | "option" | "record" | "result" | "tuple" | "variant"))
+    when Family(Solid) != ("func" | "list" | "option" | "record" | "result" | "tuple" | "variant")
       | (Family(Solid) = "list" & Length(Arms(Solid)) != 1)
   Loads = Loads(Arms(Solid))
     when Family(Solid) = ("func" | "option" | "record" | "result" | "tuple" | "variant")

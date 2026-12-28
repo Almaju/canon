@@ -22,7 +22,7 @@ Expr -> Invoked
   Invoked = Invoked(Step) then Receiving(Expr)
     when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Step
   Invoked = List() when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  Invoked = List() when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Arrow | Call))
+  Invoked = List() when Length(Steps(Expr)) = 0 & Operand(Expr) != (Arrow | Call)
   Invoked = Vocables(Types = List(Type(Call))) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
 
 Expr -> Receiving
@@ -59,7 +59,7 @@ Item -> Summoned
     when Item = Typedef & Shape(Typedef) = Variants
 
 Operand -> Receiving
-  Receiving = List() when Operand = (Operand without Word)
+  Receiving = List() when Operand != Word
   Receiving = List() when Operand = Word & Capital(Named = Word) != Word
   Receiving = List(Title(Word)) when Operand = Word & Capital(Named = Word) = Word
 

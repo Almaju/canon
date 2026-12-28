@@ -89,7 +89,7 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
   )
     when IsLit(RowMask) = True
       & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
-      & Genre(Sounding(SearchPlan)) = (Text without ("done" | "never"))
+      & Genre(Sounding(SearchPlan)) != ("done" | "never")
   GrownLifts = LeafLifts(
     GoodTerms = Taken(
       Filtered(

@@ -2,29 +2,20 @@ Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & E
 Bounded & Foremost & Glossary & Inferred & Kind & Kinds & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
 
 Any = Verdict
-Belonging = Verdict
-Besides = Verdict
 Compared = Verdict
 Equated = List(Verdict)
 
 Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
-  Equated = List() when Operator = (Text without ("!=" | "="))
+  Equated = List() when Operator != ("!=" | "=")
   Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
     when Operator = ("!=" | "=") & Head(Node = Object) = "False" & IsBool = True
   Equated = List(Verdict(Glossary & Node = Subject & State))
     when Operator = ("!=" | "=") & Head(Node = Object) = "True" & IsBool = True
   Equated = Matched(Glossary & Kind & Object & State & Subject)
-    when Operator = ("!=" | "=")
-      & (IsBool = False | Head(Node = Object) = (Text without ("False" | "True")))
+    when Operator = ("!=" | "=") & (IsBool = False | Head(Node = Object) != ("False" | "True"))
   IsBool
     = (Head(Kind = Root(Glossary & Kind = Prevailing(Glossary & Kind & State))) = "Bool"
          & IsGone(Glossary & Kind & Node = Subject & State) = False)
-
-Glossary & Kind & Object & State & Subject -> Belonging
-  Belonging = Faring
-    when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Faring
-  Belonging = Settled(IsTrue = (IsGone(Glossary & Kind & Node = Subject & State) = False))
-    when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
 
 Glossary & Kind & Object & State & Subject -> IsConcealed
   IsConcealed
@@ -33,35 +24,31 @@ Glossary & Kind & Object & State & Subject -> IsConcealed
          & IsGone(Glossary & Kind & Node = Subject & State) = True
          & Length(Filtered(Choice & Test = (Node -> Bool = IsTyped(Node & State) = True))) = 0)
     when Object = Choice
-  IsConcealed = False when Object = (Node without Choice)
+  IsConcealed = False when Object != Choice
 
 Glossary & Kind & Object & State & Subject -> Matched | Fault
+  Fault = Fault(
+    Message = "`{Flat(Node = Object)}` is not a value here: write `{
+      Flat(Node = Single(Object = Right(Change) & Operator = "!=" & Subject))
+    }`"
+    & Node = Object
+  )
+    when Object = Change & Operator(Change) = "without"
   Fault = Fault(Message = "a `{Spelled(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
-    when Object = (Node without (Change | Choice))
+    when Object != (Change | Choice)
       & IsTyped(Node = Object & State) = True
       & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
       & IsNever(Glossary & Kind & Object & State) = True
-  Matched = List(
-    Besides(
-      Glossary
-      & Object = Right(Change)
-      & Prior = Belonging(Glossary & Kind & Object = Left(Change) & State & Subject)
-      & State
-      & Subject
-    )
-  )
-    when Object = Change & Operator(Change) = "without"
   Matched = List()
-    when Object = (Node without (Change | Choice))
+    when Object != (Change | Choice)
       & IsTyped(Node = Object & State) = True
       & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
       & IsNever(Glossary & Kind & Object & State) = False
-  Matched = List()
-    when Object = (Node without (Change | Choice)) & IsTyped(Node = Object & State) = False
+  Matched = List() when Object != (Change | Choice) & IsTyped(Node = Object & State) = False
   Matched = List() when Object = Change & Operator(Change) != "without"
   Matched = List(Any(Glossary & Nodes = Choice & State & Subject)) when Object = Choice
   Matched = List(Faring)
-    when Object = (Node without (Change | Choice))
+    when Object != (Change | Choice)
       & IsTyped(Node = Object & State) = True
       & Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Faring
 
@@ -82,10 +69,9 @@ Glossary & Kind & State -> Prevailing
 
 Glossary & Nodes & State & Subject -> Any | Fault
   Any = No when First(Nodes) = Nothing
-  Any = Prior
-    when First(Nodes) = Node & Prior = (Verdict without (No | Yes)) & Rest = (Verdict without Yes)
+  Any = Prior when First(Nodes) = Node & Prior != (No | Yes) & Rest != Yes
   Any = Rest when First(Nodes) = Node & Prior = No
-  Any = Yes when First(Nodes) = Node & Prior = (Verdict without (No | Yes)) & Rest = Yes
+  Any = Yes when First(Nodes) = Node & Prior != (No | Yes) & Rest = Yes
   Any = Yes when First(Nodes) = Node & Prior = Yes
   Prior = Compared(Glossary & Object = Node & Operator = "=" & State & Subject)
     when First(Nodes) = Node
@@ -142,11 +128,6 @@ Glossary & Object & Operator & State & Subject -> Sided | Fault
     when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
       & First(Equated) = Nothing
 
-Glossary & Object & Prior & State & Subject -> Besides | Fault
-  Besides = Flipped(Verdict = Compared(Glossary & Object & Operator = "=" & State & Subject))
-    when Prior = Yes
-  Besides = Prior when Prior = (Verdict without Yes)
-
 IsBool = Bool
 IsConcealed = Bool
 IsExcepting = Bool
@@ -160,19 +141,19 @@ Matched = List(Verdict)
 Node & State -> IsTyped
   IsTyped = (Length(Filtered(Nodes(Asked) & Test = (Node -> Bool = IsTyping(Node & State) = False))) = 0)
     when Node = Asked
-  IsTyped = False when Node = (Node without (Asked | Word))
+  IsTyped = False when Node != (Asked | Word)
   IsTyped = True when Node = Word
 
 Node & State -> IsTyping
   IsTyping = (Reading(State & Title = Title(Word)) = Nothing) when Node = Word
-  IsTyping = IsTyped(Node & State) when Node = (Node without Word)
+  IsTyping = IsTyped(Node & State) when Node != Word
 
 Node -> IsExcepting
   IsExcepting = (Operator(Change) = "without") when Node = Change
-  IsExcepting = False when Node = (Node without Change)
+  IsExcepting = False when Node != Change
 
 Node -> IsLiteral
-  IsLiteral = (Amount(Node) != Nothing) when Node = (Node without Quoted)
+  IsLiteral = (Amount(Node) != Nothing) when Node != Quoted
   IsLiteral = IsRaw(Pieces = Quoted) when Node = Quoted
 
 Object = Node

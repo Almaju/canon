@@ -16,7 +16,7 @@ Bay & ItemSpan & Plot & SymbolWord -> PlainPlace
   PlainPlace = KeyPlace(Bay & Fortune = "lost") when Bay <= Length(SymbolWord) & LetterSame = "a"
   PlainPlace = KeyPlace(Bay & Fortune = "miss") when Bay > Length(SymbolWord)
   PlainPlace = PlainPlace(Bay = Bay + ItemSpan & ItemSpan & Plot & SymbolWord)
-    when Bay <= Length(SymbolWord) & LetterSame = (Text without ("a" | "y"))
+    when Bay <= Length(SymbolWord) & LetterSame != ("a" | "y")
   SameBay = Quotient(SignCode(Bay = Bay + 1 & Text = SymbolWord) - 40 & 3) + 1
 
 Bay & SymbolWord -> HitPlace

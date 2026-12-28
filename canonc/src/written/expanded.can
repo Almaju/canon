@@ -23,7 +23,7 @@ Asked -> KeyText
 Asking = Text
 
 Declared & Registry -> Implied
-  Implied = "" when Node(Declared) = (Node without (Table | Together))
+  Implied = "" when Node(Declared) != (Table | Together)
   Implied = "" when Node(Declared) = Table & IsRows(Registry & Table) = False
   Implied = Folded(Keys(Registry & Together) & "" & (Asked & Text -> Text = "{Text}{KeyText(Asked)}"))
     when Node(Declared) = Together
@@ -31,7 +31,7 @@ Declared & Registry -> Implied
     when Node(Declared) = Table & IsRows(Registry & Table) = True
 
 Declared & Registry -> Restated
-  Restated = Declared when Node(Declared) = (Node without (Table | Together))
+  Restated = Declared when Node(Declared) != (Table | Together)
   Restated = Declared when Node(Declared) = Table & IsRows(Registry & Table) = False
   Restated = Declared(
     Condition = Revised(Condition(Declared) & Swaps = Swaps(Registry & Together))
@@ -201,7 +201,7 @@ Node & Swaps -> Replaced
   Replaced = Node(Right(Swap)) when Swap(Node & Swaps) = Swap
 
 Node -> Heads
-  Heads = List() when Node = (Node without Together)
+  Heads = List() when Node != Together
   Heads = List(Together & (Node -> Text = Head(Node))) when Node = Together
 
 Outgoing = List(Node)
@@ -246,7 +246,7 @@ Registry & Together -> Keys
     & List(Asked)()
     & (List(Asked) & Node -> List(Asked)
         List = List then Asked when Node = Asked & IsKey(Asked & Registry) = True
-        List = List when Node = (Node without Asked)
+        List = List when Node != Asked
         List = List when Node = Asked & IsKey(Asked & Registry) = False
       )
   )

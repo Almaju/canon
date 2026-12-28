@@ -17,7 +17,7 @@ Kind & Lettering & Title -> Declaration
   Declaration = Signature(Arrow = Phrased(Lettering & Passing) & Named = Cored(Title) & Operation = False)
     when Kind = Passing
   Declaration = Typedef(Shape = Factors(Factored(Kind)) & Type = Labelled)
-    when Kind = (Kind without (Cases | Passing))
+    when Kind != (Cases | Passing)
   Declaration = Typedef(Shape = Variants(List(Cases & (Kind -> Type = Shaped(Kind)))) & Type = Labelled)
     when Kind = Cases
   Labelled = Plain(

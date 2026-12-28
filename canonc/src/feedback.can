@@ -5,7 +5,7 @@ Feedback = Text
 Phase = Text
 
 Phase & Text -> Feedback
-  Feedback = "" when Phase = (Text without ("emitted" | "ruling" | "solved"))
+  Feedback = "" when Phase != ("emitted" | "ruling" | "solved")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"

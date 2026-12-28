@@ -76,7 +76,7 @@ Callipers = Int
 Capacity = Int
 
 Cue -> Pastured
-  Pastured = List() when Cue = (Cue without Octave)
+  Pastured = List() when Cue != Octave
   Pastured = List(Swath(Lowmost = Octave & Topmost = Octave)) when Cue = Octave
 
 Dig = Relic & Trove
@@ -109,7 +109,7 @@ Expr & Relic & Rulebook & Task & Title & Trove -> Dig | Rebuff
 
 Expr -> Shovels
   Shovels = List(Piece(Hole = Expr))
-    when Operand(Expr) = (Operand without (Quoted | Template)) | Length(Steps(Expr)) != 0
+    when Operand(Expr) != (Quoted | Template) | Length(Steps(Expr)) != 0
   Shovels = List(Piece(Words = Quoted)) when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
   Shovels = Template when Operand(Expr) = Template & Length(Steps(Expr)) = 0
 

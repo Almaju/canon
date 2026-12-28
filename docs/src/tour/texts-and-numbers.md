@@ -10,7 +10,7 @@ Route = Text
 
 Route -> Body
   Body = "every note" when Route = "/notes"
-  Body = "not found" when Route = (Text without ("/notes" | "/notes/1"))
+  Body = "not found" when Route != ("/notes" | "/notes/1")
   Body = "the first note" when Route = "/notes/1"
 
 Run -> 0 ! Output

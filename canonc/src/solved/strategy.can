@@ -4,10 +4,8 @@ Contest = Int
 
 Contest & Strategy -> IsUpset
   Bystander = Remainder(Contest & 3)
-  IsUpset = (Newcomer <= Bystander & Oldtimer > Bystander)
-    when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  IsUpset = (Oldtimer <= Bystander & Newcomer >= Bystander)
-    when IsSwayed(Newcomer & Oldtimer & Strategy) = True
+  IsUpset = (Newcomer <= Bystander < Oldtimer) when IsSwayed(Newcomer & Oldtimer & Strategy) = False
+  IsUpset = (Oldtimer <= Bystander <= Newcomer) when IsSwayed(Newcomer & Oldtimer & Strategy) = True
   Newcomer = Remainder(Quotient(Contest & 3) & 3)
   Oldtimer = Quotient(Contest & 9)
 

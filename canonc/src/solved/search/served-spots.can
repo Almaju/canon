@@ -33,7 +33,7 @@ Callee = Text
 Feat -> FeatCalls
   FeatCalls = List("call") when Genre(Feat) = "call"
   FeatCalls = List("{Bay(Feat)}") when Genre(Feat) = "op"
-  FeatCalls = List() when Genre(Feat) = (Text without ("call" | "op"))
+  FeatCalls = List() when Genre(Feat) != ("call" | "op")
 
 FeatCalls = OpCalls
 IsCalled = Bool

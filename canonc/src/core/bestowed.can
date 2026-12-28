@@ -26,5 +26,5 @@ Node & Setting & State & Wanted -> Crafted | Nothing
     = (IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))) = True
          & IsAsserting(Nodes = Together & Setting & State) = False)
     when Node = Together
-  Nothing when Node = (Node without Together)
+  Nothing when Node != Together
   Nothing when Node = Together & IsAssembling = False

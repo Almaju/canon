@@ -1653,20 +1653,6 @@ impl<'m> WasmGen<'m> {
         scope: &LocalScope,
         f: &mut Function,
     ) -> Ty {
-        // Concurrency combinators: `a.parallel(b)` / `a.race(b)`. The
-        // receiver and argument are *un-awaited* async calls (the
-        // auto-await pass exempts these two methods); compile_parallel /
-        // compile_race emit the non-blocking call for each side
-        // themselves, so the receiver must NOT be compiled here.
-        if matches!(method, "parallel" | "race" | "Parallel" | "Race") && args.len() == 1 {
-            let combined = [receiver.clone(), args[0].clone()];
-            return if method.eq_ignore_ascii_case("parallel") {
-                self.compile_parallel(&combined, scope, f)
-            } else {
-                self.compile_race(&combined, scope, f)
-            };
-        }
-
         // `And` / `Or` on a `Bool` read their argument only when the
         // receiver leaves the answer open (spec § Evaluation Order).
         if matches!(method, "And" | "Or")
@@ -2781,7 +2767,6 @@ impl<'m> WasmGen<'m> {
     pub(super) fn import_externs(&mut self, imports: &mut ImportSection) {
         let ty_waitable_set_wait =
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
-        let ty_subtask_cancel = self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         for ext in &self.extern_imports.clone() {
             if matches!(
                 ext.indirect_return,
@@ -2855,11 +2840,6 @@ impl<'m> WasmGen<'m> {
             "[subtask-drop]",
             EntityType::Function(TY_PRINT_BOOL), // (i32) -> ()
         );
-        imports.import(
-            "$root",
-            "[subtask-cancel]",
-            EntityType::Function(ty_subtask_cancel), // (i32) -> (i32)
-        );
     }
 
     pub(super) fn compile(&mut self) -> Vec<u8> {
@@ -2877,11 +2857,6 @@ impl<'m> WasmGen<'m> {
         // TY_PRINT_BOOL).
         let ty_waitable_set_wait =
             self.get_or_add_wasm_type(&[ValType::I32, ValType::I32], &[ValType::I32]);
-        // `subtask.cancel` has signature `(i32) -> (i32)` — takes a
-        // subtask handle, returns the new CallState. Used by `race`'s
-        // loser-cancel path. Registered here, before the type section;
-        // `import_externs` looks both up.
-        self.get_or_add_wasm_type(&[ValType::I32], &[ValType::I32]);
         // Reserve the wasm type for the list-to-json-array helper:
         // `(i32, i32) -> (i32, i32)`. Must be registered *before* the
         // type section is emitted below; the function section uses the
@@ -3002,7 +2977,7 @@ impl<'m> WasmGen<'m> {
         //         `print_str` stitches into the native WASI P3 stdout
         //         sequence.
         //   - one slot group per user `extern Wasm` declaration (sorted)
-        //   - the 7 waitable/task intrinsics
+        //   - the 6 waitable/task intrinsics
         let mut imports = ImportSection::new();
         imports.import(
             STDOUT_MODULE,

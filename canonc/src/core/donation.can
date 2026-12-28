@@ -7,7 +7,7 @@ Bequest = Kind
 
 Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted -> Donation
   Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
-    when Node = (Node without (Called | Word))
+    when Node != (Called | Word)
   Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
     when Node = Called & IsPlainest(Cradle & Glossary(Setting) & Node & Wanted) = False
   Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
@@ -59,7 +59,7 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Node & Setting & Wanted -> Mo
   )
     when Course = "climbs"
   Moulded = Coerced(Expr & Kind & Node & Setting & Wanted)
-    when Course = (Text without ("asis" | "climbs" | "name" | "part"))
+    when Course != ("asis" | "climbs" | "name" | "part")
   Moulded = Coerced(Expr & Traces = List()) when Course = "asis"
   Moulded = Coerced(Expr = Parted(Expr & Title = Cored(Title = Title(Head(Kind = Wanted)))) & Traces = List())
     when Course = "part"
@@ -100,7 +100,7 @@ Cradle & Glossary & Node & Wanted -> IsPlainest
   IsPlainest
     = (Cradle != 0 & IsBodied(Glossary & Kind(Wanted)) = True & Word(Called) = Head(Kind = Wanted))
     when Node = Called
-  IsPlainest = False when Node = (Node without Called)
+  IsPlainest = False when Node != Called
 
 Donation = Valued
 Endorsed = Valued

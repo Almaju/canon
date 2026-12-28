@@ -7,7 +7,7 @@ Spelling = Text
 State & Title -> Spelling
   Spelling = Cored(Title)
     when Operand(Uttered(State & Title)) = Word & Length(Steps(Uttered(State & Title))) != 0
-  Spelling = Cored(Title) when Operand(Uttered(State & Title)) = (Operand without Word)
+  Spelling = Cored(Title) when Operand(Uttered(State & Title)) != Word
   Spelling = Word
     when Operand(Uttered(State & Title)) = Word & Length(Steps(Uttered(State & Title))) = 0
 

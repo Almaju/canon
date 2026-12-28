@@ -97,8 +97,7 @@ Carrier & Initially & IsFront & Rulebook & Steadily & Task -> Coiled | Rebuff
     & Task
   )
     when IsSummable(Totality) = True
-      & 1 < Scale
-      & Scale <= 4294967296
+      & 1 < Scale <= 4294967296
       & IsAlone(Polynomial = Scales) = True
       & IsNaught(Notion = Worth(Precept = Initially)) = True
   Rebuff = "{Carrier}: expected a digit and base * the rest"
@@ -109,8 +108,7 @@ Carrier & Initially & IsFront & Rulebook & Steadily & Task -> Coiled | Rebuff
     when IsSummable(Totality) = True & Scale <= 1
   Rebuff = "{Carrier}: no digit has to be worth 0"
     when IsSummable(Totality) = True
-      & 1 < Scale
-      & Scale <= 4294967296
+      & 1 < Scale <= 4294967296
       & IsAlone(Polynomial = Scales) = True
       & IsNaught(Notion = Worth(Precept = Initially)) = False
   Rebuff = "{Carrier}: {Pointed(Notion = Worth(Precept = Steadily))} is no sum of products"

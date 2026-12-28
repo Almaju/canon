@@ -130,9 +130,7 @@ Census & Newtypes & Seen & Type -> Likeness | Nothing
     & Seen
     & Type = Worn(Newtype(Newtypes & Title = Stem(Named(Type))) & Types(Type))
   )
-    when Exponent(Type) = 1
-      & Length(Types(Type)) != 0
-      & Stem(Named(Type)) = (Text without ("List" | "Option"))
+    when Exponent(Type) = 1 & Length(Types(Type)) != 0 & Stem(Named(Type)) != ("List" | "Option")
   Likeness = Likeness(Census & Newtypes & Seen & Title = Named(Type))
     when Exponent(Type) = 1 & Length(Types(Type)) = 0
   Likeness = Likeness(Census & Newtypes & Seen & Type = Held)

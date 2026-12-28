@@ -156,8 +156,7 @@ Node & Title & View -> Remodelled | Fault
     when Node = Comparison & IsLabelling(Comparison) = True
   Remodelled = Asked(Nodes = Together & Word = Origin(Founds(View) & Title)) when Node = Together
   Remodelled = Node when Node = Change
-  Remodelled = Unmade(Node & Title & View)
-    when Node = (Node without (Change | Comparison | Together))
+  Remodelled = Unmade(Node & Title & View) when Node != (Change | Comparison | Together)
   Remodelled = Unmade(Node & Title & View) when Node = Comparison & IsLabelling(Comparison) = False
 
 Node & Title & View -> Unmade | Fault

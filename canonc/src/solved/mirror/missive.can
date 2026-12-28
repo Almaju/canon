@@ -45,8 +45,7 @@ Expr & Rulebook & Task & Title & Wardrobe -> Envelope | Rebuff
     when Operand(Expr) = Quoted & Text(Base(Rulebook & Type = Simply(Title))) = "Unit"
   Rebuff = "the text does not say what {Title} holds"
     when Operand(Expr) = Quoted & Text(Base(Rulebook & Type = Simply(Title))) != "Unit"
-  Rebuff = "{Title} is written as no text"
-    when Operand(Expr) = (Operand without (Quoted | Template))
+  Rebuff = "{Title} is written as no text" when Operand(Expr) != (Quoted | Template)
 
 Handwritten = Notion
 Hemistich = Notion
@@ -89,9 +88,7 @@ Missive & Notion & Rulebook & Task & Title & Wardrobe -> Inlaid | Rebuff
   Rebuff = "no law says that {Title(Notion)} is the {Ingress(Task)} of each {Title(Task)} in turn"
     when Cranny = "disorderly"
   Rebuff = "nothing reads back what a hole says"
-    when Cranny
-      = (Text
-            without ("body" | "disorderly" | "entries" | "length" | "limited" | "number" | "text"))
+    when Cranny != ("body" | "disorderly" | "entries" | "length" | "limited" | "number" | "text")
   Rebuff = "nothing says where the text of {Title} ends"
     when Cranny = "text" & Undertone(Rulebook & Title & Wardrobe) = ""
 

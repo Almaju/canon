@@ -30,7 +30,7 @@ Text & Typedef -> Fresh
 Text -> Declared
   Declared = Fresh(Text & Typedef(Size = 5 & Title = "fresh")) when Text = ("y" | "yy")
   Declared = Nothing when Text = "x"
-  Declared = Typedef(Size = 3 & Title = "seen") when Text = (Text without ("x" | "y" | "yy"))
+  Declared = Typedef(Size = 3 & Title = "seen") when Text != ("x" | "y" | "yy")
 
 Title = Text
 Told = Text

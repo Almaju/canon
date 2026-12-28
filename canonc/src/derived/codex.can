@@ -11,7 +11,7 @@ Ancestor & Codex & Title -> Check | Nothing
     when Value(Roads(Codex) & Key = "{Named(Ancestor)} {Title}") = Arrow & Refusing(Arrow) = False
 
 Arrow & Expr -> Lifted
-  Lifted = Expr when Stem(Named(Type(Arrow))) = (Text without ("Option" | "Result"))
+  Lifted = Expr when Stem(Named(Type(Arrow))) != ("Option" | "Result")
   Lifted = Raised(
     Expr = Piped(
       Arguments = List(Expr(Operand(Quoted = "not a {Local(Title = Answering(Type(Arrow)))}") & Steps = List()))
@@ -35,18 +35,18 @@ Assayed = Expr
 Census & Fuel & Title -> Grain | Nothing
   Grain = "number" when Title = "Int"
   Grain = "optional"
-    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+    when Title != ("Bool" | "Int" | "Json" | "String")
       & Fuel != 0
       & Makeup(Census & Title) = Alias
       & Length(Types(Alias)) != 0
       & Stem(Named(Alias)) = "Option"
   Grain = "raw" when Title = "Json"
   Grain = "shape"
-    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+    when Title != ("Bool" | "Int" | "Json" | "String")
       & Fuel != 0
       & Makeup(Census & Title) = (Cases | Fields | Opaque)
   Grain = "shape"
-    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+    when Title != ("Bool" | "Int" | "Json" | "String")
       & Fuel != 0
       & Makeup(Census & Title) = Alias
       & Length(Types(Alias)) != 0
@@ -54,11 +54,11 @@ Census & Fuel & Title -> Grain | Nothing
   Grain = "text" when Title = "String"
   Grain = "truth" when Title = "Bool"
   Grain = Grain(Census & Fuel = Fuel - 1 & Title = Named(Alias))
-    when Title = (Text without ("Bool" | "Int" | "Json" | "String"))
+    when Title != ("Bool" | "Int" | "Json" | "String")
       & Fuel != 0
       & Makeup(Census & Title) = Alias
       & Length(Types(Alias)) = 0
-  Nothing when Title = (Text without ("Bool" | "Int" | "Json" | "String")) & Fuel = 0
+  Nothing when Title != ("Bool" | "Int" | "Json" | "String") & Fuel = 0
 
 Census & Fuel & Title -> Lineage | Nothing
   Lineage = List()
@@ -129,7 +129,7 @@ Codex & Type -> Kernel | Nothing
   Nothing when Exponent(Type) = 1 & Length(Types(Type)) > 1
 
 Expr & Grain -> Primary | Nothing
-  Nothing when Grain = (Text without ("number" | "raw" | "text" | "truth"))
+  Nothing when Grain != ("number" | "raw" | "text" | "truth")
   Primary = Expr when Grain = "raw"
   Primary = Raised(Expr = Yielded(Expr & Title = "Bool")) when Grain = "truth"
   Primary = Raised(Expr = Yielded(Expr & Title = "Decoded")) when Grain = "text"

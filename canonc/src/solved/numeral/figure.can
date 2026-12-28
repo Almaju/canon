@@ -60,7 +60,7 @@ Form -> Rune
 
 Form -> Stopper
   Stopper = "!" when Form = Consulting
-  Stopper = "" when Form = (Form without Consulting)
+  Stopper = "" when Form != Consulting
 
 Leaflet = Figure
 Notch = Text
@@ -75,7 +75,7 @@ Stake -> Constantly
 Stake -> Notch
   Notch = "-{Padded(Int = Stake + 9223372036854775807 & Width = 19)}" when Stake < 0
   Notch = "p{Padded(Int = Stake & Width = 19)}" when Stake > 9
-  Notch = "{Stake}" when 0 <= Stake & Stake <= 9
+  Notch = "{Stake}" when 0 <= Stake <= 9
 
 Stopper = Text
 Younger = Figure

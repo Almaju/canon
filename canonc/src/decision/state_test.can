@@ -3,7 +3,7 @@ Declared & Example & Item & Joint & Mark & Node & Parsed & Passage & Source & Te
 Packed from core
 
 Item -> Outlined
-  Outlined = "" when Item = (Item without Passage)
+  Outlined = "" when Item != Passage
   Outlined = Outlined(State = State(Passage)) when Item = Passage
 
 Outlined = Text

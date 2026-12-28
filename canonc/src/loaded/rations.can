@@ -3,17 +3,16 @@ Bodies & Excerpts & Making & Written from derived
 
 Call -> Rations
   Maker = Stem(Named(Type(Call)))
+  Rations = List() when Maker != ("Int" | "Json" | "String")
   Rations = List() when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr) = True
   Rations = List() when Maker = ("Int" | "String") & First(Arguments(Call)) = Nothing
-  Rations = List() when Maker = (Text without ("Int" | "Json" | "String"))
   Rations = List(Maker) when Maker = "Int" & First(Arguments(Call)) = Expr & IsCounted(Expr) = False
   Rations = List(Maker) when Maker = "Json"
   Rations = List(Maker) when Maker = "String" & First(Arguments(Call)) = Expr
 
 Expr -> IsCounted
-  IsCounted = False
-    when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Decimal | Number))
   IsCounted = False when Length(Steps(Expr)) != 0
+  IsCounted = False when Length(Steps(Expr)) = 0 & Operand(Expr) != (Decimal | Number)
   IsCounted = True when Length(Steps(Expr)) = 0 & Operand(Expr) = (Decimal | Number)
 
 Expr -> Rations
@@ -23,7 +22,7 @@ Expr -> Rations
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & IsPierced(Pieces = Datum) = True
   Rations = List("String") when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
   Rations = List()
-    when Length(Steps(Expr)) = 0 & Operand(Expr) = (Operand without (Call | Datum | Markup | Template))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) != (Call | Datum | Markup | Template)
   Rations = List()
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & IsPierced(Pieces = Datum) = False
   Rations = List()
@@ -62,8 +61,7 @@ Step -> Rations
   Rations = List("String") when Making(Step) = ("Eprint" | "Print")
   Rations = List()
     when Making(Step) = ("Int" | "String") & Step = Call & Length(Arguments(Call)) != 0
-  Rations = List()
-    when Making(Step) = (Text without ("Eprint" | "Int" | "Json" | "Print" | "String"))
-  Rations = List() when Making(Step) = ("Int" | "String") & Step = (Step without Call)
+  Rations = List() when Making(Step) != ("Eprint" | "Int" | "Json" | "Print" | "String")
+  Rations = List() when Making(Step) = ("Int" | "String") & Step != Call
   Rations = List(Making(Step))
     when Making(Step) = ("Int" | "String") & Step = Call & Length(Arguments(Call)) = 0

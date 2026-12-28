@@ -10,8 +10,7 @@ Law & Passage -> IsProperty
     when Acts(Law) = False & Fact(Law) = Asked
   IsProperty = False when Acts(Law) = False & Fact(Law) = (Quoted | Whole | Word)
   IsProperty = False when Acts(Law) = True
-  IsProperty = True
-    when Acts(Law) = False & Fact(Law) = (Node without (Asked | Quoted | Whole | Word))
+  IsProperty = True when Acts(Law) = False & Fact(Law) != (Asked | Quoted | Whole | Word)
 
 Law -> IsEquated
   IsEquated = False when Meaning(Law) = Nothing

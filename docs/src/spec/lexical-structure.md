@@ -19,9 +19,9 @@ operation, such as `Length` or `Sorted`, is taken.
 | `when` | the case in which a law holds |
 | `where` | the condition a type or a passage sets |
 | `then` | one after the other, for texts and lists |
-| `without` | a type less some of its values |
+| `without` | a table less one of its rows |
 | `old`, `new` | the world before and after |
-| `with` | a value with some of its parts changed |
+| `with` | a table with one more row |
 | `from` | the module an import takes its names from |
 
 The signs:

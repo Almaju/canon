@@ -48,7 +48,7 @@ Coefficient -> Proximate
   Proximate = -9223372036854775807 when Crown(Coefficient) < -8
   Proximate = 9223372036854775807 when Crown(Coefficient) > 7
   Proximate = Crown(Coefficient) * 1152921504606846976 + Trunk(Coefficient)
-    when -8 <= Crown(Coefficient) & Crown(Coefficient) <= 7
+    when -8 <= Crown(Coefficient) <= 7
 
 Coefficient -> Topside
   Topside = Quotient(Trunk(Coefficient) & 1073741824)

@@ -3,7 +3,7 @@ Declared & Fault & Item & Items & Parsed & Source & Unread from written
 Homonymy = Text
 
 Item & Items -> Homonymy
-  Homonymy = "" when Item = (Item without Declared)
+  Homonymy = "" when Item != Declared
   Homonymy = "" when Item = Declared & Homonym(Declared & Items) = Nothing
   Homonymy = Message(Fault) when Item = Declared & Homonym(Declared & Items) = Fault
 

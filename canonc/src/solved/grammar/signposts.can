@@ -84,7 +84,7 @@ Edict & Headcount & Locution & Statutes -> Sightings
   Sightings = List() when First(Locution) = Nothing & IsCursory(Edict) = True
   Sightings = List(Sighting(Headcount & IsGarnered = False & Locution & Wake = ""))
     when (First(Locution) = Nothing & IsCursory(Edict) = False)
-      | (First(Locution) = Morsel & Morsel = (Morsel without (Invocation | Keeping)))
+      | (First(Locution) = Morsel & Morsel != (Invocation | Keeping))
 
 Edict & Headcount -> Headway
   Headway = 0 when Headcount + 1 >= Length(Compartments(Edict))
@@ -166,12 +166,12 @@ Locution -> IsDelegating
    ) != 0)
 
 Morsel -> Denomination
-  Denomination = "" when Morsel = (Morsel without (Invocation | Keeping))
+  Denomination = "" when Morsel != (Invocation | Keeping)
   Denomination = Invocation when Morsel = Invocation
   Denomination = Keeping when Morsel = Keeping
 
 Morsel -> IsKeepsake
-  IsKeepsake = False when Morsel = (Morsel without Keeping)
+  IsKeepsake = False when Morsel != Keeping
   IsKeepsake = True when Morsel = Keeping
 
 Prolonged = Excursion

@@ -474,7 +474,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-          = (Text without ("Bool" | "Byte" | "Float" | "Int" | "List" | "String"))
+          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "String")
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
@@ -484,7 +484,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
           Catalog(Scope)
           & Items(Scope)
           & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-        ) = (Text without ("Bool" | "Byte" | "Float" | "Int"))
+        ) != ("Bool" | "Byte" | "Float" | "Int")
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False

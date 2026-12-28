@@ -46,14 +46,14 @@ Notion -> Bearing
   Bearing = "none"
     when Stripe(Notion) = Invoking
       & Length(Notions(Notion)) = 2
-      & Text(Title(Notion)) = "Product"
-      & Stripe(Notion = Offcut(Notion)) != Tallying
+      & Text(Title(Notion)) != ("Difference" | "Product" | "Sum")
   Bearing = "none"
     when Stripe(Notion) = Invoking
       & Length(Notions(Notion)) = 2
-      & Text(Title(Notion)) = (Text without ("Difference" | "Product" | "Sum"))
+      & Text(Title(Notion)) = "Product"
+      & Stripe(Notion = Offcut(Notion)) != Tallying
   Bearing = "sole"
-    when Stripe(Notion) = (Stripe without (Invoking | Tallying))
+    when Stripe(Notion) != (Invoking | Tallying)
       | (Stripe(Notion) = Invoking & Length(Notions(Notion)) != 2)
   Bearing = Text(Title(Notion))
     when Stripe(Notion) = Invoking
@@ -84,8 +84,7 @@ Notion -> Gradient | Nothing
     & Numerator = 1
   )
     when Bearing(Notion) = "Sum"
-  Nothing
-    when Bearing(Notion) = (Text without ("Difference" | "Product" | "Sum" | "level" | "sole"))
+  Nothing when Bearing(Notion) != ("Difference" | "Product" | "Sum" | "level" | "sole")
 
 Notion -> Offcut
   Offcut = Leading(Notions = Skipped(Notions(Notion) & 1))

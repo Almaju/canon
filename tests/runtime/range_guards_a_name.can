@@ -1,0 +1,12 @@
+Deeper = Row
+Deepest = Row
+Row = List(Int)
+
+Row -> Deepest
+  Deeper = Deepest(Row = Skipped(Row & 1))
+  Deepest = Deeper when 2 <= Length(Row) <= Length(Deeper) + 1
+  Deepest = Row when Length(Row) < 2
+  Deepest = Row when Length(Row) >= 2 & Length(Deeper) + 1 < Length(Row)
+
+Run -> 0 ! Output
+  ! new Output = old Output then Length(Deepest(Row = (1 then 2 then 3)))

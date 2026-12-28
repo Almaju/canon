@@ -21,7 +21,7 @@ Funnelled = Valued
 
 Glossary & Node & Scope -> Goings
   Going = Inferred(Glossary & Node & Scope)
-  Goings = List() when Head(Kind = Going) = (Text without ("" | "Each"))
+  Goings = List() when Head(Kind = Going) != ("" | "Each")
   Goings = Outlet(Root(Glossary & Kind = Going)) when Head(Kind = Going) = ("" | "Each")
 
 Glossary & Nodes & Scope -> Entry

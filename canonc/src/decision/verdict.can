@@ -20,13 +20,11 @@ Glossary & Node & State -> Verdict | Fault
   Verdict = All(Glossary & IsContrary = False & Nodes = Together & State) when Node = Together
   Verdict = Along(Glossary & Sides(Comparison) & State & Subject(Comparison)) when Node = Comparison
   Verdict = Checked(Node & State)
-    when Node = (Node without (Choice | Comparison | Together))
-      & Inward(Glossary & Node & State) = Nothing
+    when Node != (Choice | Comparison | Together) & Inward(Glossary & Node & State) = Nothing
   Verdict = Flipped(Verdict = All(Glossary & IsContrary = True & Nodes = Choice & State))
     when Node = Choice
   Verdict = Inward
-    when Node = (Node without (Choice | Comparison | Together))
-      & Inward(Glossary & Node & State) = Inward
+    when Node != (Choice | Comparison | Together) & Inward(Glossary & Node & State) = Inward
 
 Glossary & Sides & State & Subject -> Along | Fault
   Along = Blended(
@@ -75,8 +73,8 @@ Nodes & State -> Untelling
 Prior = Verdict
 
 Prior & Rest -> Blended
-  Blended = No when Prior = (Verdict without (No | Yes)) & Rest = No
-  Blended = Prior when Prior = (Verdict without (No | Yes)) & Rest = (Verdict without No)
+  Blended = No when Prior != (No | Yes) & Rest = No
+  Blended = Prior when Prior != (No | Yes) & Rest != No
   Blended = Prior when Prior = No
   Blended = Rest when Prior = Yes
 
@@ -89,5 +87,5 @@ Verdict = Casing | Doubt | No | Reciting | Relation | Sizing | Yes
 
 Verdict -> Flipped
   Flipped = No when Verdict = Yes
-  Flipped = Verdict when Verdict = (Verdict without (No | Yes))
+  Flipped = Verdict when Verdict != (No | Yes)
   Flipped = Yes when Verdict = No

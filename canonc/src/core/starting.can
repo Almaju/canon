@@ -47,10 +47,10 @@ Glossary & Heralds & Passage -> IsHeralding
 
 Glossary & Kind -> Posture
   Bedrock = Root(Glossary & Kind)
-  Posture = "alone" when Head(Kind = Bedrock) = (Text without ("" | "List" | "Stream"))
+  Posture = "alone" when Head(Kind = Bedrock) != ("" | "List" | "Stream")
   Posture = "holding"
     when Head(Kind = Bedrock) = ("List" | "Stream")
-      | (Head(Kind = Bedrock) = "" & Form(Kind = Bedrock) = (Text without ("nothing" | "passing")))
+      | (Head(Kind = Bedrock) = "" & Form(Kind = Bedrock) != ("nothing" | "passing"))
   Posture = "none" when Head(Kind = Bedrock) = "" & Form(Kind = Bedrock) = ("nothing" | "passing")
 
 Glossary & Kinds -> Frontal
@@ -58,7 +58,7 @@ Glossary & Kinds -> Frontal
   Frontal = 0 when First(Kinds) = Nothing
   Frontal = 1 when First(Kinds) = Kind & Posture(Glossary & Kind) = "holding"
   Frontal = Onward(Place = Frontal(Glossary & Kinds = Skipped(Kinds & 1)))
-    when First(Kinds) = Kind & Posture(Glossary & Kind) = (Text without ("holding" | "none"))
+    when First(Kinds) = Kind & Posture(Glossary & Kind) != ("holding" | "none")
 
 Glossary & Passage -> Heralding
   Heralding = 0 when IsHeralding(Glossary & Heralds & Passage) = False

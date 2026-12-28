@@ -38,7 +38,7 @@ Node & View -> Ingredients
 Node & View -> IsIngredient
   IsIngredient = (Standing(Bindings(Purview(View)) & Title = Title(Word)) != Nothing)
     when Node = Word
-  IsIngredient = False when Node = (Node without Word)
+  IsIngredient = False when Node != Word
 
 Passage & Rebuffs -> Perusing
   Perusing = Passage(

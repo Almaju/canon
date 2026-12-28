@@ -30,7 +30,7 @@ Chronicle & Rulebook & Title & Wardrobe -> Cameos | Rebuff
   Cameos = List() when First(Chronicle) = Nothing
 
 Cue & Trinkets -> IsStrung
-  IsStrung = False when Cue = (Cue without Cavity)
+  IsStrung = False when Cue != Cavity
   IsStrung = IsClasped(Cavity & Trinkets) when Cue = Cavity
 
 Festooned = Sketch

@@ -4,7 +4,7 @@ Active & Kind & Name & Patch("/users/{Id(User)}")
     -> (200 & new User) | 400 | 404 | 500
     ! Book & Output
   ! new Output = old Output then Name(old User)
-  ! new User = old User with (Name = Name)
+  ! new User = User(old User & Name)
 
 Age = Int where 0 <= Age <= 150
 

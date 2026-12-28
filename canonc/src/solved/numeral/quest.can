@@ -11,7 +11,7 @@ Extent & Figure -> Steadied
       & Polynomial = Elevated(Figure = Leaflet(Form = Constant & Stake = Nethermost(Extent)))
     )
   )
-    when Nethermost(Extent) = Most(Extent) & Form(Figure) = (Form without Constant)
+    when Nethermost(Extent) = Most(Extent) & Form(Figure) != Constant
   Steadied = List() when Nethermost(Extent) != Most(Extent) | Form(Figure) = Constant
 
 Figure & Known & Quest -> Extent
@@ -122,7 +122,7 @@ Loftiness & Radix -> Upraised
   Upraised = 1 when Loftiness <= 0
   Upraised = 9223372036854775807 when Loftiness > 63
   Upraised = Scaled(Reach = Radix & Stretch = Upraised(Loftiness = Loftiness - 1 & Radix))
-    when 1 <= Loftiness & Loftiness <= 63
+    when 1 <= Loftiness <= 63
 
 Longing = Duty
 Measure = Int

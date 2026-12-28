@@ -127,7 +127,7 @@ fn wasi_http_service_method_dispatch() {
   Response = Response(Body = "got GET" & Headers() & Status = 200) when Method(Request) = "GET"
   Response = Response(Body = "got POST" & Headers() & Status = 201) when Method(Request) = "POST"
   Response = Response(Body = "no {Method(Request)}" & Headers() & Status = 405)
-    when Method(Request) = (Text without ("GET" | "POST"))
+    when Method(Request) != ("GET" | "POST")
 "#,
     )
     .unwrap();

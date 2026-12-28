@@ -4,10 +4,7 @@ Expr from canonc
 Expr & Glossary & Kind -> Undressed
   Nominal = Root(
     Chain = (Kind
-       then Filtered(
-              Chain(Glossary & Kind)
-              & Test = (Kind -> Bool = Head(Kind) = (Text without ("" | "Handle")))
-            ))
+       then Filtered(Chain(Glossary & Kind) & Test = (Kind -> Bool = Head(Kind) != ("" | "Handle"))))
   )
   Undressed = Expr when Nominal = Kind
   Undressed = Parted(Expr & Title = Cored(Title = Title(Head(Kind = Nominal)))) when Nominal != Kind

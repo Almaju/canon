@@ -972,9 +972,6 @@ const BUILTIN_ALIASES: &[(&str, &str)] = &[
     ("Append", "append"),
     // Stream
     ("Unfolded", "unfold"),
-    // Concurrency combinators
-    ("Parallel", "parallel"),
-    ("Race", "race"),
 ];
 
 /// The PascalCase pipe spelling `canon check --fix` emits for a builtin method

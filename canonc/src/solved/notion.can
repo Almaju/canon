@@ -134,11 +134,11 @@ Notion -> Pointed
       | (Stripe(Notion) = Parting & Int(Text = Title(Notion)) = MalformedInt)
   Pointed = "…"
     when Stripe(Notion) = (Forking | Unfathomed | Conferring)
-      | (Stripe(Notion) = Verbatim & Operand(Expr(Notion)) = (Operand without (Decimal | Quoted)))
+      | (Stripe(Notion) = Verbatim & Operand(Expr(Notion)) != (Decimal | Quoted))
   Pointed = Decimal when Stripe(Notion) = Verbatim & Operand(Expr(Notion)) = Decimal
 
 Notion -> Tally
-  Tally = 0 when Operand(Expr(Notion)) = (Operand without Number)
+  Tally = 0 when Operand(Expr(Notion)) != Number
   Tally = Number when Operand(Expr(Notion)) = Number
 
 Notion -> Title

@@ -72,7 +72,7 @@ Attitude & IsLast -> Treatment
       | (Attitude = "outward" & IsLast = True)
   Treatment = "main" when Attitude = "climbed"
   Treatment = "plain"
-    when Attitude = (Text without ("climbed" | "inward" | "lifted" | "outward"))
+    when Attitude != ("climbed" | "inward" | "lifted" | "outward")
       | (Attitude = "inward" & IsLast = True)
       | (Attitude = "outward" & IsLast = False)
 
@@ -177,11 +177,10 @@ Mismatching = Traces
 Node & Setting & State & Treatment & Wanted -> Weighted
   Bestowed = Bestowed(Node & Setting & State & Wanted) when Treatment = "given"
   Principal = Principal(Node & Setting & State) when Treatment = "main"
-  Valued = Valued(Node & Setting & State) when Treatment = (Text without ("given" | "main"))
+  Valued = Valued(Node & Setting & State) when Treatment != ("given" | "main")
   Weighted = Coerced(Expr(Bestowed) & Traces(Bestowed)) when Treatment = "given"
   Weighted = Coerced(Expr(Principal) & Traces(Principal)) when Treatment = "main"
-  Weighted = Coerced(Expr(Valued) & Traces(Valued))
-    when Treatment = (Text without ("given" | "main"))
+  Weighted = Coerced(Expr(Valued) & Traces(Valued)) when Treatment != ("given" | "main")
 
 Occupied = Kind
 Openness = Int
@@ -195,7 +194,7 @@ Stance -> Operating
   Operating = "Ge" when Stance = 6
   Operating = "Gt" when Stance = 4
   Operating = "Le" when Stance = 3
-  Operating = "eq" when Stance = (Int without (1 | 3 | 4 | 6))
+  Operating = "eq" when Stance != (1 | 3 | 4 | 6)
   Operating = "lt" when Stance = 1
 
 Takers -> IsWhole

@@ -34,7 +34,7 @@ Pedigree & Sketch & Title & Wardrobe -> Engrafted | Rebuff
         then Engrafted(Pedigree & Sketch = Skipped(Sketch & 1) & Title & Wardrobe)
     when First(Sketch) = Cue & Cue = Cavity
   Engrafted = Cue then Engrafted(Pedigree & Sketch = Skipped(Sketch & 1) & Title & Wardrobe)
-    when First(Sketch) = Cue & Cue = (Cue without Cavity)
+    when First(Sketch) = Cue & Cue != Cavity
   Engrafted = List() when First(Sketch) = Nothing
 
 Pedigree & Sketches & Title & Wardrobe -> Grafts | Rebuff

@@ -110,8 +110,7 @@ Total = Int
 Type -> Peeled
   Peeled = Lead(Types(Type))
     when Stem(Named(Type)) = ("Option" | "Result") & Length(Types(Type)) != 0
-  Peeled = Type
-    when Stem(Named(Type)) = (Text without ("Option" | "Result")) | Length(Types(Type)) = 0
+  Peeled = Type when Stem(Named(Type)) != ("Option" | "Result") | Length(Types(Type)) = 0
 
 Types -> Lead
   Lead = Type when First(Types) = Type

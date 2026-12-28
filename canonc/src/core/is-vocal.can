@@ -7,6 +7,6 @@ Title -> IsVocal
      Contained = Cored(Title)
      & Split(
          Separator = " "
-         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Parallel Print Product Quotient Race Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+         & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
        )
    ) = True)

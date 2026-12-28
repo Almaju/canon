@@ -58,8 +58,7 @@ BoundNotes & Perch & Precept -> BoundNoted | Rebuff
     when BoundKind = "distinct" & Genre(Appraisal) = "list"
   Rebuff = "cannot use {Sigil(Precept)}"
     when BoundKind = ("ascending" | "distinct") & Genre(Appraisal) != "list"
-  Rebuff = "cannot use {Sigil(Precept)}"
-    when BoundKind = (Text without ("" | "ascending" | "distinct" | "gap"))
+  Rebuff = "cannot use {Sigil(Precept)}" when BoundKind != ("" | "ascending" | "distinct" | "gap")
 
 BoundNotes & Perch & Precepts -> AllBounds | Rebuff
   AllBounds = AllBounds(
@@ -145,7 +144,7 @@ Precept -> BoundKind
   BoundKind = ""
     when IsUpheld(Notion = Worth(Precept)) = True
       & Stripe(Notion = Claim(Precept)) = Invoking
-      & Title(Notion = Claim(Precept)) = (Text without ("Ascending" | "Distinct" | "Le"))
+      & Title(Notion = Claim(Precept)) != ("Ascending" | "Distinct" | "Le")
   BoundKind = "ascending"
     when IsUpheld(Notion = Worth(Precept)) = True
       & Stripe(Notion = Claim(Precept)) = Invoking
