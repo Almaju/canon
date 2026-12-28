@@ -47,15 +47,14 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
             let memory = instance
                 .get_memory(&mut store, "memory")
                 .expect("the self-compiled module should export its memory");
-            // The source parked at the top of a 4 GiB memory, out of the
-            // way of the arena the compiler bumps through from the bottom:
-            // nothing is freed, so the whole compile has to fit below it.
-            let pages = 65536;
+            // The source parked at the end of the memory, out of the way of
+            // the arena the compiler bumps through from the bottom, as
+            // `canon` does.
             let have = memory.size(&store);
             memory
-                .grow(&mut store, pages - have)
+                .grow(&mut store, 65535 - have)
                 .expect("grow the arena");
-            let at = ((pages - 64) * 65536) as usize;
+            let at = memory.data_size(&store) - handed.len();
             memory
                 .write(&mut store, at, handed.as_bytes())
                 .expect("write the source into the arena");

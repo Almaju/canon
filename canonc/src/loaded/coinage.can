@@ -116,10 +116,11 @@ Unsaid = Coinages
 
 Volumes -> Coinages
   Coinages = Filtered(Minted & Test = (Coinage -> Bool = IsTaken(Coinages = Minted & Taker = Coinage) = False))
+  Defined = Defined(Volumes)
   Minted = Folded(
     Volumes
     & Minted = List(Coinage)()
-    & (Minted & Volume -> Minted = Minted then Coinages(Defined(Volumes) & Volume))
+    & (Minted & Volume -> Minted = Minted then Coinages(Defined & Volume))
   )
 
 Volumes -> Defined

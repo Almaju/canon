@@ -109,12 +109,14 @@ just ci          # fmt --check + clippy + test
 ### Laws
 
 Everything in
-`packages/canon/src/` is stated by [laws](reference/laws.md), and
-`cargo build` runs the solver (`src/laws.rs`, `src/synthesis/`) over
-them. `cargo run -- doc packages/canon` shows the laws of each type. The
+`packages/canon/src/` is stated by [laws](reference/laws.md), solved by
+`canonc/src/solved/`. What it finds for them is kept in
+`src/prelude_laws.txt`: `just update-fixtures` after a change of either.
+`cargo run -- doc packages/canon` shows the laws of each type. The
 solver's own tests are `tests/laws.rs`, over the programs in
-`tests/laws/`, and `tests/prelude_equations.rs`, which compares the
-prelude with independent programs.
+`tests/laws/`, `tests/solved_corpus.rs`, which holds what it finds for
+them and for laws that are wrong, and `tests/prelude_equations.rs`, which
+compares the prelude with independent programs.
 
 A Canon block of these pages that quotes `packages/` must quote it word
 for word, and every other one must compile: `tests/docs_snippets.rs`

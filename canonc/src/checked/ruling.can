@@ -1,4 +1,4 @@
-Cursor & Items & Parsed & Source & SpelledAt from canonc
+Items & Nth & Parsed & Sheet & Sheets & Source from canonc
 Library & Lore & Shape & Unread from interfaces
 
 Bindings = List(Text)
@@ -17,31 +17,16 @@ Brief -> Ruling
 
 Brief -> Sentence | Unread
   Sentence = Folded(
-    Faults(Program(Sheets))
+    Faults(Program(Sheets(Text(Brief))))
     & Sentence = ""
     & (Fault & Sentence -> Sentence = "{Sentence}{Place(Fault)} {Message(Fault)}\n")
   )
-  Sheets = Unbound(Cursor = 1 & Sheets = List(Text)() & Source = Brief)
-
-Cursor & Sheets & Source -> Unbound
-  SpelledAt = SpelledAt(Cursor & Source)
-  Unbound = Sheets when Cursor > Length(Source)
-  Unbound = Unbound(Cursor(SpelledAt) & Sheets = (Sheets then Spelled(SpelledAt)) & Source)
-    when Cursor <= Length(Source)
-
-Nth = Int
 
 Nth & Sheets -> Items
   Items = Items(Parsed(Source = Sheet(Nth & Sheets)))
 
-Nth & Sheets -> Sheet
-  Sheet = "" when At(Sheets & Nth) = Nothing
-  Sheet = Text when At(Sheets & Nth) = Text
-
 Ruling = Text
 Sentence = Text
-Sheet = Text
-Sheets = List(Text)
 
 Sheets -> Program | Unread
   Program = Program(
@@ -57,5 +42,3 @@ Sheets -> Program | Unread
     & Own = Items(Nth = 9 & Sheets)
     & Shelf = Lines(Sheet(Nth = 10 & Sheets))
   )
-
-Unbound = Sheets

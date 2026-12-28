@@ -1,17 +1,16 @@
-//! What `canonc` finds from the laws of a file is what `canon` does, for the
-//! prelude, the programs of `tests/` and the files below: the same program,
-//! or the same refusal of the same declaration.
+//! What `canonc` finds from the laws of a file, for the programs of `tests/`
+//! and the files below: the refusal of a declaration, or a program, of which
+//! `solved_corpus.txt` keeps the key. `src/prelude_laws.txt` has the prelude's.
 
 use canon::{
-    ast::{Item, Module},
-    error::CanonError,
-    laws,
-    packed::packed,
+    codegen::canonc::said,
+    laws::{by_type, key, question},
     settled::settled,
     syntax,
 };
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 /// Programs that the files do not say: one for each refusal, and forms that
 /// no file has.
@@ -697,90 +696,6 @@ Text -> Line | Nothing
 "#,
 ];
 
-/// Programs, `beside`, then the ones whose types they may name.
-const MAIN: &str = r#"Acquaintances & Archives & Solved & Unlawful from solved
-Arrow & Cursor & ExprAt & HeadAt & ItemAt & Kind & Signature & Source from canonc
-Equation & Packed & Statement & Statements & Tenor & Upshot from core
-
-Acquaintances & Paths -> Verdicts | IoError
-  Verdicts = "" when First(Paths) = Nothing
-  Verdicts = "{Verdict(Acquaintances & Statements = Statements(Source = Text(Read(File = Text))))}\u0000{
-    Verdicts(Acquaintances & Paths = Skipped(Paths & 1))
-  }"
-    when First(Paths) = Text
-
-Acquaintances & Statements -> Verdict
-  Verdict = "!{Rank(Unlawful)}:{Reproof(Unlawful)}"
-    when Solved(Acquaintances & Statements) = Unlawful
-  Verdict = "{Packed(Statements = Solved)};" when Solved(Acquaintances & Statements) = Solved
-
-Answered = ExprAt
-Asked = List(Text)
-
-Cursor & Item & Source -> Lettered
-  HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
-  Lettered = Item when Item = (Item without Signature)
-  Lettered = Item(
-    Signature = Signature(
-      Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt))
-      & Named(HeadAt)
-      & Operation(Signature)
-    )
-  )
-    when Item = Signature
-
-Cursor & Source & Statements -> StatementsAt
-  Answered = ExprAt(Cursor(ExprAt) & Source)
-  ExprAt = ExprAt(Cursor = Cursor + 1 & Source)
-  ItemAt = ItemAt(Cursor & Source)
-  StatementsAt = Statements when Kind(Cursor & Source) = ";"
-  StatementsAt = StatementsAt(
-    Cursor(ExprAt = Answered)
-    & Source
-    & Statements = (Statements then Statement(Equation(Tenor = Expr(ExprAt) & Upshot = Expr(ExprAt = Answered))))
-  )
-    when Kind(Cursor & Source) = "="
-  StatementsAt = StatementsAt(
-    Cursor(ItemAt)
-    & Source
-    & Statements = (Statements then Statement(Item = Lettered(Cursor & Item(ItemAt) & Source)))
-  )
-    when Kind(Cursor & Source) != ";" & Kind(Cursor & Source) != "="
-
-Lettered = Item
-Library = Archives
-Paths = List(Text)
-
-Paths -> Asked
-  Asked = List() when First(Paths) = Nothing
-  Asked = List() when First(Paths) = Text & Text = "beside"
-  Asked = Text then Asked(Paths = Skipped(Paths & 1)) when First(Paths) = Text & Text != "beside"
-
-Paths -> Library | IoError
-  Library
-    = List(Statements(Source = Text(Read(File = Text)))) then Library(Paths = Skipped(Paths & 1))
-    when First(Paths) = Text
-  Library = List() when First(Paths) = Nothing
-
-Paths -> Told | IoError
-  Asked = Asked(Paths)
-  Told = Verdicts(
-    Acquaintances = Acquaintances(Archives = Library(Paths = Skipped(Paths & Length(Asked) + 1)))
-    & Paths = Asked
-  )
-
-Run -> 0 | 1 ! Environment & Output
-  ! new Output = old Output then Told(Paths = Args(Environment))
-
-Source -> Statements
-  Statements = StatementsAt(Cursor = 1 & Source & Statements = List())
-
-StatementsAt = Statements
-Told = Text
-Verdict = Text
-Verdicts = Text
-"#;
-
 fn can_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).expect("a directory").flatten() {
         let path = entry.path();
@@ -790,26 +705,6 @@ fn can_files(dir: &Path, out: &mut Vec<PathBuf>) {
             out.push(path);
         }
     }
-}
-
-/// `canonc` with an entry that writes what it finds from the laws of a program.
-fn built(root: &Path) -> PathBuf {
-    let package = Path::new(env!("CARGO_TARGET_TMPDIR")).join("solved_corpus/canonc");
-    let _ = std::fs::remove_dir_all(&package);
-    let from = root.join("canonc/src");
-    let mut files = Vec::new();
-    can_files(&from, &mut files);
-    files.retain(|path| !path.to_string_lossy().ends_with("_test.can"));
-    for path in files {
-        let to = package.join("src").join(path.strip_prefix(&from).unwrap());
-        std::fs::create_dir_all(to.parent().unwrap()).unwrap();
-        std::fs::copy(&path, to).unwrap();
-    }
-    std::fs::write(package.join("src/main.can"), MAIN).unwrap();
-    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
-    let built = canon.arg("build").arg(&package).output().unwrap();
-    assert!(built.status.success(), "{built:?}");
-    package.join("build/canonc.wasm")
 }
 
 /// Files with a piece of their laws written otherwise: the file, the piece and
@@ -869,23 +764,15 @@ const ALTERED: &[(&str, &str, &str)] = &[
     ("../wire/answer.can", "To = Int)) = Unfinished\n    when Int < Length", "To = Int)) = Broken\n    when Int < Length"),
 ];
 
-fn written(folder: &Path, at: usize, module: &Module) -> PathBuf {
-    std::fs::create_dir_all(folder).unwrap();
-    let path = folder.join(format!("{at}.txt"));
-    std::fs::write(&path, packed(module).expect("a program that packs")).unwrap();
-    path
-}
-
 #[test]
-fn canonc_finds_the_same_programs() {
+fn canonc_finds_these_programs() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let canonc = built(&root);
     let is_test = |path: &PathBuf| path.to_string_lossy().ends_with("_test.can");
     let mut beside = Vec::new();
     can_files(&root.join("packages/canon/src"), &mut beside);
     beside.retain(|path| !is_test(path));
     beside.sort();
-    let mut files = beside.clone();
+    let mut files = Vec::new();
     let laws = root.join("tests/laws/package");
     beside.push(laws.join("letter.can"));
     for tree in ["laws", "checker/ok", "checker/fail", "runtime", "canon"] {
@@ -923,65 +810,49 @@ fn canonc_finds_the_same_programs() {
         };
         let mut module = settled(syntax::module(&text, 0, &find).ok()?);
         module.imports.clear();
-        for (at, item) in module.items.iter_mut().enumerate() {
-            match item {
-                Item::TypeDef(def) => def.span.line = at as u32 + 1,
-                Item::Function(f) => f.span.line = at as u32 + 1,
-            }
-        }
         Some(module)
     };
-    let known: std::collections::BTreeMap<_, _> = beside
-        .iter()
-        .filter_map(module)
-        .flat_map(laws::types_of)
-        .collect();
-    let (mut asked, mut expected) = (Vec::new(), Vec::new());
+    let near = by_type(beside.iter().filter_map(module).map(Rc::new));
+    let mut asked = Vec::new();
     for path in &files {
         let Some(module) = module(path) else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
             continue;
         };
-        let found = match laws::expand(&module, &|name| known.get(name).cloned()) {
-            Ok(None) => continue,
-            Ok(Some(found)) => packed(&found),
-            Err(CanonError::CheckError { message, span }) => {
-                Some(format!("!{}:{message}", span.line))
-            }
-            Err(error) => panic!("{path:?}: {error}"),
-        };
-        asked.push((path, written(&folder, asked.len(), &module)));
-        expected.push(found.expect("a program that packs"));
+        if let Some(question) = question(&module, &|name| near.get(name).cloned()) {
+            let base = [&root, &folder];
+            let name = base.iter().rev().find_map(|b| path.strip_prefix(b).ok());
+            asked.push((name.unwrap().display().to_string(), question));
+        }
     }
-    let library = beside.iter().filter_map(module).enumerate();
-    let library: Vec<_> = library
-        .map(|(at, module)| written(&folder.join("beside"), at, &module))
-        .collect();
-    // What a run keeps adds up: a few files each.
-    let mut said = Vec::new();
-    for few in asked.chunks(16) {
-        let ran = Command::new(env!("CARGO_BIN_EXE_canon"))
-            .arg("run")
-            .arg(&canonc)
-            .args(few.iter().map(|(_, file)| file))
-            .arg("beside")
-            .args(&library)
-            .output()
-            .unwrap();
-        let error = String::from_utf8_lossy(&ran.stderr);
-        assert!(ran.status.success(), "{error}");
-        let ran = String::from_utf8(ran.stdout).expect("utf-8");
-        let found = ran.trim_end().split_terminator('\0').map(String::from);
-        said.extend(found);
+    let next = AtomicUsize::new(0);
+    let solve = || {
+        let mut out = Vec::new();
+        while let Some((name, question)) = asked.get(next.fetch_add(1, Relaxed)) {
+            let found = said("solved", question.clone());
+            let found = found.unwrap_or_else(|| panic!("canonc stopped on {name}"));
+            let told = match found.starts_with('!') {
+                true => found,
+                false => key(&found),
+            };
+            out.push(format!("{name} {told}\n"));
+        }
+        out
+    };
+    let mut found: Vec<String> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..3).map(|_| s.spawn(solve)).collect();
+        let each = threads.into_iter().flat_map(|t| t.join().unwrap());
+        each.collect()
+    });
+    found.sort();
+    let found = found.concat();
+    let golden = root.join("tests/solved_corpus.txt");
+    if std::env::var_os("CANON_UPDATE_FIXTURES").is_some() {
+        std::fs::write(golden, found).unwrap();
+        return;
     }
-    assert_eq!(said.len(), asked.len(), "one program for each file");
-    let alike = said
-        .iter()
-        .zip(&expected)
-        .map(|(said, found)| said == found);
-    let otherwise = alike.zip(&asked).filter(|(is_alike, _)| !is_alike);
-    let otherwise: Vec<_> = otherwise
-        .map(|(_, (path, _))| path.strip_prefix(&root).unwrap_or(path).to_str().unwrap())
-        .collect();
-    assert!(otherwise.is_empty(), "told otherwise: {otherwise:?}");
+    let golden = std::fs::read_to_string(golden).unwrap();
+    let mut otherwise = found.lines().zip(golden.lines()).filter(|(a, b)| a != b);
+    assert_eq!(otherwise.next(), None, "told otherwise");
+    assert_eq!(found.lines().count(), golden.lines().count());
 }

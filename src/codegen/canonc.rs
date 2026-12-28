@@ -7,6 +7,8 @@
 
 use crate::ast::Item;
 use crate::loader::LoadResult;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::sync::LazyLock;
 use wasmtime::{Engine, Module};
 
@@ -77,7 +79,7 @@ fn wires_every_binding(loaded: &LoadResult) -> bool {
 /// in `emitted`, a packed program, the module as hex or a diagnostic.
 /// `canonc` recurses where a Rust program would loop, so it runs on a thread
 /// with a deep stack.
-pub(crate) fn said(phase: &str, source: String) -> Option<String> {
+pub fn said(phase: &str, source: String) -> Option<String> {
     let handed = phase.to_string() + &source;
     let phase = phase.len();
     std::thread::Builder::new()
@@ -90,13 +92,13 @@ pub(crate) fn said(phase: &str, source: String) -> Option<String> {
             linker.define_unknown_imports_as_traps(module).ok()?;
             let instance = linker.instantiate(&mut store, module).ok()?;
             let memory = instance.get_memory(&mut store, "memory")?;
-            // The source parked at the top of a 4 GiB memory, out of the
-            // way of the arena the compiler bumps through from the
-            // bottom: nothing is freed.
-            let pages = 65536;
+            // The source parked at the end of the memory, out of the way of
+            // the arena the compiler bumps through from the bottom. A page
+            // short of 4 GiB: the size of a full memory is 0 in 32 bits,
+            // where each allocation would ask it to grow.
             let have = memory.size(&store);
-            memory.grow(&mut store, pages - have).ok()?;
-            let at = (pages - 64) as usize * 65536;
+            memory.grow(&mut store, 65535 - have).ok()?;
+            let at = memory.data_size(&store) - handed.len();
             memory.write(&mut store, at, handed.as_bytes()).ok()?;
             let [at, len, phase] = [at, handed.len(), phase].map(|n| n as u32 as i32);
             let (ptr, len) = instance
@@ -111,6 +113,32 @@ pub(crate) fn said(phase: &str, source: String) -> Option<String> {
         .ok()?
         .join()
         .ok()?
+}
+
+/// The bodies that `canonc` finds for the laws of `question`
+/// (`canonc/src/solved/appeal.can`). Some take it half a minute, so what it
+/// answers is kept beside its machine code.
+pub(crate) fn solved(question: String) -> Option<String> {
+    static BY: LazyLock<u64> = LazyLock::new(|| {
+        let mut hasher = DefaultHasher::new();
+        SEED.hash(&mut hasher);
+        hasher.finish()
+    });
+    let folder = crate::deps::home().ok()?.join("cache/laws");
+    let kept = folder.join(crate::laws::key(&format!("{}{question}", *BY)));
+    if let Ok(answer) = std::fs::read_to_string(&kept) {
+        return Some(answer);
+    }
+    let answer = said("solved", question)?;
+    if std::fs::read_dir(&folder).is_ok_and(|kept| kept.count() > 4096) {
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+    // Written aside, so that another `canon` reads a whole answer.
+    let aside = kept.with_extension(std::process::id().to_string());
+    let _ = std::fs::create_dir_all(&folder)
+        .and_then(|()| std::fs::write(&aside, &answer))
+        .and_then(|()| std::fs::rename(&aside, &kept));
+    Some(answer)
 }
 
 /// The seed in machine code, for every program a process checks.
