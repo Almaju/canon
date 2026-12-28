@@ -6,7 +6,7 @@
 
 use crate::ast::{Ident, Import, Item, Module};
 use crate::checker::did_you_mean;
-use crate::codegen::canonc::{kept, said};
+use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Span, SOURCE};
 use crate::loader::PRELUDE;
 use crate::packed::{packed, packed_expr, packed_type, unpacked};
@@ -106,10 +106,7 @@ impl Shelf {
         let is_unread = |file: &&&Filed| !pages.contains_key(&file.berth());
         let mut wanted: Vec<&Filed> = wanted.iter().filter(is_unread).copied().collect();
         wanted.sort_by_key(|file| std::cmp::Reverse(file.text.len()));
-        let threads = match cfg!(target_family = "wasm") {
-            true => 1,
-            false => std::thread::available_parallelism().map_or(1, |n| n.get()),
-        };
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
         // To each thread as much to read.
         let count = wanted.len().div_ceil(32).min(threads);
         let parts = (0..count).map(|nth| wanted.iter().skip(nth).step_by(count).copied());
@@ -123,14 +120,7 @@ impl Shelf {
             };
             answer.unwrap_or_default()
         };
-        let answers: Vec<String> = match &parts[..] {
-            [_, _, ..] => std::thread::scope(|scope| {
-                let runs = parts.iter().map(|some| scope.spawn(|| ask(some)));
-                let runs: Vec<_> = runs.collect();
-                runs.into_iter().map(|run| run.join().unwrap()).collect()
-            }),
-            parts => parts.iter().map(ask).collect(),
-        };
+        let answers = at_once(&parts, ask);
         for (part, answer) in parts.iter().zip(&answers) {
             let said = part.iter().zip(unbound(answer));
             pages.extend(said.map(|(file, page)| (file.berth(), page.to_string())));

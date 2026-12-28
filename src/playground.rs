@@ -68,6 +68,12 @@ pub(crate) fn kept(phase: &str, question: String) -> Option<String> {
     said(phase, question)
 }
 
+/// What `ask` gives of each of `asked`, one after the other: a page has no
+/// thread to start.
+pub(crate) fn at_once<T, A>(asked: &[T], ask: impl Fn(&T) -> A) -> Vec<A> {
+    asked.iter().map(ask).collect()
+}
+
 thread_local! {
     static RESULT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
