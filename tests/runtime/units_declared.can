@@ -4,7 +4,7 @@ Dozens = Int where 1 dozen = 12
 Dozens -> Text
   Text = "{Quotient(Dozens & 1 dozen)} dozen"
 
-Euros = Int where 1 € = 100
+Euros = Int where 1.00 € = 100
 Fee = Euros
 Order = Price & Shop
 Price = Euros
