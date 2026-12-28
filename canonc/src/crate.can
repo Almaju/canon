@@ -1,0 +1,27 @@
+Crate = List(Int)
+
+Crate & Nth -> Stowed
+  Stowed = 0 when At(Crate & Nth) = Nothing
+  Stowed = Int when At(Crate & Nth) = Int
+
+Crate -> Lowered
+  Lowered = Lowered(
+    Code = Skipped(Crate & Stowed(Crate & Nth = 1) + Stowed(Crate & Nth = 2) + 2)
+    & Locals = Taken(Skipped(Crate & 2) & Stowed(Crate & Nth = 1))
+    & Named = Folded(
+        Taken(Skipped(Crate & Stowed(Crate & Nth = 1) + 2) & Stowed(Crate & Nth = 2))
+        & ""
+        & (Int & Text -> Text = "{Text}{Text(Byte(Int))}")
+      )
+  )
+
+Lowered -> Crate
+  Crate
+    = Length(Locals(Lowered))
+        then Length(Named(Lowered))
+        then Locals(Lowered)
+        then Octets(Text = Named(Lowered))
+        then Code(Lowered)
+
+Nth = Int
+Stowed = Int

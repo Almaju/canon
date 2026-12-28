@@ -14,6 +14,7 @@ use crate::syntax::NAMELESS;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// Walk `items` and rewrite function-type aliases into real
@@ -2648,9 +2649,9 @@ pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, SyntaxItem)> {
     out
 }
 
-/// A type as a file of laws sees it: one of its folder, or of the prelude.
-pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
-    static PRELUDE: OnceLock<HashMap<String, crate::laws::Known>> = OnceLock::new();
+/// The file that says what a type is to a file of laws: one of its folder, or
+/// of the prelude.
+fn telling(path: &Path, name: &str) -> Option<Rc<Module>> {
     let near = path.with_file_name(format!("{}.can", kebab_case(name)));
     let near = std::fs::read_to_string(near).unwrap_or_default();
     let of_prelude = |name: &str| {
@@ -2661,20 +2662,41 @@ pub(crate) fn type_near(path: &Path, name: &str) -> Option<crate::laws::Known> {
             .collect()
     };
     let near = crate::syntax::module(&near, 0, &of_prelude).ok();
-    let mut near = near.into_iter().flat_map(crate::laws::types_of);
-    near.find(|(n, _)| n == name)
-        .map(|(_, known)| known)
-        .or_else(|| {
-            let prelude = PRELUDE.get_or_init(|| {
-                let files = bundled_package("canon").into_iter().flat_map(|p| p.files);
-                let files = files.filter(|f| !f.path.contains('@'));
-                files
-                    .map(|f| unpacked(f.equations.unwrap_or(f.tree)))
-                    .flat_map(crate::laws::types_of)
-                    .collect()
-            });
-            prelude.get(name).cloned()
-        })
+    let near = near.map(|near| Rc::new(settled(near)));
+    crate::laws::by_type(near)
+        .remove(name)
+        .or_else(|| telling_bundled(name))
+}
+
+/// The file of the prelude that says what a type is.
+fn telling_bundled(name: &str) -> Option<Rc<Module>> {
+    thread_local! {
+        static PRELUDE_TYPES: HashMap<String, Rc<Module>> = {
+            let files = bundled_package(PRELUDE).into_iter().flat_map(|p| p.files);
+            let files = files.filter(|f| !f.path.contains('@'));
+            let files = files.map(|f| numbered(unpacked(f.equations.unwrap_or(f.tree)), 0));
+            let files = files.map(|module| Rc::new(settled(module)));
+            crate::laws::by_type(files)
+        };
+    }
+    PRELUDE_TYPES.with(|types| types.get(name).cloned())
+}
+
+/// `module` with the bodies that `canonc` finds for its `question`.
+fn solved(module: &Module, question: String) -> Result<Module> {
+    match crate::codegen::canonc::solved(question) {
+        Some(answer) => crate::laws::answered(module, &answer),
+        None => Err(CanonError::CheckError {
+            message: "the solver stopped on these laws".to_string(),
+            span: module.span,
+        }),
+    }
+}
+
+/// What the laws of a bundled file ask of `canonc`, if any wait for a body.
+pub fn bundled_question(file: &BundledFile) -> Option<String> {
+    let laws = numbered(unpacked(file.equations?), 0);
+    crate::laws::question(&laws, &telling_bundled)
 }
 
 /// Discovery for a file inside a bundled package: no filesystem, so the
@@ -3149,7 +3171,13 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     }
 
     let file = bundled_file_id(current);
-    let written = numbered(unpacked(current.tree), file);
+    let mut written = numbered(unpacked(current.tree), file);
+    // A prelude just edited is ahead of the answers kept with the compiler.
+    if current.equations == Some(current.tree) {
+        if let Some(question) = bundled_question(current) {
+            written = numbered(solved(&written, question)?, file);
+        }
+    }
     let kept = pieces(&written);
     let mut module = settled(written);
     // A bundled file at a versioned package path
@@ -3590,18 +3618,19 @@ impl LoadCtx {
         let ctx = std::cell::RefCell::new(&mut *self);
         let near = |name: &str| {
             let Some(import) = imports.iter().find(|i| i.name.name == name) else {
-                return type_near(Path::new(&path), name);
+                return telling(Path::new(&path), name);
             };
             let mut ctx = ctx.borrow_mut();
             let home = ctx.home_of(&Found::Local(PathBuf::from(&path)));
             let found = ctx.module_declarers(name, &import.path, &home).ok()?;
             found.iter().find_map(|f| match f {
-                Found::Local(path) => type_near(path, name),
+                Found::Local(path) => telling(path, name),
                 Found::Bundled(..) => None,
             })
         };
-        match crate::laws::expand(module, &near) {
-            Ok(found) => found.map(|found| numbered(found, file)),
+        let question = crate::laws::question(module, &near)?;
+        match solved(module, question) {
+            Ok(found) => Some(numbered(found, file)),
             Err(error) => {
                 self.refusal.get_or_insert(error);
                 Some(module.clone())

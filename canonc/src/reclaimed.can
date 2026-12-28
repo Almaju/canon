@@ -147,6 +147,113 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 4
         then 64
         then 32
+        then Leb(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then Leb(Local + 1)
+        then 71
+        then 4
+        then 64
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 2)
+        then 65
+        then 2
+        then 118
+        then 106
+        then 32
+        then Leb(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then Leb(Local + 2)
+        then 32
+        then Leb(Local + 2)
+        then 65
+        then 2
+        then 118
+        then 106
+        then 73
+        then 27
+        then 32
+        then Leb(Local)
+        then 65
+        then 16
+        then 106
+        then 32
+        then Leb(Local + 1)
+        then 65
+        then 8
+        then 106
+        then 32
+        then Leb(Local + 2)
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 54
+        then 2
+        then 12
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 2)
+        then 54
+        then 2
+        then 0
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local)
+        then 65
+        then 8
+        then 106
+        then 54
+        then 2
+        then 4
+        then 32
+        then Leb(Local)
+        then 32
+        then Leb(Local + 2)
+        then 54
+        then 2
+        then 8
+        then 32
+        then Leb(Local)
+        then 33
+        then Leb(Local + 1)
+        then 32
+        then Leb(Local)
+        then 65
+        then 16
+        then 106
+        then 32
+        then Leb(Local)
+        then 40
+        then 2
+        then 12
+        then 65
+        then 3
+        then 116
+        then 106
+        then 33
+        then Leb(Local)
+        then 5
+        then 32
         then Leb(Local)
         then 65
         then 8
@@ -196,6 +303,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 106
         then 33
         then Leb(Local)
+        then 11
         then 5
         then 32
         then Leb(Local)

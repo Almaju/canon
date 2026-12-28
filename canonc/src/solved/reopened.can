@@ -1,0 +1,42 @@
+Arrow & Cursor & ExprAt & HeadAt & Item & ItemAt & Kind & Signature & Source from canonc
+Equation & Statement & Statements & Tenor & Upshot from core
+
+Closer = ExprAt
+
+Cursor & Item & Source -> Legend
+  HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
+  Legend = Item when Item != Signature
+  Legend = Item(
+    Signature = Signature(
+      Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt))
+      & Named(HeadAt)
+      & Operation(Signature)
+    )
+  )
+    when Item = Signature
+
+Cursor & Source & Statements -> StatementsAt
+  Closer = ExprAt(Cursor(ExprAt) & Source)
+  ExprAt = ExprAt(Cursor = Cursor + 1 & Source)
+  ItemAt = ItemAt(Cursor & Source)
+  StatementsAt = Statements when Kind(Cursor & Source) = ";"
+  StatementsAt = StatementsAt(
+    Cursor(ExprAt = Closer)
+    & Source
+    & Statements = (Statements then Statement(Equation(Tenor = Expr(ExprAt) & Upshot = Expr(ExprAt = Closer))))
+  )
+    when Kind(Cursor & Source) = "="
+  StatementsAt = StatementsAt(
+    Cursor(ItemAt)
+    & Source
+    & Statements = (Statements then Statement(Item = Legend(Cursor & Item(ItemAt) & Source)))
+  )
+    when Kind(Cursor & Source) != ";" & Kind(Cursor & Source) != "="
+
+Legend = Item
+Reopened = Statements
+
+Source -> Reopened
+  Reopened = StatementsAt(Cursor = 1 & Source & Statements = List())
+
+StatementsAt = Statements

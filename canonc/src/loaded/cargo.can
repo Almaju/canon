@@ -8,11 +8,8 @@ Cargo = Links & Loaded & Needs
 Depot & Volumes -> Cargo | Fault
   Cargo = Cargo(Links(Hauled) & Loaded(Hauled) & Needs(Hauled)) when First(Unnamed) = Nothing
   Fault = Misnamed(Stray) when First(Unnamed) = Stray
-  Hauled = Hauled(
-    Depot
-    & Haul = Hauled(Depot & Haul = Started & Volumes)
-    & Volumes = Tallies(Depot & Volumes = Loaded(Hauled(Depot & Haul = Started & Volumes)))
-  )
+  Freight = Hauled(Depot & Haul = Started & Volumes)
+  Hauled = Hauled(Depot & Haul = Freight & Volumes = Tallies(Depot & Volumes = Loaded(Freight)))
   Provided = Provided(Volumes = Loaded(Hauled))
   Started = Haul(
     Links = Map(Text & Homes)()
