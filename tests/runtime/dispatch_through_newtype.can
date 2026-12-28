@@ -6,6 +6,6 @@ MessageContent -> Dispatched ! Output
   ! new Output = old Output then "absent" when MessageContent = Nothing
   ! new Output = old Output then "present" when MessageContent = Content
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Dispatched(MessageContent = "hi") then Dispatched(MessageContent = Nothing)

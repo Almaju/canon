@@ -1,6 +1,6 @@
 Arrow & Expr & Inputs & Operand & Parameters & Steps & Type & Types from canonc
-Cased & Casts & Decision & Entered & IsEntry & State from decision
-Entrances & Glossary & Inferred & Kind & Kinds & Parts & Scope & Simple from kinds
+Cased & Casts & Decision & Entered & State from decision
+Entrances & Glossary & Inferred & IsEntry & Kind & Kinds & Parts & Scope & Simple from kinds
 Fault & Law & Laws & Node & Passage from written
 
 Decided = Valued

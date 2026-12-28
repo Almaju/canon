@@ -4,7 +4,7 @@ Put = Text
 Put & Sack -> Sack
   Sack = Full(Put)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "done" when Sack(Put = Empty & Empty) = Empty
   ! new Output = old Output then Full when Sack(Put = Empty & Empty) = Full
 

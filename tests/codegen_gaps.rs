@@ -54,9 +54,9 @@ fn rejects_reachable_binding_codegen_cannot_read_back() {
 Nothing -> Seed
   Seed = 0
 
-Run -> 0 | 1
-  0 when Seed() = 1
-  1 when Seed() != 1
+Run -> Nothing | Text
+  Nothing when Seed() = 1
+  Text = "no" when Seed() != 1
 
 Seed = Int
 "#;
@@ -82,9 +82,9 @@ fn a_binding_to_a_type_that_holds_itself_is_refused() {
 Nothing -> Seed
   Seed = 0
 
-Run -> 0 | 1
-  0 when Seed() = 1
-  1 when Seed() != 1
+Run -> Nothing | Text
+  Nothing when Seed() = 1
+  Text = "no" when Seed() != 1
 
 Seed = Int
 "#;
@@ -115,9 +115,9 @@ Nothing -> Perhaps | Nothing
 
 Perhaps = Int
 
-Run -> 0 | 1
-  0 when Perhaps() = Nothing
-  1 when Perhaps() = Perhaps
+Run -> Nothing | Text
+  Nothing when Perhaps() = Nothing
+  Text = "no" when Perhaps() = Perhaps
 "#;
     let mut module = parse(source);
     mark_extern(&mut module, "Perhaps", "wasi:example/x#read");
@@ -142,7 +142,7 @@ Nothing -> Seed
 
 Seed = Int
 
-Run -> 0
+Run -> Nothing
 "#;
     let mut module = parse(source);
     mark_extern(
@@ -170,9 +170,9 @@ Lines = List(Text)
 Nothing -> Lines
   Lines = List()
 
-Run -> 0 | 1
-  0 when Length(Lines()) = 0
-  1 when Length(Lines()) != 0
+Run -> Nothing | Text
+  Nothing when Length(Lines()) = 0
+  Text = "no" when Length(Lines()) != 0
 "#;
     let mut module = parse(source);
     mark_extern(&mut module, "Lines", "wasi:example/x#read");
@@ -196,9 +196,9 @@ Counted = Int
 Nothing -> Chunks
   Chunks = List()
 
-Run -> 0 | 1
-  0 when Counted(Chunks()) = 1
-  1 when Counted(Chunks()) != 1
+Run -> Nothing | Text
+  Nothing when Counted(Chunks()) = 1
+  Text = "no" when Counted(Chunks()) != 1
 
 Stream(Int) -> Counted
   Counted = 1

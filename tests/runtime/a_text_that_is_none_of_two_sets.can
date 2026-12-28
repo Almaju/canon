@@ -1,6 +1,6 @@
 Kept = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Kept("Quotient")} {Kept("Sum")} {Kept("Taken")}\n"
 
 Text -> Kept

@@ -4,7 +4,7 @@ Demonstrates `Random`, the host's cryptographically-secure random source
 (`wasi:random/random#get-random-u64`).
 
 ```canon
-Run -> 0 ! Output & Random
+Run -> Nothing ! Output & Random
   ! new Output = old Output then Remainder(Remainder(GetRandomU64(Random) & 6) + 6 & 6) + 1
 ```
 

@@ -4,6 +4,6 @@ Nothing -> FirstLine ! Environment
   ! FirstLine = "cwd: {Cwd}" when Cwd(Environment) = Cwd
   ! FirstLine = "no cwd" when Cwd(Environment) = Nothing
 
-Run -> 0 ! Environment & Output
+Run -> Nothing ! Environment & Output
   ! new Output
     = old Output then Length(Args(Environment)) then Json(Args(Environment)) then FirstLine()

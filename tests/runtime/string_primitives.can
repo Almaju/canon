@@ -26,7 +26,7 @@ Nothing -> ThirdLine
   ThirdLine = "none" when ByteAt("hello" & 6) = Nothing
   ThirdLine = Text(Int = Byte) when ByteAt("hello" & 6) = Byte
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length("hello")

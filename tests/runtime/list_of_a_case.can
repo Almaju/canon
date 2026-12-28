@@ -1,7 +1,7 @@
 Bag = Shapes & Weight
 Circle = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Told(Shapes = List(Circle(1)))

@@ -26,7 +26,7 @@ of the file, the names it takes from there joined by `&`:
 Shouted from greet
 Id & Name from user
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Id("ada") then Name("Ada") then Shouted("hello")
 ```
 

@@ -17,7 +17,7 @@ Mark -> Keyed
 Quote = Int
 Rest = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Tail(Mark = ":" & "a:bc")

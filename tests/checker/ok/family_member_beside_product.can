@@ -11,7 +11,7 @@ Host & Port -> Connection
 Pending = Text
 Port = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Connection(Host = "db" & Port = 5))
 
 Shown = Text

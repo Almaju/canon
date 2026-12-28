@@ -61,7 +61,7 @@ Name = Text
 Name -> Greeting
   Greeting = "hello, {Name}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Greeting(Name = "ada")
 ```
 

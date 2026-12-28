@@ -3,5 +3,5 @@ Banner = Html
 Nothing -> Banner
   Banner = Html("<button>+</button>")
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Banner()

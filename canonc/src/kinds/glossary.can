@@ -1,4 +1,4 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Item & Items & Markup & Measure & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Declared & Example & Item & Items & Named & Node & Nodes & Parameters & Passage & Word from written
 
 Alighted = Kind
 Answered = Kind
@@ -102,9 +102,9 @@ Glossary & Kind -> Root
   Root = Alighted(Glossary & Kind & Strides = 50)
 
 Inborn = Kind
+IsEntry = Bool
 IsJson = Bool
 IsListed = Bool
-IsLiteral = Bool
 IsPrimitive = Bool
 IsRead = Bool
 
@@ -157,16 +157,17 @@ Passage -> Answered
   Answered = Foremost(Kinds = Kind(Nodes = Answers(Passage)))
 
 Passage -> Answering
-  Answering = "" when IsLiteral(Passage) = True
+  Answering = "" when IsEntry(Passage) = True
   Answering = Head(Kind = Answered(Passage))
-    when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) != "Future"
+    when IsEntry(Passage) = False & Head(Kind = Answered(Passage)) != "Future"
   Answering = Head(Kind = Asking(Foremost(Kinds = Within(Kind = Answered(Passage)))))
-    when IsLiteral(Passage) = False & Head(Kind = Answered(Passage)) = "Future"
+    when IsEntry(Passage) = False & Head(Kind = Answered(Passage)) = "Future"
 
-Passage -> IsLiteral
-  IsLiteral = False when First(Answers(Passage)) = Node & Node != (Quoted | Whole)
-  IsLiteral = False when First(Answers(Passage)) = Nothing
-  IsLiteral = True when First(Answers(Passage)) = Node & Node = (Quoted | Whole)
+Passage -> IsEntry
+  IsEntry
+    = (First(Answers(Passage)) = Node(Word("Nothing"))
+         & First(Inputs(Passage)) = Node(Word("Run"))
+         & Length(Inputs(Passage)) = 1)
 
 Passes = List(Pass)
 Plumbed = Kind

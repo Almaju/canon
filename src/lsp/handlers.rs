@@ -671,7 +671,7 @@ mod tests {
         let src_dir = root.join("src");
         fs::create_dir_all(&src_dir).unwrap();
         let main = src_dir.join("main.can");
-        fs::write(&main, "Run -> 0\n  0 = 0\n").unwrap();
+        fs::write(&main, "Run -> Nothing\n").unwrap();
 
         let result = resolve_to_wit_declaration(&main.to_string_lossy(), "Run");
         assert!(

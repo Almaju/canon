@@ -24,7 +24,7 @@ Limit -> Shown ! Output
 
 Name = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Shown(Limit = 6)
 
 Shown = Nothing

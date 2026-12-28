@@ -4,7 +4,7 @@ Color -> Shown
   Shown = "blue" when Color = Blue
   Shown = "red" when Color = Red
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Color = Red)
 
 Shown = Text

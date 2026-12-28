@@ -17,7 +17,7 @@ Nothing -> ThirdLine
   ThirdLine = "none" when At((1 then 2 then 3) & 7) = Nothing
   ThirdLine = "{Int}" when At((1 then 2 then 3) & 7) = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then FirstLine()

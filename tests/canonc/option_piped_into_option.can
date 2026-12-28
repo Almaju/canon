@@ -1,5 +1,5 @@
 Held = Int | Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none" when Held(1) = Nothing
   ! new Output = old Output then Int when Held(1) = Int

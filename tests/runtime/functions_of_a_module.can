@@ -2,5 +2,5 @@ Shown & Twice from marks
 
 Quoted = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Twice(Quoted = 4)} {Shown("a")}"

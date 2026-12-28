@@ -13,7 +13,7 @@
 Alike = Bool
 Gap = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Alike(First(List(1)) & First(List(1))))

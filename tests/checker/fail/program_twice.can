@@ -1,5 +1,5 @@
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "first"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "second"

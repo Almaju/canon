@@ -10,7 +10,7 @@ Order -> Told
   Told = "too heavy" when Fee(Order) = TooHeavy
   Told = "{Total(Order)}, sent for {Fee}" when Fee(Order) = Fee
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Told(Order(Total = 99.99 $ & Weight = 20 kg))

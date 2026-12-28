@@ -8,7 +8,7 @@ Bag -> Total
 
 Grow = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Total(Bag(Bag = List(1) & Grow = 2)))
 
 Total = Int

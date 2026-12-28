@@ -13,7 +13,7 @@ Int -> Shown
 
 Label = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(1)
 
 Shown = Text

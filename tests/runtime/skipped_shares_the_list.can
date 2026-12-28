@@ -13,7 +13,7 @@ Numbers & Total -> Walked
 Numbers -> Shown
   Shown = Folded(Numbers & "" & (Int & Shown -> Shown = "{Shown} {Int}"))
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Walked(Numbers = Numbers(Count = 60000 & Numbers = List()) & Total = 0)

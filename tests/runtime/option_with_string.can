@@ -1,6 +1,6 @@
 Greeting = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none" when Greeting("hello") = Nothing
   ! new Output = old Output then Greeting when Greeting("hello") = Greeting
 

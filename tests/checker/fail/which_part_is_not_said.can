@@ -2,7 +2,7 @@ Hits = Int
 Mode = Text
 Prev = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Scan(Scan(Scan(Hits = 1 & Mode = "a" & Prev = "p") & "z") & Hits = 3 & Hits = 4)

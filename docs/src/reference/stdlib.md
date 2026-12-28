@@ -24,7 +24,7 @@ it. This page is the prose the generator has no way to write.
 ## Clocks and Randomness
 
 ```canon
-Run -> 0 ! Clock & MonotonicClock & Output & Random
+Run -> Nothing ! Clock & MonotonicClock & Output & Random
   ! new Output
     = old Output then Mark(MonotonicClock) then GetRandomU64(Random) then Now(Unix(Clock))
 ```
@@ -38,7 +38,7 @@ RFC 3339 text of it, formatted by a calendar written in Canon.
 ## Dates: `Date`, `Weekday`, `Hour`, `Minute`, `Second`
 
 ```canon
-Run -> 0 ! Clock & Output
+Run -> Nothing ! Clock & Output
   ! new Output
     = old Output then Year(Date(Unix(Clock))) then Weekday(Unix(Clock)) then Hour(Unix(Clock))
 ```
@@ -51,7 +51,7 @@ everything else here.
 ## The Environment: `Args`, `Cwd`, `EnvironmentVariable`
 
 ```canon
-Run -> 0 | 1 ! Environment & Output
+Run -> Nothing | Text ! Environment & Output
   ! new Output
     = old Output
         then Length(Args(Environment))
@@ -64,7 +64,7 @@ is unset. `Cwd(Environment)` may be `Nothing` too.
 ## Standard Input: `Input`
 
 ```canon
-Run -> 0 | 1 ! Input & Output
+Run -> Nothing | Text ! Input & Output
   ! new Output = old Output then Length(Lines(Text(Read(Input))))
 ```
 
@@ -76,7 +76,7 @@ see [Streams](../spec/effects-and-async.md#streams).
 ## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
-Run -> 0 | 1 ! Disk & Output
+Run -> Nothing | Text ! Disk & Output
   ! new Output
     = old Output
         then Text(Read(File = Written(Contents = "hello from canon" & Path = "/tmp/greeting.txt")))
@@ -116,7 +116,7 @@ Ages = Map(Text & Int)
 Nothing -> Ages
   Ages = Inserted(Key = "bob" & Inserted(Key = "ada" & Map(Text & Int)() & Value = 36) & Value = 41)
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Json(Keys(Ages()))
@@ -149,7 +149,7 @@ map ASCII case.
 ## Cutting Texts: `Substring`, `Split`, `Lines`, `Trimmed`
 
 ```canon
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Substring("canonical" & From = 1 & To = 5)
@@ -174,7 +174,7 @@ nothing.
 ## HTTP Client: `Url`, `Fetched`
 
 ```canon
-Run -> 0 | 1 ! Client & Output
+Run -> Nothing | Text ! Client & Output
   ! new Output
     = old Output
         then Fetched(Url("https://example.com"))
@@ -198,7 +198,7 @@ Client`, so a webhook can call another before it answers.
 ## TCP: `Host`, `Port`, `Socket`
 
 ```canon
-Run -> 0 | 1 ! Network & Output
+Run -> Nothing | Text ! Network & Output
   ! new Output
     = old Output
         then Received(Socket(Bytes = "PING\r\n" & Socket(Host = "localhost" & Port = 6379)))
@@ -261,7 +261,7 @@ Int -> Labeled
 
 Labeled = Json
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Encoded(42) then Json("a" then "b") then Labeled(42)
 ```
 

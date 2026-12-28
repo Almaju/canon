@@ -3,5 +3,5 @@ AssistantMessage = Text
 Nothing -> AssistantMessage
   AssistantMessage = "hello"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then AssistantMessage()

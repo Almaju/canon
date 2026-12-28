@@ -13,7 +13,7 @@ Grow -> Grown
 Grown = Built
 Left = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Length(Grown(Grow(Built = List() & Left = 50000))))

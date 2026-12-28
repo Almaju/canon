@@ -19,7 +19,7 @@ Node -> Odd
 
 Odd = Bool
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Odd(Node("a"))}"
 
 Size = Int

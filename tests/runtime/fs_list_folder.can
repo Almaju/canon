@@ -11,7 +11,7 @@ Nothing -> FirstLine ! Disk
   ! FirstLine = "listed" when Listed(Folder = "tests/fixtures/missing") = Listed
   ! FirstLine = IoError when Listed(Folder = "tests/fixtures/missing") = IoError
 
-Run -> 0 | 1 ! Disk & Output
+Run -> Nothing | Text ! Disk & Output
   ! new Output
     = old Output
         then Shown(Listed(Folder = "tests/fixtures/folder"))

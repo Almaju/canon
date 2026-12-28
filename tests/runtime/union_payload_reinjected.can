@@ -9,6 +9,6 @@ Made = Int
 Outcome = Broken | Made
 Passed = Outcome
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Broken when Passed(Index = 1 & Outcome = Broken("nope")) = Broken
   ! new Output = old Output then Text(Made) when Passed(Index = 1 & Outcome = Broken("nope")) = Made

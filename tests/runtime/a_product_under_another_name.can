@@ -19,7 +19,7 @@ Items -> Weighed
 Name = Text
 Owner = Fetch
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Weighed(Items = List(Item(Fetch = Fetch(Name = "a" & Size = 3))))

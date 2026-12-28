@@ -19,7 +19,7 @@ There is no `return`, no semicolon and no order to the lines.
 ```canon,run
 Loud = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Loud(Whisper)
   Whisper = "keep it down"
 

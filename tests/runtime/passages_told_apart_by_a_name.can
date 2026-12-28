@@ -13,7 +13,7 @@ Message & Text -> Link
 Message -> Tag
   Tag = "message {Message}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Link(Visit("home") & Label = "Home")

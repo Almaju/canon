@@ -11,7 +11,7 @@ Pair(Text & Int) -> Shown
   Shown = "absent" when Found(Key = "a" & Pair) = Nothing
   Shown = Text(Found) when Found(Key = "a" & Pair) = Found
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Shown(Pair(Key = "a" & Value = 7)) then Shown(Pair(Key = "b" & Value = 7))
 

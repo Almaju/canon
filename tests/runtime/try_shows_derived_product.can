@@ -11,7 +11,7 @@ Code -> Report | Stuck
 Note = Text
 Report = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "ok" when Checked(Code = 7) = Checked
   ! new Output = old Output then Text when Checked(Code = 7) = Text
 

@@ -16,7 +16,7 @@ Name = Text
 Name -> Greeted ! Output
   ! new Output = old Output then "hello, {Name}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Greeted(Name = "ada")
 ```
 
@@ -48,7 +48,7 @@ One that only reads takes the thing as an input:
 Clock -> Stamped
   ! Stamped = Unix(Clock)
 
-Run -> 0 ! Clock & Output
+Run -> Nothing ! Clock & Output
   ! new Output = old Output then Stamped(Clock)
 
 Stamped = Unix
@@ -139,7 +139,7 @@ computes this over the whole program, and inserts the waiting where the
 answer is used:
 
 ```canon
-Run -> 0 | 1 ! Client & Output
+Run -> Nothing | Text ! Client & Output
   ! new Output = old Output then Fetched(Url("https://example.com"))
 ```
 
@@ -160,7 +160,7 @@ asked for. A piece of `Read(Input)` or of a file is whatever the host read
 at once: it is not a line, and may end inside a multi-byte character.
 
 ```canon
-Run -> 0 | 1 ! Input & Output
+Run -> Nothing | Text ! Input & Output
   ! new Output
     = old Output then Printed(Stream = Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
 ```
@@ -176,7 +176,7 @@ it gives `Nothing`:
 Counter = Int
 Line = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(

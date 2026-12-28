@@ -18,7 +18,7 @@ the next:
 ```canon,run
 Letters = Map(Text & Text)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Json(Keys(Letters)) then Json(Keys(Removed("b" & Letters)))
   Letters = Inserted(Inserted(Key = "b" & Map(Text & Text)() & Value = "2") & Key = "a" & Value = "1")
 ```
@@ -43,7 +43,7 @@ Put = Text
 Put & Todos -> Todos
   Todos = Todos then Put
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Length(Todos(Put = "sleep" & Todos)) then Length(Todos(Clear & Todos))
   Todos = "read" then "write"

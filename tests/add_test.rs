@@ -109,7 +109,7 @@ fn a_bundled_package_is_invisible_until_added_and_runs_after() {
         r#"Base64 & Compiled from sandbox.canon.sandbox.command
 Output from canon.wasi.cli.stdout
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "compiled" when Compiled(Base64("")) = Compiled
   ! new Output = old Output then "refused" when Compiled(Base64("")) = Text
 "#,
@@ -154,7 +154,7 @@ Run -> 0 ! Output
 /// under its old name, and the error gives the command that adds it now.
 #[test]
 fn a_package_that_left_the_toolchain_names_its_new_home() {
-    let dir = project("moved", "Run -> 0\n");
+    let dir = project("moved", "Run -> Nothing\n");
     let add = canon(&["add", "canon/ui"], &dir);
     assert!(!add.status.success(), "a moved package was added");
     assert!(
@@ -179,7 +179,7 @@ fn a_git_tag_is_vendored_under_the_urls_owner_and_name() {
         project.join("src/main.can"),
         r#"Shouted from greet
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shouted("hello")
 "#,
     )
@@ -223,7 +223,7 @@ fn a_dependency_keeps_its_line_endings_where_git_writes_crlf() {
         project.join("src/main.can"),
         r#"Shouted from greet
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shouted("hello")
 "#,
     )
@@ -303,7 +303,7 @@ Text -> Greeting
         project.join("src/main.can"),
         r#"Greeting from greet
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Greeting("hello")
 "#,
     )
@@ -372,7 +372,7 @@ Text -> Shouted
         project.join("src/main.can"),
         r#"Shouted from greet
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shouted("hello")
 "#,
     )
@@ -424,7 +424,7 @@ Run -> 0 ! Output
 
 #[test]
 fn adding_replaces_another_vendored_version() {
-    let dir = project("replace", "Run -> 0\n");
+    let dir = project("replace", "Run -> Nothing\n");
     let stale = dir.join("src/sandbox@0.0.1");
     fs::create_dir_all(&stale).expect("create stale copy");
     fs::write(stale.join("stale.can"), "Stale = Text\n").expect("write stale copy");
@@ -456,7 +456,7 @@ fn adding_replaces_another_vendored_version() {
 
 #[test]
 fn unknown_names_missing_tags_and_the_prelude_are_refused() {
-    let dir = project("refused", "Run -> 0\n");
+    let dir = project("refused", "Run -> Nothing\n");
     let unknown = canon(&["add", "canon/nope"], &dir);
     assert!(!unknown.status.success());
     let stderr = String::from_utf8_lossy(&unknown.stderr);
@@ -561,7 +561,7 @@ Open -> Notes | Error
   ! Execute(Open & List(Value(String("hello"))) & "INSERT INTO notes (body) VALUES (?)")
   Notes = Notes(Execute(Open & List() & "SELECT count(*), max(body) FROM notes"))
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Notes(Kept(Open("notes")))
 
 Value -> Line

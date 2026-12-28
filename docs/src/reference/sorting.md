@@ -8,7 +8,7 @@ ahead of **C**. The program prints `BAC`.
 Id = Text
 Priority = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Folded(

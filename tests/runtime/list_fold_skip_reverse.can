@@ -13,7 +13,7 @@ Nothing -> ThirdLine
   ThirdLine = "none" when At(Reversed("x" then "y") & 1) = Nothing
   ThirdLine = Text when At(Reversed("x" then "y") & 1) = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Folded((1 then 2 then 3 then 4) & Total = 0 & (Int & Total -> Total = Total + Int))

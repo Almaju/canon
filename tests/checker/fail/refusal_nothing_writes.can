@@ -6,7 +6,7 @@ Int -> Report | Failure
 
 Report = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Report(2)
 
 Seconds = List(Int)

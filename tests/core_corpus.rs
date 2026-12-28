@@ -43,7 +43,7 @@ Paths -> Told | IoError | Unread ! Disk
   ! Told = Transcripts(Beside = Skipped(Paths & Length(Asked) + 1) & Paths = Asked)
   Asked = Asked(Paths)
 
-Run -> 0 | 1 ! Disk & Environment & Output
+Run -> Nothing | Text ! Disk & Environment & Output
   ! new Output = old Output then Told(Paths = Args(Environment))
 
 Told = Text

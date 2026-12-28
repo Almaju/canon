@@ -8,7 +8,7 @@ Int -> Shown
   Shown = "even" when Even(Int) = Even
   Shown = "odd" when Even(Int) = Odd
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Int = 42)
 
 Shown = Text

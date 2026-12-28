@@ -2,7 +2,7 @@ Int -> Steps
   Steps = 1 when Int - 1 = 0
   Steps = Steps(Int - 1) + 1 when Int - 1 != 0
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Steps(5))
 
 Steps = Int

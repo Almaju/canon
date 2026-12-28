@@ -1,4 +1,4 @@
 Fib = Int
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then "{Fib(10)}"

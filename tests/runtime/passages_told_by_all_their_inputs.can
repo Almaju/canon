@@ -23,7 +23,7 @@ Label -> Badge
 
 Rank = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Badge(Age = 3)

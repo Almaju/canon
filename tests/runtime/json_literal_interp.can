@@ -3,7 +3,7 @@ Int -> Labeled
 
 Labeled = Json
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Labeled(42)

@@ -29,7 +29,7 @@ Pair = List(Int)
 Pair -> Second
   Second = At(Pair & 2)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then Halved(5.0) then Text(Kept(True))
 
 Second = Int | Nothing

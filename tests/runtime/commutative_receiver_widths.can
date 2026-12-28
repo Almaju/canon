@@ -4,7 +4,7 @@ Pos = Int
 Pos & Source -> Digits
   Digits = Length(Source) + Pos
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Digits(Pos = 1 & Source = "abc"))

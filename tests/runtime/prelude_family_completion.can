@@ -8,7 +8,7 @@ Nothing -> SecondLine
   SecondLine = "ge" when "a" >= "b"
   SecondLine = "lt" when "a" < "b"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 SecondLine = Text

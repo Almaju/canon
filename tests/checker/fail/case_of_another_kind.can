@@ -1,6 +1,6 @@
 Odd = Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Told = Shape(Square(3)))
 
 Shape = Circle | Square

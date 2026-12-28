@@ -1,7 +1,7 @@
 Key = Text
 Node = Key & Text & Value
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Key(Node(Key = "k" & "bare" & Value = "v"))

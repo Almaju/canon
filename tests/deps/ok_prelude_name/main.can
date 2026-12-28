@@ -1,5 +1,5 @@
 Key & Labelled from store
 Plain from echo
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Labelled(Key = "q") then Plain()

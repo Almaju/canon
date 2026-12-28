@@ -39,7 +39,7 @@ Order -> Fee | TooHeavy
   Fee = 10 when Total(Order) < 100 & Weight(Order) <= 30
   TooHeavy = "{Weight(Order)} kg is too heavy" when Weight(Order) > 30
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Fee(Order(Total = 80 & Weight = 3))
 
 TooHeavy = Text
@@ -69,7 +69,7 @@ List(T) -> Mirrored(T)
 
 Mirrored(T) = List(T)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Json(Mirrored(1 then 2 then 3))
 ```
 

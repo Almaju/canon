@@ -2,6 +2,6 @@ Int -> Percent | Nothing
 
 Percent = Int where 0 <= Percent <= 100
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Percent}"
   Percent = 150

@@ -5,5 +5,5 @@ Remaining -> Done
   Done = 0 when Remaining = 0
   Done = Done(Remaining = Remaining - 1) when Remaining != 0
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Done(Remaining = 10000000)

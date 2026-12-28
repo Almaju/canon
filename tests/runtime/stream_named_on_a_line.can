@@ -1,7 +1,7 @@
 Counter = Int
 Line = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Taken(Stepped & 3))
   Stepped = Unfolded(
     Counter = 1

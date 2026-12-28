@@ -12,7 +12,7 @@ Head = Int
 Kept = Chain
 Link = Head & Tail
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Kept(Chain = Link(Head = 3 & Tail = Stop)))
 
 Shown = Text

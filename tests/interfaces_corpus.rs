@@ -36,7 +36,7 @@ Paths -> Texts | IoError ! Disk
     when First(Paths) = Text
   Texts = List(Text)() when First(Paths) = Nothing
 
-Run -> 0 | 1 ! Disk & Environment & Output
+Run -> Nothing | Text ! Disk & Environment & Output
   ! new Output
     = old Output
         then Dumped(

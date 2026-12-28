@@ -9,5 +9,5 @@ Db -> Mid
 Deep = Text
 Mid = Deep
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Mid(Db = "users-db")

@@ -8,7 +8,7 @@ Int -> Deeds
 Int -> Several
   Several = Deeds(Int) then List((1 then 2) & (Int -> Deeds = Deeds(Int)))
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Length(Several(3))}"
 
 Several = List(Deed)

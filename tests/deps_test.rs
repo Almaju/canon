@@ -270,7 +270,7 @@ fn a_file_moved_in_a_dependency_is_seen() {
         &main,
         r#"Loud from shout
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Loud("hi")
 "#,
     )

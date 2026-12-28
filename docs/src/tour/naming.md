@@ -15,7 +15,7 @@ which is step 13.
 ```canon,run
 Answer = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then "the answer is {Answer}" then Length(Text(Answer)) then Text(Byte = 65)
   Answer = 42

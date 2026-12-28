@@ -10,7 +10,7 @@ Fold 1 & Fold 2 -> Same
 
 Loud = Fold
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Fold("A") = Fold("a"))

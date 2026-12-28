@@ -5,7 +5,7 @@ Raw -> Url | InvalidUrl
   InvalidUrl = Raw when Raw = ""
   Url = Raw when Raw != ""
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Url(Raw = "https://example.com") then "validated ctor declared"
 
 Url = Text

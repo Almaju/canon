@@ -4,5 +4,5 @@ Int -> Described
   Described = "many" when Int != "zero"
   Described = "zero" when Int = "zero"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Described(0)

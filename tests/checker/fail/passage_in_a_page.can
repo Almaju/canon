@@ -5,5 +5,5 @@ Age -> Page
 
 Page = Html
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Text(Page(Age = 1))

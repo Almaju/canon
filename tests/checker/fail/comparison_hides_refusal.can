@@ -4,7 +4,7 @@ Answered -> Verdict | MalformedInt
   Verdict = "no" when Int(Answered) != 42
   Verdict = "yes" when Int(Answered) = 42
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Int("x") != 3)
 
 Verdict = Text

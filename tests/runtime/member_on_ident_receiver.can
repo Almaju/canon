@@ -8,7 +8,7 @@ Age -> Wrapped
 
 AgeText = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Wrapped(Age = 7)
 
 Wrapped = Text

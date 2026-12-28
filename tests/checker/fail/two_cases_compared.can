@@ -1,6 +1,6 @@
 Circle = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Circle(1) = Square(1))
 
 Shape = Circle | Square

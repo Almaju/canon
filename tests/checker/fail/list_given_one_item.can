@@ -3,7 +3,7 @@ Names = List(Text)
 Names -> Shown
   Shown = "{Length(Names)}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Names = "ada")
 
 Shown = Text

@@ -37,7 +37,7 @@ Paths -> Items | IoError ! Disk
   ! Items = Parted(Items = Parsed(Source = Text(Read(File = Text)))) when First(Paths) = Text
   Items = List() when First(Paths) = Nothing
 
-Run -> 0 | 1 ! Disk & Environment & Output
+Run -> Nothing | Text ! Disk & Environment & Output
   ! new Output
     = old Output
         then Derivations(Items(Paths = Args(Environment)) & Paths = Skipped(Args(Environment) & 1))

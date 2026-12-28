@@ -4,7 +4,7 @@ Order = Amount & Ticket
 Order 1 & Order 2 -> Same
   Same = (Ticket(Order 1) = Ticket(Order 2))
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Order(Amount = 3 & Ticket = "a") = Order(Amount = 5 & Ticket = "a"))

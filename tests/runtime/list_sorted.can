@@ -9,7 +9,7 @@ Nothing -> SecondLine
   SecondLine = "none" when At(Sorted(5 then 4 then 3 then 2 then 1) & 1) = Nothing
   SecondLine = "{Int}" when At(Sorted(5 then 4 then 3 then 2 then 1) & 1) = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Folded(Text(Sorted(3 then 1 then 2)) & Acc = "" & (Acc & Text -> Acc = "{Acc}{Text}"))

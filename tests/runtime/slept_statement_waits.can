@@ -1,4 +1,4 @@
-Run -> 0 ! MonotonicClock & Output
+Run -> Nothing ! MonotonicClock & Output
   ! new Output = old Output then Bool(Started = Mark(MonotonicClock))
 
 Started = Mark

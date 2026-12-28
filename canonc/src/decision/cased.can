@@ -53,20 +53,15 @@ Glossary & Law & Passage & Title -> Owned | Fault
 
 Glossary & Law & Passage -> Cased | Fault
   Cased = Cased(Law & Role = Deed)
-    when Fact(Law) != (Moment | Whole | Word) & Acts(Law) = True & Meaning(Law) = Nothing
+    when Fact(Law) != (Moment | Word) & Acts(Law) = True & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed)
     when Fact(Law) = Moment & Word(Moment) != "new" & Acts(Law) = True & Meaning(Law) = Nothing
-  Cased = Cased(Law & Role = Deed)
-    when Fact(Law) = Whole & IsEntry(Passage) = False & Acts(Law) = True & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed) when Fact(Law) = Moment & Word(Moment) = "new"
-  Cased = Cased(Law & Role = Slot(Whole + 1)) when Fact(Law) = Whole & IsEntry(Passage) = True
   Cased = Owned(Glossary & Law & Passage & Title = Title(Word)) when Fact(Law) = Word
   Fault = Astray(Law)
-    when Fact(Law) != (Moment | Whole | Word) & (Acts(Law) = False | Meaning(Law) != Nothing)
+    when Fact(Law) != (Moment | Word) & (Acts(Law) = False | Meaning(Law) != Nothing)
   Fault = Astray(Law)
     when Fact(Law) = Moment & Word(Moment) != "new" & (Acts(Law) = False | Meaning(Law) != Nothing)
-  Fault = Astray(Law)
-    when Fact(Law) = Whole & IsEntry(Passage) = False & (Acts(Law) = False | Meaning(Law) != Nothing)
 
 Glossary & Node & State & Title -> IsSpoken
   IsSpoken = (Length(Filtered(Nested(Node) & Test = (Node -> Bool = IsTold(Glossary & Node & State & Title))))

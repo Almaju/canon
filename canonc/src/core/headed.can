@@ -1,4 +1,4 @@
-Answered & Answering & Beneath & Entrances & Foremost & Glossary & IsLiteral & Kind & Kinds & Outcomes & Parts from kinds
+Answered & Answering & Beneath & Entrances & Foremost & Glossary & IsEntry & Kind & Kinds & Outcomes & Parts from kinds
 Item & Type & Types from canonc
 Node & Nodes & Passage from written
 
@@ -17,11 +17,11 @@ Glossary & IsMethodical & Passage -> Headed
 
 Glossary & IsMethodical & Passage -> Returning
   Kinds = Kind(Nodes = Answers(Passage))
-  Returning = Plain(Title = "Run" & Types = List()) when IsLiteral(Passage) = True
+  Returning = Plain(Title = "Run" & Types = List()) when IsEntry(Passage) = True
   Returning = Yielding(Kinds = (Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Kinds & 1)))
-    when IsLiteral(Passage) = False & IsMethodical = True & Answering(Passage) != "Order"
+    when IsEntry(Passage) = False & IsMethodical = True & Answering(Passage) != "Order"
   Returning = Yielding(Kinds)
-    when IsLiteral(Passage) = False & (IsMethodical = False | Answering(Passage) = "Order")
+    when IsEntry(Passage) = False & (IsMethodical = False | Answering(Passage) = "Order")
 
 Glossary & Passage -> Admitted
   Admitted = Factored(Kind = Parts(Enumerated(Glossary & Passage))) then Worldly(Passage)
@@ -35,11 +35,11 @@ Glossary & Passage -> Enumerated
     = Taken(Skipped(Entrances(Passage) & Place - 1) & 1)
         then Taken(Entrances(Passage) & Place - 1)
         then Skipped(Entrances(Passage) & Place)
-    when IsLiteral(Passage) = False & Place != 0
-  Enumerated = Entrances(Passage) when IsLiteral(Passage) = False & Place = 0 & Length(Backward) = 0
+    when IsEntry(Passage) = False & Place != 0
+  Enumerated = Entrances(Passage) when IsEntry(Passage) = False & Place = 0 & Length(Backward) = 0
   Enumerated = Kind(Nodes = Forward) then Kind(Nodes = Backward)
-    when IsLiteral(Passage) = False & Place = 0 & Length(Backward) != 0
-  Enumerated = List() when IsLiteral(Passage) = True
+    when IsEntry(Passage) = False & Place = 0 & Length(Backward) != 0
+  Enumerated = List() when IsEntry(Passage) = True
   Forward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = False))
   Place = Vanguard(Glossary & Passage)
 

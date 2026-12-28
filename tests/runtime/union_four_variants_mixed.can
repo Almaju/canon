@@ -19,7 +19,7 @@ Nothing -> MadeRatio
 
 Ratio = Float
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(MadeCount())

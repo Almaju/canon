@@ -10,7 +10,7 @@ it receives, so a name can never inject a tag.
 ```canon,run
 Name = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then "two plus three is {2 + 3}" then "{Uppercased(Name)} says {{hello}}"
   Name = "ada"

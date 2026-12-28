@@ -151,9 +151,16 @@ pub struct Passage {
 }
 
 impl Passage {
+    /// `Run -> Nothing`: the program itself.
+    pub fn is_entry(&self) -> bool {
+        matches!(&self.inputs[..], [one] if one.head() == Some("Run"))
+            && self.answers[0].head() == Some("Nothing")
+    }
+
     /// The name of what it answers: `Slept`, for `Future(Slept)` too.
     pub fn gives(&self) -> Option<&str> {
         match &self.answers[0].kind {
+            _ if self.is_entry() => None,
             Kind::Of(name, of) if name == "Future" => match &of[0].kind {
                 Kind::Or(answers) => answers[0].head(),
                 _ => of[0].head(),

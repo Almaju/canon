@@ -121,7 +121,7 @@ fn program_module(component: &[u8]) -> &[u8] {
 #[test]
 fn the_program_module_is_self_contained() {
     let component = compile(
-        r#"Run -> 0 ! Output
+        r#"Run -> Nothing ! Output
   ! new Output = old Output then "hi"
 "#,
     );
@@ -144,17 +144,17 @@ fn program_imports_stay_within_the_browser_host() {
     // (`Exited`). The third encodes a float, the one thing JSON still
     // needs a host for. The fourth writes to stderr (`Eprint`).
     let sources = [
-        r#"Run -> 0 ! Output
+        r#"Run -> Nothing ! Output
   ! new Output = old Output then "hi"
 "#,
-        r"Run -> 0 ! Environment & Exit & Output
+        r"Run -> Nothing ! Environment & Exit & Output
   ! Exited(0)
   ! new Output = old Output then Length(Args(Environment))
 ",
-        r"Run -> 0 ! Output
+        r"Run -> Nothing ! Output
   ! new Output = old Output then Encoded(1.5)
 ",
-        r#"Run -> 0 ! Errors
+        r#"Run -> Nothing ! Errors
   ! new Errors = old Errors then "oops"
 "#,
     ];

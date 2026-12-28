@@ -6,7 +6,7 @@ Box -> Pair
 Depth = Int
 Pair = Depth & Pass
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then "{Depth(Pair(Box(Depth = 3 & Pass)))}" then Length(Map(Text & Pass)())
 

@@ -8,7 +8,7 @@ Pos & Source -> Texts
     when Pos <= Length(Source)
   Texts = Nil when Pos > Length(Source)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Counted(Texts(Pos = 1 & Source = "abc")))
 
 Source = Text

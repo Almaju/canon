@@ -2,7 +2,7 @@ Cons = Head & Tail
 Head = Token
 Number = Words
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none" when Tokens = Nil
   ! new Output = old Output then Head(Cons) when Tokens = Cons
   Tokens = Cons(Head = Words("hi") & Tokens = Nil)

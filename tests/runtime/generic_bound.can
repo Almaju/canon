@@ -7,7 +7,7 @@ Bag(T) -> Shown(T) where Order(T)
 
 One(T) = T
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Bag = One(1))
 
 Shown(T) = Text

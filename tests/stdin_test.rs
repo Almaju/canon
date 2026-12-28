@@ -54,11 +54,11 @@ Read -> FirstLine
   FirstLine = "empty" when First(Sorted(Lines(Text(Read)))) = Nothing
   FirstLine = Text when First(Sorted(Lines(Text(Read)))) = Text
 
-Run -> 0 | 1 ! Input & Output
+Run -> Nothing | Text ! Input & Output
   ! new Output = old Output then FirstLine(Read(Input)) then Length(Lines(Text(Read(Input))))
 "#;
 
-const LENGTH: &str = r"Run -> 0 | 1 ! Input & Output
+const LENGTH: &str = r"Run -> Nothing | Text ! Input & Output
   ! new Output = old Output then Length(Text(Read(Input)))
 ";
 
@@ -83,7 +83,7 @@ fn empty_stdin_is_the_empty_string() {
     assert_eq!(run_with_stdin("empty", LENGTH, b""), "0\n");
 }
 
-const UPPER: &str = r"Run -> 0 | 1 ! Input & Output
+const UPPER: &str = r"Run -> Nothing | Text ! Input & Output
   ! new Output = old Output then Text(Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
 ";
 
@@ -93,11 +93,11 @@ Read -> FirstChunk
   FirstChunk = "none" when First(Taken(Read & 1)) = Nothing
   FirstChunk = Text when First(Taken(Read & 1)) = Text
 
-Run -> 0 | 1 ! Input & Output
+Run -> Nothing | Text ! Input & Output
   ! new Output = old Output then FirstChunk(Read(Input))
 "#;
 
-const TOTAL: &str = r"Run -> 0 | 1 ! Input & Output
+const TOTAL: &str = r"Run -> Nothing | Text ! Input & Output
   ! new Output
     = old Output
         then Folded(Read(Input) & Total = 0 & (Text & Total -> Total = Total + Length(Text)))
@@ -158,7 +158,7 @@ Limit & Mark -> Shown
 Line = Text
 Mark = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(Limit = 3 & Mark = "!")
@@ -185,13 +185,13 @@ fn a_step_of_a_stream_reads_the_names_around_it() {
     );
 }
 
-const PIPE: &str = r"Run -> 0 | 1 ! Input & Output
+const PIPE: &str = r"Run -> Nothing | Text ! Input & Output
   ! Printed(Read(Input))
 ";
 
 const LOUD_PIPE: &str = r#"Loud = Text
 
-Run -> 0 | 1 ! Input & Output
+Run -> Nothing | Text ! Input & Output
   ! Printed(Mapped(Read(Input) & (Text -> Loud = "{Text}!")))
 "#;
 

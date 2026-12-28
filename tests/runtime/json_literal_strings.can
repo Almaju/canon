@@ -1,6 +1,6 @@
 Greeting = Json
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Greeting("world") then {"escaped":"a \"b\" c"} then {"control":"tab:\there"}
 

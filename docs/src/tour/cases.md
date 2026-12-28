@@ -19,14 +19,14 @@ Level -> Line
 
 Line = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Line(Level = Warn)
 ```
 
 A value used several times has a line of its own, under its type:
 
 ```canon,run
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Word then Length(Word)
   Word = Trimmed("  hello  ")
 

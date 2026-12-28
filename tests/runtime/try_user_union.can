@@ -12,7 +12,7 @@ Report -> Line
   Line = Missing when Report = Missing
   Line = Shown when Report = Shown
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Line(Report(Shape(21))) then Line(Report(Shape(0)))
 
 Shape = Area | Missing

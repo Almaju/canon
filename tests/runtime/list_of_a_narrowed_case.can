@@ -31,7 +31,7 @@ Pieces -> Amount
 
 Quoted = List(Piece)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shape(Nodes = Parted(Node(1))) then Shape(Nodes = Parted(Node(2)))
 
 Shape = Text

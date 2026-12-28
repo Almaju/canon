@@ -3,7 +3,7 @@ Loaded = Json
 Loaded -> Shown | MalformedJson
   Shown = Decoded(Field(Loaded & "a"))
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Shown(Loaded = {"a":"hi"})
 
 Shown = Text

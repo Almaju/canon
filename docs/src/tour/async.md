@@ -9,6 +9,6 @@ uses an answer waits for it. A passage that starts to wait one day
 changes none of its callers: there is **no function coloring**.
 
 ```canon
-Run -> 0 | 1 ! Client & Output
+Run -> Nothing | Text ! Client & Output
   ! new Output = old Output then Fetched(Url("https://example.com"))
 ```

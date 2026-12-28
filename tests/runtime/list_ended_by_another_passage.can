@@ -12,7 +12,7 @@ Crates -> Tags
 Label = Text
 Row = Text
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then Folded(

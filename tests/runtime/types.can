@@ -8,7 +8,7 @@ Bit & OtherUser -> Parsed
 OtherUser = User
 Parsed = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Parsed(One & OtherUser = User(Birthday = "1990" & Username = "canon"))
 

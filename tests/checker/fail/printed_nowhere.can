@@ -1,2 +1,2 @@
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! Printed(Mapped(Stream = ("a" then "b") & (Text -> Text = "{Text}!")) & Output)

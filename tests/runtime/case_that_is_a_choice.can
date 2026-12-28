@@ -8,7 +8,7 @@ Head = Int
 Heads = List(Head)
 Item = Arrow | Typedef
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Said(Statement(Item(Specific(Arrow(Heads = List(Head(3)) & Tail = 1)))))

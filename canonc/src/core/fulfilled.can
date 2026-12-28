@@ -1,7 +1,7 @@
-Answered & Answering & Beneath & Entrances & Glossary & Kind & Kinds & Title from kinds
+Answered & Answering & Beneath & Entrances & Glossary & IsEntry & Kind & Kinds & Title from kinds
 Arrow & Body & Expr & Inputs & Item & Operand & Operation & Parameters & Quoted & Signature & Steps & Type & Typedef from canonc
-Casts & Decision & IsEntry & State from decision
-Fault & Message & Named & Node & Nodes & Passage & Whole from written
+Casts & Decision & State from decision
+Fault & Message & Named & Node & Passage from written
 
 Abrupt = Traces
 
@@ -58,17 +58,17 @@ Glossary & Passage & Traces -> Abrupt
   Abrupt = List(
     Trace(
       Fault(
-        Message = "this may be refused, and the program then ends with 1: the header says `Run -> 0 | 1`"
+        Message = "this may be refused, and the program then answers why: the header says `Run -> Nothing | Text`"
         & Node = Escapee(Glossary & Passage & Traces)
       )
     )
   )
     when IsEntry(Passage) = True
-      & Contains(Contained = Node(Whole = 1) & Nodes = Answers(Passage)) = False
+      & Length(Answers(Passage)) = 1
       & Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace) = True))) != 0
   Abrupt = List()
     when IsEntry(Passage) = False
-      | Contains(Contained = Node(Whole = 1) & Nodes = Answers(Passage)) = True
+      | Length(Answers(Passage)) != 1
       | Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace) = True))) = 0
 
 Glossary & Passage & Traces -> Escapee

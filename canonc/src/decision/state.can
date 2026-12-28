@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & Joint & Left & Mark & Markup & Measure & Moment & Named & Node & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
-Binding & Bindings & IsLoose & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
+Binding & Bindings & IsEntry & IsLoose & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
 Cored & Parted & Worded from core
 Expr from canonc
 
@@ -33,7 +33,6 @@ Enumerated = Text
 Floor = Text
 Forgotten = State
 Introduced = State
-IsEntry = Bool
 IsFree = Bool
 
 IsFree & IsLoose -> State
@@ -121,9 +120,6 @@ Passage & State -> Entered
     & State
     & (Node & State -> State = Introduced(Node & State))
   )
-
-Passage -> IsEntry
-  IsEntry = (First(Answers(Passage)) = Node(Whole = 0))
 
 Passage -> State
   State = Entered(

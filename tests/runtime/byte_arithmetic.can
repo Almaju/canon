@@ -10,7 +10,7 @@ Int -> Shown
 Letter = Byte
 Next = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Next(Byte(65))

@@ -5,5 +5,5 @@ Keep & Kept -> Bool
 
 Kept = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Bool(Keep = (Int -> Bool = Int > 1) & Kept = 1)

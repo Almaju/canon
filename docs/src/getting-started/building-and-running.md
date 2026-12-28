@@ -11,7 +11,7 @@ reserved: the entry file is whichever `src/` file declares a
 ```text
 my-app/
   src/
-    my-app.can      # declares `Run -> 0 ! Output`, which makes it the entry
+    my-app.can      # declares `Run -> Nothing ! Output`, which makes it the entry
     helpers.can
   build/           # compiler output (gitignored)
     my-app.wasm

@@ -17,7 +17,7 @@ Nothing -> ThirdLine
   ThirdLine = "none" when First(Reversed(Split(Separator = "::" & "one::two::three"))) = Nothing
   ThirdLine = Text when First(Reversed(Split(Separator = "::" & "one::two::three"))) = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Length(Split(Separator = "," & "a,b,,c"))

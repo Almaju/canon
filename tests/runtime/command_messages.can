@@ -23,7 +23,7 @@ Put & Sack -> Sack
   Sack = Knot(Bead = Put & Hollow) when Sack = Hollow
   Sack = Knot(Bead(Knot) & More = Sack(Put & More(Knot))) when Sack = Knot
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Json(List(Sack(Drop = "a" & Sack(Put = "b" & Sack(Put = "a" & Sack())))))

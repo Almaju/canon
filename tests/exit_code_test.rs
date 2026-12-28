@@ -106,7 +106,7 @@ fn exit_code_propagates() {
     let src_path = workdir.join("exit3.can");
     std::fs::write(
         &src_path,
-        r#"Run -> 0 ! Exit & Output
+        r#"Run -> Nothing ! Exit & Output
   ! Exited(3)
   ! new Output = old Output then "terminating with 3"
 "#,
@@ -145,7 +145,7 @@ fn args_reach_argv() {
     let src_path = workdir.join("argc.can");
     std::fs::write(
         &src_path,
-        r"Run -> 0 ! Environment & Output
+        r"Run -> Nothing ! Environment & Output
   ! new Output = old Output then Length(Args(Environment))
 ",
     )
@@ -196,7 +196,7 @@ fn a_result_entry_fails_on_err() {
     let via_try = workdir.join("via_try.can");
     std::fs::write(
         &via_try,
-        r#"Run -> 0 | 1 ! Output
+        r#"Run -> Nothing | Text ! Output
   ! new Output = old Output then Int("nope")
 "#,
     )
@@ -216,9 +216,9 @@ fn a_result_entry_fails_on_err() {
     let final_err = workdir.join("final_err.can");
     std::fs::write(
         &final_err,
-        r#"Run -> 0 | 1 ! Output
+        r#"Run -> Nothing | Text ! Output
   ! new Output = old Output then "start"
-  1 = "ended badly"
+  Text = "ended badly"
 "#,
     )
     .unwrap();
@@ -249,7 +249,7 @@ Int -> Report | Failure
 
 Report = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Report(2) then Report(9)
 
 Seconds = Int
@@ -273,7 +273,7 @@ fn eprint_writes_to_stderr() {
     let program = workdir.join("eprint.can");
     std::fs::write(
         &program,
-        r#"Run -> 0 ! Errors & Output
+        r#"Run -> Nothing ! Errors & Output
   ! new Errors = old Errors then "err" then 7
   ! new Output = old Output then "out"
 "#,
@@ -296,8 +296,8 @@ fn an_error_chosen_by_the_entry_exits_1() {
     let src_path = workdir.join("chosen.can");
     std::fs::write(
         &src_path,
-        r#"Run -> 0 | 1
-  1 = "no" when 1 = 1
+        r#"Run -> Nothing | Text
+  Text = "no" when 1 = 1
 "#,
     )
     .unwrap();

@@ -10,5 +10,5 @@ Int -> Greeting
 Nothing -> Greeting
   Greeting = "hello"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Greeting() then Greeting(7) then Greeting(True) then Greeting(7)

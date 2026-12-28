@@ -15,7 +15,7 @@ Folder -> Shown ! Output
                & (Folder & Text -> Text = "{Text}{Folder}")
              )
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Shown(Folder = "f")
 
 Shown = Nothing

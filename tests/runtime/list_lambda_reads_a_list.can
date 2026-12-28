@@ -3,7 +3,7 @@ Arms = List(Arm)
 Name = Text
 Patterns = List(Int)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Shown(Steps = (5 then 6 then 7))
 
 Shown = Nothing

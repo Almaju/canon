@@ -41,7 +41,7 @@ fn check_package(name: &str, files: &[(&str, &str)]) -> (Option<i32>, String) {
     )
 }
 
-const MAIN: &str = r#"Run -> 0 ! Output
+const MAIN: &str = r#"Run -> Nothing ! Output
   ! new Output = old Output then Loud(Greeting("hi"))
 "#;
 const GREETING: &str = "Greeting = Text\n";
@@ -106,7 +106,7 @@ fn a_file_reached_through_one_of_its_names_is_not_reported_for_the_others() {
         &[
             (
                 "main.can",
-                r#"Run -> 0 ! Output
+                r#"Run -> Nothing ! Output
   ! new Output = old Output then WantedRole(Resume("cv"))
 "#,
             ),
@@ -129,7 +129,7 @@ fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
         &[
             (
                 "main.can",
-                r#"Run -> 0 ! Output
+                r#"Run -> Nothing ! Output
   ! new Output = old Output then "none" when First("a" then "b") = Nothing
   ! new Output = old Output then "some" when First("a" then "b") = Text
 "#,
@@ -149,7 +149,7 @@ fn a_file_is_found_by_the_name_its_source_writes() {
         &[
             (
                 "main.can",
-                "Errors from form\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Int(Errors(1 & \"a\"))}\"\n",
+                "Errors from form\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Int(Errors(1 & \"a\"))}\"\n",
             ),
             ("form/errors.can", "Errors = Int & Text\n"),
         ],

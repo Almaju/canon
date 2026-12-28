@@ -7,5 +7,5 @@ Count -> First
 
 First = Arg
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then First(Count = 0) then First(Count = 1)

@@ -8,7 +8,7 @@ Caption = Text
 Caption & Text -> Tile
   Tile = "[{Caption}|{Text}]"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Tile(Caption = "a" & "b") then Tile(Actions = "x" & Caption = "y" & "z")
 

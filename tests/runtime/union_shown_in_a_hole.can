@@ -15,7 +15,7 @@ Note = Text
 Note -> Told
   Told = Note
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Told(Note = "slow")

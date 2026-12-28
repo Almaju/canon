@@ -20,7 +20,7 @@ Label = Text
 Link = Label & Next
 Next = Chain
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Json(Double(Scores)) then Size(Chain)
   Chain = Link(Label = "a" & Next = Link(Label = "b" & Next = Stop))
   Scores = Score(1) then Score(2) then Score(3)
@@ -45,7 +45,7 @@ where it is used:
 ```canon,run
 Lines = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Lines
   Lines = Folded((1 then 2 then 3) & Lines = "" & (Int & Lines -> Lines = "{Lines}line {Int}\n"))
 ```

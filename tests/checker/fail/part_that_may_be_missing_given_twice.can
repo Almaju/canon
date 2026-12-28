@@ -7,7 +7,7 @@ Graph -> Told
 Lead = Text
 Pending = Lead | Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Told(Graph(Output = 1 & Pending = Nothing))
 
 Told = Text

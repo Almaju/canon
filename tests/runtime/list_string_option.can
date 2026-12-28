@@ -9,6 +9,6 @@ Nothing -> Listed | Nothing ! Output
         then At((11 then 22) & 2)
   Listed = "done"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "none" when Listed() = Nothing
   ! new Output = old Output then Listed when Listed() = Listed

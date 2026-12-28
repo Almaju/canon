@@ -1,7 +1,7 @@
 Nothing -> Window
   Window = Window(1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 & 16)
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Int(Window()) 4 then Int(Window()) 16
 
 Window

@@ -104,7 +104,7 @@ impl State {
 
     pub fn of(p: &Passage) -> Self {
         let mut st = State::default();
-        if p.answers[0].kind != Kind::Int(0) {
+        if !p.is_entry() {
             st.answers = p.answers.iter().map(ty).collect();
         }
         st.enter(p);
@@ -263,10 +263,8 @@ enum Role {
 impl Cased {
     pub fn new(of: &Elaborator, p: &Passage, law: &Law) -> Result<Self> {
         let law = law.clone();
-        let entry = p.answers[0].kind == Kind::Int(0);
         let role = match &law.left.kind {
             Kind::New(_) => Role::Acts,
-            Kind::Int(n) if entry => Role::Answers(*n as usize),
             Kind::Name(name) => {
                 let rank = { p.answers.iter() }.position(|a| a.head() == Some(name));
                 let is_case = || {

@@ -8,5 +8,5 @@ Beta = Gamma
 Gamma = Dalet | Epsilon
 Reported = Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Reported(Alpha = Dalet)

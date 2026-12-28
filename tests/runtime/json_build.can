@@ -1,2 +1,2 @@
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Json("{{\"answer\":{Encoded(42)},\"label\":{Encoded("life")}}}")

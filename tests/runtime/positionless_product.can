@@ -2,7 +2,7 @@ Age = Int
 Name = Text
 Person = Age & Name
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(Age(Person(Age = 30 & Name = "bob")))

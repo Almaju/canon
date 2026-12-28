@@ -3,5 +3,5 @@ Described = Text
 Mystery -> Described
   Described = "hello"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "hi"

@@ -17,7 +17,7 @@ Missing = Text
 Printed = Nothing
 Reason = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Printed(HttpError(Code = 500 & Reason = "boom"))

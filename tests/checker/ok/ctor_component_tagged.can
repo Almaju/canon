@@ -4,7 +4,7 @@ OtherUser = User
 OtherUser & User -> Compared
   Compared = "{OtherUser}{User}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Compared(OtherUser = "bob" & User = "alice")
 
 User = Text

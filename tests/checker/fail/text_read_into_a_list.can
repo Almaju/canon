@@ -3,5 +3,5 @@ Listed = List(Int)
 Nothing -> Listed | MalformedJson
   Listed = Json("[1]")
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then "{Length(Listed())}"

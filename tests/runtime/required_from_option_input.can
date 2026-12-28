@@ -12,7 +12,7 @@ Nothing -> SecondLine
   SecondLine = "{Sextet}" when Sextet(ByteAt("AB" & 5)) = Sextet
   SecondLine = Text when Sextet(ByteAt("AB" & 5)) = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then FirstLine() then SecondLine()
 
 SecondLine = Text

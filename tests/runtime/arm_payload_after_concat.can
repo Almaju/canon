@@ -1,6 +1,6 @@
 Model = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "err" when Model("model") = Nothing
   ! new Output = old Output then "first: literal" then Model then "echo: {Model}:{Model}"
     when Model("model") = Model

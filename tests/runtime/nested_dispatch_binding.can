@@ -4,7 +4,7 @@ Head = Token
 Name = Words
 Number = Words
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(

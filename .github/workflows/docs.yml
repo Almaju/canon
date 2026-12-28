@@ -161,7 +161,7 @@ jobs:
           const headers = { "content-type": "application/wasm" };
           globalThis.fetch = async (url) => new Response(readFileSync("docs/build/" + url), { headers });
           require(process.cwd() + "/docs/build/canon-play.js");
-          const program = 'Run -> 0 ! Output\n  ! new Output = old Output then "hi"\n';
+          const program = 'Run -> Nothing ! Output\n  ! new Output = old Output then "hi"\n';
           let told = "";
           canonPlay.compileAndRun(program, (text) => { told += text; }).then(({ status }) => {
             console.log(status, told);

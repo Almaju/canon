@@ -3,7 +3,7 @@
 //! writes.
 //!
 //! - each program of `tests/canonc/` has a passage `Nothing -> Answer`, or
-//!   its own `Run -> 0`: its exit code, then what it prints. Drop a `.can`
+//!   its own `Run -> Nothing`: its exit code, then what it prints. Drop a `.can`
 //!   file there to extend the corpus;
 //! - each server of `tests/canonc/http/`: the status, headers and body it
 //!   answers;
@@ -93,10 +93,10 @@ fn a_program_answers() {
         let source = fs::read_to_string(path).expect("read the program");
         // A folder of its own: `canon run` loads a file's siblings.
         let alone = scratch(&format!("answers/{name}")).join(&*name);
-        let source = match source.contains("Run -> 0") {
+        let source = match source.contains("Run -> Nothing") {
             true => source,
             false => {
-                let entry = "Run -> 0 ! Output\n  ! new Output = old Output then Answer()\n";
+                let entry = "Run -> Nothing ! Output\n  ! new Output = old Output then Answer()\n";
                 canon::syntax::format(&format!("{source}\n{entry}")).expect("the program parses")
             }
         };
@@ -298,7 +298,7 @@ fn canonc_reads_environment_variables() {
   Seen(EnvironmentVariable) = EnvironmentVariable
   Seen(Nothing) = "unset"
 
-Run -> 0 ! Environment & Output
+Run -> Nothing ! Environment & Output
   ! new Output
     = old Output
         then Seen(EnvironmentVariable("CANONC_PROBE_SET"))

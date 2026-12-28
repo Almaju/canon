@@ -8,7 +8,7 @@ Int -> Update | Text
   Update = Busy when Int > 9
   Update = Titled(Int) when Int <= 9
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output
     = old Output
         then "{Shown(Titled = Title("a"))}{Shown(Update(3))}{Shown(Update(12))}{

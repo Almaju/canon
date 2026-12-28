@@ -5,7 +5,7 @@ Rgb = Channel 1 & Channel 2 & Channel 3
 Rgb -> Brightness
   Brightness = Channel(Rgb) 1 * 100 + Channel(Rgb) 2 * 10 + Channel(Rgb) 3
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Brightness(Rgb(Channel = 2 & Channel = 5 & Channel = 8))

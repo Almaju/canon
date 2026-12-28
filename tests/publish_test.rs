@@ -58,7 +58,7 @@ fn publish_invokes_wkg_oci_push() {
     fs::create_dir_all(&src).expect("create package src");
     fs::write(
         src.join("main.can"),
-        r#"Run -> 0 ! Output
+        r#"Run -> Nothing ! Output
   ! new Output = old Output then "hi"
 "#,
     )

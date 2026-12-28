@@ -17,7 +17,7 @@ The program below asks the same questions by hand. Break one and run it
 again.
 
 ```canon,run
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Shout("hi") = "hi!") then Text(21 * 2 = 42)
 
 Shout = Text

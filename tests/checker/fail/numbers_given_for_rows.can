@@ -4,7 +4,7 @@ Row = List(Int)
 Grid -> Shown
   Shown = "{Length(Grid)}"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Grid = (1 then 2))
 
 Shown = Text

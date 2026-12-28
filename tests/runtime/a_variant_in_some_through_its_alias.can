@@ -4,7 +4,7 @@ Edge = Source & Target
 Gesture = Added | Cut
 Label = Text
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "added" when Gesture("x") = Added
   ! new Output = old Output then "cut" when Gesture("x") = Cut
   ! new Output = old Output then "none" when Gesture("x") = Nothing

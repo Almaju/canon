@@ -4,5 +4,5 @@ Bool -> Halved
 
 Halved = Float
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Halved(True) then Halved(False)

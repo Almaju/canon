@@ -3,7 +3,7 @@ Json -> Shown
   Shown = "none" when Bool(Json) = MalformedJson
   Shown = "yes" when Bool(Json) = True
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Shown(Json("false"))
 
 Shown = Text

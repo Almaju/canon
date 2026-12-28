@@ -22,7 +22,7 @@ Order -> Fee | TooHeavy
   Fee = 10 when Total(Order) < 100 & Weight(Order) <= 30
   TooHeavy = "{Weight(Order)} kg is too heavy" when Weight(Order) > 30
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Fee(Order(Total = 80 & Weight = 3))
 
 TooHeavy = Text
@@ -164,7 +164,7 @@ A first program:
 
 ```sh
 cat > hello.can <<'EOF'
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "hello"
 EOF
 canon run hello.can

@@ -8,7 +8,7 @@ Name = Text
 Name -> Shown
   Shown = "Alice"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Shown(Greeting = "hi") then Shown(Name = "Alice")
 
 Shown = Text

@@ -14,15 +14,15 @@ And the **header says what kind of program it is**:
 
 | You write | You get |
 |---|---|
-| `Run -> 0 ! Output & …` | a command |
+| `Run -> Nothing ! Output & …` | a command |
 | `Get("/hello/{Name}") -> 200 & Greeting` | an HTTP service |
 | `Model -> Html` + `Nothing -> Init` + `Message & Model -> Model` | a page in the browser |
 
 A command's `!` lists what it receives from the system. One that touches
-nothing is `Run -> 0`.
+nothing is `Run -> Nothing`.
 
 ```canon,run
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "one language, three worlds"
 ```
 

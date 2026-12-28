@@ -4,5 +4,5 @@ Nothing -> FirstLine
   FirstLine = "no" when 5 <= 3
   FirstLine = "yes" when 5 > 3
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then 7 + 35 then (10 < 20) then FirstLine()

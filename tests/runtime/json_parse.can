@@ -1,4 +1,4 @@
 Doc = Text
 
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Json(Doc = "{{\"hello\":\"world\",\"answer\":42}}")

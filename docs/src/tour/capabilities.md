@@ -19,7 +19,7 @@ Name -> Greeted ! Output
   ! new Output = old Output then "hello, {Name}"
   Greeted = Nothing
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! Greeted(Name = "ada")
 ```
 

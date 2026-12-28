@@ -10,7 +10,7 @@ Field & Int & Number -> Shown
 
 Number = Int
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(Caught("a") & 1)

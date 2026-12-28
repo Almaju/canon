@@ -29,7 +29,7 @@ Roster -> Shown
     Length(Seating(Key = 3 & Roster))
   }"
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then Shown(Roster = One)

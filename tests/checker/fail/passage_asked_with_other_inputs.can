@@ -1,2 +1,2 @@
-Run -> 0 | 1 ! Output
+Run -> Nothing | Text ! Output
   ! new Output = old Output then Text(Bytes(Socket(Host("localhost") & Port(6379)) & "PING"))

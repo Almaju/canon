@@ -21,9 +21,6 @@ Source -> Guess | Unread
 
 Guess(Source = "1 + 2 = 3") = "Int"
 
-Guess(Source = "Age = Int\nAge -> 0 | 1\n  0 when Age = 3\n  1 when Age != 3\nInt(Age(3)) = 3")
-  = "Int"
-
 Guess(
   Source = "Age = Int\nCount = Int\nName = Text\nUser = Age & Name\nCount & User -> User | Odd\n  User = User\nUser(User(3 & \"a\") & Age(3)) = 3"
 )

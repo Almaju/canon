@@ -211,7 +211,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "Run -> 0 ! Output\n  ! new Output = old Output then Spin()\n",
+        "Run -> Nothing ! Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -242,7 +242,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "Run -> 0 ! Output\n  ! new Output = old Output then Spin()\n",
+        "Run -> Nothing ! Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -318,7 +318,7 @@ fn ensure_installed_no_project_when_outside_any_project() {
     // project (e.g. our own `tests/runtime/` fixtures).
     let root = tmpdir("ensure_no_project");
     let loose = root.join("loose.can");
-    fs::write(&loose, "Run -> 0\n").unwrap();
+    fs::write(&loose, "Run -> Nothing\n").unwrap();
 
     let outcome = install::ensure_installed(&loose).expect("ensure_installed should not fail");
     assert!(

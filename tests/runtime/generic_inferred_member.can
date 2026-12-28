@@ -11,5 +11,5 @@ Nothing -> Bag(T)
 
 One(T) = T
 
-Run -> 0 ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Count(Bag(Int)())) then Length("hi")
