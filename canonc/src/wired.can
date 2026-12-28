@@ -8,10 +8,7 @@ Arrow -> Fragment
   Fragment = Fragment(Urn(Arrow))
 
 Arrow -> IsForeign
-  IsForeign
-    = (Contains(Urn(Arrow) & "#") = True
-         & StartsWith(Urn(Arrow) & "wasi:http/types@") = False
-         & Native(Arrow) = Nothing)
+  IsForeign = Contains(Urn(Arrow) & "#")
 
 Arrow -> Native | Nothing
   Native = Native(
@@ -286,9 +283,7 @@ Unfutured = Type
 Urn = Text
 
 Urn -> Fragment
-  Fragment = "" when Contains(Urn & "#") = True & StartsWith(Urn & "wasi:") = False
-  Fragment = Substring(Urn & From = Mark(Cursor = 1 & Raw = Urn & Sign = 35) + 1 & To = Length(Urn))
-    when Contains(Urn & "#") = True & StartsWith(Urn & "wasi:") = True
+  Fragment = "" when Contains(Urn & "#") = True
   Fragment = Urn when Contains(Urn & "#") = False
 
 Wired = Items

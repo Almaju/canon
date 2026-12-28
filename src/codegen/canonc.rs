@@ -45,7 +45,7 @@ fn compiled(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, S
         return component(resolve, library, empty).map_err(|e| format!("{e:?}"));
     }
     let mut program = crate::checker::reachable(loaded);
-    // A binding is known by its whole path. What one moves is read in its
+    // A binding is known by its whole path, and what it moves is read in its
     // WIT, but for those of the library that `canonc` knows by their name.
     let wired = concat!(
         include_str!("../../canonc/src/flows/flowing.can"),
@@ -72,9 +72,8 @@ fn compiled(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, S
             continue;
         };
         if let [Expr::StringLit { value, .. }] = &mut f.body.exprs[..] {
-            *value = path.to_string();
-            let is_wired = crate::loader::is_library(f.span.file) && is_wired(path);
-            if !is_wired {
+            if !(crate::loader::is_library(f.span.file) && is_wired(path)) {
+                *value = path.to_string();
                 bindings.push(format!(" {path}"));
             }
         }
