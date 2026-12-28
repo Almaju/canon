@@ -1,21 +1,27 @@
-Arity & Gathered & Items & Named & Upto -> Outranked
-  Outranked
-    = ((Named(Type(Arrow)) = Named
-            & (Arity(Inputs(Arrow)) < Arity | (Arity(Inputs(Arrow)) = Arity & Gathered < Upto)))
-         | Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
-    when At(Items & Gathered) = Item & Item = Arrow
-  Outranked = (Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
-    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Outranked = False when At(Items & Gathered) = Nothing
+Arity & Items & Named & Seating & Upto -> Outranked
+  Outranked = Folded(
+    Seating
+    & False
+    & (Bool & Gathered -> Bool
+        Bool
+          = (Bool = True
+               | (Named(Type(Arrow)) = Named
+                    & (Arity(Inputs(Arrow)) < Arity
+                         | (Arity(Inputs(Arrow)) = Arity & Gathered < Upto))))
+          when At(Items & Gathered) = Item & Item = Arrow
+        Bool = Bool when At(Items & Gathered) = Item & Item = (Signature | Typedef)
+        Bool = Bool when At(Items & Gathered) = Nothing
+      )
+  )
 
 Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted
   Bool
     = (Named(Type(Arrow)) = "Memory"
          | Outranked(
              Arity(Inputs(Arrow))
-             & Gathered = 1
              & Items
              & Named(Type(Arrow))
+             & Seating(Key = Stem(Named(Type(Arrow))) & Roster(Catalog))
              & Upto = Gathered
            ) = True)
   Exported = Exported(Assembly) + 1 when Bool = False
@@ -286,7 +292,11 @@ Catalog & Items & Lowereds & Pool -> Wasm | Failure
   Failure = "{Wishes(Lowereds)}: instantiated twice"
     when Wishes(Lowereds) != ""
       & Length(Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))) = Length(Items)
-  Wasm = Round(Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds)) & Prior = Lowereds)
+  Wasm = Round(
+    Catalog = Recataloged(Catalog & Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds)))
+    & Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))
+    & Prior = Lowereds
+  )
     when Wishes(Lowereds) != ""
       & Length(Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))) != Length(Items)
   Wasm = Sealed(
@@ -310,6 +320,9 @@ Catalog & Items & Pool & Prior -> Wasm | Failure
     & Lowereds = Drafted(Catalog & Gathered = 1 & Items & Lowereds = List() & Prior & Shelf(Pool))
     & Pool
   )
+
+Catalog & Items & Prior -> Round | Failure
+  Round = Wasm(Catalog & Items & Pool(Items) & Prior)
 
 Cells = Code
 
@@ -508,9 +521,6 @@ Int -> Tags
     when Int != 64
   Tags = List() when Int = 64
 
-Items & Prior -> Round | Failure
-  Round = Wasm(Catalog(Items) & Items & Pool(Items) & Prior)
-
 Items -> Served
   Served = Folded(
     Items
@@ -523,7 +533,7 @@ Items -> Served
   )
 
 Items -> Wasm | Failure
-  Wasm = Round(Items & Prior = List())
+  Wasm = Round(Catalog(Items) & Items & Prior = List())
 
 Lament = Text
 Laments = List(Text)

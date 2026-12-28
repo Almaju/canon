@@ -1,0 +1,27 @@
+Code = List(Int)
+
+Int & Text -> Repeated
+  Repeated = Repeated(Int - 1 & "{Text}{Text}") when Int != 0
+  Repeated = Text when Int = 0
+
+Int -> Labelled
+  Labelled = Labelled(Code = (Length(Repeated(20 & "x")) then Int) & Name = "n{Int}")
+
+Labelled = Code & Name
+Name = Text
+Repeated = Text
+Rounds = Int
+
+Rounds & Total -> Score
+  Score = Score(
+    Rounds = Rounds - 1
+    & Total = Total + Length(Code(Labelled(Rounds))) + Length(Name(Labelled(Rounds)))
+  )
+    when Rounds != 0
+  Score = Total when Rounds = 0
+
+Run -> 0 ! Output
+  ! new Output = old Output then Score(Rounds = 5000 & Total = 0)
+
+Score = Int
+Total = Int
