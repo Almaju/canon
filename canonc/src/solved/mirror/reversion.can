@@ -41,14 +41,14 @@ Partage = Int
 
 Precept & Task -> IsRoundtrip
   IsRoundtrip
-    = (Same(
-           Model = Claim(Precept)
-           & Notion = Invoked(Notions = List(Handwriting(Task)) & Title(Task))
-         ) = True
-         & Same(
-             Model = Worth(Precept)
-             & Notion = Invoked(Notions = List(Ownself(Task)) & Title = "Some")
-           ) = True)
+    = Same(
+          Model = Claim(Precept)
+          & Notion = Invoked(Notions = List(Handwriting(Task)) & Title(Task))
+        )
+        & Same(
+            Model = Worth(Precept)
+            & Notion = Invoked(Notions = List(Ownself(Task)) & Title = "Some")
+          )
 
 Precepts & Rulebook & Task & Versos -> Misfit
   Misfit = "cannot use {Sigil(Precept)}"
@@ -56,7 +56,7 @@ Precepts & Rulebook & Task & Versos -> Misfit
   Misfit = "one law has to say how it is written"
     when Length(Precepts) != 1 | First(Precepts) = Nothing
   Misfit = Obstacle(Rulebook & Task & Versos)
-    when Length(Precepts) = 1 & First(Precepts) = Precept & IsRoundtrip(Precept & Task) = True
+    when Length(Precepts) = 1 & First(Precepts) = Precept & IsRoundtrip(Precept & Task)
 
 Precepts & Rulebook & Task -> Reversion | Rebuff
   Blazon = Emblazonry(
@@ -72,7 +72,7 @@ Precepts & Rulebook & Task -> Reversion | Rebuff
   Partage = Partage(Rulebook & Title(Task))
   Rebuff = "{Label(Task)}: {Misfit}" when Misfit != ""
   Reversion = List(Parrot(Task & Tomes = Tomes(Map(Text & Text)() & Task & Versos)))
-    when Misfit = "" & IsEmblematic(Versos) = True
+    when Misfit = "" & IsEmblematic(Versos)
   Reversion = Transposition(Blazon = Warranted(Blazon & Partage & Task) & IsManifold & Task)
     when Misfit = "" & IsEmblematic(Versos) = False
   Versos = Versos(Precepts(Rulebook) & Rulebook & Task & Title = "String")
@@ -83,7 +83,7 @@ Riposte = Arm
 Rulebook & Task & Versos -> Obstacle
   Obstacle = ""
     when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) != Nothing
-      & (IsEmblematic(Versos) = True | Length(Versicle(Versos)) != 0)
+      & (IsEmblematic(Versos) | Length(Versicle(Versos)) != 0)
   Obstacle = "no text with holes says how {Title(Task)} is written"
     when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) != Nothing
       & IsEmblematic(Versos) = False
@@ -100,7 +100,7 @@ Rulebook & Title -> Partage
       | (Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
            & (Item != Typedef
                 | (Item = Typedef & Shape(Typedef) = Variants)
-                | (Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = True)))
+                | (Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors))))
   Partage = Length(Factors)
     when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
       & Item = Typedef

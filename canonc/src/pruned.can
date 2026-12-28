@@ -64,10 +64,10 @@ Catalog & Gathered & Index & Items -> Roots
     when At(Items & Gathered) = Item
       & Item = Arrow
       & Length(Parameters(Arrow)) = 0
-      & (IsProbe(Arrow) = True
+      & (IsProbe(Arrow)
            | Named(Type(Arrow)) = ("Flow@Sent" | "Run")
-           | Handles(Arrow) = True
-           | IsDocked(Arrow) = True
+           | Handles(Arrow)
+           | IsDocked(Arrow)
            | Role > 0)
   Roots = List() then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item

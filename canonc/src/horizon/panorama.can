@@ -40,7 +40,7 @@ Compass & Title & Vocabulary -> Foreground
         Known
         & Passes = (Filtered(
                Passes(Known)
-               & Test = (Pass -> Bool = Contains(Contained = Passage(Pass) & Own) = True)
+               & Test = (Pass -> Bool = Contains(Contained = Passage(Pass) & Own))
              )
              then Filtered(
                     Passes(Known)
@@ -54,14 +54,14 @@ Compass & Title & Vocabulary -> Foreground
 Compass & Title & Weft -> Reknit
   Distant = Distant(Weft) when IsDistant(Title & Volume(Compass) & Volumes) = False
   Distant = Inserted(Distant(Weft) & Key = Title(Cored(Title)) & Value = True)
-    when IsDistant(Title & Volume(Compass) & Volumes) = True
+    when IsDistant(Title & Volume(Compass) & Volumes)
   Marks = Inserted(Key = Text(Title) & Map = Marks(Weft) & Value = True)
   Reknit = Weft(Distant & Marks & Vocabulary = Foreground(Compass & Title & Vocabulary(Weft)))
     when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
       & Value(Entries(Volume(Compass)) & Key = Title) != Nothing
   Reknit = Weft(Distant & Marks & Vocabulary = Reconciled(Compass & Title & Vocabulary(Weft) & Volumes))
     when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) != Nothing
-  Reknit = Weft(Distant & Marks & Vocabulary(Weft))
+  Reknit = Weft(Weft & Distant & Marks)
     when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
       & Value(Entries(Volume(Compass)) & Key = Title) = Nothing
   Volumes
@@ -117,12 +117,6 @@ Crafts & Glossary & Tariff & Vocabulary & Volume -> Enlivened
   )
 
 Declarations = Items
-
-Depot & Panorama & Volume -> Glimpse
-  Glimpse = Staging(
-    Glossary = Lookout(Depot & Panorama & Volume)
-    & Items = Tolled(Items(Volume) & Tariff(Panorama))
-  )
 
 Depot & Panorama & Volume -> Lookout
   Lookout = Glossary(Glossary(Panorama) & Distant(Webbed) & Vocabulary(Webbed))
@@ -271,6 +265,10 @@ Known -> Undertow
     when Stated(Known) = Declared
 
 Lookout = Glossary
+
+Lookout & Panorama & Volume -> Glimpse
+  Glimpse = Staging(Glossary = Lookout & Items = Tolled(Items(Volume) & Tariff(Panorama)))
+
 Overtones = Titles
 Panorama = Crafts & Glossary & Inklings & Quarrels & Tariff & Undertows
 Quarrels = Map(Text & Bool)

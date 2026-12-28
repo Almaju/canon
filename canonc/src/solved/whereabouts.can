@@ -115,7 +115,7 @@ Abode & Lodger & Task -> Roving
 
 Bay & Task -> Tenancy
   IsTwin = (Named(Type = Lead(Types = Intake(Task))) = Named(Type = Lead(Types = Skipped(Intake(Task) & 1))))
-  Tenancy = 2 when IsTwin = True
+  Tenancy = 2 when IsTwin
   Tenancy = Bay when IsTwin = False
 
 Bay & Task -> Tenant
@@ -124,12 +124,12 @@ Bay & Task -> Tenant
 
 Bool -> Shade
   Shade = "0" when Bool = False
-  Shade = "1" when Bool = True
+  Shade = "1" when Bool
 
 Bundles -> IsRepeating
   IsRepeating
-    = (Contains(Contained = Text & Skipped(Bundles & 1)) = True
-         | IsRepeating(Bundles = Skipped(Bundles & 1)) = True)
+    = Contains(Contained = Text & Skipped(Bundles & 1))
+        | IsRepeating(Bundles = Skipped(Bundles & 1))
     when First(Bundles) = Text
   IsRepeating = False when First(Bundles) = Nothing
 
@@ -156,7 +156,7 @@ Overrun = Expr
 Precept & Rulebook & Task -> Whereabouts | Rebuff
   Fibres = Fibres(Notion = Leading(Notions(Notion = Claim(Precept))))
   IsTold
-    = (IsUpheld(Notion = Worth(Precept)) = True
+    = (IsUpheld(Notion = Worth(Precept))
          & Length(Notions(Notion = Claim(Precept))) = 2
          & Length(
              Filtered(
@@ -190,7 +190,7 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
     & Silhouette
     & Task
   )
-    when IsTold = True & Tenure != 0 & Silhouette = ("01" | "10" | "010")
+    when IsTold & Tenure != 0 & Silhouette = ("01" | "10" | "010")
 
 Precepts & Rulebook & Task -> Whereabouts | Rebuff
   Rebuff = "{Label(Task)}: one law has to say when it is True"

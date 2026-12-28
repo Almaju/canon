@@ -25,8 +25,8 @@ Arms & Lore & Registry & Titles -> IsManned
 
 Arms & Lore & Registry & Types -> IsFilled
   IsFilled
-    = (IsLoaded(Arm & Lore & Registry & Type) = True
-         & IsFilled(Arms = Skipped(Arms & 1) & Lore & Registry & Types = Skipped(Types & 1)) = True)
+    = IsLoaded(Arm & Lore & Registry & Type)
+        & IsFilled(Arms = Skipped(Arms & 1) & Lore & Registry & Types = Skipped(Types & 1))
     when First(Arms) = Arm & First(Types) = Type
   IsFilled = False when First(Arms) = Arm & First(Types) = Nothing
   IsFilled = True when First(Arms) = Nothing
@@ -46,19 +46,19 @@ Arms -> Padded
 
 Bedrock & Lore & Registry & Solid & Type -> IsSuited
   IsSuited
-    = ((Title(Type = Bedrock) = "Result"
-            | (Title(Type = Bedrock) = "Option" & Length(Arms(Solid)) < 2))
-         & IsFilled(Arms = Padded(Arms(Solid)) & Lore & Registry & Types(Type = Bedrock)) = True)
-    when Family(Solid) = "result"
-  IsSuited
     = (Title(Type = Bedrock) = "List"
          & Length(Arms(Solid)) = 1
-         & IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock)) = True)
+         & IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock)))
     when Family(Solid) = "list"
   IsSuited
     = (Title(Type = Bedrock) = "Option"
-         & IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock)) = True)
+         & IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock)))
     when Family(Solid) = "option"
+  IsSuited
+    = (Title(Type = Bedrock) = "Result"
+           | (Title(Type = Bedrock) = "Option" & Length(Arms(Solid)) < 2))
+        & IsFilled(Arms = Padded(Arms(Solid)) & Lore & Registry & Types(Type = Bedrock))
+    when Family(Solid) = "result"
   IsSuited = (Bottom(Registry & Title(Type)) = "Handle")
     when Family(Solid) = ("borrow" | "resource")
   IsSuited = (Length(Types(Type)) = 0 & Bottom(Registry & Title(Type)) = "Bool")
@@ -106,7 +106,7 @@ Bedrock & Lore & Registry & Solid & Type -> IsSuited
     & Registry
     & Titles(Types = Holdings(Registry & Title = Bottom(Registry & Title(Type))))
   )
-    when Family(Solid) = "record" & (Length(Arms(Solid)) != 1 | IsGrouped(Bedrock & Registry) = True)
+    when Family(Solid) = "record" & (Length(Arms(Solid)) != 1 | IsGrouped(Bedrock & Registry))
   IsSuited = IsSeated(
     Arms(Solid)
     & Lore
@@ -161,10 +161,7 @@ Registry & Title -> Allotted
     Copies(Registry & Title)
     & Allotted = Filtered(Holdings(Registry & Title) & Test = (Type -> Bool = Exponent(Type) = 1))
     & (Allotted & Type -> Allotted
-        = List(
-            Repeated(Exponent(Type) & Title = "")
-            & (Text -> Type = Type(Exponent = 1 & Named(Type) & Types(Type)))
-          )
+        = List(Repeated(Exponent(Type) & Title = "") & (Text -> Type = Type(Type & Exponent = 1)))
       )
   )
 

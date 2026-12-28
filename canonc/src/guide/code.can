@@ -24,16 +24,14 @@ Cursor & Nest & Script -> Stroke
            | (Twosome != ("{{{{" | "}}}}") & StartsWith(Twosome & "\\") = False))
   Stroke = Substring(Script & From = Cursor & To = Edge - 1) when Edge > Cursor
   Stroke = Twosome
-    when Edge <= Cursor
-      & IsQuoting(Nest) = True
-      & (Twosome = ("{{{{" | "}}}}") | StartsWith(Twosome & "\\") = True)
+    when Edge <= Cursor & IsQuoting(Nest) & (Twosome = ("{{{{" | "}}}}") | StartsWith(Twosome & "\\"))
   Twosome = Substring(Script & From = Cursor & To = Cursor + 1)
 
 Desk & Nest & Stroke -> Inked
-  Inked = "</i>{Stroke}" when Stroke = "{{" & IsQuoting(Nest) = True
+  Inked = "</i>{Stroke}" when Stroke = "{{" & IsQuoting(Nest)
   Inked = "<i>{Escaped(Stroke)}" when Stroke = "\"" & IsQuoting(Nest) = False
-  Inked = "{Escaped(Stroke)}</i>" when Stroke = "\"" & IsQuoting(Nest) = True
-  Inked = "{Stroke}<i>" when Stroke = "}}" & IsQuoting(Nest = Outer(Nest)) = True
+  Inked = "{Escaped(Stroke)}</i>" when Stroke = "\"" & IsQuoting(Nest)
+  Inked = "{Stroke}<i>" when Stroke = "}}" & IsQuoting(Nest = Outer(Nest))
   Inked = Stroke when Stroke = "{{" & IsQuoting(Nest) = False
   Inked = Stroke when Stroke = "}}" & IsQuoting(Nest = Outer(Nest)) = False
   Inked = Text(<a href="{Root(Desk)}type/{Stroke}.html">{Stroke}</a>)
@@ -42,7 +40,7 @@ Desk & Nest & Stroke -> Inked
       & Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) != Nothing
   Inked = Text(Escaped(Stroke))
     when Stroke != ("\"" | "{{" | "}}")
-      & (IsQuoting(Nest) = True | Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) = Nothing)
+      & (IsQuoting(Nest) | Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) = Nothing)
 
 Desk & Script -> Code
   Code = Html(Scribed(Cursor = 1 & Desk & Drawn = "" & Nest = "" & Script))
@@ -59,7 +57,7 @@ Nest & Stroke -> Nested
   Nested = "{Nest}{Stroke}" when Stroke = "\"" & IsQuoting(Nest) = False
   Nested = "{Nest}{Stroke}" when Stroke = "{{"
   Nested = Nest when Stroke != ("\"" | "{{" | "}}")
-  Nested = Outer(Nest) when Stroke = "\"" & IsQuoting(Nest) = True
+  Nested = Outer(Nest) when Stroke = "\"" & IsQuoting(Nest)
   Nested = Outer(Nest) when Stroke = "}}"
 
 Nest -> IsQuoting

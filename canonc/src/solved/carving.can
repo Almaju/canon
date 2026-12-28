@@ -116,7 +116,7 @@ Entryway = Item
 
 Expr & Helping & Roast -> Ladled
   Ladled = Expr(
-    Operand(Expr)
+    Expr
     & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
          then Step(
                 Match = List(
@@ -141,22 +141,20 @@ Expr & Helping & Roast -> Scooped
   )
 
 Expr & Loin -> IsEdible
-  IsEdible = (Contains(Contained = Text(Packed(Expr)) & Packings(Arguments = Edibles(Loin))) = True)
+  IsEdible = Contains(Contained = Text(Packed(Expr)) & Packings(Arguments = Edibles(Loin)))
 
 Expr & Loin -> IsRaw
   IsRaw
-    = (IsSaying(Expr & Title(Task(Loin))) = True
-         | Length(Filtered(Innards(Expr) & Test = (Expr -> Bool = IsWrapt(Expr & Loin) = True)))
-             != 0)
+    = (IsSaying(Expr & Title(Task(Loin)))
+         | Length(Filtered(Innards(Expr) & Test = (Expr -> Bool = IsWrapt(Expr & Loin)))) != 0)
 
 Expr & Loin -> IsSpilt
-  IsSpilt = (Contains(Contained = Text(Packed(Expr = Marrow(Loin))) & Packings(Arguments = Innards(Expr)))
-     = True)
+  IsSpilt = Contains(Contained = Text(Packed(Expr = Marrow(Loin))) & Packings(Arguments = Innards(Expr)))
 
 Expr & Loin -> IsWrapt
   IsWrapt
-    = (Contains(Contained = Text(Spoken(Expr = Marrow(Loin))) & Uttered(Expr)) = True
-         | Contains(Contained = Text(Title(Task(Loin))) & Uttered(Expr)) = True)
+    = Contains(Contained = Text(Spoken(Expr = Marrow(Loin))) & Uttered(Expr))
+        | Contains(Contained = Text(Title(Task(Loin))) & Uttered(Expr))
     when Operand(Expr) = Arrow
   IsWrapt = False when Operand(Expr) != Arrow
 
@@ -411,7 +409,7 @@ Precepts & Ranks & Task -> Carving | Rebuff
     & Ranks = List(Stock & (Precept -> Rank = Rank(Precept)))
   )
     when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
-      & IsCarvable(Precepts = Stock & Roast) = True
+      & IsCarvable(Precepts = Stock & Roast)
   Carving = Finding(Items = List() & Ranks = List())
     when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Nothing
   Carving = Finding(Items = List() & Ranks = List())
@@ -421,7 +419,7 @@ Precepts & Ranks & Task -> Carving | Rebuff
     Precepts
     & Test = (Precept -> Bool
         = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)) = True)
+             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
       )
   )
 
@@ -459,8 +457,8 @@ Precepts & Roast -> IsCarvable
              Filtered(
                (Fare(Joints = 0 & Loin & Precepts) then Fare(Joints = 1 & Loin & Precepts))
                & Test = (Precept -> Bool
-                   = (IsRaw(Expr(Notion = Worth(Precept)) & Loin) = True
-                        | IsSpilt(Expr(Notion = Worth(Precept)) & Loin) = True)
+                   = IsRaw(Expr(Notion = Worth(Precept)) & Loin)
+                       | IsSpilt(Expr(Notion = Worth(Precept)) & Loin)
                  )
              )
            ) = 0)

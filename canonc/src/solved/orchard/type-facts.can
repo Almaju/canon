@@ -8,7 +8,7 @@ Anchor & FieldTypes & Lexicon & Title & Wreath -> ViewSlots | Rebuff
   SlotCut = SlotCut(FieldTypes & Texts = List(Text) & Title)
     when First(Wreath) = Text & IsKnot(Text) = False
   SlotCut = SlotCut(FieldTypes & Texts = Twists(Text) & Title)
-    when First(Wreath) = Text & IsKnot(Text) = True
+    when First(Wreath) = Text & IsKnot(Text)
   ViewSlots
     = Offspring(Anchor & Lexicon & Text & Type = Lead(Types(SlotCut)))
         then ViewSlots(
@@ -28,7 +28,7 @@ Anchor & FieldTypes & Lexicon & Title & Wreath -> ViewSlots | Rebuff
                & Title
                & Wreath = Skipped(Wreath & 1)
              )
-    when First(Wreath) = Text & IsKnot(Text) = True
+    when First(Wreath) = Text & IsKnot(Text)
   ViewSlots = List() when First(Wreath) = Nothing
 
 Anchor & Lexicon & Sprig -> CarrierView | Rebuff
@@ -89,7 +89,7 @@ FieldTypes & Texts & Title -> SlotCut | Rebuff
     when First(Texts) = Text & FieldPlace != 0
   Rebuff = "{Title} has no unused field {Text}" when First(Texts) = Text & FieldPlace = 0
   SlotCut = SlotCut(
-    FieldTypes(SlotCut = LaterCut)
+    SlotCut = LaterCut
     & Types = (Lead(Types = Skipped(FieldTypes & FieldPlace - 1)) then Types(SlotCut = LaterCut))
   )
     when First(Texts) = Text & FieldPlace != 0
@@ -207,7 +207,7 @@ Title & TypeFacts -> GivenTypes
   )
 
 Title & TypeFacts -> IsHolder
-  IsHolder = (IsOpenType(Title & TypeFacts) = True | Length(VariantSlots(Title & TypeFacts)) != 0)
+  IsHolder = (IsOpenType(Title & TypeFacts) | Length(VariantSlots(Title & TypeFacts)) != 0)
 
 Title & TypeFacts -> IsOpenType
   IsOpenType = (Text(ShapeName(Lexicon(TypeFacts) & Title)) = Text(Anchor(TypeFacts)))

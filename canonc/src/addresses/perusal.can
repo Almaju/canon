@@ -28,10 +28,9 @@ Node & View -> Ingredients
     Nested(Node)
     & List(Text)()
     & (List(Text) & Node -> List(Text)
-        List = List
-          when IsIngredient(Node & View) = False | Contains(Contained = Head(Node) & List) = True
         List = List then Head(Node)
-          when IsIngredient(Node & View) = True & Contains(Contained = Head(Node) & List) = False
+          when IsIngredient(Node & View) & Contains(Contained = Head(Node) & List) = False
+        List = List when IsIngredient(Node & View) = False | Contains(Contained = Head(Node) & List)
       )
   )
 

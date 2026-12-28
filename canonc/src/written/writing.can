@@ -16,8 +16,8 @@ Node -> Writing
   Writing = "" when Node != (Datum | Markup)
   Writing = "" when Node = Datum & IsBare(Pieces = Datum) = False
   Writing = "" when Node = Markup & IsBare(Pieces = Markup) = False
-  Writing = "Html" when Node = Markup & IsBare(Pieces = Markup) = True
-  Writing = "Json" when Node = Datum & IsBare(Pieces = Datum) = True
+  Writing = "Html" when Node = Markup & IsBare(Pieces = Markup)
+  Writing = "Json" when Node = Datum & IsBare(Pieces = Datum)
 
 Pieces -> IsBare
   IsBare = (Length(

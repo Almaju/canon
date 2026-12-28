@@ -60,7 +60,7 @@ Depot & Lexicon -> Contested
     & Contested = Map(Title & Labels)()
     & (Contested & Title -> Contested
         Contested = Contested
-          when IsAgreed(Labels(Depot & Senses = Meanings(Lexicon & Title) & Title)) = True
+          when IsAgreed(Labels(Depot & Senses = Meanings(Lexicon & Title) & Title))
         Contested = Inserted(
           Key = Title
           & Map = Contested
@@ -78,10 +78,10 @@ Depot & Senses & Title -> Labels
           when (IsLocal(Sense) = False | Length(Locals) != 1) & Module(Chief(Sense)) != ""
         Text = "{Label(Depot & Lodging = Chief(Sense))}.{Title}"
           when (IsLocal(Sense) = False | Length(Locals) != 1) & Module(Chief(Sense)) = ""
-        Text = "{Title}" when IsLocal(Sense) = True & Length(Locals) = 1
+        Text = "{Title}" when IsLocal(Sense) & Length(Locals) = 1
       )
   )
-  Locals = Filtered(Senses & Test = (Sense -> Bool = IsLocal(Sense) = True))
+  Locals = Filtered(Senses & Test = (Sense -> Bool = IsLocal(Sense)))
 
 Homestead = Text
 IsAgreed = Bool

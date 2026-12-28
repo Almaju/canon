@@ -54,7 +54,7 @@ Edict & Interpreter -> Welcoming | Rebuff
                & Types = List(Simply(Title = "String"))
              )
     when IsCursory(Edict) = False & Direction(Edict) != Curio
-  Welcoming = List(Dubbed(Title(Edict) & Type = Produce(Edict))) when IsCursory(Edict) = True
+  Welcoming = List(Dubbed(Title(Edict) & Type = Produce(Edict))) when IsCursory(Edict)
 
 Edict & Sighting -> Attendants
   Attendants
@@ -70,7 +70,7 @@ Edict & Sighting -> Attendants
 
 Edict & Sighting -> Escort
   Escort = List() when IsGarnered(Sighting) = False
-  Escort = List(Simply(Title = "{Title(Edict)}Start")) when IsGarnered(Sighting) = True
+  Escort = List(Simply(Title = "{Title(Edict)}Start")) when IsGarnered(Sighting)
 
 Edict & Title -> Offering
   Offering = Plain(Title = "Result" & Types = (Simply(Title) then Simply(Title = Gripe(Curio))))
@@ -90,7 +90,7 @@ Edict -> Mishap
 
 Edict -> Orientation
   Orientation = "Int" when IsRearward(Edict) = False
-  Orientation = "Position" when IsRearward(Edict) = True
+  Orientation = "Position" when IsRearward(Edict)
 
 Edict -> Produce
   Produce = Simply(Title = "Int") when Direction(Edict) != Curio & Temper(Edict) = Infallible
@@ -112,7 +112,7 @@ Inaugurated = Expr
 
 Interpreter & Locus & Signpost -> Intoned | Rebuff
   Intoned = Recitative(Interpreter & Locus & Signpost) when IsGarnered(Sighting(Signpost)) = False
-  Intoned = Salvaged(Interpreter & Locus & Signpost) when IsGarnered(Sighting(Signpost)) = True
+  Intoned = Salvaged(Interpreter & Locus & Signpost) when IsGarnered(Sighting(Signpost))
 
 Interpreter & Locus & Signpost -> Touchdown | Rebuff
   Touchdown = Intoned(Interpreter & Locus & Signpost) when IsDirect(Signpost) = False
@@ -124,7 +124,7 @@ Interpreter & Locus & Signpost -> Touchdown | Rebuff
     & Expr = Locus
     & Title = Appellation(Interpreter & Sighting(Signpost))
   )
-    when IsDirect(Signpost) = True
+    when IsDirect(Signpost)
 
 Interpreter & Signpost -> Entourage | Rebuff
   Entourage
@@ -158,7 +158,7 @@ Interpreter & Signpost -> Sequelae | Rebuff
       & Title = "ParseStep"
     )
   )
-    when IsHeeded(Signpost) = True
+    when IsHeeded(Signpost)
   Sequelae = List() when IsHeeded(Signpost) = False
 
 Interpreter & Signpost -> Straight | Rebuff
@@ -170,7 +170,7 @@ Interpreter & Signpost -> Straight | Rebuff
       & Title = Orientation(Edict(Interpreter))
     )
   )
-    when IsDirect(Signpost) = True
+    when IsDirect(Signpost)
   Straight = List() when IsDirect(Signpost) = False
 
 Intoned = Expr

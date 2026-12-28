@@ -44,7 +44,7 @@ Origin & Place & Program & Source -> Volume | Unread
 Origin & Place -> Lodging
   Folders = Folders(Place)
   Lodging = Lodging(
-    IsBinding = (Origin = "canon" & Length(Folders) >= 3 & Contains(Text(Place) & "@") = True)
+    IsBinding = (Origin = "canon" & Length(Folders) >= 3 & Contains(Text(Place) & "@"))
     & Module = Joint(Mark = "." & Texts = List(Folders & (Text -> Text = Unversioned(Segment = Text))))
     & Origin
   )

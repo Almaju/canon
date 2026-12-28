@@ -49,14 +49,14 @@ Decision & Sequel -> Ensuing
 Decision & Setting -> Silent
   Silent = Decision when Length(Goal(Setting)) <= 1 & Length(Body(Decision)) != 0
   Silent = Decision(
-    Body = (Body(Decision)
-       then Enclosed(
-              Expr = Worded(Title = "Unit")
-              & Glossary(Setting)
-              & Kinds = Goal(Setting)
-              & Which = 1
-            ))
-    & Traces(Decision)
+    Decision
+    & Body = (Body(Decision)
+         then Enclosed(
+                Expr = Worded(Title = "Unit")
+                & Glossary(Setting)
+                & Kinds = Goal(Setting)
+                & Which = 1
+              ))
   )
     when Length(Goal(Setting)) > 1 | Length(Body(Decision)) = 0
 
@@ -70,7 +70,7 @@ Deeds & Glossary -> Ordered
         )
         then Filtered(
                Deeds
-               & Test = (Cased -> Bool = IsLeaving(Glossary & Node = Fact(Law(Cased))) = True)
+               & Test = (Cased -> Bool = IsLeaving(Glossary & Node = Fact(Law(Cased))))
              )
 
 Ensuing = Decision

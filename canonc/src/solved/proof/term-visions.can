@@ -19,11 +19,11 @@ Cosmos & Figments & ProofTask & SearchTerm -> TermVisions
       )
   )
     when IsBroken(Cosmos) = False
-  TermVisions = List(BrokenVision(Cosmos)) when IsBroken(Cosmos) = True
+  TermVisions = List(BrokenVision(Cosmos)) when IsBroken(Cosmos)
 
 Cosmos & Figments & ProofTask -> SelfVisions
   SelfVisions = CallVisions(Cosmos & Figments & LiftLine(ProofTask) & ProofTask & SearchOp = SelfOp(ProofTask))
-    when IsLessening(Cosmos & Figments & ProofTask) = True
+    when IsLessening(Cosmos & Figments & ProofTask)
   SelfVisions = List(BrokenVision(Cosmos)) when IsLessening(Cosmos & Figments & ProofTask) = False
 
 Feat & Figments & ProofTask & ScopeFigments -> PlainFigment
@@ -79,7 +79,7 @@ ProofTask & Scene & ScopeFigments & SearchTerm -> WorkedVisions
     )
   )
     when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) != ("call" | "op" | "variant")
-  WorkedVisions = List(BrokenVision(Cosmos(Scene))) when IsBroken(Cosmos(Scene)) = True
+  WorkedVisions = List(BrokenVision(Cosmos(Scene))) when IsBroken(Cosmos(Scene))
   WorkedVisions = MadeVisions(Cosmos(Scene) & Figments(Scene) & ProofTask & Title(Feat(SearchTerm)))
     when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) = "variant"
   WorkedVisions = SelfVisions(Cosmos(Scene) & Figments(Scene) & ProofTask)

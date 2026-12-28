@@ -47,7 +47,7 @@ Int & Lexis & Source -> Marginal
     when At(Lexis & Int) = Token
   Marginal = Int - 1 when At(Lexis & Int) = Nothing
   Marginal = Int - 1 when At(Lexis & Int) = Token & IsInner = False
-  Marginal = Marginal(Int = Int + 1 & Lexis & Source) when At(Lexis & Int) = Token & IsInner = True
+  Marginal = Marginal(Int = Int + 1 & Lexis & Source) when At(Lexis & Int) = Token & IsInner
 
 Interlaced = Text
 IsInner = Bool
@@ -167,7 +167,7 @@ Whereat -> Locating
   Locating = Locating(
     Rubric = Sheet(Nth = 2 & Sheets)
     & Nominees = Sheets(Text = Sheet(Nth = 3 & Sheets))
-    & Utterings(Glimpse(Depot & Panorama(Depot) & Volume))
+    & Utterings(Glimpse(Lookout(Depot & Panorama(Depot) & Volume) & Panorama(Depot) & Volume))
     & Source(Volume)
   )
     when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Volume

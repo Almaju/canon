@@ -18,7 +18,7 @@ Opened = Text
 
 Place & Source -> Legible
   Legible = "{Titled} = Markdown\n\nNothing -> {Titled}\n  {Titled} = \"{Escaped(Source)}\"\n"
-    when EndsWith(Text(Place) & ".md") = True
+    when EndsWith(Text(Place) & ".md")
   Legible = Source when EndsWith(Text(Place) & ".md") = False
   Titled = Titled(Place)
 

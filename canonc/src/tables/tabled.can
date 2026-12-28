@@ -8,24 +8,23 @@ Glossary & Law & Passage & Scope -> Broadened
   Broadened = Scope when Meaning(Law) = Node & IsAside(Law & Passage) = False
   Broadened = Scope when Meaning(Law) = Nothing
   Broadened = Scope(
-    Bindings = (Binding(
-         Kind = Allotted(
-           Glossary
-           & Node = Told(Glossary & Node & Scope)
-           & Scope
+    Scope
+    & Bindings = (Binding(
+           Kind = Allotted(
+             Glossary
+             & Node = Told(Glossary & Node & Scope)
+             & Scope
+             & Title = Title(Head(Node = Fact(Law)))
+           )
            & Title = Title(Head(Node = Fact(Law)))
          )
-         & Title = Title(Head(Node = Fact(Law)))
-       )
-       then Bindings(Scope))
-    & IsLoose(Scope)
-    & Notes(Scope)
+         then Bindings(Scope))
   )
-    when Meaning(Law) = Node & IsAside(Law & Passage) = True
+    when Meaning(Law) = Node & IsAside(Law & Passage)
 
 Glossary & Node & Scope & Title -> Allotted
   Allotted = Inferred(Glossary & Node & Scope) when IsType(Glossary & Title) = False
-  Allotted = Simple(Title) when IsType(Glossary & Title) = True
+  Allotted = Simple(Title) when IsType(Glossary & Title)
 
 Glossary & Passage & Scope -> Tabled
   Broadened = Folded(
@@ -34,27 +33,27 @@ Glossary & Passage & Scope -> Tabled
     & (Broadened & Law -> Broadened = Broadened(Glossary & Law & Passage & Scope = Broadened))
   )
   Tabled = Passage(
-    Answers(Passage)
-    & Bounds(Passage)
-    & Inputs(Passage)
+    Passage
     & Laws = List(
         Laws(Passage)
         & (Law -> Law
-            = Rule(Law & Swaps = Swaps(Glossary & Nodes = Phrases(Law) & Scope = Broadened))
+            = Rule(
+                Law = Sworn(Glossary & Law)
+                & Swaps = Swaps(Glossary & Nodes = Phrases(Law = Sworn(Glossary & Law)) & Scope = Broadened)
+              )
           )
       )
-    & World(Passage)
   )
 
 Glossary & Title -> IsType
-  IsType = (IsPrimitive(Title) = True | IsStated(Known(Title & Vocabulary(Glossary))) = True)
+  IsType = IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary)))
 
 IsAside = Bool
 IsType = Bool
 
 Law & Passage -> IsAside
   IsAside
-    = (IsName(Node = Fact(Law)) = True
+    = (IsName(Node = Fact(Law))
          & Length(
              Filtered(
                Answers(Passage)

@@ -29,9 +29,9 @@ Defined & Origin & Title -> IsDefined
   IsDefined
     = (Title
            = ("Bool" | "False" | "Float" | "Handle" | "Int" | "Never" | "String" | "True" | "Unit")
-         | Contains(Key = "{Origin} {Title}" & Defined) = True
-         | Contains(Key = "canon {Title}" & Defined) = True
-         | (Origin = "" & Contains(Key = "* {Title}" & Defined) = True))
+         | Contains(Key = "{Origin} {Title}" & Defined)
+         | Contains(Key = "canon {Title}" & Defined)
+         | (Origin = "" & Contains(Key = "* {Title}" & Defined)))
 
 Defined & Origin & Title -> Recorded
   Recorded = Inserted(

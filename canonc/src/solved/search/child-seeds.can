@@ -89,8 +89,8 @@ NearPlace & SearchScope & SearchTask & Title -> OpenedSeed
 
 NextProbe & SearchScope & SearchTask -> BoundSeed
   BoundSeed = ScopeSeed(
-    DepthCount = DepthCount(ScopeSeed(SearchScope)) + 1
-    & OpenedSpots(ScopeSeed(SearchScope))
+    ScopeSeed(SearchScope)
+    & DepthCount = DepthCount(ScopeSeed(SearchScope)) + 1
     & RawGroups = BoundGroups(
         FieldTally = FieldTally(SearchTerms(Sounding(NextProbe)) & TypeFacts(SearchTask))
         & HeightLine(NextProbe)

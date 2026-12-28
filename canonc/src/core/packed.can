@@ -29,7 +29,7 @@ Item -> Packed
   Packed = "d{Prefixed(Title = Named(Signature))}{Lettered(Parameters(Arrow(Signature)))}{
     Packed(Arrow(Signature))
   }"
-    when Item = Signature & Operation(Signature) = True
+    when Item = Signature & Operation(Signature)
   Packed = "s{Prefixed(Title = Named(Signature))}{Lettered(Parameters(Arrow(Signature)))}{
     Packed(Arrow(Signature))
   }"

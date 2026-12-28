@@ -52,13 +52,12 @@ Registry & Title -> Unspoken
   Unspoken = List(Text)()
     when Title = "<unknown>"
       | Substring(Text = Title & From = 1 & To = 1) = "("
-      | IsGiven(Goal = "String" & Registry & Title) = True
+      | IsGiven(Goal = "String" & Registry & Title)
 
 Registry & Title -> Unwritten
   Unwritten = List("nothing says how a `{Title}` is written in JSON: write `{Title} => Encoded`")
     when Title != "<unknown>" & IsGiven(Goal = "Encoded" & Registry & Title) = False
-  Unwritten = List(Text)()
-    when Title = "<unknown>" | IsGiven(Goal = "Encoded" & Registry & Title) = True
+  Unwritten = List(Text)() when Title = "<unknown>" | IsGiven(Goal = "Encoded" & Registry & Title)
 
 Told = Faults
 Unspoken = Claims

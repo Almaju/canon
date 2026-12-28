@@ -53,14 +53,13 @@ Expr -> Blemish
     when First(Interlopers(Expr)) = Nothing
       & IsRepeating(Bundles = Emblems(Cavities(Sketch(Expr)))) = False
   Blemish = "{Lithograph(Sketch(Expr))} is the same text twice, number them to tell them apart"
-    when First(Interlopers(Expr)) = Nothing
-      & IsRepeating(Bundles = Emblems(Cavities(Sketch(Expr)))) = True
+    when First(Interlopers(Expr)) = Nothing & IsRepeating(Bundles = Emblems(Cavities(Sketch(Expr))))
   Blemish = "{{{Pointed(Notion)}}} is not the text of a type" when First(Interlopers(Expr)) = Notion
 
 Expr -> Interlopers
   Interlopers = Filtered(
     List(Holdings(Operand(Expr)) & (Expr -> Notion = Notion(Expr)))
-    & Test = (Notion -> Bool = IsInterloper(Notion) = True)
+    & Test = (Notion -> Bool = IsInterloper(Notion))
   )
 
 Expr -> Sketch

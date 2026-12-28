@@ -35,7 +35,7 @@ Expr & Kind & Node & Setting & Wanted -> Elect
   )
     when IsCalled = False & First(Medials) = Medial
   Elect = Coerced(Expr = Parted(Expr & Title = Cored(Title = Title(Head(Kind = Wanted)))) & Traces = List())
-    when IsCalled = True
+    when IsCalled
   Elect = Retold(
     Coerced(
       Expr
@@ -50,13 +50,13 @@ Expr & Kind & Node & Setting & Wanted -> Elect
     = (Form(Kind = Root(Glossary(Setting) & Kind = Wanted)) = "parts"
          & Head(Kind = Wanted) != ""
          & Kind != Kind(Wanted)
-         & Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)) = True)
+         & Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)))
   Medials = Medials(Kind & Setting & Wanted)
   Stage = Elect(Expr & Kind & Node & Setting & Wanted = Foremost(Kinds = Medials))
 
 Glossary & Kinds -> Deepest
   Deeper = Deepest(Glossary & Kinds = Skipped(Kinds & 1))
-  Deepest = Deeper when 2 <= Length(Kinds) <= Length(Deeper) + 1 & IsPaired(Glossary & Kinds) = True
+  Deepest = Deeper when 2 <= Length(Kinds) <= Length(Deeper) + 1 & IsPaired(Glossary & Kinds)
   Deepest = Deeper when Length(Kinds) >= 2 & Length(Deeper) + 1 < Length(Kinds)
   Deepest = Kinds when 2 <= Length(Kinds) <= Length(Deeper) + 1 & IsPaired(Glossary & Kinds) = False
   Deepest = Kinds when Length(Kinds) < 2
@@ -72,8 +72,7 @@ IsCalled = Bool
 IsPaired = Bool
 
 Kind & Kinds & Setting & Wanted -> Bearings
-  Bearings = Deepest(Glossary(Setting) & Kinds = Entitling)
-    when IsCase(Kind & Setting & Wanted) = True
+  Bearings = Deepest(Glossary(Setting) & Kinds = Entitling) when IsCase(Kind & Setting & Wanted)
   Bearings = Taken(Entitling & 1) when IsCase(Kind & Setting & Wanted) = False
   Entitling = Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) != ""))
 
@@ -83,7 +82,7 @@ Kind & Setting & Wanted -> Medials
   Medials
     = Filtered(
           Entitling
-          & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True)
+          & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))))
         )
         then Filtered(
                Within(Kind = Elected)
@@ -98,9 +97,9 @@ Kind & Setting & Wanted -> Medials
       & Contains(Contained = Kind(Wanted) & Kinds = Entitling) = False
   Medials = List()
     when Form(Kind = Elected) != "cases"
-      | IsLaw(Setting) = True
-      | Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = True
-      | Contains(Contained = Kind(Wanted) & Kinds = Entitling) = True
+      | IsLaw(Setting)
+      | Contains(Contained = Head(Kind) & Head(Within(Kind = Elected)))
+      | Contains(Contained = Kind(Wanted) & Kinds = Entitling)
   Pursued = Kind
 
 Medial = Kind

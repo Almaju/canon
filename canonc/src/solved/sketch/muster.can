@@ -9,7 +9,7 @@ IsWrapping = Bool
 Muster = Chronicle
 
 Notion & Title -> Disclosed
-  Disclosed = Leading(Notions(Notion)) when IsWrapping = True
+  Disclosed = Leading(Notions(Notion)) when IsWrapping
   Disclosed = Notion when IsWrapping = False
   IsWrapping
     = (Stripe(Notion) = Invoking
@@ -23,7 +23,7 @@ Postulant & Tasks & Title -> Hired | Nothing
   Hired = First(
     Filtered(
       Tasks
-      & Test = (Task -> Bool = Text(Title(Task)) = Text(Postulant) & IsReceiving(Task & Title) = True)
+      & Test = (Task -> Bool = Text(Title(Task)) = Text(Postulant) & IsReceiving(Task & Title))
     )
   )
 

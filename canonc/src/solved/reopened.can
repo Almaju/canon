@@ -7,11 +7,7 @@ Cursor & Item & Source -> Legend
   HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
   Legend = Item when Item != Signature
   Legend = Item(
-    Signature = Signature(
-      Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt))
-      & Named(HeadAt)
-      & Operation(Signature)
-    )
+    Signature = Signature(Signature & Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt)) & Named(HeadAt))
   )
     when Item = Signature
 

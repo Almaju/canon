@@ -37,8 +37,7 @@ Headcount & Sketches & Title -> Unspooled
   )
 
 Headcount & Sketches -> Cohesion
-  Cohesion = Cohesion(Headcount = Headcount + 1 & Sketches)
-    when IsCohesive(Headcount & Sketches) = True
+  Cohesion = Cohesion(Headcount = Headcount + 1 & Sketches) when IsCohesive(Headcount & Sketches)
   Cohesion = Headcount when IsCohesive(Headcount & Sketches) = False
 
 Headcount & Sketches -> IsCohesive
@@ -76,7 +75,7 @@ Sketches & Title & Wardrobe -> Braided | Rebuff
                  & Wardrobe
                )
              )
-    when IsForward = True
+    when IsForward
   Braided = Curled(
     Headcount = Unspooled(Headcount = Cohesion(Headcount = 0 & Sketches) & Sketches & Title)
     & Sketches

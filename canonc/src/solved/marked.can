@@ -14,7 +14,7 @@ Caught = Texts
 Expr & Marks -> Marked
   Beginning = Labelled(Marks & Operand(Expr))
   Marked = Expr(
-    Operand(Beginning)
+    Beginning
     & Steps = (Steps(Beginning) then List(Steps(Expr) & (Step -> Step = Trodden(Marks & Step))))
   )
 
@@ -57,7 +57,7 @@ Marks & Operand -> Labelled
   Labelled = Expr(Operand(Template = Strewn(Marks & Pieces = Template)) & Steps = List())
     when Operand = Template
   Labelled = Worded(Title = "@{Word}")
-    when Operand = Word & Contains(Contained = Text(Word) & Marks) = True
+    when Operand = Word & Contains(Contained = Text(Word) & Marks)
   Labelled = Worded(Title = Word)
     when Operand = Word & Contains(Contained = Text(Word) & Marks) = False
 

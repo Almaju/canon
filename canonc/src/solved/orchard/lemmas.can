@@ -93,13 +93,13 @@ Item & LemmaName -> IsSpoken
   IsSpoken = False when Item != Arrow
 
 Items & LemmaName -> IsNamesake
-  IsNamesake = (Length(Filtered(Items & Test = (Item -> Bool = IsSpoken(Item & LemmaName) = True))) != 0)
+  IsNamesake = (Length(Filtered(Items & Test = (Item -> Bool = IsSpoken(Item & LemmaName)))) != 0)
 
 Items & Lemmas -> SpokenTypedefs
   SpokenTypedefs = List(
     Filtered(
       Lemmas
-      & Test = (Lemma -> Bool = IsNamesake(Items & LemmaName = Text(LemmaTitle(Lemma))) = True)
+      & Test = (Lemma -> Bool = IsNamesake(Items & LemmaName = Text(LemmaTitle(Lemma))))
     )
     & (Lemma -> Item = Item(Typedef(Lemma)))
   )

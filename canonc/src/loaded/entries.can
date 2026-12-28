@@ -7,7 +7,7 @@ Entries = Map(Title & Renderings)
 
 Entries & Item -> Entered
   Entered = Entered(Entries & Renderings = List() & Title = "Ord")
-    when Item = Passage & IsOrdering(Passage) = True
+    when Item = Passage & IsOrdering(Passage)
   Entered = Entered(Entries & Renderings = List() & Title = Cored(Title = Answering(Passage)))
     when Item = Passage & IsOrdering(Passage) = False & Answering(Passage) != ""
   Entered = Entries when Item = Example

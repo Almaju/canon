@@ -20,13 +20,11 @@ Depot & IsBinding & Title -> Tier
   )
   Near = Filtered(Bundled & Test = (Volume -> Bool = IsBinding(Lodging(Volume)) = IsBinding))
   Tier = Bundled
-    when Length(Near) != 0
-      & IsTyped(Title & Volumes = Near) = False
-      & IsTyped(Title & Volumes = Bundled) = True
+    when Length(Near) != 0 & IsTyped(Title & Volumes = Near) = False & IsTyped(Title & Volumes = Bundled)
   Tier = Bundled when Length(Near) = 0
   Tier = Near
     when Length(Near) != 0
-      & (IsTyped(Title & Volumes = Near) = True | IsTyped(Title & Volumes = Bundled) = False)
+      & (IsTyped(Title & Volumes = Near) | IsTyped(Title & Volumes = Bundled) = False)
 
 Depot & Lodging & Path & Title -> Modular
   Abroad = Filtered(
@@ -71,7 +69,7 @@ Depot & Title & Volume -> Implied
   Beside = Filtered(
     (Shelved(Berth = "{Folder}{Filed(Title)}.can" & Stock(Depot))
        then Shelved(Berth = "{Folder}{Filed(Title)}.md" & Stock(Depot)))
-    & Test = (Volume -> Bool = Contains(Entries(Volume) & Key = Title) = True)
+    & Test = (Volume -> Bool = Contains(Entries(Volume) & Key = Title))
   )
   Folder = Substring(
     Berth(Volume)
@@ -80,7 +78,7 @@ Depot & Title & Volume -> Implied
   )
   Implied = Beside then Tier(Depot & IsBinding = False & Title)
     when IsTyped(Title & Volumes = Beside) = False
-  Implied = Beside when IsTyped(Title & Volumes = Beside) = True
+  Implied = Beside when IsTyped(Title & Volumes = Beside)
 
 Depot & Title & Volume -> Sighted
   Sighted = Implied(Depot & Title & Volume) when Value(Key = Title & Routes(Volume)) = Nothing
@@ -176,7 +174,7 @@ Volumes -> Distinguished
     & Distinguished = List(Volume)()
     & (Distinguished & Volume -> Distinguished
         Distinguished = Distinguished
-          when Contains(Contained = Berth(Volume) & Berths(Volumes = Distinguished)) = True
+          when Contains(Contained = Berth(Volume) & Berths(Volumes = Distinguished))
         Distinguished = Distinguished then Volume
           when Contains(Contained = Berth(Volume) & Berths(Volumes = Distinguished)) = False
       )

@@ -40,7 +40,7 @@ Bay & PieceWords & Scenes & Types -> SlotScenes
         Scenes
         & (Scene -> Scene
             = Scene(
-                Cosmos(Scene)
+                Scene
                 & Figments = (Figments(Scene)
                      then RecordFigment(
                             Bays(

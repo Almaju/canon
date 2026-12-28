@@ -10,11 +10,11 @@ Aspects & Depot & IsGeneral & Title & Volume -> Embody
   Alike = Filtered(
     Aspects
     & Test = (Aspect -> Bool
-        = (IsGeneral = True
-             | Contains(
-                 Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
-                 & List(Imports(Volume) & (Import -> Text = Text(Path(Import))))
-               ) = True)
+        = IsGeneral
+            | Contains(
+                Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
+                & List(Imports(Volume) & (Import -> Text = Text(Path(Import))))
+              )
       )
   )
   Embody = Imprint(
@@ -28,7 +28,7 @@ Aspects & Depot & IsGeneral & Title & Volume -> Embody
         )
     )
   )
-    when Value(Key = Title & Routes(Volume)) = Nothing & (IsGeneral = True | Length(Alike) > 1)
+    when Value(Key = Title & Routes(Volume)) = Nothing & (IsGeneral | Length(Alike) > 1)
   Embody = Imprint(Aspects = Alike)
     when Value(Key = Title & Routes(Volume)) != Nothing | (IsGeneral = False & Length(Alike) <= 1)
   Vicinity = Vicinity(
@@ -78,7 +78,7 @@ Depot & Title & Volume -> Befitting
     = (IsTyped(
            Title
            & Volumes = Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) = "canon"))
-         ) = True
+         )
          & IsShadowing(Depot & Title) = False)
   Lodging = Lodging(Volume)
   Mine = Imprint(Title & Volumes = (List(Volume) then Domestic))

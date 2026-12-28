@@ -4,7 +4,7 @@ Cursor = Int
 Cursor & Margin & Source & Start -> IsEnded
   IsEnded
     = (Margin > 0
-         & Contains(Substring(Source & From = Cursor & To = Start - 1) & "\n") = True
+         & Contains(Substring(Source & From = Cursor & To = Start - 1) & "\n")
          & Column(Cursor = Start & Source) <= Margin
          & Contains(")]}}" & Substring(Source & From = Start & To = Start)) = False)
 
@@ -12,7 +12,7 @@ Cursor & Margin & Source -> Token
   Start = Start(Cursor & Source)
   Stop = Stop(Source & Start)
   Token = Token(Lexeme = "" & Start = Cursor & Stop = Cursor)
-    when IsEnded(Cursor & Margin & Source & Start) = True
+    when IsEnded(Cursor & Margin & Source & Start)
   Token = Token(Lexeme = Substring(Source & From = Start & To = Stop - 1) & Start & Stop)
     when IsEnded(Cursor & Margin & Source & Start) = False
 
@@ -26,7 +26,7 @@ Cursor & Source -> DigitEdge
   DigitEdge = Cursor when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = False
   DigitEdge = Cursor when ByteAt(Source & Cursor) = Nothing
   DigitEdge = DigitEdge(Cursor = Cursor + 1 & Source)
-    when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = True
+    when ByteAt(Source & Cursor) = Byte & IsDigit(Byte)
 
 Cursor & Source -> Fraction
   Edge = DigitEdge(Cursor = Cursor + 1 & Source)
@@ -59,7 +59,7 @@ Cursor & Source -> WordEdge
     when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = False & IsLetter(Byte) = False
   WordEdge = Cursor when ByteAt(Source & Cursor) = Nothing
   WordEdge = WordEdge(Cursor = Cursor + 1 & Source)
-    when ByteAt(Source & Cursor) = Byte & (IsDigit(Byte) = True | IsLetter(Byte) = True)
+    when ByteAt(Source & Cursor) = Byte & (IsDigit(Byte) | IsLetter(Byte))
 
 DigitEdge = Int
 Edge = Int
@@ -81,8 +81,7 @@ Signed = Int
 Source = Text
 
 Source & Start -> Stop
-  Stop = NumberEdge(Cursor = Start & Source)
-    when ByteAt(Source & Start) = Byte & IsDigit(Byte) = True
+  Stop = NumberEdge(Cursor = Start & Source) when ByteAt(Source & Start) = Byte & IsDigit(Byte)
   Stop = Start + 1
     when ByteAt(Source & Start) = Byte
       & IsDigit(Byte) = False
@@ -95,7 +94,7 @@ Source & Start -> Stop
       & Substring(Source & From = Start & To = Start + 1) = ("!=" | "->" | "<=" | ">=")
   Stop = Start when ByteAt(Source & Start) = Nothing
   Stop = WordEdge(Cursor = Start & Source)
-    when ByteAt(Source & Start) = Byte & IsDigit(Byte) = False & IsLetter(Byte) = True
+    when ByteAt(Source & Start) = Byte & IsDigit(Byte) = False & IsLetter(Byte)
 
 Start = Int
 Stop = Int

@@ -26,7 +26,7 @@ EmittedStep & SearchPlan & SearchTask -> WrittenPrograms
       & SearchPlan
     )
   )
-    when IsShown(KnownName(EmittedStep)) = True
+    when IsShown(KnownName(EmittedStep))
   WrittenPrograms = List() when IsShown(KnownName(EmittedStep)) = False
 
 FoundProgram = Items & LiftLine & SearchPlan

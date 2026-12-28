@@ -9,7 +9,7 @@ Glossary & Valued -> Uplifted
     & Kind = Foremost(Kinds = Possibilities(Glossary & Kind(Valued)))
     & Traces = (Traces(Valued) then Trace(Escaping = Possibilities(Glossary & Kind(Valued))))
   )
-    when IsSeveral(Glossary & Kind(Valued)) = True
+    when IsSeveral(Glossary & Kind(Valued))
 
 Node & Setting & State -> Principal
   Principal = Uplifted(Glossary(Setting) & Valued(Node & Setting & State))

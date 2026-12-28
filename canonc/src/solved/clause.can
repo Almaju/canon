@@ -39,7 +39,7 @@ Bay & Expr & Inlets -> IsRiding
   Notion = Notion(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
 
 Bay & Expr & Inlets -> Versions
-  Versions = Filtered(Types(Inlet) & Test = (Type -> Bool = IsVersion(Expr & Type) = True))
+  Versions = Filtered(Types(Inlet) & Test = (Type -> Bool = IsVersion(Expr & Type)))
     when At(Inlets & Bay) = Inlet
   Versions = List() when At(Inlets & Bay) = Nothing
 
@@ -81,10 +81,7 @@ Docked = Bays
 Docked & Expr & Inlets -> Loosely
   Loosely = 0 when Stripe(Notion(Expr)) != Naming
   Loosely = Foremost(
-    Bays = Filtered(
-      Vacancies(Docked & Inlets)
-      & Test = (Bay -> Bool = IsRiding(Bay & Expr & Inlets) = True)
-    )
+    Bays = Filtered(Vacancies(Docked & Inlets) & Test = (Bay -> Bool = IsRiding(Bay & Expr & Inlets)))
   )
     when Stripe(Notion(Expr)) = Naming
 
@@ -113,7 +110,7 @@ Docked & Inlets -> Vacancies
 Equation & Inlets & Title -> Clause | Nothing
   Clause = Boarded(
     Arguments = (Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets) = False))
-       then Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets) = True)))
+       then Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets))))
     & Clause = Clause(Expr = Upshot(Equation) & Markers = List(Inlets & (Inlet -> Text = "")))
     & Docked = List(Bay)()
     & Inlets

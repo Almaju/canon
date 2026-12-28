@@ -18,8 +18,8 @@ Agenda(S & T) -> Plan(S & T)
   Plan(Free) = List()
 
 Agenda(S & T) -> Slots(S)
-  Ascending(Slots(Agenda)) = True
-  Distinct(Slots(Agenda)) = True
+  Ascending(Slots(Agenda))
+  Distinct(Slots(Agenda))
   Slots = Slot(Plan(Agenda))
 
 Cancel(S) = S
@@ -36,7 +36,7 @@ Nothing -> Agenda(S & T)
         then Planned(Slot(Reserve) & Task(Reserve))
         then Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) > Slot(Reserve)))
     when Contains(Slot(Reserve) & Slots(Agenda)) = False
-  Plan(Agenda(Agenda & Reserve)) = Plan(Agenda) when Contains(Slot(Reserve) & Slots(Agenda)) = True
+  Plan(Agenda(Agenda & Reserve)) = Plan(Agenda) when Contains(Slot(Reserve) & Slots(Agenda))
 
 Plan(S & T) = List(Planned(S & T))
 Planned(S & T) = Slot(S) & Task(T)

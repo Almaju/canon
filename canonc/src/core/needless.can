@@ -10,11 +10,11 @@ Casts & Decision & Passage & Setting & State -> Needless
     Filtered(
       Laws(Passage)
       & Test = (Law -> Bool
-          = (IsRestating(Law & Passage) = True
-               & IsSpare(
-                   Decision
-                   & Likewise = Decision(Casts = Bereft(Casts & Forgone = Law) & Setting & State)
-                 ) = True)
+          = IsRestating(Law & Passage)
+              & IsSpare(
+                  Decision
+                  & Likewise = Decision(Casts = Bereft(Casts & Forgone = Law) & Setting & State)
+                )
         )
     )
     & (Law -> Trace
@@ -47,14 +47,14 @@ Law & Passage -> IsRestating
          & Contains(
              Contained = Head(Node = Fact(Law))
              & List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
-           ) = True)
+           ))
     when Meaning(Law) = Node & Node = Fact(Law)
   IsRestating
     = (Condition(Law) != Nothing
          & Contains(
              Contained = Head(Node = Fact(Law))
              & List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
-           ) = True)
+           ))
     when Meaning(Law) = Nothing
   IsRestating = False when Meaning(Law) = Node & Node != Fact(Law)
 
@@ -66,4 +66,4 @@ Trace -> IsFault
   IsFault = True when Trace = Fault
 
 Traces -> Faults
-  Faults = Filtered(Traces & Test = (Trace -> Bool = IsFault(Trace) = True))
+  Faults = Filtered(Traces & Test = (Trace -> Bool = IsFault(Trace)))

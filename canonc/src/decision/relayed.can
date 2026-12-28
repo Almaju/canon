@@ -59,14 +59,14 @@ Quitted = Telling
 Relayed = Decision
 
 Setting & State -> Quitted | Nothing
-  Nothing when IsLaw(Setting) = True
+  Nothing when IsLaw(Setting)
   Quitted = First(
     Reversed(
       Filtered(
         Tellings(State)
         & Test = (Telling -> Bool
-            = (IsLatest(Kind(Telling) & Node(Telling) & State) = True
-                 & IsGone(Glossary(Setting) & Kind(Telling) & Node(Telling) & State) = True)
+            = IsLatest(Kind(Telling) & Node(Telling) & State)
+                & IsGone(Glossary(Setting) & Kind(Telling) & Node(Telling) & State)
           )
       )
     )

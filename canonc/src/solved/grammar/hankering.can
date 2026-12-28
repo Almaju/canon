@@ -5,7 +5,7 @@ Brim = Int
 Epithets = Bundles
 
 Epithets & IsEnding -> Hankering
-  Hankering = Vying(Epithets = (Epithets then "the end")) when IsEnding = True
+  Hankering = Vying(Epithets = (Epithets then "the end")) when IsEnding
   Hankering = Vying(Epithets) when IsEnding = False
 
 Epithets -> Vying
@@ -29,7 +29,7 @@ IsEnding & Pastures -> Hankering
   Hankering = Hankering(
     Epithets = (Epithets(
          Swaths = Folded(
-           Filtered(Pastures & Test = (Pasture -> Bool = IsLegible(Pasture) = True))
+           Filtered(Pastures & Test = (Pasture -> Bool = IsLegible(Pasture)))
            & Whetted = List(Swath)()
            & (Pasture & Whetted -> Whetted = Whetted(Supplement = Pasture & Swaths = Whetted))
          )

@@ -21,10 +21,10 @@ Extolled = Overture
 
 Extremity & Overture & Task -> Crested
   Crested = Overture(
-    Commissions = (Commissions(Overture) then Commissions(Extremity))
+    Overture
+    & Commissions = (Commissions(Overture) then Commissions(Extremity))
     & Items = (Items(Overture) then Items(Extremity))
     & Ranks = (Ranks(Overture) then Ranks(Extremity))
-    & Tasks(Overture)
   )
     when Length(Items(Extremity)) != 0
   Crested = Overture(Overture & Tasks = (Tasks(Overture) then Task))

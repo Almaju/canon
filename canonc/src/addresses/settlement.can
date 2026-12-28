@@ -20,9 +20,8 @@ Agreement & Errand & IsPledged & Items -> Endorsed | Fault
 
 Agreement & Errand & Rebuffs -> Hedged
   Hedged = Passage(
-    Answers = (Word("Told0At{Nth(Errand)}") then List(Rebuffs & (Kind -> Node = Word(Spelled(Kind)))))
-    & Bounds(Agreement)
-    & Inputs(Agreement)
+    Agreement
+    & Answers = (Word("Told0At{Nth(Errand)}") then List(Rebuffs & (Kind -> Node = Word(Spelled(Kind)))))
     & Laws = List(
         Laws(Agreement)
         & (Law -> Law
@@ -31,7 +30,6 @@ Agreement & Errand & Rebuffs -> Hedged
               when Fact(Law) = Node(Word("Settled0At{Nth(Errand)}"))
           )
       )
-    & World(Agreement)
   )
 
 Agreement & Errand & Rebuffs -> Relayed
@@ -149,7 +147,7 @@ Glossary & Law & Scope -> Coining | Fault
     & Swaps = List()
   )
     when IsType(Glossary & Title = Title(Head(Node = Fact(Law)))) = False
-  Coining = List() when IsType(Glossary & Title = Title(Head(Node = Fact(Law)))) = True
+  Coining = List() when IsType(Glossary & Title = Title(Head(Node = Fact(Law))))
 
 Handful = Text
 Hedged = Passage
@@ -166,7 +164,7 @@ Laws & Voiced -> Voiceful
     Laws
     & Test = (Law -> Bool
         = (StartsWith("New0" & Text = Head(Node = Fact(Law))) = False
-             | Contains(Contained = Title(Head(Node = Fact(Law))) & Voiced) = True)
+             | Contains(Contained = Title(Head(Node = Fact(Law))) & Voiced))
       )
   )
 

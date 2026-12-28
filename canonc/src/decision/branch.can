@@ -53,14 +53,14 @@ Glossary & Laws & State & Verdict -> Branches
   )
     when Verdict = Doubt
   Branches = Halves(
-    Failing = Pairing(Relation(Left(Relation) & Right(Relation) & Stance = 7 - Stance(Relation)) & State)
+    Failing = Pairing(Relation(Relation & Stance = 7 - Stance(Relation)) & State)
     & Glossary
     & Holding = Pairing(Relation & State)
     & Stance(Relation)
   )
     when Verdict = Relation
   Branches = Halves(
-    Failing = Resized(Sizing(Like(Sizing) & Node(Sizing) & Stance = 7 - Stance(Sizing)) & State)
+    Failing = Resized(Sizing(Sizing & Stance = 7 - Stance(Sizing)) & State)
     & Glossary
     & Holding = Resized(Sizing & State)
     & Stance(Sizing)
@@ -81,7 +81,7 @@ Glossary & Laws & State & Verdict -> Branches
     & Ranges = Remaining(Node(Sizing) & State)
     & State
   )
-    when Verdict = Sizing & IsTallied(Laws & Sizing & State) = True
+    when Verdict = Sizing & IsTallied(Laws & Sizing & State)
 
 Glossary & Node & State & Texts -> Recital
   Pronoun = Pronoun(Glossary & Node & State & Title = "Text")
@@ -121,7 +121,7 @@ Glossary & Node & State & Texts -> Recital
 Glossary & Node & State & Title -> Pronoun
   Kind = Asking(Inferred(Glossary & Node & Scope(State)))
   Pronoun = Title
-    when Head(Kind) = "" | Length(Within(Kind)) != 0 | IsAny(Title = Title(Head(Kind))) = True
+    when Head(Kind) = "" | Length(Within(Kind)) != 0 | IsAny(Title = Title(Head(Kind)))
   Pronoun = Title(Head(Kind))
     when Head(Kind) != "" & Length(Within(Kind)) = 0 & IsAny(Title = Title(Head(Kind))) = False
 
@@ -151,11 +151,10 @@ Nodes -> Spoken
     & (List(Text) & Node -> List(Text)
         List = List
           when Node = Quoted
-            & (IsRaw(Pieces = Quoted) = False
-                 | Contains(Contained = Raw(Pieces = Quoted) & List) = True)
+            & (IsRaw(Pieces = Quoted) = False | Contains(Contained = Raw(Pieces = Quoted) & List))
         List = List then Raw(Pieces = Quoted)
           when Node = Quoted
-            & IsRaw(Pieces = Quoted) = True
+            & IsRaw(Pieces = Quoted)
             & Contains(Contained = Raw(Pieces = Quoted) & List) = False
         List = List when Node != Quoted
       )

@@ -25,7 +25,7 @@ Size = Int
 
 Text & Typedef -> Fresh
   Fresh = Typedef when Length(Text) = 1
-  Fresh = Typedef(Size(Typedef) & Title = Text) when Length(Text) != 1
+  Fresh = Typedef(Typedef & Title = Text) when Length(Text) != 1
 
 Text -> Declared
   Declared = Fresh(Text & Typedef(Size = 5 & Title = "fresh")) when Text = ("y" | "yy")

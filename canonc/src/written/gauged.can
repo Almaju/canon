@@ -12,7 +12,7 @@ Decade = Int
 
 Decade & IsPadded & Named & Unit -> Exhibit
   Exhibit = "Json -> {Named} | MalformedJson\n  {Named} = UnitsRead(Json & UnitPlaces = {Decade}) * {Single}\n\n{Named} -> Encoded\n  Encoded = \"{{UnitDigits{Figures}}}\"\n\n{Named} -> Text\n  Text = \"{{{Fashion}{Figures}}} {Unit}\"\n\n"
-  Fashion = "UnitDecimal" when IsPadded = True
+  Fashion = "UnitDecimal" when IsPadded
   Fashion = "UnitDigits" when IsPadded = False
   Figures = "(UnitCount = Quotient({Named} & {Single}) & UnitPlaces = {Decade})"
   Single = Single(Decade & Unit)
@@ -29,12 +29,10 @@ Declared -> Gauged
   Gauged = Declared when First(Ripe(Declared)) = Nothing
   Gauged = Gauged(
     Declared = Declared(
-      Condition = Rejoined(
-        Facts = Filtered(Facts(Condition(Declared)) & Test = (Node -> Bool = Node != Settling))
-      )
-      & Named(Declared)
-      & Node(Declared)
-      & Parameters(Declared)
+      Declared
+      & Condition = Rejoined(
+          Facts = Filtered(Facts(Condition(Declared)) & Test = (Node -> Bool = Node != Settling))
+        )
       & Yardsticks = (Yardsticks(Declared) then Yardage(Node = Settling & Yardsticks(Declared)))
     )
   )
@@ -102,7 +100,7 @@ Node & Yardsticks -> Held
   Held = List(Holds(Whole)) when Node = Whole
   Rated = Node(
     Measure(
-      Decimal(Measure)
+      Measure
       & Holds = Folded(
           Yardsticks
           & 0
@@ -111,8 +109,6 @@ Node & Yardsticks -> Held
               Int = Int when Unit(Yardstick) != Unit(Measure)
             )
         )
-      & Measurand(Measure)
-      & Unit(Measure)
     )
   )
     when Node = Measure
@@ -129,7 +125,7 @@ Sides & Subject & Yardsticks -> Yardage
   Yardage = List(
     Filtered(
       Held(Node(Side) & Yardsticks)
-      & Test = (Holds -> Bool = IsReckonable(Decimal(Measure) & Holds) = True)
+      & Test = (Holds -> Bool = IsReckonable(Decimal(Measure) & Holds))
     )
     & (Holds -> Yardstick = Yardstick(Holds & IsPadded = (Decimal(Measure) != "1") & Unit(Measure)))
   )

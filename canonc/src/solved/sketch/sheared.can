@@ -7,13 +7,13 @@ Bundles -> Rind
   IsEdged = (Bundle(Bay = 2 & Bundles) = "String" & Bundle(Bay = 3 & Bundles) = "String")
   IsFlanked = (Bundle(Bay = 1 & Bundles) = "String" & Bundle(Bay = 4 & Bundles) = "String")
   Rind = ""
-    when IsEdged = False & IsFlanked = True & Bundle(Bay = 2 & Bundles) != Bundle(Bay = 3 & Bundles)
+    when IsEdged = False & IsFlanked & Bundle(Bay = 2 & Bundles) != Bundle(Bay = 3 & Bundles)
+  Rind = "" when IsEdged & Bundle(Bay = 1 & Bundles) != Bundle(Bay = 4 & Bundles)
   Rind = "" when IsEdged = False & IsFlanked = False
-  Rind = "" when IsEdged = True & Bundle(Bay = 1 & Bundles) != Bundle(Bay = 4 & Bundles)
   Rind = Bundle(Bay = 1 & Bundles)
-    when IsEdged = True & Bundle(Bay = 1 & Bundles) = Bundle(Bay = 4 & Bundles)
+    when IsEdged & Bundle(Bay = 1 & Bundles) = Bundle(Bay = 4 & Bundles)
   Rind = Bundle(Bay = 2 & Bundles)
-    when IsEdged = False & IsFlanked = True & Bundle(Bay = 2 & Bundles) = Bundle(Bay = 3 & Bundles)
+    when IsEdged = False & IsFlanked & Bundle(Bay = 2 & Bundles) = Bundle(Bay = 3 & Bundles)
 
 Clipping = Swaths
 
@@ -46,8 +46,7 @@ Depositions & Task & Wardrobe -> Sheared | Nothing
       & (Bundles & Deposition -> Bundles = Bundles then Knobs(Sketch(Deposition)))
     )
   )
-  Sheared = Sheared(Sketches = Value(Key = Text(Rind) & Map = Scripts(Wardrobe)))
-    when IsShearable = True
+  Sheared = Sheared(Sketches = Value(Key = Text(Rind) & Map = Scripts(Wardrobe))) when IsShearable
 
 IsEdged = Bool
 IsFlanked = Bool

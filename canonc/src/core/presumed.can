@@ -10,7 +10,7 @@ Expr & Kind & Node & Setting & Slot & Wanted -> Presumed
          & Suiting(Glossary(Setting) & Kind & Wanted) != "outright")
   Presumed = List() when IsPresumed = False
   Presumed = Unasked(Expr & Kinds = List() & Node & Setting & Title(Head(Kind = Wanted)))
-    when IsPresumed = True
+    when IsPresumed
 
 IsPresumed = Bool
 Presumed = Traces

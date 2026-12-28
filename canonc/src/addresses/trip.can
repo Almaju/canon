@@ -29,19 +29,16 @@ Key & Node & Query & Row & Trip -> Sought | Fault
 
 Ledger & Query & Row & Spot & Trip -> Sought
   Sought = Trip(
-    Finds = (Finds(Trip)
-       then Reading(
-              Status = 404
-              & Title = Title(Row)
-              & Query = Asked(Nodes = (Query then Rows(Ledger & Spot)) & Word = "Found0{Title(Ledger)}")
-            ))
-    & Items(Trip)
-    & Steps(Trip)
+    Trip
+    & Finds = (Finds(Trip)
+         then Reading(
+                Status = 404
+                & Title = Title(Row)
+                & Query = Asked(Nodes = (Query then Rows(Ledger & Spot)) & Word = "Found0{Title(Ledger)}")
+              ))
     & View = View(
-        Founds = (Founds(View(Trip)) then Found(Row = Row(Ledger) & Title = Title(Row)))
-        & Glossary(View(Trip))
-        & Spots(View(Trip))
-        & Titles(View(Trip))
+        View(Trip)
+        & Founds = (Founds(View(Trip)) then Found(Row = Row(Ledger) & Title = Title(Row)))
       )
   )
 
@@ -58,8 +55,7 @@ Query & Row & Spot & Trip -> Sought
 
 Reading & Trip -> Lengthened
   Lengthened = Trip(
-    Finds(Trip)
-    & Items(Trip)
+    Trip
     & Steps = (Steps(Trip) then Step(Reading))
     & View = Broader(Title(Reading) & View(Trip))
   )
@@ -68,8 +64,8 @@ Rows = Node
 Sought = Trip
 
 Title & View -> Broader
-  Broader = View when Contains(Titles(View) & Contained = Title) = True
-  Broader = View(Founds(View) & Glossary(View) & Spots(View) & Titles = (Titles(View) then Title))
+  Broader = View when Contains(Titles(View) & Contained = Title)
+  Broader = View(View & Titles = (Titles(View) then Title))
     when Contains(Titles(View) & Contained = Title) = False
 
 Trip = Finds & Items & Steps & View

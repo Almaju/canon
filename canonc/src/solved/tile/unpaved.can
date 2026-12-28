@@ -29,7 +29,7 @@ Mosaic & Relic & Rulebook & Task -> Unpaving | Rebuff
       & Ultimatum != ""
       & Text(Base(Rulebook & Type = Simply(Title = Ultimatum))) != "String"
   Rebuff = "{Label(Task)}: two texts may be written alike"
-    when IsMistakable(Bookends & Pastures(Relic)) = True
+    when IsMistakable(Bookends & Pastures(Relic))
   Ultimatum = Ultimatum(Rulebook & Task)
   Unpaving
     = Items(Relic)
@@ -52,7 +52,7 @@ Mosaic & Rulebook -> Allegiance
   Allegiance = List(Rank(Pact)) when Pact(Rulebook & Task = Task(Mosaic)) = Pact
 
 Mosaics & Rulebook & Task -> Unpaved | Rebuff
-  Reviews = Filtered(Mosaics & Test = (Mosaic -> Bool = IsMated(Mosaic & Rulebook & Task) = True))
+  Reviews = Filtered(Mosaics & Test = (Mosaic -> Bool = IsMated(Mosaic & Rulebook & Task)))
   Unpaved = Finding(
     Items = Unpaving(
       Mosaic

@@ -47,7 +47,7 @@ Timeless = Fault
 
 Title & View -> IsKnown
   IsKnown
-    = (Contains(Titles(View) & Contained = Title) = True
+    = (Contains(Titles(View) & Contained = Title)
          | Length(Filtered(Spots(View) & Test = (Spot -> Bool = IsShelf(Spot & Title)))) != 0)
 
 View & Word -> Rivals
@@ -62,6 +62,6 @@ View & Word -> Rivals
 
 View & Word -> Whose | Fault
   Whose = Whose(Rivals(View & Word) & Word) when IsKnown(Title = Title(Word) & View) = False
-  Whose = Word when IsKnown(Title = Title(Word) & View) = True
+  Whose = Word when IsKnown(Title = Title(Word) & View)
 
 Whose = Text

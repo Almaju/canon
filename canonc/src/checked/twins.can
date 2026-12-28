@@ -26,7 +26,7 @@ Headers & Registry -> Twins
     & (Header & Twins -> Twins
         Twins
           = Twins then Fault(Message = "`{Title(Item(Header))}` is declared twice" & Place(Header))
-          when IsTwin(Declarations(Registry) & Item(Header)) = True
+          when IsTwin(Declarations(Registry) & Item(Header))
         Twins = Twins when IsTwin(Declarations(Registry) & Item(Header)) = False
       )
   )

@@ -78,7 +78,7 @@ Bay & HeightLine & Text & Texts -> VeiledParts
 Bay & ItemSpan & SymbolWord -> IsHollow
   IsHollow = False when Bay <= Length(SymbolWord) & IsSided = False
   IsHollow = IsHollow(Bay = Bay + ItemSpan & ItemSpan & SymbolWord)
-    when Bay <= Length(SymbolWord) & IsSided = True
+    when Bay <= Length(SymbolWord) & IsSided
   IsHollow = True when Bay > Length(SymbolWord)
   IsSided
     = (SignCode(Bay & Text = SymbolWord) = 33
@@ -161,7 +161,7 @@ ChildBlock & LiftLine & LineSpan & LineSpread & RowBay -> LearnedHeight
     & PredictedHigh = 0 - 1
     & PredictedLow = 1000
   )
-    when IsCloser = True
+    when IsCloser
   NearHigh = ChildHeight(Bay = RowBay * 2 & ChildBlock)
   NearLow = ChildHeight(Bay = RowBay * 2 - 1 & ChildBlock)
 
@@ -223,7 +223,7 @@ ItemSpan & MeasureBase & MeasureName & SymbolWord -> FreeHeight
   FreeHeight = "{Sign(Bay = MeasureBase + 1)}~"
     when MeasureName != "" & SymbolWord != "" & IsHollow(Bay = 1 & ItemSpan & SymbolWord) = False
   FreeHeight = "{Sign(Bay = MeasureBase)}~"
-    when MeasureName != "" & SymbolWord != "" & IsHollow(Bay = 1 & ItemSpan & SymbolWord) = True
+    when MeasureName != "" & SymbolWord != "" & IsHollow(Bay = 1 & ItemSpan & SymbolWord)
   FreeHeight = PlainHeight(Bay = MeasureBase) when MeasureName != "" & SymbolWord = ""
 
 LearnedHeight = Text

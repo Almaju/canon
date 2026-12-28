@@ -66,12 +66,12 @@ Consequence & Radix & Sample -> Toll
   Toll = 0 - 1
     when Notches(Consequence) < 1000000000
       & Token(Consequence) = Quantity
-      & (Quantity = 1) != (IsBelow(Sample) = True)
+      & (Quantity = 1) != IsBelow(Sample)
   Toll = 0 - 1 when Notches(Consequence) >= 1000000000
   Toll = Notches(Consequence)
     when Notches(Consequence) < 1000000000
       & Token(Consequence) = Quantity
-      & (Quantity = 1) = (IsBelow(Sample) = True)
+      & (Quantity = 1) = IsBelow(Sample)
   Toll = Tariff(Digits & Radix & Sample & Notches(Consequence))
     when Notches(Consequence) < 1000000000 & Token(Consequence) = Digits
 
@@ -95,7 +95,7 @@ Contestant & Laureates -> IsBetter
 Contestant & Searched -> Crowned
   Crowned = Searched when IsBetter(Contestant & Laureates(Searched)) = False
   Crowned = Searched(Searched & Laureates = List(Contestant))
-    when IsBetter(Contestant & Laureates(Searched)) = True
+    when IsBetter(Contestant & Laureates(Searched))
 
 Cost = Int
 
@@ -119,7 +119,7 @@ Course & Duty & Plans & Radix & Samples & Searched -> Assessed
     when IsWithin(
       Room = Territory(Ordinal = 1 & Slots(Duty))
       & Span = Demand(Course & Territory = Territory(Ordinal = 1 & Slots(Duty)))
-    ) = True
+    )
   Assessed = Searched(
     Searched
     & Wider = Narrower(

@@ -22,17 +22,17 @@ Augend & Title & Totality -> Coupled
     IsSummable = True
     & Polynomial = Amassed(Addend = Polynomial(Totality = Augend) & Polynomial(Totality) & Times = 0 - 1)
   )
-    when IsSummable(Totality) = True & IsSummable(Totality = Augend) = True & Title = "Difference"
+    when IsSummable(Totality) & IsSummable(Totality = Augend) & Title = "Difference"
   Coupled = Totality(
     IsSummable = True
     & Polynomial = Amassed(Addend = Polynomial(Totality = Augend) & Polynomial(Totality) & Times = 1)
   )
-    when IsSummable(Totality) = True & IsSummable(Totality = Augend) = True & Title = "Sum"
+    when IsSummable(Totality) & IsSummable(Totality = Augend) & Title = "Sum"
   Coupled = Totality(
     IsSummable = True
     & Polynomial = Multiplied(Addend = Polynomial(Totality = Augend) & Polynomial(Totality))
   )
-    when IsSummable(Totality) = True & IsSummable(Totality = Augend) = True & Title = "Product"
+    when IsSummable(Totality) & IsSummable(Totality = Augend) & Title = "Product"
   Coupled = Totality(IsSummable = False & Polynomial = List())
     when IsSummable(Totality) = False
       | IsSummable(Totality = Augend) = False
@@ -70,7 +70,7 @@ Givens & Notion & Rulebook & Yardstick -> Totality
 
 Givens & Notion -> Alignment
   Alignment = 0 when First(Givens) = Nothing
-  Alignment = 1 when First(Givens) = Entrant & Same(Entrant & Notion) = True
+  Alignment = 1 when First(Givens) = Entrant & Same(Entrant & Notion)
   Alignment = Onward(Alignment = Alignment(Givens = Skipped(Givens & 1) & Notion))
     when First(Givens) = Entrant & Same(Entrant & Notion) = False
 

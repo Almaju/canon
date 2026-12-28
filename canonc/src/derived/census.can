@@ -15,7 +15,7 @@ Census & Fuel & Title -> Basis
 
 Census & Item -> Enlisted
   Enlisted = Census when Item = Arrow
-  Enlisted = Census when Item = Signature & Operation(Signature) = True
+  Enlisted = Census when Item = Signature & Operation(Signature)
   Enlisted = Census when Item = Typedef & Length(Types(Type(Typedef))) != 0
   Enlisted = Inserted(Census & Key = Title(Named(Signature)) & Value = Item(Signature))
     when Item = Signature & Operation(Signature) = False

@@ -96,7 +96,7 @@ Gradient & Ration & Rulebook & Sketch -> Snag
     when Allusion = "digits"
       & Text(Ration) = ""
       & Styli(Pitches(Gradient) & Rulebook) = Styli
-      & IsCovering(Sketch & Styli) = True
+      & IsCovering(Sketch & Styli)
 
 Gradient & Rulebook -> Styles
   Styles = List(Stylus)() when Styli(Pitches(Gradient) & Rulebook) = Nothing
@@ -108,11 +108,11 @@ IsMonody = Bool
 IsSerial = Bool
 
 IsSubzero -> Lowland
-  Lowland = 0 - 9223372036854775807 - 1 when IsSubzero = True
+  Lowland = 0 - 9223372036854775807 - 1 when IsSubzero
   Lowland = 0 when IsSubzero = False
 
 IsSubzero -> Upland
-  Upland = 0 when IsSubzero = True
+  Upland = 0 when IsSubzero
   Upland = 9223372036854775807 when IsSubzero = False
 
 Longhand = Gravure
@@ -126,19 +126,17 @@ Pitch & Rulebook -> Scribe | Nothing
     & Tasks(Rulebook)
     & Title = Title(Notion = Leading(Notions(Notion(Pitch))))
   )
-    when IsWrapping(Notion(Pitch)) = True & Stripe(Notion = Leading(Notions(Notion(Pitch)))) = Naming
+    when IsWrapping(Notion(Pitch)) & Stripe(Notion = Leading(Notions(Notion(Pitch)))) = Naming
 
 Pitches & Rulebook -> Allusion
   Allusion = "digits"
-    when IsMonody(Pitches) = True
+    when IsMonody(Pitches)
       & First(Scribes(Pitches & Rulebook)) = Task
       & IsSerial(Rulebook & Task) = False
   Allusion = "digits" when IsMonody(Pitches) = False
   Allusion = "whole"
-    when IsMonody(Pitches) = True
-      & First(Scribes(Pitches & Rulebook)) = Task
-      & IsSerial(Rulebook & Task) = True
-  Allusion = "wrong" when IsMonody(Pitches) = True & First(Scribes(Pitches & Rulebook)) = Nothing
+    when IsMonody(Pitches) & First(Scribes(Pitches & Rulebook)) = Task & IsSerial(Rulebook & Task)
+  Allusion = "wrong" when IsMonody(Pitches) & First(Scribes(Pitches & Rulebook)) = Nothing
 
 Pitches & Rulebook -> Scribes
   Scribes = Folded(

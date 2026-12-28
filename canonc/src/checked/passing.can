@@ -3,7 +3,7 @@ Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Met
 Earlier = Expr
 
 Expr -> Earlier
-  Earlier = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  Earlier = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Expr -> Heard | Nothing
   Heard = Word when Operand(Expr) = Word & Length(Steps(Expr)) = 0

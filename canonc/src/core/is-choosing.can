@@ -7,8 +7,8 @@ Kind & Setting & Wanted -> IsChoosing
     = (IsLaw(Setting) = False
          & Form(Kind = Superior) = "cases"
          & Head(Kind) != Head(Kind = Wanted)
-         & Contains(Contained = Head(Kind) & Head(Within(Kind = Superior))) = True
-         & Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind))) = True)
+         & Contains(Contained = Head(Kind) & Head(Within(Kind = Superior)))
+         & Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind))))
   Superior = Root(Glossary(Setting) & Kind = Wanted)
 
 Superior = Kind

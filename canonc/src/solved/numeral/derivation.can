@@ -46,7 +46,7 @@ Breadth & Duty & Errand & Marking & Plans & Pursuit & Radix -> Hunted
     & Radix
   )
     when Contains(Contained = Marking & Markings(Pursuit)) = False
-  Hunted = Pursuit when Contains(Contained = Marking & Markings(Pursuit)) = True
+  Hunted = Pursuit when Contains(Contained = Marking & Markings(Pursuit))
 
 Breadth & Duty & Errands & Plans & Pursuit & Radix -> Chased
   Chased = Hunted(
@@ -125,9 +125,9 @@ Concluded = Plans
 
 Course & Marking -> IsUttered
   IsUttered
-    = (Contains(Spelling(Figure(Fork)) & Marking) = True
-         | IsUttered(Course = Former(Fork) & Marking) = True
-         | IsUttered(Course = Latter(Fork) & Marking) = True)
+    = Contains(Spelling(Figure(Fork)) & Marking)
+        | IsUttered(Course = Former(Fork) & Marking)
+        | IsUttered(Course = Latter(Fork) & Marking)
     when Course = Fork
   IsUttered = Contains(Spelling(Figure(Endpoint)) & Marking) when Course = Endpoint
 
@@ -143,7 +143,7 @@ Duty & Polynomial -> Highs
                & Test = (Figure -> Bool
                    = (Form(Figure) = Rear
                         | (Form(Figure) = Incoming
-                             & IsListed(Ordinal = Stake(Figure) & Slots(Duty)) = True))
+                             & IsListed(Ordinal = Stake(Figure) & Slots(Duty))))
                  )
              )
            ) != 0)
@@ -153,7 +153,7 @@ Duty & Polynomial -> Highs
 Duty & Residue & Tag -> Errands
   Errands = List(
     Duty(
-      IsNegative(Duty)
+      Duty
       & Statute = Reframed(Highs(Duty & Polynomial(Residue)) & Places(Highs(Duty & Polynomial(Residue))))
       & Slots = (Slot(
              IsListed = False
@@ -171,7 +171,7 @@ Duty & Residue & Tag -> Errands
     )
   )
     when Length(Places(Highs(Duty & Polynomial(Residue)))) != 0
-      & IsReadable(Highs(Duty & Polynomial(Residue))) = True
+      & IsReadable(Highs(Duty & Polynomial(Residue)))
   Errands = List()
     when Length(Places(Highs(Duty & Polynomial(Residue)))) = 0
       | IsReadable(Highs(Duty & Polynomial(Residue))) = False
@@ -249,7 +249,7 @@ Laureates & Pursuit -> Bagged
     when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit)) = False
   Bagged = Pursuit when First(Laureates) = Nothing
   Bagged = Pursuit(Pursuit & Laureates)
-    when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit)) = True
+    when First(Laureates) = Laureate & IsBetter(Contestant = Laureate & Laureates(Pursuit))
 
 Markings = List(Marking)
 
@@ -259,7 +259,7 @@ Ordinal & Plans -> IsSummoned
     when At(Plans & Length(Plans)) = Plan
 
 Ordinal & Plans -> Shed
-  Shed = Plans when Length(Plans) != Ordinal + 1 | IsSummoned(Ordinal & Plans) = True
+  Shed = Plans when Length(Plans) != Ordinal + 1 | IsSummoned(Ordinal & Plans)
   Shed = Taken(Plans & Ordinal - 1) then Skipped(Plans & Ordinal)
     when Length(Plans) = Ordinal + 1 & IsSummoned(Ordinal & Plans) = False
 

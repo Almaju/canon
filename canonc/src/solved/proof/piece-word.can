@@ -14,8 +14,8 @@ Bay & WordPiece -> PieceImage
   PieceImage = WordPiece when Bay = 0
   PieceImage = WordPiece(Bays = List(PieceAtom(Bay & WordPiece)) & IsOpenPiece = False & PieceField = 0)
     when Bay != 0 & IsOpenPiece(WordPiece) = False
-  PieceImage = WordPiece(Bays(WordPiece) & IsOpenPiece = True & PieceField = Bay)
-    when Bay != 0 & IsOpenPiece(WordPiece) = True
+  PieceImage = WordPiece(WordPiece & IsOpenPiece = True & PieceField = Bay)
+    when Bay != 0 & IsOpenPiece(WordPiece)
 
 Bay -> OpenPiece
   OpenPiece = WordPiece(Bays = List(Bay) & IsOpenPiece = True & PieceField = 0)
@@ -47,5 +47,5 @@ WordLength = LinearSize
 WordPiece = Bays & IsOpenPiece & PieceField
 
 WordPiece -> PieceLength
-  PieceLength = LinearSize(Bay = PieceAtom(Bay = 1 & WordPiece)) when IsOpenPiece(WordPiece) = True
+  PieceLength = LinearSize(Bay = PieceAtom(Bay = 1 & WordPiece)) when IsOpenPiece(WordPiece)
   PieceLength = LinearSize(SizeOffset = 1) when IsOpenPiece(WordPiece) = False

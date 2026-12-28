@@ -63,7 +63,7 @@ Kind -> Unlettered
               Kinds(Applied)
               & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
             )
-        ) = True
+        )
 
 Mapping = Arrow
 Unlettered = Kind

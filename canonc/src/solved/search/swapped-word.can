@@ -49,7 +49,7 @@ BlockCode = SignCode
 
 BlockCode & ItemSpan & SymbolWord & WithWord -> SwappedWord
   SwappedWord = RebuiltWord(Bay = 1 & BlockCode & ItemSpan & RebuiltHead = "" & SymbolWord & WithWord)
-    when IsTouched(BlockCode & SymbolWord) = True
+    when IsTouched(BlockCode & SymbolWord)
   SwappedWord = SymbolWord when IsTouched(BlockCode & SymbolWord) = False
 
 BlockCode & ItemSpan & Text & WithWord -> SwappedAtom
@@ -60,7 +60,7 @@ BlockCode & ItemSpan & Text & WithWord -> SwappedAtom
 BlockCode & ItemSpan & WithWord & WordItem -> SwappedItem
   ItemShift = SignCode(Bay = 2 & Text = WordItem) - BlockCode
   SwappedItem = "#{SwappedAtoms(Bay = 2 & BlockCode & ItemSpan & WithWord & WordItem)}"
-    when StartsWith(WordItem & "#") = True
+    when StartsWith(WordItem & "#")
   SwappedItem = EndRest(ItemSpan & SideShift = ItemShift & WithWord)
     when StartsWith(WordItem & "#") = False & ItemShift = (1 | 2)
   SwappedItem = WithWord when StartsWith(WordItem & "#") = False & ItemShift = 0
@@ -68,9 +68,9 @@ BlockCode & ItemSpan & WithWord & WordItem -> SwappedItem
 
 BlockCode & SymbolWord -> IsTouched
   IsTouched
-    = (Contains(Text = SymbolWord & Sign(Bay = BlockCode - 40)) = True
-         | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 39)) = True
-         | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 38)) = True)
+    = Contains(Text = SymbolWord & Sign(Bay = BlockCode - 40))
+        | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 39))
+        | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 38))
 
 EndAtom = Text
 EndItem = WordItem
@@ -83,7 +83,7 @@ ItemShift = Int
 ItemSpan & SideShift & WithWord -> EndAtom
   EndAtom = Sign(Bay = SignCode(Bay = 2 & Text = EndItem) - 40 + SideShift)
     when StartsWith(EndItem & "#") = False
-  EndAtom = Substring(Text = EndItem & From = 2 & To = 2) when StartsWith(EndItem & "#") = True
+  EndAtom = Substring(Text = EndItem & From = 2 & To = 2) when StartsWith(EndItem & "#")
   EndItem = EndItem(ItemSpan & SideShift & WithWord)
 
 ItemSpan & SideShift & WithWord -> EndItem
@@ -93,7 +93,7 @@ ItemSpan & SideShift & WithWord -> EndItem
 
 ItemSpan & SideShift & WithWord -> EndRest
   EndItem = EndItem(ItemSpan & SideShift & WithWord)
-  EndLeft = "" when StartsWith(EndItem & "#") = True
+  EndLeft = "" when StartsWith(EndItem & "#")
   EndLeft = BlockItem(ItemSpan & SignCode = SignCode(Bay = 2 & Text = EndItem) + SideShift)
     when StartsWith(EndItem & "#") = False
   EndRest = "{EndLeft}{Substring(Text = WithWord & From = ItemSpan + 1 & To = Length(WithWord))}"

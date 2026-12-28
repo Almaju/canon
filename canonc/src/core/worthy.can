@@ -10,10 +10,9 @@ Comparison & Setting & State -> Pronounced
     = (IsLaw(Setting) = False
          & Length(Sides(Comparison)) = 1
          & Contains(Contained = Side(Node(Word = "True") & Operator = "=") & Sides(Comparison))
-             = True
-         & IsFactual(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)) = True)
+         & IsFactual(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
   Pronounced = Asking(Kind = Inferred(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
-    when IsAffirmed = True
+    when IsAffirmed
   Pronounced = Simple(Title = "Bool") when IsAffirmed = False
 
 Emptied -> Vacant
@@ -51,7 +50,7 @@ Node & Setting & State -> Worthy
   Worthy = Computed(Arithmetic & Setting & State) when Node = Arithmetic
   Worthy = Decided(Passage & Setting & State) when Node = Passage
   Worthy = Factual(Node & Setting & State)
-    when Node = Together & IsAsserting(Nodes = Together & Setting & State) = True
+    when Node = Together & IsAsserting(Nodes = Together & Setting & State)
   Worthy = Factual(Node & Setting & State) when Node = Choice
   Worthy = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "") & Kind = Unlabelled & Supply)
     when Node = Together & IsAsserting(Nodes = Together & Setting & State) = False
@@ -67,13 +66,13 @@ Node & Setting & State -> Worthy
     when Node = Datum
   Worthy = Pouring(Kind = Unlabelled & Mould = "Text" & Pieces = Quoted & Setting & State)
     when Node = Quoted
-  Worthy = Valued(Expr = Parted(Expr(Base) & Title = "{Which(Numbered)}") & Kind = Unlabelled & Traces(Base))
+  Worthy = Valued(Base & Expr = Parted(Expr(Base) & Title = "{Which(Numbered)}") & Kind = Unlabelled)
     when Node = Numbered & Base(Numbered & Setting & State) = Base
   Worthy = Valued(Expr(Christened) & Kind = Unlabelled & Traces(Christened)) when Node = Called
-  Worthy = Valued(Expr(Factual) & Kind = Pronounced(Comparison & Setting & State) & Traces(Factual))
-    when Node = Comparison & Factual(Node & Setting & State) = Factual
   Worthy = Valued(Expr(Tallied) & Kind = Unlabelled & Traces(Tallied))
     when Node = (Measure | Whole) & Tallied(Node & Setting) = Tallied
+  Worthy = Valued(Factual & Kind = Pronounced(Comparison & Setting & State))
+    when Node = Comparison & Factual(Node & Setting & State) = Factual
   Worthy = Voicing(Node & Setting & State & Title = Title(Word))
     when Node = Word & Word != "Nothing"
 

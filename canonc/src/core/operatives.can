@@ -9,38 +9,38 @@ Glossary & Items & Passage -> IsOperative
   IsOperative
     = (Title != ""
          & Title != "Order"
-         & (IsStanding(Glossary & Title) = True
+         & (IsStanding(Glossary & Title)
               | (Beneath(Glossary & Kind = Answered(Passage)) != Answered(Passage)
-                   & ((IsVocal(Title) = True & Length(Lettering(Passage)) != 0)
-                        | (IsReturning(Glossary & Passage) = True
+                   & ((IsVocal(Title) & Length(Lettering(Passage)) != 0)
+                        | (IsReturning(Glossary & Passage)
                              & Length(Answers(Passage)) = 1
-                             & IsAlone(Answering(Passage) & Items) = True
+                             & IsAlone(Answering(Passage) & Items)
                              & IsTaken(Items & Title) = False
-                             & IsFeatured(Passage) = True)))))
+                             & IsFeatured(Passage))))))
   Title = Title(Answering(Passage))
 
 Glossary & Passage -> IsReturning
-  IsReturning = (Contains(
-     Contained = Kind(Beneath(Glossary & Kind = Answered(Passage)))
-     & Kinds = Entrances(Passage)
-   ) = True)
+  IsReturning = Contains(
+    Contained = Kind(Beneath(Glossary & Kind = Answered(Passage)))
+    & Kinds = Entrances(Passage)
+  )
 
 Glossary & Title -> IsStanding
   IsStanding
-    = (Contains(
-           Contained = Title
-           & Split(
-               Separator = " "
-               & Text = "Above AtLeast AtMost Below Both Different Either Opposite Same"
-             )
-         ) = True
-         | Contains(
-             Contained = True
-             & List(
-                 Passes(Known(Title & Vocabulary(Glossary)))
-                 & (Pass -> Bool = IsTrait(Passage(Pass)))
-               )
-           ) = True)
+    = Contains(
+          Contained = Title
+          & Split(
+              Separator = " "
+              & Text = "Above AtLeast AtMost Below Both Different Either Opposite Same"
+            )
+        )
+        | Contains(
+            Contained = True
+            & List(
+                Passes(Known(Title & Vocabulary(Glossary)))
+                & (Pass -> Bool = IsTrait(Passage(Pass)))
+              )
+          )
 
 IsAlone = Bool
 IsFeatured = Bool
@@ -53,29 +53,25 @@ IsTaken = Bool
 IsTrait = Bool
 
 Items & Title -> IsTaken
-  IsTaken = (Contains(
-     Contained = True
-     & List(
-         Passages(Items)
-         & (Passage -> Bool = Contains(Contained = Text(Title) & Head(Entrances(Passage))) = True)
-       )
-   ) = True)
+  IsTaken = Contains(
+    Contained = True
+    & List(
+        Passages(Items)
+        & (Passage -> Bool = Contains(Contained = Text(Title) & Head(Entrances(Passage))))
+      )
+  )
 
 Items -> Operatives
   Glossary = Glossary(Items)
   Operatives = List(
-    Filtered(
-      Passages(Items)
-      & Test = (Passage -> Bool = IsOperative(Glossary & Items & Passage) = True)
-    )
+    Filtered(Passages(Items) & Test = (Passage -> Bool = IsOperative(Glossary & Items & Passage)))
     & (Passage -> Title = Title(Answering(Passage)))
   )
 
 Operatives = List(Title)
 
 Passage -> IsFeatured
-  IsFeatured = (Contains(Contained = True & List(Laws(Passage) & (Law -> Bool = IsProperty(Law & Passage))))
-     = True)
+  IsFeatured = Contains(Contained = True & List(Laws(Passage) & (Law -> Bool = IsProperty(Law & Passage))))
 
 Passage -> IsTrait
   IsTrait
@@ -86,4 +82,4 @@ Passage -> IsTrait
                  Kind(Nodes = Inputs(Passage))
                  & (Kind -> Bool = IsAny(Title = Title(Head(Kind))))
                )
-           ) = True)
+           ))

@@ -1,0 +1,29 @@
+IsLax = Bool
+Likeness = Text
+Portrait = Likeness & Tendency
+
+Portrait -> Portrayed
+  Likeness = Likeness(Text = "a")
+  Portrayed = Portrait when Likeness(Portrait) != ("" | Likeness)
+  Portrayed = Portrait(Portrait & Likeness) when Likeness(Portrait) = ("" | Likeness)
+
+Portrayed = Portrait
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "{IsLax(Word = "!a")} {IsLax(Word = "#ab")} {IsLax(Word = "#a")}"
+        then "{Likeness(Portrait)} {Tendency(Portrait)}"
+  Portrait = Portrayed(Portrait(Likeness = "" & Tendency = "y"))
+
+Side = Int
+Tendency = Text
+
+Text -> Likeness
+  Likeness = "{Text}b"
+
+Word = Text
+
+Word -> IsLax
+  IsLax = (StartsWith(Word & "!") & Side = 2) | (StartsWith(Word & "#") & Side = 3)
+  Side = Length(Word)

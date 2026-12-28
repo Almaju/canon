@@ -149,7 +149,7 @@ KnownName = Expr & IsShown
 
 KnownName -> ShownExprs
   ShownExprs = List() when IsShown(KnownName) = False
-  ShownExprs = List(Expr(KnownName)) when IsShown(KnownName) = True
+  ShownExprs = List(Expr(KnownName)) when IsShown(KnownName)
 
 KnownNames = List(KnownName)
 
@@ -197,7 +197,7 @@ ShownExprs = Arguments
 
 Stair -> PileName
   PileName = "Maximum" when IsPiled(Stair) = False
-  PileName = "Sum" when IsPiled(Stair) = True
+  PileName = "Sum" when IsPiled(Stair)
 
 StairExpr = Expr
 StairsExpr = Expr

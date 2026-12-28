@@ -53,7 +53,7 @@ Arithmetic & Setting & State -> Computed
     & State
   )
     when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-      & IsPortion = True
+      & IsPortion
       & Multiplicand != "Share"
   Computed = Portioned(
     Entirety = Right(Arithmetic)
@@ -64,7 +64,7 @@ Arithmetic & Setting & State -> Computed
     & State
   )
     when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-      & IsPortion = True
+      & IsPortion
       & Multiplicand = "Share"
   IsPortion = (Operator(Arithmetic) = "*" & Multiplicand != "" & Multiplier != "")
   Kind = Reckoned(

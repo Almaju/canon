@@ -8,12 +8,12 @@ FarthestSpread = Int
 FarthestSpread & LiftLine & PlanLift & RawGroups & SearchAsk -> NextLifts
   IsSteady
     = (Length(Text = LiftLine) > SizeGap(TypeFacts(SearchAsk)) * 2
-         & EndsWith(LiftLine & "{PlanLift}{PlanLift}") = True)
+         & EndsWith(LiftLine & "{PlanLift}{PlanLift}"))
   NextLifts = "" when PlanLift = ""
   NextLifts = "{LiftLine}{
     SignText(Bay = FarthestSpread + 1 - Quotient(Length(Text = LiftLine) & 2) & Text = PlanLift)
   }"
-    when PlanLift != "" & IsSteady = True
+    when PlanLift != "" & IsSteady
   NextLifts = LearnedLifts(FarthestSpread & LiftLine = "{LiftLine}{PlanLift}" & RawGroups & SearchAsk)
     when PlanLift != "" & IsSteady = False
 
@@ -84,14 +84,14 @@ RawGroups & RowSpread & SelfOp -> SpreadGroups
     RawGroups
     & (RawGroup -> RawGroup
         = RawGroup(
-            GroupRows = Filtered(
-              GroupRows(RawGroup)
-              & Test = (GroupRow -> Bool
-                  = (RowSpread(Bays = CarrierSpots(SelfOp) & Text = RowHeights(GroupRow))
-                       = RowSpread)
-                )
-            )
-            & RawPlot(RawGroup)
+            RawGroup
+            & GroupRows = Filtered(
+                GroupRows(RawGroup)
+                & Test = (GroupRow -> Bool
+                    = (RowSpread(Bays = CarrierSpots(SelfOp) & Text = RowHeights(GroupRow))
+                         = RowSpread)
+                  )
+              )
           )
       )
   )
@@ -108,7 +108,7 @@ RawGroups & SearchAsk -> CloserPrograms
     & RawGroups
     & SearchAsk
   )
-    when IsClosing(SearchAsk) = True
+    when IsClosing(SearchAsk)
 
 RawGroups & SelfOp -> FarthestSpread
   FarthestSpread = Folded(

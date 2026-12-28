@@ -5,7 +5,7 @@ Ballast = Expr
 Distance & Hold & Nth & Tract -> Lading
   Lading
     = Expr(
-          Operand(Expr = Tally(Distance & Tract))
+          Expr = Tally(Distance & Tract)
           & Steps = List(Step(Match = Lifts(Distance & Hold & Nth & Tract)))
         )
         then Lading(Distance & Hold & Nth = Nth + 1 & Tract)

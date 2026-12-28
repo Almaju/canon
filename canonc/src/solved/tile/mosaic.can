@@ -28,7 +28,7 @@ Coping = Slabs
 
 Depositions & Task -> Foundation
   Foundation = Folded(
-    Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition)) = True))
+    Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition))))
     & Foundation = List(Slab)()
     & (Deposition & Foundation -> Foundation
         = Foundation
@@ -49,10 +49,7 @@ Depositions & Task -> Mosaics | Rebuff
            )
          ) = 0
          & Length(
-             Filtered(
-               Depositions
-               & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition)) = True)
-             )
+             Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition))))
            ) = 1
          & Length(Filtered(Foundation & Test = (Slab -> Bool = Length(Sketch(Slab)) != 0))) = 1)
   Mosaics = List(
@@ -66,7 +63,7 @@ Depositions & Task -> Mosaics | Rebuff
           )
       )
   )
-    when IsUnmarred = True & Omission = ""
+    when IsUnmarred & Omission = ""
   Mosaics = List() when IsUnmarred = False
   Omission = Conjoint(
     Mark = ""
@@ -77,7 +74,7 @@ Depositions & Task -> Mosaics | Rebuff
           )
       )
   )
-  Rebuff = "{Label(Task)}: {Omission}" when IsUnmarred = True & Omission != ""
+  Rebuff = "{Label(Task)}: {Omission}" when IsUnmarred & Omission != ""
 
 Depositions -> Coping
   Coping = Folded(
@@ -93,16 +90,14 @@ Expr & Step & Task -> Unjoined
     when Step = Method
       & (Stem(Named(Method)) != "Joined"
            | Length(Arguments(Method)) != 1
-           | Length(
-               Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task) = True))
-             ) != 1)
+           | Length(Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task))))
+               != 1)
   Unjoined = List() when Step != Method
-  Unjoined = List(Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
+  Unjoined = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
     when Step = Method
       & Stem(Named(Method)) = "Joined"
       & Length(Arguments(Method)) = 1
-      & Length(Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task) = True)))
-          = 1
+      & Length(Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task)))) = 1
 
 Expr & Task -> Clippings
   Clippings = List()
@@ -127,7 +122,7 @@ Expr & Task -> Clippings
       & Operand(Expr) = Template
       & At(Template & Length(Template)) = Piece
       & Piece = Hole
-      & IsResuming(Expr = Hole & Task) = True
+      & IsResuming(Expr = Hole & Task)
   Clippings = Unjoined(Expr & Step & Task) when At(Steps(Expr) & Length(Steps(Expr))) = Step
 
 Expr & Task -> IsResuming
@@ -162,7 +157,7 @@ Rulebook & Task -> IsTiled
 Rulebook & Task -> Mosaics | Rebuff
   Mosaics = List() when IsTiled(Rulebook & Task) = False
   Mosaics = Mosaics(Depositions = Depositions(Precepts(Rulebook) & Task) & Task)
-    when IsTiled(Rulebook & Task) = True
+    when IsTiled(Rulebook & Task)
 
 Sketch -> IsBytelike
   IsBytelike = (Length(Filtered(Cavities(Sketch) & Test = (Cavity -> Bool = Text(Title(Cavity)) = "Byte"))) = Length(Sketch))
@@ -175,7 +170,7 @@ Sketch -> IsRunning
 
 Sketch -> Torso
   Torso = Sketch when IsRunning(Sketch) = False
-  Torso = Taken(Sketch & Length(Sketch) - 1) when IsRunning(Sketch) = True
+  Torso = Taken(Sketch & Length(Sketch) - 1) when IsRunning(Sketch)
 
 Slab = Expr & Sketch
 

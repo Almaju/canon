@@ -6,9 +6,9 @@ Appointed = Valued
 Garnered = Valued
 
 Glossary & Kind & Valued -> Garnered
-  Garnered = Valued(Expr = Yielded(Expr(Valued) & Title = "Gathered") & Kind & Traces(Valued))
+  Garnered = Valued(Valued & Expr = Yielded(Expr(Valued) & Title = "Gathered") & Kind)
     when IsListed(Glossary & Kind) = False
-  Garnered = Valued(Expr(Valued) & Kind & Traces(Valued)) when IsListed(Glossary & Kind) = True
+  Garnered = Valued(Valued & Kind) when IsListed(Glossary & Kind)
 
 IsStamped = Bool
 
@@ -17,11 +17,10 @@ Kind & Node & Nodes & Setting & State & Title -> Appointed
     when IsStamped = False & Takers = Taker
   Appointed = Unenlisted(Kind & Node & Nodes & Setting & State & Title)
     when IsStamped = False & Takers = Nobody
-  Appointed = Valued(Expr = Parted(Expr(Principal) & Title = Cored(Title)) & Kind & Traces(Principal))
-    when IsStamped = True
+  Appointed = Valued(Principal & Expr = Parted(Expr(Principal) & Title = Cored(Title)) & Kind)
+    when IsStamped
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
-  IsStamped
-    = (IsLaw(Setting) = False & IsAlready(Glossary(Setting) & Kinds(Inferences) & Title) = True)
+  IsStamped = (IsLaw(Setting) = False & IsAlready(Glossary(Setting) & Kinds(Inferences) & Title))
   Principal = Principal(Node = Lone(Nodes) & Setting & State)
   Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title)
 
@@ -33,7 +32,7 @@ Kind & Node & Nodes & Setting & State & Title -> Replying
     & Node
   )
     when Title = "Int" & Length(Nodes) = 1
-  Replying = Valued(Expr(Resolved) & Kind(Resolved) & Traces = (Overweight then Traces(Resolved)))
+  Replying = Valued(Resolved & Traces = (Overweight then Traces(Resolved)))
   Resolved = Resolved(Kind & Node & Nodes & Setting & State & Title)
 
 Kind & Node & Nodes & Setting & State & Title -> Resolved

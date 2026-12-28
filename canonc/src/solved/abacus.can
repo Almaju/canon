@@ -9,7 +9,7 @@ Abacus = Carrier & IsFront & Radix & Ranks & Task
 Abacus & Givens & Notion & Rulebook -> Summed | Rebuff
   Rebuff = "{Carrier(Abacus)}: `{Pointed(Notion)}` is no sum of products"
     when IsSummable(Totality) = False
-  Summed = Polynomial(Totality) when IsSummable(Totality) = True
+  Summed = Polynomial(Totality) when IsSummable(Totality)
   Totality = Totality(Givens & Notion & Rulebook & Yardstick = Title(Task(Abacus)))
 
 Abacus -> Aggregate
@@ -45,12 +45,11 @@ Abacus -> Glance
     & Title = "At"
   )
     when IsFront(Abacus) = False
-  Glance = Turned(Expr = Worded(Title = Carrier(Abacus)) & Title = "First")
-    when IsFront(Abacus) = True
+  Glance = Turned(Expr = Worded(Title = Carrier(Abacus)) & Title = "First") when IsFront(Abacus)
 
 Abacus -> Residuum
   Residuum = Measuring(Expr = Worded(Title = Carrier(Abacus)) & Number = 1 & Title = "Skip")
-    when IsFront(Abacus) = True
+    when IsFront(Abacus)
   Residuum = Piped(
     Arguments = List(
       Measuring(
@@ -72,17 +71,17 @@ Carrier & Enumerand & Precepts & Task -> Heard
     Filtered(
       Precepts
       & Test = (Precept -> Bool
-          = (Same(
-                 Model = Claim(Precept)
-                 & Notion = Invoked(Notions = List(Enumerand) & Title(Task))
-               ) = True
-               | Same(
-                   Model = Claim(Precept)
-                   & Notion = Invoked(
-                       Notions = List(Invoked(Notions = List(Enumerand) & Title = Carrier))
-                       & Title(Task)
-                     )
-                 ) = True)
+          = Same(
+                Model = Claim(Precept)
+                & Notion = Invoked(Notions = List(Enumerand) & Title(Task))
+              )
+              | Same(
+                  Model = Claim(Precept)
+                  & Notion = Invoked(
+                      Notions = List(Invoked(Notions = List(Enumerand) & Title = Carrier))
+                      & Title(Task)
+                    )
+                )
         )
     )
     & 1
@@ -96,20 +95,18 @@ Carrier & Initially & IsFront & Rulebook & Steadily & Task -> Coiled | Rebuff
     & Ranks = (Rank(Precept = Initially) then Rank(Precept = Steadily))
     & Task
   )
-    when IsSummable(Totality) = True
+    when IsSummable(Totality)
       & 1 < Scale <= 4294967296
-      & IsAlone(Polynomial = Scales) = True
-      & IsNaught(Notion = Worth(Precept = Initially)) = True
+      & IsAlone(Polynomial = Scales)
+      & IsNaught(Notion = Worth(Precept = Initially))
   Rebuff = "{Carrier}: expected a digit and base * the rest"
-    when IsSummable(Totality) = True
-      & Scale > 1
-      & (Scale > 4294967296 | IsAlone(Polynomial = Scales) = False)
+    when IsSummable(Totality) & Scale > 1 & (Scale > 4294967296 | IsAlone(Polynomial = Scales) = False)
   Rebuff = "{Carrier}: no base in {Pointed(Notion = Worth(Precept = Steadily))}"
-    when IsSummable(Totality) = True & Scale <= 1
+    when IsSummable(Totality) & Scale <= 1
   Rebuff = "{Carrier}: no digit has to be worth 0"
-    when IsSummable(Totality) = True
+    when IsSummable(Totality)
       & 1 < Scale <= 4294967296
-      & IsAlone(Polynomial = Scales) = True
+      & IsAlone(Polynomial = Scales)
       & IsNaught(Notion = Worth(Precept = Initially)) = False
   Rebuff = "{Carrier}: {Pointed(Notion = Worth(Precept = Steadily))} is no sum of products"
     when IsSummable(Totality) = False
@@ -189,13 +186,13 @@ Residuum = Expr
 
 Rulebook & Task -> Abaci | Rebuff
   Abaci = Beaded(Carrier = Stem(Named(Type = Lead(Types = Intake(Task)))) & Rulebook & Task)
-    when IsCounted(Rulebook & Task) = True
+    when IsCounted(Rulebook & Task)
   Abaci = List() when IsCounted(Rulebook & Task) = False
 
 Rulebook & Task -> IsCounted
   IsCounted
     = (Length(Intake(Task)) = 1
-         & IsDigital(Rulebook & Type = Lead(Types = Intake(Task))) = True
+         & IsDigital(Rulebook & Type = Lead(Types = Intake(Task)))
          & Text(Base(Rulebook & Type = Type(Arrow(Task)))) = "Int")
 
 Scale = Int

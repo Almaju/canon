@@ -12,7 +12,7 @@ Body = Html
 
 Bool -> RunControl
   RunControl = <span class="pg-go"><button class="pg-run"><span class="canon-run-glyph">&#9654;</span> run</button><span class="pg-hint">&#8984;/Ctrl + Enter</span></span>
-    when Bool = True
+    when Bool
   RunControl = <span class="pg-hint">needs a real host: run this one with <code>canon run</code></span>
     when Bool = False
 
@@ -85,17 +85,14 @@ Message & Model -> Model
       & Fragment(Opened) = Fragment
       & Base64Decoded(Base64 = Fragment) = MalformedBase64
   Model = Model when Message = Opened & Fragment(Opened) = Nothing
-  Model = Model(Draft = Base64Decoded & Page(Model) & Query(Model) & Source(Model))
+  Model = Model(Model & Draft = Base64Decoded)
     when Message = Opened
       & Fragment(Opened) = Fragment
       & Base64Decoded(Base64 = Fragment) = Base64Decoded
-  Model = Model(Draft = DraftEdit & Page(Model) & Query(Model) & Source(Model))
-    when Message = DraftEdit
-  Model = Model(Draft(Model) & Page = Nav & Query = "" & Source = Seed(Page = Nav))
-    when Message = Nav
-  Model = Model(Draft(Model) & Page(Model) & Query = Find & Source(Model)) when Message = Find
-  Model = Model(Draft(Model) & Page(Model) & Query(Model) & Source = SourceEdit)
-    when Message = SourceEdit
+  Model = Model(Model & Draft = DraftEdit) when Message = DraftEdit
+  Model = Model(Model & Page = Nav & Query = "" & Source = Seed(Page = Nav)) when Message = Nav
+  Model = Model(Model & Query = Find) when Message = Find
+  Model = Model(Model & Source = SourceEdit) when Message = SourceEdit
 
 Model = Draft & Page & Query & Source
 

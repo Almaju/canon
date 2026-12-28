@@ -46,7 +46,7 @@ Desk & Title -> Gains
     when Length(Givers) != 0
   Gains = Html("") when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title) = False
   Gains = Html("<h2>How to write one</h2>{Slab(Desk & Script = Flat(Node))}")
-    when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title) = True
+    when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title)
   Givers = Givers(Shelf(Desk) & Title)
   Node = Made(Shelf(Desk) & Title & Trail = List(Text)())
 
@@ -109,15 +109,13 @@ Desk & Title -> Opening
   Opening = <p class="say">{Capital(Article(Title))}{Coded(Desk & Script = Text(Title))} is {
     Worded(Declared & Desk)
   }.</p>
-    when IsTelling(Shelf(Desk) & Title) = True
-      & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Declared
+    when IsTelling(Shelf(Desk) & Title) & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Declared
   Opening = <p class="say">{Coded(Desk & Script = Text(Title))} holds nothing more: its name says it all.</p>
     when IsTelling(Shelf(Desk) & Title) = False & Length(Givers(Shelf(Desk) & Title)) = 0
   Opening = Html("")
-    when IsTelling(Shelf(Desk) & Title) = False & Length(Givers(Shelf(Desk) & Title)) != 0
+    when IsTelling(Shelf(Desk) & Title) & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Nothing
   Opening = Html("")
-    when IsTelling(Shelf(Desk) & Title) = True
-      & Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Nothing
+    when IsTelling(Shelf(Desk) & Title) = False & Length(Givers(Shelf(Desk) & Title)) != 0
 
 Desk & Title -> Sightings
   Scenes = List(
@@ -165,7 +163,7 @@ Node & Shelf & Title -> IsWritable
     = (Value(Key = Text(Title) & Map = Stock(Shelf)) != Nothing
          & Value(Key = Text(Title) & Map = Refused(Shelf)) = Nothing
          & Contains(Flat(Node) & "…") = False
-         & (Contains(Flat(Node) & "\"") = True
+         & (Contains(Flat(Node) & "\"")
               | Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing))
 
 Offer & Title -> IsTaking

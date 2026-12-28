@@ -7,6 +7,6 @@ Glossary & Passage -> IsTelling
          & Contains(
              Contained = Foremost(Kinds = Entrances(Passage))
              & Kinds = Skipped(Chain(Glossary & Kind = Simple(Title = Title(Answering(Passage)))) & 1)
-           ) = True)
+           ))
 
 IsTelling = Bool

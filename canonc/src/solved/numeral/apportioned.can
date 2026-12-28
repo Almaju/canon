@@ -10,13 +10,13 @@ Apportionment & Fellow -> Honed
     & Proportion = Merger(Coefficient = Twofold & Fellow = Lengthy(1))
   )
     when IsUnder(Coefficient = Oddment(Apportionment) & Fellow) = False
-  Honed = Apportionment(Oddment(Apportionment) & Proportion = Twofold)
-    when IsUnder(Coefficient = Oddment(Apportionment) & Fellow) = True
+  Honed = Apportionment(Apportionment & Proportion = Twofold)
+    when IsUnder(Coefficient = Oddment(Apportionment) & Fellow)
   Twofold = Merger(Coefficient = Proportion(Apportionment) & Fellow = Proportion(Apportionment))
 
 Coefficient & Fellow -> Apportioned
   Apportioned = Apportionment(
-    Oddment(Unswayed)
+    Unswayed
     & Proportion = Intensified(Coefficient = Proportion(Unswayed) & Fellow = Lengthy(-1))
   )
     when IsMinus(Coefficient) != IsMinus(Coefficient = Fellow)
@@ -31,8 +31,7 @@ Coefficient & Fellow -> Apportionment
   )
     when Crown(Coefficient) = 0 & Crown(Coefficient = Fellow) = 0
   Apportionment = Apportionment(Oddment = Coefficient & Proportion = Lengthy(0))
-    when (Crown(Coefficient) != 0 | Crown(Coefficient = Fellow) != 0)
-      & IsUnder(Coefficient & Fellow) = True
+    when (Crown(Coefficient) != 0 | Crown(Coefficient = Fellow) != 0) & IsUnder(Coefficient & Fellow)
   Apportionment = Honed(
     Fellow
     & Apportionment = Apportionment(Coefficient & Fellow = Merger(Coefficient = Fellow & Fellow))

@@ -27,7 +27,7 @@ Desk & Offer & Omitted -> Card
     Html = Exhibits(Desk & Proofs = Evidence(Shelf(Desk) & Title = Text(Outcome(Offer))))
     & Title = "For example"
   )
-    when IsSole(Offer & Shelf(Desk)) = True
+    when IsSole(Offer & Shelf(Desk))
 
 Desk & Offer & Omitted -> Glossary
   Glossary = <dl>{Fused(Htmls = Glosses)}</dl> when Length(Terms) != 0
@@ -48,13 +48,13 @@ Desk & Offer & Omitted -> Glossary
 
 Desk & Offer & Omitted -> Writing
   Node = Asking(Offer & Shelf(Desk) & Trail = Omitted)
-  Writing = Html("") when IsShowing(Desk & Offer) = True | IsVague(Node & Offer) = True
+  Writing = Html("") when IsShowing(Desk & Offer) | IsVague(Node & Offer)
   Writing = Html("<h4>Write</h4>{Slab(Desk & Script = Text(Recipe(Node & Shelf(Desk))))}")
     when IsShowing(Desk & Offer) = False & IsVague(Node & Offer) = False
 
 Desk & Offer -> IsShowing
   IsShowing
-    = (IsSole(Offer & Shelf(Desk)) = True
+    = (IsSole(Offer & Shelf(Desk))
          & Length(
              Filtered(
                Evidence(Shelf(Desk) & Title = Text(Outcome(Offer)))
@@ -77,7 +77,7 @@ Desk & Proofs -> Exhibits
     when Length(Proofs) != 0
   Exhibits = Html("") when Length(Proofs) = 0
   Fair = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = False))
-  Foul = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = True))
+  Foul = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk)))))
 
 Desk & Script -> Slab
   Slab = <pre class="def"><code>{Code(Desk & Script)}</code></pre>
@@ -93,7 +93,7 @@ Desk & Title -> Reproofs
                      Filtered(
                        Laws(Passage(Offer))
                        & Test = (Law -> Bool
-                           = (IsLost(Law & Offer) = True
+                           = (IsLost(Law & Offer)
                                 & Head(Node = Fact(Law)) = Text(Title)
                                 & Reproof(Desk & Law) != "")
                          )
@@ -123,9 +123,7 @@ IsVague = Bool
 Kith = List(Text)
 
 Node & Offer -> IsVague
-  IsVague
-    = (Contains(Flat(Node) & "…") = True
-         | (Length(Needs(Offer)) != 0 & Flat(Node) = Summons(Offer)))
+  IsVague = Contains(Flat(Node) & "…") | (Length(Needs(Offer)) != 0 & Flat(Node) = Summons(Offer))
 
 Offer & Shelf -> IsSole
   Goal = Outcome(Offer)

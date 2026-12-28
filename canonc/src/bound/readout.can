@@ -22,10 +22,7 @@ Crossing -> Fetch
 
 Distance & Expr & Tract -> Chosen
   Chosen = Cast(
-    Expr = Expr(
-      Operand(Expr)
-      & Steps = (Steps(Expr) then Step(Match = Outlets(Distance & Nth = 1 & Tract)))
-    )
+    Expr = Expr(Expr & Steps = (Steps(Expr) then Step(Match = Outlets(Distance & Nth = 1 & Tract))))
     & Named(Type(Tract))
   )
 

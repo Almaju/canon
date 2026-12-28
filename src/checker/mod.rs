@@ -167,7 +167,7 @@ impl SymbolTable {
 pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let own = loaded.own_sources();
     let sources: Vec<_> = { own.iter() }
-        .map(|src| (&src.source[..], &src.imports[..]))
+        .map(|src| (&src.shorter[..], &src.imports[..]))
         .collect();
     let laid = crate::written::laid(&sources);
     let mut errors: Vec<CanonError> = { own.iter().zip(laid) }

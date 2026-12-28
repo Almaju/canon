@@ -31,7 +31,7 @@ Demands & Kinds & Nodes & Setting & State & Title -> Donors
   Donors
     = List(Donor(IsWhole = True & Valued = Whittled(Node & Setting & State & Title)))
         then Donors(Demands & Kinds & Nodes = Skipped(Nodes & 1) & Setting & State & Title)
-    when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole = True
+    when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole
   Donors = List(
     Donor(
       IsWhole = False
@@ -57,7 +57,7 @@ Donor = IsWhole & Valued
 Donors = List(Donor)
 
 Donors & Title -> Reassembled
-  Entireties = Filtered(Donors & Test = (Donor -> Bool = IsWhole(Donor) = True))
+  Entireties = Filtered(Donors & Test = (Donor -> Bool = IsWhole(Donor)))
   Reassembled = Built(Arguments = Expr(Valued(Remnants)) & Title = Cored(Title))
     when At(Entireties & Length(Entireties)) = Nothing
   Reassembled = Piped(Arguments = Expr(Valued(Remnants)) & Expr(Valued(Donor)) & Title = Cored(Title))
@@ -75,7 +75,7 @@ Glossary & Kind & Kinds -> Fitting
   Portrayed = Kind
 
 Glossary & Kind & Title -> IsWhole
-  IsWhole = (Contains(Contained = Kind(Simple(Title)) & Kinds = Chain(Glossary & Kind)) = True)
+  IsWhole = Contains(Contained = Kind(Simple(Title)) & Kinds = Chain(Glossary & Kind))
 
 IsWhole = Bool
 
@@ -87,13 +87,13 @@ Kinds & Node & Nodes & Setting & State & Title -> Rebuilt
   Demands = Filtered(
     Kinds
     & Test = (Kind -> Bool
-        = (Contains(
-             Contained = Head(Kind)
-             & List(
-                 Nodes
-                 & (Node -> Text = Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))))
-               )
-           ) = True)
+        = Contains(
+            Contained = Head(Kind)
+            & List(
+                Nodes
+                & (Node -> Text = Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))))
+              )
+          )
       )
   )
   Donors = Donors(Demands & Kinds & Nodes & Setting & State & Title)
@@ -109,17 +109,13 @@ Node & Setting & State & Title -> Whittled
   Principal = Principal(Node & Setting & State)
   Whittled = Principal
     when Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))) = Head(Title)
-  Whittled = Valued(
-    Expr = Parted(Expr(Principal) & Title = Cored(Title))
-    & Kind(Principal)
-    & Traces(Principal)
-  )
+  Whittled = Valued(Principal & Expr = Parted(Expr(Principal) & Title = Cored(Title)))
     when Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))) != Head(Title)
 
 Node & Setting & State & Wanted -> Refitted
   Principal = Principal(Node & Setting & State)
   Refitted = Bestowed(Node & Setting & State & Wanted)
-    when IsSeveral(Glossary(Setting) & Kind = Wanted) = True
+    when IsSeveral(Glossary(Setting) & Kind = Wanted)
   Refitted = Valued(Expr(Relabelled) & Kind(Wanted) & Traces = (Traces(Principal) then Traces(Relabelled)))
     when IsSeveral(Glossary(Setting) & Kind = Wanted) = False
   Relabelled = Relabelled(

@@ -20,7 +20,7 @@ Depot & Volumes -> Cargo | Fault
 
 Depot & Volumes -> Tallies
   Tallies = List() when IsTallied(Volumes) = False
-  Tallies = Shelved(Berth = "canon:json-units.can" & Stock(Depot)) when IsTallied(Volumes) = True
+  Tallies = Shelved(Berth = "canon:json-units.can" & Stock(Depot)) when IsTallied(Volumes)
 
 IsTallied = Bool
 Metering = Program
@@ -41,7 +41,7 @@ Tallies = Volumes
 Unnamed = Strays
 
 Volume -> Metering
-  Metering = Filtered(Program(Volume) & Test = (Item -> Bool = IsMetering(Item) = True))
+  Metering = Filtered(Program(Volume) & Test = (Item -> Bool = IsMetering(Item)))
 
 Volume -> Offered
   Offered = Folded(

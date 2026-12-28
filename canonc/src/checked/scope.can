@@ -25,12 +25,12 @@ Arms & Registry & Title -> Manner
       & First(Arms) = Arm
       & Length(Arms) = 1
       & IsKin(Registry & Title & Types = Awaited(Arm)) = False
-  Manner = "literal" when IsLiteral = True
+  Manner = "literal" when IsLiteral
   Manner = "union"
     when IsLiteral = False
       & First(Arms) = Arm
       & Length(Arms) = 1
-      & IsKin(Registry & Title & Types = Awaited(Arm)) = True
+      & IsKin(Registry & Title & Types = Awaited(Arm))
   Manner = "union" when IsLiteral = False & First(Arms) = Arm & Length(Arms) != 1
   Manner = "union" when IsLiteral = False & First(Arms) = Nothing
 
@@ -52,9 +52,9 @@ Registry & Title & Types -> IsKin
   IsKin = False when First(Types) = Nothing
   IsKin = False when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = False
   IsKin = IsAmong(Goal = Title(Type) & Registry & Title)
-    when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = True & Title != "<unknown>"
+    when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) & Title != "<unknown>"
   IsKin = True
-    when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) = True & Title = "<unknown>"
+    when First(Types) = Type & IsChosen(Choices(Registry) & Title(Type)) & Title = "<unknown>"
 
 Registry & Title -> Bases
   Bases = List(Text)() when Title = "<unknown>"
@@ -67,8 +67,7 @@ Registry & Title -> Tagged
       & IsBuiltin(Title) = False
   Tagged = List(Text)() when Arity(Registry & Title) = Nothing
   Tagged = List(Title)
-    when Arity(Registry & Title) = Arity
-      & (IsChosen(Choices(Registry) & Title) = True | IsBuiltin(Title) = True)
+    when Arity(Registry & Title) = Arity & (IsChosen(Choices(Registry) & Title) | IsBuiltin(Title))
 
 Repeats = Types
 Scope = Names & Repeats

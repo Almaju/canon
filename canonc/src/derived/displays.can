@@ -6,8 +6,7 @@ Alternative = Title
 
 Alternative & Census & Title -> Shown
   Shown = Hollow(Expr = Worded(Alternative))
-    when IsRefusal(Alternative & Title) = True
-      & Rendering(Census & Title = Alternative) = ("bare" | "quoted")
+    when IsRefusal(Alternative & Title) & Rendering(Census & Title = Alternative) = ("bare" | "quoted")
   Shown = Varied(Census & Title = Alternative)
     when IsRefusal(Alternative & Title) = False
       | Rendering(Census & Title = Alternative) != ("bare" | "quoted")
@@ -37,11 +36,11 @@ Census & Displayed & Links & Pending -> Links
     when First(Pending) = Title
       & Contains(Contained = Title & Displayed) = False
       & Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = False
-      & IsDisplayed(Census & Title) = True
+      & IsDisplayed(Census & Title)
   Links = Links(Census & Displayed & Links & Pending = Skipped(Pending & 1))
     when First(Pending) = Title
-      & (Contains(Contained = Title & Displayed) = True
-           | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = True
+      & (Contains(Contained = Title & Displayed)
+           | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link))))
            | IsDisplayed(Census & Title) = False)
   Wanted = List() when First(Pending) = Nothing
   Wanted = Wanted(Census & Title) when First(Pending) = Title
@@ -141,7 +140,7 @@ Census & Title -> Varied
     when IsBare(Census & Title) = False & Makeup(Census & Title) = Fields
   Varied = Exhibited(Census & Expr = Worded(Title) & Title)
     when IsBare(Census & Title) = False & Makeup(Census & Title) = (Alias | Cases | Nothing | Opaque)
-  Varied = List(Piece(Words = Source(Title))) when IsBare(Census & Title) = True
+  Varied = List(Piece(Words = Source(Title))) when IsBare(Census & Title)
 
 Census & Title -> Wanted
   Wanted = Folded(
@@ -174,7 +173,7 @@ Census & Type -> IsVaried
     when Length(Types(Type)) = 0
       & IsBare(Census & Title = Named(Type)) = False
       & Makeup(Census & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
-  IsVaried = True when Length(Types(Type)) = 0 & IsBare(Census & Title = Named(Type)) = True
+  IsVaried = True when Length(Types(Type)) = 0 & IsBare(Census & Title = Named(Type))
 
 Display = Arrow
 Displaying = Expr

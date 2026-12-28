@@ -17,7 +17,7 @@ Rect -> Area
   Area = Height(Rect) * 10 + Width(Rect)
 
 Rect -> Shifted
-  Shifted = Rect(Height = Height(Rect) + 1 & Width(Rect))
+  Shifted = Rect(Rect & Height = Height(Rect) + 1)
 
 Shifted = Rect
 Width = Int

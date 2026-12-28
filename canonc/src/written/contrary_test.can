@@ -7,7 +7,7 @@ Item -> Contrarily
   Contrarily = Laid(
     Listing(
       Imports = List()
-      & Items = List(Example(Left = Contrary(Node = Left(Example)) & Right(Example)))
+      & Items = List(Example(Example & Left = Contrary(Node = Left(Example))))
     )
   )
     when Item = Example

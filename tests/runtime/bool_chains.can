@@ -5,7 +5,7 @@ Run -> Nothing ! Output
         then False
         then (True = True & False = True)
         then (True = True & True = True)
-        then (False = True | True = True)
+        then (False | True)
         then (True = False)
         then (1 = 1 & 2 = 2)
         then (1 != 2 & 1 != 1)

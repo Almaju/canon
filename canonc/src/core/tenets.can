@@ -65,8 +65,8 @@ Congruent & Expr & Setting & State & Tenor -> Finial
     when Predicated(Congruent) = Node
   Finial = Adjusted
     when Predicated(Congruent) = Node
-      & IsWoven(Expr = Tenor) = True
-      & IsProperty(Setting) = True
+      & IsWoven(Expr = Tenor)
+      & IsProperty(Setting)
       & Node = Asked
       & Length(Goal(Setting)) = 1
       & Suiting(
@@ -76,13 +76,13 @@ Congruent & Expr & Setting & State & Tenor -> Finial
         ) != "outright"
   Finial = Coerced(Expr & Traces = List())
     when Predicated(Congruent) = Node
-      & IsWoven(Expr = Tenor) = True
-      & IsProperty(Setting) = True
+      & IsWoven(Expr = Tenor)
+      & IsProperty(Setting)
       & Node != (Asked | Quoted)
   Finial = Coerced(Expr & Traces = List())
     when Predicated(Congruent) = Node
-      & IsWoven(Expr = Tenor) = True
-      & IsProperty(Setting) = True
+      & IsWoven(Expr = Tenor)
+      & IsProperty(Setting)
       & Node = Asked
       & (Length(Goal(Setting)) != 1
            | Suiting(
@@ -93,10 +93,7 @@ Congruent & Expr & Setting & State & Tenor -> Finial
   Finial = Coerced(Expr & Traces = List())
     when Predicated(Congruent) = Nothing | IsWoven(Expr = Tenor) = False | IsProperty(Setting) = False
   Finial = Coerced(Expr = Shredded(Expr) & Traces = List())
-    when Predicated(Congruent) = Node
-      & IsWoven(Expr = Tenor) = True
-      & IsProperty(Setting) = True
-      & Node = Quoted
+    when Predicated(Congruent) = Node & IsWoven(Expr = Tenor) & IsProperty(Setting) & Node = Quoted
 
 Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
   Asserting = Setting(
@@ -116,8 +113,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
     & IsTelling = False
     & Title = Answering(Passage)
   )
-  Tenet = Alleged(Avowal(Node = Theme) & Glossary & Passage)
-    when IsAlleged(Congruent & Passage) = True
+  Tenet = Alleged(Avowal(Node = Theme) & Glossary & Passage) when IsAlleged(Congruent & Passage)
   Tenet = Settling(
     Casts = Heeding
     & Congruent
@@ -138,7 +134,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
     & State(IsFree = True & IsLoose = True)
     & Valued = Posited
   )
-    when IsAlleged(Congruent & Passage) = False & IsLawful(Congruent & Passage) = True
+    when IsAlleged(Congruent & Passage) = False & IsLawful(Congruent & Passage)
   Tenet = Tenet(
     Equation(Tenor = Worded(Title = "Unit") & Upshot = Worded(Title = "Unit"))
     & Traces = List(Trace(Fault))
@@ -150,7 +146,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
 Congruent & Passage -> IsAlleged
   IsAlleged
     = (Length(Congruent) = 1
-         & IsProperty(Law & Passage) = True
+         & IsProperty(Law & Passage)
          & Meaning(Law) = Nothing
          & Condition(Law) = Nothing)
     when First(Congruent) = Law
@@ -169,7 +165,7 @@ Expr & Title -> Unbadged
     when At(Steps(Expr) & Length(Steps(Expr))) = Badge & IsBadge(Badge & Title) = False
   Unbadged = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
   Unbadged = Unseated(Expr)
-    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & IsBadge(Badge & Title) = True
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & IsBadge(Badge & Title)
 
 Expr -> IsWoven
   IsWoven = (Length(Steps(Expr)) = 1 & Nature(Operand(Expr)) = Muddled)
@@ -187,7 +183,7 @@ Expr -> Shredded
     when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) = "joined"
 
 Expr -> Unseated
-  Unseated = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  Unseated = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Finial = Coerced
 
@@ -215,18 +211,18 @@ Kind -> Promises
   Promises = Outcomes when Kind = Outcomes
 
 Law & Passage & Themes -> Newfound
-  Newfound = List() when Contains(Contained = Theme(Law & Passage) & Themes) = True
+  Newfound = List() when Contains(Contained = Theme(Law & Passage) & Themes)
   Newfound = List(Theme(Law & Passage))
     when Contains(Contained = Theme(Law & Passage) & Themes) = False
 
 Law & Passage -> Theme
-  Theme = Fact(Law) when IsProperty(Law & Passage) = True
+  Theme = Fact(Law) when IsProperty(Law & Passage)
   Theme = Subjected(Passage) when IsProperty(Law & Passage) = False
 
 Newfound = List(Node)
 
 Node -> Unsized
-  Unsized = Numbered(Given = Word(Head(Node)) & Which(Numbered)) when Node = Numbered
+  Unsized = Numbered(Numbered & Given = Word(Head(Node))) when Node = Numbered
   Unsized = Word(Head(Node)) when Node != Numbered
 
 Passage -> Subjected

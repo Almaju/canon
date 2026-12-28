@@ -92,7 +92,7 @@ Fragments & Items & Sites -> Strained
         Item = Item when Item = (Signature | Typedef)
         Item = Item when Item = Arrow & IsDamp(Item) = False & IsServed = False
         Item = Rewritten(Item(Arrow(Arrow & Body = Siphoned(Arrow))) & Damming(Sites))
-          when Item = Arrow & (IsDamp(Item) = True | IsServed = True)
+          when Item = Arrow & (IsDamp(Item) | IsServed)
       )
   )
 
@@ -110,12 +110,12 @@ Fragments -> Inlets
                & IsLate = False
                & Manifest = "60017f00"
              )
-    when Contains(Contained = "read-via-stream" & Fragments) = True
+    when Contains(Contained = "read-via-stream" & Fragments)
   Inlets = List(Import)() when Contains(Contained = "read-via-stream" & Fragments) = False
 
 Fragments -> Outflow
   Outflow = List(Item)() when Contains(Contained = "Chunks" & Fragments) = False
-  Outflow = Outflow() when Contains(Contained = "Chunks" & Fragments) = True
+  Outflow = Outflow() when Contains(Contained = "Chunks" & Fragments)
 
 Inlets = Imports
 
@@ -138,7 +138,7 @@ IsWet = Bool
 
 Item -> Fragment
   Fragment = "" when Item = Typedef
-  Fragment = "Chunks" when Item = Signature & IsAnswer(Signature) = True
+  Fragment = "Chunks" when Item = Signature & IsAnswer(Signature)
   Fragment = Fragment(Arrow) when Item = Arrow
   Fragment = Named(Signature) when Item = Signature & IsAnswer(Signature) = False
 
@@ -209,7 +209,7 @@ Items -> Flowing
     Imports = List(Import)()
     & Items = Filtered(Items & Test = (Item -> Bool = IsWet(Item) = False))
   )
-    when IsDry(Items) = True
+    when IsDry(Items)
   Flowing = Flowing(
     Items
     & Sites = Pooled(Invocations(Items = Filtered(Items & Test = (Item -> Bool = IsDamp(Item)))))
@@ -234,7 +234,7 @@ Signature -> IsAnswer
 Siphoned = Body
 
 Site & Sites -> Dredged
-  Dredged = Site(Arrow(Arrow(Site) & Body = Rebodied(Body(Arrow(Site)) & Damming(Sites))) & Named(Site))
+  Dredged = Site(Site & Arrow(Arrow(Site) & Body = Rebodied(Body(Arrow(Site)) & Damming(Sites))))
 
 Strained = Items
 Strands = Types

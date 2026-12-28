@@ -28,7 +28,7 @@ Coefficient & Fellow -> Merger
 
 Coefficient -> Approximation
   Approximation = Float(Int = Crown(Coefficient)) * 1.152921504606847e18 + Float(Int = Trunk(Coefficient))
-    when IsRoomy(Coefficient) = True
+    when IsRoomy(Coefficient)
   Approximation = Float(Int = Proximate(Coefficient)) when IsRoomy(Coefficient) = False
 
 Coefficient -> IsMinus
@@ -42,7 +42,7 @@ Coefficient -> IsRoomy
 
 Coefficient -> Positively
   Positively = Coefficient when IsMinus(Coefficient) = False
-  Positively = Intensified(Coefficient & Fellow = Lengthy(-1)) when IsMinus(Coefficient) = True
+  Positively = Intensified(Coefficient & Fellow = Lengthy(-1)) when IsMinus(Coefficient)
 
 Coefficient -> Proximate
   Proximate = -9223372036854775807 when Crown(Coefficient) < -8

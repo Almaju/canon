@@ -17,7 +17,7 @@ Anchor & Rulebook & Task -> IsServing
   IsServing = (Length(
      Filtered(
        (Intake(Task) then Type(Arrow(Task)))
-       & Test = (Type -> Bool = IsCarrying(Anchor & Rulebook & Type) = True)
+       & Test = (Type -> Bool = IsCarrying(Anchor & Rulebook & Type))
      )
    ) != 0)
 
@@ -27,8 +27,7 @@ Anchor & Rulebook & Title -> BarePerch
 Anchor & Rulebook & Type -> IsCarrying
   IsCarrying
     = (Text(Stem(Named(Type))) = Anchor
-         | IsOffshoot(Perch = BarePerch(Anchor & Rulebook & Title = "") & Title = Stem(Named(Type)))
-             = True)
+         | IsOffshoot(Perch = BarePerch(Anchor & Rulebook & Title = "") & Title = Stem(Named(Type))))
 
 BarePerch = Perch
 Behest = Maxim & Task
@@ -71,7 +70,7 @@ BoundNotes & Perch & Precepts -> AllBounds | Rebuff
 
 BoundNotes & Perch -> OrderedPerch | Rebuff
   OrderedPerch = Perch(Perch & IsDistinct = False & IsSorted = True)
-    when IsDistinct(BoundNotes) = True & OrderField(BoundNotes) != ""
+    when IsDistinct(BoundNotes) & OrderField(BoundNotes) != ""
   OrderedPerch = Perch(Perch & IsDistinct(BoundNotes) & IsSorted = False)
     when OrderField(BoundNotes) = ""
   Rebuff = "{Anchor(Perch)}: nothing says whether a key may appear twice, add Distinct"
@@ -134,32 +133,32 @@ OrderedPerch = Perch
 Perch & Wreath -> OrderField
   FirstField = Bundle(Bay = 1 & Bundles = Wreath)
   OrderField = Bundle(Bay = 1 & Bundles = Entwined(Perch))
-    when Length(Wreath) != 1 | IsKnot(Text = FirstField) = True | FirstField = Anchor(Perch)
+    when Length(Wreath) != 1 | IsKnot(Text = FirstField) | FirstField = Anchor(Perch)
   OrderField = FirstField
     when Length(Wreath) = 1 & IsKnot(Text = FirstField) = False & FirstField != Anchor(Perch)
 
 Precept -> BoundKind
   BoundKind = ""
-    when IsUpheld(Notion = Worth(Precept)) = False | Stripe(Notion = Claim(Precept)) != Invoking
-  BoundKind = ""
-    when IsUpheld(Notion = Worth(Precept)) = True
+    when IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) != ("Ascending" | "Distinct" | "Le")
+  BoundKind = ""
+    when IsUpheld(Notion = Worth(Precept)) = False | Stripe(Notion = Claim(Precept)) != Invoking
   BoundKind = "ascending"
-    when IsUpheld(Notion = Worth(Precept)) = True
+    when IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Ascending"
   BoundKind = "distinct"
-    when IsUpheld(Notion = Worth(Precept)) = True
+    when IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Distinct"
   BoundKind = "gap"
-    when IsUpheld(Notion = Worth(Precept)) = True
+    when IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Le"
-      & IsGapped(Notions(Notion = Claim(Precept))) = True
+      & IsGapped(Notions(Notion = Claim(Precept)))
   BoundKind = "wrong"
-    when IsUpheld(Notion = Worth(Precept)) = True
+    when IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Le"
       & IsGapped(Notions(Notion = Claim(Precept))) = False

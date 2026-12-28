@@ -63,8 +63,7 @@ Rulebook & Tailor & Task -> Gowned | Rebuff
     Depositions = Filtered(
       Depositions(Precepts(Rulebook) & Task)
       & Test = (Deposition -> Bool
-          = (IsEchoed(Expr = Avowed(Deposition) & Inscription(Deposition) & Title = Wrapped(Task))
-               = True)
+          = IsEchoed(Expr = Avowed(Deposition) & Inscription(Deposition) & Title = Wrapped(Task))
         )
     )
     & Tailor

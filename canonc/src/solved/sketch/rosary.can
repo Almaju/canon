@@ -9,7 +9,7 @@ Follower = Rosary
 
 Follower & Rosary -> Clasped
   Clasped = Rosary(
-    IsFlawless = (IsFlawless(Rosary) = True & IsFlawless(Rosary = Follower) = True)
+    IsFlawless = (IsFlawless(Rosary) & IsFlawless(Rosary = Follower))
     & Trinkets = (Trinkets(Rosary) then Trinkets(Rosary = Follower))
   )
 
@@ -73,7 +73,7 @@ Notion & Rulebook & Wardrobe -> Weave
            & (Length(Notions(Notion)) != 1
                 | Base(Rulebook & Type = Simply(Title(Notion))) != "List")
            & (Title(Notion) != "Joined" | Length(Notions(Notion)) != 2))
-  Weave = "sublist" when Stripe(Notion) = Invoking & Title(Notion) != "List" & IsSublist = True
+  Weave = "sublist" when Stripe(Notion) = Invoking & Title(Notion) != "List" & IsSublist
 
 Notion & Rulebook -> Brooched
   Brooched = Folded(
@@ -100,9 +100,9 @@ Notion & Rulebook -> IsSheath
          & Base(Rulebook & Type = Simply(Title(Notion))) = "String")
 
 Notion & Rulebook -> Pinned
-  Pinned = Marred() when IsInterloper(Notion) = True & IsSheath(Notion & Rulebook) = False
+  Pinned = Marred() when IsInterloper(Notion) & IsSheath(Notion & Rulebook) = False
   Pinned = Pinned(Notion = Leading(Notions(Notion)) & Rulebook)
-    when IsInterloper(Notion) = True & IsSheath(Notion & Rulebook) = True
+    when IsInterloper(Notion) & IsSheath(Notion & Rulebook)
   Pinned = Rosary(IsFlawless = True & Trinkets = List(Trinket(Cavity(Notion) & Garland = "")))
     when IsInterloper(Notion) = False
 

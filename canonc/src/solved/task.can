@@ -39,7 +39,7 @@ Intake & Peeled & Reply & Type -> IsReturned
 Intake & Peeled & Reply -> Addressed
   Addressed = Peeled when First(Senders) = Nothing
   Addressed = Type when First(Senders) = Type
-  Restored = Filtered(Intake & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type) = True))
+  Restored = Filtered(Intake & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type)))
   Senders = Filtered(
     Intake
     & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type) = False & Length(Restored) != 0)
@@ -69,7 +69,7 @@ Number & Total & Type -> Subjected
 Number & Type -> Copies
   Copies = List() when Number <= 0
   Copies = List() when Number > 0 & Named(Type) = "Unit"
-  Copies = Type(Exponent = 1 & Named(Type) & Types(Type)) then Copies(Number = Number - 1 & Type)
+  Copies = Type(Type & Exponent = 1) then Copies(Number = Number - 1 & Type)
     when Number > 0 & Named(Type) != "Unit"
 
 Peeled = Type

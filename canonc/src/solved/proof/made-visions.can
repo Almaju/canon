@@ -20,22 +20,22 @@ Cosmos & Figments & ProofTask & Title -> MadeVisions
     )
     & (Vision -> Vision
         = Vision(
-            Cosmos(Vision)
+            Vision
             & Figment = Figment(
-                Genre = "tree"
-                & LinearSize(Figment(Vision))
+                Figment(Vision)
+                & Genre = "tree"
                 & NodeSize = NodeSum(Figments = SlotKids(Figments & Title & TypeFacts(ProofTask)))
                 & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
               )
           )
       )
   )
-    when IsPoised = True
+    when IsPoised
       & IsInOrder(
           Cosmos
           & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
           & ProofTask
-        ) = True
+        )
   MadeVisions = List(BrokenVision(Cosmos))
     when IsPoised = False
       | IsInOrder(

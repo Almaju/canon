@@ -51,7 +51,7 @@ Magnitude & Measure -> IsCounted
 
 Measure -> Converted | Nothing
   Converted = Quotient(Magnitude * Holds(Measure) & Scale(Decimals(Decimal(Measure))))
-    when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = True
+    when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure)
   Nothing
     when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False
   Nothing when Holds(Measure) = 0

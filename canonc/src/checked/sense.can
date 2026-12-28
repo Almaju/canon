@@ -55,7 +55,7 @@ Arguments & Goal & Registry & Takers -> Gained
     when Length(Takers) != 0 & Length(Fitting) = 0 & IsPlain(Registry & Title = Goal) = False
   Gained = Answers(Makings = Takers) when Length(Takers) = 0 | Length(Fitting) != 0
   Gained = List(Goal)
-    when Length(Takers) != 0 & Length(Fitting) = 0 & IsPlain(Registry & Title = Goal) = True
+    when Length(Takers) != 0 & Length(Fitting) = 0 & IsPlain(Registry & Title = Goal)
 
 Arguments & Goal & Registry -> Applied
   Applied = List(Text)()
@@ -66,7 +66,7 @@ Arguments & Goal & Registry -> Applied
     when Value(Key = Goal & Map = Declarations(Registry)) = Item
       & Item = Signature
       & Length(Lambdas(Arguments)) = 0
-      & Contains(Contained = Goal & Said(Arguments)) = True
+      & Contains(Contained = Goal & Said(Arguments))
   Applied = List(Text)()
     when Value(Key = Goal & Map = Declarations(Registry)) = Item & Item = (Arrow | Typedef)
   Applied = List(Text)() when Value(Key = Goal & Map = Declarations(Registry)) = Nothing
@@ -85,7 +85,7 @@ Arguments & Goal & Registry -> Handed
     when Length(Arguments) <= 1 & First(Arguments) = Expr & Sense(Expr & Registry) = Sense
 
 Arguments & Goal & Registry -> Recast
-  Recast = List(Goal) when Length(Arguments) = 0 & IsPlain(Registry & Title = Goal) = True
+  Recast = List(Goal) when Length(Arguments) = 0 & IsPlain(Registry & Title = Goal)
   Recast = List(Text)() when Length(Arguments) != 0
   Recast = List(Text)() when Length(Arguments) = 0 & IsPlain(Registry & Title = Goal) = False
 
@@ -133,8 +133,8 @@ Expr & Registry -> Owned
   Owned = Filtered(
     Origins(Expr)
     & Test = (Text -> Bool
-        = (IsFiled(Declarations(Registry) & Title = Text) = True
-             & IsChosen(Choices(Registry) & Title = Text) = True)
+        = IsFiled(Declarations(Registry) & Title = Text)
+            & IsChosen(Choices(Registry) & Title = Text)
       )
   )
 
@@ -199,7 +199,7 @@ Goal & Receiver & Registry -> Aimed
   Aimed = List(Carried(Carrying = Rows() & Registry & Title = Goal) & (Text -> Text = Goal))
     when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = False
       & Receiver = ("<unknown>" | "List")
-  Aimed = List(Goal) when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = True
+  Aimed = List(Goal) when Contains(Contained = Goal & Lineage(Registry & Title = Receiver))
   Aimed = List(Text)()
     when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = False
       & Receiver != ("<unknown>" | "List")
@@ -228,8 +228,8 @@ Goal & Registry -> Minted
   IsMinted
     = (Length(Shapes(Goal & Registry)) = 0
          & IsVocal(Goal & Registry) = False
-         & IsStated(Goal & Registry) = True)
-  Minted = List(Goal) when IsMinted = True
+         & IsStated(Goal & Registry))
+  Minted = List(Goal) when IsMinted
   Minted = List(Text)() when IsMinted = False
 
 Goal & Registry -> Shapes
@@ -296,7 +296,7 @@ Operand & Registry -> Sense
   Sense = Word
     when Operand = Word
       & (Value(Key = Word & Map = Choices(Registry)) = Nothing
-           | IsFiled(Declarations(Registry) & Title = Word) = True)
+           | IsFiled(Declarations(Registry) & Title = Word))
 
 Origins = List(Text)
 Owned = List(Text)

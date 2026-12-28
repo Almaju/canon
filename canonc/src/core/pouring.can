@@ -8,8 +8,8 @@ Brimming = Gout
 
 Glossary & Kind -> IsOptional
   IsOptional
-    = (IsEntitled(Glossary & Kind) = True
-         & IsSeveral(Glossary & Kind) = True
+    = (IsEntitled(Glossary & Kind)
+         & IsSeveral(Glossary & Kind)
          & Length(Possibilities(Glossary & Kind)) = 2
          & Root(Chain = Possibilities(Glossary & Kind)) = Nil)
 
@@ -27,7 +27,7 @@ Kind & Mould & Pieces & Setting & State -> Pouring
   )
     when IsJoining(Pieces & Setting & State) = False | Mould != "Text"
   Pouring = Gleaned(Expr = Joining(Supply) & Kind & Supply)
-    when IsJoining(Pieces & Setting & State) = True & Mould = "Text"
+    when IsJoining(Pieces & Setting & State) & Mould = "Text"
   Supply = List(Pieces & (Piece -> Valued = Soaked(Piece & Setting & State)))
 
 Mould & Piece & Setting & State -> Brimming
@@ -35,15 +35,14 @@ Mould & Piece & Setting & State -> Brimming
     Valued = Brimmed(Node = Hole & Setting & Valued = Principal(Node = Hole & Setting & State))
   )
     when Piece = Hole & IsNullable = False
-  Brimming = Splashed(Valued = Valued(Node = Hole & Setting & State))
-    when Piece = Hole & IsNullable = True
+  Brimming = Splashed(Valued = Valued(Node = Hole & Setting & State)) when Piece = Hole & IsNullable
   Brimming = Stilled(Text = Words) when Piece = Words
   IsNullable
     = (Mould = "Json"
          & IsOptional(
              Glossary(Setting)
              & Kind = Inferred(Glossary(Setting) & Node = Hole & Scope(State))
-           ) = True)
+           ))
 
 Node & Setting & Valued -> Brimmed
   Brimmed = Valued when Unlabelled = Untold | Head(Kind = Unlabelled) = Head(Kind(Valued))
@@ -70,7 +69,7 @@ Piece & Setting & State -> Soaked
 
 Pieces & Setting & State -> IsJoining
   IsJoining
-    = (IsLaw(Setting) = True
+    = (IsLaw(Setting)
          & Length(Pieces) > 1
          & Length(
              Filtered(Pieces & Test = (Piece -> Bool = IsAnyText(Piece & Setting & State) = False))

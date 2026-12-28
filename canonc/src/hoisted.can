@@ -140,26 +140,6 @@ Call & Rewrite -> Swapped | Nothing
   )
     when Rewrite = Applying & Stem(Named(Type(Call))) = Named(Applying)
   Swapped = Call(
-    Arguments = List(
-      Arguments(Call)
-      & (Expr -> Expr
-          Expr = Carrying(Captures(Arrow) & Lettered(Site & Sites(Hoisting)))
-            when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
-          Expr = Expr when Length(Steps(Expr)) != 0
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
-          Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
-        )
-    )
-    & Type(Call)
-  )
-    when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing = False
-  Swapped = Call(
     Arguments = List(Carrying(Captures(Arrow(Site)) & Carrier = "Flow@{Numbered(Site & Sites = Damming)}"))
     & Type(
         Exponent = 1
@@ -168,14 +148,34 @@ Call & Rewrite -> Swapped | Nothing
       )
   )
     when Rewrite = Damming & Dammed(Call) = Site
-  Swapped = Call(Arguments = Rebodied & Type(Call))
+  Swapped = Call(
+    Call
+    & Arguments = List(
+        Arguments(Call)
+        & (Expr -> Expr
+            Expr = Carrying(Captures(Arrow) & Lettered(Site & Sites(Hoisting)))
+              when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+            Expr = Expr when Length(Steps(Expr)) != 0
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+            Expr = Expr when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
+          )
+      )
+  )
+    when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing = False
+  Swapped = Call(Call & Arguments = Rebodied)
     when Rewrite = Applying & Stem(Named(Type(Call))) != Named(Applying)
-  Swapped = Call(Arguments = Rebodied & Type(Call))
+  Swapped = Call(Call & Arguments = Rebodied)
     when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Nothing
-  Swapped = Call(Arguments = Rebodied & Type(Call)) when Rewrite = Damming & Dammed(Call) = Nothing
-  Swapped = Call(Arguments = Rebodied & Type(Call)) when Rewrite = Unveiling
+  Swapped = Call(Call & Arguments = Rebodied) when Rewrite = Damming & Dammed(Call) = Nothing
+  Swapped = Call(Call & Arguments = Rebodied) when Rewrite = Unveiling
   Swapped = Constructing(Captures(Arrow(Site)) & Lettered(Site & Sites(Hoisting)))
-    when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing = True
+    when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing
 
 Call -> Dammed | Nothing
   Dammed = Site(Arrow & Named = Capital(Named(Type(Call))))
@@ -221,13 +221,13 @@ Captures & Carrier & Site -> Lofted
   Lofted
     = Housed(Captures & Carrier)
         then Arrow(
-               Body = List(
-                 Body(Arrow(Site))
-                 & (Expr -> Expr = Rewritten(Expr & Unveiling(Captures & Carrier)))
-               )
+               Arrow(Site)
+               & Body = List(
+                   Body(Arrow(Site))
+                   & (Expr -> Expr = Rewritten(Expr & Unveiling(Captures & Carrier)))
+                 )
                & Inputs = (Type(Exponent = 1 & Named = Carrier & Types = List()) then Inputs(Arrow(Site)))
                & Parameters = List()
-               & Type(Arrow(Site))
              )
 
 Captures & Carrier -> Carrying
@@ -264,8 +264,7 @@ Carrier & Inputs & Items -> Swapping
     Inputs
     & (Type -> Type
         Type = Type when Functional(Items & Type) = False
-        Type = Type(Exponent = 1 & Named = Carrier & Types = List())
-          when Functional(Items & Type) = True
+        Type = Type(Exponent = 1 & Named = Carrier & Types = List()) when Functional(Items & Type)
       )
   )
 
@@ -517,8 +516,8 @@ Items & Named -> Takers
                  | (Signing(Items & Named) = False & Yielding(Named & Type(Arrow)) = False))
         Takers = Takers then Arrow
           when Item = Arrow
-            & Taking(Facet(Arrow & Items)) = True
-            & (Signing(Items & Named) = True | Yielding(Named & Type(Arrow)) = True)
+            & Taking(Facet(Arrow & Items))
+            & (Signing(Items & Named) | Yielding(Named & Type(Arrow)))
         Takers = Takers when Item = Signature
         Takers = Takers when Item = Typedef
       )
@@ -583,7 +582,7 @@ Lofted = Items
 Moved = Step
 
 Named & Type -> Yielding
-  Yielding = (Stem(Named(Type)) = Named | Fronted(Named & Types(Type)) = True)
+  Yielding = (Stem(Named(Type)) = Named | Fronted(Named & Types(Type)))
 
 Named & Types -> Fronted
   Fronted = (Stem(Named(Type)) = Named) when First(Types) = Type
@@ -624,7 +623,7 @@ Rewrite & Step -> Moved
   Moved = Step(Field("")) when Step = Call & Swapped(Call & Rewrite) = Nothing
   Moved = Step(Field) when Step = Field
   Moved = Step(Match(List(Match & (Arm -> Arm = Rearm(Arm & Rewrite))))) when Step = Match
-  Moved = Step(Method(Arguments = Rebodied(Body = Arguments(Method) & Rewrite) & Named(Method)))
+  Moved = Step(Method(Method & Arguments = Rebodied(Body = Arguments(Method) & Rewrite)))
     when Step = Method & (Named(Method) != "body" | Rewrite = (Applying | Hoisting | Unveiling))
   Moved = Step(Swapped(Call & Rewrite)) when Step = Call & Swapped(Call & Rewrite) = Call
   Moved = Step(Try) when Step = Try

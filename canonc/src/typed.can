@@ -34,7 +34,7 @@ Items -> Typed
 
 Parameter -> Bounded
   Bounded = Parameter when Bound(Parameter) = Nothing
-  Bounded = Parameter(Bound = Type(Type & Named = Capital(Named(Type))) & Named(Parameter))
+  Bounded = Parameter(Parameter & Bound = Type(Type & Named = Capital(Named(Type))))
     when Bound(Parameter) = Type
 
 Renamed = Item

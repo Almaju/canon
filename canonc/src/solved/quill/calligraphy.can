@@ -120,7 +120,7 @@ Cipher & Task -> Carryover
 
 Cipher & Task -> Dwindled
   Dwindled = Carryover(Cipher & Task) when IsNought(Cipher) = False
-  Dwindled = Worded(Title = "{Title(Task)}Negative") when IsNought(Cipher) = True
+  Dwindled = Worded(Title = "{Title(Task)}Negative") when IsNought(Cipher)
 
 Cipher & Task -> Overplus
   Overplus = Measuring(
@@ -136,12 +136,12 @@ Expr & Shrinkage -> Shrunk
   Shrunk = Measuring(Expr & Number = Shrinkage & Title = "Difference") when Shrinkage != 0
 
 IsNought & Task -> Quelled
-  Quelled = Scrawled(Text = "") when IsNought = True
+  Quelled = Scrawled(Text = "") when IsNought
   Quelled = Turned(Expr = Worded(Title = "{Title(Task)}Negative") & Title = "{Title(Task)}Last")
     when IsNought = False
 
 IsNought -> Stopgap
-  Stopgap = 0 when IsNought = True
+  Stopgap = 0 when IsNought
   Stopgap = 1 when IsNought = False
 
 IsSubzero = Bool
@@ -153,7 +153,7 @@ IsSubzero & Task -> Subzero
     & Title = "Difference"
   )
     when IsSubzero = False
-  Subzero = Worded(Title = Ingress(Task)) when IsSubzero = True
+  Subzero = Worded(Title = Ingress(Task)) when IsSubzero
 
 Overplus = Expr
 Parcelled = Arguments

@@ -61,14 +61,14 @@ Broadness & Notion & Relic & Rulebook & Scribbler & Scribe & Task & Title & Trov
     )
     & Trove = Skipped(Trove & Length(Strata))
   )
-    when IsStratified(Notion = Drayage & Trove) = True
+    when IsStratified(Notion = Drayage & Trove)
       & Capacity(Broadness & Cardinality(Cipher) & Bagful = 1) > Payroll(Strata)
   Drayage = Drayage(Notion & Task = Scribbler)
   Epigram = "{Title}Text{Length(Scraps(Relic)) + 1}"
   Rebuff = "{Label(Task)}: nothing reads back what a hole says"
     when IsStratified(Notion = Drayage & Trove) = False
   Rebuff = "{Label(Task)}: {Broadness} digits do not hold what a hole says"
-    when IsStratified(Notion = Drayage & Trove) = True
+    when IsStratified(Notion = Drayage & Trove)
       & Capacity(Broadness & Cardinality(Cipher) & Bagful = 1) <= Payroll(Strata)
   Strata = Strata(Notion = Drayage)
 
@@ -135,7 +135,7 @@ Notion & Rulebook -> Scribblers
 
 Notion & Task -> Drayage
   Drayage = Leading(Notions(Notion = Leading(Notions(Notion))))
-    when IsClad(Notion = Leading(Notions(Notion)) & Task) = True
+    when IsClad(Notion = Leading(Notions(Notion)) & Task)
   Drayage = Leading(Notions(Notion)) when IsClad(Notion = Leading(Notions(Notion)) & Task) = False
 
 Notion & Task -> IsClad
@@ -228,14 +228,14 @@ Relics = List(Relic)
 
 Rulebook & Slab & Task & Title -> Relic | Rebuff
   Relic = Relic(
-    Items = (Items(Relic = Unearthed)
-       then Dubbed(Title & Type = Simply(Title = "String"))
-       then Bridged(
-              Expr = Welded(Scraps(Unearthed))
-              & Type = Simply(Title)
-              & Types = (Simply(Title = "{Title(Task)}At") then Simply(Title = "String"))
-            ))
-    & Unearthed
+    Unearthed
+    & Items = (Items(Relic = Unearthed)
+         then Dubbed(Title & Type = Simply(Title = "String"))
+         then Bridged(
+                Expr = Welded(Scraps(Unearthed))
+                & Type = Simply(Title)
+                & Types = (Simply(Title = "{Title(Task)}At") then Simply(Title = "String"))
+              ))
   )
   Unearthed = Unearthed(
     Pieces = Shovels(Expr(Slab))

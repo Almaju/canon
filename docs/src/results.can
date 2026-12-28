@@ -9,7 +9,7 @@ Hits = Html
 Label & Query & Slug & Words -> Hit
   Hit = "" when Contains(Lowercased(Words) & Lowercased(Query)) = False
   Hit = <button class="result" data-msg="{Visit(Slug)}">{Label}</button>
-    when Contains(Lowercased(Words) & Lowercased(Query)) = True
+    when Contains(Lowercased(Words) & Lowercased(Query))
 
 Query -> Hits
   Hits = "{Hit(Query & Slug = "introduction" & Label = "Why Canon" & Words = Text(Introduction()))}{

@@ -67,7 +67,7 @@ Tour -> Berths
       & List(Text)()
       & (List(Text) & Text -> List(Text)
           List = List then Text when Contains(Contained = Text & List) = False
-          List = List when Contains(Contained = Text & List) = True
+          List = List when Contains(Contained = Text & List)
         )
     )
     & (Text -> Node = Word(Text))

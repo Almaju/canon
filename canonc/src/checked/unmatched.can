@@ -161,7 +161,7 @@ Choosing & Registry & Site & Title -> Foreign
   Foreign = List(
     Fault(Message = "a `{Title}` is a `{Root(Registry & Title)}`: it has no cases" & Place(Site))
   )
-    when First(Choosing) = Nothing & IsScalar(Title = Root(Registry & Title)) = True
+    when First(Choosing) = Nothing & IsScalar(Title = Root(Registry & Title))
 
 Disordered = Faults
 Foreign = Faults

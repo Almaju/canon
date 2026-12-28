@@ -15,7 +15,7 @@ Expr & Glossary & Kinds & Which -> Enclosed
 Expr & Kinds & Which -> Lodged
   Lodged = Built(Arguments = List() & Title = "None") when Which > 1
   Lodged = Expr when Which <= 1 & IsMissing(Kinds) = False
-  Lodged = Yielded(Expr & Title = "Some") when Which <= 1 & IsMissing(Kinds) = True
+  Lodged = Yielded(Expr & Title = "Some") when Which <= 1 & IsMissing(Kinds)
 
 Expr & Kinds -> Accepted
   Accepted = Built(Arguments = List() & Title = "Ok")

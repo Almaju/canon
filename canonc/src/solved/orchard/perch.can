@@ -35,7 +35,7 @@ Notions & Perch -> Wholesale | Nothing
       | Contains(
           Contained = Text(Title(Notion = Landlord))
           & Calyces(Types = Variety(Lexicon(Rulebook(Perch)) & Title = Anchor(Perch)))
-        ) = True
+        )
       | Rope(Texts = Bundles(Notions)) != Rope(Texts = Bundles(Notions = Partitioned))
   Partitioned = List(
     Petals(Rulebook(Perch) & Title(Notion = Landlord))
@@ -57,7 +57,7 @@ Perch = Anchor & Entwined & IsDistinct & IsSorted & Rulebook & Title
 Perch & Title -> IsOffshoot
   IsOffshoot
     = (Stem(Named(Type = Alias)) = Anchor(Perch)
-         | IsOffshoot(Perch & Title = Stem(Named(Type = Alias))) = True)
+         | IsOffshoot(Perch & Title = Stem(Named(Type = Alias))))
     when Alias(Lexicon(Rulebook(Perch)) & Type = Simply(Title)) = Alias
   IsOffshoot = False when Alias(Lexicon(Rulebook(Perch)) & Type = Simply(Title)) = Nothing
 

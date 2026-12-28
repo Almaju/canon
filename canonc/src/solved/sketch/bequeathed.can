@@ -10,7 +10,7 @@ Atelier & Provisos & Rulebook & Task & Umbrage & Wardrobe -> Bequeathed | Rebuff
   Bequeathed = Atelier(
     Atelier
     & Edicts = (Edicts(Atelier) then Bequeathing(Rulebook & Task & Wardrobe))
-    & IsAnnounced = (IsAnnounced(Atelier) = True | Umbrage != "")
+    & IsAnnounced = (IsAnnounced(Atelier) | Umbrage != "")
     & Items = (Items(Atelier) then Embodied(Expr = Hallmark(IsLoaned & Provisos & Task & Umbrage) & Task))
     & Ranks = (Ranks(Atelier) then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
   )
@@ -46,7 +46,7 @@ Contrition = Expr
 
 Expr & Provisos & Task -> IsRecited
   IsRecited
-    = (Length(Provisos) != 0 & Ingress(Task) != "String" & IsSaying(Expr & Title = "String") = True)
+    = (Length(Provisos) != 0 & Ingress(Task) != "String" & IsSaying(Expr & Title = "String"))
 
 Forebear = Title
 Hallmark = Expr
@@ -69,7 +69,7 @@ IsLoaned & Provisos & Task & Umbrage -> Hallmark
     & Footpace = Turned(Expr = Worded(Title = "String") & Title = Laurel(Task))
     & Fumble = Apologia(Provisos & Title = "ParseFail" & Umbrage)
   )
-    when IsLoaned = True
+    when IsLoaned
 
 IsRecited = Bool
 Laurel = Title
@@ -99,7 +99,7 @@ Provisos & Task & Umbrage -> Contrition
     Arms = List(Limbed(Expr = Apologia & Type = Simply(Title = "String")))
     & Expr = Manuscript(Task)
   )
-    when Text(Wrapped(Task)) != "" & IsRecited(Expr = Apologia & Provisos & Task) = True
+    when Text(Wrapped(Task)) != "" & IsRecited(Expr = Apologia & Provisos & Task)
   Contrition = Expr(Proviso) when Text(Wrapped(Task)) = "" & First(Provisos) = Proviso
   Contrition = Turned(Expr = Wrought(Title = "List") & Title(Task))
     when Text(Wrapped(Task)) = "" & First(Provisos) = Nothing

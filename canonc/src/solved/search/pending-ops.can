@@ -13,7 +13,7 @@ IsHit = Bool
 
 IsHit -> Spotted
   Spotted = 0 when IsHit = False
-  Spotted = 1 when IsHit = True
+  Spotted = 1 when IsHit
 
 NewRank = OpRank
 OpRank = Int

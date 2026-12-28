@@ -4,7 +4,7 @@ Faults = List(Fault)
 IsBad = Bool
 
 IsBad & Message & Place -> Blamed
-  Blamed = List(Fault(Message & Place)) when IsBad = True
+  Blamed = List(Fault(Message & Place)) when IsBad
   Blamed = List(Fault)() when IsBad = False
 
 Message = Text

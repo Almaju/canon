@@ -3,9 +3,7 @@ Arrow & Expr & Type & Types from canonc
 Arrow & Bid & Title -> Eaters
   Eaters = Filtered(
     Titles(Types = Inputs(Arrow))
-    & Test = (Text -> Bool
-        = (Text != Title(Type(Arrow)) & IsRelated(Given = Text & Registry(Bid) & Title) = True)
-      )
+    & Test = (Text -> Bool = Text != Title(Type(Arrow)) & IsRelated(Given = Text & Registry(Bid) & Title))
   )
 
 Arrow & Bid -> IsStepping
@@ -91,8 +89,7 @@ Bid & Expr & Title -> Unexpected
   Given = Sense(Expr & Registry(Bid))
   Unexpected = List("`{Goal(Bid)}` from a `{Receiver(Bid)}` takes a `{Title}`, not a `{Given}`")
     when Given != "<unknown>" & IsRelated(Given & Registry(Bid) & Title) = False
-  Unexpected = List(Text)()
-    when Given = "<unknown>" | IsRelated(Given & Registry(Bid) & Title) = True
+  Unexpected = List(Text)() when Given = "<unknown>" | IsRelated(Given & Registry(Bid) & Title)
 
 Bid & Expr -> Unchained
   Given = Sense(Expr & Registry(Bid))
@@ -125,7 +122,7 @@ Bid & Held -> Unlinked
   Unlinked = List(Text)()
     when First(Held) = Text
       & First(Held(Expr(Bid) & Registry(Bid))) = Row
-      & IsRelated(Given = Row & Registry(Bid) & Title = Text) = True
+      & IsRelated(Given = Row & Registry(Bid) & Title = Text)
   Unlinked = List(Text)() when First(Held) = Nothing
   Unlinked = List(Text)() when First(Held) = Text & First(Held(Expr(Bid) & Registry(Bid))) = Nothing
 
@@ -224,10 +221,10 @@ Goal & Root -> Wanted
     & Text = "Float Difference,Float Eq,Float Lt,Float Product,Float Quotient,Float Remainder,Float Sum,Int Difference,Int Eq,Int Lt,Int Product,Int Quotient,Int Remainder,Int Sum,String Eq,String Joined,String Lt,Int BitAnd,Int BitOr,Int BitXor,Int ShiftedLeft,Int ShiftedRight"
   )
   Tolls = Split(Separator = "," & Text = "List At,List Skip,List Take,Stream Take,String ByteAt")
-  Wanted = List("Int") when Contains(Contained = "{Root} {Goal}" & Tolls) = True
+  Wanted = List("Int") when Contains(Contained = "{Root} {Goal}" & Tolls)
   Wanted = List(Root)
     when Contains(Contained = "{Root} {Goal}" & Tolls) = False
-      & Contains(Contained = "{Root} {Goal}" & Fellows) = True
+      & Contains(Contained = "{Root} {Goal}" & Fellows)
   Wanted = List(Text)()
     when Contains(Contained = "{Root} {Goal}" & Tolls) = False
       & Contains(Contained = "{Root} {Goal}" & Fellows) = False

@@ -28,23 +28,23 @@ Desk & Law & Offer -> Emerged
   Emerged = Coded(Desk & Script = Flat(Node))
     when Meaning(Law) = Node & Head(Node = Fact(Law)) = Outcome(Offer)
   Emerged = Html("{Coded(Desk & Script = Flat(Node = Fact(Law)))} {Coded(Desk & Script = Flat(Node))}")
-    when Meaning(Law) = Node & Head(Node = Fact(Law)) != Outcome(Offer) & IsLost(Law & Offer) = True
+    when Meaning(Law) = Node & Head(Node = Fact(Law)) != Outcome(Offer) & IsLost(Law & Offer)
 
 Desk & Law & Offer -> Spelt
   Spelt = <p>For anything else, {Coded(Desk & Script = Flat(Node = Purport(Law)))}.</p>
-    when IsWhole(Law & Offer) = True & Length(Kindred(Offer & Vein = "listed")) != 0
+    when IsWhole(Law & Offer) & Length(Kindred(Offer & Vein = "listed")) != 0
   Spelt = <p>The same as {Coded(Desk & Script = Flat(Node = Purport(Law)))}.</p>
-    when IsWhole(Law & Offer) = True & Length(Kindred(Offer & Vein = "listed")) = 0
+    when IsWhole(Law & Offer) & Length(Kindred(Offer & Vein = "listed")) = 0
   Spelt = <p>{Coded(Desk & Script = LawLine(Law))}</p> when IsWhole(Law & Offer) = False
 
 Desk & Laws & Offer -> Ruled
   Columns
-    = Filtered(Themes & Test = (Text -> Bool = IsShared(Laws & Topic = Text) = True))
+    = Filtered(Themes & Test = (Text -> Bool = IsShared(Laws & Topic = Text)))
         then Filtered(Themes & Test = (Text -> Bool = IsShared(Laws & Topic = Text) = False))
   Headings = List(Columns & (Text -> Html = <th>when {Coded(Desk & Script = Text)} is</th>))
   Ordered
     = Filtered(Laws & Test = (Law -> Bool = IsLost(Law & Offer) = False))
-        then Filtered(Laws & Test = (Law -> Bool = IsLost(Law & Offer) = True))
+        then Filtered(Laws & Test = (Law -> Bool = IsLost(Law & Offer)))
   Rows = List(
     Ordered
     & (Law -> Html
@@ -83,7 +83,7 @@ Desk & Offer -> Tale
        then List(Kindred(Offer & Vein = "rest") & (Law -> Html = Spelt(Desk & Law & Offer))))
   )
     when IsLeaning(Offer & Shelf(Desk)) = False
-  Tale = Html("") when IsLeaning(Offer & Shelf(Desk)) = True
+  Tale = Html("") when IsLeaning(Offer & Shelf(Desk))
 
 Desk & Offer -> Truths
   Axioms = List(
@@ -122,7 +122,7 @@ IsLost = Bool
 
 IsLost -> Tint
   Tint = "" when IsLost = False
-  Tint = "no" when IsLost = True
+  Tint = "no" when IsLost
 
 IsPlain = Bool
 IsShared = Bool
@@ -141,20 +141,20 @@ Law & Offer -> Vein
   Vein = "always"
     when (Fact(Law) != Comparison | Meaning(Law) = Node)
       & IsCase(Law) = False
-      & IsPlain(Law) = True
+      & IsPlain(Law)
       & Head(Node = Fact(Law)) != Outcome(Offer)
   Vein = "axiom" when Fact(Law) = Comparison & Meaning(Law) = Nothing
-  Vein = "case" when (Fact(Law) != Comparison | Meaning(Law) = Node) & IsCase(Law) = True
+  Vein = "case" when (Fact(Law) != Comparison | Meaning(Law) = Node) & IsCase(Law)
   Vein = "listed"
     when (Fact(Law) != Comparison | Meaning(Law) = Node)
       & IsCase(Law) = False
-      & IsPlain(Law) = True
+      & IsPlain(Law)
       & Head(Node = Fact(Law)) = Outcome(Offer)
       & Mirrored(Law) = ""
   Vein = "mirror"
     when (Fact(Law) != Comparison | Meaning(Law) = Node)
       & IsCase(Law) = False
-      & IsPlain(Law) = True
+      & IsPlain(Law)
       & Head(Node = Fact(Law)) = Outcome(Offer)
       & Mirrored(Law) != ""
   Vein = "rest"

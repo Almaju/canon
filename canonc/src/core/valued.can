@@ -7,14 +7,10 @@ Ascending = Traces
 
 Node & Setting & State -> Valued
   Tellings = Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))
-  Valued = Valued(
-    Expr(Worthy)
-    & Kind(Worthy)
-    & Traces = (Ascending(Node & Traces(Worthy)) then Provenance(Expr(Worthy) & Node))
-  )
-    when At(Tellings & Length(Tellings)) = Nothing
   Valued = Valued(Expr(Telling) & Kind(Telling) & Traces = List())
     when At(Tellings & Length(Tellings)) = Telling
+  Valued = Valued(Worthy & Traces = (Ascending(Node & Traces(Worthy)) then Provenance(Expr(Worthy) & Node)))
+    when At(Tellings & Length(Tellings)) = Nothing
   Worthy = Worthy(Node & Setting & State)
 
 Node & Traces -> Ascending

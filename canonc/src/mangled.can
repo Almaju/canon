@@ -148,7 +148,7 @@ Named -> Generic
 Named -> Stem
   Stem = Named when Generic(Named) = False
   Stem = Substring(Named & From = 1 & To = Mark(Cursor = 1 & Raw = Named & Sign = 60) - 1)
-    when Generic(Named) = True
+    when Generic(Named)
 
 Parametric = Bool
 Position = Int

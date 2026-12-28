@@ -5,13 +5,12 @@ BackDrift = LinearSize
 Cosmos & FarDrift & NearDrift -> IsCloser
   BackDrift = BlendedSize(AddedSize = FarDrift & LinearSize = LinearSize(SizeOffset = 0) & TermLoad = 0 - 1)
   IsCloser
-    = (IsNearer(Cosmoses = SuchCosmoses(Cosmos & LinearSize = FarDrift) & FarDrift & NearDrift)
-           = True
-         & IsNearer(
-             Cosmoses = SuchCosmoses(Cosmos & LinearSize = BackDrift)
-             & FarDrift = BackDrift
-             & NearDrift
-           ) = True)
+    = IsNearer(Cosmoses = SuchCosmoses(Cosmos & LinearSize = FarDrift) & FarDrift & NearDrift)
+        & IsNearer(
+            Cosmoses = SuchCosmoses(Cosmos & LinearSize = BackDrift)
+            & FarDrift = BackDrift
+            & NearDrift
+          )
 
 Cosmos & Figments & HeavyFigments -> IsLighter
   EntryDrop = BlendedSize(
@@ -20,13 +19,12 @@ Cosmos & Figments & HeavyFigments -> IsLighter
     & TermLoad = 0 - 1
   )
   IsLighter
-    = (IsProvable(Cosmos & LinearSize = RaisedSize(LinearSize = EntryDrop & SizeOffset = 0 - 1))
-           = True
-         | (IsProvable(Cosmos & LinearSize = EntryDrop) = True
-              & IsProvable(
-                  Cosmos
-                  & LinearSize = RaisedSize(LinearSize = NodeDrop & SizeOffset = 0 - 1)
-                ) = True))
+    = IsProvable(Cosmos & LinearSize = RaisedSize(LinearSize = EntryDrop & SizeOffset = 0 - 1))
+        | (IsProvable(Cosmos & LinearSize = EntryDrop)
+             & IsProvable(
+                 Cosmos
+                 & LinearSize = RaisedSize(LinearSize = NodeDrop & SizeOffset = 0 - 1)
+               ))
   NodeDrop = BlendedSize(
     AddedSize = NodeSum(Figments)
     & LinearSize = NodeSum(Figments = HeavyFigments)
@@ -39,7 +37,7 @@ Cosmos & Figments & ProofTask -> IsLessening
     & FarDrift = SizeDrift(Figments = KidFigments(Figments = GivenFigments(ProofTask)))
     & NearDrift = SizeDrift(Figments = KidFigments(Figments))
   )
-    when IsSpreading(ProofTask) = True
+    when IsSpreading(ProofTask)
   IsLessening = IsLighter(
     Cosmos
     & HeavyFigments = KidFigments(Figments = GivenFigments(ProofTask))
@@ -52,20 +50,20 @@ Cosmos & Figments -> EntrySum
 
 Cosmoses & FarDrift & NearDrift -> IsNearer
   IsNearer
-    = (IsProvable(
-           Cosmos
-           & LinearSize = RaisedSize(
-               LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermLoad = 0 - 1)
-               & SizeOffset = 0 - 1
-             )
-         ) = True
-         & IsProvable(
-             Cosmos
-             & LinearSize = RaisedSize(
-                 LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermLoad = 1)
-                 & SizeOffset = 0 - 1
-               )
-           ) = True)
+    = IsProvable(
+          Cosmos
+          & LinearSize = RaisedSize(
+              LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermLoad = 0 - 1)
+              & SizeOffset = 0 - 1
+            )
+        )
+        & IsProvable(
+            Cosmos
+            & LinearSize = RaisedSize(
+                LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermLoad = 1)
+                & SizeOffset = 0 - 1
+              )
+          )
     when First(Cosmoses) = Cosmos
   IsNearer = True when First(Cosmoses) = Nothing
 

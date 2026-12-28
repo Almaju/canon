@@ -2,7 +2,7 @@ Arrow & Factors & Item & Items & Signature & Type & Typedef & Types & Variants f
 
 Arrow & Capabilities & Trials -> IsTried
   IsTried
-    = (Contains(Contained = Title(Type = Made(Arrow)) & Trials) = True
+    = (Contains(Contained = Title(Type = Made(Arrow)) & Trials)
          & Length(
              Filtered(
                Inputs(Arrow)
@@ -17,7 +17,7 @@ Arrow & Model & Registry -> IsModel
   IsModel
     = (Realm(Arrow) = Ordinary
          & Length(Types(Type(Arrow))) = 0
-         & Contains(Contained = Model & Lineage(Registry & Title(Type(Arrow)))) = True)
+         & Contains(Contained = Model & Lineage(Registry & Title(Type(Arrow)))))
 
 Arrow & Model -> IsHeeding
   IsHeeding
@@ -77,14 +77,14 @@ IsPage & IsRun & IsTested & Servers -> Worlds
       & Place(Header)
     )
   )
-    when First(Servers) = Header & IsRun = True
+    when First(Servers) = Header & IsRun
   Worlds = List(
     Fault(
       Message = "this module is a server (`Request => Response`) and a page (`Model => Html`): a component is one of them"
       & Place(Header)
     )
   )
-    when First(Servers) = Header & IsRun = False & IsPage = True
+    when First(Servers) = Header & IsRun = False & IsPage
   Worlds = List(
     Taken(Skipped(Servers & 1) & 1)
     & (Header -> Fault
@@ -126,9 +126,7 @@ Model & Performed & Registry -> IsPaged
     = (Length(
            Filtered(
              Performed
-             & Test = (Arrow -> Bool
-                 = (Length(Components(Arrow)) = 0 & IsModel(Arrow & Model & Registry) = True)
-               )
+             & Test = (Arrow -> Bool = Length(Components(Arrow)) = 0 & IsModel(Arrow & Model & Registry))
            )
          ) = 1
          & Length(Filtered(Performed & Test = (Arrow -> Bool = IsHeeding(Arrow & Model)))) = 1)
@@ -155,7 +153,7 @@ Program & Registry -> Worlds
   Worlds = Worlds(
     IsPage(Program & Registry)
     & IsRun(Program)
-    & IsTested = (IsLibrary(Program) = True | Length(Equations(Program)) != 0 | Length(Tried(Program)) != 0)
+    & IsTested = (IsLibrary(Program) | Length(Equations(Program)) != 0 | Length(Tried(Program)) != 0)
     & Servers(Program)
   )
 

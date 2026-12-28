@@ -12,7 +12,7 @@ Bay & ItemSpan & PartCombo & Plots & RunWords -> ProlongedRun
   ProlongedRun = WovenRun
     when RunWord != " "
       & PartWord != " "
-      & IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun) = True
+      & IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun)
   RunWord = Bundle(Bay & Bundles = RunWords)
   WovenRun = SymbolWord(ItemSpan & LeftWord = RunWord & RightWord = PartWord)
 
@@ -41,10 +41,7 @@ IsKnotted & LooseCombos & PlotSpots -> WordedCombos
   WordedCombos = List(
     LooseCombos
     & (ShapePick -> ShapePick
-        = ShapePick(
-            PoolShapes(ShapePick)
-            & RunWords = PartWords(IsKnotted & PlotSpots & PoolShapes(ShapePick))
-          )
+        = ShapePick(ShapePick & RunWords = PartWords(IsKnotted & PlotSpots & PoolShapes(ShapePick)))
       )
   )
 
@@ -56,7 +53,7 @@ IsKnotted & PlotSpots & PoolShapes -> PartWords
   )
     when IsKnotted = False
   PartWords = List(PlotSpots & (Bay -> SymbolWord = StrandedAtoms(Bay & PoolShapes & StrandedHead = "#")))
-    when IsKnotted = True
+    when IsKnotted
 
 IsStalled = Bool
 
@@ -137,7 +134,7 @@ JoinedPicks = ShapePicks
 JoinedPicks & PoolShapes & RunWords -> ProlongedPicks
   ProlongedPicks = JoinedPicks then ShapePick(PoolShapes & RunWords)
     when IsStalled(RunWords) = False
-  ProlongedPicks = JoinedPicks when IsStalled(RunWords) = True
+  ProlongedPicks = JoinedPicks when IsStalled(RunWords)
 
 LivingPicks = ShapePicks
 LooseCombos = ShapePicks
@@ -173,7 +170,7 @@ PoolShapes & ShapePick -> ExtendedPicks
   ExtendedPicks = List(
     PoolShapes
     & (PoolShape -> ShapePick
-        = ShapePick(PoolShapes = (PoolShapes(ShapePick) then PoolShape) & RunWords(ShapePick))
+        = ShapePick(ShapePick & PoolShapes = (PoolShapes(ShapePick) then PoolShape))
       )
   )
 

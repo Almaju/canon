@@ -24,7 +24,7 @@ Deposition & Rulebook & Task -> Surety | Nothing
     & Rulebook
     & Task
   )
-    when IsPromising = True
+    when IsPromising
 
 Gradient & Rulebook & Task -> Surety | Nothing
   Nothing when Ordinate(Gradient) != 0 | Length(Pitches(Gradient)) != 1
@@ -46,7 +46,7 @@ IsNegated & Sobriquet -> Verging
     & Title = "Not"
   )
     when IsNegated = False
-  Verging = Wrought(Title = "True") when IsNegated = True
+  Verging = Wrought(Title = "True") when IsNegated
 
 IsPromising = Bool
 IsSeated = Bool
@@ -75,7 +75,7 @@ Pitch & Rulebook & Task -> Surety | Nothing
       )
     & Task
   )
-    when IsSeated(Pitch) = True
+    when IsSeated(Pitch)
 
 Pitch -> IsSeated
   IsSeated

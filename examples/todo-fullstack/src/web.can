@@ -8,12 +8,12 @@ Init = Model
 LoadButton = Button
 
 Message & Model -> Model
-  Model = Model(Shown(Model) & Todos(Added & Todos(Model))) when Message = Added
-  Model = Model(Shown(Model) & Todos(Clear & Todos(Model))) when Message = Clear
-  Model = Model(Shown(Model) & Todos(Delete & Todos(Model))) when Message = Delete
-  Model = Model(Shown(Model) & Todos(Load)) when Message = Load
-  Model = Model(Shown(Model) & Todos(Todos(Model) & Toggle)) when Message = Toggle
-  Model = Model(Shown(Path) & Todos(Model)) when Message = Path
+  Model = Model(Model & Shown(Path)) when Message = Path
+  Model = Model(Model & Todos(Added & Todos(Model))) when Message = Added
+  Model = Model(Model & Todos(Clear & Todos(Model))) when Message = Clear
+  Model = Model(Model & Todos(Delete & Todos(Model))) when Message = Delete
+  Model = Model(Model & Todos(Load)) when Message = Load
+  Model = Model(Model & Todos(Todos(Model) & Toggle)) when Message = Toggle
 
 Model -> Html
   Html = Div(

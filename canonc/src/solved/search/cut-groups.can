@@ -105,7 +105,7 @@ CutShape & CutWords & GroupRow & Origin & TypeFacts -> SlicedRow
       )
   )
     when Length(Types(CutShape)) != 0
-  SlicedRow = List(GroupRow(Origin & RowHeights(GroupRow))) when Length(Types(CutShape)) = 0
+  SlicedRow = List(GroupRow(GroupRow & Origin)) when Length(Types(CutShape)) = 0
 
 CutShape & CutWords & GroupRows & Origin & TypeFacts -> SlicedRows
   SlicedRows
@@ -163,13 +163,7 @@ FieldWords = List(SymbolWord)
 NewWords = List(SymbolWord)
 
 NewWords & RawPlot -> WidenedPlot
-  WidenedPlot = RawPlot(
-    InputWords(RawPlot)
-    & LetterRanks(RawPlot)
-    & LetterSames(RawPlot)
-    & ScopeWords = (ScopeWords(RawPlot) then NewWords)
-    & SearchCode(RawPlot)
-  )
+  WidenedPlot = RawPlot(RawPlot & ScopeWords = (ScopeWords(RawPlot) then NewWords))
 
 PairedChildren = List(Text)
 PlaceWord = SymbolWord

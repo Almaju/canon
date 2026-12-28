@@ -15,7 +15,7 @@ Bay & NearWords & SymbolWord -> IsSpied
       & IsLaid(Bay = 1 & NearBay = Bay & NearWords & SymbolWord) = False
   IsSpied = True
     when Bay + Length(SymbolWord) - 1 <= Length(NearWords)
-      & IsLaid(Bay = 1 & NearBay = Bay & NearWords & SymbolWord) = True
+      & IsLaid(Bay = 1 & NearBay = Bay & NearWords & SymbolWord)
 
 HeadCode = SignCode
 HeadSide = Int
@@ -27,16 +27,15 @@ IsSpied = Bool
 ItemSpan & NearWords & SymbolWord -> IsNearby
   IsNearby
     = (SymbolWord = ""
-         | IsSpied(Bay = 1 & NearWords & SymbolWord = SymbolWord) = True
-         | (LoosedHead != SymbolWord
-              & IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedHead) = True)
+         | IsSpied(Bay = 1 & NearWords & SymbolWord = SymbolWord)
+         | (LoosedHead != SymbolWord & IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedHead))
          | (LoosedTail != SymbolWord
-              & (IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedTail) = True
+              & (IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedTail)
                    | IsSpied(
                        Bay = 1
                        & NearWords
                        & SymbolWord = LoosedHead(ItemSpan & SymbolWord = LoosedTail)
-                     ) = True)))
+                     ))))
   LoosedHead = LoosedHead(ItemSpan & SymbolWord)
   LoosedTail = LoosedTail(ItemSpan & SymbolWord)
 
@@ -44,24 +43,21 @@ ItemSpan & SymbolWord -> LoosedHead
   HeadCode = SignCode(Bay = 2 & Text = SymbolWord)
   HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
   IsLax
-    = (StartsWith(SymbolWord & "!") = True & HeadSide = 1)
-        | (StartsWith(SymbolWord & "#") = True & HeadSide = 2)
+    = (StartsWith(SymbolWord & "!") & HeadSide = 1) | (StartsWith(SymbolWord & "#") & HeadSide = 2)
   LoosedHead = "{BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))}{
     Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
   }"
-    when IsLax = True
+    when IsLax
   LoosedHead = SymbolWord when IsLax = False
 
 ItemSpan & SymbolWord -> LoosedTail
   HeadCode = SignCode(Bay = 2 & Text = TailItem)
   HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
-  IsLax
-    = (StartsWith(TailItem & "!") = True & HeadSide = 2)
-        | (StartsWith(TailItem & "#") = True & HeadSide = 1)
+  IsLax = (StartsWith(TailItem & "!") & HeadSide = 2) | (StartsWith(TailItem & "#") & HeadSide = 1)
   LoosedTail = "{Substring(Text = SymbolWord & From = 1 & To = Length(SymbolWord) - ItemSpan)}{
     BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))
   }"
-    when IsLax = True
+    when IsLax
   LoosedTail = SymbolWord when IsLax = False
   TailItem = WordItem(Bay = Length(SymbolWord) - ItemSpan + 1 & ItemSpan & SymbolWord)
 

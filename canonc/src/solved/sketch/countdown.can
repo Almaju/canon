@@ -86,17 +86,17 @@ Byteform & Deposition & Digital & Rulebook & Successor & Task -> Countdown
 
 Byteform & Deposition & Predecessors & Rulebook & Task -> IsRefuted
   IsRefuted
-    = (IsFaulty(Byteform & Deposition & Rulebook & Task) = True
-         | Contains(
-             Contained = Text(Echelon(Deposition))
-             & List(Predecessors & (Deposition -> Text = Text(Echelon(Deposition))))
-           ) = True)
+    = IsFaulty(Byteform & Deposition & Rulebook & Task)
+        | Contains(
+            Contained = Text(Echelon(Deposition))
+            & List(Predecessors & (Deposition -> Text = Text(Echelon(Deposition))))
+          )
 
 Byteform & Deposition & Rulebook & Task -> IsFaulty
   IsFaulty
     = (Bundle(Bay = 1 & Bundles = Knobs) = ""
          | IsEligible(Byteform & Rulebook & Title = Bundle(Bay = 2 & Bundles = Knobs)) = False
-         | IsSaying(Expr = Upcoming(Deposition & Task) & Title = Ingress(Task)) = True)
+         | IsSaying(Expr = Upcoming(Deposition & Task) & Title = Ingress(Task)))
     when Length(Knobs) = 2
   IsFaulty = (IsEligible(Byteform & Rulebook & Title = Bundle(Bay = 1 & Bundles = Knobs)) = False)
     when Length(Knobs) = 1
@@ -117,13 +117,13 @@ Byteform & Depositions & Predecessors & Rulebook & Task -> Heralded
       & IsRefuted(Byteform & Deposition & Predecessors & Rulebook & Task) = False
   Heralded = Lithograph(Sketch(Deposition))
     when First(Depositions) = Deposition
-      & IsRefuted(Byteform & Deposition & Predecessors & Rulebook & Task) = True
+      & IsRefuted(Byteform & Deposition & Predecessors & Rulebook & Task)
 
 Byteform & Rulebook & Title -> IsEligible
   IsEligible
-    = (IsDigitlike(Rulebook & Title) = True
-         & (Text(Title) = Text(Byteform)
-              | Text(Base(Rulebook & Type = Simply(Title = Byteform))) = "String"))
+    = IsDigitlike(Rulebook & Title)
+        & (Text(Title) = Text(Byteform)
+             | Text(Base(Rulebook & Type = Simply(Title = Byteform))) = "String")
 
 Countdown = Items
 
@@ -176,7 +176,7 @@ Depositions & Digital & Rulebook -> Byteform
     Bay = 1
     & Bundles = Filtered(
         Tailpieces(Depositions)
-        & Test = (Text -> Bool = IsDigitlike(Rulebook & Title = Text) = True)
+        & Test = (Text -> Bool = IsDigitlike(Rulebook & Title = Text))
       )
   )
     when Digital = ""
@@ -208,7 +208,7 @@ Depositions & Rulebook -> Digital
     & Bundles = Filtered(
         Tailpieces(Depositions)
         & Test = (Text -> Bool
-            = (IsSingular(Rulebook & Title = Text) = True
+            = (IsSingular(Rulebook & Title = Text)
                  & Text(Base(Rulebook & Type = Simply(Title = Text))) = "String")
           )
       )
@@ -262,7 +262,7 @@ Proffered = Expr
 Rulebook & Sketch -> IsMonadic
   IsMonadic
     = (Length(Sketch) = 1
-         & Length(Filtered(Sketch & Test = (Cue -> Bool = IsSolitary(Cue & Rulebook) = True))) = 1)
+         & Length(Filtered(Sketch & Test = (Cue -> Bool = IsSolitary(Cue & Rulebook)))) = 1)
 
 Rulebook & Task -> IsSingular
   IsSingular = False when Muster(Precepts(Rulebook) & Task) = Rebuff
@@ -271,8 +271,7 @@ Rulebook & Task -> IsSingular
 Rulebook & Title -> IsDigitlike
   IsDigitlike
     = (Text(Title) != ""
-         & (Text(Base(Rulebook & Type = Simply(Title))) = "Int"
-              | IsSingular(Rulebook & Title) = True))
+         & (Text(Base(Rulebook & Type = Simply(Title))) = "Int" | IsSingular(Rulebook & Title)))
 
 Rulebook & Title -> IsSingular
   IsSingular = False when Hired(Postulant = Title & Tasks(Rulebook) & Title = "String") = Nothing

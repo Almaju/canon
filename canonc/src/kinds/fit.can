@@ -18,7 +18,7 @@ Bindings & Glossary & Kind & Wanted -> Coaxed
       & Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted)) = Widened
   Coaxed = Unfit
     when Climbed = Unfit
-      & (IsBarred(Glossary & Kind & Wanted) = True
+      & (IsBarred(Glossary & Kind & Wanted)
            | Root(Glossary & Kind = Wanted) = Kind(Wanted)
            | Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted)) = Unreached)
 

@@ -18,13 +18,13 @@ Exponential & Notion & Precepts & Title -> Exemplars
       Filtered(
         Precepts
         & Test = (Precept -> Bool
-            = (Same(
-                 Model = Claim(Precept)
-                 & Notion = Invoked(
-                     Notions = List(Invoked(Notions = List(Notion) & Title = Exponential))
-                     & Title
-                   )
-               ) = True)
+            = Same(
+                Model = Claim(Precept)
+                & Notion = Invoked(
+                    Notions = List(Invoked(Notions = List(Notion) & Title = Exponential))
+                    & Title
+                  )
+              )
           )
       )
       & 1
@@ -52,23 +52,23 @@ Exponential & Precepts & Title -> Additive
     Filtered(
       Precepts
       & Test = (Precept -> Bool
-          = (Same(
-               Model = Claim(Precept)
-               & Notion = Invoked(
-                   Notions = List(
-                     Invoked(
-                       Notions = List(
-                         Invoked(
-                           Notions = (Share(Exponential & Number = 1) then Share(Exponential & Number = 2))
-                           & Title = "Sum"
-                         )
-                       )
-                       & Title = Exponential
-                     )
-                   )
-                   & Title
-                 )
-             ) = True)
+          = Same(
+              Model = Claim(Precept)
+              & Notion = Invoked(
+                  Notions = List(
+                    Invoked(
+                      Notions = List(
+                        Invoked(
+                          Notions = (Share(Exponential & Number = 1) then Share(Exponential & Number = 2))
+                          & Title = "Sum"
+                        )
+                      )
+                      & Title = Exponential
+                    )
+                  )
+                  & Title
+                )
+            )
         )
     )
     & 1
@@ -110,16 +110,16 @@ Rulebook & Task -> Potency | Nothing
     & Title(Task)
   )
   Nothing
-    when IsExponential(Rulebook & Task) = False
-      | First(Additive) = Nothing
-      | Length(Unities) = 0
-      | First(Singles) = Nothing
-  Nothing
-    when IsExponential(Rulebook & Task) = True
+    when IsExponential(Rulebook & Task)
       & First(Additive) = Precept
       & Length(Unities) != 0
       & First(Singles) = Exemplar
       & IsReciprocal(Mainstay & Exemplar) = False
+  Nothing
+    when IsExponential(Rulebook & Task) = False
+      | First(Additive) = Nothing
+      | Length(Unities) = 0
+      | First(Singles) = Nothing
   Potency = Potency(
     Mainstay
     & Exemplar
@@ -127,11 +127,11 @@ Rulebook & Task -> Potency | Nothing
          then Rank(Exemplar)
          then List((Unities then Mainstay) & (Exemplar -> Rank = Rank(Exemplar))))
   )
-    when IsExponential(Rulebook & Task) = True
+    when IsExponential(Rulebook & Task)
       & First(Additive) = Precept
       & Length(Unities) != 0
       & First(Singles) = Exemplar
-      & IsReciprocal(Mainstay & Exemplar) = True
+      & IsReciprocal(Mainstay & Exemplar)
   Singles = Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 1) & Title(Task))
   Unities = Filtered(
     Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 0) & Title(Task))

@@ -20,17 +20,13 @@ Depot & Lead & Title & Trail -> Trod
   Tread = "{Berth(Volume(Lead))} {Title(Lead)}"
   Trod = Folded(
     Titles = Leadings(Items(Volume(Lead)) & Title(Lead))
-    & Trail(
-        Goals(Trail)
-        & Leads(Trail)
-        & Marks = Inserted(Key = Tread & Map = Marks(Trail) & Value = True)
-      )
+    & Trail(Trail & Marks = Inserted(Key = Tread & Map = Marks(Trail) & Value = True))
     & (Text & Trail -> Trail
         = Reached(Depot & Sought = Title & Title = Text & Trail & Volume(Lead))
       )
   )
     when Contains(Key = Tread & Marks(Trail)) = False
-  Trod = Trail when Contains(Key = Tread & Marks(Trail)) = True
+  Trod = Trail when Contains(Key = Tread & Marks(Trail))
 
 Depot & Leads & Marks & Title -> Nearest
   Nearest = Goals(Trail) when Length(Goals(Trail)) != 0 | Length(Leads(Trail)) = 0
@@ -44,14 +40,9 @@ Depot & Leads & Marks & Title -> Nearest
 
 Depot & Sought & Title & Trail & Volume -> Reached
   Landed = Led(Depot & Title & Volume) then Resting(Title & Volume)
-  Reached = Trail(
-    Goals = (Goals(Trail) then List(Landed & (Lead -> Volume = Volume(Lead))))
-    & Leads(Trail)
-    & Marks(Trail)
-  )
+  Reached = Trail(Trail & Goals = (Goals(Trail) then List(Landed & (Lead -> Volume = Volume(Lead)))))
     when Sought = Title
-  Reached = Trail(Goals(Trail) & Leads = (Leads(Trail) then Landed) & Marks(Trail))
-    when Sought != Title
+  Reached = Trail(Trail & Leads = (Leads(Trail) then Landed)) when Sought != Title
 
 Depot & Title & Volume -> Led
   Led = List(
@@ -82,7 +73,7 @@ Steered = Leads
 
 Title & Volume -> Resting
   Resting = List() when Contains(Entries(Volume) & Key = Title) = False
-  Resting = List(Lead(Title & Volume)) when Contains(Entries(Volume) & Key = Title) = True
+  Resting = List(Lead(Title & Volume)) when Contains(Entries(Volume) & Key = Title)
 
 Trail = Goals & Leads & Marks
 Tread = Text

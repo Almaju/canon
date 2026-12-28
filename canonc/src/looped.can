@@ -24,16 +24,16 @@ Arguments -> Seed | Nothing
 
 Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating | Failure
   Accumulating = Lowered(
-    Code = (Seeded
-       then Assigned(Binding & Catalog(Scope) & Items(Scope))
-       then Code
-       then Held(Local = Params(Scope) + Length(Locals(Scope)))
-       then Loading
-       then Code(Lowered)
-       then Assigned(Binding & Catalog(Scope) & Items(Scope))
-       then Footer(Local = Params(Scope) + Length(Locals(Scope)))
-       then Fetched(Binding & Catalog(Scope) & Items(Scope)))
-    & Locals(Lowered)
+    Lowered
+    & Code = (Seeded
+         then Assigned(Binding & Catalog(Scope) & Items(Scope))
+         then Code
+         then Held(Local = Params(Scope) + Length(Locals(Scope)))
+         then Loading
+         then Code(Lowered)
+         then Assigned(Binding & Catalog(Scope) & Items(Scope))
+         then Footer(Local = Params(Scope) + Length(Locals(Scope)))
+         then Fetched(Binding & Catalog(Scope) & Items(Scope)))
     & Named = Named(Type(Arrow))
   )
     when Looked(Bindings & Gathered = 1 & Named(Type(Arrow))) = Binding
@@ -112,7 +112,7 @@ Arrow & Code & Lowered & Scope & Seeded -> Drifting | Failure
          then 0
          then 33
          then Leb(Params(Scope) + Length(Locals(Scope))))
-    & Lowered = Lowered(Code(Lowered) & Locals(Dripped) & Named(Lowered))
+    & Lowered = Lowered(Lowered & Locals(Dripped))
     & Scope
     & Seeded
   )
@@ -160,58 +160,58 @@ Arrow & Code & Lowered & Scope & Seeded -> Folding | Failure
 Arrow & Code & Lowered & Scope -> Filtering | Failure
   Failure = "a Filter lambda without an input" when First(Inputs(Arrow)) = Nothing
   Filtering = Lowered(
-    Code = (Code
-       then Held(Local = Params(Scope) + Length(Locals(Scope)))
-       then Reserved(Local = Params(Scope) + Length(Locals(Scope)))
-       then 65
-       then 0
-       then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
-       then Header(Local = Params(Scope) + Length(Locals(Scope)))
-       then Loading(
-              Binding(Local = Params(Scope) + Length(Locals(Scope)) + 5 & Named(Type))
-              & Catalog(Scope)
-              & Items(Scope)
-              & Local = Params(Scope) + Length(Locals(Scope))
-            )
-       then Code(Lowered)
-       then 4
-       then 64
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
-       then 65
-       then 3
-       then 116
-       then 106
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
-       then 41
-       then 3
-       then 8
-       then 55
-       then 3
-       then 8
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
-       then 65
-       then 1
-       then 106
-       then 33
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
-       then 11
-       then Footer(Local = Params(Scope) + Length(Locals(Scope)))
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
-       then 54
-       then 2
-       then 0
-       then 32
-       then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
-    & Locals(Lowered)
+    Lowered
+    & Code = (Code
+         then Held(Local = Params(Scope) + Length(Locals(Scope)))
+         then Reserved(Local = Params(Scope) + Length(Locals(Scope)))
+         then 65
+         then 0
+         then 33
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
+         then Header(Local = Params(Scope) + Length(Locals(Scope)))
+         then Loading(
+                Binding(Local = Params(Scope) + Length(Locals(Scope)) + 5 & Named(Type))
+                & Catalog(Scope)
+                & Items(Scope)
+                & Local = Params(Scope) + Length(Locals(Scope))
+              )
+         then Code(Lowered)
+         then 4
+         then 64
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 65
+         then 3
+         then 116
+         then 106
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 2)
+         then 41
+         then 3
+         then 8
+         then 55
+         then 3
+         then 8
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 65
+         then 1
+         then 106
+         then 33
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 11
+         then Footer(Local = Params(Scope) + Length(Locals(Scope)))
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 4)
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 3)
+         then 54
+         then 2
+         then 0
+         then 32
+         then Leb(Params(Scope) + Length(Locals(Scope)) + 4))
     & Named = "List<{Named(Type)}>"
   )
     when First(Inputs(Arrow)) = Type

@@ -50,7 +50,7 @@ Expr -> Making
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
 
 Expr -> Preceding
-  Preceding = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  Preceding = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Expr -> Spoken
   Spoken = Field

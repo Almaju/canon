@@ -19,7 +19,7 @@ Enquiry & Laws & Outcomes -> Gist | Fault
 Gist = Effects & Namings & Pledges & Stakes
 
 Gist & Law & Outcomes & View -> Assayed | Fault
-  Assayed = Gist when Bent(Law & View) = "status" & IsNumbered(Node = Fact(Law) & Outcomes) = True
+  Assayed = Gist when Bent(Law & View) = "status" & IsNumbered(Node = Fact(Law) & Outcomes)
   Assayed = Gist(Gist & Effects = (Effects(Gist) then Law)) when Bent(Law & View) = "deed"
   Assayed = Gist(Gist & Effects = (Effects(Gist) then Retimed(Law & View)))
     when Bent(Law & View) = "effect"
@@ -58,10 +58,10 @@ Law & Left -> Pleading
   Pleading = Left when Meaning(Law) = Nothing
 
 Law & View -> Bent
-  Bent = "deed" when Meaning(Law) = Nothing & Fact(Law) != Whole & Acts(Law) = True
-  Bent = "effect" when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = True
+  Bent = "deed" when Meaning(Law) = Nothing & Fact(Law) != Whole & Acts(Law)
+  Bent = "effect" when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment)
   Bent = "name"
-    when Meaning(Law) != Nothing & Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word)) = True
+    when Meaning(Law) != Nothing & Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word))
   Bent = "pledge"
     when Meaning(Law) != Nothing
       & Fact(Law) = Word

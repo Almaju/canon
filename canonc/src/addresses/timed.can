@@ -29,7 +29,7 @@ Node & View -> Timed | Fault
 Node -> Moments
   Moments = List(Moment) when Node = Moment & IsHost(Moment) = False
   Moments = Moments(Nodes = Inner(Node)) when Node != Moment
-  Moments = Moments(Nodes = Inner(Node)) when Node = Moment & IsHost(Moment) = True
+  Moments = Moments(Nodes = Inner(Node)) when Node = Moment & IsHost(Moment)
 
 Nodes -> Moments
   Moments = Folded(

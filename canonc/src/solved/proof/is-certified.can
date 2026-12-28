@@ -60,7 +60,7 @@ Figments & SearchOp & TypeFacts -> BoundWord
 
 Figments & SearchOp & TypeFacts -> QueryKey
   QueryKey = 0 when IsAsking(SearchOp) = False
-  QueryKey = KeyAtom(Figments & SortPlace(TypeFacts)) when IsAsking(SearchOp) = True
+  QueryKey = KeyAtom(Figments & SortPlace(TypeFacts)) when IsAsking(SearchOp)
 
 FoundProgram & IsSpreading & SearchOp & SolvedOps & TypeFacts -> IsCertifiedBy
   GivenScene = GivenScene(
@@ -97,11 +97,10 @@ FoundProgram & IsSpreading & SearchOp & SolvedOps & TypeFacts -> IsCertifiedBy
 
 FoundProgram & SearchOp & SolvedOps & TypeFacts -> IsCertified
   IsCertified
-    = (IsCertifiedBy(FoundProgram & IsSpreading = False & SearchOp & SolvedOps & TypeFacts) = True
-         | (Length(CarrierSpots(SearchOp)) = 2
-              & MeasureName(TypeFacts) != ""
-              & IsCertifiedBy(FoundProgram & IsSpreading = True & SearchOp & SolvedOps & TypeFacts)
-                  = True))
+    = IsCertifiedBy(FoundProgram & IsSpreading = False & SearchOp & SolvedOps & TypeFacts)
+        | (Length(CarrierSpots(SearchOp)) = 2
+             & MeasureName(TypeFacts) != ""
+             & IsCertifiedBy(FoundProgram & IsSpreading = True & SearchOp & SolvedOps & TypeFacts))
 
 GivenScene = Scene
 IsCertified = Bool
@@ -111,7 +110,7 @@ QueryKey = Bay
 
 Scene & Type & TypeFacts -> AddedInput
   AddedInput = Scene
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = True
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts)
       & First(
           TreeVisions(
             Cosmos = BlockedCosmos(Cosmos(Scene))
@@ -122,7 +121,7 @@ Scene & Type & TypeFacts -> AddedInput
     Cosmos = NamedCosmos(Bay = 1 & Cosmos(Scene))
     & Figments = (Figments(Scene) then AtomFigment(Bay = LastName(Cosmos(Scene)) + 1))
   )
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts) = True
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts)
   AddedInput = Scene(
     Cosmos = NamedCosmos(Bay = FieldCount & Cosmos(Scene))
     & Figments = (Figments(Scene)
@@ -132,7 +131,7 @@ Scene & Type & TypeFacts -> AddedInput
   )
     when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts) = False
   AddedInput = Scene(Cosmos(Vision) & Figments = (Figments(Scene) then Figment(Vision)))
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = True
+    when IsHolder(Title = Stem(Named(Type)) & TypeFacts)
       & First(
           TreeVisions(
             Cosmos = BlockedCosmos(Cosmos(Scene))

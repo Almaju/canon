@@ -4,18 +4,18 @@ Addition = Reckoning
 Addition & Reckoning -> Accumulated
   Accumulated = Reckoning(
     Estimate = Estimate(Reckoning) + Estimate(Reckoning = Addition)
-    & IsLost = (IsLost(Reckoning) = True
-         | IsLost(Reckoning = Addition) = True
-         | IsLost(Estimate = Estimate(Reckoning) + Estimate(Reckoning = Addition)) = True)
+    & IsLost = (IsLost(Reckoning)
+         | IsLost(Reckoning = Addition)
+         | IsLost(Estimate = Estimate(Reckoning) + Estimate(Reckoning = Addition)))
     & Wrapped = Wrapped(Reckoning) + Wrapped(Reckoning = Addition)
   )
 
 Addition & Reckoning -> Compounding
   Compounding = Reckoning(
     Estimate = Estimate(Reckoning) * Estimate(Reckoning = Addition)
-    & IsLost = (IsLost(Reckoning) = True
-         | IsLost(Reckoning = Addition) = True
-         | IsLost(Estimate = Estimate(Reckoning) * Estimate(Reckoning = Addition)) = True)
+    & IsLost = (IsLost(Reckoning)
+         | IsLost(Reckoning = Addition)
+         | IsLost(Estimate = Estimate(Reckoning) * Estimate(Reckoning = Addition)))
     & Wrapped = Wrapped(Reckoning) * Wrapped(Reckoning = Addition)
   )
 
@@ -56,10 +56,9 @@ Duty & Radix -> Samples
   )
 
 Duty & Reckoning & Tokens -> Appraised
-  Appraised = List()
-    when IsLost(Reckoning) = True | (IsNegative(Duty) = False & IsBelow(Reckoning) = True)
+  Appraised = List() when IsLost(Reckoning) | (IsNegative(Duty) = False & IsBelow(Reckoning))
   Appraised = List(Sample(IsBelow(Reckoning) & Tokens & Wrapped(Reckoning)))
-    when IsLost(Reckoning) = False & (IsNegative(Duty) = True | IsBelow(Reckoning) = False)
+    when IsLost(Reckoning) = False & (IsNegative(Duty) | IsBelow(Reckoning) = False)
 
 Estimate = Float
 
@@ -116,7 +115,7 @@ Near -> Distinctly
     & Distinctly = List(Int)()
     & (Distinctly & Int -> Distinctly
         Distinctly = Distinctly then Int when Contains(Int & Distinctly) = False
-        Distinctly = Distinctly when Contains(Int & Distinctly) = True
+        Distinctly = Distinctly when Contains(Int & Distinctly)
       )
   )
 
@@ -129,7 +128,7 @@ Radix & Slot -> Range
         then Token(Digits = (0 then Radix - 1))
         then Token(Digits = (Radix - 1 then 0))
         then Token(Digits = (Radix - 1 then Radix - 1))
-    when IsListed(Slot) = True
+    when IsListed(Slot)
   Range = List(
     Distinctly(
       Near = Filtered(
@@ -167,7 +166,7 @@ Range = Tokens
 Reckoning = Estimate & IsLost & Wrapped
 
 Reckoning -> IsBelow
-  IsBelow = (Estimate(Reckoning) < 0.0) when IsAmple(Estimate(Reckoning)) = True
+  IsBelow = (Estimate(Reckoning) < 0.0) when IsAmple(Estimate(Reckoning))
   IsBelow = (Wrapped(Reckoning) < 0) when IsAmple(Estimate(Reckoning)) = False
 
 Sample = IsBelow & Tokens & Wrapped

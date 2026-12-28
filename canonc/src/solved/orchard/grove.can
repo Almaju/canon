@@ -63,17 +63,17 @@ Precepts & Title & VariantName -> VariantPrecepts
   VariantPrecepts = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (Same(
-               Model = Claim(Precept)
-               & Notion = Invoked(Notions = List(Name(Title = VariantName)) & Title)
-             ) = True
-             | Same(
-                 Model = Claim(Precept)
-                 & Notion = Invoked(
-                     Notions = List(Notion = Invoked(Notions = List() & Title = VariantName))
-                     & Title
-                   )
-               ) = True)
+        = Same(
+              Model = Claim(Precept)
+              & Notion = Invoked(Notions = List(Name(Title = VariantName)) & Title)
+            )
+            | Same(
+                Model = Claim(Precept)
+                & Notion = Invoked(
+                    Notions = List(Notion = Invoked(Notions = List() & Title = VariantName))
+                    & Title
+                  )
+              )
       )
   )
 
@@ -98,10 +98,7 @@ Ranks & Rulebook & Task -> Grove | Rebuff
         FiledNotices(AllNotices = ReadNotices)
         & Sprigs
         & Task
-        & Tasks = Filtered(
-            Tasks(Rulebook)
-            & Test = (Task -> Bool = IsServing(Anchor & Rulebook & Task) = True)
-          )
+        & Tasks = Filtered(Tasks(Rulebook) & Test = (Task -> Bool = IsServing(Anchor & Rulebook & Task)))
         & ViewedField = ViewedField(Entwined(Perch))
       )
     & Entwined(Perch)
@@ -143,4 +140,4 @@ VariantPrecepts = Precepts
 ViewedField = Bay
 
 Wreath -> Knots
-  Knots = Filtered(Wreath & Test = (Text -> Bool = IsKnot(Text) = True))
+  Knots = Filtered(Wreath & Test = (Text -> Bool = IsKnot(Text)))

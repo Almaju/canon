@@ -3,7 +3,7 @@ Fleet = Map(Text & Crate)
 Fresh = List(Leaf)
 
 Int & Mines -> Fresh
-  Fresh = List() when Contains(Contained = Mine(Int) & Mines) = True
+  Fresh = List() when Contains(Contained = Mine(Int) & Mines)
   Fresh = List(Mine(Int)) when Contains(Contained = Mine(Int) & Mines) = False
 
 Int -> Mine

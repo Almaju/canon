@@ -7,7 +7,7 @@ Cavity & Pedigree & Title & Wardrobe -> Scion | Rebuff
   Rebuff = "{Title}: {Title(Cavity)} is a part of itself"
     when Text(Title(Cavity)) != Text(Title)
       & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) != Nothing
-      & Contains(Contained = Text(Title(Cavity)) & Pedigree) = True
+      & Contains(Contained = Text(Title(Cavity)) & Pedigree)
   Scion = Cue(Cavity)
     when Text(Title(Cavity)) = Text(Title)
       | Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) = Nothing

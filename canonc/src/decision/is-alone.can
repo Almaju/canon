@@ -164,7 +164,7 @@ Casts & State -> Awaiting
     & (Cased & List(Title) -> List(Title)
         List = List then Term when Role(Cased) = Term & IsBound(State & Title = Term) = False
         List = List when Role(Cased) != Term
-        List = List when Role(Cased) = Term & IsBound(State & Title = Term) = True
+        List = List when Role(Cased) = Term & IsBound(State & Title = Term)
       )
   )
 
@@ -181,8 +181,7 @@ Glossary & Law & State & Title -> Christened
     when IsPrimitive(Title) = False
       & IsStated(Known(Title & Vocabulary(Glossary))) = False
       & Meaning(Law) = Node
-  Christened = Simple(Title)
-    when IsPrimitive(Title) = True | IsStated(Known(Title & Vocabulary(Glossary))) = True
+  Christened = Simple(Title) when IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary)))
   Christened = Untold
     when IsPrimitive(Title) = False
       & IsStated(Known(Title & Vocabulary(Glossary))) = False

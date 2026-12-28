@@ -15,7 +15,7 @@ Berth & Links & Lodging & Senses & Title -> Seat
 Foremost = Int
 
 Homes & Sense -> Shared
-  Shared = Filtered(Homes & Test = (Lodging -> Bool = Contains(Contained = Lodging & Homes(Sense)) = True))
+  Shared = Filtered(Homes & Test = (Lodging -> Bool = Contains(Contained = Lodging & Homes(Sense))))
 
 Homes & Senses -> Foremost
   Foremost = 0

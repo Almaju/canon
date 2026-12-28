@@ -10,8 +10,7 @@ Cantos = Locutions
 Cantos & IsGaping -> Amalgam
   Amalgam = Choicest(Cantos) when First(Cantos) = Locution & IsGaping = False
   Amalgam = List() when First(Cantos) = Nothing
-  Amalgam = List(Morsel(Optional = Choicest(Cantos)))
-    when First(Cantos) = Locution & IsGaping = True
+  Amalgam = List(Morsel(Optional = Choicest(Cantos))) when First(Cantos) = Locution & IsGaping
 
 Cantos -> Choicest
   Choicest = List(
@@ -26,7 +25,7 @@ Cantos -> Choicest
     )
   )
     when Length(Cantos) != 1 & IsWordy(Cantos) = False
-  Choicest = List(Morsel(Bifurcation = Cantos)) when Length(Cantos) != 1 & IsWordy(Cantos) = True
+  Choicest = List(Morsel(Bifurcation = Cantos)) when Length(Cantos) != 1 & IsWordy(Cantos)
   Choicest = Tuneful(Cantos) when Length(Cantos) = 1
 
 Cantos -> IsWordy
@@ -109,7 +108,7 @@ Sketches -> Distinctive
     & (Distinctive & Sketch -> Distinctive
         Distinctive = Distinctive then Text(Hem(Sketch))
           when Contains(Contained = Text(Hem(Sketch)) & Distinctive) = False
-        Distinctive = Distinctive when Contains(Contained = Text(Hem(Sketch)) & Distinctive) = True
+        Distinctive = Distinctive when Contains(Contained = Text(Hem(Sketch)) & Distinctive)
       )
   )
 

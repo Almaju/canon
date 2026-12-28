@@ -3,7 +3,7 @@ Limbs = List(Int)
 
 Limbs 1 & Limbs 2 & Steps -> Halves
   Halves = Halves(Steps = Steps + 1 & Limbs = Taken(Limbs 1 & Quotient(Length(Limbs 1) & 2)) & Limbs 2)
-    when Longer(Limbs 1 & Limbs 2) = True
+    when Longer(Limbs 1 & Limbs 2)
   Halves = Steps when Longer(Limbs 1 & Limbs 2) = False
 
 Limbs 1 & Limbs 2 -> Longer

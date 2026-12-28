@@ -41,7 +41,7 @@ Acquaintances & Statements & Withdrawn -> Contrivance | Rebuff
   Contrivance = Contrivance(
     Clashes = Filtered(
       Entitlements(Items = Requisites)
-      & Test = (Text -> Bool = Contains(Contained = Text & Bespoken(Statements)) = True)
+      & Test = (Text -> Bool = Contains(Contained = Text & Bespoken(Statements)))
     )
     & Statements = (Incumbents(Statements)
          then List(
@@ -95,7 +95,7 @@ IsExtra = Bool
 IsIncumbent = Bool
 
 Item & Texts -> IsExtra
-  IsExtra = (Contains(Contained = "{Offspring(Item)}" & Texts) = True)
+  IsExtra = Contains(Contained = "{Offspring(Item)}" & Texts)
 
 Item -> Offspring
   Offspring = Entitled(Item) when Item != Arrow
@@ -113,7 +113,7 @@ Items & Texts -> Spares
     & Diction = List(Text)()
     & (Diction & Item -> Diction
         Diction = Diction then Mentioning(Item) when IsExtra(Item & Texts) = False
-        Diction = Diction when IsExtra(Item & Texts) = True
+        Diction = Diction when IsExtra(Item & Texts)
       )
   )
   Spares = Filtered(Texts & Test = (Text -> Bool = Contains(Contained = Text & Diction) = False))
@@ -135,7 +135,6 @@ Items -> Uniques
     & (Item & Uniques -> Uniques
         Uniques = Uniques
           when Contains(Contained = Text(Packed(Item)) & List(Uniques & (Item -> Text = Packed(Item))))
-            = True
         Uniques = Uniques then Item
           when Contains(Contained = Text(Packed(Item)) & List(Uniques & (Item -> Text = Packed(Item))))
             = False
@@ -153,12 +152,12 @@ Lexicon -> Circuits
   Circuits = Filtered(
     Keys(Lexicon)
     & Test = (Text -> Bool
-        = (IsCircular(
-             Lexicon
-             & Rank = Length(Lexicon)
-             & Title = Title(Text)
-             & Type = Plain(Title = Title(Text) & Types = List())
-           ) = True)
+        = IsCircular(
+            Lexicon
+            & Rank = Length(Lexicon)
+            & Title = Title(Text)
+            & Type = Plain(Title = Title(Text) & Types = List())
+          )
       )
   )
 
@@ -194,7 +193,7 @@ Statements -> Bespoken
   )
 
 Statements -> Incumbents
-  Incumbents = Filtered(Statements & Test = (Statement -> Bool = IsIncumbent(Statement) = True))
+  Incumbents = Filtered(Statements & Test = (Statement -> Bool = IsIncumbent(Statement)))
 
 Uniques = Items
 Unlawful = Rank & Reproof

@@ -10,7 +10,7 @@ Footfall & Overtaking -> Converged
       & Footsteps = Footsteps(Footfall)
       & (Footstep & Footsteps -> Footsteps = Regrouped(Footstep & Footsteps))
     )
-    & IsEnding = (IsEnding(Footfall) = True | IsEnding(Overtaking) = True)
+    & IsEnding = (IsEnding(Footfall) | IsEnding(Overtaking))
   )
 
 Footstep = Carriage & Locution & Swaths
@@ -21,7 +21,6 @@ Footstep & Footsteps -> Regrouped
       = False
   Regrouped = List(Footsteps & (Pace -> Footstep = Ampler(Footstep & Pace)))
     when Contains(Contained = Emblem(Footstep) & List(Footsteps & (Footstep -> Text = Emblem(Footstep))))
-      = True
 
 Footstep & Pace -> Ampler
   Ampler = Footstep(Pace & Swaths = Whetted(Supplement = Swaths(Footstep) & Swaths = Swaths(Pace)))
@@ -39,7 +38,7 @@ Locution & Morsel & Primer & Primers -> Tended
        then Footsteps(Footfall(Locution & Primers)))
     & IsEnding = IsEnding(Footfall(Locution & Primers))
   )
-    when IsVoidable(Primer) = True
+    when IsVoidable(Primer)
   Tended = Footfall(
     Footsteps = List(Footstep(Carriage = List(Morsel) & Locution & Swaths = Beginners(Primer)))
     & IsEnding = False

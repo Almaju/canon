@@ -15,13 +15,13 @@ Glossary & Index & Kind & Node & State & Takers -> Faced | Nothing
     when Opted(Glossary & Kind) = Opted
       & IsTaken(Index & Takers) = False
       & Telling(Node & State) = Telling
-      & IsGone(Glossary & Kind(Telling) & Node & State) = True
+      & IsGone(Glossary & Kind(Telling) & Node & State)
   Nothing
     when Opted(Glossary & Kind) = Opted
       & IsTaken(Index & Takers) = False
       & Telling(Node & State) = Telling
       & IsGone(Glossary & Kind(Telling) & Node & State) = False
-  Nothing when Opted(Glossary & Kind) = Opted & IsTaken(Index & Takers) = True
+  Nothing when Opted(Glossary & Kind) = Opted & IsTaken(Index & Takers)
 
 Glossary & Index & Kinds & Nodes & State & Takers -> Facing | Nothing
   Facing = Faced

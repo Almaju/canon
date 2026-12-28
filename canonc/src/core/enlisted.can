@@ -24,7 +24,7 @@ Arguments & Glossary & IsProperty & Pass & Title -> Bidding
 Arguments & Leadoff -> Marched
   Marched
     = Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr) = False))
-        then Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr) = True))
+        then Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr)))
   Trailed
     = Taken(Skipped(Arguments & Leadoff - 1) & 1)
         then Taken(Arguments & Leadoff - 1)
@@ -40,7 +40,7 @@ Arguments & Pass & Title -> Dispatch
     when Bonding(Passage(Pass)) = ""
 
 Arguments & Pass & Title -> Ordained
-  IsPlacid = (Length(Arguments) = 1 & IsSolid(Leader(Arguments)) = True & Operation(Pass) = Nothing)
+  IsPlacid = (Length(Arguments) = 1 & IsSolid(Leader(Arguments)) & Operation(Pass) = Nothing)
   Ordained = Built(
     Expr = Leader(Arguments)
     & Step = Method(Arguments = Skipped(Arguments & 1) & Named = Naturally(Passage(Pass)))
@@ -49,7 +49,7 @@ Arguments & Pass & Title -> Ordained
   Ordained = Built(Arguments & Title = Cored(Title))
     when Length(Arguments) = 0 | (Hook(Passage(Pass)) != "" & Naturally(Passage(Pass)) = "new")
   Ordained = Built(Arguments & Title = Verbal(Pass & Title))
-    when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid = True
+    when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid
   Ordained = Sending(Arguments & Title = Verbal(Pass & Title))
     when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid = False
 
@@ -122,7 +122,7 @@ Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> Misnamed
       & Node
     )
   )
-    when IsMisnamed = True
+    when IsMisnamed
   Misnamed = List() when IsMisnamed = False
 
 Glossary & Node & Nodes & Passage & State -> Trespasses
@@ -151,17 +151,11 @@ Glossary & Node & Nodes & Passage & State -> Trespasses
     when Heralding(Glossary & Passage) != 0
       | (Length(World(Passage)) = 0 & IsHandling(Glossary & Nodes) = False)
   Trespasses = List(Trace(Touching = Node))
-    when Length(World(Passage)) = 0
-      & Heralding(Glossary & Passage) = 0
-      & IsHandling(Glossary & Nodes) = True
+    when Length(World(Passage)) = 0 & Heralding(Glossary & Passage) = 0 & IsHandling(Glossary & Nodes)
 
 Glossary & Nodes -> IsHandling
-  IsHandling = (Length(
-     Filtered(
-       Nodes
-       & Test = (Node -> Bool = IsWorldly(Glossary & Title = Title(Head(Node))) = True)
-     )
-   ) != 0)
+  IsHandling = (Length(Filtered(Nodes & Test = (Node -> Bool = IsWorldly(Glossary & Title = Title(Head(Node))))))
+     != 0)
 
 IsComparing = Bool
 IsHandling = Bool
@@ -207,14 +201,14 @@ Misnamed = Traces
 Ordained = Expr
 
 Pass & Title -> Verbal
-  Verbal = "Ord" when IsComparing(Passage(Pass)) = True
+  Verbal = "Ord" when IsComparing(Passage(Pass))
   Verbal = Uncapped(Title) when IsComparing(Passage(Pass)) = False & Operation(Pass) = Kind
   Verbal = Verb(Title) when IsComparing(Passage(Pass)) = False & Operation(Pass) = Nothing
 
 Passage -> IsComparing
-  IsComparing = (IsRanked(Node = Lone(Nodes = Inputs(Passage))) = True)
-    when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
   IsComparing = False when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
+  IsComparing = IsRanked(Node = Lone(Nodes = Inputs(Passage)))
+    when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
 
 Summons = Node
 Trailed = Arguments

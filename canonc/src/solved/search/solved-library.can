@@ -20,7 +20,7 @@ SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Rebuff
   PassedLibrary = PassedLibrary(
     SearchOps = Skipped(SearchOps & 1)
     & SolvedLibrary = SolvedLibrary(
-        SearchOps(SolvedLibrary)
+        SolvedLibrary
         & SolvedOps = (SolvedOps(SolvedLibrary) then SolvedOp(FoundProgram & SearchOp))
       )
     & TypeFacts
@@ -28,7 +28,7 @@ SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Rebuff
     when First(SearchOps) = SearchOp & First(FoundPrograms) = FoundProgram
   PassedLibrary = PassedLibrary(
     SearchOps = Skipped(SearchOps & 1)
-    & SolvedLibrary = SolvedLibrary(SearchOps = (SearchOps(SolvedLibrary) then SearchOp) & SolvedOps(SolvedLibrary))
+    & SolvedLibrary = SolvedLibrary(SolvedLibrary & SearchOps = (SearchOps(SolvedLibrary) then SearchOp))
     & TypeFacts
   )
     when First(SearchOps) = SearchOp & First(FoundPrograms) = Nothing

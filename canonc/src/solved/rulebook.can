@@ -133,7 +133,7 @@ Item & Lexicon & Text -> Entered
 
 Item -> Alias | Nothing
   Alias = Lead(Types = Factors)
-    when Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = True
+    when Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors)
   Alias = Plain(Title = "" & Types = List()) when Item = Signature
   Nothing
     when Item = Arrow

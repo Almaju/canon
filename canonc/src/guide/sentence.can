@@ -19,12 +19,12 @@ Comparison & Declared -> Rendering
   Rendering = "between"
     when Signs(Comparison) = "<=,<="
       & Flank(Comparison & Nth = 1) = Text(Named(Declared))
-      & IsFigure(Text = Flat(Node = Subject(Comparison))) = True
-      & IsFigure(Text = Flank(Comparison & Nth = 2)) = True
+      & IsFigure(Text = Flat(Node = Subject(Comparison)))
+      & IsFigure(Text = Flank(Comparison & Nth = 2))
   Rendering = Tongue(Signs(Comparison))
     when Signs(Comparison) != "<=,<="
       & Flat(Node = Subject(Comparison)) = Text(Named(Declared))
-      & IsFigure(Text = Flank(Comparison & Nth = 1)) = True
+      & IsFigure(Text = Flank(Comparison & Nth = 1))
 
 Comparison & Nth -> Flank
   Flank = Folded(
@@ -70,7 +70,7 @@ Declared & Desk -> Worded
   Worded = Html("nothing more: its name says it all")
     when IsTelling(Shelf(Desk) & Title = Text(Named(Declared))) = False
   Worded = Html("{Worded(Desk & Node = Bared(Node(Declared) & Shelf(Desk)))}{Limited(Declared & Desk)}")
-    when IsTelling(Shelf(Desk) & Title = Text(Named(Declared))) = True
+    when IsTelling(Shelf(Desk) & Title = Text(Named(Declared)))
 
 Declared & Int -> IsLettered
   IsLettered = (Head(Node(Declared)) = "Byte" & 32 < Int < 127)
@@ -78,20 +78,20 @@ Declared & Int -> IsLettered
 Declared & Shelf -> IsPrivate
   IsPrivate
     = (Value(Key = Text(Named(Declared)) & Map = Undergone(Shelf)) != Nothing
-         & IsAlias(Node(Declared)) = True
+         & IsAlias(Node(Declared))
          & Length(Clauses(Condition(Declared))) = 0)
 
 Declared & Text -> Figure
-  Figure = "{Text} ({Text(Byte = Int)})" when Int(Text) = Int & IsLettered(Declared & Int) = True
+  Figure = "{Text} ({Text(Byte = Int)})" when Int(Text) = Int & IsLettered(Declared & Int)
   Figure = Text when Int(Text) = Int & IsLettered(Declared & Int) = False
   Figure = Text when Int(Text) = MalformedInt
 
 Desk & Node -> Expanded
   Expanded = Html("{Worded(Desk & Node)} ({Worded(Declared & Desk)})")
-    when IsTelling(Shelf(Desk) & Title = Head(Node)) = True
+    when IsTelling(Shelf(Desk) & Title = Head(Node))
       & Value(Key = Head(Node) & Map = Stock(Shelf(Desk))) = Declared
   Expanded = Worded(Desk & Node)
-    when IsTelling(Shelf(Desk) & Title = Head(Node)) = True
+    when IsTelling(Shelf(Desk) & Title = Head(Node))
       & Value(Key = Head(Node) & Map = Stock(Shelf(Desk))) = Nothing
   Expanded = Worded(Desk & Node) when IsTelling(Shelf(Desk) & Title = Head(Node)) = False
 
@@ -131,10 +131,9 @@ Desk & Offer -> Sentence
   Goal = Goal(Desk & Offer)
   Offering = Enumerated(Linking = "and" & Sayings = List(Needs(Offer) & (Node -> Html = Worded(Desk & Node))))
   Prompting = "Give nothing, get " when Length(Needs(Offer)) = 0
-  Prompting = "Give {Offering}, " when Length(Needs(Offer)) != 0 & IsReturning(Offer) = True
+  Prompting = "Give {Offering}, " when Length(Needs(Offer)) != 0 & IsReturning(Offer)
   Prompting = "Give {Offering}, get " when Length(Needs(Offer)) != 0 & IsReturning(Offer) = False
-  Sentence = Html("{Prompting}the {Goal} comes back{Spared(Desk & Offer)}.")
-    when IsReturning(Offer) = True
+  Sentence = Html("{Prompting}the {Goal} comes back{Spared(Desk & Offer)}.") when IsReturning(Offer)
   Sentence = Html("{Prompting}{Article(Title = Text(Outcome(Offer)))}{Goal}{Spared(Desk & Offer)}.")
     when IsReturning(Offer) = False
 
@@ -193,7 +192,7 @@ Needs = List(Node)
 Node & Shelf -> Bared
   Bared = Bared(Node = Node(Declared) & Shelf)
     when Value(Key = Head(Node) & Map = Stock(Shelf)) = Declared
-      & IsPrivate(Declared & Shelf) = True
+      & IsPrivate(Declared & Shelf)
       & Node = Word
   Bared = Node
     when Value(Key = Head(Node) & Map = Stock(Shelf)) = Declared
@@ -240,7 +239,7 @@ Text -> IsFigure
 
 Title -> Article
   Article = "a " when Contains("AEIO" & Substring(Title & From = 1 & To = 1)) = False
-  Article = "an " when Contains("AEIO" & Substring(Title & From = 1 & To = 1)) = True
+  Article = "an " when Contains("AEIO" & Substring(Title & From = 1 & To = 1))
 
 Tongue = Text
 Voices = List(Text)

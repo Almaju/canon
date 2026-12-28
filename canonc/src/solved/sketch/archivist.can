@@ -25,7 +25,7 @@ Rulebook & Tailor & Task -> Chronicled | Rebuff
     & Tailor
     & Task
   )
-    when IsListing(Rulebook & Task) = True
+    when IsListing(Rulebook & Task)
   Chronicled = Tailor when IsListing(Rulebook & Task) = False
 
 Rulebook & Tailor & Tasks -> Archivist | Rebuff

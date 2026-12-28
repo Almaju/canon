@@ -5,12 +5,9 @@ BarredSpots = Bays
 
 Bay & Bays & SolvedOps -> IsResting
   IsResting
-    = (Contains(Contained = Bay & Bays) = True
+    = (Contains(Contained = Bay & Bays)
          | Length(
-             Filtered(
-               Bays
-               & Test = (Bay -> Bool = Contains(Contained = "{Bay}" & RestingCalls) = True)
-             )
+             Filtered(Bays & Test = (Bay -> Bool = Contains(Contained = "{Bay}" & RestingCalls)))
            ) != 0)
   RestingCalls = SpotCalls(Bay & SolvedOps)
 
@@ -26,14 +23,14 @@ Bay & SolvedOps & TypeFacts -> LighterPrograms | Rebuff
         & TypeFacts
       )
   )
-    when IsHeavy(Bay & SolvedOps) = True
+    when IsHeavy(Bay & SolvedOps)
 
 Bay & SolvedOps & TypeFacts -> QuickenedOps | Rebuff
   LighterPrograms = LighterPrograms(Bay & SolvedOps & TypeFacts)
   QuickenedOps = QuickenedOps(
     Bay = Bay + 1
     & SolvedOps = (Taken(SolvedOps & Bay - 1)
-         then SolvedOp(FoundProgram & SearchOp(NthSolved(Bay & SolvedOps)))
+         then SolvedOp(NthSolved(Bay & SolvedOps) & FoundProgram)
          then Skipped(SolvedOps & Bay))
     & TypeFacts
   )
@@ -45,29 +42,25 @@ Bay & SolvedOps & TypeFacts -> QuickenedOps | Rebuff
 Bay & SolvedOps -> IsHeavy
   IsHeavy
     = (IsAsking(SearchOp(NthSolved(Bay & SolvedOps))) = False
-         & IsRecurring(Bay & SolvedOps) = True
+         & IsRecurring(Bay & SolvedOps)
          & Length(
              Filtered(
                Bays(Bay = Length(SolvedOps))
                & Test = (Bay -> Bool
-                   = (Contains(Contained = "{Bay}" & OwnCalls) = True
-                        & IsRecurring(Bay & SolvedOps) = True)
+                   = Contains(Contained = "{Bay}" & OwnCalls) & IsRecurring(Bay & SolvedOps)
                  )
              )
            ) != 0)
   OwnCalls = SpotCalls(Bay & SolvedOps)
 
 Bay & SolvedOps -> IsRecurring
-  IsRecurring = (Contains(Contained = "call" & SpotCalls(Bay & SolvedOps)) = True)
+  IsRecurring = Contains(Contained = "call" & SpotCalls(Bay & SolvedOps))
 
 Bays & SolvedOps -> BarredSpots
   BarredSpots = BarredSpots(Bays = RestingSpots & SolvedOps)
     when Length(Bays = RestingSpots) != Length(Bays)
   BarredSpots = Bays when Length(Bays = RestingSpots) = Length(Bays)
-  RestingSpots = Filtered(
-    Bays(Bay = Length(SolvedOps))
-    & Test = (Bay -> Bool = IsResting(Bay & Bays & SolvedOps) = True)
-  )
+  RestingSpots = Filtered(Bays(Bay = Length(SolvedOps)) & Test = (Bay -> Bool = IsResting(Bay & Bays & SolvedOps)))
 
 IsHeavy = Bool
 IsRecurring = Bool

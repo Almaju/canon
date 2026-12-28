@@ -2,7 +2,7 @@ Item from canonc
 
 Arity & Asked & Letters & Registry & Site -> Strangers
   IsFit = IsFit(Arity & Asked & Letters & Registry & Title(Type(Site)))
-  Strangers = List(Fault)() when IsFit = True
+  Strangers = List(Fault)() when IsFit
   Strangers = Strangers(
     List(
       Fault(
@@ -46,8 +46,7 @@ IsFit = Bool
 
 Letters & Registry & Site -> Strangers
   Asked = Length(Types(Type(Site)))
-  Strangers = List(Fault)()
-    when Contains(Contained = Title(Type(Site)) & Letters) = True & Asked = 0
+  Strangers = List(Fault)() when Contains(Contained = Title(Type(Site)) & Letters) & Asked = 0
   Strangers = Strangers(
     List(
       Fault(
@@ -61,7 +60,7 @@ Letters & Registry & Site -> Strangers
   Strangers = Strangers(
     List(Fault(Message = "`{Title(Type(Site))}` is any type: it is of no other" & Place(Site)))
   )
-    when Contains(Contained = Title(Type(Site)) & Letters) = True & Asked != 0
+    when Contains(Contained = Title(Type(Site)) & Letters) & Asked != 0
   Strangers = Strangers(Arity & Asked & Letters & Registry & Site)
     when Contains(Contained = Title(Type(Site)) & Letters) = False
       & Arity(Registry & Title(Type(Site))) = Arity

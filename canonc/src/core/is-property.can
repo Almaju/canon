@@ -6,10 +6,10 @@ IsProperty = Bool
 IsRefusal = Bool
 
 Law & Passage -> IsProperty
-  IsProperty = (IsEquated(Law) = True | IsRefusal(Passage & Title = Title(Word(Asked))) = False)
+  IsProperty = (IsEquated(Law) | IsRefusal(Passage & Title = Title(Word(Asked))) = False)
     when Acts(Law) = False & Fact(Law) = Asked
+  IsProperty = False when Acts(Law)
   IsProperty = False when Acts(Law) = False & Fact(Law) = (Quoted | Whole | Word)
-  IsProperty = False when Acts(Law) = True
   IsProperty = True when Acts(Law) = False & Fact(Law) != (Asked | Quoted | Whole | Word)
 
 Law -> IsEquated
@@ -17,7 +17,7 @@ Law -> IsEquated
   IsEquated = True when Meaning(Law) = Node
 
 Passage & Title -> IsRefusal
-  IsRefusal = (Contains(
-     Contained = Text(Title)
-     & List(Answers(Passage) & (Node -> Text = Text(Head(Kind(Node)))))
-   ) = True)
+  IsRefusal = Contains(
+    Contained = Text(Title)
+    & List(Answers(Passage) & (Node -> Text = Text(Head(Kind(Node)))))
+  )

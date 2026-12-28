@@ -31,7 +31,7 @@ Bay & ItemSpan & LetterCode & SymbolWord -> IsOpened
   IsOpened = False when Bay > Length(SymbolWord)
   IsOpened = IsOpened(Bay = Bay + ItemSpan & ItemSpan & LetterCode & SymbolWord)
     when Bay <= Length(SymbolWord) & IsBroached = False
-  IsOpened = True when Bay <= Length(SymbolWord) & IsBroached = True
+  IsOpened = True when Bay <= Length(SymbolWord) & IsBroached
 
 Bay & ItemSpan & LetterCode & SymbolWord -> LetterTally
   LetterTally = 0 when Bay > Length(SymbolWord)
@@ -42,9 +42,9 @@ Bay & ItemSpan & LetterCode & SymbolWord -> LetterTally
 
 GivenWord & ItemSpan & NewWord -> IsFewer
   IsFewer
-    = (IsHeld(Bay = 1 & GivenWord & ItemSpan & NewWord) = True
-         & (Length(NewWord) != Length(GivenWord)
-              | IsPierced(Bay = 1 & GivenWord & ItemSpan & NewWord) = True))
+    = IsHeld(Bay = 1 & GivenWord & ItemSpan & NewWord)
+        & (Length(NewWord) != Length(GivenWord)
+             | IsPierced(Bay = 1 & GivenWord & ItemSpan & NewWord))
 
 IsBroached = Bool
 IsFewer = Bool

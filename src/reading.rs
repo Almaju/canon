@@ -47,6 +47,8 @@ pub struct Read {
     pub module: Module,
     /// The text of each example, by its piece.
     pub examples: HashMap<u32, String>,
+    /// The file as `canon check --fix` shortens it, `""` when it has nothing to.
+    pub shorter: String,
 }
 
 /// `texts` as `canonc` reads them side by side.
@@ -147,7 +149,7 @@ impl Shelf {
     fn page(&self, file: &Filed, page: &str, sources: &Arc<str>) -> Result<Read, CanonError> {
         // What `canonc` says of a file is in the words of the source.
         let at = |span: Span| span.with_file(file.file | SOURCE);
-        let [program, examples] = unbound(page)[..] else {
+        let [program, examples, ref shorter @ ..] = unbound(page)[..] else {
             return Err(CanonError::CheckError {
                 message: "the reader stopped on this file".to_string(),
                 span: at(Span::default()),
@@ -200,6 +202,7 @@ impl Shelf {
         Ok(Read {
             module,
             examples: told,
+            shorter: shorter.concat(),
         })
     }
 }

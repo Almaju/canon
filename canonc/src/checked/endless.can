@@ -3,9 +3,9 @@ Maker from loaded
 
 Arm & Newcomer & Season -> Later
   IsRebound
-    = (Contains(Contained = Newcomer & Titles(Types = Awaited(Arm))) = True
-         | Contains(Contained = Newcomer & Worded(Arm)) = True)
-  Later = "rebound" when Season = "rebound" | IsRebound = True
+    = Contains(Contained = Newcomer & Titles(Types = Awaited(Arm)))
+        | Contains(Contained = Newcomer & Worded(Arm))
+  Later = "rebound" when Season = "rebound" | IsRebound
   Later = "sometimes" when Season != "rebound" & IsRebound = False
 
 Arm -> Worded
@@ -32,7 +32,7 @@ Arrow -> Newcomer | Nothing
          & Realm(Arrow) = Ordinary
          & Spelling(Type) = Title(Type)
          & Spelling(Type) != "Unit")
-  Newcomer = Title(Type) when First(Inputs(Arrow)) = Type & IsLone = True
+  Newcomer = Title(Type) when First(Inputs(Arrow)) = Type & IsLone
   Nothing when First(Inputs(Arrow)) = Type & IsLone = False
 
 Beat = Season & Spot
@@ -80,9 +80,7 @@ Beats & Maker & Newcomer & Registry -> Endless
   Endless = Doomed(
     Beats = Filtered(
       Beats
-      & Test = (Beat -> Bool
-          = (Season(Beat) = "always" & IsCircling(Beat & Maker & Newcomer & Registry) = True)
-        )
+      & Test = (Beat -> Bool = Season(Beat) = "always" & IsCircling(Beat & Maker & Newcomer & Registry))
     )
     & Message = "this `{Maker}` calls the passage it is in, in every case, so it never ends: `{Newcomer}` already has a passage to `{Maker}`"
   )
@@ -96,8 +94,7 @@ Beats & Maker & Newcomer -> Relapsed
       Beats
       & Test = (Beat -> Bool
           = (Season(Beat) = "sometimes"
-               & Contains(Contained = Newcomer & Said(Arguments = Fed(Expr(Spot(Beat)) & Maker)))
-                   = True)
+               & Contains(Contained = Newcomer & Said(Arguments = Fed(Expr(Spot(Beat)) & Maker))))
         )
     )
     & Message = "this `{Maker}` calls the passage it is in on the same `{Newcomer}`, so it never ends: call it on a smaller one"
@@ -161,7 +158,7 @@ Header & Registry -> Endless
   Endless = Endless(Beats & Maker & Newcomer & Registry)
     when Item(Header) = Arrow & Newcomer(Arrow) = Newcomer & IsSimple = False
   Endless = Endless(Beats & Maker & Newcomer & Registry) then Relapsed(Beats & Maker & Newcomer)
-    when Item(Header) = Arrow & Newcomer(Arrow) = Newcomer & IsSimple = True
+    when Item(Header) = Arrow & Newcomer(Arrow) = Newcomer & IsSimple
   Endless = List(Fault)() when Item(Header) = (Signature | Typedef)
   Endless = List(Fault)() when Item(Header) = Arrow & Newcomer(Arrow) = Nothing
   IsSimple = Contains(

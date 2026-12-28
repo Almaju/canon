@@ -4,14 +4,12 @@ Texts from core
 Title from kinds
 
 Expr & Title -> IsSaying
-  IsSaying = (Contains(Contained = Text(Title) & Voiced(Expr)) = True)
+  IsSaying = Contains(Contained = Text(Title) & Voiced(Expr))
 
 Expr -> Innards
   Innards
     = Expr
-        then Innards(
-               Expr = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
-             )
+        then Innards(Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
         then Innards(Expressions = Holdings(Step))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step
   Innards = Expr then Innards(Expressions = Holdings(Operand(Expr)))

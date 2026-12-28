@@ -6,12 +6,12 @@ Chance = IsLikely & Status
 Chance & Outcomes & Passage -> Plea
   IsNumbered = IsNumbered(Node = Node(Whole = Status(Chance)) & Outcomes)
   IsUnsaid = (Length(Retorts(Laws(Passage) & Outcome = Outcome(Sent = Nothing & Status(Chance)))) = 0)
+  Plea = "" when IsNumbered & (IsLikely(Chance) | IsUnsaid = False)
   Plea = "" when IsNumbered = False & IsLikely(Chance) = False
-  Plea = "" when IsNumbered = True & (IsLikely(Chance) = True | IsUnsaid = False)
   Plea = "nothing here answers `{Status(Chance)}`"
-    when IsNumbered = True & IsLikely(Chance) = False & IsUnsaid = True
+    when IsNumbered & IsLikely(Chance) = False & IsUnsaid
   Plea = "this may answer `{Status(Chance)}`, as {Worry(Status(Chance))}: the header names it"
-    when IsNumbered = False & IsLikely(Chance) = True
+    when IsNumbered = False & IsLikely(Chance)
 
 Chances = List(Chance)
 
@@ -26,10 +26,7 @@ Enquiry & Outcomes & Passage & Settlement -> Avowed | Fault
   Avowed = Avowed(
     Chances = (Chance(IsLikely = IsLooked(Enquiry & Status = 400 & Steps(Trip(Enquiry))) & Status = 400)
        then Chance(IsLikely = IsWanting(Enquiry) & Status = 404)
-       then Chance(
-              IsLikely = (Length(Reads(Enquiry)) != 0 | IsRisky(Settlement) = True)
-              & Status = 500
-            ))
+       then Chance(IsLikely = (Length(Reads(Enquiry)) != 0 | IsRisky(Settlement)) & Status = 500))
     & Items(Settlement)
     & Outcomes
     & Passage

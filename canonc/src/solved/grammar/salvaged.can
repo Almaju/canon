@@ -42,7 +42,7 @@ Booty & Curio & Interpreter & Locus & Locution & Nugget -> Salvaged | Rebuff
     & Locution
   )
     when Length(Compartments(Curio)) = 0 & Length(Heirlooms) >= Length(Compartments(Curio))
-  Salvaged = Mission(Booty = Booty(Hoard(Booty) & Trophies = Heirlooms) & Interpreter & Locus & Locution)
+  Salvaged = Mission(Booty = Booty(Booty & Trophies = Heirlooms) & Interpreter & Locus & Locution)
     when Length(Heirlooms) < Length(Compartments(Curio))
 
 Compartment = Title

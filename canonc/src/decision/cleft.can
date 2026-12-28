@@ -108,12 +108,12 @@ Casts & Renames & Setting & State & Telling & Vacant -> Respoken
     & State = Rebound(IsBound = Vacant & Renames & State & Title = Title(Head(Kind(Telling))))
   )
   Respoken = Decision(
-    Body = Folded(
-      Renames
-      & Body(Respelt)
-      & (Body & Title -> Body = Reworn(Body & Expr(Telling) & Setting & Title))
-    )
-    & Traces(Respelt)
+    Respelt
+    & Body = Folded(
+        Renames
+        & Body(Respelt)
+        & (Body & Title -> Body = Reworn(Body & Expr(Telling) & Setting & Title))
+      )
   )
 
 Casts & Setting & State & Verdict -> Cleft | Fault
@@ -185,7 +185,7 @@ Fresh = Renames
 Gauged = Coerced
 
 IsBound & Renames & State & Title -> Rebound
-  Rebound = Rechristened when Length(Renames) != 0 & (IsBound = True | Title = "")
+  Rebound = Rechristened when Length(Renames) != 0 & (IsBound | Title = "")
   Rebound = State when Length(Renames) = 0
   Rebound = State(
     State = Rechristened
@@ -204,7 +204,7 @@ IsTallied & Setting & Sizing & State -> Gauged
     & Traces(Principal)
   )
     when IsTallied = False
-  Gauged = Coerced(Expr(Principal) & Traces(Principal)) when IsTallied = True
+  Gauged = Coerced(Expr(Principal) & Traces(Principal)) when IsTallied
   Principal = Principal(Node(Sizing) & Setting & State)
 
 Node & Setting & State -> Doubted

@@ -23,7 +23,7 @@ Fills & Glossary & Later & Node & Offered & Sooner & Sought & Title -> Doubtful
       & Node
     )
   )
-    when Sooner < Later <= Length(Sought) & IsSwappable = True
+    when Sooner < Later <= Length(Sought) & IsSwappable
   Doubtful = List() when Later > Length(Sought)
   IsSwappable = IsSwappable(Fills & Glossary & Later & Offered & Sooner & Sought)
 
@@ -56,7 +56,7 @@ Fills & Node & Offered & Position & Setting & Sought -> Ambivalent
       & Node
     )
   )
-    when Position <= Length(Sought) & IsChoosing(Kind = Tendered & Setting & Wanted = Coveted) = True
+    when Position <= Length(Sought) & IsChoosing(Kind = Tendered & Setting & Wanted = Coveted)
   Ambivalent = List() when Position > Length(Sought)
   Coveted = Foremost(Kinds = Skipped(Sought & Position - 1))
   Tendered = Presented(Fills & Offered & Position)
@@ -88,7 +88,7 @@ IsSwappable = Bool
 IsTold = Bool
 
 Kind -> IsLoosened
-  IsLoosened = (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = True)
+  IsLoosened = (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))))
 
 Later = Int
 Position = Int

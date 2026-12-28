@@ -8,7 +8,7 @@ Claim & Title & Worth -> IsLimiting
          & Stripe(Notion = Worth) = Invoking
          & Length(Notions(Notion = Worth)) = 0
          & Length(Notions(Notion = Claim)) = 2
-         & IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title) = True
+         & IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title)
          & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying)
 
 Claim & Title & Worth -> Limits
@@ -19,7 +19,7 @@ Claim & Title & Worth -> Limits
       & Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)))
     )
   )
-    when IsLimiting(Claim & Title & Worth) = True
+    when IsLimiting(Claim & Title & Worth)
   Limits = List() when IsLimiting(Claim & Title & Worth) = False
 
 IsHeld = Bool

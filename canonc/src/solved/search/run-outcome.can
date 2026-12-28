@@ -14,7 +14,7 @@ Bay & FieldTally & RawGroup -> AdmittedGroup
       GroupRows(RawGroup)
       & (GroupRow -> GroupRow
           = GroupRow(
-              Origin(GroupRow)
+              GroupRow
               & RowHeights = "{RowHeights(GroupRow)}{
                   Substring(Text = RowHeights(GroupRow) & From = Bay * 2 - 1 & To = Bay * 2)
                 }{SignText(Bay = FieldTally & Text = "((")}"
@@ -62,8 +62,7 @@ Bay & RawGroups & SearchTask -> AdmittedGroups
 
 Bay & ScopeSeed & SearchTask -> AdmittedSeed
   AdmittedSeed = ScopeSeed(
-    DepthCount(ScopeSeed)
-    & OpenedSpots(ScopeSeed)
+    ScopeSeed
     & RawGroups = AdmittedGroups(Bay & RawGroups(ScopeSeed) & SearchTask)
     & ScopeVars = RevealedVars(
         Expr = Worded(Title = InputStem(Bay & Task(SelfOp(SearchTask))))

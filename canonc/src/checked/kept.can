@@ -4,7 +4,7 @@ Header & Registry & Site -> IsHanded
   IsHanded
     = (Place(Site) != "{Place(Header)}.0"
          & Exponent(Type(Site)) = 1
-         & IsPassage(Registry & Title(Type(Site))) = True)
+         & IsPassage(Registry & Title(Type(Site))))
 
 Header & Registry -> Kept
   Kept = Kept(

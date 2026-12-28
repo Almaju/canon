@@ -59,13 +59,10 @@ Passage & Trip -> Asking | Fault
     Changed
     & Outer = Outer(View(Trip) & World(Passage))
     & Reads = Reads(Steps(Fetched))
-    & Trip = Trip(Finds(Trip) & Items(Fetched) & Steps(Trip) & View(Fetched))
+    & Trip = Trip(Trip & Items(Fetched) & View(Fetched))
   )
   Changed = Changed(Laws(Passage) & View = Rounded(View(Trip)))
-  Fetched = Fetched(
-    Spots(View(Trip))
-    & Trip = Trip(Finds(Trip) & Items(Trip) & Steps = List() & View = Rounded(View(Trip)))
-  )
+  Fetched = Fetched(Spots(View(Trip)) & Trip = Trip(Trip & Steps = List() & View = Rounded(View(Trip))))
 
 Path -> Spelt
   Spelt = List() when Path = ""
@@ -88,12 +85,7 @@ Spots & Trip -> Fetched
         = Tested(
             Status = 500
             & Title(Spot)
-            & Trip = Trip(
-                Finds(Trip)
-                & Items(Trip)
-                & Steps = (Steps(Trip) then Fetch(Glossary(View(Trip)) & Spot))
-                & View(Trip)
-              )
+            & Trip = Trip(Trip & Steps = (Steps(Trip) then Fetch(Glossary(View(Trip)) & Spot)))
           )
       )
   )
@@ -105,7 +97,7 @@ View & World -> Outer
     & (List(Text) & Node -> List(Text)
         List = List then Head(Node)
           when Contains(Titles(View) & Contained = Title(Head(Node))) = False
-        List = List when Contains(Titles(View) & Contained = Title(Head(Node))) = True
+        List = List when Contains(Titles(View) & Contained = Title(Head(Node)))
       )
   )
 

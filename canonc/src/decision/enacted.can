@@ -34,7 +34,7 @@ Foregone & Law -> Clash | Nothing
     } = old {Flat(Node = Given(Moment))} then … then …`"
     & Node = Fact(Law)
   )
-    when Fact(Law) = Moment & Word(Moment) = "new" & Contains(Contained = Fact(Law) & Foregone) = True
+    when Fact(Law) = Moment & Word(Moment) = "new" & Contains(Contained = Fact(Law) & Foregone)
   Nothing
     when Fact(Law) = Moment
       & (Word(Moment) != "new" | Contains(Contained = Fact(Law) & Foregone) = False)
@@ -99,14 +99,14 @@ Node & Setting & State -> Performing
 Node & State & Title -> Objection | Nothing
   Nothing
     when Title = ("Errors" | "Output")
-      & Contains(Contained = Title & Touched(State)) = True
-      & IsKept(Node & Title) = True
+      & Contains(Contained = Title & Touched(State))
+      & IsKept(Node & Title)
   Objection = "`{Title}` changes here: the header names it after `!`"
     when Title = ("Errors" | "Output") & Contains(Contained = Title & Touched(State)) = False
   Objection = "`{Title}` is not a place" when Title != ("Errors" | "Output")
   Objection = "what is on `{Title}` stays: `new {Title} = old {Title} then …`"
     when Title = ("Errors" | "Output")
-      & Contains(Contained = Title & Touched(State)) = True
+      & Contains(Contained = Title & Touched(State))
       & IsKept(Node & Title) = False
 
 Node & Title -> IsKept

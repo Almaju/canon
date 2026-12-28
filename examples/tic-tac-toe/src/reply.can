@@ -4,7 +4,7 @@ ReplacedAt from lists
 
 Board & Reply -> Board
   Board = Board when At(Free(Board) & Rank(Board)) = Nothing
-  Board = Board when Over(Board) = True
+  Board = Board when Over(Board)
   Board = ReplacedAt(Board & Nought & Position = Square)
     when Over(Board) = False & At(Free(Board) & Rank(Board)) = Square
 

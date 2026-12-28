@@ -31,11 +31,11 @@ Barony & IsCatalogued & Title -> Bounty
     & Title
   )
     when IsCatalogued = False
-  Bounty = Turned(Expr = Worded(Title = "{Barony}Held") & Title) when IsCatalogued = True
+  Bounty = Turned(Expr = Worded(Title = "{Barony}Held") & Title) when IsCatalogued
 
 Barony & IsCatalogued -> Hereafter
   Hereafter = Measuring(Expr = Worded(Title = "{Barony}At") & Number = 0 & Title = "Sum")
-    when IsCatalogued = True
+    when IsCatalogued
   Hereafter = Piped(
     Arguments = List(Worded(Title = "{Barony}Size"))
     & Expr = Worded(Title = "{Barony}At")
@@ -44,7 +44,7 @@ Barony & IsCatalogued -> Hereafter
     when IsCatalogued = False
 
 Barony & IsCatalogued -> Yoke
-  Yoke = "{Barony}Held" when IsCatalogued = True
+  Yoke = "{Barony}Held" when IsCatalogued
   Yoke = "{Barony}Size" when IsCatalogued = False
 
 Barony & Missive -> Snipped
@@ -105,7 +105,7 @@ Bay & Courier & IsCatalogued & Missive & Title -> Lockup
   )
     when Sealant(Missive) = "" & IsCatalogued = False
   Lockup = Consummated(Courier & Expr = Worded(Title = "{Barony}At") & Windfall = Bounty)
-    when Sealant(Missive) = "" & IsCatalogued = True
+    when Sealant(Missive) = "" & IsCatalogued
   Lockup = Traversing(
     Expr = Accosted(Expr = Hereafter(Barony & IsCatalogued) & Title = "{Barony}End{Bay}")
     & Footpace = Consummated(Courier & Expr = Landfall(Barony) & Windfall = Bounty)
@@ -180,7 +180,7 @@ Bay & Courier & IsCatalogued -> Carousel
                & Title = "{Barony}Next{Bay}"
                & Titles = (List("{Barony}Held") then "{Barony}Size" then "{Barony}Told" then "String")
              )
-    when IsCatalogued = True
+    when IsCatalogued
   Carousel = List() when IsCatalogued = False
 
 Bay & Courier & IsCatalogued -> Midriff
@@ -210,7 +210,7 @@ Bay & Courier & IsCatalogued -> Midriff
     & Expr = Worded(Title = "{Barony}At")
     & Title = "{Barony}Each{Bay}"
   )
-    when IsCatalogued = True
+    when IsCatalogued
 
 Bay & Courier & Missive & Title -> Aftermath
   Aftermath = List() when Mold(Missive) != "measured"

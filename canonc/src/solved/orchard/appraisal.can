@@ -22,7 +22,7 @@ Bay & Notion -> Knack
 
 Bool -> Truism
   Truism = "False" when Bool = False
-  Truism = "True" when Bool = True
+  Truism = "True" when Bool
 
 Chore = Text
 Descried = Wreath
@@ -44,12 +44,12 @@ Knack & Perch & Sight & Wreath -> Winnowing | Rebuff
   Rebuff = "{Anchor(Perch)} may hold an entry several times, add Distinct"
     when Knack = "Ne" & IsSorted(Perch) = False & IsDistinct(Perch) = False
   Winnowing = Filtered(Wreath & Test = (Text -> Bool = Text != ":Equal"))
-    when Knack = "Ne" & (IsSorted(Perch) = True | IsDistinct(Perch) = True)
+    when Knack = "Ne" & (IsSorted(Perch) | IsDistinct(Perch))
   Winnowing = Filtered(Wreath & Test = (Text -> Bool = Text = ":Equal")) when Knack = "Eq"
   Winnowing = Filtered(Wreath & Test = (Text -> Bool = Text = "Greater"))
-    when Knack = "Gt" & EndsWith(Sight & "<") = True
+    when Knack = "Gt" & EndsWith(Sight & "<")
   Winnowing = Filtered(Wreath & Test = (Text -> Bool = Text = "Less"))
-    when Knack = "Lt" & EndsWith(Sight & "<") = True
+    when Knack = "Lt" & EndsWith(Sight & "<")
 
 Mystery = Text
 
@@ -111,10 +111,10 @@ Notion & Perch & Sight -> Appraisal | Rebuff
             | "view")
 
 Notion & Perch & Sight -> Attendance | Rebuff
-  Attendance = Appraisal(Wreath = List(Truism(Bool = (Sight != "" & IsHitting(Wreath) = True))) & Genre = "flag")
+  Attendance = Appraisal(Wreath = List(Truism(Bool = (Sight != "" & IsHitting(Wreath)))) & Genre = "flag")
     when Wreath(Notion & Perch & Sight) = Wreath
   Attendance = Appraisal(Wreath = List(Truism(Bool = StartsWith(Sight & "hit"))) & Genre = "flag")
-    when Wreath(Notion & Perch & Sight) = Rebuff & IsNamed(Notion & Title = Anchor(Perch)) = True
+    when Wreath(Notion & Perch & Sight) = Rebuff & IsNamed(Notion & Title = Anchor(Perch))
   Rebuff = Mystery(Notion)
     when Wreath(Notion & Perch & Sight) = Rebuff & IsNamed(Notion & Title = Anchor(Perch)) = False
 
@@ -126,18 +126,17 @@ Notion & Perch & Sight -> Eachwise | Rebuff
     )
     & Genre = "list"
   )
-    when IsFielding(Notion = Rearmost(Notions(Notion))) = True
+    when IsFielding(Notion = Rearmost(Notions(Notion)))
   Rebuff = Mystery(Notion) when IsFielding(Notion = Rearmost(Notions(Notion))) = False
   Strand = Title(Notion = Leading(Notions(Notion = Rearmost(Notions(Notion)))))
 
 Notion & Perch & Sight -> Harking | Rebuff
-  Harking = Descried(Anchor(Perch) & Sight)
-    when IsNamed(Notion = Viewed & Title = Anchor(Perch)) = True
+  Harking = Descried(Anchor(Perch) & Sight) when IsNamed(Notion = Viewed & Title = Anchor(Perch))
   Harking = List(Text(Title(Notion = Viewed)))
-    when IsBold = True & IsNamed(Notion = Viewed & Title = Anchor(Perch)) = False
+    when IsBold & IsNamed(Notion = Viewed & Title = Anchor(Perch)) = False
   IsBold
     = (Stripe(Notion = Viewed) = Parting
-         | (Stripe(Notion = Viewed) = Naming & IsOffshoot(Perch & Title(Notion = Viewed)) = True))
+         | (Stripe(Notion = Viewed) = Naming & IsOffshoot(Perch & Title(Notion = Viewed))))
   Rebuff = Mystery(Notion)
     when IsBold = False & IsNamed(Notion = Viewed & Title = Anchor(Perch)) = False
   Viewed = Leading(Notions(Notion))
@@ -147,7 +146,7 @@ Notion & Perch & Sight -> Resort | Rebuff
   Resort = Appraisal(Notion = Worth(Precept) & Perch & Sight) when First(Sources) = Precept
   Sources = Filtered(
     Precepts(Rulebook(Perch))
-    & Test = (Precept -> Bool = Same(Model = Claim(Precept) & Notion) = True)
+    & Test = (Precept -> Bool = Same(Model = Claim(Precept) & Notion))
   )
 
 Notion & Perch & Sight -> Stipulation | Rebuff
@@ -173,7 +172,7 @@ Notion & Title -> Chore
 Notion & Wreath -> Foretaste | Rebuff
   Foretaste = Appraisal(Wreath & Genre = "maybe") when First(Wreath) = Nothing
   Foretaste = Appraisal(Wreath = Twists(Text) & Genre = "maybe")
-    when First(Wreath) = Text & IsKnot(Text) = True & Length(Twists(Text)) = 2
+    when First(Wreath) = Text & IsKnot(Text) & Length(Twists(Text)) = 2
   Rebuff = Mystery(Notion)
     when First(Wreath) = Text & (IsKnot(Text) = False | Length(Twists(Text)) != 2)
 
@@ -201,16 +200,14 @@ Notion -> PairKnack
   PairKnack = "append" when Title(Notion) = "Append"
   PairKnack = "contains" when Title(Notion) = "Contains"
   PairKnack = "each" when Title(Notion) = "List"
-  PairKnack = "filter" when Title(Notion) = "Filter" & IsSieving(Notion) = True
+  PairKnack = "filter" when Title(Notion) = "Filter" & IsSieving(Notion)
   PairKnack = "first" when Title(Notion) = "At" & Tally(Notion = Rearmost(Notions(Notion))) = 1
   PairKnack = "joined" when Title(Notion) = "Joined"
 
 Notions & Titles & Wreath -> Trampled
   Trampled = List() when First(Notions) = Nothing | First(Titles) = Nothing
   Trampled = List(Notion)
-    when First(Notions) = Notion
-      & First(Titles) = Title
-      & Contains(Contained = Text(Title) & Wreath) = True
+    when First(Notions) = Notion & First(Titles) = Title & Contains(Contained = Text(Title) & Wreath)
   Trampled = Trampled(Notions = Skipped(Notions & 1) & Titles = Skipped(Titles & 1) & Wreath)
     when First(Notions) = Notion
       & First(Titles) = Title
@@ -231,8 +228,8 @@ Stipulation = Appraisal
 Strand = Title
 
 Text & Title & Wreath -> Plied
-  Plied = ":{Joint(Mark = " " & Texts = Taken(Twists(Text) & 1))} {Title}" when IsKnot(Text) = True
-  Plied = "{Title}" when IsKnot(Text) = False & Contains(Contained = Text & Wreath) = True
+  Plied = ":{Joint(Mark = " " & Texts = Taken(Twists(Text) & 1))} {Title}" when IsKnot(Text)
+  Plied = "{Title}" when IsKnot(Text) = False & Contains(Contained = Text & Wreath)
   Plied = Text when IsKnot(Text) = False & Contains(Contained = Text & Wreath) = False
 
 Title -> BareKnack

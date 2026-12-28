@@ -81,7 +81,7 @@ Range & Ranges -> Merging
     when At(Ranges & Length(Ranges)) = Latest
       & (High(Latest) = Highest() | High(Latest) + 1 != Low(Range))
   Merging = Ranges then Range when At(Ranges & Length(Ranges)) = Nothing
-  Merging = Taken(Ranges & Length(Ranges) - 1) then Range(High(Range) & Low(Latest))
+  Merging = Taken(Ranges & Length(Ranges) - 1) then Range(Range & Low(Latest))
     when At(Ranges & Length(Ranges)) = Latest & High(Latest) != Highest() & High(Latest) + 1 = Low(Range)
 
 Ranges = List(Range)

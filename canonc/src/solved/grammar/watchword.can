@@ -16,8 +16,8 @@ Edict & Locution -> Watchword
     when Direction(Edict) = Rearward
       | Temper(Edict) = (Infallible | Unfinished)
       | Length(Beheading) < 2
-      | Contains(Beheading & "\"") = True
-      | Contains(Beheading & "\\") = True
+      | Contains(Beheading & "\"")
+      | Contains(Beheading & "\\")
   Watchword = Beheading
     when Direction(Edict) != Rearward
       & Temper(Edict) = (Expectant | Terse)
@@ -31,7 +31,7 @@ Locution -> Beheading
   Beheading = ""
     when First(Locution) = Morsel
       & Morsel = Assortment
-      & IsSolitary(Assortment) = True
+      & IsSolitary(Assortment)
       & First(Assortment) = Nothing
   Beheading = ""
     when First(Locution) = Morsel & Morsel = Assortment & IsSolitary(Assortment) = False
@@ -40,7 +40,7 @@ Locution -> Beheading
   Beheading = "{Text(Byte = Lowmost(Swath))}{Beheading(Locution = Skipped(Locution & 1))}"
     when First(Locution) = Morsel
       & Morsel = Assortment
-      & IsSolitary(Assortment) = True
+      & IsSolitary(Assortment)
       & First(Assortment) = Swath
 
 Watchword = Text

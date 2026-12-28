@@ -133,7 +133,7 @@ Setting & Trace -> Portage
     when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = False
   Portage = List() when Trace = (Fault | Provenance | Shelved | Touching)
   Portage = List(Haulage(Kinds = Escaping & Setting))
-    when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = True
+    when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping)
 
 Setting & Traces -> Conveyances
   Conveyances = Folded(

@@ -47,8 +47,8 @@ Bay & CutStage & ItemSpan -> WholeSplits
 
 Bay & CutStage -> SplitStage
   SplitStage = CutStage(
-    CutWords = (CutWords(CutStage) then Substring(Text = RestWord(CutStage) & From = 1 & To = Bay - 1))
-    & RawPlot(CutStage)
+    CutStage
+    & CutWords = (CutWords(CutStage) then Substring(Text = RestWord(CutStage) & From = 1 & To = Bay - 1))
     & RestWord = Substring(Text = RestWord(CutStage) & From = Bay & To = Length(RestWord(CutStage)))
   )
 
@@ -56,7 +56,8 @@ BlockCode & CutStage & ItemSpan & LaterSign & SameSign & WithWord -> SwappedStag
   SwappedStage = CutStage(
     CutWords = SwappedWords(BlockCode & ItemSpan & SwapWords = CutWords(CutStage) & WithWord)
     & RawPlot = RawPlot(
-        InputWords = SwappedWords(BlockCode & ItemSpan & SwapWords = InputWords(RawPlot(CutStage)) & WithWord)
+        RawPlot(CutStage)
+        & InputWords = SwappedWords(BlockCode & ItemSpan & SwapWords = InputWords(RawPlot(CutStage)) & WithWord)
         & LetterRanks = WidenedRanks(
             BlockRank = LetterRank(LetterRanks(RawPlot(CutStage)) & SignCode = BlockCode)
             & LaterSign
@@ -64,7 +65,6 @@ BlockCode & CutStage & ItemSpan & LaterSign & SameSign & WithWord -> SwappedStag
           )
         & LetterSames = "{LetterSames(RawPlot(CutStage))}{SameSign}{LaterSign}"
         & ScopeWords = SwappedWords(BlockCode & ItemSpan & SwapWords = ScopeWords(RawPlot(CutStage)) & WithWord)
-        & SearchCode(RawPlot(CutStage))
       )
     & RestWord = SwappedWord(BlockCode & ItemSpan & SymbolWord = RestWord(CutStage) & WithWord)
   )
@@ -116,21 +116,15 @@ BlockRank & LaterSign & LetterRanks -> WidenedRanks
 CutStage = CutWords & RawPlot & RestWord
 
 CutStage & IsLast & ItemSpan & Type -> SlotStages
-  SlotStages = List(
-    CutStage(
-      CutWords = (CutWords(CutStage) then RestWord(CutStage))
-      & RawPlot(CutStage)
-      & RestWord = ""
-    )
-  )
-    when Stem(Named(Type)) != "" & IsLast = True
+  SlotStages = List(CutStage(CutStage & CutWords = (CutWords(CutStage) then RestWord(CutStage)) & RestWord = ""))
+    when Stem(Named(Type)) != "" & IsLast
   SlotStages = SplitStages(CutStage & ItemSpan) when Stem(Named(Type)) != "" & IsLast = False
   SlotStages = TakenStages(CutStage & ItemSpan) when Stem(Named(Type)) = ""
 
 CutStage & ItemSpan -> PeeledStage
   PeeledStage = CutStage(
-    CutWords = (CutWords(CutStage) then Substring(Text = RestWord(CutStage) & From = 2 & To = ItemSpan))
-    & RawPlot(CutStage)
+    CutStage
+    & CutWords = (CutWords(CutStage) then Substring(Text = RestWord(CutStage) & From = 2 & To = ItemSpan))
     & RestWord = Substring(Text = RestWord(CutStage) & From = ItemSpan + 1 & To = Length(RestWord(CutStage)))
   )
 
@@ -158,7 +152,7 @@ CutStage & ItemSpan -> TakenStages
     when RestWord(CutStage) != "" & StartsWith(HeadItem & "#") = False
   TakenStages = List() when RestWord(CutStage) = ""
   TakenStages = List(PeeledStage(CutStage & ItemSpan))
-    when RestWord(CutStage) != "" & StartsWith(HeadItem & "#") = True
+    when RestWord(CutStage) != "" & StartsWith(HeadItem & "#")
 
 CutStages = List(CutStage)
 

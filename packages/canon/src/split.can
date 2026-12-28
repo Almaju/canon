@@ -8,7 +8,7 @@ Position & Separator & Text -> Cut
   Cut <= Length(Text) - Length(Separator) + 1
   Cut = 0
   Cut >= Position
-  Matches(Checked = 0 & Pattern = Separator & Position = Cut(Separator & Position & Text) & Text) = True
+  Matches(Checked = 0 & Pattern = Separator & Position = Cut(Separator & Position & Text) & Text)
 
 Position & Separator & Text -> Scanned
   Scanned

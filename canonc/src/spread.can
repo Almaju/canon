@@ -12,7 +12,7 @@ Items -> Spread
         Item = Arrow(Arrow & Inputs = Unrolled(Inputs(Arrow))) when Item = Arrow
         Item = Signature when Item = Signature
         Item = Typedef when Item = Typedef & Shape(Typedef) = Variants
-        Item = Typedef(Shape = Factors(Unrolled(Inputs = Factors)) & Type(Typedef))
+        Item = Typedef(Typedef & Shape = Factors(Unrolled(Inputs = Factors)))
           when Item = Typedef & Shape(Typedef) = Factors
       )
   )

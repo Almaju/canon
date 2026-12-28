@@ -11,7 +11,7 @@ Byname & Expr & IsBytewide & Task -> Scooped
     Expr = Measuring(Expr & Number = 1 & Title = "ByteAt")
     & Titles = (List("{Title(Task)}PartByte") then Byname)
   )
-    when IsBytewide = True
+    when IsBytewide
   Scooped = Turned(Expr & Title = Byname) when IsBytewide = False
 
 Cavity & Harvest & Rulebook & Sobriquet & Task -> Garnering
@@ -43,7 +43,7 @@ Cavity & Harvest & Rulebook & Sobriquet & Task -> Garnering
 
 Cue & Harvest & Rulebook & Sobriquet & Task -> Harvested
   Harvested = Garnering(Cavity & Harvest & Rulebook & Sobriquet & Task)
-    when Cue = Cavity & IsHoused(Expr = Avowed(Harvest) & Original = Orifice(Cavity)) = True
+    when Cue = Cavity & IsHoused(Expr = Avowed(Harvest) & Original = Orifice(Cavity))
   Harvested = Harvest(
     Harvest
     & Sketch = (Sketch(Harvest)

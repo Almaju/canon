@@ -12,9 +12,9 @@ Picks = List(Int)
 
 Picks & Rung & Ticks -> Pick
   Pick = List(Int(Rung))
-    when At(Ticks & Rung) = Bool & Bool = True & Contains(Contained = Int(Rung) & Picks) = False
+    when At(Ticks & Rung) = Bool & Bool & Contains(Contained = Int(Rung) & Picks) = False
   Pick = List(Int)() when At(Ticks & Rung) = Nothing
   Pick = Pick(Picks & Rung = Rung + 1 & Ticks)
-    when At(Ticks & Rung) = Bool & (Bool = False | Contains(Contained = Int(Rung) & Picks) = True)
+    when At(Ticks & Rung) = Bool & (Bool = False | Contains(Contained = Int(Rung) & Picks))
 
 Ticks = List(Bool)

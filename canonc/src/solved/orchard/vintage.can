@@ -55,14 +55,14 @@ Orchard -> DirectHarvest | Rebuff
   DirectHarvest = GapHarvest(Lemmas = Lemmas(TypeFacts(Orchard)) & Orchard)
     when First(SearchOps(SolvedLibrary = DirectLibrary)) != Nothing & IsClashing(Orchard) = False
   DirectHarvest = Harvest(Lemmas = List() & SolvedLibrary = DirectLibrary)
-    when First(SearchOps(SolvedLibrary = DirectLibrary)) = Nothing | IsClashing(Orchard) = True
+    when First(SearchOps(SolvedLibrary = DirectLibrary)) = Nothing | IsClashing(Orchard)
   DirectLibrary = QuickLibrary(
     SearchOps = PendingOps(Behests(Grove(Orchard)) & TypeFacts(Orchard))
     & TypeFacts(Orchard)
   )
 
 Orchard -> Harvest | Rebuff
-  Harvest = DirectHarvest(Orchard) when IsDirect(Orchard) = True
+  Harvest = DirectHarvest(Orchard) when IsDirect(Orchard)
   Harvest = GapHarvest(Lemmas = Lemmas(TypeFacts(Orchard)) & Orchard) when IsDirect(Orchard) = False
 
 Orchard -> IsClashing
@@ -77,7 +77,7 @@ Orchard -> IsClashing
 
 Orchard -> IsDirect
   IsDirect
-    = (IsClashing(Orchard) = True
+    = (IsClashing(Orchard)
          | SizeGap(TypeFacts(Orchard)) < 0
          | Length(
              Filtered(

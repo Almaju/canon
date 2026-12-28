@@ -11,7 +11,7 @@ Batch & Glossary & Skein & Strands -> Spun
     & Skein = Spliced(Expr(Strand) & Skein = Sealed(Batch & Skein))
     & Strands = Skipped(Strands & 1)
   )
-    when First(Strands) = Strand & IsRope(Glossary & Strand) = True
+    when First(Strands) = Strand & IsRope(Glossary & Strand)
   Spun = Spun(Batch = (Batch then Expr(Strand)) & Glossary & Skein & Strands = Skipped(Strands & 1))
     when First(Strands) = Strand & IsRope(Glossary & Strand) = False
 
@@ -32,16 +32,16 @@ Expr & Skein -> Spliced
 Forerunner = Expr
 
 Glossary & Strand -> IsRope
-  IsRope = (IsLone(Strand) = False & IsListed(Glossary & Kind(Strand)) = True)
+  IsRope = (IsLone(Strand) = False & IsListed(Glossary & Kind(Strand)))
 
 Glossary & Strands -> Skein
   Skein = Spun(Batch = List() & Glossary & Skein = List() & Strands)
 
 Glossary & Strands -> Threading
   Threading = Kind(Strand)
-    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand) = True))) = Strand
+    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand)))) = Strand
   Threading = Listed(Kind = Foremost(Kinds = Kind(Strands)))
-    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand) = True))) = Nothing
+    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand)))) = Nothing
 
 IsLone = Bool
 IsRope = Bool

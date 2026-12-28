@@ -1,9 +1,8 @@
 Calling = List(Kind)
 
 Chain & Kinds -> IsReflected
-  IsReflected = (Length(
-     Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Chain)) = True))
-   ) != 0)
+  IsReflected = (Length(Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Chain)))))
+     != 0)
 
 Chain & Pass -> IsNearer
   IsNearer
@@ -12,7 +11,7 @@ Chain & Pass -> IsNearer
          & Contains(
              Contained = Head(Kind = Foremost(Kinds = Entrances(Passage(Pass))))
              & Head(Chain)
-           ) = True)
+           ))
 
 Each = List(Kind)
 Early = List(Kind)
@@ -21,20 +20,20 @@ Gathering = Kind
 Glossary & Kind & Title -> Each
   Each = List()
     when IsListed(Glossary & Kind) = False
-      | IsOwn = True
+      | IsOwn
       | Title = ("Encoded" | "List")
       | (IsStated(Known(Title & Vocabulary(Glossary))) = False & IsPrimitive(Title) = False)
   Each = Taking(Glossary & Kind = Member(Glossary & Kind) & Title)
-    when IsListed(Glossary & Kind) = True
+    when IsListed(Glossary & Kind)
       & IsOwn = False
       & Title != ("Encoded" | "List")
-      & (IsStated(Known(Title & Vocabulary(Glossary))) = True | IsPrimitive(Title) = True)
+      & (IsStated(Known(Title & Vocabulary(Glossary))) | IsPrimitive(Title))
   IsOwn
     = (Form(Kind = Root(Glossary & Kind = Simple(Title))) = "cases"
          & Contains(
              Contained = Head(Kind)
              & Head(Within(Kind = Root(Glossary & Kind = Simple(Title))))
-           ) = True)
+           ))
 
 Glossary & Kind & Title -> Taking
   Taking = List()
@@ -60,7 +59,7 @@ Glossary & Kinds & Scope & Title -> Early
       & Length(Kinds) = 2
       & Length(Givings) != 0
   Early = List(Simple(Title))
-    when Length(Calling) = 0 & Length(Portion) = 0 & IsAlready(Glossary & Kinds & Title) = True
+    when Length(Calling) = 0 & Length(Portion) = 0 & IsAlready(Glossary & Kinds & Title)
   Early = Portion when Length(Calling) = 0 & Length(Portion) != 0
   Givings = Givings(Glossary & Kinds)
   Portion = List() when Length(Kinds) != 1
@@ -76,7 +75,7 @@ Glossary & Kinds & Scope & Title -> Late
     when Length(Builtin) = 0
       & Length(Kinds) = 1
       & Length(Each) = 0
-      & IsRead(Glossary & Kind = Foremost(Kinds) & Title) = True
+      & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
   Late = Simple(Title)
     when Length(Builtin) = 0
       & Length(Kinds) = 1
@@ -104,18 +103,16 @@ Glossary & Kinds & Title -> IsAlready
          ) = False
          & (Length(Passes(Known)) != 0
               | Form(Kind = Root(Glossary & Kind = Simple(Title))) = "parts"
-              | IsReflected(Chain & Kinds = Within(Kind = Root(Glossary & Kind = Simple(Title))))
-                  = True))
+              | IsReflected(Chain & Kinds = Within(Kind = Root(Glossary & Kind = Simple(Title))))))
     when Length(Kinds) = 1 & Title != "List" & Far != 1000000000
   IsAlready = False when Length(Kinds) != 1 | Title = "List" | Far = 1000000000
   Known = Known(Title & Vocabulary(Glossary))
 
 Glossary & Scope & Title -> Calling
   Calling = List()
-    when Standing(Bindings(Scope) & Title) = Nothing
-      & (IsLoose(Scope) = False | IsPrimitive(Title) = True)
+    when Standing(Bindings(Scope) & Title) = Nothing & (IsLoose(Scope) = False | IsPrimitive(Title))
   Calling = Outlet(Root(Glossary & Kind = Simple(Title)))
-    when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) = True & IsPrimitive(Title) = False
+    when Standing(Bindings(Scope) & Title) = Nothing & IsLoose(Scope) & IsPrimitive(Title) = False
   Calling = Outlet(Root(Glossary & Kind = Standing))
     when Standing(Bindings(Scope) & Title) = Standing
 

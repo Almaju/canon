@@ -39,8 +39,8 @@ IsMetering = Bool
 Item -> IsMetering
   Bids = List(Summoned(Arrow) & (Title -> Text = Title)) when Item = Arrow
   IsMetering
-    = (Stem(Named(Type(Arrow))) = "Encoded" & Contains(Bids & Contained = "UnitDigits") = True)
-        | (Length(Inputs(Arrow)) = 1 & Contains(Bids & Contained = "UnitsRead") = True)
+    = (Stem(Named(Type(Arrow))) = "Encoded" & Contains(Bids & Contained = "UnitDigits"))
+        | (Length(Inputs(Arrow)) = 1 & Contains(Bids & Contained = "UnitsRead"))
     when Item = Arrow
   IsMetering = False when Item = (Signature | Typedef)
 

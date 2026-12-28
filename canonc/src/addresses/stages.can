@@ -18,7 +18,7 @@ Embarked = Voyage
 
 Enquiry -> Tariffs
   Tariffs = Outer(Enquiry)
-    when Length(Reads(Enquiry)) = 0 | Contains(Contained = "Disk" & Outer(Enquiry)) = True
+    when Length(Reads(Enquiry)) = 0 | Contains(Contained = "Disk" & Outer(Enquiry))
   Tariffs = Outer(Enquiry) then "Disk"
     when Length(Reads(Enquiry)) != 0 & Contains(Contained = "Disk" & Outer(Enquiry)) = False
 
@@ -28,7 +28,7 @@ Enquiry -> Taxed
     & Taxed = List()
     & (Taxed & Text -> Taxed
         Taxed = Taxed then Text when Contains(Contained = Text & Taxed) = False
-        Taxed = Taxed when Contains(Contained = Text & Taxed) = True
+        Taxed = Taxed when Contains(Contained = Text & Taxed)
       )
   )
 
@@ -77,7 +77,7 @@ Luggage & Novel & Titular & Voyage -> Onwards
   Baggage = Filtered(
     Luggage
     & Test = (Text -> Bool
-        = (Contains(Titles(View(Trip(Enquiry(Errand(Voyage))))) & Contained = Title(Text)) = True)
+        = Contains(Titles(View(Trip(Enquiry(Errand(Voyage))))) & Contained = Title(Text))
       )
   )
   Onwards = "Settled0At{Nth(Errand(Voyage))}({

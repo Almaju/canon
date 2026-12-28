@@ -36,20 +36,20 @@ Following = Notion
 
 Following & Innermost & Preceding & Protagonist & Stride & Task & Worth & Yard -> Stage
   IsGrounded
-    = (Same(Model = Seat & Notion = Counter(Number = 0)) = True
-         & Same(Model = Worth & Notion = Invoked(Notions = List(Protagonist) & Title = Yard)) = True)
+    = Same(Model = Seat & Notion = Counter(Number = 0))
+        & Same(Model = Worth & Notion = Invoked(Notions = List(Protagonist) & Title = Yard))
   IsKin = (Text(Title(Notion = Stride)) = Text(Title(Task)) & Length(Innermost) = 1)
   IsRising
-    = (Same(Model = Seat & Notion = Following) = True
+    = (Same(Model = Seat & Notion = Following)
          & Stripe(Notion = Worth) = Invoking
          & Title(Notion = Worth) = "Product"
          & Length(Notions(Notion = Worth)) = 2
-         & Same(Model = Leading(Notions(Notion = Worth)) & Notion = Preceding) = True
+         & Same(Model = Leading(Notions(Notion = Worth)) & Notion = Preceding)
          & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))) = Tallying)
   Seat = Leading(Notions = Innermost)
   Stage = "" when IsKin = False | (IsGrounded = False & IsRising = False)
-  Stage = "start" when IsKin = True & IsGrounded = True
-  Stage = "step" when IsKin = True & IsGrounded = False & IsRising = True
+  Stage = "start" when IsKin & IsGrounded
+  Stage = "step" when IsKin & IsGrounded = False & IsRising
 
 Givens & IsBare & Outlay & Task & Worth -> Commissioned | Rebuff
   Commissioned = Charged(
@@ -99,7 +99,7 @@ Givens & Outlay & Surplus -> Spared
   )
   Coupled = Coupled(Augend & Title = "Difference" & Totality)
   Spared = List() when IsSummable(Totality = Coupled) = False
-  Spared = List(Polynomial(Totality = Coupled)) when IsSummable(Totality = Coupled) = True
+  Spared = List(Polynomial(Totality = Coupled)) when IsSummable(Totality = Coupled)
   Totality = Totality(
     Givens
     & Notion = Smaller(Surplus)
@@ -133,21 +133,21 @@ IsBare & Outlay & Perusal & Petition & Precept -> Perused | Rebuff
         )
       )
   )
-    when IsUnladen(Notions(Notion = Petition)) = True
+    when IsUnladen(Notions(Notion = Petition))
   Perused = Strode(Outlay & Perusal = Perusal(Perusal & Ranks = Remarks) & Petition & Precept)
-    when IsUnladen(Notions(Notion = Petition)) = False & IsStriding(Notions(Notion = Petition)) = True
+    when IsUnladen(Notions(Notion = Petition)) = False & IsStriding(Notions(Notion = Petition))
   Remarks = Ranks(Perusal) then Rank(Precept)
 
 IsBare & Worth -> Mode
-  IsBelow = (IsBare = True & IsDyadic(Title = "Lt" & Worth) = True)
+  IsBelow = IsBare & IsDyadic(Title = "Lt" & Worth)
   IsFloor
-    = (IsDyadic(Title = "Maximum" & Worth) = True
-         & Same(
-             Model = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))
-             & Notion = Counter(Number = 0)
-           ) = True)
-  Mode = "below" when IsBelow = True
-  Mode = "floor" when IsBelow = False & IsFloor = True
+    = IsDyadic(Title = "Maximum" & Worth)
+        & Same(
+            Model = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))
+            & Notion = Counter(Number = 0)
+          )
+  Mode = "below" when IsBelow
+  Mode = "floor" when IsBelow = False & IsFloor
   Mode = "plain" when IsBelow = False & IsFloor = False
 
 IsBelow = Bool
@@ -160,15 +160,15 @@ IsLofty = Bool
 IsNegative & Outlay & Rooms & Slots & Statute & Task -> Charged
   Charged = Commission(
     Duty
-    & IsFounded = (IsLofty(Polynomial = Statute & Quest) = True
+    & IsFounded = (IsLofty(Polynomial = Statute & Quest)
          | Length(
              Filtered(
                Rooms
                & Test = (Polynomial -> Bool
-                   = (IsLofty(
-                        Polynomial = Amassed(Addend = Statute & Polynomial & Times = 0 - 1)
-                        & Quest
-                      ) = True)
+                   = IsLofty(
+                       Polynomial = Amassed(Addend = Statute & Polynomial & Times = 0 - 1)
+                       & Quest
+                     )
                  )
              )
            ) != 0)
@@ -259,9 +259,9 @@ Outlay & Perusal & Precept -> Leafed | Rebuff
     & Petition = Leading(Notions(Notion = Claim(Precept)))
     & Precept
   )
-    when IsTold(Outlay & Precept & Task) = True
+    when IsTold(Outlay & Precept & Task)
   Leafed = Perused(IsBare = True & Outlay & Perusal & Petition = Claim(Precept) & Precept)
-    when IsTold(Outlay & Precept & Task) = False & IsBare(Outlay & Precept & Task) = True
+    when IsTold(Outlay & Precept & Task) = False & IsBare(Outlay & Precept & Task)
   Task = Task(Perusal)
 
 Outlay & Perusal & Precepts -> Skimmed | Rebuff
@@ -272,7 +272,7 @@ Outlay & Perusal & Precepts -> Skimmed | Rebuff
 Outlay & Precept & Task -> IsBare
   IsBare
     = (IsTold(Outlay & Precept & Task) = False
-         & IsPetition(Notion = Claim(Precept) & Task) = True
+         & IsPetition(Notion = Claim(Precept) & Task)
          & Named(Type = Rooted(Lexicon(Rulebook(Outlay)) & Type = Type(Arrow(Task)))) = "Bool")
 
 Outlay & Precept & Task -> IsTold
@@ -280,7 +280,7 @@ Outlay & Precept & Task -> IsTold
     = (Stripe(Notion = Claim(Precept)) = Invoking
          & Text(Title(Notion = Claim(Precept))) = Text(Title(Task(Abacus(Outlay))))
          & Length(Notions(Notion = Claim(Precept))) = 1
-         & IsPetition(Notion = Leading(Notions(Notion = Claim(Precept))) & Task) = True)
+         & IsPetition(Notion = Leading(Notions(Notion = Claim(Precept))) & Task))
 
 Outlay & Task -> Berths
   Berths = List(
@@ -290,7 +290,7 @@ Outlay & Task -> Berths
 
 Outlay & Task -> Perusal | Rebuff
   Perusal = Perusal(Perusal = Skimmed & Settled = Stepwise(Perusal = Skimmed))
-    when IsStarted(Perusal = Skimmed) = True & Length(Stepwise(Perusal = Skimmed)) != 0
+    when IsStarted(Perusal = Skimmed) & Length(Stepwise(Perusal = Skimmed)) != 0
   Perusal = Skimmed
     when IsStarted(Perusal = Skimmed) = False | Length(Stepwise(Perusal = Skimmed)) = 0
   Skimmed = Skimmed(

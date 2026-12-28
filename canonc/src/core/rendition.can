@@ -22,10 +22,10 @@ Briefed & Items & Known & Title -> Licensed
                 & (Pass -> Pass
                     Pass = Pass when Contains(Contained = Passage(Pass) & Passages(Items)) = False
                     Pass = Pass(
-                      Operation = Beneath(Glossary = Briefed & Kind = Answered(Passage(Pass)))
-                      & Passage(Pass)
+                      Pass
+                      & Operation = Beneath(Glossary = Briefed & Kind = Answered(Passage(Pass)))
                     )
-                      when Contains(Contained = Passage(Pass) & Passages(Items)) = True
+                      when Contains(Contained = Passage(Pass) & Passages(Items))
                   )
               )
           )
@@ -40,7 +40,7 @@ Declared & Items -> Homonyms
   Homonyms = List(Fault) when Homonym(Declared & Items) = Fault
 
 Declared & Rostrum -> Announced
-  Announced = List() when IsOperated(Rostrum & Title = Title(Named(Declared))) = True
+  Announced = List() when IsOperated(Rostrum & Title = Title(Named(Declared)))
   Announced = List(Statement(Declaration(Declared)))
     when IsOperated(Rostrum & Title = Title(Named(Declared))) = False
 
@@ -75,7 +75,7 @@ Declared & Rostrum -> Footnotes
           )
       )
   )
-    when Condition(Declared) = Node & IsSolved(Rostrum) = True
+    when Condition(Declared) = Node & IsSolved(Rostrum)
   Footnotes = List() when Condition(Declared) = Nothing | IsSolved(Rostrum) = False
 
 Footnotes = Statements
@@ -92,8 +92,8 @@ Glossary & Items & Operatives -> Briefed
 Glossary & Items & Service -> Rostrum
   Rostrum = Rostrum(
     Glossary = Versed(Glossary & Items = Service)
-    & IsSolved = (Length(Service) = 0 & (IsPrincipled(Items) = True | IsHedged(Items) = True))
-    & IsVouched = (Length(Service) = 0 & IsPrincipled(Items) = True)
+    & IsSolved = (Length(Service) = 0 & (IsPrincipled(Items) | IsHedged(Items)))
+    & IsVouched = (Length(Service) = 0 & IsPrincipled(Items))
     & IsWritten = True
     & Items
     & Operatives(Items)
@@ -108,11 +108,11 @@ Glossary & Items -> Staging
 
 Glossary & Passage -> IsAmassed
   IsAmassed
-    = (IsListed(Glossary & Kind = Answered(Passage)) = True
+    = (IsListed(Glossary & Kind = Answered(Passage))
          & Length(
              Filtered(
                Nested(Nodes = Meanings(Passage))
-               & Test = (Node -> Bool = IsTrailing(Node & Title = Title(Answering(Passage))) = True)
+               & Test = (Node -> Bool = IsTrailing(Node & Title = Title(Answering(Passage))))
              )
            ) != 0)
 
@@ -139,7 +139,7 @@ IsVouched = Bool
 IsWritten = Bool
 
 Item & Rostrum -> IsStanding
-  IsStanding = (Address(Passage) != Nothing | IsPlaced(Glossary(Rostrum) & Passage) = True)
+  IsStanding = (Address(Passage) != Nothing | IsPlaced(Glossary(Rostrum) & Passage))
     when Item = Passage
   IsStanding = False when Item != Passage
 
@@ -243,7 +243,6 @@ Items & Rostrum & Utterings -> Purse
                   List = List then Coins(Outcomes)
                     when Kind = Outcomes
                       & Contains(Said & Prefixed(Title(Refused(Kinds = Barred(Kinds = Outcomes)))))
-                          = True
                   List = List when Kind != Outcomes
                 )
             ))
@@ -256,10 +255,10 @@ Items & Rostrum & Utterings -> Purse
   )
 
 Items -> IsHedged
-  IsHedged = (Length(Filtered(Items & Test = (Item -> Bool = IsProvided(Item) = True))) != 0)
+  IsHedged = (Length(Filtered(Items & Test = (Item -> Bool = IsProvided(Item)))) != 0)
 
 Items -> IsPrincipled
-  IsPrincipled = (Length(Filtered(Passages(Items) & Test = (Passage -> Bool = IsFeatured(Passage) = True))) != 0)
+  IsPrincipled = (Length(Filtered(Passages(Items) & Test = (Passage -> Bool = IsFeatured(Passage)))) != 0)
 
 Kind & Rostrum -> IsNovel
   IsNovel
@@ -270,13 +269,13 @@ Kind & Rostrum -> IsNovel
 
 Kinds & Rostrum -> Novelties
   Novelties = List(
-    Filtered(Kinds & Test = (Kind -> Bool = IsNovel(Kind & Rostrum) = True))
+    Filtered(Kinds & Test = (Kind -> Bool = IsNovel(Kind & Rostrum)))
     & (Kind -> Mint = Mint(Kind = Nil & Title = Title(Head(Kind))))
   )
 
 Law & Reached & Rostrum -> Rebuke
   Rebuke = List() when IsWritten(Rostrum) = False | Reproach(Law & Reached) = Nothing
-  Rebuke = List(Trace(Fault)) when IsWritten(Rostrum) = True & Reproach(Law & Reached) = Fault
+  Rebuke = List(Trace(Fault)) when IsWritten(Rostrum) & Reproach(Law & Reached) = Fault
 
 Licensed = Glossary
 Loot = Coins
@@ -309,21 +308,18 @@ Passage & Rostrum -> IsLegal
   IsLegal
     = (Bonding(Passage) = ""
          & Length(World(Passage)) = 0
-         & (IsFeatured(Passage) = True
-              | IsAmassed(Glossary(Rostrum) & Passage) = True
-              | (IsSolved(Rostrum) = True
-                   & (IsVouched(Rostrum) = True
-                        | (IsProvisoed(Glossary(Rostrum) & Passage) = True
-                             & IsTelling(Glossary(Rostrum) & Passage) = True))
-                   & Length(
-                       Filtered(Inputs(Passage) & Test = (Node -> Bool = IsBespoke(Node) = True))
-                     ) = 0
-                   & Length(Filtered(Laws(Passage) & Test = (Law -> Bool = Acts(Law) = True))) = 0)))
+         & (IsFeatured(Passage)
+              | IsAmassed(Glossary(Rostrum) & Passage)
+              | (IsSolved(Rostrum)
+                   & (IsVouched(Rostrum)
+                        | (IsProvisoed(Glossary(Rostrum) & Passage)
+                             & IsTelling(Glossary(Rostrum) & Passage)))
+                   & Length(Filtered(Inputs(Passage) & Test = (Node -> Bool = IsBespoke(Node)))) = 0
+                   & Length(Filtered(Laws(Passage) & Test = (Law -> Bool = Acts(Law)))) = 0)))
 
 Passage & Rostrum -> Proclaimed
   Fulfilled = Fulfilled(Glossary(Rostrum) & IsMethodical & Passage)
-  IsMethodical
-    = (IsOperated(Rostrum & Title = Title(Answering(Passage))) = True | IsOrdering(Passage) = True)
+  IsMethodical = IsOperated(Rostrum & Title = Title(Answering(Passage))) | IsOrdering(Passage)
   Proclaimed = Rendition(
     Statements = (Statement(Headed(Glossary(Rostrum) & IsMethodical & Passage))
        then List(Tenets & (Tenet -> Statement = Statement(Equation(Tenet)))))
@@ -335,7 +331,7 @@ Passage & Rostrum -> Proclaimed
           )
       )
   )
-    when IsLegal(Passage & Rostrum) = True
+    when IsLegal(Passage & Rostrum)
   Proclaimed = Rendition(
     Statements(Fulfilled)
     & Traces = (Traces(Fulfilled)
@@ -375,7 +371,7 @@ Rendition = Statements & Traces
 Rostrum = Glossary & IsSolved & IsVouched & IsWritten & Items & Operatives
 
 Rostrum & Title -> IsOperated
-  IsOperated = (Contains(Contained = Text(Title) & List(Operatives(Rostrum) & (Title -> Text = Title))) = True)
+  IsOperated = Contains(Contained = Text(Title) & List(Operatives(Rostrum) & (Title -> Text = Title)))
 
 Rostrum & Utterings -> Carriers
   Carriers = Folded(

@@ -3,7 +3,7 @@ Stair & Stairs from solved.orchard
 
 Bay & ChildBlock & LineSpan & Stair & StairHeight -> ClimbedHeight
   ClimbedHeight = Maximum(StairHeight & StairRise) when IsPiled(Stair) = False
-  ClimbedHeight = Minimum(StairHeight + StairRise & 86) when IsPiled(Stair) = True
+  ClimbedHeight = Minimum(StairHeight + StairRise & 86) when IsPiled(Stair)
   StairRise = ChildHeight(Bay = Bay + (Bay(Stair) - 1) * LineSpan & ChildBlock) when Bay(Stair) != 0
   StairRise = Number(Stair) when Bay(Stair) = 0
 
@@ -39,7 +39,7 @@ ChildBlock & ChildCount & LineSpan & RowBay & SizeRule -> StepHeight
   StepHeight = "{HeightSign(StairHeight(Bay = RowBay * 2 - 1 & ChildBlock & LineSpan & Stairs(SizeRule)))}{
     HeightSign(StairHeight(Bay = RowBay * 2 & ChildBlock & LineSpan & Stairs(SizeRule)))
   }"
-    when LowReach >= 0 & IsBalanced = True
+    when LowReach >= 0 & IsBalanced
 
 ChildBlock & ChildCount & LineSpan & RowBay -> HighReach
   HighReach = 0 when ChildCount <= 0

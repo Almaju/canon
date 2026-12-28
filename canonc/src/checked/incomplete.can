@@ -12,22 +12,21 @@ Arguments & Mold & Registry & Title -> Incomplete
                & Title
              )
     when IsAsked = False & IsRenamed = False & Mold = Title
-  Incomplete = List(Text)() when IsAsked = False & IsRenamed = True
-  Incomplete = List(Text)() when IsAsked = True
+  Incomplete = List(Text)() when IsAsked
+  Incomplete = List(Text)() when IsAsked = False & IsRenamed
   Incomplete = Unparted(Count = Length(Arguments) & Slots(Registry & Title = Mold) & Title)
     when IsAsked = False & IsRenamed = False & Mold != Title
   IsAsked
-    = (IsBlank(Registry & Title) = True
-         | (Length(Arguments) = 1 & IsGiven(Goal = Title & Registry & Title = Given) = True))
-  IsRenamed
-    = (Mold != Title & Length(Arguments) = 1 & IsRelated(Given & Registry & Title = Mold) = True)
+    = IsBlank(Registry & Title)
+        | (Length(Arguments) = 1 & IsGiven(Goal = Title & Registry & Title = Given))
+  IsRenamed = (Mold != Title & Length(Arguments) = 1 & IsRelated(Given & Registry & Title = Mold))
 
 Arguments & Registry & Slots -> Fillers
   Fillers = List(
     Arguments
     & (Expr -> Text
         Text = Goal(Passing)
-          when Passing(Expr) = Passing & Contains(Contained = Goal(Passing) & Slots) = True
+          when Passing(Expr) = Passing & Contains(Contained = Goal(Passing) & Slots)
         Text = Sense(Expr & Registry)
           when Passing(Expr) = Passing & Contains(Contained = Goal(Passing) & Slots) = False
         Text = Sense(Expr & Registry) when Passing(Expr) = Nothing
@@ -59,13 +58,13 @@ Backward & Seats & Title -> Unplaced
       Linked(Mark = ", " & Texts = List(Contested & (Part -> Text = "`{Part}(…)`")))
     })"
   )
-    when IsWhole = True & Length(Contested) != 0
+    when IsWhole & Length(Contested) != 0
   Unplaced = List(
     Filtered(Seats & Test = (Seat -> Bool = Turn(Seat) = 0))
     & (Seat -> Text = "`{Title}` takes a `{Part(Seat)}`, and nothing here is one")
   )
     when IsWhole = False
-  Unplaced = List(Text)() when IsWhole = True & Length(Contested) = 0
+  Unplaced = List(Text)() when IsWhole & Length(Contested) = 0
 
 Contested = List(Text)
 Copies = Types
@@ -89,10 +88,9 @@ Goal & IsLoose & Registry & Title -> Fitness
   Fitness = 1
     when Goal != Title
       & Contains(Contained = Title & Widening(Registry & Title = Goal)) = False
-      & IsNear(Goal & Registry & Title) = True
-      & (IsLoose = True | IsRelated(Given = Goal & Registry & Title) = True)
-  Fitness = 2
-    when Goal = Title | Contains(Contained = Title & Widening(Registry & Title = Goal)) = True
+      & IsNear(Goal & Registry & Title)
+      & (IsLoose | IsRelated(Given = Goal & Registry & Title))
+  Fitness = 2 when Goal = Title | Contains(Contained = Title & Widening(Registry & Title = Goal))
 
 Goal & Registry & Slots -> Namesake
   Namesake = Filtered(
@@ -100,7 +98,7 @@ Goal & Registry & Slots -> Namesake
     & Test = (Text -> Bool = IsSame(Goal & Registry & Title = Text) = False)
   )
     when Contains(Contained = Goal & Slots) = False
-  Namesake = List(Text)() when Contains(Contained = Goal & Slots) = True
+  Namesake = List(Text)() when Contains(Contained = Goal & Slots)
 
 Goal & Registry & Title -> IsNear
   IsNear = (Length(
@@ -117,9 +115,9 @@ Goal & Registry & Title -> IsNear
 
 Goal & Registry & Title -> IsSame
   IsSame
-    = (Contains(Contained = Title & Lineage(Registry & Title = Goal)) = True
-         | (IsScalar(Title = Root(Registry & Title)) = True
-              & Root(Registry & Title = Goal) = Root(Registry & Title)))
+    = Contains(Contained = Title & Lineage(Registry & Title = Goal))
+        | (IsScalar(Title = Root(Registry & Title))
+             & Root(Registry & Title = Goal) = Root(Registry & Title))
 
 Guest = Sense & Turn
 Guests = List(Guest)
@@ -132,7 +130,7 @@ Guests & IsLoose & Registry & Seats & Threshold -> Seated
         Seated
           = Seated
               then Seat(
-                     Part(Seat)
+                     Seat
                      & Turn = Served(
                          Guests = Filtered(
                            Guests
@@ -177,15 +175,15 @@ IsLoose & Registry & Senses & Slots & Title -> Unplaced
   IsReady
     = (Length(Slots) >= 2 & Length(Senses) = Length(Slots) & Length(Copies(Registry & Title)) = 0)
   Unplaced = List(Text)()
-    when IsReady = True & First(Usurped) = Nothing & Contains(Contained = "<unknown>" & Senses) = True
+    when IsReady & First(Usurped) = Nothing & Contains(Contained = "<unknown>" & Senses)
   Unplaced = List(Text)() when IsReady = False
-  Unplaced = Taken(Usurped & 1) when IsReady = True & First(Usurped) = Text
+  Unplaced = Taken(Usurped & 1) when IsReady & First(Usurped) = Text
   Unplaced = Unplaced(
     Backward = Seated(Guests = Reversed(Guests(Senses)) & IsLoose & Registry & Seats(Slots))
     & Seats = Seated(Guests(Senses) & IsLoose & Registry & Seats(Slots))
     & Title
   )
-    when IsReady = True & First(Usurped) = Nothing & Contains(Contained = "<unknown>" & Senses) = False
+    when IsReady & First(Usurped) = Nothing & Contains(Contained = "<unknown>" & Senses) = False
   Usurped = Folded(
     Senses
     & Usurped = List(Text)()

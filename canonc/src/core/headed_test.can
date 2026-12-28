@@ -6,9 +6,8 @@ Glossary & Item & Operatives -> Heading
   Heading = "{Packed(Declaration(Declared))}" when Item = Declared
   Heading = "{Packed(Headed(Glossary & IsMethodical & Passage))}" when Item = Passage
   IsMethodical
-    = (Contains(Contained = Answering(Passage) & List(Operatives & (Title -> Text = Title)))
-           = True
-         | IsOrdering(Passage) = True)
+    = Contains(Contained = Answering(Passage) & List(Operatives & (Title -> Text = Title)))
+        | IsOrdering(Passage)
 
 Heading = Text
 

@@ -30,7 +30,7 @@ IsSorting = Bool
 IsSorting & ItemSpan & KeyCode & Plot & SymbolWord -> KeyPlace
   KeyPlace = KeyPlace(Bay = 1 & Fortune = "lost")
     when IsSorting = False & KeyCode != SearchCode(RawPlot(Plot))
-  KeyPlace = OrderedPlace(Bay = 1 & ItemSpan & KeyCode & Plot & SymbolWord) when IsSorting = True
+  KeyPlace = OrderedPlace(Bay = 1 & ItemSpan & KeyCode & Plot & SymbolWord) when IsSorting
   KeyPlace = PlainPlace(Bay = 1 & ItemSpan & Plot & SymbolWord)
     when IsSorting = False & KeyCode = SearchCode(RawPlot(Plot))
 

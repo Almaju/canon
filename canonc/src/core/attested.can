@@ -18,7 +18,7 @@ Example & Glossary -> Attested
   )
     when IsPleading = False & Grievance(Expr(Exhibit)) = Grievance
   Attested = Tenet(Equation(Tenor = Expr(Factual) & Upshot = Verdant) & Traces(Factual))
-    when IsPleading = True
+    when IsPleading
   Exhibit = Bestowed(Node = Right(Example) & Setting & State & Wanted = Kind(Testimony))
     when Opted(Glossary & Kind(Testimony)) = Opted
   Exhibit = Principal(Node = Right(Example) & Setting & State)
@@ -68,7 +68,7 @@ Expr & Grievance & Kind -> Plaint
   )
 
 Expr -> Grievance | Nothing
-  Grievance = Expr(Operand(Expr) & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+  Grievance = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call & Named(Type(Call)) = "Err"
   Nothing
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call & Named(Type(Call)) != "Err"

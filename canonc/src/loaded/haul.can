@@ -20,7 +20,7 @@ Depot & Haul & Heard & Titles & Volume -> Combed | Fault
   Find = Find(Depot & Heard & Marks(Haul) & Title & Volume) when First(Titles) = Title
 
 Depot & Haul & Volume -> Boarded | Fault
-  Boarded = Haul when Contains(Key = Text(Berth(Volume)) & Marks(Haul)) = True
+  Boarded = Haul when Contains(Key = Text(Berth(Volume)) & Marks(Haul))
   Boarded = Stowed(Depot & Haul = Marked(Haul & Volume) & Volume)
     when Contains(Key = Text(Berth(Volume)) & Marks(Haul)) = False
 
@@ -30,11 +30,9 @@ Depot & Haul & Volume -> Provisions
     & Provisions = List(Volume)()
     & (Provisions & Text -> Provisions
         Provisions = Provisions
-          when Contains(Contained = Text & Rations) = False
-            | Contains(Contained = Text & Supplied) = True
+          when Contains(Contained = Text & Rations) = False | Contains(Contained = Text & Supplied)
         Provisions = Provisions then Provision(Depot & Text)
-          when Contains(Contained = Text & Rations) = True
-            & Contains(Contained = Text & Supplied) = False
+          when Contains(Contained = Text & Rations) & Contains(Contained = Text & Supplied) = False
       )
   )
   Rations = Rations(Program(Volume))
@@ -55,13 +53,7 @@ Depot & Haul & Volume -> Stowed | Fault
     & Volume
   )
   Fault = Repetition when Repetition(Imports(Volume)) = Repetition
-  Stowed = Haul(
-    Links(Combed)
-    & Loaded = (Loaded(Combed) then Volume)
-    & Marks(Combed)
-    & Needs(Combed)
-    & Strays(Combed)
-  )
+  Stowed = Haul(Combed & Loaded = (Loaded(Combed) then Volume))
     when Repetition(Imports(Volume)) = Nothing
 
 Depot & Haul & Volumes -> Hauled | Fault
@@ -80,7 +72,7 @@ Depot & Text -> Provision
 
 Find & Haul & Title & Volume -> Linked
   Linked = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Links(Haul) & Value = Homes(Find))
-    when IsMeant(Find) = True
+    when IsMeant(Find)
   Linked = Links(Haul) when IsMeant(Find) = False
 
 Find & Haul & Title & Volume -> Needed
@@ -89,20 +81,19 @@ Find & Haul & Title & Volume -> Needed
 
 Find & Haul & Title & Volume -> Noticed
   Noticed = Haul(
-    Links = Linked(Find & Haul & Title & Volume)
-    & Loaded(Haul)
-    & Marks(Haul)
+    Haul
+    & Links = Linked(Find & Haul & Title & Volume)
     & Needs = Needed(Find & Haul & Title & Volume)
     & Strays = Strayed(Find & Haul & Title)
   )
 
 Find & Haul & Title -> Strayed
   Strayed = Strays(Haul) then List(Volumes(Find) & (Volume -> Stray = Stray(Title & Volume)))
-    when IsStray(Find) = True
+    when IsStray(Find)
   Strayed = Strays(Haul) when IsStray(Find) = False
 
 Find -> Brought
-  Brought = List() when IsStray(Find) = True
+  Brought = List() when IsStray(Find)
   Brought = Volumes(Find) when IsStray(Find) = False
 
 Find -> Homes
@@ -119,14 +110,11 @@ Haul = Links & Loaded & Marks & Needs & Strays
 
 Haul & Volume -> Marked
   Marked = Haul(
-    Links(Haul)
-    & Loaded(Haul)
+    Haul
     & Marks = Foretold(
         Marks = Inserted(Key = Text(Berth(Volume)) & Map = Marks(Haul) & Value = True)
         & Volume
       )
-    & Needs(Haul)
-    & Strays(Haul)
   )
 
 Haul & Volume -> Supplied

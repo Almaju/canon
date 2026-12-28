@@ -1,0 +1,16 @@
+Asserted & Law & Meaning & Node & Word from written
+Glossary & Head & Kind & Root & Simple & Title from kinds
+
+Glossary & Law -> IsOath
+  IsOath
+    = (IsType(Glossary & Title = Title(Word)) = False
+         | Head(Kind = Root(Glossary & Kind = Simple(Title(Word)))) = "Bool")
+    when Fact(Law) = Word
+  IsOath = False when Fact(Law) != Word
+
+Glossary & Law -> Sworn
+  Sworn = Law when Meaning(Law) = Nothing | IsOath(Glossary & Law) = False
+  Sworn = Law(Law & Meaning = Asserted(Node)) when Meaning(Law) = Node & IsOath(Glossary & Law)
+
+IsOath = Bool
+Sworn = Law

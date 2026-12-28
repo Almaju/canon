@@ -18,16 +18,15 @@ Address -> Segments | Fault
 Addresses = List(Address)
 
 Asked -> Addresses
+  Addresses = List() when IsMethod(Asked) & First(Nodes(Asked)) = Node & Node != Quoted
+  Addresses = List() when IsMethod(Asked) & First(Nodes(Asked)) = Nothing
   Addresses = List() when IsMethod(Asked) = False
-  Addresses = List() when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node != Quoted
-  Addresses = List() when IsMethod(Asked) = True & First(Nodes(Asked)) = Nothing
   Addresses = List(Address(Method = Text(Word(Asked)) & Node = Asked & Pieces = Quoted))
-    when IsMethod(Asked) = True & First(Nodes(Asked)) = Node & Node = Quoted
+    when IsMethod(Asked) & First(Nodes(Asked)) = Node & Node = Quoted
 
 Asked -> IsMethod
   IsMethod
-    = (Length(Nodes(Asked)) = 1
-         & Contains(" Delete Get Patch Post Put " & " {Word(Asked)} ") = True)
+    = (Length(Nodes(Asked)) = 1 & Contains(" Delete Get Patch Post Put " & " {Word(Asked)} "))
 
 Entered = List(Entrance)
 Entrance = Passage & Route
@@ -45,7 +44,7 @@ Entrances & Passage -> Entered | Fault
     when Address(Passage) = Address & IsTaken(Entrances & Route) = False
   Entered = Entrances when Address(Passage) = Nothing
   Fault = Fault(Message = "`{Flat(Node(Address))}` is answered twice" & Node = Passage)
-    when Address(Passage) = Address & IsTaken(Entrances & Route) = True
+    when Address(Passage) = Address & IsTaken(Entrances & Route)
   Route = Route(Address & Segments = Segments(Address))
 
 Entrances & Route -> IsTaken
@@ -74,7 +73,7 @@ Node & Pieces & Segments -> Sliced | Fault
     & Pieces = Skipped(Pieces & 1)
     & Segments = (Taken(Segments & Length(Segments) - 1) then Piece(Hole))
   )
-    when First(Pieces) = Piece & Piece = Hole & IsOpen(Segments) = True
+    when First(Pieces) = Piece & Piece = Hole & IsOpen(Segments)
   Sliced = Sliced(
     Node
     & Pieces = Skipped(Pieces & 1)
@@ -86,7 +85,7 @@ Node & Pieces & Segments -> Sliced | Fault
           )
       )
   )
-    when First(Pieces) = Piece & Piece = Words & StartsWith(Words & "/") = True
+    when First(Pieces) = Piece & Piece = Words & StartsWith(Words & "/")
 
 Passage -> Address | Nothing
   Address = First(

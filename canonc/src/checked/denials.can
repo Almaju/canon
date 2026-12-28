@@ -96,8 +96,7 @@ Block & Registry -> Handback
 Block & Spot & Voyage -> Ensuing
   Ensuing = Voyage when Returned(Block) = Nothing
   Ensuing = Voyage(Port = "" & Bend = "dropped") when Returned(Block) = Type & IsClosing = False
-  Ensuing = Voyage(Port = Spelling(Type) & Bend = "value")
-    when Returned(Block) = Type & IsClosing = True
+  Ensuing = Voyage(Port = Spelling(Type) & Bend = "value") when Returned(Block) = Type & IsClosing
   IsClosing = (Place(Spot) = "{Place(Block)}.{Before(Block) + Length(Strand(Block))}")
 
 Blocks & Outward & Registry & Voyage -> Denials
@@ -127,7 +126,7 @@ Count & Goal & Makings & Registry -> Trodden
   Trodden = List(Stark(Goal))
     when Length(Makings) != 0 & Length(Fitting) = 0 & IsUnfiled(Registry & Title = Goal) = False
   Trodden = Reaped(Makings)
-    when Length(Makings) = 0 | Length(Fitting) != 0 | IsUnfiled(Registry & Title = Goal) = True
+    when Length(Makings) = 0 | Length(Fitting) != 0 | IsUnfiled(Registry & Title = Goal)
 
 Denials = Faults
 Displayed = Text
@@ -143,11 +142,10 @@ Exit & Receiving & Registry & Type -> IsBent
                   Alike(Exit & Receiving)
                   & Test = (Text -> Bool
                       = (Text != ""
-                           & (IsMaking(Goal = Text & Registry & Title = Cargo(Exit)) = True
+                           & (IsMaking(Goal = Text & Registry & Title = Cargo(Exit))
                                 | (Text != "<unknown>"
                                      & Cargo(Exit) != "<unknown>"
-                                     & IsReceived(Goal = Cargo(Exit) & Registry & Title = Text)
-                                         = True)))
+                                     & IsReceived(Goal = Cargo(Exit) & Registry & Title = Text))))
                     )
                 )
               ) != 0
@@ -168,12 +166,12 @@ Exit & Receiving & Registry & Type -> IsLeaving
     = (Length(
            Filtered(
              Alike(Exit & Receiving)
-             & Test = (Text -> Bool = IsReceived(Goal = Text & Registry & Title = Cargo(Exit)) = True)
+             & Test = (Text -> Bool = IsReceived(Goal = Text & Registry & Title = Cargo(Exit)))
            )
          ) != 0
          | (Length(Types(Exit)) = 0
               & Length(Types(Type)) = 0
-              & IsMaking(Goal = Title(Type) & Registry & Title = Named(Exit)) = True))
+              & IsMaking(Goal = Title(Type) & Registry & Title = Named(Exit))))
 
 Exit & Receiving -> Alike
   Alike = List(
@@ -263,7 +261,7 @@ Expr & Outward & Registry & Voyage -> Unrefused
   Unrefused = List(
     "this may be refused, and a passage written here has nowhere to say it: say what it gives then"
   )
-    when Latest(Expr) = Step & Step = Try & IsEnclosed(Outward) = True
+    when Latest(Expr) = Step & Step = Try & IsEnclosed(Outward)
   Unrefused = List(Text)() when Latest(Expr) = Nothing
   Unrefused = List(Text)() when Latest(Expr) = Step & Step = (Call | Field | Match | Method)
   Unrefused = Unrefused(Full(Expr = Earlier(Expr) & Registry) & Registry & Type(Outward) & Voyage)
@@ -372,8 +370,8 @@ Full & Registry & Type & Voyage -> Unrefused
 Full & Registry & Type -> IsProxy
   IsProxy
     = (Rootage(Registry & Type = Full) = Rootage(Registry & Type)
-         | IsUnfiled(Registry & Title = Rootage(Registry & Type = Full)) = True
-         | IsUnfiled(Registry & Title = Rootage(Registry & Type)) = True)
+         | IsUnfiled(Registry & Title = Rootage(Registry & Type = Full))
+         | IsUnfiled(Registry & Title = Rootage(Registry & Type)))
     when Title(Type = Full) != Title(Type) | Length(Types(Type = Full)) != Length(Types(Type))
   IsProxy = IsProxy(Fulls = List(Types(Type = Full) & (Type -> Full = Type)) & Registry & Types(Type))
     when Title(Type = Full) = Title(Type) & Length(Types(Type = Full)) = Length(Types(Type))
@@ -388,14 +386,14 @@ Full & Registry & Type -> Unkept
       & IsProxy(Full & Registry & Type) = False
   Unkept = List(Text)()
     when Stem(Named = Spelling(Type = Full)) != Stem(Named = Spelling(Type))
-      | IsProxy(Full & Registry & Type) = True
+      | IsProxy(Full & Registry & Type)
 
 Fulls = List(Full)
 
 Fulls & Registry & Types -> IsProxy
   IsProxy
-    = (IsProxy(Full & Registry & Type) = True
-         & IsProxy(Fulls = Skipped(Fulls & 1) & Registry & Types = Skipped(Types & 1)) = True)
+    = IsProxy(Full & Registry & Type)
+        & IsProxy(Fulls = Skipped(Fulls & 1) & Registry & Types = Skipped(Types & 1))
     when First(Fulls) = Full & First(Types) = Type
   IsProxy = True when First(Fulls) = Full & First(Types) = Nothing
   IsProxy = True when First(Fulls) = Nothing
@@ -417,7 +415,7 @@ Goal & Registry & Title -> IsReceived
   IsReceived
     = (Goal = "<unknown>"
          | Title = "<unknown>"
-         | Contains(Contained = Goal & Lineage(Registry & Title)) = True)
+         | Contains(Contained = Goal & Lineage(Registry & Title)))
     when Goal != "" & Title != ""
   IsReceived = (Goal = Title) when Goal = "" | Title = ""
 
@@ -471,10 +469,7 @@ Outward & Registry & Spot & Voyage & Whole -> Denials
                  & Scope = Scope(Names = List(Text)() & Repeats = List(Type)())
                  & Spot
                )
-               & Outward = Outward(
-                   IsEnclosed = (IsEnclosed(Outward) = True | IsLambda(Expr(Spot)) = True)
-                   & Type(Outward)
-                 )
+               & Outward = Outward(Outward & IsEnclosed = (IsEnclosed(Outward) | IsLambda(Expr(Spot))))
                & Registry
                & Voyage = Innermost(Expr(Spot))
              )
@@ -511,7 +506,7 @@ Registry & Type -> Exiting
   Exiting = Exit(Named(Type) & Types = List(Type)())
     when IsFiled(Declarations(Registry) & Title(Type)) = False
   Exiting = Exit(Named(Type) & Types = List(Type))
-    when IsFiled(Declarations(Registry) & Title(Type)) = True
+    when IsFiled(Declarations(Registry) & Title(Type))
 
 Registry & Type -> Receiving
   Receiving = Exits when Exits(Fuel = 100 & Registry & Type) = Exits

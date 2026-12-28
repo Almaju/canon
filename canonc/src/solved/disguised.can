@@ -28,7 +28,7 @@ Arrow & Costumes -> Swathed
     & Parameters = List(
         Parameters(Arrow)
         & (Parameter -> Parameter
-            = Parameter(Bound = Reinbound(Bound(Parameter) & Costumes) & Named(Parameter))
+            = Parameter(Parameter & Bound = Reinbound(Bound(Parameter) & Costumes))
           )
       )
     & Type = Attired(Costumes & Type(Arrow))
@@ -52,9 +52,9 @@ Costumes & Expr -> Robed
 Costumes & Item -> Cloaked
   Cloaked = Item(
     Signature = Signature(
-      Arrow = Swathed(Arrow(Signature) & Costumes)
+      Signature
+      & Arrow = Swathed(Arrow(Signature) & Costumes)
       & Named = Alibi(Costumes & Text = Text(Named(Signature)))
-      & Operation(Signature)
     )
   )
     when Item = Signature
@@ -130,7 +130,7 @@ Costumes & Text -> Alibi
 
 Costumes & Type -> Attired
   Attired = Type(
-    Exponent(Type)
+    Type
     & Named = Mangled(
         Named = Alibi(Costumes & Text = Text(Stem(Named(Type))))
         & Types = Arrayed(Costumes & Types(Type))

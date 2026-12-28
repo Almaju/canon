@@ -50,13 +50,7 @@ LockTurn -> LockTurned ! Disk & MonotonicClock
     when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
       & Mark(MonotonicClock) - LockSince(LockTurn) > 5000000000
   ! LockTurned = LockTurn when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
-  ! LockTurned = LockTurn(
-    Descriptor(LockTurn)
-    & LockOwner(LockPath(LockTurn))
-    & LockPath(LockTurn)
-    & LockSince = Mark(MonotonicClock)
-    & PlaceOwner(LockTurn)
-  )
+  ! LockTurned = LockTurn(LockTurn & LockOwner(LockPath(LockTurn)) & LockSince = Mark(MonotonicClock))
     when LockOwner(LockPath(LockTurn)) != LockOwner(LockTurn)
   ! Slept(Duration = 5000000)
 

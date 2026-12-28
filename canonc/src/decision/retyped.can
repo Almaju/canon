@@ -1,7 +1,7 @@
 Arm & Body & Expr & Match & Returned & Step & Steps & Type from canonc
 
 Arm & Type -> Reanswered
-  Reanswered = Arm(Body = Reanswering(Body(Arm) & Type) & Patterns(Arm) & Returned = Type)
+  Reanswered = Arm(Arm & Body = Reanswering(Body(Arm) & Type) & Returned = Type)
 
 Body & Type -> Reanswering
   Reanswering = Body when At(Body & Length(Body)) = Nothing
@@ -12,7 +12,7 @@ Expr & Type -> Retyped
   Retyped = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
   Retyped = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match
   Retyped = Expr(
-    Operand(Expr)
+    Expr
     & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
          then Step(Match = List(Match & (Arm -> Arm = Reanswered(Arm & Type)))))
   )

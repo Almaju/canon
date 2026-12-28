@@ -15,7 +15,7 @@ Affix & Clashes & Texts -> Costumes
 
 Affix & Garb & Texts -> Freshened
   Freshened = Freshened(Affix & Garb = "{Garb}{Affix}" & Texts)
-    when Contains(Contained = Text(Garb) & Texts) = True
+    when Contains(Contained = Text(Garb) & Texts)
   Freshened = Garb when Contains(Contained = Text(Garb) & Texts) = False
 
 Affix & Text & Texts -> Garb

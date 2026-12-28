@@ -50,7 +50,7 @@ Passage & Setting & State -> Decided
     when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
 
 Passage -> Quest
-  Quest = Kind(Nil) then Simple(Title = "Text") when IsEntry(Passage) = True
+  Quest = Kind(Nil) then Simple(Title = "Text") when IsEntry(Passage)
   Quest = List(Answers(Passage) & (Node -> Kind = Kind(Node))) when IsEntry(Passage) = False
 
 Quest = Kinds

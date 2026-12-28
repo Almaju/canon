@@ -15,20 +15,16 @@ Expr & Kind & Node & Setting & Traces & Wanted -> Dubbed
   )
     when Length(Climbers) != 0 & IsAimed = False
   Dubbed = Augmented(Coerced = Knighted(Expr & Kind & Node & Setting & Wanted) & Traces)
-    when Length(Climbers) = 0 | IsAimed = True
+    when Length(Climbers) = 0 | IsAimed
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
 
 Expr & Kind & Node & Setting & Wanted -> Knighted
   IsAcquitted
-    = ((IsGeneric = True
-            & Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)) = True)
-         | IsWritten(Expr & Setting) = True)
+    = (IsGeneric & Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)))
+        | IsWritten(Expr & Setting)
   IsAnswerable = IsAnswerable(Kind & Setting & Wanted)
   IsBlended
-    = (Node = Sequence
-         & IsMatched = True
-         & Head(Kind = Wanted) != "List"
-         & Head(Kind = Wanted) != "Text")
+    = (Node = Sequence & IsMatched & Head(Kind = Wanted) != "List" & Head(Kind = Wanted) != "Text")
   IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
   IsGeneric = False when Wanted != Applied
   IsMatched = (Head(Kind) = Head(Kind = Wanted))
@@ -45,14 +41,12 @@ Expr & Kind & Node & Setting & Wanted -> Knighted
       & IsMatched = False
       & IsFunction(Expr) = False
       & IsAcquitted = False
-      & IsSeveral(Glossary(Setting) & Kind = Wanted) = True
+      & IsSeveral(Glossary(Setting) & Kind = Wanted)
   Knighted = Coerced(Expr & Traces = List())
-    when IsAnswerable = False
-      & IsBlended = False
-      & (IsMatched = True | IsFunction(Expr) = True | IsAcquitted = True)
-  Knighted = Entrusted(Expr & Kind & Wanted) when IsAnswerable = True
+    when IsAnswerable = False & IsBlended = False & (IsMatched | IsFunction(Expr) | IsAcquitted)
+  Knighted = Entrusted(Expr & Kind & Wanted) when IsAnswerable
   Knighted = Relabelled(Expr & Node & Offered = List() & Setting & Title = Title(Head(Kind = Wanted)))
-    when IsAnswerable = False & IsBlended = True
+    when IsAnswerable = False & IsBlended
 
 Expr & Kind & Wanted -> Entrusted
   Entrusted = Coerced(
@@ -76,7 +70,7 @@ Kind & Setting & Wanted -> IsAnswerable
   IsAlias = False when Kind != Applied
   IsAnswerable
     = (IsLaw(Setting) = False
-         & IsAlias = True
+         & IsAlias
          & Head(Kind = Wanted) != ""
          & Head(Kind) != Head(Kind = Wanted)
          & Root(Glossary(Setting) & Kind) = Root(Glossary(Setting) & Kind = Wanted)

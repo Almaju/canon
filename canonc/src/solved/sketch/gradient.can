@@ -27,7 +27,7 @@ Newcoming & Pitches -> Steepened
   IsMet = (Length(
      Filtered(
        Pitches
-       & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming)) = True)
+       & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming)))
      )
    ) != 0)
   Steepened = List(
@@ -35,10 +35,10 @@ Newcoming & Pitches -> Steepened
     & (Pitch -> Pitch
         Pitch = Pitch when Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming)) = False
         Pitch = Pitch(Pitch & Steepness = Steepness(Pitch) + Steepness(Pitch = Newcoming))
-          when Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming)) = True
+          when Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming))
       )
   )
-    when IsMet = True
+    when IsMet
   Steepened = Pitches then Newcoming when IsMet = False
 
 Notion -> Bearing

@@ -29,7 +29,7 @@ Casts -> Utterances
 
 Glossary & Kind & Lineage & Title -> IsRename
   IsRename
-    = ((IsAmong(Kinds = Chain(Glossary & Kind = Own) & Quarry = Kind) = True
+    = ((IsAmong(Kinds = Chain(Glossary & Kind = Own) & Quarry = Kind)
             | Length(
                 Filtered(Chain(Glossary & Kind) & Test = (Kind -> Bool = Kind = Simple(Title)))
               ) != 0)
@@ -65,7 +65,7 @@ Titles -> Unrepeated
     & List(Title)()
     & (List(Title) & Title -> List(Title)
         List = List then Title when Contains(Contained = Title & List) = False
-        List = List when Contains(Contained = Title & List) = True
+        List = List when Contains(Contained = Title & List)
       )
   )
 

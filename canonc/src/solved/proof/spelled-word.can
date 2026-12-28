@@ -22,7 +22,7 @@ PieceWords & Stitch -> StitchWord
       )
     )
   )
-    when IsKnotted(Stitch) = True
+    when IsKnotted(Stitch)
 
 PieceWords & Stitches -> SpelledWord
   SpelledWord = Folded(

@@ -43,14 +43,14 @@ Precept & Rebuff & Statements & Task & Withdrawn -> Conjectures
       & Withdrawn = (Withdrawn then Rank(Precept))
     )
   )
-    when IsConvincing = True
+    when IsConvincing
   Conjectures = List() when IsConvincing = False
   IsConvincing
     = (Conjoint(Mark = " " & Bundles = Packings(Arguments = Subjects(Task))) = Conjoint(
            Mark = " "
            & Bundles = Packings(Arguments = Overheard(Expr = Tenor(Equation(Precept)) & Title(Task)))
          )
-         & (StartsWith(Rebuff & Sigil(Precept)) = True | StartsWith(Rebuff & Label(Task)) = True)
+         & (StartsWith(Rebuff & Sigil(Precept)) | StartsWith(Rebuff & Label(Task)))
          & Contains(
              Contained = Text(Packed(Expr = Tenor(Equation(Precept))))
              & Packings(Arguments = Innards(Expr = Upshot(Equation(Precept))))
@@ -72,8 +72,8 @@ Precepts & Task -> Pertaining
   Pertaining = Filtered(
     Precepts
     & Test = (Precept -> Bool
-        = (IsSaying(Expr = Tenor(Equation(Precept)) & Title(Task)) = True
-             | IsSaying(Expr = Upshot(Equation(Precept)) & Title(Task)) = True)
+        = IsSaying(Expr = Tenor(Equation(Precept)) & Title(Task))
+            | IsSaying(Expr = Upshot(Equation(Precept)) & Title(Task))
       )
   )
 

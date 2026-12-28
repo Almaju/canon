@@ -21,11 +21,11 @@ Edict & Interpreter -> Cavalcade | Rebuff
 
 Edict & Primer -> Reservations
   Reservations = List("{Title(Edict)}: it would call itself before reading a byte")
-    when Contains(Contained = Text(Title(Edict)) & Openings(Primer)) = True
+    when Contains(Contained = Text(Title(Edict)) & Openings(Primer))
   Reservations = List("{Title(Edict)}: no text is finite")
     when Contains(Contained = Text(Title(Edict)) & Openings(Primer)) = False & IsFinite(Primer) = False
   Reservations = List()
-    when Contains(Contained = Text(Title(Edict)) & Openings(Primer)) = False & IsFinite(Primer) = True
+    when Contains(Contained = Text(Title(Edict)) & Openings(Primer)) = False & IsFinite(Primer)
 
 Edict & Statutes -> Orphans
   Orphans = List(
@@ -45,7 +45,7 @@ Edicts & Forenames -> Doublet
   Doublet = Doublet(Edicts = Skipped(Edicts & 1) & Forenames = (Forenames then Text(Title(Edict))))
     when First(Edicts) = Edict & Contains(Contained = Text(Title(Edict)) & Forenames) = False
   Doublet = Title(Edict)
-    when First(Edicts) = Edict & Contains(Contained = Text(Title(Edict)) & Forenames) = True
+    when First(Edicts) = Edict & Contains(Contained = Text(Title(Edict)) & Forenames)
 
 Edicts & Primers & Statutes -> Qualms
   Qualms
@@ -55,10 +55,7 @@ Edicts & Primers & Statutes -> Qualms
           & (Edict & Qualms -> Qualms = Qualms then Orphans(Edict & Statutes))
         )
         then List(
-               Filtered(
-                 Edicts
-                 & Test = (Edict -> Bool = IsEndless(Locution(Edict) & Primers) = True)
-               )
+               Filtered(Edicts & Test = (Edict -> Bool = IsEndless(Locution(Edict) & Primers)))
                & (Edict -> Text = "{Title(Edict)}: a repetition of nothing never ends")
              )
         then Folded(
@@ -84,10 +81,7 @@ Edicts -> Hoarseness
     & Test = (Edict -> Bool
         = (Direction(Edict) != Curio
              & Length(
-                 Filtered(
-                   Appeals(Locution(Edict))
-                   & Test = (Morsel -> Bool = IsKeepsake(Morsel) = True)
-                 )
+                 Filtered(Appeals(Locution(Edict)) & Test = (Morsel -> Bool = IsKeepsake(Morsel)))
                ) != 0)
       )
   )
@@ -114,19 +108,17 @@ Interpreter & Signposts -> Retinue | Rebuff
 IsEndless = Bool
 
 Locution & Primers -> IsEndless
-  IsEndless = (Length(Filtered(Locution & Test = (Morsel -> Bool = IsEndless(Morsel & Primers) = True))) != 0)
+  IsEndless = (Length(Filtered(Locution & Test = (Morsel -> Bool = IsEndless(Morsel & Primers)))) != 0)
 
 Morsel & Primers -> IsEndless
   IsEndless
-    = (IsVoidable(Primer(Locution = Optional & Primers)) = True
-         | IsEndless(Locution = Optional & Primers) = True)
+    = IsVoidable(Primer(Locution = Optional & Primers)) | IsEndless(Locution = Optional & Primers)
     when Morsel = Optional
   IsEndless
-    = (IsVoidable(Primer(Locution = Reiteration & Primers)) = True
-         | IsEndless(Locution = Reiteration & Primers) = True)
+    = IsVoidable(Primer(Locution = Reiteration & Primers))
+        | IsEndless(Locution = Reiteration & Primers)
     when Morsel = Reiteration
-  IsEndless = (Length(Filtered(Bifurcation & Test = (Locution -> Bool = IsEndless(Locution & Primers) = True)))
-     != 0)
+  IsEndless = (Length(Filtered(Bifurcation & Test = (Locution -> Bool = IsEndless(Locution & Primers)))) != 0)
     when Morsel = Bifurcation
   IsEndless = False when Morsel = (Assortment | Invocation | Keeping)
 

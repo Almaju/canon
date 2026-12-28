@@ -2,9 +2,9 @@ Claim = Text
 Echoed = Echoes & Seen
 
 Echoed & Mention -> Hearing
-  Hearing = Echoed(Echoes = (Echoes(Echoed) then Fault(Mention)) & Seen(Echoed))
-    when Contains(Key = Claim(Mention) & Map = Seen(Echoed)) = True
-  Hearing = Echoed(Echoes(Echoed) & Seen = Inserted(Key = Claim(Mention) & Map = Seen(Echoed) & Value = True))
+  Hearing = Echoed(Echoed & Echoes = (Echoes(Echoed) then Fault(Mention)))
+    when Contains(Key = Claim(Mention) & Map = Seen(Echoed))
+  Hearing = Echoed(Echoed & Seen = Inserted(Key = Claim(Mention) & Map = Seen(Echoed) & Value = True))
     when Contains(Key = Claim(Mention) & Map = Seen(Echoed)) = False
 
 Echoes = Faults

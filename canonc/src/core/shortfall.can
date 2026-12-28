@@ -6,13 +6,13 @@ Chain & Kind -> IsReceived
     = (Kind = Foremost(Kinds = Chain)
          | (Head(Kind) != ""
               & IsPrimitive(Title(Head(Kind))) = False
-              & Contains(Contained = Kind & Chain) = True))
+              & Contains(Contained = Kind & Chain)))
 
 Chain & Kinds -> Omitted
   Omitted = Kind then Omitted(Chain & Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind & IsReceived(Chain & Kind) = False
   Omitted = List() when First(Kinds) = Nothing
-  Omitted = Skipped(Kinds & 1) when First(Kinds) = Kind & IsReceived(Chain & Kind) = True
+  Omitted = Skipped(Kinds & 1) when First(Kinds) = Kind & IsReceived(Chain & Kind)
 
 Chain & Pass & Title -> IsPartial
   IsPartial
@@ -28,7 +28,7 @@ Kind & Node & Setting & Title -> Shortfall
   Chain = Chain(Glossary(Setting) & Kind = Asking(Kind))
   Lopsided = Filtered(
     Passes(Known(Title & Vocabulary(Glossary(Setting))))
-    & Test = (Pass -> Bool = IsPartial(Chain & Pass & Title) = True)
+    & Test = (Pass -> Bool = IsPartial(Chain & Pass & Title))
   )
   Shortfall = List(
     Fault(
@@ -48,9 +48,7 @@ Kind & Node & Setting & Title -> Shortfall
       & IsLaw(Setting) = False
       & Contains(Contained = Kind(Simple(Title)) & Chain) = False
   Shortfall = List()
-    when First(Lopsided) = Nothing
-      | IsLaw(Setting) = True
-      | Contains(Contained = Kind(Simple(Title)) & Chain) = True
+    when First(Lopsided) = Nothing | IsLaw(Setting) | Contains(Contained = Kind(Simple(Title)) & Chain)
 
 Lopsided = Passes
 Omitted = List(Kind)

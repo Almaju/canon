@@ -68,7 +68,7 @@ RowHeights & SearchTask & Title -> RowLine
 RowHeights & SearchTask -> GoalPair
   GoalPair = "(}}"
     when Genre(Maxim(SelfOp(SearchTask))) != "measure"
-      & IsLearning(SearchTask) = True
+      & IsLearning(SearchTask)
       & Length(LiftLine(SearchTask)) < LiftBay + 1
   GoalPair = "(~"
     when Genre(Maxim(SelfOp(SearchTask))) != "measure" & IsLearning(SearchTask) = False
@@ -76,7 +76,7 @@ RowHeights & SearchTask -> GoalPair
     Sign(Bay = Minimum(TallestRow + LiftCode(Bay = LiftBay + 1 & LiftLine(SearchTask)) & 85))
   }"
     when Genre(Maxim(SelfOp(SearchTask))) != "measure"
-      & IsLearning(SearchTask) = True
+      & IsLearning(SearchTask)
       & Length(LiftLine(SearchTask)) >= LiftBay + 1
   GoalPair = Substring(
     Text = RowHeights

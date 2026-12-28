@@ -30,7 +30,7 @@ Blazon & IsManifold & Task -> Transposition | Rebuff
                      Blazonries(Blazon)
                      & (Blazonry -> Title = "{Title(Task)}{Title(Blazonry)}Text")
                    )
-                   & Test = (Title -> Bool = IsManifold = True)
+                   & Test = (Title -> Bool = IsManifold)
                  )
                  & Gripe = "{Title(Task)}Refused"
                  & Hoarded = "{Title(Task)}Texts"
@@ -119,7 +119,7 @@ Blazonries & IsManifold & Task -> Selfsame
     Arguments = List(Blazonries & (Blazonry -> Expr = Worded(Title(Blazonry))))
     & Title(Task)
   )
-    when IsManifold = True
+    when IsManifold
   Selfsame = Worded(Title(Task)) when IsManifold = False
 
 Blazonry & IsManifold & Task -> Reissued
@@ -131,7 +131,7 @@ Blazonry & IsManifold & Task -> Reissued
   Reissued = Paraded(Expr = Snippet & Titles = (List("String") then Title(Blazonry)))
     when Text(Base(Blazonry)) != "Int"
   Snippet = Parted(Expr = Worded(Title = "{Title(Task)}Texts") & Title = "{Title(Task)}{Title(Blazonry)}Text")
-    when IsManifold = True
+    when IsManifold
   Snippet = Turned(Expr = Worded(Title = "{Title(Task)}Texts") & Title = "{Title(Task)}{Title(Blazonry)}Text")
     when IsManifold = False
 
@@ -162,7 +162,7 @@ Countable = Items
 IsManifold & Task -> Replica
   Replica = Turned(Expr = Worded(Title = "{Title(Task)}Built") & Title(Task))
     when IsManifold = False
-  Replica = Worded(Title = "{Title(Task)}Built") when IsManifold = True
+  Replica = Worded(Title = "{Title(Task)}Built") when IsManifold
 
 Recouped = Expr
 Reissued = Expr

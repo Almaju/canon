@@ -18,7 +18,7 @@ Domains = List(Domain)
 Domains & IsDigital & Title -> Reckonable
   Reckonable = Limited(Domains = Filtered(Domains & Test = (Domain -> Bool = Text(Title(Domain)) = Text(Title))))
     when IsDigital = False & Text(Title) != "Int"
-  Reckonable = Span(Nethermost = 0 & Most = 9223372036854775807) when IsDigital = True
+  Reckonable = Span(Nethermost = 0 & Most = 9223372036854775807) when IsDigital
   Reckonable = Unlimited() when IsDigital = False & Text(Title) = "Int"
 
 Domains & Rulebook & Type -> Slotting
@@ -41,7 +41,7 @@ Expr & Givens & Rulebook -> Contrast
     Tasks(Rulebook)
     & Contrast = Totality(IsSummable = False & Polynomial = List())
     & (Contrast & Task -> Contrast
-        Contrast = Contrast when IsSummable(Contrast) = True
+        Contrast = Contrast when IsSummable(Contrast)
         Contrast = Contrasted(Givens & Rulebook & Task & Notion(Expr))
           when IsSummable(Contrast) = False
       )
@@ -59,9 +59,8 @@ Expr & IsGreatest & Nadir & Rulebook & Title -> IsHalving
     & Rulebook
     & Title
   )
-    when IsGreatest = True & Rearranged(Expr & IsGreatest & Nadir & Title) = Nothing
-  IsHalving = True
-    when IsGreatest = True & Rearranged(Expr & IsGreatest & Nadir & Title) = Rearranged
+    when IsGreatest & Rearranged(Expr & IsGreatest & Nadir & Title) = Nothing
+  IsHalving = True when IsGreatest & Rearranged(Expr & IsGreatest & Nadir & Title) = Rearranged
 
 Expr & Title -> Queries
   Queries = List() when Queried(Expr & Title) = Nothing
@@ -81,7 +80,7 @@ Givens & Notion & Rulebook & Task -> Contrasted
         & Yardstick = Title(Task)
       )
   )
-    when IsComparing(Rulebook & Task & Notion) = True
+    when IsComparing(Rulebook & Task & Notion)
   Contrasted = Totality(IsSummable = False & Polynomial = List())
     when IsComparing(Rulebook & Task & Notion) = False
 
@@ -155,7 +154,7 @@ Hunt & Title -> Holding
     )
     & Title = "Not"
   )
-    when IsSummable(Contrast(Hunt)) = True
+    when IsSummable(Contrast(Hunt))
 
 Hunt & Types -> Party
   Party = Intake(Task(Hunt)) then Types
@@ -170,7 +169,7 @@ Hunt -> Breach
     & Number = 1
     & Title = "Sum"
   )
-    when IsGreatest(Hunt) = True
+    when IsGreatest(Hunt)
   Breach = Piped(
     Arguments = List(Variable(Hunt & Suffix = "Low"))
     & Expr = Variable(Hunt & Suffix = "High")
@@ -179,7 +178,7 @@ Hunt -> Breach
     when IsGreatest(Hunt) = False
 
 Hunt -> Extreme
-  Extreme = "High" when IsGreatest(Hunt) = True
+  Extreme = "High" when IsGreatest(Hunt)
   Extreme = "Low" when IsGreatest(Hunt) = False
 
 Hunt -> Limitary
@@ -187,7 +186,7 @@ Hunt -> Limitary
 
 Hunt -> Lofting
   Lofting = Again(Hunt & Nadir = Variable(Hunt & Suffix = "At") & Peak = Variable(Hunt & Suffix = "High"))
-    when IsGreatest(Hunt) = True
+    when IsGreatest(Hunt)
   Lofting = Again(Hunt & Nadir = Variable(Hunt & Suffix = "Low") & Peak = Variable(Hunt & Suffix = "At"))
     when IsGreatest(Hunt) = False
 
@@ -203,7 +202,7 @@ Hunt -> Lowering
     & Nadir = Variable(Hunt & Suffix = "Low")
     & Peak = Measuring(Expr = Variable(Hunt & Suffix = "At") & Number = 1 & Title = "Difference")
   )
-    when IsGreatest(Hunt) = True
+    when IsGreatest(Hunt)
 
 Hunt -> Midway
   Midway = Piped(
@@ -230,7 +229,7 @@ Hunt -> Over
 
 Hunt -> Presence
   Presence = 0 when IsSummable(Contrast(Hunt)) = False
-  Presence = 1 when IsSummable(Contrast(Hunt)) = True
+  Presence = 1 when IsSummable(Contrast(Hunt))
 
 Hunt -> Probing
   Probing = Holding(Hunt & Title = "{Title(Task(Hunt))}At")
@@ -299,7 +298,7 @@ Hunt -> Search
                         then Simply(Title = "{Title(Task(Hunt))}Low"))
                  )
              )
-    when IsHalving(Hunt) = True
+    when IsHalving(Hunt)
   Search = List(
     Bridged(
       Expr = Chosen(
@@ -333,7 +332,7 @@ Hunt -> Sidestep
     & Nadir = Variable(Hunt & Suffix = "Low")
     & Peak = Measuring(Expr = Variable(Hunt & Suffix = "High") & Number = 1 & Title = "Difference")
   )
-    when IsGreatest(Hunt) = True
+    when IsGreatest(Hunt)
 
 Hunt -> Suffixes
   Suffixes = "At" then "Found" then "High" then "Low"
@@ -358,8 +357,8 @@ Notion & Rulebook & Task -> IsComparing
          & Title(Notion) = ("Ge" | "Le")
          & Length(Notions(Notion)) = 2
          & Length(Intake(Task)) = 1
-         & IsDigital(Rulebook & Type = Lead(Types = Intake(Task))) = True
-         & IsSaying(Expr(Notion) & Title(Task)) = True)
+         & IsDigital(Rulebook & Type = Lead(Types = Intake(Task)))
+         & IsSaying(Expr(Notion) & Title(Task)))
 
 Opposed = Contrast
 Over = Expr
@@ -372,9 +371,7 @@ Queries = List(Queried)
 
 Queries & Rulebook & Title -> IsLimit
   IsLimit
-    = (Length(
-           Filtered(Arguments(Queried) & Test = (Expr -> Bool = IsSaying(Expr & Title) = True))
-         ) = 0
+    = (Length(Filtered(Arguments(Queried) & Test = (Expr -> Bool = IsSaying(Expr & Title)))) = 0
          & Length(
              Filtered(
                Slopes(Rulebook & Notion(Expr(Queried)) & Title)

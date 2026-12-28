@@ -201,7 +201,7 @@ Catalog & Factors & Items -> Portable
       & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
           != ("Bool" | "Byte" | "Float" | "Int")
   Portable = False
-    when First(Factors) = Type & Exponent(Type) = 1 & Leased(Catalog & Items & Named(Type)) = True
+    when First(Factors) = Type & Exponent(Type) = 1 & Leased(Catalog & Items & Named(Type))
   Portable = False when First(Factors) = Type & Exponent(Type) != 1
   Portable = Portable(Catalog & Factors = Skipped(Factors & 1) & Items)
     when First(Factors) = Type
@@ -226,8 +226,7 @@ Catalog & Inputs & Items -> Earthly
   Earthly = False when First(Inputs) = Nothing
   Earthly = True
     when First(Inputs) = Type
-      & (Rooted(Catalog & Items & Named(Type)) = "Unit"
-           | Leased(Catalog & Items & Named(Type)) = True)
+      & (Rooted(Catalog & Items & Named(Type)) = "Unit" | Leased(Catalog & Items & Named(Type)))
 
 Catalog & Items & Named -> Keel | Nothing
   Keel = Factors
@@ -723,7 +722,7 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
       & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
-      & Portable(Catalog(Scope) & Factors & Items(Scope)) = True
+      & Portable(Catalog(Scope) & Factors & Items(Scope))
   Reclaimed
     = 35
         then 0
@@ -836,6 +835,13 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "String"
   Reclaimed = Ringing
     when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+  Reclaimed = Ringing
+    when Opcode(Found & Scope & Type) = List(16)
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope))
+  Reclaimed = Ringing
+    when Opcode(Found & Scope & Type) = List(16)
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
@@ -863,13 +869,6 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
       & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
       & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Nothing
-  Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) = List(16)
-      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = True
-  Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) = List(16)
-      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = True
   Reclaimed = Ringing when Opcode(Found & Scope & Type) != List(16)
 
 Keel = Factors
