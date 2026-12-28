@@ -25,7 +25,7 @@ Glossary & Kind & Object & Operator & State & Subject -> Weighed | Fault
   Weighed = Casing(Kind & Node = Subject)
     when IsGone(Glossary & Kind & Node = Subject & State) = False
       & IsWaiting(Glossary & Kind & State) = True
-  Weighed = Settled(IsTrue = (Operator = "!="))
+  Weighed = Settled(IsTrue = (Operator = "!=" & (IsFree(State) = True | Kind = Nil)))
     when IsGone(Glossary & Kind & Node = Subject & State) = True
 
 Glossary & Kind & State -> IsWaiting

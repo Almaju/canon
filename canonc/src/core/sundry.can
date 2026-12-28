@@ -71,7 +71,8 @@ Kind & Node & Setting & State & Title -> Embodied
   Embodied = Valued(
     Expr(Becoming)
     & Kind
-    & Traces = (Traces(Embryo)
+    & Traces = (Shortfall(Kind = Kind(Embryo) & Node & Setting & Title)
+         then Traces(Embryo)
          then Overweight(
                 Metered = Metered(Glossary(Setting) & Kind(Embryo) & Wanted = Simple(Title))
                 & Node

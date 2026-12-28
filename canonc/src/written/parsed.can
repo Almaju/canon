@@ -655,6 +655,7 @@ Int -> IsUnitary
          | Int >= 128)
 
 IsAny = Bool
+IsClaim = Bool
 IsClosed = Bool
 IsCompared = Bool
 IsDecimal = Bool
@@ -798,6 +799,10 @@ Node -> IsAny
   IsAny = (Length(Text(Word)) = 1) when Node = Word
   IsAny = False when Node = (Node without Word)
 
+Node -> IsClaim
+  IsClaim = False when Node = (Node without (Choice | Comparison))
+  IsClaim = True when Node = (Choice | Comparison)
+
 Node -> Kept
   Kept = Node when Node = (Node without (Choice | Sequence))
   Kept = Plain(Node) when Node = (Choice | Sequence)
@@ -815,11 +820,10 @@ Node -> Plain
 Node -> Settled
   Settled = Plain(Node)
     when Node = Together
-      & Length(Filtered(Nodes = Together & Test = (Node -> Bool = IsComparison(Node)))) != 0
+      & Length(Filtered(Nodes = Together & Test = (Node -> Bool = IsClaim(Node)))) != 0
   Settled = Plain(Node) when Node = (Node without Together)
   Settled = Together
-    when Node = Together
-      & Length(Filtered(Nodes = Together & Test = (Node -> Bool = IsComparison(Node)))) = 0
+    when Node = Together & Length(Filtered(Nodes = Together & Test = (Node -> Bool = IsClaim(Node)))) = 0
 
 Node -> Stated
   Stated = Hole(Node) when Node = (Node without (Decimal | Quoted | Whole))

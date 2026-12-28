@@ -16,10 +16,10 @@ Bargain & Casts & Glossary & Namers & State & Untried & Winners -> Bargained | F
 Bargained = Bool
 
 Branches & Casts & Namers -> Explored | Fault
-  Explored
-    = (IsAlone(Casts & Glossary(Branch) & Namers & State(Branch)) = True
-         & Explored(Branches = Skipped(Branches & 1) & Casts & Namers) = True)
-    when First(Branches) = Branch
+  Explored = Explored(Branches = Skipped(Branches & 1) & Casts & Namers)
+    when First(Branches) = Branch & IsAlone(Casts & Glossary(Branch) & Namers & State(Branch)) = True
+  Explored = False
+    when First(Branches) = Branch & IsAlone(Casts & Glossary(Branch) & Namers & State(Branch)) = False
   Explored = True when First(Branches) = Nothing
 
 Cased & Rival & State -> Rivalry

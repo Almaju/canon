@@ -1,0 +1,12 @@
+Country = Text
+
+Country & Price -> Toll
+  Toll = 0 when Price >= 100 | Country != "FR"
+  Toll = 5 when Price < 100 & Country = "FR"
+
+Price = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then "{Toll(Price = 30)}" then "{Toll(Country = "FR" & Price = 30)}"
+
+Toll = Int

@@ -1,0 +1,1 @@
+error[tests/checker/fail/comparison_hides_refusal.can:8:39]: `Int("x")` may be `MalformedInt`, and a comparison would hide it: ask in a `when`
