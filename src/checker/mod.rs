@@ -245,7 +245,7 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
     Some(CanonError::FormatError {
         message: format!(
             "imports: {} — a file imports each name it takes from outside its folder and the \
-             prelude, and nothing else; run `canon check --fix`",
+             prelude, or that both declare, and nothing else; run `canon check --fix`",
             fixes.join(", ")
         ),
         span: Span {

@@ -15,7 +15,7 @@ use std::collections::HashMap;
 const METHODS: [&str; 5] = ["Delete", "Get", "Patch", "Post", "Put"];
 
 /// What the world gives to who holds a place.
-const HOLDS: [&str; 3] = ["MonotonicClock", "Preopens", "Random"];
+const HOLDS: [&str; 2] = ["MonotonicClock", "Random"];
 
 const MALFORMED: i64 = 400;
 const UNKNOWN: i64 = 404;
@@ -508,6 +508,9 @@ impl<'a> Address<'a> {
         });
         let read: Vec<Step> = kept.collect();
         let refused = self.settled(changed.as_deref(), &world)?;
+        if !self.places.is_empty() {
+            world.push("Disk".to_string());
+        }
         world.sort();
         world.dedup();
         let looks = |status| -> Result<bool> {
@@ -1280,7 +1283,10 @@ impl<'a> Address<'a> {
         let mut p = Passage {
             inputs: given.iter().map(|name| self.node(name)).collect(),
             answers: vec![self.node(name)],
-            world: vec![],
+            world: match step.fails {
+                BROKEN => vec![self.node("Disk")],
+                _ => vec![],
+            },
             bounds: vec![],
             laws: vec![Law {
                 acts: false,

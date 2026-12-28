@@ -1,0 +1,7 @@
+Port -> Heard | SocketError
+  Heard = Received(Socket(Host = "localhost" & Port))
+
+Heard = Text
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Heard(Port(6379))

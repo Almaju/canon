@@ -427,16 +427,16 @@ fn a_handler_reaches_files_and_sockets() {
         format!(
             r#"Answered = Text
 
-Nothing -> Answered | Text ! Output
+Nothing -> Answered | Text ! Disk & Network & Output
   ! Printed("asking" then "\n")
-  Answered = Received(
+  ! Answered = Received(
     Socket(
       Bytes = Text(Read(File = Written(Contents = "note" & Path = "{note}")))
       & Socket(Host = "127.0.0.1" & Port = {port})
     )
   )
 
-Request -> Response ! Output
+Request -> Response ! Disk & Network & Output
   ! Response = Response(Body = Answered & Headers() & Status = 200) when Answered() = Answered
   ! Response = Response(Body = Text & Headers() & Status = 500) when Answered() = Text
 "#

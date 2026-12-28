@@ -93,10 +93,12 @@ Depot & Path & Title & Volume -> Cited | Fault
   Cited = Find(IsStray = False & Path & Volumes = Modular)
     when Length(Modular) != 0
       & (IsAlike(Others = Implied & Volumes = Modular) = False
+           | IsOusting(Depot & Title & Volumes = Implied) = True
            | Length(Rivals(Depot & Title & Volume & Volumes = Implied)) != 0)
   Cited = Find(IsStray = False & Path = "" & Volumes = Modular)
     when Length(Modular) != 0
       & IsAlike(Others = Implied & Volumes = Modular) = True
+      & IsOusting(Depot & Title & Volumes = Implied) = False
       & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
   Fault = Unfound(Path & Title) when Length(Modular) = 0
   Implied = Implied(Depot & Title & Volume)
@@ -123,8 +125,14 @@ Depot & Title & Volume -> Referred | Fault
          & IsShadowing(Depot & Title) = True)
   Referred = Elsewhere(Depot & IsWithin = (Length(Implied) != 0) & Title & Volume)
     when Length(Implied) = 0 | IsOwn = True
+  Referred = Find(
+    IsStray = False
+    & Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume))
+    & Volumes(Unrivalled(Depot & Title & Volume & Volumes = Implied))
+  )
+    when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied) = True
   Referred = Unrivalled(Depot & Title & Volume & Volumes = Implied)
-    when Length(Implied) != 0 & IsOwn = False
+    when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied) = False
 
 Elsewhere = Find
 Find = IsStray & Path & Volumes

@@ -1,0 +1,7 @@
+File -> Shown | IoError
+  Shown = Text(Read(File))
+
+Run -> 0 | 1 ! Output
+  ! new Output = old Output then Shown(File("notes.txt"))
+
+Shown = Text

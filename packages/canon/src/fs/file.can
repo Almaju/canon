@@ -1,7 +1,7 @@
 File = Text
 
-File -> Read | IoError
-  IoError = IoError(FsCode) when Streamed(File) = FsCode
-  Read = Streamed when Streamed(File) = Streamed
+File -> Read | IoError ! Disk
+  ! IoError = IoError(FsCode) when Streamed(File) = FsCode
+  ! Read = Streamed when Streamed(File) = Streamed
 
 Read = Stream(Text)

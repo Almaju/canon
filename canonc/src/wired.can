@@ -103,7 +103,7 @@ Arrow -> Native | Nothing
               & Steps = List()
             ))
     & Expr = Said("Host")
-    & Inputs = (Plain("Host") then Plain("Port"))
+    & Inputs = (Plain("Host") then Plain("IpNameLookup") then Plain("Port"))
     & Named = "[method]tcp-socket.connect"
   )
     when Fragment(Arrow) = "[method]tcp-socket.connect"
@@ -138,14 +138,14 @@ Arrow -> Native | Nothing
   Native = Native(
     Arguments = List()
     & Expr = Said("String")
-    & Inputs = List(Plain("String"))
+    & Inputs = (Plain("Preopens") then Plain("String"))
     & Named = "[method]descriptor.read-directory"
   )
     when Fragment(Arrow) = "[method]descriptor.read-directory"
   Native = Native(
     Arguments = List()
     & Expr = Said("String")
-    & Inputs = List(Plain("String"))
+    & Inputs = (Plain("Preopens") then Plain("String"))
     & Named = "[method]descriptor.read-via-stream"
   )
     when Fragment(Arrow) = "[method]descriptor.read-via-stream"
@@ -194,7 +194,7 @@ Arrow -> Native | Nothing
   Native = Native(
     Arguments = List(Said("Path"))
     & Expr = Said("Contents")
-    & Inputs = (Plain("Contents") then Plain("Path"))
+    & Inputs = (Plain("Contents") then Plain("Preopens") then Plain("Path"))
     & Named = "[method]descriptor.write-via-stream"
   )
     when Fragment(Arrow) = "[method]descriptor.write-via-stream"

@@ -15,9 +15,8 @@ Packed & Statement & Statements from core
 
 Derivations = Text
 
-Items & Paths -> Derivations | IoError
-  Derivations = "" when First(Paths) = Nothing
-  Derivations = "{
+Items & Paths -> Derivations | IoError ! Disk
+  ! Derivations = "{
     Told(
       Items = (Displays(Items = (Items then Written) & Written)
          then Equalities(Items = (Items then Written) & Written)
@@ -25,19 +24,20 @@ Items & Paths -> Derivations | IoError
     )
   }\u0000{Derivations(Items & Paths = Skipped(Paths & 1))}"
     when First(Paths) = Text
+  ! Written = Parted(Items = Parsed(Source = Text(Read(File = Text)))) when First(Paths) = Text
+  Derivations = "" when First(Paths) = Nothing
   Written = List() when First(Paths) = Nothing
-  Written = Parted(Items = Parsed(Source = Text(Read(File = Text)))) when First(Paths) = Text
 
 Items -> Told
   Told = "{Packed(Statements = List(Items & (Item -> Statement = Statement(Item))))};"
 
 Paths = List(Text)
 
-Paths -> Items | IoError
+Paths -> Items | IoError ! Disk
+  ! Items = Parted(Items = Parsed(Source = Text(Read(File = Text)))) when First(Paths) = Text
   Items = List() when First(Paths) = Nothing
-  Items = Parted(Items = Parsed(Source = Text(Read(File = Text)))) when First(Paths) = Text
 
-Run -> 0 | 1 ! Environment & Output
+Run -> 0 | 1 ! Disk & Environment & Output
   ! new Output
     = old Output
         then Derivations(Items(Paths = Args(Environment)) & Paths = Skipped(Args(Environment) & 1))
