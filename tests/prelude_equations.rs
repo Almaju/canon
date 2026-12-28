@@ -1,68 +1,46 @@
 //! What the prelude states by laws, and that the programs found for them do
 //! what the laws say.
 
-use std::sync::atomic::Ordering::Relaxed;
-
 // Every passage of the prelude is stated by laws: none is the host's but
 // those of `wasi/`.
 #[test]
 fn every_passage_of_the_prelude_is_stated_by_laws() {
-    use canon::syntax::tree::{Item, Kind};
+    use canon::written::{declarations, Kind};
     let mut stated = 0;
-    for file in canon::loader::bundled_package("canon").unwrap().files {
+    for file in canon::prelude::files() {
         if file.path.contains('@') {
             continue;
         }
-        let items = canon::syntax::parser::parse(file.written, 0).unwrap().items;
-        let passages = items.iter().filter_map(|item| match item {
-            Item::Passage(passage) => Some(passage),
-            _ => None,
-        });
-        let passages: Vec<_> = passages.collect();
+        let (items, _) = declarations(&[(file.written, 0)]).remove(0);
+        let passages: Vec<_> = { items.iter() }
+            .filter(|item| item.kind == Kind::Passage)
+            .collect();
         for passage in &passages {
             // Those of one family may stand under one header, or be what the
             // type itself says of its values.
-            let family = passages.iter().filter(|p| p.gives() == passage.gives());
-            let mut laws = family.flat_map(|p| &p.laws).peekable();
+            let family = passages.iter().filter(|p| p.answer == passage.answer);
+            let laws = family.flat_map(|p| p.text.lines());
+            let mut laws = { laws }
+                .filter(|line| line.starts_with("  ") && !line.starts_with("   "))
+                .peekable();
             let refined = items.iter().any(|item| {
-                matches!(item, Item::Type(t)
-                    if Some(&t.name[..]) == passage.gives() && t.cond.is_some())
+                item.defines() == Some(&passage.answer) && item.text.contains(" where ")
             });
             assert!(refined || laws.peek().is_some(), "{}", file.path);
-            assert!(laws.all(|l| !matches!(l.left.kind, Kind::Text(_)) || l.right.is_some()));
+            // The host's is a text alone.
+            assert!(laws.all(|law| !law.starts_with("  \"") || law.contains("\" = ")));
             stated += 1;
         }
     }
     assert_eq!(stated, 251);
 }
 
-// `src/prelude_laws.txt` is what `canonc` finds for them, so that no program
-// waits for it.
+// `src/prelude.txt` is what `canonc` reads in the prelude and finds for it, so
+// that no program waits for it.
 #[test]
-fn the_prelude_is_solved_ahead() {
-    let files = canon::loader::bundled_package("canon").unwrap().files;
-    let questions = files.iter().filter_map(canon::loader::bundled_question);
-    let questions: Vec<_> = questions.collect();
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let solve = || {
-        let mut out = Vec::new();
-        while let Some(question) = questions.get(next.fetch_add(1, Relaxed)) {
-            let answer = canon::codegen::canonc::said("solved", question.clone()).unwrap();
-            let key = canon::laws::key(question);
-            out.push(format!("{key} {}:{answer}\n", answer.len()));
-        }
-        out
-    };
-    let mut found: Vec<String> = std::thread::scope(|s| {
-        let threads: Vec<_> = (0..3).map(|_| s.spawn(solve)).collect();
-        threads
-            .into_iter()
-            .flat_map(|t| t.join().unwrap())
-            .collect()
-    });
-    found.sort();
-    let found = found.concat();
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/prelude_laws.txt");
+fn the_prelude_is_read_ahead() {
+    let found = canon::prelude::text();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/prelude.txt");
     if std::env::var_os("CANON_UPDATE_FIXTURES").is_some() {
         std::fs::write(path, found).unwrap();
     } else {
@@ -442,7 +420,7 @@ fn run(name: &str, program: &str, expected: &str) {
 
 fn checked(name: &str, program: &str, check: impl Fn(&[u8])) {
     let dir = &std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
-    let program = canon::syntax::format(program).unwrap();
+    let program = canon::written::format(program).unwrap();
     std::fs::create_dir_all(dir).unwrap();
     std::fs::write(dir.join("main.can"), program).unwrap();
     let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));

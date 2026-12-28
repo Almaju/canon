@@ -22,14 +22,18 @@ Depot & Heard & Marks & Title & Volume -> Find | Fault
 Depot & Heard & Marks & Title & Volume -> Outer | Fault
   Fault = Ambiguity(Paths & Title) when IsKnown = False & Length(Paths) > 1
   IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
+  IsUsurped
+    = (IsTyped(Title & Volumes = List(Volume)) = False
+         & IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume)) = True)
   Nearest = List() when IsKnown = True | IsHeard(Heard & Title) = True
   Nearest = Nearest(Depot & Heard & Title & Volume)
     when IsKnown = False & IsHeard(Heard & Title) = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
-    when IsKnown = True
+    when IsKnown = True & IsUsurped = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
     when IsKnown = False & Length(Paths) = 1
-  Outer = Referred(Depot & Title & Volume) when IsKnown = False & Length(Paths) = 0
+  Outer = Referred(Depot & Title & Volume)
+    when (IsKnown = True & IsUsurped = True) | (IsKnown = False & Length(Paths) = 0)
   Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
 
 Depot & IsWithin & Title & Volume -> Elsewhere | Fault
@@ -151,6 +155,7 @@ IsOneFamily = Bool
 IsOwn = Bool
 IsStray = Bool
 IsUnseen = Bool
+IsUsurped = Bool
 IsWithin = Bool
 Known = Volumes
 Lines = List(Text)

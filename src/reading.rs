@@ -8,9 +8,10 @@ use crate::ast::{Ident, Import, Item, Module};
 use crate::checker::did_you_mean;
 use crate::codegen::canonc::{kept, said};
 use crate::error::{CanonError, Span, SOURCE};
-use crate::loader::{BundledFile, PRELUDE};
+use crate::loader::PRELUDE;
 use crate::packed::{packed, packed_expr, packed_type, unpacked};
-use crate::syntax::spans::{around, numbered, pieces};
+use crate::prelude;
+use crate::spans::{around, numbered, pieces};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -68,15 +69,11 @@ pub fn unbound(mut sheets: &str) -> Vec<&str> {
     out
 }
 
-fn prelude() -> &'static [BundledFile] {
-    crate::loader::bundled_package(PRELUDE).map_or(&[], |package| package.files)
-}
-
 impl Shelf {
     /// The files, then the prelude's but those that `files` stand for.
     fn sources(&self) -> String {
         static PRELUDES: LazyLock<Vec<String>> = LazyLock::new(|| {
-            let files = prelude().iter();
+            let files = prelude::files().iter();
             files
                 .map(|f| sheets([PRELUDE, f.path, f.written]))
                 .collect()
@@ -89,7 +86,7 @@ impl Shelf {
             .filter(|file| file.origin == PRELUDE)
             .map(|file| &file.place[..])
             .collect();
-        let kept = prelude().iter().zip(&*PRELUDES);
+        let kept = prelude::files().iter().zip(&*PRELUDES);
         kept.filter(|(file, _)| !own.contains(file.path))
             .for_each(|(_, sheets)| out += sheets);
         out
@@ -159,19 +156,21 @@ impl Shelf {
         if let Some(faults) = program.strip_prefix('!') {
             let fault = faults.lines().next().unwrap_or_default();
             let (place, message) = fault.split_once(' ').unwrap_or_default();
+            // The names to compare it with are those that the prelude declares.
             let hint = message.strip_suffix("` is not known here");
+            let hint = hint.filter(|_| file.origin != PRELUDE);
             let hint = hint.and_then(|name| name.strip_prefix('`'));
             let hint = hint.map(|name| did_you_mean(name, declared(&file.text)));
             return Err(CanonError::CheckError {
                 message: message.to_string() + &hint.unwrap_or_default(),
-                span: at(stretch(&file.text, place)),
+                span: at(stretch(&file.text, place, 0)),
             });
         }
         let mut module = numbered(unpacked(program), file.file);
         let imports = crate::loader::imports_of(&file.text).into_iter();
         let imports = imports.map(|(name, path)| Import {
             name: Ident {
-                name: crate::syntax::core_name(name),
+                name: crate::names::name(name),
                 span: at(Span::default()),
             },
             path: path.to_string(),
@@ -252,14 +251,14 @@ static READ: Mutex<Option<(String, HashMap<String, String>)>> = Mutex::new(None)
 
 static KEPT: LazyLock<Mutex<HashMap<u32, Kept>>> = LazyLock::new(Mutex::default);
 
-/// The place that `at` gives in `text`, by its first character and the one
-/// after its last.
-pub fn stretch(text: &str, at: &str) -> Span {
+/// The place that `at` gives in what `text` has at `from`, by its first
+/// character and the one after its last.
+pub fn stretch(text: &str, at: &str, from: usize) -> Span {
     let at = at.split_once(':').unwrap_or_default();
     let (Ok(start), Ok(end)) = (at.0.parse::<usize>(), at.1.parse::<usize>()) else {
         return Span::default();
     };
-    let (start, end) = (start.saturating_sub(1), end.saturating_sub(1));
+    let (start, end) = (from + start.saturating_sub(1), from + end.saturating_sub(1));
     let before = text.get(..start).unwrap_or_default();
     let line = before.matches('\n').count() as u32 + 1;
     let column = before
@@ -301,7 +300,7 @@ pub fn located(span: Span) -> Span {
     let manifesto = sheets([&file.owner[..], &file.berth]) + &file.sources;
     let question = sheets([&file.berth[..], &rubric, &nominees, &manifesto]);
     let place = said("locating", question).unwrap_or_default();
-    let found = stretch(&file.text, &place);
+    let found = stretch(&file.text, &place, 0);
     Span {
         file: span.file,
         piece: span.piece,
@@ -342,9 +341,9 @@ impl Shelf {
         programs: &HashMap<String, String>,
     ) -> Result<Cargo, Refused> {
         static PRELUDES: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
-            let files = prelude().iter();
+            let files = prelude::files().iter();
             let files = files.map(|f| {
-                let mut module = unpacked(f.tree);
+                let mut module = unpacked(prelude::told(f).tree());
                 module.imports.clear();
                 let tree = packed(&module).unwrap_or_default();
                 (

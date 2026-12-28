@@ -1,3 +1,5 @@
+Node from written
+
 Condition & Swaps -> Revised
   Revised = Nothing when Condition = Nothing
   Revised = Swapped(Node & Swaps) when Condition = Node

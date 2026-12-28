@@ -1,0 +1,62 @@
+Answers & Asked & Choice & Declared & Example & Head & Headline & Item & Joint & Mark & Node & Nodes & Parsed & Passage & Shown & Source & Texts & Together & Unread & Word from written
+Sheets from canonc
+
+Bylines = Text
+Comeback = Node
+
+Comeback -> Quipped
+  Quipped = "" when Comeback = Asked & Word(Asked) = "Future" & First(Nodes(Asked)) = Nothing
+  Quipped = "" when Comeback = Choice & First(Choice) = Nothing
+  Quipped = Head(Node = Comeback) when Comeback != (Asked | Choice)
+  Quipped = Head(Node = Comeback) when Comeback = Asked & Word(Asked) != "Future"
+  Quipped = Quipped(Comeback = Node)
+    when Comeback = Asked & Word(Asked) = "Future" & First(Nodes(Asked)) = Node
+  Quipped = Quipped(Comeback = Node) when Comeback = Choice & First(Choice) = Node
+
+Comebacks = Text
+Entrails = Nodes
+Epitome = Text
+Epitomes = Text
+Forms = Nodes
+
+Item -> Epitome
+  Epitome = "{Sleeved(Text = "example")}{Sleeved(Text = Shown(Item))}" when Item = Example
+  Epitome = "{Sleeved(Text = "passage")}{Sleeved(Text = Shown(Item))}{Sleeved(Text = Headline(Passage))}{
+    Sleeved(Text = Comebacks(Passage))
+  }{Sleeved(Text = Bylines(Nodes = Inputs(Passage)))}"
+    when Item = Passage
+  Epitome = "{Sleeved(Text = "type")}{Sleeved(Text = Shown(Item))}{Sleeved(Text = "")}{
+    Sleeved(Text = Bylines(Nodes = Forms(Node(Declared))))
+  }{Sleeved(Text = Bylines(Nodes = Entrails(Node(Declared))))}"
+    when Item = Declared
+
+Node -> Entrails
+  Entrails = List(Node) when Node != Together
+  Entrails = Together when Node = Together
+
+Node -> Forms
+  Forms = Choice when Node = Choice
+  Forms = List() when Node != Choice
+
+Nodes -> Bylines
+  Bylines = Joint(Mark = " " & Texts = List(Nodes & (Node -> Text = Head(Node))))
+
+Passage -> Comebacks
+  Comebacks = "" when First(Answers(Passage)) = Nothing
+  Comebacks = "{Quipped(Comeback = Node)} {Bylines(Nodes = Skipped(Answers(Passage) & 1))}"
+    when First(Answers(Passage)) = Node
+
+Quipped = Text
+Ream = Text
+
+Ream -> Epitomes
+  Epitomes = Folded(
+    Sheets(Text = Ream)
+    & Epitomes = ""
+    & (Epitomes & Text -> Epitomes = "{Epitomes}{Sleeved(Text = Epitome(Source = Text))}")
+  )
+
+Source -> Epitome
+  Epitome = "" when Parsed(Source) = Parsed & First(Items(Parsed)) = Nothing
+  Epitome = "{Sleeved(Text = "!")}{Sleeved(Text = Text(Unread))}" when Parsed(Source) = Unread
+  Epitome = Epitome(Item) when Parsed(Source) = Parsed & First(Items(Parsed)) = Item

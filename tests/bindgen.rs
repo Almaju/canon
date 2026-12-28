@@ -8,11 +8,11 @@
 use std::path::Path;
 
 use canon::bindgen;
-use canon::syntax;
+use canon::written::format;
 
 /// The generated source reads, and is written as the formatter would.
 fn parse_canon(source: &str) {
-    let formatted = syntax::format(source).expect("generated source should parse cleanly");
+    let formatted = format(source).expect("generated source should parse cleanly");
     assert_eq!(source, formatted);
 }
 

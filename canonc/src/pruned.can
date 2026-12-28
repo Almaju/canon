@@ -1,3 +1,5 @@
+Gathered & Item from canonc
+
 Arrow -> IsDocked
   IsDocked = StartsWith(Text = Text(Named(Type(Arrow))) & "Dock@")
 

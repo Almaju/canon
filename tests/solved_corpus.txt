@@ -161,4 +161,4 @@ tests/runtime/largest_root.can a67f53eed2d83be7
 tests/runtime/law_of_a_named_byte.can d885ad3c1b23db68
 tests/runtime/list_ended_by_another_passage.can f9aea93249d6bb2a
 tests/runtime/required_from_option_input.can d843019b526f2818
-tests/runtime/some_holds_a_newtype.can 4605affaec9c3e86
+tests/runtime/some_holds_a_newtype.can aba9222b399c6652

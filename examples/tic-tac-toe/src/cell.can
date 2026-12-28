@@ -1,4 +1,5 @@
 Button & Class from ui
+Mark from tic-tac-toe
 
 Board & Cursor -> Cell
   Cell = <button class="cell taken" disabled></button> when At(Board & Cursor) = Nothing

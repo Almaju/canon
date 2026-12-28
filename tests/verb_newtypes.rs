@@ -12,8 +12,7 @@
 //! not state, and stay out of the pin: `Text -> Uppercased` gives a new
 //! text, it does not change one.
 
-use canon::syntax::parser::parse;
-use canon::syntax::tree::{Item, Kind, Node};
+use canon::written::{declarations, Kind};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -1021,10 +1020,14 @@ fn every_other_name_for_an_input_is_pinned() {
     // prelude), then the prelude. A package is the parent of a `src/`.
     let prelude = &PathBuf::from("packages/canon");
     let mut modules = Vec::new();
-    let mut aliases: HashMap<PathBuf, HashMap<String, Node>> = HashMap::new();
-    for path in &files {
-        let source = std::fs::read_to_string(path).unwrap();
-        let items = parse(&source, 0).unwrap().items;
+    let mut aliases: HashMap<PathBuf, HashMap<String, Option<String>>> = HashMap::new();
+    let sources = files
+        .iter()
+        .map(|path| std::fs::read_to_string(path).unwrap());
+    let sources: Vec<String> = sources.collect();
+    let texts: Vec<(&str, u32)> = sources.iter().map(|text| (&text[..], 0)).collect();
+    for (path, (items, faults)) in files.iter().zip(declarations(&texts)) {
+        assert!(faults.is_empty(), "{}: {faults:?}", path.display());
         let path = path.strip_prefix(root).unwrap().to_path_buf();
         let package = path
             .ancestors()
@@ -1036,14 +1039,17 @@ fn every_other_name_for_an_input_is_pinned() {
         for scope in [&package, &folder] {
             let scope = aliases.entry(scope.clone()).or_default();
             for item in &items {
-                if let Item::Type(t) = item {
-                    scope.insert(t.name.clone(), t.body.clone());
+                if let Some(name) = item.defines() {
+                    // The one name it is another for, if it is.
+                    let body = item.text.split_once(" = ").map(|(_, body)| body);
+                    let body = body.filter(|body| body.chars().all(char::is_alphanumeric));
+                    scope.insert(name.to_string(), body.map(str::to_string));
                 }
             }
         }
         modules.push((path, [folder, package], items));
     }
-    let lookup = |[folder, package]: &[PathBuf; 2], name: &str| -> Option<&Node> {
+    let lookup = |[folder, package]: &[PathBuf; 2], name: &str| -> Option<&Option<String>> {
         let mut scopes = [folder, package, prelude].into_iter();
         scopes.find_map(|scope| aliases.get(scope)?.get(name))
     };
@@ -1052,8 +1058,8 @@ fn every_other_name_for_an_input_is_pinned() {
         let mut out = Vec::new();
         let mut current = name.to_string();
         for _ in 0..20 {
-            match lookup(package, &current).map(|body| &body.kind) {
-                Some(Kind::Name(name)) => {
+            match lookup(package, &current) {
+                Some(Some(name)) => {
                     current = name.clone();
                     out.push(current.clone());
                 }
@@ -1072,17 +1078,13 @@ fn every_other_name_for_an_input_is_pinned() {
     let mut found = BTreeSet::new();
     for (path, package, items) in &modules {
         for item in items {
-            let Item::Passage(passage) = item else {
+            if item.kind != Kind::Passage {
                 continue;
-            };
-            let Some(answer) = passage.gives() else {
-                continue;
-            };
-            let inputs = passage.inputs.iter().filter_map(Node::head);
-            let inputs: Vec<&str> = inputs.collect();
+            }
+            let (inputs, answer) = (&item.takes, &item.answer);
             let hit = chain(package, answer)
                 .iter()
-                .any(|base| inputs.contains(&&base[..]) && !scalar_rooted(package, base));
+                .any(|base| inputs.contains(base) && !scalar_rooted(package, base));
             if hit {
                 let inputs = inputs.join(" & ");
                 found.insert(format!("{}: {inputs} -> {answer}", path.display()));

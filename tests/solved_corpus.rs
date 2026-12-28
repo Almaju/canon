@@ -1,16 +1,19 @@
 //! What `canonc` finds from the laws of a file, for the programs of `tests/`
 //! and the files below: the refusal of a declaration, or a program, of which
-//! `solved_corpus.txt` keeps the key. `src/prelude_laws.txt` has the prelude's.
+//! `solved_corpus.txt` keeps the key. `src/prelude.txt` has the prelude's.
 
 use canon::{
     codegen::canonc::said,
     laws::{by_type, key, question},
+    prelude::telling,
     settled::settled,
-    syntax,
 };
+use common::{can_files, declared};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+mod common;
 
 /// Programs that the files do not say: one for each refusal, and forms that
 /// no file has.
@@ -696,17 +699,6 @@ Text -> Line | Nothing
 "#,
 ];
 
-fn can_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in std::fs::read_dir(dir).expect("a directory").flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            can_files(&path, out);
-        } else if path.extension().is_some_and(|e| e == "can") {
-            out.push(path);
-        }
-    }
-}
-
 /// Files with a piece of their laws written otherwise: the file, the piece and
 /// what stands for it.
 const ALTERED: &[(&str, &str, &str)] = &[
@@ -767,14 +759,8 @@ const ALTERED: &[(&str, &str, &str)] = &[
 #[test]
 fn canonc_finds_these_programs() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let is_test = |path: &PathBuf| path.to_string_lossy().ends_with("_test.can");
-    let mut beside = Vec::new();
-    can_files(&root.join("packages/canon/src"), &mut beside);
-    beside.retain(|path| !is_test(path));
-    beside.sort();
     let mut files = Vec::new();
     let laws = root.join("tests/laws/package");
-    beside.push(laws.join("letter.can"));
     for tree in ["laws", "checker/ok", "checker/fail", "runtime", "canon"] {
         can_files(&root.join("tests").join(tree), &mut files);
     }
@@ -793,33 +779,19 @@ fn canonc_finds_these_programs() {
         files.push(path);
     }
     files.sort();
-    let trees: Vec<_> = beside
-        .iter()
-        .map(|path| {
-            let text = std::fs::read_to_string(path).unwrap();
-            (path, syntax::read(&text, 7).unwrap())
-        })
-        .collect();
-    let module = |path: &PathBuf| {
-        let text = std::fs::read_to_string(path).unwrap();
-        let find = |name: &str| {
-            let others = trees.iter().filter(|(other, _)| *other != path);
-            others
-                .flat_map(|(_, tree)| syntax::declaring(tree, name).cloned())
-                .collect()
-        };
-        let mut module = settled(syntax::module(&text, 0, &find).ok()?);
-        module.imports.clear();
-        Some(module)
-    };
-    let near = by_type(beside.iter().filter_map(module).map(Rc::new));
+    let letter = [laws.join("letter.can"), folder.join("said/letter.can")];
+    std::fs::copy(&letter[0], &letter[1]).unwrap();
+    let near = declared(&letter[..1], &[]).into_iter().flatten();
+    let near = by_type(near.map(|module| Rc::new(settled(module))));
     let mut asked = Vec::new();
-    for path in &files {
-        let Some(module) = module(path) else {
+    for (path, module) in files.iter().zip(declared(&files, &letter)) {
+        let Some(module) = module.map(settled) else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
             continue;
         };
-        if let Some(question) = question(&module, &|name| near.get(name).cloned()) {
+        if let Some(question) = question(&module, &|name| {
+            near.get(name).cloned().or_else(|| telling(name))
+        }) {
             let base = [&root, &folder];
             let name = base.iter().rev().find_map(|b| path.strip_prefix(b).ok());
             asked.push((name.unwrap().display().to_string(), question));

@@ -13,9 +13,10 @@ use canon::ast::{ExternWasm, Item, Module};
 use canon::checker;
 use std::collections::BTreeSet;
 
+mod common;
+
 fn parse(source: &str) -> Module {
-    let nothing = |_: &str| vec![];
-    let mut module = canon::syntax::module(source, 0, &nothing).expect("the source reads");
+    let mut module = common::parsed(source);
     canon::ast::resolve_new_syntax(&mut module);
     module
 }

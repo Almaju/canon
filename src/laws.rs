@@ -2,13 +2,14 @@
 //! put to `canonc` for them (`canonc/src/solved/appeal.can`) and what its
 //! answer makes of the file. A free type name in a law stands for any value.
 use crate::ast::{
-    any_within, inputs, within, Block, Expr, FunctionDef, Item, Module, Param, TypeExpr,
+    any_within, inputs, within, Block, Expr, FunctionDef, GenericParam, Ident, Item, Module, Param,
+    TypeExpr,
 };
 use crate::error::{CanonError, Result};
 use crate::made::{ty, var};
 use crate::packed::{packed, unpacked};
 use crate::settled::settled;
-use crate::syntax::spans::{bare, placed};
+use crate::spans::{bare, placed};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{Hash, Hasher};
@@ -115,17 +116,6 @@ pub fn key(question: &str) -> String {
     let mut hasher = DefaultHasher::new();
     question.hash(&mut hasher);
     format!("{:016x}", hasher.finish())
-}
-
-/// The answers of `src/prelude_laws.txt`, each behind its key and its length.
-pub fn kept(mut text: &str) -> impl Iterator<Item = (&str, &str)> {
-    std::iter::from_fn(move || {
-        let (key, rest) = text.split_once(' ')?;
-        let (length, rest) = rest.split_once(':')?;
-        let (answer, rest) = rest.split_at(length.parse().ok()?);
-        text = rest.trim_start();
-        Some((key, answer))
-    })
 }
 
 /// `module` as `answer` makes it: a program, or the place of a declaration
@@ -303,7 +293,14 @@ pub fn state(module: &mut Module, written: &Module) {
             let generic_params = generic_params.map(|((name, _), at)| {
                 let known = known.get(&name[..]);
                 let bound = known.map(|types| types[turn % types.len()].clone());
-                crate::syntax::core::letter(name, bound.or(Some(ty(at))), law.span)
+                GenericParam {
+                    name: Ident {
+                        name: name.to_string(),
+                        span: law.span,
+                    },
+                    bound: bound.or(Some(ty(at))),
+                    span: law.span,
+                }
             });
             laws.push(Item::Function(FunctionDef {
                 generic_params: generic_params.collect(),

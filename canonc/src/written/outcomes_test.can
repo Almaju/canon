@@ -1,3 +1,5 @@
+Node from written
+
 Item -> Told | Fault
   Outcomes = Outcomes(Passage)
   Told = "" when Item = (Declared | Example)

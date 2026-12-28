@@ -1,11 +1,5 @@
-Draft & Relaid from written
-
 Feedbacks = Text
 Path = Text
-
-Path -> Relay | IoError ! Disk
-  ! Relay = Relaid(Draft = Text(Read(File = Path)))
-
 Paths = List(Path)
 
 Paths -> Feedbacks | IoError ! Disk
@@ -15,19 +9,10 @@ Paths -> Feedbacks | IoError ! Disk
     when First(Paths) = Path
   Feedbacks = "" when First(Paths) = Nothing
 
-Paths -> Relays | IoError ! Disk
-  ! Relays = "{Relay(Path)}\u0000{Relays(Paths = Skipped(Paths & 1))}" when First(Paths) = Path
-  Relays = "" when First(Paths) = Nothing
-
-Relay = Text
-Relays = Text
-
 Run -> Nothing | Text ! Disk & Environment & Output
-  ! new Output = old Output then "canonc FILE, canonc check FILE... or canonc layout FILE..."
+  ! new Output = old Output then "canonc FILE or canonc check FILE..."
     when At(Args(Environment) & 1) = Nothing
   ! new Output = old Output then Feedback(Phase = "emitted" & Text = Text(Read(File = Text)))
-    when At(Args(Environment) & 1) = Text & Text != "check" & Text != "layout"
+    when At(Args(Environment) & 1) = Text & Text != "check"
   ! new Output = old Output then Feedbacks(Paths = Skipped(Args(Environment) & 1))
     when At(Args(Environment) & 1) = Text & Text = "check"
-  ! new Output = old Output then Relays(Paths = Skipped(Args(Environment) & 1))
-    when At(Args(Environment) & 1) = Text & Text = "layout"

@@ -18,9 +18,8 @@ use wit_parser::{
 };
 
 use super::naming::{interface_file_path, kebab_to_type, split_interface_id};
-use crate::error::Span;
-use crate::syntax::tree::{File, Import, Item, Kind, Law, Node, Passage, Piece};
-use crate::syntax::{printer, tree, written};
+use crate::names::written;
+use crate::written::laid;
 
 /// One file's worth of generated output.
 pub struct EmittedFile {
@@ -39,12 +38,39 @@ pub struct EmittedFile {
     pub skipped: Vec<String>,
 }
 
+/// A type as a source writes it, by each of what it may be.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Written(Vec<String>);
+
+impl Written {
+    /// As a part of another.
+    fn held(&self) -> String {
+        match &self.0[..] {
+            [one] => one.clone(),
+            _ => format!("({self})"),
+        }
+    }
+}
+
+impl std::fmt::Display for Written {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0.join(" | "))
+    }
+}
+
+struct Item {
+    name: String,
+    text: String,
+    /// The names it is written with.
+    mentions: Vec<String>,
+}
+
 /// A file before its imports are known.
 struct Binding {
     path: String,
     items: Vec<Item>,
     /// The cases of its union, which need no declaration.
-    cases: BTreeSet<String>,
+    cases: Vec<String>,
     urn: String,
     skipped: Vec<String>,
 }
@@ -65,40 +91,35 @@ pub fn emit_all(resolve: &Resolve) -> Vec<EmittedFile> {
     // another folder.
     let mut declarers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for file in &out {
-        for name in file.items.iter().filter_map(declared) {
-            let modules = declarers.entry(name.to_string()).or_default();
+        for item in &file.items {
+            let modules = declarers.entry(item.name.clone()).or_default();
             modules.insert(module(&file.path));
         }
     }
-    let written = out.into_iter().map(|file| {
-        let mut own = file.cases;
-        own.extend(file.items.iter().filter_map(declared).map(str::to_string));
-        let mut imports: BTreeMap<String, Vec<(String, Span)>> = BTreeMap::new();
-        for name in file.items.iter().flat_map(named) {
-            match declarers.get(&name).map(|m| m.iter().collect::<Vec<_>>()) {
-                Some(from) if from.len() == 1 && !own.contains(&name) => {
-                    let names = imports.entry(from[0].clone()).or_default();
-                    names.push((name, Span::default()));
-                }
-                _ => {}
+    let sources = out.iter().map(|file| {
+        let own = file.items.iter().map(|item| &item.name);
+        let own: BTreeSet<&String> = own.chain(&file.cases).collect();
+        let mentions = file.items.iter().flat_map(|item| &item.mentions);
+        let imports = mentions.filter_map(|name| match declarers.get(name) {
+            Some(from) if from.len() == 1 && !own.contains(name) => {
+                Some(format!("{name} from {}", from.first()?))
             }
-        }
-        let imports = imports.into_iter().map(|(path, mut names)| {
-            names.sort_by(|(a, _), (b, _)| a.cmp(b));
-            names.dedup_by(|(a, _), (b, _)| a == b);
-            Import { names, path }
+            _ => None,
         });
-        let content = printer::print(&File {
-            imports: imports.collect(),
-            items: file.items,
-            ..File::default()
-        });
-        EmittedFile {
-            relative_path: file.path,
-            content,
-            urn: file.urn,
-            skipped: file.skipped,
-        }
+        let imports: BTreeSet<String> = imports.collect();
+        let texts: Vec<&str> = file.items.iter().map(|item| &item.text[..]).collect();
+        (texts.join("\n\n"), imports.into_iter().collect::<Vec<_>>())
+    });
+    let sources: Vec<(String, Vec<String>)> = sources.collect();
+    let asked = sources
+        .iter()
+        .map(|(text, imports)| (&text[..], &imports[..]));
+    let laid = laid(&asked.collect::<Vec<_>>());
+    let written = out.into_iter().zip(laid).map(|(file, laid)| EmittedFile {
+        relative_path: file.path,
+        content: laid.expect("a binding reads"),
+        urn: file.urn,
+        skipped: file.skipped,
     });
     written.collect()
 }
@@ -110,68 +131,41 @@ fn module(path: &str) -> String {
     names.collect::<Vec<_>>().join(".")
 }
 
-fn declared(item: &Item) -> Option<&str> {
-    match item {
-        Item::Type(t) => Some(&t.name),
-        Item::Passage(p) => p.gives(),
-        Item::Example(..) => None,
+/// The names that `text` is written with.
+fn mentioned(text: &str) -> Vec<String> {
+    let words = text.split(|c: char| !c.is_alphanumeric());
+    let words = words.filter(|w| w.starts_with(|c: char| c.is_alphabetic()));
+    words.map(str::to_string).collect()
+}
+
+fn name(name: &str) -> Written {
+    Written(vec![name.to_string()])
+}
+
+fn is(name: &str, body: Written) -> Item {
+    let body = body.to_string();
+    Item {
+        name: name.to_string(),
+        text: format!("{name} = {body}"),
+        mentions: mentioned(&body),
     }
 }
 
-fn mentioned(node: &Node) -> Vec<String> {
-    let mut out = Vec::new();
-    node.each(&mut |n| out.extend(n.head().map(str::to_string)));
-    out
-}
-
-/// Every name `item` mentions.
-fn named(item: &Item) -> Vec<String> {
-    let nodes: Vec<&Node> = match item {
-        Item::Type(t) => vec![&t.body],
-        Item::Passage(p) => p.inputs.iter().chain(&p.answers).collect(),
-        Item::Example(..) => vec![],
-    };
-    nodes.into_iter().flat_map(mentioned).collect()
-}
-
-fn node(kind: Kind) -> Node {
-    Node::new(kind, Span::default())
-}
-
-fn name(name: &str) -> Node {
-    Node::name(name, Span::default())
-}
-
-fn is(name: &str, body: Node) -> Item {
-    Item::Type(tree::Type {
-        name: name.to_string(),
-        params: vec![],
-        body,
-        cond: None,
-        units: vec![],
-        span: Span::default(),
-    })
-}
-
 /// `parts` put together, two of one type numbered.
-fn together(parts: Vec<Node>) -> Vec<Node> {
+fn together(parts: Vec<Written>) -> Written {
     let each = parts.iter().enumerate().map(|(n, part)| {
-        let before = parts[..n].iter().filter(|p| *p == part).count() as u32;
+        let before = parts[..n].iter().filter(|p| *p == part).count();
         match parts.iter().filter(|p| *p == part).count() {
-            1 => part.clone(),
-            _ => node(Kind::Nth(Box::new(part.clone()), before + 1)),
+            1 => part.held(),
+            _ => format!("{} {}", part.held(), before + 1),
         }
     });
-    each.collect()
+    name(&each.collect::<Vec<_>>().join(" & "))
 }
 
 /// `ok`, or `refusal`.
-fn or(ok: Node, refusal: Node) -> Node {
-    let each = [ok, refusal].into_iter().flat_map(|n| match n.kind {
-        Kind::Or(of) => of,
-        kind => vec![node(kind)],
-    });
-    node(Kind::Or(each.collect()))
+fn or(ok: Written, refusal: Written) -> Written {
+    Written([ok.0, refusal.0].concat())
 }
 
 /// `wasi:clocks/monotonic-clock@0.3.3`, or `None` if the
@@ -219,17 +213,12 @@ fn emit_interface(
                 taken.insert(pascal);
             }
             Ok((decl, true)) => {
-                let cases = decl.iter().filter_map(|item| match item {
-                    Item::Type(t) if t.name == pascal => match &t.body.kind {
-                        Kind::Or(_) => Some(&t.body),
-                        _ => None,
-                    },
-                    _ => None,
-                });
+                let is_union = |item: &&Item| item.name == pascal && item.text.contains(" | ");
+                let cases = decl.iter().filter(is_union);
                 let dir = path.trim_end_matches("main.can");
                 type_files.push(Binding {
                     path: format!("{dir}{}/main.can", wit_name.to_lowercase()),
-                    cases: cases.flat_map(mentioned).collect(),
+                    cases: cases.flat_map(|item| item.mentions.clone()).collect(),
                     items: decl,
                     urn: qualified_id.to_string(),
                     skipped: Vec::new(),
@@ -275,7 +264,7 @@ fn emit_interface(
     let mut files = vec![Binding {
         path,
         items,
-        cases: BTreeSet::new(),
+        cases: Vec::new(),
         urn: qualified_id.to_string(),
         skipped,
     }];
@@ -305,7 +294,7 @@ fn emit_type_decl(
     called: &str,
     type_id: TypeId,
 ) -> Result<(Vec<Item>, bool), String> {
-    let alone = |body: Node| Ok((vec![is(called, body)], false));
+    let alone = |body: Written| Ok((vec![is(called, body)], false));
     match &resolve.types[type_id].kind {
         TypeDefKind::Record(record) => {
             // Each field becomes its own newtype, which tells apart fields
@@ -320,14 +309,13 @@ fn emit_type_decl(
                 }
                 fields.push(name(&field));
             }
-            items.push(is(called, node(Kind::And(fields))));
+            items.push(is(called, together(fields)));
             Ok((items, true))
         }
         TypeDefKind::Enum(e) => {
             let cases: Vec<String> = e.cases.iter().map(|c| kebab_to_type(&c.name)).collect();
-            let all = cases.iter().map(|c| name(c)).collect();
             let mut items: Vec<Item> = cases.iter().filter_map(|c| bare_case(c)).collect();
-            items.push(is(called, node(Kind::Or(all))));
+            items.push(is(called, Written(cases.clone())));
             Ok((items, true))
         }
         TypeDefKind::Variant(v) => {
@@ -339,27 +327,27 @@ fn emit_type_decl(
                     Some(held) => items.push(is(&case, render_type(resolve, held)?)),
                     None => items.extend(bare_case(&case)),
                 }
-                cases.push(name(&case));
+                cases.push(case);
             }
-            items.push(is(called, node(Kind::Or(cases))));
+            items.push(is(called, Written(cases)));
             Ok((items, true))
         }
         TypeDefKind::Flags(f) => {
             let flags: Vec<String> = f.flags.iter().map(|f| kebab_to_type(&f.name)).collect();
             let all = flags.iter().map(|f| name(f)).collect();
             let mut items: Vec<Item> = flags.iter().map(|f| is(f, name("Bool"))).collect();
-            items.push(is(called, node(Kind::And(all))));
+            items.push(is(called, together(all)));
             Ok((items, true))
         }
         TypeDefKind::Tuple(t) => {
             let parts = t.types.iter().map(|ty| render_type(resolve, ty));
-            alone(node(Kind::And(together(parts.collect::<Result<_, _>>()?))))
+            alone(together(parts.collect::<Result<_, _>>()?))
         }
         // Opaque: its methods take it like any other input.
         TypeDefKind::Resource => alone(name("Handle")),
         TypeDefKind::Map(k, v) => {
-            let of = vec![render_type(resolve, k)?, render_type(resolve, v)?];
-            alone(node(Kind::Of("Map".to_string(), of)))
+            let (key, value) = (render_type(resolve, k)?, render_type(resolve, v)?);
+            alone(name(&format!("Map({} & {})", key.held(), value.held())))
         }
         TypeDefKind::Type(t) => alone(render_type(resolve, t)?),
         TypeDefKind::Future(_) => Err("future (v1 skips futures)".into()),
@@ -376,7 +364,7 @@ fn emit_type_decl(
 /// The declaration of a case that carries nothing: it needs one only where
 /// its name is already another type's.
 fn bare_case(case: &str) -> Option<Item> {
-    let core = crate::syntax::core_name(case);
+    let core = crate::names::name(case);
     let is_taken =
         crate::checker::BUILTIN_TYPES.contains(&&core[..]) || crate::loader::is_prelude_name(&core);
     is_taken.then(|| is(case, name("Nothing")))
@@ -422,22 +410,19 @@ fn emit_function(
     // Each WIT parameter becomes an input typed by its declared WIT type:
     // the parameter *name* is not surfaced, inputs have none.
     let params = func.params.iter().map(|p| render_type(resolve, &p.ty));
-    let mut inputs = together(params.collect::<Result<_, _>>()?);
+    let params: Vec<Written> = params.collect::<Result<_, _>>()?;
 
     // A free function touches the interface's capability, a zero-data
     // value only the program's entry receives, so reaching the host is
     // written in every header on the way. A resource's methods take their
     // handle instead.
-    let mut world = Vec::new();
-    if matches!(func.kind, FunctionKind::Freestanding) {
-        match inputs.is_empty() {
-            true => inputs.push(name(capability)),
-            false => world.push(name(capability)),
-        }
-    }
-    if inputs.is_empty() {
-        inputs.push(name("Nothing"));
-    }
+    let is_free = matches!(func.kind, FunctionKind::Freestanding);
+    let (inputs, world) = match (params.is_empty(), is_free) {
+        (true, true) => (capability.to_string(), String::new()),
+        (true, false) => ("Nothing".to_string(), String::new()),
+        (false, true) => (together(params).to_string(), format!(" ! {capability}")),
+        (false, false) => (together(params).to_string(), String::new()),
+    };
 
     // The passage gives a type of its own rather than the WIT result's,
     // so that its name never collides with a hand-written wrapper's (the
@@ -454,28 +439,17 @@ fn emit_function(
         FunctionKind::Constructor(_) => (None, Vec::new()),
         _ => binding_return(resolve, func, &gives)?,
     };
-    let answers = match or(name(&gives), refusal.unwrap_or(name(&gives))).kind {
-        Kind::Or(mut answers) => {
-            answers.dedup();
-            answers
-        }
-        _ => unreachable!("a choice"),
-    };
-    items.push(Item::Passage(Passage {
-        inputs,
-        answers,
-        world,
-        bounds: vec![],
-        laws: vec![Law {
-            acts: false,
-            left: node(Kind::Text(vec![Piece::Raw(wit_name.to_string())])),
-            right: None,
-            when: None,
-            span: Span::default(),
-        }],
-        operation: None,
-        span: Span::default(),
-    }));
+    let mut answers = name(&gives);
+    answers
+        .0
+        .extend(refusal.into_iter().flat_map(|refusal| refusal.0));
+    answers.0.dedup();
+    let sides = format!("{inputs} -> {answers}");
+    items.push(Item {
+        name: gives.clone(),
+        mentions: mentioned(&sides),
+        text: format!("{sides}{world}\n  \"{wit_name}\""),
+    });
     Ok((gives, items))
 }
 
@@ -486,7 +460,7 @@ fn binding_return(
     resolve: &Resolve,
     func: &Function,
     gives: &str,
-) -> Result<(Option<Node>, Vec<Item>), String> {
+) -> Result<(Option<Written>, Vec<Item>), String> {
     let Some(t) = &func.result else {
         return Ok((None, vec![is(gives, name("Nothing"))]));
     };
@@ -499,7 +473,7 @@ fn binding_return(
         StructuralKind::Plain => (None, vec![is(gives, render_type(resolve, t)?)]),
         StructuralKind::Tuples(parts) => {
             let item = format!("{gives}Item");
-            let list = node(Kind::Of("List".to_string(), vec![name(&item)]));
+            let list = name(&format!("List({item})"));
             let repeat = repeat(resolve, &parts)?;
             (None, vec![is(gives, list), is(&item, repeat)])
         }
@@ -508,12 +482,12 @@ fn binding_return(
 
 /// A tuple whose parts share one type: Canon has no positional product,
 /// and this one is told by its numbers.
-fn repeat(resolve: &Resolve, parts: &[Type]) -> Result<Node, String> {
+fn repeat(resolve: &Resolve, parts: &[Type]) -> Result<Written, String> {
     let rendered = parts.iter().map(|p| render_type(resolve, p));
     let rendered = rendered.collect::<Result<Vec<_>, _>>()?;
     match &rendered[..] {
         [first, rest @ ..] if !rest.is_empty() && rest.iter().all(|r| r == first) => {
-            Ok(node(Kind::And(together(rendered))))
+            Ok(together(rendered))
         }
         _ => Err(format!(
             "inline tuple of arity {} with parts of different types",
@@ -565,7 +539,7 @@ fn structural_kind(resolve: &Resolve, t: &Type) -> StructuralKind {
 
 /// How a binding writes WIT type `t`. `Err` for unsupported shapes
 /// (future, stream, inline tuple).
-pub(crate) fn render_type(resolve: &Resolve, t: &Type) -> Result<Node, String> {
+pub(crate) fn render_type(resolve: &Resolve, t: &Type) -> Result<Written, String> {
     match t {
         Type::Bool => Ok(name("Bool")),
         // All WIT integer widths collapse to `Int` per the design doc.
@@ -591,7 +565,7 @@ pub(crate) fn render_type(resolve: &Resolve, t: &Type) -> Result<Node, String> {
 }
 
 /// What a WIT type is, written where it stands.
-fn render_kind(resolve: &Resolve, id: TypeId) -> Result<Node, String> {
+fn render_kind(resolve: &Resolve, id: TypeId) -> Result<Written, String> {
     let td = &resolve.types[id];
     let held = |t: &Option<Type>| match t {
         Some(t) => render_type(resolve, t),
@@ -599,8 +573,8 @@ fn render_kind(resolve: &Resolve, id: TypeId) -> Result<Node, String> {
     };
     match &td.kind {
         TypeDefKind::List(t) => {
-            let of = vec![render_type(resolve, t)?];
-            Ok(node(Kind::Of("List".to_string(), of)))
+            let of = render_type(resolve, t)?;
+            Ok(name(&format!("List({of})")))
         }
         TypeDefKind::Option(t) => Ok(or(render_type(resolve, t)?, name("Nothing"))),
         TypeDefKind::Result(r) => Ok(or(held(&r.ok)?, held(&r.err)?)),

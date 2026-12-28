@@ -1,7 +1,15 @@
-Draft = Text
+Draft = Frontispiece & Source
 
 Draft -> Relaid
-  Relaid = Laid(Listing = Parsed) when Parsed(Source = Text(Draft)) = Parsed
-  Relaid = Text(Unread) when Parsed(Source = Text(Draft)) = Unread
+  Relaid = "={Laid(Listing(Imports = Prefaced(Frontispiece(Draft)) & Items(Parsed)))}"
+    when Parsed(Source(Draft)) = Parsed
+  Relaid = Text(Unread) when Parsed(Source(Draft)) = Unread
 
+Frontispiece = Text
+
+Frontispiece -> Prefaced
+  Prefaced = Imports(Parsed) when Parsed(Source = Text(Frontispiece)) = Parsed
+  Prefaced = List() when Parsed(Source = Text(Frontispiece)) = Unread
+
+Prefaced = Imports
 Relaid = Text

@@ -1,3 +1,5 @@
+Mark from tic-tac-toe
+
 Board & Square -> Piece
   Piece = "" when At(Board & Square) = Nothing
   Piece = Piece(Mark) when At(Board & Square) = Mark

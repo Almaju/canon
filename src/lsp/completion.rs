@@ -4,10 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::syntax::printer::header;
-use crate::syntax::tree::{Item, Kind, Node, Type};
+use crate::written::{Declaration, Kind};
 
-use super::handlers::{defined, BUILTINS};
+use super::handlers::BUILTINS;
 
 /// One completion result. `label` is the text the editor inserts,
 /// `detail` the line shown beside it.
@@ -27,7 +26,7 @@ const ENUM_MEMBER: u32 = 20;
 /// gives what the file may name.
 pub(super) fn completion_items(
     before: &str,
-    sight: impl FnOnce() -> Vec<Item>,
+    sight: impl FnOnce() -> Vec<Declaration>,
 ) -> Vec<CompletionItem> {
     let Some(inside) = place(before) else {
         return Vec::new();
@@ -35,8 +34,8 @@ pub(super) fn completion_items(
     let items = sight();
     let mut offered: BTreeMap<&str, (String, u32)> = BTreeMap::new();
     for item in &items {
-        if let Item::Type(t) = item {
-            offered.insert(&t.name, (defined(t), CLASS));
+        if let Some(name) = item.defines() {
+            offered.insert(name, (item.text.clone(), CLASS));
         }
     }
     for (name, says) in BUILTINS {
@@ -44,18 +43,12 @@ pub(super) fn completion_items(
         offered.entry(name).or_insert((says, CLASS));
     }
     for item in &items {
-        match item {
-            Item::Passage(p) => {
-                for name in p.answered() {
-                    offered.entry(name).or_insert((header(p), FUNCTION));
-                }
-            }
-            Item::Type(t) => {
-                for name in t.cases().filter_map(Node::head) {
-                    offered.entry(name).or_insert((defined(t), ENUM_MEMBER));
-                }
-            }
-            Item::Example(..) => {}
+        let (says, kind) = match item.kind {
+            Kind::Passage => (&item.header, FUNCTION),
+            _ => (&item.text, ENUM_MEMBER),
+        };
+        for name in &item.gives {
+            offered.entry(name).or_insert((says.clone(), kind));
         }
     }
     let fits: Vec<&str> = match inside {
@@ -112,24 +105,14 @@ fn place(before: &str) -> Option<Option<&str>> {
 }
 
 /// What `item` says a `name` is taken from.
-fn sources<'a>(item: &'a Item, name: &str) -> Vec<&'a str> {
-    match item {
-        Item::Passage(p) if p.gives() == Some(name) => {
-            p.inputs.iter().filter_map(Node::head).collect()
-        }
-        Item::Type(t) if t.name == name => parts(t).collect(),
-        Item::Type(t) if parts(t).any(|part| part == name) => vec![&t.name],
+fn sources<'a>(item: &'a Declaration, name: &str) -> Vec<&'a str> {
+    let takes = || item.takes.iter().map(|name| &name[..]);
+    match item.defines() {
+        None if item.answer == name => takes().collect(),
+        Some(own) if own == name => takes().collect(),
+        Some(own) if takes().any(|part| part == name) => vec![own],
         _ => vec![],
     }
-}
-
-/// The names of what `t` holds: itself another name, or several together.
-fn parts(t: &Type) -> impl Iterator<Item = &str> {
-    let of = match &t.body.kind {
-        Kind::And(of) => &of[..],
-        _ => std::slice::from_ref(&t.body),
-    };
-    of.iter().filter_map(Node::head)
 }
 
 #[cfg(test)]

@@ -1,30 +1,32 @@
-//! Tests for the parser's error-recovery strategy. A single bad token
-//! does not abort the whole parse: `parse_all` resynchronizes at the next
-//! declaration and keeps going, so one file can report many syntax errors
-//! at once. These can't be expressed as a `.can` fixture because they
-//! assert on the *set* of errors, not a single golden `.stderr`.
+//! A declaration that does not read costs nothing to the others: one file can
+//! report many errors at once, which an editor shows. These can't be expressed
+//! as a `.can` fixture because they assert on the *set* of errors, not a
+//! single golden `.stderr`.
 
-use canon::syntax::parser::{parse, parse_all};
-use canon::syntax::tree::{File, Item};
+use canon::error::CanonError;
+use canon::written::{declarations, Declaration, Kind};
 
-/// The names `file` declares: its types, and what its passages answer.
-fn names(file: &File) -> Vec<&str> {
-    let names = file.items.iter().filter_map(|item| match item {
-        Item::Type(t) => Some(&t.name[..]),
-        Item::Passage(p) => p.gives(),
-        Item::Example(..) => None,
+fn read(source: &str) -> (Vec<Declaration>, Vec<CanonError>) {
+    declarations(&[(source, 0)]).remove(0)
+}
+
+/// The names `items` declare: types, and what passages answer.
+fn names(items: &[Declaration]) -> Vec<&str> {
+    let names = items.iter().map(|item| match item.kind {
+        Kind::Type => item.defines().expect("a type has a name"),
+        _ => &item.answer,
     });
     names.collect()
 }
 
 /// Two independent broken top-level definitions each surface their own
-/// error, and the well-formed definition between them still parses.
+/// error, and the well-formed definition between them still reads.
 #[test]
 fn recovers_across_top_level_items() {
-    let (file, errors) = parse_all("Foo = &\n\nBar = Text\n\nBaz = |\n", 0);
-    assert_eq!(errors.len(), 2, "expected one error per broken definition");
-    // The good definition in the middle survived recovery.
-    assert_eq!(names(&file), ["Bar"]);
+    let (items, errors) = read("Foo = &\n\nBar = Text\n\nBaz = |\n");
+    let lines: Vec<u32> = errors.iter().map(|e| e.span().line).collect();
+    assert_eq!(lines, [1, 5], "one error per broken definition: {errors:?}");
+    assert_eq!(names(&items), ["Bar"]);
 }
 
 /// A broken law reports one error, and the passages on either side of its
@@ -34,29 +36,20 @@ fn recovers_across_passages() {
     let src = "Bool -> Said\n  Said = \"a\" when Bool = False\n  Said = \"b\" when Bool = True\n\n\
                Int -> Broken\n  Broken = \"a\" when Int = 1\n  Broken = 1 2 3\n  Broken = \"c\" when Int = 2\n\n\
                Text -> Told\n  Told = Text\n";
-    let (file, errors) = parse_all(src, 0);
+    let (items, errors) = read(src);
     assert_eq!(errors.len(), 1, "expected exactly one error: {errors:?}");
     assert_eq!(errors[0].span().line, 7, "the error is at the broken law");
-    assert_eq!(names(&file), ["Said", "Told"]);
-    let laws = file.items.iter().map(|item| match item {
-        Item::Passage(p) => p.laws.len(),
-        _ => 0,
-    });
+    assert_eq!(names(&items), ["Said", "Told"]);
+    let laws = items.iter().map(|item| item.text.lines().count() - 1);
     assert_eq!(laws.collect::<Vec<_>>(), [2, 1]);
 }
 
-/// Recovery is inert on a clean parse: no spurious errors, and the
-/// file comes back intact.
+/// Recovery is inert on a clean source: no spurious errors, and what it
+/// declares comes back intact.
 #[test]
 fn clean_source_yields_no_errors() {
-    let (file, errors) = parse_all("Bool = False | True\n", 0);
+    let (items, errors) = read("Notes from book\n\nBool = False | True\n");
     assert!(errors.is_empty(), "clean source produced {errors:?}");
-    assert_eq!(file.items.len(), 1);
-}
-
-/// `parse` gives the *first* error encountered.
-#[test]
-fn parse_returns_first_error() {
-    let err = parse("Foo = &\n\nBaz = |\n", 0).expect_err("should be an error");
-    assert_eq!(err.span().line, 1, "first error should be the earliest one");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].gives, ["False", "True"]);
 }

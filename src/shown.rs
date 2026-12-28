@@ -1,6 +1,6 @@
 //! What the compiler says of the core, in the words of the source.
 
-use super::core::written;
+use crate::names::written;
 
 /// `message` with each piece of the core it quotes written as the source
 /// writes it.

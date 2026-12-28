@@ -4,12 +4,13 @@ use crate::ast::{
 };
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
+use crate::made::NAMELESS;
 use crate::packed::unpacked;
+use crate::prelude;
 use crate::reading::{declared, Cargo, Filed, Read, Refused, Shelf};
 use crate::settled::settled;
-use crate::syntax::spans::numbered;
-use crate::syntax::tree::Item as SyntaxItem;
-use crate::syntax::NAMELESS;
+use crate::spans::numbered;
+use crate::written::{self, Declaration, Kind};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -308,12 +309,8 @@ pub struct BundledFile {
     /// Path relative to the package root, e.g. `"wasi/clocks@0.3.3/monotonic-clock/main.can"`.
     /// Always uses `/` separators.
     pub path: &'static str,
-    /// What the file declares, packed at build time.
-    pub tree: &'static str,
     /// The file as it is written.
     pub written: &'static str,
-    /// The equations, packed, from which `tree` was generated, if any.
-    pub equations: Option<&'static str>,
     /// Build-time absolute path. Used by the LSP for go-to-definition when
     /// the binary is run against its source tree. For an installed binary
     /// this path won't exist on the user's filesystem; the LSP must cope
@@ -721,7 +718,7 @@ fn local_package_name(root: &Path) -> String {
 
 /// The stem of the file that declares what the core calls `name`.
 fn file_stem(name: &str) -> String {
-    kebab_case(crate::syntax::written(name))
+    kebab_case(crate::names::written(name))
 }
 
 /// What a file declares, with the bodies its laws ask for.
@@ -857,7 +854,7 @@ impl Loading {
             let near = near.map(|near| Rc::new(settled(near.clone())));
             crate::laws::by_type(near)
                 .remove(name)
-                .or_else(|| telling_bundled(name))
+                .or_else(|| prelude::telling(name))
         };
         let (mut found, mut refusal) = (None, None);
         if let Some(question) = crate::laws::question(&read.module, &telling) {
@@ -1353,13 +1350,23 @@ fn qualify_names(
 pub fn placed(error: CanonError) -> CanonError {
     let at = *error.span();
     let error = match at.file & SOURCE {
-        0 => { error.reworded(crate::syntax::shown) }.moved(crate::reading::located(at)),
+        0 => { error.reworded(crate::shown::shown) }.moved(crate::reading::located(at)),
         _ => error.moved(at.with_file(at.file & !SOURCE)),
     };
-    error.reworded(crate::syntax::aloud)
+    error.reworded(crate::shown::aloud)
 }
 
 impl LoadResult {
+    /// The sources whose form is their author's: not those of `.md` assets,
+    /// which the compiler writes, nor of dependencies, published as they
+    /// stand; bundled packages are never in `local_sources`.
+    pub fn own_sources(&self) -> Vec<&LoadedSource> {
+        let own = self.local_sources.iter().filter(|src| {
+            src.path.extension().and_then(|e| e.to_str()) != Some("md") && !is_packaged(&src.path)
+        });
+        own.collect()
+    }
+
     /// The example at `span`, as the source writes it.
     pub fn written(&self, span: &Span) -> Option<&str> {
         let piece = crate::reading::origin(span);
@@ -1436,76 +1443,119 @@ pub fn load_open(path: &Path, source: &str) -> Result<LoadResult> {
 /// from, and the prelude's. A declaration that does not read yet is left
 /// out, and so is what does not resolve: a file being written loses
 /// nothing else to it.
-pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, SyntaxItem)> {
+pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, Declaration)> {
+    static PRELUDES: LazyLock<Vec<Vec<Declaration>>> = LazyLock::new(|| {
+        let files = bundled_package(PRELUDE).map_or(&[][..], |p| p.files);
+        let texts: Vec<_> = files.iter().map(|f| (f.written, 0)).collect();
+        let read = written::declarations(&texts).into_iter();
+        read.map(|(all, _)| all).collect()
+    });
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
-    let read = |text: &str, file| crate::syntax::parser::parse_all(text, file).0;
-    let file = read(source, file_id_of(path));
-    let mut out: Vec<(PathBuf, SyntaxItem)> = Vec::new();
-    let mut add = |path: &Path, items: Vec<SyntaxItem>| {
-        out.extend(items.into_iter().map(|item| (path.to_path_buf(), item)));
+    let prelude = || {
+        let files = bundled_package(PRELUDE).into_iter().flat_map(|p| p.files);
+        files.zip(&*PRELUDES)
     };
-    add(path, file.items.clone());
-    let prelude = || bundled_package(PRELUDE).into_iter().flat_map(|p| p.files);
+    let imports = imports_of(source);
     let entries = [(path.to_path_buf(), source.to_string())];
-    if let Ok((shelf, berths)) = Shelf::around(dir, &entries) {
-        let own = shelf.at(&berths[0]);
-        let near = |filed: &&Filed| {
-            let is_beside =
-                own.is_some_and(|own| filed.origin == own.origin && filed.module() == own.module());
-            is_beside && filed.path != path && !filed.name().ends_with("_test.can")
-        };
-        for filed in shelf.files.iter().filter(near) {
-            add(&filed.path, read(&filed.text, filed.file).items);
-        }
-        for import in &file.imports {
-            let places = own.map(|own| shelf.module(own, &import.path));
+    let shelf = Shelf::around(dir, &entries).ok();
+    // The files of its folder, whole, then those it imports from.
+    let mut near: Vec<(&Path, &str, Option<Vec<&str>>)> = vec![(path, source, None)];
+    let mut out: Vec<(PathBuf, Declaration)> = Vec::new();
+    let is_of = |item: &Declaration, names: &[&str]| {
+        let is_it = |name: &str| names.contains(&name);
+        item.defines().is_some_and(is_it) || is_it(&item.answer)
+    };
+    if let Some((shelf, own)) =
+        { shelf.as_ref() }.and_then(|(shelf, berths)| Some((shelf, shelf.at(&berths[0])?)))
+    {
+        near.extend(shelf.files.iter().filter_map(|filed| {
+            let is_beside = filed.origin == own.origin && filed.module() == own.module();
+            let is_near = is_beside && filed.path != path && !filed.name().ends_with("_test.can");
+            is_near.then_some((filed.path.as_path(), &*filed.text, None))
+        }));
+        let paths: BTreeSet<&str> = imports.iter().map(|(_, path)| *path).collect();
+        for from in paths {
+            let names = imports.iter().filter(|(_, path)| *path == from);
+            let names: Vec<&str> = names.map(|(name, _)| *name).collect();
+            let places = shelf.module(own, from);
             let is_it = |origin: &str, module: String| {
-                let mut places = places.iter().flatten();
+                let mut places = places.iter();
                 places.any(|place| place.0 == origin && place.1 == module)
             };
-            let of_shelf = shelf
-                .files
-                .iter()
-                .filter(|filed| is_it(&filed.origin, filed.module()));
-            let of_shelf =
-                of_shelf.map(|filed| (filed.path.as_path(), read(&filed.text, filed.file)));
-            let of_prelude = prelude().filter(|file| is_it(PRELUDE, module_of(file.path)));
-            let of_prelude = of_prelude.map(|file| {
-                (
-                    Path::new(file.abs_path),
-                    read(file.written, bundled_file_id(file)),
-                )
-            });
-            for (at, tree) in of_shelf.chain(of_prelude) {
-                for (name, _) in &import.names {
-                    add(at, crate::syntax::declaring(&tree, name).cloned().collect());
-                }
+            let of_shelf = { shelf.files.iter() }
+                .filter(|filed| is_it(&filed.origin, filed.module()))
+                .map(|filed| (filed.path.as_path(), &*filed.text, Some(names.clone())));
+            near.extend(of_shelf);
+            let of_prelude = prelude().filter(|(file, _)| is_it(PRELUDE, module_of(file.path)));
+            for (file, items) in of_prelude {
+                let items = items.iter().filter(|item| is_of(item, &names));
+                out.extend(items.map(|item| (PathBuf::from(file.abs_path), item.clone())));
             }
         }
     }
+    let texts: Vec<(&str, u32)> = near.iter().map(|(_, text, _)| (*text, 0)).collect();
+    let near = near.iter().zip(written::declarations(&texts));
+    out.extend(near.flat_map(|((path, _, names), (items, _))| {
+        let items = items.into_iter();
+        let items = items.filter(|item| names.as_ref().is_none_or(|names| is_of(item, names)));
+        items.map(|item| (path.to_path_buf(), item))
+    }));
     // A type of the package takes the place of the prelude's.
-    let types = out.iter().filter_map(|(_, item)| match item {
-        SyntaxItem::Type(t) => Some(t.name.clone()),
-        _ => None,
-    });
-    let own: HashSet<String> = types.collect();
-    for file in prelude().filter(|file| Path::new(file.abs_path) != path) {
+    let own = out.iter().filter_map(|(_, item)| item.defines());
+    let own: HashSet<String> = own.map(str::to_string).collect();
+    for (file, items) in prelude().filter(|(file, _)| Path::new(file.abs_path) != path) {
         // Of the host, a program names the capabilities.
         let of_host = urn_base_for_bundled_path(file.path).is_some();
-        let items = read(file.written, bundled_file_id(file)).items.into_iter();
-        let items = items.filter(|item| match item {
-            SyntaxItem::Type(t) => {
-                let name = crate::syntax::core_name(&t.name);
-                !own.contains(&t.name)
-                    && (!of_host || crate::syntax::types::names_interface(&name, t.span))
+        let items = items.iter().filter(|item| match item.kind {
+            Kind::Type => {
+                let name = item.defines().unwrap_or_default();
+                let named = || names_interface(&crate::names::name(name), bundled_file_id(file));
+                !own.contains(name) && (!of_host || named())
             }
-            SyntaxItem::Passage(_) if of_host => false,
-            SyntaxItem::Passage(p) => p.gives().is_none_or(|name| !own.contains(name)),
-            SyntaxItem::Example(..) => false,
+            Kind::Passage => !of_host && !own.contains(&item.answer),
+            Kind::Example => false,
         });
-        out.extend(items.map(|item| (PathBuf::from(file.abs_path), item)));
+        out.extend(items.map(|item| (PathBuf::from(file.abs_path), item.clone())));
     }
     out
+}
+
+/// Whether the type `name` of `file` is named as the interface that the
+/// binding file is of.
+pub fn names_interface(name: &str, file: u32) -> bool {
+    let path = crate::error::file_path(file).unwrap_or_default();
+    let path = path.replace('\\', "/");
+    let module = path.strip_suffix("/main.can").unwrap_or_default();
+    let folder = module.rsplit('/').next().unwrap_or_default();
+    path.contains('@') && folder.replace('-', "") == name.to_lowercase()
+}
+
+/// What each of the files at `paths`, side by side in the folder `dir`,
+/// declares, however the program they are of goes.
+pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<Vec<Item>>> {
+    let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let paths: Vec<PathBuf> = paths.iter().map(|path| real(path)).collect();
+    let entries = with_sources(&paths)?;
+    let (shelf, berths) = Shelf::around(&real(dir), &entries)?;
+    let filed: Vec<&Filed> = berths.iter().filter_map(|berth| shelf.at(berth)).collect();
+    let read = shelf.read(&filed, false).into_iter().map(|(_, read)| {
+        let mut module = read.map_err(placed)?.module;
+        crate::ast::resolve_new_syntax(&mut module);
+        Ok(module.items)
+    });
+    read.collect()
+}
+
+/// The files at `paths`, each with its text.
+fn with_sources(paths: &[PathBuf]) -> Result<Vec<(PathBuf, String)>> {
+    let read = |path: &PathBuf| {
+        let source = fs::read_to_string(path).map_err(|err| CanonError::CheckError {
+            message: format!("could not read `{}`: {}", path.display(), err),
+            span: Span::default(),
+        })?;
+        Ok((path.clone(), source))
+    };
+    paths.iter().map(read).collect()
 }
 
 fn load_entry(entry: &Path, is_tested: bool) -> Result<LoadResult> {
@@ -1535,15 +1585,7 @@ fn load_entry(entry: &Path, is_tested: bool) -> Result<LoadResult> {
     } else {
         canonical.parent().unwrap_or_else(|| Path::new("."))
     };
-    let mut sources = Vec::new();
-    for path in entries {
-        let source = fs::read_to_string(&path).map_err(|err| CanonError::CheckError {
-            message: format!("could not read `{}`: {}", path.display(), err),
-            span: Span::default(),
-        })?;
-        sources.push((path, source));
-    }
-    let (shelf, entries) = Shelf::around(dir, &sources)?;
+    let (shelf, entries) = Shelf::around(dir, &with_sources(&entries)?)?;
     let families: &[&str] = if is_tested { &["String"] } else { &[] };
     Loading::new(shelf, entries, find_project_root(dir)).load(families, library)
 }
@@ -1584,7 +1626,7 @@ fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::
 }
 
 /// Whether `item` reads or writes in JSON a type that declares a unit: the
-/// compiler makes it where the type stands (`syntax::units`).
+/// compiler makes it where the type stands.
 pub fn counts_in_json(item: &Item) -> bool {
     let Item::Function(f) = item else {
         return false;
@@ -1657,7 +1699,7 @@ const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];
 static OF_PRELUDE: LazyLock<BTreeMap<String, Vec<&BundledFile>>> = LazyLock::new(|| {
     let mut names: BTreeMap<String, Vec<&BundledFile>> = BTreeMap::new();
     for file in bundled_package(PRELUDE).map_or(&[][..], |package| package.files) {
-        for item in settled(unpacked(file.tree)).items {
+        for item in settled(unpacked(prelude::told(file).tree())).items {
             let name = match item {
                 Item::TypeDef(td) => td.name.name,
                 Item::Function(f) => f.name.name,
@@ -1709,20 +1751,6 @@ pub fn is_bundled(path: &Path) -> bool {
     bundled_twin(path).is_some()
 }
 
-/// The file of the prelude that says what a type is.
-fn telling_bundled(name: &str) -> Option<Rc<Module>> {
-    thread_local! {
-        static PRELUDE_TYPES: HashMap<String, Rc<Module>> = {
-            let files = bundled_package(PRELUDE).into_iter().flat_map(|p| p.files);
-            let files = files.filter(|f| !f.path.contains('@'));
-            let files = files.map(|f| numbered(unpacked(f.equations.unwrap_or(f.tree)), 0));
-            let files = files.map(|module| Rc::new(settled(module)));
-            crate::laws::by_type(files)
-        };
-    }
-    PRELUDE_TYPES.with(|types| types.get(name).cloned())
-}
-
 /// `module` with the bodies that `canonc` finds for its `question`.
 fn solved(module: &Module, question: String) -> Result<Module> {
     match crate::codegen::canonc::kept("solved", question) {
@@ -1732,12 +1760,6 @@ fn solved(module: &Module, question: String) -> Result<Module> {
             span: module.span,
         }),
     }
-}
-
-/// What the laws of a bundled file ask of `canonc`, if any wait for a body.
-pub fn bundled_question(file: &BundledFile) -> Option<String> {
-    let laws = numbered(unpacked(file.equations?), 0);
-    crate::laws::question(&laws, &telling_bundled)
 }
 
 /// The id spans lexed from `path` carry (`error::file_id` over the
@@ -1882,19 +1904,14 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     type Cache = HashMap<(&'static str, usize), Parsed>;
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(Cache::new()));
-    let key = (current.path, current.tree.as_ptr() as usize);
+    let told = prelude::told(current);
+    let key = (current.path, current.written.as_ptr() as usize);
     if let Some(parsed) = cache.lock().unwrap().get(&key) {
         return Ok(parsed.clone());
     }
 
     let file = bundled_file_id(current);
-    let mut written = numbered(unpacked(current.tree), file);
-    // A prelude just edited is ahead of the answers kept with the compiler.
-    if current.equations == Some(current.tree) {
-        if let Some(question) = bundled_question(current) {
-            written = numbered(solved(&written, question)?, file);
-        }
-    }
+    let written = numbered(unpacked(told.tree()), file);
     let kept = pieces(&written);
     let mut module = settled(written);
     // A bundled file at a versioned package path
@@ -1902,7 +1919,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     // exactly like a vendored file under `deps/`.
     let seed_urn = urn_base_for_bundled_path(current.path);
     apply_bindings(&mut module.items, seed_urn.as_deref());
-    let laws = current.equations.map(|laws| settled(unpacked(laws)));
+    let laws = { told.found.as_ref() }.map(|_| settled(unpacked(&told.laws)));
     note_functions(&mut module, laws.as_ref());
     resolve_new_syntax(&mut module);
 

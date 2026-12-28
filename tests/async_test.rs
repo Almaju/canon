@@ -3,9 +3,11 @@
 use canon::ast::{resolve_new_syntax, Module};
 use canon::checker;
 
+mod common;
+
 /// `source` read as a file of the bindings of `canon:builtins/x`.
 fn parse(source: &str) -> Module {
-    let mut module = canon::syntax::module(source, 0, &|_: &str| vec![]).expect("the source reads");
+    let mut module = common::parsed(source);
     canon::loader::apply_bindings(&mut module.items, Some("canon:builtins/x@0.1.0"));
     resolve_new_syntax(&mut module);
     let mut wit = canon::codegen::vendored_resolve().clone();
