@@ -5,17 +5,21 @@ Amassed = Guesses
 Answers = Guesses
 Applied = Guesses
 
-Arguments & Expr & Goal & Receiver & Registry -> Sense
-  Guesses
+Arguments & Expr & Goal & Receiver & Registry -> Likely
+  Likely
     = Applied(Arguments & Goal & Registry)
         then Amassed(Arguments & Goal)
         then Gained(Arguments & Goal & Registry & Starts = (Owned(Expr & Registry) then Receiver))
-        then Aimed(Goal & Receiver & Registry)
+
+Arguments & Expr & Goal & Receiver & Registry -> Sense
+  Guesses
+    = Aimed(Goal & Receiver & Registry)
         then Widened(Registry & Title = Goal)
         then Minted(Goal & Registry)
         then Primitive(Goal & Lineage(Registry & Title = Receiver) & Registry)
         then Recast(Arguments & Goal & Registry)
-  Sense = Sense(Guesses)
+  Sense = Sense(Guesses) when First(Likely(Arguments & Expr & Goal & Receiver & Registry)) = Nothing
+  Sense = Text when First(Likely(Arguments & Expr & Goal & Receiver & Registry)) = Text
 
 Arguments & Goal & Lineage & Registry -> Gained
   Gained
@@ -39,7 +43,9 @@ Arguments & Goal & Registry & Starts -> Gained
     Starts
     & Gained = List(Text)()
     & (Gained & Text -> Gained
-        = Gained then Gained(Arguments & Goal & Lineage(Registry & Title = Text) & Registry)
+        Gained = Gained when Length(Gained) != 0
+        Gained = Gained(Arguments & Goal & Lineage(Registry & Title = Text) & Registry)
+          when Length(Gained) = 0
       )
   )
 
@@ -215,10 +221,13 @@ Goal & Registry -> IsStated
     when Goal != ("Bool" | "Float" | "Int" | "String")
   IsStated = True when Goal = ("Bool" | "Float" | "Int" | "String")
 
+Goal & Registry -> IsVocal
+  IsVocal = Contains(Key = Goal & Map = Vocals(Registry))
+
 Goal & Registry -> Minted
   IsMinted
     = (Length(Shapes(Goal & Registry)) = 0
-         & IsVocal(Goal) = False
+         & IsVocal(Goal & Registry) = False
          & IsStated(Goal & Registry) = True)
   Minted = List(Goal) when IsMinted = True
   Minted = List(Text)() when IsMinted = False
@@ -228,9 +237,6 @@ Goal & Registry -> Shapes
     Makings(Registry & Title = Goal)
     & Test = (Arrow -> Bool = Length(Components(Arrow)) != 0)
   )
-
-Goal -> IsVocal
-  IsVocal = Contains(Contained = Goal & Vocabulary())
 
 Guesses = List(Text)
 
@@ -252,6 +258,7 @@ Item -> Multiple
   Multiple = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
 
 Lambdas = List(Text)
+Likely = Guesses
 
 Makings -> Answers
   Answers = List(Makings & (Arrow -> Text = Title(Type = Answer(Arrow))))
@@ -264,6 +271,13 @@ Nothing -> Vocabulary
   Vocabulary = Split(
     Separator = " "
     & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+  )
+
+Nothing -> Vocals
+  Vocals = Folded(
+    Vocabulary()
+    & Vocals = Map(Text & Bool)()
+    & (Text & Vocals -> Vocals = Inserted(Key = Text & Map = Vocals & Value = True))
   )
 
 Operand & Registry -> Sense
@@ -317,3 +331,4 @@ Shapes = Makings
 Sounded = Heard
 Starts = List(Text)
 Vocabulary = List(Text)
+Vocals = Map(Text & Bool)

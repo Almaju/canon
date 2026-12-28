@@ -1,4 +1,19 @@
-Arrow & Type from canonc
+Arrow & Item & Signature & Type & Typedef from canonc
+
+Arrow & Leaflet & Takings -> Leafed
+  Leafed = Inserted(Key = Leaflet & Map = Takings & Value = Makings(List(Arrow)))
+    when Value(Key = Leaflet & Map = Takings) = Nothing
+  Leafed = Inserted(Key = Leaflet & Map = Takings & Value = Makings(Makings then Arrow))
+    when Value(Key = Leaflet & Map = Takings) = Makings
+
+Arrow & Takings -> Noted
+  Noted = Folded(
+    Strains(Arrow)
+    & Noted = Takings
+    & (Noted & Text -> Noted
+        = Leafed(Arrow & Leaflet = "{Label(Arrow)} from {Text}" & Takings = Noted)
+      )
+  )
 
 Arrow & Title -> IsLed
   IsLed = (Text = Title) when First(Components(Arrow)) = Text
@@ -8,6 +23,16 @@ Arrow -> Payload | Nothing
   Nothing when Title(Answer(Arrow)) != ("Option" | "Result")
   Payload = Title(Type)
     when Title(Answer(Arrow)) = ("Option" | "Result") & First(Types(Answer(Arrow))) = Type
+
+Arrow -> Strains
+  Strains = Folded(
+    Components(Arrow)
+    & Strains = List(Text)()
+    & (Strains & Text -> Strains
+        Strains = Strains then Text when Contains(Contained = Text & Strains) = False
+        Strains = Strains when Contains(Contained = Text & Strains) = True
+      )
+  )
 
 Errant = Makings
 
@@ -34,16 +59,28 @@ Goal & Lineage & Registry -> Takers
   )
 
 Goal & Registry & Title -> Taking
-  Taking
-    = Reversed(
-          Filtered(Makings(Registry & Title = Goal) & Test = (Arrow -> Bool = IsLed(Arrow & Title)))
-        )
-        then Filtered(
-               Makings(Registry & Title = Goal)
-               & Test = (Arrow -> Bool = Contains(Contained = Title & Components(Arrow)))
-             )
+  Taking = List(Arrow)() when Value(Key = "{Goal} from {Title}" & Map = Takings(Registry)) = Nothing
+  Taking = Reversed(Filtered(Makings & Test = (Arrow -> Bool = IsLed(Arrow & Title)))) then Makings
+    when Value(Key = "{Goal} from {Title}" & Map = Takings(Registry)) = Makings
 
 IsLed = Bool
+Leafed = Takings
+Leaflet = Text
+Noted = Takings
 Payload = Text
+
+Program -> Takings
+  Takings = Folded(
+    Every(Program)
+    & Takings = Map(Text & Makings)()
+    & (Item & Takings -> Takings
+        Takings = Noted(Arrow & Takings) when Item = Arrow & Realm(Arrow) = Ordinary
+        Takings = Takings when Item = (Signature | Typedef)
+        Takings = Takings when Item = Arrow & Realm(Arrow) != Ordinary
+      )
+  )
+
+Strains = Components
 Takers = Makings
 Taking = Makings
+Takings = Map(Text & Makings)

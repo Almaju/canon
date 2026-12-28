@@ -1,0 +1,2 @@
+error[tests/checker/fail/written_type_defined_by_itself.can:2:1]: `Json` is defined through itself
+error[tests/checker/fail/written_type_defined_by_itself.can:6:34]: an `Encoded` is a `Text`, not a `Reply`

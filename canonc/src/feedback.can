@@ -1,0 +1,9 @@
+Brief & Ruling from checked
+
+Feedback = Text
+Phase = Text
+
+Phase & Text -> Feedback
+  Feedback = "" when Phase != ("emitted" | "ruling")
+  Feedback = Emitted(Source = Text) when Phase = "emitted"
+  Feedback = Ruling(Brief = Text) when Phase = "ruling"

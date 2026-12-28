@@ -7,7 +7,7 @@
 //! `tests/checker_fixtures.rs`. Reach for this file only when the
 //! test needs one phase of the checker alone.
 
-use canon::checker::{self, check_with_entry, lint_dead_code};
+use canon::checker::check;
 use canon::loader::{load_text, LoadResult};
 use std::path::Path;
 
@@ -17,23 +17,9 @@ fn load(source: &str) -> LoadResult {
 
 fn dead_code(source: &str) -> Vec<String> {
     let loaded = load(source);
-    let errors = lint_dead_code(&loaded.module, loaded.entry_items_start);
-    errors.iter().map(|e| e.message().to_string()).collect()
-}
-
-/// Sanity check: `check` (zero offset) and `check_with_entry(_, 0)`
-/// are observationally identical on well-formed input.
-#[test]
-fn check_and_check_with_entry_zero_agree() {
-    let loaded = load(
-        r#"
-Run -> 0 ! Output
-  ! new Output = old Output then "hi"
-"#,
-    );
-    let a = checker::check(&loaded.module);
-    let b = check_with_entry(&loaded.module, 0);
-    assert_eq!(format!("{:?}", a), format!("{:?}", b));
+    let errors = check(&loaded.module, loaded.entry_items_start);
+    let messages = errors.iter().map(|e| e.message().to_string());
+    messages.filter(|m| m.contains("is never used")).collect()
 }
 
 /// Dead-code lint: a passage never reached from the entry point is

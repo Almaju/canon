@@ -1,5 +1,2 @@
 error[tests/checker/fail/library_type_defined_through_itself.can:1:1]: `Inner` is defined through itself
 error[tests/checker/fail/library_type_defined_through_itself.can:2:1]: `List` is defined through itself
-error[tests/checker/fail/library_type_defined_through_itself.can:0:0]: the passage gives an `IntShape1 | IntShape1Refused`, and this is an `IntShape1Rest | IntShape1Refused`
-error[tests/checker/fail/library_type_defined_through_itself.can:0:0]: a `List` is a `List`: an `Int` can't become one
-error[tests/checker/fail/library_type_defined_through_itself.can:5:41]: nothing gives an `Inner` from `Nothing`

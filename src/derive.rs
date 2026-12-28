@@ -273,15 +273,19 @@ impl<'a> Shapes<'a> {
     where
         'a: 'b,
     {
-        while let Some((
-            _,
-            TypeExpr::Named {
-                name: under,
-                generics,
-                ..
-            },
-        )) = self.defs.get(name)
-        {
+        // No further than there are names: some go round.
+        for _ in 0..self.defs.len() {
+            let Some((
+                _,
+                TypeExpr::Named {
+                    name: under,
+                    generics,
+                    ..
+                },
+            )) = self.defs.get(name)
+            else {
+                break;
+            };
             let is_last = !generics.is_empty() || !self.defs.contains_key(under.as_str());
             if is_last || self.writers_declared.contains(name) {
                 break;

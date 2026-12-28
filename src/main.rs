@@ -1555,6 +1555,15 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         })
         .collect();
 
+    let errors = checker::check_loaded(&loaded);
+    if !errors.is_empty() {
+        for err in &errors {
+            print_error(file_path, err);
+        }
+        eprintln!("\n{} error(s) found.", errors.len());
+        return None;
+    }
+
     // Each equation is numbered (`=1`, `=2`, …) so the harness can call
     // it, and labelled with what it says.
     let mut equations: Vec<String> = Vec::new();
@@ -1632,15 +1641,6 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     ));
     resolve_new_syntax(&mut main);
     loaded.module.items.extend(main.items);
-
-    let errors = checker::check_loaded(&loaded);
-    if !errors.is_empty() {
-        for err in &errors {
-            print_error(file_path, err);
-        }
-        eprintln!("\n{} error(s) found.", errors.len());
-        return None;
-    }
 
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
 }

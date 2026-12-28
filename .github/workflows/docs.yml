@@ -89,6 +89,7 @@ jobs:
           cargo build --lib --profile playground --target wasm32-unknown-unknown
           cp target/wasm32-unknown-unknown/playground/canon.wasm \
             docs/build/canon-compiler.wasm
+          cp src/codegen/canonc.wasm docs/build/
 
       - name: Wire in the in-browser runner
         run: |
@@ -105,6 +106,22 @@ jobs:
           icon=$(grep -m1 'rel="icon"' docs/landing/index.html)
           sed -i "s#<title>docs</title>#<title>Canon documentation</title>\n${icon}#" docs/build/index.html
           grep -q 'rel="icon"' docs/build/index.html
+
+      # The compiler in the tab: a program compiled and run as the page does.
+      - name: Check the playground runs a program
+        run: |
+          node - <<'JS'
+          const { readFileSync } = require("fs");
+          const headers = { "content-type": "application/wasm" };
+          globalThis.fetch = async (url) => new Response(readFileSync("docs/build/" + url), { headers });
+          require(process.cwd() + "/docs/build/canon-play.js");
+          const program = 'Run -> 0 ! Output\n  ! new Output = old Output then "hi"\n';
+          let told = "";
+          canonPlay.compileAndRun(program, (text) => { told += text; }).then(({ status }) => {
+            console.log(status, told);
+            process.exitCode = status === "ok" && told === "hi\n" ? 0 : 1;
+          });
+          JS
 
       - name: Assemble site (landing at /, docs app under /doc/)
         run: |

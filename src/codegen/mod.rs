@@ -10,3 +10,5 @@ pub use wasm::lowered_externs;
 pub use wasm::{generate, generate_library};
 #[cfg(not(target_arch = "wasm32"))]
 pub mod canonc;
+#[cfg(target_arch = "wasm32")]
+pub(crate) use crate::playground as canonc;
