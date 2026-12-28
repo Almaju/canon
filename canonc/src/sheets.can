@@ -1,0 +1,17 @@
+Cursor & Sheets & Source -> Unbound
+  SpelledAt = SpelledAt(Cursor & Source)
+  Unbound = Sheets when Cursor > Length(Source)
+  Unbound = Unbound(Cursor(SpelledAt) & Sheets = (Sheets then Spelled(SpelledAt)) & Source)
+    when Cursor <= Length(Source)
+
+Nth & Sheets -> Sheet
+  Sheet = "" when At(Sheets & Nth) = Nothing
+  Sheet = Text when At(Sheets & Nth) = Text
+
+Sheet = Text
+Sheets = List(Text)
+
+Text -> Sheets
+  Sheets = Unbound(Cursor = 1 & Sheets = List(Text)() & Source = Text)
+
+Unbound = Sheets

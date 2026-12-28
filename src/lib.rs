@@ -23,7 +23,6 @@ pub mod runtime;
 pub mod settled;
 pub mod specialize;
 pub mod syntax;
-mod synthesis;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;

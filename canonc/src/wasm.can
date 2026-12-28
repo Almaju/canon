@@ -42,6 +42,9 @@ Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted
     & Laments = (Laments(Assembly) then Lament(Lowered))
   )
 
+Arrow & Catalog & Gathered & Items & Shelf -> Crate
+  Crate = Crate(Lowered = Attempted(Arrow & Catalog & Gathered & Items & Shelf))
+
 Arrow -> Handles
   Handles
     = (Named(Type(Arrow)) = "Response"
@@ -228,13 +231,6 @@ Catalog & Cursor & Items & Wishes -> Widened | Failure
 
 Catalog & Earlier & Gathered & Item & Items & Shelf -> Relowered
   Idle = Lowered(Code = List() & Locals = List() & Named = "")
-  Relowered = Attempted(Arrow & Catalog & Gathered & Items & Shelf)
-    when Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Earlier = Lowered
-      & Substring(Text = Named(Lowered) & From = 1 & To = 1) = "!"
-  Relowered = Attempted(Arrow & Catalog & Gathered & Items & Shelf)
-    when Item = Arrow & Length(Parameters(Arrow)) = 0 & Earlier = Nothing
   Relowered = Idle when Item = (Signature | Typedef)
   Relowered = Idle when Item = Arrow & Length(Parameters(Arrow)) != 0
   Relowered = Lowered
@@ -242,6 +238,13 @@ Catalog & Earlier & Gathered & Item & Items & Shelf -> Relowered
       & Length(Parameters(Arrow)) = 0
       & Earlier = Lowered
       & Substring(Text = Named(Lowered) & From = 1 & To = 1) != "!"
+  Relowered = Lowered(Crate = Crate(Arrow & Catalog & Gathered & Items & Shelf))
+    when Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & Earlier = Lowered
+      & Substring(Text = Named(Lowered) & From = 1 & To = 1) = "!"
+  Relowered = Lowered(Crate = Crate(Arrow & Catalog & Gathered & Items & Shelf))
+    when Item = Arrow & Length(Parameters(Arrow)) = 0 & Earlier = Nothing
 
 Catalog & Gathered & Inputs & Items & Params -> Bindings
   Bindings

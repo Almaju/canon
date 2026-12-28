@@ -1,6 +1,8 @@
 //! What the prelude states by laws, and that the programs found for them do
 //! what the laws say.
 
+use std::sync::atomic::Ordering::Relaxed;
+
 // Every passage of the prelude is stated by laws: none is the host's but
 // those of `wasi/`.
 #[test]
@@ -32,6 +34,41 @@ fn every_passage_of_the_prelude_is_stated_by_laws() {
         }
     }
     assert_eq!(stated, 255);
+}
+
+// `src/prelude_laws.txt` is what `canonc` finds for them, so that no program
+// waits for it.
+#[test]
+fn the_prelude_is_solved_ahead() {
+    let files = canon::loader::bundled_package("canon").unwrap().files;
+    let questions = files.iter().filter_map(canon::loader::bundled_question);
+    let questions: Vec<_> = questions.collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let solve = || {
+        let mut out = Vec::new();
+        while let Some(question) = questions.get(next.fetch_add(1, Relaxed)) {
+            let answer = canon::codegen::canonc::said("solved", question.clone()).unwrap();
+            let key = canon::laws::key(question);
+            out.push(format!("{key} {}:{answer}\n", answer.len()));
+        }
+        out
+    };
+    let mut found: Vec<String> = std::thread::scope(|s| {
+        let threads: Vec<_> = (0..3).map(|_| s.spawn(solve)).collect();
+        threads
+            .into_iter()
+            .flat_map(|t| t.join().unwrap())
+            .collect()
+    });
+    found.sort();
+    let found = found.concat();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/prelude_laws.txt");
+    if std::env::var_os("CANON_UPDATE_FIXTURES").is_some() {
+        std::fs::write(path, found).unwrap();
+    } else {
+        let kept = std::fs::read_to_string(path).unwrap();
+        assert!(kept == found, "stale: run `just update-fixtures`");
+    }
 }
 
 // Headers and type definitions shipped by main at 483eb898.
