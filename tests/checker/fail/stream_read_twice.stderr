@@ -1,0 +1,1 @@
+error[tests/checker/fail/stream_read_twice.can:2:54]: `Read` is a stream: it is read once, and what reads it again finds nothing left: read it once, as `Text(Read)`, and use that

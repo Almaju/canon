@@ -1,0 +1,1 @@
+error[tests/checker/fail/stream_read_per_item.can:2:81]: `Read` is a stream: it is read once, and what reads it again finds nothing left: read it once, as `Text(Read)`, and use that

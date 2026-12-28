@@ -92,6 +92,9 @@ Listed = Files & Folders
 `Read(File)` opens the file and gives its contents as a `Stream(Text)`. An
 `IoError` is the `error-code` case of `wasi:filesystem`, `no-entry` for a
 missing file, and a relative path is relative to the working directory.
+A stream is read once: the checker refuses a second read of the same
+`Read`, or one inside a passage run for each item of a list, which would
+find nothing left. `Text(Read)` once gives the whole text to use again.
 `Written(Contents & Path)` creates or truncates, and gives the path back, so
 a write leads straight into a read, as above. `Listed(Folder)` holds the
 `Files` and the `Folders` of a folder, each the folder's path, `/`, then the
