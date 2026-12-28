@@ -250,8 +250,6 @@ pub fn part(of: Expr, name: &str, span: Span) -> Expr {
 pub fn climbing(inner: Expr, span: Span) -> Expr {
     Expr::Try {
         inner: Box::new(inner),
-        exits: vec![],
-        converted: vec![],
         span,
     }
 }

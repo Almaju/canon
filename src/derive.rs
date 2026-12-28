@@ -809,7 +809,7 @@ impl Targets {
                     arm.body.exprs.iter().for_each(|e| self.collect(e, shapes));
                 }
             }
-            Expr::Try { inner, .. } | Expr::Await { inner, .. } => self.collect(inner, shapes),
+            Expr::Try { inner, .. } => self.collect(inner, shapes),
             Expr::Lambda { body, .. } => body.exprs.iter().for_each(|e| self.collect(e, shapes)),
             Expr::ProductValue { fields, .. } => {
                 fields.iter().for_each(|f| self.collect(f, shapes))

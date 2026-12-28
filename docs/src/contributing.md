@@ -1,7 +1,8 @@
 # Contributing
 
-Canon's reference compiler is written in Rust and emits WebAssembly
-components directly. This page covers the two things a new contributor
+Canon's compiler emits WebAssembly components directly. The part that
+checks a program and writes its code is in Canon (`canonc/`), the part that
+reads the files and runs the result is in Rust (`src/`). This page covers the two things a new contributor
 most often trips over: **how the docs site is built** (this very page is
 a Canon program) and **how to run the test suite**.
 

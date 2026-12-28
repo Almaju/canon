@@ -197,17 +197,6 @@ pub enum Expr {
     },
     Try {
         inner: Box<Expr>,
-        /// The variants of `inner`'s union that leave the enclosing
-        /// declaration, as `checker::try_plan` decided them from the
-        /// types (the one variant not listed continues). Empty until
-        /// that pass runs.
-        exits: Vec<String>,
-        /// The leaving variants whose payload a constructor carries into
-        /// the return type's same-named variant (`Err<Error>` leaves
-        /// `Run` as `Err<String>` through `Error => String`): each
-        /// variant with the type it is constructed as. Set by the same
-        /// pass as `exits`.
-        converted: Vec<(String, String)>,
         span: Span,
     },
     Lambda {
@@ -267,12 +256,6 @@ pub enum Expr {
         parts: Vec<LitPart>,
         span: Span,
     },
-    /// Inserted by the checker when a `Future<T>` expression is used in a position
-    /// that expects `T`. Never produced by the parser.
-    Await {
-        inner: Box<Expr>,
-        span: Span,
-    },
 }
 
 impl Expr {
@@ -300,7 +283,6 @@ impl Expr {
             Expr::JsonLit { span, .. } => *span,
             Expr::HtmlLit { span, .. } => *span,
             Expr::FormatLit { span, .. } => *span,
-            Expr::Await { span, .. } => *span,
         }
     }
 }
@@ -1169,7 +1151,6 @@ pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
             [&mut **receiver].into_iter().chain(args).collect()
         }
         Expr::Try { inner, .. }
-        | Expr::Await { inner, .. }
         | Expr::FieldAccess {
             receiver: inner, ..
         } => vec![inner],
@@ -1548,7 +1529,7 @@ fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>) {
                 arm_ty_expr(a, None);
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => {
+        Expr::Try { inner, .. } => {
             arm_ty_expr(inner, None);
         }
         Expr::FieldAccess { receiver, .. } => {
@@ -1645,7 +1626,7 @@ pub(crate) fn replace_in(
                 }
             }
         }
-        Expr::Try { inner, .. } | Expr::Await { inner, .. } => replace_in(inner, reads, shadowed),
+        Expr::Try { inner, .. } => replace_in(inner, reads, shadowed),
         Expr::Lambda { params, body, .. } => {
             let mut inner = shadowed.clone();
             inner.extend(params.iter().flat_map(|p| names(&p.ty)));

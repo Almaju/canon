@@ -1593,7 +1593,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         .flat_map(|(_, caps)| caps.iter().map(String::as_str))
         .collect();
     let received: Vec<_> = received.into_iter().map(made::ty).collect();
-    let given = checker::try_plan::shown(&loaded.module, lefts);
+    let given = checker::told::shown(&loaded.module, lefts);
     let given: Vec<bool> = given
         .into_iter()
         .enumerate()

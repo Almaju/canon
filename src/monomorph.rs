@@ -1239,7 +1239,6 @@ impl Expander {
                     }
                 }
             }
-            Expr::Await { inner, .. } => self.rewrite_expr(inner, binding),
             Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
         }
     }

@@ -222,7 +222,7 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
                 block(&mut arm.body, see);
             }
         }
-        Expr::Try { inner, span, .. } | Expr::Await { inner, span } => {
+        Expr::Try { inner, span } => {
             see(span);
             expr(inner, see);
         }
