@@ -38,6 +38,8 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/choices.can: Choice & Choices -> Supplied",
     "canonc/src/checked/choices.can: Choices & Item -> Chosen",
     "canonc/src/checked/echoes.can: Echoed & Mention -> Hearing",
+    "canonc/src/checked/equated.can: Arrow & Registry & Vanguard -> Leveled",
+    "canonc/src/checked/equated.can: Arrow & Registry -> Leveled",
     "canonc/src/checked/heads.can: Sites -> Within",
     "canonc/src/checked/incomplete.can: Guests & IsLoose & Registry & Seats & Threshold -> Seated",
     "canonc/src/checked/incomplete.can: Guests & IsLoose & Registry & Seats -> Seated",
@@ -47,6 +49,9 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/parts.can: Parts & Registry & Sought -> Reached",
     "canonc/src/checked/registry.can: Cases & Item -> Cased",
     "canonc/src/checked/registry.can: Declarations & Item -> Declaring",
+    "canonc/src/checked/ruling.can: Cursor & Sheets & Source -> Unbound",
+    "canonc/src/checked/takers.can: Arrow & Leaflet & Takings -> Leafed",
+    "canonc/src/checked/takers.can: Arrow & Takings -> Noted",
     "canonc/src/checked/unfurnished.can: Mending & Mold & Sharing & Title -> Amended",
     // What is reached goes on from what was, one name at a time.
     "canonc/src/checked/unused.can: Expanse & Frontier & Ropes -> Reaching",

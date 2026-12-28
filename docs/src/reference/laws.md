@@ -146,7 +146,7 @@ here a `MalformedInt`. `Padded` has one more law, which asks for a length,
 and gives `007`.
 
 The text may also have several shapes, each a sum of digits with their
-own bytes. In `utf8.can` they are the three lengths of a character:
+own bytes. In `utf8.can` they are the four lengths of a character:
 
 ```canon
 CodePoint -> Utf8
@@ -155,6 +155,8 @@ CodePoint -> Utf8
 
 ```canon
 Text -> CodePoint | Nothing
+  CodePoint("{Utf8LeadOfFour}{Utf8Next 1}{Utf8Next 2}{Utf8Next 3}") = (Utf8LeadOfFour - 240) * 262144 + (Utf8Next 1 - 128) * 4096 + (Utf8Next 2 - 128) * 64
+    + (Utf8Next 3 - 128)
   CodePoint("{Utf8LeadOfThree}{Utf8Next 1}{Utf8Next 2}") = (Utf8LeadOfThree - 224) * 4096 + (Utf8Next 1 - 128) * 64 + (Utf8Next 2 - 128)
   CodePoint("{Utf8LeadOfTwo}{Utf8Next}") = (Utf8LeadOfTwo - 192) * 64 + (Utf8Next - 128)
   CodePoint("{Utf8Single}") = Utf8Single

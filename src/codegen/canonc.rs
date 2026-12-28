@@ -7,6 +7,8 @@
 
 use crate::ast::Item;
 use crate::loader::LoadResult;
+use std::sync::LazyLock;
+use wasmtime::{Engine, Module};
 
 const SEED: &[u8] = include_bytes!("canonc.wasm");
 
@@ -30,7 +32,7 @@ fn compiled(loaded: &LoadResult) -> Result<Vec<u8>, String> {
         return Err("a binding it does not know".to_string());
     }
     let program = crate::packed::packed(&crate::checker::reachable(loaded)).ok_or("not packed")?;
-    let hex = output(program).ok_or("trapped")?;
+    let hex = said("emitted", program).ok_or("trapped")?;
     if !hex.starts_with("0061736d") {
         return Err(hex);
     }
@@ -71,24 +73,22 @@ fn wires_every_binding(loaded: &LoadResult) -> bool {
         })
 }
 
-/// The string the seed's `emitted` export gives back for `source`, a
-/// packed program: the module as hex, or a diagnostic. `canonc` recurses where a Rust
-/// program would loop, so it runs on a thread with a deep stack.
-fn output(source: String) -> Option<String> {
+/// What the seed answers `source` in `phase` (`canonc/src/feedback.can`):
+/// in `emitted`, a packed program, the module as hex or a diagnostic.
+/// `canonc` recurses where a Rust program would loop, so it runs on a thread
+/// with a deep stack.
+pub(crate) fn said(phase: &str, source: String) -> Option<String> {
+    let handed = phase.to_string() + &source;
+    let phase = phase.len();
     std::thread::Builder::new()
         .stack_size(96 * 1024 * 1024)
         .spawn(move || {
-            let mut config = wasmtime::Config::new();
-            config.max_wasm_stack(64 * 1024 * 1024);
-            config.async_stack_size(66 * 1024 * 1024);
-            config.cache(cache());
-            let engine = wasmtime::Engine::new(&config).ok()?;
-            let module = wasmtime::Module::new(&engine, SEED).ok()?;
-            let mut store = wasmtime::Store::new(&engine, ());
+            let (engine, module) = READY.as_ref()?;
+            let mut store = wasmtime::Store::new(engine, ());
             // Compiling is pure: the effect imports trap if called.
-            let mut linker = wasmtime::Linker::new(&engine);
-            linker.define_unknown_imports_as_traps(&module).ok()?;
-            let instance = linker.instantiate(&mut store, &module).ok()?;
+            let mut linker = wasmtime::Linker::new(engine);
+            linker.define_unknown_imports_as_traps(module).ok()?;
+            let instance = linker.instantiate(&mut store, module).ok()?;
             let memory = instance.get_memory(&mut store, "memory")?;
             // The source parked at the top of a 4 GiB memory, out of the
             // way of the arena the compiler bumps through from the
@@ -96,14 +96,13 @@ fn output(source: String) -> Option<String> {
             let pages = 65536;
             let have = memory.size(&store);
             memory.grow(&mut store, pages - have).ok()?;
-            let at = (pages - 64) * 65536;
-            memory
-                .write(&mut store, at as usize, source.as_bytes())
-                .ok()?;
+            let at = (pages - 64) as usize * 65536;
+            memory.write(&mut store, at, handed.as_bytes()).ok()?;
+            let [at, len, phase] = [at, handed.len(), phase].map(|n| n as u32 as i32);
             let (ptr, len) = instance
-                .get_typed_func::<(i32, i32), (i32, i32)>(&mut store, "emitted")
+                .get_typed_func::<(i32, i32, i32, i32), (i32, i32)>(&mut store, "feedback")
                 .ok()?
-                .call(&mut store, (at as u32 as i32, source.len() as i32))
+                .call(&mut store, (at, phase, at + phase, len - phase))
                 .ok()?;
             let mut out = vec![0u8; len as u32 as usize];
             memory.read(&store, ptr as u32 as usize, &mut out).ok()?;
@@ -113,6 +112,17 @@ fn output(source: String) -> Option<String> {
         .join()
         .ok()?
 }
+
+/// The seed in machine code, for every program a process checks.
+static READY: LazyLock<Option<(Engine, Module)>> = LazyLock::new(|| {
+    let mut config = wasmtime::Config::new();
+    config.max_wasm_stack(64 * 1024 * 1024);
+    config.async_stack_size(66 * 1024 * 1024);
+    config.cache(cache());
+    let engine = Engine::new(&config).ok()?;
+    let module = Module::new(&engine, SEED).ok()?;
+    Some((engine, module))
+});
 
 /// Where the seed is kept in machine code, so that only the first run pays
 /// for it.

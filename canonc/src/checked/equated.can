@@ -1,0 +1,154 @@
+Arguments & Arrow & Body & Call & Datum & Decimal & Expr & Item & Markup & Number & Plain & Quoted & Returned & Signature & Step & Steps & Template & Typedef & Word from canonc
+
+Arrow & Header & Registry -> Equated
+  Block = Block(
+    Before = Length(Inputs(Arrow))
+    & Body(Arrow)
+    & IsHanding = False
+    & Place(Header)
+    & Returned = Nothing
+    & Scope(Arrow)
+  )
+  Equated
+    = Kept(Header & Registry)
+        then Strangers(Header & Registry)
+        then Lopsided(Place(Header) & Senses(Arguments = Flanks(Arrow) & Registry) & Registry)
+        then Walked(Block & Registry)
+        then Denials(Header & Registry)
+    when Length(Parameters(Arrow)) = 0
+  Equated
+    = Kept(Header & Registry)
+        then Strangers(Header & Registry)
+        then Lopsided(Place(Header) & Senses(Arguments = Flanks(Arrow) & Registry) & Registry)
+    when Length(Parameters(Arrow)) != 0
+
+Arrow & Registry & Vanguard -> Leveled
+  Leveled = Arrow when First(Unions(Vanguard & Registry)) = Nothing
+  Leveled = Arrow(
+    Body = (Expr(
+         Operand(Vanguard)
+         & Steps = (List(Step = Call(Arguments = List(Expr)() & Type = Plain(Text))) then Steps(Vanguard))
+       )
+       then Skipped(Body(Arrow) & 1))
+    & Inputs(Arrow)
+    & Parameters(Arrow)
+    & Type(Arrow)
+  )
+    when First(Unions(Vanguard & Registry)) = Text
+
+Arrow & Registry -> Leveled
+  Leveled = Arrow when IsLaw(Item = Arrow) = False | First(Body(Arrow)) = Nothing
+  Leveled = Leveled(Arrow & Vanguard = Expr & Registry)
+    when IsLaw(Item = Arrow) = True & First(Body(Arrow)) = Expr
+
+Arrow -> Flanks
+  Flanks = Body(Arrow) when IsLaw(Item = Arrow) = True
+  Flanks = Folded(
+    Body(Arrow)
+    & Flanks = List(Expr)()
+    & (Expr & Flanks -> Flanks
+        Flanks = Flanks then Earlier(Expr) then Arguments(Passing) when Passing(Expr) = Passing
+        Flanks = Flanks when Passing(Expr) = Nothing
+      )
+  )
+    when IsLaw(Item = Arrow) = False
+
+Counterpart = Text
+Equated = Faults
+Flanks = List(Expr)
+
+Header & Registry -> Equated
+  Equated = Equated(
+    Header(Item = Leveled(Arrow & Registry) & Place(Header))
+    & Registry
+    & Arrow = Leveled(Arrow & Registry)
+  )
+    when Item(Header) = Arrow
+  Equated = List(Fault)() when Item(Header) = (Signature | Typedef)
+
+Headers & IsTaken -> Misfiled
+  Misfiled = Misfiled(
+    List(
+      Filtered(Headers & Test = (Header -> Bool = IsTaken = True & IsLaw(Item(Header)) = False))
+      & (Header -> Fault
+          = Fault(
+              Message = "this is an example, not a law: it goes in a `*_test.can` file, where `canon test` checks it"
+              & Place(Header)
+            )
+        )
+    )
+  )
+
+IsLaw = Bool
+IsTaken = Bool
+
+Item -> IsLaw
+  IsLaw = (Length(Body(Arrow)) = 2) when Item = Arrow
+  IsLaw = False when Item = (Signature | Typedef)
+
+Leveled = Arrow
+Lopsided = Faults
+Misfiled = Faults
+
+Place & Registry & Senses -> Lopsided
+  Lopsided = Blamed(
+    IsBad = (Given != "<unknown>"
+       & Counterpart != "<unknown>"
+       & Root(Registry & Title = Given) != Root(Registry & Title = Counterpart))
+    & Message = "an example has one type on both sides: the left is a `{Given}`, the right a `{Counterpart}`"
+    & Place
+  )
+    when At(Senses & 1) = Given & At(Senses & 2) = Counterpart
+  Lopsided = List(Fault)() when At(Senses & 1) = Given & At(Senses & 2) = Nothing
+  Lopsided = List(Fault)() when At(Senses & 1) = Nothing
+
+Program & Registry -> Equated
+  Equated = Folded(
+    Sayings(Program)
+    & Equated = Misfiled(Program & Registry)
+    & (Equated & Header -> Equated = Equated then Equated(Header & Registry))
+  )
+
+Program & Registry -> Misfiled
+  IsTaken
+    = (IsPage(Program & Registry) = True | IsRun(Program) = True | Length(Servers(Program)) != 0)
+  Misfiled
+    = Misfiled(Headers = Skipped(Sayings(Program) & Length(Equations(Program))) & IsTaken = True)
+        then Misfiled(Headers = Taken(Sayings(Program) & Length(Equations(Program))) & IsTaken)
+
+Program -> Sayings
+  Sayings = Folded(
+    (Equations(Program) then Abroad(Program))
+    & Sayings = List(Header)()
+    & (Item & Sayings -> Sayings
+        = Sayings then Header(Item & Place = "{Length(Every(Program)) + Length(Sayings) + 1}")
+      )
+  )
+
+Registry & Vanguard -> Unions
+  Unions = Folded(
+    Taken(Union(Registry & Title = Tag) & 1)
+    & Unions = List(Text)()
+    & (Text & Unions -> Unions
+        Unions = Unions
+          when Length(Taking(Goal(Passing) & Registry & Title = Tag)) != 0
+            | Length(Taking(Goal(Passing) & Registry & Title = Text)) = 0
+        Unions = Unions then Text
+          when Length(Taking(Goal(Passing) & Registry & Title = Tag)) = 0
+            & Length(Taking(Goal(Passing) & Registry & Title = Text)) != 0
+      )
+  )
+    when Length(Steps(Vanguard)) = 1 & Tag(Vanguard) = Tag & Passing(Expr = Vanguard) = Passing
+  Unions = List(Text)()
+    when Length(Steps(Vanguard)) != 1 | Tag(Vanguard) = Nothing | Passing(Expr = Vanguard) = Nothing
+
+Sayings = Headers
+Tag = Text
+Unions = List(Text)
+Vanguard = Expr
+
+Vanguard -> Tag | Nothing
+  Nothing when Operand(Vanguard) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+  Nothing when Operand(Vanguard) = Call & Length(Arguments(Call)) != 0
+  Tag = Title(Type(Call)) when Operand(Vanguard) = Call & Length(Arguments(Call)) = 0
+  Tag = Word when Operand(Vanguard) = Word

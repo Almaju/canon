@@ -310,7 +310,9 @@ impl Unpacker<'_> {
         is_it
     }
 
-    fn count(&mut self) -> usize {
+    /// As wide on the web as elsewhere: a number written in the program is
+    /// read here too.
+    fn count(&mut self) -> u64 {
         let start = self.at;
         while !self.has(':') {
             self.at += 1;
@@ -319,7 +321,7 @@ impl Unpacker<'_> {
     }
 
     fn string(&mut self) -> String {
-        let len = self.count();
+        let len = self.count() as usize;
         self.at += len;
         self.text[self.at - len..self.at].to_string()
     }
@@ -413,7 +415,7 @@ impl Unpacker<'_> {
     }
 
     fn ty(&mut self) -> TypeExpr {
-        let count = self.count() as u64;
+        let count = self.count();
         let ty = TypeExpr::Named {
             name: self.string(),
             generics: self.each(Self::ty),

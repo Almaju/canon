@@ -1,4 +1,4 @@
-Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Named & Number & Operand & Parameter & Piece & Pieces & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word & Words from canonc
+Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Items & Markup & Match & Method & Named & Number & Operand & Parameter & Piece & Pieces & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Variants & Word & Words from canonc
 
 Arms -> Uses
   Uses = Folded(
@@ -113,6 +113,9 @@ Item -> Uses
   Uses = Uses(Types = Factors) when Item = Typedef & Shape(Typedef) = Factors
   Uses = Uses(Types = Variants) when Item = Typedef & Shape(Typedef) = Variants
 
+Items -> Uses
+  Uses = Folded(Items & Uses = List(Text)() & (Item & Uses -> Uses = Uses then Uses(Item)))
+
 Operand -> Uses
   Uses = List(Text)() when Operand = (Decimal | Number | Quoted)
   Uses = List(Word) when Operand = Word
@@ -162,13 +165,26 @@ Program -> Seeds
       )
   )
 
+Program -> Taproots
+  Taproots
+    = List(Tried(Program) & (Arrow -> Text = Title(Type = Made(Arrow))))
+        then Uses(
+               Items = Filtered(Equations(Program) & Test = (Item -> Bool = IsLaw(Item) = False))
+             )
+    when Length(Seeds(Program)) = 0
+  Taproots = Seeds(Program) when Length(Seeds(Program)) != 0
+
 Program -> Unused
-  Unused = List(Fault)() when Length(Seeds(Program)) = 0
+  Unused = List(Fault)() when Length(Taproots(Program)) = 0
   Unused = Unused(
-    Expanse = Reaching(Frontier = Seeds(Program) & Expanse = Map(Text & Bool)() & Ropes(Program))
+    Expanse = Reaching(
+      Frontier = (Taproots(Program) then Uses(Items = Equations(Program)))
+      & Expanse = Map(Text & Bool)()
+      & Ropes(Program)
+    )
     & Headers = Skipped(Headers(Program) & Length(Imported(Program)))
   )
-    when Length(Seeds(Program)) != 0
+    when Length(Taproots(Program)) != 0
 
 Reaching = Expanse
 Reversing = Ropes
@@ -188,6 +204,7 @@ Step -> Uses
   Uses = Uses(Passing) when Step = (Call | Method) & Passing(Step) = Passing
 
 Swept = Expanse
+Taproots = Frontier
 
 Texts -> IsMade
   IsMade

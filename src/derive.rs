@@ -273,8 +273,8 @@ impl<'a> Shapes<'a> {
     where
         'a: 'b,
     {
-        // A type that is only itself ends nowhere: the checker says so.
-        for _ in 0..32 {
+        // No further than there are names: some go round.
+        for _ in 0..self.defs.len() {
             let Some((
                 _,
                 TypeExpr::Named {

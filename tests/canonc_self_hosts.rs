@@ -1,15 +1,13 @@
-//! The bootstrap: `canonc` compiled by the reference compiler, reading
-//! its own source.
+//! The bootstrap: `canonc` reading its own source.
 //!
 //! `canonc/src/main.can` is the only host boundary: it reads a file and
-//! prints. Every other file is the compiler proper, whose `Source ->
-//! Emitted` takes a program packed (`src/packed.rs`) and gives back the
-//! module as hex, or a diagnostic.
+//! prints. Every other file is the compiler proper, whose way in,
+//! `feedback.can`, takes a program packed (`src/packed.rs`) and gives back
+//! the module as hex, or a diagnostic.
 //!
 //! So the fixpoint is: run `canonc` over its own source, and the wasm it
 //! emits is a compiler. Instantiate that, hand it the same source, and it
-//! emits the same bytes. From there the reference compiler is a bootstrap
-//! host, not a dependency: those bytes are the seed `canon` generates
+//! emits the same bytes: they are the seed `canon` checks and generates
 //! code with (`src/codegen/canonc.rs`).
 
 use std::process::Command;
@@ -22,12 +20,12 @@ fn decode(hex: &str) -> Vec<u8> {
         .collect()
 }
 
-/// Hand `source` to the `emitted` export of the compiler module
+/// Hand `source` to the `feedback` export of the compiler module
 /// `compiler` and return the string it gives back. The compiler has no
 /// loops — every walk over the input is a recursion — so it runs on a
 /// thread with a deep stack.
 fn second_stage(compiler: Vec<u8>, source: &str) -> String {
-    let source = source.to_string();
+    let handed = format!("emitted{source}");
     std::thread::Builder::new()
         .stack_size(96 * 1024 * 1024)
         .spawn(move || {
@@ -59,12 +57,13 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
                 .expect("grow the arena");
             let at = ((pages - 64) * 65536) as usize;
             memory
-                .write(&mut store, at, source.as_bytes())
+                .write(&mut store, at, handed.as_bytes())
                 .expect("write the source into the arena");
+            let at = at as u32 as i32;
             let (ptr, len) = instance
-                .get_typed_func::<(i32, i32), (i32, i32)>(&mut store, "emitted")
-                .expect("`emitted` takes a string and gives one back")
-                .call(&mut store, (at as u32 as i32, source.len() as i32))
+                .get_typed_func::<(i32, i32, i32, i32), (i32, i32)>(&mut store, "feedback")
+                .expect("`feedback` takes two strings and gives one back")
+                .call(&mut store, (at, 7, at + 7, handed.len() as i32 - 7))
                 .expect("run the second stage");
             let mut out = vec![0u8; len as u32 as usize];
             memory
@@ -79,8 +78,8 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
 
 #[test]
 fn canonc_compiles_itself() {
-    // What the compiler proper is, packed as it reads a program.
-    let entry = std::path::Path::new("canonc/src/emitted.can");
+    // The compiler, packed as it reads a program.
+    let entry = std::path::Path::new("canonc/src/feedback.can");
     let loaded = canon::loader::load_module(entry).expect("load the compiler");
     let source = canon::packed::packed(&canon::checker::reachable(&loaded)).expect("packed");
     let mut path = std::env::temp_dir();
@@ -88,7 +87,7 @@ fn canonc_compiles_itself() {
     std::fs::write(&path, &source).expect("write the source");
 
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
-        .env("CANON_REFERENCE", "1")
+        .env("CANON_REFERENCE", "0")
         .args(["run", "canonc", path.to_str().expect("utf-8 path")])
         .output()
         .expect("canon run canonc");

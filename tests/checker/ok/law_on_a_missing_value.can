@@ -1,0 +1,8 @@
+(T | Nothing) & Text -> Expected(T) | Text
+  Expected(Nothing & Text) = Text
+  Expected(T & Text) = T
+
+Expected(T) = T
+
+Run -> 0 | 1 ! Errors & Output
+  ! new Output = old Output then Text(Expected(At(List(7) & 1) & "none"))

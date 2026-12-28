@@ -4,8 +4,9 @@
 //! The docs site's playground and its click-to-run snippets compile Canon
 //! in the page: there is no build step and no server. Everything the
 //! compiler needs is already in the binary (the standard library is baked
-//! in by `build.rs`), so the module has no imports at all — the host hands
-//! it source bytes and gets a component back.
+//! in by `build.rs`), except `canonc.wasm`, the part written in Canon: the
+//! host runs it beside this module and answers for it (`feedback`, the one
+//! import). It hands source bytes and gets a component back.
 //!
 //! The ABI is five functions and a tag byte:
 //!
@@ -43,6 +44,24 @@ const ENTRY: &str = "playground.can";
 
 const TAG_DIAGNOSTICS: u8 = 0;
 const TAG_PAYLOAD: u8 = 1;
+
+#[link(wasm_import_module = "canonc")]
+extern "C" {
+    /// The export of `canonc.wasm` of that name. The host writes what it
+    /// answers in a `canon_alloc`, and gives its address and its length as
+    /// one number: 0 when it trapped.
+    fn feedback(phase: *const u8, phase_len: usize, source: *const u8, source_len: usize) -> u64;
+}
+
+/// What `canonc` answers `source` in `phase`, as `codegen::canonc` asks it.
+pub(crate) fn said(phase: &str, source: String) -> Option<String> {
+    let answer = unsafe { feedback(phase.as_ptr(), phase.len(), source.as_ptr(), source.len()) };
+    let (ptr, len) = ((answer >> 32) as usize, answer as u32 as usize);
+    if ptr == 0 {
+        return None;
+    }
+    String::from_utf8(unsafe { Vec::from_raw_parts(ptr as *mut u8, len, len) }).ok()
+}
 
 thread_local! {
     static RESULT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };

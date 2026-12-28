@@ -1,0 +1,34 @@
+Age = Int
+
+Age & Badge & Label -> Badge
+  Badge = "{Badge} {Label}{Age}"
+
+Age & Label & Rank -> Badge
+  Badge = "{Age}{Label}{Rank}"
+
+Age & Label -> Badge
+  Badge = Badge(Age & Label & Rank = "r")
+
+Age & Rank -> Badge
+  Badge = Badge(Age & Label = "only" & Rank)
+
+Age -> Badge
+  Badge = Badge(Age & Label = "x")
+
+Badge = Text
+Label = Text
+
+Label -> Badge
+  Badge = Badge(Age = 9 & Label)
+
+Rank = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Badge(Age = 3)
+        then Badge(Age = 3 & Badge = Badge(Label = "m") & Label = "n")
+        then Badge(Age = 3 & Label = "l")
+        then Badge(Age = 3 & Label = "l" & Rank = "k")
+        then Badge(Age = 3 & Rank = "k")
+        then Badge(Label = "q")

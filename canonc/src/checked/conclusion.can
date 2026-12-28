@@ -180,9 +180,11 @@ Registry & Spot & Type -> Clutched
   )
 
 Registry & Title -> Granted
-  Granted = Text when Beneath(Registry & Title) = Text & IsOperation(Registry & Title) = True
-  Granted = Title when Beneath(Registry & Title) = Nothing
-  Granted = Title when Beneath(Registry & Title) = Text & IsOperation(Registry & Title) = False
+  Granted = Text
+    when Beneath(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title) = True
+  Granted = Title
+    when Beneath(Declarations(Registry) & Title) = Text & IsOperation(Registry & Title) = False
+  Granted = Title when Beneath(Declarations(Registry) & Title) = Nothing
 
 Registry & Title -> IsOperation
   IsOperation = False when Value(Key = Title & Map = Operating(Registry)) = Nothing
@@ -192,9 +194,9 @@ Registry & Title -> IsVoid
   IsVoid = (Root(Registry & Title) = "Unit")
 
 Registry & Title -> Settled
-  Settled = Text when Beneath(Registry & Title) = Text & Stem(Named = Title) != Title
-  Settled = Title when Beneath(Registry & Title) = Nothing
-  Settled = Title when Beneath(Registry & Title) = Text & Stem(Named = Title) = Title
+  Settled = Text when Beneath(Declarations(Registry) & Title) = Text & Stem(Named = Title) != Title
+  Settled = Title when Beneath(Declarations(Registry) & Title) = Nothing
+  Settled = Title when Beneath(Declarations(Registry) & Title) = Text & Stem(Named = Title) = Title
 
 Registry & Title -> Union
   Union = List(Text) when Value(Key = Title & Map = Choices(Registry)) = Text
