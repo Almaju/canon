@@ -1,5 +1,5 @@
-Cases & Coined & Glossary & Title & Vocabulary from kinds
 Declared & Example & Fault & Item & Items & Joint & Law & Laws & Mark & Node & Parsed & Passage & Source & Texts & Unread from written
+Glossary from kinds
 
 Branches & Laws -> Followed | Fault
   Followed = "" when First(Branches) = Nothing
@@ -57,14 +57,14 @@ Role -> Part
   Part = "names {Term}" when Role = Term
 
 Source -> Played | Unread
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Glossary = Glossary(Items(Parsed(Source)))
   Played = "" when First(Items(Parsed(Source))) = Item & Item != Passage
   Played = "" when First(Items(Parsed(Source))) = Nothing
   Played = Played(Glossary & Laws(Passage) & Passage)
     when First(Items(Parsed(Source))) = Item & Item = Passage
 
 Source -> Reported | Unread
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Glossary = Glossary(Items(Parsed(Source)))
   Reported = Message(Fault) when Toured(Glossary & Items(Parsed(Source))) = Fault
   Reported = Toured when Toured(Glossary & Items(Parsed(Source))) = Toured
 

@@ -4,10 +4,7 @@ Rooted = Text
 
 Source -> Rooted | Unread
   Rooted = Spelled(
-    Kind = Root(
-      Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
-      & Kind = Applied(Kinds = List() & Title = "Aim")
-    )
+    Kind = Root(Glossary(Items(Parsed(Source))) & Kind = Applied(Kinds = List() & Title = "Aim"))
   )
 
 Rooted(Source = "Aim = Age\nAge = List(Aim)") = "List(Aim)"

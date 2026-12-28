@@ -3,7 +3,7 @@ Item & Items from written
 
 Glossary & Items -> Versed
   Versed = Glossary(
-    Coined(Glossary)
+    Glossary
     & Vocabulary = Folded(
         Items
         & Vocabulary(Glossary)

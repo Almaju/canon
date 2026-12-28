@@ -72,8 +72,8 @@ Bystanders & Heard & Node & Setting & State & Title -> Granted
          & IsLaw(Setting) = False
          & IsUnfolding(Glossary(Setting) & Node & State) = True)
   Misgivings = Misgivings(Heard & Kind(Furnished) & Node & Setting & Title)
-  Streaming = Kind(Furnished) when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
-  Streaming = Simple(Title) when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+  Streaming = Kind(Furnished) when IsSpokenFor(Setting & Title) = False
+  Streaming = Simple(Title) when IsSpokenFor(Setting & Title) = True
 
 Bystanders & Placed & Setting & State & Traces -> Placing
   Inside = Decision(Casts = Bystanders & Setting & State = Noted(Reading(Placed) & State))
@@ -148,6 +148,7 @@ Housed = Placed
 Inside = Decision
 IsMisnamed = Bool
 IsPouring = Bool
+IsSpokenFor = Bool
 
 Kind & Node & Setting & Title -> Misnamed
   Misnamed = List(
@@ -163,7 +164,7 @@ Kind & Node & Setting & Title -> Misnamed
 
 Kind & Setting & Title -> IsMisnamed
   IsMisnamed
-    = (IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+    = (IsSpokenFor(Setting & Title) = True
          & IsVague(Kind) = False
          & IsLaw(Setting) = False
          & Suiting(Glossary(Setting) & Kind & Wanted = Simple(Title)) = "none"
@@ -181,13 +182,12 @@ Native = Kind
 
 Node & Setting & State & Title -> Furnished
   Furnished = Destined(Node & Setting & State & Wanted = Simple(Title))
-    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+    when IsSpokenFor(Setting & Title) = True
       & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing
   Furnished = Valued(Expr(Crafted) & Kind = Simple(Title) & Traces(Crafted))
-    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+    when IsSpokenFor(Setting & Title) = True
       & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted
-  Furnished = Valued(Node & Setting & State)
-    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
+  Furnished = Valued(Node & Setting & State) when IsSpokenFor(Setting & Title) = False
 
 Node & Setting & Title & Valued -> Housed
   Coerced = Coerced(Expr(Valued) & Kind(Valued) & Node & Setting & Wanted = Native)
@@ -202,15 +202,14 @@ Node & Setting & Title & Valued -> Housed
   Native = Simple(Title) when Head(Kind(Valued)) != Text(Title)
 
 Node & Setting & Title & Valued -> Placed
-  Placed = Housed(Node & Setting & Title & Valued)
-    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+  Placed = Housed(Node & Setting & Title & Valued) when IsSpokenFor(Setting & Title) = True
   Placed = Sheltered(
     Node
     & Setting
     & Title
     & Valued = Uplifted(Glossary(Setting) & Valued = Valued(Expr(Valued) & Kind(Valued) & Traces = List()))
   )
-    when IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = False
+    when IsSpokenFor(Setting & Title) = False
 
 Node & Setting & Title & Valued -> Sheltered
   Nickname = Nickname(Kind(Valued) & Title)
@@ -225,6 +224,12 @@ Node & Setting & Title & Valued -> Sheltered
 Placed = Expr & Reading & Traces & Type
 Placing = Decision
 Purport = Node
+
+Setting & Title -> IsSpokenFor
+  IsSpokenFor
+    = (IsEntitled(Glossary(Setting) & Kind = Simple(Title)) = True
+         & Value(Distant(Glossary(Setting)) & Key = Title) = Nothing)
+
 Sheltered = Placed
 Streaming = Kind
 Tracked = Decision

@@ -1,42 +1,130 @@
-Alias = Settled & Sourced
-
-Alias & Title -> Swapped
-  Swapped = Settled(Alias) when Settled(Alias) != Title
-  Swapped = Sourced(Alias) when Settled(Alias) = Title
-
-Aliases = List(Alias)
-
-Aliases & Title -> Swapping
-  Swapping = Swapped(Alias & Title)
-    when First(Aliases) = Alias & (Sourced(Alias) = Title | Settled(Alias) = Title)
-  Swapping = Swapping(Aliases = Skipped(Aliases & 1) & Title)
-    when First(Aliases) = Alias & Sourced(Alias) != Title & Settled(Alias) != Title
-  Swapping = Title when First(Aliases) = Nothing
-
 Cored = Text
-Pairs = List(Text)
-
-Pairs -> Aliases
-  Aliases = List() when At(Pairs & 1) = Nothing
-  Aliases = List() when At(Pairs & 1) = Sourced & At(Pairs & 2) = Nothing
-  Aliases = List(Alias(Sourced & Settled)) then Aliases(Pairs = Skipped(Pairs & 2))
-    when At(Pairs & 1) = Sourced & At(Pairs & 2) = Settled
-
-Settled = Text
-Sourced = Text
-Swapped = Text
-Swapping = Text
 Title = Text
 
 Title -> Cored
-  Cored = Swapping(
-    Aliases = Aliases(
-      Pairs = Split(
-        Separator = " "
-        & Text = "Above Gt Added Add AtLeast Ge AtMost Le Below Lt Both And Clock SystemClock Different Ne Disk Preopens Either Or Err_ Err Errors Stderr Filtered Filter Input Stdin Inserted Insert Network IpNameLookup None_ None Nothing Unit Ok_ Ok Opposite Not Option_ Option Order Ord Output Stdout Removed Remove Result_ Result Reversed Reverse Same Eq Skipped Skip Some_ Some Sorted Sort Taken Take Text String"
-      )
-    )
-    & Title
-  )
-    when Title != "Order" & Title != "Ord"
-  Cored = Title when Title = ("Ord" | "Order")
+  Cored = "Above" when Title = "Gt"
+  Cored = "Add" when Title = "Added"
+  Cored = "Added" when Title = "Add"
+  Cored = "And" when Title = "Both"
+  Cored = "AtLeast" when Title = "Ge"
+  Cored = "AtMost" when Title = "Le"
+  Cored = "Below" when Title = "Lt"
+  Cored = "Both" when Title = "And"
+  Cored = "Clock" when Title = "SystemClock"
+  Cored = "Different" when Title = "Ne"
+  Cored = "Disk" when Title = "Preopens"
+  Cored = "Either" when Title = "Or"
+  Cored = "Eq" when Title = "Same"
+  Cored = "Err" when Title = "Err_"
+  Cored = "Err_" when Title = "Err"
+  Cored = "Errors" when Title = "Stderr"
+  Cored = "Filter" when Title = "Filtered"
+  Cored = "Filtered" when Title = "Filter"
+  Cored = "Ge" when Title = "AtLeast"
+  Cored = "Gt" when Title = "Above"
+  Cored = "Input" when Title = "Stdin"
+  Cored = "Insert" when Title = "Inserted"
+  Cored = "Inserted" when Title = "Insert"
+  Cored = "IpNameLookup" when Title = "Network"
+  Cored = "Le" when Title = "AtMost"
+  Cored = "Lt" when Title = "Below"
+  Cored = "Ne" when Title = "Different"
+  Cored = "Network" when Title = "IpNameLookup"
+  Cored = "None" when Title = "None_"
+  Cored = "None_" when Title = "None"
+  Cored = "Not" when Title = "Opposite"
+  Cored = "Nothing" when Title = "Unit"
+  Cored = "Ok" when Title = "Ok_"
+  Cored = "Ok_" when Title = "Ok"
+  Cored = "Opposite" when Title = "Not"
+  Cored = "Option" when Title = "Option_"
+  Cored = "Option_" when Title = "Option"
+  Cored = "Or" when Title = "Either"
+  Cored = "Output" when Title = "Stdout"
+  Cored = "Preopens" when Title = "Disk"
+  Cored = "Remove" when Title = "Removed"
+  Cored = "Removed" when Title = "Remove"
+  Cored = "Result" when Title = "Result_"
+  Cored = "Result_" when Title = "Result"
+  Cored = "Reverse" when Title = "Reversed"
+  Cored = "Reversed" when Title = "Reverse"
+  Cored = "Same" when Title = "Eq"
+  Cored = "Skip" when Title = "Skipped"
+  Cored = "Skipped" when Title = "Skip"
+  Cored = "Some" when Title = "Some_"
+  Cored = "Some_" when Title = "Some"
+  Cored = "Sort" when Title = "Sorted"
+  Cored = "Sorted" when Title = "Sort"
+  Cored = "Stderr" when Title = "Errors"
+  Cored = "Stdin" when Title = "Input"
+  Cored = "Stdout" when Title = "Output"
+  Cored = "String" when Title = "Text"
+  Cored = "SystemClock" when Title = "Clock"
+  Cored = "Take" when Title = "Taken"
+  Cored = "Taken" when Title = "Take"
+  Cored = "Text" when Title = "String"
+  Cored = "Unit" when Title = "Nothing"
+  Cored = Title
+    when Title
+      != ("Above"
+            | "Add"
+            | "Added"
+            | "And"
+            | "AtLeast"
+            | "AtMost"
+            | "Below"
+            | "Both"
+            | "Clock"
+            | "Different"
+            | "Disk"
+            | "Either"
+            | "Eq"
+            | "Err"
+            | "Err_"
+            | "Errors"
+            | "Filter"
+            | "Filtered"
+            | "Ge"
+            | "Gt"
+            | "Input"
+            | "Insert"
+            | "Inserted"
+            | "IpNameLookup"
+            | "Le"
+            | "Lt"
+            | "Ne"
+            | "Network"
+            | "None"
+            | "None_"
+            | "Not"
+            | "Nothing"
+            | "Ok"
+            | "Ok_"
+            | "Opposite"
+            | "Option"
+            | "Option_"
+            | "Or"
+            | "Output"
+            | "Preopens"
+            | "Remove"
+            | "Removed"
+            | "Result"
+            | "Result_"
+            | "Reverse"
+            | "Reversed"
+            | "Same"
+            | "Skip"
+            | "Skipped"
+            | "Some"
+            | "Some_"
+            | "Sort"
+            | "Sorted"
+            | "Stderr"
+            | "Stdin"
+            | "Stdout"
+            | "String"
+            | "SystemClock"
+            | "Take"
+            | "Taken"
+            | "Text"
+            | "Unit")

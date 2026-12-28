@@ -1,4 +1,4 @@
-Answered & Answering & Beneath & Cases & Coined & Entrances & Glossary & Head & IsAny & Kind & Kinds & Known & Pass & Vocabulary from kinds
+Answered & Answering & Beneath & Entrances & Glossary & Head & IsAny & Kind & Kinds & Known & Pass from kinds
 Items & Law & Node & Nodes & Passage from written
 
 Answering & Items -> IsAlone
@@ -62,7 +62,7 @@ Items & Title -> IsTaken
    ) = True)
 
 Items -> Operatives
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items))
+  Glossary = Glossary(Items)
   Operatives = List(
     Filtered(
       Passages(Items)

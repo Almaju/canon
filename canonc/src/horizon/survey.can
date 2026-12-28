@@ -1,0 +1,40 @@
+Depot & Origin & Owner & Place & Program & Volume & Volumes from loaded
+Nth & Sheet & Sheets from canonc
+Source & Unread from written
+Transcript from core
+
+Depot & Panorama & Volume -> Page
+  Page = "{Length(Transcript)}:{Transcript}"
+  Transcript = Transcript(Rendition = Glimpse(Depot & Panorama & Volume))
+
+Manifesto = Text
+
+Manifesto -> Survey | Unread
+  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes)
+  Panorama = Panorama(Depot)
+  Sheets = Sheets(Text = Manifesto)
+  Survey = Folded(
+    Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) = ""))
+    & Text = ""
+    & (Text & Volume -> Text = "{Text}{Page(Depot & Panorama & Volume)}")
+  )
+  Volumes = Shipment(Sheets = Skipped(Sheets & 1))
+
+Page = Text
+
+Sheets -> Shipment | Unread
+  Shipment
+    = List(
+          Volume(
+            Origin = Text(Sheet(Nth = 1 & Sheets))
+            & Place = Text(Sheet(Nth = 2 & Sheets))
+            & Program = List()
+            & Source = Text(Sheet(Nth = 3 & Sheets))
+          )
+        )
+        then Shipment(Sheets = Skipped(Sheets & 3))
+    when First(Sheets) = Text
+  Shipment = List() when First(Sheets) = Nothing
+
+Shipment = Volumes
+Survey = Text

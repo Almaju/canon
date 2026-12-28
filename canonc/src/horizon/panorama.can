@@ -1,0 +1,314 @@
+Answered & Answering & Beneath & Distant & Glossary & Kind & Known & Operation & Pass & Passes & Stated & Title & Vocabulary from kinds
+Berth & Depot & Heard & Holding & Leadings & Lodging & Marks & Renderings & Struck & Titles & Volume & Volumes from loaded
+Briefed & Cored & Operatives & Passages & Rendition & Tariff & Tolled from core
+Declared & Example & Item & Items & Nodes & Passage from written
+
+Broached = Inklings
+Compass = Depot & Panorama & Volume
+
+Compass & Title & Vocabulary & Volumes -> Reconciled
+  Known = Known(
+    Title = Title(Cored(Title))
+    & Vocabulary(Items = Homely(Tariff(Panorama(Compass)) & Title & Volumes))
+  )
+  Reconciled = Vocabulary(
+    Briefed(
+      Glossary = Glossary(
+        Glossary(Panorama(Compass))
+        & Vocabulary = Inserted(Key = Title(Cored(Title)) & Map = Vocabulary & Value = Known)
+      )
+      & Items = Homely(
+          Tariff(Panorama(Compass))
+          & Title
+          & Volumes = Filtered(
+              Volumes
+              & Test = (Volume -> Bool
+                  = (Value(Key = "{Berth(Volume)} {Title}" & Map = Crafts(Panorama(Compass)))
+                       != Nothing)
+                )
+            )
+        )
+      & Operatives = List(Title(Cored(Title)))
+    )
+  )
+
+Compass & Title & Vocabulary -> Foreground
+  Foreground = Inserted(
+    Key = Title(Cored(Title))
+    & Map = Vocabulary
+    & Value = Known(
+        Passes = (Filtered(
+             Passes(Known)
+             & Test = (Pass -> Bool = Contains(Contained = Passage(Pass) & Own) = True)
+           )
+           then Filtered(
+                  Passes(Known)
+                  & Test = (Pass -> Bool = Contains(Contained = Passage(Pass) & Own) = False)
+                ))
+        & Stated(Known)
+      )
+  )
+  Known = Known(Title = Title(Cored(Title)) & Vocabulary)
+  Own = Passages(Homely(Title & Volumes = List(Volume(Compass)) & Tariff(Panorama(Compass))))
+
+Compass & Title & Weft -> Reknit
+  Distant = Distant(Weft) when IsDistant(Title & Volume(Compass) & Volumes) = False
+  Distant = Inserted(Distant(Weft) & Key = Title(Cored(Title)) & Value = True)
+    when IsDistant(Title & Volume(Compass) & Volumes) = True
+  Marks = Inserted(Key = Text(Title) & Map = Marks(Weft) & Value = True)
+  Reknit = Weft(Distant & Marks & Vocabulary = Foreground(Compass & Title & Vocabulary(Weft)))
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
+      & Value(Entries(Volume(Compass)) & Key = Title) != Nothing
+  Reknit = Weft(Distant & Marks & Vocabulary = Reconciled(Compass & Title & Vocabulary(Weft) & Volumes))
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) != Nothing
+  Reknit = Weft(Distant & Marks & Vocabulary(Weft))
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
+      & Value(Entries(Volume(Compass)) & Key = Title) = Nothing
+  Volumes
+    = Filtered(
+          Holding(Index(Depot(Compass)) & Title)
+          & Test = (Volume -> Bool = Lodging(Volume) = Lodging(Volume(Compass)))
+        )
+        then Holding(Index(Depot(Compass)) & Title)
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
+  Volumes = Volume(Compass) then Befitting(Depot(Compass) & Title & Volume(Compass))
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) != Nothing
+
+Compass & Title & Weft -> Webbed
+  Reknit = Reknit(Compass & Weft & Title)
+  Titles = List()
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
+      & Value(Key = Text(Title) & Undertows(Panorama(Compass))) = Nothing
+  Titles = Undertow(Known(Title = Title(Cored(Title)) & Vocabulary(Reknit)))
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) != Nothing
+  Titles = Value
+    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
+      & Value(Key = Text(Title) & Undertows(Panorama(Compass))) = Value
+  Webbed = Webbed(Compass & Titles & Weft = Reknit)
+    when Value(Key = Text(Title) & Marks(Weft)) = Nothing
+  Webbed = Weft when Value(Key = Text(Title) & Marks(Weft)) != Nothing
+
+Compass & Titles & Weft -> Webbed
+  Webbed = Folded(Titles & Weft & (Title & Weft -> Weft = Webbed(Compass & Weft & Title)))
+
+Crafts = Map(Text & Bool)
+
+Crafts & Glossary & Passage & Volume -> Operation
+  Operation = Beneath(Glossary & Kind = Answered(Passage))
+    when Value(Key = "{Berth(Volume)} {Cored(Title = Answering(Passage))}" & Map = Crafts) != Nothing
+  Operation = Nothing
+    when Value(Key = "{Berth(Volume)} {Cored(Title = Answering(Passage))}" & Map = Crafts) = Nothing
+
+Crafts & Glossary & Tariff & Vocabulary & Volume -> Enlivened
+  Enlivened = Folded(
+    Passages(Tolled(Items(Volume) & Tariff))
+    & Vocabulary
+    & (Passage & Vocabulary -> Vocabulary
+        = Inserted(
+            Key = Title(Answering(Passage))
+            & Map = Vocabulary
+            & Value = Known(
+                Passes = (Passes(Known(Title = Title(Answering(Passage)) & Vocabulary))
+                   then Pass(Operation(Crafts & Glossary & Passage & Volume) & Passage))
+                & Stated(Known(Title = Title(Answering(Passage)) & Vocabulary))
+              )
+          )
+      )
+  )
+
+Declarations = Items
+
+Depot & Panorama & Volume -> Glimpse
+  Glimpse = Rendition(
+    Glossary = Glossary(Glossary(Panorama) & Distant(Webbed) & Vocabulary(Webbed))
+    & Items = Tolled(Items(Volume) & Tariff(Panorama))
+  )
+  Titles = List(Keys(Heard(Source(Volume))) & (Text -> Title = Title(Cored(Title = Text))))
+  Webbed = Webbed(
+    Compass(Depot & Panorama & Volume)
+    & Titles = (Titles then Overtones(Inklings(Panorama) & Titles))
+    & Weft = Weft(
+        Distant = Map(Title & Bool)()
+        & Marks = Map(Text & Bool)()
+        & Vocabulary(Glossary(Panorama))
+      )
+  )
+
+Depot -> Panorama
+  Crafts = Folded(
+    Values(Stock(Depot))
+    & Crafts = Map(Text & Bool)()
+    & (Crafts & Volume -> Crafts
+        = Folded(
+            Operatives(Items(Volume))
+            & Crafts
+            & (Crafts & Title -> Crafts
+                = Inserted(Key = "{Berth(Volume)} {Cored(Title)}" & Map = Crafts & Value = True)
+              )
+          )
+      )
+  )
+  Declarations = Folded(
+    Values(Stock(Depot))
+    & Declarations = List(Item)()
+    & (Declarations & Volume -> Declarations
+        = Declarations then Filtered(Items(Volume) & Test = (Item -> Bool = Item = Declared))
+      )
+  )
+  Glossary = Glossary(Items = Tolled(Items = Declarations & Tariff))
+  Panorama = Panorama(
+    Crafts
+    & Glossary = Glossary(
+        Glossary
+        & Vocabulary = Folded(
+            Values(Stock(Depot))
+            & Vocabulary(Glossary)
+            & (Vocabulary & Volume -> Vocabulary
+                = Enlivened(Crafts & Glossary & Tariff & Vocabulary & Volume)
+              )
+          )
+      )
+    & Inklings = Folded(
+        Values(Stock(Depot))
+        & Inklings = Map(Text & Marks)()
+        & (Inklings & Volume -> Inklings
+            = Folded(
+                Passages(Items(Volume))
+                & Inklings
+                & (Inklings & Passage -> Inklings = Hinted(Inklings & Passage & Quarrels))
+              )
+          )
+      )
+    & Quarrels
+    & Tariff
+    & Undertows = Folded(
+        Declarations
+        & Undertows = Map(Text & Titles)()
+        & (Item & Undertows -> Undertows
+            Undertows = Inserted(
+              Key = Cored(Title(Named(Declared)))
+              & Map = Undertows
+              & Value = Undertow(Known = Known(Passes = List() & Stated = Declared))
+            )
+              when Item = Declared
+            Undertows = Undertows when Item != Declared
+          )
+      )
+  )
+  Quarrels = Folded(
+    Keys(Index(Depot))
+    & Quarrels = Map(Text & Bool)()
+    & (Quarrels & Title -> Quarrels
+        Quarrels = Inserted(Key = Text(Title) & Map = Quarrels & Value = True)
+          when Length(Hallmarks(Title & Volumes = Holding(Index(Depot) & Title))) > 1
+        Quarrels = Quarrels
+          when Length(Hallmarks(Title & Volumes = Holding(Index(Depot) & Title))) <= 1
+      )
+  )
+  Tariff = Tariff(Items = Declarations)
+
+Enlivened = Vocabulary
+Foreground = Vocabulary
+Glimpse = Rendition
+Hallmarks = List(Text)
+Hinted = Inklings
+Hints = Marks
+Homely = Items
+Homesites = List(Lodging)
+Inklings = Map(Text & Marks)
+
+Inklings & Passage & Quarrels -> Hinted
+  Hinted = Folded(
+    Leadings(Nodes = (Inputs(Passage) then Answers(Passage)))
+    & Hinted = Inklings
+    & (Hinted & Title -> Hinted
+        Hinted = Broached(Inklings = Hinted & Title & Voiced)
+          when Value(Key = Text(Title) & Quarrels) != Nothing
+        Hinted = Hinted when Value(Key = Text(Title) & Quarrels) = Nothing
+      )
+  )
+  Voiced = Cored(Title = Answering(Passage))
+
+Inklings & Title & Voiced -> Broached
+  Broached = Inserted(Key = Voiced & Map = Inklings & Value = Marks)
+  Marks = Inserted(Key = Text(Title) & Map = Hints(Inklings & Title = Voiced) & Value = True)
+
+Inklings & Title -> Hints
+  Hints = Map(Text & Bool)() when Value(Inklings & Key = Text(Title)) = Nothing
+  Hints = Value when Value(Inklings & Key = Text(Title)) = Value
+
+Inklings & Titles -> Overtones
+  Overtones = Folded(
+    Titles
+    & Overtones = List(Title)()
+    & (Overtones & Title -> Overtones = Overtones then Struck(Marks = Hints(Inklings & Title)))
+  )
+
+IsDistant = Bool
+
+Items & Title -> Homely
+  Homely = Filtered(
+    Items
+    & Test = (Item -> Bool
+        Bool = (Cored(Title = Answering(Passage)) = Title) when Item = Passage
+        Bool = (Cored(Title(Named(Declared))) = Title) when Item = Declared
+        Bool = False when Item = Example
+      )
+  )
+
+Known -> Undertow
+  Undertow = List() when Stated(Known) = Nothing
+  Undertow = Struck(
+    Folded(
+      Leadings(Nodes = List(Node(Declared)))
+      & Marks = Map(Text & Bool)()
+      & (Marks & Title -> Marks = Inserted(Key = Text(Title) & Map = Marks & Value = True))
+    )
+  )
+    when Stated(Known) = Declared
+
+Overtones = Titles
+Panorama = Crafts & Glossary & Inklings & Quarrels & Tariff & Undertows
+Quarrels = Map(Text & Bool)
+Reconciled = Vocabulary
+Reknit = Weft
+
+Tariff & Title & Volumes -> Homely
+  Homely = Folded(
+    Volumes
+    & Homely = List(Item)()
+    & (Homely & Volume -> Homely
+        = Homely then Tolled(Items = Homely(Items(Volume) & Title) & Tariff)
+      )
+  )
+
+Title & Volume & Volumes -> IsDistant
+  Homesites = List(
+    Filtered(Volumes & Test = (Volume -> Bool = Length(Renderings(Title & Volume)) != 0))
+    & (Volume -> Lodging = Lodging(Volume))
+  )
+  IsDistant
+    = (Origin(Lodging) != "canon"
+         & Lodging != Lodging(Volume)
+         & Value(Key = Title & Routes(Volume)) = Nothing)
+    when First(Homesites) = Lodging
+  IsDistant = False when First(Homesites) = Nothing
+
+Title & Volumes -> Hallmarks
+  Hallmarks = Struck(
+    Folded(
+      Volumes
+      & Marks = Map(Text & Bool)()
+      & (Marks & Volume -> Marks
+          Marks = Inserted(Key = Text & Map = Marks & Value = True)
+            when First(Renderings(Title & Volume)) = Text
+          Marks = Marks when First(Renderings(Title & Volume)) = Nothing
+        )
+    )
+  )
+
+Undertow = Titles
+Undertows = Map(Text & Titles)
+Voiced = Text
+Webbed = Weft
+Weft = Distant & Marks & Vocabulary

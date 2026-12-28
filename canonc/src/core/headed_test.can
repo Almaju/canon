@@ -1,4 +1,4 @@
-Answering & Cases & Coined & Glossary & Title & Vocabulary from kinds
+Answering & Glossary & Title from kinds
 Declared & Example & Item & Parsed & Passage & Source & Unread from written
 
 Glossary & Item & Operatives -> Heading
@@ -17,13 +17,7 @@ Source -> Heading
   Heading = Strung(
     Texts = List(
       Items(Parsed)
-      & (Item -> Text
-          = Heading(
-              Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed)))
-              & Item
-              & Operatives(Items(Parsed))
-            )
-        )
+      & (Item -> Text = Heading(Glossary(Items(Parsed)) & Item & Operatives(Items(Parsed))))
     )
   )
     when Parsed(Source) = Parsed

@@ -4,7 +4,7 @@ Outlined = Text
 Response = Text
 
 Source -> Response | Unread
-  Glossary = Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items(Parsed(Source))))
+  Glossary = Glossary(Items(Parsed(Source)))
   Response = Outlined(Takers(Glossary & Kinds = List(Kind(Simple(Title = "From"))) & Title = "Into"))
 
 Takers -> Outlined

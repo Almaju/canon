@@ -63,7 +63,7 @@ Defined & Volume -> Coinages
           = Coinages
               then Coinage(
                      Contour = Contour(Signature)
-                     & Title(Named(Signature))
+                     & Title(Stem(Named(Signature)))
                      & Titles = Summoned(Item)
                      & Volume
                    )
@@ -133,7 +133,7 @@ Volumes -> Defined
             & Defined
             & (Defined & Item -> Defined
                 Defined = Defined when Item = Arrow
-                Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Named(Signature)))
+                Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Stem(Named(Signature))))
                   when Item = Signature
                 Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Stem(Named(Type(Typedef)))))
                   when Item = Typedef

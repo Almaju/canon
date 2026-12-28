@@ -176,7 +176,7 @@ Item & Marks & Volume -> Noted
     when Item = Arrow
 
 Item -> Declaring
-  Declaring = List(Title(Named(Signature))) when Item = Signature
+  Declaring = List(Title(Stem(Named(Signature)))) when Item = Signature
   Declaring = List(Title(Stem(Named(Type(Arrow))))) when Item = Arrow
   Declaring = List(Title(Stem(Named(Type(Typedef))))) when Item = Typedef
 

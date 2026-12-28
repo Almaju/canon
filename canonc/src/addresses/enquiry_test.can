@@ -1,5 +1,5 @@
 Address & Declared & Example & Expanded & Fault & Flat & Imports & Item & Items & Joint & Laid & Law & Laws & Listing & Mark & Node & Parsed & Passage & Phrases & Row & Source & Texts & Unread from written
-Cases & Coined & Glossary & Title & Vocabulary from kinds
+Glossary from kinds
 
 Added = Tale
 Aired = Text
@@ -23,14 +23,7 @@ Expanded & Items & Tale -> Gone
   Gone = Gone(
     Expanded
     & Items = Skipped(Items & 1)
-    & Tale = Added(
-        Glossary = Glossary(
-          Coined = Map(Title & Cases)()
-          & Vocabulary(Items = (Items(Expanded) then Made(Expanded)))
-        )
-        & Item
-        & Tale
-      )
+    & Tale = Added(Glossary = Glossary(Items = (Items(Expanded) then Made(Expanded))) & Item & Tale)
   )
     when First(Items) = Item
   Gone = Tale when First(Items) = Nothing

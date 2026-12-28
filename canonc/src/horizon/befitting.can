@@ -1,0 +1,148 @@
+Authors & Berth & Depot & Distinguished & Foreign & Heard & IsShadowing & IsTyped & Lodging & Nearest & Origin & Rendering & Renderings & Route & Sighted & There & Volume & Volumes from loaded
+Cored from core
+Import & Path from written
+Title from kinds
+
+Aspect = Lodging & Rendering
+Aspects = List(Aspect)
+
+Aspects & Depot & IsGeneral & Title & Volume -> Embody
+  Alike = Filtered(
+    Aspects
+    & Test = (Aspect -> Bool
+        = (IsGeneral = True
+             | Contains(
+                 Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
+                 & List(Imports(Volume) & (Import -> Text = Text(Path(Import))))
+               ) = True)
+      )
+  )
+  Embody = Imprint(
+    Aspects = Filtered(
+      Alike
+      & Test = (Aspect -> Bool
+          = Contains(
+              Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
+              & Vicinity
+            )
+        )
+    )
+  )
+    when Value(Key = Title & Routes(Volume)) = Nothing & (IsGeneral = True | Length(Alike) > 1)
+  Embody = Imprint(Aspects = Alike)
+    when Value(Key = Title & Routes(Volume)) != Nothing | (IsGeneral = False & Length(Alike) <= 1)
+  Vicinity = Vicinity(
+    Depot
+    & Lodging(Volume)
+    & Volumes = Nearest(Depot & Heard = Overheard(Volume) & Title & Volume)
+  )
+
+Aspects & Depot & Title & Volume -> Perceived
+  Perceived = Imprint(
+    Aspects = Taken(
+      Filtered(
+        Aspects
+        & Test = (Aspect -> Bool
+            Bool = (Lodging(Aspect) = Lodging(Volume))
+              when Value(Key = Title & Routes(Volume)) = Nothing
+            Bool = (Route(Depot & Lodging(Volume) & There = Lodging(Aspect)) = Value)
+              when Value(Key = Title & Routes(Volume)) = Value
+          )
+      )
+      & 1
+    )
+  )
+
+Aspects -> Imprint
+  Imprint = List() when Length(Aspects) != 1
+  Imprint = List(Aspects & (Aspect -> Text = Text(Rendering(Aspect)))) when Length(Aspects) = 1
+
+Befitting = Volumes
+
+Depot & Lodging & Volumes -> Vicinity
+  Vicinity = List(Volumes & (Volume -> Text = Text(Route(Depot & Lodging & There = Lodging(Volume)))))
+
+Depot & Title & Volume -> Befitting
+  Aspects = Aspects(Title & Volumes)
+  Befitting = Domestic
+    when Length(Mine) != 0
+      & Mine != Imprint(Title & Volumes = Homegrown)
+      & Origin(Lodging(Volume)) != "canon"
+  Befitting = Domestic then Homegrown
+    when Length(Mine) = 0
+      | Mine = Imprint(Title & Volumes = Homegrown)
+      | Origin(Lodging(Volume)) = "canon"
+  Domestic = Foreign(Volumes = Seemly)
+  Homegrown = Filtered(Seemly & Test = (Volume -> Bool = Origin(Lodging(Volume)) = "canon"))
+  IsGeneral
+    = (IsTyped(
+           Title
+           & Volumes = Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) = "canon"))
+         ) = True
+         & IsShadowing(Depot & Title) = False)
+  Lodging = Lodging(Volume)
+  Mine = Imprint(Title & Volumes = (List(Volume) then Domestic))
+  Ownmost = Berth(Volume)
+  Panoply = Taken(
+    (Perceived(Aspects & Depot & Title & Volume)
+       then Embody(Aspects & Depot & IsGeneral & Title & Volume))
+    & 1
+  )
+  Seemly = Filtered(
+    Volumes
+    & Test = (Volume -> Bool
+        = (Berth(Volume) != Ownmost
+             & (Length(Perceived(Aspects & Depot & Title & Volume)) = 0
+                  | Perceived(Aspects & Depot & Title & Volume) = Panoply
+                  | (IsGeneral = False & Length(Panoply) = 0)))
+      )
+  )
+  Volumes = Distinguished(
+    Volumes = (Sighted(Depot & Title & Volume)
+       then Filtered(Authors(Depot & Title) & Test = (Volume -> Bool = Lodging(Volume) = Lodging))
+       then Authors(Depot & Title))
+  )
+
+Embody = Imprint
+Imprint = List(Text)
+IsGeneral = Bool
+Overheard = Heard
+Perceived = Imprint
+Seemly = Volumes
+
+Title & Volumes -> Aspects
+  Aspects = Folded(
+    Foreign(Volumes)
+    & List(Aspect)()
+    & (List(Aspect) & Volume -> List(Aspect)
+        List
+          = List
+              then List(
+                     Taken(Renderings(Title & Volume) & 1)
+                     & (Text -> Aspect = Aspect(Lodging(Volume) & Rendering = Text))
+                   )
+      )
+  )
+
+Title & Volumes -> Imprint
+  Imprint = Taken(
+    Folded(
+      Volumes
+      & List(Text)()
+      & (List(Text) & Volume -> List(Text)
+          List = List then Taken(Renderings(Title & Volume) & 1)
+        )
+    )
+    & 1
+  )
+
+Vicinity = List(Text)
+
+Volume -> Overheard
+  Overheard = Folded(
+    (Keys(Routes(Volume)) then Keys(Entries(Volume)))
+    & Overheard = Map(Text & Bool)()
+    & (Overheard & Title -> Overheard
+        = Inserted(Key = Text(Cored(Title)) & Map = Overheard & Value = True)
+      )
+  )

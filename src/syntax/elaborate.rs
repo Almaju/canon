@@ -1347,8 +1347,7 @@ impl<'a> Elaborator<'a> {
             return Ok(self.unasked_as(value, &from, want, span));
         }
         // `Map = Fleet`, whose name says what the Map is of.
-        let is_generic =
-            matches!(want, Ty::Named(name, of) if !of.is_empty() && !is_primitive(name));
+        let is_generic = matches!(want, Ty::Named(_, of) if !of.is_empty());
         let is_itself = is_generic && self.env.chain(&from).contains(want);
         let is_told = is_itself || self.is_written(&value);
         let as_is = matches!(value, Expr::Lambda { .. }) || is_told;

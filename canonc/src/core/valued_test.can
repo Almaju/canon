@@ -1,5 +1,5 @@
-Cases & Coined & Glossary & Spelled & Title & Vocabulary from kinds
 Expanded & Fault & Item & Items & Joint & Law & Mark & Node & Parsed & Passage & Source & Texts & Unread from written
+Glossary & Spelled & Title from kinds
 State from decision
 
 Glossary & Item -> Weighing
@@ -28,8 +28,7 @@ Source -> Weighing | Unread
   Expanded = Expanded(Parsed(Source))
   Items = Tolled(Items(Expanded) & Tariff(Items(Expanded)))
   Weighing = "" when At(Items & Length(Items)) = Nothing
-  Weighing = Weighing(Glossary(Coined = Map(Title & Cases)() & Vocabulary(Items)) & Item)
-    when At(Items & Length(Items)) = Item
+  Weighing = Weighing(Glossary(Items) & Item) when At(Items & Length(Items)) = Item
 
 Trace -> Heeded
   Heeded = "climbs" when Trace = Escaping
