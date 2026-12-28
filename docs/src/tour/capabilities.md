@@ -5,7 +5,8 @@ passage that calls it. One with no `!` only computes. There is no
 permission system and nothing to inject.
 
 What can be touched comes from the system the program runs on: `Output`,
-`Input`, `Clock`, `Random`, `Environment`, `Client` for the network.
+`Input`, `Clock`, `Random`, `Environment`, `Disk` for files, `Client` for
+HTTP, `Network` for sockets.
 Only the entry receives them, and it hands them on to whatever asks. A
 line that touches one starts with `!`, so in a review the lines that act
 stand out from the lines that compute.

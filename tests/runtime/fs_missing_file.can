@@ -1,4 +1,4 @@
-Run -> 0 ! Output
+Run -> 0 ! Disk & Output
   ! new Output = old Output then IoError
     when Read(File = Path("/tmp/canon-fs-never-written.txt")) = IoError
   ! new Output = old Output then Text(Read)

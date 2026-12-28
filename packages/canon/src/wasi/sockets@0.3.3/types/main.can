@@ -1,3 +1,5 @@
+Network from wasi.sockets.ip-name-lookup
+
 Bytes = Text
 
 Bytes & Socket -> Socket | SocketError
@@ -5,7 +7,7 @@ Bytes & Socket -> Socket | SocketError
 
 Host = Text
 
-Host & Port -> Socket | SocketError
+Host & Port -> Socket | SocketError ! Network
   "[method]tcp-socket.connect"
 
 Port = Int

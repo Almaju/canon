@@ -1,3 +1,5 @@
+Pattern from canonc
+
 Actuals & Arm & Catalog & Formals & Items -> Rearmed
   Rearmed = Arm(
     Body = List(Body(Arm) & (Expr -> Expr = Recast(Actuals & Expr & Catalog & Formals & Items)))

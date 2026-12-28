@@ -34,10 +34,10 @@
 
 ((type) @type.builtin
   (#any-of? @type.builtin
-    "Bool" "Byte" "Client" "Clock" "Environment" "Errors" "Exit" "Float"
-    "Future" "Handle" "Html" "Input" "Int" "Json" "List" "Map"
-    "MonotonicClock" "Nothing" "Output" "Random" "Request" "Response" "Run"
-    "Set" "Stream" "Text"))
+    "Bool" "Byte" "Client" "Clock" "Disk" "Environment" "Errors" "Exit"
+    "Float" "Future" "Handle" "Html" "Input" "Int" "Json" "List" "Map"
+    "MonotonicClock" "Network" "Nothing" "Output" "Random" "Request"
+    "Response" "Run" "Set" "Stream" "Text"))
 
 ((type) @constant.builtin
   (#any-of? @constant.builtin "False" "True"))

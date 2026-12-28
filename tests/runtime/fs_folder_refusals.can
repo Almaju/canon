@@ -41,14 +41,14 @@ Made = Text
 Moved = Text
 Razed = Text
 
-Run -> 0 ! Output & Preopens
+Run -> 0 ! Disk & Output
   ! new Output
     = old Output
         then Made(Descriptor(Here))
         then Moved(Descriptor(Here))
         then Razed(Descriptor(Here))
         then Unlinked(Descriptor(Here))
-    when Here(GetDirectories(Preopens)) = Here
-  ! new Output = old Output then "no folder" when Here(GetDirectories(Preopens)) = Nothing
+    when Here(GetDirectories(Disk)) = Here
+  ! new Output = old Output then "no folder" when Here(GetDirectories(Disk)) = Nothing
 
 Unlinked = Text

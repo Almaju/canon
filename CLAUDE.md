@@ -312,7 +312,8 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - **Imports: `Name from path`, derived.** A **module is a folder**. A file names
   its own folder's declarations by the name → file rule (`kebab(Name).can` or
   `.md` beside it, non-recursive) and the prelude's (`canon`) bare; every other
-  name — another folder, a dependency, the project `bindgen/` — needs importing at
+  name — another folder, a dependency, the project `bindgen/`, or one the folder
+  takes from the prelude (`Sorted from shop`) — needs importing at
   the top of the file, one line per module sorted by path, its names joined
   by `&` and sorted (`Claude & Prompt & Reply from anthropic`). The path is the folder from its
   package's root, `@version`s dropped (`user`, `wasi.clocks.monotonic-clock`),

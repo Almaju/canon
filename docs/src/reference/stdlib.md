@@ -11,9 +11,9 @@ about half of them, [stable sorting](./sorting.md) and the balancing of
 For wrappers over standard WASI interfaces, see
 [Using WASI Interfaces](./wasi.md).
 
-Every name `canon` declares is in scope without an import. A
-declaration of the same name in a file's own folder shadows it there
-([imports](../spec/modules.md#imports)).
+Every name `canon` declares is in scope without an import. Your own
+package may declare the same name, and an import line then says which is
+meant ([imports](../spec/modules.md#imports)).
 The complete set, internal helpers included, is the index of the
 [generated API reference](https://almaju.github.io/canon-packages/canon/api/), which `canon doc`
 derives from the stdlib source itself and therefore cannot drift from
@@ -76,16 +76,16 @@ see [Streams](../spec/effects-and-async.md#streams).
 ## Files: `File`, `Folder`, `Path`, `Contents`, `IoError`
 
 ```canon
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Disk & Output
   ! new Output
     = old Output
         then Text(Read(File = Written(Contents = "hello from canon" & Path = "/tmp/greeting.txt")))
 ```
 
 ```text
-Contents & Path -> Written | IoError
-File -> Read | IoError
-Folder -> Listed | IoError
+Contents & Path -> Written | IoError ! Disk
+File -> Read | IoError ! Disk
+Folder -> Listed | IoError ! Disk
 Listed = Files & Folders
 ```
 
@@ -195,20 +195,20 @@ Client`, so a webhook can call another before it answers.
 ## TCP: `Host`, `Port`, `Socket`
 
 ```canon
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Network & Output
   ! new Output
     = old Output
         then Received(Socket(Bytes = "PING\r\n" & Socket(Host = "localhost" & Port = 6379)))
 ```
 
 `Socket(Host & Port)` looks the host up — a name or an IPv4 address — and
-connects to its first IPv4 address. `Socket(Bytes & Socket)` writes every
-byte and gives the socket back. `Received(Socket)` is what has arrived, up to
-64 KiB, as a `Text` (read with `ByteAt`, build with `Text(Byte)`). A
-protocol's framing is ordinary Canon: read again until a message is whole.
-Every failure is the `SocketError`, named as `wasi:sockets` names it
-(`connection-refused`, `name-unresolvable`), and `closed` once the peer has
-closed.
+connects to its first IPv4 address, which touches the `Network`.
+`Socket(Bytes & Socket)` writes every byte and gives the socket back.
+`Received(Socket)` is what has arrived, up to 64 KiB, as a `Text` (read with
+`ByteAt`, build with `Text(Byte)`). A protocol's framing is ordinary Canon:
+read again until a message is whole. Every failure is the `SocketError`,
+named as `wasi:sockets` names it (`connection-refused`,
+`name-unresolvable`), and `closed` once the peer has closed.
 
 ## HTTP Server: `Request`, `Response`
 

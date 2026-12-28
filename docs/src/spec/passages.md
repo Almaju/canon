@@ -129,8 +129,8 @@ header must list it:
 ```canon
 Config = Json
 
-File -> Config | IoError | MalformedJson
-  Config = Json(Text(Read(File)))
+File -> Config | IoError | MalformedJson ! Disk
+  ! Config = Json(Text(Read(File)))
 ```
 
 `Read(File)` may give an `IoError` and `Json(Text)` a `MalformedJson`.
