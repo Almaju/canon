@@ -140,8 +140,6 @@ fn a_piece_is_answered_before_the_input_ends() {
 
 const CAPTURES: &str = r#"Counter = Int
 Limit = Int
-Line = Text
-Mark = Text
 
 Limit & Mark -> Shown
   Shown = Text(
@@ -156,6 +154,9 @@ Limit & Mark -> Shown
       & (Text -> Text = "<{Mark}{Text}>")
     )
   )
+
+Line = Text
+Mark = Text
 
 Run -> 0 ! Output
   ! new Output

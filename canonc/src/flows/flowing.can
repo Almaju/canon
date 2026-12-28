@@ -81,6 +81,18 @@ Fragment & Fragments & Named -> Reached
 
 Fragments = List(Text)
 
+Fragments & Items & Sites -> Strained
+  IsServed = Contains(Contained = "body" & Fragments)
+  Strained = List(
+    Filtered(Items & Test = (Item -> Bool = Fragment(Item) != "Chunks"))
+    & (Item -> Item
+        Item = Item when Item = (Signature | Typedef)
+        Item = Item when Item = Arrow & IsDamp(Item) = False & IsServed = False
+        Item = Rewritten(Item(Arrow(Arrow & Body = Siphoned(Arrow))) & Damming(Sites))
+          when Item = Arrow & (IsDamp(Item) = True | IsServed = True)
+      )
+  )
+
 Fragments -> Inlets
   Address = "wasi:cli/stdin@0.3.3#"
   Inlets
@@ -118,6 +130,7 @@ Invocations -> Pooled
 IsAnswer = Bool
 IsDamp = Bool
 IsDry = Bool
+IsServed = Bool
 IsWet = Bool
 
 Item -> Fragment
@@ -129,7 +142,11 @@ Item -> Fragment
 Item -> IsDamp
   IsDamp
     = (Fragment(Item)
-           = ("Chunks" | "[method]descriptor.read-via-stream" | "body" | "read-via-stream")
+           = ("Chunks"
+                 | "[method]descriptor.read-via-stream"
+                 | "body"
+                 | "read-via-stream"
+                 | "write-via-stream")
          | Length(
              Filtered(
                Invocations(Items = List(Item))
@@ -165,7 +182,7 @@ Items & Sites -> Flowing
         then List(Sites & (Site -> Text = "Flow@{Numbered(Site & Sites)}Over"))
   Flowing = Flowing(
     Imports = Inlets(Fragments)
-    & Items = (Strained(Items & Sites)
+    & Items = (Strained(Fragments & Items & Sites)
          then Channel(Basins)
          then Folded(
                 Sites
@@ -184,23 +201,17 @@ Items & Sites -> Flowing
   )
   Fragments = Fragments(Items)
 
-Items & Sites -> Strained
-  Strained = List(
-    Filtered(Items & Test = (Item -> Bool = Fragment(Item) != "Chunks"))
-    & (Item -> Item
-        Item = Item when Item = (Signature | Typedef)
-        Item = Rewritten(Item(Arrow(Arrow & Body = Siphoned(Arrow))) & Damming(Sites))
-          when Item = Arrow
-      )
-  )
-
 Items -> Flowing
   Flowing = Flowing(
     Imports = List(Import)()
     & Items = Filtered(Items & Test = (Item -> Bool = IsWet(Item) = False))
   )
     when IsDry(Items) = True
-  Flowing = Flowing(Items & Sites = Pooled(Invocations(Items))) when IsDry(Items) = False
+  Flowing = Flowing(
+    Items
+    & Sites = Pooled(Invocations(Items = Filtered(Items & Test = (Item -> Bool = IsDamp(Item)))))
+  )
+    when IsDry(Items) = False
 
 Items -> Fragments
   Fragments = List(Items & (Item -> Text = Fragment(Item)))

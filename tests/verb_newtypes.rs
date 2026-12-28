@@ -313,10 +313,6 @@ const PINNED: &[&str] = &[
     "canonc/src/mangled.can: Actuals & Formals & Types -> Substituted",
     "canonc/src/mangled.can: Named & Typedef -> Specialized",
     "canonc/src/retyped.can: Actuals & Formals & Type -> Retyped",
-    // canonc's stream fusion: an Unfolded followed by a Take takes the
-    // bound as its own argument, so an infinite unfold stops.
-    "canonc/src/lowered.can: Call & Steps -> Fused",
-    "canonc/src/lowered.can: Steps -> Fused",
     // canonc's lambda hoisting: a lambda handed to a function-typed input
     // becomes a carrier type, and the tree is rewritten around it.
     "canonc/src/hoisted.can: Arm & Rewrite -> Rearm",
@@ -346,6 +342,11 @@ const PINNED: &[&str] = &[
     "canonc/src/bound/inscribed.can: Expr & Tract -> Laden",
     "canonc/src/bound/inscribed.can: Expr & Tract -> Landed",
     "canonc/src/bound/readout.can: Distance & Expr & Tract -> Chosen",
+    // A stream becomes the choice of what its pieces come from: the same
+    // program, and what is written for each step that changes or gives one.
+    "canonc/src/flows/flowing.can: Fragments & Items & Sites -> Strained",
+    "canonc/src/flows/weir.can: Basin & Carrier & Expr -> Refilled",
+    "canonc/src/flows/weir.can: Carrier & Items & Site -> Weir",
     // A program that calls an extern gets its function indices moved past
     // the extra imports: each body is rewritten with its calls renumbered.
     "canonc/src/relocated.can: Bodies & Externs -> Relocated",
@@ -372,8 +373,8 @@ const PINNED: &[&str] = &[
     // canonc's lowering: what an expression compiles to is new code after
     // the code it was handed, a list lambda inlined as its loop.
     "canonc/src/looped.can: Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating",
+    "canonc/src/looped.can: Arrow & Code & Lowered & Scope & Seeded -> Drifting",
     "canonc/src/looped.can: Arrow & Code & Lowered & Scope & Seeded -> Folding",
-    "canonc/src/looped.can: Arrow & Code & Lowered & Scope & Seeded -> Unfolding",
     "canonc/src/looped.can: Arrow & Code & Lowered & Scope -> Filtering",
     "canonc/src/looped.can: Arrow & Code & Lowered & Scope -> Mapping",
     "canonc/src/lowered.can: Lowered & Scope -> Delivered",
