@@ -2,7 +2,9 @@ Bindings & Fill & Fills & Fit & Fitted & Foremost & Glossary & Head & IsAny & Ki
 Fault & Message & Node from written
 
 Ahead = Kind
+Ambivalent = Traces
 Behind = Kind
+Coveted = Kind
 Doubtful = Traces
 Farness = Int
 
@@ -43,8 +45,35 @@ Fills & Glossary & Later & Offered & Sooner & Sought -> IsSwappable
     = (Head(Kind = Foreman) != Head(Kind = Backman)
          & (Head(Kind = Foreman) = Head(Kind = Ahead) | Head(Kind = Backman) = Head(Kind = Behind)))
 
-Fills & Glossary & Node & Offered & Sought & Title -> Quandaries
-  Quandaries = Doubtful(Fills & Glossary & Later = 2 & Node & Offered & Sooner = 1 & Sought & Title)
+Fills & Node & Offered & Position & Setting & Sought -> Ambivalent
+  Ambivalent = Ambivalent(Fills & Node & Offered & Position = Position + 1 & Setting & Sought)
+    when Position <= Length(Sought) & IsChoosing(Kind = Tendered & Setting & Wanted = Coveted) = False
+  Ambivalent = List(
+    Fault(
+      Message = "a `{Spelled(Kind = Tendered)}` is a case of `{Spelled(Kind = Coveted)}` and holds one: write `{
+        Spelled(Kind = Coveted)
+      } = …` for the case, `{Spelled(Kind = Coveted)}({Spelled(Kind = Tendered)})` for what it holds"
+      & Node
+    )
+  )
+    when Position <= Length(Sought) & IsChoosing(Kind = Tendered & Setting & Wanted = Coveted) = True
+  Ambivalent = List() when Position > Length(Sought)
+  Coveted = Foremost(Kinds = Skipped(Sought & Position - 1))
+  Tendered = Presented(Fills & Offered & Position)
+
+Fills & Node & Offered & Setting & Sought & Title -> Quandaries
+  Quandaries
+    = Ambivalent(Fills & Node & Offered & Position = 1 & Setting & Sought)
+        then Doubtful(
+               Fills
+               & Glossary(Setting)
+               & Later = 2
+               & Node
+               & Offered
+               & Sooner = 1
+               & Sought
+               & Title
+             )
 
 Fills & Offered & Position -> Presented
   Presented = Foremost(Kinds = Skipped(Offered & Index(Fill) - 1)) when At(Fills & Position) = Fill
@@ -66,3 +95,4 @@ Position = Int
 Presented = Kind
 Quandaries = Traces
 Sooner = Int
+Tendered = Kind

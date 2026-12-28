@@ -127,19 +127,26 @@ Node & Nodes & Setting & State & Wanted -> Strewn
   Strewn = Valued(
     Expr(Lengthened)
     & Kind(Lengthened)
-    & Traces = (Traces(Lengthened) then Discords(Kind(Lengthened) & Node & Setting & Wanted))
+    & Traces = (Unrowed(Node & Setting & State & Wanted)
+         then Traces(Lengthened)
+         then Discords(Kind(Lengthened) & Node & Setting & Wanted))
   )
+    when IsNotable(Bead = Member(Glossary(Setting) & Kind(Wanted))) = True
+  Strewn = Valued(
+    Expr(Valued)
+    & Kind(Valued)
+    & Traces = (Unrowed(Node & Setting & State & Wanted) then Traces(Valued))
+  )
+    when IsNotable(Bead = Member(Glossary(Setting) & Kind(Wanted))) = False
+  Valued = Valued(Node & Setting & State)
 
 Node & Setting & State & Wanted -> Destined
   Destined = Claimed(Called & Setting & State & Wanted)
     when Node = Called & IsLaw(Setting) = False & Word(Called) = Head(Kind = Wanted)
-  Destined = Strewn(Node & Nodes = Sequence & Setting & State & Wanted)
-    when Node = Sequence & IsNotable(Bead = Member(Glossary(Setting) & Kind(Wanted))) = True
+  Destined = Strewn(Node & Nodes = Sequence & Setting & State & Wanted) when Node = Sequence
   Destined = Summoned(Asked & Setting & State & Wanted) when Node = Asked
   Destined = Valued(Node & Setting & State)
     when Node = Called & (IsLaw(Setting) = True | Word(Called) != Head(Kind = Wanted))
-  Destined = Valued(Node & Setting & State)
-    when Node = Sequence & IsNotable(Bead = Member(Glossary(Setting) & Kind(Wanted))) = False
   Destined = Valued(Node & Setting & State) when Node = (Node without (Asked | Called | Sequence))
 
 Nodes -> Lone

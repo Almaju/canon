@@ -1,0 +1,1 @@
+error[tests/checker/fail/bypass_condition_by_a_list.can:6:3]: a list of `Percent` is asked for here, and this is one of `Percent | Nothing`

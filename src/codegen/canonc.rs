@@ -81,6 +81,7 @@ fn output(source: String) -> Option<String> {
             let mut config = wasmtime::Config::new();
             config.max_wasm_stack(64 * 1024 * 1024);
             config.async_stack_size(66 * 1024 * 1024);
+            config.cache(cache());
             let engine = wasmtime::Engine::new(&config).ok()?;
             let module = wasmtime::Module::new(&engine, SEED).ok()?;
             let mut store = wasmtime::Store::new(&engine, ());
@@ -111,4 +112,12 @@ fn output(source: String) -> Option<String> {
         .ok()?
         .join()
         .ok()?
+}
+
+/// Where the seed is kept in machine code, so that only the first run pays
+/// for it.
+fn cache() -> Option<wasmtime::Cache> {
+    let mut kept = wasmtime::CacheConfig::new();
+    kept.with_directory(crate::deps::home().ok()?.join("cache"));
+    wasmtime::Cache::new(kept).ok()
 }

@@ -40,6 +40,7 @@ Glossary & IsMethodical & Passage -> Fulfilled
         & Goal = Mandate(Glossary & IsMethodical & Passage)
         & IsLaw = False
         & IsProperty = False
+        & IsTelling(Glossary & Passage)
         & Title = Answering(Passage)
       )
   )

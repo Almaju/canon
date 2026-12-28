@@ -72,9 +72,9 @@ Kind & Node & Nodes & Setting & State & Title -> Fashioned
            & Kind
            & Traces = Quandaries(
                Fills(Filling)
-               & Glossary(Setting)
                & Node
                & Offered = Kinds(Inferences)
+               & Setting
                & Sought = Fragments
                & Title
              )

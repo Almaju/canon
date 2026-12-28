@@ -253,26 +253,30 @@ impl Elaborator<'_> {
 
     /// The parts of `whole`, an `is`, those that `given` says being new.
     pub fn changed(&self, whole: &Node, is: &Ty, given: &[Node], scope: &Scope) -> Vec<Node> {
-        let mut given = given.to_vec();
-        let parts = self.env.parts(is).into_iter().map(|part| {
-            let far = |node: &Node| {
-                let is = self.env.infer(node, scope);
-                let fit = self.env.fit(&is, &part, &mut HashMap::new());
-                fit.map(|(far, _)| far)
-            };
-            let nearest = (0..given.len()).filter_map(|i| Some((far(&given[i])?, i)));
-            match nearest.min() {
-                Some((_, i)) => given.remove(i),
-                None => {
-                    let name = part.head().unwrap_or_default().to_string();
-                    Node::new(Kind::Of(name, vec![whole.clone()]), whole.span)
-                }
-            }
-        });
-        let mut parts: Vec<Node> = parts.collect();
+        let parts = self.env.parts(is);
+        // Each goes to the part it is nearest to.
+        let nearest = |node: &Node| {
+            let is = self.env.infer(node, scope);
+            let far = |part| Some((self.env.fit(&is, part, &mut HashMap::new())?.0, part));
+            { parts.iter().filter_map(far) }.min_by_key(|(far, _)| *far)
+        };
+        let mut given: Vec<_> = { given.iter() }
+            .map(|node| (nearest(node).map(|(_, part)| part), node.clone()))
+            .collect();
+        let made =
+            parts.iter().map(
+                |part| match given.iter().position(|(of, _)| *of == Some(part)) {
+                    Some(at) => given.remove(at).1,
+                    None => {
+                        let name = part.head().unwrap_or_default().to_string();
+                        Node::new(Kind::Of(name, vec![whole.clone()]), whole.span)
+                    }
+                },
+            );
+        let mut made: Vec<Node> = made.collect();
         // One that is no part is refused where the whole is made.
-        parts.extend(given);
-        parts
+        made.extend(given.into_iter().map(|(_, node)| node));
+        made
     }
 
     pub fn told_by(&self, node: &Node, scope: &Scope) -> Node {

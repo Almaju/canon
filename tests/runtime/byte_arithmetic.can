@@ -1,0 +1,13 @@
+Byte -> Next
+  Next = "{Byte + 1}"
+
+Letter = Byte
+Next = Text
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Next(Byte(65))
+        then "{Letter(Byte(65)) * 2}"
+        then Json(List(Byte(65) + 1))
+        then "{Byte(65)}"

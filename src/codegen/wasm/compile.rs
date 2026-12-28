@@ -1713,7 +1713,19 @@ impl<'m> WasmGen<'m> {
         // A declared constructor family of the same name owns it
         // (`Map => Length` in the stdlib): its receiver-typed lookups run first, and only a miss
         // falls through to the builtin.
-        let has_func_body = self.func_table.keys().any(|(_, m)| m == method);
+        // Two texts are compared as they are, whatever a name for one that
+        // neither goes by says is the same (`Fold 1 & Fold 2 -> Same`).
+        let as_is = method == "Eq"
+            && self.infer_ctor_arg_type_name(receiver).is_some_and(|name| {
+                let chain = self.collect_alias_chain(&name);
+                let own = |name: &String| {
+                    let key = (Some(name.clone()), method.to_string());
+                    self.func_table.contains_key(&key)
+                };
+                let last = resolve_alias_terminal_name(&name, &self.type_defs);
+                matches!(&last[..], "Byte" | "Float" | "Int" | "String") && !chain.iter().any(own)
+            });
+        let has_func_body = !as_is && self.func_table.keys().any(|(_, m)| m == method);
         let is_builtin_op = crate::ast::builtin_method_alias(method).is_some() && !has_func_body;
 
         // Union injection from a payload: `Broken -> Outcome` inside a
@@ -2144,7 +2156,8 @@ impl<'m> WasmGen<'m> {
         if let Some(info) = self.func_table.get(&free_key).filter(|i| fits(i)).cloned() {
             return self.emit_func_table_call(&info, args, scope, f);
         }
-        if let Some(info) = self.member_for_primitive(method, &recv_ty, 1 + args.len()) {
+        let member = self.member_for_primitive(method, &recv_ty, 1 + args.len());
+        if let Some(info) = member.filter(|_| !as_is) {
             return self.emit_func_table_call(&info, args, scope, f);
         }
 

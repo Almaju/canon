@@ -434,6 +434,7 @@ impl<'a> Address<'a> {
                 fails: UNKNOWN,
             });
             self.names.insert(name.clone(), named(&name));
+            asked.extend(self.checked(&name, UNKNOWN));
         }
         // What the request carries.
         for node in self.p.inputs.iter() {
@@ -467,13 +468,7 @@ impl<'a> Address<'a> {
                 fails: MALFORMED,
             });
             self.names.insert(name.clone(), named(name));
-            if self.holds(name, &mut vec![]) {
-                asked.push(Step {
-                    name: String::new(),
-                    value: self.said(&format!("Holds0{name}({name})")),
-                    fails: MALFORMED,
-                });
-            }
+            asked.extend(self.checked(name, MALFORMED));
             for part in &parts {
                 let known = part
                     .head()
@@ -508,11 +503,7 @@ impl<'a> Address<'a> {
             }
         });
         let kept = read.flat_map(|step| {
-            let held = self.holds(&step.name, &mut vec![]).then(|| Step {
-                name: String::new(),
-                value: self.said(&format!("Holds0{0}({0})", step.name)),
-                fails: BROKEN,
-            });
+            let held = self.checked(&step.name, BROKEN);
             [Some(step), held].into_iter().flatten()
         });
         let read: Vec<Step> = kept.collect();
@@ -572,6 +563,15 @@ impl<'a> Address<'a> {
             names,
             ..Scope::default()
         }
+    }
+
+    /// Whether what was read as a `name` is one, where that is a question.
+    fn checked(&self, name: &str, fails: i64) -> Option<Step> {
+        self.holds(name, &mut vec![]).then(|| Step {
+            name: String::new(),
+            value: self.said(&format!("Holds0{name}({name})")),
+            fails,
+        })
     }
 
     /// Look `row` up by its `key`, a value.

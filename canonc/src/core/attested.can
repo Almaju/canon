@@ -32,7 +32,14 @@ Example & Glossary -> Attested
     when Head(Node = Right(Example)) = (Text without ("False" | "Nothing" | "True"))
   IsPleading = IsInward(Glossary & Node = Left(Example) & State)
     when Head(Node = Right(Example)) = ("False" | "Nothing" | "True")
-  Setting = Setting(Glossary & Goal = List() & IsLaw = False & IsProperty = False & Title = "")
+  Setting = Setting(
+    Glossary
+    & Goal = List()
+    & IsLaw = False
+    & IsProperty = False
+    & IsTelling = False
+    & Title = ""
+  )
   State = State(State(IsFree = True & IsLoose = True) & Accepted = List(Simple(Title = "Bool")))
   Testimony = Valued(Node = Left(Example) & Setting & State)
   Verdant = Built(Arguments = List() & Title = "True")

@@ -95,9 +95,16 @@ fn canonc_makes_the_same_program() {
     can_files(&root.join("tests/checker/fail"), &mut refused);
     refused.retain(|path| {
         let name = path.file_name().unwrap().to_string_lossy();
-        ["address_", "choices_compared", "refusal_no_law_answers"]
-            .iter()
-            .any(|told| name.starts_with(told))
+        [
+            "address_",
+            "bypass_condition",
+            "case_or_what",
+            "choices_compared",
+            "given_input",
+            "refusal_no_law_answers",
+        ]
+        .iter()
+        .any(|told| name.starts_with(told))
     });
     files.extend(refused);
     let trees: Vec<_> = beside

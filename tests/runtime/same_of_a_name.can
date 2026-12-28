@@ -1,0 +1,21 @@
+Angle = Int
+
+Angle 1 & Angle 2 -> Same
+  Same = (Remainder(Angle 1 & 12) = Remainder(Angle 2 & 12))
+
+Fold = Text
+
+Fold 1 & Fold 2 -> Same
+  Same = (Lowercased(Fold 1) = Lowercased(Fold 2))
+
+Loud = Fold
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Fold("A") = Fold("a"))
+        then Text(Fold("A") = Fold("b"))
+        then Text(Loud("A") = Loud("a"))
+        then Text(Angle(1) = Angle(13))
+        then Text(Angle(1) != Angle(13))
+        then Text("A" = "a")

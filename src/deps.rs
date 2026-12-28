@@ -297,7 +297,7 @@ fn unique() -> String {
 }
 
 /// `$CANON_INSTALL`, or `~/.canon`.
-fn home() -> Result<PathBuf, String> {
+pub fn home() -> Result<PathBuf, String> {
     env::var_os("CANON_INSTALL")
         .map(PathBuf::from)
         .or_else(|| env::var_os("HOME").map(|h| PathBuf::from(h).join(".canon")))

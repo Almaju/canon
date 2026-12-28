@@ -1,0 +1,1 @@
+error[tests/checker/fail/list_in_html.can:4:39]: nothing says how a `List` is written in a text: fold it into a `Text`

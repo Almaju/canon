@@ -5,21 +5,15 @@ Title from kinds
 
 Boarding = Expr
 Byteform = Title
-Countdown = Items
 
-Cue & Rulebook -> IsSolitary
-  IsSolitary = (Text(Base(Rulebook & Type = Simply(Title = Knob(Cue)))) = "Int")
-    when Cue = (Cue without Octave)
-  IsSolitary = True when Cue = Octave
-
-Deposition & Digital & Rulebook & Successor & Task -> Countdown
+Byteform & Deposition & Digital & Rulebook & Successor & Task -> Countdown
   Countdown
     = List(
           (List("Before") then "First" then "Next" then "Rest" then "Start")
           & (Text -> Item = Dubbed(Title = "{Title(Task)}{Text}" & Type(Arrow(Task))))
         )
         then Dubbed(Title = "{Title(Task)}At" & Type = Simply(Title = "Int"))
-        then Dubbed(Title = "{Title(Task)}Byte" & Type = Simply(Title = Byteform(Digital)))
+        then Dubbed(Title = "{Title(Task)}Byte" & Type = Simply(Title = Byteform))
         then Bridged(
                Expr = Opener(Deposition & Rulebook & Task)
                & Type = Simply(Title = "{Title(Task)}First")
@@ -90,6 +84,54 @@ Deposition & Digital & Rulebook & Successor & Task -> Countdown
              )
   Scriptform = Turned(Expr = Worded(Title = Ingress(Task)) & Title = "String")
 
+Byteform & Deposition & Predecessors & Rulebook & Task -> IsRefuted
+  IsRefuted
+    = (IsFaulty(Byteform & Deposition & Rulebook & Task) = True
+         | Contains(
+             Contained = Text(Echelon(Deposition))
+             & List(Predecessors & (Deposition -> Text = Text(Echelon(Deposition))))
+           ) = True)
+
+Byteform & Deposition & Rulebook & Task -> IsFaulty
+  IsFaulty
+    = (Bundle(Bay = 1 & Bundles = Knobs) = ""
+         | IsEligible(Byteform & Rulebook & Title = Bundle(Bay = 2 & Bundles = Knobs)) = False
+         | IsSaying(Expr = Upcoming(Deposition & Task) & Title = Ingress(Task)) = True)
+    when Length(Knobs) = 2
+  IsFaulty = (IsEligible(Byteform & Rulebook & Title = Bundle(Bay = 1 & Bundles = Knobs)) = False)
+    when Length(Knobs) = 1
+  IsFaulty = False when Length(Knobs) = 0
+  IsFaulty = True when Length(Knobs) > 2
+  Knobs = Knobs(Sketch(Deposition))
+
+Byteform & Depositions & Predecessors & Rulebook & Task -> Heralded
+  Heralded = "" when First(Depositions) = Nothing
+  Heralded = Heralded(
+    Byteform
+    & Depositions = Skipped(Depositions & 1)
+    & Predecessors = (Predecessors then Deposition)
+    & Rulebook
+    & Task
+  )
+    when First(Depositions) = Deposition
+      & IsRefuted(Byteform & Deposition & Predecessors & Rulebook & Task) = False
+  Heralded = Lithograph(Sketch(Deposition))
+    when First(Depositions) = Deposition
+      & IsRefuted(Byteform & Deposition & Predecessors & Rulebook & Task) = True
+
+Byteform & Rulebook & Title -> IsEligible
+  IsEligible
+    = (IsDigitlike(Rulebook & Title) = True
+         & (Text(Title) = Text(Byteform)
+              | Text(Base(Rulebook & Type = Simply(Title = Byteform))) = "String"))
+
+Countdown = Items
+
+Cue & Rulebook -> IsSolitary
+  IsSolitary = (Text(Base(Rulebook & Type = Simply(Title = Knob(Cue)))) = "Int")
+    when Cue = (Cue without Octave)
+  IsSolitary = True when Cue = Octave
+
 Deposition & Digital & Task -> Boarding
   Boarding = Cradled(
     Expr = Measuring(Expr = Worded(Title = "String") & Number = 1 & Title = "ByteAt")
@@ -100,26 +142,6 @@ Deposition & Digital & Task -> Boarding
     when Length(Sketch(Deposition)) != 0
   Boarding = Paraded(Expr = Wrought(Title = "{Title(Task)}First") & Titles = List("{Title(Task)}Start"))
     when Length(Sketch(Deposition)) = 0
-
-Deposition & Predecessors & Rulebook & Task -> IsRefuted
-  IsRefuted
-    = (IsFaulty(Deposition & Rulebook & Task) = True
-         | Contains(
-             Contained = Text(Echelon(Deposition))
-             & List(Predecessors & (Deposition -> Text = Text(Echelon(Deposition))))
-           ) = True)
-
-Deposition & Rulebook & Task -> IsFaulty
-  IsFaulty
-    = (Bundle(Bay = 1 & Bundles = Knobs) = ""
-         | IsDigitlike(Rulebook & Title = Bundle(Bay = 2 & Bundles = Knobs)) = False
-         | IsSaying(Expr = Upcoming(Deposition & Task) & Title = Ingress(Task)) = True)
-    when Length(Knobs) = 2
-  IsFaulty = (IsDigitlike(Rulebook & Title = Bundle(Bay = 1 & Bundles = Knobs)) = False)
-    when Length(Knobs) = 1
-  IsFaulty = False when Length(Knobs) = 0
-  IsFaulty = True when Length(Knobs) > 2
-  Knobs = Knobs(Sketch(Deposition))
 
 Deposition & Rulebook & Task -> Opener
   IsUnaltered
@@ -150,22 +172,29 @@ Deposition -> Echelon
   Echelon = "opener" when Length(Sketch(Deposition)) < 2
   Echelon = "step" when Length(Sketch(Deposition)) >= 2
 
-Depositions & Predecessors & Rulebook & Task -> Heralded
-  Heralded = "" when First(Depositions) = Nothing
-  Heralded = Heralded(
-    Depositions = Skipped(Depositions & 1)
-    & Predecessors = (Predecessors then Deposition)
-    & Rulebook
-    & Task
+Depositions & Digital & Rulebook -> Byteform
+  Byteform = Bundle(
+    Bay = 1
+    & Bundles = Filtered(
+        Tailpieces(Depositions)
+        & Test = (Text -> Bool = IsDigitlike(Rulebook & Title = Text) = True)
+      )
   )
-    when First(Depositions) = Deposition & IsRefuted(Deposition & Predecessors & Rulebook & Task) = False
-  Heralded = Lithograph(Sketch(Deposition))
-    when First(Depositions) = Deposition & IsRefuted(Deposition & Predecessors & Rulebook & Task) = True
+    when Digital = ""
+  Byteform = Digital when Digital != ""
 
 Depositions & Rulebook & Task -> Countdown | Rebuff
-  Countdown = Countdown(Deposition & Digital = Digital(Depositions & Rulebook) & Rulebook & Successor & Task)
+  Byteform = Byteform(Depositions & Digital = Digital(Depositions & Rulebook) & Rulebook)
+  Countdown = Countdown(
+    Byteform
+    & Deposition
+    & Digital = Digital(Depositions & Rulebook)
+    & Rulebook
+    & Successor
+    & Task
+  )
     when Heralded = "" & First(Preliminaries) = Deposition & First(Progressions) = Successor
-  Heralded = Heralded(Depositions & Predecessors = List() & Rulebook & Task)
+  Heralded = Heralded(Byteform & Depositions & Predecessors = List() & Rulebook & Task)
   Preliminaries = Filtered(Depositions & Test = (Deposition -> Bool = Length(Sketch(Deposition)) < 2))
   Progressions = Filtered(Depositions & Test = (Deposition -> Bool = Length(Sketch(Deposition)) = 2))
   Rebuff = "{Label(Task)}: cannot use the law of {Heralded}" when Heralded != ""
@@ -178,16 +207,19 @@ Depositions & Rulebook -> Digital
   Digital = Bundle(
     Bay = 1
     & Bundles = Filtered(
-        List(
-          Depositions
-          & (Deposition -> Text
-              = Bundle(Bay = Length(Sketch(Deposition)) & Bundles = Knobs(Sketch(Deposition)))
-            )
-        )
+        Tailpieces(Depositions)
         & Test = (Text -> Bool
             = (IsSingular(Rulebook & Title = Text) = True
                  & Text(Base(Rulebook & Type = Simply(Title = Text))) = "String")
           )
+      )
+  )
+
+Depositions -> Tailpieces
+  Tailpieces = List(
+    Depositions
+    & (Deposition -> Text
+        = Bundle(Bay = Length(Sketch(Deposition)) & Bundles = Knobs(Sketch(Deposition)))
       )
   )
 
@@ -203,14 +235,11 @@ Digital & Expr & Task -> Proffered
   Proffered = Paraded(Expr & Titles = (List("String") then "{Title(Task)}Byte")) when Digital != ""
   Proffered = Turned(Expr & Title = "{Title(Task)}Byte") when Digital = ""
 
-Digital -> Byteform
-  Byteform = "Int" when Digital = ""
-  Byteform = Digital when Digital != ""
-
 Echelon = Text
 Embarking = Expr
 Heralded = Text
 IsDigitlike = Bool
+IsEligible = Bool
 IsFaulty = Bool
 IsMonadic = Bool
 IsRefuted = Bool
@@ -252,4 +281,5 @@ Rulebook & Title -> IsSingular
     when Hired(Postulant = Title & Tasks(Rulebook) & Title = "String") = Task
 
 Successor = Deposition
+Tailpieces = List(Text)
 Upcoming = Expr
