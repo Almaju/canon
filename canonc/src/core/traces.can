@@ -1,9 +1,11 @@
+Expr from canonc
 Fault & Node from written
 Kind & Kinds & Title from kinds
 
 Baring = Kind & Title
 Escaping = Kinds
+Provenance = Expr & Node
 Shelved = Kind & Title
 Touching = Node
-Trace = Baring | Escaping | Fault | Shelved | Touching
+Trace = Baring | Escaping | Fault | Provenance | Shelved | Touching
 Traces = List(Trace)

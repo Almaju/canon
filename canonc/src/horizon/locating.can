@@ -1,0 +1,176 @@
+Column & Cursor & Declared & Example & Flat & Headline & Item & Joint & Lexeme & Margin & Mark & Node & Nodes & Passage & Source & Texts & Token from written
+Depot & Volume from loaded
+Kind from kinds
+Nested from decision
+Nth & Sheet & Sheets from canonc
+Packed & Provenance & Shaped & Statement & Trace & Traces & Uttering & Utterings from core
+
+Clipped = Text
+
+Clipped & Lexis & Source -> Region
+  Region = Lexis when At(Lexis & Siting(Lexis & Text = Clipped)) = Nothing
+  Region = Region(Clipped & Lexis = Skipped(Lexis & Siting(Lexis & Text = Clipped)) & Source)
+    when At(Lexis & Siting(Lexis & Text = Clipped)) = Token & Column(Cursor = Start(Token) & Source) != 1
+  Region = Taken(Shortened & Marginal(Int = 2 & Lexis = Shortened & Source))
+    when At(Lexis & Siting(Lexis & Text = Clipped)) = Token & Column(Cursor = Start(Token) & Source) = 1
+  Shortened = Skipped(Lexis & Siting(Lexis & Text = Clipped) - 1)
+
+Clipped & Lexis -> Corpus
+  Corpus = Skipped(Lexis & Length(Lexis(Source = Clipped)))
+
+Clipped & Nominees & Region & Uttering -> Locating
+  Indoors = Locating(
+    Nominees
+    & Passim(Traces(Rendition(Uttering)))
+    & Region = Corpus(Clipped & Lexis = Region)
+  )
+  Locating = Indoors when Indoors != ""
+  Locating = Opener(Lexis = Region) when Indoors = "" & Outdoors = ""
+  Locating = Outdoors when Indoors = "" & Outdoors != ""
+  Outdoors = Locating(
+    Nominees
+    & Passim = (Passim(Item(Uttering)) then Passim(Traces(Rendition(Uttering))))
+    & Region
+  )
+
+Closure = Int
+Confined = Text
+Corpus = Lexis
+
+Cursor & Lexis & Source -> Lexis
+  Lexis = Lexis when Lexeme(Token) = ""
+  Lexis = Lexis(Cursor = Stop(Token) & Lexis = (Lexis then Token) & Source) when Lexeme(Token) != ""
+  Token = Token(Cursor & Margin = 0 & Source)
+
+Int & Lexis & Source -> Marginal
+  IsInner = (Column(Cursor = Start(Token) & Source) != 1 | Lexeme(Token) = (")" | "]" | "}}"))
+    when At(Lexis & Int) = Token
+  Marginal = Int - 1 when At(Lexis & Int) = Nothing
+  Marginal = Int - 1 when At(Lexis & Int) = Token & IsInner = False
+  Marginal = Marginal(Int = Int + 1 & Lexis & Source) when At(Lexis & Int) = Token & IsInner = True
+
+Interlaced = Text
+IsInner = Bool
+
+Item -> Clipped
+  Clipped = Flat(Node = Left(Example)) when Item = Example
+  Clipped = Headline(Passage) when Item = Passage
+  Clipped = Named(Declared) when Item = Declared
+
+Item -> Passim
+  Nodes = Inputs(Passage) then Answers(Passage) then World(Passage) then Bounds(Passage)
+    when Item = Passage
+  Nodes = List() when Item = Example
+  Nodes = List(Node(Declared)) when Item = Declared
+  Passim = List(Nested(Nodes) & (Node -> Wherein = Wherein(Node & Text = Packed(Type = Shaped(Kind(Node))))))
+
+Lexis = List(Token)
+
+Lexis & Text -> Closure
+  Closure = 0 when At(Lexis & Length(Lexis(Source = Text))) = Nothing
+  Closure = Stop(Token) when At(Lexis & Length(Lexis(Source = Text))) = Token
+
+Lexis & Text -> Confined
+  Confined = "" when At(Lexis & Siting(Lexis & Text)) = Nothing
+  Confined = "{Start(Token)}:{Closure(Lexis = Skipped(Lexis & Siting(Lexis & Text) - 1) & Text)}"
+    when At(Lexis & Siting(Lexis & Text)) = Token
+
+Lexis & Text -> Siting
+  Needle = Interlaced(Lexis = Lexis(Source = Text))
+  Siting = Length(
+    Split(
+      Separator = "\u0001"
+      & Text = Substring(
+          Interlaced(Lexis)
+          & From = 1
+          & To = SplitAt(Separator = Needle & Text = Interlaced(Lexis))
+        )
+    )
+  )
+    - 1
+
+Lexis -> Interlaced
+  Interlaced = "\u0001{Joint(Mark = "\u0001" & Texts = List(Lexis & (Token -> Text = Lexeme(Token))))}\u0001"
+
+Lexis -> Opener
+  Opener = "" when First(Lexis) = Nothing
+  Opener = "{Start(Token)}:{Stop(Token)}" when First(Lexis) = Token
+
+Locating = Text
+Marginal = Int
+Nominees = List(Text)
+
+Nominees & Passim & Region -> Locating
+  Locating = "" when First(Nominees) = Nothing
+  Locating = Confined(Passim & Region & Text)
+    when First(Nominees) = Text & Confined(Passim & Region & Text) != ""
+  Locating = Locating(Nominees = Skipped(Nominees & 1) & Passim & Region)
+    when First(Nominees) = Text & Confined(Passim & Region & Text) = ""
+
+Nominees & Rubric & Source & Utterings -> Locating
+  Locating = "" when At(Spoken & Length(Spoken)) = Nothing
+  Locating = Locating(
+    Clipped(Item(Uttering))
+    & Nominees
+    & Region(Clipped(Item(Uttering)) & Lexis(Source) & Source)
+    & Uttering
+  )
+    when At(Spoken & Length(Spoken)) = Uttering
+  Spoken = Filtered(
+    Utterings
+    & Test = (Uttering -> Bool
+        = Contains(
+            Contained = Text(Rubric)
+            & List(Statements(Rendition(Uttering)) & (Statement -> Text = Packed(Statement)))
+          )
+      )
+  )
+
+Opener = Text
+Passim = List(Wherein)
+
+Passim & Region & Text -> Confined
+  Confined = Folded(
+    Filtered(Passim & Test = (Wherein -> Bool = Text(Wherein) = Text))
+    & Confined = ""
+    & (Confined & Wherein -> Confined
+        Confined = Confined when Confined != ""
+        Confined = Confined(Lexis = Region & Text = Flat(Node(Wherein))) when Confined = ""
+      )
+  )
+
+Region = Lexis
+Rubric = Text
+Siting = Int
+
+Source -> Lexis
+  Lexis = Lexis(Cursor = 1 & Lexis = List(Token)() & Source)
+
+Spoken = Utterings
+
+Traces -> Passim
+  Passim = Folded(
+    Traces
+    & Passim = List(Wherein)()
+    & (Passim & Trace -> Passim
+        Passim = Passim then Wherein(Node(Provenance) & Text = Packed(Expr(Provenance)))
+          when Trace = Provenance
+        Passim = Passim when Trace != Provenance
+      )
+  )
+
+Whereat = Text
+
+Whereat -> Locating
+  Depot = Depot(Manifesto = Sheet(Nth = 4 & Sheets))
+  Locating = "" when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Nothing
+  Locating = Locating(
+    Rubric = Sheet(Nth = 2 & Sheets)
+    & Nominees = Sheets(Text = Sheet(Nth = 3 & Sheets))
+    & Utterings(Glimpse(Depot & Panorama(Depot) & Volume))
+    & Source(Volume)
+  )
+    when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Volume
+  Sheets = Sheets(Text = Whereat)
+
+Wherein = Node & Text

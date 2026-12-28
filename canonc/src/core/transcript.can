@@ -26,17 +26,16 @@ Manuscripts -> Collated | Unread
   Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
 
 Manuscripts -> Transcript | Unread
-  Tariff = Tariff(Items = Collated(Manuscripts))
-  Transcript = Transcript(
-    Rendition(
-      Glossary = Apprised(
-        Glossary = Glossary(Items = Tolled(Items = Collated(Manuscripts) & Tariff))
-        & Manuscripts = Skipped(Manuscripts & 1)
-        & Tariff
-      )
-      & Items = Tolled(Items = Collated(Manuscripts = Taken(Manuscripts & 1)) & Tariff)
+  Staging = Staging(
+    Glossary = Apprised(
+      Glossary = Glossary(Items = Tolled(Items = Collated(Manuscripts) & Tariff))
+      & Manuscripts = Skipped(Manuscripts & 1)
+      & Tariff
     )
+    & Items = Tolled(Items = Collated(Manuscripts = Taken(Manuscripts & 1)) & Tariff)
   )
+  Tariff = Tariff(Items = Collated(Manuscripts))
+  Transcript = Transcript(Rendition(Staging))
 
 Rendition -> Transcript
   Complaints = Folded(

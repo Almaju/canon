@@ -1,1 +1,1 @@
-error[tests/checker/fail/import_after_a_type.can:3:1]: a file's imports come before its declarations
+error[tests/checker/fail/import_after_a_type.can:3:1]: expected the imports before the declarations, found `Path`

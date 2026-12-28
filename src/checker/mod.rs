@@ -712,12 +712,14 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
         }
     }
     items.extend(loaded.harness.iter().cloned());
-    Module {
+    let mut module = Module {
         imports: Vec::new(),
         items,
         span: module.span,
         wit: None,
-    }
+    };
+    settle_fields(&mut module);
+    module
 }
 
 /// The example `example`, numbered `=7`, as the passage `Nothing ->
@@ -2084,7 +2086,8 @@ pub(crate) fn method_return_type(receiver_ty: &str, method: &str) -> String {
     }
 }
 
-/// Gives each field that `module` reads the spelling its receiver declares.
+/// Gives each field that `module` reads the spelling its receiver declares,
+/// and each choice a value is one of, the one its type names.
 /// Loading spells a contested name as the file imports it, but a field is
 /// reached through its record, not imported: `Row.Value` reads the `Value`
 /// that `Row` declares, whichever module that is from.
@@ -2092,22 +2095,44 @@ pub(crate) fn settle_fields(module: &mut Module) {
     let symbols = symbol_table(module);
     for item in &mut module.items {
         let Item::Function(f) = item else { continue };
-        let mut left: Vec<&mut Expr> = f.body.exprs.iter_mut().collect();
-        while let Some(e) = left.pop() {
-            if let Expr::FieldAccess {
-                receiver, field, ..
-            } = e
-            {
-                let of = expr_type_name_in_scope(receiver, &symbols);
-                let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
-                let fields = symbols.product_fields.get(&of).into_iter().flatten();
-                let mut fields = fields.filter(|f| bare(f) == bare(&field.name));
-                let declared = fields.clone().find(|f| **f == field.name);
-                if let Some(declared) = declared.or_else(|| fields.next()) {
-                    field.name = declared.clone();
-                }
-            }
-            left.extend(crate::ast::within(e));
+        for expr in &mut f.body.exprs {
+            settle_field(expr, &symbols);
         }
+    }
+}
+
+/// What is read inside goes first: it says the type that `expr` reads.
+fn settle_field(expr: &mut Expr, symbols: &SymbolTable) {
+    for within in crate::ast::within(expr) {
+        settle_field(within, symbols);
+    }
+    let bare = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
+    let settle = |name: &mut String, among: &mut dyn Iterator<Item = &String>| {
+        let mut among = among.filter(|n| bare(n) == bare(name)).peekable();
+        let first = among.peek().map(|n| n.to_string());
+        if let Some(declared) = first.filter(|_| !among.any(|n| n == name)) {
+            *name = declared;
+        }
+    };
+    match expr {
+        Expr::FieldAccess {
+            receiver, field, ..
+        } => {
+            let of = expr_type_name_in_scope(receiver, symbols);
+            let fields = symbols.product_fields.get(&of);
+            settle(&mut field.name, &mut fields.into_iter().flatten());
+        }
+        Expr::MethodCall {
+            receiver, method, ..
+        } => {
+            let of = expr_type_name_in_scope(receiver, symbols);
+            let called = (of, method.name.clone());
+            if !symbols.methods.contains_key(&called) {
+                let named = |name: &&String| symbols.aliases.get(*name);
+                let mut names = std::iter::successors(named(&&called.0), named).take(20);
+                settle(&mut method.name, &mut names);
+            }
+        }
+        _ => {}
     }
 }

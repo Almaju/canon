@@ -1,1 +1,1 @@
-error[tests/checker/fail/address_row_then.can:4:17]: `Items` is a table: a row goes in it by `with`
+error[tests/checker/fail/address_row_then.can:4:21]: `Items` is a table: a row goes in it by `with`

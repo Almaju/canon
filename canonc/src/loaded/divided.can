@@ -25,6 +25,7 @@ Disputed = Titles
 Divided = Lexicon
 Halved = Lexicon
 Halves = Lexicon
+Headcount = Int
 Kept = Senses
 
 Lexicon & Links & Lodging & Sites & Title & Titles -> Bearing
@@ -106,8 +107,9 @@ Lexicon & Links & Senses & Sites & Title -> Parted
   )
 
 Lexicon & Links & Sites -> Divided
-  Divided = Divided(Lexicon = Halved & Links & Sites) when Tally(Lexicon) != Tally(Lexicon = Halved)
-  Divided = Lexicon when Tally(Lexicon) = Tally(Lexicon = Halved)
+  Divided = Divided(Lexicon = Halved & Links & Sites)
+    when Headcount(Lexicon) != Headcount(Lexicon = Halved)
+  Divided = Lexicon when Headcount(Lexicon) = Headcount(Lexicon = Halved)
   Halved = Halves(Lexicon & Links & Sites)
 
 Lexicon & Links & Sites -> Halves
@@ -124,15 +126,14 @@ Lexicon & Links & Sites -> Halves
       )
   )
 
-Lexicon -> Tally
-  Tally = Folded(
+Lexicon -> Headcount
+  Headcount = Folded(
     Keys(Lexicon)
-    & Tally = 0
-    & (Tally & Title -> Tally = Tally + Length(Meanings(Lexicon & Title)))
+    & Headcount = 0
+    & (Headcount & Title -> Headcount = Headcount + Length(Meanings(Lexicon & Title)))
   )
 
 Parted = Senses
 Site = Berth
 Sites = Map(Text & Berth)
 Sought = Title
-Tally = Int

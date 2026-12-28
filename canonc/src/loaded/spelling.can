@@ -4,16 +4,37 @@ Cargo & Depot -> Spellings
   Coinages = Coinages(Volumes = Loaded(Cargo))
   Contested = Contested(Depot & Lexicon)
   Lexicon = Divided(Lexicon(Coinages) & Links(Cargo) & Sites(Coinages))
-  Spellings = Folded(
-    Loaded(Cargo)
-    & Spellings = List(Spelling)()
-    & (Spellings & Volume -> Spellings
-        = Spellings then Spellings(Contested & Lexicon & Links(Cargo) & Volume)
-      )
-  )
+  Spellings
+    = Folded(
+          Values(Paragons(Volumes = Loaded(Cargo)))
+          & Spellings = List(Spelling)()
+          & (Spellings & Volume -> Spellings
+              = Spellings then Spellings(Contested & Lexicon & Links = Map(Text & Homes)() & Volume)
+            )
+        )
+        then Folded(
+               Keys(Links(Cargo))
+               & Spellings = List(Spelling)()
+               & (Spellings & Text -> Spellings
+                   = Spellings then Tethers(Contested & Depot & Lexicon & Links(Cargo) & Text)
+                 )
+             )
 
 Chief = Lodging
 Contested = Map(Title & Labels)
+
+Contested & Depot & Lexicon & Links & Text -> Tethers
+  Berth = Substring(Text & From = 1 & To = SplitAt(Separator = " " & Text) - 1)
+  Tethers = Folded(
+    Shelved(Berth & Stock(Depot))
+    & Tethers = List(Spelling)()
+    & (Tethers & Volume -> Tethers
+        Tethers = Tethers then Spelling(Berth & Text = Meant & Title)
+          when Meant(Contested & Lexicon & Links & Title & Volume) = Meant
+        Tethers = Tethers when Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
+      )
+  )
+  Title = Title(Substring(Text & From = SplitAt(Separator = " " & Text) + 1 & To = Length(Text)))
 
 Contested & Lexicon & Links & Title & Volume -> Meant | Nothing
   Meant = At(
@@ -27,7 +48,7 @@ Contested & Lexicon & Links & Volume -> Spellings
     Keys(Contested)
     & Spellings = List(Spelling)()
     & (Spellings & Title -> Spellings
-        Spellings = Spellings then Spelling(Berth(Volume) & Text & Title)
+        Spellings = Spellings then Spelling(Berth = "*{Homestead(Lodging(Volume))}" & Text & Title)
           when Meant(Contested & Lexicon & Links & Title & Volume) = Text
         Spellings = Spellings when Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
       )
@@ -62,6 +83,7 @@ Depot & Senses & Title -> Labels
   )
   Locals = Filtered(Senses & Test = (Sense -> Bool = IsLocal(Sense) = True))
 
+Homestead = Text
 IsAgreed = Bool
 IsLocal = Bool
 Labels = List(Text)
@@ -75,7 +97,12 @@ Labels -> IsAgreed
    ) = 0)
 
 Locals = Senses
+
+Lodging -> Homestead
+  Homestead = "{Origin(Lodging)}:{Module(Lodging)}:{IsBinding(Lodging)}"
+
 Meant = Text
+Paragons = Map(Text & Volume)
 
 Sense -> Chief
   Chief = Folded(
@@ -92,3 +119,15 @@ Sense -> IsLocal
 
 Spelling = Berth & Text & Title
 Spellings = List(Spelling)
+Tethers = Spellings
+
+Volumes -> Paragons
+  Paragons = Folded(
+    Volumes
+    & Paragons = Map(Text & Volume)()
+    & (Paragons & Volume -> Paragons
+        Paragons = Inserted(Key = Homestead(Lodging(Volume)) & Map = Paragons & Value = Volume)
+          when Value(Key = Homestead(Lodging(Volume)) & Map = Paragons) = Nothing
+        Paragons = Paragons when Value(Key = Homestead(Lodging(Volume)) & Map = Paragons) != Nothing
+      )
+  )

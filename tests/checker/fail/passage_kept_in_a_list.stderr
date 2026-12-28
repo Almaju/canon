@@ -1,2 +1,3 @@
 error[tests/checker/fail/passage_kept_in_a_list.can:1:1]: `Keep` is never used: use it or delete it
-error[tests/checker/fail/passage_kept_in_a_list.can:2:1]: `Keep` is a passage: it is given to what asks for one, never kept, answered or wrapped
+error[tests/checker/fail/passage_kept_in_a_list.can:2:1]: `Keeps` is never used: use it or delete it
+error[tests/checker/fail/passage_kept_in_a_list.can:2:14]: `Keep` is a passage: it is given to what asks for one, never kept, answered or wrapped

@@ -322,8 +322,10 @@ Cursor & Margin & Source -> ConditionAt | Unread
 
 Cursor & Margin & Source -> Ending | Unread
   Ending = Cursor when Lexeme(Token(Cursor & Margin & Source)) = ""
+  Unread = Unread(Cursor & Source & Wanted = "a law or an example, for there are no comments")
+    when Lexeme(Token(Cursor & Margin & Source)) = "/"
   Unread = Unread(Cursor & Source & Wanted = "the end of the line")
-    when Lexeme(Token(Cursor & Margin & Source)) != ""
+    when Lexeme(Token(Cursor & Margin & Source)) != ("" | "/")
 
 Cursor & Margin & Source -> FactAt | Unread
   FactAt = ConditionAt(Cursor & Margin & Source) when IsFact = True
@@ -439,7 +441,7 @@ Cursor & Numeral & Source -> NumberAt | Unread
     when Measured(Cursor & Source) = "" & IsDecimal(Numeral) = True
   NumberAt = NodeAt(Cursor & Node = Whole)
     when Measured(Cursor & Source) = "" & IsDecimal(Numeral) = False & Int(Numeral) = Whole
-  Unread = Unread(Cursor & Source & Wanted = "a number that fits")
+  Unread = Unread(Cursor = Cursor - Length(Numeral) & Source & Wanted = "a number that fits")
     when Measured(Cursor & Source) = "" & IsDecimal(Numeral) = False & Int(Numeral) = MalformedInt
 
 Cursor & Pieces & Source -> DatumAt | Unread
@@ -490,10 +492,10 @@ Cursor & Pieces & Source -> QuotedAt | Unread
     when Halt = Cursor & Gap(Cursor & Source) != ("\"" | "<" | ">" | "\\" | "{{" | "}}")
 
 Cursor & Source & Wanted -> Unread
-  Line = Length(Split(Separator = "\n" & Substring(Source & From = 1 & To = Cursor)))
   Seen = Substring(Source & From = Start & To = Stop(Source & Start) - 1)
   Start = Start(Cursor & Source)
-  Unread = "line {Line}: expected {Wanted}, found `{Seen}`"
+  Unread = "{Start}:{Stop(Source & Start)} expected {Wanted}, and the file ends" when Seen = ""
+  Unread = "{Start}:{Stop(Source & Start)} expected {Wanted}, found `{Seen}`" when Seen != ""
 
 Cursor & Source & Word -> NamedAt | Unread
   ArgumentsAt = ArgumentsAt(Cursor = Cursor + 1 & Source)
@@ -534,7 +536,7 @@ Cursor & Source -> Escaped | Unread
     when Gap(Cursor & Source) = ("\"" | "\\")
   Escaped = Escaped(Cursor = Cursor + 5 & Words = Letter)
     when Gap(Cursor & Source) = "u" & Letter(Cursor & Source) = Letter
-  Unread = Unread(Cursor & Source & Wanted = "an escape")
+  Unread = Unread(Cursor & Source & Wanted = "`\"`, `\\`, `n`, `r`, `t` or `u` after `\\`")
     when Gap(Cursor & Source) != ("0" | "\"" | "\\" | "n" | "r" | "t" | "u")
   Unread = Unread(Cursor & Source & Wanted = "four hexadecimal digits")
     when Gap(Cursor & Source) = "u" & Letter(Cursor & Source) = MalformedJson

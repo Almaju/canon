@@ -15,6 +15,8 @@ Body & Item -> Inhabited
   )
     when Item = Signature
 
+Breakout = Node
+Escapee = Node
 Fulfilled = Statements & Traces
 
 Glossary & IsMethodical & Passage -> Fulfilled
@@ -57,7 +59,7 @@ Glossary & Passage & Traces -> Abrupt
     Trace(
       Fault(
         Message = "this may be refused, and the program then ends with 1: the header says `Run -> 0 | 1`"
-        & Node = Passage
+        & Node = Escapee(Glossary & Passage & Traces)
       )
     )
   )
@@ -68,6 +70,13 @@ Glossary & Passage & Traces -> Abrupt
     when IsEntry(Passage) = False
       | Contains(Contained = Node(Whole = 1) & Nodes = Answers(Passage)) = True
       | Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace) = True))) = 0
+
+Glossary & Passage & Traces -> Escapee
+  Escapee = Breakout(Passage & Traces)
+    when First(Traces) = Trace & IsShowing(Glossary & Trace) = True
+  Escapee = Escapee(Glossary & Passage & Traces = Skipped(Traces & 1))
+    when First(Traces) = Trace & IsShowing(Glossary & Trace) = False
+  Escapee = Passage when First(Traces) = Nothing
 
 Glossary & Passage -> Hooked
   Hooked = Signature(
@@ -117,6 +126,12 @@ Item & Passage & Setting -> Lived
 Lived = Fulfilled
 Mandate = Kinds
 Moniker = Text
+
+Passage & Traces -> Breakout
+  Breakout = Breakout(Passage & Traces = Skipped(Traces & 1))
+    when First(Traces) = Trace & Trace != Provenance
+  Breakout = Node(Provenance) when First(Traces) = Trace & Trace = Provenance
+  Breakout = Passage when First(Traces) = Nothing
 
 Passage -> IsIdle
   IsIdle = (Length(Laws(Passage)) = 0 & IsEntry(Passage) = False)

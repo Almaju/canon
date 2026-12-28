@@ -1,22 +1,25 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Item & Items & Markup & Measure & Moment & Named & Node & Nodes & Numbered & Parameters & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
+Alighted = Kind
 Answered = Kind
 Answering = Text
 
 Applied & Glossary -> Coinage
-  Coinage = Applied
+  Coinage = Cases when Value(Key = Title(Applied) & Coined(Glossary)) = Cases
+  Coinage = Plumbed(Applied & Known = Known(Title(Applied) & Vocabulary(Glossary)))
     when Value(Key = Title(Applied) & Coined(Glossary)) = Nothing
-      & Stated(Known(Title(Applied) & Vocabulary(Glossary))) = Declared
+
+Applied & Known -> Plumbed
+  Plumbed = Applied
+    when Stated(Known) = Declared
       & Length(Kinds(Applied)) != 0
       & Length(Kinds(Applied)) != Length(Parameters(Declared))
-  Coinage = Applied
-    when Value(Key = Title(Applied) & Coined(Glossary)) = Nothing
-      & Stated(Known(Title(Applied) & Vocabulary(Glossary))) = Nothing
-  Coinage = Cases when Value(Key = Title(Applied) & Coined(Glossary)) = Cases
-  Coinage = Filled(Kind = Meant(Declared) & Bindings(Kinds(Applied) & Parameters(Declared)))
-    when Value(Key = Title(Applied) & Coined(Glossary)) = Nothing
-      & Stated(Known(Title(Applied) & Vocabulary(Glossary))) = Declared
-      & (Length(Kinds(Applied)) = 0 | Length(Kinds(Applied)) = Length(Parameters(Declared)))
+  Plumbed = Applied when Stated(Known) = Nothing
+  Plumbed = Filled(Kind = Purport(Known) & Bindings(Kinds(Applied) & Parameters(Declared)))
+    when Stated(Known) = Declared
+      & Length(Kinds(Applied)) != 0
+      & Length(Kinds(Applied)) = Length(Parameters(Declared))
+  Plumbed = Purport(Known) when Stated(Known) = Declared & Length(Kinds(Applied)) = 0
 
 Applied -> Inborn
   Inborn = Applied when Title(Applied) != ("Byte" | "False" | "True")
@@ -28,9 +31,11 @@ Chain = List(Kind)
 
 Chain & Glossary -> Chained
   Beneath = Beneath(Glossary & Kind = Root(Chain))
-  Chained = Chain when Length(Chain) > 50 | Contains(Contained = Kind(Beneath) & Chain) = True
+  Chained = Chain
+    when Kind(Root(Chain)) = Applied & (Length(Chain) > 50 | Kind(Beneath) = Kind(Applied))
+  Chained = Chain when Kind(Root(Chain)) != Applied
   Chained = Chained(Chain = (Chain then Kind(Beneath)) & Glossary)
-    when Length(Chain) <= 50 & Contains(Contained = Kind(Beneath) & Chain) = False
+    when Kind(Root(Chain)) = Applied & Length(Chain) <= 50 & Kind(Beneath) != Kind(Applied)
 
 Chain -> Root
   Root = Kind when At(Chain & Length(Chain)) = Kind
@@ -45,12 +50,19 @@ Declared & Known & Vocabulary -> Learned
   Learned = Inserted(
     Key = Title(Named(Declared))
     & Vocabulary
-    & Value = Known(Passes(Known) & Stated = Declared)
+    & Value = Known(Purport = Meant(Declared) & Passes(Known) & Stated = Declared)
   )
 
 Distant = Map(Title & Bool)
 Enlarged = Map(Title & Known)
 Glossary = Coined & Distant & Vocabulary
+
+Glossary & Kind & Strides -> Alighted
+  Alighted = Alighted(Glossary & Kind = Kind(Beneath) & Strides = Strides - 1)
+    when Kind = Applied & Kind(Beneath) != Kind(Applied) & Strides > 0
+  Alighted = Kind when Kind != Applied
+  Alighted = Kind when Kind = Applied & (Kind(Beneath) = Kind(Applied) | Strides <= 0)
+  Beneath = Beneath(Glossary & Kind)
 
 Glossary & Kind & Title -> IsRead
   IsRead
@@ -87,7 +99,7 @@ Glossary & Kind -> Member
   Member = Untold when IsListed(Glossary & Kind) = False
 
 Glossary & Kind -> Root
-  Root = Root(Chain(Glossary & Kind))
+  Root = Alighted(Glossary & Kind & Strides = 50)
 
 Inborn = Kind
 IsJson = Bool
@@ -123,13 +135,17 @@ Kinds & Parameters -> Bindings
   Bindings = List() when First(Kinds) = Nothing
   Bindings = List() when First(Parameters) = Nothing
 
-Known = Passes & Stated
+Known = Passes & Purport & Stated
 
 Known & Passage & Vocabulary -> Recorded
   Recorded = Inserted(
     Key = Title(Answering(Passage))
     & Vocabulary
-    & Value = Known(Passes = (Passes(Known) then Pass(Operation = Nothing & Passage)) & Stated(Known))
+    & Value = Known(
+        Purport(Known)
+        & Passes = (Passes(Known) then Pass(Operation = Nothing & Passage))
+        & Stated(Known)
+      )
   )
 
 Learned = Map(Title & Known)
@@ -153,13 +169,17 @@ Passage -> IsLiteral
   IsLiteral = True when First(Answers(Passage)) = Node & Node = (Quoted | Whole)
 
 Passes = List(Pass)
+Plumbed = Kind
+Purport = Kind
 Recorded = Map(Title & Known)
 Root = Kind
 Simple = Kind
 Stated = Declared | Nothing
+Strides = Int
 
 Title & Vocabulary -> Known
-  Known = Known(Passes = List() & Stated = Nothing) when Value(Key = Title & Vocabulary) = Nothing
+  Known = Known(Purport = Untold & Passes = List() & Stated = Nothing)
+    when Value(Key = Title & Vocabulary) = Nothing
   Known = Value when Value(Key = Title & Vocabulary) = Value
 
 Title -> IsPrimitive

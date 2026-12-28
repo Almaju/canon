@@ -9,10 +9,11 @@ Kind & Source -> Protest | Unread
     & Setting
     & Wanted = Simple(Title = "Asked")
   )
+  Outspoken = Filtered(Traces(Becoming) & Test = (Trace -> Bool = Trace != Provenance))
   Protest = ""
-    when First(Traces(Becoming)) = Trace & Trace = (Baring | Escaping | Shelved | Touching)
-  Protest = Message(Fault) when First(Traces(Becoming)) = Trace & Trace = Fault
-  Protest = Packed(Expr(Becoming)) when First(Traces(Becoming)) = Nothing
+    when First(Outspoken) = Trace & Trace = (Baring | Escaping | Provenance | Shelved | Touching)
+  Protest = Message(Fault) when First(Outspoken) = Trace & Trace = Fault
+  Protest = Packed(Expr(Becoming)) when First(Outspoken) = Nothing
   Setting = Setting(
     Glossary(Items(Parsed(Source)))
     & Goal = List()

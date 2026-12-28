@@ -1,1 +1,1 @@
-error[tests/checker/fail/case_missing.can:3:1]: no answer when `Color = Green`
+error[tests/checker/fail/case_missing.can:4:3]: no answer when `Color = Green`

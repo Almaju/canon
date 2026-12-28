@@ -1,1 +1,1 @@
-error[tests/checker/fail/refusal_a_passage_would_take.can:7:3]: this may be `Text`, and the header does not answer it: say what it gives then
+error[tests/checker/fail/refusal_a_passage_would_take.can:7:9]: this may be `Text`, and the header does not answer it: say what it gives then

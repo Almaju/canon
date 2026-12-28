@@ -85,8 +85,6 @@ fn canonc_lays_the_corpus_out_alike() {
     for tree in CANONICAL_TREES.iter().chain(&["tests/checker/fail"]) {
         collect_can_files(&root.join(tree), &mut files);
     }
-    // `canon` counts levels of parentheses, `canonc` has the stack for more.
-    files.retain(|path| !path.ends_with("nested_too_deeply.can"));
     let mut differing = Vec::new();
     for files in files.chunks(100) {
         let run = ["run".as_ref(), canonc.as_ref(), "layout".as_ref()];
@@ -98,7 +96,7 @@ fn canonc_lays_the_corpus_out_alike() {
             let source = std::fs::read_to_string(path).expect("read corpus file");
             let is_alike = match canon::syntax::format(&source) {
                 Ok(formatted) => laid == formatted,
-                Err(_) => laid.starts_with("line "),
+                Err(_) => laid.starts_with(|c: char| c.is_ascii_digit()),
             };
             if !is_alike {
                 differing.push(path);

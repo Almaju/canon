@@ -1,1 +1,1 @@
-error[tests/checker/fail/bypass_condition_by_folding.can:11:14]: whether this is a `Percent` is asked: write `Percent(…)`
+error[tests/checker/fail/bypass_condition_by_folding.can:11:41]: whether this is a `Percent` is asked: write `Percent(…)`

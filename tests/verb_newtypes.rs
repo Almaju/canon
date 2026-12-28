@@ -136,6 +136,10 @@ const PINNED: &[&str] = &[
     "canonc/src/core/tenets.can: Node -> Unsized",
     "canonc/src/core/transcript.can: Glossary & Manuscripts & Tariff -> Apprised",
     "canonc/src/core/undressed.can: Expr & Glossary & Kind -> Undressed",
+    "canonc/src/core/valued.can: Node & Traces -> Ascending",
+    "canonc/src/horizon/locating.can: Clipped & Lexis & Source -> Region",
+    "canonc/src/horizon/locating.can: Clipped & Lexis -> Corpus",
+    "canonc/src/kinds/glossary.can: Glossary & Kind & Strides -> Alighted",
     "canonc/src/kinds/nominated.can: Glossary & Kind & Title -> Nominated",
     // What is derived from a type's shape is an expression put together
     // around another, or the names it reaches gathered one by one.
@@ -263,6 +267,7 @@ const PINNED: &[&str] = &[
     "canonc/src/loaded/haul.can: Depot & Haul & Volumes -> Hauled",
     "canonc/src/loaded/haul.can: Find & Haul & Title & Volume -> Noticed",
     "canonc/src/loaded/haul.can: Haul & Volume -> Marked",
+    "canonc/src/loaded/haul.can: Heard & Items & Program -> Muffled",
     "canonc/src/loaded/haul.can: Item & Marks & Volume -> Noted",
     "canonc/src/loaded/heard.can: Cursor & Heard & Source -> Hearing",
     "canonc/src/loaded/lexicon.can: Coinage & Sense -> Welcomed",

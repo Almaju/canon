@@ -1,1 +1,1 @@
-error[tests/checker/fail/choices_compared.can:10:36]: `Code without High` is not a value here: write `Code(Int) != High`
+error[tests/checker/fail/choices_compared.can:10:37]: `Code without High` is not a value here: write `Code(Int) != High`

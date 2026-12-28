@@ -7,9 +7,9 @@ Depot & Heard & Title & Volume -> Nearest
   Nearest = Nearest(
     Depot
     & Leads = Folded(
-        Keys(Heard)
+        Filtered(Keys(Heard) & Test = (Text -> Bool = Value(Key = Text & Map = Heard) = True))
         & Leads = List(Lead)()
-        & (Leads & Text -> Leads = Leads then Led(Depot & Title = Cored(Title = Text) & Volume))
+        & (Leads & Text -> Leads = Leads then Steered(Depot & Title = Cored(Title = Text) & Volume))
       )
     & Marks = Map(Text & Bool)()
     & Title
@@ -54,7 +54,20 @@ Depot & Sought & Title & Trail & Volume -> Reached
     when Sought != Title
 
 Depot & Title & Volume -> Led
-  Led = List(Foreign(Volumes = Sighted(Depot & Title & Volume)) & (Volume -> Lead = Lead(Title & Volume)))
+  Led = List(
+    Filtered(
+      Foreign(Volumes = Holding(Index(Depot) & Title))
+      & Test = (Volume -> Bool = Lodging(Volume) = Lodging)
+    )
+    & (Volume -> Lead = Lead(Title & Volume))
+  )
+    when Length(Steered) = 0
+  Led = Steered when Length(Steered) != 0
+  Lodging = Lodging(Volume)
+  Steered = Steered(Depot & Title & Volume)
+
+Depot & Title & Volume -> Steered
+  Steered = List(Foreign(Volumes = Sighted(Depot & Title & Volume)) & (Volume -> Lead = Lead(Title & Volume)))
 
 Goals = Volumes
 Landed = Leads
@@ -65,6 +78,7 @@ Nearest = Volumes
 Reached = Trail
 Resting = Leads
 Sought = Title
+Steered = Leads
 
 Title & Volume -> Resting
   Resting = List() when Contains(Entries(Volume) & Key = Title) = False

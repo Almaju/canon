@@ -1,1 +1,1 @@
-error[tests/checker/fail/comment.can:2:39]: there are no comments: a law or an example says it
+error[tests/checker/fail/comment.can:2:39]: expected a law or an example, for there are no comments, found `/`

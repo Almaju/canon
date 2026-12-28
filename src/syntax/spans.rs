@@ -276,3 +276,56 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
         }
     }
 }
+
+/// What of `item` holds `piece`: the expression it is, those it is made of,
+/// then those around it, outwards, and the types of its header.
+pub fn around(item: &Item, piece: u32) -> (Vec<Expr>, Vec<TypeExpr>) {
+    let (mut exprs, mut types) = (Vec::new(), Vec::new());
+    let mut inside: Vec<Expr> = Vec::new();
+    let mut given: Vec<TypeExpr> = Vec::new();
+    match item {
+        Item::Function(f) => {
+            inside.extend(f.body.exprs.iter().cloned());
+            given.extend(f.params.iter().map(|p| p.ty.clone()));
+            given.push(f.return_ty.clone());
+        }
+        Item::TypeDef(t) => given.push(t.body.clone()),
+    }
+    while let Some(mut e) = inside.pop() {
+        let mut is_in = false;
+        expr(&mut e, &mut |span| is_in |= span.piece == piece);
+        if is_in {
+            inside = within(&mut e).into_iter().map(|e| e.clone()).collect();
+            exprs.insert(0, e);
+        }
+    }
+    if let Some(first) = exprs.first().cloned() {
+        let mut made_of = vec![first];
+        let mut at = 0;
+        while at < made_of.len() {
+            let mut e = made_of[at].clone();
+            made_of.extend(within(&mut e).into_iter().map(|e| e.clone()));
+            at += 1;
+        }
+        exprs.splice(1..1, made_of.into_iter().skip(1));
+    }
+    while let Some(mut t) = given.pop() {
+        let mut is_in = false;
+        ty(&mut t, &mut |span| is_in |= span.piece == piece);
+        if is_in {
+            given = match &t {
+                TypeExpr::Named { generics: of, .. }
+                | TypeExpr::Union { variants: of, .. }
+                | TypeExpr::Product { fields: of, .. } => of.clone(),
+                TypeExpr::Repeat { ty, .. } => vec![(**ty).clone()],
+                TypeExpr::Function {
+                    params, return_ty, ..
+                } => { params.iter().cloned() }
+                    .chain([(**return_ty).clone()])
+                    .collect(),
+            };
+            types.insert(0, t);
+        }
+    }
+    (exprs, types)
+}
