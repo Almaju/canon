@@ -1,0 +1,34 @@
+Count = Int
+
+Count & Text -> Padding
+  Padding = Padding(Count = Count - 1 & Text = "{Text}0123456789abcde\n") when Count != 0
+  Padding = Text when Count = 0
+
+Grown = Text
+Padding = Text
+Piece = Text
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then Length(
+               Folded(
+                 List = Lines(Padding(Count = 40000 & Text = "\n"))
+                 & Grown = ""
+                 & (Grown & Text -> Grown = "{Grown}{Piece(Text = Shouted(Text))}")
+               )
+             )
+
+Shouted = Text
+
+Text -> Piece
+  Piece = "{
+    Substring(
+      Text = "{Padding(Count = 64 & Text = "")}{Padding(Count = 64 & Text = Text)}"
+      & From = 2040
+      & To = 2048
+    )
+  };"
+
+Text -> Shouted
+  Shouted = "{Text}!"
