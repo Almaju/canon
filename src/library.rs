@@ -66,8 +66,7 @@ impl Library {
         let mut candidates = Vec::new();
         for item in &module.items[loaded.entry_items_start..] {
             let Item::Function(func) = item else { continue };
-            if is_found(func) || crate::syntax::elaborate::is_made(&crate::checker::decl_key(func))
-            {
+            if is_found(func) || is_made(&crate::checker::decl_key(func)) {
                 continue;
             }
             match shapes.candidate(module, func, &blocking_names) {
@@ -126,7 +125,7 @@ fn blocking_names(ast: &Module) -> HashSet<String> {
 /// The WIT name of a Canon name: its kebab-case, past any module
 /// qualifier.
 fn wit_name(name: &str) -> Option<String> {
-    let plain = crate::syntax::written(name.rsplit('.').next().unwrap_or(name));
+    let plain = crate::names::written(name.rsplit('.').next().unwrap_or(name));
     let mut kebab = String::new();
     let mut prev: Option<char> = None;
     for c in plain.chars() {
@@ -426,4 +425,10 @@ fn named(name: &str) -> TypeExpr {
         generics: vec![],
         span: Default::default(),
     }
+}
+
+/// Whether the compiler made `name`: no source writes a `0` before a capital.
+fn is_made(name: &str) -> bool {
+    let letters = name.as_bytes().windows(3);
+    { letters }.any(|w| w[1] == b'0' && w[0].is_ascii_lowercase() && w[2].is_ascii_uppercase())
 }

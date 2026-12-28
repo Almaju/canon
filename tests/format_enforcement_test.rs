@@ -8,7 +8,8 @@
 //! mechanically fixable (formatting, including sort-order violations —
 //! the formatter sorts) in place, re-loads, and checks the result.
 
-use canon::syntax::{format, format_error};
+use canon::error::CanonError;
+use canon::written::format;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -23,6 +24,10 @@ const UNSORTED_LINES: &str = r#"Run -> Nothing ! Output
   ! new Output = old Output then "yes" when 1 = 1
   ! new Output = old Output then "no" when 1 != 1
 "#;
+
+fn format_error(source: &str, file: u32) -> Option<CanonError> {
+    canon::written::format_error(source, &format(source).ok()?, file)
+}
 
 fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
@@ -62,7 +67,7 @@ fn divergence_is_a_format_error_spanning_the_first_differing_line() {
 
 #[test]
 fn a_program_answers_in_words() {
-    let laid = |source: &str| canon::syntax::format(source).expect("it reads");
+    let laid = |source: &str| canon::written::format(source).expect("it reads");
     let laws = "  Nothing when 1 = 2\n  Text = \"no\" when 1 = 1\n";
     let words = format!("Run -> Nothing | Text\n{laws}");
     let codes = "Run -> 0 | 1\n  0 when 1 = 2\n  1 = \"no\" when 1 = 1\n";
@@ -74,7 +79,7 @@ fn a_program_answers_in_words() {
 fn a_range_has_one_form() {
     let laid = |condition| {
         let source = format!("Fee -> IsFair\n  IsFair = ({condition})\n");
-        canon::syntax::format(&source).expect("it reads")
+        format(&source).expect("it reads")
     };
     let range = laid("0 <= Fee <= 9");
     for same in ["Fee >= 0 & Fee <= 9", "9 >= Fee & 0 <= Fee"] {

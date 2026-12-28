@@ -123,16 +123,6 @@ fn require_file(args: &[String]) -> &str {
     }
 }
 
-fn read_source(file_path: &str) -> String {
-    match fs::read_to_string(file_path) {
-        Ok(s) => s,
-        Err(err) => {
-            eprintln!("error: could not read '{}': {}", file_path, err);
-            process::exit(1);
-        }
-    }
-}
-
 /// A single buildable compilation target: a package (a directory whose
 /// `src/` tree holds the entry file the shape scan selected) or a loose
 /// `.can` file in single-file mode.
@@ -385,16 +375,14 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
     };
     paths.sort();
 
-    let mut parsed: Vec<(PathBuf, Vec<Item>)> = Vec::new();
-    for path in paths {
-        let path_str = path.to_string_lossy().into_owned();
-        let source = read_source(&path_str);
-        let items = canon::syntax::signatures(&source, 0).unwrap_or_else(|err| {
-            print_error(&path_str, &err);
-            process::exit(1);
-        });
-        parsed.push((path, items));
+    if !auto_install(&src_dir.to_string_lossy()) {
+        process::exit(1);
     }
+    let items = canon::loader::items_of(src_dir, &paths).unwrap_or_else(|err| {
+        print_error(label, &err);
+        process::exit(1);
+    });
+    let parsed: Vec<(PathBuf, Vec<Item>)> = paths.into_iter().zip(items).collect();
 
     // Cross-file alias context for web-triple detection.
     let type_defs: Vec<Item> = parsed
@@ -614,8 +602,10 @@ fn cmd_inspect(args: &[String]) {
         println!("Usage: canon inspect <file.can>");
         process::exit(1);
     };
-    match canon::syntax::parser::parse(&read_source(file_path), 0) {
-        Ok(tree) => println!("{tree:#?}"),
+    let path = PathBuf::from(file_path);
+    let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
+    match canon::loader::items_of(&dir, &[path]) {
+        Ok(items) => println!("{:#?}", items.concat()),
         Err(err) => {
             print_error(file_path, &err);
             process::exit(1);
@@ -1611,7 +1601,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
             f.params.clear();
         }
     }
-    let mut main = canon::settled::settled(canon::syntax::spans::numbered(
+    let mut main = canon::settled::settled(canon::spans::numbered(
         Module {
             imports: vec![],
             items: vec![main],
@@ -1643,7 +1633,7 @@ fn gives(loaded: &mut LoadResult, file: u32, n: usize, [value, written]: [Expr; 
             span: Span::default(),
             wit: None,
         };
-        canon::syntax::spans::numbered(module, file)
+        canon::spans::numbered(module, file)
     };
     let name = given_by(n);
     let mut written = declared(&name.replace(canon::ast::EQUATION, "Equation"), written);
@@ -2008,13 +1998,13 @@ fn auto_install(file_path: &str) -> bool {
 /// files that don't parse (the checker owns that diagnostic).
 fn apply_fixes(loaded: &LoadResult) -> bool {
     let mut wrote = false;
-    for src in &loaded.local_sources {
-        if src.path.extension().and_then(|e| e.to_str()) == Some("md") {
-            continue;
-        }
-        let Ok(canonical) = canon::syntax::format_with_imports(&src.source, &src.imports) else {
-            continue;
-        };
+    let own = loaded.own_sources();
+    let sources: Vec<_> = { own.iter() }
+        .map(|src| (&src.source[..], &src.imports[..]))
+        .collect();
+    let laid = canon::written::laid(&sources);
+    for (src, canonical) in own.iter().zip(laid) {
+        let Ok(canonical) = canonical else { continue };
         if canonical == src.source {
             continue;
         }

@@ -292,3 +292,19 @@ Text -> Loud
     let out = run_canon_subcommand("run", &main, &[]);
     assert_eq!(out.stdout, "hi!\n", "{}", out.stderr);
 }
+
+#[test]
+fn a_dependency_is_not_laid_out_again() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("dependency_as_published");
+    let package = dir.join("src/shout@0.1.0");
+    std::fs::create_dir_all(&package).unwrap();
+    let main = dir.join("src/main.can");
+    let source = "Loud from shout\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Loud(\"hi\")\n";
+    std::fs::write(&main, source).unwrap();
+    let published = "Loud  =  Text\n\nText -> Loud\n  Loud = \"{Text}!\"\n";
+    std::fs::write(package.join("loud.can"), published).unwrap();
+    let out = run_canon_subcommand("check", &main, &["--fix"]);
+    assert_eq!(out.exit_code, Some(0), "{}", out.stderr);
+    let left = std::fs::read_to_string(package.join("loud.can")).unwrap();
+    assert_eq!(left, published);
+}

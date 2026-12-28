@@ -6,7 +6,7 @@
 use crate::checker;
 use crate::error::CanonError;
 use crate::loader::{file_id_of, is_bundled, is_packaged, load_open};
-use crate::syntax::{format_error, parser::parse_all};
+use crate::written::{declarations, format, format_error};
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -79,15 +79,15 @@ fn check_source(source: &str, path: &str) -> Vec<CanonError> {
     if is_packaged(&path) {
         return vec![];
     }
-    let (_, unread) = parse_all(source, file_id_of(&path));
+    let (_, unread) = declarations(&[(source, file_id_of(&path))]).remove(0);
     if !unread.is_empty() {
         return unread;
     }
     // The prelude is checked as the compiler is built.
     if is_bundled(&path) {
-        return format_error(source, file_id_of(&path))
-            .into_iter()
-            .collect();
+        let laid = format(source).ok();
+        let error = laid.and_then(|laid| format_error(source, &laid, file_id_of(&path)));
+        return error.into_iter().collect();
     }
     match load_open(&path, source) {
         Ok(loaded) => { checker::check_loaded(&loaded).into_iter() }

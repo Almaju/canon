@@ -4,8 +4,7 @@ use crate::bindgen::camel_to_kebab;
 use crate::error::Span;
 use crate::loader::{in_sight, BUNDLED_PACKAGES};
 
-use crate::syntax::printer::{header, item as written};
-use crate::syntax::tree::{Item, Node, Type};
+use crate::written::{Declaration, Kind};
 
 use std::path::{Path, PathBuf};
 
@@ -136,7 +135,7 @@ impl LspServer {
             }
         };
 
-        let formatted = match crate::syntax::format(source) {
+        let formatted = match crate::written::format(source) {
             Ok(f) => f,
             Err(_) => {
                 // If the source can't be parsed, return no edits.
@@ -194,33 +193,25 @@ pub(super) fn hover(source: &str, path: &Path, place: (u32, u32)) -> Option<Stri
 
 /// `name` as it is defined, or the types it is a case of, and the headers
 /// of the passages that give it.
-fn told(sight: &[(PathBuf, Item)], name: &str) -> Option<String> {
-    let types = || {
-        sight.iter().filter_map(|(_, item)| match item {
-            Item::Type(t) => Some(t),
-            _ => None,
-        })
+fn told(sight: &[(PathBuf, Declaration)], name: &str) -> Option<String> {
+    let of = |kind: Kind| {
+        let items = sight.iter().map(|(_, item)| item);
+        items.filter(move |item| item.kind == kind)
     };
-    let is_case = |t: &&Type| t.cases().any(|case| case.head() == Some(name));
+    let gives = |item: &&Declaration| item.gives.iter().any(|given| given == name);
     let builtin = BUILTINS.iter().find(|(n, _)| *n == name);
-    let mut lines: Vec<String> = { types().filter(|t| t.name == name) }
-        .map(defined)
+    let mut lines: Vec<&str> = of(Kind::Type)
+        .filter(|item| item.defines() == Some(name))
+        .map(|item| &item.text[..])
         .collect();
     if lines.is_empty() && builtin.is_none() {
-        lines.extend(types().filter(is_case).map(defined));
+        lines.extend(of(Kind::Type).filter(gives).map(|item| &item.text[..]));
     }
-    lines.extend(sight.iter().filter_map(|(_, item)| match item {
-        Item::Passage(p) if p.answered().any(|n| n == name) => Some(header(p)),
-        _ => None,
-    }));
+    lines.extend(of(Kind::Passage).filter(gives).map(|item| &item.header[..]));
     let says = builtin.map(|(name, says)| format!("`{name}`: {says}."));
     let code = (!lines.is_empty()).then(|| format!("```canon\n{}\n```", lines.join("\n")));
     let said: Vec<String> = says.into_iter().chain(code).collect();
     (!said.is_empty()).then(|| said.join("\n\n"))
-}
-
-pub(super) fn defined(t: &Type) -> String {
-    written(&Item::Type(t.clone()))
 }
 
 // ===========================================================================
@@ -259,7 +250,8 @@ pub(super) fn definition(source: &str, path: &Path, place: (u32, u32)) -> Option
     let word = word_at_position(source, place.0, place.1)?;
     let of_wit = resolve_to_wit_declaration(&path.to_string_lossy(), &word);
     let of_wit = of_wit.map(|(path, line, column)| (path, Span::new(0, 0, line, column)));
-    let (path, span) = of_wit.or_else(|| declared(&in_sight(path, source), &word))?;
+    let (path, span) =
+        of_wit.or_else(|| declared(&in_sight(path, source), (path, source), &word))?;
     // An installed compiler's own sources are nowhere on the disk.
     path.exists().then(|| {
         let line = span.line.saturating_sub(1);
@@ -273,33 +265,22 @@ pub(super) fn definition(source: &str, path: &Path, place: (u32, u32)) -> Option
 }
 
 /// Where `name` is defined, or else named as a case, or as the answer of a
-/// passage.
-fn declared(sight: &[(PathBuf, Item)], name: &str) -> Option<(PathBuf, Span)> {
-    let first = |place: &dyn Fn(&Item) -> Option<Span>| {
-        { sight.iter() }.find_map(|(path, item)| Some((path.clone(), place(item)?)))
+/// passage, `open` being the file an editor holds.
+fn declared(
+    sight: &[(PathBuf, Declaration)],
+    open: (&Path, &str),
+    name: &str,
+) -> Option<(PathBuf, Span)> {
+    let find = |is_it: &dyn Fn(&Declaration) -> bool| sight.iter().find(|(_, item)| is_it(item));
+    let names = |item: &Declaration| item.gives.iter().any(|given| given == name);
+    let (path, item) = find(&|item| item.defines() == Some(name))
+        .or_else(|| find(&|item| item.kind == Kind::Type && names(item)))
+        .or_else(|| find(&names))?;
+    let text = match path == open.0 {
+        true => open.1.to_string(),
+        false => std::fs::read_to_string(path).ok()?,
     };
-    let named = |nodes: &mut dyn Iterator<Item = &Node>| {
-        let mut nodes = nodes.filter(|n| n.head() == Some(name));
-        nodes.next().map(|n| n.span)
-    };
-    let defined = first(&|item| match item {
-        Item::Type(t) if t.name == name => Some(t.span),
-        _ => None,
-    });
-    let case = || {
-        first(&|item| match item {
-            Item::Type(t) => named(&mut t.cases()),
-            _ => None,
-        })
-    };
-    let answer = || {
-        first(&|item| match item {
-            Item::Passage(p) if p.gives() == Some(name) => Some(p.answers[0].span),
-            Item::Passage(p) => named(&mut p.answers.iter()),
-            _ => None,
-        })
-    };
-    defined.or_else(case).or_else(answer)
+    Some((path.clone(), item.place(name, &text)))
 }
 
 /// Convert a filesystem path to a `file://` URI.

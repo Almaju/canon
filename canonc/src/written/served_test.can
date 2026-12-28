@@ -1,3 +1,5 @@
+Node from written
+
 Fragments = List(Text)
 
 Fragments -> Serving | Unread

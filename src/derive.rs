@@ -23,9 +23,9 @@ use crate::ast::{
 };
 use crate::made::{
     arm, arm_of, hole, int, make, named as declared_as, object, of, passage, phrase, raw, text,
-    times, ty, var,
+    times, ty, var, NAMELESS,
 };
-use crate::syntax::{written as written_name, NAMELESS};
+use crate::names::written as written_name;
 
 /// One derived reader or writer: the index of the type's declaration
 /// among `items`, and what is declared beside it.

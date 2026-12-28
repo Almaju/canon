@@ -46,7 +46,7 @@ pub struct Span {
     /// The file the span points into — see `file_id`.
     pub file: u32,
     /// Which piece of the program it is the place of: two that come from
-    /// one place of the source are told apart (`syntax::spans::numbered`).
+    /// one place of the source are told apart (`spans::numbered`).
     pub piece: u32,
 }
 

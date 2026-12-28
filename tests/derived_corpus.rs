@@ -2,15 +2,16 @@
 //! is what `canon` does.
 
 use canon::ast::{resolve_new_syntax, Item, Module};
-use canon::{derive, packed, settled, syntax};
-use common::{can_files, canonc_entered};
+use canon::spans::numbered;
+use canon::{derive, packed, prelude, settled};
+use common::{can_files, canonc_entered, declared};
 use std::path::PathBuf;
 use std::process::Command;
 
 mod common;
 
 const MAIN: &str = r#"Codecs & Displays & Equalities & Written from derived
-Items from canonc
+Item & Items from canonc
 Packed & Statement & Statements from core
 
 Derivations = Text
@@ -49,33 +50,12 @@ Told = Text
 fn canonc_derives_the_same() {
     let canonc = canonc_entered("derived_corpus", MAIN);
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let is_test = |path: &PathBuf| path.to_string_lossy().ends_with("_test.can");
-    let mut library = Vec::new();
-    can_files(&root.join("packages/canon/src"), &mut library);
-    library.retain(|path| !is_test(path));
-    library.sort();
     let mut files = Vec::new();
     for tree in ["canon", "checker/ok", "runtime"] {
         can_files(&root.join("tests").join(tree), &mut files);
     }
-    let trees: Vec<_> = library
-        .iter()
-        .map(|path| {
-            let text = std::fs::read_to_string(path).unwrap();
-            (path, syntax::read(&text, 7).unwrap())
-        })
-        .collect();
     // The passages that no law leaves to be found.
-    let program = |path: &PathBuf| {
-        let text = std::fs::read_to_string(path).unwrap();
-        let find = |name: &str| {
-            let others = trees.iter().filter(|(other, _)| *other != path);
-            others
-                .flat_map(|(_, tree)| syntax::declaring(tree, name).cloned())
-                .collect()
-        };
-        let mut module = syntax::module(&text, 0, &find).ok()?;
-        module.imports.clear();
+    let program = |mut module: Module| {
         // An example is what a passage from nothing gives.
         for item in &mut module.items {
             if let Item::Function(f) = item {
@@ -85,18 +65,17 @@ fn canonc_derives_the_same() {
                 }
             }
         }
-        Some(module)
+        module
     };
-    let mut prelude = Module {
+    let mut library = Module {
         imports: Vec::new(),
         items: Vec::new(),
         span: packed::NOWHERE,
         wit: None,
     };
-    for path in &library {
-        prelude
-            .items
-            .extend(program(path).into_iter().flat_map(|m| m.items));
+    for file in prelude::files().iter().filter(|f| !f.path.contains('@')) {
+        let module = numbered(packed::unpacked(&prelude::told(file).laws), 0);
+        library.items.extend(program(module).items);
     }
     let dir = canonc.parent().unwrap();
     let write = |name: &str, module: &Module| {
@@ -104,11 +83,10 @@ fn canonc_derives_the_same() {
         std::fs::write(&path, packed::packed(module).expect("a program that packs")).unwrap();
         path
     };
-    let start = settled::settled(prelude.clone()).items.len();
-    let base = write("prelude.packed", &prelude);
-    let programs: Vec<_> = files
-        .iter()
-        .filter_map(|path| Some((path, program(path)?)))
+    let start = settled::settled(library.clone()).items.len();
+    let base = write("prelude.packed", &library);
+    let programs: Vec<_> = { files.iter().zip(declared(&files, &[])) }
+        .filter_map(|(path, module)| Some((path, program(module?))))
         .collect();
     let (mut derived, mut differing) = ([0; 3], 0);
     for programs in programs.chunks(40) {
@@ -133,7 +111,7 @@ fn canonc_derives_the_same() {
         let said: Vec<&str> = said.split('\0').collect();
         assert_eq!(said.len(), programs.len() + 1, "one answer for each file");
         for ((path, module), said) in programs.iter().zip(said) {
-            let mut whole = prelude.clone();
+            let mut whole = library.clone();
             whole.items.extend(module.items.clone());
             let mut whole = settled::settled(whole);
             resolve_new_syntax(&mut whole);
@@ -149,7 +127,7 @@ fn canonc_derives_the_same() {
             let items = kinds.into_iter().flatten().flat_map(|d| d.items).collect();
             let expected = packed::packed(&Module {
                 items,
-                ..prelude.clone()
+                ..library.clone()
             })
             .unwrap();
             if expected != said {

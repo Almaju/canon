@@ -1,3 +1,5 @@
+Node from written
+
 Node -> Spoken
   Spoken = Laid(Listing(Imports = List() & Items = List(Example(Left = Node & Right = Word("True")))))
 

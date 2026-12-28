@@ -1,12 +1,9 @@
 //! Property-based fuzz test for the parser.
 //!
-//! Reading a source (`src/syntax/parser.rs`) and laying it out
-//! (`src/syntax/printer.rs`) are pure functions of their input bytes, each
-//! returning a `Result`. The contract this test pins is
-//! **"structured error or clean parse, never a panic"** — no malformed
-//! input should ever crash the compiler front-end with an index-out-of-
-//! bounds, a slice on a non-char-boundary, an arithmetic overflow, or an
-//! `unwrap` on `None`.
+//! `canonc` reads a source and lays it out (`canonc/src/written/`). The
+//! contract this test pins is **"a fault or a layout, never a stop"**: no
+//! malformed input should ever trap the reader, or have it take all the
+//! memory or the stack there is.
 //!
 //! Rather than pull in `cargo-fuzz` / `arbitrary` (the crate's dependency
 //! budget is the Bytecode Alliance wasm toolchain only — see CLAUDE.md),
@@ -22,43 +19,27 @@
 //! * `CANON_FUZZ_SEED=<n>`  — override the PRNG seed (decimal or `0x…`).
 //! * `CANON_FUZZ_ITERS=<n>` — number of generated inputs (default 25000).
 //!
-//! When the fuzzer finds a panic, the failure message prints the offending
+//! When the fuzzer finds a stop, the failure message prints the offending
 //! input both as a lossy string and as hex, so it can be dropped into a
 //! focused regression test.
 
-use std::panic;
+use canon::written::laid;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
-/// The property under test: running the front-end on `source` must return
-/// control here. The outcome is deliberately discarded: the assertion is
-/// simply "it did not panic".
-fn scan_and_parse(source: &str) {
-    let _ = canon::syntax::format(source);
-    let _ = canon::syntax::read(source, 0);
-}
-
-// ---------------------------------------------------------------------------
-// Panic capture
-// ---------------------------------------------------------------------------
-
-/// Records the message from the most recent caught panic. A custom panic
-/// hook writes here so a discovered bug surfaces as one clean, reproducible
-/// failure instead of a flood of backtraces on stderr.
-static LAST_PANIC: Mutex<Option<String>> = Mutex::new(None);
-
-/// Runs one case under `catch_unwind`. Returns `Ok` if the front-end
-/// returned normally, or `Err(panic_message)` if it unwound.
-fn run_case(source: &str) -> Result<(), String> {
-    *LAST_PANIC.lock().unwrap() = None;
-    match panic::catch_unwind(panic::AssertUnwindSafe(|| scan_and_parse(source))) {
-        Ok(()) => Ok(()),
-        Err(_) => Err(LAST_PANIC
-            .lock()
-            .unwrap()
-            .take()
-            .unwrap_or_else(|| "<no panic message captured>".to_string())),
+/// The first of `inputs` that `canonc` stops on, asked for all at once.
+fn stopping(inputs: &[Vec<u8>]) -> Option<&Vec<u8>> {
+    let is_stopped = |inputs: &[Vec<u8>]| {
+        let texts = inputs.iter().map(|input| String::from_utf8_lossy(input));
+        let texts: Vec<_> = texts.collect();
+        let asked: Vec<(&str, &[String])> = texts.iter().map(|text| (&text[..], &[][..])).collect();
+        let mut faults = laid(&asked).into_iter().filter_map(Result::err);
+        faults.any(|fault| fault.message() == "the reader stopped on this file")
+    };
+    if !is_stopped(inputs) {
+        return None;
     }
+    let mut inputs = inputs.iter();
+    inputs.find(|input| is_stopped(std::slice::from_ref(input)))
 }
 
 // ---------------------------------------------------------------------------
@@ -262,15 +243,6 @@ fn hex(bytes: &[u8]) -> String {
     s
 }
 
-fn report(what: &str, input: &[u8], msg: &str) -> String {
-    format!(
-        "lexer/parser panicked on {what}\n  panic: {msg}\n  input ({} bytes), lossy: {:?}\n  input hex: {}",
-        input.len(),
-        String::from_utf8_lossy(input),
-        hex(input),
-    )
-}
-
 // ---------------------------------------------------------------------------
 // Driver
 // ---------------------------------------------------------------------------
@@ -290,58 +262,27 @@ fn env_u64(key: &str, default: u64) -> u64 {
     }
 }
 
-/// Runs the whole fuzz campaign. Returns `Err(report)` on the first
-/// discovered panic. Never panics itself, so the caller can restore the
-/// panic hook before propagating.
-fn fuzz(seed: u64, iters: usize, corpus: &[Vec<u8>]) -> Result<(), String> {
-    // Baseline: every checked-in program must survive verbatim. (These
-    // are already exercised elsewhere, but a regression here is the
-    // cheapest possible signal.)
-    for (i, bytes) in corpus.iter().enumerate() {
-        if let Err(msg) = run_case(&String::from_utf8_lossy(bytes)) {
-            return Err(report(&format!("corpus seed #{i}"), bytes, &msg));
-        }
-    }
-
-    // Generated inputs.
-    let mut rng = Rng::new(seed);
-    for iter in 0..iters {
-        let input = generate(&mut rng, corpus);
-        if let Err(msg) = run_case(&String::from_utf8_lossy(&input)) {
-            return Err(report(
-                &format!("iteration {iter} (CANON_FUZZ_SEED={seed:#x})"),
-                &input,
-                &msg,
-            ));
-        }
-    }
-    Ok(())
-}
-
 #[test]
-fn lexer_and_parser_never_panic() {
+fn the_reader_never_stops() {
     let seed = env_u64("CANON_FUZZ_SEED", 0x9E37_79B9_7F4A_7C15);
     let iters = env_u64("CANON_FUZZ_ITERS", 25_000) as usize;
-
-    let corpus = load_corpus();
+    let mut inputs = load_corpus();
     assert!(
-        !corpus.is_empty(),
+        !inputs.is_empty(),
         "fuzz corpus is empty — expected seed `.can` files under examples/ and tests/"
     );
-
-    // Install a quiet panic hook that records the message instead of
-    // printing a backtrace, so a bug fails cleanly and reproducibly.
-    // Restore the previous hook no matter how `fuzz` returns.
-    let prev = panic::take_hook();
-    panic::set_hook(Box::new(|info| {
-        *LAST_PANIC.lock().unwrap() = Some(info.to_string());
-    }));
-    let outcome = panic::catch_unwind(panic::AssertUnwindSafe(|| fuzz(seed, iters, &corpus)));
-    panic::set_hook(prev);
-
-    match outcome {
-        Ok(Ok(())) => {}
-        Ok(Err(report)) => panic!("{report}"),
-        Err(_) => panic!("fuzz harness itself panicked (not the lexer/parser)"),
+    let mut rng = Rng::new(seed);
+    let made: Vec<_> = (0..iters).map(|_| generate(&mut rng, &inputs)).collect();
+    inputs.extend(made);
+    for inputs in inputs.chunks(1000) {
+        if let Some(input) = stopping(inputs) {
+            panic!(
+                "the reader stopped (CANON_FUZZ_SEED={seed:#x})\n  input ({} bytes), \
+                 lossy: {:?}\n  input hex: {}",
+                input.len(),
+                String::from_utf8_lossy(input),
+                hex(input),
+            );
+        }
     }
 }

@@ -334,3 +334,57 @@ pub fn canonc_entered(name: &str, main: &str) -> PathBuf {
     assert!(built.status.success(), "{built:?}");
     package.join("build/canonc.wasm")
 }
+
+/// What each of the files at `paths` declares, read alone or beside those of
+/// `beside` in its folder: nothing where it does not read.
+pub fn declared(paths: &[PathBuf], beside: &[PathBuf]) -> Vec<Option<canon::ast::Module>> {
+    let filed = |path: &Path, file: usize| canon::reading::Filed {
+        origin: String::new(),
+        place: path.file_name().unwrap().to_string_lossy().into_owned(),
+        file: file as u32 + 1,
+        text: fs::read_to_string(path).expect("read the file").into(),
+        path: path.to_path_buf(),
+        urn: None,
+    };
+    let alone = |at: usize| {
+        let path = &paths[at];
+        let others = { beside.iter() }
+            .filter(|other| *other != path && other.parent() == path.parent())
+            .map(|other| filed(other, usize::MAX >> 40));
+        let shelf = canon::reading::Shelf {
+            owner: "tests".to_string(),
+            files: std::iter::once(filed(path, at)).chain(others).collect(),
+        };
+        let read = shelf.read(&[&shelf.files[0]], false).remove(0).1;
+        let mut module = read.ok()?.module;
+        module.imports.clear();
+        Some(module)
+    };
+    let each: Vec<usize> = (0..paths.len()).collect();
+    let chunks = each.chunks(paths.len().div_ceil(4).max(1));
+    std::thread::scope(|scope| {
+        let read: Vec<_> = chunks
+            .map(|chunk| scope.spawn(|| chunk.iter().map(|at| alone(*at)).collect::<Vec<_>>()))
+            .collect();
+        let read = read.into_iter().flat_map(|read| read.join().unwrap());
+        read.collect()
+    })
+}
+
+/// What `source` declares, on its own.
+pub fn parsed(source: &str) -> canon::ast::Module {
+    let shelf = canon::reading::Shelf {
+        owner: "tests".to_string(),
+        files: vec![canon::reading::Filed {
+            origin: String::new(),
+            place: "main.can".to_string(),
+            file: 1,
+            text: source.into(),
+            path: "main.can".into(),
+            urn: None,
+        }],
+    };
+    let wanted = [&shelf.files[0]];
+    let read = shelf.read(&wanted, false).remove(0).1;
+    read.expect("the source reads").module
+}

@@ -1,0 +1,16 @@
+Draft & Frontispiece & Relaid & Source from written
+Nth & Sheet & Sheets from canonc
+
+Laying = Text
+
+Laying -> Leaflets
+  Leaflets = Leaflets(Sheets = Sheets(Text = Laying))
+
+Leaflets = Text
+
+Sheets -> Leaflets
+  Leaflets = "" when First(Sheets) = Nothing
+  Leaflets = "{Sleeved(Text = Relaid(Draft(Frontispiece = Sheet(Nth = 2 & Sheets) & Source = Text)))}{
+    Leaflets(Sheets = Skipped(Sheets & 2))
+  }"
+    when First(Sheets) = Text

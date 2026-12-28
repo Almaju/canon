@@ -12,7 +12,7 @@
 //! A failure here is not necessarily a codegen bug: it means
 //! `canon-play.js` needs to learn about whatever changed.
 
-use canon::{checker, codegen, loader, syntax};
+use canon::{checker, codegen, loader, written};
 use std::collections::BTreeSet;
 use std::path::Path;
 use wasmparser::{Imports, Parser, Payload};
@@ -53,7 +53,7 @@ const HOSTED: &[&str] = &[
 /// Format then compile — the playground's own path, so these sources
 /// stay readable here instead of being pre-canonicalised by hand.
 fn compile(source: &str) -> Vec<u8> {
-    let canonical = syntax::format(source).expect("format failed");
+    let canonical = written::format(source).expect("format failed");
     let loaded = loader::load_text(Path::new("playground.can"), &canonical).expect("load failed");
     let errors = checker::check_loaded(&loaded);
     assert!(

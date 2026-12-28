@@ -120,10 +120,9 @@ fn a_file_reached_through_one_of_its_names_is_not_reported_for_the_others() {
 }
 
 #[test]
-fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
-    // `First` is builtin list vocabulary: it resolves without a file and
-    // never appears among the module's items, so a sibling declaring
-    // that name proves nothing about it.
+fn a_sibling_never_takes_the_name_of_an_operation() {
+    // `First` is the library's: the file that gives it to a type is what is
+    // wrong, whether or not the program reaches it.
     let (code, stderr) = check_package(
         "builtin",
         &[
@@ -137,7 +136,9 @@ fn builtin_vocabulary_is_never_blamed_on_a_sibling() {
             ("first_holder.can", "First = Text\n"),
         ],
     );
-    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    let said = "first_holder.can:1:1]: `First` is an operation of the library";
+    assert!(stderr.contains(said), "stderr:\n{stderr}");
 }
 
 /// `Errors` has another name in the core, and its file keeps the one the

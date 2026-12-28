@@ -853,38 +853,6 @@ pub fn substitute_type_params(
     }
 }
 
-/// Canonical spelling of a whole type definition, declaration-side
-/// parameters included. Parameter names are normalized positionally
-/// (`Map<K, V> = Node<K, V>` and `Map<A, B> = Node<A, B>` spell the
-/// same type; a bound stays part of the identity), so the structural
-/// merge compares what the definition means, not what its binders are
-/// called. A parameter-free definition spells exactly as its body,
-/// keeping every existing merge unchanged.
-pub fn type_def_canonical(td: &TypeDef) -> String {
-    if td.generic_params.is_empty() {
-        return type_expr_canonical(&td.body);
-    }
-    let mut map = std::collections::HashMap::new();
-    let mut binders: Vec<String> = Vec::new();
-    for (i, g) in td.generic_params.iter().enumerate() {
-        let positional = format!("${}", i + 1);
-        match &g.bound {
-            Some(b) => binders.push(format!("{}: {}", positional, type_expr_canonical(b))),
-            None => binders.push(positional.clone()),
-        }
-        map.insert(
-            g.name.name.clone(),
-            TypeExpr::Named {
-                name: positional,
-                generics: Vec::new(),
-                span: g.span,
-            },
-        );
-    }
-    let body = substitute_type_params(&td.body, &map);
-    format!("<{}> {}", binders.join(", "), type_expr_canonical(&body))
-}
-
 /// The PascalCase pipe/vocabulary spelling of a compiler builtin
 /// method → its canonical (camelCase) implementation name. This is the
 /// tree's surface for operations the compiler owns: `x -> print`,

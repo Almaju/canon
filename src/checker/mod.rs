@@ -1,5 +1,6 @@
 use crate::ast::*;
 use crate::error::{CanonError, Span};
+use crate::written::format_error;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub(crate) mod ruled;
@@ -161,20 +162,18 @@ impl SymbolTable {
 /// language, so each user-authored source that has drifted from
 /// canonical form contributes a `FormatError` (spanning its first
 /// divergence) to the same error list as type errors: one run reports
-/// both. Skips `.md` assets (their `LoadedSource` carries synthesized
-/// Canon the author never edits) and dependencies, published as they
-/// stand; bundled packages never appear in `local_sources`.
-/// `check` stays the AST-only layer for callers without
+/// both. `check` stays the AST-only layer for callers without
 /// source text (synthetic-module tests).
 pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
-    let mut errors: Vec<CanonError> = loaded
-        .local_sources
-        .iter()
-        .filter(|src| src.path.extension().and_then(|e| e.to_str()) != Some("md"))
-        .filter(|src| !crate::loader::is_packaged(&src.path))
-        .filter_map(|src| {
+    let own = loaded.own_sources();
+    let sources: Vec<_> = { own.iter() }
+        .map(|src| (&src.source[..], &src.imports[..]))
+        .collect();
+    let laid = crate::written::laid(&sources);
+    let mut errors: Vec<CanonError> = { own.iter().zip(laid) }
+        .filter_map(|(src, laid)| {
             let file = crate::loader::file_id_of(&src.path);
-            import_error(src, file).or_else(|| crate::syntax::format_error(&src.source, file))
+            import_error(src, file).or_else(|| format_error(&src.source, &laid.ok()?, file))
         })
         .collect();
     errors.extend(check_semantics(loaded));
@@ -211,7 +210,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     errors.extend(streams_read_twice(&stated, &local));
     if let Some(refusal) = &loaded.refusal {
         let laws: HashSet<u32> = (loaded.laws.iter())
-            .flat_map(|law| crate::syntax::spans::pieces(Item::Function(law.clone())))
+            .flat_map(|law| crate::spans::pieces(Item::Function(law.clone())))
             .collect();
         errors.retain(|e| {
             laws.contains(&e.span().piece) && !e.message().contains(crate::monomorph::UNSATISFIED)
@@ -1213,7 +1212,7 @@ pub fn capabilities(items: &[Item]) -> HashSet<String> {
                 if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
             {
                 let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
-                crate::syntax::types::names_interface(bare, td.span).then(|| td.name.name.clone())
+                crate::loader::names_interface(bare, td.span.file).then(|| td.name.name.clone())
             }
             _ => None,
         })
@@ -1579,7 +1578,7 @@ pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> 
     in_scope
         .chain(fixed)
         .filter(|c| *c != name && c.starts_with(|ch: char| ch.is_ascii_uppercase()))
-        .filter(|c| !crate::syntax::core::written(c).ends_with('_'))
+        .filter(|c| !crate::names::written(c).ends_with('_'))
         .map(|c| (edit_distance(name, c), c))
         .filter(|(d, _)| *d <= budget)
         .min_by_key(|&(d, c)| (d, edit_distance(&name.to_lowercase(), &c.to_lowercase()), c))

@@ -97,7 +97,7 @@ fn a_program_answers() {
             true => source,
             false => {
                 let entry = "Run -> Nothing ! Output\n  ! new Output = old Output then Answer()\n";
-                canon::syntax::format(&format!("{source}\n{entry}")).expect("the program parses")
+                canon::written::format(&format!("{source}\n{entry}")).expect("the program parses")
             }
         };
         fs::write(&alone, source).expect("write the program");

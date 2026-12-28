@@ -176,6 +176,59 @@ fn a_name_the_folder_takes_from_the_prelude_is_imported() {
     assert_eq!(fixed, format!("Sorted from {name}\n\n{main}"));
 }
 
+/// The same import, whichever file of the folder is the first to name it.
+#[test]
+fn each_file_imports_the_name_the_folder_takes_from_the_prelude() {
+    let main = r#"Run -> Nothing ! Output
+  ! new Output = old Output then "{Early(1)}{Late(2)}"
+"#;
+    let early = "Early = Int\n\nInt -> Early\n  Early = Sorted(Int)\n";
+    let late = "Int -> Late\n  Late = Sorted(Int)\n\nLate = Int\n";
+    let sorted = "Int -> Sorted\n  Sorted = Int + 1\n\nSorted = Int\n";
+    let root = package(
+        "taken_by_all",
+        &[
+            ("early.can", early),
+            ("late.can", late),
+            ("main.can", main),
+            ("sorted.can", sorted),
+        ],
+    );
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let name = root.file_name().unwrap().to_string_lossy();
+    for file in ["early.can", "late.can"] {
+        let fixed = std::fs::read_to_string(root.join("src").join(file)).unwrap();
+        assert!(
+            fixed.starts_with(&format!("Sorted from {name}\n\n")),
+            "{file}:\n{fixed}"
+        );
+    }
+}
+
+/// A folder takes a name from the package's root, however the command line
+/// writes the path of the package.
+#[test]
+fn a_package_is_the_same_from_where_it_stands() {
+    let root = package("stands", &[("size.can", "Size = Int\n")]);
+    let name = root.file_name().unwrap().to_string_lossy();
+    let number =
+        format!("Size from {name}\n\nNumber = Int\n\nSize -> Number\n  Number = Size + 1\n");
+    let main = "Number from lex\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Number(Size = 2)}\"\n";
+    std::fs::create_dir(root.join("src/lex")).unwrap();
+    std::fs::write(root.join("src/lex/number.can"), number).unwrap();
+    std::fs::write(root.join("src/main.can"), main).unwrap();
+    let mut canon = Command::new(canon_bin());
+    let canon = canon.current_dir(root.parent().unwrap()).arg("run");
+    let out = canon.arg(&*name).output().expect("canon run spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "3\n",
+        "stderr:\n{stderr}"
+    );
+}
+
 /// Every file at the top of a library is its entry, so none waits for
 /// another to know its names.
 #[test]
@@ -183,9 +236,19 @@ fn a_library_knows_its_names_whatever_file_comes_first() {
     let files = [
         ("assignment.can", "Assignment = Key & Text\n"),
         ("key.can", "Key = Text\n"),
+        ("zone.can", "Zone = Key & Text\n"),
     ];
-    let (code, stderr) = check(&package("own_names", &files), &[]);
+    let root = package("own_names", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    let name = root.file_name().unwrap().to_string_lossy();
+    for file in ["assignment.can", "zone.can"] {
+        let fixed = std::fs::read_to_string(root.join("src").join(file)).unwrap();
+        assert!(
+            fixed.starts_with(&format!("Key from {name}\n\n")),
+            "{file}:\n{fixed}"
+        );
+    }
 }
 
 /// `Items(Parsed(Text))` reads the `Listing` that `Parsed` stands for, which

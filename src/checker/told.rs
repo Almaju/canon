@@ -41,7 +41,7 @@ pub fn shown(module: &Module, values: Vec<(Expr, Expr)>) -> Vec<Option<[Expr; 2]
         let ty = planner.type_of(&read)?;
         let told = |value| {
             let told = planner.told(value, &ty, 3)?;
-            Some(crate::syntax::core::answering(told, &made::ty("String")))
+            Some(made::answering(told, &made::ty("String")))
         };
         Some([told(read)?, told(asked(written))?])
     };
@@ -79,7 +79,7 @@ impl<'a> Teller<'a> {
             _ => {}
         }
         let arms = self.variants_of(ty)?.into_iter().map(|v| {
-            let called = |name: &str| made::text(crate::syntax::written(name));
+            let called = |name: &str| made::text(crate::names::written(name));
             let held = v.payload.as_ref().and_then(TypeExpr::simple_name);
             let said = v.payload.as_ref().zip(held);
             let said = said.and_then(|(of, held)| self.told(made::var(held), of, depth));

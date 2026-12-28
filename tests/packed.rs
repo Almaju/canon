@@ -5,11 +5,14 @@ use canon::packed::{packed, unpacked};
 /// The prelude holds every shape a source writes, or nearly.
 #[test]
 fn a_program_is_packed_and_read_back() {
-    let prelude = canon::loader::bundled_package("canon").expect("the prelude");
-    for file in prelude.files {
-        for tree in [Some(file.tree), file.equations].into_iter().flatten() {
+    for file in canon::prelude::files() {
+        let told = canon::prelude::told(file);
+        for tree in [Some(&told.laws), told.found.as_ref()]
+            .into_iter()
+            .flatten()
+        {
             assert_eq!(
-                packed(&unpacked(tree)).as_deref(),
+                packed(&unpacked(tree)).as_ref(),
                 Some(tree),
                 "{}",
                 file.path

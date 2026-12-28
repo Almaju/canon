@@ -9,7 +9,7 @@ fn write(name: &str, laws: &str, main: &str) -> PathBuf {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("main.can");
     let source = format!("{laws}\n{main}\n");
-    std::fs::write(&path, canon::syntax::format(&source).unwrap()).unwrap();
+    std::fs::write(&path, canon::written::format(&source).unwrap()).unwrap();
     path
 }
 
@@ -214,7 +214,7 @@ fn a_program_uses_a_file_of_laws() {
     let main =
         main_of(&["Json(Titles(Shelf(Placed = 1 & Shelf(Placed = 2 & Shelf(Int)()))))".into()]);
     let path = dir.join("main.can");
-    std::fs::write(&path, canon::syntax::format(&main).unwrap()).unwrap();
+    std::fs::write(&path, canon::written::format(&main).unwrap()).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_canon"))
         .arg("run")
         .arg(&path)

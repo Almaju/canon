@@ -112,7 +112,7 @@ just ci          # fmt --check + clippy + test
 Everything in
 `packages/canon/src/` is stated by [laws](reference/laws.md), solved by
 `canonc/src/solved/`. What it finds for them is kept in
-`src/prelude_laws.txt`: `just update-fixtures` after a change of either.
+`src/prelude.txt`: `just update-fixtures` after a change of either.
 `cargo run -- doc packages/canon` shows the laws of each type. The
 solver's own tests are `tests/laws.rs`, over the programs in
 `tests/laws/`, `tests/solved_corpus.rs`, which holds what it finds for

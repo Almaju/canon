@@ -1,3 +1,5 @@
+Node from written
+
 Node -> Outcome | Fault
   Fault = Unsaid(Node) when Node != (Together | Whole)
   Outcome = Outcome(Sent = Nothing & Status = Whole) when Node = Whole
