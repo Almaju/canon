@@ -1,6 +1,7 @@
+Disk from wasi.filesystem.preopens
 ErrorCode from wasi.filesystem.types.error-code
 
-Contents & Path -> Stored | FsCode
+Contents & Path -> Stored | FsCode ! Disk
   "[method]descriptor.write-via-stream"
 
 CreateDirectoryAt = Nothing
@@ -18,10 +19,10 @@ Descriptor & Path -> Future(RemoveDirectoryAt | ErrorCode)
 Descriptor & Path -> Future(UnlinkFileAt | ErrorCode)
   "[method]descriptor.unlink-file-at"
 
-File -> Streamed | FsCode
+File -> Streamed | FsCode ! Disk
   "[method]descriptor.read-via-stream"
 
-Folder -> ReadDirectory | FsCode
+Folder -> ReadDirectory | FsCode ! Disk
   "[method]descriptor.read-directory"
 
 FromPath = Text

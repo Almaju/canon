@@ -1,23 +1,29 @@
 Import & Imports from bound
 
-Arity & Gathered & Items & Named & Upto -> Outranked
-  Outranked
-    = ((Named(Type(Arrow)) = Named
-            & (Arity(Inputs(Arrow)) < Arity | (Arity(Inputs(Arrow)) = Arity & Gathered < Upto)))
-         | Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
-    when At(Items & Gathered) = Item & Item = Arrow
-  Outranked = (Outranked(Arity & Gathered = Gathered + 1 & Items & Named & Upto) = True)
-    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Outranked = False when At(Items & Gathered) = Nothing
+Arity & Items & Named & Seating & Upto -> Outranked
+  Outranked = Folded(
+    Seating
+    & False
+    & (Bool & Gathered -> Bool
+        Bool
+          = (Bool = True
+               | (Named(Type(Arrow)) = Named
+                    & (Arity(Inputs(Arrow)) < Arity
+                         | (Arity(Inputs(Arrow)) = Arity & Gathered < Upto))))
+          when At(Items & Gathered) = Item & Item = Arrow
+        Bool = Bool when At(Items & Gathered) = Item & Item = (Signature | Typedef)
+        Bool = Bool when At(Items & Gathered) = Nothing
+      )
+  )
 
 Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted
   Bool
     = (Named(Type(Arrow)) = "Memory"
          | Outranked(
              Arity(Inputs(Arrow))
-             & Gathered = 1
              & Items
              & Named(Type(Arrow))
+             & Seating(Key = Stem(Named(Type(Arrow))) & Roster(Catalog))
              & Upto = Gathered
            ) = True)
   Exported = Exported(Assembly) + 1 when Bool = False
@@ -69,9 +75,7 @@ Assembly & Catalog & Data & Entry & Imports & Items & Served -> Sealed
     & Externs(Bodies = List())
     & Imports = List(Import)()
     & Functypes(Assembly)
-    & Ninth = Unhexed(
-        Nibbles = "1a5b6578706f72745d776173693a636c692f72756e40302e332e33105b7461736b2d72657475726e5d72756e00"
-      )
+    & Ninth = Unhexed(Nibbles = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
   )
     when Entry = Nothing
       & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Nothing
@@ -161,7 +165,7 @@ Assembly & Data & Imports & Index -> Launched
 Assembly & Data & Imports & Quaysides -> Chartered
   Bodies = Bodies(Assembly) then List(Unhexed(Nibbles = "040041000b"))
   Chartered = Built(
-    Bodies = Furnished(Bodies = Outfitted(Bodies = Equipped(Bodies & Externs) & Externs) & Externs)
+    Bodies = Furnished(Bodies = Equipped(Bodies & Externs) & Externs)
     & Count = Count(Assembly) + 1
     & Data
     & Exported = Length(Quaysides) + 2 + Length(Lates)
@@ -335,7 +339,8 @@ Catalog & Imports & Items & Lowereds & Pool -> Wasm | Failure
     when Wishes(Lowereds) != ""
       & Length(Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))) = Length(Items)
   Wasm = Round(
-    Imports
+    Catalog = Recataloged(Catalog & Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds)))
+    & Imports
     & Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))
     & Prior = Lowereds
   )
@@ -364,6 +369,9 @@ Catalog & Imports & Items & Pool & Prior -> Wasm | Failure
     & Lowereds = Drafted(Catalog & Gathered = 1 & Items & Lowereds = List() & Prior & Shelf(Pool))
     & Pool
   )
+
+Catalog & Imports & Items & Prior -> Round | Failure
+  Round = Wasm(Catalog & Imports & Items & Pool(Items) & Prior)
 
 Cells = Code
 Chartered = Wasm
@@ -517,11 +525,8 @@ Hoop = Int
 Idle = Lowered
 Imported = Code
 
-Imports & Items & Prior -> Round | Failure
-  Round = Wasm(Catalog(Items) & Imports & Items & Pool(Items) & Prior)
-
 Imports & Items -> Wasm | Failure
-  Wasm = Round(Imports & Items & Prior = List())
+  Wasm = Round(Catalog(Items) & Imports & Items & Prior = List())
 
 Index & Sluice -> Responder
   Responder = Counted(

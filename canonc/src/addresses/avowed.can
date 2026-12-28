@@ -1,4 +1,4 @@
-Fault & Item & Items & Message & Node & Outcome & Outcomes & Passage & Sent & Whole from written
+Fault & Item & Items & Message & Node & Outcome & Outcomes & Passage & Sent & Whole & World from written
 
 Avowed = List(Item)
 Chance = IsLikely & Status
@@ -43,6 +43,7 @@ Enquiry & Reading -> IsRebuffing | Fault
          & Node = Query(Reading)
          & Title(Reading)
          & View(Trip(Enquiry))
+         & World = Wharf(Reading)
        )
      )
    ) != 1)

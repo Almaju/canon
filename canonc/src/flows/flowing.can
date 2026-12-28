@@ -12,7 +12,7 @@ Arrow -> Siphoned
   Siphoned = List(
     Cast(
       Expr = Printing(
-        Expr = Cast(Expr = Spoken(Named = Intake(Arrow)) & Named = "Flow@Path")
+        Expr = Cast(Expr = Spoken(Named = Wellhead(Arrow)) & Named = "Flow@Path")
         & Named = "Flow@Source"
       )
       & Named(Type(Arrow))
@@ -29,6 +29,9 @@ Arrow -> Siphoned
     )
   )
     when Fragment(Arrow) = "read-via-stream"
+
+Arrow -> Wellhead
+  Wellhead = Folded(Inputs(Arrow) & Wellhead = "" & (Type & Wellhead -> Wellhead = Named(Type)))
 
 Basins = List(Text)
 
@@ -235,3 +238,4 @@ Site & Sites -> Dredged
 
 Strained = Items
 Strands = Types
+Wellhead = Text

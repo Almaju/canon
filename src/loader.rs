@@ -1784,8 +1784,8 @@ impl Found {
 /// Resolve every name `items` references but the module doesn't define.
 /// `dir` is the referencing file's directory — its own folder. A name
 /// resolves through the file's import for it, else its own folder, else
-/// the prelude; one declared anywhere else must be imported, and the
-/// line it needs is recorded for the format phase
+/// the prelude; one declared anywhere else, or by the folder and the
+/// prelude both, must be imported, and the line it needs is recorded for the format phase
 /// (`LoadedSource::imports`). Loading a discovered file recursively
 /// discovers *its* references, so a single type reference pulls in the
 /// whole closure.
@@ -1813,6 +1813,7 @@ fn discover_references(
             let targets = resolve_import(import, home, file, ctx)?;
             let implicit = implicit_candidates(&name, dir);
             if !same_files(&targets, &implicit)
+                || takes_from_prelude(&name, &implicit)
                 || !dep_rivals(&name, home, &implicit, ctx)?.is_empty()
             {
                 ctx.require(file, &name, &import.path);
@@ -1896,6 +1897,14 @@ fn dep_rivals(name: &str, home: &Home, found: &[Found], ctx: &mut LoadCtx) -> Re
         .filter(|f| matches!(ctx.home_of(f).origin, Origin::Dep(_)))
         .filter(|f| profile_of(f, name).is_some_and(|p| !p.type_bodies.is_empty()))
         .collect())
+}
+
+/// Whether the file's own folder (`found`, the implicit candidates) takes
+/// `name` from the prelude: its import says so.
+fn takes_from_prelude(name: &str, found: &[Found]) -> bool {
+    !found.is_empty()
+        && found.iter().all(|f| matches!(f, Found::Local(_)))
+        && !bundled_decl_matches(name, false).is_empty()
 }
 
 /// Whether two candidate sets are the same files.
@@ -2071,6 +2080,10 @@ fn resolve_reference(
         && ctx.shadows_prelude(name);
     if found.is_empty() || own_package_first {
         return resolve_elsewhere(name, span, home, file, ctx, own_package_first);
+    }
+    if takes_from_prelude(name, &found) {
+        let path = ctx.import_path(home, home);
+        ctx.require(file, name, &path);
     }
     // A dependency declaring a prelude type's name contests it: the
     // prelude stays bare only where nothing else could be meant.

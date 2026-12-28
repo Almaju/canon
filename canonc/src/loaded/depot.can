@@ -87,6 +87,12 @@ Depot & Title & Volume -> Sighted
   Sighted = Modular(Depot & Lodging(Volume) & Path = Value & Title)
     when Value(Key = Title & Routes(Volume)) = Value
 
+Depot & Title & Volumes -> IsOusting
+  IsOusting
+    = (Length(Volumes) != 0
+         & Length(Foreign(Volumes)) = Length(Volumes)
+         & Length(Tier(Depot & IsBinding = False & Title)) != 0)
+
 Depot & Title -> Authors
   Authors = Distinguished(
     Volumes = (Foreign(Volumes = Holding(Index(Depot) & Title))
@@ -118,6 +124,7 @@ Index & Title -> Holding
   Holding = List() when Value(Index & Key = Title) = Nothing
   Holding = Value when Value(Index & Key = Title) = Value
 
+IsOusting = Bool
 IsShadowing = Bool
 IsTest = Bool
 IsTyped = Bool

@@ -78,7 +78,7 @@ not know the interface, so a program built on it runs under `canon run`.
 Base64 & Compiled & Ran from sandbox.canon.sandbox.command
 Output from canon.wasi.cli.stdout
 
-Run -> 0 | 1 ! Output
+Run -> 0 | 1 ! Disk & Output
   ! new Output
     = old Output
         then Stdout(

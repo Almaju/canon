@@ -230,6 +230,7 @@ const PINNED: &[&str] = &[
     // gives each hole an `-> Encoded` step (an HTML literal `-> Escaped`), a repetition input spreads into its copies, and an `Append` wraps its element in a one-element list. It compiles itself, so it spells commands the message way only once it
     // can compile them.
     "canonc/src/catalog.can: Gathered & Key & Roster -> Filed",
+    "canonc/src/catalog.can: Gathered & Key & Roster & Scrambled -> Perched",
     "canonc/src/code.can: Code & Suffix -> Grown",
     "canonc/src/catalog.can: Gathered & Rank & Roster & Variants -> Enrolled",
     "canonc/src/loaded/cargo.can: Depot & Volumes -> Tallies",
@@ -332,8 +333,10 @@ const PINNED: &[&str] = &[
     // Any other binding becomes the passage that moves its values: the same
     // program with its imports, and the same expression with the steps that
     // read a value from its WIT's layout or write it there.
+    "canonc/src/bound/gangway.can: Expr & Gangway & Lane -> Ferry",
     "canonc/src/bound/harbour.can: Adapter & Harbour -> Moored",
     "canonc/src/bound/harbour.can: Harbour & Item & Lore & Registry -> Berthed",
+    "canonc/src/bound/harbour.can: Harbour & Quay -> Moored",
     "canonc/src/bound/here.can: Arguments & Expr & Named & Nibbles -> Struck",
     "canonc/src/bound/here.can: Arguments & Expr & Named -> Asked",
     "canonc/src/bound/here.can: Expr & Named & Nibbles -> Struck",
@@ -341,6 +344,8 @@ const PINNED: &[&str] = &[
     "canonc/src/bound/inscribed.can: Crossing & Distance & Expr -> Stored",
     "canonc/src/bound/inscribed.can: Expr & Tract -> Laden",
     "canonc/src/bound/inscribed.can: Expr & Tract -> Landed",
+    "canonc/src/bound/quay.can: Arguments & Expr & Quay -> Returning",
+    "canonc/src/bound/quay.can: Expr & Farewell & Named -> Ashore",
     "canonc/src/bound/readout.can: Distance & Expr & Tract -> Chosen",
     // A stream becomes the choice of what its pieces come from: the same
     // program, and what is written for each step that changes or gives one.
@@ -381,6 +386,7 @@ const PINNED: &[&str] = &[
     "canonc/src/lowered.can: Named & Op & Scope -> Titled",
     // canonc's walks over the program: each gives back what it gathered, the
     // names filed, the bodies assembled, or those the entry reaches.
+    "canonc/src/catalog.can: Catalog & Items -> Recataloged",
     "canonc/src/catalog.can: Gathered & Item & Roster -> Registered",
     "canonc/src/pruned.can: Assembly & Catalog & Items -> Pruned",
     "canonc/src/pruned.can: Assembly & Gathered & Live -> Audited",

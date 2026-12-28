@@ -26,7 +26,9 @@ fn check_package(name: &str, files: &[(&str, &str)]) -> (Option<i32>, String) {
     let _ = std::fs::remove_dir_all(src.parent().unwrap());
     std::fs::create_dir_all(&src).unwrap();
     for (file, body) in files {
-        std::fs::write(src.join(file), body).unwrap();
+        let path = src.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
     }
     let out = Command::new(canon_bin())
         .arg("check")
@@ -147,9 +149,9 @@ fn a_file_is_found_by_the_name_its_source_writes() {
         &[
             (
                 "main.can",
-                "Run -> 0 ! Output\n  ! new Output = old Output then \"{Int(Errors(1 & \"a\"))}\"\n",
+                "Errors from form\n\nRun -> 0 ! Output\n  ! new Output = old Output then \"{Int(Errors(1 & \"a\"))}\"\n",
             ),
-            ("errors.can", "Errors = Int & Text\n"),
+            ("form/errors.can", "Errors = Int & Text\n"),
         ],
     );
     assert_eq!(code, Some(0), "{stderr}");

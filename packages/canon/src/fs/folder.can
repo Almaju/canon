@@ -23,9 +23,9 @@ Folder & ReadDirectory -> Folders
     & (Text -> Folder = "{Folder}/{Substring(Text & From = 2 & To = Length(Text))}")
   )
 
-Folder -> Listed | IoError
-  IoError = IoError(FsCode) when ReadDirectory(Folder) = FsCode
-  Listed = Listed(Files(Folder & ReadDirectory) & Folders(Folder & ReadDirectory))
+Folder -> Listed | IoError ! Disk
+  ! IoError = IoError(FsCode) when ReadDirectory(Folder) = FsCode
+  ! Listed = Listed(Files(Folder & ReadDirectory) & Folders(Folder & ReadDirectory))
     when ReadDirectory(Folder) = ReadDirectory
 
 Folders = List(Folder)

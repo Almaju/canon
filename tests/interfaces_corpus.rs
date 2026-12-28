@@ -31,12 +31,12 @@ Lore -> Dumped
 
 Paths = List(Text)
 
-Paths -> Texts | IoError
-  Texts = List(Text(Read(File = Text))) then Texts(Paths = Skipped(Paths & 1))
+Paths -> Texts | IoError ! Disk
+  ! Texts = List(Text(Read(File = Text))) then Texts(Paths = Skipped(Paths & 1))
     when First(Paths) = Text
   Texts = List(Text)() when First(Paths) = Nothing
 
-Run -> 0 | 1 ! Environment & Output
+Run -> 0 | 1 ! Disk & Environment & Output
   ! new Output
     = old Output
         then Dumped(

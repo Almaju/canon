@@ -5,22 +5,22 @@ Rebuffs from core
 
 Bared = Passage
 
-Glossary & Node & Title & View -> Perusal | Fault
+Glossary & Node & Title & View & World -> Perusal | Fault
   Perusal = Perusing(
-    Passage = Bared(Node & Title & View)
-    & Rebuffs = Rebuffs(Glossary & Passage = Bared(Node & Title & View))
+    Passage = Bared(Node & Title & View & World)
+    & Rebuffs = Rebuffs(Glossary & Passage = Bared(Node & Title & View & World))
   )
 
 Ingredients = List(Text)
 IsIngredient = Bool
 
-Node & Title & View -> Bared
+Node & Title & View & World -> Bared
   Bared = Passage(
     Answers = List(Word(Title))
     & Bounds = List()
     & Inputs = Contributed(Titles = List(Ingredients(Node & View) & (Text -> Title = Title(Text))))
     & Laws = List(Law(Acts = False & Condition = Nothing & Fact = Word(Title) & Meaning = Node))
-    & World = List()
+    & World
   )
 
 Node & View -> Ingredients

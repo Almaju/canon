@@ -1,7 +1,7 @@
 Contents = Text
 
-Contents & Path -> Written | IoError
-  IoError = IoError(FsCode) when Stored(Contents & Path) = FsCode
-  Written = Stored when Stored(Contents & Path) = Stored
+Contents & Path -> Written | IoError ! Disk
+  ! IoError = IoError(FsCode) when Stored(Contents & Path) = FsCode
+  ! Written = Stored when Stored(Contents & Path) = Stored
 
 Written = Path

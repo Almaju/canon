@@ -1,4 +1,4 @@
-Answers & Fault & Item & Items & Joint & Left & Mark & Node & Right & Swap & Swaps & Texts & Word from written
+Answers & Fault & Item & Items & Joint & Left & Mark & Node & Right & Swap & Swaps & Texts & Word & World from written
 Head & Title from kinds
 Titular from core
 
@@ -16,9 +16,15 @@ Dues -> Tolled
 
 Embarked = Voyage
 
+Enquiry -> Tariffs
+  Tariffs = Outer(Enquiry)
+    when Length(Reads(Enquiry)) = 0 | Contains(Contained = "Disk" & Outer(Enquiry)) = True
+  Tariffs = Outer(Enquiry) then "Disk"
+    when Length(Reads(Enquiry)) != 0 & Contains(Contained = "Disk" & Outer(Enquiry)) = False
+
 Enquiry -> Taxed
   Taxed = Folded(
-    Sorted(Outer(Enquiry) then "MonotonicClock" then "Preopens" then "Random")
+    Sorted(Tariffs(Enquiry) then "MonotonicClock" then "Random")
     & Taxed = List()
     & (Taxed & Text -> Taxed
         Taxed = Taxed then Text when Contains(Contained = Text & Taxed) = False
@@ -152,6 +158,7 @@ Reading & Souvenir & Voyage -> Skimmed | Fault
     & Node = Query(Reading)
     & Title = Title(Souvenir)
     & View(Trip(Enquiry(Errand(Voyage))))
+    & World = Wharf(Reading)
   )
   Skimmed = Onset(
     Items = (Item(Passage(Perusal))
@@ -172,7 +179,7 @@ Spot & Voyage -> Bolting
     Station(Errand(Voyage) & Turn(Voyage))
   } = {Grip}({Heaped(Luggage(Voyage))} & PlaceLock) when {Bolt} = PlaceLock\n\n{Grip} = HttpAnswer\n\n{
     Heaped(Luggage = (Luggage(Voyage) then "PlaceLock"))
-  } -> {Grip}{Tolled(Dues = Sorted(Outer(Enquiry(Errand(Voyage)))))}\n  HttpAnswer = {
+  } -> {Grip}{Tolled(Dues = Sorted(Tariffs(Enquiry(Errand(Voyage)))))}\n  HttpAnswer = {
     Onwards(Luggage(Voyage) & Novel = "" & Titular = "" & Voyage)
   }\n  {Grip} = {Rebuffing(Status = 500)} when PlaceDone(PlaceLock & PlaceText(HttpAnswer)) = False\n  {Grip} = HttpAnswer when PlaceDone(PlaceLock & PlaceText(HttpAnswer)) = True\n"
   Grip = "Held0At{Nth(Errand(Voyage))}"
@@ -196,13 +203,14 @@ Step & Voyage -> Stepped | Fault
     when Step = Reading
 
 Stepped = Voyage
+Tariffs = List(Text)
 Taxed = List(Text)
 Threshold = Text
 Tolled = Text
 Voyage = Amount & Beforehand & Behindhand & Errand & Items & Latch & Luggage & Turn
 
 Voyage -> Levied
-  Levied = Sorted(Outer(Enquiry(Errand(Voyage)))) when Length(Latch(Voyage)) = 0
+  Levied = Sorted(Tariffs(Enquiry(Errand(Voyage)))) when Length(Latch(Voyage)) = 0
   Levied = Taxed(Enquiry(Errand(Voyage))) when Length(Latch(Voyage)) != 0
 
 Voyage -> Prologue

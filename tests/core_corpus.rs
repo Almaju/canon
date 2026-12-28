@@ -16,14 +16,14 @@ Unread from written
 Asked = List(Text)
 Beside = List(Text)
 
-Beside & Paths -> Transcripts | IoError | Unread
-  Itself = Text when First(Paths) = Text
-  Others = Filtered(Beside & Test = (Text -> Bool = Text != Itself)) when First(Paths) = Text
-  Transcripts = "" when First(Paths) = Nothing
-  Transcripts = "{Transcript(Manuscripts = Manuscripts(Paths = (Itself then Others)))}\u0000{
+Beside & Paths -> Transcripts | IoError | Unread ! Disk
+  ! Transcripts = "{Transcript(Manuscripts = Manuscripts(Paths = (Itself then Others)))}\u0000{
     Transcripts(Beside & Paths = Skipped(Paths & 1))
   }"
     when First(Paths) = Text
+  Itself = Text when First(Paths) = Text
+  Others = Filtered(Beside & Test = (Text -> Bool = Text != Itself)) when First(Paths) = Text
+  Transcripts = "" when First(Paths) = Nothing
 
 Itself = Text
 Others = List(Text)
@@ -34,16 +34,16 @@ Paths -> Asked
   Asked = List() when First(Paths) = Text & Text = "beside"
   Asked = Text then Asked(Paths = Skipped(Paths & 1)) when First(Paths) = Text & Text != "beside"
 
-Paths -> Manuscripts | IoError
-  Manuscripts = List() when First(Paths) = Nothing
-  Manuscripts = Text(Read(File = Text)) then Manuscripts(Paths = Skipped(Paths & 1))
+Paths -> Manuscripts | IoError ! Disk
+  ! Manuscripts = Text(Read(File = Text)) then Manuscripts(Paths = Skipped(Paths & 1))
     when First(Paths) = Text
+  Manuscripts = List() when First(Paths) = Nothing
 
-Paths -> Told | IoError | Unread
+Paths -> Told | IoError | Unread ! Disk
+  ! Told = Transcripts(Beside = Skipped(Paths & Length(Asked) + 1) & Paths = Asked)
   Asked = Asked(Paths)
-  Told = Transcripts(Beside = Skipped(Paths & Length(Asked) + 1) & Paths = Asked)
 
-Run -> 0 | 1 ! Environment & Output
+Run -> 0 | 1 ! Disk & Environment & Output
   ! new Output = old Output then Told(Paths = Args(Environment))
 
 Told = Text
