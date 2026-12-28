@@ -467,24 +467,6 @@ Gathered & Index & Items -> Entry
       & (Named(Type(Arrow)) = "Run" | Handles(Arrow) = True)
   Entry = Nothing when At(Items & Gathered) = Nothing
 
-Gathered & Lane & Locals & Prefix & Runs & Streak -> Striped
-  Striped = Leb(Runs + 1) then Prefix then Leb(Streak) then Lane
-    when At(Locals & Gathered) = Nothing & Streak != 0
-  Striped = Leb(Runs) then Prefix when At(Locals & Gathered) = Nothing & Streak = 0
-  Striped = Striped(
-    Gathered = Gathered + 1
-    & Lane = Int
-    & Locals
-    & Prefix = (Prefix then Leb(Streak) then Lane)
-    & Runs = Runs + 1
-    & Streak = 1
-  )
-    when At(Locals & Gathered) = Int & Int != Lane & Streak != 0
-  Striped = Striped(Gathered = Gathered + 1 & Lane & Locals & Prefix & Runs & Streak = Streak + 1)
-    when At(Locals & Gathered) = Int & Int = Lane
-  Striped = Striped(Gathered = Gathered + 1 & Lane = Int & Locals & Prefix & Runs & Streak = 1)
-    when At(Locals & Gathered) = Int & Int != Lane & Streak = 0
-
 Gathered & Index & Items -> Quaysides
   Quaysides
     = Quayside(Index & Named(Type(Arrow)))
@@ -520,6 +502,24 @@ Gathered & Index & Items -> Sluice
       & Item = Arrow
       & Named(Type(Arrow)) != "Flow@Sent"
       & Length(Parameters(Arrow)) = 0
+
+Gathered & Lane & Locals & Prefix & Runs & Streak -> Striped
+  Striped = Leb(Runs + 1) then Prefix then Leb(Streak) then Lane
+    when At(Locals & Gathered) = Nothing & Streak != 0
+  Striped = Leb(Runs) then Prefix when At(Locals & Gathered) = Nothing & Streak = 0
+  Striped = Striped(
+    Gathered = Gathered + 1
+    & Lane = Int
+    & Locals
+    & Prefix = (Prefix then Leb(Streak) then Lane)
+    & Runs = Runs + 1
+    & Streak = 1
+  )
+    when At(Locals & Gathered) = Int & Int != Lane & Streak != 0
+  Striped = Striped(Gathered = Gathered + 1 & Lane & Locals & Prefix & Runs & Streak = Streak + 1)
+    when At(Locals & Gathered) = Int & Int = Lane
+  Striped = Striped(Gathered = Gathered + 1 & Lane = Int & Locals & Prefix & Runs & Streak = 1)
+    when At(Locals & Gathered) = Int & Int != Lane & Streak = 0
 
 Gathered & Text -> Spelt
   Spelt = Byte + 32 then Spelt(Gathered = Gathered + 1 & Text)
