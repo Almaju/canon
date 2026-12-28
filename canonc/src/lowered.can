@@ -284,6 +284,7 @@ Arguments & Code & Named & Scope & Type -> Formed | Failure
       & Rooted != "Unknown"
       & Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named)) != Hexed
       & Length(Valtypes) != 0
+      & Converted(Rooted & Source = Rooted(Catalog(Scope) & Items(Scope) & Named)) = Nothing
   Failure = "an unknown type {Named(Type)}"
     when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
       & Length(Arguments) = 0
@@ -322,6 +323,14 @@ Arguments & Code & Named & Scope & Type -> Formed | Failure
       & Boxed(Named(Type)) = False
       & Rooted != "Unknown"
       & Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named)) = Hexed
+  Formed = Lowered(Code = (Code then Converted) & Locals(Scope) & Named(Type))
+    when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Nothing
+      & Length(Arguments) = 0
+      & Boxed(Named(Type)) = False
+      & Rooted != "Unknown"
+      & Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named)) != Hexed
+      & Length(Valtypes) != 0
+      & Converted(Rooted & Source = Rooted(Catalog(Scope) & Items(Scope) & Named)) = Converted
   Formed = Lowered(Factors & Parked & Scope & Type)
     when Declared(Catalog(Scope) & Items(Scope) & Named = Origin) = Typedef
       & Shape(Typedef) = Factors

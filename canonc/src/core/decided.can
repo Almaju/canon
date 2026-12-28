@@ -31,7 +31,8 @@ Decision & Passage & Setting & State -> Avowed
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
           & Wanted = Gives
-        ) = False
+        )
+      & At(Body(Decision) & Length(Body(Decision))) = Nothing
   Avowed = Decision
     when Sole(Passage) = Sole
       & Gives(Passage) = Gives
@@ -39,8 +40,7 @@ Decision & Passage & Setting & State -> Avowed
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
           & Wanted = Gives
-        )
-      & At(Body(Decision) & Length(Body(Decision))) = Nothing
+        ) = False
   Avowed = Decision when Sole(Passage) = Nothing | Gives(Passage) = Nothing
   Avowed = Decision(
     Body = (Taken(Body(Decision) & Length(Body(Decision)) - 1)

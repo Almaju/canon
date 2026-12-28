@@ -131,8 +131,27 @@ impl Shelf {
         let each = all
             .iter()
             .map(|file| (file.file, self.page(file, page(file), &sources)));
-        let read = each.collect();
+        let mut read: Vec<(u32, Result<Read, CanonError>)> = each.collect();
         *READ.lock().unwrap() = Some((shelf, pages));
+        // A word not known because the file that declares it does not read is
+        // that file's fault.
+        let faults: Vec<(&Filed, CanonError)> = { all.iter().zip(&read) }
+            .filter_map(|(file, (_, read))| Some((*file, read.as_ref().err()?.clone())))
+            .collect();
+        for (_, told) in &mut read {
+            let Err(CanonError::CheckError { message, .. }) = told else {
+                continue;
+            };
+            let name = message.strip_suffix("` is not known here");
+            let Some(name) = name.and_then(|name| name.strip_prefix('`')) else {
+                continue;
+            };
+            let declares =
+                |(file, _): &&(&Filed, CanonError)| declared(&file.text).any(|is| is == name);
+            if let Some((_, fault)) = faults.iter().find(declares) {
+                *told = Err(fault.clone());
+            }
+        }
         read
     }
 

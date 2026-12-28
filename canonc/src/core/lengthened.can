@@ -46,8 +46,8 @@ Bead & Expr & Kind & Node & Setting -> Itemed
     when IsDubbed & IsHeld = False
   Itemed = Augmented(
     Coerced = Coerced(
-      Expr = Parted(Expr(Coerced) & Title = Cored(Title = Title(Head(Kind = Bead))))
-      & Traces(Coerced)
+      Coerced
+      & Expr = Parted(Expr(Coerced) & Title = Cored(Title = Title(Head(Kind = Bead))))
     )
     & Traces = Discords(Kind = Listed(Kind) & Node & Setting & Wanted = Listed(Kind = Bead))
   )
