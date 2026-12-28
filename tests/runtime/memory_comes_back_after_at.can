@@ -1,0 +1,18 @@
+Index = Int
+
+Index & Numbers & Steps & Total -> Walked
+  Walked = Total when At(Numbers & Index) = Nothing & Steps = 0
+  Walked = Walked(Index = 1 & Numbers & Steps = Steps - 1 & Total)
+    when At(Numbers & Index) = Nothing & Steps != 0
+  Walked = Walked(Index = Index + 1 & Numbers & Steps & Total = Total + Int)
+    when At(Numbers & Index) = Int
+
+Numbers = List(Int)
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output then Walked(Index = 1 & Numbers = (1 then 2 then 3) & Steps = 70000000 & Total = 0)
+
+Steps = Int
+Total = Int
+Walked = Int

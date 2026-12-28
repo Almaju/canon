@@ -271,6 +271,7 @@ const PINNED: &[&str] = &[
     "canonc/src/loaded/nearest.can: Depot & Lead & Title & Trail -> Trod",
     "canonc/src/loaded/nearest.can: Depot & Sought & Title & Trail & Volume -> Reached",
     "canonc/src/loaded/seat.can: Homes & Sense -> Shared",
+    "canonc/src/lowered.can: Code & Local -> Popped",
     "canonc/src/lowered.can: Arguments & Found & Scope & Type -> Sent",
     "canonc/src/lowered.can: Code & Named & Scope -> Stored",
     "canonc/src/lowered.can: Labels & Types -> Strangers",
