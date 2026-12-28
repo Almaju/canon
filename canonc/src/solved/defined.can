@@ -1,4 +1,4 @@
-Arguments & Arrow & Body & Expr & Factors & Inputs & Item & Items & Parameter & Pieces & Shape & Template & Type & Typedef & Types & Word from canonc
+Arguments & Arrow & Body & Expr & Inputs & Item & Items & Pieces & Template & Type & Types & Word from canonc
 Equation & Packed & Piped & Plain & Upshot from core
 Title from kinds
 
@@ -7,8 +7,9 @@ Before = Type
 Clausal = Clauses
 
 Clauses & Inlets & Task -> Dictated | Rebuff
-  Dictated = Dispatched when Dispatched(Clauses & Inlets) = Dispatched
-  Rebuff = "{Label(Task)}: {Rebuff}" when Dispatched(Clauses & Inlets) = Rebuff
+  Dictated = Dispatched when Dispatched(Clauses & Inlets & Parameters(Arrow(Task))) = Dispatched
+  Rebuff = "{Label(Task)}: {Rebuff}"
+    when Dispatched(Clauses & Inlets & Parameters(Arrow(Task))) = Rebuff
 
 Coil = Items
 Defined = Finding
@@ -106,6 +107,15 @@ IsWindable = Bool
 
 Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
   Defined = Finding(
+    Items = (Niches(Clauses = Clauses(Defining & Inlets & Title(Task)) & Inlets & Parameters(Arrow(Task)))
+       then Embodied(
+              Expr = Dictated(Clauses = Clauses(Defining & Inlets & Title(Task)) & Inlets & Task)
+              & Task
+            ))
+    & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
+  )
+    when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) = 0
+  Defined = Finding(
     Items = Coil(
       Expr = Dictated(Clauses = Clauses(Defining = Rewound & Inlets & Title(Task)) & Inlets & Task)
       & Rulebook
@@ -114,16 +124,6 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
     & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
   )
     when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) != 0
-  Defined = Finding(
-    Items = List(
-      Embodied(
-        Expr = Dictated(Clauses = Clauses(Defining & Inlets & Title(Task)) & Inlets & Task)
-        & Task
-      )
-    )
-    & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
-  )
-    when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) = 0
   Defined = Finding(Items = List() & Ranks = List()) when Length(Defining) = 0
   Defining = Filtered(
     Precepts
@@ -144,23 +144,11 @@ Rewinding = IsLooping & Precepts
 Rewound = Defining
 
 Rulebook & Task & Title -> Spool
-  Spool = Item(
-    Typedef = Typedef(
-      Shape(Factors = List(Rooted(Lexicon(Rulebook) & Type(Arrow(Task)))))
-      & Type = Plain(
-          Title
-          & Types = List(
-              Filtered(
-                Parameters(Arrow(Task))
-                & Test = (Parameter -> Bool
-                    = (Contains(Contained = Text(Named(Parameter)) & Bodily(Type(Arrow(Task))))
-                         = True)
-                  )
-              )
-              & (Parameter -> Type = Simply(Title = Named(Parameter)))
-            )
-        )
-    )
+  Spool = Synonym(
+    Parameters(Arrow(Task))
+    & Rooting = Rooted(Lexicon(Rulebook) & Type(Arrow(Task)))
+    & Title
+    & Type(Arrow(Task))
   )
 
 Rulebook & Task -> IsWindable

@@ -903,7 +903,7 @@ impl<'a> Elaborator<'a> {
     /// What may be missing, by the name `want` has for it.
     fn renamed_as(&self, value: Expr, from: &Ty, want: &Ty, span: Span) -> Expr {
         match want.head() {
-            None | Some("Option" | "Result") => value,
+            None => value,
             Some(name) if from.head() == Some(name) => value,
             Some(name) => self.relabel(value, name, span),
         }
@@ -1980,9 +1980,6 @@ impl<'a> Elaborator<'a> {
                 },
                 is,
             ));
-        }
-        if let ("Option", [of]) = (name, args) {
-            return Ok((pipe(self.main(of, st)?.0, "Some", vec![], span), is));
         }
         if name == "List" {
             return match args.len() < 2 {

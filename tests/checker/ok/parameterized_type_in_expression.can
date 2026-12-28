@@ -1,9 +1,9 @@
+Content | Nothing -> Described
+  Described(Content) = "some"
+  Described(Nothing) = "none"
+
 Content = Text
 Described = Text
-
-Option(Content) -> Described
-  Described = "none" when Option = Nothing
-  Described = "some" when Option = Content
 
 Run -> 0 ! Output
   ! new Output = old Output then Described(Content("hi"))

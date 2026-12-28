@@ -1,7 +1,3 @@
-Result(Answer & Unread) -> Shown
-  Shown = Frame(Answer) when Result = Answer
-  Shown = Shown(Unread) when Result = Unread
-
 Run -> 0 ! Environment & Output
   ! new Output
     = old Output
@@ -9,12 +5,17 @@ Run -> 0 ! Environment & Output
                List(
                  Args(Environment)
                  & (Text -> Shown
-                     = Shown(Answer(Frame = Substring(Text & From = 2 & To = Length(Text))))
+                     = Shown(Told = Answer(Frame = Substring(Text & From = 2 & To = Length(Text))))
                    )
                )
              )
 
 Shown = Text
+Told(T) = T
+
+Told(Answer | Unread) -> Shown
+  Shown = Frame(Answer) when Told = Answer
+  Shown = Shown(Unread) when Told = Unread
 
 Unread -> Shown
   Shown = "broken" when Unread = Broken

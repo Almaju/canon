@@ -44,7 +44,16 @@ Declared -> Meant
     when Node(Declared) = Choice & (Length(Actual(Kinds)) = Length(Kinds) | Length(Kinds) > 2)
   Meant = Kind(Node(Declared)) when Node(Declared) != Choice
   Meant = Kind(Outcomes = Outcomes(Actual(Kinds) then Kind(Nil)))
-    when Node(Declared) = Choice & Length(Actual(Kinds)) != Length(Kinds) & Length(Kinds) <= 2
+    when Node(Declared) = Choice
+      & Length(Actual(Kinds)) != Length(Kinds)
+      & Length(Kinds) <= 2
+      & Title(Named(Declared)) != "Run"
+      & Title(Named(Declared)) != "TestResult"
+  Meant = Kind(Outcomes = Outcomes(Kind(Nil) then Actual(Kinds)))
+    when Node(Declared) = Choice
+      & Length(Actual(Kinds)) != Length(Kinds)
+      & Length(Kinds) <= 2
+      & Title(Named(Declared)) = ("Run" | "TestResult")
 
 Entering = Kind
 Filled = Kind

@@ -1,12 +1,13 @@
 Odd = Nothing
 
-Result(Shape & Odd) -> Shown
-  Shown = "" when Result = Odd
-  Shown = Shape when Result = Shape
-
 Run -> 0 ! Output
-  ! new Output = old Output then Shown(Shape(Square(3)))
+  ! new Output = old Output then Shown(Told = Shape(Square(3)))
 
 Shape = Circle | Square
 Shown = Text
 Square = Int
+Told = Odd | Shape
+
+Told -> Shown
+  Shown = "" when Told = Odd
+  Shown = Shape when Told = Shape

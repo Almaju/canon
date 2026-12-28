@@ -19,14 +19,9 @@ Applied & Glossary -> Coinage
       & (Length(Kinds(Applied)) = 0 | Length(Kinds(Applied)) = Length(Parameters(Declared)))
 
 Applied -> Inborn
-  Inborn = Applied when Title(Applied) != ("Byte" | "False" | "Option" | "Result" | "True")
-  Inborn = Applied when Title(Applied) = "Option" & Length(Kinds(Applied)) != 1
-  Inborn = Applied when Title(Applied) = "Result" & Length(Kinds(Applied)) != 2
+  Inborn = Applied when Title(Applied) != ("Byte" | "False" | "True")
   Inborn = Applied(Kinds = List() & Title = "Bool") when Title(Applied) = ("False" | "True")
   Inborn = Applied(Kinds = List() & Title = "Int") when Title(Applied) = "Byte"
-  Inborn = Outcomes(Kinds(Applied) then Kind(Nil))
-    when Title(Applied) = "Option" & Length(Kinds(Applied)) = 1
-  Inborn = Outcomes(Kinds(Applied)) when Title(Applied) = "Result" & Length(Kinds(Applied)) = 2
 
 Beneath = Kind
 Chain = List(Kind)
@@ -164,7 +159,7 @@ Title & Vocabulary -> Known
   Known = Value when Value(Key = Title & Vocabulary) = Value
 
 Title -> IsPrimitive
-  IsPrimitive = (Title = ("Bool" | "Byte" | "Float" | "Future" | "Int" | "List" | "Result" | "Stream" | "Text"))
+  IsPrimitive = (Title = ("Bool" | "Byte" | "Float" | "Future" | "Int" | "List" | "Stream" | "Text"))
 
 Title -> Simple
   Simple = Applied(Kinds = List() & Title)

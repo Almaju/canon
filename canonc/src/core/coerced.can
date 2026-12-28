@@ -19,9 +19,8 @@ Coerced & Kind & Node & Setting & Wanted -> Renaming
     )
     & Traces(Coerced)
   )
-    when Head(Kind = Wanted) != ("" | "Option" | "Result") & Head(Kind = Wanted) != Head(Kind)
-  Renaming = Coerced
-    when Head(Kind = Wanted) = ("" | "Option" | "Result") | Head(Kind = Wanted) = Head(Kind)
+    when Head(Kind = Wanted) != "" & Head(Kind = Wanted) != Head(Kind)
+  Renaming = Coerced when Head(Kind = Wanted) = "" | Head(Kind = Wanted) = Head(Kind)
 
 Coerced & Traces -> Augmented
   Augmented = Coerced(Expr(Coerced) & Traces = (Traces then Traces(Coerced)))

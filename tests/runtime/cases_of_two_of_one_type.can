@@ -1,0 +1,25 @@
+(Int | MalformedInt) & (Int | Nothing) -> Gap
+  Gap(Int & Nothing) = Int
+  Gap(Int 1 & Int 2) = Int 1 - Int 2
+  Gap(MalformedInt & Int) = Int
+  Gap(MalformedInt & Nothing) = 0
+
+(T | Nothing) & (T | Nothing) -> Alike
+  Alike(Nothing & Nothing) = True
+  Alike(Nothing & T) = False
+  Alike(T & Nothing) = False
+  Alike(T 1 & T 2) = (T 1 = T 2)
+
+Alike = Bool
+Gap = Int
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Text(Alike(First(List(1)) & First(List(1))))
+        then Text(Alike(First(List(1)) & First(List(2))))
+        then Text(Alike(First(List("a")) & First(List("a"))))
+        then Text(Alike(At(List("a") & 2) & First(List("a"))))
+        then Text(Gap(Int("7") & First(List(3))))
+        then Text(Gap(Int("7") & At(List(3) & 2)))
+        then Text(Gap(Int("x") & First(List(3))))

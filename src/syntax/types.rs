@@ -133,7 +133,9 @@ impl Type {
                 if cases.len() > 2 || !cases.contains(&Ty::Nothing) {
                     return Ty::Choice(cases);
                 }
-                cases.sort_by_key(|case| *case == Ty::Nothing);
+                // `Run = Nothing | Text`: nothing is what is asked for there.
+                let is_told = matches!(&self.name[..], "Run" | "TestResult");
+                cases.sort_by_key(|case| (*case == Ty::Nothing) != is_told);
                 Ty::Or(cases)
             }
             (body, _) => body,
@@ -190,8 +192,8 @@ impl Ty {
     }
 }
 
-const PRIMITIVES: [&str; 9] = [
-    "Bool", "Byte", "Float", "Future", "Int", "List", "Result", "Stream", "Text",
+const PRIMITIVES: [&str; 8] = [
+    "Bool", "Byte", "Float", "Future", "Int", "List", "Stream", "Text",
 ];
 
 impl<'a> Env<'a> {
@@ -238,16 +240,12 @@ impl<'a> Env<'a> {
         let Ty::Named(name, args) = of else {
             return None;
         };
-        if name == "Result" && args.len() == 2 {
-            return Some(Ty::Or(args.clone()));
-        }
         if PRIMITIVES.contains(&&name[..]) && name != "Byte" {
             return None;
         }
         match (&name[..], &args[..]) {
             ("Byte", _) => return Some(named("Int")),
             ("False" | "True", _) => return Some(named("Bool")),
-            ("Option", [of]) => return Some(Ty::Or(vec![of.clone(), Ty::Nothing])),
             _ => {}
         }
         if let Some(cases) = self.minted.borrow().get(name) {
@@ -359,8 +357,7 @@ impl<'a> Env<'a> {
         if let Ty::Or(answers) = value {
             if matches!(root, Ty::Or(_)) {
                 if let Some(far) = self.widens(value, &root, vars) {
-                    let is_name = matches!(wanted.head(), Some("Option" | "Result"));
-                    return Some((far, if is_name { Fit::Whole } else { Fit::Called }));
+                    return Some((far, Fit::Called));
                 }
             }
             if let Some(far) = self.widens(&answers[0], wanted, vars) {
@@ -446,6 +443,9 @@ impl<'a> Env<'a> {
             Ty::Or(options) | Ty::Choice(options) if !options.contains(wanted) => options,
             _ => return None,
         };
+        if options.contains(value) {
+            return Some(10);
+        }
         if self.choices.borrow().contains(wanted) {
             return None;
         }
@@ -795,9 +795,6 @@ impl<'a> Env<'a> {
         }
         if let Some(ty) = self.builtin(name, args) {
             return ty;
-        }
-        if let ("Option", [of]) = (name, args) {
-            return Ty::Or(vec![of.asked().clone(), Ty::Nothing]);
         }
         if let [of] = args {
             if let Some(item) = self.each(name, of.asked()) {

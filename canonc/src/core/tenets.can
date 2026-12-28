@@ -232,7 +232,7 @@ Node -> Unsized
 Passage -> Subjected
   Subjected = Asked(
     Nodes = List(
-      Filtered(Inputs(Passage) & Test = (Node -> Bool = Head(Node) != ""))
+      Filtered(Inputs(Passage) & Test = (Node -> Bool = Head(Node) != ("" | "Nothing")))
       & (Node -> Node = Unsized(Node))
     )
     & Word = Answering(Passage)
