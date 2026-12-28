@@ -2687,11 +2687,6 @@ Operand & Scope -> Lowered | Failure
   Rooted = Rooted(Catalog(Scope) & Items(Scope) & Named(Type(Call)))
 
 Operated = Lowered
-
-Option(Lowered) -> Branch
-  Branch = Code(Lowered) when Option = Lowered
-  Branch = List() when Option = Nothing
-
 Optioned = Named
 Origin = Text
 Owned = Named
@@ -2911,6 +2906,11 @@ Receives = Bool
 Relayed = Lowered
 Repeated = Binding
 Requested = Lowered
+Righting = Lowered | Nothing
+
+Righting -> Branch
+  Branch = Code(Lowered) when Righting = Lowered
+  Branch = List() when Righting = Nothing
 
 Rooted & Scope & Type -> Builtin | Nothing
   Builtin = Builtin(Rooted = "Int" & Scope & Type) when Rooted = "Byte" & Named(Type) != "String"

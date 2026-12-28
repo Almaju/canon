@@ -1,8 +1,8 @@
 Run -> 0 ! Output
   ! new Output
     = old Output
-        then Text(Option(1) = 1)
-        then Text(Option(1) = 2)
+        then Text(First(List(1)) = 1)
+        then Text(First(List(1)) = 2)
         then Text((1 then 2) = (1 then 2))
         then Text((1 then 2) = (1 then 3))
-        then Text((Option(1) then Nothing) = (Option(1) then Nothing))
+        then Text((First(List(1)) then Nothing) = (First(List(1)) then Nothing))

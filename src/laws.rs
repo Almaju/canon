@@ -838,6 +838,38 @@ impl Operation {
         bodied(&self.head, body)
     }
 
+    // The letters of the header that `ty` speaks of.
+    fn letters(&self, ty: &TypeExpr) -> Vec<GenericParam> {
+        let names = crate::ast::names_in_type(ty);
+        let mine = self.head.generic_params.iter();
+        let mine = mine.filter(|p| names.contains(&p.name.name));
+        mine.map(|p| GenericParam {
+            bound: None,
+            ..p.clone()
+        })
+        .collect()
+    }
+
+    // The types of what the laws tell apart by a number, `T 1` and `T 2`.
+    fn asides<'a>(
+        &'a self,
+        subjects: &'a [Subject],
+        rows: &'a [Row],
+    ) -> impl Iterator<Item = Item> + 'a {
+        let cases = subjects.iter().enumerate();
+        let cases = cases.flat_map(|(at, (_, cases))| cases.iter().map(move |case| (at, case)));
+        cases.filter_map(|(at, case)| {
+            let name = aside(case, at);
+            let is_read = |row: &Row| any_within(&row.1, &mut |e| *e == var(&name));
+            let holds = held(case).first().filter(|_| rows.iter().any(is_read))?;
+            let mut def = named(&name, holds.clone());
+            if let Item::TypeDef(def) = &mut def {
+                def.generic_params = self.letters(holds);
+            }
+            Some(def)
+        })
+    }
+
     // The passage from another input to the same answer.
     fn takes(&self, name: &str) -> bool {
         self.inputs == [ty(name)]
@@ -1057,12 +1089,13 @@ impl Laws {
             return Ok(None);
         }
         let one = |rows: &[Row]| {
-            let body = dispatched(&subjects, rows);
+            let body = dispatched(op, &subjects, rows);
             body.map_err(|e| format!("{}: {e}", op.label))
         };
         let body = one(&rows)?;
         let Some(values) = self.gathered(op, told.iter().map(|(_, r)| *r)) else {
-            return Ok(Some(vec![op.body(body)]));
+            let asides = op.asides(&subjects, &rows);
+            return Ok(Some(asides.chain([op.body(body)]).collect()));
         };
         let rows = told.iter().zip(&values);
         let rows = rows.filter_map(|((l, _), r)| row(l, r, &op.name, &subjects));
@@ -1072,13 +1105,7 @@ impl Laws {
             let name = format!("{}{end}", op.name);
             let mut def = named(&name, self.root(&op.output).clone());
             if let Item::TypeDef(def) = &mut def {
-                def.generic_params = (op.head.generic_params.iter())
-                    .filter(|p| crate::ast::names_in_type(&op.output).contains(&p.name.name))
-                    .map(|p| GenericParam {
-                        bound: None,
-                        ..p.clone()
-                    })
-                    .collect();
+                def.generic_params = op.letters(&op.output);
             }
             (of(&name, held(&op.output).to_vec()), def)
         };
@@ -4498,6 +4525,12 @@ fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
                 let arm = subjects[at].1.iter().find(|t| stem(t) == method.name)?;
                 match (&**receiver, held(arm)) {
                     (Expr::Ident(id), [holds, ..]) if stem(holds) == id.name => {}
+                    // `T 1` and `T 2`: each by a name of its own.
+                    (Expr::FieldAccess { receiver: of, .. }, [holds, ..])
+                        if **of == var(stem(holds)) =>
+                    {
+                        put(&mut value, receiver, &var(&aside(arm, at)));
+                    }
                     _ => return None,
                 }
                 row[at] = Some(method.name.clone());
@@ -4506,6 +4539,13 @@ fn row(l: &Expr, r: &Expr, op: &str, subjects: &[Subject]) -> Option<Row> {
         }
     }
     Some((row, value))
+}
+
+// The name of what the input at `at` holds in this `case`.
+fn aside(case: &TypeExpr, at: usize) -> String {
+    let case = crate::ast::type_expr_canonical(case);
+    let letters = case.chars().filter(|c| c.is_ascii_alphanumeric());
+    format!("Aside{}{at}", letters.collect::<String>())
 }
 
 // What a call to `op` is given.
@@ -4645,7 +4685,7 @@ fn elide(e: &mut Expr, ty: &TypeExpr) {
 }
 
 // One dispatch after the other, on the inputs the laws tell apart.
-fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<Expr, String> {
+fn dispatched(op: &Operation, subjects: &[Subject], rows: &[Row]) -> Result<Expr, String> {
     let Some(at) = (0..subjects.len()).find(|&i| rows.iter().any(|r| r.0[i].is_some())) else {
         let shown = |e: &Expr| Term::new(e).map_or("…".into(), |t| t.to_string());
         return match rows {
@@ -4672,7 +4712,15 @@ fn dispatched(subjects: &[Subject], rows: &[Row]) -> Result<Expr, String> {
         if left.is_empty() {
             return Err(format!("no law says what it gives for {tag}"));
         }
-        arms.push(arm(variant.clone(), dispatched(subjects, &left)?));
+        let aside = aside(variant, at);
+        let mut body = dispatched(op, subjects, &left)?;
+        if any_within(&body, &mut |e| *e == var(&aside)) {
+            let holds = &held(variant)[0];
+            let letters = op.letters(holds).into_iter().map(|p| ty(&p.name.name));
+            let arms = vec![arm(of(&aside, letters.collect()), body)];
+            body = var(stem(holds)).to(&aside).told(arms);
+        }
+        arms.push(arm(variant.clone(), body));
     }
     Ok(subjects[at].0.clone().told(arms))
 }

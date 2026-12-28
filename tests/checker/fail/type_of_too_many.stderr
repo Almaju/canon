@@ -1,1 +1,2 @@
-error[tests/checker/fail/type_of_too_many.can:4:1]: `Option` takes 1 between its parentheses, not 2
+error[tests/checker/fail/type_of_too_many.can:1:1]: `Box` takes 1 between its parentheses, not 2
+error[tests/checker/fail/type_of_too_many.can:6:1]: `Box(Int & Text)` is not known here

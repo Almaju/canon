@@ -296,6 +296,19 @@ Link = Next
 Next = Chain
 ```
 
+Where the inputs are choices, the cases may be said on the left. Two of
+one type are told apart by their number:
+
+```canon
+(T | Nothing) & (T | Nothing) -> Alike
+  Alike(Nothing & Nothing) = True
+  Alike(Nothing & T) = False
+  Alike(T & Nothing) = False
+  Alike(T 1 & T 2) = (T 1 = T 2)
+
+Alike = Bool
+```
+
 Every case has to be answered once, and a law that only repeats itself is
 refused. This is a definition: the compiler has nothing to find.
 

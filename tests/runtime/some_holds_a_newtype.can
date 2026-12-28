@@ -1,12 +1,12 @@
+Halved | Nothing -> Shown
+  Shown(Halved) = Text(Halved)
+  Shown(Nothing) = "none"
+
 Halved = Int
 
 Int -> Halved | Nothing
   Halved = Quotient(Int & 2) when Remainder(Int & 2) = 0
   Nothing when Remainder(Int & 2) != 0
-
-Option(Halved) -> Shown
-  Shown = "none" when Option = Nothing
-  Shown = Text(Halved) when Option = Halved
 
 Run -> 0 ! Output
   ! new Output = old Output then Shown(Halved(10))

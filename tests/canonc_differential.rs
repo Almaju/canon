@@ -351,9 +351,9 @@ fn canonc_reads_environment_variables() {
     let program = scratch("environment").join("main.can");
     fs::write(
         &program,
-        r#"Option(EnvironmentVariable) -> Seen
-  Seen = "unset" when Option = Nothing
-  Seen = EnvironmentVariable when Option = EnvironmentVariable
+        r#"EnvironmentVariable | Nothing -> Seen
+  Seen(EnvironmentVariable) = EnvironmentVariable
+  Seen(Nothing) = "unset"
 
 Run -> 0 ! Environment & Output
   ! new Output
