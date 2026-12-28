@@ -1,0 +1,29 @@
+Count = Int
+
+Count & Numbers -> Numbers
+  Numbers = Numbers when Count = 0
+  Numbers = Numbers(Count = Count - 1 & Numbers = (Numbers then Count)) when Count != 0
+
+Numbers = List(Int)
+
+Numbers & Total -> Walked
+  Walked = Total when First(Numbers) = Nothing
+  Walked = Walked(Numbers = Skipped(Numbers & 1) & Total = Total + Int) when First(Numbers) = Int
+
+Numbers -> Shown
+  Shown = Folded(Numbers & "" & (Int & Shown -> Shown = "{Shown} {Int}"))
+
+Run -> 0 ! Output
+  ! new Output
+    = old Output
+        then Walked(Numbers = Numbers(Count = 60000 & Numbers = List()) & Total = 0)
+        then Shown(Skipped((2 then 5 then 6) & 1) then 8)
+        then Shown(Skipped((3 then 5 then 6) & 1) then 8)
+        then Shown(Taken((2 then 5 then 6) & 2) then 4)
+        then Shown(Taken((3 then 5 then 6) & 1) then 4)
+        then Shown(Skipped((2 then 5 then 6) & 3) then 1)
+        then Shown(Skipped((2 then 5 then 6) & 0) then 1)
+
+Shown = Text
+Total = Int
+Walked = Int
