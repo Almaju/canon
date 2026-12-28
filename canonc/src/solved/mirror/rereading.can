@@ -55,7 +55,7 @@ Expr & Task -> Truncated
 
 Expr -> Sidings
   Sidings = List() when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  Sidings = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Match)
+  Sidings = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match
   Sidings = Unforked(Arms = Match) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
 
 Flop & Lull & Rulebook & Task -> Restaged | Rebuff

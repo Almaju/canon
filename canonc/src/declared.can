@@ -2,12 +2,10 @@ Beheld = Typedef
 
 Catalog & Items & Named -> Declared
   Declared = Nothing
-    when Stem(Named)
-        = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
+    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To")
       & Beheld(Items & Named & Seating) = Nothing
   Declared = Specialized(Named & Typedef)
-    when Stem(Named)
-        = (Text without ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To"))
+    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "Stream" | "To")
       & Beheld(Items & Named & Seating) = Typedef
   Declared = Typedef(Shape = Factors(List(OfAny("List"))) & Type = OfAny("Stream"))
     when Stem(Named) = "Stream"

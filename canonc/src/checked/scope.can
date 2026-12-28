@@ -2,11 +2,11 @@ Arm & Arms & Arrow & Number & Pattern & Quoted & Type & Types & Variant from can
 
 Arm & Manner & Registry & Title -> Brought
   Brought = Bases(Registry & Title) when Manner = "literal"
-  Brought = List(Text)() when Manner = (Text without "literal") & First(Awaited(Arm)) = Nothing
+  Brought = List(Text)() when Manner != "literal" & First(Awaited(Arm)) = Nothing
   Brought = Title(Type) then Bases(Registry & Title)
     when Manner = "binding" & First(Awaited(Arm)) = Type
   Brought = Titles(Types = Types(Type)) then Tagged(Registry & Title(Type))
-    when Manner = (Text without ("binding" | "literal")) & First(Awaited(Arm)) = Type
+    when Manner != ("binding" | "literal") & First(Awaited(Arm)) = Type
 
 Arm -> Awaited
   Awaited = Folded(

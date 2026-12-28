@@ -8,7 +8,7 @@ Moment & View -> Then | Fault
   After = Whose when Word(Moment) != "new"
   Then = Asked(Nodes = List(Word(After)) & Word) when Given(Moment) = Word & Word != Whose
   Then = Swapped(Node = Given(Moment) & Swaps = List(Swap(Left = Word(Whose) & Right = Word(After))))
-    when Given(Moment) = (Node without Word)
+    when Given(Moment) != Word
   Then = Word(After) when Given(Moment) = Word & Word = Whose
   Whose = Whose(Node = Given(Moment) & View)
 
@@ -28,7 +28,7 @@ Node & View -> Timed | Fault
 
 Node -> Moments
   Moments = List(Moment) when Node = Moment & IsHost(Moment) = False
-  Moments = Moments(Nodes = Inner(Node)) when Node = (Node without Moment)
+  Moments = Moments(Nodes = Inner(Node)) when Node != Moment
   Moments = Moments(Nodes = Inner(Node)) when Node = Moment & IsHost(Moment) = True
 
 Nodes -> Moments

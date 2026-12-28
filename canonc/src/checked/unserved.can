@@ -115,7 +115,7 @@ Bid & Expr -> Unchained
   Unchained = Unlinked(Bid & Held(Expr & Registry(Bid)))
     when Goal(Bid) = "Joined" & (Given = "<unknown>" | Root(Registry(Bid) & Title = Given) = "List")
   Unchained = Unstreamed(Bid & Expr & Root = "List")
-    when Goal(Bid) = (Text without ("Append" | "Joined" | "Mapped"))
+    when Goal(Bid) != ("Append" | "Joined" | "Mapped")
 
 Bid & Held -> Unlinked
   Unlinked = List("`Joined` on a `List<{Row}>` takes another, not a `List<{Text}>`")
@@ -160,7 +160,7 @@ Bid & Root -> Unserved
   )
     when Length(Arguments(Bid)) = 0 & Goal(Bid) = "Stream" & Root = "List"
   Unserved = List(Text)()
-    when Length(Arguments(Bid)) = 2 & (Goal(Bid) != "Folded" | Root = (Text without ("List" | "Stream")))
+    when Length(Arguments(Bid)) = 2 & (Goal(Bid) != "Folded" | Root != ("List" | "Stream"))
   Unserved = List(Text)() when Length(Arguments(Bid)) = 0 & (Goal(Bid) != "Stream" | Root != "List")
   Unserved = List(Text)() when Length(Arguments(Bid)) = 1 & First(Arguments(Bid)) = Nothing
   Unserved = List(Text)() when Length(Arguments(Bid)) > 2

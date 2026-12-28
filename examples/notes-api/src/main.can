@@ -3,7 +3,7 @@ JsonResponse & Location & NotFound & Redirect & RoutePath & Segments from router
 Int -> Shown
   Shown = JsonResponse({"id":1,"title":"ship canon v1"}) when Int = 1
   Shown = JsonResponse({"id":2,"title":"write the docs"}) when Int = 2
-  Shown = NotFound() when Int = (Int without (1 | 2))
+  Shown = NotFound() when Int != (1 | 2)
 
 Notes = Json
 
@@ -19,7 +19,7 @@ RoutePath -> Routed
     when First(Segments(RoutePath)) = "notes" & At(Segments(RoutePath) & 2) = Nothing
   Routed = NotFound()
     when First(Segments(RoutePath)) = "notes" & Int(At(Segments(RoutePath) & 2)) = MalformedInt
-  Routed = NotFound() when First(Segments(RoutePath)) = (Text without "notes")
+  Routed = NotFound() when First(Segments(RoutePath)) != ("notes" | Nothing)
   Routed = Redirect(Location("/notes")) when First(Segments(RoutePath)) = Nothing
   Routed = Shown(Int)
     when First(Segments(RoutePath)) = "notes" & Int(At(Segments(RoutePath) & 2)) = Int

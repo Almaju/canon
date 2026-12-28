@@ -41,7 +41,7 @@ Errand & Glossary & Items & Kind & Node & Status -> Posted | Fault
         & Status
       )
   )
-    when Medium = (Text without ("Html" | "Json" | "List" | "Text"))
+    when Medium != ("Html" | "Json" | "List" | "Text")
   Posted = Dispatched(
     Items
     & Node = Couched(Errand & Mime(Medium) & Node = Asked(Nodes = List(Node) & Word = "Text") & Status)
@@ -105,7 +105,7 @@ Kinds -> Captioned
 Medium = Text
 
 Medium -> Mime
-  Mime = "application/json" when Medium = (Text without ("Html" | "Text"))
+  Mime = "application/json" when Medium != ("Html" | "Text")
   Mime = "text/html; charset=utf-8" when Medium = "Html"
   Mime = "text/plain; charset=utf-8" when Medium = "Text"
 

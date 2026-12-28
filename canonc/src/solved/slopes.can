@@ -94,8 +94,7 @@ Notion & Rulebook & Slope & Title -> Ramp
     = (Length(Notions(Notion)) = 2
          & Title(Notion) = "Product"
          & Stripe(Notion = Follower) = Tallying
-         & 0 <= Tally(Notion = Follower)
-         & Tally(Notion = Follower) < 1048576)
+         & 0 <= Tally(Notion = Follower) < 1048576)
   Ramp = List(
     Slope(
       Nethermost = 0

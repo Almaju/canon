@@ -110,10 +110,6 @@ as it comes, and `Unfolded(Start & …)` makes one out of steps. `First`,
 |---|---|
 | `! new Output = old Output then X` | writes X and a line end to the output |
 | `! new Errors = old Errors then X` | the same to the error output |
-| `Parallel(A & B)` | asks both at once, gives both answers as a list |
-| `Race(A & B)` | asks both at once, gives the first answer |
 
 An HTTP service and a page have no separate error output here: theirs goes
-where `Output` does. The two sides of `Parallel` and `Race` are calls of
-host functions that wait, as `Slept(Duration = 1)` is; anything else is
-refused ([Two at Once](../spec/effects-and-async.md#two-at-once)).
+where `Output` does.

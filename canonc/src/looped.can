@@ -302,7 +302,7 @@ Arrow & Code & Kernel & Scope & Seeded & Sprout & Typedef -> Unspooled | Failure
 
 Arrow & Code & Locals & Scope & Seeded & Type -> Iterated | Failure
   Failure = "a lambda handed to {Named(Type)}"
-    when Named(Type) = (Text without ("Filter" | "Folded" | "List" | "Mapped" | "Unfolded"))
+    when Named(Type) != ("Filter" | "Folded" | "List" | "Mapped" | "Unfolded")
   Failure = "a stream step with statements" when Named(Type) = "Mapped" & Length(Body(Arrow)) != 1
   Iterated = Filtering(Arrow & Code & Lowered & Scope) when Named(Type) = "Filter"
   Iterated = Folding(Arrow & Code & Lowered & Scope & Seeded) when Named(Type) = "Folded"
@@ -496,7 +496,7 @@ Binding & Catalog & Items & Local -> Loading
 
 Binding & Catalog & Items -> Assigned
   Assigned = 33 then Leb(Local(Binding) + 1) then 33 then Leb(Local(Binding))
-    when Length(Valtypes) = (Int without (0 | 1))
+    when Length(Valtypes) != (0 | 1)
   Assigned = 33 then Leb(Local(Binding)) when Length(Valtypes) = 1
   Assigned = List() when Length(Valtypes) = 0
   Valtypes = Valtypes(Catalog & Items & Named(Binding))

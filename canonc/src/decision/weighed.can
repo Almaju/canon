@@ -65,8 +65,7 @@ Head & Object & Operator & State & Subject -> Bearing
     when Head = "Float" & Operator = "!="
   Bearing = Phrased(Object & Operator & State & Subject)
     when Head = "Int" & Amount(Node = Object) = Nothing
-  Bearing = Phrased(Object & Operator & State & Subject)
-    when Head = (Text without ("Float" | "Int"))
+  Bearing = Phrased(Object & Operator & State & Subject) when Head != ("Float" | "Int")
 
 IsSaid = Bool
 IsVague = Bool
@@ -97,8 +96,8 @@ Object & Operator & State & Subject -> Phrased
   )
     when Object = Quoted & IsRaw(Pieces = Quoted) = True & Operator = ("!=" | "=")
   Phrased = Related(Object & Operator & State & Subject)
-    when Object = Quoted & (IsRaw(Pieces = Quoted) = False | Operator = (Text without ("!=" | "=")))
-  Phrased = Related(Object & Operator & State & Subject) when Object = (Node without Quoted)
+    when Object = Quoted & (IsRaw(Pieces = Quoted) = False | Operator != ("!=" | "="))
+  Phrased = Related(Object & Operator & State & Subject) when Object != Quoted
 
 Object & Operator & State & Subject -> Related
   Related = No when Subject != Node(Object) & BitAnd(Relating & Stance(Operator)) = 0

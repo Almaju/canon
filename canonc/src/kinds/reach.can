@@ -36,7 +36,7 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Alike
   Alike = Unreached
     when Form(Kind) = Form(Kind = Wanted)
       & Length(Within(Kind)) != Length(Within(Kind = Wanted))
-      & Kind = (Kind without Applied)
+      & Kind != Applied
   Alike = Widened(Far = 1 & Bindings)
     when Form(Kind) = Form(Kind = Wanted)
       & Length(Within(Kind)) != Length(Within(Kind = Wanted))
@@ -44,7 +44,7 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Alike
   Alike = Widened(Far = 3 & Bindings)
     when Form(Kind) != Form(Kind = Wanted) & (Form(Kind) = "unsaid" | Form(Kind = Wanted) = "unsaid")
   Pairs = All(Choosing & Glossary & Kinds = Within(Kind) & Bindings & Wanteds = Within(Kind = Wanted))
-    when Kind = (Kind without Passing)
+    when Kind != Passing
   Pairs = Through(
     Choosing
     & Entered = Turned(
@@ -163,7 +163,7 @@ Far & Reach -> Added
 Glossary & Wanted -> Options
   Options = List()
     when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = True
-  Options = List() when Root = (Root without (Cases | Outcomes))
+  Options = List() when Root != (Cases | Outcomes)
   Options = Within(Kind = Root)
     when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = False
   Root = Root(Glossary & Kind = Wanted)
@@ -172,7 +172,7 @@ IsOpen = Bool
 
 Kind -> IsOpen
   IsOpen = (Length(Kinds(Applied)) = 0 & IsAny(Title(Applied)) = True) when Kind = Applied
-  IsOpen = False when Kind = (Kind without Applied)
+  IsOpen = False when Kind != Applied
 
 Nearer = Reach
 Options = List(Kind)

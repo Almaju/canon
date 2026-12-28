@@ -45,7 +45,7 @@ Kind -> Medleys
   Medleys = Medleys(Kinds = Outcomes) then Kind
     when Kind = Outcomes & Length(Barred(Kinds = Outcomes)) >= 2
   Medleys = Medleys(Kinds = Outcomes) when Kind = Outcomes & Length(Barred(Kinds = Outcomes)) < 2
-  Medleys = Medleys(Kinds = Within(Kind)) when Kind = (Kind without Outcomes)
+  Medleys = Medleys(Kinds = Within(Kind)) when Kind != Outcomes
 
 Kinds & Setting -> Haulage
   Aim = Barred(Kinds = Goal(Setting))

@@ -27,7 +27,7 @@ Acquaintances = Map(Text & Acquaintance)
 Acquaintances & Cue & Title -> Livery
   Livery = Cue
     when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title) = False
-  Livery = Cue when Cue = (Cue without Cavity)
+  Livery = Cue when Cue != Cavity
   Livery = Cue(Cavity(Cavity & Title = "{Title}{Title(Cavity)}"))
     when Cue = Cavity & IsVassal(Acquaintances & Text = Text(Title(Cavity)) & Title) = True
 
@@ -135,7 +135,7 @@ Statements -> Townsfolk
         Townsfolk = Townsfolk
           when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) != 0
         Townsfolk = Townsfolk when Statement = Equation
-        Townsfolk = Townsfolk when Statement = Item & Item = (Item without Typedef)
+        Townsfolk = Townsfolk when Statement = Item & Item != Typedef
       )
   )
 

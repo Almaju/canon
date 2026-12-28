@@ -11,9 +11,8 @@ Expr & Title -> IsCalling
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
   IsCalling = (Stem(Named(Type(Call))) = Text(Title))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
-  IsCalling = False
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Call)
-  IsCalling = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+  IsCalling = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
+  IsCalling = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Expr -> Offered
   Offered
@@ -22,9 +21,8 @@ Expr -> Offered
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
   Offered = Fanned(Arguments(Call))
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
-  Offered = List()
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = (Operand without Call)
-  Offered = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Call)
+  Offered = List() when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
+  Offered = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Handed = Arguments
 IsCalling = Bool

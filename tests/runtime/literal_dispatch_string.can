@@ -5,5 +5,5 @@ Run -> 0 ! Output
 
 Text -> Routed
   Routed = "index" when Text = "/notes"
-  Routed = "not found: {Text}" when Text = (Text without ("/notes" | "/notes/1"))
+  Routed = "not found: {Text}" when Text != ("/notes" | "/notes/1")
   Routed = "note one" when Text = "/notes/1"

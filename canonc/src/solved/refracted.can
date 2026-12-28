@@ -55,7 +55,7 @@ Atom & Glass & Precept & Task -> Glint | Rebuff
     = (IsSaying(Expr(Notion = Worth(Precept)) & Title(Task)) = True
          | IsSaying(Expr(Notion = Worth(Precept)) & Title = Glass) = True)
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
-    when Aspect = (Text without ("both" | "unit" | "void"))
+    when Aspect != ("both" | "unit" | "void")
       | (Aspect = "both" & Accord = "")
       | (Aspect = "unit" & IsRecurrent = True)
 
@@ -231,7 +231,7 @@ Joiner & Notion -> IsNeutral
   IsNeutral = (Pointed(Notion) = "False()") when Joiner = "Or"
   IsNeutral = (Pointed(Notion) = "True()") when Joiner = "And"
   IsNeutral = IsVacant(Notion) when Joiner = "Joined"
-  IsNeutral = True when Joiner = (Text without ("And" | "Joined" | "Or" | "Product" | "Sum"))
+  IsNeutral = True when Joiner != ("And" | "Joined" | "Or" | "Product" | "Sum")
 
 Lens = Expr
 Midpoint = Expr

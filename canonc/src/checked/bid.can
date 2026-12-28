@@ -38,10 +38,7 @@ Bid -> IsHeeded
            ) != 0)
 
 Bid -> IsKnown
-  IsKnown
-    = ((Goal(Bid) = ("Parallel" | "Race") & Length(Arguments(Bid)) = 1)
-         | (IsBuilding(Bid) = True & IsTaking(Bid) = True)
-         | IsHeeded(Bid) = True)
+  IsKnown = ((IsBuilding(Bid) = True & IsTaking(Bid) = True) | IsHeeded(Bid) = True)
 
 Bid -> IsRebuilt
   IsRebuilt
@@ -69,7 +66,7 @@ Bid -> Unanswered
       Linked(Mark = " and " & Texts = List(Handful(Bid) & (Text -> Text = "a `{Text}`")))
     }{Nudging(Bid)}"
   )
-    when Receiver(Bid) != "<unknown>" & Goal(Bid) = (Text without ("Eprint" | "Print"))
+    when Receiver(Bid) != "<unknown>" & Goal(Bid) != ("Eprint" | "Print")
   Unanswered = List(
     "the value piped into `{Goal(Bid)}` has no type the checker can name here — give it one with a relabel (`-> Type`) before the pipe"
   )
@@ -79,7 +76,7 @@ Bid -> Unanswered
 
 Goal -> Outlet
   Outlet = "Stderr" when Goal = "Eprint"
-  Outlet = "Stdout" when Goal = (Text without "Eprint")
+  Outlet = "Stdout" when Goal != "Eprint"
 
 Handful = List(Text)
 IsBroached = Bool

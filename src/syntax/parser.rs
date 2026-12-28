@@ -483,7 +483,18 @@ impl<'a> Parser<'a> {
         let span = self.since(from);
         let kind = match link {
             None => return Ok(items.remove(0)),
-            Some("&") => Kind::And(items),
+            Some("&") => {
+                let mut items = ranged(items);
+                match items.len() {
+                    1 => {
+                        return Ok(Node {
+                            span,
+                            ..items.remove(0)
+                        })
+                    }
+                    _ => Kind::And(items),
+                }
+            }
             Some("|") => Kind::Or(items),
             Some("then") => Kind::Then(items),
             Some(word) => {
@@ -1039,6 +1050,50 @@ pub fn json_text(text: &str) -> String {
     }
     out.push('"');
     out
+}
+
+/// `X >= 0 & X <= 9` as the one way to write it, `0 <= X <= 9`.
+fn ranged(items: Vec<Node>) -> Vec<Node> {
+    let mut out: Vec<Node> = Vec::new();
+    for item in items {
+        match out.iter_mut().find_map(|o| Some((range(o, &item)?, o))) {
+            Some((range, first)) => first.kind = range,
+            None => out.push(item),
+        }
+    }
+    out
+}
+
+/// What lies between the bounds two comparisons set, if they share it
+/// and nothing else: `A <= B & B <= A` says that they are equal.
+fn range(a: &Node, b: &Node) -> Option<Kind> {
+    let (low, over, a_high) = rising(a)?;
+    let (b_low, under, high) = rising(b)?;
+    let chain = |low: &Node, signs, mid: &Node, high: &Node| {
+        let sides = vec![low.clone(), mid.clone(), high.clone()];
+        Kind::Compare(sides, signs)
+    };
+    if a_high == b_low && low != high {
+        Some(chain(low, vec![over, under], a_high, high))
+    } else if low == high && a_high != b_low {
+        Some(chain(b_low, vec![under, over], low, a_high))
+    } else {
+        None
+    }
+}
+
+/// `A < B` or `B > A`, from the lower side.
+fn rising(node: &Node) -> Option<(&Node, Sign, &Node)> {
+    match &node.kind {
+        Kind::Compare(sides, signs) => match (&sides[..], &signs[..]) {
+            ([a, b], [sign @ (Sign::Less | Sign::LessOrEqual)]) => Some((a, *sign, b)),
+            ([a, b], [sign @ (Sign::Greater | Sign::GreaterOrEqual)]) => {
+                Some((b, sign.turned(), a))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// The parts of `A & B`, or `A` alone.

@@ -1,9 +1,0 @@
-Fastest = Text
-
-Run -> 0 | 1 ! Client & Output
-  ! new Output = old Output then Fastest(Url) when Url("https://example.com") = Url
-  1 = "no" when Url("https://example.com") = InvalidUrl
-
-Url -> Fastest ! Client
-  Fastest = "x"
-  ! Race(Fetched(Url) & Fetched(Url))

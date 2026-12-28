@@ -1,7 +1,7 @@
 Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
 
 Expr -> Handling
-  Handling = "" when Operand(Expr) = (Operand without Word)
+  Handling = "" when Operand(Expr) != Word
   Handling = "" when Operand(Expr) = Word & Length(Steps(Expr)) != 0
   Handling = Word when Operand(Expr) = Word & Length(Steps(Expr)) = 0
 

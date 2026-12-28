@@ -27,7 +27,7 @@ Glossary & Kind & Title -> Each
   Each = Taking(Glossary & Kind = Member(Glossary & Kind) & Title)
     when IsListed(Glossary & Kind) = True
       & IsOwn = False
-      & Title = (Text without ("Encoded" | "List"))
+      & Title != ("Encoded" | "List")
       & (IsStated(Known(Title & Vocabulary(Glossary))) = True | IsPrimitive(Title) = True)
   IsOwn
     = (Form(Kind = Root(Glossary & Kind = Simple(Title))) = "cases"
@@ -130,7 +130,7 @@ IsReflected = Bool
 
 Kind -> Gathering
   Gathering = Listed(Kind = Lacking) when Kind = Outcomes & Length(Refusals(Outcomes)) = 0
-  Gathering = Listed(Kind) when Kind = (Kind without Outcomes)
+  Gathering = Listed(Kind) when Kind != Outcomes
   Gathering = Outcomes(Listed(Kind = Lacking) then Refusals(Outcomes))
     when Kind = Outcomes & Length(Refusals(Outcomes)) != 0
   Lacking = Asking(Kind) when Length(Actual(Kinds = Within(Kind))) = Length(Within(Kind))

@@ -47,7 +47,7 @@ Ballot & Casts & Setting & State & Untried -> Ruled | Fault
     & State
     & Untried = Skipped(Untried & 1)
   )
-    when First(Untried) = Cased & Verdict(Reach) = (Verdict without (No | Yes))
+    when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
   Ruled = Ruled(Ballot & Casts & Setting & State & Untried = Skipped(Untried & 1))
     when First(Untried) = Cased & Verdict(Reach) = No
   Ruled = Ruled(Ballot = Tallied(Ballot & Cased) & Casts & Setting & State & Untried = Skipped(Untried & 1))

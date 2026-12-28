@@ -23,7 +23,7 @@ IsRoundtrip = Bool
 
 Map(Text & Text) & Task & Versos -> Tomes | Rebuff
   Rebuff = "{Label(Task)}: {Text(Verso)} is not written as a fixed text"
-    when First(Versos) = Verso & Operand(Expr(Verso)) = (Operand without Quoted)
+    when First(Versos) = Verso & Operand(Expr(Verso)) != Quoted
   Rebuff = "{Label(Task)}: {Value} and {Text(Verso)} are both written {Encoded(Quoted)}, which one to read is not said"
     when First(Versos) = Verso & Operand(Expr(Verso)) = Quoted & Value(Key = Quoted & Map) = Value
   Tomes = Map when First(Versos) = Nothing
@@ -98,7 +98,7 @@ Rulebook & Title -> Partage
   Partage = 1
     when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing
       | (Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
-           & (Item = (Item without Typedef)
+           & (Item != Typedef
                 | (Item = Typedef & Shape(Typedef) = Variants)
                 | (Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = True)))
   Partage = Length(Factors)
@@ -142,7 +142,7 @@ Versos -> Versicle
   Versicle = List()
     when Length(Versos) = 1
       & First(Versos) = Verso
-      & (Text(Verso) != "" | Operand(Expr(Verso)) = (Operand without Template))
+      & (Text(Verso) != "" | Operand(Expr(Verso)) != Template)
   Versicle = List() when Length(Versos) != 1 | First(Versos) = Nothing
   Versicle = Template
     when Length(Versos) = 1 & First(Versos) = Verso & Text(Verso) = "" & Operand(Expr(Verso)) = Template

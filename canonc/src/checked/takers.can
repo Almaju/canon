@@ -5,7 +5,7 @@ Arrow & Title -> IsLed
   IsLed = False when First(Components(Arrow)) = Nothing
 
 Arrow -> Payload | Nothing
-  Nothing when Title(Answer(Arrow)) = (Text without ("Option" | "Result"))
+  Nothing when Title(Answer(Arrow)) != ("Option" | "Result")
   Payload = Title(Type)
     when Title(Answer(Arrow)) = ("Option" | "Result") & First(Types(Answer(Arrow))) = Type
 

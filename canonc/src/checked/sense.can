@@ -1,6 +1,5 @@
 Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Expr & Field & Item & Markup & Match & Method & Number & Operand & Quoted & Signature & Step & Template & Type & Typedef & Types & Variants & Word from canonc
 
-Abreast = Guesses
 Aimed = Guesses
 Amassed = Guesses
 Answers = Guesses
@@ -10,7 +9,6 @@ Arguments & Expr & Goal & Receiver & Registry -> Sense
   Guesses
     = Applied(Arguments & Goal & Registry)
         then Amassed(Arguments & Goal)
-        then Abreast(Goal & Receiver)
         then Gained(Arguments & Goal & Registry & Starts = (Owned(Expr & Registry) then Receiver))
         then Aimed(Goal & Receiver & Registry)
         then Widened(Registry & Title = Goal)
@@ -198,12 +196,7 @@ Goal & Receiver & Registry -> Aimed
   Aimed = List(Goal) when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = True
   Aimed = List(Text)()
     when Contains(Contained = Goal & Lineage(Registry & Title = Receiver)) = False
-      & Receiver = (Text without ("<unknown>" | "List"))
-
-Goal & Receiver -> Abreast
-  Abreast = List("List") when Goal = "Parallel"
-  Abreast = List(Receiver) when Goal = "Race"
-  Abreast = List(Text)() when Goal = (Text without ("Parallel" | "Race"))
+      & Receiver != ("<unknown>" | "List")
 
 Goal & Registry & Sense -> Blank
   Blank = Answers(
@@ -219,7 +212,7 @@ Goal & Registry & Sense -> Blank
 
 Goal & Registry -> IsStated
   IsStated = IsFiled(Declarations(Registry) & Title = Goal)
-    when Goal = (Text without ("Bool" | "Float" | "Int" | "String"))
+    when Goal != ("Bool" | "Float" | "Int" | "String")
   IsStated = True when Goal = ("Bool" | "Float" | "Int" | "String")
 
 Goal & Registry -> Minted
@@ -270,7 +263,7 @@ Multiples = Types
 Nothing -> Vocabulary
   Vocabulary = Split(
     Separator = " "
-    & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Parallel Print Product Quotient Race Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+    & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
   )
 
 Operand & Registry -> Sense

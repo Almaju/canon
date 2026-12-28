@@ -39,7 +39,7 @@ Cue -> Glimpse
 
 Cue -> Guise
   Guise = "{Title(Cavity)};" when Cue = Cavity
-  Guise = Emblem(Cue) when Cue = (Cue without Cavity)
+  Guise = Emblem(Cue) when Cue != Cavity
 
 Emblems = Bundles
 
@@ -65,7 +65,7 @@ Expr -> Interlopers
 
 Expr -> Sketch
   Sketch = Bytewise(Text = Quoted) when Operand(Expr) = Quoted
-  Sketch = List() when Operand(Expr) = (Operand without (Quoted | Template))
+  Sketch = List() when Operand(Expr) != (Quoted | Template)
   Sketch = Sketch(Pieces = Template) when Operand(Expr) = Template
 
 Glimpse = Text
@@ -83,7 +83,7 @@ Notion -> Cavity
 Notion -> IsInterloper
   IsInterloper = (Stripe(Notion = Leading(Notions(Notion))) != Naming) when Stripe(Notion) = Parting
   IsInterloper = False when Stripe(Notion) = Naming
-  IsInterloper = True when Stripe(Notion) = (Stripe without (Naming | Parting))
+  IsInterloper = True when Stripe(Notion) != (Naming | Parting)
 
 Numeration = Text
 Octave = Int
@@ -108,7 +108,7 @@ Sketch -> Cavities
     & Cavities = List(Cavity)()
     & (Cavities & Cue -> Cavities
         Cavities = Cavities then Cavity when Cue = Cavity
-        Cavities = Cavities when Cue = (Cue without Cavity)
+        Cavities = Cavities when Cue != Cavity
       )
   )
 

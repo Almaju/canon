@@ -25,11 +25,11 @@ Mantissa & Places -> Floated
         then Sleb(Tens(Places & Running = 1))
         then 185
         then 163
-    when Places >= 0 & Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places != 0
+    when 0 <= Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places != 0
   Floated = 66 then Sleb(Mantissa) then 185 then List()
-    when Places >= 0 & Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places = 0
+    when 0 <= Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places = 0
   Floated = 66 then Sleb(Mantissa) then 185 then Powered(Places) then 162
-    when Places < 0 & Places >= 0 - 22 & Exact(Mantissa) = True
+    when 0 - 22 <= Places < 0 & Exact(Mantissa) = True
   Floated = List() when Places < 0 & (Places < 0 - 22 | Exact(Mantissa) = False)
   Floated = List() when Places >= 0 & (Places > 18 | (Places > 0 & Mantissa > 9007199254740992))
 

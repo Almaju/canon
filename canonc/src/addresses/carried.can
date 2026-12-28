@@ -42,8 +42,7 @@ Node & Trip -> Borne | Fault
     when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = True
   Fault = Fault(Message = "`{Word}` is not known here" & Node)
     when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
-  Fault = Fault(Message = "a request carries things by their names" & Node)
-    when Node = (Node without Word)
+  Fault = Fault(Message = "a request carries things by their names" & Node) when Node != Word
 
 Nodes & Trip -> Carried | Fault
   Carried = Carried(Nodes = Skipped(Nodes & 1) & Trip = Borne(Node & Trip)) when First(Nodes) = Node

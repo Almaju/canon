@@ -53,7 +53,7 @@ Edict & Interpreter -> Welcoming | Rebuff
                & Type = Simply(Title(Edict))
                & Types = List(Simply(Title = "String"))
              )
-    when IsCursory(Edict) = False & Direction(Edict) = (Direction without Curio)
+    when IsCursory(Edict) = False & Direction(Edict) != Curio
   Welcoming = List(Dubbed(Title(Edict) & Type = Produce(Edict))) when IsCursory(Edict) = True
 
 Edict & Sighting -> Attendants
@@ -66,7 +66,7 @@ Edict & Sighting -> Attendants
              )
         then Escort(Edict & Sighting)
     when Direction(Edict) = Curio
-  Attendants = List(Simply(Title = "String")) when Direction(Edict) = (Direction without Curio)
+  Attendants = List(Simply(Title = "String")) when Direction(Edict) != Curio
 
 Edict & Sighting -> Escort
   Escort = List() when IsGarnered(Sighting) = False
@@ -75,7 +75,7 @@ Edict & Sighting -> Escort
 Edict & Title -> Offering
   Offering = Plain(Title = "Result" & Types = (Simply(Title) then Simply(Title = Gripe(Curio))))
     when Direction(Edict) = Curio
-  Offering = Simply(Title) when Direction(Edict) = (Direction without Curio)
+  Offering = Simply(Title) when Direction(Edict) != Curio
 
 Edict -> Mishap
   Mishap = Turned(
@@ -86,17 +86,15 @@ Edict -> Mishap
     & Title = "Err"
   )
     when Direction(Edict) = Curio
-  Mishap = Worded(Title = "ParseFail") when Direction(Edict) = (Direction without Curio)
+  Mishap = Worded(Title = "ParseFail") when Direction(Edict) != Curio
 
 Edict -> Orientation
   Orientation = "Int" when IsRearward(Edict) = False
   Orientation = "Position" when IsRearward(Edict) = True
 
 Edict -> Produce
-  Produce = Simply(Title = "Int")
-    when Direction(Edict) = (Direction without Curio) & Temper(Edict) = Infallible
-  Produce = Simply(Title = "ParseStep")
-    when Direction(Edict) = (Direction without Curio) & Temper(Edict) != Infallible
+  Produce = Simply(Title = "Int") when Direction(Edict) != Curio & Temper(Edict) = Infallible
+  Produce = Simply(Title = "ParseStep") when Direction(Edict) != Curio & Temper(Edict) != Infallible
   Produce = Simply(Title(Edict)) when Direction(Edict) = Curio
 
 Entourage = Items

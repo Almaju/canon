@@ -18,7 +18,7 @@ Bundles -> Rind
 Clipping = Swaths
 
 Cue -> Clipping
-  Clipping = List() when Cue = (Cue without Octave)
+  Clipping = List() when Cue != Octave
   Clipping = List(Swath(Lowmost = Octave & Topmost = Octave)) when Cue = Octave
 
 Deposition & Task -> IsLessened

@@ -13,10 +13,10 @@ IsShelf = Bool
 
 Moment -> IsHost
   IsHost = (Word = ("Errors" | "Output")) when Given(Moment) = Word
-  IsHost = False when Given(Moment) = (Node without Word)
+  IsHost = False when Given(Moment) != Word
 
 Node & View -> Whose | Fault
-  Fault = Timeless(Node) when Node = (Node without (Asked | Moment | Word))
+  Fault = Timeless(Node) when Node != (Asked | Moment | Word)
   Whose = Whose(Asked & View) when Node = Asked
   Whose = Whose(Node = Given(Moment) & View) when Node = Moment
   Whose = Whose(View & Word) when Node = Word

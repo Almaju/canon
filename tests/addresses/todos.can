@@ -13,7 +13,7 @@ Post("/todos") & Title -> (201 & new Todo) | 400 | 500 ! Random & Todos
   ! new Todo = Fresh(old Todos) & Open & Title
 
 Put("/todos/{Id(Todo)}/done") -> (200 & new Todo) | 404 | 409 | 500 ! Todos
-  ! new Todo = old Todo with Done when old State = (Done | Open)
+  ! new Todo = Todo(old Todo & State = Done) when old State = (Done | Open)
   409 when old State = Archived
 
 Random -> Id

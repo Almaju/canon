@@ -98,7 +98,7 @@ Item & Texts -> IsExtra
   IsExtra = (Contains(Contained = "{Offspring(Item)}" & Texts) = True)
 
 Item -> Offspring
-  Offspring = Entitled(Item) when Item = (Item without Arrow)
+  Offspring = Entitled(Item) when Item != Arrow
   Offspring = Title(Stem(Named(Type = Peeled(Type(Arrow))))) when Item = Arrow
 
 Items & Texts -> Requisites
@@ -124,7 +124,7 @@ Items -> Entitlements
     & Entitlements = List(Text)()
     & (Entitlements & Item -> Entitlements
         Entitlements = Entitlements then Text(Entitled(Item)) when Item = Typedef
-        Entitlements = Entitlements when Item = (Item without Typedef)
+        Entitlements = Entitlements when Item != Typedef
       )
   )
 

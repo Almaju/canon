@@ -206,7 +206,7 @@ Bodies -> Flat
   Flat
     = Flat(Bodies = Taken(Bodies & Quotient(Length(Bodies) & 2)))
         then Flat(Bodies = Skipped(Bodies & Quotient(Length(Bodies) & 2)))
-    when Length(Bodies) = (Int without (0 | 1))
+    when Length(Bodies) != (0 | 1)
   Flat = Code when Length(Bodies) = 1 & First(Bodies) = Code
   Flat = List() when Length(Bodies) = 0
   Flat = List() when Length(Bodies) = 1 & First(Bodies) = Nothing
@@ -362,7 +362,7 @@ Counted = Code
 
 Cursor & Text -> Brink
   Brink = Brink(Cursor = Cursor + 1 & Text)
-    when Substring(Text & From = Cursor & To = Cursor) = (Text without ("" | "\n"))
+    when Substring(Text & From = Cursor & To = Cursor) != ("" | "\n")
   Brink = Cursor when Substring(Text & From = Cursor & To = Cursor) = ("" | "\n")
 
 Custom = Code
@@ -406,7 +406,7 @@ Gathered & Locals -> Entries
 
 Gathered & Text -> Spelt
   Spelt = Byte + 32 then Spelt(Gathered = Gathered + 1 & Text)
-    when ByteAt(Text & Gathered) = Byte & Byte >= 65 & Byte <= 90
+    when ByteAt(Text & Gathered) = Byte & 65 <= Byte <= 90
   Spelt = Byte then Spelt(Gathered = Gathered + 1 & Text)
     when ByteAt(Text & Gathered) = Byte & (Byte < 65 | Byte > 90)
   Spelt = List() when ByteAt(Text & Gathered) = Nothing
@@ -580,7 +580,7 @@ Pool -> Data
   Data
     = Data(Pool = Taken(Pool & Quotient(Length(Pool) & 2)))
         then Data(Pool = Skipped(Pool & Quotient(Length(Pool) & 2)))
-    when Length(Pool) = (Int without (0 | 1))
+    when Length(Pool) != (0 | 1)
   Data = List() when Length(Pool) = 0
   Data = List() when Length(Pool) = 1 & First(Pool) = Nothing
   Data = Octets(Text) when Length(Pool) = 1 & First(Pool) = Text

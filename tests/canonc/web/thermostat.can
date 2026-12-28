@@ -3,7 +3,7 @@ Model = Float
 
 Model & Msg -> Model
   Model = Model + 0.25 when Msg = "Increment"
-  Model = Model when Msg = (Text without "Increment")
+  Model = Model when Msg != "Increment"
 
 Model -> Html
   Html = <b>{Model}</b>

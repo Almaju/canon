@@ -12,16 +12,16 @@ Expr -> Nature
   Nature = Stepping(Operand(Expr) & Step) when Length(Steps(Expr)) = 1 & First(Steps(Expr)) = Step
 
 Expr -> Owing
-  Owing = Compound when Operand(Expr) = (Operand without Number)
+  Owing = Compound when Operand(Expr) != Number
   Owing = Compound when Operand(Expr) = Number & Length(Steps(Expr)) != 0
   Owing = Tally(0 - Number) when Operand(Expr) = Number & Length(Steps(Expr)) = 0
 
 Nature = Callback | Compound | Fractional | Muddled | Phrase | Tally | Titular
 
 Operand & Step -> Stepping
-  Stepping = Compound when Operand = (Operand without Number)
+  Stepping = Compound when Operand != Number
   Stepping = Compound when Operand = Number & Number != 0
-  Stepping = Compound when Operand = Number & Number = 0 & Step = (Step without Call)
+  Stepping = Compound when Operand = Number & Number = 0 & Step != Call
   Stepping = Owed(Call) when Operand = Number & Number = 0 & Step = Call
 
 Operand -> Nature

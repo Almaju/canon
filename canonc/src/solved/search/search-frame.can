@@ -60,7 +60,7 @@ RowGroups & SearchTask & Title -> RowLines
   )
 
 RowHeights & SearchTask & Title -> RowLine
-  RowLine = "" when Title = (Text without ("goal" | "spread"))
+  RowLine = "" when Title != ("goal" | "spread")
   RowLine = GoalPair(RowHeights & SearchTask) when Title = "goal"
   RowLine = Sign(Bay = RowSpread(Bays = WordSpots(SearchTask) & Text = RowHeights))
     when Title = "spread"

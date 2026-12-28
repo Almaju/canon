@@ -3,7 +3,7 @@ Declared & Example & Imports & Item & Items & Laid & Left & Listing & Node & Par
 Avouched = Text
 
 Item -> Avouched
-  Avouched = "" when Item = (Item without Declared)
+  Avouched = "" when Item != Declared
   Avouched = "" when Item = Declared & Condition(Declared) = Nothing
   Avouched = Laid(
     Listing(

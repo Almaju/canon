@@ -7,7 +7,7 @@ Anchor & Sight -> Descried
   Descried = List("A") when Sight = "miss="
   Descried = List("Less") then ":Equal" then "Greater" when Sight = "hit<"
   Descried = List("Less") then "Greater" when Sight = "miss<"
-  Descried = List() when Sight = (Text without ("" | "hit<" | "hit=" | "miss<" | "miss="))
+  Descried = List() when Sight != ("" | "hit<" | "hit=" | "miss<" | "miss=")
   Descried = List(Anchor) when Sight = ""
 
 Appraisal = Genre & Wreath
@@ -40,8 +40,7 @@ Knack = Text
 Knack & Perch & Sight & Wreath -> Winnowing | Rebuff
   Rebuff = "nothing orders the keys, ask for Ord"
     when Knack = ("Gt" | "Lt") & EndsWith(Sight & "<") = False
-  Rebuff = "nothing says what `{Knack}` keeps"
-    when Knack = (Text without ("Eq" | "Gt" | "Lt" | "Ne"))
+  Rebuff = "nothing says what `{Knack}` keeps" when Knack != ("Eq" | "Gt" | "Lt" | "Ne")
   Rebuff = "{Anchor(Perch)} may hold an entry several times, add Distinct"
     when Knack = "Ne" & IsSorted(Perch) = False & IsDistinct(Perch) = False
   Winnowing = Filtered(Wreath & Test = (Text -> Bool = Text != ":Equal"))
@@ -97,20 +96,19 @@ Notion & Perch & Sight -> Appraisal | Rebuff
   Chore = Chore(Notion & Title(Perch))
   Rebuff = Mystery(Notion)
     when Chore
-      = (Text
-            without ("append"
-                       | "blank"
-                       | "contains"
-                       | "each"
-                       | "filter"
-                       | "first"
-                       | "flag"
-                       | "fork"
-                       | "joined"
-                       | "length"
-                       | "other"
-                       | "single"
-                       | "view"))
+      != ("append"
+            | "blank"
+            | "contains"
+            | "each"
+            | "filter"
+            | "first"
+            | "flag"
+            | "fork"
+            | "joined"
+            | "length"
+            | "other"
+            | "single"
+            | "view")
 
 Notion & Perch & Sight -> Attendance | Rebuff
   Attendance = Appraisal(Wreath = List(Truism(Bool = (Sight != "" & IsHitting(Wreath) = True))) & Genre = "flag")
@@ -165,7 +163,7 @@ Notion & Perch & Sight -> Wreath | Rebuff
   Wreath = Wreath(Appraisal) when Genre(Appraisal(Notion & Perch & Sight)) = "list"
 
 Notion & Title -> Chore
-  Chore = "" when Stripe(Notion) = (Stripe without (Forking | Invoking))
+  Chore = "" when Stripe(Notion) != (Forking | Invoking)
   Chore = "fork" when Stripe(Notion) = Forking
   Chore = "view"
     when Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title) & Length(Notions(Notion)) = 1
@@ -197,7 +195,7 @@ Notion -> Mystery
 
 Notion -> PairKnack
   PairKnack = ""
-    when Title(Notion) = (Text without ("Append" | "At" | "Contains" | "Filter" | "Joined" | "List"))
+    when Title(Notion) != ("Append" | "At" | "Contains" | "Filter" | "Joined" | "List")
       | (Title(Notion) = "Filter" & IsSieving(Notion) = False)
       | (Title(Notion) = "At" & Tally(Notion = Rearmost(Notions(Notion))) != 1)
   PairKnack = "append" when Title(Notion) = "Append"
@@ -238,13 +236,13 @@ Text & Title & Wreath -> Plied
   Plied = Text when IsKnot(Text) = False & Contains(Contained = Text & Wreath) = False
 
 Title -> BareKnack
-  BareKnack = "" when Title = (Text without ("False" | "List" | "True"))
+  BareKnack = "" when Title != ("False" | "List" | "True")
   BareKnack = "blank" when Title = "List"
   BareKnack = "flag" when Title = ("False" | "True")
 
 Title -> SoleKnack
   SoleKnack = "length" when Title = "Length"
-  SoleKnack = "other" when Title = (Text without ("Length" | "List"))
+  SoleKnack = "other" when Title != ("Length" | "List")
   SoleKnack = "single" when Title = "List"
 
 Touchstone = Appraisal

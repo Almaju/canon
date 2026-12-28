@@ -18,7 +18,7 @@ Node & Title -> IsBounding
   IsBounding = (Contains(Contained = Title & List(Nodes(Asked) & (Node -> Title = Title(Head(Kind(Node))))))
      = True)
     when Node = Asked
-  IsBounding = False when Node = (Node without Asked)
+  IsBounding = False when Node != Asked
 
 Passage -> Lettering
   Lettering = List(

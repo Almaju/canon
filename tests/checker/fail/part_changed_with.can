@@ -1,0 +1,12 @@
+Done = Bool
+
+Note -> Finished
+  Finished = Note with (Done = True)
+
+Finished = Note
+Note = Done & Title
+
+Run -> 0 ! Output
+  ! new Output = old Output then Title(Finished(Note(Done = False & Title = "a")))
+
+Title = Text

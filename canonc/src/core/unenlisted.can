@@ -43,11 +43,9 @@ Kind & Node & Nodes & Setting & State & Title -> Elementary
   Elementary = Gleaned(Expr = Yielded(Expr = Leader(Arguments = Expr(Supply)) & Title = "Some") & Kind & Supply)
     when Title = "Option" & Length(Nodes) = 1
   Elementary = Primeval(Kind & Node & Nodes & Setting & State & Title)
-    when (Title = (Text without ("List" | "Option")) | (Title = "Option" & Length(Nodes) != 1))
-      & Length(Builtin) != 0
+    when (Title != ("List" | "Option") | (Title = "Option" & Length(Nodes) != 1)) & Length(Builtin) != 0
   Elementary = Sundry(Kind & Node & Nodes & Setting & State & Title)
-    when (Title = (Text without ("List" | "Option")) | (Title = "Option" & Length(Nodes) != 1))
-      & Length(Builtin) = 0
+    when (Title != ("List" | "Option") | (Title = "Option" & Length(Nodes) != 1)) & Length(Builtin) = 0
   Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
 
 Kind & Node & Nodes & Setting & State & Title -> Fashioned

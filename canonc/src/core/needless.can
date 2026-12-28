@@ -62,7 +62,7 @@ Likewise = Decision
 Needless = Traces
 
 Trace -> IsFault
-  IsFault = False when Trace = (Trace without Fault)
+  IsFault = False when Trace != Fault
   IsFault = True when Trace = Fault
 
 Traces -> Faults

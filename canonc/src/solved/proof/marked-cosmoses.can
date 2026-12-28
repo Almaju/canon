@@ -35,13 +35,11 @@ Bay & KeySide & MarkSpot & ProofTask -> MarkSide
   MarkSide = ""
     when Bay != MarkSpot
       & ((IsSorting(SelfOp(ProofTask)) = False
-              & (KeySide = (Text without "equal") | SortPlace(TypeFacts(ProofTask)) = 0))
+              & (KeySide != "equal" | SortPlace(TypeFacts(ProofTask)) = 0))
            | (IsSorting(SelfOp(ProofTask)) = True
                 & Bay < MarkSpot
-                & KeySide = (Text without ("before" | "equal")))
-           | (IsSorting(SelfOp(ProofTask)) = True
-                & Bay > MarkSpot
-                & KeySide = (Text without ("after" | "equal"))))
+                & KeySide != ("before" | "equal"))
+           | (IsSorting(SelfOp(ProofTask)) = True & Bay > MarkSpot & KeySide != ("after" | "equal")))
   MarkSide = "after"
     when Bay > MarkSpot & IsSorting(SelfOp(ProofTask)) = True & KeySide = ("after" | "equal")
   MarkSide = "apart"

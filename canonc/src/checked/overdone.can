@@ -4,7 +4,7 @@ Writing from written
 Ceremony = List(Text)
 
 Expr -> Penned | Nothing
-  Nothing when Operand(Expr) = (Operand without Quoted) | Length(Steps(Expr)) != 0
+  Nothing when Operand(Expr) != Quoted | Length(Steps(Expr)) != 0
   Penned = Quoted when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
 
 Goal & Text -> Ceremony
@@ -16,9 +16,9 @@ Goal & Text -> Ceremony
     "`Json(\"…\")` reads a text that is written here: write the Json itself (`{{\"k\":v}}` / `[v]`)"
   )
     when Goal = "Json" & Writing(Text) = "Json"
+  Ceremony = List(Text)() when Goal != ("Html" | "Json")
   Ceremony = List(Text)() when Goal = "Html" & Writing(Text) != "Html"
   Ceremony = List(Text)() when Goal = "Json" & Writing(Text) != "Json"
-  Ceremony = List(Text)() when Goal = (Text without ("Html" | "Json"))
 
 Overdone = Faults
 Penned = Text

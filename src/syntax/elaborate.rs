@@ -1317,7 +1317,14 @@ impl<'a> Elaborator<'a> {
                     span,
                 }
             }
-            Kind::With(..) | Kind::Without(..) | Kind::Old(_) | Kind::New(_) | Kind::Arrow(..) => {
+            Kind::With(..) => {
+                let value = printer::line(node);
+                return wrong(
+                    format!("`{value}` is not a value here: `with` puts a row in a table"),
+                    span,
+                );
+            }
+            Kind::Without(..) | Kind::Old(_) | Kind::New(_) | Kind::Arrow(..) => {
                 return wrong(
                     format!("`{}` is not a value here", printer::line(node)),
                     span,

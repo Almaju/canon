@@ -10,7 +10,7 @@ Body & Type -> Reanswering
 
 Expr & Type -> Retyped
   Retyped = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-  Retyped = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Step without Match)
+  Retyped = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match
   Retyped = Expr(
     Operand(Expr)
     & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)

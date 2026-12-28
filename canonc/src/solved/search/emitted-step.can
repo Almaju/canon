@@ -155,7 +155,7 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> BoundStep
 
 EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> EmittedStep
   EmittedStep = AskedStep(EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan)
-    when Genre(Sounding(SearchPlan)) = (Text without ("bind" | "done" | "never" | "open"))
+    when Genre(Sounding(SearchPlan)) != ("bind" | "done" | "never" | "open")
       | (Genre(Sounding(SearchPlan)) = "open"
            & IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan)) = False)
   EmittedStep = BoundStep(EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan)
@@ -340,8 +340,7 @@ KnownNames & Sounding & Title -> SubjectName
   SubjectName = KnownName(Expr = NearExpr & IsShown = False)
     when IsAskable(KnownNames & Sounding) = False
   SubjectName = KnownName(Expr = NearExpr & IsShown = True)
-    when IsAskable(KnownNames & Sounding) = True
-      & Genre(Sounding) = (Text without ("above" | "order" | "same"))
+    when IsAskable(KnownNames & Sounding) = True & Genre(Sounding) != ("above" | "order" | "same")
 
 KnownNames & Sounding -> IsAskable
   IsAskable

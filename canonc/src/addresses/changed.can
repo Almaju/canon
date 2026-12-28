@@ -55,7 +55,7 @@ Law & View -> Host | Fault
 
 Law -> IsTurning
   IsTurning = (Word(Moment) = "new" & IsHost(Moment) = False) when Fact(Law) = Moment
-  IsTurning = False when Fact(Law) = (Node without Moment)
+  IsTurning = False when Fact(Law) != Moment
 
 Laws & View -> Changed | Fault
   Changed = Changing(Changed = List() & Laws & View)

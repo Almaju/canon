@@ -76,8 +76,7 @@ Depot & Text -> Provision
     when Text = "Json"
   Provision = Shelved(Berth = "canon:int.can" & Stock(Depot)) when Text = "Int"
   Provision = Shelved(Berth = "canon:web/html.can" & Stock(Depot)) when Text = "Html"
-  Provision = Tier(Depot & IsBinding = False & Title = Text)
-    when Text = (Text without ("Html" | "Int" | "Json"))
+  Provision = Tier(Depot & IsBinding = False & Title = Text) when Text != ("Html" | "Int" | "Json")
 
 Find & Haul & Title & Volume -> Linked
   Linked = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Links(Haul) & Value = Homes(Find))

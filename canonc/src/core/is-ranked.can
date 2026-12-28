@@ -3,5 +3,5 @@ Node & Numbered from written
 IsRanked = Bool
 
 Node -> IsRanked
-  IsRanked = False when Node = (Node without Numbered)
+  IsRanked = False when Node != Numbered
   IsRanked = True when Node = Numbered

@@ -79,7 +79,7 @@ Misgiving = Text
 
 Provisos & Task & Umbrage & Wardrobe -> Misgiving
   IsMute = (Length(Provisos) = 0 & Umbrage = "")
-  Misgiving = "" when IsMute = False | Text(Wrapped(Task)) = (Text without ("" | "Ok"))
+  Misgiving = "" when IsMute = False | Text(Wrapped(Task)) != ("" | "Ok")
   Misgiving = "no law speaks of any other {Ingress(Task)}"
     when IsMute = True
       & Text(Wrapped(Task)) = ""

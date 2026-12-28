@@ -31,12 +31,7 @@ Arguments & Registry & Title -> Baseless
   IsTouched = (Length(Arguments) = 0 & Contains(Contained = Title & Capabilities(Registry)) = True)
 
 Arguments & Registry & Title -> Unfound
-  Unfound = List(
-    "`{Title}(…)` is not a call form: combinators are methods on the first future: `a.{Title}(b)`"
-  )
-    when Title = ("Parallel" | "Race")
   Unfound = Unmade(Registry & Title) then Unbuilt(Arguments & Registry & Title)
-    when Title = (Text without ("Parallel" | "Race"))
 
 Baseless = Claims
 Count = Int

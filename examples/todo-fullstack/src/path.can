@@ -2,5 +2,5 @@ Path = Text
 
 Path -> Shown
   Shown = Active when Path = "/actives"
-  Shown = All when Path = (Text without ("/actives" | "/faites"))
+  Shown = All when Path != ("/actives" | "/faites")
   Shown = Completed when Path = "/faites"

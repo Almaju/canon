@@ -9,7 +9,7 @@ Amount & Holds -> Amounting
 
 Amount & Node -> Counting
   Counting = "{Amounting(Amount & Holds(Measure))} {Unit(Measure)}" when Node = Measure
-  Counting = "{Amount}" when Node = (Node without Measure)
+  Counting = "{Amount}" when Node != Measure
 
 Amounting = Text
 Converted = Int
@@ -63,7 +63,7 @@ Measure -> Magnitude | Nothing
 Node -> Amount | Nothing
   Amount = Converted(Measure) when Node = Measure
   Amount = Whole when Node = Whole
-  Nothing when Node = (Node without (Measure | Whole))
+  Nothing when Node != (Measure | Whole)
 
 Scale = Int
 Tenths = Text

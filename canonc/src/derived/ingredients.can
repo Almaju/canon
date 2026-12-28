@@ -10,7 +10,7 @@ Cases & Census -> Laden
   )
 
 Codex & Grain & Purpose & Type -> Need | Nothing
-  Need = List() when Grain = (Text without ("optional" | "shape"))
+  Need = List() when Grain != ("optional" | "shape")
   Need = List(Heir(Codex & Purpose & Title = Kernel(Codex & Type)))
     when Grain = ("optional" | "shape")
 
@@ -82,16 +82,16 @@ Codex & Title -> Ingredients | Nothing
   Nothing
     when Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 0
-      & Grain(Codex & Type = Alias) = (Text without ("optional" | "shape"))
+      & Grain(Codex & Type = Alias) != ("optional" | "shape")
+  Nothing
+    when Makeup(Census(Codex) & Title) = Alias
+      & Length(Types(Alias)) = 1
+      & Stem(Named(Alias)) != ("List" | "Option")
   Nothing
     when Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 1
       & Stem(Named(Alias)) = ("List" | "Option")
       & IsPlain(Codex & Types = Types(Alias)) = False
-  Nothing
-    when Makeup(Census(Codex) & Title) = Alias
-      & Length(Types(Alias)) = 1
-      & Stem(Named(Alias)) = (Text without ("List" | "Option"))
   Nothing
     when Makeup(Census(Codex) & Title) = Cases
       & IsPlain(Codex & Types = Laden(Cases & Census(Codex))) = False
@@ -112,7 +112,7 @@ Codex & Types -> IsPlain
 Explored = List(Title)
 
 Expr -> Phrase | Nothing
-  Nothing when Operand(Expr) = (Operand without Quoted) | Length(Steps(Expr)) != 0
+  Nothing when Operand(Expr) != Quoted | Length(Steps(Expr)) != 0
   Phrase = Quoted when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
 
 Heir = Title

@@ -719,7 +719,7 @@ Asked = List(Text)
 
 Cursor & Item & Source -> Lettered
   HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
-  Lettered = Item when Item = (Item without Signature)
+  Lettered = Item when Item != Signature
   Lettered = Item(
     Signature = Signature(
       Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt))

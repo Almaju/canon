@@ -75,11 +75,11 @@ IsWordy = Bool
 
 Locution -> Alphabet
   Alphabet = Assortment when First(Locution) = Morsel & Morsel = Assortment
-  Alphabet = List() when First(Locution) = Morsel & Morsel = (Morsel without Assortment)
+  Alphabet = List() when First(Locution) = Morsel & Morsel != Assortment
   Alphabet = List() when First(Locution) = Nothing
 
 Locution -> IsAssorted
-  IsAssorted = False when First(Locution) = Morsel & Morsel = (Morsel without Assortment)
+  IsAssorted = False when First(Locution) = Morsel & Morsel != Assortment
   IsAssorted = False when First(Locution) = Nothing
   IsAssorted = True when First(Locution) = Morsel & Morsel = Assortment
 

@@ -1,0 +1,10 @@
+Band = Text
+Score = Int
+
+Run -> 0 ! Output
+  ! new Output = old Output then Band(Score = 50)
+
+Score -> Band
+  Band = "high" when Score > 50 & 100 >= Score
+  Band = "low" when Score < 60 & Score >= 0
+  Band = "none" when Score > 100 | Score < 0

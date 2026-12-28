@@ -4,7 +4,7 @@ Descriptor -> Made
   Made = "it exists" when CreateDirectoryAt(Descriptor & Path = "tests/runtime") = Exist
   Made = "made" when CreateDirectoryAt(Descriptor & Path = "tests/runtime") = CreateDirectoryAt
   Made = "refused"
-    when CreateDirectoryAt(Descriptor & Path = "tests/runtime") = (ErrorCode without Exist)
+    when CreateDirectoryAt(Descriptor & Path = "tests/runtime") != (CreateDirectoryAt | Exist)
 
 Descriptor -> Moved
   Moved = "moved"
@@ -15,14 +15,14 @@ Descriptor -> Moved
       = NoEntry
   Moved = "refused"
     when RenameAt(Descriptor & FromPath = "tests/none" & Into = Descriptor & ToPath = "tests/other")
-      = (ErrorCode without NoEntry)
+      != (NoEntry | RenameAt)
 
 Descriptor -> Razed
   Razed = "not a folder"
     when RemoveDirectoryAt(Descriptor & Path = "tests/runtime/fs_folder_refusals.can") = NotDirectory
   Razed = "refused"
     when RemoveDirectoryAt(Descriptor & Path = "tests/runtime/fs_folder_refusals.can")
-      = (ErrorCode without NotDirectory)
+      != (NotDirectory | RemoveDirectoryAt)
   Razed = "removed"
     when RemoveDirectoryAt(Descriptor & Path = "tests/runtime/fs_folder_refusals.can")
       = RemoveDirectoryAt
@@ -30,7 +30,7 @@ Descriptor -> Razed
 Descriptor -> Unlinked
   Unlinked = "no such file" when UnlinkFileAt(Descriptor & Path = "tests/none") = NoEntry
   Unlinked = "refused"
-    when UnlinkFileAt(Descriptor & Path = "tests/none") = (ErrorCode without NoEntry)
+    when UnlinkFileAt(Descriptor & Path = "tests/none") != (NoEntry | UnlinkFileAt)
   Unlinked = "removed" when UnlinkFileAt(Descriptor & Path = "tests/none") = UnlinkFileAt
 
 GetDirectories -> Here | Nothing

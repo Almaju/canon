@@ -212,7 +212,7 @@ Figure & Script -> IsTagged
     when Form(Figure) = Consulting
   IsTagged = (Titled(Slotted(Ordinal = Stake(Figure) & Slots(Duty(Script)))) = Titled(Duty(Script)))
     when Form(Figure) = Incoming
-  IsTagged = IsNegative(Duty(Script)) when Form(Figure) = (Form without (Consulting | Incoming))
+  IsTagged = IsNegative(Duty(Script)) when Form(Figure) != (Consulting | Incoming)
 
 Fork & Heads & Script & Scripted -> Decided
   Decided = Balloted(
@@ -249,7 +249,7 @@ Fork & Heads -> Displaced
   )
 
 Form -> Sign
-  Sign = "" when Form = (Form without (Dividing | Lessened | Modulus | Multiplying | Summing))
+  Sign = "" when Form != (Dividing | Lessened | Modulus | Multiplying | Summing)
   Sign = "Difference" when Form = Lessened
   Sign = "Product" when Form = Multiplying
   Sign = "Quotient" when Form = Dividing

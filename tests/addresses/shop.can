@@ -27,7 +27,7 @@ Post("/orders") & Quantity -> (201 & new Order) | 400 | 409 | 500 ! Random & Sho
   409 when Quantity > Stock(old Shop)
 
 Post("/orders/{Id(Order)}/refund") -> (200 & new Order) | 404 | 409 | 500 ! Shop
-  ! new Order = old Order with Refunded when old State = (Placed | Shipped)
+  ! new Order = Order(old Order & State = Refunded) when old State = (Placed | Shipped)
   409 when old State = (Cancelled | Refunded)
 
 Price = Dollars

@@ -41,15 +41,6 @@ fn is_builtin_generic(name: &str) -> bool {
 /// `List`) build up from via `concat`.
 const ZERO_DATA_BUILTINS: &[&str] = &["False", "List", "True", "Unit"];
 
-/// Concurrency combinators recognised by the codegen as built-in
-/// `compile_parallel` / `compile_race` paths — pure compiler builtins
-/// with no bindings declaration anywhere (the multi-subtask wait
-/// sequence is emitted inline, no host implementation exists). The
-/// checker types them directly: the receiver's static type is a
-/// `Future<T>` produced by an async call, which ordinary method lookup
-/// can't see. See `compile_parallel` in `src/codegen/wasm/mod.rs`.
-const CONCURRENT_COMBINATORS: &[&str] = &["parallel", "race", "Parallel", "Race"];
-
 pub struct SymbolTable {
     pub types: HashSet<String>,
     /// Generic type names → declared parameter names (`Map<K, V>` →
@@ -92,10 +83,6 @@ pub struct SymbolTable {
     /// uniformly produces as `Expr::Constructor`. The checker consults this
     /// map to accept those calls even when the name isn't a type.
     pub free_funcs: HashMap<String, MethodSig>,
-    /// The bindings that give a `Future`, by what they construct, to how
-    /// many inputs they take: `Duration * MonotonicClock => Future<Slept>`
-    /// records `Slept -> 2`. Their calls are what `parallel` and `race` run.
-    pub futures: HashMap<String, usize>,
     /// One-level type aliases: each entry `A -> B` records that the user
     /// wrote `A = B`. The checker walks this chain (via `resolve_alias`)
     /// when looking up methods on a value so that methods declared on the
@@ -1867,20 +1854,8 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
     // syntax (`Foo()`, `bar(x)`); the checker accepts them in that role and
     // the codegen routes the call through `func_table` lookups.
     let mut free_funcs: HashMap<String, MethodSig> = HashMap::new();
-    let mut futures: HashMap<String, usize> = HashMap::new();
     for item in &module.items {
         if let Item::Function(func) = item {
-            if func.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
-                match &func.receiver {
-                    Some(made) if func.name.name == "Self" => {
-                        futures.insert(made.name.clone(), func.params.len())
-                    }
-                    receiver => futures.insert(
-                        func.name.name.clone(),
-                        func.params.len() + usize::from(receiver.is_some()),
-                    ),
-                };
-            }
             if func.receiver.is_some() {
                 continue;
             }
@@ -1912,7 +1887,6 @@ fn collect_symbols(module: &Module, errors: &mut Vec<CanonError>) -> SymbolTable
         standalone_types,
         capabilities,
         free_funcs,
-        futures,
         aliases,
         given: module
             .items
@@ -3683,23 +3657,6 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                 .free_funcs
                 .get(&name.name)
                 .is_some_and(|sig| sig.arity == args.len());
-            // The concurrency combinators are methods, not bare calls —
-            // `a.parallel(b)`, not `parallel(a, b)`. Canon has no bare
-            // free-function call form anywhere else; steer to the method
-            // spelling instead of reporting an unknown type.
-            if CONCURRENT_COMBINATORS.contains(&name.name.as_str()) && !matches_free_func {
-                errors.push(CanonError::CheckError {
-                    message: format!(
-                        "`{0}(…)` is not a call form: combinators are methods on the first future: `a.{0}(b)`",
-                        name.name
-                    ),
-                    span: name.span,
-                });
-                for arg in args {
-                    check_expr(arg, scope, symbols, errors);
-                }
-                return;
-            }
             if crate::ast::is_builtin_pipe_vocabulary(&name.name)
                 && !symbols.knows_type(&name.name)
                 && !matches_free_func
@@ -4060,15 +4017,6 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
             // chain of each. This lets methods declared on `String`/`Int`/…
             // be invoked on user aliases (`Path`, `Now`, `Url`, …) without
             // redeclaring them.
-            // Concurrency combinators are compiler builtins invoked as
-            // methods on the first future: `a.parallel(b)` / `a.race(b)`.
-            // The receiver's static type is a `Future<T>` produced by an
-            // async call, which ordinary method lookup can't see.
-            let is_concurrent_combinator =
-                CONCURRENT_COMBINATORS.contains(&method.name.as_str()) && effective_arity == 1;
-            if is_concurrent_combinator {
-                check_combined(&method.name, [receiver, &args[0]], symbols, errors);
-            }
             // Piped construction: `A -> B(rest)` is the same call as
             // `B(A * rest)`, so a method whose name is a type constructor
             // (a typedef, a union variant, or a primitive) is really
@@ -4107,9 +4055,7 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
                             effective_arity,
                             symbols,
                         ));
-            let known = is_concurrent_combinator
-                || (is_piped_construction && construction_takes_args)
-                || has_alias_method;
+            let known = (is_piped_construction && construction_takes_args) || has_alias_method;
             check_repeated_inputs(&recv_ty, &method.name, args, symbols, *span, errors);
             if let Some((case, union)) = case_of(receiver, &method.name, symbols) {
                 errors.push(CanonError::CheckError {
@@ -4862,52 +4808,6 @@ fn check_expr(expr: &Expr, scope: &ExprScope, symbols: &SymbolTable, errors: &mu
         // never produced by the parser. Nothing to validate structurally.
         Expr::Await { inner, .. } => {
             check_expr(inner, scope, symbols, errors);
-        }
-    }
-}
-
-/// `parallel` and `race` start both sides before they wait, so each is the
-/// call of a binding that gives a `Future`, and what the two give is read
-/// back as one type.
-fn check_combined(
-    name: &str,
-    sides: [&Expr; 2],
-    symbols: &SymbolTable,
-    errors: &mut Vec<CanonError>,
-) {
-    let shown = name;
-    let name = name.to_lowercase();
-    let given = sides.map(|side| {
-        let (called, taken) = match side {
-            Expr::MethodCall { method, args, .. } => (method, 1 + effective_call_arity(args)),
-            Expr::Constructor { name, args, .. } => (name, effective_call_arity(args)),
-            _ => return None,
-        };
-        (symbols.futures.get(&called.name) == Some(&taken))
-            .then(|| (&called.name, symbols.resolve_alias(&called.name)))
-    });
-    for (side, given) in sides.iter().zip(given) {
-        let message = match given {
-            None => format!(
-                "`{shown}` runs two calls to the host that take time, as `Slept` does: this is not one"
-            ),
-            Some((_, "String" | "Unit")) => continue,
-            Some((_, "Float" | "Int")) if name == "parallel" => continue,
-            Some((called, _)) => format!("`{shown}` can't give back a `{called}` yet"),
-        };
-        errors.push(CanonError::CheckError {
-            message,
-            span: side.span(),
-        });
-    }
-    if let [Some((first, a)), Some((second, b))] = given {
-        if a != b {
-            errors.push(CanonError::CheckError {
-                message: format!(
-                    "`{shown}` runs a `{first}` beside a `{second}`: they must be of one type"
-                ),
-                span: sides[1].span(),
-            });
         }
     }
 }
@@ -6326,22 +6226,6 @@ pub(crate) fn expr_type_name_in_scope(expr: &Expr, symbols: &SymbolTable) -> Str
             // lambda's declared return type.
             if let Some(ty) = fold_result_type(&method.name, args) {
                 return ty;
-            }
-            if method.name == "parallel" || method.name == "Parallel" {
-                // `a.parallel(b)` returns `Future<List<T>>`; the
-                // auto-await collapses `Future<List<T>>` → `List<T>` at
-                // any consuming site, so we report `List` here to keep
-                // method-chain typing (`.Json()`, `.get(i)`, etc.)
-                // flowing.
-                return "List".to_string();
-            }
-            if method.name == "race" || method.name == "Race" {
-                // `a.race(b) -> Future<T>` collapses to `T`. The receiver
-                // is `Future<T>` where T is what the inner async call
-                // returns; the auto-await transform peels the outer
-                // Future in most call shapes, so the receiver's static
-                // type name is the best available answer.
-                return expr_type_name_in_scope(receiver, symbols);
             }
             let recv_ty = expr_type_name_in_scope(receiver, symbols);
             // A declared member is found on the receiver's type or any

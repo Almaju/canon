@@ -40,7 +40,7 @@ FarKey = Bay
 KeySide -> TurnedSide
   TurnedSide = "after" when KeySide = "before"
   TurnedSide = "before" when KeySide = "after"
-  TurnedSide = KeySide when KeySide = (Text without ("after" | "before"))
+  TurnedSide = KeySide when KeySide != ("after" | "before")
 
 KeySpot = Bay
 NearKey = Bay

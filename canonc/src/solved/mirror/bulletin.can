@@ -247,7 +247,7 @@ Bay & Courier & Missive & Title -> Tidbit
         & Title = "{Barony}Body{Bay}"
       )
   )
-    when Mold(Missive) = (Text without ("fixed" | "number" | "text"))
+    when Mold(Missive) != ("fixed" | "number" | "text")
   Tidbit = Rehearsal(
     Courier
     & Expr = Turned(Expr = Snipped(Barony & Missive) & Title = Postmark(Missive))

@@ -82,7 +82,7 @@ Edicts -> Hoarseness
   Hoarseness = Filtered(
     Edicts
     & Test = (Edict -> Bool
-        = (Direction(Edict) = (Direction without Curio)
+        = (Direction(Edict) != Curio
              & Length(
                  Filtered(
                    Appeals(Locution(Edict))

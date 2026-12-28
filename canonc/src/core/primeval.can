@@ -14,9 +14,9 @@ Expr & Kind & Node & Setting & Title & Traces -> Labelling
          & IsPrimitive(Title = Title(Head(Kind))) = False)
   Labelling = Metred(Expr & Kind & Node & Setting & Traces) when Title = ("Quotient" | "Remainder")
   Labelling = Valued(Expr & Kind & Traces)
-    when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = False
+    when Title != ("Quotient" | "Remainder") & IsKeeping = False
   Labelling = Valued(Expr = Yielded(Expr & Title = Cored(Title = Title(Head(Kind)))) & Kind & Traces)
-    when Title = (Text without ("Quotient" | "Remainder")) & IsKeeping = True
+    when Title != ("Quotient" | "Remainder") & IsKeeping = True
 
 Footed = Kind
 
@@ -24,11 +24,9 @@ Glossary & Node & Scope -> Grade
   Footed = Root(Glossary & Kind = Inferred(Glossary & Node & Scope))
   Grade = 0 when Head(Kind = Footed) = ("List" | "Stream" | "Text")
   Grade = 1
-    when Head(Kind = Footed) = (Text without ("List" | "Stream" | "Text"))
-      & Form(Kind = Footed) != "passing"
+    when Head(Kind = Footed) != ("List" | "Stream" | "Text") & Form(Kind = Footed) != "passing"
   Grade = 2
-    when Head(Kind = Footed) = (Text without ("List" | "Stream" | "Text"))
-      & Form(Kind = Footed) = "passing"
+    when Head(Kind = Footed) != ("List" | "Stream" | "Text") & Form(Kind = Footed) = "passing"
 
 Glossary & Nodes & Scope & Title -> Miscounts
   Divisor = Lone(Nodes = Skipped(Nodes & 1))
@@ -86,7 +84,7 @@ Node & Setting & State -> Tinged
   Principal = Principal(Node & Setting & State)
   Relabelled = Relabelled(Expr(Principal) & Node & Offered = List() & Setting & Title = Title(Word(Called)))
     when Node = Called
-  Tinged = Principal when Node = (Node without Called)
+  Tinged = Principal when Node != Called
   Tinged = Principal when Node = Called & IsWritten(Expr(Principal) & Setting) = False
   Tinged = Valued(Expr(Relabelled) & Kind(Principal) & Traces = (Traces(Principal) then Traces(Relabelled)))
     when Node = Called & IsWritten(Expr(Principal) & Setting) = True
@@ -96,7 +94,7 @@ Nodes & Setting & State & Title -> Sequenced
     = Graded(Grade = 0 & Nodes & Setting & State)
         then Graded(Grade = 1 & Nodes & Setting & State)
         then Graded(Grade = 2 & Nodes & Setting & State)
-    when Title = (Text without ("Difference" | "Quotient" | "Remainder"))
+    when Title != ("Difference" | "Quotient" | "Remainder")
   Sequenced = Nodes when Title = ("Difference" | "Quotient" | "Remainder")
 
 Primeval = Valued

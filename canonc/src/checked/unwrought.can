@@ -21,7 +21,7 @@ Bid & Origin & Root -> Unpoured
   Rations = Slots(Registry(Bid) & Title = Origin)
   Unpoured = List("a `{Origin}` is a choice, not a `{Goal(Bid)}`: say what each case gives")
     when Length(Rations) < 2
-      & Origin = (Text without ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit"))
+      & Origin != ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit")
       & Length(Members(Registry(Bid) & Title = Origin)) != 0
   Unpoured = List("{Preface}, and a `{Receiver(Bid)}` carries nothing")
     when Length(Rations) < 2 & Origin = "Unit"
@@ -34,7 +34,7 @@ Bid & Origin & Root -> Unpoured
   Unpoured = List("{Preface}, not a `{Receiver(Bid)}`") when Length(Rations) < 2 & Origin = "Handle"
   Unpoured = List(Text)()
     when Length(Rations) < 2
-      & Origin = (Text without ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit"))
+      & Origin != ("Handle" | "List" | "Option" | "Result" | "Stream" | "Unit")
       & Length(Members(Registry(Bid) & Title = Origin)) = 0
   Unpoured = List(Text)()
     when Length(Rations) >= 2 & Contains(Contained = Goal(Bid) & Rations) = True
@@ -84,7 +84,7 @@ Bid -> Bearing
   Bearing = List(Text)()
     when IsScalar(Title = Origin(Bid)) = False
       & Origin(Bid) != "Unit"
-      & (Origin(Bid) = (Text without ("List" | "Option" | "Result" | "Stream"))
+      & (Origin(Bid) != ("List" | "Option" | "Result" | "Stream")
            | Origin(Bid) = Root(Registry(Bid) & Title = Goal(Bid)))
 
 Bid -> Built
