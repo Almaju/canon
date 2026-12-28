@@ -35,7 +35,7 @@ Program & Registry -> Dammed
     & Expanse = Reaching(
         Expanse = Map(Text & Bool)()
         & Frontier = Folded(
-            Own(Program)
+            (Own(Program) then Equations(Program))
             & Frontier = List(Text)()
             & (Frontier & Item -> Frontier = Frontier then Holder(Item) then Frontier(Uses(Item)))
           )
@@ -62,8 +62,10 @@ Registry & Type -> Silts
          & Length(
              Filtered(Types(Type) & Test = (Type -> Bool = Root(Registry & Title(Type)) = "String"))
            ) = 1)
-  Silts = List(Silt(Types(Type))) when Title(Type) = "Stream" & IsText = False
-  Silts = Silts(Registry & Types(Type)) when Title(Type) != "Stream" | IsText = True
+  Silts = List(Silt(Types(Type)))
+    when Title(Type) = "Stream" & IsText = False & Length(Types(Type)) != 0
+  Silts = Silts(Registry & Types(Type))
+    when Title(Type) != "Stream" | IsText = True | Length(Types(Type)) = 0
 
 Registry & Types -> Silts
   Silts = Folded(Types & Silts = List(Text)() & (Silts & Type -> Silts = Silts then Silts(Registry & Type)))
@@ -72,5 +74,5 @@ Silt = Text
 Silts = List(Text)
 
 Types -> Silt
-  Silt = "…" when First(Types) = Nothing
+  Silt = "" when First(Types) = Nothing
   Silt = Title(Type) when First(Types) = Type

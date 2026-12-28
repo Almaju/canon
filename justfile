@@ -164,6 +164,7 @@ docs: build
     rm -rf docs/build/api && cp -r packages/build/doc docs/build/api
     cargo build --lib --profile playground --target wasm32-unknown-unknown
     cp target/wasm32-unknown-unknown/playground/canon.wasm docs/build/canon-compiler.wasm
+    cp src/codegen/canonc.wasm docs/build/
     cp docs/assets/canon-play.js docs/assets/docs-enhance.js docs/build/
     sed -i.bak \
         's#<script src="canon-web.js"></script>#<script src="canon-web.js"></script>\n<script src="canon-play.js"></script>\n<script src="docs-enhance.js"></script>#' \

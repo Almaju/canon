@@ -10,7 +10,8 @@
 //! (`entry_items_start`) needs direct control.
 
 use canon::ast::{ExternWasm, Item, Module};
-use canon::checker::{self, CODEGEN_GAPS};
+use canon::checker;
+use std::collections::BTreeSet;
 
 fn parse(source: &str) -> Module {
     let nothing = |_: &str| vec![];
@@ -37,9 +38,10 @@ fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
 }
 
 fn gap_errors(module: &Module, entry_items_start: usize) -> Vec<String> {
-    checker::codegen_gap_errors(module, entry_items_start)
+    checker::check(module, entry_items_start)
         .iter()
         .map(|e| e.message().to_string())
+        .filter(|message| message.contains("codegen-gaps.md"))
         .collect()
 }
 
@@ -216,20 +218,23 @@ Stream(Int) -> Counted
     );
 }
 
-/// Single-source-of-truth pin: every gap in `CODEGEN_GAPS` must be
-/// documented, by title, in `docs/src/reference/codegen-gaps.md`. If the
-/// two drift, this fails and forces them back into lockstep.
+/// Every gap the checker names (`does not implement … yet`) is a heading of
+/// `docs/src/reference/codegen-gaps.md`.
 #[test]
 fn every_gap_is_documented() {
     let doc = std::fs::read_to_string("docs/src/reference/codegen-gaps.md")
         .expect("codegen-gaps.md should exist");
-    for gap in CODEGEN_GAPS {
-        assert!(
-            doc.contains(gap.title),
-            "gap `{}` is missing from docs/src/reference/codegen-gaps.md",
-            gap.title
-        );
-    }
+    let documented: BTreeSet<&str> = doc.lines().filter_map(|l| l.strip_prefix("## ")).collect();
+    let rules = ["dammed", "moorings"].map(|name| {
+        std::fs::read_to_string(format!("canonc/src/checked/{name}.can")).expect("the rule reads")
+    });
+    let named: BTreeSet<&str> = (rules.iter())
+        .flat_map(|rule| rule.split("does not implement ").skip(1))
+        .filter_map(|said| said.split_once(" yet, "))
+        .map(|(gap, _)| gap)
+        .collect();
+    assert_eq!(named.len(), 2, "{named:?}");
+    assert!(named.is_subset(&documented), "{named:?}");
 }
 
 /// The WIT shapes `canon install` refuses to bind never enter the accepted

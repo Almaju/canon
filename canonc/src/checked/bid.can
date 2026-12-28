@@ -1,41 +1,28 @@
 Arguments & Expr from canonc
 
+Arguments & Expr & Goal & Receiver & Registry -> Bid
+  Bid = Bid(
+    Arguments
+    & Expr
+    & Goal
+    & IsBuilding(Goal & Registry)
+    & IsHeeded(
+        Count = Length(Arguments)
+        & Goal
+        & Registry
+        & Titles = (Receiver then Owned(Expr & Registry))
+      )
+    & Receiver
+    & Registry
+  )
+
 Arguments & Expr & Goal & Registry -> Bid
   Bid = Bid(Arguments & Expr & Goal & Receiver = Sense(Expr & Registry) & Registry)
 
-Bid = Arguments & Expr & Goal & Receiver & Registry
+Bid = Arguments & Expr & Goal & IsBuilding & IsHeeded & Receiver & Registry
 
 Bid -> Handful
   Handful = List(Receiver(Bid)) then Senses(Arguments(Bid) & Registry(Bid))
-
-Bid -> IsBuilding
-  IsBuilding
-    = (IsVocal(Goal(Bid)) = False | Length(Shapes(Goal(Bid) & Registry(Bid))) != 0)
-        & (IsFiled(Declarations(Registry(Bid)) & Title = Goal(Bid)) = True
-             | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)) = True
-             | IsScalar(Title = Goal(Bid)) = True)
-
-Bid -> IsHeeded
-  IsHeeded
-    = (IsOffered(
-           Count = Length(Arguments(Bid))
-           & Goal(Bid)
-           & Registry(Bid)
-           & Title = Receiver(Bid)
-         ) = True
-         | Length(
-             Filtered(
-               Owned(Expr(Bid) & Registry(Bid))
-               & Test = (Text -> Bool
-                   = IsOffered(
-                       Count = Length(Arguments(Bid))
-                       & Goal(Bid)
-                       & Registry(Bid)
-                       & Title = Text
-                     )
-                 )
-             )
-           ) != 0)
 
 Bid -> IsKnown
   IsKnown
@@ -57,7 +44,7 @@ Bid -> IsTaking
 
 Bid -> Nudging
   IsBroached
-    = (IsVocal(Goal(Bid)) = True
+    = (IsVocal(Goal(Bid) & Registry(Bid)) = True
          | Arity(Registry(Bid) & Title = Goal(Bid)) = Arity
          | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)) = True)
   Nudging = "" when IsBroached = True
@@ -76,6 +63,18 @@ Bid -> Unanswered
     when Receiver(Bid) = "<unknown>"
   Unanswered = List("a `String` goes on `{Outlet(Goal(Bid))}`, not a `{Receiver(Bid)}`")
     when Receiver(Bid) != "<unknown>" & Goal(Bid) = ("Eprint" | "Print")
+
+Count & Goal & Registry & Titles -> IsHeeded
+  IsHeeded = (Length(
+     Filtered(Titles & Test = (Text -> Bool = IsOffered(Count & Goal & Registry & Title = Text)))
+   ) != 0)
+
+Goal & Registry -> IsBuilding
+  IsBuilding
+    = (IsVocal(Goal & Registry) = False | Length(Shapes(Goal & Registry)) != 0)
+        & (IsFiled(Declarations(Registry) & Title = Goal) = True
+             | IsChosen(Choices(Registry) & Title = Goal) = True
+             | IsScalar(Title = Goal) = True)
 
 Goal -> Outlet
   Outlet = "Stderr" when Goal = "Eprint"
