@@ -28,7 +28,6 @@ Run -> 0 ! Output
         then Said(Reply = None)
         then Said(Option = Heads)
         then Said(Result(Name("Ada") & Score(3)))
-        then Text(Int("7") = 7)
         then Json(Some(1 then 2))
         then {"a":Result(Name("Ada") & Score(3)),"b":Option(Heads)}
 

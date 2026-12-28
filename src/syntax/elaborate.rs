@@ -2031,6 +2031,12 @@ impl<'a> Elaborator<'a> {
                 return Ok((self.given(arg, &named(name), st)?, is));
             }
             let known = env.known(name);
+            if let Some(missing) = self.missing(name, of).filter(|_| !st.open) {
+                return wrong(
+                    format!("a `{name}` from a `{}` misses {missing}", spelled(of)),
+                    span,
+                );
+            }
             if known.ty.is_some() || is_primitive(name) || st.open {
                 let (value, from) = match &arg.kind {
                     Kind::Then(_) => self.valued(arg, &is, st)?,
@@ -2062,6 +2068,29 @@ impl<'a> Elaborator<'a> {
             ),
             span,
         )
+    }
+
+    /// What a passage to `name` that takes an `of` asks for beside it. One
+    /// that changes a `name` is no way to make it.
+    fn missing(&self, name: &str, of: &Ty) -> Option<String> {
+        let is = self.env.chain(of.asked());
+        if self.in_law.get() || is.contains(&named(name)) {
+            return None;
+        }
+        let takes = |input: &Ty| {
+            let is_named = !input.head().is_none_or(is_primitive);
+            input == of.asked() || is_named && is.contains(input)
+        };
+        let known = self.env.known(name);
+        let (p, others) = known.passages.iter().find_map(|p| {
+            let mut inputs: Vec<Ty> = inputs(p).iter().map(ty).collect();
+            let at = inputs.iter().position(takes)?;
+            inputs.remove(at);
+            (!inputs.is_empty() && !inputs.contains(&named(name))).then_some((p, inputs))
+        })?;
+        let others = others.iter().map(|other| format!("`{}`", spelled(other)));
+        let others = others.collect::<Vec<_>>().join(" and ");
+        Some(format!("{others}: there is `{}`", printer::header(p)))
     }
 
     /// What does give a `name`, after a message that says what does not:

@@ -586,12 +586,16 @@ impl<'a> Parser<'a> {
                 self.next();
                 let mut group = self.group()?;
                 self.wants(")")?;
-                // `(A = 1 & B = 2)` gives values; with `B > 2` it is a condition.
+                // `(A = 1 & B = 2)` gives values; with `B > 2`, or a choice
+                // between facts, it is a condition.
                 if let Kind::And(parts) = &group.kind {
                     let given: Vec<_> = { parts.iter() }
                         .map(|p| self.as_called(p.clone()))
                         .collect();
-                    if !given.iter().any(|p| matches!(p.kind, Kind::Compare(..))) {
+                    if !given
+                        .iter()
+                        .any(|p| matches!(p.kind, Kind::Compare(..) | Kind::Or(_)))
+                    {
                         group.kind = Kind::And(given);
                     }
                 }
