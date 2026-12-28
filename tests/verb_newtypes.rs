@@ -25,6 +25,8 @@ const PINNED: &[&str] = &[
     // Setting a value aside is a move that several moves are made of.
     "canonc/src/decision/moved.can: Binder & Casts & Glossary & Moved -> Unhidden",
     "canonc/src/decision/moved.can: Binder & Glossary & Moved & Reading -> Parted",
+    // What a private name stands for is asked of it.
+    "canonc/src/guide/sentence.can: Node & Shelf -> Bared",
     // A WIT file is read one lexeme, one name and one file at a time.
     "canonc/src/interfaces/lexemes.can: Cursor & Lexemes & Text -> Gleaned",
     "canonc/src/interfaces/lore.can: Cursor & Lexemes & Nicknames & Package -> Nicknamed",

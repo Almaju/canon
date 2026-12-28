@@ -1,0 +1,383 @@
+Answers & Asked & Called & Choice & Datum & Declared & Example & Given & Head & Inner & Item & Joint & Law & Laws & Listing & Mark & Markup & Node & Parsed & Passage & Phrases & Quoted & Source & Texts & Unread & Uttered & Word from written
+Nth & Sheet & Sheets from canonc
+
+Asks = List(Text)
+Basics = Map(Text & Declared)
+
+Basics & Stock & Text -> IsNamed
+  IsNamed
+    = (Length(Text) > 1
+         & Text != "Nothing"
+         & (Value(Key = Text & Map = Stock) != Nothing | Value(Key = Text & Map = Basics) = Nothing))
+
+Blocks = List(Text)
+Cased = List(Text)
+Collected = List(Leaflet)
+Deepened = List(Text)
+Depended = List(Text)
+Dependences = List(Text)
+Direct = List(Text)
+Everything = List(Node)
+
+Example & Refused -> IsRefusing
+  IsRefusing = (Value(Key = Head(Node = Right(Example)) & Map = Refused) != Nothing)
+
+Exposed = Marks
+Fenced = Text
+Filed = Map(Text & Declared)
+Finals = List(Offer)
+Garnered = List(Item)
+Inventory = List(Item)
+
+Inventory -> Filed
+  Filed = Folded(
+    Inventory
+    & Filed = Map(Text & Declared)()
+    & (Filed & Item -> Filed
+        Filed = Filed when Item != Declared
+        Filed = Inserted(Key = Text(Named(Declared)) & Map = Filed & Value = Declared)
+          when Item = Declared
+      )
+  )
+
+Inventory -> Keyed
+  Keyed = Folded(
+    Inventory
+    & Keyed = List(Text)()
+    & (Item & Keyed -> Keyed
+        Keyed = Keyed then List(Answers(Passage) & (Node -> Text = Unwrapped(Node)))
+          when Item = Passage
+        Keyed = Keyed then Text(Named(Declared)) then Cased(Node(Declared)) when Item = Declared
+        Keyed = Keyed when Item = Example
+      )
+  )
+
+Inventory -> Offered
+  Offered = Folded(
+    Inventory
+    & Offered = List(Offer)()
+    & (Item & Offered -> Offered
+        Offered = Offered then Offer(Passage) when Item = Passage
+        Offered = Offered when Item != Passage
+      )
+  )
+
+Inventory -> Proofs
+  Proofs = Folded(
+    Inventory
+    & Proofs = List(Example)()
+    & (Item & Proofs -> Proofs
+        Proofs = Proofs then Example when Item = Example
+        Proofs = Proofs when Item != Example
+      )
+  )
+
+Inventory -> Roots
+  Roots = Folded(
+    Inventory
+    & Roots = List(Node)()
+    & (Item & Roots -> Roots
+        Roots = Roots then Left(Example) then Right(Example) when Item = Example
+        Roots = Roots then Node(Declared) when Item = Declared
+        Roots = Roots then Settings(Laws(Passage)) then Uttered(Laws(Passage)) when Item = Passage
+      )
+  )
+
+Inventory -> Shapes
+  Shapes = Folded(
+    Inventory
+    & Shapes = List(Text)()
+    & (Item & Shapes -> Shapes
+        Shapes = Shapes then Namings(Node(Declared)) when Item = Declared
+        Shapes = Shapes when Item != Declared
+      )
+  )
+
+Inventory -> Witnesses
+  Witnesses = List(Offered(Inventory) & (Offer -> Passage = Passage(Offer)))
+
+IsFact = Bool
+
+IsFact & IsPierced & Node & Offer -> Deepened
+  Deepened = Folded(
+    Inner(Node)
+    & Dependences = Direct(IsPierced & Node & Offer)
+    & (Dependences & Node -> Dependences
+        = Dependences then Dependences(IsFact & IsPierced = IsWoven & Node & Offer)
+      )
+  )
+  IsWoven = IsWoven(Node)
+
+IsFact & IsPierced & Node & Offer -> Dependences
+  Dependences = Deepened(IsFact & IsPierced & Node & Offer)
+    when IsFact = False | Head(Node) != Outcome(Offer)
+  Dependences = List() when IsFact = True & Head(Node) = Outcome(Offer)
+
+IsNamed = Bool
+IsPierced = Bool
+
+IsPierced & Node & Offer -> Direct
+  Direct = List()
+    when Node = Word & IsPierced = True & Contains(Asks(Offer) & Text(Head(Node))) = True
+  Direct = List() when Node != (Asked | Word)
+  Direct = List() when Node = Asked & Head(Node) = Outcome(Offer)
+  Direct = List() when Node = Word & IsPierced = False
+  Direct = List(Text(Word(Asked))) when Node = Asked & Head(Node) != Outcome(Offer)
+  Direct = List(Text(Word))
+    when Node = Word & IsPierced = True & Contains(Asks(Offer) & Text(Head(Node))) = False
+
+IsRefusing = Bool
+IsServing = Bool
+IsWoven = Bool
+Keyed = List(Text)
+
+Law & Offer -> Dependences
+  Dependences
+    = Dependences(IsFact = True & IsPierced = False & Node = Fact(Law) & Offer)
+        then Folded(
+               Skipped(Phrases(Law) & 1)
+               & Dependences = List(Text)()
+               & (Dependences & Node -> Dependences
+                   = Dependences then Dependences(IsFact = False & IsPierced = False & Node & Offer)
+                 )
+             )
+
+Laws -> Settings
+  Settings = Folded(
+    Laws
+    & Settings = List(Node)()
+    & (Law & Settings -> Settings
+        Settings = Settings then Called(Given = Node & Word)
+          when Fact(Law) = Word & Meaning(Law) = Node
+        Settings = Settings when Fact(Law) != Word
+        Settings = Settings when Fact(Law) = Word & Meaning(Law) = Nothing
+      )
+  )
+
+Leaflet = Inventory & Role
+Leaflets = List(Leaflet)
+
+Leaflets & Owner -> Shelf
+  Basics = Filed(Inventory = Garnered(Leaflets & Role = "library"))
+  Depended
+    = Folded(
+          Offers
+          & Depended = List(Text)()
+          & (Depended & Offer -> Depended = Depended then Dependences(Offer))
+        )
+        then List(
+               Filtered(Offers & Test = (Offer -> Bool = IsServing(Marks & Offer)))
+               & (Offer -> Text = Text(Outcome(Offer)))
+             )
+  Exposed = Marked(
+    Titles = Folded(Taught & Voiced = List(Text)() & (Node & Voiced -> Voiced = Voiced then Voiced(Node)))
+  )
+  Fair = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused) = False))
+  Finals = Filtered(
+    Offers
+    & Test = (Offer -> Bool
+        = (Value(Key = Text(Outcome(Offer)) & Map = Undergone) = Nothing
+             & Value(Key = Text(Outcome(Offer)) & Map = Names) != Nothing)
+      )
+  )
+  Inventory = Garnered(Leaflets & Role = "own")
+  Marks = Marked(Titles = Shapes(Inventory))
+  Names = Marked(
+    Titles = Filtered(Keyed(Inventory) & Test = (Text -> Bool = IsNamed(Basics & Stock & Text)))
+  )
+  Offers = Offered(Inventory)
+  Proofs = Proofs(Inventory = Garnered(Leaflets & Role = "test"))
+  Refused = Marked(
+    Titles = Folded(
+      Offers
+      & Refusals = List(Text)()
+      & (Offer & Refusals -> Refusals = Refusals then Refusals(Offer))
+    )
+  )
+  Samples = Samples(Roots = (Taught then Tested) & Stock)
+  Shelf = Shelf(
+    Basics
+    & Finals
+    & Names
+    & Offers
+    & Owner
+    & Proofs
+    & Refused
+    & Samples
+    & Stock
+    & Undergone
+    & Witnesses
+  )
+  Stock = Filed(Inventory)
+  Taught = Roots(Inventory = Garnered(Leaflets & Role = "readme"))
+  Tested
+    = Folded(
+          Witnesses
+          & Tested = List(Fair & (Example -> Node = Left(Example)))
+          & (Passage & Tested -> Tested
+              = Tested then Settings(Laws(Passage)) then Uttered(Laws(Passage))
+            )
+        )
+        then List(
+               Filtered(Fair & Test = (Example -> Bool = Head(Node = Left(Example)) != ""))
+               & (Example -> Node
+                   = Called(Given = Right(Example) & Word = Head(Node = Left(Example)))
+                 )
+             )
+  Undergone = Marked(
+    Titles = Filtered(
+      Depended
+      & Test = (Text -> Bool
+          = (Value(Key = Text & Map = Yielded) != Nothing
+               & Value(Key = Text & Map = Exposed) = Nothing)
+        )
+    )
+  )
+  Witnesses = Witnesses(Inventory = Garnered(Leaflets & Role = "test"))
+  Yielded = Marked(Titles = List(Offers & (Offer -> Text = Text(Outcome(Offer)))))
+
+Leaflets & Role -> Garnered
+  Garnered = Folded(
+    Filtered(Leaflets & Test = (Leaflet -> Bool = Text(Role(Leaflet)) = Role))
+    & Garnered = List(Item)()
+    & (Garnered & Leaflet -> Garnered = Garnered then Inventory(Leaflet))
+  )
+
+Leaflets & Sheets -> Collected | Unread
+  Collected = Collected(Leaflets = (Leaflets then Leaflet(Inventory & Role)) & Sheets = Skipped(Sheets & 3))
+    when Length(Sheets) != 0 & Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Inventory
+  Collected = Leaflets when Length(Sheets) = 0
+  Role = Text(Sheet(Nth = 1 & Sheets))
+  Unread = "{Sheet(Nth = 2 & Sheets)}: {Unread}"
+    when Length(Sheets) != 0 & Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Unread
+
+Marked = Map(Text & Bool)
+Marks = Map(Text & Bool)
+
+Marks & Offer -> IsServing
+  IsServing
+    = (Joint(Mark = "," & Texts = Refusals(Offer)) = "Nothing"
+         & Length(
+             Filtered(
+               Asks(Offer)
+               & Test = (Text -> Bool = Contains(" Int Text " & " {Text} ") = False)
+             )
+           ) = 0
+         & Value(Key = Text(Outcome(Offer)) & Map = Marks) != Nothing)
+
+Names = Marks
+Namings = List(Text)
+
+Node -> Cased
+  Cased = List() when Node != Choice
+  Cased = List(Choice & (Node -> Text = Head(Node))) when Node = Choice
+
+Node -> Everything
+  Everything = Folded(
+    Inner(Node)
+    & Everything = List(Node)
+    & (Everything & Node -> Everything = Everything then Everything(Node))
+  )
+
+Node -> IsWoven
+  IsWoven = False when Node != (Datum | Markup | Quoted)
+  IsWoven = True when Node = (Datum | Markup | Quoted)
+
+Node -> Namings
+  Namings = List(Everything(Node) & (Node -> Text = Head(Node)))
+
+Node -> Unwrapped
+  Unwrapped = Folded(Taken(Inner(Node) & 1) & "" & (Node & Text -> Text = Head(Node)))
+    when Head(Node) = "Future"
+  Unwrapped = Head(Node) when Head(Node) != "Future"
+
+Node -> Voiced
+  Voiced = List(
+    Filtered(
+      Everything(Node)
+      & Test = (Node -> Bool
+          Bool = False when Node != Asked
+          Bool = True when Node = Asked
+        )
+    )
+    & (Node -> Text = Head(Node))
+  )
+
+Offer = Asks & Outcome & Passage & Refusals
+
+Offer -> Dependences
+  Dependences = Folded(
+    Laws(Passage(Offer))
+    & Dependences = List(Text)()
+    & (Dependences & Law -> Dependences = Dependences then Dependences(Law & Offer))
+  )
+
+Offered = List(Offer)
+Offers = List(Offer)
+Outcome = Text
+Owner = Text
+
+Passage -> Offer
+  Asks = List(Inputs(Passage) & (Node -> Text = Head(Node)))
+  Offer = Offer(Asks & Outcome & Passage & Refusals)
+  Outcome = Folded(Taken(Answers(Passage) & 1) & "" & (Node & Text -> Text = Unwrapped(Node)))
+  Refusals = List(Skipped(Answers(Passage) & 1) & (Node -> Text = Head(Node)))
+
+Programme = List(Item)
+Proofs = List(Example)
+Refusals = List(Text)
+Refused = Marks
+Role = Text
+
+Role & Source -> Inventory | Unread
+  Inventory = Folded(
+    Skipped(Split(Separator = "```canon" & Text = Text(Source)) & 1)
+    & Inventory = List(Item)()
+    & (Inventory & Text -> Inventory = Inventory then Programme(Text))
+  )
+    when Role = "readme"
+  Inventory = Items(Listing) when Role != "readme"
+  Listing = Parsed(Source)
+
+Roots = List(Node)
+Settings = List(Node)
+Shapes = List(Text)
+
+Shelf
+  = Basics
+      & Finals
+      & Names
+      & Offers
+      & Owner
+      & Proofs
+      & Refused
+      & Samples
+      & Stock
+      & Undergone
+      & Witnesses
+
+Stock = Map(Text & Declared)
+Taught = List(Node)
+Tested = List(Node)
+
+Text -> Programme
+  Fenced = Joint(Mark = "" & Texts = Taken(Split(Separator = "\n```" & Text) & 1))
+  Programme = Items(Listing = Parsed) when Parsed(Source = Unfenced) = Parsed
+  Programme = List() when Parsed(Source = Unfenced) = Unread
+  Unfenced = Joint(Mark = "\n" & Texts = Skipped(Split(Separator = "\n" & Text = Fenced) & 1))
+
+Titles = List(Text)
+
+Titles -> Marked
+  Marked = Folded(
+    Titles
+    & Marks = Map(Text & Bool)()
+    & (Marks & Text -> Marks = Inserted(Key = Text & Map = Marks & Value = True))
+  )
+
+Undergone = Marks
+Unfenced = Text
+Unwrapped = Text
+Voiced = List(Text)
+Witnesses = List(Passage)
+Yielded = Marks

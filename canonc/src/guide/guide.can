@@ -1,0 +1,28 @@
+Nth & Sheet & Sheets from canonc
+Unread from written
+
+Bundle = Text
+
+Bundle -> Guide | Unread
+  Guide = Folded(
+    Keys(Names(Shelf))
+    & Text = "{Folio(Text = Text(Sidebar(Desk = Desk(Root = "" & Shelf))))}{
+        Folio(Text = Text(Sidebar(Desk = Desk(Root = "../" & Shelf))))
+      }{Folio(Text = "index")}{Folio(Text = Text(Frontage(Desk = Desk(Root = "" & Shelf))))}"
+    & (Key(Text) & Text -> Text
+        = "{Text}{Folio(Text = "type/{Key}")}{
+            Folio(Text = Text(Leaf(Desk = Desk(Root = "../" & Shelf) & Title = Text(Key))))
+          }"
+      )
+  )
+  Sheets = Sheets(Text = Text(Bundle))
+  Shelf = Shelf(
+    Leaflets = Collected(Leaflets = List(Leaflet)() & Sheets = Skipped(Sheets & 1))
+    & Owner = Sheet(Nth = 1 & Sheets)
+  )
+
+Folio = Text
+Guide = Text
+
+Text -> Folio
+  Folio = "{Length(Text)}:{Text}"

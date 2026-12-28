@@ -1,0 +1,225 @@
+Asked & Broken & Called & Datum & Decimal & Declared & Flat & Given & Head & Indent & Inner & Joint & Mark & Markup & Measure & Node & Nodes & Passage & Piece & Quoted & Sequence & Texts & Tightness & Together & Unique & Whole & Word & Words from written
+
+Asking = Node
+Bareness = Text
+Brewed = Node
+Constituents = List(Node)
+Dressed = Node
+Filler = Node
+Imported = List(Text)
+IsConcrete = Bool
+IsFilled = Bool
+IsJoint = Bool
+IsProduct = Bool
+
+Key(Text) & Node & Samples -> Samples
+  Samples = Inserted(Key & Map = Samples & Value = Node) when Value(Key & Map = Samples) = Nothing
+  Samples = Samples when Value(Key & Map = Samples) != Nothing
+
+Known = Declared
+
+Known & Shelf -> Filler | Nothing
+  Filler = Asked(Nodes = List(Node(Quoted(List(Piece(Words = "…"))))) & Word = "List")
+    when Node(Known) != Word & Flat(Node(Known)) = "List(Text)"
+  Filler = Settled(Shelf & Title = Text(Word)) when Node(Known) = Word
+  Nothing when Node(Known) != Word & Flat(Node(Known)) != "List(Text)"
+
+Labels = List(Text)
+Made = Node
+
+Node & Samples & Stock -> Samples
+  Samples = Samples
+    when Node = Asked
+      & (IsProduct(Stock & Title = Text(Word(Asked))) = False | IsFilled(Nodes(Asked)) = False)
+  Samples = Samples
+    when Node = Called
+      & IsConcrete(Node = Given(Called)) = True
+      & Flat(Node = Given(Called)) = ("\"\"" | "0")
+  Samples = Samples when Node != (Asked | Called)
+  Samples = Samples when Node = Called & IsConcrete(Node = Given(Called)) = False
+  Samples = Samples(Key = "={Word(Asked)}" & Node & Samples)
+    when Node = Asked
+      & IsProduct(Stock & Title = Text(Word(Asked))) = True
+      & IsFilled(Nodes(Asked)) = True
+  Samples = Samples(Key = Text(Word(Called)) & Node = Given(Called) & Samples)
+    when Node = Called
+      & IsConcrete(Node = Given(Called)) = True
+      & Flat(Node = Given(Called)) != ("\"\"" | "0")
+
+Node & Shelf -> Recipe
+  Imported = Sorted(
+    Unique(
+      Texts = Filtered(
+        (Namings(Node) then Labels(Node))
+        & Test = (Text -> Bool = Value(Key = Text & Map = Names(Shelf)) != Nothing)
+      )
+    )
+  )
+  Recipe = "{Joint(Mark = " & " & Texts = Imported)} from {Owner(Shelf)}\n\n{
+    Broken(Indent = 0 & Node & Tightness = 0)
+  }"
+    when Length(Imported) != 0 & Owner(Shelf) != "canon"
+  Recipe = Broken(Indent = 0 & Node & Tightness = 0)
+    when Length(Imported) = 0 | Owner(Shelf) = "canon"
+
+Node -> IsConcrete
+  IsConcrete = (Length(Filtered(Inner(Node) & Test = (Node -> Bool = IsConcrete(Node) = False))) = 0)
+    when Node = (Called | Sequence)
+  IsConcrete = (Length(Inner(Node)) = 0) when Node = (Datum | Markup | Quoted)
+  IsConcrete = False
+    when Node != (Asked | Called | Datum | Decimal | Markup | Measure | Quoted | Sequence | Whole)
+  IsConcrete = IsFilled(Nodes(Asked)) when Node = Asked
+  IsConcrete = True when Node = (Decimal | Measure | Whole)
+
+Node -> IsJoint
+  IsJoint = False when Node != Together
+  IsJoint = True when Node = Together
+
+Node -> Labels
+  Labels = List(
+    Everything(Node)
+    & (Node -> Text
+        Text = "" when Node != Called
+        Text = Text(Word(Called)) when Node = Called
+      )
+  )
+
+Nodes -> IsFilled
+  IsFilled
+    = (Length(Nodes) != 0
+         & Length(Filtered(Nodes & Test = (Node -> Bool = IsConcrete(Node) = False))) = 0)
+
+Offer & Shelf & Trail -> Asking
+  Asking = Asked(
+    Nodes = List(
+      Filtered(Inputs(Passage(Offer)) & Test = (Node -> Bool = Head(Node) != "Nothing"))
+      & (Node -> Asking
+          Asking = Made(Shelf & Title = Text(Word) & Trail)
+            when Node = Word & Length(Head(Node)) > 1
+          Asking = Node when Node != Word
+          Asking = Node when Node = Word & Length(Head(Node)) <= 1
+        )
+    )
+    & Word = Text(Outcome(Offer))
+  )
+
+Offshoots = List(Text)
+Primal = Node
+Reach = Int
+Recipe = Text
+
+Roots & Stock -> Samples
+  Samples = Folded(
+    Roots
+    & Samples = Map(Text & Node)()
+    & (Node & Samples -> Samples
+        = Folded(
+            Everything(Node)
+            & Samples
+            & (Node & Samples -> Samples = Samples(Node & Samples & Stock))
+          )
+      )
+  )
+
+Samples = Map(Text & Node)
+Settled = Node
+
+Shelf & Title & Trail -> Brewed
+  Brewed = Asking(Offer(Spring) & Shelf & Trail = (Trail then Text(Title)))
+    when Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing & Spring(Shelf & Title) = Spring
+  Brewed = Dressed(Shelf & Title & Trail)
+    when Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing | Spring(Shelf & Title) = Nothing
+
+Shelf & Title & Trail -> Dressed
+  Dressed = Asked(
+    Nodes = List(
+      Constituents(Shelf & Title)
+      & (Node -> Made = Made(Shelf & Title = Head(Node) & Trail = (Trail then Text(Title))))
+    )
+    & Word = Text(Title)
+  )
+    when IsProduct(Stock(Shelf) & Title) = True
+  Dressed = Called(Given = Settled & Word = Text(Title))
+    when IsProduct(Stock(Shelf) & Title) = False & Settled(Shelf & Title) = Settled
+  Dressed = Word(Bareness(Shelf & Title))
+    when IsProduct(Stock(Shelf) & Title) = False & Settled(Shelf & Title) = Nothing
+
+Shelf & Title & Trail -> Made
+  Made = Brewed(Shelf & Title & Trail)
+    when Contains(Trail & Text(Title)) = False
+      & Primal(Title) = Nothing
+      & Value(Key = "={Title}" & Map = Samples(Shelf)) = Nothing
+  Made = Node
+    when Contains(Trail & Text(Title)) = False
+      & Primal(Title) = Nothing
+      & Value(Key = "={Title}" & Map = Samples(Shelf)) = Node
+  Made = Primal when Contains(Trail & Text(Title)) = False & Primal(Title) = Primal
+  Made = Word(Text(Title)) when Contains(Trail & Text(Title)) = True
+
+Shelf & Title -> Bareness
+  Bareness = Folded(
+    Reversed(
+      Filtered(
+        Offshoots(Shelf & Title)
+        & Test = (Text -> Bool = Known(Shelf & Title = Text) = Nothing)
+      )
+    )
+    & Text(Title)
+    & (Bareness & Text -> Bareness = Text)
+  )
+
+Shelf & Title -> Constituents
+  Constituents = Inner(Node(Known)) when Known(Shelf & Title) = Known
+  Constituents = List() when Known(Shelf & Title) = Nothing
+
+Shelf & Title -> Known | Nothing
+  Known = Declared when Value(Key = Text(Title) & Map = Stock(Shelf)) = Declared
+  Known = Value(Key = Text(Title) & Map = Basics(Shelf))
+    when Value(Key = Text(Title) & Map = Stock(Shelf)) = Nothing
+
+Shelf & Title -> Offshoots
+  Offshoots = Cased(Node(Known)) when Known(Shelf & Title) = Known
+  Offshoots = List() when Known(Shelf & Title) = Nothing
+
+Shelf & Title -> Settled | Nothing
+  Settled = Node when Value(Key = Text(Title) & Map = Samples(Shelf)) = Node
+  Settled = Node(Filler(Known(Shelf & Title) & Shelf))
+    when Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing & Primal(Title) = Nothing
+  Settled = Node(Primal)
+    when Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing & Primal(Title) = Primal
+
+Shelf & Title -> Spring | Nothing
+  Spring = First(
+    Sorted(
+      List(
+        Filtered(
+          Finals(Shelf)
+          & Test = (Offer -> Bool
+              = (Outcome(Offer) = Text(Title)
+                   & Contains(Asks(Offer) & Text(Title)) = False
+                   & Joint(Mark = "," & Texts = Refusals(Offer)) != "Nothing")
+            )
+        )
+        & (Offer -> Spring = Spring(Offer & Reach = Length(Asks(Offer))))
+      )
+    )
+  )
+
+Spring = Offer & Reach
+
+Spring 1 & Spring 2 -> Order
+  Order = Order(Reach(Spring 1) & Reach(Spring 2))
+
+Stock & Title -> IsProduct
+  IsProduct = False when Value(Key = Text(Title) & Map = Stock) = Nothing
+  IsProduct = IsJoint(Node(Declared)) when Value(Key = Text(Title) & Map = Stock) = Declared
+
+Title = Text
+
+Title -> Primal | Nothing
+  Nothing when Title != ("Bool" | "Int" | "Text")
+  Primal = Quoted(List(Piece(Words = "…"))) when Title = "Text"
+  Primal = Whole(1) when Title = "Int"
+  Primal = Word("True") when Title = "Bool"
+
+Trail = List(Text)

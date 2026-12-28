@@ -1,0 +1,76 @@
+Source & WordEdge from written
+
+Code = Html
+Coded = Html
+Cursor = Int
+
+Cursor & Desk & Drawn & Nest & Script -> Scribed
+  Scribed = Drawn when Cursor > Length(Script)
+  Scribed = Scribed(
+    Cursor = Cursor + Length(Stroke)
+    & Desk
+    & Drawn = "{Drawn}{Inked(Desk & Nest & Stroke)}"
+    & Nest = Nested(Nest & Stroke)
+    & Script
+  )
+    when Cursor <= Length(Script)
+  Stroke = Stroke(Cursor & Nest & Script)
+
+Cursor & Nest & Script -> Stroke
+  Edge = WordEdge(Cursor & Source = Text(Script))
+  Stroke = Substring(Script & From = Cursor & To = Cursor)
+    when Edge <= Cursor
+      & (IsQuoting(Nest) = False
+           | (Twosome != ("{{{{" | "}}}}") & StartsWith(Twosome & "\\") = False))
+  Stroke = Substring(Script & From = Cursor & To = Edge - 1) when Edge > Cursor
+  Stroke = Twosome
+    when Edge <= Cursor
+      & IsQuoting(Nest) = True
+      & (Twosome = ("{{{{" | "}}}}") | StartsWith(Twosome & "\\") = True)
+  Twosome = Substring(Script & From = Cursor & To = Cursor + 1)
+
+Desk & Nest & Stroke -> Inked
+  Inked = "</i>{Stroke}" when Stroke = "{{" & IsQuoting(Nest) = True
+  Inked = "<i>{Escaped(Stroke)}" when Stroke = "\"" & IsQuoting(Nest) = False
+  Inked = "{Escaped(Stroke)}</i>" when Stroke = "\"" & IsQuoting(Nest) = True
+  Inked = "{Stroke}<i>" when Stroke = "}}" & IsQuoting(Nest = Outer(Nest)) = True
+  Inked = Stroke when Stroke = "{{" & IsQuoting(Nest) = False
+  Inked = Stroke when Stroke = "}}" & IsQuoting(Nest = Outer(Nest)) = False
+  Inked = Text(<a href="{Root(Desk)}type/{Stroke}.html">{Stroke}</a>)
+    when Stroke != ("\"" | "{{" | "}}")
+      & IsQuoting(Nest) = False
+      & Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) != Nothing
+  Inked = Text(Escaped(Stroke))
+    when Stroke != ("\"" | "{{" | "}}")
+      & (IsQuoting(Nest) = True | Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) = Nothing)
+
+Desk & Script -> Code
+  Code = Html(Scribed(Cursor = 1 & Desk & Drawn = "" & Nest = "" & Script))
+
+Desk & Script -> Coded
+  Coded = <code>{Code(Desk & Script)}</code>
+
+Drawn = Text
+Inked = Text
+IsQuoting = Bool
+Nest = Text
+
+Nest & Stroke -> Nested
+  Nested = "{Nest}{Stroke}" when Stroke = "\"" & IsQuoting(Nest) = False
+  Nested = "{Nest}{Stroke}" when Stroke = "{{"
+  Nested = Nest when Stroke != ("\"" | "{{" | "}}")
+  Nested = Outer(Nest) when Stroke = "\"" & IsQuoting(Nest) = True
+  Nested = Outer(Nest) when Stroke = "}}"
+
+Nest -> IsQuoting
+  IsQuoting = EndsWith(Nest & "\"")
+
+Nest -> Outer
+  Outer = Substring(Nest & From = 1 & To = Length(Nest) - 1)
+
+Nested = Text
+Outer = Text
+Scribed = Text
+Script = Text
+Stroke = Text
+Twosome = Text
