@@ -12,9 +12,9 @@ IsFilled = Bool
 IsJoint = Bool
 IsProduct = Bool
 
-Key(Text) & Node & Samples -> Noted
-  Noted = Inserted(Key & Map = Samples & Value = Node) when Value(Key & Map = Samples) = Nothing
-  Noted = Samples when Value(Key & Map = Samples) != Nothing
+Key(Text) & Node & Samples -> Samples
+  Samples = Inserted(Key & Map = Samples & Value = Node) when Value(Key & Map = Samples) = Nothing
+  Samples = Samples when Value(Key & Map = Samples) != Nothing
 
 Known = Declared
 
@@ -27,24 +27,24 @@ Known & Shelf -> Filler | Nothing
 Labels = List(Text)
 Made = Node
 
-Node & Samples & Stock -> Sampled
-  Sampled = Noted(Key = "={Word(Asked)}" & Node & Samples)
-    when Node = Asked
-      & IsProduct(Stock & Title = Text(Word(Asked))) = True
-      & IsFilled(Nodes(Asked)) = True
-  Sampled = Noted(Key = Text(Word(Called)) & Node = Given(Called) & Samples)
-    when Node = Called
-      & IsConcrete(Node = Given(Called)) = True
-      & Flat(Node = Given(Called)) != ("\"\"" | "0")
-  Sampled = Samples
+Node & Samples & Stock -> Samples
+  Samples = Samples
     when Node = Asked
       & (IsProduct(Stock & Title = Text(Word(Asked))) = False | IsFilled(Nodes(Asked)) = False)
-  Sampled = Samples
+  Samples = Samples
     when Node = Called
       & IsConcrete(Node = Given(Called)) = True
       & Flat(Node = Given(Called)) = ("\"\"" | "0")
-  Sampled = Samples when Node != (Asked | Called)
-  Sampled = Samples when Node = Called & IsConcrete(Node = Given(Called)) = False
+  Samples = Samples when Node != (Asked | Called)
+  Samples = Samples when Node = Called & IsConcrete(Node = Given(Called)) = False
+  Samples = Samples(Key = "={Word(Asked)}" & Node & Samples)
+    when Node = Asked
+      & IsProduct(Stock & Title = Text(Word(Asked))) = True
+      & IsFilled(Nodes(Asked)) = True
+  Samples = Samples(Key = Text(Word(Called)) & Node = Given(Called) & Samples)
+    when Node = Called
+      & IsConcrete(Node = Given(Called)) = True
+      & Flat(Node = Given(Called)) != ("\"\"" | "0")
 
 Node & Shelf -> Recipe
   Imported = Sorted(
@@ -89,8 +89,6 @@ Nodes -> IsFilled
     = (Length(Nodes) != 0
          & Length(Filtered(Nodes & Test = (Node -> Bool = IsConcrete(Node) = False))) = 0)
 
-Noted = Samples
-
 Offer & Shelf & Trail -> Asking
   Asking = Asked(
     Nodes = List(
@@ -118,12 +116,11 @@ Roots & Stock -> Samples
         = Folded(
             Everything(Node)
             & Samples
-            & (Node & Samples -> Samples = Sampled(Node & Samples & Stock))
+            & (Node & Samples -> Samples = Samples(Node & Samples & Stock))
           )
       )
   )
 
-Sampled = Samples
 Samples = Map(Text & Node)
 Settled = Node
 
