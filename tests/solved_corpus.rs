@@ -13,13 +13,6 @@ use canon::{
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The files whose balanced trees take `canonc` more memory than it has.
-const LEFT: &[&str] = &[
-    "packages/canon/src/map.can",
-    "tests/laws/agenda.can",
-    "tests/laws/playlist.can",
-];
-
 /// Programs that the files do not say: one for each refusal, and forms that
 /// no file has.
 const SAID: &[&str] = &[
@@ -816,6 +809,7 @@ fn built(root: &Path) -> PathBuf {
 /// Files with a piece of their laws written otherwise: the file, the piece and
 /// what stands for it.
 const ALTERED: &[(&str, &str, &str)] = &[
+    ("../../../packages/canon/src/map.can", "Height(Right(Node))) + 1", "Height(Right(Node)))"),
     ("../../../packages/canon/src/map.can", "Ascending(Keys(Map))\n    & ", ""),
     ("../../../packages/canon/src/map.can", "Distinct(Keys(Map))\n    & ", ""),
     ("../../../packages/canon/src/map.can", "    & Height(Left(Node)) <= Height(Right(Node)) + 1\n", ""),
@@ -905,7 +899,6 @@ fn canonc_finds_the_same_programs() {
         std::fs::write(&path, said.replace(piece, other)).unwrap();
         files.push(path);
     }
-    files.retain(|path| !LEFT.iter().any(|left| path.ends_with(left)));
     files.sort();
     let trees: Vec<_> = beside
         .iter()
@@ -958,7 +951,7 @@ fn canonc_finds_the_same_programs() {
     let library: Vec<_> = library
         .map(|(at, module)| written(&folder.join("beside"), at, &module))
         .collect();
-    // A run never gives its memory back: a few files each.
+    // What a run keeps adds up: a few files each.
     let mut said = Vec::new();
     for few in asked.chunks(16) {
         let ran = Command::new(env!("CARGO_BIN_EXE_canon"))
