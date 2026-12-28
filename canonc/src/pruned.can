@@ -1,3 +1,8 @@
+Arrow -> IsProbe
+  IsProbe = (Named(Type(Arrow)) = "Answer" & Length(Inputs(Arrow)) = 1 & Named(Type) = "Unit")
+    when First(Inputs(Arrow)) = Type
+  IsProbe = False when First(Inputs(Arrow)) = Nothing
+
 Assembly & Catalog & Items -> Pruned | Failure
   Pruned = Audited(
     Assembly
@@ -55,15 +60,12 @@ Catalog & Gathered & Index & Items -> Roots
     when At(Items & Gathered) = Item
       & Item = Arrow
       & Length(Parameters(Arrow)) = 0
-      & (Named(Type(Arrow)) = "Answer"
-           | Named(Type(Arrow)) = "Run"
-           | Handles(Arrow) = True
-           | Role > 0)
+      & (IsProbe(Arrow) = True | Named(Type(Arrow)) = "Run" | Handles(Arrow) = True | Role > 0)
   Roots = List() then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
       & Length(Parameters(Arrow)) = 0
-      & Named(Type(Arrow)) != "Answer"
+      & IsProbe(Arrow) = False
       & Named(Type(Arrow)) != "Run"
       & Handles(Arrow) = False
       & Role <= 0
@@ -74,6 +76,7 @@ Catalog & Gathered & Index & Items -> Roots
     when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
 
 Covered = Live
+IsProbe = Bool
 Live = List(Bool)
 
 Option(Bool) -> Reached

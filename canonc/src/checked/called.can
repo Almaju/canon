@@ -13,20 +13,27 @@ Bid & Claims & Registry & Scope & Spot -> Doubted
       & Length(Ailments(Registry & Scope & Spot = Spot(Expr(Bid) & Place(Spot)))) = 0
 
 Bid & Course & Registry & Scope & Spot -> Abreasted
-  Abreasted = List(Fault)() when Course != "called"
-  Abreasted = Uncombined(Bid & Registry & Scope & Spot) when Course = "called"
+  Abreasted = List(Fault)() when Course = (Text without ("known" | "missed"))
+  Abreasted = Uncombined(Bid & Registry & Scope & Spot) when Course = ("known" | "missed")
+
+Bid & Course & Registry & Scope & Spot -> Heeded
+  Heeded
+    = Told(
+          Claims = (Unlet(Bid) then Uncalled(Bid & Course & Scope) then Undelivered(Bid & Course))
+          & Spot
+        )
+        then Doubted(Bid & Claims = Hesitant(Bid & Course & Scope) & Registry & Scope & Spot)
+        then Abreasted(Bid & Course & Registry & Scope & Spot)
 
 Bid & Course & Scope -> Hesitant
   Hesitant = List(Text)()
     when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = False
-  Hesitant = List(Text)()
-    when Course = "called" & IsKnown(Bid) = False & Receiver(Bid) != "<unknown>"
-  Hesitant = List(Text)() when Course = (Text without ("applied" | "called"))
-  Hesitant = Unanswered(Bid)
-    when Course = "called" & IsKnown(Bid) = False & Receiver(Bid) = "<unknown>"
+  Hesitant = List(Text)() when Course = "missed" & Receiver(Bid) != "<unknown>"
+  Hesitant = List(Text)() when Course = (Text without ("applied" | "known" | "missed"))
+  Hesitant = Unanswered(Bid) when Course = "missed" & Receiver(Bid) = "<unknown>"
   Hesitant = Unapplied(Bid)
     when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = True
-  Hesitant = Unborne(Bid) when Course = "called" & IsKnown(Bid) = True
+  Hesitant = Unborne(Bid) when Course = "known"
 
 Bid & Course & Scope -> Uncalled
   Uncalled = List(
@@ -36,31 +43,23 @@ Bid & Course & Scope -> Uncalled
   Uncalled = List("nothing gives a `{Receiver(Bid)}` from these") when Course = "returned"
   Uncalled = List(Text)()
     when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = True
-  Uncalled = List(Text)()
-    when Course = "called" & IsKnown(Bid) = False & Receiver(Bid) = "<unknown>"
-  Uncalled = Overfilled(Bid) then Unserved(Bid) when Course = "called" & IsKnown(Bid) = True
-  Uncalled = Unanswered(Bid)
-    when Course = "called" & IsKnown(Bid) = False & Receiver(Bid) != "<unknown>"
+  Uncalled = List(Text)() when Course = "missed" & Receiver(Bid) = "<unknown>"
+  Uncalled = Overfilled(Bid) then Unserved(Bid) when Course = "known"
+  Uncalled = Unanswered(Bid) when Course = "missed" & Receiver(Bid) != "<unknown>"
   Uncalled = Unpaired(Bid) when Course = "paired"
   Uncalled = Unsent(Arguments(Bid) & Goal(Bid) & Registry(Bid))
-    when Course = (Text without ("applied" | "called" | "paired" | "returned"))
+    when Course = (Text without ("applied" | "known" | "missed" | "paired" | "returned"))
 
 Bid & Course -> Undelivered
-  Undelivered = List(Text)() when Course = (Text without "called")
+  Undelivered = List(Text)() when Course = (Text without ("known" | "missed"))
   Undelivered = Misordered(Bid) then Uncased(Bid) then Unwrought(Bid) then Unfurnished(Bid)
-    when Course = "called"
+    when Course = ("known" | "missed")
 
 Bid & Expr -> Optional
   Optional = Filtered(Origins(Expr) & Test = (Text -> Bool = IsChosen(Choices(Registry(Bid)) & Title = Text)))
 
 Bid & Registry & Scope & Spot -> Heeded
-  Heeded
-    = Told(
-          Claims = (Unlet(Bid) then Uncalled(Bid & Course(Bid) & Scope) then Undelivered(Bid & Course(Bid)))
-          & Spot
-        )
-        then Doubted(Bid & Claims = Hesitant(Bid & Course(Bid) & Scope) & Registry & Scope & Spot)
-        then Abreasted(Bid & Course(Bid) & Registry & Scope & Spot)
+  Heeded = Heeded(Bid & Course(Bid) & Registry & Scope & Spot)
 
 Bid & Title -> Owner
   Owner = "" when Value(Key = Title & Map = Choices(Registry(Bid))) = Nothing
@@ -116,11 +115,18 @@ Bid -> Commands
 
 Bid -> Course
   Course = "applied" when Length(Applying(Bid)) != 0
-  Course = "called"
+  Course = "known"
     when Length(Applying(Bid)) = 0
       & IsSending = False
       & Length(Unpaired(Bid)) = 0
       & IsReturning(Bid) = False
+      & IsKnown(Bid) = True
+  Course = "missed"
+    when Length(Applying(Bid)) = 0
+      & IsSending = False
+      & Length(Unpaired(Bid)) = 0
+      & IsReturning(Bid) = False
+      & IsKnown(Bid) = False
   Course = "paired" when Length(Applying(Bid)) = 0 & IsSending = False & Length(Unpaired(Bid)) != 0
   Course = "returned"
     when Length(Applying(Bid)) = 0

@@ -3,6 +3,15 @@ Arguments & Arrow & Type from canonc
 Amended = Mending
 Best = Fitness
 
+Bid & Slots -> Unfurnished
+  Unfurnished = Unplaced(
+    IsLoose = IsFielded(Bid)
+    & Registry(Bid)
+    & Senses = Fillers(Arguments = (List(Expr(Bid)) then Arguments(Bid)) & Registry(Bid) & Slots)
+    & Slots
+    & Title = Goal(Bid)
+  )
+
 Bid & Title -> Best
   Best = 1
     when Length(
@@ -109,17 +118,7 @@ Bid -> Sole
 Bid -> Unfurnished
   Unfurnished = Claims(Mending(Bid)) when IsBuilding(Bid) = True & IsRebuilt(Bid) = True
   Unfurnished = List(Text)() when IsBuilding(Bid) = False
-  Unfurnished = Unplaced(
-    IsLoose = IsFielded(Bid)
-    & Registry(Bid)
-    & Senses = Fillers(
-        Arguments = (List(Expr(Bid)) then Arguments(Bid))
-        & Registry(Bid)
-        & Slots = Shares(Bid)
-      )
-    & Slots = Shares(Bid)
-    & Title = Goal(Bid)
-  )
+  Unfurnished = Unfurnished(Bid & Slots = Shares(Bid))
     when IsBuilding(Bid) = True & IsRebuilt(Bid) = False
 
 IsFielded = Bool

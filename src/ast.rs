@@ -325,7 +325,10 @@ impl MatchArm {
     /// arms of a union in the order of its cases.
     pub fn rank(&self) -> (bool, String) {
         match self.literals.is_empty() {
-            true => (true, type_expr_canonical(&self.param_ty)),
+            true => {
+                let case = type_expr_canonical(&self.param_ty);
+                (true, plain_name(&case).to_string())
+            }
             false => (false, String::new()),
         }
     }
@@ -444,30 +447,6 @@ pub fn is_test_constructor(
             matches!(&p.ty, TypeExpr::Named { name, generics, .. }
                 if generics.is_empty() && capabilities.contains(name))
         })
-}
-
-/// True when `items` declare at least one test: an equation, or a
-/// `TestResult` pair. A test file has no entry of its own — `canon test`
-/// synthesises the `main` that runs the tests — so a test *is* its entry
-/// shape, and the checker accepts a file built from it the same way it
-/// accepts a CLI, HTTP, or web entry.
-pub fn has_test_entry(items: &[Item], capabilities: &HashSet<String>) -> bool {
-    if items
-        .iter()
-        .any(|item| matches!(item, Item::Function(f) if f.sides().is_some()))
-    {
-        return true;
-    }
-    let test_types: HashSet<String> = items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(t) if is_test_newtype(t) => Some(t.name.name.clone()),
-            _ => None,
-        })
-        .collect();
-    items.iter().any(
-        |item| matches!(item, Item::Function(f) if is_test_constructor(f, &test_types, capabilities)),
-    )
 }
 
 /// A **message** is the one input a command takes beside the value it

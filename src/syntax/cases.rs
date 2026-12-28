@@ -999,7 +999,9 @@ impl Elaborator<'_> {
         let scope = st.scope();
         let of = self.env.infer(a, &scope);
         if equality {
-            let of_bool = self.env.root(&of).head() == Some("Bool");
+            let climbing = self.env.may(&of).filter(|answers| self.climbs(answers, st));
+            let main = climbing.as_ref().map_or(&of, |answers| &answers[0]);
+            let of_bool = !self.is_gone(a, &of, st) && self.env.root(main).head() == Some("Bool");
             match b.head() {
                 Some("True") if of_bool => return Ok(flip(self.told(a, st)?)),
                 Some("False") if of_bool => return Ok(flip(not(self.told(a, st)?))),
@@ -1007,9 +1009,9 @@ impl Elaborator<'_> {
             }
             match &b.kind {
                 Kind::Or(options) => {
-                    let options = options.iter().map(|o| self.compared(a, Sign::Equal, o, st));
+                    let each = options.iter().map(|o| self.compared(a, Sign::Equal, o, st));
                     let mut ask = None;
-                    for option in options {
+                    for option in each {
                         match option? {
                             Told::Yes => return Ok(flip(Told::Yes)),
                             Told::No => {}
@@ -1018,7 +1020,12 @@ impl Elaborator<'_> {
                             }
                         }
                     }
-                    return Ok(flip(ask.unwrap_or(Told::No)));
+                    let is_refused = self.is_gone(a, &of, st) && of != Ty::Nothing;
+                    let is_hidden = is_refused && !st.open;
+                    return Ok(match ask {
+                        None if is_hidden && !options.iter().any(|o| is_type(o, st)) => Told::No,
+                        ask => flip(ask.unwrap_or(Told::No)),
+                    });
                 }
                 Kind::Without(whole, except) => {
                     // `Text without "a"` is of the type asked about, or not.
@@ -1046,9 +1053,11 @@ impl Elaborator<'_> {
                 _ => {}
             }
         }
-        // What is missing or refused is no other value.
+        // What is missing is no other value. What is refused is none either,
+        // and no comparison hides it: a law says so.
         if self.is_gone(a, &of, st) {
-            return Ok(told(sign == Sign::NotEqual));
+            let is_other = of == Ty::Nothing || st.open;
+            return Ok(told(is_other && sign == Sign::NotEqual));
         }
         let of = match self.env.may(&of) {
             Some(answers) if self.climbs(&answers, st) => answers[0].clone(),
@@ -1478,16 +1487,31 @@ impl Elaborator<'_> {
         // A passage may compare them as they are.
         let taken = self.env.taken("Same", &of);
         let may = of.each_ref().map(|of| self.env.may(of).is_some());
+        let whole = taken.as_ref().filter(|t| is_whole(t));
+        let is_lifted = may[0] != may[1] && whole.is_none_or(|t| self.lifts(t, may[0]));
+        if is_lifted && !self.in_law.get() {
+            let side = usize::from(may[1]);
+            let refusals = sides(&self.env.may(&of[side]).unwrap_or_default()).2;
+            if !refusals.is_empty() {
+                let refusals = refusals.iter().map(|ty| format!("`{}`", spelled(ty)));
+                let refusals = refusals.collect::<Vec<_>>().join(" or ");
+                let value = printer::line([a, b][side]);
+                return wrong(
+                    format!("`{value}` may be {refusals}, and a comparison would hide it: ask in a `when`"),
+                    a.span,
+                );
+            }
+        }
         let is_case = |case: &Ty, of: &Ty| {
             let fit = self.env.fit(case, of, &mut HashMap::new());
             matches!(fit, Some((_, Fit::Whole))) && self.is_case(case, of)
         };
-        let (a_is, b_is) = match taken.as_ref().filter(|t| is_whole(t)) {
+        let (a_is, b_is) = match whole {
             // A case is compared with a choice as that choice.
             _ if is_case(&of[0], &of[1]) => (self.given(a, &of[1], st)?, self.value(b, st)?.0),
             _ if is_case(&of[1], &of[0]) => (self.value(a, st)?.0, self.given(b, &of[0], st)?),
             // One that may be missing is compared with what it may be.
-            Some(t) if may[0] != may[1] && !self.in_law.get() && self.lifts(t, may[0]) => {
+            Some(_) if is_lifted => {
                 let want = if may[0] { &of[0] } else { &of[1] };
                 (self.given(a, want, st)?, self.given(b, want, st)?)
             }

@@ -40,6 +40,10 @@ Run -> 0 ! Output
 3. **Anything else is refused.** `Line("hi " & "ada")` does not say which
    is the `Greeting` and which is the `Name`.
 
+4. **An input left out is refused.** Where the header is
+   `Country & Price -> Fee`, `Fee(Price)` misses `Country`, and never makes
+   the price a fee: that is a name, `Fee = Price`.
+
 What is given may be written in any order, and `canon check --fix` leaves
 it as written. When a header [numbers its inputs](./passages.md#two-of-one-type),
 they are filled in the order given: `Order(3 & 5)` is `Less`.
@@ -82,6 +86,10 @@ passage to `Same`.
 
 A comparison is a `Bool`. Where it could be read as naming a value, it
 takes parentheses: `Kept = (Done(Todo) = False)`.
+
+A comparison hides no refusal: where `Int(Text)` may be `MalformedInt`,
+`Text(Int(Text) = 3)` is refused, and a `when` that asks `Int(Text) != 3`
+lets the refusal climb.
 
 `A & B` and `A | B` look at `B` only when `A` leaves the answer open.
 What a condition may say of a value is on the page about

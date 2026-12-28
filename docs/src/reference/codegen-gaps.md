@@ -9,8 +9,8 @@ same set, and a clean check guarantees the build won't fail in code
 generation. Each gap below is a self-contained future PR; closing one
 deletes its error.
 
-This page is the canonical list. The checker's `CODEGEN_GAPS` table
-(`src/checker/mod.rs`) mirrors the rejected features, `canon install`'s skip
+This page is the canonical list. The checker's messages
+(`canonc/src/checked/`) name the rejected features by their heading here, `canon install`'s skip
 reasons (`src/bindgen/emit.rs`) mirror the unbindable WIT shapes, and tests
 pin both to this page, so the list stays in one place.
 

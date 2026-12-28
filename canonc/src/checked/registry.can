@@ -32,6 +32,7 @@ Declarations & Title -> IsFiled
 
 Declaring = Declarations
 IsFiled = Bool
+IsNamed = Bool
 
 Item -> Letters
   Letters = Filtered(Actuals(Named(Signature)) & Test = (Text -> Bool = Length(Text) = 1))
@@ -49,6 +50,13 @@ Letters = List(Text)
 Native = Int
 Operating = Map(Text & Text)
 
+Program -> Declarations
+  Declarations = Folded(
+    Every(Program)
+    & Declarations = Map(Text & Item)()
+    & (Declarations & Item -> Declarations = Declaring(Declarations & Item))
+  )
+
 Program -> Registry
   Registry = Registry(
     Capabilities(Program)
@@ -64,11 +72,8 @@ Program -> Registry
     & Choices(Program)
     & Lexicon(Program)
     & Shelf(Program)
-    & Declarations = Folded(
-        Every(Program)
-        & Declarations = Map(Text & Item)()
-        & (Declarations & Item -> Declarations = Declaring(Declarations & Item))
-      )
+    & Declarations(Program)
+    & Lineages(Declarations(Program))
     & Makers(Program)
     & Operating = Folded(
         Operations(Program)
@@ -76,10 +81,23 @@ Program -> Registry
         & (Operating & Text -> Operating = Inserted(Key = Text & Map = Operating & Value = Text))
       )
     & Outcomes()
+    & Takings(Program)
+    & Vocals()
   )
 
 Registry
-  = Capabilities & Cases & Choices & Declarations & Lexicon & Makers & Operating & Outcomes & Shelf
+  = Capabilities
+      & Cases
+      & Choices
+      & Declarations
+      & Lexicon
+      & Lineages
+      & Makers
+      & Operating
+      & Outcomes
+      & Shelf
+      & Takings
+      & Vocals
 
 Registry & Title -> Arity | Nothing
   Arity = 0

@@ -1,13 +1,37 @@
 Arrow & Item & Signature & Type & Typedef & Types & Variants from canonc
 
 Beneath = Text
-Depth = Int
 
-Depth & Registry & Title -> Lineage
-  Lineage = List(Title) then Lineage(Depth = Depth + 1 & Registry & Title = Text)
-    when Beneath(Registry & Title) = Text & Depth < 20
-  Lineage = List(Title) when Beneath(Registry & Title) = Nothing
-  Lineage = List(Title) when Beneath(Registry & Title) = Text & Depth >= 20
+Declarations & Depth & Title -> Lineage
+  Lineage = List(Title) then Lineage(Declarations & Depth = Depth + 1 & Title = Text)
+    when Beneath(Declarations & Title) = Text & Depth < 20
+  Lineage = List(Title) when Beneath(Declarations & Title) = Nothing
+  Lineage = List(Title) when Beneath(Declarations & Title) = Text & Depth >= 20
+
+Declarations & Title -> Beneath | Nothing
+  Beneath = "String"
+    when Value(Key = Title & Map = Declarations) = Nothing & Title = ("Html" | "Json")
+  Beneath = Spelling(Arrow(Signature))
+    when Value(Key = Title & Map = Declarations) = Item & Item = Signature
+  Beneath = Title(Type)
+    when Value(Key = Title & Map = Declarations) = Item
+      & Item = (Arrow | Typedef)
+      & First(Lone(Item)) = Type
+
+Declarations -> Lineages
+  Lineages = Folded(
+    Keys(Declarations)
+    & Lineages = Map(Text & Lineage)()
+    & (Lineages & Text -> Lineages
+        = Inserted(
+            Key = Text
+            & Map = Lineages
+            & Value = Lineage(Declarations & Depth = 0 & Title = Text)
+          )
+      )
+  )
+
+Depth = Int
 
 Item -> Lone
   Lone = Filtered(Factors & Test = (Type -> Bool = Exponent(Type) = 1))
@@ -17,20 +41,13 @@ Item -> Lone
   Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
 
 Lineage = List(Text)
+Lineages = Map(Text & Lineage)
 Lone = Types
 
-Registry & Title -> Beneath | Nothing
-  Beneath = "String"
-    when Value(Key = Title & Map = Declarations(Registry)) = Nothing & Title = ("Html" | "Json")
-  Beneath = Spelling(Arrow(Signature))
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = Signature
-  Beneath = Title(Type)
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = (Arrow | Typedef)
-      & First(Lone(Item)) = Type
-
 Registry & Title -> Lineage
-  Lineage = Lineage(Depth = 0 & Registry & Title)
+  Lineage = Lineage when Value(Key = Title & Map = Lineages(Registry)) = Lineage
+  Lineage = Lineage(Declarations(Registry) & Depth = 0 & Title)
+    when Value(Key = Title & Map = Lineages(Registry)) = Nothing
 
 Registry & Title -> Root
   Root = Text when Lineage(Registry & Title) = Lineage & At(Lineage & Length(Lineage)) = Text

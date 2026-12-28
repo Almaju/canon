@@ -1,11 +1,28 @@
-Arrow & Exponent & Item & Signature & Type & Typedef from canonc
+Arrow & Exponent & Item & Signature & Type & Typedef & Types from canonc
 
 Arrow -> Components
   Components = Folded(
-    Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != "Unit"))
+    Inputs(Arrow)
     & Components = List(Text)()
     & (Components & Type -> Components = Components then Repeated(Exponent(Type) & Title(Type)))
   )
+    when Length(Inputs(Arrow)) != 1 | IsAlone(Arrow) = False
+  Components = List(Text)() when Length(Inputs(Arrow)) = 1 & IsAlone(Arrow) = True
+
+Arrow -> Errand | Nothing
+  Errand = Title(Type) when First(Others) = Type & IsErrand = True
+  IsErrand
+    = (Length(Inputs(Arrow)) = 2
+         & Length(Others) = 1
+         & Length(Several) = 0
+         & Realm(Arrow) != Handler)
+  Nothing when First(Others) = Type & IsErrand = False
+  Others = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != Spelling(Type = Made(Arrow))))
+  Several = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))
+
+Arrow -> IsAlone
+  IsAlone = (Spelling(Type) = "Unit") when First(Inputs(Arrow)) = Type
+  IsAlone = False when First(Inputs(Arrow)) = Nothing
 
 Arrow -> Label
   Label = "-> {Text}" when Errand(Arrow) = Text & Contains(Contained = Text & Scalars()) = False
@@ -14,10 +31,15 @@ Arrow -> Label
   Label = Title(Type = Made(Arrow)) when Errand(Arrow) = Nothing
 
 Components = List(Text)
+Errand = Text
 
 Exponent & Title -> Repeated
   Repeated = List(Text)() when Exponent <= 0
-  Repeated = List(Title) then Repeated(Exponent = Exponent - 1 & Title) when Exponent > 0
+  Repeated = List(Title) then Repeated(Exponent = Exponent - 1 & Title) when Exponent > 1
+  Repeated = List(Title) when Exponent = 1
+
+IsAlone = Bool
+IsErrand = Bool
 
 Item & Makers -> Stocked
   Stocked = Inserted(Key = Label(Arrow) & Map = Makers & Value = Makings(List(Arrow)))
@@ -43,6 +65,8 @@ Nothing -> Scalars
         then "Option"
         then "Result"
 
+Others = Types
+
 Program -> Makers
   Makers = Folded(
     Every(Program)
@@ -57,4 +81,5 @@ Registry & Title -> Makings
 
 Repeated = List(Text)
 Scalars = List(Text)
+Several = Types
 Stocked = Makers

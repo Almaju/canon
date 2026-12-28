@@ -789,10 +789,10 @@ fn load_program(ctx: &mut LoadCtx, sources: &[(String, u32)], dir: &Path) -> Res
     // position that expects `T`. Both run before the checker so type
     // comparisons see the post-rewrite tree.
     unnamed_decl_error(&module, &ctx.unnamed_decls)?;
-    let (mut expand_errors, minted) = crate::monomorph::expand(&mut module);
+    let (expand_errors, minted) = crate::monomorph::expand(&mut module);
     entry_items_start += minted;
     crate::checker::auto_await::transform(&mut module);
-    expand_errors.extend(crate::checker::try_plan::plan(&mut module));
+    crate::checker::try_plan::plan(&mut module);
     let laws = take_laws(&mut module, &mut entry_items_start);
     Ok((module, entry_items_start, spellings, expand_errors, laws))
 }
@@ -2903,6 +2903,20 @@ fn import_line(name: &str, path: &str) -> String {
 /// loader and the format phase agree on it.
 pub fn file_id_of(path: &Path) -> u32 {
     crate::error::file_id(&path.display().to_string())
+}
+
+/// Whether `file` is one of the prelude's, which every program loads from
+/// the compiler.
+pub(crate) fn is_library(file: u32) -> bool {
+    static FILES: OnceLock<HashSet<u32>> = OnceLock::new();
+    let files = FILES.get_or_init(|| {
+        let packages = BUNDLED_PACKAGES.iter().filter(|pkg| pkg.name == PRELUDE);
+        packages
+            .flat_map(|pkg| pkg.files)
+            .map(bundled_file_id)
+            .collect()
+    });
+    files.contains(&file)
 }
 
 /// A file's vendored-package context (it lives under `deps/` or the

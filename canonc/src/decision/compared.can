@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Hole & IsAny & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Piece & Pieces & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word & Words from written
-Bounded & Glossary & Inferred & Kind & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
+Bounded & Foremost & Glossary & Inferred & Kind & Kinds & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
 
 Any = Verdict
 Belonging = Verdict
@@ -16,13 +16,24 @@ Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
   Equated = Matched(Glossary & Kind & Object & State & Subject)
     when Operator = ("!=" | "=")
       & (IsBool = False | Head(Node = Object) = (Text without ("False" | "True")))
-  IsBool = (Head(Kind = Root(Glossary & Kind)) = "Bool")
+  IsBool
+    = (Head(Kind = Root(Glossary & Kind = Prevailing(Glossary & Kind & State))) = "Bool"
+         & IsGone(Glossary & Kind & Node = Subject & State) = False)
 
 Glossary & Kind & Object & State & Subject -> Belonging
   Belonging = Faring
     when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Faring
   Belonging = Settled(IsTrue = (IsGone(Glossary & Kind & Node = Subject & State) = False))
     when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
+
+Glossary & Kind & Object & State & Subject -> IsConcealed
+  IsConcealed
+    = (Kind != Nil
+         & IsFree(State) = False
+         & IsGone(Glossary & Kind & Node = Subject & State) = True
+         & Length(Filtered(Choice & Test = (Node -> Bool = IsTyped(Node & State) = True))) = 0)
+    when Object = Choice
+  IsConcealed = False when Object = (Node without Choice)
 
 Glossary & Kind & Object & State & Subject -> Matched | Fault
   Fault = Fault(Message = "a `{Spelled(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
@@ -62,6 +73,13 @@ Glossary & Kind & Object & State -> IsNever
          & Head(Node = Object) != ""
          & Said(Glossary & Scope(State) & Title = Title(Head(Node = Object))) = Constant)
 
+Glossary & Kind & State -> Prevailing
+  Prevailing = Foremost(Kinds = Opted)
+    when Opted(Glossary & Kind) = Opted & IsClimbing(Glossary & Kinds = Opted & State) = True
+  Prevailing = Kind
+    when Opted(Glossary & Kind) = Opted & IsClimbing(Glossary & Kinds = Opted & State) = False
+  Prevailing = Kind when Opted(Glossary & Kind) = Nothing
+
 Glossary & Nodes & State & Subject -> Any | Fault
   Any = No when First(Nodes) = Nothing
   Any = Prior
@@ -98,11 +116,21 @@ Glossary & Object & Operator & State & Subject -> Sided | Fault
     & State
     & Subject
   )
-  Sided = Leaned(IsContrary = (Operator = "!=") & Verdict = Deeper)
-    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Deeper
-  Sided = Leaned(IsContrary = (Operator = "!=") & Verdict)
+  Sided = Leaned(
+    IsContrary = (Operator = "!="
+       & IsConcealed(
+           Glossary
+           & Kind = Inferred(Glossary & Node = Subject & Scope(State))
+           & Object
+           & State
+           & Subject
+         ) = False)
+    & Verdict
+  )
     when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
       & First(Equated) = Verdict
+  Sided = Leaned(IsContrary = (Operator = "!=") & Verdict = Deeper)
+    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Deeper
   Sided = Weighed(
     Glossary
     & Kind = Inferred(Glossary & Node = Subject & Scope(State))
@@ -120,6 +148,7 @@ Glossary & Object & Prior & State & Subject -> Besides | Fault
   Besides = Prior when Prior = (Verdict without Yes)
 
 IsBool = Bool
+IsConcealed = Bool
 IsExcepting = Bool
 IsLiteral = Bool
 IsNever = Bool
@@ -172,6 +201,7 @@ Pieces -> Raw
       )
   )
 
+Prevailing = Kind
 Raw = Text
 Sided = Verdict
 Single = Node

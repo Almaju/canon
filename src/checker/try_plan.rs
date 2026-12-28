@@ -11,8 +11,8 @@
 //! type declares from it (`None => Hashed`).
 //!
 //! The pass runs on the loaded module before the checker and records
-//! the decision on each `Expr::Try` (`exits`), so the checker and
-//! codegen read one answer. On the way it settles each field read on
+//! the decision on each `Expr::Try` (`exits`), for the generators
+//! to read. On the way it settles each field read on
 //! the field its receiver declares. `Result` and `Option` are not named by the
 //! rule: they are unions like any other, whose shape the compiler
 //! supplies for the canonical ABI.
@@ -22,7 +22,7 @@ use super::{
     method_return_type, SymbolTable,
 };
 use crate::ast::{type_expr_canonical, Block, Expr, Item, LitPart, Module, TypeExpr};
-use crate::error::{CanonError, Span};
+use crate::error::Span;
 use crate::made;
 use std::collections::HashMap;
 
@@ -59,11 +59,10 @@ struct Planner<'a> {
     bodies: HashMap<String, TypeExpr>,
     /// Inside a lambda body, which a `?` cannot leave.
     in_lambda: bool,
-    errors: Vec<CanonError>,
 }
 
-pub fn plan(module: &mut Module) -> Vec<CanonError> {
-    let symbols = super::symbols_for_tooling(module);
+pub fn plan(module: &mut Module) {
+    let symbols = super::symbol_table(module);
     let mut planner = Planner::over(module, &symbols);
     for item in &mut module.items {
         if let Item::Function(func) = item {
@@ -74,14 +73,13 @@ pub fn plan(module: &mut Module) -> Vec<CanonError> {
             planner.block(&mut func.body, &ret, &ret);
         }
     }
-    planner.errors
 }
 
 /// The text of what each of `values` gives, where its type has one: of the
 /// value the passes read, and of the same as its file writes it. The value
 /// asked whether it is a case (`Colour(2) = Red`) is what is shown.
 pub fn shown(module: &Module, values: Vec<(Expr, Expr)>) -> Vec<Option<[Expr; 2]>> {
-    let symbols = super::symbols_for_tooling(module);
+    let symbols = super::symbol_table(module);
     let planner = Planner::over(module, &symbols);
     let asked = |value| match value {
         Expr::Match { scrutinee, .. } => *scrutinee,
@@ -111,7 +109,6 @@ impl<'a> Planner<'a> {
             symbols,
             bodies: bodies.collect(),
             in_lambda: false,
-            errors: Vec::new(),
         }
     }
 
@@ -179,77 +176,6 @@ impl<'a> Planner<'a> {
             };
             self.expr(expr, next, ret);
         }
-        if let Some(last) = block.exprs.last() {
-            self.returned(last, value_ty);
-        }
-    }
-
-    /// A call that ends a body hands its container back as it is: a
-    /// `Result<Read, IoError>` is no `Result<String, IoError>`, since
-    /// `Read` is a stream. What `Ok`, `Err` or `Some` builds in place is
-    /// the checker's (`check_held`), and so is the outermost name.
-    fn returned(&mut self, last: &Expr, declared: &TypeExpr) {
-        let (Expr::MethodCall { .. } | Expr::Constructor { .. }) = last else {
-            return;
-        };
-        let Some(found) = self.type_of(last) else {
-            return;
-        };
-        let [built, wanted] = [&found, declared].map(type_expr_canonical);
-        if head(&built) == head(&wanted) && !self.stands_for(&found, declared) {
-            self.error(
-                format!(
-                    "the passage gives a `{}`, and this is a `{}`",
-                    self.shown(declared),
-                    self.shown(&found)
-                ),
-                last.span(),
-            );
-        }
-    }
-
-    /// `ty` as its reader knows it: what a function gives, for the type
-    /// that stands for it.
-    fn shown(&self, ty: &TypeExpr) -> String {
-        match ty {
-            TypeExpr::Named { name, generics, .. } if !generics.is_empty() => {
-                let held: Vec<_> = generics.iter().map(|g| self.shown(g)).collect();
-                format!("{name}<{}>", held.join(", "))
-            }
-            _ => {
-                let name = type_expr_canonical(ty);
-                match self.symbols.aliases.get(&name) {
-                    Some(built) if self.symbols.given.contains(&name) => built.clone(),
-                    _ => name,
-                }
-            }
-        }
-    }
-
-    /// Whether a value of `p` is one of `q` as it stands: a newtype is
-    /// laid out as what it names, so two of one root stand for each other.
-    fn stands_for(&self, p: &TypeExpr, q: &TypeExpr) -> bool {
-        if let (
-            TypeExpr::Named {
-                name: a,
-                generics: x,
-                ..
-            },
-            TypeExpr::Named {
-                name: b,
-                generics: y,
-                ..
-            },
-        ) = (p, q)
-        {
-            if a == b && x.len() == y.len() {
-                return x.iter().zip(y).all(|(p, q)| self.stands_for(p, q));
-            }
-        }
-        let (p, q) = (type_expr_canonical(p), type_expr_canonical(q));
-        let [p, q] = [&p, &q].map(|name| self.symbols.resolve_alias(name));
-        let [p, q] = [p, q].map(head);
-        p == q || ![p, q].iter().all(|name| self.symbols.knows_type(name))
     }
 
     fn expr(&mut self, expr: &mut Expr, next: Next, ret: &TypeExpr) {
@@ -258,16 +184,13 @@ impl<'a> Planner<'a> {
                 inner,
                 exits,
                 converted,
-                span,
+                ..
             } => {
-                if self.in_lambda {
-                    self.error(
-                        "this may be refused, and a passage written here has nowhere to say it: say what it gives then".to_string(),
-                        *span,
-                    );
-                } else if let Some((planned, through)) = self.decide(inner, &next, ret, *span) {
-                    *exits = planned;
-                    *converted = through;
+                if !self.in_lambda {
+                    if let Some((planned, through)) = self.decide(inner, &next, ret) {
+                        *exits = planned;
+                        *converted = through;
+                    }
                 }
                 self.expr(inner, Next::Operand, ret);
             }
@@ -345,16 +268,8 @@ impl<'a> Planner<'a> {
     }
 
     /// The variants of `inner`'s union that leave the declaration.
-    fn decide(&mut self, inner: &Expr, next: &Next, ret: &TypeExpr, span: Span) -> Option<Plan> {
-        let ty = self.type_of(inner);
-        let Some(variants) = ty.as_ref().and_then(|t| self.variants_of(t)) else {
-            let shown = ty
-                .as_ref()
-                .map(type_expr_canonical)
-                .unwrap_or_else(|| expr_type_name_in_scope(inner, self.symbols));
-            self.error(format!("`{shown}` cannot be refused"), span);
-            return None;
-        };
+    fn decide(&self, inner: &Expr, next: &Next, ret: &TypeExpr) -> Option<Plan> {
+        let variants = self.variants_of(&self.type_of(inner)?)?;
         let receiving = self.variants_of(ret).unwrap_or_default();
         let through: Vec<Option<String>> = variants
             .iter()
@@ -387,7 +302,6 @@ impl<'a> Planner<'a> {
             .filter(|(_, exits)| !**exits)
             .map(|(v, _)| v)
             .collect();
-        let ret_shown = type_expr_canonical(ret);
         let continuing = match staying.as_slice() {
             [one] => one.name.clone(),
             [] => {
@@ -401,37 +315,10 @@ impl<'a> Planner<'a> {
                 }
                 match taken.as_slice() {
                     [one] => one.name.clone(),
-                    _ => {
-                        self.error(
-                            format!(
-                                "which answer goes on is not said: the passage gives `{ret_shown}`, and this `{}`",
-                                type_expr_canonical(ty.as_ref()?)
-                            ),
-                            span,
-                        );
-                        return None;
-                    }
+                    _ => return None,
                 }
             }
-            many => {
-                let refusals: Vec<String> = many
-                    .iter()
-                    .filter(|v| !matches!(&v.name[..], "Ok" | "Some"))
-                    .map(|v| match (&v.name[..], &v.payload) {
-                        ("None", _) => "`Unit`".to_string(),
-                        ("Err", Some(payload)) => format!("`{}`", type_expr_canonical(payload)),
-                        (name, _) => format!("`{name}`"),
-                    })
-                    .collect();
-                self.error(
-                    format!(
-                        "this may be {}, and the header does not answer it: say what it gives then",
-                        refusals.join(" or ")
-                    ),
-                    span,
-                );
-                return None;
-            }
+            _ => return None,
         };
         let converted = variants
             .iter()
@@ -447,10 +334,6 @@ impl<'a> Planner<'a> {
                 .collect(),
             converted,
         ))
-    }
-
-    fn error(&mut self, message: String, span: Span) {
-        self.errors.push(CanonError::CheckError { message, span });
     }
 
     /// The full type of a `?`'s operand, as far as signatures say.
@@ -762,11 +645,6 @@ impl<'a> Planner<'a> {
             }
         }
     }
-}
-
-/// `List` for `List<Int>`.
-fn head(name: &str) -> &str {
-    name.split('<').next().unwrap_or(name)
 }
 
 fn variant(name: &str, payload: Option<TypeExpr>) -> Variant {

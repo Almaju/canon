@@ -40,8 +40,9 @@ IsReading = Bool
 
 Said & Title -> IsOwned
   IsOwned = (Owner(Lent) = Text(Title)) when Said = Lent
-  IsOwned = Contains(Contained = Owner(Title) & Owners(Replied)) when Said = Replied
+  IsOwned = Contains(Contained = Owner & Owners(Replied)) when Said = Replied
   IsOwned = False when Said = (Said without (Lent | Replied))
+  Owner = Title
 
 Sides & Title -> IsNaming
   IsNaming
