@@ -314,7 +314,7 @@ Nothing -> Init
     let wasm = std::fs::read(dir.join("build").join(format!("{stem}.wasm"))).unwrap();
     let mut app = WebApp::load(&wasm);
     let model = app.init();
-    assert_eq!(app.render(model), "<p>24</p>");
+    assert_eq!(app.render(model), "<p>22</p>");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

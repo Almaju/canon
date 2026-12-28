@@ -100,7 +100,7 @@ Codex & Title -> Phrase | Nothing
 
 Codex & Title -> Spelling
   Spelling = Phrase when Phrase(Codex & Title) = Phrase
-  Spelling = Snake(Named = Local(Title)) when Phrase(Codex & Title) = Nothing
+  Spelling = Snake(Named = Source(Title)) when Phrase(Codex & Title) = Nothing
 
 Codex & Types -> IsPlain
   IsPlain = (Length(Filtered(Types & Grain(Codex & Type) = "optional")) = 0)

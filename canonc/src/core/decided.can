@@ -1,8 +1,9 @@
-Arrow & Expr & Inputs & Operand & Parameters & Steps & Type & Types from canonc
+Arrow & Body & Expr & Inputs & Operand & Parameters & Steps & Types from canonc
 Cased & Casts & Decision & Entered & State from decision
-Entrances & Glossary & Inferred & IsEntry & Kind & Kinds & Parts & Scope & Simple from kinds
+Entrances & Glossary & Head & Inferred & IsEntry & Kind & Kinds & Parts & Scope & Simple & Title & Wanted from kinds
 Fault & Law & Laws & Node & Passage from written
 
+Avowed = Decision
 Decided = Valued
 
 Decision & Kind & Passage -> Incarnate
@@ -22,6 +23,58 @@ Decision & Kind & Passage -> Incarnate
     & Traces(Decision)
   )
 
+Decision & Passage & Setting & State -> Avowed
+  Avowed = Decision
+    when Sole(Passage) = Sole
+      & Gives(Passage) = Gives
+      & IsRenamed(
+          Glossary(Setting)
+          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
+          & Wanted = Gives
+        ) = False
+  Avowed = Decision
+    when Sole(Passage) = Sole
+      & Gives(Passage) = Gives
+      & IsRenamed(
+          Glossary(Setting)
+          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
+          & Wanted = Gives
+        )
+      & At(Body(Decision) & Length(Body(Decision))) = Nothing
+  Avowed = Decision when Sole(Passage) = Nothing | Gives(Passage) = Nothing
+  Avowed = Decision(
+    Body = (Taken(Body(Decision) & Length(Body(Decision)) - 1)
+       then Expr(
+              Relabelled(
+                Expr
+                & Node = Passage
+                & Offered = List()
+                & Setting
+                & Title = Title(Head(Kind = Gives))
+              )
+            ))
+    & Traces = (Traces(Decision)
+         then Traces(
+                Relabelled(
+                  Expr
+                  & Node = Passage
+                  & Offered = List()
+                  & Setting
+                  & Title = Title(Head(Kind = Gives))
+                )
+              ))
+  )
+    when Sole(Passage) = Sole
+      & Gives(Passage) = Gives
+      & IsRenamed(
+          Glossary(Setting)
+          & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
+          & Wanted = Gives
+        )
+      & At(Body(Decision) & Length(Body(Decision))) = Expr
+
+Gives = Kind
+
 Glossary & Laws & Passage -> Heeding | Fault
   Heeding
     = Cased(Glossary & Law & Passage) then Heeding(Glossary & Laws = Skipped(Laws & 1) & Passage)
@@ -39,18 +92,37 @@ Kinds -> Intake
 Passage & Setting & State -> Decided
   Decided = Barren(Fault) when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Fault
   Decided = Incarnate(
-    Decision = Decision(
-      Casts = Heeding
-      & Setting = Setting(Setting & Goal = Quest(Passage))
-      & State = Entered(Passage & State)
+    Decision = Avowed(
+      Decision(
+        Casts = Heeding
+        & Setting = Setting(Setting & Goal = Quest(Passage))
+        & State = Entered(Passage & State)
+      )
+      & Passage
+      & Setting
+      & State
     )
     & Kind = Inferred(Glossary(Setting) & Node = Passage & Scope(State))
     & Passage
   )
     when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
 
+Passage -> Gives | Nothing
+  Gives = Kind(Node) when Length(Answers(Passage)) = 1 & First(Answers(Passage)) = Node
+  Nothing when Length(Answers(Passage)) != 1
+
 Passage -> Quest
   Quest = Kind(Nil) then Simple(Title = "Text") when IsEntry(Passage)
   Quest = List(Answers(Passage) & (Node -> Kind = Kind(Node))) when IsEntry(Passage) = False
 
+Passage -> Sole | Nothing
+  Nothing when Length(Laws(Passage)) != 1
+  Nothing when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Condition(Law) = Node
+  Sole = Node
+    when Length(Laws(Passage)) = 1
+      & First(Laws(Passage)) = Law
+      & Condition(Law) = Nothing
+      & Meaning(Law) = Node
+
 Quest = Kinds
+Sole = Node
