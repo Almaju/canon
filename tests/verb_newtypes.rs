@@ -101,6 +101,9 @@ const PINNED: &[&str] = &[
     "canonc/src/core/built.can: Expr & Title -> Parted",
     "canonc/src/core/built.can: Expr & Title -> Yielded",
     "canonc/src/core/built.can: Expr -> Raised",
+    // A piece of a message is cut into the pieces it holds.
+    "canonc/src/core/source-message.can: FormWords -> FinalWords",
+    "canonc/src/core/source-message.can: FormWords -> InnerWords",
     // A value where another type is asked for is told the way there.
     "canonc/src/core/coerced.can: Coerced & Kind & Node & Setting & Wanted -> Renaming",
     "canonc/src/core/coerced.can: Coerced & Traces -> Augmented",

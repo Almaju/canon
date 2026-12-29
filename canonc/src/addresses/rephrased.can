@@ -1,3 +1,5 @@
+SpokenMessage from core
+
 Cursor = Int
 
 Cursor & Text -> Hemline
@@ -81,7 +83,7 @@ Text -> Rephrased
     & Rejoined = ""
     & (Rejoined & Text -> Rejoined = "{Rejoined}`{Restated(Text)}")
   )
-  Rephrased = Substring(Text = Rejoined & From = 2 & To = Length(Rejoined))
+  Rephrased = SpokenMessage(Text = Substring(Text = Rejoined & From = 2 & To = Length(Rejoined)))
 
 Text -> Restated
   Restated = Retold(Cursor = 1 & Text) when Contains(Text & " = HttpAnswer(") = False

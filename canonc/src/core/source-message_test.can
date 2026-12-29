@@ -1,0 +1,16 @@
+SourceMessage(Text = "`Eq` takes `String`") = "`Same` takes `Text`"
+
+SourceMessage(Text = "a \"`\"String\" => Unit`\", schema `Int` (a `Int`)")
+  = "a \"`\"String\" -> Nothing`\", schema `Int` (an `Int`)"
+
+SourceMessage(Text = "a `List<Option<Int>>`, not `Result<Int, String>`")
+  = "a `List(Int | Nothing)`, not `Int | Text`"
+
+SourceMessage(Text = "a `canon.Key<Int>`") = "a `Key(Int) from canon`"
+SourceMessage(Text = "a `canon.time.Now`") = "a `Now from canon.time`"
+SourceMessage(Text = "in a `*_test.can` file") = "in a `*_test.can` file"
+SourceMessage(Text = "no `Int^2 => Ord`") = "no `Int 1 & Int 2 -> Order`"
+SourceMessage(Text = "run `canon check --fix`") = "run `canon check --fix`"
+SourceMessage(Text = "the `User.Eq`, one of `Column.1`") = "the `Same(User)`, one of `Column 1`"
+SourceMessage(Text = "write `Name * User => Tag`") = "write `Name & User -> Tag`"
+SpokenMessage(Text = "a `Int`, not a `Text`") = "an `Int`, not a `Text`"
