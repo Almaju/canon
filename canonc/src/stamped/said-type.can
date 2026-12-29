@@ -4,17 +4,20 @@ Title from checked
 AppliedAnswer = Type
 
 Arrow & Title -> MatchAnswer | Nothing
-  MatchAnswer = Type(Arrow) when HeadName(Type(Arrow)) != Title
-  Nothing when HeadName(Type(Arrow)) = Title
+  MatchAnswer = Type(Arrow) when HeadName(Type(Arrow)) != Title | Length(Types(Type(Arrow))) != 0
+  Nothing when HeadName(Type(Arrow)) = Title & Length(Types(Type(Arrow))) = 0
 
 Arrow -> TakenTypes
   TakenTypes = Filtered(Inputs(Arrow) & Title(Type) != "Unit")
 
-ArrowRow & GivenHeads & Title -> PlainMatch | Nothing
+ArrowRow & GivenHeads & OwnHeads & Title -> PlainMatch | Nothing
   FitArrows = Filtered(ArrowRow & Length(TakenTypes(Arrow)) = Length(GivenHeads))
-  Nothing when Length(SameArrows) = 0 & (Length(FitArrows) != 1 | GivenHeads = List(Title))
+  IsOwnForm = (Length(
+     Filtered(GivenHeads & Contains(Contained = Text & List = OwnHeads) = False)
+   ) = 0)
+  Nothing when Length(SameArrows) = 0 & (Length(FitArrows) != 1 | IsOwnForm)
   PlainMatch = First(FitArrows)
-    when Length(SameArrows) = 0 & Length(FitArrows) = 1 & GivenHeads != List(Title)
+    when Length(SameArrows) = 0 & Length(FitArrows) = 1 & IsOwnForm = False
   PlainMatch = First(SameArrows) when Length(SameArrows) != 0
   SameArrows = Filtered(FitArrows & List(TakenTypes(Arrow) & (Type -> Text = HeadName(Type))) = GivenHeads)
 
@@ -70,7 +73,12 @@ Atlas & CalledSort -> PlainAnswer | Nothing
     & (Type -> Text = HeadName(Type))
   )
   PlainAnswer = MatchAnswer(
-    Arrow = PlainMatch(ArrowRow = PlainArrows(Atlas & Title = CalledName) & GivenHeads & Title = CalledName)
+    Arrow = PlainMatch(
+      ArrowRow = PlainArrows(Atlas & Title = CalledName)
+      & GivenHeads
+      & OwnHeads(Atlas & Type = PlainType(Text = CalledName))
+      & Title = CalledName
+    )
     & Title = CalledName
   )
 
@@ -113,6 +121,12 @@ Atlas & Type -> AppliedAnswer
   AppliedAnswer = Type(Arrow(Signature))
     when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item & Item = Signature
 
+Atlas & Type -> OwnHeads
+  OwnHeads = List(
+    (TypeKin(Atlas & Type) then CasesOf(Atlas & Type) then FormFields(Atlas & Type))
+    & (Type -> Text = HeadName(Type))
+  )
+
 CalledText & StampParts -> HeldIn
   HeldIn = Type(Exponent = 1 & Named = CalledText & Types = List(SaidType(First(StampParts))))
     when First(StampParts) = StampPart & Named(Type = SaidType(StampPart)) != ""
@@ -129,11 +143,13 @@ GivenHeads = List(Text)
 HeldIn = Type
 IsCountedTitle = Bool
 IsKeptTitle = Bool
+IsOwnForm = Bool
 IsPlainForm = Bool
 KeptTitles = List(Text)
 KinOf = Types
 ListTypes = Types
 MatchAnswer = Type
+OwnHeads = List(Text)
 PipedType = Type
 PlainAnswer = Type
 PlainMatch = Arrow

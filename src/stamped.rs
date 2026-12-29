@@ -103,7 +103,7 @@ fn mark(item: &Item) -> char {
 }
 
 /// Whether `item` is written with letters: its copies stand for it.
-fn is_schema(item: &Item) -> bool {
+pub(crate) fn is_schema(item: &Item) -> bool {
     match item {
         Item::TypeDef(t) => !t.generic_params.is_empty(),
         Item::Function(f) => !f.generic_params.is_empty() && !f.is_law(),

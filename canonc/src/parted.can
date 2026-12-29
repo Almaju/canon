@@ -74,6 +74,9 @@ Signature -> Minted
 Signature -> Trait
   Trait
     = (Length(Body(Arrow(Signature))) = 0
-         & Trait(Formals(Arrow(Signature)) & Inputs(Arrow(Signature))))
+         & Trait(
+             Formals = List(Parameters(Arrow(Signature)) & (Parameter -> Named = Named(Parameter)))
+             & Inputs(Arrow(Signature))
+           ))
 
 Trait = Bool

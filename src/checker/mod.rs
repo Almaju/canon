@@ -208,10 +208,15 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .filter(|e| !unsatisfied || local.contains(&e.span().file)),
     );
     errors.extend(streams_read_twice(&stated, &local));
+    let laws: HashSet<u32> = (loaded.laws.iter())
+        .flat_map(|law| crate::spans::pieces(Item::Function(law.clone())))
+        .collect();
+    let (of_laws, mut errors): (Vec<_>, Vec<_>) =
+        { errors.into_iter() }.partition(|e| laws.contains(&e.span().piece));
+    // What a law gets wrong, the body found from it does too.
+    errors.retain(|e| !of_laws.iter().any(|law| law.message() == e.message()));
+    errors.splice(0..0, of_laws);
     if let Some(refusal) = &loaded.refusal {
-        let laws: HashSet<u32> = (loaded.laws.iter())
-            .flat_map(|law| crate::spans::pieces(Item::Function(law.clone())))
-            .collect();
         errors.retain(|e| {
             laws.contains(&e.span().piece) && !e.message().contains(crate::stamped::UNSATISFIED)
         });
@@ -637,8 +642,7 @@ fn prune_to_reachable(module: &Module, entry_items_start: usize) -> Module {
 }
 
 /// What `canonc` compiles for a loaded program: every declaration the
-/// entry reaches, as written, in load order, each once.
-/// A type the program declares hides a dependency's of the same name.
+/// entry reaches, in load order, each copy of a generic one by its own name.
 pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
     // A prelude declaration taking a function type (`Filter`, `List`
     // over a lambda) is one `canonc` lowers itself, as a loop; the
@@ -678,51 +682,66 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
         keep
     });
     let pruned = prune_to_reachable(&module, start);
-    let mut seen = HashSet::new();
-    let mut written: Vec<Item> = Vec::new();
-    for item in &pruned.items {
-        let piece = item.span().piece;
-        let Some(kept) = loaded.pieces.get(&piece) else {
-            continue;
-        };
-        if !seen.insert(piece) {
-            continue;
-        }
-        let mut kept = Item::clone(kept);
-        // An example, that the harness calls by its number.
-        if let (Item::Function(f), Item::Function(kept)) = (item, &mut kept) {
-            if f.sides().is_some() {
-                kept.name.name = f.name.name.clone();
-            }
-        }
-        written.push(kept);
-    }
     let mut items = Vec::new();
-    for mut item in written {
-        if let Some(spellings) = loaded.spellings.get(&item.span().file) {
-            crate::ast::each_name(&mut item, &mut |name, of| {
-                let theirs = of.and_then(|of| loaded.spellings.get(&of));
-                respell(name, theirs.unwrap_or(spellings));
-            });
-        }
+    let is_schema = crate::stamped::is_schema;
+    for item in pruned.items.into_iter().filter(|item| !is_schema(item)) {
         match item {
             Item::Function(f) if f.sides().is_some() => items.extend(called(f)),
+            Item::Function(f) if f.extern_wasm.is_some() => items.push(bound(f)),
+            Item::Function(mut f) => {
+                ruled::unified(&mut f);
+                items.push(Item::Function(ruled::written(f)));
+            }
             item => items.push(item),
         }
     }
-    items.extend(loaded.harness.iter().cloned());
-    let mut module = Module {
+    for item in &mut items {
+        crate::ast::each_name(item, &mut |name, _| {
+            *name = name.replace(crate::ast::EQUATION, "Equation");
+            if functions.contains(name.as_str()) {
+                name.truncate(name.find('<').unwrap_or(name.len()));
+            }
+            if name.contains('.') {
+                *name = respelled(name);
+            }
+        });
+    }
+    Module {
         imports: Vec::new(),
         items,
         span: module.span,
         wit: None,
+    }
+}
+
+/// The binding `f`: what it holds is the name of what it binds. What HTTP asks
+/// of its own resources is known by its name alone.
+fn bound(mut f: FunctionDef) -> Item {
+    let name = match &f.receiver {
+        Some(made) if f.name.name == "Self" => made.clone(),
+        _ => f.name.clone(),
     };
-    // What a passage gives is known of the settled program only.
-    let mut settled = crate::settled::settled(module.clone());
-    crate::ast::resolve_new_syntax(&mut settled);
-    let symbols = symbol_table(&settled);
-    settle_fields(&mut module, &symbols);
-    module
+    ruled::unified(&mut f);
+    let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
+    if path.starts_with("wasi:http/types@") && crate::loader::is_library(f.span.file) {
+        return Item::TypeDef(TypeDef {
+            name,
+            generic_params: Vec::new(),
+            body: TypeExpr::Function {
+                generic_params: Vec::new(),
+                params: f.params.iter().map(|p| p.ty.clone()).collect(),
+                return_ty: Box::new(f.return_ty.clone()),
+                span: f.span,
+            },
+            function: false,
+            span: f.span,
+        });
+    }
+    f.body.exprs = vec![Expr::StringLit {
+        value: path.rsplit('#').next().unwrap_or(path).to_string(),
+        span: f.span,
+    }];
+    Item::Function(ruled::written(f))
 }
 
 /// The example `example`, numbered `=7`, as the passage `Nothing ->
@@ -739,9 +758,6 @@ fn called(mut example: FunctionDef) -> [Item; 2] {
     );
     example.name.name = name;
     example.anonymous = true;
-    if let [Expr::MethodCall { method, .. }] = &mut example.body.exprs[..] {
-        method.name = "eq".to_string();
-    }
     let is = TypeDef {
         name: example.name.clone(),
         generic_params: Vec::new(),
@@ -752,14 +768,24 @@ fn called(mut example: FunctionDef) -> [Item; 2] {
     [Item::TypeDef(is), Item::Function(example)]
 }
 
+/// `name` with each name in it that has a module (`Box<acme.billing.Id>`)
+/// written as one of its own.
+fn respelled(name: &str) -> String {
+    let mut out = String::new();
+    for word in name.split_inclusive(['<', ',', '>', ' ']) {
+        let end = word.trim_end_matches(['<', ',', '>', ' ']).len();
+        let mut own = crate::ast::capitalised(&word[..end]);
+        respell(&mut own);
+        out += &own;
+        out += &word[end..];
+    }
+    out
+}
+
 /// Writes `name`, when two modules declare it, as one type name of its
 /// own: `acme.billing.Id` becomes `AcmeBilling.Id`.
-fn respell(name: &mut String, spellings: &HashMap<String, String>) {
-    let spelling = match spellings.get(&crate::ast::capitalised(name)) {
-        Some(spelling) => spelling,
-        None => &*name,
-    };
-    let Some((home, own)) = spelling.rsplit_once('.') else {
+fn respell(name: &mut String) {
+    let Some((home, own)) = name.rsplit_once('.') else {
         return;
     };
     let home: String = home

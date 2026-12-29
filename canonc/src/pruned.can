@@ -63,7 +63,6 @@ Catalog & Gathered & Index & Items -> Roots
   Roots = Index then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
       & (IsProbe(Arrow)
            | Named(Type(Arrow)) = ("Flow@Sent" | "Run")
            | Handles(Arrow)
@@ -72,7 +71,6 @@ Catalog & Gathered & Index & Items -> Roots
   Roots = List() then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
       & IsProbe(Arrow) = False
       & Named(Type(Arrow)) != ("Flow@Sent" | "Run")
       & Handles(Arrow) = False
@@ -81,8 +79,6 @@ Catalog & Gathered & Index & Items -> Roots
   Roots = List() when At(Items & Gathered) = Nothing
   Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
 
 Covered = Live
 IsDocked = Bool

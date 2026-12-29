@@ -7,7 +7,7 @@ Emitted = Text
 Harbour -> Emitted
   Emitted = Failure when Wasm(Imports(Harbour) & Items = Wired) = Failure
   Emitted = Hexed(Code = Wasm) when Wasm(Imports(Harbour) & Items = Wired) = Wasm
-  Wired = Wired(Items = Hoisted(Items = Spread(Items = Typed(Items(Harbour)))))
+  Wired = Wired(Items = Hoisted(Items = Spread(Items(Harbour))))
 
 Items & Texts -> Emitted
   Emitted = "{Unread}" when Harbour(Flowing(Items) & Texts) = Unread

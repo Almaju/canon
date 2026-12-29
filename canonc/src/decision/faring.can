@@ -66,7 +66,10 @@ Glossary & Kind & Quarry & State -> IsUnbound
     = (Head(Kind = Quarry) != ""
          & IsLoose(State) = False
          & IsBound(State & Title = Title(Head(Kind = Quarry))) = False
-         & IsAmong(Kinds = Chain(Glossary & Kind) & Quarry))
+         & IsAmong(
+             Kinds = Filtered(Chain(Glossary & Kind) & Length(Within(Kind)) = Length(Within(Kind = Quarry)))
+             & Quarry
+           ))
 
 Glossary & Kind -> Lineage
   Lineage = Sifting(Found = List() & Glossary & Pending = List(Kind))

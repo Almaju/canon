@@ -2,31 +2,6 @@ Gathered & Mark from canonc
 
 Actuals = List(Named)
 
-Actuals & Expected & Formals & Given -> Inferred
-  Inferred = Actuals when Position = 0 & Stem(Expected) != Stem(Given)
-  Inferred = Taken(Actuals & Position - 1) then Given then Skipped(Actuals & Position)
-    when Position != 0
-  Inferred = Unified(
-    Actuals
-    & Expecting = Actuals(Expected)
-    & Formals
-    & Gathered = 1
-    & Giving = Actuals(Given)
-  )
-    when Position = 0 & Stem(Expected) = Stem(Given)
-  Position = Position(Expected & Formals & Gathered = 1)
-
-Actuals & Expecting & Formals & Gathered & Giving -> Unified
-  Unified = Actuals when At(Expecting & Gathered) = Nothing
-  Unified = Unified(
-    Inferred(Actuals & Expected = Named & Formals & Given(Gathered & Giving))
-    & Expecting
-    & Formals
-    & Gathered = Gathered + 1
-    & Giving
-  )
-    when At(Expecting & Gathered) = Named
-
 Actuals & Formals & Named -> Instantiated
   Instantiated = "{Stem(Named)}<{
     Commas(
@@ -52,9 +27,6 @@ Actuals -> Commas
       )
   )
 
-Arrow -> Formals
-  Formals = Named(Parameters(Arrow))
-
 Capital = Named
 Commas = Text
 
@@ -75,10 +47,6 @@ Cursor & Depth & Named & Start -> Actuals
   Actuals = List(Substring(Named & From = Start & To = Cursor - 1))
     when ByteAt(Raw = Named & Cursor) = Byte & Byte = 62 & Depth = 0
 
-Declared -> Parametric
-  Parametric = (Length(Types(Type(Typedef))) != 0) when Declared = Typedef
-  Parametric = False when Declared = Nothing
-
 Depth = Int
 Erased = Named
 Expected = Named
@@ -89,17 +57,8 @@ Expected & Formals & Gathered -> Position
   Position = Position(Expected & Formals & Gathered = Gathered + 1)
     when At(Formals & Gathered) = Named & Named != Expected
 
-Expecting = List(Named)
 Formals = List(Named)
-
-Gathered & Giving -> Given
-  Given = "" when At(Giving & Gathered) = Nothing
-  Given = Named when At(Giving & Gathered) = Named
-
 Generic = Bool
-Given = Named
-Giving = List(Named)
-Inferred = Actuals
 Instantiated = Named
 Mangled = Named
 
@@ -107,19 +66,6 @@ Mark & Named -> Actuals
   Actuals = Actuals(Cursor = Mark + 1 & Depth = 0 & Named & Start = Mark + 1)
     when Length(Named) >= Mark
   Actuals = List() when Length(Named) < Mark
-
-Named & Typedef -> Specialized
-  Specialized = Typedef when Length(Types(Type(Typedef))) = 0 | Length(Actuals(Named)) = 0
-  Specialized = Typedef(
-    Shape = Factors(Substituted(Actuals(Named) & Formals(Typedef) & Types = Factors))
-    & Type(Type(Typedef) & Named)
-  )
-    when Length(Types(Type(Typedef))) != 0 & Length(Actuals(Named)) != 0 & Shape(Typedef) = Factors
-  Specialized = Typedef(
-    Shape = Variants(Substituted(Actuals(Named) & Formals(Typedef) & Types = Variants))
-    & Type(Type(Typedef) & Named)
-  )
-    when Length(Types(Type(Typedef))) != 0 & Length(Actuals(Named)) != 0 & Shape(Typedef) = Variants
 
 Named & Types -> Mangled
   Mangled = "{Named}<{Commas(Actuals = Named(Types))}>" when Length(Types) != 0
@@ -150,14 +96,10 @@ Named -> Stem
   Stem = Substring(Named & From = 1 & To = Mark(Cursor = 1 & Raw = Named & Sign = 60) - 1)
     when Generic(Named)
 
-Parametric = Bool
 Position = Int
-Specialized = Typedef
 Start = Int
 Stem = Text
 Substituted = Types
 
 Typedef -> Formals
   Formals = Named(Types(Type(Typedef)))
-
-Unified = Actuals

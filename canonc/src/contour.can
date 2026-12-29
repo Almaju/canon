@@ -1,4 +1,0 @@
-Arrow -> Contour
-  Contour = Named(Inputs(Arrow)) then Named(Type(Arrow))
-
-Contour = List(Named)

@@ -1,0 +1,19 @@
+Cutoff = Int
+Cutoffs = List(Cutoff)
+
+Cutoffs & Weighting -> Litmuses
+  Litmuses
+    = Litmus(Cutoff & Weighting)
+        then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs)
+  Litmuses = List() when First(Cutoffs) = Nothing
+  Litmuses = Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs) = False
+
+Litmus = Cutoff & Weighting
+Litmuses = List(Litmus)
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Length(Litmuses(Cutoffs(1 then 2 then 3) & Weighting = 1))}"
+
+Weighting = Int

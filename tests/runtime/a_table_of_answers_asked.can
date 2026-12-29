@@ -1,0 +1,15 @@
+Marks = Map(Text & Bool)
+
+Marks & Texts -> Shown
+  Shown = "{Length(Filtered(Texts & Value(Key = Text & Map = Marks) = True))}"
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then Shown(
+               Marks = Inserted(Key = "a" & Map = Map(Text & Bool)() & Value = True)
+               & Texts("a" then "b")
+             )
+
+Shown = Text
+Texts = List(Text)

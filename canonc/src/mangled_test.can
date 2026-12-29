@@ -1,30 +1,23 @@
-Gathered & Pattern from canonc
+Gathered & Item from canonc
 
-Pattern -> Spoken
-  Fleshed = Fleshed(Actuals = List(Named("Found<Int>")) & Variant)
-  Spoken = "" when Pattern = (Number | Quoted)
-  Spoken = Folded(Types(Fleshed) & "{Named(Fleshed)}:" & (Spoken & Type -> Spoken = "{Spoken}{Named(Type)}"))
-    when Pattern = Variant
+Item -> Spoken
+  Spoken = "" when Item = (Arrow | Signature)
+  Spoken = Mangled(Named(Type(Typedef)) & Types(Type(Typedef))) when Item = Typedef
 
 Spoken = Text
-
-Commas(
-  Inferred(Actuals = List(Named("")) & Expected = "T" & Formals = List(Named("T")) & Given = "Int")
-)
-  = "Int"
-
-Mangled(Named = "Pair" & Types = List(Type(Exponent = 1 & Named = "K" & Types = List())))
-  = "Pair<K>"
 
 Position(Expected = "V" & Formals = (Named("K") then Named("V")) & Gathered = 1) = 2
 
 Spoken(
-  Pattern = Variant(
-    Exponent = 1
-    & Named = "Some<Found>"
-    & Types = List(Type(Exponent = 1 & Named = "Found" & Types = List()))
+  Item = Typedef(
+    Shape = Factors(List())
+    & Type(
+        Exponent = 1
+        & Named = "Pair"
+        & Types = List(Type(Exponent = 1 & Named = "K" & Types = List()))
+      )
   )
 )
-  = "Some<Found>:Found<Int>"
+  = "Pair<K>"
 
 Stem(Named = "Box<T>") = "Box"

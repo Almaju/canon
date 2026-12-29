@@ -10,18 +10,9 @@ Asked & Catalog & Items -> Slot
 Asked & Gathered & Index & Items & Modeled -> Faced | Nothing
   Faced = Faced(Asked & Gathered = Gathered + 1 & Index & Items & Modeled)
     when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Faced = Faced(Asked & Gathered = Gathered + 1 & Index & Items & Modeled)
-    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
   Faced = Faced(Asked & Gathered = Gathered + 1 & Index = Index + 1 & Items & Modeled)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Role(Arrow & Modeled) != Asked
-  Faced = Int(Index)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Role(Arrow & Modeled) = Asked
+    when At(Items & Gathered) = Item & Item = Arrow & Role(Arrow & Modeled) != Asked
+  Faced = Int(Index) when At(Items & Gathered) = Item & Item = Arrow & Role(Arrow & Modeled) = Asked
 
 Assembly & Catalog & Data & Items -> Browsed
   Browsed

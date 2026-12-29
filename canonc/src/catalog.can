@@ -1,34 +1,6 @@
 Gathered & Item from canonc
 
 Catalog = Numbering & Roster
-
-Catalog & Items -> Recataloged
-  Afresh = 56 when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Nothing
-  Afresh = Index
-    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
-      & At(Items & Length(Numbering(Catalog))) = Item
-      & Item = (Signature | Typedef)
-  Afresh = Index
-    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
-      & At(Items & Length(Numbering(Catalog))) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-  Afresh = Index
-    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
-      & At(Items & Length(Numbering(Catalog))) = Nothing
-  Afresh = Index + 1
-    when At(Numbering(Catalog) & Length(Numbering(Catalog))) = Index
-      & At(Items & Length(Numbering(Catalog))) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-  Recataloged = Cataloged(
-    Gathered = Length(Numbering(Catalog)) + 1
-    & Index = Afresh
-    & Items
-    & Numbering(Catalog)
-    & Roster(Catalog)
-  )
-
 Cataloged = Catalog
 Enrolled = Roster
 Filed = Roster
@@ -44,9 +16,8 @@ Gathered & Index & Items & Numbering & Roster -> Cataloged
     & Roster = Registered(Gathered & Item & Roster)
   )
     when At(Items & Gathered) = Item
-  Later = Index + 1 when Item = Arrow & Length(Parameters(Arrow)) = 0
+  Later = Index + 1 when Item = Arrow
   Later = Index when Item = (Signature | Typedef)
-  Later = Index when Item = Arrow & Length(Parameters(Arrow)) != 0
 
 Gathered & Item & Roster -> Registered
   Commanding = Folded(
@@ -141,7 +112,6 @@ Left = Roster
 Numbering = List(Index)
 Perched = Roster
 Rank = Int
-Recataloged = Catalog
 Registered = Roster
 Right = Roster
 Roosted = Seating

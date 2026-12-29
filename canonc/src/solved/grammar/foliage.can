@@ -64,11 +64,11 @@ Cutoffs & Weighting -> Litmuses
     = Litmus(Asks = "Eq" & Cutoff & Weighting)
         then Litmus(Asks = "Lt" & Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs)
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff(Cutoff + 1) & Cutoffs)
   Litmuses
     = Litmus(Asks = "Lt" & Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs) = False
+    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff(Cutoff + 1) & Cutoffs) = False
   Litmuses = List() when First(Cutoffs) = Nothing
 
 Cutoffs -> Mask

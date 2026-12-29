@@ -1,6 +1,0 @@
-Found -> Wish
-  Wish = "~{0 - Index(Found)}<{
-    Commas(Actuals = (Named(Inputs(Arrow(Found))) then Named(Type(Arrow(Found)))))
-  }>"
-
-Wish = Text

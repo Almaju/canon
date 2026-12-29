@@ -1295,6 +1295,10 @@ pub fn resolve_new_syntax(module: &mut Module) {
                         || matches!(
                             func.params.first().map(|p| &p.ty),
                             Some(TypeExpr::Repeat { .. })
+                        )
+                        || matches!(
+                            func.params.first().map(|p| &p.ty),
+                            Some(TypeExpr::Named { generics, .. }) if !generics.is_empty()
                         ));
                 if type_names.contains(&func.name.name) || joins {
                     // Constructor (including zero-arg): set receiver to type name, rename to "Self"
