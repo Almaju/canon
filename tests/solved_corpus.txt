@@ -6,12 +6,12 @@ said/12.can !3:cannot use this law; read here: `Twice(List 1 then List 2)`, `Twi
 said/13.can !2:unsupported combination of word carrier and singleton
 said/14.can !2:missing `Ties`: [] and [a] both satisfy the order for [a]
 said/15.can !2:missing direction: [a,b] and [b,a] both preserve distinct keys
-said/16.can a28d0526cc84538c
+said/16.can 15832b4544c06d00
 said/17.can !3:cannot use this law; read here: `Holds("{Text 1}{Text 2}" & Text 1) = True`
 said/18.can !4:cannot use this law; read here: `Holds("{Text 1}{Text 2}" & Text 1) = True`
 said/19.can !4:cannot use this law; read here: `Holds("{Text 1}{Text 2}" & Text 1) = True`
-said/2.can e1056223b356bbe0
-said/20.can 2d356a6c542d00f6
+said/2.can 05ae07d21a42d2c3
+said/20.can 4fda9a3d2f43ab57
 said/21.can !1:the laws contradict each other, no `Slice` exists
 said/22.can !3:cannot use this law
 said/23.can !3:no passage follows from this law
@@ -19,47 +19,47 @@ said/24.can !0:`Digits`: no base in `Sum(Int` & `Worth(Digits`))
 said/25.can !0:`Digits`: expected a digit and base * the rest
 said/26.can !0:`Digits`: `Quotient(Int` & 2) is no sum of products
 said/27.can !0:`Digits`: no digit has to be worth 0
-said/28.can aa64a7bbc593bb00
-said/29.can 05bb1cafc4acc375
+said/28.can 6240672017cd3869
+said/29.can aab7c342c8167941
 said/3.can !3:no `Int` satisfies this law
 said/30.can !2:the result can be negative, give the domain
 said/31.can !3:no law says what a negative `Turns` gives
 said/32.can !7:cannot use this law
 said/33.can !5:unknown value 5
-said/34.can bf96cc00fb3d1aa3
+said/34.can 11fc27c235d8beae
 said/35.can !2:one law has to say the least `Root`, one the greatest
 said/36.can !2:several `Root` may obey these laws, none says which
-said/37.can dc660da7bef9ffd1
+said/37.can 786ada4a94723d3d
 said/38.can !5:this law says it a second time
-said/39.can a2f80cb2a1465bf9
+said/39.can 76450b83e4c90195
 said/4.can !1:no law says what it gives
 said/40.can !3:this law is not about what `Ceil` obeys
-said/41.can 753b021f70f8ed9e
-said/42.can d1e5c27cae61994f
+said/41.can 196cda0ad7c1d16d
+said/42.can d20c84be1b7085ed
 said/43.can !0:`Word`: no text of it ends
 said/44.can !0:`WordRead`: a repetition of nothing never ends
 said/45.can !0:`CoupleRead`: byte 97 may continue `WordRead` or follow it
-said/46.can 1796c89682a06fc4
-said/47.can b82262a1be307b0f
+said/46.can 99735385ccacc72a
+said/47.can 5d53377d4ac8e2b4
 said/48.can !1:no law speaks of `""`
 said/49.can !1:no law speaks of any other `String`
 said/5.can !1:no law speaks of any other `Int`
-said/50.can 26182858bcb4025f
+said/50.can 53dbc5e388beee21
 said/51.can !0:`PairRead`: no text is given for `StringRead`
 said/52.can !2:no law speaks of any other `String`
 said/53.can !2:cannot use this law
 said/54.can !0:`Shout`: no text of it ends
 said/55.can !0:`EchoRead`: byte 97 may continue `EchoRead` or follow it
-said/56.can f1454b7a6b8c6b6b
+said/56.can a32849ac20a53753
 said/57.can !0:`Amount`: no law says which texts it has
 said/58.can !3:cannot use this law; read here: `Mood = …`, by cases if need be
 said/59.can !0:`MoodShapes`: byte 103 may be read in two ways
-said/6.can b5ec9b55ad2b609e
-said/60.can e3b1f44560a24678
-said/61.can 5f99bf676e64aa8e
+said/6.can 5f2656a956897a0d
+said/60.can 83cb0a963d7b428e
+said/61.can bda9382229c76dca
 said/62.can !6:no law speaks of `"{OctalDigit}"`
-said/63.can cef72030fb44e10b
-said/64.can b47638f02d082b1c
+said/63.can e19b89eadac28e7c
+said/64.can acaa63930bc68ebe
 said/65.can !0:`Columns`: `Append(Columns(Line`) & `Column`) is no list of texts
 said/66.can !0:`ColumnsRead`: byte 32 may be read in two ways
 said/67.can !0:`ColumnsRead`: byte 32 may be read in two ways
@@ -68,7 +68,7 @@ said/69.can !9:no law speaks of `"{Column}"`
 said/7.can !2:no law gives the image of a concatenation
 said/70.can !14:cannot use this law, other laws give `ColumnByte` already, and it does not follow from them
 said/8.can !2:no law gives the image of one entry
-said/9.can a4306f8adb5e6f16
+said/9.can 110e45fa75c090b6
 said/altered-0.can !0:`NodeBalanced`: no derivation within the search bounds
 said/altered-1.can !6:its laws compare keys, but none says they are in order
 said/altered-10.can !0:`Map`: only collections of some sizes are that balanced, allow a gap of 1
@@ -77,10 +77,10 @@ said/altered-12.can !0:`Set`: nothing says whether a key may appear twice, add `
 said/altered-13.can !10:its laws compare keys, but none says they are in order
 said/altered-14.can !11:nothing orders the keys, ask for `Ord`
 said/altered-15.can !0:`PresentFirst`: the image does not fit the result
-said/altered-16.can 1e0b7eb07dcd4396
+said/altered-16.can c99b052369f55e79
 said/altered-17.can !0:`PresentFirst`: the image does not fit the result
-said/altered-18.can a51892c0c2568646
-said/altered-19.can eb385b5f207c13dd
+said/altered-18.can fe013368c45f4934
+said/altered-19.can e6688881fdace731
 said/altered-2.can !0:`Map`: nothing says whether a key may appear twice, add `Distinct`
 said/altered-20.can !5:no law says what it gives
 said/altered-21.can !0:nothing says what `Item(Present)` is in terms of the entries
@@ -95,72 +95,72 @@ said/altered-29.can !32:no law speaks of `""`
 said/altered-3.can !0:`Map`: nothing bounds `Left` by `Right` the same way
 said/altered-30.can !21:3 digits do not hold what a hole says
 said/altered-31.can !21:two texts may be written alike
-said/altered-32.can 207d2ef06e1d5b57
+said/altered-32.can d3e6f7f69b21fc83
 said/altered-33.can !21:nothing reads back what a hole says
 said/altered-34.can !21:`"{Byte}"` is not written in full
-said/altered-35.can 6ac427160d2ab4ad
+said/altered-35.can 90729e41b566f6de
 said/altered-36.can !17:no text is read as 272
 said/altered-37.can !17:two texts of one length are read alike
 said/altered-38.can !4:`Minor` is written twice
 said/altered-39.can !4:the text does not say every part of `Version`
 said/altered-4.can !31:the image must match the element type
 said/altered-40.can !4:two values may be written alike (VersionRead: byte 48 may continue `VersionMajorRead` or follow it)
-said/altered-41.can cc2989acc27a2681
+said/altered-41.can c57f0cb4e5d13325
 said/altered-42.can !4:nothing reads a `Patch` back
 said/altered-43.can !4:nothing reads back what a hole says
 said/altered-44.can !14:two values may be written alike (AnswerApart: byte 48 may be read in two ways)
-said/altered-45.can a4aab35af8102385
+said/altered-45.can acd0e3026964e00a
 said/altered-46.can !14:nothing says where the text of `Blob` ends
 said/altered-47.can !14:two values may be written alike (AnswerApart: byte 51 may be read in two ways)
 said/altered-48.can !14:two values may be written alike (AnswerApart: byte 0 may be read in two ways)
 said/altered-49.can !14:the text does not say what `Number` holds
 said/altered-5.can !29:`Height(Right(Node))` is not the size of a child
 said/altered-50.can !14:no law speaks of any other `Frame`
-said/altered-51.can a6e8bfdaa4d646e2
+said/altered-51.can 3c6de6743d0e6a02
 said/altered-6.can !27:a measure must be cached by its type
 said/altered-7.can !7:nothing says what `Entries(Remove(Map & Remove))` is in terms of the entries
 said/altered-8.can !7:the result may be out of order or hold a key twice
 said/altered-9.can !11:the result may be out of order or hold a key twice
-tests/canon/law_on_two_lists_test.can 8f5409a00d538763
-tests/canon/lineage_test.can 5619c6ae1ccecf85
-tests/checker/fail/an_int_for_an_item_of_a_law.can 9b8e18fc1e523b55
+tests/canon/law_on_two_lists_test.can fd3beb87abde0537
+tests/canon/lineage_test.can 1e75af2c2b906cc4
+tests/checker/fail/an_int_for_an_item_of_a_law.can f3c48df2c268f086
 tests/checker/fail/defined_through_itself_unsolved.can !4:`Prices` is defined through itself
-tests/checker/fail/example_beside_the_laws.can 5d783fa980083aa6
-tests/checker/ok/law_on_a_missing_value.can 9f594529535f30d4
-tests/checker/ok/parameterized_type_in_expression.can 3477f8a9c2971695
-tests/laws/agenda.can 6aabeadcfb49fc63
-tests/laws/big/big.can 12d5a501090e3172
-tests/laws/names/alpha.can 30ea37dad9fca1c9
-tests/laws/octal.can 84f0f557f00c6fc5
-tests/laws/package/columns.can 20bc35853c74a756
-tests/laws/package/grid.can 2c6a184e0bc2002f
-tests/laws/package/heading.can 6dcb4ca2e8ad2ab8
-tests/laws/package/letter.can 83842b28cafec513
-tests/laws/package/octal.can 5cb8a03269a66e4f
-tests/laws/package/pairs.can 1bb3340cef2fe1e9
-tests/laws/package/percent.can e74086c92b1db14d
-tests/laws/package/root.can 99a135dff6b1d825
-tests/laws/package/shade.can 23013ab87345cad9
-tests/laws/package/slug.can 4113949541901c22
-tests/laws/package/tags.can abd97fbd134a0c8a
-tests/laws/package/version.can 18e0ba408fd7f4f0
-tests/laws/playlist.can ba44deb6b5245db5
-tests/laws/powers/growth.can 839f60320a2bc31a
-tests/laws/runs/countdown.can c81b95478a0f684e
-tests/laws/shelf.can 64c6fd280ccdda78
-tests/laws/wire/answer.can 66a6492a14ceb58b
+tests/checker/fail/example_beside_the_laws.can 1b5094bff2bd13ae
+tests/checker/ok/law_on_a_missing_value.can 68aedfd07cb54985
+tests/checker/ok/parameterized_type_in_expression.can d254cffee4706be3
+tests/laws/agenda.can 2878c488ea6c6339
+tests/laws/big/big.can fb523b88d27054a7
+tests/laws/names/alpha.can 84ca44055437d133
+tests/laws/octal.can c16f9582469cab7b
+tests/laws/package/columns.can 2de2356e2922e430
+tests/laws/package/grid.can bc40dc51d13a94d3
+tests/laws/package/heading.can 24afa9a98a586819
+tests/laws/package/letter.can ba62099bb6034688
+tests/laws/package/octal.can 44776dc926c2be43
+tests/laws/package/pairs.can e84ebc68e4bc3525
+tests/laws/package/percent.can fa1a8996ad8b0c4c
+tests/laws/package/root.can 34f4eef97176ad13
+tests/laws/package/shade.can 38501be1ee1202a4
+tests/laws/package/slug.can 07525c483e6759b5
+tests/laws/package/tags.can ee7420a8d00eca62
+tests/laws/package/version.can 4792a14bd1faf16e
+tests/laws/playlist.can 9b926fd4444532fe
+tests/laws/powers/growth.can 03451833c07ba9c6
+tests/laws/runs/countdown.can c92638aae06771e6
+tests/laws/shelf.can b5e4e3582cf71a91
+tests/laws/wire/answer.can e11cbaaf1f074367
 tests/laws/words/greeted.can !6:{Word()} is not the text of a type
-tests/laws/words/query.can 3312544097cd7384
-tests/laws/words/seed.can 1a07860ae5e166be
+tests/laws/words/query.can ab1fa2d52cd6043e
+tests/laws/words/seed.can 7b94f6d6811a4b62
 tests/laws/words/verdict.can !2:{Word()} is not the text of a type
-tests/laws/words/wire-block.can d5faf89e714e7568
-tests/laws/words/word.can d1e5c27cae61994f
-tests/runtime/cases_of_two_of_one_type.can 65c096d539a17a83
-tests/runtime/command_messages.can ed3d3199793016b3
-tests/runtime/functions.can de02da0663d4c50e
-tests/runtime/largest_root.can a67f53eed2d83be7
-tests/runtime/law_of_a_named_byte.can d885ad3c1b23db68
-tests/runtime/list_ended_by_another_passage.can f9aea93249d6bb2a
-tests/runtime/required_from_option_input.can d843019b526f2818
-tests/runtime/shape_of_a_text.can 94820b2a03fcbdc0
-tests/runtime/some_holds_a_newtype.can aba9222b399c6652
+tests/laws/words/wire-block.can 4601d2c234a3c5c8
+tests/laws/words/word.can 9d931d66f9b75eba
+tests/runtime/cases_of_two_of_one_type.can fec6dd7a748ae25f
+tests/runtime/command_messages.can 83ebe2500c90d64d
+tests/runtime/functions.can f242dcd4be7c66cd
+tests/runtime/largest_root.can 35a350e199534839
+tests/runtime/law_of_a_named_byte.can c757cde9a94bc586
+tests/runtime/list_ended_by_another_passage.can 4f18b365a1115882
+tests/runtime/required_from_option_input.can 58fbb8c2a65fe44d
+tests/runtime/shape_of_a_text.can bf2c394a348b53d1
+tests/runtime/some_holds_a_newtype.can 5cefa858ff85250b

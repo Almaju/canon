@@ -22,6 +22,14 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/denials.can: Block & Spot & Voyage -> Ensuing",
     "canonc/src/checked/denials.can: Exits & Receiving & Registry & Type -> Staying",
     "canonc/src/checked/denials.can: Steps & Voyage -> Upcoming",
+    // The names a law leaves free are gathered one name at a time.
+    "canonc/src/solved/stated-laws.can: Arm & BoundNames & FreeNames -> ArmNames",
+    "canonc/src/solved/stated-laws.can: Bound & LetterBounds -> HeldBounds",
+    "canonc/src/solved/stated-laws.can: BoundNames & Expr & FreeNames -> ExprNames",
+    "canonc/src/solved/stated-laws.can: BoundNames & Expressions & FreeNames -> AllNames",
+    "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Operand & PlaceCount -> OperandNames",
+    "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Step -> StepNames",
+    "canonc/src/solved/stated-laws.can: FreeNames & LawInputs -> InputNames",
     // Setting a value aside is a move that several moves are made of.
     "canonc/src/decision/moved.can: Binder & Casts & Glossary & Moved -> Unhidden",
     "canonc/src/decision/moved.can: Binder & Glossary & Moved & Reading -> Parted",

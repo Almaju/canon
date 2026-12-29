@@ -6,6 +6,7 @@ use canon::{
     codegen::canonc::said,
     laws::{by_type, key, question},
     prelude::telling,
+    reading::unbound,
 };
 use common::{can_files, declared};
 use std::path::{Path, PathBuf};
@@ -802,9 +803,9 @@ fn canonc_finds_these_programs() {
         while let Some((name, question)) = asked.get(next.fetch_add(1, Relaxed)) {
             let found = said("solved", question.clone());
             let found = found.unwrap_or_else(|| panic!("canonc stopped on {name}"));
-            let told = match found.starts_with('!') {
-                true => found,
-                false => key(&found),
+            let told = match unbound(&found)[0] {
+                "" => key(&found),
+                refusal => format!("!{refusal}"),
             };
             out.push(format!("{name} {told}\n"));
         }
