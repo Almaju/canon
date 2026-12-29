@@ -1,4 +1,4 @@
-use canon::ast::{is_entry, EntryWorld, Item};
+use canon::ast::Item;
 use canon::checker;
 use canon::codegen;
 use canon::error::CanonError;
@@ -373,46 +373,20 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
     if !auto_install(&src_dir.to_string_lossy()) {
         process::exit(1);
     }
-    let items = canon::loader::items_of(src_dir, &paths).unwrap_or_else(|err| {
+    let worlds = canon::loader::worlds_of(src_dir, &paths).unwrap_or_else(|err| {
         print_error(label, &err);
         process::exit(1);
     });
-    let parsed: Vec<(PathBuf, Vec<Item>)> = paths.into_iter().zip(items).collect();
-
-    // Cross-file alias context for web-triple detection.
-    let type_defs: Vec<Item> = parsed
-        .iter()
-        .flat_map(|(_, items)| items.iter().filter(|i| matches!(i, Item::TypeDef(_))))
-        .cloned()
-        .collect();
-
-    let mut entries = SrcEntries {
-        cli: Vec::new(),
-        http: Vec::new(),
-        web: Vec::new(),
+    let of = |world: char| {
+        let files = paths.iter().zip(&worlds);
+        let files = files.filter(|(_, worlds)| worlds.contains(world));
+        files.map(|(path, _)| path.clone()).collect()
     };
-    for (path, items) in &parsed {
-        if has_entry(items, EntryWorld::Cli) {
-            entries.cli.push(path.clone());
-        }
-        if has_entry(items, EntryWorld::Http) {
-            entries.http.push(path.clone());
-        }
-        // The triple must live in one file (its members are entries, not
-        // references — nothing would pull them in from a sibling), so
-        // probe this file's functions against the unioned aliases.
-        let mut probe = type_defs.clone();
-        probe.extend(
-            items
-                .iter()
-                .filter(|i| matches!(i, Item::Function(_)))
-                .cloned(),
-        );
-        if canon::ast::has_web_triple(&probe) {
-            entries.web.push(path.clone());
-        }
+    SrcEntries {
+        cli: of('r'),
+        http: of('h'),
+        web: of('p'),
     }
-    entries
 }
 
 /// Resolve a package directory (a `src/` tree of `.can` files) to its
@@ -975,9 +949,9 @@ fn load_fullstack_entry(spec: &BuildSpec, want_web: bool, fix: bool) -> Option<L
         return None;
     }
     let ok = if want_web {
-        canon::ast::is_page(&loaded.module.items)
+        loaded.is_page()
     } else {
-        has_entry(&loaded.module.items, EntryWorld::Http)
+        loaded.is_server()
     };
     if !ok {
         let want = if want_web {
@@ -993,13 +967,6 @@ fn load_fullstack_entry(spec: &BuildSpec, want_web: bool, fix: bool) -> Option<L
         return None;
     }
     Some(loaded)
-}
-
-/// Whether a program of `world` starts in `items`.
-fn has_entry(items: &[Item], world: EntryWorld) -> bool {
-    items
-        .iter()
-        .any(|item| matches!(item, Item::Function(f) if is_entry(f, items, world)))
 }
 
 fn cmd_build(args: &[String]) {
@@ -1275,7 +1242,7 @@ fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
     let bytes = generate(entry, loaded)
         .map_err(|e| eprintln!("error: {e}"))
         .ok()?;
-    match canon::ast::is_page(&loaded.module.items) {
+    match loaded.is_page() {
         true => Some(bytes),
         false => plugged(entry, bytes),
     }
@@ -1318,7 +1285,7 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
     // Web apps get the three-file bundle instead of a `.wasm` + `.wit`
     // pair — the output is a directory you can serve as-is (or open
     // via `canon run`, which serves it for you).
-    if canon::ast::is_page(&loaded.module.items) {
+    if loaded.is_page() {
         if let Err(e) =
             canon::webhost::write_bundle(&spec.output_dir, &spec.output_stem, &component_bytes)
         {
@@ -1465,10 +1432,9 @@ fn compile_test_file(file_path: &str) -> Option<Vec<u8>> {
     let loaded = load_with(file_path, loader::load_tests)?;
 
     // Reject test files that try to define their own `Run`: we write it.
-    let own = &loaded.module.items[loaded.entry_items_start..];
-    let entry = own
-        .iter()
-        .find(|item| matches!(item, Item::Function(f) if is_entry(f, own, EntryWorld::Cli)));
+    let mut own = loaded.module.items[loaded.entry_items_start..].iter();
+    let entry = own.find(|item| matches!(item, Item::Function(f) if f.name == "Run"));
+    let entry = entry.filter(|_| loaded.stamped.worlds.contains('r'));
     if let Some(entry) = entry {
         let message = "test files must not declare a `Run`: `canon test` writes one";
         let fault = Fault {
@@ -1599,7 +1565,7 @@ fn cmd_run(args: &[String]) {
     // the web target, docs/src/reference/web-target.md) compile to a browser-run core module — nothing
     // for the embedded wasmtime to execute. Serve the three-file
     // bundle over HTTP instead so the browser can load it.
-    if canon::ast::is_page(&loaded.module.items) {
+    if loaded.is_page() {
         let Some(raw) = &addr else {
             let assets = canon::webhost::WebAssets::new(&spec.output_stem, component_bytes)
                 .with_dir(&spec.output_dir);
@@ -1622,7 +1588,7 @@ fn cmd_run(args: &[String]) {
     // `wasi:cli/run` to invoke. Serve them instead: on `--addr` when
     // given, else on a default local address so plain `canon run`
     // does the obvious thing.
-    let is_http = has_entry(&loaded.module.items, EntryWorld::Http);
+    let is_http = loaded.is_server();
 
     match addr {
         Some(raw) => {

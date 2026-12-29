@@ -30,6 +30,9 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Operand & PlaceCount -> OperandNames",
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Step -> StepNames",
     "canonc/src/solved/stated-laws.can: FreeNames & LawInputs -> InputNames",
+    // Which declarations are types, and which start a program, is asked of a file.
+    "canonc/src/stamped/world-marks.can: Items -> HeldTypedefs",
+    "canonc/src/stamped/world-marks.can: Items -> StartingItems",
     // Setting a value aside is a move that several moves are made of.
     "canonc/src/decision/moved.can: Binder & Casts & Glossary & Moved -> Unhidden",
     "canonc/src/decision/moved.can: Binder & Glossary & Moved & Reading -> Parted",

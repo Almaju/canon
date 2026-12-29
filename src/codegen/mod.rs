@@ -24,7 +24,7 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
     let package = library.map_or("", |library| &library.package);
     let question = question(loaded, package);
     let core = core(&canonc::said("emitted", question).ok_or("trapped")?)?;
-    if crate::ast::is_page(&loaded.module.items) {
+    if loaded.is_page() {
         return Ok(core);
     }
     component(crate::checker::wit(&loaded.module), library, core).map_err(|e| format!("{e:?}"))
@@ -45,7 +45,7 @@ pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String>
     });
     let labels: Vec<String> = labels.collect();
     let labels = sheets(labels.iter().map(String::as_str));
-    let rest = [path, &labels, &loaded.shown];
+    let rest = [path, &labels, &loaded.stamped.shown];
     let question = asked(loaded, &rest);
     let hex = canonc::said("rehearsed", question).ok_or("trapped")?;
     if hex.is_empty() {
@@ -80,8 +80,8 @@ pub fn question(loaded: &LoadResult, package: &str) -> String {
 /// The question on `loaded`, with `rest` between it and the WIT of what it
 /// binds.
 fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
-    let interfaces = ruled::interfaces(crate::checker::wit(&loaded.module), &loaded.roster);
-    loaded.roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
+    let interfaces = ruled::interfaces(crate::checker::wit(&loaded.module), &loaded.stamped.roster);
+    loaded.stamped.roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
 }
 
 fn is_example(item: &Item) -> bool {

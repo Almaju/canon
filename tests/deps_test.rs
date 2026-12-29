@@ -72,7 +72,10 @@ fn path_derived_bindings_load_and_run() {
     // instantiation failure, not a wrong number.
     let loaded = loader::load_module(&entry("ok_bindings")).expect("ok_bindings should load");
     assert!(
-        { loaded.roster }.contains(" Seed wasi:random/random@0.3.3#get-random-u64\n"),
+        loaded
+            .stamped
+            .roster
+            .contains(" Seed wasi:random/random@0.3.3#get-random-u64\n"),
         "the binding URN must be derived from the vendored path"
     );
 
