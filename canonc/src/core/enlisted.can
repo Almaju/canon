@@ -197,8 +197,7 @@ Ordained = Expr
 
 Pass & Title -> Verbal
   Verbal = "Ord" when IsComparing(Passage(Pass))
-  Verbal = Uncapped(Title) when IsComparing(Passage(Pass)) = False & Operation(Pass) = Kind
-  Verbal = Verb(Title) when IsComparing(Passage(Pass)) = False & Operation(Pass) = Nothing
+  Verbal = Cored(Title) when IsComparing(Passage(Pass)) = False
 
 Passage -> IsComparing
   IsComparing = False when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"

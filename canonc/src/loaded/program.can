@@ -1,7 +1,7 @@
-Items & Parsed & Parted & Source from canonc
+Items & Parsed & Source from canonc
 
 Program = Items
 Raw = Text
 
 Raw -> Program
-  Program = Parted(Items = Parsed(Source = Raw))
+  Program = Program(Parsed(Source = Raw))

@@ -1,0 +1,25 @@
+Source & Unread from written
+
+OpShown = Text
+
+Source -> OpShown
+  OpShown = "unread" when Transcript(Manuscripts = List(Text(Source))) = Unread
+  OpShown = Text(Transcript) when Transcript(Manuscripts = List(Text(Source))) = Transcript
+
+OpShown(
+  Source = "Fill = Int\n\nFill & List(Int) & Size -> Padded\n  Length(Padded(Fill & List & Size)) = Fill + Size\n\nPadded = List(Int)\n\nSize = Int"
+)
+  = "t4:Fill;f1:3:Int;;dt6:Padded;f1:4:Fill;1:4:Size;;a0:;1:4:List1:3:Int;;1:6:Padded;;1:4:List1:3:Int;;;=w4:List>1:6:Padded;w6:Padded.4:Fill;w6:Padded.4:Size;;>1:6:Length;;;w6:Padded.4:Fill>1:3:Sum;w6:Padded.4:Size;;;t4:Size;f1:3:Int;;;"
+
+OpShown(
+  Source = "Kept(T) = List(T)\n\nList(T) & Test(T) -> Kept(T)\n  Kept((List 1 then List 2) & Test) = Kept(List 1 & Test) then Kept(List 2 & Test)\n\nTest(T) = (T -> Bool)"
+)
+  = "ds4:Kept1:T-;1:1:T;;1:4:Bool;;a0:1:T-;1:4:Kept1:1:T;;1:4:List1:1:T;;;1:4:List1:1:T;;;=w4:List.1:1>1:6:Joined;w4:List.1:2;;>1:4:Kept;w4:Kept;;;w4:List.1:1>1:4:Kept;w4:Kept;;>1:6:Joined;w4:List.1:2>1:4:Kept;w4:Kept;;;;;s4:Test1:T-;1:1:T;;1:4:Bool;;;"
+
+OpShown(
+  Source = "List(T) -> Turned(T) where Order(T)\n  Turned(Turned(List)) = List\n\nTurned(T) = List(T)"
+)
+  = "dt6:Turned1:T-;f1:4:List1:1:T;;;a0:1:T+1:3:Ord;;1:4:List1:1:T;;;1:6:Turned1:1:T;;;=w4:List>1:6:Turned;;>1:6:Turned;;;w4:List;;"
+
+OpShown(Source = "Order = Less | More\n\nT 1 & T 2 -> Order")
+  = "t5:Order;v1:4:Less;1:4:More;;dt3:Ord;f1:5:Order;;t4:Less;f1:4:Unit;;t4:More;f1:4:Unit;;;"

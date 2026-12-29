@@ -103,7 +103,6 @@ same PR; never open standalone docs-sync PRs.
 | `src/` | Compiler source (Rust) |
 | `src/written.rs` | A source as a person writes it, on its own: its layout, for the format phase and `--fix`, and what each of its declarations says, for the editor (phases `layout` and `epitomes` of `canonc`). |
 | `src/names.rs`, `src/shown.rs`, `src/spans.rs` | The **core** is a small tree of dispatches and pipes, no text, that the checker and the generator read. `names.rs` holds the names it gives the library's (`Text` is its `String`), `shown.rs` puts messages back in the words of the source, and `spans.rs` tells each piece of the tree apart from any other, whatever place of the source it shares. |
-| `src/settled.rs` | The core as every pass reads it, from the declarations a file writes: a function is the type it gives and that type's constructor, arms are in order. |
 | `src/made.rs` | The core that no source writes, built piece by piece: `var("Json").to("Text")`, `value.told(arms)`, `passage(inputs, answer, body)` |
 | `src/packed.rs` | The core as a line of bytes, read back without parsing: how the prelude is kept in the binary and how `canonc` is handed a program |
 | `src/checker/` | What `canon check` says of a loaded program: the format of its files (`mod.rs`), then what is wrong in its meaning, asked of `canonc` (`ruled.rs` hands it the program packed and puts its answers back in the source), what a declaration is known by (`SymbolTable`), what an entry reaches, and the text of a value that a failing example shows (`told.rs`) |

@@ -1,7 +1,7 @@
 Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Stem & Typedef from canonc
 Codecs & Displays & Dowries & Dowry & Equalities & Refresh & Respelled & Spellbook & Written from derived
 Joint & Mark & Texts from written
-Packed from core
+SettledText & Statement & Statements from core
 Sleeved from horizon
 Title from kinds
 
@@ -156,7 +156,7 @@ Endowing -> Entail
         & (Dowry -> Text
             = "{Sleeved(Text = Title(Dowry))}{
                 Sleeved(
-                  Text = "{Joint(Mark = "" & Texts = List(Items(Dowry) & (Item -> Text = Packed(Item))))};"
+                  Text = "{SettledText(Statements = List(Items(Dowry) & (Item -> Statement = Item)))};"
                 )
               }"
           )

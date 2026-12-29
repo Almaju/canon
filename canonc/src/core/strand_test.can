@@ -28,10 +28,10 @@ Knotted(
     then Strand(Pattern = "one" & Text = "c")
     then Strand(Pattern = "many" & Text = "d")
 )
-  = "List(Int) w1:a>1:6:joined;c1:4:List;w1:b;w1:c;;;;>1:6:joined;w1:d;;;"
+  = "List(Int) w1:a>1:6:Joined;c1:4:List;w1:b;w1:c;;;;>1:6:Joined;w1:d;;;"
 
 Knotted(Strand(Pattern = "many" & Text = "a") then Strand(Pattern = "one" & Text = "b"))
-  = "List(Int) w1:a>1:6:append;w1:b;;;"
+  = "List(Int) w1:a>1:6:Append;w1:b;;;"
 
 Knotted(Strand(Pattern = "one" & Text = "a") then Strand(Pattern = "one" & Text = "b"))
   = "List(Int) c1:4:List;w1:a;w1:b;;;"

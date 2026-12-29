@@ -178,7 +178,7 @@ Expr -> IsFunction
   IsFunction = (Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = Callback)
 
 Expr -> IsMerged
-  IsMerged = (Named(Type(Call)) = ("append" | "joined"))
+  IsMerged = (Named(Type(Call)) = ("Append" | "Joined"))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
   IsMerged = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
   IsMerged = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call

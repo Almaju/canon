@@ -64,7 +64,7 @@ Kind & Node & Nodes & Setting & State & Title -> Primeval
   )
     when Length(Nodes) = 0
   Primeval = Labelling(
-    Expr = Sending(Arguments = Expr(Supply) & Title = Verb(Title))
+    Expr = Sending(Arguments = Expr(Supply) & Title = Cored(Title))
     & Kind
     & Node
     & Setting

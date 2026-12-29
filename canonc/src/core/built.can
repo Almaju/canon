@@ -47,13 +47,13 @@ Number -> Counted
   Counted = Piped(
     Arguments = List(Counted(Number = 0 - Number))
     & Expr = Counted(Number = 0)
-    & Title = "difference"
+    & Title = "Difference"
   )
     when Number < 0 & Number != Least
   Counted = Piped(
     Arguments = List(Counted(Number = 1))
     & Expr = Counted(Number = Number + 1)
-    & Title = "difference"
+    & Title = "Difference"
   )
     when Number < 0 & Number = Least
   Least = 0 - 9223372036854775807 - 1
@@ -64,7 +64,7 @@ Numeral -> Fractioned
   Fractioned = Piped(
     Arguments = List(Fractioned(Numeral = Substring(Numeral & From = 2 & To = Length(Numeral))))
     & Expr = Expr(Operand(Decimal = "0.0") & Steps = List())
-    & Title = "difference"
+    & Title = "Difference"
   )
     when StartsWith(Numeral & "-")
 

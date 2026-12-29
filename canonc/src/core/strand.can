@@ -18,15 +18,15 @@ Batch & Glossary & Skein & Strands -> Spun
 Batch & Skein -> Sealed
   Sealed = List(Built(Arguments = Batch & Title = "List"))
     when Length(Batch) != 0 & First(Skein) = Nothing
-  Sealed = List(Piped(Arguments = Batch & Expr & Title = "append"))
+  Sealed = List(Piped(Arguments = Batch & Expr & Title = "Append"))
     when Length(Batch) = 1 & First(Skein) = Expr
-  Sealed = List(Piped(Arguments = List(Built(Arguments = Batch & Title = "List")) & Expr & Title = "joined"))
+  Sealed = List(Piped(Arguments = List(Built(Arguments = Batch & Title = "List")) & Expr & Title = "Joined"))
     when Length(Batch) > 1 & First(Skein) = Expr
   Sealed = Skein when Length(Batch) = 0
 
 Expr & Skein -> Spliced
   Spliced = List(Expr) when First(Skein) = Nothing
-  Spliced = List(Piped(Arguments = List(Expr) & Expr = Forerunner & Title = "joined"))
+  Spliced = List(Piped(Arguments = List(Expr) & Expr = Forerunner & Title = "Joined"))
     when First(Skein) = Forerunner
 
 Forerunner = Expr

@@ -121,10 +121,9 @@ Cursor & Source -> ItemAt
       )
   )
     when Kind(Cursor & Source) = "s"
+  ItemAt = ItemAt(Cursor = Cursor + 1 & Source) when Kind(Cursor & Source) = "d"
   ItemAt = ItemAt(Cursor(ArrowAt) & Item = Arrow(ArrowAt))
     when Kind(Cursor & Source) != ("d" | "s" | "t")
-  ItemAt = ItemAt(Cursor(ArrowAt) & Item = Signature(Arrow(ArrowAt) & Named(HeadAt) & Operation = True))
-    when Kind(Cursor & Source) = "d"
   ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Factors(Types(TypesAt)) & Type = Headed(HeadAt)))
     when Kind(Cursor & Source) = "t" & Kind(Cursor(HeadAt) & Source) != "v"
   ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Variants(Types(TypesAt)) & Type = Headed(HeadAt)))

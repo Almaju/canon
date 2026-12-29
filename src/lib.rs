@@ -22,7 +22,6 @@ pub mod prelude;
 pub mod reading;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
-pub mod settled;
 pub mod shown;
 pub mod spans;
 pub mod stamped;

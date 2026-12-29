@@ -8,7 +8,6 @@ use crate::ast::{
 use crate::error::{CanonError, Result};
 use crate::made::{ty, var};
 use crate::packed::{packed, unpacked};
-use crate::settled::settled;
 use crate::spans::{bare, placed};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -44,12 +43,11 @@ fn names_of(item: &Item) -> BTreeSet<String> {
 /// types: `near` is the file that declares a type.
 pub fn question(module: &Module, near: &dyn Fn(&str) -> Option<Rc<Module>>) -> Option<String> {
     let waits = |item: &Item| matches!(item, Item::Function(f) if f.body.exprs.is_empty() && f.extern_wasm.is_none());
-    let module = settled(module.clone());
     if !module.items.iter().any(waits) {
         return None;
     }
     let mut asked: Vec<String> = module.items.iter().flat_map(names_of).collect();
-    let mut seen: BTreeSet<String> = declared(&module);
+    let mut seen: BTreeSet<String> = declared(module);
     let mut files: Vec<(Vec<String>, Rc<Module>)> = Vec::new();
     while let Some(name) = asked.pop() {
         if !seen.insert(name.clone()) {
@@ -68,7 +66,7 @@ pub fn question(module: &Module, near: &dyn Fn(&str) -> Option<Rc<Module>>) -> O
             ..module.clone()
         })
     };
-    let mut sheets = vec![sheet(&module)?];
+    let mut sheets = vec![sheet(module)?];
     for (names, file) in files {
         sheets.extend([names.join(" "), sheet(&file)?]);
     }
@@ -121,7 +119,6 @@ pub fn key(question: &str) -> String {
 /// `module` as `answer` makes it: a program, or the place of a declaration
 /// and why no body follows from it.
 pub fn answered(module: &Module, answer: &str) -> Result<Module> {
-    let module = settled(module.clone());
     let refusal = answer.strip_prefix('!').and_then(|a| a.split_once(':'));
     if let Some((rank, message)) = refusal {
         let at = rank.parse::<usize>().ok().and_then(|n| n.checked_sub(1));
@@ -133,7 +130,10 @@ pub fn answered(module: &Module, answer: &str) -> Result<Module> {
     }
     let mut items = unpacked(answer).items;
     placed(&mut items, &module.items);
-    Ok(settled(Module { items, ..module }))
+    Ok(Module {
+        items,
+        ..module.clone()
+    })
 }
 
 fn declared(module: &Module) -> BTreeSet<String> {
