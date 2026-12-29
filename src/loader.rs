@@ -1,6 +1,7 @@
 use crate::ast::{Item, Module, Origin};
 use crate::checker::ruled::written;
 use crate::error::{CanonError, Result, Span, SOURCE};
+use crate::laws::{self, Answered};
 use crate::packed::{packed_items, unpacked};
 use crate::prelude;
 use crate::reading::{declared, sheets, Cargo, Fault, Filed, Read, Refused, Shelf};
@@ -452,10 +453,7 @@ fn local_package_name(root: &Path) -> String {
 /// What a file declares, with the bodies its laws ask for.
 struct Told {
     read: Read,
-    /// The declarations with those bodies, or as written where none follows,
-    /// and what the laws say, for the checker.
-    found: Option<Module>,
-    refusal: Option<Fault>,
+    found: Option<Answered>,
 }
 
 impl Told {
@@ -476,10 +474,13 @@ impl Told {
 
     /// What the file declares, packed as `canonc` reads it.
     fn packed(&self) -> String {
-        let mut module = self.found.as_ref().unwrap_or(&self.read.module).clone();
-        module.imports.clear();
-        module.items = module.items.into_iter().map(written).collect();
-        crate::packed::packed(&module).unwrap_or_else(|| ";".to_string())
+        let items: Vec<Item> = self.items().iter().cloned().map(written).collect();
+        packed_items(&items).unwrap_or_else(|| ";".to_string())
+    }
+
+    fn items(&self) -> &[Item] {
+        let found = self.found.as_ref().map(|found| &found.items);
+        found.unwrap_or(&self.read.module.items)
     }
 }
 
@@ -527,11 +528,7 @@ impl Loading {
             read.extend(shelf.read(&files, theirs));
         }
         let files: Vec<u32> = read.iter().map(|(file, _)| *file).collect();
-        let told = |read| Told {
-            read,
-            found: None,
-            refusal: None,
-        };
+        let told = |read| Told { read, found: None };
         let read = read.into_iter().map(|(file, read)| (file, read.map(told)));
         self.told.extend(read);
         for file in files {
@@ -540,16 +537,13 @@ impl Loading {
             let (Some(filed), Some(Ok(told))) = (filed, self.told.get_mut(&file)) else {
                 continue;
             };
-            if let Some(mut answered) = answered {
-                answered.module.items.extend(answered.laws);
-                (told.found, told.refusal) = (Some(answered.module), answered.refusal);
-            }
+            told.found = answered;
             self.programs.insert(filed.berth(), told.packed());
         }
     }
 
     /// What the laws of `file` make of it, if they ask for bodies.
-    fn answered(&self, file: &Filed) -> Option<crate::laws::Answered> {
+    fn answered(&self, file: &Filed) -> Option<Answered> {
         let read = &self.told.get(&file.file)?.as_ref().ok()?.read;
         let near = |berth: &str| {
             // A package names its own files as if it were alone.
@@ -562,10 +556,10 @@ impl Loading {
             let told = self.told.get(&near.file)?.as_ref().ok()?;
             packed_items(&told.read.module.items)
         };
-        let question = crate::laws::question(&read.leads, &near)?;
+        let question = laws::question(&read.leads, &near)?;
         let answer = crate::codegen::canonc::kept("solved", question);
         let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
-        Some(crate::laws::answered(&read.module, &answer))
+        Some(laws::answered(&read.module.items, &answer))
     }
 
     /// What the program loads with what declares the types `families`, every
@@ -652,8 +646,7 @@ impl Loading {
         let Some(Ok(told)) = self.told.get(&filed.file) else {
             return Ok(Vec::new());
         };
-        let module = told.found.as_ref().unwrap_or(&told.read.module);
-        Ok(module.items.clone())
+        Ok(told.items().to_vec())
     }
 
     /// How the names found for the laws of `loaded` are spelled, a line each:
@@ -663,12 +656,11 @@ impl Loading {
         for (nth, berth) in loaded.iter().enumerate() {
             let told = self.shelf.at(berth);
             let told = told.and_then(|filed| self.told.get(&filed.file)?.as_ref().ok());
-            let Some((written, found)) =
-                told.and_then(|told| Some((&told.read.module, told.found.as_ref()?)))
-            else {
-                continue;
-            };
-            for name in crate::laws::names_found(written, found) {
+            for name in told
+                .iter()
+                .flat_map(|told| &told.found)
+                .flat_map(|found| &found.names)
+            {
                 out += &format!("\n{berth} {name} {FOUND}{nth}.{name}");
             }
         }
@@ -800,7 +792,7 @@ impl Loading {
             let Some(Ok(told)) = self.told.get(&file.file) else {
                 continue;
             };
-            refusal = refusal.or_else(|| told.refusal.clone());
+            refusal = refusal.or_else(|| told.found.as_ref()?.refusal.clone());
             examples.extend(told.read.examples.clone());
             let needs = cargo.needs.get(berth).into_iter().flatten();
             let written = imports_of(&file.text).into_iter();

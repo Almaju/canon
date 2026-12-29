@@ -117,10 +117,10 @@ fn read() -> Vec<Told> {
         laws: packed(module),
         found: answers.get(&nth).map(|answer| {
             let answer = answer.as_ref().expect("the solver answers");
-            let answered = laws::answered(module, answer);
-            match answered.refusal {
-                None => packed(&answered.module),
-                Some(error) => panic!("the prelude: {}", error.message),
+            match unbound(answer)[..] {
+                ["", _, found, _] => found.to_string(),
+                [refusal, ..] => panic!("the prelude: {refusal}"),
+                [] => unreachable!(),
             }
         }),
     });

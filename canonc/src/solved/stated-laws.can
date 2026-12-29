@@ -323,7 +323,7 @@ LawLetters -> LawLetterNames
                & Test = (Text -> Bool = Length(LetterBounds(LawLetters & Text)) = 0)
              )
 
-LawRanks = Text
+LawLines = Text
 LawReply = Type
 LawSayings = List(Text)
 LawTypes = List(Type)
@@ -385,7 +385,7 @@ Solved & Statements -> StatedLaws
   LawFile = LawFile(HeaderTypes(Statements) & LawLetters(Statements) & PassageTasks(Statements))
   StatedLaws = Folded(
     Statements
-    & StatedLaws(LawCount = 0 & LawItems = List(Item)() & LawRanks = "" & LawSayings = List(Text)())
+    & StatedLaws(LawCount = 0 & LawItems = List(Item)() & LawLines = "" & LawSayings = List(Text)())
     & (StatedLaws & Statement -> StatedLaws
         = Folded(
             StatementLaws(LawFile & Solved & Statement)
@@ -394,7 +394,7 @@ Solved & Statements -> StatedLaws
                 = StatedLaws(
                     StatedLaws
                     & LawItems = (LawItems(StatedLaws) then Item)
-                    & LawRanks = "{LawRanks(StatedLaws)}{LawCount(StatedLaws)} "
+                    & LawLines = "{LawLines(StatedLaws)}{LawCount(StatedLaws)} =\n"
                     & LawSayings = (LawSayings(StatedLaws) then Text(Packed(Statement)))
                   )
               )
@@ -405,7 +405,7 @@ Solved & Statements -> StatedLaws
 Solved -> PackedSolved
   PackedSolved = List(Solved & (Statement -> Text = Packed(Statement)))
 
-StatedLaws = LawCount & LawItems & LawRanks & LawSayings
+StatedLaws = LawCount & LawItems & LawLines & LawSayings
 StatedNames = FreeNames
 StatementLaws = List(Item)
 

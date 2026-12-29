@@ -1,0 +1,117 @@
+Arrow & Body & Expr & Item from canonc
+ItemTitle from canonc.stamped
+Packed & Statement & Statements from core
+
+AnswerItems = Text
+AnswerLines = Text
+AnswerState = AnswerLines & LastRank & RankTable
+
+AnswerState & GivenTitles & Statement -> LinedState
+  LinedState = AnswerState(
+    AnswerLines = "{AnswerLines(AnswerState)}{Rank} \n"
+    & LastRank = Rank
+    & RankTable = Inserted(
+        Key = Text(HeadingText(Statement))
+        & Map = RankTable(AnswerState)
+        & Value = Skipped(LeftRanks(HeadingText(Statement) & RankTable(AnswerState)) & 1)
+      )
+  )
+    when First(LeftRanks(HeadingText = HeadingText(Statement) & RankTable(AnswerState))) = Rank
+  LinedState = AnswerState(
+    AnswerState
+    & AnswerLines = "{AnswerLines(AnswerState)}{LastRank(AnswerState)} {NewTitle(GivenTitles & Statement)}\n"
+  )
+    when First(LeftRanks(HeadingText = HeadingText(Statement) & RankTable(AnswerState))) = Nothing
+
+GivenTitles = List(Text)
+
+GivenTitles & Statement -> NewTitle
+  NewTitle = ""
+    when Statement = Item & Item != Arrow & Contains(Contained = ItemTitle(Item) & List = GivenTitles)
+  NewTitle = "" when Statement != Item
+  NewTitle = "" when Statement = Item & Item = Arrow
+  NewTitle = ItemTitle(Item)
+    when Statement = Item
+      & Item != Arrow
+      & Contains(Contained = ItemTitle(Item) & List = GivenTitles) = False
+
+HeadingText = Text
+
+HeadingText & RankTable -> LeftRanks
+  LeftRanks = List(Rank)() when Value(Key = Text(HeadingText) & Map = RankTable) = Nothing
+  LeftRanks = Value when Value(Key = Text(HeadingText) & Map = RankTable) = Value
+
+KeptLaws & OperatedTitles -> AnswerItems
+  AnswerItems = "{
+    Folded(
+      KeptLaws
+      & ""
+      & (Statement & Text -> Text
+          Text = "{Text}d{Packed(Statement)}"
+            when Statement = Item
+              & Item != Arrow
+              & Contains(Contained = ItemTitle(Item) & List = OperatedTitles)
+          Text = "{Text}{Packed(Statement)}"
+            when Statement = Item
+              & Item != Arrow
+              & Contains(Contained = ItemTitle(Item) & List = OperatedTitles) = False
+          Text = "{Text}{Packed(Statement)}" when Statement != Item
+          Text = "{Text}{Packed(Statement)}" when Statement = Item & Item = Arrow
+        )
+    )
+  };"
+
+KeptLaws & Statements -> AnswerLines
+  AnswerLines = AnswerLines(
+    Folded(
+      KeptLaws
+      & AnswerState(AnswerLines = "" & LastRank = 1 & RankTable(Statements))
+      & (AnswerState & Statement -> AnswerState
+          = LinedState(AnswerState & GivenTitles(Statements) & Statement)
+        )
+    )
+  )
+
+LastRank = Rank
+LeftRanks = List(Rank)
+LinedState = AnswerState
+NewTitle = Text
+RankCount = Int
+RankTable = Map(Text & LeftRanks)
+RankedTable = RankCount & RankTable
+
+Statement -> HeadingText
+  HeadingText = Packed(Item(Arrow(Arrow & Body = List(Expr)())))
+    when Statement = Item & Item = Arrow
+  HeadingText = Packed(Statement) when Statement != Item
+  HeadingText = Packed(Statement) when Statement = Item & Item != Arrow
+
+Statements -> GivenTitles
+  GivenTitles = Folded(
+    Statements
+    & GivenTitles = List(Text)()
+    & (GivenTitles & Statement -> GivenTitles
+        GivenTitles = GivenTitles then ItemTitle(Item) when Statement = Item & Item != Arrow
+        GivenTitles = GivenTitles when Statement != Item
+        GivenTitles = GivenTitles when Statement = Item & Item = Arrow
+      )
+  )
+
+Statements -> RankTable
+  RankTable = RankTable(
+    Folded(
+      Statements
+      & RankedTable(RankCount = 0 & RankTable = Map(Text & LeftRanks)())
+      & (RankedTable & Statement -> RankedTable
+          = RankedTable(
+              RankCount = RankCount(RankedTable) + 1
+              & RankTable = Inserted(
+                  Key = Text(HeadingText(Statement))
+                  & Map = RankTable(RankedTable)
+                  & Value = (LeftRanks(HeadingText(Statement) & RankTable(RankedTable))
+                       then Rank(RankCount(RankedTable) + 1))
+                )
+            )
+        )
+    )
+  )
