@@ -110,7 +110,8 @@ fn found(resolve: &Resolve) -> BTreeSet<String> {
             found.insert(format!("{home}.{name} = {shape}"));
         }
         for (name, func) in &interface.functions {
-            let mut arms = arm(resolve, "", func.result.as_ref());
+            let label = if func.kind.is_async() { "async" } else { "" };
+            let mut arms = arm(resolve, label, func.result.as_ref());
             for param in &func.params {
                 arms += &arm(resolve, &param.name, Some(&param.ty));
             }

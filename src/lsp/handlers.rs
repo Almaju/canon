@@ -1,6 +1,5 @@
 //! `textDocument/*` request and notification handlers, plus the hover
 //! and go-to-definition machinery they depend on.
-use crate::bindgen::camel_to_kebab;
 use crate::error::Span;
 use crate::loader::{in_sight, BUNDLED_PACKAGES};
 
@@ -326,6 +325,18 @@ fn resolve_to_wit_declaration(current_file: &str, word: &str) -> Option<(PathBuf
     let kebab = camel_to_kebab(word);
     let (line, col) = find_wit_decl(&wit_path, &kebab)?;
     Some((wit_path, line, col))
+}
+
+/// The WIT name behind `word`: `GetRandomU64` is `get-random-u64`.
+fn camel_to_kebab(word: &str) -> String {
+    let mut out = String::new();
+    for (i, c) in word.chars().enumerate() {
+        if c.is_ascii_uppercase() && i != 0 {
+            out.push('-');
+        }
+        out.push(c.to_ascii_lowercase());
+    }
+    out
 }
 
 /// Determine the WIT interface URN that backs the given source file,
