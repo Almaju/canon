@@ -196,7 +196,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let unsatisfied = loaded
         .expand_errors
         .iter()
-        .any(|e| e.message().contains(crate::monomorph::UNSATISFIED));
+        .any(|e| e.message().contains(crate::stamped::UNSATISFIED));
     let local: HashSet<u32> = loaded
         .local_sources
         .iter()
@@ -213,7 +213,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .flat_map(|law| crate::spans::pieces(Item::Function(law.clone())))
             .collect();
         errors.retain(|e| {
-            laws.contains(&e.span().piece) && !e.message().contains(crate::monomorph::UNSATISFIED)
+            laws.contains(&e.span().piece) && !e.message().contains(crate::stamped::UNSATISFIED)
         });
         if errors.is_empty() {
             errors.push(refusal.clone());

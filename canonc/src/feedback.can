@@ -3,6 +3,7 @@ Brief & Ruling from checked
 Bundle & Guide from guide
 Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
 Invoice & Requisition from loaded
+StampedProgram from canonc.stamped
 Unread from written
 
 Feedback = Text
@@ -20,6 +21,7 @@ Phase & Text -> Feedback
             | "locating"
             | "ruling"
             | "solved"
+            | "stamped"
             | "survey")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
@@ -29,4 +31,5 @@ Phase & Text -> Feedback
   Feedback = Leaflets(Laying = Text) when Phase = "layout"
   Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
+  Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"

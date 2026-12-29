@@ -1,0 +1,25 @@
+Arrow & Signature & Typedef from canonc
+Made & Title from checked
+
+Arrow & ArrowTable -> FiledArrow
+  FiledArrow = Inserted(Key = MadeName & Map = ArrowTable & Value = (ArrowRow then Arrow))
+    when Value(Key = MadeName & Map = ArrowTable) = ArrowRow
+  FiledArrow = Inserted(Key = MadeName & Map = ArrowTable & Value = ArrowRow(List(Arrow)))
+    when Value(Key = MadeName & Map = ArrowTable) = Nothing
+  MadeName = Title(Type = Made(Arrow))
+
+ArrowTable = Map(Text & ArrowRow)
+FiledArrow = ArrowTable
+
+Registrants -> ArrowTable
+  ArrowTable = Folded(
+    Registrants
+    & ArrowTable = Map(Text & ArrowRow)()
+    & (ArrowTable & Registrant -> ArrowTable
+        ArrowTable = ArrowTable
+          when Item(Registrant) = Arrow & (ItemMark(Registrant) != "o" | Length(Parameters(Arrow)) != 0)
+        ArrowTable = ArrowTable when Item(Registrant) = (Signature | Typedef)
+        ArrowTable = FiledArrow(Arrow & ArrowTable)
+          when Item(Registrant) = Arrow & ItemMark(Registrant) = "o" & Length(Parameters(Arrow)) = 0
+      )
+  )

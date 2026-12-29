@@ -1,0 +1,6 @@
+Fault & Faults & Message & Place from checked
+
+FaultedLedger = StampLedger
+
+Message & Place & StampLedger -> FaultedLedger
+  FaultedLedger = StampLedger(StampLedger & Faults = (Faults(StampLedger) then Fault(Message & Place)))

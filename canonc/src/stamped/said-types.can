@@ -1,0 +1,6 @@
+Type & Types from canonc
+
+SaidTypes = Types
+
+Types -> SaidTypes
+  SaidTypes = Filtered(Types & Named(Type) != "")

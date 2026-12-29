@@ -1,0 +1,62 @@
+Exponent & Named & Stem & Type & Types from canonc
+Title from checked
+
+AngleDepth = Int
+
+Atlas & Type -> ReadType
+  ReadType = SpelledType(Text = Named(Type))
+    when Length(Types(Type)) = 0
+      & Stem(Named(Type)) != Named(Type)
+      & IsGenericName(Atlas & Title = Stem(Named(Type)))
+  ReadType = Type
+    when Length(Types(Type)) = 0
+      & (Stem(Named(Type)) = Named(Type) | IsGenericName(Atlas & Title = Stem(Named(Type))) = False)
+  ReadType = Type(
+    Type
+    & Named = Title(Type)
+    & Types = List(Types(Type) & (Type -> Type = ReadType(Atlas & Type)))
+  )
+    when Length(Types(Type)) != 0
+
+CutText = Text
+
+CutText & PieceTexts -> NextCut
+  NextCut = SpelledCut(OpenText = "" & PieceTexts = (PieceTexts then CutText))
+    when AngleDepth(Text = CutText) = 0
+  NextCut = SpelledCut(OpenText = "{CutText}, " & PieceTexts) when AngleDepth(Text = CutText) != 0
+
+NextCut = SpelledCut
+OpenText = Text
+PieceTexts = List(Text)
+ReadType = Type
+SpelledCut = OpenText & PieceTexts
+SpelledParts = List(Text)
+SpelledType = Type
+
+Text -> AngleDepth
+  AngleDepth = Length(Split(Separator = "<" & Text)) - Length(Split(Separator = ">" & Text))
+
+Text -> SpelledParts
+  SpelledParts = PieceTexts(
+    Folded(
+      Split(Separator = ", " & Text)
+      & SpelledCut(OpenText = "" & PieceTexts = List(Text)())
+      & (SpelledCut & Text -> SpelledCut
+          = NextCut(CutText = "{OpenText(SpelledCut)}{Text}" & PieceTexts(SpelledCut))
+        )
+    )
+  )
+
+Text -> SpelledType
+  SpelledType = PlainType(Text) when Stem(Named = Text) = Text
+  SpelledType = Type(
+    Exponent = 1
+    & Named = Stem(Named = Text)
+    & Types = List(
+        SpelledParts(
+          Substring(Text & From = Length(Stem(Named = Text)) + 2 & To = Length(Text) - 1)
+        )
+        & (Text -> Type = SpelledType(Text))
+      )
+  )
+    when Stem(Named = Text) != Text

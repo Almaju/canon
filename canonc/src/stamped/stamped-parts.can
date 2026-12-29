@@ -1,0 +1,22 @@
+Expr from canonc
+
+Exprs & StampLedger & StampScope & StepsAhead -> StampedParts
+  StampedParts = Folded(
+    Exprs
+    & StampedParts(StampParts = List(StampPart)() & StampLedger)
+    & (Expr & StampedParts -> StampedParts
+        = AddedPart(
+            StampParts(StampedParts)
+            & StampedExpr(
+                Expr
+                & StampLedger(StampedParts)
+                & StampScope = InnerScope(
+                    StampScope
+                    & StepName = Text(StepsAhead + Length(StampParts(StampedParts)) + 1)
+                  )
+              )
+          )
+      )
+  )
+
+StampedParts = StampLedger & StampParts

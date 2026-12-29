@@ -1,0 +1,6 @@
+Exponent & Named & Type & Types from canonc
+
+PlainType = Type
+
+Text -> PlainType
+  PlainType = Type(Exponent = 1 & Named = Text & Types = List(Type)())

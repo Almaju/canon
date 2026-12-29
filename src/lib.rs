@@ -14,7 +14,6 @@ pub mod library;
 pub mod loader;
 pub mod lsp;
 pub mod made;
-pub mod monomorph;
 pub mod names;
 pub mod packed;
 #[cfg(target_arch = "wasm32")]
@@ -26,6 +25,7 @@ pub mod runtime;
 pub mod settled;
 pub mod shown;
 pub mod spans;
+pub mod stamped;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;

@@ -1,0 +1,18 @@
+Exponent & Type & Types from canonc
+
+CopiedTypes = Types
+
+Exponent & Type -> CopiedTypes
+  CopiedTypes = CopiedTypes(Exponent = Exponent - 1 & Type) then Type when Exponent >= 1
+  CopiedTypes = List(Type)() when Exponent < 1
+
+SpreadTypes = Types
+
+Types -> SpreadTypes
+  SpreadTypes = Folded(
+    Types
+    & SpreadTypes = List(Type)()
+    & (SpreadTypes & Type -> SpreadTypes
+        = SpreadTypes then CopiedTypes(Exponent(Type) & Type(Type & Exponent = 1))
+      )
+  )

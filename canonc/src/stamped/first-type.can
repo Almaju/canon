@@ -1,0 +1,7 @@
+Type & Types from canonc
+
+FirstType = Type
+
+Types -> FirstType
+  FirstType = Type when First(Types) = Type
+  FirstType = UnsaidType() when First(Types) = Nothing

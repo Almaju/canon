@@ -1,0 +1,6 @@
+Title from checked
+
+Atlas & Title -> IsMessage
+  IsMessage = (Title != "Json" & Value(Key = Title & Map = MessageTable(Atlas)) != Nothing)
+
+IsMessage = Bool

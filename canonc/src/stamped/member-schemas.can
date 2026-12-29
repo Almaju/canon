@@ -1,0 +1,7 @@
+Title from checked
+
+Atlas & Title -> MemberSchemas
+  MemberSchemas = List(Schema)() when Value(Key = Title & Map = FamilyTable(Atlas)) = Nothing
+  MemberSchemas = Value when Value(Key = Title & Map = FamilyTable(Atlas)) = Value
+
+MemberSchemas = Schemas

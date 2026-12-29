@@ -1,0 +1,9 @@
+Item from canonc
+
+Item & ItemOrigin & StampLedger -> MintedLedger
+  MintedLedger = StampLedger(
+    StampLedger
+    & StampedItems = (StampedItems(StampLedger) then StampedItem(Item & ItemOrigin))
+  )
+
+MintedLedger = StampLedger

@@ -1,0 +1,12 @@
+Named & Type & Types from canonc
+Title from checked
+
+FilledType = Type
+
+LetterBindings & Type -> FilledType
+  FilledType = Type
+    when Length(Types(Type)) = 0 & Value(Key = Title(Type) & Map = LetterBindings) = Nothing
+  FilledType = Type(Type & Named = Title(Type) & Types = FilledTypes(LetterBindings & Types(Type)))
+    when Length(Types(Type)) != 0
+  FilledType = Type(Type & Named(Value) & Types(Value))
+    when Length(Types(Type)) = 0 & Value(Key = Title(Type) & Map = LetterBindings) = Value

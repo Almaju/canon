@@ -1,0 +1,6 @@
+Type & Types from canonc
+
+Atlas & Type -> TypeKin
+  TypeKin = List(Type) then TypeBases(Atlas & Type)
+
+TypeKin = Types
