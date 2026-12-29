@@ -142,13 +142,21 @@ Bid & Molds -> IsStepping
   IsStepping = False when First(Molds) = Nothing
 
 Bid & Root -> Unserved
+  Unserved = Folded(
+    Arguments(Bid)
+    & Unserved = List(Text)()
+    & (Expr & Unserved -> Unserved = Unserved then Unexpected(Bid & Expr & Title = "Int"))
+  )
+    when Length(Arguments(Bid)) = 2 & Goal(Bid) = "Substring" & Root = "String"
   Unserved = List(
     Filtered(Held(Expr(Bid) & Registry(Bid)) & Root(Registry(Bid) & Title = Text) != "String")
     & (Text -> Text = "a stream carries `String`, not `{Text}`")
   )
     when Length(Arguments(Bid)) = 0 & Goal(Bid) = "Stream" & Root = "List"
   Unserved = List(Text)()
-    when Length(Arguments(Bid)) = 2 & (Goal(Bid) != "Folded" | Root != ("List" | "Stream"))
+    when Length(Arguments(Bid)) = 2
+      & (Goal(Bid) != "Folded" | Root != ("List" | "Stream"))
+      & (Goal(Bid) != "Substring" | Root != "String")
   Unserved = List(Text)() when Length(Arguments(Bid)) = 0 & (Goal(Bid) != "Stream" | Root != "List")
   Unserved = List(Text)() when Length(Arguments(Bid)) = 1 & First(Arguments(Bid)) = Nothing
   Unserved = List(Text)() when Length(Arguments(Bid)) > 2

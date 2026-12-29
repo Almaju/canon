@@ -457,7 +457,7 @@ fn web_fullstack_example_loop_and_replay() {
     // Messages the browser host would send, driving the whole feature
     // set. The same sequence is replayed below.
     let log = [
-        r#"{"add":"buy milk"}"#,
+        r#"{"added":"buy milk"}"#,
         r#"{"toggle":3}"#,
         r#"{"delete":1}"#,
         r#""clear""#,
@@ -472,7 +472,7 @@ fn web_fullstack_example_loop_and_replay() {
     );
     assert_eq!(count(&html, "<li>"), 2, "two seed items: {html}");
     assert!(
-        html.contains("data-msg-form=\"add\""),
+        html.contains("data-msg-form=\"added\""),
         "add form must be present: {html}"
     );
 

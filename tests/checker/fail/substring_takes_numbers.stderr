@@ -1,0 +1,1 @@
+error[tests/checker/fail/substring_takes_numbers.can:2:34]: `Substring` from a `Text` takes an `Int`, not a `Text`

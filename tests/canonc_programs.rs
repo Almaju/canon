@@ -156,8 +156,8 @@ fn a_page_renders() {
             "todo-fullstack",
             &[
                 "",
-                r#"{"add":"milk"}"#,
-                r#"{"add":"eggs"}"#,
+                r#"{"added":"milk"}"#,
+                r#"{"added":"eggs"}"#,
                 r#"{"toggle":1}"#,
                 r#"{"path":"/faites"}"#,
                 r#"{"path":"/actives"}"#,
