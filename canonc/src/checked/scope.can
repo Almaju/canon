@@ -19,7 +19,7 @@ Arm -> Awaited
   )
 
 Arms & Registry & Title -> Manner
-  IsLiteral = (Length(Filtered(Arms & Test = (Arm -> Bool = Length(Awaited(Arm)) = 0))) != 0)
+  IsLiteral = (Length(Filtered(Arms & Length(Awaited(Arm)) = 0)) != 0)
   Manner = "binding"
     when IsLiteral = False
       & First(Arms) = Arm
@@ -37,7 +37,7 @@ Arms & Registry & Title -> Manner
 Arrow -> Scope
   Scope = Scope(
     Names = Titles(Types = Inputs(Arrow))
-    & Repeats = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))
+    & Repeats = Filtered(Inputs(Arrow) & Exponent(Type) != 1)
   )
 
 Awaited = Types
@@ -75,4 +75,4 @@ Tagged = Names
 Titles = Names
 
 Types -> Titles
-  Titles = List(Filtered(Types & Test = (Type -> Bool = Exponent(Type) = 1)) & (Type -> Text = Title(Type)))
+  Titles = List(Filtered(Types & Exponent(Type) = 1) & (Type -> Text = Title(Type)))

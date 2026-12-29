@@ -9,23 +9,16 @@ AliasToken = Text
 AliasTypes = Types
 
 BarredTitles & Bay & GroupPlaces & HandedParams & ScopeVars & TypeFacts -> ProductTypes
-  IsClashing = (Length(
-     Filtered(
-       GroupPlaces
-       & Test = (Bay -> Bool = IsTaken(HandedParams & Type(NthVar(Bay & ScopeVars))))
-     )
-   ) != 0)
+  IsClashing = (Length(Filtered(GroupPlaces & IsTaken(HandedParams & Type(NthVar(Bay & ScopeVars))))) != 0)
   ProductTypes = Filtered(
     KnownTypes(Lexicon(TypeFacts))
-    & Test = (Type -> Bool
-        = (IsTaken(HandedParams & Type) = False
-             & Contains(Contained = Text(Stem(Named(Type))) & List = BarredTitles) = False
-             & IsAlike(
-                 GroupPlaces
-                 & ScopeVars
-                 & Types = FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))
-               ))
-      )
+    & (IsTaken(HandedParams & Type) = False
+         & Contains(Contained = Text(Stem(Named(Type))) & List = BarredTitles) = False
+         & IsAlike(
+             GroupPlaces
+             & ScopeVars
+             & Types = FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))
+           ))
   )
     when IsClashing
       & OwnerSpot(NthVar(Bay & ScopeVars)) != 0
@@ -46,9 +39,7 @@ BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTas
               & Type
             ))
     & InnerNames = GroupNames(GroupPlaces & InnerNames(Handover) & ScopeVars & Type)
-    & IsBlocked = (Length(
-         Filtered(GroupPlaces & Test = (Bay -> Bool = IsShown(PlaceName(Bay & KnownNames)) = False))
-       ) != 0)
+    & IsBlocked = (Length(Filtered(GroupPlaces & IsShown(PlaceName(Bay & KnownNames)) = False)) != 0)
   )
     when First(ProductTypes) = Type
   GroupHandover = LoneHandover(Bay & Handover & KnownNames & ScopeVars & SearchTask)
@@ -117,10 +108,8 @@ BarredTitles & KeptPlaces & KnownNames & NewCalls & NewPlace & ScopeVars & Searc
 Bay & Handover & KnownNames & ScopeVars & SearchTask -> LoneHandover
   FreeTypes = Filtered(
     AliasTypes(Type(NthVar(Bay & ScopeVars)) & TypeFacts(SearchTask))
-    & Test = (Type -> Bool
-        = (IsTaken(HandedParams(Handover) & Type) = False
-             & TypeToken(Type) != TypeToken(Type = Type(Arrow(Task(SelfOp(SearchTask))))))
-      )
+    & (IsTaken(HandedParams(Handover) & Type) = False
+         & TypeToken(Type) != TypeToken(Type = Type(Arrow(Task(SelfOp(SearchTask))))))
   )
   LoneHandover = Handover(
     HandedParams = (HandedParams(Handover)
@@ -160,10 +149,8 @@ Bay & ScopeVars & TypeFacts -> GroupPlaces
   GroupOwner = OwnerSpot(NthVar(Bay & ScopeVars))
   GroupPlaces = Filtered(
     Bays(Bay = Length(ScopeVars))
-    & Test = (Bay -> Bool
-        = (OwnerSpot(NthVar(Bay & ScopeVars)) = GroupOwner
-             & IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts))
-      )
+    & (OwnerSpot(NthVar(Bay & ScopeVars)) = GroupOwner
+         & IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts))
   )
 
 Bay & ScopeVars & TypeFacts -> RecordPlace
@@ -295,7 +282,7 @@ Type & TypeFacts -> AliasTypes
         then CarrierTypes(Type & TypeFacts)
         then Filtered(
                KnownTypes(Lexicon(TypeFacts))
-               & Test = (Type -> Bool = RootToken(Lexicon(TypeFacts) & Type) = AliasToken)
+               & RootToken(Lexicon(TypeFacts) & Type) = AliasToken
              )
 
 Type & TypeFacts -> CarrierTypes

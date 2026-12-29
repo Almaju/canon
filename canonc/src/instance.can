@@ -145,12 +145,7 @@ Cursor & Named & Tally -> Ordinal
 Failure = Text
 
 Formals & Types -> Covers
-  Covers = (Length(
-     Filtered(
-       Types
-       & Test = (Type -> Bool = Position(Expected = Named(Type) & Formals & Gathered = 1) = 0)
-     )
-   ) = 0)
+  Covers = (Length(Filtered(Types & Position(Expected = Named(Type) & Formals & Gathered = 1) = 0)) = 0)
 
 Generalized = Type
 Granted = Items

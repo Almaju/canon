@@ -137,20 +137,18 @@ Depositions & Lingering & Rulebook & Task -> Oration | Rebuff
   IsRecounted = (Length(
      Filtered(
        Depositions
-       & Test = (Deposition -> Bool
-           = (Length(Sketch(Deposition)) = 2
-                & Bundle(Bay = 1 & Bundles = Knobs(Sketch(Deposition))) = Ingress(Task))
-         )
+       & (Length(Sketch(Deposition)) = 2
+            & Bundle(Bay = 1 & Bundles = Knobs(Sketch(Deposition))) = Ingress(Task))
      )
    ) != 0)
   Oration = Oration(
     Burden = Unfurled(
       Burden = Burden(Edicts = List() & Items = List() & Lingering)
-      & Depositions = Filtered(Depositions & Test = (Deposition -> Bool = IsUnholed(Deposition) = False))
+      & Depositions = Filtered(Depositions & IsUnholed(Deposition) = False)
       & Rulebook
       & Task
     )
-    & Depositions = Filtered(Depositions & Test = (Deposition -> Bool = IsUnholed(Deposition)))
+    & Depositions = Filtered(Depositions & IsUnholed(Deposition))
     & Task
   )
     when IsRecounted = False

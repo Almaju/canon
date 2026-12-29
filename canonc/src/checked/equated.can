@@ -67,7 +67,7 @@ Header & Registry -> Equated
 Headers & IsTaken -> Misfiled
   Misfiled = Misfiled(
     List(
-      Filtered(Headers & Test = (Header -> Bool = IsTaken & IsLaw(Item(Header)) = False))
+      Filtered(Headers & (IsTaken & IsLaw(Item(Header)) = False))
       & (Header -> Fault
           = Fault(
               Message = "this is an example, not a law: it goes in a `*_test.can` file, where `canon test` checks it"

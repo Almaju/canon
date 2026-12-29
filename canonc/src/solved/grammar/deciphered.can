@@ -31,7 +31,7 @@ Edict & Statutes -> Orphans
   Orphans = List(
     Filtered(
       Appeals(Locution(Edict))
-      & Test = (Morsel -> Bool = Value(Key = Text(Denomination(Morsel)) & Map = Statutes) = Nothing)
+      & Value(Key = Text(Denomination(Morsel)) & Map = Statutes) = Nothing
     )
     & (Morsel -> Text = "{Title(Edict)}: no text is given for {Denomination(Morsel)}")
   )
@@ -55,7 +55,7 @@ Edicts & Primers & Statutes -> Qualms
           & (Edict & Qualms -> Qualms = Qualms then Orphans(Edict & Statutes))
         )
         then List(
-               Filtered(Edicts & Test = (Edict -> Bool = IsEndless(Locution(Edict) & Primers)))
+               Filtered(Edicts & IsEndless(Locution(Edict) & Primers))
                & (Edict -> Text = "{Title(Edict)}: a repetition of nothing never ends")
              )
         then Folded(
@@ -78,12 +78,8 @@ Edicts -> Deciphered | Rebuff
 Edicts -> Hoarseness
   Hoarseness = Filtered(
     Edicts
-    & Test = (Edict -> Bool
-        = (Direction(Edict) != Curio
-             & Length(
-                 Filtered(Appeals(Locution(Edict)) & Test = (Morsel -> Bool = IsKeepsake(Morsel)))
-               ) != 0)
-      )
+    & (Direction(Edict) != Curio
+         & Length(Filtered(Appeals(Locution(Edict)) & IsKeepsake(Morsel))) != 0)
   )
 
 Edicts -> Statutes
@@ -108,7 +104,7 @@ Interpreter & Signposts -> Retinue | Rebuff
 IsEndless = Bool
 
 Locution & Primers -> IsEndless
-  IsEndless = (Length(Filtered(Locution & Test = (Morsel -> Bool = IsEndless(Morsel & Primers)))) != 0)
+  IsEndless = (Length(Filtered(Locution & IsEndless(Morsel & Primers))) != 0)
 
 Morsel & Primers -> IsEndless
   IsEndless
@@ -118,7 +114,7 @@ Morsel & Primers -> IsEndless
     = IsVoidable(Primer(Locution = Reiteration & Primers))
         | IsEndless(Locution = Reiteration & Primers)
     when Morsel = Reiteration
-  IsEndless = (Length(Filtered(Bifurcation & Test = (Locution -> Bool = IsEndless(Locution & Primers)))) != 0)
+  IsEndless = (Length(Filtered(Bifurcation & IsEndless(Locution & Primers))) != 0)
     when Morsel = Bifurcation
   IsEndless = False when Morsel = (Assortment | Invocation | Keeping)
 

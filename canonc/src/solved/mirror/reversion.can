@@ -10,10 +10,7 @@ Blazon & Partage & Task -> Warranted | Rebuff
     when Length(Blazonries(Blazon)) = Partage & First(Uncouth) = Blazonry
   Rebuff = "{Label(Task)}: the text does not say every part of {Title(Task)}"
     when Length(Blazonries(Blazon)) != Partage
-  Uncouth = Filtered(
-    Blazonries(Blazon)
-    & Test = (Blazonry -> Bool = Text(Base(Blazonry)) != "Int" & Text(Base(Blazonry)) != "String")
-  )
+  Uncouth = Filtered(Blazonries(Blazon) & (Text(Base(Blazonry)) != "Int" & Text(Base(Blazonry)) != "String"))
   Warranted = Blazon when Length(Blazonries(Blazon)) = Partage & First(Uncouth) = Nothing
 
 Hallowed = Title
@@ -134,9 +131,7 @@ Uncouth = Blazonries
 Versicle = Pieces
 
 Versos -> IsEmblematic
-  IsEmblematic
-    = (Length(Versos) != 0
-         & Length(Filtered(Versos & Test = (Verso -> Bool = Text(Verso) = ""))) = 0)
+  IsEmblematic = (Length(Versos) != 0 & Length(Filtered(Versos & Text(Verso) = "")) = 0)
 
 Versos -> Versicle
   Versicle = List()

@@ -66,10 +66,7 @@ Built & Choosing & Place & Registry & Sites & Title -> Unmatched
 
 Built & Choosing & Registry & Sites -> Shapeless
   Members = Members(Registry & Title = Text)
-  Outsiders = Filtered(
-    Sites
-    & Test = (Site -> Bool = Contains(Contained = Title(Type(Site)) & Members) = False)
-  )
+  Outsiders = Filtered(Sites & Contains(Contained = Title(Type(Site)) & Members) = False)
   Shapeless = Disordered(Sites) then Uncovered(Members & Sites & Title = Text)
     when First(Choosing) = Text & Length(Outsiders) = 0 & (Length(Sites) != 1 | Lead(Sites) != Built)
   Shapeless = List(Fault)()
@@ -135,7 +132,7 @@ Casts -> Spelt
 
 Casts -> Unspelt
   Unspelt = List(
-    Taken(Filtered(Casts & Test = (Cast -> Bool = Returned(Arm(Cast)) = Nothing)) & 1)
+    Taken(Filtered(Casts & Returned(Arm(Cast)) = Nothing) & 1)
     & (Cast -> Fault
         = Fault(
             Message = "a dispatch outside return position spells its arm types (`* Pattern => Type {{ … }}`): there is no context type to elide into"
@@ -171,12 +168,7 @@ IsScalar = Bool
 Lead = Text
 
 Members & Sites & Title -> Uncovered
-  Missing = Filtered(
-    Members
-    & Test = (Text -> Bool
-        = (Length(Filtered(Sites & Test = (Site -> Bool = Title(Type(Site)) = Text))) = 0)
-      )
-  )
+  Missing = Filtered(Members & Length(Filtered(Sites & Title(Type(Site)) = Text)) = 0)
   Uncovered = Blamed(
     IsBad = (Length(Missing) != 0)
     & Message = "non-exhaustive dispatch on `{Title}`: every variant must be handled (there is no wildcard arm) — missing `{

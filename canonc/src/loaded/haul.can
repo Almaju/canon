@@ -100,10 +100,7 @@ Find -> Homes
   Homes = List(Brought(Find) & (Volume -> Lodging = Lodging(Volume)))
 
 Find -> IsMeant
-  IsMeant
-    = (Path(Find) != ""
-         | Length(Filtered(Homes(Find) & Test = (Lodging -> Bool = Origin(Lodging) != "canon")))
-             != 0)
+  IsMeant = (Path(Find) != "" | Length(Filtered(Homes(Find) & Origin(Lodging) != "canon")) != 0)
 
 Foretold = Marks
 Haul = Links & Loaded & Marks & Needs & Strays
@@ -123,16 +120,14 @@ Haul & Volume -> Supplied
     = Making
         then Filtered(
                ("Html" then "Json")
-               & Test = (Text -> Bool
-                   = Contains(
-                       Key = Text(
-                         Homed(
-                           Lodging = Lodging(IsBinding = False & Module = "" & Origin = "")
-                           & Title = Text
-                         )
-                       )
-                       & Marks(Haul)
+               & Contains(
+                   Key = Text(
+                     Homed(
+                       Lodging = Lodging(IsBinding = False & Module = "" & Origin = "")
+                       & Title = Text
                      )
+                   )
+                   & Marks(Haul)
                  )
              )
     when Origin(Lodging(Volume)) != "canon"
@@ -202,7 +197,7 @@ Program -> Making
   Making = List(
     Filtered(
       Program
-      & Test = (Item -> Bool
+      & (Item -> Bool
           Bool = (Stem(Named(Type(Arrow))) = "Int") when Item = Arrow
           Bool = False when Item = (Signature | Typedef)
         )

@@ -1,7 +1,5 @@
 Run -> Nothing ! Output
   ! new Output
     = old Output
-        then Text(
-               Length(Filtered(("a" then "bb" then "c") & Test = (Text -> Bool = Length(Text) = 1)))
-             )
+        then Text(Length(Filtered(("a" then "bb" then "c") & Length(Text) = 1)))
         then Text(Length(List(("a" then "bb" then "c") & (Text -> Bool = False))))

@@ -66,13 +66,10 @@ Precepts & Ranks & Rulebook & Task -> Unaided | Rebuff
   Leaning = Leaning(Precepts = Outlying & Rulebook & Task)
   Outlying = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
-      )
+    & (Contains(Contained = Rank(Precept) & Ranks) = False
+         & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
   )
-  Pertinent = Filtered(Outlying & Test = (Precept -> Bool = IsMine(Precept & Task)))
-    when Leaning != "sorted"
+  Pertinent = Filtered(Outlying & IsMine(Precept & Task)) when Leaning != "sorted"
   Pertinent = Outlying when Leaning = "sorted"
   Rebuff = "{Label(Task)}: a law speaks of values and {Stem(Named(Type))} is not one of this file, an effect needs a body"
     when First(Unfamiliar) = Type
@@ -88,15 +85,10 @@ Precepts & Ranks & Rulebook & Task -> Unaided | Rebuff
     when First(Unfamiliar) = Nothing
       & Length(Pertinent) != 0
       & Outworked(Leaning & Precepts = Pertinent & Rulebook & Task) = Outworked
-  Unfamiliar = Filtered(Intake(Task) & Test = (Type -> Bool = IsFamiliar(Rulebook & Type) = False))
+  Unfamiliar = Filtered(Intake(Task) & IsFamiliar(Rulebook & Type) = False)
 
 Precepts & Rulebook & Task -> Leaning
-  IsArrayed = (Length(
-     Filtered(
-       Precepts
-       & Test = (Precept -> Bool = Text(Title(Notion = Claim(Precept))) = "Ascending")
-     )
-   ) != 0)
+  IsArrayed = (Length(Filtered(Precepts & Text(Title(Notion = Claim(Precept))) = "Ascending")) != 0)
   Leaning = "sorted" when IsArrayed & Fodder(Task) = "list"
   Leaning = Engine(Rulebook & Task) when IsArrayed = False | Fodder(Task) != "list"
 
@@ -144,7 +136,7 @@ Task -> IsBouncing
          & Named(Type = Lead(Types(Type(Arrow(Task))))) = Text(Title(Task)))
 
 Task -> IsLaden
-  IsLaden = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = Stem(Named(Type)) = "List"))) != 0)
+  IsLaden = (Length(Filtered(Intake(Task) & Stem(Named(Type)) = "List")) != 0)
 
 Unaided = Finding
 Unfamiliar = Types

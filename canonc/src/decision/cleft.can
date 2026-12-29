@@ -189,7 +189,7 @@ IsBound & Renames & State & Title -> Rebound
   Rebound = State when Length(Renames) = 0
   Rebound = State(
     State = Rechristened
-    & Readings = Filtered(Readings(Rechristened) & Test = (Reading -> Bool = Title(Reading) != Title))
+    & Readings = Filtered(Readings(Rechristened) & Title(Reading) != Title)
   )
     when Length(Renames) != 0 & IsBound = False & Title != ""
   Rechristened = Folded(Renames & State & (State & Title -> State = Bound(Kind = Simple(Title) & State & Title)))
@@ -228,7 +228,7 @@ Recent = Telling
 Rechristened = State
 
 Renames & State -> Fresh
-  Fresh = Filtered(Renames & Test = (Title -> Bool = IsBound(State & Title) = False))
+  Fresh = Filtered(Renames & IsBound(State & Title) = False)
 
 Respelt = Decision
 Respoken = Decision

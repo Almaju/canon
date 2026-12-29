@@ -15,7 +15,7 @@ Address & Arrow & Lore & Nth & Registry & Shape -> Adapter
   Loads = Loads(Arms = Taken(Arms(Shape) & 1))
   Passport = Passport(
     IsLate = (Stem(Named(Type(Arrow))) = "Future")
-    & IsWide = (Length(Filtered(Loads & Test = (Shape -> Bool = Girth(Form = Shape & Lore) > 1))) != 0)
+    & IsWide = (Length(Filtered(Loads & Girth(Form = Shape & Lore) > 1)) != 0)
     & Laid = Laid(
         Plots = Plots(
           Arms = Skipped(Arms(Shape) & 1)

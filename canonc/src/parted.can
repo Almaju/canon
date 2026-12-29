@@ -4,12 +4,7 @@ Arrowed = Items
 Entitled = Type
 
 Formals & Inputs -> Trait
-  Trait = (Length(
-     Filtered(
-       Inputs
-       & Test = (Type -> Bool = Position(Expected = Named(Type) & Formals & Gathered = 1) > 0)
-     )
-   ) > 0)
+  Trait = (Length(Filtered(Inputs & Position(Expected = Named(Type) & Formals & Gathered = 1) > 0)) > 0)
 
 Halved = Items
 
@@ -17,7 +12,7 @@ Items & Named -> Known
   Known = (Length(
      Filtered(
        Items
-       & Test = (Item -> Bool
+       & (Item -> Bool
            Bool = (Stem(Named(Type(Typedef))) = Named) when Item = Typedef
            Bool = False when Item = Arrow
            Bool = False when Item = Signature
@@ -47,15 +42,13 @@ Mentioned = Bool
 Minted = Item
 
 Named & Type -> Mentioned
-  Mentioned
-    = (Named(Type) = Named
-         | Length(Filtered(Types(Type) & Test = (Type -> Bool = Mentioned(Named & Type)))) > 0)
+  Mentioned = (Named(Type) = Named | Length(Filtered(Types(Type) & Mentioned(Named & Type))) > 0)
 
 Own = Types
 
 Parameters & Type -> Own
   Own = List(
-    Filtered(Parameters & Test = (Parameter -> Bool = Mentioned(Named(Parameter) & Type)))
+    Filtered(Parameters & Mentioned(Named(Parameter) & Type))
     & (Parameter -> Type = Type(Exponent = 1 & Named(Parameter) & Types = List()))
   )
 

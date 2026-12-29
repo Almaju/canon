@@ -174,10 +174,7 @@ Deposition -> Echelon
 Depositions & Digital & Rulebook -> Byteform
   Byteform = Bundle(
     Bay = 1
-    & Bundles = Filtered(
-        Tailpieces(Depositions)
-        & Test = (Text -> Bool = IsDigitlike(Rulebook & Title = Text))
-      )
+    & Bundles = Filtered(Tailpieces(Depositions) & IsDigitlike(Rulebook & Title = Text))
   )
     when Digital = ""
   Byteform = Digital when Digital != ""
@@ -194,8 +191,8 @@ Depositions & Rulebook & Task -> Countdown | Rebuff
   )
     when Heralded = "" & First(Preliminaries) = Deposition & First(Progressions) = Successor
   Heralded = Heralded(Byteform & Depositions & Predecessors = List() & Rulebook & Task)
-  Preliminaries = Filtered(Depositions & Test = (Deposition -> Bool = Length(Sketch(Deposition)) < 2))
-  Progressions = Filtered(Depositions & Test = (Deposition -> Bool = Length(Sketch(Deposition)) = 2))
+  Preliminaries = Filtered(Depositions & Length(Sketch(Deposition)) < 2)
+  Progressions = Filtered(Depositions & Length(Sketch(Deposition)) = 2)
   Rebuff = "{Label(Task)}: cannot use the law of {Heralded}" when Heralded != ""
   Rebuff = "{Label(Task)}: no law gives its first value"
     when Heralded = ""
@@ -207,10 +204,8 @@ Depositions & Rulebook -> Digital
     Bay = 1
     & Bundles = Filtered(
         Tailpieces(Depositions)
-        & Test = (Text -> Bool
-            = (IsSingular(Rulebook & Title = Text)
-                 & Text(Base(Rulebook & Type = Simply(Title = Text))) = "String")
-          )
+        & (IsSingular(Rulebook & Title = Text)
+             & Text(Base(Rulebook & Type = Simply(Title = Text))) = "String")
       )
   )
 
@@ -248,21 +243,14 @@ IsSolitary = Bool
 Muster & Rulebook -> IsSingular
   IsSingular
     = (Length(Muster) != 0
-         & Length(
-             Filtered(
-               Muster
-               & Test = (Verset -> Bool = IsMonadic(Rulebook & Sketch(Verset)) = False)
-             )
-           ) = 0)
+         & Length(Filtered(Muster & IsMonadic(Rulebook & Sketch(Verset)) = False)) = 0)
 
 Opener = Expr
 Predecessors = Depositions
 Proffered = Expr
 
 Rulebook & Sketch -> IsMonadic
-  IsMonadic
-    = (Length(Sketch) = 1
-         & Length(Filtered(Sketch & Test = (Cue -> Bool = IsSolitary(Cue & Rulebook)))) = 1)
+  IsMonadic = (Length(Sketch) = 1 & Length(Filtered(Sketch & IsSolitary(Cue & Rulebook))) = 1)
 
 Rulebook & Task -> IsSingular
   IsSingular = False when Muster(Precepts(Rulebook) & Task) = Rebuff

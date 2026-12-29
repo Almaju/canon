@@ -215,7 +215,7 @@ Codex & Title -> Readered | Nothing
         Codex
         & Title
         & Expr = Unread(
-            Hollowed = Filtered(Cases & Test = (Type -> Bool = IsBare(Census(Codex) & Title = Named(Type))))
+            Hollowed = Filtered(Cases & IsBare(Census(Codex) & Title = Named(Type)))
             & Codex
             & Title
           )

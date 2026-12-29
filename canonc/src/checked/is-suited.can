@@ -6,10 +6,7 @@ Allotted = Types
 
 Arm & Lore & Registry & Titles -> IsCalled
   IsCalled = (Length(
-     Filtered(
-       Loads(Arm)
-       & Test = (Shape -> Bool = IsSuited(Form = Shape & Lore & Registry & Type = Plain(Text)) = False)
-     )
+     Filtered(Loads(Arm) & IsSuited(Form = Shape & Lore & Registry & Type = Plain(Text)) = False)
    ) = 0)
     when First(Calling(Label(Arm) & Titles)) = Text
   IsCalled = False when First(Calling(Label(Arm) & Titles)) = Nothing
@@ -20,8 +17,7 @@ Arm & Lore & Registry & Type -> IsLoaded
   IsLoaded = IsSuited(Form = Shape & Lore & Registry & Type) when First(Loads(Arm)) = Shape
 
 Arms & Lore & Registry & Titles -> IsManned
-  IsManned = (Length(Filtered(Arms & Test = (Arm -> Bool = IsCalled(Arm & Lore & Registry & Titles) = False)))
-     = 0)
+  IsManned = (Length(Filtered(Arms & IsCalled(Arm & Lore & Registry & Titles) = False)) = 0)
 
 Arms & Lore & Registry & Types -> IsFilled
   IsFilled
@@ -138,10 +134,7 @@ IsSuited = Bool
 Label & Titles -> Calling
   Calling = Filtered(
     Titles
-    & Test = (Text -> Bool
-        = (Dotless(Title = Text) = Pascal(Label)
-             | Cored(Title = Dotless(Title = Text)) = Pascal(Label))
-      )
+    & (Dotless(Title = Text) = Pascal(Label) | Cored(Title = Dotless(Title = Text)) = Pascal(Label))
   )
 
 Label -> Pascal
@@ -159,7 +152,7 @@ Pascal = Text
 Registry & Title -> Allotted
   Allotted = Folded(
     Copies(Registry & Title)
-    & Allotted = Filtered(Holdings(Registry & Title) & Test = (Type -> Bool = Exponent(Type) = 1))
+    & Allotted = Filtered(Holdings(Registry & Title) & Exponent(Type) = 1)
     & (Allotted & Type -> Allotted
         = List(Repeated(Exponent(Type) & Title = "") & (Text -> Type = Type(Type & Exponent = 1)))
       )

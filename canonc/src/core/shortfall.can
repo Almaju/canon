@@ -26,10 +26,7 @@ IsReceived = Bool
 
 Kind & Node & Setting & Title -> Shortfall
   Chain = Chain(Glossary(Setting) & Kind = Asking(Kind))
-  Lopsided = Filtered(
-    Passes(Known(Title & Vocabulary(Glossary(Setting))))
-    & Test = (Pass -> Bool = IsPartial(Chain & Pass & Title))
-  )
+  Lopsided = Filtered(Passes(Known(Title & Vocabulary(Glossary(Setting)))) & IsPartial(Chain & Pass & Title))
   Shortfall = List(
     Fault(
       Message = "a `{Title}` from a `{Spelled(Kind)}` misses {

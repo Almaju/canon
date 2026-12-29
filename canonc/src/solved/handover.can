@@ -5,10 +5,7 @@ Title from kinds
 Accrued = Expr
 
 Arguments & Rulebook & Task -> Estranged
-  Estranged = Filtered(
-    List(Arguments & (Expr -> Text = Gist(Expr)))
-    & Test = (Text -> Bool = IsForeign(Rulebook & Task & Text))
-  )
+  Estranged = Filtered(List(Arguments & (Expr -> Text = Gist(Expr))) & IsForeign(Rulebook & Task & Text))
 
 Arm & Rulebook & Task -> Relegated | Nothing
   Handover = Handover(Expr = Bestowal(Body(Arm)) & Rulebook & Task)
@@ -63,14 +60,14 @@ Expr & Rulebook & Task -> Delegated | Nothing
     when IsSaying(Expr = Preface & Title(Task)) | (Length(Leftover) != 0 & Length(Repeats) != 0)
   Preface = Bestowal(Body = Moieties(Expr)) when Length(Leftover) != 0
   Preface = Expr when Length(Leftover) = 0
-  Repeats = Filtered(Leftover & Test = (Expr -> Bool = IsSaying(Expr & Title(Task))))
+  Repeats = Filtered(Leftover & IsSaying(Expr & Title(Task)))
 
 Expr & Rulebook & Task -> Handover | Nothing
   Handover = Delegated(Expr = Unlisted(Expr & Title(Task)) & Rulebook & Task)
     when Length(Tines(Expr)) = 0
   Handover = Handover(
     Expr = Branched(Arms = List(Relegations & (Relegated -> Arm = Arm(Relegated))) & Expr = Lopped(Expr))
-    & IsLooping = (Length(Filtered(Relegations & Test = (Relegated -> Bool = IsLooping(Relegated)))) != 0)
+    & IsLooping = (Length(Filtered(Relegations & IsLooping(Relegated))) != 0)
   )
     when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task)) = False
   Nothing when Length(Tines(Expr)) != 0 & IsSaying(Expr = Lopped(Expr) & Title(Task))
@@ -147,26 +144,20 @@ Repeats = Arguments
 Rulebook & Task & Text -> IsForeign
   Byname = Text(Title(Task))
   IsForeign
-    = (Length(
-           Filtered(
-             Tasks(Rulebook)
-             & Test = (Task -> Bool = Text(Title(Task)) = Byname & IsHeeding(Task & Text))
-           )
-         ) != 0
+    = (Length(Filtered(Tasks(Rulebook) & (Text(Title(Task)) = Byname & IsHeeding(Task & Text))))
+           != 0
          | (Value(Key = Text & Map = Lexicon(Rulebook)) != Nothing
               & Length(
                   Filtered(
                     Intake(Task)
-                    & Test = (Type -> Bool
-                        = (Text(Base(Rulebook & Type)) = Text(Base(Rulebook & Type = Plain(Title = Text & Types = List()))))
-                      )
+                    & Text(Base(Rulebook & Type)) = Text(Base(Rulebook & Type = Plain(Title = Text & Types = List())))
                   )
                 ) = 0))
     when IsHeeding(Task & Text) = False
   IsForeign = False when IsHeeding(Task & Text)
 
 Task & Text -> IsHeeding
-  IsHeeding = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = Stem(Named(Type)) = Text))) != 0)
+  IsHeeding = (Length(Filtered(Intake(Task) & Stem(Named(Type)) = Text)) != 0)
 
 Tines = Arms
 Unlisted = Expr

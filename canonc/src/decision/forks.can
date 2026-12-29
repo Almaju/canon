@@ -157,7 +157,7 @@ Handling & Laws & Node & State & Title -> IsMeant
     when Handling != "" & IsLikened(Laws & Node & Title) & First(Precedents) = Telling
   IsMeant = False when Handling != "" & IsLikened(Laws & Node & Title) & First(Precedents) = Nothing
   IsMeant = False when Handling = "" | IsLikened(Laws & Node & Title) = False
-  Precedents = Filtered(Tellings(State) & Test = (Telling -> Bool = Handling(Expr(Telling)) = Handling))
+  Precedents = Filtered(Tellings(State) & Handling(Expr(Telling)) = Handling)
 
 Hollow = Bool
 Informed = State
@@ -182,7 +182,7 @@ Kinds -> Ranged
   )
 
 Laws & Node & Title -> IsLikened
-  IsLikened = (Length(Filtered(Likened(Laws & Node) & Test = (Node -> Bool = Node = Word(Title)))) != 0)
+  IsLikened = (Length(Filtered(Likened(Laws & Node) & (Node = Word(Title)))) != 0)
 
 Main = Kind
 Obtained = Expr

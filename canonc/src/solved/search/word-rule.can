@@ -144,7 +144,7 @@ Bundles -> GivenBundles
   GivenBundles = List("") then "" then "" then Bundles
 
 Bundles -> IsFlatRecord
-  IsFlatRecord = (Length(Filtered(Bundles & Test = (Text -> Bool = Length(Text) != 1))) = 0)
+  IsFlatRecord = (Length(Filtered(Bundles & Length(Text) != 1)) = 0)
 
 Bundles -> RecordWord
   RecordWord = Joint(Mark = "" & Texts = Bundles) when IsFlatRecord(Bundles)

@@ -51,27 +51,24 @@ Demands & Kinds & Nodes & Setting & State & Title -> Donors
   Offer = Inferred(Glossary(Setting) & Node = Lone(Nodes) & Scope(State))
 
 Demands & Kinds -> Unclaimed
-  Unclaimed = Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Kind & Kinds = Demands) = False))
+  Unclaimed = Filtered(Kinds & Contains(Contained = Kind & Kinds = Demands) = False)
 
 Donor = IsWhole & Valued
 Donors = List(Donor)
 
 Donors & Title -> Reassembled
-  Entireties = Filtered(Donors & Test = (Donor -> Bool = IsWhole(Donor)))
+  Entireties = Filtered(Donors & IsWhole(Donor))
   Reassembled = Built(Arguments = Expr(Valued(Remnants)) & Title = Cored(Title))
     when At(Entireties & Length(Entireties)) = Nothing
   Reassembled = Piped(Arguments = Expr(Valued(Remnants)) & Expr(Valued(Donor)) & Title = Cored(Title))
     when At(Entireties & Length(Entireties)) = Donor
-  Remnants = Filtered(Donors & Test = (Donor -> Bool = IsWhole(Donor) = False))
+  Remnants = Filtered(Donors & IsWhole(Donor) = False)
 
 Entireties = Donors
 Fitting = Kinds
 
 Glossary & Kind & Kinds -> Fitting
-  Fitting = Filtered(
-    Kinds
-    & Test = (Kind -> Bool = Suiting(Glossary & Kind = Portrayed & Wanted = Kind) = "outright")
-  )
+  Fitting = Filtered(Kinds & Suiting(Glossary & Kind = Portrayed & Wanted = Kind) = "outright")
   Portrayed = Kind
 
 Glossary & Kind & Title -> IsWhole
@@ -80,19 +77,17 @@ Glossary & Kind & Title -> IsWhole
 IsWhole = Bool
 
 Kind & Kinds -> Namesakes
-  Namesakes = Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) = Head(Kind = Portrayed)))
+  Namesakes = Filtered(Kinds & Head(Kind) = Head(Kind = Portrayed))
   Portrayed = Kind
 
 Kinds & Node & Nodes & Setting & State & Title -> Rebuilt
   Demands = Filtered(
     Kinds
-    & Test = (Kind -> Bool
-        = Contains(
-            Contained = Head(Kind)
-            & List(
-                Nodes
-                & (Node -> Text = Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))))
-              )
+    & Contains(
+        Contained = Head(Kind)
+        & List(
+            Nodes
+            & (Node -> Text = Head(Kind = Inferred(Glossary(Setting) & Node & Scope(State))))
           )
       )
   )

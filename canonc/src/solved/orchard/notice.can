@@ -42,12 +42,7 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
       | (Stripe(Notion = FirstInput) = Invoking & Length(Notions(Notion = FirstInput)) = 0)
   IsStraying
     = (IsNamed(Notion = FirstInput & Title = Anchor(Perch)) = False
-         & Length(
-             Filtered(
-               Notions(Notion)
-               & Test = (Notion -> Bool = IsInputName(Notion & Task) = False)
-             )
-           ) != 0)
+         & Length(Filtered(Notions(Notion) & IsInputName(Notion & Task) = False)) != 0)
   KeyInput = Leading(Notions = Skipped(Notions(Notion) & 1))
   Rebuff = "a law about {Title(Notion)} starts from {Anchor(Perch)}"
     when First(TaggedSprigs) = Nothing & IsStraying = True
@@ -58,7 +53,7 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
       & IsInputName(Notion = KeyInput & Task) = False
   Side = "<" when IsRanked(Task)
   Side = "=" when IsRanked(Task) = False
-  TaggedSprigs = Filtered(Sprigs & Test = (Sprig -> Bool = Text(Title(Sprig)) = Text(FirstName)))
+  TaggedSprigs = Filtered(Sprigs & Text(Title(Sprig)) = Text(FirstName))
   TaskNotices
     = CaseNotice(Notion = Worth & Perch & Sight = "miss{Side}")
         then CaseNotice(Notion = Worth & Perch & Sight = "hit{Side}")
@@ -95,10 +90,7 @@ Notion & Perch -> WholeMaxim | Rebuff
 Notion & Task & Wreath -> ChildStairs | Rebuff
   ChildName = Text(Title(Notion = Leading(Notions(Notion))))
   ChildPlace = 0 when Stripe(Notion = Leading(Notions(Notion))) != Parting
-  ChildPlace = StrandPlace(
-    Text = ChildName
-    & Texts = Filtered(Wreath & Test = (Text -> Bool = IsKnot(Text) = False))
-  )
+  ChildPlace = StrandPlace(Text = ChildName & Texts = Filtered(Wreath & IsKnot(Text) = False))
     when Stripe(Notion = Leading(Notions(Notion))) = Parting
   ChildStairs = List(Stair(Bay = ChildPlace & IsPiled = True & Number = 0)) when ChildPlace != 0
   Rebuff = "`{Pointed(Notion)}` is not the size of a child" when ChildPlace = 0
@@ -117,9 +109,7 @@ Notion & Task & Wreath -> Stairs | Rebuff
   Stairs = List(Stair(Bay = 0 & IsPiled = True & Number = Tally(Notion))) when StairKind = "number"
 
 Notion & Task -> IsInputName
-  IsInputName = (Length(
-     Filtered(Intake(Task) & Test = (Type -> Bool = IsNamed(Notion & Title = Stem(Named(Type)))))
-   ) != 0)
+  IsInputName = (Length(Filtered(Intake(Task) & IsNamed(Notion & Title = Stem(Named(Type))))) != 0)
 
 Notion & Title -> StairKind
   StairKind = ""
@@ -177,17 +167,13 @@ Perch & Precept & Sprigs -> LawNotices | Rebuff
     when First(NamedTasks) = Nothing & IsBare = False
   NamedTasks = Filtered(
     Tasks(Rulebook(Perch))
-    & Test = (Task -> Bool
-        = (Length(Intake(Task)) = 0 & Text(Stem(Named(Type(Arrow(Task))))) = Anchor(Perch))
-      )
+    & (Length(Intake(Task)) = 0 & Text(Stem(Named(Type(Arrow(Task))))) = Anchor(Perch))
   )
     when IsBare
   NamedTasks = Filtered(
     Tasks(Rulebook(Perch))
-    & Test = (Task -> Bool
-        = (Stripe(Notion = UnviewedClaim) = Invoking
-             & Text(Title(Task)) = Text(Title(Notion = UnviewedClaim)))
-      )
+    & (Stripe(Notion = UnviewedClaim) = Invoking
+         & Text(Title(Task)) = Text(Title(Notion = UnviewedClaim)))
   )
     when IsBare = False
   Rebuff = "nothing builds {Anchor(Perch)}()" when First(NamedTasks) = Nothing & IsBare

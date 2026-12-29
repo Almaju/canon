@@ -83,17 +83,11 @@ Clue & Fallback & Grips & Guide & Rank & Rulebook & Task -> Aimed | Rebuff
 Clue & Repeated -> Sooner
   Sooner = List(Clue)
     when Length(
-      Filtered(
-        List(Repeated & (Clue -> Rank = Rank(Precept(Clue))))
-        & Test = (Rank -> Bool = Rank < Rank(Precept(Clue)))
-      )
+      Filtered(List(Repeated & (Clue -> Rank = Rank(Precept(Clue)))) & Rank < Rank(Precept(Clue)))
     ) = 0
   Sooner = Repeated
     when Length(
-      Filtered(
-        List(Repeated & (Clue -> Rank = Rank(Precept(Clue))))
-        & Test = (Rank -> Bool = Rank < Rank(Precept(Clue)))
-      )
+      Filtered(List(Repeated & (Clue -> Rank = Rank(Precept(Clue)))) & Rank < Rank(Precept(Clue)))
     ) != 0
 
 Clues = List(Clue)
@@ -107,7 +101,7 @@ Clues & Fallback & Rank & Rulebook & Task -> Vetted | Rebuff
     when First(Repeated(Clues)) = Nothing & First(Trail(Clues & Vein = "test")) = Clue
 
 Clues & Vein -> Trail
-  Trail = Filtered(Clues & Test = (Clue -> Bool = Vein(Clue) = Vein))
+  Trail = Filtered(Clues & Vein(Clue) = Vein)
 
 Clues -> Grips
   Grips = Gripping(Cap = Expr(Clue) & Clues = Trail(Clues & Vein = "low") & Rank(Precept(Clue)))
@@ -115,10 +109,7 @@ Clues -> Grips
   Grips = List() when First(Trail(Clues & Vein = "high")) = Nothing
 
 Clues -> Guides
-  Guides = List(
-    Filtered(Clues & Test = (Clue -> Bool = Vein(Clue) = "greatest" | Vein(Clue) = "least"))
-    & (Clue -> Guide = Clue)
-  )
+  Guides = List(Filtered(Clues & (Vein(Clue) = "greatest" | Vein(Clue) = "least")) & (Clue -> Guide = Clue))
 
 Clues -> Repeated
   Repeated = Folded(
@@ -180,14 +171,11 @@ Notion & Task -> IsBarely
          & Text(Title(Notion)) = Text(Title(Task))
          & Length(Notions(Notion)) = Length(Intake(Task))
          & Length(
-             Filtered(
-               Intake(Task)
-               & Test = (Type -> Bool = IsAmong(Notions(Notion) & Title = Stem(Named(Type))) = False)
-             )
+             Filtered(Intake(Task) & IsAmong(Notions(Notion) & Title = Stem(Named(Type))) = False)
            ) = 0)
 
 Notions & Title -> IsAmong
-  IsAmong = (Length(Filtered(Notions & Test = (Notion -> Bool = IsNamed(Notion & Title)))) != 0)
+  IsAmong = (Length(Filtered(Notions & IsNamed(Notion & Title))) != 0)
 
 Peak = Expr
 Plainest = Precepts
@@ -223,10 +211,7 @@ Precept & Reflexive & Topic -> Clues
   Clues = List() when IsUpheld(Notion = Worth(Precept)) = False
 
 Precepts & Task -> Plainest
-  Plainest = Taken(
-    Filtered(Precepts & Test = (Precept -> Bool = IsBarely(Task & Notion = Claim(Precept))))
-    & 1
-  )
+  Plainest = Taken(Filtered(Precepts & IsBarely(Task & Notion = Claim(Precept))) & 1)
 
 Queried = Arguments & Expr
 Ranking = Arguments
@@ -237,10 +222,7 @@ Ranks & Rulebook & Task -> Extremity | Rebuff
     when IsNumeric(Rulebook & Task) & First(Plainest(Precepts(Rulebook) & Task)) = Nothing
   Extremity = Vetted(
     Clues = Folded(
-      Filtered(
-        Precepts(Rulebook)
-        & Test = (Precept -> Bool = Contains(Contained = Rank(Precept) & Ranks) = False)
-      )
+      Filtered(Precepts(Rulebook) & Contains(Contained = Rank(Precept) & Ranks) = False)
       & Clues = List(Clue)()
       & (Clues & Precept -> Clues
           = Clues then Taken(Clues(Precept & Reflexive = Worded(Title(Task)) & Topic) & 1)
@@ -260,7 +242,7 @@ Repeated = Clues
 Rulebook & Task -> IsNumeric
   IsNumeric
     = (Text(Base(Rulebook & Type(Arrow(Task)))) = "Int"
-         & Length(Filtered(Intake(Task) & Test = (Type -> Bool = Length(Types(Type)) != 0))) = 0
+         & Length(Filtered(Intake(Task) & Length(Types(Type)) != 0)) = 0
          & Distinct(List(Intake(Task) & (Type -> Named = Named(Type)))))
 
 Ruled = Arguments

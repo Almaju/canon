@@ -14,11 +14,8 @@ Bundled = Volumes
 Depot = Index & Owner & Stock
 
 Depot & IsBinding & Title -> Tier
-  Bundled = Filtered(
-    Holding(Index(Depot) & Title)
-    & Test = (Volume -> Bool = Origin(Lodging(Volume)) = "canon")
-  )
-  Near = Filtered(Bundled & Test = (Volume -> Bool = IsBinding(Lodging(Volume)) = IsBinding))
+  Bundled = Filtered(Holding(Index(Depot) & Title) & Origin(Lodging(Volume)) = "canon")
+  Near = Filtered(Bundled & IsBinding(Lodging(Volume)) = IsBinding)
   Tier = Bundled
     when Length(Near) != 0 & IsTyped(Title & Volumes = Near) = False & IsTyped(Title & Volumes = Bundled)
   Tier = Bundled when Length(Near) = 0
@@ -29,19 +26,15 @@ Depot & IsBinding & Title -> Tier
 Depot & Lodging & Path & Title -> Modular
   Abroad = Filtered(
     Authors
-    & Test = (Volume -> Bool
-        = ((Path = Label(Depot & Lodging(Volume)) & Module(Lodging(Volume)) = "")
-             | Path = "{Label(Depot & Lodging(Volume))}.{Module(Lodging(Volume))}")
-      )
+    & ((Path = Label(Depot & Lodging(Volume)) & Module(Lodging(Volume)) = "")
+         | Path = "{Label(Depot & Lodging(Volume))}.{Module(Lodging(Volume))}")
   )
   Authors = Authors(Depot & Title)
   Home = Filtered(
     Authors
-    & Test = (Volume -> Bool
-        = (Origin(Lodging(Volume)) = Origin(Lodging)
-             & ((Module(Lodging(Volume)) = Path & Path != "")
-                  | (Module(Lodging(Volume)) = "" & Path = Label(Depot & Lodging))))
-      )
+    & (Origin(Lodging(Volume)) = Origin(Lodging)
+         & ((Module(Lodging(Volume)) = Path & Path != "")
+              | (Module(Lodging(Volume)) = "" & Path = Label(Depot & Lodging))))
   )
   Modular = Abroad when Length(Home) = 0
   Modular = Home when Length(Home) != 0
@@ -59,7 +52,7 @@ Depot & Lodging -> Label
 Depot & Title & Volume & Volumes -> Rivals
   Rivals = Filtered(
     Foreign(Volumes = Authors(Depot & Title))
-    & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "" & Length(Renderings(Title & Volume)) != 0)
+    & (Origin(Lodging(Volume)) != "" & Length(Renderings(Title & Volume)) != 0)
   )
     when Origin(Lodging(Volume)) = "" & Length(Volumes) != 0 & Length(Foreign(Volumes)) = 0
   Rivals = List()
@@ -69,7 +62,7 @@ Depot & Title & Volume -> Implied
   Beside = Filtered(
     (Shelved(Berth = "{Folder}{Filed(Title)}.can" & Stock(Depot))
        then Shelved(Berth = "{Folder}{Filed(Title)}.md" & Stock(Depot)))
-    & Test = (Volume -> Bool = Contains(Entries(Volume) & Key = Title))
+    & Contains(Entries(Volume) & Key = Title)
   )
   Folder = Substring(
     Berth(Volume)
@@ -102,11 +95,9 @@ Depot & Title -> IsShadowing
   IsShadowing = (Length(
      Filtered(
        Holding(Index(Depot) & Title)
-       & Test = (Volume -> Bool
-           = (Origin(Lodging(Volume)) = ""
-                & Stemmed(Place(Volume)) = Filed(Title)
-                & Length(Renderings(Title & Volume)) != 0)
-         )
+       & (Origin(Lodging(Volume)) = ""
+            & Stemmed(Place(Volume)) = Filed(Title)
+            & Length(Renderings(Title & Volume)) != 0)
      )
    ) != 0)
 
@@ -133,7 +124,7 @@ Owner = Text
 
 Owner & Volumes -> Depot
   Depot = Depot(
-    Index(Volumes = Filtered(Volumes & Test = (Volume -> Bool = IsTest(Place(Volume)) = False)))
+    Index(Volumes = Filtered(Volumes & IsTest(Place(Volume)) = False))
     & Owner
     & Stock = Folded(
         Volumes
@@ -160,8 +151,7 @@ Title & Volume -> Renderings
   Renderings = Value when Value(Entries(Volume) & Key = Title) = Value
 
 Title & Volumes -> IsTyped
-  IsTyped = (Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Renderings(Title & Volume)) != 0)))
-     != 0)
+  IsTyped = (Length(Filtered(Volumes & Length(Renderings(Title & Volume)) != 0)) != 0)
 
 Volumes = List(Volume)
 
@@ -181,7 +171,7 @@ Volumes -> Distinguished
   )
 
 Volumes -> Foreign
-  Foreign = Filtered(Volumes & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "canon"))
+  Foreign = Filtered(Volumes & Origin(Lodging(Volume)) != "canon")
 
 Volumes -> Index
   Index = Folded(

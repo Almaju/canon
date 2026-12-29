@@ -125,9 +125,7 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
   IsFollowed = (Length(
      Filtered(
        CarrierViews(TypeFacts(ProofTask))
-       & Test = (CarrierView -> Bool
-           = (IsViewFollowed(CarrierView & Cosmos & Figments & ProofTask & SearchPlan) = False)
-         )
+       & IsViewFollowed(CarrierView & Cosmos & Figments & ProofTask & SearchPlan) = False
      )
    ) = 0)
     when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "open"
@@ -172,16 +170,14 @@ Figment & ProofTask & Vision -> IsWellSettled
          & Length(
              Filtered(
                SettledCosmoses(Cosmos(Vision))
-               & Test = (Cosmos -> Bool
-                   = (IsMatching(Cosmos & Figment & GoalFigment = Figment(Vision)) = False
-                        | (Genre(Figment) = "tree"
-                             & IsRaised(
-                                 Cosmos
-                                 & Figment
-                                 & Figments = GivenFigments(ProofTask)
-                                 & LiftLine(ProofTask)
-                               ) = False))
-                 )
+               & (IsMatching(Cosmos & Figment & GoalFigment = Figment(Vision)) = False
+                    | (Genre(Figment) = "tree"
+                         & IsRaised(
+                             Cosmos
+                             & Figment
+                             & Figments = GivenFigments(ProofTask)
+                             & LiftLine(ProofTask)
+                           ) = False))
              )
            ) = 0)
 
@@ -278,7 +274,7 @@ ProofTask & Vision -> IsWellMet
          & ProofTask
          & SearchOp = SelfOp(ProofTask)
        )
-       & Test = (Vision -> Bool = IsWellSettled(Figment = OwnFigment & ProofTask & Vision) = False)
+       & IsWellSettled(Figment = OwnFigment & ProofTask & Vision) = False
      )
    ) = 0)
     when IsBroken(Cosmos(Vision)) = False
@@ -286,7 +282,7 @@ ProofTask & Vision -> IsWellMet
   OwnFigment = Figment(Vision)
 
 ProofTask & Visions -> IsWellEnded
-  IsWellEnded = (Length(Filtered(Visions & Test = (Vision -> Bool = IsWellMet(ProofTask & Vision) = False))) = 0)
+  IsWellEnded = (Length(Filtered(Visions & IsWellMet(ProofTask & Vision) = False)) = 0)
 
 PushedScenes = Scenes
 

@@ -232,12 +232,16 @@ const PINNED: &[&str] = &[
     "canonc/src/decision/verdict.can: Verdict -> Flipped",
     "canonc/src/decision/weighed.can: Text & Wordings -> Echoed",
     // The shorter way to write a law is a law, node by node.
+    "canonc/src/horizon/curt.can: Asked & Glossary & State -> Headless",
     "canonc/src/horizon/curt.can: Glossary & IsProperty & Law & State -> Paring",
     "canonc/src/horizon/curt.can: Glossary & Item -> Curt",
     "canonc/src/horizon/curt.can: Glossary & Law & State -> Ascertained",
+    "canonc/src/horizon/curt.can: Glossary & Node -> Kernel",
     "canonc/src/horizon/curt.can: Glossary & Node & State -> Distilled",
     "canonc/src/horizon/curt.can: Glossary & Node & State -> Sober",
     "canonc/src/horizon/curt.can: Glossary & Passage & State -> Tidied",
+    "canonc/src/horizon/curt.can: Node -> Gutted",
+    "canonc/src/horizon/curt.can: Node -> Unlabelled",
     "canonc/src/horizon/relieved.can: Asked & Entirety & Glossary & Kinds & State -> Relieved",
     "canonc/src/horizon/relieved.can: Asked & Glossary & Nodes & State -> Guarded",
     "canonc/src/horizon/relieved.can: Asked & Glossary & State -> Relieved",
@@ -468,6 +472,8 @@ const PINNED: &[&str] = &[
     // What is asked of a table is said by the passages the table stands for.
     "canonc/src/tables/tabled.can: Glossary & Law & Passage & Scope -> Broadened",
     "canonc/src/tables/tabled.can: Glossary & Passage & Scope -> Tabled",
+    "canonc/src/kinds/quizzed.can: Asked & Glossary & Scope -> Quizzed",
+    "canonc/src/tables/told.can: Glossary & Node & Scope -> Posed",
     "canonc/src/tables/told.can: Glossary & Node & Scope -> Reread",
     "canonc/src/tables/told.can: Glossary & Node & Scope -> Told",
     // What an address asks for is gathered on the way: each of these takes

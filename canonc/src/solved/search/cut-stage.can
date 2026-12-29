@@ -185,7 +185,7 @@ ItemSpan & RawPlot & SymbolWord & Types -> CutStages
       & ItemSpan
       & Types
     )
-    & Test = (CutStage -> Bool = RestWord(CutStage) = "")
+    & RestWord(CutStage) = ""
   )
     when Length(Types) != 0
   CutStages = List() when Length(Types) = 0 & SymbolWord != ""

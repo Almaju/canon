@@ -49,7 +49,7 @@ Bay & SearchOp & TypeFacts -> IsPlain
              & Length(
                  Filtered(
                    FieldTypes(Lexicon(TypeFacts) & Title = InputStem(Bay & Task(SearchOp)))
-                   & Test = (Type -> Bool = IsAtomic(Type & TypeFacts) = False)
+                   & IsAtomic(Type & TypeFacts) = False
                  )
                ) = 0)
 
@@ -165,7 +165,7 @@ InputWords & SearchOp & TypeFacts -> OpeningRows
         & SearchOp
         & TypeFacts
       )
-      & Test = (Text -> Bool = IsBounded(RowHeights = Text & SearchOp & TypeFacts))
+      & IsBounded(RowHeights = Text & SearchOp & TypeFacts)
     )
     & (Text -> GroupRow = GroupRow(Origin = 0 & RowHeights = Text))
   )
@@ -344,10 +344,8 @@ SearchOp & TypeFacts -> OpeningGroups | Rebuff
           = RawGroup(GroupRows = OpeningRows(InputWords(RawPlot) & SearchOp & TypeFacts) & RawPlot)
         )
     )
-    & Test = (RawGroup -> Bool
-        = (Length(GroupRows(RawGroup)) != 0
-             & (Genre(Maxim(SearchOp)) != "make" | PlotImage(RawPlot(RawGroup) & SearchOp) != " "))
-      )
+    & (Length(GroupRows(RawGroup)) != 0
+         & (Genre(Maxim(SearchOp)) != "make" | PlotImage(RawPlot(RawGroup) & SearchOp) != " "))
   )
   OpeningGroups = RankedGroups(RawGroups = FittingGroups & SearchOp & TypeFacts)
     when Length(FittingGroups) != 0

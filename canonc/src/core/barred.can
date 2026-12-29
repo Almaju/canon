@@ -6,7 +6,7 @@ Heads = List(Text)
 IsMissing = Bool
 
 Kinds -> Barred
-  Barred = Filtered(Skipped(Kinds & 1) & Test = (Kind -> Bool = Kind != Nil))
+  Barred = Filtered(Skipped(Kinds & 1) & Kind != Nil)
 
 Kinds -> Heads
   Heads = Sorted(List(Kinds & (Kind -> Text = Head(Kind))))

@@ -52,12 +52,7 @@ Bay & Cosmos -> KeySide
   KeySide = Text when Value(Key = Bay & Map = KeySides(Cosmos)) = Text
 
 Bays & LinearSize -> IsTouching
-  IsTouching = (Length(
-     Filtered(
-       SizeTerms(LinearSize)
-       & Test = (SizeTerm -> Bool = Contains(Contained = Bay(SizeTerm) & Bays))
-     )
-   ) != 0)
+  IsTouching = (Length(Filtered(SizeTerms(LinearSize) & Contains(Contained = Bay(SizeTerm) & Bays))) != 0)
 
 BlockSide = KeySide
 BlockedCosmos = Cosmos
@@ -230,18 +225,12 @@ KeySides = Map(Int & Text)
 KnownFacts = LinearSizes
 
 KnownFacts & LinearSizes -> NearSizes
-  FarFacts = Filtered(
-    KnownFacts
-    & Test = (LinearSize -> Bool = IsTouching(Bays = UsedBays(LinearSizes) & LinearSize) = False)
-  )
+  FarFacts = Filtered(KnownFacts & IsTouching(Bays = UsedBays(LinearSizes) & LinearSize) = False)
   NearSizes = LinearSizes when Length(LinearSizes = FarFacts) = Length(LinearSizes = KnownFacts)
   NearSizes = NearSizes(
     KnownFacts = FarFacts
     & LinearSizes = (LinearSizes
-         then Filtered(
-                KnownFacts
-                & Test = (LinearSize -> Bool = IsTouching(Bays = UsedBays(LinearSizes) & LinearSize))
-              ))
+         then Filtered(KnownFacts & IsTouching(Bays = UsedBays(LinearSizes) & LinearSize)))
   )
     when Length(LinearSizes = FarFacts) != Length(LinearSizes = KnownFacts)
 
@@ -257,7 +246,7 @@ PieceKey = Bay
 PieceParts = PieceWord
 
 PieceWord -> HasSolid
-  HasSolid = (Length(Filtered(PieceWord & Test = (WordPiece -> Bool = IsOpenPiece(WordPiece) = False))) != 0)
+  HasSolid = (Length(Filtered(PieceWord & IsOpenPiece(WordPiece) = False)) != 0)
 
 SameCosmoses = Cosmoses
 SettledCosmoses = Cosmoses

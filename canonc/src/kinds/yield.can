@@ -1,8 +1,7 @@
 Calling = List(Kind)
 
 Chain & Kinds -> IsReflected
-  IsReflected = (Length(Filtered(Kinds & Test = (Kind -> Bool = Contains(Contained = Head(Kind) & Head(Chain)))))
-     != 0)
+  IsReflected = (Length(Filtered(Kinds & Contains(Contained = Head(Kind) & Head(Chain)))) != 0)
 
 Chain & Pass -> IsNearer
   IsNearer

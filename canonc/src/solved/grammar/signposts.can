@@ -4,7 +4,7 @@ Title from kinds
 Anchorage = Sighting
 
 Anchorage & Journal -> Recurrences
-  Recurrences = Filtered(Journal & Test = (Sighting -> Bool = Emblem(Sighting = Anchorage) = Emblem(Sighting)))
+  Recurrences = Filtered(Journal & Emblem(Sighting = Anchorage) = Emblem(Sighting))
 
 Bay & Edict & Excursion & Primers & Statutes -> Expedition
   Expedition = Excursion when At(Landings(Excursion) & Bay) = Nothing
@@ -45,8 +45,8 @@ Ebbs & Edict & Primers & Statutes -> Signposts
 Ebbs & Recurrences & Sighting -> Signpost
   Signpost = Signpost(
     Frontier = Frontier(Ebbs & Recurrences)
-    & IsDirect = (Length(Filtered(Recurrences & Test = (Sighting -> Bool = Text(Wake(Sighting)) = ""))) != 0)
-    & IsHeeded = (Length(Filtered(Recurrences & Test = (Sighting -> Bool = Text(Wake(Sighting)) != ""))) != 0)
+    & IsDirect = (Length(Filtered(Recurrences & Text(Wake(Sighting)) = "")) != 0)
+    & IsHeeded = (Length(Filtered(Recurrences & Text(Wake(Sighting)) != "")) != 0)
     & Sighting
   )
 
@@ -161,9 +161,7 @@ Journal = Sightings
 Landings = Sightings
 
 Locution -> IsDelegating
-  IsDelegating = (Length(
-     Filtered(Taken(Locution & 1) & Test = (Morsel -> Bool = Text(Denomination(Morsel)) != ""))
-   ) != 0)
+  IsDelegating = (Length(Filtered(Taken(Locution & 1) & Text(Denomination(Morsel)) != "")) != 0)
 
 Morsel -> Denomination
   Denomination = "" when Morsel != (Invocation | Keeping)

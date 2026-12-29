@@ -10,7 +10,7 @@ Glossary & Kind & Wanted -> IsStray
          & Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit)
 
 Glossary & Kinds & Wanted -> IsAll
-  IsAll = (Length(Filtered(Kinds & Test = (Kind -> Bool = IsStray(Glossary & Kind & Wanted)))) = 0)
+  IsAll = (Length(Filtered(Kinds & IsStray(Glossary & Kind & Wanted))) = 0)
 
 Glossary & Kinds -> IsMixed
   IsMixed
@@ -21,9 +21,7 @@ Glossary & Kinds -> IsMixed
 Glossary & Kinds -> Sequel
   Holding = Filtered(
     Kinds
-    & Test = (Kind -> Bool
-        = IsListed(Glossary & Kind) & IsAll(Glossary & Kinds & Wanted = Member(Glossary & Kind))
-      )
+    & (IsListed(Glossary & Kind) & IsAll(Glossary & Kinds & Wanted = Member(Glossary & Kind)))
   )
   Sequel = Listed(Kind = Foremost(Kinds))
     when IsMixed(Glossary & Kinds) = False & Length(Holding) = 0
@@ -63,14 +61,14 @@ Glossary & Node & Scope -> Deduced
   Deduced = Spoken(Glossary & Scope & Title = Title(Word)) when Node = Word
   Deduced = Yield(
     Glossary
-    & Kinds = Inferences(Glossary & Nodes(Asked) & Scope)
+    & Kinds = Inferences(Glossary & Nodes(Quizzed(Asked & Glossary & Scope)) & Scope)
     & Scope
     & Title = Title(Word(Asked))
   )
     when Node = Asked
 
 Glossary & Node & Scope -> Inferred
-  Heard = Reversed(Filtered(Notes(Scope) & Test = (Note -> Bool = Node(Note) = Node)))
+  Heard = Reversed(Filtered(Notes(Scope) & Node(Note) = Node))
   Inferred = Deduced(Glossary & Node & Scope) when Length(Heard) = 0
   Inferred = Foremost(Kinds = Kind(Heard)) when Length(Heard) != 0
 

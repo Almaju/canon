@@ -94,7 +94,7 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
     GoodTerms = Taken(
       Filtered(
         GoodTerms(SearchScope)
-        & Test = (GoodTerm -> Bool = IsWithin(InnerMask = RowMask & OuterMask = RowMask(GoodTerm)))
+        & IsWithin(InnerMask = RowMask & OuterMask = RowMask(GoodTerm))
       )
       & 1
     )

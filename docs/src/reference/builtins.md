@@ -76,7 +76,7 @@ Total = Int
 It prints `10`. What is carried along needs a type of its own, here
 `Total`, to be told from the element.
 
-`Filtered(List & Test = …)`, `Sorted(List)`, `Reversed(List)` and a passage
+`Filtered(List & …)`, `Sorted(List)`, `Reversed(List)` and a passage
 asked of each element are library Canon, defined [by
 laws](./laws.md):
 
@@ -91,13 +91,7 @@ Players = List(Player)
 
 Run -> Nothing | Text ! Output
   ! new Output
-    = old Output
-        then Name(
-               Required(
-                 First(Filtered(Players() & Test = (Player -> Bool = Score(Player) > 4)))
-                 & "nobody"
-               )
-             )
+    = old Output then Name(Required(First(Filtered(Players() & Score(Player) > 4)) & "nobody"))
 
 Score = Int
 ```

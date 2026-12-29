@@ -2,7 +2,7 @@ Cheaper = Prices
 Price = Int
 
 Price & Prices -> Cheaper
-  Cheaper = Filtered(Prices & Test = (Price -> Bool = Price < 10)) then Price
+  Cheaper = Filtered(Prices & Price < 10) then Price
 
 Prices = List(Price)
 

@@ -43,9 +43,9 @@ Shelfmarked = Stanzas
 
 Stanza & Stanzas -> Shelfmarked
   Shelfmarked
-    = Filtered(Stanzas & Test = (Stanza -> Bool = Girth(Stanza) <= Waistline))
+    = Filtered(Stanzas & Girth(Stanza) <= Waistline)
         then Stanza
-        then Filtered(Stanzas & Test = (Stanza -> Bool = Girth(Stanza) > Waistline))
+        then Filtered(Stanzas & Girth(Stanza) > Waistline)
   Waistline = Girth(Stanza)
 
 Volumen = Items & Stanzas

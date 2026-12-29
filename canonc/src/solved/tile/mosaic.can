@@ -28,7 +28,7 @@ Coping = Slabs
 
 Depositions & Task -> Foundation
   Foundation = Folded(
-    Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition))))
+    Filtered(Depositions & IsRunning(Sketch(Deposition)))
     & Foundation = List(Slab)()
     & (Deposition & Foundation -> Foundation
         = Foundation
@@ -42,16 +42,9 @@ Depositions & Task -> Foundation
 Depositions & Task -> Mosaics | Rebuff
   Foundation = Foundation(Depositions & Task)
   IsUnmarred
-    = (Length(
-           Filtered(
-             Depositions
-             & Test = (Deposition -> Bool = IsBytelike(Sketch = Torso(Sketch(Deposition))) = False)
-           )
-         ) = 0
-         & Length(
-             Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition))))
-           ) = 1
-         & Length(Filtered(Foundation & Test = (Slab -> Bool = Length(Sketch(Slab)) != 0))) = 1)
+    = (Length(Filtered(Depositions & IsBytelike(Sketch = Torso(Sketch(Deposition))) = False)) = 0
+         & Length(Filtered(Depositions & IsRunning(Sketch(Deposition)))) = 1
+         & Length(Filtered(Foundation & Length(Sketch(Slab)) != 0)) = 1)
   Mosaics = List(
     Taken(Foundation & 1)
     & (Slab -> Mosaic
@@ -78,7 +71,7 @@ Depositions & Task -> Mosaics | Rebuff
 
 Depositions -> Coping
   Coping = Folded(
-    Filtered(Depositions & Test = (Deposition -> Bool = IsRunning(Sketch(Deposition)) = False))
+    Filtered(Depositions & IsRunning(Sketch(Deposition)) = False)
     & Coping = List(Slab)()
     & (Coping & Deposition -> Coping
         = Bedded(Slab = Slab(Expr = Avowed(Deposition) & Sketch(Deposition)) & Slabs = Coping)
@@ -90,14 +83,13 @@ Expr & Step & Task -> Unjoined
     when Step = Method
       & (Stem(Named(Method)) != "Joined"
            | Length(Arguments(Method)) != 1
-           | Length(Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task))))
-               != 1)
+           | Length(Filtered(Arguments(Method) & IsResuming(Expr & Task))) != 1)
   Unjoined = List() when Step != Method
   Unjoined = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
     when Step = Method
       & Stem(Named(Method)) = "Joined"
       & Length(Arguments(Method)) = 1
-      & Length(Filtered(Arguments(Method) & Test = (Expr -> Bool = IsResuming(Expr & Task)))) = 1
+      & Length(Filtered(Arguments(Method) & IsResuming(Expr & Task))) = 1
 
 Expr & Task -> Clippings
   Clippings = List()
@@ -160,7 +152,7 @@ Rulebook & Task -> Mosaics | Rebuff
     when IsTiled(Rulebook & Task)
 
 Sketch -> IsBytelike
-  IsBytelike = (Length(Filtered(Cavities(Sketch) & Test = (Cavity -> Bool = Text(Title(Cavity)) = "Byte"))) = Length(Sketch))
+  IsBytelike = (Length(Filtered(Cavities(Sketch) & Text(Title(Cavity)) = "Byte")) = Length(Sketch))
 
 Sketch -> IsRunning
   IsRunning = (Text(Title(Cavity)) = "String" & Numeration(Cavity) = "")
@@ -176,9 +168,9 @@ Slab = Expr & Sketch
 
 Slab & Slabs -> Bedded
   Bedded
-    = Filtered(Slabs & Test = (Slab -> Bool = Length(Sketch(Slab)) <= Tonnage))
+    = Filtered(Slabs & Length(Sketch(Slab)) <= Tonnage)
         then Slab
-        then Filtered(Slabs & Test = (Slab -> Bool = Length(Sketch(Slab)) > Tonnage))
+        then Filtered(Slabs & Length(Sketch(Slab)) > Tonnage)
   Tonnage = Length(Sketch(Slab))
 
 Slabs = List(Slab)

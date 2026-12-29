@@ -39,8 +39,7 @@ Bay & Expr & Inlets -> IsRiding
   Notion = Notion(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
 
 Bay & Expr & Inlets -> Versions
-  Versions = Filtered(Types(Inlet) & Test = (Type -> Bool = IsVersion(Expr & Type)))
-    when At(Inlets & Bay) = Inlet
+  Versions = Filtered(Types(Inlet) & IsVersion(Expr & Type)) when At(Inlets & Bay) = Inlet
   Versions = List() when At(Inlets & Bay) = Nothing
 
 Bay & Inlets -> Berthed
@@ -80,37 +79,27 @@ Docked = Bays
 
 Docked & Expr & Inlets -> Loosely
   Loosely = 0 when Stripe(Notion(Expr)) != Naming
-  Loosely = Foremost(
-    Bays = Filtered(Vacancies(Docked & Inlets) & Test = (Bay -> Bool = IsRiding(Bay & Expr & Inlets)))
-  )
+  Loosely = Foremost(Bays = Filtered(Vacancies(Docked & Inlets) & IsRiding(Bay & Expr & Inlets)))
     when Stripe(Notion(Expr)) = Naming
 
 Docked & Expr & Inlets -> Squarely
   Squarely = Foremost(
     Bays = Filtered(
       Vacancies(Docked & Inlets)
-      & Test = (Bay -> Bool = Packed(Expr = Berthed(Bay & Inlets)) = Packed(Expr = Quested(Expr)))
+      & Packed(Expr = Berthed(Bay & Inlets)) = Packed(Expr = Quested(Expr))
     )
   )
 
 Docked & Expr & Inlets -> Vaguely
-  Vaguely = Foremost(
-    Bays = Filtered(
-      Vacancies(Docked & Inlets)
-      & Test = (Bay -> Bool = Length(Versions(Bay & Expr & Inlets)) != 0)
-    )
-  )
+  Vaguely = Foremost(Bays = Filtered(Vacancies(Docked & Inlets) & Length(Versions(Bay & Expr & Inlets)) != 0))
 
 Docked & Inlets -> Vacancies
-  Vacancies = Filtered(
-    Bays(Bay = Length(Inlets))
-    & Test = (Bay -> Bool = Contains(Contained = Bay & Docked) = False)
-  )
+  Vacancies = Filtered(Bays(Bay = Length(Inlets)) & Contains(Contained = Bay & Docked) = False)
 
 Equation & Inlets & Title -> Clause | Nothing
   Clause = Boarded(
-    Arguments = (Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets) = False))
-       then Filtered(Handed & Test = (Expr -> Bool = IsVying(Expr & Inlets))))
+    Arguments = (Filtered(Handed & IsVying(Expr & Inlets) = False)
+       then Filtered(Handed & IsVying(Expr & Inlets)))
     & Clause = Clause(Expr = Upshot(Equation) & Markers = List(Inlets & (Inlet -> Text = "")))
     & Docked = List(Bay)()
     & Inlets
@@ -121,8 +110,7 @@ Equation & Inlets & Title -> Clause | Nothing
 Expr & Inlets -> IsVying
   IsVying
     = (Stripe(Notion(Expr)) = Naming
-         & Length(Filtered(Inlets & Test = (Inlet -> Bool = Packed(Expr(Inlet)) = Packed(Expr))))
-             = 0)
+         & Length(Filtered(Inlets & Packed(Expr(Inlet)) = Packed(Expr))) = 0)
 
 Expr & Type -> IsVersion
   Held = Held(Notion = Leading(Notions(Notion)))

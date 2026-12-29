@@ -2,8 +2,7 @@ Answered & Answering & Beneath & Entrances & Glossary & Head & IsAny & Kind & Ki
 Items & Law & Node & Nodes & Passage from written
 
 Answering & Items -> IsAlone
-  IsAlone = (Length(Filtered(Passages(Items) & Test = (Passage -> Bool = Answering(Passage) = Answering)))
-     = 1)
+  IsAlone = (Length(Filtered(Passages(Items) & Answering(Passage) = Answering)) = 1)
 
 Glossary & Items & Passage -> IsOperative
   IsOperative
@@ -64,7 +63,7 @@ Items & Title -> IsTaken
 Items -> Operatives
   Glossary = Glossary(Items)
   Operatives = List(
-    Filtered(Passages(Items) & Test = (Passage -> Bool = IsOperative(Glossary & Items & Passage)))
+    Filtered(Passages(Items) & IsOperative(Glossary & Items & Passage))
     & (Passage -> Title = Title(Answering(Passage)))
   )
 

@@ -54,12 +54,10 @@ Lexicon & Links & Lodging & Sites & Title & Titles -> Bearing
 Lexicon & Links & Sense & Sites & Title -> Apart
   Apart = Filtered(
     Homes(Sense)
-    & Test = (Lodging -> Bool
-        = (Contains(
-             Contained = Text(Bearing(Lexicon & Links & Lodging & Sites & Title & Titles = Disputed))
-             & Bearings
-           ) = False)
-      )
+    & Contains(
+        Contained = Text(Bearing(Lexicon & Links & Lodging & Sites & Title & Titles = Disputed))
+        & Bearings
+      ) = False
   )
     when Length(Homes(Sense)) > 1 & Length(Disputed) != 0
   Apart = List() when Length(Homes(Sense)) <= 1 | Length(Disputed) = 0
@@ -69,7 +67,7 @@ Lexicon & Links & Sense & Sites & Title -> Apart
         = Text(Bearing(Lexicon & Links & Lodging & Sites & Title & Titles = Disputed))
       )
   )
-  Disputed = Filtered(Titles(Sense) & Test = (Title -> Bool = Length(Meanings(Lexicon & Title)) > 1))
+  Disputed = Filtered(Titles(Sense) & Length(Meanings(Lexicon & Title)) > 1)
 
 Lexicon & Links & Senses & Sites & Title -> Kept
   Kept = List(
@@ -79,12 +77,8 @@ Lexicon & Links & Senses & Sites & Title -> Kept
             Sense
             & Homes = Filtered(
                 Homes(Sense)
-                & Test = (Lodging -> Bool
-                    = (Contains(
-                         Contained = Lodging
-                         & Apart(Lexicon & Links & Sense & Sites & Title)
-                       ) = False)
-                  )
+                & Contains(Contained = Lodging & Apart(Lexicon & Links & Sense & Sites & Title))
+                    = False
               )
           )
       )
@@ -92,10 +86,7 @@ Lexicon & Links & Senses & Sites & Title -> Kept
 
 Lexicon & Links & Senses & Sites & Title -> Parted
   Parted = List(
-    Filtered(
-      Senses
-      & Test = (Sense -> Bool = Length(Apart(Lexicon & Links & Sense & Sites & Title)) != 0)
-    )
+    Filtered(Senses & Length(Apart(Lexicon & Links & Sense & Sites & Title)) != 0)
     & (Sense -> Sense = Sense(Sense & Homes = Apart(Lexicon & Links & Sense & Sites & Title)))
   )
 

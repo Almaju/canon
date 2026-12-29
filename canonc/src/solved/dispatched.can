@@ -28,7 +28,7 @@ Bay & Clauses & Inlets & Parameters & Types -> Boughs | Rebuff
 
 Bay & Clauses & Title -> Eased
   Eased = List(
-    Filtered(Clauses & Test = (Clause -> Bool = Marker(Bay & Clause) = ("" | Text(Title))))
+    Filtered(Clauses & Marker(Bay & Clause) = ("" | Text(Title)))
     & (Clause -> Clause = Flagged(Bay & Clause & Title = ""))
   )
 
@@ -42,9 +42,7 @@ Clauses & Inlets & Parameters -> Dispatched | Rebuff
   Bay = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(Inlets))
-      & Test = (Bay -> Bool
-          = (Length(Filtered(Clauses & Test = (Clause -> Bool = Marker(Bay & Clause) != ""))) != 0)
-        )
+      & Length(Filtered(Clauses & Marker(Bay & Clause) != "")) != 0
     )
   )
   Dispatched = Branched(

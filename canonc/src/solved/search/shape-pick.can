@@ -184,7 +184,7 @@ PoolShapes & SlotTokens -> LooseCombos
   )
 
 PoolShapes & Text -> TokenShapes
-  TokenShapes = Filtered(PoolShapes & Test = (PoolShape -> Bool = RootToken(TermShape(PoolShape)) = Text))
+  TokenShapes = Filtered(PoolShapes & RootToken(TermShape(PoolShape)) = Text)
 
 ProlongedPicks = ShapePicks
 ProlongedRun = SymbolWord
@@ -193,7 +193,7 @@ RunWord = SymbolWord
 RunWords = List(SymbolWord)
 
 RunWords -> IsStalled
-  IsStalled = (Length(Filtered(RunWords & Test = (SymbolWord -> Bool = SymbolWord != " "))) = 0)
+  IsStalled = (Length(Filtered(RunWords & SymbolWord != " ")) = 0)
 
 ShapePick = PoolShapes & RunWords
 ShapePicks = List(ShapePick)

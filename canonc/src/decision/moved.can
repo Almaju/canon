@@ -10,10 +10,8 @@ Binder = Text
 Binder & Casts & Glossary & Moved -> Unhidden
   Overlooked = Filtered(
     Tellings(State(Moved))
-    & Test = (Telling -> Bool
-        = (Handling(Expr(Telling)) = Binder
-             & Contains(Contained = Node(Telling) & Nested(Nodes = Spokens(Casts))))
-      )
+    & (Handling(Expr(Telling)) = Binder
+         & Contains(Contained = Node(Telling) & Nested(Nodes = Spokens(Casts))))
   )
   Unhidden = Moved when Length(Holders(Binder & State(Moved))) != 0 | First(Overlooked) = Nothing
   Unhidden = Parted(
@@ -28,23 +26,13 @@ Binder & Casts & Glossary & State & Title -> IsWanted
   Held = List(
     Filtered(
       Tellings(State)
-      & Test = (Telling -> Bool = Handling(Expr(Telling)) = Binder & Head(Node(Telling)) != Text(Title))
+      & (Handling(Expr(Telling)) = Binder & Head(Node(Telling)) != Text(Title))
     )
     & (Telling -> Node = Node(Telling))
   )
   IsWanted
-    = (Length(
-           Filtered(
-             Spokens(Casts)
-             & Test = (Node -> Bool = IsReading(Glossary & Node & State & Title))
-           )
-         ) != 0
-         | Length(
-             Filtered(
-               Nested(Nodes = Spokens(Casts))
-               & Test = (Node -> Bool = Contains(Contained = Node & Held))
-             )
-           ) != 0)
+    = (Length(Filtered(Spokens(Casts) & IsReading(Glossary & Node & State & Title))) != 0
+         | Length(Filtered(Nested(Nodes = Spokens(Casts)) & Contains(Contained = Node & Held))) != 0)
 
 Binder & Casts & Holders & Moved & Node & Setting -> Displaced | Fault
   Displaced = Displaced(
@@ -161,7 +149,7 @@ Branches -> Binders
   )
 
 Casts & Node & Title -> Doubled | Nothing
-  Doubled = First(Filtered(Casts & Test = (Cased -> Bool = IsDoubled(Law(Cased) & Pivotal & Title))))
+  Doubled = First(Filtered(Casts & IsDoubled(Law(Cased) & Pivotal & Title)))
   Pivotal = Node
 
 Casts -> Spokens
@@ -185,12 +173,7 @@ IsWrapping = Bool
 
 Law & Pivotal & Title -> IsDoubled
   IsDoubled
-    = (Length(
-           Filtered(
-             Premises(Law)
-             & Test = (Node -> Bool = Contains(Contained = Title & Paired(Node & Pivotal)))
-           )
-         ) != 0
+    = (Length(Filtered(Premises(Law) & Contains(Contained = Title & Paired(Node & Pivotal)))) != 0
          & Times(Node & Title) > Recurring(Node & Pivotal) * Times(Node = Node(Pivotal) & Title))
     when Meaning(Law) = Node
   IsDoubled = False when Meaning(Law) = Nothing
@@ -203,11 +186,11 @@ Moved = Asides & State
 Moving = Moved
 
 Node & Pivotal -> Recurring
-  Recurring = Length(Filtered(Nested(Node) & Test = (Node -> Bool = Node = Node(Pivotal))))
+  Recurring = Length(Filtered(Nested(Node) & (Node = Node(Pivotal))))
 
 Node & Title -> Times
   Hunted = Title
-  Times = Length(Filtered(Mentions(Node) & Test = (Title -> Bool = Title = Title(Hunted))))
+  Times = Length(Filtered(Mentions(Node) & (Title = Title(Hunted))))
 
 Overlooked = Tellings
 Parted = Moved

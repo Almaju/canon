@@ -46,10 +46,7 @@ Depot & Sought & Title & Trail & Volume -> Reached
 
 Depot & Title & Volume -> Led
   Led = List(
-    Filtered(
-      Foreign(Volumes = Holding(Index(Depot) & Title))
-      & Test = (Volume -> Bool = Lodging(Volume) = Lodging)
-    )
+    Filtered(Foreign(Volumes = Holding(Index(Depot) & Title)) & Lodging(Volume) = Lodging)
     & (Volume -> Lead = Lead(Title & Volume))
   )
     when Length(Steered) = 0

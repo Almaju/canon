@@ -15,7 +15,7 @@ Berth & Links & Lodging & Senses & Title -> Seat
 Foremost = Int
 
 Homes & Sense -> Shared
-  Shared = Filtered(Homes & Test = (Lodging -> Bool = Contains(Contained = Lodging & Homes(Sense))))
+  Shared = Filtered(Homes & Contains(Contained = Lodging & Homes(Sense)))
 
 Homes & Senses -> Foremost
   Foremost = 0
@@ -39,7 +39,7 @@ IsBinding & Senses -> Housed
         = Housed
             then Filtered(
                    Homes(Sense)
-                   & Test = (Lodging -> Bool = Origin(Lodging) = "canon" & IsBinding(Lodging) = IsBinding)
+                   & (Origin(Lodging) = "canon" & IsBinding(Lodging) = IsBinding)
                  )
       )
   )

@@ -164,11 +164,7 @@ IsPiping = Bool
 Items & Written -> Codecs
   Codecs = Folded(
     Titles = Sorted(
-      List = (Receiving
-         then Filtered(
-                Titles = Sending
-                & Test = (Title -> Bool = Contains(Contained = Title & Receiving) = False)
-              ))
+      List = (Receiving then Filtered(Titles = Sending & Contains(Contained = Title & Receiving) = False))
     )
     & Codecs = List(Dowry)()
     & (Codecs & Title -> Codecs
@@ -198,7 +194,7 @@ Items & Written -> Codecs
             )
         )
     )
-    & Test = (Title -> Bool = Contains(Contained = Title & Furnishing) = False)
+    & Contains(Contained = Title & Furnishing) = False
   )
   Receiving = Encompassed(Asking = Perused & Codex & Purpose = "read")
   Sending = Encompassed(Asking = Penned & Codex & Purpose = "write")

@@ -144,35 +144,26 @@ Peeling = Excess & Lofty & Unison
 Peelings = List(Peeling)
 
 Polynomial & Quest -> Lower
-  Lower = Filtered(Polynomial & Test = (Monomial -> Bool = IsPlain(Figures(Monomial) & Quest)))
+  Lower = Filtered(Polynomial & IsPlain(Figures(Monomial) & Quest))
 
 Polynomial & Quest -> Upper
-  Upper = Filtered(Polynomial & Test = (Monomial -> Bool = IsPlain(Figures(Monomial) & Quest) = False))
+  Upper = Filtered(Polynomial & IsPlain(Figures(Monomial) & Quest) = False)
 
 Polynomial -> Arranged
   Arranged
     = Filtered(
           Polynomial
-          & Test = (Monomial -> Bool
-              = (IsMinus(Coefficient(Monomial)) = False & Length(Figures(Monomial)) != 0)
-            )
+          & (IsMinus(Coefficient(Monomial)) = False & Length(Figures(Monomial)) != 0)
         )
         then Filtered(
                Polynomial
-               & Test = (Monomial -> Bool
-                   = (IsMinus(Coefficient(Monomial)) = False & Length(Figures(Monomial)) = 0)
-                 )
+               & (IsMinus(Coefficient(Monomial)) = False & Length(Figures(Monomial)) = 0)
              )
         then Filtered(
                Polynomial
-               & Test = (Monomial -> Bool
-                   = (IsMinus(Coefficient(Monomial)) & Length(Figures(Monomial)) != 0)
-                 )
+               & (IsMinus(Coefficient(Monomial)) & Length(Figures(Monomial)) != 0)
              )
-        then Filtered(
-               Polynomial
-               & Test = (Monomial -> Bool = IsMinus(Coefficient(Monomial)) & Length(Figures(Monomial)) = 0)
-             )
+        then Filtered(Polynomial & (IsMinus(Coefficient(Monomial)) & Length(Figures(Monomial)) = 0))
 
 Scalars = Figures
 Shifted = Figure

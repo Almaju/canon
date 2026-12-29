@@ -6,10 +6,7 @@ Brink = Expr & Grade & Sense
 Brinks = List(Brink)
 
 Brinks & Sense -> Grades
-  Grades = List(
-    Filtered(Brinks & Test = (Brink -> Bool = Text(Sense(Brink)) = Text(Sense)))
-    & (Brink -> Grade = Grade(Brink))
-  )
+  Grades = List(Filtered(Brinks & Text(Sense(Brink)) = Text(Sense)) & (Brink -> Grade = Grade(Brink)))
 
 Brinks -> IsContrary
   Ceilings = List(Grades(Brinks & Sense = "Le") & (Grade -> Grade = 0.0 - Grade))

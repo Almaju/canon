@@ -77,12 +77,7 @@ Node & Setting & State -> Worthy
     when Node = Word & Word != "Nothing"
 
 Nodes & Setting & State -> IsAsserting
-  IsAsserting = (Length(
-     Filtered(
-       Nodes
-       & Test = (Node -> Bool = IsFactual(Glossary(Setting) & Node & Scope(State)) = False)
-     )
-   ) = 0)
+  IsAsserting = (Length(Filtered(Nodes & IsFactual(Glossary(Setting) & Node & Scope(State)) = False)) = 0)
 
 Numbered & Setting & State -> Base
   Base = Barren(Message = "only a name is numbered" & Node = Numbered)

@@ -49,7 +49,7 @@ Figments -> FigmentWord
   )
 
 Figments -> KidFigments
-  KidFigments = Filtered(Figments & Test = (Figment -> Bool = Genre(Figment) = "tree"))
+  KidFigments = Filtered(Figments & Genre(Figment) = "tree")
 
 Genre -> Figment
   Figment = Figment(

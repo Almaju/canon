@@ -36,7 +36,7 @@ Casts & Setting & State & Winners -> Leaf | Fault
     & Winners
   )
     when Unsettled(Casts & Glossary(Setting) & Nodes = Voiced(Ordered & Winners) & State) = Nothing
-  Ordered = Ordered(Deeds = Filtered(Casts & Test = (Cased -> Bool = Role(Cased) = Deed)) & Glossary(Setting))
+  Ordered = Ordered(Deeds = Filtered(Casts & Role(Cased) = Deed) & Glossary(Setting))
 
 Closed = Decision
 
@@ -64,14 +64,8 @@ Deeds = Casts
 
 Deeds & Glossary -> Ordered
   Ordered
-    = Filtered(
-          Deeds
-          & Test = (Cased -> Bool = IsLeaving(Glossary & Node = Fact(Law(Cased))) = False)
-        )
-        then Filtered(
-               Deeds
-               & Test = (Cased -> Bool = IsLeaving(Glossary & Node = Fact(Law(Cased))))
-             )
+    = Filtered(Deeds & IsLeaving(Glossary & Node = Fact(Law(Cased))) = False)
+        then Filtered(Deeds & IsLeaving(Glossary & Node = Fact(Law(Cased))))
 
 Ensuing = Decision
 
@@ -79,7 +73,7 @@ Glossary & Node -> IsLeaving
   IsLeaving = (Length(
      Filtered(
        Passes(Known(Title = Title(Head(Node)) & Vocabulary(Glossary)))
-       & Test = (Pass -> Bool = IsParting(World(Passage(Pass))))
+       & IsParting(World(Passage(Pass)))
      )
    ) != 0)
 

@@ -117,11 +117,6 @@ IsSole = Bool
 IsVying = Bool
 
 Kind & State -> IsNarrated
-  IsNarrated = (Length(
-     Filtered(
-       Tellings(State)
-       & Test = (Telling -> Bool = Kind(Telling) = Kind & IsBare(Expr(Telling)))
-     )
-   ) != 0)
+  IsNarrated = (Length(Filtered(Tellings(State) & (Kind(Telling) = Kind & IsBare(Expr(Telling))))) != 0)
 
 Moulded = Coerced

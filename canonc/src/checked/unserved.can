@@ -3,7 +3,7 @@ Arrow & Expr & Type & Types from canonc
 Arrow & Bid & Title -> Eaters
   Eaters = Filtered(
     Titles(Types = Inputs(Arrow))
-    & Test = (Text -> Bool = Text != Title(Type(Arrow)) & IsRelated(Given = Text & Registry(Bid) & Title))
+    & (Text != Title(Type(Arrow)) & IsRelated(Given = Text & Registry(Bid) & Title))
   )
 
 Arrow & Bid -> IsStepping
@@ -26,7 +26,7 @@ Arrow & Bid -> Undrawn
   Undrawn = List(
     Filtered(
       Taken(Held(Expr(Bid) & Registry(Bid)) & 1)
-      & Test = (Text -> Bool = Length(Eaters(Arrow & Bid & Title = Text)) = 0)
+      & Length(Eaters(Arrow & Bid & Title = Text)) = 0
     )
     & (Text -> Text
         = "`Folded` gives each `{Text}`: its passage is from `{
@@ -55,9 +55,7 @@ Arrow & Bid -> Unseeded
     = List(
           Filtered(
             Drawn(Arrow)
-            & Test = (Text -> Bool
-                = (IsRelated(Given = Text & Registry(Bid) & Title = Receiver(Bid)) = False)
-              )
+            & IsRelated(Given = Text & Registry(Bid) & Title = Receiver(Bid)) = False
           )
           & (Text -> Text = "`Unfolded` starts from a `{Receiver(Bid)}`, not a `{Text}`")
         )
@@ -70,7 +68,7 @@ Arrow & Bid -> Unseeded
 
 Arrow & Bid -> Unstarted
   Unstarted = Folded(
-    Filtered(Arguments(Bid) & Test = (Expr -> Bool = Lambda(Expr) = Nothing))
+    Filtered(Arguments(Bid) & Lambda(Expr) = Nothing)
     & Unstarted = List(Text)()
     & (Expr & Unstarted -> Unstarted = Unstarted then Unexpected(Bid & Expr & Title(Type(Arrow))))
   )
@@ -100,9 +98,7 @@ Bid & Expr -> Unchained
   Unchained = List(
     Filtered(
       Taken(Held(Expr(Bid) & Registry(Bid)) & 1)
-      & Test = (Text -> Bool
-          = (Given != "<unknown>" & IsRelated(Given & Registry(Bid) & Title = Text) = False)
-        )
+      & (Given != "<unknown>" & IsRelated(Given & Registry(Bid) & Title = Text) = False)
     )
     & (Text -> Text = "`Append` on a `List<{Text}>` takes a `{Text}`, not a `{Given}`")
   )
@@ -132,16 +128,14 @@ Bid & Molds -> IsStepping
          & Length(
              Filtered(
                Slots(Registry(Bid) & Title = Text)
-               & Test = (Text -> Bool = IsRelated(Given = Text & Registry(Bid) & Title = Receiver(Bid)))
+               & IsRelated(Given = Text & Registry(Bid) & Title = Receiver(Bid))
              )
            ) = 1
          & Length(
              Filtered(
                Slots(Registry(Bid) & Title = Text)
-               & Test = (Text -> Bool
-                   = (IsRelated(Given = Text & Registry(Bid) & Title = Receiver(Bid)) = False
-                        & Root(Registry(Bid) & Title = Text) = "String")
-                 )
+               & (IsRelated(Given = Text & Registry(Bid) & Title = Receiver(Bid)) = False
+                    & Root(Registry(Bid) & Title = Text) = "String")
              )
            ) = 1)
     when First(Molds) = Text
@@ -149,10 +143,7 @@ Bid & Molds -> IsStepping
 
 Bid & Root -> Unserved
   Unserved = List(
-    Filtered(
-      Held(Expr(Bid) & Registry(Bid))
-      & Test = (Text -> Bool = Root(Registry(Bid) & Title = Text) != "String")
-    )
+    Filtered(Held(Expr(Bid) & Registry(Bid)) & Root(Registry(Bid) & Title = Text) != "String")
     & (Text -> Text = "a stream carries `String`, not `{Text}`")
   )
     when Length(Arguments(Bid)) = 0 & Goal(Bid) = "Stream" & Root = "List"
@@ -182,7 +173,7 @@ Bid & Title -> Ungiven
   Ungiven = List(
     Filtered(
       Taken(Held(Expr(Bid) & Registry(Bid)) & 1)
-      & Test = (Text -> Bool = IsRelated(Given = Title & Registry(Bid) & Title = Text) = False)
+      & IsRelated(Given = Title & Registry(Bid) & Title = Text) = False
     )
     & (Text -> Text = "`{Goal(Bid)}` gives each `{Text}`, not a `{Title}`")
   )

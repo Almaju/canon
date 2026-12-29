@@ -77,17 +77,14 @@ Dredged = Site
 Flowing = Imports & Items
 
 Fragment & Fragments & Named -> Reached
-  Reached = List(
-    Taken(Filtered(Fragments & Test = (Text -> Bool = Text = Fragment)) & 1)
-    & (Text -> Text = Named)
-  )
+  Reached = List(Taken(Filtered(Fragments & (Text = Fragment)) & 1) & (Text -> Text = Named))
 
 Fragments = List(Text)
 
 Fragments & Items & Sites -> Strained
   IsServed = Contains(Contained = "body" & Fragments)
   Strained = List(
-    Filtered(Items & Test = (Item -> Bool = Fragment(Item) != "Chunks"))
+    Filtered(Items & Fragment(Item) != "Chunks")
     & (Item -> Item
         Item = Item when Item = (Signature | Typedef)
         Item = Item when Item = Arrow & IsDamp(Item) = False & IsServed = False
@@ -153,17 +150,13 @@ Item -> IsDamp
          | Length(
              Filtered(
                Invocations(Items = List(Item))
-               & Test = (Call -> Bool
-                   = (Stem(Named(Type(Call)))
-                        = ("Mapped" | "Stream" | "Unfolded" | "eprint" | "mapped" | "unfolded"))
-                 )
+               & Stem(Named(Type(Call)))
+                   = ("Mapped" | "Stream" | "Unfolded" | "eprint" | "mapped" | "unfolded")
              )
            ) != 0)
 
 Item -> IsWet
-  IsWet = (Length(
-     Filtered(Strands(Item) & Test = (Type -> Bool = Mentioned(Named = "Stream<String>" & Type)))
-   ) != 0)
+  IsWet = (Length(Filtered(Strands(Item) & Mentioned(Named = "Stream<String>" & Type))) != 0)
 
 Item -> Strands
   Strands = Inputs(Arrow(Signature)) then Type(Arrow(Signature)) when Item = Signature
@@ -205,30 +198,23 @@ Items & Sites -> Flowing
   Fragments = Fragments(Items)
 
 Items -> Flowing
-  Flowing = Flowing(
-    Imports = List(Import)()
-    & Items = Filtered(Items & Test = (Item -> Bool = IsWet(Item) = False))
-  )
+  Flowing = Flowing(Imports = List(Import)() & Items = Filtered(Items & IsWet(Item) = False))
     when IsDry(Items)
-  Flowing = Flowing(
-    Items
-    & Sites = Pooled(Invocations(Items = Filtered(Items & Test = (Item -> Bool = IsDamp(Item)))))
-  )
+  Flowing = Flowing(Items & Sites = Pooled(Invocations(Items = Filtered(Items & IsDamp(Item)))))
     when IsDry(Items) = False
 
 Items -> Fragments
   Fragments = List(Items & (Item -> Text = Fragment(Item)))
 
 Items -> IsDry
-  IsDry = (Length(Filtered(Items & Test = (Item -> Bool = IsDamp(Item)))) = 0)
+  IsDry = (Length(Filtered(Items & IsDamp(Item))) = 0)
 
 Pooled = Sites
 Reached = List(Text)
 
 Signature -> IsAnswer
   IsAnswer
-    = (Length(Filtered(Inputs(Arrow(Signature)) & Test = (Type -> Bool = Named(Type) = "Chunks")))
-           != 0
+    = (Length(Filtered(Inputs(Arrow(Signature)) & Named(Type) = "Chunks")) != 0
          & Named(Signature) = "Response")
 
 Siphoned = Body

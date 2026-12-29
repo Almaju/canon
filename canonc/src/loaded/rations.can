@@ -40,7 +40,7 @@ Pieces -> IsPierced
   IsPierced = (Length(
      Filtered(
        Pieces
-       & Test = (Piece -> Bool
+       & (Piece -> Bool
            Bool = False when Piece = Words
            Bool = True when Piece = Hole
          )

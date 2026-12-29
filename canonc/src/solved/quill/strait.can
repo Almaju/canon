@@ -7,10 +7,8 @@ Pit = Int
 Precept & Title -> Leashes
   Leashes = Filtered(
     Limits(Claim(Precept) & Title & Worth(Precept))
-    & Test = (Limit -> Bool
-        = IsHeld(Limit)
-            & Contains(Contained = Text(Sense(Limit)) & Split(Separator = " " & Text = "Ge Le"))
-      )
+    & (IsHeld(Limit)
+         & Contains(Contained = Text(Sense(Limit)) & Split(Separator = " " & Text = "Ge Le")))
   )
 
 Precepts & Title -> Strait

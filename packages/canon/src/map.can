@@ -5,21 +5,21 @@ Height = Int
 Inserted(K & V) = Map(K & V)
 
 K & Map(K & V) -> Removed(K & V) where Order(K)
-  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) != K))
+  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Key(Entry) != K)
 
 Key(K) = K
 
 Key(K) & Map(K & V) & Value(V) -> Inserted(K & V) where Order(K)
   Entries(Inserted(Key & Map & Value))
-    = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) < Key))
+    = Filtered(Entries(Map) & Key(Entry) < Key)
         then Entry(Key & Value)
-        then Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) > Key))
+        then Filtered(Entries(Map) & Key(Entry) > Key)
 
 Key(K) & Map(K & V) -> Contains where Order(K)
   Contains = Contains(Key & Keys(Map))
 
 Key(K) & Map(K & V) -> Value(V) | Nothing where Order(K)
-  Value = At(Value(Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) = Key))) & 1)
+  Value = At(Value(Filtered(Entries(Map) & Key(Entry) = Key)) & 1)
 
 Keys(K) = List(Key(K))
 Left(K & V) = Map(K & V)

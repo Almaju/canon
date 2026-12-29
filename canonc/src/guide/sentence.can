@@ -207,7 +207,7 @@ Offer -> IsReturning
   IsReturning = Contains(Asks(Offer) & Text(Outcome(Offer)))
 
 Offer -> Needs
-  Needs = Filtered(Inputs(Passage(Offer)) & Test = (Node -> Bool = Head(Node) != "Nothing"))
+  Needs = Filtered(Inputs(Passage(Offer)) & Head(Node) != "Nothing")
 
 Offering = Html
 Prompting = Text

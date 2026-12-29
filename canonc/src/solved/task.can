@@ -29,7 +29,7 @@ Expr & Task -> Embodied
 Intake = Types
 
 Intake & Named -> Tallied
-  Tallied = Length(Filtered(Intake & Test = (Type -> Bool = Named(Type) = Named)))
+  Tallied = Length(Filtered(Intake & Named(Type) = Named))
 
 Intake & Peeled & Reply & Type -> IsReturned
   IsReturned
@@ -39,11 +39,8 @@ Intake & Peeled & Reply & Type -> IsReturned
 Intake & Peeled & Reply -> Addressed
   Addressed = Peeled when First(Senders) = Nothing
   Addressed = Type when First(Senders) = Type
-  Restored = Filtered(Intake & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type)))
-  Senders = Filtered(
-    Intake
-    & Test = (Type -> Bool = IsReturned(Intake & Peeled & Reply & Type) = False & Length(Restored) != 0)
-  )
+  Restored = Filtered(Intake & IsReturned(Intake & Peeled & Reply & Type))
+  Senders = Filtered(Intake & (IsReturned(Intake & Peeled & Reply & Type) = False & Length(Restored) != 0))
 
 Intake & Remnants & Task -> Subjects
   Subjects
@@ -83,9 +80,7 @@ Tallied = Int
 Task = Arrow & Intake & Label & Title
 
 Task -> IsRanked
-  IsRanked = (Length(
-     Filtered(Parameters(Arrow(Task)) & Test = (Parameter -> Bool = Bound(Parameter) != Nothing))
-   ) != 0)
+  IsRanked = (Length(Filtered(Parameters(Arrow(Task)) & Bound(Parameter) != Nothing)) != 0)
 
 Task -> Subjects
   Subjects = Subjects(Intake = List(Type)() & Remnants = Intake(Task) & Task)

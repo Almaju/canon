@@ -139,7 +139,7 @@ Clauses & Dossier & Duty & Outlook & Shares -> Tried
             Duty
             & Multiplicands = Lined(Duty & Multiplicands = Marshalled(Clauses & Ordinal))
             & Group = List(
-                Filtered(Shares & Test = (Share -> Bool = Ordinal(Share) = Ordinal))
+                Filtered(Shares & Ordinal(Share) = Ordinal)
                 & (Share -> Monomial = Monomial(Share))
               )
             & Outlook
@@ -225,7 +225,7 @@ Dossier & Duty & Group & Multiplicands & Outlook -> Offers
     when Form(Headmost) != Powering & IsListed(Ordinal = Stake(Headmost) & Slots(Duty)) = False
   Offers = Offers(
     Choices = Commons(
-      Candidates = Filtered(Leaders(Group) & Test = (Figure -> Bool = IsRoll(Figure & Quest(Outlook))))
+      Candidates = Filtered(Leaders(Group) & IsRoll(Figure & Quest(Outlook)))
       & Group
       & Ordinal = Stake(Headmost)
     )
@@ -237,10 +237,7 @@ Dossier & Duty & Group & Multiplicands & Outlook -> Offers
   Offers = Offers(
     Choices = List(
       Commons(
-        Candidates = Filtered(
-          Leaders(Group)
-          & Test = (Figure -> Bool = Form(Figure) = Powering & Stake(Figure) = Stake(Headmost))
-        )
+        Candidates = Filtered(Leaders(Group) & (Form(Figure) = Powering & Stake(Figure) = Stake(Headmost)))
         & Group
         & Ordinal = Stake(Initial(Figures(Figure = Headmost)))
       )
@@ -312,7 +309,7 @@ Dossier & IsPledged & Outlook & Simplified -> Surveyed
   )
 
 Dossier & Marking -> Remembered
-  Remembered = Filtered(Memos(Dossier) & Test = (Memo -> Bool = Marking(Memo) = Marking))
+  Remembered = Filtered(Memos(Dossier) & Marking(Memo) = Marking)
 
 Drain = Int
 
@@ -323,10 +320,7 @@ Duty & Fillings -> Tendered
     & (Ordinal & Tendered -> Tendered
         = Tendered
             then List(
-                   Taken(
-                     Filtered(Fillings & Test = (Filling -> Bool = Ordinal(Filling) = Ordinal))
-                     & 1
-                   )
+                   Taken(Filtered(Fillings & Ordinal(Filling) = Ordinal) & 1)
                    & (Filling -> Figure = Figure(Filling))
                  )
       )
@@ -363,15 +357,11 @@ Duty & Multiplicands -> Lined
   Lined
     = Filtered(
           Multiplicands
-          & Test = (Figure -> Bool
-              = (Form(Figure) = Powering | IsListed(Ordinal = Stake(Figure) & Slots(Duty)) = False)
-            )
+          & (Form(Figure) = Powering | IsListed(Ordinal = Stake(Figure) & Slots(Duty)) = False)
         )
         then Filtered(
                Multiplicands
-               & Test = (Figure -> Bool
-                   = (Form(Figure) != Powering & IsListed(Ordinal = Stake(Figure) & Slots(Duty)))
-                 )
+               & (Form(Figure) != Powering & IsListed(Ordinal = Stake(Figure) & Slots(Duty)))
              )
 
 Duty & Ordinal & Outlook & Trying & Yield -> Engaged
@@ -431,10 +421,8 @@ Fillings & Proposal -> IsThwarted
   IsThwarted = (Length(
      Filtered(
        Fillings
-       & Test = (Filling -> Bool
-           = (Ordinal(Filling) = Ordinal(Filling = Proposal)
-                & Spelling(Figure(Filling)) != Spelling(Figure(Filling = Proposal)))
-         )
+       & (Ordinal(Filling) = Ordinal(Filling = Proposal)
+            & Spelling(Figure(Filling)) != Spelling(Figure(Filling = Proposal)))
      )
    ) != 0)
 
@@ -464,10 +452,7 @@ Group & IsLast & Outlook & Stake & Territory -> Affine
     when IsLast
 
 Group & Quest -> Plainly
-  Plainly = Filtered(
-    Leaders(Group)
-    & Test = (Figure -> Bool = Form(Figure) != Powering & IsRoll(Figure & Quest) = False)
-  )
+  Plainly = Filtered(Leaders(Group) & (Form(Figure) != Powering & IsRoll(Figure & Quest) = False))
 
 Group -> Content
   Content = Folded(
@@ -494,13 +479,13 @@ IsSigned = Bool
 
 IsSigned & Ordinal & Outlook & Polynomial & Yield -> Enlisted
   Enlisted = Pressed(
-    Clauses = Filtered(Statute(Duty) & Test = (Monomial -> Bool = Length(Figures(Monomial)) != 0))
+    Clauses = Filtered(Statute(Duty) & Length(Figures(Monomial)) != 0)
     & Duty
     & Ordinal
     & Outlook
     & Remnant = Amassed(
         Addend = Polynomial
-        & Polynomial = Filtered(Statute(Duty) & Test = (Monomial -> Bool = Length(Figures(Monomial)) = 0))
+        & Polynomial = Filtered(Statute(Duty) & Length(Figures(Monomial)) = 0)
         & Times = 0 - 1
       )
     & Yield
@@ -604,13 +589,11 @@ Outlook & Polynomial & Yield -> Unrolled
 
 Outlook & Simplified -> Itself
   Itself = Taken(
-    (Filtered(Singled(Simplified) & Test = (Figure -> Bool = IsRoll(Figure & Quest(Outlook))))
+    (Filtered(Singled(Simplified) & IsRoll(Figure & Quest(Outlook)))
        then List(
               Filtered(
                 Cleft(Known(Outlook))
-                & Test = (Ordinal -> Bool
-                    = (Written(Polynomial = Whole(Ordinal & Radix(Quest(Outlook)))) = Written(Polynomial = Simplified))
-                  )
+                & Written(Polynomial = Whole(Ordinal & Radix(Quest(Outlook)))) = Written(Polynomial = Simplified)
               )
               & (Ordinal -> Figure = Leaflet(Form = Incoming & Stake = Ordinal))
             ))

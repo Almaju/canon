@@ -17,24 +17,21 @@ LatestSpot = Bay
 NewEdge = Bay
 
 NewEdge & OldEdge & PlacedTerms & ScopeVars & TermShape & TypeFacts -> PoolShape
-  KnownMembers = Filtered(ShapeMembers(TermShape) & Test = (Bay -> Bool = Bay <= NewEdge))
+  KnownMembers = Filtered(ShapeMembers(TermShape) & Bay <= NewEdge)
   PoolShape = PoolShape(
     IsAnchored = IsHolder(Title = RootToken(TermShape) & TypeFacts)
-    & IsRecent = (Length(Filtered(KnownMembers & Test = (Bay -> Bool = Bay > OldEdge))) != 0)
+    & IsRecent = (Length(Filtered(KnownMembers & Bay > OldEdge)) != 0)
     & PartKind = KindWord(VarSpots & WholeSpots)
     & ShapeMembers = KnownMembers
     & TermShape
     & VarMember = LatestSpot(VarSpots & WholeSpots)
   )
   VarSpots = VarSpots(PlacedTerms & ScopeVars & ShapeMembers = KnownMembers)
-  WholeSpots = Filtered(VarSpots & Test = (Bay -> Bool = PartKind(Bay & PlacedTerms & ScopeVars) = "yes"))
+  WholeSpots = Filtered(VarSpots & PartKind(Bay & PlacedTerms & ScopeVars) = "yes")
 
 NewEdge & OldEdge & ScopeVars & TermTable & TypeFacts -> PoolShapes
   PoolShapes = List(
-    Filtered(
-      TermShapes(TermTable)
-      & Test = (TermShape -> Bool = Foremost(Bays = ShapeMembers(TermShape)) <= NewEdge)
-    )
+    Filtered(TermShapes(TermTable) & Foremost(Bays = ShapeMembers(TermShape)) <= NewEdge)
     & (TermShape -> PoolShape
         = PoolShape(NewEdge & OldEdge & PlacedTerms(TermTable) & ScopeVars & TermShape & TypeFacts)
       )
@@ -43,7 +40,7 @@ NewEdge & OldEdge & ScopeVars & TermTable & TypeFacts -> PoolShapes
 OldEdge = Bay
 
 PlacedTerms & ScopeVars & ShapeMembers -> VarSpots
-  VarSpots = Filtered(ShapeMembers & Test = (Bay -> Bool = PartKind(Bay & PlacedTerms & ScopeVars) != ""))
+  VarSpots = Filtered(ShapeMembers & PartKind(Bay & PlacedTerms & ScopeVars) != "")
 
 PoolShape = IsAnchored & IsRecent & PartKind & ShapeMembers & TermShape & VarMember
 PoolShapes = List(PoolShape)

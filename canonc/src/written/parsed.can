@@ -806,11 +806,9 @@ Node -> Reworded
 
 Node -> Settled
   Settled = Plain(Node)
-    when Node = Together
-      & Length(Filtered(Nodes = Together & Test = (Node -> Bool = IsClaim(Node)))) != 0
+    when Node = Together & Length(Filtered(Nodes = Together & IsClaim(Node))) != 0
   Settled = Plain(Node) when Node != Together
-  Settled = Together
-    when Node = Together & Length(Filtered(Nodes = Together & Test = (Node -> Bool = IsClaim(Node)))) = 0
+  Settled = Together when Node = Together & Length(Filtered(Nodes = Together & IsClaim(Node))) = 0
 
 Node -> Stated
   Stated = Hole(Node) when Node != (Decimal | Quoted | Whole)
@@ -823,13 +821,12 @@ Node -> Stated
 Node -> Titled | Nothing
   Nothing
     when Node = Asked
-      & (Length(Nodes(Asked)) = 0
-           | Length(Filtered(Nodes(Asked) & Test = (Node -> Bool = IsAny(Node) = False))) != 0)
+      & (Length(Nodes(Asked)) = 0 | Length(Filtered(Nodes(Asked) & IsAny(Node) = False)) != 0)
   Nothing when Node != (Asked | Word)
   Titled = Titled(Parameters = Headed(Nodes(Asked)) & Named = Text(Word(Asked)))
     when Node = Asked
       & Length(Nodes(Asked)) != 0
-      & Length(Filtered(Nodes(Asked) & Test = (Node -> Bool = IsAny(Node) = False))) = 0
+      & Length(Filtered(Nodes(Asked) & IsAny(Node) = False)) = 0
   Titled = Titled(Parameters = List() & Named = Text(Word)) when Node = Word
 
 NodeAt = Cursor & Node
@@ -897,7 +894,7 @@ Piece -> IsHole
   IsHole = True when Piece = Hole
 
 Pieces -> HasHole
-  HasHole = (Length(Filtered(Pieces & Test = (Piece -> Bool = IsHole(Piece)))) != 0)
+  HasHole = (Length(Filtered(Pieces & IsHole(Piece))) != 0)
 
 Pieces -> Spelled
   Spelled = Folded(

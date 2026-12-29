@@ -62,9 +62,7 @@ Bid -> Unanswered
     when Receiver(Bid) != "<unknown>" & Goal(Bid) = ("Eprint" | "Print")
 
 Count & Goal & Registry & Titles -> IsHeeded
-  IsHeeded = (Length(
-     Filtered(Titles & Test = (Text -> Bool = IsOffered(Count & Goal & Registry & Title = Text)))
-   ) != 0)
+  IsHeeded = (Length(Filtered(Titles & IsOffered(Count & Goal & Registry & Title = Text))) != 0)
 
 Goal & Registry -> IsBuilding
   IsBuilding

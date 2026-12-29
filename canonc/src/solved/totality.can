@@ -83,12 +83,8 @@ Notion & Rulebook & Yardstick -> IsSummation
     when Stripe(Notion) = Invoking & Title(Notion) = Yardstick
   IsSummation
     = (Title(Notion) = ("Difference" | "Product" | "Sum")
-         & Length(
-             Filtered(
-               Notions(Notion)
-               & Test = (Notion -> Bool = IsSummation(Rulebook & Notion & Yardstick) = False)
-             )
-           ) = 0)
+         & Length(Filtered(Notions(Notion) & IsSummation(Rulebook & Notion & Yardstick) = False))
+             = 0)
     when Stripe(Notion) = Invoking & Title(Notion) != Yardstick
   IsSummation = (Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int")
     when Stripe(Notion) = Naming

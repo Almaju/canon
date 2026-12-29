@@ -46,15 +46,13 @@ Outlook & Polynomial -> Renditions
                        then List(
                               Filtered(
                                 Strides(Radix = Stake(Figure) & Threshold = Radix(Quest(Outlook)))
-                                & Test = (Stride -> Bool
-                                    = (Nethermost(
-                                         Extent(
-                                           Figure = Initial(Figures(Figure))
-                                           & Known(Outlook)
-                                           & Quest(Outlook)
-                                         )
-                                       ) >= Stride)
-                                  )
+                                & Nethermost(
+                                    Extent(
+                                      Figure = Initial(Figures(Figure))
+                                      & Known(Outlook)
+                                      & Quest(Outlook)
+                                    )
+                                  ) >= Stride
                               )
                               & (Stride -> Rendition
                                   = Rendition(
@@ -74,14 +72,12 @@ Polynomial -> Powers
         = Powers
             then Filtered(
                    Figures(Monomial)
-                   & Test = (Figure -> Bool
-                       = (Form(Figure) = Powering
-                            & Form(Figure = Initial(Figures(Figure))) = Incoming
-                            & Contains(
-                                Contained = Spelling(Figure)
-                                & List(Powers & (Figure -> Spelling = Spelling(Figure)))
-                              ) = False)
-                     )
+                   & (Form(Figure) = Powering
+                        & Form(Figure = Initial(Figures(Figure))) = Incoming
+                        & Contains(
+                            Contained = Spelling(Figure)
+                            & List(Powers & (Figure -> Spelling = Spelling(Figure)))
+                          ) = False)
                  )
       )
   )

@@ -50,7 +50,7 @@ Arguments & Goal & Registry & Starts -> Gained
   )
 
 Arguments & Goal & Registry & Takers -> Gained
-  Fitting = Filtered(Takers & Test = (Arrow -> Bool = Length(Components(Arrow)) = Length(Arguments) + 1))
+  Fitting = Filtered(Takers & Length(Components(Arrow)) = Length(Arguments) + 1)
   Gained = Answers(Makings = Takers)
     when Length(Takers) != 0 & Length(Fitting) = 0 & IsPlain(Registry & Title = Goal) = False
   Gained = Answers(Makings = Takers) when Length(Takers) = 0 | Length(Fitting) != 0
@@ -132,10 +132,7 @@ Expr & Registry & Step -> Sense
 Expr & Registry -> Owned
   Owned = Filtered(
     Origins(Expr)
-    & Test = (Text -> Bool
-        = IsFiled(Declarations(Registry) & Title = Text)
-            & IsChosen(Choices(Registry) & Title = Text)
-      )
+    & (IsFiled(Declarations(Registry) & Title = Text) & IsChosen(Choices(Registry) & Title = Text))
   )
 
 Expr & Registry -> Sense
@@ -206,12 +203,7 @@ Goal & Receiver & Registry -> Aimed
 
 Goal & Registry & Sense -> Blank
   Blank = Answers(
-    Makings = Reversed(
-      Filtered(
-        Makings(Registry & Title = Goal)
-        & Test = (Arrow -> Bool = Length(Components(Arrow)) = 0)
-      )
-    )
+    Makings = Reversed(Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) = 0))
   )
     when Goal = Sense
   Blank = List(Text)() when Goal != Sense
@@ -233,10 +225,7 @@ Goal & Registry -> Minted
   Minted = List(Text)() when IsMinted = False
 
 Goal & Registry -> Shapes
-  Shapes = Filtered(
-    Makings(Registry & Title = Goal)
-    & Test = (Arrow -> Bool = Length(Components(Arrow)) != 0)
-  )
+  Shapes = Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) != 0)
 
 Guesses = List(Text)
 
@@ -251,7 +240,7 @@ IsStated = Bool
 IsVocal = Bool
 
 Item -> Multiple
-  Multiple = Filtered(Factors & Test = (Type -> Bool = Exponent(Type) != 1))
+  Multiple = Filtered(Factors & Exponent(Type) != 1)
     when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
   Multiple = List(Type)() when Item = (Arrow | Signature)
   Multiple = List(Type)() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1

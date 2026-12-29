@@ -91,14 +91,14 @@ Duty -> Self
     when First(
       Filtered(
         Ordinals(Upto = Length(Slots(Duty)))
-        & Test = (Ordinal -> Bool = Titled(Slotted(Ordinal & Slots(Duty))) = Titled(Duty))
+        & Titled(Slotted(Ordinal & Slots(Duty))) = Titled(Duty)
       )
     ) = Nothing
   Self = Ordinal
     when First(
       Filtered(
         Ordinals(Upto = Length(Slots(Duty)))
-        & Test = (Ordinal -> Bool = Titled(Slotted(Ordinal & Slots(Duty))) = Titled(Duty))
+        & Titled(Slotted(Ordinal & Slots(Duty))) = Titled(Duty)
       )
     ) = Ordinal
 
@@ -237,13 +237,11 @@ Fork & Heads -> Displaced
   Displaced = Taken(
     Filtered(
       Heads
-      & Test = (Head -> Bool
-          = (Packed(Expr(Head)) = Packed(Expr = Worded(Title = "Int"))
-               & IsUttered(
-                   Course = Latter(Fork)
-                   & Marking = Spelling(Figure = Leaflet(Form = Fore & Stake = Ordinal(Head)))
-                 ))
-        )
+      & (Packed(Expr(Head)) = Packed(Expr = Worded(Title = "Int"))
+           & IsUttered(
+               Course = Latter(Fork)
+               & Marking = Spelling(Figure = Leaflet(Form = Fore & Stake = Ordinal(Head)))
+             ))
     )
     & 1
   )
@@ -261,10 +259,8 @@ Head = Expr & Ordinal
 Heads = List(Head)
 
 Heads & Ordinal -> Beheld
-  Beheld = Expr(Head)
-    when First(Filtered(Heads & Test = (Head -> Bool = Ordinal(Head) = Ordinal))) = Head
-  Beheld = Worded(Title = "Int")
-    when First(Filtered(Heads & Test = (Head -> Bool = Ordinal(Head) = Ordinal))) = Nothing
+  Beheld = Expr(Head) when First(Filtered(Heads & Ordinal(Head) = Ordinal)) = Head
+  Beheld = Worded(Title = "Int") when First(Filtered(Heads & Ordinal(Head) = Ordinal)) = Nothing
 
 Hewn = Scripted
 Hindered = Expr
@@ -312,7 +308,7 @@ Self = Int
 Sign = Text
 
 Slots & Titled -> Census
-  Census = Length(Filtered(Slots & Test = (Slot -> Bool = Titled(Slot) = Titled)))
+  Census = Length(Filtered(Slots & Titled(Slot) = Titled))
 
 Suffix = Expr
 Summoned = Expr

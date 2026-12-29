@@ -17,18 +17,16 @@ Neighbour & Swaths -> Overlapped
             )
         )
     )
-    & Test = (Swath -> Bool = Lowmost(Swath) <= Topmost(Swath))
+    & Lowmost(Swath) <= Topmost(Swath)
   )
 
 Neighbour & Swaths -> Whetted
   Adjoining = Filtered(
     Swaths
-    & Test = (Swath -> Bool
-        = (Topmost(Swath) + 1 >= Lowmost(Neighbour) & Topmost(Neighbour) + 1 >= Lowmost(Swath))
-      )
+    & (Topmost(Swath) + 1 >= Lowmost(Neighbour) & Topmost(Neighbour) + 1 >= Lowmost(Swath))
   )
   Whetted
-    = Filtered(Swaths & Test = (Swath -> Bool = Topmost(Swath) + 1 < Lowmost(Neighbour)))
+    = Filtered(Swaths & Topmost(Swath) + 1 < Lowmost(Neighbour))
         then Swath(
                Lowmost = Folded(
                  Adjoining
@@ -41,7 +39,7 @@ Neighbour & Swaths -> Whetted
                    & (Swath & Topmost -> Topmost = Maximum(Topmost & Topmost(Swath)))
                  )
              )
-        then Filtered(Swaths & Test = (Swath -> Bool = Topmost(Neighbour) + 1 < Lowmost(Swath)))
+        then Filtered(Swaths & Topmost(Neighbour) + 1 < Lowmost(Swath))
 
 Nothing -> Panoply
   Panoply = List(Swath)() then Swath(Lowmost = 0 & Topmost = 255)

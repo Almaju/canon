@@ -9,10 +9,7 @@ Law & Reached -> IsReaching
   IsReaching
     = (IsRenewing(Node = Fact(Law))
          | Length(
-             Filtered(
-               Nested(Nodes = Clauses(Law))
-               & Test = (Node -> Bool = Contains(Contained = Node & Nodes = Reached))
-             )
+             Filtered(Nested(Nodes = Clauses(Law)) & Contains(Contained = Node & Nodes = Reached))
            ) != 0)
 
 Law & Reached -> Reproach

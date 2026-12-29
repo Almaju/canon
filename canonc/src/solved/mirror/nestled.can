@@ -21,9 +21,8 @@ Grafts = Sketches
 
 Locution & Title -> Undisturbed | Rebuff
   Rebuff = "{Title}: a text of it has another inside"
-    when Length(Filtered(Appeals(Locution) & Test = (Morsel -> Bool = Morsel = Invocation))) != 0
-  Undisturbed = Locution
-    when Length(Filtered(Appeals(Locution) & Test = (Morsel -> Bool = Morsel = Invocation))) = 0
+    when Length(Filtered(Appeals(Locution) & (Morsel = Invocation))) != 0
+  Undisturbed = Locution when Length(Filtered(Appeals(Locution) & (Morsel = Invocation))) = 0
 
 Nestled = Locution
 Pedigree = List(Text)

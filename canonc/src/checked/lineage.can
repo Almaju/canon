@@ -34,7 +34,7 @@ Declarations -> Lineages
 Depth = Int
 
 Item -> Lone
-  Lone = Filtered(Factors & Test = (Type -> Bool = Exponent(Type) = 1))
+  Lone = Filtered(Factors & Exponent(Type) = 1)
     when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
   Lone = List(Type)() when Item = (Arrow | Signature)
   Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1

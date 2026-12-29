@@ -2,7 +2,7 @@ Commissions & Numerals from solved.numeral
 Items from canonc
 
 Abacus & Commissions & Rulebook -> Valuation | Rebuff
-  Answered = Filtered(Perusals & Test = (Perusal -> Bool = Length(Settled(Perusal)) != 0))
+  Answered = Filtered(Perusals & Length(Settled(Perusal)) != 0)
   Outlay = Outlay(
     Abacus
     & Milestones = Milestones(Precepts(Rulebook))
@@ -11,10 +11,7 @@ Abacus & Commissions & Rulebook -> Valuation | Rebuff
   )
   Perusals = Perusals(
     Outlay
-    & Tasks = Filtered(
-        Tasks(Rulebook)
-        & Test = (Task -> Bool = Text(Label(Task)) != Text(Label(Task(Abacus))))
-      )
+    & Tasks = Filtered(Tasks(Rulebook) & Text(Label(Task)) != Text(Label(Task(Abacus))))
   )
   Valuation = Valuation(
     Items = (Numerals(

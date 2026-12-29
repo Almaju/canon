@@ -158,18 +158,8 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
   IsTold
     = (IsUpheld(Notion = Worth(Precept))
          & Length(Notions(Notion = Claim(Precept))) = 2
-         & Length(
-             Filtered(
-               Intake(Task)
-               & Test = (Type -> Bool = Text(Base(Rulebook & Type)) != "String")
-             )
-           ) = 0
-         & Length(
-             Filtered(
-               Fibres
-               & Test = (Notion -> Bool = Stripe(Notion) != Naming & Stripe(Notion) != Parting)
-             )
-           ) = 0
+         & Length(Filtered(Intake(Task) & Text(Base(Rulebook & Type)) != "String")) = 0
+         & Length(Filtered(Fibres & (Stripe(Notion) != Naming & Stripe(Notion) != Parting))) = 0
          & IsRepeating(Bundles = Bundles(Notions = Fibres)) = False)
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
     when IsTold = False | Tenure = 0 | (Silhouette != "01" & Silhouette != "10" & Silhouette != "010")
@@ -177,10 +167,7 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
   Silhouette = Joint(Mark = "" & Texts = List(Fibres & (Notion -> Text = Shade(Bool = Same(Notion & Resident)))))
   Tenure = Tenancy(
     Bay = Foremost(
-      Bays = Filtered(
-        Bays(Bay = 2)
-        & Test = (Bay -> Bool = Packed(Expr = Tenant(Bay & Task)) = Packed(Expr(Notion = Resident)))
-      )
+      Bays = Filtered(Bays(Bay = 2) & Packed(Expr = Tenant(Bay & Task)) = Packed(Expr(Notion = Resident)))
     )
     & Task
   )

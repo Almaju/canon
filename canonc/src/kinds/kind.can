@@ -86,7 +86,7 @@ Kind -> Within
 Kinds = List(Kind)
 
 Kinds -> Actual
-  Actual = Filtered(Kinds & Test = (Kind -> Bool = Kind != Nil))
+  Actual = Filtered(Kinds & Kind != Nil)
 
 Kinds -> Foremost
   Foremost = Kind when First(Kinds) = Kind

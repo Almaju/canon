@@ -9,8 +9,7 @@ Expr & Glossary & Kind -> IsPoured
   IsPoured = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != (Call | Method)
 
 Glossary & Node & State -> IsUnfolding
-  IsUnfolding = (Length(Filtered(Nodes(Asked) & Test = (Node -> Bool = IsUnfolding(Glossary & Node & State))))
-     != 0)
+  IsUnfolding = (Length(Filtered(Nodes(Asked) & IsUnfolding(Glossary & Node & State))) != 0)
     when Node = Asked & Word(Asked) = ("Mapped" | "Skipped" | "Taken")
   IsUnfolding = False
     when Node = Asked & Word(Asked) != ("Mapped" | "Skipped" | "Taken" | "Unfolded")

@@ -82,7 +82,7 @@ Bay & HandedParams -> ParamToken
   ParamToken = TypeToken(Type(HandedParam)) when At(HandedParams & Bay) = HandedParam
 
 Bays & RoomCount -> OrderedPlaces
-  OrderedPlaces = Filtered(Bays(Bay = RoomCount) & Test = (Bay -> Bool = Contains(Contained = Bay & Bays)))
+  OrderedPlaces = Filtered(Bays(Bay = RoomCount) & Contains(Contained = Bay & Bays))
 
 BlankName = KnownName
 BoundName = KnownName
@@ -190,12 +190,8 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> EmittedStep
     when Genre(Sounding(SearchPlan)) = "done"
 
 EmitRound & KnownNames & PlanArms -> IsHiding
-  IsHiding = (Length(
-     Filtered(
-       PlanArms
-       & Test = (PlanArm -> Bool = IsHidden(KnownNames & PlanArm & TypeFacts(SearchTask(EmitRound))))
-     )
-   ) != 0)
+  IsHiding = (Length(Filtered(PlanArms & IsHidden(KnownNames & PlanArm & TypeFacts(SearchTask(EmitRound)))))
+     != 0)
 
 EmittedBodies = List(EmittedBody)
 
@@ -212,10 +208,8 @@ EmittedBodies & HandedParams -> FreshParam
   FreshParam = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(HandedParams))
-      & Test = (Bay -> Bool
-          = (Contains(Contained = ParamToken(Bay & HandedParams) & List = LeadTokens(EmittedBodies))
-               = False)
-        )
+      & Contains(Contained = ParamToken(Bay & HandedParams) & List = LeadTokens(EmittedBodies))
+          = False
     )
   )
 
@@ -251,11 +245,9 @@ KnownNames & PlanArm & TypeFacts -> IsHidden
          & Length(
              Filtered(
                PlanPlaces(SearchPlan(PlanArm))
-               & Test = (Bay -> Bool
-                   = (Bay <= Length(KnownNames)
-                        & IsShown(PlaceName(Bay & KnownNames))
-                        & StartName(Expr(PlaceName(Bay & KnownNames))) = Title(PlanArm))
-                 )
+               & (Bay <= Length(KnownNames)
+                    & IsShown(PlaceName(Bay & KnownNames))
+                    & StartName(Expr(PlaceName(Bay & KnownNames))) = Title(PlanArm))
              )
            ) != 0)
 
@@ -272,10 +264,8 @@ KnownNames & ScopeVars & SearchTask -> IdleName
   IdleName = PlaceName(Bay = Foremost(Bays = IdlePlaces) & KnownNames) when Length(IdlePlaces) != 0
   IdlePlaces = Filtered(
     Bays(Bay = Minimum(Length(KnownNames) & Length(ScopeVars)))
-    & Test = (Bay -> Bool
-        = (IsShown(PlaceName(Bay & KnownNames))
-             & VarToken(Bay & ScopeVars & TypeFacts(SearchTask)) = AnswerToken)
-      )
+    & (IsShown(PlaceName(Bay & KnownNames))
+         & VarToken(Bay & ScopeVars & TypeFacts(SearchTask)) = AnswerToken)
   )
 
 KnownNames & SearchPlan & SearchTask -> SettledName

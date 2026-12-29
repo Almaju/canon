@@ -1,4 +1,4 @@
 Board -> Free
-  Free = Filtered(Squares() & Test = (Square -> Bool = Piece(Square & Board) = "."))
+  Free = Filtered(Squares() & Piece(Square & Board) = ".")
 
 Free = List(Square)

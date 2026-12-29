@@ -30,9 +30,7 @@ Declared -> Gauged
   Gauged = Gauged(
     Declared = Declared(
       Declared
-      & Condition = Rejoined(
-          Facts = Filtered(Facts(Condition(Declared)) & Test = (Node -> Bool = Node != Settling))
-        )
+      & Condition = Rejoined(Facts = Filtered(Facts(Condition(Declared)) & Node != Settling))
       & Yardsticks = (Yardsticks(Declared) then Yardage(Node = Settling & Yardsticks(Declared)))
     )
   )
@@ -40,10 +38,7 @@ Declared -> Gauged
   Settling = Node when First(Ripe(Declared)) = Node
 
 Declared -> Ripe
-  Ripe = Filtered(
-    Facts(Condition(Declared))
-    & Test = (Node -> Bool = Length(Yardage(Node & Yardsticks(Declared))) != 0)
-  )
+  Ripe = Filtered(Facts(Condition(Declared)) & Length(Yardage(Node & Yardsticks(Declared))) != 0)
 
 Displayed = Text
 Exhibit = Text
@@ -123,10 +118,7 @@ Settling = Node
 
 Sides & Subject & Yardsticks -> Yardage
   Yardage = List(
-    Filtered(
-      Held(Node(Side) & Yardsticks)
-      & Test = (Holds -> Bool = IsReckonable(Decimal(Measure) & Holds))
-    )
+    Filtered(Held(Node(Side) & Yardsticks) & IsReckonable(Decimal(Measure) & Holds))
     & (Holds -> Yardstick = Yardstick(Holds & IsPadded = (Decimal(Measure) != "1") & Unit(Measure)))
   )
     when Subject = Measure & Length(Sides) = 1 & First(Sides) = Side & Operator(Side) = "="
@@ -140,6 +132,6 @@ Tens = Yardsticks
 Yardage = Yardsticks
 
 Yardsticks -> Tens
-  Tens = Filtered(Yardsticks & Test = (Yardstick -> Bool = Decade(Holds(Yardstick)) != Nothing))
+  Tens = Filtered(Yardsticks & Decade(Holds(Yardstick)) != Nothing)
 
 Zeros = Text

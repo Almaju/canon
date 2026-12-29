@@ -20,7 +20,7 @@ Choices & Item -> Chosen
   Chosen = Choices when Item = (Arrow | Signature)
   Chosen = Choices when Item = Typedef & Shape(Typedef) = Factors
   Chosen = Folded(
-    Filtered(Variants & Test = (Type -> Bool = IsBuiltin(Title(Type)) = False))
+    Filtered(Variants & IsBuiltin(Title(Type)) = False)
     & Chosen = Choices
     & (Chosen & Type -> Chosen
         = Chosen(Choice = Title(Typedef) & Choices = Chosen & Title = Title(Type))
@@ -60,13 +60,7 @@ Program -> Choices
   )
 
 Registry & Title -> Choosing
-  Choosing = Taken(
-    Filtered(
-      Lineage(Registry & Title)
-      & Test = (Text -> Bool = Length(Members(Registry & Title = Text)) != 0)
-    )
-    & 1
-  )
+  Choosing = Taken(Filtered(Lineage(Registry & Title) & Length(Members(Registry & Title = Text)) != 0) & 1)
 
 Registry & Title -> Members
   Members = List(Text)()

@@ -27,9 +27,7 @@ Claim & Notion & Task -> Moiety
   Moiety = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(Wholes))
-      & Test = (Bay -> Bool
-          = (Bundle(Bay & Bundles = Wholes) = Bundle(Bay = 1 & Bundles = Bundles(Notions(Notion))))
-        )
+      & Bundle(Bay & Bundles = Wholes) = Bundle(Bay = 1 & Bundles = Bundles(Notions(Notion)))
     )
   )
     when IsOurs

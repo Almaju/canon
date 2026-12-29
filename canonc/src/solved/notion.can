@@ -12,7 +12,7 @@ Arm -> Limb
   Limb = Stem(Named(Type = Variant)) when First(Patterns(Arm)) = Pattern & Pattern = Variant
 
 Arms -> IsPlainly
-  IsPlainly = (Length(Filtered(Arms & Test = (Arm -> Bool = Limb(Arm) = "" | Length(Body(Arm)) != 1))) = 0)
+  IsPlainly = (Length(Filtered(Arms & (Limb(Arm) = "" | Length(Body(Arm)) != 1))) = 0)
 
 Arrow -> Yielder
   Inner = Notion(Expr = Sole(Body(Arrow)))
@@ -171,7 +171,7 @@ Notions & Title -> Invoked
     when First(Notions) = Notion
 
 Notions -> IsOpen
-  IsOpen = (Length(Filtered(Notions & Test = (Notion -> Bool = IsOpen(Notion)))) != 0)
+  IsOpen = (Length(Filtered(Notions & IsOpen(Notion))) != 0)
 
 Notions -> Leading
   Leading = Notion when First(Notions) = Notion

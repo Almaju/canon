@@ -101,7 +101,7 @@ Ingot & Precept -> Recast
     when Length(Bites) = 1
 
 Ingot & Precepts -> Crucible
-  Crucible = Filtered(Precepts & Test = (Precept -> Bool = IsMolten(Ingot & Precept)))
+  Crucible = Filtered(Precepts & IsMolten(Ingot & Precept))
 
 Ingot -> Billet
   Billet = Task(
@@ -124,10 +124,7 @@ Ingots = List(Ingot)
 Ingots & Precepts & Task -> Smelted | Rebuff
   Carving = Carving(
     Precepts = List(
-      Filtered(
-        Crucible(Ingot & Precepts)
-        & Test = (Precept -> Bool = IsWeld(Ingot & Precept) = False)
-      )
+      Filtered(Crucible(Ingot & Precepts) & IsWeld(Ingot & Precept) = False)
       & (Precept -> Precept = Recast(Ingot & Precept))
     )
     & Ranks = List()
@@ -143,24 +140,12 @@ Ingots & Precepts -> IsSound
     = (Length(
            Filtered(
              Ingots
-             & Test = (Ingot -> Bool
-                 = (Length(
-                        Filtered(
-                          Crucible(Ingot & Precepts)
-                          & Test = (Precept -> Bool = IsWeld(Ingot & Precept))
-                        )
-                      ) != 1
-                      | Length(
-                          Filtered(
-                            Crucible(Ingot & Precepts)
-                            & Test = (Precept -> Bool = IsBlank(Notion = Worth(Precept)))
-                          )
-                        ) != 1)
-               )
+             & (Length(Filtered(Crucible(Ingot & Precepts) & IsWeld(Ingot & Precept))) != 1
+                  | Length(Filtered(Crucible(Ingot & Precepts) & IsBlank(Notion = Worth(Precept))))
+                      != 1)
            )
          ) = 0
-         & (Length(Ingots) != 1
-              | Length(Filtered(Precepts & Test = (Precept -> Bool = IsGraded(Precept)))) != 0)
+         & (Length(Ingots) != 1 | Length(Filtered(Precepts & IsGraded(Precept))) != 0)
          & Folded(
              Ingots
              & Int = 0
@@ -236,10 +221,8 @@ Precepts & Ranks & Rulebook & Task -> Melding | Rebuff
     when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock)
   Stock = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
-      )
+    & (Contains(Contained = Rank(Precept) & Ranks) = False
+         & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
   )
 
 Recast = Precept

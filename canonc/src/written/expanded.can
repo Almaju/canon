@@ -117,12 +117,7 @@ Keys = List(Asked)
 Kind = Text
 
 Kind & Named & Registry -> IsKind
-  IsKind = (Length(
-     Filtered(
-       Registry
-       & Test = (Declared -> Bool = Named(Declared) = Named & Head(Node(Declared)) = Kind)
-     )
-   ) != 0)
+  IsKind = (Length(Filtered(Registry & (Named(Declared) = Named & Head(Node(Declared)) = Kind))) != 0)
 
 Listing -> Expanded | Unread
   Expanded = Expanded(
@@ -142,7 +137,7 @@ Listing -> Expanded | Unread
                     Source = Folded(Metrical & "" & (Item & Text -> Text = "{Text}{Displayed(Item)}"))
                   )
                 )
-                & Test = (Item -> Bool = IsWritten(Item & Items(Listing)) = False)
+                & IsWritten(Item & Items(Listing)) = False
               ))
   )
   Metrical = List(Items(Listing) & (Item -> Item = Gauged(Item = Restated(Item & Registry))))
@@ -179,7 +174,7 @@ Named & Passage -> SortText
   )
 
 Named & Registry -> IsKnown
-  IsKnown = (Length(Filtered(Registry & Test = (Declared -> Bool = Named(Declared) = Named))) != 0)
+  IsKnown = (Length(Filtered(Registry & Named(Declared) = Named)) != 0)
 
 Named -> Snake
   Final = Substring(Named & From = Length(Named) & To = Length(Named))
@@ -214,13 +209,9 @@ Passage & Registry -> IsSorting
     = (Length(Inputs(Passage)) = 1
          & Length(Answers(Passage)) >= 2
          & First(Inputs(Passage)) = Word(Kind)
-         & Length(
-             Filtered(
-               Answers(Passage)
-               & Test = (Node -> Bool = IsKind(Kind & Named = Head(Node) & Registry) = False)
-             )
-           ) = 0
-         & Length(Filtered(Laws(Passage) & Test = (Law -> Bool = Purport(Law) != Word(Kind)))) = 0)
+         & Length(Filtered(Answers(Passage) & IsKind(Kind & Named = Head(Node) & Registry) = False))
+             = 0
+         & Length(Filtered(Laws(Passage) & Purport(Law) != Word(Kind))) = 0)
   Kind = Leading(Nodes = Inputs(Passage))
 
 Passage -> Rubric
@@ -232,7 +223,7 @@ Registry & Table -> IsRows
   IsRows
     = (IsName(Node = Left(Table))
          & IsName(Node = Right(Table))
-         & Length(Filtered(Registry & Test = (Declared -> Bool = IsHeld(Declared & Table)))) != 0)
+         & Length(Filtered(Registry & IsHeld(Declared & Table))) != 0)
 
 Registry & Together -> Keys
   Keys = Folded(

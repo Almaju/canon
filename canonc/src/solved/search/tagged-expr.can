@@ -19,10 +19,9 @@ Expr -> EndName
   EndName = WordName(Operand(Expr)) when Length(Steps(Expr)) = 0
 
 Expr -> StartName
-  StartName = ""
-    when Length(Filtered(Steps(Expr) & Test = (Step -> Bool = IsFielded(Step) = False))) != 0
+  StartName = "" when Length(Filtered(Steps(Expr) & IsFielded(Step) = False)) != 0
   StartName = WordName(Operand(Expr))
-    when Length(Filtered(Steps(Expr) & Test = (Step -> Bool = IsFielded(Step) = False))) = 0
+    when Length(Filtered(Steps(Expr) & IsFielded(Step) = False)) = 0
 
 FieldName = Title
 IsCalling = Bool

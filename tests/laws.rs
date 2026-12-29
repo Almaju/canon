@@ -964,7 +964,7 @@ Text -> Palindrome
 fn a_sort_by_a_key_keeps_the_order_of_equals() {
     let laws = "List(Player) -> Ranking
   Ascending(Points(Ranking(List)))
-  Filtered(Ranking(List) & Test = (Player -> Bool = Points(Player) = Points)) = Filtered(List & Test = (Player -> Bool = Points(Player) = Points))
+  Filtered(Ranking(List) & Points(Player) = Points) = Filtered(List & Points(Player) = Points)
 
 Name = Text
 Player = Name & Points

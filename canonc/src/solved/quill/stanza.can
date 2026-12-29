@@ -157,7 +157,7 @@ Pitches -> IsMonody
   IsMonody = False when First(Pitches) = Nothing
 
 Pitches -> IsSubzero
-  IsSubzero = (Length(Filtered(Pitches & Test = (Pitch -> Bool = Steepness(Pitch) < 0))) != 0)
+  IsSubzero = (Length(Filtered(Pitches & Steepness(Pitch) < 0)) != 0)
 
 Ration & Rulebook & Serial & Task & Verset -> Gravure | Rebuff
   Gravure = Embossed(Gradient & Ration & Rulebook & Serial & Sketch(Verset) & Task)
@@ -179,12 +179,10 @@ Sketch & Styli -> IsCovering
   IsCovering = (Length(
      Filtered(
        Cavities(Sketch)
-       & Test = (Cavity -> Bool
-           = (Contains(
-                Contained = Text(Packed(Expr = Orifice(Cavity)))
-                & List(Styli & (Stylus -> Text = Packed(Expr(Stylus))))
-              ) = False)
-         )
+       & Contains(
+           Contained = Text(Packed(Expr = Orifice(Cavity)))
+           & List(Styli & (Stylus -> Text = Packed(Expr(Stylus))))
+         ) = False
      )
    ) = 0)
 

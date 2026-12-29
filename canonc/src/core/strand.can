@@ -38,10 +38,9 @@ Glossary & Strands -> Skein
   Skein = Spun(Batch = List() & Glossary & Skein = List() & Strands)
 
 Glossary & Strands -> Threading
-  Threading = Kind(Strand)
-    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand)))) = Strand
+  Threading = Kind(Strand) when First(Filtered(Strands & IsRope(Glossary & Strand))) = Strand
   Threading = Listed(Kind = Foremost(Kinds = Kind(Strands)))
-    when First(Filtered(Strands & Test = (Strand -> Bool = IsRope(Glossary & Strand)))) = Nothing
+    when First(Filtered(Strands & IsRope(Glossary & Strand))) = Nothing
 
 IsLone = Bool
 IsRope = Bool

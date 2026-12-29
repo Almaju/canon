@@ -34,5 +34,5 @@ Newtypes & Title -> IsWrapper
   IsWrapper = False when Newtype(Newtypes & Title) = Nothing
 
 Newtypes & Title -> Newtype | Nothing
-  Namesakes = Filtered(Newtypes & Test = (Typedef -> Bool = Stem(Named(Type(Typedef))) = Title))
+  Namesakes = Filtered(Newtypes & Stem(Named(Type(Typedef))) = Title)
   Newtype = At(Namesakes & Length(Namesakes))

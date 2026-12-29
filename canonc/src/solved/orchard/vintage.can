@@ -13,12 +13,10 @@ Harvest = Lemmas & SolvedLibrary
 Harvest -> AskedSpots
   AskedSpots = Filtered(
     Bays(Bay = Length(SolvedOps(SolvedLibrary(Harvest))))
-    & Test = (Bay -> Bool
-        = (IsOwn(
-             Lemmas(Harvest)
-             & Text = Text(Title(Task(SearchOp(NthSolved(Bay & SolvedOps(SolvedLibrary(Harvest)))))))
-           ) = False)
-      )
+    & IsOwn(
+        Lemmas(Harvest)
+        & Text = Text(Title(Task(SearchOp(NthSolved(Bay & SolvedOps(SolvedLibrary(Harvest)))))))
+      ) = False
   )
 
 Harvest -> HarvestItems
@@ -49,7 +47,7 @@ Lemmas & Orchard -> GapHarvest | Rebuff
   )
 
 Lemmas & Text -> IsOwn
-  IsOwn = (Length(Filtered(Lemmas & Test = (Lemma -> Bool = Text(LemmaTitle(Lemma)) = Text))) != 0)
+  IsOwn = (Length(Filtered(Lemmas & Text(LemmaTitle(Lemma)) = Text)) != 0)
 
 Orchard -> DirectHarvest | Rebuff
   DirectHarvest = GapHarvest(Lemmas = Lemmas(TypeFacts(Orchard)) & Orchard)
@@ -69,9 +67,7 @@ Orchard -> IsClashing
   IsClashing = (Length(
      Filtered(
        Lemmas(TypeFacts(Orchard))
-       & Test = (Lemma -> Bool
-           = (Value(Key = Text(LemmaTitle(Lemma)) & Map = Lexicon(TypeFacts(Orchard))) != Nothing)
-         )
+       & Value(Key = Text(LemmaTitle(Lemma)) & Map = Lexicon(TypeFacts(Orchard))) != Nothing
      )
    ) != 0)
 
@@ -82,10 +78,8 @@ Orchard -> IsDirect
          | Length(
              Filtered(
                Behests(Grove(Orchard))
-               & Test = (Behest -> Bool
-                   = (Genre(Maxim(Behest)) = "word"
-                        & Length(CarrierSpots(SearchOp(Behest & TypeFacts(Orchard)))) = 2)
-                 )
+               & (Genre(Maxim(Behest)) = "word"
+                    & Length(CarrierSpots(SearchOp(Behest & TypeFacts(Orchard)))) = 2)
              )
            ) != 0)
 
@@ -107,15 +101,13 @@ Rulebook & Task -> IsTended
          & Length(
              Filtered(
                Variety(Lexicon(Rulebook) & Title = CarrierName)
-               & Test = (Type -> Bool
-                   = (Length(
-                        VariantPrecepts(
-                          Precepts(Rulebook)
-                          & Title(Task)
-                          & VariantName = Stem(Named(Type))
-                        )
-                      ) != 0)
-                 )
+               & Length(
+                   VariantPrecepts(
+                     Precepts(Rulebook)
+                     & Title(Task)
+                     & VariantName = Stem(Named(Type))
+                   )
+                 ) != 0
              )
            ) != 0)
 

@@ -1,5 +1,5 @@
 Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Inner & Law & Laws & Left & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Rebuilt & Right & Sequence & Swap & Table & Together & Whole & Word & World from written
-Binding & Bindings & Chain & Foremost & Glossary & Head & Inferred & IsListed & Kind & Kinds & Known & Member & Owner & Pass & Passes & Scope & Title from kinds
+Binding & Bindings & Chain & Foremost & Glossary & Head & Inferred & IsListed & Kind & Kinds & Known & Member & Owner & Pass & Passes & Quizzed & Scope & Title from kinds
 
 Asked & Glossary & Kinds & Scope -> Looked
   Looked = Asked when Shelf(Bindings(Scope) & Glossary & Kinds & Row = Text(Word(Asked))) = Nothing
@@ -71,6 +71,10 @@ Glossary & Kind & Title -> Sort | Nothing
       & IsOne(Glossary & Kind & Passage(Pass))
   Sorts = Passes(Known(Title = "Is0{Title}" & Vocabulary(Glossary)))
 
+Glossary & Node & Scope -> Posed
+  Posed = Node when Node != Asked
+  Posed = Quizzed(Asked & Glossary & Scope) when Node = Asked
+
 Glossary & Node & Scope -> Reread
   Reread = Moved(Change & Glossary & Scope) when Node = Change
   Reread = Node when Node != (Asked | Change | Passage)
@@ -81,7 +85,10 @@ Glossary & Node & Scope -> Reread
 Glossary & Node & Scope -> Told
   Told = Reread(
     Glossary
-    & Node = Rebuilt(Node & Swaps = Swaps(Glossary & Nodes = Inner(Node) & Scope))
+    & Node = Rebuilt(
+        Node = Posed(Glossary & Node & Scope)
+        & Swaps = Swaps(Glossary & Nodes = Inner(Node = Posed(Glossary & Node & Scope)) & Scope)
+      )
     & Scope
   )
 
@@ -92,9 +99,7 @@ IsFiled = Bool
 IsOne = Bool
 
 Kinds & Ledger & Row -> IsFiled
-  IsFiled
-    = (Row(Ledger) = Row
-         & Length(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) = Key(Ledger)))) != 0)
+  IsFiled = (Row(Ledger) = Row & Length(Filtered(Kinds & Head(Kind) = Key(Ledger))) != 0)
 
 Looked = Node
 Moved = Node
@@ -116,6 +121,7 @@ Passage & Title -> Sort
     & World = List()
   )
 
+Posed = Node
 Reread = Node
 Shelf = Owner & Title
 Sifted = Node

@@ -20,7 +20,7 @@ Declared & Glossary & Kind & Title -> Instances
   Instances = List() when Fit = Unfit
 
 Glossary & Kind & Title -> Nominated
-  Itself = Filtered(Chain(Glossary & Kind) & Test = (Kind -> Bool = Head(Kind) = Title))
+  Itself = Filtered(Chain(Glossary & Kind) & Head(Kind) = Title)
   Nominated = Applied(Kinds = Instances(Declared & Glossary & Kind & Title) & Title)
     when Length(Itself) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Declared
   Nominated = Foremost(Kinds = Itself) when Length(Itself) != 0

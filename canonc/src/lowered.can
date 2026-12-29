@@ -26,9 +26,7 @@ Actuals & Receiver -> Leading
   Leading = (Length(
      Filtered(
        Taken(Actuals & 1)
-       & Test = (Named -> Bool
-           = (Named = Receiver | (Generic(Named = Receiver) = False & Stem(Named) = Receiver))
-         )
+       & (Named = Receiver | (Generic(Named = Receiver) = False & Stem(Named) = Receiver))
      )
    ) > 0)
 
@@ -568,11 +566,8 @@ Arity & Arrow & Sought -> Meant
 Arity & Catalog & Handed & Item & Items & Named & Precise & Sought & Strict & Vouched -> Suited
   Refused = Filtered(
     Handed
-    & Test = (Named -> Bool
-        = (Named != ""
-             & Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict = False)
-                 = False)
-      )
+    & (Named != ""
+         & Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict = False) = False)
   )
   Suited
     = (Accepts(Catalog & Gathered = 1 & Inputs(Arrow) & Items & Named & Strict)
@@ -993,10 +988,8 @@ Arrow & Catalog & Gathered & Items & Named -> Bid | Nothing
     when Length(Parameters(Arrow)) != 0 & Stem(Named(Type(Arrow))) = Stem(Named = Aimed)
   Kindred = Filtered(
     Inputs(Arrow)
-    & Test = (Type -> Bool
-        = (Named(Type) = Aimed(Arrow & Catalog & Items & Named)
-             | (Named = "List" & Stem(Named(Type)) = "List"))
-      )
+    & (Named(Type) = Aimed(Arrow & Catalog & Items & Named)
+         | (Named = "List" & Stem(Named(Type)) = "List"))
   )
   Nothing
     when Length(Parameters(Arrow)) = 0
@@ -1009,7 +1002,7 @@ Arrow & Catalog & Items & Named -> Aimed
   Aimed = Text(Named) when Generic(Named(Type(Arrow))) = False & Length(Parameters(Arrow)) <= 0
 
 Arrow & Sought -> Sending
-  Awaited = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Stem(Named(Type)) = Stem(Named = Sought)))
+  Awaited = Filtered(Inputs(Arrow) & Stem(Named(Type)) = Stem(Named = Sought))
   Sending = Named(Type) when First(Awaited) = Type
   Sending = Sought when First(Awaited) = Nothing
 
@@ -1158,9 +1151,7 @@ Bindings & Catalog & Factors & Gathered & Items & Type -> Chosen | Nothing
   Chosen = At(
     Filtered(
       Bindings
-      & Test = (Binding -> Bool
-          = (Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type)))
-        )
+      & Origin(Catalog & Items & Named(Binding)) = Origin(Catalog & Items & Named(Type))
     )
     & Alike(Inputs = Taken(Factors & Gathered) & Named(Type))
   )
@@ -1288,19 +1279,15 @@ Bindings & Catalog & Gathered & Items & Sought & Types -> Lifted | Nothing
 Bindings & Catalog & Items & Named & Types -> Fitting
   Fitting = Filtered(
     Bindings
-    & Test = (Binding -> Bool
-        = (Reaches(Catalog & Items & Named(Binding) & Sought = Named)
-             & Length(
-                 Filtered(
-                   Types
-                   & Test = (Type -> Bool
-                       = (Named(Type) != Named
-                            & Reaches(Catalog & Items & Named(Binding) & Sought = Named(Type))
-                            & Reaches(Catalog & Items & Named(Type) & Sought = Named))
-                     )
-                 )
-               ) = 0)
-      )
+    & (Reaches(Catalog & Items & Named(Binding) & Sought = Named)
+         & Length(
+             Filtered(
+               Types
+               & (Named(Type) != Named
+                    & Reaches(Catalog & Items & Named(Binding) & Sought = Named(Type))
+                    & Reaches(Catalog & Items & Named(Type) & Sought = Named))
+             )
+           ) = 0)
   )
 
 Bindings & Catalog & Items & Named & Types -> Picked | Nothing
@@ -1313,11 +1300,9 @@ Bindings & Catalog & Items & Named & Types -> Picked | Nothing
 Bindings & Catalog & Items & Origin & Types -> Meeting
   Meeting = Filtered(
     Bindings
-    & Test = (Binding -> Bool
-        = (Origin(Catalog & Items & Named(Binding)) = Origin
-             | (Claimed(Gathered = 1 & Named(Binding) & Types) = False
-                  & Injects(Catalog & Items & Named(Binding) & Sought = Origin)))
-      )
+    & (Origin(Catalog & Items & Named(Binding)) = Origin
+         | (Claimed(Gathered = 1 & Named(Binding) & Types) = False
+              & Injects(Catalog & Items & Named(Binding) & Sought = Origin)))
   )
 
 Bindings & Gathered & Named -> Looked | Nothing
@@ -1338,7 +1323,7 @@ Bindings & Items & Typedef -> Guessed
   Guessed = Reading(Bindings & Typedef & Types = Variants) when Shape(Typedef) = Variants
 
 Bindings & Named -> Base | Nothing
-  Base = First(Reversed(Filtered(Bindings & (Binding -> Bool = Named(Binding) = Named))))
+  Base = First(Reversed(Filtered(Bindings & Named(Binding) = Named)))
 
 Bindings & Typedef & Types -> Reading
   Reading = Guessed(
@@ -1411,10 +1396,8 @@ Catalog & Factors & Items & Named -> Holds
   Holds = (Length(
      Filtered(
        Factors
-       & Test = (Type -> Bool
-           = (Origin(Catalog & Items & Named(Type)) = Origin(Catalog & Items & Named)
-                | Injects(Catalog & Items & Named & Sought = Origin(Catalog & Items & Named(Type))))
-         )
+       & (Origin(Catalog & Items & Named(Type)) = Origin(Catalog & Items & Named)
+            | Injects(Catalog & Items & Named & Sought = Origin(Catalog & Items & Named(Type))))
      )
    ) > 0)
 
@@ -2201,33 +2184,18 @@ Expr & Scope -> Repeated | Nothing
     when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
   Nothing
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = (Call | Match | Method | Try)
-  Repeated = Repeated(
-    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
-    & Gathered = 0
-  )
+  Repeated = Repeated(Bindings = Filtered(Bindings(Scope) & Stem(Named(Binding)) = Word) & Gathered = 0)
     when Operand(Expr) = Word
       & First(Steps(Expr)) = Step
       & Step = Field
       & Field != ("1" | "2" | "3" | "4")
-  Repeated = Repeated(
-    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
-    & Gathered = 1
-  )
+  Repeated = Repeated(Bindings = Filtered(Bindings(Scope) & Stem(Named(Binding)) = Word) & Gathered = 1)
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "1"
-  Repeated = Repeated(
-    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
-    & Gathered = 2
-  )
+  Repeated = Repeated(Bindings = Filtered(Bindings(Scope) & Stem(Named(Binding)) = Word) & Gathered = 2)
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "2"
-  Repeated = Repeated(
-    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
-    & Gathered = 3
-  )
+  Repeated = Repeated(Bindings = Filtered(Bindings(Scope) & Stem(Named(Binding)) = Word) & Gathered = 3)
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "3"
-  Repeated = Repeated(
-    Bindings = Filtered(Bindings(Scope) & Test = (Binding -> Bool = Stem(Named(Binding)) = Word))
-    & Gathered = 4
-  )
+  Repeated = Repeated(Bindings = Filtered(Bindings(Scope) & Stem(Named(Binding)) = Word) & Gathered = 4)
     when Operand(Expr) = Word & First(Steps(Expr)) = Step & Step = Field & Field = "4"
 
 Expr & Scope -> Shared | Nothing
@@ -2254,7 +2222,7 @@ Factors & Parked & Scope & Type -> Lowered | Failure
        then Leb(Local)
        then Prefilled
        then Filled(
-              Bindings = Filtered(Bindings(Parked) & Test = (Binding -> Bool = Named(Binding) != Named(Type)))
+              Bindings = Filtered(Bindings(Parked) & Named(Binding) != Named(Type))
               & Catalog(Scope)
               & Factors
               & Gathered = 1
@@ -2364,11 +2332,10 @@ Ifs = Code
 Injects = Bool
 
 Inputs & Named -> Alike
-  Alike = Length(Filtered(Inputs & Test = (Type -> Bool = Named(Type) = Named)))
+  Alike = Length(Filtered(Inputs & Named(Type) = Named))
 
 Inputs & Vouched -> Snug
-  Snug = (Length(Filtered(Vouched & Test = (Named -> Bool = Named != "" & Alike(Inputs & Named) <= 0)))
-     = 0)
+  Snug = (Length(Filtered(Vouched & (Named != "" & Alike(Inputs & Named) <= 0))) = 0)
 
 Instructed = Nothing | Op
 Invoked = Lowered
@@ -2378,7 +2345,7 @@ Items & Led -> Contested
   Contested = (Length(
      Filtered(
        Led
-       & Test = (Gathered -> Bool
+       & (Gathered -> Bool
            Bool = (Length(Parameters(Arrow)) != 0) when At(Items & Gathered) = Item & Item = Arrow
            Bool = False when At(Items & Gathered) = Item & Item = (Signature | Typedef)
            Bool = False when At(Items & Gathered) = Nothing
@@ -2423,7 +2390,7 @@ Items & Named & Scope & Tag & Type -> Shared | Nothing
 Items & Named & Seating -> Led
   Led = Filtered(
     Seating
-    & Test = (Gathered -> Bool
+    & (Gathered -> Bool
         Bool = (Stem(Named(Type)) = Stem(Named))
           when At(Items & Gathered) = Item & Item = Arrow & First(Inputs(Arrow)) = Type
         Bool = False
@@ -2437,10 +2404,7 @@ Items & Named & Seating -> Led
 Kept = Code
 
 Labels & Types -> Strangers
-  Strangers = Filtered(
-    Types
-    & Test = (Type -> Bool = Position(Expected = Named(Type) & Formals = Labels & Gathered = 1) = 0)
-  )
+  Strangers = Filtered(Types & Position(Expected = Named(Type) & Formals = Labels & Gathered = 1) = 0)
 
 Leading = Bool
 Leaving = Lowered

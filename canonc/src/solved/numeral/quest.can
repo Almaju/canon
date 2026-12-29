@@ -34,10 +34,7 @@ Figure & Known & Quest -> Inherent
   Inherent = Territory(Ordinal = Stake(Figure) & Slots(Longing(Quest))) when Form(Figure) = Incoming
 
 Figure & Known -> Narrowed
-  Narrowed = Filtered(
-    Narrowings(Known)
-    & Test = (Narrowing -> Bool = Spelling(Figure(Narrowing)) = Spelling(Figure))
-  )
+  Narrowed = Filtered(Narrowings(Known) & Spelling(Figure(Narrowing)) = Spelling(Figure))
 
 Figure & Quest -> IsRoll
   IsRoll
@@ -54,9 +51,7 @@ Figures & Known & Quest -> Constants
   )
 
 Figures & Quest -> IsPlain
-  IsPlain = (Length(
-     Filtered(Figures & Test = (Figure -> Bool = Form(Figure) = Powering | IsRoll(Figure & Quest)))
-   ) = 0)
+  IsPlain = (Length(Filtered(Figures & (Form(Figure) = Powering | IsRoll(Figure & Quest)))) = 0)
 
 Figures -> Initial
   Initial = Figure when First(Figures) = Figure

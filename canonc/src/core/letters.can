@@ -6,14 +6,9 @@ Kind -> Letters
   Letters = Pooled(Kinds = Within(Kind)) when Kind != Applied
 
 Kinds -> Pooled
-  Pooled
-    = Rest
-        then Filtered(
-               Letters(Kind)
-               & Test = (Text -> Bool = Contains(Contained = Text & Rest) = False)
-             )
-    when First(Kinds) = Kind
   Pooled = List() when First(Kinds) = Nothing
+  Pooled = Rest then Filtered(Letters(Kind) & Contains(Contained = Text & Rest) = False)
+    when First(Kinds) = Kind
   Rest = Pooled(Kinds = Skipped(Kinds & 1))
 
 Letters = List(Text)

@@ -79,9 +79,7 @@ Given & Registry & Title -> IsJoining
   IsJoining = (Length(
      Filtered(
        Lineage(Registry & Title = Given)
-       & Test = (Text -> Bool
-           = Contains(Contained = Text & Members(Registry & Title = Root(Registry & Title)))
-         )
+       & Contains(Contained = Text & Members(Registry & Title = Root(Registry & Title)))
      )
    ) != 0)
 
@@ -114,10 +112,8 @@ Given & Registry & Title -> Unlisted
          & Length(
              Filtered(
                Givers
-               & Test = (Text -> Bool
-                   = IsRelated(Given & Registry & Title = Text)
-                       | IsJoining(Given & Registry & Title = Text)
-                 )
+               & (IsRelated(Given & Registry & Title = Text)
+                    | IsJoining(Given & Registry & Title = Text))
              )
            ) = 0)
   Unlisted = Unearned(Given & IsMissing & Title)
@@ -147,19 +143,19 @@ Origin = Text
 
 Origin & Root & Title -> Mistyped
   Mistyped = List("a `{Title}` is a `{Root}`, not a `{Origin}`")
-    when IsScalar(Title = Root) & Origin != Root & "{Origin} {Root}" != ("Float Int" | "Int Float")
+    when IsScalar(Title = Root) & Origin != Root & "{Origin} {Title}" != ("Float Int" | "Int Float")
   Mistyped = List(Text)()
-    when IsScalar(Title = Root) = False | Origin = Root | "{Origin} {Root}" = ("Float Int" | "Int Float")
+    when IsScalar(Title = Root) = False
+      | Origin = Root
+      | "{Origin} {Title}" = ("Float Int" | "Int Float")
 
 Registry & Senses & Title -> Motley
   Motley = List(
     Taken(
       Filtered(
         Senses
-        & Test = (Text -> Bool
-            = (Text != "<unknown>"
-                 & IsRelated(Given = Text & Registry & Title = Leading(Senses)) = False)
-          )
+        & (Text != "<unknown>"
+             & IsRelated(Given = Text & Registry & Title = Leading(Senses)) = False)
       )
       & 1
     )
@@ -174,10 +170,8 @@ Registry & Senses & Title -> Unequal
          | Length(
              Filtered(
                Senses
-               & Test = (Text -> Bool
-                   = (Text != "<unknown>"
-                        & Root(Registry & Title = Text) != Root(Registry & Title(Type)))
-                 )
+               & (Text != "<unknown>"
+                    & Root(Registry & Title = Text) != Root(Registry & Title(Type)))
              )
            ) != 0)
   Unequal = List(
@@ -206,9 +200,7 @@ Registry & Title -> Barren
          & IsBlank(Registry & Title) = False)
 
 Registry & Title -> IsBlank
-  IsBlank = (Length(
-     Filtered(Makings(Registry & Title) & Test = (Arrow -> Bool = Length(Components(Arrow)) = 0))
-   ) != 0)
+  IsBlank = (Length(Filtered(Makings(Registry & Title) & Length(Components(Arrow)) = 0)) != 0)
 
 Registry & Title -> Sorting
   Sorting = List(Text)() when IsFiled(Declarations(Registry) & Title) = False
@@ -224,8 +216,8 @@ Sealed = Claims
 Senses = List(Text)
 
 Senses -> Leading
-  Leading = "" when First(Filtered(Senses & Test = (Text -> Bool = Text != "<unknown>"))) = Nothing
-  Leading = Text when First(Filtered(Senses & Test = (Text -> Bool = Text != "<unknown>"))) = Text
+  Leading = "" when First(Filtered(Senses & Text != "<unknown>")) = Nothing
+  Leading = Text when First(Filtered(Senses & Text != "<unknown>")) = Text
 
 Sorting = List(Text)
 

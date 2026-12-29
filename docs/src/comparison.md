@@ -86,7 +86,7 @@ Run -> Nothing ! Output
         then Folded(
                Filtered(
                  List(Filled(Count = 1 & Filled = List()) & (Int -> Int = Int * 3))
-                 & Test = (Int -> Bool = Remainder(Int & 2) = 0)
+                 & Remainder(Int & 2) = 0
                )
                & Total = 0
                & (Int & Total -> Total = Total + Int)

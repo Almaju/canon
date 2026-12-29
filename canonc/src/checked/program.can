@@ -47,7 +47,7 @@ Header & Registry -> IsSound
 
 Headers & Registry -> Faults
   Faults = Folded(
-    Filtered(Headers & Test = (Header -> Bool = IsSound(Header & Registry) = False))
+    Filtered(Headers & IsSound(Header & Registry) = False)
     & Faults = Echoes(Mentions = Passages(Headers))
     & (Faults & Header -> Faults = Faults then Faults(Header & Registry))
   )

@@ -20,12 +20,7 @@ Arguments & Expr & Goal & Registry -> Passed
              )
         then Recasting(Goal & Receiver & Registry)
         then Reaped(
-               Makings = Reversed(
-                 Filtered(
-                   Makings(Registry & Title = Goal)
-                   & Test = (Arrow -> Bool = Length(Components(Arrow)) = 0)
-                 )
-               )
+               Makings = Reversed(Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) = 0))
              )
         then Reaped(Makings = Makings(Registry & Title = Goal))
         then List(
@@ -45,12 +40,7 @@ Arguments & Goal & Registry -> Raised
   Raised
     = Hauled(Arguments & Goal & Registry)
         then Reaped(
-               Makings = Reversed(
-                 Filtered(
-                   Makings(Registry & Title = Goal)
-                   & Test = (Arrow -> Bool = Length(Components(Arrow)) = 0)
-                 )
-               )
+               Makings = Reversed(Filtered(Makings(Registry & Title = Goal) & Length(Components(Arrow)) = 0))
              )
         then Reaped(Makings = Makings(Registry & Title = Goal))
         then Stark(Goal)
@@ -122,7 +112,7 @@ Count & Goal & Lineage & Registry -> Stepping
   )
 
 Count & Goal & Makings & Registry -> Trodden
-  Fitting = Filtered(Makings & Test = (Arrow -> Bool = Length(Components(Arrow)) = Count + 1))
+  Fitting = Filtered(Makings & Length(Components(Arrow)) = Count + 1)
   Trodden = List(Stark(Goal))
     when Length(Makings) != 0 & Length(Fitting) = 0 & IsUnfiled(Registry & Title = Goal) = False
   Trodden = Reaped(Makings)
@@ -140,13 +130,11 @@ Exit & Receiving & Registry & Type -> IsBent
          & (Length(
                 Filtered(
                   Alike(Exit & Receiving)
-                  & Test = (Text -> Bool
-                      = (Text != ""
-                           & (IsMaking(Goal = Text & Registry & Title = Cargo(Exit))
-                                | (Text != "<unknown>"
-                                     & Cargo(Exit) != "<unknown>"
-                                     & IsReceived(Goal = Cargo(Exit) & Registry & Title = Text))))
-                    )
+                  & (Text != ""
+                       & (IsMaking(Goal = Text & Registry & Title = Cargo(Exit))
+                            | (Text != "<unknown>"
+                                 & Cargo(Exit) != "<unknown>"
+                                 & IsReceived(Goal = Cargo(Exit) & Registry & Title = Text))))
                 )
               ) != 0
               | (Cargo(Exit) != "String"
@@ -154,10 +142,8 @@ Exit & Receiving & Registry & Type -> IsBent
                    & Length(
                        Filtered(
                          Taken(Taking(Goal = Title(Type) & Registry & Title = Cargo(Exit)) & 1)
-                         & Test = (Arrow -> Bool
-                             = (Length(Components(Arrow)) = 1
-                                  & Spelling(Type = Answer(Arrow)) = Spelling(Type))
-                           )
+                         & (Length(Components(Arrow)) = 1
+                              & Spelling(Type = Answer(Arrow)) = Spelling(Type))
                        )
                      ) != 0)))
 
@@ -166,7 +152,7 @@ Exit & Receiving & Registry & Type -> IsLeaving
     = (Length(
            Filtered(
              Alike(Exit & Receiving)
-             & Test = (Text -> Bool = IsReceived(Goal = Text & Registry & Title = Cargo(Exit)))
+             & IsReceived(Goal = Text & Registry & Title = Cargo(Exit))
            )
          ) != 0
          | (Length(Types(Exit)) = 0
@@ -174,10 +160,7 @@ Exit & Receiving & Registry & Type -> IsLeaving
               & IsMaking(Goal = Title(Type) & Registry & Title = Named(Exit))))
 
 Exit & Receiving -> Alike
-  Alike = List(
-    Filtered(Receiving & Test = (Exit -> Bool = Named(Exit) = Named))
-    & (Exit -> Text = Text(Cargo(Exit)))
-  )
+  Alike = List(Filtered(Receiving & Named(Exit) = Named) & (Exit -> Text = Text(Cargo(Exit))))
   Named = Named(Exit)
 
 Exit & Registry & Voyage -> IsAccepted
@@ -187,12 +170,9 @@ Exit & Registry & Voyage -> IsAccepted
     = (Length(
            Filtered(
              Lineage(Registry & Title = Ballast)
-             & Test = (Text -> Bool
-                 = (Text = Port(Voyage)
-                      | Length(Taking(Goal = Port(Voyage) & Registry & Title = Text)) != 0
-                      | Length(Primitive(Goal = Port(Voyage) & Lineage = List(Text) & Registry))
-                          != 0)
-               )
+             & (Text = Port(Voyage)
+                  | Length(Taking(Goal = Port(Voyage) & Registry & Title = Text)) != 0
+                  | Length(Primitive(Goal = Port(Voyage) & Lineage = List(Text) & Registry)) != 0)
            )
          ) != 0
          | Length(Errant(Goal = Port(Voyage) & Lineage(Registry & Title = Ballast) & Registry)) != 0)
@@ -216,15 +196,12 @@ Exiting = Exit
 Exits = List(Exit)
 
 Exits & Full & Registry & Staying & Type & Voyage -> Unresolved
-  Accepted = Filtered(Exits & Test = (Exit -> Bool = IsAccepted(Exit & Registry & Voyage)))
+  Accepted = Filtered(Exits & IsAccepted(Exit & Registry & Voyage))
   Unresolved = List(
     "this may be {
       Linked(
         Mark = " or "
-        & Texts = List(
-            Filtered(Staying & Test = (Exit -> Bool = Named(Exit) != ("Ok" | "Some")))
-            & (Exit -> Text = Refusal(Exit))
-          )
+        & Texts = List(Filtered(Staying & Named(Exit) != ("Ok" | "Some")) & (Exit -> Text = Refusal(Exit)))
       )
     }, and the header does not answer it: say what it gives then"
   )
@@ -236,16 +213,15 @@ Exits & Full & Registry & Staying & Type & Voyage -> Unresolved
   )
     when Length(Staying) = 0
       & Length(Accepted) != 1
-      & Length(Filtered(Exits & Test = (Exit -> Bool = Named(Exit) = ("Ok" | "Some")))) != 1
+      & Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) != 1
   Unresolved = List(Text)()
     when Length(Staying) = 0
-      & (Length(Accepted) = 1
-           | Length(Filtered(Exits & Test = (Exit -> Bool = Named(Exit) = ("Ok" | "Some")))) = 1)
+      & (Length(Accepted) = 1 | Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) = 1)
   Unresolved = List(Text)() when Length(Staying) = 1
 
 Exits & Receiving & Registry & Type -> Staying
-  Remaining = Filtered(Exits & Test = (Exit -> Bool = IsLeaving(Exit & Receiving & Registry & Type) = False))
-  Staying = Filtered(Remaining & Test = (Exit -> Bool = IsBent(Exit & Receiving & Registry & Type) = False))
+  Remaining = Filtered(Exits & IsLeaving(Exit & Receiving & Registry & Type) = False)
+  Staying = Filtered(Remaining & IsBent(Exit & Receiving & Registry & Type) = False)
     when Length(Remaining) > 1
   Staying = Remaining when Length(Remaining) <= 1
 
@@ -311,10 +287,7 @@ Fuel & Registry & Title -> Egress | Nothing
       & Length(Factors) = 1
       & First(Factors) = Type
       & Exponent(Type) = 1
-  Egress = List(
-    Filtered(Variants & Test = (Type -> Bool = Length(Types(Type)) = 0))
-    & (Type -> Exit = Exiting(Registry & Type))
-  )
+  Egress = List(Filtered(Variants & Length(Types(Type)) = 0) & (Type -> Exit = Exiting(Registry & Type)))
     when Value(Key = Title & Map = Declarations(Registry)) = Item
       & Item = Typedef
       & Length(Letters(Item)) = 0
@@ -404,12 +377,7 @@ Goal & Receiver & Registry -> Recasting
     when Root(Registry & Title = Receiver) = Root(Registry & Title = Goal)
 
 Goal & Registry & Title -> IsMaking
-  IsMaking = (Length(
-     Filtered(
-       Taken(Taking(Goal & Registry & Title) & 1)
-       & Test = (Arrow -> Bool = Length(Components(Arrow)) = 1)
-     )
-   ) != 0)
+  IsMaking = (Length(Filtered(Taken(Taking(Goal & Registry & Title) & 1) & Length(Components(Arrow)) = 1)) != 0)
 
 Goal & Registry & Title -> IsReceived
   IsReceived

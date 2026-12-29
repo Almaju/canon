@@ -39,10 +39,7 @@ Acquaintances & Costumes -> Incognito
 Acquaintances & Statements & Withdrawn -> Contrivance | Rebuff
   Codex = Rulebook(Acquaintances & Statements)
   Contrivance = Contrivance(
-    Clashes = Filtered(
-      Entitlements(Items = Requisites)
-      & Test = (Text -> Bool = Contains(Contained = Text & Bespoken(Statements)))
-    )
+    Clashes = Filtered(Entitlements(Items = Requisites) & Contains(Contained = Text & Bespoken(Statements)))
     & Statements = (Incumbents(Statements)
          then List(
                 Unanswered(Precepts(Rulebook) & Ranks(Progress))
@@ -102,8 +99,7 @@ Item -> Offspring
   Offspring = Title(Stem(Named(Type = Peeled(Type(Arrow))))) when Item = Arrow
 
 Items & Texts -> Requisites
-  Requisites = Filtered(Items & Test = (Item -> Bool = IsExtra(Item & Texts) = False))
-    when Length(Spares) = Length(Texts)
+  Requisites = Filtered(Items & IsExtra(Item & Texts) = False) when Length(Spares) = Length(Texts)
   Requisites = Requisites(Items & Texts = Spares) when Length(Spares) != Length(Texts)
   Spares = Spares(Items & Texts)
 
@@ -116,7 +112,7 @@ Items & Texts -> Spares
         Diction = Diction when IsExtra(Item & Texts)
       )
   )
-  Spares = Filtered(Texts & Test = (Text -> Bool = Contains(Contained = Text & Diction) = False))
+  Spares = Filtered(Texts & Contains(Contained = Text & Diction) = False)
 
 Items -> Entitlements
   Entitlements = Folded(
@@ -193,7 +189,7 @@ Statements -> Bespoken
   )
 
 Statements -> Incumbents
-  Incumbents = Filtered(Statements & Test = (Statement -> Bool = IsIncumbent(Statement)))
+  Incumbents = Filtered(Statements & IsIncumbent(Statement))
 
 Uniques = Items
 Unlawful = Rank & Reproof

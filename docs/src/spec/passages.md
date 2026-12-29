@@ -218,20 +218,26 @@ app's update is written this way.
 
 ## Passages as Values
 
-What works on each item of a list takes a passage, written where it is
-used, in parentheses and with its header in full:
+What keeps some items of a list takes a question, asked of each item by
+the name of its type:
 
 ```canon
 Limit = Int
 
 Run -> Nothing ! Output
-  ! new Output
-    = old Output then Json(Filtered((1 then 5 then 3 then 8) & Test = (Int -> Bool = Int < Limit)))
+  ! new Output = old Output then Json(Filtered((1 then 5 then 3 then 8) & Int < Limit))
   Limit = 4
 ```
 
-It reads the values around it by their names, as `Limit` here. With
-several laws, they stand on lines of their own, as under any header:
+It reads the values around it by their names, as `Limit` here. Two
+questions joined, and an equality whose left is a name, stand in
+parentheses: `Filtered(Todos & (Done(Todo) | Id(Todo) = 1))`.
+
+The question is a passage from the item to a `Bool`, whose header is
+understood. Any other passage is written with its header in full, in
+parentheses: one that gives something else than a `Bool`, that calls its
+item by another name, or that has several laws, on lines of their own as
+under any header:
 
 ```canon
 Keep(T) = (T -> Bool)

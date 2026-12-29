@@ -1,0 +1,1 @@
+error[tests/checker/fail/number_of_another_kind.can:4:36]: a `Ratio` is a `Float`, not an `Int`

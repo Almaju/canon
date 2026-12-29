@@ -94,7 +94,7 @@ Law & View -> Stake | Fault
 Namings = List(Law)
 
 Node & Outcomes -> IsNumbered
-  IsNumbered = (Length(Filtered(Outcomes & Test = (Outcome -> Bool = Node(Whole = Status(Outcome)) = Node))) != 0)
+  IsNumbered = (Length(Filtered(Outcomes & Node(Whole = Status(Outcome)) = Node)) != 0)
 
 Node & Whose -> Bit
   Bit = "" when Node != (Asked | Word)

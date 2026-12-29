@@ -5,7 +5,7 @@ Casts & Glossary & Kind & Node & State -> Renames
   Lineage = Lineage(Glossary & Kind = Inferred(Glossary & Node & Scope(State))) then Kind
   Renames = Filtered(
     Unrepeated(Titles = Sorted(Renamings(Casts & Node)))
-    & Test = (Title -> Bool = IsRename(Glossary & Kind & Lineage & Title))
+    & IsRename(Glossary & Kind & Lineage & Title)
   )
 
 Casts & Node -> Renamings
@@ -30,9 +30,7 @@ Casts -> Utterances
 Glossary & Kind & Lineage & Title -> IsRename
   IsRename
     = ((IsAmong(Kinds = Chain(Glossary & Kind = Own) & Quarry = Kind)
-            | Length(
-                Filtered(Chain(Glossary & Kind) & Test = (Kind -> Bool = Kind = Simple(Title)))
-              ) != 0)
+            | Length(Filtered(Chain(Glossary & Kind) & (Kind = Simple(Title)))) != 0)
          & Title != "False"
          & Title != "True"
          & IsAmong(Kinds = Lineage & Quarry = Own) = False)

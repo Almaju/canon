@@ -17,14 +17,14 @@ Bid & Title -> Best
     when Length(
       Filtered(
         Slots(Registry(Bid) & Title = Goal(Bid))
-        & Test = (Text -> Bool = Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = 2)
+        & Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = 2
       )
     ) = 0
   Best = 2
     when Length(
       Filtered(
         Slots(Registry(Bid) & Title = Goal(Bid))
-        & Test = (Text -> Bool = Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = 2)
+        & Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = 2
       )
     ) != 0
 
@@ -32,16 +32,14 @@ Bid & Title -> IsHoused
   IsHoused = (Length(
      Filtered(
        Slots(Registry(Bid) & Title = Goal(Bid))
-       & Test = (Text -> Bool = IsRelated(Given = Title & Registry(Bid) & Title = Text))
+       & IsRelated(Given = Title & Registry(Bid) & Title = Text)
      )
    ) != 0)
 
 Bid & Title -> Sharing
   Sharing = Filtered(
     Slots(Registry(Bid) & Title = Goal(Bid))
-    & Test = (Text -> Bool
-        = (Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = Best(Bid & Title))
-      )
+    & Fitness(Goal = Title & IsLoose = True & Registry(Bid) & Title = Text) = Best(Bid & Title)
   )
     when Title != "<unknown>"
   Sharing = List(Text)() when Title = "<unknown>"
@@ -54,22 +52,18 @@ Bid -> IsFielded
 Bid -> IsFull
   IsFull
     = (Length(Handful(Bid)) = Length(Slots(Registry(Bid) & Title = Goal(Bid)))
-         & Length(
-             Filtered(Handful(Bid) & Test = (Text -> Bool = IsHoused(Bid & Title = Text) = False))
-           ) = 0)
+         & Length(Filtered(Handful(Bid) & IsHoused(Bid & Title = Text) = False)) = 0)
 
 Bid -> IsServed
   IsServed = (Length(
      Filtered(
        Lineage(Registry(Bid) & Title = Receiver(Bid))
-       & Test = (Text -> Bool
-           = (Length(
-                Filtered(
-                  Taken(Taking(Goal(Bid) & Registry(Bid) & Title = Text) & 1)
-                  & Test = (Arrow -> Bool = Length(Components(Arrow)) = Length(Arguments(Bid)) + 1)
-                )
-              ) != 0)
-         )
+       & Length(
+           Filtered(
+             Taken(Taking(Goal(Bid) & Registry(Bid) & Title = Text) & 1)
+             & Length(Components(Arrow)) = Length(Arguments(Bid)) + 1
+           )
+         ) != 0
      )
    ) != 0)
 
@@ -88,19 +82,13 @@ Bid -> Shares
   Shares = Slots(Registry(Bid) & Title = Goal(Bid)) when IsFielded(Bid)
 
 Bid -> Sole
-  Plenty = Filtered(
-    Makings(Registry(Bid) & Title = Goal(Bid))
-    & Test = (Arrow -> Bool = Length(Components(Arrow)) >= 2)
-  )
+  Plenty = Filtered(Makings(Registry(Bid) & Title = Goal(Bid)) & Length(Components(Arrow)) >= 2)
   Sole = List(Arrow)()
     when Length(Plenty) != 1
       | Length(
           Filtered(
             Makings(Registry(Bid) & Title = Goal(Bid))
-            & Test = (Arrow -> Bool
-                = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1)))
-                     != 0)
-              )
+            & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
           )
         ) != 0
   Sole = Plenty
@@ -108,10 +96,7 @@ Bid -> Sole
       & Length(
           Filtered(
             Makings(Registry(Bid) & Title = Goal(Bid))
-            & Test = (Arrow -> Bool
-                = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1)))
-                     != 0)
-              )
+            & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
           )
         ) = 0
 

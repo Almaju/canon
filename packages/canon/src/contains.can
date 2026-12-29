@@ -1,7 +1,7 @@
 Contained(T) = T
 
 Contained(T) & List(T) -> Contains
-  Contains = False when Length(Filtered(List & Test = (T -> Bool = T = Contained))) = 0
-  Contains = True when Length(Filtered(List & Test = (T -> Bool = T = Contained))) != 0
+  Contains = False when Length(Filtered(List & (T = Contained))) = 0
+  Contains = True when Length(Filtered(List & (T = Contained))) != 0
 
 Contains = Bool

@@ -37,7 +37,7 @@ AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerm
     & DoneTerms = (DoneTerms
          then Filtered(
                 List(SizeTerm(SizeTerm = NearTerm & TermLoad = JointLoad))
-                & Test = (SizeTerm -> Bool = TermLoad(SizeTerm) != 0)
+                & TermLoad(SizeTerm) != 0
               ))
     & NearSpot = NearSpot + 1
     & SizeTerms

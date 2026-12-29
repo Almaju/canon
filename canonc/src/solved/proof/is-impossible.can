@@ -27,20 +27,20 @@ AddedSize & Bay & LinearSize -> CrossedSize
 
 Bay & LinearSize -> BayLoad
   BayLoad = Folded(
-    Filtered(SizeTerms(LinearSize) & Test = (SizeTerm -> Bool = Bay(SizeTerm) = Bay))
+    Filtered(SizeTerms(LinearSize) & Bay(SizeTerm) = Bay)
     & BayLoad = 0
     & (BayLoad & SizeTerm -> BayLoad = TermLoad(SizeTerm))
   )
 
 Bay & LinearSizes -> CrossCost
-  CrossCost = Length(Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) > 0)))
-    * Length(Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) < 0)))
+  CrossCost = Length(Filtered(LinearSizes & BayLoad(Bay & LinearSize) > 0))
+    * Length(Filtered(LinearSizes & BayLoad(Bay & LinearSize) < 0))
 
 Bay & LinearSizes -> LeanSizes
-  HighSizes = Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) < 0))
+  HighSizes = Filtered(LinearSizes & BayLoad(Bay & LinearSize) < 0)
   LeanSizes = Folded(
-    Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) > 0))
-    & LeanSizes = Filtered(LinearSizes & Test = (LinearSize -> Bool = BayLoad(Bay & LinearSize) = 0))
+    Filtered(LinearSizes & BayLoad(Bay & LinearSize) > 0)
+    & LeanSizes = Filtered(LinearSizes & BayLoad(Bay & LinearSize) = 0)
     & (LeanSizes & LinearSize -> LeanSizes
         = CrossedSizes(AddedSize = LinearSize & Bay & HighSizes & LeanSizes)
       )
@@ -88,10 +88,7 @@ LinearSize & UsedBays -> MoreBays
   )
 
 LinearSizes -> IsImpossible
-  IdleSizes = Filtered(
-    LinearSizes
-    & Test = (LinearSize -> Bool = Length(SizeTerms(LinearSize)) = 0 & SizeOffset(LinearSize) < 0)
-  )
+  IdleSizes = Filtered(LinearSizes & (Length(SizeTerms(LinearSize)) = 0 & SizeOffset(LinearSize) < 0))
   IsImpossible = False when Length(IdleSizes) = 0 & Length(LiveSizes) = 0
   IsImpossible = IsImpossible(
     LinearSizes = LeanSizes(
@@ -106,7 +103,7 @@ LinearSizes -> IsImpossible
   )
     when Length(IdleSizes) = 0 & Length(LiveSizes) != 0
   IsImpossible = True when Length(IdleSizes) != 0
-  LiveSizes = Filtered(LinearSizes & Test = (LinearSize -> Bool = Length(SizeTerms(LinearSize)) != 0))
+  LiveSizes = Filtered(LinearSizes & Length(SizeTerms(LinearSize)) != 0)
 
 LinearSizes -> UsedBays
   UsedBays = Folded(

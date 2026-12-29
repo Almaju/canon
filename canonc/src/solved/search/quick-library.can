@@ -6,9 +6,7 @@ BarredSpots = Bays
 Bay & Bays & SolvedOps -> IsResting
   IsResting
     = (Contains(Contained = Bay & Bays)
-         | Length(
-             Filtered(Bays & Test = (Bay -> Bool = Contains(Contained = "{Bay}" & RestingCalls)))
-           ) != 0)
+         | Length(Filtered(Bays & Contains(Contained = "{Bay}" & RestingCalls))) != 0)
   RestingCalls = SpotCalls(Bay & SolvedOps)
 
 Bay & SolvedOps & TypeFacts -> LighterPrograms | Rebuff
@@ -46,9 +44,7 @@ Bay & SolvedOps -> IsHeavy
          & Length(
              Filtered(
                Bays(Bay = Length(SolvedOps))
-               & Test = (Bay -> Bool
-                   = Contains(Contained = "{Bay}" & OwnCalls) & IsRecurring(Bay & SolvedOps)
-                 )
+               & (Contains(Contained = "{Bay}" & OwnCalls) & IsRecurring(Bay & SolvedOps))
              )
            ) != 0)
   OwnCalls = SpotCalls(Bay & SolvedOps)
@@ -60,7 +56,7 @@ Bays & SolvedOps -> BarredSpots
   BarredSpots = BarredSpots(Bays = RestingSpots & SolvedOps)
     when Length(Bays = RestingSpots) != Length(Bays)
   BarredSpots = Bays when Length(Bays = RestingSpots) = Length(Bays)
-  RestingSpots = Filtered(Bays(Bay = Length(SolvedOps)) & Test = (Bay -> Bool = IsResting(Bay & Bays & SolvedOps)))
+  RestingSpots = Filtered(Bays(Bay = Length(SolvedOps)) & IsResting(Bay & Bays & SolvedOps))
 
 IsHeavy = Bool
 IsRecurring = Bool

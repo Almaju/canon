@@ -37,7 +37,7 @@ BarredOps & SearchOps & SelfOp & TypeFacts -> KnownSkills
   KnownSkills = List(
     Filtered(
       Bays(Bay = Length(SearchOps))
-      & Test = (Bay -> Bool = IsUsable(BarredOps & Bay & SearchOp = NthOp(Bay & SearchOps) & SelfOp))
+      & IsUsable(BarredOps & Bay & SearchOp = NthOp(Bay & SearchOps) & SelfOp)
     )
     & (Bay -> Skill = KnownSkill(Bay & SearchOp = NthOp(Bay & SearchOps) & TypeFacts))
   )
@@ -126,7 +126,7 @@ IsLearning & SelfOp & TypeFacts -> CallSize
     SizeRule(Genre = "learned")
     & Bays = Filtered(
         Bays(Bay = Length(Intake(Task(SelfOp))))
-        & Test = (Bay -> Bool = IsOpenType(Title = InputStem(Bay & Task(SelfOp)) & TypeFacts))
+        & IsOpenType(Title = InputStem(Bay & Task(SelfOp)) & TypeFacts)
       )
   )
     when IsLearning
@@ -178,10 +178,7 @@ Maxim & Title & TypeFacts -> PlainDeeds
 
 Maxim & Type & TypeFacts -> LiteralDeeds
   LiteralDeeds = List(
-    Filtered(
-      CarrierViews(TypeFacts)
-      & Test = (CarrierView -> Bool = Length(Types(CarrierView)) = 0)
-    )
+    Filtered(CarrierViews(TypeFacts) & Length(Types(CarrierView)) = 0)
     & (CarrierView -> LiteralDeed = LiteralDeed(Bay = 0 & FixedText = "" & Title(CarrierView)))
   )
     when IsOpenType(Title = Stem(Named(Type)) & TypeFacts)
@@ -208,10 +205,7 @@ SearchOps & SelfOp & TypeFacts -> MakerSkills
   MakerSkills = List(
     Filtered(
       CarrierViews(TypeFacts)
-      & Test = (CarrierView -> Bool
-          = (Length(Types(CarrierView)) != 0
-               & Length(FillingOps(SearchOps & Title(CarrierView))) = 0)
-        )
+      & (Length(Types(CarrierView)) != 0 & Length(FillingOps(SearchOps & Title(CarrierView))) = 0)
     )
     & (CarrierView -> Skill = VariantSkill(Title(CarrierView) & TypeFacts))
   )
@@ -229,10 +223,8 @@ SearchOps & SelfOp & TypeFacts -> MakerSkills
 SearchOps & Title -> FillingOps
   FillingOps = Filtered(
     SearchOps
-    & Test = (SearchOp -> Bool
-        = (Genre(Maxim(SearchOp)) = "make"
-             & Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp)))) = Text(Title))
-      )
+    & (Genre(Maxim(SearchOp)) = "make"
+         & Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp)))) = Text(Title))
   )
 
 SearchTask -> Skills
@@ -370,9 +362,7 @@ Types & WordRule -> ArgumentParts
          & Length(
              Filtered(
                Bays(Bay = Length(Types))
-               & Test = (Bay -> Bool
-                   = (Contains(Contained = Bay & PartSpots(ArgumentParts = SeamParts)) = False)
-                 )
+               & Contains(Contained = Bay & PartSpots(ArgumentParts = SeamParts)) = False
              )
            ) = 0)
   SeamParts = List(

@@ -14,9 +14,7 @@ Declared & Items -> IsAnswered
   )
 
 Declared & Items -> IsRedeclared
-  IsRedeclared = (Length(
-     Filtered(Items & Test = (Item -> Bool = IsEntitling(Item & Text = Text(Named(Declared)))))
-   ) > 1)
+  IsRedeclared = (Length(Filtered(Items & IsEntitling(Item & Text = Text(Named(Declared))))) > 1)
 
 Declared & Items -> Pseudonym
   Pseudonym = "`{Named(Declared)}` is declared twice" when IsRedeclared(Declared & Items)
@@ -29,12 +27,9 @@ Declared & Items -> Pseudonym
     when IsRedeclared(Declared & Items) = False
 
 Declared -> Tokens
-  Tokens = List(
-    Filtered(Choice & Test = (Node -> Bool = Head(Kind(Node)) != ""))
-    & (Node -> Text = Text(Head(Kind(Node))))
-  )
-    when Node(Declared) = Choice
   Tokens = List() when Node(Declared) != Choice
+  Tokens = List(Filtered(Choice & Head(Kind(Node)) != "") & (Node -> Text = Text(Head(Kind(Node)))))
+    when Node(Declared) = Choice
 
 Denominations = List(Text)
 
@@ -72,7 +67,7 @@ Denominations -> Encore
       & Contains(Contained = Text & Denominations = Skipped(Denominations & 1))
 
 Denominations -> Operational | Nothing
-  Operational = First(Filtered(Denominations & Test = (Text -> Bool = IsOperating(Title = Text))))
+  Operational = First(Filtered(Denominations & IsOperating(Title = Text)))
 
 Encore = Nothing | Text
 Homonym = Fault | Nothing

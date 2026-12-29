@@ -12,7 +12,7 @@ Bourn -> Farther
 Casts & Setting & State & Telling -> Conveyed | Fault
   Bourn = Bourn(Glossary(Setting) & Kind(Telling) & Kinds = Skipped(Goal(Setting) & 1))
   Conveyed = Cleft(
-    Casts = Filtered(Casts & Test = (Cased -> Bool = Role(Cased) != Deed))
+    Casts = Filtered(Casts & Role(Cased) != Deed)
     & Setting
     & State
     & Verdict = Casing(Kind(Telling) & Node(Telling))
@@ -47,11 +47,8 @@ IsLatest = Bool
 
 Kind & Node & State -> IsLatest
   IsLatest = (Kind(Recent) = Kind)
-    when First(Reversed(Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))))
-      = Recent
-  IsLatest = False
-    when First(Reversed(Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node))))
-      = Nothing
+    when First(Reversed(Filtered(Tellings(State) & Node(Telling) = Node))) = Recent
+  IsLatest = False when First(Reversed(Filtered(Tellings(State) & Node(Telling) = Node))) = Nothing
 
 Missing = Fault
 Pursued = Kind
@@ -64,10 +61,8 @@ Setting & State -> Quitted | Nothing
     Reversed(
       Filtered(
         Tellings(State)
-        & Test = (Telling -> Bool
-            = IsLatest(Kind(Telling) & Node(Telling) & State)
-                & IsGone(Glossary(Setting) & Kind(Telling) & Node(Telling) & State)
-          )
+        & (IsLatest(Kind(Telling) & Node(Telling) & State)
+             & IsGone(Glossary(Setting) & Kind(Telling) & Node(Telling) & State))
       )
     )
   )

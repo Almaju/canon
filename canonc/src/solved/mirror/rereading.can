@@ -8,8 +8,8 @@ Title from kinds
 
 Arms -> Unforked
   Unforked = Folded(Arms & Unforked = List(Expr)() & (Arm & Unforked -> Unforked = Unforked then Body(Arm)))
-    when Length(Filtered(Arms & Test = (Arm -> Bool = Length(Body(Arm)) != 1))) = 0
-  Unforked = List() when Length(Filtered(Arms & Test = (Arm -> Bool = Length(Body(Arm)) != 1))) != 0
+    when Length(Filtered(Arms & Length(Body(Arm)) != 1)) = 0
+  Unforked = List() when Length(Filtered(Arms & Length(Body(Arm)) != 1)) != 0
 
 Barony & Bay & Missives & Wardrobe -> Proclamations | Rebuff
   Proclamations
@@ -94,7 +94,7 @@ Missive -> Debut
         then Bytewise(Text = Valediction(Missive))
 
 Notion & Precepts -> Precedent | Nothing
-  Analogues = Filtered(Precepts & Test = (Precept -> Bool = Same(Model = Claim(Precept) & Notion)))
+  Analogues = Filtered(Precepts & Same(Model = Claim(Precept) & Notion))
   Precedent = At(Analogues & Length(Analogues))
 
 Notion & Rulebook -> Hearsay
@@ -172,19 +172,15 @@ Sidings = Arguments
 Task & Unbroken & Unfulfilled -> Inchoate
   Inchoate = Filtered(
     Unfulfilled
-    & Test = (Expr -> Bool
-        = (Length(
-             Filtered(
-               Unbroken
-               & Test = (Expr -> Bool
-                   = Same(
-                       Model = Umbrella(Notion = Ownself(Task) & Title = Wrapped(Task))
-                       & Notion = Notion(Expr)
-                     )
-                 )
-             )
-           ) != 0)
-      )
+    & Length(
+        Filtered(
+          Unbroken
+          & Same(
+              Model = Umbrella(Notion = Ownself(Task) & Title = Wrapped(Task))
+              & Notion = Notion(Expr)
+            )
+        )
+      ) != 0
   )
 
 Task -> Catchall

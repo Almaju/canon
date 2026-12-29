@@ -3,7 +3,7 @@ Kept = Int
 Limit = Int
 
 Limit -> Kept
-  Kept = Length(Filtered((10 then 20 then 5) & Test = (Int -> Bool = Int < Limit)))
+  Kept = Length(Filtered((10 then 20 then 5) & Int < Limit))
 
 Nothing -> Answer
   Answer = Kept(Limit = 15)

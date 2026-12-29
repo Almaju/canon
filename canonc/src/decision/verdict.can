@@ -50,23 +50,20 @@ IsTrue -> Settled
 Leaned = Verdict
 
 Node & State -> Check | Nothing
-  Check = First(Filtered(Checks(State) & Test = (Check -> Bool = Node(Check) = Node)))
+  Check = First(Filtered(Checks(State) & Node(Check) = Node))
 
 Node & State -> Checked
   Checked = Doubt(Node) when Check(Node & State) = Nothing
   Checked = Settled(IsTrue(Check)) when Check(Node & State) = Check
 
 Node & State -> Telling | Nothing
-  Telling = First(Filtered(Tellings(State) & Test = (Telling -> Bool = Node(Telling) = Node)))
+  Telling = First(Filtered(Tellings(State) & Node(Telling) = Node))
 
 Nodes & State -> Untelling
   Untelling = Scope(
     State = State(
       State
-      & Tellings = Filtered(
-          Tellings(State)
-          & Test = (Telling -> Bool = Contains(Contained = Node(Telling) & Nodes) = False)
-        )
+      & Tellings = Filtered(Tellings(State) & Contains(Contained = Node(Telling) & Nodes) = False)
     )
   )
 

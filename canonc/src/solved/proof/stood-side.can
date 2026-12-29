@@ -8,7 +8,7 @@ Bay & Cosmos & PieceWord -> KeySpot
   KeySpot = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(PieceWord))
-      & Test = (Bay -> Bool = PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord)) = SoughtKey)
+      & PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord)) = SoughtKey
     )
   )
   SoughtKey = Bay

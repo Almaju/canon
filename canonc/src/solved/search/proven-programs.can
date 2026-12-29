@@ -5,13 +5,11 @@ CertifiedPrograms = FoundPrograms
 FoundPrograms & NestingSpot & RawGroups & SearchAsk -> PickedPrograms
   CertifiedPrograms = Filtered(
     FoundPrograms
-    & Test = (FoundProgram -> Bool
-        = IsCertified(
-            FoundProgram
-            & SearchOp = SelfOp(SearchAsk)
-            & SolvedOps(SearchAsk)
-            & TypeFacts(SearchAsk)
-          )
+    & IsCertified(
+        FoundProgram
+        & SearchOp = SelfOp(SearchAsk)
+        & SolvedOps(SearchAsk)
+        & TypeFacts(SearchAsk)
       )
   )
   PickedPrograms = CertifiedPrograms when Length(FoundPrograms = CertifiedPrograms) != 0

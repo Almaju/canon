@@ -1,0 +1,4 @@
+Ratio = Float
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Ratio(42)}"

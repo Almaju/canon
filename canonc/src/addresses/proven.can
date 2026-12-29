@@ -80,7 +80,7 @@ Constituents & Glossary & Items & Stack -> Deepened
   )
 
 Constituents & Items -> Upheld
-  Upheld = Filtered(Constituents & Test = (Title -> Bool = IsProven(Items & Title)))
+  Upheld = Filtered(Constituents & IsProven(Items & Title))
 
 Declared & Glossary & Items -> Proven
   Meant = Meant(Declared)
@@ -169,7 +169,7 @@ Items & Title -> IsProven
   IsProven = (Length(
      Filtered(
        Items
-       & Test = (Item -> Bool
+       & (Item -> Bool
            Bool = (Answering(Passage) = "Holds0{Title}") when Item = Passage
            Bool = False when Item = (Declared | Example)
          )

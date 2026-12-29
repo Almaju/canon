@@ -27,12 +27,7 @@ Aim & Kinds -> IsHauled
     = (Length(Barred(Kinds)) != 0
          & Length(Aim) > 1
          & Refused(Kinds = Barred(Kinds)) != Refused(Kinds = Aim)
-         & Length(
-             Filtered(
-               Barred(Kinds)
-               & Test = (Kind -> Bool = Contains(Contained = Kind & Kinds = Aim) = False)
-             )
-           ) = 0)
+         & Length(Filtered(Barred(Kinds) & Contains(Contained = Kind & Kinds = Aim) = False)) = 0)
 
 Coins = List(Mint)
 Conveyance = Freight & Route

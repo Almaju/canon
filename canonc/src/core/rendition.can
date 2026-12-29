@@ -1,10 +1,11 @@
-Address & Asked & Choice & Declared & Example & Fault & Item & Items & Joint & Law & Mark & Node & Nodes & Passage & Sequence & Texts & Word from written
+Address & Asked & Choice & Declared & Example & Fault & Item & Items & Joint & Law & Left & Mark & Node & Nodes & Passage & Right & Sequence & Texts & Word from written
 Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Scope & Title & Vocabulary & Within from kinds
 Arguments from canonc
 IsFree & Nested & State from decision
 IsPlaced & Service & Versed from addresses
-Tabled from tables
+Tabled & Told from tables
 
+Afar = Scope
 Announced = Statements
 Assortments = List(Kind)
 Briefed = Glossary
@@ -52,7 +53,7 @@ Declared & Rostrum -> Declaimed
 
 Declared & Rostrum -> Footnotes
   Footnotes = List(
-    Avowals(Node)
+    Avowals(Node = Told(Glossary(Rostrum) & Node & Scope(State(IsFree = True & IsLoose = True))))
     & (Avowal -> Statement
         = Statement(
             Equation(
@@ -112,7 +113,7 @@ Glossary & Passage -> IsAmassed
          & Length(
              Filtered(
                Nested(Nodes = Meanings(Passage))
-               & Test = (Node -> Bool = IsTrailing(Node & Title = Title(Answering(Passage))))
+               & IsTrailing(Node & Title = Title(Answering(Passage)))
              )
            ) != 0)
 
@@ -144,7 +145,15 @@ Item & Rostrum -> IsStanding
   IsStanding = False when Item != Passage
 
 Item & Rostrum -> Uttering
-  Attested = Attested(Example & Glossary(Rostrum)) when Item = Example
+  Afar = Scope(State(IsFree = True & IsLoose = True)) when Item = Example
+  Attested = Attested(
+    Example = Example(
+      Left = Told(Glossary(Rostrum) & Node = Left(Example) & Scope = Afar)
+      & Right = Told(Glossary(Rostrum) & Node = Right(Example) & Scope = Afar)
+    )
+    & Glossary(Rostrum)
+  )
+    when Item = Example
   Mandate = Quest(Passage = Ruling) when Item = Passage
   Ruling = Tabled(Glossary(Rostrum) & Passage & Scope(State(Passage))) when Item = Passage
   Uttering = Uttering(
@@ -206,7 +215,7 @@ Items & Rostrum & Service -> Staging
   Staging = Staging(Rendition & Utterings)
   Utterings
     = List(
-          Filtered(Items & Test = (Item -> Bool = IsStanding(Item & Rostrum) = False))
+          Filtered(Items & IsStanding(Item & Rostrum) = False)
           & (Item -> Uttering = Uttering(Item & Rostrum))
         )
         then List(
@@ -255,10 +264,10 @@ Items & Rostrum & Utterings -> Purse
   )
 
 Items -> IsHedged
-  IsHedged = (Length(Filtered(Items & Test = (Item -> Bool = IsProvided(Item)))) != 0)
+  IsHedged = (Length(Filtered(Items & IsProvided(Item))) != 0)
 
 Items -> IsPrincipled
-  IsPrincipled = (Length(Filtered(Passages(Items) & Test = (Passage -> Bool = IsFeatured(Passage)))) != 0)
+  IsPrincipled = (Length(Filtered(Passages(Items) & IsFeatured(Passage))) != 0)
 
 Kind & Rostrum -> IsNovel
   IsNovel
@@ -269,7 +278,7 @@ Kind & Rostrum -> IsNovel
 
 Kinds & Rostrum -> Novelties
   Novelties = List(
-    Filtered(Kinds & Test = (Kind -> Bool = IsNovel(Kind & Rostrum)))
+    Filtered(Kinds & IsNovel(Kind & Rostrum))
     & (Kind -> Mint = Mint(Kind = Nil & Title = Title(Head(Kind))))
   )
 
@@ -294,10 +303,7 @@ Node -> IsBespoke
   IsBespoke
     = (Length(Kinds(Applied)) != 0
          & Length(
-             Filtered(
-               Kinds(Applied)
-               & Test = (Kind -> Bool = Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = False)
-             )
+             Filtered(Kinds(Applied) & (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = False))
            ) != 0)
     when Kind(Node) = Kind & Kind = Applied
   IsBespoke = False when Kind(Node) = Kind & Kind != Applied
@@ -314,8 +320,8 @@ Passage & Rostrum -> IsLegal
                    & (IsVouched(Rostrum)
                         | (IsProvisoed(Glossary(Rostrum) & Passage)
                              & IsTelling(Glossary(Rostrum) & Passage)))
-                   & Length(Filtered(Inputs(Passage) & Test = (Node -> Bool = IsBespoke(Node)))) = 0
-                   & Length(Filtered(Laws(Passage) & Test = (Law -> Bool = Acts(Law)))) = 0)))
+                   & Length(Filtered(Inputs(Passage) & IsBespoke(Node))) = 0
+                   & Length(Filtered(Laws(Passage) & Acts(Law))) = 0)))
 
 Passage & Rostrum -> Proclaimed
   Fulfilled = Fulfilled(Glossary(Rostrum) & IsMethodical & Passage)

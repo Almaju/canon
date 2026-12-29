@@ -7,10 +7,7 @@ Abaci & Overture & Rulebook -> Totalled | Rebuff
     Commissions = List()
     & Items = (Items(Overture) then Items(Valuation))
     & Ranks = (Ranks(Overture) then Ranks(Valuation))
-    & Tasks = Filtered(
-        Tasks(Overture)
-        & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Valuation)) = False)
-      )
+    & Tasks = Filtered(Tasks(Overture) & Contains(Contained = Label(Task) & Labels(Valuation)) = False)
   )
     when First(Abaci) = Abacus
   Valuation = Valuation(Abacus & Commissions(Overture) & Rulebook) when First(Abaci) = Abacus

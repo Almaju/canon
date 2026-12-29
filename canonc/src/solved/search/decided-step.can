@@ -128,10 +128,7 @@ DepthLeft & RowMask & ScopeSpot & SearchScope & SearchState & SearchTask -> Reca
 
 DepthLeft & RowMask & ScopeSpot & SearchScope & SearchState & SearchTask -> ScopedStep
   FittingTerms = Taken(
-    Filtered(
-      GoodTerms(SearchScope)
-      & Test = (GoodTerm -> Bool = IsWithin(InnerMask = RowMask & OuterMask = RowMask(GoodTerm)))
-    )
+    Filtered(GoodTerms(SearchScope) & IsWithin(InnerMask = RowMask & OuterMask = RowMask(GoodTerm)))
     & 1
   )
   IsHopeless
@@ -298,7 +295,7 @@ LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TriedMasks -> Enter
 
 LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TriedMasks -> WalkedStep
   IsEnough
-    = (Length(Filtered(Ratings & Test = (Rating -> Bool = PlanSize(Rating) <= LeastSize))) != 0
+    = (Length(Filtered(Ratings & PlanSize(Rating) <= LeastSize)) != 0
          | ProbeSpot
              > Length(TestProbes(SearchScope(ProbeRound)))
                   + Length(NextProbes(SearchScope(ProbeRound))))
@@ -357,9 +354,7 @@ PartMasks = RowMasks
 PartMasks & RowMask & TriedMasks -> IsIdle
   IsIdle
     = (Contains(Contained = RowMask & List = PartMasks)
-         | Length(
-             Filtered(TriedMasks & Test = (TriedMask -> Bool = RowMasks(TriedMask) = PartMasks))
-           ) != 0)
+         | Length(Filtered(TriedMasks & RowMasks(TriedMask) = PartMasks)) != 0)
 
 ProbeRound = DepthLeft & RowMask & ScopeSpot & SearchScope & SearchTask
 ProbeSpot = Bay

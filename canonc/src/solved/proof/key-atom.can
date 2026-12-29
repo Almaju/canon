@@ -9,10 +9,7 @@ Figments & SortPlace -> KeyAtom
     when First(KeyFigments(Figments)) = Figment & Genre(Figment) != "atom"
 
 Figments -> KeyFigments
-  KeyFigments = Filtered(
-    Figments
-    & Test = (Figment -> Bool = Genre(Figment) = "atom" | Genre(Figment) = "record")
-  )
+  KeyFigments = Filtered(Figments & (Genre(Figment) = "atom" | Genre(Figment) = "record"))
 
 KeyAtom = Bay
 KeyFigments = Figments

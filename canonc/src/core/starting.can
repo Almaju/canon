@@ -72,7 +72,7 @@ Glossary & Passage -> Rivals
   Rivals = List(
     Filtered(
       Passes(Known(Title = Title(Answering(Passage)) & Vocabulary(Glossary)))
-      & Test = (Pass -> Bool = Passage(Pass) != Passage)
+      & Passage(Pass) != Passage
     )
     & (Pass -> Captions = Captions(Passage(Pass)))
   )
@@ -101,11 +101,11 @@ Passage -> Captions
 Passage -> Heralds
   Heralds = Filtered(
     Inputs(Passage)
-    & Test = (Node -> Bool = Contains(Contained = Node & Nodes = Taken(Answers(Passage) & 1)) = False)
+    & Contains(Contained = Node & Nodes = Taken(Answers(Passage) & 1)) = False
   )
 
 Passage -> IsNumbering
-  IsNumbering = (Length(Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node)))) != 0)
+  IsNumbering = (Length(Filtered(Inputs(Passage) & IsRanked(Node))) != 0)
 
 Place = Int
 

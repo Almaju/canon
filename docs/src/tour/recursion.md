@@ -39,8 +39,8 @@ the call itself runs in constant stack: counting down from ten million
 costs no more stack than from ten.
 
 An effect is not repeated either. The list of lines is computed, then
-the screen changes once. `Filtered` and `Folded` take a passage, written
-where it is used:
+the screen changes once. `Folded` takes a passage, written where it is
+used:
 
 ```canon,run
 Lines = Text

@@ -87,10 +87,7 @@ RawGroups & RowSpread & SelfOp -> SpreadGroups
             RawGroup
             & GroupRows = Filtered(
                 GroupRows(RawGroup)
-                & Test = (GroupRow -> Bool
-                    = (RowSpread(Bays = CarrierSpots(SelfOp) & Text = RowHeights(GroupRow))
-                         = RowSpread)
-                  )
+                & RowSpread(Bays = CarrierSpots(SelfOp) & Text = RowHeights(GroupRow)) = RowSpread
               )
           )
       )

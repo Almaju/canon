@@ -1,9 +1,21 @@
 Asked & Called & Comparison & Condition & Declared & Example & Fact & Flat & Head & Inner & Item & Law & Laws & Left & Meaning & Node & Nodes & Operator & Passage & Rebuilt & Right & Side & Sides & Subject & Swap & Swaps & Word from written
 Bound & Christened & Entered & Inward & IsBound & IsFree & Opted & State from decision
-Glossary & Inferred & IsLoose & Kind & Root & Scope & Title from kinds
+Glossary & Inferred & IsLoose & Kind & Quizzed & Root & Scope & Title from kinds
 IsProperty from core
 
 Ascertained = State
+
+Asked & Glossary & State -> Headless
+  Headless = Asked
+    when Leaner = Asked
+      | Leavings(Asked = Quizzed(Asked = Leaner & Glossary & Scope(State))) != Leavings(Asked)
+  Headless = Leaner
+    when Leaner != Asked
+      & Leavings(Asked = Quizzed(Asked = Leaner & Glossary & Scope(State))) = Leavings(Asked)
+  Leaner = Asked(Asked & Nodes = List(Nodes(Asked) & (Node -> Node = Gutted(Node))))
+
+Asked -> Leavings
+  Leavings = List(Nodes(Asked) & (Node -> Node = Unlabelled(Node)))
 
 Comparison & Glossary & State -> Unsaid
   Unsaid = Comparison
@@ -18,6 +30,7 @@ Comparison & Glossary & State -> Unsaid
 
 Curt = Item
 Distilled = Node
+Gist = Node
 
 Glossary & IsProperty & Law & State -> Paring
   Fact = Fact(Law) when Acts(Law) = False
@@ -40,7 +53,11 @@ Glossary & Item -> Curt
     & Condition = Lean(Glossary & Meaning = Condition(Declared) & State(IsFree = True & IsLoose = True))
   )
     when Item = Declared
-  Curt = Example when Item = Example
+  Curt = Example(
+    Left = Kernel(Glossary & Node = Left(Example))
+    & Right = Kernel(Glossary & Node = Right(Example))
+  )
+    when Item = Example
   Curt = Tidied(Glossary & Passage & State(Passage)) when Item = Passage
 
 Glossary & Law & State -> Ascertained
@@ -59,8 +76,9 @@ Glossary & Meaning & State -> Lean
   Lean = Sober(Glossary & Node & State) when Meaning = Node
 
 Glossary & Node & State -> Distilled
+  Distilled = Headless(Asked = Relieved(Asked & Glossary & State) & Glossary & State)
+    when Node = Asked
   Distilled = Node when Node != (Asked | Comparison)
-  Distilled = Relieved(Asked & Glossary & State) when Node = Asked
   Distilled = Unsaid(Comparison & Glossary & State) when Node = Comparison
 
 Glossary & Node & State -> IsSure
@@ -78,6 +96,10 @@ Glossary & Node & State -> Sober
   )
     when Node != Passage
   Sober = Tidied(Glossary & Passage & State = Entered(Passage & State)) when Node = Passage
+
+Glossary & Node -> Kernel
+  Kernel = Node when Node = Comparison
+  Kernel = Sober(Glossary & Node & State(IsFree = True & IsLoose = True)) when Node != Comparison
 
 Glossary & Nodes & State -> Swaps
   Swaps = List(Nodes & (Node -> Swap = Swap(Left = Node & Right = Sober(Glossary & Node & State))))
@@ -107,9 +129,32 @@ Glossary & Passage & State -> Tidied
       )
   )
 
+Gutted = Node
+Headless = Asked
 IsSure = Bool
+Kernel = Node
 Lean = Node | Nothing
+Leaner = Asked
+Leavings = List(Node)
+
+Node -> Gutted
+  Gutted = Gist(Passage & Quizzing = Node) when Unlabelled(Node) = Passage
+  Gutted = Node when Unlabelled(Node) != Passage
+
+Node -> Unlabelled
+  Unlabelled = Given(Called) when Node = Called & Given(Called) = Passage
+  Unlabelled = Node when Node != Called
+  Unlabelled = Node when Node = Called & Given(Called) != Passage
+
 Paring = Law
+
+Passage & Quizzing -> Gist
+  Gist = Node when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Node
+  Gist = Quizzing
+    when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
+  Gist = Quizzing when Length(Laws(Passage)) != 1 | First(Laws(Passage)) = Nothing
+
+Quizzing = Node
 Saying = Text
 Settler = State
 
@@ -123,4 +168,5 @@ Side & Subject -> Unsaid
 
 Sober = Node
 Tidied = Passage
+Unlabelled = Node
 Unsaid = Node

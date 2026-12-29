@@ -42,10 +42,7 @@ Booty & Footfall & Frontier & Interpreter & Locus -> Crossroad | Rebuff
         )
         & Fronds = Verses(
             Booty
-            & Footsteps = Filtered(
-                Footsteps(Footfall)
-                & Test = (Footstep -> Bool = Length(Loners) = 0 | Length(Carriage(Footstep)) = 0)
-              )
+            & Footsteps = Filtered(Footsteps(Footfall) & (Length(Loners) = 0 | Length(Carriage(Footstep)) = 0))
             & Interpreter
             & Locus
           )
@@ -101,24 +98,14 @@ Coveted & Edict & IsOver & Locus -> Woe
 Crossroad = Expr
 
 Edict & Footfall -> Loners
-  Loners = Filtered(Footsteps(Footfall) & Test = (Footstep -> Bool = Length(Carriage(Footstep)) != 0))
+  Loners = Filtered(Footsteps(Footfall) & Length(Carriage(Footstep)) != 0)
     when IsEnding(Footfall) = False
       & (Length(Footsteps(Footfall)) = 1 | Temper(Edict) != Expectant)
-      & Length(
-          Filtered(
-            Footsteps(Footfall)
-            & Test = (Footstep -> Bool = Length(Carriage(Footstep)) != 0)
-          )
-        ) = 1
+      & Length(Filtered(Footsteps(Footfall) & Length(Carriage(Footstep)) != 0)) = 1
   Loners = List()
     when IsEnding(Footfall)
       | (Length(Footsteps(Footfall)) != 1 & Temper(Edict) = Expectant)
-      | Length(
-          Filtered(
-            Footsteps(Footfall)
-            & Test = (Footstep -> Bool = Length(Carriage(Footstep)) != 0)
-          )
-        ) != 1
+      | Length(Filtered(Footsteps(Footfall) & Length(Carriage(Footstep)) != 0)) != 1
 
 Edict & Locus & Number -> Ambled
   Ambled = Measuring(Expr = Locus & Number & Title = "Difference") when IsRearward(Edict)
@@ -126,8 +113,7 @@ Edict & Locus & Number -> Ambled
 
 Edict & Locution -> IsAbridged
   IsAbridged
-    = (Direction(Edict) != Curio
-         & Length(Filtered(Taken(Locution & 1) & Test = (Morsel -> Bool = IsKeepsake(Morsel)))) = 0)
+    = (Direction(Edict) != Curio & Length(Filtered(Taken(Locution & 1) & IsKeepsake(Morsel))) = 0)
 
 Finale = Expr
 

@@ -8,7 +8,7 @@ Dossier & Residue -> Remarked
 Dossier & Residue -> Repeats
   Repeats = Filtered(
     List(Residues(Dossier) & (Residue -> Marking = Marking(Residue)))
-    & Test = (Marking -> Bool = Marking = Marking(Residue))
+    & (Marking = Marking(Residue))
   )
 
 Marking = Text

@@ -192,7 +192,7 @@ Glossary & IsMethodical & Passage -> Tenets
     Themes(Passage)
     & (Theme -> Tenet
         = Tenet(
-            Congruent = Filtered(Laws(Passage) & Test = (Law -> Bool = Theme(Law & Passage) = Theme))
+            Congruent = Filtered(Laws(Passage) & Theme(Law & Passage) = Theme)
             & Glossary
             & IsMethodical
             & Passage
@@ -228,7 +228,7 @@ Node -> Unsized
 Passage -> Subjected
   Subjected = Asked(
     Nodes = List(
-      Filtered(Inputs(Passage) & Test = (Node -> Bool = Head(Node) != ("" | "Nothing")))
+      Filtered(Inputs(Passage) & Head(Node) != ("" | "Nothing"))
       & (Node -> Node = Unsized(Node))
     )
     & Word = Answering(Passage)

@@ -20,12 +20,7 @@ Notion & Title -> Disclosed
 Postulant = Title
 
 Postulant & Tasks & Title -> Hired | Nothing
-  Hired = First(
-    Filtered(
-      Tasks
-      & Test = (Task -> Bool = Text(Title(Task)) = Text(Postulant) & IsReceiving(Task & Title))
-    )
-  )
+  Hired = First(Filtered(Tasks & (Text(Title(Task)) = Text(Postulant) & IsReceiving(Task & Title))))
 
 Precepts & Task -> Muster | Rebuff
   Muster = List(

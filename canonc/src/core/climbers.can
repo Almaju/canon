@@ -14,10 +14,8 @@ Glossary & Kind & Wanted -> IsSettled
          & Length(
              Filtered(
                Aims(Glossary & Wanted)
-               & Test = (Kind -> Bool
-                   = (Form(Kind = Root(Glossary & Kind)) = "cases"
-                        & Suiting(Glossary & Kind = Pursued & Wanted = Kind) = "outright")
-                 )
+               & (Form(Kind = Root(Glossary & Kind)) = "cases"
+                    & Suiting(Glossary & Kind = Pursued & Wanted = Kind) = "outright")
              )
            ) != 0)
   Pursued = Kind

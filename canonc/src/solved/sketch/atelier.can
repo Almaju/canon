@@ -17,14 +17,9 @@ Atelier & Depositions & Familiars & Provisos & Ranks & Rulebook & Task & Umbrage
     )
   )
   Ministered = Atelier(
-    Edicts = (Edicts(Atelier)
-       then Filtered(Assays & Test = (Edict -> Bool = Umbrage != ""))
-       then Edicts(Oration))
+    Edicts = (Edicts(Atelier) then Filtered(Assays & Umbrage != "") then Edicts(Oration))
     & Inspections = (Inspections(Atelier)
-         then Filtered(
-                Assays
-                & Test = (Edict -> Bool = Umbrage = "" & (Length(Familiars) = 0 | Length(Provisos) != 0))
-              ))
+         then Filtered(Assays & (Umbrage = "" & (Length(Familiars) = 0 | Length(Provisos) != 0))))
     & IsAnnounced = (IsAnnounced(Atelier) | Umbrage != "")
     & IsVerbatim = (IsVerbatim(Atelier)
          | Contains(
@@ -93,12 +88,7 @@ Atelier & Provisos & Ranks & Swaths & Task -> Groomed | Rebuff
     & Ranks = (Ranks(Atelier) then Ranks then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
   )
     when IsHalting
-  IsHalting = (Length(
-     Filtered(
-       Provisos
-       & Test = (Proviso -> Bool = Packed(Expr(Proviso)) = Packed(Expr = Worded(Title = "String")))
-     )
-   ) != 0)
+  IsHalting = (Length(Filtered(Provisos & Packed(Expr(Proviso)) = Packed(Expr = Worded(Title = "String")))) != 0)
   Locution = List(Morsel(Reiteration = List(Morsel(Assortment = Swaths))))
   Rebuff = "{Label(Task)}: no law says when to stop" when IsHalting = False
 
@@ -107,10 +97,7 @@ Atelier & Rulebook & Task & Wardrobe -> Garbed | Rebuff
   Garbed = Atelier when IsPending(Atelier & Rulebook & Task) = False
   Garbed = Garbed(
     Atelier
-    & Depositions = Filtered(
-        Depositions
-        & Test = (Deposition -> Bool = Contains(Contained = Rank(Deposition) & Ranks(Atelier)) = False)
-      )
+    & Depositions = Filtered(Depositions & Contains(Contained = Rank(Deposition) & Ranks(Atelier)) = False)
     & Ranks = List(Depositions & (Deposition -> Rank = Rank(Deposition)))
     & Rulebook
     & Task
@@ -133,10 +120,7 @@ Atelier & Rulebook & Tasks & Wardrobe -> Upholstered | Rebuff
     when First(Tasks) = Task
 
 Bundles & Sketches -> Unmatched
-  Unmatched = Filtered(
-    Sketches
-    & Test = (Sketch -> Bool = Contains(Contained = Text(Emblem(Sketch)) & Bundles) = False)
-  )
+  Unmatched = Filtered(Sketches & Contains(Contained = Text(Emblem(Sketch)) & Bundles) = False)
 
 Depositions & Familiars & Provisos & Task & Umbrage -> Qualm
   Qualm = ""
@@ -177,12 +161,8 @@ Depositions & Task & Wardrobe -> Familiars
     when IsSpelled = False & Value(Key = Ingress(Task) & Map = Scripts(Wardrobe)) = Value
   IsSpelled
     = (Ingress(Task) = "String"
-         & Length(
-             Filtered(
-               Depositions
-               & Test = (Deposition -> Bool = Emblem(Sketch(Deposition)) = Emblem(Sketch = Bytebound))
-             )
-           ) != 0)
+         & Length(Filtered(Depositions & Emblem(Sketch(Deposition)) = Emblem(Sketch = Bytebound)))
+             != 0)
 
 Expostulated = Expr
 Familiars = List(Sketches)

@@ -71,9 +71,7 @@ Pieces & Setting & State -> IsJoining
   IsJoining
     = (IsLaw(Setting)
          & Length(Pieces) > 1
-         & Length(
-             Filtered(Pieces & Test = (Piece -> Bool = IsAnyText(Piece & Setting & State) = False))
-           ) = 0)
+         & Length(Filtered(Pieces & IsAnyText(Piece & Setting & State) = False)) = 0)
 
 Pouring = Valued
 Soaked = Valued

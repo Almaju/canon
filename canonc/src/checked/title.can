@@ -4,10 +4,7 @@ Arrow -> Spelling
   Spelling = "({
     Linked(
       Mark = " * "
-      & Texts = List(
-          Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != "Unit"))
-          & (Type -> Text = Spelling(Type))
-        )
+      & Texts = List(Filtered(Inputs(Arrow) & Spelling(Type) != "Unit") & (Type -> Text = Spelling(Type)))
     )
   }) -> {Spelling(Type(Arrow))}"
 

@@ -68,7 +68,7 @@ CarrierView & TypeFacts -> JoiningLemmas
   JoiningLemmas = List() when Length(Children(CarrierView)) != 2 | Length(Types(CarrierView)) < 3
 
 CarrierView -> Children
-  Children = Filtered(Types(CarrierView) & Test = (Type -> Bool = Stem(Named(Type)) != ""))
+  Children = Filtered(Types(CarrierView) & Stem(Named(Type)) != "")
 
 Children = Types
 CuttingLemmas = Lemmas
@@ -86,21 +86,18 @@ Item & LemmaName -> IsSpoken
   IsSpoken = (Length(
      Filtered(
        (Inputs(Arrow) then Type(Arrow) then Types(Type(Arrow)))
-       & Test = (Type -> Bool = Text(Stem(Named(Type))) = LemmaName)
+       & Text(Stem(Named(Type))) = LemmaName
      )
    ) != 0)
     when Item = Arrow
   IsSpoken = False when Item != Arrow
 
 Items & LemmaName -> IsNamesake
-  IsNamesake = (Length(Filtered(Items & Test = (Item -> Bool = IsSpoken(Item & LemmaName)))) != 0)
+  IsNamesake = (Length(Filtered(Items & IsSpoken(Item & LemmaName))) != 0)
 
 Items & Lemmas -> SpokenTypedefs
   SpokenTypedefs = List(
-    Filtered(
-      Lemmas
-      & Test = (Lemma -> Bool = IsNamesake(Items & LemmaName = Text(LemmaTitle(Lemma))))
-    )
+    Filtered(Lemmas & IsNamesake(Items & LemmaName = Text(LemmaTitle(Lemma))))
     & (Lemma -> Item = Item(Typedef(Lemma)))
   )
 

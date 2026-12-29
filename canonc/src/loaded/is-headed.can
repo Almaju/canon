@@ -8,7 +8,7 @@ Items & Text -> IsHeaded
   IsHeaded = (Length(
      Filtered(
        Items
-       & Test = (Item -> Bool
+       & (Item -> Bool
            Bool = Contains(Contained = Text & Mustered(Nodes = (Inputs(Passage) then Answers(Passage))))
              when Item = Passage
            Bool = Contains(Contained = Text & Mustered(Nodes = List(Node(Declared))))

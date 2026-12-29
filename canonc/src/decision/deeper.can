@@ -69,9 +69,7 @@ Handed = List(Node)
 Heading = Title
 
 Index & Takers -> IsTaken
-  IsTaken = (Length(
-     Filtered(Fills(Taker) & Test = (Fill -> Bool = Index(Fill) = Index & Manner(Fill) = Climbing))
-   ) = 0)
+  IsTaken = (Length(Filtered(Fills(Taker) & (Index(Fill) = Index & Manner(Fill) = Climbing))) = 0)
     when Takers = Taker
   IsTaken = False when Takers = Nobody
 

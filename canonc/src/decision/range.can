@@ -10,7 +10,7 @@ Allowed & Range -> Crossing
           = Range(High = Minimum(High & High(Range)) & Low = Maximum(Low & Low(Range)))
         )
     )
-    & Test = (Range -> Bool = Low(Range) <= High(Range))
+    & Low(Range) <= High(Range)
   )
   High = High(Range)
   Low = Low(Range)

@@ -7,7 +7,7 @@ Count & Goal & Registry & Title -> IsOffered
          | Length(
              Filtered(
                Takers(Goal & Lineage(Registry & Title) & Registry)
-               & Test = (Arrow -> Bool = Length(Components(Arrow)) = Count + 1)
+               & Length(Components(Arrow)) = Count + 1
              )
            ) != 0)
 

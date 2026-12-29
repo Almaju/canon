@@ -14,12 +14,12 @@ Removal(T) = T
 Removal(T) & Tags(T) -> Tags(T)
   Items(Tags()) = List()
   Items(Tags(Insertion & Tags))
-    = Filtered(Items(Tags) & Test = (Item -> Bool = Item < Insertion))
+    = Filtered(Items(Tags) & Item < Insertion)
         then Insertion
-        then Filtered(Items(Tags) & Test = (Item -> Bool = Item > Insertion))
+        then Filtered(Items(Tags) & Item > Insertion)
     when Contains(Tags & Insertion) = False
   Items(Tags(Insertion & Tags)) = Items(Tags) when Contains(Tags & Insertion)
-  Items(Tags(Removal & Tags)) = Filtered(Items(Tags) & Test = (Item -> Bool = Item != Removal))
+  Items(Tags(Removal & Tags)) = Filtered(Items(Tags) & Item != Removal)
 
 T & Tags(T) -> Contains
   Contains = Contains(T & Items(Tags))

@@ -14,10 +14,8 @@ Bay & Bookend & Pastures -> Hindside
 Bay & Bookends & Pastures -> Mixup
   Mixup = Filtered(
     Skipped(Bookends & Bay)
-    & Test = (Bookend -> Bool
-        = (Remainder(Length(Pastures(Bookend)) & Length(Pastures)) = Remainder(Length(Pastures(Bookend = Foe)) & Length(Pastures))
-             & IsUnlike(Bookend & Foe & Pastures) = False)
-      )
+    & (Remainder(Length(Pastures(Bookend)) & Length(Pastures)) = Remainder(Length(Pastures(Bookend = Foe)) & Length(Pastures))
+         & IsUnlike(Bookend & Foe & Pastures) = False)
   )
     when At(Bookends & Bay) = Foe
   Mixup = List() when At(Bookends & Bay) = Nothing
@@ -31,24 +29,22 @@ Bookend = Pastures & Title
 Bookend & Bookends -> Shored
   Pastures = Pastures(Bookend)
   Shored
-    = Filtered(Bookends & Test = (Bookend -> Bool = IsForegoing(Bookend & Pastures)))
+    = Filtered(Bookends & IsForegoing(Bookend & Pastures))
         then Bookend
-        then Filtered(Bookends & Test = (Bookend -> Bool = IsForegoing(Bookend & Pastures) = False))
+        then Filtered(Bookends & IsForegoing(Bookend & Pastures) = False)
 
 Bookend & Foe & Pastures -> IsUnlike
   IsUnlike = (Length(
      Filtered(
        Bays(Bay = Maximum(Length(Pastures(Bookend)) & Length(Pastures(Bookend = Foe))))
-       & Test = (Bay -> Bool
-           = (Bay <= Length(Pastures(Bookend = Foe))
-                & IsFixed(Pasture = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures))
-                & Length(
-                    Overlapped(
-                      Supplement = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures)
-                      & Swaths = Hindside(Bay = Bay - 1 & Bookend & Pastures)
-                    )
-                  ) = 0)
-         )
+       & (Bay <= Length(Pastures(Bookend = Foe))
+            & IsFixed(Pasture = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures))
+            & Length(
+                Overlapped(
+                  Supplement = Hindside(Bay = Bay - 1 & Bookend = Foe & Pastures)
+                  & Swaths = Hindside(Bay = Bay - 1 & Bookend & Pastures)
+                )
+              ) = 0)
      )
    ) != 0)
 
@@ -61,12 +57,8 @@ Bookend & Pastures -> IsForegoing
 Bookends = List(Bookend)
 
 Bookends & Pastures -> IsMistakable
-  IsMistakable = (Length(
-     Filtered(
-       Bays(Bay = Length(Bookends))
-       & Test = (Bay -> Bool = Length(Mixup(Bay & Bookends & Pastures)) != 0)
-     )
-   ) != 0)
+  IsMistakable = (Length(Filtered(Bays(Bay = Length(Bookends)) & Length(Mixup(Bay & Bookends & Pastures)) != 0))
+     != 0)
 
 Fixity = Int
 Foe = Bookend
@@ -79,12 +71,10 @@ Meadow = Pasture
 Mixup = Bookends
 
 Pasture -> IsFixed
-  IsFixed
-    = (Length(Pasture) = 1
-         & Length(Filtered(Pasture & Test = (Swath -> Bool = Lowmost(Swath) = Topmost(Swath)))) = 1)
+  IsFixed = (Length(Pasture) = 1 & Length(Filtered(Pasture & Lowmost(Swath) = Topmost(Swath))) = 1)
 
 Pastures -> Fixity
-  Fixity = Length(Filtered(Pastures & Test = (Pasture -> Bool = IsFixed(Pasture))))
+  Fixity = Length(Filtered(Pastures & IsFixed(Pasture)))
 
 Relics & Task -> Bookends
   Bookends = Folded(

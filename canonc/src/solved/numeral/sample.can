@@ -140,7 +140,7 @@ Radix & Slot -> Range
            then Nethermost(Span(Slot)) + 1
            then Most(Span(Slot)) - 1
            then Most(Span(Slot)))
-        & Test = (Int -> Bool = Nethermost(Span(Slot)) <= Int <= Most(Span(Slot)))
+        & Nethermost(Span(Slot)) <= Int <= Most(Span(Slot))
       )
     )
     & (Int -> Token = Token(Quantity = Int))

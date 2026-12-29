@@ -10,7 +10,7 @@ Angles & Desk & Topic -> Cell
       Joint(
         Mark = " and "
         & Texts = List(
-            Filtered(Angles & Test = (Angle -> Bool = Topic(Angle) = Topic))
+            Filtered(Angles & Topic(Angle) = Topic)
             & (Angle -> Text = Text(Coded(Desk & Script = Text(Reading(Angle)))))
           )
       )
@@ -39,12 +39,10 @@ Desk & Law & Offer -> Spelt
 
 Desk & Laws & Offer -> Ruled
   Columns
-    = Filtered(Themes & Test = (Text -> Bool = IsShared(Laws & Topic = Text)))
-        then Filtered(Themes & Test = (Text -> Bool = IsShared(Laws & Topic = Text) = False))
+    = Filtered(Themes & IsShared(Laws & Topic = Text))
+        then Filtered(Themes & IsShared(Laws & Topic = Text) = False)
   Headings = List(Columns & (Text -> Html = <th>when {Coded(Desk & Script = Text)} is</th>))
-  Ordered
-    = Filtered(Laws & Test = (Law -> Bool = IsLost(Law & Offer) = False))
-        then Filtered(Laws & Test = (Law -> Bool = IsLost(Law & Offer)))
+  Ordered = Filtered(Laws & IsLost(Law & Offer) = False) then Filtered(Laws & IsLost(Law & Offer))
   Rows = List(
     Ordered
     & (Law -> Html
@@ -191,10 +189,7 @@ Law -> Mirrored
   Mirrored = Joint(
     Mark = ""
     & Texts = List(
-        Filtered(
-          Inner(Node = Fact(Law))
-          & Test = (Node -> Bool = Flat(Node) = "{Head(Node)}({Flat(Node = Purport(Law))})")
-        )
+        Filtered(Inner(Node = Fact(Law)) & Flat(Node) = "{Head(Node)}({Flat(Node = Purport(Law))})")
         & (Node -> Text = Head(Node))
       )
   )
@@ -204,10 +199,7 @@ Laws & Topic -> IsShared
   IsShared = (Length(
      Filtered(
        Laws
-       & Test = (Law -> Bool
-           = (Contains(List(Angles(Law) & (Angle -> Text = Text(Topic(Angle)))) & Text(Topic))
-                = False)
-         )
+       & Contains(List(Angles(Law) & (Angle -> Text = Text(Topic(Angle)))) & Text(Topic)) = False
      )
    ) = 0)
 
@@ -246,11 +238,11 @@ Offer & Shelf -> IsLeaning
   IsLeaning = (Length(
      Filtered(
        Laws(Passage(Offer))
-       & Test = (Law -> Bool
+       & (Law -> Bool
            Bool = (Length(
               Filtered(
                 Voiced(Node = Purport(Law))
-                & Test = (Text -> Bool = Value(Key = Text & Map = Undergone(Shelf)) != Nothing)
+                & Value(Key = Text & Map = Undergone(Shelf)) != Nothing
               )
             ) != 0)
              when Condition(Law) = Nothing
@@ -260,7 +252,7 @@ Offer & Shelf -> IsLeaning
    ) != 0)
 
 Offer & Vein -> Kindred
-  Kindred = Filtered(Laws(Passage(Offer)) & Test = (Law -> Bool = Vein(Law & Offer) = Vein))
+  Kindred = Filtered(Laws(Passage(Offer)) & Vein(Law & Offer) = Vein)
 
 Operator -> Tongued
   Tongued = "" when Operator = "="

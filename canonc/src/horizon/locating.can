@@ -118,11 +118,9 @@ Nominees & Rubric & Source & Utterings -> Locating
     when At(Spoken & Length(Spoken)) = Uttering
   Spoken = Filtered(
     Utterings
-    & Test = (Uttering -> Bool
-        = Contains(
-            Contained = Text(Rubric)
-            & List(Statements(Rendition(Uttering)) & (Statement -> Text = Packed(Statement)))
-          )
+    & Contains(
+        Contained = Text(Rubric)
+        & List(Statements(Rendition(Uttering)) & (Statement -> Text = Packed(Statement)))
       )
   )
 
@@ -131,7 +129,7 @@ Passim = List(Wherein)
 
 Passim & Region & Text -> Confined
   Confined = Folded(
-    Filtered(Passim & Test = (Wherein -> Bool = Text(Wherein) = Text))
+    Filtered(Passim & Text(Wherein) = Text)
     & Confined = ""
     & (Confined & Wherein -> Confined
         Confined = Confined when Confined != ""

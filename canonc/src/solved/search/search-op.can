@@ -41,7 +41,7 @@ Bay & Task -> InputStem
 Behest & TypeFacts -> SearchOp
   CarrierSpots = Filtered(
     Bays(Bay = Length(Intake(Task(Behest))))
-    & Test = (Bay -> Bool = IsHolder(Title = InputStem(Bay & Task(Behest)) & TypeFacts))
+    & IsHolder(Title = InputStem(Bay & Task(Behest)) & TypeFacts)
   )
   IsSorting = IsKeyed(Task(Behest) & TypeFacts)
   SearchOp = SearchOp(
@@ -65,7 +65,7 @@ CarrierSpots & IsSorting & Maxim & Task & TypeFacts -> OpRule
     & KeyInput = Foremost(
         Bays = Filtered(
           Bays(Bay = Length(Intake(Task)))
-          & Test = (Bay -> Bool = Contains(Contained = Bay & CarrierSpots) = False)
+          & Contains(Contained = Bay & CarrierSpots) = False
         )
       )
     & KeyShift = Maximum(SortPlace(TypeFacts) & 1)
@@ -81,7 +81,7 @@ CarrierSpots & IsSorting & Maxim & Task & TypeFacts -> OpRule
     & KeyInput = Foremost(
         Bays = Filtered(
           Bays(Bay = Length(Intake(Task)))
-          & Test = (Bay -> Bool = Contains(Contained = Bay & CarrierSpots) = False)
+          & Contains(Contained = Bay & CarrierSpots) = False
         )
       )
     & KeyShift = Bay(Maxim)
@@ -133,9 +133,7 @@ Task & TypeFacts -> IsKeyed
          & Length(
              Filtered(
                Parameters(Arrow(Task))
-               & Test = (Parameter -> Bool
-                   = (Bound(Parameter) != Nothing & Text(Named(Parameter)) = SortStem)
-                 )
+               & (Bound(Parameter) != Nothing & Text(Named(Parameter)) = SortStem)
              )
            ) != 0)
   SortStem = Stem(

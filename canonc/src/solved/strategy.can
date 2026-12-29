@@ -25,7 +25,7 @@ Newcomer & Oldtimer & Strategy -> IsSwayed
   IsSwayed = (Remainder(Strategy & 2) = 1) when Oldtimer < Newcomer
 
 Nothing -> Strategies
-  Strategies = Filtered(Outspan(To = 511) & Test = (Int -> Bool = IsSound(Strategy = Int)))
+  Strategies = Filtered(Outspan(To = 511) & IsSound(Strategy = Int))
 
 Nothing -> Strategy | Rebuff
   Rebuff = "no decreasing plan satisfies both equations" when First(Strategies()) = Nothing
@@ -59,9 +59,7 @@ Strategy -> IsSound
          & Terminus(Tract = Westward) = ("half" | "one")
          & Onset(Tract = Eastward) = Terminus(Tract = Westward)
          & Terminus(Tract = Eastward) = "end"
-         & Length(
-             Filtered(Outspan(To = 26) & Test = (Int -> Bool = IsUpset(Contest = Int & Strategy)))
-           ) = 0)
+         & Length(Filtered(Outspan(To = 26) & IsUpset(Contest = Int & Strategy))) = 0)
   Westward = Tract(Strategy = Quotient(Strategy & 64))
 
 Strategy -> Onset

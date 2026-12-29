@@ -113,19 +113,9 @@ Comer = Commission
 
 Comer & Queued -> Lodged
   Lodged
-    = Filtered(
-          Queued
-          & Test = (Commission -> Bool
-              = (Precedence(Duty(Commission)) <= Precedence(Duty(Commission = Comer)))
-            )
-        )
+    = Filtered(Queued & Precedence(Duty(Commission)) <= Precedence(Duty(Commission = Comer)))
         then Comer
-        then Filtered(
-               Queued
-               & Test = (Commission -> Bool
-                   = (Precedence(Duty(Commission)) > Precedence(Duty(Commission = Comer)))
-                 )
-             )
+        then Filtered(Queued & Precedence(Duty(Commission)) > Precedence(Duty(Commission = Comer)))
 
 Commission = Duty & IsFounded & Label & Tag & Task
 Commissions = List(Commission)
@@ -138,10 +128,7 @@ Commissions -> Queued
   )
 
 Commissions -> Unfounded
-  Unfounded = Filtered(
-    Commissions
-    & Test = (Commission -> Bool = IsNegative(Duty(Commission)) = False & IsFounded(Commission) = False)
-  )
+  Unfounded = Filtered(Commissions & (IsNegative(Duty(Commission)) = False & IsFounded(Commission) = False))
 
 Drafts = Items
 
@@ -154,7 +141,7 @@ Heading = Commission & Ordinal
 Headings = List(Heading)
 
 Headings & Ordinal -> Entitled
-  Entitled = Filtered(Headings & Test = (Heading -> Bool = Ordinal(Heading) = Ordinal))
+  Entitled = Filtered(Headings & Ordinal(Heading) = Ordinal)
 
 IsFounded = Bool
 IsFront = Bool

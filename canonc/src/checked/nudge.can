@@ -63,13 +63,11 @@ Registry & Title -> Nearest | Nothing
     Folded(
       Filtered(
         Offered(Registry)
-        & Test = (Text -> Bool
-            = (Text != Title
-                 & Length(Text) <= Length(Title) + Budget
-                 & Length(Title) <= Length(Text) + Budget
-                 & IsProper(Text)
-                 & Drift(Budget & Coveted = Title & Heard = Text) <= Budget)
-          )
+        & (Text != Title
+             & Length(Text) <= Length(Title) + Budget
+             & Length(Title) <= Length(Text) + Budget
+             & IsProper(Text)
+             & Drift(Budget & Coveted = Title & Heard = Text) <= Budget)
       )
       & Front = List(Guessed)()
       & (Front & Text -> Front
@@ -81,7 +79,7 @@ Registry & Title -> Nearest | Nothing
 Registry & Title -> Nudge
   Carriers = Filtered(
     Shelf(Registry)
-    & Test = (Text -> Bool = Contains(Contained = Title & Skipped(Split(Separator = " " & Text) & 2)))
+    & Contains(Contained = Title & Skipped(Split(Separator = " " & Text) & 2))
   )
   Nudge = " — did you mean `{Title(Guessed)}`?"
     when First(Carriers) = Nothing & Nearest(Registry & Title) = Guessed

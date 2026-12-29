@@ -241,23 +241,16 @@ PoolShapes & SearchFrame & Skill -> IsShrinking
          & Length(
              Filtered(
                PoolShapes
-               & Test = (PoolShape -> Bool
-                   = (PartKind(PoolShape) = ""
-                        | (PartKind(PoolShape) = "no"
-                             & IsAnchored(PoolShape)
-                             & Length(Types(Skill)) = 1))
-                 )
+               & (PartKind(PoolShape) = ""
+                    | (PartKind(PoolShape) = "no"
+                         & IsAnchored(PoolShape)
+                         & Length(Types(Skill)) = 1))
              )
            ) = 0
-         & Length(
-             Filtered(
-               PoolShapes
-               & Test = (PoolShape -> Bool = PartKind(PoolShape) = "yes" & IsAnchored(PoolShape))
-             )
-           ) != 0)
+         & Length(Filtered(PoolShapes & (PartKind(PoolShape) = "yes" & IsAnchored(PoolShape)))) != 0)
 
 PoolShapes -> IsStale
-  IsStale = (Length(Filtered(PoolShapes & Test = (PoolShape -> Bool = IsRecent(PoolShape)))) = 0)
+  IsStale = (Length(Filtered(PoolShapes & IsRecent(PoolShape))) = 0)
 
 ProperTable = TermTable
 RoundCount = Int
@@ -265,10 +258,8 @@ RoundCount = Int
 RoundCount & SearchFrame -> RoundSkills
   RoundSkills = Filtered(
     Skills(SearchFrame)
-    & Test = (Skill -> Bool
-        = ((Length(Types(Skill)) = 0) = (RoundCount = 0)
-             & (RoundCount != Nesting(SearchTask(SearchFrame)) | IsEnding(SearchFrame & Skill)))
-      )
+    & ((Length(Types(Skill)) = 0) = (RoundCount = 0)
+         & (RoundCount != Nesting(SearchTask(SearchFrame)) | IsEnding(SearchFrame & Skill)))
   )
 
 RoundGate = IsClosing & NewEdge & OldEdge & PoolShapes & RoundCount

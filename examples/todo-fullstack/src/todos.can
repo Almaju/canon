@@ -8,7 +8,7 @@ Added & Todos -> Todos
 Clear = Nothing
 
 Clear & Todos -> Todos
-  Todos = Filtered(Todos & Test = (Todo -> Bool = Done(Todo) = False))
+  Todos = Filtered(Todos & Done(Todo) = False)
 
 Delete = Int
 

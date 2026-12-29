@@ -32,11 +32,9 @@ Cased & Winners -> Rival | Nothing
   Rival = First(
     Filtered(
       Winners
-      & Test = (Winner -> Bool
-          = (Role(Winner) != Role(Cased)
-               | Fact(Law(Winner)) != Fact(Law(Cased))
-               | Meaning(Law(Winner)) != Meaning(Law(Cased)))
-        )
+      & (Role(Winner) != Role(Cased)
+           | Fact(Law(Winner)) != Fact(Law(Cased))
+           | Meaning(Law(Winner)) != Meaning(Law(Cased)))
     )
   )
 
@@ -129,12 +127,7 @@ Casts & Glossary & Namers & State -> IsAlone | Fault
   )
 
 Casts & Glossary & Node & State -> Awaited | Nothing
-  Awaited = First(
-    Filtered(
-      Awaiting(Casts & State)
-      & Test = (Title -> Bool = IsSpoken(Glossary & Node & State & Title))
-    )
-  )
+  Awaited = First(Filtered(Awaiting(Casts & State) & IsSpoken(Glossary & Node & State & Title)))
 
 Casts & Glossary & Outstanding & State & Title & Untried -> Bargain | Fault
   Bargain = Bargain(
@@ -169,7 +162,7 @@ Casts & State -> Awaiting
   )
 
 Casts & Title -> Sharing
-  Sharing = Filtered(Casts & Test = (Cased -> Bool = Role(Cased) = Term(Title)))
+  Sharing = Filtered(Casts & Role(Cased) = Term(Title))
 
 Christened = Kind
 Concluded = Bool

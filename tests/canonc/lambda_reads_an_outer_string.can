@@ -3,7 +3,7 @@ Kept = Int
 Limit = Text
 
 Limit -> Kept
-  Kept = Length(Filtered(("a" then "b" then "b") & Test = (Text -> Bool = Text = Limit)))
+  Kept = Length(Filtered(("a" then "b" then "b") & (Text = Limit)))
 
 Nothing -> Answer
   Answer = Kept(Limit = "b")

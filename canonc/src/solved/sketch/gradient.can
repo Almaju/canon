@@ -24,12 +24,7 @@ IsMet = Bool
 Newcoming = Pitch
 
 Newcoming & Pitches -> Steepened
-  IsMet = (Length(
-     Filtered(
-       Pitches
-       & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming)))
-     )
-   ) != 0)
+  IsMet = (Length(Filtered(Pitches & Same(Model = Notion(Pitch) & Notion(Pitch = Newcoming)))) != 0)
   Steepened = List(
     Pitches
     & (Pitch -> Pitch

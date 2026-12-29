@@ -30,7 +30,7 @@ Blazon & IsManifold & Task -> Transposition | Rebuff
                      Blazonries(Blazon)
                      & (Blazonry -> Title = "{Title(Task)}{Title(Blazonry)}Text")
                    )
-                   & Test = (Title -> Bool = IsManifold)
+                   & IsManifold
                  )
                  & Gripe = "{Title(Task)}Refused"
                  & Hoarded = "{Title(Task)}Texts"

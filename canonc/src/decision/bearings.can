@@ -6,7 +6,7 @@ Bearings & Ranges & Sizing -> IsTallied
   IsTallied
     = (Stance(Sizing) = (2 | 5)
          & (Length(Bearings) > 1 | IsNamed(Node(Sizing)) = False)
-         & Length(Filtered(Bearings & Test = (Int -> Bool = Int < 0))) = 0
+         & Length(Filtered(Bearings & Int < 0)) = 0
          & Length(
              Folded(
                Bearings

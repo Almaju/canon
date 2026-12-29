@@ -36,23 +36,13 @@ Precepts & Ranks & Rulebook & Task -> Straightway | Rebuff
     when Length(Items(Finding = Bounded)) = 0
 
 Precepts & Ranks -> Unanswered
-  Unanswered = Filtered(
-    Precepts
-    & Test = (Precept -> Bool = Contains(Contained = Rank(Precept) & Ranks) = False)
-  )
+  Unanswered = Filtered(Precepts & Contains(Contained = Rank(Precept) & Ranks) = False)
 
 Precepts & Rulebook -> Vouched
   Vouched = List(
     Filtered(
       Precepts
-      & Test = (Precept -> Bool
-          = (Length(
-               Filtered(
-                 Tasks(Rulebook)
-                 & Test = (Task -> Bool = IsWitnessed(Fact = Precept & Rulebook & Task))
-               )
-             ) != 0)
-        )
+      & Length(Filtered(Tasks(Rulebook) & IsWitnessed(Fact = Precept & Rulebook & Task))) != 0
     )
     & (Precept -> Rank = Rank(Precept))
   )
@@ -131,10 +121,7 @@ Progress & Vintage -> Cropped
   Cropped = Progress(
     Items = (Items(Progress) then Items(Vintage))
     & Ranks = (Ranks(Progress) then Ranks(Vintage))
-    & Tasks = Filtered(
-        Tasks(Progress)
-        & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Vintage)) = False)
-      )
+    & Tasks = Filtered(Tasks(Progress) & Contains(Contained = Label(Task) & Labels(Vintage)) = False)
   )
 
 Reckoning = Progress
@@ -143,10 +130,8 @@ Revisited = Progress
 Rulebook -> Progress | Rebuff
   Dangling = Filtered(
     Unanswered(Precepts(Rulebook) & Ranks(Progress = Reckoning))
-    & Test = (Precept -> Bool
-        = ((IsOpen(Notion = Claim(Precept)) | IsOpen(Notion = Worth(Precept)))
-             & Contains(Contained = Rank(Precept) & Ranks = Vouched) = False)
-      )
+    & ((IsOpen(Notion = Claim(Precept)) | IsOpen(Notion = Worth(Precept)))
+         & Contains(Contained = Rank(Precept) & Ranks = Vouched) = False)
   )
   Engraved = Engraved(
     Progress = Progress(
@@ -157,13 +142,10 @@ Rulebook -> Progress | Rebuff
     & Rulebook
     & Tasks = Filtered(
         Tasks(Progress = Revisited)
-        & Test = (Task -> Bool = Contains(Contained = Label(Task) & Labels(Regalia)) = False)
+        & Contains(Contained = Label(Task) & Labels(Regalia)) = False
       )
   )
-  Governed = Filtered(
-    Tasks(Rulebook)
-    & Test = (Task -> Bool = IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
-  )
+  Governed = Filtered(Tasks(Rulebook) & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
     when First(Dangling) = Precept
   Overture = Overture(Rulebook)
   Ploughed = Ploughed(Progress = Engraved & Rulebook & Tasks(Rulebook))
