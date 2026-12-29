@@ -59,7 +59,7 @@ Kind & Node & Nodes & Setting & State & Title -> Vagrant
     & Node
   )
     when Length(Nodes) != 0 & IsFree(State) = False
-  Vagrant = Gleaned(Expr = Sending(Arguments = Expr(Supply) & Title = Verb(Title)) & Kind & Supply)
+  Vagrant = Gleaned(Expr = Sending(Arguments = Expr(Supply) & Title = Cored(Title)) & Kind & Supply)
     when Length(Nodes) != 0 & IsFree(State)
   Vagrant = Plainly(Expr = Built(Arguments = List() & Title = Cored(Title)) & Kind)
     when Length(Nodes) = 0

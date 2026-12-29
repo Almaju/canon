@@ -1,9 +1,9 @@
 Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Named & Number & Operand & Quoted & Step & Template & Word from canonc
 
 Call -> Owed
-  Owed = Compound when Named(Type(Call)) != "difference"
-  Owed = Compound when Named(Type(Call)) = "difference" & First(Arguments(Call)) = Nothing
-  Owed = Owing(Expr) when Named(Type(Call)) = "difference" & First(Arguments(Call)) = Expr
+  Owed = Compound when Named(Type(Call)) != "Difference"
+  Owed = Compound when Named(Type(Call)) = "Difference" & First(Arguments(Call)) = Nothing
+  Owed = Owing(Expr) when Named(Type(Call)) = "Difference" & First(Arguments(Call)) = Expr
 
 Expr -> Nature
   Nature = Compound when Length(Steps(Expr)) = 1 & First(Steps(Expr)) = Nothing

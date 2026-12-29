@@ -81,7 +81,7 @@ Supply -> Joining
   Joining = Piped(
     Arguments = List(Expr(Valued))
     & Expr = Joining(Supply = Taken(Supply & Length(Supply) - 1))
-    & Title = "joined"
+    & Title = "Joined"
   )
     when Length(Supply) > 1 & At(Supply & Length(Supply)) = Valued
   Joining = Worded(Title = "Unit") when At(Supply & Length(Supply)) = Nothing

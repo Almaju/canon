@@ -26,5 +26,5 @@ Passage -> Lettering
   )
 
 Title -> Christening
-  Christening = "ord" when Title = "Order"
-  Christening = Uncapped(Title) when Title != "Order"
+  Christening = "Ord" when Title = "Order"
+  Christening = Cored(Title) when Title != "Order"

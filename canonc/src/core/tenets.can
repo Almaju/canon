@@ -172,7 +172,7 @@ Expr -> IsWoven
 
 Expr -> Shredded
   Shredded = Expr
-    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) != "joined"
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) != "Joined"
   Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge != Call
   Shredded = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
   Shredded = Poured(
@@ -180,7 +180,7 @@ Expr -> Shredded
     & Pieces = (Piece(Hole = Unseated(Expr))
          then List(Arguments(Call) & (Expr -> Piece = Piece(Hole = Expr))))
   )
-    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) = "joined"
+    when At(Steps(Expr) & Length(Steps(Expr))) = Badge & Badge = Call & Named(Type(Call)) = "Joined"
 
 Expr -> Unseated
   Unseated = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))

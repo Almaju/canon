@@ -1,7 +1,7 @@
 //! A program as a line of bytes, for who reads one without parsing: the
 //! prelude in the binary, and `canonc`. Each piece starts with the byte
 //! that says what it is, a text with its length, and a list ends with `;`:
-//! `Fee = Int` is `t3:Fee;f1:3:Int;;`.
+//! `Fee = Int` is `t3:Fee;f1:3:Int;;`. A `d` leads the type of an operation.
 
 use crate::ast::*;
 use crate::error::Span;
@@ -65,6 +65,9 @@ impl Packer {
     fn item(&mut self, item: &Item) -> Option<()> {
         match item {
             Item::TypeDef(t) => {
+                if t.function {
+                    self.tag('d');
+                }
                 if let TypeExpr::Function {
                     generic_params,
                     params,
@@ -91,11 +94,7 @@ impl Packer {
                     self.tag('=').expr(left)?;
                     return self.expr(right);
                 }
-                match f.anonymous {
-                    true => self.tag('a').text(""),
-                    false if crate::settled::is_function(f) => self.tag('d').text(&f.name.name),
-                    false => return None,
-                };
+                f.anonymous.then(|| self.tag('a').text(""))?;
                 self.each(&f.generic_params, Self::letter)?;
                 match &f.params[..] {
                     [] => self.each(&[named("Unit")], Self::ty)?,
@@ -360,6 +359,15 @@ impl Unpacker<'_> {
             let (left, right) = (self.expr(), self.expr());
             return Item::Function(equation(left, right, NOWHERE, NOWHERE));
         }
+        if tag == b'd' {
+            let Item::TypeDef(own) = self.item() else {
+                unreachable!("the type of a function");
+            };
+            return Item::TypeDef(TypeDef {
+                function: true,
+                ..own
+            });
+        }
         let mut name = self.name();
         let generic_params = self.each(|from| GenericParam {
             name: from.name(),
@@ -380,9 +388,7 @@ impl Unpacker<'_> {
                 let return_ty = self.ty();
                 let body = self.block();
                 if tag != b's' {
-                    if tag == b'a' {
-                        name.name = constructed_type_name(&return_ty).expect("a type it builds");
-                    }
+                    name.name = constructed_type_name(&return_ty).expect("a type it builds");
                     return Item::Function(FunctionDef {
                         receiver: None,
                         name,
@@ -391,7 +397,7 @@ impl Unpacker<'_> {
                         return_ty,
                         body,
                         extern_wasm: None,
-                        anonymous: tag == b'a',
+                        anonymous: true,
                         span: NOWHERE,
                     });
                 }

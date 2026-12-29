@@ -47,6 +47,6 @@ Rendition -> Transcript
       )
   )
   Transcript = "!{Joint(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
-  Transcript = "{Packed(Statements(Rendition))};" when Length(Complaints) = 0
+  Transcript = "{SettledText(Statements(Rendition))};" when Length(Complaints) = 0
 
 Transcript = Text

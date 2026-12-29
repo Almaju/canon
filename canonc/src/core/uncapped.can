@@ -1,9 +1,0 @@
-Title from kinds
-
-Title -> Uncapped
-  Cored = Cored(Title)
-  Uncapped = "{Lowercased(Substring(Cored & From = 1 & To = 1))}{
-    Substring(Cored & From = 2 & To = Length(Cored))
-  }"
-
-Uncapped = Text
