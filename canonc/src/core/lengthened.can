@@ -1,4 +1,4 @@
-Actual & Asking & Foremost & Glossary & Head & Inferences & IsListed & IsMixed & Kind & Kinds & Listed & Member & Possibly & Scope & Taker & Takers & Title & Wanted from kinds
+Actual & Asking & Chain & Chained & Foremost & Glossary & Head & Inferences & IsListed & IsMixed & Kind & Kinds & Listed & Member & Possibly & Root & Scope & Taker & Takers & Title & Wanted from kinds
 Asked & Node & Nodes & Word from written
 Expr from canonc
 State from decision
@@ -18,6 +18,13 @@ Bead & Expr & Kind & Node & Setting -> Itemed
          & Head(Kind) != Head(Kind = Bead)
          & Suiting(Glossary(Setting) & Kind & Wanted = Bead) = "outright"
          & IsCase(Kind & Setting & Wanted = Bead) = False)
+  IsHeld
+    = (IsLaw(Setting) = False
+         & Contains(
+             Contained = Kind(Bead)
+             & Chain = Skipped(Chained(Chain = List(Kind) & Glossary(Setting)) & 1)
+           )
+         & Root(Glossary(Setting) & Kind = Bead) != Bead)
   Itemed = Augmented(
     Coerced
     & Traces = Discords(Kind = Listed(Kind) & Node & Setting & Wanted = Listed(Kind = Bead))
@@ -36,7 +43,15 @@ Bead & Expr & Kind & Node & Setting -> Itemed
     )
     & Traces = Discords(Kind = Listed(Kind) & Node & Setting & Wanted = Listed(Kind = Bead))
   )
-    when IsDubbed
+    when IsDubbed & IsHeld = False
+  Itemed = Augmented(
+    Coerced = Coerced(
+      Coerced
+      & Expr = Parted(Expr(Coerced) & Title = Cored(Title = Title(Head(Kind = Bead))))
+    )
+    & Traces = Discords(Kind = Listed(Kind) & Node & Setting & Wanted = Listed(Kind = Bead))
+  )
+    when IsDubbed & IsHeld
 
 Bead & Node & Setting & State & Wanted -> Loosened
   IsLone

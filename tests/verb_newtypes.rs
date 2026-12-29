@@ -92,6 +92,7 @@ const PINNED: &[&str] = &[
     "canonc/src/core/coerced.can: Coerced & Kind & Node & Setting & Wanted -> Renaming",
     "canonc/src/core/coerced.can: Coerced & Traces -> Augmented",
     "canonc/src/core/coerced.can: Expr & Kind & Setting -> Stripped",
+    "canonc/src/core/decided.can: Decision & Passage & Setting & State -> Avowed",
     "canonc/src/core/elect.can: Coerced & Kinds & Node & Setting -> Retold",
     "canonc/src/core/elect.can: Glossary & Kinds -> Deepest",
     "canonc/src/core/elect.can: Kind & Kinds & Setting & Wanted -> Bearings",

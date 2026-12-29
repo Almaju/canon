@@ -1,5 +1,5 @@
 Applied & Head & IsAny & IsLoose & Kind & Kinds & Scope & Simple & Title & Wanted & Yield from kinds
-Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps & Type from canonc
+Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps from canonc
 Bound & IsFree & State from decision
 Message & Node & Nodes & Word from written
 

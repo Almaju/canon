@@ -1,0 +1,14 @@
+Glue = Text
+
+Glue & List(Text) -> Glued
+  Glued = Folded(List & Glued = "" & (Glued & Text -> Glued = "{Glued}{Glue}{Text}"))
+
+Glued = Text
+
+Int -> Name
+  Name = "n{Int}"
+
+Name = Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Glued(Glue = "-" & List((1 then 2) & (Int -> Text = Name(Int))))

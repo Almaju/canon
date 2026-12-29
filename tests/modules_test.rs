@@ -57,6 +57,19 @@ const TWO_IDS: [(&str, &str); 2] = [
 ];
 
 #[test]
+fn a_file_that_does_not_read_says_why_where_its_name_is_used() {
+    let main = r#"Run -> Nothing ! Output
+  ! new Output = old Output then Shout("hi")
+"#;
+    let shout = "Shout = Text\n\nText -> Shout\n  Shout = \"{Text}!\" when\n";
+    let root = package("unread", &[("main.can", main), ("shout.can", shout)]);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(stderr.contains("shout.can:5:1"), "stderr:\n{stderr}");
+    assert!(!stderr.contains("is not known here"), "stderr:\n{stderr}");
+}
+
+#[test]
 fn a_name_two_modules_declare_needs_an_import() {
     let main = r"Run -> Nothing ! Output
   ! new Output = old Output then Id(42)
