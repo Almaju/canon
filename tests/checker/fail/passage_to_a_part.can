@@ -1,0 +1,10 @@
+Fee = Int
+Order = Fee & Weight
+
+Order -> Fee
+  Fee = Weight(Order) * 2
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Fee(Order(Fee = 1 & Weight = 10))
+
+Weight = Int

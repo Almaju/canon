@@ -1,0 +1,13 @@
+Out = Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Out(Size = 5 & "abc")
+
+Size = Int
+
+Size & Text -> Out
+  Out = "other size" when Size(Text) != Size
+  Out = "same size" when Size(Text) = Size
+
+Text -> Size
+  Size = Length(Text)
