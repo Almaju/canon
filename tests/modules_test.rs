@@ -540,6 +540,26 @@ fn a_name_of_the_prelude_is_not_hidden_by_another_folder() {
     assert_eq!(out.stdout, b"alone 1\n", "stderr:\n{stderr}");
 }
 
+#[test]
+fn an_operation_the_prelude_binds_is_not_hidden_by_another_folder() {
+    let main = r#"Each from other
+
+List(Text) -> Turned
+  Turned = "{Length(Reversed(List(List & (Text -> Text = "{Text}!"))))}"
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Each("a")} {Turned("b" then "c")}"
+
+Turned = Text
+"#;
+    let each = "Each = Text\n\nText -> Each\n  Each = \"<{Text}>\"\n";
+    let files = [("main.can", main), ("other/each.can", each)];
+    let root = package("bound_by_the_prelude", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "<a> 2\n");
+}
+
 /// Of two types of one name that a file reaches without writing either, the
 /// nearest is meant.
 #[test]

@@ -32,7 +32,7 @@ fn held(ty: &TypeExpr) -> &[TypeExpr] {
 
 fn names_of(item: &Item) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
-    crate::ast::each_name(&mut item.clone(), &mut |name, _| {
+    crate::ast::each_name(&mut item.clone(), &mut |name| {
         out.insert(name.clone());
     });
     out

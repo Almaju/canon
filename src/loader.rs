@@ -1,7 +1,6 @@
 use crate::ast::{Block, Expr, ExternWasm, FunctionDef, Item, Module, TypeExpr};
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
-use crate::made::NAMELESS;
 use crate::packed::unpacked;
 use crate::prelude;
 use crate::reading::{declared, Cargo, Filed, Read, Refused, Shelf};
@@ -563,7 +562,9 @@ impl Told {
                 return false;
             };
             match f.return_ty.simple_name() {
-                Some("Response") => carried_from(f) == "Request",
+                Some("Response") => {
+                    matches!(&f.params[..], [input] if input.simple_name() == Some("Request"))
+                }
                 gives => matches!(gives, Some("Init" | "Run")),
             }
         })
@@ -610,7 +611,7 @@ struct Loading {
     /// declaration.
     found: HashMap<u32, HashMap<String, String>>,
     /// What the compiler makes, each with the file of the type it is of.
-    made: Vec<(u32, Vec<Item>)>,
+    made: Vec<(String, Vec<Item>)>,
 }
 
 impl Loading {
@@ -765,21 +766,21 @@ impl Loading {
     }
 
     /// The items that the passes read of the file that `canonc` calls `berth`.
-    fn items(&mut self, berth: &str) -> Result<(u32, Vec<Item>)> {
+    fn items(&mut self, berth: &str) -> Result<Vec<Item>> {
         let Some(filed) = self.shelf.at(berth).cloned() else {
             let place = berth.split_once(':').map_or(berth, |(_, place)| place);
             let file = bundled_package(PRELUDE).and_then(|package| bundled_file(package, place));
             let Some(file) = file else {
-                return Ok((0, Vec::new()));
+                return Ok(Vec::new());
             };
-            return Ok((bundled_file_id(file), parsed_bundled_items(file)?));
+            return parsed_bundled_items(file);
         };
         let file = filed.file;
         if let Some(items) = self.settled.get(berth) {
-            return Ok((file, items.clone()));
+            return Ok(items.clone());
         }
         let Some(Ok(told)) = self.told.get(&file) else {
-            return Ok((file, Vec::new()));
+            return Ok(Vec::new());
         };
         let written = &told.read.module;
         let mut module = told.found.as_ref().unwrap_or(written).clone();
@@ -801,28 +802,28 @@ impl Loading {
         apply_bindings(&mut module.items, filed.urn.as_deref());
         let items = module.items;
         self.settled.insert(berth.to_string(), items.clone());
-        Ok((file, items))
+        Ok(items)
     }
 
     /// The items of the files `loaded`, those of the entries last, after what
     /// the compiler makes, each with the file it is of.
-    fn assembled(&mut self, loaded: &[String]) -> Result<(Vec<Item>, Vec<u32>, usize)> {
+    fn assembled(&mut self, loaded: &[String]) -> Result<(Vec<Item>, Vec<String>, usize)> {
         let (mut items, mut files) = (Vec::new(), Vec::new());
-        let mut extend = |(file, some): (u32, Vec<Item>)| {
-            files.extend(std::iter::repeat_n(file, some.len()));
+        let mut extend = |berth: &String, some: Vec<Item>| {
+            files.extend(std::iter::repeat_n(berth.clone(), some.len()));
             items.extend(some);
             items.len()
         };
         let entries = self.entries.clone();
-        for berth in loaded.iter().filter(|berth| !entries.contains(berth)) {
-            extend(self.items(berth)?);
-        }
         let mut start = 0;
-        for made in std::iter::once((0, Vec::new())).chain(self.made.iter().cloned()) {
-            start = extend(made);
+        for berth in loaded.iter().filter(|berth| !entries.contains(berth)) {
+            start = extend(berth, self.items(berth)?);
+        }
+        for (berth, made) in &self.made {
+            start = extend(berth, made.clone());
         }
         for berth in &entries {
-            extend(self.items(berth)?);
+            extend(berth, self.items(berth)?);
         }
         Ok((items, files, start))
     }
@@ -834,7 +835,7 @@ impl Loading {
             let path = crate::error::file_path(file).unwrap_or_default();
             let text = crate::error::file_id(&format!("{path} (derived {nth})"));
             let module = numbered(module.clone(), text);
-            self.made.push((file, module.items));
+            self.made.push((berth.clone(), module.items));
         }
     }
 }
@@ -884,17 +885,7 @@ impl Loading {
 fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<LoadResult> {
     let cargo = loading.cargo(families)?;
     loading.make(&cargo.made);
-    let (mut items, mut files, mut start) = loading.assembled(&cargo.loaded)?;
-    if !items.iter().any(is_json_entries) {
-        // The readers of measures are left out of a program that has no JSON.
-        let is_kept: Vec<bool> = items.iter().map(|item| !counts_in_json(item)).collect();
-        start = is_kept[..start].iter().filter(|is| **is).count();
-        let (mut of_items, mut of_files) = (is_kept.iter(), is_kept.iter());
-        items.retain(|_| *of_items.next().unwrap());
-        files.retain(|_| *of_files.next().unwrap());
-    }
-    qualify_names(&mut items, files, &loading, &cargo);
-    carry_once(&mut items, &mut start);
+    let (items, files, mut start) = loading.assembled(&cargo.loaded)?;
     let root = loading.root.as_deref();
     let mut module = Module {
         imports: Vec::new(),
@@ -902,8 +893,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         span: Span::default(),
         wit: project_wit(root)?,
     };
-    let (expand_errors, minted, shown) = crate::stamped::expand(&mut module);
-    start += minted;
+    let (expand_errors, shown) = crate::stamped::expand(&mut module, &mut start, &files, &cargo);
     let laws = take_laws(&mut module, &mut start);
     let (local_sources, refusal, examples) = loading.sources(&cargo);
     Ok(LoadResult {
@@ -917,10 +907,6 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         refusal,
         library,
     })
-}
-
-fn is_json_entries(item: &Item) -> bool {
-    matches!(item, Item::TypeDef(td) if td.name.name == "JsonEntries")
 }
 
 impl Loading {
@@ -960,39 +946,6 @@ impl Loading {
             });
         }
         (sources, refusal, examples)
-    }
-}
-
-type Spellings = HashMap<u32, HashMap<String, String>>;
-
-impl Loading {
-    /// By file, the spelling of each name that several declare.
-    fn contested(&self, cargo: &Cargo) -> Spellings {
-        let each = cargo.spellings.iter().filter_map(|(berth, names)| {
-            let file = match self.shelf.at(berth) {
-                Some(file) => file.file,
-                None => {
-                    let package = bundled_package(PRELUDE)?;
-                    let file = bundled_file(package, berth.split_once(':')?.1)?;
-                    bundled_file_id(file)
-                }
-            };
-            Some((file, names.clone()))
-        });
-        each.collect()
-    }
-}
-
-/// Spells each contested name of `items` as the file that writes it means it.
-fn qualify_names(items: &mut [Item], files: Vec<u32>, loading: &Loading, cargo: &Cargo) {
-    let maps = loading.contested(cargo);
-    for (item, file) in items.iter_mut().zip(files) {
-        if let Some(names) = maps.get(&file).cloned() {
-            crate::ast::rename_by(item, &|name, of| {
-                let theirs = of.and_then(|of| maps.get(&of));
-                theirs.unwrap_or(&names).get(name).cloned()
-            });
-        }
     }
 }
 
@@ -1274,64 +1227,9 @@ fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::
     Ok(Some(std::sync::Arc::new(resolve)))
 }
 
-/// Whether `item` reads or writes in JSON a type that declares a unit: the
-/// compiler makes it where the type stands.
-pub fn counts_in_json(item: &Item) -> bool {
-    let Item::Function(f) = item else {
-        return false;
-    };
-    let mut inputs = f.params.iter().filter_map(TypeExpr::simple_name);
-    if f.name.name != "Encoded" && !inputs.any(|name| name == "Json") {
-        return false;
-    }
-    let mut names = HashSet::new();
-    crate::ast::each_name(&mut item.clone(), &mut |name, _| {
-        names.insert(name.clone());
-    });
-    f.params.len() == 1
-        && (names.contains("UnitDigits") && names.contains("Encoded")
-            || names.contains("UnitsRead"))
-}
-
 /// Whether the file at `path` is one of a package fetched or generated.
 pub fn is_packaged(path: &Path) -> bool {
     path.iter().any(|s| s.to_string_lossy().contains('@'))
-}
-
-/// The name of the type that is one of several refusals, `AOrB = AOrB1 +
-/// AOrB2`, which no source writes.
-fn refusals_of(item: &Item) -> Option<String> {
-    let Item::TypeDef(td) = item else { return None };
-    let TypeExpr::Union { variants, .. } = &td.body else {
-        return None;
-    };
-    let name = &td.name.name;
-    let first = variants.first()?.simple_name()?;
-    (first.strip_suffix('1') == Some(name)).then(|| name.clone())
-}
-
-/// Each file writes the passages its refusals climb by, and those that
-/// give a name: one of each is kept.
-fn carry_once(items: &mut Vec<Item>, entry_items_start: &mut usize) {
-    let cases: HashSet<_> = items.iter().filter_map(refusals_of).collect();
-    let mut carried = HashSet::new();
-    let mut at = 0;
-    let start = *entry_items_start;
-    items.retain(|item| {
-        at += 1;
-        let Item::Function(f) = item else { return true };
-        let into = crate::ast::type_expr_canonical(&f.return_ty);
-        let is_carried = cases.contains(&into) || carried_from(f).contains(NAMELESS);
-        let is_new = !is_carried || carried.insert((carried_from(f), into));
-        *entry_items_start -= usize::from(!is_new && at <= start);
-        is_new
-    });
-}
-
-/// What a passage takes.
-pub(crate) fn carried_from(f: &FunctionDef) -> String {
-    let params = f.params.iter().map(crate::ast::type_expr_canonical);
-    params.collect::<Vec<_>>().join(" ")
 }
 
 const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];

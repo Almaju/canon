@@ -1,4 +1,4 @@
-Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Type & Typedef & Types & Variants from canonc
+Arrow & Exponent & Factors & Item & Items & Named & Parameter & Parameters & Shape & Sheets & Signature & Type & Typedef & Types & Variants from canonc
 Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Title from checked
 Packed from core
 
@@ -117,7 +117,11 @@ Atlas & Registrants & StampLedger -> StampedProgramItems
           & Items(StampedProgramItems)
         )
           when IsSchema(Registrant) = False
-        StampedProgramItems = StampedProgramItems when IsSchema(Registrant)
+        StampedProgramItems = StampedProgramItems(
+          StampedProgramItems
+          & Items = (Items(StampedProgramItems) then Item(Registrant))
+        )
+          when IsSchema(Registrant)
       )
   )
 
@@ -457,6 +461,7 @@ Items -> PackedItems
   )
 
 ItemsStamp = StampedProgramItems
+KeptPlaces = Text
 LawBindings = LetterBindings
 LettersFound = Parameters
 LoneTitle = Text
@@ -555,10 +560,19 @@ Sheets -> StampedProgram
     & Registrants(Splitting)
     & StampLedger = OpenedLedger(Faults = LostLetters(Atlas = FirstAtlas & Registrants) & StampedItems(Splitting))
   )
+  KeptPlaces = SheetText(
+    Text = Linked(Mark = " " & Texts = List(Registrants & (Registrant -> Text = SchemaPlace(Registrant))))
+  )
   LoopFaults = LoopFaults(Atlas = FirstAtlas & Registrants)
-  Registrants = Registrants(Items = Items(Nth = 2 & Sheets) & Text = Sheet(Nth = 1 & Sheets))
+  Registrants = Registrants(Sheets)
   SplitAtlas = Atlas(Atlas(Registrants(Splitting) & SplitTable(Splitting)) & BoundTable(FirstAtlas))
   Splitting = Splitting(Registrants)
+  StampedProgram = "{SheetText(Text = FaultLines(Faults = LoopFaults))}{SheetText(Text = "")}{SheetText(Text = ";")}{
+    SheetText(
+      Text = "{PackedItems(Items = List(Registrants & (Registrant -> Item = Item(Registrant))))};"
+    )
+  }{SheetText(Text = ";")}{KeptPlaces}"
+    when Length(LoopFaults) != 0
   StampedProgram = "{SheetText(Text = FaultLines(Faults(DrainStamp)))}{
     SheetText(Text = OriginLine(StampedItems(DrainStamp)))
   }{
@@ -581,9 +595,8 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }"
+  }{KeptPlaces}"
     when Length(LoopFaults) = 0
-  StampedProgram = SheetText(Text = FaultLines(Faults = LoopFaults)) when Length(LoopFaults) != 0
 
 Signature & StampedArrow -> SignedItem
   SignedItem = ItemStamp(Item = Signature(Signature & Arrow(StampedArrow)) & StampLedger(StampedArrow))

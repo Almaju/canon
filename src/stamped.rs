@@ -1,12 +1,13 @@
 //! The copies a program needs of what is written with letters, asked of
 //! `canonc` (`canonc/src/stamped/`): it reads the program packed and gives it
-//! back with a type under each letter, the copies apart, and what was wrong.
+//! back with a type under each letter and the names several modules declare
+//! told apart, the copies on their own, and what was wrong.
 
 use crate::ast::*;
 use crate::checker::ruled::{written, Places};
 use crate::error::{CanonError, Span};
-use crate::loader::carried_from;
 use crate::packed::{packed, unpacked};
+use crate::reading::Cargo;
 use std::collections::HashMap;
 
 /// Spelled in every message on a condition that a type does not meet: what
@@ -14,9 +15,15 @@ use std::collections::HashMap;
 pub const UNSATISFIED: &str = "satisfy";
 
 /// Puts in `module` a copy of each passage and type written with letters for
-/// each use of it, ahead of its items. Gives what is wrong, how many copies
-/// there are, and the text of what each example gives, by its piece.
-pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize, HashMap<u32, Expr>) {
+/// each use of it, ahead of its items, which start at `start`, and leaves out
+/// what they repeat. `files` says which file of `cargo` each item is of. Gives
+/// what is wrong, and the text of what each example gives, by its piece.
+pub fn expand(
+    module: &mut Module,
+    start: &mut usize,
+    files: &[String],
+    cargo: &Cargo,
+) -> (Vec<CanonError>, HashMap<u32, Expr>) {
     let mut items = module.items.clone();
     let mut marks = String::new();
     for item in &mut items {
@@ -35,15 +42,23 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize, HashMap<u32, Expr
         Item::Function(f) => Item::Function(written(f.clone())),
         item => item.clone(),
     });
-    let brief = packed(&program(asked.collect()))
-        .map(|items| format!("{}:{marks}{}:{items}", marks.len(), items.len()));
+    let brief = packed(&program(asked.collect())).map(|items| {
+        let sheets = [
+            &marks,
+            &items,
+            &files.join("\n"),
+            &cargo.homes,
+            &cargo.spellings,
+        ];
+        let sheets = sheets.map(|sheet| format!("{}:{sheet}", sheet.len()));
+        sheets.concat()
+    });
     let error = |message: String, span| CanonError::CheckError { message, span };
     let Some(answer) = brief.and_then(|brief| crate::codegen::canonc::said("stamped", brief))
     else {
         let message = "the compiler stopped on what this program writes with letters";
         return (
             vec![error(message.to_string(), module.span)],
-            0,
             HashMap::new(),
         );
     };
@@ -58,7 +73,8 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize, HashMap<u32, Expr
         answer = rest;
         Some(sheet)
     };
-    let faults = sheet().unwrap_or_default().lines();
+    let mut sheet = || sheet().unwrap_or_default();
+    let faults = sheet().lines();
     let mut errors: Vec<CanonError> = Vec::new();
     for (place, message) in faults.filter_map(|line| line.split_once(' ')) {
         let span = places.0.get(place).copied().unwrap_or(module.span);
@@ -69,10 +85,8 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize, HashMap<u32, Expr
             errors.push(error(message.to_string(), span));
         }
     }
-    let (Some(origins), Some(copies), Some(own)) = (sheet(), sheet(), sheet()) else {
-        return (errors, 0, HashMap::new());
-    };
-    let shown = unpacked(sheet().unwrap_or_default()).items.into_iter();
+    let (origins, copies, own) = (sheet(), sheet(), sheet());
+    let shown = unpacked(sheet()).items.into_iter();
     let examples = module.items.iter().filter_map(|item| match item {
         Item::Function(f) if mark(item) == 'x' => Some(crate::reading::origin(&f.span)),
         _ => None,
@@ -95,32 +109,27 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize, HashMap<u32, Expr
             copy(item, by, span.unwrap_or(module.span))
         })
         .collect();
-    let minted = copies.len();
-    let mut own = unpacked(own).items.into_iter();
-    for item in &mut module.items {
-        if !is_schema(item) {
-            follow(item, own.next().expect("each item is given back"));
-        }
-    }
-    copies.append(&mut module.items);
+    let mut items: Vec<_> = module.items.drain(..).map(Some).collect();
+    let kept = sheet().split_whitespace();
+    let kept: Vec<usize> = kept.filter_map(|n| n.parse().ok()).collect();
+    *start = copies.len() + kept.iter().filter(|n| **n <= *start).count();
+    copies.extend(kept.iter().zip(unpacked(own).items).map(|(n, by)| {
+        let mut item = items[n - 1].take().expect("an item is kept once");
+        follow(&mut item, by);
+        item
+    }));
     module.items = copies;
-    (errors, minted, shown)
+    (errors, shown)
 }
 
-/// How `canonc` tells an item from another: a binding, an entry, an example, a
-/// law, or none of them.
+/// How `canonc` tells an item from another: a binding, an example, a law, or
+/// none of them.
 fn mark(item: &Item) -> char {
     match item {
         Item::Function(f) if f.is_law() => 'l',
         Item::Function(f) if f.sides().is_some() => 'x',
         Item::Function(f) if f.extern_wasm.is_some() => 'b',
-        Item::Function(f) => match entry_world_of(&f.return_ty) {
-            Some(EntryWorld::Cli) => 'e',
-            // Of the passages giving a `Response`, the one a request comes to.
-            Some(EntryWorld::Http) if carried_from(f).contains("Request") => 'e',
-            _ => 'o',
-        },
-        Item::TypeDef(_) => 'o',
+        _ => 'o',
     }
 }
 
@@ -144,13 +153,11 @@ fn ordered(e: &mut Expr) {
 /// at `span`.
 fn copy(item: &Item, by: Item, span: Span) -> Item {
     match (item, by) {
-        (Item::TypeDef(t), Item::TypeDef(by)) if t.name.name == head(&by.name.name) => {
+        (Item::TypeDef(t), Item::TypeDef(by))
+            if plain_name(&t.name.name) == plain_name(head(&by.name.name)) =>
+        {
             let mut copy = item.clone();
-            let name = by.name.name.clone();
             follow(&mut copy, Item::TypeDef(by));
-            if let Item::TypeDef(t) = &mut copy {
-                t.name.name = name;
-            }
             copy
         }
         (_, Item::TypeDef(mut by)) => {
@@ -174,11 +181,12 @@ fn head(name: &str) -> &str {
 }
 
 /// Gives `item` the types and the names of `by`, the same one with a type
-/// under each letter.
+/// under each letter it no longer has.
 fn follow(item: &mut Item, by: Item) {
     match (item, by) {
         (Item::TypeDef(t), Item::TypeDef(by)) => {
-            t.generic_params.clear();
+            t.name.name = by.name.name;
+            t.generic_params.truncate(by.generic_params.len());
             retype(&mut t.body, by.body);
         }
         (Item::Function(f), Item::Function(by)) => header(f, by),
@@ -187,7 +195,12 @@ fn follow(item: &mut Item, by: Item) {
 }
 
 fn header(f: &mut FunctionDef, by: FunctionDef) {
-    f.generic_params.clear();
+    f.generic_params.truncate(by.generic_params.len());
+    for (letter, by) in f.generic_params.iter_mut().zip(by.generic_params) {
+        if let (Some(bound), Some(by)) = (&mut letter.bound, by.bound) {
+            retype(bound, by);
+        }
+    }
     f.body.exprs.iter_mut().for_each(ordered);
     let own = f.body.exprs.iter_mut();
     own.zip(by.body.exprs).for_each(|(e, by)| retell(e, by));

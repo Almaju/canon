@@ -36,7 +36,7 @@ pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
     let apart = items.iter().any(is_answer);
     for (n, item) in items.iter_mut().enumerate() {
         if apart {
-            rename_by(item, &|name, _| {
+            rename_by(item, &|name| {
                 (name == ANSWER).then(|| format!("{APART}{name}"))
             });
         }

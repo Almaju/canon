@@ -321,9 +321,9 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   `src/checker/mod.rs`) and `--fix` writes it (`written::laid`).
   An unimported name two modules declare is an ambiguity error. Same-named
   declarations from different modules get internal spellings
-  (`canon.time.Now`, `qualify_names`), each reference the one its file
-  imports, so the checker never sees two types under one name. Machinery:
-  `src/loader.rs`.
+  (`canon.time.Now`), each reference the one its file imports, so the checker
+  never sees two types under one name. Machinery: `src/loader.rs`,
+  `canonc/src/stamped/registrants.can`.
 - **Indexing is 1-based** everywhere (`ByteAt(Text & 1)`, `At(List & 1)`, `Ticket 1`);
   `Substring` is inclusive both ends. Deliberate — don't "fix" to 0-based.
 - **Pipeline:** source → core (`canonc`, asked by `src/reading.rs`) → laws → checker (format phase + semantics) →

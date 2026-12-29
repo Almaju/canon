@@ -47,7 +47,13 @@ Item & Spellbook -> RespelledItem
     Signature(
       Signature
       & Arrow = RespelledArrow(Arrow(Signature) & Spellbook)
-      & Named = RespelledName(Named(Signature) & Spellbook)
+      & Named = "{RespelledName(Named = Stem(Named(Signature)) & Spellbook)}{
+          Substring(
+            Text = Named(Signature)
+            & From = Length(Stem(Named(Signature))) + 1
+            & To = Length(Named(Signature))
+          )
+        }"
     )
   )
     when Item = Signature
