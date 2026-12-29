@@ -6,8 +6,9 @@ Run -> Nothing ! Output
 Size = Int
 
 Size & Text -> Out
-  Out = "other size" when Size(Text) != Size
+  Out = "missing" when Size(Text) = Nothing
   Out = "same size" when Size(Text) = Size
 
-Text -> Size
-  Size = Length(Text)
+Text -> Size | Nothing
+  Nothing when Text = ""
+  Size = Length(Text) when Text != ""

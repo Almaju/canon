@@ -1,0 +1,11 @@
+Bag = Books & Pens
+
+Bag -> Length
+  Length = Books(Bag) + Pens(Bag)
+
+Books = Int
+Length = Int
+Pens = Int
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Length(Bag(Books = 1 & Pens = 2))

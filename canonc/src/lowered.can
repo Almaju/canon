@@ -1585,7 +1585,7 @@ Catalog & Items & Named -> Element
   Element = "" when Stem(Named) = "List" & First(Actuals(Named)) = Nothing
   Element = Element(Catalog & Items & Named = Bared(Catalog & Items & Named))
     when Stem(Named) != "List" & Bared(Catalog & Items & Named) != ""
-  Element = First(Actuals(Named)) when Stem(Named) = "List" & First(Actuals(Named)) = Named
+  Element = First(Actuals(Named)) when Stem(Named) = "List" & First(Actuals(Named)) != Nothing
 
 Catalog & Items & Named -> Origin
   Origin = "List" when Stem(Named) = "List"

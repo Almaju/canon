@@ -176,10 +176,11 @@ IsSole & Law & Pivotal & Title -> IsDoubled
   IsConfronted = (Length(Filtered(Premises(Law) & Contains(Contained = Title & Paired(Node & Pivotal)))) != 0)
   IsDoubled
     = IsConfronted
-        & (IsSole
+        & (IsUnique
              | Times(Node & Title) > Recurring(Node & Pivotal) * Times(Node = Node(Pivotal) & Title))
     when Meaning(Law) = Node
-  IsDoubled = IsConfronted & IsSole when Meaning(Law) = Nothing
+  IsDoubled = IsConfronted & IsUnique when Meaning(Law) = Nothing
+  IsUnique = (IsSole & Length(Filtered(Premises(Law) & IsClaiming(Node & Title))) = 1)
 
 IsWanted = Bool
 IsWrapping = Bool

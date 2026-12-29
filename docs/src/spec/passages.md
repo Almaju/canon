@@ -166,7 +166,9 @@ A `Mirrored(T)` is a `List(T)`, so it goes wherever a list does:
 `First(Mirrored(List))`. Several types may provide one operation:
 `Length` is defined for `Text`, `List`, `Map` and `Set`. The library's
 operations are taken: a program cannot declare a type `Length` with
-another meaning.
+another meaning, nor a `Text -> Length` of its own. For the same reason
+no passage goes from a type to one of its parts: `Fee(Order)` already
+reads the `Fee` of an `Order`.
 
 ### Bounds
 
