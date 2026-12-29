@@ -1,0 +1,478 @@
+Arguments & Arm & Arrow & Body & Bound & Call & Exponent & Expr & Field & Inputs & Item & Match & Method & Named & Nth & Operand & Parameter & Parameters & Pattern & Patterns & Quoted & Sheet & Sheets & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Word from canonc
+Equation & Packed & Statement & Statements & Tenor & Worded from core
+Title from kinds
+
+AllNames = FreeNames
+
+Arm & BoundNames & FreeNames -> ArmNames
+  ArmNames = AllNames(
+    BoundNames = (BoundNames then PatternNames(Patterns(Arm)))
+    & Expressions = Body(Arm)
+    & FreeNames
+  )
+
+ArmNames = FreeNames
+ArrowTypes = List(Type)
+AskedArguments = List(Expr)
+
+AskedArguments -> AskedTexts
+  AskedTexts = Filtered(AskedArguments & IsLoneText(Expr)) when Length(AskedArguments) = 1
+  AskedTexts = List(Expr)() when Length(AskedArguments) != 1
+
+AskedNames = FreeNames
+AskedTexts = List(Expr)
+
+Bound & LetterBounds -> HeldBounds
+  HeldBounds = LetterBounds when Bound = Nothing
+  HeldBounds = List(Type) when Bound = Type
+
+BoundNames = List(Text)
+
+BoundNames & Expr & FreeNames -> ExprNames
+  ExprNames = Folded(
+    Steps(Expr)
+    & ExprNames = OperandNames(BoundNames & FreeNames & Operand(Expr) & PlaceCount = PlaceCount(Steps(Expr)))
+    & (ExprNames & Step -> ExprNames = StepNames(BoundNames & FreeNames = ExprNames & Step))
+  )
+
+BoundNames & Expressions & FreeNames -> AllNames
+  AllNames = Folded(
+    Expressions
+    & AllNames = FreeNames
+    & (AllNames & Expr -> AllNames = ExprNames(BoundNames & Expr & FreeNames = AllNames))
+  )
+
+BoundNames & FreeNames & Operand & PlaceCount -> OperandNames
+  OperandNames = AllNames(
+    BoundNames = (BoundNames then HeldNames(Types = Inputs(Arrow)))
+    & Expressions = Body(Arrow)
+    & FreeNames
+  )
+    when Operand = Arrow
+  OperandNames = AllNames(BoundNames & Expressions = Holdings(Operand) & FreeNames)
+    when Operand != (Arrow | Word)
+  OperandNames = FreeNames
+    when Operand = Word & (Word = "Unit" | Contains(Contained = Text(Word) & BoundNames))
+  OperandNames = Inserted(
+    Key = Text(Word)
+    & Map = FreeNames
+    & Value = WidestCount(FreeNames & PlaceCount & Text(Word))
+  )
+    when Operand = Word & Word != "Unit" & Contains(Contained = Text(Word) & BoundNames) = False
+
+BoundNames & FreeNames & Step -> StepNames
+  StepNames = AllNames(BoundNames & Expressions = Holdings(Step) & FreeNames) when Step != Match
+  StepNames = Folded(
+    Match
+    & StepNames = FreeNames
+    & (Arm & StepNames -> StepNames = ArmNames(Arm & BoundNames & FreeNames = StepNames))
+  )
+    when Step = Match
+
+Equation & LawFile -> LawArrow
+  LawArrow = Arrow(
+    Body = (Expr(InputTenor(Equation & LawInputs(Equation & PassageTasks(LawFile))))
+       then Expr(Upshot(Equation)))
+    & Inputs = LawTypes(FreeNames = StatedNames(Equation & LawFile) & HeaderTypes(LawFile))
+    & Parameters = List(Parameter)()
+    & Type = LawReply(Equation & PassageTasks(LawFile))
+  )
+
+Equation & LawFile -> StatedNames
+  StatedNames = InputNames(FreeNames = EquationNames(Equation) & LawInputs(Equation & PassageTasks(LawFile)))
+
+Equation & LawInputs -> InputTenor
+  InputTenor = Folded(
+    LawInputs
+    & InputTenor = Tenor(Equation)
+    & (InputTenor & Type -> InputTenor
+        = Folded(
+            AskedTexts(AskedArguments(Expr = InputTenor))
+            & InputTenor
+            & (Expr & InputTenor -> InputTenor
+                = Put(
+                    Expr = InputTenor
+                    & Original = Expr
+                    & Replacement = Worded(Title = Named(Type))
+                  )
+              )
+          )
+      )
+  )
+
+Equation & PassageTasks -> LawInputs
+  LawInputs = Folded(
+    ReadingTasks(Equation & PassageTasks)
+    & LawInputs = List(Type)()
+    & (LawInputs & Task -> LawInputs
+        = LawInputs then Filtered(Intake(Task) & Named(Type) != "String")
+      )
+  )
+    when Length(AskedTexts(AskedArguments(Expr = Tenor(Equation)))) != 0
+      & Length(ReadingTasks(Equation & PassageTasks)) = 1
+  LawInputs = List(Type)()
+    when Length(AskedTexts(AskedArguments(Expr = Tenor(Equation)))) = 0
+      | Length(ReadingTasks(Equation & PassageTasks)) != 1
+
+Equation & PassageTasks -> LawReply
+  LawReply = Type(Arrow(Task))
+    when IsTrying(Expr = Upshot(Equation))
+      & First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Task
+  LawReply = Type(Exponent = 1 & Named = "Bool" & Types = List(Type)())
+    when IsTrying(Expr = Upshot(Equation)) = False
+      | First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Nothing
+
+Equation & PassageTasks -> ReadingTasks
+  ReadingTasks = Filtered(
+    NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))
+    & Length(Intake(Task)) = 1
+  )
+
+Equation -> EquationNames
+  EquationNames = AllNames(
+    BoundNames = List(Text)()
+    & Expressions = (Expr(Tenor(Equation)) then Expr(Upshot(Equation)))
+    & FreeNames = Map(Text & PlaceCount)()
+  )
+
+EquationNames = FreeNames
+
+Expr -> AskedArguments
+  AskedArguments = Arguments(Call) when First(Steps(Expr)) = Nothing & Operand(Expr) = Call
+  AskedArguments = List(Expr(Expr & Steps = List(Step)()))
+    when First(Steps(Expr)) = Step
+      & Length(Steps(Expr)) = 1
+      & Length(Holdings(Step)) = 0
+      & Step = (Call | Method)
+  AskedArguments = List(Expr)()
+    when First(Steps(Expr)) = Step
+      & (Length(Steps(Expr)) != 1 | Length(Holdings(Step)) != 0 | Step != (Call | Method))
+  AskedArguments = List(Expr)() when First(Steps(Expr)) = Nothing & Operand(Expr) != Call
+
+Expr -> IsLoneText
+  IsLoneText = (Length(Steps(Expr)) = 0) when Operand(Expr) = (Quoted | Template)
+  IsLoneText = False when Operand(Expr) != (Quoted | Template)
+
+Expr -> IsTrying
+  IsTrying
+    = (IsAnyTrying(Expressions = Holdings(Operand(Expr)))
+         | Length(Filtered(Steps(Expr) & IsTryingStep(Step))) != 0)
+
+ExprNames = FreeNames
+Expressions = Arguments
+
+Expressions -> IsAnyTrying
+  IsAnyTrying = (Length(Filtered(Expressions & IsTrying(Expr))) != 0)
+
+FreeNames = Map(Text & PlaceCount)
+
+FreeNames & HeaderTypes -> LawTypes
+  LawTypes = List(
+    Keys(FreeNames)
+    & (Text -> Type
+        = NamedType(
+            HeaderTypes
+            & PlaceCount = WidestCount(FreeNames & PlaceCount = 1 & Text)
+            & Text
+          )
+      )
+  )
+
+FreeNames & LawInputs -> InputNames
+  InputNames = Folded(
+    LawInputs
+    & InputNames = FreeNames
+    & (InputNames & Type -> InputNames
+        InputNames = InputNames when Value(Key = Text(Named(Type)) & Map = InputNames) != Nothing
+        InputNames = Inserted(Key = Text(Named(Type)) & Map = InputNames & Value = PlaceCount(0))
+          when Value(Key = Text(Named(Type)) & Map = InputNames) = Nothing
+      )
+  )
+
+FreeNames & PlaceCount & Text -> WidestCount
+  WidestCount = PlaceCount
+    when Value(Key = Text & Map = FreeNames) = Nothing
+      | (Value(Key = Text & Map = FreeNames) = Value
+           & (PlaceCount = 0 | (Value != 0 & Value <= PlaceCount)))
+  WidestCount = Value
+    when Value(Key = Text & Map = FreeNames) = Value & PlaceCount != 0 & (Value = 0 | Value > PlaceCount)
+
+HeaderTypes = List(Type)
+
+HeaderTypes & PlaceCount & Text -> NamedType
+  NamedType = Type(Exponent = LawExponent(PlaceCount) & Named = Text & Types = List(Type)())
+    when First(Filtered(HeaderTypes & (Exponent(Type) = 1 & Stem(Named(Type)) = Text))) = Nothing
+  NamedType = Type(Type & Exponent = LawExponent(PlaceCount))
+    when First(Filtered(HeaderTypes & (Exponent(Type) = 1 & Stem(Named(Type)) = Text))) = Type
+
+HeldBounds = LetterBounds
+HeldNames = List(Text)
+InputNames = FreeNames
+InputTenor = Tenor
+IsAnyTrying = Bool
+IsLettered = Bool
+
+IsLettered & Statements -> ArrowTypes
+  ArrowTypes = Folded(
+    Statements
+    & ArrowTypes = List(Type)()
+    & (ArrowTypes & Statement -> ArrowTypes
+        ArrowTypes = ArrowTypes
+          when Statement = Item
+            & Item = Arrow
+            & ((IsLettered & Length(Parameters(Arrow)) = 0)
+                 | (IsLettered = False & Length(Parameters(Arrow)) != 0))
+        ArrowTypes = ArrowTypes then Inputs(Arrow)
+          when Statement = Item
+            & Item = Arrow
+            & ((IsLettered & Length(Parameters(Arrow)) != 0)
+                 | (IsLettered = False & Length(Parameters(Arrow)) = 0))
+        ArrowTypes = ArrowTypes when Statement = Equation
+        ArrowTypes = ArrowTypes when Statement = Item & Item != Arrow
+      )
+  )
+
+IsLoneText = Bool
+IsTrying = Bool
+IsTryingStep = Bool
+IsWitness = Bool
+
+Item -> ItemLetterTypes
+  ItemLetterTypes = List(Types(Type(Typedef)) & (Type -> Parameter = Parameter(Bound = Nothing & Named(Type))))
+    when Item = Typedef
+  ItemLetterTypes = Parameters(Arrow(Signature)) when Item = Signature
+  ItemLetterTypes = Parameters(Arrow) when Item = Arrow
+
+ItemLetterTypes = List(Parameter)
+LawArrow = Arrow
+
+LawArrow & LawFile -> TurnedLaws
+  TurnedLaws
+    = Item(
+          Arrow(
+            Arrow = LawArrow
+            & Parameters = TurnLetters(LawFile & TurnCount = 0 & TurnTexts = ("Int" then "String" then "Bool"))
+          )
+        )
+        then Item(
+               Arrow(
+                 Arrow = LawArrow
+                 & Parameters = TurnLetters(
+                     LawFile
+                     & TurnCount = 1
+                     & TurnTexts = ("String" then "Int" then "Float")
+                   )
+               )
+             )
+    when Length(Keys(LawLetters(LawFile))) != 0
+  TurnedLaws = List(Item(Arrow = LawArrow)) when Length(Keys(LawLetters(LawFile))) = 0
+
+LawCount = Int
+LawExponent = Exponent
+LawFile = HeaderTypes & LawLetters & PassageTasks
+
+LawFile & Solved & Statement -> StatementLaws
+  StatementLaws = List(Item)()
+    when Statement = Equation
+      & Length(Keys(StatedNames(Equation & LawFile))) = 0
+      & Contains(Contained = Text(Packed(Statement)) & PackedSolved(Solved))
+  StatementLaws = List(Item)() when Statement = Item
+  StatementLaws = TurnedLaws(LawArrow(Equation & LawFile) & LawFile)
+    when Statement = Equation
+      & (Length(Keys(StatedNames(Equation & LawFile))) != 0
+           | Contains(Contained = Text(Packed(Statement)) & PackedSolved(Solved)) = False)
+
+LawFile & TurnCount & TurnTexts -> TurnLetters
+  TurnLetters = Folded(
+    LawLetterNames(LawLetters(LawFile))
+    & TurnLetters = List(Parameter)()
+    & (Text & TurnLetters -> TurnLetters
+        = TurnLetters
+            then Parameter(
+                   Bound = TurnType(
+                     Nth = Remainder(Length(TurnLetters) & 3) + 1
+                     & TurnCount
+                     & TurnTexts
+                     & WitnessTypes = WitnessTypes(
+                         LetterBounds = LetterBounds(LawLetters(LawFile) & Text)
+                         & PassageTasks(LawFile)
+                       )
+                   )
+                   & Named = Text
+                 )
+      )
+  )
+
+LawInputs = List(Type)
+LawItems = List(Item)
+LawLetterNames = List(Text)
+LawLetters = Map(Text & LetterBounds)
+
+LawLetters & Text -> LetterBounds
+  LetterBounds = LetterBounds when Value(Key = Text & Map = LawLetters) = LetterBounds
+  LetterBounds = List(Type)() when Value(Key = Text & Map = LawLetters) = Nothing
+
+LawLetters -> LawLetterNames
+  LawLetterNames
+    = Filtered(
+          Keys(LawLetters)
+          & Test = (Text -> Bool = Length(LetterBounds(LawLetters & Text)) != 0)
+        )
+        then Filtered(
+               Keys(LawLetters)
+               & Test = (Text -> Bool = Length(LetterBounds(LawLetters & Text)) = 0)
+             )
+
+LawRanks = Text
+LawReply = Type
+LawSayings = List(Text)
+LawTypes = List(Type)
+LetterBounds = List(Type)
+
+LetterBounds & PassageTasks -> WitnessTypes
+  WitnessTypes = Folded(
+    PassageTasks
+    & WitnessTypes = List(Type)()
+    & (Task & WitnessTypes -> WitnessTypes
+        WitnessTypes = WitnessTypes then Taken(Inputs(Arrow(Task)) & 1)
+          when IsWitness(LetterBounds & Task)
+        WitnessTypes = WitnessTypes when IsWitness(LetterBounds & Task) = False
+      )
+  )
+
+LetterBounds & Task -> IsWitness
+  IsWitness
+    = (Length(Parameters(Arrow(Task))) = 0
+         & Length(Filtered(LetterBounds & Stem(Named(Type)) = Title(Task))) != 0)
+
+NamedTasks = List(Task)
+NamedType = Type
+
+Nth & TurnCount & TurnTexts & WitnessTypes -> TurnType
+  TurnType = Type when At((WitnessTypes then WitnessTypes) & TurnCount + 1) = Type
+  TurnType = Type(Exponent = 1 & Named = Sheet(Nth & Sheets = TurnTexts) & Types = List(Type)())
+    when At((WitnessTypes then WitnessTypes) & TurnCount + 1) = Nothing
+
+OperandNames = FreeNames
+PackedSolved = List(Text)
+PassageTasks = List(Task)
+
+PassageTasks & Title -> NamedTasks
+  NamedTasks = Filtered(PassageTasks & Title(Task) = Title)
+
+PatternNames = List(Text)
+
+Patterns -> PatternNames
+  PatternNames = Folded(
+    Patterns
+    & PatternNames = List(Text)()
+    & (Pattern & PatternNames -> PatternNames
+        PatternNames = PatternNames then HeldNames(Types = List(Type(Variant)))
+          when Pattern = Variant
+        PatternNames = PatternNames when Pattern != Variant
+      )
+  )
+
+PlaceCount = Int
+
+PlaceCount -> LawExponent
+  LawExponent = 1 when PlaceCount = 0
+  LawExponent = PlaceCount when PlaceCount != 0
+
+ReadingTasks = List(Task)
+
+Solved & Statements -> StatedLaws
+  LawFile = LawFile(HeaderTypes(Statements) & LawLetters(Statements) & PassageTasks(Statements))
+  StatedLaws = Folded(
+    Statements
+    & StatedLaws(LawCount = 0 & LawItems = List(Item)() & LawRanks = "" & LawSayings = List(Text)())
+    & (StatedLaws & Statement -> StatedLaws
+        = Folded(
+            StatementLaws(LawFile & Solved & Statement)
+            & StatedLaws(StatedLaws & LawCount = LawCount(StatedLaws) + 1)
+            & (Item & StatedLaws -> StatedLaws
+                = StatedLaws(
+                    StatedLaws
+                    & LawItems = (LawItems(StatedLaws) then Item)
+                    & LawRanks = "{LawRanks(StatedLaws)}{LawCount(StatedLaws)} "
+                    & LawSayings = (LawSayings(StatedLaws) then Text(Packed(Statement)))
+                  )
+              )
+          )
+      )
+  )
+
+Solved -> PackedSolved
+  PackedSolved = List(Solved & (Statement -> Text = Packed(Statement)))
+
+StatedLaws = LawCount & LawItems & LawRanks & LawSayings
+StatedNames = FreeNames
+StatementLaws = List(Item)
+
+Statements -> HeaderTypes
+  HeaderTypes
+    = ArrowTypes(IsLettered = True & Statements) then ArrowTypes(IsLettered = False & Statements)
+
+Statements -> LawLetters
+  LawLetters = Folded(
+    Statements
+    & LawLetters = Map(Text & LetterBounds)()
+    & (LawLetters & Statement -> LawLetters
+        LawLetters = Folded(
+          ItemLetterTypes(Item)
+          & LawLetters
+          & (LawLetters & Parameter -> LawLetters
+              = Inserted(
+                  Key = Text(Named(Parameter))
+                  & Map = LawLetters
+                  & Value = HeldBounds(Bound(Parameter) & LetterBounds(LawLetters & Text(Named(Parameter))))
+                )
+            )
+        )
+          when Statement = Item
+        LawLetters = LawLetters when Statement = Equation
+      )
+  )
+
+Statements -> PassageTasks
+  PassageTasks = Folded(
+    Statements
+    & PassageTasks = List(Task)()
+    & (PassageTasks & Statement -> PassageTasks
+        PassageTasks = PassageTasks then Task(Arrow & Label = "")
+          when Statement = Item & Item = Arrow
+        PassageTasks = PassageTasks when Statement = Equation
+        PassageTasks = PassageTasks when Statement = Item & Item != Arrow
+      )
+  )
+
+Step -> IsTryingStep
+  IsTryingStep = (Step = Try | IsAnyTrying(Expressions = Holdings(Step)))
+
+StepNames = FreeNames
+
+Steps -> PlaceCount
+  PlaceCount = 0 when First(Steps) = Nothing
+  PlaceCount = 0 when First(Steps) = Step & Step != Field
+  PlaceCount = 0 when First(Steps) = Step & Step = Field & Int(Text = Field) = MalformedInt
+  PlaceCount = Int when First(Steps) = Step & Step = Field & Int(Text = Field) = Int
+
+TurnCount = Int
+TurnLetters = List(Parameter)
+TurnTexts = List(Text)
+TurnType = Type
+TurnedLaws = List(Item)
+
+Types -> HeldNames
+  HeldNames = Folded(
+    Types
+    & HeldNames = List(Text)()
+    & (HeldNames & Type -> HeldNames
+        = HeldNames
+            then Text(Stem(Named(Type)))
+            then List(Types(Type) & (Type -> Text = Stem(Named(Type))))
+      )
+  )
+
+WidestCount = PlaceCount
+WitnessTypes = List(Type)

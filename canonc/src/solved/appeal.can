@@ -1,18 +1,25 @@
-Nth & Sheet & Sheets & Source from canonc
-Packed & Statements from core
+Items & Nth & Sheet & Sheets & Source from canonc
+Packed & Statement & Statements from core
+SheetText from canonc.stamped
 
 Appeal = Text
 
 Appeal -> Decree
   Correspondents = Correspondents(Sheets = Skipped(Sheets(Text(Appeal)) & 1))
-  Decree = "!{Rank(Unlawful)}:{Reproof(Unlawful)}"
-    when Solved(Acquaintances(Correspondents) & Statements) = Unlawful
-  Decree = "{Packed(Statements = Solved)};"
+  Decree = "{SheetText(Text = "")}{
+    SheetText(Text = "{Packed(Statements = KeptLaws(Solved & StatedLaws(Solved & Statements)))};")
+  }{DecreedLaws(StatedLaws(Solved & Statements))}"
     when Solved(Acquaintances(Correspondents) & Statements) = Solved
+  Decree = "{SheetText(Text = "{Rank(Unlawful)}:{Reproof(Unlawful)}")}{SheetText(Text = "")}{
+    DecreedLaws(StatedLaws(Solved = Statements & Statements))
+  }"
+    when Solved(Acquaintances(Correspondents) & Statements) = Unlawful
   Statements = Reopened(Source = Sheet(Nth = 1 & Sheets(Text(Appeal))))
 
 Correspondents = Acquaintances
 Decree = Text
+DecreedLaws = Text
+KeptLaws = List(Statement)
 
 Sheets -> Correspondents
   Correspondents = Folded(
@@ -27,3 +34,11 @@ Sheets -> Correspondents
     when Length(Sheets) != 0
   Correspondents = Map(Text & Acquaintance)() when Length(Sheets) = 0
   Sureties = Acquaintances(Statements = Reopened(Source = Sheet(Sheets & Nth = 2)))
+
+Solved & StatedLaws -> KeptLaws
+  KeptLaws = Filtered(Solved & Contains(Contained = Text(Packed(Statement)) & LawSayings(StatedLaws)) = False)
+
+StatedLaws -> DecreedLaws
+  DecreedLaws = "{SheetText(Text = LawRanks(StatedLaws))}{
+    SheetText(Text = "{Packed(Items = LawItems(StatedLaws))};")
+  }"

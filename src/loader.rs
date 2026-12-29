@@ -3,7 +3,7 @@ use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
 use crate::packed::unpacked;
 use crate::prelude;
-use crate::reading::{declared, Cargo, Filed, Read, Refused, Shelf};
+use crate::reading::{declared, sheets, Cargo, Filed, Read, Refused, Shelf};
 use crate::spans::numbered;
 use crate::written::{self, Declaration, Kind};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -549,7 +549,8 @@ fn file_stem(name: &str) -> String {
 /// What a file declares, with the bodies its laws ask for.
 struct Told {
     read: Read,
-    /// The declarations with those bodies, or as written where none follows.
+    /// The declarations with those bodies, or as written where none follows,
+    /// and what the laws say, for the checker.
     found: Option<Module>,
     refusal: Option<CanonError>,
 }
@@ -574,10 +575,6 @@ impl Told {
     fn packed(&self) -> String {
         let mut module = self.found.as_ref().unwrap_or(&self.read.module).clone();
         module.imports.clear();
-        if self.found.is_some() {
-            // What the laws say is checked, over what it names.
-            crate::laws::state(&mut module, &self.read.module);
-        }
         for item in &mut module.items {
             match item {
                 // An example says no more than a passage to its values.
@@ -679,13 +676,14 @@ impl Loading {
         };
         let (mut found, mut refusal) = (None, None);
         if let Some(question) = crate::laws::question(&read.module, &telling) {
-            found = Some(match solved(&read.module, question) {
-                Ok(found) => crate::reading::found(found, file),
-                Err(error) => {
-                    refusal = Some(error);
-                    read.module.clone()
-                }
-            });
+            let answer = crate::codegen::canonc::kept("solved", question);
+            let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
+            let mut answered = crate::laws::answered(&read.module, &answer);
+            if answered.refusal.is_none() {
+                answered.module = crate::reading::found(answered.module, file);
+            }
+            answered.module.items.extend(answered.laws);
+            (found, refusal) = (Some(answered.module), answered.refusal);
         }
         Told {
             read,
@@ -786,8 +784,6 @@ impl Loading {
         let mut module = told.found.as_ref().unwrap_or(written).clone();
         if told.found.is_some() {
             let names = crate::laws::names_found(written, &module);
-            crate::laws::state(&mut module, written);
-            note_functions(&mut module, written);
             let nth = self.found.len() + 1;
             let names = names.into_iter().map(|name| {
                 let spelling = format!("{FOUND}{nth}.{name}");
@@ -1246,41 +1242,10 @@ pub(crate) fn is_prelude_name(name: &str) -> bool {
     files.any(|file| !file.path.contains('/'))
 }
 
-/// The names of the functions `module` declares.
-fn functions(module: &Module) -> HashSet<String> {
-    let types = module.items.iter().filter_map(|item| match item {
-        Item::TypeDef(td) if td.function => Some(td.name.name.clone()),
-        _ => None,
-    });
-    types.collect()
-}
-
-/// Mark the types of `module` that stand for the functions `written`, the
-/// file before its bodies were found, declares.
-fn note_functions(module: &mut Module, written: &Module) {
-    let declared = functions(written);
-    for item in &mut module.items {
-        if let Item::TypeDef(td) = item {
-            td.function |= declared.contains(&td.name.name);
-        }
-    }
-}
-
 /// Whether the file at `path` is one of the prelude's own, which every
 /// program loads from the compiler.
 pub fn is_bundled(path: &Path) -> bool {
     bundled_twin(path).is_some()
-}
-
-/// `module` with the bodies that `canonc` finds for its `question`.
-fn solved(module: &Module, question: String) -> Result<Module> {
-    match crate::codegen::canonc::kept("solved", question) {
-        Some(answer) => crate::laws::answered(module, &answer),
-        None => Err(CanonError::CheckError {
-            message: "the solver stopped on these laws".to_string(),
-            span: module.span,
-        }),
-    }
 }
 
 /// The id spans lexed from `path` carry (`error::file_id` over the
@@ -1418,9 +1383,6 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     // exactly like a vendored file under `deps/`.
     let seed_urn = urn_base_for_bundled_path(current.path);
     apply_bindings(&mut module.items, seed_urn.as_deref());
-    if told.found.is_some() {
-        note_functions(&mut module, &unpacked(&told.laws));
-    }
 
     cache.lock().unwrap().insert(key, module.items.clone());
     Ok(module.items)

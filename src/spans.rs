@@ -70,6 +70,37 @@ pub fn placed(found: &mut [Item], given: &[Item]) {
     }
 }
 
+/// Makes `law`, a declaration that says what `from` does, one: what its sides
+/// hold is where they hold it, and what they do not is where the law is.
+pub fn stated(law: &mut Item, from: &Item) {
+    let (Item::Function(law), Item::Function(from)) = (law, from) else {
+        return;
+    };
+    law.name = from.name.clone();
+    let Some((left, right)) = from.sides() else {
+        return;
+    };
+    let at = from.span;
+    let sides = [left, right].map(|side| {
+        let mut spans = Vec::new();
+        expr(&mut side.clone(), &mut |span| spans.push(*span));
+        spans
+    });
+    let mut item = Item::Function(law.clone());
+    each_item(&mut item, &mut |span| *span = at);
+    if let Item::Function(placed) = item {
+        *law = placed;
+    }
+    for (side, spans) in law.body.exprs.iter_mut().zip(sides) {
+        let mut count = 0;
+        expr(side, &mut |_| count += 1);
+        if count == spans.len() {
+            let mut spans = spans.into_iter();
+            expr(side, &mut |span| *span = spans.next().unwrap_or(at));
+        }
+    }
+}
+
 /// Every part that `item` reads.
 fn each_part(item: &mut Item, see: &mut dyn FnMut(&mut Ident)) {
     fn each(e: &mut Expr, see: &mut dyn FnMut(&mut Ident)) {
