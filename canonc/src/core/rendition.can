@@ -1,4 +1,4 @@
-Address & Asked & Choice & Declared & Example & Fault & Item & Items & Joint & Law & Left & Mark & Node & Nodes & Passage & Right & Sequence & Texts & Word from written
+Address & Asked & Choice & Cuts & Declared & Example & Fault & IsCast & Item & Items & Joint & Law & Left & Mark & Message & Node & Nodes & Passage & Right & Sequence & Texts & Word from written
 Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Scope & Title & Vocabulary & Within from kinds
 Arguments from canonc
 IsFree & Nested & State from decision
@@ -48,7 +48,10 @@ Declared & Rostrum -> Announced
 Declared & Rostrum -> Declaimed
   Declaimed = Rendition(
     Statements = (Announced(Declared & Rostrum) then Footnotes(Declared & Rostrum))
-    & Traces = List(Homonyms(Declared & Items(Rostrum)) & (Fault -> Trace = Trace(Fault)))
+    & Traces = List(
+        (Homonyms(Declared & Items(Rostrum)) then Unheaded(Declared))
+        & (Fault -> Trace = Trace(Fault))
+      )
   )
 
 Declared & Rostrum -> Footnotes
@@ -78,6 +81,16 @@ Declared & Rostrum -> Footnotes
   )
     when Condition(Declared) = Node & IsSolved(Rostrum)
   Footnotes = List() when Condition(Declared) = Nothing | IsSolved(Rostrum) = False
+
+Declared -> Unheaded
+  Unheaded = List(
+    Fault(
+      Message = "the shape of a `{Named(Declared)}` is read under `Text -> {Named(Declared)} | Nothing`: write that header in this file"
+      & Node = Word(Named(Declared))
+    )
+  )
+    when IsCast(Cuts(Declared))
+  Unheaded = List() when IsCast(Cuts(Declared)) = False
 
 Footnotes = Statements
 
@@ -417,6 +430,7 @@ Traces -> Loot
       )
   )
 
+Unheaded = List(Fault)
 Uttering = Coins & Goal & Item & Rendition
 Utterings = List(Uttering)
 Ventured = Kinds

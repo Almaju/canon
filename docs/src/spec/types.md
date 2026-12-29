@@ -89,6 +89,9 @@ Percent = Int where 0 <= Percent <= 100
 
 - `Percent(150)` is `Nothing`, and whoever asks says what happens then.
   The passage needs no law: the condition is the law.
+- A `Text` says its shape: `Scheme = Text where Scheme = ("http" | "https")`,
+  beside the header `Text -> Scheme | Nothing`
+  ([The Shape of a Text](../reference/laws.md#the-shape-of-a-text)).
 - Nothing goes around it: a passage that gives a `Percent` from something
   else asks for it, `Percent(Int)`.
 - The condition may join several facts with `&`, and speak of the whole

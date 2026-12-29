@@ -1,6 +1,6 @@
 Hex = Text
 HexDigit = Byte where 48 <= HexDigit <= 57
-HexDigits = Text
+HexDigits = Text where HexDigits = ("{HexDigit}" | "{HexDigit}{HexDigits}")
 
 Int -> HexDigit | Nothing
 
@@ -10,5 +10,3 @@ Text -> Hex | NotHex
   Hex("#{HexDigits}") = HexDigits
 
 Text -> HexDigits | Nothing
-  HexDigits("{HexDigit}") = "{HexDigit}"
-  HexDigits("{HexDigit}{HexDigits}") = "{HexDigit}{HexDigits}"

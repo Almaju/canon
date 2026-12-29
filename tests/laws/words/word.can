@@ -3,7 +3,5 @@ Int -> Letter | Nothing
 Letter = Byte where 97 <= Letter <= 122
 
 Text -> Word | Nothing
-  Word("{Letter}") = "{Letter}"
-  Word("{Letter}{Word}") = "{Letter}{Word}"
 
-Word = Text
+Word = Text where Word = ("{Letter}" | "{Letter}{Word}")

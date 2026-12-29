@@ -1,10 +1,6 @@
-Blank = Text
+Blank = Text where Blank = (" " | "\n" | "\r" | "\t")
 
 Text -> Blank | Nothing
-  Blank(" ") = " "
-  Blank("\n") = "\n"
-  Blank("\r") = "\r"
-  Blank("\t") = "\t"
 
 Text -> Trimmed
   Trimmed = Text

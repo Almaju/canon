@@ -26,26 +26,25 @@ A text with holes says which texts belong to a type. A hole stands for
 any text of its own type, and two holes of one type are numbered.
 
 ```canon
-Column = Text
+Column = Text where Column = ("" | "{ColumnByte}{Column}")
 ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
 Columns = List(Column)
 
 Int -> ColumnByte | Nothing
 
-Line = Text
+Line = Text where Line = ("{Column}" | "{Column},{Line}")
 
 Line -> Columns
   Columns("{Column}") = List(Column)
   Columns("{Column},{Line}") = List(Column) then Columns(Line)
 
 Text -> Column | Nothing
-  Column("") = ""
-  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
 
 Text -> Line | Nothing
-  Line("{Column}") = "{Column}"
-  Line("{Column},{Line}") = "{Column},{Line}"
 ```
+
+As for a number, the condition is the law, and nothing is written under
+the header, which stands in the file of the type.
 
 From these the compiler builds a reader that goes through the text
 once. A text of no shape is `Nothing`. When the passage answers with a

@@ -1,0 +1,137 @@
+Acts & Asked & Choice & Comparison & Condition & Declared & Example & Fact & Item & Items & Law & Laws & Leading & Meaning & Named & Node & Nodes & Operator & Ordered & Passage & Quoted & Side & Sides & Subject & Word from written
+
+Brief = Couple
+Couple = Declared & Passage
+
+Couple & Cuts -> Brief
+  Brief = Couple(
+    Declared(Declared(Couple) & Condition = Moulding(Cuts & Named(Declared(Couple))))
+    & Passage(Passage(Couple) & Laws = List())
+  )
+
+Couple & IsCurt -> Wedded
+  Cuts = Cuts(Declared(Couple)) then Cuts(Laws(Passage(Couple)))
+  Long = Couple(
+    Declared(Declared(Couple) & Condition = Nothing)
+    & Passage(Passage(Couple) & Laws = Oaths(Cuts & Named(Declared(Couple))))
+  )
+  Wedded = Brief(Couple & Cuts = Ordered(Nodes = Cuts))
+    when IsCast(Cuts) & Couple = (Brief(Couple & Cuts) | Long) & IsCurt
+  Wedded = Couple when IsCast(Cuts) & Couple != (Brief(Couple & Cuts) | Long) & IsCurt
+  Wedded = Couple when IsCast(Cuts) & Couple != Brief(Couple & Cuts) & IsCurt = False
+  Wedded = Couple when IsCast(Cuts) = False
+  Wedded = Long when IsCast(Cuts) & Couple = Brief(Couple & Cuts) & IsCurt = False
+
+Couples = List(Couple)
+Cuts = List(Node)
+
+Cuts & Named -> Moulding
+  Moulding = Comparison(
+    Sides = List(Cuts & (Node -> Side = Side(Node & Operator = "=")))
+    & Subject = Word(Named)
+  )
+    when Length(Cuts) = 1
+  Moulding = Comparison(Sides = List(Side(Node = Choice(Cuts) & Operator = "=")) & Subject = Word(Named))
+    when Length(Cuts) != 1
+
+Cuts & Named -> Oaths
+  Oaths = List(
+    Cuts
+    & (Node -> Law
+        = Law(
+            Acts = False
+            & Condition = Nothing
+            & Fact = Asked(Nodes = List(Node) & Word = Named)
+            & Meaning = Node
+          )
+      )
+  )
+
+Cuts -> IsCast
+  IsCast = (Length(Cuts) != 0 & Length(Filtered(Cuts & Node != Quoted)) = 0)
+
+Declared -> Cuts
+  Cuts = Cuts(Node) when Condition(Declared) = Node
+  Cuts = List() when Condition(Declared) = Nothing
+
+IsCast = Bool
+IsCurt = Bool
+
+IsCurt & Item & Items -> Respoken
+  Respoken = Declared(Wedded(Couple & IsCurt))
+    when First(Couples(Items & Named = Waiting(Item))) = Couple & Item = Declared
+  Respoken = Item when First(Couples(Items & Named = Waiting(Item))) = Couple & Item = Example
+  Respoken = Item when First(Couples(Items & Named = Waiting(Item))) = Nothing
+  Respoken = Passage(Wedded(Couple & IsCurt))
+    when First(Couples(Items & Named = Waiting(Item))) = Couple & Item = Passage
+
+IsCurt & Items -> Refits
+  Refits = List(Items & (Item -> Item = Respoken(IsCurt & Item & Items)))
+
+Item -> Waiting
+  Waiting = "" when Item = Example
+  Waiting = Named(Declared) when Item = Declared
+  Waiting = Waiting(Passage) when Item = Passage
+
+Items & Named -> Couples
+  Couples = Folded(
+    Items
+    & Couples = List(Couple)()
+    & (Couples & Item -> Couples
+        Couples
+          = Couples
+              then List(Suitors(Items & Named) & (Passage -> Couple = Couple(Declared & Passage)))
+          when Item = Declared & Named(Declared) = Named
+        Couples = Couples when Item != Declared
+        Couples = Couples when Item = Declared & Named(Declared) != Named
+      )
+  )
+
+Items & Named -> Suitors
+  Suitors = Folded(
+    Items
+    & Suitors = List(Passage)()
+    & (Item & Suitors -> Suitors
+        Suitors = Suitors then Passage when Item = Passage & Waiting(Passage) = Named
+        Suitors = Suitors when Item != Passage
+        Suitors = Suitors when Item = Passage & Waiting(Passage) != Named
+      )
+  )
+
+Laws -> Cuts
+  Cuts = Folded(
+    Laws
+    & Cuts = List(Node)()
+    & (Cuts & Law -> Cuts
+        Cuts = Cuts then Node when Meaning(Law) = Node
+        Cuts = Cuts when Meaning(Law) = Nothing
+      )
+  )
+
+Moulding = Node
+
+Node -> Cuts
+  Cuts = List() when Node != Comparison
+  Cuts = List() when Node = Comparison & First(Sides(Comparison)) = Nothing
+  Cuts = List(Choice & (Node -> Node = Node))
+    when Node = Comparison & First(Sides(Comparison)) = Side & Node(Side) = Choice
+  Cuts = List(Node(Side))
+    when Node = Comparison & First(Sides(Comparison)) = Side & Node(Side) != Choice
+
+Oaths = Laws
+
+Passage -> Waiting
+  Waiting = ""
+    when Inputs(Passage) != List(Node(Word("Text")))
+      | Length(Bounds(Passage)) != 0
+      | Length(World(Passage)) != 0
+  Waiting = Leading(Nodes = Answers(Passage))
+    when Inputs(Passage) = List(Node(Word("Text")))
+      & Length(Bounds(Passage)) = 0
+      & Length(World(Passage)) = 0
+
+Refits = Items
+Respoken = Item
+Suitors = List(Passage)
+Waiting = Text
+Wedded = Couple

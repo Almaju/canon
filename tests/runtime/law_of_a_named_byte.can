@@ -2,7 +2,7 @@ Byte -> Vowel
   Vowel = 0 when Byte != 97
   Vowel = 1 when Byte = 97
 
-Hex = Text
+Hex = Text where Hex = ("{HexDigit}" | "{Hex}{HexDigit}")
 
 Hex -> Worth
   Worth(Hex = "{HexDigit}") = Rank(HexDigit)
@@ -22,8 +22,6 @@ Run -> Nothing | Text ! Output
   ! new Output = old Output then Vowels("banal") then Worth(Required(Hex("7e4") & "bad"))
 
 Text -> Hex | Nothing
-  Hex("{HexDigit}") = "{HexDigit}"
-  Hex("{Hex}{HexDigit}") = "{Hex}{HexDigit}"
 
 Text -> Vowels
   Vowels("") = 0

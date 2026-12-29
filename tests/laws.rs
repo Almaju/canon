@@ -286,7 +286,11 @@ fn a_law_speaks_of_an_imported_type() {
         include_str!("laws/package/letter.can"),
     )
     .unwrap();
-    std::fs::write(src.join("hue.can"), "Letter from dye\n\nHue = Text\n\nText -> Hue | Nothing\n  Hue(\"#{Letter}\") = \"#{Letter}\"\n").unwrap();
+    std::fs::write(
+        src.join("hue.can"),
+        "Letter from dye\n\nHue = Text where Hue = \"#{Letter}\"\n\nText -> Hue | Nothing\n",
+    )
+    .unwrap();
     std::fs::write(
         src.join("main.can"),
         "Run -> Nothing | Text ! Output

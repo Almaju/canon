@@ -371,3 +371,24 @@ fn a_law_states_a_fact_in_one_way() {
     canon(&["check", "--fix"], &file);
     assert_eq!(std::fs::read_to_string(&file).unwrap(), short);
 }
+
+#[test]
+fn a_shape_is_said_in_one_way() {
+    let file = scratch("shape").join("shape_of_a_text.can");
+    let short = include_str!("runtime/shape_of_a_text.can");
+    let laws = short
+        .replace(" where Scheme = (\"http\" | \"https\")", "")
+        .replace(
+            "Text -> Scheme | Nothing\n",
+            "Text -> Scheme | Nothing\n  Scheme(\"http\") = \"http\"\n  Scheme(\"https\") = \"https\"\n",
+        );
+    let unsorted = short.replace("(\"http\" | \"https\")", "(\"https\" | \"http\")");
+    for long in [laws, unsorted] {
+        assert_ne!(long, short);
+        std::fs::write(&file, &long).unwrap();
+        let (code, said) = canon(&["check"], &file);
+        assert_eq!(code, Some(1), "{long}: {said}");
+        canon(&["check", "--fix"], &file);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), short);
+    }
+}

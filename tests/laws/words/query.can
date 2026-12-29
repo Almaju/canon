@@ -2,12 +2,10 @@ Int -> QueryByte | Nothing
 
 Query = Text
 QueryByte = Byte where 0 <= QueryByte <= 255 & QueryByte != 63
-QueryPath = Text
+QueryPath = Text where QueryPath = ("" | "{QueryByte}{QueryPath}")
 
 Text -> Query
   Query = ""
   Query("{QueryPath}?{Text}") = Text
 
 Text -> QueryPath | Nothing
-  QueryPath("") = ""
-  QueryPath("{QueryByte}{QueryPath}") = "{QueryByte}{QueryPath}"

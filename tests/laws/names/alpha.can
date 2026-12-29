@@ -1,4 +1,4 @@
-Alpha = Text
+Alpha = Text where Alpha = ("" | "{AlphaByte}{Alpha}")
 AlphaByte = Byte where 97 <= AlphaByte <= 122
 AlphaRead = Int
 
@@ -8,5 +8,3 @@ Int -> AlphaRead
   AlphaRead = Int + 1
 
 Text -> Alpha | Nothing
-  Alpha("") = ""
-  Alpha("{AlphaByte}{Alpha}") = "{AlphaByte}{Alpha}"
