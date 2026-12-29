@@ -359,8 +359,8 @@ pub fn beside(path: &Path, others: &[PathBuf]) -> canon::reading::Shelf {
     }
 }
 
-/// What `source` declares, on its own.
-pub fn parsed(source: &str) -> canon::ast::Module {
+/// What `source` declares, packed, on its own.
+pub fn parsed(source: &str) -> String {
     let shelf = canon::reading::Shelf {
         owner: "tests".to_string(),
         files: vec![canon::reading::Filed {
@@ -374,5 +374,5 @@ pub fn parsed(source: &str) -> canon::ast::Module {
     };
     let wanted = [&shelf.files[0]];
     let read = shelf.read(&wanted, false).remove(0).1;
-    read.expect("the source reads").module
+    read.expect("the source reads").items.to_string()
 }

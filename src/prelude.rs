@@ -1,22 +1,23 @@
 //! What the files of the prelude declare, kept ready in `src/prelude.txt`:
-//! the path of each, the key of its text, its declarations packed and, where
+//! the path of each, the key of its text, the names and the declarations it
+//! has, packed and, where
 //! its laws ask for bodies, those with the bodies found. An edited prelude is
 //! ahead of that file, and read again through `canonc` until
 //! `just update-fixtures` writes it.
 
-use crate::ast::Module;
-use crate::codegen::canonc::kept;
+use crate::codegen::canonc::{kept, said};
 use crate::laws;
 use crate::loader::{bundled_file_id, bundled_package, BundledFile, PRELUDE};
-use crate::packed::{packed, packed_items, unpacked};
 use crate::reading::{sheets, unbound, Filed, Read, Shelf};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::LazyLock;
 
 /// What a file of the prelude declares, packed.
 #[derive(Debug, PartialEq)]
 pub struct Told {
+    /// What the compiler calls the types it gives or defines.
+    pub names: String,
     /// As it is written.
     pub laws: String,
     /// With the bodies its laws ask for, where they do.
@@ -37,7 +38,7 @@ pub fn files() -> &'static [BundledFile] {
 pub fn told(file: &BundledFile) -> &'static Told {
     static TOLD: LazyLock<HashMap<&str, Told>> = LazyLock::new(|| {
         let ready = unbound(include_str!("prelude.txt"));
-        let ready = ready.as_chunks::<4>().0;
+        let ready = ready.as_chunks::<5>().0;
         let is_fresh = |file: &BundledFile| {
             let key = laws::key(file.written);
             ready
@@ -48,10 +49,17 @@ pub fn told(file: &BundledFile) -> &'static Told {
             let paths = files().iter().map(|file| file.path);
             return paths.zip(read()).collect();
         }
-        let told = ready.iter().map(|[path, _, laws, found]| {
+        let told = ready.iter().map(|[path, _, names, laws, found]| {
             let found = (!found.is_empty()).then(|| found.to_string());
             let laws = laws.to_string();
-            (*path, Told { laws, found })
+            (
+                *path,
+                Told {
+                    names: names.to_string(),
+                    laws,
+                    found,
+                },
+            )
         });
         told.collect()
     });
@@ -63,7 +71,7 @@ pub fn text() -> String {
     let each = files().iter().zip(read()).map(|(file, told)| {
         let key = laws::key(file.written);
         let found = told.found.unwrap_or_default();
-        sheets([file.path, &key, &told.laws, &found])
+        sheets([file.path, &key, &told.names, &told.laws, &found])
     });
     each.collect()
 }
@@ -88,7 +96,7 @@ fn read() -> Vec<Told> {
         .collect();
     let near = |berth: &str| {
         let nth = shelf.files.iter().position(|file| file.berth() == berth)?;
-        packed_items(&read[nth].module.items)
+        Some(read[nth].items.to_string())
     };
     let questions: Vec<Option<String>> = { read.iter() }
         .map(|read| laws::question(&read.leads, &near))
@@ -111,20 +119,29 @@ fn read() -> Vec<Told> {
             .flat_map(|run| run.join().unwrap())
             .collect()
     });
-    let packed = |module: &Module| packed(module).expect("a source packs");
-    let modules = read.iter().map(|read| &read.module);
-    let told = modules.enumerate().map(|(nth, module)| Told {
-        laws: packed(module),
-        found: answers.get(&nth).map(|answer| {
-            let answer = answer.as_ref().expect("the solver answers");
-            match unbound(answer)[..] {
-                ["", _, found, _] => found.to_string(),
-                [refusal, ..] => panic!("the prelude: {refusal}"),
-                [] => unreachable!(),
-            }
-        }),
+    let found = answers.iter().map(|(nth, answer)| {
+        let answer = answer.as_ref().expect("the solver answers");
+        match unbound(answer)[..] {
+            ["", _, found, _] => (*nth, found.to_string()),
+            [refusal, ..] => panic!("the prelude: {refusal}"),
+            [] => unreachable!(),
+        }
     });
-    told.collect()
+    let mut found: HashMap<usize, String> = found.collect();
+    let laws = read.iter().map(|read| read.items.to_string()).enumerate();
+    let mut told: Vec<Told> = { laws }
+        .map(|(nth, laws)| Told {
+            names: String::new(),
+            laws,
+            found: found.remove(&nth),
+        })
+        .collect();
+    let titles = said("titles", sheets(told.iter().map(Told::tree)));
+    for (told, names) in told.iter_mut().zip(unbound(&titles.expect("the titles"))) {
+        let names: BTreeSet<&str> = names.split(' ').collect();
+        told.names = names.into_iter().collect::<Vec<_>>().join(" ");
+    }
+    told
 }
 
 /// What the file that `canonc` calls `berth` declares as it is written,
@@ -132,5 +149,5 @@ fn read() -> Vec<Told> {
 pub fn declared(berth: &str) -> Option<String> {
     let (_, path) = berth.split_once(':')?;
     let file = files().iter().find(|file| file.path == path)?;
-    packed_items(&unpacked(&told(file).laws).items)
+    Some(told(file).laws.clone())
 }

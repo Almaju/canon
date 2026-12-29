@@ -1,0 +1,20 @@
+Item & Items & Parsed & Sheets & Source from canonc
+Linked & Mark & Texts from checked
+
+FileTitles = Text
+
+Sheets -> FileTitles
+  FileTitles = Folded(
+    Sheets
+    & FileTitles = ""
+    & (FileTitles & Text -> FileTitles
+        = "{FileTitles}{
+            SheetText(
+              Text = Linked(
+                Mark = " "
+                & Texts = List(Items(Parsed(Source = Text)) & (Item -> Text = ItemTitle(Item)))
+              )
+            )
+          }"
+      )
+  )

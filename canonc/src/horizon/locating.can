@@ -2,7 +2,7 @@ Column & Cursor & Declared & Example & Flat & Headline & Item & Joint & Lexeme &
 Depot & Volume from loaded
 Kind from kinds
 Nested from decision
-Nth & Sheet & Sheets from canonc
+Nth & PackedRows & Sheet & Sheets from canonc
 Packed & Provenance & Shaped & Statement & Trace & Traces & Uttering & Utterings from core
 
 Clipped = Text
@@ -45,26 +45,32 @@ Cursor & Lexis & Source -> Lexis
 Depot & Panorama & Sheets -> FilePlaces
   FilePlaces = "" when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Nothing
   FilePlaces = Folded(
-    Skipped(Sheets & 1)
+    Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets)) & Text != "")
     & FilePlaces = ""
     & (FilePlaces & Text -> FilePlaces
-        = "{FilePlaces}{
-            Locating(
-              Nominees = FaultNominees(
-                PlacePath = Sheet(Nth = 3 & Sheets(Text))
-                & Text = Sheet(Nth = 2 & Sheets(Text))
-              )
-              & Rubric = Sheet(Nth = 1 & Sheets(Text))
-              & Source(Volume)
-              & Utterings
+        FaultWords = Split(Separator = " " & Text)
+        FilePlaces = "{FilePlaces}{
+          Locating(
+            Nominees = FaultNominees(
+              HandedRows
+              & PlacePath = Sheet(Nth = 3 & Sheets = FaultWords)
+              & RowRank = Sheet(Nth = 2 & Sheets = FaultWords)
             )
-          }\n"
+            & Rubric = RankedText(PackedRows = WrittenRows & RowRank = Sheet(Nth = 1 & Sheets = FaultWords))
+            & Source(Volume)
+            & Utterings
+          )
+        }\n"
       )
   )
     when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Volume
+  HandedRows = PackedRows(Source = Sheet(Nth = 3 & Sheets))
   Utterings = Utterings(Glimpse(Lookout(Depot & Panorama & Volume) & Panorama & Volume))
+  WrittenRows = PackedRows(Source = Sheet(Nth = 2 & Sheets))
 
+FaultWords = Sheets
 FilePlaces = Text
+HandedRows = PackedRows
 
 Int & Lexis & Source -> Marginal
   IsInner = (Column(Cursor = Start(Token) & Source) != 1 | Lexeme(Token) = (")" | "]" | "}}"))
@@ -149,6 +155,11 @@ Nominees & Rubric & Source & Utterings -> Locating
   )
 
 Opener = Text
+
+PackedRows & RowRank -> RankedText
+  RankedText = "" when RankedRow(PackedRows & RowRank) = Nothing
+  RankedText = RowText(RankedRow) when RankedRow(PackedRows & RowRank) = RankedRow
+
 Passim = List(Wherein)
 
 Passim & Region & Text -> Confined
@@ -161,6 +172,7 @@ Passim & Region & Text -> Confined
       )
   )
 
+RankedText = Text
 Region = Lexis
 Rubric = Text
 Siting = Int
@@ -194,3 +206,4 @@ Whereat -> Locating
   )
 
 Wherein = Node & Text
+WrittenRows = PackedRows

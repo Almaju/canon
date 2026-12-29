@@ -1,4 +1,3 @@
-use canon::ast::Item;
 use canon::checker;
 use canon::codegen;
 use canon::error::CanonError;
@@ -571,7 +570,7 @@ fn cmd_inspect(args: &[String]) {
     let path = PathBuf::from(file_path);
     let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
     match canon::loader::items_of(&dir, &[path]) {
-        Ok(items) => println!("{:#?}", items.concat()),
+        Ok(items) => println!("{}", items.concat()),
         Err(err) => {
             print_error(file_path, &err);
             process::exit(1);
@@ -1432,13 +1431,12 @@ fn compile_test_file(file_path: &str) -> Option<Vec<u8>> {
     let loaded = load_with(file_path, loader::load_tests)?;
 
     // Reject test files that try to define their own `Run`: we write it.
-    let mut own = loaded.module.items[loaded.entry_items_start..].iter();
-    let entry = own.find(|item| matches!(item, Item::Function(f) if f.name == "Run"));
+    let entry = loaded.stamped.own('e').into_iter().next();
     let entry = entry.filter(|_| loaded.stamped.worlds.contains('r'));
-    if let Some(entry) = entry {
+    if let Some(at) = entry {
         let message = "test files must not declare a `Run`: `canon test` writes one";
         let fault = Fault {
-            at: entry.at(),
+            at,
             ..Fault::of_all(message)
         };
         for err in canon::reading::located(vec![fault]) {

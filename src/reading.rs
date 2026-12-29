@@ -4,12 +4,10 @@
 //! (`canonc/src/horizon/locating.can`), asked only when there is a fault to
 //! show.
 
-use crate::ast::{Import, Item, Module, Origin};
 use crate::checker::did_you_mean;
 use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Span, SOURCE};
 use crate::loader::PRELUDE;
-use crate::packed::{packed, packed_items, unpacked};
 use crate::prelude;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
@@ -43,8 +41,10 @@ pub struct Shelf {
 /// What `canonc` reads in a file.
 #[derive(Clone)]
 pub struct Read {
-    pub module: Module,
-    pub examples: HashMap<Origin, String>,
+    /// What it declares, packed.
+    pub items: Arc<str>,
+    /// The text of each example, by its rank among them.
+    pub examples: Vec<(usize, String)>,
     /// The files that its laws lead to, for those that wait for a body.
     pub leads: String,
     /// The file as `canon check --fix` shortens it, `""` when it has nothing to.
@@ -177,36 +177,22 @@ impl Shelf {
                 span: at(stretch(&file.text, place, 0)),
             });
         }
-        let mut module = unpacked(program).of(file.file);
-        let imports = crate::loader::imports_of(&file.text).into_iter();
-        let imports = imports.map(|(name, path)| Import {
-            name: crate::names::name(name),
-            path: path.to_string(),
-        });
-        module.imports = imports.collect();
+        let items: Arc<str> = program.into();
         let examples = unbound(examples);
-        let texts = examples.as_chunks::<2>().0.iter();
-        let texts: HashMap<&str, &str> = texts.map(|[is, text]| (*is, *text)).collect();
-        let mut told = HashMap::new();
-        if !texts.is_empty() {
-            for item in &module.items {
-                let statement = statement(item).unwrap_or_default();
-                if let Some(text) = texts.get(&statement[..]) {
-                    told.insert(item.at(), text.to_string());
-                }
-            }
-        }
+        let examples = examples.as_chunks::<2>().0.iter();
+        let examples = examples.filter_map(|[rank, text]| Some((rank.parse().ok()?, *text)));
         let page = Kept {
             owner: self.owner.clone(),
             berth: file.berth(),
             sources: sources.clone(),
             text: file.text.clone(),
-            items: Arc::new(module.items.clone()),
+            items: items.clone(),
+            handed: items.clone(),
         };
         KEPT.lock().unwrap().insert(file.file, page);
         Ok(Read {
-            module,
-            examples: told,
+            items,
+            examples: examples.map(|(at, text)| (at, text.to_string())).collect(),
             leads: more.first().copied().unwrap_or_default().to_string(),
             shorter: more.get(1).copied().unwrap_or_default().to_string(),
         })
@@ -219,19 +205,22 @@ pub fn declared(text: &str) -> impl Iterator<Item = &str> {
     names.map(|(name, _)| name)
 }
 
-/// `item` as `canonc` writes it.
-pub fn statement(item: &Item) -> Option<String> {
-    let packed = packed_items(std::slice::from_ref(item))?;
-    Some(packed[..packed.len() - 1].to_string())
-}
-
 /// A file read, for the places of its faults to be asked.
 struct Kept {
     owner: String,
     berth: String,
     sources: Arc<str>,
     text: Arc<str>,
-    items: Arc<Vec<Item>>,
+    /// What it declares, as written and as `canonc` was handed it.
+    items: Arc<str>,
+    handed: Arc<str>,
+}
+
+/// Takes `items` as what `file` declares for `canonc`, found from its laws.
+pub fn hand(file: u32, items: &Arc<str>) {
+    if let Some(kept) = KEPT.lock().unwrap().get_mut(&file) {
+        kept.handed = items.clone();
+    }
 }
 
 /// What was said of each file of the last package read, by its berth.
@@ -259,17 +248,24 @@ pub fn stretch(text: &str, at: &str, from: usize) -> Span {
     Span::new(start, end, line, column)
 }
 
+/// A declaration written.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Origin {
+    pub file: u32,
+    /// Its rank in the file.
+    pub rank: usize,
+    /// The rank of what comes from it in what `canonc` was handed of the file.
+    pub nth: usize,
+    /// Whether that is a law.
+    pub is_law: bool,
+}
+
 /// What is wrong in a loaded program.
 #[derive(Debug, Clone)]
 pub struct Fault {
-    /// The declaration written it is in, or comes from.
     pub at: Origin,
-    /// Whether it is in a law.
-    pub is_law: bool,
     pub message: String,
-    /// The declaration as `canonc` was handed it, and the path of the fault
-    /// in it (`2.1`).
-    pub item: String,
+    /// Where it is in the declaration (`2.1`).
     pub path: String,
 }
 
@@ -278,9 +274,7 @@ impl Fault {
     pub fn of_all(message: &str) -> Self {
         Fault {
             at: Origin::default(),
-            is_law: false,
             message: message.to_string(),
-            item: String::new(),
             path: String::new(),
         }
     }
@@ -305,16 +299,11 @@ pub fn located(faults: Vec<Fault>) -> Vec<CanonError> {
         let each = files.iter().map(|(file, those)| {
             let file = &kept[file];
             let those = those.iter().map(|n| {
-                let Fault { at, item, path, .. } = &faults[*n];
-                let rubric = file.items.get(at.rank.wrapping_sub(1)).and_then(statement);
-                sheets([&rubric.unwrap_or_default()[..], item, path])
+                let Fault { at, path, .. } = &faults[*n];
+                format!("{} {} {path}", at.rank, at.nth)
             });
-            let those: Vec<String> = those.collect();
-            sheets(
-                [&file.berth[..]]
-                    .into_iter()
-                    .chain(those.iter().map(String::as_str)),
-            )
+            let those = those.collect::<Vec<_>>().join("\n");
+            sheets([&file.berth[..], &file.items, &file.handed, &those])
         });
         let each: Vec<String> = each.collect();
         let berths: Vec<&str> = files.keys().map(|file| &kept[file].berth[..]).collect();
@@ -347,7 +336,7 @@ pub struct Cargo {
     pub homes: String,
     pub spellings: String,
     /// What the shapes of its types give, each beside the file of its type.
-    pub made: Vec<(String, Module)>,
+    pub made: Vec<(String, String)>,
 }
 
 /// What a load refuses: a message, and the words it is about.
@@ -360,17 +349,15 @@ impl Shelf {
         &self,
         entries: &[String],
         families: &[&str],
-        programs: &HashMap<String, String>,
+        programs: &HashMap<String, Arc<str>>,
     ) -> Result<Cargo, Refused> {
         static PRELUDES: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
             let files = prelude::files().iter();
             let files = files.map(|f| {
-                let mut module = unpacked(prelude::told(f).tree());
-                module.imports.clear();
-                let tree = packed(&module).unwrap_or_default();
+                let tree = prelude::told(f).tree();
                 (
                     format!("{PRELUDE}:{}", f.path),
-                    sheets([PRELUDE, f.path, f.written, &tree]),
+                    sheets([PRELUDE, f.path, f.written, tree]),
                 )
             });
             files.collect()
@@ -419,7 +406,7 @@ impl Shelf {
         let made = unbound(part());
         let made = made.as_chunks::<2>().0.iter();
         let made = made
-            .map(|[berth, items]| (berth.to_string(), unpacked(items)))
+            .map(|[berth, items]| (berth.to_string(), items.to_string()))
             .collect();
         let loaded = homes.lines().filter_map(|line| line.split(' ').next());
         Ok(Cargo {

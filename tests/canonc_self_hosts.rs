@@ -2,8 +2,8 @@
 //!
 //! `canonc/src/main.can` is the only host boundary: it reads a file and
 //! prints. Every other file is the compiler proper, whose way in,
-//! `feedback.can`, takes a program packed (`src/packed.rs`) and gives back
-//! the module as hex, or a diagnostic.
+//! `feedback.can`, takes a program packed (`canonc/src/parsed.can`) and gives
+//! back the module as hex, or a diagnostic.
 //!
 //! So the fixpoint is: run `canonc` over its own source, and the wasm it
 //! emits is a compiler. Instantiate that, hand it the same source, and it

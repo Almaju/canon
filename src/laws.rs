@@ -1,9 +1,8 @@
 //! Passages that their laws define: which ones wait for a body, the question
 //! put to `canonc` for them (`canonc/src/solved/appeal.can`) and what its
 //! answer makes of the file. A free type name in a law stands for any value.
-use crate::ast::{Item, EQUATION};
-use crate::packed::unpacked;
-use crate::reading::{sheets, unbound, Fault};
+use crate::reading::{sheets, unbound, Fault, Origin};
+use crate::stamped::LAW;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -24,49 +23,47 @@ pub fn key(question: &str) -> String {
     format!("{:016x}", hasher.finish())
 }
 
-/// What `answer` makes of the file whose declarations are `given`.
+/// What the solver makes of a file.
 pub struct Answered {
-    /// What it declares, with the bodies that were found, or as written, then
-    /// its laws over the types each names, which the checker reads like any
-    /// other declaration.
-    pub items: Vec<Item>,
-    /// The types that were found.
-    pub names: Vec<String>,
+    /// What it declares, packed, with the bodies that were found, or as
+    /// written, then its laws over the types each names, which the checker
+    /// reads like any other declaration.
+    pub items: String,
+    /// Where each comes from, for `stamped::Block`.
+    pub lines: String,
     /// Why no body follows from the laws.
     pub refusal: Option<Fault>,
 }
 
-pub fn answered(given: &[Item], answer: &str) -> Answered {
-    let at = |rank: &str| {
-        let item = given.get(rank.parse::<usize>().ok()?.checked_sub(1)?);
-        item.map(Item::at)
-    };
-    let at = |rank: &str| at(rank).unwrap_or_default();
+impl Answered {
+    /// The types that were found.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        let lines = self.lines.lines().filter_map(|line| line.split_once(' '));
+        let names = lines.map(|(_, name)| name);
+        names.filter(|name| !name.is_empty() && *name != LAW)
+    }
+}
+
+/// What `answer` makes of `file`, whose declarations are `given`.
+pub fn answered(file: u32, given: &str, answer: &str) -> Answered {
     let sheets = unbound(answer);
-    let sheet = |n: usize| sheets.get(n).copied().unwrap_or_default();
-    let refusal = sheet(0).split_once(':').map(|(rank, message)| Fault {
-        at: at(rank),
+    let refusal = sheets.first().and_then(|refusal| refusal.split_once(':'));
+    let refusal = refusal.map(|(rank, message)| Fault {
+        at: Origin {
+            file,
+            rank: rank.parse().unwrap_or_default(),
+            ..Origin::default()
+        },
         ..Fault::of_all(message)
     });
-    let mut items = match sheets.len() {
+    let (lines, items) = match sheets[..] {
+        [_, lines, items, laws] => (lines, items[..items.len() - 1].to_string() + laws),
         // The solver stopped.
-        1 => given.to_vec(),
-        _ => unpacked(sheet(2)).items,
+        _ => ("", given.to_string()),
     };
-    items.extend(unpacked(sheet(3)).items);
-    let mut names = Vec::new();
-    let lines = sheet(1).lines().filter_map(|line| line.split_once(' '));
-    for (item, (rank, name)) in items.iter_mut().zip(lines) {
-        item.come_from(at(rank));
-        match (item, name) {
-            (_, "") => {}
-            (Item::Function(law), EQUATION) => law.name = name.to_string(),
-            _ => names.push(name.to_string()),
-        }
-    }
     Answered {
         items,
-        names,
+        lines: lines.to_string(),
         refusal,
     }
 }

@@ -790,10 +790,7 @@ fn the_laws_of_the_prelude_are_well_typed() {
         let path = dir.join("main.can");
         std::fs::write(&path, laws).unwrap();
         let loaded = canon::loader::load_module(&path).unwrap();
-        let mut items = loaded.module.items.iter();
-        let is_law =
-            |item: &canon::ast::Item| matches!(item, canon::ast::Item::Function(f) if f.is_law());
-        assert!(items.any(is_law), "{name}");
+        assert!(!loaded.stamped.own('l').is_empty(), "{name}");
         assert!(loaded.refusal.is_none(), "{name}: {:?}", loaded.refusal);
         let file = canon::loader::file_id_of(&path);
         let errors = canon::checker::check_semantics(&loaded);

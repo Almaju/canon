@@ -115,9 +115,9 @@ Run -> Nothing ! Output
   ! new Output = old Output then Text(Fee(Order = 12))
 "#;
     let loaded = load("placed.can", source);
-    let own = &loaded.module.items[loaded.entry_items_start..];
-    let faults = own.iter().map(|item| Fault {
-        at: item.at(),
+    let own = ['e', 'o'].map(|mark| loaded.stamped.own(mark)).concat();
+    let faults = own.into_iter().map(|at| Fault {
+        at,
         ..Fault::of_all("")
     });
     let places = located(faults.collect());

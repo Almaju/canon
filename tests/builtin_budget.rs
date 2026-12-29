@@ -2,9 +2,9 @@
 //! (CLAUDE.md, `docs/src/spec/passages.md`) admits one only for wasm
 //! numerics, linear-memory layout, canonical-ABI machinery or a host
 //! boundary; everything else is Canon in `packages/canon`. `REASONS` gives
-//! each name in `BUILTINS` (`src/ast.rs`) its reason.
+//! each name in `BUILTINS` (`src/checker/mod.rs`) its reason.
 
-use canon::ast::builtin_pipe_vocabulary;
+use canon::checker::BUILTINS;
 
 #[derive(Debug, PartialEq)]
 enum Reason {
@@ -49,7 +49,7 @@ const REASONS: &[(&str, Reason)] = &[
 
 #[test]
 fn every_builtin_states_its_reason() {
-    let builtins: Vec<&str> = builtin_pipe_vocabulary().collect();
+    let builtins: Vec<&str> = BUILTINS.to_vec();
     let unexplained: Vec<&&str> = builtins
         .iter()
         .filter(|name| !REASONS.iter().any(|(known, _)| known == *name))

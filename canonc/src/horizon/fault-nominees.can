@@ -1,6 +1,6 @@
-Arm & Arrow & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Number & Operand & Piece & Pieces & Quoted & Signature & Source & Step & Steps & Template & Type & Typedef & Types & Variants & Word & Words from canonc
-Holdings & Reopened from solved
-Packed & Statement & Statements from core
+Arm & Arrow & Call & Datum & Decimal & Expr & Factors & Field & Hole & Item & Markup & Match & Method & Number & Operand & PackedRow & PackedRows & Piece & Pieces & Quoted & Signature & Step & Steps & Template & Type & Typedef & Types & Variants & Word & Words from canonc
+Holdings from solved
+Packed from core
 
 Arrow & PlaceSteps -> FaultNominees
   FaultNominees = ExprNominees(ExprTrail(Exprs = Body(Arrow) & PlaceSteps = PlaceSteps(HeldCount & PlaceSteps)))
@@ -67,6 +67,12 @@ Exprs -> PackedExprs
   PackedExprs = List(Exprs & (Expr -> Text = Packed(Expr)))
 
 FaultNominees = List(Text)
+
+HandedRows & PlacePath & RowRank -> FaultNominees
+  FaultNominees = FaultNominees(Item(RankedRow) & PlaceSteps = Split(Separator = "." & Text = PlacePath))
+    when RankedRow(PackedRows = HandedRows & RowRank) = RankedRow
+  FaultNominees = List(Text)() when RankedRow(PackedRows = HandedRows & RowRank) = Nothing
+
 HeldCount = Int
 
 HeldCount & PlaceSteps -> PlaceSteps
@@ -98,6 +104,10 @@ Operand & PlaceSteps -> InnerTrail
 OuterTrail = ExprTrail
 PackedExprs = List(Text)
 
+PackedRows & RowRank -> RankedRow | Nothing
+  Nothing when Int(RowRank) = MalformedInt
+  RankedRow = At(PackedRows & Int) when Int(RowRank) = Int
+
 Pieces & PlaceSteps -> InnerTrail
   InnerTrail = ExprTrail(Expr(Hole) & PlaceSteps = Skipped(PlaceSteps & 1))
     when At(Pieces & PlaceStep(PlaceSteps)) = Piece & Piece = Hole
@@ -105,14 +115,6 @@ Pieces & PlaceSteps -> InnerTrail
   InnerTrail = List(Expr)() when At(Pieces & PlaceStep(PlaceSteps)) = Piece & Piece = Words
 
 PlacePath = Text
-
-PlacePath & Text -> FaultNominees
-  FaultNominees = FaultNominees(Item & PlaceSteps = Split(Separator = "." & Text = PlacePath))
-    when First(Statements) = Statement & Statement = Item
-  FaultNominees = List(Text)() when First(Statements) = Nothing
-  FaultNominees = List(Text)() when First(Statements) = Statement & Statement != Item
-  Statements = Statements(Reopened(Source = "{Text};"))
-
 PlaceStep = Int
 PlaceSteps = List(Text)
 
@@ -140,6 +142,8 @@ PlaceSteps -> PlaceStep
   PlaceStep = -1 when First(PlaceSteps) = Text & Int(Text) = MalformedInt
   PlaceStep = Int when First(PlaceSteps) = Text & Int(Text) = Int
 
+RankedRow = PackedRow
+RowRank = Text
 ShapeTypes = Types
 TypeTrail = List(Text)
 

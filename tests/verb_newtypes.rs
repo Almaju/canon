@@ -74,6 +74,7 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/parts.can: Parts & Registry & Sought -> Reached",
     "canonc/src/checked/registry.can: Cases & Item -> Cased",
     "canonc/src/checked/registry.can: Declarations & Item -> Declaring",
+    "canonc/src/packed-rows.can: Cursor & PackedRows & Source -> RowsAt",
     "canonc/src/sheets.can: Cursor & Sheets & Source -> Unbound",
     "canonc/src/checked/takers.can: Arrow & Leaflet & Takings -> Leafed",
     "canonc/src/checked/takers.can: Arrow & Takings -> Noted",

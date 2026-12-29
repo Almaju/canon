@@ -8,7 +8,6 @@ mod tail;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use crate::playground as canonc;
 
-use crate::ast::Item;
 use crate::checker::ruled;
 use crate::library::Library;
 use crate::loader::LoadResult;
@@ -27,20 +26,16 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
     if loaded.is_page() {
         return Ok(core);
     }
-    component(crate::checker::wit(&loaded.module), library, core).map_err(|e| format!("{e:?}"))
+    component(loaded.wit(), library, core).map_err(|e| format!("{e:?}"))
 }
 
 /// The component that says of each test of `loaded`, the file at `path`,
 /// whether it holds, or `None` if there is no test.
 pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String> {
-    let own = loaded.module.items[loaded.entry_items_start..].iter();
-    let examples = own.filter(|item| is_example(item));
-    let labels = examples.map(|item| {
-        let lines = loaded
-            .examples
-            .get(&item.at())
-            .map_or("", |text| text)
-            .lines();
+    let examples = loaded.stamped.own('x').into_iter();
+    let labels = examples.map(|at| {
+        let text = loaded.examples.get(&(at.file, at.rank));
+        let lines = text.map_or("", |text| text).lines();
         lines.map(str::trim).collect::<Vec<_>>().join(" ")
     });
     let labels: Vec<String> = labels.collect();
@@ -51,7 +46,7 @@ pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String>
     if hex.is_empty() {
         return Ok(None);
     }
-    let bytes = component(crate::checker::wit(&loaded.module), None, core(&hex)?);
+    let bytes = component(loaded.wit(), None, core(&hex)?);
     bytes.map(Some).map_err(|e| format!("{e:?}"))
 }
 
@@ -80,12 +75,8 @@ pub fn question(loaded: &LoadResult, package: &str) -> String {
 /// The question on `loaded`, with `rest` between it and the WIT of what it
 /// binds.
 fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
-    let interfaces = ruled::interfaces(crate::checker::wit(&loaded.module), &loaded.stamped.roster);
+    let interfaces = ruled::interfaces(loaded.wit(), &loaded.stamped.roster);
     loaded.stamped.roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
-}
-
-fn is_example(item: &Item) -> bool {
-    matches!(item, Item::Function(f) if f.sides().is_some())
 }
 
 /// `core` made the component of the world that its imports and its exports

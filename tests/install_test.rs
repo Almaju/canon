@@ -217,13 +217,11 @@ fn loader_resolves_use_against_installed_bindgen() {
 
     let result = loader::load_module(&entry).expect("loader should resolve the bindgen import");
 
-    // The binding file declares `spin` and `wobble`; both should land in
-    // `module.items`. If resolution failed we'd never get here.
-    let item_count = result.module.items.len();
-    assert!(
-        item_count >= 2,
-        "expected the bindgen file's declarations to be loaded; got {item_count} items",
-    );
+    // The binding file declares `spin` and `wobble`, and both are loaded.
+    for name in ["Spin", "Wobble"] {
+        let roster = &result.stamped.roster;
+        assert!(roster.contains(name), "`{name}` is loaded; got {roster}");
+    }
 }
 
 #[test]
@@ -275,18 +273,10 @@ fn loader_falls_back_to_local_when_bindgen_does_not_exist() {
 
     let result =
         loader::load_module(&entry).expect("loader should fall through to local resolution");
-    let names: Vec<String> = result
-        .module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            canon::ast::Item::TypeDef(t) => Some(t.name.clone()),
-            _ => None,
-        })
-        .collect();
+    let roster = &result.stamped.roster;
     assert!(
-        names.iter().any(|n| n == "Marker"),
-        "expected `Marker` from marker.can to be loaded; got names {names:?}",
+        roster.contains("t6:Marker;"),
+        "expected `Marker` from marker.can to be loaded; got {roster}",
     );
 }
 

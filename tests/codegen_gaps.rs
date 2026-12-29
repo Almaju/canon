@@ -7,10 +7,9 @@
 //! These live here rather than in the `.can` fixture layers because a
 //! couple of the cases need a binding, which the loader reads in the files
 //! of an interface alone, and the reachability boundary
-//! (`entry_items_start`) needs direct control.
+//! (what is imported) needs direct control.
 
-use canon::ast::{Item, Module};
-use canon::checker;
+use canon::{checker, codegen::vendored_resolve};
 use std::collections::BTreeSet;
 
 mod common;
@@ -18,9 +17,10 @@ use common::parsed;
 
 const SEED: &str = "wasi:random/insecure-seed@0.3.3";
 
-/// The gaps that `module`, whose bindings are of the interface `urn`, meets.
-fn gap_errors(module: &Module, entry_items_start: usize, urn: &str) -> Vec<String> {
-    checker::check(module.clone(), entry_items_start, urn)
+/// The gaps that the program `own`, over `imported`, meets: both packed, with
+/// bindings of the interface `urn`.
+fn gap_errors(imported: &str, own: &str, urn: &str) -> Vec<String> {
+    checker::check([imported, own], urn, vendored_resolve())
         .iter()
         .map(|e| e.message().to_string())
         .filter(|message| message.contains("codegen-gaps.md"))
@@ -42,9 +42,9 @@ Run -> Nothing | Text
 
 Seed = Int
 "#;
-    let module = parsed(source);
+    let own = parsed(source);
 
-    let errors = gap_errors(&module, 0, SEED);
+    let errors = gap_errors(";", &own, SEED);
     assert_eq!(errors.len(), 1, "expected one gap error, got: {errors:?}");
     assert!(
         errors[0].contains("get-insecure-seed") && errors[0].contains("codegen-gaps.md"),
@@ -65,19 +65,11 @@ Run -> Nothing | Text
 
 Seed = Int
 "#;
-    let mut module = parsed(source);
-    for item in &mut module.items {
-        if let Item::TypeDef(t) = item {
-            let fields = ["Int", "Seed"].map(|name| canon::ast::TypeExpr::Named {
-                name: name.to_string(),
-                generics: vec![],
-            });
-            t.body = canon::ast::TypeExpr::Product {
-                fields: fields.to_vec(),
-            };
-        }
-    }
-    assert_eq!(gap_errors(&module, 0, SEED).len(), 1);
+    let own = parsed(source);
+    let [is, holds] = ["t4:Seed;f1:3:Int;;", "t4:Seed;f1:3:Int;1:4:Seed;;"];
+    assert!(own.contains(is), "{own}");
+    let own = own.replace(is, holds);
+    assert_eq!(gap_errors(";", &own, SEED).len(), 1);
 }
 
 #[test]
@@ -92,9 +84,9 @@ Run -> Nothing | Text
   Nothing when Perhaps() = Nothing
   Text = "no" when Perhaps() = Perhaps
 "#;
-    let module = parsed(source);
+    let own = parsed(source);
 
-    let errors = gap_errors(&module, 0, "wasi:example/x");
+    let errors = gap_errors(";", &own, "wasi:example/x");
     assert!(
         errors.is_empty(),
         "a scalar option return should not error, got: {:?}",
@@ -104,23 +96,17 @@ Run -> Nothing | Text
 
 #[test]
 fn no_error_for_unreachable_binding() {
-    // Same binding, but it's an *imported* item (index < entry_items_start)
+    // Same binding, but it's an *imported* item
     // that the entry never references — the file-granular loader pulls such
     // siblings in wholesale, and they must not error: a build compiles
     // only the reachable set.
-    let source = r#"
+    let imported = r#"
 Nothing -> Seed
   "get-insecure-seed"
 
 Seed = Int
-
-Run -> Nothing
 "#;
-    let module = parsed(source);
-
-    // Everything before the entry is imported.
-    let entry_start = module.items.len() - 1;
-    let errors = gap_errors(&module, entry_start, SEED);
+    let errors = gap_errors(&parsed(imported), &parsed("Run -> Nothing\n"), SEED);
     assert!(
         errors.is_empty(),
         "an unreachable binding must not error, got: {:?}",
@@ -141,9 +127,9 @@ Run -> Nothing | Text
   Nothing when Length(Lines()) = 0
   Text = "no" when Length(Lines()) != 0
 "#;
-    let module = parsed(source);
+    let own = parsed(source);
 
-    let errors = gap_errors(&module, 0, "wasi:example/x");
+    let errors = gap_errors(";", &own, "wasi:example/x");
     assert!(
         errors.is_empty(),
         "a `List<String>` return should not error, got: {:?}",
@@ -169,8 +155,8 @@ Run -> Nothing | Text
 Stream(Int) -> Counted
   Counted = 1
 "#;
-    let module = parsed(source);
-    let errors = gap_errors(&module, 0, "");
+    let own = parsed(source);
+    let errors = gap_errors(";", &own, "");
     assert_eq!(
         errors.len(),
         1,
