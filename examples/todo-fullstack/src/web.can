@@ -23,7 +23,7 @@ Model -> Html
   )
 
 Nothing -> AddForm
-  AddForm = Form(Msg = "add" & Text(Input = Placeholder("What needs doing?")))
+  AddForm = Form(Msg = "added" & Text(Input = Placeholder("What needs doing?")))
 
 Nothing -> ClearButton
   ClearButton = Button(Msg(Message = Clear) & Html = "Clear completed")

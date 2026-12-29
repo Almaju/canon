@@ -16,7 +16,7 @@ Run -> Nothing | Text ! Output
     = old Output
         then Encoded(Message = Delete(3))
         then Encoded(Message = Clear)
-        then Encoded(Message({"add":"milk \"2%\""}))
+        then Encoded(Message({"added":"milk \"2%\""}))
         then Encoded(Message(Json("\"clear\"")))
         then Encoded(Message({"rename":{"name":"bread","place":2}}))
         then FirstLine()

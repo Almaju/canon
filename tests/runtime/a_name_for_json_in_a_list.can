@@ -1,0 +1,17 @@
+Forged = Json
+
+Forged & Grown -> Grown
+  Grown = Grown(Grown = (Grown then Forged) & Limit = 3)
+
+Grown = List(Json)
+
+Grown & Limit -> Grown
+  Grown = Grown
+
+Int -> Forged
+  Forged = {"n":Int}
+
+Limit = Int
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Length(Grown(Forged(1) & Grown = List()))}"

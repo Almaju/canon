@@ -1,0 +1,2 @@
+Run -> Nothing ! Output
+  ! new Output = old Output then Substring(Text = "abcdef" & Text = "x" & To = 3)

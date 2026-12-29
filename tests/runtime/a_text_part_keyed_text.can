@@ -1,0 +1,5 @@
+Line = Int
+Note = Line & Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Encoded(Note(Line = 1 & Text = "a"))}"
