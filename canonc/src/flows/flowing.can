@@ -150,8 +150,7 @@ Item -> IsDamp
          | Length(
              Filtered(
                Invocations(Items = List(Item))
-               & Stem(Named(Type(Call)))
-                   = ("Eprint" | "Mapped" | "Stream" | "Unfolded")
+               & Stem(Named(Type(Call))) = ("Eprint" | "Mapped" | "Stream" | "Unfolded")
              )
            ) != 0)
 

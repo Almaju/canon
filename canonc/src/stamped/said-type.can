@@ -7,19 +7,22 @@ Arrow & Title -> MatchAnswer | Nothing
   MatchAnswer = Type(Arrow) when HeadName(Type(Arrow)) != Title | Length(Types(Type(Arrow))) != 0
   Nothing when HeadName(Type(Arrow)) = Title & Length(Types(Type(Arrow))) = 0
 
-Arrow -> TakenTypes
-  TakenTypes = Filtered(Inputs(Arrow) & Title(Type) != "Unit")
+Arrow -> TakenHeads
+  TakenHeads = List(Filtered(Inputs(Arrow) & Title(Type) != "Unit") & (Type -> Text = HeadName(Type)))
 
-ArrowRow & GivenHeads & OwnHeads & Title -> PlainMatch | Nothing
-  FitArrows = Filtered(ArrowRow & Length(TakenTypes(Arrow)) = Length(GivenHeads))
-  IsOwnForm = (Length(
-     Filtered(GivenHeads & Contains(Contained = Text & List = OwnHeads) = False)
-   ) = 0)
+ArrowRow & Atlas & HandedTypes & OwnHeads -> PlainMatch | Nothing
+  FitArrows = Filtered(ArrowRow & Length(TakenHeads(Arrow)) = Length(HandedTypes))
+  InputHeads = Folded(
+    FitArrows
+    & InputHeads = List(Text)()
+    & (Arrow & InputHeads -> InputHeads = InputHeads then TakenHeads(Arrow))
+  )
+  IsOwnForm = (Length(Filtered(HandedTypes & IsOwnType(Atlas & InputHeads & OwnHeads & Type) = False)) = 0)
   Nothing when Length(SameArrows) = 0 & (Length(FitArrows) != 1 | IsOwnForm)
   PlainMatch = First(FitArrows)
     when Length(SameArrows) = 0 & Length(FitArrows) = 1 & IsOwnForm = False
   PlainMatch = First(SameArrows) when Length(SameArrows) != 0
-  SameArrows = Filtered(FitArrows & List(TakenTypes(Arrow) & (Type -> Text = HeadName(Type))) = GivenHeads)
+  SameArrows = Filtered(FitArrows & TakenHeads(Arrow) = List(HandedTypes & (Type -> Text = HeadName(Type))))
 
 Atlas & CalledSort -> CalledType
   CalledName = Named(Type = CalleeType(CalledSort))
@@ -68,16 +71,14 @@ Atlas & CalledSort -> PipedType
 
 Atlas & CalledSort -> PlainAnswer | Nothing
   CalledName = Named(Type = CalleeType(CalledSort))
-  GivenHeads = List(
-    SaidTypes(Types = List(StampParts(CalledSort) & (StampPart -> Type = HandedType(StampPart))))
-    & (Type -> Text = HeadName(Type))
-  )
   PlainAnswer = MatchAnswer(
     Arrow = PlainMatch(
       ArrowRow = PlainArrows(Atlas & Title = CalledName)
-      & GivenHeads
+      & Atlas
+      & HandedTypes = SaidTypes(
+          Types = List(StampParts(CalledSort) & (StampPart -> Type = HandedType(StampPart)))
+        )
       & OwnHeads(Atlas & Type = PlainType(Text = CalledName))
-      & Title = CalledName
     )
     & Title = CalledName
   )
@@ -96,6 +97,12 @@ Atlas & CalledSort -> StartedType
     when Length(StampParts(CalledSort)) != 0 & CalledName != "List"
   StartedType = ReadType(Atlas & Type = CalleeType(CalledSort))
     when Length(StampParts(CalledSort)) = 0 & UnionText(Atlas & Title = CalledName) = Nothing
+
+Atlas & InputHeads & OwnHeads & Type -> IsOwnType
+  IsOwnType
+    = (Length(Filtered(KinHeads & Contains(Contained = Text & List = OwnHeads))) != 0
+         & Length(Filtered(KinHeads & Contains(Contained = Text & List = InputHeads))) = 0)
+  KinHeads = List(TypeKin(Atlas & Type) & (Type -> Text = HeadName(Type)))
 
 Atlas & StampParts -> EntryAnswer
   EntryAnswer = Type(Type & Exponent = 1 & Named = "Option") when First(ListTypes) = Type
@@ -139,13 +146,15 @@ EntryAnswer = Type
 FitArrows = ArrowRow
 FoldedType = Type
 FoldingTypes = Types
-GivenHeads = List(Text)
 HeldIn = Type
+InputHeads = List(Text)
 IsCountedTitle = Bool
 IsKeptTitle = Bool
 IsOwnForm = Bool
+IsOwnType = Bool
 IsPlainForm = Bool
 KeptTitles = List(Text)
+KinHeads = List(Text)
 KinOf = Types
 ListTypes = Types
 MatchAnswer = Type
@@ -168,5 +177,5 @@ StampParts -> FoldedType
   )
 
 StartedType = Type
-TakenTypes = Types
+TakenHeads = List(Text)
 UnionText = Text

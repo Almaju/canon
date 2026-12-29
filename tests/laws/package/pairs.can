@@ -1,11 +1,11 @@
 Pair = PairDigits
-PairDigit = Text
+PairDigit = Text where PairDigit = ("{IntDigit}" | "{Letter}")
 
 PairDigit -> PairWorth
   PairWorth(PairDigit = "{IntDigit}") = IntDigit - 48
   PairWorth(PairDigit = "{Letter}") = Letter - 87
 
-PairDigits = Text
+PairDigits = Text where PairDigits = ("{PairDigits}{PairDigit}" | "{PairDigit}")
 
 PairDigits -> PairNumber
   PairNumber >= 0
@@ -34,12 +34,8 @@ PairsRead = Text
 PairsWritten = Pairs
 
 Text -> PairDigit | Nothing
-  PairDigit("{IntDigit}") = "{IntDigit}"
-  PairDigit("{Letter}") = "{Letter}"
 
 Text -> PairDigits | Nothing
-  PairDigits("{PairDigits}{PairDigit}") = "{PairDigits}{PairDigit}"
-  PairDigits("{PairDigit}") = "{PairDigit}"
 
 Text -> PairsWritten
   PairsWritten("") = ""

@@ -6,21 +6,14 @@ PathWithQuery = Text
 Scheme = Text
 
 Text -> Url | InvalidUrl
-  Url("{UrlScheme}://{UrlHost}{UrlPath}") = "{UrlScheme}://{UrlHost}{UrlPath}"
 
 Text -> UrlHost | Nothing
-  UrlHost("{UrlHostByte}") = "{UrlHostByte}"
-  UrlHost("{UrlHostByte}{UrlHost}") = "{UrlHostByte}{UrlHost}"
 
 Text -> UrlPath | Nothing
-  UrlPath("") = ""
-  UrlPath("/{Text}") = "/{Text}"
 
 Text -> UrlScheme | Nothing
-  UrlScheme("http") = "http"
-  UrlScheme("https") = "https"
 
-Url = Text
+Url = Text where Url = "{UrlScheme}://{UrlHost}{UrlPath}"
 
 Url -> Authority
   Authority(Url = "{UrlScheme}://{UrlHost}{UrlPath}") = UrlHost
@@ -31,13 +24,13 @@ Url -> PathWithQuery
 Url -> Scheme
   Scheme(Url = "{UrlScheme}://{UrlHost}{UrlPath}") = UrlScheme
 
-UrlHost = Text
+UrlHost = Text where UrlHost = ("{UrlHostByte}" | "{UrlHostByte}{UrlHost}")
 UrlHostByte = Byte where 0 <= UrlHostByte <= 255 & UrlHostByte != 47
-UrlPath = Text
+UrlPath = Text where UrlPath = ("" | "/{Text}")
 
 UrlPath -> UrlTarget
   UrlTarget(UrlPath = "") = "/"
   UrlTarget(UrlPath = "/{Text}") = "/{Text}"
 
-UrlScheme = Text
+UrlScheme = Text where UrlScheme = ("http" | "https")
 UrlTarget = Text

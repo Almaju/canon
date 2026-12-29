@@ -124,11 +124,7 @@ Listing -> Expanded | Unread
     Items = Metrical
     & Made = (Items(
            Parsed(
-             Source = Folded(
-               Items(Listing)
-               & ""
-               & (Item & Text -> Text = "{Text}{Implied(Item & Registry)}")
-             )
+             Source = Folded(Refits & "" & (Item & Text -> Text = "{Text}{Implied(Item & Registry)}"))
            )
          )
          then Filtered(
@@ -137,11 +133,12 @@ Listing -> Expanded | Unread
                     Source = Folded(Metrical & "" & (Item & Text -> Text = "{Text}{Displayed(Item)}"))
                   )
                 )
-                & IsWritten(Item & Items(Listing)) = False
+                & IsWritten(Item & Refits) = False
               ))
   )
-  Metrical = List(Items(Listing) & (Item -> Item = Gauged(Item = Restated(Item & Registry))))
-  Registry = Registry(Listing)
+  Metrical = List(Refits & (Item -> Item = Gauged(Item = Restated(Item & Registry))))
+  Refits = Refits(IsCurt = False & Items(Listing))
+  Registry = Registry(Listing(Listing & Items = Refits))
 
 Listing -> Registry
   Registry = Folded(

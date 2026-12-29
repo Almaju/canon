@@ -1518,7 +1518,7 @@ fn carry_once(items: &mut Vec<Item>, entry_items_start: &mut usize) {
 }
 
 /// What a constructor of one input takes.
-fn carried_from(f: &FunctionDef) -> String {
+pub(crate) fn carried_from(f: &FunctionDef) -> String {
     let receiver = f.receiver.iter().map(|r| r.name.clone());
     let params = { f.params.iter() }.map(|p| crate::ast::type_expr_canonical(&p.ty));
     receiver.chain(params).collect::<Vec<_>>().join(" ")

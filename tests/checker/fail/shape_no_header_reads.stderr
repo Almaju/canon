@@ -1,0 +1,1 @@
+error[tests/checker/fail/shape_no_header_reads.can:6:1]: the shape of a `Scheme` is read under `Text -> Scheme | Nothing`: write that header in this file

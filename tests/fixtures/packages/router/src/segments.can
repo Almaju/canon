@@ -1,5 +1,5 @@
 RoutePath -> Segments
-  Segments = Filtered(Split(Separator = "/" & RoutePath) & Test = (Text -> Bool = Length(Text) > 0))
+  Segments = Filtered(Split(Separator = "/" & RoutePath) & Length(Text) > 0)
 
 Segments = List(Text)
 

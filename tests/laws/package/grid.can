@@ -1,4 +1,4 @@
-Cell = Text
+Cell = Text where Cell = ("{CellByte}" | "{CellByte}{Cell}")
 CellByte = Byte where 48 <= CellByte <= 57
 Cells = List(Cell)
 Extent = Int
@@ -8,8 +8,6 @@ Int -> CellByte | Nothing
 Malformed = Text
 
 Text -> Cell | Nothing
-  Cell("{CellByte}") = "{CellByte}"
-  Cell("{CellByte}{Cell}") = "{CellByte}{Cell}"
 
 Text -> Cells | Malformed
   Cells("[]") = List()

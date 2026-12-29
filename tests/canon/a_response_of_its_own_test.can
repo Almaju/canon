@@ -1,0 +1,8 @@
+Int -> Response | Low
+  Low = "low" when Int <= 1
+  Response = "a" when Int > 1
+
+Low = Text
+Response = Text
+
+Response(Int = 2) = "a"

@@ -180,8 +180,9 @@ Atlas & GivenType & HeadName -> IsKinNamed
   )
 
 Atlas & GivenType & IsLooseFit & Type -> IsBoundTo
-  IsBoundTo = (Title(Type = GivenType) = "_"
-     | IsAmongSame(LeftType = Type & Types = TypeKin(Atlas & Type = GivenType)))
+  IsBoundTo
+    = (Title(Type = GivenType) = "_"
+         | IsAmongSame(LeftType = Type & Types = TypeKin(Atlas & Type = GivenType)))
     when IsLooseFit
   IsBoundTo = (Title(Type = GivenType) = "_" | IsSameType(LeftType = Type & RightType = GivenType))
     when IsLooseFit = False

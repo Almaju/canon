@@ -891,12 +891,13 @@ Before & Body & Scope -> Lowered | Failure
   Lowered = Lowered(Lowered & Code = (Before then Code(Lowered)))
     when Lowered(Body & Scope) = Lowered
 
+Beneath = Named
+
 Beneath & Catalog & Items & Within -> Akin
   Akin
     = Suits(Catalog & Items & Named = Within & Sought = Beneath & Strict = False)
         | Suits(Catalog & Items & Named = Beneath & Sought = Within & Strict = False)
 
-Beneath = Named
 Bid = Found
 Bidden = Found
 Binding = Local & Named
@@ -1415,18 +1416,18 @@ Catalog & Items & Named & Sought & Strict -> Suits
   Bool = (Erased(Named) = Erased(Named = Sought) & Alone)
   Rooted = Rooted(Catalog & Items & Named = Sought)
   Suits
-    = (Akin(
-         Beneath = Succeeded(Actuals(Named = Sought))
-         & Catalog
-         & Items
-         & Within = Succeeded(Actuals(Named))
-       )
-         & Akin(
-             Beneath = Faulted(Actuals(Named = Sought))
-             & Catalog
-             & Items
-             & Within = Faulted(Actuals(Named))
-           ))
+    = Akin(
+          Beneath = Succeeded(Actuals(Named = Sought))
+          & Catalog
+          & Items
+          & Within = Succeeded(Actuals(Named))
+        )
+        & Akin(
+            Beneath = Faulted(Actuals(Named = Sought))
+            & Catalog
+            & Items
+            & Within = Faulted(Actuals(Named))
+          )
     when Bool = False
       & Named != ("Int" | "List" | "String")
       & Strict = False

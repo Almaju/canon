@@ -1,12 +1,10 @@
 Int -> WireByte | Nothing
 
 Text -> WireDigits | Nothing
-  WireDigits("{WireByte}") = "{WireByte}"
-  WireDigits("{WireDigits}{WireByte}") = "{WireDigits}{WireByte}"
 
 WireBlock = WireDigits
 WireByte = Byte where 0 <= WireByte <= 255
-WireDigits = Text
+WireDigits = Text where WireDigits = ("{WireByte}" | "{WireDigits}{WireByte}")
 
 WireDigits -> WireNumber
   WireNumber >= 0

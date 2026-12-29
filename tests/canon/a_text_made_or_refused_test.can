@@ -1,0 +1,18 @@
+Listed = List(Text)
+
+Listed -> Tabled
+  Tabled = "{Length(Listed)}"
+
+Low = Text
+Source = Text
+
+Source -> Listed | Low
+  Listed = List(Source) when Length(Source) > 1
+  Low = "low" when Length(Source) <= 1
+
+Source -> Tabled | Low
+  Tabled = Tabled(Listed)
+
+Tabled = Text
+
+Tabled(Source = "aa") = "1"

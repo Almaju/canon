@@ -331,9 +331,7 @@ const PINNED: &[&str] = &[
     "packages/canon/src/float/magnitude.can: DecimalDivided & LimbsDivisor -> DecimalStep",
     // Who waits for a place looks again, knowing who had it and since when.
     "packages/canon/src/fs/place-lock.can: LockTurn -> LockTurned",
-    // canonc's generics: an instance is a new tree with formals replaced
-    // (types, expressions, arms, a dispatch's patterns specialized), and
-    // inference folds the arguments found so far into the next guess.
+    // A type taken several times (`Int^2`) is written as many times.
     "canonc/src/spread.can: Inputs -> Unrolled",
     "canonc/src/spread.can: Items -> Spread",
     // A function becomes a type and its constructor, for the later phases.
@@ -443,6 +441,10 @@ const PINNED: &[&str] = &[
     "canonc/src/written/contrary.can: Node -> Contrary",
     "canonc/src/written/expanded.can: Item & Registry -> Restated",
     "canonc/src/written/expanded.can: Node & Swaps -> Replaced",
+    "canonc/src/written/refits.can: Couple & Cuts -> Brief",
+    "canonc/src/written/refits.can: Couple & IsCurt -> Wedded",
+    "canonc/src/written/refits.can: IsCurt & Item & Items -> Respoken",
+    "canonc/src/written/refits.can: IsCurt & Items -> Refits",
     "canonc/src/written/swap.can: Law & Swaps -> Rule",
     "canonc/src/written/swap.can: Node & Swaps -> Swapped",
     "canonc/src/written/swap.can: Node & Swaps -> Rebuilt",

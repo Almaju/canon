@@ -2,7 +2,7 @@ Int -> OctalDigit | Nothing
 
 Octal = Int
 OctalDigit = Byte where 48 <= OctalDigit <= 55
-OctalDigits = Text
+OctalDigits = Text where OctalDigits = ("{OctalDigits}{OctalDigit}" | "{OctalDigit}")
 
 OctalDigits -> OctalWorth
   OctalWorth(OctalDigits = "{OctalDigits}{OctalDigit}") = OctalWorth(OctalDigits) * 8 + (OctalDigit - 48)
@@ -15,8 +15,6 @@ Text -> Octal | Nothing
   Octal("{OctalDigits}") = OctalWorth(OctalDigits)
 
 Text -> OctalDigits | Nothing
-  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
-  OctalDigits("{OctalDigit}") = "{OctalDigit}"
 
 Text -> Shown
   Shown = "no" when Octal(Text) = Nothing

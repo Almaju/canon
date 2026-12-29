@@ -19,7 +19,7 @@ Octal -> Offset
   Offset(Octal(Offset)) = Offset
 
 OctalDigit = Byte where 48 <= OctalDigit <= 55
-OctalDigits = Text
+OctalDigits = Text where OctalDigits = ("{OctalDigits}{OctalDigit}" | "{OctalDigit}")
 
 OctalDigits -> OffsetValue
   OffsetValue(OctalDigits = "{OctalDigits}{OctalDigit}") = OffsetValue(OctalDigits) * 8 + (OctalDigit - 48)
@@ -50,5 +50,3 @@ Text -> Bits | Nothing
 Text -> Octal | Nothing
 
 Text -> OctalDigits | Nothing
-  OctalDigits("{OctalDigits}{OctalDigit}") = "{OctalDigits}{OctalDigit}"
-  OctalDigits("{OctalDigit}") = "{OctalDigit}"

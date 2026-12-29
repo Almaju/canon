@@ -1,11 +1,11 @@
-Column = Text
+Column = Text where Column = ("" | "{ColumnByte}{Column}")
 ColumnByte = Byte where 32 <= ColumnByte <= 255 & ColumnByte != 44
 Columns = List(Column)
 Greeted = Text
 
 Int -> ColumnByte | Nothing
 
-Line = Text
+Line = Text where Line = ("{Column}" | "{Column},{Line}")
 
 Line -> Columns
   Columns(Line = "{Column}") = List(Column)
@@ -18,13 +18,9 @@ Line -> Rank
 Rank = Int
 
 Text -> Column | Nothing
-  Column("") = ""
-  Column("{ColumnByte}{Column}") = "{ColumnByte}{Column}"
 
 Text -> Greeted
   Greeted = "who is {Text}?"
   Greeted("hello {Column 1},{Column 2}") = "{Column 2} {Column 1}"
 
 Text -> Line | Nothing
-  Line("{Column}") = "{Column}"
-  Line("{Column},{Line}") = "{Column},{Line}"

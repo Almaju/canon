@@ -1,6 +1,6 @@
 Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & Volumes from loaded
 Cored & Packed & Rendition & Statements & Trace & Traces & Transcript & Uttering & Utterings from core
-Example & Fault & Flat & Import & Item & Items & Laid & Listing & Named & Node & Parsed & Shown & Source & Token & Unread from written
+Example & Fault & Flat & Import & IsCurt & Item & Items & Laid & Listing & Named & Node & Parsed & Refits & Shown & Source & Token & Unread from written
 Glossary & Title from kinds
 Nth & Sheet & Sheets from canonc
 Rephrased from addresses
@@ -78,7 +78,7 @@ Errata = Text
 Exhibits = Text
 
 Glossary & Volume -> Tidings
-  Curtailed = List(Items(Parsed) & (Item -> Item = Curt(Glossary & Item)))
+  Curtailed = Refits(IsCurt = True & Items = List(Items(Parsed) & (Item -> Item = Curt(Glossary & Item))))
     when Parsed(Source(Volume)) = Parsed
   Tidings = "" when Parsed(Source(Volume)) = Parsed & Curtailed = Items(Parsed)
   Tidings = "" when Parsed(Source(Volume)) = Unread
