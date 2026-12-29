@@ -67,11 +67,9 @@ pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
         Item::TypeDef(_) => None,
     });
     let bindings: Vec<String> = bindings.collect();
-    let mut capabilities: Vec<String> = super::capabilities(&module.items).into_iter().collect();
-    capabilities.sort();
     let parts = [
         pack(&abroad),
-        Some(capabilities.join(" ")),
+        Some(super::capabilities(&module.items)),
         pack(&equations),
         pack(&imported),
         Some(if library { "library" } else { "" }.to_string()),

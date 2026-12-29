@@ -1,13 +1,9 @@
-use canon::ast::{
-    is_entry, is_test_constructor, is_test_newtype, EntryWorld, Expr, Item, Module, TypeExpr,
-};
+use canon::ast::{is_entry, EntryWorld, Item};
 use canon::checker;
 use canon::codegen;
-use canon::error::{CanonError, Span};
+use canon::error::CanonError;
 use canon::library::Library;
 use canon::loader::{self, LoadResult};
-use canon::made;
-use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -1278,15 +1274,20 @@ fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
     let bytes = generate(entry, loaded)
         .map_err(|e| eprintln!("error: {e}"))
         .ok()?;
-    let root = canon::install::find_project_root(Path::new(entry));
-    match root {
-        Some(root) if !canon::ast::is_page(&loaded.module.items) => {
-            canon::compose::plug(bytes, &root)
-                .map_err(|e| eprintln!("error: {e}"))
-                .ok()
-        }
-        _ => Some(bytes),
+    match canon::ast::is_page(&loaded.module.items) {
+        true => Some(bytes),
+        false => plugged(entry, bytes),
     }
+}
+
+/// `bytes`, entered at `entry`, with the components its project ships.
+fn plugged(entry: &str, bytes: Vec<u8>) -> Option<Vec<u8>> {
+    let Some(root) = canon::install::find_project_root(Path::new(entry)) else {
+        return Some(bytes);
+    };
+    canon::compose::plug(bytes, &root)
+        .map_err(|e| eprintln!("error: {e}"))
+        .ok()
 }
 
 fn generate(entry: &str, loaded: &LoadResult) -> Result<Vec<u8>, String> {
@@ -1390,7 +1391,7 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
 ///   ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)
 /// ```
 ///
-/// We load the module via the regular loader, then add a `Run` that
+/// We load the module via the regular loader; `canonc` adds a `Run` that
 /// says of each test and each example whether it holds.
 fn cmd_test(args: &[String]) {
     let target = require_file(args);
@@ -1404,10 +1405,9 @@ fn cmd_test(args: &[String]) {
         return;
     }
 
-    let Some((count, component_bytes)) = compile_test_file(target) else {
+    let Some(component_bytes) = compile_test_file(target) else {
         process::exit(1);
     };
-    println!("running {} test(s) from {}", count, target);
     canon::runtime::run_component(&component_bytes, &[]);
 }
 
@@ -1428,13 +1428,11 @@ fn cmd_test_dir(dir: &str) {
         process::exit(1);
     }
 
-    let mut components: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut components: Vec<Vec<u8>> = Vec::new();
     let mut compile_failures = 0usize;
     for file in &files {
         match compile_test_file(file) {
-            Some((count, bytes)) => {
-                components.push((format!("running {} test(s) from {}", count, file), bytes));
-            }
+            Some(bytes) => components.push(bytes),
             None => compile_failures += 1,
         }
     }
@@ -1458,13 +1456,12 @@ fn cmd_test_dir(dir: &str) {
 }
 
 /// Load, check, and codegen one `*_test.can` file into a runnable
-/// component, returning `(test count, component bytes)` — or `None`
-/// after printing diagnostics. Shared by single-file `canon test <file>`
+/// component — or `None` after printing diagnostics. Shared by single-file `canon test <file>`
 /// and the `canon test <dir>` batch runner, which is why load failures
 /// print and return rather than exiting: one bad file in a directory
 /// shouldn't abort the rest.
-fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
-    let mut loaded = load_with(file_path, loader::load_tests)?;
+fn compile_test_file(file_path: &str) -> Option<Vec<u8>> {
+    let loaded = load_with(file_path, loader::load_tests)?;
 
     // Reject test files that try to define their own `Run`: we write it.
     let own = &loaded.module.items[loaded.entry_items_start..];
@@ -1480,29 +1477,6 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         return None;
     }
 
-    let test_types: HashSet<String> = loaded.module.items[loaded.entry_items_start..]
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(t) if is_test_newtype(t) => Some(t.name.name.clone()),
-            _ => None,
-        })
-        .collect();
-    let capabilities = checker::capabilities(&loaded.module.items);
-    let tests: Vec<(String, Vec<String>)> = loaded.module.items[loaded.entry_items_start..]
-        .iter()
-        .filter_map(|item| match item {
-            Item::Function(f) if is_test_constructor(f, &test_types, &capabilities) => Some((
-                f.name.name.clone(),
-                f.params
-                    .iter()
-                    .filter_map(|ty| ty.simple_name())
-                    .map(str::to_string)
-                    .collect(),
-            )),
-            _ => None,
-        })
-        .collect();
-
     let errors = checker::check_loaded(&loaded);
     if !errors.is_empty() {
         for err in &errors {
@@ -1512,128 +1486,16 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         return None;
     }
 
-    // Each equation is numbered (`=1`, `=2`, …) so the harness can call
-    // it, and labelled with what it says.
-    let mut equations: Vec<String> = Vec::new();
-    let mut shown: Vec<Option<Expr>> = Vec::new();
-    let mut file = 0;
-    let mut items = std::mem::take(&mut loaded.module.items);
-    for item in &mut items[loaded.entry_items_start..] {
-        let Item::Function(f) = item else { continue };
-        if f.sides().is_none() {
-            continue;
-        }
-        let gives = loaded.shown.remove(&canon::reading::origin(&f.span));
-        let Some(text) = loaded.written(&f.span) else {
-            continue;
-        };
-        shown.push(gives);
-        file = f.span.file;
-        let lines: Vec<&str> = text.lines().map(str::trim).collect();
-        equations.push(lines.join(" "));
-        f.name.name = format!("{}{}", canon::ast::EQUATION, equations.len());
-    }
-    loaded.module.items = items;
-
-    if tests.is_empty() && equations.is_empty() {
+    let tests = codegen::tests(&loaded, file_path)
+        .map_err(|e| eprintln!("error: {e}"))
+        .ok()?;
+    if tests.is_none() {
         eprintln!(
             "error: no tests found in `{}`: write an example (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)",
             file_path
         );
-        return None;
     }
-
-    // Make a `main` that runs each test, and splice it into the loaded
-    // module: the runtime sees ordinary expressions.
-    let received: std::collections::BTreeSet<&str> = tests
-        .iter()
-        .flat_map(|(_, caps)| caps.iter().map(String::as_str))
-        .collect();
-    let received: Vec<_> = received.into_iter().map(made::ty).collect();
-    let given: Vec<bool> = shown
-        .into_iter()
-        .enumerate()
-        .map(|(i, value)| value.map(|value| gives(&mut loaded, file, i + 1, value)))
-        .map(|given| given.is_some())
-        .collect();
-    let equations: Vec<_> = equations.into_iter().zip(given).collect();
-    let body = test_body(&tests, &equations);
-    let main = made::passage(received, made::ty("Run"), body);
-    let main = canon::spans::numbered(
-        Module {
-            imports: vec![],
-            items: vec![main],
-            span: Span::default(),
-            wit: None,
-        },
-        0,
-    );
-    loaded.module.items.extend(main.items);
-
-    Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
-}
-
-/// The name of the text of what the `n`th example gives, that no source
-/// can spell.
-fn given_by(n: usize) -> String {
-    format!("Given{}{n}", canon::ast::EQUATION)
-}
-
-/// Declares `value`, the text of what the `n`th example gives.
-fn gives(loaded: &mut LoadResult, file: u32, n: usize, value: Expr) {
-    let name = given_by(n);
-    let gives = made::passage(vec![], made::ty(&name), value);
-    let module = Module {
-        imports: vec![],
-        items: vec![made::named(&name, made::ty("String")), gives],
-        span: Span::default(),
-        wit: None,
-    };
-    let read = canon::spans::numbered(module, file);
-    loaded.module.items.extend(read.items);
-}
-
-/// Runs each test and says how it went. The harness receives every
-/// capability a test takes, like any entry, and hands each test its own.
-/// A test prints `[ ok ] name` and yields 0, or `[FAIL] name: message`
-/// (the message is what its `TestResult` refuses, or what the left side
-/// of an example gives, where that has a text) and yields 1. Any
-/// failure ends the run with an empty error: exit code 1.
-fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> Expr {
-    use made::{arm, int, make, of, text, ty, var};
-    let yields = |ty: TypeExpr, said: Expr, value: i64| {
-        let printed = said.with("Print", vec![var("Unit")]);
-        let mut arm = arm(ty, "Int", printed);
-        arm.body.exprs.push(int(value));
-        arm
-    };
-    let failed = |label: &str| text(format!("[FAIL] {label}"));
-    let passed = |label: &str| text(format!("[ ok ] {label}"));
-    let probes = tests.iter().map(|(name, caps)| {
-        let why = failed(&format!("{name}: ")).with("Joined", vec![var("String")]);
-        make(name, caps.iter().map(|cap| var(cap))).told(vec![
-            yields(of("Err", vec![ty("String")]), why, 1),
-            yields(of("Ok", vec![ty("Unit")]), passed(name), 0),
-        ])
-    });
-    // The equation numbered `=1`, a name no source can spell.
-    let checks = equations.iter().enumerate().map(|(i, (label, given))| {
-        let why = match given {
-            true => failed(&format!("{label}: it is "))
-                .with("Joined", vec![make(&given_by(i + 1), vec![])]),
-            false => failed(label),
-        };
-        make(&format!("{}{}", canon::ast::EQUATION, i + 1), vec![]).told(vec![
-            yields(ty("False"), why, 1),
-            yields(ty("True"), passed(label), 0),
-        ])
-    });
-    let failures = probes.chain(checks).reduce(|a, b| a.with("Sum", vec![b]));
-    let failures = failures.expect("a test to run");
-    failures.with("Eq", vec![int(0)]).told(vec![
-        arm(ty("False"), "Run", make("Err", vec![text("")])),
-        arm(ty("True"), "Run", make("Ok", vec![])),
-    ])
+    plugged(file_path, tests?)
 }
 
 /// `canon run [target] [-p name] [--addr <ip:port>] [args...]`

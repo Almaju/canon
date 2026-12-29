@@ -21,33 +21,73 @@ use wit_parser::Resolve;
 /// `library` if it is one, or a web app's core module. `Err` when `canonc`
 /// refuses what the checker accepts, which is a defect.
 pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, String> {
-    let resolve = crate::checker::wit(&loaded.module);
-    let question =
-        question(loaded, library.map_or("", |library| &library.package)).ok_or("not packed")?;
-    let hex = canonc::said("emitted", question).ok_or("trapped")?;
+    let package = library.map_or("", |library| &library.package);
+    let question = question(loaded, package).ok_or("not packed")?;
+    let core = core(&canonc::said("emitted", question).ok_or("trapped")?)?;
+    if crate::ast::is_page(&loaded.module.items) {
+        return Ok(core);
+    }
+    component(crate::checker::wit(&loaded.module), library, core).map_err(|e| format!("{e:?}"))
+}
+
+/// The component that says of each test of `loaded`, the file at `path`,
+/// whether it holds, or `None` if there is no test.
+pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String> {
+    let own = loaded.module.items[loaded.entry_items_start..].iter();
+    let examples: Vec<_> = own
+        .filter_map(|item| match item {
+            Item::Function(f) if is_example(item) => {
+                Some(Item::Function(ruled::written(f.clone())))
+            }
+            _ => None,
+        })
+        .collect();
+    let labels = examples.iter().map(|item| {
+        let lines = loaded.written(&item.span()).unwrap_or_default().lines();
+        lines.map(str::trim).collect::<Vec<_>>().join(" ")
+    });
+    let rest = [
+        path.to_string(),
+        crate::checker::capabilities(&loaded.module.items),
+        packed_items(&examples).ok_or("not packed")?,
+        sheets(labels),
+        loaded.shown.clone(),
+    ];
+    let question = asked(loaded, rest).ok_or("not packed")?;
+    let hex = canonc::said("rehearsed", question).ok_or("trapped")?;
     if hex.is_empty() {
-        let empty = wasm_encoder::Module::new().finish();
-        return component(resolve, library, empty).map_err(|e| format!("{e:?}"));
+        return Ok(None);
+    }
+    let bytes = component(crate::checker::wit(&loaded.module), None, core(&hex)?);
+    bytes.map(Some).map_err(|e| format!("{e:?}"))
+}
+
+/// The core module that `hex` writes, or what is wrong.
+fn core(hex: &str) -> Result<Vec<u8>, String> {
+    if hex.is_empty() {
+        return Ok(wasm_encoder::Module::new().finish());
     }
     if !hex.starts_with("0061736d") {
-        return Err(hex);
+        return Err(hex.to_string());
     }
     let core: Vec<u8> = (0..hex.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
         .collect::<Option<_>>()
         .ok_or("odd bytes")?;
-    let core = tail::calls(&core);
-    if crate::ast::is_page(&loaded.module.items) {
-        return Ok(core);
-    }
-    component(resolve, library, core).map_err(|e| format!("{e:?}"))
+    Ok(tail::calls(&core))
 }
 
 /// What `canonc` is asked to compile `loaded`: what its files take from
 /// elsewhere, what they declare, the name of the library they are, if they are
 /// one, and the WIT of what they bind.
 pub fn question(loaded: &LoadResult, package: &str) -> Option<String> {
+    asked(loaded, [package.to_string()])
+}
+
+/// The question on `loaded`, with `rest` between its items and the WIT of
+/// what they bind.
+fn asked<const N: usize>(loaded: &LoadResult, rest: [String; N]) -> Option<String> {
     let mut bindings = Vec::new();
     let (imported, own) = loaded.module.items.split_at(loaded.entry_items_start);
     let imported = compiled(imported, &mut bindings);
@@ -55,35 +95,28 @@ pub fn question(loaded: &LoadResult, package: &str) -> Option<String> {
     let interfaces = (!bindings.is_empty())
         .then(|| ruled::interfaces(crate::checker::wit(&loaded.module), &bindings))
         .flatten();
-    let sheets = [
-        packed_items(&imported)?,
-        packed_items(&own)?,
-        package.to_string(),
-    ];
-    let sheets = sheets.iter().chain(&interfaces);
-    Some(
-        sheets
-            .map(|text| format!("{}:{text}", text.len()))
-            .collect(),
-    )
+    let items = [packed_items(&imported)?, packed_items(&own)?];
+    Some(sheets(items.into_iter().chain(rest).chain(interfaces)))
 }
 
-/// `items` as `canonc` compiles them, each copy of a generic one by its own
-/// name. `bindings` takes the path of each whose WIT it reads.
+fn sheets(texts: impl Iterator<Item = String>) -> String {
+    texts.map(|text| format!("{}:{text}", text.len())).collect()
+}
+
+fn is_example(item: &Item) -> bool {
+    matches!(item, Item::Function(f) if f.sides().is_some())
+}
+
+/// `items` as `canonc` compiles them, without the examples. `bindings` takes the path of each whose WIT it reads.
 fn compiled(items: &[Item], bindings: &mut Vec<String>) -> Vec<Item> {
     let mut out = Vec::new();
-    for item in items.iter().filter(|item| !crate::stamped::is_schema(item)) {
+    let is_run = |item: &&Item| !crate::stamped::is_schema(item) && !is_example(item);
+    for item in items.iter().filter(is_run) {
         match item.clone() {
-            Item::Function(f) if f.sides().is_some() => out.extend(called(f)),
             Item::Function(f) if f.extern_wasm.is_some() => out.push(bound(f, bindings)),
             Item::Function(f) => out.push(Item::Function(ruled::written(f))),
             item => out.push(item),
         }
-    }
-    for item in &mut out {
-        crate::ast::each_name(item, &mut |name| {
-            *name = name.replace(crate::ast::EQUATION, "Equation");
-        });
     }
     out
 }
@@ -135,23 +168,6 @@ fn hold(f: &mut FunctionDef, path: &str) {
         name: path.to_string(),
         span: f.span,
     })];
-}
-
-/// The example `example` as the passage from nothing that the harness calls.
-fn called(mut example: FunctionDef) -> [Item; 2] {
-    let is = TypeDef {
-        name: example.name.clone(),
-        generic_params: Vec::new(),
-        body: example.return_ty,
-        function: false,
-        span: example.span,
-    };
-    example.return_ty = TypeExpr::Named {
-        name: example.name.name.clone(),
-        generics: Vec::new(),
-        span: example.span,
-    };
-    [Item::TypeDef(is), Item::Function(example)]
 }
 
 /// `core` made the component of the world that its imports and its exports

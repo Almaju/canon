@@ -1,5 +1,5 @@
 use crate::error::Span;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
 pub struct Module {
@@ -365,27 +365,6 @@ pub fn is_entry(f: &FunctionDef, items: &[Item], world: EntryWorld) -> bool {
     f.extern_wasm.is_none()
         && entry_world_of(&f.return_ty) == Some(world)
         && !items.iter().any(is_own)
-}
-
-/// A test is a result newtype of `TestResult` (`SumIsThree = TestResult`)…
-pub fn is_test_newtype(t: &TypeDef) -> bool {
-    t.generic_params.is_empty()
-        && matches!(
-            &t.body,
-            TypeExpr::Named { name, generics, .. } if name == "TestResult" && generics.is_empty()
-        )
-}
-
-/// …and what gives it takes capabilities only.
-pub fn is_test_constructor(
-    f: &FunctionDef,
-    test_types: &HashSet<String>,
-    capabilities: &HashSet<String>,
-) -> bool {
-    test_types.contains(&f.name.name)
-        && f.params
-            .iter()
-            .all(|ty| ty.simple_name().is_some_and(|n| capabilities.contains(n)))
 }
 
 /// A **message** is the one input a command takes beside the value it

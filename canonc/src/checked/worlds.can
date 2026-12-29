@@ -47,6 +47,10 @@ Arrow -> IsView
              )
            ) = 1)
 
+Capabilities & Own -> Tried
+  Trials = Trials(Own)
+  Tried = Filtered(Performed(Items = Own) & IsTried(Arrow & Capabilities & Trials))
+
 IsHeeding = Bool
 IsModel = Bool
 IsPage = Bool
@@ -122,6 +126,28 @@ Model & Performed & Registry -> IsPaged
          & Length(Filtered(Performed & IsHeeding(Arrow & Model))) = 1)
 
 Models = List(Text)
+
+Own -> Trials
+  Trials = Folded(
+    Own
+    & Trials = List(Text)()
+    & (Item & Trials -> Trials
+        Trials = Trials
+          when Item = Typedef
+            & Shape(Typedef) = Factors
+            & (Length(Letters(Item)) != 0
+                 | Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type))))
+                     != "TestResult")
+        Trials = Trials then Title(Item)
+          when Item = Typedef
+            & Shape(Typedef) = Factors
+            & Length(Letters(Item)) = 0
+            & Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type)))) = "TestResult"
+        Trials = Trials when Item = (Arrow | Signature)
+        Trials = Trials when Item = Typedef & Shape(Typedef) = Variants
+      )
+  )
+
 Performed = List(Arrow)
 
 Performed & Registry -> Models
@@ -143,7 +169,9 @@ Program & Registry -> Worlds
   Worlds = Worlds(
     IsPage(Program & Registry)
     & IsRun(Program)
-    & IsTested = (IsLibrary(Program) | Length(Equations(Program)) != 0 | Length(Tried(Program)) != 0)
+    & IsTested = (IsLibrary(Program)
+         | Length(Equations(Program)) != 0
+         | Length(Tried(Capabilities(Program) & Own(Program))) != 0)
     & Servers(Program)
   )
 
@@ -152,31 +180,6 @@ Program -> IsRun
 
 Program -> Servers
   Servers = Filtered(Skipped(Headers(Program) & Length(Imported(Program))) & IsServer(Item(Header)))
-
-Program -> Trials
-  Trials = Folded(
-    Own(Program)
-    & Trials = List(Text)()
-    & (Item & Trials -> Trials
-        Trials = Trials
-          when Item = Typedef
-            & Shape(Typedef) = Factors
-            & (Length(Letters(Item)) != 0
-                 | Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type))))
-                     != "TestResult")
-        Trials = Trials then Title(Item)
-          when Item = Typedef
-            & Shape(Typedef) = Factors
-            & Length(Letters(Item)) = 0
-            & Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type)))) = "TestResult"
-        Trials = Trials when Item = (Arrow | Signature)
-        Trials = Trials when Item = Typedef & Shape(Typedef) = Variants
-      )
-  )
-
-Program -> Tried
-  Trials = Trials(Program)
-  Tried = Filtered(Performed(Items = Own(Program)) & IsTried(Arrow & Capabilities(Program) & Trials))
 
 Servers = Headers
 Trials = List(Text)

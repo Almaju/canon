@@ -116,6 +116,45 @@ Value(Inserted(Key = \"a\" & Map(Text & Int)() & Value = 1) & Key = \"a\") = 2
     }
     assert_eq!(out.status.code(), Some(1), "a false equation exits 1");
 
+    // A named test fails with what it refuses, is handed what it touches,
+    // and no name of the file is one the examples are run under.
+    let named = workdir.join("named_test.can");
+    let written = "\
+Clock -> LateClock
+  ! LateClock = TestResult(Unix(Clock) < 0)
+
+Equation1 = Int
+LateClock = TestResult
+
+Equation1(3) + 1 = 4
+";
+    std::fs::write(&named, written).unwrap();
+    let out = Command::new(&canon_bin)
+        .arg("test")
+        .arg(&named)
+        .output()
+        .expect("canon test spawns");
+    let said = format!(
+        "running 2 test(s) from {}\n[FAIL] LateClock: \n[ ok ] Equation1(3) + 1 = 4\n",
+        named.display()
+    );
+    assert_eq!(String::from_utf8_lossy(&out.stdout), said);
+    assert_eq!(out.status.code(), Some(1), "a false test exits 1");
+
+    let empty = workdir.join("empty_test.can");
+    std::fs::write(
+        &empty,
+        "Request -> Response\n  Response = Response(Body = \"hi\" & Headers() & Status = 200)\n",
+    )
+    .unwrap();
+    let out = Command::new(&canon_bin)
+        .arg("test")
+        .arg(&empty)
+        .output()
+        .expect("canon test spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("no tests found"), "got:\n{stderr}");
+
     let _ = std::fs::remove_dir_all(&workdir);
 }
 

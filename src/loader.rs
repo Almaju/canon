@@ -220,8 +220,8 @@ pub struct LoadResult {
     pub local_sources: Vec<LoadedSource>,
     /// The text of each example, by its piece.
     pub examples: HashMap<u32, String>,
-    /// The text of what each example gives, where that has one, by its piece.
-    pub shown: HashMap<u32, Expr>,
+    /// The text of what each example gives, where that has one, packed.
+    pub shown: String,
     /// Errors from the generic-instantiation pass (`stamped::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,

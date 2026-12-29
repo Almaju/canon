@@ -13,7 +13,6 @@ pub mod laws;
 pub mod library;
 pub mod loader;
 pub mod lsp;
-pub mod made;
 pub mod names;
 pub mod packed;
 #[cfg(target_arch = "wasm32")]

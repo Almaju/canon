@@ -6,13 +6,27 @@ use crate::ast::{
     TypeExpr,
 };
 use crate::error::{CanonError, Result};
-use crate::made::{ty, var};
-use crate::packed::{packed_items, unpacked};
+use crate::packed::{packed_items, unpacked, NOWHERE};
 use crate::spans::{bare, placed};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
+
+fn named(name: &str) -> Ident {
+    Ident {
+        name: name.to_string(),
+        span: NOWHERE,
+    }
+}
+
+fn ty(name: &str) -> TypeExpr {
+    TypeExpr::Named {
+        name: name.to_string(),
+        generics: vec![],
+        span: NOWHERE,
+    }
+}
 
 /// The name of a type, without what it holds.
 fn stem(ty: &TypeExpr) -> &str {
@@ -247,7 +261,7 @@ pub fn state(module: &mut Module, written: &Module) {
             variables(side, &fields, &mut vec![], &mut free);
         }
         if let Some((text, input)) = read(left) {
-            put(&mut sides[0], &text, &var(&input));
+            put(&mut sides[0], &text, &Expr::Ident(named(&input)));
             free.entry(input).or_insert((true, 0));
         }
         // Without a variable, it may be a test: those stay.
