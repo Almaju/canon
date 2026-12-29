@@ -33,3 +33,6 @@ Protest(Kind = Simple(Title = "Given") & Source = "Given = Int\nAsked = Given")
 
 Protest(Kind = Simple(Title = "Given") & Source = "Given = Int\nAsked = List(Int)")
   = "a `Asked` is a list: one `Given` goes in a `List(…)`"
+
+Protest(Kind = Simple(Title = "Given") & Source = "Given = List(Int)\nAsked = Text")
+  = "nothing gives a `Asked` from `Given`: a `Asked` is a `Text`"

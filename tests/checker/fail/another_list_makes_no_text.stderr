@@ -1,0 +1,1 @@
+error[tests/checker/fail/another_list_makes_no_text.can:8:39]: nothing gives a `Kind` from `List(Int)`: there is `List(Text) -> Kind`
