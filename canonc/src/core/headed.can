@@ -7,8 +7,7 @@ Enumerated = Kinds
 
 Glossary & IsMethodical & Passage -> Headed
   Headed = Arrow(Outline) when IsMethodical = False
-  Headed = Wielded(Christening = Christening(Title = Title(Answering(Passage))) & Outline)
-    when IsMethodical
+  Headed = Wielded(Outline & Title = Title(Answering(Passage))) when IsMethodical
   Outline = Outline(
     Lettering(Passage)
     & Type = Returning(Glossary & IsMethodical & Passage)

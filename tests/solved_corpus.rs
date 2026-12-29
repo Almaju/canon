@@ -6,7 +6,6 @@ use canon::{
     codegen::canonc::said,
     laws::{by_type, key, question},
     prelude::telling,
-    settled::settled,
 };
 use common::{can_files, declared};
 use std::path::{Path, PathBuf};
@@ -782,10 +781,10 @@ fn canonc_finds_these_programs() {
     let letter = [laws.join("letter.can"), folder.join("said/letter.can")];
     std::fs::copy(&letter[0], &letter[1]).unwrap();
     let near = declared(&letter[..1], &[]).into_iter().flatten();
-    let near = by_type(near.map(|module| Rc::new(settled(module))));
+    let near = by_type(near.map(Rc::new));
     let mut asked = Vec::new();
     for (path, module) in files.iter().zip(declared(&files, &letter)) {
-        let Some(module) = module.map(settled) else {
+        let Some(module) = module else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
             continue;
         };

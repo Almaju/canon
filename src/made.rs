@@ -3,7 +3,6 @@
 
 use crate::ast::*;
 use crate::packed::NOWHERE;
-use crate::settled::filled;
 
 /// The mark on a passage that gives a value a name, and no more.
 pub const NAMELESS: &str = "Nameless";
@@ -65,10 +64,10 @@ pub fn make(name: &str, values: impl IntoIterator<Item = Expr>) -> Expr {
 
 /// A text with holes.
 pub fn phrase(parts: Vec<LitPart>) -> Expr {
-    filled(Expr::FormatLit {
+    Expr::FormatLit {
         parts,
         span: NOWHERE,
-    })
+    }
 }
 
 pub fn raw(text: &str) -> LitPart {
@@ -152,11 +151,6 @@ pub fn arm(ty: TypeExpr, body: Expr) -> MatchArm {
         body: block(body),
         span: NOWHERE,
     }
-}
-
-/// `value` read as a text.
-pub fn said(value: Expr) -> Expr {
-    phrase(vec![hole(value)])
 }
 
 pub fn named(name: &str, body: TypeExpr) -> Item {

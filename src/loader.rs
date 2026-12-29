@@ -8,7 +8,6 @@ use crate::made::NAMELESS;
 use crate::packed::unpacked;
 use crate::prelude;
 use crate::reading::{declared, Cargo, Filed, Read, Refused, Shelf};
-use crate::settled::settled;
 use crate::spans::numbered;
 use crate::written::{self, Declaration, Kind};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -744,10 +743,7 @@ impl Told {
         module.imports.clear();
         if self.found.is_some() {
             // What the laws say is checked, over what it names.
-            let mut stated = settled(module.clone());
-            let of_file = stated.items.len();
-            crate::laws::state(&mut stated, &settled(self.read.module.clone()));
-            module.items.extend(stated.items.drain(of_file..));
+            crate::laws::state(&mut module, &self.read.module);
         }
         for item in &mut module.items {
             match item {
@@ -844,7 +840,7 @@ impl Loading {
                 Some(told) => told.as_ref().ok().map(|told| &told.read.module),
                 None => modules.get(&near.file),
             });
-            let near = near.map(|near| Rc::new(settled(near.clone())));
+            let near = near.cloned().map(Rc::new);
             crate::laws::by_type(near)
                 .remove(name)
                 .or_else(|| prelude::telling(name))
@@ -955,13 +951,11 @@ impl Loading {
             return Ok((file, Vec::new()));
         };
         let written = &told.read.module;
-        let module = told.found.as_ref().unwrap_or(written).clone();
-        let mut module = settled(module);
+        let mut module = told.found.as_ref().unwrap_or(written).clone();
         if told.found.is_some() {
-            let written = settled(written.clone());
-            let names = crate::laws::names_found(&written, &module);
-            crate::laws::state(&mut module, &written);
-            note_functions(&mut module, Some(&written));
+            let names = crate::laws::names_found(written, &module);
+            crate::laws::state(&mut module, written);
+            note_functions(&mut module, written);
             let nth = self.found.len() + 1;
             let names = names.into_iter().map(|name| {
                 let spelling = format!("{FOUND}{nth}.{name}");
@@ -972,8 +966,6 @@ impl Loading {
                 crate::ast::rename_item(item, &names);
             }
             self.found.insert(file, names);
-        } else {
-            note_functions(&mut module, None);
         }
         apply_bindings(&mut module.items, filed.urn.as_deref());
         resolve_new_syntax(&mut module);
@@ -1011,8 +1003,7 @@ impl Loading {
             let file = self.shelf.at(berth).map_or(0, |filed| filed.file);
             let path = crate::error::file_path(file).unwrap_or_default();
             let text = crate::error::file_id(&format!("{path} (derived {nth})"));
-            let module = numbered(module.clone(), text);
-            let mut module = settled(module);
+            let mut module = numbered(module.clone(), text);
             resolve_new_syntax(&mut module);
             self.made.push((file, module.items));
         }
@@ -1530,7 +1521,7 @@ const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];
 static OF_PRELUDE: LazyLock<BTreeMap<String, Vec<&BundledFile>>> = LazyLock::new(|| {
     let mut names: BTreeMap<String, Vec<&BundledFile>> = BTreeMap::new();
     for file in bundled_package(PRELUDE).map_or(&[][..], |package| package.files) {
-        for item in settled(unpacked(prelude::told(file).tree())).items {
+        for item in unpacked(prelude::told(file).tree()).items {
             let name = match item {
                 Item::TypeDef(td) => td.name.name,
                 Item::Function(f) => f.name.name,
@@ -1567,8 +1558,8 @@ fn functions(module: &Module) -> HashSet<String> {
 
 /// Mark the types of `module` that stand for the functions `written`, the
 /// file before its bodies were found, declares.
-fn note_functions(module: &mut Module, written: Option<&Module>) {
-    let declared = functions(written.unwrap_or(module));
+fn note_functions(module: &mut Module, written: &Module) {
+    let declared = functions(written);
     for item in &mut module.items {
         if let Item::TypeDef(td) = item {
             td.function |= declared.contains(&td.name.name);
@@ -1732,14 +1723,15 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     }
 
     let file = bundled_file_id(current);
-    let mut module = settled(numbered(unpacked(told.tree()), file));
+    let mut module = numbered(unpacked(told.tree()), file);
     // A bundled file at a versioned package path
     // (`wasi/random@0.3.0/random.can`) seeds its path-derived URN,
     // exactly like a vendored file under `deps/`.
     let seed_urn = urn_base_for_bundled_path(current.path);
     apply_bindings(&mut module.items, seed_urn.as_deref());
-    let laws = { told.found.as_ref() }.map(|_| settled(unpacked(&told.laws)));
-    note_functions(&mut module, laws.as_ref());
+    if told.found.is_some() {
+        note_functions(&mut module, &unpacked(&told.laws));
+    }
     resolve_new_syntax(&mut module);
 
     cache.lock().unwrap().insert(key, module.items.clone());

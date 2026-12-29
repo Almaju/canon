@@ -55,7 +55,7 @@ Addend & Augend & Setting & Takers -> Attitude
 Addend & Glossary & IsLaw & Operating & Takers -> IsTurned
   IsTurned
     = (IsLaw = False
-         & Operating = ("Ne" | "eq")
+         & Operating = ("Ne" | "Eq")
          & IsSeveral(Glossary & Kind = Addend)
          & Openness(IsLast = True & Taker) > Openness(IsLast = False & Taker))
     when Takers = Taker
@@ -186,11 +186,11 @@ Placement = Int
 Rightward = Coerced
 
 Stance -> Operating
+  Operating = "Eq" when Stance != (1 | 3 | 4 | 6)
   Operating = "Ge" when Stance = 6
   Operating = "Gt" when Stance = 4
   Operating = "Le" when Stance = 3
-  Operating = "eq" when Stance != (1 | 3 | 4 | 6)
-  Operating = "lt" when Stance = 1
+  Operating = "Lt" when Stance = 1
 
 Takers -> IsWhole
   IsWhole = (Length(Filtered(Fills(Taker) & Manner(Fill) != Outright)) = 0) when Takers = Taker

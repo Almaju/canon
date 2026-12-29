@@ -129,5 +129,5 @@ Printer = Title
 Rendered = Node
 
 Title -> Printer
-  Printer = "eprint" when Title = "Errors"
-  Printer = "print" when Title != "Errors"
+  Printer = "Eprint" when Title = "Errors"
+  Printer = "Print" when Title != "Errors"

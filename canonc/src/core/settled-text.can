@@ -1,0 +1,421 @@
+Arguments & Arm & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Inputs & Item & Markup & Match & Mentioned & Method & Named & Number & Operand & Operation & Parameter & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Shape & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Word & Words from canonc
+Costumes & Disguised from solved
+
+Arm & OpReads -> ReadArm
+  ReadArm = Arm(
+    Arm
+    & Body = ReadBody(Body(Arm) & OpReads = OpenReads(HidingTypes = ArmTypes(Patterns(Arm)) & OpReads))
+  )
+
+ArmTypes = Types
+
+Body & OpReads -> ReadBody
+  ReadBody = List(Body & (Expr -> Expr = ReadExpr(Expr & OpReads)))
+
+BuiltType = Type
+CarriedType = Type
+
+Expr & Named -> IsOpLaw
+  IsOpLaw
+    = (Length(Steps(Expr)) = 1
+         & Operand(Expr) = Word
+         & Length(Filtered(Steps(Expr) & IsNamely(Named & Step))) = 1)
+
+Expr & Named -> IsSpoken
+  IsSpoken = Contains(Contained = Text(Named) & List = SpineNames(Expr))
+
+Expr & OpReads -> ReadExpr
+  ReadExpr = Expr(
+    ReadOperand
+    & Steps = (Steps(Expr = ReadOperand) then List(Steps(Expr) & (Step -> Step = ReadStep(OpReads & Step))))
+  )
+  ReadOperand = ReadOperand(Operand(Expr) & OpReads)
+
+Expr -> IsWordy
+  IsWordy = (Length(Steps(Expr)) = 0 & Operand(Expr) = Word)
+
+Expr -> SpineNames
+  SpineNames
+    = List(Filtered(Steps(Expr) & StepName(Step) != "") & (Step -> Text = StepName(Step)))
+        then OperandName(Operand(Expr))
+
+GivenRead = Expr
+GivenTypes = Types
+
+GivenTypes & Named & Type -> GivenRead
+  GivenRead = Expr(Operand(Word = Text(Named)) & Steps = List()) when Length(GivenTypes) = 1
+  GivenRead = Expr(Operand(Word = Text(Named)) & Steps = List(Step(Field = Text(Stem(Named(Type))))))
+    when Length(GivenTypes) != 1
+
+GivenTypes & PassedArrows & Signature -> OpMessage
+  MessageBody = Item(Signature(Signature & Arrow & Operation = False))
+    when First(PassedArrows) = Arrow
+  MessageBody = Item(Typedef(Shape = Factors(GivenTypes) & Type = MessageType))
+    when First(PassedArrows) = Nothing
+  MessageType = CarriedType(Signature & Types = GivenTypes)
+  OpMessage = OpMessage(
+    IsPassed = (Length(PassedArrows) != 0)
+    & GivenTypes
+    & MessageBody
+    & MessageCommand = Arrow(Arrow(Signature) & Inputs = MessageInputs(MessageType & Type = Type(Arrow(Signature))))
+    & Named(Signature)
+  )
+
+GivenTypes & Statements -> PassedArrows
+  GivenName = Folded(GivenTypes & Text = "" & (Text & Type -> Text = Stem(Named(Type))))
+  PassedArrows = Folded(
+    Filtered(Statements & Length(GivenTypes) = 1)
+    & PassedArrows = List(Arrow)()
+    & (PassedArrows & Statement -> PassedArrows
+        PassedArrows = PassedArrows
+          when Statement = Item
+            & Item = Signature
+            & (Operation(Signature) | Named(Signature) != GivenName)
+        PassedArrows = PassedArrows then Arrow(Signature)
+          when Statement = Item
+            & Item = Signature
+            & Operation(Signature) = False
+            & Named(Signature) = GivenName
+        PassedArrows = PassedArrows when Statement = Equation
+        PassedArrows = PassedArrows when Statement = Item & Item != Signature
+      )
+  )
+
+HidingTypes = Types
+
+HidingTypes & OpReads -> OpenReads
+  OpenReads = Folded(
+    HidingTypes
+    & OpReads
+    & (OpReads & Type -> OpReads
+        = Removed(Map = Removed(Map = OpReads & Text(Named(Type))) & Text = Text(Stem(Named(Type))))
+      )
+  )
+
+IsLetter = Bool
+IsMessage = Bool
+IsNamely = Bool
+IsOpDefined = Bool
+IsOpLaw = Bool
+IsOpSchema = Bool
+IsPassed = Bool
+IsRepeated = Bool
+IsSpoken = Bool
+IsWordy = Bool
+IsWrapped = Bool
+MessageBody = Item
+MessageCommand = Arrow
+MessageInputs = Inputs
+MessageType = Type
+
+MessageType & Type -> MessageInputs
+  MessageInputs = List(MessageType) then Type when Named(MessageType) < Named(Type)
+  MessageInputs = List(Type) then MessageType when Named(MessageType) >= Named(Type)
+
+MintedType = Type
+
+MintedType & Type -> RebuiltType
+  RebuiltType = MintedType when IsWrapped(Type) = False
+  RebuiltType = Plain(
+    Title = Text(Stem(Named(Type)))
+    & Types = (List(Taken(Types(Type) & 1) & (Type -> Type = RebuiltType(MintedType & Type)))
+         then Skipped(Types(Type) & 1))
+  )
+    when IsWrapped(Type)
+
+Named & Statements -> IsOpDefined
+  IsOpDefined = (Length(
+     Filtered(
+       Statements
+       & (Statement -> Bool
+           Bool = Contains(Contained = Text(Named) & List = SpineNames(Expr = Tenor(Equation)))
+             when Statement = Equation
+           Bool = False when Statement = Item
+         )
+     )
+   ) != 0)
+
+Named & Statements -> IsRepeated
+  IsRepeated = (Length(
+     Filtered(
+       Statements
+       & (Statement -> Bool
+           Bool = (Operation(Signature) & Named(Signature) = Named)
+             when Statement = Item & Item = Signature
+           Bool = False when Statement = Equation
+           Bool = False when Statement = Item & Item != Signature
+         )
+     )
+   ) > 1)
+
+Named & Step -> IsNamely
+  IsNamely
+    = (Named(Method) = Named & Length(Filtered(Arguments(Method) & IsWordy(Expr) = False)) = 0)
+    when Step = Method
+  IsNamely
+    = (Named(Type(Call)) = Named & Length(Filtered(Arguments(Call) & IsWordy(Expr) = False)) = 0)
+    when Step = Call
+  IsNamely = False when Step != (Call | Method)
+
+OpMessage = GivenTypes & IsPassed & MessageBody & MessageCommand & Named
+
+OpMessage & Statements -> TaughtStatements
+  Costumes = Folded(
+    GivenTypes(OpMessage)
+    & Costumes = Map(Text & Text)()
+    & (Costumes & Type -> Costumes
+        = Inserted(Key = Text(Stem(Named(Type))) & Map = Costumes & Value = Text(Named(OpMessage)))
+      )
+  )
+  OpReads = Folded(
+    GivenTypes(OpMessage)
+    & OpReads = Map(Text & Expr)()
+    & (OpReads & Type -> OpReads
+        = Inserted(
+            Key = Text(Stem(Named(Type)))
+            & Map = OpReads
+            & Value = GivenRead(GivenTypes(OpMessage) & Named(OpMessage) & Type)
+          )
+      )
+  )
+  TaughtStatements = Folded(
+    Statements
+    & TaughtStatements = List(Statement)()
+    & (Statement & TaughtStatements -> TaughtStatements
+        TaughtStatements
+          = TaughtStatements
+              then Statement(
+                     Equation(
+                       Tenor = ReadExpr(Expr = Tenor(Equation) & OpReads)
+                       & Upshot = ReadExpr(Expr = Upshot(Equation) & OpReads)
+                     )
+                   )
+          when Statement = Equation
+            & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage))
+            & IsPassed(OpMessage) = False
+        TaughtStatements = TaughtStatements then Disguised(Costumes & Statements = List(Statement))
+          when Statement = Equation
+            & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage))
+            & IsPassed(OpMessage)
+        TaughtStatements = TaughtStatements then Statement
+          when Statement = Equation & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage)) = False
+        TaughtStatements = TaughtStatements then Statement when Statement = Item
+      )
+  )
+
+OpMessages = List(OpMessage)
+
+OpMessages & Signature & Statements -> SignatureText
+  BuiltType = BuiltType(Type(Arrow(Signature)))
+  MintedType = CarriedType(Signature & Types = List(BuiltType))
+  SignatureText = "d{Packed(Item = MessageBody(OpMessage))}{Packed(Item(Arrow = MessageCommand(OpMessage)))}"
+    when First(Filtered(OpMessages & Named(OpMessage) = Named(Signature))) = OpMessage
+  SignatureText = "d{Packed(Item(Typedef(Shape = Factors(List(BuiltType)) & Type = MintedType)))}"
+    when First(Filtered(OpMessages & Named(OpMessage) = Named(Signature))) = Nothing
+      & IsOpSchema(Signature & Statements)
+  SignatureText = "d{Packed(Item(Typedef(Shape = Factors(List(BuiltType)) & Type = MintedType)))}{
+    Packed(Item(Arrow(Arrow(Signature) & Type = RebuiltType(MintedType & Type(Arrow(Signature))))))
+  }"
+    when First(Filtered(OpMessages & Named(OpMessage) = Named(Signature))) = Nothing
+      & IsOpSchema(Signature & Statements) = False
+
+OpMessages & Statement & Statements -> StatementText
+  StatementText = Packed(Statement)
+    when Statement = Item & Item = Signature & Operation(Signature) = False
+  StatementText = Packed(Statement) when Statement = Equation
+  StatementText = Packed(Statement) when Statement = Item & Item != Signature
+  StatementText = SignatureText(OpMessages & Signature & Statements)
+    when Statement = Item & Item = Signature & Operation(Signature)
+
+OpReads = Map(Text & Expr)
+
+OpReads & Operand -> ReadOperand
+  ReadOperand = Expr(
+    Operand(
+      Arrow(
+        Arrow
+        & Body = ReadBody(Body(Arrow) & OpReads = OpenReads(HidingTypes = Inputs(Arrow) & OpReads))
+      )
+    )
+    & Steps = List()
+  )
+    when Operand = Arrow
+  ReadOperand = Expr(
+    Operand(Call(Call & Arguments = ReadBody(Body = Arguments(Call) & OpReads)))
+    & Steps = List()
+  )
+    when Operand = Call
+  ReadOperand = Expr(Operand & Steps = List())
+    when Operand = Word & Value(Key = Text(Word) & Map = OpReads) = Nothing
+  ReadOperand = Expr(Operand & Steps = List()) when Operand = (Decimal | Number | Quoted)
+  ReadOperand = Expr(Operand(Datum = ReadPieces(OpReads & Pieces = Datum)) & Steps = List())
+    when Operand = Datum
+  ReadOperand = Expr(Operand(Markup = ReadPieces(OpReads & Pieces = Markup)) & Steps = List())
+    when Operand = Markup
+  ReadOperand = Expr(Operand(Template = ReadPieces(OpReads & Pieces = Template)) & Steps = List())
+    when Operand = Template
+  ReadOperand = Value when Operand = Word & Value(Key = Text(Word) & Map = OpReads) = Value
+
+OpReads & Pieces -> ReadPieces
+  ReadPieces = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece when Piece = Words
+        Piece = Piece(Hole = ReadExpr(Expr = Hole & OpReads)) when Piece = Hole
+      )
+  )
+
+OpReads & Step -> ReadStep
+  ReadStep = Step when Step = (Field | Try)
+  ReadStep = Step(Call(Call & Arguments = ReadBody(Body = Arguments(Call) & OpReads)))
+    when Step = Call
+  ReadStep = Step(Match = List(Match & (Arm -> Arm = ReadArm(Arm & OpReads)))) when Step = Match
+  ReadStep = Step(Method(Method & Arguments = ReadBody(Body = Arguments(Method) & OpReads)))
+    when Step = Method
+
+OpTypes = Types
+OpenReads = OpReads
+
+Operand -> OperandName
+  OperandName = "" when Operand != Call
+  OperandName = Text(Named(Type(Call))) when Operand = Call
+
+OperandName = Text
+
+Parameters & Type -> IsLetter
+  IsLetter = (Length(Filtered(Parameters & Named(Parameter) = Named(Type))) != 0)
+
+Parameters & Types -> OpTypes
+  OpTypes = List(
+    Filtered(Parameters & Length(Filtered(Types & Mentioned(Named(Parameter) & Type))) != 0)
+    & (Parameter -> Type = Plain(Title = Text(Named(Parameter)) & Types = List()))
+  )
+
+PassedArrows = List(Arrow)
+
+Patterns -> ArmTypes
+  ArmTypes = Folded(
+    Patterns
+    & ArmTypes = List(Type)()
+    & (ArmTypes & Pattern -> ArmTypes
+        ArmTypes = ArmTypes then Variant then Types(Variant) when Pattern = Variant
+        ArmTypes = ArmTypes when Pattern = (Number | Quoted)
+      )
+  )
+
+ReadArm = Arm
+ReadBody = Body
+ReadExpr = Expr
+ReadOperand = Expr
+ReadPieces = Pieces
+ReadStep = Step
+RebuiltType = Type
+SettledText = Text
+
+Signature & Statements -> IsOpSchema
+  IsOpSchema
+    = (Length(Body(Arrow(Signature))) = 0
+         & (IsRepeated(Named(Signature) & Statements)
+              | IsOpDefined(Named(Signature) & Statements) = False)
+         & Length(
+             Filtered(Inputs(Arrow(Signature)) & IsLetter(Parameters(Arrow(Signature)) & Type))
+           ) != 0
+         & Length(
+             Filtered(
+               Inputs(Arrow(Signature))
+               & (IsLetter(Parameters(Arrow(Signature)) & Type) = False
+                    & (Exponent(Type) != 1 | Length(Types(Type)) != 0))
+             )
+           ) = 0)
+
+Signature & Statements -> OpMessage | Nothing
+  GivenTypes = Filtered(Inputs(Arrow(Signature)) & Packed(Type) != Packed(Type = Type(Arrow(Signature))))
+  IsMessage
+    = (Length(Body(Arrow(Signature))) = 0
+         & Length(Inputs(Arrow(Signature))) > 1
+         & Length(GivenTypes) = Length(Inputs(Arrow(Signature))) - 1
+         & Length(
+             Filtered(
+               GivenTypes
+               & (Exponent(Type) != 1 | Stem(Named(Type)) = Stem(Named(Type(Arrow(Signature)))))
+             )
+           ) = 0
+         & Length(
+             Filtered(
+               Statements
+               & (Statement -> Bool
+                   Bool = False when Statement = Item
+                   Bool = IsOpLaw(Expr = Tenor(Equation) & Named(Signature))
+                     when Statement = Equation
+                 )
+             )
+           ) = 0)
+  Nothing when IsMessage = False
+  OpMessage = OpMessage(GivenTypes & PassedArrows(GivenTypes & Statements) & Signature)
+    when IsMessage
+
+Signature & Types -> CarriedType
+  CarriedType = Plain(Title = Text(Named(Signature)) & Types = OpTypes(Parameters(Arrow(Signature)) & Types))
+
+SignatureText = Text
+SpineNames = List(Text)
+
+Statement & Statements -> StatementMessages
+  StatementMessages = List(OpMessage)
+    when Statement = Item
+      & Item = Signature
+      & Operation(Signature)
+      & OpMessage(Signature & Statements) = OpMessage
+  StatementMessages = List(OpMessage)()
+    when Statement = Item
+      & Item = Signature
+      & Operation(Signature)
+      & OpMessage(Signature & Statements) = Nothing
+  StatementMessages = List(OpMessage)()
+    when Statement = Item & Item = Signature & Operation(Signature) = False
+  StatementMessages = List(OpMessage)() when Statement = Equation
+  StatementMessages = List(OpMessage)() when Statement = Item & Item != Signature
+
+StatementMessages = OpMessages
+StatementText = Text
+
+Statements -> SettledText
+  OpMessages = Folded(
+    Statements
+    & OpMessages = List(OpMessage)()
+    & (OpMessages & Statement -> OpMessages
+        = OpMessages then StatementMessages(Statement & Statements)
+      )
+  )
+  SettledText = Folded(
+    TaughtStatements
+    & SettledText = ""
+    & (SettledText & Statement -> SettledText
+        = "{SettledText}{StatementText(OpMessages & Statement & Statements = TaughtStatements)}"
+      )
+  )
+  TaughtStatements = Folded(
+    OpMessages
+    & Statements
+    & (OpMessage & Statements -> Statements = TaughtStatements(OpMessage & Statements))
+  )
+
+Step -> StepName
+  StepName = "" when Step != (Call | Method)
+  StepName = Named(Method) when Step = Method
+  StepName = Named(Type(Call)) when Step = Call
+
+StepName = Text
+TaughtStatements = Statements
+
+Type -> BuiltType
+  BuiltType = Folded(
+    Taken(Types(Type) & 1)
+    & BuiltType = Type
+    & (BuiltType & Type -> BuiltType = BuiltType(Type))
+  )
+    when IsWrapped(Type)
+  BuiltType = Type when IsWrapped(Type) = False
+
+Type -> IsWrapped
+  IsWrapped = (Stem(Named(Type)) = ("Future" | "Option" | "Result") & Length(Types(Type)) != 0)

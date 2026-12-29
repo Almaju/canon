@@ -53,7 +53,7 @@ Deciding(
 Deciding(
   Source = "Age = Int\nGroup = Text\nAge -> Group\n  Group = \"adult\" when Age >= 18\n  Group = \"teen\" when Age < 13"
 )
-  = "l1:3:Age;;1:5:Group;w3:Age>1:2:Ge;i18:;;|t1:5:False;;+1:5:Group;w3:Age>1:2:lt;i13:;;|t1:5:False;;+1:5:Group;;t1:4:True;;+1:5:Group;q4:teen;;;;;t1:4:True;;+1:5:Group;q5:adult;;;;;; ? no answer when `13 <= Age <= 17`"
+  = "l1:3:Age;;1:5:Group;w3:Age>1:2:Ge;i18:;;|t1:5:False;;+1:5:Group;w3:Age>1:2:Lt;i13:;;|t1:5:False;;+1:5:Group;;t1:4:True;;+1:5:Group;q4:teen;;;;;t1:4:True;;+1:5:Group;q5:adult;;;;;; ? no answer when `13 <= Age <= 17`"
 
 Deciding(
   Source = "Age = Int\nGroup = Text\nAge -> Group\n  Group = \"adult\" when Age >= 18\n  Group = \"teen\" when Age <= 18"
@@ -63,7 +63,7 @@ Deciding(
 Deciding(
   Source = "Age = Int\nIsAdult = Bool\nAge -> IsAdult\n  IsAdult = (13 <= Age <= 17 | Age = 40)"
 )
-  = "l1:3:Age;;1:7:IsAdult;i13:>1:2:Le;w3:Age;;>1:3:And;w3:Age>1:2:Le;i17:;;;;>1:2:Or;w3:Age>1:2:eq;i40:;;;;;;;"
+  = "l1:3:Age;;1:7:IsAdult;i13:>1:2:Le;w3:Age;;>1:3:And;w3:Age>1:2:Le;i17:;;;;>1:2:Or;w3:Age>1:2:Eq;i40:;;;;;;;"
 
 Deciding(
   Source = "Circle = Int\nHalf = Int\nShape = Circle | Square\nSide = Int\nSquare = Int\nShape -> Side\n  Side = 1 when Shape = Bogus\n  Side = 2 when Shape != Bogus"
@@ -73,7 +73,7 @@ Deciding(
 Deciding(
   Source = "Circle = Int\nShape = Circle | Square\nSide = Int\nSquare = Int\nShape -> Side\n  Side = Circle * 2 when Shape = Circle\n  Side = Square when Shape = Square"
 )
-  = "l1:5:Shape;;1:4:Side;w5:Shape|t1:6:Circle;;+1:4:Side;w6:Circle>1:7:product;i2:;;;;t1:6:Square;;+1:4:Side;w6:Square.3:Int;;;;;;"
+  = "l1:5:Shape;;1:4:Side;w5:Shape|t1:6:Circle;;+1:4:Side;w6:Circle>1:7:Product;i2:;;;;t1:6:Square;;+1:4:Side;w6:Square.3:Int;;;;;;"
 
 Deciding(
   Source = "Circle = Int\nShape = Circle | Square\nSide = Int\nSquare = Int\nShape -> Side\n  Side = Circle when Shape = Circle"
@@ -83,12 +83,12 @@ Deciding(
 Deciding(
   Source = "Fee = Int\nLate = Text\nTotal = Int\nInt -> Fee | Late\n  Fee = 3 when Int > 0\n  Late = \"late\" when Int <= 0\nInt -> Total | Late\n  Total = Fee(Int) + 1"
 )
-  = "l1:3:Int;;1:6:Result1:5:Total;1:4:Late;;w3:Int>1:3:Fee;;?>1:3:sum;i1:;;>1:2:Ok;;;;; climbs"
+  = "l1:3:Int;;1:6:Result1:5:Total;1:4:Late;;w3:Int>1:3:Fee;;?>1:3:Sum;i1:;;>1:2:Ok;;;;; climbs"
 
 Deciding(
   Source = "Fee = Int\nLate = Text\nTotal = Int\nInt -> Fee | Late\n  Fee = 3 when Int > 0\n  Late = \"late\" when Int <= 0\nInt -> Total\n  Total = Fee + 1 when Fee(Int) = Fee\n  Total = 0 when Fee(Int) = Late"
 )
-  = "l1:3:Int;;1:5:Total;w3:Int>1:3:Fee;;|t1:3:Err1:4:Late;;;+1:5:Total;i0:;;t1:2:Ok1:3:Fee;;;+1:5:Total;w3:Fee>1:3:sum;i1:;;;;;;;;"
+  = "l1:3:Int;;1:5:Total;w3:Int>1:3:Fee;;|t1:3:Err1:4:Late;;;+1:5:Total;i0:;;t1:2:Ok1:3:Fee;;;+1:5:Total;w3:Fee>1:3:Sum;i1:;;;;;;;;"
 
 Deciding(Source = "Late = Text\nTotal = Int\nInt -> Total | Late\n  Total = Int")
   = "l1:3:Int;;1:6:Result1:5:Total;1:4:Late;;w3:Int>1:2:Ok;;;;;"
@@ -96,7 +96,7 @@ Deciding(Source = "Late = Text\nTotal = Int\nInt -> Total | Late\n  Total = Int"
 Deciding(
   Source = "Leaf = Int\nTree = Leaf | Two\nTwo = Tree 1 & Tree 2\nTotal = Int\nTree -> Total\n  Total = 1 when Tree = Leaf\n  Total = Total(Tree = Tree 1) + 1 when Tree = Two"
 )
-  = "l1:4:Tree;;1:5:Total;w4:Tree|t1:4:Leaf;;+1:5:Total;i1:;;t1:3:Two;;+1:5:Total;w4:Tree.1:1>1:5:Total;;>1:3:sum;i1:;;;;;;;;"
+  = "l1:4:Tree;;1:5:Total;w4:Tree|t1:4:Leaf;;+1:5:Total;i1:;;t1:3:Two;;+1:5:Total;w4:Tree.1:1>1:5:Total;;>1:3:Sum;i1:;;;;;;;;"
 
 Deciding(
   Source = "Mode = Text\nSpeed = Int\nMode -> Speed\n  Speed = 1 when Mode = (\"slow\" | \"calm\")\n  Speed = 9 when Mode != (\"calm\" | \"slow\")"
@@ -104,7 +104,7 @@ Deciding(
   = "l1:4:Mode;;1:5:Speed;w4:Mode|q4:slowq4:calm;+1:5:Speed;i1:;;t1:4:Mode;;+1:5:Speed;i9:;;;;;;"
 
 Deciding(Source = "Run -> Nothing ! Output\n  ! new Output = old Output then \"a\" then 2")
-  = "l1:3:Run;;1:4:Unit;q1:a>1:5:print;w6:Stdout;;;i2:>1:5:print;w6:Stdout;;;c1:2:Ok;;;;;"
+  = "l1:3:Run;;1:4:Unit;q1:a>1:5:Print;w6:Stdout;;;i2:>1:5:Print;w6:Stdout;;;c1:2:Ok;;;;;"
 
 Deciding(
   Source = "Run -> Nothing ! Output\n  ! new Output = old Output then \"a\"\n  ! new Output = old Output then \"b\""
@@ -117,7 +117,7 @@ Deciding(Source = "Run -> Nothing\n  ! new Output = old Output then \"a\"")
 Deciding(
   Source = "Side = Int\nTotal = Int\nSide -> Total\n  Half = Side * 2 when Side > 4\n  Half = Side when Side <= 4\n  Total = Half + Half"
 )
-  = "l1:4:Side;;1:5:Total;w4:Side>1:2:Gt;i4:;;|t1:5:False;;+1:5:Total;w4:Side>1:9:Half@Side;;|t1:9:Half@Side;;+1:5:Total;w9:Half@Side>1:3:sum;w9:Half@Side;;;;;;;t1:4:True;;+1:5:Total;w4:Side>1:7:product;i2:;;>1:8:Half@Int;;|t1:8:Half@Int;;+1:5:Total;w8:Half@Int>1:3:sum;w8:Half@Int;;;;;;;;;;; sets aside Half sets aside Half"
+  = "l1:4:Side;;1:5:Total;w4:Side>1:2:Gt;i4:;;|t1:5:False;;+1:5:Total;w4:Side>1:9:Half@Side;;|t1:9:Half@Side;;+1:5:Total;w9:Half@Side>1:3:Sum;w9:Half@Side;;;;;;;t1:4:True;;+1:5:Total;w4:Side>1:7:Product;i2:;;>1:8:Half@Int;;|t1:8:Half@Int;;+1:5:Total;w8:Half@Int>1:3:Sum;w8:Half@Int;;;;;;;;;;; sets aside Half sets aside Half"
 
 Deciding(
   Source = "Test = (Int -> Bool)\nDoubt = Int\nTotal = Int\nInt & Test -> Total\n  Total = 1 when Test(Int) = True\n  Total = 0 when Test(Int) = False\nInt -> Doubt\n  Doubt = Total(Int & Test = (Int -> Bool\n    Bool = True when Int > 2\n    Bool = False when Int <= 2))"
@@ -125,12 +125,12 @@ Deciding(
   = "l1:3:Int;;1:5:Doubt;w3:Int>1:5:Total;l1:3:Int;;1:4:Bool;w3:Int>1:2:Gt;i2:;;|t1:5:False;;+1:4:Bool;c1:5:False;;;;t1:4:True;;+1:4:Bool;c1:4:True;;;;;;;;;.3:Int;;;"
 
 Deciding(Source = "Total = Int\nInt -> Total\n  Base = Int * 2\n  Total = Base + Base")
-  = "l1:3:Int;;1:5:Total;w3:Int>1:7:product;i2:;;>1:8:Base@Int;;|t1:8:Base@Int;;+1:5:Total;w8:Base@Int>1:3:sum;w8:Base@Int;;;;;;;; sets aside Base"
+  = "l1:3:Int;;1:5:Total;w3:Int>1:7:Product;i2:;;>1:8:Base@Int;;|t1:8:Base@Int;;+1:5:Total;w8:Base@Int>1:3:Sum;w8:Base@Int;;;;;;;; sets aside Base"
 
 Deciding(
   Source = "Total = Int\nInt -> Total\n  Base = Int * Width\n  Total = Base + 1\n  Width = Int + 3"
 )
-  = "l1:3:Int;;1:5:Total;w3:Int>1:3:sum;i3:;;>1:9:Width@Int;;|t1:9:Width@Int;;+1:5:Total;w3:Int>1:7:product;w9:Width@Int;;>1:8:Base@Int;;|t1:8:Base@Int;;+1:5:Total;w8:Base@Int>1:3:sum;i1:;;;;;;;;;;; sets aside Width sets aside Base"
+  = "l1:3:Int;;1:5:Total;w3:Int>1:3:Sum;i3:;;>1:9:Width@Int;;|t1:9:Width@Int;;+1:5:Total;w3:Int>1:7:Product;w9:Width@Int;;>1:8:Base@Int;;|t1:8:Base@Int;;+1:5:Total;w8:Base@Int>1:3:Sum;i1:;;;;;;;;;;; sets aside Width sets aside Base"
 
 Deciding(
   Source = "Total = Int\nInt -> Total\n  Left = Right + 1\n  Right = Left + 1\n  Total = Left"

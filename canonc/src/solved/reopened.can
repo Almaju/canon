@@ -27,7 +27,9 @@ Cursor & Source & Statements -> StatementsAt
     & Source
     & Statements = (Statements then Statement(Item = Legend(Cursor & Item(ItemAt) & Source)))
   )
-    when Kind(Cursor & Source) != ";" & Kind(Cursor & Source) != "="
+    when Kind(Cursor & Source) != (";" | "=" | "d")
+  StatementsAt = StatementsAt(Cursor = Cursor + 1 & Source & Statements)
+    when Kind(Cursor & Source) = "d"
 
 Legend = Item
 Reopened = Statements

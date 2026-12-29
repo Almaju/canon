@@ -10,7 +10,6 @@ use crate::laws;
 use crate::loader::{bundled_file_id, bundled_package, BundledFile, PRELUDE};
 use crate::packed::{packed, unpacked};
 use crate::reading::{sheets, unbound, Filed, Shelf};
-use crate::settled::settled;
 use crate::spans::numbered;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -133,7 +132,7 @@ fn read() -> Vec<Told> {
 fn types<'a>(modules: impl Iterator<Item = &'a Module>) -> HashMap<String, Rc<Module>> {
     let written = files().iter().zip(modules);
     let written = written.filter(|(file, _)| !file.path.contains('@'));
-    laws::by_type(written.map(|(_, module)| Rc::new(settled(module.clone()))))
+    laws::by_type(written.map(|(_, module)| Rc::new(module.clone())))
 }
 
 /// The file of the prelude that says what the type `name` is.

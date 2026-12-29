@@ -1589,7 +1589,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
             f.params.clear();
         }
     }
-    let mut main = canon::settled::settled(canon::spans::numbered(
+    let mut main = canon::spans::numbered(
         Module {
             imports: vec![],
             items: vec![main],
@@ -1597,7 +1597,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
             wit: None,
         },
         0,
-    ));
+    );
     resolve_new_syntax(&mut main);
     loaded.module.items.extend(main.items);
 
@@ -1620,7 +1620,7 @@ fn gives(loaded: &mut LoadResult, file: u32, n: usize, value: Expr) {
         span: Span::default(),
         wit: None,
     };
-    let mut read = canon::settled::settled(canon::spans::numbered(module, file));
+    let mut read = canon::spans::numbered(module, file);
     resolve_new_syntax(&mut read);
     loaded.module.items.extend(read.items);
 }
@@ -1634,7 +1634,7 @@ fn gives(loaded: &mut LoadResult, file: u32, n: usize, value: Expr) {
 fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> Expr {
     use made::{arm, int, make, of, text, ty, var};
     let yields = |ty: TypeExpr, said: Expr, value: i64| {
-        let printed = said.with("print", vec![var("Unit")]);
+        let printed = said.with("Print", vec![var("Unit")]);
         let mut arm = arm(ty, printed);
         arm.body.exprs.push(int(value));
         arm.return_ty = made::ty("Int");
@@ -1643,7 +1643,7 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> E
     let failed = |label: &str| text(format!("[FAIL] {label}"));
     let passed = |label: &str| text(format!("[ ok ] {label}"));
     let probes = tests.iter().map(|(name, caps)| {
-        let why = failed(&format!("{name}: ")).with("joined", vec![var("String")]);
+        let why = failed(&format!("{name}: ")).with("Joined", vec![var("String")]);
         make(name, caps.iter().map(|cap| var(cap))).told(vec![
             yields(of("Err", vec![ty("String")]), why, 1),
             yields(of("Ok", vec![ty("Unit")]), passed(name), 0),
@@ -1653,7 +1653,7 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> E
     let checks = equations.iter().enumerate().map(|(i, (label, given))| {
         let why = match given {
             true => failed(&format!("{label}: it is "))
-                .with("joined", vec![make(&given_by(i + 1), vec![])]),
+                .with("Joined", vec![make(&given_by(i + 1), vec![])]),
             false => failed(label),
         };
         make(&format!("{}{}", canon::ast::EQUATION, i + 1), vec![]).told(vec![
@@ -1661,9 +1661,9 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> E
             yields(ty("True"), passed(label), 0),
         ])
     });
-    let failures = probes.chain(checks).reduce(|a, b| a.with("sum", vec![b]));
+    let failures = probes.chain(checks).reduce(|a, b| a.with("Sum", vec![b]));
     let failures = failures.expect("a test to run");
-    failures.with("eq", vec![int(0)]).told(vec![
+    failures.with("Eq", vec![int(0)]).told(vec![
         arm(ty("False"), make("Err", vec![text("")])),
         arm(ty("True"), make("Ok", vec![])),
     ])

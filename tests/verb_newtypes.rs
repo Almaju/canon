@@ -334,9 +334,18 @@ const PINNED: &[&str] = &[
     // A type taken several times (`Int^2`) is written as many times.
     "canonc/src/spread.can: Inputs -> Unrolled",
     "canonc/src/spread.can: Items -> Spread",
-    // A function becomes a type and its constructor, for the later phases.
-    "canonc/src/parted.can: Items & Signature -> Halved",
-    "canonc/src/parted.can: Items -> Parted",
+    // An operation is handed over as a type and its constructor.
+    "canonc/src/core/settled-text.can: Arm & OpReads -> ReadArm",
+    "canonc/src/core/settled-text.can: Body & OpReads -> ReadBody",
+    "canonc/src/core/settled-text.can: Expr & OpReads -> ReadExpr",
+    "canonc/src/core/settled-text.can: HidingTypes & OpReads -> OpenReads",
+    "canonc/src/core/settled-text.can: MintedType & Type -> RebuiltType",
+    "canonc/src/core/settled-text.can: OpMessage & Statements -> TaughtStatements",
+    "canonc/src/core/settled-text.can: OpReads & Pieces -> ReadPieces",
+    "canonc/src/core/settled-text.can: OpReads & Step -> ReadStep",
+    "canonc/src/core/settled-text.can: Parameters & Types -> OpTypes",
+    "canonc/src/core/settled-text.can: Type -> BuiltType",
+    // A type or its names, with what its letters stand for.
     "canonc/src/mangled.can: Actuals & Formals & Types -> Substituted",
     "canonc/src/retyped.can: Actuals & Formals & Type -> Retyped",
     // canonc's lambda hoisting: a lambda handed to a function-typed input

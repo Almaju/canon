@@ -258,14 +258,6 @@ pub enum Expr {
 }
 
 impl Expr {
-    /// The type a construction names, or nothing.
-    pub fn built_by(&self) -> &str {
-        match self {
-            Self::Constructor { name, .. } | Self::MethodCall { method: name, .. } => &name.name,
-            _ => "",
-        }
-    }
-
     pub fn span(&self) -> Span {
         match self {
             Expr::Ident(ident) => ident.span,
@@ -1049,13 +1041,6 @@ pub fn inputs(f: &FunctionDef) -> Vec<TypeExpr> {
     given.flat_map(each).collect()
 }
 
-/// Every name in `expr`.
-pub fn names_in_value(expr: &Expr) -> Vec<String> {
-    let mut out = Vec::new();
-    names_in_expr(&mut expr.clone(), &mut |name, _| out.push(name.clone()));
-    out
-}
-
 /// The expressions `e` is directly made of.
 pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
     match e {
@@ -1469,105 +1454,5 @@ fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>) {
             }
         }
         Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
-    }
-}
-
-pub(crate) fn type_name(ty: &TypeExpr) -> Option<String> {
-    match ty {
-        TypeExpr::Named { .. } => Some(type_expr_canonical(ty)),
-        _ => None,
-    }
-}
-
-/// What a body calls an input: a `List<Int>` is also a `List`.
-pub(crate) fn names(ty: &TypeExpr) -> Vec<String> {
-    if let TypeExpr::Product { fields, .. } = ty {
-        return fields.iter().flat_map(names).collect();
-    }
-    let head = match ty {
-        TypeExpr::Named { name, .. } => Some(name.clone()),
-        _ => None,
-    };
-    type_name(ty).into_iter().chain(head).collect()
-}
-
-/// The names a dispatch arm binds: its variant and the variant's payload
-/// (`Some<Player>` binds `Player`).
-pub(crate) fn arm_bindings(ty: &TypeExpr, bound: &mut std::collections::HashSet<String>) {
-    if let TypeExpr::Named { generics, .. } = ty {
-        bound.insert(type_expr_canonical(ty));
-        if let TypeExpr::Named { name, .. } = ty {
-            bound.insert(name.clone());
-        }
-        for g in generics {
-            if let Some(n) = type_name(g) {
-                bound.insert(n);
-            }
-        }
-    }
-}
-
-/// Replaces each free read in `e` of a name in `reads` with its
-/// expression.
-pub(crate) fn replace_in(
-    e: &mut Expr,
-    reads: &std::collections::HashMap<String, Expr>,
-    shadowed: &std::collections::HashSet<String>,
-) {
-    match e {
-        Expr::Ident(id) => {
-            if !shadowed.contains(&id.name) {
-                if let Some(read) = reads.get(&id.name) {
-                    *e = read.clone();
-                }
-            }
-        }
-        Expr::MethodCall { receiver, args, .. } => {
-            replace_in(receiver, reads, shadowed);
-            for a in args {
-                replace_in(a, reads, shadowed);
-            }
-        }
-        Expr::Constructor { args, .. } => {
-            for a in args {
-                replace_in(a, reads, shadowed);
-            }
-        }
-        Expr::Match {
-            scrutinee, arms, ..
-        } => {
-            replace_in(scrutinee, reads, shadowed);
-            for arm in arms {
-                let mut inner = shadowed.clone();
-                arm_bindings(&arm.param_ty, &mut inner);
-                for x in &mut arm.body.exprs {
-                    replace_in(x, reads, &inner);
-                }
-            }
-        }
-        Expr::Try { inner, .. } => replace_in(inner, reads, shadowed),
-        Expr::Lambda { params, body, .. } => {
-            let mut inner = shadowed.clone();
-            inner.extend(params.iter().flat_map(|p| names(&p.ty)));
-            for x in &mut body.exprs {
-                replace_in(x, reads, &inner);
-            }
-        }
-        Expr::ProductValue { fields, .. } => {
-            for f in fields {
-                replace_in(f, reads, shadowed);
-            }
-        }
-        Expr::FieldAccess { receiver, .. } => replace_in(receiver, reads, shadowed),
-        Expr::JsonLit { parts, .. }
-        | Expr::HtmlLit { parts, .. }
-        | Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let LitPart::Interp(x) = p {
-                    replace_in(x, reads, shadowed);
-                }
-            }
-        }
-        Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
     }
 }
