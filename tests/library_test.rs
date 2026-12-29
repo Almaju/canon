@@ -188,3 +188,56 @@ fn a_library_has_nothing_to_run() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("is a library"));
 }
+
+/// What has no WIT shape stays out of the interface, each with why.
+#[test]
+fn a_constructor_with_no_wit_shape_is_left_out() {
+    let package = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("library/shelf");
+    let _ = fs::remove_dir_all(&package);
+    fs::create_dir_all(package.join("src")).expect("create package");
+    let source = r#"Author = Text
+Book = Author & Pages
+Books = Map(Int & Book)
+
+Int -> Tree
+  Tree = Leaf(Int)
+
+Leaf = Int
+Pages = Int
+Shelf = Author & Books
+
+Text -> Book
+  Book = Book(Author = Text & Pages = 1)
+
+Text -> Shelf
+  Shelf = Shelf(Author = Text & Books = Map(Int & Book)())
+
+Text -> URL
+  URL = Text
+
+Tree = Leaf | Twig
+Twig = Author & Tree
+URL = Text
+"#;
+    fs::write(package.join("src/shelf.can"), source).expect("write source");
+    let out = Command::new(canon_bin())
+        .arg("build")
+        .arg(&package)
+        .output()
+        .expect("run canon build");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr),
+        "note: not exported: Tree: `Tree` is recursive, which WIT is not\n\
+         note: not exported: Shelf: `Map<Int, Book>` has no WIT name\n\
+         note: not exported: URL: its name has no WIT spelling\n"
+    );
+    let wit = fs::read_to_string(package.join("build/shelf.wit")).expect("read world");
+    assert!(
+        wit.contains("book-from-text: func(text: string) -> book;"),
+        "{wit}"
+    );
+    assert!(
+        !wit.contains("shelf: func") && !wit.contains("tree: func"),
+        "{wit}"
+    );
+}

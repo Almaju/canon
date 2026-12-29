@@ -3,6 +3,7 @@ Brief & Ruling from checked
 Bundle & Guide from guide
 Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
 Invoice & Requisition from loaded
+LibraryAnswer from shipping
 StampedProgram from canonc.stamped
 Unread from written
 
@@ -17,6 +18,7 @@ Phase & Text -> Feedback
             | "epitomes"
             | "guide"
             | "layout"
+            | "library"
             | "loading"
             | "locating"
             | "ruling"
@@ -29,6 +31,7 @@ Phase & Text -> Feedback
   Feedback = Guide when Phase = "guide" & Guide(Bundle = Text) = Guide
   Feedback = Invoice(Requisition = Text) when Phase = "loading"
   Feedback = Leaflets(Laying = Text) when Phase = "layout"
+  Feedback = LibraryAnswer(Sheets(Text)) when Phase = "library"
   Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"

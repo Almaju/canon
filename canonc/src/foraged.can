@@ -1,4 +1,4 @@
-Frontier & Holder & Imported & Own & Reaching & Reversing & Ropes & Tied & Title & Uses from checked
+Expanse & Frontier & Holder & Imported & Own & Reaching & Reversing & Ropes & Tied & Title & Uses from checked
 Item & Items from canonc
 
 Foraged = Items
@@ -21,4 +21,10 @@ Items -> Ropes
             & Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder = Holder(Title(Item)) & Ropes)
           )
       )
+  )
+
+Sheets -> Foraged
+  Foraged = Foraged(
+    Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
+    & Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
   )

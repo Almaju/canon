@@ -1,0 +1,30 @@
+Cored from core
+Cursor from canonc
+Dotless & Pascal & Title from checked
+
+Before = Text
+
+Before & Cursor & Title -> Hyphened
+  Hyphened = "" when Cursor > Length(Title)
+  Hyphened = "-{Lowercased(TitleLetter)}{Hyphened(Before = TitleLetter & Cursor = Cursor + 1 & Title)}"
+    when Cursor <= Length(Title) & IsJoint
+  Hyphened = "{Lowercased(TitleLetter)}{Hyphened(Before = TitleLetter & Cursor = Cursor + 1 & Title)}"
+    when Cursor <= Length(Title) & IsJoint = False
+  IsJoint = (Before != "" & Lowercased(Before) = Before & Lowercased(TitleLetter) != TitleLetter)
+  TitleLetter = Substring(Text = Title & From = Cursor & To = Cursor)
+
+Hyphened = Text
+IsJoint = Bool
+IsSpelled = Bool
+PlainTitle = Title
+
+Title -> WitName | Nothing
+  IsSpelled
+    = (PlainTitle = "Text" | (Contains(PlainTitle & "<") = False & Pascal(Label) = PlainTitle))
+  Label = Hyphened(Before = "" & Cursor = 1 & Title = PlainTitle)
+  Nothing when IsSpelled = False
+  PlainTitle = Cored(Title = Dotless(Title))
+  WitName = Label when IsSpelled
+
+TitleLetter = Text
+WitName = Text
