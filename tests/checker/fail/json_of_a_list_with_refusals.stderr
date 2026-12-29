@@ -1,0 +1,1 @@
+error[tests/checker/fail/json_of_a_list_with_refusals.can:6:34]: `Json` needs `Percent | Nothing` to satisfy `Encoded`: nothing gives an `Encoded` from a `Percent | Nothing`

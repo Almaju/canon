@@ -1,0 +1,20 @@
+Circle = Radius
+
+Circle & Shape -> Out
+  Out = "one circle of radius {Radius(Circle)}" when Seen(Shape) = Square
+  Out = "two circles" when Seen(Shape) = Circle
+
+Out = Text
+Radius = Int
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Out(Circle(Radius = 1) & Shape(Square(Side = 2)))
+
+Seen = Circle | Square
+Shape = Seen
+
+Shape -> Seen
+  Seen = Shape
+
+Side = Int
+Square = Side

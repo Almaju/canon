@@ -1,0 +1,5 @@
+Pair = Map(Text & Int) & Text
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output then Json(Pair(Map(Text & Int)() & "a") then Pair(Map(Text & Int)() & "b"))

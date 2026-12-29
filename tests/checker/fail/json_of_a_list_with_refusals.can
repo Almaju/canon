@@ -1,0 +1,6 @@
+Int -> Percent | Nothing
+
+Percent = Int where 0 <= Percent <= 100
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Json(Percent(2 then 400))

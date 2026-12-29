@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_to_a_part.can:4:10]: `Fee` is a part of `Order`, so this passage is never asked: delete it, or give what it answers another name

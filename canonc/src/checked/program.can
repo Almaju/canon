@@ -39,6 +39,7 @@ Header & Registry -> Faults
         then Heaps(Header)
         then Intruders(Header & Registry)
         then Kept(Header & Registry)
+        then Moots(Header & Registry)
         then Bodies(Header & Registry)
         then Strangers(Header & Registry)
 

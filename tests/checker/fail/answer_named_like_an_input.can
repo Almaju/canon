@@ -1,0 +1,14 @@
+Out = Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Out(Size = 5 & "abc")
+
+Size = Int
+
+Size & Text -> Out
+  Out = "missing" when Size(Text) = Nothing
+  Out = "same size" when Size(Text) = Size
+
+Text -> Size | Nothing
+  Nothing when Text = ""
+  Size = Length(Text) when Text != ""

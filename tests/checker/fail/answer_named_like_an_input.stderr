@@ -1,0 +1,1 @@
+error[tests/checker/fail/answer_named_like_an_input.can:9:3]: `Size` is both what is given and what `Size(Text)` is: one of the two needs a name of its own

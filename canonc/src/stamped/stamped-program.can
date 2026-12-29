@@ -70,9 +70,13 @@ Atlas & LoopTitle & StepsLeft & Title -> IsLoopedTitle
 
 Atlas & Parameter & SchemaPlace & StampLedger & Type -> CheckedBound
   CheckedBound = FaultedLedger(
-    Message = "{BoundPlea(BoundTitle = Title(Type = GivenType) & CallSite(StampLedger) & Title(Type))}: {
-      BoundReason(Atlas & Title(Type = GivenType) & Type)
-    }"
+    Message = "{
+      BoundPlea(
+        BoundTitle = Title(Type = GivenType)
+        & CallSite(StampLedger)
+        & Title = Spelling(Type)
+      )
+    }: {BoundReason(Atlas & Title(Type = GivenType) & Type)}"
     & Place = BoundPlace(CallSite(StampLedger) & Place = "{SchemaPlace}.{Named(Parameter)}")
     & StampLedger = FlaggedLedger(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger)
   )
@@ -295,7 +299,10 @@ Atlas & Title & Type -> BoundReason
     & Value(Key = "{Title} {Title(Type)}" & Map = BoundTable(Atlas)) != Nothing
   )
   BoundReason = "" when Length(BoundKin) != 0 & Title != "Ord"
-  BoundReason = "nothing gives a `{Title}` from two `{Title(Type)}`" when Length(BoundKin) = 0
+  BoundReason = "nothing gives a `{Title}` from a `{Spelling(Type)}`"
+    when Length(BoundKin) = 0 & Title != "Ord"
+  BoundReason = "nothing gives a `{Title}` from two `{Spelling(Type)}`"
+    when Length(BoundKin) = 0 & Title = "Ord"
   BoundReason = OrderReason(Atlas & StepsLeft = 40 & Title = HeadName(Type = FirstType(Types = BoundKin)))
     when Length(BoundKin) != 0 & Title = "Ord"
 

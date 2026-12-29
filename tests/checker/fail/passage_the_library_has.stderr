@@ -1,0 +1,1 @@
+error[tests/checker/fail/passage_the_library_has.can:6:9]: `Length` from `Text` is an operation of the library: give this type another name

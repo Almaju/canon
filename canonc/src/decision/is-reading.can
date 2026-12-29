@@ -27,11 +27,16 @@ Glossary & Nodes & State & Title -> IsAnyReading
   IsAnyReading = (Length(Filtered(Nodes & IsReading(Glossary & Node & State & Title))) != 0)
 
 IsAnyReading = Bool
+IsClaiming = Bool
 IsEcho = Bool
 IsEchoing = Bool
 IsNaming = Bool
 IsOwned = Bool
 IsReading = Bool
+
+Node & Title -> IsClaiming
+  IsClaiming = False when Node != Comparison
+  IsClaiming = IsNaming(Sides(Comparison) & Title) when Node = Comparison
 
 Said & Title -> IsOwned
   IsOwned = (Owner(Lent) = Text(Title)) when Said = Lent

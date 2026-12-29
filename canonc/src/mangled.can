@@ -9,7 +9,7 @@ Actuals & Formals & Named -> Instantiated
     )
   }>"
     when Position = 0 & Length(Actuals(Named)) != 0
-  Instantiated = At(Actuals & Position) when Position != 0 & At(Actuals & Position) = Named
+  Instantiated = At(Actuals & Position) when Position != 0 & At(Actuals & Position) != Nothing
   Instantiated = Named when Position != 0 & At(Actuals & Position) = Nothing
   Instantiated = Named(Capital(Named)) when Position = 0 & Length(Actuals(Named)) = 0
   Position = Position(Expected = Named & Formals & Gathered = 1)

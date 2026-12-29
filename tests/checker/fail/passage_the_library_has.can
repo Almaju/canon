@@ -1,0 +1,7 @@
+Length = Int
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Length("abc")
+
+Text -> Length
+  Length = 42

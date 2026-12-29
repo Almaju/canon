@@ -1,0 +1,59 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Variants from canonc
+
+Arrow & Place & Registry -> Moots
+  Moots = List(
+    Fault(
+      Message = "`{Title(Type = Made(Arrow))}` from `{Pedigree(Arrow)}` is an operation of the library: give this type another name"
+      & Place = "{Place}.0"
+    )
+  )
+    when IsInnate(Arrow & Registry)
+  Moots = List(
+    Fault(
+      Message = "`{Title(Type = Made(Arrow))}` is a part of `{Pedigree(Arrow)}`, so this passage is never asked: delete it, or give what it answers another name"
+      & Place = "{Place}.0"
+    )
+  )
+    when IsInnate(Arrow & Registry) = False & IsPortion(Arrow & Registry)
+  Moots = List() when IsInnate(Arrow & Registry) = False & IsPortion(Arrow & Registry) = False
+
+Arrow & Registry -> IsInnate
+  Bases = Sorted(List(Components(Arrow) & (Text -> Text = Root(Registry & Title = Text))))
+  IsInnate = Contains(
+    Contained = "{Title(Type = Made(Arrow))} {Linked(Mark = " " & Texts = Bases)}"
+    & Split(
+        Separator = ", "
+        & Text = "At Int List, At Int Stream, BitAnd Int Int, BitOr Int Int, BitXor Int Int, ByteAt Int String, First List, First Stream, Length List, Length String, Quotient Int Int, Remainder Int Int, ShiftedLeft Int Int, ShiftedRight Int Int, Skipped Int List, Skipped Int Stream, Substring Int Int String, Taken Int List, Taken Int Stream"
+      )
+  )
+
+Arrow & Registry -> IsPortion
+  IsPortion = Contains(Contained = Title(Type = Made(Arrow)) & Portions(Registry & Title = Title(Type)))
+    when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1
+  IsPortion = False when First(Inputs(Arrow)) = Nothing
+  IsPortion = False when First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) != 1
+
+Arrow -> Pedigree
+  Pedigree = Linked(Mark = " & " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))
+
+Header & Registry -> Moots
+  Moots = List() when Item(Header) = (Signature | Typedef)
+  Moots = Moots(Arrow & Place(Header) & Registry) when Item(Header) = Arrow
+
+IsInnate = Bool
+IsPortion = Bool
+
+Item -> Portions
+  Portions = List() when Item = (Arrow | Signature)
+  Portions = List() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
+  Portions = List() when Item = Typedef & Shape(Typedef) = Variants
+  Portions = List(Filtered(Factors & Exponent(Type) = 1) & (Type -> Text = Title(Type)))
+    when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+
+Moots = Faults
+Pedigree = Text
+Portions = List(Text)
+
+Registry & Title -> Portions
+  Portions = List() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  Portions = Portions(Item) when Value(Key = Title & Map = Declarations(Registry)) = Item

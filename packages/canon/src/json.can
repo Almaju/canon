@@ -232,10 +232,10 @@ JsonValue = Json
 
 JsonValues = List(Json)
 
-List(T) -> Encoded
+List(T) -> Encoded where Encoded(T)
   Encoded = Json(List)
 
-List(T) -> Json
+List(T) -> Json where Encoded(T)
   Json = "[{Members}]"
   Members = Folded(
     List
