@@ -10,7 +10,6 @@ use crate::laws;
 use crate::loader::{bundled_file_id, bundled_package, BundledFile, PRELUDE};
 use crate::packed::{packed, unpacked};
 use crate::reading::{sheets, unbound, Filed, Shelf};
-use crate::spans::numbered;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -121,7 +120,7 @@ fn read() -> Vec<Told> {
             let answered = laws::answered(module, answer);
             match answered.refusal {
                 None => packed(&answered.module),
-                Some(error) => panic!("the prelude: {error}"),
+                Some(error) => panic!("the prelude: {}", error.message),
             }
         }),
     });
@@ -140,7 +139,7 @@ fn types<'a>(modules: impl Iterator<Item = &'a Module>) -> HashMap<String, Rc<Mo
 pub fn telling(name: &str) -> Option<Rc<Module>> {
     thread_local! {
         static TYPES: HashMap<String, Rc<Module>> = {
-            let modules = files().iter().map(|file| numbered(unpacked(&told(file).laws), 0));
+            let modules = files().iter().map(|file| unpacked(&told(file).laws).of(0));
             types(modules.collect::<Vec<_>>().iter())
         };
     }

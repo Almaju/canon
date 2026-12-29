@@ -6,9 +6,8 @@
 use crate::ast::*;
 use crate::checker::ruled::{placed, written};
 use crate::codegen::is_wired;
-use crate::error::CanonError;
 use crate::packed::packed_items;
-use crate::reading::{sheets, unbound};
+use crate::reading::{sheets, unbound, Fault};
 use std::collections::HashSet;
 
 /// Spelled in every message on a condition that a type does not meet: what
@@ -25,10 +24,10 @@ pub fn expand(
     start: usize,
     files: &[String],
     [homes, spellings]: [&str; 2],
-) -> (String, Vec<CanonError>, String) {
+) -> (String, Vec<Fault>, String) {
     for item in &mut module.items {
         if let Item::Function(f) = item {
-            f.body.exprs.iter_mut().for_each(ordered);
+            f.body.iter_mut().for_each(ordered);
         }
     }
     let lines = module.items.iter().enumerate();
@@ -44,15 +43,11 @@ pub fn expand(
     let answer = answer.unwrap_or_default();
     let [faults, roster, items, shown] = unbound(&answer)[..] else {
         let message = "the compiler stopped on what this program writes with letters";
-        let error = CanonError::CheckError {
-            message: message.to_string(),
-            span: module.span,
-        };
-        return (String::new(), vec![error], String::new());
+        return (String::new(), vec![Fault::of_all(message)], String::new());
     };
     let mut errors = placed(module, faults);
     let mut seen = HashSet::new();
-    errors.retain(|e| seen.insert((e.message().to_string(), *e.span())));
+    errors.retain(|e| seen.insert((e.message.clone(), e.at, e.path.clone())));
     (sheets([roster, items]), errors, shown.to_string())
 }
 
@@ -62,7 +57,7 @@ pub fn expand(
 /// as an operation is (`f`). A binding has its name, its path, and what the
 /// generator knows it by.
 fn line(item: &Item, is_own: bool) -> String {
-    let is_library = crate::loader::is_library(item.span().file);
+    let is_library = crate::loader::is_library(item.at().file);
     let flag = |is: bool, flag: char| if is { flag } else { '-' };
     let (kind, is_capability, is_operation) = match item {
         Item::TypeDef(t) => ('o', crate::checker::is_capability(t), t.function),
@@ -82,7 +77,7 @@ fn line(item: &Item, is_own: bool) -> String {
                 Some(at) if is_wired(f) => &path[at..],
                 _ => path,
             };
-            line += &format!(" {} {path} {short}", f.name.name);
+            line += &format!(" {} {path} {short}", f.name);
         }
     }
     line

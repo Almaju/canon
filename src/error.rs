@@ -45,9 +45,6 @@ pub struct Span {
     pub column: u32,
     /// The file the span points into — see `file_id`.
     pub file: u32,
-    /// Which piece of the program it is the place of: two that come from
-    /// one place of the source are told apart (`spans::numbered`).
-    pub piece: u32,
 }
 
 impl Span {
@@ -58,7 +55,6 @@ impl Span {
             line,
             column,
             file: 0,
-            piece: 0,
         }
     }
 

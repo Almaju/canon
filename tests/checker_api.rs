@@ -9,7 +9,7 @@
 
 use canon::checker::check_semantics;
 use canon::loader::{load_text, LoadResult};
-use canon::reading::located;
+use canon::reading::{located, Fault};
 use std::path::Path;
 
 /// `source` as the file `path`: what is kept of a file is its last reading,
@@ -91,9 +91,8 @@ Int -> Helped
     assert!(errors.is_empty(), "libraries are not linted: {errors:?}");
 }
 
-/// The passes read the program itself, not a text written from it: what
-/// they say of a passage is where the source has it, in a file whose
-/// laws ask for bodies too.
+/// What the passes say of a passage is where the source has it, in a file
+/// whose laws ask for bodies too.
 #[test]
 fn a_piece_of_the_program_is_where_the_source_has_it() {
     let source = r#"
@@ -117,15 +116,14 @@ Run -> Nothing ! Output
 "#;
     let loaded = load("placed.can", source);
     let own = &loaded.module.items[loaded.entry_items_start..];
-    let written: Vec<&str> = own
-        .iter()
-        .map(|i| &source[located(i.span()).start..])
-        .collect();
+    let faults = own.iter().map(|item| Fault {
+        at: item.at(),
+        ..Fault::of_all("")
+    });
+    let places = located(faults.collect());
+    let written: Vec<&str> = places.iter().map(|e| &source[e.span().start..]).collect();
     for header in ["Order -> Fee", "Run -> Nothing ! Output"] {
         let is_there = written.iter().any(|w| w.starts_with(header));
         assert!(is_there, "`{header}` is not in {written:#?}");
     }
-    let mut pieces: Vec<u32> = own.iter().map(|i| i.span().piece).collect();
-    pieces.dedup();
-    assert!(pieces.iter().all(|p| *p > 0), "{pieces:?}");
 }

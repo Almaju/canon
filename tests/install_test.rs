@@ -299,7 +299,7 @@ fn loader_falls_back_to_local_when_bindgen_does_not_exist() {
         .items
         .iter()
         .filter_map(|item| match item {
-            canon::ast::Item::TypeDef(t) => Some(t.name.name.clone()),
+            canon::ast::Item::TypeDef(t) => Some(t.name.clone()),
             _ => None,
         })
         .collect();

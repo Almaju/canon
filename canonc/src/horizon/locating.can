@@ -42,6 +42,30 @@ Cursor & Lexis & Source -> Lexis
   Lexis = Lexis(Cursor = Stop(Token) & Lexis = (Lexis then Token) & Source) when Lexeme(Token) != ""
   Token = Token(Cursor & Margin = 0 & Source)
 
+Depot & Panorama & Sheets -> FilePlaces
+  FilePlaces = "" when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Nothing
+  FilePlaces = Folded(
+    Skipped(Sheets & 1)
+    & FilePlaces = ""
+    & (FilePlaces & Text -> FilePlaces
+        = "{FilePlaces}{
+            Locating(
+              Nominees = FaultNominees(
+                PlacePath = Sheet(Nth = 3 & Sheets(Text))
+                & Text = Sheet(Nth = 2 & Sheets(Text))
+              )
+              & Rubric = Sheet(Nth = 1 & Sheets(Text))
+              & Source(Volume)
+              & Utterings
+            )
+          }\n"
+      )
+  )
+    when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Volume
+  Utterings = Utterings(Glimpse(Lookout(Depot & Panorama & Volume) & Panorama & Volume))
+
+FilePlaces = Text
+
 Int & Lexis & Source -> Marginal
   IsInner = (Column(Cursor = Start(Token) & Source) != 1 | Lexeme(Token) = (")" | "]" | "}}"))
     when At(Lexis & Int) = Token
@@ -160,15 +184,13 @@ Traces -> Passim
 Whereat = Text
 
 Whereat -> Locating
-  Depot = Depot(Manifesto = Sheet(Nth = 4 & Sheets))
-  Locating = "" when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Nothing
-  Locating = Locating(
-    Rubric = Sheet(Nth = 2 & Sheets)
-    & Nominees = Sheets(Text = Sheet(Nth = 3 & Sheets))
-    & Utterings(Glimpse(Lookout(Depot & Panorama(Depot) & Volume) & Panorama(Depot) & Volume))
-    & Source(Volume)
+  Depot = Depot(Manifesto = Sheet(Nth = 2 & Sheets(Text = Whereat)))
+  Locating = Folded(
+    Sheets(Text = Sheet(Nth = 1 & Sheets(Text = Whereat)))
+    & Locating = ""
+    & (Locating & Text -> Locating
+        = "{Locating}{Sleeved(Text = FilePlaces(Depot & Panorama(Depot) & Sheets(Text)))}"
+      )
   )
-    when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & Stock(Depot)) = Volume
-  Sheets = Sheets(Text = Whereat)
 
 Wherein = Node & Text

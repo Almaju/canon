@@ -1,11 +1,9 @@
-use crate::error::Span;
 use std::collections::HashMap;
 
 #[derive(Debug, Clone)]
 pub struct Module {
     pub imports: Vec<Import>,
     pub items: Vec<Item>,
-    pub span: Span,
     /// The WIT the program's bindings import: the project's `wit/` over
     /// the vendored WASI. `None` is the vendored WASI alone.
     pub wit: Option<std::sync::Arc<wit_parser::Resolve>>,
@@ -15,8 +13,18 @@ pub struct Module {
 /// `path` — another folder of its package, or another package.
 #[derive(Debug, Clone)]
 pub struct Import {
-    pub name: Ident,
+    pub name: String,
     pub path: String,
+}
+
+impl Module {
+    /// The module as `file` declares it.
+    pub fn of(mut self, file: u32) -> Self {
+        for (n, item) in self.items.iter_mut().enumerate() {
+            item.come_from(Origin { file, rank: n + 1 });
+        }
+        self
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -26,43 +34,59 @@ pub enum Item {
 }
 
 impl Item {
-    pub fn span(&self) -> Span {
+    pub fn at(&self) -> Origin {
         match self {
-            Item::Function(f) => f.span,
-            Item::TypeDef(t) => t.span,
+            Item::Function(f) => f.at,
+            Item::TypeDef(t) => t.at,
+        }
+    }
+
+    pub fn come_from(&mut self, origin: Origin) {
+        match self {
+            Item::Function(f) => f.at = origin,
+            Item::TypeDef(t) => t.at = origin,
         }
     }
 }
 
+/// Which declaration of a file an item is, or comes from: a law the solver
+/// states or a body it finds is of the one written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Origin {
+    /// The file, by its id (`error::file_id`).
+    pub file: u32,
+    /// Its rank among the declarations of the file, from 1.
+    pub rank: usize,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypeDef {
-    pub name: Ident,
+    pub name: String,
     pub generic_params: Vec<GenericParam>,
     pub body: TypeExpr,
     /// What a function gives, under the name of the function
     /// (`take<T> = Int * List<T> => List<T>`): no source writes this
     /// type, and its values are those of `body`.
     pub function: bool,
-    pub span: Span,
+    pub at: Origin,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct GenericParam {
-    pub name: Ident,
+    pub name: String,
     pub bound: Option<TypeExpr>,
-    pub span: Span,
 }
 
 /// A passage, its inputs one by one, under the name of the type it gives.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FunctionDef {
-    pub name: Ident,
+    pub name: String,
     pub generic_params: Vec<GenericParam>,
     pub params: Vec<TypeExpr>,
     pub return_ty: TypeExpr,
-    pub body: Block,
+    pub body: Vec<Expr>,
     pub extern_wasm: Option<ExternWasm>,
-    pub span: Span,
+    pub at: Origin,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,40 +101,25 @@ pub enum TypeExpr {
     Named {
         name: String,
         generics: Vec<TypeExpr>,
-        span: Span,
     },
     Union {
         variants: Vec<TypeExpr>,
-        span: Span,
     },
     Product {
         fields: Vec<TypeExpr>,
-        span: Span,
     },
     Repeat {
         ty: Box<TypeExpr>,
         count: u64,
-        span: Span,
     },
     Function {
         generic_params: Vec<GenericParam>,
         params: Vec<TypeExpr>,
         return_ty: Box<TypeExpr>,
-        span: Span,
     },
 }
 
 impl TypeExpr {
-    pub fn span(&self) -> Span {
-        match self {
-            TypeExpr::Named { span, .. } => *span,
-            TypeExpr::Union { span, .. } => *span,
-            TypeExpr::Product { span, .. } => *span,
-            TypeExpr::Repeat { span, .. } => *span,
-            TypeExpr::Function { span, .. } => *span,
-        }
-    }
-
     pub fn simple_name(&self) -> Option<&str> {
         if let TypeExpr::Named { name, generics, .. } = self {
             if generics.is_empty() {
@@ -119,12 +128,6 @@ impl TypeExpr {
         }
         None
     }
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Block {
-    pub exprs: Vec<Expr>,
-    pub span: Span,
 }
 
 /// One piece of a literal with holes: a JSON, HTML or format literal.
@@ -141,31 +144,27 @@ pub enum LitPart {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
-    Ident(Ident),
+    Ident(String),
     StringLit {
         value: String,
-        span: Span,
     },
     IntLit {
         value: i64,
-        span: Span,
     },
     FloatLit {
         value: f64,
-        span: Span,
     },
     Constructor {
-        name: Ident,
+        name: String,
         /// Explicit type arguments at the call site (`Map<String, Int>()`).
         /// Empty for the ordinary un-annotated call. Only meaningful on
         /// generic type names — the checker rejects them elsewhere.
         type_args: Vec<TypeExpr>,
         args: Vec<Expr>,
-        span: Span,
     },
     MethodCall {
         receiver: Box<Expr>,
-        method: Ident,
+        method: String,
         /// Explicit type arguments at the call site — see
         /// `Constructor::type_args`; carried on both the dot and pipe forms.
         type_args: Vec<TypeExpr>,
@@ -177,31 +176,25 @@ pub enum Expr {
         /// to the dot form; the flag only preserves the surface
         /// spelling for `emit`.
         piped: bool,
-        span: Span,
     },
     Match {
         scrutinee: Box<Expr>,
         arms: Vec<MatchArm>,
-        span: Span,
     },
     Try {
         inner: Box<Expr>,
-        span: Span,
     },
     Lambda {
         params: Vec<TypeExpr>,
         return_ty: TypeExpr,
-        body: Block,
-        span: Span,
+        body: Vec<Expr>,
     },
     ProductValue {
         fields: Vec<Expr>,
-        span: Span,
     },
     FieldAccess {
         receiver: Box<Expr>,
-        field: Ident,
-        span: Span,
+        field: String,
     },
     /// A JSON object or array literal: `{"k": value, ...}` / `[v, ...]`.
     ///
@@ -214,7 +207,6 @@ pub enum Expr {
     /// emits a `String.concat` chain over the parts.
     JsonLit {
         parts: Vec<LitPart>,
-        span: Span,
     },
     /// An HTML element literal: `<div>hello {Model}</div>`.
     ///
@@ -229,7 +221,6 @@ pub enum Expr {
     /// otherwise it emits a `String.concat` chain over the parts.
     HtmlLit {
         parts: Vec<LitPart>,
-        span: Span,
     },
     /// A backtick format string: `` `count: {n}` ``.
     ///
@@ -243,29 +234,7 @@ pub enum Expr {
     /// least one `Interp` part.
     FormatLit {
         parts: Vec<LitPart>,
-        span: Span,
     },
-}
-
-impl Expr {
-    pub fn span(&self) -> Span {
-        match self {
-            Expr::Ident(ident) => ident.span,
-            Expr::StringLit { span, .. } => *span,
-            Expr::IntLit { span, .. } => *span,
-            Expr::FloatLit { span, .. } => *span,
-            Expr::Constructor { span, .. } => *span,
-            Expr::MethodCall { span, .. } => *span,
-            Expr::Match { span, .. } => *span,
-            Expr::Try { span, .. } => *span,
-            Expr::Lambda { span, .. } => *span,
-            Expr::ProductValue { span, .. } => *span,
-            Expr::FieldAccess { span, .. } => *span,
-            Expr::JsonLit { span, .. } => *span,
-            Expr::HtmlLit { span, .. } => *span,
-            Expr::FormatLit { span, .. } => *span,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -280,8 +249,7 @@ pub struct MatchArm {
     pub literals: Vec<ArmLiteral>,
     /// What each case gives, when that is not what the passage does.
     pub return_ty: Option<TypeExpr>,
-    pub body: Block,
-    pub span: Span,
+    pub body: Vec<Expr>,
 }
 
 impl MatchArm {
@@ -304,12 +272,6 @@ impl MatchArm {
 pub enum ArmLiteral {
     Int(i64),
     Str(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Ident {
-    pub name: String,
-    pub span: Span,
 }
 
 /// Which WASI world's primary export shape a function's return type
@@ -360,7 +322,7 @@ pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
 pub fn is_entry(f: &FunctionDef, items: &[Item], world: EntryWorld) -> bool {
     let is_own = |item: &Item| {
         matches!(item, Item::TypeDef(t)
-            if t.name.name == f.name.name && t.span.file == f.span.file)
+            if t.name == f.name && t.at.file == f.at.file)
     };
     f.extern_wasm.is_none()
         && entry_world_of(&f.return_ty) == Some(world)
@@ -406,9 +368,7 @@ fn has_triple(items: &[Item], accepts: impl Fn(&str) -> bool) -> bool {
     let mut passages = Vec::new();
     for item in items {
         match item {
-            Item::TypeDef(t) => {
-                alias.extend(t.body.simple_name().map(|name| (&t.name.name[..], name)))
-            }
+            Item::TypeDef(t) => alias.extend(t.body.simple_name().map(|name| (&t.name[..], name))),
             Item::Function(f) if f.extern_wasm.is_none() => passages.push(f),
             Item::Function(_) => {}
         }
@@ -428,7 +388,7 @@ fn has_triple(items: &[Item], accepts: impl Fn(&str) -> bool) -> bool {
     let is_run = |model: &&str| {
         let given = || passages.iter().copied().filter(|f| gives(f, model));
         let is_update = |f: &&FunctionDef| {
-            f.name.name == *model
+            f.name == *model
                 && message(f)
                     .and_then(|m| m.simple_name())
                     .is_some_and(&accepts)
@@ -441,7 +401,7 @@ fn has_triple(items: &[Item], accepts: impl Fn(&str) -> bool) -> bool {
     models.filter(is_run).count() == 1
 }
 
-/// Canonical spelling of a type expression, ignoring spans — the
+/// Canonical spelling of a type expression, — the
 /// language's type-equality story is *syntactic* (alphabetical order
 /// gives every type exactly one spelling), so two definitions are the
 /// same type iff their canonical spellings match. Used to merge
@@ -476,8 +436,7 @@ pub fn type_expr_canonical(ty: &TypeExpr) -> String {
             let gs = if generic_params.is_empty() {
                 String::new()
             } else {
-                let names: Vec<String> =
-                    generic_params.iter().map(|g| g.name.name.clone()).collect();
+                let names: Vec<String> = generic_params.iter().map(|g| g.name.clone()).collect();
                 format!("<{}>", names.join(", "))
             };
             let ps: Vec<String> = params.iter().map(type_expr_canonical).collect();
@@ -487,88 +446,6 @@ pub fn type_expr_canonical(ty: &TypeExpr) -> String {
                 ps.join(" * "),
                 type_expr_canonical(return_ty)
             )
-        }
-    }
-}
-
-/// Substitute type parameters by name throughout a type expression.
-/// `Named` references with no arguments are replaced by their mapped
-/// expression; arguments substitute recursively (`T<X>` is a checker
-/// error, so an applied head is never itself a parameter). A nested
-/// function type's own generic parameters shadow the mapping.
-pub fn substitute_type_params(
-    ty: &TypeExpr,
-    map: &std::collections::HashMap<String, TypeExpr>,
-) -> TypeExpr {
-    match ty {
-        TypeExpr::Named {
-            name,
-            generics,
-            span,
-        } => {
-            if generics.is_empty() {
-                if let Some(replacement) = map.get(name) {
-                    return replacement.clone();
-                }
-                ty.clone()
-            } else {
-                TypeExpr::Named {
-                    name: name.clone(),
-                    generics: generics
-                        .iter()
-                        .map(|g| substitute_type_params(g, map))
-                        .collect(),
-                    span: *span,
-                }
-            }
-        }
-        TypeExpr::Union { variants, span } => TypeExpr::Union {
-            variants: variants
-                .iter()
-                .map(|v| substitute_type_params(v, map))
-                .collect(),
-            span: *span,
-        },
-        TypeExpr::Product { fields, span } => TypeExpr::Product {
-            fields: fields
-                .iter()
-                .map(|f| substitute_type_params(f, map))
-                .collect(),
-            span: *span,
-        },
-        TypeExpr::Repeat { ty, count, span } => TypeExpr::Repeat {
-            ty: Box::new(substitute_type_params(ty, map)),
-            count: *count,
-            span: *span,
-        },
-        TypeExpr::Function {
-            generic_params,
-            params,
-            return_ty,
-            span,
-        } => {
-            // The nested function type's own binders shadow the map;
-            // clone it only when there is something to shadow.
-            let narrowed;
-            let inner = if generic_params.is_empty() {
-                map
-            } else {
-                let mut m = map.clone();
-                for g in generic_params {
-                    m.remove(&g.name.name);
-                }
-                narrowed = m;
-                &narrowed
-            };
-            TypeExpr::Function {
-                generic_params: generic_params.clone(),
-                params: params
-                    .iter()
-                    .map(|p| substitute_type_params(p, inner))
-                    .collect(),
-                return_ty: Box::new(substitute_type_params(return_ty, inner)),
-                span: *span,
-            }
         }
     }
 }
@@ -603,20 +480,6 @@ const BUILTINS: &[&str] = &[
     "Unfolded",
 ];
 
-/// The name the tree gives the function written `take`.
-pub fn capitalised(name: &str) -> String {
-    let mut chars = name.chars();
-    let first = chars.next().into_iter().flat_map(char::to_uppercase);
-    first.chain(chars).collect()
-}
-
-/// The spelling of the function the tree names `Take`.
-pub fn lowercased(name: &str) -> String {
-    let mut chars = name.chars();
-    let first = chars.next().into_iter().flat_map(char::to_lowercase);
-    first.chain(chars).collect()
-}
-
 /// Whether `name` is an operation the compiler owns.
 pub fn is_builtin_pipe_vocabulary(name: &str) -> bool {
     BUILTINS.contains(&name)
@@ -649,46 +512,34 @@ pub const EQUATION: &str = "=";
 
 /// The equation `left = right` as the declaration the passes see: `=`,
 /// a nullary `Bool` whose body compares both sides (`left -> Eq(right)`).
-/// Its name's span is the `=` written between them.
-pub fn equation(left: Expr, right: Expr, sign: Span, span: Span) -> FunctionDef {
+pub fn equation(left: Expr, right: Expr) -> FunctionDef {
     FunctionDef {
-        name: Ident {
-            name: EQUATION.to_string(),
-            span: sign,
-        },
+        name: EQUATION.to_string(),
         generic_params: Vec::new(),
         params: Vec::new(),
         return_ty: TypeExpr::Named {
             name: "Bool".to_string(),
             generics: Vec::new(),
-            span,
         },
-        body: Block {
-            exprs: vec![Expr::MethodCall {
-                receiver: Box::new(left),
-                method: Ident {
-                    name: "Eq".to_string(),
-                    span,
-                },
-                type_args: Vec::new(),
-                args: vec![right],
-                piped: true,
-                span,
-            }],
-            span,
-        },
+        body: vec![Expr::MethodCall {
+            receiver: Box::new(left),
+            method: "Eq".to_string(),
+            type_args: Vec::new(),
+            args: vec![right],
+            piped: true,
+        }],
         extern_wasm: None,
-        span,
+        at: Origin::default(),
     }
 }
 
 impl FunctionDef {
     /// An equation's two sides, `left = right`.
     pub fn sides(&self) -> Option<(&Expr, &Expr)> {
-        if !self.name.name.starts_with(EQUATION) {
+        if !self.name.starts_with(EQUATION) {
             return None;
         }
-        match self.body.exprs.as_slice() {
+        match self.body.as_slice() {
             [Expr::MethodCall { receiver, args, .. }] if args.len() == 1 => {
                 Some((receiver, &args[0]))
             }
@@ -701,7 +552,7 @@ impl FunctionDef {
     /// names. Its inputs are those types, its body both sides. It is
     /// checked and never run.
     pub fn is_law(&self) -> bool {
-        self.name.name == EQUATION && self.body.exprs.len() == 2
+        self.name == EQUATION && self.body.len() == 2
     }
 }
 
@@ -716,17 +567,12 @@ pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
 /// builtin's spelling (`-> Length` on a string) names no declaration,
 /// whichever module also declares the name.
 pub fn rename_item(item: &mut Item, map: &HashMap<String, String>) {
-    rename_by(item, &|name| map.get(name).cloned());
-}
-
-/// `rename_item`, by the new name that `to` gives.
-pub fn rename_by(item: &mut Item, to: &dyn Fn(&str) -> Option<String>) {
     names_in(item, &mut |name, is_asked| {
         if is_asked && is_builtin_pipe_vocabulary(name) {
             return;
         }
-        if let Some(to) = to(name) {
-            *name = to;
+        if let Some(to) = map.get(name) {
+            *name = to.clone();
         }
     });
 }
@@ -756,10 +602,10 @@ pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
         Expr::Match {
             scrutinee, arms, ..
         } => {
-            let bodies = arms.iter_mut().flat_map(|arm| &mut arm.body.exprs);
+            let bodies = arms.iter_mut().flat_map(|arm| &mut arm.body);
             [&mut **scrutinee].into_iter().chain(bodies).collect()
         }
-        Expr::Lambda { body, .. } => body.exprs.iter_mut().collect(),
+        Expr::Lambda { body, .. } => body.iter_mut().collect(),
         Expr::JsonLit { parts, .. }
         | Expr::HtmlLit { parts, .. }
         | Expr::FormatLit { parts, .. } => {
@@ -775,14 +621,6 @@ pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
     }
 }
 
-/// Whether `test` holds of `e` or of an expression in it.
-pub fn any_within(e: &Expr, test: &mut dyn FnMut(&Expr) -> bool) -> bool {
-    fn any(e: &mut Expr, test: &mut dyn FnMut(&Expr) -> bool) -> bool {
-        test(e) || within(e).into_iter().any(|e| any(e, test))
-    }
-    any(&mut e.clone(), test)
-}
-
 /// Hands `see` every name `item` declares or uses.
 pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String)) {
     names_in(item, &mut |name, _| see(name));
@@ -792,11 +630,11 @@ pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String)) {
 fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
     match item {
         Item::TypeDef(td) => {
-            see(&mut td.name.name, false);
+            see(&mut td.name, false);
             names_in_ty(&mut td.body, see);
         }
         Item::Function(f) => {
-            see(&mut f.name.name, false);
+            see(&mut f.name, false);
             for bound in f.generic_params.iter_mut().flat_map(|g| &mut g.bound) {
                 names_in_ty(bound, see);
             }
@@ -804,7 +642,7 @@ fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
                 names_in_ty(p, see);
             }
             names_in_ty(&mut f.return_ty, see);
-            for e in &mut f.body.exprs {
+            for e in &mut f.body {
                 names_in_expr(e, see);
             }
         }
@@ -838,17 +676,17 @@ fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, bool)) {
 
 fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
     match expr {
-        Expr::Ident(id) => see(&mut id.name, false),
+        Expr::Ident(id) => see(id, false),
         Expr::Constructor {
             name, type_args, ..
         } => {
-            see(&mut name.name, false);
+            see(name, false);
             type_args.iter_mut().for_each(|t| names_in_ty(t, see));
         }
         Expr::MethodCall {
             method, type_args, ..
         } => {
-            see(&mut method.name, true);
+            see(method, true);
             type_args.iter_mut().for_each(|t| names_in_ty(t, see));
         }
         Expr::Match { arms, .. } => {
@@ -866,7 +704,7 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
             names_in_ty(return_ty, see);
         }
         Expr::FieldAccess { field, .. } => {
-            see(&mut field.name, false);
+            see(field, false);
         }
         _ => {}
     }
