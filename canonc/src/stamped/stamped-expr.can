@@ -273,12 +273,15 @@ Atlas & GivenType & Type -> SettledCallee
          )
      )
    ) != 0)
-  SettledCallee = Type when IsAskedOf
+  IsRenaming = Contains(Contained = AliasStep & TypeBases(Atlas & Type = GivenType))
+    when AliasStep(Atlas & Type) = AliasStep
+  IsRenaming = False when AliasStep(Atlas & Type) = Nothing
+  SettledCallee = Type when IsAskedOf | IsRenaming
   SettledCallee = Type(
     Type
     & Named = SettledTitle(Text = Title(Type) & Types = TypeBases(Atlas & Type = GivenType))
   )
-    when IsAskedOf = False
+    when IsAskedOf = False & IsRenaming = False
 
 Atlas & HandedTypes & PatternTypes -> IsAllFitting
   IsAllFitting = (Length(
@@ -1595,6 +1598,7 @@ IsLooseFit = Bool
 IsNewtypeName = Bool
 IsNthField = Bool
 IsReadAs = Bool
+IsRenaming = Bool
 IsSameType = Bool
 IsSent = Bool
 IsShaped = Bool

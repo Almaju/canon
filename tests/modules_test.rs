@@ -367,6 +367,54 @@ Run -> Nothing ! Output
     assert_eq!(said.trim_end(), "1 on 2, one on 3", "{run:?}");
 }
 
+/// A name asked of a value is the one its file imports, even when the value
+/// is itself of a type another folder names alike.
+#[test]
+fn a_type_asked_of_its_homonym_is_the_one_imported() {
+    let files = [
+        (
+            "a/code.can",
+            "Code = Text\n\nCoded = Code\n\nText -> Coded\n  Coded = \"<{Text}>\"\n",
+        ),
+        (
+            "b/sent.can",
+            "Code = Text\n\nCode -> Sent\n  Sent = \"sent {Code}\"\n\nSent = Text\n",
+        ),
+        (
+            "main.can",
+            "Coded from a\nCode & Sent from b\n\nRun -> Nothing ! Output\n  \
+             ! new Output = old Output then Sent(Code(Coded(\"hi\")))\n",
+        ),
+    ];
+    let root = package("homonym", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "sent <hi>\n");
+}
+
+/// A value on its way to a choice goes through the case of its own folder,
+/// though the file names another folder's alike.
+#[test]
+fn a_value_becomes_the_case_of_its_own_folder() {
+    let files = [
+        ("a/id.can", "Id = Int\n"),
+        (
+            "b/key.can",
+            "Id = Int\nKey = Id | Unknown\n\nKey -> Said\n  Said = \"id {Id}\" when Key = Id\n  \
+             Said = \"none\" when Key = Unknown\n\nSaid = Text\nUnknown = Bool\nUserId = Id\n",
+        ),
+        (
+            "main.can",
+            "Id from a\nKey & Said & UserId from b\n\nRun -> Nothing ! Output\n  \
+             ! new Output = old Output then Said(Key(UserId(4))) then \"{Id(3) + 1}\"\n",
+        ),
+    ];
+    let root = package("case", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "id 4\n4\n");
+}
+
 /// A `Box` holds the `Inputs` of its own folder: another folder's, made of
 /// what the `Parameters` hold, is no part of it.
 #[test]
