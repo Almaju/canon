@@ -1012,6 +1012,10 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/progress.can: Progress & Rulebook & Tasks -> Whittled",
     "canonc/src/solved/progress.can: Progress & Vintage -> Cropped",
     "canonc/src/solved/sorting.can: Precepts & Task & Text -> Culled",
+    // What a library exports: a passage is drafted from its declaration, and
+    // a type from the words WIT spells it with.
+    "canonc/src/shipping/library.can: Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles -> DraftedItem",
+    "canonc/src/shipping/wit-wording.can: Keyword & WitName & WitWording -> DefinedWording",
     // A copy is made by carrying one ledger through a program, and what it
     // knows of a type from one form to the next.
     "canonc/src/stamped/answered-body.can: Arm & ContextType -> AnsweredArm",

@@ -22,12 +22,13 @@ use wit_parser::Resolve;
 /// refuses what the checker accepts, which is a defect.
 pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, String> {
     let resolve = crate::checker::wit(&loaded.module);
-    if library.is_some_and(|library| library.exports.is_empty()) {
+    let question =
+        question(loaded, library.map_or("", |library| &library.package)).ok_or("not packed")?;
+    let hex = canonc::said("emitted", question).ok_or("trapped")?;
+    if hex.is_empty() {
         let empty = wasm_encoder::Module::new().finish();
         return component(resolve, library, empty).map_err(|e| format!("{e:?}"));
     }
-    let question = question(loaded, library).ok_or("not packed")?;
-    let hex = canonc::said("emitted", question).ok_or("trapped")?;
     if !hex.starts_with("0061736d") {
         return Err(hex);
     }
@@ -44,28 +45,22 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
 }
 
 /// What `canonc` is asked to compile `loaded`: what its files take from
-/// elsewhere, what they declare, and the WIT of what they bind and export.
-pub fn question(loaded: &LoadResult, library: Option<&Library>) -> Option<String> {
+/// elsewhere, what they declare, the name of the library they are, if they are
+/// one, and the WIT of what they bind.
+pub fn question(loaded: &LoadResult, package: &str) -> Option<String> {
     let mut bindings = Vec::new();
     let (imported, own) = loaded.module.items.split_at(loaded.entry_items_start);
     let imported = compiled(imported, &mut bindings);
-    let mut own = compiled(own, &mut bindings);
-    // An export is a binding seen from the other side: what it takes and
-    // gives, and the path of the function of the interface.
-    for (piece, path) in library.iter().flat_map(|library| &library.exports) {
-        let is_it = |item: &&Item| item.span().piece == *piece;
-        let mut export = own.iter().find(is_it).cloned();
-        if let Some(Item::Function(f)) = &mut export {
-            hold(f, path);
-        }
-        own.extend(export);
-    }
+    let own = compiled(own, &mut bindings);
     let interfaces = (!bindings.is_empty())
         .then(|| ruled::interfaces(crate::checker::wit(&loaded.module), &bindings))
         .flatten();
-    let sheets = [packed_items(&imported)?, packed_items(&own)?];
+    let sheets = [
+        packed_items(&imported)?,
+        packed_items(&own)?,
+        package.to_string(),
+    ];
     let sheets = sheets.iter().chain(&interfaces);
-    let sheets = sheets.chain(library.map(|library| &library.wit));
     Some(
         sheets
             .map(|text| format!("{}:{text}", text.len()))

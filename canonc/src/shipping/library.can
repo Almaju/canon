@@ -1,0 +1,249 @@
+Arrow & Body & Exponent & Expr & Item & Items & Nth & Operand & Parsed & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Urn & Word from canonc
+Expanse & Frontier & Imported & IsMade & Linked & Made & Mark & Own & Reaching & Realm & Ropes & Texts & Title & Uses from checked
+MessageName & SheetText from canonc.stamped
+
+AnswerWord = WitWord
+AnswerWording = WitWording
+
+Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger -> WitCandidate | NoShape
+  AnswerWording = ArmWording(ShapeTable & Type(Arrow) & WitLedger(InputsWording))
+  InputsWording = InputsWording(
+    InputLabels = List(Text)()
+    & PartsWord = ""
+    & ShapeTable
+    & Types = Filtered(Inputs(Arrow) & Terminal(ShapeTable & Title(Type)) != "Unit")
+    & WitLedger
+  )
+  NoShape = "its name has no WIT spelling" when WitName(Title(Type = Made(Arrow))) = Nothing
+  WitCandidate = WitCandidate(
+    AnswerWord = WitWord(AnswerWording)
+    & Arrow
+    & InputLabels(InputsWording)
+    & IsWaiting = IsWaiting(Arrow & Ropes & WaitingTitles)
+    & PartsWord(InputsWording)
+    & WitLedger(AnswerWording)
+    & WitName
+  )
+    when WitName(Title(Type = Made(Arrow))) = WitName
+
+Arrow & Ropes & WaitingTitles -> IsWaiting
+  Expanse = Reaching(
+    Expanse = Map(Text & Bool)()
+    & Frontier = (List(Title(Type = Made(Arrow))) then Uses(Arrow))
+    & Ropes
+  )
+  IsWaiting = (Length(Filtered(WaitingTitles & Contains(Key = Text & Map = Expanse))) != 0)
+
+Arrow -> IsListed
+  IsListed
+    = (Urn(Arrow) = ""
+         & Realm(Arrow) != Command
+         & MessageName(Arrow) = Nothing
+         & Title(Type = Made(Arrow)) != "JsonKey"
+         & IsMade(Texts = Split(Separator = "0" & Text = Title(Type = Made(Arrow)))) = False
+         & Length(Filtered((Inputs(Arrow) then Made(Arrow)) & StartsWith(Title(Type) & "found-")))
+             = 0)
+
+DefLines = Text
+DraftedItem = LibraryDraft
+ExportItems = Items
+ExportLabel = Text
+FamilyLabel = Text
+FreeLabel = Text
+FunctionLines = Text
+FunctionText = Text
+FunctionWord = Text
+
+Imported & Own -> LibraryDraft
+  LibraryDraft = Folded(
+    Own
+    & LibraryDraft(
+        SkippedLines = ""
+        & WitCandidates = List(WitCandidate)()
+        & WitLedger(WitDefs = Map(Text & Text)() & WitOwners = Map(Text & Text)())
+      )
+    & (Item & LibraryDraft -> LibraryDraft
+        = DraftedItem(Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles)
+      )
+  )
+  Ropes = Ropes(Items = (Imported then Own))
+  ShapeTable = ShapeTable(Items = (Imported then Own))
+  WaitingTitles = WaitingTitles(Items = (Imported then Own))
+
+InputLabels = List(Text)
+
+InputLabels & PartsWord & ShapeTable & Types & WitLedger -> InputsWording | NoShape
+  InputsWording = InputsWording(
+    InputLabels = (InputLabels then WitName)
+    & PartsWord = GrownWord(PartsWord & WitWord = "%{WitName}: {WitWord(PartWording)}")
+    & ShapeTable
+    & Types = Skipped(Types & 1)
+    & WitLedger(PartWording)
+  )
+    when First(Types) = Type
+      & Exponent(Type) = 1
+      & WitName(Title(Type)) = WitName
+      & Contains(Contained = WitName & Texts = InputLabels) = False
+  InputsWording = InputsWording(InputLabels & PartsWord & WitLedger) when First(Types) = Nothing
+  NoShape = "an input is no named type"
+    when First(Types) = Type & (Exponent(Type) != 1 | WitName(Title(Type)) = Nothing)
+  NoShape = "two inputs are named `{WitName}`"
+    when First(Types) = Type
+      & Exponent(Type) = 1
+      & WitName(Title(Type)) = WitName
+      & Contains(Contained = WitName & Texts = InputLabels)
+  PartWording = WitWording(ShapeTable & Type & WitLedger)
+
+InputsWording = InputLabels & PartsWord & WitLedger
+IsFree = Bool
+IsListed = Bool
+IsWaiting = Bool
+
+Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles -> DraftedItem
+  DraftedItem = LibraryDraft when Item = (Signature | Typedef)
+  DraftedItem = LibraryDraft when Item = Arrow & IsListed(Arrow) = False
+  DraftedItem = LibraryDraft(
+    LibraryDraft
+    & SkippedLines = "{SkippedLines(LibraryDraft)}{Title(Type = Made(Arrow))}: {NoShape}\n"
+  )
+    when Item = Arrow
+      & IsListed(Arrow)
+      & WitCandidate(Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger(LibraryDraft)) = NoShape
+  DraftedItem = LibraryDraft(
+    LibraryDraft
+    & WitCandidates = (WitCandidates(LibraryDraft) then WitCandidate)
+    & WitLedger(WitCandidate)
+  )
+    when Item = Arrow
+      & IsListed(Arrow)
+      & WitCandidate(Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger(LibraryDraft))
+          = WitCandidate
+
+Items -> ShapeTable
+  ShapeTable = Folded(
+    Items
+    & ShapeTable = Map(Text & Shape)()
+    & (Item & ShapeTable -> ShapeTable
+        ShapeTable = Inserted(Key = Title(Item) & Map = ShapeTable & Value = Shape(Typedef))
+          when Item = Typedef
+        ShapeTable = ShapeTable when Item = (Arrow | Signature)
+      )
+  )
+
+Items -> WaitingTitles
+  WaitingTitles = Folded(
+    Items
+    & WaitingTitles = List("Print")
+    & (Item & WaitingTitles -> WaitingTitles
+        WaitingTitles = WaitingTitles then Title(Item) when Item = Arrow & Urn(Arrow) != ""
+        WaitingTitles = WaitingTitles when Item = (Signature | Typedef)
+        WaitingTitles = WaitingTitles when Item = Arrow & Urn(Arrow) = ""
+      )
+  )
+
+Label = Text
+
+Label & LibraryDraft & Texts -> IsFree
+  IsFree
+    = (Contains(Key = Label & Map = WitDefs(WitLedger(LibraryDraft))) = False
+         & Length(Filtered(Texts & (Text = Label))) = 1)
+
+LibraryAnswer = Text
+LibraryDraft = SkippedLines & WitCandidates & WitLedger
+
+LibraryDraft & PackageName -> ExportItems
+  ExportItems = Folded(
+    WitCandidates(LibraryDraft)
+    & ExportItems = List(Item)()
+    & (ExportItems & WitCandidate -> ExportItems
+        ExportItems
+          = ExportItems
+              then Arrow(
+                     Arrow(WitCandidate)
+                     & Body = List(
+                         Expr(
+                           Operand(
+                             Word = "{LiftWord(WitCandidate)}canon:{PackageName}/{PackageName}#{
+                               ExportLabel(LibraryDraft & WitCandidate)
+                             }"
+                           )
+                           & Steps = List(Step)()
+                         )
+                       )
+                   )
+          when ExportLabel(LibraryDraft & WitCandidate) != ""
+        ExportItems = ExportItems when ExportLabel(LibraryDraft & WitCandidate) = ""
+      )
+  )
+
+LibraryDraft & PackageName -> LibraryText
+  DefLines = Folded(
+    Values(WitDefs(WitLedger(LibraryDraft)))
+    & DefLines = ""
+    & (DefLines & Text -> DefLines = "{DefLines}    {Text}\n")
+  )
+  FunctionLines = Folded(
+    WitCandidates(LibraryDraft)
+    & FunctionLines = ""
+    & (FunctionLines & WitCandidate -> FunctionLines
+        FunctionLines = "{FunctionLines}    %{ExportLabel(LibraryDraft & WitCandidate)}: {
+          FunctionText(WitCandidate)
+        };\n"
+          when ExportLabel(LibraryDraft & WitCandidate) != ""
+        FunctionLines = FunctionLines when ExportLabel(LibraryDraft & WitCandidate) = ""
+      )
+  )
+  LibraryText = "package canon:{PackageName};\n\ninterface {PackageName} {{\n{DefLines}{FunctionLines}}}\n"
+
+LibraryDraft & WitCandidate -> ExportLabel
+  ExportLabel = "" when IsFree(Label & LibraryDraft & Texts) = False
+  ExportLabel = Label when IsFree(Label & LibraryDraft & Texts)
+  Label = FreeLabel(LibraryDraft & WitCandidate)
+  Texts = List(
+    WitCandidates(LibraryDraft)
+    & (WitCandidate -> Text = FreeLabel(LibraryDraft & WitCandidate))
+  )
+
+LibraryDraft & WitCandidate -> FreeLabel
+  FreeLabel = FamilyLabel(WitCandidate) when IsFree(Label & LibraryDraft & Texts) = False
+  FreeLabel = Label when IsFree(Label & LibraryDraft & Texts)
+  Label = WitName(WitCandidate)
+  Texts = List(WitCandidates(LibraryDraft) & (WitCandidate -> Text = WitName(WitCandidate)))
+
+LibraryText = Text
+LiftWord = Text
+PackageName = Text
+
+Sheets -> LibraryAnswer
+  LibraryAnswer = "{SheetText(Text = SkippedLines(LibraryDraft))}{
+    SheetText(Text = LibraryText(LibraryDraft & PackageName = Sheet(Nth = 3 & Sheets)))
+  }"
+  LibraryDraft = LibraryDraft(Sheets)
+
+Sheets -> LibraryDraft
+  LibraryDraft = LibraryDraft(
+    Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
+    & Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+  )
+
+SkippedLines = Text
+WaitingTitles = List(Text)
+WitCandidate = AnswerWord & Arrow & InputLabels & IsWaiting & PartsWord & WitLedger & WitName
+
+WitCandidate -> FamilyLabel
+  FamilyLabel = "{WitName(WitCandidate)}-from-unit" when Length(InputLabels(WitCandidate)) = 0
+  FamilyLabel = "{WitName(WitCandidate)}-from-{Linked(Mark = "-" & Texts = InputLabels(WitCandidate))}"
+    when Length(InputLabels(WitCandidate)) != 0
+
+WitCandidate -> FunctionText
+  FunctionText = "{FunctionWord}({PartsWord(WitCandidate)}) -> {AnswerWord(WitCandidate)}"
+    when AnswerWord(WitCandidate) != ""
+  FunctionText = "{FunctionWord}({PartsWord(WitCandidate)})" when AnswerWord(WitCandidate) = ""
+  FunctionWord = "async func" when IsWaiting(WitCandidate)
+  FunctionWord = "func" when IsWaiting(WitCandidate) = False
+
+WitCandidate -> LiftWord
+  LiftWord = "[async-lift]" when IsWaiting(WitCandidate)
+  LiftWord = "[export]" when IsWaiting(WitCandidate) = False
+
+WitCandidates = List(WitCandidate)

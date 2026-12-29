@@ -107,7 +107,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/packed.rs` | The core as a line of bytes, read back without parsing: how the prelude is kept in the binary and how `canonc` is handed a program |
 | `src/checker/` | What `canon check` says of a loaded program: the format of its files (`mod.rs`), then what is wrong in its meaning, asked of `canonc` (`ruled.rs` hands it the program packed and puts its answers back in the source) |
 | `src/codegen/` | From a loaded program to its bytes: `mod.rs` hands it to `canonc`, which keeps what the entry reaches (`canonc/src/foraged.can`), with the WIT of its bindings, and lets `wit-component` make the core module that comes back a component; `canonc.rs` runs `canonc.wasm`, kept in machine code under `~/.canon/cache`; `tail.rs` turns a call in tail position into a `return_call` |
-| `src/library.rs` | What a library exports: the constructors of its `src/` that have a WIT shape, as the interface `canon:<package>/<package>` |
+| `src/library.rs` | What a library exports: the constructors of its `src/` that have a WIT shape, as the interface `canon:<package>/<package>`, which `canonc` writes (`canonc/src/shipping/`) |
 | `src/ast.rs` | AST node definitions |
 | `src/error.rs` | Error types and spans |
 | `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` puts the files that a program may name on a shelf, asks `canonc` what each declares and which ones the program loads, then puts together one module: laws solved, what `canonc` derives beside its type, contested names spelled apart. `reading.rs` is those questions (`survey`, `loading`, and `locating` for where a fault is written). |

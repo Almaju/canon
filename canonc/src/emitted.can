@@ -1,6 +1,6 @@
+ExportItems & LibraryDraft & LibraryText & PackageName from shipping
 Flowing from flows
 Harbour from bound
-Imported & Own from checked
 Texts & Unread from interfaces
 
 Emitted = Text
@@ -15,11 +15,14 @@ Items & Texts -> Emitted
   Emitted = Emitted(Harbour) when Harbour(Flowing(Items) & Texts) = Harbour
 
 Source -> Emitted
+  Emitted = "" when PackageName != "" & Length(ExportItems) = 0
   Emitted = Emitted(
-    Items = Foraged(
-      Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
-      & Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
-    )
-    & Texts = Skipped(Sheets & 2)
+    Items = (Foraged(Sheets) then ExportItems)
+    & Texts = (Skipped(Sheets & 3) then LibraryText(LibraryDraft & PackageName))
   )
+    when PackageName != "" & Length(ExportItems) != 0
+  Emitted = Emitted(Items = Foraged(Sheets) & Texts = Skipped(Sheets & 3)) when PackageName = ""
+  ExportItems = ExportItems(LibraryDraft & PackageName)
+  LibraryDraft = LibraryDraft(Sheets)
+  PackageName = Sheet(Nth = 3 & Sheets)
   Sheets = Sheets(Text = Source)
