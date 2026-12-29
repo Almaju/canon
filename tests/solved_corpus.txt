@@ -126,6 +126,7 @@ tests/canon/lineage_test.can 0436b4e53f2cae02
 tests/checker/fail/an_int_for_an_item_of_a_law.can d905ed1b2c54a57c
 tests/checker/fail/defined_through_itself_unsolved.can !4:`Prices` is defined through itself
 tests/checker/fail/example_beside_the_laws.can 528cb1a090e514fc
+tests/checker/fail/json_of_a_list_with_refusals.can fc3de5f01be70ed4
 tests/checker/ok/law_on_a_missing_value.can 162b1b79ed825d71
 tests/checker/ok/parameterized_type_in_expression.can 92a50e212d68bb64
 tests/laws/agenda.can 021c2dedab32eaed
