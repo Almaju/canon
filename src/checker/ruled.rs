@@ -147,7 +147,7 @@ pub(crate) fn interfaces(resolve: &Resolve, bindings: &[String]) -> Option<Strin
 
 /// `f` as `canonc` has every passage: its inputs one by one, under the type
 /// it constructs, or free for an entry.
-fn unified(f: &mut FunctionDef) {
+pub(crate) fn unified(f: &mut FunctionDef) {
     if f.sides().is_none() && f.name.name != "Self" {
         if let Some(first) = f.receiver.take() {
             let param = Param {
@@ -213,7 +213,7 @@ fn named(name: &str, span: Span) -> TypeExpr {
 /// `f` as a source writes it, for the packer: what a binding waits for is
 /// its answer, and it has no body. A law and an example are passages from
 /// their inputs to what they say.
-fn written(mut f: FunctionDef) -> FunctionDef {
+pub(crate) fn written(mut f: FunctionDef) -> FunctionDef {
     if f.sides().is_some() {
         f.name.name = "Self".to_string();
     }
@@ -234,7 +234,7 @@ fn written(mut f: FunctionDef) -> FunctionDef {
 }
 
 #[derive(Default)]
-struct Places(HashMap<String, Span>);
+pub(crate) struct Places(pub(crate) HashMap<String, Span>);
 
 /// Where the type an answer constructs is.
 fn made(ty: &TypeExpr, place: &str) -> String {
@@ -262,7 +262,7 @@ impl Places {
         self.0.entry(place.to_string()).or_insert(*span);
     }
 
-    fn item(&mut self, item: &Item, place: &str) {
+    pub(crate) fn item(&mut self, item: &Item, place: &str) {
         match item {
             Item::TypeDef(t) => {
                 self.see(&t.span, place);
@@ -270,6 +270,7 @@ impl Places {
                 self.see(&t.body.span(), place);
                 let letters = t.generic_params.iter();
                 letters.for_each(|g| self.see(&g.span, place));
+                self.see(&t.name.span, &format!("{place}.name"));
                 match &t.body {
                     TypeExpr::Union { variants: of, .. } | TypeExpr::Product { fields: of, .. } => {
                         self.types(of, place)
@@ -288,6 +289,10 @@ impl Places {
                 self.see(&f.span, place);
                 self.ty(&f.return_ty, &answer);
                 self.see(&f.name.span, &answer);
+                self.see(&f.name.span, &format!("{place}.name"));
+                for g in &f.generic_params {
+                    self.see(&g.span, &format!("{place}.{}", g.name.name));
+                }
                 f.receiver.iter().for_each(|r| {
                     let at = match &f.name.name[..] {
                         "Self" => made(&f.return_ty, &answer),

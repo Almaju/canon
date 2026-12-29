@@ -1,0 +1,26 @@
+Arrow & Signature & Type & Typedef from canonc
+Made & Title from checked
+
+BoundTable = Map(Text & Bool)
+
+Registrants -> BoundTable
+  BoundTable = Folded(
+    Registrants
+    & BoundTable = Map(Text & Bool)()
+    & (BoundTable & Registrant -> BoundTable
+        BoundTable = BoundTable when Item(Registrant) = (Signature | Typedef)
+        BoundTable = BoundTable when Item(Registrant) = Arrow & ItemMark(Registrant) = "l"
+        BoundTable = Folded(
+          Inputs(Arrow)
+          & BoundTable
+          & (BoundTable & Type -> BoundTable
+              = Inserted(
+                  Key = "{Title(Type = Made(Arrow))} {Title(Type)}"
+                  & Map = BoundTable
+                  & Value = True
+                )
+            )
+        )
+          when Item(Registrant) = Arrow & ItemMark(Registrant) != "l"
+      )
+  )

@@ -1,0 +1,16 @@
+Made & Title from checked
+
+FamilyTable = Map(Text & Schemas)
+
+Schemas -> FamilyTable
+  FamilyTable = Folded(
+    Schemas
+    & FamilyTable = Map(Text & Schemas)()
+    & (FamilyTable & Schema -> FamilyTable
+        = FiledSchema(
+            Schema
+            & SchemaKey = Title(Type = Made(Arrow(Schema)))
+            & SchemaShelf = FamilyTable
+          )
+      )
+  )

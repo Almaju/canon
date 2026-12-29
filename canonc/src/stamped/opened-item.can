@@ -1,0 +1,30 @@
+Arrow & Factors & Inputs & Item & Shape & Signature & Type & Typedef & Types & Variants from canonc
+Title from checked
+
+Atlas & Type -> OpenedItem | Nothing
+  LetterBindings = LetterBindings(LetterNames = ItemLetters(Item) & Types(Type))
+  Nothing when ItemOf(Atlas & Title(Type)) = Item & Length(ItemLetters(Item)) != Length(Types(Type))
+  OpenedItem = FilledItem(Item & LetterBindings)
+    when ItemOf(Atlas & Title(Type)) = Item & Length(ItemLetters(Item)) = Length(Types(Type))
+
+FilledItem = Item
+
+Item & LetterBindings -> FilledItem
+  FilledItem = Item when Item = Arrow
+  FilledItem = Item(
+    Signature(
+      Signature
+      & Arrow = Arrow(
+          Arrow(Signature)
+          & Inputs = FilledTypes(LetterBindings & Types = Inputs(Arrow(Signature)))
+          & Type = FilledType(LetterBindings & Type(Arrow(Signature)))
+        )
+    )
+  )
+    when Item = Signature
+  FilledItem = Item(Typedef(Typedef & Shape = Factors(FilledTypes(LetterBindings & Types = Factors))))
+    when Item = Typedef & Shape(Typedef) = Factors
+  FilledItem = Item(Typedef(Typedef & Shape = Variants(FilledTypes(LetterBindings & Types = Variants))))
+    when Item = Typedef & Shape(Typedef) = Variants
+
+OpenedItem = Item

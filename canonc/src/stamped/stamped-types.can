@@ -1,0 +1,24 @@
+Type & Types from canonc
+
+AddedType = StampedTypes
+
+StampLedger & StampScope & Types -> StampedTypes
+  StampedTypes = Folded(
+    Types
+    & StampedTypes(StampLedger & Types = List(Type)())
+    & (StampedTypes & Type -> StampedTypes
+        = AddedType(
+            StampedType(
+              StampLedger(StampedTypes)
+              & StampScope = InnerScope(StampScope & StepName = Text(Length(Types(StampedTypes)) + 1))
+              & Type
+            )
+            & Types(StampedTypes)
+          )
+      )
+  )
+
+StampedType & Types -> AddedType
+  AddedType = StampedTypes(StampLedger(StampedType) & Types = (Types then Type(StampedType)))
+
+StampedTypes = StampLedger & Types

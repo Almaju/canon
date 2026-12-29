@@ -1,0 +1,22 @@
+Item & Items from canonc
+
+Item & ItemNth & Text -> NumberedItem
+  NumberedItem = Registrant(
+    Item
+    & ItemMark = Substring(Text & From = ItemNth & To = ItemNth)
+    & SchemaPlace = Text(ItemNth)
+  )
+
+ItemNth = Int
+
+Items & Text -> Registrants
+  Registrants = Folded(
+    Items
+    & Registrants = List(Registrant)()
+    & (Item & Registrants -> Registrants
+        = Registrants then NumberedItem(Item & ItemNth = Length(Registrants) + 1 & Text)
+      )
+  )
+
+NumberedItem = Registrant
+Registrants = List(Registrant)

@@ -1,0 +1,30 @@
+Box = Kind & Label
+Count = Int
+Key = Text
+
+Key & Ledger & Stamp -> Told
+  Told = Ledger when Stamp = Other
+  Told = Ledger(Count = Count(Ledger) + 1 & Mark = "{Key}{Text(Label(Pair))}") when Stamp = Pair
+
+Kind = Text
+
+Kind & Label & Ledger -> Told
+  Told = Told(Key = "#" & Ledger & Stamp = Pair(Kind & Label))
+
+Label = Int
+Ledger = Count & Mark
+Mark = Text
+Other = Text
+Pair = Kind & Label
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "{Mark(Told(Kind(Box) & Label(Box) & Ledger))} {
+               Mark(Told(Kind = "b" & Label(Box) & Ledger))
+             }{Mark(Told(Key = "k" & Ledger & Stamp = Other("t")))}"
+  Box = Box(Kind = "a" & Label = 5)
+  Ledger = Ledger(Count = 1 & Mark = "m")
+
+Stamp = Other | Pair
+Told = Ledger

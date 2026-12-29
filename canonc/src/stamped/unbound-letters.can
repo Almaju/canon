@@ -1,0 +1,4 @@
+LetterBindings & LetterNames -> UnboundLetters
+  UnboundLetters = Filtered(LetterNames & Value(Key = Text & Map = LetterBindings) = Nothing)
+
+UnboundLetters = LetterNames

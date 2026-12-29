@@ -42,13 +42,14 @@ Arguments -> Vouched
         Named = ""
           when First(Reversed(Steps(Expr))) = Nothing
             & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
-        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Field | Match | Method | Try)
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Match | Method | Try)
         Named = Container(Type(Call))
           when First(Reversed(Steps(Expr))) = Nothing
             & Operand(Expr) = Call
             & Container(Type(Call)) != ""
         Named = Container(Type(Call))
           when First(Reversed(Steps(Expr))) = Step & Step = Call & Container(Type(Call)) != ""
+        Named = Labelled(Field) when First(Reversed(Steps(Expr))) = Step & Step = Field
         Named = Named(Type(Call))
           when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call & Container(Type(Call)) = ""
         Named = Named(Type(Call))
@@ -64,6 +65,12 @@ Catalog & Items & Named -> Holder
 
 Container = Named
 Crowded = Bool
+
+Field -> Labelled
+  Labelled = "" when ByteAt(Field & 1) = Byte & Byte < 65
+  Labelled = "" when ByteAt(Field & 1) = Nothing
+  Labelled = Field when ByteAt(Field & 1) = Byte & Byte >= 65
+
 Handed = List(Named)
 
 Handed & Inputs & Stem -> Crowded
@@ -77,6 +84,7 @@ Handed & Inputs -> Welcome
          & Crowded(Handed & Inputs & Stem = "Result") = False)
 
 Holder = Named
+Labelled = Named
 Labels = List(Named)
 
 Named & Stem -> Suitable

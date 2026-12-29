@@ -1,0 +1,6 @@
+Type & Types from canonc
+
+FilledTypes = Types
+
+LetterBindings & Types -> FilledTypes
+  FilledTypes = List(Types & (Type -> Type = FilledType(LetterBindings & Type)))

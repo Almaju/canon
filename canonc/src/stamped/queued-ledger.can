@@ -1,0 +1,51 @@
+Exponent & Named & Type & Types from canonc
+Message & Place & Spelling & Title from checked
+
+DeepestSoFar = Int
+
+DoneKey & StampKind & StampLedger -> QueuedLedger
+  QueuedLedger = FlaggedLedger(
+    DoneKey
+    & StampLedger = StampLedger(
+        StampLedger
+        & AwaitingStamps = (AwaitingStamps(StampLedger) then AwaitingStamp(CallSite(StampLedger) & StampKind))
+      )
+  )
+    when IsStampDone(DoneKey & StampLedger) = False
+  QueuedLedger = StampLedger when IsStampDone(DoneKey & StampLedger)
+
+Place & StampLedger & Type -> QueuedLedger
+  DoneKey = "{Title(Type)}#too-deep"
+  QueuedLedger = FaultedLedger(
+    Message = "`{Title(Type)}` instantiates itself with ever-larger type arguments: a generic must reach a fixed set of instantiations"
+    & Place
+    & StampLedger = FlaggedLedger(DoneKey & StampLedger)
+  )
+    when TypeDepth(Type) > 8 & IsStampDone(DoneKey & StampLedger) = False
+  QueuedLedger = QueuedLedger(DoneKey = Spelling(Type) & StampKind(TypeStamp = Type) & StampLedger)
+    when TypeDepth(Type) <= 8
+  QueuedLedger = StampLedger when TypeDepth(Type) > 8 & IsStampDone(DoneKey & StampLedger)
+
+QueuedLedger = StampLedger
+
+Schema & StampLedger & StampTypes -> QueuedLedger
+  QueuedLedger = QueuedLedger(
+    DoneKey = "#{SchemaPlace(Schema)}{Spelling(Type(Exponent = 1 & Named = "" & Types = StampTypes))}"
+    & StampKind = SchemaStamp(Schema & StampTypes)
+    & StampLedger
+  )
+
+Type -> TypeDepth
+  TypeDepth = 0 when Length(Types(Type)) = 0
+  TypeDepth = 1
+    + Folded(
+        Types(Type)
+        & DeepestSoFar = 0
+        & (DeepestSoFar & Type -> DeepestSoFar
+            DeepestSoFar = DeepestSoFar when TypeDepth(Type) <= DeepestSoFar
+            DeepestSoFar = TypeDepth(Type) when TypeDepth(Type) > DeepestSoFar
+          )
+      )
+    when Length(Types(Type)) != 0
+
+TypeDepth = Int

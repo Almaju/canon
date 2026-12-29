@@ -1,0 +1,10 @@
+Factors & Item & Shape & Type & Typedef from canonc
+
+ItemOrigin & StampLedger & Text & Type -> NewtypedLedger
+  NewtypedLedger = MintedLedger(
+    Item = Typedef(Shape = Factors(List(Type)) & Type = PlainType(Text))
+    & ItemOrigin
+    & StampLedger
+  )
+
+NewtypedLedger = StampLedger

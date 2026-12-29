@@ -1,0 +1,7 @@
+DoneKey & StampLedger -> FlaggedLedger
+  FlaggedLedger = StampLedger(
+    StampLedger
+    & DoneTable = Inserted(Key = DoneKey & Map = DoneTable(StampLedger) & Value = True)
+  )
+
+FlaggedLedger = StampLedger

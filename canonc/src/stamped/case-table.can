@@ -1,0 +1,24 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Variants from canonc
+Title from checked
+
+CaseTable = Map(Text & LetterNames)
+
+Registrants -> CaseTable
+  CaseTable = Folded(
+    Registrants
+    & CaseTable = Map(Text & LetterNames)()
+    & (CaseTable & Registrant -> CaseTable
+        CaseTable = CaseTable when Item(Registrant) = (Arrow | Signature)
+        CaseTable = CaseTable when Item(Registrant) = Typedef & Shape(Typedef) = Factors
+        CaseTable = Folded(
+          Filtered(Variants & Length(Types(Type)) = 0)
+          & CaseTable
+          & (CaseTable & Type -> CaseTable
+              CaseTable = CaseTable when Length(ItemLetters(Item = Typedef)) = 0
+              CaseTable = Inserted(Key = Title(Type) & Map = CaseTable & Value = ItemLetters(Item = Typedef))
+                when Length(ItemLetters(Item = Typedef)) != 0
+            )
+        )
+          when Item(Registrant) = Typedef & Shape(Typedef) = Variants
+      )
+  )

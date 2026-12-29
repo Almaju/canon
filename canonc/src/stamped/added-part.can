@@ -1,0 +1,4 @@
+AddedPart = StampedParts
+
+StampParts & StampedExpr -> AddedPart
+  AddedPart = StampedParts(StampParts = (StampParts then StampPart(StampedExpr)) & StampLedger(StampedExpr))

@@ -1,0 +1,7 @@
+Type & Types from canonc
+
+LastType = Type
+
+Types -> LastType
+  LastType = Type when At(Types & Length(Types)) = Type
+  LastType = UnsaidType() when At(Types & Length(Types)) = Nothing

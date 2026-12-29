@@ -1,0 +1,29 @@
+Atlas
+  = ArrowTable
+      & BoundTable
+      & CaseTable
+      & CommandTable
+      & FamilyTable
+      & FormTable
+      & HomeTable
+      & MessageTable
+      & ProofTable
+      & SchemaTable
+      & SplitTable
+      & UnionTable
+
+Registrants & SplitTable -> Atlas
+  Atlas = Atlas(
+    FormTable(Registrants)
+    & ArrowTable(Registrants)
+    & BoundTable(Registrants)
+    & CaseTable(Registrants)
+    & CommandTable(Schemas(Registrants))
+    & ProofTable(Registrants)
+    & FamilyTable(Schemas(Registrants))
+    & HomeTable(Registrants)
+    & MessageTable(Registrants)
+    & SchemaTable(Registrants)
+    & SplitTable
+    & UnionTable(Registrants)
+  )

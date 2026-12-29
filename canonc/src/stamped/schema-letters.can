@@ -1,0 +1,13 @@
+Item from canonc
+Title from checked
+
+Atlas & Title -> SchemaLetters
+  SchemaLetters = ItemLetters(Item) when Value(Key = Title & Map = SchemaTable(Atlas)) = Item
+  SchemaLetters = LetterNames
+    when Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing
+      & Value(Key = Title & Map = CaseTable(Atlas)) = LetterNames
+  SchemaLetters = List(Text)()
+    when Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing
+      & Value(Key = Title & Map = CaseTable(Atlas)) = Nothing
+
+SchemaLetters = LetterNames

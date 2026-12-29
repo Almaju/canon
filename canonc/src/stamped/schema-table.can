@@ -1,0 +1,16 @@
+Arrow & Item & Signature & Typedef from canonc
+
+Registrants -> SchemaTable
+  SchemaTable = Folded(
+    Registrants
+    & SchemaTable = Map(Text & Item)()
+    & (Registrant & SchemaTable -> SchemaTable
+        SchemaTable = Inserted(Key = ItemTitle(Item(Registrant)) & Map = SchemaTable & Value = Item(Registrant))
+          when Item(Registrant) = (Signature | Typedef) & Length(ItemLetters(Item(Registrant))) != 0
+        SchemaTable = SchemaTable
+          when Item(Registrant) = (Signature | Typedef) & Length(ItemLetters(Item(Registrant))) = 0
+        SchemaTable = SchemaTable when Item(Registrant) = Arrow
+      )
+  )
+
+SchemaTable = Map(Text & Item)

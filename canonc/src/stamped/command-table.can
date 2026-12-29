@@ -1,0 +1,12 @@
+CommandTable = Map(Text & Schemas)
+
+Schemas -> CommandTable
+  CommandTable = Folded(
+    Schemas
+    & CommandTable = Map(Text & Schemas)()
+    & (CommandTable & Schema -> CommandTable
+        CommandTable = CommandTable when MessageName(Arrow(Schema)) = Nothing
+        CommandTable = FiledSchema(Schema & SchemaKey = MessageName & SchemaShelf = CommandTable)
+          when MessageName(Arrow(Schema)) = MessageName
+      )
+  )

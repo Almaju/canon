@@ -1,0 +1,24 @@
+Arrow & Factors & Item & Signature & Type & Typedef & Variants from canonc
+Title from checked
+
+Registrants -> UnionTable
+  UnionTable = Folded(
+    Registrants
+    & UnionTable = Map(Text & Text)()
+    & (Registrant & UnionTable -> UnionTable
+        UnionTable = Folded(
+          Filtered(Variants & Length(Types(Type)) = 0)
+          & UnionTable
+          & (Type & UnionTable -> UnionTable
+              UnionTable = Inserted(Key = Title(Type) & Map = UnionTable & Value = ItemTitle(Item = Typedef))
+                when Length(ItemLetters(Item = Typedef)) = 0
+              UnionTable = UnionTable when Length(ItemLetters(Item = Typedef)) != 0
+            )
+        )
+          when Item(Registrant) = Typedef & Shape(Typedef) = Variants
+        UnionTable = UnionTable when Item(Registrant) = (Arrow | Signature)
+        UnionTable = UnionTable when Item(Registrant) = Typedef & Shape(Typedef) = Factors
+      )
+  )
+
+UnionTable = Map(Text & Text)

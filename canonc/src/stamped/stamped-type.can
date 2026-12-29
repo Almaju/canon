@@ -1,0 +1,82 @@
+Message & Place & Title from checked
+Named & Type & Types from canonc
+
+AppliedType = StampedType
+
+Atlas & Types -> BareArgument | Nothing
+  BareArgument = Title(First(Filtered(Types & (Length(Types(Type)) = 0 & IsGenericName(Atlas & Title(Type))))))
+
+BareArgument = Text
+InnerStamps = StampedTypes
+LetteredType = StampedType
+
+StampLedger & StampScope & Type -> AppliedType
+  AppliedType = LetteredType(StampLedger & StampScope & Type)
+    when IsGenericName(Atlas(StampScope) & Title(Type))
+      & BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
+      & Length(Types(Type)) = 0
+  AppliedType = StampedType(
+    StampLedger = FaultedLedger(
+      Message = "what this `{BareArgument}` is of is not said: write it (`{BareArgument}<Int>`)"
+      & Place = "{Place(StampScope)}.1"
+      & StampLedger
+    )
+    & Type = PlainType(Text = Title(Type))
+  )
+    when IsGenericName(Atlas(StampScope) & Title(Type))
+      & BareArgument(Atlas(StampScope) & Types(Type)) = BareArgument
+  AppliedType = StampedType(
+    StampLedger = QueuedLedger(Place = "{Place(StampScope)}.1" & StampLedger & Type)
+    & Type
+  )
+    when IsGenericName(Atlas(StampScope) & Title(Type))
+      & BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
+      & Length(Types(Type)) != 0
+  AppliedType = StampedType(StampLedger & Type)
+    when IsGenericName(Atlas(StampScope) & Title(Type)) = False
+
+StampLedger & StampScope & Type -> LetteredType
+  LetterNames = SchemaLetters(Atlas(StampScope) & Title(Type))
+  LetteredType = StampedType(
+    StampLedger = FaultedLedger(
+      Message = "generic `{Title(Type)}` referenced without arguments and parameter `{Text}` is not bound here — apply it explicitly"
+      & Place(StampScope)
+      & StampLedger
+    )
+    & Type
+  )
+    when IsBindingScope(StampScope)
+      & First(UnboundLetters(LetterBindings(StampScope) & LetterNames)) = Text
+  LetteredType = StampedType(
+    StampLedger = QueuedLedger(Place(StampScope) & StampLedger & Type = WholeType)
+    & Type = WholeType
+  )
+    when IsBindingScope(StampScope)
+      & First(UnboundLetters(LetterBindings(StampScope) & LetterNames)) = Nothing
+  LetteredType = StampedType(StampLedger & Type) when IsBindingScope(StampScope) = False
+  WholeType = Type(
+    Type
+    & Named = Title(Type)
+    & Types = FilledTypes(
+        LetterBindings(StampScope)
+        & Types = List(LetterNames & (Text -> Type = PlainType(Text)))
+      )
+  )
+
+StampLedger & StampScope & Type -> StampedType
+  InnerStamps = StampedTypes(StampLedger & StampScope & Types(Type))
+  StampedType = AppliedType(
+    StampLedger(InnerStamps)
+    & StampScope
+    & Type(Type & Named = Title(Type) & Types(InnerStamps))
+  )
+    when Length(Types(Type)) != 0 | Value(Key = Title(Type) & Map = LetterBindings(StampScope)) = Nothing
+  StampedType = StampedType(
+    StampLedger
+    & StampScope(StampScope & LetterBindings = Map(Text & Type)())
+    & Type = FilledType(LetterBindings(StampScope) & Type)
+  )
+    when Length(Types(Type)) = 0 & Value(Key = Title(Type) & Map = LetterBindings(StampScope)) != Nothing
+
+StampedType = StampLedger & Type
+WholeType = Type
