@@ -1025,6 +1025,8 @@ const PINNED: &[&str] = &[
     "canonc/src/stamped/bound-scope.can: Type -> PlainForm",
     // What an example shows is written of the value, and a name that several
     // modules declare is looked up in the type it is read of.
+    "canonc/src/stamped/registrants.can: Berth & BookTable & Homestead -> SharedBooks",
+    "canonc/src/stamped/registrants.can: Registrant & Spellbook -> SpelledRegistrant",
     "canonc/src/stamped/said-type.can: Atlas & Type -> PlainOutcome",
     "canonc/src/stamped/shown-items.can: Atlas & Expr & ShownCases & StepsLeft -> ShownMatch",
     "canonc/src/stamped/shown-items.can: Atlas & Expr & StepsLeft & Type -> ShownValue",

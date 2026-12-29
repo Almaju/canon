@@ -336,8 +336,10 @@ pub struct Cargo {
     pub loaded: Vec<String>,
     /// By file, the name and the path of each import it needs.
     pub needs: BTreeMap<String, Vec<(String, String)>>,
-    /// By file, the spelling of each name that several files declare.
-    pub spellings: HashMap<String, HashMap<String, String>>,
+    /// The module of each file, and how the names that several files declare
+    /// are spelled in it, for `canonc` to read back.
+    pub homes: String,
+    pub spellings: String,
     /// What the shapes of its types give, each beside the file of its type.
     pub made: Vec<(String, Module)>,
 }
@@ -394,11 +396,10 @@ impl Shelf {
             return Err(Refused(message.to_string(), words.to_string()));
         }
         let mut parts = said.splitn(4, '\u{1}');
-        let mut lines = || parts.next().unwrap_or_default().lines();
-        // Each with its module, for whose files a name means the same.
-        let homes: Vec<(&str, &str)> = lines().filter_map(|line| line.split_once(' ')).collect();
+        let mut part = || parts.next().unwrap_or_default();
+        let homes = part();
         let mut needs: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
-        for line in lines() {
+        for line in part().lines() {
             let Some((berth, import)) = line.split_once(' ') else {
                 continue;
             };
@@ -408,30 +409,17 @@ impl Shelf {
             let needs = needs.entry(berth.to_string()).or_default();
             needs.push((name.to_string(), path.to_string()));
         }
-        let mut meant: HashMap<&str, HashMap<String, String>> = HashMap::new();
-        for line in lines() {
-            if let [of, name, spelling] = line.split(' ').collect::<Vec<_>>()[..] {
-                let names = meant.entry(of).or_default();
-                names.insert(name.to_string(), spelling.to_string());
-            }
-        }
-        // But for those that a file imports.
-        let spellings = homes.iter().map(|(berth, home)| {
-            let of = |of: &str| meant.get(of).cloned().unwrap_or_default();
-            let mut names = of(&format!("*{home}"));
-            names.extend(of(berth));
-            (berth.to_string(), names)
-        });
-        let spellings = spellings.collect();
-        let made = unbound(parts.next().unwrap_or_default());
+        let spellings = part().to_string();
+        let made = unbound(part());
         let made = made.as_chunks::<2>().0.iter();
         let made = made
             .map(|[berth, items]| (berth.to_string(), unpacked(items)))
             .collect();
-        let loaded = homes.iter().map(|(berth, _)| berth.to_string()).collect();
+        let loaded = homes.lines().filter_map(|line| line.split(' ').next());
         Ok(Cargo {
-            loaded,
+            loaded: loaded.map(str::to_string).collect(),
             needs,
+            homes: homes.to_string(),
             spellings,
             made,
         })

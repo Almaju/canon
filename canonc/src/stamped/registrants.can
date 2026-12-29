@@ -1,4 +1,50 @@
-Item & Items from canonc
+Arrow & Item & Items & Nth & Sheet & Sheets & Signature & Type & Typedef & Variants from canonc
+Berth & Homestead & IsMetering from loaded
+Linked & Made & Mark & Spelling & Texts & Title from checked
+RespelledItem & Spellbook from derived
+
+Arrow & ItemMark -> EntryMark
+  EntryMark = "e" when IsEntering(Arrow) & ItemMark = "o"
+  EntryMark = ItemMark when IsEntering(Arrow) = False | ItemMark != "o"
+
+Arrow & RefusalTable -> IsClimbing
+  IsClimbing
+    = (Value(Key = Spelling(Type(Arrow)) & Map = RefusalTable) != Nothing
+         | Length(Filtered(Inputs(Arrow) & Title(Type) = "Nameless")) != 0)
+
+Arrow -> IsEntering
+  IsEntering
+    = (Spelling(Type(Arrow)) = ("Run" | "Unit")
+         | (Title(Type = Made(Arrow)) = "Response"
+              & Title(Type(Arrow)) != "Option"
+              & Length(Filtered(Inputs(Arrow) & Title(Type) = "Request")) != 0))
+
+Berth & BookTable & Homestead -> SharedBooks
+  Imported = Spellbook(BookTable & Text = Berth)
+  SharedBooks = Inserted(
+    Key = Berth
+    & Map = BookTable
+    & Value = Folded(
+        Keys(Imported)
+        & Spellbook = Spellbook(BookTable & Text = "*{Homestead}")
+        & (Spellbook & Text -> Spellbook
+            Spellbook = Inserted(Key = Text & Map = Spellbook & Value)
+              when Value(Key = Text & Map = Imported) = Value
+            Spellbook = Spellbook when Value(Key = Text & Map = Imported) = Nothing
+          )
+      )
+  )
+
+BookTable = Map(Text & Spellbook)
+
+BookTable & Text -> Spellbook
+  Spellbook = Map(Text & Text)() when Value(Key = Text & Map = BookTable) = Nothing
+  Spellbook = Value when Value(Key = Text & Map = BookTable) = Value
+
+CarriedOnce = KeptPassages & Registrants
+EntryMark = Text
+IsClimbing = Bool
+IsEntering = Bool
 
 Item & ItemNth & Text -> NumberedItem
   NumberedItem = Registrant(
@@ -7,16 +53,141 @@ Item & ItemNth & Text -> NumberedItem
     & SchemaPlace = Text(ItemNth)
   )
 
+Item & RefusalTable -> PassageKey
+  PassageKey = "" when Item = (Signature | Typedef)
+  PassageKey = "" when Item = Arrow & IsClimbing(Arrow & RefusalTable) = False
+  PassageKey = "{Linked(Mark = " " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))} -> {
+    Spelling(Type(Arrow))
+  }"
+    when Item = Arrow & IsClimbing(Arrow & RefusalTable)
+
 ItemNth = Int
 
-Items & Text -> Registrants
-  Registrants = Folded(
+Items & Text -> NumberedItems
+  NumberedItems = Folded(
     Items
-    & Registrants = List(Registrant)()
-    & (Item & Registrants -> Registrants
-        = Registrants then NumberedItem(Item & ItemNth = Length(Registrants) + 1 & Text)
+    & NumberedItems = List(Registrant)()
+    & (Item & NumberedItems -> NumberedItems
+        = NumberedItems then NumberedItem(Item & ItemNth = Length(NumberedItems) + 1 & Text)
       )
   )
 
+KeptPassages = Map(Text & Bool)
 NumberedItem = Registrant
+NumberedItems = List(Registrant)
+PassageKey = Text
+RefusalTable = Map(Text & Bool)
+
+Registrant & Spellbook -> SpelledRegistrant
+  SpelledItem = Item(Registrant) when Length(Keys(Spellbook)) = 0
+  SpelledItem = RespelledItem(Item(Registrant) & Spellbook) when Length(Keys(Spellbook)) != 0
+  SpelledRegistrant = Registrant(Registrant & Item = SpelledItem & ItemMark = EntryMark(Arrow & ItemMark(Registrant)))
+    when SpelledItem = Arrow
+  SpelledRegistrant = Registrant(Registrant & Item = SpelledItem)
+    when SpelledItem = (Signature | Typedef)
+
 Registrants = List(Registrant)
+
+Registrants -> CarriedOnce
+  CarriedOnce = Folded(
+    Registrants
+    & CarriedOnce(KeptPassages = Map(Text & Bool)() & Registrants = List(Registrant)())
+    & (CarriedOnce & Registrant -> CarriedOnce
+        CarriedOnce = CarriedOnce
+          when Value(
+              Key = PassageKey(Item(Registrant) & RefusalTable)
+              & Map = KeptPassages(CarriedOnce)
+            ) != Nothing
+            & PassageKey(Item(Registrant) & RefusalTable) != ""
+        CarriedOnce = CarriedOnce(
+          KeptPassages = Inserted(
+            Key = PassageKey(Item(Registrant) & RefusalTable)
+            & Map = KeptPassages(CarriedOnce)
+            & Value = True
+          )
+          & Registrants = (Registrants(CarriedOnce) then Registrant)
+        )
+          when PassageKey(Item(Registrant) & RefusalTable) != ""
+            & Value(
+                Key = PassageKey(Item(Registrant) & RefusalTable)
+                & Map = KeptPassages(CarriedOnce)
+              ) = Nothing
+        CarriedOnce = CarriedOnce(CarriedOnce & Registrants = (Registrants(CarriedOnce) then Registrant))
+          when PassageKey(Item(Registrant) & RefusalTable) = ""
+      )
+  )
+  RefusalTable = RefusalTable(Registrants)
+
+Registrants -> RefusalTable
+  RefusalTable = Folded(
+    Registrants
+    & RefusalTable = Map(Text & Bool)()
+    & (RefusalTable & Registrant -> RefusalTable
+        RefusalTable = Inserted(Key = Title(Type(Typedef)) & Map = RefusalTable & Value = True)
+          when Item(Registrant) = Typedef
+            & Shape(Typedef) = Variants
+            & First(Variants) = Type
+            & Title(Type) = "{Title(Type(Typedef))}1"
+        RefusalTable = RefusalTable
+          when Item(Registrant) = Typedef
+            & Shape(Typedef) = Variants
+            & First(Variants) = Type
+            & Title(Type) != "{Title(Type(Typedef))}1"
+        RefusalTable = RefusalTable
+          when Item(Registrant) = Typedef & Shape(Typedef) = Variants & First(Variants) = Nothing
+        RefusalTable = RefusalTable when Item(Registrant) != Typedef
+        RefusalTable = RefusalTable when Item(Registrant) = Typedef & Shape(Typedef) != Variants
+      )
+  )
+
+SharedBooks = BookTable
+
+Sheets -> BookTable
+  BookTable = Folded(
+    Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 5 & Sheets)) & Text != "")
+    & BookTable = Map(Text & Spellbook)()
+    & (BookTable & Text -> BookTable
+        = Inserted(
+            Key = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+            & Map = BookTable
+            & Value = Inserted(
+                Key = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+                & Map = Spellbook(
+                    BookTable
+                    & Text = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+                  )
+                & Value = Sheet(Nth = 3 & Sheets = Split(Separator = " " & Text))
+              )
+          )
+      )
+  )
+
+Sheets -> Registrants
+  Berths = Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets))
+  BookTable = Folded(
+    Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets))
+    & BookTable(Sheets)
+    & (BookTable & Text -> BookTable
+        = SharedBooks(
+            Berth = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+            & BookTable
+            & Homestead = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+          )
+      )
+  )
+  IsMeasured = (Length(Filtered(NumberedItems & ItemTitle(Item(Registrant)) = "JsonEntries")) != 0)
+  NumberedItems = NumberedItems(Items = Items(Nth = 2 & Sheets) & Text = Sheet(Nth = 1 & Sheets))
+  Registrants = Registrants(CarriedOnce(Registrants = SpelledRegistrants))
+  SpelledRegistrants = List(
+    Filtered(NumberedItems & (IsMeasured | IsMetering(Item(Registrant)) = False))
+    & (Registrant -> Registrant
+        Registrant = Registrant when Int(SchemaPlace(Registrant)) = MalformedInt
+        Registrant = SpelledRegistrant(
+          Registrant
+          & Spellbook(BookTable & Text = Sheet(Nth = Int & Sheets = Berths))
+        )
+          when Int(SchemaPlace(Registrant)) = Int
+      )
+  )
+
+SpelledRegistrant = Registrant

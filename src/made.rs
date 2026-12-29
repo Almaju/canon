@@ -4,9 +4,6 @@
 use crate::ast::*;
 use crate::packed::NOWHERE;
 
-/// The mark on a passage that gives a value a name, and no more.
-pub const NAMELESS: &str = "Nameless";
-
 pub fn var(name: &str) -> Expr {
     Expr::Ident(ident(name))
 }

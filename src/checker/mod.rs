@@ -546,7 +546,7 @@ pub fn reachable(loaded: &crate::loader::LoadResult) -> Module {
         }
     }
     for item in &mut items {
-        crate::ast::each_name(item, &mut |name, _| {
+        crate::ast::each_name(item, &mut |name| {
             *name = name.replace(crate::ast::EQUATION, "Equation");
             if functions.contains(name.as_str()) {
                 name.truncate(name.find('<').unwrap_or(name.len()));
