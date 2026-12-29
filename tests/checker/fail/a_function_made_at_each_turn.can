@@ -1,0 +1,10 @@
+Falling = Int
+
+Int & Test -> Falling
+  Falling = 0 when Int <= 0 | Test(Int) = False
+  Falling = Falling(Int = Int - 1 & (Int -> Bool = Test(Int))) + 1 when Int > 0 & Test(Int)
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Falling(3 & (Int -> Bool = Int > 1))}"
+
+Test = (Int -> Bool)

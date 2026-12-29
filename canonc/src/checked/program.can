@@ -75,8 +75,10 @@ Program
 Program & Registry & Twins -> Faults
   Faults
     = Faults(Headers(Program) & Registry)
+        then Coils(Program & Registry)
         then Dammed(Program & Registry)
         then Equated(Program & Registry)
+        then Recalls(Program)
         then Unused(Program)
         then Worlds(Program & Registry)
     when Length(Twins) = 0

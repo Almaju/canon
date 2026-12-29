@@ -61,6 +61,20 @@ streamed rather than drained. Any such
 program is a checker error; `canon install` skips the WIT shapes it
 cannot spell.
 
+## a function made anew at each turn of a recursion
+
+A passage that receives a function may hand it on, as it is or wrapped in
+another: the code generator writes a copy of the passage for each function
+it is given. A passage that wraps the function it receives, then hands the
+new one back to itself, would need a copy for every turn:
+
+```
+Falling(Int = Int - 1 & (Int -> Bool = Test(Int = Int + 1)))
+```
+
+Handing `Test` on as it is, with what changes beside it as a value, says
+the same and builds.
+
 ## WIT shapes `canon install` skips
 
 Some WIT shapes can't be spotted from Canon source at all — they depend on

@@ -141,6 +141,15 @@ Pieces & Title -> Uses
       )
   )
 
+Program -> Rigging
+  Rigging = Folded(
+    Every(Program)
+    & Rigging = Map(Text & Uses)()
+    & (Item & Rigging -> Rigging
+        = Tied(Frontier = Frontier(Uses(Item)) & Holder(Item) & Ropes = Rigging)
+      )
+  )
+
 Program -> Ropes
   Ropes = Folded(
     Own(Program)
@@ -186,6 +195,7 @@ Program -> Unused
 
 Reaching = Expanse
 Reversing = Ropes
+Rigging = Ropes
 Ropes = Map(Text & Uses)
 
 Ropes & Title -> Uses

@@ -495,8 +495,13 @@ async fn serve_connection(
     // `Service` is not `Clone`, but its methods take `&self` and the
     // hyper service closure needs to be reusable across keep-alive
     // requests, so we own it through an `Arc`.
-    let service = Arc::new(service_pre.instantiate_async(&mut store).await?);
-    let store = Arc::new(tokio::sync::Mutex::new(store));
+    let guest = match service_pre.instantiate_async(&mut store).await {
+        Ok(service) => Some((Arc::new(service), Arc::new(tokio::sync::Mutex::new(store)))),
+        Err(e) => {
+            eprintln!("canon run --addr: no room for a request: {e:?}");
+            None
+        }
+    };
 
     let io = hyper_util::rt::TokioIo::new(socket);
     let conn_service = service_fn(move |req: http::Request<hyper::body::Incoming>| {
@@ -505,7 +510,16 @@ async fn serve_connection(
             body.map_err(|e| ErrorCode::InternalError(Some(format!("hyper body: {e}"))))
                 .boxed_unsync()
         });
-        route(service.clone(), store.clone(), web.clone(), req)
+        let (guest, web) = (guest.clone(), web.clone());
+        async move {
+            match guest {
+                Some((service, store)) => route(service, store, web, req).await,
+                None => Ok(failure(
+                    http::StatusCode::SERVICE_UNAVAILABLE,
+                    "the server is out of room\n".into(),
+                )),
+            }
+        }
     });
 
     if let Err(e) = hyper::server::conn::http1::Builder::new()
@@ -623,8 +637,14 @@ async fn dispatch_request(
 
     let response = match head_rx.await {
         Ok(Ok(parts)) => http::Response::from_parts(parts, Frames(frame_rx).boxed_unsync()),
-        Ok(Err(err)) => error_response(err),
-        Err(_) => return Err(wasmtime::Error::msg("handler dispatch failed")),
+        Ok(Err(err)) => failure(
+            http::StatusCode::INTERNAL_SERVER_ERROR,
+            format!("wasi:http/handler returned error: {err:?}\n"),
+        ),
+        Err(_) => failure(
+            http::StatusCode::INTERNAL_SERVER_ERROR,
+            "the server failed to answer\n".into(),
+        ),
     };
     Ok(response)
 }
@@ -661,17 +681,19 @@ fn asset_response(
         .expect("static response builder shape is valid")
 }
 
-/// Renders an `error-code` returned by the guest as a `500` response so
-/// the failure surfaces over the wire (and in `curl -v`) instead of
-/// dropping the connection.
-fn error_response(err: ErrorCode) -> http::Response<UnsyncBoxBody<Bytes, ErrorCode>> {
+/// What the server itself answers when the guest gave no response, so the
+/// failure surfaces over the wire (and in `curl -v`) instead of dropping
+/// the connection.
+fn failure(
+    status: http::StatusCode,
+    said: String,
+) -> http::Response<UnsyncBoxBody<Bytes, ErrorCode>> {
     use http_body_util::{BodyExt, Full};
-    let body_str = format!("wasi:http/handler returned error: {err:?}\n");
-    let body = Full::new(Bytes::from(body_str))
+    let body = Full::new(Bytes::from(said))
         .map_err(|never| match never {})
         .boxed_unsync();
     http::Response::builder()
-        .status(http::StatusCode::INTERNAL_SERVER_ERROR)
+        .status(status)
         .header(http::header::CONTENT_TYPE, "text/plain; charset=utf-8")
         .body(body)
         .expect("static response builder shape is valid")
