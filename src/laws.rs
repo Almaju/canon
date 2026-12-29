@@ -21,7 +21,7 @@ fn names_of(item: &Item) -> BTreeSet<String> {
 /// file that says what a type it leads to is, behind the names of those
 /// types: `near` is the file that declares a type.
 pub fn question(module: &Module, near: &dyn Fn(&str) -> Option<Rc<Module>>) -> Option<String> {
-    let waits = |item: &Item| matches!(item, Item::Function(f) if f.body.is_empty() && f.extern_wasm.is_none());
+    let waits = |item: &Item| matches!(item, Item::Function(f) if f.body.is_empty());
     if !module.items.iter().any(waits) {
         return None;
     }

@@ -342,10 +342,10 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   through `wasmtime_wasi::p3`. Regenerate with `just regen-bindings`; never
   hand-edit `bindgen/`.
 - **Binding files are recognized by shape and path**, never a header. An
-  interface's `main.can` under a versioned package dir has its bindings lifted
-  into externs by `apply_bindings` in `src/loader.rs`, bound to
-  `<urn>#<string>`. Each answers with a type named after the WIT function; a
-  record, enum, variant or flags type is a module of its own beside its
+  interface's `main.can` under a versioned package dir gives its URN
+  (`vendored_urn` in `src/loader.rs`), and `canonc/src/stamped/moored-items.can`
+  binds each passage to `<urn>#<string>`. Each answers with a type named after the
+  WIT function; a record, enum, variant or flags type is a module of its own beside its
   interface. Two functions of one interface that would give one name are skipped
   by `canon install`. `canonc` writes the passage that
   hands the inputs over in the WIT's order and reads the result back

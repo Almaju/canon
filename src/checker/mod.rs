@@ -116,9 +116,10 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
     })
 }
 
-/// What the checker says of `module`, whose own items start at `start`.
-pub fn check(mut module: Module, start: usize) -> Vec<CanonError> {
-    let files = vec![String::new(); module.items.len()];
+/// What the checker says of `module`, whose own items start at `start` and
+/// whose bindings are of the interface `urn`.
+pub fn check(mut module: Module, start: usize, urn: &str) -> Vec<CanonError> {
+    let files = vec![(String::new(), urn.to_string()); module.items.len()];
     let (roster, mut faults, _) = crate::stamped::expand(&mut module, start, &files, [""; 2]);
     faults.extend(ruled::ruled(&module, &roster, false));
     located(faults)
@@ -131,15 +132,6 @@ pub(crate) fn wit(module: &Module) -> &wit_parser::Resolve {
         .wit
         .as_deref()
         .unwrap_or_else(|| crate::codegen::vendored_resolve())
-}
-
-/// A WASI interface's capability is the type its binding file names
-/// after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
-/// declares `SystemClock = Unit`): the program reaches the host through
-/// it, so only the entry (or a test) receives one.
-pub(crate) fn is_capability(t: &TypeDef) -> bool {
-    matches!(&t.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty())
-        && crate::loader::names_interface(&t.name, t.at.file)
 }
 
 pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> String {

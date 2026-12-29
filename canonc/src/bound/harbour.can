@@ -29,8 +29,8 @@ Flowing & Lore & Registry -> Harbour
   )
 
 Flowing & Texts -> Harbour | Unread
-  Harbour = Harbour(Flowing & Lore & Registry) when Length(Texts) != 0
-  Harbour = Harbour(Imports(Flowing) & Items(Flowing)) when Length(Texts) = 0
+  Harbour = Harbour(Flowing & Lore & Registry) when IsMoored(Items(Flowing))
+  Harbour = Harbour(Imports(Flowing) & Items(Flowing)) when IsMoored(Items(Flowing)) = False
   Lore = Library(Lore = Map(Text & Shape)() & Texts)
   Registry = Registry(
     Program(
@@ -96,4 +96,17 @@ Harbour & Quay -> Moored
   )
 
 Imports = List(Import)
+IsMoored = Bool
+
+Items -> IsMoored
+  IsMoored = (Length(
+     Filtered(
+       Items
+       & (Item -> Bool
+           Bool = False when Item = (Signature | Typedef)
+           Bool = IsForeign(Arrow) when Item = Arrow
+         )
+     )
+   ) != 0)
+
 Moored = Harbour

@@ -12,6 +12,12 @@ Arrow -> Fragment
 Arrow -> IsForeign
   IsForeign = (Urn(Arrow) != "" & StartsWith(Urn(Arrow) & "#") = False)
 
+Arrow -> IsWired
+  IsWired
+    = (Native(Arrow) != Nothing
+         | Fragment(Arrow)
+             = ("[method]descriptor.read-via-stream" | "read-via-stream" | "write-via-stream"))
+
 Arrow -> Native | Nothing
   Native = Native(
     Arguments = (Expr(Operand(Quoted = "closed") & Steps = List()) then Said("Socket"))
@@ -228,6 +234,7 @@ Arrow -> Urn
 
 Fragment = Text
 IsForeign = Bool
+IsWired = Bool
 
 Items -> Wired
   Wired = List(

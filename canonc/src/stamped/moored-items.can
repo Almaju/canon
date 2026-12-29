@@ -1,0 +1,122 @@
+Arrow & Body & Expr & Factors & Inputs & Item & Items & Nth & Parsed & Quoted & Sheet & Sheets & Signature & Source & Typedef & Types from canonc
+Made & Title from checked
+
+Arrow & MooringLine & Quoted -> BoundItem
+  BoundItem = MooredItem(
+    Item = Arrow(Arrow & Body = List(Expr)())
+    & ItemLine = "b{Substring(Text = LineFlags(MooringLine) & From = 2 & To = 5)} {Title(Type = Made(Arrow))} {
+        MooringUrn(MooringLine)
+      }#{Quoted}"
+  )
+
+Arrow -> BoundName | Nothing
+  BoundName = Quoted
+    when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Operand(Expr) = Quoted
+  Nothing when Length(Body(Arrow)) != 1
+  Nothing when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Operand(Expr) != Quoted
+
+BoundItem = MooredItem
+BoundName = Text
+
+Factors & MooringLine & Title -> IsCapability
+  IsCapability
+    = (MooringUrn(MooringLine) != ""
+         & Length(Factors) = 1
+         & Title(Type = FirstType(Types = Factors)) = "Unit"
+         & InterfaceWord(MooringUrn(MooringLine)) = Lowercased(Title))
+
+HookInputs = Inputs
+HookPath = Text
+HookedItem = MooredItem
+InterfaceWord = Text
+IsCapability = Bool
+IsHostLine = Bool
+
+Item & MooringLine -> MooredItem
+  MooredItem = BoundItem(Arrow & MooringLine & Quoted = BoundName)
+    when Item = Arrow & IsHostLine(MooringLine) & BoundName(Arrow) = BoundName
+  MooredItem = HookedItem(MooringLine & Signature) when Item = Signature & IsHostLine(MooringLine)
+  MooredItem = MooredItem(
+    Item
+    & ItemLine = "{Substring(Text = LineFlags(MooringLine) & From = 1 & To = 3)}i{
+        Substring(Text = LineFlags(MooringLine) & From = 5 & To = 5)
+      }"
+  )
+    when Item = Typedef
+      & Shape(Typedef) = Factors
+      & IsCapability(Factors & MooringLine & Title(Type(Typedef)))
+  MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
+    when Item = Arrow & (IsHostLine(MooringLine) = False | BoundName(Arrow) = Nothing)
+  MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
+    when Item = Signature & IsHostLine(MooringLine) = False
+  MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
+    when Item = Typedef
+      & Shape(Typedef) = Factors
+      & IsCapability(Factors & MooringLine & Title(Type(Typedef))) = False
+  MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
+    when Item = Typedef & Shape(Typedef) != Factors
+
+ItemLine = Text
+LineFlags = Text
+MooredItem = Item & ItemLine
+MooredItems = List(MooredItem)
+MooringLine = Text
+
+MooringLine & Signature -> HookedItem
+  HookInputs = Inputs(Arrow(Signature)) when Length(Inputs(Arrow(Signature))) != 0
+  HookInputs = List(PlainType(Text = "Unit")) when Length(Inputs(Arrow(Signature))) = 0
+  HookedItem = MooredItem(
+    Item = Arrow(Arrow(Signature) & Body = List(Expr)() & Inputs = HookInputs)
+    & ItemLine = "b{Substring(Text = LineFlags(MooringLine) & From = 2 & To = 5)} {Named(Signature)} {
+        MooringUrn(MooringLine)
+      }#{HookPath(Signature)}"
+  )
+
+MooringLine -> IsHostLine
+  IsHostLine = (MooringUrn(MooringLine) != "" & StartsWith(MooringLine & "o"))
+
+MooringLine -> LineFlags
+  LineFlags = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text = MooringLine))
+
+MooringLine -> MooringUrn
+  MooringUrn = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text = MooringLine))
+
+MooringUrn = Text
+
+MooringUrn -> InterfaceWord
+  InterfaceWord = Folded(
+    Split(
+      Separator = "-"
+      & Text = Sheet(
+          Nth = 1
+          & Sheets = Split(
+              Separator = "@"
+              & Text = Sheet(Nth = 2 & Sheets = Split(Separator = "/" & Text = MooringUrn))
+            )
+        )
+    )
+    & InterfaceWord = ""
+    & (InterfaceWord & Text -> InterfaceWord = "{InterfaceWord}{Text}")
+  )
+
+Sheets -> MooredItems
+  MooredItems = Folded(
+    Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+    & MooredItems = List(MooredItem)()
+    & (Item & MooredItems -> MooredItems
+        = MooredItems
+            then MooredItem(
+                   Item
+                   & MooringLine = Sheet(Nth = Length(MooredItems) + 1 & Sheets = MooringLines)
+                 )
+      )
+  )
+  MooringLines = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
+
+Signature -> HookPath
+  HookPath = "[constructor]{Lowercased(Named(Signature))}"
+    when Lowercased(Named(Signature)) != Named(Signature)
+  HookPath = "[method]{Lowercased(Title(Type = FirstType(Types = Inputs(Arrow(Signature)))))}.{
+    Named(Signature)
+  }"
+    when Lowercased(Named(Signature)) = Named(Signature)

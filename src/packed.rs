@@ -365,7 +365,6 @@ impl Unpacker<'_> {
                         params,
                         return_ty,
                         body,
-                        extern_wasm: None,
                         at: Origin::default(),
                     });
                 }

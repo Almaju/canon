@@ -1,4 +1,4 @@
-Arrow & Item & Items & Nth & Parsed & Sheet & Sheets & Signature & Source & Type & Typedef & Variants from canonc
+Arrow & Item & Nth & Sheet & Sheets & Signature & Type & Typedef & Variants from canonc
 Berth & Homestead & IsMetering from loaded
 Linked & Made & Mark & Spelling & Texts & Title from checked
 RespelledItem & Spellbook from derived
@@ -46,13 +46,6 @@ EntryMark = Text
 IsClimbing = Bool
 IsEntering = Bool
 
-Item & ItemNth & Texts -> NumberedItem
-  NumberedItem = Registrant(
-    Item
-    & ItemMark = Substring(Text = Sheet(Nth = ItemNth & Sheets = Texts) & From = 1 & To = 1)
-    & SchemaPlace = Text(ItemNth)
-  )
-
 Item & RefusalTable -> PassageKey
   PassageKey = "" when Item = (Signature | Typedef)
   PassageKey = "" when Item = Arrow & IsClimbing(Arrow & RefusalTable) = False
@@ -61,19 +54,47 @@ Item & RefusalTable -> PassageKey
   }"
     when Item = Arrow & IsClimbing(Arrow & RefusalTable)
 
-ItemNth = Int
+KeptPassages = Map(Text & Bool)
 
-Items & Texts -> NumberedItems
+MooredItems & Sheets -> Registrants
+  Berths = Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets))
+  BookTable = Folded(
+    Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets))
+    & BookTable(Sheets)
+    & (BookTable & Text -> BookTable
+        = SharedBooks(
+            Berth = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
+            & BookTable
+            & Homestead = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+          )
+      )
+  )
+  IsMeasured = (Length(Filtered(NumberedItems & ItemTitle(Item(Registrant)) = "JsonEntries")) != 0)
   NumberedItems = Folded(
-    Items
+    MooredItems
     & NumberedItems = List(Registrant)()
-    & (Item & NumberedItems -> NumberedItems
-        = NumberedItems then NumberedItem(Item & ItemNth = Length(NumberedItems) + 1 & Texts)
+    & (MooredItem & NumberedItems -> NumberedItems
+        = NumberedItems
+            then Registrant(
+                   Item(MooredItem)
+                   & ItemMark = Substring(Text = ItemLine(MooredItem) & From = 1 & To = 1)
+                   & SchemaPlace = Text(Length(NumberedItems) + 1)
+                 )
+      )
+  )
+  Registrants = Registrants(CarriedOnce(Registrants = SpelledRegistrants))
+  SpelledRegistrants = List(
+    Filtered(NumberedItems & (IsMeasured | IsMetering(Item(Registrant)) = False))
+    & (Registrant -> Registrant
+        Registrant = Registrant when Int(SchemaPlace(Registrant)) = MalformedInt
+        Registrant = SpelledRegistrant(
+          Registrant
+          & Spellbook(BookTable & Text = Sheet(Nth = Int & Sheets = Berths))
+        )
+          when Int(SchemaPlace(Registrant)) = Int
       )
   )
 
-KeptPassages = Map(Text & Bool)
-NumberedItem = Registrant
 NumberedItems = List(Registrant)
 PassageKey = Text
 RefusalTable = Map(Text & Bool)
@@ -159,37 +180,6 @@ Sheets -> BookTable
                 & Value = Sheet(Nth = 3 & Sheets = Split(Separator = " " & Text))
               )
           )
-      )
-  )
-
-Sheets -> Registrants
-  Berths = Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets))
-  BookTable = Folded(
-    Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets))
-    & BookTable(Sheets)
-    & (BookTable & Text -> BookTable
-        = SharedBooks(
-            Berth = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text))
-            & BookTable
-            & Homestead = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
-          )
-      )
-  )
-  IsMeasured = (Length(Filtered(NumberedItems & ItemTitle(Item(Registrant)) = "JsonEntries")) != 0)
-  NumberedItems = NumberedItems(
-    Items = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
-    & Texts = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
-  )
-  Registrants = Registrants(CarriedOnce(Registrants = SpelledRegistrants))
-  SpelledRegistrants = List(
-    Filtered(NumberedItems & (IsMeasured | IsMetering(Item(Registrant)) = False))
-    & (Registrant -> Registrant
-        Registrant = Registrant when Int(SchemaPlace(Registrant)) = MalformedInt
-        Registrant = SpelledRegistrant(
-          Registrant
-          & Spellbook(BookTable & Text = Sheet(Nth = Int & Sheets = Berths))
-        )
-          when Int(SchemaPlace(Registrant)) = Int
       )
   )
 

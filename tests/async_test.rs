@@ -8,7 +8,6 @@ mod common;
 /// `source` read as a file of the bindings of `canon:builtins/x`.
 fn parse(source: &str) -> Module {
     let mut module = common::parsed(source);
-    canon::loader::apply_bindings(&mut module.items, Some("canon:builtins/x@0.1.0"));
     let mut wit = canon::codegen::vendored_resolve().clone();
     wit.push_str(
         "x.wit",
@@ -24,7 +23,7 @@ const FETCHED: &str = "Fetched = Text\n\nNothing -> Future(Fetched)\n  \"fetched
 #[test]
 fn a_type_to_come_is_a_type() {
     let module = parse(&format!("{FETCHED}\nFetched() = \"fetched\"\n"));
-    let errors = checker::check(module, 0);
+    let errors = checker::check(module, 0, "canon:builtins/x@0.1.0");
     assert!(errors.is_empty(), "{errors:?}");
 }
 
@@ -32,7 +31,7 @@ fn a_type_to_come_is_a_type() {
 fn a_stream_is_a_known_gap() {
     let source = "Ticked = Text\n\nStream(Int) -> Ticked\n  \"ticked\"\n\nTold = Text\n\nStream(Int) -> Told\n  Told = Text(Ticked(Stream))\n\n1 = 1\n";
     let module = parse(source);
-    let errors = checker::check(module, 0);
+    let errors = checker::check(module, 0, "canon:builtins/x@0.1.0");
     let is_gap = |e: &canon::error::CanonError| e.message().contains("codegen-gaps.md");
     assert!(errors.iter().any(is_gap), "{errors:?}");
 }

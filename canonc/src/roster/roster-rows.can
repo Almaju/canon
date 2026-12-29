@@ -1,18 +1,30 @@
-Arrow & Body & Expr & Item & Items & Named & Nth & Operand & Operation & Parsed & Sheet & Sheets & Signature & Source & Step & Steps & Typedef & Word from canonc
+Arrow & Body & Expr & IsWired & Item & Items & Named & Nth & Operand & Operation & Parsed & Sheet & Sheets & Signature & Source & Step & Steps & Typedef & Word from canonc
 ItemMark & ItemTitle & SchemaPlace from canonc.stamped
 Letters & Title from checked
 
+Arrow & BindingPath -> Arrow
+  Arrow = Arrow(Arrow & Body = List(Expr(Operand(Word = BindingPath) & Steps = List(Step)())))
+
 Arrow & RosterRow -> HookName
-  HookName = BindingName(RosterRow) when StartsWith(ShortPath(RosterRow) & "#[constructor]") = False
-  HookName = Title(Type(Arrow)) when StartsWith(ShortPath(RosterRow) & "#[constructor]")
+  HookName = BindingName(RosterRow) when Contains(BindingPath(RosterRow) & "#[constructor]") = False
+  HookName = Title(Type(Arrow)) when Contains(BindingPath(RosterRow) & "#[constructor]")
 
 BindingName = Text
 BindingPath = Text
 CapabilityNames = List(Text)
 CompiledItem = Item
+HeldArrow = Arrow
+
+HeldArrow & RosterRow -> IsHeldRow
+  IsHeldRow
+    = IsBundledRow(RosterRow)
+        & StartsWith(BindingPath(RosterRow) & "wasi:")
+        & IsWired(Arrow = HeldArrow)
+
 HookName = Text
 IsBoundRow = Bool
 IsBundledRow = Bool
+IsHeldRow = Bool
 IsHookRow = Bool
 IsOwnRow = Bool
 
@@ -33,21 +45,30 @@ Item & Text -> RosterRow
     & ItemMark = Substring(Text = Sheet(Nth = 2 & Sheets = LineWords) & From = 1 & To = 1)
     & RowFlags = Sheet(Nth = 2 & Sheets = LineWords)
     & SchemaPlace = Sheet(Nth = 1 & Sheets = LineWords)
-    & ShortPath = Sheet(Nth = 5 & Sheets = LineWords)
   )
 
 LineWords = Sheets
 RosterLines = Sheets
-RosterRow = BindingName & BindingPath & Item & ItemMark & RowFlags & SchemaPlace & ShortPath
+RosterRow = BindingName & BindingPath & Item & ItemMark & RowFlags & SchemaPlace
 
 RosterRow -> CompiledItem
-  CompiledItem = Item(
-    Arrow(Arrow & Body = List(Expr(Operand(Word = ShortPath(RosterRow)) & Steps = List(Step)())))
-  )
-    when Item(RosterRow) = Arrow & IsBoundRow(RosterRow) & IsHookRow(RosterRow) = False
+  CompiledItem = HeldArrow
+    when Item(RosterRow) = Arrow
+      & IsBoundRow(RosterRow)
+      & IsHookRow(RosterRow) = False
+      & IsHeldRow(HeldArrow & RosterRow)
+  CompiledItem = Item(Arrow(Arrow & BindingPath(RosterRow)))
+    when Item(RosterRow) = Arrow
+      & IsBoundRow(RosterRow)
+      & IsHookRow(RosterRow) = False
+      & IsHeldRow(HeldArrow & RosterRow) = False
   CompiledItem = Item(RosterRow) when IsBoundRow(RosterRow) = False | Item(RosterRow) != Arrow
   CompiledItem = Item(Signature(Arrow & Named = HookName(Arrow & RosterRow) & Operation = False))
     when Item(RosterRow) = Arrow & IsBoundRow(RosterRow) & IsHookRow(RosterRow)
+  HeldArrow = Arrow(
+    Arrow
+    & BindingPath = "#{Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text = BindingPath(RosterRow)))}"
+  )
 
 RosterRow -> IsBoundRow
   IsBoundRow = (ItemMark(RosterRow) = "b") when Item(RosterRow) = Arrow
@@ -86,5 +107,3 @@ Sheets -> RosterRows
             then RosterRow(Item & Text = Sheet(Nth = Length(RosterRows) + 1 & Sheets = RosterLines))
       )
   )
-
-ShortPath = Text

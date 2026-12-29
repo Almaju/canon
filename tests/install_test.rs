@@ -229,7 +229,7 @@ fn loader_resolves_use_against_installed_bindgen() {
 #[test]
 fn loader_derives_extern_urns_from_vendored_path() {
     // The slice-8 contract: an installed binding file carries no
-    // directive; the loader derives each function's `extern_wasm.path`
+    // directive; the path of each binding is derived
     // from the vendored path (`bindgen/wasi/clocks@<ver>/…`), with the
     // function name camel-back-converted to kebab-case.
     let root = tmpdir("patch_bare_externs");
@@ -248,35 +248,16 @@ fn loader_derives_extern_urns_from_vendored_path() {
 
     let result = loader::load_module(&entry).expect("load");
 
-    // The binding file declares `spin` and `wobble`; both should land in
-    // `module.items` with their `extern_wasm.path` derived from the
-    // vendored path (`bindgen/example/widget@1.0.0/gadget.can`). Each is a
-    // string-anchored constructor — the loader lifts it into an extern
-    // whose `extern_wasm.path` names the WIT fragment from the string body
-    // (`spin` gives a `Spin`), so we key on the derived URN rather than the function name.
-    let extern_paths: Vec<String> = result
-        .module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            canon::ast::Item::Function(f) => f.extern_wasm.as_ref().map(|ew| ew.path.clone()),
-            _ => None,
-        })
-        .collect();
-
-    assert!(
-        extern_paths
-            .iter()
-            .any(|p| p == "example:widget/gadget@1.0.0#spin"),
-        "loader should derive the full URN from the vendored path; got {extern_paths:?}",
-    );
-
-    assert!(
-        extern_paths
-            .iter()
-            .any(|p| p == "example:widget/gadget@1.0.0#wobble"),
-        "each function's URN is derived from the same vendored path; got {extern_paths:?}",
-    );
+    // The binding file declares `spin` and `wobble`, each a header with the
+    // name of the WIT function under it.
+    for name in ["spin", "wobble"] {
+        let path = format!(" example:widget/gadget@1.0.0#{name}\n");
+        assert!(
+            result.roster.contains(&path),
+            "the full URN is derived from the vendored path; got {}",
+            result.roster,
+        );
+    }
 }
 
 #[test]
