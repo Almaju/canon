@@ -1,0 +1,9 @@
+Loud = Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Loud(Scheme = "http")
+
+Scheme = Text where Scheme = ("http" | "https")
+
+Scheme -> Loud
+  Loud = "{Scheme}!"

@@ -62,8 +62,10 @@ fn preserves_the_entire_prelude_interface() {
             let head: Vec<_> = block.lines().take_while(|line| !law(line)).collect();
             let head = head.join(" ");
             api.insert(head.split_whitespace().collect::<Vec<_>>().join(" "));
-            // Types of a line each stand together.
-            api.extend(block.lines().map(str::to_string));
+            // Types of a line each stand together, before what they ask.
+            for line in block.lines() {
+                api.extend([line, line.split(" where ").next().unwrap()].map(str::to_string));
+            }
         }
     }
     for signature in include_str!("prelude_api.txt").lines() {

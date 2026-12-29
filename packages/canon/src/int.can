@@ -10,7 +10,7 @@ Int -> Text
   Int(Text(Int)) = Int
 
 IntDigit = Byte where 48 <= IntDigit <= 57
-IntDigits = Text
+IntDigits = Text where IntDigits = ("{IntDigits}{IntDigit}" | "{IntDigit}")
 
 IntDigits -> Digits
   Digits(IntDigits = "{IntDigits}{IntDigit}") = Digits(IntDigits) * 10 + (IntDigit - 48)
@@ -23,7 +23,5 @@ Text -> Int | MalformedInt
   Int("{IntDigits}") = Digits(IntDigits)
 
 Text -> IntDigits | Nothing
-  IntDigits("{IntDigits}{IntDigit}") = "{IntDigits}{IntDigit}"
-  IntDigits("{IntDigit}") = "{IntDigit}"
 
 Width = Int

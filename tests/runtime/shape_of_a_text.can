@@ -1,0 +1,28 @@
+Host = Text where Host = ("{HostByte}" | "{HostByte}{Host}")
+HostByte = Byte where 0 <= HostByte <= 255 & HostByte != 47
+
+Int -> HostByte | Nothing
+
+Run -> Nothing | Text ! Output
+  ! new Output
+    = old Output then Spoken("https://canon") then Spoken("ftp://canon") then Spoken("http://")
+
+Scheme = Text where Scheme = ("http" | "https")
+Site = Text where Site = "{Scheme}://{Host}"
+
+Site -> Tongue
+  Tongue(Site = "{Scheme}://{Host}") = Scheme
+
+Spoken = Text
+
+Text -> Host | Nothing
+
+Text -> Scheme | Nothing
+
+Text -> Site | Nothing
+
+Text -> Spoken
+  Spoken = "no site" when Site(Text) = Nothing
+  Spoken = "{Tongue(Site)}" when Site(Text) = Site
+
+Tongue = Text

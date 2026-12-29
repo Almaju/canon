@@ -1,4 +1,4 @@
-Hex = Text
+Hex = Text where Hex = ("{HexLetter}" | "{HexNumber}")
 
 Hex -> HexWorth
   HexWorth(Hex = "{HexLetter}") = HexLetter - 87
@@ -20,8 +20,6 @@ Shade -> ShadeCode
 ShadeCode = Text
 
 Text -> Hex | Nothing
-  Hex("{HexLetter}") = "{HexLetter}"
-  Hex("{HexNumber}") = "{HexNumber}"
 
 Text -> Shade | Nothing
   Shade("#{Hex 1}{Hex 2}") = HexWorth(Hex 1) * 16 + HexWorth(Hex 2) + 16

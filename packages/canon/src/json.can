@@ -111,9 +111,21 @@ Json -> Number | MalformedJson
   MalformedJson = MalformedInt when Int(Text = Json) = MalformedInt
   Number = Int when Int(Text = Json) = Int
 
-JsonArray = Text
+JsonArray = Text where JsonArray = ("[{JsonSpaces}]" | "[{JsonSpaces}{JsonItems}]")
 JsonByte = Byte where 32 <= JsonByte <= 255 & JsonByte != 34 & JsonByte != 92
+
 JsonCharacter = Text
+  where JsonCharacter
+    = ("\\/"
+          | "\\\""
+          | "\\\\"
+          | "\\b"
+          | "\\f"
+          | "\\n"
+          | "\\r"
+          | "\\t"
+          | "\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}"
+          | "{JsonByte}")
 
 JsonCharacter -> Character
   Character(JsonCharacter = "\\/") = "/"
@@ -136,7 +148,7 @@ JsonCharacter -> JsonUnit
   JsonUnit = 0 when JsonEscape(Text = JsonCharacter) = Nothing
   JsonUnit = JsonEscape when JsonEscape(Text = JsonCharacter) = JsonEscape
 
-JsonCharacters = Text
+JsonCharacters = Text where JsonCharacters = ("" | "{JsonCharacter}{JsonCharacters}")
 
 JsonCharacters -> CharacterList
   CharacterList(JsonCharacters = "") = List()
@@ -144,14 +156,17 @@ JsonCharacters -> CharacterList
     = JsonCharacter then CharacterList(JsonCharacters)
 
 JsonDigit = Byte where 48 <= JsonDigit <= 57
-JsonDigits = Text
+JsonDigits = Text where JsonDigits = ("{JsonDigit}" | "{JsonDigit}{JsonDigits}")
 JsonEntries = Fields
 JsonEscape = Int
+
 JsonExponent = Text
+  where JsonExponent = ("" | "E{JsonSign}{JsonDigits}" | "e{JsonSign}{JsonDigits}")
+
 JsonField = FieldName & FieldValue
-JsonFraction = Text
+JsonFraction = Text where JsonFraction = ("" | ".{JsonDigits}")
 JsonHalf = Int
-JsonHex = Text
+JsonHex = Text where JsonHex = ("{HexDigit}" | "{JsonHexUpper}")
 
 JsonHex -> HexValue
   HexValue(JsonHex = "{HexDigit}") = HexDigitValue(HexDigit)
@@ -160,7 +175,9 @@ JsonHex -> HexValue
 JsonHexLower = Byte where 97 <= JsonHexLower <= 102
 JsonHexUpper = Byte where 65 <= JsonHexUpper <= 70
 JsonIndex = Int
+
 JsonItems = Text
+  where JsonItems = ("{JsonValue}{JsonSpaces 1},{JsonSpaces 2}{JsonItems}" | "{JsonValue}{JsonSpaces}")
 
 JsonItems -> JsonValues
   JsonValues(JsonItems = "{JsonValue}{JsonSpaces 1},{JsonSpaces 2}{JsonItems}")
@@ -168,7 +185,11 @@ JsonItems -> JsonValues
   JsonValues(JsonItems = "{JsonValue}{JsonSpaces}") = List(JsonValue)
 
 JsonKey = Text
+
 JsonMembers = Text
+  where JsonMembers
+    = ("{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3}"
+          | "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3},{JsonSpaces 4}{JsonMembers}")
 
 JsonMembers -> Fields
   Fields(
@@ -177,22 +198,38 @@ JsonMembers -> Fields
   Fields(JsonMembers = "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3}") = List(JsonField(FieldName = JsonString & FieldValue = JsonValue))
 
 JsonMiddle = Int
-JsonNatural = Text
+JsonNatural = Text where JsonNatural = ("0" | "{JsonNonzero}" | "{JsonNonzero}{JsonDigits}")
 JsonNext = JsonHalf
 JsonNonzero = Byte where 49 <= JsonNonzero <= 57
+
 JsonNumber = Text
-JsonObject = Text
+  where JsonNumber
+    = ("-{JsonNatural}{JsonFraction}{JsonExponent}" | "{JsonNatural}{JsonFraction}{JsonExponent}")
+
+JsonObject = Text where JsonObject = ("{{{JsonSpaces}{JsonMembers}}}" | "{{{JsonSpaces}}}")
 JsonPast = JsonHalf
-JsonSign = Text
+JsonSign = Text where JsonSign = ("" | "+" | "-")
 JsonSound = Text
+
 JsonSpaces = Text
-JsonString = Text
+  where JsonSpaces = (" {JsonSpaces}" | "" | "\n{JsonSpaces}" | "\r{JsonSpaces}" | "\t{JsonSpaces}")
+
+JsonString = Text where JsonString = "\"{JsonCharacters}\""
 JsonUnit = Int
 
 JsonUnit -> JsonHalf
   JsonHalf = Quotient(JsonUnit & 1024)
 
 JsonValue = Json
+  where JsonValue
+    = ("false"
+          | "null"
+          | "true"
+          | "{JsonArray}"
+          | "{JsonNumber}"
+          | "{JsonObject}"
+          | "{JsonString}")
+
 JsonValues = List(Json)
 
 List(T) -> Encoded
@@ -223,28 +260,12 @@ Text -> Json | MalformedJson
   Json("{JsonSpaces 1}{JsonValue}{JsonSpaces 2}") = JsonValue
 
 Text -> JsonArray | Nothing
-  JsonArray("[{JsonSpaces}]") = "[{JsonSpaces}]"
-  JsonArray("[{JsonSpaces}{JsonItems}]") = "[{JsonSpaces}{JsonItems}]"
 
 Text -> JsonCharacter | Nothing
-  JsonCharacter("\\/") = "\\/"
-  JsonCharacter("\\\"") = "\\\""
-  JsonCharacter("\\\\") = "\\\\"
-  JsonCharacter("\\b") = "\\b"
-  JsonCharacter("\\f") = "\\f"
-  JsonCharacter("\\n") = "\\n"
-  JsonCharacter("\\r") = "\\r"
-  JsonCharacter("\\t") = "\\t"
-  JsonCharacter("\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}") = "\\u{JsonHex 1}{JsonHex 2}{JsonHex 3}{JsonHex 4}"
-  JsonCharacter("{JsonByte}") = "{JsonByte}"
 
 Text -> JsonCharacters | Nothing
-  JsonCharacters("") = ""
-  JsonCharacters("{JsonCharacter}{JsonCharacters}") = "{JsonCharacter}{JsonCharacters}"
 
 Text -> JsonDigits | Nothing
-  JsonDigits("{JsonDigit}") = "{JsonDigit}"
-  JsonDigits("{JsonDigit}{JsonDigits}") = "{JsonDigit}{JsonDigits}"
 
 Text -> JsonEntries | Nothing
   JsonEntries("{JsonSpaces 1}{{{JsonSpaces 2}{JsonMembers}}}{JsonSpaces 3}") = Fields(JsonMembers)
@@ -255,62 +276,25 @@ Text -> JsonEscape | Nothing
     + HexValue(JsonHex 4)
 
 Text -> JsonExponent | Nothing
-  JsonExponent("") = ""
-  JsonExponent("E{JsonSign}{JsonDigits}") = "E{JsonSign}{JsonDigits}"
-  JsonExponent("e{JsonSign}{JsonDigits}") = "e{JsonSign}{JsonDigits}"
 
 Text -> JsonFraction | Nothing
-  JsonFraction("") = ""
-  JsonFraction(".{JsonDigits}") = ".{JsonDigits}"
 
 Text -> JsonHex | Nothing
-  JsonHex("{HexDigit}") = "{HexDigit}"
-  JsonHex("{JsonHexUpper}") = "{JsonHexUpper}"
 
 Text -> JsonItems | Nothing
-  JsonItems("{JsonValue}{JsonSpaces 1},{JsonSpaces 2}{JsonItems}") = "{JsonValue}{JsonSpaces 1},{JsonSpaces 2}{JsonItems}"
-  JsonItems("{JsonValue}{JsonSpaces}") = "{JsonValue}{JsonSpaces}"
 
 Text -> JsonMembers | Nothing
-  JsonMembers(
-    "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3},{JsonSpaces 4}{JsonMembers}"
-  )
-    = "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3},{JsonSpaces 4}{JsonMembers}"
-  JsonMembers("{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3}") = "{JsonString}{JsonSpaces 1}:{JsonSpaces 2}{JsonValue}{JsonSpaces 3}"
 
 Text -> JsonNatural | Nothing
-  JsonNatural("0") = "0"
-  JsonNatural("{JsonNonzero}") = "{JsonNonzero}"
-  JsonNatural("{JsonNonzero}{JsonDigits}") = "{JsonNonzero}{JsonDigits}"
 
 Text -> JsonNumber | Nothing
-  JsonNumber("-{JsonNatural}{JsonFraction}{JsonExponent}") = "-{JsonNatural}{JsonFraction}{JsonExponent}"
-  JsonNumber("{JsonNatural}{JsonFraction}{JsonExponent}") = "{JsonNatural}{JsonFraction}{JsonExponent}"
 
 Text -> JsonObject | Nothing
-  JsonObject("{{{JsonSpaces}{JsonMembers}}}") = "{{{JsonSpaces}{JsonMembers}}}"
-  JsonObject("{{{JsonSpaces}}}") = "{{{JsonSpaces}}}"
 
 Text -> JsonSign | Nothing
-  JsonSign("") = ""
-  JsonSign("+") = "+"
-  JsonSign("-") = "-"
 
 Text -> JsonSpaces | Nothing
-  JsonSpaces(" {JsonSpaces}") = " {JsonSpaces}"
-  JsonSpaces("") = ""
-  JsonSpaces("\n{JsonSpaces}") = "\n{JsonSpaces}"
-  JsonSpaces("\r{JsonSpaces}") = "\r{JsonSpaces}"
-  JsonSpaces("\t{JsonSpaces}") = "\t{JsonSpaces}"
 
 Text -> JsonString | Nothing
-  JsonString("\"{JsonCharacters}\"") = "\"{JsonCharacters}\""
 
 Text -> JsonValue | Nothing
-  JsonValue("false") = "false"
-  JsonValue("null") = "null"
-  JsonValue("true") = "true"
-  JsonValue("{JsonArray}") = "{JsonArray}"
-  JsonValue("{JsonNumber}") = "{JsonNumber}"
-  JsonValue("{JsonObject}") = "{JsonObject}"
-  JsonValue("{JsonString}") = "{JsonString}"
