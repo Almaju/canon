@@ -1,5 +1,5 @@
 Items & Nth & Sheet & Sheets & Source from canonc
-Packed & Statement & Statements from core
+Packed & SourceMessage & Statement & Statements from core
 SheetText from canonc.stamped
 
 Appeal = Text
@@ -7,7 +7,7 @@ Appeal = Text
 Appeal -> Decree
   Correspondents = Correspondents(Sheets = Skipped(Sheets(Text(Appeal)) & 2))
   Decree = Decree(
-    RefusalText = "{Rank(Unlawful)}:{Reproof(Unlawful)}"
+    RefusalText = "{Rank(Unlawful)}:{SourceMessage(Text = Reproof(Unlawful))}"
     & Reopened
     & Solved = Statements(Reopened)
   )

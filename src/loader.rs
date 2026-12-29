@@ -1,4 +1,4 @@
-use crate::error::{CanonError, Result, Span, SOURCE};
+use crate::error::{CanonError, Result, Span};
 use crate::laws::{self, Answered};
 use crate::prelude;
 use crate::reading::{declared, hand, sheets, Cargo, Fault, Filed, Read, Refused, Shelf};
@@ -607,10 +607,7 @@ impl Loading {
         let span =
             files.find_map(|file| Some(written_at(&file.text, &words)?.with_file(file.file)));
         let span = span.unwrap_or_default();
-        CanonError::CheckError {
-            message,
-            span: span.with_file(span.file | SOURCE),
-        }
+        CanonError::CheckError { message, span }
     }
 
     /// How the names found for the laws of `loaded` are spelled, a line each:
@@ -716,8 +713,8 @@ impl Loading {
             .trim()
             .is_empty();
         match { self.entries.iter() }.find_map(|berth| self.fault(berth)) {
-            Some(error) => Err(placed(error)),
-            None => loaded(self, families, library).map_err(placed),
+            Some(error) => Err(error),
+            None => loaded(self, families, library),
         }
     }
 }
@@ -778,16 +775,6 @@ impl Loading {
         }
         (sources, refusal, examples)
     }
-}
-
-/// `error` in the words of the source, where it is written.
-pub fn placed(error: CanonError) -> CanonError {
-    let at = *error.span();
-    let error = match at.file & SOURCE {
-        0 => error.reworded(crate::shown::shown),
-        _ => error.moved(at.with_file(at.file & !SOURCE)),
-    };
-    error.reworded(crate::shown::aloud)
 }
 
 impl LoadResult {
@@ -968,7 +955,7 @@ pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<Arc<str>>> {
     let read = shelf
         .read(&filed, false)
         .into_iter()
-        .map(|(_, read)| Ok(read.map_err(placed)?.items));
+        .map(|(_, read)| Ok(read?.items));
     read.collect()
 }
 

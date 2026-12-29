@@ -1,0 +1,29 @@
+After = Text
+
+After & Before -> ArticleText
+  ArticleText = "a `" when IsSolitary = False | IsVowelLed = False
+  ArticleText = "an `" when IsSolitary & IsVowelLed
+  IsSolitary = (Text(Before) = "" | EndsWith(Text(Before) & " ") | EndsWith(Text(Before) & "("))
+  IsVowelLed = (Substring(Text(After) & From = 1 & To = 1) = ("A" | "E" | "I" | "O"))
+
+ArticleText = Text
+Before = Text
+IsSolitary = Bool
+IsVowelLed = Bool
+SpokenMessage = Text
+
+Text -> SpokenMessage
+  SpokenMessage = SpokenMessage(UtteredParts = Split(Separator = "a `" & Text))
+
+UtteredParts = List(Text)
+
+UtteredParts -> SpokenMessage
+  SpokenMessage = "" when First(UtteredParts) = Nothing
+  SpokenMessage = Folded(
+    Skipped(UtteredParts & 1)
+    & SpokenMessage = Text
+    & (SpokenMessage & Text -> SpokenMessage
+        = "{SpokenMessage}{ArticleText(After = Text & Before = SpokenMessage)}{Text}"
+      )
+  )
+    when First(UtteredParts) = Text

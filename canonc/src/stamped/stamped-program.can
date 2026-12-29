@@ -1,6 +1,6 @@
 Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Type & Typedef & Types & Variants from canonc
 Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Title from checked
-Packed from core
+Packed & SourceMessage from core
 
 AddedItem = StampedProgramItems
 AliasedMember = StampLedger
@@ -357,7 +357,9 @@ Faults -> FaultLines
   FaultLines = Folded(
     Faults
     & FaultLines = ""
-    & (Fault & FaultLines -> FaultLines = "{FaultLines}{Place(Fault)} {Message(Fault)}\n")
+    & (Fault & FaultLines -> FaultLines
+        = "{FaultLines}{Place(Fault)} {SourceMessage(Text = Message(Fault))}\n"
+      )
   )
 
 FirstAtlas = Atlas

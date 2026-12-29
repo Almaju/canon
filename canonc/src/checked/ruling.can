@@ -3,6 +3,7 @@ CapabilityNames & IsBoundRow & IsBundledRow & IsOwnRow & RosterRow & RosterRows 
 ItemMark & ItemTitle from canonc.stamped
 Library & Lore & Shape & Unread from interfaces
 RespelledItem & Spellbook from derived
+SourceMessage from core
 
 ActBook = Spellbook
 Brief = Text
@@ -21,7 +22,9 @@ Brief -> Sentence | Unread
     & Sentence = ""
     & (Fault & Sentence -> Sentence
         = "{Sentence}{WrittenPlace(Place(Fault) & RuledRows)} {
-            Linked(Mark = "" & Texts = Split(Separator = "own." & Text = Message(Fault)))
+            SourceMessage(
+              Text = Linked(Mark = "" & Texts = Split(Separator = "own." & Text = Message(Fault)))
+            )
           }\n"
       )
   )

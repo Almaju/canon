@@ -42,11 +42,11 @@ said/45.can !0:`CoupleRead`: byte 97 may continue `WordRead` or follow it
 said/46.can c100ab0088e5bb9c
 said/47.can 3bb3ba0ff9dbc22e
 said/48.can !1:no law speaks of `""`
-said/49.can !1:no law speaks of any other `String`
+said/49.can !1:no law speaks of any other `Text`
 said/5.can !1:no law speaks of any other `Int`
 said/50.can 0159d87d5719627e
 said/51.can !0:`PairRead`: no text is given for `StringRead`
-said/52.can !2:no law speaks of any other `String`
+said/52.can !2:no law speaks of any other `Text`
 said/53.can !2:cannot use this law
 said/54.can !0:`Shout`: no text of it ends
 said/55.can !0:`EchoRead`: byte 97 may continue `EchoRead` or follow it
@@ -75,7 +75,7 @@ said/altered-10.can !0:`Map`: only collections of some sizes are that balanced, 
 said/altered-11.can !0:no law gives the `Items` of `Absent`
 said/altered-12.can !0:`Set`: nothing says whether a key may appear twice, add `Distinct`
 said/altered-13.can !10:its laws compare keys, but none says they are in order
-said/altered-14.can !11:nothing orders the keys, ask for `Ord`
+said/altered-14.can !11:nothing orders the keys, ask for `Order`
 said/altered-15.can !0:`PresentFirst`: the image does not fit the result
 said/altered-16.can 7581af299925ccc7
 said/altered-17.can !0:`PresentFirst`: the image does not fit the result

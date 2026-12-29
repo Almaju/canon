@@ -6,7 +6,7 @@
 
 use crate::checker::did_you_mean;
 use crate::codegen::canonc::{at_once, kept, said};
-use crate::error::{CanonError, Span, SOURCE};
+use crate::error::{CanonError, Span};
 use crate::loader::PRELUDE;
 use crate::prelude;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -157,7 +157,7 @@ impl Shelf {
 
     fn page(&self, file: &Filed, page: &str, sources: &Arc<str>) -> Result<Read, CanonError> {
         // What `canonc` says of a file is in the words of the source.
-        let at = |span: Span| span.with_file(file.file | SOURCE);
+        let at = |span: Span| span.with_file(file.file);
         let [program, examples, ref more @ ..] = unbound(page)[..] else {
             return Err(CanonError::CheckError {
                 message: "the reader stopped on this file".to_string(),
@@ -318,10 +318,8 @@ pub fn located(faults: Vec<Fault>) -> Vec<CanonError> {
         }
     }
     let errors = faults.into_iter().zip(spans);
-    let errors = errors.map(|(Fault { message, .. }, span)| CanonError::CheckError {
-        message: crate::shown::aloud(&crate::shown::shown(&message)),
-        span,
-    });
+    let errors =
+        errors.map(|(Fault { message, .. }, span)| CanonError::CheckError { message, span });
     errors.collect()
 }
 
