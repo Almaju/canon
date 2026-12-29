@@ -18,7 +18,7 @@ Found = Kinds
 Found & Glossary & Pending -> Sifting
   Newcomers = Filtered(
     Distinct(Kinds = Varied(Glossary & Kind = Root(Chain = Pending)))
-    & Test = (Kind -> Bool = Contains(Contained = Kind & Found) = False)
+    & Contains(Contained = Kind & Found) = False
   )
   Sifting = Found when Length(Pending) = 0
   Sifting = Sifting(
@@ -80,7 +80,7 @@ Glossary & Kinds & Quarry -> Matching | Nothing
   Matching = Foremost(Kinds = Ones)
     when Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nothing & Length(Ones) = 1
   Matching = Nominee when Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nominee
-  Ones = Filtered(Kinds & Test = (Kind -> Bool = IsAmong(Kinds = Chain(Glossary & Kind) & Quarry)))
+  Ones = Filtered(Kinds & IsAmong(Kinds = Chain(Glossary & Kind) & Quarry))
 
 Glossary & Node & Quarry & State -> Early | Nothing
   Early = Settled(IsTrue = IsAkin(Kind(Telling) & Quarry))
@@ -112,7 +112,7 @@ Kind & Quarry -> IsAkin
   IsAkin = (Kind = Kind(Quarry) | (Head(Kind) != "" & Head(Kind) = Head(Kind = Quarry)))
 
 Kinds & Quarry -> Akins
-  Akins = Filtered(Kinds & Test = (Kind -> Bool = IsAkin(Kind & Quarry)))
+  Akins = Filtered(Kinds & IsAkin(Kind & Quarry))
 
 Kinds & Quarry -> IsAmong
   IsAmong = (Length(Akins(Kinds & Quarry)) != 0)

@@ -29,13 +29,13 @@ IsEnding & Pastures -> Hankering
   Hankering = Hankering(
     Epithets = (Epithets(
          Swaths = Folded(
-           Filtered(Pastures & Test = (Pasture -> Bool = IsLegible(Pasture)))
+           Filtered(Pastures & IsLegible(Pasture))
            & Whetted = List(Swath)()
            & (Pasture & Whetted -> Whetted = Whetted(Supplement = Pasture & Swaths = Whetted))
          )
        )
        then List(
-              Filtered(Pastures & Test = (Pasture -> Bool = IsLegible(Pasture) = False))
+              Filtered(Pastures & IsLegible(Pasture) = False)
               & (Pasture -> Text = Wordy(Pasture))
             ))
     & IsEnding
@@ -51,9 +51,7 @@ Pasture -> Brim
 Pasture -> IsLegible
   IsLegible
     = (Population(Swaths = Pasture) < 9
-         | Length(
-             Filtered(Pasture & Test = (Swath -> Bool = Lowmost(Swath) < 32 | Topmost(Swath) > 126))
-           ) = 0)
+         | Length(Filtered(Pasture & (Lowmost(Swath) < 32 | Topmost(Swath) > 126))) = 0)
 
 Pasture -> Rim
   Rim = 0 when At(Pasture & Length(Pasture)) = Nothing

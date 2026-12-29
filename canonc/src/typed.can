@@ -18,7 +18,7 @@ Items -> Typed
   Catalog = Catalog(Items = Schemes)
   Schemes = Filtered(
     Items
-    & Test = (Item -> Bool
+    & (Item -> Bool
         Bool = (Length(Types(Type(Typedef))) > 0) when Item = Typedef
         Bool = False when Item = (Arrow | Signature)
       )

@@ -79,7 +79,7 @@ Marks & Step -> Trodden
     when Step = Method
 
 Marks & Texts -> Unbound
-  Unbound = Filtered(Marks & Test = (Text -> Bool = Contains(Contained = Text & Texts) = False))
+  Unbound = Filtered(Marks & Contains(Contained = Text & Texts) = False)
 
 Patterns -> Caught
   Caught = Folded(

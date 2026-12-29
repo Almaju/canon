@@ -23,9 +23,7 @@ Kind & Node & Setting & State & Title -> Carved
   Certain = Certain(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node & Scope(State)))
   IsVeiled = (Head(Kind = Through) != "" & Head(Kind = Through) != Head(Kind = Certain))
   Principal = Principal(Node & Setting & State)
-  Through = Root(
-    Chain = Filtered(Chain(Glossary(Setting) & Kind = Certain) & Test = (Kind -> Bool = Head(Kind) != ""))
-  )
+  Through = Root(Chain = Filtered(Chain(Glossary(Setting) & Kind = Certain) & Head(Kind) != ""))
 
 Node & Nodes & Setting & State & Title -> Hailed
   Hailed = Carved(Kind = Yield & Node = Lone(Nodes) & Setting & State & Title)

@@ -22,9 +22,9 @@ PendingOps = SearchOps
 SearchOp & SearchOps -> SlottedOps
   NewRank = OpRank(SearchOp)
   SlottedOps
-    = Filtered(SearchOps & Test = (SearchOp -> Bool = OpRank(SearchOp) <= NewRank))
+    = Filtered(SearchOps & OpRank(SearchOp) <= NewRank)
         then SearchOp
-        then Filtered(SearchOps & Test = (SearchOp -> Bool = OpRank(SearchOp) > NewRank))
+        then Filtered(SearchOps & OpRank(SearchOp) > NewRank)
 
 SearchOp -> OpRank
   OpRank = Spotted(IsHit = (Genre(Maxim(SearchOp)) != "make")) * 100

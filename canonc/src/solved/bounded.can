@@ -119,12 +119,10 @@ Precepts & Ranks & Task -> Bounded | Rebuff
   Bounded = Finding(Items = List() & Ranks = List()) when IsBounded(Fencing & Task) = False
   Bounded = Guarded(Fencing & Fallback = Wrought(Title = "None") & Task)
     when IsBounded(Fencing & Task) & First(Elsewhere) = Nothing & Wrapped(Task) != "Ok"
-  Elsewhere = Filtered(Precepts & Test = (Precept -> Bool = IsElsewhere(Precept & Task)))
+  Elsewhere = Filtered(Precepts & IsElsewhere(Precept & Task))
   Fencing = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsBounding(Precept & Task))
-      )
+    & (Contains(Contained = Rank(Precept) & Ranks) = False & IsBounding(Precept & Task))
   )
   Guarded = Guarded(Fencing & Fallback = Upshot(Equation(Precept)) & Task)
     when First(Elsewhere) = Precept

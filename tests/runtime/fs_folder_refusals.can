@@ -34,7 +34,7 @@ Descriptor -> Unlinked
   Unlinked = "removed" when UnlinkFileAt(Descriptor & Path = "tests/none") = UnlinkFileAt
 
 GetDirectories -> Here | Nothing
-  Here = First(Filtered(GetDirectories & (Preopen -> Bool = DirectoryName(Preopen) = ".")))
+  Here = First(Filtered(GetDirectories & DirectoryName(Preopen) = "."))
 
 Here = Preopen
 Made = Text

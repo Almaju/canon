@@ -31,13 +31,10 @@ IsRising = Bool
 Merging = List(Node)
 
 Node -> Risings
-  Risings = List(
-    Filtered(Sides(Comparison) & Test = (Side -> Bool = IsRising(Side)))
-    & (Side -> Rising = Rising(Comparison & Side))
-  )
-    when Node = Comparison & Length(Sides(Comparison)) = 1
   Risings = List() when Node != Comparison
   Risings = List() when Node = Comparison & Length(Sides(Comparison)) != 1
+  Risings = List(Filtered(Sides(Comparison) & IsRising(Side)) & (Side -> Rising = Rising(Comparison & Side)))
+    when Node = Comparison & Length(Sides(Comparison)) = 1
 
 Nodes -> Bracketed
   Bracketed = Folded(

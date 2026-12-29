@@ -1,5 +1,5 @@
 Length(1 then 2 then 3) = 3
-Length(Filtered((1 then 2 then 3 then 4) & Test = (Int -> Bool = Int <= 2))) = 2
+Length(Filtered((1 then 2 then 3 then 4) & Int <= 2)) = 2
 Length(List((1 then 2 then 3) & (Int -> Int = Int * 2))) = 3
 Length(Skipped((1 then 2 then 3) & 4294967297)) = 0
 Length(Taken((1 then 2 then 3) & 2)) = 2

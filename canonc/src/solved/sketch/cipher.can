@@ -7,9 +7,9 @@ Adjunct = Stint
 
 Adjunct & Stints -> Tiered
   Tiered
-    = Filtered(Stints & Test = (Stint -> Bool = Incipit(Stint) <= Incipit(Stint = Adjunct)))
+    = Filtered(Stints & Incipit(Stint) <= Incipit(Stint = Adjunct))
         then Adjunct
-        then Filtered(Stints & Test = (Stint -> Bool = Incipit(Stint) > Incipit(Stint = Adjunct)))
+        then Filtered(Stints & Incipit(Stint) > Incipit(Stint = Adjunct))
 
 Cardinality = Int
 Cessation = Int
@@ -54,19 +54,12 @@ Finisher & Rulebook & Task -> Perception | Nothing
   Gradient = Gradient(Notion(Finisher))
   Notched = Filtered(
     Pitches(Gradient)
-    & Test = (Pitch -> Bool
-        = (Steepness(Pitch) = 1 & Same(Model = Notion(Pitch) & Notion = Benchmark) = False)
-      )
+    & (Steepness(Pitch) = 1 & Same(Model = Notion(Pitch) & Notion = Benchmark) = False)
   )
   Nothing when Length(Pitches(Gradient)) != 2
   Perception = Perception(
     Cardinality = Steepness(
-      Pitch = First(
-        Filtered(
-          Pitches(Gradient)
-          & Test = (Pitch -> Bool = Same(Model = Notion(Pitch) & Notion = Benchmark))
-        )
-      )
+      Pitch = First(Filtered(Pitches(Gradient) & Same(Model = Notion(Pitch) & Notion = Benchmark)))
     )
     & Notion = Notion(Pitch)
     & Ordinate(Gradient)
@@ -92,10 +85,7 @@ Gradient & Title -> IsPlumb
   IsPlumb
     = (Length(Pitches(Gradient)) = 1
          & Length(
-             Filtered(
-               Pitches(Gradient)
-               & Test = (Pitch -> Bool = Steepness(Pitch) = 1 & IsNamed(Notion(Pitch) & Title))
-             )
+             Filtered(Pitches(Gradient) & (Steepness(Pitch) = 1 & IsNamed(Notion(Pitch) & Title)))
            ) = 1)
 
 Incipit = Int
@@ -124,7 +114,7 @@ Knobs & Verset -> IsSettled
 Label & Rulebook & Task -> Cipher | Rebuff
   Cipher = Cipher(
     Cardinality(Perception)
-    & IsNought = (Length(Filtered(Muster & Test = (Verset -> Bool = Length(Sketch(Verset)) = 0))) != 0)
+    & IsNought = (Length(Filtered(Muster & Length(Sketch(Verset)) = 0)) != 0)
     & Stints(Perception)
   )
     when Perception(Muster & Rulebook & Task) = Perception
@@ -163,13 +153,8 @@ Lector & Rulebook & Title -> Stints | Nothing
 Muster & Perception -> IsBottomed
   IsBottomed
     = (Length(Meagre) != 0
-         & Length(
-             Filtered(
-               Muster = Meagre
-               & Test = (Verset -> Bool = IsMeagre(Perception & Verset) = False)
-             )
-           ) = 0)
-  Meagre = Filtered(Muster & Test = (Verset -> Bool = Length(Sketch(Verset)) != 2))
+         & Length(Filtered(Muster = Meagre & IsMeagre(Perception & Verset) = False)) = 0)
+  Meagre = Filtered(Muster & Length(Sketch(Verset)) != 2)
 
 Muster & Rulebook & Task -> Perception | Nothing
   Perception = Perception(Finisher = Finisher(Knobs = List(Ingress(Task)) & Muster) & Rulebook & Task)
@@ -199,9 +184,7 @@ Perception & Verset -> IsMeagre
          & Length(
              Filtered(
                Pitches(Gradient)
-               & Test = (Pitch -> Bool
-                   = (Steepness(Pitch) = 1 & Same(Model = Notion(Pitch) & Notion(Perception)))
-                 )
+               & (Steepness(Pitch) = 1 & Same(Model = Notion(Pitch) & Notion(Perception)))
              )
            ) = 1)
     when Length(Sketch(Verset)) != 0 & Gradient(Notion(Verset)) = Gradient
@@ -212,12 +195,8 @@ Perception -> IsLaddered
   IsLaddered
     = (Cardinality(Perception) >= 2
          & Incipit(Stint) = 0
-         & Length(
-             Filtered(
-               Stints(Perception)
-               & Test = (Stint -> Bool = Cessation(Stint) = Cardinality(Perception) - 1)
-             )
-           ) != 0)
+         & Length(Filtered(Stints(Perception) & Cessation(Stint) = Cardinality(Perception) - 1))
+             != 0)
     when First(Stints(Perception)) = Stint
   IsLaddered = False when First(Stints(Perception)) = Nothing
 

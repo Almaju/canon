@@ -6,10 +6,7 @@ Decided -> Deciding
   Deciding = "{Packed(Expr(Decided))}{
     Joint(
       Mark = ""
-      & Texts = List(
-          Filtered(Traces(Decided) & Test = (Trace -> Bool = Trace != Provenance))
-          & (Trace -> Text = Voicing(Trace))
-        )
+      & Texts = List(Filtered(Traces(Decided) & Trace != Provenance) & (Trace -> Text = Voicing(Trace)))
     )
   }"
 

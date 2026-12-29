@@ -566,8 +566,8 @@ Nodes -> Handed
   Handed = List(Nodes & (Node -> Text = Inline(Node & Tightness = Hold(Int = Amount & Node))))
 
 Nodes -> Holding
-  Holding = 0 when Length(Filtered(Nodes & Test = (Node -> Bool = IsHeld(Node)))) = 0
-  Holding = 2 when Length(Filtered(Nodes & Test = (Node -> Bool = IsHeld(Node)))) != 0
+  Holding = 0 when Length(Filtered(Nodes & IsHeld(Node))) = 0
+  Holding = 2 when Length(Filtered(Nodes & IsHeld(Node))) != 0
 
 Nodes -> Leading
   Leading = "" when First(Nodes) = Nothing

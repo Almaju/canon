@@ -22,10 +22,7 @@ Compass & Title & Vocabulary & Volumes -> Reconciled
           & Title
           & Volumes = Filtered(
               Volumes
-              & Test = (Volume -> Bool
-                  = (Value(Key = "{Berth(Volume)} {Title}" & Map = Crafts(Panorama(Compass)))
-                       != Nothing)
-                )
+              & Value(Key = "{Berth(Volume)} {Title}" & Map = Crafts(Panorama(Compass))) != Nothing
             )
         )
       & Operatives = List(Title(Cored(Title)))
@@ -38,14 +35,8 @@ Compass & Title & Vocabulary -> Foreground
     & Map = Vocabulary
     & Value = Known(
         Known
-        & Passes = (Filtered(
-               Passes(Known)
-               & Test = (Pass -> Bool = Contains(Contained = Passage(Pass) & Own))
-             )
-             then Filtered(
-                    Passes(Known)
-                    & Test = (Pass -> Bool = Contains(Contained = Passage(Pass) & Own) = False)
-                  ))
+        & Passes = (Filtered(Passes(Known) & Contains(Contained = Passage(Pass) & Own))
+             then Filtered(Passes(Known) & Contains(Contained = Passage(Pass) & Own) = False))
       )
   )
   Known = Known(Title = Title(Cored(Title)) & Vocabulary)
@@ -67,7 +58,7 @@ Compass & Title & Weft -> Reknit
   Volumes
     = Filtered(
           Holding(Index(Depot(Compass)) & Title)
-          & Test = (Volume -> Bool = Lodging(Volume) = Lodging(Volume(Compass)))
+          & Lodging(Volume) = Lodging(Volume(Compass))
         )
         then Holding(Index(Depot(Compass)) & Title)
     when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
@@ -149,7 +140,7 @@ Depot -> Panorama
     Values(Stock(Depot))
     & Declarations = List(Item)()
     & (Declarations & Volume -> Declarations
-        = Declarations then Filtered(Items(Volume) & Test = (Item -> Bool = Item = Declared))
+        = Declarations then Filtered(Items(Volume) & (Item = Declared))
       )
   )
   Glossary = Glossary(Items = Tolled(Items = Declarations & Tariff))
@@ -246,7 +237,7 @@ IsDistant = Bool
 Items & Title -> Homely
   Homely = Filtered(
     Items
-    & Test = (Item -> Bool
+    & (Item -> Bool
         Bool = (Cored(Title = Answering(Passage)) = Title) when Item = Passage
         Bool = (Cored(Title(Named(Declared))) = Title) when Item = Declared
         Bool = False when Item = Example
@@ -286,7 +277,7 @@ Tariff & Title & Volumes -> Homely
 
 Title & Volume & Volumes -> IsDistant
   Homesites = List(
-    Filtered(Volumes & Test = (Volume -> Bool = Length(Renderings(Title & Volume)) != 0))
+    Filtered(Volumes & Length(Renderings(Title & Volume)) != 0)
     & (Volume -> Lodging = Lodging(Volume))
   )
   IsDistant

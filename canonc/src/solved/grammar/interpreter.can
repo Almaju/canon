@@ -147,7 +147,7 @@ Interpreter & Sighting -> Appellation
     Bay = Foremost(
       Bays = Filtered(
         Bays(Bay = Length(Signposts(Interpreter)))
-        & Test = (Bay -> Bool = IsMarking(Bay & Sighting & Signposts(Interpreter)))
+        & IsMarking(Bay & Sighting & Signposts(Interpreter))
       )
     )
     & Interpreter

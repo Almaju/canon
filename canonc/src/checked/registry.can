@@ -8,7 +8,7 @@ Cases & Item -> Cased
   Cased = Cases when Item = (Arrow | Signature)
   Cased = Cases when Item = Typedef & Shape(Typedef) = Factors
   Cased = Folded(
-    Filtered(Variants & Test = (Type -> Bool = Length(Types(Type)) = 0))
+    Filtered(Variants & Length(Types(Type)) = 0)
     & Cased = Cases
     & (Cased & Type -> Cased = Inserted(Key = Named(Type) & Map = Cased & Value = True))
   )

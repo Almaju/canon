@@ -47,7 +47,7 @@ Glossary & Nodes & Scope & Title -> Miscounts
 Grade = Int
 
 Grade & Nodes & Setting & State -> Graded
-  Graded = Filtered(Nodes & Test = (Node -> Bool = Grade(Glossary(Setting) & Node & Scope(State)) = Grade))
+  Graded = Filtered(Nodes & Grade(Glossary(Setting) & Node & Scope(State)) = Grade)
 
 Graded = List(Node)
 IsKeeping = Bool

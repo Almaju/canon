@@ -67,7 +67,7 @@ Carries = Spans
 Challenger = Figure
 
 Challenger & Champions -> Promoted
-  Better = Filtered(Champions & Test = (Figure -> Bool = IsAhead(Challenger & Figure)))
+  Better = Filtered(Champions & IsAhead(Challenger & Figure))
   Promoted = Champions
     when Length(Better) = 4
       | Contains(
@@ -207,11 +207,9 @@ Known & Quest & Simplified -> Branchings
     = List(
           Filtered(
             Ordinals(Upto = Length(Slots(Longing(Quest))))
-            & Test = (Ordinal -> Bool
-                = IsListed(Ordinal & Slots(Longing(Quest)))
-                    & IsBeyond(Known & Upto = Ordinal)
-                    & IsPresent(Ordinal & Simplified)
-              )
+            & (IsListed(Ordinal & Slots(Longing(Quest)))
+                 & IsBeyond(Known & Upto = Ordinal)
+                 & IsPresent(Ordinal & Simplified))
           )
           & (Ordinal -> Branching = Halved(Known & Ordinal & Radix(Quest) & Simplified))
         )
@@ -261,7 +259,7 @@ Known & Quest & Yield -> Outgrowth
   )
 
 Known & Upto -> IsBeyond
-  IsBeyond = (Length(Filtered(Cleft(Known) & Test = (Ordinal -> Bool = Ordinal >= Upto))) = 0)
+  IsBeyond = (Length(Filtered(Cleft(Known) & Ordinal >= Upto)) = 0)
 
 Latter = Course
 Leafage = Yield
@@ -278,9 +276,7 @@ Ordinal & Simplified -> IsPresent
   IsPresent = (Length(
      Filtered(
        Simplified
-       & Test = (Monomial -> Bool
-           = (Position(Figure = Leaflet(Form = Incoming & Stake = Ordinal) & Figures(Monomial)) != 0)
-         )
+       & Position(Figure = Leaflet(Form = Incoming & Stake = Ordinal) & Figures(Monomial)) != 0
      )
    ) != 0)
 

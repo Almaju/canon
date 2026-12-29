@@ -10,12 +10,7 @@ Echo & Glossary & State & Title -> IsEcho
   IsEcho = True when Title(Echo) = Title
 
 Glossary & Node & State & Title -> IsEchoing
-  IsEchoing = (Length(
-     Filtered(
-       Mentions(Node)
-       & Test = (Title -> Bool = IsEcho(Echo = Title & Glossary & State & Title = Sounded))
-     )
-   ) != 0)
+  IsEchoing = (Length(Filtered(Mentions(Node) & IsEcho(Echo = Title & Glossary & State & Title = Sounded))) != 0)
   Sounded = Title
 
 Glossary & Node & State & Title -> IsReading
@@ -29,7 +24,7 @@ Glossary & Node & State & Title -> IsReading
     when Node = Comparison & IsNaming(Sides(Comparison) & Title)
 
 Glossary & Nodes & State & Title -> IsAnyReading
-  IsAnyReading = (Length(Filtered(Nodes & Test = (Node -> Bool = IsReading(Glossary & Node & State & Title)))) != 0)
+  IsAnyReading = (Length(Filtered(Nodes & IsReading(Glossary & Node & State & Title))) != 0)
 
 IsAnyReading = Bool
 IsEcho = Bool
@@ -45,8 +40,6 @@ Said & Title -> IsOwned
   Owner = Title
 
 Sides & Title -> IsNaming
-  IsNaming
-    = (Length(Sides) = 1
-         & Length(Filtered(Sides & Test = (Side -> Bool = Node(Side) = Word(Title)))) = 1)
+  IsNaming = (Length(Sides) = 1 & Length(Filtered(Sides & Node(Side) = Word(Title))) = 1)
 
 Sounded = Title

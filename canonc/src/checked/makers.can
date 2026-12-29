@@ -17,8 +17,8 @@ Arrow -> Errand | Nothing
          & Length(Several) = 0
          & Realm(Arrow) != Handler)
   Nothing when First(Others) = Type & IsErrand = False
-  Others = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Spelling(Type) != Spelling(Type = Made(Arrow))))
-  Several = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))
+  Others = Filtered(Inputs(Arrow) & Spelling(Type) != Spelling(Type = Made(Arrow)))
+  Several = Filtered(Inputs(Arrow) & Exponent(Type) != 1)
 
 Arrow -> IsAlone
   IsAlone = (Spelling(Type) = "Unit") when First(Inputs(Arrow)) = Type

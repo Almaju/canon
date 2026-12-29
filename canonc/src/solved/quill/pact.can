@@ -21,14 +21,12 @@ Precept & Rulebook & Task -> Pacts
     Taken(
       Filtered(
         Tasks(Rulebook)
-        & Test = (Task -> Bool
-            = (Text(Title(Task)) = Text(Title(Notion = Claim(Precept)))
-                 & Length(Intake(Task)) = 1
-                 & Contains(
-                     Contained = Text(Named(Type = Lead(Types = Intake(Task))))
-                     & List(Ancestry & (Title -> Text = Text(Title)))
-                   ))
-          )
+        & (Text(Title(Task)) = Text(Title(Notion = Claim(Precept)))
+             & Length(Intake(Task)) = 1
+             & Contains(
+                 Contained = Text(Named(Type = Lead(Types = Intake(Task))))
+                 & List(Ancestry & (Title -> Text = Text(Title)))
+               ))
       )
       & 1
     )

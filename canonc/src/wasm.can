@@ -57,7 +57,7 @@ Arrow & Catalog & Gathered & Items & Shelf -> Crate
 Arrow -> Handles
   Handles
     = (Named(Type(Arrow)) = "Response"
-         & Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) = "Request"))) = 1)
+         & Length(Filtered(Inputs(Arrow) & Named(Type) = "Request")) = 1)
 
 Assembled = Assembly
 Assembly = Bodies & Count & Exported & Exports & Functypes & Laments
@@ -202,7 +202,7 @@ Assembly & Data & Imports & Quaysides -> Chartered
   )
   Externs = Externs(Bodies)
   Hoop = Count(Assembly) + 10 + Length(Externs)
-  Lates = Filtered(Quaysides & (Quayside -> Bool = StartsWith(Text = Text(Named(Quayside)) & "Dock@[")))
+  Lates = Filtered(Quaysides & StartsWith(Text = Text(Named(Quayside)) & "Dock@["))
 
 Bodies = List(Code)
 

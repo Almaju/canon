@@ -261,7 +261,7 @@ A sort ascends, and keeps in their order the elements that share a key:
 ```canon
 List(Player) -> Ranking
   Ascending(Points(Ranking(List)))
-  Filtered(Ranking(List) & Test = (Player -> Bool = Points(Player) = Points)) = Filtered(List & Test = (Player -> Bool = Points(Player) = Points))
+  Filtered(Ranking(List) & Points(Player) = Points) = Filtered(List & Points(Player) = Points)
 
 Name = Text
 Player = Name & Points
@@ -323,7 +323,7 @@ list:
 
 ```canon
 K & Map(K & V) -> Removed(K & V) where Order(K)
-  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Test = (Entry -> Bool = Key(Entry) != K))
+  Entries(Removed(K & Map)) = Filtered(Entries(Map) & Key(Entry) != K)
 ```
 
 No law mentions a rotation. The compiler searches for a program, invents

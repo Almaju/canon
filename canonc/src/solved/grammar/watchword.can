@@ -1,10 +1,7 @@
 Assortment -> IsSolitary
   IsSolitary
     = (Length(
-           Filtered(
-             Assortment
-             & Test = (Swath -> Bool = Lowmost(Swath) = Topmost(Swath) & 33 <= Lowmost(Swath) <= 126)
-           )
+           Filtered(Assortment & (Lowmost(Swath) = Topmost(Swath) & 33 <= Lowmost(Swath) <= 126))
          ) = 1
          & Length(Assortment) = 1)
 

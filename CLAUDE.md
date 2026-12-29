@@ -411,7 +411,7 @@ Euros = Int where 1 € = 100                    a unit, one space after its num
 
 1 then 2 then 3        List()                  lists
 Doubled(List)                                  the Doubled of each element
-Filtered(List & Test = (Int -> Bool = Int > 2))  a passage as a value
+Filtered(Todos & Done(Todo) = False)           the items that answer yes
 "{Name} is {Age + 1}"  {"age":Age}  <b>{Name}</b>  holes in texts, JSON and HTML
 
 List(T) -> Mirrored(T)                         laws that leave something to find

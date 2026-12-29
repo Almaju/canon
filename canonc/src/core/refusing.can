@@ -14,7 +14,7 @@ Expr & Glossary & Kind & Kinds -> Refusing
 Kind & Kinds -> Rank
   Barrier = Kind
   Rank = 0 when Contains(Contained = Kind & Kinds) = False
-  Rank = 1 + Length(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) < Head(Kind = Barrier))))
+  Rank = 1 + Length(Filtered(Kinds & Head(Kind) < Head(Kind = Barrier)))
     when Contains(Contained = Kind & Kinds)
 
 Rank = Int

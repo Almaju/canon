@@ -30,19 +30,11 @@ Berths & Cargo & Depot & Legacy & Spellings -> Succession
       & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Nothing
 
 Berths & Cargo -> IsAwaited
-  IsAwaited = (Length(
-     Filtered(
-       Loaded(Cargo)
-       & Test = (Volume -> Bool = Contains(Contained = Berth(Volume) & Berths))
-     )
-   ) != 0)
+  IsAwaited = (Length(Filtered(Loaded(Cargo) & Contains(Contained = Berth(Volume) & Berths))) != 0)
 
 Cargo & Depot & Legacy & Spellings -> Inheritance
   Backbook = Backbook(Reserved(Volumes = Loaded(Cargo)) & Spellings)
-  Codecs = Unspelled(
-    Backbook
-    & Dowries = Filtered(Codecs(Items & Written) & Test = (Dowry -> Bool = Length(Items(Dowry)) != 0))
-  )
+  Codecs = Unspelled(Backbook & Dowries = Filtered(Codecs(Items & Written) & Length(Items(Dowry)) != 0))
   Displays = Unspelled(Backbook & Dowries = Displays(Items & Written))
   Equalities = Unspelled(Backbook & Dowries = Equalities(Items & Written))
   Inheritance = "" when Length(Codecs) = 0 & Length(Displays) = 0 & Length(Equalities) = 0
@@ -80,9 +72,7 @@ Cargo & Depot & Legacy & Spellings -> Inheritance
   Items = Stowage(Volumes = Seasoned)
   Rolodex = Rolodex(Volumes = Seasoned)
   Seasoned = Seasoned(Cargo & Spellings)
-  Written = Stowage(
-    Volumes = Filtered(Seasoned & Test = (Volume -> Bool = Origin(Lodging(Volume)) != "canon"))
-  )
+  Written = Stowage(Volumes = Filtered(Seasoned & Origin(Lodging(Volume)) != "canon"))
 
 Cargo & Spellings -> Seasoned
   Reserved = Reserved(Volumes = Loaded(Cargo))

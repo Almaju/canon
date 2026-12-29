@@ -48,15 +48,13 @@ Timeless = Fault
 Title & View -> IsKnown
   IsKnown
     = (Contains(Titles(View) & Contained = Title)
-         | Length(Filtered(Spots(View) & Test = (Spot -> Bool = IsShelf(Spot & Title)))) != 0)
+         | Length(Filtered(Spots(View) & IsShelf(Spot & Title))) != 0)
 
 View & Word -> Rivals
   Rivals = Sorted(
     Filtered(
       Titles(View)
-      & Test = (Title -> Bool
-          = (Length(Portion(Glossary(View) & Kind = Simple(Title) & Title = Title(Word))) != 0)
-        )
+      & Length(Portion(Glossary(View) & Kind = Simple(Title) & Title = Title(Word))) != 0
     )
   )
 

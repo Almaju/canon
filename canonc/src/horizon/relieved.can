@@ -7,13 +7,11 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
   Crests = List(Survivors & (Node -> Text = Head(Kind = Inferred(Glossary & Node & Scope(State)))))
   Owed = Filtered(
     Kinds
-    & Test = (Kind -> Bool
-        = (Contains(Contained = Text(Head(Kind)) & Crests) = False
-             & Contains(
-                 Contained = Node(Asked(Nodes = List(Entirety) & Word = Text(Head(Kind))))
-                 & Nodes(Asked)
-               ) = False)
-      )
+    & (Contains(Contained = Text(Head(Kind)) & Crests) = False
+         & Contains(
+             Contained = Node(Asked(Nodes = List(Entirety) & Word = Text(Head(Kind))))
+             & Nodes(Asked)
+           ) = False)
   )
   Relieved = Asked
     when Length(Survivors) = 0 | (Length(Strays) != 0 & (Length(Strays) != 1 | Length(Owed) != 1))
@@ -38,22 +36,18 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
            | (Length(Strays) = 1 & Length(Owed) = 1))
   Strays = Filtered(
     Survivors
-    & Test = (Node -> Bool
-        = (Contains(
-             Contained = Head(Kind = Inferred(Glossary & Node & Scope(State)))
-             & List(Kinds & (Kind -> Text = Text(Head(Kind))))
-           ) = False)
-      )
+    & Contains(
+        Contained = Head(Kind = Inferred(Glossary & Node & Scope(State)))
+        & List(Kinds & (Kind -> Text = Text(Head(Kind))))
+      ) = False
   )
   Survivors = Filtered(
     Nodes(Asked)
-    & Test = (Node -> Bool
-        = (Node != Node(Entirety)
-             & Contains(
-                 Contained = Node(Entirety)
-                 & Nodes = Heirs(Glossary & Kinds & Node & State & Title(Word(Asked)))
-               ) = False)
-      )
+    & (Node != Node(Entirety)
+         & Contains(
+             Contained = Node(Entirety)
+             & Nodes = Heirs(Glossary & Kinds & Node & State & Title(Word(Asked)))
+           ) = False)
   )
 
 Asked & Glossary & Nodes & State -> Guarded
@@ -80,13 +74,7 @@ Asked & Glossary & State -> Relieved
   Entireties
     = Filtered(
           Nodes(Asked)
-          & Test = (Node -> Bool
-              = IsWhole(
-                  Glossary
-                  & Kind = Inferred(Glossary & Node & Scope(State))
-                  & Title(Word(Asked))
-                )
-            )
+          & IsWhole(Glossary & Kind = Inferred(Glossary & Node & Scope(State)) & Title(Word(Asked)))
         )
         then Folded(
                Nodes(Asked)

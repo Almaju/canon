@@ -10,9 +10,6 @@ GetEnvironmentItem -> EnvironmentVariableName
 Text -> EnvironmentVariable | Nothing ! Environment
   ! EnvironmentVariable = EnvironmentVariable(GetEnvironmentItem)
     when At(
-      Filtered(
-        GetEnvironment(Environment)
-        & Test = (GetEnvironmentItem -> Bool = EnvironmentVariableName(GetEnvironmentItem) = Text)
-      )
+      Filtered(GetEnvironment(Environment) & EnvironmentVariableName(GetEnvironmentItem) = Text)
       & 1
     ) = GetEnvironmentItem

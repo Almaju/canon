@@ -22,7 +22,7 @@ Glossary & Kind & Object & State & Subject -> IsConcealed
     = (Kind != Nil
          & IsFree(State) = False
          & IsGone(Glossary & Kind & Node = Subject & State)
-         & Length(Filtered(Choice & Test = (Node -> Bool = IsTyped(Node & State)))) = 0)
+         & Length(Filtered(Choice & IsTyped(Node & State))) = 0)
     when Object = Choice
   IsConcealed = False when Object != Choice
 
@@ -138,8 +138,7 @@ IsTyping = Bool
 Matched = List(Verdict)
 
 Node & State -> IsTyped
-  IsTyped = (Length(Filtered(Nodes(Asked) & Test = (Node -> Bool = IsTyping(Node & State) = False))) = 0)
-    when Node = Asked
+  IsTyped = (Length(Filtered(Nodes(Asked) & IsTyping(Node & State) = False)) = 0) when Node = Asked
   IsTyped = False when Node != (Asked | Word)
   IsTyped = True when Node = Word
 
@@ -164,7 +163,7 @@ Pieces -> IsRaw
   IsRaw = (Length(
      Filtered(
        Pieces
-       & Test = (Piece -> Bool
+       & (Piece -> Bool
            Bool = False when Piece = Words
            Bool = True when Piece = Hole
          )

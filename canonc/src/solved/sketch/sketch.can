@@ -57,10 +57,7 @@ Expr -> Blemish
   Blemish = "{{{Pointed(Notion)}}} is not the text of a type" when First(Interlopers(Expr)) = Notion
 
 Expr -> Interlopers
-  Interlopers = Filtered(
-    List(Holdings(Operand(Expr)) & (Expr -> Notion = Notion(Expr)))
-    & Test = (Notion -> Bool = IsInterloper(Notion))
-  )
+  Interlopers = Filtered(List(Holdings(Operand(Expr)) & (Expr -> Notion = Notion(Expr))) & IsInterloper(Notion))
 
 Expr -> Sketch
   Sketch = Bytewise(Text = Quoted) when Operand(Expr) = Quoted

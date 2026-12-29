@@ -252,7 +252,7 @@ Gathered & Heard -> Needed
     when Gathered >= 1000000 & Calling = False & Outlying > 0
   Needed = List() then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling = False
   Needed = List() when Gathered >= 1000000 & Calling = False & Outlying <= 0
-  Outlying = Length(Filtered(Heard & Test = (Int -> Bool = Int > Gathered + 1000000)))
+  Outlying = Length(Filtered(Heard & Int > Gathered + 1000000))
 
 Gathered & Index -> Linked
   Linked
@@ -935,8 +935,8 @@ Gathered -> Imprinted
     when Gathered = 50
 
 Heard & Target -> Calling
-  Calling = False when First(Filtered(Heard & Test = (Int -> Bool = Int = Target))) = Nothing
-  Calling = True when First(Filtered(Heard & Test = (Int -> Bool = Int = Target))) = Int
+  Calling = False when First(Filtered(Heard & (Int = Target))) = Nothing
+  Calling = True when First(Filtered(Heard & (Int = Target))) = Int
 
 Heard -> Dialing
   Dialing

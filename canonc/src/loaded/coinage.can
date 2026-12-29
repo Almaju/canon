@@ -14,11 +14,9 @@ Coinages & Taker -> IsTaken
               & Length(
                   Filtered(
                     Coinages
-                    & Test = (Coinage -> Bool
-                        = (Origin(Lodging(Volume(Coinage))) = "canon"
-                             & Contour(Coinage) = Contour(Taker)
-                             & Title(Coinage) = Title(Taker))
-                      )
+                    & (Origin(Lodging(Volume(Coinage))) = "canon"
+                         & Contour(Coinage) = Contour(Taker)
+                         & Title(Coinage) = Title(Taker))
                   )
                 ) != 0))
 
@@ -44,10 +42,8 @@ Defined & Typedef & Volume -> Unsaid
   Unsaid = List(
     Filtered(
       Variants
-      & Test = (Type -> Bool
-          = (Length(Types(Type)) = 0
-               & IsDefined(Defined & Origin(Lodging(Volume)) & Title(Named(Type))) = False)
-        )
+      & (Length(Types(Type)) = 0
+           & IsDefined(Defined & Origin(Lodging(Volume)) & Title(Named(Type))) = False)
     )
     & (Type -> Coinage = Coinage(Contour = "Unit" & Title(Named(Type)) & Titles = List() & Volume))
   )
@@ -115,7 +111,7 @@ Typedef -> Contour
 Unsaid = Coinages
 
 Volumes -> Coinages
-  Coinages = Filtered(Minted & Test = (Coinage -> Bool = IsTaken(Coinages = Minted & Taker = Coinage) = False))
+  Coinages = Filtered(Minted & IsTaken(Coinages = Minted & Taker = Coinage) = False)
   Defined = Defined(Volumes)
   Minted = Folded(
     Volumes

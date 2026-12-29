@@ -76,9 +76,7 @@ Luggage = List(Text)
 Luggage & Novel & Titular & Voyage -> Onwards
   Baggage = Filtered(
     Luggage
-    & Test = (Text -> Bool
-        = Contains(Titles(View(Trip(Enquiry(Errand(Voyage))))) & Contained = Title(Text))
-      )
+    & Contains(Titles(View(Trip(Enquiry(Errand(Voyage))))) & Contained = Title(Text))
   )
   Onwards = "Settled0At{Nth(Errand(Voyage))}({
     Heaped(Luggage = Retagged(Luggage = Baggage & Novel & Titular))
@@ -130,10 +128,7 @@ Perusal & Reading & Souvenir & Voyage -> Recounted
     when Length(Answers(Perusal)) != 1
 
 Perusal -> Fares
-  Fares = Filtered(
-    List(Inputs(Perusal) & (Node -> Text = Head(Node)))
-    & Test = (Text -> Bool = Text != "Nothing")
-  )
+  Fares = Filtered(List(Inputs(Perusal) & (Node -> Text = Head(Node))) & Text != "Nothing")
 
 Prologue = Text
 

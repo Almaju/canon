@@ -164,10 +164,7 @@ Cosmos & PieceWord & PieceWords & Types -> SplitCuttings
   )
     when First(Types) = Type & Stem(Named(Type)) != "" & Length(Types) != 1
   SplitCuttings = Folded(
-    Filtered(
-      HeadCuttings(Cosmos & PieceWord = FullParts)
-      & Test = (Cutting -> Bool = Length(PieceWords(Cutting)) != 0)
-    )
+    Filtered(HeadCuttings(Cosmos & PieceWord = FullParts) & Length(PieceWords(Cutting)) != 0)
     & SplitCuttings = List(Cutting)()
     & (Cutting & SplitCuttings -> SplitCuttings
         = SplitCuttings

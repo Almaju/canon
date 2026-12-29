@@ -6,10 +6,7 @@ Dams = List(Dam)
 
 Dams & Expanse -> Dammed
   Dammed = List(
-    Filtered(
-      Dams
-      & Test = (Dam -> Bool = Contains(Key = Holder(Item(Header(Dam))) & Map = Expanse))
-    )
+    Filtered(Dams & Contains(Key = Holder(Item(Header(Dam))) & Map = Expanse))
     & (Dam -> Fault = Fault(Message = Text(Dam) & Place = "{Place(Header(Dam))}.0"))
   )
 
@@ -59,9 +56,7 @@ Program & Registry -> Dammed
 Registry & Type -> Silts
   IsText
     = (Length(Types(Type)) = 1
-         & Length(
-             Filtered(Types(Type) & Test = (Type -> Bool = Root(Registry & Title(Type)) = "String"))
-           ) = 1)
+         & Length(Filtered(Types(Type) & Root(Registry & Title(Type)) = "String")) = 1)
   Silts = List(Silt(Types(Type)))
     when Title(Type) = "Stream" & IsText = False & Length(Types(Type)) != 0
   Silts = Silts(Registry & Types(Type))

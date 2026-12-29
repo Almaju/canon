@@ -9,13 +9,11 @@ Casts & Decision & Passage & Setting & State -> Needless
   Needless = List(
     Filtered(
       Laws(Passage)
-      & Test = (Law -> Bool
-          = IsRestating(Law & Passage)
-              & IsSpare(
-                  Decision
-                  & Likewise = Decision(Casts = Bereft(Casts & Forgone = Law) & Setting & State)
-                )
-        )
+      & (IsRestating(Law & Passage)
+           & IsSpare(
+               Decision
+               & Likewise = Decision(Casts = Bereft(Casts & Forgone = Law) & Setting & State)
+             ))
     )
     & (Law -> Trace
         = Trace(
@@ -28,7 +26,7 @@ Casts & Decision & Passage & Setting & State -> Needless
   )
 
 Casts & Forgone -> Bereft
-  Bereft = Filtered(Casts & Test = (Cased -> Bool = Law(Cased) != Law(Forgone)))
+  Bereft = Filtered(Casts & Law(Cased) != Law(Forgone))
 
 Decision & Likewise -> IsSpare
   IsSpare
@@ -66,4 +64,4 @@ Trace -> IsFault
   IsFault = True when Trace = Fault
 
 Traces -> Faults
-  Faults = Filtered(Traces & Test = (Trace -> Bool = IsFault(Trace)))
+  Faults = Filtered(Traces & IsFault(Trace))

@@ -37,17 +37,14 @@ Depot & Heard & Marks & Title & Volume -> Outer | Fault
   Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
 
 Depot & IsWithin & Title & Volume -> Elsewhere | Fault
-  Beside = Filtered(Foreign(Volumes = Known) & Test = (Volume -> Bool = Lodging(Volume) = Lodging))
+  Beside = Filtered(Foreign(Volumes = Known) & Lodging(Volume) = Lodging)
   Elsewhere = Find(IsStray = False & Path = "" & Volumes = List())
     when Length(Beside) = 0 & First(Paths) = Nothing
   Elsewhere = Find(IsStray = False & Path = Text & Volumes = Known)
     when Length(Beside) = 0 & Length(Paths) <= 1 & First(Paths) = Text
   Elsewhere = Find(IsStray = True & Path = "" & Volumes = Beside) when Length(Beside) != 0
   Fault = Ambiguity(Paths & Title) when Length(Beside) = 0 & Length(Paths) > 1 & First(Paths) = Text
-  Known = Filtered(
-    Authors(Depot & Title)
-    & Test = (Volume -> Bool = IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging))
-  )
+  Known = Filtered(Authors(Depot & Title) & (IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging)))
   Lodging = Lodging(Volume)
   Paths = Paths(Depot & Lodging & Volumes = Known)
 
@@ -82,14 +79,12 @@ Depot & Marks & Title & Volume -> Namesakes
     = Volume
         then Filtered(
                Holding(Index(Depot) & Title)
-               & Test = (Volume -> Bool
-                   = (Lodging(Volume) = Lodging & Contains(Key = Text(Berth(Volume)) & Marks))
-                 )
+               & (Lodging(Volume) = Lodging & Contains(Key = Text(Berth(Volume)) & Marks))
              )
   Lodging = Lodging(Volume)
   Namesakes = Filtered(
     Foreign(Volumes = Implied(Depot & Title & Volume))
-    & Test = (Volume -> Bool = Length(Shapes(Title & Volumes = (Known then Volume))) <= 1)
+    & Length(Shapes(Title & Volumes = (Known then Volume))) <= 1
   )
 
 Depot & Path & Title & Volume -> Cited | Fault
@@ -110,7 +105,7 @@ Depot & Path & Title & Volume -> Cited | Fault
 Depot & Title & Volume & Volumes -> Singled | Fault
   Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes) & Title)
     when IsOneFamily = False & Length(Shapes(Title & Volumes)) > 1
-  IsOneFamily = (Length(Filtered(Volumes & Test = (Volume -> Bool = IsCommon(Lodging(Volume)) = False))) = 0)
+  IsOneFamily = (Length(Filtered(Volumes & IsCommon(Lodging(Volume)) = False)) = 0)
   Singled = Find(IsStray = False & Path = "" & Volumes)
     when IsOneFamily | Length(Shapes(Title & Volumes)) <= 1
 
@@ -199,7 +194,7 @@ Title & Volume & Volumes -> Chosen
   Chosen = Volumes
     when Length(Shapes(Title & Volumes)) <= 1 | IsTyped(Title & Volumes = Own) = False
   Lodging = Lodging(Volume)
-  Own = Filtered(Volumes & Test = (Volume -> Bool = Lodging(Volume) = Lodging))
+  Own = Filtered(Volumes & Lodging(Volume) = Lodging)
 
 Title & Volumes -> Shapes
   Shapes = Struck(

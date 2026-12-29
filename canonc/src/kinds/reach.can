@@ -24,9 +24,7 @@ Bindings & Choosing & Glossary & Kind & Title -> Bound
   Bound = Widened(Far = 5 & Bindings = Relet)
     when Standing(Bindings & Title) = Standing & Standing = Applied(Kinds = List() & Title)
   Bound = Widened(Far = 5 & Bindings = Relet) when Standing(Bindings & Title) = Nothing
-  Relet
-    = Filtered(Bindings & Test = (Binding -> Bool = Title(Binding) != Title))
-        then Binding(Kind & Title)
+  Relet = Filtered(Bindings & Title(Binding) != Title) then Binding(Kind & Title)
 
 Bindings & Choosing & Glossary & Kind & Wanted -> Alike
   Alike = Pairs

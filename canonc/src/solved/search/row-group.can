@@ -89,10 +89,7 @@ RawPlot & SearchTask -> NearPlot
           Mark = " "
           & Texts = (AimText(BarePlot & SearchTask)
                then List(
-                      Filtered(
-                        ScopeWords(RawPlot)
-                        & Test = (SymbolWord -> Bool = IsWord(SymbolWord))
-                      )
+                      Filtered(ScopeWords(RawPlot) & IsWord(SymbolWord))
                       & (SymbolWord -> Text = SymbolWord)
                     ))
         )

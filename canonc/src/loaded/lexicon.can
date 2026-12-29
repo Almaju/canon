@@ -6,12 +6,7 @@ Akin = Senses
 Coinage & Sense -> IsAkin
   IsAkin
     = (Contour(Coinage) = Contour(Sense)
-         & Length(
-             Filtered(
-               Homes(Sense)
-               & Test = (Lodging -> Bool = Origin(Lodging) = Origin(Lodging(Volume(Coinage))))
-             )
-           ) != 0)
+         & Length(Filtered(Homes(Sense) & Origin(Lodging) = Origin(Lodging(Volume(Coinage))))) != 0)
 
 Coinage & Sense -> Welcomed
   IsHere
@@ -28,7 +23,7 @@ Coinage & Senses -> Admitted
     when Length(Akin(Coinage & Senses)) != 0
 
 Coinage & Senses -> Akin
-  Akin = Filtered(Senses & Test = (Sense -> Bool = IsAkin(Coinage & Sense)))
+  Akin = Filtered(Senses & IsAkin(Coinage & Sense))
 
 Coinages -> Lexicon
   Lexicon = Folded(

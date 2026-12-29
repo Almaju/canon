@@ -48,7 +48,7 @@ Entrances & Passage -> Entered | Fault
   Route = Route(Address & Segments = Segments(Address))
 
 Entrances & Route -> IsTaken
-  IsTaken = (Length(Filtered(Entrances & Test = (Entrance -> Bool = Route(Entrance) = Route))) != 0)
+  IsTaken = (Length(Filtered(Entrances & Route(Entrance) = Route)) != 0)
 
 IsMethod = Bool
 IsOpen = Bool

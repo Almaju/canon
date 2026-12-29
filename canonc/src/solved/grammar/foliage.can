@@ -16,9 +16,7 @@ Affirmed & Litmus & Refuted -> Upstart
 Asks = Title
 
 Bay & Cutoff & Fronds -> IsNestled
-  IsNestled = (Length(
-     Filtered(Swaths(Frond) & Test = (Swath -> Bool = Lowmost(Swath) <= Cutoff <= Topmost(Swath)))
-   ) != 0)
+  IsNestled = (Length(Filtered(Swaths(Frond) & Lowmost(Swath) <= Cutoff <= Topmost(Swath))) != 0)
     when At(Fronds & Bay) = Frond
   IsNestled = False when At(Fronds & Bay) = Nothing
 

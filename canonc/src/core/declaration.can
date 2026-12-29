@@ -42,8 +42,7 @@ Texts & Types -> Herded
   Herded = List() when First(Texts) = Nothing
   Herded = Synonyms then Herded(Texts = Skipped(Texts & Length(Synonyms)) & Types)
     when First(Texts) = Text
-  Synonyms = Filtered(Types & Test = (Type -> Bool = Text(Named(Type)) = Text))
-    when First(Texts) = Text
+  Synonyms = Filtered(Types & Text(Named(Type)) = Text) when First(Texts) = Text
   Synonyms = List() when First(Texts) = Nothing
 
 Types -> Marshalled

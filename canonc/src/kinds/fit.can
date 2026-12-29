@@ -51,7 +51,7 @@ Glossary & Kind & Wanted -> IsBarred
          & Length(
              Filtered(
                Taken(Chain(Glossary & Kind) & Length(Chain(Glossary & Kind)) - 1)
-               & Test = (Kind -> Bool = Contains(Contained = Kind & Chain(Glossary & Kind = Wanted)))
+               & Contains(Contained = Kind & Chain(Glossary & Kind = Wanted))
              )
            ) = 0)
     when Form(Kind = Root(Glossary & Kind = Wanted)) = "parts"

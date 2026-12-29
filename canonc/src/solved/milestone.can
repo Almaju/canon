@@ -9,9 +9,7 @@ Milestones & Sense & Title & Verge -> Outermost
   Outermost = Folded(
     Filtered(
       Milestones
-      & Test = (Milestone -> Bool
-          = (Text(Title(Milestone)) = Text(Title) & Text(Sense(Limit(Milestone))) = Text(Sense))
-        )
+      & (Text(Title(Milestone)) = Text(Title) & Text(Sense(Limit(Milestone))) = Text(Sense))
     )
     & Outermost = Verge
     & (Milestone & Outermost -> Outermost = Stake(Limit(Milestone)))
@@ -51,7 +49,7 @@ Precept -> Delimited
         & Title = Title(Notion = Leading(Notions(Notion = Claim(Precept))))
         & Worth(Precept)
       )
-      & Test = (Limit -> Bool = IsHeld(Limit) & Text(Sense(Limit)) = ("Ge" | "Le"))
+      & (IsHeld(Limit) & Text(Sense(Limit)) = ("Ge" | "Le"))
     )
     & (Limit -> Milestone
         = Milestone(

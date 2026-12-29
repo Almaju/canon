@@ -69,10 +69,7 @@ Bookend & Pastures & Title -> Ordinances
             )
         )
         then Folded(
-               Filtered(
-                 Skipped(Bays(Bay = Length(Pastures)) & 1)
-                 & Test = (Bay -> Bool = IsUniform(Pastures) = False)
-               )
+               Filtered(Skipped(Bays(Bay = Length(Pastures)) & 1) & IsUniform(Pastures) = False)
                & Ordinances = List(Ordinance)()
                & (Bay & Ordinances -> Ordinances
                    Ordinances
@@ -110,9 +107,5 @@ Pastures -> Foremeadow
   Foremeadow = Pasture when First(Pastures) = Pasture
 
 Pastures -> IsUniform
-  IsUniform = (Length(
-     Filtered(
-       Pastures
-       & Test = (Pasture -> Bool = Emblem(Swaths = Pasture) != Emblem(Swaths = Foremeadow(Pastures)))
-     )
-   ) = 0)
+  IsUniform = (Length(Filtered(Pastures & Emblem(Swaths = Pasture) != Emblem(Swaths = Foremeadow(Pastures))))
+     = 0)

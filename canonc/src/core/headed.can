@@ -30,7 +30,7 @@ Glossary & Passage -> Admitted
     when Bonding(Passage) != ""
 
 Glossary & Passage -> Enumerated
-  Backward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node)))
+  Backward = Filtered(Inputs(Passage) & IsRanked(Node))
   Enumerated
     = Taken(Skipped(Entrances(Passage) & Place - 1) & 1)
         then Taken(Entrances(Passage) & Place - 1)
@@ -40,7 +40,7 @@ Glossary & Passage -> Enumerated
   Enumerated = Kind(Nodes = Forward) then Kind(Nodes = Backward)
     when IsEntry(Passage) = False & Place = 0 & Length(Backward) != 0
   Enumerated = List() when IsEntry(Passage)
-  Forward = Filtered(Inputs(Passage) & Test = (Node -> Bool = IsRanked(Node) = False))
+  Forward = Filtered(Inputs(Passage) & IsRanked(Node) = False)
   Place = Vanguard(Glossary & Passage)
 
 Glossary & Passage -> Vanguard

@@ -16,10 +16,10 @@ Glossary & Law & Passage & Title -> IsVoiced
              List = List then Voices(Law)
            )
        )
-       & Test = (Node -> Bool = IsSpoken(Glossary & Node & State(Passage) & Title))
+       & IsSpoken(Glossary & Node & State(Passage) & Title)
      )
    ) != 0)
-  Laws = Filtered(Laws(Passage) & Test = (Law -> Bool = Law != Law(Uttering)))
+  Laws = Filtered(Laws(Passage) & Law != Law(Uttering))
   Uttering = Law
 
 Glossary & Law & Passage & Title -> Owned | Fault
@@ -62,8 +62,7 @@ Glossary & Law & Passage -> Cased | Fault
     when Fact(Law) = Moment & Word(Moment) != "new" & (Acts(Law) = False | Meaning(Law) != Nothing)
 
 Glossary & Node & State & Title -> IsSpoken
-  IsSpoken = (Length(Filtered(Nested(Node) & Test = (Node -> Bool = IsTold(Glossary & Node & State & Title))))
-     != 0)
+  IsSpoken = (Length(Filtered(Nested(Node) & IsTold(Glossary & Node & State & Title))) != 0)
 
 Glossary & Node & State & Title -> IsTold
   IsTold

@@ -17,14 +17,9 @@ Exponential & Notion & Precepts & Title -> Exemplars
     Taken(
       Filtered(
         Precepts
-        & Test = (Precept -> Bool
-            = Same(
-                Model = Claim(Precept)
-                & Notion = Invoked(
-                    Notions = List(Invoked(Notions = List(Notion) & Title = Exponential))
-                    & Title
-                  )
-              )
+        & Same(
+            Model = Claim(Precept)
+            & Notion = Invoked(Notions = List(Invoked(Notions = List(Notion) & Title = Exponential)) & Title)
           )
       )
       & 1
@@ -51,23 +46,21 @@ Exponential & Precepts & Title -> Additive
   Additive = Taken(
     Filtered(
       Precepts
-      & Test = (Precept -> Bool
-          = Same(
-              Model = Claim(Precept)
-              & Notion = Invoked(
+      & Same(
+          Model = Claim(Precept)
+          & Notion = Invoked(
+              Notions = List(
+                Invoked(
                   Notions = List(
                     Invoked(
-                      Notions = List(
-                        Invoked(
-                          Notions = (Share(Exponential & Number = 1) then Share(Exponential & Number = 2))
-                          & Title = "Sum"
-                        )
-                      )
-                      & Title = Exponential
+                      Notions = (Share(Exponential & Number = 1) then Share(Exponential & Number = 2))
+                      & Title = "Sum"
                     )
                   )
-                  & Title
+                  & Title = Exponential
                 )
+              )
+              & Title
             )
         )
     )
@@ -135,7 +128,7 @@ Rulebook & Task -> Potency | Nothing
   Singles = Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 1) & Title(Task))
   Unities = Filtered(
     Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 0) & Title(Task))
-    & Test = (Exemplar -> Bool = Grade(Exemplar) = 1.0)
+    & Grade(Exemplar) = 1.0
   )
 
 Share = Notion

@@ -58,7 +58,7 @@ Arm & Lore & Type -> IsSpelled
 
 Arms & Crew & Lore & Registry -> IsCrewed
   IsCrewed
-    = (Length(Filtered(Loads(Arm) & Test = (Shape -> Bool = IsPassable(Form = Shape & Lore)))) = 1
+    = (Length(Filtered(Loads(Arm) & IsPassable(Form = Shape & Lore))) = 1
          & IsLoaded(Arm & Lore & Registry & Type)
          & IsCrewed(Arms = Skipped(Arms & 1) & Crew = Skipped(Crew & 1) & Lore & Registry))
     when First(Arms) = Arm & First(Crew) = Type
@@ -102,10 +102,7 @@ Arrow & Lore & Registry & Shape -> IsLowered
         & (Title(Type(Arrow)) != "Future" | IsLight(Crew & Registry))
 
 Arrow & Registry -> Crew
-  Crew = Filtered(
-    Inputs(Arrow)
-    & Test = (Type -> Bool = Exponent(Type) != 1 | Title(Type = Bedrock(Registry & Type)) != "Unit")
-  )
+  Crew = Filtered(Inputs(Arrow) & (Exponent(Type) != 1 | Title(Type = Bedrock(Registry & Type)) != "Unit"))
 
 Crew = Types
 
@@ -116,12 +113,7 @@ Crew & Registry -> IsLight
            & Bulk = 0
            & (Bulk & Type -> Bulk = Bulk + Tonnage(Holders = List(Text)() & Registry & Type))
          ) <= 4
-         | Length(
-             Filtered(
-               Crew
-               & Test = (Type -> Bool = Title(Type = Bedrock(Registry & Type)) = ("Float" | "Int"))
-             )
-           ) = 0)
+         | Length(Filtered(Crew & Title(Type = Bedrock(Registry & Type)) = ("Float" | "Int"))) = 0)
 
 Crew & Registry -> IsStreaming
   IsStreaming = (Title(Type = Bedrock(Registry & Type)) = "Stream") when First(Crew) = Type
@@ -140,7 +132,7 @@ Form & Lore & Type -> IsSpelled
 
 Header & Program & Registry -> Moored
   Moored = Folded(
-    Filtered(Moorings(Program) & Test = (Mooring -> Bool = Place(Mooring) = Place(Header)))
+    Filtered(Moorings(Program) & Place(Mooring) = Place(Header))
     & Moored = List(Text)()
     & (Moored & Mooring -> Moored
         = Moored then Moored(Address(Mooring) & Arrow & Lore(Program) & Registry)

@@ -334,7 +334,7 @@ Offside = Expr
 Pinpoint = Expr
 
 Postmark & Rulebook -> Grudge
-  Artisans = Filtered(Tasks(Rulebook) & Test = (Task -> Bool = Text(Title(Task)) = Text(Postmark)))
+  Artisans = Filtered(Tasks(Rulebook) & Text(Title(Task)) = Text(Postmark))
   Grudge = "" when First(Artisans) = Nothing
   Grudge = Ultimatum(Rulebook & Task) when First(Artisans) = Task
 

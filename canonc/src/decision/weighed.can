@@ -85,8 +85,8 @@ Node & State & Text -> Recited
   Recited = No when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) != 0
   Recited = Reciting(Node) when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) = 0
   Recited = Settled(IsTrue = (Length(Echoed(Text & Wordings = Sole)) != 0)) when Length(Sole) != 0
-  Sole = Filtered(Spelt & Test = (Wording -> Bool = IsOne(Wording)))
-  Spelt = Filtered(Wordings(State) & Test = (Wording -> Bool = Node(Wording) = Node))
+  Sole = Filtered(Spelt & IsOne(Wording))
+  Spelt = Filtered(Wordings(State) & Node(Wording) = Node)
 
 Object & Operator & State & Subject -> Phrased
   Phrased = Leaned(
@@ -140,7 +140,7 @@ Text & Wording -> IsSaid
   Raw = Text
 
 Text & Wordings -> Echoed
-  Echoed = Filtered(Wordings & Test = (Wording -> Bool = IsSaid(Text & Wording)))
+  Echoed = Filtered(Wordings & IsSaid(Text & Wording))
 
 Weighed = Verdict
 Weight = Text

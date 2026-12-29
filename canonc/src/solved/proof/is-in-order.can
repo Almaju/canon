@@ -8,14 +8,8 @@ Bay & Cosmos & PieceWord & ProofTask -> IsAscendingFrom
   IsLeading = (Length(
      Filtered(
        Skipped(PieceWord & Bay)
-       & Test = (WordPiece -> Bool
-           = (StoodSide(
-                Cosmos
-                & FarKey = PieceKey(Cosmos & WordPiece)
-                & NearKey = LeadKey
-                & ProofTask
-              ) != "before")
-         )
+       & StoodSide(Cosmos & FarKey = PieceKey(Cosmos & WordPiece) & NearKey = LeadKey & ProofTask)
+           != "before"
      )
    ) = 0)
   LeadKey = PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord))

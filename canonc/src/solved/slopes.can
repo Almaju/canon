@@ -40,30 +40,21 @@ Notion & Precept & Title -> IsCompliant
   IsCompliant = (Length(
      Filtered(
        Bays(Bay = Length(Notions(Notion)))
-       & Test = (Bay -> Bool
-           = (IsPlaceable(
-                Actual = Leading(Notions = Skipped(Notions(Notion) & Bay - 1))
-                & Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & Bay - 1))
-                & Title
-              ) = False)
-         )
+       & IsPlaceable(
+           Actual = Leading(Notions = Skipped(Notions(Notion) & Bay - 1))
+           & Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & Bay - 1))
+           & Title
+         ) = False
      )
    ) = 0)
 
 Notion & Precepts -> Definitions
   Definitions = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = (Stripe(Notion = Claim(Precept)) = Invoking
-             & Text(Title(Notion = Claim(Precept))) = Text(Title(Notion))
-             & Length(Notions(Notion = Claim(Precept))) = Length(Notions(Notion))
-             & Length(
-                 Filtered(
-                   Notions(Notion = Claim(Precept))
-                   & Test = (Notion -> Bool = Stripe(Notion) != Naming)
-                 )
-               ) = 0)
-      )
+    & (Stripe(Notion = Claim(Precept)) = Invoking
+         & Text(Title(Notion = Claim(Precept))) = Text(Title(Notion))
+         & Length(Notions(Notion = Claim(Precept))) = Length(Notions(Notion))
+         & Length(Filtered(Notions(Notion = Claim(Precept)) & Stripe(Notion) != Naming)) = 0)
   )
 
 Notion & Rulebook & Slope & Title -> Ramp
@@ -155,21 +146,11 @@ Notion & Rulebook -> Listing
   Listing = 0
     when Stripe(Notion = Leading(Notions(Notion))) != Naming
       | IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion))))) = False
-      | Length(
-          Filtered(
-            Reigning(Rulebook & Title(Notion))
-            & Test = (Task -> Bool = IsMeasuring(Rulebook & Task))
-          )
-        ) = 0
+      | Length(Filtered(Reigning(Rulebook & Title(Notion)) & IsMeasuring(Rulebook & Task))) = 0
   Listing = 1
     when Stripe(Notion = Leading(Notions(Notion))) = Naming
       & IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion)))))
-      & Length(
-          Filtered(
-            Reigning(Rulebook & Title(Notion))
-            & Test = (Task -> Bool = IsMeasuring(Rulebook & Task))
-          )
-        ) != 0
+      & Length(Filtered(Reigning(Rulebook & Title(Notion)) & IsMeasuring(Rulebook & Task))) != 0
 
 Pursued = Slopes
 Ramp = Slopes
@@ -181,7 +162,7 @@ Rulebook & Task -> Elevation
   Elevation = 1 when Potency(Rulebook & Task) = Potency & Grade(Exemplar(Potency)) >= 1.0
 
 Rulebook & Task -> IsMeasuring
-  IsMeasuring = (Length(Filtered(Intake(Task) & Test = (Type -> Bool = IsDigital(Rulebook & Type) = False))) = 0)
+  IsMeasuring = (Length(Filtered(Intake(Task) & IsDigital(Rulebook & Type) = False)) = 0)
 
 Rulebook & Title -> Ascent
   Ascent = 0 when First(Reigning(Rulebook & Title)) = Nothing
@@ -194,16 +175,14 @@ Rulebook & Title -> IsGuise
          & Length(
              Filtered(
                Tasks(Rulebook)
-               & Test = (Task -> Bool
-                   = (Text(Title(Task)) = Text(Title)
-                        & Length(Intake(Task)) != 0
-                        & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int")
-                 )
+               & (Text(Title(Task)) = Text(Title)
+                    & Length(Intake(Task)) != 0
+                    & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int")
              )
            ) = 0)
 
 Rulebook & Title -> Reigning
-  Reigning = Filtered(Tasks(Rulebook) & Test = (Task -> Bool = Text(Title(Task)) = Text(Title)))
+  Reigning = Filtered(Tasks(Rulebook) & Text(Title(Task)) = Text(Title))
 
 Slope = Span
 

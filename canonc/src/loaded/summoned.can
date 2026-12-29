@@ -66,17 +66,15 @@ Operand -> Receiving
 Parameters & Vocables -> Unlettered
   Unlettered = Filtered(
     Vocables
-    & Test = (Title -> Bool
-        = (Contains(
-             Contained = Text(Title)
-             & List(Parameters & (Parameter -> Text = Text(Named(Parameter))))
-           ) = False)
-      )
+    & Contains(
+        Contained = Text(Title)
+        & List(Parameters & (Parameter -> Text = Text(Named(Parameter))))
+      ) = False
   )
 
 Program -> Summoned
   Summoned = Folded(
-    Filtered(Program & Test = (Item -> Bool = IsMetering(Item) = False))
+    Filtered(Program & IsMetering(Item) = False)
     & List(Title)()
     & (Item & List(Title) -> List(Title)
         List = List then Summoned(Item)

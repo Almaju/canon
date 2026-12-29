@@ -150,9 +150,7 @@ Source & Utterings -> Errata
   Errata = Folded(
     Filtered(
       Utterings
-      & Test = (Uttering -> Bool
-          = (Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition(Uttering))) != "")
-        )
+      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition(Uttering))) != ""
     )
     & Errata = ""
     & (Errata & Uttering -> Errata

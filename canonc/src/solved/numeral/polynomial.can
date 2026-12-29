@@ -48,21 +48,12 @@ Arrival & Peers -> Fused
 
 Arrival & Polynomial -> Swollen
   Swollen
-    = Filtered(
-          Polynomial
-          & Test = (Monomial -> Bool = Spelling(Monomial) < Spelling(Monomial = Arrival))
-        )
+    = Filtered(Polynomial & Spelling(Monomial) < Spelling(Monomial = Arrival))
         then Fused(
                Arrival
-               & Peers = Filtered(
-                   Polynomial
-                   & Test = (Monomial -> Bool = Spelling(Monomial) = Spelling(Monomial = Arrival))
-                 )
+               & Peers = Filtered(Polynomial & Spelling(Monomial) = Spelling(Monomial = Arrival))
              )
-        then Filtered(
-               Polynomial
-               & Test = (Monomial -> Bool = Spelling(Monomial) > Spelling(Monomial = Arrival))
-             )
+        then Filtered(Polynomial & Spelling(Monomial) > Spelling(Monomial = Arrival))
 
 Coalesced = Coefficient
 
@@ -90,21 +81,16 @@ Divisor & Polynomial -> IsDivisible
   IsDivisible = (Length(
      Filtered(
        Polynomial
-       & Test = (Monomial -> Bool
-           = (IsNil(
-                Coefficient = Oddment(Apportioned(Coefficient(Monomial) & Fellow = Lengthy(Int = Divisor)))
-              ) = False)
-         )
+       & IsNil(
+           Coefficient = Oddment(Apportioned(Coefficient(Monomial) & Fellow = Lengthy(Int = Divisor)))
+         ) = False
      )
    ) = 0)
 
 Elevated = Polynomial
 
 Figure & Substitutes -> Substituted
-  Matching = Filtered(
-    Substitutes
-    & Test = (Substitute -> Bool = Spelling(Figure = Original(Substitute)) = Spelling(Figure))
-  )
+  Matching = Filtered(Substitutes & Spelling(Figure = Original(Substitute)) = Spelling(Figure))
   Substituted = Elevated(Figure) when First(Matching) = Nothing
   Substituted = Polynomial(Substitute) when First(Matching) = Substitute
 
@@ -117,12 +103,9 @@ Figure -> Elevated
 
 Figures & Novel -> Ranged
   Ranged
-    = Filtered(Figures & Test = (Figure -> Bool = Spelling(Figure) <= Spelling(Figure = Novel)))
+    = Filtered(Figures & Spelling(Figure) <= Spelling(Figure = Novel))
         then Novel
-        then Filtered(
-               Figures
-               & Test = (Figure -> Bool = Spelling(Figure) > Spelling(Figure = Novel))
-             )
+        then Filtered(Figures & Spelling(Figure) > Spelling(Figure = Novel))
 
 Fused = Polynomial
 IsDivisible = Bool

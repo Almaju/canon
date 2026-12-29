@@ -10,7 +10,7 @@ AskedPlace & Title & TypeFacts -> CutShape
     AskedPlace
     & Bays = Filtered(
         Bays(Bay = Length(ViewTypes))
-        & Test = (Bay -> Bool = Stem(Named(Type = Lead(Types = Skipped(ViewTypes & Bay - 1)))) != "")
+        & Stem(Named(Type = Lead(Types = Skipped(ViewTypes & Bay - 1)))) != ""
       )
     & FieldSpots = List(
         ShownFields(Title & TypeFacts)
@@ -47,7 +47,7 @@ Types -> EntrySlot
   EntrySlot = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(Types))
-      & Test = (Bay -> Bool = Stem(Named(Type = Lead(Types = Skipped(Types & Bay - 1)))) = "")
+      & Stem(Named(Type = Lead(Types = Skipped(Types & Bay - 1)))) = ""
     )
   )
 

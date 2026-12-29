@@ -7,19 +7,15 @@ AllBounds = BoundNotes
 
 Anchor & GapClaims -> CheckedGap | Rebuff
   CheckedGap = SizeGap(GapClaims) when First(OneSided) = Nothing & SizeGap(GapClaims) != 0
-  OneSided = Filtered(GapClaims & Test = (GapClaim -> Bool = IsMirrored(GapClaim & GapClaims) = False))
+  OneSided = Filtered(GapClaims & IsMirrored(GapClaim & GapClaims) = False)
   Rebuff = "{Anchor}: nothing bounds {Upper(GapClaim)} by {Lower(GapClaim)} the same way"
     when First(OneSided) = GapClaim
   Rebuff = "{Anchor}: only collections of some sizes are that balanced, allow a gap of 1"
     when First(OneSided) = Nothing & SizeGap(GapClaims) = 0
 
 Anchor & Rulebook & Task -> IsServing
-  IsServing = (Length(
-     Filtered(
-       (Intake(Task) then Type(Arrow(Task)))
-       & Test = (Type -> Bool = IsCarrying(Anchor & Rulebook & Type))
-     )
-   ) != 0)
+  IsServing = (Length(Filtered((Intake(Task) then Type(Arrow(Task))) & IsCarrying(Anchor & Rulebook & Type)))
+     != 0)
 
 Anchor & Rulebook & Title -> BarePerch
   BarePerch = Perch(Anchor & Entwined = List() & IsDistinct = False & IsSorted = False & Rulebook & Title)
@@ -84,9 +80,7 @@ GapClaim & GapClaims -> IsMirrored
   IsMirrored = (Length(
      Filtered(
        GapClaims
-       & Test = (GapClaim -> Bool
-           = (Lower(GapClaim) = Highest & Upper(GapClaim) = Lowest & Number(GapClaim) = Reach)
-         )
+       & (Lower(GapClaim) = Highest & Upper(GapClaim) = Lowest & Number(GapClaim) = Reach)
      )
    ) != 0)
   Lowest = Lower(GapClaim)

@@ -124,13 +124,11 @@ Lees = Int
 Notion & Rulebook -> Scribblers
   Scribblers = Filtered(
     Tasks(Rulebook)
-    & Test = (Task -> Bool
-        = (Stripe(Notion) = Invoking
-             & Text(Title(Notion)) = Text(Title(Task))
-             & Length(Intake(Task)) = 2
-             & Length(Notions(Notion)) = 2
-             & Pact(Rulebook & Task) != Nothing)
-      )
+    & (Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task))
+         & Length(Intake(Task)) = 2
+         & Length(Notions(Notion)) = 2
+         & Pact(Rulebook & Task) != Nothing)
   )
 
 Notion & Task -> Drayage
@@ -148,12 +146,8 @@ Notion & Trove -> IsStratified
   IsStratified
     = ((Ordinate(Gradient) = 0 | Length(Strata) = 0)
          & Payroll(Strata) >= 0
-         & Length(
-             Filtered(
-               Bays(Bay = Length(Strata))
-               & Test = (Bay -> Bool = IsLayered(Bay & Strata & Trove) = False)
-             )
-           ) = 0)
+         & Length(Filtered(Bays(Bay = Length(Strata)) & IsLayered(Bay & Strata & Trove) = False))
+             = 0)
     when Gradient(Notion) = Gradient
   IsStratified = False when Gradient(Notion) = Nothing
   Strata = Strata(Notion)
@@ -218,9 +212,9 @@ Pieces & Relic & Rulebook & Slab & Task & Title & Trove -> Unearthed | Rebuff
 
 Pitch & Strata -> Layered
   Layered
-    = Filtered(Strata & Test = (Pitch -> Bool = Steepness(Pitch) >= Slant))
+    = Filtered(Strata & Steepness(Pitch) >= Slant)
         then Pitch
-        then Filtered(Strata & Test = (Pitch -> Bool = Steepness(Pitch) < Slant))
+        then Filtered(Strata & Steepness(Pitch) < Slant)
   Slant = Steepness(Pitch)
 
 Relic = Items & Pastures & Scraps

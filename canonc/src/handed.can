@@ -67,8 +67,8 @@ Crowded = Bool
 Handed = List(Named)
 
 Handed & Inputs & Stem -> Crowded
-  Crowded = (Length(Filtered(Handed & Test = (Named -> Bool = Named = Stem)))
-     > Length(Filtered(Inputs & Test = (Type -> Bool = Suitable(Named = Named(Type) & Stem)))))
+  Crowded = (Length(Filtered(Handed & (Named = Stem)))
+     > Length(Filtered(Inputs & Suitable(Named = Named(Type) & Stem))))
 
 Handed & Inputs -> Welcome
   Welcome

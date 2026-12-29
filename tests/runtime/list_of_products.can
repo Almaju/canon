@@ -29,7 +29,7 @@ Run -> Nothing ! Output
         then FirstLine()
         then SecondLine()
         then ThirdLine()
-        then Length(Filtered(Users() & Test = (User -> Bool = Age(User) = 2)))
+        then Length(Filtered(Users() & Age(User) = 2))
         then FourthLine()
 
 SecondLine = Text

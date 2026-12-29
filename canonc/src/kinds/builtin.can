@@ -66,15 +66,13 @@ Glossary & Kinds -> Givings
     when First(Kinds) = Kind
 
 Glossary & Kinds -> Lists
-  Lists = Filtered(Kinds & Test = (Kind -> Bool = IsListed(Glossary & Kind)))
+  Lists = Filtered(Kinds & IsListed(Glossary & Kind))
 
 Glossary & Kinds -> Streams
   Streams = Filtered(
     Kinds
-    & Test = (Kind -> Bool
-        = (Head(Kind = Root(Glossary & Kind)) = "Stream"
-             & Length(Within(Kind = Root(Glossary & Kind))) != 0)
-      )
+    & (Head(Kind = Root(Glossary & Kind)) = "Stream"
+         & Length(Within(Kind = Root(Glossary & Kind))) != 0)
   )
 
 Kind -> Possibly

@@ -7,7 +7,7 @@ Run -> Nothing ! Output
                Length(
                    Filtered(
                      Taken((Word(Name = "a" & Size = 1) then Word(Name = "b" & Size = 0)) & 2)
-                     & Test = (Word -> Bool = Size(Word) > 0)
+                     & Size(Word) > 0
                    )
                  ) > 0
                  | False

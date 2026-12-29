@@ -101,7 +101,7 @@ Expr -> Restatements
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
 
 Expr -> Vocables
-  Vocables = Filtered(Innards(Expr) & Test = (Expr -> Bool = Length(Steps(Expr)) = 0 & Operand(Expr) = Word))
+  Vocables = Filtered(Innards(Expr) & (Length(Steps(Expr)) = 0 & Operand(Expr) = Word))
 
 IsVacuous = Bool
 IsWindable = Bool
@@ -128,16 +128,14 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
   Defined = Finding(Items = List() & Ranks = List()) when Length(Defining) = 0
   Defining = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & Length(Clausal(Equation(Precept) & Inlets & Title(Task))) != 0)
-      )
+    & (Contains(Contained = Rank(Precept) & Ranks) = False
+         & Length(Clausal(Equation(Precept) & Inlets & Title(Task))) != 0)
   )
   Inlets = Inlets(Rulebook & Task)
   Rebuff = "{Label(Task)}: {Sigil(Precept)} says nothing"
     when Length(Defining) != 0 & First(Vacuities) = Precept
   Rewound = Rewound(Defining & Rulebook & Task)
-  Vacuities = Filtered(Defining & Test = (Precept -> Bool = IsVacuous(Equation(Precept) & Title(Task))))
+  Vacuities = Filtered(Defining & IsVacuous(Equation(Precept) & Title(Task)))
 
 Remnant = Rewinding
 Restatements = List(Text)

@@ -33,11 +33,8 @@ Perch & Precept -> IsForeign
   IsForeign = (Length(
      Filtered(
        Tasks(Rulebook(Perch))
-       & Test = (Task -> Bool
-           = (IsServing(Anchor(Perch) & Rulebook(Perch) & Task) = False
-                & Clause(Equation(Precept) & Inlets(Rulebook(Perch) & Task) & Title(Task))
-                    != Nothing)
-         )
+       & (IsServing(Anchor(Perch) & Rulebook(Perch) & Task) = False
+            & Clause(Equation(Precept) & Inlets(Rulebook(Perch) & Task) & Title(Task)) != Nothing)
      )
    ) != 0)
 
@@ -62,19 +59,17 @@ Perch & Types -> SprigFinds | Rebuff
 Precepts & Title & VariantName -> VariantPrecepts
   VariantPrecepts = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = Same(
-              Model = Claim(Precept)
-              & Notion = Invoked(Notions = List(Name(Title = VariantName)) & Title)
-            )
-            | Same(
-                Model = Claim(Precept)
-                & Notion = Invoked(
-                    Notions = List(Notion = Invoked(Notions = List() & Title = VariantName))
-                    & Title
-                  )
-              )
-      )
+    & (Same(
+           Model = Claim(Precept)
+           & Notion = Invoked(Notions = List(Name(Title = VariantName)) & Title)
+         )
+         | Same(
+             Model = Claim(Precept)
+             & Notion = Invoked(
+                 Notions = List(Notion = Invoked(Notions = List() & Title = VariantName))
+                 & Title
+               )
+           ))
   )
 
 Ranks & Rulebook & Task -> Grove | Rebuff
@@ -98,7 +93,7 @@ Ranks & Rulebook & Task -> Grove | Rebuff
         FiledNotices(AllNotices = ReadNotices)
         & Sprigs
         & Task
-        & Tasks = Filtered(Tasks(Rulebook) & Test = (Task -> Bool = IsServing(Anchor & Rulebook & Task)))
+        & Tasks = Filtered(Tasks(Rulebook) & IsServing(Anchor & Rulebook & Task))
         & ViewedField = ViewedField(Entwined(Perch))
       )
     & Entwined(Perch)
@@ -123,7 +118,7 @@ Ranks & Rulebook & Task -> Grove | Rebuff
     & Perch = OrderedPerch(BoundNotes & Perch)
     & Precepts = Filtered(
         Unanswered(Precepts(Rulebook) & Ranks(BoundNotes))
-        & Test = (Precept -> Bool = IsForeign(Perch & Precept) = False)
+        & IsForeign(Perch & Precept) = False
       )
     & Sprigs
   )
@@ -140,4 +135,4 @@ VariantPrecepts = Precepts
 ViewedField = Bay
 
 Wreath -> Knots
-  Knots = Filtered(Wreath & Test = (Text -> Bool = IsKnot(Text)))
+  Knots = Filtered(Wreath & IsKnot(Text))

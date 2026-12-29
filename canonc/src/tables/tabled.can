@@ -54,11 +54,6 @@ IsType = Bool
 Law & Passage -> IsAside
   IsAside
     = (IsName(Node = Fact(Law))
-         & Length(
-             Filtered(
-               Answers(Passage)
-               & Test = (Node -> Bool = Head(Node) = Head(Node = Fact(Law)))
-             )
-           ) = 0)
+         & Length(Filtered(Answers(Passage) & Head(Node) = Head(Node = Fact(Law)))) = 0)
 
 Tabled = Passage

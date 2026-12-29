@@ -23,10 +23,7 @@ Mouth & Precept -> Proviso
 
 Precepts & Task -> Proviso | Nothing
   Mouth = Worded(Title = Ingress(Task))
-  Proviso = Proviso(
-    Mouth
-    & Precept = First(Filtered(Precepts & Test = (Precept -> Bool = IsBroached(Mouth & Precept & Task))))
-  )
+  Proviso = Proviso(Mouth & Precept = First(Filtered(Precepts & IsBroached(Mouth & Precept & Task))))
 
 Precepts & Task -> Provisos
   Provisos = List() when Proviso(Precepts & Task) = Nothing

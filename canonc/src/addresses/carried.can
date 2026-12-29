@@ -56,7 +56,7 @@ Steps -> IsOpened
   IsOpened = (Length(
      Filtered(
        Steps
-       & Test = (Step -> Bool
+       & (Step -> Bool
            Bool = (Title(Reading) = "RouteBody") when Step = Reading
            Bool = False when Step = Proof
          )

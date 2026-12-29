@@ -81,7 +81,7 @@ Census & Compared & Newtypes -> Likenesses
         = Likenesses
             then Filtered(
                    Titles = Resembled(Census & Newtypes & Title)
-                   & Test = (Title -> Bool = Contains(Contained = Title & Likenesses) = False)
+                   & Contains(Contained = Title & Likenesses) = False
                  )
       )
   )
@@ -166,9 +166,9 @@ Census & Newtypes & Title -> Equality
   )
 
 Census & Newtypes & Title -> IsTold
-  IsTold = (Length(Filtered(Cases & Test = (Type -> Bool = Length(Types(Type)) != 0))) = 0)
+  IsTold = (Length(Filtered(Cases & Length(Types(Type)) != 0)) = 0)
     when Makeup(Census & Title) = Cases
-  IsTold = (Length(Filtered(Fields & Test = (Type -> Bool = IsApart(Fields & Newtypes & Type) = False))) = 0)
+  IsTold = (Length(Filtered(Fields & IsApart(Fields & Newtypes & Type) = False)) = 0)
     when Makeup(Census & Title) = Fields
   IsTold = False when Makeup(Census & Title) = (Alias | Nothing | Opaque)
 
@@ -178,10 +178,7 @@ Census & Newtypes & Title -> Resembled
 
 Census & Title -> Awaitables
   Awaitables = Fields when Makeup(Census & Title) = Fields
-  Awaitables = Filtered(
-    Cases
-    & Test = (Type -> Bool = Length(Types(Type)) != 0 | IsVoid(Census & Title = Named(Type)) = False)
-  )
+  Awaitables = Filtered(Cases & (Length(Types(Type)) != 0 | IsVoid(Census & Title = Named(Type)) = False))
     when Makeup(Census & Title) = Cases
   Awaitables = List() when Makeup(Census & Title) = (Alias | Nothing | Opaque)
 
@@ -240,13 +237,13 @@ Comparing & Links -> Comparing
   Comparing = Comparing when Length(Roused) = 0
   Comparing = Comparing(
     Comparing = (Comparing then List(Roused & (Link -> Title = Title(Link))))
-    & Links = Filtered(Links & Test = (Link -> Bool = IsRousing(Comparing & Titles(Link)) = False))
+    & Links = Filtered(Links & IsRousing(Comparing & Titles(Link)) = False)
   )
     when Length(Roused) != 0
-  Roused = Filtered(Links & Test = (Link -> Bool = IsRousing(Comparing & Titles(Link))))
+  Roused = Filtered(Links & IsRousing(Comparing & Titles(Link)))
 
 Comparing & Titles -> IsRousing
-  IsRousing = (Length(Filtered(Titles & Test = (Title -> Bool = Contains(Contained = Title & Comparing)))) != 0)
+  IsRousing = (Length(Filtered(Titles & Contains(Contained = Title & Comparing))) != 0)
 
 Comparing & Written -> Enquired
   Enquired = Folded(
@@ -280,7 +277,7 @@ Fields & Newtypes & Type -> IsApart
   IsApart = True when Length(Types(Type)) = 0
 
 Fields & Title -> IsLone
-  IsLone = (Length(Filtered(Fields & Test = (Type -> Bool = Stem(Named(Type)) = Title))) = 1)
+  IsLone = (Length(Filtered(Fields & Stem(Named(Type)) = Title)) = 1)
 
 IsApart = Bool
 IsGrounded = Bool
@@ -292,7 +289,7 @@ IsWeighing = Bool
 
 Item -> Settling
   Settling = List(
-    Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1 & Length(Types(Type)) = 0))
+    Filtered(Inputs(Arrow) & (Exponent(Type) != 1 & Length(Types(Type)) = 0))
     & (Type -> Title = Named(Type))
   )
     when Item = Arrow & Stem(Named(Type(Arrow))) = "Eq" & Length(Inputs(Arrow)) = 1
@@ -367,11 +364,11 @@ Newtype & Types -> Worn
 Newtypes & Queries -> Comparing
   Comparing = Comparing(
     Comparing = List(
-      Filtered(Queries & Test = (Query -> Bool = IsWeighing(Newtypes & Query)))
+      Filtered(Queries & IsWeighing(Newtypes & Query))
       & (Query -> Title = Answering(Type(Query)))
     )
     & Links = List(
-        Filtered(Queries & Test = (Query -> Bool = IsWeighing(Newtypes & Query) = False))
+        Filtered(Queries & IsWeighing(Newtypes & Query) = False)
         & (Query -> Link
             = Link(
                 Title = Answering(Type(Query))
@@ -385,16 +382,14 @@ Newtypes & Query -> IsWeighing
   IsWeighing = (Length(
      Filtered(
        Weighed(Body(Query))
-       & Test = (Title -> Bool
-           = Contains(
-                 Contained = Title
-                 & List(Parameters(Query) & (Parameter -> Title = Named(Parameter)))
-               )
-               | Contains(
-                   Contained = Title
-                   & List(Newtypes & (Typedef -> Title = Stem(Named(Type(Typedef)))))
-                 )
-         )
+       & (Contains(
+              Contained = Title
+              & List(Parameters(Query) & (Parameter -> Title = Named(Parameter)))
+            )
+            | Contains(
+                Contained = Title
+                & List(Newtypes & (Typedef -> Title = Stem(Named(Type(Typedef)))))
+              ))
      )
    ) != 0)
 

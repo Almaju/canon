@@ -7,7 +7,7 @@ Numbers = List(Int)
 
 Numbers -> Shown
   Shown = Folded(
-    Numbers = List(Filtered(Numbers & Test = (Int -> Bool = Int > 1)) & (Int -> Int = Int * 10))
+    Numbers = List(Filtered(Numbers & Int > 1) & (Int -> Int = Int * 10))
     & Shown = "<"
     & (Int & Shown -> Shown = "{Shown}{Int},")
   )

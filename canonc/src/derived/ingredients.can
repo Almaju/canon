@@ -4,10 +4,7 @@ Title from kinds
 Worded from core
 
 Cases & Census -> Laden
-  Laden = Filtered(
-    Cases
-    & Test = (Type -> Bool = Length(Types(Type)) != 0 | IsBare(Census & Title = Named(Type)) = False)
-  )
+  Laden = Filtered(Cases & (Length(Types(Type)) != 0 | IsBare(Census & Title = Named(Type)) = False))
 
 Codex & Grain & Purpose & Type -> Need | Nothing
   Need = List() when Grain != ("optional" | "shape")
@@ -106,7 +103,7 @@ Codex & Title -> Spelling
   Spelling = Snake(Named = Local(Title)) when Phrase(Codex & Title) = Nothing
 
 Codex & Types -> IsPlain
-  IsPlain = (Length(Filtered(Types & Test = (Type -> Bool = Grain(Codex & Type) = "optional"))) = 0)
+  IsPlain = (Length(Filtered(Types & Grain(Codex & Type) = "optional")) = 0)
 
 Explored = List(Title)
 

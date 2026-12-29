@@ -39,14 +39,7 @@ Progress & Rulebook -> Tiled | Rebuff
     & Rulebook
     & Tasks = Filtered(
         Tasks(Progress)
-        & Test = (Task -> Bool
-            = (Length(
-                 Filtered(
-                   Quarrying
-                   & Test = (Mosaic -> Bool = Text(Label(Task(Mosaic))) = Text(Label(Task)))
-                 )
-               ) = 0)
-          )
+        & Length(Filtered(Quarrying & Text(Label(Task(Mosaic))) = Text(Label(Task)))) = 0
       )
   )
 

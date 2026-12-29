@@ -123,9 +123,9 @@ Ruled = Decision
 Surviving = Casts
 
 Surviving -> Others
-  Others = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased) = False))
+  Others = Filtered(Surviving & IsRanked(Cased) = False)
 
 Surviving -> Rivals
-  Rivals = Filtered(Surviving & Test = (Cased -> Bool = IsRanked(Cased)))
+  Rivals = Filtered(Surviving & IsRanked(Cased))
 
 Tallied = Ballot

@@ -25,15 +25,13 @@ Changed & Laws & View -> Changing | Fault
     when First(Laws) = Law & IsTurning(Law) = False
 
 Changed & Title -> IsSplit
-  IsSplit = (Length(Filtered(Changed & Test = (Spot -> Bool = Title(Spot) != Title))) != 0)
+  IsSplit = (Length(Filtered(Changed & Title(Spot) != Title)) != 0)
 
 Changing = List(Spot)
 
 Founds & Title -> Origin
-  Origin = Title
-    when First(Filtered(Founds & Test = (Found -> Bool = Title(Found) = Title))) = Nothing
-  Origin = Title(Row(Found))
-    when First(Filtered(Founds & Test = (Found -> Bool = Title(Found) = Title))) = Found
+  Origin = Title when First(Filtered(Founds & Title(Found) = Title)) = Nothing
+  Origin = Title(Row(Found)) when First(Filtered(Founds & Title(Found) = Title)) = Found
 
 Holders = List(Spot)
 Host = Spot
@@ -64,10 +62,10 @@ Origin = Title
 Paired = Text
 
 Spots & Title -> Holders
-  Holders = Filtered(Spots & Test = (Spot -> Bool = IsShelf(Spot & Title)))
+  Holders = Filtered(Spots & IsShelf(Spot & Title))
 
 Spots & Title -> Hosts
-  Hosts = Filtered(Spots & Test = (Spot -> Bool = Title(Spot) = Title))
+  Hosts = Filtered(Spots & Title(Spot) = Title)
 
 Spots -> Paired
   Paired = Joint(Mark = " and " & Texts = List(Spots & (Spot -> Text = "`{Title(Spot)}`")))

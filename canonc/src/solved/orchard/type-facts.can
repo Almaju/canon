@@ -68,8 +68,7 @@ CarrierViews -> EntrySlots
     CarrierViews
     & EntrySlots = List(Type)()
     & (CarrierView & EntrySlots -> EntrySlots
-        = EntrySlots
-            then Filtered(Types(CarrierView) & Test = (Type -> Bool = Stem(Named(Type)) = ""))
+        = EntrySlots then Filtered(Types(CarrierView) & Stem(Named(Type)) = "")
       )
   )
 
@@ -101,10 +100,7 @@ GivenTypes = Types
 Grove & Lexicon -> TypeFacts | Rebuff
   CarrierViews = CarrierViews(Anchor(Grove) & Lexicon & Sprigs(Grove))
   EntryType = Type when First(EntrySlots(CarrierViews)) = Type
-  OddSlots = Filtered(
-    EntrySlots(CarrierViews)
-    & Test = (Type -> Bool = TypeToken(Type) != TypeToken(Type = EntryType))
-  )
+  OddSlots = Filtered(EntrySlots(CarrierViews) & TypeToken(Type) != TypeToken(Type = EntryType))
     when First(EntrySlots(CarrierViews)) != Nothing
   Rebuff = "no variant holds an entry" when First(EntrySlots(CarrierViews)) = Nothing
   Rebuff = "the order needs a field of the entry"
@@ -200,10 +196,8 @@ Title & TypeFacts -> CachePlace
 Title & TypeFacts -> GivenTypes
   GivenTypes = Filtered(
     FieldTypes(Lexicon(TypeFacts) & Title)
-    & Test = (Type -> Bool
-        = (Text(Stem(Named(Type))) != MeasureName(TypeFacts)
-             | Length(VariantSlots(Title & TypeFacts)) = 0)
-      )
+    & (Text(Stem(Named(Type))) != MeasureName(TypeFacts)
+         | Length(VariantSlots(Title & TypeFacts)) = 0)
   )
 
 Title & TypeFacts -> IsHolder
@@ -216,7 +210,7 @@ Title & TypeFacts -> VariantSlots
   VariantSlots = Folded(
     Filtered(
       CarrierViews(TypeFacts)
-      & Test = (CarrierView -> Bool = Text(Title(CarrierView)) = ShapeName(Lexicon(TypeFacts) & Title))
+      & Text(Title(CarrierView)) = ShapeName(Lexicon(TypeFacts) & Title)
     )
     & VariantSlots = List(Type)()
     & (CarrierView & VariantSlots -> VariantSlots = VariantSlots then Types(CarrierView))
@@ -224,12 +218,7 @@ Title & TypeFacts -> VariantSlots
 
 Type & TypeFacts -> IsAtomic
   AtomToken = RootToken(Lexicon(TypeFacts) & Type)
-  IsAtomic = (Length(
-     Filtered(
-       EntryTypes(TypeFacts)
-       & Test = (Type -> Bool = RootToken(Lexicon(TypeFacts) & Type) = AtomToken)
-     )
-   ) != 0)
+  IsAtomic = (Length(Filtered(EntryTypes(TypeFacts) & RootToken(Lexicon(TypeFacts) & Type) = AtomToken)) != 0)
 
 Type -> TypeToken
   TypeToken = "{Named(Type)}({Joint(Mark = "," & Texts = List(Types(Type) & (Type -> Text = TypeToken(Type))))})"

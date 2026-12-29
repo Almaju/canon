@@ -3,12 +3,7 @@ Genre from solved.orchard
 
 Bay & Bays & SolvedOps -> IsCalled
   Callee = "{Bay}"
-  IsCalled = (Length(
-     Filtered(
-       Bays
-       & Test = (Bay -> Bool = Contains(Contained = Callee & SpotCalls(Bay & SolvedOps)))
-     )
-   ) != 0)
+  IsCalled = (Length(Filtered(Bays & Contains(Contained = Callee & SpotCalls(Bay & SolvedOps)))) != 0)
 
 Bay & SolvedOps -> NthSolved
   NthSolved = NthSolved(Bay = 1 & SolvedOps) when At(SolvedOps & Bay) = Nothing
@@ -20,7 +15,7 @@ Bay & SolvedOps -> SpotCalls
 Bays & SolvedOps -> ServedSpots
   MoreSpots = Filtered(
     Bays(Bay = Length(SolvedOps))
-    & Test = (Bay -> Bool = Contains(Contained = Bay & Bays) | IsCalled(Bay & Bays & SolvedOps))
+    & (Contains(Contained = Bay & Bays) | IsCalled(Bay & Bays & SolvedOps))
   )
   ServedSpots = Bays when Length(Bays = MoreSpots) = Length(Bays)
   ServedSpots = ServedSpots(Bays = MoreSpots & SolvedOps)

@@ -6,14 +6,12 @@ Elected & Multiplicands & Outlook & Slots -> IsAllowed
     = (Length(
            Filtered(
              Ordinals(Upto = Length(Slots))
-             & Test = (Ordinal -> Bool
-                 = (IsFitting(
-                      Figure = Argued(Multiplicands & Ordinal)
-                      & IsUnbidden = (Ordinal <= 1 & Elected = Length(Duties(Quest(Outlook))))
-                      & Outlook
-                      & Slot = Slotted(Ordinal & Slots)
-                    ) = False)
-               )
+             & IsFitting(
+                 Figure = Argued(Multiplicands & Ordinal)
+                 & IsUnbidden = (Ordinal <= 1 & Elected = Length(Duties(Quest(Outlook))))
+                 & Outlook
+                 & Slot = Slotted(Ordinal & Slots)
+               ) = False
            )
          ) = 0
          & (Elected != Length(Duties(Quest(Outlook))) | IsLesser(Multiplicands & Outlook & Slots)))
@@ -43,11 +41,9 @@ IsUnbidden = Bool
 Known & Multiplicands -> Usages
   Usages = Filtered(
     Multiplicands
-    & Test = (Figure -> Bool
-        = (Form(Figure) != Naught
-             & (Form(Figure) != Incoming
-                  | Contains(Contained = Ordinal(Stake(Figure)) & Barren(Known)) = False))
-      )
+    & (Form(Figure) != Naught
+         & (Form(Figure) != Incoming
+              | Contains(Contained = Ordinal(Stake(Figure)) & Barren(Known)) = False))
   )
 
 Multiplicands & Ordinal -> Argued
@@ -85,11 +81,6 @@ Usages = Multiplicands
 
 Usages -> IsShortened
   IsShortened
-    = (Length(
-           Filtered(
-             Usages
-             & Test = (Figure -> Bool = Form(Figure) != Incoming & Form(Figure) != Rear)
-           )
-         ) = 0
-         & Length(Filtered(Usages & Test = (Figure -> Bool = Form(Figure) = Rear))) != 0
+    = (Length(Filtered(Usages & (Form(Figure) != Incoming & Form(Figure) != Rear))) = 0
+         & Length(Filtered(Usages & Form(Figure) = Rear)) != 0
          & Distinct(List(Usages & (Figure -> Stake = Stake(Figure)))))

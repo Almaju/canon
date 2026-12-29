@@ -19,9 +19,7 @@ Behest & TypeFacts -> IsMisplaced
          & Length(
              Filtered(
                CarrierViews(TypeFacts)
-               & Test = (CarrierView -> Bool
-                   = IsStanding(Types(CarrierView) & Wreath(Appraisal(Maxim(Behest))))
-                 )
+               & IsStanding(Types(CarrierView) & Wreath(Appraisal(Maxim(Behest))))
              )
            ) = 0)
 
@@ -35,15 +33,10 @@ Behest & TypeFacts -> Vetted | Rebuff
   IsUncached = (Length(
      Filtered(
        Growths(Maxim(Behest))
-       & Test = (Growth -> Bool
-           = (Contains(
-                Contained = TypeToken(Type(Arrow(Task(Behest))))
-                & List(
-                    FieldTypes(Lexicon(TypeFacts) & Title(Growth))
-                    & (Type -> Text = TypeToken(Type))
-                  )
-              ) = False)
-         )
+       & Contains(
+           Contained = TypeToken(Type(Arrow(Task(Behest))))
+           & List(FieldTypes(Lexicon(TypeFacts) & Title(Growth)) & (Type -> Text = TypeToken(Type)))
+         ) = False
      )
    ) != 0)
   Rebuff = "a count needs an integer" when Genre(Maxim(Behest)) = "count" & ImageWord != "Int"
@@ -94,7 +87,7 @@ Orchard = Grove & TypeFacts
 
 Ranks & Rulebook & Task -> Orchard | Rebuff
   Grove = Grove(Ranks & Rulebook & Task)
-  Misplaced = Filtered(Behests(Grove) & Test = (Behest -> Bool = IsMisplaced(Behest & TypeFacts)))
+  Misplaced = Filtered(Behests(Grove) & IsMisplaced(Behest & TypeFacts))
   Orchard = Orchard(Grove & TypeFacts) when First(Misplaced) = Nothing
   Rebuff = "{Label(Task(Behest))}: the result may be out of order or hold a key twice"
     when First(Misplaced) = Behest

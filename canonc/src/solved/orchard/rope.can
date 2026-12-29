@@ -7,12 +7,7 @@ Rope = Text
 StrandPlace = Bay
 
 Text & Texts -> StrandPlace
-  StrandPlace = Foremost(
-    Bays = Filtered(
-      Bays(Bay = Length(Texts))
-      & Test = (Bay -> Bool = Bundle(Bay & Bundles = Texts) = Text)
-    )
-  )
+  StrandPlace = Foremost(Bays = Filtered(Bays(Bay = Length(Texts)) & Bundle(Bay & Bundles = Texts) = Text))
 
 Text -> IsKnot
   IsKnot = StartsWith(Text & ":")

@@ -71,10 +71,8 @@ Precepts & Rebuff & Statements & Tasks & Withdrawn -> Conjectures
 Precepts & Task -> Pertaining
   Pertaining = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = IsSaying(Expr = Tenor(Equation(Precept)) & Title(Task))
-            | IsSaying(Expr = Upshot(Equation(Precept)) & Title(Task))
-      )
+    & (IsSaying(Expr = Tenor(Equation(Precept)) & Title(Task))
+         | IsSaying(Expr = Upshot(Equation(Precept)) & Title(Task)))
   )
 
 Rebuff & Statements & Withdrawn -> Conjecture | Nothing

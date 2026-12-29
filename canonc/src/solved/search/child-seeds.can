@@ -27,7 +27,7 @@ FieldTally & HeightLine & Origin & RowGroup & SymbolWord -> BoundGroup
     GroupRows = List(
       Filtered(
         Bays(Bay = Length(GroupRows(RowGroup)))
-        & Test = (Bay -> Bool = SignCode(Bay = (Origin + Bay - 1) * 2 - 1 & Text = HeightLine) != 32)
+        & SignCode(Bay = (Origin + Bay - 1) * 2 - 1 & Text = HeightLine) != 32
       )
       & (Bay -> GroupRow
           = GroupRow(

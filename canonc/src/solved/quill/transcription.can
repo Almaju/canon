@@ -48,13 +48,11 @@ Precepts & Task -> Sentries
   Sentries = List(
     Filtered(
       Precepts
-      & Test = (Precept -> Bool
-          = IsUpheld(Notion = Worth(Precept))
-              & Same(
-                  Model = Invoked(Notions = (Wingspan(Task) then Name(Title = Ration(Task))) & Title = "Ge")
-                  & Notion = Claim(Precept)
-                )
-        )
+      & (IsUpheld(Notion = Worth(Precept))
+           & Same(
+               Model = Invoked(Notions = (Wingspan(Task) then Name(Title = Ration(Task))) & Title = "Ge")
+               & Notion = Claim(Precept)
+             ))
     )
     & (Precept -> Rank = Rank(Precept))
   )
@@ -102,9 +100,7 @@ Rulebook & Scribe & Strait & Task -> Epode | Rebuff
 Rulebook & Task -> IsScribal
   IsScribal
     = ((Length(Intake(Task)) = 1 | Length(Intake(Task)) = 2)
-         & Length(
-             Filtered(Intake(Task) & Test = (Type -> Bool = Text(Base(Rulebook & Type)) != "Int"))
-           ) = 0
+         & Length(Filtered(Intake(Task) & Text(Base(Rulebook & Type)) != "Int")) = 0
          & Named(Type(Arrow(Task))) = Text(Title(Task))
          & Text(Base(Rulebook & Type(Arrow(Task)))) = "String")
 
@@ -121,12 +117,10 @@ Stanza & Stanzas & Strait -> Rivals
   Perigee = Maximum(Pit(Strait) & Pit(Strait(Stanza)))
   Rivals = Filtered(
     Stanzas
-    & Test = (Stanza -> Bool
-        = (Girth(Stanza) = Waistline
-             & Maximum(Pit(Strait(Stanza)) & Perigee) <= Minimum(Zenith(Strait(Stanza)) & Apogee)
-             & (Maximum(Pit(Strait(Stanza)) & Perigee) != 0
-                  | Minimum(Zenith(Strait(Stanza)) & Apogee) != 0))
-      )
+    & (Girth(Stanza) = Waistline
+         & Maximum(Pit(Strait(Stanza)) & Perigee) <= Minimum(Zenith(Strait(Stanza)) & Apogee)
+         & (Maximum(Pit(Strait(Stanza)) & Perigee) != 0
+              | Minimum(Zenith(Strait(Stanza)) & Apogee) != 0))
   )
   Waistline = Girth(Stanza)
 
@@ -146,7 +140,7 @@ Stanza & Strait -> Uplifted
 Stanza & Straits & Title -> Ramparts
   Ramparts
     = List(
-          Filtered(Taken(Straits & 1) & Test = (Strait -> Bool = Pit(Strait) < Pit(Strait(Stanza))))
+          Filtered(Taken(Straits & 1) & Pit(Strait) < Pit(Strait(Stanza)))
           & (Strait -> Expr
               = Measuring(Expr = Worded(Title) & Number = Pit(Strait(Stanza)) & Title = "Ge")
             )
@@ -154,7 +148,7 @@ Stanza & Straits & Title -> Ramparts
         then List(
                Filtered(
                  Skipped(Straits & Length(Straits) - 1)
-                 & Test = (Strait -> Bool = Zenith(Strait) > Zenith(Strait(Stanza)))
+                 & Zenith(Strait) > Zenith(Strait(Stanza))
                )
                & (Strait -> Expr
                    = Measuring(
@@ -175,22 +169,17 @@ Stanza & Straits -> Reaped
   )
 
 Stanza & Title & Vista -> Panorama
-  Panorama = Vista
-    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait)))) = 0
+  Panorama = Vista when Length(Filtered(Straits(Vista) & IsTouching(Stanza & Strait))) = 0
   Panorama = Vista(
     Straits = Reaped(Stanza & Straits(Vista))
     & Wardens = (Wardens(Vista)
          then Warden(Arguments = Ramparts(Stanza & Straits(Vista) & Title) & Expr(Stanza)))
   )
-    when Length(Filtered(Straits(Vista) & Test = (Strait -> Bool = IsTouching(Stanza & Strait)))) != 0
+    when Length(Filtered(Straits(Vista) & IsTouching(Stanza & Strait))) != 0
 
 Stanzas & Strait -> IsTwinned
-  IsTwinned = (Length(
-     Filtered(
-       Bays(Bay = Length(Stanzas))
-       & Test = (Bay -> Bool = Length(Doublets(Bay & Stanzas & Strait)) != 0)
-     )
-   ) != 0)
+  IsTwinned = (Length(Filtered(Bays(Bay = Length(Stanzas)) & Length(Doublets(Bay & Stanzas & Strait)) != 0))
+     != 0)
 
 Stanzas & Title & Vista -> Overlaid
   Overlaid = Overlaid(Stanzas = Skipped(Stanzas & 1) & Title & Vista = Panorama(Stanza & Title & Vista))

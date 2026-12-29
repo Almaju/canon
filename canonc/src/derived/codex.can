@@ -78,7 +78,7 @@ Codex & Expr & Lineage & Title -> Assayed | Nothing
     when First(Proven) = Ancestor
   Assayed = Yielded(Expr = Checked(Codex & Expr & Type = Ancestor) & Title)
     when First(Proven) = Nothing & First(Lineage) = Ancestor
-  Proven = Filtered(Lineage & Test = (Type -> Bool = Check(Ancestor = Type & Codex & Title) != Nothing))
+  Proven = Filtered(Lineage & Check(Ancestor = Type & Codex & Title) != Nothing)
 
 Codex & Expr & Type -> Checked | Nothing
   Checked = Assayed(

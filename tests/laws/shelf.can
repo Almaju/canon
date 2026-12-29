@@ -7,10 +7,10 @@ Lifted(T) & Shelf(T) -> Shelf(T) where Order(T)
 Nothing -> Shelf(T)
   Titles(Shelf()) = List()
   Titles(Shelf(Placed & Shelf))
-    = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title < Placed))
+    = Filtered(Titles(Shelf) & Title < Placed)
         then Placed
-        then Filtered(Titles(Shelf) & Test = (Title -> Bool = Title > Placed))
-  Titles(Shelf(Shelf & Lifted)) = Filtered(Titles(Shelf) & Test = (Title -> Bool = Title != Lifted))
+        then Filtered(Titles(Shelf) & Title > Placed)
+  Titles(Shelf(Shelf & Lifted)) = Filtered(Titles(Shelf) & Title != Lifted)
 
 Placed(T) = T
 

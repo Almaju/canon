@@ -92,10 +92,7 @@ Glossary & Kind -> Medium
   Medium = Text when First(Mediums(Glossary & Kind)) = Text
 
 Glossary & Kind -> Mediums
-  Mediums = Filtered(
-    Captioned(Kinds = Chain(Glossary & Kind))
-    & Test = (Text -> Bool = Text = ("Html" | "Json" | "Text"))
-  )
+  Mediums = Filtered(Captioned(Kinds = Chain(Glossary & Kind)) & (Text = ("Html" | "Json" | "Text")))
 
 Keepsake = Node
 

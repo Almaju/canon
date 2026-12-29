@@ -9,7 +9,7 @@ Kind & Source -> Protest | Unread
     & Setting
     & Wanted = Simple(Title = "Asked")
   )
-  Outspoken = Filtered(Traces(Becoming) & Test = (Trace -> Bool = Trace != Provenance))
+  Outspoken = Filtered(Traces(Becoming) & Trace != Provenance)
   Protest = ""
     when First(Outspoken) = Trace & Trace = (Baring | Escaping | Provenance | Shelved | Touching)
   Protest = Message(Fault) when First(Outspoken) = Trace & Trace = Fault

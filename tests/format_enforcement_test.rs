@@ -294,7 +294,7 @@ Model -> IsLate
 Models = List(Model)
 
 Models -> Pending
-  Pending = Filtered(Models & Test = (Model -> Bool = IsLate(Model)))
+  Pending = Filtered(Models & IsLate(Model))
 
 Pending = List(Model)
 Renamed = Model
@@ -310,7 +310,7 @@ Title = Text
 "#;
 
 /// What `SHORT` says, and the longer words for it.
-const LONGER: [(&str, &str); 6] = [
+const LONGER: [(&str, &str); 8] = [
     (
         "Model(Model & Title)",
         "Model(Done(Model) & Limit(Model) & Title)",
@@ -321,7 +321,15 @@ const LONGER: [(&str, &str); 6] = [
     ),
     ("| Done(Model)\n", "| Done(Model) = True\n"),
     ("Done(Model) = False\n", "Done(Model) != True\n"),
-    ("= IsLate(Model)))", "= IsLate(Model) = True))"),
+    ("Models & IsLate(Model))", "Models & IsLate(Model) = True)"),
+    (
+        "Models & IsLate(Model))",
+        "Models & (Model -> Bool = IsLate(Model)))",
+    ),
+    (
+        "Models & IsLate(Model))",
+        "Models & Test = (Model -> Bool = IsLate(Model) = True))",
+    ),
     ("(At(Live & 3) = True)", "(At(Live & 3) = True)"),
 ];
 

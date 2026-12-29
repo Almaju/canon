@@ -83,7 +83,7 @@ Census & Fields & Title -> Assembled
 
 Census & Fields -> Whole
   Whole = List(
-    Filtered(Fields & Test = (Type -> Bool = Rendering(Census & Title = Named(Type)) = "whole"))
+    Filtered(Fields & Rendering(Census & Title = Named(Type)) = "whole")
     & (Type -> Title = Named(Type))
   )
 
@@ -117,9 +117,9 @@ Census & Title -> Displaying
   Displaying = Worded(Title) when Makeup(Census & Title) = (Alias | Nothing | Opaque)
 
 Census & Title -> IsDisplayed
-  IsDisplayed = (Length(Filtered(Cases & Test = (Type -> Bool = IsVaried(Census & Type) = False))) = 0)
+  IsDisplayed = (Length(Filtered(Cases & IsVaried(Census & Type) = False)) = 0)
     when Makeup(Census & Title) = Cases
-  IsDisplayed = (Length(Filtered(Fields & Test = (Type -> Bool = IsHeld(Census & Type) = False))) = 0)
+  IsDisplayed = (Length(Filtered(Fields & IsHeld(Census & Type) = False)) = 0)
     when Makeup(Census & Title) = Fields
   IsDisplayed = False when Makeup(Census & Title) = (Alias | Nothing | Opaque)
 

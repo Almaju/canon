@@ -16,7 +16,7 @@ Expr -> Innards
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
 
 Expr -> Voiced
-  Voiced = Filtered(List(Innards(Expr) & (Expr -> Text = Spoken(Expr))) & Test = (Text -> Bool = Text != ""))
+  Voiced = Filtered(List(Innards(Expr) & (Expr -> Text = Spoken(Expr))) & Text != "")
 
 Expressions = Arguments
 

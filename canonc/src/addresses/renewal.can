@@ -30,7 +30,7 @@ Bit & IsEven & Law & Title -> Mended
   )
 
 Bit & Stakes -> Likenesses
-  Likenesses = Filtered(Stakes & Test = (Stake -> Bool = Text(Bit(Stake)) = Bit))
+  Likenesses = Filtered(Stakes & Text(Bit(Stake)) = Bit)
 
 Comparison -> Appellations
   Appellations = Folded(
@@ -40,7 +40,7 @@ Comparison -> Appellations
   )
 
 Comparison -> IsLabelling
-  IsLabelling = (Length(Filtered(Sides(Comparison) & Test = (Side -> Bool = Operator(Side) != "="))) = 0)
+  IsLabelling = (Length(Filtered(Sides(Comparison) & Operator(Side) != "=")) = 0)
 
 Eased = Law
 Entireties = List(Stake)
@@ -200,7 +200,7 @@ Stakes & Title & View -> Refashioned
   )
 
 Stakes & Title -> Belongings
-  Belongings = Filtered(Stakes & Test = (Stake -> Bool = Title(Whose(Stake)) = Title))
+  Belongings = Filtered(Stakes & Title(Whose(Stake)) = Title)
 
 Stakes & Title -> Replacements
   Replacements = Folded(
@@ -214,7 +214,7 @@ Stakes & Title -> Replacements
   )
 
 Stakes -> Entireties
-  Entireties = Filtered(Stakes & Test = (Stake -> Bool = Bit(Stake) = ""))
+  Entireties = Filtered(Stakes & Bit(Stake) = "")
 
 Stakes -> Grounds
   Grounds = List(Lawful(Stakes) & (Law -> Node = Ground(Law)))
@@ -226,7 +226,7 @@ Stakes -> Lawful
   Lawful = List(Stakes & (Stake -> Law = Law(Stake)))
 
 Stakes -> Partials
-  Partials = Filtered(Stakes & Test = (Stake -> Bool = Bit(Stake) != ""))
+  Partials = Filtered(Stakes & Bit(Stake) != "")
 
 Staying = List(Law)
 Thinned = List(Node)

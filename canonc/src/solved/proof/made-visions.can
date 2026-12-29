@@ -8,7 +8,7 @@ Cosmos & Figments & ProofTask & Title -> MadeVisions
          Figments = SlotKids(Figments & Title & TypeFacts(ProofTask))
          & SizeGap(TypeFacts(ProofTask))
        )
-       & Test = (LinearSize -> Bool = IsProvable(Cosmos & LinearSize) = False)
+       & IsProvable(Cosmos & LinearSize) = False
      )
    ) = 0)
   MadeVisions = List(

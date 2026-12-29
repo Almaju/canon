@@ -40,10 +40,7 @@ Desk & Offer & Omitted -> Glossary
   )
   Terms = Filtered(
     Unique(Texts = Kith(Offer))
-    & Test = (Text -> Bool
-        = (Value(Key = Text & Map = Stock(Shelf(Desk))) != Nothing
-             & Contains(Omitted & Text) = False)
-      )
+    & (Value(Key = Text & Map = Stock(Shelf(Desk))) != Nothing & Contains(Omitted & Text) = False)
   )
 
 Desk & Offer & Omitted -> Writing
@@ -58,7 +55,7 @@ Desk & Offer -> IsShowing
          & Length(
              Filtered(
                Evidence(Shelf(Desk) & Title = Text(Outcome(Offer)))
-               & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = False)
+               & IsRefusing(Example & Refused(Shelf(Desk))) = False
              )
            ) != 0)
 
@@ -76,8 +73,8 @@ Desk & Proofs -> Exhibits
   }</tbody></table></div>
     when Length(Proofs) != 0
   Exhibits = Html("") when Length(Proofs) = 0
-  Fair = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk))) = False))
-  Foul = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused(Shelf(Desk)))))
+  Fair = Filtered(Proofs & IsRefusing(Example & Refused(Shelf(Desk))) = False)
+  Foul = Filtered(Proofs & IsRefusing(Example & Refused(Shelf(Desk))))
 
 Desk & Script -> Slab
   Slab = <pre class="def"><code>{Code(Desk & Script)}</code></pre>
@@ -92,11 +89,9 @@ Desk & Title -> Reproofs
               then List(
                      Filtered(
                        Laws(Passage(Offer))
-                       & Test = (Law -> Bool
-                           = (IsLost(Law & Offer)
-                                & Head(Node = Fact(Law)) = Text(Title)
-                                & Reproof(Desk & Law) != "")
-                         )
+                       & (IsLost(Law & Offer)
+                            & Head(Node = Fact(Law)) = Text(Title)
+                            & Reproof(Desk & Law) != "")
                      )
                      & (Law -> Text = Text(Reproof(Desk & Law)))
                    )
@@ -127,7 +122,7 @@ Node & Offer -> IsVague
 
 Offer & Shelf -> IsSole
   Goal = Outcome(Offer)
-  IsSole = (Length(Filtered(Offers(Shelf) & Test = (Offer -> Bool = Outcome(Offer) = Goal))) = 1)
+  IsSole = (Length(Filtered(Offers(Shelf) & Outcome(Offer) = Goal)) = 1)
 
 Offer -> Kith
   Kith = Folded(
@@ -147,7 +142,7 @@ Reproof = Text
 Reproofs = List(Text)
 
 Shelf & Title -> Evidence
-  Evidence = Filtered(Proofs(Shelf) & Test = (Example -> Bool = Head(Node = Left(Example)) = Text(Title)))
+  Evidence = Filtered(Proofs(Shelf) & Head(Node = Left(Example)) = Text(Title))
 
 Slab = Html
 Slug = Text

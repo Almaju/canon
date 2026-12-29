@@ -6,7 +6,7 @@ Address & Glossary & Items & Passage -> Enquiry | Fault
   Enquiry = Asking(
     Passage
     & Trip = Carried(
-        Nodes = Filtered(Inputs(Passage) & Test = (Node -> Bool = Node != Node(Address)))
+        Nodes = Filtered(Inputs(Passage) & Node != Node(Address))
         & Trip = Walked(Segments(Address) & Trip = Opening & Turn = 2)
       )
   )

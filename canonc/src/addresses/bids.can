@@ -32,7 +32,7 @@ Law -> IsStatus
   IsStatus = True when Fact(Law) = Whole
 
 Laws & Outcome -> Retorts
-  Retorts = Filtered(Laws & Test = (Law -> Bool = Fact(Law) = Node(Whole = Status(Outcome))))
+  Retorts = Filtered(Laws & Fact(Law) = Node(Whole = Status(Outcome)))
 
 Laws & Outcome -> Sayings
   Sayings = List(
@@ -86,10 +86,7 @@ Laws & Outcomes -> Others
   )
 
 Laws & Outcomes -> Unsaid
-  Unsaid = Filtered(
-    Outcomes
-    & Test = (Outcome -> Bool = Length(Retorts(Laws & Outcome)) = 0 & IsMishap(Status(Outcome)) = False)
-  )
+  Unsaid = Filtered(Outcomes & (Length(Retorts(Laws & Outcome)) = 0 & IsMishap(Status(Outcome)) = False))
 
 Laws & View -> Hingings | Fault
   Hingings = Hinged(Law & View) then Hingings(Laws = Skipped(Laws & 1) & View)

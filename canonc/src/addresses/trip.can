@@ -7,9 +7,7 @@ Finds = List(Step)
 IsFit = Bool
 
 Key & Kinds & Spot -> IsFit
-  IsFit
-    = (Key(Ledger) = Key
-         & Length(Filtered(Kinds & Test = (Kind -> Bool = Head(Kind) = Row(Ledger)))) != 0)
+  IsFit = (Key(Ledger) = Key & Length(Filtered(Kinds & Head(Kind) = Row(Ledger))) != 0)
     when Shelved(Spot) = Ledger
   IsFit = False when Shelved(Spot) = Nothing
 
@@ -22,9 +20,7 @@ Key & Node & Query & Row & Trip -> Sought | Fault
   Sought = Sought(Row & Spot & Trip & Query) when First(Spots) = Spot
   Spots = Filtered(
     Spots(View(Trip))
-    & Test = (Spot -> Bool
-        = IsFit(Key & Kinds = Chain(Glossary(View(Trip)) & Kind = Simple(Title(Row))) & Spot)
-      )
+    & IsFit(Key & Kinds = Chain(Glossary(View(Trip)) & Kind = Simple(Title(Row))) & Spot)
   )
 
 Ledger & Query & Row & Spot & Trip -> Sought

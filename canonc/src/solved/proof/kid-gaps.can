@@ -21,7 +21,7 @@ Figments & LinearSize & SizeGap -> SizeGaps
             )
         )
     )
-    & Test = (LinearSize -> Bool = Length(SizeTerms(LinearSize)) != 0)
+    & Length(SizeTerms(LinearSize)) != 0
   )
 
 Figments & SizeGap -> KidGaps

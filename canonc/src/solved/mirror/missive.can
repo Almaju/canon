@@ -187,9 +187,8 @@ Precept & Title -> IsPairwise
 
 Precepts & Task & Title -> IsTidy
   IsTidy
-    = (Length(Filtered(Precepts & Test = (Precept -> Bool = IsSingleton(Precept & Task & Title))))
-           != 0
-         & Length(Filtered(Precepts & Test = (Precept -> Bool = IsPairwise(Precept & Title)))) != 0)
+    = (Length(Filtered(Precepts & IsSingleton(Precept & Task & Title))) != 0
+         & Length(Filtered(Precepts & IsPairwise(Precept & Title))) != 0)
 
 Reciter = Notion
 
@@ -214,12 +213,8 @@ Rulebook & Title & Wardrobe -> Undertone
       & Text(Stem(Named(Type = Alias))) != "String"
 
 Rulebook & Title -> IsLimited
-  IsLimited = (Length(
-     Filtered(
-       Tasks(Rulebook)
-       & Test = (Task -> Bool = Text(Title(Task)) = Text(Title) & Text(Wrapped(Task)) != "")
-     )
-   ) != 0)
+  IsLimited = (Length(Filtered(Tasks(Rulebook) & (Text(Title(Task)) = Text(Title) & Text(Wrapped(Task)) != "")))
+     != 0)
 
 Salutation = Text
 Sealant = Text

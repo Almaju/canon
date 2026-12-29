@@ -90,7 +90,7 @@ Arguments & SearchTerms & Titles -> TaggedArguments
     when First(Arguments) = Nothing | First(SearchTerms) = Nothing | First(Titles) = Nothing
 
 Arguments & Stair & Title & TypeFacts -> StairExpr
-  ChildSlots = Filtered(VariantSlots(Title & TypeFacts) & Test = (Type -> Bool = Stem(Named(Type)) != ""))
+  ChildSlots = Filtered(VariantSlots(Title & TypeFacts) & Stem(Named(Type)) != "")
   StairExpr = Counted(Number(Stair)) when Bay(Stair) = 0
   StairExpr = Turned(
     Expr = NthArgument(

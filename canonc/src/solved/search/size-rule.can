@@ -8,7 +8,7 @@ Genre -> SizeRule
 
 Growths & Title -> VariantStairs
   VariantStairs = Folded(
-    Filtered(Growths & Test = (Growth -> Bool = Text(Title(Growth)) = Text(Title)))
+    Filtered(Growths & Text(Title(Growth)) = Text(Title))
     & VariantStairs = List(Stair)()
     & (Growth & VariantStairs -> VariantStairs = VariantStairs then Stairs(Growth))
   )
@@ -19,7 +19,7 @@ StepRule = SizeRule
 Title & TypeFacts & Types -> StepRule
   StepRule = SizeRule(
     Bays = List(
-      Filtered(VariantSlots(Title & TypeFacts) & Test = (Type -> Bool = Stem(Named(Type)) != ""))
+      Filtered(VariantSlots(Title & TypeFacts) & Stem(Named(Type)) != "")
       & (Type -> Bay = TypeSpot(Type & Types))
     )
     & Genre = "step"

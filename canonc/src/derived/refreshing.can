@@ -5,12 +5,12 @@ Title from kinds
 
 Arrow & Census & Tableau -> IsOpening
   IsOpening
-    = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) != "Unit"))) = 0
+    = (Length(Filtered(Inputs(Arrow) & Named(Type) != "Unit")) = 0
          & Length(Types(Type(Arrow))) = 0
          & IsStanding(Census & Fuel = 24 & Tableau & Title = Named(Type(Arrow))))
 
 Arrow & Tableau -> Whispers
-  Others = Filtered(Inputs(Arrow) & Test = (Type -> Bool = Named(Type) != Text(Tableau)))
+  Others = Filtered(Inputs(Arrow) & Named(Type) != Text(Tableau))
   Whispers = List()
     when Length(Inputs(Arrow)) != 2 | Length(Others) != 1 | Named(Type(Arrow)) != Text(Tableau)
   Whispers = List(Others & (Type -> Title = Stem(Named(Type))))
@@ -82,11 +82,11 @@ Census & IsHosted & Items & Tableau -> Whispers
           Whispers = Whispers when Item = (Signature | Typedef)
         )
     )
-    & Test = (Title -> Bool = IsHeeded(Census & IsHosted & Title))
+    & IsHeeded(Census & IsHosted & Title)
   )
   Openings = Filtered(
     Items
-    & Test = (Item -> Bool
+    & (Item -> Bool
         Bool = False when Item = (Signature | Typedef)
         Bool = IsOpening(Arrow & Census & Tableau) when Item = Arrow
       )

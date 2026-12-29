@@ -27,9 +27,7 @@ Arity & Asked & Letters & Registry & Site -> Strangers
     when IsFit = False & Asked != 0 & Arity = 0
 
 Arity & Asked & Letters & Registry & Title -> IsFit
-  IsFit = (Length(
-     Filtered(Letters(Item) & Test = (Text -> Bool = Contains(Contained = Text & Letters) = False))
-   ) = 0)
+  IsFit = (Length(Filtered(Letters(Item) & Contains(Contained = Text & Letters) = False)) = 0)
     when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Item
   IsFit = Contains(Contained = Title & ("Err" then "None" then "Ok" then "Some"))
     when Asked != Arity & Asked != 0

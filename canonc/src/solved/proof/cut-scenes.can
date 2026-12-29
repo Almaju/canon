@@ -187,7 +187,7 @@ Figment & Scenes & Title & TypeFacts -> ShredScenes
   )
 
 Figments -> EntryWord
-  EntryWord = FigmentWord(Figments = Filtered(Figments & Test = (Figment -> Bool = Genre(Figment) = "record")))
+  EntryWord = FigmentWord(Figments = Filtered(Figments & Genre(Figment) = "record"))
 
 KidCosmoses = Cosmoses
 ShredScenes = Scenes

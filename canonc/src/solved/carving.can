@@ -146,7 +146,7 @@ Expr & Loin -> IsEdible
 Expr & Loin -> IsRaw
   IsRaw
     = (IsSaying(Expr & Title(Task(Loin)))
-         | Length(Filtered(Innards(Expr) & Test = (Expr -> Bool = IsWrapt(Expr & Loin)))) != 0)
+         | Length(Filtered(Innards(Expr) & IsWrapt(Expr & Loin))) != 0)
 
 Expr & Loin -> IsSpilt
   IsSpilt = Contains(Contained = Text(Packed(Expr = Marrow(Loin))) & Packings(Arguments = Innards(Expr)))
@@ -262,10 +262,7 @@ IsWrapt = Bool
 Joints = Int
 
 Joints & Loin & Precepts -> Fare
-  Fare = Filtered(
-    Precepts
-    & Test = (Precept -> Bool = Chine(Loin & Precept) = 0 & Length(Bites(Loin & Precept)) = Joints)
-  )
+  Fare = Filtered(Precepts & (Chine(Loin & Precept) = 0 & Length(Bites(Loin & Precept)) = Joints))
 
 Joints & Precepts & Roast -> Platter
   Platter = Folded(
@@ -287,9 +284,7 @@ Loin & Precept -> Chine
   Chine = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(Bites(Loin & Precept)))
-      & Test = (Bay -> Bool
-          = (Bundle(Bay & Bundles = Packings(Arguments = Bites(Loin & Precept))) = Packed(Expr = Marrow(Loin)))
-        )
+      & Bundle(Bay & Bundles = Packings(Arguments = Bites(Loin & Precept))) = Packed(Expr = Marrow(Loin))
     )
   )
 
@@ -302,16 +297,14 @@ Loin & Precept -> IsCuttable
          & Length(
              Filtered(
                Bays(Bay = Length(Notions(Notion = Claim)))
-               & Test = (Bay -> Bool = Bay != Rump(Loin) & IsAside(Bay & Loin & Precept) = False)
+               & (Bay != Rump(Loin) & IsAside(Bay & Loin & Precept) = False)
              )
            ) = 0
-         & Length(
-             Filtered(Bites(Loin & Precept) & Test = (Expr -> Bool = IsEdible(Expr & Loin) = False))
-           ) = 0
+         & Length(Filtered(Bites(Loin & Precept) & IsEdible(Expr & Loin) = False)) = 0
          & IsRepeating(Bundles = Packings(Arguments = Bites(Loin & Precept))) = False)
 
 Loin & Precepts -> Shank
-  Shank = Filtered(Precepts & Test = (Precept -> Bool = Chine(Loin & Precept) != 0))
+  Shank = Filtered(Precepts & Chine(Loin & Precept) != 0)
 
 Loin & Shank -> Roast | Nothing
   Roast = Roast(
@@ -417,10 +410,8 @@ Precepts & Ranks & Task -> Carving | Rebuff
       & IsCarvable(Precepts = Stock & Roast) = False
   Stock = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False
-             & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
-      )
+    & (Contains(Contained = Rank(Precept) & Ranks) = False
+         & IsSaying(Expr(Notion = Claim(Precept)) & Title(Task)))
   )
 
 Precepts & Roast -> Garnished | Rebuff
@@ -442,9 +433,7 @@ Precepts & Roast -> IsCarvable
          & (Joints(Roast) = 1 | Joints(Roast) = 2)
          & (Sinew(Loin) != "Byte" | (Joints(Roast) = 2 & Flitch(Roast) = 1))
          & Length(Shank(Loin & Precepts)) = 1
-         & Length(
-             Filtered(Precepts & Test = (Precept -> Bool = IsCuttable(Loin & Precept) = False))
-           ) = 0
+         & Length(Filtered(Precepts & IsCuttable(Loin & Precept) = False)) = 0
          & Length(Fare(Joints = 0 & Loin & Precepts)) <= 1
          & Length(Fare(Joints = 1 & Loin & Precepts)) < Joints(Roast)
          & Length(Fare(Joints = 0 & Loin & Precepts)) + Length(Fare(Joints = 1 & Loin & Precepts))
@@ -456,10 +445,8 @@ Precepts & Roast -> IsCarvable
          & Length(
              Filtered(
                (Fare(Joints = 0 & Loin & Precepts) then Fare(Joints = 1 & Loin & Precepts))
-               & Test = (Precept -> Bool
-                   = IsRaw(Expr(Notion = Worth(Precept)) & Loin)
-                       | IsSpilt(Expr(Notion = Worth(Precept)) & Loin)
-                 )
+               & (IsRaw(Expr(Notion = Worth(Precept)) & Loin)
+                    | IsSpilt(Expr(Notion = Worth(Precept)) & Loin))
              )
            ) = 0)
   Loin = Loin(Roast)
@@ -514,10 +501,7 @@ Task -> Loin
   Rump = Foremost(
     Bays = Filtered(
       Bays(Bay = Length(Intake(Task)))
-      & Test = (Bay -> Bool
-          = (Stem(Named(Type = Lead(Types = Skipped(Intake(Task) & Bay - 1))))
-               = ("List" | "String"))
-        )
+      & Stem(Named(Type = Lead(Types = Skipped(Intake(Task) & Bay - 1)))) = ("List" | "String")
     )
   )
 

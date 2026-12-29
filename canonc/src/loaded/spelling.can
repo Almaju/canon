@@ -81,7 +81,7 @@ Depot & Senses & Title -> Labels
         Text = "{Title}" when IsLocal(Sense) & Length(Locals) = 1
       )
   )
-  Locals = Filtered(Senses & Test = (Sense -> Bool = IsLocal(Sense)))
+  Locals = Filtered(Senses & IsLocal(Sense))
 
 Homestead = Text
 IsAgreed = Bool
@@ -89,12 +89,7 @@ IsLocal = Bool
 Labels = List(Text)
 
 Labels -> IsAgreed
-  IsAgreed = (Length(
-     Filtered(
-       Labels
-       & Test = (Text -> Bool = Contains(Contained = Text & Taken(Labels & 1)) = False)
-     )
-   ) = 0)
+  IsAgreed = (Length(Filtered(Labels & Contains(Contained = Text & Taken(Labels & 1)) = False)) = 0)
 
 Locals = Senses
 
@@ -115,7 +110,7 @@ Sense -> Chief
   )
 
 Sense -> IsLocal
-  IsLocal = (Length(Filtered(Homes(Sense) & Test = (Lodging -> Bool = Origin(Lodging) = ""))) != 0)
+  IsLocal = (Length(Filtered(Homes(Sense) & Origin(Lodging) = "")) != 0)
 
 Spelling = Berth & Text & Title
 Spellings = List(Spelling)

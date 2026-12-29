@@ -53,9 +53,9 @@ Styli = List(Stylus)
 
 Styli & Stylus -> Burnished
   Burnished
-    = Filtered(Styli & Test = (Stylus -> Bool = Steepness(Stylus) >= Steep))
+    = Filtered(Styli & Steepness(Stylus) >= Steep)
         then Stylus
-        then Filtered(Styli & Test = (Stylus -> Bool = Steepness(Stylus) < Steep))
+        then Filtered(Styli & Steepness(Stylus) < Steep)
   Steep = Steepness(Stylus)
 
 Stylus = Expr & Steepness & Stints

@@ -10,12 +10,8 @@ Bay & RowGroup -> ScopeCode
   ScopeCode = SignCode(Bay = 1 & Text = Bundle(Bay & Bundles = ScopeWords(RawPlot(Plot(RowGroup)))))
 
 Bay & RowGroups -> IsAskedWord
-  IsAskedWord = (Length(
-     Filtered(
-       RowGroups
-       & Test = (RowGroup -> Bool = ScopeCode(Bay & RowGroup) != SearchCode(RawPlot(Plot(RowGroup))))
-     )
-   ) = 0)
+  IsAskedWord = (Length(Filtered(RowGroups & ScopeCode(Bay & RowGroup) != SearchCode(RawPlot(Plot(RowGroup)))))
+     = 0)
 
 Bay & RowMask & Text -> FlippedMask
   FlippedMask = FlippedMask(Bay = Bay + 1 & RowMask = "{RowMask}0" & Text)
@@ -39,7 +35,7 @@ Bays & Clearances & Heights & NearPlace & RowShift & RowSpan -> TallProbes
           & (Clearance & TallProbes -> TallProbes
               = TallProbes
                   then List(
-                         Filtered(Bays & Test = (Bay -> Bool = Bay != NearPlace))
+                         Filtered(Bays & Bay != NearPlace)
                          & (Bay -> TestProbe
                              = TallSounding(
                                  FarPlace = Bay
@@ -57,7 +53,7 @@ Bays & Clearances & Heights & NearPlace & RowShift & RowSpan -> TallProbes
 
 Bays & IsSorting & NearPlace & RowGroups -> PairedProbes
   PairedProbes = List(
-    Filtered(Bays & Test = (Bay -> Bool = Bay != NearPlace))
+    Filtered(Bays & Bay != NearPlace)
     & (Bay -> TestProbe = KeySounding(FarPlace = Bay & IsSorting & NearPlace & RowGroups))
   )
     when IsAskedWord(Bay = NearPlace & RowGroups)
@@ -266,9 +262,7 @@ RowMasks -> IsFlat
   IsFlat = (Length(
      Filtered(
        RowMasks
-       & Test = (RowMask -> Bool
-           = (SignBay(Bay = 1 & Text = RowMask & WantedCode = 48) > Length(Text = RowMask))
-         )
+       & SignBay(Bay = 1 & Text = RowMask & WantedCode = 48) > Length(Text = RowMask)
      )
    ) != 0)
 
@@ -278,10 +272,7 @@ SameWitness = Witness
 ScopeCode = SignCode
 
 ScopeVars & TypeFacts -> KeyPlaces
-  KeyPlaces = Filtered(
-    Bays(Bay = Length(ScopeVars))
-    & Test = (Bay -> Bool = VarToken(Bay & ScopeVars & TypeFacts) = KeyToken)
-  )
+  KeyPlaces = Filtered(Bays(Bay = Length(ScopeVars)) & VarToken(Bay & ScopeVars & TypeFacts) = KeyToken)
   KeyToken = RootToken(
     Lexicon(TypeFacts)
     & Type = Lead(Types = Skipped(EntryTypes(TypeFacts) & Maximum(SortPlace(TypeFacts) & 1) - 1))
@@ -290,7 +281,7 @@ ScopeVars & TypeFacts -> KeyPlaces
 ScopeVars & TypeFacts -> OpenPlaces
   OpenPlaces = Filtered(
     Bays(Bay = Length(ScopeVars))
-    & Test = (Bay -> Bool = VarToken(Bay & ScopeVars & TypeFacts) = Text(Anchor(TypeFacts)))
+    & VarToken(Bay & ScopeVars & TypeFacts) = Text(Anchor(TypeFacts))
   )
 
 SizedProbes = TestProbes
@@ -302,7 +293,7 @@ TallSounding = TestProbe
 TestProbe = RowMasks & Sounding
 
 TestProbe & TestProbes -> IsKnown
-  IsKnown = (Length(Filtered(TestProbes & Test = (TestProbe -> Bool = RowMasks(TestProbe) = KnownMasks))) != 0)
+  IsKnown = (Length(Filtered(TestProbes & RowMasks(TestProbe) = KnownMasks)) != 0)
   KnownMasks = RowMasks(TestProbe)
 
 TestProbe & TestProbes -> SparedProbes

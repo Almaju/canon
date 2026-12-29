@@ -216,12 +216,7 @@ Epithet & Title -> Stitch
   )
 
 Expr & Precepts & Task -> IsMatched
-  IsMatched = (Length(
-     Filtered(
-       Precepts
-       & Test = (Precept -> Bool = Packed(Expr(Notion = Tress(Precept & Task))) != Packed(Expr))
-     )
-   ) = 0)
+  IsMatched = (Length(Filtered(Precepts & Packed(Expr(Notion = Tress(Precept & Task))) != Packed(Expr))) = 0)
 
 Factors & Title & Types -> Strung
   Strung = Item(Typedef = Typedef(Shape = Factors & Type = Plain(Title & Types)))
@@ -326,7 +321,7 @@ Precept & Task -> Tress
     when Tidings(Precept & Task) != "ascending by" & Tidings(Precept & Task) != "ties by"
 
 Precepts & Task & Text -> Culled
-  Culled = Filtered(Precepts & Test = (Precept -> Bool = StartsWith(Tidings(Precept & Task) & Text)))
+  Culled = Filtered(Precepts & StartsWith(Tidings(Precept & Task) & Text))
 
 Precepts & Task -> Sorting | Rebuff
   Epithet = "" when Text(Title(Task)) = "Sort"
@@ -343,7 +338,7 @@ Precepts & Task -> Sorting | Rebuff
       & First(Risings) != Nothing
       & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task) = False
   Risings = Culled(Precepts & Task & Text = "ascending")
-  Rogues = Filtered(Precepts & Test = (Precept -> Bool = Tidings(Precept & Task) = ""))
+  Rogues = Filtered(Precepts & Tidings(Precept & Task) = "")
   Sorting = Sorting(Epithet & Fleece = Fleece(Risings & Task) & Strategy = Strategy() & Task)
     when First(Rogues) = Nothing
       & First(Lastings) != Nothing

@@ -20,10 +20,10 @@ Kind -> Shaped
   Shaped = Resulting(Outcomes) when Kind = Outcomes
 
 Kinds & Wanted -> Alike
-  Alike = Filtered(Kinds & Test = (Kind -> Bool = Kind = Kind(Wanted)))
+  Alike = Filtered(Kinds & (Kind = Kind(Wanted)))
 
 Kinds & Wanted -> Others
-  Others = Filtered(Kinds & Test = (Kind -> Bool = Kind != Kind(Wanted)))
+  Others = Filtered(Kinds & Kind != Kind(Wanted))
 
 Kinds -> Possible
   Possible = Plain(Title = "Option" & Types = List(Shaped(Kind = Foremost(Kinds))))

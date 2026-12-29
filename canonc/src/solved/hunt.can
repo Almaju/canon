@@ -16,7 +16,7 @@ Domain = Span & Title
 Domains = List(Domain)
 
 Domains & IsDigital & Title -> Reckonable
-  Reckonable = Limited(Domains = Filtered(Domains & Test = (Domain -> Bool = Text(Title(Domain)) = Text(Title))))
+  Reckonable = Limited(Domains = Filtered(Domains & Text(Title(Domain)) = Text(Title)))
     when IsDigital = False & Text(Title) != "Int"
   Reckonable = Span(Nethermost = 0 & Most = 9223372036854775807) when IsDigital
   Reckonable = Unlimited() when IsDigital = False & Text(Title) = "Int"
@@ -371,12 +371,9 @@ Queries = List(Queried)
 
 Queries & Rulebook & Title -> IsLimit
   IsLimit
-    = (Length(Filtered(Arguments(Queried) & Test = (Expr -> Bool = IsSaying(Expr & Title)))) = 0
+    = (Length(Filtered(Arguments(Queried) & IsSaying(Expr & Title))) = 0
          & Length(
-             Filtered(
-               Slopes(Rulebook & Notion(Expr(Queried)) & Title)
-               & Test = (Slope -> Bool = Nethermost(Slope) >= 0)
-             )
+             Filtered(Slopes(Rulebook & Notion(Expr(Queried)) & Title) & Nethermost(Slope) >= 0)
            ) != 0)
     when First(Queries) = Queried
   IsLimit = False when First(Queries) = Nothing

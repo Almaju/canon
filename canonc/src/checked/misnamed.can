@@ -4,9 +4,7 @@ Arguments & Goal & Registry -> IsWhole
   IsWhole = (Length(
      Filtered(
        Arguments
-       & Test = (Expr -> Bool
-           = Contains(Contained = Goal & Lineage(Registry & Title = Sense(Expr & Registry)))
-         )
+       & Contains(Contained = Goal & Lineage(Registry & Title = Sense(Expr & Registry)))
      )
    ) != 0)
     when Length(Arguments) = 1

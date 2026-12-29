@@ -55,10 +55,8 @@ Bid & Title -> IsTaken
 Bid & Title -> Roster
   Roster = Filtered(
     Makings(Registry(Bid) & Title = Goal(Bid))
-    & Test = (Arrow -> Bool
-        = (Length(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Exponent(Type) != 1))) != 0
-             & Contains(Contained = Title & Components(Arrow)))
-      )
+    & (Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
+         & Contains(Contained = Title & Components(Arrow)))
   )
 
 Bid -> Bared
@@ -130,11 +128,9 @@ Bid -> Misordered
   Misordered = List(
     Filtered(
       Taken(Rosters(Bid) & 1)
-      & Test = (Arrow -> Bool
-          = (Contains(Contained = "<unknown>" & Handful(Bid)) = False
-               & Length(Components(Arrow)) = Length(Handful(Bid))
-               & Ranked(Bid & Senses = Components(Arrow)) != Ranked(Bid & Senses = Handful(Bid)))
-        )
+      & (Contains(Contained = "<unknown>" & Handful(Bid)) = False
+           & Length(Components(Arrow)) = Length(Handful(Bid))
+           & Ranked(Bid & Senses = Components(Arrow)) != Ranked(Bid & Senses = Handful(Bid)))
     )
     & (Arrow -> Text
         = "`{Goal(Bid)}` takes `{Linked(Mark = " * " & Texts = Components(Arrow))}`, not a `{

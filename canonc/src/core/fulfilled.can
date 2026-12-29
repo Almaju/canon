@@ -60,11 +60,11 @@ Glossary & Passage & Traces -> Abrupt
   )
     when IsEntry(Passage)
       & Length(Answers(Passage)) = 1
-      & Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace)))) != 0
+      & Length(Filtered(Traces & IsShowing(Glossary & Trace))) != 0
   Abrupt = List()
     when IsEntry(Passage) = False
       | Length(Answers(Passage)) != 1
-      | Length(Filtered(Traces & Test = (Trace -> Bool = IsShowing(Glossary & Trace)))) = 0
+      | Length(Filtered(Traces & IsShowing(Glossary & Trace))) = 0
 
 Glossary & Passage & Traces -> Escapee
   Escapee = Breakout(Passage & Traces) when First(Traces) = Trace & IsShowing(Glossary & Trace)

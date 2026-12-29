@@ -6,10 +6,8 @@ Arrow & Capabilities & Trials -> IsTried
          & Length(
              Filtered(
                Inputs(Arrow)
-               & Test = (Type -> Bool
-                   = (Spelling(Type) != "Unit"
-                        & Contains(Contained = Spelling(Type) & Capabilities) = False)
-                 )
+               & (Spelling(Type) != "Unit"
+                    & Contains(Contained = Spelling(Type) & Capabilities) = False)
              )
            ) = 0)
 
@@ -23,12 +21,9 @@ Arrow & Model -> IsHeeding
   IsHeeding
     = (Length(Inputs(Arrow)) = 2
          & Length(Listened) = 1
-         & Length(Filtered(Listened & Test = (Text -> Bool = Text = ("Json" | "Msg")))) = 1
+         & Length(Filtered(Listened & (Text = ("Json" | "Msg")))) = 1
          & Spelling(Type(Arrow)) = Model)
-  Listened = Filtered(
-    List(Inputs(Arrow) & (Type -> Text = Spelling(Type)))
-    & Test = (Text -> Bool = Text != Model)
-  )
+  Listened = Filtered(List(Inputs(Arrow) & (Type -> Text = Spelling(Type))) & Text != Model)
 
 Arrow -> IsView
   IsView
@@ -38,19 +33,17 @@ Arrow -> IsView
          & Length(
              Filtered(
                Inputs(Arrow)
-               & Test = (Type -> Bool
-                   = (Spelling(Type) = Title(Type)
-                        & Contains(
-                            Contained = Title(Type)
-                            & ("Bool"
-                                 then "Byte"
-                                 then "Float"
-                                 then "Html"
-                                 then "Int"
-                                 then "String"
-                                 then "Unit")
-                          ) = False)
-                 )
+               & (Spelling(Type) = Title(Type)
+                    & Contains(
+                        Contained = Title(Type)
+                        & ("Bool"
+                             then "Byte"
+                             then "Float"
+                             then "Html"
+                             then "Int"
+                             then "String"
+                             then "Unit")
+                      ) = False)
              )
            ) = 1)
 
@@ -124,12 +117,9 @@ Model = Text
 Model & Performed & Registry -> IsPaged
   IsPaged
     = (Length(
-           Filtered(
-             Performed
-             & Test = (Arrow -> Bool = Length(Components(Arrow)) = 0 & IsModel(Arrow & Model & Registry))
-           )
+           Filtered(Performed & (Length(Components(Arrow)) = 0 & IsModel(Arrow & Model & Registry)))
          ) = 1
-         & Length(Filtered(Performed & Test = (Arrow -> Bool = IsHeeding(Arrow & Model)))) = 1)
+         & Length(Filtered(Performed & IsHeeding(Arrow & Model))) = 1)
 
 Models = List(Text)
 Performed = List(Arrow)
@@ -138,12 +128,12 @@ Performed & Registry -> Models
   Models = Filtered(
     Titles(
       Types = Folded(
-        Filtered(Performed & Test = (Arrow -> Bool = IsView(Arrow)))
+        Filtered(Performed & IsView(Arrow))
         & Types = List(Type)()
         & (Arrow & Types -> Types = Types then Inputs(Arrow))
       )
     )
-    & Test = (Text -> Bool = IsPaged(Performed & Model = Text & Registry))
+    & IsPaged(Performed & Model = Text & Registry)
   )
 
 Program & Registry -> IsPage
@@ -158,15 +148,10 @@ Program & Registry -> Worlds
   )
 
 Program -> IsRun
-  IsRun = (Length(
-     Filtered(Performed(Items = Every(Program)) & Test = (Arrow -> Bool = Realm(Arrow) = Command))
-   ) != 0)
+  IsRun = (Length(Filtered(Performed(Items = Every(Program)) & Realm(Arrow) = Command)) != 0)
 
 Program -> Servers
-  Servers = Filtered(
-    Skipped(Headers(Program) & Length(Imported(Program)))
-    & Test = (Header -> Bool = IsServer(Item(Header)))
-  )
+  Servers = Filtered(Skipped(Headers(Program) & Length(Imported(Program))) & IsServer(Item(Header)))
 
 Program -> Trials
   Trials = Folded(
@@ -191,10 +176,7 @@ Program -> Trials
 
 Program -> Tried
   Trials = Trials(Program)
-  Tried = Filtered(
-    Performed(Items = Own(Program))
-    & Test = (Arrow -> Bool = IsTried(Arrow & Capabilities(Program) & Trials))
-  )
+  Tried = Filtered(Performed(Items = Own(Program)) & IsTried(Arrow & Capabilities(Program) & Trials))
 
 Servers = Headers
 Trials = List(Text)

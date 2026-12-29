@@ -45,7 +45,7 @@ Node & Shelf -> Recipe
     Unique(
       Texts = Filtered(
         (Namings(Node) then Labels(Node))
-        & Test = (Text -> Bool = Value(Key = Text & Map = Names(Shelf)) != Nothing)
+        & Value(Key = Text & Map = Names(Shelf)) != Nothing
       )
     )
   )
@@ -57,7 +57,7 @@ Node & Shelf -> Recipe
     when Length(Imported) = 0 | Owner(Shelf) = "canon"
 
 Node -> IsConcrete
-  IsConcrete = (Length(Filtered(Inner(Node) & Test = (Node -> Bool = IsConcrete(Node) = False))) = 0)
+  IsConcrete = (Length(Filtered(Inner(Node) & IsConcrete(Node) = False)) = 0)
     when Node = (Called | Sequence)
   IsConcrete = (Length(Inner(Node)) = 0) when Node = (Datum | Markup | Quoted)
   IsConcrete = False
@@ -79,14 +79,12 @@ Node -> Labels
   )
 
 Nodes -> IsFilled
-  IsFilled
-    = (Length(Nodes) != 0
-         & Length(Filtered(Nodes & Test = (Node -> Bool = IsConcrete(Node) = False))) = 0)
+  IsFilled = (Length(Nodes) != 0 & Length(Filtered(Nodes & IsConcrete(Node) = False)) = 0)
 
 Offer & Shelf & Trail -> Asking
   Asking = Asked(
     Nodes = List(
-      Filtered(Inputs(Passage(Offer)) & Test = (Node -> Bool = Head(Node) != "Nothing"))
+      Filtered(Inputs(Passage(Offer)) & Head(Node) != "Nothing")
       & (Node -> Asking
           Asking = Made(Shelf & Title = Text(Word) & Trail)
             when Node = Word & Length(Head(Node)) > 1
@@ -152,12 +150,7 @@ Shelf & Title & Trail -> Made
 
 Shelf & Title -> Bareness
   Bareness = Folded(
-    Reversed(
-      Filtered(
-        Offshoots(Shelf & Title)
-        & Test = (Text -> Bool = Known(Shelf & Title = Text) = Nothing)
-      )
-    )
+    Reversed(Filtered(Offshoots(Shelf & Title) & Known(Shelf & Title = Text) = Nothing))
     & Text(Title)
     & (Bareness & Text -> Bareness = Text)
   )
@@ -188,11 +181,9 @@ Shelf & Title -> Spring | Nothing
       List(
         Filtered(
           Finals(Shelf)
-          & Test = (Offer -> Bool
-              = (Outcome(Offer) = Text(Title)
-                   & Contains(Asks(Offer) & Text(Title)) = False
-                   & Joint(Mark = "," & Texts = Refusals(Offer)) != "Nothing")
-            )
+          & (Outcome(Offer) = Text(Title)
+               & Contains(Asks(Offer) & Text(Title)) = False
+               & Joint(Mark = "," & Texts = Refusals(Offer)) != "Nothing")
         )
         & (Offer -> Spring = Spring(Offer & Reach = Length(Asks(Offer))))
       )

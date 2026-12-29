@@ -44,9 +44,7 @@ Backward & Seats & Title -> Unplaced
   Contested = List(
     Filtered(
       Seats
-      & Test = (Seat -> Bool
-          = (Contains(Contained = "{Part(Seat)} {Turn(Seat)}" & Marks(Seats = Backward)) = False)
-        )
+      & Contains(Contained = "{Part(Seat)} {Turn(Seat)}" & Marks(Seats = Backward)) = False
     )
     & (Seat -> Text = Part(Seat))
   )
@@ -60,7 +58,7 @@ Backward & Seats & Title -> Unplaced
   )
     when IsWhole & Length(Contested) != 0
   Unplaced = List(
-    Filtered(Seats & Test = (Seat -> Bool = Turn(Seat) = 0))
+    Filtered(Seats & Turn(Seat) = 0)
     & (Seat -> Text = "`{Title}` takes a `{Part(Seat)}`, and nothing here is one")
   )
     when IsWhole = False
@@ -94,8 +92,8 @@ Goal & IsLoose & Registry & Title -> Fitness
 
 Goal & Registry & Slots -> Namesake
   Namesake = Filtered(
-    Taken(Filtered(Slots & Test = (Text -> Bool = Simple(Title = Text) = Simple(Title = Goal))) & 1)
-    & Test = (Text -> Bool = IsSame(Goal & Registry & Title = Text) = False)
+    Taken(Filtered(Slots & Simple(Title = Text) = Simple(Title = Goal)) & 1)
+    & IsSame(Goal & Registry & Title = Text) = False
   )
     when Contains(Contained = Goal & Slots) = False
   Namesake = List(Text)() when Contains(Contained = Goal & Slots)
@@ -104,12 +102,7 @@ Goal & Registry & Title -> IsNear
   IsNear = (Length(
      Filtered(
        (Lineage(Registry & Title = Goal) then Widening(Registry & Title = Goal))
-       & Test = (Text -> Bool
-           = Contains(
-               Contained = Text
-               & (Lineage(Registry & Title) then Widening(Registry & Title))
-             )
-         )
+       & Contains(Contained = Text & (Lineage(Registry & Title) then Widening(Registry & Title)))
      )
    ) != 0)
 
@@ -134,18 +127,16 @@ Guests & IsLoose & Registry & Seats & Threshold -> Seated
                      & Turn = Served(
                          Guests = Filtered(
                            Guests
-                           & Test = (Guest -> Bool
-                               = (Contains(
-                                      Contained = Turn(Guest)
-                                      & Turns(Seats = (Seats then Seated))
-                                    ) = False
-                                    & Fitness(
-                                        Goal = Sense(Guest)
-                                        & IsLoose
-                                        & Registry
-                                        & Title = Part(Seat)
-                                      ) = Threshold)
-                             )
+                           & (Contains(
+                                  Contained = Turn(Guest)
+                                  & Turns(Seats = (Seats then Seated))
+                                ) = False
+                                & Fitness(
+                                    Goal = Sense(Guest)
+                                    & IsLoose
+                                    & Registry
+                                    & Title = Part(Seat)
+                                  ) = Threshold)
                          )
                        )
                    )

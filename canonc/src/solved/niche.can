@@ -4,12 +4,8 @@ Plain & Worded from core
 Title from kinds
 
 Bay & Clauses & Type -> IsBeholden
-  IsBeholden = (Length(
-     Filtered(
-       Clauses
-       & Test = (Clause -> Bool = Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr(Clause))))
-     )
-   ) != 0)
+  IsBeholden = (Length(Filtered(Clauses & Contains(Contained = Text(Niche(Bay & Type)) & Uttered(Expr(Clause)))))
+     != 0)
 
 Bay & Expr & Parameters & Type -> Ensconced
   Ensconced = Branched(
@@ -40,10 +36,7 @@ Clauses & Inlets & Parameters -> Niches
     & (Bay & Niches -> Niches
         = Niches
             then List(
-                   Filtered(
-                     Alternatives(Bay & Inlets)
-                     & Test = (Type -> Bool = IsBeholden(Bay & Clauses & Type))
-                   )
+                   Filtered(Alternatives(Bay & Inlets) & IsBeholden(Bay & Clauses & Type))
                    & (Type -> Item
                        = Synonym(
                            Parameters
@@ -72,10 +65,7 @@ Parameters & Rooting & Title & Type -> Synonym
 
 Parameters & Type -> Monograms
   Monograms = List(
-    Filtered(
-      Parameters
-      & Test = (Parameter -> Bool = Contains(Contained = Text(Named(Parameter)) & Bodily(Type)))
-    )
+    Filtered(Parameters & Contains(Contained = Text(Named(Parameter)) & Bodily(Type)))
     & (Parameter -> Type = Simply(Title = Named(Parameter)))
   )
 

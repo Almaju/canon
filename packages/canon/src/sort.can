@@ -3,13 +3,13 @@ Distinct = Bool
 Earlier(T) = T
 
 Earlier(T) & List(T) -> Follows where Order(T)
-  Follows = False when Length(Filtered(List & Test = (T -> Bool = T < Earlier))) != 0
-  Follows = True when Length(Filtered(List & Test = (T -> Bool = T < Earlier))) = 0
+  Follows = False when Length(Filtered(List & T < Earlier)) != 0
+  Follows = True when Length(Filtered(List & T < Earlier)) = 0
 
 Follows = Bool
 
 List(T) & Tied(T) -> Ties(T) where Order(T)
-  Ties = Filtered(List & Test = (T -> Bool = T <= Tied & T >= Tied))
+  Ties = Filtered(List & (T <= Tied & T >= Tied))
 
 List(T) -> Ascending where Order(T)
   Ascending = Ascending(Skipped(List & 1))

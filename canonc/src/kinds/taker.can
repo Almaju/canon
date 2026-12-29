@@ -84,10 +84,7 @@ Glossary & Kinds & Title -> Remade
   Remade = Descent(Glossary & Kinds = Wholes & Title) when Length(Wholes) = 1 & Length(Kinds) != 1
   Wholes = Filtered(
     Kinds
-    & Test = (Kind -> Bool
-        = (Contains(Contained = Head(Kind) & Head(Components(Glossary & Kind = Simple(Title))))
-             = False)
-      )
+    & Contains(Contained = Head(Kind) & Head(Components(Glossary & Kind = Simple(Title)))) = False
   )
 
 Glossary & Kinds & Title -> Takers
@@ -96,7 +93,7 @@ Glossary & Kinds & Title -> Takers
   Takers = Nobody when IsNear(Far = Remoteness(Takers = Nearest) & Glossary & Kinds & Title) = False
 
 Glossary & Kinds -> IsReading
-  IsReading = (Length(Filtered(Kinds & Test = (Kind -> Bool = IsJson(Glossary & Kind)))) != 0)
+  IsReading = (Length(Filtered(Kinds & IsJson(Glossary & Kind))) != 0)
 
 IsNear = Bool
 IsReading = Bool

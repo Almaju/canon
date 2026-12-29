@@ -3,7 +3,7 @@ Arrow & Signature & Typedef & Types from canonc
 Arrow & Place & Registry -> Strays
   Strays = Filtered(
     Sites(Place & Types = Inputs(Arrow))
-    & Test = (Site -> Bool = Contains(Contained = Spelling(Type(Site)) & World) = False)
+    & Contains(Contained = Spelling(Type(Site)) & World) = False
   )
     when Realm(Arrow) != Ordinary
   Strays = List(Site)() when Realm(Arrow) = Ordinary

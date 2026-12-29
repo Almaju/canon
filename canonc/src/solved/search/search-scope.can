@@ -99,27 +99,17 @@ GoodTerm = HeightLine & RowMask & SearchTerm
 
 GoodTerm & GoodTerms -> ChosenTerms
   ChosenTerms = GoodTerms
-    when Length(
-      Filtered(
-        GoodTerms
-        & Test = (GoodTerm -> Bool = IsWithin(InnerMask = NewMask & OuterMask = RowMask(GoodTerm)))
-      )
-    ) != 0
+    when Length(Filtered(GoodTerms & IsWithin(InnerMask = NewMask & OuterMask = RowMask(GoodTerm)))) != 0
   ChosenTerms = GoodTerms then GoodTerm
-    when Length(
-      Filtered(
-        GoodTerms
-        & Test = (GoodTerm -> Bool = IsWithin(InnerMask = NewMask & OuterMask = RowMask(GoodTerm)))
-      )
-    ) = 0
+    when Length(Filtered(GoodTerms & IsWithin(InnerMask = NewMask & OuterMask = RowMask(GoodTerm)))) = 0
   NewMask = RowMask(GoodTerm)
 
 GoodTerm & GoodTerms -> SeatedTerms
   NewCost = Cost(SearchTerm(GoodTerm))
   SeatedTerms
-    = Filtered(GoodTerms & Test = (GoodTerm -> Bool = Cost(SearchTerm(GoodTerm)) <= NewCost))
+    = Filtered(GoodTerms & Cost(SearchTerm(GoodTerm)) <= NewCost)
         then GoodTerm
-        then Filtered(GoodTerms & Test = (GoodTerm -> Bool = Cost(SearchTerm(GoodTerm)) > NewCost))
+        then Filtered(GoodTerms & Cost(SearchTerm(GoodTerm)) > NewCost)
 
 GoodTerms = List(GoodTerm)
 
@@ -171,10 +161,7 @@ OpenedSpots = Bays
 
 OpenedSpots & RowTally & ScopeVars & TypeFacts -> OpenProbes
   OpenProbes = List(
-    Filtered(
-      OpenPlaces(ScopeVars & TypeFacts)
-      & Test = (Bay -> Bool = Contains(Contained = Bay & OpenedSpots) = False)
-    )
+    Filtered(OpenPlaces(ScopeVars & TypeFacts) & Contains(Contained = Bay & OpenedSpots) = False)
     & (Bay -> NextProbe
         = NextProbe(
             HeightLine = ""
@@ -240,9 +227,7 @@ SearchFrame & TermTable -> BindProbes
   BindProbes = List(
     Filtered(
       PlacedTerms(TermTable)
-      & Test = (PlacedTerm -> Bool
-          = IsBindable(SearchTerm(PlacedTerm) & TypeFacts(SearchTask(SearchFrame)))
-        )
+      & IsBindable(SearchTerm(PlacedTerm) & TypeFacts(SearchTask(SearchFrame)))
     )
     & (PlacedTerm -> NextProbe
         = NextProbe(
@@ -267,9 +252,7 @@ SearchFrame & TermTable -> GoodTerms
         List(
           Filtered(
             PlacedTerms(TermTable)
-            & Test = (PlacedTerm -> Bool
-                = (SpotToken(ShapeSpot(PlacedTerm) & TermShapes(TermTable)) = GoalToken)
-              )
+            & SpotToken(ShapeSpot(PlacedTerm) & TermShapes(TermTable)) = GoalToken
           )
           & (PlacedTerm -> GoodTerm
               = GoodTerm(
@@ -283,7 +266,7 @@ SearchFrame & TermTable -> GoodTerms
                 )
             )
         )
-        & Test = (GoodTerm -> Bool = IsLit(RowMask(GoodTerm)))
+        & IsLit(RowMask(GoodTerm))
       )
     )
   )

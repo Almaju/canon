@@ -12,12 +12,7 @@ Exponent & Text -> Copied
   Copied = List(Text)() when Exponent <= 0
 
 Factors -> Fields
-  Fields = Fields(
-    List(
-      Filtered(Factors & Test = (Type -> Bool = Exponent(Type) = 1))
-      & (Type -> Text = Title(Type))
-    )
-  )
+  Fields = Fields(List(Filtered(Factors & Exponent(Type) = 1) & (Type -> Text = Title(Type))))
     when Length(Factors) != 1
   Fields = Fields(Types = Factors) when Length(Factors) = 1
 

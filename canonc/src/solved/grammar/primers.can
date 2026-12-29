@@ -6,12 +6,7 @@ Alternated = Primer
 Beginners = Swaths
 
 Bundles & Openings -> Consolidated
-  Consolidated
-    = Bundles
-        then Filtered(
-               Openings
-               & Test = (Text -> Bool = Contains(Contained = Text & Bundles) = False)
-             )
+  Consolidated = Bundles then Filtered(Openings & Contains(Contained = Text & Bundles) = False)
 
 Consolidated = Bundles
 

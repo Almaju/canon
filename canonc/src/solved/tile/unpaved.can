@@ -52,7 +52,7 @@ Mosaic & Rulebook -> Allegiance
   Allegiance = List(Rank(Pact)) when Pact(Rulebook & Task = Task(Mosaic)) = Pact
 
 Mosaics & Rulebook & Task -> Unpaved | Rebuff
-  Reviews = Filtered(Mosaics & Test = (Mosaic -> Bool = IsMated(Mosaic & Rulebook & Task)))
+  Reviews = Filtered(Mosaics & IsMated(Mosaic & Rulebook & Task))
   Unpaved = Finding(
     Items = Unpaving(
       Mosaic

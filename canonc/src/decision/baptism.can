@@ -112,7 +112,7 @@ Casts & Setting & State & Title -> Baptism | Fault
   Baptism = Chased(Casts & Errands = List() & Setting & State & Title)
 
 Casts & Title -> Bystanders
-  Bystanders = Filtered(Casts & Test = (Cased -> Bool = Role(Cased) != Term(Title)))
+  Bystanders = Filtered(Casts & Role(Cased) != Term(Title))
 
 Chased = Decision
 

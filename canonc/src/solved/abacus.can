@@ -70,19 +70,14 @@ Carrier & Enumerand & Precepts & Task -> Heard
   Heard = Taken(
     Filtered(
       Precepts
-      & Test = (Precept -> Bool
-          = Same(
-                Model = Claim(Precept)
-                & Notion = Invoked(Notions = List(Enumerand) & Title(Task))
-              )
-              | Same(
-                  Model = Claim(Precept)
-                  & Notion = Invoked(
-                      Notions = List(Invoked(Notions = List(Enumerand) & Title = Carrier))
-                      & Title(Task)
-                    )
-                )
-        )
+      & (Same(Model = Claim(Precept) & Notion = Invoked(Notions = List(Enumerand) & Title(Task)))
+           | Same(
+               Model = Claim(Precept)
+               & Notion = Invoked(
+                   Notions = List(Invoked(Notions = List(Enumerand) & Title = Carrier))
+                   & Title(Task)
+                 )
+             ))
     )
     & 1
   )
@@ -164,9 +159,7 @@ Polynomial -> IsAlone
   IsAlone = (Written(
      Polynomial = Filtered(
        Polynomial
-       & Test = (Monomial -> Bool
-           = (Text(Spelling(Monomial)) != Text(Spelling(Leaflet(Form = Incoming & Stake = 2))))
-         )
+       & Text(Spelling(Monomial)) != Text(Spelling(Leaflet(Form = Incoming & Stake = 2)))
      )
    ) = Written(Polynomial = Elevated(Figure = Leaflet(Form = Incoming & Stake = 1))))
 
@@ -174,9 +167,7 @@ Polynomial -> Scale
   Scale = Folded(
     Filtered(
       Polynomial
-      & Test = (Monomial -> Bool
-          = (Text(Spelling(Monomial)) = Text(Spelling(Leaflet(Form = Incoming & Stake = 2))))
-        )
+      & Text(Spelling(Monomial)) = Text(Spelling(Leaflet(Form = Incoming & Stake = 2)))
     )
     & Scale = 0
     & (Monomial & Scale -> Scale = Scale + Proximate(Coefficient(Monomial)))

@@ -5,7 +5,7 @@ Agenda(S & T) & Cancel(S) -> Agenda(S & T) where Order(S)
 Agenda(S & T) & Reserve(S & T) -> Agenda(S & T) where Order(S)
 
 Agenda(S & T) & Slot(S) -> Task(T) | Nothing where Order(S)
-  Task = At(Task(Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) = Slot))) & 1)
+  Task = At(Task(Filtered(Plan(Agenda) & Slot(Planned) = Slot)) & 1)
 
 Agenda(S & T) -> Depth
   Depth(Day) = Maximum(Depth(Earlier(Day)) & Depth(Later(Day))) + 1
@@ -30,11 +30,11 @@ Later(S & T) = Agenda(S & T)
 
 Nothing -> Agenda(S & T)
   Plan(Agenda()) = List()
-  Plan(Agenda(Agenda & Cancel)) = Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) != Cancel))
+  Plan(Agenda(Agenda & Cancel)) = Filtered(Plan(Agenda) & Slot(Planned) != Cancel)
   Plan(Agenda(Agenda & Reserve))
-    = Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) < Slot(Reserve)))
+    = Filtered(Plan(Agenda) & Slot(Planned) < Slot(Reserve))
         then Planned(Slot(Reserve) & Task(Reserve))
-        then Filtered(Plan(Agenda) & Test = (Planned -> Bool = Slot(Planned) > Slot(Reserve)))
+        then Filtered(Plan(Agenda) & Slot(Planned) > Slot(Reserve))
     when Contains(Slot(Reserve) & Slots(Agenda)) = False
   Plan(Agenda(Agenda & Reserve)) = Plan(Agenda) when Contains(Slot(Reserve) & Slots(Agenda))
 

@@ -5,7 +5,7 @@ Title from kinds
 Berths = Slots
 
 Carrier & Duty -> Tag
-  Strangers = Filtered(Slots(Duty) & Test = (Slot -> Bool = Text(Titled(Slot)) != Text(Titled(Duty))))
+  Strangers = Filtered(Slots(Duty) & Text(Titled(Slot)) != Text(Titled(Duty)))
   Tag = Titled(Duty) when Text(Titled(Duty)) != Text(Carrier) | First(Strangers) = Nothing
   Tag = Titled(Slot) when Text(Titled(Duty)) = Text(Carrier) & First(Strangers) = Slot
 
@@ -164,11 +164,9 @@ IsNegative & Outlay & Rooms & Slots & Statute & Task -> Charged
          | Length(
              Filtered(
                Rooms
-               & Test = (Polynomial -> Bool
-                   = IsLofty(
-                       Polynomial = Amassed(Addend = Statute & Polynomial & Times = 0 - 1)
-                       & Quest
-                     )
+               & IsLofty(
+                   Polynomial = Amassed(Addend = Statute & Polynomial & Times = 0 - 1)
+                   & Quest
                  )
              )
            ) != 0)
@@ -204,12 +202,7 @@ Notions -> IsStriding
     = (Length(Notions) = 2 & Stripe(Notion = Leading(Notions = Skipped(Notions & 1))) = Invoking)
 
 Notions -> IsUnladen
-  IsUnladen = (Length(
-     Filtered(
-       Notions
-       & Test = (Notion -> Bool = Stripe(Notion) != Naming & Stripe(Notion) != Parting)
-     )
-   ) = 0)
+  IsUnladen = (Length(Filtered(Notions & (Stripe(Notion) != Naming & Stripe(Notion) != Parting))) = 0)
 
 Outlay = Abacus & Milestones & Rulebook & Surpluses
 

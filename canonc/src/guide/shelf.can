@@ -165,25 +165,21 @@ Leaflets & Owner -> Shelf
           & (Depended & Offer -> Depended = Depended then Dependences(Offer))
         )
         then List(
-               Filtered(Offers & Test = (Offer -> Bool = IsServing(Marks & Offer)))
+               Filtered(Offers & IsServing(Marks & Offer))
                & (Offer -> Text = Text(Outcome(Offer)))
              )
   Exposed = Marked(
     Titles = Folded(Taught & Voiced = List(Text)() & (Node & Voiced -> Voiced = Voiced then Voiced(Node)))
   )
-  Fair = Filtered(Proofs & Test = (Example -> Bool = IsRefusing(Example & Refused) = False))
+  Fair = Filtered(Proofs & IsRefusing(Example & Refused) = False)
   Finals = Filtered(
     Offers
-    & Test = (Offer -> Bool
-        = (Value(Key = Text(Outcome(Offer)) & Map = Undergone) = Nothing
-             & Value(Key = Text(Outcome(Offer)) & Map = Names) != Nothing)
-      )
+    & (Value(Key = Text(Outcome(Offer)) & Map = Undergone) = Nothing
+         & Value(Key = Text(Outcome(Offer)) & Map = Names) != Nothing)
   )
   Inventory = Garnered(Leaflets & Role = "own")
   Marks = Marked(Titles = Shapes(Inventory))
-  Names = Marked(
-    Titles = Filtered(Keyed(Inventory) & Test = (Text -> Bool = IsNamed(Basics & Stock & Text)))
-  )
+  Names = Marked(Titles = Filtered(Keyed(Inventory) & IsNamed(Basics & Stock & Text)))
   Offers = Offered(Inventory)
   Proofs = Proofs(Inventory = Garnered(Leaflets & Role = "test"))
   Refused = Marked(
@@ -218,7 +214,7 @@ Leaflets & Owner -> Shelf
             )
         )
         then List(
-               Filtered(Fair & Test = (Example -> Bool = Head(Node = Left(Example)) != ""))
+               Filtered(Fair & Head(Node = Left(Example)) != "")
                & (Example -> Node
                    = Called(Given = Right(Example) & Word = Head(Node = Left(Example)))
                  )
@@ -226,10 +222,7 @@ Leaflets & Owner -> Shelf
   Undergone = Marked(
     Titles = Filtered(
       Depended
-      & Test = (Text -> Bool
-          = (Value(Key = Text & Map = Yielded) != Nothing
-               & Value(Key = Text & Map = Exposed) = Nothing)
-        )
+      & (Value(Key = Text & Map = Yielded) != Nothing & Value(Key = Text & Map = Exposed) = Nothing)
     )
   )
   Witnesses = Witnesses(Inventory = Garnered(Leaflets & Role = "test"))
@@ -237,7 +230,7 @@ Leaflets & Owner -> Shelf
 
 Leaflets & Role -> Garnered
   Garnered = Folded(
-    Filtered(Leaflets & Test = (Leaflet -> Bool = Text(Role(Leaflet)) = Role))
+    Filtered(Leaflets & Text(Role(Leaflet)) = Role)
     & Garnered = List(Item)()
     & (Garnered & Leaflet -> Garnered = Garnered then Inventory(Leaflet))
   )
@@ -256,12 +249,7 @@ Marks = Map(Text & Bool)
 Marks & Offer -> IsServing
   IsServing
     = (Joint(Mark = "," & Texts = Refusals(Offer)) = "Nothing"
-         & Length(
-             Filtered(
-               Asks(Offer)
-               & Test = (Text -> Bool = Contains(" Int Text " & " {Text} ") = False)
-             )
-           ) = 0
+         & Length(Filtered(Asks(Offer) & Contains(" Int Text " & " {Text} ") = False)) = 0
          & Value(Key = Text(Outcome(Offer)) & Map = Marks) != Nothing)
 
 Names = Marks
@@ -294,7 +282,7 @@ Node -> Voiced
   Voiced = List(
     Filtered(
       Everything(Node)
-      & Test = (Node -> Bool
+      & (Node -> Bool
           Bool = False when Node != Asked
           Bool = True when Node = Asked
         )

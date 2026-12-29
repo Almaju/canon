@@ -81,10 +81,7 @@ Declared & Given & Registry & Root & Title -> Unnamed
          & IsHeavy(Title = Root)
          & Length(Members(Registry & Title = Declared)) != 0
          & IsCase(Declared & Registry & Title = Given) = False)
-  Likely = Filtered(
-    Members(Registry & Title = Declared)
-    & Test = (Text -> Bool = Root(Registry & Title = Text) = Root)
-  )
+  Likely = Filtered(Members(Registry & Title = Declared) & Root(Registry & Title = Text) = Root)
   Unnamed = Accused(
     IsWrong
     & Message = "a `{Title}` is asked for here, and this is a `{Given}`{Hint(Claims = Likely)}"
@@ -94,7 +91,7 @@ Declared & Registry & Title -> IsCase
   IsCase = (Length(
      Filtered(
        Lineage(Registry & Title)
-       & Test = (Text -> Bool = Contains(Contained = Text & Members(Registry & Title = Declared)))
+       & Contains(Contained = Text & Members(Registry & Title = Declared))
      )
    ) != 0)
 

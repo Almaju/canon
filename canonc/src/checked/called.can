@@ -46,7 +46,7 @@ Bid & Course -> Undelivered
     when Course = ("known" | "missed")
 
 Bid & Expr -> Optional
-  Optional = Filtered(Origins(Expr) & Test = (Text -> Bool = IsChosen(Choices(Registry(Bid)) & Title = Text)))
+  Optional = Filtered(Origins(Expr) & IsChosen(Choices(Registry(Bid)) & Title = Text))
 
 Bid & Registry & Scope & Spot -> Heeded
   Heeded = Heeded(Bid & Course(Bid) & Registry & Scope & Spot)
@@ -59,7 +59,7 @@ Bid & Title -> Rivals
   Rivals = List(
     Filtered(
       Skipped(Pairing(Bid) & 1)
-      & Test = (Text -> Bool = Text != Title & Owner(Bid & Title = Text) = Owner(Bid & Title))
+      & (Text != Title & Owner(Bid & Title = Text) = Owner(Bid & Title))
     )
     & (Text -> Text
         = "`{Title}` and `{Text}` are two cases of `{Owner(Bid & Title)}`: write `{
@@ -85,20 +85,18 @@ Bid -> Applying
 
 Bid -> Commands
   Commands = Folded(
-    Filtered(Arguments(Bid) & Test = (Expr -> Bool = Lambda(Expr) = Nothing))
+    Filtered(Arguments(Bid) & Lambda(Expr) = Nothing)
     & Commands = List(Text)()
     & (Commands & Expr -> Commands
         = Commands
             then Filtered(
                    Orders(Bid)
-                   & Test = (Text -> Bool
-                       = (Sense(Expr & Registry(Bid)) = "<unknown>"
-                            | IsRelated(
-                                Given = Sense(Expr & Registry(Bid))
-                                & Registry(Bid)
-                                & Title = Text
-                              ))
-                     )
+                   & (Sense(Expr & Registry(Bid)) = "<unknown>"
+                        | IsRelated(
+                            Given = Sense(Expr & Registry(Bid))
+                            & Registry(Bid)
+                            & Title = Text
+                          ))
                  )
       )
   )
@@ -145,7 +143,7 @@ Bid -> Orders
                & Length(
                    Filtered(
                      Makings(Registry(Bid) & Title = Key)
-                     & Test = (Arrow -> Bool = Title(Type = Made(Arrow)) = Goal(Bid))
+                     & Title(Type = Made(Arrow)) = Goal(Bid)
                    )
                  ) != 0)
         )
@@ -164,10 +162,8 @@ Bid -> Unapplied
   Unapplied = List(
     Filtered(
       Applying(Bid)
-      & Test = (Arrow -> Bool
-          = (Length(Inputs(Arrow)) != Length(Handful(Bid))
-               | IsFitting(Handful(Bid) & Registry(Bid) & Types = Inputs(Arrow)) = False)
-        )
+      & (Length(Inputs(Arrow)) != Length(Handful(Bid))
+           | IsFitting(Handful(Bid) & Registry(Bid) & Types = Inputs(Arrow)) = False)
     )
     & (Arrow -> Text
         = "`{Goal(Bid)}` takes a `{
@@ -186,10 +182,7 @@ Bid -> Unlet
 
 Bid -> Unpaired
   Unpaired = List(
-    Filtered(
-      Taken(Pairing(Bid) & 1)
-      & Test = (Text -> Bool = Length(Rivals(Bid & Title = Text)) != 0)
-    )
+    Filtered(Taken(Pairing(Bid) & 1) & Length(Rivals(Bid & Title = Text)) != 0)
     & (Text -> Text = Linked(Mark = "" & Texts = Rivals(Bid & Title = Text)))
   )
 

@@ -193,8 +193,7 @@ Stance -> Operating
   Operating = "lt" when Stance = 1
 
 Takers -> IsWhole
-  IsWhole = (Length(Filtered(Fills(Taker) & Test = (Fill -> Bool = Manner(Fill) != Outright))) = 0)
-    when Takers = Taker
+  IsWhole = (Length(Filtered(Fills(Taker) & Manner(Fill) != Outright)) = 0) when Takers = Taker
   IsWhole = False when Takers = Nobody
 
 Treatment = Text

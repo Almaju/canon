@@ -39,32 +39,28 @@ Aerie & Precepts & Task -> Airing
   )
 
 Aerie & Precepts -> Footings
-  Footings = Filtered(Precepts & Test = (Precept -> Bool = IsFooting(Aerie & Precept)))
+  Footings = Filtered(Precepts & IsFooting(Aerie & Precept))
 
 Aerie & Precepts -> Hardly
   Hardly = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = IsSaying(Expr = Tenor(Equation(Precept)) & Title(Notion(Expr = Aerie)))
-            & Contains(
-                Contained = Text(Packed(Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept)))))
-                & Packings(Arguments = Obverse(Precepts))
-              )
-      )
+    & (IsSaying(Expr = Tenor(Equation(Precept)) & Title(Notion(Expr = Aerie)))
+         & Contains(
+             Contained = Text(Packed(Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept)))))
+             & Packings(Arguments = Obverse(Precepts))
+           ))
   )
 
 Aerie & Precepts -> Toppled
   Toppled = Filtered(
     Precepts
-    & Test = (Precept -> Bool
-        = Contains(
-            Contained = Text(Packed(Expr = Contrary(Expr = Tenor(Equation(Precept)))))
-            & Packings(
-                Arguments = List(
-                  Hardly(Aerie & Precepts)
-                  & (Precept -> Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept))))
-                )
-              )
+    & Contains(
+        Contained = Text(Packed(Expr = Contrary(Expr = Tenor(Equation(Precept)))))
+        & Packings(
+            Arguments = List(
+              Hardly(Aerie & Precepts)
+              & (Precept -> Expr = Beyond(Aerie & Expr = Tenor(Equation(Precept))))
+            )
           )
       )
   )
@@ -103,12 +99,7 @@ IsProven = Bool
 IsStanding = Bool
 
 Limits & Number -> IsPropped
-  IsPropped = (Length(
-     Filtered(
-       Limits
-       & Test = (Limit -> Bool = IsHeld(Limit) & Sense(Limit) = "Ge" & Stake(Limit) >= Number)
-     )
-   ) != 0)
+  IsPropped = (Length(Filtered(Limits & (IsHeld(Limit) & Sense(Limit) = "Ge" & Stake(Limit) >= Number))) != 0)
 
 Lower = Notion
 
@@ -172,9 +163,7 @@ Ranks & Rulebook & Task -> Plateau | Rebuff
   Toppled = Toppled(Aerie & Precepts = Upheld)
   Upheld = Filtered(
     Precepts(Rulebook)
-    & Test = (Precept -> Bool
-        = (Contains(Contained = Rank(Precept) & Ranks) = False & IsUpheld(Notion = Worth(Precept)))
-      )
+    & (Contains(Contained = Rank(Precept) & Ranks) = False & IsUpheld(Notion = Worth(Precept)))
   )
 
 Restraints = Limits

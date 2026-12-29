@@ -120,10 +120,7 @@ Fact & Rulebook & Task & Twig -> IsBorne
          & IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment)))
 
 Fact & Rulebook & Task -> IsWitnessed
-  Defining = Filtered(
-    Precepts(Rulebook)
-    & Test = (Precept -> Bool = Packed(Expr(Notion = Claim(Precept))) = Packed(Expr = Ore(Task)))
-  )
+  Defining = Filtered(Precepts(Rulebook) & Packed(Expr(Notion = Claim(Precept))) = Packed(Expr = Ore(Task)))
   IsWitnessed = (Length(
      Filtered(
        Twigs(
@@ -134,7 +131,7 @@ Fact & Rulebook & Task -> IsWitnessed
          )
          & Notion = Worth(Precept)
        )
-       & Test = (Twig -> Bool = IsBorne(Fact & Rulebook & Task & Twig) = False)
+       & IsBorne(Fact & Rulebook & Task & Twig) = False
      )
    ) = 0)
     when First(Defining) = Precept
@@ -184,7 +181,7 @@ Offshoot = Twigs
 
 Rulebook & Title -> Foretold
   Foretold = List(
-    Filtered(Restraints(Rulebook & Title) & Test = (Limit -> Bool = IsHeld(Limit)))
+    Filtered(Restraints(Rulebook & Title) & IsHeld(Limit))
     & (Limit -> Domain = Domain(Span = Acreage(Sense(Limit) & Stake(Limit)) & Title))
   )
 

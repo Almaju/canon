@@ -41,15 +41,13 @@ Bays & CutWords & RowPair & SizeRule & TypeFacts -> PairedChildren
       & MeasureBase(TypeFacts)
       & TopHeight = SignCode(Bay = 1 & Text = RowPair) - 40
     )
-    & Test = (Text -> Bool
-        = (StepHeight(
-             ChildBlock = Text
-             & ChildCount = Length(Bays)
-             & LineSpan = 2
-             & RowBay = 1
-             & SizeRule
-           ) = RowPair)
-      )
+    & StepHeight(
+        ChildBlock = Text
+        & ChildCount = Length(Bays)
+        & LineSpan = 2
+        & RowBay = 1
+        & SizeRule
+      ) = RowPair
   )
     when MeasureName(TypeFacts) != ""
   PairedChildren = List(SignText(Bay = Length(Bays) & Text = "((")) when MeasureName(TypeFacts) = ""

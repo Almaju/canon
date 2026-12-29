@@ -22,10 +22,7 @@ Assessed = Searched
 Breadth & Duty & Plans & Radix -> Searched
   Searched = Folded(
     (List(
-         Filtered(
-           Ordinals(Upto = Length(Slots(Duty)))
-           & Test = (Ordinal -> Bool = IsListed(Ordinal & Slots(Duty)) = False)
-         )
+         Filtered(Ordinals(Upto = Length(Slots(Duty))) & IsListed(Ordinal & Slots(Duty)) = False)
          & (Ordinal -> Measure = Ordinal)
        )
        then Measure(0))
@@ -150,10 +147,10 @@ Demand = Span
 Digits & Notches & Radix & Sample -> Tariff
   Tariff = 0 - 1
     when Wrapped(Reckoning(Digits & Radix)) != Wrapped(Sample)
-      | Length(Filtered(Digits & Test = (Int -> Bool = Int < 0 | Int >= Radix))) != 0
+      | Length(Filtered(Digits & (Int < 0 | Int >= Radix))) != 0
   Tariff = Notches + 16 * Nullity(Digits)
     when Wrapped(Reckoning(Digits & Radix)) = Wrapped(Sample)
-      & Length(Filtered(Digits & Test = (Int -> Bool = Int < 0 | Int >= Radix))) = 0
+      & Length(Filtered(Digits & (Int < 0 | Int >= Radix))) = 0
 
 Digits -> Nullity
   Nullity = 0 when At(Digits & Length(Digits)) = Int & Int != 0

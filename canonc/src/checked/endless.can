@@ -41,7 +41,7 @@ Beat & Maker & Newcomer & Registry -> IsCircling
   IsCircling = (Length(
      Filtered(
        Fed(Expr(Spot(Beat)) & Maker)
-       & Test = (Expr -> Bool = Landed(Maker & Registry & Title = Sense(Expr & Registry)) = Newcomer)
+       & Landed(Maker & Registry & Title = Sense(Expr & Registry)) = Newcomer
      )
    ) != 0)
 
@@ -78,24 +78,18 @@ Beats = List(Beat)
 
 Beats & Maker & Newcomer & Registry -> Endless
   Endless = Doomed(
-    Beats = Filtered(
-      Beats
-      & Test = (Beat -> Bool = Season(Beat) = "always" & IsCircling(Beat & Maker & Newcomer & Registry))
-    )
+    Beats = Filtered(Beats & (Season(Beat) = "always" & IsCircling(Beat & Maker & Newcomer & Registry)))
     & Message = "this `{Maker}` calls the passage it is in, in every case, so it never ends: `{Newcomer}` already has a passage to `{Maker}`"
   )
-    when Length(Filtered(Beats & Test = (Beat -> Bool = IsLeaving(Beat)))) = 0
-  Endless = List(Fault)()
-    when Length(Filtered(Beats & Test = (Beat -> Bool = IsLeaving(Beat)))) != 0
+    when Length(Filtered(Beats & IsLeaving(Beat))) = 0
+  Endless = List(Fault)() when Length(Filtered(Beats & IsLeaving(Beat))) != 0
 
 Beats & Maker & Newcomer -> Relapsed
   Relapsed = Doomed(
     Beats = Filtered(
       Beats
-      & Test = (Beat -> Bool
-          = (Season(Beat) = "sometimes"
-               & Contains(Contained = Newcomer & Said(Arguments = Fed(Expr(Spot(Beat)) & Maker))))
-        )
+      & (Season(Beat) = "sometimes"
+           & Contains(Contained = Newcomer & Said(Arguments = Fed(Expr(Spot(Beat)) & Maker))))
     )
     & Message = "this `{Maker}` calls the passage it is in on the same `{Newcomer}`, so it never ends: call it on a smaller one"
   )
@@ -181,14 +175,9 @@ Maker & Registry & Title -> Landed
   Landed = Text when First(Meeting) = Text
   Meeting = Filtered(
     Lineage(Registry & Title)
-    & Test = (Text -> Bool
-        = (Length(
-             Filtered(
-               Taking(Goal = Maker & Registry & Title = Text)
-               & Test = (Arrow -> Bool = Length(Components(Arrow)) = 1)
-             )
-           ) != 0)
-      )
+    & Length(
+        Filtered(Taking(Goal = Maker & Registry & Title = Text) & Length(Components(Arrow)) = 1)
+      ) != 0
   )
 
 Meeting = List(Text)

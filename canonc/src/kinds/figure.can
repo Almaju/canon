@@ -35,10 +35,7 @@ Glossary & Kind -> Prime
 
 Glossary & Kind -> Sized
   Sized = Foremost(
-    Kinds = Filtered(
-      Chain(Glossary & Kind = Prime(Glossary & Kind))
-      & Test = (Kind -> Bool = IsMeasure(Glossary & Head(Kind)))
-    )
+    Kinds = Filtered(Chain(Glossary & Kind = Prime(Glossary & Kind)) & IsMeasure(Glossary & Head(Kind)))
   )
 
 IsMeasure = Bool

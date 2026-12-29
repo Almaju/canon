@@ -42,10 +42,7 @@ Valued -> Weighing
   Weighing = "{Packed(Expr(Valued))} {Spelled(Kind(Valued))} {
     Joint(
       Mark = ", "
-      & Texts = List(
-          Filtered(Traces(Valued) & Test = (Trace -> Bool = Trace != Provenance))
-          & (Trace -> Text = Heeded(Trace))
-        )
+      & Texts = List(Filtered(Traces(Valued) & Trace != Provenance) & (Trace -> Text = Heeded(Trace)))
     )
   }"
 

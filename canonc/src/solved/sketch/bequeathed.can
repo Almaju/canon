@@ -57,7 +57,7 @@ IsLoaned & Provisos & Task & Umbrage -> Hallmark
     Expr = Turned(Expr = Manuscript(Task) & Title = "{Title(Task)}Read")
     & Footpace = Paraded(
         Expr = Worded(Title = "{Title(Task)}Read")
-        & Titles = Filtered((List(Title(Task)) then Wrapped(Task)) & Test = (Title -> Bool = Title != ""))
+        & Titles = Filtered((List(Title(Task)) then Wrapped(Task)) & Title != "")
       )
     & Fumble = Contrition(Provisos & Task & Umbrage)
     & Gripe = "{Title(Task)}Refused"

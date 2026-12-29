@@ -65,8 +65,7 @@ Blazon & IsManifold & Pieces & Rulebook & Task -> Emblazonry | Rebuff
 Blazonries = List(Blazonry)
 
 Blazonries & Namesake -> IsBorne
-  IsBorne = (Length(Filtered(Blazonries & Test = (Blazonry -> Bool = Text(Title(Blazonry)) = Text(Namesake))))
-     != 0)
+  IsBorne = (Length(Filtered(Blazonries & Text(Title(Blazonry)) = Text(Namesake))) != 0)
 
 Blazonry = Base & Title
 Emblazonry = Blazon

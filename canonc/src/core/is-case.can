@@ -3,9 +3,7 @@ Entrances & Fill & Fills & Form & Glossary & Head & IsPrimitive & Kind & Kinds &
 Elected = Kind
 
 Glossary & Kind & Title -> IsAnswering
-  IsAnswering
-    = (Length(Manners) != 0
-         & Length(Filtered(Manners & Test = (Manner -> Bool = Manner = Naming))) = 0)
+  IsAnswering = (Length(Manners) != 0 & Length(Filtered(Manners & (Manner = Naming))) = 0)
   Manners = Manners(Takers(Glossary & Kinds = List(Kind) & Title))
 
 Glossary & Kind & Title -> IsTelling

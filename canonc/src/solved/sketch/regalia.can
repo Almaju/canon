@@ -77,14 +77,7 @@ Edicts & Title -> IsCherished
   IsCherished = (Length(
      Filtered(
        Edicts
-       & Test = (Edict -> Bool
-           = (Length(
-                Filtered(
-                  Appeals(Locution(Edict))
-                  & Test = (Morsel -> Bool = Emblem(Morsel) = "<{Title}!>")
-                )
-              ) != 0)
-         )
+       & Length(Filtered(Appeals(Locution(Edict)) & Emblem(Morsel) = "<{Title}!>")) != 0
      )
    ) != 0)
 
@@ -115,8 +108,7 @@ Labels & Tasks -> Commissaries
     Labels
     & Commissaries = List(Task)()
     & (Commissaries & Label -> Commissaries
-        = Commissaries
-            then Filtered(Tasks & Test = (Task -> Bool = Text(Label(Task)) = Text(Label)))
+        = Commissaries then Filtered(Tasks & Text(Label(Task)) = Text(Label))
       )
   )
 
@@ -179,12 +171,7 @@ Title & Wardrobe -> IsSure
   IsSure
     = (Contains(Contained = 0 & List(Value & (Sketch -> Int = Length(Sketch))))
          & Length(Persisting) != 0
-         & Length(
-             Filtered(
-               Persisting
-               & Test = (Sketch -> Bool = IsReprising(Sketch & Title & Wardrobe) = False)
-             )
-           ) = 0)
+         & Length(Filtered(Persisting & IsReprising(Sketch & Title & Wardrobe) = False)) = 0)
     when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Value
   IsSure = False when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
   Persisting = Filtered(Value & Test = (Sketch -> Bool = Length(Sketch) != 0))

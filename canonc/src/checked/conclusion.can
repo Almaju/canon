@@ -28,10 +28,7 @@ Built & Given & Registry & Title -> Misheld
          | IsPlain(Registry & Title = Stem(Named = Title)) = False
          | IsAgreed(Given & Registry & Title)
          | Length(
-             Filtered(
-               Union(Registry & Title = Given)
-               & Test = (Text -> Bool = IsAgreed(Given = Text & Registry & Title))
-             )
+             Filtered(Union(Registry & Title = Given) & IsAgreed(Given = Text & Registry & Title))
            ) != 0)
   Misheld = List("a `{Title}` is asked for here, and this is a `{Given}`") when IsHeld = False
   Misheld = List(Text)() when IsHeld
@@ -80,7 +77,7 @@ Expr & Place -> Clutches
 
 Expr & Place -> Lodged
   Lodged = List(
-    Filtered(Arguments(Passing) & Test = (Expr -> Bool = Length(Arguments(Passing)) = 1))
+    Filtered(Arguments(Passing) & Length(Arguments(Passing)) = 1)
     & (Expr -> Spot = Spot(Expr & Place = "{Place}.0.1"))
   )
     when Passing(Expr) = Passing & Opening(Expr) = Passing
@@ -103,7 +100,7 @@ Given & Registry & Spot & Title -> Unlike
          | Length(
              Filtered(
                Owned(Expr(Spot) & Registry)
-               & Test = (Text -> Bool = Contains(Contained = Text & Lineage(Registry & Title)))
+               & Contains(Contained = Text & Lineage(Registry & Title))
              )
            ) != 0)
   Unlike = List("this is a `{Given}`, and the passage gives a `{Title}`")
@@ -128,7 +125,7 @@ Goal & Lineage & Registry -> Refusable
               then List(
                      Filtered(
                        Taken(Taking(Goal & Registry & Title = Text) & 1)
-                       & Test = (Arrow -> Bool = Length(Components(Arrow)) = 1)
+                       & Length(Components(Arrow)) = 1
                      )
                      & (Arrow -> Text = Refused(Arrow & Goal & Title = Text))
                    )
@@ -153,7 +150,7 @@ Misheld = Claims
 Refusable = Claims
 
 Refusable -> Refusals
-  Refusals = Filtered(Refusable & Test = (Text -> Bool = Text != ""))
+  Refusals = Filtered(Refusable & Text != "")
 
 Refusals = Claims
 Refused = Text

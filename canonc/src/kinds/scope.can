@@ -41,10 +41,7 @@ Bounded = Kind
 Broad = Said
 
 Glossary & Kind & Title -> Portion
-  Portion = Taken(
-    Filtered(Components(Glossary & Kind) & Test = (Kind -> Bool = Head(Kind) = Head(Title)))
-    & 1
-  )
+  Portion = Taken(Filtered(Components(Glossary & Kind) & Head(Kind) = Head(Title)) & 1)
 
 Glossary & Lenders & Scope & Title -> Narrow
   Known = Known(Title & Vocabulary(Glossary))

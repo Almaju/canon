@@ -4,10 +4,7 @@ Folder = Text
 Folder & ReadDirectory -> Files
   Files = List(
     Sorted(
-      Lines = Filtered(
-        Split(Separator = "/" & ReadDirectory)
-        & Test = (Text -> Bool = Substring(Text & From = 1 & To = 1) = "5")
-      )
+      Lines = Filtered(Split(Separator = "/" & ReadDirectory) & Substring(Text & From = 1 & To = 1) = "5")
     )
     & (Text -> File = "{Folder}/{Substring(Text & From = 2 & To = Length(Text))}")
   )
@@ -15,10 +12,7 @@ Folder & ReadDirectory -> Files
 Folder & ReadDirectory -> Folders
   Folders = List(
     Sorted(
-      Lines = Filtered(
-        Split(Separator = "/" & ReadDirectory)
-        & Test = (Text -> Bool = Substring(Text & From = 1 & To = 1) = "2")
-      )
+      Lines = Filtered(Split(Separator = "/" & ReadDirectory) & Substring(Text & From = 1 & To = 1) = "2")
     )
     & (Text -> Folder = "{Folder}/{Substring(Text & From = 2 & To = Length(Text))}")
   )

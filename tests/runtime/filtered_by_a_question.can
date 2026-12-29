@@ -1,0 +1,28 @@
+Done = Bool
+Id = Int
+Kept = List(Todo)
+Limit = Int
+
+Limit & Todos -> Kept
+  Kept = Filtered(Todos & (Done(Todo) = False & Id(Todo) < Limit))
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "{Length(Filtered(Todos & Done(Todo)))}"
+        then "{Length(Filtered(Todos & Done(Todo) = False))}"
+        then "{Length(Filtered(Todos & (Done(Todo) = False & Id(Todo) > 2)))}"
+        then "{Length(Filtered(Todos & (Done(Todo) | Id(Todo) > 2)))}"
+        then "{Length(Kept(Limit = 3 & Todos))}"
+        then "{Length(Filtered((1 then 5 then 3) & Int > 2))}"
+        then "{Length(Filtered((1 then 5 then 3) & (Int = 3)))}"
+        then "{
+               Length(
+                 Filtered(List(Filtered(Todos & Done(Todo)) & (Todo -> Id = Id(Todo))) & (Id = 1))
+               )
+             }"
+  Todos
+    = Todo(Done = True & Id = 1) then Todo(Done = False & Id = 2) then Todo(Done = False & Id = 3)
+
+Todo = Done & Id
+Todos = List(Todo)

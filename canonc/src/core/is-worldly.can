@@ -16,14 +16,12 @@ Known & Title -> IsEmployed
   IsEmployed = (Length(
      Filtered(
        Passes(Known)
-       & Test = (Pass -> Bool
-           = (Bonding(Passage(Pass)) != ""
-                & Contains(Contained = Node(Word(Text(Title))) & Inputs(Passage(Pass))))
-         )
+       & (Bonding(Passage(Pass)) != ""
+            & Contains(Contained = Node(Word(Text(Title))) & Inputs(Passage(Pass))))
      )
    ) != 0)
 
 Knowns = List(Known)
 
 Knowns & Title -> IsManned
-  IsManned = (Length(Filtered(Knowns & Test = (Known -> Bool = IsEmployed(Known & Title)))) != 0)
+  IsManned = (Length(Filtered(Knowns & IsEmployed(Known & Title))) != 0)

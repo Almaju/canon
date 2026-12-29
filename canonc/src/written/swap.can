@@ -53,7 +53,7 @@ Node & Swaps -> Rebuilt
   Rebuilt = Together(Renewed(Nodes = Together & Swaps)) when Node = Together
 
 Node & Swaps -> Swap | Nothing
-  Swap = First(Filtered(Swaps & Test = (Swap -> Bool = Left(Swap) = Node)))
+  Swap = First(Filtered(Swaps & Left(Swap) = Node))
 
 Node & Swaps -> Swapped
   Swapped = Node(Right(Swap)) when Swap(Node & Swaps) = Swap

@@ -26,10 +26,8 @@ Glossary & Kind & Kinds -> IsNamesake
   IsNamesake = (Length(
      Filtered(
        Kinds
-       & Test = (Kind -> Bool
-           = (Kind != Sibling
-                & Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1)))
-         )
+       & (Kind != Sibling
+            & Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1)))
      )
    ) != 0)
   Sibling = Kind
@@ -38,11 +36,8 @@ Glossary & Kinds & Passage -> Crowded
   Crowded = List(
     Filtered(
       Passes(Known(Title = Title(Answering(Passage)) & Vocabulary(Glossary)))
-      & Test = (Pass -> Bool
-          = (Entrances(Passage(Pass)) != Entrances(Passage)
-               & Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass)))
-                   != Unfilled)
-        )
+      & (Entrances(Passage(Pass)) != Entrances(Passage)
+           & Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass))) != Unfilled)
     )
     & (Pass -> Captions = Captions(Passage(Pass)))
   )
@@ -143,8 +138,8 @@ Passage -> Naturally
 Places = List(Int)
 
 Places -> Uppermost
-  Uppermost = 0 when First(Filtered(Places & Test = (Int -> Bool = Int != 0))) = Nothing
-  Uppermost = Int when First(Filtered(Places & Test = (Int -> Bool = Int != 0))) = Int
+  Uppermost = 0 when First(Filtered(Places & Int != 0)) = Nothing
+  Uppermost = Int when First(Filtered(Places & Int != 0)) = Int
 
 Preferred = Int
 Regained = Int

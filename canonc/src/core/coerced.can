@@ -63,7 +63,7 @@ Expr & Kind & Node & Setting & Title -> Recasting
   Recasting = Coerced(
     Expr = Built(
       Arguments = List(
-        Filtered(Limbs & Test = (Kind -> Bool = Head(Kind) != ""))
+        Filtered(Limbs & Head(Kind) != "")
         & (Kind -> Expr = Parted(Expr & Title = Cored(Title = Title(Head(Kind)))))
       )
       & Title = Cored(Title)

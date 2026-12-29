@@ -30,7 +30,7 @@ Glossary & Spots & World -> Settled | Fault
 Glossary & Title -> Places
   Places = Filtered(
     Passes(Known(Title = "Place" & Vocabulary(Glossary)))
-    & Test = (Pass -> Bool = IsPlaced(Glossary & Passage(Pass)) & Entered(Passage(Pass)) = Title)
+    & (IsPlaced(Glossary & Passage(Pass)) & Entered(Passage(Pass)) = Title)
   )
 
 Glossary & Title -> Shelved

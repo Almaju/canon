@@ -29,12 +29,7 @@ Cantos -> Choicest
   Choicest = Tuneful(Cantos) when Length(Cantos) = 1
 
 Cantos -> IsWordy
-  IsWordy = (Length(
-     Filtered(
-       Cantos
-       & Test = (Locution -> Bool = Length(Locution) != 1 | IsAssorted(Locution) = False)
-     )
-   ) != 0)
+  IsWordy = (Length(Filtered(Cantos & (Length(Locution) != 1 | IsAssorted(Locution) = False))) != 0)
 
 Cantos -> Tuneful
   Tuneful = List() when First(Cantos) = Nothing
@@ -89,17 +84,14 @@ Sketch -> Hem
   Hem = Guise(Cue) when First(Sketch) = Cue
 
 Sketches & Wardrobe -> Medley | Rebuff
-  Fullest = Filtered(Sketches & Test = (Sketch -> Bool = Length(Sketch) != 0))
+  Fullest = Filtered(Sketches & Length(Sketch) != 0)
   Medley = Amalgam(
     Cantos = Cantos(Clusters = Clusters(Sketches = Fullest) & Wardrobe)
     & IsGaping = (Length(Fullest) != Length(Sketches))
   )
 
 Sketches -> Clusters
-  Clusters = List(
-    Distinctive(Sketches)
-    & (Text -> Cluster = Filtered(Sketches & Test = (Sketch -> Bool = Text(Hem(Sketch)) = Text)))
-  )
+  Clusters = List(Distinctive(Sketches) & (Text -> Cluster = Filtered(Sketches & Text(Hem(Sketch)) = Text)))
 
 Sketches -> Distinctive
   Distinctive = Folded(

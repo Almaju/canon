@@ -18,9 +18,7 @@ Actuals & Arrow & Carrier & Catalog & Items & Named & Site -> Specific
       & Inputs = Substituted(Actuals & Formals(Arrow) & Types = Swapping(Carrier & Inputs(Arrow) & Items))
       & Parameters = Filtered(
           Parameters(Arrow)
-          & Test = (Parameter -> Bool
-              = (Instantiated(Actuals & Formals(Arrow) & Named(Parameter)) = Named(Parameter))
-            )
+          & Instantiated(Actuals & Formals(Arrow) & Named(Parameter)) = Named(Parameter)
         )
       & Retyped(Actuals & Formals(Arrow) & Type(Arrow))
     )
@@ -69,10 +67,8 @@ Arrow & Carrier & Catalog & Items & Site -> Copied
     when Facet(Arrow & Items) = Type
 
 Arrow & Items -> Facet
-  Facet = Nothing
-    when First(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Functional(Items & Type)))) = Nothing
-  Facet = Type
-    when First(Filtered(Inputs(Arrow) & Test = (Type -> Bool = Functional(Items & Type)))) = Type
+  Facet = Nothing when First(Filtered(Inputs(Arrow) & Functional(Items & Type))) = Nothing
+  Facet = Type when First(Filtered(Inputs(Arrow) & Functional(Items & Type))) = Type
 
 Arrow -> Binders
   Binders = Folded(
@@ -526,7 +522,7 @@ Items & Named -> Takers
 Items & Sites -> Planted
   Planted
     = List(
-          Filtered(Items & Test = (Item -> Bool = Retained(Item & Items)))
+          Filtered(Items & Retained(Item & Items))
           & (Item -> Item = Rewritten(Item & Hoisting(Items & Sites)))
         )
         then Lifts(Catalog(Items) & Gathered = 1 & Items & Sites)
@@ -566,7 +562,7 @@ Items -> Signatures
   Signatures = Length(
     Filtered(
       Items
-      & Test = (Item -> Bool
+      & (Item -> Bool
           Bool = False when Item = Arrow
           Bool = False when Item = Typedef
           Bool = True when Item = Signature

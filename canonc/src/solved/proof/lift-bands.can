@@ -58,16 +58,10 @@ Cosmos & Figment & Figments & LiftLine -> IsRaised
   IsRaised = (Length(
      Filtered(
        LiftBands(Cosmos & Figments & LiftLine)
-       & Test = (LiftBand -> Bool
-           = (IsProvable(
-                  Cosmos(LiftBand)
-                  & LinearSize = FloorSize(LiftBand & LinearSize(Figment))
-                ) = False
-                | IsProvable(
-                    Cosmos(LiftBand)
-                    & LinearSize = RoofSize(LiftBand & LinearSize(Figment))
-                  ) = False)
-         )
+       & (IsProvable(Cosmos(LiftBand) & LinearSize = FloorSize(LiftBand & LinearSize(Figment)))
+              = False
+            | IsProvable(Cosmos(LiftBand) & LinearSize = RoofSize(LiftBand & LinearSize(Figment)))
+                = False)
      )
    ) = 0)
 

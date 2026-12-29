@@ -23,18 +23,15 @@ Headcount & Sketches & Title & Wardrobe -> Curled | Rebuff
         )
         then Medley(Sketches = Terminals & Wardrobe)
     when Length(Terminals) != 0 & Length(Iterations) != 0
-  Iterations = Filtered(Remains & Test = (Sketch -> Bool = Text(Selvedge(Sketch)) = "{Title};"))
+  Iterations = Filtered(Remains & Text(Selvedge(Sketch)) = "{Title};")
   Rebuff = "{Title}: no text of it ends" when Length(Terminals) = 0
   Remains = Beheaded(Headcount & Sketches)
-  Terminals = Filtered(Remains & Test = (Sketch -> Bool = Text(Selvedge(Sketch)) != "{Title};"))
+  Terminals = Filtered(Remains & Text(Selvedge(Sketch)) != "{Title};")
 
 Headcount & Sketches & Title -> Unspooled
   Unspooled = Headcount - 1 when Length(Unwinding) != 0
   Unspooled = Headcount when Length(Unwinding) = 0
-  Unwinding = Filtered(
-    Sketches
-    & Test = (Sketch -> Bool = Length(Sketch) = Headcount & Text(Selvedge(Sketch)) = "{Title};")
-  )
+  Unwinding = Filtered(Sketches & (Length(Sketch) = Headcount & Text(Selvedge(Sketch)) = "{Title};"))
 
 Headcount & Sketches -> Cohesion
   Cohesion = Cohesion(Headcount = Headcount + 1 & Sketches) when IsCohesive(Headcount & Sketches)
@@ -62,15 +59,12 @@ Sketch -> Selvedge
 
 Sketches & Title & Wardrobe -> Braided | Rebuff
   Braided
-    = Medley(
-          Sketches = Filtered(Sketches & Test = (Sketch -> Bool = Text(Hem(Sketch)) != "{Title};"))
-          & Wardrobe
-        )
+    = Medley(Sketches = Filtered(Sketches & Text(Hem(Sketch)) != "{Title};") & Wardrobe)
         then Morsel(
                Reiteration = Medley(
                  Sketches = Beheaded(
                    Headcount = 1
-                   & Sketches = Filtered(Sketches & Test = (Sketch -> Bool = Text(Hem(Sketch)) = "{Title};"))
+                   & Sketches = Filtered(Sketches & Text(Hem(Sketch)) = "{Title};")
                  )
                  & Wardrobe
                )
@@ -83,12 +77,7 @@ Sketches & Title & Wardrobe -> Braided | Rebuff
     & Wardrobe
   )
     when IsForward = False
-  IsForward = (Length(
-     Filtered(
-       Sketches
-       & Test = (Sketch -> Bool = Text(Hem(Sketch)) = "{Title};" & Length(Sketch) > 1)
-     )
-   ) != 0)
+  IsForward = (Length(Filtered(Sketches & (Text(Hem(Sketch)) = "{Title};" & Length(Sketch) > 1))) != 0)
 
 Spiral = Locution
 Terminals = Sketches

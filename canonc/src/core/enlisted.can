@@ -22,9 +22,7 @@ Arguments & Glossary & IsProperty & Pass & Title -> Bidding
   )
 
 Arguments & Leadoff -> Marched
-  Marched
-    = Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr) = False))
-        then Filtered(Trailed & Test = (Expr -> Bool = IsFunction(Expr)))
+  Marched = Filtered(Trailed & IsFunction(Expr) = False) then Filtered(Trailed & IsFunction(Expr))
   Trailed
     = Taken(Skipped(Arguments & Leadoff - 1) & 1)
         then Taken(Arguments & Leadoff - 1)
@@ -112,7 +110,7 @@ Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> Misnamed
   IsMisnamed
     = (Manner = Naming
          & IsLaw(Setting) = False
-         & Length(Filtered(Nodes & Test = (Node -> Bool = Node = Called))) = 0
+         & Length(Filtered(Nodes & (Node = Called))) = 0
          & Suiting(Glossary & Kind & Wanted = Simple(Title)) != "none")
   Misnamed = List(
     Fault(
@@ -132,10 +130,8 @@ Glossary & Node & Nodes & Passage & State -> Trespasses
         then List(
                Filtered(
                  World(Passage)
-                 & Test = (Node -> Bool
-                     = (IsFree(State) = False
-                          & Contains(Contained = Title(Head(Node)) & Touched(State)) = False)
-                   )
+                 & (IsFree(State) = False
+                      & Contains(Contained = Title(Head(Node)) & Touched(State)) = False)
                )
                & (Node -> Trace
                    = Trace(
@@ -154,8 +150,7 @@ Glossary & Node & Nodes & Passage & State -> Trespasses
     when Length(World(Passage)) = 0 & Heralding(Glossary & Passage) = 0 & IsHandling(Glossary & Nodes)
 
 Glossary & Nodes -> IsHandling
-  IsHandling = (Length(Filtered(Nodes & Test = (Node -> Bool = IsWorldly(Glossary & Title = Title(Head(Node))))))
-     != 0)
+  IsHandling = (Length(Filtered(Nodes & IsWorldly(Glossary & Title = Title(Head(Node))))) != 0)
 
 IsComparing = Bool
 IsHandling = Bool

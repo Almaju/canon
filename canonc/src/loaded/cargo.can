@@ -13,9 +13,7 @@ Depot & Volumes -> Cargo | Fault
   Provided = Provided(Volumes = Loaded(Hauled))
   Unnamed = Filtered(
     Strays(Hauled)
-    & Test = (Stray -> Bool
-        = (IsVocal(Title(Stray)) = False & Contains(Key = Title(Stray) & Provided) = False)
-      )
+    & (IsVocal(Title(Stray)) = False & Contains(Key = Title(Stray) & Provided) = False)
   )
 
 Depot & Volumes -> Tallies
@@ -41,7 +39,7 @@ Tallies = Volumes
 Unnamed = Strays
 
 Volume -> Metering
-  Metering = Filtered(Program(Volume) & Test = (Item -> Bool = IsMetering(Item)))
+  Metering = Filtered(Program(Volume) & IsMetering(Item))
 
 Volume -> Offered
   Offered = Folded(
@@ -57,8 +55,8 @@ Volume -> Offered
 
 Volumes -> IsTallied
   IsTallied
-    = (Length(Filtered(Volumes & Test = (Volume -> Bool = Berth(Volume) = "canon:json.can"))) != 0
-         & Length(Filtered(Volumes & Test = (Volume -> Bool = Length(Metering(Volume)) != 0))) != 0)
+    = (Length(Filtered(Volumes & Berth(Volume) = "canon:json.can")) != 0
+         & Length(Filtered(Volumes & Length(Metering(Volume)) != 0)) != 0)
 
 Volumes -> Outset
   Outset = Haul(

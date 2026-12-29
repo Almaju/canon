@@ -45,7 +45,7 @@ Goal & Lineage & Registry -> Errant
             then Reversed(
                    Filtered(
                      Makings(Registry & Title = "-> {Goal}")
-                     & Test = (Arrow -> Bool = Title(Type = Made(Arrow)) = Text)
+                     & Title(Type = Made(Arrow)) = Text
                    )
                  )
       )
@@ -60,7 +60,7 @@ Goal & Lineage & Registry -> Takers
 
 Goal & Registry & Title -> Taking
   Taking = List(Arrow)() when Value(Key = "{Goal} from {Title}" & Map = Takings(Registry)) = Nothing
-  Taking = Reversed(Filtered(Makings & Test = (Arrow -> Bool = IsLed(Arrow & Title)))) then Makings
+  Taking = Reversed(Filtered(Makings & IsLed(Arrow & Title))) then Makings
     when Value(Key = "{Goal} from {Title}" & Map = Takings(Registry)) = Makings
 
 IsLed = Bool

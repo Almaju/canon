@@ -13,16 +13,13 @@ Precept & Rulebook & Yardstick -> IsExceeding
          & Length(
              Filtered(
                Notions(Notion = Claim(Precept))
-               & Test = (Notion -> Bool = IsSummation(Notion & Rulebook & Yardstick) = False)
+               & IsSummation(Notion & Rulebook & Yardstick) = False
              )
            ) = 0)
 
 Rulebook & Yardstick -> Surpluses
   Surpluses = List(
-    Filtered(
-      Precepts(Rulebook)
-      & Test = (Precept -> Bool = IsExceeding(Precept & Rulebook & Yardstick))
-    )
+    Filtered(Precepts(Rulebook) & IsExceeding(Precept & Rulebook & Yardstick))
     & (Precept -> Surplus
         = Surplus(
             Bigger = Leading(Notions(Notion = Claim(Precept)))

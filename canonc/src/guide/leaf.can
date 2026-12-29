@@ -16,14 +16,14 @@ Desk & Title -> Belonging
     Htmls = List(
       Filtered(
         List(Values(Stock(Shelf(Desk))) & (Value(Declared) -> Declared = Declared(Value)))
-        & Test = (Declared -> Bool = Contains(Cased(Node(Declared)) & Text(Title)))
+        & Contains(Cased(Node(Declared)) & Text(Title))
       )
       & (Declared -> Html
           = <p>One of the cases of {Coded(Desk & Script = Text(Named(Declared)))}, beside {
               Enumerated(
                 Linking = "and"
                 & Sayings = List(
-                    Filtered(Cased(Node(Declared)) & Test = (Text -> Bool = Text != Title))
+                    Filtered(Cased(Node(Declared)) & Text != Title)
                     & (Text -> Html = Coded(Desk & Script = Text))
                   )
               )
@@ -58,7 +58,7 @@ Desk & Title -> Leads
   )
     when Length(Takers) != 0
   Leads = Html("") when Length(Takers) = 0
-  Takers = Filtered(Offers(Shelf(Desk)) & Test = (Offer -> Bool = IsTaking(Offer & Title)))
+  Takers = Filtered(Offers(Shelf(Desk)) & IsTaking(Offer & Title))
 
 Desk & Title -> Leaf
   Definition = Html("") when Value(Key = Text(Title) & Map = Stock(Shelf(Desk))) = Nothing
@@ -77,20 +77,14 @@ Desk & Title -> Leaf
 
 Desk & Title -> Losses
   Losers = List(
-    Filtered(
-      Forefront(Shelf(Desk))
-      & Test = (Offer -> Bool = Contains(Refusals(Offer) & Text(Title)))
-    )
+    Filtered(Forefront(Shelf(Desk)) & Contains(Refusals(Offer) & Text(Title)))
     & (Offer -> Html = <li>{Coded(Desk & Script = Headline(Passage(Offer)))}</li>)
   )
   Losses = Html(
     "<h2>When you get it</h2>{Reasons}{
       Exhibits(
         Desk
-        & Proofs = Filtered(
-            Proofs(Shelf(Desk))
-            & Test = (Example -> Bool = Head(Node = Right(Example)) = Text(Title))
-          )
+        & Proofs = Filtered(Proofs(Shelf(Desk)) & Head(Node = Right(Example)) = Text(Title))
       )
     }<ul class=\"decls\">{Fused(Htmls = Losers)}</ul>"
   )
@@ -119,21 +113,13 @@ Desk & Title -> Opening
 
 Desk & Title -> Sightings
   Scenes = List(
-    Filtered(
-      Witnesses(Shelf(Desk))
-      & Test = (Passage -> Bool = Contains(Uttering(Laws(Passage)) & Text(Title)))
-    )
+    Filtered(Witnesses(Shelf(Desk)) & Contains(Uttering(Laws(Passage)) & Text(Title)))
     & (Passage -> Html = Slab(Desk & Script = Shown(Item = Passage)))
   )
   Seen = Filtered(
     Proofs(Shelf(Desk))
-    & Test = (Example -> Bool
-        = (Head(Node = Left(Example)) != Text(Title)
-             & Contains(
-                 (Voiced(Node = Left(Example)) then Labels(Node = Left(Example)))
-                 & Text(Title)
-               ))
-      )
+    & (Head(Node = Left(Example)) != Text(Title)
+         & Contains((Voiced(Node = Left(Example)) then Labels(Node = Left(Example))) & Text(Title)))
   )
   Sightings = Html("") when Length(Seen) = 0 & Length(Scenes) = 0
   Sightings = Html("<h2>Seen in</h2>{Exhibits(Desk & Proofs = Seen)}{Fused(Htmls = Scenes)}")
@@ -169,12 +155,7 @@ Node & Shelf & Title -> IsWritable
 Offer & Title -> IsTaking
   IsTaking
     = (Outcome(Offer) != Text(Title)
-         & Length(
-             Filtered(
-               Inputs(Passage(Offer))
-               & Test = (Node -> Bool = Contains(Namings(Node) & Text(Title)))
-             )
-           ) != 0)
+         & Length(Filtered(Inputs(Passage(Offer)) & Contains(Namings(Node) & Text(Title)))) != 0)
 
 Opening = Html
 Reasons = Text
@@ -182,7 +163,7 @@ Scenes = List(Html)
 Seen = List(Example)
 
 Shelf & Title -> Givers
-  Givers = Filtered(Offers(Shelf) & Test = (Offer -> Bool = Outcome(Offer) = Text(Title)))
+  Givers = Filtered(Offers(Shelf) & Outcome(Offer) = Text(Title))
 
 Sightings = Html
 Takers = List(Offer)

@@ -46,10 +46,7 @@ Band & Desk -> Steps
           = <a href="#{Slug(Offer)}">{
               Fused(
                 Htmls = List(
-                  Filtered(
-                    Asks(Offer)
-                    & Test = (Text -> Bool = Text != ("" | "Nothing") & Text != Title(Band))
-                  )
+                  Filtered(Asks(Offer) & (Text != ("" | "Nothing") & Text != Title(Band)))
                   & (Text -> Html = <span>{Text}</span>)
                 )
               )
@@ -104,16 +101,13 @@ Bands & Desk -> Signposts
     when IsBroad(Shelf(Desk))
 
 Bands -> IsLeading
-  IsLeading = (Length(Filtered(Taken(Bands & 1) & Test = (Band -> Bool = Title(Band) = ""))) != 0)
+  IsLeading = (Length(Filtered(Taken(Bands & 1) & Title(Band) = "")) != 0)
 
 Caption = Text
 Causes = Proofs
 
 Desk & Title -> Pretext
-  Causes = Filtered(
-    Proofs(Shelf(Desk))
-    & Test = (Example -> Bool = Head(Node = Right(Example)) = Text(Title))
-  )
+  Causes = Filtered(Proofs(Shelf(Desk)) & Head(Node = Right(Example)) = Text(Title))
   Pretext = "" when Length(Reproofs(Desk & Title)) = 0 & Length(Causes) = 0
   Pretext = ", for {
     Enumerated(
@@ -141,7 +135,7 @@ Desk -> Failures
         )
       )
     )
-    & Test = (Text -> Bool = Value(Key = Text & Map = Names(Shelf(Desk))) != Nothing)
+    & Value(Key = Text & Map = Names(Shelf(Desk))) != Nothing
   )
   Failures = Html(
     "<h2>When it fails</h2><dl>{
@@ -216,7 +210,7 @@ Desk -> Outside
       )
     )
   )
-  Touching = Filtered(Finals(Shelf(Desk)) & Test = (Offer -> Bool = Length(World(Passage(Offer))) != 0))
+  Touching = Filtered(Finals(Shelf(Desk)) & Length(World(Passage(Offer))) != 0)
 
 Desk -> Sidebar
   Bands = Bands(Shelf(Desk))
@@ -232,10 +226,7 @@ Desk -> Sidebar
   )
 
 Desk -> Underneath
-  Inward = Filtered(
-    Offers(Shelf(Desk))
-    & Test = (Offer -> Bool = Contains(Upward & Text(Headline(Passage(Offer)))) = False)
-  )
+  Inward = Filtered(Offers(Shelf(Desk)) & Contains(Upward & Text(Headline(Passage(Offer)))) = False)
   Underneath = Html(
     "<h2>Underneath</h2><details><summary>{Length(Inward)} more, that the ones above ask in turn</summary><ul class=\"decls\">{
       Fused(
@@ -260,10 +251,7 @@ IsBroad = Bool
 
 IsBroad & Placed -> Hubs
   Hubs
-    = Filtered(
-          Sorted(List(Placed & (Placement -> Text = Text(Hub(Placement)))))
-          & Test = (Text -> Bool = Text != "")
-        )
+    = Filtered(Sorted(List(Placed & (Placement -> Text = Text(Hub(Placement))))) & Text != "")
         then ""
     when IsBroad
   Hubs = "" then List(Placed & (Placement -> Text = Text(Hub(Placement)))) when IsBroad = False
@@ -279,9 +267,7 @@ Offer & Shelf -> Hub
     & Texts = Taken(
         Filtered(
           Asks(Offer)
-          & Test = (Text -> Bool
-              = Contains(List(Finals(Shelf) & (Offer -> Text = Text(Outcome(Offer)))) & Text)
-            )
+          & Contains(List(Finals(Shelf) & (Offer -> Text = Text(Outcome(Offer)))) & Text)
         )
         & 1
       )
@@ -289,7 +275,7 @@ Offer & Shelf -> Hub
 
 Offer & Tallies -> Hub
   Hub = Folded(
-    Filtered(Asks(Offer) & Test = (Text -> Bool = Length(Text) > 1 & Tallied(Tallies & Text) > 2))
+    Filtered(Asks(Offer) & (Length(Text) > 1 & Tallied(Tallies & Text) > 2))
     & Hub = ""
     & (Hub & Text -> Hub
         Hub = Hub when Tallied(Tallies & Text) <= Tallied(Tallies & Text = Text(Hub))
@@ -324,10 +310,7 @@ Owner -> Install
 Placed = List(Placement)
 
 Placed & Text -> Banded
-  Banded = List(
-    Filtered(Placed & Test = (Placement -> Bool = Hub(Placement) = Text))
-    & (Placement -> Offer = Offer(Placement))
-  )
+  Banded = List(Filtered(Placed & Hub(Placement) = Text) & (Placement -> Offer = Offer(Placement)))
 
 Placement = Hub & Offer
 
@@ -342,10 +325,7 @@ Rank = Text
 
 Shelf -> Bands
   Bands = List(
-    Filtered(
-      Unique(Texts = Hubs(IsBroad(Shelf) & Placed))
-      & Test = (Text -> Bool = Length(Banded(Placed & Text)) != 0)
-    )
+    Filtered(Unique(Texts = Hubs(IsBroad(Shelf) & Placed)) & Length(Banded(Placed & Text)) != 0)
     & (Text -> Band = Band(Offers = Banded(Placed & Text) & Title = Text))
   )
   Placed = Placed(Shelf)
@@ -353,20 +333,14 @@ Shelf -> Bands
 Shelf -> Familiar
   Familiar = Filtered(
     List(Keys(Stock(Shelf)) & (Key(Text) -> Text = Text(Key)))
-    & Test = (Text -> Bool
-        = (Value(Key = Text & Map = Kin) != Nothing
-             & Value(Key = Text & Map = Names(Shelf)) != Nothing)
-      )
+    & (Value(Key = Text & Map = Kin) != Nothing & Value(Key = Text & Map = Names(Shelf)) != Nothing)
   )
   Kin = Marked(
     Titles = Folded(Forefront(Shelf) & Kith = List(Text)() & (Kith & Offer -> Kith = Kith then Kith(Offer)))
   )
 
 Shelf -> Forefront
-  Forefront = Filtered(
-    Offers(Shelf)
-    & Test = (Offer -> Bool = Value(Key = Text(Outcome(Offer)) & Map = Names(Shelf)) != Nothing)
-  )
+  Forefront = Filtered(Offers(Shelf) & Value(Key = Text(Outcome(Offer)) & Map = Names(Shelf)) != Nothing)
     when IsBroad(Shelf)
   Forefront = Finals(Shelf) when IsBroad(Shelf) = False
 

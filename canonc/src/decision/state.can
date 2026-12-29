@@ -61,8 +61,7 @@ Like = Node
 Like & Node & Ranges & State -> Narrowed
   Narrowed = State(
     State
-    & Counts = (Filtered(Counts(State) & Test = (Count -> Bool = Node(Count) != Node))
-         then Count(Like & Node & Ranges))
+    & Counts = (Filtered(Counts(State) & Node(Count) != Node) then Count(Like & Node & Ranges))
   )
 
 Narrowed = State
@@ -77,7 +76,7 @@ Node & State & Title -> Recalled
     when Node != Word
 
 Node & State -> Count | Nothing
-  Count = First(Filtered(Counts(State) & Test = (Count -> Bool = Node(Count) = Node)))
+  Count = First(Filtered(Counts(State) & Node(Count) = Node))
 
 Node & State -> Introduced
   Introduced = Bound(
@@ -135,10 +134,7 @@ Passage -> State
 Reading = Expr & Kind & Title
 
 Reading & State -> Noted
-  Noted = State(
-    State
-    & Readings = (Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) != Title)) then Reading)
-  )
+  Noted = State(State & Readings = (Filtered(Readings(State) & Title(Reading) != Title) then Reading))
   Title = Title(Reading)
 
 Readings = List(Reading)
@@ -166,37 +162,24 @@ State & Text -> Steered
 State & Title -> Forgotten
   Forgotten = State(
     State
-    & Checks = Filtered(
-        Checks(State)
-        & Test = (Check -> Bool = Contains(Contained = Title & Mentions(Node(Check))) = False)
-      )
-    & Counts = Filtered(
-        Counts(State)
-        & Test = (Count -> Bool = Contains(Contained = Title & Mentions(Node(Count))) = False)
-      )
-    & Readings = Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) != Title))
+    & Checks = Filtered(Checks(State) & Contains(Contained = Title & Mentions(Node(Check))) = False)
+    & Counts = Filtered(Counts(State) & Contains(Contained = Title & Mentions(Node(Count))) = False)
+    & Readings = Filtered(Readings(State) & Title(Reading) != Title)
     & Relations = Filtered(
         Relations(State)
-        & Test = (Relation -> Bool
-            = (Contains(Contained = Title & Mentions(Node = Left(Relation))) = False
-                 & Contains(Contained = Title & Mentions(Node = Right(Relation))) = False)
-          )
+        & (Contains(Contained = Title & Mentions(Node = Left(Relation))) = False
+             & Contains(Contained = Title & Mentions(Node = Right(Relation))) = False)
       )
     & Tellings = Filtered(
         Tellings(State)
-        & Test = (Telling -> Bool
-            = (Contains(Contained = Title & Mentions(Node(Telling))) = False
-                 & IsRead(Expr(Telling) & Title) = False)
-          )
+        & (Contains(Contained = Title & Mentions(Node(Telling))) = False
+             & IsRead(Expr(Telling) & Title) = False)
       )
-    & Wordings = Filtered(
-        Wordings(State)
-        & Test = (Wording -> Bool = Contains(Contained = Title & Mentions(Node(Wording))) = False)
-      )
+    & Wordings = Filtered(Wordings(State) & Contains(Contained = Title & Mentions(Node(Wording))) = False)
   )
 
 State & Title -> Reading | Nothing
-  Reading = First(Filtered(Readings(State) & Test = (Reading -> Bool = Title(Reading) = Title)))
+  Reading = First(Filtered(Readings(State) & Title(Reading) = Title))
 
 State -> Scope
   Scope = Scope(
