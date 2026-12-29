@@ -76,9 +76,7 @@ fn path_derived_bindings_load_and_run() {
         .items
         .iter()
         .find_map(|item| match item {
-            canon::ast::Item::Function(f)
-                if f.receiver.as_ref().is_some_and(|r| r.name == "Seed") =>
-            {
+            canon::ast::Item::Function(f) if f.name.name == "Seed" && f.extern_wasm.is_some() => {
                 f.extern_wasm.as_ref()
             }
             _ => None,

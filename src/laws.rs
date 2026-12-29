@@ -2,7 +2,7 @@
 //! put to `canonc` for them (`canonc/src/solved/appeal.can`) and what its
 //! answer makes of the file. A free type name in a law stands for any value.
 use crate::ast::{
-    any_within, inputs, within, Block, Expr, FunctionDef, GenericParam, Ident, Item, Module, Param,
+    any_within, inputs, within, Block, Expr, FunctionDef, GenericParam, Ident, Item, Module,
     TypeExpr,
 };
 use crate::error::{CanonError, Result};
@@ -191,14 +191,7 @@ pub fn state(module: &mut Module, written: &Module) {
         let params = match item {
             Item::Function(f) => {
                 let is_one = f.generic_params.is_empty();
-                for p in &f.params {
-                    match &p.ty {
-                        TypeExpr::Product { fields, .. } => {
-                            given.extend(fields.iter().map(|ty| (is_one, ty.clone())))
-                        }
-                        ty => given.push((is_one, ty.clone())),
-                    }
-                }
+                given.extend(f.params.iter().map(|ty| (is_one, ty.clone())));
                 &f.generic_params
             }
             Item::TypeDef(def) => {
@@ -275,12 +268,11 @@ pub fn state(module: &mut Module, written: &Module) {
             let ty = Box::new(input.map_or(ty(name), |(_, ty)| ty.clone()));
             let (count, span) = (*repeated, law.span);
             // `Attribute` beside `Attribute.1` is one value and its part.
-            let ty = match count {
+            match count {
                 _ if *whole => *ty,
                 0 => *ty,
                 _ => TypeExpr::Repeat { ty, count, span },
-            };
-            Param { ty, span }
+            }
         });
         let params = params.collect::<Vec<_>>();
         for (turn, types) in [["Int", "String", "Bool"], ["String", "Int", "Float"]]
@@ -380,7 +372,7 @@ fn variables(
         },
         Expr::Lambda { params, body, .. } => {
             let outer = bound.len();
-            params.iter().for_each(|p| bound.extend(names(&p.ty)));
+            params.iter().for_each(|p| bound.extend(names(p)));
             body.exprs
                 .iter_mut()
                 .for_each(|x| variables(x, fields, bound, free));

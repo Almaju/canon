@@ -20,9 +20,9 @@ pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
     let is_said = |item: &Item| matches!(item, Item::Function(f) if f.sides().is_some());
     // What a binding is asked by, and what it gives: `set`, a `Headers`.
     let bound = module.items.iter().filter_map(|item| match item {
-        Item::Function(f) if f.extern_wasm.is_some() && f.name.name != "Self" => {
+        Item::Function(f) if f.extern_wasm.is_some() => {
             let given = constructed_type_expr(&f.return_ty)?.simple_name()?;
-            Some((&f.name.name[..], given))
+            (given != f.name.name).then_some((&f.name.name[..], given))
         }
         _ => None,
     });
@@ -44,7 +44,6 @@ pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
             if n < start && f.sides().is_none() && crate::loader::is_library(f.span.file) {
                 f.body.exprs.clear();
             }
-            unified(f);
             f.body.exprs.iter_mut().for_each(|e| asked(e, &bound));
         }
     }
@@ -145,84 +144,13 @@ pub(crate) fn interfaces(resolve: &Resolve, bindings: &[String]) -> Option<Strin
     Some(printer.output.into())
 }
 
-/// `f` as `canonc` has every passage: its inputs one by one, under the type
-/// it constructs, or free for an entry.
-pub(crate) fn unified(f: &mut FunctionDef) {
-    if f.sides().is_none() && f.name.name != "Self" {
-        if let Some(first) = f.receiver.take() {
-            let param = Param {
-                ty: named(&first.name, first.span),
-                span: first.span,
-            };
-            f.params.insert(0, param);
-        }
-    }
-    answering(f);
-    let inputs = std::mem::take(&mut f.params).into_iter();
-    f.params = inputs
-        .flat_map(|p| match p.ty {
-            TypeExpr::Product { fields, .. } => fields,
-            ty => vec![ty],
-        })
-        .map(|ty| Param {
-            span: ty.span(),
-            ty,
-        })
-        .collect();
-}
-
-/// Names `f` after what it answers.
-fn answering(f: &mut FunctionDef) {
-    if f.sides().is_some() {
-        return;
-    }
-    let Some(TypeExpr::Named { name, .. }) = constructed_type_expr(&f.return_ty) else {
-        return;
-    };
-    let span = f.name.span;
-    let ident = |name: &str| Ident {
-        name: name.to_string(),
-        span,
-    };
-    let entry = entry_world_of(&f.return_ty).filter(|_| f.extern_wasm.is_none());
-    (f.receiver, f.name) = match entry {
-        Some(EntryWorld::Cli) => (None, ident("main")),
-        Some(EntryWorld::Http) => (None, ident("Response")),
-        None => (Some(ident(name)), ident("Self")),
-    };
-    // A page and a key are looked for under what they are from.
-    if let ("Html" | "JsonKey", [Param { ty, .. }]) = (&name[..], &f.params[..]) {
-        if let TypeExpr::Named { name: from, .. } = ty {
-            let from = Ident {
-                name: from.clone(),
-                span: ty.span(),
-            };
-            (f.receiver, f.name, f.params) = (Some(from), ident(name), Vec::new());
-        }
-    }
-}
-
-fn named(name: &str, span: Span) -> TypeExpr {
-    TypeExpr::Named {
-        name: name.to_string(),
-        generics: Vec::new(),
-        span,
-    }
-}
-
 /// `f` as a source writes it, for the packer: what a binding waits for is
-/// its answer, and it has no body. A law and an example are passages from
-/// their inputs to what they say.
+/// its answer. A law and an example are passages from their inputs to what
+/// they say.
 pub(crate) fn written(mut f: FunctionDef) -> FunctionDef {
     if f.sides().is_some() {
-        f.name.name = "Self".to_string();
+        f.name.name = "Bool".to_string();
     }
-    let from = f.receiver.take().filter(|_| f.name.name != "Self");
-    f.params.extend(from.map(|r| Param {
-        ty: named(&r.name, r.span),
-        span: r.span,
-    }));
-    f.anonymous = true;
     if f.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
         f.return_ty = TypeExpr::Named {
             name: "Future".to_string(),
@@ -235,27 +163,6 @@ pub(crate) fn written(mut f: FunctionDef) -> FunctionDef {
 
 #[derive(Default)]
 pub(crate) struct Places(pub(crate) HashMap<String, Span>);
-
-/// Where the type an answer constructs is.
-fn made(ty: &TypeExpr, place: &str) -> String {
-    match ty {
-        TypeExpr::Named { name, generics, .. }
-            if matches!(&name[..], "Option" | "Result") && !generics.is_empty() =>
-        {
-            made(&generics[0], &format!("{place}.1"))
-        }
-        _ => place.to_string(),
-    }
-}
-
-/// The inputs `of` a passage, those written together one by one.
-fn inputs<'a>(of: impl Iterator<Item = &'a TypeExpr>) -> Vec<TypeExpr> {
-    let each = of.flat_map(|ty| match ty {
-        TypeExpr::Product { fields, .. } => &fields[..],
-        ty => std::slice::from_ref(ty),
-    });
-    each.cloned().collect()
-}
 
 impl Places {
     fn see(&mut self, span: &Span, place: &str) {
@@ -278,7 +185,7 @@ impl Places {
                     TypeExpr::Function {
                         params, return_ty, ..
                     } => {
-                        self.types(&inputs(params.iter()), place);
+                        self.types(params, place);
                         self.ty(return_ty, &format!("{place}.0"));
                     }
                     body => self.ty(body, &format!("{place}.1")),
@@ -293,17 +200,7 @@ impl Places {
                 for g in &f.generic_params {
                     self.see(&g.span, &format!("{place}.{}", g.name.name));
                 }
-                f.receiver.iter().for_each(|r| {
-                    let at = match &f.name.name[..] {
-                        "Self" => made(&f.return_ty, &answer),
-                        _ => format!("{place}.1"),
-                    };
-                    self.see(&r.span, &at)
-                });
-                for (n, p) in f.params.iter().enumerate() {
-                    self.see(&p.span, &format!("{place}.{}", n + 1));
-                    self.ty(&p.ty, &format!("{place}.{}", n + 1));
-                }
+                self.types(&f.params, place);
                 // One with no input is packed with a lone `Unit`.
                 self.body(&f.body, place, f.params.len().max(1));
             }
@@ -406,10 +303,9 @@ impl Places {
                         body,
                         ..
                     } => {
-                        let inputs = inputs(params.iter().map(|p| &p.ty));
-                        self.types(&inputs, &step(0));
+                        self.types(params, &step(0));
                         self.ty(return_ty, &format!("{}.0", step(0)));
-                        self.body(body, &step(0), inputs.len());
+                        self.body(body, &step(0), params.len());
                     }
                     Expr::JsonLit { parts, .. }
                     | Expr::HtmlLit { parts, .. }

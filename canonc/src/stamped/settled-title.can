@@ -1,0 +1,12 @@
+Title from checked
+Type & Types from canonc
+
+SameNames = Types
+SettledTitle = Text
+
+Text & Types -> SettledTitle
+  SameNames = Filtered(Types & PlainWord(Text = Title(Type)) = PlainWord(Text))
+  SettledTitle = Text
+    when Length(SameNames) = 0 | Length(Filtered(Types = SameNames & Title(Type) = Text)) != 0
+  SettledTitle = Title(Type = FirstType(Types = SameNames))
+    when Length(SameNames) != 0 & Length(Filtered(Types = SameNames & Title(Type) = Text)) = 0

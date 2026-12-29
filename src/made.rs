@@ -62,22 +62,6 @@ pub fn make(name: &str, values: impl IntoIterator<Item = Expr>) -> Expr {
     }
 }
 
-/// A text with holes.
-pub fn phrase(parts: Vec<LitPart>) -> Expr {
-    Expr::FormatLit {
-        parts,
-        span: NOWHERE,
-    }
-}
-
-pub fn raw(text: &str) -> LitPart {
-    LitPart::Static(text.to_string())
-}
-
-pub fn hole(value: Expr) -> LitPart {
-    LitPart::Interp(Box::new(value))
-}
-
 impl Expr {
     /// The `name` of this value.
     pub fn to(self, name: &str) -> Expr {
@@ -103,11 +87,6 @@ impl Expr {
             span: NOWHERE,
         }
     }
-
-    /// `no` or `yes`, as this `Bool` says.
-    pub fn choosing(self, no: Expr, yes: Expr) -> Expr {
-        self.told(vec![arm(ty("False"), no), arm(ty("True"), yes)])
-    }
 }
 
 pub fn ty(name: &str) -> TypeExpr {
@@ -120,26 +99,6 @@ pub fn of(name: &str, args: Vec<TypeExpr>) -> TypeExpr {
         generics: args,
         span: NOWHERE,
     }
-}
-
-/// All of `fields` at once.
-pub fn parts(mut fields: Vec<TypeExpr>) -> TypeExpr {
-    match fields.len() {
-        0 => ty("Unit"),
-        1 => fields.remove(0),
-        _ => TypeExpr::Product {
-            fields,
-            span: NOWHERE,
-        },
-    }
-}
-
-/// The inputs of a header as the one parameter of an arrow.
-fn params(inputs: Vec<TypeExpr>) -> Vec<Param> {
-    vec![Param {
-        ty: parts(inputs),
-        span: NOWHERE,
-    }]
 }
 
 /// What a value of the case `ty` gives.
@@ -167,27 +126,12 @@ pub fn named(name: &str, body: TypeExpr) -> Item {
 pub fn passage(inputs: Vec<TypeExpr>, answer: TypeExpr, body: Expr) -> Item {
     let name = constructed_type_name(&answer).expect("an answer has a name");
     Item::Function(FunctionDef {
-        receiver: None,
         name: ident(&name),
         generic_params: vec![],
-        params: params(inputs),
+        params: inputs,
         return_ty: answer,
         body: block(body),
         extern_wasm: None,
-        anonymous: true,
         span: NOWHERE,
     })
-}
-
-/// `value`, its arms answering a `ty`.
-pub fn answering(mut value: Expr, ty: &TypeExpr) -> Expr {
-    if let Expr::Match { arms, .. } = &mut value {
-        for arm in arms {
-            arm.return_ty = ty.clone();
-            if let Some(last) = arm.body.exprs.pop() {
-                arm.body.exprs.push(answering(last, ty));
-            }
-        }
-    }
-    value
 }

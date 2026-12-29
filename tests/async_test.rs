@@ -1,6 +1,6 @@
 //! What a binding says its host gives later, or piece by piece.
 
-use canon::ast::{resolve_new_syntax, Module};
+use canon::ast::{propagate_elided_arm_types, Module};
 use canon::checker;
 
 mod common;
@@ -9,7 +9,7 @@ mod common;
 fn parse(source: &str) -> Module {
     let mut module = common::parsed(source);
     canon::loader::apply_bindings(&mut module.items, Some("canon:builtins/x@0.1.0"));
-    resolve_new_syntax(&mut module);
+    propagate_elided_arm_types(&mut module);
     let mut wit = canon::codegen::vendored_resolve().clone();
     wit.push_str(
         "x.wit",

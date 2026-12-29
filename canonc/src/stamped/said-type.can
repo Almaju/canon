@@ -48,7 +48,7 @@ Atlas & CalledSort -> PipedType
   CalledName = Named(Type = CalleeType(CalledSort))
   CountedTitles = Split(
     Separator = " "
-    & Text = "Sum Difference Product Quotient Remainder BitAnd BitOr BitXor ShiftedLeft ShiftedRight"
+    & Text = "Sum Difference Product Quotient Remainder BitAnd BitOr BitXor ShiftedLeft ShiftedRight Substring"
   )
   IsCountedTitle = Contains(Contained = CalledName & List = CountedTitles)
   IsKeptTitle
@@ -56,7 +56,10 @@ Atlas & CalledSort -> PipedType
         | (CalledName = "List" & Length(StampParts(CalledSort)) = 1)
         | IsMessage(Atlas & Title = Stem(Named = CalledName))
   KeptTitles = Split(Separator = " " & Text = "Joined Append Skip Take")
-  PipedType = AppliedAnswer(Atlas & Type = ReadType(Atlas & Type = CalleeType(CalledSort)))
+  PipedType = AppliedAnswer(
+    Atlas
+    & Type = ReadType(Atlas & Type = PlainOutcome(Atlas & Type = CalleeType(CalledSort)))
+  )
     when CalledName != ("At" | "ByteAt" | "First" | "Folded")
       & IsKeptTitle = False
       & IsCountedTitle = False
@@ -134,6 +137,14 @@ Atlas & Type -> OwnHeads
     & (Type -> Text = HeadName(Type))
   )
 
+Atlas & Type -> PlainOutcome
+  PlainOutcome = PlainType(Text = "Bool")
+    when Title(Type) = ("Eq" | "Lt") & ItemOf(Atlas & Title(Type)) = Nothing
+  PlainOutcome = PlainType(Text = "Int")
+    when Title(Type) = "Length" & ItemOf(Atlas & Title(Type)) = Nothing
+  PlainOutcome = Type
+    when ItemOf(Atlas & Title(Type)) != Nothing | Title(Type) != ("Eq" | "Length" | "Lt")
+
 CalledText & StampParts -> HeldIn
   HeldIn = Type(Exponent = 1 & Named = CalledText & Types = List(SaidType(First(StampParts))))
     when First(StampParts) = StampPart & Named(Type = SaidType(StampPart)) != ""
@@ -162,6 +173,7 @@ OwnHeads = List(Text)
 PipedType = Type
 PlainAnswer = Type
 PlainMatch = Arrow
+PlainOutcome = Type
 SaidType = Type
 SameArrows = ArrowRow
 

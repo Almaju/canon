@@ -53,19 +53,15 @@ pub struct GenericParam {
     pub span: Span,
 }
 
+/// A passage, its inputs one by one, under the name of the type it gives.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FunctionDef {
-    pub receiver: Option<Ident>,
     pub name: Ident,
     pub generic_params: Vec<GenericParam>,
-    pub params: Vec<Param>,
+    pub params: Vec<TypeExpr>,
     pub return_ty: TypeExpr,
     pub body: Block,
     pub extern_wasm: Option<ExternWasm>,
-    /// Declared in the anonymous-arrow form `(A) => B { … }`
-    /// (the language spec, § Types and Functions): the constructor of its output type, with
-    /// `name` synthesized from the constructed type.
-    pub anonymous: bool,
     pub span: Span,
 }
 
@@ -74,12 +70,6 @@ pub struct ExternWasm {
     /// WASI import path, e.g. `"wasi:filesystem/types@0.3.3#read-via-stream"`
     pub path: String,
     pub is_async: bool,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct Param {
-    pub ty: TypeExpr,
-    pub span: Span,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -199,7 +189,7 @@ pub enum Expr {
         span: Span,
     },
     Lambda {
-        params: Vec<Param>,
+        params: Vec<TypeExpr>,
         return_ty: TypeExpr,
         body: Block,
         span: Span,
@@ -364,31 +354,16 @@ pub fn entry_world_of(ty: &TypeExpr) -> Option<EntryWorld> {
     }
 }
 
-/// The Elm-architecture entry triple that makes a program a web app
-/// (see the web target, docs/src/reference/web-target.md). All three are
-/// anonymous, type-selected constructors — no names:
-///
-///   - **view** — `Model => Html`: renders the model.
-///   - **init** — `Unit => Init` where `Init = Model`: the initial model.
-///   - **update** — `Model * Msg => Model`: the model's command for the
-///     stdlib `Msg`, the message the host delivers — or for `Json`, the
-///     message as JSON, for which `canonc` writes an update. `Init` is a
-///     model-alias marker newtype that gives `init` a constructor key of
-///     its own (it would otherwise be the model's nullary constructor).
-///
-/// `Model` is the user's own type; `Html` / `Init` / `Msg` are the
-/// distinguishing types. `WebEntry` carries the lookup key of each so
-/// codegen resolves them without re-scanning.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WebEntry {
-    /// The model type name — `view`'s receiver as written in source.
-    pub model: String,
-    /// `func_table` keys `(receiver, name)` for `init` and `view`.
-    pub init: (Option<String>, String),
-    /// The model's message type: `update` is the command `Model * Msg =>
-    /// Model`, keyed `(model, message)` in codegen's command table.
-    pub update: String,
-    pub view: (Option<String>, String),
+/// Whether `f`, one of `items`, is where `world` comes in: a file that
+/// declares a type of that name gives its own.
+pub fn is_entry(f: &FunctionDef, items: &[Item], world: EntryWorld) -> bool {
+    let is_own = |item: &Item| {
+        matches!(item, Item::TypeDef(t)
+            if t.name.name == f.name.name && t.span.file == f.span.file)
+    };
+    f.extern_wasm.is_none()
+        && entry_world_of(&f.return_ty) == Some(world)
+        && !items.iter().any(is_own)
 }
 
 /// A test is a result newtype of `TestResult` (`SumIsThree = TestResult`)…
@@ -400,264 +375,90 @@ pub fn is_test_newtype(t: &TypeDef) -> bool {
         )
 }
 
-/// …and a test's body is the newtype's constructor from the capabilities
-/// it receives (`Unit => X { … }` for a pure test, `MonotonicClock => X
-/// { … }` for one that reads the clock). After `resolve_new_syntax` a
-/// constructor carries its constructed type as its *receiver* and the
-/// name `Self` (the lone `Unit` input is already stripped to zero
-/// params), so discovery is: a `Self` constructor whose receiver is a
-/// test newtype and whose inputs are all capabilities.
+/// …and what gives it takes capabilities only.
 pub fn is_test_constructor(
     f: &FunctionDef,
     test_types: &HashSet<String>,
     capabilities: &HashSet<String>,
 ) -> bool {
-    f.name.name == "Self"
-        && f.receiver
-            .as_ref()
-            .is_some_and(|r| test_types.contains(&r.name))
-        && f.params.iter().all(|p| {
-            matches!(&p.ty, TypeExpr::Named { name, generics, .. }
-                if generics.is_empty() && capabilities.contains(name))
-        })
+    test_types.contains(&f.name.name)
+        && f.params
+            .iter()
+            .all(|ty| ty.simple_name().is_some_and(|n| capabilities.contains(n)))
 }
 
 /// A **message** is the one input a command takes beside the value it
-/// returns: `Map * Insert => Map` applies an `Insert` to a `Map`. After
-/// `resolve_new_syntax` that arrow is either a `Self` constructor whose
-/// two params include its own receiver, or — declared away from the
-/// type's file — a receiver-extracted function named after one of its
-/// two inputs. Returns `(receiver type, message type)` for either shape,
-/// `None` for anything that is not an arrow returning one of two inputs.
-pub fn message_shape(func: &FunctionDef) -> Option<(String, String)> {
-    let is_self = func.name.name == "Self";
-    let constructed = if is_self {
-        func.receiver.as_ref()?.name.clone()
-    } else {
-        func.name.name.clone()
-    };
-    // Inputs as (full spelling, name): a builtin generic (`List<T>`)
-    // keeps its arguments structured even once instantiated, so the
-    // full spelling tells `List<Int> => List<String>` (a construction)
-    // from `List<Int> => List<Int>`, and the name keys it.
-    let mut components: Vec<(String, String)> = Vec::new();
-    if !is_self {
-        let r = func.receiver.as_ref()?.name.clone();
-        components.push((r.clone(), r));
-    }
-    for param in &func.params {
-        let TypeExpr::Named { name, .. } = &param.ty else {
-            return None;
-        };
-        components.push((type_expr_canonical(&param.ty), name.clone()));
-    }
-    let full = constructed_type_expr(&func.return_ty)
-        .map(type_expr_canonical)
-        .unwrap_or_else(|| constructed.clone());
-    let [a, b] = components.as_slice() else {
-        return None;
-    };
-    let returned = |c: &(String, String)| c.1 == constructed && c.0 == full;
-    match (returned(a), returned(b)) {
-        (true, false) => Some((constructed, b.1.clone())),
-        (false, true) => Some((constructed, a.1.clone())),
+/// gives back: `Insert & Map -> Map` applies an `Insert` to a `Map`.
+/// `None` for a passage that gives back neither of two inputs.
+pub fn message(f: &FunctionDef) -> Option<&TypeExpr> {
+    let given = constructed_type_expr(&f.return_ty).map(type_expr_canonical);
+    let [a, b] = &f.params[..] else { return None };
+    let is_given = |ty: &TypeExpr| Some(type_expr_canonical(ty)) == given;
+    match (is_given(a), is_given(b)) {
+        (true, false) => Some(b),
+        (false, true) => Some(a),
         _ => None,
     }
 }
 
-/// Detects the web-app entry triple among `items` by *shape*, not name.
-/// The anchor is `view` — the sole `Model => Html` whose receiver is a
-/// user type (excluding primitive receivers filters out stdlib `Escaped`,
-/// which converts `Html`/`Int`/`String` to `Html`). From the model,
-/// `init` is the unique nullary constructor whose result aliases the
-/// model, and `update` the model's command for `Msg` or `Json` —
-/// `Model * Msg => Model`, the message the host delivers. Returns `None`
-/// unless all three resolve uniquely.
-pub fn find_web_entry(items: &[Item]) -> Option<WebEntry> {
-    web_entry_by(items, |message| matches!(message, "Msg" | "Json"))
+/// Whether `items` make a web app (docs/src/reference/web-target.md), by
+/// the shape of three passages: `Model -> Html`, `Nothing -> Init` where
+/// `Init` is the model by another name, and `Message & Model -> Model`, the
+/// message being the one the host delivers.
+pub fn is_page(items: &[Item]) -> bool {
+    has_triple(items, |message| matches!(message, "Msg" | "Json"))
 }
 
 /// Whether `items` hold a web app's triple, its update taking any
 /// message: a package's entry scan sees its own files only, and the
-/// message may be a dependency's type (`Frame <- game`).
+/// message may be a dependency's type (`Frame`).
 pub fn has_web_triple(items: &[Item]) -> bool {
-    web_entry_by(items, |message| {
-        !matches!(
-            message,
-            "Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit"
-        )
-    })
-    .is_some()
+    has_triple(items, |message| message != "Html" && !is_primitive(message))
 }
 
-fn web_entry_by(items: &[Item], accepts: impl Fn(&str) -> bool) -> Option<WebEntry> {
-    // Newtype alias map (`X = Y`) for resolving marker types to the model.
+/// A type that is no model.
+fn is_primitive(name: &str) -> bool {
+    matches!(name, "Bool" | "Byte" | "Float" | "Int" | "String" | "Unit")
+}
+
+fn has_triple(items: &[Item], accepts: impl Fn(&str) -> bool) -> bool {
     let mut alias: HashMap<&str, &str> = HashMap::new();
+    let mut passages = Vec::new();
     for item in items {
-        if let Item::TypeDef(td) = item {
-            if let TypeExpr::Named { name, generics, .. } = &td.body {
-                if generics.is_empty() {
-                    alias.insert(td.name.name.as_str(), name.as_str());
-                }
+        match item {
+            Item::TypeDef(t) => {
+                alias.extend(t.body.simple_name().map(|name| (&t.name.name[..], name)))
             }
+            Item::Function(f) if f.extern_wasm.is_none() => passages.push(f),
+            Item::Function(_) => {}
         }
     }
-    let fns: Vec<&FunctionDef> = items
-        .iter()
-        .filter_map(|item| match item {
-            Item::Function(f) if f.extern_wasm.is_none() => Some(f),
-            _ => None,
-        })
-        .collect();
-
-    // Primitive receivers can't be the model, so they mark stdlib
-    // conversions (`Escaped`) rather than the user's `view`.
-    let is_primitive = |n: &str| {
-        matches!(
-            n,
-            "Html" | "String" | "Int" | "Float" | "Bool" | "Unit" | "Byte"
-        )
+    let gives = |f: &FunctionDef, model: &str| {
+        let first = f.return_ty.simple_name();
+        std::iter::successors(first, |name| alias.get(name).copied())
+            .take(24)
+            .any(|name| name == model)
     };
-    // Every `_ => Html` with a non-primitive receiver is a *candidate*
-    // view. There can be more than one — e.g. `markdown`'s
-    // `Markdown => Html` renderer is a non-primitive `_ => Html` too — so
-    // the receiver being a user type is necessary but not sufficient. The
-    // real view is the candidate whose receiver is also the model of a
-    // complete init/update triple; a helper like `Markdown => Html` has
-    // no `Unit => Init` / `Model * Msg => Model`, so it drops out.
-    let candidate_views: Vec<&&FunctionDef> = fns
-        .iter()
-        .filter(|f| {
-            f.params.is_empty()
-                && f.receiver.as_ref().is_some_and(|r| !is_primitive(&r.name))
-                && matches!(&f.return_ty, TypeExpr::Named { name, generics, .. }
-                            if name == "Html" && generics.is_empty())
-        })
-        .collect();
-
-    // Does a named type alias-resolve to `model`?
-    let aliases = |ty: &TypeExpr, model: &str| -> bool {
-        let TypeExpr::Named { name, generics, .. } = ty else {
-            return false;
-        };
-        if !generics.is_empty() {
-            return false;
-        }
-        let mut cur = name.as_str();
-        for _ in 0..24 {
-            if cur == model {
-                return true;
-            }
-            match alias.get(cur) {
-                Some(next) => cur = next,
-                None => return false,
-            }
-        }
-        false
-    };
-
-    let key = |f: &FunctionDef| {
-        (
-            f.receiver.as_ref().map(|r| r.name.clone()),
-            f.name.name.clone(),
-        )
-    };
-
-    // Resolve each candidate view to a full triple; keep only those that
-    // do. Exactly one complete triple makes a web app.
-    let mut resolved: Vec<WebEntry> = Vec::new();
-    for view in &candidate_views {
-        let Some(model) = view.receiver.as_ref().map(|r| r.name.clone()) else {
-            continue;
-        };
-
-        // init: nullary constructor returning a model-aliased type.
-        let inits: Vec<&&FunctionDef> = fns
-            .iter()
-            .filter(|f| {
-                f.name.name == "Self" && f.params.is_empty() && aliases(&f.return_ty, &model)
-            })
-            .collect();
-        let [init] = inits.as_slice() else {
-            continue;
-        };
-
-        // update: `Model * Msg => Model` — the model's command for
-        // `Msg`, the message the host delivers (`canon/web`). The model
-        // may have other commands; this is the one the host applies.
-        let updates: Vec<(String, String)> = fns
-            .iter()
-            .filter(|f| aliases(&f.return_ty, &model))
-            .filter_map(|f| message_shape(f))
-            .filter(|(receiver, message)| *receiver == model && accepts(message))
-            .collect();
-        let [(_, msg)] = updates.as_slice() else {
-            continue;
-        };
-
-        resolved.push(WebEntry {
-            model,
-            init: key(init),
-            update: msg.clone(),
-            view: key(view),
-        });
-    }
-
-    match resolved.as_slice() {
-        [entry] => Some(entry.clone()),
+    // A package may give a page of something else (`Markdown -> Html`): the
+    // model is the one that something starts and something updates.
+    let models = passages.iter().filter_map(|f| match &f.params[..] {
+        [from] if f.return_ty.simple_name() == Some("Html") => from.simple_name(),
         _ => None,
-    }
-}
-
-/// Extract the receiver type from the first component of a parameter list.
-/// In the new syntax `name = (A * B * C) -> ...`, A is the receiver and B, C are params.
-/// For a single param `name = (A) -> ...`, A is the receiver with no extra params.
-/// Returns `(receiver_name, remaining_params)`.
-pub fn extract_receiver_from_params(params: Vec<Param>) -> (Option<Ident>, Vec<Param>) {
-    if params.is_empty() {
-        return (None, params);
-    }
-
-    let mut param_iter = params.into_iter();
-    let first_param = param_iter.next().unwrap();
-    let remaining_original: Vec<Param> = param_iter.collect();
-
-    match first_param.ty {
-        TypeExpr::Product { fields, .. } => {
-            if let Some(first_field) = fields.first() {
-                let recv = match first_field {
-                    TypeExpr::Named { name, span, .. } => Some(Ident {
-                        name: name.clone(),
-                        span: *span,
-                    }),
-                    _ => None,
-                };
-                let mut remaining: Vec<Param> = fields[1..]
-                    .iter()
-                    .map(|f| Param {
-                        ty: f.clone(),
-                        span: f.span(),
-                    })
-                    .collect();
-                remaining.extend(remaining_original);
-                (recv, remaining)
-            } else {
-                (None, remaining_original)
-            }
-        }
-        TypeExpr::Named { ref name, span, .. } => {
-            let recv = Some(Ident {
-                name: name.clone(),
-                span,
-            });
-            (recv, remaining_original)
-        }
-        _ => {
-            let mut result = vec![first_param];
-            result.extend(remaining_original);
-            (None, result)
-        }
-    }
+    });
+    let is_run = |model: &&str| {
+        let given = || passages.iter().copied().filter(|f| gives(f, model));
+        let is_update = |f: &&FunctionDef| {
+            f.name.name == *model
+                && message(f)
+                    .and_then(|m| m.simple_name())
+                    .is_some_and(&accepts)
+        };
+        !is_primitive(model)
+            && *model != "Html"
+            && given().filter(|f| f.params.is_empty()).count() == 1
+            && given().filter(is_update).count() == 1
+    };
+    models.filter(is_run).count() == 1
 }
 
 /// Canonical spelling of a type expression, ignoring spans — the
@@ -792,89 +593,35 @@ pub fn substitute_type_params(
     }
 }
 
-/// The PascalCase pipe/vocabulary spelling of a compiler builtin
-/// method → its canonical (camelCase) implementation name. This is the
-/// tree's surface for operations the compiler owns: `x -> print`,
-/// `1 -> sum(2)`, `"a" -> joined("b")`, `list -> take(3)`. The alias
-/// only resolves at the *builtin* layer — a user/stdlib function of the
-/// same name is found first (func_table lookup precedes the builtin
-/// fallback in both checker and codegen), so `map -> length` still hits
-/// the stdlib `length` on `Map` while `"hi" -> length` falls through to
-/// the `String` builtin. camelCase spellings keep working during
-/// migration; they simply don't pass through here.
-/// A pipe into a function-typed input named `name` applies it — the
-/// value piped in is its first input, the arguments the rest — unless
-/// an argument is a function of that type, a lambda or the input
-/// itself, which hands it to a command (`list -> Keep((T) => Bool {…})`,
-/// `rest -> Keep(Keep)`).
-pub fn applies_function(name: &str, args: &[Expr]) -> bool {
-    !args.iter().any(|a| match a {
-        Expr::Ident(id) => id.name == name,
-        Expr::Lambda { .. } => true,
-        _ => false,
-    })
-}
-
-pub fn builtin_method_alias(name: &str) -> Option<&'static str> {
-    BUILTIN_ALIASES
-        .iter()
-        .find(|(pascal, _)| *pascal == name)
-        .map(|(_, camel)| *camel)
-}
-
-/// One table, both directions: (PascalCase pipe spelling, canonical
-/// camelCase implementation name) for every compiler builtin.
-const BUILTIN_ALIASES: &[(&str, &str)] = &[
-    // Effects
-    ("Eprint", "eprint"),
-    ("Print", "print"),
-    // Int / Float arithmetic — result-type nouns
-    ("Sum", "add"),
-    ("Difference", "sub"),
-    ("Product", "mul"),
-    ("Quotient", "div"),
-    ("Remainder", "rem"),
-    // Int bits — the wasm bitwise instructions
-    ("BitAnd", "bitAnd"),
-    ("BitOr", "bitOr"),
-    ("BitXor", "bitXor"),
-    ("ShiftedLeft", "shl"),
-    ("ShiftedRight", "shr"),
-    // Comparison — the two base predicates (wasm numerics). The derived
-    // comparisons (`Ne`/`Le`/`Gt`/`Ge`) are pure Canon in `canon`
-    // (`int.can`/`float.can`/`string.can`), one dispatch over `Lt`/`Eq`.
-    ("Eq", "eq"),
-    ("Lt", "lt"),
-    // String / List
-    ("Joined", "concat"),
-    ("ByteAt", "byteAt"),
-    ("Length", "length"),
-    ("Substring", "substring"),
-    // Stream (a list maps by constructing: `List((T) => U {…})`)
-    ("Mapped", "map"),
-    // List
-    ("Folded", "fold"),
-    ("Take", "take"),
-    ("Skip", "skip"),
-    ("First", "first"),
-    ("At", "get"),
-    ("Append", "append"),
-    // Stream
-    ("Unfolded", "unfold"),
+/// The operations the compiler owns.
+const BUILTINS: &[&str] = &[
+    "Append",
+    "At",
+    "BitAnd",
+    "BitOr",
+    "BitXor",
+    "ByteAt",
+    "Difference",
+    "Eprint",
+    "Eq",
+    "First",
+    "Folded",
+    "Joined",
+    "Length",
+    "Lt",
+    "Mapped",
+    "Print",
+    "Product",
+    "Quotient",
+    "Remainder",
+    "ShiftedLeft",
+    "ShiftedRight",
+    "Skip",
+    "Substring",
+    "Sum",
+    "Take",
+    "Unfolded",
 ];
-
-/// The PascalCase pipe spelling `canon check --fix` emits for a builtin method
-/// — the inverse direction of `builtin_method_alias`, from the same
-/// table. A name with no mapping (already-PascalCase user/stdlib
-/// methods, and the `String`/`Json` conversion methods) is emitted
-/// unchanged.
-pub fn builtin_pipe_name(name: &str) -> &str {
-    BUILTIN_ALIASES
-        .iter()
-        .find(|(_, camel)| *camel == name)
-        .map(|(pascal, _)| *pascal)
-        .unwrap_or(name)
-}
 
 /// The name the tree gives the function written `take`.
 pub fn capitalised(name: &str) -> String {
@@ -890,30 +637,19 @@ pub fn lowercased(name: &str) -> String {
     first.chain(chars).collect()
 }
 
-/// Whether `name` is the PascalCase pipe spelling of a compiler builtin
-/// (`Sum`, `Print`, `Joined`, …). Builtins are receiver-oriented machine
-/// operations, not constructions — they have no prefix call form, so
-/// `canon check --fix`'s literal-collapse (`"hi" -> Greeting` → `Greeting("hi")`)
-/// must not touch them. The list shrinks as builtins migrate to stdlib
-/// result newtypes (the minimal-primitives doctrine).
+/// Whether `name` is an operation the compiler owns.
 pub fn is_builtin_pipe_vocabulary(name: &str) -> bool {
-    let name = capitalised(name);
-    BUILTIN_ALIASES.iter().any(|(pascal, _)| *pascal == name)
+    BUILTINS.contains(&name)
 }
 
-/// Every builtin's pipe spelling (`Print`, `Sum`, …).
+/// Every one of them.
 pub fn builtin_pipe_vocabulary() -> impl Iterator<Item = &'static str> {
-    BUILTIN_ALIASES.iter().map(|(pascal, _)| *pascal)
+    BUILTINS.iter().copied()
 }
 
-/// The type an arrow *constructs*: its return type with the standard
-/// containers peeled — `Result<Url, InvalidUrl>` constructs `Url`,
-/// `Option<Value>` constructs `Value`, `Future<T>` constructs `T`.
-/// `None` when the return type doesn't name a type (a bare function
-/// type, a product, …), in which case an anonymous declaration has no
-/// derivable identity and is rejected at parse time.
-/// The type an arrow constructs, its arguments kept (`List<U>` for
-/// `Option<List<U>>`).
+/// The type a passage constructs: what it gives, past the containers
+/// (`Result<Url, InvalidUrl>` constructs `Url`), its arguments kept
+/// (`List<U>` for `Option<List<U>>`).
 pub fn constructed_type_expr(ty: &TypeExpr) -> Option<&TypeExpr> {
     match ty {
         TypeExpr::Named { name, generics, .. }
@@ -936,7 +672,6 @@ pub const EQUATION: &str = "=";
 /// Its name's span is the `=` written between them.
 pub fn equation(left: Expr, right: Expr, sign: Span, span: Span) -> FunctionDef {
     FunctionDef {
-        receiver: None,
         name: Ident {
             name: EQUATION.to_string(),
             span: sign,
@@ -963,7 +698,6 @@ pub fn equation(left: Expr, right: Expr, sign: Span, span: Span) -> FunctionDef 
             span,
         },
         extern_wasm: None,
-        anonymous: false,
         span,
     }
 }
@@ -992,14 +726,8 @@ impl FunctionDef {
 }
 
 pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
-    match ty {
-        TypeExpr::Named { name, generics, .. } => {
-            if matches!(name.as_str(), "Result" | "Option" | "Future") && !generics.is_empty() {
-                constructed_type_name(&generics[0])
-            } else {
-                Some(name.clone())
-            }
-        }
+    match constructed_type_expr(ty)? {
+        TypeExpr::Named { name, .. } => Some(name.clone()),
         _ => None,
     }
 }
@@ -1028,17 +756,11 @@ pub fn rename_by(item: &mut Item, to: &dyn Fn(&str, Option<u32>) -> Option<Strin
 
 /// What a passage is given, each value on its own.
 pub fn inputs(f: &FunctionDef) -> Vec<TypeExpr> {
-    let fields = |p: &Param| match &p.ty {
-        TypeExpr::Named { name, .. } if name == "Unit" => vec![],
-        TypeExpr::Product { fields, .. } => fields.clone(),
+    let each = |ty: &TypeExpr| match ty {
+        TypeExpr::Repeat { ty, count, .. } => vec![(**ty).clone(); *count as usize],
         ty => vec![ty.clone()],
     };
-    let each = |ty| match ty {
-        TypeExpr::Repeat { ty, count, .. } => vec![*ty; count as usize],
-        ty => vec![ty],
-    };
-    let given = f.params.iter().flat_map(fields);
-    given.flat_map(each).collect()
+    f.params.iter().flat_map(each).collect()
 }
 
 /// The expressions `e` is directly made of.
@@ -1109,15 +831,12 @@ fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, Place)) {
             names_in_ty(&mut td.body, see);
         }
         Item::Function(f) => {
-            if let Some(r) = &mut f.receiver {
-                see(&mut r.name, Place::Plain);
-            }
             see(&mut f.name.name, Place::Plain);
             for bound in f.generic_params.iter_mut().flat_map(|g| &mut g.bound) {
                 names_in_ty(bound, see);
             }
             for p in &mut f.params {
-                names_in_ty(&mut p.ty, see);
+                names_in_ty(p, see);
             }
             names_in_ty(&mut f.return_ty, see);
             for e in &mut f.body.exprs {
@@ -1177,7 +896,7 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, Place)) {
             params, return_ty, ..
         } => {
             for p in params {
-                names_in_ty(&mut p.ty, see);
+                names_in_ty(p, see);
             }
             names_in_ty(return_ty, see);
         }
@@ -1225,139 +944,6 @@ pub fn plain_name(text: &str) -> &str {
         rest = tail;
     }
     text
-}
-
-/// Post-parse transformation: resolve PascalCase function definitions.
-/// - If the name matches a TypeDef in the same module → it's a validated constructor
-///   (set receiver = type name, rename to "Self")
-/// - Otherwise → it's a trait implementation
-///   (extract first param as receiver)
-pub fn resolve_new_syntax(module: &mut Module) {
-    // `List` is the one builtin type a declaration may construct
-    // (`(Each<T, U> * List<T>) => List<U>`).
-    let type_names: HashSet<String> = module
-        .items
-        .iter()
-        .filter_map(|item| {
-            if let Item::TypeDef(td) = item {
-                // Skip trait definitions (function types) — they're not constructible types
-                if matches!(td.body, TypeExpr::Function { .. }) {
-                    return None;
-                }
-                Some(td.name.name.clone())
-            } else {
-                None
-            }
-        })
-        .chain(std::iter::once("List".to_string()))
-        .collect();
-
-    for item in &mut module.items {
-        if let Item::Function(func) = item {
-            // A lone `Unit` input is the nullary case: `Unit => AddForm` ≡
-            // `() => AddForm`, and `Unit => Run` ≡ the entry. `Unit`
-            // is the single-value type — it carries no data and is
-            // auto-supplied at call sites — so strip it to zero params and
-            // let the zero-arg-constructor machinery take over unchanged
-            // (`AddForm()` still calls it, the entry still renames to
-            // `main` below).
-            if func.anonymous && func.params.len() == 1 {
-                if let TypeExpr::Named { name, generics, .. } = &func.params[0].ty {
-                    if name == "Unit" && generics.is_empty() {
-                        func.params.clear();
-                    }
-                }
-            }
-            if func.receiver.is_none() && func.name.name != "main" && is_type_name(&func.name.name)
-            {
-                // A repetition has no first input to land on, and landing
-                // on a generic one would drop its parameters: these arrows
-                // join the family of the type they build wherever that
-                // type is declared (`Point^2 => Eq` beside the prelude's
-                // `Eq`, `<T>(Bag<T>) => Length` beside its `Length`).
-                let joins = func.anonymous
-                    && (!func.generic_params.is_empty()
-                        || matches!(
-                            func.params.first().map(|p| &p.ty),
-                            Some(TypeExpr::Repeat { .. })
-                        )
-                        || matches!(
-                            func.params.first().map(|p| &p.ty),
-                            Some(TypeExpr::Named { generics, .. }) if !generics.is_empty()
-                        ));
-                if type_names.contains(&func.name.name) || joins {
-                    // Constructor (including zero-arg): set receiver to type name, rename to "Self"
-                    let recv_name = func.name.name.clone();
-                    let recv_span = func.name.span;
-                    func.receiver = Some(Ident {
-                        name: recv_name,
-                        span: recv_span,
-                    });
-                    func.name = Ident {
-                        name: "Self".to_string(),
-                        span: func.name.span,
-                    };
-                    // A multi-input constructor parses its input product
-                    // as ONE Product param (`Map * Key => Contains`).
-                    // Trait impls split that product via
-                    // `extract_receiver_from_params`; constructors keep
-                    // no runtime receiver, so flatten it into one param
-                    // per component here — downstream (wasm param
-                    // lowering, local-scope registration, commutative
-                    // keying) only understands `Named` params.
-                    if func.params.len() == 1 {
-                        if let TypeExpr::Product { fields, .. } = &func.params[0].ty {
-                            func.params = fields
-                                .iter()
-                                .map(|f| Param {
-                                    ty: f.clone(),
-                                    span: f.span(),
-                                })
-                                .collect();
-                        }
-                    }
-                } else if func.anonymous && entry_world_of(&func.return_ty).is_some() {
-                    // An anonymous entry, selected by its world-shaped
-                    // return: `Stdout * SystemClock => Run { … }` or
-                    // `Environment * Request => Response { … }`. Keep it a
-                    // free function (no input extracted as a receiver),
-                    // one param per input: the capabilities it receives
-                    // (none: `Unit => Run`, the `Unit` param was already
-                    // stripped above), and the request. A CLI entry is
-                    // renamed to the canonical `main` so entry selection,
-                    // the ordering exemption, and codegen's `$start`
-                    // inlining all recognize it.
-                    if let [Param {
-                        ty: TypeExpr::Product { fields, .. },
-                        ..
-                    }] = func.params.as_slice()
-                    {
-                        func.params = fields
-                            .iter()
-                            .map(|f| Param {
-                                ty: f.clone(),
-                                span: f.span(),
-                            })
-                            .collect();
-                    }
-                    if entry_world_of(&func.return_ty) == Some(EntryWorld::Cli) {
-                        func.name = Ident {
-                            name: "main".to_string(),
-                            span: func.name.span,
-                        };
-                    }
-                } else if !func.params.is_empty() {
-                    // Trait impl: extract first component as receiver
-                    let old_params = std::mem::take(&mut func.params);
-                    let (receiver, new_params) = extract_receiver_from_params(old_params);
-                    func.receiver = receiver;
-                    func.params = new_params;
-                }
-            }
-        }
-    }
-
-    propagate_elided_arm_types(module);
 }
 
 /// Sentinel type name the parser records for a dispatch arm written

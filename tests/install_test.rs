@@ -253,8 +253,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     // vendored path (`bindgen/example/widget@1.0.0/gadget.can`). Each is a
     // string-anchored constructor — the loader lifts it into an extern
     // whose `extern_wasm.path` names the WIT fragment from the string body
-    // (`spin` constructs the minted `Spin` newtype, receiver-renamed to
-    // `Self`), so we key on the derived URN rather than the function name.
+    // (`spin` gives a `Spin`), so we key on the derived URN rather than the function name.
     let extern_paths: Vec<String> = result
         .module
         .items

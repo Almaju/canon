@@ -77,7 +77,7 @@ impl Packer {
                 {
                     self.tag('s').text(&t.name.name);
                     self.each(&t.generic_params, Self::letter)?;
-                    self.each(params.iter().flat_map(factors), Self::ty)?;
+                    self.each(params, Self::ty)?;
                     self.ty(return_ty)?;
                     self.tag(';');
                     return generic_params.is_empty().then_some(());
@@ -94,11 +94,11 @@ impl Packer {
                     self.tag('=').expr(left)?;
                     return self.expr(right);
                 }
-                f.anonymous.then(|| self.tag('a').text(""))?;
+                self.tag('a').text("");
                 self.each(&f.generic_params, Self::letter)?;
                 match &f.params[..] {
                     [] => self.each(&[named("Unit")], Self::ty)?,
-                    params => self.each(params.iter().flat_map(|p| factors(&p.ty)), Self::ty)?,
+                    params => self.each(params, Self::ty)?,
                 }
                 self.ty(&f.return_ty)?;
                 self.each(&f.body.exprs, Self::expr)
@@ -176,7 +176,6 @@ impl Packer {
                 body,
                 ..
             } => {
-                let params = params.iter().flat_map(|p| factors(&p.ty));
                 self.tag('l').each(params, Self::ty)?;
                 self.ty(return_ty)?;
                 self.each(&body.exprs, Self::expr)?;
@@ -200,10 +199,7 @@ impl Packer {
                 ..
             } => {
                 self.steps(receiver)?;
-                match *piped
-                    || is_type_name(&method.name)
-                    || builtin_pipe_name(&method.name) != method.name
-                {
+                match *piped || is_type_name(&method.name) {
                     true => {
                         self.0 += ">1:";
                         self.applied(&method.name, type_args)?;
@@ -384,20 +380,22 @@ impl Unpacker<'_> {
                 self.product().expect("a type holds something")
             }
             _ => {
-                let params: Vec<_> = self.product().into_iter().collect();
+                let mut params = self.each(Self::ty);
+                if tag != b's' && matches!(&params[..], [one] if one.simple_name() == Some("Unit"))
+                {
+                    params.clear();
+                }
                 let return_ty = self.ty();
                 let body = self.block();
                 if tag != b's' {
                     name.name = constructed_type_name(&return_ty).expect("a type it builds");
                     return Item::Function(FunctionDef {
-                        receiver: None,
                         name,
                         generic_params,
-                        params: params.into_iter().map(param).collect(),
+                        params,
                         return_ty,
                         body,
                         extern_wasm: None,
-                        anonymous: true,
                         span: NOWHERE,
                     });
                 }
@@ -506,7 +504,7 @@ impl Unpacker<'_> {
                 }
             }
             b'l' => Expr::Lambda {
-                params: self.product().into_iter().map(param).collect(),
+                params: self.each(Self::ty),
                 return_ty: self.ty(),
                 body: self.block(),
                 span,
@@ -584,10 +582,6 @@ impl Unpacker<'_> {
             span: NOWHERE,
         }
     }
-}
-
-fn param(ty: TypeExpr) -> Param {
-    Param { ty, span: NOWHERE }
 }
 
 fn format_float(value: f64) -> String {

@@ -3,7 +3,6 @@ Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Tit
 Packed from core
 
 AddedItem = StampedProgramItems
-AfterDot = Text
 AliasedMember = StampLedger
 AnswerLetters = Parameters
 
@@ -306,7 +305,6 @@ Atlas & Title -> LoneTitle | Nothing
 Atlas & Type -> IsArityRight
   IsArityRight = (Length(SchemaLetters(Atlas & Title(Type))) = Length(Types(Type)))
 
-BeforeDot = Text
 BoundKin = Types
 BoundLedger = StampLedger
 BoundPlace = Text
@@ -357,14 +355,12 @@ Faults -> FaultLines
   )
 
 FirstAtlas = Atlas
-FirstText = Text
 HeldItem = ItemStamp
 HomeOf = Text
 IdentitySchemas = Schemas
 IsArityRight = Bool
 IsLoopedItem = Bool
 IsLoopedTitle = Bool
-IsLowerCase = Bool
 IsSchema = Bool
 
 Item & Registrant & Splitting -> SplitOff
@@ -479,7 +475,6 @@ OrderReason = Text
 OriginLine = Text
 PackedItems = Text
 PlacedType = RankedTypes
-PlainWord = Text
 RankedTypes = Types
 
 RankedTypes & Type -> PlacedType
@@ -574,7 +569,19 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }{SheetText(Text = "{PackedItems(Items(ItemsStamp))};")}"
+  }{SheetText(Text = "{PackedItems(Items(ItemsStamp))};")}{
+    SheetText(
+      Text = "{
+        PackedItems(
+          Items = ShownItems(
+            Atlas = SplitAtlas
+            & Registrants(Splitting)
+            & StampLedger = StampLedger(ItemsStamp)
+          )
+        )
+      };"
+    )
+  }"
     when Length(LoopFaults) = 0
   StampedProgram = SheetText(Text = FaultLines(Faults = LoopFaults)) when Length(LoopFaults) != 0
 
@@ -616,22 +623,8 @@ Text & Type -> RemadeType
   )
     when Title(Type) = ("Future" | "Option" | "Result") & Length(Types(Type)) != 0
 
-Text -> IsLowerCase
-  IsLowerCase = (97 <= Byte <= 122) when ByteAt(Text & 1) = Byte
-  IsLowerCase = False when ByteAt(Text & 1) = Nothing
-
-Text -> PlainWord
-  AfterDot = Substring(Text & From = Length(BeforeDot) + 2 & To = Length(Text))
-  BeforeDot = FirstText(Split(Separator = "." & Text))
-  PlainWord = PlainWord(Text = AfterDot) when IsLowerCase(Text = BeforeDot) & BeforeDot != Text
-  PlainWord = Text when IsLowerCase(Text = BeforeDot) = False | BeforeDot = Text
-
 Text -> SheetText
   SheetText = "{Length(Text)}:{Text}"
-
-Texts -> FirstText
-  FirstText = "" when First(Texts) = Nothing
-  FirstText = Text when First(Texts) = Text
 
 TypeBounds = StampLedger
 TypeErrand = StampLedger
