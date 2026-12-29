@@ -49,8 +49,8 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// What a loaded program's meaning gets wrong: the generic-instantiation
 /// errors, then the checker's.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
-    let mut faults = loaded.faults.clone();
-    let entry = ruled::ruled(&loaded.module, &loaded.roster, loaded.library);
+    let mut faults = loaded.stamped.faults.clone();
+    let entry = ruled::ruled(&loaded.module, &loaded.stamped.roster, loaded.library);
     // A type argument failing a bound (`Sort` of a `Person` without
     // `Ord`) is reported at the program's call; what it then breaks
     // inside the bundled schemas says nothing more.
@@ -118,11 +118,12 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
 
 /// What the checker says of `module`, whose own items start at `start` and
 /// whose bindings are of the interface `urn`.
-pub fn check(mut module: Module, start: usize, urn: &str) -> Vec<CanonError> {
+pub fn check(module: Module, start: usize, urn: &str) -> Vec<CanonError> {
     let files = vec![(String::new(), urn.to_string()); module.items.len()];
-    let (roster, mut faults, _) = crate::stamped::expand(&mut module, start, &files, [""; 2]);
-    faults.extend(ruled::ruled(&module, &roster, false));
-    located(faults)
+    let mut stamped = crate::stamped::expand(&module, start, &files, [""; 2]);
+    let faults = &mut stamped.faults;
+    faults.extend(ruled::ruled(&module, &stamped.roster, false));
+    located(stamped.faults)
 }
 
 /// The WIT a module's bindings resolve against: its project's, else the

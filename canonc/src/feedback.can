@@ -5,7 +5,7 @@ Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat fr
 Invoice & Requisition from loaded
 LibraryAnswer from shipping
 Rehearsed from rehearsed
-StampedProgram from canonc.stamped
+SourceWorlds & StampedProgram from canonc.stamped
 Unread from written
 
 Feedback = Text
@@ -26,7 +26,8 @@ Phase & Text -> Feedback
             | "ruling"
             | "solved"
             | "stamped"
-            | "survey")
+            | "survey"
+            | "worlds")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
   Feedback = Epitomes(Ream = Text) when Phase = "epitomes"
@@ -37,5 +38,6 @@ Phase & Text -> Feedback
   Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Rehearsed(Sheets(Text)) when Phase = "rehearsed"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
+  Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"

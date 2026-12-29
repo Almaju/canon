@@ -605,7 +605,7 @@ Sheets -> StampedProgram
     SheetText(
       Text = "{PackedItems(Items = List(Registrants & (Registrant -> Item = Item(Registrant))))};"
     )
-  }{SheetText(Text = ";")}"
+  }{SheetText(Text = ";")}{SheetText(Text = "")}"
     when Length(LoopFaults) != 0
   StampedProgram = "{SheetText(Text = FaultLines(Faults(DrainStamp)))}{
     SheetText(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
@@ -629,7 +629,7 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }"
+  }{SheetText(Text = WorldMarks(MooredItems & Registrants))}"
     when Length(LoopFaults) = 0
 
 Signature & StampedArrow -> SignedItem

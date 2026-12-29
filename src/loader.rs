@@ -1,9 +1,10 @@
 use crate::ast::{Item, Module, Origin};
 use crate::checker::ruled::written;
 use crate::error::{CanonError, Result, Span, SOURCE};
-use crate::packed::unpacked;
+use crate::packed::{packed_items, unpacked};
 use crate::prelude;
 use crate::reading::{declared, sheets, Cargo, Fault, Filed, Read, Refused, Shelf};
+use crate::stamped::Stamped;
 use crate::written::{self, Declaration, Kind};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -122,8 +123,8 @@ pub fn bundled_file(pkg: &BundledPackage, rel_path: &str) -> Option<&'static Bun
 
 pub struct LoadResult {
     pub module: Module,
-    /// The same program as `canonc` hands it from one phase to the next.
-    pub roster: String,
+    /// What `canonc` makes of it.
+    pub stamped: Stamped,
     /// Index in `module.items` where items declared in the entry file
     /// begin. Items before this index were pulled in by reference
     /// discovery and are exempt from per-file ordering rules.
@@ -135,11 +136,6 @@ pub struct LoadResult {
     pub local_sources: Vec<LoadedSource>,
     /// The text of each example, by where it is declared.
     pub examples: HashMap<Origin, String>,
-    /// The text of what each example gives, where that has one, packed.
-    pub shown: String,
-    /// Errors from the generic-instantiation pass (`stamped::expand`),
-    /// reported through `check_loaded` alongside the checker's own.
-    pub faults: Vec<Fault>,
     /// Loaded from a package's `src/` folder rather than an entry file:
     /// a library, which needs no entry and builds to a component
     /// exporting its constructors.
@@ -788,22 +784,19 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
     let (items, files, start) = loading.assembled(&cargo.loaded)?;
     let spellings = cargo.spellings.clone() + &loading.found(&cargo.loaded);
     let root = loading.root.as_deref();
-    let mut module = Module {
+    let module = Module {
         imports: Vec::new(),
         items,
         wit: project_wit(root)?,
     };
-    let (roster, faults, shown) =
-        crate::stamped::expand(&mut module, start, &files, [&cargo.homes, &spellings]);
+    let stamped = crate::stamped::expand(&module, start, &files, [&cargo.homes, &spellings]);
     let (local_sources, refusal, examples) = loading.sources(&cargo);
     Ok(LoadResult {
         module,
         entry_items_start: start,
         local_sources,
         examples,
-        roster,
-        shown,
-        faults,
+        stamped,
         refusal,
         library,
     })
@@ -860,6 +853,16 @@ pub fn placed(error: CanonError) -> CanonError {
 }
 
 impl LoadResult {
+    /// Whether it is a web app.
+    pub fn is_page(&self) -> bool {
+        self.stamped.worlds.contains('p')
+    }
+
+    /// Whether it answers HTTP requests.
+    pub fn is_server(&self) -> bool {
+        self.stamped.worlds.contains('h')
+    }
+
     /// The sources whose form is their author's: not those of `.md` assets,
     /// which the compiler writes, nor of dependencies, published as they
     /// stand; bundled packages are never in `local_sources`.
@@ -1022,6 +1025,18 @@ pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<Vec<Item>>> {
         .into_iter()
         .map(|(_, read)| Ok(read.map_err(placed)?.module.items));
     read.collect()
+}
+
+/// Where a program starts in each of these files, by the letters of
+/// `Stamped::worlds`: the types of all say what a page of one is.
+pub fn worlds_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<String>> {
+    let items = items_of(dir, paths)?.into_iter();
+    let packed =
+        items.map(|items| packed_items(&items.into_iter().map(written).collect::<Vec<_>>()));
+    let packed: Vec<String> = packed.map(Option::unwrap_or_default).collect();
+    let question = sheets(packed.iter().map(String::as_str));
+    let answer = crate::codegen::canonc::said("worlds", question).unwrap_or_default();
+    Ok(answer.lines().map(str::to_string).collect())
 }
 
 /// The files at `paths`, each with its text.

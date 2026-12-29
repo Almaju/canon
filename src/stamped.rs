@@ -14,23 +14,29 @@ use std::collections::HashSet;
 /// the checker says of the copy is a consequence.
 pub const UNSATISFIED: &str = "satisfy";
 
+/// What `canonc` makes of a loaded program.
+#[derive(Default)]
+pub struct Stamped {
+    /// The program as it hands it from one phase to the next.
+    pub roster: String,
+    pub faults: Vec<Fault>,
+    /// The text of what each example gives, where that has one, packed.
+    pub shown: String,
+    /// Where it starts: `r` for a `Run`, `h` for a server, `p` for a page.
+    pub worlds: String,
+}
+
 /// `module`, whose own items start at `start`, as `canonc` hands it from one
 /// phase to the next: a copy of each passage and type written with letters
 /// for each use of it ahead of its items, without what they repeat. `files`
 /// says which file of `cargo` each item is of, and the interface that this
-/// one binds. Gives what is wrong too, and
-/// the text of what each example gives.
+/// one binds.
 pub fn expand(
-    module: &mut Module,
+    module: &Module,
     start: usize,
     files: &[Home],
     [homes, spellings]: [&str; 2],
-) -> (String, Vec<Fault>, String) {
-    for item in &mut module.items {
-        if let Item::Function(f) = item {
-            f.body.iter_mut().for_each(ordered);
-        }
-    }
+) -> Stamped {
     let lines = module.items.iter().zip(files).enumerate();
     let lines = lines.map(|(n, (item, (_, urn)))| line(item, n >= start) + " " + urn);
     let lines = lines.collect::<Vec<_>>().join("\n");
@@ -40,14 +46,22 @@ pub fn expand(
         .map(|items| sheets([&lines[..], &items, &berths.join("\n"), homes, spellings]));
     let answer = question.and_then(|question| crate::codegen::canonc::said("stamped", question));
     let answer = answer.unwrap_or_default();
-    let [faults, roster, items, shown] = unbound(&answer)[..] else {
+    let [faults, roster, items, shown, worlds] = unbound(&answer)[..] else {
         let message = "the compiler stopped on what this program writes with letters";
-        return (String::new(), vec![Fault::of_all(message)], String::new());
+        return Stamped {
+            faults: vec![Fault::of_all(message)],
+            ..Stamped::default()
+        };
     };
     let mut errors = placed(module, faults);
     let mut seen = HashSet::new();
     errors.retain(|e| seen.insert((e.message.clone(), e.at, e.path.clone())));
-    (sheets([roster, items]), errors, shown.to_string())
+    Stamped {
+        roster: sheets([roster, items]),
+        faults: errors,
+        shown: shown.to_string(),
+        worlds: worlds.to_string(),
+    }
 }
 
 /// What `canonc` is told of an item beside what it says: whether it is an
@@ -65,12 +79,4 @@ fn line(item: &Item, is_own: bool) -> String {
     let own = flag(is_own, 'w');
     let operation = flag(is_operation, 'f');
     format!("{kind}{library}{own}-{operation}")
-}
-
-/// Puts the arms of each dispatch in the order they are packed in.
-fn ordered(e: &mut Expr) {
-    if let Expr::Match { arms, .. } = e {
-        arms.sort_by_key(|arm| arm.rank());
-    }
-    within(e).into_iter().for_each(ordered);
 }

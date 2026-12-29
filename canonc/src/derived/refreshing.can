@@ -27,6 +27,54 @@ Arrow -> Tableau | Nothing
       & Named(Type(Arrow)) = "Html"
       & Stem(Named(Taker)) != ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
 
+Audience = AnyVoice | HostVoice | OwnVoice
+
+Audience & Census & Items & Tableau -> Whispers
+  Murmurs = Filtered(
+    Whispers = Folded(
+      Items
+      & Whispers = List(Title)()
+      & (Item & Whispers -> Whispers
+          Whispers = Whispers then Whispers(Arrow & Tableau) when Item = Arrow
+          Whispers = Whispers when Item = (Signature | Typedef)
+        )
+    )
+    & IsHeeded(Audience & Census & Title)
+  )
+  Openings = Filtered(
+    Items
+    & (Item -> Bool
+        Bool = False when Item = (Signature | Typedef)
+        Bool = IsOpening(Arrow & Census & Tableau) when Item = Arrow
+      )
+  )
+  Whispers = List() when Length(Openings) != 1 | Length(Murmurs) != 1
+  Whispers = Murmurs when Length(Openings) = 1 & Length(Murmurs) = 1
+
+Audience & Census & Items -> Dials
+  Dials = Folded(
+    Items
+    & Dials = List(Dial)()
+    & (Dials & Item -> Dials
+        Dials
+          = Dials
+              then List(
+                     Whispers(Audience & Census & Items & Tableau)
+                     & (Title -> Dial = Dial(Tableau & Title))
+                   )
+          when Item = Arrow & Tableau(Arrow) = Tableau
+        Dials = Dials when Item = (Signature | Typedef)
+        Dials = Dials when Item = Arrow & Tableau(Arrow) = Nothing
+      )
+  )
+
+Audience & Census & Title -> IsHeeded
+  IsHeeded = (Title != ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit"))
+    when Audience = AnyVoice
+  IsHeeded = (Title = ("Json" | "Msg")) when Audience = HostVoice
+  IsHeeded = False when Audience = OwnVoice & Makeup(Census & Title) = (Alias | Nothing | Opaque)
+  IsHeeded = True when Audience = OwnVoice & Makeup(Census & Title) = (Cases | Fields)
+
 Census & Dial -> Refreshing
   Refreshed = Heeding(Dial & Expr = Worded(Title = "Json"))
     when Makeup(Census & Title(Dial)) != Fields
@@ -72,49 +120,11 @@ Census & Fuel & Tableau & Title -> IsStanding
       & Length(Types(Alias)) = 0
   IsStanding = True when Text(Title) = Text(Tableau)
 
-Census & IsHosted & Items & Tableau -> Whispers
-  Murmurs = Filtered(
-    Whispers = Folded(
-      Items
-      & Whispers = List(Title)()
-      & (Item & Whispers -> Whispers
-          Whispers = Whispers then Whispers(Arrow & Tableau) when Item = Arrow
-          Whispers = Whispers when Item = (Signature | Typedef)
-        )
-    )
-    & IsHeeded(Census & IsHosted & Title)
-  )
-  Openings = Filtered(
-    Items
-    & (Item -> Bool
-        Bool = False when Item = (Signature | Typedef)
-        Bool = IsOpening(Arrow & Census & Tableau) when Item = Arrow
-      )
-  )
-  Whispers = List() when Length(Openings) != 1 | Length(Murmurs) != 1
-  Whispers = Murmurs when Length(Openings) = 1 & Length(Murmurs) = 1
+Census & Items -> IsHostPage
+  IsHostPage = (Length(Dials(Audience = HostVoice & Census & Items)) = 1)
 
-Census & IsHosted & Items -> Dials
-  Dials = Folded(
-    Items
-    & Dials = List(Dial)()
-    & (Dials & Item -> Dials
-        Dials
-          = Dials
-              then List(
-                     Whispers(Census & IsHosted & Items & Tableau)
-                     & (Title -> Dial = Dial(Tableau & Title))
-                   )
-          when Item = Arrow & Tableau(Arrow) = Tableau
-        Dials = Dials when Item = (Signature | Typedef)
-        Dials = Dials when Item = Arrow & Tableau(Arrow) = Nothing
-      )
-  )
-
-Census & IsHosted & Title -> IsHeeded
-  IsHeeded = (Title = ("Json" | "Msg")) when IsHosted
-  IsHeeded = False when IsHosted = False & Makeup(Census & Title) = (Alias | Nothing | Opaque)
-  IsHeeded = True when IsHosted = False & Makeup(Census & Title) = (Cases | Fields)
+Census & Items -> IsPageSource
+  IsPageSource = (Length(Dials(Audience = AnyVoice & Census & Items)) = 1)
 
 Dial = Tableau & Title
 
@@ -137,19 +147,18 @@ Dial & Expr -> Heeding
 
 Dials = List(Dial)
 Heeding = Expr
-IsAnswered = Bool
 IsHeeded = Bool
-IsHosted = Bool
+IsHostPage = Bool
 IsOpening = Bool
+IsPageSource = Bool
 IsStanding = Bool
 
 Items -> Refresh | Nothing
   Census = Census(Items)
-  Dials = Dials(Census & IsHosted = False & Items)
-  IsAnswered = (Length(Dials(Census & IsHosted = True & Items)) = 1)
-  Nothing when IsAnswered | Length(Dials) != 1 | First(Dials) = Nothing
+  Dials = Dials(Audience = OwnVoice & Census & Items)
+  Nothing when IsHostPage(Census & Items) | Length(Dials) != 1 | First(Dials) = Nothing
   Refresh = Dowry(Items = List(Item(Arrow = Refreshing(Census & Dial))) & Title = Text(Tableau(Dial)))
-    when IsAnswered = False & Length(Dials) = 1 & First(Dials) = Dial
+    when IsHostPage(Census & Items) = False & Length(Dials) = 1 & First(Dials) = Dial
 
 Murmurs = Whispers
 Refresh = Dowry

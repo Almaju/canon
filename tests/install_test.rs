@@ -253,9 +253,9 @@ fn loader_derives_extern_urns_from_vendored_path() {
     for name in ["spin", "wobble"] {
         let path = format!(" example:widget/gadget@1.0.0#{name}\n");
         assert!(
-            result.roster.contains(&path),
+            result.stamped.roster.contains(&path),
             "the full URN is derived from the vendored path; got {}",
-            result.roster,
+            result.stamped.roster,
         );
     }
 }
