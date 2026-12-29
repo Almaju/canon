@@ -8,10 +8,9 @@ use crate::ast::Module;
 use crate::codegen::canonc::kept;
 use crate::laws;
 use crate::loader::{bundled_file_id, bundled_package, BundledFile, PRELUDE};
-use crate::packed::{packed, unpacked};
-use crate::reading::{sheets, unbound, Filed, Shelf};
+use crate::packed::{packed, packed_items, unpacked};
+use crate::reading::{sheets, unbound, Filed, Read, Shelf};
 use std::collections::HashMap;
-use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::LazyLock;
 
@@ -83,16 +82,16 @@ fn read() -> Vec<Told> {
         owner: PRELUDE.to_string(),
         files: filed.collect(),
     };
-    let modules = shelf.read(&shelf.files.iter().collect::<Vec<_>>(), true);
-    let modules: Vec<Module> = { modules.into_iter() }
-        .map(|(_, read)| match read {
-            Ok(read) => read.module,
-            Err(error) => panic!("the prelude: {error}"),
-        })
+    let read = shelf.read(&shelf.files.iter().collect::<Vec<_>>(), true);
+    let read: Vec<Read> = { read.into_iter() }
+        .map(|(_, read)| read.unwrap_or_else(|error| panic!("the prelude: {error}")))
         .collect();
-    let types = types(modules.iter());
-    let questions: Vec<Option<String>> = { modules.iter() }
-        .map(|module| laws::question(module, &|name| types.get(name).cloned()))
+    let near = |berth: &str| {
+        let nth = shelf.files.iter().position(|file| file.berth() == berth)?;
+        packed_items(&read[nth].module.items)
+    };
+    let questions: Vec<Option<String>> = { read.iter() }
+        .map(|read| laws::question(&read.leads, &near))
         .collect();
     let next = AtomicUsize::new(0);
     let solve = || {
@@ -113,7 +112,8 @@ fn read() -> Vec<Told> {
             .collect()
     });
     let packed = |module: &Module| packed(module).expect("a source packs");
-    let told = modules.iter().enumerate().map(|(nth, module)| Told {
+    let modules = read.iter().map(|read| &read.module);
+    let told = modules.enumerate().map(|(nth, module)| Told {
         laws: packed(module),
         found: answers.get(&nth).map(|answer| {
             let answer = answer.as_ref().expect("the solver answers");
@@ -127,21 +127,10 @@ fn read() -> Vec<Told> {
     told.collect()
 }
 
-/// The files of `modules` by the types they declare; the bindings speak of
-/// the host.
-fn types<'a>(modules: impl Iterator<Item = &'a Module>) -> HashMap<String, Rc<Module>> {
-    let written = files().iter().zip(modules);
-    let written = written.filter(|(file, _)| !file.path.contains('@'));
-    laws::by_type(written.map(|(_, module)| Rc::new(module.clone())))
-}
-
-/// The file of the prelude that says what the type `name` is.
-pub fn telling(name: &str) -> Option<Rc<Module>> {
-    thread_local! {
-        static TYPES: HashMap<String, Rc<Module>> = {
-            let modules = files().iter().map(|file| unpacked(&told(file).laws).of(0));
-            types(modules.collect::<Vec<_>>().iter())
-        };
-    }
-    TYPES.with(|types| types.get(name).cloned())
+/// What the file that `canonc` calls `berth` declares as it is written,
+/// packed.
+pub fn declared(berth: &str) -> Option<String> {
+    let (_, path) = berth.split_once(':')?;
+    let file = files().iter().find(|file| file.path == path)?;
+    packed_items(&unpacked(&told(file).laws).items)
 }

@@ -4,13 +4,12 @@
 
 use canon::{
     codegen::canonc::said,
-    laws::{by_type, key, question},
-    prelude::telling,
-    reading::unbound,
+    laws::{key, question},
+    packed::packed_items,
+    reading::{unbound, Filed},
 };
-use common::{can_files, declared};
+use common::{beside, can_files};
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 mod common;
@@ -781,33 +780,36 @@ fn canonc_finds_these_programs() {
     files.sort();
     let letter = [laws.join("letter.can"), folder.join("said/letter.can")];
     std::fs::copy(&letter[0], &letter[1]).unwrap();
-    let near = declared(&letter[..1], &[]).into_iter().flatten();
-    let near = by_type(near.map(Rc::new));
-    let mut asked = Vec::new();
-    for (path, module) in files.iter().zip(declared(&files, &letter)) {
-        let Some(module) = module else {
+    let told = |path: &PathBuf| {
+        let shelf = beside(path, &letter);
+        let read = |file: &Filed| shelf.read(&[file], false).remove(0).1.ok();
+        let Some(own) = read(&shelf.files[0]) else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
-            continue;
+            return None;
         };
-        if let Some(question) = question(&module, &|name| {
-            near.get(name).cloned().or_else(|| telling(name))
-        }) {
-            let base = [&root, &folder];
-            let name = base.iter().rev().find_map(|b| path.strip_prefix(b).ok());
-            asked.push((name.unwrap().display().to_string(), question));
-        }
-    }
+        let near = |berth: &str| {
+            let near = shelf.files.iter().find(|file| file.berth() == berth);
+            near.map_or_else(
+                || canon::prelude::declared(berth),
+                |near| packed_items(&read(near)?.module.items),
+            )
+        };
+        let question = question(&own.leads, &near)?;
+        let base = [&root, &folder];
+        let name = base.iter().rev().find_map(|b| path.strip_prefix(b).ok());
+        let name = name.unwrap().display();
+        let found = said("solved", question).unwrap_or_else(|| panic!("canonc stopped on {name}"));
+        let told = match unbound(&found)[0] {
+            "" => key(&found),
+            refusal => format!("!{refusal}"),
+        };
+        Some(format!("{name} {told}\n"))
+    };
     let next = AtomicUsize::new(0);
     let solve = || {
         let mut out = Vec::new();
-        while let Some((name, question)) = asked.get(next.fetch_add(1, Relaxed)) {
-            let found = said("solved", question.clone());
-            let found = found.unwrap_or_else(|| panic!("canonc stopped on {name}"));
-            let told = match unbound(&found)[0] {
-                "" => key(&found),
-                refusal => format!("!{refusal}"),
-            };
-            out.push(format!("{name} {told}\n"));
+        while let Some(path) = files.get(next.fetch_add(1, Relaxed)) {
+            out.extend(told(path));
         }
         out
     };

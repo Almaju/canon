@@ -8,7 +8,9 @@ Rephrased from addresses
 Berth & Depot & Panorama & Sheets -> Page
   Glimpse = Glimpse(Lookout & Panorama & Volume)
   Lookout = Lookout(Depot & Panorama & Volume)
-  Page = "{Page(Rendition(Glimpse) & Source(Volume) & Utterings(Glimpse))}{Sleeved(Text = Tidings)}"
+  Page = "{Page(Rendition(Glimpse) & Source(Volume) & Utterings(Glimpse))}{
+    Sleeved(Text = LawLeads(Depot & Statements(Rendition(Glimpse)) & Volume))
+  }{Sleeved(Text = Tidings)}"
     when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
   Page = "{Sleeved(Text = "!{Homeless(Depot & Volume)}")}{Sleeved(Text = "")}"
     when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
