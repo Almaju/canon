@@ -1,0 +1,15 @@
+Type & Types from canonc
+
+LetterBindings = Map(Text & Type)
+
+LetterNames & Types -> LetterBindings
+  LetterBindings = Folded(
+    Types
+    & LetterBindings = Map(Text & Type)()
+    & (LetterBindings & Type -> LetterBindings
+        LetterBindings = Inserted(Key = Text & Map = LetterBindings & Value = Type)
+          when At(LetterNames & Length(Keys(LetterBindings)) + 1) = Text
+        LetterBindings = LetterBindings
+          when At(LetterNames & Length(Keys(LetterBindings)) + 1) = Nothing
+      )
+  )

@@ -1,0 +1,12 @@
+Title from checked
+Type from canonc
+
+IsContainer = Bool
+
+Type -> IsContainer
+  IsContainer
+    = (Length(Types(Type)) != 0
+         & Contains(
+             Contained = Title(Type)
+             & List = Split(Separator = " " & Text = "Future List Option Result Stream")
+           ))

@@ -1,0 +1,6 @@
+Item from canonc
+
+Schema -> SchemaNames
+  SchemaNames = ItemLetters(Item = Arrow(Schema))
+
+SchemaNames = LetterNames

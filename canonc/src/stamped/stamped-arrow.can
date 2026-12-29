@@ -1,0 +1,28 @@
+Arrow & Body & Expr & Inputs & Parameter & Parameters & Types from canonc
+
+Arrow & StampLedger & StampScope -> StampedArrow
+  AnswerStamp = StampedType(
+    StampLedger(InputStamps)
+    & StampScope = InnerScope(StampScope & StepName = "0")
+    & Type(Arrow)
+  )
+  Atlas = Atlas(StampScope)
+  BodyStamp = StampedParts(
+    Exprs = Body(Arrow)
+    & StampLedger(AnswerStamp)
+    & StampScope = BoundScope(StampScope & Types(InputStamps))
+    & StepsAhead = Length(Inputs(Arrow))
+  )
+  InputStamps = StampedTypes(StampLedger & StampScope & Types = Inputs(Arrow))
+  StampedArrow = StampedArrow(
+    Arrow(
+      Body = List(StampParts(BodyStamp) & (StampPart -> Expr = Expr(StampPart)))
+      & Inputs = FlatTypes(Atlas & Types(InputStamps))
+      & Parameters = List(Parameter)()
+      & Type = FlatType(Atlas & Type(AnswerStamp))
+    )
+    & StampLedger(BodyStamp)
+  )
+
+InputStamps = StampedTypes
+StampedArrow = Arrow & StampLedger

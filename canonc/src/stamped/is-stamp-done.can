@@ -1,0 +1,4 @@
+DoneKey & StampLedger -> IsStampDone
+  IsStampDone = (Value(Key = DoneKey & Map = DoneTable(StampLedger)) != Nothing)
+
+IsStampDone = Bool

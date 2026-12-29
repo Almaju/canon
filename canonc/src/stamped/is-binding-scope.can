@@ -1,0 +1,4 @@
+IsBindingScope = Bool
+
+StampScope -> IsBindingScope
+  IsBindingScope = (Length(Keys(LetterBindings(StampScope))) != 0)

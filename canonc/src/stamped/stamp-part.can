@@ -1,0 +1,4 @@
+Expr from canonc
+Place from checked
+
+StampPart = Expr & HandedType & Place & SaidType

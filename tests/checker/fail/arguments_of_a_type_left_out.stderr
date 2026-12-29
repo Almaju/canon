@@ -1,2 +1,1 @@
-error[tests/checker/fail/arguments_of_a_type_left_out.can:0:0]: what this `Key` is of is not said: write it (`Key(Int)`)
-error[tests/checker/fail/arguments_of_a_type_left_out.can:2:41]: `Map` is of no other type
+error[tests/checker/fail/arguments_of_a_type_left_out.can:2:41]: what this `Key` is of is not said: write it (`Key(Int)`)

@@ -1,0 +1,7 @@
+FiledSchema = SchemaShelf
+
+Schema & SchemaKey & SchemaShelf -> FiledSchema
+  FiledSchema = Inserted(Key = SchemaKey & Map = SchemaShelf & Value = (Schemas then Schema))
+    when Value(Key = SchemaKey & Map = SchemaShelf) = Schemas
+  FiledSchema = Inserted(Key = SchemaKey & Map = SchemaShelf & Value = Schemas(List(Schema)))
+    when Value(Key = SchemaKey & Map = SchemaShelf) = Nothing

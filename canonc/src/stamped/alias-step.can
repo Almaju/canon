@@ -1,0 +1,6 @@
+Type from canonc
+
+AliasStep = Type
+
+Atlas & Type -> AliasStep | Nothing
+  AliasStep = First(LoneFactor(OpenedItem(Atlas & Type)))

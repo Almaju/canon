@@ -1,0 +1,28 @@
+Exponent & Type & Types from canonc
+Spelling & Title from checked
+
+BoundScope = StampScope
+PlainForm = Type
+
+StampScope & Type -> BoundScope
+  BoundScope = StampScope when Length(Types(Type)) = 0
+  BoundScope = StampScope(
+    StampScope
+    & LocalNames = Inserted(
+        Key = Title(Type)
+        & Map = LocalNames(StampScope)
+        & Value = Spelling(Type = PlainForm(Type))
+      )
+  )
+    when Length(Types(Type)) != 0 & IsGenericName(Atlas(StampScope) & Title(Type))
+  BoundScope = StampScope(
+    StampScope
+    & NamedValues = Inserted(Key = Title(Type) & Map = NamedValues(StampScope) & Value = PlainForm(Type))
+  )
+    when Length(Types(Type)) != 0 & IsGenericName(Atlas(StampScope) & Title(Type)) = False
+
+StampScope & Types -> BoundScope
+  BoundScope = Folded(Types & StampScope & (StampScope & Type -> StampScope = BoundScope(StampScope & Type)))
+
+Type -> PlainForm
+  PlainForm = Type(Type & Exponent = 1)

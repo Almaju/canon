@@ -1,0 +1,8 @@
+Title from checked
+
+Atlas & Title -> IsGenericName
+  IsGenericName
+    = (Value(Key = Title & Map = CaseTable(Atlas)) != Nothing
+         | Value(Key = Title & Map = SchemaTable(Atlas)) != Nothing)
+
+IsGenericName = Bool

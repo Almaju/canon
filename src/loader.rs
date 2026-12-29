@@ -398,7 +398,7 @@ pub struct LoadResult {
     /// Per file id, the internal spelling of each name it uses that
     /// two modules declare (`Id` → `billing.Id`).
     pub spellings: HashMap<u32, HashMap<String, String>>,
-    /// Errors from the generic-instantiation pass (`monomorph::expand`),
+    /// Errors from the generic-instantiation pass (`stamped::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,
     /// Loaded from a package's `src/` folder rather than an entry file:
@@ -1099,7 +1099,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
     };
     let symbols = crate::checker::symbol_table(&module);
     crate::checker::settle_fields(&mut module, &symbols);
-    let (expand_errors, minted) = crate::monomorph::expand(&mut module);
+    let (expand_errors, minted) = crate::stamped::expand(&mut module);
     start += minted;
     let laws = take_laws(&mut module, &mut start);
     let (local_sources, refusal, examples) = loading.sources(&cargo);

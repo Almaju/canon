@@ -1,0 +1,7 @@
+Title from checked
+Type from canonc
+
+IsMentioned = Bool
+
+Text & Type -> IsMentioned
+  IsMentioned = (Title(Type) = Text | Length(Filtered(Types(Type) & IsMentioned(Text & Type))) != 0)

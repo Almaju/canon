@@ -1,0 +1,7 @@
+Type from canonc
+
+StampParts -> SubjectType
+  SubjectType = SaidType(StampPart) when First(StampParts) = StampPart
+  SubjectType = UnsaidType() when First(StampParts) = Nothing
+
+SubjectType = Type

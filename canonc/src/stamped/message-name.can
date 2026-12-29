@@ -1,0 +1,18 @@
+Arrow & Type from canonc
+Made & Title from checked
+
+Arrow -> HeadNames
+  HeadNames = List(Filtered(Inputs(Arrow) & Exponent(Type) = 1) & (Type -> Text = Title(Type)))
+
+Arrow -> MessageName | Nothing
+  MessageName = MessageName(HeadNames(Arrow) & MadeName = Title(Type = Made(Arrow)))
+
+HeadNames = List(Text)
+
+HeadNames & MadeName -> MessageName | Nothing
+  MessageName = First(OtherNames) when Length(HeadNames) = 2 & Length(OtherNames) = 1
+  Nothing when Length(HeadNames) != 2 | Length(OtherNames) != 1
+  OtherNames = Filtered(HeadNames & Text != MadeName)
+
+MessageName = Text
+OtherNames = List(Text)

@@ -1,0 +1,644 @@
+Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Type & Typedef & Types & Variants from canonc
+Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Title from checked
+Packed from core
+
+AddedItem = StampedProgramItems
+AfterDot = Text
+AliasedMember = StampLedger
+AnswerLetters = Parameters
+
+Arrow & Atlas & SchemaPlace -> LostFaults
+  LostFaults = List(
+    Fault(
+      Message = "`{Title(Type = Made(Arrow))}` declares type parameter(s) `{
+        Linked(Mark = "`, `" & Texts = LostNames)
+      }` that no input carries: a call site binds a parameter from the values it passes, so nothing can bind these — take them in an input, or construct `{
+        Title(Type = Made(Arrow))
+      }<{Linked(Mark = ", " & Texts = LostNames)}>`"
+      & Place = "{SchemaPlace}.name"
+    )
+  )
+    when IsIdentity(Arrow & Atlas) = False & Length(LostNames) != 0
+  LostFaults = List(Fault)() when IsIdentity(Arrow & Atlas) | Length(LostNames) = 0
+  LostNames = Filtered(
+    ItemLetters(Item = Arrow)
+    & Length(Filtered(Inputs(Arrow) & IsMentioned(Text & Type))) = 0
+  )
+
+Arrow -> AnswerLetters
+  AnswerLetters = LettersFound when Length(LettersFound) = Length(Types(Made(Arrow)))
+  AnswerLetters = List(Parameter)() when Length(LettersFound) != Length(Types(Made(Arrow)))
+  LettersFound = Folded(
+    Types(Made(Arrow))
+    & LettersFound = List(Parameter)()
+    & (LettersFound & Type -> LettersFound
+        = LettersFound then Filtered(Parameters(Arrow) & Named(Parameter) = Spelling(Type))
+      )
+  )
+
+Arrow -> SplitAlias
+  SplitAlias = Spelling(
+    Type(
+      Exponent = 1
+      & Named = Title(Type = Made(Arrow))
+      & Types = SpreadTypes(Types = Inputs(Arrow))
+    )
+  )
+
+ArrowItem = ItemStamp
+
+Atlas & Item -> IsLoopedItem
+  IsLoopedItem = False when Item = (Arrow | Signature)
+  IsLoopedItem = IsLoopedTitle(Atlas & LoopTitle = ItemTitle(Item) & StepsLeft = 100 & Title = ItemTitle(Item))
+    when Item = Typedef
+
+Atlas & LetterNames & Place & Types -> ErrandScope
+  ErrandScope = StampScope(
+    Atlas
+    & LetterBindings(LetterNames & Types)
+    & LocalNames = Map(Text & Text)()
+    & NamedValues = Map(Text & Type)()
+    & Place
+  )
+
+Atlas & LoopTitle & StepsLeft & Title -> IsLoopedTitle
+  IsLoopedTitle = False when StepsLeft <= 0
+  IsLoopedTitle = False when StepsLeft > 0 & LoneTitle(Atlas & Title) = Nothing
+  IsLoopedTitle = IsLoopedTitle(Atlas & LoopTitle & StepsLeft = StepsLeft - 1 & Title = LoneTitle)
+    when StepsLeft > 0 & LoneTitle(Atlas & Title) = LoneTitle & LoneTitle != LoopTitle
+  IsLoopedTitle = True
+    when StepsLeft > 0 & LoneTitle(Atlas & Title) = LoneTitle & LoneTitle = LoopTitle
+
+Atlas & Parameter & SchemaPlace & StampLedger & Type -> CheckedBound
+  CheckedBound = FaultedLedger(
+    Message = "{BoundPlea(BoundTitle = Title(Type = GivenType) & CallSite(StampLedger) & Title(Type))}: {
+      BoundReason(Atlas & Title(Type = GivenType) & Type)
+    }"
+    & Place = BoundPlace(CallSite(StampLedger) & Place = "{SchemaPlace}.{Named(Parameter)}")
+    & StampLedger = FlaggedLedger(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger)
+  )
+    when Bound(Parameter) = GivenType
+      & BoundReason(Atlas & Title(Type = GivenType) & Type) != ""
+      & IsStampDone(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger) = False
+  CheckedBound = StampLedger
+    when Bound(Parameter) = GivenType
+      & (BoundReason(Atlas & Title(Type = GivenType) & Type) = ""
+           | IsStampDone(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger))
+  CheckedBound = StampLedger when Bound(Parameter) = Nothing
+
+Atlas & Parameters & SchemaPlace & StampLedger & StampTypes -> CheckedBounds
+  CheckedBounds = CheckedBounds(
+    Atlas
+    & Parameters = Skipped(Parameters & 1)
+    & SchemaPlace
+    & StampLedger = CheckedBound(Atlas & Parameter & SchemaPlace & StampLedger & Type)
+    & StampTypes = Skipped(StampTypes & 1)
+  )
+    when First(Parameters) = Parameter & First(StampTypes) = Type
+  CheckedBounds = StampLedger when First(Parameters) = Nothing
+  CheckedBounds = StampLedger when First(Parameters) = Parameter & First(StampTypes) = Nothing
+
+Atlas & Registrants & StampLedger -> StampedProgramItems
+  StampedProgramItems = Folded(
+    Registrants
+    & StampedProgramItems(Items = List(Item)() & StampLedger)
+    & (Registrant & StampedProgramItems -> StampedProgramItems
+        StampedProgramItems = AddedItem(
+          ItemStamp(
+            Item(Registrant)
+            & StampLedger = StampLedger(StampLedger(StampedProgramItems) & CallSite(Place = "" & SiteName = ""))
+            & StampScope(
+                Atlas
+                & LetterBindings = LawBindings(Item(Registrant))
+                & LocalNames = Map(Text & Text)()
+                & NamedValues = Map(Text & Type)()
+                & Place = SchemaPlace(Registrant)
+              )
+          )
+          & Items(StampedProgramItems)
+        )
+          when IsSchema(Registrant) = False
+        StampedProgramItems = StampedProgramItems when IsSchema(Registrant)
+      )
+  )
+
+Atlas & Registrants -> LoopFaults
+  LoopFaults = List(
+    Filtered(Registrants & IsLoopedItem(Atlas & Item(Registrant)))
+    & (Registrant -> Fault
+        = Fault(
+            Message = "`{ItemTitle(Item(Registrant))}` is defined through itself"
+            & Place = "{SchemaPlace(Registrant)}.name"
+          )
+      )
+  )
+
+Atlas & Registrants -> LostLetters
+  LostLetters = Folded(
+    Registrants
+    & Faults = List(Fault)()
+    & (Faults & Registrant -> Faults
+        Faults = Faults then LostFaults(Arrow & Atlas & SchemaPlace(Registrant))
+          when IsSchema(Registrant) & Item(Registrant) = Arrow
+        Faults = Faults when IsSchema(Registrant) & Item(Registrant) = (Signature | Typedef)
+        Faults = Faults when IsSchema(Registrant) = False
+      )
+  )
+
+Atlas & Schema & StampLedger & StampTypes -> MemberCopy
+  MemberCopy = StampedArrow(
+    Arrow(Schema)
+    & StampLedger
+    & StampScope = ErrandScope(
+        Atlas
+        & LetterNames = SchemaNames(Schema)
+        & Place = SchemaPlace(Schema)
+        & Types = StampTypes
+      )
+  )
+
+Atlas & Schema & StampLedger & StampTypes -> MintedMember
+  MemberCopy = MemberCopy(Atlas & Schema & StampLedger & StampTypes)
+  MintedMember = MintedLedger(
+    Item = Arrow(MemberCopy)
+    & ItemOrigin = SchemaPlace(Schema)
+    & StampLedger(MemberCopy)
+  )
+
+Atlas & SchemaStamp & StampLedger -> MemberErrand
+  Arrow = Arrow(Schema(SchemaStamp))
+  BoundLedger = CheckedBounds(
+    Atlas
+    & Parameters(Arrow)
+    & SchemaPlace(Schema(SchemaStamp))
+    & StampLedger
+    & StampTypes(SchemaStamp)
+  )
+  MemberErrand = AliasedMember(
+    ItemOrigin = SchemaPlace(Schema(SchemaStamp))
+    & MemberAlias
+    & StampedArrow = MemberCopy(Atlas & Schema(SchemaStamp) & StampLedger = BoundLedger & StampTypes(SchemaStamp))
+  )
+    when MemberAlias(Arrow & Atlas & StampTypes(SchemaStamp)) = MemberAlias
+  MemberErrand = MintedMember(Atlas & Schema(SchemaStamp) & StampLedger = BoundLedger & StampTypes(SchemaStamp))
+    when MemberAlias(Arrow & Atlas & StampTypes(SchemaStamp)) = Nothing
+
+Atlas & StampKind & StampLedger -> ErrandLedger
+  ErrandLedger = MemberErrand(Atlas & SchemaStamp & StampLedger) when StampKind = SchemaStamp
+  ErrandLedger = TypeErrand(Atlas & StampLedger & Type = TypeStamp) when StampKind = TypeStamp
+
+Atlas & StampLedger & Type -> MintedType
+  MintedType = FaultedLedger(
+    Message = "`{Title(Type)}` takes {Text(Length(ItemLetters(Item)))} between its parentheses, not {
+      Text(Length(Types(Type)))
+    }"
+    & Place = "{SchemaHome}.name"
+    & StampLedger
+  )
+    when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Item & IsArityRight(Atlas & Type) = False
+  MintedType = MintedCopy(
+    ItemStamp(
+      Item
+      & StampLedger
+      & StampScope = ErrandScope(Atlas & LetterNames = ItemLetters(Item) & Place = SchemaHome & Types(Type))
+    )
+    & SchemaHome
+    & Type
+  )
+    when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Item & IsArityRight(Atlas & Type)
+  MintedType = StampLedger when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Nothing
+  SchemaHome = HomeOf(Atlas & Title(Type))
+
+Atlas & StampLedger & Type -> TypeBounds
+  TypeBounds = Folded(
+    MemberSchemas(Atlas & Title(Type))
+    & StampLedger
+    & (Schema & StampLedger -> StampLedger
+        = CheckedBounds(
+            Atlas
+            & Parameters = AnswerLetters(Arrow(Schema))
+            & SchemaPlace(Schema)
+            & StampLedger
+            & StampTypes = Types(Type)
+          )
+      )
+  )
+
+Atlas & StampLedger & Type -> TypeErrand
+  IdentitySchemas = Filtered(MemberSchemas(Atlas & Title(Type)) & IsIdentity(Arrow(Schema) & Atlas))
+  TypeErrand = Folded(
+    IdentitySchemas
+    & StampLedger = MintedType(Atlas & StampLedger = TypeBounds(Atlas & StampLedger & Type) & Type)
+    & (Schema & StampLedger -> StampLedger
+        = MintedMember(Atlas & Schema & StampLedger & StampTypes = Types(Type))
+      )
+  )
+    when IsArityRight(Atlas & Type)
+  TypeErrand = MintedType(Atlas & StampLedger = TypeBounds(Atlas & StampLedger & Type) & Type)
+    when IsArityRight(Atlas & Type) = False
+
+Atlas & StampLedger -> DrainedLedger
+  DrainedLedger = DrainedLedger(
+    Atlas
+    & StampLedger = ErrandLedger(
+        Atlas
+        & StampKind(AwaitingStamp)
+        & StampLedger(
+            StampLedger
+            & AwaitingStamps = Skipped(AwaitingStamps(StampLedger) & 1)
+            & CallSite(AwaitingStamp)
+          )
+      )
+  )
+    when First(AwaitingStamps(StampLedger)) = AwaitingStamp
+  DrainedLedger = StampLedger when First(AwaitingStamps(StampLedger)) = Nothing
+
+Atlas & StampedTypes & Typedef -> ChosenItem
+  ChosenItem = ItemStamp(
+    Item = Typedef(Typedef & Shape = Variants(FlatTypes(Atlas & Types(StampedTypes))))
+    & StampLedger(StampedTypes)
+  )
+
+Atlas & StampedTypes & Typedef -> HeldItem
+  HeldItem = ItemStamp(
+    Item = Typedef(Typedef & Shape = Factors(FlatTypes(Atlas & Types(StampedTypes))))
+    & StampLedger(StampedTypes)
+  )
+
+Atlas & StepsLeft & Title -> OrderReason
+  OrderReason = ""
+    when StepsLeft > 0
+      & Value(Key = Title & Map = ProofTable(Atlas)) = Nothing
+      & AliasStep(Atlas & Type = PlainType(Text = Title)) = Nothing
+  OrderReason = ""
+    when StepsLeft > 0 & Value(Key = Title & Map = ProofTable(Atlas)) = Text & Text = ""
+  OrderReason = "" when StepsLeft <= 0
+  OrderReason = "comparing a value with itself must yield Equal"
+    when StepsLeft > 0 & Value(Key = Title & Map = ProofTable(Atlas)) = Text & Text = "!"
+  OrderReason = OrderReason(
+    Atlas
+    & StepsLeft = StepsLeft - 1
+    & Title = Title(Type = AliasStep(Atlas & Type = PlainType(Text = Title)))
+  )
+    when StepsLeft > 0
+      & Value(Key = Title & Map = ProofTable(Atlas)) = Nothing
+      & AliasStep(Atlas & Type = PlainType(Text = Title)) != Nothing
+  OrderReason = OrderReason(Atlas & StepsLeft = StepsLeft - 1 & Title = Text)
+    when StepsLeft > 0 & Value(Key = Title & Map = ProofTable(Atlas)) = Text & Text != ("" | "!")
+
+Atlas & Title & Type -> BoundReason
+  BoundKin = Filtered(
+    TypeKin(Atlas & Type)
+    & Value(Key = "{Title} {Title(Type)}" & Map = BoundTable(Atlas)) != Nothing
+  )
+  BoundReason = "" when Length(BoundKin) != 0 & Title != "Ord"
+  BoundReason = "nothing gives a `{Title}` from two `{Title(Type)}`" when Length(BoundKin) = 0
+  BoundReason = OrderReason(Atlas & StepsLeft = 40 & Title = HeadName(Type = FirstType(Types = BoundKin)))
+    when Length(BoundKin) != 0 & Title = "Ord"
+
+Atlas & Title -> HomeOf
+  HomeOf = "" when Value(Key = Title & Map = HomeTable(Atlas)) = Nothing
+  HomeOf = Value when Value(Key = Title & Map = HomeTable(Atlas)) = Value
+
+Atlas & Title -> LoneTitle | Nothing
+  LoneTitle = Title(Type = First(LoneFactor(Item = ItemOf(Atlas & Title))))
+
+Atlas & Type -> IsArityRight
+  IsArityRight = (Length(SchemaLetters(Atlas & Title(Type))) = Length(Types(Type)))
+
+BeforeDot = Text
+BoundKin = Types
+BoundLedger = StampLedger
+BoundPlace = Text
+BoundPlea = Text
+BoundReason = Text
+BoundTitle = Text
+
+BoundTitle & CallSite & Title -> BoundPlea
+  BoundPlea = "`{SiteName(CallSite)}` needs `{Title}` to satisfy `{BoundTitle}`"
+    when SiteName(CallSite) != ""
+  BoundPlea = "`{Title}` does not satisfy `{BoundTitle}`" when SiteName(CallSite) = ""
+
+CallSite & Place -> BoundPlace
+  BoundPlace = Place when SiteName(CallSite) = ""
+  BoundPlace = Place(CallSite) when SiteName(CallSite) != ""
+
+CheckedBound = StampLedger
+CheckedBounds = StampLedger
+ChosenItem = ItemStamp
+CountIn = Int
+DrainStamp = StampLedger
+DrainedLedger = StampLedger
+ErrandLedger = StampLedger
+ErrandScope = StampScope
+FamilyCounts = Map(Text & Int)
+
+FamilyCounts & Text -> CountIn
+  CountIn = 0 when Value(Key = Text & Map = FamilyCounts) = Nothing
+  CountIn = Value when Value(Key = Text & Map = FamilyCounts) = Value
+
+FaultLines = Text
+
+Faults & StampedItems -> OpenedLedger
+  OpenedLedger = StampLedger(
+    AwaitingStamps = List(AwaitingStamp)()
+    & CallSite(Place = "" & SiteName = "")
+    & DoneTable = Map(Text & Bool)()
+    & Faults
+    & IsExpanding = False
+    & StampedItems
+  )
+
+Faults -> FaultLines
+  FaultLines = Folded(
+    Faults
+    & FaultLines = ""
+    & (Fault & FaultLines -> FaultLines = "{FaultLines}{Place(Fault)} {Message(Fault)}\n")
+  )
+
+FirstAtlas = Atlas
+FirstText = Text
+HeldItem = ItemStamp
+HomeOf = Text
+IdentitySchemas = Schemas
+IsArityRight = Bool
+IsLoopedItem = Bool
+IsLoopedTitle = Bool
+IsLowerCase = Bool
+IsSchema = Bool
+
+Item & Registrant & Splitting -> SplitOff
+  SplitOff = Splitting when Item = (Signature | Typedef)
+  SplitOff = Splitting(
+    Registrants = (Registrants(Splitting)
+       then Registrant(
+              Registrant
+              & Item = Arrow(Arrow & Type = RemadeType(Text = SplitAlias(Arrow) & Type(Arrow)))
+            ))
+    & SplitTable = Inserted(
+        Key = Title(Type = Made(Arrow))
+        & Map = SplitTable(Splitting)
+        & Value = (SplitsAt(SplitTable(Splitting) & Title = Title(Type = Made(Arrow)))
+             then SplitMember(
+                    SplitName = SplitAlias(Arrow)
+                    & Types = SpreadTypes(Types = Inputs(Arrow))
+                  ))
+      )
+    & StampedItems = (StampedItems(Splitting)
+         then StampedItem(
+                Item = Typedef(
+                  Shape = Factors(List(PlainType(Text = Title(Type = Made(Arrow)))))
+                  & Type = PlainType(Text = SplitAlias(Arrow))
+                )
+                & ItemOrigin = SchemaPlace(Registrant)
+              ))
+  )
+    when Item = Arrow
+
+Item & StampLedger & StampScope -> ItemStamp
+  ItemStamp = ArrowItem(StampedArrow(Arrow & StampLedger & StampScope)) when Item = Arrow
+  ItemStamp = ChosenItem(
+    Atlas(StampScope)
+    & StampedTypes(StampLedger & StampScope & Types = Variants)
+    & Typedef
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+  ItemStamp = HeldItem(Atlas(StampScope) & StampedTypes(StampLedger & StampScope & Types = Factors) & Typedef)
+    when Item = Typedef & Shape(Typedef) = Factors
+  ItemStamp = SignedItem(Signature & StampedArrow(Arrow(Signature) & StampLedger & StampScope))
+    when Item = Signature
+
+Item & Text -> RenamedItem
+  RenamedItem = Item when Item = Arrow
+  RenamedItem = Item(Signature(Signature & Named = Text)) when Item = Signature
+  RenamedItem = Item(Typedef(Shape = Factors(RankedTypes(Types = Factors)) & Type = PlainType(Text)))
+    when Item = Typedef & Shape(Typedef) = Factors
+  RenamedItem = Item(Typedef(Shape = Variants(RankedTypes(Types = Variants)) & Type = PlainType(Text)))
+    when Item = Typedef & Shape(Typedef) = Variants
+
+Item -> LawBindings
+  LawBindings = Folded(
+    Parameters(Arrow)
+    & LetterBindings = Map(Text & Type)()
+    & (LetterBindings & Parameter -> LetterBindings
+        LetterBindings = Inserted(Key = Named(Parameter) & Map = LetterBindings & Value = Type)
+          when Bound(Parameter) = Type
+        LetterBindings = LetterBindings when Bound(Parameter) = Nothing
+      )
+  )
+    when Item = Arrow
+  LawBindings = Map(Text & Type)() when Item = (Signature | Typedef)
+
+ItemOrigin & MemberAlias & StampedArrow -> AliasedMember
+  AliasedMember = MintedLedger(
+    Item = Arrow(Arrow(StampedArrow) & Type = RemadeType(Text = MemberAlias & Type(Arrow(StampedArrow))))
+    & ItemOrigin
+    & StampLedger = NewtypedLedger(
+        ItemOrigin
+        & StampLedger(StampedArrow)
+        & Text = MemberAlias
+        & Type = PlainType(Text = Title(Type = Made(Arrow(StampedArrow))))
+      )
+  )
+
+ItemStamp = Item & StampLedger
+
+ItemStamp & Items -> AddedItem
+  AddedItem = StampedProgramItems(Items = (Items then Item(ItemStamp)) & StampLedger(ItemStamp))
+
+ItemStamp & SchemaHome & Type -> MintedCopy
+  MintedCopy = MintedLedger(
+    Item = RenamedItem(Item(ItemStamp) & Text = Spelling(Type))
+    & ItemOrigin = SchemaHome
+    & StampLedger(ItemStamp)
+  )
+
+Items -> PackedItems
+  PackedItems = Folded(
+    Items
+    & PackedItems = ""
+    & (Item & PackedItems -> PackedItems = "{PackedItems}{Packed(Item)}")
+  )
+
+ItemsStamp = StampedProgramItems
+LawBindings = LetterBindings
+LettersFound = Parameters
+LoneTitle = Text
+LoopFaults = Faults
+LoopTitle = Text
+LostFaults = Faults
+LostLetters = Faults
+LostNames = LetterNames
+MemberCopy = StampedArrow
+MemberErrand = StampLedger
+MintedCopy = StampLedger
+MintedMember = StampLedger
+MintedType = StampLedger
+OpenedLedger = StampLedger
+OrderReason = Text
+OriginLine = Text
+PackedItems = Text
+PlacedType = RankedTypes
+PlainWord = Text
+RankedTypes = Types
+
+RankedTypes & Type -> PlacedType
+  LastType = LastType(Types = RankedTypes)
+  PlacedType
+    = PlacedType(RankedTypes = Taken(RankedTypes & Length(RankedTypes) - 1) & Type) then LastType
+    when Length(RankedTypes) != 0
+      & PlainWord(Text = Spelling(Type = LastType)) > PlainWord(Text = Spelling(Type))
+  PlacedType = List(Type) when Length(RankedTypes) = 0
+  PlacedType = RankedTypes then Type
+    when Length(RankedTypes) != 0
+      & PlainWord(Text = Spelling(Type = LastType)) <= PlainWord(Text = Spelling(Type))
+
+Registrant -> IsSchema
+  IsSchema = (ItemMark(Registrant) != "l" & Length(ItemLetters(Item(Registrant))) != 0)
+
+Registrant -> SplitKey
+  SplitKey = ""
+    when Item(Registrant) = Arrow
+      & (ItemMark(Registrant) != "o"
+           | Length(Parameters(Arrow)) != 0
+           | Length(Types(Made(Arrow))) != 0
+           | MessageName(Arrow) != Nothing
+           | Length(Filtered(Inputs(Arrow) & IsContainer(Type))) = 0)
+  SplitKey = "" when Item(Registrant) = (Signature | Typedef)
+  SplitKey = "{Title(Type = Made(Arrow))} {
+    Linked(
+      Mark = " "
+      & Texts = List(SpreadTypes(Types = Inputs(Arrow)) & (Type -> Text = HeadName(Type)))
+    )
+  }"
+    when Item(Registrant) = Arrow
+      & ItemMark(Registrant) = "o"
+      & Length(Parameters(Arrow)) = 0
+      & Length(Types(Made(Arrow))) = 0
+      & MessageName(Arrow) = Nothing
+      & Length(Filtered(Inputs(Arrow) & IsContainer(Type))) != 0
+
+Registrants -> Splitting
+  FamilyCounts = Folded(
+    Registrants
+    & FamilyCounts = Map(Text & Int)()
+    & (FamilyCounts & Registrant -> FamilyCounts
+        FamilyCounts = FamilyCounts when SplitKey(Registrant) = ""
+        FamilyCounts = Inserted(
+          Key = SplitKey(Registrant)
+          & Map = FamilyCounts
+          & Value = CountIn(FamilyCounts & Text = SplitKey(Registrant)) + 1
+        )
+          when SplitKey(Registrant) != ""
+      )
+  )
+  Splitting = Folded(
+    Registrants
+    & Splitting(
+        Registrants = List(Registrant)()
+        & SplitTable = Map(Text & SplitMembers)()
+        & StampedItems = List(StampedItem)()
+      )
+    & (Registrant & Splitting -> Splitting
+        Splitting = SplitOff(Item(Registrant) & Registrant & Splitting)
+          when CountIn(FamilyCounts & Text = SplitKey(Registrant)) >= 2
+        Splitting = Splitting(Splitting & Registrants = (Registrants(Splitting) then Registrant))
+          when CountIn(FamilyCounts & Text = SplitKey(Registrant)) < 2
+      )
+  )
+
+RemadeType = Type
+RenamedItem = Item
+SchemaHome = Text
+SheetText = Text
+
+Sheets -> StampedProgram
+  DrainStamp = DrainedLedger(Atlas = SplitAtlas & StampLedger(StampLedger(ItemsStamp) & IsExpanding = True))
+  FirstAtlas = Atlas(Registrants & SplitTable = Map(Text & SplitMembers)())
+  ItemsStamp = StampedProgramItems(
+    Atlas = SplitAtlas
+    & Registrants(Splitting)
+    & StampLedger = OpenedLedger(Faults = LostLetters(Atlas = FirstAtlas & Registrants) & StampedItems(Splitting))
+  )
+  LoopFaults = LoopFaults(Atlas = FirstAtlas & Registrants)
+  Registrants = Registrants(Items = Items(Nth = 2 & Sheets) & Text = Sheet(Nth = 1 & Sheets))
+  SplitAtlas = Atlas(Atlas(Registrants(Splitting) & SplitTable(Splitting)) & BoundTable(FirstAtlas))
+  Splitting = Splitting(Registrants)
+  StampedProgram = "{SheetText(Text = FaultLines(Faults(DrainStamp)))}{
+    SheetText(Text = OriginLine(StampedItems(DrainStamp)))
+  }{
+    SheetText(
+      Text = "{
+        PackedItems(
+          Items = List(StampedItems(DrainStamp) & (StampedItem -> Item = Item(StampedItem)))
+        )
+      };"
+    )
+  }{SheetText(Text = "{PackedItems(Items(ItemsStamp))};")}"
+    when Length(LoopFaults) = 0
+  StampedProgram = SheetText(Text = FaultLines(Faults = LoopFaults)) when Length(LoopFaults) != 0
+
+Signature & StampedArrow -> SignedItem
+  SignedItem = ItemStamp(Item = Signature(Signature & Arrow(StampedArrow)) & StampLedger(StampedArrow))
+
+SignedItem = ItemStamp
+SplitAlias = Text
+SplitAtlas = Atlas
+SplitKey = Text
+SplitOff = Splitting
+
+SplitTable & Title -> SplitsAt
+  SplitsAt = List(SplitMember)() when Value(Key = Title & Map = SplitTable) = Nothing
+  SplitsAt = Value when Value(Key = Title & Map = SplitTable) = Value
+
+SplitsAt = SplitMembers
+Splitting = Registrants & SplitTable & StampedItems
+
+StampedArrow -> ArrowItem
+  ArrowItem = ItemStamp(Item = Arrow(StampedArrow) & StampLedger(StampedArrow))
+
+StampedItems -> OriginLine
+  OriginLine = Folded(
+    StampedItems
+    & OriginLine = ""
+    & (OriginLine & StampedItem -> OriginLine = "{OriginLine}{ItemOrigin(StampedItem)}\n")
+  )
+
+StampedProgram = Text
+StampedProgramItems = Items & StampLedger
+
+Text & Type -> RemadeType
+  RemadeType = PlainType(Text)
+    when Title(Type) != ("Future" | "Option" | "Result") | Length(Types(Type)) = 0
+  RemadeType = Type(
+    Type
+    & Types = (List(RemadeType(Text & Type = FirstType(Types(Type)))) then Skipped(Types(Type) & 1))
+  )
+    when Title(Type) = ("Future" | "Option" | "Result") & Length(Types(Type)) != 0
+
+Text -> IsLowerCase
+  IsLowerCase = (97 <= Byte <= 122) when ByteAt(Text & 1) = Byte
+  IsLowerCase = False when ByteAt(Text & 1) = Nothing
+
+Text -> PlainWord
+  AfterDot = Substring(Text & From = Length(BeforeDot) + 2 & To = Length(Text))
+  BeforeDot = FirstText(Split(Separator = "." & Text))
+  PlainWord = PlainWord(Text = AfterDot) when IsLowerCase(Text = BeforeDot) & BeforeDot != Text
+  PlainWord = Text when IsLowerCase(Text = BeforeDot) = False | BeforeDot = Text
+
+Text -> SheetText
+  SheetText = "{Length(Text)}:{Text}"
+
+Texts -> FirstText
+  FirstText = "" when First(Texts) = Nothing
+  FirstText = Text when First(Texts) = Text
+
+TypeBounds = StampLedger
+TypeErrand = StampLedger
+
+Types -> RankedTypes
+  RankedTypes = Folded(
+    Types
+    & RankedTypes = List(Type)()
+    & (RankedTypes & Type -> RankedTypes = PlacedType(RankedTypes & Type))
+  )

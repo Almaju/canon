@@ -1,0 +1,9 @@
+Arrow & Item & Signature & Stem & Typedef from canonc
+Made & Title from checked
+
+Item -> ItemTitle
+  ItemTitle = Stem(Named(Signature)) when Item = Signature
+  ItemTitle = Title(Type = Made(Arrow)) when Item = Arrow
+  ItemTitle = Title(Type(Typedef)) when Item = Typedef
+
+ItemTitle = Text

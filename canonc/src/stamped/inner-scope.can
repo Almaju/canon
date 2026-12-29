@@ -1,0 +1,6 @@
+Place from checked
+
+InnerScope = StampScope
+
+StampScope & StepName -> InnerScope
+  InnerScope = StampScope(StampScope & Place = "{Place(StampScope)}.{StepName}")

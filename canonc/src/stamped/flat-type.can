@@ -1,0 +1,15 @@
+Named & Type & Types from canonc
+Single & Title from checked
+
+Atlas & Type -> FlatType
+  FlatType = Type when Length(Types(Type)) = 0
+  FlatType = Type(
+    Type
+    & Named = Title(Type)
+    & Types = List(Types(Type) & (Type -> Type = FlatType(Atlas & Type)))
+  )
+    when Length(Types(Type)) != 0 & IsGenericName(Atlas & Title(Type)) = False
+  FlatType = Type(Type & Named = Single(Type) & Types = List(Type)())
+    when Length(Types(Type)) != 0 & IsGenericName(Atlas & Title(Type))
+
+FlatType = Type

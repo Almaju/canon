@@ -1,0 +1,7 @@
+Exponent & Stem & Type from canonc
+
+HeadName = Text
+
+Type -> HeadName
+  HeadName = "" when Exponent(Type) != 1
+  HeadName = Stem(Named(Type)) when Exponent(Type) = 1

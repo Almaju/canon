@@ -1,0 +1,50 @@
+Arrow & Call & Expr & Field & Inputs & Match & Method & Signature & Step & Type & Typedef from canonc
+Earlier & Goal & Latest & Made & Passing & Title from checked
+
+Arrow -> OrderProof
+  OrderProof = "" when First(Body(Arrow)) = Nothing
+  OrderProof = OrderProof(Expr) when First(Body(Arrow)) = Expr
+
+Expr -> OrderProof
+  OrderProof = "!"
+    when Passing(Expr) = Passing & Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) = 0
+  OrderProof = ""
+    when Passing(Expr) = Passing
+      & (Goal(Passing) != ("Greater" | "Less" | "Ord" | "Order")
+           | (Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) != 0))
+  OrderProof = "" when Passing(Expr) = Nothing
+  OrderProof = OrderProof(Expr = Earlier(Expr))
+    when Passing(Expr) = Passing & Goal(Passing) = "Order"
+  OrderProof = PartRead(Expr = Earlier(Expr)) when Passing(Expr) = Passing & Goal(Passing) = "Ord"
+
+Expr -> PartRead
+  PartRead = "" when Latest(Expr) = Nothing
+  PartRead = "" when Latest(Expr) = Step & Step = (Call | Match | Method | Try)
+  PartRead = Field when Latest(Expr) = Step & Step = Field
+
+IsOrderGiver = Bool
+OrderProof = Text
+PartRead = Text
+ProofTable = Map(Text & Text)
+
+Registrant -> IsOrderGiver
+  IsOrderGiver = (Title(Type = Made(Arrow)) = "Ord" & Length(Parameters(Arrow)) = 0)
+    when Item(Registrant) = Arrow
+  IsOrderGiver = False when Item(Registrant) = (Signature | Typedef)
+
+Registrants -> ProofTable
+  ProofTable = Folded(
+    Filtered(Registrants & IsOrderGiver(Registrant))
+    & ProofTable = Map(Text & Text)()
+    & (ProofTable & Registrant -> ProofTable
+        ProofTable = Folded(
+          Taken(Inputs(Arrow) & 1)
+          & ProofTable
+          & (ProofTable & Type -> ProofTable
+              = Inserted(Key = Title(Type) & Map = ProofTable & Value = OrderProof(Arrow))
+            )
+        )
+          when Item(Registrant) = Arrow
+        ProofTable = ProofTable when Item(Registrant) = (Signature | Typedef)
+      )
+  )

@@ -1,0 +1,12 @@
+Type & Types from canonc
+
+Atlas & StepsLeft & Type -> TypeBases
+  TypeBases = List(AliasStep) then TypeBases(Atlas & StepsLeft = StepsLeft - 1 & Type = AliasStep)
+    when StepsLeft > 0 & AliasStep(Atlas & Type) = AliasStep
+  TypeBases = List(Type)() when StepsLeft <= 0
+  TypeBases = List(Type)() when StepsLeft > 0 & AliasStep(Atlas & Type) = Nothing
+
+Atlas & Type -> TypeBases
+  TypeBases = TypeBases(Atlas & StepsLeft = 20 & Type)
+
+TypeBases = Types

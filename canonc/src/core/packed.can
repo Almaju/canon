@@ -34,7 +34,7 @@ Item -> Packed
     Packed(Arrow(Signature))
   }"
     when Item = Signature & Operation(Signature) = False
-  Packed = "t{Prefixed(Title = Stem(Named(Type(Typedef))))}{
+  Packed = "t{Prefixed(Title = Spelling(Type(Typedef)))}{
     Strung(Texts = List(Types(Type(Typedef)) & (Type -> Text = "{Prefixed(Title = Named(Type))}-")))
   };{Packed(Shape(Typedef))}"
     when Item = Typedef
@@ -84,6 +84,8 @@ Shape -> Packed
   Packed = "f{Ended(Types = Factors)}" when Shape = Factors
   Packed = "v{Ended(Types = Variants)}" when Shape = Variants
 
+Spelling = Title
+
 Step -> Packed
   Packed = ".{Prefixed(Title = Field)}" when Step = Field
   Packed = ">{Packed(Call)}" when Step = Call
@@ -101,7 +103,11 @@ Title -> Prefixed
   Prefixed = "{Length(Title)}:{Title}"
 
 Type -> Packed
-  Packed = "{Exponent(Type)}:{Prefixed(Title = Stem(Named(Type)))}{Ended(Types(Type))}"
+  Packed = "{Exponent(Type)}:{Prefixed(Title = Spelling(Type))}{Ended(Types(Type))}"
+
+Type -> Spelling
+  Spelling = Named(Type) when Length(Types(Type)) = 0
+  Spelling = Stem(Named(Type)) when Length(Types(Type)) != 0
 
 Types -> Ended
   Ended = "{Strung(Texts = List(Types & (Type -> Text = Packed(Type))))};"
