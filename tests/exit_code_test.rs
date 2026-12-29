@@ -378,3 +378,25 @@ fn an_error_chosen_by_the_entry_exits_1() {
     assert_eq!(out.status.code(), Some(1));
     let _ = std::fs::remove_dir_all(&workdir);
 }
+
+/// `canon test` writes the `Run` of a test file: one there is refused where
+/// it is written.
+#[test]
+fn a_run_in_a_test_file_is_refused_where_it_is() {
+    let folder = std::env::temp_dir().join(format!("canon_own_run_{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("own_test.can");
+    let source = "Greeting = Text\n\nRun -> Nothing ! Output\n  ! new Output = old Output then Greeting(\"hi\")\n";
+    std::fs::write(&file, source).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("test")
+        .arg(&file)
+        .output()
+        .expect("canon test spawns");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains(":3:1]: test files must not declare a `Run`"),
+        "got:\n{stderr}"
+    );
+    assert_eq!(out.status.code(), Some(1));
+}

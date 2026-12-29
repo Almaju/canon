@@ -1,5 +1,6 @@
 use crate::ast::*;
 use crate::error::{CanonError, Span};
+use crate::reading::{located, Fault};
 use crate::written::format_error;
 use std::collections::{BTreeSet, HashSet};
 
@@ -48,45 +49,36 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// What a loaded program's meaning gets wrong: the generic-instantiation
 /// errors, then the checker's.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
-    let mut errors = loaded.expand_errors.clone();
+    let mut faults = loaded.faults.clone();
     let entry = ruled::ruled(&loaded.module, &loaded.roster, loaded.library);
     // A type argument failing a bound (`Sort` of a `Person` without
     // `Ord`) is reported at the program's call; what it then breaks
     // inside the bundled schemas says nothing more.
-    let unsatisfied = loaded
-        .expand_errors
-        .iter()
-        .any(|e| e.message().contains(crate::stamped::UNSATISFIED));
+    let is_unsatisfied = |fault: &Fault| fault.message.contains(crate::stamped::UNSATISFIED);
+    let unsatisfied = faults.iter().any(is_unsatisfied);
     let local: HashSet<u32> = loaded
         .local_sources
         .iter()
         .map(|src| crate::loader::file_id_of(&src.path))
         .collect();
-    errors.extend(
+    faults.extend(
         entry
             .into_iter()
-            .filter(|e| !unsatisfied || local.contains(&e.span().file)),
+            .filter(|fault| !unsatisfied || local.contains(&fault.at.file)),
     );
-    let items = loaded.module.items.iter();
-    let laws: HashSet<u32> = items
-        .filter(|item| matches!(item, Item::Function(f) if f.is_law()))
-        .flat_map(|law| crate::spans::pieces(law.clone()))
-        .collect();
-    let (of_laws, mut errors): (Vec<_>, Vec<_>) =
-        { errors.into_iter() }.partition(|e| laws.contains(&e.span().piece));
+    let (of_laws, mut faults): (Vec<_>, Vec<_>) =
+        faults.into_iter().partition(|fault| fault.is_law);
     // What a law gets wrong, the body found from it does too.
-    errors.retain(|e| !of_laws.iter().any(|law| law.message() == e.message()));
-    errors.splice(0..0, of_laws);
+    faults.retain(|fault| !of_laws.iter().any(|law| law.message == fault.message));
+    faults.splice(0..0, of_laws);
     if let Some(refusal) = &loaded.refusal {
-        errors.retain(|e| {
-            laws.contains(&e.span().piece) && !e.message().contains(crate::stamped::UNSATISFIED)
-        });
-        if errors.is_empty() {
-            errors.push(refusal.clone());
+        faults.retain(|fault| fault.is_law && !is_unsatisfied(fault));
+        if faults.is_empty() {
+            faults.push(refusal.clone());
         }
     }
     // What is said second of one place follows from the first.
-    let mut errors: Vec<_> = errors.into_iter().map(crate::loader::placed).collect();
+    let mut errors = located(faults);
     errors.sort_by_key(|e| (e.span().file, e.span().start));
     errors.dedup_by_key(|e| (e.span().file, e.span().start));
     errors
@@ -127,9 +119,9 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
 /// What the checker says of `module`, whose own items start at `start`.
 pub fn check(mut module: Module, start: usize) -> Vec<CanonError> {
     let files = vec![String::new(); module.items.len()];
-    let (roster, mut errors, _) = crate::stamped::expand(&mut module, start, &files, [""; 2]);
-    errors.extend(ruled::ruled(&module, &roster, false));
-    errors
+    let (roster, mut faults, _) = crate::stamped::expand(&mut module, start, &files, [""; 2]);
+    faults.extend(ruled::ruled(&module, &roster, false));
+    located(faults)
 }
 
 /// The WIT a module's bindings resolve against: its project's, else the
@@ -147,7 +139,7 @@ pub(crate) fn wit(module: &Module) -> &wit_parser::Resolve {
 /// it, so only the entry (or a test) receives one.
 pub(crate) fn is_capability(t: &TypeDef) -> bool {
     matches!(&t.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty())
-        && crate::loader::names_interface(&t.name.name, t.span.file)
+        && crate::loader::names_interface(&t.name, t.at.file)
 }
 
 pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> String {

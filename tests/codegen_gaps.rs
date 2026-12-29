@@ -23,7 +23,7 @@ use common::parsed;
 fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
     for item in &mut module.items {
         if let Item::Function(f) = item {
-            if f.name.name == fn_name {
+            if f.name == fn_name {
                 f.extern_wasm = Some(ExternWasm {
                     path: path.to_string(),
                     is_async: false,
@@ -92,11 +92,9 @@ Seed = Int
             let fields = ["Int", "Seed"].map(|name| canon::ast::TypeExpr::Named {
                 name: name.to_string(),
                 generics: vec![],
-                span: t.span,
             });
             t.body = canon::ast::TypeExpr::Product {
                 fields: fields.to_vec(),
-                span: t.span,
             };
         }
     }
@@ -208,7 +206,7 @@ Stream(Int) -> Counted
         errors
     );
     assert!(
-        errors[0].contains("Stream<T>"),
+        errors[0].contains("Stream(T)"),
         "error should name the Stream gap: {}",
         errors[0]
     );

@@ -4,22 +4,12 @@
 //! `Fee = Int` is `t3:Fee;f1:3:Int;;`. A `d` leads the type of an operation.
 
 use crate::ast::*;
-use crate::error::Span;
-
-pub const NOWHERE: Span = Span {
-    file: 0,
-    piece: 0,
-    start: 0,
-    end: 0,
-    line: 0,
-    column: 0,
-};
 
 /// `module` packed, or nothing when it holds a shape no source writes.
 pub fn packed(module: &Module) -> Option<String> {
     let mut out = Packer(String::new());
     for import in &module.imports {
-        out.tag('i').text(&import.name.name).text(&import.path);
+        out.tag('i').text(&import.name).text(&import.path);
     }
     Some(out.0 + &packed_items(&module.items)?)
 }
@@ -28,20 +18,6 @@ pub fn packed(module: &Module) -> Option<String> {
 pub fn packed_items(items: &[Item]) -> Option<String> {
     let mut out = Packer(String::new());
     out.each(items, Packer::item)?;
-    Some(out.0)
-}
-
-/// `expr` as `packed` writes it.
-pub fn packed_expr(expr: &Expr) -> Option<String> {
-    let mut out = Packer(String::new());
-    out.expr(expr)?;
-    Some(out.0)
-}
-
-/// `ty` as `packed` writes it.
-pub fn packed_type(ty: &TypeExpr) -> Option<String> {
-    let mut out = Packer(String::new());
-    out.ty(ty)?;
     Some(out.0)
 }
 
@@ -81,14 +57,14 @@ impl Packer {
                     ..
                 } = &t.body
                 {
-                    self.tag('s').text(&t.name.name);
+                    self.tag('s').text(&t.name);
                     self.each(&t.generic_params, Self::letter)?;
                     self.each(params, Self::ty)?;
                     self.ty(return_ty)?;
                     self.tag(';');
                     return generic_params.is_empty().then_some(());
                 }
-                self.tag('t').text(&t.name.name);
+                self.tag('t').text(&t.name);
                 self.each(&t.generic_params, Self::letter)?;
                 match &t.body {
                     TypeExpr::Union { variants, .. } => self.tag('v').each(variants, Self::ty),
@@ -107,13 +83,13 @@ impl Packer {
                     params => self.each(params, Self::ty)?,
                 }
                 self.ty(&f.return_ty)?;
-                self.each(&f.body.exprs, Self::expr)
+                self.each(&f.body, Self::expr)
             }
         }
     }
 
     fn letter(&mut self, letter: &GenericParam) -> Option<()> {
-        self.text(&letter.name.name);
+        self.text(&letter.name);
         self.perhaps(letter.bound.as_ref())
     }
 
@@ -154,7 +130,7 @@ impl Packer {
     fn steps(&mut self, expr: &Expr) -> Option<()> {
         match expr {
             Expr::Ident(id) => {
-                self.tag('w').text(&id.name);
+                self.tag('w').text(id);
             }
             Expr::StringLit { value, .. } => {
                 self.tag('q').text(value);
@@ -173,7 +149,7 @@ impl Packer {
                 ..
             } => {
                 self.0 += "c1:";
-                self.applied(&name.name, type_args)?;
+                self.applied(name, type_args)?;
                 self.given(args)?;
             }
             Expr::Lambda {
@@ -184,7 +160,7 @@ impl Packer {
             } => {
                 self.tag('l').each(params, Self::ty)?;
                 self.ty(return_ty)?;
-                self.each(&body.exprs, Self::expr)?;
+                self.each(body, Self::expr)?;
             }
             Expr::JsonLit { parts, .. } => self.tag('j').each(parts, Self::part)?,
             Expr::HtmlLit { parts, .. } => self.tag('h').each(parts, Self::part)?,
@@ -194,7 +170,7 @@ impl Packer {
                 receiver, field, ..
             } => {
                 self.steps(receiver)?;
-                self.tag('.').text(&field.name);
+                self.tag('.').text(field);
             }
             Expr::MethodCall {
                 receiver,
@@ -205,13 +181,13 @@ impl Packer {
                 ..
             } => {
                 self.steps(receiver)?;
-                match *piped || is_type_name(&method.name) {
+                match *piped || is_type_name(method) {
                     true => {
                         self.0 += ">1:";
-                        self.applied(&method.name, type_args)?;
+                        self.applied(method, type_args)?;
                     }
                     false if type_args.is_empty() => {
-                        self.tag('m').text(&method.name);
+                        self.tag('m').text(method);
                     }
                     false => return None,
                 }
@@ -269,7 +245,7 @@ impl Packer {
             })?,
         }
         self.perhaps(arm.return_ty.as_ref())?;
-        self.each(&arm.body.exprs, Self::expr)
+        self.each(&arm.body, Self::expr)
     }
 }
 
@@ -284,7 +260,6 @@ fn named(name: &str) -> TypeExpr {
     TypeExpr::Named {
         name: name.to_string(),
         generics: Vec::new(),
-        span: NOWHERE,
     }
 }
 
@@ -294,14 +269,13 @@ pub fn unpacked(text: &str) -> Module {
     let mut imports = Vec::new();
     while from.has('i') {
         imports.push(Import {
-            name: from.name(),
+            name: from.string(),
             path: from.string(),
         });
     }
     Module {
         imports,
         items: from.each(Unpacker::item),
-        span: NOWHERE,
         wit: None,
     }
 }
@@ -339,13 +313,6 @@ impl Unpacker<'_> {
         self.text[self.at - len..self.at].to_string()
     }
 
-    fn name(&mut self) -> Ident {
-        Ident {
-            name: self.string(),
-            span: NOWHERE,
-        }
-    }
-
     fn each<T>(&mut self, unpack: impl Fn(&mut Self) -> T) -> Vec<T> {
         let mut out = Vec::new();
         while !self.has(';') {
@@ -358,7 +325,7 @@ impl Unpacker<'_> {
         let tag = self.tag();
         if tag == b'=' {
             let (left, right) = (self.expr(), self.expr());
-            return Item::Function(equation(left, right, NOWHERE, NOWHERE));
+            return Item::Function(equation(left, right));
         }
         if tag == b'd' {
             let Item::TypeDef(own) = self.item() else {
@@ -369,16 +336,14 @@ impl Unpacker<'_> {
                 ..own
             });
         }
-        let mut name = self.name();
+        let mut name = self.string();
         let generic_params = self.each(|from| GenericParam {
-            name: from.name(),
+            name: from.string(),
             bound: from.perhaps(),
-            span: NOWHERE,
         });
         let body = match tag {
             b't' if self.has('v') => TypeExpr::Union {
                 variants: self.each(Self::ty),
-                span: NOWHERE,
             },
             b't' => {
                 self.at += 1;
@@ -391,9 +356,9 @@ impl Unpacker<'_> {
                     params.clear();
                 }
                 let return_ty = self.ty();
-                let body = self.block();
+                let body = self.each(Self::expr);
                 if tag != b's' {
-                    name.name = constructed_type_name(&return_ty).expect("a type it builds");
+                    name = constructed_type_name(&return_ty).expect("a type it builds");
                     return Item::Function(FunctionDef {
                         name,
                         generic_params,
@@ -401,14 +366,13 @@ impl Unpacker<'_> {
                         return_ty,
                         body,
                         extern_wasm: None,
-                        span: NOWHERE,
+                        at: Origin::default(),
                     });
                 }
                 TypeExpr::Function {
                     generic_params: Vec::new(),
                     params,
                     return_ty: Box::new(return_ty),
-                    span: NOWHERE,
                 }
             }
         };
@@ -417,7 +381,7 @@ impl Unpacker<'_> {
             generic_params,
             body,
             function: false,
-            span: NOWHERE,
+            at: Origin::default(),
         })
     }
 
@@ -425,10 +389,7 @@ impl Unpacker<'_> {
         let mut fields = self.each(Self::ty);
         match fields.len() {
             0 | 1 => fields.pop(),
-            _ => Some(TypeExpr::Product {
-                fields,
-                span: NOWHERE,
-            }),
+            _ => Some(TypeExpr::Product { fields }),
         }
     }
 
@@ -441,38 +402,26 @@ impl Unpacker<'_> {
         let ty = TypeExpr::Named {
             name: self.string(),
             generics: self.each(Self::ty),
-            span: NOWHERE,
         };
         match count {
             1 => ty,
             _ => TypeExpr::Repeat {
                 ty: Box::new(ty),
                 count,
-                span: NOWHERE,
             },
         }
     }
 
-    fn block(&mut self) -> Block {
-        Block {
-            exprs: self.each(Self::expr),
-            span: NOWHERE,
-        }
-    }
-
-    fn call(&mut self) -> (Ident, Vec<TypeExpr>, Vec<Expr>) {
+    fn call(&mut self) -> (String, Vec<TypeExpr>, Vec<Expr>) {
         self.count();
-        (self.name(), self.each(Self::ty), self.given())
+        (self.string(), self.each(Self::ty), self.given())
     }
 
     fn given(&mut self) -> Vec<Expr> {
         let fields = self.each(Self::expr);
         match fields.len() {
             0 | 1 => fields,
-            _ => vec![Expr::ProductValue {
-                fields,
-                span: NOWHERE,
-            }],
+            _ => vec![Expr::ProductValue { fields }],
         }
     }
 
@@ -484,20 +433,16 @@ impl Unpacker<'_> {
     }
 
     fn expr(&mut self) -> Expr {
-        let span = NOWHERE;
         let mut expr = match self.tag() {
-            b'w' => Expr::Ident(self.name()),
+            b'w' => Expr::Ident(self.string()),
             b'q' => Expr::StringLit {
                 value: self.string(),
-                span,
             },
             b'i' => Expr::IntLit {
                 value: self.count() as i64,
-                span,
             },
             b'x' => Expr::FloatLit {
                 value: self.string().parse().expect("a number"),
-                span,
             },
             b'c' => {
                 let (name, type_args, args) = self.call();
@@ -505,26 +450,21 @@ impl Unpacker<'_> {
                     name,
                     type_args,
                     args,
-                    span,
                 }
             }
             b'l' => Expr::Lambda {
                 params: self.each(Self::ty),
                 return_ty: self.ty(),
-                body: self.block(),
-                span,
+                body: self.each(Self::expr),
             },
             b'j' => Expr::JsonLit {
                 parts: self.each(Self::part),
-                span,
             },
             b'h' => Expr::HtmlLit {
                 parts: self.each(Self::part),
-                span,
             },
             _ => Expr::FormatLit {
                 parts: self.each(Self::part),
-                span,
             },
         };
         while !self.has(';') {
@@ -532,8 +472,7 @@ impl Unpacker<'_> {
             expr = match self.tag() {
                 b'.' => Expr::FieldAccess {
                     receiver: from,
-                    field: self.name(),
-                    span,
+                    field: self.string(),
                 },
                 b'>' => {
                     let (method, type_args, args) = self.call();
@@ -543,23 +482,20 @@ impl Unpacker<'_> {
                         type_args,
                         args,
                         piped: true,
-                        span,
                     }
                 }
                 b'm' => Expr::MethodCall {
                     receiver: from,
-                    method: self.name(),
+                    method: self.string(),
                     type_args: Vec::new(),
                     args: self.given(),
                     piped: false,
-                    span,
                 },
                 b'|' => Expr::Match {
                     scrutinee: from,
                     arms: self.each(Self::arm),
-                    span,
                 },
-                _ => Expr::Try { inner: from, span },
+                _ => Expr::Try { inner: from },
             };
         }
         expr
@@ -583,8 +519,7 @@ impl Unpacker<'_> {
             param_ty: param_ty.unwrap_or_else(|| named(of)),
             literals,
             return_ty: self.perhaps(),
-            body: self.block(),
-            span: NOWHERE,
+            body: self.each(Self::expr),
         }
     }
 }

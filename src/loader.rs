@@ -1,10 +1,9 @@
-use crate::ast::{Block, Expr, ExternWasm, FunctionDef, Item, Module, TypeExpr};
+use crate::ast::{Expr, ExternWasm, FunctionDef, Item, Module, Origin, TypeExpr};
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
 use crate::packed::unpacked;
 use crate::prelude;
-use crate::reading::{declared, sheets, Cargo, Filed, Read, Refused, Shelf};
-use crate::spans::numbered;
+use crate::reading::{declared, sheets, Cargo, Fault, Filed, Read, Refused, Shelf};
 use crate::written::{self, Declaration, Kind};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
@@ -45,10 +44,7 @@ pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
             _ => false,
         };
         func.extern_wasm = Some(ExternWasm { path, is_async });
-        func.body = Block {
-            exprs: Vec::new(),
-            span: func.body.span,
-        };
+        func.body.clear();
     }
     // What HTTP asks of its own resources is known by a name of its own
     // (`set`), and what makes one by the resource.
@@ -60,9 +56,9 @@ pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
         else {
             continue;
         };
-        let own = bindgen::camel_to_kebab(&td.name.name);
+        let own = bindgen::camel_to_kebab(&td.name);
         let fragment = match &params[..] {
-            _ if td.name.name.starts_with(char::is_uppercase) => format!("[constructor]{own}"),
+            _ if td.name.starts_with(char::is_uppercase) => format!("[constructor]{own}"),
             [TypeExpr::Named { name, .. }] => {
                 format!("[method]{}.{own}", bindgen::camel_to_kebab(name))
             }
@@ -73,15 +69,12 @@ pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
             generic_params: Vec::new(),
             params: params.clone(),
             return_ty: (**return_ty).clone(),
-            body: Block {
-                exprs: Vec::new(),
-                span: td.span,
-            },
+            body: Vec::new(),
             extern_wasm: Some(ExternWasm {
                 path: format!("{base}#{fragment}"),
                 is_async: false,
             }),
-            span: td.span,
+            at: td.at,
         });
     }
 }
@@ -91,8 +84,8 @@ pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
 /// fragment a string-anchored binding constructor names. Anything else
 /// (real logic, an interpolation, multiple statements) is not a binding
 /// anchor and is left alone.
-fn single_string_body(block: &Block) -> Option<String> {
-    match block.exprs.as_slice() {
+fn single_string_body(body: &[Expr]) -> Option<String> {
+    match body {
         [Expr::StringLit { value, .. }] => Some(value.clone()),
         _ => None,
     }
@@ -220,19 +213,19 @@ pub struct LoadResult {
     /// they ship with the compiler and aren't the user's responsibility
     /// to format. The entry file is always the first element.
     pub local_sources: Vec<LoadedSource>,
-    /// The text of each example, by its piece.
-    pub examples: HashMap<u32, String>,
+    /// The text of each example, by where it is declared.
+    pub examples: HashMap<Origin, String>,
     /// The text of what each example gives, where that has one, packed.
     pub shown: String,
     /// Errors from the generic-instantiation pass (`stamped::expand`),
     /// reported through `check_loaded` alongside the checker's own.
-    pub expand_errors: Vec<CanonError>,
+    pub faults: Vec<Fault>,
     /// Loaded from a package's `src/` folder rather than an entry file:
     /// a library, which needs no entry and builds to a component
     /// exporting its constructors.
     pub library: bool,
     /// Why no body follows from them, reported once they are well typed.
-    pub refusal: Option<CanonError>,
+    pub refusal: Option<Fault>,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -552,7 +545,7 @@ struct Told {
     /// The declarations with those bodies, or as written where none follows,
     /// and what the laws say, for the checker.
     found: Option<Module>,
-    refusal: Option<CanonError>,
+    refusal: Option<Fault>,
 }
 
 impl Told {
@@ -579,7 +572,7 @@ impl Told {
             match item {
                 // An example says no more than a passage to its values.
                 Item::Function(f) if f.sides().is_some() => {
-                    f.name.name = "Bool".to_string();
+                    f.name = "Bool".to_string();
                 }
                 _ => {}
             }
@@ -654,7 +647,7 @@ impl Loading {
         let filed = self.shelf.files.iter().find(|filed| filed.file == file);
         let telling = |name: &str| {
             let filed = filed?;
-            let import = read.module.imports.iter().find(|i| i.name.name == name);
+            let import = read.module.imports.iter().find(|i| i.name == name);
             let places = match import {
                 Some(import) => self.shelf.module(filed, &import.path).to_vec(),
                 None => vec![(filed.origin.clone(), filed.module())],
@@ -679,9 +672,6 @@ impl Loading {
             let answer = crate::codegen::canonc::kept("solved", question);
             let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
             let mut answered = crate::laws::answered(&read.module, &answer);
-            if answered.refusal.is_none() {
-                answered.module = crate::reading::found(answered.module, file);
-            }
             answered.module.items.extend(answered.laws);
             (found, refusal) = (Some(answered.module), answered.refusal);
         }
@@ -830,7 +820,7 @@ impl Loading {
             let file = self.shelf.at(berth).map_or(0, |filed| filed.file);
             let path = crate::error::file_path(file).unwrap_or_default();
             let text = crate::error::file_id(&format!("{path} (derived {nth})"));
-            let module = numbered(module.clone(), text);
+            let module = module.clone().of(text);
             self.made.push((berth.clone(), module.items));
         }
     }
@@ -886,10 +876,9 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
     let mut module = Module {
         imports: Vec::new(),
         items,
-        span: Span::default(),
         wit: project_wit(root)?,
     };
-    let (roster, expand_errors, shown) =
+    let (roster, faults, shown) =
         crate::stamped::expand(&mut module, start, &files, [&cargo.homes, &cargo.spellings]);
     let (local_sources, refusal, examples) = loading.sources(&cargo);
     Ok(LoadResult {
@@ -899,7 +888,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         examples,
         roster,
         shown,
-        expand_errors,
+        faults,
         refusal,
         library,
     })
@@ -907,11 +896,11 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
 
 impl Loading {
     /// The files that the package wrote, the entries first, the first refusal
-    /// of their laws, and the text of each of their examples, by its piece.
+    /// of their laws, and the text of each of their examples.
     fn sources(
         &mut self,
         cargo: &Cargo,
-    ) -> (Vec<LoadedSource>, Option<CanonError>, HashMap<u32, String>) {
+    ) -> (Vec<LoadedSource>, Option<Fault>, HashMap<Origin, String>) {
         let others = cargo.loaded.iter();
         let others = others.filter(|berth| !self.entries.contains(berth));
         let (mut sources, mut refusal, mut examples) = (Vec::new(), None, HashMap::new());
@@ -949,7 +938,7 @@ impl Loading {
 pub fn placed(error: CanonError) -> CanonError {
     let at = *error.span();
     let error = match at.file & SOURCE {
-        0 => { error.reworded(crate::shown::shown) }.moved(crate::reading::located(at)),
+        0 => error.reworded(crate::shown::shown),
         _ => error.moved(at.with_file(at.file & !SOURCE)),
     };
     error.reworded(crate::shown::aloud)
@@ -964,12 +953,6 @@ impl LoadResult {
             src.path.extension().and_then(|e| e.to_str()) != Some("md") && !is_packaged(&src.path)
         });
         own.collect()
-    }
-
-    /// The example at `span`, as the source writes it.
-    pub fn written(&self, span: &Span) -> Option<&str> {
-        let piece = crate::reading::origin(span);
-        self.examples.get(&piece).map(String::as_str)
     }
 }
 
@@ -1218,8 +1201,8 @@ static OF_PRELUDE: LazyLock<BTreeMap<String, Vec<&BundledFile>>> = LazyLock::new
     for file in bundled_package(PRELUDE).map_or(&[][..], |package| package.files) {
         for item in unpacked(prelude::told(file).tree()).items {
             let name = match item {
-                Item::TypeDef(td) => td.name.name,
-                Item::Function(f) => f.name.name,
+                Item::TypeDef(td) => td.name,
+                Item::Function(f) => f.name,
             };
             let files = names.entry(name).or_default();
             if !files.iter().any(|of| of.path == file.path) {
@@ -1377,7 +1360,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     }
 
     let file = bundled_file_id(current);
-    let mut module = numbered(unpacked(told.tree()), file);
+    let mut module = unpacked(told.tree()).of(file);
     // A bundled file at a versioned package path
     // (`wasi/random@0.3.0/random.can`) seeds its path-derived URN,
     // exactly like a vendored file under `deps/`.

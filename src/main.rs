@@ -4,6 +4,7 @@ use canon::codegen;
 use canon::error::CanonError;
 use canon::library::Library;
 use canon::loader::{self, LoadResult};
+use canon::reading::Fault;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -1469,11 +1470,14 @@ fn compile_test_file(file_path: &str) -> Option<Vec<u8>> {
         .iter()
         .find(|item| matches!(item, Item::Function(f) if is_entry(f, own, EntryWorld::Cli)));
     if let Some(entry) = entry {
-        let span = entry.span();
-        eprintln!(
-            "error[{}:{}:{}]: test files must not declare a `Run`: `canon test` writes one",
-            file_path, span.line, span.column
-        );
+        let message = "test files must not declare a `Run`: `canon test` writes one";
+        let fault = Fault {
+            at: entry.at(),
+            ..Fault::of_all(message)
+        };
+        for err in canon::reading::located(vec![fault]) {
+            print_error(file_path, &err);
+        }
         return None;
     }
 

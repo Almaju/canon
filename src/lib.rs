@@ -22,7 +22,6 @@ pub mod reading;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod shown;
-pub mod spans;
 pub mod stamped;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]

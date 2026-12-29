@@ -36,7 +36,11 @@ pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String>
     let own = loaded.module.items[loaded.entry_items_start..].iter();
     let examples = own.filter(|item| is_example(item));
     let labels = examples.map(|item| {
-        let lines = loaded.written(&item.span()).unwrap_or_default().lines();
+        let lines = loaded
+            .examples
+            .get(&item.at())
+            .map_or("", |text| text)
+            .lines();
         lines.map(str::trim).collect::<Vec<_>>().join(" ")
     });
     let labels: Vec<String> = labels.collect();
@@ -92,7 +96,7 @@ pub(crate) fn is_wired(f: &FunctionDef) -> bool {
         include_str!("../../canonc/src/wired.can"),
     );
     let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
-    crate::loader::is_library(f.span.file)
+    crate::loader::is_library(f.at.file)
         && path.split_once('#').is_some_and(|(home, name)| {
             home.starts_with("wasi:http/types@")
                 || home.starts_with("wasi:") && wired.contains(&format!("\"{name}\""))
