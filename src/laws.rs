@@ -7,7 +7,7 @@ use crate::ast::{
 };
 use crate::error::{CanonError, Result};
 use crate::made::{ty, var};
-use crate::packed::{packed, unpacked};
+use crate::packed::{packed_items, unpacked};
 use crate::spans::{bare, placed};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -60,15 +60,9 @@ pub fn question(module: &Module, near: &dyn Fn(&str) -> Option<Rc<Module>>) -> O
             None => files.push((vec![name], file)),
         }
     }
-    let sheet = |module: &Module| {
-        packed(&Module {
-            imports: Vec::new(),
-            ..module.clone()
-        })
-    };
-    let mut sheets = vec![sheet(module)?];
+    let mut sheets = vec![packed_items(&module.items)?];
     for (names, file) in files {
-        sheets.extend([names.join(" "), sheet(&file)?]);
+        sheets.extend([names.join(" "), packed_items(&file.items)?]);
     }
     let sheets = sheets.iter().map(|s| format!("{}:{s}", s.len()));
     Some(sheets.collect())

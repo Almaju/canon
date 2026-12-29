@@ -1,5 +1,6 @@
 Flowing from flows
 Harbour from bound
+Imported & Own from checked
 Texts & Unread from interfaces
 
 Emitted = Text
@@ -14,5 +15,11 @@ Items & Texts -> Emitted
   Emitted = Emitted(Harbour) when Harbour(Flowing(Items) & Texts) = Harbour
 
 Source -> Emitted
-  Emitted = Emitted(Items(ItemsAt) & Texts = Unbound(Cursor(ItemsAt) & Sheets = List(Text)() & Source))
-  ItemsAt = ItemsAt(Cursor = 1 & Items = List() & Source)
+  Emitted = Emitted(
+    Items = Foraged(
+      Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
+      & Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+    )
+    & Texts = Skipped(Sheets & 2)
+  )
+  Sheets = Sheets(Text = Source)

@@ -6,7 +6,7 @@
 
 use crate::ast::*;
 use crate::error::{CanonError, Span};
-use crate::packed::packed;
+use crate::packed::packed_items;
 use std::collections::{BTreeSet, HashMap};
 use wit_parser::Resolve;
 
@@ -55,12 +55,7 @@ pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
             Item::Function(f) => Item::Function(written(f.clone())),
             item => Item::clone(item),
         });
-        packed(&Module {
-            imports: Vec::new(),
-            items: items.collect(),
-            span: module.span,
-            wit: None,
-        })
+        packed_items(&items.collect::<Vec<_>>())
     };
     let operations = items.iter().filter_map(|item| match item {
         Item::TypeDef(t) if t.function => Some(&t.name.name[..]),

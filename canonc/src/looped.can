@@ -41,13 +41,13 @@ Arrow & Bindings & Code & Loading & Lowered & Scope & Seeded -> Accumulating | F
     when Looked(Bindings & Gathered = 1 & Named(Type(Arrow))) = Nothing
 
 Arrow & Code & Locals & Named & Scope & Seeded & Type -> Iterated | Failure
-  Failure = "a lambda handed to {Named(Type)}" when Named(Type) != ("Filter" | "Folded" | "List")
+  Failure = "a lambda handed to {Named(Type)}" when Stem != ("Filter" | "Folded" | "List")
   Iterated = Drifting(Arrow & Code & Lowered & Scope & Seeded)
-    when Named(Type) = "Folded" & Underlying(Catalog(Scope) & Items(Scope) & Named) = "Stream<String>"
-  Iterated = Filtering(Arrow & Code & Lowered & Scope) when Named(Type) = "Filter"
+    when Stem = "Folded" & Underlying(Catalog(Scope) & Items(Scope) & Named) = "Stream<String>"
+  Iterated = Filtering(Arrow & Code & Lowered & Scope) when Stem = "Filter"
   Iterated = Folding(Arrow & Code & Lowered & Scope & Seeded)
-    when Named(Type) = "Folded" & Underlying(Catalog(Scope) & Items(Scope) & Named) != "Stream<String>"
-  Iterated = Mapping(Arrow & Code & Lowered & Scope) when Named(Type) = "List"
+    when Stem = "Folded" & Underlying(Catalog(Scope) & Items(Scope) & Named) != "Stream<String>"
+  Iterated = Mapping(Arrow & Code & Lowered & Scope) when Stem = "List"
   Lowered = Lowered(
     Body(Arrow)
     & Scope(
@@ -64,6 +64,7 @@ Arrow & Code & Locals & Named & Scope & Seeded & Type -> Iterated | Failure
         & Yields = Named(Type(Arrow))
       )
   )
+  Stem = Stem(Named(Type))
 
 Arrow & Code & Lowered & Scope & Seeded -> Drifting | Failure
   Bindings = Bindings(

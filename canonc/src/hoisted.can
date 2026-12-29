@@ -44,19 +44,19 @@ Arrow & Implant & Items & Site & Type -> Graft
 Arrow & Items & Site & Type -> IsApt
   IsApt
     = (Named(Site) = Named(Type)
-         | (Signing(Items & Named(Site)) = False
-              & (Length(Sockets(Arrow & Items)) = 1
+         | (Signing(Named(Site) & Signed(Items)) = False
+              & (Length(Sockets(Arrow & Signed(Items))) = 1
                    | Length(
                        Filtered(Items & IsModelled(Item & Profile = Profile(Arrow(Site)) & Type))
                      ) != 0)))
-    when Functional(Items & Type)
-  IsApt = False when Functional(Items & Type) = False
+    when Functional(Signed(Items) & Type)
+  IsApt = False when Functional(Signed(Items) & Type) = False
 
-Arrow & Items -> IsHungry
-  IsHungry = (Length(Sockets(Arrow & Items)) != 0)
+Arrow & Signed -> IsHungry
+  IsHungry = (Length(Sockets(Arrow & Signed)) != 0)
 
-Arrow & Items -> Sockets
-  Sockets = Filtered(Inputs(Arrow) & Functional(Items & Type))
+Arrow & Signed -> Sockets
+  Sockets = Filtered(Inputs(Arrow) & Functional(Signed & Type))
 
 Arrow -> Binders
   Binders = Folded(
@@ -108,18 +108,19 @@ Body & Rewrite -> Rebodied
 
 Call & Items -> Sited
   Sited = List()
-    when Wielder = ("Filter" | "Folded" | "List" | "Unfolded")
+    when Stem = ("Filter" | "Folded" | "List" | "Unfolded")
       | Length(Lambdas(Call)) = 0
       | Length(Takers(Items & Named = Wielder)) = 0
   Sited = List(Lambdas(Call) & (Arrow -> Site = Site(Arrow & Named = Wielder)))
-    when Wielder != ("Filter" | "Folded" | "List" | "Unfolded")
+    when Stem != ("Filter" | "Folded" | "List" | "Unfolded")
       & Length(Lambdas(Call)) != 0
       & Length(Takers(Items & Named = Wielder)) != 0
+  Stem = Stem(Named = Wielder)
   Wielder = Named(Type(Call))
 
 Call & Rewrite -> Swapped | Nothing
   Rebodied = Rebodied(Body = Arguments(Call) & Rewrite)
-  Signing = Signing(Items(Hoisting) & Named(Site))
+  Signing = Signing(Named(Site) & Signed(Items(Hoisting)))
   Swapped = Call(
     Arguments = (Expr(Operand(Word = Carrier(Applying)) & Steps = List()) then Rebodied)
     & Type(Applying)
@@ -460,14 +461,15 @@ Gathered & Items & Sites -> Heaved
     & Heaved = List(
         Items
         & (Item -> Item
-            Item = Item when Retained(Item & Items) = False
-            Item = Rewritten(Item & Hoisting(Items & Sites)) when Retained(Item & Items)
+            Item = Item when Retained(Item & Signed) = False
+            Item = Rewritten(Item & Hoisting(Items & Sites)) when Retained(Item & Signed)
           )
       )
     & (Heaved & Site -> Heaved
         = Heaved then Lofted(Captures(Arrow(Site)) & Carrier = Lettered(Site & Sites) & Site)
       )
   )
+  Signed = Signed(Items)
 
 Graft = Items
 Hauls = Implants
@@ -547,10 +549,6 @@ IsFunctional = Bool
 IsHungry = Bool
 IsModelled = Bool
 
-Item & Items -> Retained
-  Retained = (IsHungry(Arrow & Items) = False) when Item = Arrow
-  Retained = True when Item = (Signature | Typedef)
-
 Item & Profile & Type -> IsModelled
   IsModelled = (Named(Signature) = Named(Type) & Profile(Arrow(Signature)) = Profile)
     when Item = Signature
@@ -561,28 +559,17 @@ Item & Rewrite -> Rewritten
   Rewritten = Item(Signature) when Item = Signature
   Rewritten = Item(Typedef) when Item = Typedef
 
+Item & Signed -> Retained
+  Retained = (IsHungry(Arrow & Signed) = False) when Item = Arrow
+  Retained = True when Item = (Signature | Typedef)
+
 Item -> Flattened
   Flattened = Flattened(Arrow) when Item = Arrow
   Flattened = List() when Item = (Signature | Typedef)
 
-Items & Named -> Signing
-  Signing = (Position(
-     Expected = Named
-     & Formals = Folded(
-         Items
-         & Signed = List()
-         & (Item & Signed -> Signed
-             Signed = Signed then Named(Signature) when Item = Signature & IsFunctional(Signature)
-             Signed = Signed when Item = Arrow
-             Signed = Signed when Item = Signature & IsFunctional(Signature) = False
-             Signed = Signed when Item = Typedef
-           )
-       )
-     & Gathered = 1
-   ) > 0)
-
 Items & Named -> Takers
-  Takers = Filtered(Takers(Items) & (Signing(Items & Named) | Yielding(Named & Type(Arrow))))
+  Signed = Signed(Items)
+  Takers = Filtered(Takers(Items) & (Signing(Named & Signed) | Yielding(Named & Type(Arrow))))
 
 Items & Sites -> Sighted
   Sighted = Folded(
@@ -600,16 +587,14 @@ Items & Sites -> Sighted
       )
   )
 
-Items & Type -> Functional
-  Functional = Signing(Items & Named(Type))
-
 Items -> Alive
-  Alive = Filtered(Items & Retained(Item & Items))
+  Alive = Filtered(Items & Retained(Item & Signed))
+  Signed = Signed(Items)
 
 Items -> Hoisted
   Hoisted = Alive(Items = Ripened(Items & Implants = List(Implant)() & Sites = List(Site)()))
-    when Signatures(Items) != 0
-  Hoisted = Items when Signatures(Items) = 0
+    when Length(Signed(Items)) != 0
+  Hoisted = Items when Length(Signed(Items)) = 0
 
 Items -> Invocations
   Invocations = Folded(
@@ -622,26 +607,27 @@ Items -> Invocations
     & (Expr & Invocations -> Invocations = Invocations then Invocations(Expr))
   )
 
-Items -> Signatures
-  Signatures = Length(
-    Filtered(
-      Items
-      & (Item -> Bool
-          Bool = False when Item = Arrow
-          Bool = False when Item = Typedef
-          Bool = True when Item = Signature
-        )
-    )
+Items -> Signed
+  Signed = Folded(
+    Items
+    & Signed = List()
+    & (Item & Signed -> Signed
+        Signed = Signed then Named(Signature) when Item = Signature & IsFunctional(Signature)
+        Signed = Signed when Item = Arrow
+        Signed = Signed when Item = Signature & IsFunctional(Signature) = False
+        Signed = Signed when Item = Typedef
+      )
   )
 
 Items -> Takers
+  Signed = Signed(Items)
   Takers = Folded(
     Items
     & Takers = List()
     & (Item & Takers -> Takers
-        Takers = Takers then Arrow when Item = Arrow & IsHungry(Arrow & Items)
+        Takers = Takers then Arrow when Item = Arrow & IsHungry(Arrow & Signed)
         Takers = Takers when Item = (Signature | Typedef)
-        Takers = Takers when Item = Arrow & IsHungry(Arrow & Items) = False
+        Takers = Takers when Item = Arrow & IsHungry(Arrow & Signed) = False
       )
   )
 
@@ -650,6 +636,9 @@ Lambdas = List(Arrow)
 Lettered = Carrier
 Lofted = Items
 Moved = Step
+
+Named & Signed -> Signing
+  Signing = (Position(Expected = Named & Formals = Signed & Gathered = 1) > 0)
 
 Named & Type -> Yielding
   Yielding = (Named = "*" | Named(Type) = Named | Fronted(Named & Types(Type)))
@@ -711,8 +700,11 @@ Sighted = Sites
 Signature -> IsFunctional
   IsFunctional = (Named(Signature) != Named(Type(Arrow(Signature))))
 
-Signatures = Int
 Signed = List(Named)
+
+Signed & Type -> Functional
+  Functional = Signing(Named(Type) & Signed)
+
 Signing = Bool
 Site = Arrow & Named
 
