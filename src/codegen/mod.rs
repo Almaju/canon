@@ -8,7 +8,7 @@ mod tail;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use crate::playground as canonc;
 
-use crate::ast::{Expr, FunctionDef, Item, TypeDef, TypeExpr};
+use crate::ast::{Expr, FunctionDef, Ident, Item, TypeDef, TypeExpr};
 use crate::checker::ruled;
 use crate::library::Library;
 use crate::loader::LoadResult;
@@ -94,7 +94,7 @@ fn compiled(items: &[Item], bindings: &mut Vec<String>) -> Vec<Item> {
 }
 
 /// The binding `f`: it holds the path of what it binds, whose WIT says what
-/// moves, or its name alone when `canonc` knows it by that. What HTTP asks of
+/// moves, or its name alone (`#now`) when `canonc` knows it by that. What HTTP asks of
 /// its own resources is the type of a function.
 fn bound(mut f: FunctionDef, bindings: &mut Vec<String>) -> Item {
     let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
@@ -124,7 +124,7 @@ fn bound(mut f: FunctionDef, bindings: &mut Vec<String>) -> Item {
                 && home.starts_with("wasi:")
                 && wired.contains(&format!("\"{name}\"")) =>
         {
-            hold(&mut f, name)
+            hold(&mut f, &format!("#{name}"))
         }
         _ => {
             hold(&mut f, &path);
@@ -134,12 +134,12 @@ fn bound(mut f: FunctionDef, bindings: &mut Vec<String>) -> Item {
     Item::Function(ruled::written(f))
 }
 
-/// Makes the text `value` all that `f` holds.
-fn hold(f: &mut FunctionDef, value: &str) {
-    f.body.exprs = vec![Expr::StringLit {
-        value: value.to_string(),
+/// Makes `path` all that `f` holds: a word that no source can write.
+fn hold(f: &mut FunctionDef, path: &str) {
+    f.body.exprs = vec![Expr::Ident(Ident {
+        name: path.to_string(),
         span: f.span,
-    }];
+    })];
 }
 
 /// The example `example` as the passage from nothing that the harness calls.

@@ -1,0 +1,6 @@
+Asked = Text
+
+Nothing -> Asked
+  Asked = "get-arguments"
+
+Asked() = "get-arguments"

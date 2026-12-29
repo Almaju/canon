@@ -10,7 +10,7 @@ Arrow -> Fragment
   Fragment = Fragment(Urn(Arrow))
 
 Arrow -> IsForeign
-  IsForeign = Contains(Urn(Arrow) & "#")
+  IsForeign = (Urn(Arrow) != "" & StartsWith(Urn(Arrow) & "#") = False)
 
 Arrow -> Native | Nothing
   Native = Native(
@@ -220,19 +220,11 @@ Arrow -> Unfutured
     when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Named
 
 Arrow -> Urn
-  Urn = ""
-    when Length(Body(Arrow)) = 1
-      & First(Body(Arrow)) = Expr
-      & Length(Steps(Expr)) = 0
-      & Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Template | Word)
   Urn = "" when Length(Body(Arrow)) != 1
   Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
   Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
-  Urn = Quoted
-    when Length(Body(Arrow)) = 1
-      & First(Body(Arrow)) = Expr
-      & Length(Steps(Expr)) = 0
-      & Operand(Expr) = Quoted
+  Urn = Urn(Operand(Expr))
+    when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) = 0
 
 Fragment = Text
 IsForeign = Bool
@@ -254,6 +246,11 @@ Native = Body & Inputs
 
 Native & Unfutured -> Rewired
   Rewired = Item(Arrow(Body(Native) & Inputs(Native) & Parameters = List() & Type = Unfutured))
+
+Operand -> Urn
+  Urn = "" when Operand = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  Urn = "" when Operand = Word & Contains(Word & "#") = False
+  Urn = Word when Operand = Word & Contains(Word & "#")
 
 Piped = Step
 Rewired = Item
@@ -285,7 +282,7 @@ Unfutured = Type
 Urn = Text
 
 Urn -> Fragment
-  Fragment = "" when Contains(Urn & "#")
-  Fragment = Urn when Contains(Urn & "#") = False
+  Fragment = "" when StartsWith(Urn & "#") = False
+  Fragment = Substring(Urn & From = 2 & To = Length(Urn)) when StartsWith(Urn & "#")
 
 Wired = Items
