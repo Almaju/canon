@@ -1,4 +1,4 @@
-Asking & Glossary & Inferred & Kind & Scope & Title from kinds
+Asking & Form & Glossary & Inferred & Kind & Scope & Title from kinds
 Expr & Number & Pattern & Quoted & Stem & Type & Variant from canonc
 Fault & Flat & Head & Law & Message & Node & Nodes & Word from written
 Setting from core
@@ -149,8 +149,9 @@ Branches -> Binders
   )
 
 Casts & Glossary & Node & State & Title -> Doubled | Nothing
-  Doubled = First(Filtered(Casts & IsDoubled(IsSole & Law(Cased) & Pivotal & Title)))
-  IsSole = (Head(Asking(Inferred(Glossary & Node & Scope(State)))) = Text(Title))
+  Doubled = First(Filtered(Casts & IsDoubled(IsOptional & Law(Cased) & Pivotal & Title)))
+  Inferred = Inferred(Glossary & Node & Scope(State))
+  IsOptional = (Form(Kind = Inferred) = "outcomes" & Head(Asking(Kind = Inferred)) = Text(Title))
   Pivotal = Node
 
 Casts -> Spokens
@@ -170,9 +171,9 @@ Holders = List(Title)
 Hunted = Title
 IsConfronted = Bool
 IsDoubled = Bool
-IsSole = Bool
+IsOptional = Bool
 
-IsSole & Law & Pivotal & Title -> IsDoubled
+IsOptional & Law & Pivotal & Title -> IsDoubled
   IsConfronted = (Length(Filtered(Premises(Law) & Contains(Contained = Title & Paired(Node & Pivotal)))) != 0)
   IsDoubled
     = IsConfronted
@@ -180,7 +181,7 @@ IsSole & Law & Pivotal & Title -> IsDoubled
              | Times(Node & Title) > Recurring(Node & Pivotal) * Times(Node = Node(Pivotal) & Title))
     when Meaning(Law) = Node
   IsDoubled = IsConfronted & IsUnique when Meaning(Law) = Nothing
-  IsUnique = (IsSole & Length(Filtered(Premises(Law) & IsClaiming(Node & Title))) = 1)
+  IsUnique = (IsOptional & Length(Filtered(Premises(Law) & IsClaiming(Node & Title))) = 1)
 
 IsWanted = Bool
 IsWrapping = Bool
