@@ -25,7 +25,7 @@ Catalog & Items & Named -> Declared
     when Stem(Named) = "Run" & Named != ("Html" | "Json")
   Declared = Typedef(Shape = Variants(Plain("None") then Plain("Some")) & Type = Plain("Option"))
     when Stem(Named) = "Option" & Named != ("Html" | "Json")
-  Seating = Seating(Key = Stem(Named) & Roster(Catalog))
+  Seating = Seating(Key = "{Named}=" & Roster(Catalog))
 
 Declared = Nothing | Typedef
 

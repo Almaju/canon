@@ -27,7 +27,11 @@ Gathered & Item & Roster -> Registered
   )
     when Item = Arrow & Length(Inputs(Arrow)) = 2
   Commanding = Roster when Item = Arrow & Length(Inputs(Arrow)) != 2
-  Filed = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
+  Filed = Filed(
+    Gathered
+    & Key = "{Named(Type(Typedef))}="
+    & Roster = Filed(Gathered & Key = Stem(Named(Type(Typedef))) & Roster)
+  )
   Registered = Enrolled(Gathered & Rank = 1 & Roster = Filed & Variants)
     when Item = Typedef & Shape(Typedef) = Variants
   Registered = Filed when Item = Typedef & Shape(Typedef) = Factors

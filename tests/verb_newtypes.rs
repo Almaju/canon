@@ -314,7 +314,7 @@ const PINNED: &[&str] = &[
     "canonc/src/wasm.can: Code & Section -> Framed",
     "canonc/src/wasm.can: Code -> Counted",
     "canonc/src/pool.can: Address & Gathered & Pool & Shelf -> Stocked",
-    "canonc/src/pruned.can: Bodies & Gathered & Live -> Stubbed",
+    "canonc/src/pruned.can: Bodies & Gathered & Husked & Live -> Stubbed",
     "canonc/src/printing.can: Expr & Named -> Printing",
     "canonc/src/printing.can: Named & Pieces -> Printed",
     "canonc/src/pool.can: Address & Literal & Shelf -> Placed",
