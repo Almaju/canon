@@ -127,4 +127,6 @@ Stirred = Int
 
 Type -> Key
   Key = "" when First(Actuals(Named(Type))) = Nothing
-  Key = Stem(Named) when First(Actuals(Named(Type))) = Named
+  Key = Key(Type(Type & Named))
+    when First(Actuals(Named(Type))) = Named & Stem(Named) = ("Option" | "Result")
+  Key = Stem(Named) when First(Actuals(Named(Type))) = Named & Stem(Named) != ("Option" | "Result")

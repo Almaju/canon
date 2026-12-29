@@ -6,7 +6,9 @@ Actuals & Receiver -> Leading
   Leading = (Length(
      Filtered(
        Taken(Actuals & 1)
-       & (Named = Receiver | (Generic(Named = Receiver) = False & Stem(Named) = Receiver))
+       & (Named = Receiver
+            | (Generic(Named = Receiver) = False & Stem(Named) = Receiver)
+            | (Stem(Named) = "Option" & Leading(Actuals(Named) & Receiver)))
      )
    ) > 0)
 

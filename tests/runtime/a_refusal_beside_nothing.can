@@ -1,0 +1,19 @@
+Got = Text
+
+Int -> Got | MalformedInt | MalformedJson | Nothing
+  Got = Text(Int) when Int < 5
+  MalformedInt = "x" when Int > 6
+  MalformedJson = "x" when Int = 6
+  Nothing when Int = 5
+
+Int -> Shown
+  Shown = "bad" when Got(Int) = MalformedInt
+  Shown = "bad" when Got(Int) = MalformedJson
+  Shown = "none" when Got(Int) = Nothing
+  Shown = "some {Got}" when Got(Int) = Got
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output then Shown(Int = 1) then Shown(Int = 5) then Shown(Int = 6) then Shown(Int = 9)
+
+Shown = Text
