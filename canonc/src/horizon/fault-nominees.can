@@ -111,7 +111,7 @@ PlacePath & Text -> FaultNominees
     when First(Statements) = Statement & Statement = Item
   FaultNominees = List(Text)() when First(Statements) = Nothing
   FaultNominees = List(Text)() when First(Statements) = Statement & Statement != Item
-  Statements = Reopened(Source = "{Text};")
+  Statements = Statements(Reopened(Source = "{Text};"))
 
 PlaceStep = Int
 PlaceSteps = List(Text)

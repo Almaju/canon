@@ -1,0 +1,6 @@
+Packed & Statement from core
+
+KeptLaws = List(Statement)
+
+Solved & StatedLaws -> KeptLaws
+  KeptLaws = Filtered(Solved & Contains(Contained = Text(Packed(Statement)) & LawSayings(StatedLaws)) = False)

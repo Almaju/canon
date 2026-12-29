@@ -1,5 +1,6 @@
 Arrow & Cursor & ExprAt & HeadAt & Item & ItemAt & Kind & Signature & Source from canonc
 Equation & Statement & Statements & Tenor & Upshot from core
+ItemTitle from canonc.stamped
 
 Closer = ExprAt
 
@@ -11,30 +12,48 @@ Cursor & Item & Source -> Legend
   )
     when Item = Signature
 
-Cursor & Source & Statements -> StatementsAt
+Cursor & Reopened & Source -> ReopenedAt
   Closer = ExprAt(Cursor(ExprAt) & Source)
   ExprAt = ExprAt(Cursor = Cursor + 1 & Source)
   ItemAt = ItemAt(Cursor & Source)
-  StatementsAt = Statements when Kind(Cursor & Source) = ";"
-  StatementsAt = StatementsAt(
-    Cursor(ExprAt = Closer)
+  ReopenedAt = Reopened when Kind(Cursor & Source) = ";"
+  ReopenedAt = ReopenedAt(
+    Cursor = Cursor + 1
+    & Reopened = Reopened(
+        Reopened
+        & OperatedTitles = (OperatedTitles(Reopened) then ItemTitle(Item(ItemAt(Cursor = Cursor + 1 & Source))))
+      )
     & Source
-    & Statements = (Statements then Statement(Equation(Tenor = Expr(ExprAt) & Upshot = Expr(ExprAt = Closer))))
+  )
+    when Kind(Cursor & Source) = "d"
+  ReopenedAt = ReopenedAt(
+    Cursor(ExprAt = Closer)
+    & Reopened = Reopened(
+        Reopened
+        & Statements = (Statements(Reopened)
+             then Statement(Equation(Tenor = Expr(ExprAt) & Upshot = Expr(ExprAt = Closer))))
+      )
+    & Source
   )
     when Kind(Cursor & Source) = "="
-  StatementsAt = StatementsAt(
+  ReopenedAt = ReopenedAt(
     Cursor(ItemAt)
+    & Reopened = Reopened(
+        Reopened
+        & Statements = (Statements(Reopened) then Statement(Item = Legend(Cursor & Item(ItemAt) & Source)))
+      )
     & Source
-    & Statements = (Statements then Statement(Item = Legend(Cursor & Item(ItemAt) & Source)))
   )
     when Kind(Cursor & Source) != (";" | "=" | "d")
-  StatementsAt = StatementsAt(Cursor = Cursor + 1 & Source & Statements)
-    when Kind(Cursor & Source) = "d"
 
 Legend = Item
-Reopened = Statements
+OperatedTitles = List(Text)
+Reopened = OperatedTitles & Statements
+ReopenedAt = Reopened
 
 Source -> Reopened
-  Reopened = StatementsAt(Cursor = 1 & Source & Statements = List())
-
-StatementsAt = Statements
+  Reopened = ReopenedAt(
+    Cursor = 1
+    & Reopened(OperatedTitles = List(Text)() & Statements = List(Statement)())
+    & Source
+  )
