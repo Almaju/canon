@@ -176,7 +176,10 @@ Program -> Seeds
 
 Program -> Taproots
   Taproots
-    = List(Tried(Program) & (Arrow -> Text = Title(Type = Made(Arrow))))
+    = List(
+          Tried(Capabilities(Program) & Own(Program))
+          & (Arrow -> Text = Title(Type = Made(Arrow)))
+        )
         then Uses(Items = Filtered(Equations(Program) & IsLaw(Item) = False))
     when Length(Seeds(Program)) = 0
   Taproots = Seeds(Program) when Length(Seeds(Program)) != 0

@@ -4,6 +4,7 @@ Bundle & Guide from guide
 Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
 Invoice & Requisition from loaded
 LibraryAnswer from shipping
+Rehearsed from rehearsed
 StampedProgram from canonc.stamped
 Unread from written
 
@@ -21,6 +22,7 @@ Phase & Text -> Feedback
             | "library"
             | "loading"
             | "locating"
+            | "rehearsed"
             | "ruling"
             | "solved"
             | "stamped"
@@ -33,6 +35,7 @@ Phase & Text -> Feedback
   Feedback = Leaflets(Laying = Text) when Phase = "layout"
   Feedback = LibraryAnswer(Sheets(Text)) when Phase = "library"
   Feedback = Locating(Whereat = Text) when Phase = "locating"
+  Feedback = Rehearsed(Sheets(Text)) when Phase = "rehearsed"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"

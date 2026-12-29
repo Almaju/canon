@@ -161,9 +161,7 @@ pub fn run_component(bytes: &[u8], args: &[&str]) {
 /// Returns the number of components that finished with a non-zero exit
 /// code (a guest `exit-with-code(n)`, a `wasi:cli/run` error result, or
 /// a trap).
-pub fn run_components(components: &[(String, Vec<u8>)]) -> usize {
-    use std::io::Write;
-
+pub fn run_components(components: &[Vec<u8>]) -> usize {
     let runtime = build_tokio_runtime();
     runtime.block_on(async move {
         let (engine, linker) = match build_engine_and_linker() {
@@ -175,11 +173,7 @@ pub fn run_components(components: &[(String, Vec<u8>)]) -> usize {
         };
 
         let mut failures = 0;
-        for (header, bytes) in components {
-            println!("{header}");
-            // The guest inherits fd 1 directly (`inherit_stdio`), so flush
-            // the host-side header first to keep output ordered.
-            let _ = std::io::stdout().flush();
+        for bytes in components {
             let code = match run_cli_component(&engine, &linker, bytes, &[]).await {
                 Ok(code) => code,
                 Err(err) => {

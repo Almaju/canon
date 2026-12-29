@@ -146,19 +146,20 @@ pub(crate) fn wit(module: &Module) -> &wit_parser::Resolve {
 /// after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
 /// declares `SystemClock = Unit`): the program reaches the host through
 /// it, so only the entry (or a test) receives one.
-pub fn capabilities(items: &[Item]) -> HashSet<String> {
-    items
+pub(crate) fn capabilities(items: &[Item]) -> String {
+    let names: BTreeSet<&str> = items
         .iter()
         .filter_map(|item| match item {
             Item::TypeDef(td)
                 if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
             {
                 let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
-                crate::loader::names_interface(bare, td.span.file).then(|| td.name.name.clone())
+                crate::loader::names_interface(bare, td.span.file).then_some(&td.name.name[..])
             }
             _ => None,
         })
-        .collect()
+        .collect();
+    names.into_iter().collect::<Vec<_>>().join(" ")
 }
 
 pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> String {

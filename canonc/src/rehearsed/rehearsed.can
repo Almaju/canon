@@ -1,0 +1,276 @@
+Arguments & Arm & Arrow & Body & Call & Emitted & Exponent & Expr & Factors & Foraged & Inputs & Item & Items & Match & Named & Nth & Number & Operand & Parameter & Parameters & Parsed & Pattern & Patterns & Quoted & Returned & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Variant & Word from canonc
+Capabilities & Imported & Made & Own & Spelling & Texts & Title & Tried from checked
+PlainType from canonc.stamped
+
+Arguments & Pattern & Title -> RunArm
+  RunArm = Arm(
+    Body = List(PlainExpr(Operand(Call(Arguments & Type = PlainType(Text = Title)))))
+    & Patterns = List(Pattern)
+    & Returned(Type = PlainType(Text = "Run"))
+  )
+
+Arguments & Title -> PlainStep
+  PlainStep = Step(Call(Arguments & Type = PlainType(Text = Title)))
+
+Arrow & NamedAs & Title -> NamedItems
+  NamedItems
+    = List(
+          Item(
+            Typedef(
+              Shape(Factors = List(Type = PlainType(Text = Title)))
+              & Type = PlainType(Text = NamedAs)
+            )
+          )
+        )
+        then Item(
+               Arrow(
+                 Arrow
+                 & Inputs = List(PlainType(Text = "Unit"))
+                 & Type = PlainType(Text = NamedAs)
+               )
+             )
+
+Arrow & Text -> IsTakingName
+  IsTakingName = (Length(Filtered(Inputs(Arrow) & Spelling(Type) = Text)) != 0)
+
+Arrow -> TestExpr
+  TestExpr = Expr(
+    Operand(
+      Call(
+        Arguments = List(
+          Filtered(Inputs(Arrow) & Spelling(Type) != "Unit")
+          & (Type -> Expr = PlainExpr(Operand(Word = Spelling(Type))))
+        )
+        & Type = PlainType(Text = TestName)
+      )
+    )
+    & Steps = List(
+        Step(
+          Match = (List(
+               VerdictArm(
+                 MishapCount = 1
+                 & Pattern(
+                     Variant = Type(Exponent = 1 & Named = "Err" & Types = List(PlainType(Text = "String")))
+                   )
+                 & VerdictExpr = Expr(
+                     Operand(Quoted = "[FAIL] {TestName}: ")
+                     & Steps = List(
+                         PlainStep(
+                           Arguments = List(PlainExpr(Operand(Word = "String")))
+                           & Title = "Joined"
+                         )
+                       )
+                   )
+               )
+             )
+             then VerdictArm(
+                    MishapCount = 0
+                    & Pattern(
+                        Variant = Type(Exponent = 1 & Named = "Ok" & Types = List(PlainType(Text = "Unit")))
+                      )
+                    & VerdictExpr = PlainExpr(Operand(Quoted = "[ ok ] {TestName}"))
+                  ))
+        )
+      )
+  )
+  TestName = Title(Type = Made(Arrow))
+
+Capabilities & Tried -> TakenNames
+  SoughtNames = Filtered(Capabilities & Length(Filtered(Tried & IsTakingName(Arrow & Text))) != 0)
+  TakenNames = List("Unit") when Length(SoughtNames) = 0
+  TakenNames = SoughtNames when Length(SoughtNames) != 0
+
+ExampleDraft = Items & ScoreExprs
+ExampleExpr = Expr
+ExampleLabel = Text
+
+ExampleLabel & GivenArrow & Nth -> ExampleExpr
+  ExampleExpr = Expr(
+    Operand(Call(Arguments = List(Expr)() & Type = PlainType(Text = ExampleName(Nth))))
+    & Steps = List(
+        Step(
+          Match = (List(
+               VerdictArm(
+                 MishapCount = 1
+                 & Pattern(Variant = PlainType(Text = "False"))
+                 & VerdictExpr = MissedExpr
+               )
+             )
+             then VerdictArm(
+                    MishapCount = 0
+                    & Pattern(Variant = PlainType(Text = "True"))
+                    & VerdictExpr = PlainExpr(Operand(Quoted = "[ ok ] {ExampleLabel}"))
+                  ))
+        )
+      )
+  )
+  MissedExpr = Expr(
+    Operand(Quoted = "[FAIL] {ExampleLabel}: it is ")
+    & Steps = List(
+        PlainStep(
+          Arguments = List(
+            PlainExpr(
+              Operand(Call(Arguments = List(Expr)() & Type = PlainType(Text = GivenName(Nth))))
+            )
+          )
+          & Title = "Joined"
+        )
+      )
+  )
+    when Length(Body(GivenArrow)) != 0
+  MissedExpr = PlainExpr(Operand(Quoted = "[FAIL] {ExampleLabel}"))
+    when Length(Body(GivenArrow)) = 0
+
+ExampleName = Text
+GivenArrow = Arrow
+GivenArrows = SoleArrows
+
+GivenArrows & Nth -> GivenArrow
+  GivenArrow = Arrow when At(GivenArrows & Nth) = Arrow
+  GivenArrow = Arrow(
+    Body = List(Expr)()
+    & Inputs = List(Type)()
+    & Parameters = List(Parameter)()
+    & Type = PlainType(Text = "String")
+  )
+    when At(GivenArrows & Nth) = Nothing
+
+GivenName = Text
+IsTakingName = Bool
+
+Items -> SoleArrows
+  SoleArrows = Folded(
+    Items
+    & SoleArrows = List(Arrow)()
+    & (Item & SoleArrows -> SoleArrows
+        SoleArrows = SoleArrows then Arrow when Item = Arrow
+        SoleArrows = SoleArrows when Item = (Signature | Typedef)
+      )
+  )
+
+LabelSheets = Sheets
+MishapCount = Int
+
+MishapCount & Pattern & VerdictExpr -> VerdictArm
+  VerdictArm = Arm(
+    Body = (List(PrintedExpr(VerdictExpr)) then PlainExpr(Operand(Number = MishapCount)))
+    & Patterns = List(Pattern)
+    & Returned(Type = PlainType(Text = "Int"))
+  )
+
+MissedExpr = Expr
+NamedAs = Text
+NamedItems = Items
+
+Nth -> ExampleName
+  ExampleName = "={Nth}"
+
+Nth -> GivenName
+  GivenName = "={Nth}?"
+
+Operand -> PlainExpr
+  PlainExpr = Expr(Operand & Steps = List(Step)())
+
+PlainExpr = Expr
+PlainStep = Step
+PrintedExpr = Expr
+RehearsalItem = Item
+Rehearsed = Text
+RunArm = Arm
+ScoreExprs = Arguments
+
+ScoreExprs -> SummedExpr
+  SummedExpr = Folded(
+    ScoreExprs
+    & SummedExpr = PlainExpr(Operand(Number = 0))
+    & (Expr & SummedExpr -> SummedExpr
+        = Expr(
+            SummedExpr
+            & Steps = (Steps(SummedExpr) then PlainStep(Arguments = List(Expr) & Title = "Sum"))
+          )
+      )
+  )
+
+Sheets -> ExampleDraft
+  ExampleDraft = Folded(
+    SoleArrows(Items(Parsed(Source = Sheet(Nth = 5 & Sheets))))
+    & ExampleDraft = ExampleDraft(Items = List(Item)() & ScoreExprs = List(Expr)())
+    & (Arrow & ExampleDraft -> ExampleDraft
+        ExampleDraft = ExampleDraft(
+          Items = (Items(ExampleDraft)
+             then NamedItems(Arrow & NamedAs = ExampleName(Nth) & Title = "Bool")
+             then NamedItems(Arrow = GivenArrow & NamedAs = GivenName(Nth) & Title = "String"))
+          & ScoreExprs = (ScoreExprs(ExampleDraft)
+               then ExampleExpr(ExampleLabel = Sheet(Nth & Sheets = LabelSheets) & GivenArrow & Nth))
+        )
+        GivenArrow = GivenArrow(GivenArrows & Nth)
+        Nth = Length(ScoreExprs(ExampleDraft)) + 1
+      )
+  )
+  GivenArrows = SoleArrows(Items(Parsed(Source = Sheet(Nth = 7 & Sheets))))
+  LabelSheets = Sheets(Text = Sheet(Nth = 6 & Sheets))
+
+Sheets -> Rehearsed
+  Capabilities = Split(Separator = " " & Text = Sheet(Nth = 4 & Sheets))
+  Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+  RehearsalItem = Item(
+    Arrow(
+      Body = (List(
+           PrintedExpr(
+             VerdictExpr = PlainExpr(
+               Operand(
+                 Quoted = "running {Length(ScoreExprs)} test(s) from {Sheet(Nth = 3 & Sheets)}"
+               )
+             )
+           )
+         )
+         then Expr(
+                Expr = SummedExpr(ScoreExprs)
+                & Steps = (Steps(SummedExpr(ScoreExprs))
+                     then PlainStep(Arguments = List(PlainExpr(Operand(Number = 0))) & Title = "Eq")
+                     then Step(
+                            Match = (List(
+                                 RunArm(
+                                   Arguments = List(PlainExpr(Operand(Quoted = "")))
+                                   & Title = "Err"
+                                   & Pattern(Variant = PlainType(Text = "False"))
+                                 )
+                               )
+                               then RunArm(
+                                      Arguments = List(Expr)()
+                                      & Title = "Ok"
+                                      & Pattern(Variant = PlainType(Text = "True"))
+                                    ))
+                          ))
+              ))
+      & Inputs = List(TakenNames(Capabilities & Tried) & (Text -> Type = PlainType(Text)))
+      & Parameters = List(Parameter)()
+      & Type = PlainType(Text = "Run")
+    )
+  )
+  Rehearsed = "" when Length(ScoreExprs) = 0
+  Rehearsed = Emitted(
+    Items = Foraged(
+      Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
+      & Own = (Own then Items(ExampleDraft(Sheets)) then RehearsalItem)
+    )
+    & Texts = Skipped(Sheets & 7)
+  )
+    when Length(ScoreExprs) != 0
+  ScoreExprs = List(Tried & (Arrow -> Expr = TestExpr(Arrow))) then ScoreExprs(ExampleDraft(Sheets))
+  Tried = Tried(Capabilities & Own)
+
+SoleArrows = List(Arrow)
+SoughtNames = Texts
+SummedExpr = Expr
+TakenNames = Texts
+TestExpr = Expr
+VerdictArm = Arm
+VerdictExpr = Expr
+
+VerdictExpr -> PrintedExpr
+  PrintedExpr = Expr(
+    VerdictExpr
+    & Steps = (Steps(VerdictExpr)
+         then PlainStep(Arguments = List(PlainExpr(Operand(Word = "Unit"))) & Title = "Print"))
+  )

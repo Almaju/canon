@@ -6,9 +6,8 @@
 use crate::ast::*;
 use crate::checker::ruled::{written, Places};
 use crate::error::{CanonError, Span};
-use crate::packed::{packed_items, unpacked};
+use crate::packed::{packed_items, unpacked, NOWHERE};
 use crate::reading::Cargo;
-use std::collections::HashMap;
 
 /// Spelled in every message on a condition that a type does not meet: what
 /// the checker says of the copy is a consequence.
@@ -17,13 +16,13 @@ pub const UNSATISFIED: &str = "satisfy";
 /// Puts in `module` a copy of each passage and type written with letters for
 /// each use of it, ahead of its items, which start at `start`, and leaves out
 /// what they repeat. `files` says which file of `cargo` each item is of. Gives
-/// what is wrong, and the text of what each example gives, by its piece.
+/// what is wrong, and the text of what each example gives, packed.
 pub fn expand(
     module: &mut Module,
     start: &mut usize,
     files: &[String],
     cargo: &Cargo,
-) -> (Vec<CanonError>, HashMap<u32, Expr>) {
+) -> (Vec<CanonError>, String) {
     let mut items = module.items.clone();
     let mut marks = String::new();
     for item in &mut items {
@@ -51,10 +50,7 @@ pub fn expand(
     let Some(answer) = brief.and_then(|brief| crate::codegen::canonc::said("stamped", brief))
     else {
         let message = "the compiler stopped on what this program writes with letters";
-        return (
-            vec![error(message.to_string(), module.span)],
-            HashMap::new(),
-        );
+        return (vec![error(message.to_string(), module.span)], String::new());
     };
     let mut places = Places::default();
     for (n, item) in items.iter().enumerate() {
@@ -80,18 +76,7 @@ pub fn expand(
         }
     }
     let (origins, copies, own) = (sheet(), sheet(), sheet());
-    let shown = unpacked(sheet()).items.into_iter();
-    let examples = module.items.iter().filter_map(|item| match item {
-        Item::Function(f) if mark(item) == 'x' => Some(crate::reading::origin(&f.span)),
-        _ => None,
-    });
-    let shown = examples
-        .zip(shown)
-        .filter_map(|(piece, shown)| match shown {
-            Item::Function(mut f) => Some((piece, f.body.exprs.pop()?)),
-            Item::TypeDef(_) => None,
-        });
-    let shown = shown.collect();
+    let shown = sheet().to_string();
     let mut copies: Vec<Item> = std::iter::zip(origins.lines(), unpacked(copies).items)
         .map(|(origin, by)| {
             let rank = origin
@@ -400,7 +385,14 @@ fn retell(e: &mut Expr, by: Expr) {
                         receiver, method, ..
                     } if steps(&receiver) == steps(e) => {
                         retell(e, *receiver);
-                        **e = (**e).clone().to(&method.name);
+                        **e = Expr::MethodCall {
+                            receiver: e.clone(),
+                            method,
+                            type_args: vec![],
+                            args: vec![],
+                            piped: true,
+                            span: NOWHERE,
+                        };
                     }
                     by => retell(e, by),
                 }
