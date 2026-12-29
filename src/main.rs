@@ -1,5 +1,6 @@
 use canon::ast::{
-    is_test_constructor, is_test_newtype, resolve_new_syntax, Expr, Item, Module, TypeExpr,
+    is_entry, is_test_constructor, is_test_newtype, propagate_elided_arm_types, EntryWorld, Expr,
+    Item, Module, TypeExpr,
 };
 use canon::checker;
 use canon::codegen;
@@ -354,9 +355,7 @@ struct SrcEntries {
 /// Discover a package's entry files by **shape** — the filesystem half
 /// of the language's entry rule (docs/src/spec/passages.md): nothing is
 /// named, so no filename is reserved. Each top-level `src/*.can` is
-/// parsed and normalized exactly as the loader would (`resolve_new_syntax`
-/// renames a world-shaped CLI entry to `main`, keeps an HTTP entry a free
-/// function) and classified by the entry it declares, if any. Web-triple
+/// classified by the entry it declares, if any. Web-triple
 /// detection unions type aliases across the scanned files first, because
 /// the triple's marker newtypes (`Init`/`Update`) may alias to the model
 /// through a sibling. A file that fails to parse is a hard error — entry
@@ -397,13 +396,10 @@ fn scan_src_entries(src_dir: &Path, label: &str) -> SrcEntries {
         web: Vec::new(),
     };
     for (path, items) in &parsed {
-        let is_cli = items.iter().any(|item| {
-            matches!(item, Item::Function(f) if f.receiver.is_none() && f.name.name == "main")
-        });
-        if is_cli {
+        if has_entry(items, EntryWorld::Cli) {
             entries.cli.push(path.clone());
         }
-        if has_http_entry(items) {
+        if has_entry(items, EntryWorld::Http) {
             entries.http.push(path.clone());
         }
         // The triple must live in one file (its members are entries, not
@@ -983,9 +979,9 @@ fn load_fullstack_entry(spec: &BuildSpec, want_web: bool, fix: bool) -> Option<L
         return None;
     }
     let ok = if want_web {
-        canon::ast::find_web_entry(&loaded.module.items).is_some()
+        canon::ast::is_page(&loaded.module.items)
     } else {
-        has_http_entry(&loaded.module.items)
+        has_entry(&loaded.module.items, EntryWorld::Http)
     };
     if !ok {
         let want = if want_web {
@@ -1003,16 +999,11 @@ fn load_fullstack_entry(spec: &BuildSpec, want_web: bool, fix: bool) -> Option<L
     Some(loaded)
 }
 
-/// Whether the items declare an HTTP entry (a free function returning
-/// `Response`, per the entry-point rule in docs/src/spec/passages.md).
-fn has_http_entry(items: &[Item]) -> bool {
-    items.iter().any(|item| match item {
-        Item::Function(func) => {
-            func.receiver.is_none()
-                && canon::ast::entry_world_of(&func.return_ty) == Some(canon::ast::EntryWorld::Http)
-        }
-        _ => false,
-    })
+/// Whether a program of `world` starts in `items`.
+fn has_entry(items: &[Item], world: EntryWorld) -> bool {
+    items
+        .iter()
+        .any(|item| matches!(item, Item::Function(f) if is_entry(f, items, world)))
 }
 
 fn cmd_build(args: &[String]) {
@@ -1290,7 +1281,7 @@ fn compile(entry: &str, loaded: &LoadResult) -> Option<Vec<u8>> {
         .ok()?;
     let root = canon::install::find_project_root(Path::new(entry));
     match root {
-        Some(root) if canon::ast::find_web_entry(&loaded.module.items).is_none() => {
+        Some(root) if !canon::ast::is_page(&loaded.module.items) => {
             canon::compose::plug(bytes, &root)
                 .map_err(|e| eprintln!("error: {e}"))
                 .ok()
@@ -1326,7 +1317,7 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
     // Web apps get the three-file bundle instead of a `.wasm` + `.wit`
     // pair — the output is a directory you can serve as-is (or open
     // via `canon run`, which serves it for you).
-    if canon::ast::find_web_entry(&loaded.module.items).is_some() {
+    if canon::ast::is_page(&loaded.module.items) {
         if let Err(e) =
             canon::webhost::write_bundle(&spec.output_dir, &spec.output_stem, &component_bytes)
         {
@@ -1390,26 +1381,18 @@ fn build_loaded(spec: &BuildSpec, loaded: &LoadResult) -> bool {
 /// `canon test <file.can>` — discover and run every test declared in the
 /// entry file.
 ///
-/// Test files look like normal Canon modules. A test is a **result
-/// newtype of `TestResult`** together with its nullary constructor — the
-/// name is a type name (checked, sorted, resolvable) and the arrow stays
-/// anonymous, like every other constructor in the language:
+/// Test files look like normal Canon modules. A test is a type that is a
+/// `TestResult`, given from capabilities only:
 ///
 /// ```text
-/// SumAddsOperands = TestResult
+/// MarkMovesForward = TestResult
 ///
-/// Unit => SumAddsOperands {
-///     1 -> Sum(2) -> Eq(3) -> TestResult
-/// }
+/// MonotonicClock -> MarkMovesForward
+///   ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)
 /// ```
 ///
-/// We load the module via the regular loader (referencing `TestResult`
-/// pulls in the `TestResult` constructor), collect
-/// every entry-file newtype `X = TestResult` that has a nullary `Unit => X`
-/// constructor, then synthesise a `main` that dispatches each test result
-/// to a pass/fail line. The synthesised `main` is parsed from a generated
-/// source string and appended to the module before checking, so it travels
-/// through the existing checker / codegen / runtime pipeline unchanged.
+/// We load the module via the regular loader, then add a `Run` that
+/// says of each test and each example whether it holds.
 fn cmd_test(args: &[String]) {
     let target = require_file(args);
 
@@ -1484,18 +1467,17 @@ fn cmd_test_dir(dir: &str) {
 fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     let mut loaded = load_with(file_path, loader::load_tests)?;
 
-    // Reject test files that try to define their own `main` — we synthesise it.
-    if let Some(idx) = loaded.module.items[loaded.entry_items_start..]
+    // Reject test files that try to define their own `Run`: we write it.
+    let own = &loaded.module.items[loaded.entry_items_start..];
+    let entry = own
         .iter()
-        .position(|item| matches!(item, Item::Function(f) if f.name.name == "main"))
-    {
-        let item = &loaded.module.items[loaded.entry_items_start + idx];
-        if let Item::Function(f) = item {
-            eprintln!(
-                "error[{}:{}:{}]: test files must not define `main`: `canon test` synthesises one",
-                file_path, f.span.line, f.span.column
-            );
-        }
+        .find(|item| matches!(item, Item::Function(f) if is_entry(f, own, EntryWorld::Cli)));
+    if let Some(entry) = entry {
+        let span = entry.span();
+        eprintln!(
+            "error[{}:{}:{}]: test files must not declare a `Run`: `canon test` writes one",
+            file_path, span.line, span.column
+        );
         return None;
     }
 
@@ -1511,14 +1493,10 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         .iter()
         .filter_map(|item| match item {
             Item::Function(f) if is_test_constructor(f, &test_types, &capabilities) => Some((
-                f.receiver
-                    .as_ref()
-                    .expect("Self ctor has receiver")
-                    .name
-                    .clone(),
+                f.name.name.clone(),
                 f.params
                     .iter()
-                    .filter_map(|p| p.ty.simple_name())
+                    .filter_map(|ty| ty.simple_name())
                     .map(str::to_string)
                     .collect(),
             )),
@@ -1538,19 +1516,20 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     // Each equation is numbered (`=1`, `=2`, …) so the harness can call
     // it, and labelled with what it says.
     let mut equations: Vec<String> = Vec::new();
-    let mut lefts: Vec<Expr> = Vec::new();
+    let mut shown: Vec<Option<Expr>> = Vec::new();
     let mut file = 0;
     let mut items = std::mem::take(&mut loaded.module.items);
     for item in &mut items[loaded.entry_items_start..] {
         let Item::Function(f) = item else { continue };
-        let Some((left, _)) = f.sides() else {
+        if f.sides().is_none() {
             continue;
-        };
+        }
+        let gives = loaded.shown.remove(&canon::reading::origin(&f.span));
         let Some(text) = loaded.written(&f.span) else {
             continue;
         };
+        shown.push(gives);
         file = f.span.file;
-        lefts.push(left.clone());
         let lines: Vec<&str> = text.lines().map(str::trim).collect();
         equations.push(lines.join(" "));
         f.name.name = format!("{}{}", canon::ast::EQUATION, equations.len());
@@ -1572,8 +1551,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         .flat_map(|(_, caps)| caps.iter().map(String::as_str))
         .collect();
     let received: Vec<_> = received.into_iter().map(made::ty).collect();
-    let given = checker::told::shown(&loaded.module, lefts);
-    let given: Vec<bool> = given
+    let given: Vec<bool> = shown
         .into_iter()
         .enumerate()
         .map(|(i, value)| value.map(|value| gives(&mut loaded, file, i + 1, value)))
@@ -1581,14 +1559,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         .collect();
     let equations: Vec<_> = equations.into_iter().zip(given).collect();
     let body = test_body(&tests, &equations);
-    let mut main = made::passage(received.clone(), made::ty("Run"), body);
-    if let Item::Function(f) = &mut main {
-        f.name.name = "main".to_string();
-        f.anonymous = false;
-        if received.is_empty() {
-            f.params.clear();
-        }
-    }
+    let main = made::passage(received, made::ty("Run"), body);
     let mut main = canon::spans::numbered(
         Module {
             imports: vec![],
@@ -1598,7 +1569,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         },
         0,
     );
-    resolve_new_syntax(&mut main);
+    propagate_elided_arm_types(&mut main);
     loaded.module.items.extend(main.items);
 
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
@@ -1621,7 +1592,7 @@ fn gives(loaded: &mut LoadResult, file: u32, n: usize, value: Expr) {
         wit: None,
     };
     let mut read = canon::spans::numbered(module, file);
-    resolve_new_syntax(&mut read);
+    propagate_elided_arm_types(&mut read);
     loaded.module.items.extend(read.items);
 }
 
@@ -1766,7 +1737,7 @@ fn cmd_run(args: &[String]) {
     // the web target, docs/src/reference/web-target.md) compile to a browser-run core module — nothing
     // for the embedded wasmtime to execute. Serve the three-file
     // bundle over HTTP instead so the browser can load it.
-    if canon::ast::find_web_entry(&loaded.module.items).is_some() {
+    if canon::ast::is_page(&loaded.module.items) {
         let Some(raw) = &addr else {
             let assets = canon::webhost::WebAssets::new(&spec.output_stem, component_bytes)
                 .with_dir(&spec.output_dir);
@@ -1789,7 +1760,7 @@ fn cmd_run(args: &[String]) {
     // `wasi:cli/run` to invoke. Serve them instead: on `--addr` when
     // given, else on a default local address so plain `canon run`
     // does the obvious thing.
-    let is_http = has_http_entry(&loaded.module.items);
+    let is_http = has_entry(&loaded.module.items, EntryWorld::Http);
 
     match addr {
         Some(raw) => {

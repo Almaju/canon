@@ -17,7 +17,7 @@ mod common;
 
 fn parse(source: &str) -> Module {
     let mut module = common::parsed(source);
-    canon::ast::resolve_new_syntax(&mut module);
+    canon::ast::propagate_elided_arm_types(&mut module);
     module
 }
 
@@ -28,7 +28,7 @@ fn parse(source: &str) -> Module {
 fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
     for item in &mut module.items {
         if let Item::Function(f) = item {
-            if f.receiver.as_ref().is_some_and(|r| r.name == fn_name) {
+            if f.name.name == fn_name {
                 f.extern_wasm = Some(ExternWasm {
                     path: path.to_string(),
                     is_async: false,

@@ -105,9 +105,8 @@ fn each_item(item: &mut Item, see: &mut dyn FnMut(&mut Span)) {
         Item::Function(f) => {
             see(&mut f.span);
             see(&mut f.name.span);
-            f.receiver.iter_mut().for_each(|r| see(&mut r.span));
             letters(&mut f.generic_params, see);
-            params(&mut f.params, see);
+            f.params.iter_mut().for_each(|p| ty(p, see));
             ty(&mut f.return_ty, see);
             block(&mut f.body, see);
         }
@@ -119,13 +118,6 @@ fn letters(letters: &mut [GenericParam], see: &mut dyn FnMut(&mut Span)) {
         see(&mut letter.span);
         see(&mut letter.name.span);
         letter.bound.iter_mut().for_each(|b| ty(b, see));
-    }
-}
-
-fn params(params: &mut [Param], see: &mut dyn FnMut(&mut Span)) {
-    for param in params {
-        see(&mut param.span);
-        ty(&mut param.ty, see);
     }
 }
 
@@ -219,13 +211,13 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
             expr(inner, see);
         }
         Expr::Lambda {
-            params: inputs,
+            params,
             return_ty,
             body,
             span,
         } => {
             see(span);
-            params(inputs, see);
+            params.iter_mut().for_each(|p| ty(p, see));
             ty(return_ty, see);
             block(body, see);
         }
@@ -278,7 +270,7 @@ pub fn around(item: &Item, piece: u32) -> (Vec<Expr>, Vec<TypeExpr>) {
     match item {
         Item::Function(f) => {
             inside.extend(f.body.exprs.iter().cloned());
-            given.extend(f.params.iter().map(|p| p.ty.clone()));
+            given.extend(f.params.iter().cloned());
             given.push(f.return_ty.clone());
         }
         Item::TypeDef(t) => given.push(t.body.clone()),

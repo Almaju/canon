@@ -13,7 +13,7 @@
 //! family, after its inputs too (`styled-from-string-style`). One that
 //! may block (it reaches a binding, or `Print`) is an
 //! `async func`.
-use crate::ast::{FunctionDef, Item, Module, TypeExpr};
+use crate::ast::{EntryWorld, FunctionDef, Item, Module, TypeExpr};
 use crate::loader::LoadResult;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -66,7 +66,7 @@ impl Library {
         let mut candidates = Vec::new();
         for item in &module.items[loaded.entry_items_start..] {
             let Item::Function(func) = item else { continue };
-            if is_found(func) || is_made(&crate::checker::decl_key(func)) {
+            if is_found(func) || is_made(&func.name.name) {
                 continue;
             }
             match shapes.candidate(module, func, &blocking_names) {
@@ -95,9 +95,8 @@ impl Library {
 
 /// What the laws of a file ask for stays inside.
 fn is_found(f: &FunctionDef) -> bool {
-    let inputs = f.params.iter().filter_map(|p| named_type_name(&p.ty));
-    let names = inputs.chain(f.receiver.iter().map(|r| &r.name[..]));
-    let mut names = names.chain([&f.name.name[..]]);
+    let inputs = f.params.iter().filter_map(named_type_name);
+    let mut names = inputs.chain([&f.name.name[..]]);
     names.any(|name| name.starts_with(crate::loader::FOUND))
 }
 
@@ -115,7 +114,7 @@ fn blocking_names(ast: &Module) -> HashSet<String> {
     for item in &ast.items {
         if let Item::Function(f) = item {
             if f.extern_wasm.is_some() {
-                names.insert(crate::checker::decl_key(f));
+                names.insert(f.name.name.clone());
             }
         }
     }
@@ -226,34 +225,24 @@ impl Shapes<'_> {
         func: &FunctionDef,
         blocking_names: &HashSet<String>,
     ) -> Option<Result<Candidate, String>> {
-        if !func.anonymous
+        if func.sides().is_some()
             || func.extern_wasm.is_some()
             || !func.generic_params.is_empty()
-            || crate::ast::message_shape(func).is_some()
+            || crate::ast::message(func).is_some()
+            || crate::ast::is_entry(func, &ast.items, EntryWorld::Cli)
         {
             return None;
         }
-        let self_ctor = func.name.name == "Self" && func.receiver.is_some();
-        let constructed = if self_ctor {
-            func.receiver.as_ref()?.name.clone()
-        } else {
-            func.name.name.clone()
-        };
+        let constructed = func.name.name.clone();
         if !crate::ast::is_type_name(&constructed) || constructed == "JsonKey" {
             return None;
         }
-        let surface = crate::checker::decl_key(func);
+        let surface = &func.name.name;
         let why = |what: String| Some(Err(format!("{surface}: {what}")));
         if wit_name(&constructed).is_none() {
             return why("its name has no WIT spelling".to_string());
         }
-        let mut input_types: Vec<TypeExpr> = Vec::new();
-        if !self_ctor {
-            if let Some(r) = &func.receiver {
-                input_types.push(named(&r.name));
-            }
-        }
-        input_types.extend(func.params.iter().map(|p| p.ty.clone()));
+        let mut input_types: Vec<TypeExpr> = func.params.clone();
         let mut inputs = Vec::new();
         // A capability carries nothing: the host fulfils the interface
         // it names, so the export takes no input for it.

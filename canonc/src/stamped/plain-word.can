@@ -1,0 +1,21 @@
+Texts from checked
+
+AfterDot = Text
+BeforeDot = Text
+FirstText = Text
+IsLowerCase = Bool
+PlainWord = Text
+
+Text -> IsLowerCase
+  IsLowerCase = (97 <= Byte <= 122) when ByteAt(Text & 1) = Byte
+  IsLowerCase = False when ByteAt(Text & 1) = Nothing
+
+Text -> PlainWord
+  AfterDot = Substring(Text & From = Length(BeforeDot) + 2 & To = Length(Text))
+  BeforeDot = FirstText(Split(Separator = "." & Text))
+  PlainWord = PlainWord(Text = AfterDot) when IsLowerCase(Text = BeforeDot) & BeforeDot != Text
+  PlainWord = Text when IsLowerCase(Text = BeforeDot) = False | BeforeDot = Text
+
+Texts -> FirstText
+  FirstText = "" when First(Texts) = Nothing
+  FirstText = Text when First(Texts) = Text

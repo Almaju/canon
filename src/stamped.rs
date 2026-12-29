@@ -3,25 +3,25 @@
 //! back with a type under each letter, the copies apart, and what was wrong.
 
 use crate::ast::*;
-use crate::checker::ruled::{unified, written, Places};
+use crate::checker::ruled::{written, Places};
 use crate::error::{CanonError, Span};
 use crate::loader::carried_from;
 use crate::packed::{packed, unpacked};
+use std::collections::HashMap;
 
 /// Spelled in every message on a condition that a type does not meet: what
 /// the checker says of the copy is a consequence.
 pub const UNSATISFIED: &str = "satisfy";
 
 /// Puts in `module` a copy of each passage and type written with letters for
-/// each use of it, ahead of its items. Gives what is wrong, and how many
-/// copies there are.
-pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
+/// each use of it, ahead of its items. Gives what is wrong, how many copies
+/// there are, and the text of what each example gives, by its piece.
+pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize, HashMap<u32, Expr>) {
     let mut items = module.items.clone();
     let mut marks = String::new();
     for item in &mut items {
         marks.push(mark(item));
         if let Item::Function(f) = item {
-            unified(f);
             f.body.exprs.iter_mut().for_each(ordered);
         }
     }
@@ -41,7 +41,11 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
     let Some(answer) = brief.and_then(|brief| crate::codegen::canonc::said("stamped", brief))
     else {
         let message = "the compiler stopped on what this program writes with letters";
-        return (vec![error(message.to_string(), module.span)], 0);
+        return (
+            vec![error(message.to_string(), module.span)],
+            0,
+            HashMap::new(),
+        );
     };
     let mut places = Places::default();
     for (n, item) in items.iter().enumerate() {
@@ -66,8 +70,20 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
         }
     }
     let (Some(origins), Some(copies), Some(own)) = (sheet(), sheet(), sheet()) else {
-        return (errors, 0);
+        return (errors, 0, HashMap::new());
     };
+    let shown = unpacked(sheet().unwrap_or_default()).items.into_iter();
+    let examples = module.items.iter().filter_map(|item| match item {
+        Item::Function(f) if mark(item) == 'x' => Some(crate::reading::origin(&f.span)),
+        _ => None,
+    });
+    let shown = examples
+        .zip(shown)
+        .filter_map(|(piece, shown)| match shown {
+            Item::Function(mut f) => Some((piece, f.body.exprs.pop()?)),
+            Item::TypeDef(_) => None,
+        });
+    let shown = shown.collect();
     let mut copies: Vec<Item> = std::iter::zip(origins.lines(), unpacked(copies).items)
         .map(|(origin, by)| {
             let rank = origin
@@ -88,7 +104,7 @@ pub fn expand(module: &mut Module) -> (Vec<CanonError>, usize) {
     }
     copies.append(&mut module.items);
     module.items = copies;
-    (errors, minted)
+    (errors, minted, shown)
 }
 
 /// How `canonc` tells an item from another: a binding, an entry, an example, a
@@ -175,42 +191,15 @@ fn header(f: &mut FunctionDef, by: FunctionDef) {
     f.body.exprs.iter_mut().for_each(ordered);
     let own = f.body.exprs.iter_mut();
     own.zip(by.body.exprs).for_each(|(e, by)| retell(e, by));
-    let mut inputs: Vec<TypeExpr> = by.params.into_iter().flat_map(|p| factors(p.ty)).collect();
     if f.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
         return;
     }
     let is_built = constructed_type_name(&f.return_ty).as_ref() == Some(&f.name.name);
     retype(&mut f.return_ty, by.return_ty);
-    let built = constructed_type_name(&f.return_ty);
-    match &mut f.receiver {
-        Some(r) if f.name.name == "Self" => r.name = built.unwrap_or_default(),
-        Some(r) => {
-            if let TypeExpr::Named { name, .. } = inputs.remove(0) {
-                r.name = name;
-            }
-            if is_built {
-                f.name.name = built.unwrap_or_default();
-            }
-        }
-        None => {}
+    if is_built {
+        f.name.name = constructed_type_name(&f.return_ty).unwrap_or_default();
     }
-    let mut inputs = inputs.into_iter();
-    for param in &mut f.params {
-        let own: Vec<&mut TypeExpr> = match &mut param.ty {
-            TypeExpr::Product { fields, .. } => fields.iter_mut().collect(),
-            ty => vec![ty],
-        };
-        own.into_iter()
-            .zip(&mut inputs)
-            .for_each(|(ty, by)| retype(ty, by));
-    }
-}
-
-fn factors(ty: TypeExpr) -> Vec<TypeExpr> {
-    match ty {
-        TypeExpr::Product { fields, .. } => fields,
-        ty => vec![ty],
-    }
+    retypes(&mut f.params, by.params);
 }
 
 /// Makes `ty` the type `by`, written where it was.
@@ -248,12 +237,7 @@ fn retype(ty: &mut TypeExpr, by: TypeExpr) {
                 ..
             },
         ) => {
-            let by: Vec<TypeExpr> = by.into_iter().flat_map(factors).collect();
-            let own = params.iter_mut().flat_map(|ty| match ty {
-                TypeExpr::Product { fields, .. } => fields.iter_mut().collect(),
-                ty => vec![ty],
-            });
-            own.zip(by).for_each(|(ty, by)| retype(ty, by));
+            retypes(params, by);
             retype(return_ty, *gives);
         }
         (ty, by) => *ty = by,
@@ -386,12 +370,7 @@ fn retell(e: &mut Expr, by: Expr) {
                 ..
             },
         ) => {
-            let by = by.into_iter().flat_map(|p| factors(p.ty));
-            let own = params.iter_mut().flat_map(|p| match &mut p.ty {
-                TypeExpr::Product { fields, .. } => fields.iter_mut().collect(),
-                ty => vec![ty],
-            });
-            own.zip(by).for_each(|(ty, by)| retype(ty, by));
+            retypes(params, by);
             retype(return_ty, gives);
             let own = body.exprs.iter_mut();
             own.zip(told.exprs).for_each(|(e, by)| retell(e, by));

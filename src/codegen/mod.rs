@@ -81,7 +81,7 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
         .collect::<Option<_>>()
         .ok_or("odd bytes")?;
     let core = tail::calls(&core);
-    if crate::ast::find_web_entry(&loaded.module.items).is_some() {
+    if crate::ast::is_page(&loaded.module.items) {
         return Ok(core);
     }
     component(resolve, library, core).map_err(|e| format!("{e:?}"))

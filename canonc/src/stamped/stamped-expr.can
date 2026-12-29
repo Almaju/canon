@@ -261,6 +261,24 @@ Atlas & GivenType & Type -> CompletedType
       & Length(Types(Type)) = 0
       & IsGenericName(Atlas & Title(Type))
 
+Atlas & GivenType & Type -> SettledCallee
+  IsAskedOf = (Length(
+     Filtered(
+       ArrowRow = (PlainArrows(Atlas & Title(Type))
+          then List(MemberSchemas(Atlas & Title(Type)) & (Schema -> Arrow = Arrow(Schema))))
+       & Contains(
+           Contained = HeadName(Type = GivenType)
+           & List(Inputs(Arrow) & (Type -> Text = HeadName(Type)))
+         )
+     )
+   ) != 0)
+  SettledCallee = Type when IsAskedOf
+  SettledCallee = Type(
+    Type
+    & Named = SettledTitle(Text = Title(Type) & Types = TypeBases(Atlas & Type = GivenType))
+  )
+    when IsAskedOf = False
+
 Atlas & HandedTypes & PatternTypes -> IsAllFitting
   IsAllFitting = (Length(
      Filtered(Types = HandedTypes & IsAnyFitting(Atlas & GivenType = Type & PatternTypes) = False)
@@ -1245,7 +1263,7 @@ FaultCount & StampLedger & StampPart & Text -> RetoldPart
 FaultCount & StampLedger & StampScope & Step & SubjectPart -> StampedStep
   StampedStep = StampedCall(
     Arguments(Call)
-    & CalleeType = Type(Call)
+    & CalleeType = SettledCallee(Atlas(StampScope) & GivenType = SaidType(SubjectPart) & Type(Call))
     & FaultCount
     & StampParts = List(SubjectPart)
     & StampLedger
@@ -1254,7 +1272,11 @@ FaultCount & StampLedger & StampScope & Step & SubjectPart -> StampedStep
     when Step = Call
   StampedStep = StampedCall(
     Arguments(Method)
-    & CalleeType = PlainType(Text = Named(Method))
+    & CalleeType = SettledCallee(
+        Atlas(StampScope)
+        & GivenType = SaidType(SubjectPart)
+        & Type = PlainType(Text = Named(Method))
+      )
     & FaultCount
     & StampParts = List(SubjectPart)
     & StampLedger
@@ -1279,12 +1301,17 @@ FaultCount & StampPart & StampedType -> RetoldPart
 
 Field & StampLedger & StampScope & SubjectPart -> StampedField
   Atlas = Atlas(StampScope)
-  FieldStamp = StampedName(StampLedger & StampScope & Text = Field)
+  FieldStamp = StampedName(StampLedger & StampScope & Text = SettledField)
   FieldText = Spelling(Type) when First(HeldParts) = Type
   FieldText = Text(FieldStamp) when First(HeldParts) = Nothing
   HeldParts = Filtered(
     PartTypes(Atlas & Type = SaidType(SubjectPart))
-    & (Length(Types(Type)) != 0 & HeadName(Type) = Field)
+    & (Length(Types(Type)) != 0 & HeadName(Type) = SettledField)
+  )
+  SettledField = SettledTitle(
+    Text = Field
+    & Types = (PartTypes(Atlas & Type = SaidType(SubjectPart))
+         then TypeBases(Atlas & Type = SaidType(SubjectPart)))
   )
   StampedField = StampedExpr(
     StampPart = SteppedPart(
@@ -1508,6 +1535,7 @@ IsAmiss = Bool
 IsAmongSame = Bool
 IsAnyFitting = Bool
 IsAnyTaking = Bool
+IsAskedOf = Bool
 IsBareLetter = Bool
 IsBinding = Bool
 IsBoundTo = Bool
@@ -1766,6 +1794,8 @@ SentCall = StampedExpr
 SentCallee = StampedCallee
 SetTypes = Types
 SettledCall = StampedExpr
+SettledCallee = CalleeType
+SettledField = Text
 SettledLanding = LetterLanding
 ShapeTexts = List(Text)
 SitedLedger = StampLedger

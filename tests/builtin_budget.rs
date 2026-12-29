@@ -2,10 +2,9 @@
 //! (CLAUDE.md, `docs/src/spec/passages.md`) admits one only for wasm
 //! numerics, linear-memory layout, canonical-ABI machinery or a host
 //! boundary; everything else is Canon in `packages/canon`. `REASONS` gives
-//! each name in `BUILTIN_ALIASES` (`src/ast.rs`) its reason.
+//! each name in `BUILTINS` (`src/ast.rs`) its reason.
 
-use std::fs;
-use std::path::Path;
+use canon::ast::builtin_pipe_vocabulary;
 
 #[derive(Debug, PartialEq)]
 enum Reason {
@@ -48,28 +47,12 @@ const REASONS: &[(&str, Reason)] = &[
     ("Unfolded", MemoryLayout),
 ];
 
-fn builtins() -> Vec<String> {
-    let source = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/ast.rs"))
-        .expect("read src/ast.rs");
-    let table = source
-        .split("const BUILTIN_ALIASES")
-        .nth(1)
-        .and_then(|rest| rest.split("];").next())
-        .expect("BUILTIN_ALIASES in src/ast.rs");
-    table
-        .lines()
-        .filter_map(|line| line.trim().strip_prefix("(\""))
-        .filter_map(|line| line.split('"').next())
-        .map(str::to_string)
-        .collect()
-}
-
 #[test]
 fn every_builtin_states_its_reason() {
-    let builtins = builtins();
-    let unexplained: Vec<&String> = builtins
+    let builtins: Vec<&str> = builtin_pipe_vocabulary().collect();
+    let unexplained: Vec<&&str> = builtins
         .iter()
-        .filter(|name| !REASONS.iter().any(|(known, _)| known == name))
+        .filter(|name| !REASONS.iter().any(|(known, _)| known == *name))
         .collect();
     assert!(
         unexplained.is_empty(),

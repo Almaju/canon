@@ -68,11 +68,28 @@ WorkingMath = TestResult
     // what its left side gives.
     let equations = workdir.join("equations_test.can");
     let written = "\
+Age = Int
+
+Age -> IsOld
+  IsOld = (Age > 60)
+
+Age -> Mood
+  Mood = Level(Age) when Age < 12
+  Mood = Name(\"old\") when Age >= 12
+
+IsOld = Bool
+Level = Int
+Mood = Level | Name
+Name = Text
+
 1 + 2 = 3
 1 + 2 = 4
 First(List(3)) = Nothing
 Int(\"7\") = MalformedInt
 Int(\"x\") = 5
+IsOld(Age = 3) = True
+Mood(Age = 13) = Level(1)
+Mood(Age = 3) = Name(\"x\")
 Substring(\"hi!\" & From = 1 & To = 2) = \"hi?\"
 Value(Inserted(Key = \"a\" & Map(Text & Int)() & Value = 1) & Key = \"a\") = 2
 ";
@@ -91,6 +108,9 @@ Value(Inserted(Key = \"a\" & Map(Text & Int)() & Value = 1) & Key = \"a\") = 2
         "Int(\"x\") = 5: it is MalformedInt",
         "= \"hi?\": it is \"hi",
         "Key = \"a\") = 2: it is 1",
+        "Mood(Age = 3) = Name(\"x\"): it is 3",
+        "Mood(Age = 13) = Level(1): it is \"old\"",
+        "IsOld(Age = 3) = True: it is False",
     ] {
         assert!(stdout.contains(line), "no `{line}` in:\n{stdout}");
     }

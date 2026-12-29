@@ -1,6 +1,5 @@
 use crate::ast::{
-    extract_receiver_from_params, resolve_new_syntax, Block, Expr, ExternWasm, FunctionDef, Ident,
-    Item, Module, Param, TypeExpr,
+    propagate_elided_arm_types, Block, Expr, ExternWasm, FunctionDef, Item, Module, TypeExpr,
 };
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
@@ -24,60 +23,17 @@ use std::sync::{LazyLock, Mutex, OnceLock};
 /// and `None` means the file is ordinary source and nothing is
 /// rewritten.
 ///
-/// Rewrite rules, given a seed:
-///   * A camelCase alias whose first parameter is a resource declared
-///     in the same file (`X = Handle`) is that resource's method —
-///     `set = (Headers * String * String) -> Headers` derives
-///     `#[method]headers.set`. This is the one surviving camelCase
-///     form, kept by the hand-written `wasi:http/types` file whose
-///     calls the HTTP world emits inline.
-///   * A PascalCase alias named exactly like an in-file resource is
-///     its constructor — `Headers = () -> Headers` derives
-///     `#[constructor]headers`.
-///   * Any other camelCase alias is left alone, so the checker rejects
-///     it (camelCase names are not allowed): plain interface functions
-///     are written as string-anchored constructors.
-///   * Any other PascalCase function-type alias stays an ordinary
-///     callback type (`Handler = (Request) -> Response`) — hijacking
-///     it into an extern would corrupt vendored Canon-source packages.
-///     The case distinction is already load-bearing in the language
-///     (types vs. functions).
-///   * The first product component becomes the receiver for camelCase
-///     declarations; PascalCase declarations and zero-arg functions
-///     skip the receiver extraction.
-///   * Async-ness is read off the return type: a function whose return
-///     is `Future<T>` is async (the canonical-ABI lowering uses
-///     `[async-lower]`); everything else is sync. No `async` keyword.
-///     This keeps the source consistent with the principle "types tell
-///     the story" — the function's effect is visible in its signature.
+/// A binding is a passage whose body is the name of the WIT function; one
+/// that gives a `Future(T)` is async, and gives `T`.
 ///
 /// Public so tests can drive the rewrite with a synthetic seed,
 /// exactly as the loader does for a vendored path.
 pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
     let Some(base) = seed_urn else { return };
 
-    // ── New form: string-anchored constructors ───────────────────────
-    // A binding is written as an ordinary anonymous constructor whose
-    // body is a single string literal naming the WIT fragment:
-    //
-    //     Float => Json { "from-float" }
-    //     File => Read { "read" }
-    //     Headers * String * String => Headers { "[method]fields.set" }
-    //     Int => ExitWithCode { "exit-with-code" }
-    //
-    // This is valid, checkable Canon (a constructor family member with a
-    // real body) — the loader lifts it into an extern by reading the WIT
-    // fragment straight from the string, so there is no camelCase-to-kebab
-    // derivation and no packaging vocabulary. The item is already an
-    // `Item::Function` (the parser builds anonymous constructors eagerly);
-    // we set `extern_wasm`, unwrap any `Future<T>` return for async, and
-    // clear the body. `resolve_new_syntax` (run next) then normalises it
-    // into a `Self`-constructor exactly like a hand-written one, so it
-    // registers the same commutative `(Param, Type)` keys and dispatches
-    // through the shared extern-call path.
     for item in items.iter_mut() {
         let Item::Function(func) = item else { continue };
-        if !func.anonymous || func.extern_wasm.is_some() {
+        if func.sides().is_some() || func.extern_wasm.is_some() {
             continue;
         }
         let Some(fragment) = single_string_body(&func.body) else {
@@ -96,164 +52,40 @@ pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
             exprs: Vec::new(),
             span: func.body.span,
         };
-        // Normalise into a `Self`-constructor here rather than leaving it
-        // to `resolve_new_syntax`: that pass only renames a constructor
-        // whose target type is declared in the *same* file, but a binding
-        // routinely constructs a type owned by a sibling wrapper
-        // (`Float => Number` in a binding beside the type's wrapper).
-        // Doing it unconditionally here is what
-        // makes the extern register its commutative `(Param, Type)` key
-        // (see `is_self_ctor` in codegen), so `Float -> Json` at a call
-        // site resolves to the extern instead of a bare newtype wrap.
-        // `Unit`-drop and product-flatten mirror `resolve_new_syntax`.
-        if func.params.len() == 1 {
-            if let TypeExpr::Named { name, generics, .. } = &func.params[0].ty {
-                if name == "Unit" && generics.is_empty() {
-                    func.params.clear();
-                }
-            }
-        }
-        if func.params.len() == 1 {
-            if let TypeExpr::Product { fields, .. } = func.params[0].ty.clone() {
-                func.params = fields
-                    .into_iter()
-                    .map(|ty| Param {
-                        span: ty.span(),
-                        ty,
-                    })
-                    .collect();
-            }
-        }
-        func.receiver = Some(func.name.clone());
-        func.name = Ident {
-            name: "Self".to_string(),
-            span: func.name.span,
-        };
-        func.anonymous = false;
     }
-
-    // Resource types declared in this file (`X = Handle` newtypes).
-    // The rules consult them to spell WIT resource fragments
-    // (`[method]`, `[constructor]`) mechanically.
-    let resources: HashSet<String> = items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td) => match &td.body {
-                TypeExpr::Named { name, generics, .. }
-                    if name == "Handle" && generics.is_empty() =>
-                {
-                    Some(td.name.name.clone())
-                }
-                _ => None,
-            },
-            _ => None,
-        })
-        .collect();
-
-    for item in items.iter_mut() {
+    // What HTTP asks of its own resources is known by a name of its own
+    // (`set`), and what makes one by the resource.
+    for item in items {
         let Item::TypeDef(td) = item else { continue };
         let TypeExpr::Function {
-            generic_params,
-            params,
-            return_ty,
-            ..
+            params, return_ty, ..
         } = &td.body
         else {
             continue;
         };
-
-        let starts_lower = td.name.name.chars().next().is_some_and(char::is_lowercase);
-
-        let path = if starts_lower {
-            // A resource-typed first input (bare, or leading a product)
-            // marks a resource method. Any other camelCase alias stays
-            // a TypeDef, which the checker rejects — plain interface
-            // functions are written as string-anchored constructors,
-            // never camelCase aliases.
-            let first_input = params.first().map(|p| match p {
-                TypeExpr::Product { fields, .. } => &fields[0],
-                other => other,
-            });
-            let Some(TypeExpr::Named { name: res, .. }) = first_input else {
-                continue;
-            };
-            if !resources.contains(res) {
-                continue;
+        let own = bindgen::camel_to_kebab(&td.name.name);
+        let fragment = match &params[..] {
+            _ if td.name.name.starts_with(char::is_uppercase) => format!("[constructor]{own}"),
+            [TypeExpr::Named { name, .. }] => {
+                format!("[method]{}.{own}", bindgen::camel_to_kebab(name))
             }
-            // A bare resource parameter spells the `[method]` fragment;
-            // a product-led method keeps the plain fragment (the http
-            // handler intrinsics are compiled natively by method name,
-            // so only the `wasi:http/types` namespace is load-bearing).
-            let fragment = match params.first() {
-                Some(TypeExpr::Named { .. }) => format!(
-                    "[method]{}.{}",
-                    bindgen::camel_to_kebab(res),
-                    bindgen::camel_to_kebab(&td.name.name),
-                ),
-                _ => bindgen::camel_to_kebab(&td.name.name),
-            };
-            format!("{base}#{fragment}")
-        } else if resources.contains(&td.name.name) {
-            // A PascalCase alias named like an in-file resource is its
-            // constructor.
-            format!(
-                "{}#[constructor]{}",
-                base,
-                bindgen::camel_to_kebab(&td.name.name),
-            )
-        } else {
-            // Any other PascalCase alias stays a type alias (the
-            // ordinary Canon callback-type syntax).
-            continue;
+            _ => own,
         };
-
-        let new_params: Vec<Param> = params
-            .iter()
-            .map(|t| Param {
-                ty: t.clone(),
-                span: t.span(),
-            })
-            .collect();
-
-        let (receiver, final_params) = if !starts_lower || new_params.is_empty() {
-            // PascalCase declarations (constructors) and zero-arg
-            // functions don't take a receiver — the parser does the
-            // same for ordinary FunctionDefs.
-            (None, new_params)
-        } else {
-            extract_receiver_from_params(new_params)
-        };
-
-        let body_span = Span::new(td.span.end, td.span.end, td.span.line, td.span.column)
-            .with_file(td.span.file);
-        // Async detection: a `Future<T>` return type marks the function
-        // as async at the canonical-ABI level. We *unwrap* the Future
-        // here so `func.return_ty` carries the WIT-canonical return
-        // type `T` — the codegen consumes that for the canonical-ABI
-        // signature, and `auto_await::collect_method_returns` re-wraps
-        // when `is_async` is set so its static-type analysis still sees
-        // `Future<T>` at call sites.
-        let (return_ty_unwrapped, is_async) = match return_ty.as_ref() {
-            TypeExpr::Named { name, generics, .. } if name == "Future" && generics.len() == 1 => {
-                (generics[0].clone(), true)
-            }
-            other => (other.clone(), false),
-        };
-        let new_func = FunctionDef {
-            receiver,
+        *item = Item::Function(FunctionDef {
             name: td.name.clone(),
-            generic_params: generic_params.clone(),
-            params: final_params,
-            return_ty: return_ty_unwrapped,
+            generic_params: Vec::new(),
+            params: params.clone(),
+            return_ty: (**return_ty).clone(),
             body: Block {
                 exprs: Vec::new(),
-                span: body_span,
+                span: td.span,
             },
-            extern_wasm: Some(ExternWasm { path, is_async }),
-            anonymous: false,
+            extern_wasm: Some(ExternWasm {
+                path: format!("{base}#{fragment}"),
+                is_async: false,
+            }),
             span: td.span,
-        };
-        *item = Item::Function(new_func);
+        });
     }
 }
 
@@ -391,6 +223,8 @@ pub struct LoadResult {
     pub local_sources: Vec<LoadedSource>,
     /// The text of each example, by its piece.
     pub examples: HashMap<u32, String>,
+    /// The text of what each example gives, where that has one, by its piece.
+    pub shown: HashMap<u32, Expr>,
     /// Errors from the generic-instantiation pass (`stamped::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,
@@ -750,7 +584,6 @@ impl Told {
                 // An example says no more than a passage to its values.
                 Item::Function(f) if f.sides().is_some() => {
                     f.name.name = "Bool".to_string();
-                    f.anonymous = true;
                 }
                 _ => {}
             }
@@ -968,7 +801,7 @@ impl Loading {
             self.found.insert(file, names);
         }
         apply_bindings(&mut module.items, filed.urn.as_deref());
-        resolve_new_syntax(&mut module);
+        propagate_elided_arm_types(&mut module);
         let items = module.items;
         self.settled.insert(berth.to_string(), items.clone());
         Ok((file, items))
@@ -1004,7 +837,7 @@ impl Loading {
             let path = crate::error::file_path(file).unwrap_or_default();
             let text = crate::error::file_id(&format!("{path} (derived {nth})"));
             let mut module = numbered(module.clone(), text);
-            resolve_new_syntax(&mut module);
+            propagate_elided_arm_types(&mut module);
             self.made.push((file, module.items));
         }
     }
@@ -1073,9 +906,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         span: Span::default(),
         wit: project_wit(root)?,
     };
-    let symbols = crate::checker::symbol_table(&module);
-    crate::checker::settle_fields(&mut module, &symbols);
-    let (expand_errors, minted) = crate::stamped::expand(&mut module);
+    let (expand_errors, minted, shown) = crate::stamped::expand(&mut module);
     start += minted;
     let laws = take_laws(&mut module, &mut start);
     let (local_sources, refusal, examples) = loading.sources(&cargo);
@@ -1084,6 +915,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         entry_items_start: start,
         local_sources,
         examples,
+        shown,
         expand_errors,
         laws,
         refusal,
@@ -1362,7 +1194,7 @@ pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<Vec<Item>>> {
     let filed: Vec<&Filed> = berths.iter().filter_map(|berth| shelf.at(berth)).collect();
     let read = shelf.read(&filed, false).into_iter().map(|(_, read)| {
         let mut module = read.map_err(placed)?.module;
-        crate::ast::resolve_new_syntax(&mut module);
+        propagate_elided_arm_types(&mut module);
         Ok(module.items)
     });
     read.collect()
@@ -1453,11 +1285,7 @@ pub fn counts_in_json(item: &Item) -> bool {
     let Item::Function(f) = item else {
         return false;
     };
-    let inputs = f.params.iter().filter_map(|p| match &p.ty {
-        TypeExpr::Named { name, .. } => Some(&name[..]),
-        _ => None,
-    });
-    let mut inputs = inputs.chain(f.receiver.as_ref().map(|r| &r.name[..]));
+    let mut inputs = f.params.iter().filter_map(TypeExpr::simple_name);
     if f.name.name != "Encoded" && !inputs.any(|name| name == "Json") {
         return false;
     }
@@ -1465,10 +1293,7 @@ pub fn counts_in_json(item: &Item) -> bool {
     crate::ast::each_name(&mut item.clone(), &mut |name, _| {
         names.insert(name.clone());
     });
-    let is_one = f.params.len() + usize::from(f.receiver.is_some())
-        - usize::from(f.name.name == "Self")
-        == 1;
-    is_one
+    f.params.len() == 1
         && (names.contains("UnitDigits") && names.contains("Encoded")
             || names.contains("UnitsRead"))
 }
@@ -1508,11 +1333,10 @@ fn carry_once(items: &mut Vec<Item>, entry_items_start: &mut usize) {
     });
 }
 
-/// What a constructor of one input takes.
+/// What a passage takes.
 pub(crate) fn carried_from(f: &FunctionDef) -> String {
-    let receiver = f.receiver.iter().map(|r| r.name.clone());
-    let params = { f.params.iter() }.map(|p| crate::ast::type_expr_canonical(&p.ty));
-    receiver.chain(params).collect::<Vec<_>>().join(" ")
+    let params = f.params.iter().map(crate::ast::type_expr_canonical);
+    params.collect::<Vec<_>>().join(" ")
 }
 
 const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];
@@ -1703,7 +1527,7 @@ fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
 ///
 /// Bundled sources are `'static`, and the processing here depends only
 /// on `(current.path, current.source)` — `apply_bindings` seeds its URN
-/// from the path, `resolve_new_syntax` is a pure rewrite, and neither
+/// from the path, `propagate_elided_arm_types` is a pure rewrite, and neither
 /// touches load context. So the finished item list is cached and cloned
 /// on reuse: each stdlib file is lexed/parsed once per process rather
 /// than once per referrer. Under `canon test <dir>` this collapses the
@@ -1732,7 +1556,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     if told.found.is_some() {
         note_functions(&mut module, &unpacked(&told.laws));
     }
-    resolve_new_syntax(&mut module);
+    propagate_elided_arm_types(&mut module);
 
     cache.lock().unwrap().insert(key, module.items.clone());
     Ok(module.items)
