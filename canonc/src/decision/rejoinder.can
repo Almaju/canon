@@ -153,7 +153,8 @@ Kind & Setting -> IsLawful
 
 Kind & Setting -> IsPassed
   IsPassed
-    = (Agreeing(Demanded = Goal(Setting) & Glossary(Setting) & Provided = Opted)
+    = (Length(Opted) = Length(Goal(Setting))
+         & Agreeing(Demanded = Goal(Setting) & Glossary(Setting) & Provided = Opted)
          & IsStraddling(Demanded = Goal(Setting) & Provided = Opted & Setting) = False)
     when Opted(Glossary(Setting) & Kind) = Opted
   IsPassed = False when Opted(Glossary(Setting) & Kind) = Nothing

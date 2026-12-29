@@ -1,0 +1,26 @@
+Bad = Text
+Got = Text
+
+Int & Label -> Got | Bad
+  Bad = "bad: {Label} 0123456789" when Int > 5
+  Got = "got {Label}" when Int <= 5
+
+Int -> Got | Bad | Worse
+  Got = Got(Int & Label(Int))
+
+Int -> Label | Worse
+  Label = "fine" when Int > 0
+  Worse = "worse" when Int <= 0
+
+Int -> Said
+  Said = "bad {Bad}" when Got(Int) = Bad
+  Said = "got {Got}" when Got(Int) = Got
+  Said = "worse {Worse}" when Got(Int) = Worse
+
+Label = Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Said(Int = 1) then Said(Int = 0) then Said(Int = 9)
+
+Said = Text
+Worse = Text
