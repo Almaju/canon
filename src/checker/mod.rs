@@ -1,8 +1,9 @@
-use crate::ast::*;
 use crate::error::{CanonError, Span};
 use crate::reading::{located, Fault};
+use crate::stamped::Block;
 use crate::written::format_error;
 use std::collections::{BTreeSet, HashSet};
+use wit_parser::Resolve;
 
 pub(crate) mod ruled;
 
@@ -19,17 +20,42 @@ pub(crate) const BUILTIN_TYPES: &[&str] = &[
     "Handle", "Int", "Never", "String", "True", "Unit",
 ];
 
-// `Map` and `Set` are NOT built in — they are ordinary pure-Canon stdlib
-// types (`canon/Map`, `canon/Set`), so their names arrive through
-// the imported typedefs like any other user type. Each entry carries its
-// type-argument count.
+/// The operations the compiler owns.
+pub const BUILTINS: &[&str] = &[
+    "Append",
+    "At",
+    "BitAnd",
+    "BitOr",
+    "BitXor",
+    "ByteAt",
+    "Difference",
+    "Eprint",
+    "Eq",
+    "First",
+    "Folded",
+    "Joined",
+    "Length",
+    "Lt",
+    "Mapped",
+    "Print",
+    "Product",
+    "Quotient",
+    "Remainder",
+    "ShiftedLeft",
+    "ShiftedRight",
+    "Skip",
+    "Substring",
+    "Sum",
+    "Take",
+    "Unfolded",
+];
+
 /// The compiler's front-door check: the format phase fused with the
 /// semantic checker, over a loaded target. Formatting is part of the
 /// language, so each user-authored source that has drifted from
 /// canonical form contributes a `FormatError` (spanning its first
 /// divergence) to the same error list as type errors: one run reports
-/// both. `check` stays the AST-only layer for callers without
-/// source text (synthetic-module tests).
+/// both. `check` is for callers without source text.
 pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let own = loaded.own_sources();
     let sources: Vec<_> = { own.iter() }
@@ -50,7 +76,7 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// errors, then the checker's.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let mut faults = loaded.stamped.faults.clone();
-    let entry = ruled::ruled(&loaded.module, &loaded.stamped.roster, loaded.library);
+    let entry = ruled::ruled(loaded.wit(), &loaded.stamped, loaded.library);
     // A type argument failing a bound (`Sort` of a `Person` without
     // `Ord`) is reported at the program's call; what it then breaks
     // inside the bundled schemas says nothing more.
@@ -67,12 +93,12 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .filter(|fault| !unsatisfied || local.contains(&fault.at.file)),
     );
     let (of_laws, mut faults): (Vec<_>, Vec<_>) =
-        faults.into_iter().partition(|fault| fault.is_law);
+        faults.into_iter().partition(|fault| fault.at.is_law);
     // What a law gets wrong, the body found from it does too.
     faults.retain(|fault| !of_laws.iter().any(|law| law.message == fault.message));
     faults.splice(0..0, of_laws);
     if let Some(refusal) = &loaded.refusal {
-        faults.retain(|fault| fault.is_law && !is_unsatisfied(fault));
+        faults.retain(|fault| fault.at.is_law && !is_unsatisfied(fault));
         if faults.is_empty() {
             faults.push(refusal.clone());
         }
@@ -116,23 +142,22 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
     })
 }
 
-/// What the checker says of `module`, whose own items start at `start` and
-/// whose bindings are of the interface `urn`.
-pub fn check(module: Module, start: usize, urn: &str) -> Vec<CanonError> {
-    let files = vec![(String::new(), urn.to_string()); module.items.len()];
-    let mut stamped = crate::stamped::expand(&module, start, &files, [""; 2]);
-    let faults = &mut stamped.faults;
-    faults.extend(ruled::ruled(&module, &stamped.roster, false));
+/// What the checker says of a program: what it imports and what is its own,
+/// packed, whose bindings are of the interface `urn` of `wit`.
+pub fn check([imported, own]: [&str; 2], urn: &str, wit: &Resolve) -> Vec<CanonError> {
+    let block = |items: &str, is_own| Block {
+        berth: String::new(),
+        urn: urn.to_string(),
+        file: 0,
+        is_own,
+        items: items.into(),
+        lines: "".into(),
+    };
+    let blocks = [block(imported, false), block(own, true)];
+    let mut stamped = crate::stamped::expand(&blocks, [""; 2]);
+    let ruled = ruled::ruled(wit, &stamped, false);
+    stamped.faults.extend(ruled);
     located(stamped.faults)
-}
-
-/// The WIT a module's bindings resolve against: its project's, else the
-/// vendored WASI.
-pub(crate) fn wit(module: &Module) -> &wit_parser::Resolve {
-    module
-        .wit
-        .as_deref()
-        .unwrap_or_else(|| crate::codegen::vendored_resolve())
 }
 
 pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> String {
@@ -152,7 +177,7 @@ pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> 
         }
     }
     let budget = (name.chars().count() / 3).max(1);
-    let fixed: Vec<&str> = crate::ast::builtin_pipe_vocabulary()
+    let fixed: Vec<&str> = { BUILTINS.iter().copied() }
         .chain(crate::loader::prelude_names())
         .collect();
     in_scope

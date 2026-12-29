@@ -1,4 +1,5 @@
-Arrow & Body & Expr & Factors & Inputs & Item & Items & Nth & Parsed & Quoted & Sheet & Sheets & Signature & Source & Typedef & Types from canonc
+Arrow & Body & Expr & Factors & Inputs & Item & Nth & PackedRow & PackedRows & Quoted & RowKind & Sheet & Sheets & Signature & Source & Typedef & Types from canonc
+Berth from loaded
 Made & Title from checked
 
 Arrow & MooringLine & Quoted -> BoundItem
@@ -14,6 +15,40 @@ Arrow -> BoundName | Nothing
     when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Operand(Expr) = Quoted
   Nothing when Length(Body(Arrow)) != 1
   Nothing when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Operand(Expr) != Quoted
+
+BlockFlags = Text
+
+BlockFlags & PackedRow & RowLine -> RowFlagged
+  RowFlagged = "l{BlockFlags}--" when RowKind(PackedRow) != ("=" | "d") & EndsWith(RowLine & " =")
+  RowFlagged = "o{BlockFlags}--"
+    when RowKind(PackedRow) != ("=" | "d") & EndsWith(RowLine & " =") = False
+  RowFlagged = "o{BlockFlags}-f" when RowKind(PackedRow) = "d"
+  RowFlagged = "x{BlockFlags}--" when RowKind(PackedRow) = "="
+
+BlockSheets = Sheets
+
+BlockSheets -> MooredBlock
+  MooredBlock = MooredBlock(
+    Berth = Sheet(Nth = 1 & Sheets = BlockSheets)
+    & MooredItems = Folded(
+        PackedRows(Source = Sheet(Nth = 5 & Sheets = BlockSheets))
+        & MooredItems = List(MooredItem)()
+        & (MooredItems & PackedRow -> MooredItems
+            = MooredItems
+                then MooredItem(
+                       Item(PackedRow)
+                       & MooringLine = "{
+                           RowFlagged(
+                             BlockFlags = Sheet(Nth = 2 & Sheets = BlockSheets)
+                             & PackedRow
+                             & RowLine = Sheet(Nth = Length(MooredItems) + 1 & Sheets = RowLines)
+                           )
+                         } {Sheet(Nth = 3 & Sheets = BlockSheets)}"
+                     )
+          )
+      )
+  )
+  RowLines = Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets = BlockSheets))
 
 BoundItem = MooredItem
 BoundName = Text
@@ -58,6 +93,16 @@ Item & MooringLine -> MooredItem
 
 ItemLine = Text
 LineFlags = Text
+MooredBlock = Berth & MooredItems
+MooredBlocks = List(MooredBlock)
+
+MooredBlocks -> MooredItems
+  MooredItems = Folded(
+    MooredBlocks
+    & MooredItems = List(MooredItem)()
+    & (MooredBlock & MooredItems -> MooredItems = MooredItems then MooredItems(MooredBlock))
+  )
+
 MooredItem = Item & ItemLine
 MooredItems = List(MooredItem)
 MooringLine = Text
@@ -99,19 +144,15 @@ MooringUrn -> InterfaceWord
     & (InterfaceWord & Text -> InterfaceWord = "{InterfaceWord}{Text}")
   )
 
-Sheets -> MooredItems
-  MooredItems = Folded(
-    Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
-    & MooredItems = List(MooredItem)()
-    & (Item & MooredItems -> MooredItems
-        = MooredItems
-            then MooredItem(
-                   Item
-                   & MooringLine = Sheet(Nth = Length(MooredItems) + 1 & Sheets = MooringLines)
-                 )
-      )
+RowFlagged = Text
+RowLine = Text
+RowLines = Sheets
+
+Sheets -> MooredBlocks
+  MooredBlocks = List(
+    Sheets(Text = Sheet(Nth = 1 & Sheets))
+    & (Text -> MooredBlock = MooredBlock(BlockSheets = Sheets(Text)))
   )
-  MooringLines = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
 
 Signature -> HookPath
   HookPath = "[constructor]{Lowercased(Named(Signature))}"

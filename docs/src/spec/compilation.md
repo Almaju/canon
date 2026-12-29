@@ -159,5 +159,7 @@ binding works (everything is public) but gives up the curated names.
 canon inspect hello.can
 ```
 
-It prints the tree the file is read as, before it reaches the checker or
-the code generator.
+It prints what the file is read as, before it reaches the checker or the
+code generator, packed on one line: each piece starts with the letter that
+says what it is, a text with its length, and a list ends with `;`
+(`Fee = Int` is `t3:Fee;f1:3:Int;;`).

@@ -54,12 +54,12 @@ Item & RefusalTable -> PassageKey
   }"
     when Item = Arrow & IsClimbing(Arrow & RefusalTable)
 
+ItemBerths = List(Text)
 KeptPassages = Map(Text & Bool)
 
-MooredItems & Sheets -> Registrants
-  Berths = Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets))
+MooredBlocks & Sheets -> Registrants
   BookTable = Folded(
-    Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets))
+    Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
     & BookTable(Sheets)
     & (BookTable & Text -> BookTable
         = SharedBooks(
@@ -70,8 +70,16 @@ MooredItems & Sheets -> Registrants
       )
   )
   IsMeasured = (Length(Filtered(NumberedItems & ItemTitle(Item(Registrant)) = "JsonEntries")) != 0)
+  ItemBerths = Folded(
+    MooredBlocks
+    & ItemBerths = List(Text)()
+    & (ItemBerths & MooredBlock -> ItemBerths
+        = ItemBerths
+            then List(MooredItems(MooredBlock) & (MooredItem -> Text = Text(Berth(MooredBlock))))
+      )
+  )
   NumberedItems = Folded(
-    MooredItems
+    MooredItems(MooredBlocks)
     & NumberedItems = List(Registrant)()
     & (MooredItem & NumberedItems -> NumberedItems
         = NumberedItems
@@ -89,7 +97,7 @@ MooredItems & Sheets -> Registrants
         Registrant = Registrant when Int(SchemaPlace(Registrant)) = MalformedInt
         Registrant = SpelledRegistrant(
           Registrant
-          & Spellbook(BookTable & Text = Sheet(Nth = Int & Sheets = Berths))
+          & Spellbook(BookTable & Text = Sheet(Nth = Int & Sheets = ItemBerths))
         )
           when Int(SchemaPlace(Registrant)) = Int
       )
@@ -165,7 +173,7 @@ SharedBooks = BookTable
 
 Sheets -> BookTable
   BookTable = Folded(
-    Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 5 & Sheets)) & Text != "")
+    Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets)) & Text != "")
     & BookTable = Map(Text & Spellbook)()
     & (BookTable & Text -> BookTable
         = Inserted(

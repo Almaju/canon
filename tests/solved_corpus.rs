@@ -5,7 +5,6 @@
 use canon::{
     codegen::canonc::said,
     laws::{key, question},
-    packed::packed_items,
     reading::{unbound, Filed},
 };
 use common::{beside, can_files};
@@ -791,7 +790,7 @@ fn canonc_finds_these_programs() {
             let near = shelf.files.iter().find(|file| file.berth() == berth);
             near.map_or_else(
                 || canon::prelude::declared(berth),
-                |near| packed_items(&read(near)?.module.items),
+                |near| Some(read(near)?.items.to_string()),
             )
         };
         let question = question(&own.leads, &near)?;

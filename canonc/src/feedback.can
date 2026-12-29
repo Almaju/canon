@@ -2,10 +2,10 @@ Appeal & Decree from solved
 Brief & Ruling from checked
 Bundle & Guide from guide
 Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
+FileTitles & SourceWorlds & StampedProgram from canonc.stamped
 Invoice & Requisition from loaded
 LibraryAnswer from shipping
 Rehearsed from rehearsed
-SourceWorlds & StampedProgram from canonc.stamped
 Unread from written
 
 Feedback = Text
@@ -27,10 +27,12 @@ Phase & Text -> Feedback
             | "solved"
             | "stamped"
             | "survey"
+            | "titles"
             | "worlds")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
   Feedback = Epitomes(Ream = Text) when Phase = "epitomes"
+  Feedback = FileTitles(Sheets(Text)) when Phase = "titles"
   Feedback = Guide when Phase = "guide" & Guide(Bundle = Text) = Guide
   Feedback = Invoice(Requisition = Text) when Phase = "loading"
   Feedback = Leaflets(Laying = Text) when Phase = "layout"

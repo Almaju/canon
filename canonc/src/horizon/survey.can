@@ -1,8 +1,8 @@
 Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & Volumes from loaded
-Cored & Packed & Rendition & Statements & Trace & Traces & Transcript & Uttering & Utterings from core
+Cored & Packed & Rendition & Trace & Traces & Transcript & Uttering & Utterings from core
 Example & Fault & Flat & Import & IsCurt & Item & Items & Laid & Listing & Named & Node & Parsed & Refits & Shown & Source & Token & Unread from written
 Glossary & Title from kinds
-Nth & Sheet & Sheets from canonc
+Nth & PackedRow & PackedRows & Sheet & Sheets from canonc
 Rephrased from addresses
 
 Berth & Depot & Panorama & Sheets -> Page
@@ -88,12 +88,7 @@ Glossary & Volume -> Tidings
     when Parsed(Source(Volume)) = Parsed & Curtailed != Items(Parsed)
 
 Homeless = Text
-
-Item & Statements -> Exhibits
-  Exhibits = "" when Item != Example
-  Exhibits = "{Sleeved(Text = Packed(Statements))}{Sleeved(Text = Shown(Example))}"
-    when Item = Example
-
+KnownExamples = ShownExamples
 Manifesto = Text
 
 Manifesto -> Depot
@@ -116,6 +111,7 @@ Manifesto -> Survey
 
 Page = Text
 Placard = Text
+RankedExhibits = Exhibits & RowCount
 
 Rendition & Source & Utterings -> Page
   Page = "{Sleeved(Text = "!{Errata(Clipped = "" & Lexis(Source) & Traces(Rendition))}")}{
@@ -125,9 +121,13 @@ Rendition & Source & Utterings -> Page
       & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
   Page = "{Sleeved(Text = "!{Errata(Source & Utterings)}")}{Sleeved(Text = "")}"
     when Errata(Source & Utterings) != ""
-  Page = "{Sleeved(Text = Transcript(Rendition))}{Sleeved(Text = Exhibits(Utterings))}"
+  Page = "{Sleeved(Text = Transcript(Rendition))}{
+    Sleeved(Text = Exhibits(Transcript(Rendition) & Utterings))
+  }"
     when Errata(Source & Utterings) = ""
       & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
+
+RowCount = Int
 
 Sheets -> Shipment
   Shipment = List() when First(Sheets) = Nothing
@@ -146,6 +146,7 @@ Sheets -> Shipped | Unread
 
 Shipment = Volumes
 Shipped = Volume
+ShownExamples = Map(Text & Text)
 Sleeved = Text
 
 Source & Utterings -> Errata
@@ -174,11 +175,39 @@ Text -> Sleeved
 
 Tidings = Text
 
-Utterings -> Exhibits
-  Exhibits = Folded(
+Transcript & Utterings -> Exhibits
+  Exhibits = "" when Length(Keys(KnownExamples)) = 0
+  Exhibits = Exhibits(
+    Folded(
+      PackedRows(Source = Transcript)
+      & RankedExhibits(Exhibits = "" & RowCount = 1)
+      & (PackedRow & RankedExhibits -> RankedExhibits
+          RankedExhibits = RankedExhibits(
+            Exhibits = "{Exhibits(RankedExhibits)}{Sleeved(Text = Text(RowCount(RankedExhibits)))}{
+              Sleeved(Text = Value)
+            }"
+            & RowCount = RowCount(RankedExhibits) + 1
+          )
+            when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Value
+          RankedExhibits = RankedExhibits(RankedExhibits & RowCount = RowCount(RankedExhibits) + 1)
+            when Value(Key = RowText(PackedRow) & Map = KnownExamples) = Nothing
+        )
+    )
+  )
+    when Length(Keys(KnownExamples)) != 0
+  KnownExamples = ShownExamples(Utterings)
+
+Utterings -> ShownExamples
+  ShownExamples = Folded(
     Utterings
-    & Exhibits = ""
-    & (Exhibits & Uttering -> Exhibits
-        = "{Exhibits}{Exhibits(Item(Uttering) & Statements(Rendition(Uttering)))}"
+    & ShownExamples = Map(Text & Text)()
+    & (ShownExamples & Uttering -> ShownExamples
+        ShownExamples = Inserted(
+          Key = Text(Packed(Statements(Rendition(Uttering))))
+          & Map = ShownExamples
+          & Value = Text(Shown(Example))
+        )
+          when Item(Uttering) = Example
+        ShownExamples = ShownExamples when Item(Uttering) != Example
       )
   )

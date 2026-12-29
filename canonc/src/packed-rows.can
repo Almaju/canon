@@ -1,0 +1,25 @@
+Item from canonc
+
+Cursor & PackedRows & Source -> RowsAt
+  ItemAt = ItemAt(Cursor & Source)
+  RowsAt = PackedRows when Kind(Cursor & Source) = ";"
+  RowsAt = RowsAt(
+    Cursor(ItemAt)
+    & PackedRows = (PackedRows
+         then PackedRow(
+                Item(ItemAt)
+                & RowKind = Kind(Cursor & Source)
+                & RowText = Substring(Source & From = Cursor & To = Cursor(ItemAt) - 1)
+              ))
+    & Source
+  )
+    when Kind(Cursor & Source) != ";"
+
+PackedRow = Item & RowKind & RowText
+PackedRows = List(PackedRow)
+RowKind = Text
+RowText = Text
+RowsAt = PackedRows
+
+Source -> PackedRows
+  PackedRows = RowsAt(Cursor = 1 & PackedRows = List(PackedRow)() & Source)

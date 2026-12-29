@@ -1,5 +1,4 @@
 pub mod add;
-pub mod ast;
 pub mod bindgen;
 pub mod checker;
 pub mod codegen;
@@ -14,7 +13,6 @@ pub mod library;
 pub mod loader;
 pub mod lsp;
 pub mod names;
-pub mod packed;
 #[cfg(target_arch = "wasm32")]
 pub mod playground;
 pub mod prelude;

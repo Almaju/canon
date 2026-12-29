@@ -309,6 +309,7 @@ Atlas & Title -> LoneTitle | Nothing
 Atlas & Type -> IsArityRight
   IsArityRight = (Length(SchemaLetters(Atlas & Title(Type))) = Length(Types(Type)))
 
+BlockCounts = Text
 BoundKin = Types
 BoundLedger = StampLedger
 BoundPlace = Text
@@ -437,9 +438,10 @@ ItemLines & Registrants -> RosterText
     Registrants
     & RosterText = ""
     & (Registrant & RosterText -> RosterText
-        = "{RosterText}{SchemaPlace(Registrant)} {
-            LineOf(ItemLines & Text = SchemaPlace(Registrant))
-          }\n"
+        ItemLine = LineOf(ItemLines & Text = SchemaPlace(Registrant))
+        RosterText = "{RosterText}{SchemaPlace(Registrant)} {ItemMark(Registrant)}{
+          Substring(Text = ItemLine & From = 2 & To = Length(ItemLine))
+        }\n"
       )
   )
 
@@ -509,6 +511,16 @@ MemberErrand = StampLedger
 MintedCopy = StampLedger
 MintedMember = StampLedger
 MintedType = StampLedger
+
+MooredBlocks -> BlockCounts
+  BlockCounts = Folded(
+    MooredBlocks
+    & BlockCounts = ""
+    & (BlockCounts & MooredBlock -> BlockCounts
+        = "{BlockCounts}{Text(Length(MooredItems(MooredBlock)))}\n"
+      )
+  )
+
 OpenedLedger = StampLedger
 OrderReason = Text
 PackedItems = Text
@@ -597,15 +609,16 @@ Sheets -> StampedProgram
   )
   KeptLines = RosterText(ItemLines & Registrants)
   LoopFaults = LoopFaults(Atlas = FirstAtlas & Registrants)
-  MooredItems = MooredItems(Sheets)
-  Registrants = Registrants(MooredItems & Sheets)
+  MooredBlocks = MooredBlocks(Sheets)
+  MooredItems = MooredItems(MooredBlocks)
+  Registrants = Registrants(MooredBlocks & Sheets)
   SplitAtlas = Atlas(Atlas(Registrants(Splitting) & SplitTable(Splitting)) & BoundTable(FirstAtlas))
   Splitting = Splitting(Registrants)
   StampedProgram = "{SheetText(Text = FaultLines(Faults = LoopFaults))}{SheetText(Text = KeptLines)}{
     SheetText(
       Text = "{PackedItems(Items = List(Registrants & (Registrant -> Item = Item(Registrant))))};"
     )
-  }{SheetText(Text = ";")}{SheetText(Text = "")}"
+  }{SheetText(Text = ";")}{SheetText(Text = "")}{SheetText(Text = BlockCounts(MooredBlocks))}"
     when Length(LoopFaults) != 0
   StampedProgram = "{SheetText(Text = FaultLines(Faults(DrainStamp)))}{
     SheetText(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
@@ -629,7 +642,9 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }{SheetText(Text = WorldMarks(MooredItems & Registrants))}"
+  }{SheetText(Text = WorldMarks(MooredItems & Registrants))}{
+    SheetText(Text = BlockCounts(MooredBlocks))
+  }"
     when Length(LoopFaults) = 0
 
 Signature & StampedArrow -> SignedItem

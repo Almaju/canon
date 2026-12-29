@@ -111,6 +111,7 @@ Cursor & Source -> HeadAt
 
 Cursor & Source -> ItemAt
   ArrowAt = ArrowAt(Cursor(HeadAt) & Parameters(HeadAt) & Source)
+  FirstAt = ExprAt(Cursor = Cursor + 1 & Source)
   HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
   ItemAt = ItemAt(
     Cursor(ArrowAt)
@@ -123,11 +124,14 @@ Cursor & Source -> ItemAt
     when Kind(Cursor & Source) = "s"
   ItemAt = ItemAt(Cursor = Cursor + 1 & Source) when Kind(Cursor & Source) = "d"
   ItemAt = ItemAt(Cursor(ArrowAt) & Item = Arrow(ArrowAt))
-    when Kind(Cursor & Source) != ("d" | "s" | "t")
+    when Kind(Cursor & Source) != ("=" | "d" | "s" | "t")
+  ItemAt = ItemAt(Cursor(LastAt) & Item = ExampleArrow(FirstSide = Expr(FirstAt) & LastSide = Expr(LastAt)))
+    when Kind(Cursor & Source) = "="
   ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Factors(Types(TypesAt)) & Type = Headed(HeadAt)))
     when Kind(Cursor & Source) = "t" & Kind(Cursor(HeadAt) & Source) != "v"
   ItemAt = ItemAt(Cursor(TypesAt) & Item = Typedef(Shape = Variants(Types(TypesAt)) & Type = Headed(HeadAt)))
     when Kind(Cursor & Source) = "t" & Kind(Cursor(HeadAt) & Source) = "v"
+  LastAt = ExprAt(Cursor(FirstAt) & Source)
   TypesAt = TypesAt(Cursor = Cursor(HeadAt) + 1 & Source & Types = List())
 
 Cursor & Source -> Kind
@@ -199,7 +203,30 @@ Cursor & Source -> TypeAt
   )
   TypesAt = TypesAt(Cursor(SpelledAt) & Source & Types = List())
 
+ExampleArrow = Arrow
 ExprAt = Cursor & Expr
+FirstAt = ExprAt
+FirstSide = Expr
+
+FirstSide & LastSide -> ExampleArrow
+  ExampleArrow = Arrow(
+    Body = List(
+      Expr(
+        Expr = FirstSide
+        & Steps = (Steps(Expr = FirstSide)
+             then Step(
+                    Call(
+                      Arguments = List(Expr(LastSide))
+                      & Type(Exponent = 1 & Named = "Eq" & Types = List())
+                    )
+                  ))
+      )
+    )
+    & Inputs = List(Type(Exponent = 1 & Named = "Unit" & Types = List()))
+    & Parameters = List()
+    & Type(Exponent = 1 & Named = "Bool" & Types = List())
+  )
+
 HeadAt = Cursor & Named & Parameters
 
 HeadAt -> Headed
@@ -213,6 +240,8 @@ Headed = Type
 ItemAt = Cursor & Item
 ItemsAt = Cursor & Items
 Kind = Text
+LastAt = ExprAt
+LastSide = Expr
 NumberAt = Cursor & Number
 OperandAt = Cursor & Operand
 ParameterAt = Cursor & Parameter
