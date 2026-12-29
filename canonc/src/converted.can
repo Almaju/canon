@@ -1,6 +1,0 @@
-Converted = List(Int)
-
-Rooted & Source -> Converted | Nothing
-  Converted = List(176) when "{Source} {Rooted}" = "Float Int"
-  Converted = List(185) when "{Source} {Rooted}" = "Int Float"
-  Nothing when "{Source} {Rooted}" != ("Float Int" | "Int Float")
