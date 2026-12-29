@@ -20,7 +20,7 @@ Assembly & Catalog & Items -> Pruned | Failure
   )
 
 Assembly & Gathered & Live -> Audited | Failure
-  Audited = Assembly(Assembly & Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live))
+  Audited = Assembly(Assembly & Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live & Husked = List()))
     when At(Laments(Assembly) & Gathered) = Nothing
   Audited = Audited(Assembly & Gathered = Gathered + 1 & Live)
     when At(Laments(Assembly) & Gathered) = Text & (At(Live & Gathered) != True | Length(Text) <= 0)
@@ -29,11 +29,16 @@ Assembly & Gathered & Live -> Audited | Failure
 
 Audited = Assembly
 
-Bodies & Gathered & Live -> Stubbed
-  Stubbed = List() when At(Bodies & Gathered) = Nothing
-  Stubbed = List(3 then 0 then 0 then 11) then Stubbed(Bodies & Gathered = Gathered + 1 & Live)
+Bodies & Gathered & Husked & Live -> Stubbed
+  Stubbed = Husked when At(Bodies & Gathered) = Nothing
+  Stubbed = Stubbed(
+    Bodies
+    & Gathered = Gathered + 1
+    & Live
+    & Husked = (Husked then List(3 then 0 then 0 then 11))
+  )
     when At(Bodies & Gathered) = Code & Gathered != 1 & At(Live & Gathered - 1) != True
-  Stubbed = List(Code) then Stubbed(Bodies & Gathered = Gathered + 1 & Live)
+  Stubbed = Stubbed(Bodies & Gathered = Gathered + 1 & Live & Husked = (Husked then List(Code)))
     when At(Bodies & Gathered) = Code & (Gathered = 1 | At(Live & Gathered - 1) = True)
 
 Calls = List(Callees)
@@ -81,6 +86,7 @@ Catalog & Gathered & Index & Items -> Roots
     when At(Items & Gathered) = Item & Item = (Signature | Typedef)
 
 Covered = Live
+Husked = Bodies
 IsDocked = Bool
 IsProbe = Bool
 Live = List(Bool)
