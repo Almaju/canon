@@ -80,7 +80,7 @@ fn canonc_compiles_itself() {
     // The compiler, packed as it reads a program.
     let entry = std::path::Path::new("canonc/src/feedback.can");
     let loaded = canon::loader::load_module(entry).expect("load the compiler");
-    let source = canon::codegen::question(&loaded, "").expect("packed");
+    let source = canon::codegen::question(&loaded, "");
     let mut path = std::env::temp_dir();
     path.push("canonc-self.packed");
     std::fs::write(&path, &source).expect("write the source");

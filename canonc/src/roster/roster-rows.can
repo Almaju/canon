@@ -1,0 +1,90 @@
+Arrow & Body & Expr & Item & Items & Named & Nth & Operand & Operation & Parsed & Sheet & Sheets & Signature & Source & Step & Steps & Typedef & Word from canonc
+ItemMark & ItemTitle & SchemaPlace from canonc.stamped
+Letters & Title from checked
+
+Arrow & RosterRow -> HookName
+  HookName = BindingName(RosterRow) when StartsWith(ShortPath(RosterRow) & "#[constructor]") = False
+  HookName = Title(Type(Arrow)) when StartsWith(ShortPath(RosterRow) & "#[constructor]")
+
+BindingName = Text
+BindingPath = Text
+CapabilityNames = List(Text)
+CompiledItem = Item
+HookName = Text
+IsBoundRow = Bool
+IsBundledRow = Bool
+IsHookRow = Bool
+IsOwnRow = Bool
+
+IsOwnRow & RosterRows -> RowItems
+  RowItems = List(
+    Filtered(RosterRows & (IsOwnRow(RosterRow) = IsOwnRow & IsRunRow(RosterRow)))
+    & (RosterRow -> Item = CompiledItem(RosterRow))
+  )
+
+IsRunRow = Bool
+
+Item & Text -> RosterRow
+  LineWords = Split(Separator = " " & Text)
+  RosterRow = RosterRow(
+    BindingName = Sheet(Nth = 3 & Sheets = LineWords)
+    & BindingPath = Sheet(Nth = 4 & Sheets = LineWords)
+    & Item
+    & ItemMark = Substring(Text = Sheet(Nth = 2 & Sheets = LineWords) & From = 1 & To = 1)
+    & RowFlags = Sheet(Nth = 2 & Sheets = LineWords)
+    & SchemaPlace = Sheet(Nth = 1 & Sheets = LineWords)
+    & ShortPath = Sheet(Nth = 5 & Sheets = LineWords)
+  )
+
+LineWords = Sheets
+RosterLines = Sheets
+RosterRow = BindingName & BindingPath & Item & ItemMark & RowFlags & SchemaPlace & ShortPath
+
+RosterRow -> CompiledItem
+  CompiledItem = Item(
+    Arrow(Arrow & Body = List(Expr(Operand(Word = ShortPath(RosterRow)) & Steps = List(Step)())))
+  )
+    when Item(RosterRow) = Arrow & IsBoundRow(RosterRow) & IsHookRow(RosterRow) = False
+  CompiledItem = Item(RosterRow) when IsBoundRow(RosterRow) = False | Item(RosterRow) != Arrow
+  CompiledItem = Item(Signature(Arrow & Named = HookName(Arrow & RosterRow) & Operation = False))
+    when Item(RosterRow) = Arrow & IsBoundRow(RosterRow) & IsHookRow(RosterRow)
+
+RosterRow -> IsBoundRow
+  IsBoundRow = (ItemMark(RosterRow) = "b") when Item(RosterRow) = Arrow
+  IsBoundRow = False when Item(RosterRow) != Arrow
+
+RosterRow -> IsBundledRow
+  IsBundledRow = (Substring(Text = RowFlags(RosterRow) & From = 2 & To = 2) = "c")
+
+RosterRow -> IsHookRow
+  IsHookRow = IsBundledRow(RosterRow) & StartsWith(BindingPath(RosterRow) & "wasi:http/types@")
+
+RosterRow -> IsOwnRow
+  IsOwnRow = (Substring(Text = RowFlags(RosterRow) & From = 3 & To = 3) = "w")
+
+RosterRow -> IsRunRow
+  IsRunRow = (ItemMark(RosterRow) != ("l" | "x") & Length(Letters(Item(RosterRow))) = 0)
+
+RosterRows = List(RosterRow)
+
+RosterRows -> CapabilityNames
+  CapabilityNames = List(
+    Filtered(RosterRows & Substring(Text = RowFlags(RosterRow) & From = 4 & To = 4) = "i")
+    & (RosterRow -> Text = ItemTitle(Item(RosterRow)))
+  )
+
+RowFlags = Text
+RowItems = Items
+
+Sheets -> RosterRows
+  RosterLines = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
+  RosterRows = Folded(
+    Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+    & RosterRows = List(RosterRow)()
+    & (Item & RosterRows -> RosterRows
+        = RosterRows
+            then RosterRow(Item & Text = Sheet(Nth = Length(RosterRows) + 1 & Sheets = RosterLines))
+      )
+  )
+
+ShortPath = Text

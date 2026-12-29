@@ -37,7 +37,7 @@ fn load_error(project: &str) -> String {
 #[test]
 fn vendored_package_loads_checks_and_runs() {
     let loaded = loader::load_module(&entry("ok_basic")).expect("ok_basic should load");
-    let errors = checker::check(&loaded.module, loaded.entry_items_start);
+    let errors = checker::check_semantics(&loaded);
     assert!(
         errors.is_empty(),
         "ok_basic should check cleanly, got: {:?}",
@@ -120,7 +120,7 @@ fn malformed_version_is_rejected() {
 fn check_errors(project: &str) -> Vec<String> {
     let loaded = loader::load_module(&entry(project))
         .unwrap_or_else(|err| panic!("`tests/deps/{}` should load: {}", project, err.message()));
-    checker::check(&loaded.module, loaded.entry_items_start)
+    checker::check_semantics(&loaded)
         .iter()
         .map(|e| e.message().to_string())
         .collect()
@@ -147,7 +147,7 @@ fn a_binding_hiding_a_wit_stream_is_rejected() {
     let msgs = check_errors("fail_stream_binding");
     assert!(
         msgs.iter()
-            .any(|m| m.contains("takes a `stream`, which Canon spells `Stream<String>`")),
+            .any(|m| m.contains("takes a `stream`, which Canon spells `Stream(Text)`")),
         "expected the stream-shape gap error, got: {msgs:?}"
     );
 }

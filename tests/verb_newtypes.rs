@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
     // What a value flows into, and which of its answers stay, are asked of it.
+    "canonc/src/checked/ruling.can: RosterRows & Spellbook -> JudgedRows",
     "canonc/src/checked/denials.can: Block & Spot & Voyage -> Ensuing",
     "canonc/src/checked/denials.can: Exits & Receiving & Registry & Type -> Staying",
     "canonc/src/checked/denials.can: Steps & Voyage -> Upcoming",
@@ -1088,6 +1089,8 @@ const PINNED: &[&str] = &[
     "canonc/src/stamped/stamped-expr.can: StampScope & StampedExpr -> WrittenHole",
     "canonc/src/stamped/stamped-expr.can: StampScope & Type -> ArmScope",
     "canonc/src/stamped/stamped-expr.can: Type -> TriedType",
+    "canonc/src/stamped/stamped-expr.can: Expr & Named -> ActExpr",
+    "canonc/src/stamped/stamped-expr.can: Named & StampedExpr -> StampedAct",
     "canonc/src/stamped/stamped-program.can: Atlas & Parameter & SchemaPlace & StampLedger & Type -> CheckedBound",
     "canonc/src/stamped/stamped-program.can: Atlas & Parameters & SchemaPlace & StampLedger & StampTypes -> CheckedBounds",
     "canonc/src/stamped/stamped-program.can: Atlas & Schema & StampLedger & StampTypes -> MintedMember",

@@ -47,13 +47,7 @@ Item & Spellbook -> RespelledItem
     Signature(
       Signature
       & Arrow = RespelledArrow(Arrow(Signature) & Spellbook)
-      & Named = "{RespelledName(Named = Stem(Named(Signature)) & Spellbook)}{
-          Substring(
-            Text = Named(Signature)
-            & From = Length(Stem(Named(Signature))) + 1
-            & To = Length(Named(Signature))
-          )
-        }"
+      & Named = RespelledWhole(Named(Signature) & Spellbook)
     )
   )
     when Item = Signature
@@ -80,11 +74,19 @@ Items & Spellbook -> Respelled
 
 Named & Spellbook -> RespelledAct
   RespelledAct = Named when IsVocal(Title = Named)
-  RespelledAct = RespelledName(Named & Spellbook) when IsVocal(Title = Named) = False
+  RespelledAct = RespelledName(Named & Spellbook)
+    when IsVocal(Title = Named) = False & Value(Key = ".{Named}" & Map = Spellbook) = Nothing
+  RespelledAct = Value
+    when IsVocal(Title = Named) = False & Value(Key = ".{Named}" & Map = Spellbook) = Value
 
 Named & Spellbook -> RespelledName
   RespelledName = Named when Value(Key = Named & Map = Spellbook) = Nothing
   RespelledName = Value when Value(Key = Named & Map = Spellbook) = Value
+
+Named & Spellbook -> RespelledWhole
+  RespelledWhole = "{RespelledName(Named = Stem(Named) & Spellbook)}{
+    Substring(Text = Named & From = Length(Stem(Named)) + 1 & To = Length(Named))
+  }"
 
 Operand & Spellbook -> RespelledOperand
   RespelledOperand = Operand when Operand = (Decimal | Number | Quoted)
@@ -128,6 +130,7 @@ RespelledReturn = Returned
 RespelledStep = Step
 RespelledType = Type
 RespelledTypes = Types
+RespelledWhole = Text
 
 Returned & Spellbook -> RespelledReturn
   RespelledReturn = Nothing when Returned = Nothing
@@ -166,6 +169,9 @@ Spellbook & Type -> RespelledType
       )
     & Types = RespelledTypes(Spellbook & Types(Type))
   )
+    when Length(Types(Type)) != 0
+  RespelledType = Type(Type & Named = RespelledWhole(Named(Type) & Spellbook))
+    when Length(Types(Type)) = 0
 
 Spellbook & Types -> RespelledTypes
   RespelledTypes = List(Types & (Type -> Type = RespelledType(Spellbook & Type)))

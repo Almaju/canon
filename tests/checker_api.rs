@@ -7,7 +7,7 @@
 //! `tests/checker_fixtures.rs`. Reach for this file only when the
 //! test needs one phase of the checker alone.
 
-use canon::checker::check;
+use canon::checker::check_semantics;
 use canon::loader::{load_text, LoadResult};
 use canon::reading::located;
 use std::path::Path;
@@ -20,7 +20,7 @@ fn load(path: &str, source: &str) -> LoadResult {
 
 fn dead_code(source: &str) -> Vec<String> {
     let loaded = load("dead.can", source);
-    let errors = check(&loaded.module, loaded.entry_items_start);
+    let errors = check_semantics(&loaded);
     let messages = errors.iter().map(|e| e.message().to_string());
     messages.filter(|m| m.contains("is never used")).collect()
 }

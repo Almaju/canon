@@ -1,4 +1,5 @@
 Expanse & Frontier & Holder & Imported & Own & Reaching & Reversing & Ropes & Tied & Title & Uses from checked
+IsOwnRow & RosterRows & RowItems from canonc.roster
 Item & Items from canonc
 
 Foraged = Items
@@ -25,6 +26,6 @@ Items -> Ropes
 
 Sheets -> Foraged
   Foraged = Foraged(
-    Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
-    & Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+    Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
+    & Own = RowItems(IsOwnRow = True & RosterRows(Sheets))
   )

@@ -1,14 +1,10 @@
-Items & Nth & Parsed & Sheet & Sheets & Source from canonc
+Arrow & Body & Expr & Item & Items & Nth & Sheet & Sheets & Signature & Typedef from canonc
+CapabilityNames & IsBoundRow & IsBundledRow & IsOwnRow & RosterRow & RosterRows from canonc.roster
+ItemMark & ItemTitle from canonc.stamped
 Library & Lore & Shape & Unread from interfaces
+RespelledItem & Spellbook from derived
 
-Bindings = List(Text)
-
-Bindings -> Moorings
-  Moorings = List(Mooring(Address = Text & Place)) then Moorings(Bindings = Skipped(Bindings & 2))
-    when At(Bindings & 1) = Place & At(Bindings & 2) = Text
-  Moorings = List(Mooring)() when At(Bindings & 1) = Nothing
-  Moorings = List(Mooring)() when At(Bindings & 1) = Place & At(Bindings & 2) = Nothing
-
+ActBook = Spellbook
 Brief = Text
 
 Brief -> Ruling
@@ -16,29 +12,151 @@ Brief -> Ruling
   Ruling = Sentence when Sentence(Brief) = Sentence
 
 Brief -> Sentence | Unread
+  RuledRows = JudgedRows(
+    RosterRows = RuledRows(Sheets(Text(Brief)))
+    & Spellbook = RosterBook(RosterRows(Sheets(Text(Brief))))
+  )
   Sentence = Folded(
-    Faults(Program(Sheets(Text(Brief))))
+    Faults(Program(RuledRows & Sheets(Text(Brief))))
     & Sentence = ""
-    & (Fault & Sentence -> Sentence = "{Sentence}{Place(Fault)} {Message(Fault)}\n")
+    & (Fault & Sentence -> Sentence
+        = "{Sentence}{WrittenPlace(Place(Fault) & RuledRows)} {
+            Linked(Mark = "" & Texts = Split(Separator = "own." & Text = Message(Fault)))
+          }\n"
+      )
   )
 
-Nth & Sheets -> Items
-  Items = Items(Parsed(Source = Sheet(Nth & Sheets)))
+ClearedItem = Item
+IsAbroadRow = Bool
+IsSaidRow = Bool
+JudgedItem = Item
+JudgedRows = RosterRows
+OwnAnswers = RosterRows
+
+Place & RuledRows -> WrittenPlace
+  PlaceParts = Split(Separator = "." & Text = Place)
+  WrittenPlace = Linked(Mark = "." & Texts = (List(Text(SchemaPlace(RuledRow))) then Skipped(PlaceParts & 1)))
+    when RuledRow(PlaceParts & RuledRows) = RuledRow & Contains(SchemaPlace(RuledRow) & ".") = False
+  WrittenPlace = Place when RuledRow(PlaceParts & RuledRows) = Nothing
+  WrittenPlace = SchemaPlace(RuledRow)
+    when RuledRow(PlaceParts & RuledRows) = RuledRow & Contains(SchemaPlace(RuledRow) & ".")
+
+PlaceParts = Texts
+
+PlaceParts & RuledRows -> RuledRow | Nothing
+  Nothing when Int(Sheet(Nth = 1 & Sheets = PlaceParts)) = MalformedInt
+  RuledRow = At(RuledRows & Int) when Int(Sheet(Nth = 1 & Sheets = PlaceParts)) = Int
+
+RosterBook = Spellbook
+
+RosterRow & Spellbook -> JudgedItem
+  ClearedItem = Item(Arrow(Arrow & Body = List(Expr)()))
+    when Item(RosterRow) = Arrow & IsOwnRow(RosterRow) = False & IsBundledRow(RosterRow)
+  ClearedItem = Item(RosterRow)
+    when Item(RosterRow) != Arrow | IsOwnRow(RosterRow) | IsBundledRow(RosterRow) = False
+  JudgedItem = ClearedItem when Length(Keys(Spellbook)) = 0
+  JudgedItem = RespelledItem(Item = ClearedItem & Spellbook) when Length(Keys(Spellbook)) != 0
+
+RosterRow -> IsAbroadRow
+  IsAbroadRow = (ItemMark(RosterRow) = "x" & IsOwnRow(RosterRow) = False)
+
+RosterRow -> IsSaidRow
+  IsSaidRow = (ItemMark(RosterRow) = ("l" | "x"))
+
+RosterRows & Spellbook -> JudgedRows
+  JudgedRows = List(
+    RosterRows
+    & (RosterRow -> RosterRow = RosterRow(RosterRow & Item = JudgedItem(RosterRow & Spellbook)))
+  )
+
+RosterRows -> ActBook
+  ActBook = Folded(
+    Filtered(
+      RosterRows
+      & (IsBoundRow(RosterRow) & BindingName(RosterRow) != ItemTitle(Item(RosterRow)))
+    )
+    & Spellbook = Map(Text & Text)()
+    & (RosterRow & Spellbook -> Spellbook
+        = Inserted(
+            Key = ".{BindingName(RosterRow)}"
+            & Map = Spellbook
+            & Value = ItemTitle(Item(RosterRow))
+          )
+      )
+  )
+
+RosterRows -> RosterBook
+  OwnAnswers = Filtered(
+    RosterRows
+    & (IsBundledRow(RosterRow) = False
+         & Item(RosterRow) = Typedef
+         & ItemTitle(Item(RosterRow)) = "Response")
+  )
+  RosterBook = ActBook(RosterRows) when Length(OwnAnswers) = 0
+  RosterBook = Inserted(Key = "Response" & Map = ActBook(RosterRows) & Value = "own.Response")
+    when Length(OwnAnswers) != 0
+
+RowCount = Int
+RowMoorings = Moorings & RowCount
+RuledRow = RosterRow
+RuledRows = RosterRows
+
+RuledRows & Sheets -> Program | Unread
+  Program = Program(
+    Abroad = SaidItems(RuledRows = Filtered(RuledRows & IsAbroadRow(RosterRow)))
+    & Capabilities = CapabilityNames(RosterRows = RuledRows)
+    & Equations = SaidItems(
+        RuledRows = Filtered(RuledRows & (IsSaidRow(RosterRow) & IsAbroadRow(RosterRow) = False))
+      )
+    & Imported = SaidItems(
+        RuledRows = Filtered(RuledRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow) = False))
+      )
+    & IsLibrary = (Sheet(Nth = 3 & Sheets) != "")
+    & Lexicon = Lines(Sheet(Nth = 4 & Sheets))
+    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 5))
+    & Moorings(RowMoorings(RuledRows))
+    & Operations = List(
+        Filtered(RuledRows & Substring(Text = RowFlags(RosterRow) & From = 5 & To = 5) = "f")
+        & (RosterRow -> Text = Title(Item(RosterRow)))
+      )
+    & Own = SaidItems(
+        RuledRows = Filtered(RuledRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow)))
+      )
+    & Shelf = Lines(Sheet(Nth = 5 & Sheets))
+  )
+
+RuledRows -> RowMoorings
+  RowMoorings = Folded(
+    RuledRows
+    & RowMoorings = RowMoorings(Moorings = List(Mooring)() & RowCount = 0)
+    & (RosterRow & RowMoorings -> RowMoorings
+        RowMoorings = RowMoorings(
+          Moorings = (Moorings(RowMoorings)
+             then Mooring(
+                    Address = BindingPath(RosterRow)
+                    & Place = Text(RowCount(RowMoorings) + 1)
+                  ))
+          & RowCount = RowCount(RowMoorings) + 1
+        )
+          when IsBoundRow(RosterRow)
+        RowMoorings = RowMoorings(RowMoorings & RowCount = RowCount(RowMoorings) + 1)
+          when IsBoundRow(RosterRow) = False
+      )
+  )
+
+RuledRows -> SaidItems
+  SaidItems = List(RuledRows & (RosterRow -> Item = Item(RosterRow)))
 
 Ruling = Text
+SaidItems = Items
 Sentence = Text
 
-Sheets -> Program | Unread
-  Program = Program(
-    Abroad = Items(Nth = 1 & Sheets)
-    & Capabilities = Split(Separator = " " & Text = Sheet(Nth = 2 & Sheets))
-    & Equations = Items(Nth = 3 & Sheets)
-    & Imported = Items(Nth = 4 & Sheets)
-    & IsLibrary = (Sheet(Nth = 5 & Sheets) != "")
-    & Lexicon = Lines(Sheet(Nth = 6 & Sheets))
-    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 10))
-    & Moorings = Moorings(Bindings = Split(Separator = " " & Text = Sheet(Nth = 7 & Sheets)))
-    & Operations = Split(Separator = " " & Text = Sheet(Nth = 8 & Sheets))
-    & Own = Items(Nth = 9 & Sheets)
-    & Shelf = Lines(Sheet(Nth = 10 & Sheets))
-  )
+Sheets -> RuledRows
+  RosterRows = RosterRows(Sheets)
+  RuledRows
+    = Filtered(RosterRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow) = False))
+        then Filtered(RosterRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow)))
+        then Filtered(RosterRows & (IsSaidRow(RosterRow) & IsAbroadRow(RosterRow) = False))
+        then Filtered(RosterRows & IsAbroadRow(RosterRow))
+
+WrittenPlace = Text

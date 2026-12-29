@@ -117,7 +117,17 @@ Value(Inserted(Key = \"a\" & Map(Text & Int)() & Value = 1) & Key = \"a\") = 2
     assert_eq!(out.status.code(), Some(1), "a false equation exits 1");
 
     // A named test fails with what it refuses, is handed what it touches,
-    // and no name of the file is one the examples are run under.
+    // and no name of the file is one the examples are run under. Each example
+    // is shown as written, whatever the laws of the files beside.
+    let mirrored = "\
+List(T) -> Mirrored(T)
+  Mirrored(List 1 then List 2) = Mirrored(List 2) then Mirrored(List 1)
+  Mirrored(List()) = List()
+  Mirrored(List(T)) = List(T)
+
+Mirrored(T) = List(T)
+";
+    std::fs::write(workdir.join("mirrored.can"), mirrored).unwrap();
     let named = workdir.join("named_test.can");
     let written = "\
 Clock -> LateClock
@@ -127,6 +137,7 @@ Equation1 = Int
 LateClock = TestResult
 
 Equation1(3) + 1 = 4
+Mirrored(1 then 2) = 2 then 1
 ";
     std::fs::write(&named, written).unwrap();
     let out = Command::new(&canon_bin)
@@ -135,7 +146,8 @@ Equation1(3) + 1 = 4
         .output()
         .expect("canon test spawns");
     let said = format!(
-        "running 2 test(s) from {}\n[FAIL] LateClock: \n[ ok ] Equation1(3) + 1 = 4\n",
+        "running 3 test(s) from {}\n[FAIL] LateClock: \n[ ok ] Equation1(3) + 1 = 4\n\
+             [ ok ] Mirrored(1 then 2) = 2 then 1\n",
         named.display()
     );
     assert_eq!(String::from_utf8_lossy(&out.stdout), said);

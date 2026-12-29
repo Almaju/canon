@@ -34,7 +34,7 @@ fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
 }
 
 fn gap_errors(module: &Module, entry_items_start: usize) -> Vec<String> {
-    checker::check(module, entry_items_start)
+    checker::check(module.clone(), entry_items_start)
         .iter()
         .map(|e| e.message().to_string())
         .filter(|message| message.contains("codegen-gaps.md"))

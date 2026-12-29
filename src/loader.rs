@@ -209,6 +209,8 @@ pub fn bundled_file(pkg: &BundledPackage, rel_path: &str) -> Option<&'static Bun
 
 pub struct LoadResult {
     pub module: Module,
+    /// The same program as `canonc` hands it from one phase to the next.
+    pub roster: String,
     /// Index in `module.items` where items declared in the entry file
     /// begin. Items before this index were pulled in by reference
     /// discovery and are exempt from per-file ordering rules.
@@ -229,8 +231,6 @@ pub struct LoadResult {
     /// a library, which needs no entry and builds to a component
     /// exporting its constructors.
     pub library: bool,
-    /// The laws of the local files, checked and never run.
-    pub laws: Vec<FunctionDef>,
     /// Why no body follows from them, reported once they are well typed.
     pub refusal: Option<CanonError>,
 }
@@ -885,7 +885,7 @@ impl Loading {
 fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<LoadResult> {
     let cargo = loading.cargo(families)?;
     loading.make(&cargo.made);
-    let (items, files, mut start) = loading.assembled(&cargo.loaded)?;
+    let (items, files, start) = loading.assembled(&cargo.loaded)?;
     let root = loading.root.as_deref();
     let mut module = Module {
         imports: Vec::new(),
@@ -893,17 +893,17 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         span: Span::default(),
         wit: project_wit(root)?,
     };
-    let (expand_errors, shown) = crate::stamped::expand(&mut module, &mut start, &files, &cargo);
-    let laws = take_laws(&mut module, &mut start);
+    let (roster, expand_errors, shown) =
+        crate::stamped::expand(&mut module, start, &files, [&cargo.homes, &cargo.spellings]);
     let (local_sources, refusal, examples) = loading.sources(&cargo);
     Ok(LoadResult {
         module,
         entry_items_start: start,
         local_sources,
         examples,
+        roster,
         shown,
         expand_errors,
-        laws,
         refusal,
         library,
     })
@@ -975,24 +975,6 @@ impl LoadResult {
         let piece = crate::reading::origin(span);
         self.examples.get(&piece).map(String::as_str)
     }
-}
-
-/// A law has nothing to run: it leaves the program for the checker.
-fn take_laws(module: &mut Module, entry_items_start: &mut usize) -> Vec<FunctionDef> {
-    let mut laws = Vec::new();
-    let mut items = Vec::new();
-    let start = *entry_items_start;
-    for (i, item) in std::mem::take(&mut module.items).into_iter().enumerate() {
-        match item {
-            Item::Function(f) if f.is_law() => {
-                *entry_items_start -= usize::from(i < start);
-                laws.push(f);
-            }
-            item => items.push(item),
-        }
-    }
-    module.items = items;
-    laws
 }
 
 /// Loads the program entered at `entry`, or, where `entry` is a
