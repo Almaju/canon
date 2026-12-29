@@ -4,25 +4,27 @@ Beheld = Typedef
 
 Catalog & Items & Named -> Declared
   Declared = Nothing
-    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "To")
+    when Stem(Named) != ("From" | "Option" | "Result" | "Run" | "To")
+      & Named != ("Html" | "Json")
       & Beheld(Items & Named & Seating) = Nothing
   Declared = Typedef
-    when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "To")
+    when Stem(Named) != ("From" | "Option" | "Result" | "Run" | "To")
+      & Named != ("Html" | "Json")
       & Beheld(Items & Named & Seating) = Typedef
   Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("From"))
-    when Stem(Named) = "From"
+    when Stem(Named) = "From" & Named != ("Html" | "Json")
   Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("To"))
-    when Stem(Named) = "To"
+    when Stem(Named) = "To" & Named != ("Html" | "Json")
   Declared = Typedef(Shape = Factors(List(Plain("String"))) & Type = Plain("Html"))
-    when Stem(Named) = "Html"
+    when Named = "Html"
   Declared = Typedef(Shape = Factors(List(Plain("String"))) & Type = Plain("Json"))
-    when Stem(Named) = "Json"
+    when Named = "Json"
   Declared = Typedef(Shape = Variants(Plain("Err") then Plain("Ok")) & Type = Plain("Result"))
-    when Stem(Named) = "Result"
+    when Stem(Named) = "Result" & Named != ("Html" | "Json")
   Declared = Typedef(Shape = Variants(Plain("Err") then Plain("Ok")) & Type = Plain("Run"))
-    when Stem(Named) = "Run"
+    when Stem(Named) = "Run" & Named != ("Html" | "Json")
   Declared = Typedef(Shape = Variants(Plain("None") then Plain("Some")) & Type = Plain("Option"))
-    when Stem(Named) = "Option"
+    when Stem(Named) = "Option" & Named != ("Html" | "Json")
   Seating = Seating(Key = Stem(Named) & Roster(Catalog))
 
 Declared = Nothing | Typedef

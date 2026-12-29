@@ -36,11 +36,7 @@ Program & Registry -> Dammed
             & Frontier = List(Text)()
             & (Frontier & Item -> Frontier = Frontier then Holder(Item) then Frontier(Uses(Item)))
           )
-        & Ropes = Folded(
-            Every(Program)
-            & Ropes = Map(Text & Uses)()
-            & (Item & Ropes -> Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder(Item) & Ropes))
-          )
+        & Ropes = Rigging(Program)
       )
   )
     when Length(Dams) != 0

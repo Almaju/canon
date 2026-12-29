@@ -55,7 +55,11 @@ pub fn serve(command: &mut Command) -> (Child, String) {
     for line in lines.by_ref().map_while(Result::ok) {
         if let Some((_, address)) = line.split_once("listening on http://") {
             let address = address.to_string();
-            std::thread::spawn(move || lines.for_each(drop));
+            std::thread::spawn(move || {
+                lines
+                    .map_while(Result::ok)
+                    .for_each(|line| eprintln!("server: {line}"))
+            });
             return (child, address);
         }
         said += &line;

@@ -1,0 +1,70 @@
+Arrow & Call & Expr & Flattened & Invocations & IsFunctional & Item & Lambdas & Signature & Type & Typedef from canonc
+
+Call & Handles -> IsWinding
+  IsWinding = (Length(
+     Filtered(
+       Lambdas(Call)
+       & Length(Filtered(Handles & Contains(Contained = Text & Uses(Arrow)))) != 0
+     )
+   ) != 0)
+
+Coils = Faults
+Handles = List(Text)
+
+Header & Registry -> Handles
+  Handles = List(Filtered(Inputs(Arrow) & IsHandle(Registry & Title(Type))) & (Type -> Text = Title(Type)))
+    when Item(Header) = Arrow
+  Handles = List(Text)() when Item(Header) = (Signature | Typedef)
+
+Header & Registry -> Windings
+  Handles = Handles(Header & Registry)
+  Windings = Folded(
+    Flattened(Arrow)
+    & Windings = List(Winding)()
+    & (Expr & Windings -> Windings
+        = Windings
+            then List(
+                   Filtered(Invocations(Expr) & IsWinding(Call & Handles))
+                   & (Call -> Winding = Winding(Goal = Title(Type(Call)) & Header))
+                 )
+      )
+  )
+    when Item(Header) = Arrow & Length(Handles) != 0
+  Windings = List(Winding)() when Item(Header) = (Signature | Typedef)
+  Windings = List(Winding)() when Item(Header) = Arrow & Length(Handles) = 0
+
+IsCoiled = Bool
+IsHandle = Bool
+IsWinding = Bool
+
+Program & Registry -> Coils
+  Coils = List(
+    Filtered(Windings & IsCoiled(Ropes = Rigging(Program) & Winding))
+    & (Winding -> Fault
+        = Fault(
+            Message = "`{Holder(Item(Header(Winding)))}` hands `{Goal(Winding)}` a function made from the one it receives, and comes back to itself: the code generator does not implement a function made anew at each turn of a recursion yet, so this program cannot build. Hand the function on as it is, and what changes as a value. Tracked in docs/src/reference/codegen-gaps.md"
+            & Place = Berth(Header(Winding))
+          )
+      )
+  )
+  Windings = Folded(
+    Headers(Program)
+    & Windings = List(Winding)()
+    & (Header & Windings -> Windings = Windings then Windings(Header & Registry))
+  )
+
+Registry & Title -> IsHandle
+  IsHandle = False
+    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Typedef)
+  IsHandle = False when Value(Key = Title & Map = Declarations(Registry)) = Nothing
+  IsHandle = IsFunctional(Signature)
+    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = Signature
+
+Ropes & Winding -> IsCoiled
+  IsCoiled = Contains(
+    Key = Holder(Item(Header(Winding)))
+    & Map = Reaching(Expanse = Map(Text & Bool)() & Frontier = List(Goal(Winding)) & Ropes)
+  )
+
+Winding = Goal & Header
+Windings = List(Winding)

@@ -1,0 +1,1 @@
+error[tests/checker/fail/run_is_asked_by_none.can:1:1]: `Run` is where the program starts: no passage asks for it. Give what comes again a name of its own

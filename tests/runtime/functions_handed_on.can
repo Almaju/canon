@@ -1,0 +1,58 @@
+Beyond = Int
+Change = (Int -> Int)
+
+Change & Int & Test -> Mixed
+  Mixed = Change(Int) when Test(Int)
+  Mixed = Int when Test(Int) = False
+
+Change & Int -> Twofold
+  Twofold = Change(Int = Change(Int))
+
+Double = Int
+Falling = Int
+
+Int & Test -> Beyond
+  Beyond = Double(Int & (Int -> Bool = Test(Int = Int + 1)))
+
+Int & Test -> Double
+  Double = 0 when Test(Int) = False
+  Double = 2 when Test(Int)
+
+Int & Test -> Falling
+  Falling = Double(Int & Test) + Falling(Int = Int - 1 & Test) when Int > 0
+  Falling = Double(Int & Test) when Int <= 0
+
+Keep(T) = (T -> Bool)
+
+Keep(T) & List(T) -> Kept(T)
+  Kept = Tidy(Keep & List)
+
+Keep(T) & List(T) -> Tidy(T)
+  Tidy = Folded(
+    List
+    & Tidy = List()
+    & (T & Tidy(T) -> Tidy(T)
+        Tidy = Tidy then T when Keep(T)
+        Tidy = Tidy when Keep(T) = False
+      )
+  )
+
+Kept(T) = List(T)
+Mixed = Int
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "handed on as it is: {Falling(3 & (Int -> Bool = Int > 1))}"
+        then "wrapped in another: {Beyond(1 & (Int -> Bool = Int > 1))}"
+        then "two at once: {Mixed(3 & (Int -> Bool = Int > 1) & (Int -> Int = Int * 5))}"
+        then "one in the other: {
+               Twofold(3 & (Int -> Int = Twofold(Int & (Int -> Int = Int + 1)) * 5))
+             }"
+        then "of any type: {Length(Kept((1 then 5) & Int > 0))} {
+               Length(Kept(("a" then "b") & (Text = "a")))
+             }"
+
+Test = (Int -> Bool)
+Tidy(T) = List(T)
+Twofold = Int

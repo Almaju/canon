@@ -398,6 +398,35 @@ fn wasi_http_service_imports() {
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
+/// A handler that traps still gets its client an answer.
+#[test]
+fn a_handler_that_traps_answers_500() {
+    let workdir = std::env::temp_dir().join(format!("canon_wasi_http_trap_{}", std::process::id()));
+    std::fs::create_dir_all(&workdir).unwrap();
+    let src_path = workdir.join("service.can");
+    std::fs::write(
+        &src_path,
+        r#"Depth = Int
+
+Int -> Depth
+  Depth = 0 when Int < 0
+  Depth = 1 + Depth(Int = Int + 1) when Int >= 0
+
+Request -> Response
+  Response = Response(Body = "{Depth(1)}" & Headers() & Status = 200)
+"#,
+    )
+    .unwrap();
+
+    let (mut child, addr) = serve(&src_path);
+    let response = send_request(&addr);
+    let _ = child.kill();
+    let _ = child.wait();
+    let response = response.expect("an answer");
+    assert!(response.starts_with("HTTP/1.1 500"), "got:\n{response}");
+    let _ = std::fs::remove_dir_all(&workdir);
+}
+
 /// A handler reaches what a CLI program does: it writes a file, reads it
 /// back, streams a line to stdout and asks a peer over a socket.
 #[test]
