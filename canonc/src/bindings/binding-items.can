@@ -1,0 +1,96 @@
+Arm & Arms & Family & Held & Shape from interfaces
+Cored from core
+Joint & Mark & Texts from written
+Pascal & Title from checked
+
+Arm & Family & StapleNames -> ArmItems | Unbindable
+  ArmItems = DeclaredItems(ItemBody = "Bool" & ItemName) when Family = "flags"
+  ArmItems = DeclaredItems(ItemBody = ChoiceText(WitChoices = CaseChoices) & ItemName)
+    when Family != ("flags" | "record") & (Held(Arm) = Shape | IsStaple(ItemName & StapleNames))
+  ArmItems = DeclaredItems(ItemBody = ChoiceText(WitChoices = CaseChoices) & ItemName)
+    when Family = "record" & CaseChoices != List(Text(ItemName))
+  ArmItems = List(BindingItem)()
+    when Family != ("flags" | "record") & Held(Arm) = Nothing & IsStaple(ItemName & StapleNames) = False
+  ArmItems = List(BindingItem)() when Family = "record" & CaseChoices = List(Text(ItemName))
+  CaseChoices = HeldChoices(Held(Arm))
+  ItemName = ItemName(Pascal(Label(Arm)))
+
+ArmItems = BindingItems
+ArmParts = List(Text)
+ArmTitles = List(Text)
+
+Arms & Family & StapleNames -> CaseItems | Unbindable
+  CaseItems
+    = ArmItems(Arm & Family & StapleNames)
+        then CaseItems(Arms = Skipped(Arms & 1) & Family & StapleNames)
+    when First(Arms) = Arm
+  CaseItems = List(BindingItem)() when First(Arms) = Nothing
+
+Arms -> ArmParts | Unbindable
+  ArmParts
+    = List(Text(PartText(WitChoices = HeldChoices(Held(Arm)))))
+        then ArmParts(Arms = Skipped(Arms & 1))
+    when First(Arms) = Arm
+  ArmParts = List(Text)() when First(Arms) = Nothing
+
+BindingItem = ItemBody & ItemName & ItemText
+BindingItems = List(BindingItem)
+CaseChoices = List(Text)
+CaseItems = BindingItems
+DeclaredItems = BindingItems
+
+Family -> IsOwnFile
+  IsOwnFile = (Family = ("enum" | "flags" | "record" | "variant"))
+
+IsOwnFile = Bool
+IsStaple = Bool
+ItemBody = Text
+
+ItemBody & ItemName -> DeclaredItems
+  DeclaredItems = List(BindingItem(ItemBody & ItemName & ItemText = "{ItemName} = {ItemBody}"))
+
+ItemName = Text
+
+ItemName & Shape & StapleNames -> TypeItems | Unbindable
+  TypeItems
+    = CaseItems(Arms(Shape) & Family(Shape) & StapleNames)
+        then DeclaredItems(ItemBody = TypeBody(Shape) & ItemName)
+    when IsOwnFile(Family(Shape))
+  TypeItems = DeclaredItems(ItemBody = TypeBody(Shape) & ItemName)
+    when IsOwnFile(Family(Shape)) = False
+
+ItemName & StapleNames -> IsStaple
+  IsStaple = Contains(StapleNames & " {Cored(Title = Text(ItemName))} ")
+    when ItemName != ("Ord" | "Order")
+  IsStaple = Contains(StapleNames & " {ItemName} ") when ItemName = ("Ord" | "Order")
+
+ItemText = Text
+
+Shape -> TypeBody | Unbindable
+  ArmTitles = List(Arms(Shape) & (Arm -> Text = Pascal(Label(Arm))))
+  TypeBody = "Handle" when Family(Shape) = "resource"
+  TypeBody = "Map({Joint(Mark = " & " & Texts = ArmParts(Arms(Shape)))})" when Family(Shape) = "map"
+  TypeBody = ChoiceText(WitChoices(Shape))
+    when Family(Shape)
+        != ("enum"
+              | "flags"
+              | "future"
+              | "list"
+              | "map"
+              | "record"
+              | "resource"
+              | "stream"
+              | "tuple"
+              | "variant")
+      | (Family(Shape) = "list" & Length(Arms(Shape)) = 1)
+  TypeBody = Joint(Mark = " | " & Texts = ArmTitles) when Family(Shape) = ("enum" | "variant")
+  TypeBody = TogetherText(PartTexts = ArmParts(Arms(Shape))) when Family(Shape) = "tuple"
+  TypeBody = TogetherText(PartTexts = ArmTitles) when Family(Shape) = ("flags" | "record")
+  Unbindable = "fixed-length list (not yet supported)"
+    when Family(Shape) = "list" & Length(Arms(Shape)) != 1
+  Unbindable = "{Family(Shape)} (v1 skips {Family(Shape)}s)"
+    when Family(Shape) = ("future" | "stream")
+
+StapleNames = Text
+TypeBody = Text
+TypeItems = BindingItems

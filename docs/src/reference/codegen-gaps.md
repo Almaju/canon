@@ -11,7 +11,7 @@ deletes its error.
 
 This page is the canonical list. The checker's messages
 (`canonc/src/checked/`) name the rejected features by their heading here, `canon install`'s skip
-reasons (`src/bindgen/emit.rs`) mirror the unbindable WIT shapes, and tests
+reasons (`canonc/src/bindings/`) mirror the unbindable WIT shapes, and tests
 pin both to this page, so the list stays in one place.
 
 ## binding parameters and results beyond the lowered shapes

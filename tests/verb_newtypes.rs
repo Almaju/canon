@@ -101,6 +101,9 @@ const PINNED: &[&str] = &[
     "canonc/src/core/built.can: Expr & Title -> Parted",
     "canonc/src/core/built.can: Expr & Title -> Yielded",
     "canonc/src/core/built.can: Expr -> Raised",
+    // What is written of an interface so far, with one more type or function.
+    "canonc/src/bindings/written-bindings.can: BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft",
+    "canonc/src/bindings/written-bindings.can: BindingDraft & BindingHome & Lore & Shape & WitKey -> BoundDraft",
     // A piece of a message is cut into the pieces it holds.
     "canonc/src/core/source-message.can: FormWords -> FinalWords",
     "canonc/src/core/source-message.can: FormWords -> InnerWords",

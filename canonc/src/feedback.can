@@ -7,6 +7,7 @@ Invoice & Requisition from loaded
 LibraryAnswer from shipping
 Rehearsed from rehearsed
 Unread from written
+WrittenBindings from bindings
 
 Feedback = Text
 Phase = Text
@@ -15,7 +16,8 @@ Phase & Text -> Feedback
   Feedback = "!{Text(Unread)}" when Phase = "guide" & Guide(Bundle = Text) = Unread
   Feedback = ""
     when Phase
-      != ("emitted"
+      != ("bindings"
+            | "emitted"
             | "epitomes"
             | "guide"
             | "layout"
@@ -43,3 +45,4 @@ Phase & Text -> Feedback
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"
+  Feedback = WrittenBindings(Sheets(Text)) when Phase = "bindings"
