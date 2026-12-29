@@ -1,6 +1,7 @@
 Arguments & Arm & Arms & Arrow & Body & Call & Datum & Decimal & Exponent & Expr & Factors & Field & Hole & Inputs & Item & Markup & Match & Method & Named & Number & Operand & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Variants & Word & Words from canonc
 Earlier & Fault & Faults & Latest & Linked & Made & Mark & Message & Passing & Place & Spelling & Texts & Title & Vocabulary from checked
 
+ActExpr = Expr
 AddedArm = StampedArms
 AddedHole = StampedPieces
 AddedPiece = StampedPieces
@@ -1136,6 +1137,13 @@ EntryForm & Place & StampLedger & TakenForm & Title -> EntryChecked
 EntryLedger = StampLedger
 ExactType = Type
 
+Expr & Named -> ActExpr
+  ActExpr = Expr when Latest(Expr) = Nothing
+  ActExpr = Expr when Latest(Expr) = Step & Step = (Field | Match | Method | Try)
+  ActExpr = Expr when Latest(Expr) = Step & Step = Call & Spelling(Type(Call)) != Named
+  ActExpr = Expr(Expr & Steps = (Steps(Earlier(Expr)) then Step(Method(Arguments(Call) & Named))))
+    when Latest(Expr) = Step & Step = Call & Spelling(Type(Call)) = Named
+
 Expr & StampLedger & StampScope -> StampedExpr
   FaultCount = Length(Faults(StampLedger))
   StampedExpr = Folded(
@@ -1261,6 +1269,22 @@ FaultCount & StampLedger & StampPart & Text -> RetoldPart
   RetoldPart = StampedExpr(StampPart & StampLedger) when CalledTitle(Expr(StampPart)) = Nothing
 
 FaultCount & StampLedger & StampScope & Step & SubjectPart -> StampedStep
+  StampedStep = StampedAct(
+    Named(Method)
+    & StampedExpr = StampedCall(
+        Arguments(Method)
+        & CalleeType = SettledCallee(
+            Atlas(StampScope)
+            & GivenType = SaidType(SubjectPart)
+            & Type = PlainType(Text = Named(Method))
+          )
+        & FaultCount
+        & StampParts = List(SubjectPart)
+        & StampLedger
+        & StampScope
+      )
+  )
+    when Step = Method
   StampedStep = StampedCall(
     Arguments(Call)
     & CalleeType = SettledCallee(Atlas(StampScope) & GivenType = SaidType(SubjectPart) & Type(Call))
@@ -1270,19 +1294,6 @@ FaultCount & StampLedger & StampScope & Step & SubjectPart -> StampedStep
     & StampScope
   )
     when Step = Call
-  StampedStep = StampedCall(
-    Arguments(Method)
-    & CalleeType = SettledCallee(
-        Atlas(StampScope)
-        & GivenType = SaidType(SubjectPart)
-        & Type = PlainType(Text = Named(Method))
-      )
-    & FaultCount
-    & StampParts = List(SubjectPart)
-    & StampLedger
-    & StampScope
-  )
-    when Step = Method
   StampedStep = StampedExpr(
     StampPart = SteppedPart(
       Place(StampScope)
@@ -1710,6 +1721,13 @@ MemberTypes = Types
 MessageForm = Type
 MessageLetters = Types
 MessageType = Type
+
+Named & StampedExpr -> StampedAct
+  StampedAct = StampedExpr(
+    StampedExpr
+    & StampPart(StampPart(StampedExpr) & Expr = ActExpr(Expr(StampPart(StampedExpr)) & Named))
+  )
+
 NamedCallee = StampedCallee
 NamedWord = StampedExpr
 NearestBase = Type
@@ -1926,6 +1944,7 @@ StampScope & Word -> WordHead
     when Value(Key = Word & Map = LetterBindings(StampScope)) = Type & Length(Types(Type)) = 0
   WordHead = Word when Value(Key = Word & Map = LetterBindings(StampScope)) = Nothing
 
+StampedAct = StampedExpr
 StampedArm = Arm & StampLedger
 StampedArms = Arms & StampLedger
 StampedCall = StampedExpr

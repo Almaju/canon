@@ -49,12 +49,7 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// errors, then the checker's.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let mut errors = loaded.expand_errors.clone();
-    let mut stated = std::borrow::Cow::Borrowed(&loaded.module);
-    if !loaded.laws.is_empty() {
-        let laws = loaded.laws.iter().cloned().map(Item::Function);
-        stated.to_mut().items.extend(laws);
-    }
-    let entry = ruled::ruled(&stated, loaded.entry_items_start, loaded.library);
+    let entry = ruled::ruled(&loaded.module, &loaded.roster, loaded.library);
     // A type argument failing a bound (`Sort` of a `Person` without
     // `Ord`) is reported at the program's call; what it then breaks
     // inside the bundled schemas says nothing more.
@@ -72,8 +67,10 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
             .into_iter()
             .filter(|e| !unsatisfied || local.contains(&e.span().file)),
     );
-    let laws: HashSet<u32> = (loaded.laws.iter())
-        .flat_map(|law| crate::spans::pieces(Item::Function(law.clone())))
+    let items = loaded.module.items.iter();
+    let laws: HashSet<u32> = items
+        .filter(|item| matches!(item, Item::Function(f) if f.is_law()))
+        .flat_map(|law| crate::spans::pieces(law.clone()))
         .collect();
     let (of_laws, mut errors): (Vec<_>, Vec<_>) =
         { errors.into_iter() }.partition(|e| laws.contains(&e.span().piece));
@@ -127,10 +124,12 @@ fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonErr
     })
 }
 
-/// What the checker says of a program whose own items start at
-/// `entry_items_start`, after those it imports.
-pub fn check(module: &Module, entry_items_start: usize) -> Vec<CanonError> {
-    ruled::ruled(module, entry_items_start, false)
+/// What the checker says of `module`, whose own items start at `start`.
+pub fn check(mut module: Module, start: usize) -> Vec<CanonError> {
+    let files = vec![String::new(); module.items.len()];
+    let (roster, mut errors, _) = crate::stamped::expand(&mut module, start, &files, [""; 2]);
+    errors.extend(ruled::ruled(&module, &roster, false));
+    errors
 }
 
 /// The WIT a module's bindings resolve against: its project's, else the
@@ -146,20 +145,9 @@ pub(crate) fn wit(module: &Module) -> &wit_parser::Resolve {
 /// after the interface (`wasi/clocks@0.3.3/system-clock/main.can`
 /// declares `SystemClock = Unit`): the program reaches the host through
 /// it, so only the entry (or a test) receives one.
-pub(crate) fn capabilities(items: &[Item]) -> String {
-    let names: BTreeSet<&str> = items
-        .iter()
-        .filter_map(|item| match item {
-            Item::TypeDef(td)
-                if matches!(&td.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty()) =>
-            {
-                let bare = td.name.name.rsplit('.').next().unwrap_or(&td.name.name);
-                crate::loader::names_interface(bare, td.span.file).then_some(&td.name.name[..])
-            }
-            _ => None,
-        })
-        .collect();
-    names.into_iter().collect::<Vec<_>>().join(" ")
+pub(crate) fn is_capability(t: &TypeDef) -> bool {
+    matches!(&t.body, TypeExpr::Named { name, generics, .. } if name == "Unit" && generics.is_empty())
+        && crate::loader::names_interface(&t.name.name, t.span.file)
 }
 
 pub fn did_you_mean<'n>(name: &str, in_scope: impl Iterator<Item = &'n str>) -> String {

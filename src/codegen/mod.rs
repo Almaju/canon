@@ -8,11 +8,11 @@ mod tail;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use crate::playground as canonc;
 
-use crate::ast::{Expr, FunctionDef, Ident, Item, TypeDef, TypeExpr};
+use crate::ast::{FunctionDef, Item};
 use crate::checker::ruled;
 use crate::library::Library;
 use crate::loader::LoadResult;
-use crate::packed::packed_items;
+use crate::reading::sheets;
 use std::collections::BTreeSet;
 use std::error::Error;
 use wit_parser::Resolve;
@@ -22,7 +22,7 @@ use wit_parser::Resolve;
 /// refuses what the checker accepts, which is a defect.
 pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, String> {
     let package = library.map_or("", |library| &library.package);
-    let question = question(loaded, package).ok_or("not packed")?;
+    let question = question(loaded, package);
     let core = core(&canonc::said("emitted", question).ok_or("trapped")?)?;
     if crate::ast::is_page(&loaded.module.items) {
         return Ok(core);
@@ -34,26 +34,15 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
 /// whether it holds, or `None` if there is no test.
 pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String> {
     let own = loaded.module.items[loaded.entry_items_start..].iter();
-    let examples: Vec<_> = own
-        .filter_map(|item| match item {
-            Item::Function(f) if is_example(item) => {
-                Some(Item::Function(ruled::written(f.clone())))
-            }
-            _ => None,
-        })
-        .collect();
-    let labels = examples.iter().map(|item| {
+    let examples = own.filter(|item| is_example(item));
+    let labels = examples.map(|item| {
         let lines = loaded.written(&item.span()).unwrap_or_default().lines();
         lines.map(str::trim).collect::<Vec<_>>().join(" ")
     });
-    let rest = [
-        path.to_string(),
-        crate::checker::capabilities(&loaded.module.items),
-        packed_items(&examples).ok_or("not packed")?,
-        sheets(labels),
-        loaded.shown.clone(),
-    ];
-    let question = asked(loaded, rest).ok_or("not packed")?;
+    let labels: Vec<String> = labels.collect();
+    let labels = sheets(labels.iter().map(String::as_str));
+    let rest = [path, &labels, &loaded.shown];
+    let question = asked(loaded, &rest);
     let hex = canonc::said("rehearsed", question).ok_or("trapped")?;
     if hex.is_empty() {
         return Ok(None);
@@ -78,96 +67,40 @@ fn core(hex: &str) -> Result<Vec<u8>, String> {
     Ok(tail::calls(&core))
 }
 
-/// What `canonc` is asked to compile `loaded`: what its files take from
-/// elsewhere, what they declare, the name of the library they are, if they are
-/// one, and the WIT of what they bind.
-pub fn question(loaded: &LoadResult, package: &str) -> Option<String> {
-    asked(loaded, [package.to_string()])
+/// What `canonc` is asked to compile `loaded`: its roster, the name of the
+/// library it is, if it is one, and the WIT of what it binds.
+pub fn question(loaded: &LoadResult, package: &str) -> String {
+    asked(loaded, &[package])
 }
 
-/// The question on `loaded`, with `rest` between its items and the WIT of
-/// what they bind.
-fn asked<const N: usize>(loaded: &LoadResult, rest: [String; N]) -> Option<String> {
-    let mut bindings = Vec::new();
-    let (imported, own) = loaded.module.items.split_at(loaded.entry_items_start);
-    let imported = compiled(imported, &mut bindings);
-    let own = compiled(own, &mut bindings);
-    let interfaces = (!bindings.is_empty())
-        .then(|| ruled::interfaces(crate::checker::wit(&loaded.module), &bindings))
-        .flatten();
-    let items = [packed_items(&imported)?, packed_items(&own)?];
-    Some(sheets(items.into_iter().chain(rest).chain(interfaces)))
+/// The question on `loaded`, with `rest` between it and the WIT of what it
+/// binds.
+fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
+    let bindings = loaded.module.items.iter().filter_map(|item| match item {
+        Item::Function(f) if !is_wired(f) => Some(&f.extern_wasm.as_ref()?.path),
+        _ => None,
+    });
+    let bindings: Vec<String> = bindings.map(|path| format!(" {path}")).collect();
+    let interfaces = ruled::interfaces(crate::checker::wit(&loaded.module), &bindings);
+    loaded.roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
 }
 
-fn sheets(texts: impl Iterator<Item = String>) -> String {
-    texts.map(|text| format!("{}:{text}", text.len())).collect()
-}
-
-fn is_example(item: &Item) -> bool {
-    matches!(item, Item::Function(f) if f.sides().is_some())
-}
-
-/// `items` as `canonc` compiles them, without the examples. `bindings` takes the path of each whose WIT it reads.
-fn compiled(items: &[Item], bindings: &mut Vec<String>) -> Vec<Item> {
-    let mut out = Vec::new();
-    let is_run = |item: &&Item| !crate::stamped::is_schema(item) && !is_example(item);
-    for item in items.iter().filter(is_run) {
-        match item.clone() {
-            Item::Function(f) if f.extern_wasm.is_some() => out.push(bound(f, bindings)),
-            Item::Function(f) => out.push(Item::Function(ruled::written(f))),
-            item => out.push(item),
-        }
-    }
-    out
-}
-
-/// The binding `f`: it holds the path of what it binds, whose WIT says what
-/// moves, or its name alone (`#now`) when `canonc` knows it by that. What HTTP asks of
-/// its own resources is the type of a function.
-fn bound(mut f: FunctionDef, bindings: &mut Vec<String>) -> Item {
-    let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
-    let path = path.to_string();
-    let is_library = crate::loader::is_library(f.span.file);
-    if is_library && path.starts_with("wasi:http/types@") {
-        return Item::TypeDef(TypeDef {
-            name: f.name,
-            generic_params: Vec::new(),
-            body: TypeExpr::Function {
-                generic_params: Vec::new(),
-                params: f.params,
-                return_ty: Box::new(f.return_ty),
-                span: f.span,
-            },
-            function: false,
-            span: f.span,
-        });
-    }
+/// Whether `canonc` knows the binding `f` without its WIT.
+pub(crate) fn is_wired(f: &FunctionDef) -> bool {
     let wired = concat!(
         include_str!("../../canonc/src/flows/flowing.can"),
         include_str!("../../canonc/src/wired.can"),
     );
-    match path.split_once('#') {
-        Some((home, name))
-            if is_library
-                && home.starts_with("wasi:")
-                && wired.contains(&format!("\"{name}\"")) =>
-        {
-            hold(&mut f, &format!("#{name}"))
-        }
-        _ => {
-            hold(&mut f, &path);
-            bindings.push(format!(" {path}"));
-        }
-    }
-    Item::Function(ruled::written(f))
+    let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
+    crate::loader::is_library(f.span.file)
+        && path.split_once('#').is_some_and(|(home, name)| {
+            home.starts_with("wasi:http/types@")
+                || home.starts_with("wasi:") && wired.contains(&format!("\"{name}\""))
+        })
 }
 
-/// Makes `path` all that `f` holds: a word that no source can write.
-fn hold(f: &mut FunctionDef, path: &str) {
-    f.body.exprs = vec![Expr::Ident(Ident {
-        name: path.to_string(),
-        span: f.span,
-    })];
+fn is_example(item: &Item) -> bool {
+    matches!(item, Item::Function(f) if f.sides().is_some())
 }
 
 /// `core` made the component of the world that its imports and its exports

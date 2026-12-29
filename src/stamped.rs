@@ -4,120 +4,88 @@
 //! told apart, the copies on their own, and what was wrong.
 
 use crate::ast::*;
-use crate::checker::ruled::{written, Places};
-use crate::error::{CanonError, Span};
-use crate::packed::{packed_items, unpacked, NOWHERE};
-use crate::reading::Cargo;
+use crate::checker::ruled::{placed, written};
+use crate::codegen::is_wired;
+use crate::error::CanonError;
+use crate::packed::packed_items;
+use crate::reading::{sheets, unbound};
+use std::collections::HashSet;
 
 /// Spelled in every message on a condition that a type does not meet: what
 /// the checker says of the copy is a consequence.
 pub const UNSATISFIED: &str = "satisfy";
 
-/// Puts in `module` a copy of each passage and type written with letters for
-/// each use of it, ahead of its items, which start at `start`, and leaves out
-/// what they repeat. `files` says which file of `cargo` each item is of. Gives
-/// what is wrong, and the text of what each example gives, packed.
+/// `module`, whose own items start at `start`, as `canonc` hands it from one
+/// phase to the next: a copy of each passage and type written with letters
+/// for each use of it ahead of its items, without what they repeat. `files`
+/// says which file of `cargo` each item is of. Gives what is wrong too, and
+/// the text of what each example gives.
 pub fn expand(
     module: &mut Module,
-    start: &mut usize,
+    start: usize,
     files: &[String],
-    cargo: &Cargo,
-) -> (Vec<CanonError>, String) {
-    let mut items = module.items.clone();
-    let mut marks = String::new();
-    for item in &mut items {
-        marks.push(mark(item));
+    [homes, spellings]: [&str; 2],
+) -> (String, Vec<CanonError>, String) {
+    for item in &mut module.items {
         if let Item::Function(f) = item {
             f.body.exprs.iter_mut().for_each(ordered);
         }
     }
-    let asked = items.iter().map(|item| match item {
+    let lines = module.items.iter().enumerate();
+    let lines = lines.map(|(n, item)| line(item, n >= start));
+    let lines = lines.collect::<Vec<_>>().join("\n");
+    let asked = module.items.iter().map(|item| match item {
         Item::Function(f) => Item::Function(written(f.clone())),
         item => item.clone(),
     });
-    let brief = packed_items(&asked.collect::<Vec<_>>()).map(|items| {
-        let sheets = [
-            &marks,
-            &items,
-            &files.join("\n"),
-            &cargo.homes,
-            &cargo.spellings,
-        ];
-        let sheets = sheets.map(|sheet| format!("{}:{sheet}", sheet.len()));
-        sheets.concat()
-    });
-    let error = |message: String, span| CanonError::CheckError { message, span };
-    let Some(answer) = brief.and_then(|brief| crate::codegen::canonc::said("stamped", brief))
-    else {
+    let question = packed_items(&asked.collect::<Vec<_>>())
+        .map(|items| sheets([&lines[..], &items, &files.join("\n"), homes, spellings]));
+    let answer = question.and_then(|question| crate::codegen::canonc::said("stamped", question));
+    let answer = answer.unwrap_or_default();
+    let [faults, roster, items, shown] = unbound(&answer)[..] else {
         let message = "the compiler stopped on what this program writes with letters";
-        return (vec![error(message.to_string(), module.span)], String::new());
+        let error = CanonError::CheckError {
+            message: message.to_string(),
+            span: module.span,
+        };
+        return (String::new(), vec![error], String::new());
     };
-    let mut places = Places::default();
-    for (n, item) in items.iter().enumerate() {
-        places.item(item, &(n + 1).to_string());
-    }
-    let mut answer = &answer[..];
-    let mut sheet = || {
-        let (len, rest) = answer.split_once(':')?;
-        let (sheet, rest) = rest.split_at(len.parse().ok()?);
-        answer = rest;
-        Some(sheet)
+    let mut errors = placed(module, faults);
+    let mut seen = HashSet::new();
+    errors.retain(|e| seen.insert((e.message().to_string(), *e.span())));
+    (sheets([roster, items]), errors, shown.to_string())
+}
+
+/// What `canonc` is told of an item beside what it says: whether it is a
+/// binding, an example, a law or none of them (`b`, `x`, `l`, `o`), of the
+/// library (`c`), of the program itself (`w`), a capability (`i`), and named
+/// as an operation is (`f`). A binding has its name, its path, and what the
+/// generator knows it by.
+fn line(item: &Item, is_own: bool) -> String {
+    let is_library = crate::loader::is_library(item.span().file);
+    let flag = |is: bool, flag: char| if is { flag } else { '-' };
+    let (kind, is_capability, is_operation) = match item {
+        Item::TypeDef(t) => ('o', crate::checker::is_capability(t), t.function),
+        Item::Function(f) if f.is_law() => ('l', false, false),
+        Item::Function(f) if f.sides().is_some() => ('x', false, false),
+        Item::Function(f) if f.extern_wasm.is_some() => ('b', false, false),
+        Item::Function(_) => ('o', false, false),
     };
-    let mut sheet = || sheet().unwrap_or_default();
-    let faults = sheet().lines();
-    let mut errors: Vec<CanonError> = Vec::new();
-    for (place, message) in faults.filter_map(|line| line.split_once(' ')) {
-        let span = places.0.get(place).copied().unwrap_or(module.span);
-        if !errors
-            .iter()
-            .any(|e| e.message() == message && *e.span() == span)
-        {
-            errors.push(error(message.to_string(), span));
+    let mut line = String::from(kind);
+    line.push(flag(is_library, 'c'));
+    line.push(flag(is_own, 'w'));
+    line.push(flag(is_capability, 'i'));
+    line.push(flag(is_operation, 'f'));
+    if let Item::Function(f) = item {
+        if let Some(ExternWasm { path, .. }) = &f.extern_wasm {
+            let short = match path.find('#') {
+                Some(at) if is_wired(f) => &path[at..],
+                _ => path,
+            };
+            line += &format!(" {} {path} {short}", f.name.name);
         }
     }
-    let (origins, copies, own) = (sheet(), sheet(), sheet());
-    let shown = sheet().to_string();
-    let mut copies: Vec<Item> = std::iter::zip(origins.lines(), unpacked(copies).items)
-        .map(|(origin, by)| {
-            let rank = origin
-                .split('.')
-                .next()
-                .and_then(|n| n.parse::<usize>().ok());
-            let item = &module.items[rank.expect("a copy is of an item") - 1];
-            let span = places.0.get(origin).copied();
-            copy(item, by, span.unwrap_or(module.span))
-        })
-        .collect();
-    let mut items: Vec<_> = module.items.drain(..).map(Some).collect();
-    let kept = sheet().split_whitespace();
-    let kept: Vec<usize> = kept.filter_map(|n| n.parse().ok()).collect();
-    *start = copies.len() + kept.iter().filter(|n| **n <= *start).count();
-    copies.extend(kept.iter().zip(unpacked(own).items).map(|(n, by)| {
-        let mut item = items[n - 1].take().expect("an item is kept once");
-        follow(&mut item, by);
-        item
-    }));
-    module.items = copies;
-    (errors, shown)
-}
-
-/// How `canonc` tells an item from another: a binding, an example, a law, or
-/// none of them.
-fn mark(item: &Item) -> char {
-    match item {
-        Item::Function(f) if f.is_law() => 'l',
-        Item::Function(f) if f.sides().is_some() => 'x',
-        Item::Function(f) if f.extern_wasm.is_some() => 'b',
-        _ => 'o',
-    }
-}
-
-/// Whether `item` is written with letters: its copies stand for it.
-pub(crate) fn is_schema(item: &Item) -> bool {
-    match item {
-        Item::TypeDef(t) => !t.generic_params.is_empty(),
-        Item::Function(f) => !f.generic_params.is_empty() && !f.is_law(),
-    }
+    line
 }
 
 /// Puts the arms of each dispatch in the order they are packed in.
@@ -126,286 +94,4 @@ fn ordered(e: &mut Expr) {
         arms.sort_by_key(|arm| arm.rank());
     }
     within(e).into_iter().for_each(ordered);
-}
-
-/// The copy `by` of `item`, written where it is; a type that a copy needs is
-/// at `span`.
-fn copy(item: &Item, by: Item, span: Span) -> Item {
-    match (item, by) {
-        (Item::TypeDef(t), Item::TypeDef(by))
-            if plain_name(&t.name.name) == plain_name(head(&by.name.name)) =>
-        {
-            let mut copy = item.clone();
-            follow(&mut copy, Item::TypeDef(by));
-            copy
-        }
-        (_, Item::TypeDef(mut by)) => {
-            let at = match item {
-                Item::Function(f) if span == f.span => f.name.span,
-                _ => span,
-            };
-            (by.name.span, by.span) = (at, span);
-            Item::TypeDef(by)
-        }
-        (_, by) => {
-            let mut copy = item.clone();
-            follow(&mut copy, by);
-            copy
-        }
-    }
-}
-
-fn head(name: &str) -> &str {
-    name.split('<').next().unwrap_or(name)
-}
-
-/// Gives `item` the types and the names of `by`, the same one with a type
-/// under each letter it no longer has.
-fn follow(item: &mut Item, by: Item) {
-    match (item, by) {
-        (Item::TypeDef(t), Item::TypeDef(by)) => {
-            t.name.name = by.name.name;
-            t.generic_params.truncate(by.generic_params.len());
-            retype(&mut t.body, by.body);
-        }
-        (Item::Function(f), Item::Function(by)) => header(f, by),
-        _ => unreachable!("an item is of one kind"),
-    }
-}
-
-fn header(f: &mut FunctionDef, by: FunctionDef) {
-    f.generic_params.truncate(by.generic_params.len());
-    for (letter, by) in f.generic_params.iter_mut().zip(by.generic_params) {
-        if let (Some(bound), Some(by)) = (&mut letter.bound, by.bound) {
-            retype(bound, by);
-        }
-    }
-    f.body.exprs.iter_mut().for_each(ordered);
-    let own = f.body.exprs.iter_mut();
-    own.zip(by.body.exprs).for_each(|(e, by)| retell(e, by));
-    if f.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
-        return;
-    }
-    let is_built = constructed_type_name(&f.return_ty).as_ref() == Some(&f.name.name);
-    retype(&mut f.return_ty, by.return_ty);
-    if is_built {
-        f.name.name = constructed_type_name(&f.return_ty).unwrap_or_default();
-    }
-    retypes(&mut f.params, by.params);
-}
-
-/// Makes `ty` the type `by`, written where it was.
-fn retype(ty: &mut TypeExpr, by: TypeExpr) {
-    match (ty, by) {
-        (
-            TypeExpr::Named { name, generics, .. },
-            TypeExpr::Named {
-                name: to,
-                generics: of,
-                ..
-            },
-        ) => {
-            *name = to;
-            match generics.len() == of.len() {
-                true => retypes(generics, of),
-                false => *generics = of,
-            }
-        }
-        (TypeExpr::Repeat { ty, .. }, TypeExpr::Repeat { ty: by, .. }) => retype(ty, *by),
-        (
-            TypeExpr::Product { fields, .. }
-            | TypeExpr::Union {
-                variants: fields, ..
-            },
-            TypeExpr::Product { fields: by, .. } | TypeExpr::Union { variants: by, .. },
-        ) => retypes(fields, by),
-        (
-            TypeExpr::Function {
-                params, return_ty, ..
-            },
-            TypeExpr::Function {
-                params: by,
-                return_ty: gives,
-                ..
-            },
-        ) => {
-            retypes(params, by);
-            retype(return_ty, *gives);
-        }
-        (ty, by) => *ty = by,
-    }
-}
-
-fn retypes(types: &mut [TypeExpr], by: Vec<TypeExpr>) {
-    types.iter_mut().zip(by).for_each(|(ty, by)| retype(ty, by));
-}
-
-/// Each value handed to a call, one by one.
-fn handed(args: &mut [Expr]) -> Vec<&mut Expr> {
-    let each = args.iter_mut().flat_map(|arg| match arg {
-        Expr::ProductValue { fields, .. } => fields.iter_mut().collect(),
-        arg => vec![arg],
-    });
-    each.collect()
-}
-
-fn hand(args: &mut [Expr], by: Vec<Expr>) {
-    let by = by.into_iter().flat_map(|arg| match arg {
-        Expr::ProductValue { fields, .. } => fields,
-        arg => vec![arg],
-    });
-    let own = handed(args).into_iter();
-    own.zip(by).for_each(|(e, by)| retell(e, by));
-}
-
-fn steps(e: &Expr) -> usize {
-    match e {
-        Expr::MethodCall { receiver: e, .. }
-        | Expr::Match { scrutinee: e, .. }
-        | Expr::Try { inner: e, .. }
-        | Expr::FieldAccess { receiver: e, .. } => steps(e) + 1,
-        _ => 0,
-    }
-}
-
-/// Gives `e` the types and the names of `by`, the same one with a type under
-/// each letter. What a hole of JSON holds may be written by one more step.
-fn retell(e: &mut Expr, by: Expr) {
-    match (e, by) {
-        (Expr::Ident(id), Expr::Ident(by)) => id.name = by.name,
-        (
-            Expr::Constructor {
-                name,
-                type_args,
-                args,
-                ..
-            },
-            Expr::Constructor {
-                name: to,
-                type_args: of,
-                args: by,
-                ..
-            },
-        ) => {
-            name.name = to.name;
-            regive(type_args, of);
-            hand(args, by);
-        }
-        (
-            Expr::MethodCall {
-                receiver,
-                method,
-                type_args,
-                args,
-                ..
-            },
-            Expr::MethodCall {
-                receiver: from,
-                method: to,
-                type_args: of,
-                args: by,
-                ..
-            },
-        ) => {
-            retell(receiver, *from);
-            method.name = to.name;
-            regive(type_args, of);
-            hand(args, by);
-        }
-        (
-            Expr::Match {
-                scrutinee, arms, ..
-            },
-            Expr::Match {
-                scrutinee: from,
-                arms: by,
-                ..
-            },
-        ) => {
-            retell(scrutinee, *from);
-            for (arm, by) in arms.iter_mut().zip(by) {
-                if arm.literals.is_empty() {
-                    retype(&mut arm.param_ty, by.param_ty);
-                }
-                match (&mut arm.return_ty, by.return_ty) {
-                    (Some(ty), Some(by)) => retype(ty, by),
-                    (ty, by) => *ty = by,
-                }
-                let own = arm.body.exprs.iter_mut();
-                own.zip(by.body.exprs).for_each(|(e, by)| retell(e, by));
-            }
-        }
-        (Expr::Try { inner, .. }, Expr::Try { inner: by, .. }) => retell(inner, *by),
-        (
-            Expr::FieldAccess {
-                receiver, field, ..
-            },
-            Expr::FieldAccess {
-                receiver: from,
-                field: to,
-                ..
-            },
-        ) => {
-            retell(receiver, *from);
-            field.name = to.name;
-        }
-        (
-            Expr::Lambda {
-                params,
-                return_ty,
-                body,
-                ..
-            },
-            Expr::Lambda {
-                params: by,
-                return_ty: gives,
-                body: told,
-                ..
-            },
-        ) => {
-            retypes(params, by);
-            retype(return_ty, gives);
-            let own = body.exprs.iter_mut();
-            own.zip(told.exprs).for_each(|(e, by)| retell(e, by));
-        }
-        (
-            Expr::JsonLit { parts, .. }
-            | Expr::HtmlLit { parts, .. }
-            | Expr::FormatLit { parts, .. },
-            Expr::JsonLit { parts: by, .. }
-            | Expr::HtmlLit { parts: by, .. }
-            | Expr::FormatLit { parts: by, .. },
-        ) => {
-            for part in parts.iter_mut().zip(by) {
-                let (LitPart::Interp(e), LitPart::Interp(by)) = part else {
-                    continue;
-                };
-                match *by {
-                    Expr::MethodCall {
-                        receiver, method, ..
-                    } if steps(&receiver) == steps(e) => {
-                        retell(e, *receiver);
-                        **e = Expr::MethodCall {
-                            receiver: e.clone(),
-                            method,
-                            type_args: vec![],
-                            args: vec![],
-                            piped: true,
-                            span: NOWHERE,
-                        };
-                    }
-                    by => retell(e, by),
-                }
-            }
-        }
-        _ => {}
-    }
-}
-
-/// Makes `types`, written between parentheses, those of `by`.
-fn regive(types: &mut Vec<TypeExpr>, by: Vec<TypeExpr>) {
-    match types.len() == by.len() {
-        true => retypes(types, by),
-        false => *types = by,
-    }
 }

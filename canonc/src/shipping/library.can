@@ -1,5 +1,6 @@
-Arrow & Body & Exponent & Expr & Item & Items & Nth & Operand & Parsed & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Urn & Word from canonc
+Arrow & Body & Exponent & Expr & Item & Items & Nth & Operand & Shape & Sheet & Sheets & Signature & Step & Steps & Type & Typedef & Types & Urn & Word from canonc
 Expanse & Frontier & Imported & IsMade & Linked & Made & Mark & Own & Reaching & Realm & Ropes & Texts & Title & Uses from checked
+IsOwnRow & RosterRows & RowItems from canonc.roster
 MessageName & SheetText from canonc.stamped
 
 AnswerWord = WitWord
@@ -222,8 +223,8 @@ Sheets -> LibraryAnswer
 
 Sheets -> LibraryDraft
   LibraryDraft = LibraryDraft(
-    Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
-    & Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+    Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
+    & Own = RowItems(IsOwnRow = True & RosterRows(Sheets))
   )
 
 SkippedLines = Text

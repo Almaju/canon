@@ -37,7 +37,7 @@ impl Library {
                 "`{package}` is no WIT package name: a library's folder is named in kebab-case"
             ));
         }
-        let question = crate::codegen::question(loaded, package).ok_or("not packed")?;
+        let question = crate::codegen::question(loaded, package);
         let answer = crate::codegen::canonc::said("library", question).ok_or("trapped")?;
         let (len, rest) = answer.split_once(':').ok_or("no answer")?;
         let (skipped, rest) = rest.split_at(len.parse().map_err(|_| "no answer")?);

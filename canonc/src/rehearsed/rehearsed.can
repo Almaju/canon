@@ -1,5 +1,6 @@
 Arguments & Arm & Arrow & Body & Call & Emitted & Exponent & Expr & Factors & Foraged & Inputs & Item & Items & Match & Named & Nth & Number & Operand & Parameter & Parameters & Parsed & Pattern & Patterns & Quoted & Returned & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Variant & Word from canonc
 Capabilities & Imported & Made & Own & Spelling & Texts & Title & Tried from checked
+CapabilityNames & IsOwnRow & RosterRow & RosterRows & RowItems from canonc.roster
 PlainType from canonc.stamped
 
 Arguments & Pattern & Title -> RunArm
@@ -193,7 +194,12 @@ ScoreExprs -> SummedExpr
 
 Sheets -> ExampleDraft
   ExampleDraft = Folded(
-    SoleArrows(Items(Parsed(Source = Sheet(Nth = 5 & Sheets))))
+    SoleArrows(
+      Items = List(
+        Filtered(RosterRows(Sheets) & ItemMark(RosterRow) = "x")
+        & (RosterRow -> Item = Item(RosterRow))
+      )
+    )
     & ExampleDraft = ExampleDraft(Items = List(Item)() & ScoreExprs = List(Expr)())
     & (Arrow & ExampleDraft -> ExampleDraft
         ExampleDraft = ExampleDraft(
@@ -207,12 +213,12 @@ Sheets -> ExampleDraft
         Nth = Length(ScoreExprs(ExampleDraft)) + 1
       )
   )
-  GivenArrows = SoleArrows(Items(Parsed(Source = Sheet(Nth = 7 & Sheets))))
-  LabelSheets = Sheets(Text = Sheet(Nth = 6 & Sheets))
+  GivenArrows = SoleArrows(Items(Parsed(Source = Sheet(Nth = 5 & Sheets))))
+  LabelSheets = Sheets(Text = Sheet(Nth = 4 & Sheets))
 
 Sheets -> Rehearsed
-  Capabilities = Split(Separator = " " & Text = Sheet(Nth = 4 & Sheets))
-  Own = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+  Capabilities = CapabilityNames(RosterRows(Sheets))
+  Own = RowItems(IsOwnRow = True & RosterRows(Sheets))
   RehearsalItem = Item(
     Arrow(
       Body = (List(
@@ -251,10 +257,10 @@ Sheets -> Rehearsed
   Rehearsed = "" when Length(ScoreExprs) = 0
   Rehearsed = Emitted(
     Items = Foraged(
-      Imported = Items(Parsed(Source = Sheet(Nth = 1 & Sheets)))
+      Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
       & Own = (Own then Items(ExampleDraft(Sheets)) then RehearsalItem)
     )
-    & Texts = Skipped(Sheets & 7)
+    & Texts = Skipped(Sheets & 5)
   )
     when Length(ScoreExprs) != 0
   ScoreExprs = List(Tried & (Arrow -> Expr = TestExpr(Arrow))) then ScoreExprs(ExampleDraft(Sheets))

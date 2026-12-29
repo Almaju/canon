@@ -1,109 +1,53 @@
 //! What is wrong in a loaded program, asked of `canonc`: its `Ruling`
-//! (`canonc/src/checked/ruling.can`) reads the program packed, and answers
+//! (`canonc/src/checked/ruling.can`) reads its roster, and answers
 //! with the number of the declaration and, behind each dot, the number of
 //! the piece in the one it is in: `4.2` is the second input of the fourth
 //! declaration, and `4.0` its answer.
 
 use crate::ast::*;
 use crate::error::{CanonError, Span};
-use crate::packed::packed_items;
+use crate::reading::sheets;
 use std::collections::{BTreeSet, HashMap};
 use wit_parser::Resolve;
 
-/// What a server answers, and what stands ahead of a program's own.
-const ANSWER: &str = "Response";
-const APART: &str = "own.";
-
-/// What `canonc` says is wrong in `module`, whose own items start at
-/// `start`; one with no entry is no error in a `library`.
-pub fn ruled(module: &Module, start: usize, library: bool) -> Vec<CanonError> {
-    let is_said = |item: &Item| matches!(item, Item::Function(f) if f.sides().is_some());
-    // What a binding is asked by, and what it gives: `set`, a `Headers`.
-    let bound = module.items.iter().filter_map(|item| match item {
-        Item::Function(f) if f.extern_wasm.is_some() => {
-            let given = constructed_type_expr(&f.return_ty)?.simple_name()?;
-            (given != f.name.name).then_some((&f.name.name[..], given))
-        }
-        _ => None,
-    });
-    let bound: HashMap<&str, &str> = bound.collect();
-    // What the library's passages say was checked with the library: a program
-    // needs only what they take and give.
-    let mut items = module.items.clone();
-    // A type of the program that has the name of what an entry answers is
-    // not that answer.
-    let is_answer = |item: &Item| matches!(item, Item::TypeDef(t) if t.name.name == ANSWER && !crate::loader::is_library(t.span.file));
-    let apart = items.iter().any(is_answer);
-    for (n, item) in items.iter_mut().enumerate() {
-        if apart {
-            rename_by(item, &|name| {
-                (name == ANSWER).then(|| format!("{APART}{name}"))
-            });
-        }
-        if let Item::Function(f) = item {
-            if n < start && f.sides().is_none() && crate::loader::is_library(f.span.file) {
-                f.body.exprs.clear();
-            }
-            f.body.exprs.iter_mut().for_each(|e| asked(e, &bound));
-        }
-    }
-    let (imported, own) = items.split_at(start);
-    let (abroad, imported): (Vec<&Item>, Vec<&Item>) = imported.iter().partition(|i| is_said(i));
-    let (equations, own): (Vec<&Item>, Vec<&Item>) = own.iter().partition(|i| is_said(i));
-    let pack = |items: &[&Item]| {
-        let items = items.iter().map(|item| match item {
-            Item::Function(f) => Item::Function(written(f.clone())),
-            item => Item::clone(item),
-        });
-        packed_items(&items.collect::<Vec<_>>())
-    };
-    let operations = items.iter().filter_map(|item| match item {
-        Item::TypeDef(t) if t.function => Some(&t.name.name[..]),
-        _ => None,
-    });
-    let every = [&imported[..], &own, &equations, &abroad].concat();
-    let bindings = every.iter().enumerate().filter_map(|(n, item)| match item {
-        Item::Function(f) => Some(format!("{} {}", n + 1, f.extern_wasm.as_ref()?.path)),
+/// What `canonc` says is wrong in the program `roster` holds, which the items
+/// of `module` make; one with no entry is no error in a `library`.
+pub fn ruled(module: &Module, roster: &str, library: bool) -> Vec<CanonError> {
+    let lexicon: Vec<&str> = crate::loader::prelude_names().collect();
+    let parts = [
+        if library { "library" } else { "" },
+        &lexicon.join("\n"),
+        include_str!("../canon_packages.txt"),
+    ];
+    let bindings = module.items.iter().filter_map(|item| match item {
+        Item::Function(f) => Some(format!(" {}", f.extern_wasm.as_ref()?.path)),
         Item::TypeDef(_) => None,
     });
-    let bindings: Vec<String> = bindings.collect();
-    let parts = [
-        pack(&abroad),
-        Some(super::capabilities(&module.items)),
-        pack(&equations),
-        pack(&imported),
-        Some(if library { "library" } else { "" }.to_string()),
-        Some(
-            crate::loader::prelude_names()
-                .collect::<Vec<_>>()
-                .join("\n"),
-        ),
-        Some(bindings.join(" ")),
-        Some(operations.collect::<Vec<_>>().join(" ")),
-        pack(&own),
-        Some(include_str!("../canon_packages.txt").to_string()),
-    ];
-    let parts: Option<Vec<String>> = parts.into_iter().collect();
-    let interfaces = interfaces(super::wit(module), &bindings);
-    let brief = parts.map(|parts| {
-        let parts = parts.iter().chain(&interfaces);
-        parts.map(|part| format!("{}:{part}", part.len())).collect()
-    });
-    let ruling = brief.and_then(|brief| crate::codegen::canonc::said("ruling", brief));
-    let error = |message: String, span| CanonError::CheckError { message, span };
-    let Some(ruling) = ruling else {
-        let message = "the checker stopped on this program".to_string();
-        return vec![error(message, module.span)];
-    };
+    let interfaces = interfaces(super::wit(module), &bindings.collect::<Vec<_>>());
+    let question = roster.to_string() + &sheets(parts) + &sheets(interfaces.as_deref());
+    match crate::codegen::canonc::said("ruling", question) {
+        Some(ruling) => placed(module, &ruling),
+        None => vec![CanonError::CheckError {
+            message: "the checker stopped on this program".to_string(),
+            span: module.span,
+        }],
+    }
+}
+
+/// The faults that `canonc` writes, each behind its place in `module`.
+pub(crate) fn placed(module: &Module, faults: &str) -> Vec<CanonError> {
+    if faults.is_empty() {
+        return Vec::new();
+    }
     let mut places = Places::default();
-    for (n, item) in every.into_iter().enumerate() {
+    for (n, item) in module.items.iter().enumerate() {
         places.item(item, &(n + 1).to_string());
     }
-    let faults = ruling.lines().filter_map(|line| line.split_once(' '));
+    let faults = faults.lines().filter_map(|line| line.split_once(' '));
     faults
-        .map(|(place, message)| {
-            let span = places.0.get(place).copied().unwrap_or(module.span);
-            error(message.replace(APART, ""), span)
+        .map(|(place, message)| CanonError::CheckError {
+            message: message.to_string(),
+            span: places.at(place).unwrap_or(module.span),
         })
         .collect()
 }
@@ -155,14 +99,24 @@ pub(crate) fn written(mut f: FunctionDef) -> FunctionDef {
 }
 
 #[derive(Default)]
-pub(crate) struct Places(pub(crate) HashMap<String, Span>);
+struct Places(HashMap<String, Span>);
 
 impl Places {
+    /// Where `place` is, or what it is in.
+    fn at(&self, mut place: &str) -> Option<Span> {
+        loop {
+            if let Some(span) = self.0.get(place) {
+                return Some(*span);
+            }
+            place = place.rsplit_once('.')?.0;
+        }
+    }
+
     fn see(&mut self, span: &Span, place: &str) {
         self.0.entry(place.to_string()).or_insert(*span);
     }
 
-    pub(crate) fn item(&mut self, item: &Item, place: &str) {
+    fn item(&mut self, item: &Item, place: &str) {
         match item {
             Item::TypeDef(t) => {
                 self.see(&t.span, place);
@@ -327,19 +281,4 @@ impl Places {
             args => self.exprs(args.iter(), place, 0),
         }
     }
-}
-
-/// Puts the arms of each dispatch in the order they are packed in, and asks
-/// each binding by the type it gives.
-fn asked(e: &mut Expr, bound: &HashMap<&str, &str>) {
-    match e {
-        Expr::Match { arms, .. } => arms.sort_by_key(|arm| arm.rank()),
-        Expr::MethodCall { method, piped, .. } => {
-            if let Some(given) = bound.get(&method.name[..]) {
-                (method.name, *piped) = (given.to_string(), true);
-            }
-        }
-        _ => {}
-    }
-    within(e).into_iter().for_each(|e| asked(e, bound));
 }

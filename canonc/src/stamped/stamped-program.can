@@ -1,4 +1,4 @@
-Arrow & Exponent & Factors & Item & Items & Named & Parameter & Parameters & Shape & Sheets & Signature & Type & Typedef & Types & Variants from canonc
+Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Type & Typedef & Types & Variants from canonc
 Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Title from checked
 Packed from core
 
@@ -328,6 +328,7 @@ CallSite & Place -> BoundPlace
 CheckedBound = StampLedger
 CheckedBounds = StampLedger
 ChosenItem = ItemStamp
+CopyText = Text
 CountIn = Int
 DrainStamp = StampLedger
 DrainedLedger = StampLedger
@@ -429,6 +430,39 @@ Item -> LawBindings
     when Item = Arrow
   LawBindings = Map(Text & Type)() when Item = (Signature | Typedef)
 
+ItemLine = Text
+ItemLines = Texts
+
+ItemLines & Registrants -> RosterText
+  RosterText = Folded(
+    Registrants
+    & RosterText = ""
+    & (Registrant & RosterText -> RosterText
+        = "{RosterText}{SchemaPlace(Registrant)} {
+            LineOf(ItemLines & Text = SchemaPlace(Registrant))
+          }\n"
+      )
+  )
+
+ItemLines & StampedItems -> CopyText
+  CopyText = Folded(
+    StampedItems
+    & CopyText = ""
+    & (CopyText & StampedItem -> CopyText
+        CopyText = "{CopyText}{ItemOrigin(StampedItem)} {Substring(Text = ItemLine & From = 1 & To = 2)}-{
+          Substring(Text = ItemLine & From = 4 & To = Length(ItemLine))
+        }\n"
+        ItemLine = LineOf(
+          ItemLines
+          & Text = Sheet(Nth = 1 & Sheets = Split(Separator = "." & Text = ItemOrigin(StampedItem)))
+        )
+      )
+  )
+
+ItemLines & Text -> LineOf
+  LineOf = "" when Int(Text) = MalformedInt
+  LineOf = Sheet(Nth = Int & Sheets = ItemLines) when Int(Text) = Int
+
 ItemOrigin & MemberAlias & StampedArrow -> AliasedMember
   AliasedMember = MintedLedger(
     Item = Arrow(Arrow(StampedArrow) & Type = RemadeType(Text = MemberAlias & Type(Arrow(StampedArrow))))
@@ -461,9 +495,10 @@ Items -> PackedItems
   )
 
 ItemsStamp = StampedProgramItems
-KeptPlaces = Text
+KeptLines = Text
 LawBindings = LetterBindings
 LettersFound = Parameters
+LineOf = Text
 LoneTitle = Text
 LoopFaults = Faults
 LoopTitle = Text
@@ -477,7 +512,6 @@ MintedMember = StampLedger
 MintedType = StampLedger
 OpenedLedger = StampLedger
 OrderReason = Text
-OriginLine = Text
 PackedItems = Text
 PlacedType = RankedTypes
 RankedTypes = Types
@@ -549,41 +583,41 @@ Registrants -> Splitting
 
 RemadeType = Type
 RenamedItem = Item
+RosterText = Text
 SchemaHome = Text
 SheetText = Text
 
 Sheets -> StampedProgram
   DrainStamp = DrainedLedger(Atlas = SplitAtlas & StampLedger(StampLedger(ItemsStamp) & IsExpanding = True))
   FirstAtlas = Atlas(Registrants & SplitTable = Map(Text & SplitMembers)())
+  ItemLines = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
   ItemsStamp = StampedProgramItems(
     Atlas = SplitAtlas
     & Registrants(Splitting)
     & StampLedger = OpenedLedger(Faults = LostLetters(Atlas = FirstAtlas & Registrants) & StampedItems(Splitting))
   )
-  KeptPlaces = SheetText(
-    Text = Linked(Mark = " " & Texts = List(Registrants & (Registrant -> Text = SchemaPlace(Registrant))))
-  )
+  KeptLines = RosterText(ItemLines & Registrants)
   LoopFaults = LoopFaults(Atlas = FirstAtlas & Registrants)
   Registrants = Registrants(Sheets)
   SplitAtlas = Atlas(Atlas(Registrants(Splitting) & SplitTable(Splitting)) & BoundTable(FirstAtlas))
   Splitting = Splitting(Registrants)
-  StampedProgram = "{SheetText(Text = FaultLines(Faults = LoopFaults))}{SheetText(Text = "")}{SheetText(Text = ";")}{
+  StampedProgram = "{SheetText(Text = FaultLines(Faults = LoopFaults))}{SheetText(Text = KeptLines)}{
     SheetText(
       Text = "{PackedItems(Items = List(Registrants & (Registrant -> Item = Item(Registrant))))};"
     )
-  }{SheetText(Text = ";")}{KeptPlaces}"
+  }{SheetText(Text = ";")}"
     when Length(LoopFaults) != 0
   StampedProgram = "{SheetText(Text = FaultLines(Faults(DrainStamp)))}{
-    SheetText(Text = OriginLine(StampedItems(DrainStamp)))
+    SheetText(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
   }{
     SheetText(
       Text = "{
         PackedItems(
           Items = List(StampedItems(DrainStamp) & (StampedItem -> Item = Item(StampedItem)))
         )
-      };"
+      }{PackedItems(Items(ItemsStamp))};"
     )
-  }{SheetText(Text = "{PackedItems(Items(ItemsStamp))};")}{
+  }{
     SheetText(
       Text = "{
         PackedItems(
@@ -595,7 +629,7 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }{KeptPlaces}"
+  }"
     when Length(LoopFaults) = 0
 
 Signature & StampedArrow -> SignedItem
@@ -616,13 +650,6 @@ Splitting = Registrants & SplitTable & StampedItems
 
 StampedArrow -> ArrowItem
   ArrowItem = ItemStamp(Item = Arrow(StampedArrow) & StampLedger(StampedArrow))
-
-StampedItems -> OriginLine
-  OriginLine = Folded(
-    StampedItems
-    & OriginLine = ""
-    & (OriginLine & StampedItem -> OriginLine = "{OriginLine}{ItemOrigin(StampedItem)}\n")
-  )
 
 StampedProgram = Text
 StampedProgramItems = Items & StampLedger

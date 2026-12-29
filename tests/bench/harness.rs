@@ -154,7 +154,7 @@ pub fn bench_one(entry: &Path) -> Outcome {
         Err(err) => return Outcome::Skipped(format!("load error: {err}")),
     };
 
-    let errors = checker::check(&loaded.module, loaded.entry_items_start);
+    let errors = checker::check_semantics(&loaded);
     if !errors.is_empty() {
         return Outcome::Skipped(format!(
             "{} checker error(s) — does not compile yet",

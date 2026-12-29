@@ -1,4 +1,4 @@
-Arrow & Item & Items & Nth & Sheet & Sheets & Signature & Type & Typedef & Variants from canonc
+Arrow & Item & Items & Nth & Parsed & Sheet & Sheets & Signature & Source & Type & Typedef & Variants from canonc
 Berth & Homestead & IsMetering from loaded
 Linked & Made & Mark & Spelling & Texts & Title from checked
 RespelledItem & Spellbook from derived
@@ -46,10 +46,10 @@ EntryMark = Text
 IsClimbing = Bool
 IsEntering = Bool
 
-Item & ItemNth & Text -> NumberedItem
+Item & ItemNth & Texts -> NumberedItem
   NumberedItem = Registrant(
     Item
-    & ItemMark = Substring(Text & From = ItemNth & To = ItemNth)
+    & ItemMark = Substring(Text = Sheet(Nth = ItemNth & Sheets = Texts) & From = 1 & To = 1)
     & SchemaPlace = Text(ItemNth)
   )
 
@@ -63,12 +63,12 @@ Item & RefusalTable -> PassageKey
 
 ItemNth = Int
 
-Items & Text -> NumberedItems
+Items & Texts -> NumberedItems
   NumberedItems = Folded(
     Items
     & NumberedItems = List(Registrant)()
     & (Item & NumberedItems -> NumberedItems
-        = NumberedItems then NumberedItem(Item & ItemNth = Length(NumberedItems) + 1 & Text)
+        = NumberedItems then NumberedItem(Item & ItemNth = Length(NumberedItems) + 1 & Texts)
       )
   )
 
@@ -176,7 +176,10 @@ Sheets -> Registrants
       )
   )
   IsMeasured = (Length(Filtered(NumberedItems & ItemTitle(Item(Registrant)) = "JsonEntries")) != 0)
-  NumberedItems = NumberedItems(Items = Items(Nth = 2 & Sheets) & Text = Sheet(Nth = 1 & Sheets))
+  NumberedItems = NumberedItems(
+    Items = Items(Parsed(Source = Sheet(Nth = 2 & Sheets)))
+    & Texts = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
+  )
   Registrants = Registrants(CarriedOnce(Registrants = SpelledRegistrants))
   SpelledRegistrants = List(
     Filtered(NumberedItems & (IsMeasured | IsMetering(Item(Registrant)) = False))
