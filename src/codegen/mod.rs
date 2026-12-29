@@ -8,9 +8,11 @@ mod tail;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use crate::playground as canonc;
 
-use crate::ast::{Expr, Item};
+use crate::ast::{Expr, FunctionDef, Item, TypeDef, TypeExpr};
+use crate::checker::ruled;
 use crate::library::Library;
 use crate::loader::LoadResult;
+use crate::packed::packed_items;
 use std::collections::BTreeSet;
 use std::error::Error;
 use wit_parser::Resolve;
@@ -24,53 +26,7 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
         let empty = wasm_encoder::Module::new().finish();
         return component(resolve, library, empty).map_err(|e| format!("{e:?}"));
     }
-    let mut program = crate::checker::reachable(loaded);
-    // A binding is known by its whole path, and what it moves is read in its
-    // WIT, but for those of the library that `canonc` knows by their name.
-    let wired = concat!(
-        include_str!("../../canonc/src/flows/flowing.can"),
-        include_str!("../../canonc/src/wired.can"),
-    );
-    let is_wired = |path: &str| {
-        let name = path.split_once('#').map_or("", |(_, name)| name);
-        path.starts_with("wasi:http/types@")
-            || path.starts_with("wasi:") && wired.contains(&format!("\"{name}\""))
-    };
-    let mut bindings = Vec::new();
-    for item in &mut program.items {
-        let Item::Function(f) = item else { continue };
-        let Some(external) = &f.extern_wasm else {
-            continue;
-        };
-        if !(crate::loader::is_library(f.span.file) && is_wired(&external.path)) {
-            bindings.push(format!(" {}", external.path));
-            f.body.exprs = vec![Expr::StringLit {
-                value: external.path.clone(),
-                span: f.span,
-            }];
-        }
-    }
-    // An export is a binding seen from the other side: what it takes and
-    // gives, and the path of the function of the interface.
-    for (piece, path) in library.iter().flat_map(|library| &library.exports) {
-        let is_it = |item: &&Item| item.span().piece == *piece;
-        let mut export = program.items.iter().find(is_it).cloned();
-        if let Some(Item::Function(f)) = &mut export {
-            f.body.exprs = vec![Expr::StringLit {
-                value: path.clone(),
-                span: f.span,
-            }];
-        }
-        program.items.extend(export);
-    }
-    let interfaces = (!bindings.is_empty())
-        .then(|| crate::checker::ruled::interfaces(resolve, &bindings))
-        .flatten();
-    let program = crate::packed::packed(&program).ok_or("not packed")?;
-    let sheets = interfaces.iter().chain(library.map(|library| &library.wit));
-    let question = sheets.fold(program, |question, text| {
-        format!("{question}{}:{text}", text.len())
-    });
+    let question = question(loaded, library).ok_or("not packed")?;
     let hex = canonc::said("emitted", question).ok_or("trapped")?;
     if !hex.starts_with("0061736d") {
         return Err(hex);
@@ -85,6 +41,122 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
         return Ok(core);
     }
     component(resolve, library, core).map_err(|e| format!("{e:?}"))
+}
+
+/// What `canonc` is asked to compile `loaded`: what its files take from
+/// elsewhere, what they declare, and the WIT of what they bind and export.
+pub fn question(loaded: &LoadResult, library: Option<&Library>) -> Option<String> {
+    let mut bindings = Vec::new();
+    let (imported, own) = loaded.module.items.split_at(loaded.entry_items_start);
+    let imported = compiled(imported, &mut bindings);
+    let mut own = compiled(own, &mut bindings);
+    // An export is a binding seen from the other side: what it takes and
+    // gives, and the path of the function of the interface.
+    for (piece, path) in library.iter().flat_map(|library| &library.exports) {
+        let is_it = |item: &&Item| item.span().piece == *piece;
+        let mut export = own.iter().find(is_it).cloned();
+        if let Some(Item::Function(f)) = &mut export {
+            hold(f, path);
+        }
+        own.extend(export);
+    }
+    let interfaces = (!bindings.is_empty())
+        .then(|| ruled::interfaces(crate::checker::wit(&loaded.module), &bindings))
+        .flatten();
+    let sheets = [packed_items(&imported)?, packed_items(&own)?];
+    let sheets = sheets.iter().chain(&interfaces);
+    let sheets = sheets.chain(library.map(|library| &library.wit));
+    Some(
+        sheets
+            .map(|text| format!("{}:{text}", text.len()))
+            .collect(),
+    )
+}
+
+/// `items` as `canonc` compiles them, each copy of a generic one by its own
+/// name. `bindings` takes the path of each whose WIT it reads.
+fn compiled(items: &[Item], bindings: &mut Vec<String>) -> Vec<Item> {
+    let mut out = Vec::new();
+    for item in items.iter().filter(|item| !crate::stamped::is_schema(item)) {
+        match item.clone() {
+            Item::Function(f) if f.sides().is_some() => out.extend(called(f)),
+            Item::Function(f) if f.extern_wasm.is_some() => out.push(bound(f, bindings)),
+            Item::Function(f) => out.push(Item::Function(ruled::written(f))),
+            item => out.push(item),
+        }
+    }
+    for item in &mut out {
+        crate::ast::each_name(item, &mut |name| {
+            *name = name.replace(crate::ast::EQUATION, "Equation");
+        });
+    }
+    out
+}
+
+/// The binding `f`: it holds the path of what it binds, whose WIT says what
+/// moves, or its name alone when `canonc` knows it by that. What HTTP asks of
+/// its own resources is the type of a function.
+fn bound(mut f: FunctionDef, bindings: &mut Vec<String>) -> Item {
+    let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
+    let path = path.to_string();
+    let is_library = crate::loader::is_library(f.span.file);
+    if is_library && path.starts_with("wasi:http/types@") {
+        return Item::TypeDef(TypeDef {
+            name: f.name,
+            generic_params: Vec::new(),
+            body: TypeExpr::Function {
+                generic_params: Vec::new(),
+                params: f.params,
+                return_ty: Box::new(f.return_ty),
+                span: f.span,
+            },
+            function: false,
+            span: f.span,
+        });
+    }
+    let wired = concat!(
+        include_str!("../../canonc/src/flows/flowing.can"),
+        include_str!("../../canonc/src/wired.can"),
+    );
+    match path.split_once('#') {
+        Some((home, name))
+            if is_library
+                && home.starts_with("wasi:")
+                && wired.contains(&format!("\"{name}\"")) =>
+        {
+            hold(&mut f, name)
+        }
+        _ => {
+            hold(&mut f, &path);
+            bindings.push(format!(" {path}"));
+        }
+    }
+    Item::Function(ruled::written(f))
+}
+
+/// Makes the text `value` all that `f` holds.
+fn hold(f: &mut FunctionDef, value: &str) {
+    f.body.exprs = vec![Expr::StringLit {
+        value: value.to_string(),
+        span: f.span,
+    }];
+}
+
+/// The example `example` as the passage from nothing that the harness calls.
+fn called(mut example: FunctionDef) -> [Item; 2] {
+    let is = TypeDef {
+        name: example.name.clone(),
+        generic_params: Vec::new(),
+        body: example.return_ty,
+        function: false,
+        span: example.span,
+    };
+    example.return_ty = TypeExpr::Named {
+        name: example.name.name.clone(),
+        generics: Vec::new(),
+        span: example.span,
+    };
+    [Item::TypeDef(is), Item::Function(example)]
 }
 
 /// `core` made the component of the world that its imports and its exports

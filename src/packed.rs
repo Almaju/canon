@@ -21,7 +21,13 @@ pub fn packed(module: &Module) -> Option<String> {
     for import in &module.imports {
         out.tag('i').text(&import.name.name).text(&import.path);
     }
-    out.each(&module.items, Packer::item)?;
+    Some(out.0 + &packed_items(&module.items)?)
+}
+
+/// `items` as `packed` writes them.
+pub fn packed_items(items: &[Item]) -> Option<String> {
+    let mut out = Packer(String::new());
+    out.each(items, Packer::item)?;
     Some(out.0)
 }
 

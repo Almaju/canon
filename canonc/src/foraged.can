@@ -1,0 +1,24 @@
+Frontier & Holder & Imported & Own & Reaching & Reversing & Ropes & Tied & Title & Uses from checked
+Item & Items from canonc
+
+Foraged = Items
+
+Imported & Own -> Foraged
+  Expanse = Reaching(
+    Expanse = Map(Text & Bool)()
+    & Frontier = (List(Own & (Item -> Text = Title(Item))) then Uses(Items = Own))
+    & Ropes(Items = (Imported then Own))
+  )
+  Foraged = Filtered(Imported & Contains(Key = Title(Item) & Map = Expanse)) then Own
+
+Items -> Ropes
+  Ropes = Folded(
+    Items
+    & Ropes = Map(Text & Uses)()
+    & (Item & Ropes -> Ropes
+        = Reversing(
+            Item
+            & Ropes = Tied(Frontier = Frontier(Uses(Item)) & Holder = Holder(Title(Item)) & Ropes)
+          )
+      )
+  )

@@ -6,7 +6,7 @@
 use crate::ast::*;
 use crate::checker::ruled::{written, Places};
 use crate::error::{CanonError, Span};
-use crate::packed::{packed, unpacked};
+use crate::packed::{packed_items, unpacked};
 use crate::reading::Cargo;
 use std::collections::HashMap;
 
@@ -32,17 +32,11 @@ pub fn expand(
             f.body.exprs.iter_mut().for_each(ordered);
         }
     }
-    let program = |items: Vec<Item>| Module {
-        imports: Vec::new(),
-        items,
-        span: module.span,
-        wit: None,
-    };
     let asked = items.iter().map(|item| match item {
         Item::Function(f) => Item::Function(written(f.clone())),
         item => item.clone(),
     });
-    let brief = packed(&program(asked.collect())).map(|items| {
+    let brief = packed_items(&asked.collect::<Vec<_>>()).map(|items| {
         let sheets = [
             &marks,
             &items,
