@@ -9,16 +9,27 @@
 //!   - [`run`] — CLI glue: parses args, writes files to disk, prints what
 //!     was emitted. Used by `main.rs`.
 
-mod emit;
-pub mod naming;
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use wit_parser::{Resolve, UnresolvedPackageGroup};
 
-pub use emit::EmittedFile;
-pub use naming::camel_to_kebab;
+use crate::checker::BUILTIN_TYPES;
+use crate::codegen::canonc::said;
+use crate::loader::{is_prelude_name, prelude_names};
+use crate::reading::{sheets, unbound};
+
+/// One file's worth of generated output, as `canonc/src/bindings/` writes it.
+pub struct EmittedFile {
+    pub relative_path: String,
+    pub content: String,
+    /// The WIT interface it was generated from,
+    /// `"<ns>:<pkg>/<iface>@<version>"`, for the index of `canon install`.
+    pub urn: String,
+    /// The items that no source can say, and why: the caller tells them on
+    /// stderr, since the language has no comments.
+    pub skipped: Vec<String>,
+}
 
 /// Top-level error type for the bindgen pipeline. Stays a plain `String`
 /// for now — there's no callers that need structured matching yet, and
@@ -56,7 +67,34 @@ impl From<&str> for BindgenError {
 ///   - directory — pushed as a multi-file WIT package.
 pub fn generate_from_path(input: &Path) -> Result<Vec<EmittedFile>, BindgenError> {
     let resolve = parse_input(input)?;
-    Ok(emit::emit_all(&resolve))
+    let mut packages = resolve.packages.iter().map(|(id, _)| id);
+    let Some(first) = packages.next() else {
+        return Ok(Vec::new());
+    };
+    let mut printer = wit_component::WitPrinter::default();
+    printer.emit_docs(false);
+    printer
+        .print(&resolve, first, &packages.collect::<Vec<_>>())
+        .map_err(|e| BindgenError(format!("could not print `{}`: {e}", input.display())))?;
+    // A case of the WIT that has one of these names needs a declaration.
+    let names = prelude_names().filter(|name| is_prelude_name(name));
+    let names: Vec<&str> = BUILTIN_TYPES.iter().copied().chain(names).collect();
+    let names = format!(" {} ", names.join(" "));
+    let wit = printer.output.to_string();
+    let written = said("bindings", sheets([&names[..], &wit]));
+    let written = written.ok_or("the generator stopped on this WIT")?;
+    if let Some(message) = written.strip_prefix('!') {
+        return Err(BindgenError(message.to_string()));
+    }
+    let files = unbound(&written);
+    let files = files.as_chunks::<4>().0.iter();
+    let files = files.map(|[path, urn, skipped, content]| EmittedFile {
+        relative_path: path.to_string(),
+        content: content.to_string(),
+        urn: urn.to_string(),
+        skipped: skipped.lines().map(str::to_string).collect(),
+    });
+    Ok(files.collect())
 }
 
 pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {

@@ -108,7 +108,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/library.rs` | What a library exports: the constructors of its `src/` that have a WIT shape, as the interface `canon:<package>/<package>`, which `canonc` writes (`canonc/src/shipping/`) |
 | `src/error.rs` | Error types and spans |
 | `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` puts the files that a program may name on a shelf, asks `canonc` what each declares and which ones the program loads, then lines up what it is made of, still packed: each file with its laws solved, and what `canonc` derives beside its type. `reading.rs` is those questions (`survey`, `loading`, and `locating` for where a fault is written). |
-| `src/bindgen/` | WIT → Canon source emitter (`naming.rs`, `emit.rs`, `mod.rs`) |
+| `src/bindgen.rs` | `canon bindgen` and what `canon install` generates: it reads the WIT (`wit-parser`) and asks `canonc/src/bindings/` for the files |
 | `src/main.rs` | CLI entry (`run`, `build`, `check` (`--fix`), `doc`, `test`, `inspect`, `bindgen`, `install`, `add`, `publish`, `lsp`, `upgrade`, `use`) |
 | `src/add.rs` | `canon add` — writes a dependency into `src/` as `<name>@<version>`, replacing another version: a bundled `<ns>/<name>` copied as a directory at the toolchain's version, or `<git-url>@<tag>` written as a pin (a one-line file holding the URL) once the tag is fetched. |
 | `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries; the loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |

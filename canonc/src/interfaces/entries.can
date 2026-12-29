@@ -60,6 +60,7 @@ Cursor & Lore & Page & Term -> Member | Unread
       & Cursor = Cursor + 1
       & Held = Shape(Home(Page) & Term)
       & Home(Page)
+      & Label = ""
       & Lexemes(Page)
     )
     & Lore

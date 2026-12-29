@@ -1,0 +1,92 @@
+Arm & Arms & Family & Held & Label & Shape from interfaces
+Dotless & Pascal & Title from checked
+Joint & Mark & Texts from written
+
+Arms & Int -> NthHeld
+  NthHeld = Held(Arm) when At(Arms & Int) = Arm
+  NthHeld = Nothing when At(Arms & Int) = Nothing
+
+ChoiceText = Text
+
+Held -> HeldChoices | Unbindable
+  HeldChoices = List("Nothing") when Held = Nothing
+  HeldChoices = WitChoices(Shape) when Held = Shape
+
+HeldChoices = List(Text)
+
+Int & PartTexts -> NumberedParts
+  NumberedParts
+    = List("{Text} {TwinCount(PartTexts = Taken(PartTexts & Int) & Twin = Text)}")
+        then NumberedParts(Int = Int + 1 & PartTexts)
+    when At(PartTexts & Int) = Text & TwinCount(PartTexts & Twin = Text) != 1
+  NumberedParts = List(Text) then NumberedParts(Int = Int + 1 & PartTexts)
+    when At(PartTexts & Int) = Text & TwinCount(PartTexts & Twin = Text) = 1
+  NumberedParts = List(Text)() when At(PartTexts & Int) = Nothing
+
+NthHeld = Nothing | Shape
+NumberedParts = List(Text)
+PartText = Text
+PartTexts = List(Text)
+
+PartTexts & Twin -> TwinCount
+  TwinCount = Length(PartTexts) - Length(Filtered(PartTexts & Text != Text(Twin)))
+
+PartTexts -> TogetherText
+  TogetherText = Joint(Mark = " & " & Texts = NumberedParts(Int = 1 & PartTexts))
+
+Shape -> WitChoices | Unbindable
+  Unbindable = "anonymous type without a name"
+    when Family(Shape) = "map" | (Family(Shape) = "list" & Length(Arms(Shape)) != 1)
+  Unbindable = "inline tuple of arity {Length(Arms(Shape))} (introduce a named record in the WIT)"
+    when Family(Shape) = "tuple"
+  Unbindable = Family(Shape) when Family(Shape) = ("error-context" | "future" | "stream")
+  WitChoices
+    = HeldChoices(Held = NthHeld(Arms(Shape) & 1)) then HeldChoices(Held = NthHeld(Arms(Shape) & 2))
+    when Family(Shape) = "result"
+  WitChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 1)) then "Nothing"
+    when Family(Shape) = "option"
+  WitChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 1)) when Family(Shape) = "borrow"
+  WitChoices = List("Bool") when Family(Shape) = "bool"
+  WitChoices = List("Float") when Family(Shape) = ("f32" | "f64")
+  WitChoices = List("Int")
+    when Family(Shape) = ("s16" | "s32" | "s64" | "s8" | "u16" | "u32" | "u64" | "u8")
+  WitChoices = List("List({ChoiceText(WitChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 1)))})")
+    when Family(Shape) = "list" & Length(Arms(Shape)) = 1
+  WitChoices = List("Text") when Family(Shape) = ("char" | "string")
+  WitChoices = List(Text(Pascal(Label = Dotless(Title = Family(Shape)))))
+    when Family(Shape)
+      != ("bool"
+            | "borrow"
+            | "char"
+            | "error-context"
+            | "f32"
+            | "f64"
+            | "future"
+            | "list"
+            | "map"
+            | "option"
+            | "result"
+            | "s16"
+            | "s32"
+            | "s64"
+            | "s8"
+            | "stream"
+            | "string"
+            | "tuple"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u8")
+
+TogetherText = Text
+Twin = Text
+TwinCount = Int
+Unbindable = Text
+WitChoices = List(Text)
+
+WitChoices -> ChoiceText
+  ChoiceText = Joint(Mark = " | " & Texts = WitChoices)
+
+WitChoices -> PartText
+  PartText = "({ChoiceText(WitChoices)})" when Length(WitChoices) != 1
+  PartText = ChoiceText(WitChoices) when Length(WitChoices) = 1

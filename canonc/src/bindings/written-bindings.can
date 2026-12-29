@@ -1,0 +1,353 @@
+Arm & Family & Label & Library & Lore & Shape & Unread from interfaces
+Cursor & FormWord & FormWords & IsNameWord & SourceName from core
+Dotless & Pascal & Title from checked
+Draft & Frontispiece & Joint & Mark & Relaid & Source & Texts & Unique from written
+Nth & Sheet & Sheets from canonc
+SheetText from canonc.stamped
+
+BindingDraft = BindingItems & FiledTypes & IsHosted & SkippedNotes & TakenTitles
+
+BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft
+  ItemName = Pascal(Label = Dotless(Title = Text(WitKey)))
+  TypedDraft = BindingDraft when IsAbroadAlias(BindingHome & Shape)
+  TypedDraft = BindingDraft(
+    BindingDraft
+    & BindingItems = (BindingItems(BindingDraft) then TypeItems)
+    & TakenTitles = (TakenTitles(BindingDraft) then Text(ItemName))
+  )
+    when IsAbroadAlias(BindingHome & Shape) = False
+      & TypeItems(ItemName & Shape & StapleNames) = TypeItems
+      & IsOwnFile(Family(Shape)) = False
+  TypedDraft = BindingDraft(
+    BindingDraft
+    & FiledTypes = (FiledTypes(BindingDraft)
+         then BindingFile(
+                BindingItems = TypeItems
+                & FileCases = CaseTitles(Shape)
+                & FileHome = BindingHome
+                & FilePath = "{HomePath(BindingHome)}{Lowercased(Dotless(Title = Text(WitKey)))}/main.can"
+                & SkippedNotes = List(Text)()
+              ))
+  )
+    when IsAbroadAlias(BindingHome & Shape) = False
+      & TypeItems(ItemName & Shape & StapleNames) = TypeItems
+      & IsOwnFile(Family(Shape))
+  TypedDraft = BindingDraft(
+    BindingDraft
+    & SkippedNotes = (SkippedNotes(BindingDraft) then "{BindingHome}: type {ItemName} ({Unbindable})")
+  )
+    when IsAbroadAlias(BindingHome & Shape) = False
+      & TypeItems(ItemName & Shape & StapleNames) = Unbindable
+
+BindingDraft & BindingHome & Lore & Shape & WitKey -> BoundDraft
+  BoundDraft = BindingDraft(
+    BindingDraft
+    & BindingItems = (BindingItems(BindingDraft) then FunctionItems)
+    & IsHosted = (IsHosted(BindingDraft) | IsFreeLeaf(KeyLeaf))
+    & TakenTitles = (TakenTitles(BindingDraft) then Text(LeafTitle(KeyLeaf)))
+  )
+    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = FunctionItems
+      & IsClashing = False
+  BoundDraft = BindingDraft(
+    BindingDraft
+    & SkippedNotes = (SkippedNotes(BindingDraft)
+         then "{BindingHome}: fn {KeyLeaf} (`{LeafTitle(KeyLeaf)}` already names another declaration)")
+  )
+    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = FunctionItems & IsClashing
+  BoundDraft = BindingDraft(
+    BindingDraft
+    & SkippedNotes = (SkippedNotes(BindingDraft) then "{BindingHome}: fn {KeyLeaf} ({Unbindable})")
+  )
+    when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = Unbindable
+  IsClashing
+    = (Contains(TakenTitles(BindingDraft) & Text(LeafTitle(KeyLeaf))) & IsBuilder(KeyLeaf) = False)
+  KeyLeaf = Substring(Text(WitKey) & From = Length(BindingHome) + 2 & To = Length(WitKey))
+
+BindingDraft & HostTitle -> HostedItems
+  HostedItems
+    = BindingItems(BindingDraft)
+        then DeclaredItems(ItemBody = "Nothing" & ItemName = Text(HostTitle))
+    when IsHosted(BindingDraft)
+  HostedItems = BindingItems(BindingDraft) when IsHosted(BindingDraft) = False
+
+BindingFile = BindingItems & FileCases & FileHome & FilePath & SkippedNotes
+
+BindingFile & DeclarerMap -> ImportMap
+  ImportMap = Folded(
+    Sorted(MentionedNames(BindingFile))
+    & ImportMap = Map(Text & Text)()
+    & (ImportMap & Text -> ImportMap
+        ImportMap = ImportMap
+          when Value(Key = Text & Map = DeclarerMap) = Value & Contains(Value & " ")
+        ImportMap = ImportMap when Value(Key = Text & Map = DeclarerMap) = Nothing
+        ImportMap = Inserted(
+          Key = Value
+          & Map = ImportMap
+          & Value = JoinedImport(FileModule = Value & ImportMap & ItemName = Text)
+        )
+          when Value(Key = Text & Map = DeclarerMap) = Value & Contains(Value & " ") = False
+      )
+  )
+
+BindingFile & DeclarerMap -> LaidBinding
+  LaidBinding = "" when Length(BindingItems(BindingFile)) = 0
+  LaidBinding = Substring(
+    Text = Relaid(
+      Draft(
+        Frontispiece = ImportText(ImportMap(BindingFile & DeclarerMap))
+        & Source = Joint(
+            Mark = "\n\n"
+            & Texts = List(BindingItems(BindingFile) & (BindingItem -> Text = ItemText(BindingItem)))
+          )
+      )
+    )
+    & From = 2
+    & To = 1000000000
+  )
+    when Length(BindingItems(BindingFile)) != 0
+
+BindingFile -> ItemWords
+  ItemWords = Folded(
+    BindingItems(BindingFile)
+    & ItemWords = List(Text)()
+    & (BindingItem & ItemWords -> ItemWords
+        = ItemWords
+            then List(
+                   FormWords(Cursor = 1 & Text = ItemBody(BindingItem))
+                   & (FormWord -> Text = WordText(FormWord))
+                 )
+      )
+  )
+
+BindingFile -> MentionedNames
+  MentionedNames = Filtered(
+    Unique(Texts = ItemWords(BindingFile))
+    & (IsNameWord(Text) & Contains(OwnTitles & Text) = False)
+  )
+  OwnTitles
+    = List(BindingItems(BindingFile) & (BindingItem -> Text = ItemName(BindingItem)))
+        then FileCases(BindingFile)
+
+BindingFiles = List(BindingFile)
+
+BindingFiles -> DeclarerMap
+  DeclarerMap = Folded(
+    BindingFiles
+    & DeclarerMap = Map(Text & Text)()
+    & (BindingFile & DeclarerMap -> DeclarerMap
+        = Folded(
+            BindingItems(BindingFile)
+            & DeclarerMap
+            & (BindingItem & DeclarerMap -> DeclarerMap
+                = Inserted(
+                    Key = Text(ItemName(BindingItem))
+                    & Map = DeclarerMap
+                    & Value = DeclarersText(BindingItem & DeclarerMap & FileModule(FilePath(BindingFile)))
+                  )
+              )
+          )
+      )
+  )
+
+BindingFiles -> WrittenBindings
+  DeclarerMap = DeclarerMap(BindingFiles)
+  WrittenBindings = Folded(
+    BindingFiles
+    & WrittenBindings = ""
+    & (BindingFile & WrittenBindings -> WrittenBindings
+        = "{WrittenBindings}{SheetText(Text = FilePath(BindingFile))}{
+            SheetText(Text = FileHome(BindingFile))
+          }{SheetText(Text = Joint(Mark = "\n" & Texts = SkippedNotes(BindingFile)))}{
+            SheetText(Text = LaidBinding(BindingFile & DeclarerMap))
+          }"
+      )
+  )
+
+BindingHome = Text
+
+BindingHome & Lore & StapleNames -> FirstFiles
+  FirstFiles
+    = List(
+          BindingFile(
+            BindingItems = HostedItems(BindingDraft = FullDraft & HostTitle(BindingHome))
+            & FileCases = List(Text)()
+            & FileHome = BindingHome
+            & FilePath = "{HomePath(BindingHome)}main.can"
+            & SkippedNotes(FullDraft)
+          )
+        )
+        then FiledTypes(FullDraft)
+  FullDraft = Folded(
+    Filtered(HomeKeys & Contains(Text & "#"))
+    & BindingDraft = TypeDraft
+    & (BindingDraft & Text -> BindingDraft
+        BindingDraft = BindingDraft when Value(Key = Text & Map = Lore) = Nothing
+        BindingDraft = BoundDraft(BindingDraft & BindingHome & Lore & Shape & WitKey = Text)
+          when Value(Key = Text & Map = Lore) = Shape
+      )
+  )
+  HomeKeys = Filtered(LoreKeys(Lore) & KeyHome(WitKey = Text) = Text(BindingHome))
+  TypeDraft = Folded(
+    Filtered(HomeKeys & Contains(Text & "#") = False)
+    & BindingDraft = BindingDraft(
+        BindingItems = List(BindingItem)()
+        & FiledTypes = List(BindingFile)()
+        & IsHosted = False
+        & SkippedNotes = List(Text)()
+        & TakenTitles = List(Text)()
+      )
+    & (BindingDraft & Text -> BindingDraft
+        BindingDraft = BindingDraft when Value(Key = Text & Map = Lore) = Nothing
+        BindingDraft = TypedDraft(BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey = Text)
+          when Value(Key = Text & Map = Lore) = Shape
+      )
+  )
+
+BindingHome & Shape -> IsAbroadAlias
+  IsAbroadAlias
+    = (Contains(Text(Family(Shape)) & "/")
+         & StartsWith(Text(Family(Shape)) & "{BindingHome}.") = False)
+
+BindingHome -> HomePath
+  EditionText = "" when Contains(Text(BindingHome) & "@") = False
+  EditionText = "@{Sheet(Nth = 2 & Sheets = Split(Separator = "@" & Text(BindingHome)))}"
+    when Contains(Text(BindingHome) & "@")
+  HomePath = "{
+    Joint(
+      Mark = "/"
+      & Texts = Split(
+          Separator = ":"
+          & Text = Joint(
+              Mark = "_"
+              & Texts = Split(Separator = "-" & Text = Sheet(Nth = 1 & Sheets = HomeTexts))
+            )
+        )
+    )
+  }{EditionText}/{InterfaceLabel(BindingHome)}/"
+  HomeTexts = Split(Separator = "/" & Text(BindingHome))
+
+BindingHome -> HostTitle
+  HostTitle = SourceName(Text = Pascal(Label = InterfaceLabel(BindingHome)))
+
+BindingHome -> InterfaceLabel
+  InterfaceLabel = Sheet(
+    Nth = 1
+    & Sheets = Split(
+        Separator = "@"
+        & Text = Sheet(Nth = 2 & Sheets = Split(Separator = "/" & Text(BindingHome)))
+      )
+  )
+
+BindingHomes = List(Text)
+
+BindingItem & DeclarerMap & FileModule -> DeclarersText
+  DeclarersText = "{Text} {FileModule}"
+    when Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Text & Text != Text(FileModule)
+  DeclarersText = FileModule
+    when Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Nothing
+  DeclarersText = Text
+    when Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Text & Text = Text(FileModule)
+
+BoundDraft = BindingDraft
+CaseTitles = List(Text)
+DeclarerMap = Map(Text & Text)
+DeclarersText = Text
+EditionText = Text
+FileCases = List(Text)
+FileHome = Text
+FileModule = Text
+
+FileModule & ImportMap & ItemName -> JoinedImport
+  JoinedImport = "{Text} & {ItemName}" when Value(Key = Text(FileModule) & Map = ImportMap) = Text
+  JoinedImport = ItemName when Value(Key = Text(FileModule) & Map = ImportMap) = Nothing
+
+FilePath = Text
+
+FilePath -> FileModule
+  FileModule = Joint(
+    Mark = "."
+    & Texts = List(
+        Taken(PathTexts & Length(PathTexts) - 1)
+        & (Text -> Text = Sheet(Nth = 1 & Sheets = Split(Separator = "@" & Text)))
+      )
+  )
+  PathTexts = Split(Separator = "/" & Text(FilePath))
+
+FiledTypes = List(BindingFile)
+FirstFiles = BindingFiles
+FullDraft = BindingDraft
+HomeKeys = List(Text)
+HomePath = Text
+HomeTexts = List(Text)
+HostedItems = BindingItems
+ImportMap = Map(Text & Text)
+
+ImportMap -> ImportText
+  ImportText = Folded(
+    Keys(ImportMap)
+    & ImportText = ""
+    & (ImportText & Text -> ImportText
+        ImportText = "{ImportText}{Value} from {Text}\n"
+          when Value(Key = Text & Map = ImportMap) = Value
+        ImportText = ImportText when Value(Key = Text & Map = ImportMap) = Nothing
+      )
+  )
+
+ImportText = Text
+InterfaceLabel = Text
+IsAbroadAlias = Bool
+IsClashing = Bool
+IsHosted = Bool
+ItemWords = List(Text)
+JoinedImport = Text
+KeyHome = Text
+LaidBinding = Text
+
+Lore & StapleNames -> BindingFiles
+  BindingFiles = Folded(
+    BindingHomes(Lore)
+    & BindingFiles = List(BindingFile)()
+    & (BindingFiles & Text -> BindingFiles
+        = BindingFiles then FirstFiles(BindingHome = Text & Lore & StapleNames)
+      )
+  )
+
+Lore -> BindingHomes
+  BindingHomes = Unique(Texts = List(LoreKeys(Lore) & (Text -> Text = KeyHome(WitKey = Text))))
+
+Lore -> LoreKeys
+  LoreKeys = List(Keys(Lore) & (Text -> Text = Text))
+
+LoreKeys = List(Text)
+MentionedNames = List(Text)
+OwnTitles = List(Text)
+PathTexts = List(Text)
+
+Shape -> CaseTitles
+  CaseTitles = List(Arms(Shape) & (Arm -> Text = Pascal(Label(Arm))))
+    when Family(Shape) = ("enum" | "variant")
+  CaseTitles = List(Text)() when Family(Shape) != ("enum" | "variant")
+
+Sheets -> WrittenBindings
+  WrittenBindings = "!{Unread}"
+    when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
+  WrittenBindings = WrittenBindings(BindingFiles(Lore = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
+    when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
+
+SkippedNotes = List(Text)
+TakenTitles = List(Text)
+TypeDraft = BindingDraft
+TypedDraft = BindingDraft
+WitKey = Text
+
+WitKey -> KeyHome
+  KeyHome = Sheet(Nth = 1 & Sheets = Split(Separator = "#" & Text(WitKey)))
+    when Contains(Text(WitKey) & "#")
+  KeyHome = Substring(
+    Text(WitKey)
+    & From = 1
+    & To = Length(WitKey) - Length(Dotless(Title = Text(WitKey))) - 1
+  )
+    when Contains(Text(WitKey) & "#") = False
+
+WrittenBindings = Text

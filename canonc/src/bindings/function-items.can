@@ -1,0 +1,126 @@
+Arm & Arms & Family & Form & Held & IsPassable & Label & Lore & Shape from interfaces
+Dotless & Pascal & Title from checked
+Texts & Unique from written
+
+Arm & Lore -> IsPassed
+  IsPassed = False when Held(Arm) = Nothing
+  IsPassed = IsPassable(Form = Shape & Lore) when Held(Arm) = Shape
+
+FunctionItems = BindingItems
+GivenItems = BindingItems
+
+Held -> HeldShape
+  HeldShape = Shape when Held = Shape
+  HeldShape = Shape(Arms = List(Arm)() & Family = "") when Held = Nothing
+
+HeldShape = Shape
+
+HeldShape -> TupleText | Unbindable
+  RowParts = ArmParts(Arms(Shape(HeldShape)))
+  TupleText = TogetherText(PartTexts = RowParts)
+    when Length(Unique(Texts = RowParts)) = 1 & Length(RowParts) > 1
+  Unbindable = "inline tuple of arity {Length(RowParts)} with parts of different types"
+    when Length(Unique(Texts = RowParts)) != 1 | Length(RowParts) <= 1
+
+HostTitle = Text
+
+HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
+  FunctionItems
+    = ReturnItems(ItemName = LeafTitle & KeyLeaf & NthHeld(Arms(Shape) & 1))
+        then BindingItem(
+               ItemBody
+               & ItemName = LeafTitle
+               & ItemText = "{ItemBody}{WorldText(HostTitle & KeyLeaf & ParameterArms)}\n  \"{KeyLeaf}\""
+             )
+    when IsDeferred(Shape) = False & First(UnpassedArms) = Nothing
+  ItemBody = "{InputText(HostTitle & KeyLeaf & ParameterArms)} -> {
+    ChoiceText(
+      WitChoices = Unique(
+        Texts = (List(Text(LeafTitle)) then RefusalChoices(KeyLeaf & NthHeld(Arms(Shape) & 1)))
+      )
+    )
+  }"
+  LeafTitle = LeafTitle(KeyLeaf)
+  ParameterArms = Skipped(Arms(Shape) & 1)
+  Unbindable = "async (v1 skips async)" when IsDeferred(Shape)
+  Unbindable = "parameter `{Label(Arm)}` (no Canon value passes as it)"
+    when IsDeferred(Shape) = False & First(UnpassedArms) = Arm
+  UnpassedArms = Filtered(ParameterArms & IsPassed(Arm & Lore) = False)
+
+HostTitle & KeyLeaf & ParameterArms -> InputText | Unbindable
+  InputText = "Nothing" when Length(ParameterArms) = 0 & IsFreeLeaf(KeyLeaf) = False
+  InputText = HostTitle when Length(ParameterArms) = 0 & IsFreeLeaf(KeyLeaf)
+  InputText = TogetherText(PartTexts = ArmParts(Arms = ParameterArms))
+    when Length(ParameterArms) != 0
+
+HostTitle & KeyLeaf & ParameterArms -> WorldText
+  WorldText = " ! {HostTitle}" when Length(ParameterArms) != 0 & IsFreeLeaf(KeyLeaf)
+  WorldText = "" when Length(ParameterArms) = 0 | IsFreeLeaf(KeyLeaf) = False
+
+InputText = Text
+IsBuilder = Bool
+IsDeferred = Bool
+IsFreeLeaf = Bool
+IsPassed = Bool
+IsTupleRow = Bool
+
+ItemName & KeyLeaf & NthHeld -> ReturnItems | Unbindable
+  ReturnItems = DeclaredItems(ItemBody = "Nothing" & ItemName)
+    when IsBuilder(KeyLeaf) = False & NthHeld = Nothing
+  ReturnItems = GivenItems(ItemName & Shape) when IsBuilder(KeyLeaf) = False & NthHeld = Shape
+  ReturnItems = List(BindingItem)() when IsBuilder(KeyLeaf)
+
+ItemName & Shape -> GivenItems | Unbindable
+  GivenItems
+    = DeclaredItems(ItemBody = "List({ItemName}Item)" & ItemName)
+        then DeclaredItems(
+               ItemBody = TupleText(HeldShape(Held = NthHeld(Arms(Shape) & 1)))
+               & ItemName = "{ItemName}Item"
+             )
+    when Family(Shape) != "result" & IsTupleRow(Shape)
+  GivenItems = DeclaredItems(
+    ItemBody = ChoiceText(WitChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 1)))
+    & ItemName
+  )
+    when Family(Shape) = "result"
+  GivenItems = DeclaredItems(ItemBody = ChoiceText(WitChoices(Shape)) & ItemName)
+    when Family(Shape) != "result" & IsTupleRow(Shape) = False
+
+KeyLeaf = Text
+
+KeyLeaf & NthHeld -> RefusalChoices | Unbindable
+  RefusalChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 2))
+    when NthHeld = Shape & Family(Shape) = "result" & IsBuilder(KeyLeaf) = False
+  RefusalChoices = List(Text)()
+    when NthHeld = Shape & (Family(Shape) != "result" | IsBuilder(KeyLeaf))
+  RefusalChoices = List(Text)() when NthHeld = Nothing
+
+KeyLeaf -> IsBuilder
+  IsBuilder = StartsWith(Text(KeyLeaf) & "[constructor]")
+
+KeyLeaf -> IsFreeLeaf
+  IsFreeLeaf = (StartsWith(Text(KeyLeaf) & "[") = False)
+
+KeyLeaf -> LeafTitle
+  LeafTitle = Pascal(Label = Dotless(Title = Text(KeyLeaf))) when IsBuilder(KeyLeaf) = False
+  LeafTitle = Pascal(Label = Substring(Text(KeyLeaf) & From = 14 & To = Length(KeyLeaf)))
+    when IsBuilder(KeyLeaf)
+
+LeafTitle = Text
+ParameterArms = Arms
+RefusalChoices = List(Text)
+ReturnItems = BindingItems
+RowParts = List(Text)
+
+Shape -> IsDeferred
+  IsDeferred = (Length(Filtered(Taken(Arms(Shape) & 1) & Label(Arm) = "async")) != 0)
+
+Shape -> IsTupleRow
+  IsTupleRow
+    = (Family(Shape) = "list"
+         & Length(Arms(Shape)) = 1
+         & Family(Shape = HeldShape(Held = NthHeld(Arms(Shape) & 1))) = "tuple")
+
+TupleText = Text
+UnpassedArms = Arms
+WorldText = Text
