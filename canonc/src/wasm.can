@@ -90,12 +90,10 @@ Assembly & Catalog & Data & Entry & Imports & Items & Served -> Sealed
   Sealed = Launched(Assembly & Data & Imports & Index = Int) when Entry = Int & Served = False
 
 Assembly & Catalog & Gathered & Item & Items & Lowereds -> Grafted
-  Grafted = Assembly
-    when Item = Arrow & Length(Parameters(Arrow)) = 0 & At(Lowereds & Gathered) = Nothing
   Grafted = Assembly when Item = (Signature | Typedef)
-  Grafted = Assembly when Item = Arrow & Length(Parameters(Arrow)) != 0
+  Grafted = Assembly when Item = Arrow & At(Lowereds & Gathered) = Nothing
   Grafted = Grafted(Arrow & Assembly & Catalog & Gathered & Items & Lowered)
-    when Item = Arrow & Length(Parameters(Arrow)) = 0 & At(Lowereds & Gathered) = Lowered
+    when Item = Arrow & At(Lowereds & Gathered) = Lowered
 
 Assembly & Catalog & Gathered & Items & Lowereds -> Assembled
   Assembled = Assembled(
@@ -268,36 +266,7 @@ Bodies -> Flat
   Flat = List() when Length(Bodies) = 1 & First(Bodies) = Nothing
 
 Breadth = Int
-Brink = Int
 Built = Wasm
-
-Catalog & Cursor & Items & Wishes -> Widened | Failure
-  Upto = Brink(Cursor & Text = Wishes)
-  Widened = Items when Cursor > Length(Wishes)
-  Widened = Widened(
-    Catalog
-    & Cursor = Upto + 1
-    & Items = Granted(Catalog & Items & Named = Substring(Text = Wishes & From = Cursor & To = Upto - 1))
-    & Wishes
-  )
-    when Cursor <= Length(Wishes)
-
-Catalog & Earlier & Gathered & Item & Items & Shelf -> Relowered
-  Idle = Lowered(Code = List() & Locals = List() & Named = "")
-  Relowered = Idle when Item = (Signature | Typedef)
-  Relowered = Idle when Item = Arrow & Length(Parameters(Arrow)) != 0
-  Relowered = Lowered
-    when Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Earlier = Lowered
-      & Substring(Text = Named(Lowered) & From = 1 & To = 1) != "!"
-  Relowered = Lowered(Crate = Crate(Arrow & Catalog & Gathered & Items & Shelf))
-    when Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Earlier = Lowered
-      & Substring(Text = Named(Lowered) & From = 1 & To = 1) = "!"
-  Relowered = Lowered(Crate = Crate(Arrow & Catalog & Gathered & Items & Shelf))
-    when Item = Arrow & Length(Parameters(Arrow)) = 0 & Earlier = Nothing
 
 Catalog & Gathered & Inputs & Items & Params -> Bindings
   Bindings
@@ -322,31 +291,15 @@ Catalog & Gathered & Inputs & Items -> Lanes
     when At(Inputs & Gathered) = Type
   Lanes = List() when At(Inputs & Gathered) = Nothing
 
-Catalog & Gathered & Items & Lowereds & Prior & Shelf -> Drafted
-  Drafted = Drafted(
-    Catalog
-    & Gathered = Gathered + 1
-    & Items
-    & Lowereds = (Lowereds
-         then Relowered(Catalog & Earlier = At(Prior & Gathered) & Gathered & Item & Items & Shelf))
-    & Prior
-    & Shelf
-  )
+Catalog & Gathered & Items & Lowereds & Shelf -> Drafted
+  Drafted = Drafted(Catalog & Gathered = Gathered + 1 & Items & Lowereds = (Lowereds then Lowered) & Shelf)
     when At(Items & Gathered) = Item
   Drafted = Lowereds when At(Items & Gathered) = Nothing
+  Lowered = Lowered(Code = List() & Locals = List() & Named = "") when Item = (Signature | Typedef)
+  Lowered = Lowered(Crate = Crate(Arrow & Catalog & Gathered & Items & Shelf)) when Item = Arrow
 
-Catalog & Imports & Items & Lowereds & Pool -> Wasm | Failure
-  Failure = "{Wishes(Lowereds)}: instantiated twice"
-    when Wishes(Lowereds) != ""
-      & Length(Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))) = Length(Items)
-  Wasm = Round(
-    Catalog = Recataloged(Catalog & Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds)))
-    & Imports
-    & Items = Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))
-    & Prior = Lowereds
-  )
-    when Wishes(Lowereds) != ""
-      & Length(Widened(Catalog & Cursor = 1 & Items & Wishes(Lowereds))) != Length(Items)
+Catalog & Imports & Items & Pool -> Wasm | Failure
+  Lowereds = Drafted(Catalog & Gathered = 1 & Items & Lowereds = List() & Shelf(Pool))
   Wasm = Sealed(
     Assembly = Pruned(
       Assembly = Assembled(Assembly = Groundwork() & Catalog & Gathered = 1 & Items & Lowereds)
@@ -360,19 +313,6 @@ Catalog & Imports & Items & Lowereds & Pool -> Wasm | Failure
     & Items
     & Served(Items)
   )
-    when Wishes(Lowereds) = ""
-
-Catalog & Imports & Items & Pool & Prior -> Wasm | Failure
-  Wasm = Wasm(
-    Catalog
-    & Imports
-    & Items
-    & Lowereds = Drafted(Catalog & Gathered = 1 & Items & Lowereds = List() & Prior & Shelf(Pool))
-    & Pool
-  )
-
-Catalog & Imports & Items & Prior -> Round | Failure
-  Round = Wasm(Catalog & Imports & Items & Pool(Items) & Prior)
 
 Cells = Code
 Chartered = Wasm
@@ -430,15 +370,8 @@ Count & Index -> Indices
   Indices = Strided(Count & Index & Prefix = List())
 
 Counted = Code
-
-Cursor & Text -> Brink
-  Brink = Brink(Cursor = Cursor + 1 & Text)
-    when Substring(Text & From = Cursor & To = Cursor) != ("" | "\n")
-  Brink = Cursor when Substring(Text & From = Cursor & To = Cursor) = ("" | "\n")
-
 Data = Code
 Drafted = List(Lowered)
-Earlier = Lowered | Nothing
 Entry = Int | Nothing
 Exported = Int
 Exports = Code
@@ -538,7 +471,7 @@ Idle = Lowered
 Imported = Code
 
 Imports & Items -> Wasm | Failure
-  Wasm = Round(Catalog(Items) & Imports & Items & Prior = List())
+  Wasm = Wasm(Catalog(Items) & Imports & Items & Pool(Items))
 
 Index & Sluice -> Responder
   Responder = Counted(
@@ -655,18 +588,6 @@ Lowered -> Lament
     when Substring(Named(Lowered) & From = 1 & To = 1) = "!"
 
 Lowereds = List(Lowered)
-
-Lowereds -> Wishes
-  Wishes = Folded(
-    Lowereds
-    & ""
-    & (Lowered & Text -> Text
-        Text = "{Text}{Lament(Lowered)}\n"
-          when Substring(Text = Named(Lowered) & From = 1 & To = 2) = "!~"
-        Text = Text when Substring(Text = Named(Lowered) & From = 1 & To = 2) != "!~"
-      )
-  )
-
 Memory = Data
 Ninth = Code
 
@@ -720,12 +641,9 @@ Pool -> Memory
         then Tags(0)
         then Data(Pool)
 
-Prior = List(Lowered)
 Quayside = Index & Named
 Quaysides = List(Quayside)
-Relowered = Lowered
 Responder = Code
-Round = Wasm
 Runs = Int
 Sealed = Wasm
 Section = Int
@@ -748,5 +666,3 @@ Text -> Octets
 
 Upto = Int
 Wasm = List(Int)
-Widened = Items
-Wishes = Text

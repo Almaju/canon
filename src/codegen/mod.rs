@@ -11,7 +11,7 @@ pub(crate) use crate::playground as canonc;
 use crate::ast::{Expr, Item};
 use crate::library::Library;
 use crate::loader::LoadResult;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::error::Error;
 use wit_parser::Resolve;
 
@@ -36,26 +36,18 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
         path.starts_with("wasi:http/types@")
             || path.starts_with("wasi:") && wired.contains(&format!("\"{name}\""))
     };
-    let paths: HashMap<u32, &str> = loaded
-        .module
-        .items
-        .iter()
-        .filter_map(|item| match item {
-            Item::Function(f) => Some((f.span.piece, &f.extern_wasm.as_ref()?.path[..])),
-            Item::TypeDef(_) => None,
-        })
-        .collect();
     let mut bindings = Vec::new();
     for item in &mut program.items {
         let Item::Function(f) = item else { continue };
-        let Some(path) = paths.get(&f.span.piece) else {
+        let Some(external) = &f.extern_wasm else {
             continue;
         };
-        if let [Expr::StringLit { value, .. }] = &mut f.body.exprs[..] {
-            if !(crate::loader::is_library(f.span.file) && is_wired(path)) {
-                *value = path.to_string();
-                bindings.push(format!(" {path}"));
-            }
+        if !(crate::loader::is_library(f.span.file) && is_wired(&external.path)) {
+            bindings.push(format!(" {}", external.path));
+            f.body.exprs = vec![Expr::StringLit {
+                value: external.path.clone(),
+                span: f.span,
+            }];
         }
     }
     // An export is a binding seen from the other side: what it takes and

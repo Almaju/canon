@@ -6,7 +6,7 @@ Catalog & Items & Named -> Declared
   Declared = Nothing
     when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "To")
       & Beheld(Items & Named & Seating) = Nothing
-  Declared = Specialized(Named & Typedef)
+  Declared = Typedef
     when Stem(Named) != ("From" | "Html" | "Json" | "Option" | "Result" | "Run" | "To")
       & Beheld(Items & Named & Seating) = Typedef
   Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("From"))
@@ -32,28 +32,14 @@ Items & Named & Seating -> Beheld | Nothing
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
       & Item = Typedef
-      & Length(Types(Type(Typedef))) != 0
-      & Stem(Named(Type(Typedef))) != Stem(Named)
-  Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
-    when First(Seating) = Gathered
-      & At(Items & Gathered) = Item
-      & Item = Typedef
-      & Length(Types(Type(Typedef))) = 0
-      & Named(Type(Typedef)) != Stem(Named)
+      & Named(Type(Typedef)) != Named
   Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
     when First(Seating) = Gathered & At(Items & Gathered) = Item & Item = (Arrow | Signature)
   Beheld = Typedef
     when First(Seating) = Gathered
       & At(Items & Gathered) = Item
       & Item = Typedef
-      & Length(Types(Type(Typedef))) != 0
-      & Stem(Named(Type(Typedef))) = Stem(Named)
-  Beheld = Typedef
-    when First(Seating) = Gathered
-      & At(Items & Gathered) = Item
-      & Item = Typedef
-      & Length(Types(Type(Typedef))) = 0
-      & Named(Type(Typedef)) = Stem(Named)
+      & Named(Type(Typedef)) = Named
 
 Plain = Type
 

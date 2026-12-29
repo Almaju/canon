@@ -1,0 +1,20 @@
+Call = Mode & Tip
+
+Call & Kind -> Shown
+  Shown = "none" when Kind = Text
+  Shown = "other" when Kind = Other & Mode(Call) != Mode(Other)
+  Shown = "same" when Kind = Other & Mode(Call) = Mode(Other)
+
+Kind = Other | Text
+Mode = Text
+Other = Mode & Tip
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then Shown(Call(Mode = "a" & Tip = 1) & Kind(Other(Mode = "a" & Tip = 2)))
+        then Shown(Call(Mode = "b" & Tip = 1) & Kind(Other(Mode = "a" & Tip = 1)))
+        then Shown(Call(Mode = "b" & Tip = 1) & Kind("text"))
+
+Shown = Text
+Tip = Int

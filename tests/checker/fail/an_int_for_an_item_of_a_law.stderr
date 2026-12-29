@@ -1,0 +1,1 @@
+error[tests/checker/fail/an_int_for_an_item_of_a_law.can:8:36]: nothing gives a `Contains` from `Cutoffs` and `Int`: they are of one type

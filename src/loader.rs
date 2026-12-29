@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::{Arc, LazyLock, Mutex, OnceLock};
+use std::sync::{LazyLock, Mutex, OnceLock};
 
 /// Walk `items` and rewrite function-type aliases into real
 /// `Item::Function`s with `extern_wasm` populated, when the file is a
@@ -390,14 +390,8 @@ pub struct LoadResult {
     /// they ship with the compiler and aren't the user's responsibility
     /// to format. The entry file is always the first element.
     pub local_sources: Vec<LoadedSource>,
-    /// Every declaration loaded, as its file writes it, by the piece that
-    /// the items the passes read of it carry.
-    pub pieces: HashMap<u32, Arc<Item>>,
     /// The text of each example, by its piece.
     pub examples: HashMap<u32, String>,
-    /// Per file id, the internal spelling of each name it uses that
-    /// two modules declare (`Id` → `billing.Id`).
-    pub spellings: HashMap<u32, HashMap<String, String>>,
     /// Errors from the generic-instantiation pass (`stamped::expand`),
     /// reported through `check_loaded` alongside the checker's own.
     pub expand_errors: Vec<CanonError>,
@@ -409,8 +403,6 @@ pub struct LoadResult {
     pub laws: Vec<FunctionDef>,
     /// Why no body follows from them, reported once they are well typed.
     pub refusal: Option<CanonError>,
-    /// The entry `canon test` writes, calling each test of the file.
-    pub harness: Vec<Item>,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -790,8 +782,6 @@ struct Loading {
     /// bodies. No program can write one, so they never meet another
     /// declaration.
     found: HashMap<u32, HashMap<String, String>>,
-    /// Every declaration loaded, as `LoadResult::pieces` has them.
-    pieces: HashMap<u32, Arc<Item>>,
     /// What the compiler makes, each with the file of the type it is of.
     made: Vec<(u32, Vec<Item>)>,
 }
@@ -955,9 +945,7 @@ impl Loading {
             let Some(file) = file else {
                 return Ok((0, Vec::new()));
             };
-            let (items, written) = parsed_bundled_items(file)?;
-            self.pieces.extend(written);
-            return Ok((bundled_file_id(file), items));
+            return Ok((bundled_file_id(file), parsed_bundled_items(file)?));
         };
         let file = filed.file;
         if let Some(items) = self.settled.get(berth) {
@@ -968,7 +956,6 @@ impl Loading {
         };
         let written = &told.read.module;
         let module = told.found.as_ref().unwrap_or(written).clone();
-        self.pieces.extend(pieces(&module));
         let mut module = settled(module);
         if told.found.is_some() {
             let written = settled(written.clone());
@@ -1025,7 +1012,6 @@ impl Loading {
             let path = crate::error::file_path(file).unwrap_or_default();
             let text = crate::error::file_id(&format!("{path} (derived {nth})"));
             let module = numbered(module.clone(), text);
-            self.pieces.extend(pieces(&module));
             let mut module = settled(module);
             resolve_new_syntax(&mut module);
             self.made.push((file, module.items));
@@ -1057,7 +1043,6 @@ impl Loading {
             programs: HashMap::new(),
             settled: HashMap::new(),
             found: HashMap::new(),
-            pieces: HashMap::new(),
             made: Vec::new(),
         }
     }
@@ -1088,7 +1073,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         items.retain(|_| *of_items.next().unwrap());
         files.retain(|_| *of_files.next().unwrap());
     }
-    let spellings = qualify_names(&mut items, files, &loading, &cargo);
+    qualify_names(&mut items, files, &loading, &cargo);
     carry_once(&mut items, &mut start);
     let root = loading.root.as_deref();
     let mut module = Module {
@@ -1107,14 +1092,11 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         module,
         entry_items_start: start,
         local_sources,
-        pieces: loading.pieces,
         examples,
-        spellings,
         expand_errors,
         laws,
         refusal,
         library,
-        harness: Vec::new(),
     })
 }
 
@@ -1182,33 +1164,17 @@ impl Loading {
     }
 }
 
-/// The spelling of each contested name and of each name found, by the text
-/// that writes it.
-fn qualify_names(
-    items: &mut [Item],
-    files: Vec<u32>,
-    loading: &Loading,
-    cargo: &Cargo,
-) -> Spellings {
-    let mut maps = loading.contested(cargo);
+/// Spells each contested name of `items` as the file that writes it means it.
+fn qualify_names(items: &mut [Item], files: Vec<u32>, loading: &Loading, cargo: &Cargo) {
+    let maps = loading.contested(cargo);
     for (item, file) in items.iter_mut().zip(files) {
         if let Some(names) = maps.get(&file).cloned() {
             crate::ast::rename_by(item, &|name, of| {
                 let theirs = of.and_then(|of| maps.get(&of));
                 theirs.unwrap_or(&names).get(name).cloned()
             });
-            // What is written beside a type is another text.
-            let text = match item {
-                Item::Function(f) => f.span.file,
-                Item::TypeDef(td) => td.span.file,
-            };
-            maps.entry(text).or_insert(names);
         }
     }
-    for (file, names) in &loading.found {
-        maps.entry(*file).or_default().extend(names.clone());
-    }
-    maps
 }
 
 /// `error` in the words of the source, where it is written.
@@ -1552,7 +1518,7 @@ fn carry_once(items: &mut Vec<Item>, entry_items_start: &mut usize) {
 }
 
 /// What a constructor of one input takes.
-fn carried_from(f: &FunctionDef) -> String {
+pub(crate) fn carried_from(f: &FunctionDef) -> String {
     let receiver = f.receiver.iter().map(|r| r.name.clone());
     let params = { f.params.iter() }.map(|p| crate::ast::type_expr_canonical(&p.ty));
     receiver.chain(params).collect::<Vec<_>>().join(" ")
@@ -1742,16 +1708,6 @@ fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
     }
 }
 
-/// The items the passes read of a file, and those it writes, by their piece.
-type Parsed = (Vec<Item>, HashMap<u32, Arc<Item>>);
-
-/// The declarations of `module`, as `LoadResult::pieces` has them.
-fn pieces(module: &Module) -> HashMap<u32, Arc<Item>> {
-    let items = module.items.iter();
-    let pieces = items.map(|item| (item.span().piece, Arc::new(item.clone())));
-    pieces.collect()
-}
-
 /// Lex + parse + bind + resolve a bundled file, memoised per file.
 ///
 /// Bundled sources are `'static`, and the processing here depends only
@@ -1764,9 +1720,9 @@ fn pieces(module: &Module) -> HashMap<u32, Arc<Item>> {
 /// to clone (it's a plain AST), and the cache key pairs the path with
 /// the source pointer so a path collision can never return the wrong
 /// bytes.
-fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
+fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     // Key: (path, source pointer) — see the doc comment above.
-    type Cache = HashMap<(&'static str, usize), Parsed>;
+    type Cache = HashMap<(&'static str, usize), Vec<Item>>;
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(Cache::new()));
     let told = prelude::told(current);
@@ -1776,9 +1732,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     }
 
     let file = bundled_file_id(current);
-    let written = numbered(unpacked(told.tree()), file);
-    let kept = pieces(&written);
-    let mut module = settled(written);
+    let mut module = settled(numbered(unpacked(told.tree()), file));
     // A bundled file at a versioned package path
     // (`wasi/random@0.3.0/random.can`) seeds its path-derived URN,
     // exactly like a vendored file under `deps/`.
@@ -1788,9 +1742,8 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Parsed> {
     note_functions(&mut module, laws.as_ref());
     resolve_new_syntax(&mut module);
 
-    let parsed = (module.items, kept);
-    cache.lock().unwrap().insert(key, parsed.clone());
-    Ok(parsed)
+    cache.lock().unwrap().insert(key, module.items.clone());
+    Ok(module.items)
 }
 
 /// The id spans lexed from a bundled file carry.

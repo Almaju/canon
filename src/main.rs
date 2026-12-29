@@ -1538,7 +1538,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     // Each equation is numbered (`=1`, `=2`, …) so the harness can call
     // it, and labelled with what it says.
     let mut equations: Vec<String> = Vec::new();
-    let mut lefts: Vec<(Expr, Expr)> = Vec::new();
+    let mut lefts: Vec<Expr> = Vec::new();
     let mut file = 0;
     let mut items = std::mem::take(&mut loaded.module.items);
     for item in &mut items[loaded.entry_items_start..] {
@@ -1549,13 +1549,8 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         let Some(text) = loaded.written(&f.span) else {
             continue;
         };
-        // `canonc` is handed the example as its file writes it.
-        let written = match loaded.pieces.get(&f.span.piece).map(|item| &**item) {
-            Some(Item::Function(f)) => f.sides().map_or(left, |(left, _)| left),
-            _ => left,
-        };
         file = f.span.file;
-        lefts.push((left.clone(), written.clone()));
+        lefts.push(left.clone());
         let lines: Vec<&str> = text.lines().map(str::trim).collect();
         equations.push(lines.join(" "));
         f.name.name = format!("{}{}", canon::ast::EQUATION, equations.len());
@@ -1581,19 +1576,12 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     let given: Vec<bool> = given
         .into_iter()
         .enumerate()
-        .map(|(i, values)| values.map(|values| gives(&mut loaded, file, i + 1, values)))
+        .map(|(i, value)| value.map(|value| gives(&mut loaded, file, i + 1, value)))
         .map(|given| given.is_some())
         .collect();
     let equations: Vec<_> = equations.into_iter().zip(given).collect();
     let body = test_body(&tests, &equations);
-    // `canonc` is handed the equation numbered `=1` as `Equation1`.
-    let mut harness = made::passage(received.clone(), made::ty("Run"), body.clone());
-    canon::ast::each_name(&mut harness, &mut |name, _| {
-        *name = name.replace(canon::ast::EQUATION, "Equation");
-    });
-    loaded.harness = vec![harness];
-    let fails = made::of("Result", vec![made::ty("Unit"), made::ty("String")]);
-    let mut main = made::passage(received.clone(), fails, body);
+    let mut main = made::passage(received.clone(), made::ty("Run"), body);
     if let Item::Function(f) = &mut main {
         f.name.name = "main".to_string();
         f.anonymous = false;
@@ -1622,32 +1610,18 @@ fn given_by(n: usize) -> String {
     format!("Given{}{n}", canon::ast::EQUATION)
 }
 
-/// Declares the text of what the `n`th example gives: `value` as the passes
-/// read it, `written` as its file writes it.
-fn gives(loaded: &mut LoadResult, file: u32, n: usize, [value, written]: [Expr; 2]) {
-    let declared = |name: &str, value: Expr| {
-        let gives = made::passage(vec![], made::ty(name), value);
-        let module = Module {
-            imports: vec![],
-            items: vec![made::named(name, made::ty("String")), gives],
-            span: Span::default(),
-            wit: None,
-        };
-        canon::spans::numbered(module, file)
-    };
+/// Declares `value`, the text of what the `n`th example gives.
+fn gives(loaded: &mut LoadResult, file: u32, n: usize, value: Expr) {
     let name = given_by(n);
-    let mut written = declared(&name.replace(canon::ast::EQUATION, "Equation"), written);
-    // No file writes the name of a family's member (`Value<Map<…>>`).
-    for item in &mut written.items {
-        canon::ast::each_name(item, &mut |name, _| {
-            name.truncate(name.find('<').unwrap_or(name.len()));
-        });
-    }
-    let mut read = canon::settled::settled(declared(&name, value));
+    let gives = made::passage(vec![], made::ty(&name), value);
+    let module = Module {
+        imports: vec![],
+        items: vec![made::named(&name, made::ty("String")), gives],
+        span: Span::default(),
+        wit: None,
+    };
+    let mut read = canon::settled::settled(canon::spans::numbered(module, file));
     resolve_new_syntax(&mut read);
-    for (item, written) in read.items.iter().zip(written.items) {
-        loaded.pieces.insert(item.span().piece, written.into());
-    }
     loaded.module.items.extend(read.items);
 }
 

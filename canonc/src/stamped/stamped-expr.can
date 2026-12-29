@@ -180,9 +180,12 @@ Atlas & GivenType & HeadName -> IsKinNamed
   )
 
 Atlas & GivenType & IsLooseFit & Type -> IsBoundTo
-  IsBoundTo = IsAmongSame(LeftType = Type & Types = TypeKin(Atlas & Type = GivenType))
+  IsBoundTo
+    = (Title(Type = GivenType) = "_"
+         | IsAmongSame(LeftType = Type & Types = TypeKin(Atlas & Type = GivenType)))
     when IsLooseFit
-  IsBoundTo = IsSameType(LeftType = Type & RightType = GivenType) when IsLooseFit = False
+  IsBoundTo = (Title(Type = GivenType) = "_" | IsSameType(LeftType = Type & RightType = GivenType))
+    when IsLooseFit = False
 
 Atlas & GivenType & LetterBindings & PatternType -> IsReadAs
   IsReadAs = Contains(
@@ -195,6 +198,14 @@ Atlas & GivenType & LetterBindings & PatternType -> IsReadAs
     when Length(Types(PatternType)) = 0
       & Value(Key = Title(Type = PatternType) & Map = LetterBindings) = Nothing
   IsReadAs = False when Length(Types(PatternType)) != 0
+
+Atlas & GivenType & PatternType -> IsTakingType
+  IsTakingType
+    = (IsKinNamed(Atlas & GivenType & HeadName = HeadName(Type = PatternType))
+         | IsKnownName(Atlas & Title(Type = AliasStep)) = False)
+    when AliasStep(Atlas & Type = PatternType) = AliasStep
+  IsTakingType = IsKinNamed(Atlas & GivenType & HeadName = HeadName(Type = PatternType))
+    when AliasStep(Atlas & Type = PatternType) = Nothing
 
 Atlas & GivenType & PatternTypes -> IsAnyFitting
   FitFrame = FitFrame(Atlas & IsLooseFit = False & LetterNames = List(Text)())
@@ -335,7 +346,7 @@ Atlas & PatternTypes & ValueTypes -> IsTakingTypes
     when Length(PatternTypes) = Length(ValueTypes)
       & First(PatternTypes) = PatternType
       & First(ValueTypes) = GivenType
-      & IsKinNamed(Atlas & GivenType & HeadName = HeadName(Type = PatternType)) = False
+      & IsTakingType(Atlas & GivenType & PatternType) = False
   IsTakingTypes = False when Length(PatternTypes) != Length(ValueTypes)
   IsTakingTypes = IsTakingTypes(
     Atlas
@@ -345,7 +356,7 @@ Atlas & PatternTypes & ValueTypes -> IsTakingTypes
     when Length(PatternTypes) = Length(ValueTypes)
       & First(PatternTypes) = PatternType
       & First(ValueTypes) = GivenType
-      & IsKinNamed(Atlas & GivenType & HeadName = HeadName(Type = PatternType))
+      & IsTakingType(Atlas & GivenType & PatternType)
   IsTakingTypes = True
     when Length(PatternTypes) = Length(ValueTypes)
       & First(PatternTypes) = PatternType
@@ -540,6 +551,13 @@ Atlas & Type -> CasesOf
     when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
       & Item = Typedef
       & Shape(Typedef) = Variants
+
+Atlas & Type -> ContentForm
+  ContentForm = ContentForm(Atlas & Type = AliasStep)
+    when AliasStep(Atlas & Type) = AliasStep & Length(Types(Type)) != 0 & Length(Types(AliasStep)) != 0
+  ContentForm = Type
+    when AliasStep(Atlas & Type) = AliasStep & (Length(Types(Type)) = 0 | Length(Types(AliasStep)) = 0)
+  ContentForm = Type when AliasStep(Atlas & Type) = Nothing
 
 Atlas & Type -> DestinyTypes
   DestinyTypes = List(Type)() when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Nothing
@@ -883,7 +901,10 @@ CalleeAsk -> GuessedText
 CalleeAsk -> InferredCallee
   Atlas = Atlas(StampScope(CalleeAsk))
   CalleeTitle = Title(Type = CalleeType(CalleeAsk))
-  HeldTypes = List(HandedTypes(CalleeAsk) & (Type -> Type = HeldForm(Atlas & SeenTexts = List(Text)() & Type)))
+  HeldTypes = List(
+    HandedTypes(CalleeAsk)
+    & (Type -> Type = HeldForm(Atlas & SeenTexts = List(Text)() & Type = ContentForm(Atlas & Type)))
+  )
   InferredCallee = MadeCallee(CalleeAsk)
     when AnyMember(Atlas & Title = CalleeTitle & ValueTypes = HandedTypes(CalleeAsk)) = Nothing
       & AnyMember(Atlas & Title = CalleeTitle & ValueTypes = HeldTypes) = Nothing
@@ -1065,6 +1086,7 @@ CommandedCall = StampedExpr
 CommandsOf = Schemas
 CompletedType = Type
 CompletedTypes = Types
+ContentForm = Type
 DestinedCall = StampedExpr
 DestinedPart = StampedExpr
 DestinedParts = StampedParts
@@ -1154,6 +1176,15 @@ FaultCount & Operand & StampLedger & StampScope -> StampedOperand
     when Operand = Call
   StampedOperand = StampedExpr(
     StampPart = StartingPart(
+      Operand(Datum = Pieces(JsonStamp))
+      & Place(StampScope)
+      & Type = PlainType(Text = "Json")
+    )
+    & StampLedger(JsonStamp)
+  )
+    when Operand = Datum
+  StampedOperand = StampedExpr(
+    StampPart = StartingPart(
       Operand(Template = Pieces(PiecesStamp))
       & Place(StampScope)
       & Type = PlainType(Text = "String")
@@ -1176,11 +1207,6 @@ FaultCount & Operand & StampLedger & StampScope -> StampedOperand
     & StampLedger
   )
     when Operand = Quoted
-  StampedOperand = StampedExpr(
-    StampPart = StartingPart(Operand(Datum = Pieces(JsonStamp)) & Place(StampScope) & Type = UnsaidType())
-    & StampLedger(JsonStamp)
-  )
-    when Operand = Datum
   StampedOperand = StampedExpr(
     StampPart = StartingPart(Operand(Markup = Pieces(PiecesStamp)) & Place(StampScope) & Type = UnsaidType())
     & StampLedger(PiecesStamp)
@@ -1535,6 +1561,7 @@ IsSent = Bool
 IsShaped = Bool
 IsSpareType = Bool
 IsTakenBy = Bool
+IsTakingType = Bool
 IsTakingTypes = Bool
 IsTorn = Bool
 IsTornGiven = Bool

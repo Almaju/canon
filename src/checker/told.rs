@@ -26,24 +26,19 @@ struct Teller<'a> {
     bodies: HashMap<String, TypeExpr>,
 }
 
-/// The text of what each of `values` gives, where its type has one: of the
-/// value the passes read, and of the same as its file writes it. The value
-/// asked whether it is a case (`Colour(2) = Red`) is what is shown.
-pub fn shown(module: &Module, values: Vec<(Expr, Expr)>) -> Vec<Option<[Expr; 2]>> {
+/// The text of what each of `values` gives, where its type has one. The
+/// value asked whether it is a case (`Colour(2) = Red`) is what is shown.
+pub fn shown(module: &Module, values: Vec<Expr>) -> Vec<Option<Expr>> {
     let symbols = super::symbol_table(module);
     let planner = Teller::over(module, &symbols);
-    let asked = |value| match value {
-        Expr::Match { scrutinee, .. } => *scrutinee,
-        value => value,
-    };
-    let of_value = |(read, written)| {
-        let read = asked(read);
-        let ty = planner.type_of(&read)?;
-        let told = |value| {
-            let told = planner.told(value, &ty, 3)?;
-            Some(made::answering(told, &made::ty("String")))
+    let of_value = |value| {
+        let value = match value {
+            Expr::Match { scrutinee, .. } => *scrutinee,
+            value => value,
         };
-        Some([told(read)?, told(asked(written))?])
+        let ty = planner.type_of(&value)?;
+        let told = planner.told(value, &ty, 3)?;
+        Some(made::answering(told, &made::ty("String")))
     };
     values.into_iter().map(of_value).collect()
 }

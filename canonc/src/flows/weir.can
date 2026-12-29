@@ -1,4 +1,4 @@
-Actuals & Arguments & Arm & Arrow & Body & Capital & Captures & Carrier & Expr & Factors & Field & Inputs & Item & Items & Lofted & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Shape & Signature & Site & Stem & Step & Steps & Succeeded & Type & Typedef & Variant & Variants & Word from canonc
+Actuals & Arguments & Arm & Arrow & Body & Captures & Carrier & Expr & Factors & Field & Inputs & Item & Items & Lofted & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Shape & Signature & Site & Stem & Step & Steps & Succeeded & Type & Typedef & Variant & Variants & Word from canonc
 Cast & Spoken from bound
 
 Arrow -> Intake
@@ -167,7 +167,7 @@ Named & Word -> Drawn
   Drawn = Expr(Operand(Word) & Steps = List(Step(Field = Stem(Named))))
 
 Named -> IsMapped
-  IsMapped = (Capital(Named) = "Mapped")
+  IsMapped = (Named = "Mapped")
 
 Outlet = Text
 Poured = Items

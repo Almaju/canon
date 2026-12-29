@@ -5,6 +5,7 @@
 use crate::ast::*;
 use crate::checker::ruled::{unified, written, Places};
 use crate::error::{CanonError, Span};
+use crate::loader::carried_from;
 use crate::packed::{packed, unpacked};
 
 /// Spelled in every message on a condition that a type does not meet: what
@@ -97,13 +98,18 @@ fn mark(item: &Item) -> char {
         Item::Function(f) if f.is_law() => 'l',
         Item::Function(f) if f.sides().is_some() => 'x',
         Item::Function(f) if f.extern_wasm.is_some() => 'b',
-        Item::Function(f) if entry_world_of(&f.return_ty).is_some() => 'e',
-        _ => 'o',
+        Item::Function(f) => match entry_world_of(&f.return_ty) {
+            Some(EntryWorld::Cli) => 'e',
+            // Of the passages giving a `Response`, the one a request comes to.
+            Some(EntryWorld::Http) if carried_from(f).contains("Request") => 'e',
+            _ => 'o',
+        },
+        Item::TypeDef(_) => 'o',
     }
 }
 
 /// Whether `item` is written with letters: its copies stand for it.
-fn is_schema(item: &Item) -> bool {
+pub(crate) fn is_schema(item: &Item) -> bool {
     match item {
         Item::TypeDef(t) => !t.generic_params.is_empty(),
         Item::Function(f) => !f.generic_params.is_empty() && !f.is_law(),

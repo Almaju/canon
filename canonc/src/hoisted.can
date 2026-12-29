@@ -1,29 +1,5 @@
 Gathered & Item & Pattern from canonc
 
-Actuals & Arrow & Carrier & Catalog & Items & Named & Site -> Specific
-  Specific = Item(
-    Arrow(
-      Body = List(
-        Body(Arrow)
-        & (Expr -> Expr
-            = Recast(
-                Actuals = (Carrier then Actuals)
-                & Rewritten(Expr & Applying(Carrier & Named & Type(Arrow(Site))))
-                & Formals = (Named then Formals(Arrow))
-                & Catalog
-                & Items
-              )
-          )
-      )
-      & Inputs = Substituted(Actuals & Formals(Arrow) & Types = Swapping(Carrier & Inputs(Arrow) & Items))
-      & Parameters = Filtered(
-          Parameters(Arrow)
-          & Instantiated(Actuals & Formals(Arrow) & Named(Parameter)) = Named(Parameter)
-        )
-      & Retyped(Actuals & Formals(Arrow) & Type(Arrow))
-    )
-  )
-
 Applying = Carrier & Named & Type
 
 Arm & Rewrite -> Rearm
@@ -47,24 +23,16 @@ Arm -> Patterned
       )
   )
 
-Arrow & Carrier & Catalog & Items & Site -> Copied
-  Copied = Item(Arrow) when Facet(Arrow & Items) = Nothing
-  Copied = Specific(
-    Unified(
-      Actuals = Named(Parameters(Arrow))
-      & Expecting = Shaped(Items & Named(Type))
-      & Formals(Arrow)
-      & Gathered = 1
-      & Giving = Contour(Arrow(Site))
+Arrow & Carrier & Items & Site -> Copied
+  Copied = Item(
+    Arrow(
+      Arrow
+      & Body = Rebodied(Body(Arrow) & Rewrite = Applying(Carrier & Named(Type) & Type(Arrow(Site))))
+      & Inputs = Swapping(Carrier & Inputs(Arrow) & Items)
     )
-    & Arrow
-    & Carrier
-    & Catalog
-    & Items
-    & Named = Stem(Named(Type))
-    & Site
   )
     when Facet(Arrow & Items) = Type
+  Copied = Item(Arrow) when Facet(Arrow & Items) = Nothing
 
 Arrow & Items -> Facet
   Facet = Nothing when First(Filtered(Inputs(Arrow) & Functional(Items & Type))) = Nothing
@@ -121,11 +89,11 @@ Call & Items -> Sited | Nothing
       & First(Lambdas(Call)) = Arrow
       & Length(Takers) <= 0
   Nothing when Named(Type(Call)) = ("Filter" | "Folded" | "List" | "Unfolded")
-  Sited = Site(Arrow & Named = Stem(Named(Type(Call))))
+  Sited = Site(Arrow & Named = Named(Type(Call)))
     when Named(Type(Call)) != ("Filter" | "Folded" | "List" | "Unfolded")
       & First(Lambdas(Call)) = Arrow
       & Length(Takers) > 0
-  Takers = Takers(Items & Named = Stem(Named(Type(Call))))
+  Takers = Takers(Items & Named = Named(Type(Call)))
 
 Call & Rewrite -> Swapped | Nothing
   Rebodied = Rebodied(Body = Arguments(Call) & Rewrite)
@@ -134,7 +102,7 @@ Call & Rewrite -> Swapped | Nothing
     Arguments = (Expr(Operand(Word = Carrier(Applying)) & Steps = List()) then Rebodied)
     & Type(Applying)
   )
-    when Rewrite = Applying & Stem(Named(Type(Call))) = Named(Applying)
+    when Rewrite = Applying & Named(Type(Call)) = Named(Applying)
   Swapped = Call(
     Arguments = List(Carrying(Captures(Arrow(Site)) & Carrier = "Flow@{Numbered(Site & Sites = Damming)}"))
     & Type(
@@ -165,7 +133,7 @@ Call & Rewrite -> Swapped | Nothing
   )
     when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing = False
   Swapped = Call(Call & Arguments = Rebodied)
-    when Rewrite = Applying & Stem(Named(Type(Call))) != Named(Applying)
+    when Rewrite = Applying & Named(Type(Call)) != Named(Applying)
   Swapped = Call(Call & Arguments = Rebodied)
     when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Nothing
   Swapped = Call(Call & Arguments = Rebodied) when Rewrite = Damming & Dammed(Call) = Nothing
@@ -174,9 +142,9 @@ Call & Rewrite -> Swapped | Nothing
     when Rewrite = Hoisting & Sited(Call & Items(Hoisting)) = Site & Signing
 
 Call -> Dammed | Nothing
-  Dammed = Site(Arrow & Named = Capital(Named(Type(Call))))
-    when Capital(Named(Type(Call))) = ("Mapped" | "Unfolded") & First(Lambdas(Call)) = Arrow
-  Nothing when Capital(Named(Type(Call))) != ("Mapped" | "Unfolded")
+  Dammed = Site(Arrow & Named = Named(Type(Call)))
+    when Named(Type(Call)) = ("Mapped" | "Unfolded") & First(Lambdas(Call)) = Arrow
+  Nothing when Named(Type(Call)) != ("Mapped" | "Unfolded")
 
 Call -> Flattened
   Flattened = Folded(
@@ -205,12 +173,12 @@ Call -> Lambdas
 
 Captures = List(Named)
 
-Captures & Carrier & Catalog & Items & Site -> Spawned
+Captures & Carrier & Items & Site -> Spawned
   Spawned
     = Lofted(Captures & Carrier & Site)
         then List(
                Takers(Items & Named(Site))
-               & (Arrow -> Item = Copied(Arrow & Carrier & Catalog & Items & Site))
+               & (Arrow -> Item = Copied(Arrow & Carrier & Items & Site))
              )
 
 Captures & Carrier & Site -> Lofted
@@ -265,14 +233,6 @@ Carrier & Inputs & Items -> Swapping
   )
 
 Carrying = Expr
-
-Catalog & Gathered & Items & Sites -> Lifts
-  Lifts
-    = Spawned(Captures(Arrow(Site)) & Catalog & Lettered(Site & Sites) & Items & Site)
-        then Lifts(Catalog & Gathered = Gathered + 1 & Items & Sites)
-    when At(Sites & Gathered) = Site
-  Lifts = List() when At(Sites & Gathered) = Nothing
-
 Constructing = Call
 Copied = Item
 Dammed = Site
@@ -349,8 +309,11 @@ Expr & Rewrite -> Unveiled
   Position = Position(Expected = Word & Formals = Captures(Unveiling) & Gathered = 1)
   Unveiled = Expr
     when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
-  Unveiled = Expr when Operand(Expr) = Word & Rewrite = (Applying | Damming | Hoisting)
+  Unveiled = Expr when Operand(Expr) = Word & Rewrite = (Damming | Hoisting)
+  Unveiled = Expr when Operand(Expr) = Word & Rewrite = Applying & Word != Named(Applying)
   Unveiled = Expr when Operand(Expr) = Word & Rewrite = Unveiling & Position = 0
+  Unveiled = Expr(Expr & Operand(Word = Carrier(Applying)))
+    when Operand(Expr) = Word & Rewrite = Applying & Word = Named(Applying)
   Unveiled = Expr(Operand(Word = Carrier(Unveiling)) & Steps = (Field(Word) then Steps(Expr)))
     when Operand(Expr) = Word & Rewrite = Unveiling & Position != 0
 
@@ -455,6 +418,14 @@ Facet -> Taking
 Flattened = List(Expr)
 Fronted = Bool
 Functional = Bool
+
+Gathered & Items & Sites -> Lifts
+  Lifts
+    = Spawned(Captures(Arrow(Site)) & Lettered(Site & Sites) & Items & Site)
+        then Lifts(Gathered = Gathered + 1 & Items & Sites)
+    when At(Sites & Gathered) = Site
+  Lifts = List() when At(Sites & Gathered) = Nothing
+
 Hoisted = Items
 Hoisting = Items & Sites
 Housed = Item
@@ -473,19 +444,6 @@ Item -> Flattened
   Flattened = Flattened(Arrow) when Item = Arrow
   Flattened = List() when Item = (Signature | Typedef)
 
-Items & Named -> Shaped
-  Shaped = Folded(
-    Items
-    & Shaped = List()
-    & (Item & Shaped -> Shaped
-        Shaped = Contour(Arrow(Signature))
-          when Item = Signature & Stem(Named(Signature)) = Stem(Named)
-        Shaped = Shaped when Item = Arrow
-        Shaped = Shaped when Item = Signature & Stem(Named(Signature)) != Stem(Named)
-        Shaped = Shaped when Item = Typedef
-      )
-  )
-
 Items & Named -> Signing
   Signing = (Position(
      Expected = Named
@@ -493,7 +451,7 @@ Items & Named -> Signing
          Items
          & Signed = List()
          & (Item & Signed -> Signed
-             Signed = Signed then Stem(Named(Signature)) when Item = Signature
+             Signed = Signed then Named(Signature) when Item = Signature
              Signed = Signed when Item = Arrow
              Signed = Signed when Item = Typedef
            )
@@ -525,12 +483,12 @@ Items & Sites -> Planted
           Filtered(Items & Retained(Item & Items))
           & (Item -> Item = Rewritten(Item & Hoisting(Items & Sites)))
         )
-        then Lifts(Catalog(Items) & Gathered = 1 & Items & Sites)
+        then Lifts(Gathered = 1 & Items & Sites)
     when Length(Sites) != 0
   Planted = Items when Length(Sites) = 0
 
 Items & Type -> Functional
-  Functional = Signing(Items & Named = Stem(Named(Type)))
+  Functional = Signing(Items & Named(Type))
 
 Items -> Hoisted
   Hoisted = Items when Signatures(Items) = 0
@@ -578,10 +536,10 @@ Lofted = Items
 Moved = Step
 
 Named & Type -> Yielding
-  Yielding = (Stem(Named(Type)) = Named | Fronted(Named & Types(Type)))
+  Yielding = (Named(Type) = Named | Fronted(Named & Types(Type)))
 
 Named & Types -> Fronted
-  Fronted = (Stem(Named(Type)) = Named) when First(Types) = Type
+  Fronted = (Named(Type) = Named) when First(Types) = Type
   Fronted = False when First(Types) = Nothing
 
 Numbered = Int
@@ -625,7 +583,6 @@ Rewrite & Step -> Moved
   Moved = Step(Try) when Step = Try
 
 Rewritten = Expr
-Shaped = Contour
 Sighted = Sites
 Signatures = Int
 Signed = List(Named)
@@ -648,7 +605,6 @@ Site -> Keyed
 Sited = Site
 Sites = List(Site)
 Spawned = Items
-Specific = Item
 Spilled = Flattened
 Stemmed = List(Named)
 
@@ -687,10 +643,10 @@ Takers = List(Arrow)
 Taking = Bool
 
 Type -> Patterned
-  Patterned = Stem(Named(Type)) then Stemmed(Types(Type))
+  Patterned = Stemmed(Types = (Type then Types(Type)))
 
 Types -> Stemmed
-  Stemmed = List(Types & (Type -> Named = Stem(Named(Type))))
+  Stemmed = Named(Types) then List(Types & (Type -> Named = Stem(Named(Type))))
 
 Unveiled = Expr
 Unveiling = Captures & Carrier

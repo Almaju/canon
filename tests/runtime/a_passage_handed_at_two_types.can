@@ -1,0 +1,14 @@
+List(T) & Pick(T) -> Tally
+  Tally = 0 when First(List) = Nothing
+  Tally = Tally(List = Skipped(List & 1) & Pick) + 1 when First(List) = T & Pick(T)
+  Tally = Tally(List = Skipped(List & 1) & Pick) when First(List) = T & Pick(T) = False
+
+Pick(T) = (T -> Bool)
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "{Tally(List = (1 then 2 then 3) & Int > 1)}"
+        then "{Tally(List = ("a" then "b" then "bb") & Length(Text) = 1)}"
+
+Tally = Int

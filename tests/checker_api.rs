@@ -128,8 +128,4 @@ Run -> Nothing ! Output
     let mut pieces: Vec<u32> = own.iter().map(|i| i.span().piece).collect();
     pieces.dedup();
     assert!(pieces.iter().all(|p| *p > 0), "{pieces:?}");
-    assert!(
-        pieces.iter().all(|p| loaded.pieces.contains_key(p)),
-        "{pieces:?}"
-    );
 }
