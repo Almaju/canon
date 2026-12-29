@@ -278,7 +278,8 @@ pub struct MatchArm {
     /// `Int`) so type-shaped consumers stay well-formed. An arm with
     /// none in a literal dispatch is the mandatory catch-all.
     pub literals: Vec<ArmLiteral>,
-    pub return_ty: TypeExpr, // arm return type (same across all arms)
+    /// What each case gives, when that is not what the passage does.
+    pub return_ty: Option<TypeExpr>,
     pub body: Block,
     pub span: Span,
 }
@@ -889,7 +890,7 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, Place)) {
         Expr::Match { arms, .. } => {
             for arm in arms {
                 names_in_ty(&mut arm.param_ty, see);
-                names_in_ty(&mut arm.return_ty, see);
+                arm.return_ty.iter_mut().for_each(|ty| names_in_ty(ty, see));
             }
         }
         Expr::Lambda {
@@ -944,101 +945,4 @@ pub fn plain_name(text: &str) -> &str {
         rest = tail;
     }
     text
-}
-
-/// Sentinel type name the parser records for a dispatch arm written
-/// without `=> Type`. An arm may elide its type exactly where context
-/// supplies it — the dispatch is the return value of the enclosing
-/// declaration (transitively: the last expression of a function, lambda,
-/// or arm body) — and `propagate_elided_arm_types` fills the sentinel
-/// with that context type. A sentinel nothing resolves is a checker
-/// error, never a codegen input.
-pub const ELIDED_RETURN: &str = "<elided>";
-
-pub fn elided_return_ty(span: Span) -> TypeExpr {
-    TypeExpr::Named {
-        name: ELIDED_RETURN.to_string(),
-        generics: Vec::new(),
-        span,
-    }
-}
-
-pub fn is_elided_return_ty(ty: &TypeExpr) -> bool {
-    matches!(ty, TypeExpr::Named { name, .. } if name == ELIDED_RETURN)
-}
-
-/// Give each arm whose type is left out the type of its context, so
-/// everything downstream of the parser sees fully-typed arms.
-pub fn propagate_elided_arm_types(module: &mut Module) {
-    for item in &mut module.items {
-        if let Item::Function(func) = item {
-            let expected = func.return_ty.clone();
-            arm_ty_block(&mut func.body, Some(&expected));
-        }
-    }
-}
-
-fn arm_ty_block(block: &mut Block, expected: Option<&TypeExpr>) {
-    let n = block.exprs.len();
-    for (i, expr) in block.exprs.iter_mut().enumerate() {
-        let exp = if i + 1 == n { expected } else { None };
-        arm_ty_expr(expr, exp);
-    }
-}
-
-fn arm_ty_expr(expr: &mut Expr, expected: Option<&TypeExpr>) {
-    match expr {
-        Expr::Match {
-            scrutinee, arms, ..
-        } => {
-            arm_ty_expr(scrutinee, None);
-            for arm in arms {
-                if is_elided_return_ty(&arm.return_ty) {
-                    if let Some(t) = expected {
-                        arm.return_ty = t.clone();
-                    }
-                }
-                let known = Some(&arm.return_ty).filter(|ty| !is_elided_return_ty(ty));
-                arm_ty_block(&mut arm.body, known);
-            }
-        }
-        Expr::Lambda {
-            return_ty, body, ..
-        } => {
-            let t = return_ty.clone();
-            arm_ty_block(body, Some(&t));
-        }
-        Expr::MethodCall { receiver, args, .. } => {
-            arm_ty_expr(receiver, None);
-            for a in args {
-                arm_ty_expr(a, None);
-            }
-        }
-        Expr::Constructor { args, .. } => {
-            for a in args {
-                arm_ty_expr(a, None);
-            }
-        }
-        Expr::Try { inner, .. } => {
-            arm_ty_expr(inner, None);
-        }
-        Expr::FieldAccess { receiver, .. } => {
-            arm_ty_expr(receiver, None);
-        }
-        Expr::ProductValue { fields, .. } => {
-            for f in fields {
-                arm_ty_expr(f, None);
-            }
-        }
-        Expr::JsonLit { parts, .. }
-        | Expr::HtmlLit { parts, .. }
-        | Expr::FormatLit { parts, .. } => {
-            for p in parts {
-                if let LitPart::Interp(e) = p {
-                    arm_ty_expr(e, None);
-                }
-            }
-        }
-        Expr::Ident(_) | Expr::StringLit { .. } | Expr::IntLit { .. } | Expr::FloatLit { .. } => {}
-    }
 }

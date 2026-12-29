@@ -202,7 +202,7 @@ fn expr(of: &mut Expr, see: &mut dyn FnMut(&mut Span)) {
             for arm in arms {
                 see(&mut arm.span);
                 ty(&mut arm.param_ty, see);
-                ty(&mut arm.return_ty, see);
+                arm.return_ty.iter_mut().for_each(|t| ty(t, see));
                 block(&mut arm.body, see);
             }
         }

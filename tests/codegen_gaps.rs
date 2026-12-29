@@ -14,12 +14,7 @@ use canon::checker;
 use std::collections::BTreeSet;
 
 mod common;
-
-fn parse(source: &str) -> Module {
-    let mut module = common::parsed(source);
-    canon::ast::propagate_elided_arm_types(&mut module);
-    module
-}
+use common::parsed;
 
 /// Mark the named function as an `extern` binding, so gap detection treats
 /// it as a binding declaration. Real binding files are recognised by path
@@ -61,7 +56,7 @@ Run -> Nothing | Text
 
 Seed = Int
 "#;
-    let mut module = parse(source);
+    let mut module = parsed(source);
     mark_extern(
         &mut module,
         "Seed",
@@ -89,7 +84,7 @@ Run -> Nothing | Text
 
 Seed = Int
 "#;
-    let mut module = parse(source);
+    let mut module = parsed(source);
     let path = "wasi:random/insecure-seed@0.3.3#get-insecure-seed";
     mark_extern(&mut module, "Seed", path);
     for item in &mut module.items {
@@ -120,7 +115,7 @@ Run -> Nothing | Text
   Nothing when Perhaps() = Nothing
   Text = "no" when Perhaps() = Perhaps
 "#;
-    let mut module = parse(source);
+    let mut module = parsed(source);
     mark_extern(&mut module, "Perhaps", "wasi:example/x#read");
 
     let errors = gap_errors(&module, 0);
@@ -145,7 +140,7 @@ Seed = Int
 
 Run -> Nothing
 "#;
-    let mut module = parse(source);
+    let mut module = parsed(source);
     mark_extern(
         &mut module,
         "Seed",
@@ -175,7 +170,7 @@ Run -> Nothing | Text
   Nothing when Length(Lines()) = 0
   Text = "no" when Length(Lines()) != 0
 "#;
-    let mut module = parse(source);
+    let mut module = parsed(source);
     mark_extern(&mut module, "Lines", "wasi:example/x#read");
 
     let errors = gap_errors(&module, 0);
@@ -204,7 +199,7 @@ Run -> Nothing | Text
 Stream(Int) -> Counted
   Counted = 1
 "#;
-    let module = parse(source);
+    let module = parsed(source);
     let errors = gap_errors(&module, 0);
     assert_eq!(
         errors.len(),

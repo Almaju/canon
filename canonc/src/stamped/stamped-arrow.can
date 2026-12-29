@@ -8,7 +8,7 @@ Arrow & StampLedger & StampScope -> StampedArrow
   )
   Atlas = Atlas(StampScope)
   BodyStamp = StampedParts(
-    Exprs = Body(Arrow)
+    Exprs = AnsweredBody(Body(Arrow) & ContextType = Type(Arrow))
     & StampLedger(AnswerStamp)
     & StampScope = BoundScope(StampScope & Types(InputStamps))
     & StepsAhead = Length(Inputs(Arrow))

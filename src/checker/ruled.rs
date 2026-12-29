@@ -264,7 +264,9 @@ impl Places {
                     let at = format!("{}.{}", step(n), k + 1);
                     self.see(&arm.span, &at);
                     self.ty(&arm.param_ty, &format!("{at}.0"));
-                    self.ty(&arm.return_ty, &format!("{at}.1"));
+                    arm.return_ty
+                        .iter()
+                        .for_each(|ty| self.ty(ty, &format!("{at}.1")));
                     self.body(&arm.body, &at, 1);
                 }
                 n

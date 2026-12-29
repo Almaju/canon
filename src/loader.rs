@@ -1,6 +1,4 @@
-use crate::ast::{
-    propagate_elided_arm_types, Block, Expr, ExternWasm, FunctionDef, Item, Module, TypeExpr,
-};
+use crate::ast::{Block, Expr, ExternWasm, FunctionDef, Item, Module, TypeExpr};
 use crate::bindgen;
 use crate::error::{CanonError, Result, Span, SOURCE};
 use crate::made::NAMELESS;
@@ -801,7 +799,6 @@ impl Loading {
             self.found.insert(file, names);
         }
         apply_bindings(&mut module.items, filed.urn.as_deref());
-        propagate_elided_arm_types(&mut module);
         let items = module.items;
         self.settled.insert(berth.to_string(), items.clone());
         Ok((file, items))
@@ -836,8 +833,7 @@ impl Loading {
             let file = self.shelf.at(berth).map_or(0, |filed| filed.file);
             let path = crate::error::file_path(file).unwrap_or_default();
             let text = crate::error::file_id(&format!("{path} (derived {nth})"));
-            let mut module = numbered(module.clone(), text);
-            propagate_elided_arm_types(&mut module);
+            let module = numbered(module.clone(), text);
             self.made.push((file, module.items));
         }
     }
@@ -1192,11 +1188,10 @@ pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<Vec<Item>>> {
     let entries = with_sources(&paths)?;
     let (shelf, berths) = Shelf::around(&real(dir), &entries)?;
     let filed: Vec<&Filed> = berths.iter().filter_map(|berth| shelf.at(berth)).collect();
-    let read = shelf.read(&filed, false).into_iter().map(|(_, read)| {
-        let mut module = read.map_err(placed)?.module;
-        propagate_elided_arm_types(&mut module);
-        Ok(module.items)
-    });
+    let read = shelf
+        .read(&filed, false)
+        .into_iter()
+        .map(|(_, read)| Ok(read.map_err(placed)?.module.items));
     read.collect()
 }
 
@@ -1523,20 +1518,10 @@ fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
     }
 }
 
-/// Lex + parse + bind + resolve a bundled file, memoised per file.
-///
-/// Bundled sources are `'static`, and the processing here depends only
-/// on `(current.path, current.source)` — `apply_bindings` seeds its URN
-/// from the path, `propagate_elided_arm_types` is a pure rewrite, and neither
-/// touches load context. So the finished item list is cached and cloned
-/// on reuse: each stdlib file is lexed/parsed once per process rather
-/// than once per referrer. Under `canon test <dir>` this collapses the
-/// stdlib parse from once-per-test-file to once total. `Item` is cheap
-/// to clone (it's a plain AST), and the cache key pairs the path with
-/// the source pointer so a path collision can never return the wrong
-/// bytes.
+/// What a bundled file declares, its bindings bound, read once per process
+/// rather than once per file that names it. The key pairs its path with its
+/// source, so that a path collision never gives the wrong one.
 fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
-    // Key: (path, source pointer) — see the doc comment above.
     type Cache = HashMap<(&'static str, usize), Vec<Item>>;
     static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(Cache::new()));
@@ -1556,7 +1541,6 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     if told.found.is_some() {
         note_functions(&mut module, &unpacked(&told.laws));
     }
-    propagate_elided_arm_types(&mut module);
 
     cache.lock().unwrap().insert(key, module.items.clone());
     Ok(module.items)

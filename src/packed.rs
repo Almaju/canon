@@ -262,8 +262,7 @@ impl Packer {
                 Some(())
             })?,
         }
-        let is_told = !is_elided_return_ty(&arm.return_ty);
-        self.perhaps(is_told.then_some(&arm.return_ty))?;
+        self.perhaps(arm.return_ty.as_ref())?;
         self.each(&arm.body.exprs, Self::expr)
     }
 }
@@ -577,7 +576,7 @@ impl Unpacker<'_> {
         MatchArm {
             param_ty: param_ty.unwrap_or_else(|| named(of)),
             literals,
-            return_ty: self.perhaps().unwrap_or_else(|| elided_return_ty(NOWHERE)),
+            return_ty: self.perhaps(),
             body: self.block(),
             span: NOWHERE,
         }

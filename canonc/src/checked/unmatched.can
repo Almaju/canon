@@ -130,17 +130,6 @@ Casts -> Spelt
       )
   )
 
-Casts -> Unspelt
-  Unspelt = List(
-    Taken(Filtered(Casts & Returned(Arm(Cast)) = Nothing) & 1)
-    & (Cast -> Fault
-        = Fault(
-            Message = "a dispatch outside return position spells its arm types (`* Pattern => Type {{ … }}`): there is no context type to elide into"
-            & Place(Cast)
-          )
-      )
-  )
-
 Choosing & Registry & Site & Title -> Foreign
   Foreign = Blamed(
     IsBad = (Contains(Contained = Title(Type(Site)) & Members(Registry & Title = Text)) = False)
@@ -191,12 +180,11 @@ Registry & Site & Title -> IsApart
 
 Registry & Spot -> Unmatched
   Unmatched
-    = Unspelt(Casts(Arms = Match & Place = Stepped(Spot)))
-        then Strangers(
-               Letters = List(Text)()
-               & Registry
-               & Sites = Spelt(Casts(Arms = Match & Place = Stepped(Spot)))
-             )
+    = Strangers(
+          Letters = List(Text)()
+          & Registry
+          & Sites = Spelt(Casts(Arms = Match & Place = Stepped(Spot)))
+        )
         then Unmatched(
                Arms = Match
                & Built(Expr = Earlier(Expr(Spot)))
@@ -252,4 +240,3 @@ Title -> Simple
 
 Uncovered = Faults
 Unmatched = Faults
-Unspelt = Faults

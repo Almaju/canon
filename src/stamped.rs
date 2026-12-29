@@ -335,8 +335,9 @@ fn retell(e: &mut Expr, by: Expr) {
                 if arm.literals.is_empty() {
                     retype(&mut arm.param_ty, by.param_ty);
                 }
-                if !is_elided_return_ty(&arm.return_ty) {
-                    retype(&mut arm.return_ty, by.return_ty);
+                match (&mut arm.return_ty, by.return_ty) {
+                    (Some(ty), Some(by)) => retype(ty, by),
+                    (ty, by) => *ty = by,
                 }
                 let own = arm.body.exprs.iter_mut();
                 own.zip(by.body.exprs).for_each(|(e, by)| retell(e, by));

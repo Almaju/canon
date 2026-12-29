@@ -101,12 +101,12 @@ pub fn of(name: &str, args: Vec<TypeExpr>) -> TypeExpr {
     }
 }
 
-/// What a value of the case `ty` gives.
-pub fn arm(ty: TypeExpr, body: Expr) -> MatchArm {
+/// What a value of the case `case` gives: `body`, a `gives`.
+pub fn arm(case: TypeExpr, gives: &str, body: Expr) -> MatchArm {
     MatchArm {
-        param_ty: ty,
+        param_ty: case,
         literals: vec![],
-        return_ty: elided_return_ty(NOWHERE),
+        return_ty: Some(ty(gives)),
         body: block(body),
         span: NOWHERE,
     }
