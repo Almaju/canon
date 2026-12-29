@@ -8,7 +8,7 @@ mod tail;
 #[cfg(target_arch = "wasm32")]
 pub(crate) use crate::playground as canonc;
 
-use crate::ast::{FunctionDef, Item};
+use crate::ast::Item;
 use crate::checker::ruled;
 use crate::library::Library;
 use crate::loader::LoadResult;
@@ -80,27 +80,8 @@ pub fn question(loaded: &LoadResult, package: &str) -> String {
 /// The question on `loaded`, with `rest` between it and the WIT of what it
 /// binds.
 fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
-    let bindings = loaded.module.items.iter().filter_map(|item| match item {
-        Item::Function(f) if !is_wired(f) => Some(&f.extern_wasm.as_ref()?.path),
-        _ => None,
-    });
-    let bindings: Vec<String> = bindings.map(|path| format!(" {path}")).collect();
-    let interfaces = ruled::interfaces(crate::checker::wit(&loaded.module), &bindings);
+    let interfaces = ruled::interfaces(crate::checker::wit(&loaded.module), &loaded.roster);
     loaded.roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
-}
-
-/// Whether `canonc` knows the binding `f` without its WIT.
-pub(crate) fn is_wired(f: &FunctionDef) -> bool {
-    let wired = concat!(
-        include_str!("../../canonc/src/flows/flowing.can"),
-        include_str!("../../canonc/src/wired.can"),
-    );
-    let path = f.extern_wasm.as_ref().map_or("", |external| &external.path);
-    crate::loader::is_library(f.at.file)
-        && path.split_once('#').is_some_and(|(home, name)| {
-            home.starts_with("wasi:http/types@")
-                || home.starts_with("wasi:") && wired.contains(&format!("\"{name}\""))
-        })
 }
 
 fn is_example(item: &Item) -> bool {

@@ -1,5 +1,5 @@
-use crate::ast::{Expr, ExternWasm, FunctionDef, Item, Module, Origin, TypeExpr};
-use crate::bindgen;
+use crate::ast::{Item, Module, Origin};
+use crate::checker::ruled::written;
 use crate::error::{CanonError, Result, Span, SOURCE};
 use crate::packed::unpacked;
 use crate::prelude;
@@ -10,86 +10,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{LazyLock, Mutex, OnceLock};
-
-/// Walk `items` and rewrite function-type aliases into real
-/// `Item::Function`s with `extern_wasm` populated, when the file is a
-/// binding file — recognized by *shape and path*, never by a header.
-/// `seed_urn` is the WIT interface URN the
-/// file's dependency path spells (`<ns>/<name>@<ver>/<iface>/main.can`),
-/// and `None` means the file is ordinary source and nothing is
-/// rewritten.
-///
-/// A binding is a passage whose body is the name of the WIT function; one
-/// that gives a `Future(T)` is async, and gives `T`.
-///
-/// Public so tests can drive the rewrite with a synthetic seed,
-/// exactly as the loader does for a vendored path.
-pub fn apply_bindings(items: &mut [Item], seed_urn: Option<&str>) {
-    let Some(base) = seed_urn else { return };
-
-    for item in items.iter_mut() {
-        let Item::Function(func) = item else { continue };
-        if func.sides().is_some() || func.extern_wasm.is_some() {
-            continue;
-        }
-        let Some(fragment) = single_string_body(&func.body) else {
-            continue;
-        };
-        let path = format!("{base}#{fragment}");
-        let is_async = match &func.return_ty {
-            TypeExpr::Named { name, generics, .. } if name == "Future" && generics.len() == 1 => {
-                func.return_ty = generics[0].clone();
-                true
-            }
-            _ => false,
-        };
-        func.extern_wasm = Some(ExternWasm { path, is_async });
-        func.body.clear();
-    }
-    // What HTTP asks of its own resources is known by a name of its own
-    // (`set`), and what makes one by the resource.
-    for item in items {
-        let Item::TypeDef(td) = item else { continue };
-        let TypeExpr::Function {
-            params, return_ty, ..
-        } = &td.body
-        else {
-            continue;
-        };
-        let own = bindgen::camel_to_kebab(&td.name);
-        let fragment = match &params[..] {
-            _ if td.name.starts_with(char::is_uppercase) => format!("[constructor]{own}"),
-            [TypeExpr::Named { name, .. }] => {
-                format!("[method]{}.{own}", bindgen::camel_to_kebab(name))
-            }
-            _ => own,
-        };
-        *item = Item::Function(FunctionDef {
-            name: td.name.clone(),
-            generic_params: Vec::new(),
-            params: params.clone(),
-            return_ty: (**return_ty).clone(),
-            body: Vec::new(),
-            extern_wasm: Some(ExternWasm {
-                path: format!("{base}#{fragment}"),
-                is_async: false,
-            }),
-            at: td.at,
-        });
-    }
-}
-
-/// If `block` is exactly one expression and that expression is a plain
-/// (non-interpolated) string literal, return its value — the WIT
-/// fragment a string-anchored binding constructor names. Anything else
-/// (real logic, an interpolation, multiple statements) is not a binding
-/// anchor and is left alone.
-fn single_string_body(body: &[Expr]) -> Option<String> {
-    match body {
-        [Expr::StringLit { value, .. }] => Some(value.clone()),
-        _ => None,
-    }
-}
 
 // ---------------------------------------------------------------------------
 // Bundled packages
@@ -568,18 +488,13 @@ impl Told {
     fn packed(&self) -> String {
         let mut module = self.found.as_ref().unwrap_or(&self.read.module).clone();
         module.imports.clear();
-        for item in &mut module.items {
-            match item {
-                // An example says no more than a passage to its values.
-                Item::Function(f) if f.sides().is_some() => {
-                    f.name = "Bool".to_string();
-                }
-                _ => {}
-            }
-        }
+        module.items = module.items.into_iter().map(written).collect();
         crate::packed::packed(&module).unwrap_or_else(|| ";".to_string())
     }
 }
+
+/// The file an item is of, as `canonc` calls it, and the interface it binds.
+pub type Home = (String, String);
 
 /// A program being loaded.
 struct Loading {
@@ -594,12 +509,6 @@ struct Loading {
     told: HashMap<u32, Result<Told>>,
     /// What each file declares, packed, by how `canonc` calls it.
     programs: HashMap<String, String>,
-    /// The items that the passes read of each file, by the same name.
-    settled: HashMap<String, Vec<Item>>,
-    /// The spellings of the names found for each file whose laws ask for
-    /// bodies. No program can write one, so they never meet another
-    /// declaration.
-    found: HashMap<u32, HashMap<String, String>>,
     /// What the compiler makes, each with the file of the type it is of.
     made: Vec<(String, Vec<Item>)>,
 }
@@ -754,8 +663,8 @@ impl Loading {
     }
 
     /// The items that the passes read of the file that `canonc` calls `berth`.
-    fn items(&mut self, berth: &str) -> Result<Vec<Item>> {
-        let Some(filed) = self.shelf.at(berth).cloned() else {
+    fn items(&self, berth: &str) -> Result<Vec<Item>> {
+        let Some(filed) = self.shelf.at(berth) else {
             let place = berth.split_once(':').map_or(berth, |(_, place)| place);
             let file = bundled_package(PRELUDE).and_then(|package| bundled_file(package, place));
             let Some(file) = file else {
@@ -763,53 +672,60 @@ impl Loading {
             };
             return parsed_bundled_items(file);
         };
-        let file = filed.file;
-        if let Some(items) = self.settled.get(berth) {
-            return Ok(items.clone());
-        }
-        let Some(Ok(told)) = self.told.get(&file) else {
+        let Some(Ok(told)) = self.told.get(&filed.file) else {
             return Ok(Vec::new());
         };
-        let written = &told.read.module;
-        let mut module = told.found.as_ref().unwrap_or(written).clone();
-        if told.found.is_some() {
-            let names = crate::laws::names_found(written, &module);
-            let nth = self.found.len() + 1;
-            let names = names.into_iter().map(|name| {
-                let spelling = format!("{FOUND}{nth}.{name}");
-                (name, spelling)
-            });
-            let names = names.collect();
-            for item in &mut module.items {
-                crate::ast::rename_item(item, &names);
+        let module = told.found.as_ref().unwrap_or(&told.read.module);
+        Ok(module.items.clone())
+    }
+
+    /// How the names found for the laws of `loaded` are spelled, a line each:
+    /// no program can write one, so they never meet another declaration.
+    fn found(&self, loaded: &[String]) -> String {
+        let mut out = String::new();
+        for (nth, berth) in loaded.iter().enumerate() {
+            let told = self.shelf.at(berth);
+            let told = told.and_then(|filed| self.told.get(&filed.file)?.as_ref().ok());
+            let Some((written, found)) =
+                told.and_then(|told| Some((&told.read.module, told.found.as_ref()?)))
+            else {
+                continue;
+            };
+            for name in crate::laws::names_found(written, found) {
+                out += &format!("\n{berth} {name} {FOUND}{nth}.{name}");
             }
-            self.found.insert(file, names);
         }
-        apply_bindings(&mut module.items, filed.urn.as_deref());
-        let items = module.items;
-        self.settled.insert(berth.to_string(), items.clone());
-        Ok(items)
+        out
+    }
+
+    /// The interface that the file which `canonc` calls `berth` binds.
+    fn urn(&self, berth: &str) -> Option<String> {
+        match self.shelf.at(berth) {
+            Some(filed) => filed.urn.clone(),
+            None => urn_base_for_bundled_path(berth.split_once(':')?.1),
+        }
     }
 
     /// The items of the files `loaded`, those of the entries last, after what
-    /// the compiler makes, each with the file it is of.
-    fn assembled(&mut self, loaded: &[String]) -> Result<(Vec<Item>, Vec<String>, usize)> {
+    /// the compiler makes, each with the file it is of and what this binds.
+    fn assembled(&self, loaded: &[String]) -> Result<(Vec<Item>, Vec<Home>, usize)> {
         let (mut items, mut files) = (Vec::new(), Vec::new());
-        let mut extend = |berth: &String, some: Vec<Item>| {
-            files.extend(std::iter::repeat_n(berth.clone(), some.len()));
+        let mut extend = |berth: &String, urn: Option<String>, some: Vec<Item>| {
+            let home = (berth.clone(), urn.unwrap_or_default());
+            files.extend(std::iter::repeat_n(home, some.len()));
             items.extend(some);
             items.len()
         };
         let entries = self.entries.clone();
         let mut start = 0;
         for berth in loaded.iter().filter(|berth| !entries.contains(berth)) {
-            start = extend(berth, self.items(berth)?);
+            start = extend(berth, self.urn(berth), self.items(berth)?);
         }
         for (berth, made) in &self.made {
-            start = extend(berth, made.clone());
+            start = extend(berth, None, made.clone());
         }
         for berth in &entries {
-            extend(berth, self.items(berth)?);
+            extend(berth, self.urn(berth), self.items(berth)?);
         }
         Ok((items, files, start))
     }
@@ -848,8 +764,6 @@ impl Loading {
             is_part: false,
             told: HashMap::new(),
             programs: HashMap::new(),
-            settled: HashMap::new(),
-            found: HashMap::new(),
             made: Vec::new(),
         }
     }
@@ -872,6 +786,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
     let cargo = loading.cargo(families)?;
     loading.make(&cargo.made);
     let (items, files, start) = loading.assembled(&cargo.loaded)?;
+    let spellings = cargo.spellings.clone() + &loading.found(&cargo.loaded);
     let root = loading.root.as_deref();
     let mut module = Module {
         imports: Vec::new(),
@@ -879,7 +794,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
         wit: project_wit(root)?,
     };
     let (roster, faults, shown) =
-        crate::stamped::expand(&mut module, start, &files, [&cargo.homes, &cargo.spellings]);
+        crate::stamped::expand(&mut module, start, &files, [&cargo.homes, &spellings]);
     let (local_sources, refusal, examples) = loading.sources(&cargo);
     Ok(LoadResult {
         module,
@@ -1180,7 +1095,7 @@ fn project_wit(root: Option<&Path>) -> Result<Option<std::sync::Arc<wit_parser::
             message: format!("`{}`: {err}", entry.display()),
             span: Span::default(),
         };
-        let source = bindgen::parse_input(entry).map_err(|e| wit_error(e.to_string()))?;
+        let source = crate::bindgen::parse_input(entry).map_err(|e| wit_error(e.to_string()))?;
         resolve
             .merge(source)
             .map_err(|e| wit_error(format!("{e:#}")))?;
@@ -1346,7 +1261,7 @@ fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
     }
 }
 
-/// What a bundled file declares, its bindings bound, read once per process
+/// What a bundled file declares, read once per process
 /// rather than once per file that names it. The key pairs its path with its
 /// source, so that a path collision never gives the wrong one.
 fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
@@ -1360,13 +1275,7 @@ fn parsed_bundled_items(current: &'static BundledFile) -> Result<Vec<Item>> {
     }
 
     let file = bundled_file_id(current);
-    let mut module = unpacked(told.tree()).of(file);
-    // A bundled file at a versioned package path
-    // (`wasi/random@0.3.0/random.can`) seeds its path-derived URN,
-    // exactly like a vendored file under `deps/`.
-    let seed_urn = urn_base_for_bundled_path(current.path);
-    apply_bindings(&mut module.items, seed_urn.as_deref());
-
+    let module = unpacked(told.tree()).of(file);
     cache.lock().unwrap().insert(key, module.items.clone());
     Ok(module.items)
 }

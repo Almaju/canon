@@ -85,15 +85,7 @@ pub struct FunctionDef {
     pub params: Vec<TypeExpr>,
     pub return_ty: TypeExpr,
     pub body: Vec<Expr>,
-    pub extern_wasm: Option<ExternWasm>,
     pub at: Origin,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ExternWasm {
-    /// WASI import path, e.g. `"wasi:filesystem/types@0.3.3#read-via-stream"`
-    pub path: String,
-    pub is_async: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -324,9 +316,8 @@ pub fn is_entry(f: &FunctionDef, items: &[Item], world: EntryWorld) -> bool {
         matches!(item, Item::TypeDef(t)
             if t.name == f.name && t.at.file == f.at.file)
     };
-    f.extern_wasm.is_none()
-        && entry_world_of(&f.return_ty) == Some(world)
-        && !items.iter().any(is_own)
+    let is_binding = matches!(f.body[..], [Expr::StringLit { .. }]);
+    !is_binding && entry_world_of(&f.return_ty) == Some(world) && !items.iter().any(is_own)
 }
 
 /// A **message** is the one input a command takes beside the value it
@@ -369,8 +360,7 @@ fn has_triple(items: &[Item], accepts: impl Fn(&str) -> bool) -> bool {
     for item in items {
         match item {
             Item::TypeDef(t) => alias.extend(t.body.simple_name().map(|name| (&t.name[..], name))),
-            Item::Function(f) if f.extern_wasm.is_none() => passages.push(f),
-            Item::Function(_) => {}
+            Item::Function(f) => passages.push(f),
         }
     }
     let gives = |f: &FunctionDef, model: &str| {
@@ -480,12 +470,7 @@ const BUILTINS: &[&str] = &[
     "Unfolded",
 ];
 
-/// Whether `name` is an operation the compiler owns.
-pub fn is_builtin_pipe_vocabulary(name: &str) -> bool {
-    BUILTINS.contains(&name)
-}
-
-/// Every one of them.
+/// Every operation the compiler owns.
 pub fn builtin_pipe_vocabulary() -> impl Iterator<Item = &'static str> {
     BUILTINS.iter().copied()
 }
@@ -528,7 +513,6 @@ pub fn equation(left: Expr, right: Expr) -> FunctionDef {
             args: vec![right],
             piped: true,
         }],
-        extern_wasm: None,
         at: Origin::default(),
     }
 }
@@ -561,20 +545,6 @@ pub fn constructed_type_name(ty: &TypeExpr) -> Option<String> {
         TypeExpr::Named { name, .. } => Some(name.clone()),
         _ => None,
     }
-}
-
-/// Every name of an item that has another in `map`, by that one. A
-/// builtin's spelling (`-> Length` on a string) names no declaration,
-/// whichever module also declares the name.
-pub fn rename_item(item: &mut Item, map: &HashMap<String, String>) {
-    names_in(item, &mut |name, is_asked| {
-        if is_asked && is_builtin_pipe_vocabulary(name) {
-            return;
-        }
-        if let Some(to) = map.get(name) {
-            *name = to.clone();
-        }
-    });
 }
 
 /// What a passage is given, each value on its own.
@@ -623,18 +593,13 @@ pub fn within(e: &mut Expr) -> Vec<&mut Expr> {
 
 /// Hands `see` every name `item` declares or uses.
 pub fn each_name(item: &mut Item, see: &mut dyn FnMut(&mut String)) {
-    names_in(item, &mut |name, _| see(name));
-}
-
-/// Hands `see` every name of `item`, and whether it stands behind an arrow.
-fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
     match item {
         Item::TypeDef(td) => {
-            see(&mut td.name, false);
+            see(&mut td.name);
             names_in_ty(&mut td.body, see);
         }
         Item::Function(f) => {
-            see(&mut f.name, false);
+            see(&mut f.name);
             for bound in f.generic_params.iter_mut().flat_map(|g| &mut g.bound) {
                 names_in_ty(bound, see);
             }
@@ -649,10 +614,10 @@ fn names_in(item: &mut Item, see: &mut dyn FnMut(&mut String, bool)) {
     }
 }
 
-fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, bool)) {
+fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String)) {
     match ty {
         TypeExpr::Named { name, generics, .. } => {
-            see(name, false);
+            see(name);
             for g in generics {
                 names_in_ty(g, see);
             }
@@ -674,19 +639,19 @@ fn names_in_ty(ty: &mut TypeExpr, see: &mut dyn FnMut(&mut String, bool)) {
     }
 }
 
-fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
+fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String)) {
     match expr {
-        Expr::Ident(id) => see(id, false),
+        Expr::Ident(id) => see(id),
         Expr::Constructor {
             name, type_args, ..
         } => {
-            see(name, false);
+            see(name);
             type_args.iter_mut().for_each(|t| names_in_ty(t, see));
         }
         Expr::MethodCall {
             method, type_args, ..
         } => {
-            see(method, true);
+            see(method);
             type_args.iter_mut().for_each(|t| names_in_ty(t, see));
         }
         Expr::Match { arms, .. } => {
@@ -704,7 +669,7 @@ fn names_in_expr(expr: &mut Expr, see: &mut dyn FnMut(&mut String, bool)) {
             names_in_ty(return_ty, see);
         }
         Expr::FieldAccess { field, .. } => {
-            see(field, false);
+            see(field);
         }
         _ => {}
     }

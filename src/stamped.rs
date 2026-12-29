@@ -5,7 +5,7 @@
 
 use crate::ast::*;
 use crate::checker::ruled::{placed, written};
-use crate::codegen::is_wired;
+use crate::loader::Home;
 use crate::packed::packed_items;
 use crate::reading::{sheets, unbound, Fault};
 use std::collections::HashSet;
@@ -17,12 +17,13 @@ pub const UNSATISFIED: &str = "satisfy";
 /// `module`, whose own items start at `start`, as `canonc` hands it from one
 /// phase to the next: a copy of each passage and type written with letters
 /// for each use of it ahead of its items, without what they repeat. `files`
-/// says which file of `cargo` each item is of. Gives what is wrong too, and
+/// says which file of `cargo` each item is of, and the interface that this
+/// one binds. Gives what is wrong too, and
 /// the text of what each example gives.
 pub fn expand(
     module: &mut Module,
     start: usize,
-    files: &[String],
+    files: &[Home],
     [homes, spellings]: [&str; 2],
 ) -> (String, Vec<Fault>, String) {
     for item in &mut module.items {
@@ -30,15 +31,13 @@ pub fn expand(
             f.body.iter_mut().for_each(ordered);
         }
     }
-    let lines = module.items.iter().enumerate();
-    let lines = lines.map(|(n, item)| line(item, n >= start));
+    let lines = module.items.iter().zip(files).enumerate();
+    let lines = lines.map(|(n, (item, (_, urn)))| line(item, n >= start) + " " + urn);
     let lines = lines.collect::<Vec<_>>().join("\n");
-    let asked = module.items.iter().map(|item| match item {
-        Item::Function(f) => Item::Function(written(f.clone())),
-        item => item.clone(),
-    });
+    let asked = module.items.iter().cloned().map(written);
+    let berths: Vec<&str> = files.iter().map(|(berth, _)| &berth[..]).collect();
     let question = packed_items(&asked.collect::<Vec<_>>())
-        .map(|items| sheets([&lines[..], &items, &files.join("\n"), homes, spellings]));
+        .map(|items| sheets([&lines[..], &items, &berths.join("\n"), homes, spellings]));
     let answer = question.and_then(|question| crate::codegen::canonc::said("stamped", question));
     let answer = answer.unwrap_or_default();
     let [faults, roster, items, shown] = unbound(&answer)[..] else {
@@ -51,36 +50,21 @@ pub fn expand(
     (sheets([roster, items]), errors, shown.to_string())
 }
 
-/// What `canonc` is told of an item beside what it says: whether it is a
-/// binding, an example, a law or none of them (`b`, `x`, `l`, `o`), of the
-/// library (`c`), of the program itself (`w`), a capability (`i`), and named
-/// as an operation is (`f`). A binding has its name, its path, and what the
-/// generator knows it by.
+/// What `canonc` is told of an item beside what it says: whether it is an
+/// example, a law or none of them (`x`, `l`, `o`), of the library (`c`), of
+/// the program itself (`w`), and named as an operation is (`f`).
 fn line(item: &Item, is_own: bool) -> String {
-    let is_library = crate::loader::is_library(item.at().file);
-    let flag = |is: bool, flag: char| if is { flag } else { '-' };
-    let (kind, is_capability, is_operation) = match item {
-        Item::TypeDef(t) => ('o', crate::checker::is_capability(t), t.function),
-        Item::Function(f) if f.is_law() => ('l', false, false),
-        Item::Function(f) if f.sides().is_some() => ('x', false, false),
-        Item::Function(f) if f.extern_wasm.is_some() => ('b', false, false),
-        Item::Function(_) => ('o', false, false),
+    let (kind, is_operation) = match item {
+        Item::TypeDef(t) => ('o', t.function),
+        Item::Function(f) if f.is_law() => ('l', false),
+        Item::Function(f) if f.sides().is_some() => ('x', false),
+        Item::Function(_) => ('o', false),
     };
-    let mut line = String::from(kind);
-    line.push(flag(is_library, 'c'));
-    line.push(flag(is_own, 'w'));
-    line.push(flag(is_capability, 'i'));
-    line.push(flag(is_operation, 'f'));
-    if let Item::Function(f) = item {
-        if let Some(ExternWasm { path, .. }) = &f.extern_wasm {
-            let short = match path.find('#') {
-                Some(at) if is_wired(f) => &path[at..],
-                _ => path,
-            };
-            line += &format!(" {} {path} {short}", f.name);
-        }
-    }
-    line
+    let flag = |is: bool, flag: char| if is { flag } else { '-' };
+    let library = flag(crate::loader::is_library(item.at().file), 'c');
+    let own = flag(is_own, 'w');
+    let operation = flag(is_operation, 'f');
+    format!("{kind}{library}{own}-{operation}")
 }
 
 /// Puts the arms of each dispatch in the order they are packed in.

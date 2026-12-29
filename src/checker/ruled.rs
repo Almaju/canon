@@ -5,7 +5,7 @@
 //! declaration, and `4.0` its answer.
 
 use crate::ast::*;
-use crate::reading::{sheets, statement, Fault};
+use crate::reading::{sheets, statement, unbound, Fault};
 use std::collections::BTreeSet;
 use wit_parser::Resolve;
 
@@ -18,11 +18,7 @@ pub fn ruled(module: &Module, roster: &str, library: bool) -> Vec<Fault> {
         &lexicon.join("\n"),
         include_str!("../canon_packages.txt"),
     ];
-    let bindings = module.items.iter().filter_map(|item| match item {
-        Item::Function(f) => Some(format!(" {}", f.extern_wasm.as_ref()?.path)),
-        Item::TypeDef(_) => None,
-    });
-    let interfaces = interfaces(super::wit(module), &bindings.collect::<Vec<_>>());
+    let interfaces = interfaces(super::wit(module), roster);
     let question = roster.to_string() + &sheets(parts) + &sheets(interfaces.as_deref());
     match crate::codegen::canonc::said("ruling", question) {
         Some(ruling) => placed(module, &ruling),
@@ -37,10 +33,7 @@ pub(crate) fn placed(module: &Module, faults: &str) -> Vec<Fault> {
         let (nth, path) = place.split_once('.').unwrap_or((place, ""));
         let nth = nth.parse().unwrap_or(0_usize);
         let item = module.items.get(nth.wrapping_sub(1));
-        let handed = item.cloned().map(|item| match item {
-            Item::Function(f) => Item::Function(written(f)),
-            item => item,
-        });
+        let handed = item.cloned().map(written);
         Fault {
             at: item.map(Item::at).unwrap_or_default(),
             is_law: matches!(item, Some(Item::Function(f)) if f.is_law()),
@@ -52,11 +45,12 @@ pub(crate) fn placed(module: &Module, faults: &str) -> Vec<Fault> {
     faults.map(fault).collect()
 }
 
-/// The WIT of what `bindings` import, and of the types it names.
-pub(crate) fn interfaces(resolve: &Resolve, bindings: &[String]) -> Option<String> {
+/// The WIT of what the bindings of `roster` import, and of the types it names.
+pub(crate) fn interfaces(resolve: &Resolve, roster: &str) -> Option<String> {
+    let lines = *unbound(roster).first()?;
     let of = |(id, _): &(wit_parser::InterfaceId, &wit_parser::Interface)| {
         let home = resolve.id_of(*id);
-        home.is_some_and(|home| bindings.iter().any(|b| b.contains(&format!(" {home}#"))))
+        home.is_some_and(|home| lines.contains(&format!(" {home}#")))
     };
     let mut wanted: Vec<_> = resolve
         .interfaces
@@ -81,18 +75,13 @@ pub(crate) fn interfaces(resolve: &Resolve, bindings: &[String]) -> Option<Strin
     Some(printer.output.into())
 }
 
-/// `f` as a source writes it, for the packer: what a binding waits for is
-/// its answer. A law and an example are passages from their inputs to what
-/// they say.
-pub(crate) fn written(mut f: FunctionDef) -> FunctionDef {
-    if f.sides().is_some() {
-        f.name = "Bool".to_string();
+/// `item` for the packer: a law and an example are passages from their inputs
+/// to what they say.
+pub(crate) fn written(mut item: Item) -> Item {
+    if let Item::Function(f) = &mut item {
+        if f.sides().is_some() {
+            f.name = "Bool".to_string();
+        }
     }
-    if f.extern_wasm.as_ref().is_some_and(|e| e.is_async) {
-        f.return_ty = TypeExpr::Named {
-            name: "Future".to_string(),
-            generics: vec![f.return_ty.clone()],
-        };
-    }
-    f
+    item
 }

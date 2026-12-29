@@ -5,36 +5,22 @@
 //! and `docs/src/reference/codegen-gaps.md`).
 //!
 //! These live here rather than in the `.can` fixture layers because a
-//! couple of the cases need a synthetic `extern` binding the loader
-//! wouldn't produce from plain source, and the reachability boundary
+//! couple of the cases need a binding, which the loader reads in the files
+//! of an interface alone, and the reachability boundary
 //! (`entry_items_start`) needs direct control.
 
-use canon::ast::{ExternWasm, Item, Module};
+use canon::ast::{Item, Module};
 use canon::checker;
 use std::collections::BTreeSet;
 
 mod common;
 use common::parsed;
 
-/// Mark the named function as an `extern` binding, so gap detection treats
-/// it as a binding declaration. Real binding files are recognised by path
-/// and shape; a hand-authored fixture can't sit under a versioned package
-/// dir, so we synthesize the flag directly.
-fn mark_extern(module: &mut Module, fn_name: &str, path: &str) {
-    for item in &mut module.items {
-        if let Item::Function(f) = item {
-            if f.name == fn_name {
-                f.extern_wasm = Some(ExternWasm {
-                    path: path.to_string(),
-                    is_async: false,
-                });
-            }
-        }
-    }
-}
+const SEED: &str = "wasi:random/insecure-seed@0.3.3";
 
-fn gap_errors(module: &Module, entry_items_start: usize) -> Vec<String> {
-    checker::check(module.clone(), entry_items_start)
+/// The gaps that `module`, whose bindings are of the interface `urn`, meets.
+fn gap_errors(module: &Module, entry_items_start: usize, urn: &str) -> Vec<String> {
+    checker::check(module.clone(), entry_items_start, urn)
         .iter()
         .map(|e| e.message().to_string())
         .filter(|message| message.contains("codegen-gaps.md"))
@@ -48,7 +34,7 @@ fn rejects_reachable_binding_codegen_cannot_read_back() {
     // reaches is rejected.
     let source = r#"
 Nothing -> Seed
-  Seed = 0
+  "get-insecure-seed"
 
 Run -> Nothing | Text
   Nothing when Seed() = 1
@@ -56,14 +42,9 @@ Run -> Nothing | Text
 
 Seed = Int
 "#;
-    let mut module = parsed(source);
-    mark_extern(
-        &mut module,
-        "Seed",
-        "wasi:random/insecure-seed@0.3.3#get-insecure-seed",
-    );
+    let module = parsed(source);
 
-    let errors = gap_errors(&module, 0);
+    let errors = gap_errors(&module, 0, SEED);
     assert_eq!(errors.len(), 1, "expected one gap error, got: {errors:?}");
     assert!(
         errors[0].contains("get-insecure-seed") && errors[0].contains("codegen-gaps.md"),
@@ -76,7 +57,7 @@ Seed = Int
 fn a_binding_to_a_type_that_holds_itself_is_refused() {
     let source = r#"
 Nothing -> Seed
-  Seed = 0
+  "get-insecure-seed"
 
 Run -> Nothing | Text
   Nothing when Seed() = 1
@@ -85,8 +66,6 @@ Run -> Nothing | Text
 Seed = Int
 "#;
     let mut module = parsed(source);
-    let path = "wasi:random/insecure-seed@0.3.3#get-insecure-seed";
-    mark_extern(&mut module, "Seed", path);
     for item in &mut module.items {
         if let Item::TypeDef(t) = item {
             let fields = ["Int", "Seed"].map(|name| canon::ast::TypeExpr::Named {
@@ -98,14 +77,14 @@ Seed = Int
             };
         }
     }
-    assert_eq!(gap_errors(&module, 0).len(), 1);
+    assert_eq!(gap_errors(&module, 0, SEED).len(), 1);
 }
 
 #[test]
 fn scalar_option_binding_is_fine() {
     let source = r#"
 Nothing -> Perhaps | Nothing
-  Perhaps = 1
+  "read"
 
 Perhaps = Int
 
@@ -113,10 +92,9 @@ Run -> Nothing | Text
   Nothing when Perhaps() = Nothing
   Text = "no" when Perhaps() = Perhaps
 "#;
-    let mut module = parsed(source);
-    mark_extern(&mut module, "Perhaps", "wasi:example/x#read");
+    let module = parsed(source);
 
-    let errors = gap_errors(&module, 0);
+    let errors = gap_errors(&module, 0, "wasi:example/x");
     assert!(
         errors.is_empty(),
         "a scalar option return should not error, got: {:?}",
@@ -132,22 +110,17 @@ fn no_error_for_unreachable_binding() {
     // only the reachable set.
     let source = r#"
 Nothing -> Seed
-  Seed = 0
+  "get-insecure-seed"
 
 Seed = Int
 
 Run -> Nothing
 "#;
-    let mut module = parsed(source);
-    mark_extern(
-        &mut module,
-        "Seed",
-        "wasi:random/insecure-seed@0.3.3#get-insecure-seed",
-    );
+    let module = parsed(source);
 
     // Everything before the entry is imported.
     let entry_start = module.items.len() - 1;
-    let errors = gap_errors(&module, entry_start);
+    let errors = gap_errors(&module, entry_start, SEED);
     assert!(
         errors.is_empty(),
         "an unreachable binding must not error, got: {:?}",
@@ -162,16 +135,15 @@ fn string_list_binding_is_fine() {
 Lines = List(Text)
 
 Nothing -> Lines
-  Lines = List()
+  "read"
 
 Run -> Nothing | Text
   Nothing when Length(Lines()) = 0
   Text = "no" when Length(Lines()) != 0
 "#;
-    let mut module = parsed(source);
-    mark_extern(&mut module, "Lines", "wasi:example/x#read");
+    let module = parsed(source);
 
-    let errors = gap_errors(&module, 0);
+    let errors = gap_errors(&module, 0, "wasi:example/x");
     assert!(
         errors.is_empty(),
         "a `List<String>` return should not error, got: {:?}",
@@ -198,7 +170,7 @@ Stream(Int) -> Counted
   Counted = 1
 "#;
     let module = parsed(source);
-    let errors = gap_errors(&module, 0);
+    let errors = gap_errors(&module, 0, "");
     assert_eq!(
         errors.len(),
         1,

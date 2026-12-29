@@ -430,7 +430,6 @@ Item -> LawBindings
     when Item = Arrow
   LawBindings = Map(Text & Type)() when Item = (Signature | Typedef)
 
-ItemLine = Text
 ItemLines = Texts
 
 ItemLines & Registrants -> RosterText
@@ -590,7 +589,7 @@ SheetText = Text
 Sheets -> StampedProgram
   DrainStamp = DrainedLedger(Atlas = SplitAtlas & StampLedger(StampLedger(ItemsStamp) & IsExpanding = True))
   FirstAtlas = Atlas(Registrants & SplitTable = Map(Text & SplitMembers)())
-  ItemLines = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets))
+  ItemLines = List(MooredItems & (MooredItem -> Text = ItemLine(MooredItem)))
   ItemsStamp = StampedProgramItems(
     Atlas = SplitAtlas
     & Registrants(Splitting)
@@ -598,7 +597,8 @@ Sheets -> StampedProgram
   )
   KeptLines = RosterText(ItemLines & Registrants)
   LoopFaults = LoopFaults(Atlas = FirstAtlas & Registrants)
-  Registrants = Registrants(Sheets)
+  MooredItems = MooredItems(Sheets)
+  Registrants = Registrants(MooredItems & Sheets)
   SplitAtlas = Atlas(Atlas(Registrants(Splitting) & SplitTable(Splitting)) & BoundTable(FirstAtlas))
   Splitting = Splitting(Registrants)
   StampedProgram = "{SheetText(Text = FaultLines(Faults = LoopFaults))}{SheetText(Text = KeptLines)}{

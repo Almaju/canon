@@ -71,19 +71,8 @@ fn path_derived_bindings_load_and_run() {
     // while still requiring the import to resolve — a missing one is an
     // instantiation failure, not a wrong number.
     let loaded = loader::load_module(&entry("ok_bindings")).expect("ok_bindings should load");
-    let seed = loaded
-        .module
-        .items
-        .iter()
-        .find_map(|item| match item {
-            canon::ast::Item::Function(f) if f.name == "Seed" && f.extern_wasm.is_some() => {
-                f.extern_wasm.as_ref()
-            }
-            _ => None,
-        })
-        .expect("`Seed` should load as an extern binding");
-    assert_eq!(
-        seed.path, "wasi:random/random@0.3.3#get-random-u64",
+    assert!(
+        { loaded.roster }.contains(" Seed wasi:random/random@0.3.3#get-random-u64\n"),
         "the binding URN must be derived from the vendored path"
     );
 
