@@ -1,0 +1,150 @@
+Arm & Arms & Arrow & Call & Datum & Decimal & Field & Markup & Match & Method & Number & Quoted & Signature & Step & Template & Type & Typedef & Types & Word from canonc
+
+Aftertaste = Draughts
+
+Arm -> Tap
+  Tap = "" when First(Awaited(Arm)) = Nothing
+  Tap = "" when First(Awaited(Arm)) = Type & Length(Awaited(Arm)) != 1
+  Tap = Tap(Type) when First(Awaited(Arm)) = Type & Length(Awaited(Arm)) = 1
+
+Arms & Blocks & Registry & Tap -> Gulped
+  Aftertaste = Gulped(Arms = Skipped(Arms & 1) & Blocks = Skipped(Blocks & 1) & Registry & Tap)
+  Gulped = Aftertaste
+    when First(Arms) = Arm
+      & First(Blocks) = Block
+      & (Tap(Arm) = Tap
+           | Length(Draughts(Blocks = List(Block) & Registry & Tap)) <= Length(Aftertaste))
+  Gulped = Draughts(Blocks = List(Block) & Registry & Tap)
+    when First(Arms) = Arm
+      & First(Blocks) = Block
+      & Tap(Arm) != Tap
+      & Length(Draughts(Blocks = List(Block) & Registry & Tap)) > Length(Aftertaste)
+  Gulped = List(Draught)() when First(Arms) = Arm & First(Blocks) = Nothing
+  Gulped = List(Draught)() when First(Arms) = Nothing
+
+Arms & Blocks & Registry -> Sipped
+  Sipped
+    = Spillage(Blocks = List(Block) & Registry & Tap(Arm))
+        then Sipped(Arms = Skipped(Arms & 1) & Blocks = Skipped(Blocks & 1) & Registry)
+    when First(Arms) = Arm & First(Blocks) = Block
+  Sipped = List(Fault)() when First(Arms) = Arm & First(Blocks) = Nothing
+  Sipped = List(Fault)() when First(Arms) = Nothing
+
+Blocks & Registry & Tap -> Draughts
+  Draughts = Folded(
+    Casks(Blocks)
+    & Draughts = List(Draught)()
+    & (Draughts & Spot -> Draughts = Draughts then Draughts(Registry & Spot & Tap))
+  )
+
+Blocks & Registry & Tap -> Spillage
+  Draughts = Draughts(Blocks & Registry & Tap)
+  Spillage = List(Fault)() when IsStream(Registry & Title = Tap) = False
+  Spillage = List(Taken(Draughts & 1) & (Draught -> Fault = Fault(Draught & Tap)))
+    when IsStream(Registry & Title = Tap)
+      & Length(Filtered(Taken(Draughts & 1) & IsReread(Draught))) != 0
+  Spillage = List(Taken(Skipped(Draughts & 1) & 1) & (Draught -> Fault = Fault(Draught & Tap)))
+    when IsStream(Registry & Title = Tap) & Length(Filtered(Taken(Draughts & 1) & IsReread(Draught))) = 0
+
+Blocks & Registry -> Sipped
+  Sipped = Folded(
+    Casks(Blocks)
+    & Sipped = List(Fault)()
+    & (Sipped & Spot -> Sipped
+        Sipped
+          = Sipped
+              then Sipped(Arms = Match & Blocks(Registry & Spot) & Registry)
+              then Sipped(Blocks(Registry & Spot) & Registry)
+          when Latest(Expr(Spot)) = Step & Step = Match
+        Sipped = Sipped then Sipped(Blocks(Registry & Spot) & Registry)
+          when Latest(Expr(Spot)) = Nothing
+        Sipped = Sipped then Sipped(Blocks(Registry & Spot) & Registry)
+          when Latest(Expr(Spot)) = Step & Step = (Call | Field | Method | Try)
+      )
+  )
+
+Blocks -> Casks
+  Casks = Folded(
+    Blocks
+    & Casks = List(Spot)()
+    & (Block & Casks -> Casks
+        = Casks
+            then Folded(
+                   Strand(Block)
+                   & Casks = List(Spot)()
+                   & (Casks & Spot -> Casks = Casks then Strides(Spot))
+                 )
+      )
+  )
+
+Casks = List(Spot)
+Draught = IsReread & Place
+
+Draught & Tap -> Fault
+  Fault = Fault(
+    Message = "`{Tap}` is a stream: it is read once, and what reads it again finds nothing left: read it once, as `String({Tap})`, and use that"
+    & Place(Draught)
+  )
+
+Draughts = List(Draught)
+Gulped = Draughts
+
+Header & Registry -> Sipped
+  Sipped
+    = Folded(
+          Titles(Types = Inputs(Arrow))
+          & Sipped = List(Fault)()
+          & (Sipped & Text -> Sipped = Sipped then Spillage(Blocks(Header) & Registry & Tap = Text))
+        )
+        then Sipped(Blocks(Header) & Registry)
+    when Item(Header) = Arrow
+  Sipped = List(Fault)() when Item(Header) = (Signature | Typedef)
+
+IsReread = Bool
+IsStream = Bool
+IsWet = Bool
+
+Program & Registry -> Sipped
+  IsWet = Contains(
+    Contained = True
+    & List(Keys(Declarations(Registry)) & (Text -> Bool = IsStream(Registry & Title = Text)))
+  )
+  Sipped = Folded(
+    Headers(Program)
+    & Sipped = List(Fault)()
+    & (Header & Sipped -> Sipped = Sipped then Sipped(Header & Registry))
+  )
+    when IsWet
+  Sipped = List(Fault)() when IsWet = False
+
+Registry & Spot & Tap -> Draughts
+  Draughts = Draughts(Blocks(Registry & Spot) & Registry & Tap)
+    when Latest(Expr(Spot)) = Nothing
+      & Operand(Expr(Spot)) = (Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  Draughts = Draughts(Blocks(Registry & Spot) & Registry & Tap)
+    when Latest(Expr(Spot)) = Step & Step = (Call | Field | Method | Try)
+  Draughts = Gulped(Arms = Match & Blocks(Registry & Spot) & Registry & Tap)
+    when Latest(Expr(Spot)) = Step & Step = Match
+  Draughts = List(
+    Draughts(Blocks(Registry & Spot) & Registry & Tap)
+    & (Draught -> Draught = Draught(Draught & IsReread = True))
+  )
+    when Latest(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Arrow
+  Draughts = List(Draught(IsReread = False & Place = Stepped(Spot)))
+    when Latest(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Word & Word = Tap
+  Draughts = List(Draught)()
+    when Latest(Expr(Spot)) = Nothing & Operand(Expr(Spot)) = Word & Word != Tap
+
+Registry & Spot -> Blocks
+  Blocks = Blocks(Registry & Scope = Scope(Names = List(Text)() & Repeats = List(Type)()) & Spot)
+
+Registry & Title -> IsStream
+  IsStream = Contains(Contained = "Stream" & Skipped(Lineage(Registry & Title) & 1))
+
+Sipped = Faults
+Spillage = Faults
+Tap = Text
+
+Type -> Tap
+  Tap = Linked(Mark = "" & Texts = Titles(Types(Type))) when Length(Types(Type)) = 1
+  Tap = Title(Type) when Length(Types(Type)) != 1

@@ -1,0 +1,8 @@
+Int & Read -> Shown
+  Shown = "one {Text(Read)}" when Int = 1
+  Shown = "other {Text(Read)}" when Int != 1
+
+Run -> Nothing | Text ! Disk & Output
+  ! new Output = old Output then "{Shown(1 & Read)}" when Read(File = "x.txt") = Read
+
+Shown = Text
