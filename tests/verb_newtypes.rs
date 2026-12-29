@@ -1014,6 +1014,10 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/sorting.can: Precepts & Task & Text -> Culled",
     // A copy is made by carrying one ledger through a program, and what it
     // knows of a type from one form to the next.
+    "canonc/src/stamped/answered-body.can: Arm & ContextType -> AnsweredArm",
+    "canonc/src/stamped/answered-body.can: Body & ContextType -> AnsweredBody",
+    "canonc/src/stamped/answered-body.can: ContextType & Expr -> AnsweredExpr",
+    "canonc/src/stamped/answered-body.can: ContextType & Step -> AnsweredStep",
     "canonc/src/stamped/alias-step.can: Atlas & Type -> AliasStep",
     "canonc/src/stamped/arrow-table.can: Arrow & ArrowTable -> FiledArrow",
     "canonc/src/stamped/bound-scope.can: StampScope & Type -> BoundScope",

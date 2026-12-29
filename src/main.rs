@@ -1,6 +1,5 @@
 use canon::ast::{
-    is_entry, is_test_constructor, is_test_newtype, propagate_elided_arm_types, EntryWorld, Expr,
-    Item, Module, TypeExpr,
+    is_entry, is_test_constructor, is_test_newtype, EntryWorld, Expr, Item, Module, TypeExpr,
 };
 use canon::checker;
 use canon::codegen;
@@ -1560,7 +1559,7 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
     let equations: Vec<_> = equations.into_iter().zip(given).collect();
     let body = test_body(&tests, &equations);
     let main = made::passage(received, made::ty("Run"), body);
-    let mut main = canon::spans::numbered(
+    let main = canon::spans::numbered(
         Module {
             imports: vec![],
             items: vec![main],
@@ -1569,7 +1568,6 @@ fn compile_test_file(file_path: &str) -> Option<(usize, Vec<u8>)> {
         },
         0,
     );
-    propagate_elided_arm_types(&mut main);
     loaded.module.items.extend(main.items);
 
     Some((tests.len() + equations.len(), compile(file_path, &loaded)?))
@@ -1591,8 +1589,7 @@ fn gives(loaded: &mut LoadResult, file: u32, n: usize, value: Expr) {
         span: Span::default(),
         wit: None,
     };
-    let mut read = canon::spans::numbered(module, file);
-    propagate_elided_arm_types(&mut read);
+    let read = canon::spans::numbered(module, file);
     loaded.module.items.extend(read.items);
 }
 
@@ -1606,9 +1603,8 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> E
     use made::{arm, int, make, of, text, ty, var};
     let yields = |ty: TypeExpr, said: Expr, value: i64| {
         let printed = said.with("Print", vec![var("Unit")]);
-        let mut arm = arm(ty, printed);
+        let mut arm = arm(ty, "Int", printed);
         arm.body.exprs.push(int(value));
-        arm.return_ty = made::ty("Int");
         arm
     };
     let failed = |label: &str| text(format!("[FAIL] {label}"));
@@ -1635,8 +1631,8 @@ fn test_body(tests: &[(String, Vec<String>)], equations: &[(String, bool)]) -> E
     let failures = probes.chain(checks).reduce(|a, b| a.with("Sum", vec![b]));
     let failures = failures.expect("a test to run");
     failures.with("Eq", vec![int(0)]).told(vec![
-        arm(ty("False"), make("Err", vec![text("")])),
-        arm(ty("True"), make("Ok", vec![])),
+        arm(ty("False"), "Run", make("Err", vec![text("")])),
+        arm(ty("True"), "Run", make("Ok", vec![])),
     ])
 }
 

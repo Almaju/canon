@@ -343,7 +343,9 @@ fn collect_expr_names(expr: &Expr, out: &mut HashSet<String>) {
             collect_expr_names(scrutinee, out);
             for arm in arms {
                 collect_type_names(&arm.param_ty, out);
-                collect_type_names(&arm.return_ty, out);
+                arm.return_ty
+                    .iter()
+                    .for_each(|ty| collect_type_names(ty, out));
                 for e in &arm.body.exprs {
                     collect_expr_names(e, out);
                 }

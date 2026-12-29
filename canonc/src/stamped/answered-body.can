@@ -1,0 +1,32 @@
+Arm & Arms & Body & Call & Expr & Field & Match & Method & Returned & Step & Steps & Type from canonc
+
+AnsweredArm = Arm
+AnsweredBody = Body
+AnsweredExpr = Expr
+AnsweredStep = Step
+
+Arm & ContextType -> AnsweredArm
+  AnsweredArm = Arm(Arm & Body = AnsweredBody(Body(Arm) & ContextType = Type))
+    when Returned(Arm) = Type
+  AnsweredArm = Arm(Arm & Body = AnsweredBody(Body(Arm) & ContextType) & Returned = Type(ContextType))
+    when Returned(Arm) = Nothing
+
+Body & ContextType -> AnsweredBody
+  AnsweredBody = Body when First(Reversed(Body)) = Nothing
+  AnsweredBody = Body(Taken(Body & Length(Body) - 1) then AnsweredExpr(ContextType & Expr))
+    when First(Reversed(Body)) = Expr
+
+ContextType = Type
+
+ContextType & Expr -> AnsweredExpr
+  AnsweredExpr = Expr when First(Reversed(Steps(Expr))) = Nothing
+  AnsweredExpr = Expr(
+    Expr
+    & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1) then AnsweredStep(ContextType & Step))
+  )
+    when First(Reversed(Steps(Expr))) = Step
+
+ContextType & Step -> AnsweredStep
+  AnsweredStep = Step when Step = (Call | Field | Method | Try)
+  AnsweredStep = Step(Match(List(Arms = Match & (Arm -> Arm = AnsweredArm(Arm & ContextType)))))
+    when Step = Match
