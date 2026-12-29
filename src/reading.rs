@@ -45,6 +45,8 @@ pub struct Shelf {
 pub struct Read {
     pub module: Module,
     pub examples: HashMap<Origin, String>,
+    /// The files that its laws lead to, for those that wait for a body.
+    pub leads: String,
     /// The file as `canon check --fix` shortens it, `""` when it has nothing to.
     pub shorter: String,
 }
@@ -156,7 +158,7 @@ impl Shelf {
     fn page(&self, file: &Filed, page: &str, sources: &Arc<str>) -> Result<Read, CanonError> {
         // What `canonc` says of a file is in the words of the source.
         let at = |span: Span| span.with_file(file.file | SOURCE);
-        let [program, examples, ref shorter @ ..] = unbound(page)[..] else {
+        let [program, examples, ref more @ ..] = unbound(page)[..] else {
             return Err(CanonError::CheckError {
                 message: "the reader stopped on this file".to_string(),
                 span: at(Span::default()),
@@ -205,7 +207,8 @@ impl Shelf {
         Ok(Read {
             module,
             examples: told,
-            shorter: shorter.concat(),
+            leads: more.first().copied().unwrap_or_default().to_string(),
+            shorter: more.get(1).copied().unwrap_or_default().to_string(),
         })
     }
 }

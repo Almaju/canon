@@ -5,7 +5,7 @@ SheetText from canonc.stamped
 Appeal = Text
 
 Appeal -> Decree
-  Correspondents = Correspondents(Sheets = Skipped(Sheets(Text(Appeal)) & 1))
+  Correspondents = Correspondents(Sheets = Skipped(Sheets(Text(Appeal)) & 2))
   Decree = "{SheetText(Text = "")}{
     SheetText(Text = "{Packed(Statements = KeptLaws(Solved & StatedLaws(Solved & Statements)))};")
   }{DecreedLaws(StatedLaws(Solved & Statements))}"
@@ -14,7 +14,7 @@ Appeal -> Decree
     DecreedLaws(StatedLaws(Solved = Statements & Statements))
   }"
     when Solved(Acquaintances(Correspondents) & Statements) = Unlawful
-  Statements = Reopened(Source = Sheet(Nth = 1 & Sheets(Text(Appeal))))
+  Statements = Reopened(Source = Sheet(Nth = 2 & Sheets(Text(Appeal))))
 
 Correspondents = Acquaintances
 Decree = Text

@@ -1,0 +1,20 @@
+Arrow & Item & Signature & Typedef from canonc
+
+IsAwaiting = Bool
+IsBodiless = Bool
+
+Signature & Statements -> IsBodiless
+  IsBodiless = (Length(Body(Arrow(Signature))) = 0 & IsOpSchema(Signature & Statements) = False)
+    when OpMessage(Signature & Statements) = Nothing
+  IsBodiless = True when OpMessage(Signature & Statements) = OpMessage
+
+Statement & Statements -> IsBodiless
+  IsBodiless = (Length(Body(Arrow)) = 0) when Statement = Item & Item = Arrow
+  IsBodiless = False when Statement = Equation
+  IsBodiless = False when Statement = Item & Item = Signature & Operation(Signature) = False
+  IsBodiless = False when Statement = Item & Item = Typedef
+  IsBodiless = IsBodiless(Signature & Statements)
+    when Statement = Item & Item = Signature & Operation(Signature)
+
+Statements -> IsAwaiting
+  IsAwaiting = (Length(Filtered(Statements & IsBodiless(Statement & Statements))) != 0)

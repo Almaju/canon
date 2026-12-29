@@ -1,85 +1,21 @@
 //! Passages that their laws define: which ones wait for a body, the question
 //! put to `canonc` for them (`canonc/src/solved/appeal.can`) and what its
 //! answer makes of the file. A free type name in a law stands for any value.
-use crate::ast::{Expr, Item, Module, Origin, EQUATION};
-use crate::packed::{packed_items, unpacked};
-use crate::reading::{unbound, Fault};
+use crate::ast::{Item, Module, Origin, EQUATION};
+use crate::packed::unpacked;
+use crate::reading::{sheets, unbound, Fault};
 use std::collections::hash_map::DefaultHasher;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
-use std::rc::Rc;
 
-fn names_of(item: &Item) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    crate::ast::each_name(&mut item.clone(), &mut |name| {
-        out.insert(name.clone());
-    });
-    out
-}
-
-/// The file `module` when some of its passages wait for a body, then each
-/// file that says what a type it leads to is, behind the names of those
-/// types: `near` is the file that declares a type.
-pub fn question(module: &Module, near: &dyn Fn(&str) -> Option<Rc<Module>>) -> Option<String> {
-    let waits = |item: &Item| matches!(item, Item::Function(f) if f.body.is_empty());
-    if !module.items.iter().any(waits) {
-        return None;
-    }
-    let mut asked: Vec<String> = module.items.iter().flat_map(names_of).collect();
-    let mut seen: BTreeSet<String> = declared(module);
-    let mut files: Vec<(Vec<String>, Rc<Module>)> = Vec::new();
-    while let Some(name) = asked.pop() {
-        if !seen.insert(name.clone()) {
-            continue;
-        }
-        let Some(file) = near(&name) else { continue };
-        asked.extend(told(&file, &name));
-        match files.iter_mut().find(|(_, other)| Rc::ptr_eq(other, &file)) {
-            Some((names, _)) => names.push(name),
-            None => files.push((vec![name], file)),
-        }
-    }
-    let mut sheets = vec![packed_items(&module.items)?];
-    for (names, file) in files {
-        sheets.extend([names.join(" "), packed_items(&file.items)?]);
-    }
-    let sheets = sheets.iter().map(|s| format!("{}:{s}", s.len()));
-    Some(sheets.collect())
-}
-
-/// Each file of `files` by the types without parameters that it declares.
-pub fn by_type(files: impl IntoIterator<Item = Rc<Module>>) -> HashMap<String, Rc<Module>> {
-    let mut out = HashMap::new();
-    for file in files {
-        for item in &file.items {
-            if let Item::TypeDef(def) = item {
-                if def.generic_params.is_empty() {
-                    out.insert(def.name.clone(), file.clone());
-                }
-            }
-        }
-    }
-    out
-}
-
-/// The names that what `file` says of its type `name` leads to: those of its
-/// definition, and of the texts it is read from.
-fn told(file: &Module, name: &str) -> BTreeSet<String> {
-    let own = declared(file);
-    let mut out = BTreeSet::new();
-    let mut asked = vec![name.to_string()];
-    while let Some(name) = asked.pop() {
-        let of_it = file.items.iter().filter(|item| match item {
-            Item::TypeDef(def) => def.name == name,
-            Item::Function(f) => f.sides().is_some_and(|(l, _)| shape(l, &name).is_some()),
-        });
-        for found in of_it.flat_map(names_of) {
-            if out.insert(found.clone()) && own.contains(&found) {
-                asked.push(found);
-            }
-        }
-    }
-    out
+/// The question put to `canonc` for a file whose laws wait for a body.
+/// `leads` has a line for it, then one for each file that says what a type
+/// they lead to is, behind the names of those types; `near` is what a file
+/// declares, packed.
+pub fn question(leads: &str, near: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let each = leads.lines().filter_map(|line| line.split_once(':'));
+    let each = each.filter_map(|(names, berth)| Some(sheets([names, &near(berth)?])));
+    (!leads.is_empty()).then(|| each.collect())
 }
 
 /// What the answer to `question` is kept under.
@@ -156,26 +92,6 @@ fn declared(module: &Module) -> BTreeSet<String> {
 pub fn names_found(given: &Module, found: &Module) -> Vec<String> {
     let given = declared(given);
     declared(found).difference(&given).cloned().collect()
-}
-
-// `text -> Op`, where the text is a literal or has holes.
-fn shape<'a>(l: &'a Expr, op: &str) -> Option<&'a Expr> {
-    let text = |t: &&Expr| matches!(t, Expr::FormatLit { .. } | Expr::StringLit { .. });
-    argument(l, op).filter(text)
-}
-
-// What a constructor of one input is given.
-fn argument<'a>(e: &'a Expr, op: &str) -> Option<&'a Expr> {
-    match e {
-        Expr::MethodCall {
-            receiver,
-            method,
-            args,
-            ..
-        } if method == op && args.is_empty() => Some(receiver),
-        Expr::Constructor { name, args, .. } if name == op && args.len() == 1 => Some(&args[0]),
-        _ => None,
-    }
 }
 
 /// Says of each of `found`, the bodies that the laws of `given` ask for,

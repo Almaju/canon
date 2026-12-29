@@ -9,7 +9,6 @@ use crate::written::{self, Declaration, Kind};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
 use std::sync::{LazyLock, Mutex, OnceLock};
 
 // ---------------------------------------------------------------------------
@@ -450,11 +449,6 @@ fn local_package_name(root: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// The stem of the file that declares what the core calls `name`.
-fn file_stem(name: &str) -> String {
-    kebab_case(crate::names::written(name))
-}
-
 /// What a file declares, with the bodies its laws ask for.
 struct Told {
     read: Read,
@@ -532,59 +526,46 @@ impl Loading {
             };
             read.extend(shelf.read(&files, theirs));
         }
-        let modules: HashMap<u32, Module> = { read.iter() }
-            .filter_map(|(file, read)| Some((*file, read.as_ref().ok()?.module.clone())))
-            .collect();
-        for (file, read) in read {
-            let told = read.map(|read| self.with_bodies(read, file, &modules));
+        let files: Vec<u32> = read.iter().map(|(file, _)| *file).collect();
+        let told = |read| Told {
+            read,
+            found: None,
+            refusal: None,
+        };
+        let read = read.into_iter().map(|(file, read)| (file, read.map(told)));
+        self.told.extend(read);
+        for file in files {
             let filed = self.shelf.files.iter().find(|filed| filed.file == file);
-            let berth = filed.map(Filed::berth).unwrap_or_default();
-            if let Ok(told) = &told {
-                self.programs.insert(berth, told.packed());
+            let answered = filed.and_then(|filed| self.answered(filed));
+            let (Some(filed), Some(Ok(told))) = (filed, self.told.get_mut(&file)) else {
+                continue;
+            };
+            if let Some(mut answered) = answered {
+                answered.module.items.extend(answered.laws);
+                (told.found, told.refusal) = (Some(answered.module), answered.refusal);
             }
-            self.told.insert(file, told);
+            self.programs.insert(filed.berth(), told.packed());
         }
     }
 
-    /// What `read` declares with the bodies its laws ask for, if they ask for
-    /// any, `modules` being read with it.
-    fn with_bodies(&self, read: Read, file: u32, modules: &HashMap<u32, Module>) -> Told {
-        let filed = self.shelf.files.iter().find(|filed| filed.file == file);
-        let telling = |name: &str| {
-            let filed = filed?;
-            let import = read.module.imports.iter().find(|i| i.name == name);
-            let places = match import {
-                Some(import) => self.shelf.module(filed, &import.path).to_vec(),
-                None => vec![(filed.origin.clone(), filed.module())],
+    /// What the laws of `file` make of it, if they ask for bodies.
+    fn answered(&self, file: &Filed) -> Option<crate::laws::Answered> {
+        let read = &self.told.get(&file.file)?.as_ref().ok()?.read;
+        let near = |berth: &str| {
+            // A package names its own files as if it were alone.
+            let own = berth.strip_prefix(':');
+            let own = own.map(|place| format!("{}:{place}", file.origin));
+            let berth = own.as_deref().unwrap_or(berth);
+            let Some(near) = self.shelf.at(berth) else {
+                return prelude::declared(berth);
             };
-            let stem = format!("{}.can", file_stem(name));
-            let near = places.iter().find_map(|(origin, module)| {
-                self.shelf.files.iter().find(|near| {
-                    near.origin == *origin && near.module() == *module && near.name() == stem
-                })
-            });
-            let near = near.and_then(|near| match self.told.get(&near.file) {
-                Some(told) => told.as_ref().ok().map(|told| &told.read.module),
-                None => modules.get(&near.file),
-            });
-            let near = near.cloned().map(Rc::new);
-            crate::laws::by_type(near)
-                .remove(name)
-                .or_else(|| prelude::telling(name))
+            let told = self.told.get(&near.file)?.as_ref().ok()?;
+            packed_items(&told.read.module.items)
         };
-        let (mut found, mut refusal) = (None, None);
-        if let Some(question) = crate::laws::question(&read.module, &telling) {
-            let answer = crate::codegen::canonc::kept("solved", question);
-            let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
-            let mut answered = crate::laws::answered(&read.module, &answer);
-            answered.module.items.extend(answered.laws);
-            (found, refusal) = (Some(answered.module), answered.refusal);
-        }
-        Told {
-            read,
-            found,
-            refusal,
-        }
+        let question = crate::laws::question(&read.leads, &near)?;
+        let answer = crate::codegen::canonc::kept("solved", question);
+        let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
+        Some(crate::laws::answered(&read.module, &answer))
     }
 
     /// What the program loads with what declares the types `families`, every
