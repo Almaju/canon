@@ -1,5 +1,6 @@
 AfterText & BeforeText from score
 Joint & Mark & Texts from written
+Lodging & Origin & Place from loaded
 Nth & Sheet & Sheets from canonc
 
 ImportNames = Text
@@ -27,10 +28,10 @@ NearNth = Int
 
 NearNth & Sheets -> NearRow
   NearRow = NearRow(
-    NearFolder = Text(Sheet(Nth = 3 & Sheets))
+    NearFolder = Text(Module(Lodging(Origin = Sheet(Nth = 2 & Sheets) & Place = Sheet(Nth = 3 & Sheets))))
     & NearOrigin = Text(Sheet(Nth = 2 & Sheets))
     & NearPath = Text(Sheet(Nth = 1 & Sheets))
-    & NearBerth = Text(Sheet(Nth = 4 & Sheets))
+    & NearBerth = Text(Sheet(Nth = 3 & Sheets))
     & NearNth
   )
 

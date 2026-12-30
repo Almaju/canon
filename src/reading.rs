@@ -4,7 +4,7 @@
 
 use crate::add::CANON_PACKAGES;
 use crate::error::{CanonError, Span};
-use crate::loader::{urn_base_for_bundled_path, BundledFile, PRELUDE};
+use crate::loader::{BundledFile, PRELUDE};
 use crate::prelude;
 use crate::score::played;
 use std::collections::hash_map::DefaultHasher;
@@ -14,15 +14,18 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 /// A file by its package (`""` for the one being read), its path in it, its
-/// id, its text, where it is and the interface it binds.
-#[derive(Clone)]
+/// id, its text, where it is, the interface it binds (`""` for none), the
+/// ranks of the files it names and what starts its lines.
+#[derive(Clone, Default)]
 pub struct Filed {
     pub origin: String,
     pub place: String,
     pub file: u32,
     pub text: Arc<str>,
     pub path: PathBuf,
-    pub urn: Option<String>,
+    pub urn: String,
+    pub links: String,
+    pub names: String,
 }
 
 impl Filed {
@@ -32,10 +35,12 @@ impl Filed {
     }
 }
 
-/// The files that those of the package `owner` see, the prelude's aside.
+/// The files that those of the package `owner` see, the prelude's aside, and
+/// the ranks of those a program starts from.
 pub struct Shelf {
     pub owner: String,
     pub files: Vec<Filed>,
+    pub entries: Vec<usize>,
 }
 
 /// `texts` as `canonc` reads them side by side.
@@ -81,30 +86,23 @@ impl Shelf {
         files.filter(|file| !own.contains(file.path)).collect()
     }
 
-    /// What `canonc` makes of the program entered at `entries`, with what
-    /// declares the types `families`, as `mode` asks it: `program`, `part` for
+    /// What `canonc` makes of the program of the entries, with what declares
+    /// the types `families`, as `mode` asks it: `program`, `part` for
     /// a part of one, `read` for what the files declare alone, `solved` for
     /// what their laws give too.
-    pub fn asked(
-        &self,
-        entries: &[String],
-        mode: &str,
-        families: &str,
-    ) -> Result<Vec<String>, CanonError> {
+    pub fn asked(&self, mode: &str, families: &str) -> Result<Vec<String>, CanonError> {
         let bundled = self.bundled();
         let mut sources = String::new();
         let mut rows = String::new();
-        for (file, links) in self.files.iter().zip(self.links()) {
+        for file in &self.files {
             sources += &sheets([&file.origin[..], &file.place, &file.text]);
-            let names: Vec<&str> = declared(&file.text).collect();
             let row = [
                 &file.berth()[..],
-                &format!("{}:{}", file.origin, file.module()),
                 &file.text.len().to_string(),
-                &links,
-                &names.join(" "),
+                &file.links,
+                &file.names,
                 "",
-                file.urn.as_deref().unwrap_or_default(),
+                &file.urn,
             ];
             rows += &sheets([&sheets(row)[..]]);
         }
@@ -114,27 +112,24 @@ impl Shelf {
             let told = prelude::told(file);
             trees += &sheets([&told.laws[..], told.tree()]);
             let berth = format!("{PRELUDE}:{}", file.path);
-            let urn = urn_base_for_bundled_path(file.path).unwrap_or_default();
-            rows += &sheets([&sheets([&berth[..], "", "", "", "", "c", &urn])[..]]);
+            rows += &sheets([&sheets([&berth[..], "", "", "", "c", ""])[..]]);
         }
         let key = self.owner.clone() + &sources;
         let mut read = match READ.lock().unwrap().take() {
             Some((of, read)) if of == key => read,
             _ => BTreeMap::new(),
         };
-        let ranks = |ranks: Vec<usize>| {
-            let ranks: Vec<String> = ranks.iter().map(usize::to_string).collect();
+        let ranks = |ranks: &mut dyn Iterator<Item = &usize>| {
+            let ranks: Vec<String> = ranks.map(usize::to_string).collect();
             ranks.join(" ")
         };
-        let of = |entry: &String| self.files.iter().position(|file| file.berth() == *entry);
-        let started = entries.iter().filter_map(of).map(|nth| nth + 1);
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
         let settings = [
             mode,
-            &ranks(started.collect()),
+            &ranks(&mut self.entries.iter()),
             families,
             &threads.to_string(),
-            &ranks(read.keys().copied().collect()),
+            &ranks(&mut read.keys()),
         ];
         let slots = vec![
             sources,
@@ -189,12 +184,6 @@ impl Shelf {
             span: span.unwrap_or_default(),
         }
     }
-}
-
-/// What starts a line at the margin, a name declared among others.
-fn declared(text: &str) -> impl Iterator<Item = &str> {
-    let names = text.lines().filter_map(|line| line.split_once(" = "));
-    names.map(|(name, _)| name)
 }
 
 /// The place that `at` gives in what `text` has at `from`, by its first

@@ -1,6 +1,7 @@
 CommandMovement & CommandStep from command
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
+ShelfMovement & ShelfStep from shelf
 SightMovement & SightStep from editor
 
 Movement -> Score
@@ -14,7 +15,7 @@ Score = Text
 ScoreName = Text
 
 Sheets -> Score
-  Score = "" when ScoreName != ("command" | "load" | "sight" | "verdict")
+  Score = "" when ScoreName != ("command" | "load" | "shelf" | "sight" | "verdict")
   Score = Score(
     Movement = CommandMovement(
       CommandStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
@@ -29,6 +30,13 @@ Sheets -> Score
     )
   )
     when ScoreName = "load"
+  Score = Score(
+    Movement = ShelfMovement(
+      Sheets = Skipped(Sheets & 1)
+      & ShelfStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when ScoreName = "shelf"
   Score = Score(
     Movement = SightMovement(
       Sheets = Skipped(Sheets & 1)

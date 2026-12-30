@@ -1,0 +1,86 @@
+Nth & Sheet & Sheets from canonc
+
+HeadFault = Text
+HeadNth = Int
+
+HeadNth & KnownFiles & Sheets & ShelvedFile & SlotNumber -> KeptFiles
+  IsKept
+    = (Length(Filtered(KnownFiles & ShelvedPath(ShelvedFile) = Sheet(Nth = 1 & Sheets))) = 0
+         & (ShelvedText(ShelvedFile) != ""
+              | (Sheet(Nth = 2 & Sheets) = "" & Sheet(Nth = 4 & Sheets) = "")))
+  KeptFiles = List(SettledFile(HeadNth & Sheets & ShelvedFile & SlotNumber)) when IsKept
+  KeptFiles = List(ShelvedFile)() when IsKept = False
+
+HeadNth & Sheets & ShelvedFile & SlotNumber -> SettledFile
+  SettledFile = ShelvedFile(
+    ShelvedFile
+    & ShelvedOrigin = Text(Sheet(Nth = 2 & Sheets))
+    & ShelvedPath = Text(Sheet(Nth = 1 & Sheets))
+    & ShelvedPlace = Text(Sheet(Nth = 3 & Sheets))
+  )
+    when ShelvedText(ShelvedFile) != "" & Sheet(Nth = 2 & Sheets) != ""
+  SettledFile = ShelvedFile(
+    ShelvedFile
+    & ShelvedPath = Text(Sheet(Nth = 1 & Sheets))
+    & ShelvedText = "{SlotNumber}.2.{HeadNth}"
+  )
+    when ShelvedText(ShelvedFile) = ""
+  SettledFile = ShelvedFile(ShelvedFile & ShelvedPath = Text(Sheet(Nth = 1 & Sheets)))
+    when ShelvedText(ShelvedFile) != "" & Sheet(Nth = 2 & Sheets) = ""
+
+HeadScan = HeadNth & ShelvedFiles
+IsForgiven = Bool
+IsHome = Bool
+IsKept = Bool
+KeptFiles = ShelvedFiles
+KnownFiles = ShelvedFiles
+
+KnownFiles & ShelfHeads & SlotNumber & SoughtFiles -> ReadFiles
+  HeadScan = Folded(
+    SoughtFiles
+    & HeadScan(HeadNth = 1 & ShelvedFiles = KnownFiles)
+    & (HeadScan & ShelvedFile -> HeadScan
+        = HeadScan(
+            HeadNth = HeadNth(HeadScan) + 1
+            & ShelvedFiles = (ShelvedFiles(HeadScan)
+                 then KeptFiles(
+                        HeadNth(HeadScan)
+                        & KnownFiles = ShelvedFiles(HeadScan)
+                        & Sheets(Text = Sheet(Nth = HeadNth(HeadScan) & Sheets = ShelfHeads))
+                        & ShelvedFile
+                        & SlotNumber
+                      ))
+          )
+      )
+  )
+  ReadFiles = Skipped(ShelvedFiles(HeadScan) & Length(KnownFiles))
+
+ReadFiles = ShelvedFiles
+SettledFile = ShelvedFile
+
+Sheets & ShelfScene & ShelvedFile -> HeadFault
+  HeadFault = "" when IsHome & IsForgiven
+  HeadFault = "vendored file `{ShelvedPath(ShelvedFile)}` must live in a folder `<namespace>/<name>@<version>/`, its names in lowercase kebab case"
+    when IsHome = False & IsPackageFolder(UrnParts) = False
+  HeadFault = Text(Sheet(Nth = 4 & Sheets)) when IsHome & IsForgiven = False
+  HeadFault = Text(Sheet(Nth = 4 & Sheets)) when IsHome = False & IsPackageFolder(UrnParts)
+  IsForgiven = (IsLoose(ShelfScene) | ShelvedText(ShelvedFile) != "")
+  IsHome = (ShelvedFolder(ShelvedFile) = HomeFolder(ShelfScene))
+  UrnParts = Split(Separator = "/" & Text(ShelvedPath(ShelvedFile)))
+
+ShelfFault = Text
+ShelfHeads = Sheets
+
+ShelfHeads & ShelfScene & SoughtFiles -> ShelfFault
+  FileFault = HeadFault(Sheets(Text = Sheet(Nth = 1 & Sheets = ShelfHeads)) & ShelfScene & ShelvedFile)
+  ShelfFault = "" when First(SoughtFiles) = Nothing
+  ShelfFault = FileFault when First(SoughtFiles) = ShelvedFile & FileFault != ""
+  ShelfFault = ShelfFault(
+    ShelfHeads = Skipped(ShelfHeads & 1)
+    & ShelfScene
+    & SoughtFiles = Skipped(SoughtFiles & 1)
+  )
+    when First(SoughtFiles) = ShelvedFile & FileFault = ""
+
+SlotNumber = Int
+SoughtFiles = ShelvedFiles

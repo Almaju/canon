@@ -1,0 +1,88 @@
+AfterText & BeforeText & RankLine & RowRanks from score
+Lodging & Origin & Place from loaded
+Nth & Sheet & Sheets from canonc
+OwnerName from editor
+PathName & PathStem from command
+
+FileCursor = Int
+
+FileCursor & FileRanks & ShelvedFiles -> FileRanks
+  FileRanks = FileRanks when At(ShelvedFiles & FileCursor) = Nothing
+  FileRanks = FileRanks(
+    FileCursor = FileCursor - 1
+    & FileRanks = Inserted(Key = StemKey(ShelvedFile) & Map = FileRanks & Value = FileCursor)
+    & ShelvedFiles
+  )
+    when At(ShelvedFiles & FileCursor) = ShelvedFile
+
+FileFolder = Text
+
+FileFolder & FileRanks & LinkRanks & Sheets -> LinkRanks
+  LinkRanks = Folded(
+    Split(Separator = " " & Text = Sheet(Nth = 3 & Sheets))
+    & LinkRanks
+    & (LinkRanks & Text -> LinkRanks
+        LinkRanks = Inserted(Key = Int & Map = LinkRanks & Value = True)
+          when Value(Key = "{FileFolder}/{Text}" & Map = FileRanks) = Int
+        LinkRanks = LinkRanks when Value(Key = "{FileFolder}/{Text}" & Map = FileRanks) = Nothing
+      )
+  )
+
+FileLinks = Text
+FileRanks = Map(Text & Int)
+
+FileRanks & OwnerName & Sheets & ShelvedFile -> FileLinks
+  FileLinks = RankLine(
+    RowRanks = Keys(
+      Folded(
+        SeenFolders(OwnerName & Sheets & ShelvedFile)
+        & LinkRanks = Map(Int & Bool)()
+        & (LinkRanks & Text -> LinkRanks
+            = LinkRanks(FileFolder = Text & FileRanks & LinkRanks & Sheets)
+          )
+      )
+    )
+  )
+
+ImportFolder = Text
+ImportPath = Text
+
+ImportPath & OwnerName & ShelvedOrigin -> ImportFolder
+  ImportFolder = "{ShelvedOrigin}:" when "{ImportPath}" = SeenName
+  ImportFolder = "{ShelvedOrigin}:{ImportPath}" when "{ImportPath}" != SeenName
+  SeenName = SeenName(OwnerName & ShelvedOrigin)
+
+LinkRanks = Map(Int & Bool)
+
+OwnerName & Sheets & ShelvedFile -> SeenFolders
+  SeenFolders = Folded(
+    Filtered(Split(Separator = " " & Text = Sheet(Nth = 1 & Sheets)) & Text != "")
+    & SeenFolders = List(Text(FileFolder(ShelvedFile)))
+    & (SeenFolders & Text -> SeenFolders
+        = SeenFolders
+            then "{ImportFolder(ImportPath = Text & OwnerName & ShelvedOrigin(ShelvedFile))}"
+            then "{BeforeText(Separator = "." & Text)}:{AfterText(Separator = "." & Text)}"
+      )
+  )
+
+OwnerName & ShelvedOrigin -> SeenName
+  SeenName = Text(OwnerName) when ShelvedOrigin = ""
+  SeenName = Text(ShelvedOrigin) when ShelvedOrigin != ""
+
+SeenFolders = List(Text)
+SeenName = Text
+
+ShelvedFile -> FileFolder
+  FileFolder = "{ShelvedOrigin(ShelvedFile)}:{
+    Module(
+      Lodging(Origin = Text(ShelvedOrigin(ShelvedFile)) & Place = Text(ShelvedPlace(ShelvedFile)))
+    )
+  }"
+
+ShelvedFile -> StemKey
+  StemKey = "{FileFolder(ShelvedFile)}/{PathStem(PathName = Text(ShelvedPlace(ShelvedFile)))}"
+
+ShelvedFiles -> FileRanks
+  FileRanks = FileRanks(FileCursor = Length(ShelvedFiles) & FileRanks = Map(Text & Int)() & ShelvedFiles)
+
+StemKey = Text
