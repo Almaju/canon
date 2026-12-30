@@ -21,10 +21,10 @@ Berth & Depot & Panorama & Sheets & Shelf -> Page
     Sleeved(Text = Tidings)
   }"
     when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
-  Page = "{Sleeved(Text = "!{Homeless(Depot & Volume)}")}{Sleeved(Text = "")}"
-    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
-  Page = "{Sleeved(Text = "!{Stutter(Berth & Sheets)}\n")}{Sleeved(Text = "")}"
+  Page = Sleeved(Text = "{Stutter(Berth & Sheets)}\n")
     when Value(Key = Berth & Stock(Depot)) = Nothing
+  Page = Sleeved(Text = Homeless(Depot & Volume))
+    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
   Tidings = "" when Origin(Lodging(Volume)) != ("" | "canon")
   Tidings = Tidings(Glossary = Lookout & Volume) when Origin(Lodging(Volume)) = ("" | "canon")
 
@@ -142,22 +142,18 @@ Manifesto -> Survey
 NudgedErrata = Text
 
 Offered & Rendition & Shelf & Source & Utterings -> Page
-  Page = "{
-    Sleeved(
-      Text = "!{NudgedErrata(Errata(Clipped = "" & Lexis(Source) & Traces(Rendition)) & Offered & Shelf)}"
-    )
-  }{Sleeved(Text = "")}"
-    when Errata(Source & Utterings) = ""
-      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
-  Page = "{Sleeved(Text = "!{NudgedErrata(Errata(Source & Utterings) & Offered & Shelf)}")}{
-    Sleeved(Text = "")
-  }"
-    when Errata(Source & Utterings) != ""
-  Page = "{Sleeved(Text = Transcript(Rendition))}{
+  Page = "{Sleeved(Text = "+")}{Sleeved(Text = Transcript(Rendition))}{
     Sleeved(Text = Exhibits(Transcript(Rendition) & Utterings))
   }"
     when Errata(Source & Utterings) = ""
       & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
+  Page = Sleeved(
+    Text = NudgedErrata(Errata(Clipped = "" & Lexis(Source) & Traces(Rendition)) & Offered & Shelf)
+  )
+    when Errata(Source & Utterings) = ""
+      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
+  Page = Sleeved(Text = NudgedErrata(Errata(Source & Utterings) & Offered & Shelf))
+    when Errata(Source & Utterings) != ""
 
 Offered & Shelf & Text -> HintText
   HintText = "" when EndsWith(Text & "` is not known here") = False

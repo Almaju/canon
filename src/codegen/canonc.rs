@@ -5,6 +5,7 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::LazyLock;
 use wasmtime::{Engine, Module};
 
@@ -50,13 +51,23 @@ pub fn said(phase: &str, source: String) -> Option<String> {
         .ok()?
 }
 
-/// What `ask` gives of each of `asked`, all at the same time.
+/// What `ask` gives of each of `asked`, several at the same time.
 pub(crate) fn at_once<T: Sync, A: Send>(asked: &[T], ask: impl Fn(&T) -> A + Sync) -> Vec<A> {
-    std::thread::scope(|scope| {
-        let runs = asked.iter().map(|one| scope.spawn(|| ask(one)));
+    let next = AtomicUsize::new(0);
+    let run = || {
+        let nths = std::iter::repeat_with(|| next.fetch_add(1, Relaxed));
+        let nths = nths.take_while(|nth| *nth < asked.len());
+        nths.map(|nth| (nth, ask(&asked[nth]))).collect::<Vec<_>>()
+    };
+    let readers = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let mut answers = std::thread::scope(|scope| {
+        let runs = (0..readers.min(asked.len())).map(|_| scope.spawn(run));
         let runs: Vec<_> = runs.collect();
-        runs.into_iter().map(|run| run.join().unwrap()).collect()
-    })
+        let each = runs.into_iter().flat_map(|run| run.join().unwrap());
+        each.collect::<Vec<_>>()
+    });
+    answers.sort_by_key(|(nth, _)| *nth);
+    answers.into_iter().map(|(_, answer)| answer).collect()
 }
 
 /// What `canonc` answers `question` in `phase`. The laws of some take it half
@@ -68,7 +79,7 @@ pub(crate) fn kept(phase: &str, question: String) -> Option<String> {
         hasher.finish()
     });
     let folder = crate::deps::home().ok()?.join("cache").join(phase);
-    let kept = folder.join(crate::laws::key(&format!("{}{question}", *BY)));
+    let kept = folder.join(crate::reading::key(&format!("{}{question}", *BY)));
     if let Ok(answer) = std::fs::read_to_string(&kept) {
         return Some(answer);
     }

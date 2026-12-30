@@ -1,13 +1,12 @@
 use crate::error::{CanonError, Result, Span};
-use crate::laws::{self, Answered};
 use crate::prelude;
-use crate::reading::{declared, sheets, Cargo, Filed, Read, Refused, Shelf};
-use crate::stamped::{Block, Stamped};
+use crate::reading::{sheets, unbound, Filed, Shelf};
+use crate::stamped::Stamped;
 use crate::written::{self, Declaration, Kind, Laid};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::sync::{LazyLock, OnceLock};
 use wit_parser::Resolve;
 
 // ---------------------------------------------------------------------------
@@ -331,25 +330,6 @@ impl Shelf {
         Ok((Shelf { owner, files }, berths))
     }
 
-    /// The same files as those of the package `origin` see them.
-    fn seen_from(&self, origin: &str) -> Shelf {
-        let files = self.files.iter().filter(|file| !file.origin.is_empty());
-        let files = files.cloned().map(|mut file| {
-            if file.origin == origin {
-                file.origin.clear();
-            }
-            file
-        });
-        Shelf {
-            owner: origin.to_string(),
-            files: files.collect(),
-        }
-    }
-
-    fn at(&self, berth: &str) -> Option<&Filed> {
-        self.files.iter().find(|file| file.berth() == berth)
-    }
-
     /// Where `file` imports the module `path` from: the package, and the
     /// module in it.
     fn module(&self, file: &Filed, path: &str) -> [(String, String); 2] {
@@ -365,42 +345,32 @@ impl Shelf {
         ]
     }
 
-    /// The files that `from` names, and those that they do.
-    fn closure<'a>(
-        &'a self,
-        from: Vec<&'a Filed>,
-        seen: &HashMap<u32, Result<Told>>,
-    ) -> Vec<&'a Filed> {
-        let mut by_name: HashMap<(&str, String, &str), &Filed> = HashMap::new();
-        for file in &self.files {
-            let stem = file
-                .name()
-                .split_once('.')
-                .map_or(file.name(), |(stem, _)| stem);
+    /// The files that each one names, by their ranks.
+    pub fn links(&self) -> Vec<String> {
+        let mut by_name: HashMap<(&str, String, &str), usize> = HashMap::new();
+        for (nth, file) in self.files.iter().enumerate() {
+            let name = file.name();
+            let stem = name.split_once('.').map_or(name, |(stem, _)| stem);
             by_name
                 .entry((&file.origin, file.module(), stem))
-                .or_insert(file);
+                .or_insert(nth + 1);
         }
-        let mut met: HashSet<u32> = seen.keys().copied().collect();
-        let mut out = Vec::new();
-        let mut queue = from;
-        while let Some(file) = queue.pop() {
-            if !met.insert(file.file) {
-                continue;
-            }
-            out.push(file);
+        let of = |file: &Filed| {
             let paths: BTreeSet<&str> = imports_of(&file.text).iter().map(|i| i.1).collect();
             let mut modules = vec![(file.origin.clone(), file.module())];
             modules.extend(paths.into_iter().flat_map(|path| self.module(file, path)));
+            let mut links = BTreeSet::new();
             for word in words_of(&file.text) {
                 let stem = kebab_case(word);
                 let found = modules.iter().filter_map(|(origin, module)| {
                     by_name.get(&(&origin[..], module.clone(), &stem[..]))
                 });
-                queue.extend(found.copied());
+                links.extend(found.copied());
             }
-        }
-        out
+            let links: Vec<String> = links.iter().map(|rank| rank.to_string()).collect();
+            links.join(" ")
+        };
+        self.files.iter().map(of).collect()
     }
 }
 
@@ -411,7 +381,7 @@ impl Filed {
             .map_or(&self.place, |(_, name)| name)
     }
 
-    fn module(&self) -> String {
+    pub fn module(&self) -> String {
         module_of(&self.place)
     }
 }
@@ -447,329 +417,71 @@ fn local_package_name(root: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// What a file declares, with the bodies its laws ask for.
-struct Told {
-    read: Read,
-    found: Option<Answered>,
-}
-
-impl Told {
-    /// What the file declares, packed.
-    fn items(&self) -> Arc<str> {
-        let found = self.found.as_ref();
-        found.map_or_else(
-            || self.read.items.clone(),
-            |found| found.items.as_str().into(),
-        )
-    }
-}
-
-/// A program being loaded.
-struct Loading {
-    /// The project whose `wit/` its bindings import.
-    root: Option<PathBuf>,
-    shelf: Shelf,
-    /// How `canonc` calls the files the program is entered at.
-    entries: Vec<String>,
-    /// Whether they are a part of a program, that names what the program's
-    /// own file declares.
-    is_part: bool,
-    told: HashMap<u32, Result<Told>>,
-    /// What each file declares, packed, by how `canonc` calls it.
-    programs: HashMap<String, Arc<str>>,
-    /// What the compiler makes, each with the file of the type it is of.
-    made: Vec<(String, String)>,
-}
-
-impl Loading {
-    /// Reads `from` and the files they lead to.
-    fn read(&mut self, from: &[String]) {
-        let from = from.iter().filter_map(|berth| self.shelf.at(berth));
-        let wanted = self.shelf.closure(from.collect(), &self.told);
-        let mut packages: BTreeMap<&str, Vec<&Filed>> = BTreeMap::new();
-        for file in wanted {
-            packages.entry(&file.origin).or_default().push(file);
+/// The program that `entries` start in `shelf`, whose bindings import the
+/// `wit/` of the project `root`: its errors where the source has them.
+fn loaded(
+    shelf: &Shelf,
+    entries: &[String],
+    root: Option<&Path>,
+    [mode, families]: [&str; 2],
+    library: bool,
+) -> Result<LoadResult> {
+    let parts = shelf.asked(entries, mode, families)?;
+    let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+    let [program, answer, blocks, owned, refusal, needed, traces, sources] = parts[..] else {
+        unreachable!("a load has eight parts");
+    };
+    let bundled = shelf.bundled();
+    let id = |rank: usize| match shelf.at(rank) {
+        Some(file) => file.file,
+        None => { rank.checked_sub(shelf.files.len() + 1) }
+            .and_then(|nth| bundled.get(nth))
+            .map_or(0, |file| bundled_file_id(file)),
+    };
+    let block = |line: &str| {
+        let (rank, nth) = line.split_once(' ').unwrap_or((line, ""));
+        let rank = rank.parse().unwrap_or(0);
+        if nth.is_empty() {
+            let text = shelf.at(rank).map(|file| file.text.clone());
+            return (id(rank), text.unwrap_or_default());
         }
-        let mut read = Vec::new();
-        for (origin, files) in packages {
-            let theirs = !origin.is_empty() && origin != PRELUDE;
-            let shelf = theirs.then(|| self.shelf.seen_from(origin));
-            let shelf = shelf.as_ref().unwrap_or(&self.shelf);
-            let files: Vec<&Filed> = match theirs {
-                true => {
-                    let is_it = |file: &&Filed| files.iter().any(|of| of.file == file.file);
-                    shelf.files.iter().filter(is_it).collect()
-                }
-                false => files,
-            };
-            read.extend(shelf.read(&files, theirs));
-        }
-        let files: Vec<u32> = read.iter().map(|(file, _)| *file).collect();
-        let told = |read| Told { read, found: None };
-        let read = read.into_iter().map(|(file, read)| (file, read.map(told)));
-        self.told.extend(read);
-        for file in files {
-            let filed = self.shelf.files.iter().find(|filed| filed.file == file);
-            let answered = filed.and_then(|filed| self.answered(filed));
-            let (Some(filed), Some(Ok(told))) = (filed, self.told.get_mut(&file)) else {
-                continue;
-            };
-            told.found = answered;
-            let items = told.items();
-            self.programs.insert(filed.berth(), items);
-        }
-    }
-
-    /// What the laws of `file` make of it, if they ask for bodies.
-    fn answered(&self, file: &Filed) -> Option<Answered> {
-        let read = &self.told.get(&file.file)?.as_ref().ok()?.read;
-        let near = |berth: &str| {
-            // A package names its own files as if it were alone.
-            let own = berth.strip_prefix(':');
-            let own = own.map(|place| format!("{}:{place}", file.origin));
-            let berth = own.as_deref().unwrap_or(berth);
-            let Some(near) = self.shelf.at(berth) else {
-                return prelude::declared(berth);
-            };
-            let told = self.told.get(&near.file)?.as_ref().ok()?;
-            Some(told.read.items.to_string())
+        let path = crate::error::file_path(id(rank)).unwrap_or_default();
+        let made = crate::error::file_id(&format!("{path} (derived {nth})"));
+        (made, "".into())
+    };
+    let stamped = Stamped {
+        files: blocks.lines().map(block).collect(),
+        traces: [traces, sources].map(str::to_string),
+        ..Stamped::new(program.to_string(), answer.to_string())
+    };
+    let mut examples = HashMap::new();
+    let mut local_sources = Vec::new();
+    for [rank, shorter, texts] in unbound(owned).as_chunks::<3>().0 {
+        let Some(file) = rank.parse().ok().and_then(|rank| shelf.at(rank)) else {
+            continue;
         };
-        let question = laws::question(&read.leads, &near)?;
-        let answer = crate::codegen::canonc::kept("solved", question);
-        let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
-        Some(laws::answered(&read.items, &answer))
-    }
-
-    /// What the program loads with what declares the types `families`, every
-    /// file of it read.
-    fn cargo(&mut self, families: &[&str]) -> Result<Cargo> {
-        let mut entries = self.entries.clone();
-        loop {
-            let cargo = self.shelf.cargo(&entries, families, &self.programs);
-            let is_unread = |file: &&Filed| !self.told.contains_key(&file.file);
-            let cargo = match cargo {
-                Ok(cargo) => cargo,
-                Err(refused) => {
-                    // What declares the word and is not read yet may settle it,
-                    // and so may what is beside it.
-                    let files = self.shelf.files.iter();
-                    let files = files.filter(|file| declared(&file.text).any(|is| is == refused.1));
-                    let (mut unread, read): (Vec<_>, Vec<_>) = files.partition(is_unread);
-                    if unread.is_empty() {
-                        let is_beside = |file: &&Filed| {
-                            let beside = |of: &&Filed| {
-                                of.origin == file.origin && of.module() == file.module()
-                            };
-                            read.iter().any(beside)
-                        };
-                        let files = self.shelf.files.iter().filter(is_unread);
-                        unread = files.filter(is_beside).collect();
-                    }
-                    let unread: Vec<String> = unread.into_iter().map(Filed::berth).collect();
-                    let mut others = read.into_iter().map(Filed::berth);
-                    let other = others.find(|berth| self.is_part && !entries.contains(berth));
-                    if unread.is_empty() && other.is_none() {
-                        return Err(self.refused(refused));
-                    }
-                    self.read(&unread);
-                    entries.extend(other);
-                    continue;
-                }
-            };
-            let unread = cargo.loaded.iter().filter_map(|berth| self.shelf.at(berth));
-            let unread: Vec<String> = unread.filter(is_unread).map(Filed::berth).collect();
-            if unread.is_empty() {
-                let mut loaded = cargo.loaded.iter();
-                return match loaded.find_map(|berth| self.fault(berth)) {
-                    Some(error) => Err(error),
-                    None => Ok(cargo),
-                };
-            }
-            self.read(&unread);
+        for [rank, text] in unbound(texts).as_chunks::<2>().0 {
+            let rank = rank.parse().ok();
+            examples.extend(rank.map(|rank| ((file.file, rank), text.to_string())));
         }
-    }
-
-    /// Why the file that `canonc` calls `berth` does not read.
-    fn fault(&self, berth: &str) -> Option<CanonError> {
-        let file = self.shelf.at(berth)?;
-        self.told.get(&file.file)?.as_ref().err().cloned()
-    }
-
-    /// Where the words that a load refuses are first written.
-    fn refused(&self, refused: Refused) -> CanonError {
-        let Refused(message, words) = refused;
-        let entries = self.entries.iter().filter_map(|berth| self.shelf.at(berth));
-        let others = self.shelf.files.iter();
-        let others = others.filter(|file| self.told.contains_key(&file.file));
-        let mut files = entries.chain(others);
-        let span =
-            files.find_map(|file| Some(written_at(&file.text, &words)?.with_file(file.file)));
-        let span = span.unwrap_or_default();
-        CanonError::CheckError { message, span }
-    }
-
-    /// How the names found for the laws of `loaded` are spelled, a line each:
-    /// no program can write one, so they never meet another declaration.
-    fn found(&self, loaded: &[String]) -> String {
-        let mut out = String::new();
-        for (nth, berth) in loaded.iter().enumerate() {
-            let told = self.shelf.at(berth);
-            let told = told.and_then(|filed| self.told.get(&filed.file)?.as_ref().ok());
-            for name in told
-                .iter()
-                .flat_map(|told| &told.found)
-                .flat_map(Answered::names)
-            {
-                out += &format!("\n{berth} {name} {FOUND}{nth}.{name}");
-            }
-        }
-        out
-    }
-
-    /// The file that `canonc` calls `berth`, for it to read.
-    fn block(&self, berth: &str) -> Block {
-        let place = berth.split_once(':').map_or(berth, |(_, place)| place);
-        let (file, urn, items, lines) = match self.shelf.at(berth) {
-            Some(filed) => {
-                let told = self.told.get(&filed.file);
-                let told = told.and_then(|told| told.as_ref().ok());
-                let found = told.and_then(|told| told.found.as_ref());
-                let lines = found.map_or("", |found| &found.lines);
-                let items = self.programs.get(berth).cloned();
-                (filed.file, filed.urn.clone(), items, lines)
-            }
-            None => {
-                let file = bundled_package(PRELUDE).and_then(|of| bundled_file(of, place));
-                let items = file.map(|file| prelude::told(file).tree().into());
-                let file = file.map_or(0, bundled_file_id);
-                (file, urn_base_for_bundled_path(place), items, "")
-            }
-        };
-        Block {
-            berth: berth.to_string(),
-            urn: urn.unwrap_or_default(),
-            file,
-            is_own: self.entries.iter().any(|entry| entry == berth),
-            items: items.unwrap_or_else(|| ";".into()),
-            lines: lines.into(),
-        }
-    }
-
-    /// The files `loaded`, those of the entries last, after what the compiler
-    /// makes, as if declared beside the types it is of.
-    fn blocks(&self, loaded: &[String]) -> Vec<Block> {
-        let others = loaded.iter().filter(|berth| !self.entries.contains(berth));
-        let made = self.made.iter().enumerate().map(|(nth, (berth, items))| {
-            let file = self.shelf.at(berth).map_or(0, |filed| filed.file);
-            let path = crate::error::file_path(file).unwrap_or_default();
-            Block {
-                berth: berth.clone(),
-                urn: String::new(),
-                file: crate::error::file_id(&format!("{path} (derived {nth})")),
-                is_own: false,
-                items: items[..].into(),
-                lines: "".into(),
-            }
+        let berth = file.berth();
+        let needs = needed.lines().filter_map(|line| line.split_once(' '));
+        let needs = needs.filter(|(of, _)| *of == berth);
+        local_sources.push(LoadedSource {
+            path: file.path.clone(),
+            source: file.text.to_string(),
+            shorter: shorter.to_string(),
+            needs: needs.map(|(_, line)| format!("{line}\n")).collect(),
         });
-        let others = others.map(|berth| self.block(berth));
-        let own = self.entries.iter().map(|berth| self.block(berth));
-        others.chain(made).chain(own).collect()
     }
-}
-
-/// Where `words` are first written in `text`, whole.
-fn written_at(text: &str, words: &str) -> Option<Span> {
-    let words = words.trim();
-    let is_word = |c: char| c.is_ascii_alphanumeric();
-    let mut ats = text.match_indices(words).filter(|(at, _)| {
-        !text[..*at].ends_with(is_word) && !text[at + words.len()..].starts_with(is_word)
-    });
-    let (at, _) = ats.next().filter(|_| !words.is_empty())?;
-    let line = text[..at].matches('\n').count() as u32 + 1;
-    let column = text[..at].chars().rev().take_while(|c| *c != '\n').count() as u32 + 1;
-    Some(Span::new(at, at + words.len(), line, column))
-}
-
-impl Loading {
-    fn new(shelf: Shelf, entries: Vec<String>, root: Option<PathBuf>) -> Self {
-        Loading {
-            root,
-            shelf,
-            entries,
-            is_part: false,
-            told: HashMap::new(),
-            programs: HashMap::new(),
-            made: Vec::new(),
-        }
-    }
-
-    /// The program, with what declares the types `families`, its errors where
-    /// the source has them.
-    fn load(mut self, families: &[&'static str], library: bool) -> Result<LoadResult> {
-        self.read(&self.entries.clone());
-        self.is_part &= worlds(self.told.values().flatten().map(Told::items))
-            .trim()
-            .is_empty();
-        match { self.entries.iter() }.find_map(|berth| self.fault(berth)) {
-            Some(error) => Err(error),
-            None => loaded(self, families, library),
-        }
-    }
-}
-
-/// The whole program: what it loads, what its types' shapes give, and the
-/// name that each file's contested ones have inside.
-fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<LoadResult> {
-    let cargo = loading.cargo(families)?;
-    loading.made = cargo.made.clone();
-    let blocks = loading.blocks(&cargo.loaded);
-    let spellings = cargo.spellings.clone() + &loading.found(&cargo.loaded);
-    let wit = project_wit(loading.root.as_deref())?;
-    let stamped = crate::stamped::expand(&blocks, [&cargo.homes, &spellings]);
-    let (local_sources, refusal, examples) = loading.sources(&cargo, &stamped);
     Ok(LoadResult {
-        wit,
+        wit: project_wit(root)?,
+        stamped,
         local_sources,
         examples,
-        stamped,
-        refusal,
         library,
+        refusal: refusal.to_string(),
     })
-}
-
-impl Loading {
-    /// The files that the package wrote, the entries first, the first refusal
-    /// of their laws, and the text of each of their examples.
-    fn sources(
-        &mut self,
-        cargo: &Cargo,
-        stamped: &Stamped,
-    ) -> (Vec<LoadedSource>, String, Examples) {
-        let others = cargo.loaded.iter();
-        let others = others.filter(|berth| !self.entries.contains(berth));
-        let (mut sources, mut refusal, mut examples) = (Vec::new(), None, HashMap::new());
-        for berth in self.entries.iter().chain(others) {
-            let Some(file) = self.shelf.at(berth) else {
-                continue;
-            };
-            let Some(Ok(told)) = self.told.get(&file.file) else {
-                continue;
-            };
-            refusal = refusal.or_else(|| {
-                let (rank, why) = told.found.as_ref()?.refusal.as_ref()?;
-                Some(stamped.refusal((file.file, *rank), why))
-            });
-            let texts = told.read.examples.iter();
-            examples.extend(texts.map(|(rank, text)| ((file.file, *rank), text.clone())));
-            sources.push(LoadedSource {
-                path: file.path.clone(),
-                source: file.text.to_string(),
-                shorter: told.read.shorter.clone(),
-                needs: cargo.needs.get(berth).cloned().unwrap_or_default(),
-            });
-        }
-        (sources, refusal.unwrap_or_default(), examples)
-    }
 }
 
 impl LoadResult {
@@ -844,7 +556,7 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
         owner: String::new(),
         files: vec![file],
     };
-    Loading::new(shelf, entries, None).load(&[], false)
+    loaded(&shelf, &entries, None, ["program", ""], false)
 }
 
 /// Loads the file at `path` as an editor holds it: `source`, saved or
@@ -853,9 +565,8 @@ pub fn load_open(path: &Path, source: &str) -> Result<LoadResult> {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let entries = vec![(path.to_path_buf(), source.to_string())];
     let (shelf, entries) = Shelf::around(dir, &entries)?;
-    let mut loading = Loading::new(shelf, entries, find_project_root(dir));
-    loading.is_part = true;
-    loading.load(&[], true)
+    let root = find_project_root(dir);
+    loaded(&shelf, &entries, root.as_deref(), ["part", ""], true)
 }
 
 /// What the file at `path`, open as `source`, may name, each declaration
@@ -885,9 +596,12 @@ pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, Declaration)> {
         let is_it = |name: &str| names.contains(&name);
         item.defines().is_some_and(is_it) || is_it(&item.answer)
     };
-    if let Some((shelf, own)) =
-        { shelf.as_ref() }.and_then(|(shelf, berths)| Some((shelf, shelf.at(&berths[0])?)))
-    {
+    if let Some((shelf, own)) = { shelf.as_ref() }.and_then(|(shelf, berths)| {
+        Some((
+            shelf,
+            shelf.files.iter().find(|file| file.berth() == berths[0])?,
+        ))
+    }) {
         near.extend(shelf.files.iter().filter_map(|filed| {
             let is_beside = filed.origin == own.origin && filed.module() == own.module();
             let is_near = is_beside && filed.path != path && !filed.name().ends_with("_test.can");
@@ -961,31 +675,20 @@ fn names_interface(name: &str, file: u32) -> bool {
 
 /// What each of the files at `paths`, side by side in the folder `dir`,
 /// declares, packed, however the program they are of goes.
-pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<Arc<str>>> {
+pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<String>> {
     let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let paths: Vec<PathBuf> = paths.iter().map(|path| real(path)).collect();
-    let entries = with_sources(&paths)?;
-    let (shelf, berths) = Shelf::around(&real(dir), &entries)?;
-    let filed: Vec<&Filed> = berths.iter().filter_map(|berth| shelf.at(berth)).collect();
-    let read = shelf
-        .read(&filed, false)
-        .into_iter()
-        .map(|(_, read)| Ok(read?.items));
-    read.collect()
+    let (shelf, entries) = Shelf::around(&real(dir), &with_sources(&paths)?)?;
+    shelf.asked(&entries, "read", "")
 }
 
 /// Where a program starts in each of these files, by the letters of
 /// `Stamped::worlds`: the types of all say what a page of one is.
 pub fn worlds_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<String>> {
-    let worlds = worlds(items_of(dir, paths)?);
+    let items = items_of(dir, paths)?;
+    let question = sheets(items.iter().map(String::as_str));
+    let worlds = crate::codegen::canonc::said("worlds", question).unwrap_or_default();
     Ok(worlds.lines().map(str::to_string).collect())
-}
-
-/// `worlds_of` for the files that declare `items`, a line each.
-fn worlds(items: impl IntoIterator<Item = Arc<str>>) -> String {
-    let items: Vec<Arc<str>> = items.into_iter().collect();
-    let question = sheets(items.iter().map(|items| &**items));
-    crate::codegen::canonc::said("worlds", question).unwrap_or_default()
 }
 
 /// The files at `paths`, each with its text.
@@ -1028,8 +731,15 @@ fn load_entry(entry: &Path, is_tested: bool) -> Result<LoadResult> {
         canonical.parent().unwrap_or_else(|| Path::new("."))
     };
     let (shelf, entries) = Shelf::around(dir, &with_sources(&entries)?)?;
-    let families: &[&str] = if is_tested { &["String"] } else { &[] };
-    Loading::new(shelf, entries, find_project_root(dir)).load(families, library)
+    let families = if is_tested { "String" } else { "" };
+    let root = find_project_root(dir);
+    loaded(
+        &shelf,
+        &entries,
+        root.as_deref(),
+        ["program", families],
+        library,
+    )
 }
 
 fn deps_of(dir: &Path) -> Result<Option<PathBuf>> {
@@ -1108,20 +818,6 @@ pub fn is_bundled(path: &Path) -> bool {
 /// loader and the format phase agree on it.
 pub fn file_id_of(path: &Path) -> u32 {
     crate::error::file_id(&path.display().to_string())
-}
-
-/// Whether `file` is one of the prelude's, which every program loads from
-/// the compiler.
-pub(crate) fn is_library(file: u32) -> bool {
-    static FILES: OnceLock<HashSet<u32>> = OnceLock::new();
-    let files = FILES.get_or_init(|| {
-        let packages = BUNDLED_PACKAGES.iter().filter(|pkg| pkg.name == PRELUDE);
-        packages
-            .flat_map(|pkg| pkg.files)
-            .map(bundled_file_id)
-            .collect()
-    });
-    files.contains(&file)
 }
 
 /// True for a lowercase-kebab package namespace or name segment
@@ -1245,10 +941,6 @@ fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
 pub(crate) fn bundled_file_id(file: &BundledFile) -> u32 {
     crate::error::file_id(&format!("canon/{}", file.path))
 }
-
-/// The module segment of a declaration the laws of a file ask for, before
-/// the number of that file among those with laws.
-pub const FOUND: &str = "found-";
 
 // ---------------------------------------------------------------------------
 // Naming

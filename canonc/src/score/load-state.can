@@ -1,0 +1,92 @@
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+EntryRanks = RowRanks
+FaultPlea = Text
+IsKnown = Bool
+KnownRanks = RowRanks
+LoadFamilies = Text
+LoadMode = Text
+LoadPart = Text
+LoadSettings = KnownRanks & LoadFamilies & LoadMode & ReaderCount & StartRanks
+LoadState = EntryRanks & LoadPart & SlotCount & ToldRows & WaveRanks
+
+LoadState & LoadStep -> StateText
+  StateText = Sheaf(
+    SheafTexts = ("{LoadStep}"
+       then "{SlotCount(LoadState)}"
+       then "{LoadPart(LoadState)}"
+       then RankLine(RowRanks = EntryRanks(LoadState))
+       then RankLine(RowRanks = WaveRanks(LoadState))
+       then Sheaf(
+              SheafTexts = List(
+                ToldRows(LoadState)
+                & (ToldRow -> Text
+                    = Sheaf(
+                        SheafTexts = ("{ToldRank(ToldRow)}"
+                           then "{PageRef(ToldRow)}"
+                           then "{SolvedRef(ToldRow)}"
+                           then "{FaultPlea(ToldRow)}")
+                      )
+                  )
+              )
+            ))
+  )
+
+LoadStep = Text
+PageRef = Text
+ProgramPiece = Text
+ReaderCount = Int
+
+RowRank & ToldRows -> IsKnown
+  IsKnown = (Length(Filtered(ToldRows & ToldRank(ToldRow) = RowRank)) != 0)
+
+RowRank & ToldRows -> ProgramPiece
+  ProgramPiece = "=;" when ToldRow(RowRank & ToldRows) = Nothing
+  ProgramPiece = ProgramPiece(ToldRow) when ToldRow(RowRank & ToldRows) = ToldRow
+
+RowRank & ToldRows -> ToldRow | Nothing
+  ToldRow = First(Filtered(ToldRows & ToldRank(ToldRow) = RowRank))
+
+Sheets -> LoadSettings
+  LoadSettings = LoadSettings(
+    KnownRanks = RowRanks(RankLine = Sheet(Nth = 5 & Sheets))
+    & LoadFamilies = Text(Sheet(Nth = 3 & Sheets))
+    & LoadMode = Text(Sheet(Nth = 1 & Sheets))
+    & ReaderCount = PlainNumber(Text = Sheet(Nth = 4 & Sheets))
+    & StartRanks = RowRanks(RankLine = Sheet(Nth = 2 & Sheets))
+  )
+
+Sheets -> LoadState
+  LoadState = LoadState(
+    EntryRanks = RowRanks(RankLine = Sheet(Nth = 4 & Sheets))
+    & LoadPart = Text(Sheet(Nth = 3 & Sheets))
+    & SlotCount = PlainNumber(Text = Sheet(Nth = 2 & Sheets))
+    & ToldRows = List(Sheets(Text = Sheet(Nth = 6 & Sheets)) & (Text -> ToldRow = ToldRow(Sheets(Text))))
+    & WaveRanks = RowRanks(RankLine = Sheet(Nth = 5 & Sheets))
+  )
+
+Sheets -> ToldRow
+  ToldRow = ToldRow(
+    FaultPlea = Text(Sheet(Nth = 4 & Sheets))
+    & PageRef = Text(Sheet(Nth = 2 & Sheets))
+    & SolvedRef = Text(Sheet(Nth = 3 & Sheets))
+    & ToldRank = PlainNumber(Text = Sheet(Nth = 1 & Sheets))
+  )
+
+SlotCount = Int
+SolvedRef = Text
+StartRanks = RowRanks
+StateText = Text
+ToldRank = Int
+ToldRow = FaultPlea & PageRef & SolvedRef & ToldRank
+
+ToldRow -> ProgramPiece
+  ProgramPiece = "#{PageRef(ToldRow)}.2"
+    when FaultPlea(ToldRow) = "" & SolvedRef(ToldRow) = ("" | "-")
+  ProgramPiece = "({Sheaf(SheafTexts = ("#{SolvedRef(ToldRow)}.3" then "#{SolvedRef(ToldRow)}.4"))}"
+    when FaultPlea(ToldRow) = "" & SolvedRef(ToldRow) != ("" | "-")
+  ProgramPiece = "=;" when FaultPlea(ToldRow) != ""
+
+ToldRows = List(ToldRow)
+WaveRanks = RowRanks

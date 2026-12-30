@@ -1,6 +1,7 @@
 Cored & SpokenMessage from core
 Fault & Flat & Joint & Mark & Source & Texts & Unread from written
 Nth & Sheet & Sheets from canonc
+Sleeved from horizon
 Title from kinds
 
 Berths & Cargo & Depot & Legacy -> Quittance
@@ -19,25 +20,34 @@ Berths & Depot -> Boarders
 Boarders = Volumes
 
 Cargo & Legacy & Spellings -> Invoice
-  Invoice = "{
-    Joint(
-      Mark = "\n"
-      & Texts = List(Loaded(Cargo) & (Volume -> Text = "{Berth(Volume)} {Homestead(Lodging(Volume))}"))
+  Invoice = "{Sleeved(Text = "")}{
+    Sleeved(
+      Text = Joint(
+        Mark = "\n"
+        & Texts = List(Loaded(Cargo) & (Volume -> Text = "{Berth(Volume)} {Homestead(Lodging(Volume))}"))
+      )
     )
-  }\u0001{
-    Joint(
-      Mark = "\n"
-      & Texts = List(Needs(Cargo) & (Need -> Text = "{Berth(Need)} {Cored(Title(Need))} from {Path(Need)}"))
+  }{
+    Sleeved(
+      Text = Joint(
+        Mark = "\n"
+        & Texts = List(
+            Needs(Cargo)
+            & (Need -> Text = "{Berth(Need)} {Cored(Title(Need))} from {Path(Need)}")
+          )
+      )
     )
-  }\u0001{
-    Joint(
-      Mark = "\n"
-      & Texts = List(
-          Spellings
-          & (Spelling -> Text = "{Berth(Spelling)} {Title(Spelling)} {Text(Spelling)}")
-        )
+  }{
+    Sleeved(
+      Text = Joint(
+        Mark = "\n"
+        & Texts = List(
+            Spellings
+            & (Spelling -> Text = "{Berth(Spelling)} {Title(Spelling)} {Text(Spelling)}")
+          )
+      )
     )
-  }\u0001{Sheet(Nth = 3 & Sheets(Text = Legacy))}"
+  }{Endowments(Sheets(Text = Sheet(Nth = 3 & Sheets(Text = Legacy))))}"
 
 Consigned = Volume
 Consignment = Volumes
@@ -56,6 +66,8 @@ Depot & Legacy & Sheets -> Passengers
       )
   )
 
+Endowments = Text
+EveryOther = List(Text)
 Invoice = Text
 
 Legacy & Requisition -> Quittance
@@ -63,7 +75,7 @@ Legacy & Requisition -> Quittance
     Owner = Sheet(Nth = 1 & Sheets)
     & Volumes = Endowed(Legacy & Volumes = Consignment(Sheets = Skipped(Sheets & 4)))
   )
-  Quittance = "!{SpokenMessage(Text = Message(Fault))}\u0001{Flat(Node(Fault))}"
+  Quittance = "{Sleeved(Text = SpokenMessage(Text = Message(Fault)))}{Sleeved(Text = Flat(Node(Fault)))}"
     when Cargo(Depot & Volumes = Boarders(Berths = Passengers(Depot & Legacy & Sheets) & Depot)) = Fault
   Quittance = Quittance(Berths = Unheeded(Sheets) & Cargo & Depot & Legacy)
     when Cargo(Depot & Volumes = Boarders(Berths = Passengers(Depot & Legacy & Sheets) & Depot)) = Cargo
@@ -99,6 +111,20 @@ Sheets -> Consignment
   Consignment = List() when First(Sheets) = Nothing
   Consignment = List(Volume) then Consignment(Sheets = Skipped(Sheets & 4))
     when First(Sheets) = Text & Consigned(Sheets) = Volume
+
+Sheets -> Endowments
+  Endowments = "{Sleeved(Text = Joint(Mark = "\n" & Texts = EveryOther(Sheets)))}{
+    Sleeved(
+      Text = Joint(
+        Mark = ""
+        & Texts = List(EveryOther(Sheets = Skipped(Sheets & 1)) & (Text -> Text = Sleeved(Text)))
+      )
+    )
+  }"
+
+Sheets -> EveryOther
+  EveryOther = List(Text) then EveryOther(Sheets = Skipped(Sheets & 2)) when First(Sheets) = Text
+  EveryOther = List(Text)() when First(Sheets) = Nothing
 
 Sheets -> Unheeded
   Unheeded = List(Split(Separator = "\n" & Text = Sheet(Nth = 4 & Sheets)) & (Text -> Berth = Text))

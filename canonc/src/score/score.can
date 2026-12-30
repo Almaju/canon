@@ -12,7 +12,14 @@ Score = Text
 ScoreName = Text
 
 Sheets -> Score
-  Score = "" when ScoreName != "verdict"
+  Score = "" when ScoreName != ("load" | "verdict")
+  Score = Score(
+    Movement = LoadMovement(
+      LoadStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when ScoreName = "load"
   Score = Score(
     Movement = Verdict(
       Sheets = Skipped(Sheets & 1)

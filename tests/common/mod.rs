@@ -372,7 +372,7 @@ pub fn parsed(source: &str) -> String {
             urn: None,
         }],
     };
-    let wanted = [&shelf.files[0]];
-    let read = shelf.read(&wanted, false).remove(0).1;
-    read.expect("the source reads").items.to_string()
+    let entry = [shelf.files[0].berth()];
+    let read = shelf.asked(&entry, "read", "");
+    read.expect("the source reads").remove(0)
 }
