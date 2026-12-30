@@ -42,10 +42,8 @@ opt-level = "z"
 strip = true
 
 [dependencies]
-# WASM encoding and Component Model (Bytecode Alliance — pin to same minor
-# version). 0.263 matches the wasmparser that wasmtime 51 bundles internally;
-# `wasmparser` on wasm-encoder is for `reencode` (the `mvp` pass).
-wasm-encoder  = { version = "0.263", features = ["wasmparser"] }
+# Component Model (Bytecode Alliance — pin to same minor version). 0.263
+# matches the wasmparser that wasmtime 51 bundles internally.
 wit-parser    = "0.263"
 wit-component = "0.263"
 wasmparser    = "0.263"

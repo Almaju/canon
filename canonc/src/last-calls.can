@@ -1,0 +1,149 @@
+CallCode = Int
+CallMarks = List(Int)
+
+CallMarks & Code & ReturnCarets -> Relinked
+  Relinked
+    = Folded(
+          CallMarks
+          & Relinked = List(Int)()
+          & (Int & Relinked -> Relinked
+              = Relinked
+                  then Taken(Skipped(Code & Length(Relinked)) & Int - Length(Relinked) - 1)
+                  then CallCode(Int & ReturnCarets)
+            )
+        )
+        then Skipped(Code & LastMark(CallMarks))
+
+CallMarks -> LastMark
+  LastMark = 0 when First(Reversed(CallMarks)) = Nothing
+  LastMark = Int when First(Reversed(CallMarks)) = Int
+
+Caret & Code & FreshStack & LateScan -> LastCalls
+  CodeStep = Caret when At(Code & Caret) = Nothing
+  CodeStep = Leapt(Code & Caret = Caret + 1) when At(Code & Caret) = Int & Int = (16 | 18)
+  CodeStep = Stride(Code & Caret) when At(Code & Caret) = Int & Int != (16 | 18)
+  LastCalls = LastCalls(
+    Caret = CodeStep
+    & Code
+    & FreshStack
+    & LateScan = NextScan(
+        FreshStack
+        & Int
+        & LateScan
+        & Local = Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1)
+      )
+  )
+    when At(Code & Caret) = Int & Int != 20
+  LastCalls = LastCalls(
+    Caret = Leapt(Code & Caret = Caret + 1)
+    & Code
+    & FreshStack
+    & LateScan = LateScan(
+        LateScan
+        & CallMarks = (CallMarks(LateScan) then Caret)
+        & LateCalls = List(LateCall(Caret & LateLocals = List(LateLocal)() & LateStack = FreshStack))
+      )
+  )
+    when At(Code & Caret) = Int & Int = 20
+  LastCalls = LateScan(
+    LateScan
+    & ReturnCarets = (ReturnCarets(LateScan) then LateReturns(FreshStack & LateCalls(LateScan)))
+  )
+    when At(Code & Caret) = Nothing
+
+Code -> FreshStack
+  FreshStack = Folded(
+    Code
+    & FreshStack = List(Int)()
+    & (FreshStack & Int -> FreshStack = FreshStack then Length(FreshStack) + 1)
+  )
+
+CodeStep = Caret
+FreshStack = LateStack
+
+FreshStack & Int & LateScan & Local -> NextScan
+  NextScan = LateScan when Int != (2 | 3 | 4 | 5 | 11 | 15) & Length(LateCalls(LateScan)) = 0
+  NextScan = LateScan when Int = 11 & First(SetAside(LateScan)) = Nothing
+  NextScan = LateScan(
+    LateScan
+    & LateCalls = (LateCalls(LateScan) then LateCalls)
+    & SetAside = Skipped(SetAside(LateScan) & 1)
+  )
+    when Int = 11 & First(SetAside(LateScan)) = LateCalls
+  NextScan = LateScan(
+    LateScan
+    & LateCalls = List(LateCall)()
+    & ReturnCarets = (ReturnCarets(LateScan) then LateReturns(FreshStack & LateCalls(LateScan)))
+  )
+    when Int = 15
+  NextScan = LateScan(
+    LateScan
+    & LateCalls = List(LateCall)()
+    & SetAside = (List(LateCalls(LateScan)) then Skipped(SetAside(LateScan) & 1))
+  )
+    when Int = 5
+  NextScan = LateScan(
+    LateScan
+    & LateCalls = List(LateCall)()
+    & SetAside = (List(List(LateCall)()) then SetAside(LateScan))
+  )
+    when Int = (2 | 3 | 4)
+  NextScan = LateScan(
+    LateScan
+    & LateCalls = List(LateCalls(LateScan) & (LateCall -> LateCall = LateMoved(Int & LateCall & Local)))
+  )
+    when Int = (32 | 33 | 34) & Length(LateCalls(LateScan)) != 0
+  NextScan = LateScan(LateScan & LateCalls = List(LateCall)())
+    when Int != (2 | 3 | 4 | 5 | 11 | 15 | 32 | 33 | 34) & Length(LateCalls(LateScan)) != 0
+
+FreshStack & LateCalls -> LateReturns
+  LateReturns = List(
+    Filtered(LateCalls & Text(Hexed(Code = LateStack(LateCall))) = Text(Hexed(Code = FreshStack)))
+    & (LateCall -> Int = Caret(LateCall))
+  )
+
+Int & LateCall & Local -> LateMoved
+  LateMoved = LateCall(
+    LateCall
+    & LateLocals = (LateLocal(Local & ValueMark = LastMark(CallMarks = LateStack(LateCall)))
+         then LateLocals(LateCall))
+    & LateStack = Taken(LateStack(LateCall) & Length(LateStack(LateCall)) - 1)
+  )
+    when Int = 33
+  LateMoved = LateCall(
+    LateCall
+    & LateLocals = (LateLocal(Local & ValueMark = LastMark(CallMarks = LateStack(LateCall)))
+         then LateLocals(LateCall))
+  )
+    when Int != (32 | 33)
+  LateMoved = LateCall(
+    LateCall
+    & LateStack = (LateStack(LateCall) then ValueMark(LateLocals(LateCall) & Local))
+  )
+    when Int = 32
+
+Int & ReturnCarets -> CallCode
+  CallCode = 16 when Contains(Contained = Int & ReturnCarets) = False
+  CallCode = 18 when Contains(Contained = Int & ReturnCarets)
+
+LastCalls = LateScan
+LastMark = Int
+LateCall = Caret & LateLocals & LateStack
+LateCalls = List(LateCall)
+LateLocal = Local & ValueMark
+LateLocals = List(LateLocal)
+
+LateLocals & Local -> ValueMark
+  ValueMark = 0 when First(Filtered(LateLocals & Local(LateLocal) = Local)) = Nothing
+  ValueMark = ValueMark(LateLocal)
+    when First(Filtered(LateLocals & Local(LateLocal) = Local)) = LateLocal
+
+LateMoved = LateCall
+LateReturns = ReturnCarets
+LateScan = CallMarks & LateCalls & ReturnCarets & SetAside
+LateStack = List(Int)
+NextScan = LateScan
+Relinked = Code
+ReturnCarets = List(Int)
+SetAside = List(LateCalls)
+ValueMark = Int

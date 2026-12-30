@@ -86,7 +86,7 @@ Formatting is a compiler phase: the checker diffs each source against
 its canonical rendering and reports a divergence as a `format error`,
 fused into the same run as sort-order and type errors.
 
-No external toolchain is invoked: `wasm-encoder` / `wit-component` produce
+No external toolchain is invoked: `canonc` / `wit-component` produce
 the final `.wasm` in-process, and `canon run` executes it on the embedded
 wasmtime runtime. Dependencies are limited to the Bytecode Alliance wasm
 toolchain, the embedded runtime (`wasmtime`, `tokio`), and the hyper HTTP

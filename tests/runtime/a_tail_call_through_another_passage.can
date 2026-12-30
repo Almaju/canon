@@ -1,0 +1,22 @@
+Bottom = Text
+Down = Rung
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Bottom}"
+  Bottom = Bottom when Down(StepsLeft = 1000001) = Bottom
+  Bottom = Bottom("snapped") when Down(StepsLeft = 1000001) = Snapped
+
+Rung = Bottom | Snapped
+Snapped = Int
+StepsLeft = Int
+
+StepsLeft -> Down
+  Down = Bottom("down") when StepsLeft = 0
+  Down = Rung(Up(StepsLeft = StepsLeft - 1)) when StepsLeft != 0
+
+StepsLeft -> Up
+  Down = Down(StepsLeft = StepsLeft - 1)
+  Up = Bottom("up") when StepsLeft = 0
+  Up = Rung(Down) when StepsLeft != 0
+
+Up = Rung
