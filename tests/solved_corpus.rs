@@ -3,7 +3,7 @@
 //! `solved_corpus.txt` keeps the key. `src/prelude.txt` has the prelude's.
 
 use canon::reading::{key, unbound};
-use common::{beside, can_files};
+use common::{can_files, solved};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
@@ -776,12 +776,10 @@ fn canonc_finds_these_programs() {
     let letter = [laws.join("letter.can"), folder.join("said/letter.can")];
     std::fs::copy(&letter[0], &letter[1]).unwrap();
     let told = |path: &PathBuf| {
-        let shelf = beside(path, &letter);
-        let Ok(read) = shelf.asked("solved", "") else {
+        let Some(found) = solved(path, &letter) else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
             return None;
         };
-        let found = &read[1];
         if found.is_empty() {
             return None;
         }
@@ -789,8 +787,8 @@ fn canonc_finds_these_programs() {
         let name = base.iter().rev().find_map(|b| path.strip_prefix(b).ok());
         let name = name.unwrap().display();
         assert_ne!(found, "\0", "canonc stopped on {name}");
-        let told = match unbound(found)[0] {
-            "" => key(found),
+        let told = match unbound(&found)[0] {
+            "" => key(&found),
             refusal => format!("!{refusal}"),
         };
         Some(format!("{name} {told}\n"))

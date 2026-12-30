@@ -34,7 +34,7 @@
 //! formats what you typed and then compiles that, which is also the
 //! honest demonstration — one shape per program, applied as you watch.
 
-use crate::{checker, codegen, loader};
+use crate::host::Host;
 use std::cell::RefCell;
 use std::path::Path;
 
@@ -102,7 +102,7 @@ pub extern "C" fn canon_format(ptr: *const u8, len: usize) {
     };
     match crate::written::format(source) {
         Ok(canonical) => set_result(TAG_PAYLOAD, canonical.as_bytes()),
-        Err(err) => set_result(TAG_DIAGNOSTICS, render(&[err]).as_bytes()),
+        Err(err) => set_result(TAG_DIAGNOSTICS, err.message.as_bytes()),
     }
 }
 
@@ -111,17 +111,11 @@ pub extern "C" fn canon_compile(ptr: *const u8, len: usize) {
     let Some(source) = source_of(ptr, len) else {
         return;
     };
-    let loaded = match loader::load_text(Path::new(ENTRY), source) {
-        Ok(loaded) => loaded,
-        Err(err) => return set_result(TAG_DIAGNOSTICS, render(&[err]).as_bytes()),
-    };
-    let errors = checker::check_loaded(&loaded);
-    if !errors.is_empty() {
-        return set_result(TAG_DIAGNOSTICS, render(&errors).as_bytes());
-    }
-    match codegen::generate(&loaded, "") {
-        Ok(built) => set_result(TAG_PAYLOAD, &built.bytes),
-        Err(why) => set_result(TAG_DIAGNOSTICS, format!("canonc: {why}").as_bytes()),
+    let mut host = Host::holding(Path::new(ENTRY), source);
+    host.told("compile", Path::new(ENTRY));
+    match host.built.get(ENTRY) {
+        Some(built) => set_result(TAG_PAYLOAD, &built.bytes),
+        None => set_result(TAG_DIAGNOSTICS, host.said.join("\n").as_bytes()),
     }
 }
 
@@ -152,25 +146,4 @@ pub extern "C" fn canon_result_ptr() -> *const u8 {
 #[no_mangle]
 pub extern "C" fn canon_result_len() -> usize {
     RESULT.with(|cell| cell.borrow().len())
-}
-
-/// One diagnostic per line, in the CLI's `path:line:column: message`
-/// shape (`told` in `src/command.rs`) so the same error reads the
-/// same way in a terminal and in the page.
-fn render(errors: &[crate::error::CanonError]) -> String {
-    errors
-        .iter()
-        .map(|err| {
-            let span = err.span();
-            let path = crate::error::file_path(span.file);
-            format!(
-                "{}:{}:{}: {}",
-                path.as_deref().unwrap_or(ENTRY),
-                span.line,
-                span.column,
-                err.message()
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
 }

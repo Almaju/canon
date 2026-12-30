@@ -1,0 +1,133 @@
+AfterText & BeforeText & Sheaf & SheafTexts from score
+CharacterCount & Cursor & PlainNumber from editor
+Nth & Sheet & Sheets & Sleeved from canonc
+
+Cursor & SpotText -> IsWordAt
+  IsWordAt = (48 <= Byte <= 57 | 65 <= Byte <= 90 | 97 <= Byte <= 122)
+    when ByteAt(Text(SpotText) & Cursor) = Byte
+  IsWordAt = False when ByteAt(Text(SpotText) & Cursor) = Nothing
+
+FirstGroup = Sheets
+FoundPlace = SpotPlace
+GroupRows = Text
+IsWhole = Bool
+IsWordAt = Bool
+LeadLines = List(Text)
+
+Sheets -> SpottedFaults
+  SpottedFaults = Folded(
+    Skipped(Sheets & 1)
+    & SpottedFaults = ""
+    & (SpottedFaults & Text -> SpottedFaults
+        = "{SpottedFaults}{GroupRows(SpotGroup = Sheets(Text))}"
+      )
+  )
+    when Sheet(Nth = 1 & Sheets) = ""
+  SpottedFaults = SpottedFaults(SoughtWords = Text(Sheet(Nth = 1 & Sheets)) & SpotGroups = Skipped(Sheets & 1))
+    when Sheet(Nth = 1 & Sheets) != ""
+
+SoughtPieces = List(Text)
+
+SoughtPieces & SoughtWords & SpotText & WordStart -> SpotPlace
+  IsWhole
+    = (IsWordAt(Cursor = WordEnd - Length(SoughtWords) - 1 & SpotText) = False
+         & IsWordAt(Cursor = WordEnd & SpotText) = False)
+  SpotPlace = "" when Length(Taken(SoughtPieces & 2)) < 2
+  SpotPlace = "{WordEnd - Length(SoughtWords)}:{WordEnd}"
+    when Length(Taken(SoughtPieces & 2)) >= 2 & IsWhole
+  SpotPlace = SpotPlace(SoughtPieces = Skipped(SoughtPieces & 1) & SoughtWords & SpotText & WordStart = WordEnd)
+    when Length(Taken(SoughtPieces & 2)) >= 2 & IsWhole = False
+  WordEnd = WordStart + Length(Sheet(Nth = 1 & Sheets = SoughtPieces)) + Length(SoughtWords)
+
+SoughtWords = Text
+
+SoughtWords & SpotGroups -> SpottedFaults
+  FirstGroup = Sheets(Text = Sheet(Nth = 1 & Sheets = SpotGroups))
+  FoundPlace = "" when SoughtWords = ""
+  FoundPlace = SpotPlace(
+    SoughtPieces = Split(Separator = "{SoughtWords}" & Text = Sheet(Nth = 2 & Sheets = FirstGroup))
+    & SoughtWords
+    & SpotText = Text(Sheet(Nth = 2 & Sheets = FirstGroup))
+    & WordStart = 1
+  )
+    when SoughtWords != ""
+  SpottedFaults = Sleeved(
+    Text = "{
+      SpotRow(
+        SpotPath = ""
+        & SpotPlace = ""
+        & SpotText = ""
+        & SpotWords = Text(Sheet(Nth = 3 & Sheets = FirstGroup))
+      )
+    }"
+  )
+    when FoundPlace = "" & Length(SpotGroups) <= 1
+  SpottedFaults = Sleeved(
+    Text = "{
+      SpotRow(
+        SpotPath = Text(Sheet(Nth = 1 & Sheets = FirstGroup))
+        & SpotPlace = FoundPlace
+        & SpotText = Text(Sheet(Nth = 2 & Sheets = FirstGroup))
+        & SpotWords = Text(Sheet(Nth = 3 & Sheets = FirstGroup))
+      )
+    }"
+  )
+    when FoundPlace != ""
+  SpottedFaults = SpottedFaults(SoughtWords & SpotGroups = Skipped(SpotGroups & 1))
+    when FoundPlace = "" & Length(SpotGroups) > 1
+
+SpotEnd = Int
+SpotGroup = Sheets
+
+SpotGroup -> GroupRows
+  GroupRows = Folded(
+    Skipped(SpotGroup & 2)
+    & GroupRows = ""
+    & (GroupRows & Text -> GroupRows
+        = "{GroupRows}{
+            Sleeved(
+              Text = "{
+                SpotRow(
+                  SpotPath = Text(Sheet(Nth = 1 & Sheets = SpotGroup))
+                  & SpotPlace = BeforeText(Separator = " " & Text)
+                  & SpotText = Text(Sheet(Nth = 2 & Sheets = SpotGroup))
+                  & SpotWords = AfterText(Separator = " " & Text)
+                )
+              }"
+            )
+          }"
+      )
+  )
+
+SpotGroups = Sheets
+SpotPath = Text
+
+SpotPath & SpotPlace & SpotText & SpotWords -> SpotRow
+  LeadLines = Split(Separator = "\n" & Text = Substring(Text = "{SpotText}" & From = 1 & To = SpotStart - 1))
+  SpotEnd = PlainNumber(Text = AfterText(Separator = ":" & Text(SpotPlace)))
+  SpotRow = Sheaf(
+    SheafTexts = ("{SpotPath}"
+       then "{Length(LeadLines)}"
+       then "{
+              CharacterCount(
+                Cursor = 1
+                & Text = Sheet(Nth = Length(LeadLines) & Sheets = LeadLines)
+              )
+                + 1
+            }"
+       then "{SpotEnd - SpotStart}"
+       then "{SpotWords}")
+  )
+    when SpotStart > 0
+  SpotRow = Sheaf(SheafTexts = ("{SpotPath}" then "0" then "0" then "0" then "{SpotWords}"))
+    when SpotStart <= 0
+  SpotStart = PlainNumber(Text = BeforeText(Separator = ":" & Text(SpotPlace)))
+
+SpotPlace = Text
+SpotRow = Text
+SpotStart = Int
+SpotText = Text
+SpotWords = Text
+SpottedFaults = Text
+WordEnd = Int
+WordStart = Int

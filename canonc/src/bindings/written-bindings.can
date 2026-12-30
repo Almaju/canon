@@ -2,8 +2,7 @@ Arm & Family & Label & Library & Lore & Shape & StrayNames & Unread from interfa
 Cursor & FormWord & FormWords & IsNameWord & SourceName from core
 Dotless & Pascal & Title from checked
 Draft & Frontispiece & Joint & Mark & Relaid & Source & Texts & Unique from written
-Nth & Sheet & Sheets from canonc
-SheetText from canonc.stamped
+Nth & Sheet & Sheets & Sleeved from canonc
 
 BindingDraft = BindingItems & FiledTypes & IsHosted & SkippedNotes & TakenTitles
 
@@ -152,14 +151,14 @@ BindingFiles -> WrittenBindings
   DeclarerMap = DeclarerMap(BindingFiles)
   FullFiles = Filtered(BindingFiles & Length(BindingItems(BindingFile)) != 0)
   WrittenBindings = "0:{
-    SheetText(
+    Sleeved(
       Text = Joint(
         Mark = "\n"
         & Texts = List(FullFiles & (BindingFile -> Text = Text(FilePath(BindingFile))))
       )
     )
   }{
-    SheetText(
+    Sleeved(
       Text = Joint(
         Mark = "\n"
         & Texts = Folded(
@@ -170,14 +169,14 @@ BindingFiles -> WrittenBindings
       )
     )
   }{
-    SheetText(
+    Sleeved(
       Text = Joint(
         Mark = ""
         & Texts = List(
             FullFiles
             & (BindingFile -> Text
-                = "{SheetText(Text = FilePath(BindingFile))}{
-                    SheetText(Text = LaidBinding(BindingFile & DeclarerMap))
+                = "{Sleeved(Text = FilePath(BindingFile))}{
+                    Sleeved(Text = LaidBinding(BindingFile & DeclarerMap))
                   }"
               )
           )
@@ -350,10 +349,10 @@ Shape -> CaseTitles
   CaseTitles = List(Text)() when Family(Shape) != ("enum" | "variant")
 
 Sheets -> WrittenBindings
-  WrittenBindings = SheetText(Text = "nothing declares `{Text}`")
+  WrittenBindings = Sleeved(Text = "nothing declares `{Text}`")
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
       & First(StrayNames(Lore = Library)) = Text
-  WrittenBindings = SheetText(Text = "{Unread}")
+  WrittenBindings = Sleeved(Text = "{Unread}")
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
   WrittenBindings = WrittenBindings(BindingFiles(Lore = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library

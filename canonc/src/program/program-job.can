@@ -1,0 +1,8 @@
+Sheaf & SheafTexts from score
+
+GoalName & GoalPath -> ProgramJob
+  ProgramJob = Sheaf(
+    SheafTexts = ("*program" then "@({Sheaf(SheafTexts = ("@={GoalName}" then "@={GoalPath}"))}")
+  )
+
+ProgramJob = Text

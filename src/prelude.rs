@@ -6,8 +6,9 @@
 //! `just update-fixtures` writes it.
 
 use crate::codegen::canonc::said;
-use crate::loader::{bundled_file_id, bundled_package, BundledFile, PRELUDE};
-use crate::reading::{key, sheets, unbound, Filed, Shelf};
+use crate::loader::{bundled_package, BundledFile, PRELUDE};
+use crate::reading::{key, sheets, unbound, CANON_PACKAGES};
+use crate::score::played;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::LazyLock;
 
@@ -76,24 +77,27 @@ pub fn text() -> String {
 
 /// What each file declares, asked of `canonc`.
 fn read() -> Vec<Told> {
-    let filed = files().iter().map(|file| Filed {
-        origin: PRELUDE.to_string(),
-        place: file.path.to_string(),
-        file: bundled_file_id(file),
-        text: file.written.into(),
-        path: file.abs_path.into(),
-        ..Filed::default()
-    });
-    let shelf = Shelf {
-        owner: PRELUDE.to_string(),
-        files: filed.collect(),
-        entries: (1..=files().len()).collect(),
+    let (mut texts, mut rows, mut ranks) = (String::new(), String::new(), String::new());
+    for (file, rank) in files().iter().zip(1..) {
+        texts += &sheets([PRELUDE, file.path, file.written]);
+        let berth = format!("{PRELUDE}:{}", file.path);
+        let size = file.written.len().to_string();
+        rows += &sheets([&sheets([&berth[..], &size, "", "", "", ""])[..]]);
+        ranks += &format!("{rank} ");
+    }
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let settings = sheets(["solved", ranks.trim_end(), "", &threads.to_string(), ""]);
+    let owner = PRELUDE.to_string();
+    let [trees, pages] = [const { String::new() }; 2];
+    let packages = CANON_PACKAGES.to_string();
+    let slots = vec![texts, owner, rows, trees, settings, packages, pages];
+    let read = played("load", slots);
+    let ["read", ref read @ ..] = unbound(&read)[..] else {
+        panic!("the prelude: {read}");
     };
-    let read = shelf.asked("solved", "");
-    let read = read.unwrap_or_else(|error| panic!("the prelude: {error}"));
     let each = read.as_chunks::<2>().0.iter().map(|[laws, solved]| Told {
         names: String::new(),
-        laws: laws.clone(),
+        laws: laws.to_string(),
         found: match unbound(solved)[..] {
             [] => None,
             ["", _, found, _] => Some(format!("{found};")),

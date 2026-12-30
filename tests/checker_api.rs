@@ -7,20 +7,13 @@
 //! `tests/checker_fixtures.rs`. Reach for this file only when the
 //! test needs one phase of the checker alone.
 
-use canon::checker::check_semantics;
-use canon::loader::{load_text, LoadResult};
+use canon::host::Host;
 use std::path::Path;
 
-/// `source` as the file `path`: what is kept of a file is its last reading,
-/// so two tests don't share one.
-fn load(path: &str, source: &str) -> LoadResult {
-    load_text(Path::new(path), source).expect("the program loads")
-}
-
 fn dead_code(source: &str) -> Vec<String> {
-    let loaded = load("dead.can", source);
-    let errors = check_semantics(&loaded);
-    let messages = errors.iter().map(|e| e.message().to_string());
+    let path = Path::new("dead.can");
+    let faults = Host::holding(path, source).faults("meaning", path);
+    let messages = faults.into_iter().map(|fault| fault.message);
     messages.filter(|m| m.contains("is never used")).collect()
 }
 
@@ -88,40 +81,4 @@ Int -> Helped
 "#,
     );
     assert!(errors.is_empty(), "libraries are not linted: {errors:?}");
-}
-
-/// What the passes say of a passage is where the source has it, in a file
-/// whose laws ask for bodies too.
-#[test]
-fn a_piece_of_the_program_is_where_the_source_has_it() {
-    let source = r#"
-Fee = Int
-
-List(T) -> Mirrored(T)
-  Mirrored(List 1 then List 2) = Mirrored(List 2) then Mirrored(List 1)
-  Mirrored(List()) = List()
-  Mirrored(List(T)) = List(T)
-
-Mirrored(T) = List(T)
-
-Order -> Fee
-  Fee = 0 when Order >= 50
-  Fee = 5 when Order < 50
-
-Order = Int
-
-Run -> Nothing ! Output
-  ! new Output = old Output then Text(Fee(Order = 12))
-"#;
-    let mut loaded = load("placed.can", source);
-    let own = ['e', 'o'].map(|mark| loaded.stamped.own(mark)).concat();
-    let written = own.into_iter().map(|at| {
-        loaded.refusal = loaded.stamped.refusal(at, "wrong");
-        &source[check_semantics(&loaded)[0].span().start..]
-    });
-    let written: Vec<&str> = written.collect();
-    for header in ["Order -> Fee", "Run -> Nothing ! Output"] {
-        let is_there = written.iter().any(|w| w.starts_with(header));
-        assert!(is_there, "`{header}` is not in {written:#?}");
-    }
 }

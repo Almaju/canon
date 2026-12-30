@@ -1,4 +1,4 @@
-AfterText & Baton & BeforeText & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+AfterText & Baton & BeforeText & JobTexts & Movement & RankLine & RowRank & RowRanks & Sheaf & SheafTexts & ShownRefs from score
 Nth & Sheet & Sheets from canonc
 OwnerName & PlainNumber from editor
 
@@ -14,18 +14,36 @@ BoundFiles & Sheets & ShelfScene & ShelfState -> HeardShelf
     & ShelvedFiles(ShelfState)
   )
 
+EntryLine = Text
 EntryMark = Text
+
+EntryMark & ShelvedFiles -> EntryRank
+  EntryRank = 0 when First(ShelvedFiles) = Nothing
+  EntryRank = 1
+    when First(ShelvedFiles) = ShelvedFile & EntryMark(ShelvedText(ShelvedFile)) = EntryMark
+  EntryRank = EntryRank(EntryMark & ShelvedFiles = Skipped(ShelvedFiles & 1)) + 1
+    when First(ShelvedFiles) = ShelvedFile & EntryMark(ShelvedText(ShelvedFile)) != EntryMark
+
+EntryNames & ShelvedFiles -> EntryLine
+  EntryLine = RankLine(
+    RowRanks = Folded(
+      EntryNames
+      & RowRanks = List(RowRank)()
+      & (RowRanks & Text -> RowRanks
+          = RowRanks then EntryRank(EntryMark = "{Length(RowRanks) + 1}" & ShelvedFiles)
+        )
+    )
+  )
+
+EntryRank = Int
 FaultyShelf = Movement
 
-FileRanks & OwnerName & Sheets & ShelvedFiles -> ShelfPieces
-  ShelfPieces
+FileRanks & OwnerName & Sheets & ShelvedFiles -> RowPieces
+  RowPieces
     = "@({
           Sheaf(
-            SheafTexts = ("@={ShelvedPath(ShelvedFile)}"
-               then "@={ShelvedOrigin(ShelvedFile)}"
-               then "@={ShelvedPlace(ShelvedFile)}"
-               then "@={ShelvedUrn(ShelvedFile)}"
-               then "@={EntryMark(ShelvedText(ShelvedFile))}"
+            SheafTexts = ("@={ShelvedOrigin(ShelvedFile)}:{ShelvedPlace(ShelvedFile)}"
+               then "@~{ShelvedText(ShelvedFile)}"
                then "@={
                       FileLinks(
                         FileRanks
@@ -35,17 +53,18 @@ FileRanks & OwnerName & Sheets & ShelvedFiles -> ShelfPieces
                       )
                     }"
                then "@#{ShelvedLead(ShelvedFile)}.2"
-               then "@#{ShelvedText(ShelvedFile)}")
+               then "@="
+               then "@={ShelvedUrn(ShelvedFile)}")
           )
         }"
-        then ShelfPieces(
+        then RowPieces(
                FileRanks
                & OwnerName
                & Sheets = Skipped(Sheets & 1)
                & ShelvedFiles = Skipped(ShelvedFiles & 1)
              )
     when First(ShelvedFiles) = ShelvedFile
-  ShelfPieces = List(Text)() when First(ShelvedFiles) = Nothing
+  RowPieces = List(Text)() when First(ShelvedFiles) = Nothing
 
 FreshFiles -> LeadQuestions
   LeadQuestions
@@ -63,6 +82,7 @@ FreshFiles -> LeadQuestions
   LeadQuestions = List(Text)() when Length(FreshFiles) = 0
 
 FreshState = ShelfState
+HeadPieces = List(Text)
 HeardShelf = Movement
 IsWhole = Bool
 
@@ -86,6 +106,7 @@ LedFiles = ShelvedFiles
 LinkedShelf = Movement
 LinkingShelf = Movement
 ReadShelf = Movement
+RowPieces = List(Text)
 SeekingShelf = Movement
 
 Sheets & ShelfScene & ShelvedFiles -> LinkedShelf
@@ -96,7 +117,15 @@ Sheets & ShelfScene & ShelvedFiles -> LinkedShelf
     & ShownRefs = List(
         "({
           Sheaf(
-            SheafTexts = ("@=shelf" then ShelfPieces(FileRanks & OwnerName(ShelfScene) & Sheets & ShelvedFiles))
+            SheafTexts = ("@=shelf"
+               then "@({Sheaf(SheafTexts = HeadPieces(ShelvedFiles))}"
+               then "@({Sheaf(SheafTexts = SourcePieces(ShelvedFiles))}"
+               then "@({
+                      Sheaf(
+                        SheafTexts = RowPieces(FileRanks & OwnerName(ShelfScene) & Sheets & ShelvedFiles)
+                      )
+                    }"
+               then "@={EntryLine(EntryNames(ShelfScene) & ShelvedFiles)}")
           )
         }"
       )
@@ -190,7 +219,6 @@ ShelfHeads & ShelfScene & ShelfState -> ReadShelf
   ShelfFault = ShelfFault(ShelfHeads & ShelfScene & SoughtFiles(ShelfState))
 
 ShelfMovement = Movement
-ShelfPieces = List(Text)
 ShelfState = IsWhole & ShelvedFiles & SlotNumber & SoughtFiles
 
 ShelfState & StepName -> StateBaton
@@ -213,7 +241,7 @@ ShelfState -> SeekingShelf
     )
     & JobTexts = List(
         Sheaf(
-          SheafTexts = (Text("!read")
+          SheafTexts = (Text("!shelved")
              then List(
                     SoughtFiles(ShelfState)
                     & (ShelvedFile -> Text
@@ -247,10 +275,39 @@ ShelvedFiles & SlotNumber -> LedFiles
       )
   )
 
+ShelvedFiles -> HeadPieces
+  HeadPieces = List(
+    ShelvedFiles
+    & (ShelvedFile -> Text
+        = "@({
+            Sheaf(
+              SheafTexts = ("@={ShelvedPath(ShelvedFile)}"
+                 then "@={ShelvedOrigin(ShelvedFile)}"
+                 then "@={ShelvedPlace(ShelvedFile)}"
+                 then "@~{ShelvedText(ShelvedFile)}"
+                 then "@={EntryMark(ShelvedText(ShelvedFile))}")
+            )
+          }"
+      )
+  )
+
+ShelvedFiles -> SourcePieces
+  SourcePieces = Folded(
+    ShelvedFiles
+    & SourcePieces = List(Text)()
+    & (ShelvedFile & SourcePieces -> SourcePieces
+        = SourcePieces
+            then "@={ShelvedOrigin(ShelvedFile)}"
+            then "@={ShelvedPlace(ShelvedFile)}"
+            then "@#{ShelvedText(ShelvedFile)}"
+      )
+  )
+
 ShelvedText -> EntryMark
   EntryMark = "" when StartsWith(ShelvedText & "2.") = False
   EntryMark = AfterText(Separator = "." & Text(ShelvedText)) when StartsWith(ShelvedText & "2.")
 
+SourcePieces = List(Text)
 StateBaton = Baton
 StepName = Text
 WaveSign = Text

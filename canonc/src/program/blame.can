@@ -1,0 +1,70 @@
+BeforeText & RowRank & Sheaf & SheafTexts from score
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+Blame = BlameKey & BlamePath & BlamePlace & BlameSource & BlameWords
+
+Blame -> SpotPiece
+  SpotPiece = "@({
+    Sheaf(
+      SheafTexts = ("@={BlamePath(Blame)}"
+         then "@{BlameSource(Blame)}"
+         then "@={BlamePlace(Blame)} {BlameWords(Blame)}")
+    )
+  }"
+
+BlameKey = Text
+BlameNth = Int
+BlamePath = Text
+BlamePlace = Text
+
+BlamePlace & RowRank -> BlameKey
+  BlameKey = "{PaddedNumber(Int = RowRank)}{
+    PaddedNumber(Int = PlainNumber(Text = BeforeText(Separator = ":" & Text(BlamePlace))))
+  }"
+
+BlameSource = Text
+BlameWords = Text
+Blames = List(Blame)
+
+Blames & SortedKeys -> SettledBlames
+  BlameNth = PlainNumber(Text = Substring(Text = Sheet(Nth = 1 & Sheets = SortedKeys) & From = 21 & To = 30))
+  HeadKey = Substring(Text = Sheet(Nth = 1 & Sheets = SortedKeys) & From = 1 & To = 20)
+  SettledBlames
+    = List(Blame)
+        then SettledBlames(
+               Blames
+               & SortedKeys = Filtered(SortedKeys & StartsWith(Text & HeadKey) = False)
+             )
+    when At(Blames & BlameNth) = Blame
+  SettledBlames = List(Blame)() when At(Blames & BlameNth) = Nothing
+
+Blames -> SettledBlames
+  SettledBlames = SettledBlames(
+    Blames
+    & SortedKeys = Sorted(
+        Folded(
+          Blames
+          & SortedKeys = List(Text)()
+          & (Blame & SortedKeys -> SortedKeys
+              = SortedKeys then "{BlameKey(Blame)}{PaddedNumber(Int = Length(SortedKeys) + 1)}"
+            )
+        )
+      )
+  )
+
+Blames -> SpotJob
+  SpotJob = Sheaf(
+    SheafTexts = ("spotted" then "@=" then List(Blames & (Blame -> Text = Text(SpotPiece(Blame)))))
+  )
+
+HeadKey = Text
+
+Int -> PaddedNumber
+  PaddedNumber = Substring(Text = "0000000000{Int}" & From = Length("{Int}") + 1 & To = Length("{Int}") + 10)
+
+PaddedNumber = Text
+SettledBlames = Blames
+SortedKeys = List(Text)
+SpotJob = Text
+SpotPiece = Text

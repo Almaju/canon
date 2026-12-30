@@ -2,7 +2,7 @@ Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & 
 Cored & Packed & Rendition & Trace & Traces & Transcript & Uttering & Utterings from core
 Example & Fault & Flat & Import & IsCurt & Item & Items & Laid & Listing & Named & Node & Parsed & Refits & Shown & Source & Token & Unread from written
 Glossary & Title from kinds
-Nth & PackedRow & PackedRows & Sheet & Sheets from canonc
+Nth & PackedRow & PackedRows & Sheet & Sheets & Sleeved from canonc
 Nudge & Offered & Shelf from checked
 Rephrased from addresses
 
@@ -187,7 +187,6 @@ Sheets -> Shipped | Unread
 Shipment = Volumes
 Shipped = Volume
 ShownExamples = Map(Text & Text)
-Sleeved = Text
 
 Source & Utterings -> Errata
   Errata = Folded(
@@ -209,10 +208,6 @@ Source & Utterings -> Errata
 
 Stutter = Text
 Survey = Text
-
-Text -> Sleeved
-  Sleeved = "{Length(Text)}:{Text}"
-
 Tidings = Text
 
 Transcript & Utterings -> Exhibits

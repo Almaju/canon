@@ -1,0 +1,177 @@
+Baton & CountLines & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+LebHex from wrapped
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+EmittedJob = Text
+EmittingMovement = Movement
+
+GoalPath & MadeParts & WitPiece & WorldText -> MakeJob
+  MakeJob = Sheaf(
+    SheafTexts = ("!make" then "@={GoalPath}" then "@={WorldText}" then "{WitPiece}" then MadeParts)
+  )
+
+IsBroken = Bool
+LabelSheets = Text
+MadeParts = List(Text)
+MakeJob = Text
+NoteJobs = List(Text)
+
+PackageWord & ProgramLine & Sheets & VerdictSlot -> EmittingMovement
+  EmittingMovement = Movement(
+    Baton = "program emitted {VerdictSlot}"
+    & JobTexts = (Text(SkippedJob(PackageWord))
+         then Text(EmittedJob(ProgramLine & Sheets))
+         then Sheaf(SheafTexts = ("!components" then "@#4.7"))
+         then Sheaf(SheafTexts = ("drawn" then "@#{VerdictSlot + 2}.2" then "@#10.2"))
+         then Sheaf(
+                SheafTexts = ("wrapped"
+                   then "@#{VerdictSlot + 3}.2"
+                   then "@#{VerdictSlot + 2}.3"
+                   then "@#{VerdictSlot + 2}.4"
+                   then "@#{VerdictSlot + 2}.5"
+                   then "#{VerdictSlot + 4}")
+              ))
+    & ShownRefs = ("1"
+         then "8.6.5"
+         then "{VerdictSlot + 1}"
+         then "{VerdictSlot + 2}.2"
+         then "{VerdictSlot + 3}.1"
+         then "{VerdictSlot + 3}.3"
+         then "{VerdictSlot + 5}.1"
+         then "{VerdictSlot + 5}.4"
+         then "{VerdictSlot + 5}.3")
+  )
+    when Contains(Text(WorldText) & "p") = False
+  EmittingMovement = Movement(
+    Baton = "program made"
+    & JobTexts = (Sheaf(SheafTexts = List(Text("!-")))
+         then Text(EmittedJob(ProgramLine & Sheets))
+         then Text(
+                MakeJob(
+                  GoalPath(ProgramLine)
+                  & MadeParts = ("@=hex" then "@#{VerdictSlot + 2}")
+                  & WitPiece = "@="
+                  & WorldText
+                )
+              ))
+    & ShownRefs = ("1" then "8.6.5" then "{VerdictSlot + 3}")
+  )
+    when Contains(Text(WorldText) & "p")
+  WorldText = Text(Sheet(Nth = 6 & Sheets))
+
+PackageWord -> SkippedJob
+  SkippedJob = Sheaf(SheafTexts = ("library" then "@#8.6.2" then "@#8.6.3" then "@={PackageWord}"))
+    when PackageWord != ""
+  SkippedJob = Sheaf(SheafTexts = List(Text("!-"))) when PackageWord = ""
+
+ProgramLine & Sheets & VerdictSlot -> SealedMovement
+  IsBroken = (SealFault != "" & Sheet(Nth = 4 & Sheets) != "")
+  NoteJobs = List(
+    Filtered(Lines(Sheet(Nth = 3 & Sheets)) & Text != "")
+    & (Text -> Text = Text(WarnJob(WarnText = "note: not exported: {Text}")))
+  )
+  SealFault = ""
+    when Sheet(Nth = 5 & Sheets) = ""
+      & Sheet(Nth = 7 & Sheets) = ""
+      & (Sheet(Nth = 4 & Sheets) = "" | Sheet(Nth = 9 & Sheets) != "")
+  SealFault = "trapped"
+    when Sheet(Nth = 5 & Sheets) = ""
+      & Sheet(Nth = 7 & Sheets) = ""
+      & Sheet(Nth = 4 & Sheets) != ""
+      & Sheet(Nth = 9 & Sheets) = ""
+  SealFault = Sheet(Nth = 5 & Sheets) when Sheet(Nth = 5 & Sheets) != ""
+  SealFault = Sheet(Nth = 7 & Sheets)
+    when Sheet(Nth = 5 & Sheets) = "" & Sheet(Nth = 7 & Sheets) != ""
+  SealedMovement = ErredMovement(GoalName(ProgramLine) & StopWords = "{SealFault}") when IsBroken
+  SealedMovement = Movement(
+    Baton = "program made"
+    & JobTexts = (NoteJobs
+         then Text(
+                MakeJob(
+                  GoalPath(ProgramLine)
+                  & MadeParts = SealedParts(VerdictSlot & Sheets)
+                  & WitPiece = SealedWit(VerdictSlot & Sheets)
+                  & WorldText = Text(Sheet(Nth = 2 & Sheets))
+                )
+              ))
+    & ShownRefs = ("1" then "8.6.5" then "{VerdictSlot + Length(NoteJobs) + 6}")
+  )
+    when IsBroken = False
+
+ProgramLine & Sheets -> EmittedJob
+  EmittedJob = Sheaf(
+    SheafTexts = ("rehearsed"
+       then "@#8.6.2"
+       then "@#8.6.3"
+       then "@={GoalPath(ProgramLine)}"
+       then "@={LabelSheets(Sheets)}"
+       then "@#8.6.4"
+       then "#11")
+  )
+    when IsTesting(GoalName(ProgramLine))
+  EmittedJob = Sheaf(SheafTexts = ("emitted" then "@#8.6.2" then "@#8.6.3" then "@#4.10" then "#11"))
+    when IsTesting(GoalName(ProgramLine)) = False
+
+SealFault = Text
+SealedMovement = Movement
+SealedParts = MadeParts
+SealedWit = WitPiece
+
+Sheets & VerdictSlot -> SealedParts
+  SealedParts
+    = "@=hex"
+        then "@#{VerdictSlot + 2}.1"
+        then Folded(
+               Filtered(Split(Separator = " " & Text = Sheet(Nth = 8 & Sheets)) & Text != "")
+               & MadeParts = List(Text)()
+               & (MadeParts & Text -> MadeParts
+                   = MadeParts
+                       then ShipmentParts(
+                              ShipmentRow = Sheets(
+                                Text = Sheet(Nth = PlainNumber(Text) + 1 & Sheets = ShipmentRows)
+                              )
+                            )
+                 )
+             )
+        then "@=hex"
+        then "@#{VerdictSlot + 5}.2"
+    when Sheet(Nth = 4 & Sheets) != ""
+  SealedParts = "@=hex" then "@#{VerdictSlot + 2}" when Sheet(Nth = 4 & Sheets) = ""
+  ShipmentRows = Sheets(Text = Sheet(Nth = 6 & Sheets))
+
+Sheets & VerdictSlot -> SealedWit
+  SealedWit = "@#{VerdictSlot + 5}.3" when Sheet(Nth = 4 & Sheets) != ""
+  SealedWit = "@=" when Sheet(Nth = 4 & Sheets) = ""
+
+Sheets -> LabelSheets
+  LabelSheets = Sheaf(
+    SheafTexts = List(
+      OwnMarks(ItemMark = "x" & RosterText = Text(Sheet(Nth = 8 & Sheets)))
+      & (OwnMark -> Text
+          = Text(
+              ExampleLabel(
+                BlockLines = Lines(Sheet(Nth = 10 & Sheets))
+                & CountLines = Lines(Sheet(Nth = 9 & Sheets))
+                & ExampleSheets = Sheets(Text = Sheet(Nth = 11 & Sheets))
+                & OwnMark
+              )
+            )
+        )
+    )
+  )
+
+ShipmentParts = MadeParts
+ShipmentRow = Sheets
+
+ShipmentRow -> ShipmentParts
+  ShipmentParts
+    = "@=hex"
+        then "@=04{LebHex(Int = PlainNumber(Text = Sheet(Nth = 2 & Sheets = ShipmentRow)))}"
+        then "@=file"
+        then "@={Sheet(Nth = 1 & Sheets = ShipmentRow)}"
+
+ShipmentRows = Sheets
+SkippedJob = Text
+WitPiece = Text
+WorldText = Text

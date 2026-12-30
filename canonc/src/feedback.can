@@ -9,6 +9,7 @@ Invoice & Requisition from loaded
 LibraryAnswer from shipping
 Rehearsed from rehearsed
 Score from score
+SpottedFaults & WitPicks from program
 Unread from written
 WrappedComponent from wrapped
 WrittenBindings from bindings
@@ -21,6 +22,7 @@ Phase & Text -> Feedback
   Feedback = ""
     when Phase
       != ("bindings"
+            | "drawn"
             | "editor"
             | "emitted"
             | "epitomes"
@@ -35,6 +37,7 @@ Phase & Text -> Feedback
             | "score"
             | "site"
             | "solved"
+            | "spotted"
             | "stamped"
             | "survey"
             | "titles"
@@ -56,7 +59,9 @@ Phase & Text -> Feedback
   Feedback = Score(Sheets(Text)) when Phase = "score"
   Feedback = SiteGuide(Sheets(Text)) when Phase = "site"
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
+  Feedback = SpottedFaults(Sheets(Text)) when Phase = "spotted"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"
+  Feedback = WitPicks(Sheets(Text)) when Phase = "drawn"
   Feedback = WrappedComponent(Sheets(Text)) when Phase = "wrapped"
   Feedback = WrittenBindings(Sheets(Text)) when Phase = "bindings"

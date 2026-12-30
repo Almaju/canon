@@ -1,0 +1,36 @@
+Nth & Sheet & Sheets from canonc
+
+GoalFamilies = Text
+GoalMode = Text
+GoalName = Text
+
+GoalName -> GoalFamilies
+  GoalFamilies = "" when GoalName != ("tests" | "trial")
+  GoalFamilies = "String" when GoalName = ("tests" | "trial")
+
+GoalName -> GoalMode
+  GoalMode = "part" when GoalName = "part"
+  GoalMode = "program" when GoalName != ("part" | "read" | "worlds")
+  GoalMode = "read" when GoalName = ("read" | "worlds")
+
+GoalName -> IsBinding
+  IsBinding = (GoalName = ("check" | "compile" | "fix" | "tests" | "trial" | "worlds"))
+
+GoalName -> IsLaying
+  IsLaying = (GoalName != "meaning")
+
+GoalName -> IsTelling
+  IsTelling = (GoalName != ("meaning" | "near" | "part"))
+
+GoalName -> IsTesting
+  IsTesting = (GoalName = ("tests" | "trial"))
+
+GoalPath = Text
+IsBinding = Bool
+IsLaying = Bool
+IsTelling = Bool
+IsTesting = Bool
+ProgramLine = GoalName & GoalPath
+
+Sheets -> ProgramLine
+  ProgramLine = ProgramLine(GoalName = Text(Sheet(Nth = 1 & Sheets)) & GoalPath = Text(Sheet(Nth = 2 & Sheets)))

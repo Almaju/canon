@@ -1,7 +1,6 @@
 KeyHome & WitKey from bindings
 Library & Lore & Unread from interfaces
-Nth & Sheet & Sheets from canonc
-SheetText from canonc.stamped
+Nth & Sheet & Sheets & Sleeved from canonc
 Texts & Unique from written
 
 ExportHomes = List(Text)
@@ -46,9 +45,9 @@ ImportPorts -> ImportHomes
 LibraryText = Text
 
 LibraryText & ShipmentMarks & WorldView -> WrappedComponent
-  WrappedComponent = "{SheetText(Text = SheetHex(TypeSheet(WrappedDraft)))}{
-    SheetText(Text = WorldText(LibraryText & WorldView & WrappedDraft))
-  }{SheetText(Text = ShipmentMarks)}"
+  WrappedComponent = "0:{Sleeved(Text = SheetHex(TypeSheet(WrappedDraft)))}{
+    Sleeved(Text = WorldText(LibraryText & WorldView & WrappedDraft))
+  }{Sleeved(Text = ShipmentMarks)}"
   WrappedDraft = FinalDraft(WorldView)
 
 LibraryText & WorldView & WrappedDraft -> WorldText
@@ -94,7 +93,8 @@ Sheets -> WrappedComponent
     ImportHomes(ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets)))
     & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets))
   )
-  WrappedComponent = "!{Unread}" when Library(Lore(Fleet) & Texts = Skipped(Sheets & 3)) = Unread
+  WrappedComponent = Sleeved(Text = "{Unread}")
+    when Library(Lore(Fleet) & Texts = Skipped(Sheets & 3)) = Unread
   WrappedComponent = WrappedComponent(
     LibraryText = Sheet(Nth = 4 & Sheets)
     & ShipmentMarks(Fleet)

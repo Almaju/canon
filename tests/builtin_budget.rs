@@ -2,7 +2,7 @@
 //! (CLAUDE.md, `docs/src/spec/passages.md`) admits one only for wasm
 //! numerics, linear-memory layout, canonical-ABI machinery or a host
 //! boundary; everything else is Canon in `packages/canon`. `REASONS` gives
-//! each name in `BUILTINS` (`src/checker/mod.rs`) its reason.
+//! each name in `BUILTINS` (`src/checker.rs`) its reason.
 
 use canon::checker::BUILTINS;
 

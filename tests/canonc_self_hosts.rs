@@ -10,6 +10,7 @@
 //! emits the same bytes: they are the seed `canon` checks and generates
 //! code with (`src/codegen/canonc.rs`).
 
+use canon::host::Host;
 use std::process::Command;
 
 fn decode(hex: &str) -> Vec<u8> {
@@ -79,8 +80,8 @@ fn second_stage(compiler: Vec<u8>, source: &str) -> String {
 fn canonc_compiles_itself() {
     // The compiler, packed as it reads a program.
     let entry = std::path::Path::new("canonc/src/feedback.can");
-    let loaded = canon::loader::load_module(entry).expect("load the compiler");
-    let source = canon::codegen::question(&loaded, "");
+    let source = Host::default().told("roster", entry);
+    assert!(!source.is_empty(), "the compiler does not load");
     let mut path = std::env::temp_dir();
     path.push("canonc-self.packed");
     std::fs::write(&path, &source).expect("write the source");
@@ -125,8 +126,9 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
         format!("Run -> Nothing ! Output\n  ! new Output\n    = old Output\n{calls}"),
     )
     .expect("write the program");
-    let loaded = canon::loader::load_module(&entry).expect("load");
-    canon::codegen::generate(&loaded, "").expect("canonc compiles it");
+    let mut host = Host::default();
+    host.told("compile", &entry);
+    assert!(!host.built.is_empty(), "{:?}", host.said);
 }
 
 #[test]

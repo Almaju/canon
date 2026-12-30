@@ -3,13 +3,11 @@
 //! to compile and what to print; here is what it asks of the machine.
 
 use crate::toolchain;
-use canon::codegen::Built;
-use canon::error::CanonError;
-use canon::loader::{self, BundledPackage, LoadResult};
+use canon::host::{Built, Host};
+use canon::loader::{self, BundledPackage};
 use canon::reading::{sheets, unbound};
+use canon::score;
 use canon::webhost::WebAssets;
-use canon::{checker, codegen, score};
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::{env, fs, process};
 
@@ -22,27 +20,21 @@ pub fn conducted(args: &[String]) {
         args.remove(1);
     }
     let line = sheets(args.iter().map(String::as_str));
-    let code = conducted_piece("command", line, &mut machine);
+    let code = score::conducted("command", vec![line], &mut |call, words| {
+        machine.asked(call, words)
+    });
+    let code = code.parse().unwrap_or_else(|_| {
+        eprintln!("error: `canonc` stopped on this command");
+        1
+    });
     if code != 0 {
         process::exit(code);
     }
 }
 
-/// The code that the piece `name` ends with, handed a command line.
-fn conducted_piece(name: &str, line: String, machine: &mut Machine) -> i32 {
-    let code = score::conducted(name, vec![line], &mut |call, words| {
-        machine.asked(call, words)
-    });
-    code.parse().unwrap_or_else(|_| {
-        eprintln!("error: `canonc` stopped on this command");
-        1
-    })
-}
-
-/// What was compiled, by its entry: the letters of its worlds and its bytes.
 #[derive(Default)]
 struct Machine {
-    built: BTreeMap<String, (String, Vec<u8>)>,
+    host: Host,
     /// Where `canon publish` pushes.
     reference: String,
 }
@@ -55,7 +47,6 @@ impl Machine {
             ("say", [text]) => println!("{text}"),
             ("warn", [text]) => eprintln!("{text}"),
             ("look", [path]) => return look(path),
-            ("worlds", [path]) => return worlds(path),
             ("files", [folder, ending]) => {
                 let files = files(Path::new(folder), ending);
                 return sheets(["+"].into_iter().chain(files.iter().map(String::as_str)));
@@ -69,10 +60,6 @@ impl Machine {
             }
             ("clear", [path]) => clear(Path::new(path)),
             ("put", [folder, files]) => return put(Path::new(folder), &unbound(files)),
-            ("root", [path]) => {
-                let root = canon::install::find_project_root(Path::new(path));
-                return root.map_or(path.to_string(), |root| root.display().to_string());
-            }
             ("imports", [root]) => {
                 let imports = canon::install::imports(Path::new(root));
                 let fault = imports.as_ref().err().cloned().unwrap_or_default();
@@ -112,34 +99,38 @@ impl Machine {
                 let fault = canon::deps::reached(url, version).err();
                 return sheets([&fault.unwrap_or_default()[..]]);
             }
-            ("check", [path, fix]) => return done(check(path, *fix == "fix")),
-            ("build", [entry, folder, stem]) => {
-                return done(build(entry, Path::new(folder), stem));
+            ("open", [wasm]) => match fs::read(wasm) {
+                Ok(bytes) => {
+                    let (worlds, wit) = (String::new(), String::new());
+                    let built = Built { worlds, bytes, wit };
+                    self.host.built.insert(wasm.to_string(), built);
+                }
+                Err(e) => {
+                    eprintln!("error: cannot read `{wasm}`: {e}");
+                    return String::new();
+                }
+            },
+            ("store", [entry, folder, stem]) => {
+                let stored = store(&self.host.built[*entry], Path::new(folder), stem);
+                return done(stored.map_err(|e| eprintln!("error: {e}")).is_ok());
             }
-            ("compile", [entry]) => {
-                let compiled = compile(entry).map(|(worlds, built)| (worlds, built.bytes));
-                return self.keep(entry, compiled);
+            ("dock", [folder, stem]) => {
+                let docked = dock(Path::new(folder), stem);
+                return done(docked.map_err(|e| eprintln!("error: {e}")).is_ok());
             }
-            ("open", [wasm]) => {
-                let bytes =
-                    fs::read(wasm).map_err(|e| eprintln!("error: cannot read `{wasm}`: {e}"));
-                return self.keep(wasm, bytes.ok().map(|bytes| (String::new(), bytes)));
-            }
-            ("rehearse", [file]) => {
-                let bytes = rehearse(file);
-                return self.keep(file, bytes.map(|bytes| (String::new(), bytes)));
-            }
-            ("trials", files) => {
-                let components: Vec<Vec<u8>> = files.iter().filter_map(|f| rehearse(f)).collect();
+            ("trials", [count]) => {
+                let built = std::mem::take(&mut self.host.built).into_values();
+                let components: Vec<Vec<u8>> = built.map(|built| built.bytes).collect();
                 let failed = match components.is_empty() {
                     true => 0,
                     false => canon::runtime::run_components(&components),
                 };
                 let clean = components.len() - failed;
-                return format!("{clean} {}", files.len() - clean);
+                let count: usize = count.parse().expect("a number of files");
+                return format!("{clean} {}", count - clean);
             }
             ("run", [entry, args @ ..]) => {
-                canon::runtime::run_component(&self.built[*entry].1, args);
+                canon::runtime::run_component(&self.host.built[*entry].bytes, args);
             }
             ("serve", [addr, parts @ ..]) => self.serve(addr, parts),
             ("window", parts) => {
@@ -151,20 +142,10 @@ impl Machine {
             ("equip", [channel]) => toolchain::equip(channel),
             ("adopt", [channel]) => toolchain::adopt(channel),
             ("latest", []) => return toolchain::latest(),
-            ("inspect", [file]) => return inspect(file),
             ("push", [wasm]) => return done(push(&self.reference, wasm)),
-            _ => return String::new(),
+            _ => return self.host.asked(call, words),
         }
         done(true)
-    }
-
-    fn keep(&mut self, entry: &str, built: Option<(String, Vec<u8>)>) -> String {
-        let Some(built) = built else {
-            return String::new();
-        };
-        let worlds = format!("+{}", built.0);
-        self.built.insert(entry.to_string(), built);
-        worlds
     }
 
     /// The page and the server among `parts`, each an entry, the folder of its
@@ -172,7 +153,7 @@ impl Machine {
     fn parts(&self, parts: &[&str]) -> (Option<WebAssets>, Option<Vec<u8>>) {
         let (mut page, mut server) = (None, None);
         for [entry, folder, stem] in parts.as_chunks::<3>().0 {
-            let (worlds, bytes) = &self.built[*entry];
+            let Built { worlds, bytes, .. } = &self.host.built[*entry];
             if worlds.contains('p') {
                 page = Some(WebAssets::new(stem, bytes.clone()).with_dir(Path::new(folder)));
             } else {
@@ -189,17 +170,6 @@ impl Machine {
         });
         let (page, server) = self.parts(parts);
         canon::runtime::serve(server.as_deref(), bind, page);
-    }
-}
-
-/// The tree a file is read as, in sheets: a mark, then what it is, or no mark
-/// and what went wrong.
-fn inspect(file: &str) -> String {
-    let path = PathBuf::from(file);
-    let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
-    match loader::items_of(&dir, &[path]) {
-        Ok(items) => sheets(["+", &items.concat()]),
-        Err(err) => sheets(["", &told(file, &err)]),
     }
 }
 
@@ -230,29 +200,6 @@ fn look(path: &str) -> String {
     let name = name.unwrap_or_else(|| "out".to_string());
     let head = [kind, &name].into_iter();
     sheets(head.chain(packages.iter().map(String::as_str)))
-}
-
-/// The files at the top of the `src/` of the package at `path`, a line each,
-/// behind the letters of the worlds they start in. A file that does not read
-/// ends the command: nothing can be said of a package around it.
-fn worlds(path: &str) -> String {
-    let src = Path::new(path).join("src");
-    let files = fs::read_dir(&src).into_iter().flatten().flatten();
-    let mut files: Vec<PathBuf> = files
-        .map(|file| file.path())
-        .filter(|file| file.is_file() && file.extension().is_some_and(|e| e == "can"))
-        .collect();
-    files.sort();
-    if !auto_install(&src.to_string_lossy()) {
-        process::exit(1);
-    }
-    let worlds = loader::worlds_of(&src, &files).unwrap_or_else(|err| {
-        eprintln!("{}", told(path, &err));
-        process::exit(1);
-    });
-    let lines = worlds.iter().zip(&files);
-    let lines = lines.map(|(worlds, file)| format!("{worlds} {}\n", file.display()));
-    lines.collect()
 }
 
 /// Where `canon publish` pushes, once `wkg` is there to do it.
@@ -286,28 +233,6 @@ fn push(reference: &str, wasm: &str) -> bool {
             false
         }
     }
-}
-
-/// Load one `.can` entry, repair it in place if `fix`, and check it.
-/// Prints any diagnostics; returns `true` when clean.
-fn check(path: &str, fix: bool) -> bool {
-    let loaded = match load(path, loader::load_module) {
-        Some(loaded) if fix && apply_fixes(&loaded) => load(path, loader::load_module),
-        loaded => loaded,
-    };
-    loaded.is_some_and(|loaded| is_right(path, &loaded))
-}
-
-/// Whether the checker finds nothing in `loaded`; prints what it finds.
-fn is_right(path: &str, loaded: &LoadResult) -> bool {
-    let errors = checker::check_loaded(loaded);
-    for err in &errors {
-        eprintln!("{}", told(path, err));
-    }
-    if !errors.is_empty() {
-        eprintln!("{} error(s) found.", errors.len());
-    }
-    errors.is_empty()
 }
 
 /// Every file under `folder` whose name ends in `ending`, sorted, hidden ones
@@ -371,126 +296,36 @@ fn shipped() -> impl Iterator<Item = &'static BundledPackage> {
     packages.filter(|package| package.name != loader::PRELUDE)
 }
 
-/// What the program entered at `entry` compiles to, with the letters of the
-/// worlds it starts in: a component, or a web app's core module. `None` once a
-/// failure is reported.
-fn compile(entry: &str) -> Option<(String, Built)> {
-    let loaded = load(entry, loader::load_module)?;
-    if !is_right(entry, &loaded) {
-        return None;
+/// Writes `built` into `folder`: a page is a directory to serve as it is, the
+/// rest a component and the world it has.
+fn store(built: &Built, folder: &Path, stem: &str) -> std::io::Result<()> {
+    if built.worlds.contains('p') {
+        return canon::webhost::write_bundle(folder, stem, &built.bytes);
     }
-    let built = generate(entry, &loaded)
-        .map_err(|e| eprintln!("error: {e}"))
-        .ok()?;
-    Some((loaded.stamped.worlds, built))
+    fs::create_dir_all(folder)?;
+    fs::write(folder.join(format!("{stem}.wasm")), &built.bytes)?;
+    fs::write(folder.join(format!("{stem}.wit")), &built.wit)
 }
 
-fn generate(entry: &str, loaded: &LoadResult) -> Result<Built, String> {
-    if !loaded.library {
-        return codegen::generate(loaded, "");
-    }
-    let package = Path::new(entry)
-        .canonicalize()
-        .ok()
-        .and_then(|src| Some(src.parent()?.file_name()?.to_str()?.to_string()))
-        .unwrap_or_default();
-    for why in canon::library::skipped(loaded, &package)?.lines() {
-        eprintln!("note: not exported: {why}");
-    }
-    codegen::generate(loaded, &package)
-}
-
-/// Writes the artifacts of the program entered at `entry` into `folder`.
-fn build(entry: &str, folder: &Path, stem: &str) -> bool {
-    let Some((worlds, built)) = compile(entry) else {
-        return false;
+/// The desktop app of the bundle in `folder`: a copy of `canon` named after
+/// the package, which shows that bundle through the `canon-window` beside it
+/// (absent where this toolchain ships none).
+fn dock(folder: &Path, stem: &str) -> Result<(), String> {
+    let Ok(canon) = env::current_exe() else {
+        return Ok(());
     };
-
-    // Web apps get the three-file bundle instead of a `.wasm` + `.wit`
-    // pair — the output is a directory you can serve as-is (or open
-    // via `canon run`, which serves it for you).
-    if worlds.contains('p') {
-        if let Err(e) = canon::webhost::write_bundle(folder, stem, &built.bytes) {
-            eprintln!("error: {e}");
-            return false;
+    let window = format!("canon-window{}", env::consts::EXE_SUFFIX);
+    let app = folder.join(format!("{stem}{}", env::consts::EXE_SUFFIX));
+    for (from, to) in [
+        (canon.clone(), &app),
+        (canon.with_file_name(&window), &folder.join(&window)),
+    ] {
+        if from.is_file() {
+            fs::copy(&from, to).map_err(|e| format!("{}: {e}", to.display()))?;
         }
-        println!(
-            "Compiled to: {}",
-            folder.join(format!("{}.wasm", stem)).display()
-        );
-        println!(
-            "Web bundle : {} (index.html + canon-web.js; serve the directory, or `canon run`)",
-            folder.display()
-        );
-        // The desktop app: a copy of `canon` named after the package,
-        // which shows the bundle beside it through the `canon-window`
-        // beside it (absent where this toolchain ships none).
-        let Ok(canon) = env::current_exe() else {
-            return true;
-        };
-        let window = format!("canon-window{}", env::consts::EXE_SUFFIX);
-        let app = format!("{}{}", stem, env::consts::EXE_SUFFIX);
-        for (from, to) in [
-            (canon.clone(), app.as_str()),
-            (canon.with_file_name(&window), &window),
-        ] {
-            if !from.is_file() {
-                continue;
-            }
-            if let Err(e) = fs::copy(&from, folder.join(to)) {
-                eprintln!("error: {}: {e}", folder.join(to).display());
-                return false;
-            }
-        }
-        println!("Desktop app: {}", folder.join(app).display());
-        return true;
     }
-
-    let wasm_path = folder.join(format!("{}.wasm", stem));
-    let wit_path = folder.join(format!("{}.wit", stem));
-    if let Err(e) = fs::create_dir_all(folder) {
-        eprintln!("error: {e}");
-        return false;
-    }
-    if let Err(e) = fs::write(&wasm_path, &built.bytes) {
-        eprintln!("error: {e}");
-        return false;
-    }
-    if let Err(e) = fs::write(&wit_path, &built.wit) {
-        eprintln!("error: {e}");
-        return false;
-    }
-    println!("Compiled to: {}", wasm_path.display());
-    println!("WIT world : {}", wit_path.display());
-    true
-}
-
-/// The component that runs the tests of a file, or `None` once a failure is
-/// printed.
-fn rehearse(file_path: &str) -> Option<Vec<u8>> {
-    let mut loaded = load(file_path, loader::load_tests)?;
-
-    // Reject test files that try to define their own `Run`: we write it.
-    let entry = loaded.stamped.own('e').into_iter().next();
-    if let Some(at) = entry.filter(|_| loaded.stamped.worlds.contains('r')) {
-        let message = "test files must not declare a `Run`: `canon test` writes one";
-        loaded.refusal = loaded.stamped.refusal(at, message);
-    }
-
-    if !is_right(file_path, &loaded) {
-        return None;
-    }
-
-    let tests = codegen::tests(&loaded, file_path)
-        .map_err(|e| eprintln!("error: {e}"))
-        .ok()?;
-    if tests.is_none() {
-        eprintln!(
-            "error: no tests found in `{}`: write an example (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)",
-            file_path
-        );
-    }
-    tests
+    println!("Desktop app: {}", app.display());
+    Ok(())
 }
 
 /// Run a web or fullstack package as a desktop app, in its own window.
@@ -500,79 +335,6 @@ pub fn window(title: &str, web: canon::webhost::WebAssets, server: Option<&[u8]>
         process::exit(1);
     });
     canon::window::open(title, app)
-}
-
-fn load(
-    file_path: &str,
-    load: fn(&Path) -> canon::error::Result<LoadResult>,
-) -> Option<LoadResult> {
-    // Auto-install: if the file lives inside a Canon project whose
-    // `[imports]` are out-of-date with what's materialized under
-    // `bindgen/`, run `canon install` first so the binding files exist
-    // before the loader looks for them. This is what makes `canon run`
-    // / `canon check` / `canon build` work without a separate
-    // `canon install` step in normal use. Errors during the auto-step
-    // are printed to stderr and treated as load failures.
-    if !auto_install(file_path) {
-        return None;
-    }
-    match load(Path::new(file_path)) {
-        Ok(r) => Some(r),
-        Err(err) => {
-            eprintln!("{}", told(file_path, &err));
-            None
-        }
-    }
-}
-
-/// Writes the bindings that the project of the file at `path` misses, and says
-/// so. Returns whether it has them all.
-fn auto_install(path: &str) -> bool {
-    let Some(root) = canon::install::find_project_root(Path::new(path)) else {
-        return true;
-    };
-    let line = sheets(["renew", &root.to_string_lossy()]);
-    conducted_piece("binding", line, &mut Machine::default()) == 0
-}
-
-/// `canon check --fix`: rewrite every user-authored source that has
-/// drifted from canonical form back into it — the write-side mirror of
-/// the compiler's format phase (`checker::check_loaded`), repairing
-/// exactly the errors that phase reports (formatting, including
-/// sort-order violations, and the import lines the file needs). Returns whether anything was written, so
-/// the caller knows to re-load. Same skips as the phase: `.md` assets
-/// (synthesized Canon the author never edits), bundled packages, and
-/// files that don't parse (the checker owns that diagnostic).
-fn apply_fixes(loaded: &LoadResult) -> bool {
-    let mut wrote = false;
-    for (src, laid) in loaded.laid() {
-        let Ok(canonical) = laid.text else { continue };
-        if canonical == src.source {
-            continue;
-        }
-        if let Err(err) = fs::write(&src.path, &canonical) {
-            eprintln!("error: could not write '{}': {}", src.path.display(), err);
-            process::exit(1);
-        }
-        println!("fixed: {}", src.path.display());
-        wrote = true;
-    }
-    wrote
-}
-
-fn told(file_path: &str, err: &CanonError) -> String {
-    let span = err.span();
-    // The span names the file it points into — in a multi-file load
-    // that is whichever file was lexed, not the entry. `file_path` is
-    // the fallback for a span from no file.
-    let path = canon::error::file_path(span.file);
-    format!(
-        "error[{}:{}:{}]: {}",
-        path.as_deref().unwrap_or(file_path),
-        span.line,
-        span.column,
-        err.message()
-    )
 }
 
 pub fn which(cmd: &str) -> Option<PathBuf> {

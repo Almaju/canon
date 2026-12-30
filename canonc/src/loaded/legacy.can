@@ -1,8 +1,7 @@
-Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Stem & Typedef from canonc
+Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Sleeved & Stem & Typedef from canonc
 Codecs & Displays & Dowries & Dowry & Equalities & Refresh & Respelled & Spellbook & Written from derived
 Joint & Mark & Texts from written
 SettledText & Statement & Statements from core
-Sleeved from horizon
 Title from kinds
 
 Backbook = Map(Text & Text)

@@ -3,13 +3,13 @@
 //! (`canonc/src/editor/`); here are the messages, the open files, and what
 //! the compiler finds in them.
 
-use crate::checker;
 use crate::codegen::canonc::said;
-use crate::error::CanonError;
-use crate::loader::{file_id_of, in_sight, is_bundled, is_packaged, load_open, wits_of};
+use crate::host::{Fault, Host};
+use crate::loader::{is_bundled, is_packaged, wits_of, BundledFile, PRELUDE};
+use crate::prelude;
 use crate::reading::{sheets, unbound};
 use crate::score::played;
-use crate::written::{declarations, format, laid};
+use crate::written::{format, strayed, unread};
 use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
@@ -58,17 +58,20 @@ fn answer(errand: &str, message: &str, source: &str, path: &Path) -> String {
         let laid = format(source).unwrap_or_else(|_| source.to_string());
         return asked(&[errand, message, source, &laid, "", "", "", ""]);
     }
-    let [owner, near, texts, shared, written] = in_sight(path, source);
+    let near = Host::holding(path, source).told("near", path);
+    let near = unbound(&near);
+    let part = |nth: usize| near.get(nth).copied().unwrap_or_default().to_string();
+    let row = |file: &BundledFile| sheets([&sheets([file.abs_path, PRELUDE, file.path])[..]]);
     // A binding is declared in the WIT it comes from.
     let wits = (errand == "definition").then(|| wits_of(path));
     let place = path.to_string_lossy();
     let slots = vec![
-        sheets([errand, message, &place, &owner]),
+        sheets([errand, message, &place, &part(0)]),
         source.to_string(),
-        near,
-        texts,
-        shared,
-        written,
+        part(1),
+        part(2),
+        prelude::files().iter().map(row).collect(),
+        sheets(prelude::files().iter().map(|file| file.written)),
         wits.unwrap_or_default(),
     ];
     played("sight", slots)
@@ -77,16 +80,15 @@ fn answer(errand: &str, message: &str, source: &str, path: &Path) -> String {
 /// What is wrong in `source`, the text of the file at `path`, a line from 0,
 /// two columns and a message each.
 fn faults(source: &str, path: &Path) -> String {
-    let each = check(source, path).into_iter().map(|error| {
-        let span = error.span();
-        let from = span.column.saturating_sub(1) as usize;
-        let to = from + span.end.saturating_sub(span.start).max(1);
-        let line = span.line.saturating_sub(1).to_string();
+    let each = check(source, path).into_iter().map(|fault| {
+        let from = fault.column.saturating_sub(1) as usize;
+        let to = from + fault.length.max(1);
+        let line = fault.line.saturating_sub(1).to_string();
         sheets([
             &line[..],
             &from.to_string(),
             &to.to_string(),
-            error.message(),
+            &fault.message,
         ])
     });
     each.collect()
@@ -95,40 +97,33 @@ fn faults(source: &str, path: &Path) -> String {
 /// What `canon check` says of `source`, the text of the file at `path`:
 /// every declaration that does not read, or else what the program gets
 /// wrong. A file with no entry is checked as a library's.
-fn check(source: &str, path: &Path) -> Vec<CanonError> {
+fn check(source: &str, path: &Path) -> Vec<Fault> {
     let path = path.canonicalize().unwrap_or(path.to_path_buf());
     // What is fetched or generated is not the reader's to repair.
     if is_packaged(&path) {
         return vec![];
     }
-    let (_, unread) = declarations(&[(source, file_id_of(&path))]).remove(0);
+    let unread = unread(source);
     if !unread.is_empty() {
         return unread;
     }
     // The prelude is checked as the compiler is built.
     if is_bundled(&path) {
-        let laid = laid(&[(source, "", None, file_id_of(&path))]).remove(0);
-        return laid.fault.into_iter().collect();
+        return strayed(source).into_iter().collect();
     }
-    match load_open(&path, source) {
-        Ok(loaded) => { checker::check_loaded(&loaded).into_iter() }
-            .filter(|e| is_in(e, &path))
-            .collect(),
-        Err(error) if is_in(&error, &path) => vec![error],
-        // Another file stops the reading: the open one says which.
-        Err(error) => {
-            let other = crate::error::file_path(error.span().file).unwrap_or_default();
-            let message = format!("`{other}`: {}", error.message());
-            let span = Default::default();
-            vec![CanonError::CheckError { message, span }]
+    let faults = Host::holding(&path, source).faults("part", &path);
+    let is_here = |fault: &Fault| fault.path.is_empty() || Path::new(&fault.path) == path;
+    // Another file stops the reading: the open one says which.
+    if let [fault] = &faults[..] {
+        if !is_here(fault) {
+            let message = format!("`{}`: {}", fault.path, fault.message);
+            return vec![Fault {
+                message,
+                ..Fault::default()
+            }];
         }
     }
-}
-
-/// Whether `error` is in the file at `path`, or in none.
-fn is_in(error: &CanonError, path: &Path) -> bool {
-    let file = error.span().file;
-    file == 0 || crate::error::file_path(file).is_some_and(|p| Path::new(&p) == path)
+    faults.into_iter().filter(is_here).collect()
 }
 
 /// The next message of the editor, or nothing when it is gone.

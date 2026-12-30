@@ -1,5 +1,5 @@
 Draft & Frontispiece & Import & Joint & Mark & Named & Parsed & Relaid & Source & Texts & Unique & Unread from written
-Nth & Sheet & Sheets from canonc
+Nth & Sheet & Sheets & Sleeved from canonc
 
 FileFault = Text
 ImportFixes = List(Text)
@@ -8,7 +8,7 @@ ImportFixes & Relaid & WrittenText -> FileFault
   FileFault = "" when Length(ImportFixes) = 0 & StartsWith(Relaid & "=") = False
   FileFault = "1:1 imports: {Joint(Mark = ", " & Texts = ImportFixes)} — a file imports each name it takes from outside its folder and the prelude, or that both declare, and nothing else; run `canon check --fix`"
     when Length(ImportFixes) != 0
-  FileFault = Straying(CanonicalText = Substring(Text = Relaid & From = 2 & To = Length(Relaid)) & WrittenText)
+  FileFault = Straying(CanonicalText = LaidText(Relaid) & WrittenText)
     when Length(ImportFixes) = 0 & StartsWith(Relaid & "=")
 
 ImportLines = List(Text)
@@ -25,6 +25,7 @@ ImportLines & NeededLines -> ImportFixes
              )
 
 ImportedNames = List(Text)
+LaidText = Text
 Laying = Text
 
 Laying -> Leaflets
@@ -42,7 +43,9 @@ NeededLines & Path -> ImportedNames
 
 NeededLines & ShorterText & WrittenText -> LeafText
   ImportFixes = ImportFixes(ImportLines = Sorted(ImportLines(Source = ShorterText)) & NeededLines)
-  LeafText = "{Sleeved(Text = Relaid)}{Sleeved(Text = FileFault(ImportFixes & Relaid & WrittenText))}"
+  LeafText = "{Sleeved(Text = LaidText(Relaid))}{Sleeved(Text = UnreadPlea(Relaid))}{
+    Sleeved(Text = FileFault(ImportFixes & Relaid & WrittenText))
+  }"
   Relaid = Relaid(Draft(Frontispiece(NeededLines) & Source = ShorterText))
 
 NeededLines -> Frontispiece
@@ -60,6 +63,14 @@ NeededLines -> Frontispiece
           )
       )
   )
+
+Relaid -> LaidText
+  LaidText = "" when StartsWith(Relaid & "=") = False
+  LaidText = Substring(Text = Relaid & From = 2 & To = Length(Relaid)) when StartsWith(Relaid & "=")
+
+Relaid -> UnreadPlea
+  UnreadPlea = "" when StartsWith(Relaid & "=")
+  UnreadPlea = Relaid when StartsWith(Relaid & "=") = False
 
 Sheets -> Leaflets
   Leaflets = "" when First(Sheets) = Nothing
@@ -91,3 +102,5 @@ Source -> ImportLines
   )
     when Parsed(Source) = Parsed
   ImportLines = List(Text)() when Parsed(Source) = Unread
+
+UnreadPlea = Text

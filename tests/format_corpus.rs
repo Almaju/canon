@@ -58,7 +58,7 @@ fn corpus_is_canonically_formatted() {
         match canon::written::format(&src) {
             Ok(formatted) if formatted == src => {}
             Ok(_) => drifted.push(format!("{}: not canonically formatted", path.display())),
-            Err(e) => drifted.push(format!("{}: does not parse: {}", path.display(), e)),
+            Err(e) => drifted.push(format!("{}: does not parse: {}", path.display(), e.message)),
         }
     }
     assert!(

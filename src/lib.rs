@@ -1,9 +1,8 @@
 pub mod checker;
 pub mod codegen;
 pub mod deps;
-pub mod error;
+pub mod host;
 pub mod install;
-pub mod library;
 pub mod loader;
 pub mod lsp;
 #[cfg(target_arch = "wasm32")]
@@ -13,7 +12,6 @@ pub mod reading;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod score;
-pub mod stamped;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;

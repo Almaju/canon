@@ -23,7 +23,7 @@
 //!
 //! A failure prints the offending program, ready to become a fixture.
 
-use canon::{checker, codegen, loader};
+use canon::host::Host;
 use std::panic;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -32,14 +32,18 @@ use std::sync::Mutex;
 /// a panic anywhere — loader, checker, codegen, or codegen's validation
 /// of what it emitted — unwinds out of here.
 fn compile(source: &str) {
-    let Ok(loaded) = loader::load_text(Path::new("fuzz.can"), source) else {
+    // Its layout aside, which `canon check --fix` gives back.
+    let Ok(source) = canon::written::format(source) else {
         return;
     };
-    // Its layout aside, which `canon check --fix` gives back.
-    if !checker::check_semantics(&loaded).is_empty() {
-        return;
-    }
-    codegen::generate(&loaded, "").expect("an accepted program compiles");
+    let path = Path::new("fuzz.can");
+    let mut host = Host::holding(path, &source);
+    host.told("compile", path);
+    // What the checker refuses has a place, `error[…]`; the rest is no fault of
+    // the program's.
+    let broken = host.said.iter().find(|said| said.starts_with("error: "));
+    assert_eq!(broken, None, "an accepted program compiles");
+    assert!(!host.built.is_empty() || !host.said.is_empty());
 }
 
 static LAST_PANIC: Mutex<Option<String>> = Mutex::new(None);

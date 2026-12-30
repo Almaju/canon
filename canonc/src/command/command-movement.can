@@ -1,4 +1,5 @@
 Baton & JobTexts & Movement & ShownRefs from score
+GoalName & GoalPath & ProgramJob from program
 Nth & Sheet & Sheets from canonc
 
 AimedFault = Text
@@ -104,6 +105,8 @@ CommandLine & JointLabel -> TourLabel
   TourLabel = JointLabel when BidMember(CommandLine) = ""
 
 CommandLine & MarkTexts & PlaceLook -> AimedMovement
+  AimedMovement = EndingMovement(EndCode = 1 & HostJobs = List(HostJob)())
+    when Contains(List = MarkTexts & "")
   AimedMovement = StartMovement(
     BuildTargets = List(
       MarkTexts
@@ -119,14 +122,14 @@ CommandLine & MarkTexts & PlaceLook -> AimedMovement
     & JointLabel = ""
     & TourSlots = 3
   )
-    when PlaceKind(PlaceLook) = "package"
+    when PlaceKind(PlaceLook) = "package" & Contains(List = MarkTexts & "") = False
   AimedMovement = StartMovement(
     BuildTargets = MemberTargets(MarkTexts & PlaceFolders(PlaceLook))
     & CommandLine
     & JointLabel = "{BidTarget(CommandLine)}"
     & TourSlots = 2 + Length(MarkTexts)
   )
-    when PlaceKind(PlaceLook) != "package"
+    when PlaceKind(PlaceLook) != "package" & Contains(List = MarkTexts & "") = False
 
 CommandLine & PlaceLook -> PlacedMovement
   PlacedMovement = FaultMovement(TargetFault = "error: `{BidTarget(CommandLine)}` is neither a file nor a directory")
@@ -135,7 +138,12 @@ CommandLine & PlaceLook -> PlacedMovement
     Baton = "command marked"
     & JobTexts = List(
         PlaceFolders(PlaceLook)
-        & (Text -> Text = HostJob(HostCall = "worlds" & HostWords = List(Text)))
+        & (Text -> Text
+            = ProgramJob(
+                GoalName = "worlds"
+                & GoalPath = JoinedPath(FolderPath = Text & PathName = "src")
+              )
+          )
       )
     & ShownRefs = Folded(
         PlaceFolders(PlaceLook)

@@ -4,8 +4,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// The vendored WASI.
-const WASI: [&str; 6] = [
+/// The vendored WASI: what a binding names where its project has no WIT of its own.
+pub const WASI: [&str; 6] = [
     include_str!("../packages/canon/wit/wasi/cli.wit"),
     include_str!("../packages/canon/wit/wasi/clocks.wit"),
     include_str!("../packages/canon/wit/wasi/filesystem.wit"),
@@ -13,38 +13,6 @@ const WASI: [&str; 6] = [
     include_str!("../packages/canon/wit/wasi/random.wit"),
     include_str!("../packages/canon/wit/wasi/sockets.wit"),
 ];
-
-/// Texts of WIT, a file each.
-#[derive(Clone)]
-pub struct Wit(pub Vec<String>);
-
-impl Wit {
-    /// What a binding names where its project has no WIT of its own.
-    pub fn vendored() -> Wit {
-        Wit(WASI.map(str::to_string).to_vec())
-    }
-
-    /// The files of the packages that `asked` names, and of those they use.
-    pub fn naming(&self, asked: &str) -> Vec<&str> {
-        let mut left: Vec<&str> = self.0.iter().map(String::as_str).collect();
-        let mut found = Vec::new();
-        let mut asked = asked.to_string();
-        loop {
-            let is_asked =
-                |text: &&str| packages(text).any(|package| asked.contains(&format!("{package}/")));
-            let (named, others): (Vec<_>, Vec<_>) = left.into_iter().partition(is_asked);
-            if named.is_empty() {
-                return found;
-            }
-            let uses = named.iter().flat_map(|text| text.lines());
-            asked = uses
-                .filter(|line| line.trim_start().starts_with("use "))
-                .collect();
-            found.extend(named);
-            left = others;
-        }
-    }
-}
 
 /// The packages that `text` declares, without their versions.
 fn packages(text: &str) -> impl Iterator<Item = &str> {
@@ -97,19 +65,6 @@ pub fn sealed(component: &[u8]) -> String {
         rest = others;
     }
     kept.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-/// The section `id` of a component, that holds `bytes`.
-pub fn section(id: u8, bytes: &[u8]) -> Vec<u8> {
-    let mut out = vec![id];
-    let mut size = bytes.len();
-    while size > 127 {
-        out.push(size as u8 | 128);
-        size >>= 7;
-    }
-    out.push(size as u8);
-    out.extend(bytes);
-    out
 }
 
 /// How many bytes the section that `bytes` start with takes, if it is whole.
