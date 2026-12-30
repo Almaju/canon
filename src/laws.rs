@@ -1,8 +1,7 @@
 //! Passages that their laws define: which ones wait for a body, the question
 //! put to `canonc` for them (`canonc/src/solved/appeal.can`) and what its
 //! answer makes of the file. A free type name in a law stands for any value.
-use crate::reading::{sheets, unbound, Fault, Origin};
-use crate::stamped::LAW;
+use crate::reading::{sheets, unbound};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -31,8 +30,8 @@ pub struct Answered {
     pub items: String,
     /// Where each comes from, for `stamped::Block`.
     pub lines: String,
-    /// Why no body follows from the laws.
-    pub refusal: Option<Fault>,
+    /// Why no body follows from the laws: the rank of one, and a message.
+    pub refusal: Option<(usize, String)>,
 }
 
 impl Answered {
@@ -40,22 +39,15 @@ impl Answered {
     pub fn names(&self) -> impl Iterator<Item = &str> {
         let lines = self.lines.lines().filter_map(|line| line.split_once(' '));
         let names = lines.map(|(_, name)| name);
-        names.filter(|name| !name.is_empty() && *name != LAW)
+        names.filter(|name| !name.is_empty() && *name != "=")
     }
 }
 
-/// What `answer` makes of `file`, whose declarations are `given`.
-pub fn answered(file: u32, given: &str, answer: &str) -> Answered {
+/// What `answer` makes of a file, whose declarations are `given`.
+pub fn answered(given: &str, answer: &str) -> Answered {
     let sheets = unbound(answer);
     let refusal = sheets.first().and_then(|refusal| refusal.split_once(':'));
-    let refusal = refusal.map(|(rank, message)| Fault {
-        at: Origin {
-            file,
-            rank: rank.parse().unwrap_or_default(),
-            ..Origin::default()
-        },
-        ..Fault::of_all(message)
-    });
+    let refusal = refusal.map(|(rank, message)| (rank.parse().unwrap_or(0), message.to_string()));
     let (lines, items) = match sheets[..] {
         [_, lines, items, laws] => (lines, items[..items.len() - 1].to_string() + laws),
         // The solver stopped.

@@ -35,6 +35,12 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Operand & PlaceCount -> OperandNames",
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Step -> StepNames",
     "canonc/src/solved/stated-laws.can: FreeNames & LawInputs -> InputNames",
+    // Of the faults of a program, those that are told, and by which file.
+    "canonc/src/score/settled-fault.can: LawMessages & SettledFaults -> Unlawed",
+    "canonc/src/score/settled-fault.can: SettledFaults -> UpheldFaults",
+    "canonc/src/score/verdict.can: BlockOwner & SettledFaults -> OwnedFaults",
+    "canonc/src/score/verdict.can: SettledFaults -> LocatedFaults",
+    "canonc/src/score/verdict.can: SettledFaults -> ReportFaults",
     // Which declarations are types, and which start a program, is asked of a file.
     "canonc/src/stamped/world-marks.can: Items -> HeldTypedefs",
     "canonc/src/stamped/world-marks.can: Items -> StartingItems",

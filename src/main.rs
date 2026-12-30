@@ -3,7 +3,6 @@ use canon::codegen;
 use canon::error::CanonError;
 use canon::library::Library;
 use canon::loader::{self, LoadResult};
-use canon::reading::Fault;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -1429,21 +1428,13 @@ fn cmd_test_dir(dir: &str) {
 /// print and return rather than exiting: one bad file in a directory
 /// shouldn't abort the rest.
 fn compile_test_file(file_path: &str) -> Option<Vec<u8>> {
-    let loaded = load_with(file_path, loader::load_tests)?;
+    let mut loaded = load_with(file_path, loader::load_tests)?;
 
     // Reject test files that try to define their own `Run`: we write it.
     let entry = loaded.stamped.own('e').into_iter().next();
-    let entry = entry.filter(|_| loaded.stamped.worlds.contains('r'));
-    if let Some(at) = entry {
+    if let Some(at) = entry.filter(|_| loaded.stamped.worlds.contains('r')) {
         let message = "test files must not declare a `Run`: `canon test` writes one";
-        let fault = Fault {
-            at,
-            ..Fault::of_all(message)
-        };
-        for err in canon::reading::located(vec![fault]) {
-            print_error(file_path, &err);
-        }
-        return None;
+        loaded.refusal = loaded.stamped.refusal(at, message);
     }
 
     let errors = checker::check_loaded(&loaded);

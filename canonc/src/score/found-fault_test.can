@@ -1,0 +1,15 @@
+FoundFault(CountLines = ("2" then "3") & FaultRow = "4.2.1 a message" & FaultSource = "ruled")
+  = FoundFault(
+      FaultPath = "2.1"
+      & FaultSource = "ruled"
+      & FaultWords = "a message"
+      & ItemSpot(BlockPlace = 2 & InnerNth = 2)
+    )
+
+FoundFault(CountLines = ("2" then "3") & FaultRow = "9 a message" & FaultSource = "ruled")
+  = FoundFault(
+      FaultPath = ""
+      & FaultSource = "ruled"
+      & FaultWords = "a message"
+      & ItemSpot(BlockPlace = 0 & InnerNth = 0)
+    )

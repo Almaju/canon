@@ -1,0 +1,12 @@
+AfterText = Text
+BeforeText = Text
+
+Separator & Text -> AfterText
+  AfterText = "" when SplitAt(Separator & Text) = 0
+  AfterText = Substring(Text & From = SplitAt(Separator & Text) + 1 & To = Length(Text))
+    when SplitAt(Separator & Text) != 0
+
+Separator & Text -> BeforeText
+  BeforeText = Substring(Text & From = 1 & To = SplitAt(Separator & Text) - 1)
+    when SplitAt(Separator & Text) != 0
+  BeforeText = Text when SplitAt(Separator & Text) = 0

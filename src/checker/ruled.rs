@@ -1,17 +1,16 @@
-//! What is wrong in a loaded program, asked of `canonc`: its `Ruling`
-//! (`canonc/src/checked/ruling.can`) reads its roster, and answers
-//! with the number of the declaration and, behind each dot, the number of
-//! the piece in the one it is in: `4.2` is the second input of the fourth
-//! declaration, and `4.0` its answer.
+//! What is wrong in a loaded program, asked of `canonc`, which says where in
+//! the sources too (`canonc/src/score/verdict.can`).
 
-use crate::reading::{sheets, unbound, Fault};
+use crate::error::CanonError;
+use crate::reading::{located, sheets, traces, unbound};
 use crate::stamped::Stamped;
 use std::collections::BTreeSet;
 use wit_parser::Resolve;
 
 /// What `canonc` says is wrong in the program `stamped`, whose bindings are of
 /// the interfaces of `wit`; one with no entry is no error in a `library`.
-pub fn ruled(wit: &Resolve, stamped: &Stamped, library: bool) -> Vec<Fault> {
+/// `refusal` is what no body follows from.
+pub fn judged(wit: &Resolve, stamped: &Stamped, library: bool, refusal: &str) -> Vec<CanonError> {
     let lexicon: Vec<&str> = crate::loader::prelude_names().collect();
     let parts = [
         if library { "library" } else { "" },
@@ -19,11 +18,16 @@ pub fn ruled(wit: &Resolve, stamped: &Stamped, library: bool) -> Vec<Fault> {
         crate::add::CANON_PACKAGES,
     ];
     let interfaces = interfaces(wit, &stamped.roster);
-    let question = stamped.roster.clone() + &sheets(parts) + &sheets(interfaces.as_deref());
-    match crate::codegen::canonc::said("ruling", question) {
-        Some(ruling) => stamped.placed(&ruling),
-        None => vec![Fault::of_all("the checker stopped on this program")],
-    }
+    let [files, sources] = traces(&stamped.files);
+    let slots = vec![
+        stamped.answer.clone(),
+        stamped.program.clone(),
+        refusal.to_string(),
+        sheets(parts) + &sheets(interfaces.as_deref()),
+        files,
+        sources,
+    ];
+    located(&crate::score::played("verdict", slots))
 }
 
 /// The WIT of what the bindings of `roster` import, and of the types it names.

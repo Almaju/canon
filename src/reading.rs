@@ -182,7 +182,6 @@ impl Shelf {
             sources: sources.clone(),
             text: file.text.clone(),
             items: items.clone(),
-            handed: items.clone(),
         };
         KEPT.lock().unwrap().insert(file.file, page);
         Ok(Read {
@@ -206,16 +205,8 @@ struct Kept {
     berth: String,
     sources: Arc<str>,
     text: Arc<str>,
-    /// What it declares, as written and as `canonc` was handed it.
+    /// What it declares, as written.
     items: Arc<str>,
-    handed: Arc<str>,
-}
-
-/// Takes `items` as what `file` declares for `canonc`, found from its laws.
-pub fn hand(file: u32, items: &Arc<str>) {
-    if let Some(kept) = KEPT.lock().unwrap().get_mut(&file) {
-        kept.handed = items.clone();
-    }
 }
 
 /// What was said of each file of the last package read, by its berth.
@@ -243,79 +234,39 @@ pub fn stretch(text: &str, at: &str, from: usize) -> Span {
     Span::new(start, end, line, column)
 }
 
-/// A declaration written.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub struct Origin {
-    pub file: u32,
-    /// Its rank in the file.
-    pub rank: usize,
-    /// The rank of what comes from it in what `canonc` was handed of the file.
-    pub nth: usize,
-    /// Whether that is a law.
-    pub is_law: bool,
-}
-
-/// What is wrong in a loaded program.
-#[derive(Debug, Clone)]
-pub struct Fault {
-    pub at: Origin,
-    pub message: String,
-    /// Where it is in the declaration (`2.1`).
-    pub path: String,
-}
-
-impl Fault {
-    /// What is wrong with the whole program.
-    pub fn of_all(message: &str) -> Self {
-        Fault {
-            at: Origin::default(),
-            message: message.to_string(),
-            path: String::new(),
-        }
-    }
-}
-
-/// `faults` where the sources have them, asked of `canonc` once for each
-/// package.
-pub fn located(faults: Vec<Fault>) -> Vec<CanonError> {
+/// Of each of `files`, for the places of its faults to be found: its package,
+/// how `canonc` calls it, its id and what it declares; then the packages, a
+/// line each, and what each one sees.
+pub fn traces(files: &[u32]) -> [String; 2] {
     let kept = KEPT.lock().unwrap();
-    let mut asked: BTreeMap<&str, BTreeMap<u32, Vec<usize>>> = BTreeMap::new();
-    for (n, fault) in faults.iter().enumerate() {
-        if let Some(file) = kept.get(&fault.at.file) {
-            let files = asked.entry(&file.owner).or_default();
-            files.entry(fault.at.file).or_default().push(n);
-        }
-    }
-    let mut spans: Vec<Span> = faults
-        .iter()
-        .map(|fault| Span::default().with_file(fault.at.file))
-        .collect();
-    for (owner, files) in asked {
-        let each = files.iter().map(|(file, those)| {
-            let file = &kept[file];
-            let those = those.iter().map(|n| {
-                let Fault { at, path, .. } = &faults[*n];
-                format!("{} {} {path}", at.rank, at.nth)
-            });
-            let those = those.collect::<Vec<_>>().join("\n");
-            sheets([&file.berth[..], &file.items, &file.handed, &those])
+    let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
+    let mut each = String::new();
+    for file in files {
+        let id = file.to_string();
+        let trace = kept.get(file).map_or(["", "", &id, ""], |kept| {
+            seen.insert(&kept.owner, &kept.sources);
+            [&kept.owner, &kept.berth, &id, &kept.items]
         });
-        let each: Vec<String> = each.collect();
-        let berths: Vec<&str> = files.keys().map(|file| &kept[file].berth[..]).collect();
-        let sources = files.keys().next().map(|file| &kept[file].sources[..]);
-        let manifesto = sheets([owner, &berths.join("\n")]) + sources.unwrap_or_default();
-        let question = sheets([&sheets(each.iter().map(String::as_str))[..], &manifesto]);
-        let answer = said("locating", question).unwrap_or_default();
-        for ((file, those), places) in files.iter().zip(unbound(&answer)) {
-            for (n, place) in those.iter().zip(places.lines()) {
-                spans[*n] = stretch(&kept[file].text, place, 0).with_file(*file);
-            }
-        }
+        each += &sheets([&sheets(trace)[..]]);
     }
-    let errors = faults.into_iter().zip(spans);
-    let errors =
-        errors.map(|(Fault { message, .. }, span)| CanonError::CheckError { message, span });
-    errors.collect()
+    let owners: Vec<&str> = seen.keys().copied().collect();
+    let sources = sheets([&owners.join("\n")[..]]) + &sheets(seen.into_values());
+    [each, sources]
+}
+
+/// The faults of `report`, a line each: a file, a place there and a message.
+pub fn located(report: &str) -> Vec<CanonError> {
+    let kept = KEPT.lock().unwrap();
+    let fault = |line: &str| {
+        let mut parts = line.splitn(3, ' ');
+        let file = parts.next()?.parse().ok()?;
+        let place = parts.next()?;
+        let text = kept.get(&file).map_or("", |kept| &kept.text);
+        let span = stretch(text, place, 0).with_file(file);
+        let message = parts.next()?.to_string();
+        Some(CanonError::CheckError { message, span })
+    };
+    report.lines().filter_map(fault).collect()
 }
 
 /// What a program loads.
