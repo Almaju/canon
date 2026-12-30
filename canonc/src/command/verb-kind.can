@@ -1,8 +1,9 @@
 BidVerb -> VerbKind
   VerbKind = "help" when BidVerb = ("--help" | "-h" | "help")
   VerbKind = "none" when BidVerb = ""
+  VerbKind = "piece" when BidVerb = ("add" | "bindgen" | "doc" | "install")
   VerbKind = "target" when BidVerb = ("build" | "check" | "publish" | "run" | "test")
-  VerbKind = "tool" when BidVerb = ("add" | "bindgen" | "doc" | "inspect" | "install")
+  VerbKind = "tool" when BidVerb = "inspect"
   VerbKind = "toolchain" when BidVerb = ("upgrade" | "use")
   VerbKind = "unknown"
     when BidVerb

@@ -38,6 +38,7 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Where a server started by a test listens: the system picks the port.
 pub const ANY_ADDRESS: &str = "127.0.0.1:0";
@@ -375,4 +376,41 @@ pub fn parsed(source: &str) -> String {
     };
     let read = shelf.asked("read", "");
     read.expect("the source reads").remove(0)
+}
+
+/// A file that `canon bindgen` writes.
+pub struct Bound {
+    pub path: String,
+    pub content: String,
+}
+
+/// What `canon bindgen` writes of the WIT at `input`, and what it leaves out;
+/// or why it refuses.
+pub fn bindgen(input: &Path) -> Result<(Vec<Bound>, String), String> {
+    static NTH: AtomicUsize = AtomicUsize::new(0);
+    let nth = NTH.fetch_add(1, Ordering::Relaxed);
+    let name = format!("canon_bindgen_{}_{nth}", std::process::id());
+    let out = std::env::temp_dir().join(name);
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    let told = canon.arg("bindgen").arg(input).arg("-o").arg(&out).output();
+    let told = told.expect("run canon");
+    let said = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim_end().to_string();
+    if !told.status.success() {
+        return Err(said(&told.stderr));
+    }
+    let written = said(&told.stdout);
+    let paths = written
+        .lines()
+        .map(|line| line.trim_start_matches("wrote: "));
+    let bound = |path: &str| Bound {
+        path: Path::new(path)
+            .strip_prefix(&out)
+            .unwrap()
+            .display()
+            .to_string(),
+        content: fs::read_to_string(path).expect("read a binding"),
+    };
+    let bound = paths.map(bound).collect();
+    let _ = fs::remove_dir_all(&out);
+    Ok((bound, said(&told.stderr)))
 }

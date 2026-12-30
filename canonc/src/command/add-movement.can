@@ -1,0 +1,216 @@
+AfterText & Baton & BeforeText & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+
+AddFault = Text
+AddMovement = Movement
+AddStep = Text
+
+AddStep & Sheets -> AddMovement
+  AddMovement = AskedAdd(AddedPackage & CommandLine & PlaceKind(PlaceLook) & SourceFolder & ToolchainStock)
+    when AddStep = "asked"
+  AddMovement = FaultMovement(TargetFault = "error: {Sheet(Nth = 1 & Sheets = FetchedSheets)}")
+    when AddStep = "fetched"
+      & AddedSource(AddedPackage) != ""
+      & Sheet(Nth = 1 & Sheets = FetchedSheets) != ""
+  AddMovement = FetchedAdd(AddedPackage & SourceFolder & StaleEntries)
+    when AddStep = "fetched"
+      & (AddedSource(AddedPackage) = "" | Sheet(Nth = 1 & Sheets = FetchedSheets) = "")
+  AddMovement = WrittenAdd(
+    AddedPackage
+    & SourceFolder
+    & StaleEntries
+    & WrittenPaths = Lines(Sheet(Nth = 7 & Sheets))
+  )
+    when AddStep != ("asked" | "fetched")
+  AddedPackage = AddedPackage(AddedSpec = "{BidTarget}" & AddedVersion = Text(StockVersion(ToolchainStock)))
+  BidTarget = BidTarget(CommandLine)
+  CommandLine = CommandLine(CommandWords = Sheets(Text = Sheet(Nth = 1 & Sheets)))
+  FetchedSheets = Sheets(Text = Sheet(Nth = 5 & Sheets))
+  PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 3 & Sheets)))
+  SourceFolder = SourceFolder(FolderPath = Text(Sheet(Nth = 4 & Sheets)))
+  StaleEntries = StaleEntries(
+    AddedLeaf(AddedPackage)
+    & HostPaths = Skipped(Sheets(Text = Sheet(Nth = 6 & Sheets)) & 1)
+    & SourceFolder
+  )
+  ToolchainStock = ToolchainStock(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+
+AddedLeaf & HostPaths & SourceFolder -> StaleEntries
+  StaleEntries = Folded(
+    HostPaths
+    & StaleEntries = List(Text)()
+    & (StaleEntries & Text -> StaleEntries
+        SourceEntry = BeforeText(
+          Separator = "/"
+          & Text = Substring(Text & From = Length(SourceFolder) + 2 & To = Length(Text))
+        )
+        StaleEntries = StaleEntries
+          when StartsWith(SourceEntry & "{AddedLeaf}@") = False
+            | Contains(StaleEntries & Text(SourceEntry))
+        StaleEntries = StaleEntries then Text(SourceEntry)
+          when StartsWith(SourceEntry & "{AddedLeaf}@")
+            & Contains(StaleEntries & Text(SourceEntry)) = False
+      )
+  )
+
+AddedPackage & BidTarget -> FetchJob
+  FetchJob = HostJob(
+    HostCall = "fetch"
+    & HostWords = (Text(AddedSource(AddedPackage)) then Text(AddedVersion(AddedPackage)))
+  )
+    when AddedSource(AddedPackage) != ""
+  FetchJob = HostJob(HostCall = "unpacked" & HostWords = List(Text(BidTarget)))
+    when AddedSource(AddedPackage) = ""
+
+AddedPackage & CommandLine & PlaceKind & SourceFolder & ToolchainStock -> AskedAdd
+  AddFault = AddFault(AddedPackage & CommandLine & PlaceKind & ToolchainStock)
+  AskedAdd = FaultMovement(TargetFault = AddFault) when AddFault != ""
+  AskedAdd = Movement(
+    Baton = "add fetched"
+    & JobTexts = (FetchJob(AddedPackage & BidTarget(CommandLine))
+         then HostJob(HostCall = "files" & HostWords = (Text(SourceFolder) then "")))
+    & ShownRefs = (Text("1") then "2" then "3" then "4" then "5" then "6")
+  )
+    when AddFault = ""
+
+AddedPackage & CommandLine & PlaceKind & ToolchainStock -> AddFault
+  AddFault = ""
+    when BidTarget(CommandLine) != "" & PlaceKind != ("" | "file") & AddedSource(AddedPackage) != ""
+  AddFault = "Usage: canon add <package> [target]\n\nPackages that ship with canon {
+    StockVersion(ToolchainStock)
+  }:\n{Joint(Mark = "" & Texts = List(StockNames(ToolchainStock) & (Text -> Text = "  {Text}\n")))}\nAny other package is `<git-url>@<tag>`, e.g. https://github.com/acme/greet@v1.2.0"
+    when BidTarget(CommandLine) = ""
+  AddFault = "error: `{FirstWord(CommandWords = BidArguments(CommandLine))}` is not a directory"
+    when BidTarget(CommandLine) != "" & PlaceKind = ("" | "file")
+  AddFault = StockFault(BidTarget(CommandLine) & ToolchainStock)
+    when BidTarget(CommandLine) != "" & PlaceKind != ("" | "file") & AddedSource(AddedPackage) = ""
+
+AddedPackage & SourceFolder & StaleEntries & WrittenPaths -> WrittenAdd
+  AddedPlace = "{AddedLeaf(AddedPackage)}@{AddedVersion(AddedPackage)}"
+  ReplacedOnes = Filtered(StaleEntries & Text != AddedPlace)
+  WrittenAdd = EndingMovement(
+    EndCode = 0
+    & HostJobs = List(
+        HostJob(
+          HostCall = "say"
+          & HostWords = List(
+              "added {AddedOwner(AddedPackage)}/{AddedPlace} -> {
+                ShownPath(
+                  PathName = JoinedPath(FolderPath = "{SourceFolder}" & PathName = AddedPlace)
+                )
+              } ({FilesWord(WrittenPaths)}){
+                Joint(
+                  Mark = ""
+                  & Texts = List(
+                      ReplacedOnes
+                      & (Text -> Text = "\nreplaced {AddedOwner(AddedPackage)}/{Text}")
+                    )
+                )
+              }"
+            )
+        )
+      )
+  )
+
+AddedPackage & SourceFolder & StaleEntries -> FetchedAdd
+  FetchedAdd = Movement(
+    Baton = "add written"
+    & JobTexts = (List(
+           StaleEntries
+           & (Text -> HostJob
+               = HostJob(
+                   HostCall = "clear"
+                   & HostWords = List(Text(JoinedPath(FolderPath = "{SourceFolder}" & PathName = "{Text}")))
+                 )
+             )
+         )
+         then WritingJob(AddedPackage & SourceFolder))
+    & ShownRefs = (Text("1") then "2" then "3" then "4" then "5" then "6" then "{7 + Length(StaleEntries)}")
+  )
+
+AddedPackage & SourceFolder -> WritingJob
+  AddedPlace = "{AddedLeaf(AddedPackage)}@{AddedVersion(AddedPackage)}"
+  WritingJob = HostJob(
+    HostCall = "put"
+    & HostWords = (Text(SourceFolder)
+         then Text(Sheaf(SheafTexts = (AddedPlace then "{AddedSource(AddedPackage)}\n"))))
+  )
+    when AddedSource(AddedPackage) != ""
+  WritingJob = PutJob(
+    FolderPath = "{JoinedPath(FolderPath = "{SourceFolder}" & PathName = AddedPlace)}"
+    & PartRef = "5"
+  )
+    when AddedSource(AddedPackage) = ""
+
+AddedPlace = Text
+AskedAdd = Movement
+
+BidTarget & ToolchainStock -> StockFault
+  LeftLeaf = AfterText(Separator = "/" & Text(BidTarget))
+  StockFault = "" when BidTarget != "canon" & Contains(StockNames(ToolchainStock) & Text(BidTarget))
+  StockFault = "error: `canon` is the prelude — every program already has it"
+    when BidTarget = "canon"
+  StockFault = "error: `{BidTarget}` does not ship with the toolchain; it lives in canon-packages: `canon add https://github.com/Almaju/canon-packages//{LeftLeaf}@v{
+    MovedVersion(LeftLeaf & ToolchainStock)
+  }` (every version: https://almaju.github.io/canon-packages/#{LeftLeaf})"
+    when BidTarget != "canon"
+      & Contains(StockNames(ToolchainStock) & Text(BidTarget)) = False
+      & StartsWith(Text(BidTarget) & "canon/")
+      & MovedVersion(LeftLeaf & ToolchainStock) != ""
+  StockFault = "error: no bundled package named `{BidTarget}` (this toolchain ships: {
+    Joint(Mark = ", " & Texts = StockNames(ToolchainStock))
+  }); a git package is `<git-url>@<tag>`"
+    when BidTarget != "canon"
+      & Contains(StockNames(ToolchainStock) & Text(BidTarget)) = False
+      & (StartsWith(Text(BidTarget) & "canon/") = False
+           | MovedVersion(LeftLeaf & ToolchainStock) = "")
+
+FetchJob = HostJob
+FetchedAdd = Movement
+FetchedSheets = Sheets
+FilesWord = Text
+LeftLeaf = Text
+
+LeftLeaf & ToolchainStock -> MovedVersion
+  MovedVersion = Folded(
+    StockShelf(ToolchainStock)
+    & MovedVersion = ""
+    & (MovedVersion & Text -> MovedVersion
+        MovedVersion = "{Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))}"
+          when StartsWith(Text & "{LeftLeaf} ")
+        MovedVersion = MovedVersion when StartsWith(Text & "{LeftLeaf} ") = False
+      )
+  )
+
+MovedVersion = Text
+
+PathName -> ShownPath
+  ShownPath = Substring(Text(PathName) & From = 3 & To = Length(PathName))
+    when StartsWith(Text(PathName) & "./")
+  ShownPath = Text(PathName) when StartsWith(Text(PathName) & "./") = False
+
+ReplacedOnes = List(Text)
+
+Sheets -> ToolchainStock
+  ToolchainStock = ToolchainStock(
+    StockNames = Skipped(Sheets & 2)
+    & StockShelf = Lines(Sheet(Nth = 2 & Sheets))
+    & StockVersion = Text(Sheet(Nth = 1 & Sheets))
+  )
+
+ShownPath = Text
+SourceEntry = Text
+StaleEntries = List(Text)
+StockFault = Text
+StockNames = List(Text)
+StockShelf = List(Text)
+StockVersion = Text
+ToolchainStock = StockNames & StockShelf & StockVersion
+WritingJob = HostJob
+WrittenAdd = Movement
+WrittenPaths = List(Text)
+
+WrittenPaths -> FilesWord
+  FilesWord = "1 file" when Length(WrittenPaths) = 1
+  FilesWord = "{Length(WrittenPaths)} files" when Length(WrittenPaths) != 1

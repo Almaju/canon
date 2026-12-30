@@ -1,0 +1,26 @@
+AfterText & BeforeText from score
+CharacterCount & PlainNumber from editor
+Cursor from written
+
+FaultPrefix = List(Text)
+SourceText = Text
+
+SourceText & Text -> SpotText
+  FaultPrefix = Split(
+    Separator = "\n"
+    & Text = Substring(
+        Text(SourceText)
+        & From = 1
+        & To = PlainNumber(Text = BeforeText(Separator = ":" & Text)) - 1
+      )
+  )
+  SpotText = "{Length(FaultPrefix)}:{
+    Folded(
+      FaultPrefix
+      & CharacterCount = 0
+      & (CharacterCount & Text -> CharacterCount = CharacterCount(Cursor = 1 & Text))
+    )
+      + 1
+  }: {AfterText(Separator = " " & Text)}"
+
+SpotText = Text

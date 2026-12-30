@@ -5,11 +5,52 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use std::sync::LazyLock;
 
-use canon::doc;
+/// Copies what `from` holds.
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).expect("create dir");
+    for entry in fs::read_dir(from).expect("read dir").flatten() {
+        let (path, to) = (entry.path(), to.join(entry.file_name()));
+        if path.is_dir() {
+            copy(&path, &to);
+        } else {
+            fs::copy(path, to).expect("copy file");
+        }
+    }
+}
 
-fn std_src() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon/src")
+/// A folder holding the packages of the repository at `packages`, by name.
+fn copies(name: &str, packages: &[(&str, &str)]) -> PathBuf {
+    let dir = tmpdir(name);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    for (name, at) in packages {
+        copy(&root.join(at).join("src"), &dir.join(name).join("src"));
+    }
+    dir
+}
+
+fn canon_doc(target: &Path) -> Output {
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    canon.arg("doc").arg(target).output().expect("run canon")
+}
+
+/// Writes the guide of `target` and says where it is.
+fn rendered(target: &Path) -> PathBuf {
+    let out = canon_doc(target);
+    let complaint = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "canon doc failed: {complaint}");
+    target.join("build/doc")
+}
+
+/// The guide of the standard library.
+fn library() -> &'static Path {
+    static LIBRARY: LazyLock<PathBuf> = LazyLock::new(|| {
+        let dir = copies("library", &[("canon", "packages/canon")]);
+        rendered(&dir.join("canon"))
+    });
+    &LIBRARY
 }
 
 fn tmpdir(name: &str) -> PathBuf {
@@ -24,19 +65,14 @@ fn tmpdir(name: &str) -> PathBuf {
     p
 }
 
-fn api() -> doc::Api {
-    package_api("canon", &std_src(), false)
-}
-
-fn package_api(name: &str, src: &Path, in_site: bool) -> doc::Api {
-    doc::build(name, src, in_site)
-        .unwrap_or_else(|message| panic!("canon doc failed on {name}: {message}"))
-}
-
 #[test]
 fn every_stdlib_type_gets_a_page() {
-    let api = api();
-    let names: BTreeSet<&str> = api.names.iter().map(String::as_str).collect();
+    let pages = fs::read_dir(library().join("type")).expect("read dir");
+    let pages = pages.map(|page| page.unwrap().path());
+    let names: Vec<String> = pages
+        .map(|page| page.file_stem().unwrap().to_string_lossy().into_owned())
+        .collect();
+    let names: BTreeSet<&str> = names.iter().map(String::as_str).collect();
 
     assert!(
         names.len() > 150,
@@ -107,10 +143,9 @@ fn text(html: &str) -> String {
 
 #[test]
 fn a_type_page_says_what_it_is_how_to_get_one_and_what_it_leads_to() {
-    let out = tmpdir("pages");
-    doc::render(&api(), &out).expect("render");
+    let out = library();
 
-    let html = page(&out, "type/Map.html");
+    let html = page(out, "type/Map.html");
     let map = text(&html);
     assert!(
         map.contains("Map(K & V) = (Empty | Node(K & V))\n  where Ascending(Keys(Map))"),
@@ -133,10 +168,10 @@ fn a_type_page_says_what_it_is_how_to_get_one_and_what_it_leads_to() {
     );
 
     // What the world gives is asked of a capability.
-    let listed = text(&page(&out, "type/Listed.html"));
+    let listed = text(&page(out, "type/Listed.html"));
     assert!(listed.contains("touches the Disk"), "{listed}");
     assert!(listed.contains("or an IoError if it fails."), "{listed}");
-    let refusal = text(&page(&out, "type/MalformedInt.html"));
+    let refusal = text(&page(out, "type/MalformedInt.html"));
     let (_, when) = refusal.split_once("When you get it").expect("what refuses");
     assert!(when.contains("Text -> Int | MalformedInt"), "{when}");
 }
@@ -145,10 +180,9 @@ fn a_type_page_says_what_it_is_how_to_get_one_and_what_it_leads_to() {
 /// nowhere else.
 #[test]
 fn a_passage_is_shown_as_it_is_written() {
-    let out = tmpdir("laws");
-    doc::render(&api(), &out).expect("render");
+    let out = library();
     let keys = "Map(K & V) -> Keys(K)\n  Keys = Key(Entries(Map))";
-    let page_of = |name: &str| text(&page(&out, &format!("type/{name}.html")));
+    let page_of = |name: &str| text(&page(out, &format!("type/{name}.html")));
     assert_eq!(page_of("Keys").matches(keys).count(), 1);
     assert!(!page_of("Map").contains("Keys = Key(Entries(Map))"));
     // What the compiler finds from them is no part of the package.
@@ -157,9 +191,8 @@ fn a_passage_is_shown_as_it_is_written() {
 
 #[test]
 fn a_case_points_at_its_type() {
-    let out = tmpdir("cases");
-    doc::render(&api(), &out).expect("render");
-    let empty = text(&page(&out, "type/Empty.html"));
+    let out = library();
+    let empty = text(&page(out, "type/Empty.html"));
     assert!(empty.contains("Empty holds nothing more"), "{empty}");
     assert!(
         empty.contains("One of the cases of Map, beside Node."),
@@ -171,9 +204,8 @@ fn a_case_points_at_its_type() {
 /// the page of what it gives.
 #[test]
 fn the_index_of_a_large_package_lists_every_answer() {
-    let out = tmpdir("index");
-    doc::render(&api(), &out).expect("render");
-    let html = page(&out, "index.html");
+    let out = library();
+    let html = page(out, "index.html");
     let index = text(&html);
     assert!(
         index.contains("The prelude: every program has it."),
@@ -192,8 +224,8 @@ fn the_index_of_a_large_package_lists_every_answer() {
 
 /// A small package, with what a reader needs to use it: a README whose
 /// program gives a value, tests, a refusal, a passage only another asks.
-fn shop(name: &str) -> (PathBuf, doc::Api) {
-    let dir = tmpdir(name);
+fn shop(name: &str) -> PathBuf {
+    let dir = tmpdir(name).join("shop");
     fs::create_dir_all(dir.join("src")).unwrap();
     let write = |file: &str, source: &str| fs::write(dir.join(file), source).unwrap();
     write(
@@ -246,16 +278,13 @@ Weight -> Rate
         "# shop\n\n```canon\nRun -> Nothing ! Clock & Output\n  Bill = Length(\"four\")\n  ! new Output = old Output then \
          Sale(Clock & Seller = \"grace\")\n```\n",
     );
-    let api = package_api("shop", &dir.join("src"), false);
-    let out = dir.join("doc");
-    doc::render(&api, &out).expect("render");
-    (out, api)
+    rendered(&dir)
 }
 
 #[test]
 fn the_index_of_a_package_says_how_to_use_it() {
-    let (out, _) = shop("shop_index");
-    let html = page(&out, "index.html");
+    let out = &shop("shop_index");
+    let html = page(out, "index.html");
     let index = text(&html);
     for told in [
         "canon add shop",
@@ -286,28 +315,32 @@ fn the_index_of_a_package_says_how_to_use_it() {
 
 #[test]
 fn a_type_page_shows_how_to_write_one_and_where_it_is_seen() {
-    let (out, _) = shop("shop_types");
-    let seller = text(&page(&out, "type/Seller.html"));
+    let out = &shop("shop_types");
+    let seller = text(&page(out, "type/Seller.html"));
     assert!(seller.contains("How to write one"), "{seller}");
     assert!(seller.contains("Seller = \"grace\""), "{seller}");
     // A line of the README's program gives a value too.
-    let bill = text(&page(&out, "type/Bill.html"));
+    let bill = text(&page(out, "type/Bill.html"));
     assert!(bill.contains("Bill = Length(\"four\")"), "{bill}");
     // A test that needs the world is an example too.
     assert!(seller.contains("Clock -> Sold\n  ! Sold = "), "{seller}");
     // The laws by cases make a table.
-    let rate = text(&page(&out, "type/Rate.html"));
+    let rate = text(&page(out, "type/Rate.html"));
     assert!(rate.contains("when Weight isyou get< 50≥ 59"), "{rate}");
     // A name in a text is no name.
-    let fee = page(&out, "type/Fee.html");
+    let fee = page(out, "type/Fee.html");
     assert!(!fee.contains("a Fee&quot;"), "{fee}");
 }
 
 #[test]
 fn a_file_that_does_not_read_is_named() {
     let dir = tmpdir("unread");
-    fs::write(dir.join("shop.can"), "Fee = Int\nPrice = \n").unwrap();
-    let message = doc::build("shop", &dir, false).err().expect("a refusal");
+    fs::create_dir_all(dir.join("src")).unwrap();
+    fs::write(dir.join("src/shop.can"), "Fee = Int\nPrice = \n").unwrap();
+    let out = canon_doc(&dir);
+    let message = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(message.starts_with("error: "), "{message}");
     assert!(message.contains("shop.can:3:1: expected "), "{message}");
 }
 
@@ -316,11 +349,10 @@ fn a_file_that_does_not_read_is_named() {
 /// is wrong.
 #[test]
 fn no_generated_link_dangles() {
-    let out = tmpdir("links");
-    doc::render(&api(), &out).expect("render");
+    let out = library();
     let mut pages = Vec::new();
-    collect(&out, "html", &mut pages);
-    collect(&shop("shop_links").0, "html", &mut pages);
+    collect(out, "html", &mut pages);
+    collect(&shop("shop_links"), "html", &mut pages);
     assert!(pages.len() > 100, "only {} pages rendered", pages.len());
 
     for page in &pages {
@@ -337,7 +369,7 @@ fn no_generated_link_dangles() {
                 target.exists()
                     && (id.is_empty() || fs::read_to_string(&target).unwrap().contains(&anchor)),
                 "{} links to `{}`, which was not generated",
-                page.strip_prefix(&out).unwrap_or(page).display(),
+                page.strip_prefix(out).unwrap_or(page).display(),
                 href
             );
         }
@@ -370,17 +402,13 @@ fn hrefs(html: &str) -> Vec<String> {
 /// and one search over every package's types.
 #[test]
 fn a_directory_of_packages_renders_as_one_site() {
-    let out = tmpdir("site");
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let apis = vec![
-        package_api("canon", &root.join("packages/canon/src"), true),
-        package_api(
-            "acme/router",
-            &root.join("tests/fixtures/packages/router/src"),
-            true,
-        ),
-    ];
-    doc::render_site(&apis, &out).expect("render site");
+    let out = rendered(&copies(
+        "site",
+        &[
+            ("canon", "packages/canon"),
+            ("acme/router", "tests/fixtures/packages/router"),
+        ],
+    ));
 
     let index = fs::read_to_string(out.join("index.html")).expect("site index");
     assert!(

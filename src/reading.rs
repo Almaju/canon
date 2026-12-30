@@ -2,7 +2,6 @@
 //! read, what each declares and what the program loads
 //! (`canonc/src/score/load-movement.can`).
 
-use crate::add::CANON_PACKAGES;
 use crate::error::{CanonError, Span};
 use crate::loader::{BundledFile, PRELUDE};
 use crate::prelude;
@@ -12,6 +11,10 @@ use std::collections::{BTreeMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+
+/// Every package of canon-packages: its name, its version and the
+/// names its root module declares (`just package-index`).
+pub const CANON_PACKAGES: &str = include_str!("canon_packages.txt");
 
 /// A file by its package (`""` for the one being read), its path in it, its
 /// id, its text, where it is, the interface it binds (`""` for none), the

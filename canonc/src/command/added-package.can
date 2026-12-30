@@ -1,0 +1,36 @@
+PinSource & RepoLeaf & RepoOwner from pins
+
+AddedLeaf = Text
+AddedOwner = Text
+AddedPackage = AddedLeaf & AddedOwner & AddedSource & AddedVersion
+AddedSource = Text
+AddedSpec = Text
+
+AddedSpec & AddedVersion -> AddedPackage
+  AddedPackage = AddedPackage(
+    AddedLeaf = "{LastSplit(CutMark = "/" & Text(AddedSpec))}"
+    & AddedOwner = "{BeforeLast(CutMark = "/" & Text(AddedSpec))}"
+    & AddedSource = ""
+    & AddedVersion
+  )
+    when SpecSource = "" | SpecVersion = ""
+  AddedPackage = AddedPackage(
+    AddedLeaf = "{RepoLeaf(PinSource = "{SpecSource}")}"
+    & AddedOwner = "{RepoOwner(PinSource = "{SpecSource}")}"
+    & AddedSource = "{SpecSource}"
+    & AddedVersion = "{SpecVersion}"
+  )
+    when SpecSource != "" & SpecVersion != ""
+  SpecSource = BeforeLast(CutMark = "@" & Text(AddedSpec))
+  SpecVersion = BareVersion(AddedVersion = "{LastSplit(CutMark = "@" & Text(AddedSpec))}")
+
+AddedVersion = Text
+
+AddedVersion -> BareVersion
+  BareVersion = AddedVersion when StartsWith(Text(AddedVersion) & "v") = False
+  BareVersion = BareVersion(AddedVersion = Substring(Text(AddedVersion) & From = 2 & To = Length(AddedVersion)))
+    when StartsWith(Text(AddedVersion) & "v")
+
+BareVersion = AddedVersion
+SpecSource = Text
+SpecVersion = AddedVersion

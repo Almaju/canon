@@ -5,8 +5,8 @@
 use crate::toolchain;
 use canon::codegen::Built;
 use canon::error::CanonError;
-use canon::loader::{self, LoadResult};
-use canon::reading::sheets;
+use canon::loader::{self, BundledPackage, LoadResult};
+use canon::reading::{sheets, unbound};
 use canon::webhost::WebAssets;
 use canon::{checker, codegen, score};
 use std::collections::BTreeMap;
@@ -21,17 +21,22 @@ pub fn conducted(args: &[String]) {
         machine.reference = reference(&args);
         args.remove(1);
     }
-    let slots = vec![sheets(args.iter().map(String::as_str))];
-    let code = score::conducted("command", slots, &mut |call, words| {
-        machine.asked(call, words)
-    });
-    let code = code.parse().unwrap_or_else(|_| {
-        eprintln!("error: `canonc` stopped on this command");
-        1
-    });
+    let line = sheets(args.iter().map(String::as_str));
+    let code = conducted_piece("command", line, &mut machine);
     if code != 0 {
         process::exit(code);
     }
+}
+
+/// The code that the piece `name` ends with, handed a command line.
+fn conducted_piece(name: &str, line: String, machine: &mut Machine) -> i32 {
+    let code = score::conducted(name, vec![line], &mut |call, words| {
+        machine.asked(call, words)
+    });
+    code.parse().unwrap_or_else(|_| {
+        eprintln!("error: `canonc` stopped on this command");
+        1
+    })
 }
 
 /// What was compiled, by its entry: the letters of its worlds and its bytes.
@@ -51,9 +56,61 @@ impl Machine {
             ("warn", [text]) => eprintln!("{text}"),
             ("look", [path]) => return look(path),
             ("worlds", [path]) => return worlds(path),
-            ("tests", [folder]) => {
-                let files = test_files(Path::new(folder));
+            ("files", [folder, ending]) => {
+                let files = files(Path::new(folder), ending);
                 return sheets(["+"].into_iter().chain(files.iter().map(String::as_str)));
+            }
+            ("read", paths) => {
+                let read = paths.iter().map(|path| fs::read(path).unwrap_or_default());
+                let texts: Vec<_> = read
+                    .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                    .collect();
+                return sheets(texts.iter().map(String::as_str));
+            }
+            ("clear", [path]) => clear(Path::new(path)),
+            ("put", [folder, files]) => return put(Path::new(folder), &unbound(files)),
+            ("root", [path]) => {
+                let root = canon::install::find_project_root(Path::new(path));
+                return root.map_or(path.to_string(), |root| root.display().to_string());
+            }
+            ("imports", [root]) => {
+                let imports = canon::install::imports(Path::new(root));
+                let fault = imports.as_ref().err().cloned().unwrap_or_default();
+                let imports = imports.unwrap_or_default().into_iter();
+                let imports = imports.map(|(package, source)| {
+                    let folder = package.join("bindgen");
+                    sheets([&*folder.to_string_lossy(), &source.to_string_lossy()])
+                });
+                let imports: Vec<String> = imports.collect();
+                return sheets([&fault[..]]) + &sheets(imports.iter().map(String::as_str));
+            }
+            ("staples", []) => return loader::staples(),
+            ("wit", [path]) => {
+                let texts = canon::wit::read(Path::new(path));
+                let fault = texts.as_ref().err().cloned().unwrap_or_default();
+                let texts = texts.unwrap_or_default();
+                return sheets([&fault[..], &sheets(texts.iter().map(String::as_str))]);
+            }
+            ("prelude", []) => {
+                let files = canon::prelude::files().iter();
+                let files = files.filter(|file| !file.path.contains('@'));
+                return sheets(files.flat_map(|file| ["library", file.path, file.written]));
+            }
+            ("stock", []) => {
+                let names = shipped().map(|package| package.name);
+                let head = [env!("CARGO_PKG_VERSION"), canon::reading::CANON_PACKAGES];
+                return sheets(head.into_iter().chain(names));
+            }
+            ("unpacked", [name]) => {
+                let package = shipped().find(|package| package.name == *name);
+                let package = package.expect("a package that ships");
+                let sources = package.files.iter().map(|file| [file.path, file.written]);
+                let others = package.assets.iter().map(|file| [file.path, file.written]);
+                return sheets(sources.chain(others).flatten());
+            }
+            ("fetch", [url, version]) => {
+                let fault = canon::deps::reached(url, version).err();
+                return sheets([&fault.unwrap_or_default()[..]]);
             }
             ("check", [path, fix]) => return done(check(path, *fix == "fix")),
             ("build", [entry, folder, stem]) => {
@@ -94,11 +151,7 @@ impl Machine {
             ("equip", [channel]) => toolchain::equip(channel),
             ("adopt", [channel]) => toolchain::adopt(channel),
             ("latest", []) => return toolchain::latest(),
-            ("add", [spec, target]) => return report(add(spec, target)),
-            ("bindgen", [input, folder]) => return report(bindgen(input, folder)),
-            ("doc", [target]) => return report(doc(target)),
-            ("inspect", [file]) => return report(inspect(file)),
-            ("install", [target]) => return report(install(target)),
+            ("inspect", [file]) => return inspect(file),
             ("push", [wasm]) => return done(push(&self.reference, wasm)),
             _ => return String::new(),
         }
@@ -143,167 +196,14 @@ impl Machine {
     }
 }
 
-/// What a command that works alone says: in sheets, a mark, what it prints and
-/// what it warns of, or no mark and what went wrong.
-fn report(told: Result<(String, String), String>) -> String {
-    match told {
-        Ok((said, warned)) => sheets(["+", &said, &warned]),
-        Err(fault) => sheets(["", &fault]),
-    }
-}
-
-/// The tree a file is read as.
-fn inspect(file: &str) -> Result<(String, String), String> {
+/// The tree a file is read as, in sheets: a mark, then what it is, or no mark
+/// and what went wrong.
+fn inspect(file: &str) -> String {
     let path = PathBuf::from(file);
     let dir = path.parent().unwrap_or(Path::new("")).to_path_buf();
-    let items = loader::items_of(&dir, &[path]).map_err(|err| told(file, &err))?;
-    Ok((items.concat(), String::new()))
-}
-
-fn lines(mark: &str, lines: impl Iterator<Item = String>) -> String {
-    let lines: Vec<String> = lines.map(|line| format!("{mark}: {line}")).collect();
-    lines.join("\n")
-}
-
-/// The files written, then what was left aside.
-fn bindings(written: &[PathBuf], skipped: &[String]) -> (String, String) {
-    let written = written.iter().map(|path| path.display().to_string());
-    (
-        lines("wrote", written),
-        lines("skipped", skipped.iter().cloned()),
-    )
-}
-
-fn bindgen(input: &str, folder: &str) -> Result<(String, String), String> {
-    let made = canon::bindgen::write(Path::new(input), Path::new(folder));
-    let made = made.map_err(|e| format!("error: {e}"))?;
-    match made.files.is_empty() {
-        true => {
-            let warned = format!("warning: no interfaces found in `{input}`");
-            Ok((String::new(), warned))
-        }
-        false => Ok(bindings(&made.files, &made.skipped)),
-    }
-}
-
-fn install(target: &str) -> Result<(String, String), String> {
-    let root = Path::new(target);
-    let made = canon::install::install(root).map_err(|e| format!("error: {e}"))?;
-    if !made.files.is_empty() || !made.skipped.is_empty() {
-        return Ok(bindings(&made.files, &made.skipped));
-    }
-    match root.join("wit").is_dir() {
-        true => {
-            let said = format!("no WIT sources under `{target}/wit/` - nothing to install");
-            Ok((said, String::new()))
-        }
-        false => Err(format!(
-            "error: no `wit/` directory at `{target}` — external imports are declared by putting \
-             WIT sources under `wit/`"
-        )),
-    }
-}
-
-/// Adds the dependency `spec` to the project that `target` is in, or `target`
-/// itself outside of one; with no `spec`, says what there is to add.
-fn add(spec: &str, target: &str) -> Result<(String, String), String> {
-    if spec.is_empty() {
-        let shipped = canon::add::addable().map(|package| format!("  {}\n", package.name));
-        return Err(format!(
-            "Usage: canon add <package> [target]\n\nPackages that ship with canon {}:\n{}\n\
-             Any other package is `<git-url>@<tag>`, e.g. https://github.com/acme/greet@v1.2.0",
-            canon::add::VERSION,
-            shipped.collect::<String>()
-        ));
-    }
-    let target = Path::new(if target.is_empty() { "." } else { target });
-    if !target.is_dir() {
-        return Err(format!("error: `{}` is not a directory", target.display()));
-    }
-    let root = canon::install::find_project_root(target).unwrap_or(target.to_path_buf());
-    let added = canon::add::add(&root, spec).map_err(|e| format!("error: {e}"))?;
-    let (package, dir) = (&added.package, &added.dir);
-    let mut said = format!(
-        "added {package}@{} -> {} ({} file{})",
-        added.version,
-        dir.strip_prefix(".").unwrap_or(dir).display(),
-        added.files,
-        if added.files == 1 { "" } else { "s" }
-    );
-    if let Some(old) = added.replaced {
-        said += &format!("\nreplaced {package}@{old}");
-    }
-    Ok((said, String::new()))
-}
-
-/// Writes the guide of the package at `target`, or of every package under it as
-/// one site with an index, into its `build/doc/`.
-fn doc(target: &str) -> Result<(String, String), String> {
-    let path = Path::new(target);
-    if !path.is_dir() {
-        return Err(format!(
-            "error: `{target}` is not a directory\nhint: `canon doc` documents a package — a \
-             directory with `.can` files under `src/`"
-        ));
-    }
-    let out = path.join("build").join("doc");
-    let unwritten = |e| format!("error: could not write `{}`: {e}", out.display());
-    let build = |name: &str, package: &Path, in_site| {
-        canon::doc::build(name, &package.join("src"), in_site).map_err(|e| format!("error: {e}"))
-    };
-    if canon::install::has_can_file(&path.join("src")) {
-        let name = path.file_name().map(|name| name.to_string_lossy());
-        let api = build(&name.unwrap_or(target.into()), path, false)?;
-        let pages = canon::doc::render(&api, &out).map_err(unwritten)?;
-        let (package, types, out) = (&api.package, api.names.len(), out.display());
-        let said = format!("{package}: {pages} pages ({types} types) -> {out}");
-        return Ok((said, String::new()));
-    }
-    let mut packages: Vec<(String, PathBuf)> = Vec::new();
-    collect_packages(path, path, &mut packages);
-    packages.sort();
-    if packages.is_empty() {
-        return Err(format!(
-            "error: `{target}` is not a Canon package (no `src/` tree of `.can` files) and holds none"
-        ));
-    }
-    let apis = packages.iter().map(|(name, at)| build(name, at, true));
-    let apis = apis.collect::<Result<Vec<_>, _>>()?;
-    let pages = canon::doc::render_site(&apis, &out).map_err(unwritten)?;
-    let types = apis.iter();
-    let types = types.map(|api| format!("{}: {} types\n", api.package, api.names.len()));
-    let said = format!(
-        "{}{} packages, {pages} pages -> {}",
-        types.collect::<String>(),
-        apis.len(),
-        out.display()
-    );
-    Ok((said, String::new()))
-}
-
-/// Every package under `dir`, named by its path from `root`: a
-/// directory with `.can` files under `src/` is one, and the walk
-/// continues into everything but a package's own trees.
-fn collect_packages(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
-    if dir != root && canon::install::has_can_file(&dir.join("src")) {
-        let name = dir
-            .strip_prefix(root)
-            .unwrap_or(dir)
-            .to_string_lossy()
-            .replace('\\', "/");
-        out.push((name, dir.to_path_buf()));
-    }
-    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let path = entry.path();
-        let name = entry.file_name();
-        let name = name.to_string_lossy();
-        if !path.is_dir()
-            || name.starts_with('.')
-            || ["src", "bindgen", "wit", "build"].contains(&name.as_ref())
-        {
-            continue;
-        }
-        collect_packages(root, &path, out);
+    match loader::items_of(&dir, &[path]) {
+        Ok(items) => sheets(["+", &items.concat()]),
+        Err(err) => sheets(["", &told(file, &err)]),
     }
 }
 
@@ -414,24 +314,65 @@ fn is_right(path: &str, loaded: &LoadResult) -> bool {
     errors.is_empty()
 }
 
-/// Every `*_test.can` under `dir`, sorted. A dependency (`<name>@<version>`)
-/// keeps its tests to itself.
-fn test_files(dir: &Path) -> Vec<String> {
+/// Every file under `folder` whose name ends in `ending`, sorted, hidden ones
+/// aside.
+fn files(folder: &Path, ending: &str) -> Vec<String> {
     let mut out = Vec::new();
-    let mut dirs = vec![dir.to_path_buf()];
-    while let Some(dir) = dirs.pop() {
-        for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+    let mut folders = vec![folder.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if path.is_dir() && !name.contains('@') {
-                dirs.push(path);
-            } else if name.ends_with("_test.can") {
-                out.push(path.to_string_lossy().into_owned());
+            if name.starts_with('.') {
+                continue;
+            } else if path.is_dir() {
+                folders.push(path);
+            } else if name.ends_with(ending) {
+                out.push(path);
             }
         }
     }
     out.sort();
-    out
+    let shown = out.iter().map(|path| path.to_string_lossy().into_owned());
+    shown.collect()
+}
+
+/// Writes `files`, a path in `folder` then a text for each, those that are not
+/// there yet, and says their paths. A file that does not write ends the command.
+fn put(folder: &Path, files: &[&str]) -> String {
+    let mut said = Vec::new();
+    for [path, text] in files.as_chunks::<2>().0 {
+        let to = folder.join(path);
+        if fs::read(&to).is_ok_and(|held| held == text.as_bytes()) {
+            continue;
+        }
+        let written = fs::create_dir_all(to.parent().unwrap_or(folder));
+        if let Err(e) = written.and_then(|()| fs::write(&to, text)) {
+            eprintln!("error: could not write `{}`: {e}", to.display());
+            process::exit(1);
+        }
+        said.push(*path);
+    }
+    said.join("\n")
+}
+
+/// Removes what is at `path`, or ends the command.
+fn clear(path: &Path) {
+    let removed = match path.is_dir() {
+        true => fs::remove_dir_all(path),
+        false if path.exists() => fs::remove_file(path),
+        false => Ok(()),
+    };
+    if let Err(e) = removed {
+        eprintln!("error: could not remove `{}`: {e}", path.display());
+        process::exit(1);
+    }
+}
+
+/// The packages that ship with the toolchain, beside the prelude.
+fn shipped() -> impl Iterator<Item = &'static BundledPackage> {
+    let packages = loader::BUNDLED_PACKAGES.iter();
+    packages.filter(|package| package.name != loader::PRELUDE)
 }
 
 /// What the program entered at `entry` compiles to, with the letters of the
@@ -594,20 +535,8 @@ fn auto_install(path: &str) -> bool {
     let Some(root) = canon::install::find_project_root(Path::new(path)) else {
         return true;
     };
-    match canon::install::install(&root) {
-        Ok(made) if made.changed == 0 => true,
-        Ok(made) => {
-            eprintln!("installed {} binding file(s)", made.changed);
-            for note in &made.skipped {
-                eprintln!("skipped: {note}");
-            }
-            true
-        }
-        Err(err) => {
-            eprintln!("error: install failed: {err}");
-            false
-        }
-    }
+    let line = sheets(["renew", &root.to_string_lossy()]);
+    conducted_piece("binding", line, &mut Machine::default()) == 0
 }
 
 /// `canon check --fix`: rewrite every user-authored source that has

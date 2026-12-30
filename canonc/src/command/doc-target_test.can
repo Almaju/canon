@@ -1,0 +1,26 @@
+List(
+  DocTargets(
+    DocFolder = "."
+    & HostPaths = ("./src/a.can" then "./src/deep/src/b.can" then "./other/src/c.can")
+    & DocBrand = "app"
+  )
+  & (DocTarget -> Text
+      = "{DocBrand(DocTarget)} {DocFolder(DocTarget)} {Length(DocPaths(DocTarget))}"
+    )
+)
+  = List(Text("app . 2"))
+
+List(
+  DocTargets(
+    DocFolder = "all"
+    & HostPaths = ("all/b/src/b.can"
+         then "all/b/src/crypto@1.0.0/src/c.can"
+         then "all/x/a/src/a.can"
+         then "all/x/a/src/deep/a.can")
+    & DocBrand = "all"
+  )
+  & (DocTarget -> Text
+      = "{DocBrand(DocTarget)} {DocFolder(DocTarget)} {Length(DocPaths(DocTarget))}"
+    )
+)
+  = "b all/b 2" then "x/a all/x/a 2"

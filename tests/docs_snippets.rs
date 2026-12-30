@@ -218,9 +218,6 @@ fn every_docs_canon_block_checks() {
     let bare = tmp.join("docs_snippets_prelude");
     fs::create_dir_all(&scratch).expect("create scratch dir");
     fs::create_dir_all(&bare).expect("create scratch dir");
-    for pkg in canon::add::addable().filter(|p| !p.files.is_empty()) {
-        canon::add::add(&scratch, pkg.name).expect("vendor a shipped package");
-    }
 
     let mut pages = Vec::new();
     collect_md_files(&root.join("docs/src"), &mut pages);

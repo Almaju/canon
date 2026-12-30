@@ -1,5 +1,0 @@
-ToolWords(CommandLine(CommandWords = ("add" then "canon/sandbox" then "app")))
-  = "canon/sandbox" then "app"
-
-ToolWords(CommandLine(CommandWords = ("bindgen" then "-o" then "out" then "wit")))
-  = "wit" then "out"

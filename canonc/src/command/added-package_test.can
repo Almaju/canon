@@ -1,0 +1,15 @@
+AddedPackage(AddedSpec = "canon/sandbox" & AddedVersion = "0.6.0")
+  = AddedPackage(
+      AddedLeaf = "sandbox"
+      & AddedOwner = "canon"
+      & AddedSource = ""
+      & AddedVersion = "0.6.0"
+    )
+
+AddedPackage(AddedSpec = "https://git.org/acme/kit//greet@v1.2.0" & AddedVersion = "0.6.0")
+  = AddedPackage(
+      AddedLeaf = "greet"
+      & AddedOwner = "acme"
+      & AddedSource = "https://git.org/acme/kit//greet"
+      & AddedVersion = "1.2.0"
+    )

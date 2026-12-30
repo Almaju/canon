@@ -1,6 +1,12 @@
 Baton & JobTexts & Movement & ShownRefs from score
 Nth & Sheet & Sheets from canonc
 
+AddPlace = BidPlace
+
+BidPlace -> SettledPlace
+  SettledPlace = "." when BidPlace = ""
+  SettledPlace = BidPlace when BidPlace != ""
+
 BidVerb -> HelpText
   HelpText = Text(AddHelp()) when BidVerb = "add"
   HelpText = Text(BindgenHelp()) when BidVerb = "bindgen"
@@ -34,7 +40,7 @@ CommandLine -> LineMovement
     & JobTexts = List(HostJob(HostCall = "look" & HostWords = List(Text(BidTarget(CommandLine)))))
     & ShownRefs = (Text("1") then "2")
   )
-    when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) != ("tool" | "toolchain")
+    when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) != ("piece" | "tool" | "toolchain")
   LineMovement = Movement(
     Baton = "command toolchain"
     & JobTexts = List(HostJob(HostCall = "toolchains" & HostWords = List(Text)()))
@@ -43,15 +49,41 @@ CommandLine -> LineMovement
     when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) = "toolchain"
   LineMovement = Movement(
     Baton = "command tooled"
-    & JobTexts = List(HostJob(HostCall = Text(BidVerb(CommandLine)) & HostWords = ToolWords(CommandLine)))
+    & JobTexts = List(
+        HostJob(
+          HostCall = Text(BidVerb(CommandLine))
+          & HostWords = List(Text(BidTarget(CommandLine)))
+        )
+      )
     & ShownRefs = (Text("1") then "2")
   )
     when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) = "tool"
+  LineMovement = PieceMovement(CommandLine)
+    when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) = "piece"
+
+CommandLine -> PieceMovement
+  AddPlace = SettledPlace(BidPlace = "{FirstWord(CommandWords = BidArguments(CommandLine))}")
+  PieceMovement = BegunBinding(CommandLine) when BidVerb(CommandLine) != ("add" | "doc")
+  PieceMovement = Movement(
+    Baton = "add asked"
+    & JobTexts = (HostJob(HostCall = "stock" & HostWords = List(Text)())
+         then HostJob(HostCall = "look" & HostWords = List(Text(AddPlace)))
+         then HostJob(HostCall = "root" & HostWords = List(Text(AddPlace))))
+    & ShownRefs = (Text("1") then "2" then "3" then "4")
+  )
+    when BidVerb(CommandLine) = "add"
+  PieceMovement = Movement(
+    Baton = "doc asked"
+    & JobTexts = (HostJob(HostCall = "look" & HostWords = List(Text(BidTarget(CommandLine))))
+         then HostJob(HostCall = "files" & HostWords = (Text(BidTarget(CommandLine)) then ".can")))
+    & ShownRefs = (Text("1") then "2" then "3")
+  )
+    when BidVerb(CommandLine) = "doc"
 
 CommandLine -> ToldMovement
   IsWorking
     = (IsHelping(CommandLine) = False
-         & VerbKind(BidVerb(CommandLine)) = ("target" | "tool" | "toolchain"))
+         & VerbKind(BidVerb(CommandLine)) = ("piece" | "target" | "tool" | "toolchain"))
   ToldMovement = HelpMovement(CommandLine) when IsWorking = False
   ToldMovement = LineMovement(CommandLine) when IsWorking
 
@@ -65,7 +97,9 @@ HostCall & SpokenWords -> SpokenJobs
 
 IsWorking = Bool
 LineMovement = Movement
+PieceMovement = Movement
 ReportMovement = Movement
+SettledPlace = BidPlace
 SpokenJobs = HostJobs
 SpokenWords = Text
 ToldMovement = Movement
@@ -74,8 +108,7 @@ ToolReport = List(Text)
 ToolReport -> ReportMovement
   ReportMovement = EndingMovement(
     EndCode = 0
-    & HostJobs = (SpokenJobs(HostCall = "say" & SpokenWords = Sheet(Nth = 2 & Sheets = ToolReport))
-         then SpokenJobs(HostCall = "warn" & SpokenWords = Sheet(Nth = 3 & Sheets = ToolReport)))
+    & HostJobs = SpokenJobs(HostCall = "say" & SpokenWords = Sheet(Nth = 2 & Sheets = ToolReport))
   )
     when Sheet(Nth = 1 & Sheets = ToolReport) != ""
   ReportMovement = FaultMovement(TargetFault = Sheet(Nth = 2 & Sheets = ToolReport))
