@@ -1,6 +1,6 @@
 Now from wasi.clocks.system-clock
 
-Clock -> Unix
-  ! Unix = Seconds(Now(Clock))
+Nothing -> Unix ! Clock
+  ! Unix = Seconds(Now())
 
 Unix = Int

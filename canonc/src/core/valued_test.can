@@ -33,6 +33,7 @@ Source -> Weighing | Unread
 Trace -> Heeded
   Heeded = "" when Trace = Provenance
   Heeded = "climbs" when Trace = Escaping
+  Heeded = "gives" when Trace = Giving
   Heeded = "names" when Trace = Baring
   Heeded = "sets aside" when Trace = Shelved
   Heeded = "touches" when Trace = Touching
@@ -54,7 +55,7 @@ Weighing(Source = "Age = Int\nName = Text\nAge & Name -> Total\n  Total = User(N
 Weighing(
   Source = "Age = Int\nName = Text\nUser = Age & Name\nAge & Name -> Total\n  Total = User(Name = \"a\" & Age = 3)"
 )
-  = "c1:4:User;c1:3:Age;i3:;;;c1:4:Name;q1:a;;;;; User "
+  = "c1:4:User;c1:3:Age;i3:;;;c1:4:Name;q1:a;;;;; User gives, gives"
 
 Weighing(Source = "Age = Int\nName = Text\nUser = Age & Name\nUser -> Total\n  Total = Age(User)")
   = "w4:User.3:Age; Age "
@@ -62,7 +63,7 @@ Weighing(Source = "Age = Int\nName = Text\nUser = Age & Name\nUser -> Total\n  T
 Weighing(
   Source = "Circle = Int\nSquare = Int\nShape = Circle | Square\nInt -> Total\n  Total = Shape(Circle = Int)"
 )
-  = "w3:Int>1:6:Circle;;>1:5:Shape;;; Shape "
+  = "w3:Int>1:6:Circle;;>1:5:Shape;;; Shape gives"
 
 Weighing(
   Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nInt -> Total\n  Total = 2 $ + 3 kg"
@@ -97,7 +98,7 @@ Weighing(
 Weighing(
   Source = "From = Int\nTo = Int\nBetween = Int\nFrom & To -> Between\n  Between = To - From\nInt -> Total\n  Total = Between(To = 1 & From = Int)"
 )
-  = "w3:Int>1:4:From;;>1:7:Between;c1:2:To;i1:;;;;; Between "
+  = "w3:Int>1:4:From;;>1:7:Between;c1:2:To;i1:;;;;; Between gives, gives"
 
 Weighing(Source = "Int -> Total\n  Total = (1 then Nothing)")
   = "c1:4:List;i1:>1:4:Some;;;c1:4:None;;;;; List(Int | Nothing) "

@@ -1,0 +1,1 @@
+error[tests/checker/fail/world_nothing_touches.can:1:18]: no line touches `Clock`: the header leaves it out

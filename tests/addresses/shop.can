@@ -7,6 +7,10 @@ List(Order) -> Pieces
   Pieces = Folded(List & Pieces = 0 & (Order & Pieces -> Pieces = Pieces + Quantity(Order)))
 
 Natural = Int where Natural >= 0
+
+Nothing -> Id ! Random
+  ! Id = "{GetRandomU64()}"
+
 Order = Id & Quantity & State
 
 Order -> Kept | Released
@@ -16,7 +20,7 @@ Order -> Kept | Released
 Orders = (Id -> Order)
 
 Orders -> Fresh | Known ! Random
-  ! Draw = Id(Random)
+  ! Draw = Id()
   Fresh = Draw when Order(Draw) = Nothing
   Known when Order(Draw) = Order
 
@@ -32,10 +36,6 @@ Post("/orders/{Id(Order)}/refund") -> (200 & new Order) | 404 | 409 | 500 ! Shop
 
 Price = Dollars
 Quantity = Natural where Quantity >= 1
-
-Random -> Id
-  ! Id = "{GetRandomU64(Random)}"
-
 Released = Order
 Shop = (Orders & Price & Supply) where Pieces(Kept(Orders)) <= Supply
 

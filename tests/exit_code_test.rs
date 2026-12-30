@@ -130,11 +130,11 @@ Mirrored(T) = List(T)
     std::fs::write(workdir.join("mirrored.can"), mirrored).unwrap();
     let named = workdir.join("named_test.can");
     let written = "\
-Clock -> LateClock
-  ! LateClock = TestResult(Unix(Clock) < 0)
-
 Equation1 = Int
 LateClock = TestResult
+
+Nothing -> LateClock ! Clock
+  ! LateClock = TestResult(Unix() < 0)
 
 Equation1(3) + 1 = 4
 Mirrored(1 then 2) = 2 then 1
@@ -208,7 +208,7 @@ fn exit_code_propagates() {
 #[test]
 fn args_reach_argv() {
     // The entry takes no arguments — `wasi:cli/run.run` passes none.
-    // The argument vector is fetched instead: `Environment -> Args` reads argv via
+    // The argument vector is fetched instead: `Args()` reads argv via
     // `wasi:cli/environment#get-arguments`, and `canon run` forwards
     // everything after the target into it.
     let workdir = std::env::temp_dir().join(format!("canon_argc_{}", std::process::id()));
@@ -217,13 +217,13 @@ fn args_reach_argv() {
     std::fs::write(
         &src_path,
         r"Run -> Nothing ! Environment & Output
-  ! new Output = old Output then Length(Args(Environment))
+  ! new Output = old Output then Length(Args())
 ",
     )
     .unwrap();
     let canon_bin = PathBuf::from(env!("CARGO_BIN_EXE_canon"));
 
-    // No args: `Environment -> Args -> Length` is 0, and reaching the end is exit 0.
+    // No args: `Length(Args())` is 0, and reaching the end is exit 0.
     let out = Command::new(&canon_bin)
         .arg("run")
         .arg(&src_path)

@@ -1,9 +1,8 @@
 FirstLine = Text
 
 Nothing -> FirstLine ! Environment
-  ! FirstLine = "cwd: {Cwd}" when Cwd(Environment) = Cwd
-  ! FirstLine = "no cwd" when Cwd(Environment) = Nothing
+  ! FirstLine = "cwd: {Cwd}" when Cwd() = Cwd
+  ! FirstLine = "no cwd" when Cwd() = Nothing
 
 Run -> Nothing ! Environment & Output
-  ! new Output
-    = old Output then Length(Args(Environment)) then Json(Args(Environment)) then FirstLine()
+  ! new Output = old Output then Length(Args()) then Json(Args()) then FirstLine()

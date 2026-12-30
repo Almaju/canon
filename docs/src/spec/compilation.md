@@ -69,32 +69,31 @@ All interop happens at the Component Model boundary, declared in
 versioned package directory (`wasi/cli@0.3.3/environment/main.can`),
 whose path spells the WIT interface -- no directive, no header. A binding
 is a header followed by the name of the WIT function, verbatim, where laws
-would be. Its first input is the interface itself, which only the entry
-receives ([What Can Be Touched](./effects-and-async.md#what-can-be-touched)):
+would be. The interface itself stands after `!`
+([What Can Be Touched](./effects-and-async.md#what-can-be-touched)):
 
 ```canon
 Environment = Nothing
-
-Environment -> GetArguments
-  "get-arguments"
-
-Environment -> GetEnvironment
-  "get-environment"
-
-Environment -> GetInitialCwd
-  "get-initial-cwd"
-
 GetArguments = List(Text)
 GetEnvironment = List(GetEnvironmentItem)
 GetEnvironmentItem = Text 1 & Text 2
 GetInitialCwd = Nothing | Text
+
+Nothing -> GetArguments ! Environment
+  "get-arguments"
+
+Nothing -> GetEnvironment ! Environment
+  "get-environment"
+
+Nothing -> GetInitialCwd ! Environment
+  "get-initial-cwd"
 ```
 
 The loader binds each to `<urn>#<name>`, the URN read off the file's path.
 The answer is a type named after the function, made of what the WIT
 returns; a list of tuples names its element `Item`. A `result` gives two
 answers, the value and its refusal (`Fields -> Append | HeaderError`).
-Asking one is asking any passage: `Args = GetArguments(Environment)`.
+Asking one is asking any passage: `Args = GetArguments()`.
 
 A resource's functions bind the same way: a constructor gives the
 resource (`Nothing -> Fields`, `"[constructor]fields"`), a static is a

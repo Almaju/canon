@@ -211,7 +211,7 @@ ItemSpan & SameSign & SignCode -> RunItem
 
 LengthenedPlots = OpeningPlots
 
-LetterOrder & RawPlot & SearchOp & TypeFacts -> RankedPlots | Rebuff
+LetterOrder & RawPlot & SearchOp & TypeFacts -> RankedPlots
   RankedPlots = List(
     QuerySlots(LetterOrder & RawPlot & SearchOp)
     & (Int -> RawPlot

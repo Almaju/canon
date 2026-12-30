@@ -93,12 +93,12 @@ fn install_emits_one_file_per_interface() {
     // minted result newtype, its body naming the WIT fragment verbatim.
     assert!(content.contains("Now = Instant"));
     assert!(content.contains(
-        r#"MonotonicClock -> Now
+        r#"Nothing -> Now ! MonotonicClock
   "now""#
     ));
     assert!(content.contains("GetResolution = Duration"));
     assert!(content.contains(
-        r#"MonotonicClock -> GetResolution
+        r#"Nothing -> GetResolution ! MonotonicClock
   "get-resolution""#
     ));
 }
@@ -196,7 +196,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "Run -> Nothing ! Output\n  ! new Output = old Output then Spin()\n",
+        "Run -> Nothing ! Gadget & Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 
@@ -225,7 +225,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let entry = src_dir.join("main.can");
     fs::write(
         &entry,
-        "Run -> Nothing ! Output\n  ! new Output = old Output then Spin()\n",
+        "Run -> Nothing ! Gadget & Output\n  ! new Output = old Output then Spin()\n",
     )
     .expect("write entry");
 

@@ -72,8 +72,8 @@ fn option_scalar_return_builds() {
         r#"MaybeValue & Opt from demo.opt.opt
 
 Run -> Nothing ! Opt & Output
-  ! new Output = old Output then "none" when MaybeValue(Opt) = Nothing
-  ! new Output = old Output then Int when MaybeValue(Opt) = Int
+  ! new Output = old Output then "none" when MaybeValue() = Nothing
+  ! new Output = old Output then Int when MaybeValue() = Int
 "#,
     );
     assert_builds(&root);
@@ -90,12 +90,12 @@ fn option_scalar_try_extraction_builds() {
         "package demo:opt@0.1.0;\n\ninterface opt {\n    maybe-value: func() -> option<s64>;\n}\n",
         r#"MaybeValue & Opt from demo.opt.opt
 
-Opt -> Shown | Nothing
-  ! Shown = MaybeValue(Opt)
+Nothing -> Shown | Nothing ! Opt
+  ! Shown = MaybeValue()
 
 Run -> Nothing ! Opt & Output
-  ! new Output = old Output then "none" when Shown(Opt) = Nothing
-  ! new Output = old Output then Shown when Shown(Opt) = Shown
+  ! new Output = old Output then "none" when Shown() = Nothing
+  ! new Output = old Output then Shown when Shown() = Shown
 
 Shown = Int
 "#,
@@ -116,7 +116,7 @@ fn list_wide_scalar_return_builds() {
         r"HostValues & Vals from demo.vals.vals
 
 Run -> Nothing ! Output & Vals
-  ! new Output = old Output then Length(HostValues(Vals))
+  ! new Output = old Output then Length(HostValues())
 ",
     );
     assert_builds(&root);
@@ -155,8 +155,8 @@ fn bare_result_return_builds() {
         r#"Sync & SyncAll from demo.sync.sync
 
 Run -> Nothing ! Output & Sync
-  ! new Output = old Output then "failed" when SyncAll(Sync) = Nothing
-  ! new Output = old Output then "synced" when SyncAll(Sync) = SyncAll
+  ! new Output = old Output then "failed" when SyncAll() = Nothing
+  ! new Output = old Output then "synced" when SyncAll() = SyncAll
 "#,
     );
     assert_builds(&root);
@@ -506,12 +506,17 @@ Nothing -> Cornered ! Wide
   ! Cornered = "no corner" when Corner(2.5 & 3) = Nothing
   ! Cornered = Shown(Spot) when Corner(2.5 & 3) = Spot
 
+Nothing -> Felt ! Wide
+  ! Felt = "calm" when Feeling() = Mood & Mood = Calm
+  ! Felt = "fine" when Feeling() = Feeling
+  ! Felt = "wild" when Feeling() = Mood & Mood = Wild
+
 Run -> Nothing ! Output & Wide
   ! new Output
     = old Output
         then Cornered()
-        then Felt(Wide)
-        then Json(Names(Wide))
+        then Felt()
+        then Json(Names())
         then Spread(
                Spot(Across = -1 & Name = "a" & Up = 255)
                  then Spot(Across = 2 & Name = "bc" & Up = 0)
@@ -521,11 +526,6 @@ Shown = Text
 
 Spot -> Shown
   Shown = "{Name(Spot)} {Across(Spot)} {Up(Spot)}"
-
-Wide -> Felt
-  ! Felt = "calm" when Feeling(Wide) = Mood & Mood = Calm
-  ! Felt = "fine" when Feeling(Wide) = Feeling
-  ! Felt = "wild" when Feeling(Wide) = Mood & Mood = Wild
 "#,
     );
     assert_builds(&root);

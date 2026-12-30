@@ -107,8 +107,12 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
     & Traces = List(Trace(Escaping = Climbers))
   )
     when IsSame = False & IsAimed = False & IsGiven
+  Coerced = Augmented(
+    Coerced = Rejoined(Expr & Kind & Node & Setting & Wanted)
+    & Traces = List(Trace(Giving = Climbers))
+  )
+    when IsAimed & IsGiven
   Coerced = Coerced(Expr & Traces = List()) when IsSame & IsAimed = False
-  Coerced = Rejoined(Expr & Kind & Node & Setting & Wanted) when IsAimed & IsGiven
   Coerced = Ushered(Expr & Kind & Node & Setting & Wanted) when IsAimed & IsGiven = False
   Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)

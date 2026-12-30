@@ -3,7 +3,7 @@ HostByte = Byte where 0 <= HostByte <= 255 & HostByte != 47
 
 Int -> HostByte | Nothing
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then Spoken("https://canon") then Spoken("ftp://canon") then Spoken("http://")
 

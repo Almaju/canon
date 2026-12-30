@@ -1,7 +1,8 @@
 TerminalInput from wasi.cli.terminal-input
 
 GetTerminalStdin = Nothing | TerminalInput
-TerminalStdin = Nothing
 
-TerminalStdin -> GetTerminalStdin
+Nothing -> GetTerminalStdin ! TerminalStdin
   "get-terminal-stdin"
+
+TerminalStdin = Nothing

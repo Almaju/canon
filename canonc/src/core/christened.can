@@ -10,12 +10,15 @@ Entrusted = Coerced
 Expr & Kind & Node & Setting & Traces & Wanted -> Dubbed
   Climbers = Climbers(Glossary(Setting) & Kind & Wanted)
   Dubbed = Augmented(
+    Coerced = Knighted(Expr & Kind & Node & Setting & Wanted)
+    & Traces = (Traces then Trace(Giving = Climbers))
+  )
+    when Length(Climbers) = 0 | IsAimed
+  Dubbed = Augmented(
     Coerced = Knighted(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
     & Traces = (Traces then Trace(Escaping = Climbers))
   )
     when Length(Climbers) != 0 & IsAimed = False
-  Dubbed = Augmented(Coerced = Knighted(Expr & Kind & Node & Setting & Wanted) & Traces)
-    when Length(Climbers) = 0 | IsAimed
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
 
 Expr & Kind & Node & Setting & Wanted -> Knighted

@@ -1890,7 +1890,7 @@ Code & Named & Scope & Type -> Supplied | Nothing
   Supplied = Lowered(Code = (Code then Dated(Scope)) & Locals = (Locals(Scope) then 127) & Named = "Instant")
     when Named(Type) = "system-now"
 
-Code & Named & Scope & Type -> Wrapped | Failure
+Code & Named & Scope & Type -> Wrapped
   Leb = Leb(Params(Scope) + Length(Locals(Scope)) + Length(Valtypes))
   Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named)
   Wrapped = Lowered(
@@ -2121,7 +2121,7 @@ Expr & Scope -> Shared | Nothing
 
 Extent = Size
 
-Factors & Parked & Scope & Type -> Lowered | Failure
+Factors & Parked & Scope & Type -> Lowered
   Extent = Extent(Catalog(Scope) & Factors & Gathered = 1 & Items(Scope))
   Fetched = Fetched(Binding & Catalog(Scope) & Items(Scope)) when First(Bindings(Parked)) = Binding
   Fetched = List() when First(Bindings(Parked)) = Nothing
@@ -2640,7 +2640,7 @@ Parked & Scope & Type & Variants -> Lowered | Failure
     when First(Bindings(Parked)) = Binding & Tag < 0
   Tag = Tag(Catalog(Scope) & Items(Scope) & Named(Binding) & Variants)
 
-Parked & Scope -> Listed | Failure
+Parked & Scope -> Listed
   Listed = Lowered(
     Code = (Code(Parked)
        then 65

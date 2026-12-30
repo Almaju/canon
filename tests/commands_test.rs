@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-const ECHO: &str = "Run -> Nothing | Text ! Output\n  ! new Output = old Output then \"hi\"\n";
+const ECHO: &str = "Run -> Nothing ! Output\n  ! new Output = old Output then \"hi\"\n";
 const LIBRARY: &str = "Shout = Text\n\nText -> Shout\n  Shout = \"{Text}!\"\n";
 
 /// A folder of two packages with an entry and a library.
@@ -164,7 +164,7 @@ fn a_command_that_works_alone_reports() {
     let (code, said, _) = canon(&root, "doc .");
     assert_eq!(code, Some(0));
     assert!(
-        said.ends_with(" types\n3 packages, 7 pages -> ./build/doc\n"),
+        said.ends_with(" types\n3 packages, 5 pages -> ./build/doc\n"),
         "{said}"
     );
     fs::create_dir_all(root.join("one/wit")).unwrap();

@@ -1,9 +1,9 @@
 Run -> Nothing ! MonotonicClock & Output
-  ! new Output = old Output then Bool(Started = Mark(MonotonicClock))
+  ! new Output = old Output then Bool(Started = Mark())
 
 Started = Mark
 
 Started -> Bool ! MonotonicClock
-  ! Bool = (Mark(MonotonicClock) - Started >= 20000000)
+  ! Bool = (Mark() - Started >= 20000000)
   ! Slept(Duration = 10000000)
   ! Slept(Duration = Started - Started + 10000000)

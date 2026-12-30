@@ -5,8 +5,8 @@ interface palette {
   variant paint { mixed(s64), named(string), plain }
   enum shade { dark, light }
   record swatch { name: string, shade: shade }
-  posted: async func(address: address) -> address;
   moved: func(address: address) -> address;
+  posted: async func(address: address) -> address;
   count-from-unit: async func() -> s64;
   count-from-swatches: async func(swatches: list<swatch>) -> s64;
   hex: func(text: string) -> result<string, string>;

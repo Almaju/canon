@@ -50,15 +50,20 @@ fn monotonic_clock_roundtrip() {
     // minted result newtype (`now -> instant` mints `Now = Instant`),
     // whose body names the WIT fragment verbatim.
     assert!(f.content.contains("Now = Instant"));
-    assert!(f.content.contains("MonotonicClock -> Now\n  \"now\"\n"));
+    assert!(f
+        .content
+        .contains("Nothing -> Now ! MonotonicClock\n  \"now\"\n"));
     assert!(f.content.contains("GetResolution = Duration"));
     assert!(f
         .content
-        .contains("MonotonicClock -> GetResolution\n  \"get-resolution\"\n"));
+        .contains("Nothing -> GetResolution ! MonotonicClock\n  \"get-resolution\"\n"));
 
     // Alphabetical ordering by constructed type: GetResolution < Now.
-    let g = f.content.find("MonotonicClock -> GetResolution").unwrap();
-    let n = f.content.find("MonotonicClock -> Now").unwrap();
+    let g = f
+        .content
+        .find("Nothing -> GetResolution ! MonotonicClock")
+        .unwrap();
+    let n = f.content.find("Nothing -> Now ! MonotonicClock").unwrap();
     assert!(g < n, "constructors should be alphabetical");
 
     parse_canon(&f.content);
@@ -86,7 +91,7 @@ fn resources_bind_with_the_handle_as_an_input() {
         "Zero = Counter",
         "Nothing -> Zero\n  \"[static]counter.zero\"\n",
         "Gauge -> Consume ! Handles\n  \"consume\"\n",
-        "Handles -> Tick\n  \"tick\"\n",
+        "Nothing -> Tick ! Handles\n  \"tick\"\n",
     ] {
         assert!(
             f.content.contains(binding),
@@ -165,9 +170,11 @@ fn kitchen_sink_roundtrip() {
         f.content
     );
 
-    // A function with no parameters takes only its interface's capability.
+    // A function with no parameters is given nothing, and touches its interface.
     assert!(f.content.contains("Reset = Nothing"));
-    assert!(f.content.contains("KitchenSink -> Reset\n  \"reset\"\n"));
+    assert!(f
+        .content
+        .contains("Nothing -> Reset ! KitchenSink\n  \"reset\"\n"));
 
     parse_canon(&f.content);
 }
@@ -199,7 +206,7 @@ fn wasi_scalar_payload_returns_are_emitted() {
     assert!(f.content.contains("SyncAll = Nothing"));
     assert!(f
         .content
-        .contains("Shapes -> SyncAll | Nothing\n  \"sync-all\"\n"));
+        .contains("Nothing -> SyncAll | Nothing ! Shapes\n  \"sync-all\"\n"));
 
     parse_canon(&f.content);
 }

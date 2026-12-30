@@ -25,12 +25,11 @@ it. This page is the prose the generator has no way to write.
 
 ```canon
 Run -> Nothing ! Clock & MonotonicClock & Output & Random
-  ! new Output
-    = old Output then Mark(MonotonicClock) then GetRandomU64(Random) then Now(Unix(Clock))
+  ! new Output = old Output then Mark() then GetRandomU64() then Now(Unix())
 ```
 
 `Mark` reads the monotonic clock, in nanoseconds. `GetRandomU64` draws from
-the WASI CSPRNG. `Unix(Clock)` is the wall clock in seconds, and `Now` the
+the WASI CSPRNG. `Unix()` is the wall clock in seconds, and `Now` the
 RFC 3339 text of it, formatted by a calendar written in Canon.
 `Slept(Duration = 1000000)` waits that many nanoseconds, with
 `! MonotonicClock` in the header.
@@ -39,8 +38,7 @@ RFC 3339 text of it, formatted by a calendar written in Canon.
 
 ```canon
 Run -> Nothing ! Clock & Output
-  ! new Output
-    = old Output then Year(Date(Unix(Clock))) then Weekday(Unix(Clock)) then Hour(Unix(Clock))
+  ! new Output = old Output then Year(Date(Unix())) then Weekday(Unix()) then Hour(Unix())
 ```
 
 `Date(Unix)` is a `Civil`, made of a `Day`, a `Month` and a `Year` of the
@@ -53,22 +51,20 @@ everything else here.
 ```canon
 Run -> Nothing | Text ! Environment & Output
   ! new Output
-    = old Output
-        then Length(Args(Environment))
-        then Required(EnvironmentVariable("HOME") & "HOME is not set")
+    = old Output then Length(Args()) then Required(EnvironmentVariable("HOME") & "HOME is not set")
 ```
 
 `EnvironmentVariable("HOME")` is the variable's value, or `Nothing` when it
-is unset. `Cwd(Environment)` may be `Nothing` too.
+is unset. `Cwd()` may be `Nothing` too.
 
 ## Standard Input: `Input`
 
 ```canon
 Run -> Nothing | Text ! Input & Output
-  ! new Output = old Output then Length(Lines(Text(Read(Input))))
+  ! new Output = old Output then Length(Lines(Text(Read())))
 ```
 
-`Read(Input)` is a `Stream(Text)`, pulled a chunk at a time, and `Text(…)`
+`Read()` is a `Stream(Text)`, pulled a chunk at a time, and `Text(…)`
 drains it to its end. `First`, `Folded`, `Mapped` and `Taken` work on the
 chunks as they arrive, and `Printed(Stream)` writes them out as they come —
 see [Streams](../spec/effects-and-async.md#streams).
@@ -261,7 +257,7 @@ Int -> Labeled
 
 Labeled = Json
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Encoded(42) then Json("a" then "b") then Labeled(42)
 ```
 

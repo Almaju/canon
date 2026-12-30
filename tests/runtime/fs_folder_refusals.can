@@ -48,7 +48,7 @@ Run -> Nothing ! Disk & Output
         then Moved(Descriptor(Here))
         then Razed(Descriptor(Here))
         then Unlinked(Descriptor(Here))
-    when Here(GetDirectories(Disk)) = Here
-  ! new Output = old Output then "no folder" when Here(GetDirectories(Disk)) = Nothing
+    when Here(GetDirectories()) = Here
+  ! new Output = old Output then "no folder" when Here(GetDirectories()) = Nothing
 
 Unlinked = Text

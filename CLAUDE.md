@@ -231,8 +231,8 @@ failure message, something of the world) is a name for a `TestResult`:
 ```
 MarkMovesForward = TestResult
 
-MonotonicClock -> MarkMovesForward
-  ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)
+Nothing -> MarkMovesForward ! MonotonicClock
+  ! MarkMovesForward = TestResult(Mark() > 0)
 ```
 
 - Any failure drives exit 1 (pinned by `tests/exit_code_test.rs`).
@@ -332,7 +332,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   reached only through `canon add`. Keep the prelude to what every program needs.
   It declares WIT deps by vendoring under `wit/`; `canon install` materializes
   bindings into `bindgen/<ns>/<pkg>@<ver>/<iface>/main.can`. Hand-written wrappers under
-  `src/` ask the bindings (`Unix = Seconds(Now(Clock))`). String-processing idioms (`Url` validation, JSON
+  `src/` ask the bindings (`Unix = Seconds(Now())`). String-processing idioms (`Url` validation, JSON
   escaping, RFC-3339 `Now`, case mapping) are pure Canon. The runtime fulfils WASI
   through `wasmtime_wasi::p3`. Regenerate with `just regen-bindings`; never
   hand-edit `bindgen/`.
@@ -387,7 +387,7 @@ Age -> Group | TooYoung
   TooYoung when Age < 13
 
 Run -> Nothing | Text ! Clock & Output         the entry, and what it touches
-  ! new Output = old Output then "it is {Now(Unix(Clock))}"
+  ! new Output = old Output then "it is {Now(Unix())}"
 
 Int(Text) = MalformedInt                       in a `when`: which answer it was
 At(List & 1) = Nothing                         in a `when`: it is missing

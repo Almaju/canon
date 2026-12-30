@@ -1,4 +1,4 @@
 MarkMovesForward = TestResult
 
-MonotonicClock -> MarkMovesForward
-  ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)
+Nothing -> MarkMovesForward ! MonotonicClock
+  ! MarkMovesForward = TestResult(Mark() > 0)
