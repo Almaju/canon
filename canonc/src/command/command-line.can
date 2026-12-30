@@ -17,6 +17,7 @@ BidVerb & BidWord -> WordRole
       & IsFlagged
       & StartsWith(Text(BidWord) & "--addr=")
   WordRole = "member" when BidWord = ("--package" | "-p") & IsFlagged
+  WordRole = "peek" when BidVerb = "upgrade" & BidWord = ("--check" | "-c") & IsFlagged
   WordRole = "place"
     when IsFlagged
       & ((BidVerb = "bindgen" & BidWord = ("--out" | "-o"))
@@ -27,6 +28,7 @@ BidVerb & BidWord -> WordRole
       & BidWord != ("--help" | "--package" | "-h" | "-p")
       & (BidVerb != "bindgen" | BidWord != ("--out" | "-o"))
       & (BidVerb != "check" | BidWord != "--fix")
+      & (BidVerb != "upgrade" | BidWord != ("--check" | "-c"))
       & (BidVerb != "run" | (BidWord != "--addr" & StartsWith(Text(BidWord) & "--addr=") = False))
 
 BidWord = Text
@@ -47,13 +49,15 @@ BidWord & CommandLine & WordRole -> RoleLine
     when BidFault(CommandLine) = "" & BidMember(CommandLine) != "" & WordRole = "member"
   RoleLine = CommandLine(CommandLine & BidFault = "error: unknown flag `{BidWord}`")
     when BidFault(CommandLine) = ""
-      & WordRole != ("fix" | "help" | "joined" | "member" | "place" | "plain")
+      & WordRole != ("fix" | "help" | "joined" | "member" | "peek" | "place" | "plain")
   RoleLine = CommandLine(CommandLine & BidTarget = "{BidWord}")
     when BidFault(CommandLine) = "" & BidTarget(CommandLine) = "" & WordRole = "plain"
   RoleLine = CommandLine(CommandLine & IsHelping = True)
     when BidFault(CommandLine) = "" & WordRole = "help"
   RoleLine = CommandLine(CommandLine & IsMending = True)
     when BidFault(CommandLine) = "" & WordRole = "fix"
+  RoleLine = CommandLine(CommandLine & IsPeeking = True)
+    when BidFault(CommandLine) = "" & WordRole = "peek"
 
 BidWord & CommandLine -> HeardLine
   HeardLine = CommandLine(CommandLine & BidAwait = "" & BidMember = "{BidWord}")
@@ -73,6 +77,7 @@ CommandLine
       & BidVerb
       & IsHelping
       & IsMending
+      & IsPeeking
 
 CommandLine -> ArgumentRoom
   ArgumentRoom = 0
@@ -83,11 +88,13 @@ CommandLine -> ArgumentRoom
 
 CommandLine -> LineFault
   IsOverfull = (Length(BidArguments(CommandLine)) > ArgumentRoom(CommandLine))
+  IsStrange = (BidVerb(CommandLine) = "use" & BidTarget(CommandLine) != ("" | "nightly" | "stable"))
   IsTargetless
     = (BidTarget(CommandLine) = "" & BidVerb(CommandLine) = ("bindgen" | "inspect" | "test"))
   LineFault = ""
     when BidAwait(CommandLine) = ""
       & BidFault(CommandLine) = ""
+      & IsStrange = False
       & IsTargetless = False
       & IsOverfull = False
   LineFault = "error: `--addr` requires an `ip:port` argument" when BidAwait(CommandLine) = "--addr"
@@ -101,14 +108,20 @@ CommandLine -> LineFault
     FirstWord(CommandWords = Skipped(BidArguments(CommandLine) & ArgumentRoom(CommandLine)))
   }`"
     when BidAwait(CommandLine) = "" & BidFault(CommandLine) = "" & IsOverfull
+  LineFault = "error: unknown toolchain `{BidTarget(CommandLine)}` (expected `stable` or `nightly`)"
+    when BidAwait(CommandLine) = ""
+      & BidFault(CommandLine) = ""
+      & IsStrange
+      & IsTargetless = False
+      & IsOverfull = False
   LineFault = "{BidFault(CommandLine)}"
     when BidAwait(CommandLine) = "" & BidFault(CommandLine) != ""
 
 CommandLine -> SettledLine
   SettledLine = CommandLine(CommandLine & BidFault = LineFault(CommandLine) & BidTarget = ".")
-    when BidTarget(CommandLine) = "" & BidVerb(CommandLine) != "add"
+    when BidTarget(CommandLine) = "" & BidVerb(CommandLine) != ("add" | "use")
   SettledLine = CommandLine(CommandLine & BidFault = LineFault(CommandLine))
-    when BidTarget(CommandLine) != "" | BidVerb(CommandLine) = "add"
+    when BidTarget(CommandLine) != "" | BidVerb(CommandLine) = ("add" | "use")
 
 CommandWords -> CommandLine
   CommandLine = SettledLine(
@@ -124,6 +137,7 @@ CommandWords -> CommandLine
           & BidVerb = "{FirstWord(CommandWords)}"
           & IsHelping = False
           & IsMending = False
+          & IsPeeking = False
         )
       & (CommandLine & Text -> CommandLine = HeardLine(BidWord = Text & CommandLine))
     )
@@ -134,6 +148,8 @@ IsFlagged = Bool
 IsHelping = Bool
 IsMending = Bool
 IsOverfull = Bool
+IsPeeking = Bool
+IsStrange = Bool
 IsTargetless = Bool
 LineFault = Text
 RoleLine = CommandLine

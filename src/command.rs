@@ -2,7 +2,7 @@
 //! conducts them (`canonc/src/command/`): it reads the command line, says what
 //! to compile and what to print; here is what it asks of the machine.
 
-use crate::which;
+use crate::toolchain;
 use canon::error::CanonError;
 use canon::library::Library;
 use canon::loader::{self, LoadResult};
@@ -87,6 +87,10 @@ impl Machine {
                 let title = parts.get(2).copied().unwrap_or_default();
                 window(title, page.expect("a page"), server.as_deref());
             }
+            ("toolchains", []) => return toolchain::told(),
+            ("equip", [channel]) => toolchain::equip(channel),
+            ("adopt", [channel]) => toolchain::adopt(channel),
+            ("latest", []) => return toolchain::latest(),
             ("add", [spec, target]) => return report(add(spec, target)),
             ("bindgen", [input, folder]) => return report(bindgen(input, folder)),
             ("doc", [target]) => return report(doc(target)),
@@ -653,4 +657,15 @@ fn told(file_path: &str, err: &CanonError) -> String {
         span.column,
         err.message()
     )
+}
+
+pub fn which(cmd: &str) -> Option<PathBuf> {
+    let path_var = env::var_os("PATH")?;
+    for dir in env::split_paths(&path_var) {
+        let candidate = dir.join(cmd);
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
 }

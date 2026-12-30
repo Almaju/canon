@@ -171,13 +171,20 @@ CommandStep & Sheets -> CommandMovement
   CommandMovement = PlacedMovement(CommandLine & PlaceLook) when CommandStep = "looked"
   CommandMovement = ReportMovement(ToolReport = Sheets(Text = Sheet(Nth = 2 & Sheets)))
     when CommandStep = "tooled"
+  CommandMovement = TaggedMovement(
+    LatestTag(FetchedPage = Text(Sheet(Nth = 3 & Sheets)))
+    & ToolchainLook(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+  )
+    when CommandStep = "tagged"
   CommandMovement = ToldMovement(CommandLine) when CommandStep = "told"
+  CommandMovement = ToolchainMovement(CommandLine & ToolchainLook(Sheets(Text = Sheet(Nth = 2 & Sheets))))
+    when CommandStep = "toolchain"
   CommandMovement = TourMovement(
     CommandLine
     & CommandTour(Sheets(Text(CommandStep)))
     & HeardAnswers = Skipped(Sheets & 1)
   )
-    when CommandStep != ("looked" | "marked" | "opened" | "told" | "tooled")
+    when CommandStep != ("looked" | "marked" | "opened" | "tagged" | "told" | "toolchain" | "tooled")
   PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 2 & Sheets)))
 
 FormerFault = Text

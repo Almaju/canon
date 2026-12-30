@@ -1,0 +1,34 @@
+ActiveToolchain = Text
+ChoiceOrigin = Text
+ChoicePlace = Text
+HeldToolchains = List(Text)
+HeldWords = Text
+OriginWords = Text
+RunningVersion = Text
+
+ToolchainLook
+  = ActiveToolchain
+      & ChoiceOrigin
+      & ChoicePlace
+      & HeldToolchains
+      & RunningVersion
+      & UpdatedToolchain
+
+ToolchainLook -> HeldWords
+  HeldWords = "" when Length(HeldToolchains(ToolchainLook)) = 0
+  HeldWords = Folded(
+    HeldToolchains(ToolchainLook)
+    & HeldWords = "\n\ninstalled:"
+    & (HeldWords & Text -> HeldWords = "{HeldWords}\n  {Text}")
+  )
+    when Length(HeldToolchains(ToolchainLook)) != 0
+
+ToolchainLook -> OriginWords
+  OriginWords = " ({ChoiceOrigin(ToolchainLook)})" when ChoiceOrigin(ToolchainLook) != ""
+  OriginWords = "" when ChoiceOrigin(ToolchainLook) = ""
+
+ToolchainLook -> ToolchainWords
+  ToolchainWords = "{ActiveToolchain(ToolchainLook)}{OriginWords(ToolchainLook)}{HeldWords(ToolchainLook)}"
+
+ToolchainWords = Text
+UpdatedToolchain = Text

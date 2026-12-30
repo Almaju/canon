@@ -8,6 +8,10 @@ BidFault(CommandLine(CommandWords = ("build" then "-p" then "a" then "-p" then "
 
 BidFault(CommandLine(CommandWords = ("build" then "-p"))) = "error: `-p` requires a package name"
 BidFault(CommandLine(CommandWords = ("build" then "a" then "b"))) = "error: unexpected argument `b`"
+
+BidFault(CommandLine(CommandWords = ("use" then "weekly")))
+  = "error: unknown toolchain `weekly` (expected `stable` or `nightly`)"
+
 BidFault(CommandLine(CommandWords = List(Text("test")))) = "error: missing input file"
 BidPlace(CommandLine(CommandWords = ("run" then "app" then "--addr" then "[::1]:80"))) = "[::1]:80"
 BidTarget(CommandLine(CommandWords = ("check" then "--fix"))) = "."

@@ -1,0 +1,5 @@
+LatestTag(FetchedPage = "  Location: https://x.org/releases/tag/v0.5.0 [following]\nSpider mode")
+  = "v0.5.0"
+
+LatestTag(FetchedPage = "https://x.org/releases") = ""
+LatestTag(FetchedPage = "https://x.org/releases/tag/v0.5.0") = "v0.5.0"
