@@ -1,0 +1,72 @@
+Baton & JobTexts & Movement & ShownRefs from score
+Nth & Sheet & Sheets from canonc
+
+BidVerb -> HelpText
+  HelpText = Text(AddHelp()) when BidVerb = "add"
+  HelpText = Text(BindgenHelp()) when BidVerb = "bindgen"
+  HelpText = Text(DocHelp()) when BidVerb = "doc"
+  HelpText = Text(GeneralHelp()) when BidVerb != ("add" | "bindgen" | "doc" | "install")
+  HelpText = Text(InstallHelp()) when BidVerb = "install"
+
+CommandLine -> HelpMovement
+  HelpJob = HostJob(HostCall = "say" & HostWords = List(HelpText(BidVerb(CommandLine))))
+  HelpMovement = EndingMovement(
+    EndCode = 1
+    & HostJobs = (HostJob(
+           HostCall = "warn"
+           & HostWords = List(Text("error: unknown command `{BidVerb(CommandLine)}`\n"))
+         )
+         then HelpJob)
+  )
+    when VerbKind(BidVerb(CommandLine)) = "unknown"
+  HelpMovement = EndingMovement(EndCode = 0 & HostJobs = List(HelpJob))
+    when VerbKind(BidVerb(CommandLine)) != ("none" | "unknown")
+  HelpMovement = EndingMovement(EndCode = 1 & HostJobs = List(HelpJob))
+    when VerbKind(BidVerb(CommandLine)) = "none"
+
+CommandLine -> LineMovement
+  LineMovement = FaultMovement(TargetFault = BidFault(CommandLine)) when BidFault(CommandLine) != ""
+  LineMovement = Movement(
+    Baton = "command looked"
+    & JobTexts = List(HostJob(HostCall = "look" & HostWords = List(Text(BidTarget(CommandLine)))))
+    & ShownRefs = (Text("1") then "2")
+  )
+    when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) != "tool"
+  LineMovement = Movement(
+    Baton = "command tooled"
+    & JobTexts = List(HostJob(HostCall = Text(BidVerb(CommandLine)) & HostWords = ToolWords(CommandLine)))
+    & ShownRefs = (Text("1") then "2")
+  )
+    when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) = "tool"
+
+CommandLine -> ToldMovement
+  IsWorking
+    = (IsHelping(CommandLine) = False & VerbKind(BidVerb(CommandLine)) = ("target" | "tool"))
+  ToldMovement = HelpMovement(CommandLine) when IsWorking = False
+  ToldMovement = LineMovement(CommandLine) when IsWorking
+
+HelpJob = HostJob
+HelpMovement = Movement
+HelpText = Text
+
+HostCall & SpokenWords -> SpokenJobs
+  SpokenJobs = List(HostJob(HostCall & HostWords = List(Text(SpokenWords)))) when SpokenWords != ""
+  SpokenJobs = List(HostJob)() when SpokenWords = ""
+
+IsWorking = Bool
+LineMovement = Movement
+ReportMovement = Movement
+SpokenJobs = HostJobs
+SpokenWords = Text
+ToldMovement = Movement
+ToolReport = List(Text)
+
+ToolReport -> ReportMovement
+  ReportMovement = EndingMovement(
+    EndCode = 0
+    & HostJobs = (SpokenJobs(HostCall = "say" & SpokenWords = Sheet(Nth = 2 & Sheets = ToolReport))
+         then SpokenJobs(HostCall = "warn" & SpokenWords = Sheet(Nth = 3 & Sheets = ToolReport)))
+  )
+    when Sheet(Nth = 1 & Sheets = ToolReport) != ""
+  ReportMovement = FaultMovement(TargetFault = Sheet(Nth = 2 & Sheets = ToolReport))
+    when Sheet(Nth = 1 & Sheets = ToolReport) = ""

@@ -10,7 +10,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use canon::install;
-use canon::install::EnsureOutcome;
 use canon::loader;
 
 /// Build a unique tmpdir under `target/install-test-tmp/<name>`. The
@@ -291,10 +290,7 @@ fn ensure_installed_no_project_when_outside_any_project() {
     fs::write(&loose, "Run -> Nothing\n").unwrap();
 
     let outcome = install::ensure_installed(&loose).expect("ensure_installed should not fail");
-    assert!(
-        matches!(outcome, EnsureOutcome::NoProject),
-        "expected NoProject, got {outcome:?}",
-    );
+    assert!(outcome.is_none(), "expected NoProject, got {outcome:?}",);
 }
 
 #[test]
@@ -306,7 +302,7 @@ fn ensure_installed_no_project_when_wit_dir_is_empty() {
 
     let outcome = install::ensure_installed(&root).expect("ensure_installed should not fail");
     assert!(
-        matches!(outcome, EnsureOutcome::NoProject),
+        outcome.is_none(),
         "expected NoProject for an empty `wit/`, got {outcome:?}",
     );
     assert!(!root.join("bindgen").exists());
@@ -318,10 +314,7 @@ fn ensure_installed_installs_when_bindgen_missing() {
     vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
 
     let outcome = install::ensure_installed(&root).expect("ensure_installed should succeed");
-    let installed = match outcome {
-        EnsureOutcome::Installed(o) => o,
-        other => panic!("expected Installed, got {other:?}"),
-    };
+    let installed = outcome.expect("the first install writes the bindings");
     assert!(
         !installed.written.is_empty(),
         "should have written something"
@@ -339,14 +332,14 @@ fn ensure_installed_up_to_date_after_first_install() {
     // First call: installs.
     let first = install::ensure_installed(&root).unwrap();
     assert!(
-        matches!(first, EnsureOutcome::Installed(_)),
+        first.is_some(),
         "first ensure should install, got {first:?}",
     );
 
     // Second call: nothing changed; should report UpToDate.
     let second = install::ensure_installed(&root).unwrap();
     assert!(
-        matches!(second, EnsureOutcome::UpToDate),
+        second.is_none(),
         "second ensure should be UpToDate, got {second:?}",
     );
 }
@@ -370,7 +363,7 @@ fn ensure_installed_reinstalls_when_wit_source_is_touched() {
 
     let outcome = install::ensure_installed(&root).unwrap();
     assert!(
-        matches!(outcome, EnsureOutcome::Installed(_)),
+        outcome.is_some(),
         "touched WIT source should trigger reinstall, got {outcome:?}",
     );
 }

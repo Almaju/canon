@@ -194,7 +194,7 @@ fn fmt_is_not_a_command() {
         .expect("canon spawns");
     assert_eq!(out.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("unknown command 'fmt'"), "got:\n{stderr}");
+    assert!(stderr.contains("unknown command `fmt`"), "got:\n{stderr}");
 }
 
 /// A package's `*_test.can` files are unreachable from its entry, so

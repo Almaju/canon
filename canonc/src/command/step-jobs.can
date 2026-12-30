@@ -71,23 +71,23 @@ BuildTarget & CommandLine & StartWorld -> StartJobs
                HostCall = "serve"
                & HostWords = (Text("127.0.0.1:8080") then PlaceWords(BuildParts(BuildTarget)))
              )
-    when BidAddress(CommandLine) = "" & IsWindowed = False & IsListening
+    when BidPlace(CommandLine) = "" & IsWindowed = False & IsListening
   StartJobs = List(
     HostJob(
       HostCall = "run"
       & HostWords = (Taken(PlaceWords(BuildParts(BuildTarget)) & 1) then BidArguments(CommandLine))
     )
   )
-    when BidAddress(CommandLine) = "" & IsWindowed = False & IsListening = False
+    when BidPlace(CommandLine) = "" & IsWindowed = False & IsListening = False
   StartJobs = List(
     HostJob(
       HostCall = "serve"
-      & HostWords = (Text(BidAddress(CommandLine)) then PlaceWords(BuildParts(BuildTarget)))
+      & HostWords = (Text(BidPlace(CommandLine)) then PlaceWords(BuildParts(BuildTarget)))
     )
   )
-    when BidAddress(CommandLine) != ""
+    when BidPlace(CommandLine) != ""
   StartJobs = List(HostJob(HostCall = "window" & HostWords = PlaceWords(BuildParts(BuildTarget))))
-    when BidAddress(CommandLine) = "" & IsWindowed
+    when BidPlace(CommandLine) = "" & IsWindowed
 
 BuildTarget & CommandLine & StepNth -> BuildJobs
   BuildJobs = List(

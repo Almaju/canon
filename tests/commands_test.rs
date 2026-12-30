@@ -110,3 +110,55 @@ fn the_tests_of_a_package_are_checked_with_it() {
         "{said}"
     );
 }
+
+#[test]
+fn a_command_says_how_it_is_used() {
+    let root = workspace("helped");
+    for (line, code, said, complaint) in [
+        ("help", 0, "\nUsage: canon <command> [args]\n", ""),
+        ("check --help", 0, "\nUsage: canon <command> [args]\n", ""),
+        ("add -h", 0, "Usage: canon add <package> [target]\n", ""),
+        ("bindgen --help", 0, "Usage: canon bindgen ", ""),
+        ("doc --help", 0, "Usage: canon doc [target]\n", ""),
+        ("install --help", 0, "Usage: canon install [target]\n", ""),
+        (
+            "frob one",
+            1,
+            "\nUsage: canon <command> [args]\n",
+            "error: unknown command `frob`\n\n",
+        ),
+    ] {
+        let told = canon(&root, line);
+        assert_eq!((told.0, told.2.as_str()), (Some(code), complaint), "{line}");
+        assert!(told.1.contains(said), "canon {line} says:\n{}", told.1);
+    }
+}
+
+#[test]
+fn a_command_that_works_alone_reports() {
+    let root = workspace("alone");
+    for (line, fault) in [
+        ("bindgen", "missing input file"),
+        ("bindgen a.wit -o", "`-o` requires a folder"),
+        ("doc nowhere", "`nowhere` is not a directory"),
+        ("doc one two", "unexpected argument `two`"),
+        ("inspect", "missing input file"),
+        ("install one", "no `wit/` directory at `one`"),
+        ("install one two", "unexpected argument `two`"),
+        ("add canon/sandbox one two", "unexpected argument `two`"),
+    ] {
+        let (code, said, complaint) = canon(&root, line);
+        assert_eq!((code, said.as_str()), (Some(1), ""), "canon {line}");
+        assert!(complaint.contains(fault), "canon {line} says:\n{complaint}");
+    }
+    let (code, said, complaint) = canon(&root, "doc words");
+    assert_eq!((code, complaint.as_str()), (Some(0), ""));
+    assert_eq!(said, "words: 2 pages (1 types) -> words/build/doc\n");
+    fs::create_dir_all(root.join("one/wit")).unwrap();
+    let (code, said, _) = canon(&root, "install one");
+    assert_eq!(code, Some(0));
+    assert_eq!(
+        said,
+        "no WIT sources under `one/wit/` - nothing to install\n"
+    );
+}

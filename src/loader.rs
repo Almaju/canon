@@ -757,7 +757,7 @@ fn project_wit(root: Option<&Path>) -> Result<Option<Resolve>> {
         return Ok(None);
     };
     let entries = crate::install::import_paths(root).map_err(|e| CanonError::CheckError {
-        message: e.0,
+        message: e,
         span: Span::default(),
     })?;
     if entries.is_empty() {

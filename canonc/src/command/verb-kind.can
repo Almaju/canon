@@ -1,0 +1,23 @@
+BidVerb -> VerbKind
+  VerbKind = "help" when BidVerb = ("--help" | "-h" | "help")
+  VerbKind = "none" when BidVerb = ""
+  VerbKind = "target" when BidVerb = ("build" | "check" | "publish" | "run" | "test")
+  VerbKind = "tool" when BidVerb = ("add" | "bindgen" | "doc" | "inspect" | "install")
+  VerbKind = "unknown"
+    when BidVerb
+      != (""
+            | "--help"
+            | "-h"
+            | "add"
+            | "bindgen"
+            | "build"
+            | "check"
+            | "doc"
+            | "help"
+            | "inspect"
+            | "install"
+            | "publish"
+            | "run"
+            | "test")
+
+VerbKind = Text

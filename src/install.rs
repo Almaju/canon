@@ -48,70 +48,6 @@ use crate::bindgen;
 /// header so anyone opening the file knows it's a derived artifact.
 pub const INSTALL_INDEX_FILENAME: &str = "_install.toml";
 
-/// The parsed contents of `bindgen/_install.toml`.
-///
-/// `entries` keys are `.can` file paths relative to the `bindgen/`
-/// directory (e.g. `"wasi/clocks@0.3.3/monotonic-clock/main.can"`); values are
-/// WIT interface URNs of the form `"<ns>:<pkg>/<iface>@<version>"`
-/// (without a trailing `#<fn>`).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct InstallIndex {
-    pub entries: BTreeMap<String, String>,
-}
-
-/// Parse an `_install.toml` file. The format is intentionally a strict
-/// subset of TOML: comment lines starting with `#`, blank lines, and
-/// `"key" = "value"` pairs. Anything else is an error.
-pub fn parse_install_index(source: &str) -> Result<InstallIndex, String> {
-    let mut entries = BTreeMap::new();
-    for (idx, raw) in source.lines().enumerate() {
-        let line_no = idx + 1;
-        let line = raw.split('#').next().unwrap_or("").trim();
-        if line.is_empty() {
-            continue;
-        }
-        let eq = line.find('=').ok_or_else(|| {
-            format!("{INSTALL_INDEX_FILENAME}:{line_no}: expected `key = value`, got `{line}`")
-        })?;
-        let key = unquote(line[..eq].trim())
-            .map_err(|m| format!("{INSTALL_INDEX_FILENAME}:{line_no}: key: {m}"))?;
-        let value = unquote(line[eq + 1..].trim())
-            .map_err(|m| format!("{INSTALL_INDEX_FILENAME}:{line_no}: value: {m}"))?;
-        if entries.contains_key(&key) {
-            return Err(format!(
-                "{INSTALL_INDEX_FILENAME}:{line_no}: duplicate entry `{key}`"
-            ));
-        }
-        entries.insert(key, value);
-    }
-    Ok(InstallIndex { entries })
-}
-
-fn unquote(raw: &str) -> Result<String, String> {
-    if raw.len() < 2 || !raw.starts_with('"') || !raw.ends_with('"') {
-        return Err(format!("expected quoted string, got `{raw}`"));
-    }
-    let inner = &raw[1..raw.len() - 1];
-    if inner.contains('"') || inner.contains('\\') {
-        return Err("embedded escapes / quotes not supported".to_string());
-    }
-    Ok(inner.to_string())
-}
-
-/// Top-level install error. Wraps every failure mode (missing WIT,
-/// bindgen failure, IO) in one type so the CLI surface has a single
-/// error to print.
-#[derive(Debug)]
-pub struct InstallError(pub String);
-
-impl std::fmt::Display for InstallError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for InstallError {}
-
 /// Outcome of a successful install.
 #[derive(Debug, Default)]
 pub struct InstallOutcome {
@@ -152,9 +88,9 @@ enum WitSource {
 /// anything that is neither a directory, a `.wit` file, nor a `.wasm`
 /// component is an error — the `wit/` directory is a declaration, so
 /// stray files in it are a mistake worth naming.
-fn wit_sources(wit_root: &Path) -> Result<Vec<WitSource>, InstallError> {
+fn wit_sources(wit_root: &Path) -> Result<Vec<WitSource>, String> {
     let entries = fs::read_dir(wit_root)
-        .map_err(|e| InstallError(format!("could not read `{}`: {e}", wit_root.display())))?;
+        .map_err(|e| format!("could not read `{}`: {e}", wit_root.display()))?;
     let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
     paths.sort();
 
@@ -172,11 +108,11 @@ fn wit_sources(wit_root: &Path) -> Result<Vec<WitSource>, InstallError> {
         } else if name.ends_with(".wasm") {
             sources.push(WitSource::Wasm(path));
         } else {
-            return Err(InstallError(format!(
+            return Err(format!(
                 "unexpected entry `{}` under `{}` (expected a `.wit` file, a directory of `.wit` files, or a `.wasm` component)",
                 name,
                 wit_root.display()
-            )));
+            ));
         }
     }
     Ok(sources)
@@ -228,7 +164,7 @@ pub fn components(project_root: &Path) -> Vec<PathBuf> {
 /// The path of every import source of the project rooted at
 /// `project_root`, its own `wit/` first, then its dependencies': what
 /// its bindings import.
-pub fn import_paths(project_root: &Path) -> Result<Vec<PathBuf>, InstallError> {
+pub fn import_paths(project_root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut paths = Vec::new();
     for package in wit_packages(project_root) {
         paths.extend(
@@ -245,13 +181,13 @@ pub fn import_paths(project_root: &Path) -> Result<Vec<PathBuf>, InstallError> {
 /// Install every import source of the project — its `wit/` and each
 /// dependency's, each into its package's `bindgen/`. Returns the list
 /// of files written and any deferred items.
-pub fn install(project_root: &Path) -> Result<InstallOutcome, InstallError> {
+pub fn install(project_root: &Path) -> Result<InstallOutcome, String> {
     let packages = wit_packages(project_root);
     if packages.is_empty() {
-        return Err(InstallError(format!(
+        return Err(format!(
             "no `wit/` directory at `{}` — external imports are declared by putting WIT sources under `wit/`",
             project_root.display()
-        )));
+        ));
     }
     let mut outcome = InstallOutcome::default();
     for package in packages {
@@ -306,29 +242,13 @@ pub fn has_can_file(dir: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Result of an `ensure_installed` call.
-#[derive(Debug)]
-pub enum EnsureOutcome {
-    /// No project root found, or the project has no `wit/` sources.
-    /// Nothing was done; the binding tree (if any) is left as-is.
-    NoProject,
-    /// `bindgen/` was already in sync with the WIT sources under
-    /// `wit/` — no install needed. This is the steady-state path,
-    /// so it stays silent.
-    UpToDate,
-    /// An install was run because the binding tree was missing or
-    /// stale. The wrapped `InstallOutcome` lists what was written so
-    /// the caller can surface it (e.g. on stderr).
-    Installed(InstallOutcome),
-}
-
 /// Run `install` on each package of the project containing
 /// `start_path` (the project, its dependencies) whose WIT sources under
 /// `wit/` appear out-of-date relative to its materialized
 /// `bindgen/_install.toml` index. This is the
 /// auto-installer hook the CLI calls from `canon run` / `canon check` /
 /// `canon build` / `canon test`, so users don't have to remember a
-/// separate step.
+/// separate step. `None` when there was nothing to do.
 ///
 /// Staleness rules (any of):
 ///   * `bindgen/_install.toml` doesn't exist (never installed).
@@ -341,32 +261,23 @@ pub enum EnsureOutcome {
 /// Up-to-date short-circuits fast — no bindgen, no IO into `bindgen/`.
 /// The cost on the steady-state path is one directory listing of
 /// `wit/` plus a `metadata()` per source.
-pub fn ensure_installed(start_path: &Path) -> Result<EnsureOutcome, InstallError> {
+pub fn ensure_installed(start_path: &Path) -> Result<Option<InstallOutcome>, String> {
     let project_root = match find_project_root(start_path) {
         Some(p) => p,
-        None => return Ok(EnsureOutcome::NoProject),
+        None => return Ok(None),
     };
 
     let mut outcome = None::<InstallOutcome>;
-    let mut any = false;
     for package in wit_packages(&project_root) {
         let wit_root = package.join("wit");
         let sources = wit_sources(&wit_root)?;
-        if sources.is_empty() {
-            continue;
-        }
-        any = true;
-        if needs_install(&package, &sources, &wit_root) {
+        if !sources.is_empty() && needs_install(&package, &sources, &wit_root) {
             outcome
                 .get_or_insert_with(InstallOutcome::default)
                 .extend(install_sources(&package, &sources)?);
         }
     }
-    Ok(match outcome {
-        Some(outcome) => EnsureOutcome::Installed(outcome),
-        None if any => EnsureOutcome::UpToDate,
-        None => EnsureOutcome::NoProject,
-    })
+    Ok(outcome)
 }
 
 /// Decide whether the materialized bindings are stale relative to the
@@ -382,23 +293,6 @@ fn needs_install(project_root: &Path, sources: &[WitSource], wit_root: &Path) ->
         return true;
     };
 
-    // Pre-slice-8 layout: index keys without a versioned package
-    // directory (`wasi/clocks/…` instead of `wasi/clocks@0.3.0/…`).
-    // The loader only resolves the versioned layout, so an old tree
-    // must be regenerated regardless of mtimes.
-    if let Ok(src) = fs::read_to_string(&index_path) {
-        if let Ok(index) = parse_install_index(&src) {
-            let unversioned = |key: &str| {
-                key.split('/')
-                    .rev()
-                    .skip(1) // the file segment carries no version
-                    .all(|seg| !seg.contains('@'))
-            };
-            if index.entries.keys().any(|k| unversioned(k)) {
-                return true;
-            }
-        }
-    }
     let Ok(index_mtime) = index_meta.modified() else {
         // Filesystem doesn't expose mtime; conservatively reinstall.
         return true;
@@ -456,14 +350,11 @@ fn max_wit_mtime_newer_than(path: &Path, cutoff: SystemTime) -> bool {
 }
 
 /// Same as [`install`], but with an already-enumerated source list.
-fn install_sources(
-    project_root: &Path,
-    sources: &[WitSource],
-) -> Result<InstallOutcome, InstallError> {
+fn install_sources(project_root: &Path, sources: &[WitSource]) -> Result<InstallOutcome, String> {
     let bindgen_root = project_root.join("bindgen");
     let mut written = Vec::new();
     let mut skipped = Vec::new();
-    let mut index = InstallIndex::default();
+    let mut index = BTreeMap::new();
 
     for source in sources {
         match source {
@@ -472,7 +363,7 @@ fn install_sources(
                 written.extend(entry_result.written);
                 skipped.extend(entry_result.skipped);
                 for (rel, urn) in entry_result.index_entries {
-                    index.entries.insert(rel, urn);
+                    index.insert(rel, urn);
                 }
             }
             WitSource::Wasm(path) => {
@@ -490,7 +381,7 @@ fn install_sources(
     // if anything actually got installed. Skipping the file when there
     // are no entries keeps zero-import projects from having a stray
     // `bindgen/_install.toml`.
-    if !index.entries.is_empty() {
+    if !index.is_empty() {
         let index_path = bindgen_root.join(INSTALL_INDEX_FILENAME);
         write_install_index(&index_path, &index)?;
         written.push(index_path);
@@ -510,24 +401,24 @@ struct EntryResult {
     index_entries: Vec<(String, String)>,
 }
 
-/// Serialize an `InstallIndex` to disk in the canonical `_install.toml`
+/// Write the index in the canonical `_install.toml`
 /// format. Entries are written alphabetically (BTreeMap iteration order)
 /// to keep the file diff-stable across re-runs.
-fn write_install_index(path: &Path, index: &InstallIndex) -> Result<(), InstallError> {
+fn write_install_index(path: &Path, index: &BTreeMap<String, String>) -> Result<(), String> {
     let mut out = String::new();
     out.push_str("# Generated by `canon install`. Do not edit.\n");
     out.push_str(
         "# Each entry maps a `bindgen/`-relative `.can` file to the WIT interface URN it was generated from.\n\n",
     );
-    for (rel, urn) in &index.entries {
+    for (rel, urn) in index {
         out.push_str(&format!("{:?} = {:?}\n", rel, urn));
     }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
-            .map_err(|e| InstallError(format!("could not create `{}`: {e}", parent.display())))?;
+            .map_err(|e| format!("could not create `{}`: {e}", parent.display()))?;
     }
     fs::write(path, out.as_bytes())
-        .map_err(|e| InstallError(format!("could not write `{}`: {e}", path.display())))?;
+        .map_err(|e| format!("could not write `{}`: {e}", path.display()))?;
     Ok(())
 }
 
@@ -538,14 +429,11 @@ fn write_install_index(path: &Path, index: &InstallIndex) -> Result<(), InstallE
 /// (`<ns>/<pkg>@<version>/<iface>/main.can`, see docs/src/spec/modules.md): the
 /// directory name carries the pin and the loader derives each
 /// binding's URN from the path — the files carry no directive.
-fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult, InstallError> {
+fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult, String> {
     let emitted = bindgen::generate_from_path(wit_path)
-        .map_err(|e| InstallError(format!("bindgen failed for `{}`: {e}", wit_path.display())))?;
+        .map_err(|e| format!("bindgen failed for `{}`: {e}", wit_path.display()))?;
     if emitted.is_empty() {
-        return Err(InstallError(format!(
-            "`{}` produced no interfaces",
-            wit_path.display()
-        )));
+        return Err(format!("`{}` produced no interfaces", wit_path.display()));
     }
 
     let mut written = Vec::new();
@@ -563,13 +451,12 @@ fn install_wit_entry(wit_path: &Path, bindgen_root: &Path) -> Result<EntryResult
 
         let target = bindgen_root.join(&rel);
         if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|e| {
-                InstallError(format!("could not create `{}`: {e}", parent.display()))
-            })?;
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("could not create `{}`: {e}", parent.display()))?;
         }
 
         fs::write(&target, &file.content)
-            .map_err(|e| InstallError(format!("could not write `{}`: {e}", target.display())))?;
+            .map_err(|e| format!("could not write `{}`: {e}", target.display()))?;
 
         index_entries.push((rel.clone(), file.urn.clone()));
         written.push(target);

@@ -1,0 +1,5 @@
+VerbKind(BidVerb(CommandLine(CommandWords = List(Text("--help"))))) = "help"
+VerbKind(BidVerb(CommandLine(CommandWords = List(Text("doc"))))) = "tool"
+VerbKind(BidVerb(CommandLine(CommandWords = List(Text("frob"))))) = "unknown"
+VerbKind(BidVerb(CommandLine(CommandWords = List(Text("run"))))) = "target"
+VerbKind(BidVerb(CommandLine(CommandWords = List(Text)()))) = "none"

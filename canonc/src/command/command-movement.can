@@ -159,15 +159,6 @@ CommandLine & PlaceLook -> PlacedMovement
   )
     when PlaceKind(PlaceLook) = "file"
 
-CommandLine -> ToldMovement
-  ToldMovement = FaultMovement(TargetFault = BidFault(CommandLine)) when BidFault(CommandLine) != ""
-  ToldMovement = Movement(
-    Baton = "command looked"
-    & JobTexts = List(HostJob(HostCall = "look" & HostWords = List(Text(BidTarget(CommandLine)))))
-    & ShownRefs = (Text("1") then "2")
-  )
-    when BidFault(CommandLine) = ""
-
 CommandMovement = Movement
 CommandStep = Text
 
@@ -178,13 +169,15 @@ CommandStep & Sheets -> CommandMovement
   CommandMovement = Movement(Baton = "command told" & JobTexts = List(Text)() & ShownRefs = List(Text("1")))
     when CommandStep = "opened"
   CommandMovement = PlacedMovement(CommandLine & PlaceLook) when CommandStep = "looked"
+  CommandMovement = ReportMovement(ToolReport = Sheets(Text = Sheet(Nth = 2 & Sheets)))
+    when CommandStep = "tooled"
   CommandMovement = ToldMovement(CommandLine) when CommandStep = "told"
   CommandMovement = TourMovement(
     CommandLine
     & CommandTour(Sheets(Text(CommandStep)))
     & HeardAnswers = Skipped(Sheets & 1)
   )
-    when CommandStep != ("looked" | "marked" | "opened" | "told")
+    when CommandStep != ("looked" | "marked" | "opened" | "told" | "tooled")
   PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 2 & Sheets)))
 
 FormerFault = Text
@@ -229,6 +222,5 @@ Sheets -> PlaceLook
 
 StartFault = Text
 StartMovement = Movement
-ToldMovement = Movement
 TourLabel = Text
 VerbFault = Text
