@@ -6,9 +6,16 @@ State from decision
 Bead = Kind
 
 Bead & Expr & IsLone & Kind & Node & Setting & Traces -> Beaded
-  Beaded = Pearl(IsLone & Valued(Expr & Kind & Traces)) when Bead = Untold
-  Beaded = Pearl(IsLone & Valued(Expr(Itemed) & Kind = Bead & Traces = (Traces then Traces(Itemed))))
+  Beaded = Pearl(
+    IsLone
+    & Valued(
+        Expr(Itemed)
+        & Kind = Bead
+        & Traces = (Traces then Traces(Itemed) then Unescaped(Kind & Node & Setting & Wanted = Bead))
+      )
+  )
     when Bead != Untold
+  Beaded = Pearl(IsLone & Valued(Expr & Kind & Traces)) when Bead = Untold
   Itemed = Itemed(Bead & Expr & Kind & Node & Setting)
 
 Bead & Expr & Kind & Node & Setting -> Itemed

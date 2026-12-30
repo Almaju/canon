@@ -19,7 +19,7 @@ Model & Msg -> Model
   Model = Model(Counted = Counted(Model) + 1)
 
 Model -> Html
-  Html = "<button data-msg=\"more\">clicked {Counted(Model)} times</button>"
+  Html = <button data-msg="more">clicked {Counted(Model)} times</button>
 
 Nothing -> Init
   Init = Model(Counted = 0)
@@ -114,7 +114,9 @@ that no file -- nor, in a fullstack package, the handler -- answers
 (`404`) with the app's page. Like the responses, these messages stay out of the persisted
 log: the address carries them.
 
-The prelude provides `Escaped` (HTML-escapes user content); the
+What a user typed is escaped in every hole of the page, written as a
+literal or between quotes; only `Html(Text)` takes it
+[as it is](../spec/expressions.md#html). The
 [`ui` package](./packages.md) provides the
 element vocabulary — `Button` (which sends its `Msg`, or fetches its
 `Endpoint`), `Form`, `Input`, `Load` (`data-load`, with `Every` for

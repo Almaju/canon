@@ -2,13 +2,13 @@ Button & Li from ui
 
 Int & Todo -> RenderedItem
   RenderedItem = Li(
-    Html = "<s>{Escaped(Title(Todo))}</s> {Button(Msg(Message = Toggle(Int)) & Html = "undo")} {
+    Html = "<s>{Title(Todo)}</s> {Button(Msg(Message = Toggle(Int)) & Html = "undo")} {
       Button(Msg(Message = Delete(Int)) & Html = "remove")
     }"
   )
     when Done(Todo)
   RenderedItem = Li(
-    Html = "{Escaped(Title(Todo))} {Button(Msg(Message = Toggle(Int)) & Html = "done")} {
+    Html = "{Title(Todo)} {Button(Msg(Message = Toggle(Int)) & Html = "done")} {
       Button(Msg(Message = Delete(Int)) & Html = "remove")
     }"
   )

@@ -13,6 +13,7 @@ Node & Setting & State & Wanted -> Bestowed
     & Kind(Wanted)
     & Traces = (Traces(Destined)
          then Overweight(Metered = Metered(Glossary(Setting) & Kind(Destined) & Wanted) & Node)
+         then Unescaped(Kind(Destined) & Node & Setting & Wanted)
          then Traces(Coerced))
   )
     when Crafted(Node & Setting & State & Wanted) = Nothing

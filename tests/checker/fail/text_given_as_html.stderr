@@ -1,0 +1,1 @@
+error[tests/checker/fail/text_given_as_html.can:14:12]: a `Title` is not `Html`: `Escaped(Title)` shows it as a text, `Html(Title)` takes it as it is

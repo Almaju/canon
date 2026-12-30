@@ -18,10 +18,10 @@ Delete & Todos -> Todos
 Done = Bool
 
 Int & Shown & Todos -> RenderedItems
-  RenderedItems = Html("") when First(Todos) = Nothing
-  RenderedItems = Html("{RenderedItem(Int & Todo)}{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}")
+  RenderedItems = "" when First(Todos) = Nothing
+  RenderedItems = "{RenderedItem(Int & Todo)}{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}"
     when First(Todos) = Todo & Kept(Shown & Todo)
-  RenderedItems = Html("{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}")
+  RenderedItems = "{RenderedItems(Int + 1 & Shown & Todos = Skipped(Todos & 1))}"
     when First(Todos) = Todo & Kept(Shown & Todo) = False
 
 RenderedItems = Html

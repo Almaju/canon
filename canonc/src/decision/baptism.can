@@ -1,5 +1,5 @@
 Arm & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
-Built & Coerced & Cored & Crafted & Destined & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Uplifted & Valued & Worded from core
+Built & Coerced & Cored & Crafted & Destined & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Unescaped & Uplifted & Valued & Worded from core
 Fault & Head & Message & Node & Word from written
 Foremost & Glossary & Kind & Kinds & Root & Simple & Spelled & Title & Wanted from kinds
 
@@ -193,6 +193,7 @@ Node & Setting & Title & Valued -> Housed
     Expr(Coerced)
     & Reading(Expr = Worded(Title = Cored(Title)) & Kind = Native & Title)
     & Traces = (Overweight(Metered = Metered(Glossary(Setting) & Kind(Valued) & Wanted = Native) & Node)
+         then Unescaped(Kind(Valued) & Node & Setting & Wanted = Native)
          then Traces(Coerced))
     & Type = Shaped(Kind = Native)
   )
