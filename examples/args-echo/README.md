@@ -1,11 +1,11 @@
 # args-echo
 
-Reading the argument vector. `Args(Environment)`, a list of texts, reads it
+Reading the argument vector. `Args()`, a list of texts, reads it
 through `wasi:cli/environment`.
 
 ```canon
 Run -> Nothing ! Environment & Output
-  ! new Output = old Output then Length(Args(Environment)) then Json(Args(Environment))
+  ! new Output = old Output then Length(Args()) then Json(Args())
 ```
 
 Run it, forwarding arguments after the target:

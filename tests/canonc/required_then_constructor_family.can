@@ -4,7 +4,7 @@ Found = Byte | Nothing
 Found -> Sextet | Malformed
   Sextet = Sextet(Required(Found & "missing"))
 
-Int -> Sextet | Malformed
+Int -> Sextet
   Sextet = 0 when Int = 65
   Sextet = 1 when Int != 65
 

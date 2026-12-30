@@ -1,5 +1,5 @@
 Asking & Entrances & Glossary & Head & Kind & Kinds & Known & Pass & Passes & Spelled & Title from kinds
-Declared & Headline & Joint & Mark & Node & Texts from written
+Declared & Headline & Joint & Mark & Texts from written
 
 Appending = Headings
 Givers = Text
@@ -28,11 +28,7 @@ Glossary & Kind & Title -> Takings
   Takings = List() when Head(Kind) = ""
 
 Glossary & Kinds & Title -> Givers
-  Givers = ": `{Head(Kind)}` is not given, the header of this passage names it after `!`"
-    when First(Outsiders) = Kind
-  Givers = Hinting(Glossary & Headings & Title) when First(Outsiders) = Nothing
-  Headings = Headings(Glossary & Kinds & Title)
-  Outsiders = Outsiders(Kinds & Passes(Known(Title & Vocabulary(Glossary))))
+  Givers = Hinting(Glossary & Headings = Headings(Glossary & Kinds & Title) & Title)
 
 Glossary & Kinds & Title -> Headings
   Headings = Folded(
@@ -56,17 +52,7 @@ Headings & Text -> Appending
   Appending = Headings when At(Headings & Length(Headings)) = Trailing & Trailing = Text
 
 Hinting = Text
-
-Kinds & Passes -> Outsiders
-  Outsiders = Filtered(
-    Kinds
-    & (Head(Kind) != ""
-         & Length(Filtered(Passes & Contains(Contained = Head(Kind) & Head(World(Passage(Pass))))))
-             != 0)
-  )
-
 Leaves = Headings
-Outsiders = List(Kind)
 
 Passes -> Leaves
   Leaves = List(Passes & (Pass -> Text = Headline(Passage(Pass))))

@@ -17,7 +17,7 @@ Known & Title -> IsEmployed
      Filtered(
        Passes(Known)
        & (Bonding(Passage(Pass)) != ""
-            & Contains(Contained = Node(Word(Text(Title))) & Inputs(Passage(Pass))))
+            & Contains(Contained = Node(Word(Text(Title))) & World(Passage(Pass))))
      )
    ) != 0)
 

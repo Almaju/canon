@@ -1,3 +1,3 @@
-Run -> Nothing | Text ! Disk & Output
+Run -> Nothing ! Disk & Output
   ! new Output = old Output then "{Length(List((1 then 2) & (Int -> Text = Text(Read))))}"
     when Read(File = "x.txt") = Read

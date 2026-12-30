@@ -1,7 +1,7 @@
 Count = Int
 
-Environment -> Count
-  ! Count = Length(Args(Environment))
+Nothing -> Count ! Environment
+  ! Count = Length(Args())
 
 Swatches -> Count
   Count = Length(Swatches)

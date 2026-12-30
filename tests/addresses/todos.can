@@ -9,15 +9,15 @@ Get("/todos") -> (200 & Visible(Todos)) | 500 ! Todos
 Hidden = Todo
 Id = Text
 
+Nothing -> Id ! Random
+  ! Id = "{GetRandomU64()}"
+
 Post("/todos") & Title -> (201 & new Todo) | 400 | 500 ! Random & Todos
   ! new Todo = Fresh(old Todos) & Open & Title
 
 Put("/todos/{Id(Todo)}/done") -> (200 & new Todo) | 404 | 409 | 500 ! Todos
   ! new Todo = Todo(old Todo & State = Done) when old State = (Done | Open)
   409 when old State = Archived
-
-Random -> Id
-  ! Id = "{GetRandomU64(Random)}"
 
 State = Archived | Done | Open
 Title = Text where 1 <= Length(Title) <= 100
@@ -30,7 +30,7 @@ Todo -> Hidden | Visible
 Todos = (Id -> Todo)
 
 Todos -> Fresh | Known ! Random
-  ! Draw = Id(Random)
+  ! Draw = Id()
   Fresh = Draw when Todo(Draw) = Nothing
   Known when Todo(Draw) = Todo
 

@@ -55,11 +55,11 @@ Read -> FirstLine
   FirstLine = Text when First(Sorted(Lines(Text(Read)))) = Text
 
 Run -> Nothing | Text ! Input & Output
-  ! new Output = old Output then FirstLine(Read(Input)) then Length(Lines(Text(Read(Input))))
+  ! new Output = old Output then FirstLine(Read()) then Length(Lines(Text(Read())))
 "#;
 
 const LENGTH: &str = r"Run -> Nothing | Text ! Input & Output
-  ! new Output = old Output then Length(Text(Read(Input)))
+  ! new Output = old Output then Length(Text(Read()))
 ";
 
 #[test]
@@ -84,7 +84,7 @@ fn empty_stdin_is_the_empty_string() {
 }
 
 const UPPER: &str = r"Run -> Nothing | Text ! Input & Output
-  ! new Output = old Output then Text(Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
+  ! new Output = old Output then Text(Mapped(Read() & (Text -> Text = Uppercased(Text))))
 ";
 
 const FIRST_CHUNK: &str = r#"FirstChunk = Text
@@ -94,13 +94,12 @@ Read -> FirstChunk
   FirstChunk = Text when First(Taken(Read & 1)) = Text
 
 Run -> Nothing | Text ! Input & Output
-  ! new Output = old Output then FirstChunk(Read(Input))
+  ! new Output = old Output then FirstChunk(Read())
 "#;
 
 const TOTAL: &str = r"Run -> Nothing | Text ! Input & Output
   ! new Output
-    = old Output
-        then Folded(Read(Input) & Total = 0 & (Text & Total -> Total = Total + Length(Text)))
+    = old Output then Folded(Read() & Total = 0 & (Text & Total -> Total = Total + Length(Text)))
 
 Total = Int
 ";
@@ -186,13 +185,13 @@ fn a_step_of_a_stream_reads_the_names_around_it() {
 }
 
 const PIPE: &str = r"Run -> Nothing | Text ! Input & Output
-  ! Printed(Read(Input))
+  ! Printed(Read())
 ";
 
 const LOUD_PIPE: &str = r#"Loud = Text
 
 Run -> Nothing | Text ! Input & Output
-  ! Printed(Mapped(Read(Input) & (Text -> Loud = "{Text}!")))
+  ! Printed(Mapped(Read() & (Text -> Loud = "{Text}!")))
 "#;
 
 #[test]

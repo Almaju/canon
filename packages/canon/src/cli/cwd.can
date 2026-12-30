@@ -1,4 +1,4 @@
 Cwd = Text
 
-Environment -> Cwd | Nothing
-  ! Cwd = GetInitialCwd(Environment)
+Nothing -> Cwd | Nothing ! Environment
+  ! Cwd = GetInitialCwd()

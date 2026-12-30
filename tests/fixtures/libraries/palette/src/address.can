@@ -1,10 +1,10 @@
 Address = City & Country & Door & Floor & Hall & Region & Road & Tower & Zone
 
-Address & Environment -> Posted
-  ! Posted = Address(Address & Door = "{Length(Args(Environment))}")
-
 Address -> Moved
   Moved = Address(Address & City = City(Country(Address)) & Country = Country(City(Address)))
+
+Address -> Posted ! Environment
+  ! Posted = Address(Address & Door = "{Length(Args())}")
 
 City = Text
 Country = Text

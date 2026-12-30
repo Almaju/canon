@@ -33,6 +33,7 @@ Source -> Weighing | Unread
 Trace -> Heeded
   Heeded = "" when Trace = Provenance
   Heeded = "climbs" when Trace = Escaping
+  Heeded = "gives" when Trace = Giving
   Heeded = "names" when Trace = Baring
   Heeded = "sets aside" when Trace = Shelved
   Heeded = "touches" when Trace = Touching

@@ -30,10 +30,10 @@ HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
         then BindingItem(
                ItemBody
                & ItemName = LeafTitle
-               & ItemText = "{ItemBody}{WorldText(HostTitle & KeyLeaf & ParameterArms)}\n  \"{KeyLeaf}\""
+               & ItemText = "{ItemBody}{WorldText(HostTitle & KeyLeaf)}\n  \"{KeyLeaf}\""
              )
     when IsDeferred(Shape) = False & First(UnpassedArms) = Nothing
-  ItemBody = "{InputText(HostTitle & KeyLeaf & ParameterArms)} -> {
+  ItemBody = "{InputText(ParameterArms)} -> {
     ChoiceText(
       WitChoices = Unique(
         Texts = (List(Text(LeafTitle)) then RefusalChoices(KeyLeaf & NthHeld(Arms(Shape) & 1)))
@@ -47,15 +47,9 @@ HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
     when IsDeferred(Shape) = False & First(UnpassedArms) = Arm
   UnpassedArms = Filtered(ParameterArms & IsPassed(Arm & Lore) = False)
 
-HostTitle & KeyLeaf & ParameterArms -> InputText | Unbindable
-  InputText = "Nothing" when Length(ParameterArms) = 0 & IsFreeLeaf(KeyLeaf) = False
-  InputText = HostTitle when Length(ParameterArms) = 0 & IsFreeLeaf(KeyLeaf)
-  InputText = TogetherText(PartTexts = ArmParts(Arms = ParameterArms))
-    when Length(ParameterArms) != 0
-
-HostTitle & KeyLeaf & ParameterArms -> WorldText
-  WorldText = " ! {HostTitle}" when Length(ParameterArms) != 0 & IsFreeLeaf(KeyLeaf)
-  WorldText = "" when Length(ParameterArms) = 0 | IsFreeLeaf(KeyLeaf) = False
+HostTitle & KeyLeaf -> WorldText
+  WorldText = " ! {HostTitle}" when IsFreeLeaf(KeyLeaf)
+  WorldText = "" when IsFreeLeaf(KeyLeaf) = False
 
 InputText = Text
 IsBuilder = Bool
@@ -108,6 +102,12 @@ KeyLeaf -> LeafTitle
 
 LeafTitle = Text
 ParameterArms = Arms
+
+ParameterArms -> InputText | Unbindable
+  InputText = "Nothing" when Length(ParameterArms) = 0
+  InputText = TogetherText(PartTexts = ArmParts(Arms = ParameterArms))
+    when Length(ParameterArms) != 0
+
 RefusalChoices = List(Text)
 ReturnItems = BindingItems
 RowParts = List(Text)

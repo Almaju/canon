@@ -11,7 +11,8 @@ Kind & Source -> Protest | Unread
   )
   Outspoken = Filtered(Traces(Becoming) & Trace != Provenance)
   Protest = ""
-    when First(Outspoken) = Trace & Trace = (Baring | Escaping | Provenance | Shelved | Touching)
+    when First(Outspoken) = Trace
+      & Trace = (Baring | Escaping | Giving | Provenance | Shelved | Touching)
   Protest = Message(Fault) when First(Outspoken) = Trace & Trace = Fault
   Protest = Packed(Expr(Becoming)) when First(Outspoken) = Nothing
   Setting = Setting(

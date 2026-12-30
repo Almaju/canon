@@ -3,7 +3,7 @@ Run -> Nothing ! Environment & Output
     = old Output
         then Json(
                List(
-                 Args(Environment)
+                 Args()
                  & (Text -> Shown
                      = Shown(Told = Answer(Frame = Substring(Text & From = 2 & To = Length(Text))))
                    )

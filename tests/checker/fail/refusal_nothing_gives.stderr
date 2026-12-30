@@ -1,0 +1,1 @@
+error[tests/checker/fail/refusal_nothing_gives.can:3:16]: no line answers `TooOld`, and nothing asked here does: the header leaves it out

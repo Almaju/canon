@@ -7,7 +7,7 @@ involved; you normally only touch the top one.
 ## The layers
 
 1. **The `canon` wrappers**: curated wrappers with Canon idioms
-   (`Args(Environment)`, `Unix(Clock)`, `Exited(3)`). This is the layer
+   (`Args()`, `Unix()`, `Exited(3)`). This is the layer
    programs reach -- referencing a name like `Args` resolves to it
    automatically. See the [Standard Library](./stdlib.md).
 2. **The `wasi/...` bindings**: machine-generated, one file per WIT
@@ -58,20 +58,20 @@ Each generated file is pure source, no header. The versioned directory
 name carries the interface's package and version, and the loader
 derives each declaration's binding from the path (a binding file is
 recognized by shape). The answer of each is a type named after the WIT
-function, whose name stands verbatim under the header; its first input is
-the interface itself:
+function, whose name stands verbatim under the header, and the interface
+itself stands after `!`:
 
 ```text
 Environment = Nothing
 
-Environment -> GetArguments
+Nothing -> GetArguments ! Environment
   "get-arguments"
 
 GetArguments = List(Text)
 ```
 
-Your code asks it like anything else, with what its entry received:
-`GetArguments(Environment)`. `canon bindgen <wit-or-wasm> -o <dir>` does the
+Your code asks it like anything else, `GetArguments()`, and names
+`Environment` after `!` in its header. `canon bindgen <wit-or-wasm> -o <dir>` does the
 same one-shot, outside any project.
 
 ## Types
@@ -82,7 +82,7 @@ its own: the folder named for it beside its interface's declares it with its
 parts, named as the WIT names them. `wasi:clocks/system-clock`'s `instant` is
 `Instant = Nanoseconds & Seconds` in `system-clock/instant/main.can`,
 imported as `Instant from wasi.clocks.system-clock.instant`; its parts
-are read through it (`Seconds(Now(Clock))`) and need no import.
+are read through it (`Seconds(Now())`) and need no import.
 
 An answer comes back whatever it nests. Async functions and shapes Canon
 can't spell are **skipped with a reason** at install time, which `canon

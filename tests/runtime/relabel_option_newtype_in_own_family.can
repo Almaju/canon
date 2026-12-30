@@ -1,7 +1,8 @@
 Asking = Text
 
 Asking -> Reply | Text
-  Reply = Asking
+  Reply = Asking when Asking != ""
+  Text = "nothing asked" when Asking = ""
 
 Reply = Nothing | Text
 

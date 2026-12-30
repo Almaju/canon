@@ -1,15 +1,14 @@
 Environment = Nothing
-
-Environment -> GetArguments
-  "get-arguments"
-
-Environment -> GetEnvironment
-  "get-environment"
-
-Environment -> GetInitialCwd
-  "get-initial-cwd"
-
 GetArguments = List(Text)
 GetEnvironment = List(GetEnvironmentItem)
 GetEnvironmentItem = Text 1 & Text 2
 GetInitialCwd = Nothing | Text
+
+Nothing -> GetArguments ! Environment
+  "get-arguments"
+
+Nothing -> GetEnvironment ! Environment
+  "get-environment"
+
+Nothing -> GetInitialCwd ! Environment
+  "get-initial-cwd"

@@ -38,8 +38,8 @@ after the behaviour they check:
 ```text
 MarkMovesForward = TestResult
 
-MonotonicClock -> MarkMovesForward
-  ! MarkMovesForward = TestResult(Mark(MonotonicClock) > 0)
+Nothing -> MarkMovesForward ! MonotonicClock
+  ! MarkMovesForward = TestResult(Mark() > 0)
 ```
 
 `canon test` finds them by shape. There are no attributes, no macros and

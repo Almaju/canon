@@ -4,7 +4,7 @@ GetRandomU64 = Int
 Int -> GetRandomBytes ! Random
   "get-random-bytes"
 
-Random = Nothing
-
-Random -> GetRandomU64
+Nothing -> GetRandomU64 ! Random
   "get-random-u64"
+
+Random = Nothing

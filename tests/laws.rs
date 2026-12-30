@@ -42,7 +42,7 @@ fn random(seed: &mut u32, below: u32) -> u32 {
 // The program that prints each of `texts`.
 fn main_of(texts: &[String]) -> String {
     let all = texts.join(" then ");
-    format!("Run -> Nothing | Text ! Output\n  ! new Output = old Output then {all}\n")
+    format!("Run -> Nothing ! Output\n  ! new Output = old Output then {all}\n")
 }
 
 fn list_of(items: &[u32]) -> String {
@@ -293,7 +293,7 @@ fn a_law_speaks_of_an_imported_type() {
     .unwrap();
     std::fs::write(
         src.join("main.can"),
-        "Run -> Nothing | Text ! Output
+        "Run -> Nothing ! Output
   ! new Output = old Output then Shown(\"#b\") then Shown(\"#g\")
 
 Shown = Text
@@ -1018,7 +1018,14 @@ Root = Int
     ];
     let texts = areas.map(|area| format!("Root(Required(Area({area}) & \"negative\"))"));
     let expected = areas.map(|area| area.isqrt().to_string());
-    assert_eq!(lines("laws_root", laws, &main_of(&texts)), expected);
+    assert_eq!(
+        lines(
+            "laws_root",
+            laws,
+            &main_of(&texts).replacen("Nothing", "Nothing | Text", 1)
+        ),
+        expected
+    );
 }
 
 #[test]

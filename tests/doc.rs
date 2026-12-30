@@ -204,9 +204,6 @@ Bill & Weight -> Fee | TooHeavy
   Fee = Rate(Weight) when Weight <= 30
   TooHeavy = \"over 30 kg\" when Weight > 30
 
-Clock & Seller -> Sale ! Clock
-  ! Sale = \"{Seller} at {Unix(Clock)}\"
-
 Fee = Int
 Rate = Int
 Sale = Text
@@ -223,6 +220,9 @@ Rate -> Parcel
 Sealed = Text
 Seller = Text
 
+Seller -> Sale ! Clock
+  ! Sale = \"{Seller} at {Unix()}\"
+
 Text -> Sealed
   Sealed = \"<{Text}>\"
 
@@ -236,7 +236,7 @@ Weight -> Rate
     );
     write(
         "src/shop_test.can",
-        "Clock -> Sold\n  ! Sold = TestResult(Sale(Clock & Seller = \"ada\") != \"\")\n\n\
+        "Nothing -> Sold ! Clock\n  ! Sold = TestResult(Sale(Seller = \"ada\") != \"\")\n\n\
          Sold = TestResult\n\n\
          Fee(Bill = 10 & Weight = 2) = 0\nFee(Bill = 10 & Weight = 31) = TooHeavy\n\
          Rate(Weight = 9) = 9\nSealed(\"a Fee\") = \"<a Fee>\"\n",
@@ -244,7 +244,7 @@ Weight -> Rate
     write(
         "README.md",
         "# shop\n\n```canon\nRun -> Nothing ! Clock & Output\n  Bill = Length(\"four\")\n  ! new Output = old Output then \
-         Sale(Clock & Seller = \"grace\")\n```\n",
+         Sale(Seller = \"grace\")\n```\n",
     );
     let api = package_api("shop", &dir.join("src"), false);
     let out = dir.join("doc");
@@ -265,9 +265,9 @@ fn the_index_of_a_package_says_how_to_use_it() {
         // The laws of a passage that undoes another.
         "Undoes Sealed: whatever the Text, it comes back.",
         // What it touches, and where.
-        "Touches the Clock in Sale(Clock & Seller), and nowhere else.",
+        "Touches the Clock in Sale(Seller), and nowhere else.",
         // A value comes from the README's program.
-        "Sale & Seller from shop\n\nSale(Clock & Seller = \"grace\")",
+        "Sale & Seller from shop\n\nSale(Seller = \"grace\")",
         // Or it is what an example says a name equals.
         "Parcel & Rate from shop\n\nParcel(Rate = 9)",
         // What only another passage asks is folded.
@@ -294,7 +294,10 @@ fn a_type_page_shows_how_to_write_one_and_where_it_is_seen() {
     let bill = text(&page(&out, "type/Bill.html"));
     assert!(bill.contains("Bill = Length(\"four\")"), "{bill}");
     // A test that needs the world is an example too.
-    assert!(seller.contains("Clock -> Sold\n  ! Sold = "), "{seller}");
+    assert!(
+        seller.contains("Nothing -> Sold ! Clock\n  ! Sold = "),
+        "{seller}"
+    );
     // The laws by cases make a table.
     let rate = text(&page(&out, "type/Rate.html"));
     assert!(rate.contains("when Weight isyou get< 50≥ 59"), "{rate}");

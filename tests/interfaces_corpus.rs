@@ -39,9 +39,7 @@ Paths -> Texts | IoError ! Disk
 Run -> Nothing | Text ! Disk & Environment & Output
   ! new Output
     = old Output
-        then Dumped(
-               Lore = Library(Lore = Map(Text & Shape)() & Texts = Texts(Paths = Args(Environment)))
-             )
+        then Dumped(Lore = Library(Lore = Map(Text & Shape)() & Texts = Texts(Paths = Args())))
 
 Strung = Text
 Texts = List(Text)

@@ -8,4 +8,5 @@ Twist = Int
 Words = Text
 
 Words -> Twist | Fault
-  Twist = Words
+  Fault = "none" when Words = ""
+  Twist = Words when Words != ""

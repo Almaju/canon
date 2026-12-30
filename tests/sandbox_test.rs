@@ -70,8 +70,7 @@ fn base64(bytes: &[u8]) -> String {
 const ECHO: &str = r#"Run -> Nothing ! Environment & Exit & Output
   ! Exited(3)
   ! new Output
-    = old Output
-        then Folded(Args(Environment) & Shown("args:") & (Shown & Text -> Shown = "{Shown} {Text}"))
+    = old Output then Folded(Args() & Shown("args:") & (Shown & Text -> Shown = "{Shown} {Text}"))
 
 Shown = Text
 "#;
@@ -80,7 +79,7 @@ const SPIN: &str = r"Int -> Spun
   Spun = Int when Int = 0
   Spun = Spun(Int + 1) when Int != 0
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Text(Spun(1))
 
 Spun = Int

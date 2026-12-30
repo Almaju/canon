@@ -29,7 +29,7 @@ Rows -> Marks
     & (Marks & Row -> Marks = Inserted(Key = Text(Route(Row)) & Map = Marks & Value = True))
   )
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then "{Length(Bag(Rows = (1 then 2)))}"

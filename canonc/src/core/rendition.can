@@ -353,7 +353,8 @@ Passage & Rostrum -> Proclaimed
     when IsLegal(Passage & Rostrum)
   Proclaimed = Rendition(
     Statements(Fulfilled)
-    & Traces = (Traces(Fulfilled)
+    & Traces = (Vows
+         then Traces(Fulfilled)
          then Folded(
                 Laws(Passage)
                 & List(Trace)()
@@ -367,11 +368,14 @@ Passage & Rostrum -> Proclaimed
     Traces(Fulfilled)
     & List(Node)()
     & (List(Node) & Trace -> List(Node)
-        List = List then Touching when Trace = Touching
+        List = List then Node(Touching) when Trace = Touching
         List = List when Trace != Touching
       )
   )
   Tenets = Tenets(Glossary(Rostrum) & IsMethodical & Passage)
+  Vows = List() when IsWritten(Rostrum) = False | Bonding(Passage) != ""
+  Vows = Unkept(Glossary(Rostrum) & Passage & Traces(Fulfilled))
+    when IsWritten(Rostrum) & Bonding(Passage) = ""
 
 Passage -> Meanings
   Meanings = Folded(
@@ -434,3 +438,4 @@ Unheaded = List(Fault)
 Uttering = Coins & Goal & Item & Rendition
 Utterings = List(Uttering)
 Ventured = Kinds
+Vows = Traces

@@ -60,6 +60,9 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Operand & PlaceCount -> OperandNames",
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Step -> StepNames",
     "canonc/src/solved/stated-laws.can: FreeNames & LawInputs -> InputNames",
+    // What a header promises and no line keeps is found among what its lines ask.
+    "canonc/src/core/unkept.can: Glossary & Passage & Traces -> EmptyVows",
+    "canonc/src/core/unkept.can: Glossary & Passage & Traces -> Unkept",
     // A command line as its words are read, one after the other.
     "canonc/src/command/command-line.can: BidWord & CommandLine & WordRole -> RoleLine",
     "canonc/src/command/command-line.can: BidWord & CommandLine -> HeardLine",

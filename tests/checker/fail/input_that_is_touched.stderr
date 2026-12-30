@@ -1,0 +1,1 @@
+error[tests/checker/fail/input_that_is_touched.can:1:1]: `Clock` is touched, not given: the header names it after `!`

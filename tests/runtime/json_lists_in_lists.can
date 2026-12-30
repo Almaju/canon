@@ -1,4 +1,4 @@
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then {"empty":List(Int)(),"names":List("a")}

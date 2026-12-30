@@ -690,7 +690,7 @@ Passages -> Words
     & (Passage & Words -> Words = Words then Words(Texts = (Inputs(Passage) then ".")))
   )
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output then "{Length(Words(Passages = List(Passage(1))))}{Length(Inputs = List(1))}"
 
@@ -754,7 +754,7 @@ Item & Word from tree
 Header -> Told
   Told = "{Count(Header)} {Length(Sizes(Header))}"
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Told(Header(Item = Word("abc") & Place = 1))
 
 Told = Text
@@ -787,7 +787,7 @@ Int -> Fib
 ";
     let main = r#"Fib = Int
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Fib(10)}"
 "#;
     let root = package("two_files", &[("fib.can", fib), ("main.can", main)]);

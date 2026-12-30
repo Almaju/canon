@@ -1,4 +1,4 @@
 Args = List(Text)
 
-Environment -> Args
-  ! Args = GetArguments(Environment)
+Nothing -> Args ! Environment
+  ! Args = GetArguments()

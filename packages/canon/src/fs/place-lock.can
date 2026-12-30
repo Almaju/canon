@@ -13,7 +13,7 @@ Descriptor & LockPath -> LockRemoved
   LockRemoved = True when RemoveDirectoryAt(Descriptor & Path = LockPath) = RemoveDirectoryAt
 
 GetDirectories -> OpenFolder | Nothing
-  OpenFolder = First(Filtered(GetDirectories & (Preopen -> Bool = DirectoryName(Preopen) = ".")))
+  OpenFolder = First(Filtered(GetDirectories & DirectoryName(Preopen) = "."))
 
 LockDropped = Bool
 LockEmptied = Bool
@@ -47,10 +47,9 @@ LockTurn -> LockStolen
 
 LockTurn -> LockTurned ! Disk & MonotonicClock
   ! LockStolen(LockTurn)
-    when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
-      & Mark(MonotonicClock) - LockSince(LockTurn) > 5000000000
+    when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn) & Mark() - LockSince(LockTurn) > 5000000000
   ! LockTurned = LockTurn when LockOwner(LockPath(LockTurn)) = LockOwner(LockTurn)
-  ! LockTurned = LockTurn(LockTurn & LockOwner(LockPath(LockTurn)) & LockSince = Mark(MonotonicClock))
+  ! LockTurned = LockTurn(LockTurn & LockOwner(LockPath(LockTurn)) & LockSince = Mark())
     when LockOwner(LockPath(LockTurn)) != LockOwner(LockTurn)
   ! Slept(Duration = 5000000)
 
@@ -111,17 +110,17 @@ PlacePath & PlaceText -> PlaceRead | IoError ! Disk
   ! PlaceRead = Text(Read) when Read(File = PlacePath) = Read
 
 PlacePath -> PlaceLock | IoError ! Disk & MonotonicClock & Random
-  ! IoError = "no folder is open" when OpenFolder(GetDirectories(Disk)) = Nothing
+  ! IoError = "no folder is open" when OpenFolder(GetDirectories()) = Nothing
   ! PlaceLock = PlaceLock(
     LockTurn(
       Descriptor(OpenFolder)
       & LockOwner = ""
       & LockPath = "{PlacePath}.lock"
-      & LockSince = Mark(MonotonicClock)
-      & PlaceOwner = "{GetRandomU64(Random)}"
+      & LockSince = Mark()
+      & PlaceOwner = "{GetRandomU64()}"
     )
   )
-    when OpenFolder(GetDirectories(Disk)) = OpenFolder
+    when OpenFolder(GetDirectories()) = OpenFolder
 
 PlaceRead = Text
 PlaceReplaced = Nothing

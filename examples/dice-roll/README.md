@@ -5,7 +5,7 @@ Demonstrates `Random`, the host's cryptographically-secure random source
 
 ```canon
 Run -> Nothing ! Output & Random
-  ! new Output = old Output then Remainder(Remainder(GetRandomU64(Random) & 6) + 6 & 6) + 1
+  ! new Output = old Output then Remainder(Remainder(GetRandomU64() & 6) + 6 & 6) + 1
 ```
 
 `GetRandomU64(Random)` draws a fresh signed 64-bit value, positive or

@@ -26,7 +26,8 @@ Nothing -> Loud | Missing
   Missing = Nothing
 
 Nothing -> Quiet | Broken
-  Quiet = 7
+  Broken = "quiet" when ByteAt("a" & 1) = 98
+  Quiet = 7 when ByteAt("a" & 1) != 98
 
 Odd = Int
 Outer = Int

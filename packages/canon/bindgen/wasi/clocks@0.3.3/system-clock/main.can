@@ -2,12 +2,12 @@ Duration from wasi.clocks.types
 Instant from wasi.clocks.system-clock.instant
 
 Clock = Nothing
+GetResolution = Duration
 
-Clock -> GetResolution
+Nothing -> GetResolution ! Clock
   "get-resolution"
 
-Clock -> Now
+Nothing -> Now ! Clock
   "now"
 
-GetResolution = Duration
 Now = Instant

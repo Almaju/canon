@@ -1,5 +1,5 @@
 Nothing -> Told
-  ! Told = "{Seconds(Unix(Clock))}"
+  ! Told = "{Seconds(Unix())}"
 
 Run -> Nothing ! Output
   ! new Output = old Output then Told()

@@ -115,7 +115,7 @@ const MAIN: &str = r#"Label from tag
 
 Name = Text
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then "{Label("\"a\"\n")} {Fee(Parcel(Name = "b" & Weight = 3))}"
 "#;
 

@@ -2,5 +2,5 @@ Now from wasi.clocks.monotonic-clock
 
 Mark = Int
 
-MonotonicClock -> Mark
-  ! Mark = Now(MonotonicClock)
+Nothing -> Mark ! MonotonicClock
+  ! Mark = Now()

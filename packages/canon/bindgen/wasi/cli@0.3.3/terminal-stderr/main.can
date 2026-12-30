@@ -1,7 +1,8 @@
 TerminalOutput from wasi.cli.terminal-output
 
 GetTerminalStderr = Nothing | TerminalOutput
-TerminalStderr = Nothing
 
-TerminalStderr -> GetTerminalStderr
+Nothing -> GetTerminalStderr ! TerminalStderr
   "get-terminal-stderr"
+
+TerminalStderr = Nothing
