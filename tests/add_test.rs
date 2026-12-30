@@ -475,7 +475,10 @@ fn unknown_names_missing_tags_and_the_prelude_are_refused() {
 
     for (source, message) in [
         ("greet@1.0.0", "`greet` names no `<owner>/<name>`"),
-        ("https://example.com/acme/Say_Hi@1.0.0", "malformed dependency"),
+        (
+            "https://example.com/acme/Say_Hi@1.0.0",
+            "malformed dependency",
+        ),
     ] {
         let refused = canon(&["add", source], &dir);
         let stderr = String::from_utf8_lossy(&refused.stderr);
