@@ -78,6 +78,23 @@ fn the_world_exports_the_constructors_as_its_interface() {
 }
 
 #[test]
+fn the_component_says_the_types_that_its_wit_does() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("library-types");
+    fs::create_dir_all(&dir).expect("create the folder");
+    let (wasm, wit) = built();
+    fs::write(dir.join("palette.wasm"), wasm).expect("write the component");
+    fs::write(dir.join("palette.wit"), wit).expect("write its world");
+    let bound = |name: &str| {
+        let files = canon::bindgen::generate_from_path(&dir.join(name)).expect("bind it");
+        let files = files.into_iter().map(|f| (f.relative_path, f.content));
+        let own = files.filter(|(path, _)| path.starts_with("canon/"));
+        own.collect::<std::collections::BTreeMap<_, _>>()
+    };
+    assert!(!bound("palette.wit").is_empty());
+    assert_eq!(bound("palette.wasm"), bound("palette.wit"));
+}
+
+#[test]
 fn an_enum_passes_both_ways() {
     assert_eq!(call("name", &[Val::Enum("dark".into())]), string("dark"));
     assert_eq!(

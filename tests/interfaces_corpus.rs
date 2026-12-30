@@ -235,6 +235,19 @@ fn canonc_reads_the_same_interfaces() {
 
     let dir = canonc.parent().unwrap().join("corners");
     std::fs::create_dir_all(&dir).unwrap();
+    let sealed = |name: &str, component: &[u8]| {
+        let path = dir.join(name);
+        std::fs::write(&path, canon::wit::sealed(component)).unwrap();
+        compare(&[path], wit_component::decode(component).unwrap().resolve());
+    };
+    let packages: Vec<_> = resolve.packages.iter().map(|(id, _)| id).collect();
+    for id in packages {
+        let package = wit_component::encode(&resolve, id, false).unwrap();
+        sealed("package.hex", &package);
+    }
+    let shipped = "tests/fixtures/packages/sqlite/components/sqlite.wasm";
+    sealed("shipped.hex", &std::fs::read(root.join(shipped)).unwrap());
+    sealed("own.hex", &std::fs::read(&canonc).unwrap());
     let paths = [dir.join("first.wit"), dir.join("second.wit")];
     for (path, text) in paths.iter().zip(TWO_FILES) {
         std::fs::write(path, text).unwrap();

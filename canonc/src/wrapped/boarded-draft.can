@@ -27,31 +27,6 @@ HomeKeys & HomeName & WrappedDraft -> SeatedDraft
       )
   )
 
-HomeName & HomeSheet & WorldView & WrappedDraft -> MooredDraft
-  InstanceSheet = DefinedSheet(
-    HexBody = "42{LebHex(Int = SheetSize(HomeSheet) + Length(HomeLeaves(HomeName & WorldView)))}{
-      SheetHex(HomeSheet)
-    }"
-    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
-    & TypeSheet(WrappedDraft)
-  )
-  MooredDraft = LaidDraft(
-    HexBody = "01{
-      RowHex(
-        RowHead = "00"
-        & RowName = Text(HomeName)
-        & RowSort = "05"
-        & SeatIndex = SheetSize(TypeSheet(WrappedDraft))
-      )
-    }"
-    & SectionId = "0a"
-    & WrappedDraft = WrappedDraft(
-        WrappedDraft
-        & BoardedHomes = (BoardedHomes(WrappedDraft) then Text(HomeName))
-        & TypeSheet = InstanceSheet
-      )
-  )
-
 HomeName & TypeSheet & WorldView -> HomeSheet
   HomeScene = TypeScene(ForeignSeats = TypeSeats(TypeSheet) & Lore(WorldView) & SceneHome = HomeName)
   HomeSheet = Folded(
@@ -67,6 +42,16 @@ HomeName & TypeSheet & WorldView -> HomeSheet
     & (Text & TypeSheet -> TypeSheet
         = SeatedSheet(SeatKey = Text & TypeScene = HomeScene & TypeSheet)
       )
+  )
+
+HomeName & TypeSheet & WorldView -> InstanceSheet
+  HomeSheet = HomeSheet(HomeName & TypeSheet & WorldView)
+  InstanceSheet = DefinedSheet(
+    HexBody = "42{LebHex(Int = SheetSize(HomeSheet) + Length(HomeLeaves(HomeName & WorldView)))}{
+      SheetHex(HomeSheet)
+    }"
+    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+    & TypeSheet
   )
 
 HomeName & WorldView & WrappedDraft -> BoardedDraft
@@ -87,18 +72,32 @@ HomeName & WorldView & WrappedDraft -> BoardedDraft
   BoardedDraft = SeatedDraft(
     HomeKeys(HomeName & WorldView)
     & HomeName
-    & WrappedDraft = MooredDraft(
-        HomeName
-        & HomeSheet = HomeSheet(HomeName & TypeSheet(AheadDraft) & WorldView)
-        & WorldView
-        & WrappedDraft = AheadDraft
-      )
+    & WrappedDraft = MooredDraft(HomeName & WorldView & WrappedDraft = AheadDraft)
   )
     when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft)) = False
       & ShipmentIndex(HomeName & Shipments(WorldView)) = Nothing
   BoardedDraft = WrappedDraft when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft))
 
+HomeName & WorldView & WrappedDraft -> MooredDraft
+  MooredDraft = LaidDraft(
+    HexBody = "01{
+      RowHex(
+        RowHead = "00"
+        & RowName = Text(HomeName)
+        & RowSort = "05"
+        & SeatIndex = SheetSize(TypeSheet(WrappedDraft))
+      )
+    }"
+    & SectionId = "0a"
+    & WrappedDraft = WrappedDraft(
+        WrappedDraft
+        & BoardedHomes = (BoardedHomes(WrappedDraft) then Text(HomeName))
+        & TypeSheet = InstanceSheet(HomeName & TypeSheet(WrappedDraft) & WorldView)
+      )
+  )
+
 HomeSheet = TypeSheet
+InstanceSheet = TypeSheet
 LeafName = Text
 
 LeafName & TypeScene & TypeSheet -> LeafSheet

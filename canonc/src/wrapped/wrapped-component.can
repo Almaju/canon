@@ -1,9 +1,9 @@
 KeyHome & WitKey from bindings
-Library & Lore & Shape & Unread from interfaces
+Library & Lore & Unread from interfaces
 Nth & Sheet & Sheets from canonc
+SheetText from canonc.stamped
 Texts & Unique from written
 
-ComponentHex = Text
 ExportHomes = List(Text)
 
 ExportPorts -> ExportHomes
@@ -11,6 +11,7 @@ ExportPorts -> ExportHomes
     Texts = List(ExportPorts & (Text -> Text = KeyHome(WitKey = Text(ExportKey(ExportPort = Text)))))
   )
 
+FinalDraft = WrappedDraft
 ImportHomes = List(Text)
 
 ImportHomes & WorldView & WrappedDraft -> MainDraft
@@ -42,6 +43,39 @@ ImportHomes & WorldView & WrappedDraft -> MainDraft
 ImportPorts -> ImportHomes
   ImportHomes = Unique(Texts = List(ImportPorts & (Text -> Text = PortHome(ImportPort = Text))))
 
+LibraryText = Text
+
+LibraryText & ShipmentMarks & WorldView -> WrappedComponent
+  WrappedComponent = "{SheetText(Text = SheetHex(TypeSheet(WrappedDraft)))}{
+    SheetText(Text = WorldText(LibraryText & WorldView & WrappedDraft))
+  }{SheetText(Text = ShipmentMarks)}"
+  WrappedDraft = FinalDraft(WorldView)
+
+LibraryText & WorldView & WrappedDraft -> WorldText
+  WorldExports = Folded(
+    ExportHomes(ExportPorts(WorldView))
+    & WorldExports = ""
+    & (Text & WorldExports -> WorldExports
+        WorldExports = "{WorldExports}  export {Sheet(Nth = 2 & Sheets = Split(Separator = "/" & Text))};\n"
+          when LibraryText != ""
+        WorldExports = "{WorldExports}  export {Text};\n" when LibraryText = ""
+      )
+  )
+  WorldHead = "package root:component;\n" when LibraryText = ""
+  WorldHead = Text(LibraryText) when LibraryText != ""
+  WorldImports = Folded(
+    Filtered(
+      BoardedHomes(WrappedDraft)
+      & (Contains(Text & "/")
+           & Length(
+               Filtered(Shipments(WorldView) & Contains(Contained = Text & GivenHomes(Shipment)))
+             ) = 0)
+    )
+    & WorldImports = ""
+    & (Text & WorldImports -> WorldImports = "{WorldImports}  import {Text};\n")
+  )
+  WorldText = "{WorldHead}\nworld root {{\n{WorldImports}{WorldExports}}}\n"
+
 MainDraft = WrappedDraft
 ModuleRows = NumberedRows
 
@@ -55,25 +89,28 @@ Nothing -> RoomDraft
 
 RoomDraft = WrappedDraft
 
-Sheets -> WorldView | Unread
-  WorldView = WorldView(
-    ExportPorts = Sheets(Text = Sheet(Nth = 3 & Sheets))
-    & ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
-    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 3))
-    & Shipments = List(
-        Sheets(Text = Sheet(Nth = 1 & Sheets))
-        & (Text -> Shipment
-            = Shipment(
-                GivenHomes = Split(Separator = " " & Text = Sheet(Nth = 2 & Sheets(Text)))
-                & NeededHomes = Split(Separator = " " & Text = Sheet(Nth = 1 & Sheets(Text)))
-              )
-          )
+Sheets -> WrappedComponent
+  Fleet = Fleet(
+    ImportHomes(ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets)))
+    & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets))
+  )
+  WrappedComponent = "!{Unread}" when Library(Lore(Fleet) & Texts = Skipped(Sheets & 3)) = Unread
+  WrappedComponent = WrappedComponent(
+    LibraryText = Sheet(Nth = 4 & Sheets)
+    & ShipmentMarks(Fleet)
+    & WorldView = WorldView(
+        ExportPorts = Sheets(Text = Sheet(Nth = 3 & Sheets))
+        & ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
+        & Lore = Library
+        & Shipments(Fleet)
       )
   )
+    when Library(Lore(Fleet) & Texts = Skipped(Sheets & 3)) = Library
 
-Sheets -> WrappedComponent
-  WrappedComponent = "!{Unread}" when WorldView(Sheets) = Unread
-  WrappedComponent = ComponentHex(WorldView) when WorldView(Sheets) = WorldView
+WorldExports = Text
+WorldHead = Text
+WorldImports = Text
+WorldText = Text
 
 WorldView -> BoardedHomes
   BoardedHomes = Unique(
@@ -84,7 +121,7 @@ WorldView -> BoardedHomes
             ))
   )
 
-WorldView -> ComponentHex
+WorldView -> FinalDraft
   BoardedDraft = Folded(
     BoardedHomes(WorldView)
     & WrappedDraft = RoomDraft()
@@ -92,21 +129,17 @@ WorldView -> ComponentHex
         = BoardedDraft(HomeName = Text & WorldView & WrappedDraft)
       )
   )
-  ComponentHex = SheetHex(
-    TypeSheet(
-      WrappedDraft = Folded(
-        ExportHomes(ExportPorts(WorldView))
-        & WrappedDraft = MainDraft
-        & (Text & WrappedDraft -> WrappedDraft
-            = ExportedDraft(
-                ExportHome = Text
-                & MainIndex = Length(ImportHomes(ImportPorts(WorldView))) + 1
-                & WorldView
-                & WrappedDraft
-              )
+  FinalDraft = Folded(
+    ExportHomes(ExportPorts(WorldView))
+    & WrappedDraft = MainDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = ExportedDraft(
+            ExportHome = Text
+            & MainIndex = Length(ImportHomes(ImportPorts(WorldView))) + 1
+            & WorldView
+            & WrappedDraft
           )
       )
-    )
   )
   MainDraft = MainDraft(ImportHomes(ImportPorts(WorldView)) & WorldView & WrappedDraft = BoardedDraft)
 

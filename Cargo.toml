@@ -33,19 +33,12 @@ lto = "thin"
 codegen-units = 1
 
 # The docs playground ships the compiler over the wire, so this artifact
-# is tuned for bytes rather than speed: ~770 KB gzipped against ~1.04 MB
-# from the plain release profile. Compile time in the page is unaffected —
-# playground programs are one file.
+# is tuned for bytes rather than speed: ~150 KB gzipped. Compile time in the
+# page is unaffected — playground programs are one file.
 [profile.playground]
 inherits = "release"
 opt-level = "z"
 strip = true
-
-[dependencies]
-# Component Model (Bytecode Alliance — pin to same minor version). 0.263
-# matches the wasmparser that wasmtime 51 bundles internally.
-wit-parser    = "0.263"
-wit-component = "0.263"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Embedded runtime: WASI 0.3 (`p3`) on wasmtime's default features.
@@ -69,7 +62,11 @@ http          = { version = "1", default-features = false }
 bytes         = { version = "1", default-features = false }
 
 [dev-dependencies]
+# What `canonc` writes and reads, read by others. 0.263 is the version that
+# wasmtime 51 bundles.
 wasmparser    = "0.263"
+wit-component = "0.263"
+wit-parser    = "0.263"
 
 # `canon-window` is its own crate so `canon` never links the GUI libraries.
 [workspace]

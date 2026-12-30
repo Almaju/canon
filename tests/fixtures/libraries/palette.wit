@@ -1,72 +1,31 @@
-package root:component;
+package canon:palette;
+
+interface palette {
+  record address { city: string, country: string, door: string, floor: string, hall: string, region: string, road: string, tower: string, zone: string }
+  variant paint { mixed(s64), named(string), plain }
+  enum shade { dark, light }
+  record swatch { name: string, shade: shade }
+  posted: async func(address: address) -> address;
+  moved: func(address: address) -> address;
+  count-from-unit: async func() -> s64;
+  count-from-swatches: async func(swatches: list<swatch>) -> s64;
+  hex: func(text: string) -> result<string, string>;
+  hex-digits: func(text: string) -> option<string>;
+  hex-digit: func(int: s64) -> option<s64>;
+  label-from-paint: func(paint: paint) -> string;
+  label-from-swatch: func(swatch: swatch) -> string;
+  name: func(shade: shade) -> string;
+  names: func(swatches: list<swatch>) -> list<string>;
+  paint-from-name: func(name: string) -> paint;
+  percent: func(int: s64) -> result<s64, string>;
+  shade-from-name: func(name: string) -> result<shade, string>;
+  swatch-from-name: func(name: string) -> swatch;
+  titled: func(name: string, text: string) -> string;
+}
 
 world root {
   import wasi:cli/environment@0.3.3;
   import wasi:cli/types@0.3.3;
   import wasi:cli/stdout@0.3.3;
-
-  export canon:palette/palette;
-}
-package canon:palette {
-  interface palette {
-    record address {
-      city: string,
-      country: string,
-      door: string,
-      floor: string,
-      hall: string,
-      region: string,
-      road: string,
-      tower: string,
-      zone: string,
-    }
-
-    variant paint {
-      mixed(s64),
-      named(string),
-      plain,
-    }
-
-    enum shade {
-      dark,
-      light,
-    }
-
-    record swatch {
-      name: string,
-      shade: shade,
-    }
-
-    posted: async func(address: address) -> address;
-
-    moved: func(address: address) -> address;
-
-    count-from-unit: async func() -> s64;
-
-    count-from-swatches: async func(swatches: list<swatch>) -> s64;
-
-    hex: func(text: string) -> result<string, string>;
-
-    hex-digits: func(text: string) -> option<string>;
-
-    hex-digit: func(int: s64) -> option<s64>;
-
-    label-from-paint: func(paint: paint) -> string;
-
-    label-from-swatch: func(swatch: swatch) -> string;
-
-    name: func(shade: shade) -> string;
-
-    names: func(swatches: list<swatch>) -> list<string>;
-
-    paint-from-name: func(name: string) -> paint;
-
-    percent: func(int: s64) -> result<s64, string>;
-
-    shade-from-name: func(name: string) -> result<shade, string>;
-
-    swatch-from-name: func(name: string) -> swatch;
-
-    titled: func(name: string, text: string) -> string;
-  }
+  export palette;
 }

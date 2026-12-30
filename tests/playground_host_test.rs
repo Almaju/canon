@@ -62,7 +62,8 @@ fn compile(source: &str) -> Vec<u8> {
         errors.is_empty(),
         "checker rejected the program: {errors:?}"
     );
-    codegen::generate(&loaded, "").expect("canonc compiles it")
+    let built = codegen::generate(&loaded, "").expect("canonc compiles it");
+    built.bytes
 }
 
 /// The nested core modules, in the order the component declares them —

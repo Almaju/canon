@@ -3,6 +3,7 @@
 //! to compile and what to print; here is what it asks of the machine.
 
 use crate::toolchain;
+use canon::codegen::Built;
 use canon::error::CanonError;
 use canon::loader::{self, LoadResult};
 use canon::reading::sheets;
@@ -58,7 +59,10 @@ impl Machine {
             ("build", [entry, folder, stem]) => {
                 return done(build(entry, Path::new(folder), stem));
             }
-            ("compile", [entry]) => return self.keep(entry, compile(entry)),
+            ("compile", [entry]) => {
+                let compiled = compile(entry).map(|(worlds, built)| (worlds, built.bytes));
+                return self.keep(entry, compiled);
+            }
             ("open", [wasm]) => {
                 let bytes =
                     fs::read(wasm).map_err(|e| eprintln!("error: cannot read `{wasm}`: {e}"));
@@ -433,18 +437,18 @@ fn test_files(dir: &Path) -> Vec<String> {
 /// What the program entered at `entry` compiles to, with the letters of the
 /// worlds it starts in: a component, or a web app's core module. `None` once a
 /// failure is reported.
-fn compile(entry: &str) -> Option<(String, Vec<u8>)> {
+fn compile(entry: &str) -> Option<(String, Built)> {
     let loaded = load(entry, loader::load_module)?;
     if !is_right(entry, &loaded) {
         return None;
     }
-    let bytes = generate(entry, &loaded)
+    let built = generate(entry, &loaded)
         .map_err(|e| eprintln!("error: {e}"))
         .ok()?;
-    Some((loaded.stamped.worlds, bytes))
+    Some((loaded.stamped.worlds, built))
 }
 
-fn generate(entry: &str, loaded: &LoadResult) -> Result<Vec<u8>, String> {
+fn generate(entry: &str, loaded: &LoadResult) -> Result<Built, String> {
     if !loaded.library {
         return codegen::generate(loaded, "");
     }
@@ -461,7 +465,7 @@ fn generate(entry: &str, loaded: &LoadResult) -> Result<Vec<u8>, String> {
 
 /// Writes the artifacts of the program entered at `entry` into `folder`.
 fn build(entry: &str, folder: &Path, stem: &str) -> bool {
-    let Some((worlds, component_bytes)) = compile(entry) else {
+    let Some((worlds, built)) = compile(entry) else {
         return false;
     };
 
@@ -469,7 +473,7 @@ fn build(entry: &str, folder: &Path, stem: &str) -> bool {
     // pair — the output is a directory you can serve as-is (or open
     // via `canon run`, which serves it for you).
     if worlds.contains('p') {
-        if let Err(e) = canon::webhost::write_bundle(folder, stem, &component_bytes) {
+        if let Err(e) = canon::webhost::write_bundle(folder, stem, &built.bytes) {
             eprintln!("error: {e}");
             return false;
         }
@@ -505,18 +509,17 @@ fn build(entry: &str, folder: &Path, stem: &str) -> bool {
         return true;
     }
 
-    let wit_text = codegen::generate_wit(&component_bytes);
     let wasm_path = folder.join(format!("{}.wasm", stem));
     let wit_path = folder.join(format!("{}.wit", stem));
     if let Err(e) = fs::create_dir_all(folder) {
         eprintln!("error: {e}");
         return false;
     }
-    if let Err(e) = fs::write(&wasm_path, &component_bytes) {
+    if let Err(e) = fs::write(&wasm_path, &built.bytes) {
         eprintln!("error: {e}");
         return false;
     }
-    if let Err(e) = fs::write(&wit_path, wit_text.as_bytes()) {
+    if let Err(e) = fs::write(&wit_path, &built.wit) {
         eprintln!("error: {e}");
         return false;
     }

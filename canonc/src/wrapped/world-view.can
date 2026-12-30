@@ -62,6 +62,7 @@ FrontierKeys & KnownKeys & Lore -> ReachedKeys
     when First(FrontierKeys) = Text & Contains(Contained = Text & KnownKeys)
 
 GivenHomes = List(Text)
+GivenLeaves = List(Text)
 HomeKeys = List(Text)
 HomeLeaves = List(Text)
 HomeName = Text
@@ -98,7 +99,11 @@ HomeName & WorldView -> HomeKeys
   HomeKeys = Filtered(ReachedKeys(WorldView) & KeyHome(WitKey = Text) = HomeName)
 
 HomeName & WorldView -> HomeLeaves
-  HomeLeaves = Unique(Texts = (NeededLeaves then PortLeaves))
+  GivenLeaves = List(
+    HomePorts(ExportHome = HomeName & WorldView)
+    & (Text -> Text = ExportLeaf(ExportPort = Text))
+  )
+  HomeLeaves = Unique(Texts = (NeededLeaves then PortLeaves then GivenLeaves))
   NeededLeaves = List(
     Filtered(
       List(Keys(Lore(WorldView)) & (Text -> Text = Text))
