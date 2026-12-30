@@ -15,7 +15,7 @@ Items & Texts -> Emitted
   Emitted = Emitted(Harbour) when Harbour(Flowing(Items) & Texts) = Harbour
 
 Source -> Emitted
-  Emitted = "" when PackageName != "" & Length(ExportItems) = 0
+  Emitted = "0061736d01000000" when PackageName != "" & Length(ExportItems) = 0
   Emitted = Emitted(
     Items = (Foraged(Sheets) then ExportItems)
     & Texts = (Skipped(Sheets & 3) then LibraryText(LibraryDraft & PackageName))
