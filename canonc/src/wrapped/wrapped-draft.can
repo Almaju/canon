@@ -1,0 +1,61 @@
+BoardedHomes = List(Text)
+CoreAliased = WrappedDraft
+CoreCount = Int
+CoreDraft = WrappedDraft
+FuncCount = Int
+GrownRows = NumberedRows
+
+HexBody & SectionId & WrappedDraft -> LaidDraft
+  LaidDraft = WrappedDraft(
+    WrappedDraft
+    & TypeSheet = TypeSheet(
+        TypeSheet(WrappedDraft)
+        & SheetHex = "{SheetHex(TypeSheet(WrappedDraft))}{SectionHex(HexBody & SectionId)}"
+      )
+  )
+
+HexBody & WrappedDraft -> CoreDraft
+  CoreDraft = WrappedDraft(
+    LaidDraft(HexBody = "01{HexBody}" & SectionId = "08" & WrappedDraft)
+    & CoreCount = CoreCount(WrappedDraft) + 1
+  )
+
+LaidDraft = WrappedDraft
+
+Nothing -> VacantDraft
+  VacantDraft = WrappedDraft(
+    BoardedHomes = List(Text)()
+    & CoreCount = 0
+    & FuncCount = 0
+    & TypeSheet(SheetHex = "" & SheetSize = 0 & TypeSeats = Map(Text & Int)())
+  )
+
+NumberedRows = HexBody & SeatIndex
+
+NumberedRows & RowHead & RowName & RowSort -> GrownRows
+  GrownRows = NumberedRows(
+    HexBody = "{HexBody(NumberedRows)}{RowHex(RowHead & RowName & RowSort & SeatIndex(NumberedRows))}"
+    & SeatIndex = SeatIndex(NumberedRows) + 1
+  )
+
+RowHead = Text
+
+RowHead & RowName & RowSort & SeatIndex -> RowHex
+  RowHex = "{RowHead}{NameHex(Text = Text(RowName))}{RowSort}{LebHex(Int = SeatIndex)}"
+
+RowHex = Text
+RowName = Text
+
+RowName & SeatIndex & WrappedDraft -> CoreAliased
+  CoreAliased = WrappedDraft(
+    LaidDraft(
+      HexBody = "01000001{LebHex(Int = SeatIndex)}{NameHex(Text = Text(RowName))}"
+      & SectionId = "06"
+      & WrappedDraft
+    )
+    & CoreCount = CoreCount(WrappedDraft) + 1
+  )
+
+RowSort = Text
+VacantDraft = WrappedDraft
+WrappedDraft = BoardedHomes & CoreCount & FuncCount & TypeSheet

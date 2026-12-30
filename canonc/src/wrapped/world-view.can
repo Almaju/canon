@@ -1,0 +1,138 @@
+KeyHome & WitKey from bindings
+Loads & Lore & Shape from interfaces
+Nth & Sheet & Sheets from canonc
+Texts & Unique from written
+
+DirectHomes = List(Text)
+ExportKey = SeatKey
+ExportPort = Text
+
+ExportPort -> ExportKey
+  ExportKey = ExportPort when StartsWith(Text(ExportPort) & "[") = False
+  ExportKey = Substring(
+    Text(ExportPort)
+    & From = SplitAt(Separator = "]" & Text = Text(ExportPort)) + 1
+    & To = Length(ExportPort)
+  )
+    when StartsWith(Text(ExportPort) & "[")
+
+ExportPorts = List(Text)
+
+ExportPorts & ImportPorts & Lore -> WorldView
+  ExportKeys = Folded(
+    ExportPorts
+    & NamedKeys = List(Text)()
+    & (NamedKeys & Text -> NamedKeys
+        = NamedKeys
+            then NamedKeys(Lore & Shape = SeatShape(Lore & SeatKey = ExportKey(ExportPort = Text)))
+      )
+  )
+  ImportKeys = Folded(
+    Filtered(ImportPorts & IsWitHome(PortHome(ImportPort = Text)))
+    & NamedKeys = List(Text)()
+    & (NamedKeys & Text -> NamedKeys = NamedKeys then PortKeys(ImportPort = Text & Lore))
+  )
+  WorldView = WorldView(
+    ExportPorts
+    & ImportPorts
+    & Lore
+    & ReachedKeys = ReachedKeys(FrontierKeys = (ImportKeys then ExportKeys) & KnownKeys = List(Text)() & Lore)
+  )
+
+FrontierKeys = List(Text)
+
+FrontierKeys & KnownKeys & Lore -> ReachedKeys
+  ReachedKeys = KnownKeys when First(FrontierKeys) = Nothing
+  ReachedKeys = ReachedKeys(
+    FrontierKeys = (NamedKeys(Lore & Shape = SeatShape(Lore & SeatKey = Text)) then Skipped(FrontierKeys & 1))
+    & KnownKeys = (KnownKeys then Text)
+    & Lore
+  )
+    when First(FrontierKeys) = Text & Contains(Contained = Text & KnownKeys) = False
+  ReachedKeys = ReachedKeys(FrontierKeys = Skipped(FrontierKeys & 1) & KnownKeys & Lore)
+    when First(FrontierKeys) = Text & Contains(Contained = Text & KnownKeys)
+
+HomeKeys = List(Text)
+HomeLeaves = List(Text)
+HomeName = Text
+
+HomeName & ImportPorts -> ModulePorts
+  ModulePorts = Filtered(ImportPorts & PortHome(ImportPort = Text) = Text(HomeName))
+
+HomeName & WorldView -> DirectHomes
+  DirectHomes = Filtered(
+    Unique(
+      Texts = Folded(
+        (HomeKeys(HomeName & WorldView)
+           then List(HomeLeaves(HomeName & WorldView) & (Text -> Text = "{HomeName}#{Text}")))
+        & DirectHomes = List(Text)()
+        & (DirectHomes & Text -> DirectHomes
+            = DirectHomes
+                then List(
+                       NamedKeys(
+                         Lore(WorldView)
+                         & Shape = SeatShape(Lore(WorldView) & SeatKey = Text)
+                       )
+                       & (Text -> Text = KeyHome(WitKey = Text))
+                     )
+          )
+      )
+    )
+    & Text != HomeName
+  )
+
+HomeName & WorldView -> HomeKeys
+  HomeKeys = Filtered(ReachedKeys(WorldView) & KeyHome(WitKey = Text) = HomeName)
+
+HomeName & WorldView -> HomeLeaves
+  HomeLeaves = Unique(
+    Texts = List(
+      Filtered(
+        ModulePorts(HomeName & ImportPorts(WorldView))
+        & PortTag(PortField(ImportPort = Text)) != "resource-drop"
+      )
+      & (Text -> Text = PortLeaf(PortField(ImportPort = Text)))
+    )
+  )
+
+ImportPort = Text
+
+ImportPort & Lore -> PortKeys
+  PortKeys = List("{PortHome(ImportPort)}.{PortLeaf(PortField(ImportPort))}")
+    when PortTag(PortField(ImportPort)) = "resource-drop"
+  PortKeys = NamedKeys(
+    Lore
+    & Shape = SeatShape(Lore & SeatKey = "{PortHome(ImportPort)}#{PortLeaf(PortField(ImportPort))}")
+  )
+    when PortTag(PortField(ImportPort)) != "resource-drop"
+
+ImportPort -> PortField
+  PortField = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text(ImportPort)))
+
+ImportPort -> PortHome
+  PortHome = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text(ImportPort)))
+
+ImportPorts = List(Text)
+IsWitHome = Bool
+KnownKeys = List(Text)
+
+Lore & Shape -> NamedKeys
+  NamedKeys = Folded(
+    Loads(Arms(Shape))
+    & NamedKeys = List(Text)()
+    & (NamedKeys & Shape -> NamedKeys = NamedKeys then NamedKeys(Lore & Shape))
+  )
+    when Value(Key = Text(Family(Shape)) & Map = Lore) = Nothing
+  NamedKeys = List(Text = Family(Shape))
+    when Value(Key = Text(Family(Shape)) & Map = Lore) != Nothing
+
+ModulePorts = ImportPorts
+NamedKeys = List(Text)
+PortHome = Text
+
+PortHome -> IsWitHome
+  IsWitHome = (PortHome != "$root" & StartsWith(Text(PortHome) & "[export]") = False)
+
+PortKeys = List(Text)
+ReachedKeys = List(Text)
+WorldView = ExportPorts & ImportPorts & Lore & ReachedKeys

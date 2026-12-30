@@ -1,0 +1,142 @@
+Dotless & Title from checked
+Nth & Sheet & Sheets from canonc
+
+ExportHome = HomeName
+
+ExportHome & FuncIndex & WorldView & WrappedDraft -> OfferedDraft
+  FuncRows = FuncRows(
+    HomePorts(ExportHome & WorldView)
+    & NumberedRows(HexBody = HomeArguments & SeatIndex = FuncIndex)
+    & RowHead = PortHead
+  )
+  HomeArguments = Folded(
+    DirectHomes(HomeName = ExportHome & WorldView)
+    & HomeArguments = ""
+    & (HomeArguments & Text -> HomeArguments
+        = "{HomeArguments}{
+            RowHex(
+              RowHead = ""
+              & RowName = Text
+              & RowSort = "05"
+              & SeatIndex = HomeIndex(BoardedHomes(WrappedDraft) & HomeName = Text)
+            )
+          }"
+      )
+  )
+  HomeTypes = HomeTypes(ExportHome & TypeSheet(WrappedDraft))
+  OfferedDraft = LaidDraft(
+    HexBody = "010000{
+      LebHex(
+        Int = Length(DirectHomes(HomeName = ExportHome & WorldView))
+          + Length(HomePorts(ExportHome & WorldView))
+      )
+    }{HexBody(FuncRows)}"
+    & SectionId = "05"
+    & WrappedDraft = LaidDraft(HexBody = ShimHex(ExportHome & WorldView) & SectionId = "04" & WrappedDraft)
+  )
+    when Length(DirectHomes(HomeName = ExportHome & WorldView)) != 0
+  OfferedDraft = LaidDraft(
+    HexBody = "0101{LebHex(Int = Length(HomeTypes) + Length(HomePorts(ExportHome & WorldView)))}{TypeRows}{
+      HexBody(FuncRows)
+    }"
+    & SectionId = "05"
+    & WrappedDraft
+  )
+    when Length(DirectHomes(HomeName = ExportHome & WorldView)) = 0
+  PortHead = "" when Length(DirectHomes(HomeName = ExportHome & WorldView)) != 0
+  PortHead = "00" when Length(DirectHomes(HomeName = ExportHome & WorldView)) = 0
+  TypeRows = Folded(
+    HomeTypes
+    & TypeRows = ""
+    & (Text & TypeRows -> TypeRows
+        = "{TypeRows}{
+            RowHex(
+              RowHead = "00"
+              & RowName = Dotless(Title = Text)
+              & RowSort = "03"
+              & SeatIndex = SeatIndex(SeatKey = Text & TypeSeats(TypeSheet(WrappedDraft)))
+            )
+          }"
+      )
+  )
+
+ExportHome & MainIndex & WorldView & WrappedDraft -> ExportedDraft
+  ExportedDraft = LaidDraft(
+    HexBody = "01{
+      RowHex(
+        RowHead = "00"
+        & RowName = Text(ExportHome)
+        & RowSort = "05"
+        & SeatIndex = Length(BoardedHomes(WrappedDraft))
+      )
+    }00"
+    & SectionId = "0b"
+    & WrappedDraft = OfferedDraft(
+        ExportHome
+        & FuncIndex = FuncCount(WrappedDraft)
+        & WorldView
+        & WrappedDraft = LiftedDraft
+      )
+  )
+  LiftedDraft = Folded(
+    HomePorts(ExportHome & WorldView)
+    & WrappedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = LiftedPort(ExportPort = Text & MainIndex & WorldView & WrappedDraft)
+      )
+  )
+
+ExportLeaf = Text
+
+ExportPort & MainIndex & WorldView & WrappedDraft -> LiftedPort
+  CalledDraft = CoreAliased(
+    RowName = "[callback]{ExportPort}"
+    & SeatIndex = MainIndex
+    & WrappedDraft = NamedDraft
+  )
+  IsAsyncLift = StartsWith(Text(ExportPort) & "[async-lift]")
+  LiftOptions = "030003000400" when IsAsyncLift = False
+  LiftOptions = "0500030004000607{LebHex(Int = CoreCount(NamedDraft))}" when IsAsyncLift
+  LiftedPort = WrappedDraft(
+    LaidDraft(
+      HexBody = "010000{LebHex(Int = CoreCount(WrappedDraft))}{LiftOptions}{
+        LebHex(Int = SheetSize(TypeSheet = PortSheet) - 1)
+      }"
+      & SectionId = "08"
+      & WrappedDraft = WrappedDraft(ReadyDraft & TypeSheet = PortSheet)
+    )
+    & FuncCount = FuncCount(WrappedDraft) + 1
+  )
+  NamedDraft = CoreAliased(RowName = Text(ExportPort) & SeatIndex = MainIndex & WrappedDraft)
+  PortSheet = PortSheet(ExportPort & TypeSheet(ReadyDraft) & WorldView)
+  ReadyDraft = CalledDraft when IsAsyncLift
+  ReadyDraft = NamedDraft when IsAsyncLift = False
+
+ExportPort -> ExportLeaf
+  ExportLeaf = Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text = Text(ExportKey(ExportPort))))
+
+ExportedDraft = WrappedDraft
+FuncIndex = Int
+FuncRows = NumberedRows
+HomeArguments = Text
+
+HomePorts & NumberedRows & RowHead -> FuncRows
+  FuncRows = Folded(
+    HomePorts
+    & NumberedRows
+    & (NumberedRows & Text -> NumberedRows
+        = GrownRows(
+            NumberedRows
+            & RowHead
+            & RowName = Text(ExportLeaf(ExportPort = Text))
+            & RowSort = "01"
+          )
+      )
+  )
+
+LiftedDraft = WrappedDraft
+LiftedPort = WrappedDraft
+MainIndex = Int
+OfferedDraft = WrappedDraft
+PortHead = RowHead
+TypeRows = Text

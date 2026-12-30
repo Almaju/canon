@@ -1,0 +1,21 @@
+Code & Hexed & Leb & Octets & Sleb from canonc
+
+HexBody = Text
+
+HexBody & SectionId -> SectionHex
+  SectionHex = "{SectionId}{LebHex(Int = Quotient(Length(HexBody) & 2))}{HexBody}"
+
+Int -> LebHex
+  LebHex = Hexed(Code = Leb(Int))
+
+Int -> SlebHex
+  SlebHex = Hexed(Code = Sleb(Int))
+
+LebHex = Text
+NameHex = Text
+SectionHex = Text
+SectionId = Text
+SlebHex = Text
+
+Text -> NameHex
+  NameHex = "{LebHex(Int = Length(Text))}{Hexed(Code = Octets(Text))}"

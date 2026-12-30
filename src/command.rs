@@ -4,7 +4,6 @@
 
 use crate::toolchain;
 use canon::error::CanonError;
-use canon::library::Library;
 use canon::loader::{self, LoadResult};
 use canon::reading::sheets;
 use canon::webhost::WebAssets;
@@ -462,18 +461,17 @@ fn plugged(entry: &str, bytes: Vec<u8>) -> Option<Vec<u8>> {
 
 fn generate(entry: &str, loaded: &LoadResult) -> Result<Vec<u8>, String> {
     if !loaded.library {
-        return codegen::generate(loaded, None);
+        return codegen::generate(loaded, "");
     }
     let package = Path::new(entry)
         .canonicalize()
         .ok()
         .and_then(|src| Some(src.parent()?.file_name()?.to_str()?.to_string()))
         .unwrap_or_default();
-    let library = Library::new(loaded, &package)?;
-    for why in &library.skipped {
+    for why in canon::library::skipped(loaded, &package)?.lines() {
         eprintln!("note: not exported: {why}");
     }
-    codegen::generate(loaded, Some(&library))
+    codegen::generate(loaded, &package)
 }
 
 /// Writes the artifacts of the program entered at `entry` into `folder`.

@@ -10,6 +10,7 @@ LibraryAnswer from shipping
 Rehearsed from rehearsed
 Score from score
 Unread from written
+WrappedComponent from wrapped
 WrittenBindings from bindings
 
 Feedback = Text
@@ -37,7 +38,8 @@ Phase & Text -> Feedback
             | "stamped"
             | "survey"
             | "titles"
-            | "worlds")
+            | "worlds"
+            | "wrapped")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
   Feedback = EditorAnswer(Sheets(Text)) when Phase = "editor"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
@@ -56,4 +58,5 @@ Phase & Text -> Feedback
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"
+  Feedback = WrappedComponent(Sheets(Text)) when Phase = "wrapped"
   Feedback = WrittenBindings(Sheets(Text)) when Phase = "bindings"

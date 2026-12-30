@@ -129,16 +129,14 @@ Assembly & Data & Imports & Index & Sluice -> Handled
         then List(Responder(Index & Sluice))
         then List(Unhexed(Nibbles = "040041000b"))
   Externs = Externs(Bodies)
-  Handled = Built(
+  Handled = RoomedWasm(
     Bodies = Furnished(Bodies = Outfitted(Bodies = Equipped(Bodies & Externs) & Externs) & Externs)
     & Count = Count(Assembly) + 2
     & Data
-    & Exported = 4
-    & Exports = (Unhexed(Nibbles = "066d656d6f727902000c636162695f7265616c6c6f6300")
-         then Leb(Length(Externs) + 27)
-         then Unhexed(
-                Nibbles = "2a5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
-              )
+    & Exported = 2
+    & Exports = (Unhexed(
+           Nibbles = "2a5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
+         )
          then Leb(Count(Assembly) + 10 + Length(Externs))
          then Unhexed(
                 Nibbles = "345b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
@@ -155,16 +153,14 @@ Assembly & Data & Imports & Index & Sluice -> Handled
 Assembly & Data & Imports & Index -> Launched
   Bodies = Bodies(Assembly) then List(Launch(Index)) then List(Unhexed(Nibbles = "040041000b"))
   Externs = Externs(Bodies)
-  Launched = Built(
+  Launched = RoomedWasm(
     Bodies = Furnished(Bodies = Equipped(Bodies & Externs) & Externs)
     & Count = Count(Assembly) + 2
     & Data
-    & Exported = 4
-    & Exports = (Unhexed(Nibbles = "066d656d6f727902000c636162695f7265616c6c6f6300")
-         then Leb(Length(Externs) + 27)
-         then Unhexed(
-                Nibbles = "225b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
-              )
+    & Exported = 2
+    & Exports = (Unhexed(
+           Nibbles = "225b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
+         )
          then Leb(Count(Assembly) + 10 + Length(Externs))
          then Unhexed(
                 Nibbles = "2c5b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
@@ -180,23 +176,21 @@ Assembly & Data & Imports & Index -> Launched
 
 Assembly & Data & Imports & Quaysides -> Chartered
   Bodies = Bodies(Assembly) then List(Unhexed(Nibbles = "040041000b"))
-  Chartered = Built(
+  Chartered = RoomedWasm(
     Bodies = Furnished(Bodies = Equipped(Bodies & Externs) & Externs)
     & Count = Count(Assembly) + 1
     & Data
-    & Exported = Length(Quaysides) + 2 + Length(Lates)
-    & Exports = (Unhexed(Nibbles = "066d656d6f727902000c636162695f7265616c6c6f6300")
-         then Leb(Length(Externs) + 27)
-         then Folded(
-                Quaysides
-                & Exports = List(Int)()
-                & (Exports & Quayside -> Exports
-                    = Exports
-                        then Counted(Code = Spelt(Gathered = 6 & Text = Named(Quayside)))
-                        then 0
-                        then Leb(Index(Quayside) + Length(Externs))
-                  )
-              )
+    & Exported = Length(Quaysides) + Length(Lates)
+    & Exports = (Folded(
+           Quaysides
+           & Exports = List(Int)()
+           & (Exports & Quayside -> Exports
+               = Exports
+                   then Counted(Code = Spelt(Gathered = 6 & Text = Named(Quayside)))
+                   then 0
+                   then Leb(Index(Quayside) + Length(Externs))
+             )
+         )
          then Folded(
                 Lates
                 & Exports = List(Int)()
@@ -213,7 +207,9 @@ Assembly & Data & Imports & Quaysides -> Chartered
     & Externs
     & Imports
     & Functypes = (Functypes(Assembly) then Unhexed(Nibbles = "60037f7f7f017f"))
-    & Ninth = Unhexed(Nibbles = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
+    & Ninth = Unhexed(
+        Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7265616461626c652d305d77726974652d7669612d73747265616d00"
+      )
   )
   Externs = Externs(Bodies)
   Hoop = Count(Assembly) + 10 + Length(Externs)
@@ -221,8 +217,9 @@ Assembly & Data & Imports & Quaysides -> Chartered
 
 Bodies = List(Code)
 
-Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth -> Built
-  Built
+Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth & RoomCode & RoomLinks
+    -> CoreModule
+  CoreModule
     = 0
         then 97
         then 115
@@ -240,32 +237,68 @@ Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Nin
                   then Prototypes(Externs & Imports))
                & Section = 1
              )
-        then Framed(Imported(Count & Externs & Imports & Ninth) & Section = 2)
-        then Framed(Code = (Leb(Count) then Indices(Count & Index = 0)) & Section = 3)
-        then Tail(Bodies = Relocated(Bodies & Externs) & Count & Data & Exported & Exports)
-
-Bodies & Count & Data & Exported & Exports -> Tail
-  Tail
-    = Framed(Code = (1 then 0 then Leb(Quotient(Length(Data) + 65543 & 65536))) & Section = 5)
         then Framed(
-               Code = (3
-                  then 127
-                  then 1
-                  then 65
-                  then Sleb(Quotient(Length(Data) + 15 & 8) * 8)
-                  then 11
-                  then 127
-                  then 1
-                  then 65
-                  then 0
-                  then 11
-                  then 127
-                  then 1
-                  then 65
-                  then 0
-                  then 11)
-               & Section = 6
+               Code = (Leb(Length(Externs) + 10 + Quotient(Length(RoomLinks) & 14))
+                  then Imported(Count & Externs & Imports & Ninth)
+                  then RoomLinks)
+               & Section = 2
              )
+        then Framed(Code = (Leb(Count) then Indices(Count & Index = 0)) & Section = 3)
+        then Tail(
+               Bodies = Relocated(Bodies & Externs)
+               & Count
+               & Data
+               & Exported
+               & Exports
+               & RoomCode
+             )
+
+Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth -> Built
+  Built = CoreModule(
+    Bodies
+    & Count
+    & Data
+    & Exported
+    & Exports
+    & Externs
+    & Functypes
+    & Imports
+    & Ninth
+    & RoomCode(Data)
+    & RoomLinks = List()
+  )
+
+Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth -> RoomedWasm
+  RoomedWasm
+    = 0
+        then 97
+        then 115
+        then 109
+        then 13
+        then 0
+        then 1
+        then 0
+        then Framed(Code = RoomModule(Data) & Section = 1)
+        then Framed(
+               Code = CoreModule(
+                 Bodies
+                 & Count
+                 & Data
+                 & Exported
+                 & Exports
+                 & Externs
+                 & Functypes
+                 & Imports
+                 & Ninth
+                 & RoomLinks = Unhexed(Nibbles = "04726f6f6d066d656d6f727902000104726f6f6d0468656170037f01")
+                 & RoomCode = Framed(Code = Unhexed(Nibbles = "027f0141000b7f0141000b") & Section = 6)
+               )
+               & Section = 1
+             )
+
+Bodies & Count & Data & Exported & Exports & RoomCode -> Tail
+  Tail
+    = RoomCode
         then Framed(Code = (Leb(Exported) then Exports) & Section = 7)
         then Framed(Code = (Leb(Count) then Flat(Bodies)) & Section = 10)
         then Framed(
@@ -340,14 +373,14 @@ Code & Section -> Framed
 Code -> Counted
   Counted = Leb(Length(Code)) then Code
 
+CoreModule = Wasm
 Count = Int
 
 Count & Externs & Imports & Ninth -> Imported
   Imported = Code(
-    Leb(Length(Externs) + 10)
-      then Unhexed(
-             Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
-           )
+    Unhexed(
+        Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
+      )
       then Leb(Count)
       then Unhexed(
              Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
@@ -388,10 +421,41 @@ Count & Index -> Indices
 
 Counted = Code
 Data = Code
+
+Data -> FirstHeap
+  FirstHeap = Sleb(Quotient(Length(Data) + 15 & 8) * 8)
+
+Data -> FirstMemory
+  FirstMemory = Framed(Code = (1 then 0 then Leb(Quotient(Length(Data) + 65543 & 65536))) & Section = 5)
+
+Data -> RoomCode
+  RoomCode
+    = FirstMemory(Data)
+        then Framed(
+               Code = (3
+                  then 127
+                  then 1
+                  then 65
+                  then FirstHeap(Data)
+                  then Unhexed(Nibbles = "0b7f0141000b7f0141000b"))
+               & Section = 6
+             )
+
+Data -> RoomModule
+  RoomModule
+    = Unhexed(Nibbles = "0061736d01000000010e0260017f017f60047f7f7f7f017f0303020001")
+        then FirstMemory(Data)
+        then Framed(Code = (1 then 127 then 1 then 65 then FirstHeap(Data) then 11) & Section = 6)
+        then Unhexed(
+               Nibbles = "072003066d656d6f72790200046865617003000c636162695f7265616c6c6f6300010a5a023c01017f230041076a417871220120006a240023002001490440000b23003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b1b01017f20031000210420000440200420002001fc0a00000b20040b"
+             )
+
 Drafted = List(Lowered)
 Entry = Int | Nothing
 Exported = Int
 Exports = Code
+FirstHeap = Code
+FirstMemory = Code
 Flat = Code
 Framed = Code
 Function = Code
@@ -661,6 +725,10 @@ Pool -> Memory
 Quayside = Index & Named
 Quaysides = List(Quayside)
 Responder = Code
+RoomCode = Code
+RoomLinks = Code
+RoomModule = Code
+RoomedWasm = Wasm
 Runs = Int
 Sealed = Wasm
 Section = Int

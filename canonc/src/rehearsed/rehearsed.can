@@ -1,6 +1,7 @@
 Arguments & Arm & Arrow & Body & Call & Emitted & Exponent & Expr & Factors & Foraged & Inputs & Item & Items & Match & Named & Nth & Number & Operand & Parameter & Parameters & Parsed & Pattern & Patterns & Quoted & Returned & Shape & Sheet & Sheets & Signature & Source & Step & Steps & Type & Typedef & Types & Variant & Word from canonc
 Capabilities & Imported & Made & Own & Spelling & Texts & Title & Tried from checked
 CapabilityNames & IsOwnRow & RosterRow & RosterRows & RowItems from canonc.roster
+LibraryText from shipping
 PlainType from canonc.stamped
 
 Arguments & Pattern & Title -> RunArm
@@ -260,6 +261,7 @@ Sheets -> Rehearsed
       Imported = RowItems(IsOwnRow = False & RosterRows(Sheets))
       & Own = (Own then Items(ExampleDraft(Sheets)) then RehearsalItem)
     )
+    & LibraryText = ""
     & Texts = Skipped(Sheets & 5)
   )
     when Length(ScoreExprs) != 0
