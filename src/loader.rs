@@ -125,6 +125,8 @@ pub type Examples = HashMap<(u32, usize), String>;
 pub struct LoadResult {
     /// The WIT of the project's bindings, when it has some.
     pub wit: Option<Resolve>,
+    /// The components it may be linked with.
+    pub components: Vec<PathBuf>,
     /// What `canonc` makes of its files.
     pub stamped: Stamped,
     /// Every user-authored source file that contributed to this module,
@@ -344,6 +346,7 @@ fn loaded(
     }
     Ok(LoadResult {
         wit: project_wit(root)?,
+        components: root.map(crate::install::components).unwrap_or_default(),
         stamped,
         local_sources,
         examples,

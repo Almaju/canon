@@ -9,23 +9,10 @@ ExportHome & FuncIndex & WorldView & WrappedDraft -> OfferedDraft
     & NumberedRows(HexBody = HomeArguments & SeatIndex = FuncIndex)
     & RowHead = PortHead
   )
-  HomeArguments = Folded(
-    DirectHomes(HomeName = ExportHome & WorldView)
-    & HomeArguments = ""
-    & (HomeArguments & Text -> HomeArguments
-        = "{HomeArguments}{
-            RowHex(
-              RowHead = ""
-              & RowName = Text
-              & RowSort = "05"
-              & SeatIndex = HomeIndex(BoardedHomes(WrappedDraft) & HomeName = Text)
-            )
-          }"
-      )
-  )
+  HomeArguments = HomeArguments(BoardedHomes(WrappedDraft) & DirectHomes(HomeName = ExportHome & WorldView))
   HomeTypes = HomeTypes(ExportHome & TypeSheet(WrappedDraft))
   OfferedDraft = LaidDraft(
-    HexBody = "010000{
+    HexBody = "0100{LebHex(Int = Length(Shipments(WorldView)))}{
       LebHex(
         Int = Length(DirectHomes(HomeName = ExportHome & WorldView))
           + Length(HomePorts(ExportHome & WorldView))
@@ -118,7 +105,6 @@ ExportPort -> ExportLeaf
 ExportedDraft = WrappedDraft
 FuncIndex = Int
 FuncRows = NumberedRows
-HomeArguments = Text
 
 HomePorts & NumberedRows & RowHead -> FuncRows
   FuncRows = Folded(

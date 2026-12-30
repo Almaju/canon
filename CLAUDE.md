@@ -114,7 +114,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/toolchain.rs` | The toolchain launcher, and what `canon use` and `canon upgrade` ask of the machine |
 | `src/add.rs` | `canon add` — writes a dependency into `src/` as `<name>@<version>`, replacing another version: a bundled `<ns>/<name>` copied as a directory at the toolchain's version, or `<git-url>@<tag>` written as a pin (a one-line file holding the URL) once the tag is fetched. |
 | `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries: which to read, `canonc` says (`canonc/src/pins/`). The loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |
-| `src/compose.rs` | Links every component the project and its deps ship under `components/` into the built program (`wasm-compose`); `canon build`/`run`/`test` go through it, and the `.wit` beside the `.wasm` is read back from the linked bytes. |
+| `src/compose.rs` | Reads the components the project and its deps ship under `components/`, for `canonc` to link into the program each one that gives an interface it imports (`canonc/src/wrapped/linked-shipment.can`); the `.wit` beside the `.wasm` is read back from the linked bytes. |
 | `src/stamped.rs` | What `canonc` makes of the files of a loaded program: the **roster**: a line per item (where it comes from and what kind of item it is) and the items packed, copies of what is written with letters among them. Every later question (`ruling`, `rehearsed`, `library`, `emitted`) hands that roster on as it is (`Stamped::roster`); `canonc/src/roster/` reads it. A fault comes back as a number in that program, of which `files` has the file. |
 | `src/prelude.rs`, `src/prelude.txt` | The prelude, read and solved ahead (`just update-fixtures` when it or `canonc` changes; until then the edited files are read again when they are loaded). |
 | `src/doc.rs` | `canon doc` — the generated API reference. Renders a static site: a page per type with its definition, the passages that give it, and every passage accepting it; a page per module with its declarations. A directory of packages renders as one site with an index (`canon doc packages`). |
@@ -372,8 +372,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - `canon-window` (`window/`) depends on `tao` and `wry` only; nothing else
   may use them.
 - Dependencies are limited to the Bytecode Alliance wasm toolchain
-  (`wit-parser`, `wit-component`, `wasmparser`,
-  `wasm-compose`), the embedded
+  (`wit-parser`, `wit-component`), the embedded
   runtime (`wasmtime`, `wasmtime-wasi`, `wasmtime-wasi-http`, `tokio`), and the
   hyper HTTP stack for `canon run --addr`. Don't add dependencies outside that
   orbit.

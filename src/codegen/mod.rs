@@ -46,25 +46,21 @@ fn wrapped(loaded: &LoadResult, emitted: &str) -> Result<Vec<u8>, String> {
         return bytes(emitted);
     };
     let interfaces = ruled::interfaces(loaded.wit(), |home| homes.split(' ').any(|h| h == home));
-    let question = sheets(ports.iter().copied()) + &sheets(interfaces.as_deref());
+    let (sections, shipments, wits) = crate::compose::shipped(&loaded.components, homes)?;
+    let question = sheets([&shipments[..]])
+        + &sheets(ports.iter().copied())
+        + &sheets(wits.iter().map(String::as_str).chain(interfaces.as_deref()));
     let rest = canonc::said("wrapped", question).ok_or("trapped")?;
-    bytes(&(modules.to_string() + &rest))
+    Ok([bytes(modules)?, sections, bytes(&rest)?].concat())
 }
 
 /// The bytes that `hex` writes, or what is wrong.
 fn bytes(hex: &str) -> Result<Vec<u8>, String> {
-    if !hex.starts_with("0061736d") {
-        return Err(hex.to_string());
-    }
     (0..hex.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
         .collect::<Option<_>>()
-        .ok_or(
-            hex.rsplit_once('!')
-                .map_or("odd bytes", |(_, why)| why)
-                .into(),
-        )
+        .ok_or_else(|| hex.rsplit_once('!').map_or(hex, |(_, why)| why).into())
 }
 
 /// What `canonc` is asked to compile `loaded`: its roster, the name of the

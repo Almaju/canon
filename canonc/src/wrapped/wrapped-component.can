@@ -57,9 +57,18 @@ RoomDraft = WrappedDraft
 
 Sheets -> WorldView | Unread
   WorldView = WorldView(
-    ExportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
-    & ImportPorts = Sheets(Text = Sheet(Nth = 1 & Sheets))
-    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 2))
+    ExportPorts = Sheets(Text = Sheet(Nth = 3 & Sheets))
+    & ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
+    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 3))
+    & Shipments = List(
+        Sheets(Text = Sheet(Nth = 1 & Sheets))
+        & (Text -> Shipment
+            = Shipment(
+                GivenHomes = Split(Separator = " " & Text = Sheet(Nth = 2 & Sheets(Text)))
+                & NeededHomes = Split(Separator = " " & Text = Sheet(Nth = 1 & Sheets(Text)))
+              )
+          )
+      )
   )
 
 Sheets -> WrappedComponent

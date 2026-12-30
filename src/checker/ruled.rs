@@ -71,6 +71,11 @@ pub(crate) fn interfaces(resolve: &Resolve, asked: impl Fn(&str) -> bool) -> Opt
     }
     packages.sort();
     packages.dedup();
+    printed(resolve, &packages)
+}
+
+/// The WIT of `packages`.
+pub(crate) fn printed(resolve: &Resolve, packages: &[wit_parser::PackageId]) -> Option<String> {
     let (first, others) = packages.split_first()?;
     let mut printer = wit_component::WitPrinter::default();
     printer.emit_docs(false);

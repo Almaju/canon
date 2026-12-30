@@ -1,64 +1,64 @@
-//! Links the components a project ships into its program. A package
-//! may carry, beside the WIT its bindings import (`wit/`), components
-//! that export it (`components/*.wasm`): `plug` instantiates each one
-//! the program imports and wires its exports in, so the built `.wasm`
-//! needs no host for that interface. The rest stay imports.
+//! The components a project ships. A package may carry, beside the WIT its
+//! bindings import (`wit/`), components that export it (`components/*.wasm`):
+//! `canonc` links into a program each one that gives an interface it imports,
+//! so the built `.wasm` needs no host for it. The rest stay imports.
 
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 
-use wasm_compose::composer::ComponentComposer;
-use wasm_compose::config::Config;
+use wit_component::DecodedWasm;
+use wit_parser::{Resolve, WorldItem, WorldKey};
 
-/// `program` with every component the project at `project_root` and its
-/// dependencies ship plugged into its imports; `program` itself when
-/// there are none.
-pub fn plug(program: Vec<u8>, project_root: &Path) -> Result<Vec<u8>, String> {
-    let imports = names(&program, false);
-    let mut components = Vec::new();
-    for path in crate::install::components(project_root) {
-        let bytes =
-            fs::read(&path).map_err(|e| format!("could not read `{}`: {e}", path.display()))?;
-        if names(&bytes, true).iter().any(|n| imports.contains(n)) {
-            components.push(path);
+use crate::checker::ruled;
+use crate::reading::sheets;
+
+/// What `canonc` links of the components at `paths`, for a program that
+/// imports from `homes`: the sections that hold them, a sheet
+/// each of what it takes and what it gives, and the WIT of both.
+pub fn shipped(paths: &[PathBuf], homes: &str) -> Result<(Vec<u8>, String, Vec<String>), String> {
+    let (mut sections, mut shipments, mut wits) = (Vec::new(), String::new(), Vec::new());
+    for path in paths {
+        let failed = |e: String| format!("could not read `{}`: {e}", path.display());
+        let bytes = fs::read(path).map_err(|e| failed(e.to_string()))?;
+        let decoded = wit_component::decode(&bytes).map_err(|e| failed(format!("{e:#}")))?;
+        let DecodedWasm::Component(resolve, world) = &decoded else {
+            continue;
+        };
+        let world = &resolve.worlds[*world];
+        let given = named(resolve, world.exports.iter());
+        if !given.iter().any(|home| homes.split(' ').any(|h| h == home)) {
+            continue;
         }
+        let taken = named(resolve, world.imports.iter()).join(" ");
+        shipments += &sheets([&sheets([&taken[..], &given.join(" ")])[..]]);
+        let packages = resolve.packages.iter().map(|(id, _)| id);
+        let packages: Vec<_> = packages.filter(|id| *id != decoded.package()).collect();
+        wits.extend(ruled::printed(resolve, &packages));
+        sections.extend(section(bytes));
     }
-    if components.is_empty() {
-        return Ok(program);
-    }
-    let dir = std::env::temp_dir().join(format!("canon-compose-{}", std::process::id()));
-    fs::create_dir_all(&dir).map_err(|e| format!("could not create `{}`: {e}", dir.display()))?;
-    let root = dir.join("program.wasm");
-    fs::write(&root, &program).map_err(|e| format!("could not write `{}`: {e}", root.display()))?;
-    let config = Config {
-        definitions: components,
-        ..Default::default()
-    };
-    let composed = ComponentComposer::new(&root, &config)
-        .compose()
-        .map_err(|e| format!("could not link the project's components: {e:#}"));
-    let _ = fs::remove_dir_all(&dir);
-    composed
+    Ok((sections, shipments, wits))
 }
 
-/// The names a component imports, or with `exports` the names it
-/// exports, at its outermost level.
-fn names(component: &[u8], exports: bool) -> Vec<String> {
-    use wasmparser::{Parser, Payload};
-    let mut out = Vec::new();
-    let mut depth = 0;
-    for payload in Parser::new(0).parse_all(component).flatten() {
-        match payload {
-            Payload::ModuleSection { .. } | Payload::ComponentSection { .. } => depth += 1,
-            Payload::End(_) => depth -= 1,
-            Payload::ComponentImportSection(s) if depth == 0 && !exports => {
-                out.extend(s.into_iter().flatten().map(|i| i.name.name.to_string()));
-            }
-            Payload::ComponentExportSection(s) if depth == 0 && exports => {
-                out.extend(s.into_iter().flatten().map(|e| e.name.name.to_string()));
-            }
-            _ => {}
-        }
+/// The interfaces among `items`, by name.
+fn named<'a>(
+    resolve: &Resolve,
+    items: impl Iterator<Item = (&'a WorldKey, &'a WorldItem)>,
+) -> Vec<String> {
+    let interfaces = items.filter(|(_, item)| matches!(item, WorldItem::Interface { .. }));
+    interfaces
+        .map(|(key, _)| resolve.name_world_key(key))
+        .collect()
+}
+
+/// The section that holds `component` in another.
+fn section(component: Vec<u8>) -> Vec<u8> {
+    let mut out = vec![4];
+    let mut size = component.len();
+    while size > 127 {
+        out.push(size as u8 | 128);
+        size >>= 7;
     }
+    out.push(size as u8);
+    out.extend(component);
     out
 }

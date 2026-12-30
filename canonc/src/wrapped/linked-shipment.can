@@ -1,0 +1,74 @@
+BerthName = Text
+
+BoardedHomes & DirectHomes -> HomeArguments
+  HomeArguments = Folded(
+    DirectHomes
+    & HomeArguments = ""
+    & (HomeArguments & Text -> HomeArguments
+        = "{HomeArguments}{
+            RowHex(
+              RowHead = ""
+              & RowName = Text
+              & RowSort = "05"
+              & SeatIndex = HomeIndex(BoardedHomes & HomeName = Text)
+            )
+          }"
+      )
+  )
+
+HomeArguments = Text
+
+HomeName & ShipmentIndex & WorldView & WrappedDraft -> LinkedShipment
+  BerthName = "{ShipmentIndex}"
+  LinkedShipment = LaidDraft(
+    HexBody = "010500{
+      LebHex(Int = HomeIndex(BoardedHomes(WrappedDraft = StartedDraft) & HomeName = BerthName))
+    }{NameHex(Text = Text(HomeName))}"
+    & SectionId = "06"
+    & WrappedDraft = WrappedDraft(
+        StartedDraft
+        & BoardedHomes = (BoardedHomes(WrappedDraft = StartedDraft) then Text(HomeName))
+      )
+  )
+  StartedDraft = StartedShipment(ShipmentIndex & WorldView & WrappedDraft)
+    when Contains(Contained = BerthName & BoardedHomes(WrappedDraft)) = False
+  StartedDraft = WrappedDraft when Contains(Contained = BerthName & BoardedHomes(WrappedDraft))
+
+HomeName & Shipments -> ShipmentIndex | Nothing
+  ShipmentIndex = 0
+    when First(Shipments) = Shipment & Contains(Contained = Text(HomeName) & GivenHomes(Shipment))
+  ShipmentIndex = ShipmentIndex(HomeName & Shipments = Skipped(Shipments & 1)) + 1
+    when First(Shipments) = Shipment
+      & Contains(Contained = Text(HomeName) & GivenHomes(Shipment)) = False
+
+LinkedShipment = WrappedDraft
+NeededDraft = WrappedDraft
+ShipmentIndex = Int
+
+ShipmentIndex & WorldView & WrappedDraft -> StartedShipment
+  NeededDraft = Folded(
+    NeededHomes(Shipment)
+    & WrappedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = BoardedDraft(HomeName = Text & WorldView & WrappedDraft)
+      )
+  )
+    when At(Shipments(WorldView) & ShipmentIndex + 1) = Shipment
+  StartedShipment = WrappedDraft when At(Shipments(WorldView) & ShipmentIndex + 1) = Nothing
+  StartedShipment = WrappedDraft(
+    LaidDraft(
+      HexBody = "0100{LebHex(Int = ShipmentIndex)}{LebHex(Int = Length(NeededHomes(Shipment)))}{
+        HomeArguments(
+          BoardedHomes(WrappedDraft = NeededDraft)
+          & DirectHomes = NeededHomes(Shipment)
+        )
+      }"
+      & SectionId = "05"
+      & WrappedDraft = NeededDraft
+    )
+    & BoardedHomes = (BoardedHomes(WrappedDraft = NeededDraft) then "{ShipmentIndex}")
+  )
+    when At(Shipments(WorldView) & ShipmentIndex + 1) = Shipment
+
+StartedDraft = WrappedDraft
+StartedShipment = WrappedDraft
