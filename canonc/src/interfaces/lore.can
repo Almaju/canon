@@ -1,4 +1,5 @@
 Entries from interfaces
+Nibbles & Unhexed from canonc
 
 Announced = Package
 Chapter = Digest
@@ -106,8 +107,11 @@ Lore & Package & Text -> Shelved | Unread
   Lexemes = Lexemes(Text)
   Own = Package when Cursor(Heading) = 0
   Own = Package(Heading) when Cursor(Heading) != 0
-  Shelved = Lore(Chapter) when Lexeme(Cursor = Cursor(Chapter) & Lexemes) = ""
-  Unread = "expected the end, found `}}`" when Lexeme(Cursor = Cursor(Chapter) & Lexemes) != ""
+  Shelved = Lore(Chapter)
+    when StartsWith(Text & "0061736d") = False & Lexeme(Cursor = Cursor(Chapter) & Lexemes) = ""
+  Shelved = Lore(SealLore(Lore & Seal = Unhexed(Nibbles = Text))) when StartsWith(Text & "0061736d")
+  Unread = "expected the end, found `}}`"
+    when StartsWith(Text & "0061736d") = False & Lexeme(Cursor = Cursor(Chapter) & Lexemes) != ""
 
 Lore & Package & Texts -> Library | Unread
   Library = Library(Lore = Shelved(Lore & Package & Text) & Package & Texts = Skipped(Texts & 1))

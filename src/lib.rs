@@ -2,7 +2,6 @@ pub mod add;
 pub mod bindgen;
 pub mod checker;
 pub mod codegen;
-pub mod compose;
 pub mod deps;
 pub mod doc;
 pub mod error;

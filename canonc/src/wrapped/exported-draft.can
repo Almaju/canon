@@ -1,39 +1,31 @@
 Dotless & Title from checked
+KeyHome & WitKey from bindings
 Nth & Sheet & Sheets from canonc
 
 ExportHome = HomeName
 
 ExportHome & FuncIndex & WorldView & WrappedDraft -> OfferedDraft
-  FuncRows = FuncRows(
-    HomePorts(ExportHome & WorldView)
-    & NumberedRows(HexBody = HomeArguments & SeatIndex = FuncIndex)
-    & RowHead = PortHead
-  )
-  HomeArguments = HomeArguments(BoardedHomes(WrappedDraft) & DirectHomes(HomeName = ExportHome & WorldView))
-  HomeTypes = HomeTypes(ExportHome & TypeSheet(WrappedDraft))
-  OfferedDraft = LaidDraft(
-    HexBody = "0100{LebHex(Int = Length(Shipments(WorldView)))}{
-      LebHex(
-        Int = Length(DirectHomes(HomeName = ExportHome & WorldView))
-          + Length(HomePorts(ExportHome & WorldView))
+  FuncRows = Folded(
+    HomePorts
+    & NumberedRows(HexBody = "" & SeatIndex = FuncIndex)
+    & (NumberedRows & Text -> NumberedRows
+        = GrownRows(
+            NumberedRows
+            & RowHead = "00"
+            & RowName = Text(ExportLeaf(ExportPort = Text))
+            & RowSort = "01"
+          )
       )
-    }{HexBody(FuncRows)}"
-    & SectionId = "05"
-    & WrappedDraft = LaidDraft(HexBody = ShimHex(ExportHome & WorldView) & SectionId = "04" & WrappedDraft)
   )
-    when Length(DirectHomes(HomeName = ExportHome & WorldView)) != 0
+  HomeKeys = HomeKeys(HomeName = ExportHome & WorldView)
+  HomePorts = HomePorts(ExportHome & WorldView)
   OfferedDraft = LaidDraft(
-    HexBody = "0101{LebHex(Int = Length(HomeTypes) + Length(HomePorts(ExportHome & WorldView)))}{TypeRows}{
-      HexBody(FuncRows)
-    }"
+    HexBody = "0101{LebHex(Int = Length(HomeKeys) + Length(HomePorts))}{TypeRows}{HexBody(FuncRows)}"
     & SectionId = "05"
     & WrappedDraft
   )
-    when Length(DirectHomes(HomeName = ExportHome & WorldView)) = 0
-  PortHead = "" when Length(DirectHomes(HomeName = ExportHome & WorldView)) != 0
-  PortHead = "00" when Length(DirectHomes(HomeName = ExportHome & WorldView)) = 0
   TypeRows = Folded(
-    HomeTypes
+    HomeKeys
     & TypeRows = ""
     & (Text & TypeRows -> TypeRows
         = "{TypeRows}{
@@ -56,14 +48,29 @@ ExportHome & MainIndex & WorldView & WrappedDraft -> ExportedDraft
         & RowSort = "05"
         & SeatIndex = Length(BoardedHomes(WrappedDraft))
       )
-    }00"
+    }0105{LebHex(Int = SheetSize(TypeSheet = InstanceSheet) - 1)}"
     & SectionId = "0b"
     & WrappedDraft = OfferedDraft(
         ExportHome
         & FuncIndex = FuncCount(WrappedDraft)
         & WorldView
-        & WrappedDraft = LiftedDraft
+        & WrappedDraft = WrappedDraft(LiftedDraft & TypeSheet = InstanceSheet)
       )
+  )
+  InstanceSheet = InstanceSheet(
+    HomeName = ExportHome
+    & TypeSheet = Folded(
+        HomeKeys(HomeName = ExportHome & WorldView)
+        & TypeSheet(LiftedDraft)
+        & (Text & TypeSheet -> TypeSheet
+            = SeatedSheet(
+                SeatKey = Text
+                & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+                & TypeSheet
+              )
+          )
+      )
+    & WorldView
   )
   LiftedDraft = Folded(
     HomePorts(ExportHome & WorldView)
@@ -71,6 +78,12 @@ ExportHome & MainIndex & WorldView & WrappedDraft -> ExportedDraft
     & (Text & WrappedDraft -> WrappedDraft
         = LiftedPort(ExportPort = Text & MainIndex & WorldView & WrappedDraft)
       )
+  )
+
+ExportHome & WorldView -> HomePorts
+  HomePorts = Filtered(
+    ExportPorts(WorldView)
+    & KeyHome(WitKey = Text(ExportKey(ExportPort = Text))) = ExportHome
   )
 
 ExportLeaf = Text
@@ -99,30 +112,23 @@ ExportPort & MainIndex & WorldView & WrappedDraft -> LiftedPort
   ReadyDraft = CalledDraft when IsAsyncLift
   ReadyDraft = NamedDraft when IsAsyncLift = False
 
+ExportPort & TypeSheet & WorldView -> PortSheet
+  PortSheet = FuncSheet(
+    SeatShape(Lore(WorldView) & SeatKey = Text(ExportKey(ExportPort)))
+    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+    & TypeSheet
+  )
+
 ExportPort -> ExportLeaf
   ExportLeaf = Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text = Text(ExportKey(ExportPort))))
 
 ExportedDraft = WrappedDraft
 FuncIndex = Int
 FuncRows = NumberedRows
-
-HomePorts & NumberedRows & RowHead -> FuncRows
-  FuncRows = Folded(
-    HomePorts
-    & NumberedRows
-    & (NumberedRows & Text -> NumberedRows
-        = GrownRows(
-            NumberedRows
-            & RowHead
-            & RowName = Text(ExportLeaf(ExportPort = Text))
-            & RowSort = "01"
-          )
-      )
-  )
-
+HomePorts = List(Text)
 LiftedDraft = WrappedDraft
 LiftedPort = WrappedDraft
 MainIndex = Int
 OfferedDraft = WrappedDraft
-PortHead = RowHead
+PortSheet = TypeSheet
 TypeRows = Text

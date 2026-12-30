@@ -16,9 +16,9 @@ BadWording = WitWording
 CaseTitle = Text
 
 CaseTitle & OwnerTitle & ShapeTable & WitLedger -> CaseWording | NoShape
-  CaseWording = WitWording(PayloadWording & WitWord = "%{WitName}({WitWord(PayloadWording)})")
+  CaseWording = WitWording(PayloadWording & WitWord = "{WitSpelling(WitName)}({WitWord(PayloadWording)})")
     when WitName(Title = CaseTitle) = WitName & IsBare = False
-  CaseWording = WitWording(WitLedger & WitWord = "%{WitName}")
+  CaseWording = WitWording(WitLedger & WitWord = Text(WitSpelling(WitName)))
     when WitName(Title = CaseTitle) = WitName & IsBare
   IsBare
     = (Contains(Key = CaseTitle & Map = ShapeTable) = False
@@ -61,10 +61,10 @@ Keyword & WitName & WitWording -> DefinedWording
       & WitDefs = Inserted(
           Key = WitName
           & Map = WitDefs(WitLedger(WitWording))
-          & Value = "{Keyword} %{WitName} {{ {WitWord(WitWording)} }}"
+          & Value = "{Keyword} {WitSpelling(WitName)} {{ {WitWord(WitWording)} }}"
         )
     )
-    & WitWord = "%{WitName}"
+    & WitWord = Text(WitSpelling(WitName))
   )
 
 NamedWording = WitWording
@@ -79,7 +79,7 @@ OwnerTitle & PartsWord & ShapeTable & Types & WitLedger -> PartsWording | NoShap
   PartWording = WitWording(ShapeTable & Type & WitLedger)
   PartsWording = PartsWording(
     OwnerTitle
-    & PartsWord = GrownWord(PartsWord & WitWord = "%{WitName}: {WitWord(PartWording)}")
+    & PartsWord = GrownWord(PartsWord & WitWord = "{WitSpelling(WitName)}: {WitWord(PartWording)}")
     & ShapeTable
     & Types = Skipped(Types & 1)
     & WitLedger(PartWording)
@@ -126,7 +126,7 @@ Shape & ShapeTable & Title & WitLedger -> NewWording | NoShape
     & WitName
   )
     when WitName(Title) = WitName & Value(Key = WitName & Map = WitOwners(WitLedger)) = Nothing
-  NewWording = WitWording(WitLedger & WitWord = "%{WitName}")
+  NewWording = WitWording(WitLedger & WitWord = Text(WitSpelling(WitName)))
     when WitName(Title) = WitName
       & Value(Key = WitName & Map = WitOwners(WitLedger)) = Value
       & Value = Title

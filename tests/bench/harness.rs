@@ -175,9 +175,9 @@ pub fn bench_one(entry: &Path) -> Outcome {
         let mut bytes = 0usize;
         for _ in 0..samples {
             let start = Instant::now();
-            let component = codegen::generate(&loaded, "").expect("canonc compiles it");
+            let built = codegen::generate(&loaded, "").expect("canonc compiles it");
             durations.push(start.elapsed());
-            bytes = component.len();
+            bytes = built.bytes.len();
         }
         (durations, bytes)
     }));

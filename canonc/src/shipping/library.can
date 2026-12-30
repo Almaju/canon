@@ -76,7 +76,7 @@ InputLabels = List(Text)
 InputLabels & PartsWord & ShapeTable & Types & WitLedger -> InputsWording | NoShape
   InputsWording = InputsWording(
     InputLabels = (InputLabels then WitName)
-    & PartsWord = GrownWord(PartsWord & WitWord = "%{WitName}: {WitWord(PartWording)}")
+    & PartsWord = GrownWord(PartsWord & WitWord = "{WitSpelling(WitName)}: {WitWord(PartWording)}")
     & ShapeTable
     & Types = Skipped(Types & 1)
     & WitLedger(PartWording)
@@ -181,13 +181,13 @@ LibraryDraft & PackageName -> LibraryText
   DefLines = Folded(
     Values(WitDefs(WitLedger(LibraryDraft)))
     & DefLines = ""
-    & (DefLines & Text -> DefLines = "{DefLines}    {Text}\n")
+    & (DefLines & Text -> DefLines = "{DefLines}  {Text}\n")
   )
   FunctionLines = Folded(
     WitCandidates(LibraryDraft)
     & FunctionLines = ""
     & (FunctionLines & WitCandidate -> FunctionLines
-        FunctionLines = "{FunctionLines}    %{ExportLabel(LibraryDraft & WitCandidate)}: {
+        FunctionLines = "{FunctionLines}  {WitSpelling(WitName = Text(ExportLabel(LibraryDraft & WitCandidate)))}: {
           FunctionText(WitCandidate)
         };\n"
           when ExportLabel(LibraryDraft & WitCandidate) != ""

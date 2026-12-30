@@ -120,7 +120,7 @@ pub extern "C" fn canon_compile(ptr: *const u8, len: usize) {
         return set_result(TAG_DIAGNOSTICS, render(&errors).as_bytes());
     }
     match codegen::generate(&loaded, "") {
-        Ok(component) => set_result(TAG_PAYLOAD, &component),
+        Ok(built) => set_result(TAG_PAYLOAD, &built.bytes),
         Err(why) => set_result(TAG_DIAGNOSTICS, format!("canonc: {why}").as_bytes()),
     }
 }

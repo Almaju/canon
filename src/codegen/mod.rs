@@ -10,11 +10,19 @@ pub(crate) use crate::playground as canonc;
 use crate::checker::ruled;
 use crate::loader::LoadResult;
 use crate::reading::{sheets, unbound};
+use crate::wit;
+
+/// A program: its component, or a web app's core module, and the world that a
+/// component is of, written in WIT.
+pub struct Built {
+    pub bytes: Vec<u8>,
+    pub wit: String,
+}
 
 /// What `loaded` compiles to: a component, that exports the interface of the
 /// library `package` if it is one, or a web app's core module. `Err` when
 /// `canonc` refuses what the checker accepts, which is a defect.
-pub fn generate(loaded: &LoadResult, package: &str) -> Result<Vec<u8>, String> {
+pub fn generate(loaded: &LoadResult, package: &str) -> Result<Built, String> {
     let question = question(loaded, package);
     wrapped(loaded, &canonc::said("emitted", question).ok_or("trapped")?)
 }
@@ -36,25 +44,46 @@ pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String>
     if hex.is_empty() {
         return Ok(None);
     }
-    wrapped(loaded, &hex).map(Some)
+    wrapped(loaded, &hex).map(|built| Some(built.bytes))
 }
 
 /// The program `emitted` holds: a module alone, or the modules of a component,
-/// the interfaces they name and what `canonc` writes the rest of it from.
-fn wrapped(loaded: &LoadResult, emitted: &str) -> Result<Vec<u8>, String> {
+/// the interfaces they name and what `canonc` writes the rest of it from. It
+/// links each component a package ships (`components/*.wasm`) that gives an
+/// interface the program imports, so that no host has to; the rest are left out.
+fn wrapped(loaded: &LoadResult, emitted: &str) -> Result<Built, String> {
     let [modules, homes, ports @ ..] = &unbound(emitted)[..] else {
-        return bytes(emitted);
+        return Ok(Built {
+            bytes: bytes(emitted)?,
+            wit: String::new(),
+        });
     };
-    let (sections, shipments, wits) = crate::compose::shipped(&loaded.components, homes)?;
-    let question = sheets([&shipments[..]])
+    let mut shipped = Vec::new();
+    for path in &loaded.components {
+        let read = std::fs::read(path);
+        shipped.push(read.map_err(|e| format!("could not read `{}`: {e}", path.display()))?);
+    }
+    let sealed: Vec<_> = shipped.iter().map(|bytes| wit::sealed(bytes)).collect();
+    let question = sheets([&sheets(sealed.iter().map(String::as_str))[..]])
         + &sheets(ports.iter().copied())
-        + &sheets(
-            wits.iter()
-                .map(String::as_str)
-                .chain(loaded.wit.naming(homes)),
-        );
-    let rest = canonc::said("wrapped", question).ok_or("trapped")?;
-    Ok([bytes(modules)?, sections, bytes(&rest)?].concat())
+        + &sheets(loaded.wit.naming(homes));
+    let answer = canonc::said("wrapped", question).ok_or("trapped")?;
+    if let Some(why) = answer.strip_prefix('!') {
+        return Err(why.to_string());
+    }
+    let [rest, wit, linked] = unbound(&answer)[..] else {
+        return Err("trapped".to_string());
+    };
+    let mut component = bytes(modules)?;
+    for at in linked.split_whitespace() {
+        let shipped = &shipped[at.parse::<usize>().map_err(|e| e.to_string())?];
+        component.extend(wit::section(4, shipped));
+    }
+    component.extend(bytes(rest)?);
+    Ok(Built {
+        bytes: component,
+        wit: wit.to_string(),
+    })
 }
 
 /// The bytes that `hex` writes, or what is wrong.
@@ -77,24 +106,4 @@ pub fn question(loaded: &LoadResult, package: &str) -> String {
 fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
     let roster = &loaded.stamped.roster;
     roster.clone() + &sheets(rest.iter().copied()) + &sheets(ruled::bound(&loaded.wit, roster))
-}
-
-/// The WIT world `component` implements, read back from its bytes —
-/// what `canon build` writes beside the `.wasm`, after any component a
-/// package ships is linked in.
-pub fn generate_wit(component: &[u8]) -> String {
-    let decoded = wit_component::decode(component).expect("a component codegen built decodes");
-    let resolve = decoded.resolve();
-    // A library's own interface prints beside the world exporting it.
-    let own: Vec<_> = resolve
-        .packages
-        .iter()
-        .filter(|(_, p)| p.name.namespace == "canon")
-        .map(|(id, _)| id)
-        .collect();
-    let mut printer = wit_component::WitPrinter::default();
-    printer
-        .print(resolve, decoded.package(), &own)
-        .expect("print the component's world");
-    printer.output.to_string()
 }

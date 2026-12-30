@@ -1,0 +1,36 @@
+Lore & Seal & SealLore & Shape from interfaces
+Nibbles & Sheets & Unhexed from canonc
+
+CountedFleet = Fleet
+Fleet = Lore & ShipmentCount & ShipmentMarks & Shipments
+
+Fleet & ImportHomes & Text -> GrownFleet
+  CountedFleet = Fleet(Fleet & ShipmentCount = ShipmentCount(Fleet) + 1)
+  GrownFleet = CountedFleet
+    when First(Filtered(SealGiven(SealLore) & Contains(Contained = Text & ImportHomes))) = Nothing
+  GrownFleet = Fleet(
+    CountedFleet
+    & Lore(SealLore)
+    & ShipmentMarks = "{ShipmentMarks(Fleet)}{ShipmentCount(Fleet)} "
+    & Shipments = (Shipments(Fleet)
+         then Shipment(GivenHomes = SealGiven(SealLore) & NeededHomes = SealTaken(SealLore)))
+  )
+    when First(Filtered(SealGiven(SealLore) & Contains(Contained = Text & ImportHomes))) != Nothing
+  SealLore = SealLore(Lore(Fleet) & Seal = Unhexed(Nibbles = Text))
+
+GrownFleet = Fleet
+
+ImportHomes & Sheets -> Fleet
+  Fleet = Folded(
+    Sheets
+    & Fleet = Fleet(
+        Lore = Map(Text & Shape)()
+        & ShipmentCount = 0
+        & ShipmentMarks = ""
+        & Shipments = List(Shipment)()
+      )
+    & (Fleet & Text -> Fleet = GrownFleet(Fleet & ImportHomes & Text))
+  )
+
+ShipmentCount = Int
+ShipmentMarks = Text

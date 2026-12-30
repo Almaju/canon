@@ -76,9 +76,7 @@ pub fn read(input: &Path) -> Result<Vec<String>, String> {
     }
     if is(input, "wasm") {
         let bytes = fs::read(input).map_err(failed)?;
-        let decoded = wit_component::decode(&bytes)
-            .map_err(|e| format!("failed to decode component: {e}"))?;
-        return printed(&decoded);
+        return Ok(vec![sealed(&bytes)]);
     }
     let extension = input.extension().unwrap_or_default().to_string_lossy();
     Err(format!(
@@ -86,18 +84,40 @@ pub fn read(input: &Path) -> Result<Vec<String>, String> {
     ))
 }
 
-/// The WIT of what `decoded` imports and exports.
-pub fn printed(decoded: &wit_component::DecodedWasm) -> Result<Vec<String>, String> {
-    let packages = decoded.resolve().packages.iter().map(|(id, _)| id);
-    let packages: Vec<_> = packages.filter(|id| *id != decoded.package()).collect();
-    let Some((first, others)) = packages.split_first() else {
-        return Ok(Vec::new());
-    };
-    let mut printer = wit_component::WitPrinter::default();
-    printer.emit_docs(false);
-    let done = printer.print(decoded.resolve(), *first, others);
-    done.map_err(|e| format!("could not print a component's WIT: {e:#}"))?;
-    Ok(vec![printer.output.into()])
+/// The hex of `component` but for its modules and its custom sections, which
+/// say nothing of its types: `canonc` reads them in it as it does in a WIT.
+pub fn sealed(component: &[u8]) -> String {
+    let (preamble, mut rest) = component.split_at(component.len().min(8));
+    let mut kept = preamble.to_vec();
+    while let Some(length) = whole(rest) {
+        let (section, others) = rest.split_at(length);
+        if section[0] > 1 {
+            kept.extend(section);
+        }
+        rest = others;
+    }
+    kept.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// The section `id` of a component, that holds `bytes`.
+pub fn section(id: u8, bytes: &[u8]) -> Vec<u8> {
+    let mut out = vec![id];
+    let mut size = bytes.len();
+    while size > 127 {
+        out.push(size as u8 | 128);
+        size >>= 7;
+    }
+    out.push(size as u8);
+    out.extend(bytes);
+    out
+}
+
+/// How many bytes the section that `bytes` start with takes, if it is whole.
+fn whole(bytes: &[u8]) -> Option<usize> {
+    let size = bytes.iter().skip(1).position(|byte| *byte < 128)? + 1;
+    let digits = bytes[1..=size].iter().rev();
+    let length = digits.fold(0, |length, byte| length << 7 | (*byte & 127) as usize);
+    Some(size + 1 + length).filter(|end| *end <= bytes.len())
 }
 
 /// The files of `dir`: one that does not name its package is of the one that

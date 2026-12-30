@@ -1,6 +1,7 @@
 Cored from core
 Cursor from canonc
 Dotless & Pascal & Title from checked
+IsKeyword & Lexeme from interfaces
 
 Before = Text
 
@@ -28,3 +29,9 @@ Title -> WitName | Nothing
 
 TitleLetter = Text
 WitName = Text
+
+WitName -> WitSpelling
+  WitSpelling = "%{WitName}" when IsKeyword(Lexeme = Text(WitName))
+  WitSpelling = "{WitName}" when IsKeyword(Lexeme = Text(WitName)) = False
+
+WitSpelling = Text
