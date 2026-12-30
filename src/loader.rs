@@ -1,9 +1,10 @@
 use crate::error::{CanonError, Result, Span};
 use crate::prelude;
 use crate::reading::{sheets, unbound, Filed, Shelf};
+use crate::score::conducted;
 use crate::stamped::Stamped;
 use crate::written::{self, Laid};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, OnceLock};
@@ -161,272 +162,139 @@ pub struct LoadedSource {
 // The files a program may name
 // ---------------------------------------------------------------------------
 
-/// Every file under `dir` that may declare a name: a folder's files, then
-/// its folders from the last. The package's own leave out what is fetched,
-/// generated or hidden.
-fn shelved(dir: &Path, is_own: bool, out: &mut Vec<PathBuf>) {
-    let entries = fs::read_dir(dir).into_iter().flatten().flatten();
-    let mut entries: Vec<PathBuf> = entries.map(|e| e.path()).collect();
+/// The path from `root` of every file under it that may declare a name, below
+/// the folder `under`: a folder's files, then its folders from the last.
+fn listed(root: &Path, under: &str, out: &mut String) {
+    let entries = fs::read_dir(root.join(under));
+    let mut entries: Vec<PathBuf> = { entries.into_iter().flatten().flatten() }
+        .map(|e| e.path())
+        .collect();
     entries.sort();
+    let place = |path: &Path| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        format!("{under}{name}")
+    };
     let (folders, files): (Vec<_>, Vec<_>) = entries.into_iter().partition(|path| path.is_dir());
-    let is_read = |path: &PathBuf| path.extension().is_some_and(|e| e == "can" || e == "md");
-    out.extend(files.into_iter().filter(is_read));
-    for folder in folders.into_iter().rev() {
-        let name = folder.file_name().unwrap_or_default().to_string_lossy();
-        let is_left = name.starts_with('.') || SKIPPED_DIR_NAMES.contains(&&name[..]);
-        if !is_own || !(is_left || crate::deps::is_dependency(&name)) {
-            shelved(&folder, is_own, out);
-        }
+    let is_read = |path: &&PathBuf| path.extension().is_some_and(|e| e == "can" || e == "md");
+    for file in files.iter().filter(is_read) {
+        *out += &sheets([&place(file)[..]]);
+    }
+    for folder in folders.iter().rev() {
+        listed(root, &(place(folder) + "/"), out);
     }
 }
 
-/// The names a file imports, each with the path it is imported by, as its
-/// first lines write them.
-pub(crate) fn imports_of(text: &str) -> Vec<(&str, &str)> {
-    let lines = text.lines().map_while(|line| line.rsplit_once(" from "));
-    let lines = lines.filter(|(names, _)| !names.contains('='));
-    lines
-        .flat_map(|(names, path)| names.split(" & ").map(move |name| (name, path)))
-        .collect()
-}
-
-/// The names that a file writes, one that starts a type at least.
-fn words_of(text: &str) -> HashSet<&str> {
-    let words = text.split(|c: char| !c.is_ascii_alphanumeric());
-    let words = words.filter(|word| word.starts_with(|c: char| c.is_ascii_uppercase()));
-    words.collect()
-}
-
-/// The file `stem` names in the folder `dir`: `<stem>.can`, or a
-/// Markdown document `<stem>.md` — referencing the PascalCase name
-/// it kebab-cases to (`Notes` → `notes.md`) loads its contents as a
-/// `Markdown` value, so markdown lives in `.md`, not in string
-/// literals.
-fn stem_matches(dir: &Path, stem: &str) -> Vec<PathBuf> {
-    let files = ["can", "md"].map(|ext| dir.join(format!("{stem}.{ext}")));
-    files.into_iter().filter(|path| path.is_file()).collect()
-}
-
-/// The files beside a loose program at `path` that it names, and those that
-/// they do, in its folder or in one they import from.
-fn named_from(path: &Path, text: &str) -> Vec<PathBuf> {
-    let mut near = Vec::new();
-    let mut queue = vec![(path.to_path_buf(), text.to_string())];
-    let root = path.parent().unwrap_or(Path::new("")).to_path_buf();
-    while let Some((path, text)) = queue.pop() {
-        let dir = path.parent().unwrap_or(Path::new(""));
-        let folders = imports_of(&text).into_iter();
-        let folders = folders.map(|(_, path)| root.join(path.replace('.', "/")));
-        let mut folders: BTreeSet<PathBuf> = folders.collect();
-        folders.insert(dir.to_path_buf());
-        let words = words_of(&text);
-        for folder in folders {
-            let mut found: Vec<PathBuf> = { words.iter() }
-                .flat_map(|name| stem_matches(&folder, &kebab_case(name)))
-                .collect();
-            found.sort();
-            for found in found {
-                if found != path && !near.contains(&found) {
-                    near.push(found.clone());
-                    let text = fs::read_to_string(&found).unwrap_or_default();
-                    queue.push((found, text));
-                }
-            }
-        }
+/// Reads the files that `canonc` asks for, a folder and a path in it each:
+/// where each one is, the file of the prelude it is and what stops it from
+/// being read, then their texts.
+fn read_files(asked: &[&str]) -> String {
+    let (mut heads, mut texts) = (String::new(), String::new());
+    for file in asked {
+        let [folder, place] = unbound(file)[..] else {
+            continue;
+        };
+        let path: PathBuf = [folder].into_iter().chain(place.split('/')).collect();
+        let path = path.canonicalize().unwrap_or(path);
+        let read = fs::read_to_string(&path);
+        let fault = { read.as_ref().err() }
+            .map(|err| format!("could not read `{}`: {err}", path.display()));
+        let (package, place) =
+            bundled_twin(&path).map_or(("", ""), |(package, file)| (package.name, file.path));
+        let fault = fault.unwrap_or_default();
+        heads += &sheets([&sheets([&path.to_string_lossy()[..], package, place, &fault])[..]]);
+        texts += &sheets([&read.unwrap_or_default()[..]]);
     }
-    near.sort();
-    near
+    sheets([&heads[..], &texts])
 }
 
 impl Shelf {
-    /// The files that the program made of `entries`, in the folder `dir`,
-    /// may name, and how `canonc` calls each entry.
-    fn around(dir: &Path, entries: &[(PathBuf, String)]) -> Result<(Shelf, Vec<String>)> {
-        let project = find_project_root(dir);
+    /// The files that the program made of `entries`, side by side in the
+    /// folder `dir`, may name, as `canonc` picks them
+    /// (`canonc/src/shelf/shelf-movement.can`).
+    fn around(dir: &Path, entries: &[(PathBuf, String)]) -> Result<Shelf> {
+        let project = crate::install::find_project_root(dir);
         let src = project.as_ref().map(|root| root.join("src"));
         let src = src.filter(|src| dir.starts_with(src));
-        let root = src.as_deref().unwrap_or(dir);
-        let mut paths = Vec::new();
-        match &src {
-            Some(src) => shelved(src, true, &mut paths),
-            // Programs side by side in a folder see the files they name only.
-            None => {
-                for (path, text) in entries {
-                    paths.push(path.clone());
-                    paths.extend(named_from(path, text));
-                }
-            }
-        }
+        let home = src.as_deref().unwrap_or(dir);
         let bindgen = project.as_ref().map(|root| root.join("bindgen"));
         let view = deps_of(dir)?.and_then(|view| view.canonicalize().ok());
-        let mut files: Vec<Filed> = Vec::new();
-        let mut berths = vec![String::new(); entries.len()];
-        let mut seen = HashSet::new();
-        let mut add = |at: &Path, origin: &str, place: String, urn| -> Result<()> {
-            let path = at.canonicalize().unwrap_or_else(|_| at.to_path_buf());
-            if !seen.insert(path.clone()) {
-                return Ok(());
+        let owner = project.as_deref().unwrap_or(dir).file_name();
+        let owner = owner.unwrap_or_default().to_string_lossy();
+        let under: String = { dir.strip_prefix(home).into_iter().flatten() }
+            .map(|folder| folder.to_string_lossy() + "/")
+            .collect();
+        let named = |path: Option<&PathBuf>| {
+            path.map_or(String::new(), |path| path.to_string_lossy().into_owned())
+        };
+        let names = { entries.iter() }
+            .map(|(path, _)| path.file_name().unwrap_or_default().to_string_lossy());
+        let facts = [
+            if src.is_none() { "loose" } else { "" }.into(),
+            owner.clone(),
+            home.to_string_lossy(),
+            under.into(),
+            named(bindgen.as_ref()).into(),
+            named(view.as_ref()).into(),
+        ];
+        let facts: String = { facts.into_iter().chain(names) }
+            .map(|fact| sheets([&fact[..]]))
+            .collect();
+        let tree = |root: Option<&PathBuf>| {
+            let mut out = String::new();
+            root.iter().for_each(|root| listed(root, "", &mut out));
+            out
+        };
+        let slots = vec![
+            facts,
+            sheets(entries.iter().map(|(_, text)| &text[..])),
+            tree(src.as_ref()),
+            tree(bindgen.as_ref()),
+            tree(view.as_ref()),
+        ];
+        let answer = conducted("shelf", slots, &mut |_, asked| read_files(asked));
+        let parts = unbound(&answer);
+        let ["shelf", files @ ..] = &parts[..] else {
+            return Err(CanonError::CheckError {
+                message: parts.last().unwrap_or(&"").to_string(),
+                span: Span::default(),
+            });
+        };
+        let mut starts = vec![0; entries.len()];
+        let file = |(nth, file): (usize, &&str)| {
+            let parts = unbound(file);
+            let [path, origin, place, urn, entry, links, names, text] =
+                parts[..].try_into().expect("a file has eight parts");
+            if let Ok(entry) = entry.parse::<usize>() {
+                starts[entry - 1] = nth + 1;
             }
-            let entry = entries.iter().position(|(entry, _)| *entry == path);
-            let (origin, place) = match (bundled_twin(&path), entry) {
-                (Some((pkg, file)), Some(_)) => (pkg.name.to_string(), file.path.to_string()),
-                (Some(_), None) => return Ok(()),
-                (None, _) => (origin.to_string(), place),
-            };
-            let text = match entry {
-                Some(entry) => entries[entry].1.clone(),
-                None => fs::read_to_string(&path).map_err(|err| CanonError::CheckError {
-                    message: format!("could not read `{}`: {}", path.display(), err),
-                    span: Span::default(),
-                })?,
-            };
-            let file = Filed {
-                origin,
-                place,
-                file: file_id_of(&path),
+            Filed {
+                origin: origin.to_string(),
+                place: place.to_string(),
+                file: file_id_of(Path::new(path)),
                 text: text.into(),
-                path,
-                urn,
-            };
-            if let Some(entry) = entry {
-                berths[entry] = file.berth();
+                path: path.into(),
+                urn: urn.to_string(),
+                links: links.to_string(),
+                names: names.to_string(),
             }
-            files.push(file);
-            Ok(())
         };
-        let within = |path: &Path, root: &Path| -> String {
-            let place = path.strip_prefix(root).unwrap_or(path);
-            place.to_string_lossy().replace('\\', "/")
-        };
-        for (path, _) in entries.iter().filter(|(path, _)| !paths.contains(path)) {
-            add(path, "", within(path, root), None)?;
-        }
-        for path in &paths {
-            add(path, "", within(path, root), None)?;
-        }
-        if let Some(bindgen) = &bindgen {
-            let mut paths = Vec::new();
-            shelved(bindgen, false, &mut paths);
-            for path in paths {
-                let place = within(&path, bindgen);
-                let urn = vendored_urn(&path, bindgen)?;
-                add(&path, "", format!("bindgen/{place}"), urn)?;
-            }
-        }
-        if let Some(view) = &view {
-            let mut paths = Vec::new();
-            shelved(view, false, &mut paths);
-            for path in paths {
-                let place = within(&path, view);
-                let urn = vendored_urn(&path, view)?;
-                let mut parts = place.splitn(3, '/').skip(1);
-                let origin = parts.next().unwrap_or_default();
-                let origin = origin.split('@').next().unwrap_or_default();
-                let place = parts.next().unwrap_or_default();
-                add(&path, origin, place.to_string(), urn)?;
-            }
-        }
-        let owner = local_package_name(project.as_deref().unwrap_or(dir));
-        Ok((Shelf { owner, files }, berths))
-    }
-
-    /// Where `file` imports the module `path` from: the package, and the
-    /// module in it.
-    fn module(&self, file: &Filed, path: &str) -> [(String, String); 2] {
-        let owner = match &file.origin[..] {
-            "" => &self.owner[..],
-            origin => origin,
-        };
-        let own = if path == owner { "" } else { path };
-        let (package, module) = path.split_once('.').unwrap_or((path, ""));
-        [
-            (file.origin.clone(), own.to_string()),
-            (package.to_string(), module.to_string()),
-        ]
-    }
-
-    /// The files that each one names, by their ranks.
-    pub fn links(&self) -> Vec<String> {
-        let mut by_name: HashMap<(&str, String, &str), usize> = HashMap::new();
-        for (nth, file) in self.files.iter().enumerate() {
-            let name = file.name();
-            let stem = name.split_once('.').map_or(name, |(stem, _)| stem);
-            by_name
-                .entry((&file.origin, file.module(), stem))
-                .or_insert(nth + 1);
-        }
-        let of = |file: &Filed| {
-            let paths: BTreeSet<&str> = imports_of(&file.text).iter().map(|i| i.1).collect();
-            let mut modules = vec![(file.origin.clone(), file.module())];
-            modules.extend(paths.into_iter().flat_map(|path| self.module(file, path)));
-            let mut links = BTreeSet::new();
-            for word in words_of(&file.text) {
-                let stem = kebab_case(word);
-                let found = modules.iter().filter_map(|(origin, module)| {
-                    by_name.get(&(&origin[..], module.clone(), &stem[..]))
-                });
-                links.extend(found.copied());
-            }
-            let links: Vec<String> = links.iter().map(|rank| rank.to_string()).collect();
-            links.join(" ")
-        };
-        self.files.iter().map(of).collect()
+        Ok(Shelf {
+            owner: owner.into_owned(),
+            files: files.iter().enumerate().map(file).collect(),
+            entries: starts,
+        })
     }
 }
 
-impl Filed {
-    fn name(&self) -> &str {
-        self.place
-            .rsplit_once('/')
-            .map_or(&self.place, |(_, name)| name)
-    }
-
-    pub fn module(&self) -> String {
-        module_of(&self.place)
-    }
-}
-
-/// The folders from the root of its package to the file at `place`, versions
-/// dropped.
-fn module_of(place: &str) -> String {
-    let folders = place.rsplit_once('/').map_or("", |(folders, _)| folders);
-    let folders = folders
-        .strip_prefix("bindgen/")
-        .unwrap_or(folders)
-        .split('/');
-    let folders = folders.map(|f| f.split('@').next().unwrap_or(f));
-    folders.collect::<Vec<_>>().join(".")
-}
-
-/// Walk up from `start` looking for the nearest project root — a
-/// directory carrying one of the structural markers: a `src/` tree of
-/// `.can` files, or a `wit/` or `bindgen/` tree (see
-/// `install::is_project_root`; there is no manifest file). Returns
-/// that directory, or `None` if the walk reaches the filesystem root
-/// without finding one. Used to anchor the `bindgen/` lookup so a
-/// project's installed bindings are reachable from any source file
-/// beneath the project root.
-fn find_project_root(start: &Path) -> Option<PathBuf> {
-    crate::install::find_project_root(start)
-}
-
-/// The local package's name: its directory's, as a qualifier spells it.
-fn local_package_name(root: &Path) -> String {
-    root.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default()
-}
-
-/// The program that `entries` start in `shelf`, whose bindings import the
+/// The program that the entries of `shelf` start, whose bindings import the
 /// `wit/` of the project `root`: its errors where the source has them.
 fn loaded(
     shelf: &Shelf,
-    entries: &[String],
     root: Option<&Path>,
     [mode, families]: [&str; 2],
     library: bool,
 ) -> Result<LoadResult> {
-    let parts = shelf.asked(entries, mode, families)?;
+    let parts = shelf.asked(mode, families)?;
     let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
     let [program, answer, blocks, owned, refusal, needed, traces, sources] = parts[..] else {
         unreachable!("a load has eight parts");
@@ -544,19 +412,18 @@ pub fn load_tests(entry: &Path) -> Result<LoadResult> {
 /// diagnostics are reported against.
 pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
     let file = Filed {
-        origin: String::new(),
         place: path.display().to_string(),
         file: file_id_of(path),
         text: source.into(),
         path: path.to_path_buf(),
-        urn: None,
+        ..Filed::default()
     };
-    let entries = vec![file.berth()];
     let shelf = Shelf {
         owner: String::new(),
         files: vec![file],
+        entries: vec![1],
     };
-    loaded(&shelf, &entries, None, ["program", ""], false)
+    loaded(&shelf, None, ["program", ""], false)
 }
 
 /// Loads the file at `path` as an editor holds it: `source`, saved or
@@ -564,35 +431,32 @@ pub fn load_text(path: &Path, source: &str) -> Result<LoadResult> {
 pub fn load_open(path: &Path, source: &str) -> Result<LoadResult> {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let entries = vec![(path.to_path_buf(), source.to_string())];
-    let (shelf, entries) = Shelf::around(dir, &entries)?;
-    let root = find_project_root(dir);
-    loaded(&shelf, &entries, root.as_deref(), ["part", ""], true)
+    let shelf = Shelf::around(dir, &entries)?;
+    let root = crate::install::find_project_root(dir);
+    loaded(&shelf, root.as_deref(), ["part", ""], true)
 }
 
 /// The name of the package of the file at `path`, open as `source`, then the
 /// files it sees and those of the prelude: in sheets the path of each, its
-/// package, its module and its path there, then their texts.
+/// package and its path there, then their texts.
 pub fn in_sight(path: &Path, source: &str) -> [String; 5] {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
     let entries = [(path.to_path_buf(), source.to_string())];
     let around = Shelf::around(dir, &entries).ok();
     let (mut rows, mut texts) = (String::new(), String::new());
-    if let Some((shelf, berths)) = &around {
-        for file in &shelf.files {
-            let is_open = file.berth() == berths[0];
+    if let Some(shelf) = &around {
+        for (nth, file) in shelf.files.iter().enumerate() {
+            let is_open = shelf.entries[0] == nth + 1;
             let place = if is_open { path } else { &file.path };
             let place = place.to_string_lossy();
-            let row = [&place, &file.origin[..], &file.module(), &file.place];
+            let row = [&place, &file.origin[..], &file.place];
             rows += &sheets([&sheets(row)[..]]);
             texts += &sheets([&file.text[..]]);
         }
     }
-    let row = |file: &BundledFile| {
-        let module = module_of(file.path);
-        sheets([&sheets([file.abs_path, PRELUDE, &module, file.path])[..]])
-    };
+    let row = |file: &BundledFile| sheets([&sheets([file.abs_path, PRELUDE, file.path])[..]]);
     let prelude = prelude::files();
-    let owner = around.map(|(shelf, _)| shelf.owner);
+    let owner = around.map(|shelf| shelf.owner);
     [
         owner.unwrap_or_default(),
         rows,
@@ -607,8 +471,8 @@ pub fn in_sight(path: &Path, source: &str) -> [String; 5] {
 pub fn items_of(dir: &Path, paths: &[PathBuf]) -> Result<Vec<String>> {
     let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     let paths: Vec<PathBuf> = paths.iter().map(|path| real(path)).collect();
-    let (shelf, entries) = Shelf::around(&real(dir), &with_sources(&paths)?)?;
-    shelf.asked(&entries, "read", "")
+    let shelf = Shelf::around(&real(dir), &with_sources(&paths)?)?;
+    shelf.asked("read", "")
 }
 
 /// Where a program starts in each of these files, by the letters of
@@ -659,16 +523,10 @@ fn load_entry(entry: &Path, is_tested: bool) -> Result<LoadResult> {
     } else {
         canonical.parent().unwrap_or_else(|| Path::new("."))
     };
-    let (shelf, entries) = Shelf::around(dir, &with_sources(&entries)?)?;
+    let shelf = Shelf::around(dir, &with_sources(&entries)?)?;
     let families = if is_tested { "String" } else { "" };
-    let root = find_project_root(dir);
-    loaded(
-        &shelf,
-        &entries,
-        root.as_deref(),
-        ["program", families],
-        library,
-    )
+    let root = crate::install::find_project_root(dir);
+    loaded(&shelf, root.as_deref(), ["program", families], library)
 }
 
 fn deps_of(dir: &Path) -> Result<Option<PathBuf>> {
@@ -710,8 +568,6 @@ fn project_wit(root: Option<&Path>) -> Result<Option<Resolve>> {
 pub fn is_packaged(path: &Path) -> bool {
     path.iter().any(|s| s.to_string_lossy().contains('@'))
 }
-
-const SKIPPED_DIR_NAMES: &[&str] = &["bindgen", "target"];
 
 /// The files of the prelude that declare each name, loaded or not.
 static OF_PRELUDE: LazyLock<BTreeMap<String, Vec<&BundledFile>>> = LazyLock::new(|| {
@@ -767,124 +623,24 @@ pub(crate) fn valid_pkg_version(version: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '+')
 }
 
-/// The WIT interface that the file at `path`, vendored or generated under
-/// `root`, binds, its path spelling it: `<iface>/main.can` in a versioned
-/// package directory. A malformed layout is an error here, with nothing left
-/// for file contents to get wrong.
-fn vendored_urn(path: &Path, root: &Path) -> Result<Option<String>> {
-    let Ok(rel) = path.strip_prefix(root) else {
-        return Ok(None);
-    };
-    let root_label = root
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "deps".to_string());
-    let rel_str = rel.to_string_lossy().replace('\\', "/");
-    let label = format!("{root_label}/{rel_str}");
-    let components: Vec<&str> = rel_str.split('/').collect();
-    if components.len() < 3 {
-        // `deps/foo.can` or `deps/acme/foo.can` — no package directory
-        // to belong to, so no identity can be derived.
-        return Err(CanonError::CheckError {
-            message: format!(
-                "vendored file `{label}` must live under `{root_label}/<namespace>/<name>@<version>/`"
-            ),
-            span: Span::default(),
-        });
-    }
-    let (ns, dir) = (components[0], components[1]);
-    let Some((name, version)) = dir.split_once('@') else {
-        return Err(CanonError::CheckError {
-            message: format!(
-                "vendored package directory `{root_label}/{ns}/{dir}/` is missing its version (expected `{root_label}/{ns}/{dir}@<version>/`)",
-            ),
-            span: Span::default(),
-        });
-    };
-    if !valid_pkg_seg(ns) || !valid_pkg_seg(name) || !valid_pkg_version(version) {
-        return Err(CanonError::CheckError {
-            message: format!(
-                "malformed vendored package directory `{root_label}/{ns}/{dir}/` (expected `{root_label}/<namespace>/<name>@<version>/` with a lowercase kebab name and a semver-ish version)",
-            ),
-            span: Span::default(),
-        });
-    }
-    // A dependency's own bindings sit under its `bindgen/`, laid out as
-    // a project's are.
-    Ok(match &components[2..] {
-        ["bindgen", binding @ ..] => urn_base_for_bundled_path(&binding.join("/")),
-        _ => interface_of(&components).map(|iface| format!("{ns}:{name}/{iface}@{version}")),
-    })
-}
-
-/// Derive the binding-base URN a *bundled* file's package-relative path
-/// spells, when it has the versioned shape
-/// `<ns>/<name>@<version>/<iface>/main.can`. Lenient counterpart of
-/// [`vendored_urn`]: the bundled tree ships with the compiler,
-/// so a non-versioned path is simply an ordinary source file, never an
-/// error.
-pub(crate) fn urn_base_for_bundled_path(rel: &str) -> Option<String> {
-    let components: Vec<&str> = rel.split('/').collect();
-    let iface = interface_of(&components)?;
-    let (ns, dir) = (components[0], components[1]);
-    let (name, version) = dir.split_once('@')?;
-    if !valid_pkg_seg(ns) || !valid_pkg_seg(name) || !valid_pkg_version(version) {
-        return None;
-    }
-    Some(format!("{ns}:{name}/{iface}@{version}"))
-}
-
-/// The WIT that the binding file at `path` comes from, with its text: in the
-/// `wit/` of its project, a folder of several or a file of its own.
-pub(crate) fn wit_of(path: &Path) -> Option<(PathBuf, String)> {
-    let root = find_project_root(path)?;
-    let place = path.strip_prefix(root.join("bindgen")).ok()?;
-    let urn = urn_base_for_bundled_path(&place.to_string_lossy().replace('\\', "/"))?;
-    let (package, _) = urn.split_once('/')?;
-    let (_, name) = package.split_once(':')?;
-    let entries = std::fs::read_dir(root.join("wit")).ok()?.flatten();
-    let files = entries.map(|entry| match entry.path() {
-        dir if dir.is_dir() => dir.join(format!("{name}.wit")),
-        file => file,
+/// The WIT files of the project of the file at `path`, each with its text: in
+/// its `wit/`, or in a folder there.
+pub(crate) fn wits_of(path: &Path) -> String {
+    let below = |folder: PathBuf| fs::read_dir(folder).into_iter().flatten().flatten();
+    let root = crate::install::find_project_root(path).unwrap_or_default();
+    let files = below(root.join("wit")).flat_map(|entry| match entry.path() {
+        folder if folder.is_dir() => below(folder).map(|entry| entry.path()).collect(),
+        file => vec![file],
     });
-    let texts = files.filter_map(|file| Some((std::fs::read_to_string(&file).ok()?, file)));
-    let is_of = |line: &str| {
-        let rest = line.trim().strip_prefix("package ");
-        let rest = rest.and_then(|rest| rest.trim().strip_prefix(package));
-        rest.is_some_and(|rest| matches!(rest.chars().next(), None | Some('@' | ';' | ' ')))
-    };
-    let mut texts = texts.map(|(text, file)| (file, text));
-    texts.find(|(_, text)| text.lines().any(is_of))
-}
-
-/// The WIT interface a versioned package path's file binds: each
-/// interface is a module, `<ns>/<name>@<version>/<iface>/main.can`.
-fn interface_of<'a>(components: &[&'a str]) -> Option<&'a str> {
-    match components {
-        [_, _, iface, "main.can"] if valid_pkg_seg(iface) => Some(iface),
-        _ => None,
-    }
+    files
+        .filter_map(|file| {
+            let text = fs::read_to_string(&file).ok()?;
+            Some(sheets([&sheets([&file.to_string_lossy()[..], &text])[..]]))
+        })
+        .collect()
 }
 
 /// The id spans lexed from a bundled file carry.
 pub(crate) fn bundled_file_id(file: &BundledFile) -> u32 {
     crate::error::file_id(&format!("canon/{}", file.path))
-}
-
-// ---------------------------------------------------------------------------
-// Naming
-// ---------------------------------------------------------------------------
-
-/// Convert a PascalCase type name to its kebab-case file stem.
-/// `UserRole` → `user-role`, `HttpServer` → `http-server`, `Color` → `color`
-pub fn kebab_case(s: &str) -> String {
-    let mut out = String::new();
-    let chars: Vec<char> = s.chars().collect();
-    for (i, &c) in chars.iter().enumerate() {
-        if c.is_ascii_uppercase() && i > 0 && chars[i - 1].is_ascii_lowercase() {
-            out.push('-');
-        }
-        out.push(c.to_ascii_lowercase());
-    }
-    out
 }

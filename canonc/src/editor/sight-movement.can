@@ -35,8 +35,11 @@ EditorErrand & Sheets & SightScene -> EndingSight
              then "@#1.2"
              then "@#2"
              then "@="
-             then "@#7.1"
-             then "@#7.2"
+             then WitPieces(
+                    NearPath = NearPath(OpenNear(SightScene))
+                    & Sheets = Sheets(Text = Sheet(Nth = 7 & Sheets))
+                    & WitNth = 1
+                  )
              then Text(
                     FilePieces(
                       EditorErrand
@@ -218,7 +221,7 @@ SightPicks -> AskingSight
               then List(SightPicks & (SightPick -> Text = Text(SourceRef(SightPick)))))
          )
          then Sheaf(SheafTexts = ("+epitomes" then "#6")))
-    & ShownRefs = ("1" then "2" then "3" then "5" then "8" then "9")
+    & ShownRefs = ("1" then "2" then "3" then "5" then "8" then "9" then "7")
   )
 
 SightScene = ImportSights & NearRows & OpenNear & OwnerName

@@ -1,0 +1,69 @@
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PathFolder & PathName from command
+
+FileLead = Sheets
+FoundPlaces = Map(Text & Bool)
+
+FoundPlaces & FreshFiles & Sheets -> FoundPlaces
+  FileLead = Sheets(Text = Sheet(Nth = 1 & Sheets))
+  FoundPlaces = FoundPlaces when First(FreshFiles) = Nothing
+  FoundPlaces = FoundPlaces(
+    FoundPlaces = FoundPlaces(
+      FoundPlaces
+      & NamedStems = Filtered(Split(Separator = " " & Text = Sheet(Nth = 3 & Sheets = FileLead)) & Text != "")
+      & StemFolders = StemFolders(PathFolder(PathName = Text(ShelvedPlace(ShelvedFile))) & Sheets = FileLead)
+    )
+    & FreshFiles = Skipped(FreshFiles & 1)
+    & Sheets = Skipped(Sheets & 1)
+  )
+    when First(FreshFiles) = ShelvedFile
+
+FoundPlaces & NamedStems & StemFolder -> FoundPlaces
+  FoundPlaces = Folded(
+    NamedStems
+    & FoundPlaces
+    & (FoundPlaces & Text -> FoundPlaces
+        = Inserted(
+            Key = "{StemFolder}{Text}.can"
+            & Map = Inserted(Key = "{StemFolder}{Text}.md" & Map = FoundPlaces & Value = True)
+            & Value = True
+          )
+      )
+  )
+
+FoundPlaces & NamedStems & StemFolders -> FoundPlaces
+  FoundPlaces = Folded(
+    StemFolders
+    & FoundPlaces
+    & (FoundPlaces & Text -> FoundPlaces
+        = FoundPlaces(FoundPlaces & NamedStems & StemFolder = Text)
+      )
+  )
+
+FreshFiles = ShelvedFiles
+
+FreshFiles & HomeFolder & Sheets & ShelvedFiles -> NearFiles
+  FoundPlaces = FoundPlaces(FoundPlaces = Map(Text & Bool)() & FreshFiles & Sheets)
+  KnownPlaces = List(ShelvedFiles & (ShelvedFile -> Text = Text(ShelvedPlace(ShelvedFile))))
+  NearFiles = List(
+    Filtered(PlaceNames & Contains(KnownPlaces & Text) = False)
+    & (Text -> ShelvedFile = ShelvedFile(HomeFolder & ListedPlace = Text & ShelvedText = ""))
+  )
+  PlaceNames = Keys(FoundPlaces)
+
+KnownPlaces = List(Text)
+NamedStems = List(Text)
+NearFiles = ShelvedFiles
+
+PathFolder & Sheets -> StemFolders
+  StemFolders
+    = Text(PathFolder)
+        then List(
+               Filtered(Split(Separator = " " & Text = Sheet(Nth = 1 & Sheets)) & Text != "")
+               & (Text -> Text = "{Joint(Mark = "/" & Texts = Split(Separator = "." & Text))}/")
+             )
+
+PlaceNames = List(Text)
+StemFolder = Text
+StemFolders = List(Text)

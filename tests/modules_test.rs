@@ -829,3 +829,33 @@ fn a_type_of_a_test_stays_in_the_test() {
     );
     assert_eq!(printed(&root), "2\n");
 }
+
+/// A binding is known by its path: one out of place is told, not skipped.
+#[test]
+fn a_binding_out_of_place_is_refused() {
+    let files = [
+        ("main.can", "Run -> 0\n"),
+        ("../bindgen/clock/main.can", "Now = Int\n"),
+    ];
+    let root = package("out_of_place", &files);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("vendored file `clock/main.can` must live in a folder"),
+        "stderr:\n{stderr}"
+    );
+}
+
+/// Programs side by side in a folder see the files they name, and those that
+/// these name, and nothing else of the folder.
+#[test]
+fn a_loose_program_sees_the_files_it_names() {
+    let files = [
+        ("../loose/main.can", "Age from people.ages\n\nRun -> Nothing ! Output\n  ! new Output = old Output then \"{Age(Int = 3)}\"\n"),
+        ("../loose/people/ages/age.can", "Age = Years\n"),
+        ("../loose/people/ages/years.can", "Years = Int\n"),
+        ("../loose/unread.can", "Broken = = Int\n"),
+    ];
+    let root = package("loose", &files);
+    assert_eq!(printed(&root.join("loose/main.can")), "3\n");
+}

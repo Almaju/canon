@@ -342,20 +342,21 @@ pub fn canonc_entered(name: &str, main: &str) -> PathBuf {
 /// The file at `path`, then those of `others` that are in its folder.
 pub fn beside(path: &Path, others: &[PathBuf]) -> canon::reading::Shelf {
     let filed = |path: &Path, file: u32| canon::reading::Filed {
-        origin: String::new(),
         place: path.file_name().unwrap().to_string_lossy().into_owned(),
         file,
         text: fs::read_to_string(path).expect("read the file").into(),
         path: path.to_path_buf(),
-        urn: None,
+        ..Default::default()
     };
     let others = { others.iter() }
         .filter(|other| *other != path && other.parent() == path.parent())
         .zip(2..)
         .map(|(other, file)| filed(other, file));
+    let files: Vec<_> = std::iter::once(filed(path, 1)).chain(others).collect();
     canon::reading::Shelf {
         owner: "tests".to_string(),
-        files: std::iter::once(filed(path, 1)).chain(others).collect(),
+        entries: (1..=files.len()).collect(),
+        files,
     }
 }
 
@@ -364,15 +365,14 @@ pub fn parsed(source: &str) -> String {
     let shelf = canon::reading::Shelf {
         owner: "tests".to_string(),
         files: vec![canon::reading::Filed {
-            origin: String::new(),
             place: "main.can".to_string(),
             file: 1,
             text: source.into(),
             path: "main.can".into(),
-            urn: None,
+            ..Default::default()
         }],
+        entries: vec![1],
     };
-    let entry = [shelf.files[0].berth()];
-    let read = shelf.asked(&entry, "read", "");
+    let read = shelf.asked("read", "");
     read.expect("the source reads").remove(0)
 }

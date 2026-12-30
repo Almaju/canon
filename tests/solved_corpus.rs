@@ -2,7 +2,7 @@
 //! and the files below: the refusal of a declaration, or a program, of which
 //! `solved_corpus.txt` keeps the key. `src/prelude.txt` has the prelude's.
 
-use canon::reading::{key, unbound, Filed};
+use canon::reading::{key, unbound};
 use common::{beside, can_files};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -777,8 +777,7 @@ fn canonc_finds_these_programs() {
     std::fs::copy(&letter[0], &letter[1]).unwrap();
     let told = |path: &PathBuf| {
         let shelf = beside(path, &letter);
-        let entries: Vec<String> = shelf.files.iter().map(Filed::berth).collect();
-        let Ok(read) = shelf.asked(&entries, "solved", "") else {
+        let Ok(read) = shelf.asked("solved", "") else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
             return None;
         };

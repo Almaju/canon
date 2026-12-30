@@ -28,6 +28,9 @@ const PINNED: &[&str] = &[
     "canonc/src/editor/sight-row.can: CursorWord & SightRows -> GivingRows",
     "canonc/src/editor/sight-row.can: CursorWord & SightRows -> NamedRows",
     // The names a law leaves free are gathered one name at a time.
+    "canonc/src/shelf/near-files.can: FreshFiles & HomeFolder & Sheets & ShelvedFiles -> NearFiles",
+    "canonc/src/shelf/read-files.can: HeadNth & Sheets & ShelvedFile & SlotNumber -> SettledFile",
+    "canonc/src/shelf/shelf-movement.can: ShelvedFiles & SlotNumber -> LedFiles",
     "canonc/src/solved/stated-laws.can: Arm & BoundNames & FreeNames -> ArmNames",
     "canonc/src/solved/stated-laws.can: Bound & LetterBounds -> HeldBounds",
     "canonc/src/solved/stated-laws.can: BoundNames & Expr & FreeNames -> ExprNames",

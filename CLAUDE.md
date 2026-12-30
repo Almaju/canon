@@ -107,7 +107,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/codegen/` | From a loaded program to its bytes: `mod.rs` hands it to `canonc`, which keeps what the entry reaches (`canonc/src/foraged.can`), with the WIT of its bindings, and lets `wit-component` make the core module that comes back a component; `canonc.rs` runs `canonc.wasm`, kept in machine code under `~/.canon/cache`; `tail.rs` turns a call in tail position into a `return_call` |
 | `src/library.rs` | What a library exports: the constructors of its `src/` that have a WIT shape, as the interface `canon:<package>/<package>`, which `canonc` writes (`canonc/src/shipping/`) |
 | `src/error.rs` | Error types and spans |
-| `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` puts the files that a program may name on a shelf, with the files that each one names; `reading.rs` hands them to the piece `load` of `canonc/src/score/` (`load-movement.can`), which says what to ask (`survey` for what a file declares, `solved` for what its laws give, `loading` for which files the program loads, then `stamped`) and gives back the program, or its first fault. The solver's answers are kept in `~/.canon/cache/solved`; `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
+| `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` lists and reads the files that the piece `shelf` (`canonc/src/shelf/`) picks: what a program may name, the files that each one names and the interface that a binding's path spells; `reading.rs` hands them to the piece `load` of `canonc/src/score/` (`load-movement.can`), which says what to ask (`survey` for what a file declares, `solved` for what its laws give, `loading` for which files the program loads, then `stamped`) and gives back the program, or its first fault. The solver's answers are kept in `~/.canon/cache/solved`; `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
 | `src/bindgen.rs` | `canon bindgen` and what `canon install` generates: it reads the WIT (`wit-parser`) and asks `canonc/src/bindings/` for the files |
 | `src/command.rs` | What the commands ask of the machine: look at a folder, check, compile or build an entry, print, run, serve, write a guide or bindings. `canonc/src/command/` conducts them (the piece `command` of `src/score.rs`): it reads the command line (`command-line.can`), answers for help (`told-movement.can`, its texts in `*-help.md`), finds what to compile (`package-target.can`) and says what to do next (`step-jobs.can`, `command-tour.can`). |
 | `src/main.rs` | CLI entry: `lsp` and `--version`; every other command goes to `src/command.rs` |
@@ -342,7 +342,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   hand-edit `bindgen/`.
 - **Binding files are recognized by shape and path**, never a header. An
   interface's `main.can` under a versioned package dir gives its URN
-  (`vendored_urn` in `src/loader.rs`), and `canonc/src/stamped/moored-items.can`
+  (`canonc/src/shelf/binding-urn.can`), and `canonc/src/stamped/moored-items.can`
   binds each passage to `<urn>#<string>`. Each answers with a type named after the
   WIT function; a record, enum, variant or flags type is a module of its own beside its
   interface. Two functions of one interface that would give one name are skipped

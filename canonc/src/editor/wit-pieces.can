@@ -1,0 +1,53 @@
+AfterText & BeforeText from score
+BindingUrn & UrnParts from shelf
+Nth & Sheet & Sheets from canonc
+PathFolder & PathName from command
+
+IsPackageLine = Bool
+IsWitHome = Bool
+
+NearPath & Sheets & WitNth -> WitPieces
+  WitPieces = "@#7.{WitNth}.1" then "@#7.{WitNth}.2"
+    when At(Sheets & WitNth) = Text & IsWitHome(Sheets(Text) & WitPackage(NearPath))
+  WitPieces = "@=" then "@=" when At(Sheets & WitNth) = Nothing
+  WitPieces = WitPieces(NearPath & Sheets & WitNth = WitNth + 1)
+    when At(Sheets & WitNth) = Text & IsWitHome(Sheets(Text) & WitPackage(NearPath)) = False
+
+NearPath -> WitPackage
+  WitPackage = "{
+    BeforeText(
+      Separator = "/"
+      & Text = BindingUrn(
+          UrnParts = Split(
+            Separator = "/"
+            & Text = Sheet(Nth = 2 & Sheets = Split(Separator = "/bindgen/" & Text(NearPath)))
+          )
+        )
+    )
+  }"
+
+Sheets & WitPackage -> IsWitHome
+  IsWitHome
+    = ((EndsWith(
+              Sheet(Nth = 1 & Sheets)
+              & "/{AfterText(Separator = ":" & Text(WitPackage))}.wit"
+            )
+            | EndsWith(PathFolder(PathName = Text(Sheet(Nth = 1 & Sheets))) & "/wit/"))
+         & Length(Filtered(Lines(Sheet(Nth = 2 & Sheets)) & IsPackageLine(Text & WitPackage))) != 0)
+
+Text & WitPackage -> IsPackageLine
+  IsPackageLine
+    = StartsWith(Trimmed(Text) & WitLead)
+        & Contains(
+            "@; "
+            & Substring(
+                Text = Trimmed(Text)
+                & From = Length(WitLead) + 1
+                & To = Length(WitLead) + 1
+              )
+          )
+  WitLead = "package {WitPackage}"
+
+WitNth = Int
+WitPackage = Text
+WitPieces = List(Text)

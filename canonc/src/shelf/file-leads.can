@@ -1,0 +1,72 @@
+Cursor & Joint & Mark & Texts from written
+Filed from loaded
+IsNameByte from core
+Named & Nth & Sheet & Sheets from canonc
+Sheaf & SheafTexts from score
+
+FileLeads = Text
+HeardWords = Map(Text & Bool)
+
+HeardWords & ScanCursor & Text -> HeardWords
+  HeardWords = HeardWords when ByteAt(Text & ScanCursor) = Nothing
+  HeardWords = HeardWords(
+    HeardWords = Inserted(
+      Key = Substring(Text & From = ScanCursor & To = WordBrink - 1)
+      & Map = HeardWords
+      & Value = True
+    )
+    & ScanCursor = WordBrink + 1
+    & Text
+  )
+    when ByteAt(Text & ScanCursor) = Byte & 65 <= Byte <= 90
+  HeardWords = HeardWords(HeardWords & ScanCursor = WordBrink + 1 & Text)
+    when ByteAt(Text & ScanCursor) = Byte & (Byte < 65 | Byte > 90)
+  WordBrink = WordBrink(ScanCursor & Text)
+
+ImportHeads = List(Text)
+ScanCursor = Int
+
+ScanCursor & Text -> WordBrink
+  WordBrink = ScanCursor when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte) = False
+  WordBrink = ScanCursor when ByteAt(Text & ScanCursor) = Nothing
+  WordBrink = WordBrink(ScanCursor = ScanCursor + 1 & Text)
+    when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte)
+
+Sheets -> FileLeads
+  FileLeads = Sheaf(SheafTexts = List(Sheets & (Text -> Text = Text(TextLeads(Text)))))
+
+SourceWords = List(Text)
+
+SourceWords -> WordStems
+  WordStems = Joint(
+    Mark = " "
+    & Texts = List(SourceWords & (Text -> Text = Text(Filed(Cursor = 1 & Named = Named(Text) & Text = ""))))
+  )
+
+Text -> ImportHeads
+  ImportHeads = List(
+    Filtered(
+      Lines(Sheet(Nth = 1 & Sheets = Split(Separator = "\n\n" & Text)))
+      & (Contains(Text & " from ") & Contains(Text & "=") = False)
+    )
+    & (Text -> Text = Sheet(Nth = 2 & Sheets = Split(Separator = " from " & Text)))
+  )
+
+Text -> TextLeads
+  TextLeads = Sheaf(
+    SheafTexts = (Joint(Mark = " " & Texts = ImportHeads(Text))
+       then Joint(
+              Mark = " "
+              & Texts = List(
+                  Filtered(Lines(Text) & Contains(Text & " = "))
+                  & (Text -> Text = Sheet(Nth = 1 & Sheets = Split(Separator = " = " & Text)))
+                )
+            )
+       then WordStems(
+              SourceWords = Keys(HeardWords(HeardWords = Map(Text & Bool)() & ScanCursor = 1 & Text))
+            ))
+  )
+
+TextLeads = Text
+WordBrink = Int
+WordStems = Text

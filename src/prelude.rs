@@ -82,14 +82,14 @@ fn read() -> Vec<Told> {
         file: bundled_file_id(file),
         text: file.written.into(),
         path: file.abs_path.into(),
-        urn: None,
+        ..Filed::default()
     });
     let shelf = Shelf {
         owner: PRELUDE.to_string(),
         files: filed.collect(),
+        entries: (1..=files().len()).collect(),
     };
-    let entries: Vec<String> = shelf.files.iter().map(Filed::berth).collect();
-    let read = shelf.asked(&entries, "solved", "");
+    let read = shelf.asked("solved", "");
     let read = read.unwrap_or_else(|error| panic!("the prelude: {error}"));
     let each = read.as_chunks::<2>().0.iter().map(|[laws, solved]| Told {
         names: String::new(),

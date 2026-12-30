@@ -1,4 +1,6 @@
+BindingUrn & UrnParts from shelf
 Joint & Mark & Texts from written
+Lodging & Origin & Place from loaded
 Nth & Sheet & Sheets from canonc
 PlainNumber from editor
 
@@ -48,6 +50,12 @@ RowBerth = Text
 RowBerth & ShelfRows -> ShelfRow | Nothing
   ShelfRow = First(Filtered(ShelfRows & RowBerth(ShelfRow) = RowBerth))
 
+RowBerth -> RowFolder
+  RowFolder = "{RowOrigin}:{
+    Module(Lodging(Origin = Text(RowOrigin) & Place = AfterText(Separator = ":" & Text(RowBerth))))
+  }"
+  RowOrigin = BeforeText(Separator = ":" & Text(RowBerth))
+
 RowFolder = Text
 RowLinks = Text
 RowNames = List(Text)
@@ -57,14 +65,14 @@ RowRank = Int
 
 RowRank & Sheets -> ShelfRow
   ShelfRow = ShelfRow(
-    IsBundled = (Sheet(Nth = 6 & Sheets) != "")
+    IsBundled = (Sheet(Nth = 5 & Sheets) != "")
     & RowBerth = Text(Sheet(Nth = 1 & Sheets))
-    & RowFolder = Text(Sheet(Nth = 2 & Sheets))
-    & RowLinks = Text(Sheet(Nth = 4 & Sheets))
-    & RowNames = Split(Separator = " " & Text = Sheet(Nth = 5 & Sheets))
+    & RowFolder = RowFolder(RowBerth = Text(Sheet(Nth = 1 & Sheets)))
+    & RowLinks = Text(Sheet(Nth = 3 & Sheets))
+    & RowNames = Split(Separator = " " & Text = Sheet(Nth = 4 & Sheets))
     & RowRank
-    & RowSize = PlainNumber(Text = Sheet(Nth = 3 & Sheets))
-    & RowUrn = Text(Sheet(Nth = 7 & Sheets))
+    & RowSize = PlainNumber(Text = Sheet(Nth = 2 & Sheets))
+    & RowUrn = RowUrn(Sheets)
   )
 
 RowRanks = List(RowRank)
@@ -77,6 +85,13 @@ RowRanks -> RankLine
 
 RowSize = Int
 RowUrn = Text
+
+Sheets -> RowUrn
+  RowUrn = BindingUrn(
+    UrnParts = Split(Separator = "/" & Text = AfterText(Separator = ":" & Text = Sheet(Nth = 1 & Sheets)))
+  )
+    when Sheet(Nth = 5 & Sheets) != ""
+  RowUrn = Text(Sheet(Nth = 6 & Sheets)) when Sheet(Nth = 5 & Sheets) = ""
 
 Sheets -> ShelfRows
   ShelfRows = Folded(

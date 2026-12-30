@@ -6,7 +6,7 @@
 use crate::checker;
 use crate::codegen::canonc::said;
 use crate::error::CanonError;
-use crate::loader::{file_id_of, in_sight, is_bundled, is_packaged, load_open, wit_of};
+use crate::loader::{file_id_of, in_sight, is_bundled, is_packaged, load_open, wits_of};
 use crate::reading::{sheets, unbound};
 use crate::score::played;
 use crate::written::{declarations, format, laid};
@@ -60,8 +60,7 @@ fn answer(errand: &str, message: &str, source: &str, path: &Path) -> String {
     }
     let [owner, near, texts, shared, written] = in_sight(path, source);
     // A binding is declared in the WIT it comes from.
-    let wit = (errand == "definition").then(|| wit_of(path)).flatten();
-    let (wit, declared) = wit.unwrap_or_default();
+    let wits = (errand == "definition").then(|| wits_of(path));
     let place = path.to_string_lossy();
     let slots = vec![
         sheets([errand, message, &place, &owner]),
@@ -70,7 +69,7 @@ fn answer(errand: &str, message: &str, source: &str, path: &Path) -> String {
         texts,
         shared,
         written,
-        sheets([&wit.to_string_lossy()[..], &declared]),
+        wits.unwrap_or_default(),
     ];
     played("sight", slots)
 }

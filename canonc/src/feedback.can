@@ -3,6 +3,7 @@ Brief & Ruling from checked
 Bundle & Guide & SiteGuide from guide
 EditorAnswer from editor
 Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
+FileLeads from shelf
 FileTitles & SourceWorlds & StampedProgram from canonc.stamped
 Invoice & Requisition from loaded
 LibraryAnswer from shipping
@@ -24,6 +25,7 @@ Phase & Text -> Feedback
             | "epitomes"
             | "guide"
             | "layout"
+            | "leads"
             | "library"
             | "loading"
             | "locating"
@@ -40,6 +42,7 @@ Phase & Text -> Feedback
   Feedback = EditorAnswer(Sheets(Text)) when Phase = "editor"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
   Feedback = Epitomes(Ream = Text) when Phase = "epitomes"
+  Feedback = FileLeads(Sheets(Text)) when Phase = "leads"
   Feedback = FileTitles(Sheets(Text)) when Phase = "titles"
   Feedback = Guide when Phase = "guide" & Guide(Bundle = Text) = Guide
   Feedback = Invoice(Requisition = Text) when Phase = "loading"
