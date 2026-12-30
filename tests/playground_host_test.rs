@@ -146,7 +146,7 @@ fn program_imports_stay_within_the_browser_host() {
 "#,
         r"Run -> Nothing ! Environment & Exit & Output
   ! Exited(0)
-  ! new Output = old Output then Length(Args(Environment))
+  ! new Output = old Output then Length(Args())
 ",
         r"Run -> Nothing ! Output
   ! new Output = old Output then Encoded(1.5)

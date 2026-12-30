@@ -1,0 +1,128 @@
+Answers & Asked & Fault & Law & Message & Moment & Node & Nodes & Passage & Word from written
+Clauses & Nested from decision
+Glossary & Head & IsEntry & Kind & Kinds & Title & Wanted from kinds
+
+AskedWith = List(Node)
+EmptyVows = Traces
+
+Glossary & Kinds & Node & Passage -> IsGiven
+  IsGiven
+    = (Length(Filtered(Laws(Passage) & Head(Node = Fact(Law)) = Head(Node))) != 0
+         | (Length(Kinds) != 0 & (IsEntry(Passage) | Head(Node) = "Text"))
+         | Length(
+             Filtered(
+               Kinds
+               & (Kind = Kind(Node) | Suiting(Glossary & Kind & Wanted = Kind(Node)) != "none")
+             )
+           ) != 0)
+
+Glossary & Passage & Traces -> EmptyVows
+  EmptyVows
+    = List(
+          Filtered(
+            Skipped(Answers(Passage) & 1)
+            & (Length(Laws(Passage)) != 0
+                 & IsGiven(Glossary & Kinds = Heard(Traces) & Node & Passage) = False)
+          )
+          & (Node -> Trace
+              = Trace(
+                  Fault(
+                    Message = "no line answers `{Head(Node)}`, and nothing asked here does: the header leaves it out"
+                    & Node
+                  )
+                )
+            )
+        )
+        then List(
+               Filtered(
+                 World(Passage)
+                 & (Length(Laws(Passage)) != 0 & IsTouched(Node & Passage & Traces) = False)
+               )
+               & (Node -> Trace
+                   = Trace(
+                       Fault(
+                         Message = "no line touches `{Head(Node)}`: the header leaves it out"
+                         & Node
+                       )
+                     )
+                 )
+             )
+    when Length(Filtered(Traces & (Trace = Fault))) = 0
+  EmptyVows = List() when Length(Filtered(Traces & (Trace = Fault))) != 0
+
+Glossary & Passage & Traces -> Unkept
+  Unkept
+    = List(
+          Filtered(
+            (Inputs(Passage) then AskedWith(Passage))
+            & IsWorldly(Glossary & Title = Title(Head(Node)))
+          )
+          & (Node -> Trace
+              = Trace(
+                  Fault(
+                    Message = "`{Head(Node)}` is touched, not given: the header names it after `!`"
+                    & Node
+                  )
+                )
+            )
+        )
+        then EmptyVows(Glossary & Passage & Traces)
+
+Handled = Nodes
+Heard = Kinds
+IsGiven = Bool
+IsTouched = Bool
+
+Node & Passage & Traces -> IsTouched
+  IsTouched
+    = (Contains(Contained = Node & Nodes = Handled(Traces))
+         | Length(Filtered(Laws(Passage) & Renewed(Node = Fact(Law)) = Head(Node))) != 0)
+
+Node -> Renewed
+  Renewed = "" when Node != Moment
+  Renewed = Head(Node = Given(Moment)) when Node = Moment
+
+Nodes -> WordsAsked
+  WordsAsked = Folded(
+    Nodes
+    & List(Node)()
+    & (List(Node) & Node -> List(Node)
+        List = List then Filtered(Nodes(Asked) & (Node = Word)) when Node = Asked
+        List = List when Node != Asked
+      )
+  )
+
+Passage -> AskedWith
+  AskedWith = Folded(
+    Laws(Passage)
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = List then WordsAsked(Nodes = Nested(Nodes = Clauses(Law)))
+      )
+  )
+
+Renewed = Text
+
+Traces -> Handled
+  Handled = Folded(
+    Traces
+    & List(Node)()
+    & (List(Node) & Trace -> List(Node)
+        List = List then Nodes(Touching) when Trace = Touching
+        List = List when Trace != Touching
+      )
+  )
+
+Traces -> Heard
+  Heard = Folded(
+    Traces
+    & List(Kind)()
+    & (List(Kind) & Trace -> List(Kind)
+        List = List then Escaping when Trace = Escaping
+        List = List then Giving when Trace = Giving
+        List = List when Trace != (Escaping | Giving)
+      )
+  )
+
+Unkept = Traces
+WordsAsked = List(Node)

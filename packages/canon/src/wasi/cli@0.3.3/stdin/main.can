@@ -1,4 +1,4 @@
 Input = Nothing
 
-Input -> Read | IoError
+Nothing -> Read | IoError ! Input
   "read-via-stream"

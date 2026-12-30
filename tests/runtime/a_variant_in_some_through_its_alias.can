@@ -13,4 +13,5 @@ Source = Text
 Target = Text
 
 Text -> Gesture | Nothing
-  Gesture = Added(Text)
+  Gesture = Added(Text) when Text != ""
+  Nothing when Text = ""

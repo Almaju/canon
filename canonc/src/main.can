@@ -10,9 +10,8 @@ Paths -> Feedbacks | IoError ! Disk
   Feedbacks = "" when First(Paths) = Nothing
 
 Run -> Nothing | Text ! Disk & Environment & Output
-  ! new Output = old Output then "canonc FILE or canonc check FILE..."
-    when At(Args(Environment) & 1) = Nothing
+  ! new Output = old Output then "canonc FILE or canonc check FILE..." when At(Args() & 1) = Nothing
   ! new Output = old Output then Feedback(Phase = "emitted" & Text = Text(Read(File = Text)))
-    when At(Args(Environment) & 1) = Text & Text != "check"
-  ! new Output = old Output then Feedbacks(Paths = Skipped(Args(Environment) & 1))
-    when At(Args(Environment) & 1) = Text & Text = "check"
+    when At(Args() & 1) = Text & Text != "check"
+  ! new Output = old Output then Feedbacks(Paths = Skipped(Args() & 1))
+    when At(Args() & 1) = Text & Text = "check"

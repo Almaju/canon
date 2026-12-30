@@ -138,6 +138,8 @@ Nothing marks the places: the header lists both.
 
 - A line **stops** a refusal by naming it: `Shown = "?" when Int(Text) = MalformedInt`.
 - A line that only passes one on is refused: it climbs by itself.
+- A refusal that no line gives, and that nothing asked there may give, is
+  not in the header.
 - For `Run`, a refusal is the `Text`: it is [shown](./types.md#showing-a-value) on
   the error output, and the program exits with 1.
 - `Required(X & "why")` turns a missing `X` into a refusal that says why.
@@ -277,7 +279,7 @@ A program starts at the one passage whose header is a kind of program:
 
 ```canon
 Run -> Nothing ! Environment & Output
-  ! new Output = old Output then Length(Args(Environment))
+  ! new Output = old Output then Length(Args())
 ```
 
 - A program in which nothing can go wrong is `Run -> Nothing`. One that can

@@ -1,2 +1,2 @@
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Posted("a")

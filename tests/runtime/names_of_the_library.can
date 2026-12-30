@@ -2,7 +2,7 @@ Escaped = Text
 Joined = Text
 Print = Text
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output
     = old Output
         then "{Text(Html = <b>{"<i>"} {3}</b>)} {Escaped("<")} {Joined("a")} {Same("a")} {

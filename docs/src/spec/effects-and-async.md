@@ -40,22 +40,22 @@ Each WASI interface a program reaches has a name: `Output`, `Errors`,
 `Client` for HTTP, `Disk` for files, `Network` for sockets. The system gives them to the entry, and to
 nothing else: what `Run` lists after `!` is the whole authority of the
 program, and its component imports those interfaces and no others. A
-passage gets one from whoever asks it.
+passage that asks another repeats what that one touches.
 
-One that only reads takes the thing as an input:
+What is only read stands there too, never among the inputs:
 
 ```canon
-Clock -> Stamped
-  ! Stamped = Unix(Clock)
+Nothing -> Stamped ! Clock
+  ! Stamped = Unix()
 
 Run -> Nothing ! Clock & Output
-  ! new Output = old Output then Stamped(Clock)
+  ! new Output = old Output then Stamped()
 
 Stamped = Unix
 ```
 
-`Clock -> Stamped` shows where its answer comes from. A test receives what
-its header names in the same way.
+A header promises nothing that no line keeps: a name after `!` that no line
+touches is refused, and so is [an answer](./passages.md#refusals) that none gives.
 
 Opening touches, and what is open carries its right with it: a passage that
 opens a `File` or a `Socket` says `! Disk` or `! Network`, one that is
@@ -156,19 +156,19 @@ Run -> Nothing | Text ! Client & Output
 ## Streams
 
 A `Stream(Text)` is a text that comes in pieces, one at a time, as they are
-asked for. A piece of `Read(Input)` or of a file is whatever the host read
+asked for. A piece of `Read()` or of a file is whatever the host read
 at once: it is not a line, and may end inside a multi-byte character.
 
 ```canon
 Run -> Nothing | Text ! Input & Output
   ! new Output
-    = old Output then Printed(Stream = Mapped(Read(Input) & (Text -> Text = Uppercased(Text))))
+    = old Output then Printed(Stream = Mapped(Read() & (Text -> Text = Uppercased(Text))))
 ```
 
 This program never holds more than one piece, because `Printed` writes each
 as it comes.
 
-A stream comes from `Read(Input)`, `Read(File)`, the `Chunks` of a request,
+A stream comes from `Read()`, `Read(File)`, the `Chunks` of a request,
 a list (`Stream = ("a" then "b")`), or from a value that is stepped until
 it gives `Nothing`:
 

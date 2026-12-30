@@ -1,0 +1,8 @@
+Clock -> Late ! Clock
+  ! Late = (Unix() > 1000)
+
+Late = Bool
+
+Run -> Nothing | Text ! Clock
+  Nothing when Late(Clock)
+  Text = "early" when Late(Clock) = False

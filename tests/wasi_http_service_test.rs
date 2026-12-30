@@ -375,7 +375,7 @@ fn wasi_http_service_imports() {
     std::fs::write(
         &src_path,
         r#"Request -> Response ! Clock & MonotonicClock
-  ! Response = Response(Body = "{Path} at {Now(Unix(Clock))}" & Headers() & Status = 200)
+  ! Response = Response(Body = "{Path} at {Now(Unix())}" & Headers() & Status = 200)
     when Path(Request) = Path
   ! Slept(Duration = 1)
   Response = Response(Body = "" & Headers() & Status = 404) when Path(Request) = Nothing
@@ -452,7 +452,7 @@ fn a_handler_reaches_files_and_sockets() {
             r#"Answered = Text
 
 Nothing -> Answered | Text ! Disk & Network & Output
-  ! Printed("asking" then "\n")
+  ! Printed(Stream = ("asking" then "\n"))
   ! Answered = Received(
     Socket(
       Bytes = Text(Read(File = Written(Contents = "note" & Path = "{note}")))

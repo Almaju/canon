@@ -1,2 +1,2 @@
 Run -> Nothing ! Environment & Output
-  ! new Output = old Output then Length(Args(Environment)) then Json(Args(Environment))
+  ! new Output = old Output then Length(Args()) then Json(Args())

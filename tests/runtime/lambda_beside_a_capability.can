@@ -13,7 +13,7 @@ Nothing -> FirstLine ! MonotonicClock
   ! FirstLine = Text(Attempted) when Attempted(Factor = 3 & (Nothing -> Int | Text = 7)) = Attempted
 
 Run -> Nothing ! MonotonicClock & Output
-  ! new Output = old Output then FirstLine() then Waited(Started = Mark(MonotonicClock))
+  ! new Output = old Output then FirstLine() then Waited(Started = Mark())
 
 Started = Mark
 
@@ -22,16 +22,16 @@ Started -> Waited ! MonotonicClock & Output
     when Attempted(
       Factor = 4
       & (Nothing -> Int | Text
-          ! Int = 5 when Mark(MonotonicClock) - Started >= 0
-          ! Text = "before it started" when Mark(MonotonicClock) - Started < 0
+          ! Int = 5 when Mark() - Started >= 0
+          ! Text = "before it started" when Mark() - Started < 0
         )
     ) = Text
   ! new Output = old Output then Text(Attempted)
     when Attempted(
       Factor = 4
       & (Nothing -> Int | Text
-          ! Int = 5 when Mark(MonotonicClock) - Started >= 0
-          ! Text = "before it started" when Mark(MonotonicClock) - Started < 0
+          ! Int = 5 when Mark() - Started >= 0
+          ! Text = "before it started" when Mark() - Started < 0
         )
     ) = Attempted
 

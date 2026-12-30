@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
 
-const ECHO: &str = "Run -> Nothing | Text ! Output\n  ! new Output = old Output then \"hi\"\n";
+const ECHO: &str = "Run -> Nothing ! Output\n  ! new Output = old Output then \"hi\"\n";
 const LIBRARY: &str = "Shout = Text\n\nText -> Shout\n  Shout = \"{Text}!\"\n";
 
 /// A folder of two packages with an entry and a library.

@@ -28,7 +28,7 @@ of mixed types, flags or `char` anywhere — is rejected.
 
 ## `Stream<T>` beyond `Stream<String>`
 
-A `Stream(Text)` is a value: `Read(Input)`, `Read(File)` and the body of a
+A `Stream(Text)` is a value: `Read()`, `Read(File)` and the body of a
 request give one, a list of texts becomes one, and `First`, `Folded`,
 `Mapped`, `Taken` and `Text` read it — see
 [Streams](../spec/effects-and-async.md#streams). It holds where its pieces

@@ -123,10 +123,10 @@ Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> Misnamed
     when IsMisnamed
   Misnamed = List() when IsMisnamed = False
 
-Glossary & Node & Nodes & Passage & State -> Trespasses
+Glossary & Node & Passage & State -> Trespasses
   Summons = Node
   Trespasses
-    = List(Trace(Touching = Node))
+    = List(Trace(Touching = Touching(Node & Nodes = World(Passage))))
         then List(
                Filtered(
                  World(Passage)
@@ -143,17 +143,9 @@ Glossary & Node & Nodes & Passage & State -> Trespasses
                  )
              )
     when Length(World(Passage)) != 0 & Heralding(Glossary & Passage) = 0
-  Trespasses = List()
-    when Heralding(Glossary & Passage) != 0
-      | (Length(World(Passage)) = 0 & IsHandling(Glossary & Nodes) = False)
-  Trespasses = List(Trace(Touching = Node))
-    when Length(World(Passage)) = 0 & Heralding(Glossary & Passage) = 0 & IsHandling(Glossary & Nodes)
-
-Glossary & Nodes -> IsHandling
-  IsHandling = (Length(Filtered(Nodes & IsWorldly(Glossary & Title = Title(Head(Node))))) != 0)
+  Trespasses = List() when Heralding(Glossary & Passage) != 0 | Length(World(Passage)) = 0
 
 IsComparing = Bool
-IsHandling = Bool
 IsMisnamed = Bool
 IsPlacid = Bool
 
@@ -172,7 +164,7 @@ Kind & Node & Nodes & Setting & State & Taker & Title -> Enlisted
            & Title
          )
          then Gleaning(Supply = Lineup)
-         then Trespasses(Glossary(Setting) & Node & Nodes & Passage & State))
+         then Trespasses(Glossary(Setting) & Node & Passage & State))
   )
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
   Lineup = Lineup(

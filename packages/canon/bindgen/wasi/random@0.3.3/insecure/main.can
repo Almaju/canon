@@ -2,8 +2,8 @@ GetInsecureRandomBytes = List(Int)
 GetInsecureRandomU64 = Int
 Insecure = Nothing
 
-Insecure -> GetInsecureRandomU64
-  "get-insecure-random-u64"
-
 Int -> GetInsecureRandomBytes ! Insecure
   "get-insecure-random-bytes"
+
+Nothing -> GetInsecureRandomU64 ! Insecure
+  "get-insecure-random-u64"

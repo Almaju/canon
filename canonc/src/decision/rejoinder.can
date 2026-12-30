@@ -1,4 +1,4 @@
-Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Goal & Metered & Overweight & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
+Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Giving & Goal & Metered & Overweight & Possibilities & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
 Applied & Cases & Chain & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Simple & Spelled & Title & Wanted from kinds
 Arguments & Body & Expr from canonc
 Fault & Head & IsAny & Law & Message & Node from written
@@ -159,10 +159,16 @@ Kind & Setting -> IsPassed
     when Opted(Glossary(Setting) & Kind) = Opted
   IsPassed = False when Opted(Glossary(Setting) & Kind) = Nothing
 
+Kind & Setting -> Returnable
+  Returnable = List() when IsSeveral(Glossary(Setting) & Kind) = False
+  Returnable = List(Trace(Giving = Possibilities(Glossary(Setting) & Kind)))
+    when IsSeveral(Glossary(Setting) & Kind)
+
 Law & Setting & Slot & State -> Rejoinder
   Rejoinder = Decision(
     Body = List(Expr(Yielded))
     & Traces = (Traces(Retort)
+         then Returnable(Kind(Retort) & Setting)
          then Reproach(Expr(Retort) & Kind(Retort) & Node = Spot(Law) & Slot & Setting & Wanted)
          then Unescaped(Kind(Retort) & Node = Spot(Law) & Setting & Wanted)
          then Traces(Yielded))
@@ -196,6 +202,7 @@ Repeated = Valued
 Reproach = Traces
 Reset = Coerced
 Retort = Valued
+Returnable = Traces
 Rightful = Int
 Sidled = Coerced
 Spot = Node

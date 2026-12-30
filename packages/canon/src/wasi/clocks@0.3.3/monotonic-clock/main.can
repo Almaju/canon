@@ -7,10 +7,10 @@ GetResolution = Duration
 Mark = Int
 MonotonicClock = Nothing
 
-MonotonicClock -> GetResolution
+Nothing -> GetResolution ! MonotonicClock
   "get-resolution"
 
-MonotonicClock -> Now
+Nothing -> Now ! MonotonicClock
   "now"
 
 Now = Mark

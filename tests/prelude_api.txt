@@ -29,9 +29,6 @@ Chunks = Stream(Text)
 Civil -> DatePart
 Civil = Day & Month & Year
 Client = Nothing
-Clock -> GetResolution
-Clock -> Now
-Clock -> Unix
 CodePoint -> Utf8
 CodePoint = Int where 0 <= CodePoint <= 1114111
 Contained(T) & List(T) -> Contains
@@ -68,8 +65,6 @@ Either = Bool
 Elements = List(Json)
 Encoded = Json
 EndsWith = Bool
-Environment -> Args
-Environment -> Cwd | Nothing
 EnvironmentVariable = Text
 EnvironmentVariableName = Text
 Errors = Nothing
@@ -126,7 +121,6 @@ Hour = Int
 Html -> Escaped
 Html = Text
 HttpError = Text
-Input -> Read | IoError
 Input = Nothing
 Inserted(K & V) = Map(K & V)
 Int & Width -> Padded
@@ -205,16 +199,22 @@ Members = Text
 Method = Text
 Minimum = Int
 Minute = Int
-MonotonicClock -> GetResolution
-MonotonicClock -> Mark
-MonotonicClock -> Now
 MonotonicClock = Nothing
 Month = Int
 Msg = Text
 Node(K & V) = Height & Key(K) & Left(K & V) & Right(K & V) & Value(V)
+Nothing -> Args ! Environment
+Nothing -> Cwd | Nothing ! Environment
+Nothing -> GetResolution ! Clock
+Nothing -> GetResolution ! MonotonicClock
 Nothing -> Headers
 Nothing -> Map(K & V)
+Nothing -> Mark ! MonotonicClock
+Nothing -> Now ! Clock
+Nothing -> Now ! MonotonicClock
+Nothing -> Read | IoError ! Input
 Nothing -> Set(T)
+Nothing -> Unix ! Clock
 Now = Instant
 Now = Mark
 Now = Text

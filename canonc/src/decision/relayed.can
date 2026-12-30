@@ -1,5 +1,5 @@
 Body from canonc
-Coerced & Enclosed & Goal & Setting & Suiting & Which from core
+Coerced & Enclosed & Giving & Goal & Setting & Suiting & Trace & Traces & Which from core
 Fault & Message & Node & Word from written
 Foremost & Form & Glossary & Kind & Kinds & Root & Wanted from kinds
 
@@ -11,14 +11,17 @@ Bourn -> Farther
 
 Casts & Setting & State & Telling -> Conveyed | Fault
   Bourn = Bourn(Glossary(Setting) & Kind(Telling) & Kinds = Skipped(Goal(Setting) & 1))
-  Conveyed = Cleft(
-    Casts = Filtered(Casts & Role(Cased) != Deed)
-    & Setting
-    & State
-    & Verdict = Casing(Kind(Telling) & Node(Telling))
+  Conveyed = Ferried(Setting & Telling & Which = Bourn + 1) when Bourn != 0
+  Conveyed = Tracked(
+    Decision = Cleft(
+      Casts = Filtered(Casts & Role(Cased) != Deed)
+      & Setting
+      & State
+      & Verdict = Casing(Kind(Telling) & Node(Telling))
+    )
+    & Traces = List(Trace(Giving = List(Kind(Telling))))
   )
     when Bourn = 0 & Form(Kind = Root(Glossary(Setting) & Kind(Telling))) = "cases"
-  Conveyed = Ferried(Setting & Telling & Which = Bourn + 1) when Bourn != 0
   Fault = Missing(Casts & Setting & State)
     when Bourn = 0 & Form(Kind = Root(Glossary(Setting) & Kind(Telling))) != "cases"
 
@@ -78,5 +81,5 @@ Setting & Telling & Which -> Ferried
   )
   Ferried = Decision(
     Body = List(Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which))
-    & Traces(Coerced)
+    & Traces = (List(Trace(Giving = List(Kind(Telling)))) then Traces(Coerced))
   )

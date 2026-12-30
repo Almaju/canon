@@ -1,10 +1,10 @@
 Cat = Text
 Dog = Int
 
-Nothing -> Cat | Text
+Nothing -> Cat
   Cat = Cat("tom")
 
 Pet = Cat | Dog
 
-Run -> Nothing | Text ! Output
+Run -> Nothing ! Output
   ! new Output = old Output then Cat()

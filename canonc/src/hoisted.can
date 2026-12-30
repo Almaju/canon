@@ -118,7 +118,7 @@ Call & Items -> Sited
   Stem = Stem(Named = Wielder)
   Wielder = Named(Type(Call))
 
-Call & Rewrite -> Swapped | Nothing
+Call & Rewrite -> Swapped
   Rebodied = Rebodied(Body = Arguments(Call) & Rewrite)
   Signing = Signing(Named(Site) & Signed(Items(Hoisting)))
   Swapped = Call(
@@ -205,11 +205,9 @@ Captures & Carrier & Site -> Lofted
              )
 
 Captures & Carrier -> Carrying
-  Carrying = Expr(Operand = Call & Steps = List()) when Constructing(Captures & Carrier) = Call
-  Carrying = Expr(Operand(Word = Carrier) & Steps = List())
-    when Constructing(Captures & Carrier) = Nothing
+  Carrying = Expr(Operand = Constructing(Captures & Carrier) & Steps = List())
 
-Captures & Carrier -> Constructing | Nothing
+Captures & Carrier -> Constructing
   Constructing = Call(
     Arguments = List(Captures & (Named -> Expr = Expr(Operand(Word = Named) & Steps = List())))
     & Type(Exponent = 1 & Named = Carrier & Types = List())
@@ -280,7 +278,7 @@ Expr & Rewrite -> Rewritten
     )
     & Rewrite
   )
-    when Operand(Expr) = Call & Swapped(Call & Rewrite) = Call
+    when Operand(Expr) = Call
   Rewritten = Unveiled(
     Expr(
       Operand(Datum = Respooled(Pieces = Datum & Rewrite))
@@ -325,11 +323,6 @@ Expr & Rewrite -> Rewritten
     & Rewrite
   )
     when Operand(Expr) = Word
-  Rewritten = Unveiled(
-    Expr(Operand = Word("") & Steps = List(Steps(Expr) & (Step -> Step = Moved(Rewrite & Step))))
-    & Rewrite
-  )
-    when Operand(Expr) = Call & Swapped(Call & Rewrite) = Nothing
 
 Expr & Rewrite -> Unveiled
   Position = Position(Expected = Word & Formals = Captures(Unveiling) & Gathered = 1)
@@ -686,12 +679,11 @@ Rewrite = Applying | Damming | Hoisting | Unveiling
 Rewrite & Step -> Moved
   Moved = Step(Call(Arguments = List() & Type(Exponent = 1 & Named = "Flow@Source" & Types = List())))
     when Step = Method & Named(Method) = "body" & Rewrite = Damming
-  Moved = Step(Field("")) when Step = Call & Swapped(Call & Rewrite) = Nothing
   Moved = Step(Field) when Step = Field
   Moved = Step(Match(List(Match & (Arm -> Arm = Rearm(Arm & Rewrite))))) when Step = Match
   Moved = Step(Method(Method & Arguments = Rebodied(Body = Arguments(Method) & Rewrite)))
     when Step = Method & (Named(Method) != "body" | Rewrite = (Applying | Hoisting | Unveiling))
-  Moved = Step(Swapped(Call & Rewrite)) when Step = Call & Swapped(Call & Rewrite) = Call
+  Moved = Step(Swapped(Call & Rewrite)) when Step = Call
   Moved = Step(Try) when Step = Try
 
 Rewritten = Expr

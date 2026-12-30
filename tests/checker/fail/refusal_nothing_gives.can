@@ -1,0 +1,13 @@
+Age = Int
+
+Age -> Group | TooOld | TooYoung
+  Group = "adult" when Age >= 18
+  TooYoung when Age < 18
+
+Group = Text
+
+Run -> Nothing | Text
+  Text = "{Group(Age = 20)}"
+
+TooOld = Text
+TooYoung = Nothing

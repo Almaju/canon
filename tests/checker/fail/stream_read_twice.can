@@ -1,2 +1,2 @@
-Run -> Nothing | Text ! Disk & Output
+Run -> Nothing ! Disk & Output
   ! new Output = old Output then "{Text(Read)}|{Text(Read)}" when Read(File = "x.txt") = Read
