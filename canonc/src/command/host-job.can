@@ -1,0 +1,16 @@
+Sheaf & SheafTexts from score
+
+HostCall = Text
+
+HostCall & HostWords -> HostJob
+  HostJob = Sheaf(
+    SheafTexts = Folded(
+      HostWords
+      & SheafTexts = List(Text("!{HostCall}"))
+      & (SheafTexts & Text -> SheafTexts = SheafTexts then "@={Text}")
+    )
+  )
+
+HostJob = Text
+HostJobs = List(HostJob)
+HostWords = List(Text)

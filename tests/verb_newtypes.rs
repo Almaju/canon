@@ -35,6 +35,10 @@ const PINNED: &[&str] = &[
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Operand & PlaceCount -> OperandNames",
     "canonc/src/solved/stated-laws.can: BoundNames & FreeNames & Step -> StepNames",
     "canonc/src/solved/stated-laws.can: FreeNames & LawInputs -> InputNames",
+    // A command line as its words are read, one after the other.
+    "canonc/src/command/command-line.can: BidWord & CommandLine & WordRole -> RoleLine",
+    "canonc/src/command/command-line.can: BidWord & CommandLine -> HeardLine",
+    "canonc/src/command/command-line.can: CommandLine -> SettledLine",
     // Of the faults of a program, those that are told, and by which file.
     "canonc/src/score/settled-fault.can: LawMessages & SettledFaults -> Unlawed",
     "canonc/src/score/settled-fault.can: SettledFaults -> UpheldFaults",

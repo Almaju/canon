@@ -1,0 +1,215 @@
+AfterText & BeforeText from score
+PlainNumber from editor
+Sheets from canonc
+
+BuildJobs = HostJobs
+
+BuildParts -> PlaceWords
+  PlaceWords = Folded(
+    BuildParts
+    & PlaceWords = List(Text)()
+    & (BuildPart & PlaceWords -> PlaceWords
+        = PlaceWords
+            then Text(PartEntry(BuildPart))
+            then Text(PartFolder(BuildPart))
+            then Text(PartStem(BuildPart))
+      )
+  )
+
+BuildTarget & CommandLine & HeardAnswers & StepNth -> CheckJobs
+  CheckJobs = List(
+    (List(BuildParts(BuildTarget) & (BuildPart -> Text = PartEntry(BuildPart)))
+       then Skipped(Sheets(Text = FirstWord(CommandWords = HeardAnswers)) & 1))
+    & (Text -> HostJob
+        = HostJob(HostCall = "check" & HostWords = (Text then MendingWord(CommandLine)))
+      )
+  )
+    when StepNth = 2
+  CheckJobs = List(HostJob(HostCall = "say" & HostWords = List(Text("All checks passed."))))
+    when StepNth = 3
+  CheckJobs = List(HostJob(HostCall = "tests" & HostWords = List(TestsFolder(BuildTarget))))
+    when StepNth = 1
+  CheckJobs = List(HostJob)() when StepNth != (1 | 2 | 3)
+
+BuildTarget & CommandLine & HeardAnswers & StepNth -> RunJobs
+  RunJobs = List(
+    BuildParts(BuildTarget)
+    & (BuildPart -> HostJob
+        = HostJob(HostCall = "compile" & HostWords = List(PartEntry(BuildPart)))
+      )
+  )
+    when IsBuilt(CommandLine) = False & StepNth = 1
+  RunJobs = List(HostJob(HostCall = "open" & HostWords = List(TargetLabel(BuildTarget))))
+    when IsBuilt(CommandLine) & StepNth = 1
+  RunJobs = List(HostJob)() when StepNth != (1 | 2)
+  RunJobs = StartJobs(BuildTarget & CommandLine & StartWorld = StartWorld(HeardAnswers))
+    when StepNth = 2
+
+BuildTarget & CommandLine & HeardAnswers & StepNth -> StepJobs
+  StepJobs = BuildJobs(BuildTarget & CommandLine & StepNth)
+    when BidVerb(CommandLine) = ("build" | "publish")
+  StepJobs = CheckJobs(BuildTarget & CommandLine & HeardAnswers & StepNth)
+    when BidVerb(CommandLine) = "check"
+  StepJobs = RunJobs(BuildTarget & CommandLine & HeardAnswers & StepNth)
+    when BidVerb(CommandLine) = "run"
+  StepJobs = TestJobs(BuildTarget & HeardAnswers & StepNth)
+    when BidVerb(CommandLine) != ("build" | "check" | "publish" | "run")
+
+BuildTarget & CommandLine & StartWorld -> StartJobs
+  IsListening = Contains(StartWorld & "h")
+  IsWindowed = Contains(StartWorld & "p")
+  StartJobs
+    = HostJob(
+          HostCall = "warn"
+          & HostWords = List(
+              Text(
+                "HTTP handler detected: serving on http://127.0.0.1:8080 (override with `canon run … --addr <ip:port>`)"
+              )
+            )
+        )
+        then HostJob(
+               HostCall = "serve"
+               & HostWords = (Text("127.0.0.1:8080") then PlaceWords(BuildParts(BuildTarget)))
+             )
+    when BidAddress(CommandLine) = "" & IsWindowed = False & IsListening
+  StartJobs = List(
+    HostJob(
+      HostCall = "run"
+      & HostWords = (Taken(PlaceWords(BuildParts(BuildTarget)) & 1) then BidArguments(CommandLine))
+    )
+  )
+    when BidAddress(CommandLine) = "" & IsWindowed = False & IsListening = False
+  StartJobs = List(
+    HostJob(
+      HostCall = "serve"
+      & HostWords = (Text(BidAddress(CommandLine)) then PlaceWords(BuildParts(BuildTarget)))
+    )
+  )
+    when BidAddress(CommandLine) != ""
+  StartJobs = List(HostJob(HostCall = "window" & HostWords = PlaceWords(BuildParts(BuildTarget))))
+    when BidAddress(CommandLine) = "" & IsWindowed
+
+BuildTarget & CommandLine & StepNth -> BuildJobs
+  BuildJobs = List(
+    BuildParts(BuildTarget)
+    & (BuildPart -> HostJob
+        = HostJob(
+            HostCall = "push"
+            & HostWords = List(
+                JoinedPath(
+                  FolderPath = PartFolder(BuildPart)
+                  & PathName = "{PartStem(BuildPart)}.wasm"
+                )
+              )
+          )
+      )
+  )
+    when BidVerb(CommandLine) = "publish"
+      & StepNth > Length(BuildParts(BuildTarget))
+      & StepNth = Length(BuildParts(BuildTarget)) + 1
+  BuildJobs = List(
+    Taken(Skipped(BuildParts(BuildTarget) & StepNth - 1) & 1)
+    & (BuildPart -> HostJob
+        = HostJob(
+            HostCall = "build"
+            & HostWords = (Text(PartEntry(BuildPart))
+                 then Text(PartFolder(BuildPart))
+                 then Text(PartStem(BuildPart)))
+          )
+      )
+  )
+    when StepNth <= Length(BuildParts(BuildTarget))
+  BuildJobs = List(HostJob)()
+    when StepNth > Length(BuildParts(BuildTarget))
+      & (BidVerb(CommandLine) != "publish" | StepNth != Length(BuildParts(BuildTarget)) + 1)
+
+BuildTarget & HeardAnswers & StepNth -> FolderTestJobs
+  FolderTestJobs = List(HostJob(HostCall = "tests" & HostWords = List(TargetLabel(BuildTarget))))
+    when StepNth = 1
+  FolderTestJobs = List(HostJob)() when StepNth != (1 | 2 | 3)
+  FolderTestJobs = SummaryJobs(TrialCounts = FirstWord(CommandWords = HeardAnswers))
+    when StepNth = 3
+  FolderTestJobs = TrialJobs(
+    TargetLabel(BuildTarget)
+    & TestPaths = Skipped(Sheets(Text = FirstWord(CommandWords = HeardAnswers)) & 1)
+  )
+    when StepNth = 2
+
+BuildTarget & HeardAnswers & StepNth -> TestJobs
+  TestJobs = FolderTestJobs(BuildTarget & HeardAnswers & StepNth)
+    when TargetKind(BuildTarget) != "file"
+  TestJobs = List(HostJob(HostCall = "rehearse" & HostWords = List(TargetLabel(BuildTarget))))
+    when StepNth = 1 & TargetKind(BuildTarget) = "file"
+  TestJobs = List(HostJob(HostCall = "run" & HostWords = List(TargetLabel(BuildTarget))))
+    when StepNth = 2 & TargetKind(BuildTarget) = "file"
+  TestJobs = List(HostJob)() when StepNth != (1 | 2) & TargetKind(BuildTarget) = "file"
+
+BuildTarget -> TestsFolder
+  TestsFolder = "" when TargetKind(BuildTarget) = "file"
+  TestsFolder = JoinedPath(FolderPath = "{TargetLabel(BuildTarget)}" & PathName = "src")
+    when TargetKind(BuildTarget) != "file"
+
+CheckJobs = HostJobs
+CleanFiles = Int
+
+CommandLine -> IsBuilt
+  IsBuilt = EndsWith(Text(BidTarget(CommandLine)) & ".wasm")
+
+CommandLine -> MendingWord
+  MendingWord = "" when IsMending(CommandLine) = False
+  MendingWord = "fix" when IsMending(CommandLine)
+
+FailedFiles = Int
+FaultJobs = HostJobs
+FolderTestJobs = HostJobs
+HeardAnswers = List(Text)
+
+HeardAnswers -> StartWorld
+  StartWorld = Folded(HeardAnswers & StartWorld = "" & (StartWorld & Text -> StartWorld = "{StartWorld}{Text}"))
+
+IsBuilt = Bool
+IsListening = Bool
+IsWindowed = Bool
+MendingWord = Text
+PlaceWords = HostWords
+RunJobs = HostJobs
+StartJobs = HostJobs
+StartWorld = Text
+StepJobs = HostJobs
+StepNth = Int
+SummaryJob = HostJob
+SummaryJobs = HostJobs
+
+TargetFault -> FaultJobs
+  FaultJobs
+    = HostJob(HostCall = "warn" & HostWords = List(Text(TargetFault)))
+        then HostJob(HostCall = "fail" & HostWords = List(Text)())
+
+TargetLabel & TestPaths -> TrialJobs
+  TrialJobs = FaultJobs(
+    TargetFault = "error: no `*_test.can` files found under `{TargetLabel}`: a test file ends in `_test.can`"
+  )
+    when Length(TestPaths) = 0
+  TrialJobs = List(HostJob(HostCall = "trials" & HostWords = TestPaths)) when Length(TestPaths) != 0
+
+TestJobs = HostJobs
+TestPaths = HostWords
+TestsFolder = Text
+TrialCounts = Text
+
+TrialCounts -> SummaryJobs
+  CleanFiles = PlainNumber(Text = BeforeText(Separator = " " & Text(TrialCounts)))
+  FailedFiles = PlainNumber(Text = AfterText(Separator = " " & Text(TrialCounts)))
+  SummaryJob = HostJob(
+    HostCall = "say"
+    & HostWords = List(
+        Text(
+          "\n{CleanFiles + FailedFiles} test file(s): {CleanFiles} clean, {FailedFiles} with failures"
+        )
+      )
+  )
+  SummaryJobs = List(SummaryJob) when FailedFiles = 0
+  SummaryJobs = SummaryJob then HostJob(HostCall = "fail" & HostWords = List(Text)())
+    when FailedFiles != 0
+
+TrialJobs = HostJobs

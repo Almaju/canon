@@ -1,0 +1,10 @@
+BuildPart = PartEntry & PartFolder & PartStem
+BuildParts = List(BuildPart)
+BuildTarget = BuildParts & TargetFault & TargetKind & TargetLabel & TargetName
+PartEntry = Text
+PartFolder = Text
+PartStem = Text
+TargetFault = Text
+TargetKind = Text
+TargetLabel = Text
+TargetName = Text

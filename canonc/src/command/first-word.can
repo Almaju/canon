@@ -1,0 +1,7 @@
+CommandWords = List(Text)
+
+CommandWords -> FirstWord
+  FirstWord = "" when First(CommandWords) = Nothing
+  FirstWord = Text when First(CommandWords) = Text
+
+FirstWord = Text

@@ -1,0 +1,19 @@
+Length(
+  BuildParts(
+    PackageTarget(
+      SourceMarks = ("h a/src/api.can" then "p a/src/x.can")
+      & TargetLabel = "a"
+      & TargetName = "a"
+    )
+  )
+)
+  = 2
+
+TargetFault(
+  PackageTarget(
+    SourceMarks = ("r a/src/x.can" then "r a/src/y.can")
+    & TargetLabel = "a"
+    & TargetName = "a"
+  )
+)
+  = "error: `a` declares conflicting entries:\n  CLI entry in a/src/x.can\n  CLI entry in a/src/y.can\nhint: a package declares one entry — or one HTTP entry beside one web triple for a fullstack app"

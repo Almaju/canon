@@ -1,0 +1,5 @@
+PackageShape(SourceMarks = ("" then " a/src/x.can")) = "library"
+PackageShape(SourceMarks = ("h a/src/api.can" then "p a/src/x.can")) = "pair"
+PackageShape(SourceMarks = ("h a/src/api.can" then "r a/src/x.can")) = "conflict"
+PackageShape(SourceMarks = ("h a/src/api.can" then "rp a/src/x.can")) = "lone"
+StartPath(SourceMarks = ("h a/src/api.can" then "rp a/src/x.can")) = "a/src/x.can"

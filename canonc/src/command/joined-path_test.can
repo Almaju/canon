@@ -1,0 +1,7 @@
+JoinedPath(FolderPath = "" & PathName = "build") = "build"
+JoinedPath(FolderPath = "app" & PathName = "build") = "app/build"
+JoinedPath(FolderPath = "app/" & PathName = "build") = "app/build"
+PathFolder(PathName = "a/b/c.can") = "a/b/"
+PathFolder(PathName = "c.can") = ""
+PathStem(PathName = "a.b/canon") = "canon"
+PathStem(PathName = "a/b.c/d.e.can") = "d.e"

@@ -1,0 +1,15 @@
+BidAddress(CommandLine(CommandWords = ("run" then "app" then "--addr" then "[::1]:80")))
+  = "[::1]:80"
+
+BidArguments(CommandLine(CommandWords = ("run" then "app" then "one" then "two")))
+  = "one" then "two"
+
+BidFault(CommandLine(CommandWords = ("build" then "--fix"))) = "error: unknown flag `--fix`"
+
+BidFault(CommandLine(CommandWords = ("build" then "-p" then "a" then "-p" then "b")))
+  = "error: `-p` given more than once"
+
+BidFault(CommandLine(CommandWords = ("build" then "-p"))) = "error: `-p` requires a package name"
+BidFault(CommandLine(CommandWords = ("build" then "a" then "b"))) = "error: unexpected argument `b`"
+BidFault(CommandLine(CommandWords = List(Text("test")))) = "error: missing input file"
+BidTarget(CommandLine(CommandWords = ("check" then "--fix"))) = "."

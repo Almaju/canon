@@ -1,0 +1,164 @@
+Baton & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+AskingMovement = Movement
+
+BidVerb -> VerbPraise
+  VerbPraise = "built successfully" when BidVerb != "check"
+  VerbPraise = "checked clean" when BidVerb = "check"
+
+BidVerb -> VerbTitle
+  VerbTitle = "building" when BidVerb != "check"
+  VerbTitle = "checking" when BidVerb = "check"
+
+BuildTarget & CommandLine & CommandTour -> LeadJobs
+  LeadJobs = List(
+    HostJob(
+      HostCall = "say"
+      & HostWords = List(
+          Text(
+            "{VerbTitle(BidVerb(CommandLine))} workspace `{JointLabel(CommandTour)}` ({
+              MemberCount(CommandTour)
+            } member(s))\n\n-- {TargetLabel(BuildTarget)} --"
+          )
+        )
+    )
+  )
+    when JointLabel(CommandTour) != ""
+      & StepNth(CommandTour) = 0
+      & Length(TourTargets(CommandTour)) = MemberCount(CommandTour)
+  LeadJobs = List(HostJob(HostCall = "say" & HostWords = List(Text("\n-- {TargetLabel(BuildTarget)} --"))))
+    when JointLabel(CommandTour) != ""
+      & StepNth(CommandTour) = 0
+      & Length(TourTargets(CommandTour)) != MemberCount(CommandTour)
+  LeadJobs = List(HostJob)() when JointLabel(CommandTour) = "" | StepNth(CommandTour) != 0
+
+ClosingMovement = Movement
+
+CommandLine & CommandTour & HasFailed & HeardAnswers -> TourJobs
+  TourJobs
+    = LeadJobs(BuildTarget & CommandLine & CommandTour)
+        then StepJobs(BuildTarget & CommandLine & HeardAnswers & StepNth = StepNth(CommandTour) + 1)
+    when HasFailed = False & First(TourTargets(CommandTour)) = BuildTarget
+  TourJobs = List(HostJob)() when HasFailed | First(TourTargets(CommandTour)) = Nothing
+
+CommandLine & CommandTour & HeardAnswers -> TourMovement
+  HasFailed = Contains(List = HeardAnswers & "")
+  NextTour = CommandTour(
+    CommandTour
+    & FailedCount = FailedCount(CommandTour) + FailureStep(HasFailed)
+    & StepNth = 0
+    & TourTargets = Skipped(TourTargets(CommandTour) & 1)
+  )
+  TourJobs = TourJobs(CommandLine & CommandTour & HasFailed & HeardAnswers)
+  TourMovement = AskingMovement(CommandTour & HostJobs = TourJobs) when Length(TourJobs) != 0
+  TourMovement = ClosingMovement(CommandLine & CommandTour = NextTour)
+    when Length(TourJobs) = 0 & Length(TourTargets(CommandTour)) <= 1
+  TourMovement = TourMovement(CommandLine & CommandTour = NextTour & HeardAnswers = List(Text)())
+    when Length(TourJobs) = 0 & Length(TourTargets(CommandTour)) > 1
+
+CommandLine & CommandTour -> ClosingMovement
+  ClosingMovement = EndingMovement(
+    EndCode = 0
+    & HostJobs = List(
+        HostJob(
+          HostCall = "say"
+          & HostWords = List(
+              Text("\nAll {MemberCount(CommandTour)} member(s) {VerbPraise(BidVerb(CommandLine))}.")
+            )
+        )
+      )
+  )
+    when FailedCount(CommandTour) = 0 & JointLabel(CommandTour) != ""
+  ClosingMovement = EndingMovement(EndCode = 0 & HostJobs = List(HostJob)())
+    when FailedCount(CommandTour) = 0 & JointLabel(CommandTour) = ""
+  ClosingMovement = EndingMovement(EndCode = 1 & HostJobs = List(HostJob)())
+    when FailedCount(CommandTour) != 0 & JointLabel(CommandTour) = ""
+  ClosingMovement = FaultMovement(
+    TargetFault = "\n{FailedCount(CommandTour)}/{MemberCount(CommandTour)} member(s) failed."
+  )
+    when FailedCount(CommandTour) != 0 & JointLabel(CommandTour) != ""
+
+CommandTour = FailedCount & JointLabel & MemberCount & StepNth & TourSlots & TourTargets
+
+CommandTour & HostJobs -> AskingMovement
+  AskingMovement = Movement(
+    Baton = "command {
+      TourText(
+        CommandTour = CommandTour(
+          CommandTour
+          & StepNth = StepNth(CommandTour) + 1
+          & TourSlots = TourSlots(CommandTour) + Length(HostJobs)
+        )
+      )
+    }"
+    & JobTexts = HostJobs
+    & ShownRefs = Folded(
+        Skipped(HostJobs & LeadCount(CommandTour))
+        & ShownRefs = List(Text("1"))
+        & (HostJob & ShownRefs -> ShownRefs
+            = ShownRefs then "{TourSlots(CommandTour) + LeadCount(CommandTour) + Length(ShownRefs)}"
+          )
+      )
+  )
+
+CommandTour -> LeadCount
+  LeadCount = 0 when JointLabel(CommandTour) = "" | StepNth(CommandTour) != 0
+  LeadCount = 1 when JointLabel(CommandTour) != "" & StepNth(CommandTour) = 0
+
+CommandTour -> TourText
+  TourText = Sheaf(
+    SheafTexts = ("tour"
+       then "{FailedCount(CommandTour)}"
+       then Text(JointLabel(CommandTour))
+       then "{MemberCount(CommandTour)}"
+       then "{StepNth(CommandTour)}"
+       then "{TourSlots(CommandTour)}"
+       then List(TourTargets(CommandTour) & (BuildTarget -> Text = TargetText(BuildTarget))))
+  )
+
+EndCode = Int
+
+EndCode & HostJobs -> EndingMovement
+  EndingMovement = Movement(Baton = "" & JobTexts = HostJobs & ShownRefs = List("={EndCode}"))
+
+EndingMovement = Movement
+FailedCount = Int
+FailureStep = Int
+FaultMovement = Movement
+HasFailed = Bool
+
+HasFailed -> FailureStep
+  FailureStep = 0 when HasFailed = False
+  FailureStep = 1 when HasFailed
+
+JointLabel = Text
+LeadCount = Int
+LeadJobs = HostJobs
+MemberCount = Int
+NextTour = CommandTour
+
+Sheets -> CommandTour
+  CommandTour = CommandTour(
+    FailedCount = PlainNumber(Text = Sheet(Nth = 2 & Sheets))
+    & JointLabel = Text(Sheet(Nth = 3 & Sheets))
+    & MemberCount = PlainNumber(Text = Sheet(Nth = 4 & Sheets))
+    & StepNth = PlainNumber(Text = Sheet(Nth = 5 & Sheets))
+    & TourSlots = PlainNumber(Text = Sheet(Nth = 6 & Sheets))
+    & TourTargets = List(Skipped(Sheets & 6) & (Text -> BuildTarget = BuildTarget(Sheets(Text))))
+  )
+
+TargetFault -> FaultMovement
+  FaultMovement = EndingMovement(
+    EndCode = 1
+    & HostJobs = List(HostJob(HostCall = "warn" & HostWords = List(Text(TargetFault))))
+  )
+
+TourJobs = HostJobs
+TourMovement = Movement
+TourSlots = Int
+TourTargets = List(BuildTarget)
+TourText = Text
+VerbPraise = Text
+VerbTitle = Text
