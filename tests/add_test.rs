@@ -128,7 +128,7 @@ Run -> Nothing ! Output
     );
     let vendored = dir
         .join("src")
-        .join(format!("sandbox@{}", canon::add::VERSION));
+        .join(format!("sandbox@{}", env!("CARGO_PKG_VERSION")));
     assert!(
         vendored.join("wit/sandbox.wit").is_file(),
         "no vendored WIT"
@@ -137,7 +137,7 @@ Run -> Nothing ! Output
         String::from_utf8_lossy(&add.stdout).trim(),
         format!(
             "added canon/sandbox@{v} -> src/sandbox@{v} (1 file)",
-            v = canon::add::VERSION
+            v = env!("CARGO_PKG_VERSION")
         )
     );
 
@@ -148,6 +148,13 @@ Run -> Nothing ! Output
         String::from_utf8_lossy(&run.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&run.stdout), "refused\n");
+
+    // A project holds one version of a package.
+    fs::rename(&vendored, dir.join("src/sandbox@0.0.1")).unwrap();
+    let again = canon(&["add", "canon/sandbox", "."], &dir);
+    let said = String::from_utf8_lossy(&again.stdout);
+    assert!(said.ends_with("\nreplaced canon/sandbox@0.0.1\n"), "{said}");
+    assert!(vendored.is_dir() && !dir.join("src/sandbox@0.0.1").exists());
 }
 
 /// A package that left the toolchain for canon-packages is not found

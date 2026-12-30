@@ -1,0 +1,2 @@
+SpotText(SourceText = "Fee = Int\nPrice = \"é\" x" & Text = "24:25 expected a line")
+  = "2:13: expected a line"

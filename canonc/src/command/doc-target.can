@@ -1,0 +1,73 @@
+DocBrand = Text
+
+DocBrand & DocFolder & HostPaths -> DocTarget
+  DocPaths = Filtered(HostPaths & StartsWith(Text & "{SourceFolder(FolderPath = "{DocFolder}")}/"))
+  DocTarget = DocTarget(DocBrand & DocFolder & DocPaths)
+
+DocBrand & DocFolder & HostPaths -> DocTargets
+  DocTargets = List(
+    SiteBrands(DocFolder & HostPaths)
+    & (Text -> DocTarget
+        = DocTarget(
+            DocBrand = Text
+            & DocFolder = "{JoinedPath(FolderPath = "{DocFolder}" & PathName = "{Text}")}"
+            & HostPaths
+          )
+      )
+  )
+    when IsSourced(DocFolder & HostPaths) = False
+  DocTargets = List(DocTarget(DocBrand & DocFolder & HostPaths))
+    when IsSourced(DocFolder & HostPaths)
+
+DocFolder = Text
+
+DocFolder & HostPaths -> IsSourced
+  IsSourced = (Length(
+     Filtered(
+       HostPaths
+       & Text(PathFolder(PathName = "{Text}")) = "{SourceFolder(FolderPath = "{DocFolder}")}/"
+     )
+   ) != 0)
+
+DocFolder & HostPaths -> SiteBrands
+  SiteBrands = Sorted(
+    List = Folded(
+      HostPaths
+      & SiteBrands = List(Text)()
+      & (SiteBrands & Text -> SiteBrands
+          SiteBrand = SiteBrand(DocFolder & PathName = "{Text}")
+          SiteBrands = SiteBrands
+            when IsSiteBrand(SiteBrand) = False | Contains(List = SiteBrands & Text(SiteBrand))
+          SiteBrands = SiteBrands then Text(SiteBrand)
+            when IsSiteBrand(SiteBrand) & Contains(List = SiteBrands & Text(SiteBrand)) = False
+        )
+    )
+  )
+
+DocFolder & PathName -> SiteBrand
+  OwnFolder = PathFolder(PathName)
+  RootLength = Length(JoinedPath(FolderPath = "{DocFolder}" & PathName = ""))
+  SiteBrand = "" when EndsWith(Text(OwnFolder) & "/src/") = False
+  SiteBrand = Substring(Text(OwnFolder) & From = RootLength + 1 & To = Length(OwnFolder) - 5)
+    when EndsWith(Text(OwnFolder) & "/src/")
+
+DocPaths = HostPaths
+DocTarget = DocBrand & DocFolder & DocPaths
+DocTargets = List(DocTarget)
+IsSiteBrand = Bool
+IsSourced = Bool
+OwnFolder = PathFolder
+RootLength = Int
+SiteBrand = Text
+
+SiteBrand -> IsSiteBrand
+  IsSiteBrand
+    = (SiteBrand != ""
+         & Length(
+             Filtered(
+               Split(Separator = "/" & Text(SiteBrand))
+               & Contains(" bindgen build src wit " & " {Text} ")
+             )
+           ) = 0)
+
+SiteBrands = List(Text)

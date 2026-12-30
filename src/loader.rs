@@ -1,3 +1,4 @@
+use crate::checker::BUILTIN_TYPES;
 use crate::error::{CanonError, Result, Span};
 use crate::prelude;
 use crate::reading::{sheets, unbound, Filed, Shelf};
@@ -30,7 +31,7 @@ pub struct BundledPackage {
     /// Every `.can` file under the package root, sorted alphabetically by
     /// package-relative path.
     pub files: &'static [BundledFile],
-    /// The package's `wit/` and `components/` files, vendored beside its
+    /// The package's `wit/` files, vendored beside its
     /// sources by `canon add`; paths relative to the package root.
     pub assets: &'static [BundledAsset],
 }
@@ -38,9 +39,9 @@ pub struct BundledPackage {
 /// A non-source file of a bundled package.
 #[derive(Debug, Clone, Copy)]
 pub struct BundledAsset {
-    /// Path relative to the package root, e.g. `"components/sqlite.wasm"`.
+    /// Path relative to the package root, e.g. `"wit/sandbox.wit"`.
     pub path: &'static str,
-    pub bytes: &'static [u8],
+    pub written: &'static str,
 }
 
 /// One file inside a bundled package.
@@ -540,8 +541,8 @@ fn project_wit(root: Option<&Path>) -> Result<Wit> {
         span: Span::default(),
     };
     let mut wit = Wit::vendored();
-    let entries = root.map(crate::install::import_paths).transpose();
-    for entry in entries.map_err(failed)?.unwrap_or_default() {
+    let entries = root.map(crate::install::imports).transpose();
+    for (_, entry) in entries.map_err(failed)?.unwrap_or_default() {
         wit.0.extend(crate::wit::read(&entry).map_err(failed)?);
     }
     Ok(wit)
@@ -569,10 +570,14 @@ pub fn prelude_names() -> impl Iterator<Item = &'static str> {
     OF_PRELUDE.keys().map(String::as_str)
 }
 
-/// Whether the prelude declares `name` where every file sees it.
-pub(crate) fn is_prelude_name(name: &str) -> bool {
-    let mut files = OF_PRELUDE.get(name).into_iter().flatten();
-    files.any(|file| !file.path.contains('/'))
+/// The names that every file sees: a case of a WIT that has one of them needs
+/// a declaration.
+pub fn staples() -> String {
+    let is_seen = |files: &Vec<&BundledFile>| files.iter().any(|file| !file.path.contains('/'));
+    let names = OF_PRELUDE.iter().filter(|(_, files)| is_seen(files));
+    let names = names.map(|(name, _)| name.as_str());
+    let names: Vec<&str> = BUILTIN_TYPES.iter().copied().chain(names).collect();
+    format!(" {} ", names.join(" "))
 }
 
 /// Whether the file at `path` is one of the prelude's own, which every

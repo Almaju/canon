@@ -150,15 +150,40 @@ BindingFiles -> DeclarerMap
 
 BindingFiles -> WrittenBindings
   DeclarerMap = DeclarerMap(BindingFiles)
-  WrittenBindings = Folded(
-    BindingFiles
-    & WrittenBindings = ""
-    & (BindingFile & WrittenBindings -> WrittenBindings
-        = "{WrittenBindings}{SheetText(Text = FilePath(BindingFile))}{
-            SheetText(Text = Joint(Mark = "\n" & Texts = SkippedNotes(BindingFile)))
-          }{SheetText(Text = LaidBinding(BindingFile & DeclarerMap))}"
+  FullFiles = Filtered(BindingFiles & Length(BindingItems(BindingFile)) != 0)
+  WrittenBindings = "0:{
+    SheetText(
+      Text = Joint(
+        Mark = "\n"
+        & Texts = List(FullFiles & (BindingFile -> Text = Text(FilePath(BindingFile))))
       )
-  )
+    )
+  }{
+    SheetText(
+      Text = Joint(
+        Mark = "\n"
+        & Texts = Folded(
+            BindingFiles
+            & Texts = List(Text)()
+            & (BindingFile & Texts -> Texts = Texts then SkippedNotes(BindingFile))
+          )
+      )
+    )
+  }{
+    SheetText(
+      Text = Joint(
+        Mark = ""
+        & Texts = List(
+            FullFiles
+            & (BindingFile -> Text
+                = "{SheetText(Text = FilePath(BindingFile))}{
+                    SheetText(Text = LaidBinding(BindingFile & DeclarerMap))
+                  }"
+              )
+          )
+      )
+    )
+  }"
 
 BindingHome = Text
 
@@ -271,6 +296,7 @@ FilePath -> FileModule
 FiledTypes = List(BindingFile)
 FirstFiles = BindingFiles
 FullDraft = BindingDraft
+FullFiles = BindingFiles
 HomeKeys = List(Text)
 HomePath = Text
 HomeTexts = List(Text)
@@ -324,10 +350,10 @@ Shape -> CaseTitles
   CaseTitles = List(Text)() when Family(Shape) != ("enum" | "variant")
 
 Sheets -> WrittenBindings
-  WrittenBindings = "!nothing declares `{Text}`"
+  WrittenBindings = SheetText(Text = "nothing declares `{Text}`")
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
       & First(StrayNames(Lore = Library)) = Text
-  WrittenBindings = "!{Unread}"
+  WrittenBindings = SheetText(Text = "{Unread}")
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
   WrittenBindings = WrittenBindings(BindingFiles(Lore = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library

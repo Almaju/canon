@@ -145,6 +145,13 @@ fn a_command_that_works_alone_reports() {
         ("inspect", "missing input file"),
         ("install one", "no `wit/` directory at `one`"),
         ("install one two", "unexpected argument `two`"),
+        ("add", "Packages that ship with canon"),
+        ("add canon", "`canon` is the prelude"),
+        (
+            "add canon/frob one",
+            "no bundled package named `canon/frob`",
+        ),
+        ("add canon/sandbox nowhere", "`nowhere` is not a directory"),
         ("add canon/sandbox one two", "unexpected argument `two`"),
     ] {
         let (code, said, complaint) = canon(&root, line);
@@ -154,6 +161,12 @@ fn a_command_that_works_alone_reports() {
     let (code, said, complaint) = canon(&root, "doc words");
     assert_eq!((code, complaint.as_str()), (Some(0), ""));
     assert_eq!(said, "words: 2 pages (1 types) -> words/build/doc\n");
+    let (code, said, _) = canon(&root, "doc .");
+    assert_eq!(code, Some(0));
+    assert!(
+        said.ends_with(" types\n3 packages, 5 pages -> ./build/doc\n"),
+        "{said}"
+    );
     fs::create_dir_all(root.join("one/wit")).unwrap();
     let (code, said, _) = canon(&root, "install one");
     assert_eq!(code, Some(0));

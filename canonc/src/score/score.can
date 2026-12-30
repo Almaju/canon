@@ -1,4 +1,4 @@
-CommandMovement & CommandStep from command
+AddMovement & AddStep & BindingMovement & BindingStep & CommandMovement & CommandStep & DocMovement & DocStep from command
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PinMovement & PinStep from pins
@@ -16,7 +16,23 @@ Score = Text
 ScoreName = Text
 
 Sheets -> Score
-  Score = "" when ScoreName != ("command" | "load" | "pins" | "shelf" | "sight" | "verdict")
+  Score = ""
+    when ScoreName
+      != ("add" | "binding" | "command" | "doc" | "load" | "pins" | "shelf" | "sight" | "verdict")
+  Score = Score(
+    Movement = AddMovement(
+      AddStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when ScoreName = "add"
+  Score = Score(
+    Movement = BindingMovement(
+      BindingStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when ScoreName = "binding"
   Score = Score(
     Movement = CommandMovement(
       CommandStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
@@ -24,6 +40,13 @@ Sheets -> Score
     )
   )
     when ScoreName = "command"
+  Score = Score(
+    Movement = DocMovement(
+      DocStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when ScoreName = "doc"
   Score = Score(
     Movement = LoadMovement(
       LoadStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))

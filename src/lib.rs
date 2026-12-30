@@ -1,9 +1,6 @@
-pub mod add;
-pub mod bindgen;
 pub mod checker;
 pub mod codegen;
 pub mod deps;
-pub mod doc;
 pub mod error;
 pub mod install;
 pub mod library;

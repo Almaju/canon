@@ -1,0 +1,16 @@
+BeforeLast = Text
+CutMark = Text
+
+CutMark & Text -> BeforeLast
+  BeforeLast = "" when Contains(Text & Text(CutMark)) = False
+  BeforeLast = Substring(Text & From = 1 & To = Length(Text) - Length(LastSplit(CutMark & Text)) - 1)
+    when Contains(Text & Text(CutMark))
+
+CutMark & Text -> LastSplit
+  LastSplit = Folded(
+    Split(Separator = Text(CutMark) & Text)
+    & LastSplit = ""
+    & (LastSplit & Text -> LastSplit = "{Text}")
+  )
+
+LastSplit = Text

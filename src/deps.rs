@@ -181,9 +181,9 @@ fn fetch(url: &str, folder: &str, place: &str, tags: &[&str]) -> Result<PathBuf,
 
 /// A package the project reaches, and where it is read from.
 pub struct Reached {
-    pub ns: String,
-    pub name: String,
-    pub version: String,
+    ns: String,
+    name: String,
+    version: String,
     dir: PathBuf,
 }
 

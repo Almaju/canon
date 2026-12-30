@@ -14,7 +14,7 @@ pub fn judged(wit: &Wit, stamped: &Stamped, library: bool, refusal: &str) -> Vec
     let parts = [
         if library { "library" } else { "" },
         &lexicon.join("\n"),
-        crate::add::CANON_PACKAGES,
+        crate::reading::CANON_PACKAGES,
     ];
     let [files, sources] = stamped.traces.clone();
     let slots = vec![

@@ -1,14 +1,16 @@
 //! End-to-end tests for `canon bindgen`.
 //!
 //! Each test feeds a `.wit` fixture from `tests/fixtures/wit/` through
-//! `canon::bindgen::generate_from_path` and asserts on the produced
+//! it and asserts on the produced
 //! Canon source. The source is then formatted, to make sure it is valid
 //! and canonical.
 
+mod common;
+
 use std::path::Path;
 
-use canon::bindgen;
 use canon::written::format;
+use common::bindgen;
 
 /// The generated source reads, and is written as the formatter would.
 fn parse_canon(source: &str) {
@@ -19,14 +21,14 @@ fn parse_canon(source: &str) {
 #[test]
 fn monotonic_clock_roundtrip() {
     let path = Path::new("tests/fixtures/wit/monotonic-clock.wit");
-    let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
+    let (files, skipped) = bindgen(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 1);
     let f = &files[0];
     assert_eq!(
-        f.relative_path, "wasi/clocks@0.3.3/monotonic-clock/main.can",
+        f.path, "wasi/clocks@0.3.3/monotonic-clock/main.can",
         "output lands in the vendored-package layout: the directory carries the pin"
     );
-    assert!(f.skipped.is_empty(), "no items should be skipped");
+    assert_eq!(skipped, "", "no items should be skipped");
 
     // Types and functions both present, alphabetical.
     assert!(f.content.contains("Duration = Int"));
@@ -73,11 +75,11 @@ fn resources_bind_with_the_handle_as_an_input() {
     // a static binds like a free function, a method takes the handle
     // as one more input, all under their bare names.
     let path = Path::new("tests/fixtures/wit/resources.wit");
-    let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
+    let (files, skipped) = bindgen(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 1);
     let f = &files[0];
-    assert_eq!(f.relative_path, "demo/resources@1.0.0/handles/main.can");
-    assert!(f.skipped.is_empty(), "nothing is skipped: {:?}", f.skipped);
+    assert_eq!(f.path, "demo/resources@1.0.0/handles/main.can");
+    assert_eq!(skipped, "", "nothing is skipped");
     for binding in [
         "Counter = Handle",
         "Gauge = Handle",
@@ -104,22 +106,21 @@ fn resources_bind_with_the_handle_as_an_input() {
 #[test]
 fn kitchen_sink_roundtrip() {
     let path = Path::new("tests/fixtures/wit/kitchen-sink.wit");
-    let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
+    let (files, skipped) = bindgen(path).expect("bindgen should succeed");
     let file = |rel: &str| {
         files
             .iter()
-            .find(|f| f.relative_path == format!("demo/sink@1.0.0/kitchen-sink/{rel}"))
+            .find(|f| f.path == format!("demo/sink@1.0.0/kitchen-sink/{rel}"))
             .unwrap_or_else(|| panic!("no `{rel}`"))
     };
     assert_eq!(files.len(), 5);
     let f = file("main.can");
     // A variant outside a list has no Canon value the lowering passes
     // as it (a list of enums does).
-    for skipped in ["fn paint (parameter `target`", "fn centre (parameter `of`"] {
+    for left in ["fn paint (parameter `target`", "fn centre (parameter `of`"] {
         assert!(
-            f.skipped.iter().any(|s| s.contains(skipped)),
-            "`{skipped}` expected among {:?}",
-            f.skipped
+            skipped.contains(left),
+            "`{left}` expected among:\n{skipped}"
         );
     }
 
@@ -183,7 +184,7 @@ fn wasi_scalar_payload_returns_are_emitted() {
     // Codegen reads a result back from the WIT, so list and option
     // returns are emitted whatever their payload.
     let path = Path::new("tests/fixtures/wit/payloads.wit");
-    let files = bindgen::generate_from_path(path).expect("bindgen should succeed");
+    let (files, _) = bindgen(path).expect("bindgen should succeed");
     assert_eq!(files.len(), 2, "the interface and its `pair` record");
     let f = &files[0];
 
@@ -219,7 +220,7 @@ fn bound(name: &str, files: &[(&str, &str)]) -> Result<Vec<String>, String> {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     }
-    let files = bindgen::generate_from_path(&root)?;
+    let (files, _) = bindgen(&root)?;
     Ok(files.into_iter().map(|file| file.content).collect())
 }
 
@@ -251,10 +252,10 @@ fn a_name_that_nothing_declares_is_refused() {
     let of = |wit| bound("wit-stray", &[("a.wit", wit)]).unwrap_err();
     assert_eq!(
         of("package a:b@1.0.0;\n\ninterface x {\n  f: func(a: list<nope>) -> string;\n}\n"),
-        "nothing declares `a:b/x@1.0.0.nope`"
+        "error: nothing declares `a:b/x@1.0.0.nope`"
     );
     assert_eq!(
         of("package a:b@1.0.0;\n\ninterface x {\n  use c:d/y.{t};\n  f: func(a: t);\n}\n"),
-        "nothing declares `c:d/y.t`"
+        "error: nothing declares `c:d/y.t`"
     );
 }

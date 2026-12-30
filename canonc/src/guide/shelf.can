@@ -240,7 +240,7 @@ Leaflets & Sheets -> Collected | Unread
     when Length(Sheets) != 0 & Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Inventory
   Collected = Leaflets when Length(Sheets) = 0
   Role = Text(Sheet(Nth = 1 & Sheets))
-  Unread = "{Sheet(Nth = 2 & Sheets)}: {Unread}"
+  Unread = "{Sheet(Nth = 2 & Sheets)}:{SpotText(SourceText = Sheet(Nth = 3 & Sheets) & Text(Unread))}"
     when Length(Sheets) != 0 & Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Unread
 
 Marked = Map(Text & Bool)

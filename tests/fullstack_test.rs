@@ -118,6 +118,41 @@ Nothing -> Init
     let _ = std::fs::remove_dir_all(&workdir);
 }
 
+/// A page with no server: the files beside its bundle are served too, and a
+/// navigation that nothing answers gets the page.
+#[test]
+fn a_page_alone_is_served_with_the_files_beside_it() {
+    let workdir = std::env::temp_dir().join(format!("canon_page_{}", std::process::id()));
+    for (file, text) in [
+        ("src/main.can", "Init = Model\nModel = Text\n\nModel & Msg -> Model\n  Model = Msg\n\nModel -> Html\n  Html = <p>{Model}</p>\n\nNothing -> Init\n  Init = Model(\"hello\")\n"),
+        ("build/notes.css", "p { color: red }\n"),
+    ] {
+        let file = workdir.join(file);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    let mut canon = Command::new(env!("CARGO_BIN_EXE_canon"));
+    let run = canon.arg("run").arg(&workdir);
+    let (mut child, addr) = common::serve(run.args(["--addr", common::ANY_ADDRESS]));
+    let answers = [
+        ("/", "*/*", "200", "canonWebStart"),
+        ("/notes.css", "*/*", "200", "text/css"),
+        ("/done", "text/html", "200", "canonWebStart"),
+        ("/done", "*/*", "404", "not found"),
+    ]
+    .map(|(path, accept, status, holds)| {
+        let answer = get_accepting(&addr, path, accept).unwrap_or_default();
+        let is_right = answer.starts_with(&format!("HTTP/1.1 {status}")) && answer.contains(holds);
+        (is_right, path, answer)
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(&workdir);
+    for (is_right, path, answer) in answers {
+        assert!(is_right, "GET {path}:\n{answer}");
+    }
+}
+
 /// Two files declaring the same world is not a package shape — the
 /// resolver must refuse with the file list rather than pick one.
 #[test]

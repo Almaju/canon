@@ -2,15 +2,30 @@
 //!
 //! Each test stands up a temporary project directory whose `wit/`
 //! directory holds one or more WIT sources (imports are declared by
-//! file structure — there is no manifest), runs
-//! `canon::install::install` against the project root, and asserts on
-//! what landed under `bindgen/`.
+//! file structure — there is no manifest), runs it against the project
+//! root, and asserts on what landed under `bindgen/`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use canon::install;
 use canon::loader;
+
+/// What `canon install` says of the project at `root`: the files it wrote,
+/// and the rest of its words, or why it refuses.
+fn install(root: &Path) -> Result<(Vec<PathBuf>, String), String> {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_canon"))
+        .arg("install")
+        .arg(root)
+        .output()
+        .expect("run canon");
+    let said = String::from_utf8_lossy(&out.stdout);
+    let warned = String::from_utf8_lossy(&out.stderr).into_owned();
+    if !out.status.success() {
+        return Err(warned);
+    }
+    let files = said.lines().filter_map(|line| line.strip_prefix("wrote: "));
+    Ok((files.map(PathBuf::from).collect(), warned))
+}
 
 /// Build a unique tmpdir under `target/install-test-tmp/<name>`. The
 /// `target/` directory is already gitignored by Cargo, and using a
@@ -47,7 +62,7 @@ fn install_emits_one_file_per_interface() {
     let root = tmpdir("monotonic_clock");
     vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
 
-    let outcome = install::install(&root).expect("install should succeed");
+    let (files, _) = install(&root).expect("install should succeed");
 
     // The fixture defines a single `monotonic-clock` interface within
     // the `wasi:clocks` package. Expect one binding file at the
@@ -57,9 +72,9 @@ fn install_emits_one_file_per_interface() {
         expected_binding.exists(),
         "expected `{}` to be written; got {:?}",
         expected_binding.display(),
-        outcome.files,
+        files,
     );
-    assert_eq!(outcome.files, std::slice::from_ref(&expected_binding));
+    assert_eq!(files, std::slice::from_ref(&expected_binding));
 
     let content = fs::read_to_string(&expected_binding).expect("read binding");
     // The binding file is pure source: bare function-type aliases, no
@@ -96,13 +111,13 @@ fn install_accepts_directory_source() {
     let root = tmpdir("directory_source");
     vendor_wit(&root, "monotonic-clock.wit", "clocks/monotonic-clock.wit");
 
-    let outcome = install::install(&root).expect("directory source should install");
+    let (files, _) = install(&root).expect("directory source should install");
     let expected = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
     assert!(
         expected.exists(),
         "expected `{}` to be written; got {:?}",
         expected.display(),
-        outcome.files,
+        files,
     );
 }
 
@@ -115,11 +130,10 @@ fn install_rejects_stray_file_in_wit_dir() {
     fs::create_dir_all(root.join("wit")).unwrap();
     fs::write(root.join("wit/README.txt"), "not a wit file").unwrap();
 
-    let err = install::install(&root).expect_err("expected stray-entry error");
-    let msg = err.to_string();
+    let err = install(&root).expect_err("expected stray-entry error");
     assert!(
-        msg.contains("README.txt") && msg.contains(".wit"),
-        "error should name the stray entry and the accepted shapes; got: {msg}",
+        err.contains("README.txt") && err.contains(".wit"),
+        "error should name the stray entry and the accepted shapes; got: {err}",
     );
 }
 
@@ -131,15 +145,12 @@ fn install_defers_wasm_component_entries() {
     fs::create_dir_all(root.join("wit")).unwrap();
     fs::write(root.join("wit/some-lib.wasm"), b"\0asm").unwrap();
 
-    let outcome =
-        install::install(&root).expect("install should succeed even with a deferred wasm entry");
-    assert!(outcome.files.is_empty());
-    assert_eq!(outcome.skipped.len(), 1);
+    let (files, skipped) =
+        install(&root).expect("install should succeed even with a deferred wasm entry");
+    assert!(files.is_empty());
     assert!(
-        outcome.skipped[0].contains("some-lib.wasm")
-            && outcome.skipped[0].contains("not yet supported"),
-        "skip message should name the import and explain why; got: {}",
-        outcome.skipped[0],
+        skipped.contains("some-lib.wasm") && skipped.contains("not yet supported"),
+        "skip message should name the import and explain why; got: {skipped}",
     );
 }
 
@@ -148,9 +159,9 @@ fn install_on_empty_wit_dir_is_a_no_op() {
     let root = tmpdir("no_imports");
     fs::create_dir_all(root.join("wit")).unwrap();
 
-    let outcome = install::install(&root).expect("install should succeed");
-    assert!(outcome.files.is_empty());
-    assert!(outcome.skipped.is_empty());
+    let (files, skipped) = install(&root).expect("install should succeed");
+    assert!(files.is_empty());
+    assert_eq!(skipped, "");
 
     // And no `bindgen/` directory should be created when there's nothing
     // to install — we don't want stray empty directories appearing in
@@ -174,7 +185,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     let root = tmpdir("loader_uses_bindgen");
     vendor_wit(&root, "widget.wit", "widget.wit");
 
-    install::install(&root).expect("install should succeed");
+    install(&root).expect("install should succeed");
 
     // Write a source file in src/main.can that references a name the
     // binding declares. Imports are automatic: the loader resolves
@@ -207,7 +218,7 @@ fn loader_derives_extern_urns_from_vendored_path() {
     let root = tmpdir("patch_bare_externs");
     vendor_wit(&root, "widget.wit", "widget.wit");
 
-    install::install(&root).expect("install should succeed");
+    install(&root).expect("install should succeed");
 
     let src_dir = root.join("src");
     fs::create_dir_all(&src_dir).expect("create src/");
@@ -254,17 +265,6 @@ fn loader_falls_back_to_local_when_bindgen_does_not_exist() {
     );
 }
 
-/// An empty `wit/` gives no bindings, and no stray `bindgen/`.
-#[test]
-fn an_empty_wit_installs_nothing() {
-    let root = tmpdir("no_imports");
-    fs::create_dir_all(root.join("wit")).unwrap();
-
-    let outcome = install::install(&root).expect("install should not fail");
-    assert_eq!((outcome.files.len(), outcome.changed), (0, 0));
-    assert!(!root.join("bindgen").exists());
-}
-
 /// Only what is missing or says something else is written: a binding in step
 /// with its WIT is left alone.
 #[test]
@@ -272,25 +272,46 @@ fn install_writes_what_is_not_there_yet() {
     let root = tmpdir("not_there_yet");
     vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
 
-    let first = install::install(&root).expect("first install");
-    assert_eq!((first.files.len(), first.changed), (1, 1));
-    let content = fs::read_to_string(&first.files[0]).expect("read after first install");
+    let (files, _) = install(&root).expect("first install");
+    assert_eq!(files.len(), 1);
+    let binding = &files[0];
+    let content = fs::read_to_string(binding).expect("read after first install");
+    let written = || fs::metadata(binding).unwrap().modified().unwrap();
+    let first = written();
 
-    let second = install::install(&root).expect("second install");
-    assert_eq!((&second.files, second.changed), (&first.files, 0));
+    assert_eq!(install(&root).expect("second install").0, files);
+    assert_eq!(written(), first, "a binding in step is left alone");
 
-    fs::write(&first.files[0], "Stale = Int\n").unwrap();
-    let third = install::install(&root).expect("third install");
-    assert_eq!(third.changed, 1);
-    let repaired = fs::read_to_string(&first.files[0]).expect("read after third install");
+    fs::write(binding, "Stale = Int\n").unwrap();
+    install(&root).expect("third install");
+    let repaired = fs::read_to_string(binding).expect("read after third install");
     assert_eq!(repaired, content);
 
     let wit = root.join("wit/monotonic-clock.wit");
     let source = fs::read_to_string(&wit).unwrap();
     fs::write(&wit, source.replace("get-resolution", "get-grain")).unwrap();
-    assert_eq!(install::install(&root).expect("fourth install").changed, 1);
-    let renamed = fs::read_to_string(&first.files[0]).expect("read after fourth install");
+    install(&root).expect("fourth install");
+    let renamed = fs::read_to_string(binding).expect("read after fourth install");
     assert!(renamed.contains("get-grain"), "{renamed}");
+}
+
+/// `canon check` writes the bindings that are missing, and says how many.
+#[test]
+fn check_installs_what_is_missing() {
+    let root = tmpdir("renewed");
+    vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
+    fs::create_dir_all(root.join("src")).unwrap();
+    fs::write(root.join("src/main.can"), "Run -> Nothing\n").unwrap();
+    let check = || {
+        let mut canon = std::process::Command::new(env!("CARGO_BIN_EXE_canon"));
+        let out = canon.arg("check").arg(&root).output().expect("run canon");
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    };
+    assert_eq!(check(), (true, "installed 1 binding file(s)\n".into()));
+    assert_eq!(check(), (true, String::new()));
 }
 
 /// The bindings the library ships are those its `wit/` gives, and every
@@ -300,8 +321,8 @@ fn the_library_is_what_install_writes_and_check_accepts() {
     let library = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("packages/canon");
     let root = tmpdir("library_bindings");
     copy_tree(&library.join("wit"), &root.join("wit"));
-    let outcome = install::install(&root).expect("install should succeed");
-    for path in &outcome.files {
+    let (files, _) = install(&root).expect("install should succeed");
+    for path in &files {
         let shipped = library.join(path.strip_prefix(&root).unwrap());
         let read = |path: &Path| fs::read_to_string(path).unwrap_or_default();
         assert_eq!(read(path), read(&shipped), "{}", shipped.display());

@@ -28,8 +28,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::bindgen::{self, Written};
-
 /// Enumerate the import sources under `wit_root`: every immediate
 /// entry, alphabetically. Hidden entries (dotfiles) are skipped;
 /// anything that is neither a directory, a `.wit` file, nor a `.wasm`
@@ -106,44 +104,15 @@ pub fn components(project_root: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// The path of every import source of the project rooted at
-/// `project_root`, its own `wit/` first, then its dependencies': what
-/// its bindings import.
-pub fn import_paths(project_root: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut paths = Vec::new();
+/// Every import source of the project rooted at `project_root`, its own `wit/`
+/// first, then its dependencies': the package it is of, and its path.
+pub fn imports(project_root: &Path) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+    let mut imports = Vec::new();
     for package in wit_packages(project_root) {
-        paths.extend(wit_sources(&package.join("wit"))?);
+        let sources = wit_sources(&package.join("wit"))?;
+        imports.extend({ sources.into_iter() }.map(|source| (package.clone(), source)));
     }
-    Ok(paths)
-}
-
-/// Writes the bindings of every import source of the project, its own and
-/// each dependency's, into the `bindgen/` of its package, where they are not
-/// there yet. `canon run`, `check`, `build` and `test` do it first, so users
-/// don't have to remember a separate step.
-pub fn install(project_root: &Path) -> Result<Written, String> {
-    let mut written = Written::default();
-    for package in wit_packages(project_root) {
-        for source in wit_sources(&package.join("wit"))? {
-            if source.extension().is_some_and(|e| e == "wasm") {
-                written.skipped.push(format!(
-                    "import `{}`: bundled wasm components are not yet supported by `canon install`",
-                    source.display()
-                ));
-                continue;
-            }
-            let made = bindgen::write(&source, &package.join("bindgen"))
-                .map_err(|e| format!("bindgen failed for `{}`: {e}", source.display()))?;
-            if made.files.is_empty() && made.skipped.is_empty() {
-                return Err(format!("`{}` produced no interfaces", source.display()));
-            }
-            written.files.extend(made.files);
-            written.skipped.extend(made.skipped);
-            written.changed += made.changed;
-        }
-    }
-    written.files.sort();
-    Ok(written)
+    Ok(imports)
 }
 
 /// Walk up from `start` looking for the nearest project root — a

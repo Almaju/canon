@@ -19,16 +19,16 @@ BuildParts -> PlaceWords
 BuildTarget & CommandLine & HeardAnswers & StepNth -> CheckJobs
   CheckJobs = List(
     (List(BuildParts(BuildTarget) & (BuildPart -> Text = PartEntry(BuildPart)))
-       then Skipped(Sheets(Text = FirstWord(CommandWords = HeardAnswers)) & 1))
+       then TestPaths(HeardAnswers & TargetLabel(BuildTarget)))
     & (Text -> HostJob
         = HostJob(HostCall = "check" & HostWords = (Text then MendingWord(CommandLine)))
       )
   )
     when StepNth = 2
+  CheckJobs = List(HostJob(HostCall = "files" & HostWords = (TestsFolder(BuildTarget) then "_test.can")))
+    when StepNth = 1
   CheckJobs = List(HostJob(HostCall = "say" & HostWords = List(Text("All checks passed."))))
     when StepNth = 3
-  CheckJobs = List(HostJob(HostCall = "tests" & HostWords = List(TestsFolder(BuildTarget))))
-    when StepNth = 1
   CheckJobs = List(HostJob)() when StepNth != (1 | 2 | 3)
 
 BuildTarget & CommandLine & HeardAnswers & StepNth -> RunJobs
@@ -124,15 +124,12 @@ BuildTarget & CommandLine & StepNth -> BuildJobs
       & (BidVerb(CommandLine) != "publish" | StepNth != Length(BuildParts(BuildTarget)) + 1)
 
 BuildTarget & HeardAnswers & StepNth -> FolderTestJobs
-  FolderTestJobs = List(HostJob(HostCall = "tests" & HostWords = List(TargetLabel(BuildTarget))))
+  FolderTestJobs = List(HostJob(HostCall = "files" & HostWords = (TargetLabel(BuildTarget) then "_test.can")))
     when StepNth = 1
   FolderTestJobs = List(HostJob)() when StepNth != (1 | 2 | 3)
   FolderTestJobs = SummaryJobs(TrialCounts = FirstWord(CommandWords = HeardAnswers))
     when StepNth = 3
-  FolderTestJobs = TrialJobs(
-    TargetLabel(BuildTarget)
-    & TestPaths = Skipped(Sheets(Text = FirstWord(CommandWords = HeardAnswers)) & 1)
-  )
+  FolderTestJobs = TrialJobs(TargetLabel(BuildTarget) & TestPaths(HeardAnswers & TargetLabel(BuildTarget)))
     when StepNth = 2
 
 BuildTarget & HeardAnswers & StepNth -> TestJobs
@@ -163,6 +160,12 @@ FailedFiles = Int
 FaultJobs = HostJobs
 FolderTestJobs = HostJobs
 HeardAnswers = List(Text)
+
+HeardAnswers & TargetLabel -> TestPaths
+  TestPaths = Filtered(
+    Skipped(Sheets(Text = FirstWord(CommandWords = HeardAnswers)) & 1)
+    & Contains(Substring(Text & From = Length(TargetLabel) + 1 & To = Length(Text)) & "@") = False
+  )
 
 HeardAnswers -> StartWorld
   StartWorld = Folded(HeardAnswers & StartWorld = "" & (StartWorld & Text -> StartWorld = "{StartWorld}{Text}"))

@@ -1,0 +1,4 @@
+FolderPath -> SourceFolder
+  SourceFolder = "{JoinedPath(FolderPath & PathName = "src")}"
+
+SourceFolder = Text

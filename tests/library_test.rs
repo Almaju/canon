@@ -6,6 +6,8 @@
 //! lambda), a result, families
 //! and a name a type takes, and an export that may block.
 
+mod common;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -85,8 +87,8 @@ fn the_component_says_the_types_that_its_wit_does() {
     fs::write(dir.join("palette.wasm"), wasm).expect("write the component");
     fs::write(dir.join("palette.wit"), wit).expect("write its world");
     let bound = |name: &str| {
-        let files = canon::bindgen::generate_from_path(&dir.join(name)).expect("bind it");
-        let files = files.into_iter().map(|f| (f.relative_path, f.content));
+        let (files, _) = common::bindgen(&dir.join(name)).expect("bind it");
+        let files = files.into_iter().map(|f| (f.path, f.content));
         let own = files.filter(|(path, _)| path.starts_with("canon/"));
         own.collect::<std::collections::BTreeMap<_, _>>()
     };
