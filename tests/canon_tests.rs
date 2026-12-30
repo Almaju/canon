@@ -3,7 +3,7 @@
 //! Invokes `canon test <dir>` once per test directory — the directory
 //! batch mode compiles every `*_test.can` file and runs them all in a
 //! single process, sharing the stdlib parse and the wasmtime engine
-//! across files (see `cmd_test_dir` in `src/main.rs`). The directories
+//! across files (see `trials` in `src/command.rs`). The directories
 //! are `tests/canon` (the language) and every shipped package's `src/`
 //! (its own tests, which `canon doc` shows as its examples). The
 //! subprocess exits non-zero if any file fails to compile or reports a

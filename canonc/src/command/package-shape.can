@@ -1,0 +1,65 @@
+AfterText & BeforeText from score
+
+CommandCount = Int
+
+CommandCount & PageCount & ServerCount -> PackageShape
+  EntryCount = CommandCount + PageCount + ServerCount
+  PackageShape = "conflict"
+    when EntryCount > 2 | (EntryCount = 2 & (CommandCount != 0 | PageCount != 1))
+  PackageShape = "library" when EntryCount <= 0
+  PackageShape = "lone" when EntryCount = 1
+  PackageShape = "pair" when CommandCount = 0 & EntryCount = 2 & PageCount = 1
+
+CommandPaths = MarkedPaths
+
+CommandPaths & PagePaths & ServerPaths -> MixedPaths
+  MixedPaths
+    = Filtered(
+          CommandPaths
+          & (Contains(List = PagePaths & Text) | Contains(List = ServerPaths & Text))
+        )
+        then Filtered(PagePaths & Contains(List = ServerPaths & Text))
+
+EntryCount = Int
+MarkLetter = Text
+
+MarkLetter & SourceMarks -> MarkedPaths
+  MarkedPaths = List(
+    Filtered(SourceMarks & Contains(BeforeText(Separator = " " & Text) & Text(MarkLetter)))
+    & (Text -> Text = AfterText(Separator = " " & Text))
+  )
+
+MarkedPaths = List(Text)
+MixedPaths = MarkedPaths
+PackageShape = Text
+PageCount = Int
+PagePaths = MarkedPaths
+ServerCount = Int
+ServerPaths = MarkedPaths
+SourceMarks = List(Text)
+
+SourceMarks -> PackageShape
+  CommandPaths = MarkedPaths(MarkLetter = "r" & SourceMarks)
+  MixedPaths = MixedPaths(CommandPaths & PagePaths & ServerPaths)
+  PackageShape = "lone" when Length(MixedPaths) != 0
+  PackageShape = PackageShape(
+    CommandCount = Length(CommandPaths)
+    & PageCount = Length(PagePaths)
+    & ServerCount = Length(ServerPaths)
+  )
+    when Length(MixedPaths) = 0
+  PagePaths = MarkedPaths(MarkLetter = "p" & SourceMarks)
+  ServerPaths = MarkedPaths(MarkLetter = "h" & SourceMarks)
+
+SourceMarks -> StartPath
+  CommandPaths = MarkedPaths(MarkLetter = "r" & SourceMarks)
+  PagePaths = MarkedPaths(MarkLetter = "p" & SourceMarks)
+  ServerPaths = MarkedPaths(MarkLetter = "h" & SourceMarks)
+  StartPath = FirstWord(
+    CommandWords = (MixedPaths(CommandPaths & PagePaths & ServerPaths)
+       then CommandPaths
+       then PagePaths
+       then ServerPaths)
+  )
+
+StartPath = Text

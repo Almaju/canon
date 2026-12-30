@@ -635,13 +635,13 @@ impl WebAssets {
 /// Deliberately plain `std::net` + threads — three static files need
 /// neither tokio nor hyper, and keeping this synchronous means `canon
 /// run` for web apps has no runtime dependency at all.
-pub fn serve_bundle(addr: std::net::SocketAddr, stem: &str, wasm: Vec<u8>, dir: &Path) -> ! {
+pub fn serve_bundle(addr: std::net::SocketAddr, assets: WebAssets) -> ! {
     let listener = TcpListener::bind(addr).unwrap_or_else(|e| {
         eprintln!("error: could not bind {addr}: {e}");
         std::process::exit(1);
     });
     eprintln!("canon run: serving web app on http://{addr}");
-    let assets = std::sync::Arc::new(WebAssets::new(stem, wasm).with_dir(dir));
+    let assets = std::sync::Arc::new(assets);
     for stream in listener.incoming() {
         let Ok(stream) = stream else { continue };
         let assets = assets.clone();

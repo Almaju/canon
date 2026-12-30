@@ -11,7 +11,17 @@ use crate::reading::{sheets, texts, unbound};
 const STOPPED: &str = "\0";
 
 /// What the piece `name` answers, handed `slots`.
-pub fn played(name: &str, mut slots: Vec<String>) -> String {
+pub fn played(name: &str, slots: Vec<String>) -> String {
+    conducted(name, slots, &mut |_, _| String::new())
+}
+
+/// The same, for a piece that asks things of the machine: a phase written
+/// `!name` is one, done in its turn and not beside the others.
+pub fn conducted(
+    name: &str,
+    mut slots: Vec<String>,
+    machine: &mut dyn FnMut(&str, &[&str]) -> String,
+) -> String {
     let mut baton = format!("{name} opened");
     let mut shown = String::new();
     loop {
@@ -21,20 +31,33 @@ pub fn played(name: &str, mut slots: Vec<String>) -> String {
         let [next, refs, jobs @ ..] = &movement[..] else {
             return STOPPED.to_string();
         };
-        let answers = at_once(jobs, |job| {
+        let asked = |job: &str| {
             let job = unbound(job);
             let (phase, pieces) = job.split_first()?;
             let mut question = String::new();
             pieces
                 .iter()
                 .for_each(|piece| put(piece, &slots, &mut question));
-            match phase.strip_prefix('+') {
-                Some(phase) => kept(phase, question),
-                None => said(phase, question),
-            }
-        });
-        let answers = answers.into_iter();
-        slots.extend(answers.map(|answer| answer.unwrap_or_else(|| STOPPED.to_string())));
+            Some((phase.to_string(), question))
+        };
+        if jobs
+            .first()
+            .is_some_and(|job| unbound(job)[0].starts_with('!'))
+        {
+            let calls: Vec<_> = jobs.iter().filter_map(|job| asked(job)).collect();
+            let answers = calls.iter();
+            slots.extend(answers.map(|(call, words)| machine(&call[1..], &unbound(words))));
+        } else {
+            let answers = at_once(jobs, |job| {
+                let (phase, question) = asked(job)?;
+                match phase.strip_prefix('+') {
+                    Some(phase) => kept(phase, question),
+                    None => said(&phase, question),
+                }
+            });
+            let answers = answers.into_iter();
+            slots.extend(answers.map(|answer| answer.unwrap_or_else(|| STOPPED.to_string())));
+        }
         if next.is_empty() {
             let mut ending = String::new();
             put(refs, &slots, &mut ending);

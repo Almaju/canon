@@ -1,0 +1,79 @@
+ConflictLines = Text
+FileTarget = BuildTarget
+
+MarkLetter & SourceMarks & WorldTitle -> ConflictLines
+  ConflictLines = Folded(
+    MarkedPaths(MarkLetter & SourceMarks)
+    & ConflictLines = ""
+    & (ConflictLines & Text -> ConflictLines = "{ConflictLines}\n  {WorldTitle} entry in {Text}")
+  )
+
+PackageShape & SourceMarks & TargetLabel & TargetName -> ShapeFault
+  ServerPath = FirstWord(CommandWords = MarkedPaths(MarkLetter = "h" & SourceMarks))
+  ShapeFault = ""
+    when PackageShape != "conflict"
+      & (PackageShape != "pair" | PathStem(PathName = ServerPath) != TargetName)
+  ShapeFault = "error: `{TargetLabel}` declares conflicting entries:{
+    ConflictLines(MarkLetter = "r" & SourceMarks & WorldTitle = "CLI")
+  }{ConflictLines(MarkLetter = "h" & SourceMarks & WorldTitle = "HTTP")}{
+    ConflictLines(MarkLetter = "p" & SourceMarks & WorldTitle = "web")
+  }\nhint: a package declares one entry — or one HTTP entry beside one web triple for a fullstack app"
+    when PackageShape = "conflict"
+  ShapeFault = "error: the server entry `{ServerPath}` is named after the package, which is the web bundle's artifact name — rename the file"
+    when PackageShape = "pair" & PathStem(PathName = ServerPath) = TargetName
+
+PackageShape & SourceMarks & TargetLabel & TargetName -> ShapeParts
+  BuildPart = BuildPart(
+    PartEntry = JoinedPath(FolderPath = "{TargetLabel}" & PathName = "src")
+    & PartFolder = JoinedPath(FolderPath = "{TargetLabel}" & PathName = "build")
+    & PartStem = "{TargetName}"
+  )
+  PagePath = FirstWord(CommandWords = MarkedPaths(MarkLetter = "p" & SourceMarks))
+  ServerPath = FirstWord(CommandWords = MarkedPaths(MarkLetter = "h" & SourceMarks))
+  ShapeParts
+    = BuildPart(BuildPart & PartEntry = PagePath)
+        then BuildPart(
+               BuildPart
+               & PartEntry = ServerPath
+               & PartStem = PathStem(PathName = ServerPath)
+             )
+    when PackageShape = "pair"
+  ShapeParts = List(BuildPart(BuildPart & PartEntry = StartPath(SourceMarks)))
+    when PackageShape != ("conflict" | "library" | "pair")
+  ShapeParts = List(BuildPart) when PackageShape = "library"
+  ShapeParts = List(BuildPart)() when PackageShape = "conflict"
+
+PackageTarget = BuildTarget
+
+PathName -> FileTarget
+  FileTarget = BuildTarget(
+    BuildParts = List(
+      BuildPart(
+        PartEntry = "{PathName}"
+        & PartFolder = JoinedPath(
+            FolderPath = JoinedPath(FolderPath = PathFolder(PathName) & PathName = "build")
+            & PathName = PathStem(PathName)
+          )
+        & PartStem = PathStem(PathName)
+      )
+    )
+    & TargetFault = ""
+    & TargetKind = "file"
+    & TargetLabel = "{PathName}"
+    & TargetName = ""
+  )
+
+ShapeFault = TargetFault
+ShapeParts = BuildParts
+
+SourceMarks & TargetLabel & TargetName -> PackageTarget
+  PackageShape = PackageShape(SourceMarks)
+  PackageTarget = BuildTarget(
+    BuildParts = ShapeParts(PackageShape & SourceMarks & TargetLabel & TargetName)
+    & TargetFault = ShapeFault(PackageShape & SourceMarks & TargetLabel & TargetName)
+    & TargetKind = "{PackageShape}"
+    & TargetLabel
+    & TargetName
+  )
+
+WorldTitle = Text

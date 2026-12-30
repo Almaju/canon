@@ -1,0 +1,38 @@
+Nth & Sheet & Sheets from canonc
+Sheaf & SheafTexts from score
+
+BuildTarget -> TargetText
+  TargetText = Sheaf(
+    SheafTexts = (Text(TargetFault(BuildTarget))
+       then Text(TargetKind(BuildTarget))
+       then Text(TargetLabel(BuildTarget))
+       then Text(TargetName(BuildTarget))
+       then List(
+              BuildParts(BuildTarget)
+              & (BuildPart -> Text
+                  = Sheaf(
+                      SheafTexts = (Text(PartEntry(BuildPart))
+                         then Text(PartFolder(BuildPart))
+                         then Text(PartStem(BuildPart)))
+                    )
+                )
+            ))
+  )
+
+Sheets -> BuildPart
+  BuildPart = BuildPart(
+    PartEntry = Text(Sheet(Nth = 1 & Sheets))
+    & PartFolder = Text(Sheet(Nth = 2 & Sheets))
+    & PartStem = Text(Sheet(Nth = 3 & Sheets))
+  )
+
+Sheets -> BuildTarget
+  BuildTarget = BuildTarget(
+    BuildParts = List(Skipped(Sheets & 4) & (Text -> BuildPart = BuildPart(Sheets(Text))))
+    & TargetFault = Text(Sheet(Nth = 1 & Sheets))
+    & TargetKind = Text(Sheet(Nth = 2 & Sheets))
+    & TargetLabel = Text(Sheet(Nth = 3 & Sheets))
+    & TargetName = Text(Sheet(Nth = 4 & Sheets))
+  )
+
+TargetText = Text

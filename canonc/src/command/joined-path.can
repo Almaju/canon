@@ -1,0 +1,39 @@
+CutMark = Text
+
+CutMark & PathName -> LastSplit
+  LastSplit = Folded(
+    Split(Separator = Text(CutMark) & Text(PathName))
+    & LastSplit = ""
+    & (LastSplit & Text -> LastSplit = "{Text}")
+  )
+
+FolderPath = Text
+
+FolderPath & PathName -> JoinedPath
+  JoinedPath = "{FolderPath}/{PathName}"
+    when FolderPath != "" & EndsWith(Text(FolderPath) & "/") = False
+  JoinedPath = "{FolderPath}{PathName}" when FolderPath = "" | EndsWith(Text(FolderPath) & "/")
+
+JoinedPath = Text
+LastSplit = Text
+PathEnd = Text
+PathFolder = Text
+PathName = Text
+
+PathName -> PathEnd
+  PathEnd = "{LastSplit(CutMark = "/" & PathName)}"
+
+PathName -> PathFolder
+  PathFolder = Substring(Text(PathName) & From = 1 & To = Length(PathName) - Length(PathEnd(PathName)))
+
+PathName -> PathStem
+  Extension = LastSplit(CutMark = "." & PathName = "{PathEnd(PathName)}")
+  PathStem = "{PathEnd(PathName)}" when Length(Extension) = Length(PathEnd(PathName))
+  PathStem = Substring(
+    Text(PathEnd(PathName))
+    & From = 1
+    & To = Length(PathEnd(PathName)) - Length(Extension) - 1
+  )
+    when Length(Extension) != Length(PathEnd(PathName))
+
+PathStem = Text
