@@ -1,0 +1,122 @@
+Dotless & Title from checked
+KeyHome & WitKey from bindings
+
+ExportHome & TypeSheet -> HomeTypes
+  HomeTypes = Filtered(
+    List(Keys(TypeSeats(TypeSheet)) & (Text -> Text = Text))
+    & KeyHome(WitKey = Text) = ExportHome
+  )
+
+ExportHome & WorldView -> HomePorts
+  HomePorts = Filtered(
+    ExportPorts(WorldView)
+    & KeyHome(WitKey = Text(ExportKey(ExportPort = Text))) = ExportHome
+  )
+
+ExportHome & WorldView -> ShimHex
+  BoardedDraft = Folded(
+    DirectHomes(HomeName = ExportHome & WorldView)
+    & WrappedDraft = VacantDraft()
+    & (Text & WrappedDraft -> WrappedDraft
+        = BoardedDraft(HomeName = Text & WorldView & WrappedDraft)
+      )
+  )
+  GivenDraft = Folded(
+    HomePorts(ExportHome & WorldView)
+    & WrappedDraft = BoardedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = GivenFunc(ExportPort = Text & WorldView & WrappedDraft)
+      )
+  )
+  NamedDraft = Folded(
+    HomeTypes(ExportHome & TypeSheet(GivenDraft))
+    & WrappedDraft = GivenDraft
+    & (Text & WrappedDraft -> WrappedDraft = ShownType(SeatKey = Text & WrappedDraft))
+  )
+  ShimHex = "0061736d0d000100{
+    SheetHex(
+      TypeSheet(
+        WrappedDraft = Folded(
+          HomePorts(ExportHome & WorldView)
+          & WrappedDraft = NamedDraft
+          & (Text & WrappedDraft -> WrappedDraft
+              = ShownFunc(ExportPort = Text & WorldView & WrappedDraft)
+            )
+        )
+      )
+    )
+  }"
+
+ExportPort & TypeSheet & WorldView -> PortSheet
+  PortSheet = FuncSheet(
+    SeatShape(Lore(WorldView) & SeatKey = Text(ExportKey(ExportPort)))
+    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+    & TypeSheet
+  )
+
+ExportPort & WorldView & WrappedDraft -> GivenFunc
+  GivenFunc = LaidDraft(
+    HexBody = "01{
+      RowHex(
+        RowHead = "00"
+        & RowName = Text(ExportLeaf(ExportPort))
+        & RowSort = "01"
+        & SeatIndex = SheetSize(TypeSheet = PortSheet) - 1
+      )
+    }"
+    & SectionId = "0a"
+    & WrappedDraft = WrappedDraft(WrappedDraft & TypeSheet = PortSheet)
+  )
+  PortSheet = PortSheet(ExportPort & TypeSheet(WrappedDraft) & WorldView)
+
+ExportPort & WorldView & WrappedDraft -> ShownFunc
+  PortSheet = PortSheet(ExportPort & TypeSheet(WrappedDraft) & WorldView)
+  ShownFunc = WrappedDraft(
+    LaidDraft(
+      HexBody = "01{
+        RowHex(
+          RowHead = "00"
+          & RowName = Text(ExportLeaf(ExportPort))
+          & RowSort = "01"
+          & SeatIndex = FuncCount(WrappedDraft)
+        )
+      }0101{LebHex(Int = SheetSize(TypeSheet = PortSheet) - 1)}"
+      & SectionId = "0b"
+      & WrappedDraft = WrappedDraft(WrappedDraft & TypeSheet = PortSheet)
+    )
+    & FuncCount = FuncCount(WrappedDraft) + 1
+  )
+
+GivenDraft = WrappedDraft
+GivenFunc = WrappedDraft
+HomePorts = List(Text)
+HomeTypes = List(Text)
+NamedDraft = WrappedDraft
+PortSheet = TypeSheet
+
+SeatKey & WrappedDraft -> ShownType
+  ShownType = WrappedDraft(
+    WrappedDraft
+    & TypeSheet = SeatedSheet(
+        SeatIndex = SheetSize(TypeSheet(WrappedDraft))
+        & SeatKey
+        & TypeSheet = GrownSheet(
+            HexBody = SectionHex(
+              HexBody = "01{
+                RowHex(
+                  RowHead = "00"
+                  & RowName = Dotless(Title = Text(SeatKey))
+                  & RowSort = "03"
+                  & SeatIndex(SeatKey & TypeSeats(TypeSheet(WrappedDraft)))
+                )
+              }00"
+              & SectionId = "0b"
+            )
+            & TypeSheet(WrappedDraft)
+          )
+      )
+  )
+
+ShimHex = Text
+ShownFunc = WrappedDraft
+ShownType = WrappedDraft

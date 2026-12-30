@@ -169,13 +169,13 @@ pub fn bench_one(entry: &Path) -> Outcome {
     // per-iteration samples plus the output size from the final run.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         for _ in 0..warmup() {
-            let _ = codegen::generate(&loaded, None);
+            let _ = codegen::generate(&loaded, "");
         }
         let mut durations: Vec<Duration> = Vec::with_capacity(samples);
         let mut bytes = 0usize;
         for _ in 0..samples {
             let start = Instant::now();
-            let component = codegen::generate(&loaded, None).expect("canonc compiles it");
+            let component = codegen::generate(&loaded, "").expect("canonc compiles it");
             durations.push(start.elapsed());
             bytes = component.len();
         }

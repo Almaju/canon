@@ -1,0 +1,116 @@
+Dotless & Title from checked
+
+AheadDraft = WrappedDraft
+BoardedDraft = WrappedDraft
+
+HomeKeys & HomeName & WrappedDraft -> SeatedDraft
+  SeatedDraft = Folded(
+    HomeKeys
+    & WrappedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = WrappedDraft(
+            WrappedDraft
+            & TypeSheet = SeatedSheet(
+                SeatIndex = SheetSize(TypeSheet(WrappedDraft))
+                & SeatKey = Text
+                & TypeSheet = GrownSheet(
+                    HexBody = SectionHex(
+                      HexBody = "010300{LebHex(Int = Length(BoardedHomes(WrappedDraft)) - 1)}{
+                        NameHex(Text = Dotless(Title = Text))
+                      }"
+                      & SectionId = "06"
+                    )
+                    & TypeSheet(WrappedDraft)
+                  )
+              )
+          )
+      )
+  )
+
+HomeName & HomeSheet & WorldView & WrappedDraft -> MooredDraft
+  InstanceSheet = DefinedSheet(
+    HexBody = "42{LebHex(Int = SheetSize(HomeSheet) + Length(HomeLeaves(HomeName & WorldView)))}{
+      SheetHex(HomeSheet)
+    }"
+    & TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+    & TypeSheet(WrappedDraft)
+  )
+  MooredDraft = LaidDraft(
+    HexBody = "01{
+      RowHex(
+        RowHead = "00"
+        & RowName = Text(HomeName)
+        & RowSort = "05"
+        & SeatIndex = SheetSize(TypeSheet(WrappedDraft))
+      )
+    }"
+    & SectionId = "0a"
+    & WrappedDraft = WrappedDraft(
+        WrappedDraft
+        & BoardedHomes = (BoardedHomes(WrappedDraft) then Text(HomeName))
+        & TypeSheet = InstanceSheet
+      )
+  )
+
+HomeName & TypeSheet & WorldView -> HomeSheet
+  HomeScene = TypeScene(ForeignSeats = TypeSeats(TypeSheet) & Lore(WorldView) & SceneHome = HomeName)
+  HomeSheet = Folded(
+    HomeLeaves(HomeName & WorldView)
+    & TypeSheet = KeysSheet
+    & (Text & TypeSheet -> TypeSheet
+        = LeafSheet(LeafName = Text & TypeScene = HomeScene & TypeSheet)
+      )
+  )
+  KeysSheet = Folded(
+    HomeKeys(HomeName & WorldView)
+    & TypeSheet = TypeSheet(SheetHex = "" & SheetSize = 0 & TypeSeats = Map(Text & Int)())
+    & (Text & TypeSheet -> TypeSheet
+        = SeatedSheet(SeatKey = Text & TypeScene = HomeScene & TypeSheet)
+      )
+  )
+
+HomeName & WorldView & WrappedDraft -> BoardedDraft
+  AheadDraft = Folded(
+    DirectHomes(HomeName & WorldView)
+    & WrappedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = BoardedDraft(HomeName = Text & WorldView & WrappedDraft)
+      )
+  )
+  BoardedDraft = SeatedDraft(
+    HomeKeys(HomeName & WorldView)
+    & HomeName
+    & WrappedDraft = MooredDraft(
+        HomeName
+        & HomeSheet = HomeSheet(HomeName & TypeSheet(AheadDraft) & WorldView)
+        & WorldView
+        & WrappedDraft = AheadDraft
+      )
+  )
+    when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft)) = False
+  BoardedDraft = WrappedDraft when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft))
+
+HomeSheet = TypeSheet
+LeafName = Text
+
+LeafName & TypeScene & TypeSheet -> LeafSheet
+  LeafFunc = FuncSheet(
+    SeatShape(Lore(TypeScene) & SeatKey = "{SceneHome(TypeScene)}#{LeafName}")
+    & TypeScene
+    & TypeSheet
+  )
+  LeafSheet = TypeSheet(
+    LeafFunc
+    & SheetHex = "{SheetHex(TypeSheet = LeafFunc)}04{
+        RowHex(
+          RowHead = "00"
+          & RowName = Text(LeafName)
+          & RowSort = "01"
+          & SeatIndex = SheetSize(TypeSheet = LeafFunc) - 1
+        )
+      }"
+  )
+
+LeafSheet = TypeSheet
+MooredDraft = WrappedDraft
+SeatedDraft = WrappedDraft

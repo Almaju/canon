@@ -126,7 +126,7 @@ fn canon_compiles_a_program_of_many_calls_with_canonc() {
     )
     .expect("write the program");
     let loaded = canon::loader::load_module(&entry).expect("load");
-    canon::codegen::generate(&loaded, None).expect("canonc compiles it");
+    canon::codegen::generate(&loaded, "").expect("canonc compiles it");
 }
 
 #[test]

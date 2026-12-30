@@ -21,6 +21,8 @@ use wasmparser::{Imports, Parser, Payload};
 /// this set reaches the host's fallback stub, which throws in the
 /// reader's face instead of running.
 const HOSTED: &[&str] = &[
+    "room.heap",
+    "room.memory",
     "$root.[subtask-cancel]",
     "$root.[subtask-drop]",
     "$root.[waitable-join]",
@@ -60,7 +62,7 @@ fn compile(source: &str) -> Vec<u8> {
         errors.is_empty(),
         "checker rejected the program: {errors:?}"
     );
-    codegen::generate(&loaded, None).expect("canonc compiles it")
+    codegen::generate(&loaded, "").expect("canonc compiles it")
 }
 
 /// The nested core modules, in the order the component declares them —
@@ -108,31 +110,25 @@ fn exports(module: &[u8]) -> Vec<String> {
     out
 }
 
-/// The program is the one core module that owns memory (wit-component
-/// adds import shims beside it); it is self-contained — its own memory
-/// and allocator — and exports the async-lifted `run`.
+/// The program: the second core module, after the room that holds its memory.
 fn program_module(component: &[u8]) -> &[u8] {
-    core_modules(component)
-        .into_iter()
-        .find(|m| exports(m).contains(&"memory".to_string()))
-        .expect("one core module exports memory")
+    let modules = core_modules(component);
+    assert_eq!(modules.len(), 2);
+    modules[1]
 }
 
 #[test]
-fn the_program_module_is_self_contained() {
+fn the_program_works_in_the_memory_of_a_room() {
     let component = compile(
         r#"Run -> Nothing ! Output
   ! new Output = old Output then "hi"
 "#,
     );
+    let room = core_modules(&component)[0];
+    assert_eq!(exports(room), ["memory", "heap", "cabi_realloc"]);
+    assert!(imports(room).is_empty());
     let program = program_module(&component);
-    let exported = exports(program);
-    assert!(exported.contains(&"cabi_realloc".to_string()));
-    assert!(exported.contains(&"[async-lift]wasi:cli/run@0.3.3#run".to_string()));
-    assert!(
-        !imports(program).iter().any(|(m, _)| m == "env"),
-        "the program imports no memory"
-    );
+    assert!(exports(program).contains(&"[async-lift]wasi:cli/run@0.3.3#run".to_string()));
 }
 
 /// Every import has to be one the browser host answers.

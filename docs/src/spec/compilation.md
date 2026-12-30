@@ -5,9 +5,8 @@ what the resulting artifact is. The pipeline is **source -> parser ->
 laws -> checker -> codegen**: the solver writes the bodies that
 [laws](./passages.md#laws) define before the checker reads them. Codegen emits a WebAssembly core module
 and wraps it into a **Component Model component** in-process:
-the compiler, written in Canon, writes the module, `wit-component` the
-component, no external toolchain is invoked, and `canon run` executes the result on an
-embedded wasmtime.
+the compiler, written in Canon, writes both, no external toolchain is
+invoked, and `canon run` executes the result on an embedded wasmtime.
 
 ## Artifacts
 

@@ -1,0 +1,21 @@
+Code & Hexed from canonc
+Joint & Mark & Texts from written
+LibraryText from shipping
+SheetText from canonc.stamped
+
+Code & LibraryText -> ModulesAnswer
+  ExportPorts = Filtered(ExportLines(Code) & StartsWith(Text & "[callback]") = False)
+  ModulesAnswer = "{SheetText(Text = Hexed(Code))}{SheetText(Text = Joint(Mark = " " & Texts = WitHomes))}{
+    SheetText(Text = PortSheets(Texts = PortLines(Code)))
+  }{SheetText(Text = PortSheets(Texts = ExportPorts))}{SheetText(Text(LibraryText))}"
+  WitHomes
+    = Filtered(ImportHomes(ImportPorts = PortLines(Code)) & IsWitHome(PortHome = Text))
+        then ExportHomes(ExportPorts)
+
+ModulesAnswer = Text
+PortSheets = Text
+
+Texts -> PortSheets
+  PortSheets = Joint(Mark = "" & Texts = List(Texts & (Text -> Text = Text(SheetText))))
+
+WitHomes = List(Text)

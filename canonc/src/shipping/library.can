@@ -1,7 +1,7 @@
-Arrow & Body & Exponent & Expr & Item & Items & Nth & Operand & Shape & Sheet & Sheets & Signature & Step & Steps & Type & Typedef & Types & Urn & Word from canonc
+Arrow & Body & Exponent & Expr & Item & Items & Operand & Shape & Sheets & Signature & Step & Steps & Type & Typedef & Types & Urn & Word from canonc
 Expanse & Frontier & Imported & IsMade & Linked & Made & Mark & Own & Reaching & Realm & Ropes & Texts & Title & Uses from checked
 IsOwnRow & RosterRows & RowItems from canonc.roster
-MessageName & SheetText from canonc.stamped
+MessageName from canonc.stamped
 
 AnswerWord = WitWord
 AnswerWording = WitWording
@@ -216,10 +216,7 @@ LiftWord = Text
 PackageName = Text
 
 Sheets -> LibraryAnswer
-  LibraryAnswer = "{SheetText(Text = SkippedLines(LibraryDraft))}{
-    SheetText(Text = LibraryText(LibraryDraft & PackageName = Sheet(Nth = 3 & Sheets)))
-  }"
-  LibraryDraft = LibraryDraft(Sheets)
+  LibraryAnswer = SkippedLines(LibraryDraft(Sheets))
 
 Sheets -> LibraryDraft
   LibraryDraft = LibraryDraft(

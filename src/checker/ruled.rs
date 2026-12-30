@@ -17,7 +17,7 @@ pub fn judged(wit: &Resolve, stamped: &Stamped, library: bool, refusal: &str) ->
         &lexicon.join("\n"),
         crate::add::CANON_PACKAGES,
     ];
-    let interfaces = interfaces(wit, &stamped.roster);
+    let interfaces = interfaces(wit, |home| binds(&stamped.roster, home));
     let [files, sources] = stamped.traces.clone();
     let slots = vec![
         stamped.answer.clone(),
@@ -41,12 +41,19 @@ pub fn judged(wit: &Resolve, stamped: &Stamped, library: bool, refusal: &str) ->
     report.lines().filter_map(fault).collect()
 }
 
-/// The WIT of what the bindings of `roster` import, and of the types it names.
-pub(crate) fn interfaces(resolve: &Resolve, roster: &str) -> Option<String> {
-    let lines = *unbound(roster).first()?;
+/// Whether a binding of `roster` imports from the interface `home`.
+pub(crate) fn binds(roster: &str, home: &str) -> bool {
+    let lines = unbound(roster);
+    lines
+        .first()
+        .is_some_and(|lines| lines.contains(&format!(" {home}#")))
+}
+
+/// The WIT of the interfaces that `asked` holds for, and of the types they
+/// name.
+pub(crate) fn interfaces(resolve: &Resolve, asked: impl Fn(&str) -> bool) -> Option<String> {
     let of = |(id, _): &(wit_parser::InterfaceId, &wit_parser::Interface)| {
-        let home = resolve.id_of(*id);
-        home.is_some_and(|home| lines.contains(&format!(" {home}#")))
+        resolve.id_of(*id).is_some_and(|home| asked(&home))
     };
     let mut wanted: Vec<_> = resolve
         .interfaces

@@ -39,7 +39,7 @@ fn compile(source: &str) {
     if !checker::check_semantics(&loaded).is_empty() {
         return;
     }
-    codegen::generate(&loaded, None).expect("an accepted program compiles");
+    codegen::generate(&loaded, "").expect("an accepted program compiles");
 }
 
 static LAST_PANIC: Mutex<Option<String>> = Mutex::new(None);

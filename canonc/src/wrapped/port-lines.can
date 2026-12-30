@@ -1,0 +1,73 @@
+Caret & Code & Leapt & Total & Unsigned & Weight from canonc
+
+Code & CodeAt & PortCount -> ExportLines
+  ExportLines
+    = NameText(Code & CodeAt)
+        then ExportLines(
+               Code
+               & CodeAt = Leapt(Caret = NameEnd(Code & CodeAt) + 1 & Code)
+               & PortCount = PortCount - 1
+             )
+    when PortCount != 0
+  ExportLines = List(Text)() when PortCount = 0
+
+Code & CodeAt & SectionNumber -> SectionStart
+  BodyStart = Leapt(Caret = CodeAt + 1 & Code)
+  SectionStart = BodyStart when At(Code & CodeAt) = Int & Int = SectionNumber
+  SectionStart = CodeAt when At(Code & CodeAt) = Nothing
+  SectionStart = SectionStart(
+    Code
+    & CodeAt = BodyStart + Unsigned(Caret = CodeAt + 1 & Code & Total = 0 & Weight = 1)
+    & SectionNumber
+  )
+    when At(Code & CodeAt) = Int & Int != SectionNumber
+
+Code & CodeAt -> NameEnd
+  NameEnd = Leapt(Caret = CodeAt & Code) + Unsigned(Caret = CodeAt & Code & Total = 0 & Weight = 1)
+
+Code & CodeAt -> NameText
+  NameText = Folded(
+    Taken(
+      Skipped(Code & Leapt(Caret = CodeAt & Code) - 1)
+      & Unsigned(Caret = CodeAt & Code & Total = 0 & Weight = 1)
+    )
+    & NameText = ""
+    & (Int & NameText -> NameText = "{NameText}{Text(Byte = Int)}")
+  )
+
+Code & CodeAt -> PortLines
+  FieldAt = NameEnd(Code & CodeAt)
+  PortLines
+    = "{NameText(Code & CodeAt)} {NameText(Code & CodeAt = FieldAt)}"
+        then PortLines(Code & CodeAt = Leapt(Caret = NameEnd(Code & CodeAt = FieldAt) + 1 & Code))
+    when NameText(Code & CodeAt) != "room"
+  PortLines = List(Text)() when NameText(Code & CodeAt) = "room"
+
+Code -> ExportLines
+  ExportLines = ExportLines(
+    Code
+    & CodeAt = Leapt(Caret = ExportsAt & Code)
+    & PortCount = Unsigned(Caret = ExportsAt & Code & Total = 0 & Weight = 1)
+  )
+  ExportsAt = SectionStart(Code & CodeAt = MainStart(Code) & SectionNumber = 7)
+
+Code -> MainStart
+  MainStart = Leapt(
+    Caret = Leapt(Caret = 10 & Code) + Unsigned(Caret = 10 & Code & Total = 0 & Weight = 1) + 1
+    & Code
+  )
+    + 8
+
+Code -> PortLines
+  ImportsAt = SectionStart(Code & CodeAt = MainStart(Code) & SectionNumber = 2)
+  PortLines = PortLines(Code & CodeAt = Leapt(Caret = ImportsAt & Code))
+
+CodeAt = Int
+ExportLines = List(Text)
+MainStart = Int
+NameEnd = Int
+NameText = Text
+PortCount = Int
+PortLines = List(Text)
+SectionNumber = Int
+SectionStart = Int

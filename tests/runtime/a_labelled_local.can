@@ -1,0 +1,22 @@
+Code = Text
+Heading = Text
+
+Heading & Mark & Page -> Titled
+  Titled = Page(Page & Code = "{Code(Page)}<{Heading}>{Mark}")
+
+Heading & Page & Scene -> Titled
+  Titled = Titled(Heading & Mark = Size(Page) & Page)
+
+Mark = Int
+Named = Text
+Page = Code & Shelf & Size
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Code(Titled)} {Shelf(Titled)} {Size(Titled)}"
+  Home = Scene(Mark = 1 & Named = "q")
+  Titled = Titled(Heading = "h" & Page = Page(Code = "" & Shelf = "s" & Size = 0) & Scene = Home)
+
+Scene = Mark & Named
+Shelf = Text
+Size = Int
+Titled = Page

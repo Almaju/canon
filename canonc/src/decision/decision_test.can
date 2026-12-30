@@ -117,7 +117,7 @@ Deciding(Source = "Run -> Nothing\n  ! new Output = old Output then \"a\"")
 Deciding(
   Source = "Side = Int\nTotal = Int\nSide -> Total\n  Half = Side * 2 when Side > 4\n  Half = Side when Side <= 4\n  Total = Half + Half"
 )
-  = "l1:4:Side;;1:5:Total;w4:Side>1:2:Gt;i4:;;|t1:5:False;;+1:5:Total;w4:Side>1:9:Half@Side;;|t1:9:Half@Side;;+1:5:Total;w9:Half@Side>1:3:Sum;w9:Half@Side;;;;;;;t1:4:True;;+1:5:Total;w4:Side>1:7:Product;i2:;;>1:8:Half@Int;;|t1:8:Half@Int;;+1:5:Total;w8:Half@Int>1:3:Sum;w8:Half@Int;;;;;;;;;;; sets aside Half sets aside Half"
+  = "l1:4:Side;;1:5:Total;w4:Side>1:2:Gt;i4:;;|t1:5:False;;+1:5:Total;w4:Side>1:9:Half@Side;;|t1:9:Half@Side;;+1:5:Total;w9:Half@Side.4:Side>1:3:Sum;w9:Half@Side.4:Side;;;;;;;t1:4:True;;+1:5:Total;w4:Side>1:7:Product;i2:;;>1:8:Half@Int;;|t1:8:Half@Int;;+1:5:Total;w8:Half@Int>1:3:Sum;w8:Half@Int;;;;;;;;;;; sets aside Half sets aside Half"
 
 Deciding(
   Source = "Test = (Int -> Bool)\nDoubt = Int\nTotal = Int\nInt & Test -> Total\n  Total = 1 when Test(Int) = True\n  Total = 0 when Test(Int) = False\nInt -> Doubt\n  Doubt = Total(Int & Test = (Int -> Bool\n    Bool = True when Int > 2\n    Bool = False when Int <= 2))"

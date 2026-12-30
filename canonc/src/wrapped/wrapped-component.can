@@ -1,0 +1,104 @@
+KeyHome & WitKey from bindings
+Library & Lore & Shape & Unread from interfaces
+Nth & Sheet & Sheets from canonc
+Texts & Unique from written
+
+ComponentHex = Text
+ExportHomes = List(Text)
+
+ExportPorts -> ExportHomes
+  ExportHomes = Unique(
+    Texts = List(ExportPorts & (Text -> Text = KeyHome(WitKey = Text(ExportKey(ExportPort = Text)))))
+  )
+
+ImportHomes = List(Text)
+
+ImportHomes & WorldView & WrappedDraft -> MainDraft
+  LinkedDraft = Folded(
+    ImportHomes
+    & WrappedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = LinkedDraft(
+            ImportHome = Text
+            & ImportPorts = ModulePorts(HomeName = Text & ImportPorts(WorldView))
+            & WorldView
+            & WrappedDraft
+          )
+      )
+  )
+  MainDraft = LaidDraft(
+    HexBody = "010001{LebHex(Int = Length(ImportHomes) + 1)}{HexBody(ModuleRows)}"
+    & SectionId = "02"
+    & WrappedDraft = LinkedDraft
+  )
+  ModuleRows = Folded(
+    ("room" then ImportHomes)
+    & NumberedRows(HexBody = "" & SeatIndex = 0)
+    & (NumberedRows & Text -> NumberedRows
+        = GrownRows(NumberedRows & RowHead = "" & RowName = Text & RowSort = "12")
+      )
+  )
+
+ImportPorts -> ImportHomes
+  ImportHomes = Unique(Texts = List(ImportPorts & (Text -> Text = PortHome(ImportPort = Text))))
+
+MainDraft = WrappedDraft
+ModuleRows = NumberedRows
+
+Nothing -> RoomDraft
+  AliasedDraft = LaidDraft(
+    HexBody = "0100020100066d656d6f7279"
+    & SectionId = "06"
+    & WrappedDraft = LaidDraft(HexBody = "01000000" & SectionId = "02" & WrappedDraft = VacantDraft())
+  )
+  RoomDraft = CoreAliased(RowName = "cabi_realloc" & SeatIndex = 0 & WrappedDraft = AliasedDraft)
+
+RoomDraft = WrappedDraft
+
+Sheets -> WorldView | Unread
+  WorldView = WorldView(
+    ExportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
+    & ImportPorts = Sheets(Text = Sheet(Nth = 1 & Sheets))
+    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 2))
+  )
+
+Sheets -> WrappedComponent
+  WrappedComponent = "!{Unread}" when WorldView(Sheets) = Unread
+  WrappedComponent = ComponentHex(WorldView) when WorldView(Sheets) = WorldView
+
+WorldView -> BoardedHomes
+  BoardedHomes = Unique(
+    Texts = (Sorted(Filtered(ImportHomes(ImportPorts(WorldView)) & IsWitHome(PortHome = Text)))
+       then Filtered(
+              List(ReachedKeys(WorldView) & (Text -> Text = KeyHome(WitKey = Text)))
+              & Contains(Contained = Text & ExportHomes(ExportPorts(WorldView))) = False
+            ))
+  )
+
+WorldView -> ComponentHex
+  BoardedDraft = Folded(
+    BoardedHomes(WorldView)
+    & WrappedDraft = RoomDraft()
+    & (Text & WrappedDraft -> WrappedDraft
+        = BoardedDraft(HomeName = Text & WorldView & WrappedDraft)
+      )
+  )
+  ComponentHex = SheetHex(
+    TypeSheet(
+      WrappedDraft = Folded(
+        ExportHomes(ExportPorts(WorldView))
+        & WrappedDraft = MainDraft
+        & (Text & WrappedDraft -> WrappedDraft
+            = ExportedDraft(
+                ExportHome = Text
+                & MainIndex = Length(ImportHomes(ImportPorts(WorldView))) + 1
+                & WorldView
+                & WrappedDraft
+              )
+          )
+      )
+    )
+  )
+  MainDraft = MainDraft(ImportHomes(ImportPorts(WorldView)) & WorldView & WrappedDraft = BoardedDraft)
+
+WrappedComponent = Text

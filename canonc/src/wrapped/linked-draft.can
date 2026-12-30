@@ -1,0 +1,140 @@
+Arms & Shape from interfaces
+
+BoardedHomes & HomeName -> HomeIndex
+  HomeIndex = 0 when First(BoardedHomes) = Nothing
+  HomeIndex = 0 when First(BoardedHomes) = Text & Text = HomeName
+  HomeIndex = HomeIndex(BoardedHomes = Skipped(BoardedHomes & 1) & HomeName) + 1
+    when First(BoardedHomes) = Text & Text != HomeName
+
+CallPort = WrappedDraft
+FlowPort = WrappedDraft
+
+FlowShapes & PortField & TypeScene & WrappedDraft -> FlowPort
+  FlowOptions = "" when FlowHex(PortTag(PortField)) != ("0f" | "10" | "16" | "17")
+  FlowOptions = OptionsHex(PortField) when FlowHex(PortTag(PortField)) = ("0f" | "10" | "16" | "17")
+  FlowPort = CoreDraft(
+    HexBody = "{FlowHex(PortTag(PortField))}{LebHex(Int = SeatIndex(IndexedSheet))}{FlowOptions}"
+    & WrappedDraft = WrappedDraft(WrappedDraft & TypeSheet(IndexedSheet))
+  )
+    when At(FlowShapes & FlowNth(PortTag(PortField))) = Shape
+  FlowPort = WrappedDraft when At(FlowShapes & FlowNth(PortTag(PortField))) = Nothing
+  IndexedSheet = IndexedSheet(Shape & TypeScene & TypeSheet(WrappedDraft))
+
+HomeIndex = Int
+ImportHome = HomeName
+
+ImportHome & ImportPorts & WorldView & WrappedDraft -> LinkedDraft
+  LinkedDraft = LaidDraft(
+    HexBody = "0101{LebHex(Int = Length(ImportPorts))}{HexBody(PortRows)}"
+    & SectionId = "02"
+    & WrappedDraft = PortsDraft
+  )
+  PortRows = Folded(
+    ImportPorts
+    & NumberedRows(HexBody = "" & SeatIndex = CoreCount(WrappedDraft))
+    & (NumberedRows & Text -> NumberedRows
+        = GrownRows(
+            NumberedRows
+            & RowHead = ""
+            & RowName = Text(PortField(ImportPort = Text))
+            & RowSort = "00"
+          )
+      )
+  )
+  PortsDraft = Folded(
+    ImportPorts
+    & WrappedDraft
+    & (Text & WrappedDraft -> WrappedDraft
+        = LoweredPort(ImportHome & PortField(ImportPort = Text) & WorldView & WrappedDraft)
+      )
+  )
+
+ImportHome & PortField & WorldView & WrappedDraft -> LoweredPort
+  LoweredPort = CallPort(ImportHome & PortField & WrappedDraft)
+    when ImportHome != "$root" & PortTag(PortField) = ""
+  LoweredPort = CoreDraft(
+    HexBody = "03{
+      LebHex(
+        Int = SeatIndex(
+          SeatKey = "{ImportHome}.{PortLeaf(PortField)}"
+          & TypeSeats(TypeSheet(WrappedDraft))
+        )
+      )
+    }"
+    & WrappedDraft
+  )
+    when ImportHome != "$root" & PortTag(PortField) = "resource-drop"
+  LoweredPort = CoreDraft(HexBody = RootHex(PortField) & WrappedDraft) when ImportHome = "$root"
+  LoweredPort = FlowPort(
+    FlowShapes = FlowShapes(
+      Lore(WorldView)
+      & Shape = Shape(WitShape & Arms = (Skipped(Arms(WitShape) & 1) then Taken(Arms(WitShape) & 1)))
+    )
+    & PortField
+    & TypeScene
+    & WrappedDraft
+  )
+    when ImportHome != "$root" & PortTag(PortField) != ("" | "resource-drop" | "task-return")
+  LoweredPort = ReturnPort(
+    PortShape = SeatShape(
+      Lore(WorldView)
+      & SeatKey = "{Substring(Text(ImportHome) & From = 9 & To = Length(ImportHome))}#{PortLeaf(PortField)}"
+    )
+    & TypeScene
+    & WrappedDraft
+  )
+    when ImportHome != "$root" & PortTag(PortField) = "task-return"
+  TypeScene = TypeScene(ForeignSeats = Map(Text & Int)() & Lore(WorldView) & SceneHome = "")
+  WitShape = SeatShape(Lore(WorldView) & SeatKey = "{ImportHome}#{PortLeaf(PortField)}")
+
+ImportHome & PortField & WrappedDraft -> CallPort
+  AliasDraft = LaidDraft(
+    HexBody = "010100{LebHex(Int = HomeIndex(BoardedHomes(WrappedDraft) & HomeName = Text(ImportHome)))}{
+      NameHex(Text = Text(PortLeaf(PortField)))
+    }"
+    & SectionId = "06"
+    & WrappedDraft
+  )
+  CallPort = CoreDraft(
+    HexBody = "0100{LebHex(Int = FuncCount(WrappedDraft))}{OptionsHex(PortField)}"
+    & WrappedDraft = WrappedDraft(AliasDraft & FuncCount = FuncCount(WrappedDraft) + 1)
+  )
+
+IsAsyncPort = Bool
+LinkedDraft = WrappedDraft
+LoweredPort = WrappedDraft
+OptionsHex = Text
+
+PortField -> IsAsyncPort
+  IsAsyncPort = StartsWith(Text(PortField) & "[async-lower]")
+
+PortField -> OptionsHex
+  OptionsHex = "030003000400" when IsAsyncPort(PortField) = False
+  OptionsHex = "04000300040006" when IsAsyncPort(PortField)
+
+PortField -> RootHex
+  RootHex = ""
+    when PortField
+      != ("[subtask-drop]"
+            | "[waitable-join]"
+            | "[waitable-set-drop]"
+            | "[waitable-set-new]"
+            | "[waitable-set-wait]")
+  RootHex = "0d" when PortField = "[subtask-drop]"
+  RootHex = "1f" when PortField = "[waitable-set-new]"
+  RootHex = "200000" when PortField = "[waitable-set-wait]"
+  RootHex = "22" when PortField = "[waitable-set-drop]"
+  RootHex = "23" when PortField = "[waitable-join]"
+
+PortRows = NumberedRows
+PortShape = Shape
+
+PortShape & TypeScene & WrappedDraft -> ReturnPort
+  FuncReply = FuncReply(Shape(PortShape) & TypeScene & TypeSheet(WrappedDraft))
+  ReturnPort = CoreDraft(
+    HexBody = "09{ValHex(FuncReply)}02000300"
+    & WrappedDraft = WrappedDraft(WrappedDraft & TypeSheet(FuncReply))
+  )
+
+ReturnPort = WrappedDraft
+RootHex = Text
