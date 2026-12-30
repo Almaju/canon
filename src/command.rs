@@ -187,12 +187,8 @@ impl Machine {
             eprintln!("error: invalid `--addr` value `{addr}`: {e}");
             process::exit(1);
         });
-        match self.parts(parts) {
-            (Some(page), None) => canon::webhost::serve_bundle(bind, page),
-            (page, server) => {
-                canon::runtime::serve_component(&server.unwrap_or_default(), bind, page);
-            }
-        }
+        let (page, server) = self.parts(parts);
+        canon::runtime::serve(server.as_deref(), bind, page);
     }
 }
 

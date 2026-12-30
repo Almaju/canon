@@ -397,8 +397,8 @@ fn build_state(args: &[&str]) -> State {
 /// the process is the supported way to stop). Errors during accept /
 /// dispatch are logged to stderr but don't terminate the server; a
 /// fatal bind error is fatal.
-pub fn serve_component(
-    bytes: &[u8],
+pub fn serve(
+    server: Option<&[u8]>,
     addr: std::net::SocketAddr,
     web: Option<crate::webhost::WebAssets>,
 ) {
@@ -411,38 +411,43 @@ pub fn serve_component(
         });
 
     runtime.block_on(async move {
-        if let Err(err) = serve_component_async(bytes, addr, web).await {
+        if let Err(err) = serve_async(server, addr, web).await {
             eprintln!("error: {err:?}");
             std::process::exit(1);
         }
     });
 }
 
-async fn serve_component_async(
-    bytes: &[u8],
-    addr: std::net::SocketAddr,
-    web: Option<crate::webhost::WebAssets>,
-) -> wasmtime::Result<()> {
-    use std::sync::Arc;
-    use wasmtime_wasi_http::p3::bindings::ServicePre;
+/// A server component, ready to be instantiated for a connection.
+type Prepared = (
+    Engine,
+    std::sync::Arc<wasmtime_wasi_http::p3::bindings::ServicePre<State>>,
+);
 
+fn prepared(bytes: &[u8]) -> wasmtime::Result<Prepared> {
     let engine = build_engine()?;
-    let linker = build_linker(&engine)?;
     let component = Component::new(&engine, bytes)
         .map_err(|e| wasmtime::Error::msg(format!("invalid wasm component: {e:?}")))?;
-
     // Pre-instantiate so per-connection setup is just `instantiate_async`
     // against the already-typed component. Mirrors how `wasmtime serve`
     // and the wasmtime-wasi-http test fixtures structure things.
-    let instance_pre = linker.instantiate_pre(&component)?;
-    let service_pre = Arc::new(ServicePre::new(instance_pre)?);
+    let pre = build_linker(&engine)?.instantiate_pre(&component)?;
+    let pre = wasmtime_wasi_http::p3::bindings::ServicePre::new(pre)?;
+    Ok((engine, std::sync::Arc::new(pre)))
+}
 
+async fn serve_async(
+    server: Option<&[u8]>,
+    addr: std::net::SocketAddr,
+    web: Option<crate::webhost::WebAssets>,
+) -> wasmtime::Result<()> {
+    let server = server.map(prepared).transpose()?;
     let listener = tokio::net::TcpListener::bind(addr)
         .await
         .map_err(|e| wasmtime::Error::msg(format!("bind {addr}: {e}")))?;
     let bound = listener.local_addr().unwrap_or(addr);
     eprintln!("canon run --addr {addr}: listening on http://{bound}");
-    let web = web.map(Arc::new);
+    let web = web.map(std::sync::Arc::new);
 
     // Accept loop. Each connection gets its own task with its own
     // wasmtime `Store` so guest state is connection-scoped — a panic /
@@ -456,11 +461,9 @@ async fn serve_component_async(
                 continue;
             }
         };
-        let engine = engine.clone();
-        let service_pre = service_pre.clone();
-        let web = web.clone();
+        let (server, web) = (server.clone(), web.clone());
         tokio::spawn(async move {
-            if let Err(e) = serve_connection(engine, service_pre, socket, web).await {
+            if let Err(e) = serve_connection(server, socket, web).await {
                 eprintln!("canon run --addr: {peer}: {e:?}");
             }
         });
@@ -471,8 +474,7 @@ async fn serve_component_async(
 /// into a fresh `Store`, run hyper's HTTP/1.1 state machine against it,
 /// and dispatch each request through `Service::handle`.
 async fn serve_connection(
-    engine: Engine,
-    service_pre: std::sync::Arc<wasmtime_wasi_http::p3::bindings::ServicePre<State>>,
+    server: Option<Prepared>,
     socket: tokio::net::TcpStream,
     web: Option<std::sync::Arc<crate::webhost::WebAssets>>,
 ) -> wasmtime::Result<()> {
@@ -484,17 +486,23 @@ async fn serve_connection(
     // resource-table boundaries crisp and matches the lifetime
     // semantics wasi:http components expect (request resource owned by
     // a single invocation).
-    let mut store = Store::new(&engine, build_state(&[]));
-    store.limiter(|state| &mut state.heap);
     // `Service` is not `Clone`, but its methods take `&self` and the
     // hyper service closure needs to be reusable across keep-alive
     // requests, so we own it through an `Arc`.
-    let guest = match service_pre.instantiate_async(&mut store).await {
-        Ok(service) => Some((Arc::new(service), Arc::new(tokio::sync::Mutex::new(store)))),
-        Err(e) => {
-            eprintln!("canon run --addr: no room for a request: {e:?}");
-            None
+    let has_server = server.is_some();
+    let guest = match server {
+        Some((engine, pre)) => {
+            let mut store = Store::new(&engine, build_state(&[]));
+            store.limiter(|state| &mut state.heap);
+            match pre.instantiate_async(&mut store).await {
+                Ok(service) => Some((Arc::new(service), Arc::new(tokio::sync::Mutex::new(store)))),
+                Err(e) => {
+                    eprintln!("canon run --addr: no room for a request: {e:?}");
+                    None
+                }
+            }
         }
+        None => None,
     };
 
     let io = hyper_util::rt::TokioIo::new(socket);
@@ -508,6 +516,10 @@ async fn serve_connection(
         async move {
             match guest {
                 Some((service, store)) => route(service, store, web, req).await,
+                None if !has_server => Ok(match page(web.as_deref(), &req) {
+                    Some((mime, body)) => asset_response(mime, &body),
+                    None => failure(http::StatusCode::NOT_FOUND, "not found".into()),
+                }),
                 None => Ok(failure(
                     http::StatusCode::SERVICE_UNAVAILABLE,
                     "the server is out of room\n".into(),
@@ -550,11 +562,7 @@ async fn route(
     if let Some((mime, body)) = assets.get(req.uri().path()) {
         return Ok(asset_response(mime, body));
     }
-    let navigation = req
-        .headers()
-        .get(http::header::ACCEPT)
-        .and_then(|accept| accept.to_str().ok())
-        .is_some_and(|accept| accept.contains("text/html"));
+    let navigation = is_navigation(&req);
     let response = dispatch_request(service, store, req).await?;
     match (navigation, response.status()) {
         (true, http::StatusCode::NOT_FOUND) => {
@@ -563,6 +571,25 @@ async fn route(
         }
         _ => Ok(response),
     }
+}
+
+/// Whether `req` is a page navigation: what the app routes itself.
+fn is_navigation<T>(req: &http::Request<T>) -> bool {
+    let accept = req.headers().get(http::header::ACCEPT);
+    accept
+        .and_then(|accept| accept.to_str().ok())
+        .is_some_and(|accept| accept.contains("text/html"))
+}
+
+/// What a web app with no server answers `req`: its bundle and the files beside
+/// it, and its page to a navigation that nothing else answers.
+fn page<'a, T>(
+    web: Option<&'a crate::webhost::WebAssets>,
+    req: &http::Request<T>,
+) -> Option<(&'static str, std::borrow::Cow<'a, [u8]>)> {
+    let web = web?;
+    let found = web.serve(req.uri().path());
+    found.or_else(|| web.serve("/").filter(|_| is_navigation(req)))
 }
 
 async fn dispatch_request(
@@ -698,10 +725,7 @@ fn failure(
 /// the server component, with no port anything else could reach.
 pub struct App {
     runtime: tokio::runtime::Runtime,
-    server: Option<(
-        Engine,
-        std::sync::Arc<wasmtime_wasi_http::p3::bindings::ServicePre<State>>,
-    )>,
+    server: Option<Prepared>,
     web: std::sync::Arc<crate::webhost::WebAssets>,
 }
 
@@ -710,19 +734,9 @@ impl App {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()?;
-        let server = match server {
-            Some(bytes) => {
-                let engine = build_engine()?;
-                let component = Component::new(&engine, bytes)?;
-                let pre = build_linker(&engine)?.instantiate_pre(&component)?;
-                let pre = wasmtime_wasi_http::p3::bindings::ServicePre::new(pre)?;
-                Some((engine, std::sync::Arc::new(pre)))
-            }
-            None => None,
-        };
         Ok(App {
             runtime,
-            server,
+            server: server.map(prepared).transpose()?,
             web: std::sync::Arc::new(web),
         })
     }
@@ -736,7 +750,7 @@ impl App {
         use http_body_util::{BodyExt, Full};
         let Some((engine, pre)) = self.server.clone() else {
             let mut response = http::Response::new(Vec::new());
-            match self.web.serve(req.uri().path()) {
+            match page(Some(&self.web), &req) {
                 Some((mime, body)) => {
                     *response.body_mut() = body.into_owned();
                     response.headers_mut().insert(
