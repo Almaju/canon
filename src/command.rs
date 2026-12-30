@@ -172,25 +172,32 @@ fn bindings(written: &[PathBuf], skipped: &[String]) -> (String, String) {
 }
 
 fn bindgen(input: &str, folder: &str) -> Result<(String, String), String> {
-    let folder = Some(Path::new(folder)).filter(|folder| *folder != Path::new(""));
-    let made = canon::bindgen::run(Path::new(input), folder).map_err(|e| format!("error: {e}"))?;
-    match made.written.is_empty() {
+    let made = canon::bindgen::write(Path::new(input), Path::new(folder));
+    let made = made.map_err(|e| format!("error: {e}"))?;
+    match made.files.is_empty() {
         true => {
             let warned = format!("warning: no interfaces found in `{input}`");
             Ok((String::new(), warned))
         }
-        false => Ok(bindings(&made.written, &made.skipped)),
+        false => Ok(bindings(&made.files, &made.skipped)),
     }
 }
 
 fn install(target: &str) -> Result<(String, String), String> {
-    let made = canon::install::install(Path::new(target)).map_err(|e| format!("error: {e}"))?;
-    match made.written.is_empty() && made.skipped.is_empty() {
+    let root = Path::new(target);
+    let made = canon::install::install(root).map_err(|e| format!("error: {e}"))?;
+    if !made.files.is_empty() || !made.skipped.is_empty() {
+        return Ok(bindings(&made.files, &made.skipped));
+    }
+    match root.join("wit").is_dir() {
         true => {
             let said = format!("no WIT sources under `{target}/wit/` - nothing to install");
             Ok((said, String::new()))
         }
-        false => Ok(bindings(&made.written, &made.skipped)),
+        false => Err(format!(
+            "error: no `wit/` directory at `{target}` — external imports are declared by putting \
+             WIT sources under `wit/`"
+        )),
     }
 }
 
@@ -595,25 +602,23 @@ fn load(
     }
 }
 
-/// Run `install::ensure_installed` for the project the given path lives
-/// in. Returns `true` on success (including the no-project and
-/// up-to-date cases); `false` if install was needed and failed. When an
-/// install was actually run we print a brief note to stderr so the user
-/// knows what happened.
-fn auto_install(file_path: &str) -> bool {
-    match canon::install::ensure_installed(Path::new(file_path)) {
-        Ok(None) => true,
-        Ok(Some(outcome)) => {
-            if !outcome.written.is_empty() {
-                eprintln!("installed {} binding file(s)", outcome.written.len());
-            }
-            for note in &outcome.skipped {
-                eprintln!("skipped: {}", note);
+/// Writes the bindings that the project of the file at `path` misses, and says
+/// so. Returns whether it has them all.
+fn auto_install(path: &str) -> bool {
+    let Some(root) = canon::install::find_project_root(Path::new(path)) else {
+        return true;
+    };
+    match canon::install::install(&root) {
+        Ok(made) if made.changed == 0 => true,
+        Ok(made) => {
+            eprintln!("installed {} binding file(s)", made.changed);
+            for note in &made.skipped {
+                eprintln!("skipped: {note}");
             }
             true
         }
         Err(err) => {
-            eprintln!("error: install failed: {}", err);
+            eprintln!("error: install failed: {err}");
             false
         }
     }

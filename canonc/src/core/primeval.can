@@ -61,6 +61,7 @@ Glossary & Node & Scope -> Grade
     when Head(Kind = Footed) != ("List" | "Stream" | "Text") & Form(Kind = Footed) = "passing"
 
 Glossary & Nodes & Scope & Title -> Miscounts
+  Augend = Inferred(Glossary & Node = Lone(Nodes) & Scope)
   Divisor = Lone(Nodes = Skipped(Nodes & 1))
   IsRatio
     = (Title = ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
@@ -69,7 +70,8 @@ Glossary & Nodes & Scope & Title -> Miscounts
   Miscounts = List()
     when IsRatio
       & Mismatch(
-          Glossary
+          Augend
+          & Glossary
           & Label = "`{Cored(Title = Cored(Title))}`"
           & Left = Lone(Nodes)
           & Right = Divisor
@@ -79,7 +81,8 @@ Glossary & Nodes & Scope & Title -> Miscounts
   Miscounts = List(Trace(Fault = Mismatch))
     when IsRatio
       & Mismatch(
-          Glossary
+          Augend
+          & Glossary
           & Label = "`{Cored(Title = Cored(Title))}`"
           & Left = Lone(Nodes)
           & Right = Divisor

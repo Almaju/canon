@@ -359,8 +359,8 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   **workspace** is a dir whose immediate subdirs include packages. **External
   imports** = the `wit/` dir; **dependencies** = `src/<name>@<ver>` entries written by `canon add` — a directory in place (a bundled `<ns>/<name>` at the toolchain's version) or a pin, a one-line file holding `<git-url>` fetched at its `v<ver>` tag (`src/deps.rs`); the entry's name is the lockfile, and a package's own pins come with it. A dependency's `wit/` installs into its own `bindgen/` (`src/install.rs`), so it imports its bindings as in its own repository. The
   **project root** is the nearest ancestor with a structural marker (`src/` with
-  `.can` files, `wit/`, `bindgen/`) — `src/install.rs`. Each `bindgen/`
-  has an `_install.toml` sidecar (staleness detection only; committed for
+  `.can` files, `wit/`, `bindgen/`) — `src/install.rs`. Each
+  command writes the bindings of `bindgen/` that differ from what `wit/` gives (committed for
   `canon`, gitignored for user projects).
 - `build.rs` walks `packages/` at build time into a bundled-package registry; drop
   a file under `packages/<ns>/<pkg>/` and the next `cargo build` picks it up.

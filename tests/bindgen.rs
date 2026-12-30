@@ -34,8 +34,7 @@ fn monotonic_clock_roundtrip() {
     // Bindgen emits bare function-type aliases and nothing else — no
     // header, no per-function marker. A binding file is recognized by
     // shape, and the loader derives each declaration's URN from the
-    // vendored path. The URN also lives in
-    // `EmittedFile.urn` for callers that need direct access.
+    // vendored path.
     assert!(
         !f.content.contains("bindings \""),
         "bindgen should not emit the bindings header anymore:\n{}",
@@ -45,7 +44,6 @@ fn monotonic_clock_roundtrip() {
         !f.content.contains("extern Wasm"),
         "bindgen should not emit per-function `extern Wasm` anymore",
     );
-    assert_eq!(f.urn, "wasi:clocks/monotonic-clock@0.3.3");
     // Each function is a string-anchored anonymous constructor keyed by a
     // minted result newtype (`now -> instant` mints `Now = Instant`),
     // whose body names the WIT fragment verbatim.
