@@ -11,7 +11,7 @@ Items -> Guessed
     Kind = Inferred(
       Glossary
       & Node = Left(Example)
-      & Scope(Bindings = List() & IsLoose = True & Notes = List())
+      & Scope(Bindings = List() & Divisors = List() & IsLoose = True & Notes = List())
     )
   )
     when At(Items & Length(Items)) = Item & Item = Example

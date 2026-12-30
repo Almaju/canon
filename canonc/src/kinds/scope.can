@@ -39,6 +39,7 @@ Bindings & Glossary & Title -> Lenders
 
 Bounded = Kind
 Broad = Said
+Divisors = List(Node)
 
 Glossary & Kind & Title -> Portion
   Portion = Taken(Filtered(Components(Glossary & Kind) & Head(Kind) = Head(Title)) & 1)
@@ -111,6 +112,6 @@ Replies -> Unique
 
 Reply = Replied
 Said = Bounded | Constant | Lent | Loose | Replied
-Scope = Bindings & IsLoose & Notes
+Scope = Bindings & Divisors & IsLoose & Notes
 Several = Kind
 Unique = Said

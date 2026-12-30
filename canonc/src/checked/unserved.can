@@ -217,7 +217,7 @@ Gathering = Text
 Goal & Root -> Wanted
   Fellows = Split(
     Separator = ","
-    & Text = "Float Difference,Float Eq,Float Lt,Float Product,Float Quotient,Float Remainder,Float Sum,Int Difference,Int Eq,Int Lt,Int Product,Int Quotient,Int Remainder,Int Sum,String Eq,String Joined,String Lt,Int BitAnd,Int BitOr,Int BitXor,Int ShiftedLeft,Int ShiftedRight"
+    & Text = "Float Difference,Float Eq,Float Lt,Float Product,Float Quotient,Float Remainder,Float Sum,Int Difference,Int Eq,Int Lt,Int Product,Int Quotient,Int Remainder,Int Quotient_,Int Remainder_,Int Sum,String Eq,String Joined,String Lt,Int BitAnd,Int BitOr,Int BitXor,Int ShiftedLeft,Int ShiftedRight"
   )
   Tolls = Split(Separator = "," & Text = "List At,List Skip,List Take,Stream Take,String ByteAt")
   Wanted = List("Int") when Contains(Contained = "{Root} {Goal}" & Tolls)

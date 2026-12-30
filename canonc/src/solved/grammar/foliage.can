@@ -139,10 +139,16 @@ IsNestled = Bool
 Litmus = Asks & Cutoff & Weighting
 
 Litmus & Mask -> Yea
-  Yea = 0 when Asks(Litmus) = "Eq" & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) = 0
-  Yea = Remainder(Mask & Weighting(Litmus)) when Asks(Litmus) != "Eq"
+  Yea = 0
+    when Weighting(Litmus) != 0
+      & Asks(Litmus) = "Eq"
+      & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) = 0
+  Yea = 0 when Weighting(Litmus) = 0
+  Yea = Remainder(Mask & Weighting(Litmus)) when Weighting(Litmus) != 0 & Asks(Litmus) != "Eq"
   Yea = Weighting(Litmus)
-    when Asks(Litmus) = "Eq" & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) != 0
+    when Weighting(Litmus) != 0
+      & Asks(Litmus) = "Eq"
+      & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) != 0
 
 Litmuses = List(Litmus)
 Mask = Int

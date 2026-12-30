@@ -31,6 +31,16 @@ Entrances = List(Kind)
 Far & Glossary & Kinds & Title -> IsNear
   IsNear = (Far <= Assembly(Glossary & Kinds & Title) & Far < Descent(Glossary & Kinds & Title))
 
+Filling & Glossary & Kinds & Pass & Title -> IsPassedOver
+  IsPassedOver
+    = (Far(Filling) != 0
+           & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
+           & IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = False)
+        | (Title = "Html"
+             & Contains(Contained = Naming & List(Fills(Filling) & (Fill -> Manner = Manner(Fill)))))
+    when Length(Kinds) = 1
+  IsPassedOver = False when Length(Kinds) != 1
+
 Glossary & Kind & Title -> Performed
   Performed = Beneath(Glossary & Kind) when Head(Kind) = Head(Title)
   Performed = Kind when Head(Kind) != Head(Title)
@@ -38,11 +48,7 @@ Glossary & Kind & Title -> Performed
 Glossary & Kinds & Pass & Title -> Candidate
   Assigned = Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass)))
   Candidate = Nobody
-    when Assigned = Filling
-      & Far(Filling) != 0
-      & Length(Kinds) = 1
-      & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
-      & IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = False
+    when Assigned = Filling & IsPassedOver(Filling & Glossary & Kinds & Pass & Title)
   Candidate = Nobody when Assigned = Unfilled
   Candidate = Taker(
     Far(Filling)
@@ -51,11 +57,7 @@ Glossary & Kinds & Pass & Title -> Candidate
     & Pass
     & Sought = List(Entrances(Passage(Pass)) & (Kind -> Kind = Filled(Kind & Bindings(Filling))))
   )
-    when Assigned = Filling
-      & (Far(Filling) = 0
-           | Length(Kinds) != 1
-           | IsRead(Glossary & Kind = Foremost(Kinds) & Title) = False
-           | IsReading(Glossary & Kinds = Entrances(Passage(Pass))))
+    when Assigned = Filling & IsPassedOver(Filling & Glossary & Kinds & Pass & Title) = False
 
 Glossary & Kinds & Passes & Title -> Nearest
   Candidate = Candidate(Glossary & Kinds & Pass & Title) when First(Passes) = Pass
@@ -96,6 +98,7 @@ Glossary & Kinds -> IsReading
   IsReading = (Length(Filtered(Kinds & IsJson(Glossary & Kind))) != 0)
 
 IsNear = Bool
+IsPassedOver = Bool
 IsReading = Bool
 
 Kinds -> Unwrapped

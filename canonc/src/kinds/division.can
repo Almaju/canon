@@ -1,0 +1,25 @@
+Amount from decision
+Asked & Measure & Node & Whole & Word from written
+
+Asked & Glossary & Scope -> Division
+  Division = "{Word(Asked)}?" when IsHazardous(Asked & Glossary & Scope)
+  Division = Title(Word(Asked)) when IsHazardous(Asked & Glossary & Scope) = False
+
+Asked & Glossary & Scope -> IsHazardous
+  IsHazardous
+    = (Head(
+           Kind = Root(Glossary & Kind = Prime(Glossary & Kind = Inferred(Glossary & Node & Scope)))
+         ) = "Int"
+         & Contains(Contained = Node & Divisors(Scope)) = False
+         & IsNaught(Node))
+    when Word(Asked) = ("Quotient" | "Remainder") & At(Nodes(Asked) & 2) = Node
+  IsHazardous = False when Word(Asked) != ("Quotient" | "Remainder")
+  IsHazardous = False when Word(Asked) = ("Quotient" | "Remainder") & At(Nodes(Asked) & 2) = Nothing
+
+Division = Title
+IsHazardous = Bool
+IsNaught = Bool
+
+Node -> IsNaught
+  IsNaught = (Amount(Node) = (Nothing | 0)) when Node = (Measure | Whole)
+  IsNaught = True when Node != (Measure | Whole)

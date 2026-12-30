@@ -1,6 +1,6 @@
 Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
-Asking & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Title & Wanted from kinds
+Asking & Division & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Title & Wanted from kinds
 State & Uttered from decision
 
 Base = Valued
@@ -54,7 +54,14 @@ Node & Setting & State -> Worthy
   Worthy = Factual(Node & Setting & State) when Node = Choice
   Worthy = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "") & Kind = Unlabelled & Supply)
     when Node = Together & IsAsserting(Nodes = Together & Setting & State) = False
-  Worthy = Hailed(Node & Nodes(Asked) & Setting & State & Title(Word(Asked))) when Node = Asked
+  Worthy = Hailed(
+    Node
+    & Nodes(Asked)
+    & Setting
+    & State
+    & Title = Division(Asked & Glossary(Setting) & Scope(State))
+  )
+    when Node = Asked
   Worthy = Lengthened(Nodes = Sequence & Setting & State & Wanted = Untold) when Node = Sequence
   Worthy = Plainly(Expr = Fractioned(Numeral = Decimal) & Kind = Unlabelled) when Node = Decimal
   Worthy = Plainly(Expr = Vacant(Emptied) & Kind = Unlabelled) when Node = Emptied

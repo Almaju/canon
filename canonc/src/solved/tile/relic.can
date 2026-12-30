@@ -10,10 +10,12 @@ Title from kinds
 Bagful = Int
 
 Bagful & Broadness & Cardinality -> Capacity
-  Capacity = -1 when Broadness != 0 & Bagful > Quotient(9223372036854775807 & Cardinality)
+  Capacity = -1
+    when Broadness != 0 & Cardinality != 0 & Bagful > Quotient(9223372036854775807 & Cardinality)
+  Capacity = 0 when Broadness != 0 & Cardinality = 0
   Capacity = Bagful when Broadness = 0
   Capacity = Capacity(Broadness = Broadness - 1 & Cardinality & Bagful = Bagful * Cardinality)
-    when Broadness != 0 & Bagful <= Quotient(9223372036854775807 & Cardinality)
+    when Broadness != 0 & Cardinality != 0 & Bagful <= Quotient(9223372036854775807 & Cardinality)
 
 Bay & Strata & Trove -> IsLayered
   IsLayered

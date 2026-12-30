@@ -198,7 +198,8 @@ Plots -> Tag
 Room = Int
 
 Room & Stance -> Aligned
-  Aligned = Quotient(Room + Stance - 1 & Stance) * Stance
+  Aligned = Quotient(Room + Stance - 1 & Stance) * Stance when Stance != 0
+  Aligned = Room when Stance = 0
 
 Sheltered = Laid
 Stance = Int

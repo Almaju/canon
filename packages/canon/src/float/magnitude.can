@@ -58,7 +58,8 @@ DecimalDivided & LimbsDivisor -> DecimalStep
 DecimalHigh = Int
 
 DecimalHigh & PowerOfTen -> DecimalMultiple
-  DecimalMultiple = Quotient(DecimalHigh & PowerOfTen) * PowerOfTen
+  DecimalMultiple = 0 when PowerOfTen = 0
+  DecimalMultiple = Quotient(DecimalHigh & PowerOfTen) * PowerOfTen when PowerOfTen != 0
 
 DecimalLeft = Limbs
 DecimalLow = Int
@@ -70,6 +71,7 @@ DecimalPlaced = Text
 DecimalPower = Int
 
 DecimalPower & DecimalRange -> DecimalDigits
+  DecimalDigits = 0 when PowerOfTen(DecimalPower) = 0
   DecimalDigits = Minimum(
     Maximum(
       Quotient(DecimalNear(DecimalRange) & PowerOfTen(DecimalPower))
@@ -81,6 +83,7 @@ DecimalPower & DecimalRange -> DecimalDigits
     )
     & Quotient(DecimalHigh(DecimalRange) & PowerOfTen(DecimalPower))
   )
+    when PowerOfTen(DecimalPower) != 0
 
 DecimalPower -> PowerOfTen
   PowerOfTen(DecimalPower = 0) = 1

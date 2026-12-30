@@ -15,7 +15,7 @@ Nothing -> Outcomes
         & Outcomes = Recorded(
             Methods = "List Stream, Stream Mapped, Stream Take"
             & Outcomes = Recorded(
-                Methods = "List At, List First, Stream First, String ByteAt"
+                Methods = "Int Quotient_, Int Remainder_, List At, List First, Stream First, String ByteAt"
                 & Outcomes = Recorded(
                     Methods = "List Append, List Joined, List Skip, List Take"
                     & Outcomes = Recorded(
