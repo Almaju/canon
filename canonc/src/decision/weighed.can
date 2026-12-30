@@ -1,40 +1,8 @@
 Addend & Applied & Augend & Cases & Finest & Glossary & Inferred & Kind & Kinds & Outcomes & Parts & Passing & Prime & Root & Scope & Sized & Title from kinds
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & IsAny & Left & Markup & Measure & Message & Moment & Node & Numbered & Operator & Passage & Pieces & Quoted & Right & Sequence & Subject & Table & Together & Whole & Word from written
 
-Bearing = Verdict
-Bounding = Verdict
-Echoed = Wordings
-Figured = Kind
-
-Glossary & Kind & Node -> Weight
-  Weight = "`{Flat(Node)}` has no unit" when Kind = Untold
-  Weight = "`{Flat(Node)}` is counted in `{Finest(Glossary & Head(Kind))}`" when Kind != Untold
-
-Glossary & Kind & Object & Operator & State & Subject -> Weighed | Fault
-  Fault = Mismatch
-    when IsGone(Glossary & Kind & Node = Subject & State) = False
-      & IsWaiting(Glossary & Kind & State) = False
-      & Mismatch(Glossary & Label = "a comparison" & Left = Subject & Right = Object & Scope(State))
-          = Mismatch
-  Figured = Root(Glossary & Kind = Prime(Glossary & Kind))
-  Weighed = Bearing(Head = Head(Kind = Figured) & Object & Operator & State & Subject)
-    when IsGone(Glossary & Kind & Node = Subject & State) = False
-      & IsWaiting(Glossary & Kind & State) = False
-      & Mismatch(Glossary & Label = "a comparison" & Left = Subject & Right = Object & Scope(State))
-          = Nothing
-  Weighed = Casing(Kind & Node = Subject)
-    when IsGone(Glossary & Kind & Node = Subject & State) = False & IsWaiting(Glossary & Kind & State)
-  Weighed = Settled(IsTrue = (Operator = "!=" & (IsFree(State) | Kind = Nil)))
-    when IsGone(Glossary & Kind & Node = Subject & State)
-
-Glossary & Kind & State -> IsWaiting
-  IsWaiting = (IsClimbing(Glossary & Kinds = Opted & State) = False)
-    when Opted(Glossary & Kind) = Opted
-  IsWaiting = False when Opted(Glossary & Kind) = Nothing
-
-Glossary & Label & Left & Right & Scope -> Mismatch | Nothing
+Augend & Glossary & Label & Left & Right & Scope -> Mismatch | Nothing
   Addend = Inferred(Glossary & Node = Right & Scope)
-  Augend = Inferred(Glossary & Node = Left & Scope)
   Mismatch = Fault(
     Message = "{Weight(Glossary & Kind = Sized(Glossary & Kind = Augend) & Node = Left)} and {
       Weight(Glossary & Kind = Sized(Glossary & Kind = Addend) & Node = Right)
@@ -48,6 +16,49 @@ Glossary & Label & Left & Right & Scope -> Mismatch | Nothing
     when Sized(Glossary & Kind = Augend) != Sized(Glossary & Kind = Addend)
       & (IsVague(Kind = Augend) | IsVague(Kind = Addend))
   Nothing when Sized(Glossary & Kind = Augend) = Sized(Glossary & Kind = Addend)
+
+Bearing = Verdict
+Bounding = Verdict
+Echoed = Wordings
+Figured = Kind
+
+Glossary & Kind & Node -> Weight
+  Weight = "`{Flat(Node)}` has no unit" when Kind = Untold
+  Weight = "`{Flat(Node)}` is counted in `{Finest(Glossary & Head(Kind))}`" when Kind != Untold
+
+Glossary & Kind & Object & Operator & State & Subject -> Weighed | Fault
+  Fault = Mismatch
+    when IsGone(Glossary & Kind & Node = Subject & State) = False
+      & IsWaiting(Glossary & Kind & State) = False
+      & Mismatch(
+          Augend = Kind
+          & Glossary
+          & Label = "a comparison"
+          & Left = Subject
+          & Right = Object
+          & Scope(State)
+        ) = Mismatch
+  Figured = Root(Glossary & Kind = Prime(Glossary & Kind))
+  Weighed = Bearing(Head = Head(Kind = Figured) & Object & Operator & State & Subject)
+    when IsGone(Glossary & Kind & Node = Subject & State) = False
+      & IsWaiting(Glossary & Kind & State) = False
+      & Mismatch(
+          Augend = Kind
+          & Glossary
+          & Label = "a comparison"
+          & Left = Subject
+          & Right = Object
+          & Scope(State)
+        ) = Nothing
+  Weighed = Casing(Kind & Node = Subject)
+    when IsGone(Glossary & Kind & Node = Subject & State) = False & IsWaiting(Glossary & Kind & State)
+  Weighed = Settled(IsTrue = (Operator = "!=" & (IsFree(State) | Kind = Nil)))
+    when IsGone(Glossary & Kind & Node = Subject & State)
+
+Glossary & Kind & State -> IsWaiting
+  IsWaiting = (IsClimbing(Glossary & Kinds = Opted & State) = False)
+    when Opted(Glossary & Kind) = Opted
+  IsWaiting = False when Opted(Glossary & Kind) = Nothing
 
 Head & Object & Operator & State & Subject -> Bearing
   Bearing = Bounding(

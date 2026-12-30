@@ -107,10 +107,11 @@ Glossary & Kind & Node -> Concealed
   Concealed = List() when Length(Barred) = 0
 
 Glossary & Left & Right & Scope -> Mismatching
+  Augend = Inferred(Glossary & Node = Left & Scope)
   Mismatching = List()
-    when Mismatch(Glossary & Label = "a comparison" & Left & Right & Scope) = Nothing
+    when Mismatch(Augend & Glossary & Label = "a comparison" & Left & Right & Scope) = Nothing
   Mismatching = List(Trace(Fault = Mismatch))
-    when Mismatch(Glossary & Label = "a comparison" & Left & Right & Scope) = Mismatch
+    when Mismatch(Augend & Glossary & Label = "a comparison" & Left & Right & Scope) = Mismatch
 
 IsConcealing = Bool
 IsIncoming = Bool
