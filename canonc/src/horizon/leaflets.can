@@ -1,16 +1,93 @@
-Draft & Frontispiece & Relaid & Source from written
+Draft & Frontispiece & Import & Joint & Mark & Named & Parsed & Relaid & Source & Texts & Unique & Unread from written
 Nth & Sheet & Sheets from canonc
 
+FileFault = Text
+ImportFixes = List(Text)
+
+ImportFixes & Relaid & WrittenText -> FileFault
+  FileFault = "" when Length(ImportFixes) = 0 & StartsWith(Relaid & "=") = False
+  FileFault = "1:1 imports: {Joint(Mark = ", " & Texts = ImportFixes)} — a file imports each name it takes from outside its folder and the prelude, or that both declare, and nothing else; run `canon check --fix`"
+    when Length(ImportFixes) != 0
+  FileFault = Straying(CanonicalText = Substring(Text = Relaid & From = 2 & To = Length(Relaid)) & WrittenText)
+    when Length(ImportFixes) = 0 & StartsWith(Relaid & "=")
+
+ImportLines = List(Text)
+
+ImportLines & NeededLines -> ImportFixes
+  ImportFixes
+    = List(
+          Filtered(NeededLines & Contains(ImportLines & Text) = False)
+          & (Text -> Text = "add `{Text}`")
+        )
+        then List(
+               Filtered(ImportLines & Contains(NeededLines & Text) = False)
+               & (Text -> Text = "remove `{Text}`")
+             )
+
+ImportedNames = List(Text)
 Laying = Text
 
 Laying -> Leaflets
   Leaflets = Leaflets(Sheets = Sheets(Text = Laying))
 
+LeafText = Text
 Leaflets = Text
+NeededLines = List(Text)
+
+NeededLines & Path -> ImportedNames
+  ImportedNames = List(
+    Filtered(NeededLines & EndsWith(Text & " from {Path}"))
+    & (Text -> Text = Sheet(Nth = 1 & Sheets = Split(Separator = " from " & Text)))
+  )
+
+NeededLines & ShorterText & WrittenText -> LeafText
+  ImportFixes = ImportFixes(ImportLines = Sorted(ImportLines(Source = ShorterText)) & NeededLines)
+  LeafText = "{Sleeved(Text = Relaid)}{Sleeved(Text = FileFault(ImportFixes & Relaid & WrittenText))}"
+  Relaid = Relaid(Draft(Frontispiece(NeededLines) & Source = ShorterText))
+
+NeededLines -> Frontispiece
+  Frontispiece = Joint(
+    Mark = ""
+    & Texts = List(
+        Unique(
+          Texts = List(
+            NeededLines
+            & (Text -> Text = Sheet(Nth = 2 & Sheets = Split(Separator = " from " & Text)))
+          )
+        )
+        & (Text -> Text
+            = "{Joint(Mark = " & " & Texts = ImportedNames(NeededLines & Path = Text))} from {Text}\n"
+          )
+      )
+  )
 
 Sheets -> Leaflets
   Leaflets = "" when First(Sheets) = Nothing
-  Leaflets = "{Sleeved(Text = Relaid(Draft(Frontispiece = Sheet(Nth = 2 & Sheets) & Source = Text)))}{
-    Leaflets(Sheets = Skipped(Sheets & 2))
+  Leaflets = "{Sleeved(Text = LeafText(NeededLines(Sheets) & ShorterText(Sheets) & WrittenText = Text))}{
+    Leaflets(Sheets = Skipped(Sheets & 3))
   }"
     when First(Sheets) = Text
+
+Sheets -> NeededLines
+  NeededLines = Filtered(Split(Separator = "\n" & Text = Sheet(Nth = 3 & Sheets)) & Text != "")
+    when Sheet(Nth = 3 & Sheets) != "*"
+  NeededLines = Sorted(ImportLines(Source = Text(ShorterText(Sheets))))
+    when Sheet(Nth = 3 & Sheets) = "*"
+
+Sheets -> ShorterText
+  ShorterText = Sheet(Nth = 1 & Sheets) when Sheet(Nth = 2 & Sheets) = ""
+  ShorterText = Sheet(Nth = 2 & Sheets) when Sheet(Nth = 2 & Sheets) != ""
+
+ShorterText = Text
+
+Source -> ImportLines
+  ImportLines = Folded(
+    Imports(Parsed)
+    & ImportLines = List(Text)()
+    & (Import & ImportLines -> ImportLines
+        = ImportLines
+            then List(Names(Import) & (Named -> Text = "{Text(Named)} from {Path(Import)}"))
+      )
+  )
+    when Parsed(Source) = Parsed
+  ImportLines = List(Text)() when Parsed(Source) = Unread

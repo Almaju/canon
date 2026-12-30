@@ -1,0 +1,133 @@
+ByteRank = Int
+
+ByteRank & CanonicalLine & WrittenLine -> SharedBytes
+  IsShared
+    = (ByteRank <= Length(CanonicalLine)
+         & ByteRank <= Length(WrittenLine)
+         & Substring(Text = CanonicalLine & From = ByteRank & To = ByteRank) = Substring(Text = WrittenLine & From = ByteRank & To = ByteRank))
+  SharedBytes = ByteRank - 1 when IsShared = False
+  SharedBytes = SharedBytes(ByteRank + 1 & CanonicalLine & WrittenLine) when IsShared
+
+ByteRank & Text -> StrayStart
+  StrayStart = ByteRank when ByteAt(Text & ByteRank) = Byte & (Byte < 128 | Byte >= 192)
+  StrayStart = ByteRank when ByteAt(Text & ByteRank) = Nothing
+  StrayStart = StrayStart(ByteRank - 1 & Text)
+    when ByteAt(Text & ByteRank) = Byte & 128 <= Byte < 192
+
+CanonicalLine = Text
+CanonicalLines = List(Text)
+
+CanonicalLines & LineRank & WrittenLines -> SharedLines
+  IsShared
+    = (LineRank <= Length(CanonicalLines)
+         & LineRank <= Length(WrittenLines)
+         & FirstLine(LineRest = Skipped(CanonicalLines & LineRank - 1)) = FirstLine(LineRest = Skipped(WrittenLines & LineRank - 1)))
+  SharedLines = LineRank - 1 when IsShared = False
+  SharedLines = SharedLines(CanonicalLines & LineRank + 1 & WrittenLines) when IsShared
+
+CanonicalLines & WrittenLines -> LineDrift
+  CanonicalRest = Skipped(CanonicalLines & SharedLines)
+  LineDrift = LineDrift(
+    CanonicalRest
+    & EndingLines = SharedLines(
+        CanonicalLines = Reversed(CanonicalRest)
+        & LineRank = 1
+        & WrittenLines = Reversed(WrittenRest)
+      )
+    & SharedLines
+    & WrittenRest
+  )
+  SharedLines = SharedLines(CanonicalLines & LineRank = 1 & WrittenLines)
+  WrittenRest = Skipped(WrittenLines & SharedLines)
+
+CanonicalRest = List(Text)
+CanonicalText = Text
+
+CanonicalText & WrittenText -> Straying
+  LineDrift = LineDrift(
+    CanonicalLines = TextLines(Text = CanonicalText)
+    & WrittenLines = TextLines(Text = WrittenText)
+  )
+  Straying = "" when CanonicalText = WrittenText
+  Straying = "{StrayPlace(LineDrift & WrittenText)} not canonically formatted: run `canon check --fix`, which writes{
+    Folded(
+      MarkedLines(LineDrift)
+      & MarkedText = ""
+      & (MarkedText & Text -> MarkedText = "{MarkedText}\n{Text}")
+    )
+  }"
+    when CanonicalText != WrittenText
+
+EndingLines = Int
+FirstLine = Text
+IsShared = Bool
+LineDrift = CanonicalRest & EndingLines & SharedLines & WrittenRest
+
+LineDrift & WrittenText -> StrayPlace
+  LineOffset = Minimum(
+    Length(WrittenText)
+    & Folded(
+        Taken(TextLines(Text = WrittenText) & SharedLines(LineDrift))
+        & LineOffset = 0
+        & (LineOffset & Text -> LineOffset = LineOffset + Length(Text) + 1)
+      )
+  )
+  StrayPlace = "{LineOffset + StrayStart}:{LineOffset + Length(WrittenLine) + 1}"
+  StrayStart = StrayStart(
+    ByteRank = SharedBytes(
+      ByteRank = 1
+      & CanonicalLine = FirstLine(LineRest = CanonicalRest(LineDrift))
+      & WrittenLine
+    )
+      + 1
+    & Text = WrittenLine
+  )
+  WrittenLine = FirstLine(LineRest = WrittenRest(LineDrift))
+
+LineDrift -> MarkedLines
+  MarkedLines
+    = MarkedLines(
+          LineMark = "-"
+          & LineRest = Taken(WrittenRest(LineDrift) & Length(WrittenRest(LineDrift)) - EndingLines(LineDrift))
+        )
+        then MarkedLines(
+               LineMark = "+"
+               & LineRest = Taken(
+                   CanonicalRest(LineDrift)
+                   & Length(CanonicalRest(LineDrift)) - EndingLines(LineDrift)
+                 )
+             )
+
+LineMark = Text
+
+LineMark & LineRest -> MarkedLines
+  MarkedLines
+    = List(Taken(LineRest & 8) & (Text -> Text = "  {LineMark} {Text}")) then "  {LineMark} …"
+    when Length(LineRest) > 8
+  MarkedLines = List(LineRest & (Text -> Text = "  {LineMark} {Text}")) when Length(LineRest) <= 8
+
+LineOffset = Int
+LineRank = Int
+LineRest = List(Text)
+
+LineRest -> FirstLine
+  FirstLine = "" when First(LineRest) = Nothing
+  FirstLine = Text when First(LineRest) = Text
+
+MarkedLines = List(Text)
+MarkedText = Text
+SharedBytes = Int
+SharedLines = Int
+StrayPlace = Text
+StrayStart = Int
+Straying = Text
+
+Text -> TextLines
+  TextLines = Lines(Text) when EndsWith(Text & "\n") = False
+  TextLines = Taken(Lines(Text) & Length(Lines(Text)) - 1) when EndsWith(Text & "\n")
+
+TextLines = List(Text)
+WrittenLine = Text
+WrittenLines = List(Text)
+WrittenRest = List(Text)
+WrittenText = Text

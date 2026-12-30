@@ -3,7 +3,7 @@ use crate::laws::{self, Answered};
 use crate::prelude;
 use crate::reading::{declared, hand, sheets, Cargo, Fault, Filed, Read, Refused, Shelf};
 use crate::stamped::{Block, Stamped};
-use crate::written::{self, Declaration, Kind};
+use crate::written::{self, Declaration, Kind, Laid};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -148,15 +148,13 @@ pub struct LoadResult {
 pub struct LoadedSource {
     pub path: PathBuf,
     pub source: String,
-    /// The source as the format phase lays it out: `source`, but for what
-    /// is said there in more words than it takes.
+    /// The source as `canon check --fix` shortens it, `""` when it has nothing
+    /// to.
     pub shorter: String,
-    /// The file's import lines, as the core has them (`Name <- path`).
-    pub written_imports: Vec<String>,
-    /// The import lines the file needs: one per name it takes from
-    /// outside its own folder and the prelude, sorted. The format phase
-    /// reports a difference from `written_imports`; `--fix` writes these.
-    pub imports: Vec<String>,
+    /// The import lines the file needs, one per name it takes from outside
+    /// its own folder and the prelude. The format phase reports a difference
+    /// from those it has; `--fix` writes these.
+    pub needs: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -756,21 +754,11 @@ impl Loading {
             refusal = refusal.or_else(|| told.found.as_ref()?.refusal.clone());
             let texts = told.read.examples.iter();
             examples.extend(texts.map(|(rank, text)| ((file.file, *rank), text.clone())));
-            let needs = cargo.needs.get(berth).into_iter().flatten();
-            let written = imports_of(&file.text).into_iter();
             sources.push(LoadedSource {
                 path: file.path.clone(),
                 source: file.text.to_string(),
-                shorter: match &told.read.shorter[..] {
-                    "" => file.text.to_string(),
-                    shorter => shorter.to_string(),
-                },
-                written_imports: written
-                    .map(|(name, path)| format!("{name} from {path}"))
-                    .collect(),
-                imports: needs
-                    .map(|(name, path)| format!("{name} from {path}"))
-                    .collect(),
+                shorter: told.read.shorter.clone(),
+                needs: cargo.needs.get(berth).cloned().unwrap_or_default(),
             });
         }
         (sources, refusal, examples)
@@ -795,14 +783,20 @@ impl LoadResult {
         self.stamped.worlds.contains('h')
     }
 
-    /// The sources whose form is their author's: not those of `.md` assets,
-    /// which the compiler writes, nor of dependencies, published as they
-    /// stand; bundled packages are never in `local_sources`.
-    pub fn own_sources(&self) -> Vec<&LoadedSource> {
-        let own = self.local_sources.iter().filter(|src| {
-            src.path.extension().and_then(|e| e.to_str()) != Some("md") && !is_packaged(&src.path)
+    /// The sources whose form is their author's, laid out: not those of `.md`
+    /// assets, which the compiler writes, nor of dependencies, published as
+    /// they stand; bundled packages are never in `local_sources`.
+    pub fn laid(&self) -> Vec<(&LoadedSource, Laid)> {
+        let is_own = |src: &&LoadedSource| {
+            src.path.extension().is_none_or(|e| e != "md") && !is_packaged(&src.path)
+        };
+        let own: Vec<_> = self.local_sources.iter().filter(is_own).collect();
+        let asked = own.iter().map(|src| {
+            let file = file_id_of(&src.path);
+            (&src.source[..], &src.shorter[..], Some(&src.needs[..]), file)
         });
-        own.collect()
+        let laid = written::laid(&asked.collect::<Vec<_>>());
+        own.into_iter().zip(laid).collect()
     }
 }
 

@@ -1770,13 +1770,8 @@ fn auto_install(file_path: &str) -> bool {
 /// files that don't parse (the checker owns that diagnostic).
 fn apply_fixes(loaded: &LoadResult) -> bool {
     let mut wrote = false;
-    let own = loaded.own_sources();
-    let sources: Vec<_> = { own.iter() }
-        .map(|src| (&src.shorter[..], &src.imports[..]))
-        .collect();
-    let laid = canon::written::laid(&sources);
-    for (src, canonical) in own.iter().zip(laid) {
-        let Ok(canonical) = canonical else { continue };
+    for (src, laid) in loaded.laid() {
+        let Ok(canonical) = laid.text else { continue };
         if canonical == src.source {
             continue;
         }

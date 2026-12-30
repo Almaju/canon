@@ -4,38 +4,48 @@
 
 use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Result, Span};
-use crate::loader::imports_of;
 use crate::reading::{sheets, stretch, unbound};
-use std::collections::BTreeMap;
+
+/// A source laid out.
+pub struct Laid {
+    /// Its canonical form, or why it does not read.
+    pub text: Result<String>,
+    /// Where it first differs from that form, or which import lines it lacks
+    /// or has too many of.
+    pub fault: Option<CanonError>,
+}
 
 /// `source` in canonical form.
 pub fn format(source: &str) -> Result<String> {
-    let imports = imports_of(source).into_iter();
-    let imports: Vec<String> = imports
-        .map(|(n, path)| format!("{n} from {path}"))
-        .collect();
-    laid(&[(source, &imports)]).remove(0)
+    laid(&[(source, "", None, 0)]).remove(0).text
 }
 
-/// Each of `sources` in canonical form, its import lines replaced by those
-/// beside it (`Name from path`), which the loader found the file needs.
-pub fn laid(sources: &[(&str, &[String])]) -> Vec<Result<String>> {
-    let asked = sources.iter().map(|(source, imports)| {
-        let mut by_path: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-        for (name, path) in imports.iter().filter_map(|line| line.split_once(" from ")) {
-            by_path.entry(path).or_default().push(name);
-        }
-        let lines = by_path.into_iter();
-        let lines = lines.map(|(path, names)| format!("{} from {path}\n", names.join(" & ")));
-        sheets([source, &lines.collect::<String>()[..]])
+/// Each of these files laid out: its source, that source as `canonc` shortens
+/// it (`""` when it does not), the import lines it needs (`Name from path`) where they are not the
+/// ones it has, and its id.
+pub fn laid(sources: &[(&str, &str, Option<&str>, u32)]) -> Vec<Laid> {
+    let asked = sources.iter();
+    let asked = asked.map(|(source, shorter, needs, _)| {
+        sheets([source, shorter, needs.unwrap_or("*")])
     });
     let said = answers(&asked.collect::<Vec<_>>(), |asked| said("layout", asked));
     let each = sources.iter().zip(said);
-    let each = each.map(|((source, _), laid)| {
-        let laid = laid.unwrap_or_default();
-        match laid.strip_prefix('=') {
-            Some(laid) => Ok(laid.to_string()),
-            None => Err(unread(source, &laid, 0, 0)),
+    let each = each.map(|((source, _, _, file), said)| {
+        let said = said.unwrap_or_default();
+        let [laid, fault] = unbound(&said)[..] else {
+            let text = Err(unread(source, "", 0, *file));
+            return Laid { text, fault: None };
+        };
+        let fault = fault.split_once(' ');
+        Laid {
+            text: match laid.strip_prefix('=') {
+                Some(laid) => Ok(laid.to_string()),
+                None => Err(unread(source, laid, 0, *file)),
+            },
+            fault: fault.map(|(place, message)| CanonError::FormatError {
+                message: message.to_string(),
+                span: stretch(source, place, 0).with_file(*file),
+            }),
         }
     });
     each.collect()
@@ -212,99 +222,4 @@ fn blocks(text: &str) -> Vec<(usize, &str)> {
         .zip(ends)
         .map(|(start, end)| (*start, &text[*start..end]));
     each.collect()
-}
-
-/// Formatting is a compiler phase: a divergence from canonical form is
-/// a `FormatError`, the same standing as a lex, parse, or check error.
-/// The canonical form is *defined* by the layout, so the
-/// phase is `canonc`'s layout beside the written source: there is no
-/// second rulebook to drift from it. Returns the error pointing at the
-/// first place `source` diverges from its `canonical` form, or `None`
-/// when it is already canonical. `file` is the offending file's id (`error::file_id`).
-pub fn format_error(source: &str, canonical: &str, file: u32) -> Option<CanonError> {
-    if canonical == source {
-        return None;
-    }
-    Some(CanonError::FormatError {
-        message: format!(
-            "not canonically formatted: run `canon check --fix`, which writes\n{}",
-            divergence_diff(source, canonical)
-        ),
-        span: divergence_span(source, canonical).with_file(file),
-    })
-}
-
-/// Lines shown on each side of a format diff before it is cut.
-const DIFF_LINES: usize = 8;
-
-/// The lines `source` and its `canonical` form differ on, between the
-/// lines they share at both ends: what is written (`-`), then what
-/// `--fix` writes (`+`).
-fn divergence_diff(source: &str, canonical: &str) -> String {
-    let written: Vec<&str> = source.lines().collect();
-    let wanted: Vec<&str> = canonical.lines().collect();
-    let head = written
-        .iter()
-        .zip(&wanted)
-        .take_while(|(a, b)| a == b)
-        .count();
-    let tail = written[head..]
-        .iter()
-        .rev()
-        .zip(wanted[head..].iter().rev())
-        .take_while(|(a, b)| a == b)
-        .count();
-    let side = |lines: &[&str], mark: char| {
-        let mut out: Vec<String> = lines
-            .iter()
-            .take(DIFF_LINES)
-            .map(|l| format!("  {mark} {l}"))
-            .collect();
-        if lines.len() > DIFF_LINES {
-            out.push(format!("  {mark} …"));
-        }
-        out
-    };
-    let mut out = side(&written[head..written.len() - tail], '-');
-    out.extend(side(&wanted[head..wanted.len() - tail], '+'));
-    out.join("\n")
-}
-
-/// Span of the first divergence between `source` and its `canonical`
-/// form: the first differing line, from the first differing character
-/// to the end of that line. When one text is a prefix of the other the
-/// span sits at `source`'s end (canonical has more lines) or on the
-/// first surplus source line.
-fn divergence_span(source: &str, canonical: &str) -> Span {
-    let mut offset = 0usize;
-    let mut line_no = 1u32;
-    let mut src_lines = source.split_inclusive('\n');
-    let mut canon_lines = canonical.split_inclusive('\n');
-    loop {
-        match (src_lines.next(), canon_lines.next()) {
-            (Some(s), Some(c)) if s == c => {
-                offset += s.len();
-                line_no += 1;
-            }
-            (Some(s), Some(c)) => {
-                let mut column = 1u32;
-                let mut byte = 0usize;
-                for ((i, sc), cc) in s.char_indices().zip(c.chars()) {
-                    if sc != cc {
-                        byte = i;
-                        break;
-                    }
-                    column += 1;
-                    byte = i + sc.len_utf8();
-                }
-                let line_end = offset + s.strip_suffix('\n').unwrap_or(s).len();
-                return Span::new(offset + byte, line_end.max(offset + byte), line_no, column);
-            }
-            (Some(s), None) => {
-                let line_end = offset + s.strip_suffix('\n').unwrap_or(s).len();
-                return Span::new(offset, line_end, line_no, 1);
-            }
-            (None, _) => return Span::new(offset, offset, line_no, 1),
-        }
-    }
 }
