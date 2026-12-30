@@ -1,4 +1,4 @@
-Arm & Family & Label & Library & Lore & Shape & Unread from interfaces
+Arm & Family & Label & Library & Lore & Shape & StrayNames & Unread from interfaces
 Cursor & FormWord & FormWords & IsNameWord & SourceName from core
 Dotless & Pascal & Title from checked
 Draft & Frontispiece & Joint & Mark & Relaid & Source & Texts & Unique from written
@@ -324,10 +324,14 @@ Shape -> CaseTitles
   CaseTitles = List(Text)() when Family(Shape) != ("enum" | "variant")
 
 Sheets -> WrittenBindings
+  WrittenBindings = "!nothing declares `{Text}`"
+    when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
+      & First(StrayNames(Lore = Library)) = Text
   WrittenBindings = "!{Unread}"
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
   WrittenBindings = WrittenBindings(BindingFiles(Lore = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
+      & First(StrayNames(Lore = Library)) = Nothing
 
 SkippedNotes = List(Text)
 TakenTitles = List(Text)

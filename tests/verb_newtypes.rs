@@ -1182,6 +1182,8 @@ const PINNED: &[&str] = &[
     "canonc/src/wrapped/linked-draft.can: ImportHome & PortField & WorldView & WrappedDraft -> LoweredPort",
     "canonc/src/wrapped/linked-draft.can: ImportHome & PortField & WrappedDraft -> CallPort",
     "canonc/src/wrapped/linked-draft.can: PortShape & TypeScene & WrappedDraft -> ReturnPort",
+    "canonc/src/wrapped/linked-shipment.can: HomeName & ShipmentIndex & WorldView & WrappedDraft -> LinkedShipment",
+    "canonc/src/wrapped/linked-shipment.can: ShipmentIndex & WorldView & WrappedDraft -> StartedShipment",
     "canonc/src/wrapped/shim-hex.can: ExportPort & TypeSheet & WorldView -> PortSheet",
     "canonc/src/wrapped/shim-hex.can: ExportPort & WorldView & WrappedDraft -> GivenFunc",
     "canonc/src/wrapped/shim-hex.can: ExportPort & WorldView & WrappedDraft -> ShownFunc",

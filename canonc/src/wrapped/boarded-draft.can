@@ -80,6 +80,13 @@ HomeName & WorldView & WrappedDraft -> BoardedDraft
   BoardedDraft = SeatedDraft(
     HomeKeys(HomeName & WorldView)
     & HomeName
+    & WrappedDraft = LinkedShipment(HomeName & ShipmentIndex & WorldView & WrappedDraft)
+  )
+    when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft)) = False
+      & ShipmentIndex(HomeName & Shipments(WorldView)) = ShipmentIndex
+  BoardedDraft = SeatedDraft(
+    HomeKeys(HomeName & WorldView)
+    & HomeName
     & WrappedDraft = MooredDraft(
         HomeName
         & HomeSheet = HomeSheet(HomeName & TypeSheet(AheadDraft) & WorldView)
@@ -88,6 +95,7 @@ HomeName & WorldView & WrappedDraft -> BoardedDraft
       )
   )
     when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft)) = False
+      & ShipmentIndex(HomeName & Shipments(WorldView)) = Nothing
   BoardedDraft = WrappedDraft when Contains(Contained = Text(HomeName) & BoardedHomes(WrappedDraft))
 
 HomeSheet = TypeSheet

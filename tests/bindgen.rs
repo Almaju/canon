@@ -202,3 +202,52 @@ fn wasi_scalar_payload_returns_are_emitted() {
 
     parse_canon(&f.content);
 }
+
+/// What binding a folder of `files` gives: the texts, or the refusal.
+fn bound(name: &str, files: &[(&str, &str)]) -> Result<Vec<String>, String> {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = std::fs::remove_dir_all(&root);
+    for (path, text) in files {
+        let path = root.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    let files = bindgen::generate_from_path(&root)?;
+    Ok(files.into_iter().map(|file| file.content).collect())
+}
+
+#[test]
+fn a_package_is_a_folder_with_what_it_uses() {
+    let texts = bound(
+        "wit-folder",
+        &[
+            (
+                "a.wit",
+                "interface x {\n  use shop:till/coins.{coin};\n  f: func(a: coin) -> string;\n}\n",
+            ),
+            ("b.wit", "package shop:desk@1.0.0;\n"),
+            (
+                "deps/till/till.wit",
+                "package shop:till;\n\ninterface coins {\n  type coin = u32;\n}\n",
+            ),
+        ],
+    );
+    let texts = texts.unwrap();
+    assert!(
+        texts.iter().any(|text| text.contains("Coin -> F")),
+        "{texts:?}"
+    );
+}
+
+#[test]
+fn a_name_that_nothing_declares_is_refused() {
+    let of = |wit| bound("wit-stray", &[("a.wit", wit)]).unwrap_err();
+    assert_eq!(
+        of("package a:b@1.0.0;\n\ninterface x {\n  f: func(a: list<nope>) -> string;\n}\n"),
+        "nothing declares `a:b/x@1.0.0.nope`"
+    );
+    assert_eq!(
+        of("package a:b@1.0.0;\n\ninterface x {\n  use c:d/y.{t};\n  f: func(a: t);\n}\n"),
+        "nothing declares `c:d/y.t`"
+    );
+}

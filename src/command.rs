@@ -431,8 +431,7 @@ fn test_files(dir: &Path) -> Vec<String> {
 }
 
 /// What the program entered at `entry` compiles to, with the letters of the
-/// worlds it starts in: a component with the components its project ships
-/// linked in (`compose::plug`), or a web app's core module. `None` once a
+/// worlds it starts in: a component, or a web app's core module. `None` once a
 /// failure is reported.
 fn compile(entry: &str) -> Option<(String, Vec<u8>)> {
     let loaded = load(entry, loader::load_module)?;
@@ -442,21 +441,7 @@ fn compile(entry: &str) -> Option<(String, Vec<u8>)> {
     let bytes = generate(entry, &loaded)
         .map_err(|e| eprintln!("error: {e}"))
         .ok()?;
-    let bytes = match loaded.is_page() {
-        true => bytes,
-        false => plugged(entry, bytes)?,
-    };
     Some((loaded.stamped.worlds, bytes))
-}
-
-/// `bytes`, entered at `entry`, with the components its project ships.
-fn plugged(entry: &str, bytes: Vec<u8>) -> Option<Vec<u8>> {
-    let Some(root) = canon::install::find_project_root(Path::new(entry)) else {
-        return Some(bytes);
-    };
-    canon::compose::plug(bytes, &root)
-        .map_err(|e| eprintln!("error: {e}"))
-        .ok()
 }
 
 fn generate(entry: &str, loaded: &LoadResult) -> Result<Vec<u8>, String> {
@@ -565,7 +550,7 @@ fn rehearse(file_path: &str) -> Option<Vec<u8>> {
             file_path
         );
     }
-    plugged(file_path, tests?)
+    tests
 }
 
 /// Run a web or fullstack package as a desktop app, in its own window.
