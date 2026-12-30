@@ -60,17 +60,21 @@ Atlas & CalledSort -> PipedType
     Atlas
     & Type = ReadType(Atlas & Type = PlainOutcome(Atlas & Type = CalleeType(CalledSort)))
   )
-    when CalledName != ("At" | "ByteAt" | "First" | "Folded")
+    when CalledName != ("At" | "ByteAt" | "First" | "Folded" | "Quotient_" | "Remainder_")
       & IsKeptTitle = False
       & IsCountedTitle = False
   PipedType = EntryAnswer(Atlas & StampParts(CalledSort)) when CalledName = ("At" | "First")
   PipedType = FoldedType(StampParts(CalledSort)) when CalledName = "Folded"
   PipedType = SubjectType(StampParts(CalledSort))
-    when CalledName != ("At" | "ByteAt" | "First" | "Folded") & IsKeptTitle
+    when CalledName != ("At" | "ByteAt" | "First" | "Folded" | "Quotient_" | "Remainder_") & IsKeptTitle
   PipedType = Type(Exponent = 1 & Named = "Option" & Types = List(PlainType(Text = "Byte")))
     when CalledName = "ByteAt"
+  PipedType = Type(Exponent = 1 & Named = "Option" & Types = List(PlainType(Text = "Int")))
+    when CalledName = ("Quotient_" | "Remainder_")
   PipedType = TypeRoot(Atlas & Type = SubjectType(StampParts(CalledSort)))
-    when CalledName != ("At" | "ByteAt" | "First" | "Folded") & IsKeptTitle = False & IsCountedTitle
+    when CalledName != ("At" | "ByteAt" | "First" | "Folded" | "Quotient_" | "Remainder_")
+      & IsKeptTitle = False
+      & IsCountedTitle
 
 Atlas & CalledSort -> PlainAnswer | Nothing
   CalledName = Named(Type = CalleeType(CalledSort))

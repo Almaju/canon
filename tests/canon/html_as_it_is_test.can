@@ -1,0 +1,17 @@
+Bold = Html
+Markdown = Text
+
+Markdown -> Html
+  Html = <p>{Markdown}</p>
+
+Raw = Html
+
+Text -> Bold
+  Bold = <b>{Html(Text)}</b>
+
+Text -> Raw
+  Raw = Html("{Text}!")
+
+Bold("<i>") = "<b><i></b>"
+Html(Markdown = "a") = <p>a</p>
+Raw("<i>") = "<i>!"

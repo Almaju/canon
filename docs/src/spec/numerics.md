@@ -16,8 +16,8 @@ Three operations are signs, the others are names:
 | `A + B` | `i64.add` | `f64.add` |
 | `A - B` | `i64.sub` | `f64.sub` |
 | `A * B` | `i64.mul` | `f64.mul` |
-| `Quotient(A & B)` | `i64.div_s` | `f64.div` |
-| `Remainder(A & B)` | `i64.rem_s` | `a - trunc(a/b) * b` |
+| `Quotient(A & B)` | `i64.div_s`, or `Nothing` | `f64.div` |
+| `Remainder(A & B)` | `i64.rem_s`, or `Nothing` | `a - trunc(a/b) * b` |
 
 `Quotient(20 & 4)` is `5`: here, and in every operation over two values of
 one type, the first comes first. `Float` has no remainder instruction in
@@ -96,11 +96,25 @@ instructions do: `9223372036854775807 + 1` is the smallest `Int`.
 Wrapping is the honest description of the machine; a checked variant is a
 library passage that may refuse, not a second arithmetic.
 
-Two `Int` operations **trap** (the program aborts, the component's
-post-return never runs): `Quotient` and `Remainder` by zero, and
-`Quotient` of the smallest `Int` by `-1` (the one overflow wasm refuses
-to wrap). A program that cannot rule out a zero divisor says so in a
-case; the checker does not track it.
+`Quotient` and `Remainder` of two `Int` may be `Nothing`, as `At` may:
+there is no division by zero. They are an `Int` where the divisor cannot
+be zero: it is a number written there (`Quotient(Total & 12)`), or the
+case has checked it.
+
+```canon
+Average = Int
+Count = Int
+
+Count & Total -> Average | Nothing
+  Average = Quotient(Total & Count) when Count != 0
+  Nothing when Count = 0
+
+Total = Int
+```
+
+One division of `Int` still **traps** (the program aborts, the
+component's post-return never runs): `Quotient` of the smallest `Int` by
+`-1`, the one overflow wasm refuses to wrap.
 
 `Float` never traps: division by zero is infinite, and every undefined
 form (`Quotient(0.0 & 0.0)`) is `NaN`, per IEEE 754.

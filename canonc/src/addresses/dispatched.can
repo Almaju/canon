@@ -1,5 +1,5 @@
 Asked & Called & Fault & Given & Items & Node & Nodes & Outcome & Quoted & Swaps & Whole & Word from written
-Asking & Bindings & Chain & Glossary & Head & Inferred & IsLoose & Kind & Kinds & Notes & Scope & Spelled from kinds
+Asking & Bindings & Chain & Divisors & Glossary & Head & Inferred & IsLoose & Kind & Kinds & Notes & Scope & Spelled from kinds
 Told from tables
 
 Bindings & Errand & Items & Outcome -> Dispatched | Fault
@@ -10,7 +10,7 @@ Bindings & Errand & Items & Outcome -> Dispatched | Fault
     & Glossary = Versed(Glossary(View(Trip(Enquiry(Errand)))) & Items)
     & Items
     & Node = Timed(Node & View(Trip(Enquiry(Errand))))
-    & Scope = Scope(Bindings & IsLoose = False & Notes = List())
+    & Scope = Scope(Bindings & Divisors = List() & IsLoose = False & Notes = List())
     & Status(Outcome)
   )
     when Sent(Outcome) = Node

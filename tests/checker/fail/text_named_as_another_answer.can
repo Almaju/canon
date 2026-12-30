@@ -1,6 +1,6 @@
-Html = Text
 Markdown = Text
-Markdown -> Html
-  Html = "<p>{Markdown}</p>"
+Markdown -> Page
+  Page = "<p>{Markdown}</p>"
+Page = Text
 Run -> Nothing ! Output
-  ! new Output = old Output then Html("x")
+  ! new Output = old Output then Page("x")

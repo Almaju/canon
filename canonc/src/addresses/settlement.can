@@ -1,5 +1,5 @@
 Acts & Answers & Bounds & Clauses & Condition & Fact & Fault & Inputs & Item & Items & Joint & Law & Laws & Mark & Meaning & Node & Nodes & Outcomes & Passage & Purport & Swaps & Texts & Word & World from written
-Asking & Binding & Bindings & Glossary & Head & Inferred & IsLoose & Kind & Notes & Scope & Simple & Spelled & Standing & Title from kinds
+Asking & Binding & Bindings & Divisors & Glossary & Head & Inferred & IsLoose & Kind & Notes & Scope & Simple & Spelled & Standing & Title from kinds
 IsType & Told from tables
 Mentions from decision
 Rebuffs from core
@@ -129,7 +129,7 @@ Glossary & Kit & Laws -> Fitout | Fault
              then Coining(
                     Glossary = Versed(Glossary & Items(Kit))
                     & Law
-                    & Scope = Scope(Bindings(Kit) & IsLoose = False & Notes = List())
+                    & Scope = Scope(Bindings(Kit) & Divisors = List() & IsLoose = False & Notes = List())
                   ))
       )
     & Laws = Skipped(Laws & 1)

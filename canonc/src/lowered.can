@@ -2870,6 +2870,10 @@ Rooted & Scope & Type -> Builtin | Nothing
     when Rooted = "Unit" & Named(Type) = "[constructor]fields"
   Builtin = Op(Code = (40 then 2 then 0 then 173) & Named = "Int")
     when Rooted = "List" & Named(Type) = "Length"
+  Builtin = Op(Code = (65 then 0 then 16 then 29) & Named = "Option<Int>")
+    when Rooted = "Int" & Named(Type) = "Quotient_"
+  Builtin = Op(Code = (65 then 1 then 16 then 29) & Named = "Option<Int>")
+    when Rooted = "Int" & Named(Type) = "Remainder_"
   Builtin = Op(Code = (66 then 1 then 16 then 18) & Named = "Option")
     when Rooted = "List" & Named(Type) = "First"
   Builtin = Op(Code = List(100) & Named = "Bool") when Rooted = "Float" & Named(Type) = "Gt"
@@ -2936,7 +2940,9 @@ Rooted & Scope & Type -> Builtin | Nothing
                 | "Print"
                 | "Product"
                 | "Quotient"
+                | "Quotient_"
                 | "Remainder"
+                | "Remainder_"
                 | "ShiftedLeft"
                 | "ShiftedRight"
                 | "String"

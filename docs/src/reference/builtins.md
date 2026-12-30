@@ -16,8 +16,8 @@ ordinary Canon in the [standard library](./stdlib.md), written over these.
 | Written | Gives |
 |---|---|
 | `A + B`, `A - B`, `A * B` | an `Int` or a `Float`, as both sides are |
-| `Quotient(A & B)` | the division; of two `Int`, truncated toward zero |
-| `Remainder(A & B)` | what the division leaves |
+| `Quotient(A & B)` | the division; of two `Int`, truncated toward zero, and `Nothing` when B may be zero and is |
+| `Remainder(A & B)` | what the division leaves, or `Nothing` in the same way |
 | `A = B`, `A < B` | a `Bool`, for two numbers or two texts |
 | `BitAnd(A & B)`, `BitOr(A & B)`, `BitXor(A & B)` | an `Int` |
 | `ShiftedLeft(A & B)`, `ShiftedRight(A & B)` | A moved by B bits |

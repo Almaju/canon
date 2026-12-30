@@ -3,9 +3,10 @@ Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & E
 Amount = Int
 
 Amount & Holds -> Amounting
-  Amounting = "-{Amounting(Amount = 0 - Amount & Holds)}" when Amount < 0
+  Amounting = "-{Amounting(Amount = 0 - Amount & Holds)}" when Amount < 0 & Holds != 0
+  Amounting = "{Amount}" when Holds = 0
   Amounting = "{Quotient(Amount & Holds)}{Tenths(Holds & Magnitude = Remainder(Amount & Holds))}"
-    when Amount >= 0
+    when Amount >= 0 & Holds != 0
 
 Amount & Node -> Counting
   Counting = "{Amounting(Amount & Holds(Measure))} {Unit(Measure)}" when Node = Measure
@@ -29,11 +30,11 @@ Decimals -> Scale
 Digits = Text
 
 Holds & Magnitude -> Digits
-  Digits = "" when Magnitude = 0
+  Digits = "" when Magnitude = 0 | Holds = 0
   Digits = "{Quotient(Magnitude * 10 & Holds)}{
     Digits(Holds & Magnitude = Remainder(Magnitude * 10 & Holds))
   }"
-    when Magnitude != 0
+    when Magnitude != 0 & Holds != 0
 
 Holds & Magnitude -> Tenths
   Tenths = "" when Magnitude = 0
@@ -51,7 +52,15 @@ Magnitude & Measure -> IsCounted
 
 Measure -> Converted | Nothing
   Converted = Quotient(Magnitude * Holds(Measure) & Scale(Decimals(Decimal(Measure))))
-    when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure)
+    when Magnitude(Measure) = Magnitude
+      & Holds(Measure) != 0
+      & Scale(Decimals(Decimal(Measure))) != 0
+      & IsCounted(Magnitude & Measure)
+  Nothing
+    when Magnitude(Measure) = Magnitude
+      & Holds(Measure) != 0
+      & Scale(Decimals(Decimal(Measure))) = 0
+      & IsCounted(Magnitude & Measure)
   Nothing
     when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False
   Nothing when Holds(Measure) = 0

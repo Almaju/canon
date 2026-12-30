@@ -15,8 +15,8 @@ UnitCount & UnitPlaces -> UnitDecimal
   UnitDecimal = "{Quotient(UnitCount & Scale(UnitPlaces))}.{
     Padded(Remainder(UnitCount & Scale(UnitPlaces)) & Width = UnitPlaces)
   }"
-    when UnitCount >= 0 & UnitPlaces != 0
-  UnitDecimal = "{UnitCount}" when UnitCount >= 0 & UnitPlaces = 0
+    when UnitCount >= 0 & UnitPlaces != 0 & Scale(UnitPlaces) != 0
+  UnitDecimal = "{UnitCount}" when UnitCount >= 0 & (UnitPlaces = 0 | Scale(UnitPlaces) = 0)
 
 UnitCount & UnitPlaces -> UnitDigits
   UnitDigits = UnitDecimal(UnitCount & UnitPlaces)

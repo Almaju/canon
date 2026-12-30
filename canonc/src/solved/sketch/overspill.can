@@ -4,9 +4,9 @@ Counted & Piped & Worded from core
 Title from kinds
 
 Cardinality & Headroom -> Leeway
-  Leeway = 0 when Headroom < Cardinality
+  Leeway = 0 when Cardinality = 0 | Headroom < Cardinality
   Leeway = 1 + Leeway(Cardinality & Headroom = Quotient(Headroom & Cardinality))
-    when Headroom >= Cardinality
+    when Cardinality != 0 & Headroom >= Cardinality
 
 Deposition & Rulebook & Sobriquet & Task -> Overspill
   Overspill = List() when Surety(Deposition & Rulebook & Task) = Nothing

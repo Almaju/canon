@@ -1,0 +1,1 @@
+error[tests/checker/fail/division_by_what_may_be_zero.can:5:13]: this may be `Nothing`, and the header does not answer it: say what it gives then

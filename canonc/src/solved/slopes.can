@@ -93,7 +93,7 @@ Notion & Rulebook & Slope & Title -> Ramp
         )
     )
   )
-    when IsJoint = False & IsNominal = False & IsShare
+    when IsJoint = False & IsNominal = False & IsShare & Tally(Notion = Follower) != 0
   Ramp = List(
     Slope(
       Nethermost = Scaled(Reach = Nethermost(Slope) & Stretch = Tally(Notion = Follower))
@@ -101,6 +101,7 @@ Notion & Rulebook & Slope & Title -> Ramp
     )
   )
     when IsJoint = False & IsNominal = False & IsShare = False & IsTimes
+  Ramp = List() when IsJoint = False & IsNominal = False & IsShare & Tally(Notion = Follower) = 0
   Ramp = List(Slope) when IsJoint = False & IsNominal
   Ramp = Mingled(Slope & Slopes = Slopes(Rulebook & Notion = Follower & Title) & Title(Notion))
     when IsJoint

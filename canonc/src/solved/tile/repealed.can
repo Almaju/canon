@@ -180,6 +180,8 @@ Bookend & Pastures & Title -> Gatekeeper
           when At(Pastures(Bookend) & Bay) = Pasture & IsFixed(Pasture)
       )
   )
+    when Length(Pastures) != 0
+  Gatekeeper = Yardage() when Length(Pastures) = 0
 
 Bookend & Pastures & Title -> Trekked
   Trek = Spanning(
