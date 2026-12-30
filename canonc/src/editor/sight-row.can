@@ -1,4 +1,6 @@
+Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
+Sheaf & SheafTexts from score
 
 BuiltinNote = Text
 CaseRows = SightRows
@@ -39,6 +41,7 @@ Offers = Map(Text & Offer)
 RowAnswer = Text
 RowGives = Text
 RowHeader = Text
+RowKey = Text
 RowKind = Text
 
 RowKind & RowText -> DefinedName
@@ -50,6 +53,7 @@ RowPath = Text
 RowStart = Int
 RowTakes = Text
 RowText = Text
+SeenText = Text
 
 Sheets & SightRows -> SightRows
   SightRows = SightRows when Length(Sheets) = 0
@@ -64,17 +68,41 @@ Sheets -> SightRow
   RowText = Sheet(Nth = 3 & Sheets)
   SightRow = SightRow(
     RowAnswer = Sheet(Nth = 5 & Sheets)
-    & RowGives = " {Sheet(Nth = 6 & Sheets)} "
+    & RowGives = Sheet(Nth = 6 & Sheets)
     & RowHeader = Sheet(Nth = 4 & Sheets)
     & RowKind
     & RowName = DefinedName(RowKind & RowText)
     & RowPath = Sheet(Nth = 1 & Sheets)
     & RowStart = SheetNumber(Nth = 8 & Sheets)
-    & RowTakes = " {Sheet(Nth = 7 & Sheets)} "
+    & RowTakes = Sheet(Nth = 7 & Sheets)
     & RowText
   )
 
 SightRow
   = RowAnswer & RowGives & RowHeader & RowKind & RowName & RowPath & RowStart & RowTakes & RowText
 
+SightRow -> RowKey
+  RowKey = Text(RowAnswer(SightRow)) when RowKind(SightRow) != "type"
+  RowKey = Text(RowName(SightRow)) when RowKind(SightRow) = "type"
+
 SightRows = List(SightRow)
+
+SightRows -> SeenText
+  SeenText = Joint(
+    Mark = ""
+    & Texts = List(
+        SightRows
+        & (SightRow -> Text
+            = Sheaf(
+                SheafTexts = (Text(RowPath(SightRow))
+                   then Text(RowKind(SightRow))
+                   then Text(RowText(SightRow))
+                   then Text(RowHeader(SightRow))
+                   then Text(RowAnswer(SightRow))
+                   then Text(RowGives(SightRow))
+                   then Text(RowTakes(SightRow))
+                   then "{RowStart(SightRow)}")
+              )
+          )
+      )
+  )

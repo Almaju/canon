@@ -1,0 +1,76 @@
+AfterText & BeforeText from score
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+
+ImportNames = Text
+ImportPlace = Text
+
+ImportPlace & NearOrigin & OwnerName -> SoughtFolder
+  SoughtFolder = ""
+    when (NearOrigin = "" & ImportPlace = OwnerName) | (NearOrigin != "" & ImportPlace = NearOrigin)
+  SoughtFolder = Text(ImportPlace)
+    when (NearOrigin != "" | ImportPlace != OwnerName) & (NearOrigin = "" | ImportPlace != NearOrigin)
+
+ImportPlace & NearRow & OpenNear & OwnerName -> IsSought
+  IsSought
+    = (NearOrigin(NearRow) = NearOrigin(OpenNear)
+           & NearFolder(NearRow) = SoughtFolder(ImportPlace & NearOrigin(OpenNear) & OwnerName))
+        | (NearOrigin(NearRow) = BeforeText(Separator = "." & Text(ImportPlace))
+             & NearFolder(NearRow) = AfterText(Separator = "." & Text(ImportPlace)))
+
+ImportSight = ImportNames & ImportPlace
+ImportSights = List(ImportSight)
+IsSought = Bool
+NearBerth = Text
+NearFolder = Text
+NearNth = Int
+
+NearNth & Sheets -> NearRow
+  NearRow = NearRow(
+    NearFolder = Text(Sheet(Nth = 3 & Sheets))
+    & NearOrigin = Text(Sheet(Nth = 2 & Sheets))
+    & NearPath = Text(Sheet(Nth = 1 & Sheets))
+    & NearBerth = Text(Sheet(Nth = 4 & Sheets))
+    & NearNth
+  )
+
+NearOrigin = Text
+NearPath = Text
+NearRow = NearBerth & NearFolder & NearNth & NearOrigin & NearPath
+NearRows = List(NearRow)
+OpenNear = NearRow
+OwnerName = Text
+
+Sheets -> NearRows
+  NearRows = Folded(
+    Sheets
+    & NearRows = List(NearRow)()
+    & (NearRows & Text -> NearRows
+        = NearRows then NearRow(NearNth = Length(NearRows) + 1 & Sheets(Text))
+      )
+  )
+
+SoughtFolder = Text
+
+Text -> ImportSight
+  ImportSight = ImportSight(
+    ImportNames = " {
+      Joint(
+        Mark = " "
+        & Texts = Split(
+            Separator = " & "
+            & Text = Sheet(Nth = 1 & Sheets = Split(Separator = " from " & Text))
+          )
+      )
+    } "
+    & ImportPlace = "{Sheet(Nth = 2 & Sheets = Split(Separator = " from " & Text))}"
+  )
+
+Text -> ImportSights
+  ImportSights = List(
+    Filtered(
+      Lines(Sheet(Nth = 1 & Sheets = Split(Separator = "\n\n" & Text)))
+      & (Contains(Text & " from ") & Contains(Text & "=") = False)
+    )
+    & (Text -> ImportSight = ImportSight(Text))
+  )

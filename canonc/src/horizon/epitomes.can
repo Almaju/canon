@@ -1,6 +1,15 @@
 Answers & Asked & Choice & Declared & Example & Head & Headline & Item & Joint & Mark & Node & Nodes & Parsed & Passage & Shown & Source & Texts & Together & Unread & Word from written
 Sheets from canonc
 
+BlockSpan & Source -> SpanEpitome
+  SpanEpitome = "{Sleeved(Text = "{BlockStart(BlockSpan)}")}{
+    Sleeved(
+      Text = Epitome(
+        Source = "{Substring(Text(Source) & From = BlockStart(BlockSpan) + 1 & To = BlockStop(BlockSpan))}"
+      )
+    )
+  }"
+
 Bylines = Text
 Comeback = Node
 
@@ -17,6 +26,7 @@ Comebacks = Text
 Entrails = Nodes
 Epitome = Text
 Epitomes = Text
+FileEpitomes = Text
 Forms = Nodes
 
 Item -> Epitome
@@ -53,10 +63,18 @@ Ream -> Epitomes
   Epitomes = Folded(
     Sheets(Text = Ream)
     & Epitomes = ""
-    & (Epitomes & Text -> Epitomes = "{Epitomes}{Sleeved(Text = Epitome(Source = Text))}")
+    & (Epitomes & Text -> Epitomes = "{Epitomes}{Sleeved(Text = FileEpitomes(Source = Text))}")
   )
 
 Source -> Epitome
   Epitome = "" when Parsed(Source) = Parsed & First(Items(Parsed)) = Nothing
   Epitome = "{Sleeved(Text = "!")}{Sleeved(Text = Text(Unread))}" when Parsed(Source) = Unread
   Epitome = Epitome(Item) when Parsed(Source) = Parsed & First(Items(Parsed)) = Item
+
+Source -> FileEpitomes
+  FileEpitomes = Joint(
+    Mark = ""
+    & Texts = List(BlockSpans(Source) & (BlockSpan -> Text = SpanEpitome(BlockSpan & Source)))
+  )
+
+SpanEpitome = Text

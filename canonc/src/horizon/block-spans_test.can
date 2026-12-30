@@ -1,0 +1,6 @@
+Source from written
+
+BlockSpans(Source = "\n  Fee = Int\n\nFee -> Tax\n  Tax = 1\n\nFee from shop")
+  = BlockSpan(BlockStart = 1 & BlockStop = 14)
+      then BlockSpan(BlockStart = 14 & BlockStop = 36)
+      then BlockSpan(BlockStart = 36 & BlockStop = 49)

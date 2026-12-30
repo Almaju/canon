@@ -3,7 +3,7 @@
 //! one file on its own.
 
 use crate::codegen::canonc::{at_once, kept, said};
-use crate::error::{CanonError, Result, Span};
+use crate::error::{CanonError, Result};
 use crate::reading::{sheets, stretch, unbound};
 
 /// A source laid out.
@@ -104,8 +104,6 @@ pub struct Declaration {
     pub kind: Kind,
     /// All of it, in canonical form.
     pub text: String,
-    /// Of a passage, its first line.
-    pub header: String,
     /// What a passage is asked for: `Slept`, for `Future(Slept)` too.
     pub answer: String,
     /// The names a passage answers with, its refusals too, or the cases of a
@@ -113,8 +111,6 @@ pub struct Declaration {
     pub gives: Vec<String>,
     /// What a passage takes, or the parts of a type.
     pub takes: Vec<String>,
-    /// Where it starts in the file.
-    pub at: usize,
 }
 
 impl Declaration {
@@ -123,46 +119,24 @@ impl Declaration {
         let name = self.text.split(|c: char| !c.is_alphanumeric()).next();
         name.filter(|_| self.kind == Kind::Type)
     }
-
-    /// Where it names `name` in `source`, the text of its file.
-    pub fn place(&self, name: &str, source: &str) -> Span {
-        let text = source.get(self.at..).unwrap_or_default();
-        // A passage names what it takes first.
-        let from = match self.kind {
-            Kind::Passage => text.find("->").unwrap_or(0),
-            _ => 0,
-        };
-        let is_word = |at: usize| {
-            let apart = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric());
-            apart(text[..at].chars().next_back()) && apart(text[at + name.len()..].chars().next())
-        };
-        let mut found = text.match_indices(name).map(|(at, _)| at);
-        let at = found.find(|at| *at >= from && is_word(*at)).unwrap_or(0);
-        stretch(
-            source,
-            &format!("{}:{}", at + 1, at + name.len() + 1),
-            self.at,
-        )
-    }
 }
 
 /// What each of `sources` declares, and the faults of those of its
 /// declarations that do not read: one costs nothing to the others.
 pub fn declarations(sources: &[(&str, u32)]) -> Vec<(Vec<Declaration>, Vec<CanonError>)> {
-    let blocks: Vec<Vec<(usize, &str)>> = sources.iter().map(|(text, _)| blocks(text)).collect();
-    let asked = blocks.iter().flatten().map(|(_, block)| sheets([*block]));
-    let asked: Vec<String> = asked.collect();
-    let mut said = answers(&asked, |asked| kept("epitomes", asked)).into_iter();
-    let each = sources.iter().zip(blocks).map(|((source, file), blocks)| {
+    let asked: Vec<String> = sources.iter().map(|(text, _)| sheets([*text])).collect();
+    let said = answers(&asked, |asked| kept("epitomes", asked));
+    let each = sources.iter().zip(said).map(|((source, file), said)| {
         let mut found = Vec::new();
         let mut faults = Vec::new();
-        for (at, _) in blocks {
-            let Some(epitome) = said.next().flatten() else {
-                faults.push(unread(source, "", at, *file));
-                continue;
-            };
+        let said = said.unwrap_or_else(|| {
+            faults.push(unread(source, "", 0, *file));
+            String::new()
+        });
+        for [at, epitome] in unbound(&said).as_chunks::<2>().0 {
+            let at = at.parse().unwrap_or(0);
             // Imports declare nothing.
-            let epitome = unbound(&epitome);
+            let epitome = unbound(epitome);
             let [kind, text, rest @ ..] = &epitome[..] else {
                 continue;
             };
@@ -191,34 +165,11 @@ pub fn declarations(sources: &[(&str, u32)]) -> Vec<(Vec<Declaration>, Vec<Canon
                 kind,
                 answer,
                 text: text.to_string(),
-                header: rest.first().copied().unwrap_or_default().to_string(),
                 gives,
                 takes: names(2),
-                at,
             });
         }
         (found, faults)
     });
-    each.collect()
-}
-
-/// The declarations of `text`, and its imports, with where they start: each
-/// at the margin.
-fn blocks(text: &str) -> Vec<(usize, &str)> {
-    let mut starts = Vec::new();
-    let mut at = 0;
-    for line in text.split_inclusive('\n') {
-        let is_first = starts.is_empty() && !line.trim().is_empty();
-        let is_start = !line.starts_with(|c: char| c.is_whitespace() || ")]}".contains(c));
-        if is_first || is_start {
-            starts.push(at);
-        }
-        at += line.len();
-    }
-    let ends = starts.iter().skip(1).copied().chain([text.len()]);
-    let each = starts
-        .iter()
-        .zip(ends)
-        .map(|(start, end)| (*start, &text[*start..end]));
     each.collect()
 }

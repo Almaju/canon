@@ -1,6 +1,7 @@
 CommandMovement & CommandStep from command
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
+SightMovement & SightStep from editor
 
 Movement -> Score
   Score = Sheaf(
@@ -13,7 +14,7 @@ Score = Text
 ScoreName = Text
 
 Sheets -> Score
-  Score = "" when ScoreName != ("command" | "load" | "verdict")
+  Score = "" when ScoreName != ("command" | "load" | "sight" | "verdict")
   Score = Score(
     Movement = CommandMovement(
       CommandStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
@@ -28,6 +29,13 @@ Sheets -> Score
     )
   )
     when ScoreName = "load"
+  Score = Score(
+    Movement = SightMovement(
+      Sheets = Skipped(Sheets & 1)
+      & SightStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when ScoreName = "sight"
   Score = Score(
     Movement = Verdict(
       Sheets = Skipped(Sheets & 1)

@@ -2,7 +2,7 @@ use crate::error::{CanonError, Result, Span};
 use crate::prelude;
 use crate::reading::{sheets, unbound, Filed, Shelf};
 use crate::stamped::Stamped;
-use crate::written::{self, Declaration, Kind, Laid};
+use crate::written::{self, Laid};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -569,108 +569,37 @@ pub fn load_open(path: &Path, source: &str) -> Result<LoadResult> {
     loaded(&shelf, &entries, root.as_deref(), ["part", ""], true)
 }
 
-/// What the file at `path`, open as `source`, may name, each declaration
-/// with its file: its own, those of its folder, of the modules it imports
-/// from, and the prelude's. A declaration that does not read yet is left
-/// out, and so is what does not resolve: a file being written loses
-/// nothing else to it.
-pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, Declaration)> {
-    static PRELUDES: LazyLock<Vec<Vec<Declaration>>> = LazyLock::new(|| {
-        let files = bundled_package(PRELUDE).map_or(&[][..], |p| p.files);
-        let texts: Vec<_> = files.iter().map(|f| (f.written, 0)).collect();
-        let read = written::declarations(&texts).into_iter();
-        read.map(|(all, _)| all).collect()
-    });
+/// The name of the package of the file at `path`, open as `source`, then the
+/// files it sees and those of the prelude: in sheets the path of each, its
+/// package, its module and its path there, then their texts.
+pub fn in_sight(path: &Path, source: &str) -> [String; 5] {
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
-    let prelude = || {
-        let files = bundled_package(PRELUDE).into_iter().flat_map(|p| p.files);
-        files.zip(&*PRELUDES)
-    };
-    let imports = imports_of(source);
     let entries = [(path.to_path_buf(), source.to_string())];
-    let shelf = Shelf::around(dir, &entries).ok();
-    // The files of its folder, whole, then those it imports from.
-    let mut near: Vec<(&Path, &str, Option<Vec<&str>>)> = vec![(path, source, None)];
-    let mut out: Vec<(PathBuf, Declaration)> = Vec::new();
-    let is_of = |item: &Declaration, names: &[&str]| {
-        let is_it = |name: &str| names.contains(&name);
-        item.defines().is_some_and(is_it) || is_it(&item.answer)
-    };
-    if let Some((shelf, own)) = { shelf.as_ref() }.and_then(|(shelf, berths)| {
-        Some((
-            shelf,
-            shelf.files.iter().find(|file| file.berth() == berths[0])?,
-        ))
-    }) {
-        near.extend(shelf.files.iter().filter_map(|filed| {
-            let is_beside = filed.origin == own.origin && filed.module() == own.module();
-            let is_near = is_beside && filed.path != path && !filed.name().ends_with("_test.can");
-            is_near.then_some((filed.path.as_path(), &*filed.text, None))
-        }));
-        let paths: BTreeSet<&str> = imports.iter().map(|(_, path)| *path).collect();
-        for from in paths {
-            let names = imports.iter().filter(|(_, path)| *path == from);
-            let names: Vec<&str> = names.map(|(name, _)| *name).collect();
-            let places = shelf.module(own, from);
-            let is_it = |origin: &str, module: String| {
-                let mut places = places.iter();
-                places.any(|place| place.0 == origin && place.1 == module)
-            };
-            let of_shelf = { shelf.files.iter() }
-                .filter(|filed| is_it(&filed.origin, filed.module()))
-                .map(|filed| (filed.path.as_path(), &*filed.text, Some(names.clone())));
-            near.extend(of_shelf);
-            let of_prelude = prelude().filter(|(file, _)| is_it(PRELUDE, module_of(file.path)));
-            for (file, items) in of_prelude {
-                let items = items.iter().filter(|item| is_of(item, &names));
-                out.extend(items.map(|item| (PathBuf::from(file.abs_path), item.clone())));
-            }
+    let around = Shelf::around(dir, &entries).ok();
+    let (mut rows, mut texts) = (String::new(), String::new());
+    if let Some((shelf, berths)) = &around {
+        for file in &shelf.files {
+            let is_open = file.berth() == berths[0];
+            let place = if is_open { path } else { &file.path };
+            let place = place.to_string_lossy();
+            let row = [&place, &file.origin[..], &file.module(), &file.place];
+            rows += &sheets([&sheets(row)[..]]);
+            texts += &sheets([&file.text[..]]);
         }
     }
-    let texts: Vec<(&str, u32)> = near.iter().map(|(_, text, _)| (*text, 0)).collect();
-    let near = near.iter().zip(written::declarations(&texts));
-    out.extend(near.flat_map(|((path, _, names), (items, _))| {
-        let items = items.into_iter();
-        let items = items.filter(|item| names.as_ref().is_none_or(|names| is_of(item, names)));
-        items.map(|item| (path.to_path_buf(), item))
-    }));
-    // A type of the package takes the place of the prelude's.
-    let own = out.iter().filter_map(|(_, item)| item.defines());
-    let own: HashSet<String> = own.map(str::to_string).collect();
-    for (file, items) in prelude().filter(|(file, _)| Path::new(file.abs_path) != path) {
-        // Of the host, a program names the capabilities.
-        let of_host = urn_base_for_bundled_path(file.path).is_some();
-        let items = items.iter().filter(|item| match item.kind {
-            Kind::Type => {
-                let name = item.defines().unwrap_or_default();
-                let named = || names_interface(name, bundled_file_id(file));
-                !own.contains(name) && (!of_host || named())
-            }
-            Kind::Passage => !of_host && !own.contains(&item.answer),
-            Kind::Example => false,
-        });
-        out.extend(items.map(|item| (PathBuf::from(file.abs_path), item.clone())));
-    }
-    out
-}
-
-/// Whether the type `name` of `file` is the capability of the interface that
-/// the binding file is of.
-fn names_interface(name: &str, file: u32) -> bool {
-    let name = match name {
-        "Clock" => "SystemClock",
-        "Disk" => "Preopens",
-        "Errors" => "Stderr",
-        "Input" => "Stdin",
-        "Network" => "IpNameLookup",
-        "Output" => "Stdout",
-        _ => name,
+    let row = |file: &BundledFile| {
+        let module = module_of(file.path);
+        sheets([&sheets([file.abs_path, PRELUDE, &module, file.path])[..]])
     };
-    let path = crate::error::file_path(file).unwrap_or_default();
-    let path = path.replace('\\', "/");
-    let module = path.strip_suffix("/main.can").unwrap_or_default();
-    let folder = module.rsplit('/').next().unwrap_or_default();
-    path.contains('@') && folder.replace('-', "") == name.to_lowercase()
+    let prelude = prelude::files();
+    let owner = around.map(|(shelf, _)| shelf.owner);
+    [
+        owner.unwrap_or_default(),
+        rows,
+        texts,
+        prelude.iter().map(row).collect(),
+        sheets(prelude.iter().map(|file| file.written)),
+    ]
 }
 
 /// What each of the files at `paths`, side by side in the folder `dir`,
