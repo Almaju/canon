@@ -1,0 +1,11 @@
+ToolchainWords(
+  ToolchainLook(
+    ActiveToolchain = "nightly"
+    & ChoiceOrigin = "canon use in /home"
+    & ChoicePlace = "/home/x"
+    & HeldToolchains = ("nightly" then "stable")
+    & RunningVersion = "0.5.0"
+    & UpdatedToolchain = "nightly"
+  )
+)
+  = "nightly (canon use in /home)\n\ninstalled:\n  nightly\n  stable"

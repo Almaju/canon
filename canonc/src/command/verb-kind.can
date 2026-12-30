@@ -3,6 +3,7 @@ BidVerb -> VerbKind
   VerbKind = "none" when BidVerb = ""
   VerbKind = "target" when BidVerb = ("build" | "check" | "publish" | "run" | "test")
   VerbKind = "tool" when BidVerb = ("add" | "bindgen" | "doc" | "inspect" | "install")
+  VerbKind = "toolchain" when BidVerb = ("upgrade" | "use")
   VerbKind = "unknown"
     when BidVerb
       != (""
@@ -18,6 +19,8 @@ BidVerb -> VerbKind
             | "install"
             | "publish"
             | "run"
-            | "test")
+            | "test"
+            | "upgrade"
+            | "use")
 
 VerbKind = Text

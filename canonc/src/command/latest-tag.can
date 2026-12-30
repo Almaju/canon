@@ -1,0 +1,10 @@
+BeforeText from score
+
+FetchedPage = Text
+
+FetchedPage -> LatestTag
+  LatestTag = "" when At(Split(Separator = "/releases/tag/" & Text = FetchedPage) & 2) = Nothing
+  LatestTag = Text(Trimmed(BeforeText(Separator = " " & Text = BeforeText(Separator = "\n" & Text))))
+    when At(Split(Separator = "/releases/tag/" & Text = FetchedPage) & 2) = Text
+
+LatestTag = Text

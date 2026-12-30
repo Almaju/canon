@@ -110,7 +110,8 @@ same PR; never open standalone docs-sync PRs.
 | `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` puts the files that a program may name on a shelf, with the files that each one names; `reading.rs` hands them to the piece `load` of `canonc/src/score/` (`load-movement.can`), which says what to ask (`survey` for what a file declares, `solved` for what its laws give, `loading` for which files the program loads, then `stamped`) and gives back the program, or its first fault. The solver's answers are kept in `~/.canon/cache/solved`; `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
 | `src/bindgen.rs` | `canon bindgen` and what `canon install` generates: it reads the WIT (`wit-parser`) and asks `canonc/src/bindings/` for the files |
 | `src/command.rs` | What the commands ask of the machine: look at a folder, check, compile or build an entry, print, run, serve, write a guide or bindings. `canonc/src/command/` conducts them (the piece `command` of `src/score.rs`): it reads the command line (`command-line.can`), answers for help (`told-movement.can`, its texts in `*-help.md`), finds what to compile (`package-target.can`) and says what to do next (`step-jobs.can`, `command-tour.can`). |
-| `src/main.rs` | CLI entry: the toolchain launcher, `lsp`, `upgrade` and `use`; every other command goes to `src/command.rs` |
+| `src/main.rs` | CLI entry: `lsp` and `--version`; every other command goes to `src/command.rs` |
+| `src/toolchain.rs` | The toolchain launcher, and what `canon use` and `canon upgrade` ask of the machine |
 | `src/add.rs` | `canon add` — writes a dependency into `src/` as `<name>@<version>`, replacing another version: a bundled `<ns>/<name>` copied as a directory at the toolchain's version, or `<git-url>@<tag>` written as a pin (a one-line file holding the URL) once the tag is fetched. |
 | `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries; the loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |
 | `src/compose.rs` | Links every component the project and its deps ship under `components/` into the built program (`wasm-compose`); `canon build`/`run`/`test` go through it, and the `.wit` beside the `.wasm` is read back from the linked bytes. |
@@ -179,8 +180,8 @@ cwd, recorded in `$CANON_INSTALL/uses` (longest-prefix wins; a `use` at `$HOME`
 is the global default; no project config file — the language has no `canon.toml`
 either); (2) **`canon stable|nightly <cmd>`** one-shot. Resolution: explicit word
 → `CANON_TOOLCHAIN` env → nearest `use` → `stable`. `canon upgrade` updates the
-active toolchain; `install.sh` reads `CANON_CHANNEL`. Machinery: `toolchain::`
-in `src/main.rs`.
+active toolchain; `install.sh` reads `CANON_CHANNEL`. Machinery:
+`src/toolchain.rs`.
 
 ## Testing
 
