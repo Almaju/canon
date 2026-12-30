@@ -1,0 +1,7 @@
+Sleeved from horizon
+
+Sheaf = Text
+SheafTexts = List(Text)
+
+SheafTexts -> Sheaf
+  Sheaf = Folded(SheafTexts & Sheaf = "" & (Sheaf & Text -> Sheaf = "{Sheaf}{Sleeved(Text)}"))

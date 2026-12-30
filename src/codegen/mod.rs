@@ -34,7 +34,7 @@ pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8
 pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String> {
     let examples = loaded.stamped.own('x').into_iter();
     let labels = examples.map(|at| {
-        let text = loaded.examples.get(&(at.file, at.rank));
+        let text = loaded.examples.get(&at);
         let lines = text.map_or("", |text| text).lines();
         lines.map(str::trim).collect::<Vec<_>>().join(" ")
     });

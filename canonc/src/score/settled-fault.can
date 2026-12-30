@@ -1,0 +1,108 @@
+BlockOwner = Text
+FaultBlock = BlockOwner & BlockPlace & FileBerth & FileNumber & LawLines
+
+FaultBlock & FoundFault -> LawLine
+  LawLine = "" when At(LawLines(FaultBlock) & InnerNth(ItemSpot(FoundFault))) = Nothing
+  LawLine = Text when At(LawLines(FaultBlock) & InnerNth(ItemSpot(FoundFault))) = Text
+
+FaultBlock & FoundFault -> RankText
+  RankText = "{BeforeText(Separator = " " & Text(LawLine(FaultBlock & FoundFault)))} {
+    InnerNth(ItemSpot(FoundFault))
+  } {FaultPath(FoundFault)}"
+    when FaultSource(FoundFault) != "refused" & LawLine(FaultBlock & FoundFault) != ""
+  RankText = "{InnerNth(ItemSpot(FoundFault))} 0 " when FaultSource(FoundFault) = "refused"
+  RankText = "{InnerNth(ItemSpot(FoundFault))} {InnerNth(ItemSpot(FoundFault))} {FaultPath(FoundFault)}"
+    when FaultSource(FoundFault) != "refused" & LawLine(FaultBlock & FoundFault) = ""
+
+FaultBlocks = List(FaultBlock)
+
+FaultBlocks & FoundFault -> SettledFault
+  FaultBlock = FaultBlock
+    when First(Filtered(FaultBlocks & BlockPlace(FaultBlock) = BlockPlace(ItemSpot(FoundFault))))
+      = FaultBlock
+  FaultBlock = FaultBlock(
+    BlockOwner = ""
+    & BlockPlace = 0
+    & FileBerth = ""
+    & FileNumber = "0"
+    & LawLines = List(Text)()
+  )
+    when First(Filtered(FaultBlocks & BlockPlace(FaultBlock) = BlockPlace(ItemSpot(FoundFault))))
+      = Nothing
+  SettledFault = SettledFault(
+    FaultBlock
+    & FoundFault
+    & LawMark = AfterText(Separator = " " & Text(LawLine(FaultBlock & FoundFault)))
+    & RankText(FaultBlock & FoundFault)
+  )
+
+FaultBlocks & FoundFaults -> SettledFaults
+  SettledFaults = List(FoundFaults & (FoundFault -> SettledFault = SettledFault(FaultBlocks & FoundFault)))
+
+FaultMessage = Text
+FileBerth = Text
+FileNumber = Text
+IsHeeded = Bool
+IsOfLaw = Bool
+IsUnmet = Bool
+IsUnsatisfied = Bool
+
+IsUnsatisfied & SettledFault -> IsHeeded
+  IsHeeded
+    = (FaultSource(FoundFault(SettledFault)) = "stamped"
+         | (FaultSource(FoundFault(SettledFault)) = "ruled"
+              & (IsUnsatisfied = False | FileBerth(FaultBlock(SettledFault)) != "")))
+
+IsWellMade = Bool
+LawLine = Text
+LawLines = List(Text)
+LawMark = Text
+LawMessages = List(Text)
+
+LawMessages & SettledFaults -> Unlawed
+  Unlawed = Filtered(
+    SettledFaults
+    & (IsOfLaw(SettledFault) = False
+         & Contains(LawMessages & Text(FaultMessage(SettledFault))) = False)
+  )
+
+RankText = Text
+SettledFault = FaultBlock & FoundFault & LawMark & RankText
+
+SettledFault -> FaultMessage
+  FaultMessage = Text(FaultWords(FoundFault(SettledFault)))
+
+SettledFault -> IsOfLaw
+  IsOfLaw = (LawMark(SettledFault) = "=")
+
+SettledFault -> IsUnmet
+  IsUnmet
+    = (FaultSource(FoundFault(SettledFault)) = "stamped"
+         & Contains(FaultMessage(SettledFault) & "satisfy"))
+
+SettledFault -> IsWellMade
+  IsWellMade = (IsOfLaw(SettledFault) & Contains(FaultMessage(SettledFault) & "satisfy") = False)
+
+SettledFaults = List(SettledFault)
+
+SettledFaults -> LawMessages
+  LawMessages = List(
+    Filtered(SettledFaults & IsOfLaw(SettledFault))
+    & (SettledFault -> Text = FaultMessage(SettledFault))
+  )
+
+SettledFaults -> UpheldFaults
+  FaultsOfLaws = Filtered(HeededFaults & IsOfLaw(SettledFault))
+  HeededFaults = Filtered(SettledFaults & IsHeeded(IsUnsatisfied & SettledFault))
+  IsUnsatisfied = (Length(Filtered(SettledFaults & IsUnmet(SettledFault))) != 0)
+  RefusedOnes = Filtered(SettledFaults & FaultSource(FoundFault(SettledFault)) = "refused")
+  SoundFaults = Filtered(HeededFaults & IsWellMade(SettledFault))
+  UpheldFaults
+    = FaultsOfLaws
+        then Unlawed(LawMessages(SettledFaults = HeededFaults) & SettledFaults = HeededFaults)
+    when Length(RefusedOnes) = 0
+  UpheldFaults = RefusedOnes when Length(RefusedOnes) != 0 & Length(SoundFaults) = 0
+  UpheldFaults = SoundFaults when Length(RefusedOnes) != 0 & Length(SoundFaults) != 0
+
+Unlawed = SettledFaults
+UpheldFaults = SettledFaults

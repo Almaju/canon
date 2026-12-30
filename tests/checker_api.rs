@@ -9,7 +9,6 @@
 
 use canon::checker::check_semantics;
 use canon::loader::{load_text, LoadResult};
-use canon::reading::{located, Fault};
 use std::path::Path;
 
 /// `source` as the file `path`: what is kept of a file is its last reading,
@@ -114,14 +113,13 @@ Order = Int
 Run -> Nothing ! Output
   ! new Output = old Output then Text(Fee(Order = 12))
 "#;
-    let loaded = load("placed.can", source);
+    let mut loaded = load("placed.can", source);
     let own = ['e', 'o'].map(|mark| loaded.stamped.own(mark)).concat();
-    let faults = own.into_iter().map(|at| Fault {
-        at,
-        ..Fault::of_all("")
+    let written = own.into_iter().map(|at| {
+        loaded.refusal = loaded.stamped.refusal(at, "wrong");
+        &source[check_semantics(&loaded)[0].span().start..]
     });
-    let places = located(faults.collect());
-    let written: Vec<&str> = places.iter().map(|e| &source[e.span().start..]).collect();
+    let written: Vec<&str> = written.collect();
     for header in ["Order -> Fee", "Run -> Nothing ! Output"] {
         let is_there = written.iter().any(|w| w.starts_with(header));
         assert!(is_there, "`{header}` is not in {written:#?}");

@@ -1,0 +1,40 @@
+PlainNumber from editor
+
+BlockPlace = Int
+
+BlockPlace & CountLines & ItemNth -> ItemSpot
+  ItemSpot = ItemSpot(
+    BlockPlace = BlockPlace + 1
+    & CountLines = Skipped(CountLines & 1)
+    & ItemNth = ItemNth - PlainNumber(Text)
+  )
+    when First(CountLines) = Text & ItemNth > PlainNumber(Text) & ItemNth >= 1
+  ItemSpot = ItemSpot(BlockPlace & InnerNth = ItemNth)
+    when First(CountLines) = Text & 1 <= ItemNth <= PlainNumber(Text)
+  ItemSpot = ItemSpot(BlockPlace = 0 & InnerNth = 0) when First(CountLines) = Nothing | ItemNth < 1
+
+CountLines = List(Text)
+
+CountLines & FaultRow & FaultSource -> FoundFault
+  FoundFault = FoundFault(
+    FaultPath = AfterText(Separator = "." & Text = BeforeText(Separator = " " & Text = FaultRow))
+    & FaultWords = AfterText(Separator = " " & Text = FaultRow)
+    & FaultSource
+    & ItemSpot(
+        BlockPlace = 1
+        & CountLines
+        & ItemNth = PlainNumber(
+            Text = BeforeText(Separator = "." & Text = BeforeText(Separator = " " & Text = FaultRow))
+          )
+      )
+  )
+
+FaultPath = Text
+FaultRow = Text
+FaultSource = Text
+FaultWords = Text
+FoundFault = FaultPath & FaultSource & FaultWords & ItemSpot
+FoundFaults = List(FoundFault)
+InnerNth = Int
+ItemNth = Int
+ItemSpot = BlockPlace & InnerNth

@@ -1,0 +1,23 @@
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+
+Movement -> Score
+  Score = Sheaf(
+    SheafTexts = (List(Text(Baton(Movement)))
+       then Joint(Mark = "\n" & Texts = ShownRefs(Movement))
+       then JobTexts(Movement))
+  )
+
+Score = Text
+ScoreName = Text
+
+Sheets -> Score
+  Score = "" when ScoreName != "verdict"
+  Score = Score(
+    Movement = Verdict(
+      Sheets = Skipped(Sheets & 1)
+      & VerdictStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    )
+  )
+    when ScoreName = "verdict"
+  ScoreName = BeforeText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))

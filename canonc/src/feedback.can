@@ -7,6 +7,7 @@ FileTitles & SourceWorlds & StampedProgram from canonc.stamped
 Invoice & Requisition from loaded
 LibraryAnswer from shipping
 Rehearsed from rehearsed
+Score from score
 Unread from written
 WrittenBindings from bindings
 
@@ -28,6 +29,7 @@ Phase & Text -> Feedback
             | "locating"
             | "rehearsed"
             | "ruling"
+            | "score"
             | "site"
             | "solved"
             | "stamped"
@@ -46,6 +48,7 @@ Phase & Text -> Feedback
   Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Rehearsed(Sheets(Text)) when Phase = "rehearsed"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
+  Feedback = Score(Sheets(Text)) when Phase = "score"
   Feedback = SiteGuide(Sheets(Text)) when Phase = "site"
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"

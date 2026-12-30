@@ -1,7 +1,7 @@
 use crate::error::{CanonError, Result, Span};
 use crate::laws::{self, Answered};
 use crate::prelude;
-use crate::reading::{declared, hand, sheets, Cargo, Fault, Filed, Read, Refused, Shelf};
+use crate::reading::{declared, sheets, Cargo, Filed, Read, Refused, Shelf};
 use crate::stamped::{Block, Stamped};
 use crate::written::{self, Declaration, Kind, Laid};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -137,8 +137,9 @@ pub struct LoadResult {
     /// a library, which needs no entry and builds to a component
     /// exporting its constructors.
     pub library: bool,
-    /// Why no body follows from them, reported once they are well typed.
-    pub refusal: Option<Fault>,
+    /// Why no body follows from the laws of a file, reported once they are
+    /// well typed: the rank of its block, that of a law and a message, or `""`.
+    pub refusal: String,
 }
 
 /// A user-authored Canon source file as the loader saw it on disk.
@@ -515,7 +516,6 @@ impl Loading {
             };
             told.found = answered;
             let items = told.items();
-            hand(file, &items);
             self.programs.insert(filed.berth(), items);
         }
     }
@@ -537,7 +537,7 @@ impl Loading {
         let question = laws::question(&read.leads, &near)?;
         let answer = crate::codegen::canonc::kept("solved", question);
         let answer = answer.unwrap_or_else(|| sheets(["0:the solver stopped on these laws"]));
-        Some(laws::answered(file.file, &read.items, &answer))
+        Some(laws::answered(&read.items, &answer))
     }
 
     /// What the program loads with what declares the types `families`, every
@@ -726,7 +726,7 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
     let spellings = cargo.spellings.clone() + &loading.found(&cargo.loaded);
     let wit = project_wit(loading.root.as_deref())?;
     let stamped = crate::stamped::expand(&blocks, [&cargo.homes, &spellings]);
-    let (local_sources, refusal, examples) = loading.sources(&cargo);
+    let (local_sources, refusal, examples) = loading.sources(&cargo, &stamped);
     Ok(LoadResult {
         wit,
         local_sources,
@@ -740,7 +740,11 @@ fn loaded(mut loading: Loading, families: &[&str], library: bool) -> Result<Load
 impl Loading {
     /// The files that the package wrote, the entries first, the first refusal
     /// of their laws, and the text of each of their examples.
-    fn sources(&mut self, cargo: &Cargo) -> (Vec<LoadedSource>, Option<Fault>, Examples) {
+    fn sources(
+        &mut self,
+        cargo: &Cargo,
+        stamped: &Stamped,
+    ) -> (Vec<LoadedSource>, String, Examples) {
         let others = cargo.loaded.iter();
         let others = others.filter(|berth| !self.entries.contains(berth));
         let (mut sources, mut refusal, mut examples) = (Vec::new(), None, HashMap::new());
@@ -751,7 +755,10 @@ impl Loading {
             let Some(Ok(told)) = self.told.get(&file.file) else {
                 continue;
             };
-            refusal = refusal.or_else(|| told.found.as_ref()?.refusal.clone());
+            refusal = refusal.or_else(|| {
+                let (rank, why) = told.found.as_ref()?.refusal.as_ref()?;
+                Some(stamped.refusal((file.file, *rank), why))
+            });
             let texts = told.read.examples.iter();
             examples.extend(texts.map(|(rank, text)| ((file.file, *rank), text.clone())));
             sources.push(LoadedSource {
@@ -761,7 +768,7 @@ impl Loading {
                 needs: cargo.needs.get(berth).cloned().unwrap_or_default(),
             });
         }
-        (sources, refusal, examples)
+        (sources, refusal.unwrap_or_default(), examples)
     }
 }
 

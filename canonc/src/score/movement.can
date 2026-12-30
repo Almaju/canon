@@ -1,0 +1,4 @@
+Baton = Text
+JobTexts = List(Text)
+Movement = Baton & JobTexts & ShownRefs
+ShownRefs = List(Text)
