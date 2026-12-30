@@ -45,7 +45,9 @@ pub fn addable() -> impl Iterator<Item = &'static BundledPackage> {
 /// `<project_root>/src/`.
 pub fn add(project_root: &Path, spec: &str) -> Result<AddOutcome, String> {
     match spec.rsplit_once('@') {
-        Some((url, tag)) if !url.is_empty() && !tag.is_empty() => add_git(project_root, url, tag),
+        Some((url, tag)) if !url.is_empty() && !tag.trim_start_matches('v').is_empty() => {
+            add_git(project_root, url, tag)
+        }
         _ => add_bundled(project_root, spec),
     }
 }
@@ -114,8 +116,7 @@ fn add_bundled(project_root: &Path, name: &str) -> Result<AddOutcome, String> {
 /// version (a leading `v` dropped).
 fn add_git(project_root: &Path, url: &str, tag: &str) -> Result<AddOutcome, String> {
     let version = tag.trim_start_matches('v');
-    let (ns, name) = crate::deps::named(url)?;
-    crate::deps::fetch(url, version)?;
+    let crate::deps::Reached { ns, name, .. } = crate::deps::reached(url, version)?.swap_remove(0);
     let replaced = remove_other_versions(project_root, &name, version)?;
     let pin = project_root.join("src").join(format!("{name}@{version}"));
     fs::create_dir_all(project_root.join("src"))

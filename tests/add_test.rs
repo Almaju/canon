@@ -473,6 +473,18 @@ fn unknown_names_missing_tags_and_the_prelude_are_refused() {
         "a URL without a tag has no version"
     );
 
+    for (source, message) in [
+        ("greet@1.0.0", "`greet` names no `<owner>/<name>`"),
+        ("https://example.com/acme/Say_Hi@1.0.0", "malformed dependency"),
+    ] {
+        let refused = canon(&["add", source], &dir);
+        let stderr = String::from_utf8_lossy(&refused.stderr);
+        assert!(
+            !refused.status.success() && stderr.contains(message),
+            "stderr: {stderr}"
+        );
+    }
+
     let prelude = canon(&["add", "canon"], &dir);
     assert!(!prelude.status.success());
     assert!(
