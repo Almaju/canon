@@ -59,8 +59,8 @@ Lexicon & Links & Sense & Sites & Title -> Apart
         & Bearings
       ) = False
   )
-    when Length(Homes(Sense)) > 1 & Length(Disputed) != 0
-  Apart = List() when Length(Homes(Sense)) <= 1 | Length(Disputed) = 0
+    when Length(Disputed) != 0 & Length(Homes(Sense)) > 1
+  Apart = List() when Length(Disputed) = 0 | Length(Homes(Sense)) <= 1
   Bearings = List(
     Taken(Homes(Sense) & 1)
     & (Lodging -> Text

@@ -12,50 +12,50 @@ AimedMovement = Movement
 
 BuildTarget & CommandLine -> VerbFault
   VerbFault = ""
-    when BidVerb(CommandLine) != ("publish" | "run")
+    when ((Length(BidArguments(CommandLine)) = 0 | TargetKind(BuildTarget) != "pair")
+         & BidVerb(CommandLine) = "run"
+         & TargetKind(BuildTarget) != "library")
       | (BidVerb(CommandLine) = "publish" & TargetKind(BuildTarget) != "pair")
-      | (BidVerb(CommandLine) = "run"
-           & TargetKind(BuildTarget) != "library"
-           & (TargetKind(BuildTarget) != "pair" | Length(BidArguments(CommandLine)) = 0))
+      | BidVerb(CommandLine) != ("publish" | "run")
   VerbFault = "error: `{TargetLabel(BuildTarget)}` is a library: it has no entry to run. `canon build` makes it a component exporting its constructors"
     when BidVerb(CommandLine) = "run" & TargetKind(BuildTarget) = "library"
   VerbFault = "error: a fullstack package builds two components; publish is one component per reference — build and push each entry separately"
     when BidVerb(CommandLine) = "publish" & TargetKind(BuildTarget) = "pair"
   VerbFault = "error: unexpected argument `{FirstWord(CommandWords = BidArguments(CommandLine))}`: a fullstack app takes no program arguments"
     when BidVerb(CommandLine) = "run"
-      & TargetKind(BuildTarget) = "pair"
       & Length(BidArguments(CommandLine)) != 0
+      & TargetKind(BuildTarget) = "pair"
 
 BuildTargets = List(BuildTarget)
 
 BuildTargets & CommandLine & JointLabel & PickedTargets -> StartFault
   AimedFault = AimedFault(BuildTargets & CommandLine & PickedTargets)
   StartFault = "error: `-p {BidMember(CommandLine)}` is only valid with a workspace target"
-    when Length(BuildTargets) != 0 & BidMember(CommandLine) != "" & JointLabel = ""
+    when BidMember(CommandLine) != "" & JointLabel = "" & Length(BuildTargets) != 0
   StartFault = "error: `canon run` on workspace `{JointLabel}` is ambiguous: pick a member\nhint: try one of:{
     RunHints(BuildTargets)
   }"
-    when Length(BuildTargets) != 0
-      & BidMember(CommandLine) = ""
-      & JointLabel != ""
+    when BidMember(CommandLine) = ""
       & BidVerb(CommandLine) = "run"
+      & JointLabel != ""
+      & Length(BuildTargets) != 0
   StartFault = "error: `{BidTarget(CommandLine)}` is not a Canon package (no `src/` tree of `.can` files) and none of its subdirectories is one\nhint: a package is a directory with `.can` files under `src/`; pass a `.can` file directly to compile in single-file mode"
     when Length(BuildTargets) = 0
   StartFault = "error: no member `{BidMember(CommandLine)}` in workspace `{JointLabel}`"
-    when Length(BuildTargets) != 0
-      & BidMember(CommandLine) != ""
+    when BidMember(CommandLine) != ""
       & JointLabel != ""
+      & Length(BuildTargets) != 0
       & Length(PickedTargets) = 0
   StartFault = "error: publish one package at a time — pass its directory, or `-p <name>`"
-    when Length(BuildTargets) != 0
-      & BidMember(CommandLine) = ""
-      & JointLabel != ""
+    when BidMember(CommandLine) = ""
       & BidVerb(CommandLine) = "publish"
+      & JointLabel != ""
+      & Length(BuildTargets) != 0
   StartFault = AimedFault
-    when Length(BuildTargets) != 0
-      & ((BidMember(CommandLine) = ""
-              & (JointLabel = "" | BidVerb(CommandLine) != ("publish" | "run")))
-           | (BidMember(CommandLine) != "" & JointLabel != "" & Length(PickedTargets) != 0))
+    when (((BidVerb(CommandLine) != ("publish" | "run") | JointLabel = "")
+            & BidMember(CommandLine) = "")
+         | (BidMember(CommandLine) != "" & JointLabel != "" & Length(PickedTargets) != 0))
+      & Length(BuildTargets) != 0
 
 BuildTargets & CommandLine & JointLabel & TourSlots -> StartMovement
   PickedTargets = Filtered(
@@ -122,14 +122,14 @@ CommandLine & MarkTexts & PlaceLook -> AimedMovement
     & JointLabel = ""
     & TourSlots = 3
   )
-    when PlaceKind(PlaceLook) = "package" & Contains(List = MarkTexts & "") = False
+    when Contains(List = MarkTexts & "") = False & PlaceKind(PlaceLook) = "package"
   AimedMovement = StartMovement(
     BuildTargets = MemberTargets(MarkTexts & PlaceFolders(PlaceLook))
     & CommandLine
     & JointLabel = "{BidTarget(CommandLine)}"
     & TourSlots = 2 + Length(MarkTexts)
   )
-    when PlaceKind(PlaceLook) != "package" & Contains(List = MarkTexts & "") = False
+    when Contains(List = MarkTexts & "") = False & PlaceKind(PlaceLook) != "package"
 
 CommandLine & PlaceLook -> PlacedMovement
   PlacedMovement = FaultMovement(TargetFault = "error: `{BidTarget(CommandLine)}` is neither a file nor a directory")

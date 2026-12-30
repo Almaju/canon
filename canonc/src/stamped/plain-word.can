@@ -13,8 +13,8 @@ Text -> IsLowerCase
 Text -> PlainWord
   AfterDot = Substring(Text & From = Length(BeforeDot) + 2 & To = Length(Text))
   BeforeDot = FirstText(Split(Separator = "." & Text))
-  PlainWord = PlainWord(Text = AfterDot) when IsLowerCase(Text = BeforeDot) & BeforeDot != Text
-  PlainWord = Text when IsLowerCase(Text = BeforeDot) = False | BeforeDot = Text
+  PlainWord = PlainWord(Text = AfterDot) when BeforeDot != Text & IsLowerCase(Text = BeforeDot)
+  PlainWord = Text when BeforeDot = Text | IsLowerCase(Text = BeforeDot) = False
 
 Texts -> FirstText
   FirstText = "" when First(Texts) = Nothing

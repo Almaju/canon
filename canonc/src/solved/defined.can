@@ -37,15 +37,15 @@ Defining & Rulebook & Task -> Rewinding | Nothing
 
 Defining & Rulebook & Task -> Rewound
   Rewound = List()
-    when IsWindable(Rulebook & Task)
+    when IsLooping(Rewinding) = False
+      & IsWindable(Rulebook & Task)
       & Rewinding(Defining & Rulebook & Task) = Rewinding
-      & IsLooping(Rewinding) = False
   Rewound = List()
     when IsWindable(Rulebook & Task) = False | Rewinding(Defining & Rulebook & Task) = Nothing
   Rewound = Precepts(Rewinding)
-    when IsWindable(Rulebook & Task)
+    when IsLooping(Rewinding)
+      & IsWindable(Rulebook & Task)
       & Rewinding(Defining & Rulebook & Task) = Rewinding
-      & IsLooping(Rewinding)
 
 Dictated = Expr
 
@@ -55,18 +55,18 @@ Equation & Inlets & Title -> Clausal
 
 Equation & Title -> IsVacuous
   IsVacuous
-    = Contains(
-          Contained = Text(Packed(Expr = Marked(Expr = Tenor(Equation) & Marks)))
-          & List(
-              Innards(Expr = Marked(Expr = Upshot(Equation) & Marks))
-              & (Expr -> Text = Packed(Expr))
-            )
-        )
-        | (Text(Title) = "String"
-             & Contains(
-                 Contained = Text(Packed(Expr = Tenor(Equation)))
-                 & Restatements(Expr = Upshot(Equation))
-               ))
+    = (Contains(
+             Contained = Text(Packed(Expr = Tenor(Equation)))
+             & Restatements(Expr = Upshot(Equation))
+           )
+           & Text(Title) = "String")
+        | Contains(
+            Contained = Text(Packed(Expr = Marked(Expr = Tenor(Equation) & Marks)))
+            & List(
+                Innards(Expr = Marked(Expr = Upshot(Equation) & Marks))
+                & (Expr -> Text = Packed(Expr))
+              )
+          )
   Marks = List(Vocables(Expr = Tenor(Equation)) & (Expr -> Text = Spoken(Expr)))
 
 Expr & Rulebook & Task -> Coil
@@ -115,7 +115,7 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
             ))
     & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
   )
-    when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) = 0
+    when First(Vacuities) = Nothing & Length(Defining) != 0 & Length(Rewound) = 0
   Defined = Finding(
     Items = Coil(
       Expr = Dictated(Clauses = Clauses(Defining = Rewound & Inlets & Title(Task)) & Inlets & Task)
@@ -124,7 +124,7 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
     )
     & Ranks = List(Defining & (Precept -> Rank = Rank(Precept)))
   )
-    when Length(Defining) != 0 & First(Vacuities) = Nothing & Length(Rewound) != 0
+    when First(Vacuities) = Nothing & Length(Defining) != 0 & Length(Rewound) != 0
   Defined = Finding(Items = List() & Ranks = List()) when Length(Defining) = 0
   Defining = Filtered(
     Precepts
@@ -133,7 +133,7 @@ Precepts & Ranks & Rulebook & Task -> Defined | Rebuff
   )
   Inlets = Inlets(Rulebook & Task)
   Rebuff = "{Label(Task)}: {Sigil(Precept)} says nothing"
-    when Length(Defining) != 0 & First(Vacuities) = Precept
+    when First(Vacuities) = Precept & Length(Defining) != 0
   Rewound = Rewound(Defining & Rulebook & Task)
   Vacuities = Filtered(Defining & IsVacuous(Equation(Precept) & Title(Task)))
 
@@ -152,9 +152,9 @@ Rulebook & Task & Title -> Spool
 
 Rulebook & Task -> IsWindable
   IsWindable
-    = (Text(Base(Rulebook & Type(Arrow(Task)))) = "List"
-         & (Length(Intake(Task)) != 1
-              | Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) != "List"))
+    = ((Length(Intake(Task)) != 1
+            | Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) != "List")
+         & Text(Base(Rulebook & Type(Arrow(Task)))) = "List")
 
 Spool = Item
 Vacuities = Precepts

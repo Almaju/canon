@@ -87,7 +87,8 @@ joins comparisons with `&` and `|`:
 
 **In the case it names, the value is known by that name.** Under
 `when Size(Text) = Size`, `Size` is the size that was found; under
-`when Tree = Branch`, `Branch` is the branch:
+`when Tree = Branch`, `Branch` is the branch. One name cannot be two values
+of a law:
 
 ```canon
 Branch = Left & Right & Value

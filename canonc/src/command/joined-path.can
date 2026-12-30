@@ -2,8 +2,8 @@ FolderPath = Text
 
 FolderPath & PathName -> JoinedPath
   JoinedPath = "{FolderPath}/{PathName}"
-    when FolderPath != "" & EndsWith(Text(FolderPath) & "/") = False
-  JoinedPath = "{FolderPath}{PathName}" when FolderPath = "" | EndsWith(Text(FolderPath) & "/")
+    when EndsWith(Text(FolderPath) & "/") = False & FolderPath != ""
+  JoinedPath = "{FolderPath}{PathName}" when EndsWith(Text(FolderPath) & "/") | FolderPath = ""
 
 JoinedPath = Text
 PathEnd = Text

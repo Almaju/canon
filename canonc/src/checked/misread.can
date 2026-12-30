@@ -2,7 +2,7 @@ Arrow & Call & Expr & Field & Match & Method & Step & Type & Types from canonc
 
 Count & Goal & Registry & Title -> IsOffered
   IsOffered
-    = ((Count = 0 & Contains(Contained = Goal & Lineage(Registry & Title)))
+    = ((Contains(Contained = Goal & Lineage(Registry & Title)) & Count = 0)
          | IsNative(Count & Goal & Root = Root(Registry & Title))
          | Length(
              Filtered(
@@ -13,15 +13,15 @@ Count & Goal & Registry & Title -> IsOffered
 
 Count & Goal & Root -> IsNative
   IsNative
-    = (Goal = "Unfolded"
-         | (Root = ("Float" | "Int")
-              & Goal = ("Difference" | "Eq" | "Lt" | "Product" | "Quotient" | "Remainder" | "Sum"))
-         | (Root = "Int" & Goal = ("Quotient_" | "Remainder_"))
-         | (Root = "Int" & Goal = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight"))
-         | (Root = "List" & Goal = ("Append" | "At" | "Joined" | "Mapped" | "Skip" | "Take"))
-         | (Root = "Stream" & Goal = ("Mapped" | "Take"))
-         | (Root = "String" & Goal = ("ByteAt" | "Eq" | "Joined" | "Lt"))
-         | (Root = ("Bool" | "Float" | "Int" | "String") & Goal = ("Eprint" | "Print")))
+    = ((Goal = ("Append" | "At" | "Joined" | "Mapped" | "Skip" | "Take") & Root = "List")
+         | (Goal = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight") & Root = "Int")
+         | (Goal = ("ByteAt" | "Eq" | "Joined" | "Lt") & Root = "String")
+         | (Goal = ("Difference" | "Eq" | "Lt" | "Product" | "Quotient" | "Remainder" | "Sum")
+              & Root = ("Float" | "Int"))
+         | (Goal = ("Eprint" | "Print") & Root = ("Bool" | "Float" | "Int" | "String"))
+         | (Goal = ("Mapped" | "Take") & Root = "Stream")
+         | (Goal = ("Quotient_" | "Remainder_") & Root = "Int")
+         | Goal = "Unfolded")
     when Count = 1
   IsNative = Contains(
     Contained = "{Root} {Goal}"
@@ -42,9 +42,9 @@ Count & Index & Title -> Miscounted
 
 Expr & Index & Registry & Scope -> Recounted
   Recounted = Miscounted(Count(Scope & Title = Heard) & Index & Title = Heard)
-    when Heard(Expr) = Heard & Count(Scope & Title = Heard) != 0
+    when Count(Scope & Title = Heard) != 0 & Heard(Expr) = Heard
   Recounted = Outnumbered(Index & Registry & Title = Sense(Expr & Registry))
-    when Heard(Expr) = Heard & Count(Scope & Title = Heard) = 0
+    when Count(Scope & Title = Heard) = 0 & Heard(Expr) = Heard
   Recounted = Outnumbered(Index & Registry & Title = Sense(Expr & Registry))
     when Heard(Expr) = Nothing
 
@@ -52,50 +52,50 @@ Expr & Registry & Scope -> Misread
   Misread = List(Text)() when Latest(Expr) = Nothing
   Misread = List(Text)() when Latest(Expr) = Step & Step = (Call | Match | Method | Try)
   Misread = Recounted(Expr = Earlier(Expr) & Index(Field) & Registry & Scope)
-    when Latest(Expr) = Step & Step = Field & Index(Field) >= 0
+    when Index(Field) >= 0 & Latest(Expr) = Step & Step = Field
   Misread = Unfielded(
     Field
     & Registry
     & Sense = Specific(Expr = Earlier(Expr) & Registry)
     & Title = Sense(Expr = Earlier(Expr) & Registry)
   )
-    when Latest(Expr) = Step & Step = Field & Index(Field) < 0
+    when Index(Field) < 0 & Latest(Expr) = Step & Step = Field
 
 Expr & Registry -> Specific
   Specific = Heard
     when Heard(Expr) = Heard
-      & IsFiled(Declarations(Registry) & Title = Heard)
       & IsChosen(Choices(Registry) & Title = Heard)
+      & IsFiled(Declarations(Registry) & Title = Heard)
   Specific = Sense(Expr & Registry)
-    when Heard(Expr) = Heard
-      & (IsFiled(Declarations(Registry) & Title = Heard) = False
-           | IsChosen(Choices(Registry) & Title = Heard) = False)
+    when (IsChosen(Choices(Registry) & Title = Heard) = False
+         | IsFiled(Declarations(Registry) & Title = Heard) = False)
+      & Heard(Expr) = Heard
   Specific = Sense(Expr & Registry) when Heard(Expr) = Nothing
 
 Field & Registry & Sense & Title -> Unfielded
   IsRead
-    = Contains(Contained = Field & Titles(Types = Contents(Registry & Title = Sense)))
-        | Contains(Contained = Field & Skipped(Lineage(Registry & Title = Sense) & 1))
+    = Contains(Contained = Field & Skipped(Lineage(Registry & Title = Sense) & 1))
+        | Contains(Contained = Field & Titles(Types = Contents(Registry & Title = Sense)))
   Unfielded = List("field access `.{Field}` on `{Sense}`: not a product field")
-    when Title != "<unknown>"
-      & Field != Sense
-      & IsRead = False
+    when Field != Sense
       & IsGiven(Goal = Field & Registry & Title = Sense) = False
+      & IsRead = False
       & Length(Contents(Registry & Title = Sense)) = 0
+      & Title != "<unknown>"
   Unfielded = List("the value already is a `{Field}`: drop `.{Field}`")
-    when Title != "<unknown>" & Field = Sense
+    when Field = Sense & Title != "<unknown>"
   Unfielded = List("type `{Sense}` has no field `{Field}`")
-    when Title != "<unknown>"
-      & Field != Sense
-      & IsRead = False
+    when Field != Sense
       & IsGiven(Goal = Field & Registry & Title = Sense) = False
-      & Length(Contents(Registry & Title = Sense)) != 0
-  Unfielded = List("type `{Sense}` has no field `{Field}`: `-> {Field}` constructs one")
-    when Title != "<unknown>"
-      & Field != Sense
       & IsRead = False
+      & Length(Contents(Registry & Title = Sense)) != 0
+      & Title != "<unknown>"
+  Unfielded = List("type `{Sense}` has no field `{Field}`: `-> {Field}` constructs one")
+    when Field != Sense
       & IsGiven(Goal = Field & Registry & Title = Sense)
-  Unfielded = List(Text)() when Title != "<unknown>" & Field != Sense & IsRead
+      & IsRead = False
+      & Title != "<unknown>"
+  Unfielded = List(Text)() when Field != Sense & IsRead & Title != "<unknown>"
   Unfielded = List(Text)() when Title = "<unknown>"
 
 Goal & Registry & Title -> IsGiven
@@ -103,11 +103,11 @@ Goal & Registry & Title -> IsGiven
 
 Index & Registry & Title -> Outnumbered
   Outnumbered = List("a `{Title}` has {Exponent(Type)} `{Title(Type)}`, no {Index}")
-    when First(Multiples(Registry & Title)) = Type & (Index < 1 | Index > Exponent(Type))
+    when (Index < 1 | Index > Exponent(Type)) & First(Multiples(Registry & Title)) = Type
   Outnumbered = List("positional access `.{Index}` applies only to repetition parameters (`T^N` inputs)")
     when First(Multiples(Registry & Title)) = Nothing
   Outnumbered = List(Text)()
-    when First(Multiples(Registry & Title)) = Type & 1 <= Index <= Exponent(Type)
+    when 1 <= Index <= Exponent(Type) & First(Multiples(Registry & Title)) = Type
 
 IsGiven = Bool
 IsNative = Bool

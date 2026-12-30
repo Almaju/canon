@@ -28,9 +28,9 @@ Ledger & Query & Row & Spot & Trip -> Sought
     Trip
     & Finds = (Finds(Trip)
          then Reading(
-                Status = 404
+                Query = Asked(Nodes = (Query then Rows(Ledger & Spot)) & Word = "Found0{Title(Ledger)}")
+                & Status = 404
                 & Title = Title(Row)
-                & Query = Asked(Nodes = (Query then Rows(Ledger & Spot)) & Word = "Found0{Title(Ledger)}")
               ))
     & View = View(
         View(Trip)

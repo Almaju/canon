@@ -7,10 +7,10 @@ Among = Kinds
 Among & Chain & Needed & Passage -> IsAsked
   Entrance = Foremost(Kinds = Entrances(Passage))
   IsAsked
-    = (Length(Entrances(Passage)) = 1
-         & Length(Answers(Passage)) >= Needed
+    = ((Contains(Contained = Kind(Entrance) & Among) | Length(Among) = 0)
          & Contains(Contained = Kind(Entrance) & Kinds = Skipped(Chain & 1))
-         & (Length(Among) = 0 | Contains(Contained = Kind(Entrance) & Among)))
+         & Length(Answers(Passage)) >= Needed
+         & Length(Entrances(Passage)) = 1)
 
 Among & Glossary & Needed & Title -> IsAsking
   Chain = Chain(Glossary & Kind = Simple(Title))
@@ -51,9 +51,9 @@ Expr & Kinds & Node & Setting & Title -> Unasked
 Expr & Node & Offered & Setting & Title -> Doubt
   Doubt = Hushed(Node & Setting & Title)
     when Ground = Nothing & IsDue(Glossary(Setting) & Offered & Title)
-  Doubt = Hushed(Node & Setting & Title) when Ground = Subject & First(Literals) = Nothing
+  Doubt = Hushed(Node & Setting & Title) when First(Literals) = Nothing & Ground = Subject
   Doubt = Judging(Literal & Node & Setting & Subject & Title)
-    when Ground = Subject & First(Literals) = Literal
+    when First(Literals) = Literal & Ground = Subject
   Doubt = List() when Ground = Nothing & IsDue(Glossary(Setting) & Offered & Title) = False
   Ground = Ground(Known(Title & Vocabulary(Glossary(Setting))))
   Literals = Literals(Nature(Expr))
@@ -61,9 +61,9 @@ Expr & Node & Offered & Setting & Title -> Doubt
 Glossary & Offered & Title -> IsDue
   Chains = Chain(Glossary & Kind = Foremost(Kinds = Offered))
   IsDue
-    = (Length(Offered) != 0
-         & Contains(Contained = Kind(Simple(Title)) & Kinds = Chains) = False
-         & IsAsking(Among = Chains & Glossary & Needed = 2 & Title))
+    = (Contains(Contained = Kind(Simple(Title)) & Kinds = Chains) = False
+         & IsAsking(Among = Chains & Glossary & Needed = 2 & Title)
+         & Length(Offered) != 0)
 
 Ground = Node | Nothing
 Hushed = Traces
@@ -88,9 +88,9 @@ Needed = Int
 
 Node & Setting & Title -> Hushed
   Ground = Ground(Known(Title & Vocabulary(Glossary(Setting))))
-  Hushed = List() when Title(Setting) = Title & (Ground = Nothing | IsTelling(Setting))
+  Hushed = List() when (Ground = Nothing | IsTelling(Setting)) & Title(Setting) = Title
   Hushed = Query(Node & Setting & Title)
-    when Title(Setting) != Title | (Ground != Nothing & IsTelling(Setting) = False)
+    when (Ground != Nothing & IsTelling(Setting) = False) | Title(Setting) != Title
 
 Node & Setting & Title -> Query
   IsKept = IsAsking(Among = List() & Glossary(Setting) & Needed = 1 & Title)

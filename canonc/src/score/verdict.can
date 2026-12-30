@@ -46,9 +46,9 @@ BlockOwner & OwnerLines & SettledFaults -> PlaceJob
 
 BlockOwner & OwnerLines -> OwnerRank
   OwnerRank = 1 when Length(OwnerLines) = 0
-  OwnerRank = 2 when Length(OwnerLines) != 0 & FirstLine(LineRest = OwnerLines) = "{BlockOwner}"
+  OwnerRank = 2 when FirstLine(LineRest = OwnerLines) = "{BlockOwner}" & Length(OwnerLines) != 0
   OwnerRank = OwnerRank(BlockOwner & OwnerLines = Skipped(OwnerLines & 1)) + 1
-    when Length(OwnerLines) != 0 & FirstLine(LineRest = OwnerLines) != "{BlockOwner}"
+    when FirstLine(LineRest = OwnerLines) != "{BlockOwner}" & Length(OwnerLines) != 0
 
 BlockOwner & SettledFaults -> FaultGroups
   FaultGroups = List(
@@ -249,9 +249,9 @@ Sheets & VerdictStep -> Verdict
   )
     when VerdictStep != ("placed" | "ruled" | "sited")
   Verdict = Movement(Baton = "" & JobTexts = List(Text)() & ShownRefs = List(Text)())
-    when VerdictStep = "ruled" & Length(FoundFaults) = 0
+    when Length(FoundFaults) = 0 & VerdictStep = "ruled"
   Verdict = Movement(Baton = "verdict sited" & JobTexts = List(Text)() & ShownRefs = SitedRefs)
-    when VerdictStep = "ruled" & Length(FoundFaults) != 0
+    when Length(FoundFaults) != 0 & VerdictStep = "ruled"
   VerdictRefs = "1.1" then "1.6" then "3" then "7"
 
 Sheets -> FilePlaceRows

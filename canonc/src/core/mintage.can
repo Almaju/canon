@@ -15,19 +15,19 @@ Aim & Glossary & Kind & Kinds -> Turnstile
 
 Aim & Glossary & Kinds -> Transfer
   Transfer = Refusing(Expr = Worded(Title = Cored(Title = Refused(Kinds))) & Glossary & Kind & Kinds = Aim)
-    when Length(Kinds) = 1 & First(Kinds) = Kind
+    when First(Kinds) = Kind & Length(Kinds) = 1
   Transfer = Told(
     Arms = List(Kinds & (Kind -> Arm = Turnstile(Aim & Glossary & Kind & Kinds)))
     & Expr = Worded(Title = Cored(Title = Refused(Kinds)))
   )
-    when Length(Kinds) != 1 | First(Kinds) = Nothing
+    when First(Kinds) = Nothing | Length(Kinds) != 1
 
 Aim & Kinds -> IsHauled
   IsHauled
-    = (Length(Barred(Kinds)) != 0
-         & Length(Aim) > 1
-         & Refused(Kinds = Barred(Kinds)) != Refused(Kinds = Aim)
-         & Length(Filtered(Barred(Kinds) & Contains(Contained = Kind & Kinds = Aim) = False)) = 0)
+    = (Length(Aim) > 1
+         & Length(Barred(Kinds)) != 0
+         & Length(Filtered(Barred(Kinds) & Contains(Contained = Kind & Kinds = Aim) = False)) = 0
+         & Refused(Kinds = Barred(Kinds)) != Refused(Kinds = Aim))
 
 Coins = List(Mint)
 Conveyance = Freight & Route
@@ -125,10 +125,10 @@ Setting & Trace -> Portage
   )
     when Trace = Baring
   Portage = List()
-    when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = False
+    when IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) = False & Trace = Escaping
   Portage = List() when Trace = (Fault | Giving | Provenance | Shelved | Touching)
   Portage = List(Haulage(Kinds = Escaping & Setting))
-    when Trace = Escaping & IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping)
+    when IsHauled(Aim = Barred(Kinds = Goal(Setting)) & Kinds = Escaping) & Trace = Escaping
 
 Setting & Traces -> Conveyances
   Conveyances = Folded(

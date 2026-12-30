@@ -32,10 +32,10 @@ Expanded -> Dumped
   Dumped = Text(Tale = Gone(Expanded & Items = Items(Expanded) & Tale = Tale(Items = List() & Text = "")))
 
 Glossary & Item & Tale -> Added
-  Added = Enquired when Item = Passage & Enquired(Glossary & Passage & Tale) = Enquired
+  Added = Enquired when Enquired(Glossary & Passage & Tale) = Enquired & Item = Passage
   Added = Tale when Item = (Declared | Example)
   Added = Tale(Tale & Text = "{Text(Tale)}error {Message(Fault)}\n")
-    when Item = Passage & Enquired(Glossary & Passage & Tale) = Fault
+    when Enquired(Glossary & Passage & Tale) = Fault & Item = Passage
 
 Glossary & Passage & Tale -> Enquired | Fault
   Enquired = Tale when Address(Passage) = Nothing

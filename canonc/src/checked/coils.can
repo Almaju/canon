@@ -55,10 +55,10 @@ Program & Registry -> Coils
 
 Registry & Title -> IsHandle
   IsHandle = False
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Typedef)
+    when Item = (Arrow | Typedef) & Value(Key = Title & Map = Declarations(Registry)) = Item
   IsHandle = False when Value(Key = Title & Map = Declarations(Registry)) = Nothing
   IsHandle = IsFunctional(Signature)
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = Signature
+    when Item = Signature & Value(Key = Title & Map = Declarations(Registry)) = Item
 
 Ropes & Winding -> IsCoiled
   IsCoiled = Contains(

@@ -5,6 +5,6 @@
 (False | True) = True
 Opposite(False) = True
 Opposite(Opposite(True)) = True
+(Quotient(1 & 0) = 0 | True) = True
 (True & False) = False
 (True & True) = True
-(True | Quotient(1 & 0) = 0) = True

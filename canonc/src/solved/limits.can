@@ -4,12 +4,12 @@ Title from kinds
 
 Claim & Title & Worth -> IsLimiting
   IsLimiting
-    = (Stripe(Notion = Claim) = Invoking
-         & Stripe(Notion = Worth) = Invoking
-         & Length(Notions(Notion = Worth)) = 0
+    = (IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title)
          & Length(Notions(Notion = Claim)) = 2
-         & IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title)
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying)
+         & Length(Notions(Notion = Worth)) = 0
+         & Stripe(Notion = Claim) = Invoking
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying
+         & Stripe(Notion = Worth) = Invoking)
 
 Claim & Title & Worth -> Limits
   Limits = List(

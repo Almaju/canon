@@ -7,10 +7,10 @@ Glossary & Head -> Reckoning
 Glossary & Kind & Wanted -> Metered
   Is = Head(Kind = Sized(Glossary & Kind))
   IsAstray
-    = (Is != Wished
-         & (Is != ("" | "Duration") | Wished != ("" | "Duration"))
-         & IsNumeric(Glossary & Kind)
-         & IsNumeric(Glossary & Kind = Wanted))
+    = ((Is != ("" | "Duration") | Wished != ("" | "Duration"))
+         & Is != Wished
+         & IsNumeric(Glossary & Kind = Wanted)
+         & IsNumeric(Glossary & Kind))
   Metered = "a `{Spelled(Kind = Wanted)}` is {Reckoning(Glossary & Head = Wished)}, and this is {
     Meter(Head = Is)
   }"

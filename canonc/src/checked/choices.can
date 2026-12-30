@@ -64,24 +64,24 @@ Registry & Title -> Choosing
 
 Registry & Title -> Members
   Members = List(Text)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
+    when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
   Members = List(Text)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+    when Item = Typedef
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Members = List(Variants & (Type -> Text = Title(Type)))
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
+    when Item = Typedef
       & Shape(Typedef) = Variants
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Members = Prelude(Title) when Value(Key = Title & Map = Declarations(Registry)) = Nothing
 
 Registry & Title -> Widened
   Widened = List(Text)
-    when Value(Key = Title & Map = Choices(Registry)) = Text
-      & Length(Members(Registry & Title = Root(Registry & Title))) = 0
+    when Length(Members(Registry & Title = Root(Registry & Title))) = 0
+      & Value(Key = Title & Map = Choices(Registry)) = Text
   Widened = List(Text)()
-    when Value(Key = Title & Map = Choices(Registry)) = Text
-      & Length(Members(Registry & Title = Root(Registry & Title))) != 0
+    when Length(Members(Registry & Title = Root(Registry & Title))) != 0
+      & Value(Key = Title & Map = Choices(Registry)) = Text
   Widened = List(Text)() when Value(Key = Title & Map = Choices(Registry)) = Nothing
 
 Supplied = Choices

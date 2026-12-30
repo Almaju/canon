@@ -1,5 +1,5 @@
 Arguments & Arms & Arrow & Call & Decimal & Expr & Field & Match & Named & Number & Operand & Quoted & Step & Steps & Types & Word from canonc
-Numeral from written
+Numeral & PlainDecimal from written
 Title from kinds
 
 Arguments & Expr & Title -> Piped
@@ -31,10 +31,10 @@ Expr & Title -> Yielded
 
 Expr -> Prongs
   Prongs = Arguments(Call)
-    when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) = ""
+    when Length(Steps(Expr)) = 0 & Named(Type(Call)) = "" & Operand(Expr) = Call
   Prongs = List(Expr) when Length(Steps(Expr)) != 0
+  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Named(Type(Call)) != "" & Operand(Expr) = Call
   Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) != Call
-  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call & Named(Type(Call)) != ""
 
 Expr -> Raised
   Raised = Expr(Expr & Steps = (Steps(Expr) then Step(Try)))
@@ -49,7 +49,7 @@ Number -> Counted
     & Expr = Counted(Number = 0)
     & Title = "Difference"
   )
-    when Number < 0 & Number != Least
+    when Number != Least & Number < 0
   Counted = Piped(
     Arguments = List(Counted(Number = 1))
     & Expr = Counted(Number = Number + 1)
@@ -59,7 +59,7 @@ Number -> Counted
   Least = 0 - 9223372036854775807 - 1
 
 Numeral -> Fractioned
-  Fractioned = Expr(Operand(Decimal = Unscaled(Numeral)) & Steps = List())
+  Fractioned = Expr(Operand(Decimal = PlainDecimal(Numeral)) & Steps = List())
     when StartsWith(Numeral & "-") = False
   Fractioned = Piped(
     Arguments = List(Fractioned(Numeral = Substring(Numeral & From = 2 & To = Length(Numeral))))

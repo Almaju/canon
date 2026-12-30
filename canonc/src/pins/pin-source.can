@@ -7,8 +7,8 @@ PinSource -> RepoFolder
       Split(
         Separator = "/"
         & Text = SplitPart(
-            SplitRank = 2
-            & SplitPieces = Split(Separator = "//" & Text = SourceRest(PinSource))
+            SplitPieces = Split(Separator = "//" & Text = SourceRest(PinSource))
+            & SplitRank = 2
           )
       )
       & Text != ""
@@ -33,11 +33,11 @@ PinSource -> RepoOwner
   )
 
 PinSource -> RepoUrl
-  RepoUrl = "{SplitPart(SplitRank = 1 & SplitPieces = Split(Separator = "://" & Text(PinSource)))}://{
-    SplitPart(SplitRank = 1 & SplitPieces = Split(Separator = "//" & Text = SourceRest(PinSource)))
+  RepoUrl = "{SplitPart(SplitPieces = Split(Separator = "://" & Text(PinSource)) & SplitRank = 1)}://{
+    SplitPart(SplitPieces = Split(Separator = "//" & Text = SourceRest(PinSource)) & SplitRank = 1)
   }"
     when Contains(Text(PinSource) & "://")
-  RepoUrl = SplitPart(SplitRank = 1 & SplitPieces = Split(Separator = "//" & Text = SourceRest(PinSource)))
+  RepoUrl = SplitPart(SplitPieces = Split(Separator = "//" & Text = SourceRest(PinSource)) & SplitRank = 1)
     when Contains(Text(PinSource) & "://") = False
 
 PinSource -> SourceFault
@@ -46,7 +46,7 @@ PinSource -> SourceFault
     when Length(SourceSegments(PinSource)) < 2
 
 PinSource -> SourceRest
-  SourceRest = SplitPart(SplitRank = 2 & SplitPieces = Split(Separator = "://" & Text(PinSource)))
+  SourceRest = SplitPart(SplitPieces = Split(Separator = "://" & Text(PinSource)) & SplitRank = 2)
     when Contains(Text(PinSource) & "://")
   SourceRest = Text(PinSource) when Contains(Text(PinSource) & "://") = False
 
@@ -69,11 +69,11 @@ SourceSegments = List(Text)
 
 SourceSegments -> LastSegment
   LastSegment = SplitPart(
-    SplitRank = 1
-    & SplitPieces = Split(
-        Separator = ".git"
-        & Text = Folded(SourceSegments & LastSegment = "" & (LastSegment & Text -> LastSegment = Text))
-      )
+    SplitPieces = Split(
+      Separator = ".git"
+      & Text = Folded(SourceSegments & LastSegment = "" & (LastSegment & Text -> LastSegment = Text))
+    )
+    & SplitRank = 1
   )
 
 SplitPart = Text

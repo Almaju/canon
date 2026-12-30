@@ -18,9 +18,9 @@ HeldShape = Shape
 HeldShape -> TupleText | Unbindable
   RowParts = ArmParts(Arms(Shape(HeldShape)))
   TupleText = TogetherText(PartTexts = RowParts)
-    when Length(Unique(Texts = RowParts)) = 1 & Length(RowParts) > 1
+    when Length(RowParts) > 1 & Length(Unique(Texts = RowParts)) = 1
   Unbindable = "inline tuple of arity {Length(RowParts)} with parts of different types"
-    when Length(Unique(Texts = RowParts)) != 1 | Length(RowParts) <= 1
+    when Length(RowParts) <= 1 | Length(Unique(Texts = RowParts)) != 1
 
 HostTitle = Text
 
@@ -32,7 +32,7 @@ HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
                & ItemName = LeafTitle
                & ItemText = "{ItemBody}{WorldText(HostTitle & KeyLeaf)}\n  \"{KeyLeaf}\""
              )
-    when IsDeferred(Shape) = False & First(UnpassedArms) = Nothing
+    when First(UnpassedArms) = Nothing & IsDeferred(Shape) = False
   ItemBody = "{InputText(ParameterArms)} -> {
     ChoiceText(
       WitChoices = Unique(
@@ -44,7 +44,7 @@ HostTitle & KeyLeaf & Lore & Shape -> FunctionItems | Unbindable
   ParameterArms = Skipped(Arms(Shape) & 1)
   Unbindable = "async (v1 skips async)" when IsDeferred(Shape)
   Unbindable = "parameter `{Label(Arm)}` (no Canon value passes as it)"
-    when IsDeferred(Shape) = False & First(UnpassedArms) = Arm
+    when First(UnpassedArms) = Arm & IsDeferred(Shape) = False
   UnpassedArms = Filtered(ParameterArms & IsPassed(Arm & Lore) = False)
 
 HostTitle & KeyLeaf -> WorldText
@@ -84,9 +84,9 @@ KeyLeaf = Text
 
 KeyLeaf & NthHeld -> RefusalChoices | Unbindable
   RefusalChoices = HeldChoices(Held = NthHeld(Arms(Shape) & 2))
-    when NthHeld = Shape & Family(Shape) = "result" & IsBuilder(KeyLeaf) = False
+    when Family(Shape) = "result" & IsBuilder(KeyLeaf) = False & NthHeld = Shape
   RefusalChoices = List(Text)()
-    when NthHeld = Shape & (Family(Shape) != "result" | IsBuilder(KeyLeaf))
+    when (Family(Shape) != "result" | IsBuilder(KeyLeaf)) & NthHeld = Shape
   RefusalChoices = List(Text)() when NthHeld = Nothing
 
 KeyLeaf -> IsBuilder
@@ -117,9 +117,9 @@ Shape -> IsDeferred
 
 Shape -> IsTupleRow
   IsTupleRow
-    = (Family(Shape) = "list"
-         & Length(Arms(Shape)) = 1
-         & Family(Shape = HeldShape(Held = NthHeld(Arms(Shape) & 1))) = "tuple")
+    = (Family(Shape = HeldShape(Held = NthHeld(Arms(Shape) & 1))) = "tuple"
+         & Family(Shape) = "list"
+         & Length(Arms(Shape)) = 1)
 
 TupleText = Text
 UnpassedArms = Arms

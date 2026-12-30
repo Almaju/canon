@@ -10,8 +10,8 @@ Coinage & Sense -> IsAkin
 
 Coinage & Sense -> Welcomed
   IsHere
-    = (IsAkin(Coinage & Sense)
-         & Contains(Contained = Lodging(Volume(Coinage)) & Homes(Sense)) = False)
+    = (Contains(Contained = Lodging(Volume(Coinage)) & Homes(Sense)) = False
+         & IsAkin(Coinage & Sense))
   Welcomed = Sense when IsHere = False
   Welcomed = Sense(Sense & Homes = (Homes(Sense) then Lodging(Volume(Coinage)))) when IsHere
 

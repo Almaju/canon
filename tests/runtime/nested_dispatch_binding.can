@@ -22,7 +22,7 @@ Tokens = Cons | Nil
 
 Tokens -> Counted
   Counted = 0 when Tokens = Nil
-  Counted = Counted(Tail(Cons)) + 1 when Tokens = Cons & Head(Cons) = Name
-  Counted = Counted(Tail(Cons)) + 100 when Tokens = Cons & Head(Cons) = Number
+  Counted = Counted(Tail(Cons)) + 1 when Head(Cons) = Name & Tokens = Cons
+  Counted = Counted(Tail(Cons)) + 100 when Head(Cons) = Number & Tokens = Cons
 
 Words = Text

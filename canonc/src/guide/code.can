@@ -19,28 +19,28 @@ Cursor & Desk & Drawn & Nest & Script -> Scribed
 Cursor & Nest & Script -> Stroke
   Edge = WordEdge(Cursor & Source = Text(Script))
   Stroke = Substring(Script & From = Cursor & To = Cursor)
-    when Edge <= Cursor
-      & (IsQuoting(Nest) = False
-           | (Twosome != ("{{{{" | "}}}}") & StartsWith(Twosome & "\\") = False))
+    when ((StartsWith(Twosome & "\\") = False & Twosome != ("{{{{" | "}}}}"))
+         | IsQuoting(Nest) = False)
+      & Edge <= Cursor
   Stroke = Substring(Script & From = Cursor & To = Edge - 1) when Edge > Cursor
   Stroke = Twosome
-    when Edge <= Cursor & IsQuoting(Nest) & (Twosome = ("{{{{" | "}}}}") | StartsWith(Twosome & "\\"))
+    when (StartsWith(Twosome & "\\") | Twosome = ("{{{{" | "}}}}")) & Edge <= Cursor & IsQuoting(Nest)
   Twosome = Substring(Script & From = Cursor & To = Cursor + 1)
 
 Desk & Nest & Stroke -> Inked
-  Inked = "</i>{Stroke}" when Stroke = "{{" & IsQuoting(Nest)
-  Inked = "<i>{Escaped(Stroke)}" when Stroke = "\"" & IsQuoting(Nest) = False
-  Inked = "{Escaped(Stroke)}</i>" when Stroke = "\"" & IsQuoting(Nest)
-  Inked = "{Stroke}<i>" when Stroke = "}}" & IsQuoting(Nest = Outer(Nest))
-  Inked = Stroke when Stroke = "{{" & IsQuoting(Nest) = False
-  Inked = Stroke when Stroke = "}}" & IsQuoting(Nest = Outer(Nest)) = False
+  Inked = "</i>{Stroke}" when IsQuoting(Nest) & Stroke = "{{"
+  Inked = "<i>{Escaped(Stroke)}" when IsQuoting(Nest) = False & Stroke = "\""
+  Inked = "{Escaped(Stroke)}</i>" when IsQuoting(Nest) & Stroke = "\""
+  Inked = "{Stroke}<i>" when IsQuoting(Nest = Outer(Nest)) & Stroke = "}}"
+  Inked = Stroke when IsQuoting(Nest = Outer(Nest)) = False & Stroke = "}}"
+  Inked = Stroke when IsQuoting(Nest) = False & Stroke = "{{"
   Inked = Text(<a href="{Root(Desk)}type/{Stroke}.html">{Stroke}</a>)
-    when Stroke != ("\"" | "{{" | "}}")
-      & IsQuoting(Nest) = False
+    when IsQuoting(Nest) = False
+      & Stroke != ("\"" | "{{" | "}}")
       & Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) != Nothing
   Inked = Text(Escaped(Stroke))
-    when Stroke != ("\"" | "{{" | "}}")
-      & (IsQuoting(Nest) | Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) = Nothing)
+    when (IsQuoting(Nest) | Value(Key = Text(Stroke) & Map = Names(Shelf(Desk))) = Nothing)
+      & Stroke != ("\"" | "{{" | "}}")
 
 Desk & Script -> Code
   Code = Html(Scribed(Cursor = 1 & Desk & Drawn = "" & Nest = "" & Script))
@@ -54,10 +54,10 @@ IsQuoting = Bool
 Nest = Text
 
 Nest & Stroke -> Nested
-  Nested = "{Nest}{Stroke}" when Stroke = "\"" & IsQuoting(Nest) = False
+  Nested = "{Nest}{Stroke}" when IsQuoting(Nest) = False & Stroke = "\""
   Nested = "{Nest}{Stroke}" when Stroke = "{{"
   Nested = Nest when Stroke != ("\"" | "{{" | "}}")
-  Nested = Outer(Nest) when Stroke = "\"" & IsQuoting(Nest)
+  Nested = Outer(Nest) when IsQuoting(Nest) & Stroke = "\""
   Nested = Outer(Nest) when Stroke = "}}"
 
 Nest -> IsQuoting

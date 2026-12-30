@@ -65,7 +65,7 @@ Glossary & Laws & State & Verdict -> Branches
     & Holding = Resized(Sizing & State)
     & Stance(Sizing)
   )
-    when Verdict = Sizing & IsTallied(Laws & Sizing & State) = False
+    when IsTallied(Laws & Sizing & State) = False & Verdict = Sizing
   Branches = List() when Verdict = (No | Yes)
   Branches = Recital(
     Glossary
@@ -81,7 +81,7 @@ Glossary & Laws & State & Verdict -> Branches
     & Ranges = Remaining(Node(Sizing) & State)
     & State
   )
-    when Verdict = Sizing & IsTallied(Laws & Sizing & State)
+    when IsTallied(Laws & Sizing & State) & Verdict = Sizing
 
 Glossary & Node & State & Texts -> Recital
   Pronoun = Pronoun(Glossary & Node & State & Title = "Text")
@@ -121,9 +121,9 @@ Glossary & Node & State & Texts -> Recital
 Glossary & Node & State & Title -> Pronoun
   Kind = Asking(Inferred(Glossary & Node & Scope(State)))
   Pronoun = Title
-    when Head(Kind) = "" | Length(Within(Kind)) != 0 | IsAny(Title = Title(Head(Kind)))
+    when Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) | Length(Within(Kind)) != 0
   Pronoun = Title(Head(Kind))
-    when Head(Kind) != "" & Length(Within(Kind)) = 0 & IsAny(Title = Title(Head(Kind))) = False
+    when Head(Kind) != "" & IsAny(Title = Title(Head(Kind))) = False & Length(Within(Kind)) = 0
 
 Halves = Branches
 Holding = State
@@ -150,12 +150,12 @@ Nodes -> Spoken
     & List(Text)()
     & (List(Text) & Node -> List(Text)
         List = List
-          when Node = Quoted
-            & (IsRaw(Pieces = Quoted) = False | Contains(Contained = Raw(Pieces = Quoted) & List))
+          when (Contains(Contained = Raw(Pieces = Quoted) & List) | IsRaw(Pieces = Quoted) = False)
+            & Node = Quoted
         List = List then Raw(Pieces = Quoted)
-          when Node = Quoted
+          when Contains(Contained = Raw(Pieces = Quoted) & List) = False
             & IsRaw(Pieces = Quoted)
-            & Contains(Contained = Raw(Pieces = Quoted) & List) = False
+            & Node = Quoted
         List = List when Node != Quoted
       )
   )

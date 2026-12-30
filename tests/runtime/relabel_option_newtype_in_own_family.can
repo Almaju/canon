@@ -8,5 +8,5 @@ Reply = Nothing | Text
 
 Run -> Nothing ! Output
   ! new Output = old Output then "err" when Reply(Asking = "x") = Text
-  ! new Output = old Output then "none" when Reply(Asking = "x") = Reply & Reply = Nothing
-  ! new Output = old Output then "some {Text}" when Reply(Asking = "x") = Reply & Reply = Text
+  ! new Output = old Output then "none" when Reply = Nothing & Reply(Asking = "x") = Reply
+  ! new Output = old Output then "some {Text}" when Reply = Text & Reply(Asking = "x") = Reply

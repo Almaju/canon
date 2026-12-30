@@ -12,8 +12,8 @@ Depot & LeadMap & LeadQueue & SeenTitles -> LeadMap
     & SeenTitles = Inserted(Key = Title(LeadWord) & Map = SeenTitles & Value = True)
   )
     when First(LeadQueue) = LeadWord
-      & Value(Key = Title(LeadWord) & Map = SeenTitles) = Nothing
       & First(LeadSources(Depot & LeadWord)) = Nothing
+      & Value(Key = Title(LeadWord) & Map = SeenTitles) = Nothing
   LeadMap = LeadMap(
     Depot
     & LeadMap = Inserted(
@@ -25,17 +25,17 @@ Depot & LeadMap & LeadQueue & SeenTitles -> LeadMap
     & SeenTitles = Inserted(Key = Title(LeadWord) & Map = SeenTitles & Value = True)
   )
     when First(LeadQueue) = LeadWord
-      & Value(Key = Title(LeadWord) & Map = SeenTitles) = Nothing
       & First(LeadSources(Depot & LeadWord)) = Volume
+      & Value(Key = Title(LeadWord) & Map = SeenTitles) = Nothing
   LeadMap = LeadMap(Depot & LeadMap & LeadQueue = Skipped(LeadQueue & 1) & SeenTitles)
     when First(LeadQueue) = LeadWord & Value(Key = Title(LeadWord) & Map = SeenTitles) != Nothing
 
 Depot & LeadWord -> LeadSources
   LeadSources = Filtered(
     NearVolumes(Depot & LeadWord)
-    & (Length(Renderings(Title(LeadWord) & Volume)) != 0
+    & ((Origin(Lodging(Volume)) = "canon" | Stemmed(Place(Volume)) = Filed(Title(LeadWord)))
          & IsBinding(Lodging(Volume)) = False
-         & (Origin(Lodging(Volume)) = "canon" | Stemmed(Place(Volume)) = Filed(Title(LeadWord))))
+         & Length(Renderings(Title(LeadWord) & Volume)) != 0)
   )
 
 Depot & LeadWord -> NearVolumes
@@ -63,11 +63,11 @@ IsWording = Bool
 
 Item & Title -> LeadTexts
   LeadTexts = List(Filtered(Laws(Passage) & IsWording(Law)) & (Law -> Text = LawLine(Law)))
-    when Item = Passage & Cored(Title = Answering(Passage)) = Title
-  LeadTexts = List(Shown(Item)) when Item = Declared & Cored(Title(Named(Declared))) = Title
-  LeadTexts = List(Text)() when Item = Declared & Cored(Title(Named(Declared))) != Title
+    when Cored(Title = Answering(Passage)) = Title & Item = Passage
+  LeadTexts = List(Shown(Item)) when Cored(Title(Named(Declared))) = Title & Item = Declared
+  LeadTexts = List(Text)() when Cored(Title = Answering(Passage)) != Title & Item = Passage
+  LeadTexts = List(Text)() when Cored(Title(Named(Declared))) != Title & Item = Declared
   LeadTexts = List(Text)() when Item = Example
-  LeadTexts = List(Text)() when Item = Passage & Cored(Title = Answering(Passage)) != Title
 
 Law -> IsWording
   IsWording = (Length(

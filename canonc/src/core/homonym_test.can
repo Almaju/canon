@@ -3,9 +3,9 @@ Declared & Fault & Item & Items & Parsed & Source & Unread from written
 Homonymy = Text
 
 Item & Items -> Homonymy
+  Homonymy = "" when Homonym(Declared & Items) = Nothing & Item = Declared
   Homonymy = "" when Item != Declared
-  Homonymy = "" when Item = Declared & Homonym(Declared & Items) = Nothing
-  Homonymy = Message(Fault) when Item = Declared & Homonym(Declared & Items) = Fault
+  Homonymy = Message(Fault) when Homonym(Declared & Items) = Fault & Item = Declared
 
 Source -> Homonymy | Unread
   Homonymy = "" when First(Items(Parsed(Source))) = Nothing

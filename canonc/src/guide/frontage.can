@@ -4,9 +4,9 @@ Arrival = Text
 Band = Offers & Title
 
 Band & Bands -> Caption
-  Caption = "Everything else" when Title(Band) = "" & Length(Bands) > 1 & IsLeading(Bands) = False
-  Caption = "Start here" when Title(Band) = "" & Length(Bands) > 1 & IsLeading(Bands)
-  Caption = "What you can ask" when Title(Band) = "" & Length(Bands) <= 1
+  Caption = "Everything else" when IsLeading(Bands) = False & Length(Bands) > 1 & Title(Band) = ""
+  Caption = "Start here" when IsLeading(Bands) & Length(Bands) > 1 & Title(Band) = ""
+  Caption = "What you can ask" when Length(Bands) <= 1 & Title(Band) = ""
   Caption = "With {Article(Title(Band))}{Title(Band)}" when Title(Band) != ""
 
 Band & Desk -> Bandage
@@ -108,14 +108,14 @@ Causes = Proofs
 
 Desk & Title -> Pretext
   Causes = Filtered(Proofs(Shelf(Desk)) & Head(Node = Right(Example)) = Text(Title))
-  Pretext = "" when Length(Reproofs(Desk & Title)) = 0 & Length(Causes) = 0
+  Pretext = "" when Length(Causes) = 0 & Length(Reproofs(Desk & Title)) = 0
   Pretext = ", for {
     Enumerated(
       Linking = "and"
       & Sayings = List(Causes & (Example -> Html = Coded(Desk & Script = Flat(Node = Left(Example)))))
     )
   }"
-    when Length(Reproofs(Desk & Title)) = 0 & Length(Causes) != 0
+    when Length(Causes) != 0 & Length(Reproofs(Desk & Title)) = 0
   Pretext = ": {
     Enumerated(
       Linking = "or"
@@ -153,8 +153,8 @@ Desk -> Failures
       )
     }</dl>"
   )
-    when Length(Failing) != 0 & IsBroad(Shelf(Desk)) = False
-  Failures = Html("") when Length(Failing) = 0 | IsBroad(Shelf(Desk))
+    when IsBroad(Shelf(Desk)) = False & Length(Failing) != 0
+  Failures = Html("") when IsBroad(Shelf(Desk)) | Length(Failing) = 0
 
 Desk -> Frontage
   Bands = Bands(Shelf(Desk))
@@ -191,14 +191,14 @@ Desk -> Outside
       & Sayings = List(Touching & (Offer -> Html = Coded(Desk & Script = Summons(Offer))))
     )
   }, and nowhere else.</p>
-    when Length(Touched) != 0 & IsBroad(Shelf(Desk)) = False & Length(Touching) != 0
+    when IsBroad(Shelf(Desk)) = False & Length(Touched) != 0 & Length(Touching) != 0
   Outside = <p>Touches the {
     Enumerated(
       Linking = "and"
       & Sayings = List(Touched & (Text -> Html = Coded(Desk & Script = Text)))
     )
   }, where it says so, and nothing else outside.</p>
-    when Length(Touched) != 0 & (IsBroad(Shelf(Desk)) | Length(Touching) = 0)
+    when (IsBroad(Shelf(Desk)) | Length(Touching) = 0) & Length(Touched) != 0
   Touched = Unique(
     Texts = Sorted(
       Folded(
@@ -234,8 +234,8 @@ Desk -> Underneath
       )
     }</ul></details>"
   )
-    when Length(Inward) != 0 & IsBroad(Shelf(Desk)) = False
-  Underneath = Html("") when Length(Inward) = 0 | IsBroad(Shelf(Desk))
+    when IsBroad(Shelf(Desk)) = False & Length(Inward) != 0
+  Underneath = Html("") when IsBroad(Shelf(Desk)) | Length(Inward) = 0
   Upward = List(Finals(Shelf(Desk)) & (Offer -> Text = Headline(Passage(Offer))))
 
 Failing = List(Text)

@@ -1,0 +1,23 @@
+Apex = Cup | Hat
+Box = Apex & Lids
+
+Box -> Shown
+  Shown = "cup {Name(Cup)}" when Apex(Box) = Cup & First(Lids(Box)) = Nothing
+  Shown = "hat" when Apex(Box) = Hat & First(Lids(Box)) = Nothing
+  Shown = "inner cup {Name(Cup)}" when First(Lids(Box)) = Lid & Lid = Cup
+  Shown = "inner scarf" when First(Lids(Box)) = Lid & Lid = Scarf
+
+Cup = Name
+Hat = Int
+Lid = Cup | Scarf
+Lids = List(Lid)
+Name = Text
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then Shown(Box(Apex = Cup(Name = "outer") & Lids = List(Lid = Cup(Name = "inner"))))
+        then Shown(Box(Apex = Cup(Name = "outer") & Lids = List(Lid)()))
+
+Scarf = Int
+Shown = Text

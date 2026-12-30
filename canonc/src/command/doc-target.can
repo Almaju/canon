@@ -37,9 +37,9 @@ DocFolder & HostPaths -> SiteBrands
       & (SiteBrands & Text -> SiteBrands
           SiteBrand = SiteBrand(DocFolder & PathName = "{Text}")
           SiteBrands = SiteBrands
-            when IsSiteBrand(SiteBrand) = False | Contains(List = SiteBrands & Text(SiteBrand))
+            when Contains(List = SiteBrands & Text(SiteBrand)) | IsSiteBrand(SiteBrand) = False
           SiteBrands = SiteBrands then Text(SiteBrand)
-            when IsSiteBrand(SiteBrand) & Contains(List = SiteBrands & Text(SiteBrand)) = False
+            when Contains(List = SiteBrands & Text(SiteBrand)) = False & IsSiteBrand(SiteBrand)
         )
     )
   )
@@ -62,12 +62,12 @@ SiteBrand = Text
 
 SiteBrand -> IsSiteBrand
   IsSiteBrand
-    = (SiteBrand != ""
-         & Length(
-             Filtered(
-               Split(Separator = "/" & Text(SiteBrand))
-               & Contains(" bindgen build src wit " & " {Text} ")
-             )
-           ) = 0)
+    = (Length(
+           Filtered(
+             Split(Separator = "/" & Text(SiteBrand))
+             & Contains(" bindgen build src wit " & " {Text} ")
+           )
+         ) = 0
+         & SiteBrand != "")
 
 SiteBrands = List(Text)

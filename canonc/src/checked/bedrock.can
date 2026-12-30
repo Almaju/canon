@@ -6,9 +6,9 @@ Bulk = Int
 
 Depth & Registry & Title -> Bottom
   Bottom = Bottom(Depth = Depth + 1 & Registry & Title = Title(Type))
-    when First(Renames(Registry & Title)) = Type & Length(Types(Type)) = 0 & Depth < 20
+    when Depth < 20 & First(Renames(Registry & Title)) = Type & Length(Types(Type)) = 0
   Bottom = Title
-    when First(Renames(Registry & Title)) = Type & (Length(Types(Type)) != 0 | Depth >= 20)
+    when (Depth >= 20 | Length(Types(Type)) != 0) & First(Renames(Registry & Title)) = Type
   Bottom = Title when First(Renames(Registry & Title)) = Nothing
 
 Hoard = Int
@@ -46,21 +46,21 @@ Registry & Title -> Bottom
 
 Registry & Title -> Holdings
   Holdings = Factors
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
+    when Item = Typedef
       & Length(Factors) >= 2
-  Holdings = List(Type)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
       & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Holdings = List(Type)()
+    when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Holdings = List(Type)()
+    when Item = Typedef
       & Length(Factors) < 2
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Holdings = List(Type)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
+    when Item = Typedef
       & Shape(Typedef) = Variants
-  Holdings = List(Type)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Holdings = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
 
 Registry & Title -> Renames

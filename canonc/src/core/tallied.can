@@ -21,8 +21,8 @@ Node & Setting -> Tallied
 
 Node -> Miscounted
   Miscounted = "`{Flat(Node)}` is finer than what is counted"
-    when Node != Measure | (Node = Measure & Measurand(Measure) != "")
+    when (Measurand(Measure) != "" & Node = Measure) | Node != Measure
   Miscounted = "no type counts in `{Unit(Measure)}`: one says what it holds, `1 {Unit(Measure)} = 100`"
-    when Node = Measure & Measurand(Measure) = ""
+    when Measurand(Measure) = "" & Node = Measure
 
 Tallied = Coerced

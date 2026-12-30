@@ -8,8 +8,8 @@ Drop = Text
 
 Drop & Sack -> Sack
   Sack = Hollow when Sack = Hollow
-  Sack = Knot(Knot & More = Sack(Drop & More(Knot))) when Sack = Knot & Bead(Knot) != Drop
-  Sack = More(Knot) when Sack = Knot & Bead(Knot) = Drop
+  Sack = Knot(Knot & More = Sack(Drop & More(Knot))) when Bead(Knot) != Drop & Sack = Knot
+  Sack = More(Knot) when Bead(Knot) = Drop & Sack = Knot
 
 Knot = Bead & More
 More = Sack

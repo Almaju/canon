@@ -241,72 +241,72 @@ Lining = Notion
 Lining & Task -> IsHemmed
   Frill = Leading(Notions(Notion = Lining))
   IsHemmed
-    = (Stripe(Notion = Lining) = Conferring
+    = (IsNamed(
+           Notion = Leading(Notions = Skipped(Notions(Notion = Frill) & 1))
+           & Title = Title(Warp(Task))
+         ) = False
+         & Length(Notions(Notion = Frill)) = 2
          & Length(Titles(Notion = Lining)) = 1
          & Stripe(Notion = Frill) = Invoking
-         & Title(Notion = Frill) = "Eq"
-         & Length(Notions(Notion = Frill)) = 2
          & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Frill) & 1))) = Naming
-         & IsNamed(
-             Notion = Leading(Notions = Skipped(Notions(Notion = Frill) & 1))
-             & Title = Title(Warp(Task))
-           ) = False)
+         & Stripe(Notion = Lining) = Conferring
+         & Title(Notion = Frill) = "Eq")
 
 Merging = Type
 
 Notion & Task -> IsCombed
   IsCombed
-    = (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title(Task))
+    = (IsNamed(Notion = Leading(Notions(Notion)) & Title = "List")
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title = "List"))
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task)))
 
 Precept & Task -> IsLoose
   Claim = Claim(Precept)
   IsLoose
-    = (Title(Notion = Claim) = "Filter"
-         & Title(Notion = Worth(Precept)) = "Filter"
+    = (Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
+         & IsCombed(Notion = Leading(Notions(Notion = Claim)) & Task)
+         & IsHemmed(Lining = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)) & Task)
+         & IsNamed(Notion = Leading(Notions(Notion = Worth(Precept))) & Title = "List")
          & Length(Notions(Notion = Claim)) = 2
          & Length(Notions(Notion = Worth(Precept))) = 2
-         & IsCombed(Notion = Leading(Notions(Notion = Claim)) & Task)
-         & IsNamed(Notion = Leading(Notions(Notion = Worth(Precept))) & Title = "List")
-         & Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
-         & IsHemmed(Lining = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)) & Task))
+         & Title(Notion = Claim) = "Filter"
+         & Title(Notion = Worth(Precept)) = "Filter")
 
 Precept & Task -> IsTufted
   Headword = Leading(Notions(Notion = Claim(Precept)))
   IsTufted
-    = (Title(Notion = Headword) = "List"
+    = (IsCombed(Notion = Leading(Notions(Notion = Headword)) & Task)
          & Length(Notions(Notion = Headword)) = 2
-         & IsCombed(Notion = Leading(Notions(Notion = Headword)) & Task)
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Headword) & 1))) = Conferring)
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Headword) & 1))) = Conferring
+         & Title(Notion = Headword) = "List")
 
 Precept & Task -> Tidings
   Headword = Leading(Notions(Notion = Claim(Precept)))
   IsAgreed
-    = (Title(Notion = Claim(Precept)) = "Ties"
-         & Title(Notion = Worth(Precept)) = "Ties"
+    = (Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
          & IsCombed(Notion = Headword & Task)
-         & Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept)))))
-  IsRising = (Title(Notion = Claim(Precept)) = "Ascending" & IsUpheld(Notion = Worth(Precept)))
+         & Title(Notion = Claim(Precept)) = "Ties"
+         & Title(Notion = Worth(Precept)) = "Ties")
+  IsRising = (IsUpheld(Notion = Worth(Precept)) & Title(Notion = Claim(Precept)) = "Ascending")
   Tidings = ""
     when IsAgreed = False
+      & IsCombed(Notion = Headword & Task) = False
       & IsLoose(Precept & Task) = False
       & IsRising
-      & IsCombed(Notion = Headword & Task) = False
       & IsTufted(Precept & Task) = False
   Tidings = "" when IsAgreed = False & IsLoose(Precept & Task) = False & IsRising = False
   Tidings = "ascending by"
     when IsAgreed = False
+      & IsCombed(Notion = Headword & Task) = False
       & IsLoose(Precept & Task) = False
       & IsRising
-      & IsCombed(Notion = Headword & Task) = False
       & IsTufted(Precept & Task)
   Tidings = "ascending"
     when IsAgreed = False
+      & IsCombed(Notion = Headword & Task)
       & IsLoose(Precept & Task) = False
       & IsRising
-      & IsCombed(Notion = Headword & Task)
   Tidings = "ties by" when IsAgreed = False & IsLoose(Precept & Task)
   Tidings = "ties" when IsAgreed
 
@@ -329,20 +329,20 @@ Precepts & Task -> Sorting | Rebuff
   Lastings = Culled(Precepts & Task & Text = "ties")
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}" when First(Rogues) = Precept
   Rebuff = "{Label(Task)}: missing Ties: [] and [a] both satisfy the order for [a]"
-    when First(Rogues) = Nothing & First(Lastings) = Nothing
+    when First(Lastings) = Nothing & First(Rogues) = Nothing
   Rebuff = "{Label(Task)}: missing direction: [a,b] and [b,a] both preserve distinct keys"
-    when First(Rogues) = Nothing & First(Lastings) != Nothing & First(Risings) = Nothing
+    when First(Lastings) != Nothing & First(Risings) = Nothing & First(Rogues) = Nothing
   Rebuff = "{Label(Task)}: the order and what is kept compare two different things"
-    when First(Rogues) = Nothing
-      & First(Lastings) != Nothing
+    when First(Lastings) != Nothing
       & First(Risings) != Nothing
+      & First(Rogues) = Nothing
       & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task) = False
   Risings = Culled(Precepts & Task & Text = "ascending")
   Rogues = Filtered(Precepts & Tidings(Precept & Task) = "")
   Sorting = Sorting(Epithet & Fleece = Fleece(Risings & Task) & Strategy = Strategy() & Task)
-    when First(Rogues) = Nothing
-      & First(Lastings) != Nothing
+    when First(Lastings) != Nothing
       & First(Risings) != Nothing
+      & First(Rogues) = Nothing
       & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task)
 
 Risings = Precepts

@@ -2,9 +2,9 @@ EditorField = Text
 
 Json & KeyPath -> EditorField
   EditorField = "" when JsonPiece(Json & KeyPath) = Nothing
-  EditorField = Decoded when JsonPiece(Json & KeyPath) = JsonPiece & Decoded(JsonPiece) = Decoded
+  EditorField = Decoded when Decoded(JsonPiece) = Decoded & JsonPiece(Json & KeyPath) = JsonPiece
   EditorField = Text(JsonPiece)
-    when JsonPiece(Json & KeyPath) = JsonPiece & Decoded(JsonPiece) = MalformedJson
+    when Decoded(JsonPiece) = MalformedJson & JsonPiece(Json & KeyPath) = JsonPiece
 
 Json & KeyPath -> JsonPiece | Nothing
   JsonPiece = Json when First(KeyPath) = Nothing
@@ -12,10 +12,10 @@ Json & KeyPath -> JsonPiece | Nothing
     when First(KeyPath) = Text
 
 Json & Text -> JsonStep | Nothing
-  JsonStep = Field when Text != "0" & Field(Json & Text) = Field
-  JsonStep = First(Elements) when Text = "0" & Elements(Json) = Elements
-  Nothing when Text != "0" & Field(Json & Text) = MalformedJson
-  Nothing when Text = "0" & Elements(Json) = MalformedJson
+  JsonStep = Field when Field(Json & Text) = Field & Text != "0"
+  JsonStep = First(Elements) when Elements(Json) = Elements & Text = "0"
+  Nothing when Elements(Json) = MalformedJson & Text = "0"
+  Nothing when Field(Json & Text) = MalformedJson & Text != "0"
 
 JsonPiece = Json
 JsonStep = Json

@@ -16,11 +16,11 @@ CursorWord & FileSheets & SightRow -> PlacedFile
 
 CursorWord & FileSheets & SightRows & WitPath & WitText -> DefinitionPlace
   DefinitionPlace = "null"
-    when WitSpot(CursorWord & WitText) = "" & First(DefiningRows(CursorWord & SightRows)) = Nothing
+    when First(DefiningRows(CursorWord & SightRows)) = Nothing & WitSpot(CursorWord & WitText) = ""
   DefinitionPlace = FilePlace(FilePath = WitPath & WordSpot = WitSpot(CursorWord & WitText))
     when WitSpot(CursorWord & WitText) != ""
   DefinitionPlace = PlacedFile(CursorWord & FileSheets & SightRow)
-    when WitSpot(CursorWord & WitText) = "" & First(DefiningRows(CursorWord & SightRows)) = SightRow
+    when First(DefiningRows(CursorWord & SightRows)) = SightRow & WitSpot(CursorWord & WitText) = ""
 
 CursorWord & OpenText & SightRow -> RowPlace
   Found = WordPlace(Cursor = SearchStart(OpenText & SightRow) & CursorWord & Text = OpenText)
@@ -50,7 +50,7 @@ OpenText & SightRow -> SearchStart
   SearchStart = RowStart(SightRow) + 1
     + SplitAt(
         Separator = "->"
-        & Text = Substring(Text = OpenText & From = RowStart(SightRow) + 1 & To = Length(OpenText))
+        & Text = Substring(From = RowStart(SightRow) + 1 & Text = OpenText & To = Length(OpenText))
       )
     when RowKind(SightRow) = "passage"
   SearchStart = RowStart(SightRow) + 1 when RowKind(SightRow) != "passage"

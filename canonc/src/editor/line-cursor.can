@@ -2,19 +2,19 @@ CharacterCount = Int
 
 CharacterCount & Cursor & Text -> LineCursor
   LineCursor = Cursor
-    when ByteAt(Text & Cursor) = Byte & CharacterCount <= 0 & (Byte < 128 | Byte >= 192)
+    when (Byte < 128 | Byte >= 192) & ByteAt(Text & Cursor) = Byte & CharacterCount <= 0
   LineCursor = Cursor when ByteAt(Text & Cursor) = Nothing
   LineCursor = LineCursor(Cursor + 1 & CharacterCount & Text)
-    when ByteAt(Text & Cursor) = Byte & 128 <= Byte < 192
+    when 128 <= Byte < 192 & ByteAt(Text & Cursor) = Byte
   LineCursor = LineCursor(Cursor + 1 & CharacterCount = CharacterCount - 1 & Text)
-    when ByteAt(Text & Cursor) = Byte & CharacterCount > 0 & (Byte < 128 | Byte >= 192)
+    when (Byte < 128 | Byte >= 192) & ByteAt(Text & Cursor) = Byte & CharacterCount > 0
 
 Cursor & Text -> CharacterCount
   CharacterCount = 0 when ByteAt(Text & Cursor) = Nothing
   CharacterCount = CharacterCount(Cursor + 1 & Text)
-    when ByteAt(Text & Cursor) = Byte & 128 <= Byte < 192
+    when 128 <= Byte < 192 & ByteAt(Text & Cursor) = Byte
   CharacterCount = CharacterCount(Cursor + 1 & Text) + 1
-    when ByteAt(Text & Cursor) = Byte & (Byte < 128 | Byte >= 192)
+    when (Byte < 128 | Byte >= 192) & ByteAt(Text & Cursor) = Byte
 
 CursorLine = Int
 

@@ -11,11 +11,11 @@ Apart = Text
 Asked & Indent -> Opened
   Opened = "{Word(Asked)}(\n{Blanks(Indent)})" when First(Nodes(Asked)) = Nothing
   Opened = "{Word(Asked)}({Broken(Indent & Node & Tightness = 0)})"
-    when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node & Node = Passage
+    when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) = 1 & Node = Passage
   Opened = "{Word(Asked)}({Handing(Indent & Nodes(Asked))}\n{Blanks(Indent)})"
-    when Length(Nodes(Asked)) != 1 & First(Nodes(Asked)) = Node
+    when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) != 1
   Opened = "{Word(Asked)}({Handing(Indent & Nodes(Asked))}\n{Blanks(Indent)})"
-    when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node & Node != Passage
+    when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) = 1 & Node != Passage
 
 Barred = Text
 Belled = Text
@@ -27,10 +27,10 @@ Clauses = Text
 Compared = Text
 
 Comparison & Int -> EqualHold
-  EqualHold = 0 when IsNaming(Comparison) & Subject(Comparison) != Word & Int <= 1
-  EqualHold = 0 when IsNaming(Comparison) = False & Int <= 1
-  EqualHold = 1 when IsNaming(Comparison) & Subject(Comparison) != Word & Int > 1
-  EqualHold = 1 when IsNaming(Comparison) = False & Int > 1
+  EqualHold = 0 when Int <= 1 & IsNaming(Comparison) & Subject(Comparison) != Word
+  EqualHold = 0 when Int <= 1 & IsNaming(Comparison) = False
+  EqualHold = 1 when Int > 1 & IsNaming(Comparison) & Subject(Comparison) != Word
+  EqualHold = 1 when Int > 1 & IsNaming(Comparison) = False
   EqualHold = 2 when IsNaming(Comparison) & Subject(Comparison) = Word
 
 Comparison -> Compared
@@ -79,17 +79,17 @@ Entry = Group & Rank & Shown
 
 Entry & Sheet -> Apart
   Apart = ""
-    when Laid(Sheet) != "" & IsLong(Entry) = False & IsLong(Sheet) = False & Group(Sheet) = Group(Entry)
+    when Group(Sheet) = Group(Entry) & IsLong(Entry) = False & IsLong(Sheet) = False & Laid(Sheet) != ""
   Apart = "" when Laid(Sheet) = ""
   Apart = "\n"
-    when Laid(Sheet) != "" & (IsLong(Entry) | IsLong(Sheet) | Group(Sheet) != Group(Entry))
+    when (Group(Sheet) != Group(Entry) | IsLong(Entry) | IsLong(Sheet)) & Laid(Sheet) != ""
 
 Entry -> IsLong
   IsLong
-    = Contains(Shown(Entry) & "\n")
-        | (Group(Entry) = 0
-             & Contains(Shown(Entry) & " -> ")
-             & Contains(Foreword(Text = Shown(Entry)) & " -> "))
+    = (Contains(Foreword(Text = Shown(Entry)) & " -> ")
+           & Contains(Shown(Entry) & " -> ")
+           & Group(Entry) = 0)
+        | Contains(Shown(Entry) & "\n")
 
 Entry 1 & Entry 2 -> Order
   Order = Order(Rank(Entry 1) & Rank(Entry 2))
@@ -155,14 +155,14 @@ Indent = Int
 
 Indent & Law & Text -> Meant
   Meant = "{Text} = {Broken(Indent & Node & Tightness = Answer(Node))}"
-    when Meaning(Law) = Node
-      & Slim(Indent = Indent + LastWidth(Text) & Text = Said(Law)) = False
+    when IsJoined(Node) = False
       & IsWide(Indent & Law) = False
-      & IsJoined(Node) = False
-  Meant = "{Text}\n{Blanks(Indent + 2)}= {Broken(Indent = Indent + 4 & Node & Tightness = Answer(Node))}"
-    when Meaning(Law) = Node
+      & Meaning(Law) = Node
       & Slim(Indent = Indent + LastWidth(Text) & Text = Said(Law)) = False
-      & (IsWide(Indent & Law) | IsJoined(Node))
+  Meant = "{Text}\n{Blanks(Indent + 2)}= {Broken(Indent = Indent + 4 & Node & Tightness = Answer(Node))}"
+    when (IsJoined(Node) | IsWide(Indent & Law))
+      & Meaning(Law) = Node
+      & Slim(Indent = Indent + LastWidth(Text) & Text = Said(Law)) = False
   Meant = "{Text}{Said(Law)}"
     when Meaning(Law) = Node & Slim(Indent = Indent + LastWidth(Text) & Text = Said(Law))
   Meant = Text when Meaning(Law) = Nothing
@@ -209,17 +209,17 @@ Indent & Node & Tightness -> Broken
     when Fits(Indent & Node & Tightness) = False & Grip(Node) >= Tightness
 
 Indent & Node & Tightness -> Fits
-  Fits = False when Node = Passage & IsSole(Passage) = False
+  Fits = False when IsSole(Passage) = False & Node = Passage
+  Fits = Slim(Indent & Text = Inline(Node & Tightness)) when IsSole(Passage) & Node = Passage
   Fits = Slim(Indent & Text = Inline(Node & Tightness)) when Node != Passage
-  Fits = Slim(Indent & Text = Inline(Node & Tightness)) when Node = Passage & IsSole(Passage)
 
 Indent & Node -> Opened
   Opened = "({Headline(Passage)}\n{Blanks(Indent + 2)}= {
     Broken(Indent = Indent + 4 & Node = Soled(Passage) & Tightness = Answer(Node = Soled(Passage)))
   }\n{Blanks(Indent)})"
-    when Node = Passage & IsSole(Passage)
+    when IsSole(Passage) & Node = Passage
   Opened = "({Headline(Passage)}{Lawful(Indent = Indent + 2 & Passage)}\n{Blanks(Indent)})"
-    when Node = Passage & IsSole(Passage) = False
+    when IsSole(Passage) = False & Node = Passage
   Opened = "{Broken(Indent & Node = Left(Arithmetic) & Tightness = LeftHold(Operator(Arithmetic)))}\n{
     Blanks(Indent + 2)
   }{Operator(Arithmetic)} {
@@ -289,25 +289,25 @@ Indent & Pieces & Quote -> Threaded
 
 Indent & Side & Text -> Extended
   Extended = "{Text} = {Broken(Indent & Node(Side) & Tightness = 2)}"
-    when Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
+    when Node(Side) = (Asked | Quoted)
       & Operator(Side) = "="
-      & Node(Side) = (Asked | Quoted)
+      & Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
   Extended = "{Text} {Operator(Side)} {Inline(Node(Side) & Tightness = 2)}"
     when Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2))
   Extended = "{Text}\n{Blanks(Indent + 2)}{Operator(Side)} {
     Broken(Indent = Indent + 5 & Node(Side) & Tightness = 2)
   }"
-    when Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
-      & Operator(Side) != "="
+    when Node(Side) != (Asked | Quoted)
+      & Operator(Side) = "="
+      & Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
   Extended = "{Text}\n{Blanks(Indent + 2)}{Operator(Side)} {
     Broken(Indent = Indent + 5 & Node(Side) & Tightness = 2)
   }"
-    when Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
-      & Operator(Side) = "="
-      & Node(Side) != (Asked | Quoted)
+    when Operator(Side) != "="
+      & Slim(Indent = Used(Indent & Text) + 4 & Text = Inline(Node(Side) & Tightness = 2)) = False
 
 Indent & Text -> Slim
-  Slim = (Indent + Length(Text) <= 100 & Contains(Text & "\n") = False)
+  Slim = (Contains(Text & "\n") = False & Indent + Length(Text) <= 100)
 
 Indent & Text -> Used
   Used = Indent + LastWidth(Text) when Contains(Text & "\n") = False
@@ -372,8 +372,8 @@ Law -> Conditional
   Conditional = "" when Condition(Law) = Nothing
 
 Law -> FactHold
-  FactHold = 0 when Meaning(Law) = Nothing & Fact(Law) != (Choice | Together)
-  FactHold = 2 when Meaning(Law) = Nothing & Fact(Law) = (Choice | Together)
+  FactHold = 0 when Fact(Law) != (Choice | Together) & Meaning(Law) = Nothing
+  FactHold = 2 when Fact(Law) = (Choice | Together) & Meaning(Law) = Nothing
   FactHold = FactHeld(Node = Fact(Law)) when Meaning(Law) = Node
 
 Law -> LawLine
@@ -441,8 +441,8 @@ Mark & Passage -> Entitled
 
 Mark & Texts -> Joint
   Joint = Substring(
-    Text = Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}"))
-    & From = Length(Mark) + 1
+    From = Length(Mark) + 1
+    & Text = Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}"))
     & To = Length(Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}")))
   )
 
@@ -478,7 +478,7 @@ Node -> FactHeld
 Node -> Flat
   Flat = "({Flat(Node = Left(Table))} -> {Flat(Node = Right(Table))})" when Node = Table
   Flat = "({Headline(Passage)} = {Inline(Node = Soled(Passage) & Tightness = 0)})"
-    when Node = Passage & IsSole(Passage)
+    when IsSole(Passage) & Node = Passage
   Flat = "\"{Woven(Pieces = Quoted)}\"" when Node = Quoted
   Flat = "{Decimal(Measure)} {Unit(Measure)}" when Node = Measure
   Flat = "{Flat(Node = Given(Numbered))} {Which(Numbered)}" when Node = Numbered
@@ -495,7 +495,7 @@ Node -> Flat
   Flat = "{Word(Emptied)}({Joint(Mark = " & " & Texts = Handed(Nodes(Emptied)))})()"
     when Node = Emptied
   Flat = "{Word(Moment)} {Inline(Node = Given(Moment) & Tightness = 4)}" when Node = Moment
-  Flat = Broken(Indent = 0 & Node & Tightness = 4) when Node = Passage & IsSole(Passage) = False
+  Flat = Broken(Indent = 0 & Node & Tightness = 4) when IsSole(Passage) = False & Node = Passage
   Flat = Compared(Comparison) when Node = Comparison
   Flat = Data(Pieces = Datum) when Node = Datum
   Flat = Decimal when Node = Decimal
@@ -591,9 +591,9 @@ Passage -> Headline
   Headline = Entitled(Mark = " " & Passage)
 
 Passage -> IsSole
+  IsSole = False when First(Laws(Passage)) = Nothing & Length(Laws(Passage)) = 1
   IsSole = False when Length(Laws(Passage)) != 1
-  IsSole = False when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
-  IsSole = IsSole(Law & Passage) when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law
+  IsSole = IsSole(Law & Passage) when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1
 
 Passage -> Replies
   Replies = Taken(Answers(Passage) & 1) then Ordered(Nodes = Skipped(Answers(Passage) & 1))

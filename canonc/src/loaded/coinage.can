@@ -7,29 +7,37 @@ Coinages = List(Coinage)
 
 Coinages & Taker -> IsTaken
   IsTaken
-    = (Title(Taker) = "Nameless"
-         | (Origin(Lodging(Volume(Taker))) != "canon"
-              & Contour(Taker) != "&1:Unit"
-              & Length(Renderings(Title(Taker) & Volume(Taker))) = 0
-              & Length(
-                  Filtered(
-                    Coinages
-                    & (Origin(Lodging(Volume(Coinage))) = "canon"
-                         & Contour(Coinage) = Contour(Taker)
-                         & Title(Coinage) = Title(Taker))
-                  )
-                ) != 0))
+    = ((Contour(Taker) != "&1:Unit"
+            & Length(
+                Filtered(
+                  Coinages
+                  & (Contour(Coinage) = Contour(Taker)
+                       & Origin(Lodging(Volume(Coinage))) = "canon"
+                       & Title(Coinage) = Title(Taker))
+                )
+              ) != 0
+            & Length(Renderings(Title(Taker) & Volume(Taker))) = 0
+            & Origin(Lodging(Volume(Taker))) != "canon")
+         | Title(Taker) = "Nameless")
 
 Contour = Text
 Defined = Map(Text & Bool)
 
 Defined & Origin & Title -> IsDefined
   IsDefined
-    = (Title
-           = ("Bool" | "False" | "Float" | "Handle" | "Int" | "Never" | "String" | "True" | "Unit")
-         | Contains(Key = "{Origin} {Title}" & Defined)
+    = ((Contains(Key = "* {Title}" & Defined) & Origin = "")
          | Contains(Key = "canon {Title}" & Defined)
-         | (Origin = "" & Contains(Key = "* {Title}" & Defined)))
+         | Contains(Key = "{Origin} {Title}" & Defined)
+         | Title
+             = ("Bool"
+                   | "False"
+                   | "Float"
+                   | "Handle"
+                   | "Int"
+                   | "Never"
+                   | "String"
+                   | "True"
+                   | "Unit"))
 
 Defined & Origin & Title -> Recorded
   Recorded = Inserted(
@@ -42,8 +50,8 @@ Defined & Typedef & Volume -> Unsaid
   Unsaid = List(
     Filtered(
       Variants
-      & (Length(Types(Type)) = 0
-           & IsDefined(Defined & Origin(Lodging(Volume)) & Title(Named(Type))) = False)
+      & (IsDefined(Defined & Origin(Lodging(Volume)) & Title(Named(Type))) = False
+           & Length(Types(Type)) = 0)
     )
     & (Type -> Coinage = Coinage(Contour = "Unit" & Title(Named(Type)) & Titles = List() & Volume))
   )

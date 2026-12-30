@@ -87,9 +87,9 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
           )
       )
   )
-    when IsLit(RowMask)
-      & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
+    when At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
       & Genre(Sounding(SearchPlan)) != ("done" | "never")
+      & IsLit(RowMask)
   GrownLifts = LeafLifts(
     GoodTerms = Taken(
       Filtered(
@@ -103,13 +103,13 @@ PlanLifts & PlanWalk & RowMask & ScopeSpot & SearchPlan -> GrownLifts
     & RowMask
     & SearchScope
   )
-    when IsLit(RowMask)
-      & At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
+    when At(SearchScopes(PlanWalk) & ScopeSpot) = SearchScope
       & Genre(Sounding(SearchPlan)) = "done"
+      & IsLit(RowMask)
   GrownLifts = PlanLifts
-    when IsLit(RowMask) = False
-      | At(SearchScopes(PlanWalk) & ScopeSpot) = Nothing
+    when At(SearchScopes(PlanWalk) & ScopeSpot) = Nothing
       | Genre(Sounding(SearchPlan)) = "never"
+      | IsLit(RowMask) = False
 
 PlanLifts -> PlanLift
   PlanLift = "{Sign(Bay = LowLift(PlanLifts) + 20)}{Sign(Bay = HighLift(PlanLifts) + 20)}"
@@ -118,9 +118,9 @@ PlanWalk = SearchScopes & SearchTask
 
 ProbeTags & RowMasks & Title -> TagMask
   TagMask = "" when First(ProbeTags) = Nothing | First(RowMasks) = Nothing
-  TagMask = RowMask when First(ProbeTags) = Text & First(RowMasks) = RowMask & "{Text}" = "{Title}"
+  TagMask = RowMask when "{Text}" = "{Title}" & First(ProbeTags) = Text & First(RowMasks) = RowMask
   TagMask = TagMask(ProbeTags = Skipped(ProbeTags & 1) & RowMasks = Skipped(RowMasks & 1) & Title)
-    when First(ProbeTags) = Text & First(RowMasks) = RowMask & "{Text}" != "{Title}"
+    when "{Text}" != "{Title}" & First(ProbeTags) = Text & First(RowMasks) = RowMask
 
 RowGroups & SearchTask -> ScopeTops
   ScopeTops = Joint(

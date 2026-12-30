@@ -16,7 +16,7 @@ Request -> Response
 
 RoutePath -> Routed
   Routed = JsonResponse(Notes())
-    when First(Segments(RoutePath)) = "notes" & At(Segments(RoutePath) & 2) = Nothing
+    when At(Segments(RoutePath) & 2) = Nothing & First(Segments(RoutePath)) = "notes"
   Routed = NotFound()
     when First(Segments(RoutePath)) = "notes" & Int(At(Segments(RoutePath) & 2)) = MalformedInt
   Routed = NotFound() when First(Segments(RoutePath)) != ("notes" | Nothing)

@@ -131,11 +131,11 @@ Statements -> Townsfolk
               & Sketches = Sketches(Vouchsafed(Statements & Title = Title(Stem(Named(Type(Typedef))))))
             )
         )
-          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) = 0
+          when Item = Typedef & Length(Types(Type(Typedef))) = 0 & Statement = Item
         Townsfolk = Townsfolk
-          when Statement = Item & Item = Typedef & Length(Types(Type(Typedef))) != 0
+          when Item = Typedef & Length(Types(Type(Typedef))) != 0 & Statement = Item
+        Townsfolk = Townsfolk when Item != Typedef & Statement = Item
         Townsfolk = Townsfolk when Statement = Equation
-        Townsfolk = Townsfolk when Statement = Item & Item != Typedef
       )
   )
 

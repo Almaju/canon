@@ -4,9 +4,9 @@ Aims = Kinds
 Climbers = Kinds
 
 Glossary & Kind & Wanted -> Climbers
-  Climbers = List() when IsSeveral(Glossary & Kind) = False | IsSettled(Glossary & Kind & Wanted)
+  Climbers = List() when IsSettled(Glossary & Kind & Wanted) | IsSeveral(Glossary & Kind) = False
   Climbers = Possibilities(Glossary & Kind)
-    when IsSeveral(Glossary & Kind) & IsSettled(Glossary & Kind & Wanted) = False
+    when IsSettled(Glossary & Kind & Wanted) = False & IsSeveral(Glossary & Kind)
 
 Glossary & Kind & Wanted -> IsSettled
   IsSettled

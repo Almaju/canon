@@ -6,8 +6,8 @@ Berths = Slots
 
 Carrier & Duty -> Tag
   Strangers = Filtered(Slots(Duty) & Text(Titled(Slot)) != Text(Titled(Duty)))
-  Tag = Titled(Duty) when Text(Titled(Duty)) != Text(Carrier) | First(Strangers) = Nothing
-  Tag = Titled(Slot) when Text(Titled(Duty)) = Text(Carrier) & First(Strangers) = Slot
+  Tag = Titled(Duty) when First(Strangers) = Nothing | Text(Titled(Duty)) != Text(Carrier)
+  Tag = Titled(Slot) when First(Strangers) = Slot & Text(Titled(Duty)) = Text(Carrier)
 
 Charged = Commission
 Commissioned = Commission
@@ -38,18 +38,18 @@ Following & Innermost & Preceding & Protagonist & Stride & Task & Worth & Yard -
   IsGrounded
     = Same(Model = Seat & Notion = Counter(Number = 0))
         & Same(Model = Worth & Notion = Invoked(Notions = List(Protagonist) & Title = Yard))
-  IsKin = (Text(Title(Notion = Stride)) = Text(Title(Task)) & Length(Innermost) = 1)
+  IsKin = (Length(Innermost) = 1 & Text(Title(Notion = Stride)) = Text(Title(Task)))
   IsRising
-    = (Same(Model = Seat & Notion = Following)
-         & Stripe(Notion = Worth) = Invoking
-         & Title(Notion = Worth) = "Product"
-         & Length(Notions(Notion = Worth)) = 2
+    = (Length(Notions(Notion = Worth)) = 2
          & Same(Model = Leading(Notions(Notion = Worth)) & Notion = Preceding)
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))) = Tallying)
+         & Same(Model = Seat & Notion = Following)
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Worth) & 1))) = Tallying
+         & Stripe(Notion = Worth) = Invoking
+         & Title(Notion = Worth) = "Product")
   Seat = Leading(Notions = Innermost)
-  Stage = "" when IsKin = False | (IsGrounded = False & IsRising = False)
-  Stage = "start" when IsKin & IsGrounded
-  Stage = "step" when IsKin & IsGrounded = False & IsRising
+  Stage = "" when (IsGrounded = False & IsRising = False) | IsKin = False
+  Stage = "start" when IsGrounded & IsKin
+  Stage = "step" when IsGrounded = False & IsKin & IsRising
 
 Givens & IsBare & Outlay & Task & Worth -> Commissioned | Rebuff
   Commissioned = Charged(
@@ -119,7 +119,7 @@ IsBare = Bool
 
 IsBare & Outlay & Perusal & Petition & Precept -> Perused | Rebuff
   Perused = Perusal
-    when IsUnladen(Notions(Notion = Petition)) = False & IsStriding(Notions(Notion = Petition)) = False
+    when IsStriding(Notions(Notion = Petition)) = False & IsUnladen(Notions(Notion = Petition)) = False
   Perused = Perusal(
     Perusal
     & Ranks = Remarks
@@ -135,7 +135,7 @@ IsBare & Outlay & Perusal & Petition & Precept -> Perused | Rebuff
   )
     when IsUnladen(Notions(Notion = Petition))
   Perused = Strode(Outlay & Perusal = Perusal(Perusal & Ranks = Remarks) & Petition & Precept)
-    when IsUnladen(Notions(Notion = Petition)) = False & IsStriding(Notions(Notion = Petition))
+    when IsStriding(Notions(Notion = Petition)) & IsUnladen(Notions(Notion = Petition)) = False
   Remarks = Ranks(Perusal) then Rank(Precept)
 
 IsBare & Worth -> Mode
@@ -175,7 +175,7 @@ IsNegative & Outlay & Rooms & Slots & Statute & Task -> Charged
     & Task
   )
   Duty = Duty(IsNegative & Slots & Statute & Titled)
-  Quest = Quest(Duties = List() & Measure = 0 & Longing = Duty & Radix(Abacus(Outlay)))
+  Quest = Quest(Duties = List() & Longing = Duty & Measure = 0 & Radix(Abacus(Outlay)))
   Titled = Stem(Named(Type(Arrow(Task))))
 
 IsRising = Bool
@@ -244,7 +244,7 @@ Outlay & Perusal & Petition & Precept -> Strode | Rebuff
 
 Outlay & Perusal & Precept -> Leafed | Rebuff
   Leafed = Perusal
-    when IsTold(Outlay & Precept & Task) = False & IsBare(Outlay & Precept & Task) = False
+    when IsBare(Outlay & Precept & Task) = False & IsTold(Outlay & Precept & Task) = False
   Leafed = Perused(
     IsBare = False
     & Outlay
@@ -254,7 +254,7 @@ Outlay & Perusal & Precept -> Leafed | Rebuff
   )
     when IsTold(Outlay & Precept & Task)
   Leafed = Perused(IsBare = True & Outlay & Perusal & Petition = Claim(Precept) & Precept)
-    when IsTold(Outlay & Precept & Task) = False & IsBare(Outlay & Precept & Task)
+    when IsBare(Outlay & Precept & Task) & IsTold(Outlay & Precept & Task) = False
   Task = Task(Perusal)
 
 Outlay & Perusal & Precepts -> Skimmed | Rebuff
@@ -264,16 +264,16 @@ Outlay & Perusal & Precepts -> Skimmed | Rebuff
 
 Outlay & Precept & Task -> IsBare
   IsBare
-    = (IsTold(Outlay & Precept & Task) = False
-         & IsPetition(Notion = Claim(Precept) & Task)
+    = (IsPetition(Notion = Claim(Precept) & Task)
+         & IsTold(Outlay & Precept & Task) = False
          & Named(Type = Rooted(Lexicon(Rulebook(Outlay)) & Type = Type(Arrow(Task)))) = "Bool")
 
 Outlay & Precept & Task -> IsTold
   IsTold
-    = (Stripe(Notion = Claim(Precept)) = Invoking
-         & Text(Title(Notion = Claim(Precept))) = Text(Title(Task(Abacus(Outlay))))
+    = (IsPetition(Notion = Leading(Notions(Notion = Claim(Precept))) & Task)
          & Length(Notions(Notion = Claim(Precept))) = 1
-         & IsPetition(Notion = Leading(Notions(Notion = Claim(Precept))) & Task))
+         & Stripe(Notion = Claim(Precept)) = Invoking
+         & Text(Title(Notion = Claim(Precept))) = Text(Title(Task(Abacus(Outlay)))))
 
 Outlay & Task -> Berths
   Berths = List(
@@ -303,7 +303,7 @@ Place & Slots -> Uplifted
         then List(
                Taken(Skipped(Slots & Place - 1) & 1)
                & (Slot -> Slot
-                   = Slot(Slot & Span = Span(Nethermost = 0 & Most = 9223372036854775806))
+                   = Slot(Slot & Span = Span(Most = 9223372036854775806 & Nethermost = 0))
                  )
              )
         then Skipped(Slots & Place)
@@ -334,9 +334,9 @@ Strode = Perusal
 
 Title & Worth -> IsDyadic
   IsDyadic
-    = (Stripe(Notion = Worth) = Invoking
-         & Text(Title(Notion = Worth)) = Text(Title)
-         & Length(Notions(Notion = Worth)) = 2)
+    = (Length(Notions(Notion = Worth)) = 2
+         & Stripe(Notion = Worth) = Invoking
+         & Text(Title(Notion = Worth)) = Text(Title))
 
 Uplifted = Slots
 Yard = Title

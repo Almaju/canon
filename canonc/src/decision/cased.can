@@ -24,58 +24,58 @@ Glossary & Law & Passage & Title -> IsVoiced
 
 Glossary & Law & Passage & Title -> Owned | Fault
   Fault = Astray(Law)
-    when Seat(Passage & Title) = Nothing
-      & Meaning(Law) = Nothing
+    when Acts(Law) = False
       & IsCase(Glossary & Passage & Title) = False
-      & Acts(Law) = False
+      & Meaning(Law) = Nothing
+      & Seat(Passage & Title) = Nothing
   Fault = Fault(Message = "`{Title}` is a case: write `{Answering(Passage)} = {Title}`" & Node = Fact(Law))
-    when Seat(Passage & Title) = Nothing & Meaning(Law) = Nothing & IsCase(Glossary & Passage & Title)
+    when IsCase(Glossary & Passage & Title) & Meaning(Law) = Nothing & Seat(Passage & Title) = Nothing
   Fault = Fault(Message = "`{Title}` is given: no line says what it is" & Node = Fact(Law))
-    when Seat(Passage & Title) = Nothing & Meaning(Law) != Nothing & IsGiven(Passage & Title)
+    when IsGiven(Passage & Title) & Meaning(Law) != Nothing & Seat(Passage & Title) = Nothing
   Fault = Fault(Message = "`{Title}` is said here and nothing speaks of it" & Node = Fact(Law))
-    when Seat(Passage & Title) = Nothing
-      & Meaning(Law) != Nothing
-      & IsGiven(Passage & Title) = False
+    when IsGiven(Passage & Title) = False
       & IsVoiced(Glossary & Law & Passage & Title) = False
+      & Meaning(Law) != Nothing
+      & Seat(Passage & Title) = Nothing
   Owned = Cased(Law & Role = Deed)
-    when Seat(Passage & Title) = Nothing
-      & Meaning(Law) = Nothing
+    when Acts(Law)
       & IsCase(Glossary & Passage & Title) = False
-      & Acts(Law)
+      & Meaning(Law) = Nothing
+      & Seat(Passage & Title) = Nothing
   Owned = Cased(Law & Role = Slot(Seat)) when Seat(Passage & Title) = Seat
   Owned = Cased(Law & Role = Term(Title))
-    when Seat(Passage & Title) = Nothing
-      & Meaning(Law) != Nothing
-      & IsGiven(Passage & Title) = False
+    when IsGiven(Passage & Title) = False
       & IsVoiced(Glossary & Law & Passage & Title)
+      & Meaning(Law) != Nothing
+      & Seat(Passage & Title) = Nothing
 
 Glossary & Law & Passage -> Cased | Fault
   Cased = Cased(Law & Role = Deed)
-    when Fact(Law) != (Moment | Word) & Acts(Law) & Meaning(Law) = Nothing
+    when Acts(Law) & Fact(Law) != (Moment | Word) & Meaning(Law) = Nothing
   Cased = Cased(Law & Role = Deed)
-    when Fact(Law) = Moment & Word(Moment) != "new" & Acts(Law) & Meaning(Law) = Nothing
+    when Acts(Law) & Fact(Law) = Moment & Meaning(Law) = Nothing & Word(Moment) != "new"
   Cased = Cased(Law & Role = Deed) when Fact(Law) = Moment & Word(Moment) = "new"
   Cased = Owned(Glossary & Law & Passage & Title = Title(Word)) when Fact(Law) = Word
   Fault = Astray(Law)
-    when Fact(Law) != (Moment | Word) & (Acts(Law) = False | Meaning(Law) != Nothing)
+    when (Acts(Law) = False | Meaning(Law) != Nothing) & Fact(Law) != (Moment | Word)
   Fault = Astray(Law)
-    when Fact(Law) = Moment & Word(Moment) != "new" & (Acts(Law) = False | Meaning(Law) != Nothing)
+    when (Acts(Law) = False | Meaning(Law) != Nothing) & Fact(Law) = Moment & Word(Moment) != "new"
 
 Glossary & Node & State & Title -> IsSpoken
   IsSpoken = (Length(Filtered(Nested(Node) & IsTold(Glossary & Node & State & Title))) != 0)
 
 Glossary & Node & State & Title -> IsTold
   IsTold
-    = (Title(Word) = Title
-         | (IsBound(State & Title = Title(Word)) = False
-              & Length(Portion(Glossary & Kind = Simple(Title) & Title = Title(Word))) != 0))
+    = ((IsBound(State & Title = Title(Word)) = False
+            & Length(Portion(Glossary & Kind = Simple(Title) & Title = Title(Word))) != 0)
+         | Title(Word) = Title)
     when Node = Word
-  IsTold = (Title(Word(Asked)) = Title & Length(Passes(Known(Title & Vocabulary(Glossary)))) = 0)
+  IsTold = (Length(Passes(Known(Title & Vocabulary(Glossary)))) = 0 & Title(Word(Asked)) = Title)
     when Node = Asked
   IsTold = False when Node != (Asked | Word)
 
 Glossary & Passage & Title -> IsCase
-  IsCase = (Title = "Nothing" | Contains(Contained = Head(Title) & Head(Within(Kind = Root))))
+  IsCase = (Contains(Contained = Head(Title) & Head(Within(Kind = Root))) | Title = "Nothing")
     when Form(Kind = Root) = "cases"
   IsCase = False when Form(Kind = Root) != "cases"
   Root = Root(Glossary & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))

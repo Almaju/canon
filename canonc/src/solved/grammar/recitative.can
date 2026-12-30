@@ -7,10 +7,10 @@ Ambled = Expr
 
 Booty & Coveted & Edict & IsEnding & IsOver & Locus -> Finale | Rebuff
   Finale = Halting(Booty & Edict & Locus)
-    when IsEnding & (IsOver | Temper(Edict) = Infallible | IsCursory(Edict))
+    when (IsCursory(Edict) | IsOver | Temper(Edict) = Infallible) & IsEnding
   Finale = Rue(Coveted & Edict & IsOver & Locus)
-    when (IsEnding = False & Temper(Edict) != Infallible)
-      | (IsEnding & IsOver = False & Temper(Edict) != Infallible & IsCursory(Edict) = False)
+    when (IsCursory(Edict) = False & IsEnding & IsOver = False & Temper(Edict) != Infallible)
+      | (IsEnding = False & Temper(Edict) != Infallible)
   Rebuff = "{Title(Edict)}: a cursor alone cannot report a failure"
     when IsEnding = False & Temper(Edict) = Infallible
 
@@ -42,7 +42,7 @@ Booty & Footfall & Frontier & Interpreter & Locus -> Crossroad | Rebuff
         )
         & Fronds = Verses(
             Booty
-            & Footsteps = Filtered(Footsteps(Footfall) & (Length(Loners) = 0 | Length(Carriage(Footstep)) = 0))
+            & Footsteps = Filtered(Footsteps(Footfall) & (Length(Carriage(Footstep)) = 0 | Length(Loners) = 0))
             & Interpreter
             & Locus
           )
@@ -92,19 +92,19 @@ Coveted & Edict & IsOver & Locus -> Woe
   )
     when Temper(Edict) = Expectant
   Woe = Scrawled(Text = "")
-    when Temper(Edict) = (Infallible | Terse) | (Temper(Edict) = Unfinished & IsOver = False)
-  Woe = Scrawled(Text = "unfinished") when Temper(Edict) = Unfinished & IsOver
+    when (IsOver = False & Temper(Edict) = Unfinished) | Temper(Edict) = (Infallible | Terse)
+  Woe = Scrawled(Text = "unfinished") when IsOver & Temper(Edict) = Unfinished
 
 Crossroad = Expr
 
 Edict & Footfall -> Loners
   Loners = Filtered(Footsteps(Footfall) & Length(Carriage(Footstep)) != 0)
-    when IsEnding(Footfall) = False
-      & (Length(Footsteps(Footfall)) = 1 | Temper(Edict) != Expectant)
+    when (Length(Footsteps(Footfall)) = 1 | Temper(Edict) != Expectant)
+      & IsEnding(Footfall) = False
       & Length(Filtered(Footsteps(Footfall) & Length(Carriage(Footstep)) != 0)) = 1
   Loners = List()
-    when IsEnding(Footfall)
-      | (Length(Footsteps(Footfall)) != 1 & Temper(Edict) = Expectant)
+    when (Length(Footsteps(Footfall)) != 1 & Temper(Edict) = Expectant)
+      | IsEnding(Footfall)
       | Length(Filtered(Footsteps(Footfall) & Length(Carriage(Footstep)) != 0)) != 1
 
 Edict & Locus & Number -> Ambled
@@ -164,12 +164,12 @@ Interpreter & Locus & Signpost -> Recitative | Rebuff
   )
     when IsDelegating(Locution) = False & Length(Watchword) = 0
   Recitative = Mission(Booty & Interpreter & Locus & Locution)
-    when IsDelegating(Locution) & IsAbridged(Edict & Locution) = False
+    when IsAbridged(Edict & Locution) = False & IsDelegating(Locution)
   Recitative = Turned(
     Expr = Mission(Booty & Interpreter & Locus & Locution)
     & Title = Appellation(Interpreter & Sighting(Signpost))
   )
-    when IsDelegating(Locution) & IsAbridged(Edict & Locution)
+    when IsAbridged(Edict & Locution) & IsDelegating(Locution)
   Watchword = Watchword(Edict & Locution)
 
 IsAbridged = Bool

@@ -4,8 +4,7 @@ Bearings = List(Int)
 
 Bearings & Ranges & Sizing -> IsTallied
   IsTallied
-    = (Stance(Sizing) = (2 | 5)
-         & (Length(Bearings) > 1 | IsNamed(Node(Sizing)) = False)
+    = ((IsNamed(Node(Sizing)) = False | Length(Bearings) > 1)
          & Length(Filtered(Bearings & Int < 0)) = 0
          & Length(
              Folded(
@@ -13,7 +12,8 @@ Bearings & Ranges & Sizing -> IsTallied
                & Ranges
                & (Int & Ranges -> Ranges = Kept(Pivot = Int & Ranges & Stance = 5))
              )
-           ) != 0)
+           ) != 0
+         & Stance(Sizing) = (2 | 5))
     when Like(Sizing) = Whole
   IsTallied = False when Like(Sizing) != Whole
 
@@ -37,13 +37,13 @@ Nodes & Ranges -> Bearings
       & List(Int)()
       & (List(Int) & Node -> List(Int)
           List = List
-            when Node = Whole
-              & (Length(Kept(Pivot = Whole & Ranges & Stance = 2)) = 0
-                   | Contains(Contained = Whole & List))
+            when (Contains(Contained = Whole & List)
+                 | Length(Kept(Pivot = Whole & Ranges & Stance = 2)) = 0)
+              & Node = Whole
           List = List then Whole
-            when Node = Whole
+            when Contains(Contained = Whole & List) = False
               & Length(Kept(Pivot = Whole & Ranges & Stance = 2)) != 0
-              & Contains(Contained = Whole & List) = False
+              & Node = Whole
           List = List when Node != Whole
         )
     )

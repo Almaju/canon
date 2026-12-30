@@ -21,11 +21,11 @@ Flipped = Node
 Node -> Contrary
   Contrary = Choice(Contraries(Nodes = Together)) when Node = Together
   Contrary = Choice(Opposed(Comparison))
-    when Node = Comparison & (Length(Sides(Comparison)) != 1 | First(Sides(Comparison)) = Nothing)
+    when (First(Sides(Comparison)) = Nothing | Length(Sides(Comparison)) != 1) & Node = Comparison
   Contrary = Comparison(Sides = List(Side(Node = Word("False") & Operator = "=")) & Subject = Node)
     when Node != (Choice | Comparison | Together)
   Contrary = Flipped(Side & Subject(Comparison))
-    when Node = Comparison & Length(Sides(Comparison)) = 1 & First(Sides(Comparison)) = Side
+    when First(Sides(Comparison)) = Side & Length(Sides(Comparison)) = 1 & Node = Comparison
   Contrary = Together(Contraries(Nodes = Choice)) when Node = Choice
 
 Nodes -> Contraries

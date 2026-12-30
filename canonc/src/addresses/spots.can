@@ -19,8 +19,8 @@ Glossary & Node & Spots -> Settled | Fault
 Glossary & Passage -> IsPlaced
   IsPlaced
     = (Answering(Passage) = "Place"
-         & Length(Inputs(Passage)) = 1
-         & IsType(Glossary & Title = "Place") = False)
+         & IsType(Glossary & Title = "Place") = False
+         & Length(Inputs(Passage)) = 1)
 
 Glossary & Spots & World -> Settled | Fault
   Settled = Settled(Glossary & Spots = Settled(Glossary & Node & Spots) & World = Skipped(World & 1))
@@ -30,7 +30,7 @@ Glossary & Spots & World -> Settled | Fault
 Glossary & Title -> Places
   Places = Filtered(
     Passes(Known(Title = "Place" & Vocabulary(Glossary)))
-    & (IsPlaced(Glossary & Passage(Pass)) & Entered(Passage(Pass)) = Title)
+    & (Entered(Passage(Pass)) = Title & IsPlaced(Glossary & Passage(Pass)))
   )
 
 Glossary & Title -> Shelved
@@ -51,18 +51,18 @@ Law & Passage -> Path | Fault
     when Condition(Law) = Nothing & Meaning(Law) = Node & Node = Quoted
 
 Passage & Pieces -> Path | Fault
+  Fault = Unplaced(Passage) when First(Pieces) = Nothing & Length(Pieces) = 1
+  Fault = Unplaced(Passage) when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Hole
   Fault = Unplaced(Passage) when Length(Pieces) != 1
-  Fault = Unplaced(Passage) when Length(Pieces) = 1 & First(Pieces) = Nothing
-  Fault = Unplaced(Passage) when Length(Pieces) = 1 & First(Pieces) = Piece & Piece = Hole
-  Path = Text(Words) when Length(Pieces) = 1 & First(Pieces) = Piece & Piece = Words
+  Path = Text(Words) when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Words
 
 Passage -> Entered
   Entered = Head(Kind = Foremost(Kinds = Kind(Nodes = Inputs(Passage))))
 
 Passage -> Path | Fault
+  Fault = Unplaced(Passage) when First(Laws(Passage)) = Nothing & Length(Laws(Passage)) = 1
   Fault = Unplaced(Passage) when Length(Laws(Passage)) != 1
-  Fault = Unplaced(Passage) when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
-  Path = Path(Law & Passage) when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law
+  Path = Path(Law & Passage) when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1
 
 Passage -> Unplaced
   Unplaced = Fault(Message = "a place is one text: `Place = \"todos.json\"`" & Node = Passage)

@@ -14,21 +14,21 @@ Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Atte
       )
     & Index
   )
-    when IsSpent(Index & Offered & Used) = False
-      & At(Offered & Index) = Kind
-      & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
+    when At(Offered & Index) = Kind
       & Far(Fitted) < Ceiling
-  Attempt = Unfilled
-    when IsSpent(Index & Offered & Used) = False
-      & At(Offered & Index) = Kind
       & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
-      & Far(Fitted) >= Ceiling
+      & IsSpent(Index & Offered & Used) = False
   Attempt = Unfilled
-    when IsSpent(Index & Offered & Used) = False
-      & At(Offered & Index) = Kind
+    when At(Offered & Index) = Kind
+      & Far(Fitted) >= Ceiling
+      & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
+      & IsSpent(Index & Offered & Used) = False
+  Attempt = Unfilled
+    when At(Offered & Index) = Kind
       & Fit(Glossary & Kind & Bindings & Wanted) = Unfit
+      & IsSpent(Index & Offered & Used) = False
+  Attempt = Unfilled when At(Offered & Index) = Nothing & IsSpent(Index & Offered & Used) = False
   Attempt = Unfilled when IsSpent(Index & Offered & Used)
-  Attempt = Unfilled when IsSpent(Index & Offered & Used) = False & At(Offered & Index) = Nothing
 
 Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Trying
   Attempt = Attempt(Ceiling & Offered & Glossary & Index & Bindings & Sought & Used & Wanted)
@@ -43,9 +43,9 @@ Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Tryi
     & Wanted
   )
   Trying = Attempt
-    when Index <= Length(Offered) & Distance(Fillings = Attempt) <= Distance(Fillings = Later)
+    when Distance(Fillings = Attempt) <= Distance(Fillings = Later) & Index <= Length(Offered)
   Trying = Later
-    when Index <= Length(Offered) & Distance(Fillings = Attempt) > Distance(Fillings = Later)
+    when Distance(Fillings = Attempt) > Distance(Fillings = Later) & Index <= Length(Offered)
   Trying = Unfilled when Index > Length(Offered)
 
 Bindings & Ceiling & Glossary & Offered & Sought & Used -> Seeking
@@ -87,7 +87,7 @@ Fitted & Following & Index -> Continued
 Following = Fillings
 
 Glossary & Offered & Sought -> Assigned
-  Assigned = Seeking(Ceiling = 1000000000 & Offered & Glossary & Bindings = List() & Sought & Used = List())
+  Assigned = Seeking(Bindings = List() & Offered & Glossary & Ceiling = 1000000000 & Sought & Used = List())
     when Length(Offered) = Length(Sought)
   Assigned = Unfilled when Length(Offered) != Length(Sought)
 
@@ -95,8 +95,8 @@ Index = Int
 
 Index & Offered & Preceding & Used -> IsTwin
   IsTwin
-    = (Contains(Contained = Index(Preceding) & Used) = False
-           & At(Offered & Preceding) = At(Offered & Index))
+    = (At(Offered & Preceding) = At(Offered & Index)
+           & Contains(Contained = Index(Preceding) & Used) = False)
         | IsTwin(Index & Offered & Preceding = Preceding - 1 & Used)
     when Preceding != 0
   IsTwin = False when Preceding = 0

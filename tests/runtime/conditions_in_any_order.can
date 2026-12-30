@@ -1,0 +1,40 @@
+Began = Text
+Bold = Text
+Many = Int
+
+Many & Share -> Split
+  Split = "less" when Many != 0 & Share < Quotient(100 & Many)
+  Split = "more" when Many != 0 & Share >= Quotient(100 & Many)
+  Split = "none" when Many = 0
+
+Node = Bold | Numbered | Word
+
+Node -> Seen
+  Seen = "another word" when Node != Numbered & Node != Word("Nothing")
+  Seen = "nothing" when Node != Numbered & Node = Word("Nothing")
+  Seen = "number" when Node = Numbered
+
+Numbered = Int
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then Began("Abc")
+        then Began("xyz")
+        then Began("")
+        then Seen(Node(Word("x")))
+        then Seen(Node(Word("Nothing")))
+        then Seen(Node(Numbered(3)))
+        then Split(Many = 5 & Share = 3)
+        then Split(Many = 0 & Share = 3)
+
+Seen = Text
+Share = Int
+Split = Text
+
+Text -> Began
+  Began = "A" when Byte = 65 & ByteAt(Text & 1) = Byte
+  Began = "empty" when ByteAt(Text & 1) = Nothing
+  Began = "other" when Byte != 65 & ByteAt(Text & 1) = Byte
+
+Word = Text

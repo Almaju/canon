@@ -1,0 +1,22 @@
+Candidate = Text
+Found = Candidate
+
+Int & Precise -> Candidate | Nothing
+  Candidate = "loose" when Int > 1 & Precise = False
+  Candidate = "tight" when Int > 2 & Precise
+  Nothing when Int <= 1 & Precise = False
+  Nothing when Int <= 2 & Precise
+
+Int -> Shown
+  Shown = "none"
+    when Candidate(Int & Precise = False) = Nothing & Candidate(Int & Precise = True) = Nothing
+  Shown = Found
+    when Candidate(Int & Precise = False) = Found & Candidate(Int & Precise = True) = Nothing
+  Shown = Found when Candidate(Int & Precise = True) = Found
+
+Precise = Bool
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Shown(1) then Shown(2) then Shown(3)
+
+Shown = Text

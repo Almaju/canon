@@ -1,7 +1,7 @@
 Arrow & Call & Expr & Number & Quoted from canonc
 
 Expr -> IsBare
-  IsBare = (Length(Steps(Expr)) = 0 & Length(Arguments(Call)) = 0) when Operand(Expr) = Call
+  IsBare = (Length(Arguments(Call)) = 0 & Length(Steps(Expr)) = 0) when Operand(Expr) = Call
   IsBare = False when Operand(Expr) != Call
 
 IsBare = Bool

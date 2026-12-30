@@ -16,9 +16,9 @@ Coefficient & Fellow -> Intensified
 
 Coefficient & Fellow -> IsUnder
   IsUnder
-    = (Crown(Coefficient) < Crown(Coefficient = Fellow)
-         | (Crown(Coefficient) = Crown(Coefficient = Fellow)
-              & Trunk(Coefficient) < Trunk(Coefficient = Fellow)))
+    = ((Crown(Coefficient) = Crown(Coefficient = Fellow)
+            & Trunk(Coefficient) < Trunk(Coefficient = Fellow))
+         | Crown(Coefficient) < Crown(Coefficient = Fellow))
 
 Coefficient & Fellow -> Merger
   Merger = Normalized(
@@ -27,7 +27,7 @@ Coefficient & Fellow -> Merger
   )
 
 Coefficient -> Approximation
-  Approximation = Float(Int = Crown(Coefficient)) * 1.152921504606847e18 + Float(Int = Trunk(Coefficient))
+  Approximation = Float(Int = Crown(Coefficient)) * 1152921504606847000.0 + Float(Int = Trunk(Coefficient))
     when IsRoomy(Coefficient)
   Approximation = Float(Int = Proximate(Coefficient)) when IsRoomy(Coefficient) = False
 

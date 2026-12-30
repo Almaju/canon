@@ -103,7 +103,7 @@ Ebbs & Title -> Residual
   Residual = Value when Value(Key = Text(Title) & Map = Ebbs) = Value
 
 Ebbs -> Emblem
-  Emblem = Conjoint(Mark = ";" & Bundles = List(Values(Ebbs) & (Ebb -> Text = Emblem(Swaths = Ebb))))
+  Emblem = Conjoint(Bundles = List(Values(Ebbs) & (Ebb -> Text = Emblem(Swaths = Ebb))) & Mark = ";")
 
 Edicts & Primers -> Ebbs
   Ebbs = Ebbs(

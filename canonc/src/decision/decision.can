@@ -32,13 +32,13 @@ Ballot & Cased -> Tallied
 
 Ballot & Casts & Setting & State & Untried -> Ruled | Fault
   Fault = Rivalry(Cased & Rival & State)
-    when First(Untried) = Cased
-      & Verdict(Reach) = Yes
-      & Awaits(Reach) = Nothing
+    when Awaits(Reach) = Nothing
+      & First(Untried) = Cased
       & Rival(Cased & Winners = Contested(Cased & Winners(Ballot))) = Rival
+      & Verdict(Reach) = Yes
   Reach = SoFar(Casts & Glossary(Setting) & Law(Cased) & State) when First(Untried) = Cased
   Ruled = Baptism(Casts & Setting & State & Title)
-    when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Title
+    when Awaits(Reach) = Title & First(Untried) = Cased & Verdict(Reach) = Yes
   Ruled = Concluding(Ballot & Setting & State) when First(Untried) = Nothing
   Ruled = Ruled(
     Ballot = Posed(Ballot & Cased & Verdict(Reach))
@@ -51,10 +51,10 @@ Ballot & Casts & Setting & State & Untried -> Ruled | Fault
   Ruled = Ruled(Ballot & Casts & Setting & State & Untried = Skipped(Untried & 1))
     when First(Untried) = Cased & Verdict(Reach) = No
   Ruled = Ruled(Ballot = Tallied(Ballot & Cased) & Casts & Setting & State & Untried = Skipped(Untried & 1))
-    when First(Untried) = Cased
-      & Verdict(Reach) = Yes
-      & Awaits(Reach) = Nothing
+    when Awaits(Reach) = Nothing
+      & First(Untried) = Cased
       & Rival(Cased & Winners = Contested(Cased & Winners(Ballot))) = Nothing
+      & Verdict(Reach) = Yes
 
 Ballot & Setting & State -> Concluding | Fault
   Concluding = Confirmed(
@@ -92,7 +92,7 @@ Casts & Namers & Setting & State & Winner -> Confirmed | Fault
 Casts & Setting & State -> Decision
   Decision = Decision(Body = List() & Traces = List(Trace(Fault)))
     when Ruled(
-      Ballot = Ballot(Puzzles = List() & Pursuits = List() & Surviving = List() & Winners = List())
+      Ballot = Ballot(Pursuits = List() & Puzzles = List() & Surviving = List() & Winners = List())
       & Casts
       & Setting
       & State
@@ -100,7 +100,7 @@ Casts & Setting & State -> Decision
     ) = Fault
   Decision = Ruled
     when Ruled(
-      Ballot = Ballot(Puzzles = List() & Pursuits = List() & Surviving = List() & Winners = List())
+      Ballot = Ballot(Pursuits = List() & Puzzles = List() & Surviving = List() & Winners = List())
       & Casts
       & Setting
       & State

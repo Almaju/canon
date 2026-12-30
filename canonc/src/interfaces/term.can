@@ -22,11 +22,11 @@ Lexeme -> IsKeyword
 
 Lexeme -> Term | Unread
   Term = Lexeme
-    when ByteAt(Lexeme & 1) = Byte & Byte != 37 & IsInitial(Byte) & IsKeyword(Lexeme) = False
+    when Byte != 37 & ByteAt(Lexeme & 1) = Byte & IsInitial(Byte) & IsKeyword(Lexeme) = False
   Term = Substring(Lexeme & From = 2 & To = Length(Lexeme))
-    when ByteAt(Lexeme & 1) = Byte & Byte = 37
+    when Byte = 37 & ByteAt(Lexeme & 1) = Byte
   Unread = "expected a name, found `{Lexeme}`"
-    when ByteAt(Lexeme & 1) = Byte & Byte != 37 & (IsInitial(Byte) = False | IsKeyword(Lexeme))
+    when (IsInitial(Byte) = False | IsKeyword(Lexeme)) & Byte != 37 & ByteAt(Lexeme & 1) = Byte
   Unread = "expected a name, found the end" when ByteAt(Lexeme & 1) = Nothing
 
 Past = Cursor

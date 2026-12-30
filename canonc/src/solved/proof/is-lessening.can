@@ -19,12 +19,12 @@ Cosmos & Figments & HeavyFigments -> IsLighter
     & TermLoad = 0 - 1
   )
   IsLighter
-    = IsProvable(Cosmos & LinearSize = RaisedSize(LinearSize = EntryDrop & SizeOffset = 0 - 1))
-        | (IsProvable(Cosmos & LinearSize = EntryDrop)
-             & IsProvable(
-                 Cosmos
-                 & LinearSize = RaisedSize(LinearSize = NodeDrop & SizeOffset = 0 - 1)
-               ))
+    = (IsProvable(Cosmos & LinearSize = EntryDrop)
+           & IsProvable(
+               Cosmos
+               & LinearSize = RaisedSize(LinearSize = NodeDrop & SizeOffset = 0 - 1)
+             ))
+        | IsProvable(Cosmos & LinearSize = RaisedSize(LinearSize = EntryDrop & SizeOffset = 0 - 1))
   NodeDrop = BlendedSize(
     AddedSize = NodeSum(Figments)
     & LinearSize = NodeSum(Figments = HeavyFigments)
@@ -40,8 +40,8 @@ Cosmos & Figments & ProofTask -> IsLessening
     when IsSpreading(ProofTask)
   IsLessening = IsLighter(
     Cosmos
-    & HeavyFigments = KidFigments(Figments = GivenFigments(ProofTask))
     & Figments = KidFigments(Figments)
+    & HeavyFigments = KidFigments(Figments = GivenFigments(ProofTask))
   )
     when IsSpreading(ProofTask) = False
 

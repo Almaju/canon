@@ -8,8 +8,8 @@ Atlas & Type -> FlatType
     & Named = Title(Type)
     & Types = List(Types(Type) & (Type -> Type = FlatType(Atlas & Type)))
   )
-    when Length(Types(Type)) != 0 & IsGenericName(Atlas & Title(Type)) = False
+    when IsGenericName(Atlas & Title(Type)) = False & Length(Types(Type)) != 0
   FlatType = Type(Type & Named = Single(Type) & Types = List(Type)())
-    when Length(Types(Type)) != 0 & IsGenericName(Atlas & Title(Type))
+    when IsGenericName(Atlas & Title(Type)) & Length(Types(Type)) != 0
 
 FlatType = Type

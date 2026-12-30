@@ -137,8 +137,8 @@ Depositions & Lingering & Rulebook & Task -> Oration | Rebuff
   IsRecounted = (Length(
      Filtered(
        Depositions
-       & (Length(Sketch(Deposition)) = 2
-            & Bundle(Bay = 1 & Bundles = Knobs(Sketch(Deposition))) = Ingress(Task))
+       & (Bundle(Bay = 1 & Bundles = Knobs(Sketch(Deposition))) = Ingress(Task)
+            & Length(Sketch(Deposition)) = 2)
      )
    ) != 0)
   Oration = Oration(

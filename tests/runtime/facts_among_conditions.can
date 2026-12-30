@@ -25,5 +25,5 @@ Text -> Likeness
 Word = Text
 
 Word -> IsLax
-  IsLax = (StartsWith(Word & "!") & Side = 2) | (StartsWith(Word & "#") & Side = 3)
+  IsLax = (Side = 2 & StartsWith(Word & "!")) | (Side = 3 & StartsWith(Word & "#"))
   Side = Length(Word)

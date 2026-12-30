@@ -1,9 +1,9 @@
 Board -> Verdict
   Verdict = "A draw."
-    when Won(Board & Piece("X")) = False & Won(Board & Piece("O")) = False & Length(Free(Board)) = 0
-  Verdict = "The computer wins." when Won(Board & Piece("X")) = False & Won(Board & Piece("O"))
+    when Length(Free(Board)) = 0 & Won(Board & Piece("O")) = False & Won(Board & Piece("X")) = False
+  Verdict = "The computer wins." when Won(Board & Piece("O")) & Won(Board & Piece("X")) = False
   Verdict = "You win!" when Won(Board & Piece("X"))
   Verdict = "Your move. You are X."
-    when Won(Board & Piece("X")) = False & Won(Board & Piece("O")) = False & Length(Free(Board)) != 0
+    when Length(Free(Board)) != 0 & Won(Board & Piece("O")) = False & Won(Board & Piece("X")) = False
 
 Verdict = Text

@@ -1,0 +1,1 @@
+error[tests/checker/fail/a_name_for_two_things.can:7:53]: `Found` is both what `First(Ints)` and what `First(Reversed(Ints))` is: one of the two needs a name of its own

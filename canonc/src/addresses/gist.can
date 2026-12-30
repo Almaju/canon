@@ -58,21 +58,21 @@ Law & Left -> Pleading
   Pleading = Left when Meaning(Law) = Nothing
 
 Law & View -> Bent
-  Bent = "deed" when Meaning(Law) = Nothing & Fact(Law) != Whole & Acts(Law)
-  Bent = "effect" when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment)
+  Bent = "deed" when Acts(Law) & Fact(Law) != Whole & Meaning(Law) = Nothing
+  Bent = "effect" when Fact(Law) = Moment & IsHost(Moment) & Meaning(Law) != Nothing
   Bent = "name"
-    when Meaning(Law) != Nothing & Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word))
+    when Fact(Law) = Word & IsType(Glossary(View) & Title = Title(Word)) & Meaning(Law) != Nothing
   Bent = "pledge"
-    when Meaning(Law) != Nothing
-      & Fact(Law) = Word
+    when Fact(Law) = Moment & IsHost(Moment) = False & Meaning(Law) != Nothing & Word(Moment) != "new"
+  Bent = "pledge"
+    when Fact(Law) = Word
       & IsType(Glossary(View) & Title = Title(Word)) = False
-  Bent = "pledge"
-    when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = False & Word(Moment) != "new"
-  Bent = "pledge" when Meaning(Law) != Nothing & Fact(Law) != (Moment | Word)
-  Bent = "pledge" when Meaning(Law) = Nothing & Fact(Law) != Whole & Acts(Law) = False
+      & Meaning(Law) != Nothing
+  Bent = "pledge" when Acts(Law) = False & Fact(Law) != Whole & Meaning(Law) = Nothing
+  Bent = "pledge" when Fact(Law) != (Moment | Word) & Meaning(Law) != Nothing
   Bent = "stake"
-    when Meaning(Law) != Nothing & Fact(Law) = Moment & IsHost(Moment) = False & Word(Moment) = "new"
-  Bent = "status" when Meaning(Law) = Nothing & Fact(Law) = Whole
+    when Fact(Law) = Moment & IsHost(Moment) = False & Meaning(Law) != Nothing & Word(Moment) = "new"
+  Bent = "status" when Fact(Law) = Whole & Meaning(Law) = Nothing
 
 Law & View -> Hinged | Fault
   Hinged = Law when Condition(Law) = Nothing

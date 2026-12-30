@@ -14,9 +14,9 @@ Arguments & Registry & Title -> Unbuilt
     when Length(Arguments) = 0
 
 Arguments & Registry -> Given
+  Given = "<unknown>" when First(Arguments) = Nothing & Length(Arguments) = 1
   Given = "<unknown>" when Length(Arguments) != 1
-  Given = "<unknown>" when Length(Arguments) = 1 & First(Arguments) = Nothing
-  Given = Sense(Expr & Registry) when Length(Arguments) = 1 & First(Arguments) = Expr
+  Given = Sense(Expr & Registry) when First(Arguments) = Expr & Length(Arguments) = 1
 
 Arguments & Registry -> Senses
   Senses = List(Arguments & (Expr -> Text = Sense(Expr & Registry)))
@@ -29,10 +29,10 @@ Given & Goal & Registry -> Causeless
   Causeless = Unearned(Given & IsMissing & Title = Goal)
   IsMissing
     = (Given != "<unknown>"
+         & IsGiven(Goal & Registry & Title = Given) = False
          & IsOperation(Registry & Title = Goal)
-         & Length(Makings(Registry & Title = "-> {Goal}")) = 0
          & Length(Makings(Registry & Title = "-> {Given}")) = 0
-         & IsGiven(Goal & Registry & Title = Given) = False)
+         & Length(Makings(Registry & Title = "-> {Goal}")) = 0)
 
 Given & IsMissing & Title -> Unearned
   Unearned = List("nothing gives a `{Title}` from a `{Given}`") when IsMissing
@@ -40,20 +40,20 @@ Given & IsMissing & Title -> Unearned
 
 Given & Origin & Registry & Root & Title -> Uncast
   Uncast = List("a `{Title}` is a `{Root}`, not a `{Given}`")
-    when IsScalar(Title = Origin) = False
+    when (Contains(
+           Contained = Origin
+           & ("Handle" then "List" then "Option" then "Result" then "Stream")
+         )
+         | Length(Members(Registry & Title = Origin)) != 0)
+      & IsScalar(Title = Origin) = False
       & IsScalar(Title = Root)
-      & (Contains(
-             Contained = Origin
-             & ("Handle" then "List" then "Option" then "Result" then "Stream")
-           )
-           | Length(Members(Registry & Title = Origin)) != 0)
   Uncast = List(Text)()
-    when IsScalar(Title = Origin) = False
+    when Contains(
+        Contained = Origin
+        & ("Handle" then "List" then "Option" then "Result" then "Stream")
+      ) = False
+      & IsScalar(Title = Origin) = False
       & IsScalar(Title = Root)
-      & Contains(
-          Contained = Origin
-          & ("Handle" then "List" then "Option" then "Result" then "Stream")
-        ) = False
       & Length(Members(Registry & Title = Origin)) = 0
   Uncast = Mistyped(Origin & Root & Title) then Unjoined(Given & Origin & Registry & Title)
     when IsScalar(Title = Origin)
@@ -72,8 +72,8 @@ Given & Registry & Title -> Burdened
   Burdened = List(Text)() when IsBurden = False
   IsBurden
     = (((IsVoid(Registry & Title) & Title != "Unit") | Title = ("False" | "None" | "True"))
-         & IsVoid(Registry & Title = Given) = False
-         & IsGiven(Goal = Title & Registry & Title = Given) = False)
+         & IsGiven(Goal = Title & Registry & Title = Given) = False
+         & IsVoid(Registry & Title = Given) = False)
 
 Given & Registry & Title -> IsJoining
   IsJoining = (Length(
@@ -85,8 +85,8 @@ Given & Registry & Title -> IsJoining
 
 Given & Registry & Title -> IsRelated
   IsRelated
-    = Contains(Contained = Title & Lineage(Registry & Title = Given))
-        | Contains(Contained = Given & Lineage(Registry & Title))
+    = Contains(Contained = Given & Lineage(Registry & Title))
+        | Contains(Contained = Title & Lineage(Registry & Title = Given))
 
 Given & Registry & Title -> Miscast
   Miscast = List(Text)() when IsGiven(Goal = Title & Registry & Title = Given)
@@ -106,16 +106,16 @@ Given & Registry & Title -> Unlisted
     & (Arrow & Givers -> Givers = Givers then Components(Arrow))
   )
   IsMissing
-    = (IsFiled(Declarations(Registry) & Title)
-         & Contains(Contained = Root(Registry & Title) & ("List" then "Stream"))
-         & Length(Slots(Registry & Title = Root(Registry & Title = Given))) >= 2
+    = (Contains(Contained = Root(Registry & Title) & ("List" then "Stream"))
+         & IsFiled(Declarations(Registry) & Title)
          & Length(
              Filtered(
                Givers
-               & (IsRelated(Given & Registry & Title = Text)
-                    | IsJoining(Given & Registry & Title = Text))
+               & (IsJoining(Given & Registry & Title = Text)
+                    | IsRelated(Given & Registry & Title = Text))
              )
-           ) = 0)
+           ) = 0
+         & Length(Slots(Registry & Title = Root(Registry & Title = Given))) >= 2)
   Unlisted = Unearned(Given & IsMissing & Title)
 
 Givers = List(Text)
@@ -131,8 +131,8 @@ IsTag & Members & Root -> Sorting
   Sorting = List("a `{Root}`") when Length(Members) = 0 & Root = ("List" | "Stream")
   Sorting = List("a choice") when Length(Members) != 0
   Sorting = List("a payload-less variant")
-    when Length(Members) = 0 & Root != ("List" | "Stream") & IsTag
-  Sorting = List(Text)() when Length(Members) = 0 & Root != ("List" | "Stream") & IsTag = False
+    when IsTag & Length(Members) = 0 & Root != ("List" | "Stream")
+  Sorting = List(Text)() when IsTag = False & Length(Members) = 0 & Root != ("List" | "Stream")
 
 IsUneven = Bool
 Leading = Text
@@ -143,19 +143,19 @@ Origin = Text
 
 Origin & Root & Title -> Mistyped
   Mistyped = List("a `{Title}` is a `{Root}`, not a `{Origin}`")
-    when IsScalar(Title = Root) & Origin != Root & "{Origin} {Title}" != ("Float Int" | "Int Float")
+    when "{Origin} {Title}" != ("Float Int" | "Int Float") & IsScalar(Title = Root) & Origin != Root
   Mistyped = List(Text)()
-    when IsScalar(Title = Root) = False
+    when "{Origin} {Title}" = ("Float Int" | "Int Float")
+      | IsScalar(Title = Root) = False
       | Origin = Root
-      | "{Origin} {Title}" = ("Float Int" | "Int Float")
 
 Registry & Senses & Title -> Motley
   Motley = List(
     Taken(
       Filtered(
         Senses
-        & (Text != "<unknown>"
-             & IsRelated(Given = Text & Registry & Title = Leading(Senses)) = False)
+        & (IsRelated(Given = Text & Registry & Title = Leading(Senses)) = False
+             & Text != "<unknown>")
       )
       & 1
     )
@@ -166,14 +166,13 @@ Registry & Senses & Title -> Motley
 
 Registry & Senses & Title -> Unequal
   IsUneven
-    = (Length(Senses) != Exponent(Type)
-         | Length(
-             Filtered(
-               Senses
-               & (Text != "<unknown>"
-                    & Root(Registry & Title = Text) != Root(Registry & Title(Type)))
-             )
-           ) != 0)
+    = (Length(
+           Filtered(
+             Senses
+             & (Root(Registry & Title = Text) != Root(Registry & Title(Type)) & Text != "<unknown>")
+           )
+         ) != 0
+         | Length(Senses) != Exponent(Type))
   Unequal = List(
     "a `{Title}` is {Exponent(Type)} `{Title(Type)}`: this is `{
       Linked(Mark = " * " & Texts = Senses)
@@ -181,23 +180,23 @@ Registry & Senses & Title -> Unequal
   )
     when First(Multiples(Registry & Title)) = Type & IsRelabel(Registry & Senses) = False & IsUneven
   Unequal = List(Text)()
-    when First(Multiples(Registry & Title)) = Type & (IsRelabel(Registry & Senses) | IsUneven = False)
+    when (IsRelabel(Registry & Senses) | IsUneven = False) & First(Multiples(Registry & Title)) = Type
   Unequal = List(Text)() when First(Multiples(Registry & Title)) = Nothing
 
 Registry & Senses -> IsRelabel
-  IsRelabel = (Text != "<unknown>" & Length(Multiples(Registry & Title = Text)) != 0)
-    when Length(Senses) = 1 & First(Senses) = Text
+  IsRelabel = (Length(Multiples(Registry & Title = Text)) != 0 & Text != "<unknown>")
+    when First(Senses) = Text & Length(Senses) = 1
+  IsRelabel = False when First(Senses) = Nothing & Length(Senses) = 1
   IsRelabel = False when Length(Senses) != 1
-  IsRelabel = False when Length(Senses) = 1 & First(Senses) = Nothing
 
 Registry & Title -> Barren
   Barren = List("nothing gives a `{Title}` from `Unit`") when IsMissing
   Barren = List(Text)() when IsMissing = False
   IsMissing
-    = (IsChosen(Choices(Registry) & Title) = False
-         & Title != ("False" | "List" | "True" | "Unit")
+    = (IsBlank(Registry & Title) = False
+         & IsChosen(Choices(Registry) & Title) = False
          & IsVoid(Registry & Title) = False
-         & IsBlank(Registry & Title) = False)
+         & Title != ("False" | "List" | "True" | "Unit"))
 
 Registry & Title -> IsBlank
   IsBlank = (Length(Filtered(Makings(Registry & Title) & Length(Components(Arrow)) = 0)) != 0)

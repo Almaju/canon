@@ -37,13 +37,13 @@ IsMade = Bool
 Kind & Node & Nodes & Setting & State & Title -> Elementary
   Builtin = Builtin(Glossary(Setting) & Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))) & Title)
   Elementary = Barren(Message = "a list of several is written `1 then 2`" & Node)
-    when Title = "List" & Length(Nodes) >= 2
+    when Length(Nodes) >= 2 & Title = "List"
   Elementary = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "List") & Kind & Supply)
-    when Title = "List" & Length(Nodes) < 2
+    when Length(Nodes) < 2 & Title = "List"
   Elementary = Primeval(Kind & Node & Nodes & Setting & State & Title)
-    when Title != "List" & Length(Builtin) != 0
+    when Length(Builtin) != 0 & Title != "List"
   Elementary = Sundry(Kind & Node & Nodes & Setting & State & Title)
-    when Title != "List" & Length(Builtin) = 0
+    when Length(Builtin) = 0 & Title != "List"
   Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
 
 Kind & Node & Nodes & Setting & State & Title -> Fashioned
@@ -88,10 +88,10 @@ Kind & Node & Nodes & Setting & State & Title -> Fashioned
 Kind & Node & Nodes & Setting & State & Title -> Unenlisted
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
   IsMade
-    = (Length(Components(Glossary(Setting) & Kind = Simple(Title))) != 0
+    = ((IsRead(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Title) = False
+            | Length(Nodes) != 1)
          & IsStated(Known(Title & Vocabulary(Glossary(Setting))))
-         & (Length(Nodes) != 1
-              | IsRead(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Title) = False))
+         & Length(Components(Glossary(Setting) & Kind = Simple(Title))) != 0)
   Unenlisted = Elementary(Kind & Node & Nodes & Setting & State & Title) when IsMade = False
   Unenlisted = Fashioned(Kind & Node & Nodes & Setting & State & Title) when IsMade
 

@@ -1,7 +1,7 @@
 Decimal & Place -> Point
-  Point = Place when ByteAt(Decimal & Place) = Byte & Byte = 46
+  Point = Place when Byte = 46 & ByteAt(Decimal & Place) = Byte
   Point = Place when ByteAt(Decimal & Place) = Nothing
-  Point = Point(Decimal & Place = Place + 1) when ByteAt(Decimal & Place) = Byte & Byte != 46
+  Point = Point(Decimal & Place = Place + 1) when Byte != 46 & ByteAt(Decimal & Place) = Byte
 
 Decimal -> Floated
   Floated = Floated(
@@ -25,13 +25,13 @@ Mantissa & Places -> Floated
         then Sleb(Tens(Places & Running = 1))
         then 185
         then 163
-    when 0 <= Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places != 0
+    when (Mantissa <= 9007199254740992 | Places <= 0) & 0 <= Places <= 18 & Places != 0
   Floated = 66 then Sleb(Mantissa) then 185 then List()
-    when 0 <= Places <= 18 & (Places <= 0 | Mantissa <= 9007199254740992) & Places = 0
+    when (Mantissa <= 9007199254740992 | Places <= 0) & 0 <= Places <= 18 & Places = 0
   Floated = 66 then Sleb(Mantissa) then 185 then Powered(Places) then 162
     when 0 - 22 <= Places < 0 & Exact(Mantissa)
-  Floated = List() when Places < 0 & (Places < 0 - 22 | Exact(Mantissa) = False)
-  Floated = List() when Places >= 0 & (Places > 18 | (Places > 0 & Mantissa > 9007199254740992))
+  Floated = List() when ((Mantissa > 9007199254740992 & Places > 0) | Places > 18) & Places >= 0
+  Floated = List() when (Exact(Mantissa) = False | Places < 0 - 22) & Places < 0
 
 Mantissa -> Exact
   Exact = Exact(Mantissa = Quotient(Mantissa & 2))
@@ -43,13 +43,13 @@ Numeral = Text
 
 Numeral & Place & Running -> Magnitude | Nothing
   Magnitude = Magnitude(Numeral & Place = Place + 1 & Running = Running * 10 + (Byte - 48))
-    when ByteAt(Numeral & Place) = Byte
+    when (Byte <= 55 | Running != 922337203685477580)
+      & ByteAt(Numeral & Place) = Byte
       & Running <= 922337203685477580
-      & (Running != 922337203685477580 | Byte <= 55)
   Magnitude = Running when ByteAt(Numeral & Place) = Nothing
   Nothing
-    when ByteAt(Numeral & Place) = Byte
-      & (Running > 922337203685477580 | (Running = 922337203685477580 & Byte > 55))
+    when ((Byte > 55 & Running = 922337203685477580) | Running > 922337203685477580)
+      & ByteAt(Numeral & Place) = Byte
 
 Numeral & Places -> Floated
   Floated = Floated(Mantissa = Int & Places)

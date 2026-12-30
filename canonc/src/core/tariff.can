@@ -1,23 +1,25 @@
 Condition & Decimal & Declared & Example & Inner & Item & Items & Law & Laws & Left & Measurand & Measure & Named & Node & Nodes & Passage & Revised & Right & Rule & Swap & Swapped & Swaps & Yardstick from written
 Nested from decision
 
-Item & Tariff -> Priced
-  Priced = Declared(Declared & Condition = Revised(Condition(Declared) & Swaps = Rates))
+Item & Swaps -> Repriced
+  Repriced = Declared(Declared & Condition = Revised(Condition(Declared) & Swaps))
     when Item = Declared
-  Priced = Example(
-    Left = Swapped(Node = Left(Example) & Swaps = Rates)
-    & Right = Swapped(Node = Right(Example) & Swaps = Rates)
+  Repriced = Example(
+    Left = Swapped(Node = Left(Example) & Swaps)
+    & Right = Swapped(Node = Right(Example) & Swaps)
   )
     when Item = Example
-  Priced = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = Rule(Law & Swaps = Rates))))
+  Repriced = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = Rule(Law & Swaps))))
     when Item = Passage
-  Rates = Rates(Nodes = Phrasing(Item) & Tariff)
+
+Item & Tariff -> Priced
+  Priced = Repriced(Item & Swaps = Rates(Nodes = Phrasing(Item) & Tariff))
 
 Item -> Phrasing
   Phrasing = Inner(Node = Passage) when Item = Passage
   Phrasing = Left(Example) then Right(Example) when Item = Example
-  Phrasing = List() when Item = Declared & Condition(Declared) = Nothing
-  Phrasing = List(Node) when Item = Declared & Condition(Declared) = Node
+  Phrasing = List() when Condition(Declared) = Nothing & Item = Declared
+  Phrasing = List(Node) when Condition(Declared) = Node & Item = Declared
 
 Items & Tariff -> Tolled
   Tolled = List(Items & (Item -> Item = Priced(Item & Tariff)))
@@ -67,6 +69,7 @@ Paid = Node
 Phrasing = List(Node)
 Priced = Item
 Rates = List(Swap)
+Repriced = Item
 Tariff = Map(Text & Measure)
 Toll = Measure
 Tolled = Items

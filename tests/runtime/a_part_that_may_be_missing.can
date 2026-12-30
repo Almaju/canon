@@ -14,9 +14,9 @@ Json -> Marked | MalformedJson
   Marked = Id(Owned(Json))
 
 Json -> Seen
-  Seen = "busy for {Busy}" when Update(Json) = Update & Update = Busy
-  Seen = "idle" when Update(Json) = Update & Update = Idle & Idle = Nothing
-  Seen = "idle: {Text}" when Update(Json) = Update & Update = Idle & Idle = Text
+  Seen = "busy for {Busy}" when Update = Busy & Update(Json) = Update
+  Seen = "idle" when Idle = Nothing & Update = Idle & Update(Json) = Update
+  Seen = "idle: {Text}" when Idle = Text & Update = Idle & Update(Json) = Update
   Seen = "refused: {MalformedJson}" when Update(Json) = MalformedJson
 
 Json -> Update | MalformedJson

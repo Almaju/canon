@@ -17,9 +17,9 @@ CarriedType = Type
 
 Expr & Named -> IsOpLaw
   IsOpLaw
-    = (Length(Steps(Expr)) = 1
-         & Operand(Expr) = Word
-         & Length(Filtered(Steps(Expr) & IsNamely(Named & Step))) = 1)
+    = (Length(Filtered(Steps(Expr) & IsNamely(Named & Step))) = 1
+         & Length(Steps(Expr)) = 1
+         & Operand(Expr) = Word)
 
 Expr & Named -> IsSpoken
   IsSpoken = Contains(Contained = Text(Named) & List = SpineNames(Expr))
@@ -68,16 +68,16 @@ GivenTypes & Statements -> PassedArrows
     & PassedArrows = List(Arrow)()
     & (PassedArrows & Statement -> PassedArrows
         PassedArrows = PassedArrows
-          when Statement = Item
+          when (Named(Signature) != GivenName | Operation(Signature))
             & Item = Signature
-            & (Operation(Signature) | Named(Signature) != GivenName)
+            & Statement = Item
         PassedArrows = PassedArrows then Arrow(Signature)
-          when Statement = Item
-            & Item = Signature
-            & Operation(Signature) = False
+          when Item = Signature
             & Named(Signature) = GivenName
+            & Operation(Signature) = False
+            & Statement = Item
+        PassedArrows = PassedArrows when Item != Signature & Statement = Item
         PassedArrows = PassedArrows when Statement = Equation
-        PassedArrows = PassedArrows when Statement = Item & Item != Signature
       )
   )
 
@@ -140,21 +140,21 @@ Named & Statements -> IsRepeated
      Filtered(
        Statements
        & (Statement -> Bool
-           Bool = (Operation(Signature) & Named(Signature) = Named)
-             when Statement = Item & Item = Signature
+           Bool = (Named(Signature) = Named & Operation(Signature))
+             when Item = Signature & Statement = Item
+           Bool = False when Item != Signature & Statement = Item
            Bool = False when Statement = Equation
-           Bool = False when Statement = Item & Item != Signature
          )
      )
    ) > 1)
 
 Named & Step -> IsNamely
   IsNamely
-    = (Named(Method) = Named & Length(Filtered(Arguments(Method) & IsWordy(Expr) = False)) = 0)
-    when Step = Method
-  IsNamely
-    = (Named(Type(Call)) = Named & Length(Filtered(Arguments(Call) & IsWordy(Expr) = False)) = 0)
+    = (Length(Filtered(Arguments(Call) & IsWordy(Expr) = False)) = 0 & Named(Type(Call)) = Named)
     when Step = Call
+  IsNamely
+    = (Length(Filtered(Arguments(Method) & IsWordy(Expr) = False)) = 0 & Named(Method) = Named)
+    when Step = Method
   IsNamely = False when Step != (Call | Method)
 
 OpMessage = GivenTypes & IsPassed & MessageBody & MessageCommand & Named
@@ -190,15 +190,15 @@ OpMessage & Statements -> TaughtStatements
                        & Upshot = ReadExpr(Expr = Upshot(Equation) & OpReads)
                      )
                    )
-          when Statement = Equation
+          when IsPassed(OpMessage) = False
             & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage))
-            & IsPassed(OpMessage) = False
+            & Statement = Equation
         TaughtStatements = TaughtStatements then Disguised(Costumes & Statements = List(Statement))
-          when Statement = Equation
+          when IsPassed(OpMessage)
             & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage))
-            & IsPassed(OpMessage)
+            & Statement = Equation
         TaughtStatements = TaughtStatements then Statement
-          when Statement = Equation & IsSpoken(Expr = Tenor(Equation) & Named(OpMessage)) = False
+          when IsSpoken(Expr = Tenor(Equation) & Named(OpMessage)) = False & Statement = Equation
         TaughtStatements = TaughtStatements then Statement when Statement = Item
       )
   )
@@ -221,11 +221,11 @@ OpMessages & Signature & Statements -> SignatureText
 
 OpMessages & Statement & Statements -> StatementText
   StatementText = Packed(Statement)
-    when Statement = Item & Item = Signature & Operation(Signature) = False
+    when Item = Signature & Operation(Signature) = False & Statement = Item
+  StatementText = Packed(Statement) when Item != Signature & Statement = Item
   StatementText = Packed(Statement) when Statement = Equation
-  StatementText = Packed(Statement) when Statement = Item & Item != Signature
   StatementText = SignatureText(OpMessages & Signature & Statements)
-    when Statement = Item & Item = Signature & Operation(Signature)
+    when Item = Signature & Operation(Signature) & Statement = Item
 
 OpReads = Map(Text & Expr)
 
@@ -314,26 +314,24 @@ SettledText = Text
 
 Signature & Statements -> IsOpSchema
   IsOpSchema
-    = (Length(Body(Arrow(Signature))) = 0
-         & (IsRepeated(Named(Signature) & Statements)
-              | IsOpDefined(Named(Signature) & Statements) = False)
-         & Length(
-             Filtered(Inputs(Arrow(Signature)) & IsLetter(Parameters(Arrow(Signature)) & Type))
-           ) != 0
+    = ((IsOpDefined(Named(Signature) & Statements) = False
+            | IsRepeated(Named(Signature) & Statements))
+         & Length(Body(Arrow(Signature))) = 0
          & Length(
              Filtered(
                Inputs(Arrow(Signature))
-               & (IsLetter(Parameters(Arrow(Signature)) & Type) = False
-                    & (Exponent(Type) != 1 | Length(Types(Type)) != 0))
+               & ((Exponent(Type) != 1 | Length(Types(Type)) != 0)
+                    & IsLetter(Parameters(Arrow(Signature)) & Type) = False)
              )
-           ) = 0)
+           ) = 0
+         & Length(
+             Filtered(Inputs(Arrow(Signature)) & IsLetter(Parameters(Arrow(Signature)) & Type))
+           ) != 0)
 
 Signature & Statements -> OpMessage | Nothing
   GivenTypes = Filtered(Inputs(Arrow(Signature)) & Packed(Type) != Packed(Type = Type(Arrow(Signature))))
   IsMessage
     = (Length(Body(Arrow(Signature))) = 0
-         & Length(Inputs(Arrow(Signature))) > 1
-         & Length(GivenTypes) = Length(Inputs(Arrow(Signature))) - 1
          & Length(
              Filtered(
                GivenTypes
@@ -349,7 +347,9 @@ Signature & Statements -> OpMessage | Nothing
                      when Statement = Equation
                  )
              )
-           ) = 0)
+           ) = 0
+         & Length(GivenTypes) = Length(Inputs(Arrow(Signature))) - 1
+         & Length(Inputs(Arrow(Signature))) > 1)
   Nothing when IsMessage = False
   OpMessage = OpMessage(GivenTypes & PassedArrows(GivenTypes & Statements) & Signature)
     when IsMessage
@@ -362,19 +362,19 @@ SpineNames = List(Text)
 
 Statement & Statements -> StatementMessages
   StatementMessages = List(OpMessage)
-    when Statement = Item
-      & Item = Signature
-      & Operation(Signature)
+    when Item = Signature
       & OpMessage(Signature & Statements) = OpMessage
-  StatementMessages = List(OpMessage)()
-    when Statement = Item
-      & Item = Signature
       & Operation(Signature)
-      & OpMessage(Signature & Statements) = Nothing
+      & Statement = Item
   StatementMessages = List(OpMessage)()
-    when Statement = Item & Item = Signature & Operation(Signature) = False
+    when Item = Signature
+      & OpMessage(Signature & Statements) = Nothing
+      & Operation(Signature)
+      & Statement = Item
+  StatementMessages = List(OpMessage)()
+    when Item = Signature & Operation(Signature) = False & Statement = Item
+  StatementMessages = List(OpMessage)() when Item != Signature & Statement = Item
   StatementMessages = List(OpMessage)() when Statement = Equation
-  StatementMessages = List(OpMessage)() when Statement = Item & Item != Signature
 
 StatementMessages = OpMessages
 StatementText = Text
@@ -418,4 +418,4 @@ Type -> BuiltType
   BuiltType = Type when IsWrapped(Type) = False
 
 Type -> IsWrapped
-  IsWrapped = (Stem(Named(Type)) = ("Future" | "Option" | "Result") & Length(Types(Type)) != 0)
+  IsWrapped = (Length(Types(Type)) != 0 & Stem(Named(Type)) = ("Future" | "Option" | "Result"))

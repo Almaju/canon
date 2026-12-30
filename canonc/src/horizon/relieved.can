@@ -7,16 +7,16 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
   Crests = List(Survivors & (Node -> Text = Head(Kind = Inferred(Glossary & Node & Scope(State)))))
   Owed = Filtered(
     Kinds
-    & (Contains(Contained = Text(Head(Kind)) & Crests) = False
-         & Contains(
-             Contained = Node(Asked(Nodes = List(Entirety) & Word = Text(Head(Kind))))
-             & Nodes(Asked)
-           ) = False)
+    & (Contains(
+           Contained = Node(Asked(Nodes = List(Entirety) & Word = Text(Head(Kind))))
+           & Nodes(Asked)
+         ) = False
+         & Contains(Contained = Text(Head(Kind)) & Crests) = False)
   )
   Relieved = Asked
-    when Length(Survivors) = 0 | (Length(Strays) != 0 & (Length(Strays) != 1 | Length(Owed) != 1))
+    when ((Length(Owed) != 1 | Length(Strays) != 1) & Length(Strays) != 0) | Length(Survivors) = 0
   Relieved = Asked(Asked & Nodes = Survivors)
-    when Length(Survivors) != 0 & Length(Strays) = 0 & Length(Survivors) = Length(Kinds)
+    when Length(Strays) = 0 & Length(Survivors) != 0 & Length(Survivors) = Length(Kinds)
   Relieved = Guarded(
     Asked
     & Glossary
@@ -31,9 +31,9 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
               ))
     & State
   )
-    when Length(Survivors) != 0
-      & ((Length(Strays) = 0 & Length(Survivors) != Length(Kinds))
-           | (Length(Strays) = 1 & Length(Owed) = 1))
+    when ((Length(Owed) = 1 & Length(Strays) = 1)
+         | (Length(Strays) = 0 & Length(Survivors) != Length(Kinds)))
+      & Length(Survivors) != 0
   Strays = Filtered(
     Survivors
     & Contains(
@@ -43,31 +43,31 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
   )
   Survivors = Filtered(
     Nodes(Asked)
-    & (Node != Node(Entirety)
-         & Contains(
-             Contained = Node(Entirety)
-             & Nodes = Heirs(Glossary & Kinds & Node & State & Title(Word(Asked)))
-           ) = False)
+    & (Contains(
+           Contained = Node(Entirety)
+           & Nodes = Heirs(Glossary & Kinds & Node & State & Title(Word(Asked)))
+         ) = False
+         & Node != Node(Entirety))
   )
 
 Asked & Glossary & Nodes & State -> Guarded
   Assigned = Assigned(Glossary & Offered & Sought = Components(Glossary & Kind = Simple(Title(Word(Asked)))))
   Guarded = Asked
-    when Takers(
-        Glossary
-        & Kinds(Inferences(Glossary & Nodes(Asked) & Scope(State)))
-        & Title(Word(Asked))
-      ) != Nobody
+    when Assigned != Unfilled
       | Takers(Glossary & Kinds = Offered & Title(Word(Asked))) != Nobody
-      | Assigned != Unfilled
+      | Takers(
+          Glossary
+          & Kinds(Inferences(Glossary & Nodes(Asked) & Scope(State)))
+          & Title(Word(Asked))
+        ) != Nobody
   Guarded = Asked(Asked & Nodes)
-    when Takers(
-        Glossary
-        & Kinds(Inferences(Glossary & Nodes(Asked) & Scope(State)))
-        & Title(Word(Asked))
-      ) = Nobody
+    when Assigned = Unfilled
       & Takers(Glossary & Kinds = Offered & Title(Word(Asked))) = Nobody
-      & Assigned = Unfilled
+      & Takers(
+          Glossary
+          & Kinds(Inferences(Glossary & Nodes(Asked) & Scope(State)))
+          & Title(Word(Asked))
+        ) = Nobody
   Offered = Kinds(Inferences(Glossary & Nodes & Scope(State)))
 
 Asked & Glossary & State -> Relieved
@@ -93,10 +93,10 @@ Asked & Glossary & State -> Relieved
              )
   Fragments = Components(Glossary & Kind = Simple(Title(Word(Asked))))
   Relieved = Asked
-    when Length(Nodes(Asked)) >= 2 & Length(Fragments) >= 2 & First(Entireties) = Nothing
-  Relieved = Asked when Length(Nodes(Asked)) < 2 | Length(Fragments) < 2
+    when First(Entireties) = Nothing & Length(Fragments) >= 2 & Length(Nodes(Asked)) >= 2
+  Relieved = Asked when Length(Fragments) < 2 | Length(Nodes(Asked)) < 2
   Relieved = Relieved(Asked & Entirety = Node & Glossary & Kinds = Fragments & State)
-    when Length(Nodes(Asked)) >= 2 & Length(Fragments) >= 2 & First(Entireties) = Node
+    when First(Entireties) = Node & Length(Fragments) >= 2 & Length(Nodes(Asked)) >= 2
 
 Crests = List(Text)
 Entireties = Nodes
@@ -105,29 +105,29 @@ Fragments = Kinds
 
 Glossary & Kinds & Node & State & Title -> Heirs
   Heirs = List()
-    when Node = Asked
-      & Length(Nodes(Asked)) = 1
-      & Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
+    when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
       & IsWhole(
           Glossary
           & Kind = Inferred(Glossary & Node = Lone(Nodes(Asked)) & Scope(State))
           & Title
         ) = False
+      & Length(Nodes(Asked)) = 1
+      & Node = Asked
   Heirs = List()
-    when Node = Asked
+    when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds)) = False
       & Length(Nodes(Asked)) = 1
-      & Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds)) = False
+      & Node = Asked
+  Heirs = List() when Length(Nodes(Asked)) != 1 & Node = Asked
   Heirs = List() when Node != Asked
-  Heirs = List() when Node = Asked & Length(Nodes(Asked)) != 1
   Heirs = List(Lone(Nodes(Asked)))
-    when Node = Asked
-      & Length(Nodes(Asked)) = 1
-      & Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
+    when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
       & IsWhole(
           Glossary
           & Kind = Inferred(Glossary & Node = Lone(Nodes(Asked)) & Scope(State))
           & Title
         )
+      & Length(Nodes(Asked)) = 1
+      & Node = Asked
 
 Guarded = Asked
 Heirs = Nodes

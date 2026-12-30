@@ -94,7 +94,7 @@ Codex & Expr & Title -> Concluded
        then Replying(Expr = Granting(Title) & Type = Clad(Title = "Ok" & Wearing = Title)))
     & Expr = Yielded(Expr & Title)
   )
-    when Checking(Codex & Title) = Check & At(Types(Type(Check)) & 2) = Type
+    when At(Types(Type(Check)) & 2) = Type & Checking(Codex & Title) = Check
   Concluded = Told(
     Arms = (Replying(
          Expr = Refused(Reason = Counsel(Text = "not a {Local(Title)}"))
@@ -103,7 +103,7 @@ Codex & Expr & Title -> Concluded
        then Replying(Expr = Granting(Title) & Type = Clad(Title = "Some" & Wearing = Title)))
     & Expr = Yielded(Expr & Title)
   )
-    when Checking(Codex & Title) = Check & At(Types(Type(Check)) & 2) = Nothing
+    when At(Types(Type(Check)) & 2) = Nothing & Checking(Codex & Title) = Check
   Concluded = Yielded(Expr & Title = "Ok") when Checking(Codex & Title) = Nothing
 
 Codex & Expr & Title -> Optioned
@@ -176,9 +176,9 @@ Codex & Title -> Christened | Nothing
       Filtered(
         Ingredients(Codex & Title)
         & Test = (Type -> Bool
-            = (Grain(Codex & Type) = "raw"
-                 & IsTextual(Codex & Type)
-                 & Checked(Codex & Expr = Worded(Title = "Json") & Type) = Nothing)
+            = (Checked(Codex & Expr = Worded(Title = "Json") & Type) = Nothing
+                 & Grain(Codex & Type) = "raw"
+                 & IsTextual(Codex & Type))
           )
       )
       & (Type -> Title = Stem(Named(Type)))
@@ -237,9 +237,9 @@ Codex & Title -> Readered | Nothing
       & Title
     )
   )
-    when Makeup(Census(Codex) & Title) = Alias
+    when Checking(Codex & Title) = Check
       & First(Types(Alias)) = Nothing
-      & Checking(Codex & Title) = Check
+      & Makeup(Census(Codex) & Title) = Alias
   Readered = List(
     Obtained(
       Expr = Concluded(
@@ -251,9 +251,9 @@ Codex & Title -> Readered | Nothing
       & Title
     )
   )
-    when Makeup(Census(Codex) & Title) = Alias
+    when Checking(Codex & Title) = Nothing
       & First(Types(Alias)) = Nothing
-      & Checking(Codex & Title) = Nothing
+      & Makeup(Census(Codex) & Title) = Alias
   Readered = List(
     Obtained(
       Expr = Optioned(Codex & Expr = Reading(Codex & Expr = Worded(Title = "Field") & Type) & Title)
@@ -261,8 +261,8 @@ Codex & Title -> Readered | Nothing
       & Title
     )
   )
-    when Makeup(Census(Codex) & Title) = Alias
-      & First(Types(Alias)) = Type
+    when First(Types(Alias)) = Type
+      & Makeup(Census(Codex) & Title) = Alias
       & Stem(Named(Alias)) = "Option"
   Readered = List(
     Obtained(
@@ -273,8 +273,8 @@ Codex & Title -> Readered | Nothing
   )
     when Makeup(Census(Codex) & Title) = Fields
   Readered = Listed(Alias & Codex & Expr = Reading(Codex & Expr = Worded(Title = "Json") & Type) & Title)
-    when Makeup(Census(Codex) & Title) = Alias
-      & First(Types(Alias)) = Type
+    when First(Types(Alias)) = Type
+      & Makeup(Census(Codex) & Title) = Alias
       & Stem(Named(Alias)) != "Option"
 
 Codex & Title -> Readers | Nothing

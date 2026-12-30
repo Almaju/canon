@@ -18,13 +18,13 @@ Kind & Node & Setting & Wanted -> Discords
     when IsApart
   Discords = List() when IsApart = False
   IsApart
-    = (IsLaw(Setting) = False
+    = (((IsSeveral(Glossary(Setting) & Kind = Demand) = False
+               & IsSeveral(Glossary(Setting) & Kind = Stock))
+            | (Suiting(Glossary(Setting) & Kind = Demand & Wanted = Stock) = "none"
+                 & Suiting(Glossary(Setting) & Kind = Stock & Wanted = Demand) = "none"))
          & Demand != Untold
-         & Stock != Untold
-         & ((IsSeveral(Glossary(Setting) & Kind = Stock)
-                 & IsSeveral(Glossary(Setting) & Kind = Demand) = False)
-              | (Suiting(Glossary(Setting) & Kind = Stock & Wanted = Demand) = "none"
-                   & Suiting(Glossary(Setting) & Kind = Demand & Wanted = Stock) = "none")))
+         & IsLaw(Setting) = False
+         & Stock != Untold)
   Stock = Member(Glossary(Setting) & Kind = Asking(Kind))
 
 Stock = Kind

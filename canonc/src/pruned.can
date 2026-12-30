@@ -4,7 +4,7 @@ Arrow -> IsDocked
   IsDocked = StartsWith(Text = Text(Named(Type(Arrow))) & "Dock@")
 
 Arrow -> IsProbe
-  IsProbe = (Named(Type(Arrow)) = "Answer" & Length(Inputs(Arrow)) = 1 & Named(Type) = "Unit")
+  IsProbe = (Length(Inputs(Arrow)) = 1 & Named(Type(Arrow)) = "Answer" & Named(Type) = "Unit")
     when First(Inputs(Arrow)) = Type
   IsProbe = False when First(Inputs(Arrow)) = Nothing
 
@@ -23,7 +23,7 @@ Assembly & Gathered & Live -> Audited | Failure
   Audited = Assembly(Assembly & Bodies = Stubbed(Bodies(Assembly) & Gathered = 1 & Live & Husked = List()))
     when At(Laments(Assembly) & Gathered) = Nothing
   Audited = Audited(Assembly & Gathered = Gathered + 1 & Live)
-    when At(Laments(Assembly) & Gathered) = Text & (At(Live & Gathered) != True | Length(Text) <= 0)
+    when (At(Live & Gathered) != True | Length(Text) <= 0) & At(Laments(Assembly) & Gathered) = Text
   Failure = Text
     when At(Laments(Assembly) & Gathered) = Text & At(Live & Gathered) = True & Length(Text) > 0
 
@@ -37,9 +37,9 @@ Bodies & Gathered & Husked & Live -> Stubbed
     & Live
     & Husked = (Husked then List(3 then 0 then 0 then 11))
   )
-    when At(Bodies & Gathered) = Code & Gathered != 1 & At(Live & Gathered - 1) != True
+    when At(Bodies & Gathered) = Code & At(Live & Gathered - 1) != True & Gathered != 1
   Stubbed = Stubbed(Bodies & Gathered = Gathered + 1 & Live & Husked = (Husked then List(Code)))
-    when At(Bodies & Gathered) = Code & (Gathered = 1 | At(Live & Gathered - 1) = True)
+    when (At(Live & Gathered - 1) = True | Gathered = 1) & At(Bodies & Gathered) = Code
 
 Calls = List(Callees)
 
@@ -49,10 +49,10 @@ Calls & Index & Toured -> Live
     & Live = (Taken(Toured & Index - 56) then True then Skipped(Toured & Index - 55))
     & (Int & Live -> Live = Live(Calls & Index = Int & Toured = Live))
   )
-    when Index >= 56 & At(Toured & Index - 55) != True & At(Calls & Index - 55) = Callees
+    when At(Calls & Index - 55) = Callees & At(Toured & Index - 55) != True & Index >= 56
   Live = Toured
-    when Index >= 56 & At(Toured & Index - 55) != True & At(Calls & Index - 55) = Nothing
-  Live = Toured when Index < 56 | At(Toured & Index - 55) = True
+    when At(Calls & Index - 55) = Nothing & At(Toured & Index - 55) != True & Index >= 56
+  Live = Toured when At(Toured & Index - 55) = True | Index < 56
 
 Calls & Laments & Roots -> Covered
   Covered = Folded(
@@ -66,20 +66,20 @@ Calls & Laments & Roots -> Covered
 Catalog & Gathered & Index & Items -> Roots
   Role = Role(Arrow & Modeled(Catalog & Items))
   Roots = Index then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
-    when At(Items & Gathered) = Item
+    when (Handles(Arrow)
+         | IsDocked(Arrow)
+         | IsProbe(Arrow)
+         | Named(Type(Arrow)) = ("Flow@Sent" | "Run")
+         | Role > 0)
+      & At(Items & Gathered) = Item
       & Item = Arrow
-      & (IsProbe(Arrow)
-           | Named(Type(Arrow)) = ("Flow@Sent" | "Run")
-           | Handles(Arrow)
-           | IsDocked(Arrow)
-           | Role > 0)
   Roots = List() then Roots(Catalog & Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
-      & Item = Arrow
-      & IsProbe(Arrow) = False
-      & Named(Type(Arrow)) != ("Flow@Sent" | "Run")
       & Handles(Arrow) = False
       & IsDocked(Arrow) = False
+      & IsProbe(Arrow) = False
+      & Item = Arrow
+      & Named(Type(Arrow)) != ("Flow@Sent" | "Run")
       & Role <= 0
   Roots = List() when At(Items & Gathered) = Nothing
   Roots = Roots(Catalog & Gathered = Gathered + 1 & Index & Items)

@@ -22,5 +22,5 @@ Update = Busy | Titled
 
 Update -> Shown
   Shown = "<busy>" when Update = Busy
-  Shown = "<none>" when Update = Titled & Titled = Nothing
-  Shown = "<{Text}>" when Update = Titled & Titled = Text
+  Shown = "<none>" when Titled = Nothing & Update = Titled
+  Shown = "<{Text}>" when Titled = Text & Update = Titled

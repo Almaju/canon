@@ -80,18 +80,18 @@ Model = Notion
 
 Notion & Title -> Bared
   Bared = Leading(Notions(Notion))
-    when Stripe(Notion) = Invoking & Title(Notion) = Title & Length(Notions(Notion)) = 1
+    when Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking & Title(Notion) = Title
   Bared = Notion
-    when Stripe(Notion) != Invoking | Title(Notion) != Title | Length(Notions(Notion)) != 1
+    when Length(Notions(Notion)) != 1 | Stripe(Notion) != Invoking | Title(Notion) != Title
 
 Potency = Exemplar & Mainstay & Ranks
 
 Rulebook & Task -> IsExponential
   IsExponential
     = (Length(Intake(Task)) = 1
-         & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int"
+         & Length(Types(Type(Arrow(Task)))) = 0
          & Named(Type(Arrow(Task))) = Text(Title(Task))
-         & Length(Types(Type(Arrow(Task)))) = 0)
+         & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int")
 
 Rulebook & Task -> Potency | Nothing
   Additive = Additive(Exponential & Precepts(Rulebook) & Title(Task))
@@ -103,16 +103,16 @@ Rulebook & Task -> Potency | Nothing
     & Title(Task)
   )
   Nothing
-    when IsExponential(Rulebook & Task)
-      & First(Additive) = Precept
-      & Length(Unities) != 0
-      & First(Singles) = Exemplar
-      & IsReciprocal(Mainstay & Exemplar) = False
-  Nothing
-    when IsExponential(Rulebook & Task) = False
-      | First(Additive) = Nothing
-      | Length(Unities) = 0
+    when First(Additive) = Nothing
       | First(Singles) = Nothing
+      | IsExponential(Rulebook & Task) = False
+      | Length(Unities) = 0
+  Nothing
+    when First(Additive) = Precept
+      & First(Singles) = Exemplar
+      & IsExponential(Rulebook & Task)
+      & IsReciprocal(Mainstay & Exemplar) = False
+      & Length(Unities) != 0
   Potency = Potency(
     Mainstay
     & Exemplar
@@ -120,11 +120,11 @@ Rulebook & Task -> Potency | Nothing
          then Rank(Exemplar)
          then List((Unities then Mainstay) & (Exemplar -> Rank = Rank(Exemplar))))
   )
-    when IsExponential(Rulebook & Task)
-      & First(Additive) = Precept
-      & Length(Unities) != 0
+    when First(Additive) = Precept
       & First(Singles) = Exemplar
+      & IsExponential(Rulebook & Task)
       & IsReciprocal(Mainstay & Exemplar)
+      & Length(Unities) != 0
   Singles = Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 1) & Title(Task))
   Unities = Filtered(
     Exemplars(Exponential & Precepts(Rulebook) & Notion = Counter(Number = 0) & Title(Task))

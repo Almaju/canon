@@ -9,10 +9,10 @@ Emitted = Text
 Harbour & LibraryText -> Emitted
   Emitted = Failure when Wasm(Imports(Harbour) & Items = Wired) = Failure
   Emitted = Hexed(Code = Wasm)
-    when Wasm(Imports(Harbour) & Items = Wired) = Wasm
-      & Contains(Contained = 13 & Taken(Wasm & 5)) = False
+    when Contains(Contained = 13 & Taken(Wasm & 5)) = False
+      & Wasm(Imports(Harbour) & Items = Wired) = Wasm
   Emitted = ModulesAnswer(Code = Wasm & LibraryText)
-    when Wasm(Imports(Harbour) & Items = Wired) = Wasm & Contains(Contained = 13 & Taken(Wasm & 5))
+    when Contains(Contained = 13 & Taken(Wasm & 5)) & Wasm(Imports(Harbour) & Items = Wired) = Wasm
   Wired = Wired(Items = Hoisted(Items = Spread(Items(Harbour))))
 
 Items & LibraryText & Texts -> Emitted
@@ -20,13 +20,13 @@ Items & LibraryText & Texts -> Emitted
   Emitted = Emitted(Harbour & LibraryText) when Harbour(Flowing(Items) & Texts) = Harbour
 
 Source -> Emitted
-  Emitted = "0061736d0d000100" when PackageName != "" & Length(ExportItems) = 0
+  Emitted = "0061736d0d000100" when Length(ExportItems) = 0 & PackageName != ""
   Emitted = Emitted(
     Items = (Foraged(Sheets) then ExportItems)
     & LibraryText
     & Texts = (Skipped(Sheets & 3) then LibraryText)
   )
-    when PackageName != "" & Length(ExportItems) != 0
+    when Length(ExportItems) != 0 & PackageName != ""
   Emitted = Emitted(Items = Foraged(Sheets) & LibraryText = "" & Texts = Skipped(Sheets & 3))
     when PackageName = ""
   ExportItems = ExportItems(LibraryDraft & PackageName)

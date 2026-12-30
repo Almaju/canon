@@ -10,7 +10,7 @@ Headcount & Sketches & Title & Wardrobe -> Curled | Rebuff
   Curled
     = Phrasebook(Sketch = Forepart(Headcount & Sketches) & Wardrobe)
         then Medley(Sketches = Terminals & Wardrobe)
-    when Length(Terminals) != 0 & Length(Iterations) = 0
+    when Length(Iterations) = 0 & Length(Terminals) != 0
   Curled
     = Spiral(
           Locution = (Medley(
@@ -22,7 +22,7 @@ Headcount & Sketches & Title & Wardrobe -> Curled | Rebuff
           & Title
         )
         then Medley(Sketches = Terminals & Wardrobe)
-    when Length(Terminals) != 0 & Length(Iterations) != 0
+    when Length(Iterations) != 0 & Length(Terminals) != 0
   Iterations = Filtered(Remains & Text(Selvedge(Sketch)) = "{Title};")
   Rebuff = "{Title}: no text of it ends" when Length(Terminals) = 0
   Remains = Beheaded(Headcount & Sketches)
@@ -39,7 +39,7 @@ Headcount & Sketches -> Cohesion
 
 Headcount & Sketches -> IsCohesive
   Hems = Distinctive(Sketches = Beheaded(Headcount & Sketches))
-  IsCohesive = (Length(Hems) = 1 & Contains(Contained = "" & Hems) = False)
+  IsCohesive = (Contains(Contained = "" & Hems) = False & Length(Hems) = 1)
 
 IsCohesive = Bool
 IsForward = Bool
@@ -77,7 +77,7 @@ Sketches & Title & Wardrobe -> Braided | Rebuff
     & Wardrobe
   )
     when IsForward = False
-  IsForward = (Length(Filtered(Sketches & (Text(Hem(Sketch)) = "{Title};" & Length(Sketch) > 1))) != 0)
+  IsForward = (Length(Filtered(Sketches & (Length(Sketch) > 1 & Text(Hem(Sketch)) = "{Title};"))) != 0)
 
 Spiral = Locution
 Terminals = Sketches

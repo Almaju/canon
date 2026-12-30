@@ -2,9 +2,9 @@ Arrow & Item & Signature & Typedef from canonc
 
 Header & Registry & Site -> IsHanded
   IsHanded
-    = (Place(Site) != "{Place(Header)}.0"
-         & Exponent(Type(Site)) = 1
-         & IsPassage(Registry & Title(Type(Site))))
+    = (Exponent(Type(Site)) = 1
+         & IsPassage(Registry & Title(Type(Site)))
+         & Place(Site) != "{Place(Header)}.0")
 
 Header & Registry -> Kept
   Kept = Kept(Registry & Sites = Filtered(Heads(Header) & IsHanded(Header & Registry & Site) = False))
@@ -31,6 +31,6 @@ Registry & Sites -> Kept
 
 Registry & Title -> IsPassage
   IsPassage = False
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Typedef)
+    when Item = (Arrow | Typedef) & Value(Key = Title & Map = Declarations(Registry)) = Item
   IsPassage = False when Value(Key = Title & Map = Declarations(Registry)) = Nothing
-  IsPassage = True when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = Signature
+  IsPassage = True when Item = Signature & Value(Key = Title & Map = Declarations(Registry)) = Item

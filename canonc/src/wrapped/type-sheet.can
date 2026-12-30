@@ -179,11 +179,11 @@ SeatKey & TypeScene & TypeSheet -> SeatedSheet
     & TypeSheet
   )
   SeatedSheet = SeatedSheet(SeatIndex = SheetSize(TypeSheet) & SeatKey & TypeSheet = AliasSheet)
-    when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
-      & SceneHome(TypeScene) != ("" | KeyHome(WitKey = SeatKey))
+    when SceneHome(TypeScene) != ("" | KeyHome(WitKey = SeatKey))
+      & Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
   SeatedSheet = SeatedSheet(SeatKey & Shape = SeatShape(Lore(TypeScene) & SeatKey) & TypeScene & TypeSheet)
-    when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
-      & SceneHome(TypeScene) = ("" | KeyHome(WitKey = SeatKey))
+    when SceneHome(TypeScene) = ("" | KeyHome(WitKey = SeatKey))
+      & Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
   SeatedSheet = TypeSheet when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Int
 
 SeatKey & TypeSeats -> SeatIndex
@@ -236,24 +236,24 @@ Shape & TypeScene & TypeSheet -> PennedType
     & TypeScene
     & TypeSheet = LentSheet
   )
-    when PlainHex(Family(Shape)) = "" & IsNamedShape = False & Family(Shape) = "borrow"
+    when Family(Shape) = "borrow" & IsNamedShape = False & PlainHex(Family(Shape)) = ""
   PennedType = PennedType(
     HexBody = "69{LebHex(Int = SeatIndex(SeatKey = Family(Shape) & TypeSeats(SeatedSheet)))}"
     & TypeScene
     & TypeSheet = SeatedSheet
   )
-    when PlainHex(Family(Shape)) = "" & IsNamedShape & IsResource
+    when IsNamedShape & IsResource & PlainHex(Family(Shape)) = ""
   PennedType = PennedType(
     HexBody = "{FormHex(Family(Shape))}{TallyHex(Shape)}{ValHex(PartsPenned)}{VacantHex(Shape)}"
     & TypeScene
     & TypeSheet(PartsPenned)
   )
-    when PlainHex(Family(Shape)) = "" & IsNamedShape = False & Family(Shape) != "borrow"
+    when Family(Shape) != "borrow" & IsNamedShape = False & PlainHex(Family(Shape)) = ""
   PennedType = PennedType(
     TypeSheet = SeatedSheet
     & ValHex = SlebHex(Int = SeatIndex(SeatKey = Family(Shape) & TypeSeats(SeatedSheet)))
   )
-    when PlainHex(Family(Shape)) = "" & IsNamedShape & IsResource = False
+    when IsNamedShape & IsResource = False & PlainHex(Family(Shape)) = ""
   PennedType = PennedType(TypeSheet & ValHex = PlainHex(Family(Shape)))
     when PlainHex(Family(Shape)) != ""
   SeatedSheet = SeatedSheet(SeatKey = Family(Shape) & TypeScene & TypeSheet)

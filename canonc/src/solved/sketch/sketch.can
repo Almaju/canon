@@ -109,10 +109,10 @@ Sketch -> Cavities
   )
 
 Sketch -> Emblem
-  Emblem = Conjoint(Mark = "" & Bundles = List(Sketch & (Cue -> Text = Emblem(Cue))))
+  Emblem = Conjoint(Bundles = List(Sketch & (Cue -> Text = Emblem(Cue))) & Mark = "")
 
 Sketch -> Lithograph
-  Lithograph = "`\"{Conjoint(Mark = "" & Bundles = List(Sketch & (Cue -> Text = Glimpse(Cue))))}\"`"
+  Lithograph = "`\"{Conjoint(Bundles = List(Sketch & (Cue -> Text = Glimpse(Cue))) & Mark = "")}\"`"
 
 Sketches = List(Sketch)
 

@@ -5,15 +5,15 @@ After = Int
 Cursor & CursorWord -> WitName
   WitName = "" when ByteAt(Text = CursorWord & Cursor) = Nothing
   WitName = "-{Lowercased(Text(Byte))}{WitName(Cursor + 1 & CursorWord)}"
-    when ByteAt(Text = CursorWord & Cursor) = Byte & 65 <= Byte <= 90 & Cursor != 1
+    when 65 <= Byte <= 90 & ByteAt(Text = CursorWord & Cursor) = Byte & Cursor != 1
   WitName = "{Lowercased(Text(Byte))}{WitName(Cursor + 1 & CursorWord)}"
-    when ByteAt(Text = CursorWord & Cursor) = Byte & (Byte < 65 | Byte > 90 | Cursor = 1)
+    when (Byte < 65 | Byte > 90 | Cursor = 1) & ByteAt(Text = CursorWord & Cursor) = Byte
 
 CursorLine & Texts & WitName -> WitLineSpot
   WitLineSpot = "" when First(Texts) = Nothing
   WitLineSpot = TextRange(
-    Line = CursorLine
-    & From = WitColumn(LineText = Text & WitName) - 1
+    From = WitColumn(LineText = Text & WitName) - 1
+    & Line = CursorLine
     & To = WitColumn(LineText = Text & WitName) - 1 + Length(WitName)
   )
     when First(Texts) = Text & WitColumn(LineText = Text & WitName) != 0
@@ -34,22 +34,22 @@ IsWitWord = Bool
 LineText & WitLead & WitName -> IsWitWord
   After = Length(WitLead) + Length(WitName) + 1
   IsWitWord
-    = (StartsWith(LineText & "{WitLead}{WitName}")
-         & IsInWord(Cursor = After & Text = LineText) = False
-         & Substring(Text = LineText & From = After & To = After) != "-")
+    = (IsInWord(Cursor = After & Text = LineText) = False
+         & StartsWith(LineText & "{WitLead}{WitName}")
+         & Substring(From = After & Text = LineText & To = After) != "-")
 
 LineText & WitName -> IsWitFunction
   IsWitFunction
-    = StartsWith(LineText & "{WitName}: func") | StartsWith(LineText & "{WitName}: async")
+    = StartsWith(LineText & "{WitName}: async") | StartsWith(LineText & "{WitName}: func")
 
 LineText & WitName -> WitColumn
   Indent = SplitAt(Separator = Trimmed(LineText) & Text = LineText)
   WitColumn = 0
-    when IsWitFunction(LineText = Trimmed(LineText) & WitName) = False
-      & First(WitLeads(LineText = Trimmed(LineText) & WitName)) = Nothing
+    when First(WitLeads(LineText = Trimmed(LineText) & WitName)) = Nothing
+      & IsWitFunction(LineText = Trimmed(LineText) & WitName) = False
   WitColumn = Indent + Length(Text)
-    when IsWitFunction(LineText = Trimmed(LineText) & WitName) = False
-      & First(WitLeads(LineText = Trimmed(LineText) & WitName)) = Text
+    when First(WitLeads(LineText = Trimmed(LineText) & WitName)) = Text
+      & IsWitFunction(LineText = Trimmed(LineText) & WitName) = False
   WitColumn = Indent when IsWitFunction(LineText = Trimmed(LineText) & WitName)
 
 LineText & WitName -> WitLeads

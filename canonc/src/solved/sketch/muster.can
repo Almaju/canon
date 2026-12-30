@@ -12,15 +12,15 @@ Notion & Title -> Disclosed
   Disclosed = Leading(Notions(Notion)) when IsWrapping
   Disclosed = Notion when IsWrapping = False
   IsWrapping
-    = (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title)
-         & Length(Notions(Notion)) = 1
-         & Stripe(Notion = Leading(Notions(Notion))) = (Invoking | Tallying))
+    = (Length(Notions(Notion)) = 1
+         & Stripe(Notion = Leading(Notions(Notion))) = (Invoking | Tallying)
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title))
 
 Postulant = Title
 
 Postulant & Tasks & Title -> Hired | Nothing
-  Hired = First(Filtered(Tasks & (Text(Title(Task)) = Text(Postulant) & IsReceiving(Task & Title))))
+  Hired = First(Filtered(Tasks & (IsReceiving(Task & Title) & Text(Title(Task)) = Text(Postulant))))
 
 Precepts & Task -> Muster | Rebuff
   Muster = List(

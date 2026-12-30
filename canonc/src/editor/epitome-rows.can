@@ -11,7 +11,7 @@ IsDropping & Text -> GivenWords
       Mark = " "
       & Texts = Filtered(
           Split(Separator = " " & Text)
-          & (Length(Text) > 1 & (IsDropping = False | Text != "Nothing"))
+          & ((IsDropping = False | Text != "Nothing") & Length(Text) > 1)
         )
     )
   } "

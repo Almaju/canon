@@ -69,23 +69,23 @@ Challenger = Figure
 Challenger & Champions -> Promoted
   Better = Filtered(Champions & IsAhead(Challenger & Figure))
   Promoted = Champions
-    when Length(Better) = 4
-      | Contains(
-          Contained = Spelling(Figure = Challenger)
-          & List(Champions & (Figure -> Spelling = Spelling(Figure)))
-        )
+    when Contains(
+        Contained = Spelling(Figure = Challenger)
+        & List(Champions & (Figure -> Spelling = Spelling(Figure)))
+      )
+      | Length(Better) = 4
   Promoted = Taken((Better then Challenger then Skipped(Champions & Length(Better))) & 4)
-    when Length(Better) != 4
-      & Contains(
-          Contained = Spelling(Figure = Challenger)
-          & List(Champions & (Figure -> Spelling = Spelling(Figure)))
-        ) = False
+    when Contains(
+        Contained = Spelling(Figure = Challenger)
+        & List(Champions & (Figure -> Spelling = Spelling(Figure)))
+      ) = False
+      & Length(Better) != 4
 
 Challenger & Figure -> IsAhead
   IsAhead
-    = (Bulk(Figure) < Bulk(Figure = Challenger)
-         | (Bulk(Figure) = Bulk(Figure = Challenger)
-              & Spelling(Figure) < Spelling(Figure = Challenger)))
+    = ((Bulk(Figure) = Bulk(Figure = Challenger)
+            & Spelling(Figure) < Spelling(Figure = Challenger))
+         | Bulk(Figure) < Bulk(Figure = Challenger))
 
 Champions = Figures
 Charted = Courses & Residues
@@ -178,7 +178,7 @@ Known & Quest & Simplified & Trial -> Severed
           Known
           & Narrowings = (Narrowing(
                  Figure(Trial)
-                 & Span = Span(Nethermost = Stake(Trial) & Most = Most(Tether))
+                 & Span = Span(Most = Most(Tether) & Nethermost = Stake(Trial))
                )
                then Narrowings(Known))
         )
@@ -190,7 +190,7 @@ Known & Quest & Simplified & Trial -> Severed
             Known
             & Narrowings = (Narrowing(
                    Figure(Trial)
-                   & Span = Span(Nethermost = Nethermost(Tether) & Most = Stake(Trial) - 1)
+                   & Span = Span(Most = Stake(Trial) - 1 & Nethermost = Nethermost(Tether))
                  )
                  then Narrowings(Known))
           )
@@ -199,7 +199,7 @@ Known & Quest & Simplified & Trial -> Severed
     )
   )
     when Nethermost(Tether) < Stake(Trial) <= Most(Tether)
-  Severed = List() when Nethermost(Tether) >= Stake(Trial) | Most(Tether) < Stake(Trial)
+  Severed = List() when Most(Tether) < Stake(Trial) | Nethermost(Tether) >= Stake(Trial)
   Tether = Extent(Figure(Trial) & Known & Quest)
 
 Known & Quest & Simplified -> Branchings
@@ -284,8 +284,8 @@ Outgrowth = Charted
 
 Outlook & Simplified & Yield -> Resprouted
   Resprouted = Sprouted(Dossier(Yield) & Outlook = Outlook(Outlook & Fuel = Fuel(Outlook) + 1) & Simplified)
-    when Length(Figures(Yield)) = 0 & Fuel(Outlook) < 3
-  Resprouted = Yield when Length(Figures(Yield)) != 0 | Fuel(Outlook) >= 3
+    when Fuel(Outlook) < 3 & Length(Figures(Yield)) = 0
+  Resprouted = Yield when Fuel(Outlook) >= 3 | Length(Figures(Yield)) != 0
 
 Prior = Charted
 Promoted = Champions

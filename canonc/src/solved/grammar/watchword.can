@@ -1,43 +1,43 @@
 Assortment -> IsSolitary
   IsSolitary
-    = (Length(
-           Filtered(Assortment & (Lowmost(Swath) = Topmost(Swath) & 33 <= Lowmost(Swath) <= 126))
-         ) = 1
-         & Length(Assortment) = 1)
+    = (Length(Assortment) = 1
+         & Length(
+             Filtered(Assortment & (33 <= Lowmost(Swath) <= 126 & Lowmost(Swath) = Topmost(Swath)))
+           ) = 1)
 
 Beheading = Text
 
 Edict & Locution -> Watchword
   Beheading = Beheading(Locution)
   Watchword = ""
-    when Direction(Edict) = Rearward
-      | Temper(Edict) = (Infallible | Unfinished)
-      | Length(Beheading) < 2
-      | Contains(Beheading & "\"")
+    when Contains(Beheading & "\"")
       | Contains(Beheading & "\\")
+      | Direction(Edict) = Rearward
+      | Length(Beheading) < 2
+      | Temper(Edict) = (Infallible | Unfinished)
   Watchword = Beheading
-    when Direction(Edict) != Rearward
-      & Temper(Edict) = (Expectant | Terse)
-      & Length(Beheading) >= 2
-      & Contains(Beheading & "\"") = False
+    when Contains(Beheading & "\"") = False
       & Contains(Beheading & "\\") = False
+      & Direction(Edict) != Rearward
+      & Length(Beheading) >= 2
+      & Temper(Edict) = (Expectant | Terse)
 
 IsSolitary = Bool
 
 Locution -> Beheading
   Beheading = ""
-    when First(Locution) = Morsel
-      & Morsel = Assortment
+    when First(Assortment) = Nothing
+      & First(Locution) = Morsel
       & IsSolitary(Assortment)
-      & First(Assortment) = Nothing
+      & Morsel = Assortment
   Beheading = ""
-    when First(Locution) = Morsel & Morsel = Assortment & IsSolitary(Assortment) = False
+    when First(Locution) = Morsel & IsSolitary(Assortment) = False & Morsel = Assortment
   Beheading = "" when First(Locution) = Morsel & Morsel != Assortment
   Beheading = "" when First(Locution) = Nothing
   Beheading = "{Text(Byte = Lowmost(Swath))}{Beheading(Locution = Skipped(Locution & 1))}"
-    when First(Locution) = Morsel
-      & Morsel = Assortment
+    when First(Assortment) = Swath
+      & First(Locution) = Morsel
       & IsSolitary(Assortment)
-      & First(Assortment) = Swath
+      & Morsel = Assortment
 
 Watchword = Text

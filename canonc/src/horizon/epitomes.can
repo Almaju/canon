@@ -14,12 +14,12 @@ Bylines = Text
 Comeback = Node
 
 Comeback -> Quipped
-  Quipped = "" when Comeback = Asked & Word(Asked) = "Future" & First(Nodes(Asked)) = Nothing
+  Quipped = "" when Comeback = Asked & First(Nodes(Asked)) = Nothing & Word(Asked) = "Future"
   Quipped = "" when Comeback = Choice & First(Choice) = Nothing
   Quipped = Head(Node = Comeback) when Comeback != (Asked | Choice)
   Quipped = Head(Node = Comeback) when Comeback = Asked & Word(Asked) != "Future"
   Quipped = Quipped(Comeback = Node)
-    when Comeback = Asked & Word(Asked) = "Future" & First(Nodes(Asked)) = Node
+    when Comeback = Asked & First(Nodes(Asked)) = Node & Word(Asked) = "Future"
   Quipped = Quipped(Comeback = Node) when Comeback = Choice & First(Choice) = Node
 
 Comebacks = Text
@@ -67,9 +67,9 @@ Ream -> Epitomes
   )
 
 Source -> Epitome
-  Epitome = "" when Parsed(Source) = Parsed & First(Items(Parsed)) = Nothing
+  Epitome = "" when First(Items(Parsed)) = Nothing & Parsed(Source) = Parsed
   Epitome = "{Sleeved(Text = "!")}{Sleeved(Text = Text(Unread))}" when Parsed(Source) = Unread
-  Epitome = Epitome(Item) when Parsed(Source) = Parsed & First(Items(Parsed)) = Item
+  Epitome = Epitome(Item) when First(Items(Parsed)) = Item & Parsed(Source) = Parsed
 
 Source -> FileEpitomes
   FileEpitomes = Joint(

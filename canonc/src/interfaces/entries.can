@@ -82,9 +82,9 @@ Cursor & Lore & Page & Term -> Members | Unread
   Member = Member(Cursor = Cursor(Gate) & Lore & Page & Term)
   Members = Digest(Cursor = Cursor + 1 & Lore) when Lexeme(Cursor & Lexemes(Page)) = "}}"
   Members = Members(Cursor = Cursor(Member) & Lore & Page & Term)
-    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate) = False
+    when IsKept(Gate) = False & Lexeme(Cursor & Lexemes(Page)) != "}}"
   Members = Members(Cursor = Cursor(Member) & Lore = Lore(Member) & Page & Term)
-    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate)
+    when IsKept(Gate) & Lexeme(Cursor & Lexemes(Page)) != "}}"
 
 Cursor & Lore & Page & Term -> Performed | Unread
   Performed = Kept(Rite & Lore & Page & Urn = "{Home(Page)}#{Term}")
@@ -126,9 +126,9 @@ Cursor & Lore & Page -> Aliased | Unread
 Cursor & Lore & Page -> Entries | Unread
   Entries = Digest(Cursor = Cursor + 1 & Lore) when Lexeme(Cursor & Lexemes(Page)) = "}}"
   Entries = Entries(Cursor = Cursor(Entry) & Lore & Page)
-    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate) = False
+    when IsKept(Gate) = False & Lexeme(Cursor & Lexemes(Page)) != "}}"
   Entries = Entries(Cursor = Cursor(Entry) & Lore = Lore(Entry) & Page)
-    when Lexeme(Cursor & Lexemes(Page)) != "}}" & IsKept(Gate)
+    when IsKept(Gate) & Lexeme(Cursor & Lexemes(Page)) != "}}"
   Entry = Entry(Cursor = Cursor(Gate) & Lore & Page)
   Gate = Gate(Cursor & Lexemes(Page))
 

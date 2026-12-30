@@ -10,7 +10,7 @@ ProgramLine & Sheets -> MadeMovement
     GoalName(ProgramLine)
     & StopWords = "no tests found in `{GoalPath(ProgramLine)}`: write an example (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)"
   )
-    when MadeFault = "nothing" & IsTesting(GoalName(ProgramLine))
+    when IsTesting(GoalName(ProgramLine)) & MadeFault = "nothing"
   MadeMovement = ErredMovement(GoalName(ProgramLine) & StopWords = "{MadeFault}")
-    when MadeFault != "" & (MadeFault != "nothing" | IsTesting(GoalName(ProgramLine)) = False)
+    when (IsTesting(GoalName(ProgramLine)) = False | MadeFault != "nothing") & MadeFault != ""
   MadeMovement = PlainMovement(ShownRefs = List("=+{Sheet(Nth = 2 & Sheets)}")) when MadeFault = ""

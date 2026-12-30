@@ -4,7 +4,7 @@ BlockText & Cursor & OpenMarks -> OpenMarks
   IsQuoted = (Length(Filtered(Taken(OpenMarks & 1) & Sign(OpenMark) = "\"")) != 0)
   MarkMove = MarkMove(
     IsQuoted
-    & NextSign = Substring(Text = BlockText & From = Cursor + 1 & To = Cursor + 1)
+    & NextSign = Substring(From = Cursor + 1 & Text = BlockText & To = Cursor + 1)
     & Sign
   )
   OpenMarks = OpenMarks when Cursor > Length(BlockText)
@@ -16,7 +16,7 @@ BlockText & Cursor & OpenMarks -> OpenMarks
     when Cursor <= Length(BlockText) & MarkMove = "step"
   OpenMarks = OpenMarks(BlockText & Cursor + 2 & OpenMarks)
     when Cursor <= Length(BlockText) & MarkMove = "skip"
-  Sign = Substring(Text = BlockText & From = Cursor & To = Cursor)
+  Sign = Substring(From = Cursor & Text = BlockText & To = Cursor)
 
 BlockText & OpenMarks -> MarkPlace
   MarkPlace = "!" when First(OpenMarks) = OpenMark & Sign(OpenMark) = "\""
@@ -30,13 +30,13 @@ IsQuoted = Bool
 
 IsQuoted & NextSign & Sign -> MarkMove
   MarkMove = "pop" when IsQuoted & Sign = "\""
-  MarkMove = "pop" when IsQuoted = False & Sign = ("}}" | ")")
-  MarkMove = "push" when IsQuoted & Sign = "{{" & NextSign != "{{"
-  MarkMove = "push" when IsQuoted = False & Sign = ("\"" | "(" | "{{")
+  MarkMove = "pop" when IsQuoted = False & Sign = (")" | "}}")
+  MarkMove = "push" when IsQuoted & NextSign != "{{" & Sign = "{{"
+  MarkMove = "push" when IsQuoted = False & Sign = ("(" | "\"" | "{{")
+  MarkMove = "skip" when IsQuoted & NextSign = "{{" & Sign = "{{"
   MarkMove = "skip" when IsQuoted & Sign = "\\"
-  MarkMove = "skip" when IsQuoted & Sign = "{{" & NextSign = "{{"
   MarkMove = "step" when IsQuoted & Sign != ("\"" | "\\" | "{{")
-  MarkMove = "step" when IsQuoted = False & Sign != ("\"" | "(" | ")" | "{{" | "}}")
+  MarkMove = "step" when IsQuoted = False & Sign != ("(" | ")" | "\"" | "{{" | "}}")
 
 LastBlock = Text
 LastLine = Text

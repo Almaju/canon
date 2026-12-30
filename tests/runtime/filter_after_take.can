@@ -4,13 +4,13 @@ Run -> Nothing ! Output
   ! new Output
     = old Output
         then Text(
-               Length(
-                   Filtered(
-                     Taken((Word(Name = "a" & Size = 1) then Word(Name = "b" & Size = 0)) & 2)
-                     & Size(Word) > 0
-                   )
-                 ) > 0
-                 | False
+               False
+                 | Length(
+                     Filtered(
+                       Taken((Word(Name = "a" & Size = 1) then Word(Name = "b" & Size = 0)) & 2)
+                       & Size(Word) > 0
+                     )
+                   ) > 0
              )
 
 Size = Int

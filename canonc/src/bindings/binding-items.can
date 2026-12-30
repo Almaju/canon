@@ -6,12 +6,12 @@ Pascal & Title from checked
 Arm & Family & StapleNames -> ArmItems | Unbindable
   ArmItems = DeclaredItems(ItemBody = "Bool" & ItemName) when Family = "flags"
   ArmItems = DeclaredItems(ItemBody = ChoiceText(WitChoices = CaseChoices) & ItemName)
-    when Family != ("flags" | "record") & (Held(Arm) = Shape | IsStaple(ItemName & StapleNames))
+    when (Held(Arm) = Shape | IsStaple(ItemName & StapleNames)) & Family != ("flags" | "record")
   ArmItems = DeclaredItems(ItemBody = ChoiceText(WitChoices = CaseChoices) & ItemName)
-    when Family = "record" & CaseChoices != List(Text(ItemName))
+    when CaseChoices != List(Text(ItemName)) & Family = "record"
   ArmItems = List(BindingItem)()
     when Family != ("flags" | "record") & Held(Arm) = Nothing & IsStaple(ItemName & StapleNames) = False
-  ArmItems = List(BindingItem)() when Family = "record" & CaseChoices = List(Text(ItemName))
+  ArmItems = List(BindingItem)() when CaseChoices = List(Text(ItemName)) & Family = "record"
   CaseChoices = HeldChoices(Held(Arm))
   ItemName = ItemName(Pascal(Label(Arm)))
 
@@ -71,18 +71,18 @@ Shape -> TypeBody | Unbindable
   TypeBody = "Handle" when Family(Shape) = "resource"
   TypeBody = "Map({Joint(Mark = " & " & Texts = ArmParts(Arms(Shape)))})" when Family(Shape) = "map"
   TypeBody = ChoiceText(WitChoices(Shape))
-    when Family(Shape)
-        != ("enum"
-              | "flags"
-              | "future"
-              | "list"
-              | "map"
-              | "record"
-              | "resource"
-              | "stream"
-              | "tuple"
-              | "variant")
-      | (Family(Shape) = "list" & Length(Arms(Shape)) = 1)
+    when (Family(Shape) = "list" & Length(Arms(Shape)) = 1)
+      | Family(Shape)
+          != ("enum"
+                | "flags"
+                | "future"
+                | "list"
+                | "map"
+                | "record"
+                | "resource"
+                | "stream"
+                | "tuple"
+                | "variant")
   TypeBody = Joint(Mark = " | " & Texts = ArmTitles) when Family(Shape) = ("enum" | "variant")
   TypeBody = TogetherText(PartTexts = ArmParts(Arms(Shape))) when Family(Shape) = "tuple"
   TypeBody = TogetherText(PartTexts = ArmTitles) when Family(Shape) = ("flags" | "record")

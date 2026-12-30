@@ -10,15 +10,15 @@ Arm -> Tap
 Arms & Blocks & Registry & Tap -> Gulped
   Aftertaste = Gulped(Arms = Skipped(Arms & 1) & Blocks = Skipped(Blocks & 1) & Registry & Tap)
   Gulped = Aftertaste
-    when First(Arms) = Arm
+    when (Length(Draughts(Blocks = List(Block) & Registry & Tap)) <= Length(Aftertaste)
+         | Tap(Arm) = Tap)
+      & First(Arms) = Arm
       & First(Blocks) = Block
-      & (Tap(Arm) = Tap
-           | Length(Draughts(Blocks = List(Block) & Registry & Tap)) <= Length(Aftertaste))
   Gulped = Draughts(Blocks = List(Block) & Registry & Tap)
     when First(Arms) = Arm
       & First(Blocks) = Block
-      & Tap(Arm) != Tap
       & Length(Draughts(Blocks = List(Block) & Registry & Tap)) > Length(Aftertaste)
+      & Tap(Arm) != Tap
   Gulped = List(Draught)() when First(Arms) = Arm & First(Blocks) = Nothing
   Gulped = List(Draught)() when First(Arms) = Nothing
 

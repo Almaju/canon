@@ -23,23 +23,22 @@ ChildBlock = Text
 
 ChildBlock & ChildCount & LineSpan & RowBay & SizeRule -> StepHeight
   IsBalanced
-    = (SizeGap(SizeRule) < 0
-         | ChildCount < 2
-         | (ChildCount = 2
-              & SignCode(Bay = RowBay * 2 & Text = ChildBlock)
-                  - SignCode(Bay = RowBay * 2 - 1 + LineSpan & Text = ChildBlock)
-                  <= SizeGap(SizeRule)
-              & SignCode(Bay = RowBay * 2 + LineSpan & Text = ChildBlock)
-                  - SignCode(Bay = RowBay * 2 - 1 & Text = ChildBlock) <= SizeGap(SizeRule))
+    = ((ChildCount = 2
+            & SignCode(Bay = RowBay * 2 & Text = ChildBlock)
+                - SignCode(Bay = RowBay * 2 - 1 + LineSpan & Text = ChildBlock) <= SizeGap(SizeRule)
+            & SignCode(Bay = RowBay * 2 + LineSpan & Text = ChildBlock)
+                - SignCode(Bay = RowBay * 2 - 1 & Text = ChildBlock) <= SizeGap(SizeRule))
          | (ChildCount > 2
               & HighReach(ChildBlock & ChildCount & LineSpan & RowBay) - LowReach
-                  <= SizeGap(SizeRule)))
+                  <= SizeGap(SizeRule))
+         | ChildCount < 2
+         | SizeGap(SizeRule) < 0)
   LowReach = LowReach(ChildBlock & ChildCount & LineSpan & RowBay)
-  StepHeight = "  " when LowReach < 0 | IsBalanced = False
+  StepHeight = "  " when IsBalanced = False | LowReach < 0
   StepHeight = "{HeightSign(StairHeight(Bay = RowBay * 2 - 1 & ChildBlock & LineSpan & Stairs(SizeRule)))}{
     HeightSign(StairHeight(Bay = RowBay * 2 & ChildBlock & LineSpan & Stairs(SizeRule)))
   }"
-    when LowReach >= 0 & IsBalanced
+    when IsBalanced & LowReach >= 0
 
 ChildBlock & ChildCount & LineSpan & RowBay -> HighReach
   HighReach = 0 when ChildCount <= 0

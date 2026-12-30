@@ -1,5 +1,5 @@
 Berth & Depot & Modular & Origin & Owner & Place & Program & Unfound & Volume & Volumes from loaded
-Cored & Packed & Rendition & Trace & Traces & Transcript & Uttering & Utterings from core
+Cored & Packed & Rendition & Tariff & Trace & Traces & Transcript & Uttering & Utterings from core
 Example & Fault & Flat & Import & IsCurt & Item & Items & Laid & Listing & Named & Node & Parsed & Refits & Shown & Source & Token & Unread from written
 Glossary & Title from kinds
 Nth & PackedRow & PackedRows & Sheet & Sheets & Sleeved from canonc
@@ -20,32 +20,33 @@ Berth & Depot & Panorama & Sheets & Shelf -> Page
   }{Sleeved(Text = LawLeads(Depot & Statements(Rendition(Glimpse)) & Volume))}{
     Sleeved(Text = Tidings)
   }"
-    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
+    when Homeless(Depot & Volume) = "" & Value(Key = Berth & Stock(Depot)) = Volume
   Page = Sleeved(Text = "{Stutter(Berth & Sheets)}\n")
     when Value(Key = Berth & Stock(Depot)) = Nothing
   Page = Sleeved(Text = Homeless(Depot & Volume))
-    when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
+    when Homeless(Depot & Volume) != "" & Value(Key = Berth & Stock(Depot)) = Volume
   Tidings = "" when Origin(Lodging(Volume)) != ("" | "canon")
-  Tidings = Tidings(Glossary = Lookout & Volume) when Origin(Lodging(Volume)) = ("" | "canon")
+  Tidings = Tidings(Glossary = Lookout & Tariff(Panorama) & Volume)
+    when Origin(Lodging(Volume)) = ("" | "canon")
 
 Berth & Sheets -> Stutter
   Stutter = ""
-    when First(Sheets) = Text & "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & Shipped(Sheets) = Volume
+    when "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & First(Sheets) = Text & Shipped(Sheets) = Volume
   Stutter = "" when First(Sheets) = Nothing
   Stutter = Stutter(Berth & Sheets = Skipped(Sheets & 3))
-    when First(Sheets) = Text & "{Text}:{Sheet(Nth = 2 & Sheets)}" != Berth
+    when "{Text}:{Sheet(Nth = 2 & Sheets)}" != Berth & First(Sheets) = Text
   Stutter = Text(Unread)
-    when First(Sheets) = Text & "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & Shipped(Sheets) = Unread
+    when "{Text}:{Sheet(Nth = 2 & Sheets)}" = Berth & First(Sheets) = Text & Shipped(Sheets) = Unread
 
 Clipped & Lexis & Node -> Placard
   Defined = Confined(Lexis & Text = "{Flat(Node)} =")
   Interior = Confined(Lexis = Corpus(Clipped & Lexis) & Text = Flat(Node))
   Placard = Confined(Lexis & Text = Flat(Node))
-    when Defined = "" & Interior = "" & Confined(Lexis & Text = Flat(Node)) != ""
+    when Confined(Lexis & Text = Flat(Node)) != "" & Defined = "" & Interior = ""
   Placard = Defined when Defined != ""
   Placard = Interior when Defined = "" & Interior != ""
   Placard = Opener(Lexis)
-    when Defined = "" & Interior = "" & Confined(Lexis & Text = Flat(Node)) = ""
+    when Confined(Lexis & Text = Flat(Node)) = "" & Defined = "" & Interior = ""
 
 Clipped & Lexis & Traces -> Errata
   Errata = Folded(
@@ -98,13 +99,19 @@ Errata & Offered & Shelf -> NudgedErrata
 
 Exhibits = Text
 
-Glossary & Volume -> Tidings
-  Curtailed = Refits(IsCurt = True & Items = List(Items(Parsed) & (Item -> Item = Curt(Glossary & Item))))
+Glossary & Tariff & Volume -> Tidings
+  Curtailed = Refits(
+    IsCurt = True
+    & Items = List(
+        Items(Parsed)
+        & (Item -> Item = Curt(Glossary & Item = RecountedItem(Glossary & Item & Tariff)))
+      )
+  )
     when Parsed(Source(Volume)) = Parsed
-  Tidings = "" when Parsed(Source(Volume)) = Parsed & Curtailed = Items(Parsed)
+  Tidings = "" when Curtailed = Items(Parsed) & Parsed(Source(Volume)) = Parsed
   Tidings = "" when Parsed(Source(Volume)) = Unread
   Tidings = Laid(Listing(Imports(Volume) & Items = Curtailed))
-    when Parsed(Source(Volume)) = Parsed & Curtailed != Items(Parsed)
+    when Curtailed != Items(Parsed) & Parsed(Source(Volume)) = Parsed
 
 Glossary -> SaidNames
   SaidNames
@@ -145,13 +152,13 @@ Offered & Rendition & Shelf & Source & Utterings -> Page
   Page = "{Sleeved(Text = "+")}{Sleeved(Text = Transcript(Rendition))}{
     Sleeved(Text = Exhibits(Transcript(Rendition) & Utterings))
   }"
-    when Errata(Source & Utterings) = ""
-      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
+    when Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
+      & Errata(Source & Utterings) = ""
   Page = Sleeved(
     Text = NudgedErrata(Errata(Clipped = "" & Lexis(Source) & Traces(Rendition)) & Offered & Shelf)
   )
-    when Errata(Source & Utterings) = ""
-      & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
+    when Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
+      & Errata(Source & Utterings) = ""
   Page = Sleeved(Text = NudgedErrata(Errata(Source & Utterings) & Offered & Shelf))
     when Errata(Source & Utterings) != ""
 

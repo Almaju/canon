@@ -12,8 +12,8 @@
 
 List(T) 1 & List(T) 2 -> Same
   Same = (First(List 1) = First(List 2) & Skipped(List 1 & 1) = Skipped(List 2 & 1))
-    when Length(List 1) = Length(List 2) & Length(List 1) != 0
+    when Length(List 1) != 0 & Length(List 1) = Length(List 2)
   Same = False when Length(List 1) != Length(List 2)
-  Same = True when Length(List 1) = Length(List 2) & Length(List 1) = 0
+  Same = True when Length(List 1) = 0 & Length(List 1) = Length(List 2)
 
 Same = Bool

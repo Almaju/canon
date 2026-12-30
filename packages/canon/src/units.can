@@ -15,15 +15,15 @@ UnitCount & UnitPlaces -> UnitDecimal
   UnitDecimal = "{Quotient(UnitCount & Scale(UnitPlaces))}.{
     Padded(Remainder(UnitCount & Scale(UnitPlaces)) & Width = UnitPlaces)
   }"
-    when UnitCount >= 0 & UnitPlaces != 0 & Scale(UnitPlaces) != 0
-  UnitDecimal = "{UnitCount}" when UnitCount >= 0 & (UnitPlaces = 0 | Scale(UnitPlaces) = 0)
+    when Scale(UnitPlaces) != 0 & UnitCount >= 0 & UnitPlaces != 0
+  UnitDecimal = "{UnitCount}" when (Scale(UnitPlaces) = 0 | UnitPlaces = 0) & UnitCount >= 0
 
 UnitCount & UnitPlaces -> UnitDigits
   UnitDigits = UnitDecimal(UnitCount & UnitPlaces)
-    when UnitPlaces != 0 & Remainder(UnitCount & 10) != 0
+    when Remainder(UnitCount & 10) != 0 & UnitPlaces != 0
   UnitDigits = UnitDecimal(UnitCount & UnitPlaces) when UnitPlaces = 0
   UnitDigits = UnitDigits(UnitCount = Quotient(UnitCount & 10) & UnitPlaces = UnitPlaces - 1)
-    when UnitPlaces != 0 & Remainder(UnitCount & 10) = 0
+    when Remainder(UnitCount & 10) = 0 & UnitPlaces != 0
 
 UnitDecimal = Text
 UnitDigits = Text

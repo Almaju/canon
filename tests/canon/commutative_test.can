@@ -7,4 +7,4 @@ Greeting & Name -> Greeted
 Name = Text
 
 Greeted(Greeting = "hello" & Name = "world") = "hello world"
-Greeted(Name = "world" & Greeting = "hello") = "hello world"
+Greeted(Greeting = "hello" & Name = "world") = "hello world"

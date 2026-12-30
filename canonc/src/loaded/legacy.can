@@ -14,19 +14,19 @@ Backbook & Dowries -> Unspelled
 
 Berths & Cargo & Depot & Legacy & Spellings -> Succession
   Succession = ""
-    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = "settled" | IsAwaited(Berths & Cargo)
+    when IsAwaited(Berths & Cargo) | Sheet(Nth = 1 & Sheets(Text = Legacy)) = "settled"
   Succession = "{Sleeved(Text = "updated")}{Sleeved(Text = Joint(Mark = "\n" & Texts = Notional(Depot)))}{
     Sleeved(Text = Entail(Endowing(Dowries = List(Refresh) & Rolodex(Volumes = Loaded(Cargo)))))
   }{Sleeved(Text = "")}"
-    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
-      & IsAwaited(Berths & Cargo) = False
+    when IsAwaited(Berths & Cargo) = False
       & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Refresh
+      & Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
   Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
-    when Sheet(Nth = 1 & Sheets(Text = Legacy)) != ("" | "settled") & IsAwaited(Berths & Cargo) = False
-  Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
-    when Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
-      & IsAwaited(Berths & Cargo) = False
+    when IsAwaited(Berths & Cargo) = False
       & Refresh(Items = Stowage(Volumes = Loaded(Cargo))) = Nothing
+      & Sheet(Nth = 1 & Sheets(Text = Legacy)) = ""
+  Succession = Inheritance(Cargo & Depot & Legacy & Spellings)
+    when IsAwaited(Berths & Cargo) = False & Sheet(Nth = 1 & Sheets(Text = Legacy)) != ("" | "settled")
 
 Berths & Cargo -> IsAwaited
   IsAwaited = (Length(Filtered(Loaded(Cargo) & Contains(Contained = Berth(Volume) & Berths))) != 0)
@@ -88,9 +88,9 @@ Cargo & Spellings -> Seasoned
 Codecs & Depot -> Needful
   Needful = List() when Length(Codecs) = 0
   Needful = Notional(Depot)
-    when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster) = False
+    when Contains(Contained = "Required" & Roster) = False & Length(Codecs) != 0
   Needful = Notional(Depot) then "canon:required.can"
-    when Length(Codecs) != 0 & Contains(Contained = "Required" & Roster)
+    when Contains(Contained = "Required" & Roster) & Length(Codecs) != 0
   Roster = List(
     Summoned(
       Program = Folded(Codecs & Items = List(Item)() & (Dowry & Items -> Items = Items then Items(Dowry)))
@@ -122,12 +122,12 @@ Depot & Displays & Equalities -> Dressing
     (Folk(Depot & Title = "Eq") then Folk(Depot & Title = "String"))
     & (Volume -> Berth = Berth(Volume))
   )
-    when Length(Equalities) != 0 & Length(Displays) != 0
-  Dressing = List() when Length(Equalities) = 0 & Length(Displays) = 0
+    when Length(Displays) != 0 & Length(Equalities) != 0
+  Dressing = List() when Length(Displays) = 0 & Length(Equalities) = 0
   Dressing = List(Folk(Depot & Title = "Eq") & (Volume -> Berth = Berth(Volume)))
-    when Length(Equalities) != 0 & Length(Displays) = 0
+    when Length(Displays) = 0 & Length(Equalities) != 0
   Dressing = List(Folk(Depot & Title = "String") & (Volume -> Berth = Berth(Volume)))
-    when Length(Equalities) = 0 & Length(Displays) != 0
+    when Length(Displays) != 0 & Length(Equalities) = 0
 
 Depot & Title -> Folk
   Folk = Tier(Depot & IsBinding = False & Title)

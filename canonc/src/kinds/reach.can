@@ -4,43 +4,43 @@ All = Reach
 
 Bindings & Chain & Choosing & Far & Glossary & Wanted -> Stepped
   Stepped = Added(Far & Reach = Widened)
-    when First(Chain) = Kind & Alike(Choosing & Glossary & Kind & Bindings & Wanted) = Widened
+    when Alike(Choosing & Glossary & Kind & Bindings & Wanted) = Widened & First(Chain) = Kind
   Stepped = Stepped(Chain = Skipped(Chain & 1) & Choosing & Far = Far + 1 & Glossary & Bindings & Wanted)
-    when First(Chain) = Kind & Alike(Choosing & Glossary & Kind & Bindings & Wanted) = Unreached
+    when Alike(Choosing & Glossary & Kind & Bindings & Wanted) = Unreached & First(Chain) = Kind
   Stepped = Unreached when First(Chain) = Nothing
 
 Bindings & Choosing & Glossary & Kind & Title -> Bound
   Bound = Restored(
     Bindings = Relet
-    & Reach = Widening(Choosing & Glossary & Kind = Standing & Bindings = List() & Wanted = Kind)
+    & Reach = Widening(Choosing & Glossary & Bindings = List() & Kind = Standing & Wanted = Kind)
   )
-    when Standing(Bindings & Title) = Standing
-      & Standing != Applied(Kinds = List() & Title)
+    when Standing != Applied(Kinds = List() & Title)
+      & Standing(Bindings & Title) = Standing
       & Widening(Choosing & Glossary & Kind & Bindings = List() & Wanted = Standing) = Unreached
   Bound = Restored(Bindings & Reach = Widened)
-    when Standing(Bindings & Title) = Standing
-      & Standing != Applied(Kinds = List() & Title)
+    when Standing != Applied(Kinds = List() & Title)
+      & Standing(Bindings & Title) = Standing
       & Widening(Choosing & Glossary & Kind & Bindings = List() & Wanted = Standing) = Widened
-  Bound = Widened(Far = 5 & Bindings = Relet)
-    when Standing(Bindings & Title) = Standing & Standing = Applied(Kinds = List() & Title)
-  Bound = Widened(Far = 5 & Bindings = Relet) when Standing(Bindings & Title) = Nothing
+  Bound = Widened(Bindings = Relet & Far = 5)
+    when Standing = Applied(Kinds = List() & Title) & Standing(Bindings & Title) = Standing
+  Bound = Widened(Bindings = Relet & Far = 5) when Standing(Bindings & Title) = Nothing
   Relet = Filtered(Bindings & Title(Binding) != Title) then Binding(Kind & Title)
 
 Bindings & Choosing & Glossary & Kind & Wanted -> Alike
   Alike = Pairs
     when Form(Kind) = Form(Kind = Wanted) & Length(Within(Kind)) = Length(Within(Kind = Wanted))
   Alike = Unreached
-    when Form(Kind) != Form(Kind = Wanted) & Form(Kind) != "unsaid" & Form(Kind = Wanted) != "unsaid"
+    when Form(Kind = Wanted) != "unsaid" & Form(Kind) != "unsaid" & Form(Kind) != Form(Kind = Wanted)
   Alike = Unreached
     when Form(Kind) = Form(Kind = Wanted)
-      & Length(Within(Kind)) != Length(Within(Kind = Wanted))
       & Kind != Applied
+      & Length(Within(Kind)) != Length(Within(Kind = Wanted))
   Alike = Widened(Far = 1 & Bindings)
     when Form(Kind) = Form(Kind = Wanted)
-      & Length(Within(Kind)) != Length(Within(Kind = Wanted))
       & Kind = Applied
+      & Length(Within(Kind)) != Length(Within(Kind = Wanted))
   Alike = Widened(Far = 3 & Bindings)
-    when Form(Kind) != Form(Kind = Wanted) & (Form(Kind) = "unsaid" | Form(Kind = Wanted) = "unsaid")
+    when (Form(Kind = Wanted) = "unsaid" | Form(Kind) = "unsaid") & Form(Kind) != Form(Kind = Wanted)
   Pairs = All(Choosing & Glossary & Kinds = Within(Kind) & Bindings & Wanteds = Within(Kind = Wanted))
     when Kind != Passing
   Pairs = Through(
@@ -60,12 +60,12 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Alike
 
 Bindings & Choosing & Glossary & Kind & Wanted -> Paired
   Paired = Added(Far = 1 & Reach = Pairs)
-    when Form(Kind) = "outcomes"
-      & Form(Kind = Wanted) = "outcomes"
+    when Form(Kind = Wanted) = "outcomes"
+      & Form(Kind) = "outcomes"
       & Length(Within(Kind)) = Length(Within(Kind = Wanted))
   Paired = Unreached
-    when Form(Kind) != "outcomes"
-      | Form(Kind = Wanted) != "outcomes"
+    when Form(Kind = Wanted) != "outcomes"
+      | Form(Kind) != "outcomes"
       | Length(Within(Kind)) != Length(Within(Kind = Wanted))
   Pairs = All(Choosing & Glossary & Kinds = Within(Kind) & Bindings & Wanteds = Within(Kind = Wanted))
 
@@ -92,24 +92,24 @@ Bindings & Choosing & Glossary & Kind & Wanted -> Widening
     & Bindings
     & Wanteds = Options(Glossary & Wanted)
   )
-    when IsOpen(Kind = Wanted) = False
-      & Stepped = Unreached
-      & Paired = Unreached
-      & Contains(Contained = Kind & Options(Glossary & Wanted)) = False
+    when Contains(Contained = Kind & Options(Glossary & Wanted)) = False
       & Contains(Contained = Kind(Wanted) & Choosing) = False
-  Widening = Paired when IsOpen(Kind = Wanted) = False & Stepped = Unreached & Paired = Widened
+      & IsOpen(Kind = Wanted) = False
+      & Paired = Unreached
+      & Stepped = Unreached
+  Widening = Paired when IsOpen(Kind = Wanted) = False & Paired = Widened & Stepped = Unreached
   Widening = Stepped when IsOpen(Kind = Wanted) = False & Stepped = Widened
   Widening = Unreached
-    when IsOpen(Kind = Wanted) = False
-      & Stepped = Unreached
-      & Paired = Unreached
-      & Contains(Contained = Kind & Options(Glossary & Wanted)) = False
+    when Contains(Contained = Kind & Options(Glossary & Wanted)) = False
       & Contains(Contained = Kind(Wanted) & Choosing)
-  Widening = Widened(Far = 10 & Bindings)
-    when IsOpen(Kind = Wanted) = False
-      & Stepped = Unreached
+      & IsOpen(Kind = Wanted) = False
       & Paired = Unreached
-      & Contains(Contained = Kind & Options(Glossary & Wanted))
+      & Stepped = Unreached
+  Widening = Widened(Far = 10 & Bindings)
+    when Contains(Contained = Kind & Options(Glossary & Wanted))
+      & IsOpen(Kind = Wanted) = False
+      & Paired = Unreached
+      & Stepped = Unreached
 
 Bindings & Choosing & Glossary & Kind & Wanteds -> Chosen
   Chosen = Chosen(Choosing & Glossary & Kind & Bindings & Wanteds = Skipped(Wanteds & 1))
@@ -167,16 +167,16 @@ Far & Reach -> Added
 
 Glossary & Wanted -> Options
   Options = List()
-    when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root))
+    when Contains(Contained = Kind(Wanted) & Within(Kind = Root)) & Root = (Cases | Outcomes)
   Options = List() when Root != (Cases | Outcomes)
   Options = Within(Kind = Root)
-    when Root = (Cases | Outcomes) & Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = False
+    when Contains(Contained = Kind(Wanted) & Within(Kind = Root)) = False & Root = (Cases | Outcomes)
   Root = Root(Glossary & Kind = Wanted)
 
 IsOpen = Bool
 
 Kind -> IsOpen
-  IsOpen = (Length(Kinds(Applied)) = 0 & IsAny(Title(Applied))) when Kind = Applied
+  IsOpen = (IsAny(Title(Applied)) & Length(Kinds(Applied)) = 0) when Kind = Applied
   IsOpen = False when Kind != Applied
 
 Nearer = Reach

@@ -37,13 +37,13 @@ Arrow & Ropes & WaitingTitles -> IsWaiting
 
 Arrow -> IsListed
   IsListed
-    = (Urn(Arrow) = ""
-         & Realm(Arrow) != Command
-         & MessageName(Arrow) = Nothing
-         & Title(Type = Made(Arrow)) != "JsonKey"
-         & IsMade(Texts = Split(Separator = "0" & Text = Title(Type = Made(Arrow)))) = False
+    = (IsMade(Texts = Split(Separator = "0" & Text = Title(Type = Made(Arrow)))) = False
          & Length(Filtered((Inputs(Arrow) then Made(Arrow)) & StartsWith(Title(Type) & "found-")))
-             = 0)
+             = 0
+         & MessageName(Arrow) = Nothing
+         & Realm(Arrow) != Command
+         & Title(Type = Made(Arrow)) != "JsonKey"
+         & Urn(Arrow) = "")
 
 DefLines = Text
 DraftedItem = LibraryDraft
@@ -81,18 +81,18 @@ InputLabels & PartsWord & ShapeTable & Types & WitLedger -> InputsWording | NoSh
     & Types = Skipped(Types & 1)
     & WitLedger(PartWording)
   )
-    when First(Types) = Type
+    when Contains(Contained = WitName & Texts = InputLabels) = False
       & Exponent(Type) = 1
+      & First(Types) = Type
       & WitName(Title(Type)) = WitName
-      & Contains(Contained = WitName & Texts = InputLabels) = False
   InputsWording = InputsWording(InputLabels & PartsWord & WitLedger) when First(Types) = Nothing
   NoShape = "an input is no named type"
-    when First(Types) = Type & (Exponent(Type) != 1 | WitName(Title(Type)) = Nothing)
+    when (Exponent(Type) != 1 | WitName(Title(Type)) = Nothing) & First(Types) = Type
   NoShape = "two inputs are named `{WitName}`"
-    when First(Types) = Type
+    when Contains(Contained = WitName & Texts = InputLabels)
       & Exponent(Type) = 1
+      & First(Types) = Type
       & WitName(Title(Type)) = WitName
-      & Contains(Contained = WitName & Texts = InputLabels)
   PartWording = WitWording(ShapeTable & Type & WitLedger)
 
 InputsWording = InputLabels & PartsWord & WitLedger
@@ -101,22 +101,22 @@ IsListed = Bool
 IsWaiting = Bool
 
 Item & LibraryDraft & Ropes & ShapeTable & WaitingTitles -> DraftedItem
+  DraftedItem = LibraryDraft when IsListed(Arrow) = False & Item = Arrow
   DraftedItem = LibraryDraft when Item = (Signature | Typedef)
-  DraftedItem = LibraryDraft when Item = Arrow & IsListed(Arrow) = False
   DraftedItem = LibraryDraft(
     LibraryDraft
     & SkippedLines = "{SkippedLines(LibraryDraft)}{Title(Type = Made(Arrow))}: {NoShape}\n"
   )
-    when Item = Arrow
-      & IsListed(Arrow)
+    when IsListed(Arrow)
+      & Item = Arrow
       & WitCandidate(Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger(LibraryDraft)) = NoShape
   DraftedItem = LibraryDraft(
     LibraryDraft
     & WitCandidates = (WitCandidates(LibraryDraft) then WitCandidate)
     & WitLedger(WitCandidate)
   )
-    when Item = Arrow
-      & IsListed(Arrow)
+    when IsListed(Arrow)
+      & Item = Arrow
       & WitCandidate(Arrow & Ropes & ShapeTable & WaitingTitles & WitLedger(LibraryDraft))
           = WitCandidate
 

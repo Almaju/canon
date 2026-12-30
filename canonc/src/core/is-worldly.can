@@ -3,10 +3,10 @@ Glossary & Known & Pass & Title from kinds
 
 Glossary & Title -> IsWorldly
   IsWorldly = False
-    when Stated(Known(Title & Vocabulary(Glossary))) = Declared & Node(Declared) != Node(Word("Nothing"))
+    when Node(Declared) != Node(Word("Nothing")) & Stated(Known(Title & Vocabulary(Glossary))) = Declared
   IsWorldly = False when Stated(Known(Title & Vocabulary(Glossary))) = Nothing
   IsWorldly = IsManned(Knowns = Values(Vocabulary(Glossary)) & Title)
-    when Stated(Known(Title & Vocabulary(Glossary))) = Declared & Node(Declared) = Node(Word("Nothing"))
+    when Node(Declared) = Node(Word("Nothing")) & Stated(Known(Title & Vocabulary(Glossary))) = Declared
 
 IsEmployed = Bool
 IsManned = Bool

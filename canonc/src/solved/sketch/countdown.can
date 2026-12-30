@@ -86,11 +86,11 @@ Byteform & Deposition & Digital & Rulebook & Successor & Task -> Countdown
 
 Byteform & Deposition & Predecessors & Rulebook & Task -> IsRefuted
   IsRefuted
-    = IsFaulty(Byteform & Deposition & Rulebook & Task)
-        | Contains(
-            Contained = Text(Echelon(Deposition))
-            & List(Predecessors & (Deposition -> Text = Text(Echelon(Deposition))))
-          )
+    = Contains(
+          Contained = Text(Echelon(Deposition))
+          & List(Predecessors & (Deposition -> Text = Text(Echelon(Deposition))))
+        )
+        | IsFaulty(Byteform & Deposition & Rulebook & Task)
 
 Byteform & Deposition & Rulebook & Task -> IsFaulty
   IsFaulty
@@ -121,9 +121,9 @@ Byteform & Depositions & Predecessors & Rulebook & Task -> Heralded
 
 Byteform & Rulebook & Title -> IsEligible
   IsEligible
-    = IsDigitlike(Rulebook & Title)
-        & (Text(Title) = Text(Byteform)
-             | Text(Base(Rulebook & Type = Simply(Title = Byteform))) = "String")
+    = (Text(Base(Rulebook & Type = Simply(Title = Byteform))) = "String"
+           | Text(Title) = Text(Byteform))
+        & IsDigitlike(Rulebook & Title)
 
 Countdown = Items
 
@@ -148,8 +148,8 @@ Deposition & Rulebook & Task -> Opener
          & Text(Base(Rulebook & Type(Arrow(Task)))) = "Int")
   Opener = Avowed(Deposition) when Length(Sketch(Deposition)) = 0
   Opener = Measuring(Expr = Retouched & Number = 0 & Title = "Sum")
-    when Length(Sketch(Deposition)) != 0 & IsUnaltered = True
-  Opener = Retouched when Length(Sketch(Deposition)) != 0 & IsUnaltered = False
+    when IsUnaltered = True & Length(Sketch(Deposition)) != 0
+  Opener = Retouched when IsUnaltered = False & Length(Sketch(Deposition)) != 0
   Retouched = Put(
     Expr = Avowed(Deposition)
     & Original = Worded(Title = Bundle(Bay = 1 & Bundles = Knobs(Sketch(Deposition))))
@@ -189,15 +189,15 @@ Depositions & Rulebook & Task -> Countdown | Rebuff
     & Successor
     & Task
   )
-    when Heralded = "" & First(Preliminaries) = Deposition & First(Progressions) = Successor
+    when First(Preliminaries) = Deposition & First(Progressions) = Successor & Heralded = ""
   Heralded = Heralded(Byteform & Depositions & Predecessors = List() & Rulebook & Task)
   Preliminaries = Filtered(Depositions & Length(Sketch(Deposition)) < 2)
   Progressions = Filtered(Depositions & Length(Sketch(Deposition)) = 2)
   Rebuff = "{Label(Task)}: cannot use the law of {Heralded}" when Heralded != ""
   Rebuff = "{Label(Task)}: no law gives its first value"
-    when Heralded = ""
-      & (First(Preliminaries) = Nothing
-           | (First(Preliminaries) = Deposition & First(Progressions) = Nothing))
+    when ((First(Preliminaries) = Deposition & First(Progressions) = Nothing)
+         | First(Preliminaries) = Nothing)
+      & Heralded = ""
 
 Depositions & Rulebook -> Digital
   Digital = Bundle(
@@ -242,15 +242,15 @@ IsSolitary = Bool
 
 Muster & Rulebook -> IsSingular
   IsSingular
-    = (Length(Muster) != 0
-         & Length(Filtered(Muster & IsMonadic(Rulebook & Sketch(Verset)) = False)) = 0)
+    = (Length(Filtered(Muster & IsMonadic(Rulebook & Sketch(Verset)) = False)) = 0
+         & Length(Muster) != 0)
 
 Opener = Expr
 Predecessors = Depositions
 Proffered = Expr
 
 Rulebook & Sketch -> IsMonadic
-  IsMonadic = (Length(Sketch) = 1 & Length(Filtered(Sketch & IsSolitary(Cue & Rulebook))) = 1)
+  IsMonadic = (Length(Filtered(Sketch & IsSolitary(Cue & Rulebook))) = 1 & Length(Sketch) = 1)
 
 Rulebook & Task -> IsSingular
   IsSingular = False when Muster(Precepts(Rulebook) & Task) = Rebuff
@@ -258,8 +258,8 @@ Rulebook & Task -> IsSingular
 
 Rulebook & Title -> IsDigitlike
   IsDigitlike
-    = (Text(Title) != ""
-         & (Text(Base(Rulebook & Type = Simply(Title))) = "Int" | IsSingular(Rulebook & Title)))
+    = ((IsSingular(Rulebook & Title) | Text(Base(Rulebook & Type = Simply(Title))) = "Int")
+         & Text(Title) != "")
 
 Rulebook & Title -> IsSingular
   IsSingular = False when Hired(Postulant = Title & Tasks(Rulebook) & Title = "String") = Nothing

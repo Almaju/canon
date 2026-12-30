@@ -10,8 +10,8 @@ Glossary & Kind & Title -> Stand
 
 Glossary & Kind -> IsNicknamed
   IsNicknamed
-    = (Form(Kind = Root(Glossary & Kind)) = "parts"
-         | (Length(Kinds(Applied)) = 0 & IsStated(Known(Title(Applied) & Vocabulary(Glossary)))))
+    = ((IsStated(Known(Title(Applied) & Vocabulary(Glossary))) & Length(Kinds(Applied)) = 0)
+         | Form(Kind = Root(Glossary & Kind)) = "parts")
     when Kind = Applied
   IsNicknamed = False when Kind != Applied
 

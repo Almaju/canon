@@ -5,17 +5,17 @@ IsExceeding = Bool
 
 Precept & Rulebook & Yardstick -> IsExceeding
   IsExceeding
-    = (Stripe(Notion = Claim(Precept)) = Invoking
-         & Title(Notion = Claim(Precept)) = "Ge"
-         & Length(Notions(Notion = Claim(Precept))) = 2
-         & IsUpheld(Notion = Worth(Precept))
+    = (IsUpheld(Notion = Worth(Precept))
          & Length(Delimited(Precept)) = 0
          & Length(
              Filtered(
                Notions(Notion = Claim(Precept))
                & IsSummation(Notion & Rulebook & Yardstick) = False
              )
-           ) = 0)
+           ) = 0
+         & Length(Notions(Notion = Claim(Precept))) = 2
+         & Stripe(Notion = Claim(Precept)) = Invoking
+         & Title(Notion = Claim(Precept)) = "Ge")
 
 Rulebook & Yardstick -> Surpluses
   Surpluses = List(

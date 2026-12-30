@@ -33,8 +33,8 @@ Perch & Precept -> IsForeign
   IsForeign = (Length(
      Filtered(
        Tasks(Rulebook(Perch))
-       & (IsServing(Anchor(Perch) & Rulebook(Perch) & Task) = False
-            & Clause(Equation(Precept) & Inlets(Rulebook(Perch) & Task) & Title(Task)) != Nothing)
+       & (Clause(Equation(Precept) & Inlets(Rulebook(Perch) & Task) & Title(Task)) != Nothing
+            & IsServing(Anchor(Perch) & Rulebook(Perch) & Task) = False)
      )
    ) != 0)
 

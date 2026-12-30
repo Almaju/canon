@@ -22,7 +22,7 @@ Arrow & Title -> IsLed
 Arrow -> Payload | Nothing
   Nothing when Title(Answer(Arrow)) != ("Option" | "Result")
   Payload = Title(Type)
-    when Title(Answer(Arrow)) = ("Option" | "Result") & First(Types(Answer(Arrow))) = Type
+    when First(Types(Answer(Arrow))) = Type & Title(Answer(Arrow)) = ("Option" | "Result")
 
 Arrow -> Strains
   Strains = Folded(

@@ -1,14 +1,14 @@
 WitSpot(CursorWord = "Duration" & WitText = "\ntype duration = u64;")
-  = TextRange(Line = 1 & From = 5 & To = 13)
+  = TextRange(From = 5 & Line = 1 & To = 13)
 
 WitSpot(CursorWord = "Get" & WitText = "  get-resolution: func() -> duration;") = ""
 
 WitSpot(CursorWord = "GetResolution" & WitText = "  get-resolution: func() -> duration;")
-  = TextRange(Line = 0 & From = 2 & To = 16)
+  = TextRange(From = 2 & Line = 0 & To = 16)
 
 WitSpot(CursorWord = "Monotonic" & WitText = "interface monotonic-clock {{") = ""
 
 WitSpot(CursorWord = "MonotonicClock" & WitText = "interface monotonic-clock {{")
-  = TextRange(Line = 0 & From = 10 & To = 25)
+  = TextRange(From = 10 & Line = 0 & To = 25)
 
 WitSpot(CursorWord = "No" & WitText = "  now: func() -> mark;") = ""

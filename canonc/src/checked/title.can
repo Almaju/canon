@@ -13,8 +13,8 @@ Mark = Text
 
 Mark & Texts -> Linked
   Linked = Substring(
-    Text = Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}"))
-    & From = Length(Mark) + 1
+    From = Length(Mark) + 1
+    & Text = Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}"))
     & To = Length(Folded(Texts & "" & (Row & Text -> Text = "{Text}{Mark}{Row}")))
   )
 

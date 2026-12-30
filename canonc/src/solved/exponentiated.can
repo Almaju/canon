@@ -42,13 +42,13 @@ Exponential & Precepts -> Floors
   Floors = Taken(
     Filtered(
       Precepts
-      & (Stripe(Notion = Claim(Precept)) = Invoking
-           & Title(Notion = Claim(Precept)) = "Ge"
+      & (IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title = Exponential)
            & Length(Notions(Notion = Claim(Precept))) = 2
-           & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title = Exponential)
+           & Stripe(Notion = Claim(Precept)) = Invoking
            & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
                = Tallying
-           & Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))) >= 0)
+           & Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))) >= 0
+           & Title(Notion = Claim(Precept)) = "Ge")
     )
     & 1
   )
@@ -92,11 +92,11 @@ Potency & Precepts & Task -> Exponentiated | Rebuff
     Items = Exponentiation(Exponential & Potency & Task)
     & Ranks = (Ranks(Potency) then Rank(Precept))
   )
-    when Length(Mainstay(Potency)) = 0 & First(Floors(Exponential & Precepts)) = Precept
+    when First(Floors(Exponential & Precepts)) = Precept & Length(Mainstay(Potency)) = 0
   Exponentiated = Finding(Items = Exponentiation(Exponential & Potency & Task) & Ranks(Potency))
     when Length(Mainstay(Potency)) != 0
   Rebuff = "{Label(Task)}: no law says what a negative {Exponential} gives"
-    when Length(Mainstay(Potency)) = 0 & First(Floors(Exponential & Precepts)) = Nothing
+    when First(Floors(Exponential & Precepts)) = Nothing & Length(Mainstay(Potency)) = 0
 
 Potency & Title -> Odds
   Odds

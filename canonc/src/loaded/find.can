@@ -12,22 +12,22 @@ Depot & Heard & Marks & Title & Volume -> Find | Fault
   Find = Find(IsStray = False & Path = "" & Volumes = List()) when IsUnseen(Title)
   Find = Inner(Depot & Marks & Title & Volume)
     when IsUnseen(Title) = False
-      & Value(Key = Title & Routes(Volume)) = Nothing
       & Origin(Lodging(Volume)) = "canon"
+      & Value(Key = Title & Routes(Volume)) = Nothing
   Find = Outer(Depot & Heard & Marks & Title & Volume)
     when IsUnseen(Title) = False
-      & Value(Key = Title & Routes(Volume)) = Nothing
       & Origin(Lodging(Volume)) != "canon"
+      & Value(Key = Title & Routes(Volume)) = Nothing
 
 Depot & Heard & Marks & Title & Volume -> Outer | Fault
   Fault = Ambiguity(Paths & Title) when IsKnown = False & Length(Paths) > 1
   IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
   IsUsurped
-    = (IsTyped(Title & Volumes = List(Volume)) = False
-         & IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume)))
-  Nearest = List() when IsKnown | IsHeard(Heard & Title)
+    = (IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume))
+         & IsTyped(Title & Volumes = List(Volume)) = False)
+  Nearest = List() when IsHeard(Heard & Title) | IsKnown
   Nearest = Nearest(Depot & Heard & Title & Volume)
-    when IsKnown = False & IsHeard(Heard & Title) = False
+    when IsHeard(Heard & Title) = False & IsKnown = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
     when IsKnown & IsUsurped = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
@@ -39,11 +39,11 @@ Depot & Heard & Marks & Title & Volume -> Outer | Fault
 Depot & IsWithin & Title & Volume -> Elsewhere | Fault
   Beside = Filtered(Foreign(Volumes = Known) & Lodging(Volume) = Lodging)
   Elsewhere = Find(IsStray = False & Path = "" & Volumes = List())
-    when Length(Beside) = 0 & First(Paths) = Nothing
+    when First(Paths) = Nothing & Length(Beside) = 0
   Elsewhere = Find(IsStray = False & Path = Text & Volumes = Known)
-    when Length(Beside) = 0 & Length(Paths) <= 1 & First(Paths) = Text
+    when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) <= 1
   Elsewhere = Find(IsStray = True & Path = "" & Volumes = Beside) when Length(Beside) != 0
-  Fault = Ambiguity(Paths & Title) when Length(Beside) = 0 & Length(Paths) > 1 & First(Paths) = Text
+  Fault = Ambiguity(Paths & Title) when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) > 1
   Known = Filtered(Authors(Depot & Title) & (IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging)))
   Lodging = Lodging(Volume)
   Paths = Paths(Depot & Lodging & Volumes = Known)
@@ -79,7 +79,7 @@ Depot & Marks & Title & Volume -> Namesakes
     = Volume
         then Filtered(
                Holding(Index(Depot) & Title)
-               & (Lodging(Volume) = Lodging & Contains(Key = Text(Berth(Volume)) & Marks))
+               & (Contains(Key = Text(Berth(Volume)) & Marks) & Lodging(Volume) = Lodging)
              )
   Lodging = Lodging(Volume)
   Namesakes = Filtered(
@@ -89,14 +89,14 @@ Depot & Marks & Title & Volume -> Namesakes
 
 Depot & Path & Title & Volume -> Cited | Fault
   Cited = Find(IsStray = False & Path & Volumes = Modular)
-    when Length(Modular) != 0
-      & (IsAlike(Others = Implied & Volumes = Modular) = False
-           | IsOusting(Depot & Title & Volumes = Implied)
-           | Length(Rivals(Depot & Title & Volume & Volumes = Implied)) != 0)
+    when (IsAlike(Others = Implied & Volumes = Modular) = False
+         | IsOusting(Depot & Title & Volumes = Implied)
+         | Length(Rivals(Depot & Title & Volume & Volumes = Implied)) != 0)
+      & Length(Modular) != 0
   Cited = Find(IsStray = False & Path = "" & Volumes = Modular)
-    when Length(Modular) != 0
-      & IsAlike(Others = Implied & Volumes = Modular)
+    when IsAlike(Others = Implied & Volumes = Modular)
       & IsOusting(Depot & Title & Volumes = Implied) = False
+      & Length(Modular) != 0
       & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
   Fault = Unfound(Path & Title) when Length(Modular) = 0
   Implied = Implied(Depot & Title & Volume)
@@ -118,19 +118,19 @@ Depot & Title & Volume & Volumes -> Unrivalled | Fault
 Depot & Title & Volume -> Referred | Fault
   Implied = Implied(Depot & Title & Volume)
   IsOwn
-    = (Length(Foreign(Volumes = Implied)) = 0
-         & Origin(Lodging(Volume)) = ""
-         & IsShadowing(Depot & Title))
+    = (IsShadowing(Depot & Title)
+         & Length(Foreign(Volumes = Implied)) = 0
+         & Origin(Lodging(Volume)) = "")
   Referred = Elsewhere(Depot & IsWithin = (Length(Implied) != 0) & Title & Volume)
-    when Length(Implied) = 0 | IsOwn
+    when IsOwn | Length(Implied) = 0
   Referred = Find(
     IsStray = False
     & Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume))
     & Volumes(Unrivalled(Depot & Title & Volume & Volumes = Implied))
   )
-    when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied)
+    when IsOusting(Depot & Title & Volumes = Implied) & IsOwn = False & Length(Implied) != 0
   Referred = Unrivalled(Depot & Title & Volume & Volumes = Implied)
-    when Length(Implied) != 0 & IsOwn = False & IsOusting(Depot & Title & Volumes = Implied) = False
+    when IsOusting(Depot & Title & Volumes = Implied) = False & IsOwn = False & Length(Implied) != 0
 
 Elsewhere = Find
 Find = IsStray & Path & Volumes
@@ -158,7 +158,7 @@ Lodging & Title -> Homed
   Homed = "{Origin(Lodging)} {Module(Lodging)} {Title}"
 
 Lodging -> IsCommon
-  IsCommon = (Origin(Lodging) = "canon" & IsBinding(Lodging) = False)
+  IsCommon = (IsBinding(Lodging) = False & Origin(Lodging) = "canon")
 
 Namesakes = Volumes
 Others = Volumes
@@ -190,9 +190,9 @@ Shapes = List(Text)
 Singled = Find
 
 Title & Volume & Volumes -> Chosen
-  Chosen = Own when Length(Shapes(Title & Volumes)) > 1 & IsTyped(Title & Volumes = Own)
+  Chosen = Own when IsTyped(Title & Volumes = Own) & Length(Shapes(Title & Volumes)) > 1
   Chosen = Volumes
-    when Length(Shapes(Title & Volumes)) <= 1 | IsTyped(Title & Volumes = Own) = False
+    when IsTyped(Title & Volumes = Own) = False | Length(Shapes(Title & Volumes)) <= 1
   Lodging = Lodging(Volume)
   Own = Filtered(Volumes & Lodging(Volume) = Lodging)
 

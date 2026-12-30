@@ -16,11 +16,11 @@ Couple & IsCurt -> Wedded
     & Passage(Passage(Couple) & Laws = Oaths(Cuts & Named(Declared(Couple))))
   )
   Wedded = Brief(Couple & Cuts = Ordered(Nodes = Cuts))
-    when IsCast(Cuts) & Couple = (Brief(Couple & Cuts) | Long) & IsCurt
-  Wedded = Couple when IsCast(Cuts) & Couple != (Brief(Couple & Cuts) | Long) & IsCurt
-  Wedded = Couple when IsCast(Cuts) & Couple != Brief(Couple & Cuts) & IsCurt = False
+    when Couple = (Brief(Couple & Cuts) | Long) & IsCast(Cuts) & IsCurt
+  Wedded = Couple when Couple != (Brief(Couple & Cuts) | Long) & IsCast(Cuts) & IsCurt
+  Wedded = Couple when Couple != Brief(Couple & Cuts) & IsCast(Cuts) & IsCurt = False
   Wedded = Couple when IsCast(Cuts) = False
-  Wedded = Long when IsCast(Cuts) & Couple = Brief(Couple & Cuts) & IsCurt = False
+  Wedded = Long when Couple = Brief(Couple & Cuts) & IsCast(Cuts) & IsCurt = False
 
 Couples = List(Couple)
 Cuts = List(Node)
@@ -111,12 +111,12 @@ Laws -> Cuts
 Moulding = Node
 
 Node -> Cuts
+  Cuts = List() when First(Sides(Comparison)) = Nothing & Node = Comparison
   Cuts = List() when Node != Comparison
-  Cuts = List() when Node = Comparison & First(Sides(Comparison)) = Nothing
   Cuts = List(Choice & (Node -> Node = Node))
-    when Node = Comparison & First(Sides(Comparison)) = Side & Node(Side) = Choice
+    when First(Sides(Comparison)) = Side & Node = Comparison & Node(Side) = Choice
   Cuts = List(Node(Side))
-    when Node = Comparison & First(Sides(Comparison)) = Side & Node(Side) != Choice
+    when First(Sides(Comparison)) = Side & Node = Comparison & Node(Side) != Choice
 
 Oaths = Laws
 

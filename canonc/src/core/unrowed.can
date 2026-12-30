@@ -10,9 +10,9 @@ Node & Nodes & Setting & State -> Unlaid
     when Ledger(Glossary(Setting) & Title = Head(Kind = Rowed)) = Ledger
 
 Node & Setting & State & Wanted -> Unrowed
-  Unrowed = List() when Node != Sequence | Kind(Wanted) = Untold | Head(Kind = Wanted) = "List"
+  Unrowed = List() when Head(Kind = Wanted) = "List" | Kind(Wanted) = Untold | Node != Sequence
   Unrowed = Unlaid(Node & Nodes = Sequence & Setting & State)
-    when Node = Sequence & Kind(Wanted) != Untold & Head(Kind = Wanted) != "List"
+    when Head(Kind = Wanted) != "List" & Kind(Wanted) != Untold & Node = Sequence
 
 Rowed = Kind
 Unlaid = Traces

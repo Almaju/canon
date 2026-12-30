@@ -3,7 +3,7 @@ Cored from core
 Title from kinds
 
 Expr & Title -> IsRead
-  IsRead = (Word = Word(Cored(Title)) & Length(Filtered(Steps(Expr) & IsField(Step) = False)) = 0)
+  IsRead = (Length(Filtered(Steps(Expr) & IsField(Step) = False)) = 0 & Word = Word(Cored(Title)))
     when Operand(Expr) = Word
   IsRead = False when Operand(Expr) != Word
 

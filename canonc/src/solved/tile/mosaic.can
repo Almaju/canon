@@ -8,14 +8,14 @@ Title from kinds
 Abridged = Expr
 
 Bay & Coping & Stipend -> Omission
-  Omission = "" when Bay > Stipend & At(Coping & Bay) = Nothing
+  Omission = "" when At(Coping & Bay) = Nothing & Bay > Stipend
   Omission = "no law speaks of {Lithograph(Sketch = Threefold(Bay = Bay - 1))}"
-    when Bay <= Stipend
-      & (At(Coping & Bay) = Nothing | (At(Coping & Bay) = Slab & Length(Sketch(Slab)) != Bay - 1))
+    when ((At(Coping & Bay) = Slab & Length(Sketch(Slab)) != Bay - 1) | At(Coping & Bay) = Nothing)
+      & Bay <= Stipend
   Omission = "two laws speak of {Lithograph(Sketch(Slab))}"
-    when Bay > Stipend & At(Coping & Bay) = Slab
+    when At(Coping & Bay) = Slab & Bay > Stipend
   Omission = Omission(Bay = Bay + 1 & Coping & Stipend)
-    when Bay <= Stipend & At(Coping & Bay) = Slab & Length(Sketch(Slab)) = Bay - 1
+    when At(Coping & Bay) = Slab & Bay <= Stipend & Length(Sketch(Slab)) = Bay - 1
 
 Bay -> Threefold
   Threefold = List(Bays(Bay) & (Bay -> Cue = Cue(Cavity(Numeration = "{Bay}" & Title = "Byte"))))
@@ -59,13 +59,13 @@ Depositions & Task -> Mosaics | Rebuff
     when IsUnmarred & Omission = ""
   Mosaics = List() when IsUnmarred = False
   Omission = Conjoint(
-    Mark = ""
-    & Bundles = List(
-        Taken(Foundation & 1)
-        & (Slab -> Text
-            = Omission(Coping = Coping(Depositions) & Stipend = Length(Sketch(Slab)) & Bay = 1)
-          )
-      )
+    Bundles = List(
+      Taken(Foundation & 1)
+      & (Slab -> Text
+          = Omission(Bay = 1 & Coping = Coping(Depositions) & Stipend = Length(Sketch(Slab)))
+        )
+    )
+    & Mark = ""
   )
   Rebuff = "{Label(Task)}: {Omission}" when IsUnmarred & Omission != ""
 
@@ -80,41 +80,41 @@ Depositions -> Coping
 
 Expr & Step & Task -> Unjoined
   Unjoined = List()
-    when Step = Method
-      & (Stem(Named(Method)) != "Joined"
-           | Length(Arguments(Method)) != 1
-           | Length(Filtered(Arguments(Method) & IsResuming(Expr & Task))) != 1)
+    when (Length(Arguments(Method)) != 1
+         | Length(Filtered(Arguments(Method) & IsResuming(Expr & Task))) != 1
+         | Stem(Named(Method)) != "Joined")
+      & Step = Method
   Unjoined = List() when Step != Method
   Unjoined = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
-    when Step = Method
-      & Stem(Named(Method)) = "Joined"
-      & Length(Arguments(Method)) = 1
+    when Length(Arguments(Method)) = 1
       & Length(Filtered(Arguments(Method) & IsResuming(Expr & Task))) = 1
+      & Stem(Named(Method)) = "Joined"
+      & Step = Method
 
 Expr & Task -> Clippings
   Clippings = List()
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = Template
       & At(Template & Length(Template)) = Nothing
+      & Operand(Expr) = Template
   Clippings = List()
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = Template
       & At(Template & Length(Template)) = Piece
-      & Piece = Hole
       & IsResuming(Expr = Hole & Task) = False
+      & Operand(Expr) = Template
+      & Piece = Hole
   Clippings = List()
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = Template
       & At(Template & Length(Template)) = Piece
+      & Operand(Expr) = Template
       & Piece = Words
   Clippings = List()
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Template
   Clippings = List(Abridged(Pieces = Taken(Template & Length(Template) - 1)))
     when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      & Operand(Expr) = Template
       & At(Template & Length(Template)) = Piece
-      & Piece = Hole
       & IsResuming(Expr = Hole & Task)
+      & Operand(Expr) = Template
+      & Piece = Hole
   Clippings = Unjoined(Expr & Step & Task) when At(Steps(Expr) & Length(Steps(Expr))) = Step
 
 Expr & Task -> IsResuming
@@ -135,9 +135,9 @@ Omission = Text
 Pieces -> Abridged
   Abridged = Expr(Operand(Quoted = "") & Steps = List()) when First(Pieces) = Nothing
   Abridged = Expr(Operand(Quoted = Words) & Steps = List())
-    when Length(Pieces) = 1 & First(Pieces) = Piece & Piece = Words
+    when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Words
   Abridged = Expr(Operand(Template = Pieces) & Steps = List())
-    when First(Pieces) = Piece & (Length(Pieces) != 1 | Piece = Hole)
+    when (Length(Pieces) != 1 | Piece = Hole) & First(Pieces) = Piece
 
 Rulebook & Task -> IsTiled
   IsTiled
@@ -155,7 +155,7 @@ Sketch -> IsBytelike
   IsBytelike = (Length(Filtered(Cavities(Sketch) & Text(Title(Cavity)) = "Byte")) = Length(Sketch))
 
 Sketch -> IsRunning
-  IsRunning = (Text(Title(Cavity)) = "String" & Numeration(Cavity) = "")
+  IsRunning = (Numeration(Cavity) = "" & Text(Title(Cavity)) = "String")
     when At(Sketch & Length(Sketch)) = Cue & Cue = Cavity
   IsRunning = False when At(Sketch & Length(Sketch)) = Cue & Cue != Cavity
   IsRunning = False when At(Sketch & Length(Sketch)) = Nothing

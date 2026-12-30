@@ -54,10 +54,10 @@ Bays & CutWords & RowPair & SizeRule & TypeFacts -> PairedChildren
 
 Bays & FieldSpot & RowPair & Text -> FieldPair
   ChildPlace = SlotPlace(Bay(FieldSpot) & GivenSpots = Bays)
-  FieldPair = "((" when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) != 0
+  FieldPair = "((" when AtomPlace(FieldSpot) != 0 & Bay(FieldSpot) != 0
   FieldPair = RowPair when Bay(FieldSpot) = 0
   FieldPair = Substring(Text & From = ChildPlace * 2 - 1 & To = ChildPlace * 2)
-    when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) = 0
+    when AtomPlace(FieldSpot) = 0 & Bay(FieldSpot) != 0
 
 Bays & FieldSpots & RowPair & Text -> FieldPairs
   FieldPairs = Joint(
@@ -87,8 +87,8 @@ CutShape & CutStage -> FieldWords
 
 CutShape & CutWords & GroupRow & Origin & TypeFacts -> SlicedRow
   RowPair = Substring(
-    Text = RowHeights(GroupRow)
-    & From = AskedPlace(CutShape) * 2 - 1
+    From = AskedPlace(CutShape) * 2 - 1
+    & Text = RowHeights(GroupRow)
     & To = AskedPlace(CutShape) * 2
   )
   SlicedRow = List(
@@ -147,13 +147,13 @@ CutShape & ItemSpan & Origin & RawGroups & TypeFacts -> CutGroups
 CutWords & FieldSpot -> SpotWord
   SpotWord = "'" when Bay(FieldSpot) = 0
   SpotWord = Bundle(Bay(FieldSpot) & Bundles = CutWords)
-    when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) = 0
+    when AtomPlace(FieldSpot) = 0 & Bay(FieldSpot) != 0
   SpotWord = Substring(
-    Text = Bundle(Bay(FieldSpot) & Bundles = CutWords)
-    & From = AtomPlace(FieldSpot)
+    From = AtomPlace(FieldSpot)
+    & Text = Bundle(Bay(FieldSpot) & Bundles = CutWords)
     & To = AtomPlace(FieldSpot)
   )
-    when Bay(FieldSpot) != 0 & AtomPlace(FieldSpot) != 0
+    when AtomPlace(FieldSpot) != 0 & Bay(FieldSpot) != 0
 
 FieldPair = Text
 FieldPairs = Text

@@ -33,22 +33,22 @@ Glossary & Items & Spots -> Opening
 
 Glossary & Spot -> Fetch
   Fetch = Reading(
-    Status = 500
-    & Title(Spot)
-    & Query = Perused(
-        Glossary
-        & Node = Asked(
-            Nodes = List(
-              Asked(
-                Nodes = (Called(Given = Quoted(Spelt(Path(Spot))) & Word = "PlacePath")
-                   then Called(Given = Quoted(Blank(Spot)) & Word = "PlaceText"))
-                & Word = "PlaceRead"
-              )
+    Query = Perused(
+      Glossary
+      & Node = Asked(
+          Nodes = List(
+            Asked(
+              Nodes = (Called(Given = Quoted(Spelt(Path(Spot))) & Word = "PlacePath")
+                 then Called(Given = Quoted(Blank(Spot)) & Word = "PlaceText"))
+              & Word = "PlaceRead"
             )
-            & Word = "Json"
           )
-        & Title(Spot)
-      )
+          & Word = "Json"
+        )
+      & Title(Spot)
+    )
+    & Title(Spot)
+    & Status = 500
   )
 
 Opening = Trip

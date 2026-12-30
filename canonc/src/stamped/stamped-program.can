@@ -61,12 +61,12 @@ Atlas & LetterNames & Place & Types -> ErrandScope
   )
 
 Atlas & LoopTitle & StepsLeft & Title -> IsLoopedTitle
+  IsLoopedTitle = False when LoneTitle(Atlas & Title) = Nothing & StepsLeft > 0
   IsLoopedTitle = False when StepsLeft <= 0
-  IsLoopedTitle = False when StepsLeft > 0 & LoneTitle(Atlas & Title) = Nothing
   IsLoopedTitle = IsLoopedTitle(Atlas & LoopTitle & StepsLeft = StepsLeft - 1 & Title = LoneTitle)
-    when StepsLeft > 0 & LoneTitle(Atlas & Title) = LoneTitle & LoneTitle != LoopTitle
+    when LoneTitle != LoopTitle & LoneTitle(Atlas & Title) = LoneTitle & StepsLeft > 0
   IsLoopedTitle = True
-    when StepsLeft > 0 & LoneTitle(Atlas & Title) = LoneTitle & LoneTitle = LoopTitle
+    when LoneTitle = LoopTitle & LoneTitle(Atlas & Title) = LoneTitle & StepsLeft > 0
 
 Atlas & Parameter & SchemaPlace & StampLedger & Type -> CheckedBound
   CheckedBound = FaultedLedger(
@@ -84,9 +84,9 @@ Atlas & Parameter & SchemaPlace & StampLedger & Type -> CheckedBound
       & BoundReason(Atlas & Title(Type = GivenType) & Type) != ""
       & IsStampDone(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger) = False
   CheckedBound = StampLedger
-    when Bound(Parameter) = GivenType
-      & (BoundReason(Atlas & Title(Type = GivenType) & Type) = ""
-           | IsStampDone(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger))
+    when (BoundReason(Atlas & Title(Type = GivenType) & Type) = ""
+         | IsStampDone(DoneKey = "!{Title(Type = GivenType)} {Title(Type)}" & StampLedger))
+      & Bound(Parameter) = GivenType
   CheckedBound = StampLedger when Bound(Parameter) = Nothing
 
 Atlas & Parameters & SchemaPlace & StampLedger & StampTypes -> CheckedBounds
@@ -202,7 +202,7 @@ Atlas & StampLedger & Type -> MintedType
     & Place = "{SchemaHome}.name"
     & StampLedger
   )
-    when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Item & IsArityRight(Atlas & Type) = False
+    when IsArityRight(Atlas & Type) = False & Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Item
   MintedType = MintedCopy(
     ItemStamp(
       Item
@@ -212,7 +212,7 @@ Atlas & StampLedger & Type -> MintedType
     & SchemaHome
     & Type
   )
-    when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Item & IsArityRight(Atlas & Type)
+    when IsArityRight(Atlas & Type) & Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Item
   MintedType = StampLedger when Value(Key = Title(Type) & Map = SchemaTable(Atlas)) = Nothing
   SchemaHome = HomeOf(Atlas & Title(Type))
 
@@ -274,24 +274,24 @@ Atlas & StampedTypes & Typedef -> HeldItem
 
 Atlas & StepsLeft & Title -> OrderReason
   OrderReason = ""
-    when StepsLeft > 0
+    when AliasStep(Atlas & Type = PlainType(Text = Title)) = Nothing
+      & StepsLeft > 0
       & Value(Key = Title & Map = ProofTable(Atlas)) = Nothing
-      & AliasStep(Atlas & Type = PlainType(Text = Title)) = Nothing
   OrderReason = ""
-    when StepsLeft > 0 & Value(Key = Title & Map = ProofTable(Atlas)) = Text & Text = ""
+    when StepsLeft > 0 & Text = "" & Value(Key = Title & Map = ProofTable(Atlas)) = Text
   OrderReason = "" when StepsLeft <= 0
   OrderReason = "comparing a value with itself must yield Equal"
-    when StepsLeft > 0 & Value(Key = Title & Map = ProofTable(Atlas)) = Text & Text = "!"
+    when StepsLeft > 0 & Text = "!" & Value(Key = Title & Map = ProofTable(Atlas)) = Text
   OrderReason = OrderReason(
     Atlas
     & StepsLeft = StepsLeft - 1
     & Title = Title(Type = AliasStep(Atlas & Type = PlainType(Text = Title)))
   )
-    when StepsLeft > 0
+    when AliasStep(Atlas & Type = PlainType(Text = Title)) != Nothing
+      & StepsLeft > 0
       & Value(Key = Title & Map = ProofTable(Atlas)) = Nothing
-      & AliasStep(Atlas & Type = PlainType(Text = Title)) != Nothing
   OrderReason = OrderReason(Atlas & StepsLeft = StepsLeft - 1 & Title = Text)
-    when StepsLeft > 0 & Value(Key = Title & Map = ProofTable(Atlas)) = Text & Text != ("" | "!")
+    when StepsLeft > 0 & Text != ("!" | "") & Value(Key = Title & Map = ProofTable(Atlas)) = Text
 
 Atlas & Title & Type -> BoundReason
   BoundKin = Filtered(
@@ -449,7 +449,7 @@ ItemLines & Registrants -> RosterText
     & (Registrant & RosterText -> RosterText
         ItemLine = LineOf(ItemLines & Text = SchemaPlace(Registrant))
         RosterText = "{RosterText}{SchemaPlace(Registrant)} {ItemMark(Registrant)}{
-          Substring(Text = ItemLine & From = 2 & To = Length(ItemLine))
+          Substring(From = 2 & Text = ItemLine & To = Length(ItemLine))
         }\n"
       )
   )
@@ -459,8 +459,8 @@ ItemLines & StampedItems -> CopyText
     StampedItems
     & CopyText = ""
     & (CopyText & StampedItem -> CopyText
-        CopyText = "{CopyText}{ItemOrigin(StampedItem)} {Substring(Text = ItemLine & From = 1 & To = 2)}-{
-          Substring(Text = ItemLine & From = 4 & To = Length(ItemLine))
+        CopyText = "{CopyText}{ItemOrigin(StampedItem)} {Substring(From = 1 & Text = ItemLine & To = 2)}-{
+          Substring(From = 4 & Text = ItemLine & To = Length(ItemLine))
         }\n"
         ItemLine = LineOf(
           ItemLines
@@ -552,12 +552,12 @@ Registrant -> IsSchema
 
 Registrant -> SplitKey
   SplitKey = ""
-    when Item(Registrant) = Arrow
-      & (ItemMark(Registrant) != "o"
-           | Length(Parameters(Arrow)) != 0
-           | Length(Types(Made(Arrow))) != 0
-           | MessageName(Arrow) != Nothing
-           | Length(Filtered(Inputs(Arrow) & IsContainer(Type))) = 0)
+    when (ItemMark(Registrant) != "o"
+         | Length(Filtered(Inputs(Arrow) & IsContainer(Type))) = 0
+         | Length(Parameters(Arrow)) != 0
+         | Length(Types(Made(Arrow))) != 0
+         | MessageName(Arrow) != Nothing)
+      & Item(Registrant) = Arrow
   SplitKey = "" when Item(Registrant) = (Signature | Typedef)
   SplitKey = "{Title(Type = Made(Arrow))} {
     Linked(
@@ -567,10 +567,10 @@ Registrant -> SplitKey
   }"
     when Item(Registrant) = Arrow
       & ItemMark(Registrant) = "o"
+      & Length(Filtered(Inputs(Arrow) & IsContainer(Type))) != 0
       & Length(Parameters(Arrow)) = 0
       & Length(Types(Made(Arrow))) = 0
       & MessageName(Arrow) = Nothing
-      & Length(Filtered(Inputs(Arrow) & IsContainer(Type))) != 0
 
 Registrants -> Splitting
   FamilyCounts = Folded(
@@ -679,12 +679,12 @@ StampedProgramItems = Items & StampLedger
 
 Text & Type -> RemadeType
   RemadeType = PlainType(Text)
-    when Title(Type) != ("Future" | "Option" | "Result") | Length(Types(Type)) = 0
+    when Length(Types(Type)) = 0 | Title(Type) != ("Future" | "Option" | "Result")
   RemadeType = Type(
     Type
     & Types = (List(RemadeType(Text & Type = FirstType(Types(Type)))) then Skipped(Types(Type) & 1))
   )
-    when Title(Type) = ("Future" | "Option" | "Result") & Length(Types(Type)) != 0
+    when Length(Types(Type)) != 0 & Title(Type) = ("Future" | "Option" | "Result")
 
 TypeBounds = StampLedger
 TypeErrand = StampLedger

@@ -10,7 +10,7 @@ Epithets & IsEnding -> Hankering
 
 Epithets -> Vying
   Vying = "" when First(Epithets) = Nothing
-  Vying = "{Conjoint(Mark = ", " & Bundles = Taken(Epithets & Length(Epithets) - 1))} or {
+  Vying = "{Conjoint(Bundles = Taken(Epithets & Length(Epithets) - 1) & Mark = ", ")} or {
     Bundle(Bay = Length(Epithets) & Bundles = Epithets)
   }"
     when First(Epithets) = Text & Length(Epithets) != 1
@@ -50,8 +50,8 @@ Pasture -> Brim
 
 Pasture -> IsLegible
   IsLegible
-    = (Population(Swaths = Pasture) < 9
-         | Length(Filtered(Pasture & (Lowmost(Swath) < 32 | Topmost(Swath) > 126))) = 0)
+    = (Length(Filtered(Pasture & (Lowmost(Swath) < 32 | Topmost(Swath) > 126))) = 0
+         | Population(Swaths = Pasture) < 9)
 
 Pasture -> Rim
   Rim = 0 when At(Pasture & Length(Pasture)) = Nothing
@@ -60,7 +60,7 @@ Pasture -> Rim
 Pasture -> Wordy
   Unlit = Unlit(Swaths = Pasture)
   Wordy = "a byte from {Brim(Pasture)} to {Rim(Pasture)}" when Population(Swaths = Unlit) >= 5
-  Wordy = "any byte but {Conjoint(Mark = ", " & Bundles = Glyphs(Swaths = Unlit))}"
+  Wordy = "any byte but {Conjoint(Bundles = Glyphs(Swaths = Unlit) & Mark = ", ")}"
     when Population(Swaths = Unlit) != 0 & Population(Swaths = Unlit) < 5
   Wordy = "any byte" when Population(Swaths = Unlit) = 0
 

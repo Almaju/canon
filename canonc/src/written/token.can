@@ -3,10 +3,10 @@ Cursor = Int
 
 Cursor & Margin & Source & Start -> IsEnded
   IsEnded
-    = (Margin > 0
+    = (Column(Cursor = Start & Source) <= Margin
+         & Contains(")]}}" & Substring(Source & From = Start & To = Start)) = False
          & Contains(Substring(Source & From = Cursor & To = Start - 1) & "\n")
-         & Column(Cursor = Start & Source) <= Margin
-         & Contains(")]}}" & Substring(Source & From = Start & To = Start)) = False)
+         & Margin > 0)
 
 Cursor & Margin & Source -> Token
   Start = Start(Cursor & Source)
@@ -30,18 +30,18 @@ Cursor & Source -> DigitEdge
 
 Cursor & Source -> Fraction
   Edge = DigitEdge(Cursor = Cursor + 1 & Source)
+  Fraction = Cursor when Edge <= Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
   Fraction = Cursor when Substring(Source & From = Cursor & To = Cursor) != "."
-  Fraction = Cursor when Substring(Source & From = Cursor & To = Cursor) = "." & Edge <= Cursor + 1
-  Fraction = Edge when Substring(Source & From = Cursor & To = Cursor) = "." & Edge > Cursor + 1
+  Fraction = Edge when Edge > Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
 
 Cursor & Source -> NumberEdge
   Fraction = Fraction(Cursor = DigitEdge(Cursor & Source) & Source)
   NumberEdge = DigitEdge(Cursor = Signed & Source)
-    when Substring(Source & From = Fraction & To = Fraction) = "e"
-      & DigitEdge(Cursor = Signed & Source) > Signed
+    when DigitEdge(Cursor = Signed & Source) > Signed
+      & Substring(Source & From = Fraction & To = Fraction) = "e"
   NumberEdge = Fraction
-    when Substring(Source & From = Fraction & To = Fraction) = "e"
-      & DigitEdge(Cursor = Signed & Source) <= Signed
+    when DigitEdge(Cursor = Signed & Source) <= Signed
+      & Substring(Source & From = Fraction & To = Fraction) = "e"
   NumberEdge = Fraction when Substring(Source & From = Fraction & To = Fraction) != "e"
   Signed = Signed(Cursor = Fraction + 1 & Source)
 
@@ -50,16 +50,16 @@ Cursor & Source -> Signed
   Signed = Cursor when Substring(Source & From = Cursor & To = Cursor) != "-"
 
 Cursor & Source -> Start
-  Start = Cursor when ByteAt(Source & Cursor) = Byte & Byte > 32
+  Start = Cursor when Byte > 32 & ByteAt(Source & Cursor) = Byte
   Start = Cursor when ByteAt(Source & Cursor) = Nothing
-  Start = Start(Cursor = Cursor + 1 & Source) when ByteAt(Source & Cursor) = Byte & Byte <= 32
+  Start = Start(Cursor = Cursor + 1 & Source) when Byte <= 32 & ByteAt(Source & Cursor) = Byte
 
 Cursor & Source -> WordEdge
   WordEdge = Cursor
     when ByteAt(Source & Cursor) = Byte & IsDigit(Byte) = False & IsLetter(Byte) = False
   WordEdge = Cursor when ByteAt(Source & Cursor) = Nothing
   WordEdge = WordEdge(Cursor = Cursor + 1 & Source)
-    when ByteAt(Source & Cursor) = Byte & (IsDigit(Byte) | IsLetter(Byte))
+    when (IsDigit(Byte) | IsLetter(Byte)) & ByteAt(Source & Cursor) = Byte
 
 DigitEdge = Int
 Edge = Int

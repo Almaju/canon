@@ -1,16 +1,16 @@
 Bay from solved
 
 Bay & ItemSpan & SymbolWord -> WordItem
-  WordItem = Substring(Text = SymbolWord & From = Bay & To = Bay + ItemSpan - 1)
+  WordItem = Substring(From = Bay & Text = SymbolWord & To = Bay + ItemSpan - 1)
 
 BlockItem = Text
 EndCode = Int
 
 EndCode & LeftItem & RightItem -> IsMended
   IsMended
-    = (Substring(Text = LeftItem & From = 2 & To = Length(LeftItem)) = Substring(Text = RightItem & From = 2 & To = Length(RightItem))
-         & StartsWith(LeftItem & "#") = (EndCode = WholeCode(SignCode = EndCode) + 1)
-         & StartsWith(RightItem & "#") = (EndCode = WholeCode(SignCode = EndCode) + 2))
+    = (StartsWith(LeftItem & "#") = (EndCode = WholeCode(SignCode = EndCode) + 1)
+         & StartsWith(RightItem & "#") = (EndCode = WholeCode(SignCode = EndCode) + 2)
+         & Substring(From = 2 & Text = LeftItem & To = Length(LeftItem)) = Substring(From = 2 & Text = RightItem & To = Length(RightItem)))
 
 HealedItem = Text
 IsHealing = Bool
@@ -22,15 +22,15 @@ ItemSpan & LeftWord & RightWord -> SymbolWord
   HealedItem = BlockItem(ItemSpan & SignCode = WholeCode(SignCode = EndCode))
   IsHealing
     = (EndCode = SignCode(Bay = 2 & Text = RightWord)
-         & WholeCode(SignCode = EndCode) != EndCode
          & IsMended(
              EndCode
              & LeftItem = WordItem(Bay = Length(LeftWord) - ItemSpan + 1 & ItemSpan & SymbolWord = LeftWord)
              & RightItem = WordItem(Bay = 1 & ItemSpan & SymbolWord = RightWord)
-           ))
+           )
+         & WholeCode(SignCode = EndCode) != EndCode)
   SymbolWord = "{LeftWord}{RightWord}" when IsHealing = False
-  SymbolWord = "{Substring(Text = LeftWord & From = 1 & To = Length(LeftWord) - ItemSpan)}{HealedItem}{
-    Substring(Text = RightWord & From = ItemSpan + 1 & To = Length(RightWord))
+  SymbolWord = "{Substring(From = 1 & Text = LeftWord & To = Length(LeftWord) - ItemSpan)}{HealedItem}{
+    Substring(From = ItemSpan + 1 & Text = RightWord & To = Length(RightWord))
   }"
     when IsHealing
 

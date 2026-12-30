@@ -5,8 +5,8 @@ Arm & Newcomer & Season -> Later
   IsRebound
     = Contains(Contained = Newcomer & Titles(Types = Awaited(Arm)))
         | Contains(Contained = Newcomer & Worded(Arm))
-  Later = "rebound" when Season = "rebound" | IsRebound
-  Later = "sometimes" when Season != "rebound" & IsRebound = False
+  Later = "rebound" when IsRebound | Season = "rebound"
+  Later = "sometimes" when IsRebound = False & Season != "rebound"
 
 Arm -> Worded
   Worded = List(Patterns(Arm) & (Pattern -> Text = Primary(Pattern)))
@@ -30,8 +30,8 @@ Arrow -> Newcomer | Nothing
     = (Length(Inputs(Arrow)) = 1
          & Length(Parameters(Arrow)) = 0
          & Realm(Arrow) = Ordinary
-         & Spelling(Type) = Title(Type)
-         & Spelling(Type) != "Unit")
+         & Spelling(Type) != "Unit"
+         & Spelling(Type) = Title(Type))
   Newcomer = Title(Type) when First(Inputs(Arrow)) = Type & IsLone
   Nothing when First(Inputs(Arrow)) = Type & IsLone = False
 
@@ -49,25 +49,25 @@ Beat & Newcomer & Registry -> Beats
   Beats = Beats(Arms = Match & Blocks(Beat & Registry) & Newcomer & Registry & Season(Beat))
     when Latest(Expr(Spot(Beat))) = Step & Step = Match
   Beats = Beats(Blocks(Beat & Registry) & Newcomer & Registry & Season = Inner(Beat))
-    when Latest(Expr(Spot(Beat))) = Nothing & Lambda(Expr(Spot(Beat))) = Nothing
+    when Lambda(Expr(Spot(Beat))) = Nothing & Latest(Expr(Spot(Beat))) = Nothing
   Beats = Beats(Blocks(Beat & Registry) & Newcomer & Registry & Season = Inner(Beat))
     when Latest(Expr(Spot(Beat))) = Step & Step = (Call | Field | Method | Try)
-  Beats = List(Beat)() when Latest(Expr(Spot(Beat))) = Nothing & Lambda(Expr(Spot(Beat))) = Arrow
+  Beats = List(Beat)() when Lambda(Expr(Spot(Beat))) = Arrow & Latest(Expr(Spot(Beat))) = Nothing
 
 Beat & Registry -> Blocks
   Blocks = Blocks(Registry & Scope = Scope(Names = List(Text)() & Repeats = List(Type)()) & Spot(Beat))
 
 Beat -> Inner
   Inner = "inside"
-    when Season(Beat) = "always"
-      & Latest(Expr(Spot(Beat))) = Nothing
+    when Latest(Expr(Spot(Beat))) = Nothing
       & Operand(Expr(Spot(Beat))) = (Datum | Markup)
+      & Season(Beat) = "always"
   Inner = Season(Beat)
-    when Season(Beat) = "always"
-      & Latest(Expr(Spot(Beat))) = Nothing
+    when Latest(Expr(Spot(Beat))) = Nothing
       & Operand(Expr(Spot(Beat))) = (Arrow | Call | Decimal | Number | Quoted | Template | Word)
+      & Season(Beat) = "always"
+  Inner = Season(Beat) when Latest(Expr(Spot(Beat))) = Step & Season(Beat) = "always"
   Inner = Season(Beat) when Season(Beat) != "always"
-  Inner = Season(Beat) when Season(Beat) = "always" & Latest(Expr(Spot(Beat))) = Step
 
 Beat -> IsLeaving
   IsLeaving = False when Latest(Expr(Spot(Beat))) = Nothing
@@ -78,7 +78,7 @@ Beats = List(Beat)
 
 Beats & Maker & Newcomer & Registry -> Endless
   Endless = Doomed(
-    Beats = Filtered(Beats & (Season(Beat) = "always" & IsCircling(Beat & Maker & Newcomer & Registry)))
+    Beats = Filtered(Beats & (IsCircling(Beat & Maker & Newcomer & Registry) & Season(Beat) = "always"))
     & Message = "this `{Maker}` calls the passage it is in, in every case, so it never ends: `{Newcomer}` already has a passage to `{Maker}`"
   )
     when Length(Filtered(Beats & IsLeaving(Beat))) = 0
@@ -88,8 +88,8 @@ Beats & Maker & Newcomer -> Relapsed
   Relapsed = Doomed(
     Beats = Filtered(
       Beats
-      & (Season(Beat) = "sometimes"
-           & Contains(Contained = Newcomer & Said(Arguments = Fed(Expr(Spot(Beat)) & Maker))))
+      & (Contains(Contained = Newcomer & Said(Arguments = Fed(Expr(Spot(Beat)) & Maker)))
+           & Season(Beat) = "sometimes")
     )
     & Message = "this `{Maker}` calls the passage it is in on the same `{Newcomer}`, so it never ends: call it on a smaller one"
   )
@@ -127,18 +127,18 @@ Endless = Faults
 
 Expr & Maker -> Fed
   Fed = Arguments(Passing)
-    when Opening(Expr) = Passing & Goal(Passing) = Maker & Length(Arguments(Passing)) = 1
+    when Goal(Passing) = Maker & Length(Arguments(Passing)) = 1 & Opening(Expr) = Passing
   Fed = List(Earlier(Expr))
-    when Opening(Expr) = Nothing
-      & Passing(Expr) = Passing
-      & Goal(Passing) = Maker
+    when Goal(Passing) = Maker
       & Length(Arguments(Passing)) = 0
-  Fed = List(Expr)()
-    when Opening(Expr) = Nothing
+      & Opening(Expr) = Nothing
       & Passing(Expr) = Passing
-      & (Goal(Passing) != Maker | Length(Arguments(Passing)) != 0)
   Fed = List(Expr)()
-    when Opening(Expr) = Passing & (Goal(Passing) != Maker | Length(Arguments(Passing)) != 1)
+    when (Goal(Passing) != Maker | Length(Arguments(Passing)) != 0)
+      & Opening(Expr) = Nothing
+      & Passing(Expr) = Passing
+  Fed = List(Expr)()
+    when (Goal(Passing) != Maker | Length(Arguments(Passing)) != 1) & Opening(Expr) = Passing
   Fed = List(Expr)() when Opening(Expr) = Nothing & Passing(Expr) = Nothing
 
 Fed = Arguments
@@ -150,9 +150,9 @@ Header & Registry -> Endless
     & (Beats & Block -> Beats = Beats then Beats(Block & Newcomer & Registry & Season = "always"))
   )
   Endless = Endless(Beats & Maker & Newcomer & Registry)
-    when Item(Header) = Arrow & Newcomer(Arrow) = Newcomer & IsSimple = False
+    when IsSimple = False & Item(Header) = Arrow & Newcomer(Arrow) = Newcomer
   Endless = Endless(Beats & Maker & Newcomer & Registry) then Relapsed(Beats & Maker & Newcomer)
-    when Item(Header) = Arrow & Newcomer(Arrow) = Newcomer & IsSimple
+    when IsSimple & Item(Header) = Arrow & Newcomer(Arrow) = Newcomer
   Endless = List(Fault)() when Item(Header) = (Signature | Typedef)
   Endless = List(Fault)() when Item(Header) = Arrow & Newcomer(Arrow) = Nothing
   IsSimple = Contains(

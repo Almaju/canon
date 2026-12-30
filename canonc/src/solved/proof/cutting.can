@@ -50,10 +50,10 @@ Bay & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey -> LocatedCuttings
   LocatedCuttings = List(BrokenCutting(Cosmos))
     when Bay <= Length(PieceWord = FullParts) & FoundSide = "" & SoughtKey != QueryAtom(ProofTask)
   LocatedCuttings = LocatedCuttings(Bay = Bay + 1 & Cosmos & IsOrderly & PieceWord & ProofTask & SoughtKey)
-    when Bay <= Length(PieceWord = FullParts)
-      & ((FoundSide = "after" & IsOrderly = False)
-           | FoundSide != ("" | "after" | "equal")
-           | (FoundSide = "equal" & IsOpenPiece(NthPiece(Bay & PieceWord = FullParts))))
+    when ((FoundSide = "after" & IsOrderly = False)
+         | (FoundSide = "equal" & IsOpenPiece(NthPiece(Bay & PieceWord = FullParts)))
+         | FoundSide != ("" | "after" | "equal"))
+      & Bay <= Length(PieceWord = FullParts)
 
 Bay & Cosmos & KeySide & ProofTask -> HitCosmoses
   EntryBays = List(Bays(Bay = EntryWidth(Cosmos)) & (Bay -> Bay = LastName(Cosmos) + 1 + Bay))
@@ -162,7 +162,7 @@ Cosmos & PieceWord & PieceWords & Types -> SplitCuttings
                  )
       )
   )
-    when First(Types) = Type & Stem(Named(Type)) != "" & Length(Types) != 1
+    when First(Types) = Type & Length(Types) != 1 & Stem(Named(Type)) != ""
   SplitCuttings = Folded(
     Filtered(HeadCuttings(Cosmos & PieceWord = FullParts) & Length(PieceWords(Cutting)) != 0)
     & SplitCuttings = List(Cutting)()
@@ -183,7 +183,7 @@ Cosmos & PieceWord & PieceWords & Types -> SplitCuttings
   )
     when First(Types) = Nothing
   SplitCuttings = List(Cutting(Cosmos & PieceWords = (PieceWords then List(FullParts))))
-    when First(Types) = Type & Stem(Named(Type)) != "" & Length(Types) = 1
+    when First(Types) = Type & Length(Types) = 1 & Stem(Named(Type)) != ""
 
 Cosmos & PieceWord -> HeadCuttings
   FullParts = FullWord(Cosmos & PieceWord)
@@ -206,7 +206,7 @@ Cosmos & PieceWord -> HeadCuttings
     & HeadCuttings = List(Cutting)()
     & (Cosmos & HeadCuttings -> HeadCuttings = HeadCuttings then HeadCuttings(Cosmos & PieceWord))
   )
-    when Length(PieceWord = FullParts) != 0 & IsOpenPiece(HeadPiece)
+    when IsOpenPiece(HeadPiece) & Length(PieceWord = FullParts) != 0
   HeadCuttings = List(
     Cutting(
       Cosmos
@@ -215,7 +215,7 @@ Cosmos & PieceWord -> HeadCuttings
            then List(PieceWord = Skipped(FullParts & 1)))
     )
   )
-    when Length(PieceWord = FullParts) != 0 & IsOpenPiece(HeadPiece) = False
+    when IsOpenPiece(HeadPiece) = False & Length(PieceWord = FullParts) != 0
   HeadCuttings = List(Cutting(Cosmos & PieceWords = List(PieceWord)()))
     when Length(PieceWord = FullParts) = 0
   HeadPiece = NthPiece(Bay = 1 & PieceWord = FullParts)

@@ -18,16 +18,16 @@ Flags = List(Bool)
 
 Flags -> Berthing
   Berthing = 0 when First(Flags) = Nothing
-  Berthing = 1 when First(Flags) = Bool & Bool
+  Berthing = 1 when Bool & First(Flags) = Bool
   Berthing = Onward(Place = Berthing(Flags = Skipped(Flags & 1)))
-    when First(Flags) = Bool & Bool = False
+    when Bool = False & First(Flags) = Bool
 
 Glossary & Kind & Kinds -> IsNamesake
   IsNamesake = (Length(
      Filtered(
        Kinds
-       & (Kind != Sibling
-            & Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1)))
+       & (Contains(Contained = Kind(Sibling) & Kinds = Skipped(Chain(Glossary & Kind) & 1))
+            & Kind != Sibling)
      )
    ) != 0)
   Sibling = Kind
@@ -36,8 +36,8 @@ Glossary & Kinds & Passage -> Crowded
   Crowded = List(
     Filtered(
       Passes(Known(Title = Title(Answering(Passage)) & Vocabulary(Glossary)))
-      & (Entrances(Passage(Pass)) != Entrances(Passage)
-           & Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass))) != Unfilled)
+      & (Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass))) != Unfilled
+           & Entrances(Passage(Pass)) != Entrances(Passage))
     )
     & (Pass -> Captions = Captions(Passage(Pass)))
   )
@@ -62,19 +62,19 @@ IsNamesake = Bool
 
 Kinds & Passage & Setting -> Contenders
   Contenders = Crowded(Glossary(Setting) & Kinds & Passage)
-    when Length(Kinds) > 1 & IsLaw(Setting) = False & Heralding(Glossary(Setting) & Passage) = 0
+    when Heralding(Glossary(Setting) & Passage) = 0 & IsLaw(Setting) = False & Length(Kinds) > 1
   Contenders = List()
-    when Length(Kinds) <= 1 | IsLaw(Setting) | Heralding(Glossary(Setting) & Passage) != 0
+    when Heralding(Glossary(Setting) & Passage) != 0 | IsLaw(Setting) | Length(Kinds) <= 1
 
 Kinds & Passage & Setting -> Leadoff
-  Leadoff = Berthing(Flags = Marks) when Preferred = 0 | At(Marks & Preferred) != True
-  Leadoff = Preferred when Preferred != 0 & At(Marks & Preferred) = True
+  Leadoff = Berthing(Flags = Marks) when At(Marks & Preferred) != True | Preferred = 0
+  Leadoff = Preferred when At(Marks & Preferred) = True & Preferred != 0
   Marks = Marks(IsLaw(Setting) & Kinds = Entrances(Passage))
   Preferred = Preferred(Kinds & Passage & Setting)
 
 Kinds & Passage & Setting -> Preferred
   Contenders = Contenders(Kinds & Passage & Setting)
-  Owning = 0 when Length(Contenders) = 0 | Hook(Passage) != ""
+  Owning = 0 when Hook(Passage) != "" | Length(Contenders) = 0
   Owning = Unshared(
     Captions(Passage)
     & Shared = Folded(
@@ -83,7 +83,7 @@ Kinds & Passage & Setting -> Preferred
         & (Captions & Shared -> Shared = Shared then Captions)
       )
   )
-    when Length(Contenders) != 0 & Hook(Passage) = ""
+    when Hook(Passage) = "" & Length(Contenders) != 0
   Preferred = Uppermost(
     Places = (Owning
        then Hooking(Passage & Setting)
@@ -122,16 +122,16 @@ Passage & Setting -> Regained
     when Heralding(Glossary(Setting) & Passage) = 0
 
 Passage -> Hook
+  Hook = "" when (Contains(Bonding(Passage) & "[") | Length(Hooks) < 2) & First(Hooks) = Text
   Hook = "" when First(Hooks) = Nothing
-  Hook = "" when First(Hooks) = Text & (Length(Hooks) < 2 | Contains(Bonding(Passage) & "["))
   Hook = Text
-    when First(Hooks) = Text & Length(Hooks) >= 2 & Contains(Bonding(Passage) & "[") = False
+    when Contains(Bonding(Passage) & "[") = False & First(Hooks) = Text & Length(Hooks) >= 2
   Hooks = Split(Separator = "." & Text = Bonding(Passage))
 
 Passage -> Naturally
   Naturally = Substring(
-    Text = Bonding(Passage)
-    & From = Length(Hook(Passage)) + 2
+    From = Length(Hook(Passage)) + 2
+    & Text = Bonding(Passage)
     & To = Length(Bonding(Passage))
   )
 

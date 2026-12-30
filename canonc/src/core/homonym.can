@@ -35,36 +35,36 @@ Denominations = List(Text)
 
 Denominations & IsAnswered & Named & Parameters -> Ambiguity
   Ambiguity = "`{Text}` is listed twice"
-    when Encore(Denominations) = Nothing
-      & Encore(Denominations = List(Parameters & (Named -> Text = Named))) = Text
+    when Encore(Denominations = List(Parameters & (Named -> Text = Named))) = Text
+      & Encore(Denominations) = Nothing
   Ambiguity = "`{Text}` is listed twice" when Encore(Denominations) = Text
   Ambiguity = Usurped(IsAnswered & Denominations & Named)
-    when Encore(Denominations) = Nothing
-      & Encore(Denominations = List(Parameters & (Named -> Text = Named))) = Nothing
+    when Encore(Denominations = List(Parameters & (Named -> Text = Named))) = Nothing
+      & Encore(Denominations) = Nothing
 
 Denominations & IsAnswered & Named -> Usurped
   Usurped = "`{Named}` is an operation of the library: give this type another name"
-    when Operational(Denominations) = Nothing
+    when IsAnswered = False
       & IsAny(Title(Named)) = False
-      & IsAnswered = False
       & IsOperating(Title(Named))
+      & Operational(Denominations) = Nothing
   Usurped = "`{Named}` is any type: give this type another name"
-    when Operational(Denominations) = Nothing & IsAny(Title(Named))
+    when IsAny(Title(Named)) & Operational(Denominations) = Nothing
   Usurped = "`{Operational}` is an operation of the library: give this case another name"
     when Operational(Denominations) = Operational
   Usurped = Nothing
-    when Operational(Denominations) = Nothing
+    when (IsAnswered | IsOperating(Title(Named)) = False)
       & IsAny(Title(Named)) = False
-      & (IsAnswered | IsOperating(Title(Named)) = False)
+      & Operational(Denominations) = Nothing
 
 Denominations -> Encore
   Encore = Encore(Denominations = Skipped(Denominations & 1))
-    when First(Denominations) = Text
-      & Contains(Contained = Text & Denominations = Skipped(Denominations & 1)) = False
+    when Contains(Contained = Text & Denominations = Skipped(Denominations & 1)) = False
+      & First(Denominations) = Text
   Encore = Nothing when First(Denominations) = Nothing
   Encore = Text
-    when First(Denominations) = Text
-      & Contains(Contained = Text & Denominations = Skipped(Denominations & 1))
+    when Contains(Contained = Text & Denominations = Skipped(Denominations & 1))
+      & First(Denominations) = Text
 
 Denominations -> Operational | Nothing
   Operational = First(Filtered(Denominations & IsOperating(Title = Text)))

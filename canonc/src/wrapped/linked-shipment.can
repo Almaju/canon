@@ -36,10 +36,10 @@ HomeName & ShipmentIndex & WorldView & WrappedDraft -> LinkedShipment
 
 HomeName & Shipments -> ShipmentIndex | Nothing
   ShipmentIndex = 0
-    when First(Shipments) = Shipment & Contains(Contained = Text(HomeName) & GivenHomes(Shipment))
+    when Contains(Contained = Text(HomeName) & GivenHomes(Shipment)) & First(Shipments) = Shipment
   ShipmentIndex = ShipmentIndex(HomeName & Shipments = Skipped(Shipments & 1)) + 1
-    when First(Shipments) = Shipment
-      & Contains(Contained = Text(HomeName) & GivenHomes(Shipment)) = False
+    when Contains(Contained = Text(HomeName) & GivenHomes(Shipment)) = False
+      & First(Shipments) = Shipment
 
 LinkedShipment = WrappedDraft
 NeededDraft = WrappedDraft

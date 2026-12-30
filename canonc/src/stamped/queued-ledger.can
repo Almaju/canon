@@ -21,10 +21,10 @@ Place & StampLedger & Type -> QueuedLedger
     & Place
     & StampLedger = FlaggedLedger(DoneKey & StampLedger)
   )
-    when TypeDepth(Type) > 8 & IsStampDone(DoneKey & StampLedger) = False
+    when IsStampDone(DoneKey & StampLedger) = False & TypeDepth(Type) > 8
   QueuedLedger = QueuedLedger(DoneKey = Spelling(Type) & StampKind(TypeStamp = Type) & StampLedger)
     when TypeDepth(Type) <= 8
-  QueuedLedger = StampLedger when TypeDepth(Type) > 8 & IsStampDone(DoneKey & StampLedger)
+  QueuedLedger = StampLedger when IsStampDone(DoneKey & StampLedger) & TypeDepth(Type) > 8
 
 QueuedLedger = StampLedger
 

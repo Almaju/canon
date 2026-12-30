@@ -17,11 +17,11 @@ Batch & Glossary & Skein & Strands -> Spun
 
 Batch & Skein -> Sealed
   Sealed = List(Built(Arguments = Batch & Title = "List"))
-    when Length(Batch) != 0 & First(Skein) = Nothing
+    when First(Skein) = Nothing & Length(Batch) != 0
   Sealed = List(Piped(Arguments = Batch & Expr & Title = "Append"))
-    when Length(Batch) = 1 & First(Skein) = Expr
+    when First(Skein) = Expr & Length(Batch) = 1
   Sealed = List(Piped(Arguments = List(Built(Arguments = Batch & Title = "List")) & Expr & Title = "Joined"))
-    when Length(Batch) > 1 & First(Skein) = Expr
+    when First(Skein) = Expr & Length(Batch) > 1
   Sealed = Skein when Length(Batch) = 0
 
 Expr & Skein -> Spliced
@@ -32,7 +32,7 @@ Expr & Skein -> Spliced
 Forerunner = Expr
 
 Glossary & Strand -> IsRope
-  IsRope = (IsLone(Strand) = False & IsListed(Glossary & Kind(Strand)))
+  IsRope = (IsListed(Glossary & Kind(Strand)) & IsLone(Strand) = False)
 
 Glossary & Strands -> Skein
   Skein = Spun(Batch = List() & Glossary & Skein = List() & Strands)

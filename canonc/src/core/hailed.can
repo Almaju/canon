@@ -27,11 +27,11 @@ Kind & Node & Setting & State & Title -> Carved
 
 Node & Nodes & Setting & State & Title -> Hailed
   Hailed = Carved(Kind = Yield & Node = Lone(Nodes) & Setting & State & Title)
-    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0 & IsPortion
+    when IsPortion & Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0
   Hailed = Dialled(Kind = Yield & Node & Nodes & Setting & State & Title)
     when Length(Calling(Glossary(Setting) & Scope(State) & Title)) != 0
   Hailed = Replying(Kind = Yield & Node & Nodes & Setting & State & Title)
-    when Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0 & IsPortion = False
+    when IsPortion = False & Length(Calling(Glossary(Setting) & Scope(State) & Title)) = 0
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
   IsPortion
     = (Length(Nodes) = 1

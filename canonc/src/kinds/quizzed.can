@@ -2,9 +2,9 @@ Acts & Answers & Asked & Bounds & Choice & Comparison & Condition & Fact & Input
 
 Asked & Glossary & Scope -> Quizzed
   Quizzed = Asked
-    when Length(Nodes(Asked)) != 2 | IsProctored(Glossary & Title(Word(Asked))) = False
+    when IsProctored(Glossary & Title(Word(Asked))) = False | Length(Nodes(Asked)) != 2
   Quizzed = Asked(Asked & Nodes = Examined(Glossary & Nodes(Asked) & Scope))
-    when Length(Nodes(Asked)) = 2 & IsProctored(Glossary & Title(Word(Asked)))
+    when IsProctored(Glossary & Title(Word(Asked))) & Length(Nodes(Asked)) = 2
 
 Exam = Passage
 Examined = List(Node)
@@ -54,17 +54,17 @@ Glossary & Nodes & Scope -> Examined
 Glossary & Title -> IsProctored
   Invigilators = Filtered(
     Passes(Known(Title & Vocabulary(Glossary)))
-    & (Length(Inputs(Passage(Pass))) = 2
-         & Length(Filtered(Kind(Nodes = Inputs(Passage(Pass))) & IsTaking(Glossary & Kind))) = 1)
+    & (Length(Filtered(Kind(Nodes = Inputs(Passage(Pass))) & IsTaking(Glossary & Kind))) = 1
+         & Length(Inputs(Passage(Pass))) = 2)
   )
   IsProctored
-    = (Length(Invigilators) = 1
-         & Length(
-             Filtered(
-               Invigilators
-               & Length(Filtered(Kind(Nodes = Inputs(Passage(Pass))) & IsExam(Glossary & Kind))) = 1
-             )
-           ) = 1)
+    = (Length(
+           Filtered(
+             Invigilators
+             & Length(Filtered(Kind(Nodes = Inputs(Passage(Pass))) & IsExam(Glossary & Kind))) = 1
+           )
+         ) = 1
+         & Length(Invigilators) = 1)
 
 Invigilators = Passes
 IsExam = Bool

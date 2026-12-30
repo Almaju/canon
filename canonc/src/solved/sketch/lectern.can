@@ -5,10 +5,10 @@ Lectern = Title
 
 Rulebook & Title -> Lectern
   Lectern = "{Title(Task)}{Title}Read"
-    when Value(Key = Text(Title) & Map = Folios(Rulebook)) = Value
+    when First(Tasks(Rulebook)) = Task
       & Length(Value) = 0
-      & First(Tasks(Rulebook)) = Task
+      & Value(Key = Text(Title) & Map = Folios(Rulebook)) = Value
   Lectern = "{Title}Read"
-    when Value(Key = Text(Title) & Map = Folios(Rulebook)) = Nothing
-      | (Value(Key = Text(Title) & Map = Folios(Rulebook)) = Value
-           & (Length(Value) != 0 | (Length(Value) = 0 & First(Tasks(Rulebook)) = Nothing)))
+    when (((First(Tasks(Rulebook)) = Nothing & Length(Value) = 0) | Length(Value) != 0)
+         & Value(Key = Text(Title) & Map = Folios(Rulebook)) = Value)
+      | Value(Key = Text(Title) & Map = Folios(Rulebook)) = Nothing

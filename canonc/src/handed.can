@@ -44,16 +44,16 @@ Arguments -> Vouched
             & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
         Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Match | Method | Try)
         Named = Container(Type(Call))
-          when First(Reversed(Steps(Expr))) = Nothing
+          when Container(Type(Call)) != ""
+            & First(Reversed(Steps(Expr))) = Nothing
             & Operand(Expr) = Call
-            & Container(Type(Call)) != ""
         Named = Container(Type(Call))
-          when First(Reversed(Steps(Expr))) = Step & Step = Call & Container(Type(Call)) != ""
+          when Container(Type(Call)) != "" & First(Reversed(Steps(Expr))) = Step & Step = Call
         Named = Labelled(Field) when First(Reversed(Steps(Expr))) = Step & Step = Field
         Named = Named(Type(Call))
-          when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call & Container(Type(Call)) = ""
+          when Container(Type(Call)) = "" & First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
         Named = Named(Type(Call))
-          when First(Reversed(Steps(Expr))) = Step & Step = Call & Container(Type(Call)) = ""
+          when Container(Type(Call)) = "" & First(Reversed(Steps(Expr))) = Step & Step = Call
         Named = Word when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
       )
   )
@@ -67,9 +67,9 @@ Container = Named
 Crowded = Bool
 
 Field -> Labelled
-  Labelled = "" when ByteAt(Field & 1) = Byte & Byte < 65
+  Labelled = "" when Byte < 65 & ByteAt(Field & 1) = Byte
   Labelled = "" when ByteAt(Field & 1) = Nothing
-  Labelled = Field when ByteAt(Field & 1) = Byte & Byte >= 65
+  Labelled = Field when Byte >= 65 & ByteAt(Field & 1) = Byte
 
 Handed = List(Named)
 
@@ -88,7 +88,7 @@ Labelled = Named
 Labels = List(Named)
 
 Named & Stem -> Suitable
-  Suitable = (Stem(Named) = Stem | Stem(Named) != ("List" | "Option" | "Result"))
+  Suitable = (Stem(Named) != ("List" | "Option" | "Result") | Stem(Named) = Stem)
 
 Suitable = Bool
 

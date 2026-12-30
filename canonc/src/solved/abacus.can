@@ -90,19 +90,19 @@ Carrier & Initially & IsFront & Rulebook & Steadily & Task -> Coiled | Rebuff
     & Ranks = (Rank(Precept = Initially) then Rank(Precept = Steadily))
     & Task
   )
-    when IsSummable(Totality)
-      & 1 < Scale <= 4294967296
+    when 1 < Scale <= 4294967296
       & IsAlone(Polynomial = Scales)
       & IsNaught(Notion = Worth(Precept = Initially))
+      & IsSummable(Totality)
   Rebuff = "{Carrier}: expected a digit and base * the rest"
-    when IsSummable(Totality) & Scale > 1 & (Scale > 4294967296 | IsAlone(Polynomial = Scales) = False)
+    when (IsAlone(Polynomial = Scales) = False | Scale > 4294967296) & IsSummable(Totality) & Scale > 1
   Rebuff = "{Carrier}: no base in {Pointed(Notion = Worth(Precept = Steadily))}"
     when IsSummable(Totality) & Scale <= 1
   Rebuff = "{Carrier}: no digit has to be worth 0"
-    when IsSummable(Totality)
-      & 1 < Scale <= 4294967296
+    when 1 < Scale <= 4294967296
       & IsAlone(Polynomial = Scales)
       & IsNaught(Notion = Worth(Precept = Initially)) = False
+      & IsSummable(Totality)
   Rebuff = "{Carrier}: {Pointed(Notion = Worth(Precept = Steadily))} is no sum of products"
     when IsSummable(Totality) = False
   Scale = Scale(Polynomial = Scales)
@@ -182,8 +182,8 @@ Rulebook & Task -> Abaci | Rebuff
 
 Rulebook & Task -> IsCounted
   IsCounted
-    = (Length(Intake(Task)) = 1
-         & IsDigital(Rulebook & Type = Lead(Types = Intake(Task)))
+    = (IsDigital(Rulebook & Type = Lead(Types = Intake(Task)))
+         & Length(Intake(Task)) = 1
          & Text(Base(Rulebook & Type = Type(Arrow(Task)))) = "Int")
 
 Scale = Int

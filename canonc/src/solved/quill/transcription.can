@@ -22,25 +22,25 @@ IsTouching = Bool
 IsTwinned = Bool
 
 IsTwinned & Straits & Task -> Dearth
-  Dearth = "" when IsTwinned = False & First(Straits) = Nothing
+  Dearth = "" when First(Straits) = Nothing & IsTwinned = False
   Dearth = "no text is read as a negative {Ingress(Task)}"
-    when IsTwinned = False & First(Straits) = Strait & Pit(Strait) = 0 - 9223372036854775807 - 1
+    when First(Straits) = Strait & IsTwinned = False & Pit(Strait) = 0 - 9223372036854775807 - 1
   Dearth = "no text is read as {Pit(Strait)}"
-    when IsTwinned = False & First(Straits) = Strait & Pit(Strait) != 0 - 9223372036854775807 - 1
+    when First(Straits) = Strait & IsTwinned = False & Pit(Strait) != 0 - 9223372036854775807 - 1
   Dearth = "two texts of one length are read alike" when IsTwinned
 
 Overlaid = Vista
 
 Pact & Rulebook & Task -> Transcribing | Rebuff
   Rebuff = "{Label(Task)}: no law says what {Ration(Task)} does"
-    when Text(Ration(Task)) != "" & Length(Sentries) = 0
+    when Length(Sentries) = 0 & Text(Ration(Task)) != ""
   Sentries = Sentries(Precepts(Rulebook) & Task)
   Strait = Strait(Precepts(Rulebook) & Title = Ingress(Task))
   Transcribing = Finding(
     Items = Epode(Rulebook & Scribe = Task(Pact) & Strait & Task)
     & Ranks = (List(Rank(Pact)) then Taken(Sentries & 1) then Ranks(Strait))
   )
-    when Text(Ration(Task)) = "" | Length(Sentries) != 0
+    when Length(Sentries) != 0 | Text(Ration(Task)) = ""
 
 Panorama = Vista
 
@@ -117,10 +117,10 @@ Stanza & Stanzas & Strait -> Rivals
   Perigee = Maximum(Pit(Strait) & Pit(Strait(Stanza)))
   Rivals = Filtered(
     Stanzas
-    & (Girth(Stanza) = Waistline
-         & Maximum(Pit(Strait(Stanza)) & Perigee) <= Minimum(Zenith(Strait(Stanza)) & Apogee)
-         & (Maximum(Pit(Strait(Stanza)) & Perigee) != 0
-              | Minimum(Zenith(Strait(Stanza)) & Apogee) != 0))
+    & ((Maximum(Pit(Strait(Stanza)) & Perigee) != 0
+            | Minimum(Zenith(Strait(Stanza)) & Apogee) != 0)
+         & Girth(Stanza) = Waistline
+         & Maximum(Pit(Strait(Stanza)) & Perigee) <= Minimum(Zenith(Strait(Stanza)) & Apogee))
   )
   Waistline = Girth(Stanza)
 
@@ -130,7 +130,7 @@ Stanza & Strait -> Curtailed
     when Pit(Strait) < Pit(Strait(Stanza))
 
 Stanza & Strait -> IsTouching
-  IsTouching = (Pit(Strait) <= Zenith(Strait(Stanza)) & Pit(Strait(Stanza)) <= Zenith(Strait))
+  IsTouching = (Pit(Strait(Stanza)) <= Zenith(Strait) & Pit(Strait) <= Zenith(Strait(Stanza)))
 
 Stanza & Strait -> Uplifted
   Uplifted = List() when Zenith(Strait) <= Zenith(Strait(Stanza))

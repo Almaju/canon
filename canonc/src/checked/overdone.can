@@ -4,8 +4,8 @@ Writing from written
 Ceremony = List(Text)
 
 Expr -> Penned | Nothing
-  Nothing when Operand(Expr) != Quoted | Length(Steps(Expr)) != 0
-  Penned = Quoted when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
+  Nothing when Length(Steps(Expr)) != 0 | Operand(Expr) != Quoted
+  Penned = Quoted when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
 
 Goal & Text -> Ceremony
   Ceremony = List(
@@ -25,21 +25,21 @@ Penned = Text
 
 Spot -> Overdone
   Overdone = List(Fault)()
-    when Opening(Expr(Spot)) = Passing
+    when First(Arguments(Passing)) = Expr
       & Length(Arguments(Passing)) = 1
-      & First(Arguments(Passing)) = Expr
+      & Opening(Expr(Spot)) = Passing
       & Penned(Expr) = Nothing
   Overdone = List(Fault)()
-    when Opening(Expr(Spot)) = Passing
+    when First(Arguments(Passing)) = Nothing
       & Length(Arguments(Passing)) = 1
-      & First(Arguments(Passing)) = Nothing
+      & Opening(Expr(Spot)) = Passing
+  Overdone = List(Fault)() when Length(Arguments(Passing)) != 1 & Opening(Expr(Spot)) = Passing
   Overdone = List(Fault)() when Opening(Expr(Spot)) = Nothing
-  Overdone = List(Fault)() when Opening(Expr(Spot)) = Passing & Length(Arguments(Passing)) != 1
   Overdone = Told(
     Claims = Ceremony(Goal(Passing) & Text = Penned)
     & Spot = Spot(Expr & Place = "{Stepped(Spot)}.1")
   )
-    when Opening(Expr(Spot)) = Passing
+    when First(Arguments(Passing)) = Expr
       & Length(Arguments(Passing)) = 1
-      & First(Arguments(Passing)) = Expr
+      & Opening(Expr(Spot)) = Passing
       & Penned(Expr) = Penned

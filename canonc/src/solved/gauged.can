@@ -39,21 +39,21 @@ IsEdged = Bool
 
 Precept & Task -> Brink | Rebuff
   Brink = Brink(Expr(Notion = Edge) & Grade & Sense = Title(Notion = Claim))
-    when IsEdged(Precept & Task) & Grade(Expr(Notion = Edge)) = Grade
+    when Grade(Expr(Notion = Edge)) = Grade & IsEdged(Precept & Task)
   Claim = Claim(Precept)
   Edge = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
-    when IsEdged(Precept & Task) = False | Grade(Expr(Notion = Edge)) = Nothing
+    when Grade(Expr(Notion = Edge)) = Nothing | IsEdged(Precept & Task) = False
 
 Precept & Task -> IsEdged
   IsEdged
-    = (Stripe(Notion = Claim(Precept)) = Invoking
-         & Title(Notion = Claim(Precept)) = ("Ge" | "Le")
-         & Length(Notions(Notion = Claim(Precept))) = 2
+    = (IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task))
          & IsUpheld(Notion = Worth(Precept))
-         & IsNamed(Notion = Leading(Notions(Notion = Claim(Precept))) & Title(Task))
+         & Length(Notions(Notion = Claim(Precept))) = 2
+         & Stripe(Notion = Claim(Precept)) = Invoking
          & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1)))
-             = Verbatim)
+             = Verbatim
+         & Title(Notion = Claim(Precept)) = ("Ge" | "Le"))
 
 Precepts & Task -> Brinks | Rebuff
   Brinks = Brink(Precept & Task) then Brinks(Precepts = Skipped(Precepts & 1) & Task)

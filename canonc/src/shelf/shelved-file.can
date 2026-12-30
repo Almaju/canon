@@ -108,7 +108,7 @@ ShelvedText = Text
 ShelvedUrn = Text
 
 Text -> IsSetAside
-  IsSetAside = (StartsWith(Text & ".") | Text = ("bindgen" | "target") | Contains(Text & "@"))
+  IsSetAside = (Contains(Text & "@") | StartsWith(Text & ".") | Text = ("bindgen" | "target"))
 
 UrnParts -> ViewUrn
   ViewUrn = BindingUrn(UrnParts = Skipped(UrnParts & 3))

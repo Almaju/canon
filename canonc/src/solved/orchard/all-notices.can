@@ -63,20 +63,20 @@ Maxim & Notices & Sprigs -> MeasureMaxim | Rebuff
     & Notices
     & Sprigs = Skipped(Sprigs & 1)
   )
-    when First(Sprigs) = Sprig & Length(Wreath(Sprig)) != 0 & First(SprigStairs) != Nothing
+    when First(SprigStairs) != Nothing & First(Sprigs) = Sprig & Length(Wreath(Sprig)) != 0
   MeasureMaxim = MeasureMaxim(Maxim = Maxim(Maxim & Bay = Number(Stair)) & Notices & Sprigs = Skipped(Sprigs & 1))
-    when First(Sprigs) = Sprig
-      & Length(Wreath(Sprig)) = 0
-      & First(SprigStairs) = Stair
-      & At(SprigStairs & 2) = Nothing
+    when At(SprigStairs & 2) = Nothing
       & Bay(Stair) = 0
-  Rebuff = "expected the size of an empty value"
-    when First(Sprigs) = Sprig
-      & Length(Wreath(Sprig)) = 0
       & First(SprigStairs) = Stair
-      & (At(SprigStairs & 2) != Nothing | Bay(Stair) != 0)
+      & First(Sprigs) = Sprig
+      & Length(Wreath(Sprig)) = 0
+  Rebuff = "expected the size of an empty value"
+    when (At(SprigStairs & 2) != Nothing | Bay(Stair) != 0)
+      & First(SprigStairs) = Stair
+      & First(Sprigs) = Sprig
+      & Length(Wreath(Sprig)) = 0
   Rebuff = "no law gives the size of {Title(Sprig)}"
-    when First(Sprigs) = Sprig & First(SprigStairs) = Nothing
+    when First(SprigStairs) = Nothing & First(Sprigs) = Sprig
   SprigStairs = SprigStairs(Notices & Title(Sprig)) when First(Sprigs) = Sprig
 
 MeasureMaxim = Maxim

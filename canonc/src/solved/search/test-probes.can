@@ -49,7 +49,7 @@ Bays & Clearances & Heights & NearPlace & RowShift & RowSpan -> TallProbes
                        )
             )
         )
-        then TallSounding(FarPlace = 0 & Heights & Clearance = 0 & NearPlace & RowShift & RowSpan)
+        then TallSounding(Clearance = 0 & Heights & FarPlace = 0 & NearPlace & RowShift & RowSpan)
 
 Bays & IsSorting & NearPlace & RowGroups -> PairedProbes
   PairedProbes = List(
@@ -123,7 +123,7 @@ FarHeight = SignCode
 
 FarPlace & IsSorting & NearPlace & RowGroups -> KeySounding
   KeySounding = TestProbe(
-    Sounding(FarPlace & Genre = "order" & Clearance = 0 & NearPlace)
+    Sounding(FarPlace & Clearance = 0 & Genre = "order" & NearPlace)
     & RowMasks = List(
         ProbeTags(Genre = "order")
         & (Text -> RowMask
@@ -140,7 +140,7 @@ FarPlace & IsSorting & NearPlace & RowGroups -> KeySounding
   )
     when IsSorting
   KeySounding = TestProbe(
-    Sounding(FarPlace & Genre = "same" & Clearance = 0 & NearPlace)
+    Sounding(FarPlace & Clearance = 0 & Genre = "same" & NearPlace)
     & RowMasks = List(
         ProbeTags(Genre = "same")
         & (Text -> RowMask
@@ -218,8 +218,8 @@ RowGroups & ScopeVars & SearchTask -> SizedProbes
         = SizedProbes
             then TallProbes(
                    Bays = OpenPlaces(ScopeVars & TypeFacts(SearchTask))
-                   & Heights = AllHeights(RowGroups)
                    & Clearances = ClearanceSteps(Bay = Maximum(SizeGap(TypeFacts(SearchTask)) & 0) + 2)
+                   & Heights = AllHeights(RowGroups)
                    & NearPlace = Bay
                    & RowShift = Length(Intake(Task(SelfOp(SearchTask))))
                    & RowSpan = (Length(Intake(Task(SelfOp(SearchTask)))) + Length(ScopeVars)) * 2
@@ -236,11 +236,11 @@ RowGroups & ScopeVars & SearchTask -> TestProbes
   )
 
 RowGroups & Text & Witnesses -> GroupMask
-  GroupMask = "" when First(Witnesses) = Nothing | First(RowGroups) = Nothing
+  GroupMask = "" when First(RowGroups) = Nothing | First(Witnesses) = Nothing
   GroupMask = "{SignText(Bay = Length(GroupRows(RowGroup)) & Text = MaskSign(Witness & Text))}{
-    GroupMask(Witnesses = Skipped(Witnesses & 1) & RowGroups = Skipped(RowGroups & 1) & Text)
+    GroupMask(RowGroups = Skipped(RowGroups & 1) & Witnesses = Skipped(Witnesses & 1) & Text)
   }"
-    when First(Witnesses) = Witness & First(RowGroups) = RowGroup
+    when First(RowGroups) = RowGroup & First(Witnesses) = Witness
 
 RowGroups -> AllHeights
   AllHeights = Joint(

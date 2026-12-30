@@ -51,29 +51,28 @@ Notion & Rulebook & Wardrobe -> Rosary
 
 Notion & Rulebook & Wardrobe -> Weave
   IsSublist
-    = (Value(Key = Text(Title(Notion)) & Map = Chronicles(Wardrobe)) != Nothing
+    = (IsInterloper(Notion = Leading(Notions(Notion))) = False
          & Length(Notions(Notion)) = 1
-         & IsInterloper(Notion = Leading(Notions(Notion))) = False)
+         & Value(Key = Text(Title(Notion)) & Map = Chronicles(Wardrobe)) != Nothing)
   Weave = "alias"
-    when Stripe(Notion) = Invoking
-      & Title(Notion) != "List"
+    when Base(Rulebook & Type = Simply(Title(Notion))) = "List"
       & IsSublist = False
       & Length(Notions(Notion)) = 1
-      & Base(Rulebook & Type = Simply(Title(Notion))) = "List"
+      & Stripe(Notion) = Invoking
+      & Title(Notion) != "List"
   Weave = "both"
-    when Stripe(Notion) = Invoking
-      & Title(Notion) = "Joined"
+    when IsSublist = False
       & Length(Notions(Notion)) = 2
-      & IsSublist = False
+      & Stripe(Notion) = Invoking
+      & Title(Notion) = "Joined"
   Weave = "list" when Stripe(Notion) = Invoking & Title(Notion) = "List"
   Weave = "none"
-    when Stripe(Notion) != Invoking
-      | (Title(Notion) != "List"
-           & IsSublist = False
-           & (Length(Notions(Notion)) != 1
-                | Base(Rulebook & Type = Simply(Title(Notion))) != "List")
-           & (Title(Notion) != "Joined" | Length(Notions(Notion)) != 2))
-  Weave = "sublist" when Stripe(Notion) = Invoking & Title(Notion) != "List" & IsSublist
+    when ((Base(Rulebook & Type = Simply(Title(Notion))) != "List" | Length(Notions(Notion)) != 1)
+         & (Length(Notions(Notion)) != 2 | Title(Notion) != "Joined")
+         & IsSublist = False
+         & Title(Notion) != "List")
+      | Stripe(Notion) != Invoking
+  Weave = "sublist" when IsSublist & Stripe(Notion) = Invoking & Title(Notion) != "List"
 
 Notion & Rulebook -> Brooched
   Brooched = Folded(
@@ -84,9 +83,9 @@ Notion & Rulebook -> Brooched
 
 Notion & Rulebook -> Brooches
   Brooches = List(Notion)
-    when Stripe(Notion) != Invoking | Length(Ingredients(Rulebook & Title(Notion))) <= 1
+    when Length(Ingredients(Rulebook & Title(Notion))) <= 1 | Stripe(Notion) != Invoking
   Brooches = Notions(Notion)
-    when Stripe(Notion) = Invoking & Length(Ingredients(Rulebook & Title(Notion))) > 1
+    when Length(Ingredients(Rulebook & Title(Notion))) > 1 & Stripe(Notion) = Invoking
 
 Notion & Rulebook -> IsPlausible
   IsPlausible
@@ -95,9 +94,9 @@ Notion & Rulebook -> IsPlausible
 
 Notion & Rulebook -> IsSheath
   IsSheath
-    = (Stripe(Notion) = Invoking
+    = (Base(Rulebook & Type = Simply(Title(Notion))) = "String"
          & Length(Notions(Notion)) = 1
-         & Base(Rulebook & Type = Simply(Title(Notion))) = "String")
+         & Stripe(Notion) = Invoking)
 
 Notion & Rulebook -> Pinned
   Pinned = Marred() when IsInterloper(Notion) & IsSheath(Notion & Rulebook) = False
@@ -111,12 +110,12 @@ Rosary = IsFlawless & Trinkets
 
 Rulebook & Title -> Ingredients
   Ingredients = Factors
-    when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
-      & Item = Typedef
+    when Item = Typedef
       & Shape(Typedef) = Factors
+      & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
   Ingredients = List()
-    when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
-      & (Item != Typedef | (Item = Typedef & Shape(Typedef) = Variants))
+    when ((Item = Typedef & Shape(Typedef) = Variants) | Item != Typedef)
+      & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
   Ingredients = List() when Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing
 
 Trinket = Cavity & Garland

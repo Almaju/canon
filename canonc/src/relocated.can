@@ -132,7 +132,7 @@ Caret & Code & Externs & Traced -> Retraced
         & Traced = (Traced then Int)
       )
   )
-    when At(Code & Caret) = Int & (Int = 16 | Int = 18)
+    when (Int = 16 | Int = 18) & At(Code & Caret) = Int
   Retraced = Retraced(
     Caret = Stride(Code & Caret)
     & Code
@@ -143,10 +143,10 @@ Caret & Code & Externs & Traced -> Retraced
   Retraced = Traced when At(Code & Caret) = Nothing
 
 Caret & Code & Stop & Traced -> Transcribed
-  Transcribed = Traced when Caret < Stop & At(Code & Caret) = Nothing
+  Transcribed = Traced when At(Code & Caret) = Nothing & Caret < Stop
   Transcribed = Traced when Caret >= Stop
   Transcribed = Transcribed(Caret = Caret + 1 & Code & Stop & Traced = (Traced then Int))
-    when Caret < Stop & At(Code & Caret) = Int
+    when At(Code & Caret) = Int & Caret < Stop
 
 Code & Externs -> Rebased
   Rebased = Retraced(
@@ -245,13 +245,13 @@ Furnished = Bodies
 
 Gathered & Heard -> Needed
   Calling = Calling(Heard & Target = Gathered + 1000000)
-  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling
-  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Gathered >= 1000000 & Calling
+  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Calling & Gathered < 85
+  Needed = Gathered then Needed(Gathered = Gathered + 1 & Heard) when Calling & Gathered >= 1000000
   Needed = List() then Needed(Gathered = 1000000 & Heard) when 85 <= Gathered < 1000000
   Needed = List() then Needed(Gathered = Gathered + 1 & Heard)
-    when Gathered >= 1000000 & Calling = False & Outlying > 0
-  Needed = List() then Needed(Gathered = Gathered + 1 & Heard) when Gathered < 85 & Calling = False
-  Needed = List() when Gathered >= 1000000 & Calling = False & Outlying <= 0
+    when Calling = False & Gathered >= 1000000 & Outlying > 0
+  Needed = List() then Needed(Gathered = Gathered + 1 & Heard) when Calling = False & Gathered < 85
+  Needed = List() when Calling = False & Gathered >= 1000000 & Outlying <= 0
   Outlying = Length(Filtered(Heard & Int > Gathered + 1000000))
 
 Gathered & Index -> Linked
@@ -539,14 +539,6 @@ Gathered & Index -> Linked
     when Gathered
       != (0
             | 1
-            | 2
-            | 3
-            | 4
-            | 5
-            | 6
-            | 7
-            | 8
-            | 9
             | 10
             | 11
             | 12
@@ -557,6 +549,7 @@ Gathered & Index -> Linked
             | 17
             | 18
             | 19
+            | 2
             | 20
             | 21
             | 22
@@ -567,6 +560,7 @@ Gathered & Index -> Linked
             | 27
             | 28
             | 29
+            | 3
             | 30
             | 31
             | 32
@@ -577,6 +571,7 @@ Gathered & Index -> Linked
             | 37
             | 38
             | 39
+            | 4
             | 40
             | 41
             | 42
@@ -586,6 +581,7 @@ Gathered & Index -> Linked
             | 46
             | 47
             | 48
+            | 5
             | 50
             | 51
             | 52
@@ -596,6 +592,7 @@ Gathered & Index -> Linked
             | 57
             | 58
             | 59
+            | 6
             | 60
             | 61
             | 62
@@ -606,6 +603,7 @@ Gathered & Index -> Linked
             | 67
             | 68
             | 69
+            | 7
             | 70
             | 71
             | 72
@@ -616,11 +614,13 @@ Gathered & Index -> Linked
             | 77
             | 78
             | 79
+            | 8
             | 80
             | 81
             | 82
             | 83
-            | 84)
+            | 84
+            | 9)
   Linked
     = Unhexed(
           Nibbles = "18776173693a736f636b6574732f747970657340302e332e33175b6d6574686f645d7463702d736f636b65742e73656e6400"
@@ -854,22 +854,20 @@ Gathered -> Imprinted
     when Gathered
       != (0
             | 1
-            | 2
-            | 3
-            | 7
-            | 9
             | 10
             | 13
             | 14
             | 15
             | 17
             | 19
+            | 2
             | 20
             | 23
             | 24
             | 25
             | 26
             | 27
+            | 3
             | 30
             | 31
             | 32
@@ -899,6 +897,7 @@ Gathered -> Imprinted
             | 65
             | 66
             | 68
+            | 7
             | 71
             | 73
             | 74
@@ -911,7 +910,8 @@ Gathered -> Imprinted
             | 81
             | 82
             | 83
-            | 84)
+            | 84
+            | 9)
   Imprinted = 96 then 1 then 127 then 0 when Gathered = 1
   Imprinted = 96 then 1 then 127 then 1 then 127 when Gathered = (3 | 45 | 63 | 71)
   Imprinted = 96 then 2 then 126 then 127 then 0 when Gathered = 49

@@ -15,9 +15,9 @@ Casts & Decision & Setting & State & Winners -> Closed | Fault
       & Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting))) = Nil
 
 Casts & Glossary & Nodes & State -> Unsettled | Nothing
-  Unsettled = Awaited when First(Nodes) = Node & Awaited(Casts & Glossary & Node & State) = Awaited
+  Unsettled = Awaited when Awaited(Casts & Glossary & Node & State) = Awaited & First(Nodes) = Node
   Unsettled = Unsettled(Casts & Glossary & Nodes = Skipped(Nodes & 1) & State)
-    when First(Nodes) = Node & Awaited(Casts & Glossary & Node & State) = Nothing
+    when Awaited(Casts & Glossary & Node & State) = Nothing & First(Nodes) = Node
 
 Casts & Setting & State & Winners -> Leaf | Fault
   Leaf = Baptism(Casts & Setting & State & Title)
@@ -25,8 +25,8 @@ Casts & Setting & State & Winners -> Leaf | Fault
   Leaf = Closed(
     Casts
     & Decision = Enacted(
-        Deeds = Ordered
-        & Decision = Decision(Body = List() & Traces = List())
+        Decision = Decision(Body = List() & Traces = List())
+        & Deeds = Ordered
         & Foregone = List()
         & Setting
         & State
@@ -47,7 +47,7 @@ Decision & Sequel -> Ensuing
   )
 
 Decision & Setting -> Silent
-  Silent = Decision when Length(Goal(Setting)) <= 1 & Length(Body(Decision)) != 0
+  Silent = Decision when Length(Body(Decision)) != 0 & Length(Goal(Setting)) <= 1
   Silent = Decision(
     Decision
     & Body = (Body(Decision)
@@ -58,7 +58,7 @@ Decision & Setting -> Silent
                 & Which = 1
               ))
   )
-    when Length(Goal(Setting)) > 1 | Length(Body(Decision)) = 0
+    when Length(Body(Decision)) = 0 | Length(Goal(Setting)) > 1
 
 Deeds = Casts
 

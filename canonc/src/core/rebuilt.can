@@ -16,7 +16,7 @@ Demands & Kinds & Nodes & Setting & State & Title -> Donors
                & State
                & Title
              )
-    when First(Nodes) = Node & First(Namesakes) = Kind
+    when First(Namesakes) = Kind & First(Nodes) = Node
   Donors
     = List(Donor(IsWhole = False & Valued = Refitted(Node & Setting & State & Wanted = Kind)))
         then Donors(
@@ -27,11 +27,11 @@ Demands & Kinds & Nodes & Setting & State & Title -> Donors
                & State
                & Title
              )
-    when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole = False & First(Fitting) = Kind
+    when First(Fitting) = Kind & First(Namesakes) = Nothing & First(Nodes) = Node & IsWhole = False
   Donors
     = List(Donor(IsWhole = True & Valued = Whittled(Node & Setting & State & Title)))
         then Donors(Demands & Kinds & Nodes = Skipped(Nodes & 1) & Setting & State & Title)
-    when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole
+    when First(Namesakes) = Nothing & First(Nodes) = Node & IsWhole
   Donors = List(
     Donor(
       IsWhole = False
@@ -43,7 +43,7 @@ Demands & Kinds & Nodes & Setting & State & Title -> Donors
         )
     )
   )
-    when First(Nodes) = Node & First(Namesakes) = Nothing & IsWhole = False & First(Fitting) = Nothing
+    when First(Fitting) = Nothing & First(Namesakes) = Nothing & First(Nodes) = Node & IsWhole = False
   Donors = List() when First(Nodes) = Nothing
   Fitting = Fitting(Glossary(Setting) & Kind = Offer & Kinds = Unclaimed(Demands & Kinds))
   IsWhole = IsWhole(Glossary(Setting) & Kind = Offer & Title)

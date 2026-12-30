@@ -17,8 +17,8 @@ Bay & Cosmos & PieceWord & ProofTask -> IsAscendingFrom
 Cosmos & PieceWord & ProofTask -> IsInOrder
   FullParts = FullWord(Cosmos & PieceWord)
   IsInOrder
-    = (SortPlace(TypeFacts(ProofTask)) = 0
-         | IsAscendingFrom(Bay = 1 & Cosmos & PieceWord = FullParts & ProofTask))
+    = (IsAscendingFrom(Bay = 1 & Cosmos & PieceWord = FullParts & ProofTask)
+         | SortPlace(TypeFacts(ProofTask)) = 0)
 
 FullParts = PieceWord
 IsAscendingFrom = Bool

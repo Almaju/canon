@@ -1,4 +1,4 @@
 Board -> Over
-  Over = (Won(Board & Piece("X")) | Won(Board & Piece("O")) | Length(Free(Board)) = 0)
+  Over = (Length(Free(Board)) = 0 | Won(Board & Piece("O")) | Won(Board & Piece("X")))
 
 Over = Bool

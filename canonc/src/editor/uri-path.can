@@ -8,7 +8,7 @@ FileUri = Text
 
 FileUri -> FilePart
   FilePart = FileUri when StartsWith(FileUri & "file://") = False
-  FilePart = Substring(Text = FileUri & From = 8 & To = Length(FileUri))
+  FilePart = Substring(From = 8 & Text = FileUri & To = Length(FileUri))
     when StartsWith(FileUri & "file://")
 
 FileUri -> UriPath

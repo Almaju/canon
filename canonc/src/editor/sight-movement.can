@@ -92,12 +92,12 @@ IsCapability = Bool
 IsHostFile = Bool
 
 IsHostFile & NearBerth & OwnNames & SightRow -> IsLent
-  IsLent = (IsHostFile = False | IsCapability(HostFolder(NearBerth) & RowName(SightRow)))
-    when RowKind(SightRow) = "type" & Contains(OwnNames & " {RowKey(SightRow)} ") = False
+  IsLent = (IsCapability(HostFolder(NearBerth) & RowName(SightRow)) | IsHostFile = False)
+    when Contains(OwnNames & " {RowKey(SightRow)} ") = False & RowKind(SightRow) = "type"
   IsLent = (IsHostFile = False)
-    when RowKind(SightRow) = "passage" & Contains(OwnNames & " {RowKey(SightRow)} ") = False
+    when Contains(OwnNames & " {RowKey(SightRow)} ") = False & RowKind(SightRow) = "passage"
   IsLent = False
-    when RowKind(SightRow) != ("passage" | "type") | Contains(OwnNames & " {RowKey(SightRow)} ")
+    when Contains(OwnNames & " {RowKey(SightRow)} ") | RowKind(SightRow) != ("passage" | "type")
 
 IsLent = Bool
 LentRows = SightRows
@@ -113,13 +113,13 @@ NearBerth -> HostFolder
 
 NearBerth -> IsHostFile
   IsHostFile
-    = (Length(Split(Separator = "/" & Text(NearBerth))) = 4
-         & Contains(Text(NearBerth) & "@")
-         & EndsWith(Text(NearBerth) & "/main.can"))
+    = (Contains(Text(NearBerth) & "@")
+         & EndsWith(Text(NearBerth) & "/main.can")
+         & Length(Split(Separator = "/" & Text(NearBerth))) = 4)
 
 NearPath & NearRows -> OpenNear
   OpenNear = NearRow when First(Filtered(NearRows & NearPath(NearRow) = NearPath)) = NearRow
-  OpenNear = NearRow(NearFolder = "?" & NearOrigin = "?" & NearPath & NearBerth = "" & NearNth = 0)
+  OpenNear = NearRow(NearBerth = "" & NearFolder = "?" & NearPath & NearNth = 0 & NearOrigin = "?")
     when First(Filtered(NearRows & NearPath(NearRow) = NearPath)) = Nothing
 
 NearRow & OwnNames & Sheets -> SharedRows

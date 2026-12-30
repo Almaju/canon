@@ -23,10 +23,10 @@ Reckoned = List(Outcome)
 Sent = Node | Nothing
 
 Together -> Outcome | Fault
+  Fault = Unsaid(Node = Together) when First(Together) = Node & Length(Together) = 2 & Node != Whole
+  Fault = Unsaid(Node = Together) when First(Together) = Nothing & Length(Together) = 2
   Fault = Unsaid(Node = Together) when Length(Together) != 2
-  Fault = Unsaid(Node = Together) when Length(Together) = 2 & First(Together) = Node & Node != Whole
-  Fault = Unsaid(Node = Together) when Length(Together) = 2 & First(Together) = Nothing
   Outcome = Outcome(Sent = First(Skipped(Together & 1)) & Status = Whole)
-    when Length(Together) = 2 & First(Together) = Node & Node = Whole
+    when First(Together) = Node & Length(Together) = 2 & Node = Whole
 
 Unsaid = Fault

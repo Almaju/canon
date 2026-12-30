@@ -106,10 +106,10 @@ Sheets -> Consigned | Unread
 
 Sheets -> Consignment
   Consignment = Consignment(Sheets = Skipped(Sheets & 4))
-    when First(Sheets) = Text & Consigned(Sheets) = Unread
+    when Consigned(Sheets) = Unread & First(Sheets) = Text
   Consignment = List() when First(Sheets) = Nothing
   Consignment = List(Volume) then Consignment(Sheets = Skipped(Sheets & 4))
-    when First(Sheets) = Text & Consigned(Sheets) = Volume
+    when Consigned(Sheets) = Volume & First(Sheets) = Text
 
 Sheets -> Endowments
   Endowments = "{Sleeved(Text = Joint(Mark = "\n" & Texts = EveryOther(Sheets)))}{

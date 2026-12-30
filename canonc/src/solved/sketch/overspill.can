@@ -15,9 +15,9 @@ Deposition & Rulebook & Sobriquet & Task -> Overspill
 
 Deposition & Rulebook & Task -> Surety | Nothing
   IsPromising
-    = (Text(Wrapped(Task)) != ""
+    = (Length(Cavities(Sketch(Deposition))) = 1
          & Text(Base(Rulebook & Type = Simply(Title(Task)))) = "Int"
-         & Length(Cavities(Sketch(Deposition))) = 1)
+         & Text(Wrapped(Task)) != "")
   Nothing when IsPromising = False
   Surety = Surety(
     Gradient = Gradient(Notion = Notion(Expr = Argued(Expr = Avowed(Deposition) & Title = Wrapped(Task))))
@@ -27,9 +27,9 @@ Deposition & Rulebook & Task -> Surety | Nothing
     when IsPromising
 
 Gradient & Rulebook & Task -> Surety | Nothing
-  Nothing when Ordinate(Gradient) != 0 | Length(Pitches(Gradient)) != 1
+  Nothing when Length(Pitches(Gradient)) != 1 | Ordinate(Gradient) != 0
   Surety = Surety(Pitch & Rulebook & Task)
-    when Ordinate(Gradient) = 0 & Length(Pitches(Gradient)) = 1 & First(Pitches(Gradient)) = Pitch
+    when First(Pitches(Gradient)) = Pitch & Length(Pitches(Gradient)) = 1 & Ordinate(Gradient) = 0
 
 Headroom = Int
 IsNegated = Bool
@@ -79,10 +79,10 @@ Pitch & Rulebook & Task -> Surety | Nothing
 
 Pitch -> IsSeated
   IsSeated
-    = (Steepness(Pitch) = (1 | -1)
-         & Stripe(Notion(Pitch)) = Invoking
-         & Length(Notions(Notion(Pitch))) = 1
-         & Stripe(Notion = Leading(Notions(Notion(Pitch)))) = Naming)
+    = (Length(Notions(Notion(Pitch))) = 1
+         & Steepness(Pitch) = (-1 | 1)
+         & Stripe(Notion = Leading(Notions(Notion(Pitch)))) = Naming
+         & Stripe(Notion(Pitch)) = Invoking)
 
 Sobriquet & Surety & Task -> Overspill
   Aground = Cradled(

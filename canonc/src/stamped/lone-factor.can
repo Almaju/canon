@@ -2,9 +2,9 @@ Arrow & Factors & Item & Signature & Type & Typedef & Types & Variants from cano
 
 Item -> LoneFactor
   LoneFactor = Filtered(Factors & Exponent(Type) = 1)
-    when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
+    when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
   LoneFactor = List(Type)() when Item = (Arrow | Signature)
-  LoneFactor = List(Type)() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  LoneFactor = List(Type)() when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
   LoneFactor = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
 
 LoneFactor = Types

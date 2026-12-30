@@ -24,8 +24,8 @@ Census & Expr -> IsData
   IsData = True when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
 
 Census & Expr -> Perused
-  Perused = List() when IsPiping(Expr) = False | IsData(Census & Expr = Preceding(Expr)) = False
-  Perused = List(Making(Expr)) when IsPiping(Expr) & IsData(Census & Expr = Preceding(Expr))
+  Perused = List() when IsData(Census & Expr = Preceding(Expr)) = False | IsPiping(Expr) = False
+  Perused = List(Making(Expr)) when IsData(Census & Expr = Preceding(Expr)) & IsPiping(Expr)
 
 Census & Items -> Furnishing
   Furnishing = Folded(
@@ -33,14 +33,14 @@ Census & Items -> Furnishing
     & Furnishing = List(Title)()
     & (Furnishing & Item -> Furnishing
         Furnishing = Furnishing
-          when Item = Arrow
+          when (Grain(Census & Fuel = 32 & Title = Named(Taker)) != "raw" | Named(Taker) = "Json")
+            & Item = Arrow
             & Taker(Arrow) = Taker
-            & (Named(Taker) = "Json" | Grain(Census & Fuel = 32 & Title = Named(Taker)) != "raw")
         Furnishing = Furnishing then Answering(Type(Arrow))
-          when Item = Arrow
-            & Taker(Arrow) = Taker
+          when Grain(Census & Fuel = 32 & Title = Named(Taker)) = "raw"
+            & Item = Arrow
             & Named(Taker) != "Json"
-            & Grain(Census & Fuel = 32 & Title = Named(Taker)) = "raw"
+            & Taker(Arrow) = Taker
         Furnishing = Furnishing when Item = (Signature | Typedef)
         Furnishing = Furnishing when Item = Arrow & Taker(Arrow) = Nothing
       )
@@ -111,8 +111,8 @@ Codex & Title -> Sketched | Nothing
             ))
     & Expr = Worded(Title)
   )
-    when Makeup(Census(Codex) & Title) = Alias
-      & First(Types(Alias)) = Type
+    when First(Types(Alias)) = Type
+      & Makeup(Census(Codex) & Title) = Alias
       & Stem(Named(Alias)) = "Option"
   Sketched = Told(
     Arms = List(Cases & (Type -> Arm = Replying(Expr = Inscribed(Codex & Title = Named(Type)) & Type)))
@@ -120,9 +120,9 @@ Codex & Title -> Sketched | Nothing
   )
     when Makeup(Census(Codex) & Title) = Cases
   Sketched = Yielded(Expr = Worded(Title) & Title = "Json")
-    when Makeup(Census(Codex) & Title) = Alias
-      & (First(Types(Alias)) = Nothing
-           | (First(Types(Alias)) = Type & Stem(Named(Alias)) != "Option"))
+    when ((First(Types(Alias)) = Type & Stem(Named(Alias)) != "Option")
+         | First(Types(Alias)) = Nothing)
+      & Makeup(Census(Codex) & Title) = Alias
 
 Codex & Title -> Writer | Nothing
   Writer = Arrow(
@@ -151,10 +151,10 @@ Expr -> Penned
   )
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
   Penned = List()
-    when Length(Steps(Expr)) != 0 & (IsPiping(Expr) = False | Making(Expr) != "Encoded")
+    when (IsPiping(Expr) = False | Making(Expr) != "Encoded") & Length(Steps(Expr)) != 0
   Penned = List() when Length(Steps(Expr)) = 0 & Operand(Expr) != Datum
   Penned = List(Spoken(Expr = Preceding(Expr)))
-    when Length(Steps(Expr)) != 0 & IsPiping(Expr) & Making(Expr) = "Encoded"
+    when IsPiping(Expr) & Length(Steps(Expr)) != 0 & Making(Expr) = "Encoded"
 
 Furnishing = List(Title)
 Inscribed = Expr

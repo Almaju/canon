@@ -3,7 +3,7 @@ Made & Spelling & Title from checked
 
 Arrow & Atlas -> IsIdentity
   IsIdentity
-    = (Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(Atlas)) != Nothing
-         & List(Types(Made(Arrow)) & (Type -> Text = Spelling(Type))) = ItemLetters(Item = Arrow))
+    = (List(Types(Made(Arrow)) & (Type -> Text = Spelling(Type))) = ItemLetters(Item = Arrow)
+         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(Atlas)) != Nothing)
 
 IsIdentity = Bool

@@ -7,10 +7,9 @@ Arity & Items & Named & Seating & Upto -> Outranked
     & False
     & (Bool & Gathered -> Bool
         Bool
-          = Bool
-              | (Named(Type(Arrow)) = Named
-                   & (Arity(Inputs(Arrow)) < Arity
-                        | (Arity(Inputs(Arrow)) = Arity & Gathered < Upto)))
+          = (((Arity(Inputs(Arrow)) = Arity & Gathered < Upto) | Arity(Inputs(Arrow)) < Arity)
+                 & Named(Type(Arrow)) = Named)
+              | Bool
           when At(Items & Gathered) = Item & Item = Arrow
         Bool = Bool when At(Items & Gathered) = Item & Item = (Signature | Typedef)
         Bool = Bool when At(Items & Gathered) = Nothing
@@ -73,8 +72,8 @@ Arrow & Catalog & Gathered & Items & Shelf -> Crate
 
 Arrow -> Handles
   Handles
-    = (Named(Type(Arrow)) = "Response"
-         & Length(Filtered(Inputs(Arrow) & Named(Type) = "Request")) = 1)
+    = (Length(Filtered(Inputs(Arrow) & Named(Type) = "Request")) = 1
+         & Named(Type(Arrow)) = "Response")
 
 Assembled = Assembly
 Assembly = Bodies & Count & Exported & Exports & Functypes & Laments
@@ -107,10 +106,10 @@ Assembly & Catalog & Data & Entry & Imports & Items & Served -> Sealed
   Sealed = Launched(Assembly & Data & Imports & Index = Int) when Entry = Int & Served = False
 
 Assembly & Catalog & Gathered & Item & Items & Lowereds -> Grafted
+  Grafted = Assembly when At(Lowereds & Gathered) = Nothing & Item = Arrow
   Grafted = Assembly when Item = (Signature | Typedef)
-  Grafted = Assembly when Item = Arrow & At(Lowereds & Gathered) = Nothing
   Grafted = Grafted(Arrow & Assembly & Catalog & Gathered & Items & Lowered)
-    when Item = Arrow & At(Lowereds & Gathered) = Lowered
+    when At(Lowereds & Gathered) = Lowered & Item = Arrow
 
 Assembly & Catalog & Gathered & Items & Lowereds -> Assembled
   Assembled = Assembled(
@@ -290,8 +289,8 @@ Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Nin
                  & Functypes
                  & Imports
                  & Ninth
-                 & RoomLinks = Unhexed(Nibbles = "04726f6f6d066d656d6f727902000104726f6f6d0468656170037f01")
                  & RoomCode = Framed(Code = Unhexed(Nibbles = "027f0141000b7f0141000b") & Section = 6)
+                 & RoomLinks = Unhexed(Nibbles = "04726f6f6d066d656d6f727902000104726f6f6d0468656170037f01")
                )
                & Section = 1
              )
@@ -311,9 +310,9 @@ Bodies -> Flat
     = Flat(Bodies = Taken(Bodies & Quotient(Length(Bodies) & 2)))
         then Flat(Bodies = Skipped(Bodies & Quotient(Length(Bodies) & 2)))
     when Length(Bodies) != (0 | 1)
-  Flat = Code when Length(Bodies) = 1 & First(Bodies) = Code
+  Flat = Code when First(Bodies) = Code & Length(Bodies) = 1
+  Flat = List() when First(Bodies) = Nothing & Length(Bodies) = 1
   Flat = List() when Length(Bodies) = 0
-  Flat = List() when Length(Bodies) = 1 & First(Bodies) = Nothing
 
 Breadth = Int
 Built = Wasm
@@ -464,27 +463,27 @@ Functypes = Code
 Gathered & Index & Items -> Entry
   Entry = Entry(Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Named(Type(Arrow)) != "Run"
       & Handles(Arrow) = False
+      & Item = Arrow
       & Length(Parameters(Arrow)) != 0
+      & Named(Type(Arrow)) != "Run"
   Entry = Entry(Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item & Item = (Signature | Typedef)
   Entry = Entry(Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Named(Type(Arrow)) != "Run"
       & Handles(Arrow) = False
+      & Item = Arrow
       & Length(Parameters(Arrow)) = 0
+      & Named(Type(Arrow)) != "Run"
   Entry = Int(Index)
-    when At(Items & Gathered) = Item & Item = Arrow & (Named(Type(Arrow)) = "Run" | Handles(Arrow))
+    when (Handles(Arrow) | Named(Type(Arrow)) = "Run") & At(Items & Gathered) = Item & Item = Arrow
   Entry = Nothing when At(Items & Gathered) = Nothing
 
 Gathered & Index & Items -> Quaysides
   Quaysides
     = Quayside(Index & Named(Type(Arrow)))
         then Quaysides(Gathered = Gathered + 1 & Index = Index + 1 & Items)
-    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) = 0 & IsDocked(Arrow)
+    when At(Items & Gathered) = Item & IsDocked(Arrow) & Item = Arrow & Length(Parameters(Arrow)) = 0
   Quaysides = List(Quayside)() when At(Items & Gathered) = Nothing
   Quaysides = Quaysides(Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item & Item = (Signature | Typedef)
@@ -492,9 +491,9 @@ Gathered & Index & Items -> Quaysides
     when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
   Quaysides = Quaysides(Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
+      & IsDocked(Arrow) = False
       & Item = Arrow
       & Length(Parameters(Arrow)) = 0
-      & IsDocked(Arrow) = False
 
 Gathered & Index & Items -> Sluice
   Sluice = 16 then Leb(Index)
@@ -503,15 +502,15 @@ Gathered & Index & Items -> Sluice
   Sluice = Sluice(Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
-      & Named(Type(Arrow)) != "Flow@Sent"
       & Length(Parameters(Arrow)) != 0
+      & Named(Type(Arrow)) != "Flow@Sent"
   Sluice = Sluice(Gathered = Gathered + 1 & Index & Items)
     when At(Items & Gathered) = Item & Item = (Signature | Typedef)
   Sluice = Sluice(Gathered = Gathered + 1 & Index = Index + 1 & Items)
     when At(Items & Gathered) = Item
       & Item = Arrow
-      & Named(Type(Arrow)) != "Flow@Sent"
       & Length(Parameters(Arrow)) = 0
+      & Named(Type(Arrow)) != "Flow@Sent"
 
 Gathered & Lane & Locals & Prefix & Runs & Streak -> Striped
   Striped = Leb(Runs + 1) then Prefix then Leb(Streak) then Lane
@@ -533,9 +532,9 @@ Gathered & Lane & Locals & Prefix & Runs & Streak -> Striped
 
 Gathered & Text -> Spelt
   Spelt = Byte + 32 then Spelt(Gathered = Gathered + 1 & Text)
-    when ByteAt(Text & Gathered) = Byte & 65 <= Byte <= 90
+    when 65 <= Byte <= 90 & ByteAt(Text & Gathered) = Byte
   Spelt = Byte then Spelt(Gathered = Gathered + 1 & Text)
-    when ByteAt(Text & Gathered) = Byte & (Byte < 65 | Byte > 90)
+    when (Byte < 65 | Byte > 90) & ByteAt(Text & Gathered) = Byte
   Spelt = List() when ByteAt(Text & Gathered) = Nothing
 
 Grafted = Assembly
@@ -644,7 +643,7 @@ Items -> Served
     & (Bool & Item -> Bool
         Bool = Bool when Item = Signature
         Bool = Bool when Item = Typedef
-        Bool = Handles(Arrow) | Bool when Item = Arrow
+        Bool = Bool | Handles(Arrow) when Item = Arrow
       )
   )
 
@@ -696,9 +695,9 @@ Pool -> Data
     = Data(Pool = Taken(Pool & Quotient(Length(Pool) & 2)))
         then Data(Pool = Skipped(Pool & Quotient(Length(Pool) & 2)))
     when Length(Pool) != (0 | 1)
+  Data = List() when First(Pool) = Nothing & Length(Pool) = 1
   Data = List() when Length(Pool) = 0
-  Data = List() when Length(Pool) = 1 & First(Pool) = Nothing
-  Data = Octets(Text) when Length(Pool) = 1 & First(Pool) = Text
+  Data = Octets(Text) when First(Pool) = Text & Length(Pool) = 1
 
 Pool -> Memory
   Memory
@@ -746,8 +745,8 @@ Text -> Octets
     = Octets(Substring(Text & From = 1 & To = Quotient(Length(Text) & 2)))
         then Octets(Substring(Text & From = Quotient(Length(Text) & 2) + 1 & To = Length(Text)))
     when Length(Text) > 1
-  Octets = List() when Length(Text) <= 1 & ByteAt(Text & 1) = Nothing
-  Octets = List(Byte) when Length(Text) <= 1 & ByteAt(Text & 1) = Byte
+  Octets = List() when ByteAt(Text & 1) = Nothing & Length(Text) <= 1
+  Octets = List(Byte) when ByteAt(Text & 1) = Byte & Length(Text) <= 1
 
 Upto = Int
 Wasm = List(Int)

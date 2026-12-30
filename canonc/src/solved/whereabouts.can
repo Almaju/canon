@@ -63,7 +63,7 @@ Abode & Lodger & Silhouette & Task -> Whereabouts
     )
   )
     when Silhouette = "10"
-  Whereabouts = Roving(Abode & Lodger & Task) when Silhouette != "10" & Silhouette != "01"
+  Whereabouts = Roving(Abode & Lodger & Task) when Silhouette != "01" & Silhouette != "10"
 
 Abode & Lodger & Task -> Roving
   Nextward = Piped(
@@ -156,13 +156,13 @@ Overrun = Expr
 Precept & Rulebook & Task -> Whereabouts | Rebuff
   Fibres = Fibres(Notion = Leading(Notions(Notion = Claim(Precept))))
   IsTold
-    = (IsUpheld(Notion = Worth(Precept))
-         & Length(Notions(Notion = Claim(Precept))) = 2
-         & Length(Filtered(Intake(Task) & Text(Base(Rulebook & Type)) != "String")) = 0
+    = (IsRepeating(Bundles = Bundles(Notions = Fibres)) = False
+         & IsUpheld(Notion = Worth(Precept))
          & Length(Filtered(Fibres & (Stripe(Notion) != Naming & Stripe(Notion) != Parting))) = 0
-         & IsRepeating(Bundles = Bundles(Notions = Fibres)) = False)
+         & Length(Filtered(Intake(Task) & Text(Base(Rulebook & Type)) != "String")) = 0
+         & Length(Notions(Notion = Claim(Precept))) = 2)
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
-    when IsTold = False | Tenure = 0 | (Silhouette != "01" & Silhouette != "10" & Silhouette != "010")
+    when (Silhouette != "01" & Silhouette != "010" & Silhouette != "10") | IsTold = False | Tenure = 0
   Resident = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))
   Silhouette = Joint(Mark = "" & Texts = List(Fibres & (Notion -> Text = Shade(Bool = Same(Notion & Resident)))))
   Tenure = Tenancy(
@@ -177,7 +177,7 @@ Precept & Rulebook & Task -> Whereabouts | Rebuff
     & Silhouette
     & Task
   )
-    when IsTold & Tenure != 0 & Silhouette = ("01" | "10" | "010")
+    when IsTold & Silhouette = ("01" | "010" | "10") & Tenure != 0
 
 Precepts & Rulebook & Task -> Whereabouts | Rebuff
   Rebuff = "{Label(Task)}: one law has to say when it is True"

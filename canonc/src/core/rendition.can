@@ -1,7 +1,7 @@
 Address & Asked & Choice & Cuts & Declared & Example & Fault & IsCast & Item & Items & Joint & Law & Left & Mark & Message & Node & Nodes & Passage & Right & Sequence & Texts & Word from written
 Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Scope & Title & Vocabulary & Within from kinds
 Arguments from canonc
-IsFree & Nested & State from decision
+EasedPassage & IsFree & Nested & State from decision
 IsPlaced & Service & Versed from addresses
 Tabled & Told from tables
 
@@ -106,8 +106,8 @@ Glossary & Items & Operatives -> Briefed
 Glossary & Items & Service -> Rostrum
   Rostrum = Rostrum(
     Glossary = Versed(Glossary & Items = Service)
-    & IsSolved = (Length(Service) = 0 & (IsPrincipled(Items) | IsHedged(Items)))
-    & IsVouched = (Length(Service) = 0 & IsPrincipled(Items))
+    & IsSolved = ((IsHedged(Items) | IsPrincipled(Items)) & Length(Service) = 0)
+    & IsVouched = (IsPrincipled(Items) & Length(Service) = 0)
     & IsWritten = True
     & Items
     & Operatives(Items)
@@ -168,7 +168,11 @@ Item & Rostrum -> Uttering
   )
     when Item = Example
   Mandate = Quest(Passage = Ruling) when Item = Passage
-  Ruling = Tabled(Glossary(Rostrum) & Passage & Scope(State(Passage))) when Item = Passage
+  Ruling = EasedPassage(
+    Glossary(Rostrum)
+    & Passage = Tabled(Glossary(Rostrum) & Passage & Scope(State(Passage)))
+  )
+    when Item = Passage
   Uttering = Uttering(
     Coins = List()
     & Goal = List()
@@ -259,12 +263,12 @@ Items & Rostrum & Utterings -> Purse
               & List(Mint)()
               & (Kind & List(Mint) -> List(Mint)
                   List = List
-                    when Kind = Outcomes
-                      & Contains(Said & Prefixed(Title(Refused(Kinds = Barred(Kinds = Outcomes)))))
-                          = False
+                    when Contains(Said & Prefixed(Title(Refused(Kinds = Barred(Kinds = Outcomes)))))
+                        = False
+                      & Kind = Outcomes
                   List = List then Coins(Outcomes)
-                    when Kind = Outcomes
-                      & Contains(Said & Prefixed(Title(Refused(Kinds = Barred(Kinds = Outcomes)))))
+                    when Contains(Said & Prefixed(Title(Refused(Kinds = Barred(Kinds = Outcomes)))))
+                      & Kind = Outcomes
                   List = List when Kind != Outcomes
                 )
             ))
@@ -284,9 +288,9 @@ Items -> IsPrincipled
 
 Kind & Rostrum -> IsNovel
   IsNovel
-    = (Length(Head(Kind)) > 1
+    = (IsPrimitive(Title = Title(Head(Kind))) = False
+         & Length(Head(Kind)) > 1
          & Length(Within(Kind)) = 0
-         & IsPrimitive(Title = Title(Head(Kind))) = False
          & Stated(Known(Title(Head(Kind)) & Vocabulary(Glossary(Rostrum)))) = Nothing)
 
 Kinds & Rostrum -> Novelties
@@ -314,27 +318,27 @@ Node & Title -> IsTrailing
 
 Node -> IsBespoke
   IsBespoke
-    = (Length(Kinds(Applied)) != 0
-         & Length(
-             Filtered(Kinds(Applied) & (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = False))
-           ) != 0)
-    when Kind(Node) = Kind & Kind = Applied
-  IsBespoke = False when Kind(Node) = Kind & Kind != Applied
+    = (Length(
+           Filtered(Kinds(Applied) & (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = False))
+         ) != 0
+         & Length(Kinds(Applied)) != 0)
+    when Kind = Applied & Kind(Node) = Kind
+  IsBespoke = False when Kind != Applied & Kind(Node) = Kind
 
 Novelties = Coins
 
 Passage & Rostrum -> IsLegal
   IsLegal
-    = (Bonding(Passage) = ""
-         & Length(World(Passage)) = 0
-         & (IsFeatured(Passage)
-              | IsAmassed(Glossary(Rostrum) & Passage)
-              | (IsSolved(Rostrum)
-                   & (IsVouched(Rostrum)
-                        | (IsProvisoed(Glossary(Rostrum) & Passage)
-                             & IsTelling(Glossary(Rostrum) & Passage)))
-                   & Length(Filtered(Inputs(Passage) & IsBespoke(Node))) = 0
-                   & Length(Filtered(Laws(Passage) & Acts(Law))) = 0)))
+    = (((((IsProvisoed(Glossary(Rostrum) & Passage)
+                     & IsTelling(Glossary(Rostrum) & Passage))
+                  | IsVouched(Rostrum))
+               & IsSolved(Rostrum)
+               & Length(Filtered(Inputs(Passage) & IsBespoke(Node))) = 0
+               & Length(Filtered(Laws(Passage) & Acts(Law))) = 0)
+            | IsAmassed(Glossary(Rostrum) & Passage)
+            | IsFeatured(Passage))
+         & Bonding(Passage) = ""
+         & Length(World(Passage)) = 0)
 
 Passage & Rostrum -> Proclaimed
   Fulfilled = Fulfilled(Glossary(Rostrum) & IsMethodical & Passage)
@@ -373,9 +377,9 @@ Passage & Rostrum -> Proclaimed
       )
   )
   Tenets = Tenets(Glossary(Rostrum) & IsMethodical & Passage)
-  Vows = List() when IsWritten(Rostrum) = False | Bonding(Passage) != ""
+  Vows = List() when Bonding(Passage) != "" | IsWritten(Rostrum) = False
   Vows = Unkept(Glossary(Rostrum) & Passage & Traces(Fulfilled))
-    when IsWritten(Rostrum) & Bonding(Passage) = ""
+    when Bonding(Passage) = "" & IsWritten(Rostrum)
 
 Passage -> Meanings
   Meanings = Folded(

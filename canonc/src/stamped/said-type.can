@@ -18,9 +18,9 @@ ArrowRow & Atlas & HandedTypes & OwnHeads -> PlainMatch | Nothing
     & (Arrow & InputHeads -> InputHeads = InputHeads then TakenHeads(Arrow))
   )
   IsOwnForm = (Length(Filtered(HandedTypes & IsOwnType(Atlas & InputHeads & OwnHeads & Type) = False)) = 0)
-  Nothing when Length(SameArrows) = 0 & (Length(FitArrows) != 1 | IsOwnForm)
+  Nothing when (IsOwnForm | Length(FitArrows) != 1) & Length(SameArrows) = 0
   PlainMatch = First(FitArrows)
-    when Length(SameArrows) = 0 & Length(FitArrows) = 1 & IsOwnForm = False
+    when IsOwnForm = False & Length(FitArrows) = 1 & Length(SameArrows) = 0
   PlainMatch = First(SameArrows) when Length(SameArrows) != 0
   SameArrows = Filtered(FitArrows & TakenHeads(Arrow) = List(HandedTypes & (Type -> Text = HeadName(Type))))
 
@@ -29,20 +29,20 @@ Atlas & CalledSort -> CalledType
   CalledType = HeldIn(CalledText = "Option" & StampParts(CalledSort))
     when CalledName = "Some" & Length(StampParts(CalledSort)) = 1
   CalledType = PipedType(Atlas & CalledSort)
-    when IsPiped(CalledSort)
-      & (CalledName != "Some" | Length(StampParts(CalledSort)) != 1)
+    when (CalledName != "Some" | Length(StampParts(CalledSort)) != 1)
+      & IsPiped(CalledSort)
       & PlainAnswer(Atlas & CalledSort) = Nothing
   CalledType = PlainAnswer
-    when (CalledName != "Some" | Length(StampParts(CalledSort)) != 1)
-      & (IsPiped(CalledSort) | (CalledName != "Err" & CalledName != "Ok"))
+    when ((CalledName != "Err" & CalledName != "Ok") | IsPiped(CalledSort))
+      & (CalledName != "Some" | Length(StampParts(CalledSort)) != 1)
       & PlainAnswer(Atlas & CalledSort) = PlainAnswer
   CalledType = StartedType(Atlas & CalledSort)
-    when IsPiped(CalledSort) = False
-      & (CalledName != "Some" | Length(StampParts(CalledSort)) != 1)
+    when (CalledName != "Some" | Length(StampParts(CalledSort)) != 1)
       & CalledName != "Err"
       & CalledName != "Ok"
+      & IsPiped(CalledSort) = False
       & PlainAnswer(Atlas & CalledSort) = Nothing
-  CalledType = UnsaidType() when IsPiped(CalledSort) = False & CalledName = ("Err" | "Ok")
+  CalledType = UnsaidType() when CalledName = ("Err" | "Ok") & IsPiped(CalledSort) = False
 
 Atlas & CalledSort -> PipedType
   CalledName = Named(Type = CalleeType(CalledSort))
@@ -52,8 +52,8 @@ Atlas & CalledSort -> PipedType
   )
   IsCountedTitle = Contains(Contained = CalledName & List = CountedTitles)
   IsKeptTitle
-    = Contains(Contained = CalledName & List = KeptTitles)
-        | (CalledName = "List" & Length(StampParts(CalledSort)) = 1)
+    = (CalledName = "List" & Length(StampParts(CalledSort)) = 1)
+        | Contains(Contained = CalledName & List = KeptTitles)
         | IsMessage(Atlas & Title = Stem(Named = CalledName))
   KeptTitles = Split(Separator = " " & Text = "Joined Append Skip Take")
   PipedType = AppliedAnswer(
@@ -61,8 +61,8 @@ Atlas & CalledSort -> PipedType
     & Type = ReadType(Atlas & Type = PlainOutcome(Atlas & Type = CalleeType(CalledSort)))
   )
     when CalledName != ("At" | "ByteAt" | "First" | "Folded" | "Quotient_" | "Remainder_")
-      & IsKeptTitle = False
       & IsCountedTitle = False
+      & IsKeptTitle = False
   PipedType = EntryAnswer(Atlas & StampParts(CalledSort)) when CalledName = ("At" | "First")
   PipedType = FoldedType(StampParts(CalledSort)) when CalledName = "Folded"
   PipedType = SubjectType(StampParts(CalledSort))
@@ -73,8 +73,8 @@ Atlas & CalledSort -> PipedType
     when CalledName = ("Quotient_" | "Remainder_")
   PipedType = TypeRoot(Atlas & Type = SubjectType(StampParts(CalledSort)))
     when CalledName != ("At" | "ByteAt" | "First" | "Folded" | "Quotient_" | "Remainder_")
-      & IsKeptTitle = False
       & IsCountedTitle
+      & IsKeptTitle = False
 
 Atlas & CalledSort -> PlainAnswer | Nothing
   CalledName = Named(Type = CalleeType(CalledSort))
@@ -101,20 +101,20 @@ Atlas & CalledSort -> StartedType
   StartedType = PlainType(Text = UnionText)
     when Length(StampParts(CalledSort)) = 0 & UnionText(Atlas & Title = CalledName) = UnionText
   StartedType = ReadType(Atlas & Type = CalleeType(CalledSort))
-    when Length(StampParts(CalledSort)) != 0 & CalledName != "List"
+    when CalledName != "List" & Length(StampParts(CalledSort)) != 0
   StartedType = ReadType(Atlas & Type = CalleeType(CalledSort))
     when Length(StampParts(CalledSort)) = 0 & UnionText(Atlas & Title = CalledName) = Nothing
 
 Atlas & InputHeads & OwnHeads & Type -> IsOwnType
   IsOwnType
-    = (Length(Filtered(KinHeads & Contains(Contained = Text & List = OwnHeads))) != 0
-         & Length(Filtered(KinHeads & Contains(Contained = Text & List = InputHeads))) = 0)
+    = (Length(Filtered(KinHeads & Contains(Contained = Text & List = InputHeads))) = 0
+         & Length(Filtered(KinHeads & Contains(Contained = Text & List = OwnHeads))) != 0)
   KinHeads = List(TypeKin(Atlas & Type) & (Type -> Text = HeadName(Type)))
 
 Atlas & StampParts -> EntryAnswer
   EntryAnswer = Type(Type & Exponent = 1 & Named = "Option") when First(ListTypes) = Type
   EntryAnswer = UnsaidType() when First(ListTypes) = Nothing
-  ListTypes = Filtered(KinOf(Atlas & StampParts) & (Title(Type) = "List" & Length(Types(Type)) = 1))
+  ListTypes = Filtered(KinOf(Atlas & StampParts) & (Length(Types(Type)) = 1 & Title(Type) = "List"))
 
 Atlas & StampParts -> KinOf
   KinOf = List(Type)() when First(StampParts) = Nothing
@@ -122,7 +122,7 @@ Atlas & StampParts -> KinOf
 
 Atlas & Title -> UnionText | Nothing
   IsPlainForm
-    = (Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing & ItemOf(Atlas & Title) != Nothing)
+    = (ItemOf(Atlas & Title) != Nothing & Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing)
   Nothing when IsPlainForm
   UnionText = "Bool" when IsPlainForm = False & Title = ("False" | "True")
   UnionText = Value(Key = Title & Map = UnionTable(Atlas))
@@ -130,10 +130,10 @@ Atlas & Title -> UnionText | Nothing
 
 Atlas & Type -> AppliedAnswer
   AppliedAnswer = Type
-    when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item & Item = (Arrow | Typedef)
+    when Item = (Arrow | Typedef) & OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
   AppliedAnswer = Type when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Nothing
   AppliedAnswer = Type(Arrow(Signature))
-    when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item & Item = Signature
+    when Item = Signature & OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
 
 Atlas & Type -> OwnHeads
   OwnHeads = List(
@@ -143,9 +143,9 @@ Atlas & Type -> OwnHeads
 
 Atlas & Type -> PlainOutcome
   PlainOutcome = PlainType(Text = "Bool")
-    when Title(Type) = ("Eq" | "Lt") & ItemOf(Atlas & Title(Type)) = Nothing
+    when ItemOf(Atlas & Title(Type)) = Nothing & Title(Type) = ("Eq" | "Lt")
   PlainOutcome = PlainType(Text = "Int")
-    when Title(Type) = "Length" & ItemOf(Atlas & Title(Type)) = Nothing
+    when ItemOf(Atlas & Title(Type)) = Nothing & Title(Type) = "Length"
   PlainOutcome = Type
     when ItemOf(Atlas & Title(Type)) != Nothing | Title(Type) != ("Eq" | "Length" | "Lt")
 

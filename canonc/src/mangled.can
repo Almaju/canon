@@ -8,10 +8,10 @@ Actuals & Formals & Named -> Instantiated
       Actuals = List(Actuals(Named) & (Named -> Named = Instantiated(Actuals & Formals & Named)))
     )
   }>"
-    when Position = 0 & Length(Actuals(Named)) != 0
-  Instantiated = At(Actuals & Position) when Position != 0 & At(Actuals & Position) != Nothing
-  Instantiated = Named when Position != 0 & At(Actuals & Position) = Nothing
-  Instantiated = Named(Capital(Named)) when Position = 0 & Length(Actuals(Named)) = 0
+    when Length(Actuals(Named)) != 0 & Position = 0
+  Instantiated = At(Actuals & Position) when At(Actuals & Position) != Nothing & Position != 0
+  Instantiated = Named when At(Actuals & Position) = Nothing & Position != 0
+  Instantiated = Named(Capital(Named)) when Length(Actuals(Named)) = 0 & Position = 0
   Position = Position(Expected = Named & Formals & Gathered = 1)
 
 Actuals & Formals & Types -> Substituted
@@ -34,18 +34,18 @@ Cursor & Depth & Named & Start -> Actuals
   Actuals
     = Substring(Named & From = Start & To = Cursor - 1)
         then Actuals(Cursor = Cursor + 1 & Depth & Named & Start = Cursor + 1)
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte = 44 & Depth = 0
+    when Byte = 44 & ByteAt(Raw = Named & Cursor) = Byte & Depth = 0
   Actuals = Actuals(Cursor = Cursor + 1 & Depth & Named & Start)
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte != (44 | 60 | 62)
+    when Byte != (44 | 60 | 62) & ByteAt(Raw = Named & Cursor) = Byte
   Actuals = Actuals(Cursor = Cursor + 1 & Depth & Named & Start)
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte = 44 & Depth != 0
+    when Byte = 44 & ByteAt(Raw = Named & Cursor) = Byte & Depth != 0
   Actuals = Actuals(Cursor = Cursor + 1 & Depth = Depth + 1 & Named & Start)
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte = 60
+    when Byte = 60 & ByteAt(Raw = Named & Cursor) = Byte
   Actuals = Actuals(Cursor = Cursor + 1 & Depth = Depth - 1 & Named & Start)
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte = 62 & Depth != 0
+    when Byte = 62 & ByteAt(Raw = Named & Cursor) = Byte & Depth != 0
   Actuals = List() when ByteAt(Raw = Named & Cursor) = Nothing
   Actuals = List(Substring(Named & From = Start & To = Cursor - 1))
-    when ByteAt(Raw = Named & Cursor) = Byte & Byte = 62 & Depth = 0
+    when Byte = 62 & ByteAt(Raw = Named & Cursor) = Byte & Depth = 0
 
 Depth = Int
 Erased = Named
@@ -77,8 +77,8 @@ Named -> Actuals
 Named -> Capital
   Capital = "" when ByteAt(Named & 1) = Nothing
   Capital = "{Text(Byte = Byte - 32)}{Substring(Named & From = 2 & To = Length(Named))}"
-    when ByteAt(Named & 1) = Byte & Byte > 96
-  Capital = Named when ByteAt(Named & 1) = Byte & Byte <= 96
+    when Byte > 96 & ByteAt(Named & 1) = Byte
+  Capital = Named when Byte <= 96 & ByteAt(Named & 1) = Byte
 
 Named -> Erased
   Erased = "List" when Stem(Named) = "List"

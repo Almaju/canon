@@ -73,8 +73,8 @@ Cosmos & Figments & LiftLine -> LiftBands
         = LiftBands then BandRow(Bay & Cosmos & Figments = KidFigments(Figments) & LiftLine)
       )
   )
-    when LiftLine != "" & Length(KidFigments(Figments)) = 2
-  LiftBands = List() when LiftLine = "" | Length(KidFigments(Figments)) != 2
+    when Length(KidFigments(Figments)) = 2 & LiftLine != ""
+  LiftBands = List() when Length(KidFigments(Figments)) != 2 | LiftLine = ""
 
 FarFigment = Figment
 FarGap = LinearSize

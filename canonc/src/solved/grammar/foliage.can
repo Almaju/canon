@@ -64,11 +64,11 @@ Cutoffs & Weighting -> Litmuses
     = Litmus(Asks = "Eq" & Cutoff & Weighting)
         then Litmus(Asks = "Lt" & Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff(Cutoff + 1) & Cutoffs)
+    when Contains(Contained = Cutoff(Cutoff + 1) & Cutoffs) & First(Cutoffs) = Cutoff
   Litmuses
     = Litmus(Asks = "Lt" & Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff(Cutoff + 1) & Cutoffs) = False
+    when Contains(Contained = Cutoff(Cutoff + 1) & Cutoffs) = False & First(Cutoffs) = Cutoff
   Litmuses = List() when First(Cutoffs) = Nothing
 
 Cutoffs -> Mask
@@ -140,15 +140,15 @@ Litmus = Asks & Cutoff & Weighting
 
 Litmus & Mask -> Yea
   Yea = 0
-    when Weighting(Litmus) != 0
-      & Asks(Litmus) = "Eq"
+    when Asks(Litmus) = "Eq"
       & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) = 0
+      & Weighting(Litmus) != 0
   Yea = 0 when Weighting(Litmus) = 0
-  Yea = Remainder(Mask & Weighting(Litmus)) when Weighting(Litmus) != 0 & Asks(Litmus) != "Eq"
+  Yea = Remainder(Mask & Weighting(Litmus)) when Asks(Litmus) != "Eq" & Weighting(Litmus) != 0
   Yea = Weighting(Litmus)
-    when Weighting(Litmus) != 0
-      & Asks(Litmus) = "Eq"
+    when Asks(Litmus) = "Eq"
       & Remainder(Quotient(Mask & Weighting(Litmus)) & 2) != 0
+      & Weighting(Litmus) != 0
 
 Litmuses = List(Litmus)
 Mask = Int
@@ -160,9 +160,9 @@ Mask & Perching & Perchings & Tentative -> Mooted
 
 Mask & Perchings & Tentative -> Concord
   Concord = Concord(Mask = Quotient(Mask & 2) & Perchings = Skipped(Perchings & 1) & Tentative)
-    when Mask != 0 & (Remainder(Mask & 2) = 0 | First(Perchings) = Nothing)
+    when (First(Perchings) = Nothing | Remainder(Mask & 2) = 0) & Mask != 0
   Concord = Mooted(Mask = Quotient(Mask & 2) & Perching & Perchings = Skipped(Perchings & 1) & Tentative)
-    when Mask != 0 & Remainder(Mask & 2) != 0 & First(Perchings) = Perching
+    when First(Perchings) = Perching & Mask != 0 & Remainder(Mask & 2) != 0
   Concord = Tentative when Mask = 0
 
 Mask & Quandary & Sentences -> Broached
@@ -206,11 +206,11 @@ Sentence = Expense & Nomination & Perching & Plunge
 
 Sentence & Upstart -> Superseded
   Superseded = Sentence
-    when Expense(Upstart) > Expense(Sentence)
-      | (Expense(Upstart) = Expense(Sentence) & Plunge(Upstart) >= Plunge(Sentence))
+    when (Expense(Upstart) = Expense(Sentence) & Plunge(Upstart) >= Plunge(Sentence))
+      | Expense(Upstart) > Expense(Sentence)
   Superseded = Upstart
-    when Expense(Upstart) < Expense(Sentence)
-      | (Expense(Upstart) = Expense(Sentence) & Plunge(Upstart) < Plunge(Sentence))
+    when (Expense(Upstart) = Expense(Sentence) & Plunge(Upstart) < Plunge(Sentence))
+      | Expense(Upstart) < Expense(Sentence)
 
 Sentences = Map(Mask & Sentence)
 Superseded = Sentence

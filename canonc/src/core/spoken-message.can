@@ -3,7 +3,7 @@ After = Text
 After & Before -> ArticleText
   ArticleText = "a `" when IsSolitary = False | IsVowelLed = False
   ArticleText = "an `" when IsSolitary & IsVowelLed
-  IsSolitary = (Text(Before) = "" | EndsWith(Text(Before) & " ") | EndsWith(Text(Before) & "("))
+  IsSolitary = (EndsWith(Text(Before) & " ") | EndsWith(Text(Before) & "(") | Text(Before) = "")
   IsVowelLed = (Substring(Text(After) & From = 1 & To = 1) = ("A" | "E" | "I" | "O"))
 
 ArticleText = Text

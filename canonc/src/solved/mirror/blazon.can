@@ -6,22 +6,22 @@ Title from kinds
 
 Base & IsManifold & Notion & Task -> Namesake
   Namesake = ""
-    when (IsManifold
-         & (Stripe(Notion) != Parting
-              | IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = False))
-      | (IsManifold = False
-           & (Stripe(Notion) != Invoking
-                | Length(Notions(Notion)) != 1
-                | Text(Title(Notion)) != Text(Base)
-                | IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = False))
+    when ((IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = False
+            | Length(Notions(Notion)) != 1
+            | Stripe(Notion) != Invoking
+            | Text(Title(Notion)) != Text(Base))
+         & IsManifold = False)
+      | ((IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) = False
+              | Stripe(Notion) != Parting)
+           & IsManifold)
   Namesake = Text(Title(Notion))
-    when IsManifold & Stripe(Notion) = Parting & IsNamed(Notion = Leading(Notions(Notion)) & Title(Task))
+    when IsManifold & IsNamed(Notion = Leading(Notions(Notion)) & Title(Task)) & Stripe(Notion) = Parting
   Namesake = Text(Title(Task))
     when IsManifold = False
-      & Stripe(Notion) = Invoking
-      & Length(Notions(Notion)) = 1
-      & Text(Title(Notion)) = Text(Base)
       & IsNamed(Notion = Leading(Notions(Notion)) & Title(Task))
+      & Length(Notions(Notion)) = 1
+      & Stripe(Notion) = Invoking
+      & Text(Title(Notion)) = Text(Base)
 
 Blazon = Blazonries & Sketch
 
@@ -39,9 +39,9 @@ Blazon & IsManifold & Pieces & Rulebook & Task -> Emblazonry | Rebuff
     & Task
   )
     when First(Pieces) = Piece
-      & Piece = Hole
-      & Namesake != ""
       & IsBorne(Namesake & Blazonries(Blazon)) = False
+      & Namesake != ""
+      & Piece = Hole
   Emblazonry = Emblazonry(
     Blazon = Blazon(Blazon & Sketch = (Sketch(Blazon) then Bytewise(Text = Words)))
     & IsManifold
@@ -58,9 +58,9 @@ Blazon & IsManifold & Pieces & Rulebook & Task -> Emblazonry | Rebuff
   )
     when First(Pieces) = Piece & Piece = Hole
   Rebuff = "{Label(Task)}: nothing reads back what a hole says"
-    when First(Pieces) = Piece & Piece = Hole & Namesake = ""
+    when First(Pieces) = Piece & Namesake = "" & Piece = Hole
   Rebuff = "{Label(Task)}: {Namesake} is written twice"
-    when First(Pieces) = Piece & Piece = Hole & Namesake != "" & IsBorne(Namesake & Blazonries(Blazon))
+    when First(Pieces) = Piece & IsBorne(Namesake & Blazonries(Blazon)) & Namesake != "" & Piece = Hole
 
 Blazonries = List(Blazonry)
 

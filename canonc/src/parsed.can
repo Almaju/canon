@@ -46,8 +46,8 @@ Cursor & Kind & Source -> OperandAt
 Cursor & Number & Source -> NumberAt
   NumberAt = NumberAt(Cursor & Number) when ByteAt(Source & Cursor) = Nothing
   NumberAt = NumberAt(Cursor = Cursor + 1 & Number = Number * 10 + (Byte - 48) & Source)
-    when ByteAt(Source & Cursor) = Byte & Byte != 58
-  NumberAt = NumberAt(Cursor = Cursor + 1 & Number) when ByteAt(Source & Cursor) = Byte & Byte = 58
+    when Byte != 58 & ByteAt(Source & Cursor) = Byte
+  NumberAt = NumberAt(Cursor = Cursor + 1 & Number) when Byte = 58 & ByteAt(Source & Cursor) = Byte
 
 Cursor & Parameters & Source -> ArrowAt
   ArrowAt = ArrowAt(

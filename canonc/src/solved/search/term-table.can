@@ -11,11 +11,10 @@ Bay & HeightLine -> IsUnsized
 
 Bay & KnownLine & NewLine -> IsTighter
   IsInside
-    = (SignCode(Bay & Text = NewLine) = 32
-         | (SignCode(Bay & Text = KnownLine) != 32
-              & SignCode(Bay & Text = NewLine) <= SignCode(Bay & Text = KnownLine)
-              & SignCode(Bay = Bay + 1 & Text = KnownLine)
-                  <= SignCode(Bay = Bay + 1 & Text = NewLine)))
+    = ((SignCode(Bay & Text = KnownLine) != 32
+            & SignCode(Bay & Text = NewLine) <= SignCode(Bay & Text = KnownLine)
+            & SignCode(Bay = Bay + 1 & Text = KnownLine) <= SignCode(Bay = Bay + 1 & Text = NewLine))
+         | SignCode(Bay & Text = NewLine) = 32)
   IsTighter = False when Bay <= Length(NewLine) & IsInside = False
   IsTighter = IsTighter(Bay = Bay + 2 & KnownLine & NewLine) when Bay <= Length(NewLine) & IsInside
   IsTighter = True when Bay > Length(NewLine)
@@ -26,9 +25,9 @@ Bay & PlacedTerms -> NthTerm
 
 HeightLine & PlacedTerm & SearchTerm -> IsCovering
   IsCovering
-    = (Cost(SearchTerm(PlacedTerm)) <= Cost(SearchTerm)
-         & (HeightLine(PlacedTerm) = HeightLine
-              | IsTighter(Bay = 1 & KnownLine = HeightLine(PlacedTerm) & NewLine = HeightLine)))
+    = ((HeightLine(PlacedTerm) = HeightLine
+            | IsTighter(Bay = 1 & KnownLine = HeightLine(PlacedTerm) & NewLine = HeightLine))
+         & Cost(SearchTerm(PlacedTerm)) <= Cost(SearchTerm))
 
 HeightLine & PlacedTerms & SearchTerm & ShapeMembers -> IsCovered
   IsCovered = Folded(
@@ -41,16 +40,15 @@ HeightLine & PlacedTerms & SearchTerm & ShapeMembers -> IsCovered
 
 HeightLine & SearchTerm & ShapeHaul -> AddedHaul
   AddedHaul = ShapeHaul
-    when IsUnsized(Bay = 1 & HeightLine)
-      | IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul))
+    when IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul))
+      | IsUnsized(Bay = 1 & HeightLine)
   AddedHaul = ShapeHaul(
     ShapeHaul
     & PlacedTerms = (PlacedTerms(ShapeHaul) then PlacedTerm(HeightLine & SearchTerm & ShapeSpot(ShapeHaul)))
     & ShapeMembers = (ShapeMembers(ShapeHaul) then Length(PlacedTerms(ShapeHaul)) + 1)
   )
-    when IsUnsized(Bay = 1 & HeightLine) = False
-      & IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul))
-          = False
+    when IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul)) = False
+      & IsUnsized(Bay = 1 & HeightLine) = False
 
 IsCovered = Bool
 IsCovering = Bool
@@ -107,8 +105,8 @@ ShapeTally & TermShape & WantedShape -> StepTally
   IsWanted
     = (RootToken(TermShape) = RootToken(TermShape = WantedShape)
          & ShapeWords(TermShape) = ShapeWords(TermShape = WantedShape))
-  StepTally = 0 - ShapeTally when ShapeTally >= 0 & IsWanted
-  StepTally = ShapeTally + 1 when ShapeTally >= 0 & IsWanted = False
+  StepTally = 0 - ShapeTally when IsWanted & ShapeTally >= 0
+  StepTally = ShapeTally + 1 when IsWanted = False & ShapeTally >= 0
   StepTally = ShapeTally when ShapeTally < 0
 
 StepTally = Int

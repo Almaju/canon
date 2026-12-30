@@ -45,7 +45,7 @@ Edict & Interpreter -> Welcoming | Rebuff
                & Types = List(Simply(Title = "String"))
              )
         then Trappings(Curio & Title(Edict))
-    when IsCursory(Edict) = False & Direction(Edict) = Curio
+    when Direction(Edict) = Curio & IsCursory(Edict) = False
   Welcoming
     = Dubbed(Title(Edict) & Type = Produce(Edict))
         then Bridged(
@@ -53,7 +53,7 @@ Edict & Interpreter -> Welcoming | Rebuff
                & Type = Simply(Title(Edict))
                & Types = List(Simply(Title = "String"))
              )
-    when IsCursory(Edict) = False & Direction(Edict) != Curio
+    when Direction(Edict) != Curio & IsCursory(Edict) = False
   Welcoming = List(Dubbed(Title(Edict) & Type = Produce(Edict))) when IsCursory(Edict)
 
 Edict & Sighting -> Attendants

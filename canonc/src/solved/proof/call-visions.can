@@ -55,15 +55,16 @@ Cosmos & Figments & LiftLine & PieceWord & ProofTask -> WordVisions
   WordVisions = List(BrokenVision(Cosmos))
     when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask) = False
   WordVisions = TreeVisions(Cosmos & PieceWord = FullParts)
-    when IsInOrder(Cosmos & PieceWord = FullParts & ProofTask)
-      & (LiftLine = "" | MeasureName(TypeFacts(ProofTask)) = "")
+    when (LiftLine = "" | MeasureName(TypeFacts(ProofTask)) = "")
+      & IsInOrder(Cosmos & PieceWord = FullParts & ProofTask)
 
 Cosmos & Figments & LiftLine & PieceWords & ProofTask & Seam & SearchOp -> SeamVisions
   FullParts = FullWord(Cosmos & PieceWord = SpelledWord(PieceWords & Stitches(Seam)))
   IsLoneEntry
-    = (IsOpenType(Title = Stem(Named(Type(Arrow(Task(SearchOp))))) & TypeFacts(ProofTask)) = False
-         & Length(PieceWord = FullParts) = 1
-         & HasSolid(PieceWord = FullParts))
+    = (HasSolid(PieceWord = FullParts)
+         & IsOpenType(Title = Stem(Named(Type(Arrow(Task(SearchOp))))) & TypeFacts(ProofTask))
+             = False
+         & Length(PieceWord = FullParts) = 1)
   SeamVisions = List(
     Vision(
       Cosmos
@@ -177,8 +178,8 @@ Cutting & Figments & LiftLine & ProofTask & SearchOp -> TipVisions
         )
     )
   )
-    when IsSpent = False & Genre(Maxim(SearchOp)) = "first"
-  TipVisions = List(BrokenVision(Cosmos(Cutting))) when IsSpent & Genre(Maxim(SearchOp)) = "first"
+    when Genre(Maxim(SearchOp)) = "first" & IsSpent = False
+  TipVisions = List(BrokenVision(Cosmos(Cutting))) when Genre(Maxim(SearchOp)) = "first" & IsSpent
   TipVisions = WordVisions(
     Cosmos(Cutting)
     & Figments
@@ -200,9 +201,9 @@ PieceWord -> ListFigment
   ListFigment = Figment(Figment(Genre = "list") & PieceWord)
 
 PieceWords & Seam -> SeamFigment
-  SeamFigment = Figment(Genre = "false") when Genre(Seam) = "fixed" & FixedText(Seam) = "$"
-  SeamFigment = Figment(Genre = "maybe") when Genre(Seam) = "fixed" & FixedText(Seam) != ("$" | "%")
-  SeamFigment = Figment(Genre = "true") when Genre(Seam) = "fixed" & FixedText(Seam) = "%"
+  SeamFigment = Figment(Genre = "false") when FixedText(Seam) = "$" & Genre(Seam) = "fixed"
+  SeamFigment = Figment(Genre = "maybe") when FixedText(Seam) != ("$" | "%") & Genre(Seam) = "fixed"
+  SeamFigment = Figment(Genre = "true") when FixedText(Seam) = "%" & Genre(Seam) = "fixed"
   SeamFigment = MaybeFigment(
     Bay = SeamAtom(
       Bays = Folded(Stitches(Seam) & Bays = List(Bay)() & (Bays & Stitch -> Bays = Bays then Bays(Stitch)))

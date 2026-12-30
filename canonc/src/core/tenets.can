@@ -64,36 +64,36 @@ Congruent & Expr & Setting & State & Tenor -> Finial
   )
     when Predicated(Congruent) = Node
   Finial = Adjusted
-    when Predicated(Congruent) = Node
+    when IsProperty(Setting)
       & IsWoven(Expr = Tenor)
-      & IsProperty(Setting)
-      & Node = Asked
       & Length(Goal(Setting)) = 1
+      & Node = Asked
+      & Predicated(Congruent) = Node
       & Suiting(
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
           & Wanted = Foremost(Kinds = Goal(Setting))
         ) != "outright"
   Finial = Coerced(Expr & Traces = List())
-    when Predicated(Congruent) = Node
-      & IsWoven(Expr = Tenor)
+    when (Length(Goal(Setting)) != 1
+         | Suiting(
+             Glossary(Setting)
+             & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+             & Wanted = Foremost(Kinds = Goal(Setting))
+           ) = "outright")
       & IsProperty(Setting)
-      & Node != (Asked | Quoted)
-  Finial = Coerced(Expr & Traces = List())
-    when Predicated(Congruent) = Node
       & IsWoven(Expr = Tenor)
-      & IsProperty(Setting)
       & Node = Asked
-      & (Length(Goal(Setting)) != 1
-           | Suiting(
-               Glossary(Setting)
-               & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
-               & Wanted = Foremost(Kinds = Goal(Setting))
-             ) = "outright")
+      & Predicated(Congruent) = Node
   Finial = Coerced(Expr & Traces = List())
-    when Predicated(Congruent) = Nothing | IsWoven(Expr = Tenor) = False | IsProperty(Setting) = False
+    when IsProperty(Setting)
+      & IsWoven(Expr = Tenor)
+      & Node != (Asked | Quoted)
+      & Predicated(Congruent) = Node
+  Finial = Coerced(Expr & Traces = List())
+    when IsProperty(Setting) = False | IsWoven(Expr = Tenor) = False | Predicated(Congruent) = Nothing
   Finial = Coerced(Expr = Shredded(Expr) & Traces = List())
-    when Predicated(Congruent) = Node & IsWoven(Expr = Tenor) & IsProperty(Setting) & Node = Quoted
+    when IsProperty(Setting) & IsWoven(Expr = Tenor) & Node = Quoted & Predicated(Congruent) = Node
 
 Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
   Asserting = Setting(
@@ -121,9 +121,9 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
     & State(Passage)
     & Valued(Node = Theme & Setting = Reasoned & State(Passage))
   )
-    when IsAlleged(Congruent & Passage) = False
+    when Heeding(Glossary & Laws = Congruent & Passage) = Heeding
+      & IsAlleged(Congruent & Passage) = False
       & IsLawful(Congruent & Passage) = False
-      & Heeding(Glossary & Laws = Congruent & Passage) = Heeding
   Tenet = Settling(
     Casts = List(Congruent & (Law -> Cased = Asserted(Law)))
     & Congruent
@@ -139,16 +139,16 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
     Equation(Tenor = Worded(Title = "Unit") & Upshot = Worded(Title = "Unit"))
     & Traces = List(Trace(Fault))
   )
-    when IsAlleged(Congruent & Passage) = False
+    when Heeding(Glossary & Laws = Congruent & Passage) = Fault
+      & IsAlleged(Congruent & Passage) = False
       & IsLawful(Congruent & Passage) = False
-      & Heeding(Glossary & Laws = Congruent & Passage) = Fault
 
 Congruent & Passage -> IsAlleged
   IsAlleged
-    = (Length(Congruent) = 1
+    = (Condition(Law) = Nothing
          & IsProperty(Law & Passage)
-         & Meaning(Law) = Nothing
-         & Condition(Law) = Nothing)
+         & Length(Congruent) = 1
+         & Meaning(Law) = Nothing)
     when First(Congruent) = Law
   IsAlleged = False when First(Congruent) = Nothing
 
@@ -157,8 +157,8 @@ Congruent & Passage -> IsLawful
   IsLawful = IsProperty(Law & Passage) when First(Congruent) = Law
 
 Congruent -> Predicated | Nothing
-  Nothing when Length(Congruent) != 1 | First(Congruent) = Nothing
-  Predicated = Node when Length(Congruent) = 1 & First(Congruent) = Law & Meaning(Law) = Node
+  Nothing when First(Congruent) = Nothing | Length(Congruent) != 1
+  Predicated = Node when First(Congruent) = Law & Length(Congruent) = 1 & Meaning(Law) = Node
 
 Expr & Title -> Unbadged
   Unbadged = Expr
@@ -255,11 +255,11 @@ Setting & Theme -> Posited
     & State(IsFree = True & IsLoose = True)
     & Title = Title(Word(Asked))
   )
-    when Theme = Asked & Text(Word(Asked)) = Text(Title(Setting))
+    when Text(Word(Asked)) = Text(Title(Setting)) & Theme = Asked
+  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
+    when Text(Word(Asked)) != Text(Title(Setting)) & Theme = Asked
   Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
     when Theme != Asked
-  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
-    when Theme = Asked & Text(Word(Asked)) != Text(Title(Setting))
 
 Settling = Tenet
 Shredded = Expr

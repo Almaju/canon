@@ -13,40 +13,40 @@ Expr & Kind & Node & Setting & Traces & Wanted -> Dubbed
     Coerced = Knighted(Expr & Kind & Node & Setting & Wanted)
     & Traces = (Traces then Trace(Giving = Climbers))
   )
-    when Length(Climbers) = 0 | IsAimed
+    when IsAimed | Length(Climbers) = 0
   Dubbed = Augmented(
     Coerced = Knighted(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
     & Traces = (Traces then Trace(Escaping = Climbers))
   )
-    when Length(Climbers) != 0 & IsAimed = False
+    when IsAimed = False & Length(Climbers) != 0
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
 
 Expr & Kind & Node & Setting & Wanted -> Knighted
   IsAcquitted
-    = (IsGeneric & Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)))
+    = (Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind)) & IsGeneric)
         | IsWritten(Expr & Setting)
   IsAnswerable = IsAnswerable(Kind & Setting & Wanted)
   IsBlended
-    = (Node = Sequence & IsMatched & Head(Kind = Wanted) != "List" & Head(Kind = Wanted) != "Text")
+    = (Head(Kind = Wanted) != "List" & Head(Kind = Wanted) != "Text" & IsMatched & Node = Sequence)
   IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
   IsGeneric = False when Wanted != Applied
   IsMatched = (Head(Kind) = Head(Kind = Wanted))
   Knighted = Becoming(Expr & Kind & Node & Setting & Wanted)
-    when IsAnswerable = False
+    when IsAcquitted = False
+      & IsAnswerable = False
       & IsBlended = False
-      & IsMatched = False
       & IsFunction(Expr) = False
-      & IsAcquitted = False
+      & IsMatched = False
       & IsSeveral(Glossary(Setting) & Kind = Wanted) = False
   Knighted = Coerced(Expr & Kind & Node & Setting & Wanted)
-    when IsAnswerable = False
+    when IsAcquitted = False
+      & IsAnswerable = False
       & IsBlended = False
-      & IsMatched = False
       & IsFunction(Expr) = False
-      & IsAcquitted = False
+      & IsMatched = False
       & IsSeveral(Glossary(Setting) & Kind = Wanted)
   Knighted = Coerced(Expr & Traces = List())
-    when IsAnswerable = False & IsBlended = False & (IsMatched | IsFunction(Expr) | IsAcquitted)
+    when (IsAcquitted | IsFunction(Expr) | IsMatched) & IsAnswerable = False & IsBlended = False
   Knighted = Entrusted(Expr & Kind & Wanted) when IsAnswerable
   Knighted = Relabelled(Expr & Node & Offered = List() & Setting & Title = Title(Head(Kind = Wanted)))
     when IsAnswerable = False & IsBlended
@@ -72,10 +72,10 @@ Kind & Setting & Wanted -> IsAnswerable
   IsAlias = (Length(Kinds(Applied)) = 0) when Kind = Applied
   IsAlias = False when Kind != Applied
   IsAnswerable
-    = (IsLaw(Setting) = False
-         & IsAlias
-         & Head(Kind = Wanted) != ""
+    = (Head(Kind = Wanted) != ""
          & Head(Kind) != Head(Kind = Wanted)
+         & IsAlias
+         & IsLaw(Setting) = False
          & Root(Glossary(Setting) & Kind) = Root(Glossary(Setting) & Kind = Wanted)
          & Sureness(
              Takers = Takers(Glossary(Setting) & Kinds = List(Kind) & Title = Title(Head(Kind = Wanted)))

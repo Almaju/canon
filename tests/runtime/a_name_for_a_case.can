@@ -8,9 +8,9 @@ Call & Int -> Again | Nothing
 Grown = Int
 
 Grown & Step -> Step
-  Step = Again when Step = Call & Again(Call & Int = Grown) = Again
+  Step = Again when Again(Call & Int = Grown) = Again & Step = Call
   Step = Skip when Step = Skip
-  Step = Skip("none") when Step = Call & Again(Call & Int = Grown) = Nothing
+  Step = Skip("none") when Again(Call & Int = Grown) = Nothing & Step = Call
   Step = Try when Step = Try
 
 Name = Text

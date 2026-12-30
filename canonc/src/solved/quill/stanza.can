@@ -64,9 +64,9 @@ Gradient & Ration & Rulebook & Scribe & Sketch & Task -> Longhand | Rebuff
 
 Gradient & Ration & Rulebook & Serial & Sketch & Task -> Embossed | Rebuff
   Embossed = Longhand(Gradient & Ration & Rulebook & Scribe & Sketch & Task)
-    when Snag = ""
+    when Allusion(Pitches(Gradient) & Rulebook) = "whole"
       & First(Scribes(Pitches(Gradient) & Rulebook)) = Scribe
-      & Allusion(Pitches(Gradient) & Rulebook) = "whole"
+      & Snag = ""
   Embossed = Shorthand(
     Ferrule = "{Title(Task)}Digit{Serial}At"
     & Ordinate(Gradient)
@@ -74,9 +74,9 @@ Gradient & Ration & Rulebook & Serial & Sketch & Task -> Embossed | Rebuff
     & Styli = Styles(Gradient & Rulebook)
     & Task
   )
-    when Snag = ""
-      & (First(Scribes(Pitches(Gradient) & Rulebook)) = Nothing
-           | Allusion(Pitches(Gradient) & Rulebook) != "whole")
+    when (Allusion(Pitches(Gradient) & Rulebook) != "whole"
+         | First(Scribes(Pitches(Gradient) & Rulebook)) = Nothing)
+      & Snag = ""
   Rebuff = "{Label(Task)}: {Snag}" when Snag != ""
   Snag = Snag(Gradient & Ration & Rulebook & Sketch)
 
@@ -84,19 +84,19 @@ Gradient & Ration & Rulebook & Sketch -> Snag
   Allusion = Allusion(Pitches(Gradient) & Rulebook)
   Snag = "" when Allusion = "whole" & Ordinate(Gradient) = 0
   Snag = "cannot write {Lithograph(Sketch)} back"
-    when Allusion != ("digits" | "whole")
-      | (Allusion = "whole" & Ordinate(Gradient) != 0)
+    when (Allusion = "digits"
+         & IsCovering(Sketch & Styli) = False
+         & Styli(Pitches(Gradient) & Rulebook) = Styli
+         & Text(Ration) = "")
+      | (Allusion = "digits" & Styli(Pitches(Gradient) & Rulebook) = Nothing & Text(Ration) = "")
       | (Allusion = "digits" & Text(Ration) != "")
-      | (Allusion = "digits" & Text(Ration) = "" & Styli(Pitches(Gradient) & Rulebook) = Nothing)
-      | (Allusion = "digits"
-           & Text(Ration) = ""
-           & Styli(Pitches(Gradient) & Rulebook) = Styli
-           & IsCovering(Sketch & Styli) = False)
+      | (Allusion = "whole" & Ordinate(Gradient) != 0)
+      | Allusion != ("digits" | "whole")
   Snag = Lacuna(Sketch & Styli & Vastness = 1)
     when Allusion = "digits"
-      & Text(Ration) = ""
-      & Styli(Pitches(Gradient) & Rulebook) = Styli
       & IsCovering(Sketch & Styli)
+      & Styli(Pitches(Gradient) & Rulebook) = Styli
+      & Text(Ration) = ""
 
 Gradient & Rulebook -> Styles
   Styles = List(Stylus)() when Styli(Pitches(Gradient) & Rulebook) = Nothing
@@ -130,13 +130,13 @@ Pitch & Rulebook -> Scribe | Nothing
 
 Pitches & Rulebook -> Allusion
   Allusion = "digits"
-    when IsMonody(Pitches)
-      & First(Scribes(Pitches & Rulebook)) = Task
+    when First(Scribes(Pitches & Rulebook)) = Task
+      & IsMonody(Pitches)
       & IsSerial(Rulebook & Task) = False
   Allusion = "digits" when IsMonody(Pitches) = False
   Allusion = "whole"
-    when IsMonody(Pitches) & First(Scribes(Pitches & Rulebook)) = Task & IsSerial(Rulebook & Task)
-  Allusion = "wrong" when IsMonody(Pitches) & First(Scribes(Pitches & Rulebook)) = Nothing
+    when First(Scribes(Pitches & Rulebook)) = Task & IsMonody(Pitches) & IsSerial(Rulebook & Task)
+  Allusion = "wrong" when First(Scribes(Pitches & Rulebook)) = Nothing & IsMonody(Pitches)
 
 Pitches & Rulebook -> Scribes
   Scribes = Folded(
@@ -150,8 +150,8 @@ Pitches & Rulebook -> Scribes
 
 Pitches -> IsMonody
   IsMonody
-    = (Length(Pitches) = 1
-         & (Steepness(Pitch) = 1 | Steepness(Pitch) = 0 - 1)
+    = ((Steepness(Pitch) = 0 - 1 | Steepness(Pitch) = 1)
+         & Length(Pitches) = 1
          & Stripe(Notion(Pitch)) = Invoking)
     when First(Pitches) = Pitch
   IsMonody = False when First(Pitches) = Nothing

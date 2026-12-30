@@ -11,8 +11,8 @@ IsWithin = Bool
 IsWithin & Text -> Quoth
   Bareword = Bareword(Text)
   Quoth = "`{Bareword}`{Substring(Text & From = Length(Bareword) + 1 & To = Length(Text))}"
-    when IsWithin = False & "A" <= Bareword < "["
-  Quoth = Text when IsWithin | Bareword < "A" | Bareword >= "["
+    when "A" <= Bareword < "[" & IsWithin = False
+  Quoth = Text when Bareword < "A" | Bareword >= "[" | IsWithin
 
 IsWithin & Texts -> Recitation
   IsTicked = (Remainder(Length(Split(Separator = "`" & Text)) + Length(Split(Separator = "\"" & Text)) & 2)
@@ -32,9 +32,9 @@ Onus & Rank & Statement -> Shouldered
   IsBlamed = Contains(Reproof(Onus) & Separator = Text(Sigil(Rank)))
   Shouldered = Onus when IsBlamed = False
   Shouldered = Onus(Onus & Reproof = Amended(Rank & Reproof(Onus)))
-    when IsBlamed & Statement = Item & Rank(Onus) != 0
+    when IsBlamed & Rank(Onus) != 0 & Statement = Item
   Shouldered = Onus(Rank & Reproof = Amended(Rank & Reproof(Onus)))
-    when IsBlamed & (Statement = Equation | (Statement = Item & Rank(Onus) = 0))
+    when ((Rank(Onus) = 0 & Statement = Item) | Statement = Equation) & IsBlamed
 
 Onus & Rank & Statements -> Shouldered
   Shouldered = Onus when First(Statements) = Nothing
@@ -49,11 +49,11 @@ Quoth = Text
 
 Rank & Reproof -> Amended
   Amended = Conjoint(
-    Mark = "this law"
-    & Bundles = Split(
-        Text = Conjoint(Mark = "" & Bundles = Split(Separator = "{Sigil(Rank)}: " & Text = Reproof))
-        & Separator = Text(Sigil(Rank))
-      )
+    Bundles = Split(
+      Separator = Text(Sigil(Rank))
+      & Text = Conjoint(Bundles = Split(Separator = "{Sigil(Rank)}: " & Text = Reproof) & Mark = "")
+    )
+    & Mark = "this law"
   )
 
 Rebuff & Statements -> Unlawful
@@ -61,8 +61,8 @@ Rebuff & Statements -> Unlawful
   Unlawful = Unlawful(
     Rank(Onus)
     & Reproof = Conjoint(
-        Mark = " "
-        & Bundles = Recitation(IsWithin = False & Texts = Split(Separator = " " & Text = Reproof(Onus)))
+        Bundles = Recitation(IsWithin = False & Texts = Split(Separator = " " & Text = Reproof(Onus)))
+        & Mark = " "
       )
   )
 
@@ -72,14 +72,14 @@ Shouldered = Onus
 
 Text -> Bareword
   Bareword = Bareword(Text = Substring(Text & From = 1 & To = Length(Text) - 1))
-    when EndsWith(Text & ",")
+    when EndsWith(Text & ")")
+      | EndsWith(Text & ",")
+      | EndsWith(Text & ".")
       | EndsWith(Text & ":")
       | EndsWith(Text & ";")
-      | EndsWith(Text & ".")
-      | EndsWith(Text & ")")
   Bareword = Text
-    when EndsWith(Text & ",") = False
+    when EndsWith(Text & ")") = False
+      & EndsWith(Text & ",") = False
+      & EndsWith(Text & ".") = False
       & EndsWith(Text & ":") = False
       & EndsWith(Text & ";") = False
-      & EndsWith(Text & ".") = False
-      & EndsWith(Text & ")") = False

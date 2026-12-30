@@ -17,31 +17,31 @@ Expr & Kind & Node & Setting & Wanted -> Becoming
 
 Glossary & Kind & Wanted -> Complaint
   Complaint = "a `{Spelled(Kind = Wanted)}` is a list: one `{Spelled(Kind)}` goes in a `List(…)`"
-    when Kind != Nil & IsLoneItem(Glossary & Kind & Wanted)
+    when IsLoneItem(Glossary & Kind & Wanted) & Kind != Nil
   Complaint = "a `{Spelled(Kind = Wanted)}` is never missing: this asks for a `{Spelled(Kind = Wanted)} | Nothing`"
-    when Kind = Nil & Form(Kind = Root(Glossary & Kind = Wanted)) != ("cases" | "nothing" | "unsaid")
+    when Form(Kind = Root(Glossary & Kind = Wanted)) != ("cases" | "nothing" | "unsaid") & Kind = Nil
   Complaint = Lament(Glossary & Kinds = List(Kind) & Title = Title(Head(Kind = Wanted)))
-    when Kind != Nil & IsLoneItem(Glossary & Kind & Wanted) = False & IsLump(Glossary & Kind & Wanted)
+    when IsLoneItem(Glossary & Kind & Wanted) = False & IsLump(Glossary & Kind & Wanted) & Kind != Nil
   Complaint = Nothing
-    when Kind != Nil
-      & IsLoneItem(Glossary & Kind & Wanted) = False
+    when Form(Kind = Root(Glossary & Kind = Wanted)) = ("cases" | "nothing" | "unsaid") & Kind = Nil
+  Complaint = Nothing
+    when IsLoneItem(Glossary & Kind & Wanted) = False
       & IsLump(Glossary & Kind & Wanted) = False
-  Complaint = Nothing
-    when Kind = Nil & Form(Kind = Root(Glossary & Kind = Wanted)) = ("cases" | "nothing" | "unsaid")
+      & Kind != Nil
 
 Glossary & Kind & Wanted -> IsLoneItem
   IsLoneItem
-    = (IsListed(Glossary & Kind) = False
+    = (Head(Kind = Member(Glossary & Kind = Wanted)) != ""
          & IsListed(Glossary & Kind = Wanted)
-         & Head(Kind = Member(Glossary & Kind = Wanted)) != ""
-         & Suiting(Glossary & Kind & Wanted = Simple(Title = "Json")) != "outright"
-         & Suiting(Glossary & Kind & Wanted = Member(Glossary & Kind = Wanted)) = "outright")
+         & IsListed(Glossary & Kind) = False
+         & Suiting(Glossary & Kind & Wanted = Member(Glossary & Kind = Wanted)) = "outright"
+         & Suiting(Glossary & Kind & Wanted = Simple(Title = "Json")) != "outright")
 
 Glossary & Kind & Wanted -> IsLump
   IsLump
-    = (IsListed(Glossary & Kind)
-         & Form(Kind = Root(Glossary & Kind = Wanted))
-             = ("called Float" | "called Int" | "called Text"))
+    = (Form(Kind = Root(Glossary & Kind = Wanted))
+           = ("called Float" | "called Int" | "called Text")
+         & IsListed(Glossary & Kind))
 
 IsLoneItem = Bool
 IsLump = Bool

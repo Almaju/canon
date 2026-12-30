@@ -113,9 +113,9 @@ Registry & Scope & Spot -> Blocks
       & Scope
     )
   )
-    when Latest(Expr(Spot)) = Step & Step = (Call | Method) & Passing(Step) = Passing
+    when Latest(Expr(Spot)) = Step & Passing(Step) = Passing & Step = (Call | Method)
   Blocks = List(Block)()
-    when Latest(Expr(Spot)) = Step & Step = (Call | Method) & Passing(Step) = Nothing
+    when Latest(Expr(Spot)) = Step & Passing(Step) = Nothing & Step = (Call | Method)
   Blocks = List(Block)() when Latest(Expr(Spot)) = Step & Step = (Field | Try)
 
 Rooted = Spot

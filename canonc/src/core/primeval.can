@@ -7,17 +7,17 @@ Divisor = Node
 
 Expr & Kind & Node & Setting & Title & Traces -> Labelling
   IsKeeping
-    = (Title = ("Skipped" | "Taken")
+    = (Head(Kind) != ""
+         & IsPrimitive(Title = Title(Head(Kind))) = False
          & IsProperty(Setting) = False
-         & Head(Kind) != ""
          & Length(Within(Kind)) = 0
-         & IsPrimitive(Title = Title(Head(Kind))) = False)
+         & Title = ("Skipped" | "Taken"))
   Labelling = Metred(Expr & Kind & Node & Setting & Traces) when Title = ("Quotient" | "Remainder")
   Labelling = Regauged(Expr & Kind & Setting & Traces) when Title = ("Quotient?" | "Remainder?")
   Labelling = Valued(Expr & Kind & Traces)
-    when Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?") & IsKeeping = False
+    when IsKeeping = False & Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
   Labelling = Valued(Expr = Yielded(Expr & Title = Cored(Title = Title(Head(Kind)))) & Kind & Traces)
-    when Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?") & IsKeeping
+    when IsKeeping & Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
 
 Expr & Kind & Setting & Traces -> Regauged
   Gauge = Head(Kind = Sized(Glossary(Setting) & Kind))
@@ -56,17 +56,17 @@ Glossary & Node & Scope -> Grade
   Footed = Root(Glossary & Kind = Inferred(Glossary & Node & Scope))
   Grade = 0 when Head(Kind = Footed) = ("List" | "Stream" | "Text")
   Grade = 1
-    when Head(Kind = Footed) != ("List" | "Stream" | "Text") & Form(Kind = Footed) != "passing"
+    when Form(Kind = Footed) != "passing" & Head(Kind = Footed) != ("List" | "Stream" | "Text")
   Grade = 2
-    when Head(Kind = Footed) != ("List" | "Stream" | "Text") & Form(Kind = Footed) = "passing"
+    when Form(Kind = Footed) = "passing" & Head(Kind = Footed) != ("List" | "Stream" | "Text")
 
 Glossary & Nodes & Scope & Title -> Miscounts
   Augend = Inferred(Glossary & Node = Lone(Nodes) & Scope)
   Divisor = Lone(Nodes = Skipped(Nodes & 1))
   IsRatio
-    = (Title = ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
-         & Length(Nodes) = 2
-         & Sized(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Untold)
+    = (Length(Nodes) = 2
+         & Sized(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Untold
+         & Title = ("Quotient" | "Quotient?" | "Remainder" | "Remainder?"))
   Miscounts = List()
     when IsRatio
       & Mismatch(
@@ -129,10 +129,10 @@ Node & Setting & State -> Tinged
   Principal = Principal(Node & Setting & State)
   Relabelled = Relabelled(Expr(Principal) & Node & Offered = List() & Setting & Title = Title(Word(Called)))
     when Node = Called
+  Tinged = Principal when IsWritten(Expr(Principal) & Setting) = False & Node = Called
   Tinged = Principal when Node != Called
-  Tinged = Principal when Node = Called & IsWritten(Expr(Principal) & Setting) = False
   Tinged = Valued(Principal & Expr(Relabelled) & Traces = (Traces(Principal) then Traces(Relabelled)))
-    when Node = Called & IsWritten(Expr(Principal) & Setting)
+    when IsWritten(Expr(Principal) & Setting) & Node = Called
 
 Nodes & Setting & State & Title -> Sequenced
   Sequenced

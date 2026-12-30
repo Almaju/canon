@@ -13,10 +13,10 @@ Home & Seal & SealForm & SealView -> SealOpened
 
 Home & Seal & SealShore & SealView -> SealInside
   SealInside = SealView
-    when SealSpot(SealShore) != 0
+    when At(SealBodies(SealView) & SealNumber(SealLeb) + 1) = Nothing
       & SealByte(Seal & SealSpot(SealShore)) = 0
-      & At(SealBodies(SealView) & SealNumber(SealLeb) + 1) = Nothing
-  SealInside = SealView when SealSpot(SealShore) != 0 & SealByte(Seal & SealSpot(SealShore)) != 0
+      & SealSpot(SealShore) != 0
+  SealInside = SealView when SealByte(Seal & SealSpot(SealShore)) != 0 & SealSpot(SealShore) != 0
   SealInside = SealView when SealSpot(SealShore) = 0
   SealInside = SealView(
     SealView
@@ -37,9 +37,9 @@ Home & Seal & SealShore & SealView -> SealInside
         )
       )
   )
-    when SealSpot(SealShore) != 0
+    when At(SealBodies(SealView) & SealNumber(SealLeb) + 1) = SealBody
       & SealByte(Seal & SealSpot(SealShore)) = 0
-      & At(SealBodies(SealView) & SealNumber(SealLeb) + 1) = SealBody
+      & SealSpot(SealShore) != 0
   SealLeb = SealLeb(Seal & SealSpot = SealSpot(SealShore) + 1)
   SealParcel = SealParcel(Seal & SealLead = 0 & SealSlots(SealView) & SealSpot(SealLeb))
 
@@ -97,9 +97,9 @@ Home & Seal & SealView -> SealNamed
 Home & SealGifts & SealSpare & Term -> SealKnown
   SealKnown = SealForm when Value(Key = Text(Term) & Map = SealGifts) = SealForm
   SealKnown = SealForm(SealSpare)
-    when Value(Key = Text(Term) & Map = SealGifts) = Nothing & Home = ""
+    when Home = "" & Value(Key = Text(Term) & Map = SealGifts) = Nothing
   SealKnown = SealForm(SealSpot = 0 & Shape(Home & Term))
-    when Value(Key = Text(Term) & Map = SealGifts) = Nothing & Home != ""
+    when Home != "" & Value(Key = Text(Term) & Map = SealGifts) = Nothing
 
 Lore & Seal -> SealLore
   SealLore = SealPages(
@@ -134,7 +134,7 @@ Seal & SealCount & SealGifts & SealLead & SealSlots & SealSpot -> SealUnpacked
     & SealSlots
     & SealSpot(SealLeb)
   )
-    when SealCount > 0 & SealByte(Seal & SealSpot(SealArgument)) != 3
+    when SealByte(Seal & SealSpot(SealArgument)) != 3 & SealCount > 0
   SealUnpacked = SealUnpacked(
     Seal
     & SealCount = SealCount - 1
@@ -147,7 +147,7 @@ Seal & SealCount & SealGifts & SealLead & SealSlots & SealSpot -> SealUnpacked
     & SealSlots
     & SealSpot(SealLeb)
   )
-    when SealCount > 0 & SealByte(Seal & SealSpot(SealArgument)) = 3
+    when SealByte(Seal & SealSpot(SealArgument)) = 3 & SealCount > 0
 
 Seal & SealCount & SealKind & SealView -> SealRows
   SealRows = SealRows(
@@ -180,8 +180,8 @@ Seal & SealKind & SealLeb & SealView -> SealPage
     & SealKind
     & SealView = SealView(SealView & SealSpot(SealRest))
   )
-    when SealKind = (5 | 6 | 7 | 10 | 11)
-  SealPage = SealView when SealKind != (4 | 5 | 6 | 7 | 10 | 11)
+    when SealKind = (10 | 11 | 5 | 6 | 7)
+  SealPage = SealView when SealKind != (10 | 11 | 4 | 5 | 6 | 7)
   SealPage = SealView(
     SealView
     & SealBodies = (SealBodies(SealView)
@@ -203,7 +203,7 @@ Seal & SealKind & SealView -> SealRow
     & SealKind = SealSection(SealByte(Seal & SealSpot(SealView)))
     & SealView = SealView(SealView & SealSpot = SealSpot(SealView) + 1)
   )
-    when SealKind != (5 | 6 | 7 | 10 | 11 | 12)
+    when SealKind != (10 | 11 | 12 | 5 | 6 | 7)
   SealRow = SealStart(Seal & SealView) when SealKind = 5
   SealRow = SealTyped(Seal & SealView) when SealKind = 7
 
@@ -221,10 +221,10 @@ Seal & SealLead & SealSlots & SealSpot -> SealParcel
 Seal & SealSpot -> SealBound
   SealBound = SealLeb(Seal & SealSpot = SealSpot + 1) when SealByte(Seal & SealSpot) = (1 | 4 | 5)
   SealBound = SealLeb(Seal & SealSpot = SealSpot + 2)
-    when SealByte(Seal & SealSpot) != (1 | 3 | 4 | 5)
-      | (SealByte(Seal & SealSpot) = 3 & SealByte(Seal & SealSpot = SealSpot + 1) != 1)
+    when (SealByte(Seal & SealSpot = SealSpot + 1) != 1 & SealByte(Seal & SealSpot) = 3)
+      | SealByte(Seal & SealSpot) != (1 | 3 | 4 | 5)
   SealBound = SealLeb(SealNumber = 0 & SealSpot = SealSpot + 2)
-    when SealByte(Seal & SealSpot) = 3 & SealByte(Seal & SealSpot = SealSpot + 1) = 1
+    when SealByte(Seal & SealSpot = SealSpot + 1) = 1 & SealByte(Seal & SealSpot) = 3
 
 Seal & SealView -> SealAlias
   SealAlias = SealView(

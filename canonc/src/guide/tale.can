@@ -23,12 +23,12 @@ Columns = List(Text)
 
 Desk & Law & Offer -> Emerged
   Emerged = Coded(Desk & Script = "{Flat(Node = Fact(Law))} = {Flat(Node)}")
-    when Meaning(Law) = Node & Head(Node = Fact(Law)) != Outcome(Offer) & IsLost(Law & Offer) = False
+    when Head(Node = Fact(Law)) != Outcome(Offer) & IsLost(Law & Offer) = False & Meaning(Law) = Node
   Emerged = Coded(Desk & Script = Flat(Node = Fact(Law))) when Meaning(Law) = Nothing
   Emerged = Coded(Desk & Script = Flat(Node))
-    when Meaning(Law) = Node & Head(Node = Fact(Law)) = Outcome(Offer)
+    when Head(Node = Fact(Law)) = Outcome(Offer) & Meaning(Law) = Node
   Emerged = Html("{Coded(Desk & Script = Flat(Node = Fact(Law)))} {Coded(Desk & Script = Flat(Node))}")
-    when Meaning(Law) = Node & Head(Node = Fact(Law)) != Outcome(Offer) & IsLost(Law & Offer)
+    when Head(Node = Fact(Law)) != Outcome(Offer) & IsLost(Law & Offer) & Meaning(Law) = Node
 
 Desk & Law & Offer -> Spelt
   Spelt = <p>For anything else, {Coded(Desk & Script = Flat(Node = Purport(Law)))}.</p>
@@ -138,22 +138,22 @@ Law & Offer -> IsWhole
 Law & Offer -> Vein
   Vein = "always"
     when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & Head(Node = Fact(Law)) != Outcome(Offer)
       & IsCase(Law) = False
       & IsPlain(Law)
-      & Head(Node = Fact(Law)) != Outcome(Offer)
   Vein = "axiom" when Fact(Law) = Comparison & Meaning(Law) = Nothing
   Vein = "case" when (Fact(Law) != Comparison | Meaning(Law) = Node) & IsCase(Law)
   Vein = "listed"
     when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & Head(Node = Fact(Law)) = Outcome(Offer)
       & IsCase(Law) = False
       & IsPlain(Law)
-      & Head(Node = Fact(Law)) = Outcome(Offer)
       & Mirrored(Law) = ""
   Vein = "mirror"
     when (Fact(Law) != Comparison | Meaning(Law) = Node)
+      & Head(Node = Fact(Law)) = Outcome(Offer)
       & IsCase(Law) = False
       & IsPlain(Law)
-      & Head(Node = Fact(Law)) = Outcome(Offer)
       & Mirrored(Law) != ""
   Vein = "rest"
     when (Fact(Law) != Comparison | Meaning(Law) = Node) & IsCase(Law) = False & IsPlain(Law) = False
@@ -224,14 +224,14 @@ Node -> Angle
     }{Flank(Comparison & Nth = 1)}"
     & Topic = Flat(Node = Subject(Comparison))
   )
-    when Node = Comparison & Length(Sides(Comparison)) = 1
+    when Length(Sides(Comparison)) = 1 & Node = Comparison
   Angle = Angle(
     Reading = "{Flat(Node = Subject(Comparison))} to {Flank(Comparison & Nth = 2)}"
     & Topic = Flank(Comparison & Nth = 1)
   )
-    when Node = Comparison & Length(Sides(Comparison)) != 1 & Signs(Comparison) = "<=,<="
+    when Length(Sides(Comparison)) != 1 & Node = Comparison & Signs(Comparison) = "<=,<="
   Angle = Angle(Reading = "True" & Topic = Flat(Node))
-    when Node = Comparison & Length(Sides(Comparison)) != 1 & Signs(Comparison) != "<=,<="
+    when Length(Sides(Comparison)) != 1 & Node = Comparison & Signs(Comparison) != "<=,<="
   Angle = Angle(Reading = "True" & Topic = Flat(Node)) when Node != Comparison
 
 Offer & Shelf -> IsLeaning

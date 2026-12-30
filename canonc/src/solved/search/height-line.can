@@ -63,14 +63,14 @@ Bay & ChildBlock & ChildCount & HeightLine & LineSpan & RowBay & SearchFrame & S
 Bay & HeightLine & Text & Texts -> VeiledParts
   BlankBay = SignBay(Bay & Text & WantedCode = 32)
   SeenBay = ClearBay(Bay = BlankBay & Text & WantedCode = 32)
-  VeiledParts = Texts then Substring(Text = HeightLine & From = Bay & To = Length(Text))
+  VeiledParts = Texts then Substring(From = Bay & Text = HeightLine & To = Length(Text))
     when BlankBay > Length(Text)
   VeiledParts = VeiledParts(
     Bay = SeenBay
     & HeightLine
     & Text
     & Texts = (Texts
-         then Substring(Text = HeightLine & From = Bay & To = BlankBay - 1)
+         then Substring(From = Bay & Text = HeightLine & To = BlankBay - 1)
          then Substring(Text & From = BlankBay & To = SeenBay - 1))
   )
     when BlankBay <= Length(Text)
@@ -111,14 +111,14 @@ ChildBlock & ChildCount & LineSpan & RowBay & RowEnd & SearchFrame & SizeRule & 
     & RowEnd
     & RowSpreads(SearchFrame)
   )
-    when SymbolWord != " " & Genre(SizeRule) != ("number" | "step" | "word")
+    when Genre(SizeRule) != ("number" | "step" | "word") & SymbolWord != " "
   SizedLine = SignText(Bay = RowEnd - RowBay & Text = "  ") when SymbolWord = " "
   SizedLine = SignText(Bay = RowEnd - RowBay & Text = PlainHeight(Bay = Number(SizeRule)))
-    when SymbolWord != " " & Genre(SizeRule) = "number"
+    when Genre(SizeRule) = "number" & SymbolWord != " "
   SizedLine = SignText(Bay = RowEnd - RowBay & Text = WordHeight(SearchFrame & SymbolWord))
-    when SymbolWord != " " & Genre(SizeRule) = "word"
+    when Genre(SizeRule) = "word" & SymbolWord != " "
   SizedLine = StepLine(ChildBlock & ChildCount & HeightLine = "" & LineSpan & RowBay & RowEnd & SizeRule)
-    when SymbolWord != " " & Genre(SizeRule) = "step"
+    when Genre(SizeRule) = "step" & SymbolWord != " "
 
 ChildBlock & HeightLine & LiftLine & LineSpan & RowBay & RowEnd & RowSpreads -> LearnedLine
   LearnedLine = HeightLine when RowBay >= RowEnd
@@ -145,11 +145,11 @@ ChildBlock & LiftLine & LineSpan & LineSpread & RowBay -> LearnedHeight
   FarHigh = ChildHeight(Bay = RowBay * 2 + LineSpan & ChildBlock)
   FarLow = ChildHeight(Bay = RowBay * 2 - 1 + LineSpan & ChildBlock)
   IsCloser
-    = (NearLow >= 0
+    = (FarHigh < 86
          & FarLow >= 0
+         & Maximum(NearHigh - FarLow & FarHigh - NearLow) < LineSpread - 40
          & NearHigh < 86
-         & FarHigh < 86
-         & Maximum(NearHigh - FarLow & FarHigh - NearLow) < LineSpread - 40)
+         & NearLow >= 0)
   LearnedHeight = "  " when IsCloser = False
   LearnedHeight = PredictedHeight(
     FarHigh
@@ -173,7 +173,7 @@ FarHigh & FarLow & FarStep & LiftLine & NearHigh & NearStep & PredictedHigh & Pr
     -> PredictedHeight
   Distance = Maximum(NearStep - FarStep & FarStep - NearStep)
   PredictedHeight = "  "
-    when NearStep <= NearHigh & FarStep <= FarHigh & Distance * 2 + 2 > Length(LiftLine)
+    when Distance * 2 + 2 > Length(LiftLine) & FarStep <= FarHigh & NearStep <= NearHigh
   PredictedHeight = "{Sign(Bay = PredictedLow)}{Sign(Bay = Minimum(PredictedHigh & 86))}"
     when NearStep > NearHigh
   PredictedHeight = PredictedHeight(
@@ -186,7 +186,7 @@ FarHigh & FarLow & FarStep & LiftLine & NearHigh & NearStep & PredictedHigh & Pr
     & PredictedHigh
     & PredictedLow
   )
-    when NearStep <= NearHigh & FarStep > FarHigh
+    when FarStep > FarHigh & NearStep <= NearHigh
   PredictedHeight = PredictedHeight(
     FarHigh
     & FarLow
@@ -203,7 +203,7 @@ FarHigh & FarLow & FarStep & LiftLine & NearHigh & NearStep & PredictedHigh & Pr
         & Maximum(NearStep & FarStep) + LiftCode(Bay = Distance * 2 + 1 & LiftLine)
       )
   )
-    when NearStep <= NearHigh & FarStep <= FarHigh & Distance * 2 + 2 <= Length(LiftLine)
+    when Distance * 2 + 2 <= Length(LiftLine) & FarStep <= FarHigh & NearStep <= NearHigh
 
 FarLow = Int
 FarStep = Int
@@ -221,9 +221,9 @@ IsSided = Bool
 ItemSpan & MeasureBase & MeasureName & SymbolWord -> FreeHeight
   FreeHeight = "((" when MeasureName = ""
   FreeHeight = "{Sign(Bay = MeasureBase + 1)}~"
-    when MeasureName != "" & SymbolWord != "" & IsHollow(Bay = 1 & ItemSpan & SymbolWord) = False
+    when IsHollow(Bay = 1 & ItemSpan & SymbolWord) = False & MeasureName != "" & SymbolWord != ""
   FreeHeight = "{Sign(Bay = MeasureBase)}~"
-    when MeasureName != "" & SymbolWord != "" & IsHollow(Bay = 1 & ItemSpan & SymbolWord)
+    when IsHollow(Bay = 1 & ItemSpan & SymbolWord) & MeasureName != "" & SymbolWord != ""
   FreeHeight = PlainHeight(Bay = MeasureBase) when MeasureName != "" & SymbolWord = ""
 
 LearnedHeight = Text

@@ -18,9 +18,9 @@ Embarked = Voyage
 
 Enquiry -> Tariffs
   Tariffs = Outer(Enquiry)
-    when Length(Reads(Enquiry)) = 0 | Contains(Contained = "Disk" & Outer(Enquiry))
+    when Contains(Contained = "Disk" & Outer(Enquiry)) | Length(Reads(Enquiry)) = 0
   Tariffs = Outer(Enquiry) then "Disk"
-    when Length(Reads(Enquiry)) != 0 & Contains(Contained = "Disk" & Outer(Enquiry)) = False
+    when Contains(Contained = "Disk" & Outer(Enquiry)) = False & Length(Reads(Enquiry)) != 0
 
 Enquiry -> Taxed
   Taxed = Folded(
@@ -216,8 +216,8 @@ Voyage -> Prologue
 Voyage -> Voyaged | Fault
   Voyaged = Items(Voyage)
     when First(Beforehand(Voyage)) = Nothing
-      & First(Latch(Voyage)) = Nothing
       & First(Behindhand(Voyage)) = Nothing
+      & First(Latch(Voyage)) = Nothing
   Voyaged = Voyaged(
     Voyage = Stepped(Step & Voyage = Voyage(Voyage & Beforehand = Skipped(Beforehand(Voyage) & 1)))
   )
@@ -226,8 +226,8 @@ Voyage -> Voyaged | Fault
     Voyage = Stepped(Step & Voyage = Voyage(Voyage & Behindhand = Skipped(Behindhand(Voyage) & 1)))
   )
     when First(Beforehand(Voyage)) = Nothing
-      & First(Latch(Voyage)) = Nothing
       & First(Behindhand(Voyage)) = Step
+      & First(Latch(Voyage)) = Nothing
   Voyaged = Voyaged(Voyage = Latched(Spot & Voyage))
     when First(Beforehand(Voyage)) = Nothing & First(Latch(Voyage)) = Spot
 

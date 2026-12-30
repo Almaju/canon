@@ -3,10 +3,10 @@ Fault & Headline & Joint & Mark & Message & Node & Texts from written
 
 Chain & Kind -> IsReceived
   IsReceived
-    = (Kind = Foremost(Kinds = Chain)
-         | (Head(Kind) != ""
-              & IsPrimitive(Title(Head(Kind))) = False
-              & Contains(Contained = Kind & Chain)))
+    = ((Contains(Contained = Kind & Chain)
+            & Head(Kind) != ""
+            & IsPrimitive(Title(Head(Kind))) = False)
+         | Kind = Foremost(Kinds = Chain))
 
 Chain & Kinds -> Omitted
   Omitted = Kind then Omitted(Chain & Kinds = Skipped(Kinds & 1))
@@ -16,9 +16,9 @@ Chain & Kinds -> Omitted
 
 Chain & Pass & Title -> IsPartial
   IsPartial
-    = (Length(Omitted) != 0
-         & Length(Omitted) != Length(Entrances(Passage(Pass)))
-         & Contains(Contained = Kind(Simple(Title)) & Entrances(Passage(Pass))) = False)
+    = (Contains(Contained = Kind(Simple(Title)) & Entrances(Passage(Pass))) = False
+         & Length(Omitted) != 0
+         & Length(Omitted) != Length(Entrances(Passage(Pass))))
   Omitted = Omitted(Chain & Kinds = Entrances(Passage(Pass)))
 
 IsPartial = Bool
@@ -41,11 +41,11 @@ Kind & Node & Setting & Title -> Shortfall
       & Node
     )
   )
-    when First(Lopsided) = Pass
+    when Contains(Contained = Kind(Simple(Title)) & Chain) = False
+      & First(Lopsided) = Pass
       & IsLaw(Setting) = False
-      & Contains(Contained = Kind(Simple(Title)) & Chain) = False
   Shortfall = List()
-    when First(Lopsided) = Nothing | IsLaw(Setting) | Contains(Contained = Kind(Simple(Title)) & Chain)
+    when Contains(Contained = Kind(Simple(Title)) & Chain) | First(Lopsided) = Nothing | IsLaw(Setting)
 
 Lopsided = Passes
 Omitted = List(Kind)

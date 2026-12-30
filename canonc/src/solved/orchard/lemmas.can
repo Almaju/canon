@@ -23,9 +23,9 @@ CarrierView & TypeFacts -> CuttingLemmas
                & TypeFacts
                & Types = Broad
              )
-    when Length(Types(CarrierView)) > 1 & Length(Children(CarrierView)) != Length(Types(CarrierView))
+    when Length(Children(CarrierView)) != Length(Types(CarrierView)) & Length(Types(CarrierView)) > 1
   CuttingLemmas = List()
-    when Length(Types(CarrierView)) <= 1 | Length(Children(CarrierView)) = Length(Types(CarrierView))
+    when Length(Children(CarrierView)) = Length(Types(CarrierView)) | Length(Types(CarrierView)) <= 1
 
 CarrierView & TypeFacts -> FillingLemmas
   Broad = List(CarrierType(TypeFacts))
@@ -48,8 +48,8 @@ CarrierView & TypeFacts -> FillingLemmas
                & TypeFacts
                & Types = Broad
              )
-    when SizeGap(TypeFacts) >= 0 & Length(Children(CarrierView)) > 1
-  FillingLemmas = List() when SizeGap(TypeFacts) < 0 | Length(Children(CarrierView)) <= 1
+    when Length(Children(CarrierView)) > 1 & SizeGap(TypeFacts) >= 0
+  FillingLemmas = List() when Length(Children(CarrierView)) <= 1 | SizeGap(TypeFacts) < 0
 
 CarrierView & TypeFacts -> JoiningLemmas
   JoiningLemmas = List(

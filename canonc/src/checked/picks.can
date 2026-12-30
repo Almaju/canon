@@ -15,6 +15,6 @@ Picks & Rung & Ticks -> Pick
     when At(Ticks & Rung) = Bool & Bool & Contains(Contained = Int(Rung) & Picks) = False
   Pick = List(Int)() when At(Ticks & Rung) = Nothing
   Pick = Pick(Picks & Rung = Rung + 1 & Ticks)
-    when At(Ticks & Rung) = Bool & (Bool = False | Contains(Contained = Int(Rung) & Picks))
+    when (Bool = False | Contains(Contained = Int(Rung) & Picks)) & At(Ticks & Rung) = Bool
 
 Ticks = List(Bool)

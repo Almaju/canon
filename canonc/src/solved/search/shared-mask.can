@@ -8,11 +8,11 @@ Bay & InnerMask & OuterMask & Texts -> SharedParts
     & InnerMask
     & OuterMask
     & Texts = (Texts
-         then Substring(Text = InnerMask & From = Bay & To = SpoiltBay - 1)
-         then Substring(Text = OuterMask & From = SpoiltBay & To = KeptBay - 1))
+         then Substring(From = Bay & Text = InnerMask & To = SpoiltBay - 1)
+         then Substring(From = SpoiltBay & Text = OuterMask & To = KeptBay - 1))
   )
     when SpoiltBay <= Length(Text = InnerMask)
-  SharedParts = Texts then Substring(Text = InnerMask & From = Bay & To = Length(Text = InnerMask))
+  SharedParts = Texts then Substring(From = Bay & Text = InnerMask & To = Length(Text = InnerMask))
     when SpoiltBay > Length(Text = InnerMask)
   SpoiltBay = SpoiltBay(Bay & InnerMask & OuterMask)
 

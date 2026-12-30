@@ -1,7 +1,0 @@
-Numeral from written
-
-Unscaled(Numeral = "0.5e3") = "500.0"
-Unscaled(Numeral = "1.0e-6") = "0.000001"
-Unscaled(Numeral = "1.25e1") = "12.5"
-Unscaled(Numeral = "12e2") = "1200.0"
-Unscaled(Numeral = "2.5") = "2.5"

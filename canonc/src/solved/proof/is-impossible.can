@@ -60,9 +60,9 @@ Bays & BestBay & BestCost & LinearSizes -> CheapBay
     & BestCost = CrossCost(Bay & LinearSizes)
     & LinearSizes
   )
-    when First(Bays) = Bay & CrossCost(Bay & LinearSizes) < BestCost
+    when CrossCost(Bay & LinearSizes) < BestCost & First(Bays) = Bay
   CheapBay = CheapBay(Bays = Skipped(Bays & 1) & BestBay & BestCost & LinearSizes)
-    when First(Bays) = Bay & CrossCost(Bay & LinearSizes) >= BestCost
+    when CrossCost(Bay & LinearSizes) >= BestCost & First(Bays) = Bay
 
 BestBay = Bay
 BestCost = CrossCost

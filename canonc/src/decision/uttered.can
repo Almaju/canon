@@ -6,10 +6,10 @@ Spelling = Text
 
 State & Title -> Spelling
   Spelling = Cored(Title)
-    when Operand(Uttered(State & Title)) = Word & Length(Steps(Uttered(State & Title))) != 0
+    when Length(Steps(Uttered(State & Title))) != 0 & Operand(Uttered(State & Title)) = Word
   Spelling = Cored(Title) when Operand(Uttered(State & Title)) != Word
   Spelling = Word
-    when Operand(Uttered(State & Title)) = Word & Length(Steps(Uttered(State & Title))) = 0
+    when Length(Steps(Uttered(State & Title))) = 0 & Operand(Uttered(State & Title)) = Word
 
 State & Title -> Uttered
   Uttered = Expr(Reading) when Reading(State & Title) = Reading

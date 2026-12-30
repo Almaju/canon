@@ -24,12 +24,12 @@ Cantos -> Choicest
       )
     )
   )
-    when Length(Cantos) != 1 & IsWordy(Cantos) = False
-  Choicest = List(Morsel(Bifurcation = Cantos)) when Length(Cantos) != 1 & IsWordy(Cantos)
+    when IsWordy(Cantos) = False & Length(Cantos) != 1
+  Choicest = List(Morsel(Bifurcation = Cantos)) when IsWordy(Cantos) & Length(Cantos) != 1
   Choicest = Tuneful(Cantos) when Length(Cantos) = 1
 
 Cantos -> IsWordy
-  IsWordy = (Length(Filtered(Cantos & (Length(Locution) != 1 | IsAssorted(Locution) = False))) != 0)
+  IsWordy = (Length(Filtered(Cantos & (IsAssorted(Locution) = False | Length(Locution) != 1))) != 0)
 
 Cantos -> Tuneful
   Tuneful = List() when First(Cantos) = Nothing

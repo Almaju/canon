@@ -14,8 +14,8 @@ AddStep & Sheets -> AddMovement
       & AddedSource(AddedPackage) != ""
       & Sheet(Nth = 1 & Sheets = FetchedSheets) != ""
   AddMovement = FetchedAdd(AddedPackage & SourceFolder & StaleEntries)
-    when AddStep = "fetched"
-      & (AddedSource(AddedPackage) = "" | Sheet(Nth = 1 & Sheets = FetchedSheets) = "")
+    when (AddedSource(AddedPackage) = "" | Sheet(Nth = 1 & Sheets = FetchedSheets) = "")
+      & AddStep = "fetched"
   AddMovement = WrittenAdd(
     AddedPackage
     & SourceFolder
@@ -46,11 +46,11 @@ AddedLeaf & HostPaths & SourceFolder -> StaleEntries
           & Text = Substring(Text & From = Length(SourceFolder) + 2 & To = Length(Text))
         )
         StaleEntries = StaleEntries
-          when StartsWith(SourceEntry & "{AddedLeaf}@") = False
-            | Contains(StaleEntries & Text(SourceEntry))
+          when Contains(StaleEntries & Text(SourceEntry))
+            | StartsWith(SourceEntry & "{AddedLeaf}@") = False
         StaleEntries = StaleEntries then Text(SourceEntry)
-          when StartsWith(SourceEntry & "{AddedLeaf}@")
-            & Contains(StaleEntries & Text(SourceEntry)) = False
+          when Contains(StaleEntries & Text(SourceEntry)) = False
+            & StartsWith(SourceEntry & "{AddedLeaf}@")
       )
   )
 
@@ -76,7 +76,7 @@ AddedPackage & CommandLine & PlaceKind & SourceFolder & ToolchainStock -> AskedA
 
 AddedPackage & CommandLine & PlaceKind & ToolchainStock -> AddFault
   AddFault = ""
-    when BidTarget(CommandLine) != "" & PlaceKind != ("" | "file") & AddedSource(AddedPackage) != ""
+    when AddedSource(AddedPackage) != "" & BidTarget(CommandLine) != "" & PlaceKind != ("" | "file")
   AddFault = "Usage: canon add <package> [target]\n\nPackages that ship with canon {
     StockVersion(ToolchainStock)
   }:\n{Joint(Mark = "" & Texts = List(StockNames(ToolchainStock) & (Text -> Text = "  {Text}\n")))}\nAny other package is `<git-url>@<tag>`, e.g. https://github.com/acme/greet@v1.2.0"
@@ -84,7 +84,7 @@ AddedPackage & CommandLine & PlaceKind & ToolchainStock -> AddFault
   AddFault = "error: `{FirstWord(CommandWords = BidArguments(CommandLine))}` is not a directory"
     when BidTarget(CommandLine) != "" & PlaceKind = ("" | "file")
   AddFault = StockFault(BidTarget(CommandLine) & ToolchainStock)
-    when BidTarget(CommandLine) != "" & PlaceKind != ("" | "file") & AddedSource(AddedPackage) = ""
+    when AddedSource(AddedPackage) = "" & BidTarget(CommandLine) != "" & PlaceKind != ("" | "file")
 
 AddedPackage & SourceFolder & StaleEntries & WrittenPaths -> WrittenAdd
   AddedPlace = "{AddedLeaf(AddedPackage)}@{AddedVersion(AddedPackage)}"
@@ -156,15 +156,15 @@ BidTarget & ToolchainStock -> StockFault
   }` (every version: https://almaju.github.io/canon-packages/#{LeftLeaf})"
     when BidTarget != "canon"
       & Contains(StockNames(ToolchainStock) & Text(BidTarget)) = False
-      & StartsWith(Text(BidTarget) & "canon/")
       & MovedVersion(LeftLeaf & ToolchainStock) != ""
+      & StartsWith(Text(BidTarget) & "canon/")
   StockFault = "error: no bundled package named `{BidTarget}` (this toolchain ships: {
     Joint(Mark = ", " & Texts = StockNames(ToolchainStock))
   }); a git package is `<git-url>@<tag>`"
-    when BidTarget != "canon"
+    when (MovedVersion(LeftLeaf & ToolchainStock) = ""
+         | StartsWith(Text(BidTarget) & "canon/") = False)
+      & BidTarget != "canon"
       & Contains(StockNames(ToolchainStock) & Text(BidTarget)) = False
-      & (StartsWith(Text(BidTarget) & "canon/") = False
-           | MovedVersion(LeftLeaf & ToolchainStock) = "")
 
 FetchJob = HostJob
 FetchedAdd = Movement

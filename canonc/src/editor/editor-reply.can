@@ -1,7 +1,7 @@
 Nth & Sheet & Sheets from canonc
 
 CursorWord & EditorErrand & OpenText & Sheets & TextBefore -> ReplyResult
-  ReplyResult = "null" when EditorErrand = ("definition" | "hover") & CursorWord = ""
+  ReplyResult = "null" when CursorWord = "" & EditorErrand = ("definition" | "hover")
   ReplyResult = CompletionList(OfferPlace = OfferPlace(TextBefore) & SightRows)
     when EditorErrand = "completion"
   ReplyResult = DefinitionPlace(
@@ -11,12 +11,12 @@ CursorWord & EditorErrand & OpenText & Sheets & TextBefore -> ReplyResult
     & WitPath = Sheet(Nth = 3 & Sheets)
     & WitText = Sheet(Nth = 4 & Sheets)
   )
-    when EditorErrand = "definition" & CursorWord != ""
+    when CursorWord != "" & EditorErrand = "definition"
   ReplyResult = FormattedEdit(LaidText = Sheet(Nth = 2 & Sheets) & OpenText)
     when EditorErrand != ("completion" | "definition" | "hover")
   ReplyResult = HoverReply(HoverText = HoverText(CursorWord & SightRows))
-    when EditorErrand = "hover" & CursorWord != ""
-  SightRows = SightRows(SightRows = List(SightRow)() & Sheets = Sheets(Text = Sheet(Nth = 6 & Sheets)))
+    when CursorWord != "" & EditorErrand = "hover"
+  SightRows = SightRows(Sheets = Sheets(Text = Sheet(Nth = 6 & Sheets)) & SightRows = List(SightRow)())
 
 EditorErrand & Json & Sheets -> EditorReply
   CharacterCount = PlainNumber(

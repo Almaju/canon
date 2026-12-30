@@ -42,7 +42,7 @@ Item & Text -> RosterRow
     BindingName = Sheet(Nth = 3 & Sheets = LineWords)
     & BindingPath = Sheet(Nth = 4 & Sheets = LineWords)
     & Item
-    & ItemMark = Substring(Text = Sheet(Nth = 2 & Sheets = LineWords) & From = 1 & To = 1)
+    & ItemMark = Substring(From = 1 & Text = Sheet(Nth = 2 & Sheets = LineWords) & To = 1)
     & RowFlags = Sheet(Nth = 2 & Sheets = LineWords)
     & SchemaPlace = Sheet(Nth = 1 & Sheets = LineWords)
   )
@@ -53,18 +53,18 @@ RosterRow = BindingName & BindingPath & Item & ItemMark & RowFlags & SchemaPlace
 
 RosterRow -> CompiledItem
   CompiledItem = HeldArrow
-    when Item(RosterRow) = Arrow
-      & IsBoundRow(RosterRow)
-      & IsHookRow(RosterRow) = False
+    when IsBoundRow(RosterRow)
       & IsHeldRow(HeldArrow & RosterRow)
-  CompiledItem = Item(Arrow(Arrow & BindingPath(RosterRow)))
-    when Item(RosterRow) = Arrow
-      & IsBoundRow(RosterRow)
       & IsHookRow(RosterRow) = False
+      & Item(RosterRow) = Arrow
+  CompiledItem = Item(Arrow(Arrow & BindingPath(RosterRow)))
+    when IsBoundRow(RosterRow)
       & IsHeldRow(HeldArrow & RosterRow) = False
+      & IsHookRow(RosterRow) = False
+      & Item(RosterRow) = Arrow
   CompiledItem = Item(RosterRow) when IsBoundRow(RosterRow) = False | Item(RosterRow) != Arrow
   CompiledItem = Item(Signature(Arrow & Named = HookName(Arrow & RosterRow) & Operation = False))
-    when Item(RosterRow) = Arrow & IsBoundRow(RosterRow) & IsHookRow(RosterRow)
+    when IsBoundRow(RosterRow) & IsHookRow(RosterRow) & Item(RosterRow) = Arrow
   HeldArrow = Arrow(
     Arrow
     & BindingPath = "#{Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text = BindingPath(RosterRow)))}"
@@ -75,13 +75,13 @@ RosterRow -> IsBoundRow
   IsBoundRow = False when Item(RosterRow) != Arrow
 
 RosterRow -> IsBundledRow
-  IsBundledRow = (Substring(Text = RowFlags(RosterRow) & From = 2 & To = 2) = "c")
+  IsBundledRow = (Substring(From = 2 & Text = RowFlags(RosterRow) & To = 2) = "c")
 
 RosterRow -> IsHookRow
   IsHookRow = IsBundledRow(RosterRow) & StartsWith(BindingPath(RosterRow) & "wasi:http/types@")
 
 RosterRow -> IsOwnRow
-  IsOwnRow = (Substring(Text = RowFlags(RosterRow) & From = 3 & To = 3) = "w")
+  IsOwnRow = (Substring(From = 3 & Text = RowFlags(RosterRow) & To = 3) = "w")
 
 RosterRow -> IsRunRow
   IsRunRow = (ItemMark(RosterRow) != ("l" | "x") & Length(Letters(Item(RosterRow))) = 0)
@@ -90,7 +90,7 @@ RosterRows = List(RosterRow)
 
 RosterRows -> CapabilityNames
   CapabilityNames = List(
-    Filtered(RosterRows & Substring(Text = RowFlags(RosterRow) & From = 4 & To = 4) = "i")
+    Filtered(RosterRows & Substring(From = 4 & Text = RowFlags(RosterRow) & To = 4) = "i")
     & (RosterRow -> Text = ItemTitle(Item(RosterRow)))
   )
 

@@ -18,15 +18,15 @@ Address -> Segments | Fault
 Addresses = List(Address)
 
 Asked -> Addresses
-  Addresses = List() when IsMethod(Asked) & First(Nodes(Asked)) = Node & Node != Quoted
-  Addresses = List() when IsMethod(Asked) & First(Nodes(Asked)) = Nothing
+  Addresses = List() when First(Nodes(Asked)) = Node & IsMethod(Asked) & Node != Quoted
+  Addresses = List() when First(Nodes(Asked)) = Nothing & IsMethod(Asked)
   Addresses = List() when IsMethod(Asked) = False
   Addresses = List(Address(Method = Text(Word(Asked)) & Node = Asked & Pieces = Quoted))
-    when IsMethod(Asked) & First(Nodes(Asked)) = Node & Node = Quoted
+    when First(Nodes(Asked)) = Node & IsMethod(Asked) & Node = Quoted
 
 Asked -> IsMethod
   IsMethod
-    = (Length(Nodes(Asked)) = 1 & Contains(" Delete Get Patch Post Put " & " {Word(Asked)} "))
+    = (Contains(" Delete Get Patch Post Put " & " {Word(Asked)} ") & Length(Nodes(Asked)) = 1)
 
 Entered = List(Entrance)
 Entrance = Passage & Route
@@ -66,14 +66,14 @@ Node & Pieces & Segments -> Sliced | Fault
   )
     when First(Pieces) = Piece & Piece = Words & StartsWith(Words & "/") = False
   Fault = Fault(Message = "a part of an address is all that stands between two `/`" & Node = Hole)
-    when First(Pieces) = Piece & Piece = Hole & IsOpen(Segments) = False
+    when First(Pieces) = Piece & IsOpen(Segments) = False & Piece = Hole
   Sliced = Segments when First(Pieces) = Nothing
   Sliced = Sliced(
     Node
     & Pieces = Skipped(Pieces & 1)
     & Segments = (Taken(Segments & Length(Segments) - 1) then Piece(Hole))
   )
-    when First(Pieces) = Piece & Piece = Hole & IsOpen(Segments)
+    when First(Pieces) = Piece & IsOpen(Segments) & Piece = Hole
   Sliced = Sliced(
     Node
     & Pieces = Skipped(Pieces & 1)

@@ -20,9 +20,9 @@ EntryMark = Text
 EntryMark & ShelvedFiles -> EntryRank
   EntryRank = 0 when First(ShelvedFiles) = Nothing
   EntryRank = 1
-    when First(ShelvedFiles) = ShelvedFile & EntryMark(ShelvedText(ShelvedFile)) = EntryMark
+    when EntryMark(ShelvedText(ShelvedFile)) = EntryMark & First(ShelvedFiles) = ShelvedFile
   EntryRank = EntryRank(EntryMark & ShelvedFiles = Skipped(ShelvedFiles & 1)) + 1
-    when First(ShelvedFiles) = ShelvedFile & EntryMark(ShelvedText(ShelvedFile)) != EntryMark
+    when EntryMark(ShelvedText(ShelvedFile)) != EntryMark & First(ShelvedFiles) = ShelvedFile
 
 EntryNames & ShelvedFiles -> EntryLine
   EntryLine = RankLine(
@@ -159,7 +159,7 @@ Sheets & ShelfStep -> ShelfMovement
       & SoughtFiles = EntryFiles(ShelfScene)
     )
   )
-    when StepName = "walked" & IsLoose(ShelfScene)
+    when IsLoose(ShelfScene) & StepName = "walked"
   ShelfMovement = SeekingShelf(
     ShelfState = ShelfState(
       IsWhole = True
@@ -168,7 +168,7 @@ Sheets & ShelfStep -> ShelfMovement
       & SoughtFiles = (OwnFiles(OwnPlaces = Sheets(Text = Sheet(Nth = 4 & Sheets)) & ShelfScene) then BoundFiles)
     )
   )
-    when StepName = "walked" & IsLoose(ShelfScene) = False
+    when IsLoose(ShelfScene) = False & StepName = "walked"
   ShelfScene = ShelfScene(Sheets)
   ShelfState = ShelfState(Sheets(Text = AfterText(Separator = " " & Text(ShelfStep))))
   StepName = BeforeText(Separator = " " & Text(ShelfStep))
@@ -206,7 +206,7 @@ ShelfHeads & ShelfScene & ShelfState -> ReadShelf
   )
   ReadShelf = FaultyShelf(ShelfFault) when ShelfFault != ""
   ReadShelf = LinkingShelf(JobTexts = LeadQuestions(FreshFiles) & ShelfState = FreshState)
-    when ShelfFault = "" & IsWhole(ShelfState)
+    when IsWhole(ShelfState) & ShelfFault = ""
   ReadShelf = Movement(
     Baton = StateBaton(ShelfState = FreshState & StepName = "heard")
     & JobTexts = LeadQuestions(FreshFiles)
@@ -215,7 +215,7 @@ ShelfHeads & ShelfScene & ShelfState -> ReadShelf
          then "5"
          then List(FreshFiles & (ShelvedFile -> Text = Text(ShelvedLead(ShelvedFile)))))
   )
-    when ShelfFault = "" & IsWhole(ShelfState) = False
+    when IsWhole(ShelfState) = False & ShelfFault = ""
   ShelfFault = ShelfFault(ShelfHeads & ShelfScene & SoughtFiles(ShelfState))
 
 ShelfMovement = Movement

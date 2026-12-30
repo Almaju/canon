@@ -11,12 +11,11 @@ Accepted & Glossary -> Takings
 
 Glossary & Kind & Node & State -> IsGone
   IsGone
-    = (Kind = Nil
-         | (Length(Barred(Kinds = Opted)) != 0
-              & Kind = Kind(Refusal(Kinds = Barred(Kinds = Opted)))))
-    when Telling(Node & State) = Telling & Opted(Glossary & Kind = Unasked) = Opted
+    = ((Kind = Kind(Refusal(Kinds = Barred(Kinds = Opted))) & Length(Barred(Kinds = Opted)) != 0)
+         | Kind = Nil)
+    when Opted(Glossary & Kind = Unasked) = Opted & Telling(Node & State) = Telling
+  IsGone = False when Opted(Glossary & Kind = Unasked) = Nothing & Telling(Node & State) = Telling
   IsGone = False when Telling(Node & State) = Nothing
-  IsGone = False when Telling(Node & State) = Telling & Opted(Glossary & Kind = Unasked) = Nothing
   Unasked = Unasked(Glossary & Node & State)
 
 Glossary & Kind -> Opted | Nothing
@@ -25,8 +24,8 @@ Glossary & Kind -> Opted | Nothing
 
 Glossary & Kinds & State -> IsClimbing
   IsClimbing
-    = (IsMissing(Kinds) = False | IsMissing(Kinds = Takings))
-        & (Length(Barred(Kinds)) = 0 | Length(Barred(Kinds = Takings)) != 0)
+    = (IsMissing(Kinds = Takings) | IsMissing(Kinds) = False)
+        & (Length(Barred(Kinds = Takings)) != 0 | Length(Barred(Kinds)) = 0)
     when Length(Accepted(State)) != 0
   IsClimbing = True when Length(Accepted(State)) = 0
   Takings = Takings(Accepted(State) & Glossary)

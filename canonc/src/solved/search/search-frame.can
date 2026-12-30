@@ -79,8 +79,8 @@ RowHeights & SearchTask -> GoalPair
       & IsLearning(SearchTask)
       & Length(LiftLine(SearchTask)) >= LiftBay + 1
   GoalPair = Substring(
-    Text = RowHeights
-    & From = Foremost(Bays = CarrierSpots(SelfOp(SearchTask))) * 2 - 1
+    From = Foremost(Bays = CarrierSpots(SelfOp(SearchTask))) * 2 - 1
+    & Text = RowHeights
     & To = Foremost(Bays = CarrierSpots(SelfOp(SearchTask))) * 2
   )
     when Genre(Maxim(SelfOp(SearchTask))) = "measure"

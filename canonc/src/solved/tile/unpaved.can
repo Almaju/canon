@@ -26,8 +26,8 @@ Mosaic & Relic & Rulebook & Task -> Unpaving | Rebuff
   Exhumed = Exhuming(Coping(Mosaic) & Exhumed = List() & Rulebook & Task)
   Rebuff = "{Label(Task)}: no law speaks of any other {Ingress(Task)}"
     when IsMistakable(Bookends & Pastures(Relic)) = False
-      & Ultimatum != ""
       & Text(Base(Rulebook & Type = Simply(Title = Ultimatum))) != "String"
+      & Ultimatum != ""
   Rebuff = "{Label(Task)}: two texts may be written alike"
     when IsMistakable(Bookends & Pastures(Relic))
   Ultimatum = Ultimatum(Rulebook & Task)
@@ -39,8 +39,8 @@ Mosaic & Relic & Rulebook & Task -> Unpaving | Rebuff
                & (Items & Relic -> Items = Items then Items(Relic))
              )
         then Repealed(Bookends & Mosaic & Pastures(Relic) & Task & Ultimatum)
-    when IsMistakable(Bookends & Pastures(Relic)) = False
-      & (Ultimatum = "" | Text(Base(Rulebook & Type = Simply(Title = Ultimatum))) = "String")
+    when (Text(Base(Rulebook & Type = Simply(Title = Ultimatum))) = "String" | Ultimatum = "")
+      & IsMistakable(Bookends & Pastures(Relic)) = False
 
 Mosaic & Rulebook & Task -> IsMated
   IsMated = (Text(Label(Task(Pact))) = Text(Label(Task)))
@@ -62,9 +62,9 @@ Mosaics & Rulebook & Task -> Unpaved | Rebuff
     )
     & Ranks = Allegiance(Mosaic & Rulebook)
   )
-    when Length(Intake(Task)) = 1 & Wrapped(Task) != "" & First(Reviews) = Mosaic
+    when First(Reviews) = Mosaic & Length(Intake(Task)) = 1 & Wrapped(Task) != ""
   Unpaved = Finding(Items = List() & Ranks = List())
-    when Length(Intake(Task)) != 1 | Wrapped(Task) = "" | First(Reviews) = Nothing
+    when First(Reviews) = Nothing | Length(Intake(Task)) != 1 | Wrapped(Task) = ""
 
 Reviews = Mosaics
 Unpaved = Finding

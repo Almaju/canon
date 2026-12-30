@@ -12,7 +12,7 @@ Before & Cursor & Title -> Hyphened
   Hyphened = "{Lowercased(TitleLetter)}{Hyphened(Before = TitleLetter & Cursor = Cursor + 1 & Title)}"
     when Cursor <= Length(Title) & IsJoint = False
   IsJoint = (Before != "" & Lowercased(Before) = Before & Lowercased(TitleLetter) != TitleLetter)
-  TitleLetter = Substring(Text = Title & From = Cursor & To = Cursor)
+  TitleLetter = Substring(From = Cursor & Text = Title & To = Cursor)
 
 Hyphened = Text
 IsJoint = Bool
@@ -21,7 +21,7 @@ PlainTitle = Title
 
 Title -> WitName | Nothing
   IsSpelled
-    = (PlainTitle = "Text" | (Contains(PlainTitle & "<") = False & Pascal(Label) = PlainTitle))
+    = ((Contains(PlainTitle & "<") = False & Pascal(Label) = PlainTitle) | PlainTitle = "Text")
   Label = Hyphened(Before = "" & Cursor = 1 & Title = PlainTitle)
   Nothing when IsSpelled = False
   PlainTitle = Cored(Title = Dotless(Title))

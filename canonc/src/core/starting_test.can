@@ -7,10 +7,10 @@ Settled = Item | Nothing
 Source -> Openers | Unread
   Glossary = Glossary(Items)
   Items = Items(Parsed(Source))
-  Openers = "none" when Settled = Item & Item = (Declared | Example)
+  Openers = "none" when Item = (Declared | Example) & Settled = Item
   Openers = "none" when Settled = Nothing
   Openers = "{Starting(Glossary & Passage)} {Heralding(Glossary & Passage)}"
-    when Settled = Item & Item = Passage
+    when Item = Passage & Settled = Item
   Settled = At(Items & Length(Items))
 
 Openers(Source = "Fee = Int\nRate = Int\nRate -> Cost\n  Cost = 1\nRate & Fee -> Cost\n  Cost = 2")

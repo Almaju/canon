@@ -53,13 +53,13 @@ Strategy -> Cost
 Strategy -> IsSound
   Eastward = Tract(Strategy = Quotient(Strategy & 8))
   IsSound
-    = (IsOrderly(Tract = Westward)
-         & IsOrderly(Tract = Eastward)
-         & Onset(Tract = Westward) = "start"
-         & Terminus(Tract = Westward) = ("half" | "one")
+    = (IsOrderly(Tract = Eastward)
+         & IsOrderly(Tract = Westward)
+         & Length(Filtered(Outspan(To = 26) & IsUpset(Contest = Int & Strategy))) = 0
          & Onset(Tract = Eastward) = Terminus(Tract = Westward)
+         & Onset(Tract = Westward) = "start"
          & Terminus(Tract = Eastward) = "end"
-         & Length(Filtered(Outspan(To = 26) & IsUpset(Contest = Int & Strategy))) = 0)
+         & Terminus(Tract = Westward) = ("half" | "one"))
   Westward = Tract(Strategy = Quotient(Strategy & 64))
 
 Strategy -> Onset
@@ -88,6 +88,6 @@ To -> Outspan
 Tract = IsDeep & Onset & Terminus
 
 Tract -> IsOrderly
-  IsOrderly = IsDeep(Tract) | (Onset(Tract) = "start" & Terminus(Tract) = "one")
+  IsOrderly = (Onset(Tract) = "start" & Terminus(Tract) = "one") | IsDeep(Tract)
 
 Westward = Tract

@@ -25,23 +25,23 @@ Decision & Kind & Passage -> Incarnate
 
 Decision & Passage & Setting & State -> Avowed
   Avowed = Decision
-    when Sole(Passage) = Sole
+    when At(Body(Decision) & Length(Body(Decision))) = Nothing
       & Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
           & Wanted = Gives
         )
-      & At(Body(Decision) & Length(Body(Decision))) = Nothing
+      & Sole(Passage) = Sole
   Avowed = Decision
-    when Sole(Passage) = Sole
-      & Gives(Passage) = Gives
+    when Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
           & Wanted = Gives
         ) = False
-  Avowed = Decision when Sole(Passage) = Nothing | Gives(Passage) = Nothing
+      & Sole(Passage) = Sole
+  Avowed = Decision when Gives(Passage) = Nothing | Sole(Passage) = Nothing
   Avowed = Decision(
     Body = (Taken(Body(Decision) & Length(Body(Decision)) - 1)
        then Expr(
@@ -64,14 +64,14 @@ Decision & Passage & Setting & State -> Avowed
                 )
               ))
   )
-    when Sole(Passage) = Sole
+    when At(Body(Decision) & Length(Body(Decision))) = Expr
       & Gives(Passage) = Gives
       & IsRenamed(
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node = Sole & Scope(Entered(Passage & State)))
           & Wanted = Gives
         )
-      & At(Body(Decision) & Length(Body(Decision))) = Expr
+      & Sole(Passage) = Sole
 
 Gives = Kind
 
@@ -108,7 +108,7 @@ Passage & Setting & State -> Decided
     when Heeding(Glossary(Setting) & Laws(Passage) & Passage) = Heeding
 
 Passage -> Gives | Nothing
-  Gives = Kind(Node) when Length(Answers(Passage)) = 1 & First(Answers(Passage)) = Node
+  Gives = Kind(Node) when First(Answers(Passage)) = Node & Length(Answers(Passage)) = 1
   Nothing when Length(Answers(Passage)) != 1
 
 Passage -> Quest
@@ -116,12 +116,12 @@ Passage -> Quest
   Quest = List(Answers(Passage) & (Node -> Kind = Kind(Node))) when IsEntry(Passage) = False
 
 Passage -> Sole | Nothing
+  Nothing when Condition(Law) = Node & First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1
   Nothing when Length(Laws(Passage)) != 1
-  Nothing when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Condition(Law) = Node
   Sole = Node
-    when Length(Laws(Passage)) = 1
+    when Condition(Law) = Nothing
       & First(Laws(Passage)) = Law
-      & Condition(Law) = Nothing
+      & Length(Laws(Passage)) = 1
       & Meaning(Law) = Node
 
 Quest = Kinds

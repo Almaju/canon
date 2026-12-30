@@ -29,15 +29,15 @@ Descent = Int
 Entrances = List(Kind)
 
 Far & Glossary & Kinds & Title -> IsNear
-  IsNear = (Far <= Assembly(Glossary & Kinds & Title) & Far < Descent(Glossary & Kinds & Title))
+  IsNear = (Far < Descent(Glossary & Kinds & Title) & Far <= Assembly(Glossary & Kinds & Title))
 
 Filling & Glossary & Kinds & Pass & Title -> IsPassedOver
   IsPassedOver
-    = (Far(Filling) != 0
-           & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
-           & IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = False)
-        | (Title = "Html"
-             & Contains(Contained = Naming & List(Fills(Filling) & (Fill -> Manner = Manner(Fill)))))
+    = (Contains(Contained = Naming & List(Fills(Filling) & (Fill -> Manner = Manner(Fill))))
+           & Title = "Html")
+        | (Far(Filling) != 0
+             & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
+             & IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = False)
     when Length(Kinds) = 1
   IsPassedOver = False when Length(Kinds) != 1
 
@@ -70,8 +70,8 @@ Glossary & Kinds & Passes & Title -> Nearest
 
 Glossary & Kinds & Title -> Assembly
   Assembly = 1000000000 when Length(Kinds) = 0
-  Assembly = Distance when Length(Kinds) != 0 & Distance != 1000000000
-  Assembly = Remade(Glossary & Kinds & Title) when Length(Kinds) != 0 & Distance = 1000000000
+  Assembly = Distance when Distance != 1000000000 & Length(Kinds) != 0
+  Assembly = Remade(Glossary & Kinds & Title) when Distance = 1000000000 & Length(Kinds) != 0
   Distance = Distance(
     Fillings = Assigned(Glossary & Offered = Kinds & Sought = Components(Glossary & Kind = Simple(Title)))
   )
@@ -82,8 +82,8 @@ Glossary & Kinds & Title -> Descent
     when Length(Kinds) = 1
 
 Glossary & Kinds & Title -> Remade
-  Remade = 1000000000 when Length(Wholes) != 1 | Length(Kinds) = 1
-  Remade = Descent(Glossary & Kinds = Wholes & Title) when Length(Wholes) = 1 & Length(Kinds) != 1
+  Remade = 1000000000 when Length(Kinds) = 1 | Length(Wholes) != 1
+  Remade = Descent(Glossary & Kinds = Wholes & Title) when Length(Kinds) != 1 & Length(Wholes) = 1
   Wholes = Filtered(
     Kinds
     & Contains(Contained = Head(Kind) & Head(Components(Glossary & Kind = Simple(Title)))) = False
@@ -105,12 +105,12 @@ Kinds -> Unwrapped
   Unwrapped
     = Within(Kind = Foremost(Kinds = Within(Kind))) then Unwrapped(Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind
-      & Head(Kind) = "Future"
       & Form(Kind = Foremost(Kinds = Within(Kind))) = "outcomes"
+      & Head(Kind) = "Future"
   Unwrapped = Foremost(Kinds = Within(Kind)) then Unwrapped(Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind
-      & Head(Kind) = "Future"
       & Form(Kind = Foremost(Kinds = Within(Kind))) != "outcomes"
+      & Head(Kind) = "Future"
   Unwrapped = Kind then Unwrapped(Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind & Head(Kind) != "Future"
   Unwrapped = List() when First(Kinds) = Nothing
@@ -120,9 +120,9 @@ Others = Takers
 
 Passage -> Entrances
   Entrances = Kind(Nodes = Inputs(Passage))
-    when Length(Inputs(Passage)) != 1 | Foremost(Kinds = Kind(Nodes = Inputs(Passage))) != Nil
+    when Foremost(Kinds = Kind(Nodes = Inputs(Passage))) != Nil | Length(Inputs(Passage)) != 1
   Entrances = List()
-    when Length(Inputs(Passage)) = 1 & Foremost(Kinds = Kind(Nodes = Inputs(Passage))) = Nil
+    when Foremost(Kinds = Kind(Nodes = Inputs(Passage))) = Nil & Length(Inputs(Passage)) = 1
 
 Performed = Kind
 Remade = Int

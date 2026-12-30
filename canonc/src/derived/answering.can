@@ -6,7 +6,7 @@ Held = Type
 
 Type -> Answering
   Answering = Answering(Type = Held)
-    when Stem(Named(Type)) = ("Future" | "Option" | "Result") & First(Types(Type)) = Held
+    when First(Types(Type)) = Held & Stem(Named(Type)) = ("Future" | "Option" | "Result")
   Answering = Stem(Named(Type))
-    when Stem(Named(Type)) != ("Future" | "Option" | "Result") & First(Types(Type)) = Held
+    when First(Types(Type)) = Held & Stem(Named(Type)) != ("Future" | "Option" | "Result")
   Answering = Stem(Named(Type)) when First(Types(Type)) = Nothing

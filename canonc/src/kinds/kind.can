@@ -36,18 +36,18 @@ Cases = List(Kind)
 Declared -> Meant
   Kinds = Kind(Nodes = Choice) when Node(Declared) = Choice
   Meant = Kind(Cases = Cases(Kinds))
-    when Node(Declared) = Choice & (Length(Actual(Kinds)) = Length(Kinds) | Length(Kinds) > 2)
+    when (Length(Actual(Kinds)) = Length(Kinds) | Length(Kinds) > 2) & Node(Declared) = Choice
   Meant = Kind(Node(Declared)) when Node(Declared) != Choice
   Meant = Kind(Outcomes = Outcomes(Actual(Kinds) then Kind(Nil)))
-    when Node(Declared) = Choice
-      & Length(Actual(Kinds)) != Length(Kinds)
+    when Length(Actual(Kinds)) != Length(Kinds)
       & Length(Kinds) <= 2
+      & Node(Declared) = Choice
       & Title(Named(Declared)) != "Run"
       & Title(Named(Declared)) != "TestResult"
   Meant = Kind(Outcomes = Outcomes(Kind(Nil) then Actual(Kinds)))
-    when Node(Declared) = Choice
-      & Length(Actual(Kinds)) != Length(Kinds)
+    when Length(Actual(Kinds)) != Length(Kinds)
       & Length(Kinds) <= 2
+      & Node(Declared) = Choice
       & Title(Named(Declared)) = ("Run" | "TestResult")
 
 Entering = Kind

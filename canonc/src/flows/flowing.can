@@ -86,10 +86,10 @@ Fragments & Items & Sites -> Strained
   Strained = List(
     Filtered(Items & Fragment(Item) != "Chunks")
     & (Item -> Item
+        Item = Item when IsDamp(Item) = False & IsServed = False & Item = Arrow
         Item = Item when Item = (Signature | Typedef)
-        Item = Item when Item = Arrow & IsDamp(Item) = False & IsServed = False
         Item = Rewritten(Item(Arrow(Arrow & Body = Siphoned(Arrow))) & Damming(Sites))
-          when Item = Arrow & (IsDamp(Item) | IsServed)
+          when (IsDamp(Item) | IsServed) & Item = Arrow
       )
   )
 
@@ -135,9 +135,9 @@ IsWet = Bool
 
 Item -> Fragment
   Fragment = "" when Item = Typedef
-  Fragment = "Chunks" when Item = Signature & IsAnswer(Signature)
+  Fragment = "Chunks" when IsAnswer(Signature) & Item = Signature
   Fragment = Fragment(Arrow) when Item = Arrow
-  Fragment = Named(Signature) when Item = Signature & IsAnswer(Signature) = False
+  Fragment = Named(Signature) when IsAnswer(Signature) = False & Item = Signature
 
 Item -> IsDamp
   IsDamp

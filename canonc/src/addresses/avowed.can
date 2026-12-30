@@ -6,12 +6,12 @@ Chance = IsLikely & Status
 Chance & Outcomes & Passage -> Plea
   IsNumbered = IsNumbered(Node = Node(Whole = Status(Chance)) & Outcomes)
   IsUnsaid = (Length(Retorts(Laws(Passage) & Outcome = Outcome(Sent = Nothing & Status(Chance)))) = 0)
-  Plea = "" when IsNumbered & (IsLikely(Chance) | IsUnsaid = False)
-  Plea = "" when IsNumbered = False & IsLikely(Chance) = False
+  Plea = "" when (IsLikely(Chance) | IsUnsaid = False) & IsNumbered
+  Plea = "" when IsLikely(Chance) = False & IsNumbered = False
   Plea = "nothing here answers `{Status(Chance)}`"
-    when IsNumbered & IsLikely(Chance) = False & IsUnsaid
+    when IsLikely(Chance) = False & IsNumbered & IsUnsaid
   Plea = "this may answer `{Status(Chance)}`, as {Worry(Status(Chance))}: the header names it"
-    when IsNumbered = False & IsLikely(Chance)
+    when IsLikely(Chance) & IsNumbered = False
 
 Chances = List(Chance)
 
@@ -26,7 +26,7 @@ Enquiry & Outcomes & Passage & Settlement -> Avowed | Fault
   Avowed = Avowed(
     Chances = (Chance(IsLikely = IsLooked(Enquiry & Status = 400 & Steps(Trip(Enquiry))) & Status = 400)
        then Chance(IsLikely = IsWanting(Enquiry) & Status = 404)
-       then Chance(IsLikely = (Length(Reads(Enquiry)) != 0 | IsRisky(Settlement)) & Status = 500))
+       then Chance(IsLikely = (IsRisky(Settlement) | Length(Reads(Enquiry)) != 0) & Status = 500))
     & Items(Settlement)
     & Outcomes
     & Passage
@@ -49,19 +49,19 @@ Enquiry & Status & Steps -> IsLooked | Fault
   IsLooked = False when First(Steps) = Nothing
   IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
     when First(Steps) = Step
-      & Step = Reading
-      & Status(Reading) = Status
       & IsRebuffing(Enquiry & Reading) = False
+      & Status(Reading) = Status
+      & Step = Reading
   IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
-    when First(Steps) = Step & Step = Proof & Status(Proof) != Status
+    when First(Steps) = Step & Status(Proof) != Status & Step = Proof
   IsLooked = IsLooked(Enquiry & Status & Steps = Skipped(Steps & 1))
-    when First(Steps) = Step & Step = Reading & Status(Reading) != Status
+    when First(Steps) = Step & Status(Reading) != Status & Step = Reading
   IsLooked = True
     when First(Steps) = Step
-      & Step = Reading
-      & Status(Reading) = Status
       & IsRebuffing(Enquiry & Reading) = True
-  IsLooked = True when First(Steps) = Step & Step = Proof & Status(Proof) = Status
+      & Status(Reading) = Status
+      & Step = Reading
+  IsLooked = True when First(Steps) = Step & Status(Proof) = Status & Step = Proof
 
 Enquiry -> IsWanting | Fault
   IsWanting = IsLooked(Enquiry & Status = 404 & Steps(Trip(Enquiry)))

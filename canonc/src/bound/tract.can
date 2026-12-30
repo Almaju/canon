@@ -49,7 +49,7 @@ Bedrock & Lore & Registry & Solid & Type -> Tract
     & Tract = Tract(Crossing = "" & Ground = Type & Plots & Room = 0 & Stance = 1 & Type)
     & (Shape & Tract -> Tract = Tract(Form = Shape & Lore & Registry & Type))
   )
-    when Family(Solid) = "record" & Length(Arms(Solid)) = 1 & IsGrouped(Bedrock & Registry) = False
+    when Family(Solid) = "record" & IsGrouped(Bedrock & Registry) = False & Length(Arms(Solid)) = 1
   Tract = Tract(
     Crossing = Family(Solid)
     & Ground
@@ -63,8 +63,8 @@ Bedrock & Lore & Registry & Solid & Type -> Tract
   Tract = Tract(Crossing = "choice" & Ground & Laid = Sheltered(Plots) & Type)
     when Family(Solid) = ("enum" | "option" | "result" | "variant")
   Tract = Tract(Crossing = "record" & Ground & Laid(Plots) & Type)
-    when Family(Solid) = "tuple"
-      | (Family(Solid) = "record" & (Length(Arms(Solid)) != 1 | IsGrouped(Bedrock & Registry)))
+    when ((IsGrouped(Bedrock & Registry) | Length(Arms(Solid)) != 1) & Family(Solid) = "record")
+      | Family(Solid) = "tuple"
   Tract = Tract(Crossing = Family(Solid) & Ground & Plots & Room = 8 & Stance = 4 & Type)
     when Family(Solid) = ("list" | "string")
 

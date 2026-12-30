@@ -34,7 +34,7 @@ said/38.can !5:this law says it a second time
 said/39.can 4571ecb86beb33ac
 said/4.can !1:no law says what it gives
 said/40.can !3:this law is not about what `Ceil` obeys
-said/41.can 1112e2328676c91f
+said/41.can d04eb8a005cc9206
 said/42.can 9d794326395b7b02
 said/43.can !0:`Word`: no text of it ends
 said/44.can !0:`WordRead`: a repetition of nothing never ends
@@ -130,7 +130,7 @@ tests/checker/fail/json_of_a_list_with_refusals.can d7053ba9ff5a12dc
 tests/checker/ok/law_on_a_missing_value.can 372c6d49371dab98
 tests/checker/ok/parameterized_type_in_expression.can 77ce94ae7ddb20ce
 tests/laws/agenda.can bc11fa5ec7c14f3a
-tests/laws/big/big.can a0be997ac8f47c4d
+tests/laws/big/big.can 6666876130a5480e
 tests/laws/names/alpha.can 480096e9ec9734ff
 tests/laws/octal.can a289ffc5e14c20f7
 tests/laws/package/columns.can 3128d6a382979ae9

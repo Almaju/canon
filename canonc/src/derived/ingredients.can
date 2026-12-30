@@ -4,7 +4,7 @@ Title from kinds
 Worded from core
 
 Cases & Census -> Laden
-  Laden = Filtered(Cases & (Length(Types(Type)) != 0 | IsBare(Census & Title = Named(Type)) = False))
+  Laden = Filtered(Cases & (IsBare(Census & Title = Named(Type)) = False | Length(Types(Type)) != 0))
 
 Codex & Grain & Purpose & Type -> Need | Nothing
   Need = List() when Grain != ("optional" | "shape")
@@ -18,33 +18,33 @@ Codex & Pending & Purpose & Visited -> Explored | Nothing
     & Purpose
     & Visited = (Visited then Title)
   )
-    when First(Pending) = Title
-      & Contains(Contained = Title & Visited) = False
+    when Contains(Contained = Title & Visited) = False
+      & First(Pending) = Title
       & IsServed(Codex & Purpose & Title) = False
   Explored = Explored(Codex & Pending = Skipped(Pending & 1) & Purpose & Visited)
-    when First(Pending) = Title
-      & (Contains(Contained = Title & Visited) | IsServed(Codex & Purpose & Title))
+    when (Contains(Contained = Title & Visited) | IsServed(Codex & Purpose & Title))
+      & First(Pending) = Title
   Explored = Visited when First(Pending) = Nothing
 
 Codex & Purpose & Title -> Heir
   Heir = Heir(Codex & Purpose & Title = Named(Alias))
-    when Purpose = "write"
+    when Contains(Key = Title(Named(Alias)) & Map = Census(Codex))
       & IsServed(Codex & Purpose & Title) = False
-      & Makeup(Census(Codex) & Title) = Alias
       & Length(Types(Alias)) = 0
-      & Contains(Key = Title(Named(Alias)) & Map = Census(Codex))
+      & Makeup(Census(Codex) & Title) = Alias
+      & Purpose = "write"
   Heir = Title
-    when Purpose = "write"
-      & IsServed(Codex & Purpose & Title) = False
-      & Makeup(Census(Codex) & Title) = (Cases | Fields | Nothing | Opaque)
-  Heir = Title
-    when Purpose = "write"
+    when (Contains(Key = Title(Named(Alias)) & Map = Census(Codex)) = False
+         | Length(Types(Alias)) != 0)
       & IsServed(Codex & Purpose & Title) = False
       & Makeup(Census(Codex) & Title) = Alias
-      & (Length(Types(Alias)) != 0
-           | Contains(Key = Title(Named(Alias)) & Map = Census(Codex)) = False)
+      & Purpose = "write"
+  Heir = Title
+    when IsServed(Codex & Purpose & Title) = False
+      & Makeup(Census(Codex) & Title) = (Cases | Fields | Nothing | Opaque)
+      & Purpose = "write"
+  Heir = Title when IsServed(Codex & Purpose & Title) & Purpose = "write"
   Heir = Title when Purpose != "write"
-  Heir = Title when Purpose = "write" & IsServed(Codex & Purpose & Title)
 
 Codex & Purpose & Title -> IsServed
   IsServed = Contains(Key = "Json {Title}" & Map = Roads(Codex)) when Purpose = "read"
@@ -52,9 +52,9 @@ Codex & Purpose & Title -> IsServed
 
 Codex & Purpose & Type -> Need | Nothing
   Need = List()
-    when Purpose = "read" & Checked(Codex & Expr = Worded(Title = "Json") & Type) = Checked
+    when Checked(Codex & Expr = Worded(Title = "Json") & Type) = Checked & Purpose = "read"
   Need = Need(Codex & Grain(Codex & Type) & Purpose & Type)
-    when Purpose = "read" & Checked(Codex & Expr = Worded(Title = "Json") & Type) = Nothing
+    when Checked(Codex & Expr = Worded(Title = "Json") & Type) = Nothing & Purpose = "read"
   Need = Need(Codex & Grain(Codex & Type) & Purpose & Type) when Purpose != "read"
 
 Codex & Purpose & Types -> Needs | Nothing
@@ -65,38 +65,38 @@ Codex & Purpose & Types -> Needs | Nothing
 Codex & Title -> Ingredients | Nothing
   Ingredients = Fields when Makeup(Census(Codex) & Title) = Fields
   Ingredients = Laden(Cases & Census(Codex))
-    when Makeup(Census(Codex) & Title) = Cases & IsPlain(Codex & Types = Laden(Cases & Census(Codex)))
+    when IsPlain(Codex & Types = Laden(Cases & Census(Codex))) & Makeup(Census(Codex) & Title) = Cases
   Ingredients = List(Alias)
-    when Makeup(Census(Codex) & Title) = Alias
+    when Grain(Codex & Type = Alias) = ("optional" | "shape")
       & Length(Types(Alias)) = 0
-      & Grain(Codex & Type = Alias) = ("optional" | "shape")
+      & Makeup(Census(Codex) & Title) = Alias
   Ingredients = Types(Alias)
-    when Makeup(Census(Codex) & Title) = Alias
+    when IsPlain(Codex & Types = Types(Alias))
       & Length(Types(Alias)) = 1
+      & Makeup(Census(Codex) & Title) = Alias
       & Stem(Named(Alias)) = ("List" | "Option")
-      & IsPlain(Codex & Types = Types(Alias))
   Nothing
-    when Makeup(Census(Codex) & Title) = Alias
+    when Grain(Codex & Type = Alias) != ("optional" | "shape")
       & Length(Types(Alias)) = 0
-      & Grain(Codex & Type = Alias) != ("optional" | "shape")
+      & Makeup(Census(Codex) & Title) = Alias
   Nothing
-    when Makeup(Census(Codex) & Title) = Alias
-      & Length(Types(Alias)) = 1
-      & Stem(Named(Alias)) != ("List" | "Option")
+    when IsPlain(Codex & Types = Laden(Cases & Census(Codex))) = False
+      & Makeup(Census(Codex) & Title) = Cases
   Nothing
-    when Makeup(Census(Codex) & Title) = Alias
+    when IsPlain(Codex & Types = Types(Alias)) = False
       & Length(Types(Alias)) = 1
+      & Makeup(Census(Codex) & Title) = Alias
       & Stem(Named(Alias)) = ("List" | "Option")
-      & IsPlain(Codex & Types = Types(Alias)) = False
   Nothing
-    when Makeup(Census(Codex) & Title) = Cases
-      & IsPlain(Codex & Types = Laden(Cases & Census(Codex))) = False
-  Nothing when Makeup(Census(Codex) & Title) = Alias & Length(Types(Alias)) > 1
+    when Length(Types(Alias)) = 1
+      & Makeup(Census(Codex) & Title) = Alias
+      & Stem(Named(Alias)) != ("List" | "Option")
+  Nothing when Length(Types(Alias)) > 1 & Makeup(Census(Codex) & Title) = Alias
   Nothing when Makeup(Census(Codex) & Title) = Opaque
 
 Codex & Title -> Phrase | Nothing
   Phrase = Phrase(Expr)
-    when Value(Roads(Codex) & Key = "{Title} JsonKey") = Arrow & At(Body(Arrow) & 1) = Expr
+    when At(Body(Arrow) & 1) = Expr & Value(Roads(Codex) & Key = "{Title} JsonKey") = Arrow
 
 Codex & Title -> Spelling
   Spelling = Phrase when Phrase(Codex & Title) = Phrase
@@ -108,8 +108,8 @@ Codex & Types -> IsPlain
 Explored = List(Title)
 
 Expr -> Phrase | Nothing
-  Nothing when Operand(Expr) != Quoted | Length(Steps(Expr)) != 0
-  Phrase = Quoted when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
+  Nothing when Length(Steps(Expr)) != 0 | Operand(Expr) != Quoted
+  Phrase = Quoted when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
 
 Heir = Title
 Ingredients = Types

@@ -4,9 +4,9 @@ CodeText = Text
 
 CursorWord & SightRows -> HoverCases
   HoverCases = List()
-    when Length(NamedRows(CursorWord & SightRows)) != 0 | BuiltinNote(CursorWord) != ""
+    when BuiltinNote(CursorWord) != "" | Length(NamedRows(CursorWord & SightRows)) != 0
   HoverCases = List(CaseRows(CursorWord & SightRows) & (SightRow -> Text = RowText(SightRow)))
-    when Length(NamedRows(CursorWord & SightRows)) = 0 & BuiltinNote(CursorWord) = ""
+    when BuiltinNote(CursorWord) = "" & Length(NamedRows(CursorWord & SightRows)) = 0
 
 CursorWord & SightRows -> HoverText
   HoverLines

@@ -6,11 +6,11 @@ Allied = Satisfied
 AnyOf = Satisfied
 
 Asked & Literal & Title -> Reading
-  IsLength = (Word(Asked) = "Length" & Contains(Contained = Node(Word = Title) & Nodes(Asked)))
+  IsLength = (Contains(Contained = Node(Word = Title) & Nodes(Asked)) & Word(Asked) = "Length")
   Reading = List() when IsLength = False | Literal != Quoted
-  Reading = List(Node(Whole = 0)) when IsLength & Literal = Quoted & Length(Quoted) != 1
+  Reading = List(Node(Whole = 0)) when IsLength & Length(Quoted) != 1 & Literal = Quoted
   Reading = List(Node(Whole = Stretch(Quoted)))
-    when IsLength & Literal = Quoted & Length(Quoted) = 1
+    when IsLength & Length(Quoted) = 1 & Literal = Quoted
 
 Former = Reading
 
@@ -20,24 +20,24 @@ Former & Latter & Operator -> Weighed
   Weighed = Judged(Holds = (Former = Latter))
     when Length(Former) != 0 & Length(Latter) != 0 & Operator = "="
   Weighed = Judged(Operator & Lefthand = Worth(Reading = Former) & Righthand = Worth(Reading = Latter))
-    when Length(Former) != 0
-      & Length(Latter) != 0
-      & Operator != ("=" | "!=")
-      & IsCounted(Reading = Former)
+    when IsCounted(Reading = Former)
       & IsCounted(Reading = Latter)
-  Weighed = Unclear
-    when Length(Former) != 0
+      & Length(Former) != 0
       & Length(Latter) != 0
-      & Operator != ("=" | "!=")
-      & (IsCounted(Reading = Former) = False | IsCounted(Reading = Latter) = False)
+      & Operator != ("!=" | "=")
+  Weighed = Unclear
+    when (IsCounted(Reading = Former) = False | IsCounted(Reading = Latter) = False)
+      & Length(Former) != 0
+      & Length(Latter) != 0
+      & Operator != ("!=" | "=")
   Weighed = Unclear when Length(Former) = 0 | Length(Latter) = 0
 
 Further = Satisfied
 
 Further & Latest -> Allied
-  Allied = Met when Latest = Met & Further = Met
-  Allied = Unclear when Latest = Unclear | Further = Unclear
-  Allied = Unmet when Latest != Unclear & Further != Unclear & (Latest = Unmet | Further = Unmet)
+  Allied = Met when Further = Met & Latest = Met
+  Allied = Unclear when Further = Unclear | Latest = Unclear
+  Allied = Unmet when (Further = Unmet | Latest = Unmet) & Further != Unclear & Latest != Unclear
 
 Holds = Bool
 
@@ -64,12 +64,12 @@ Literal = Node
 
 Literal & Node & Sides & Title -> Linked
   Linked = Allied(
-    Latest = Weighed(
-      Operator(Side)
-      & Former = Reading(Literal & Node & Title)
-      & Latter = Reading(Literal & Node(Side) & Title)
-    )
-    & Further = Linked(Literal & Node(Side) & Sides = Skipped(Sides & 1) & Title)
+    Further = Linked(Literal & Node(Side) & Sides = Skipped(Sides & 1) & Title)
+    & Latest = Weighed(
+        Operator(Side)
+        & Former = Reading(Literal & Node & Title)
+        & Latter = Reading(Literal & Node(Side) & Title)
+      )
   )
     when First(Sides) = Side
   Linked = Met when First(Sides) = Nothing

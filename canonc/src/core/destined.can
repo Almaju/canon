@@ -8,8 +8,8 @@ Amassed = Valued
 Asked & Bead & Kind & Setting & State & Wanted -> Scattered
   Each = Each(Glossary(Setting) & Kind = Asking(Kind) & Title = Title(Word(Asked)))
   IsScattered
-    = (Length(Each) != 0
-         & IsSeveral(Glossary(Setting) & Kind = Bead)
+    = (IsSeveral(Glossary(Setting) & Kind = Bead)
+         & Length(Each) != 0
          & Suiting(
              Glossary(Setting)
              & Kind = Yield(Glossary(Setting) & Kinds = Each & Scope(State) & Title = Title(Word(Asked)))
@@ -30,10 +30,10 @@ Asked & Bead & Kinds & Setting & State & Wanted -> Amassed
   Amassed = Lengthened(Nodes(Asked) & Setting & State & Wanted) when IsUnlisted
   Amassed = Valued(Node = Asked & Setting & State) when IsUnlisted = False
   IsUnlisted
-    = (Sureness(Takers = Takers(Glossary(Setting) & Kinds & Title = "List")) = 0
-         & (IsListed(Glossary(Setting) & Kind = Foremost(Kinds)) = False
-              | (Suiting(Glossary(Setting) & Kind = Foremost(Kinds) & Wanted = Bead) = "outright"
-                   & Suiting(Glossary(Setting) & Kind = Foremost(Kinds) & Wanted) != "outright")))
+    = (((Suiting(Glossary(Setting) & Kind = Foremost(Kinds) & Wanted = Bead) = "outright"
+               & Suiting(Glossary(Setting) & Kind = Foremost(Kinds) & Wanted) != "outright")
+            | IsListed(Glossary(Setting) & Kind = Foremost(Kinds)) = False)
+         & Sureness(Takers = Takers(Glossary(Setting) & Kinds & Title = "List")) = 0)
 
 Asked & Bead & Setting & State -> Straining
   Straining = Valued(Funnelled & Kind = Listed(Kind = Bead))
@@ -41,9 +41,9 @@ Asked & Bead & Setting & State -> Straining
       & IsSeveral(Glossary(Setting) & Kind = Bead)
       & Suiting(Glossary(Setting) & Kind(Funnelled) & Wanted = Bead) = "outright"
   Straining = Valued(Node = Asked & Setting & State)
-    when Funnelled(Nodes(Asked) & Setting & State) = Funnelled
-      & (IsSeveral(Glossary(Setting) & Kind = Bead) = False
-           | Suiting(Glossary(Setting) & Kind(Funnelled) & Wanted = Bead) != "outright")
+    when (IsSeveral(Glossary(Setting) & Kind = Bead) = False
+         | Suiting(Glossary(Setting) & Kind(Funnelled) & Wanted = Bead) != "outright")
+      & Funnelled(Nodes(Asked) & Setting & State) = Funnelled
   Straining = Valued(Node = Asked & Setting & State)
     when Funnelled(Nodes(Asked) & Setting & State) = Nothing
 
@@ -51,15 +51,15 @@ Asked & Setting & State & Wanted -> Summoned
   Bead = Member(Glossary(Setting) & Kind(Wanted))
   Inferences = Inferences(Glossary(Setting) & Nodes(Asked) & Scope(State))
   Summoned = Amassed(Asked & Bead & Kinds(Inferences) & Setting & State & Wanted)
-    when Length(Inferences) = 1 & Word(Asked) = "List" & IsNotable(Bead)
+    when IsNotable(Bead) & Length(Inferences) = 1 & Word(Asked) = "List"
   Summoned = Scattered(Asked & Bead & Kind = Foremost(Kinds(Inferences)) & Setting & State & Wanted)
-    when Length(Inferences) = 1 & IsNotable(Bead) = False
+    when IsNotable(Bead) = False & Length(Inferences) = 1
   Summoned = Straining(Asked & Bead & Setting & State)
-    when Length(Inferences) = 2 & Word(Asked) = "List" & IsNotable(Bead) = False
+    when IsNotable(Bead) = False & Length(Inferences) = 2 & Word(Asked) = "List"
   Summoned = Valued(Node = Asked & Setting & State)
-    when Length(Inferences) != 1 & (Length(Inferences) != 2 | Word(Asked) != "List" | IsNotable(Bead))
+    when (IsNotable(Bead) | Length(Inferences) != 2 | Word(Asked) != "List") & Length(Inferences) != 1
   Summoned = Valued(Node = Asked & Setting & State)
-    when Length(Inferences) = 1 & Word(Asked) != "List" & IsNotable(Bead)
+    when IsNotable(Bead) & Length(Inferences) = 1 & Word(Asked) != "List"
 
 Bead -> IsNotable
   IsNotable
@@ -104,15 +104,15 @@ Glossary & Kind & Wanted -> IsSheathed
   IsGeneric = (Length(Kinds(Applied)) != 0) when Wanted = Applied
   IsGeneric = False when Wanted != Applied
   IsSheathed
-    = (IsGeneric
-         & Body != ("" | Head(Kind = Wanted))
-         & Head(Kind) != ""
-         & Head(Kind) != Body
-         & IsAny(Title = Body) = False
+    = (Body != ("" | Head(Kind = Wanted))
          & Contains(
              Contained = Head(Body)
              & Head(Chain(Glossary & Kind = Simple(Title = Head(Kind))))
-           ))
+           )
+         & Head(Kind) != ""
+         & Head(Kind) != Body
+         & IsAny(Title = Body) = False
+         & IsGeneric)
 
 IsForeign = Bool
 IsGeneric = Bool
@@ -138,15 +138,15 @@ Node & Nodes & Setting & State & Wanted -> Strewn
 
 Node & Setting & State & Wanted -> Destined
   Destined = Claimed(Called & Setting & State & Wanted)
-    when Node = Called & IsLaw(Setting) = False & Word(Called) = Head(Kind = Wanted)
+    when IsLaw(Setting) = False & Node = Called & Word(Called) = Head(Kind = Wanted)
   Destined = Pouring(Kind = Simple(Title = "Html") & Mould = "Html" & Pieces = Quoted & Setting & State)
-    when Node = Quoted & IsSpliced(Pieces = Quoted & Setting & State & Wanted)
+    when IsSpliced(Pieces = Quoted & Setting & State & Wanted) & Node = Quoted
   Destined = Strewn(Node & Nodes = Sequence & Setting & State & Wanted) when Node = Sequence
   Destined = Summoned(Asked & Setting & State & Wanted) when Node = Asked
   Destined = Valued(Node & Setting & State)
-    when Node = Called & (IsLaw(Setting) | Word(Called) != Head(Kind = Wanted))
+    when (IsLaw(Setting) | Word(Called) != Head(Kind = Wanted)) & Node = Called
   Destined = Valued(Node & Setting & State)
-    when Node = Quoted & IsSpliced(Pieces = Quoted & Setting & State & Wanted) = False
+    when IsSpliced(Pieces = Quoted & Setting & State & Wanted) = False & Node = Quoted
   Destined = Valued(Node & Setting & State) when Node != (Asked | Called | Quoted | Sequence)
 
 Nodes -> Lone

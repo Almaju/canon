@@ -4,7 +4,7 @@ AppliedText = Text
 BracketDepth = Int
 
 BracketDepth & EdgeSign & FormWords -> EdgeRank
-  EdgeRank = 0 when First(FormWords) = FormWord & BracketDepth = 0 & WordText(FormWord) = EdgeSign
+  EdgeRank = 0 when BracketDepth = 0 & First(FormWords) = FormWord & WordText(FormWord) = EdgeSign
   EdgeRank = 0 when First(FormWords) = Nothing
   EdgeRank = EdgeRank(
     BracketDepth = BracketDepth + DepthStep(Text = WordText(FormWord))
@@ -12,7 +12,7 @@ BracketDepth & EdgeSign & FormWords -> EdgeRank
     & FormWords = Skipped(FormWords & 1)
   )
     + 1
-    when First(FormWords) = FormWord & (BracketDepth != 0 | WordText(FormWord) != EdgeSign)
+    when (BracketDepth != 0 | WordText(FormWord) != EdgeSign) & First(FormWords) = FormWord
 
 CommaRank = Int
 Cursor = Int
@@ -39,15 +39,15 @@ Cursor & Text -> NameStop
 
 Cursor & Text -> QuoteStop
   QuoteStop = 0 when ByteAt(Text & Cursor) = Nothing
-  QuoteStop = Cursor + 1 when ByteAt(Text & Cursor) = Byte & Byte = 34
+  QuoteStop = Cursor + 1 when Byte = 34 & ByteAt(Text & Cursor) = Byte
   QuoteStop = QuoteStop(Cursor = Cursor + 1 & Text)
-    when ByteAt(Text & Cursor) = Byte & Byte != 34 & Byte != 92
-  QuoteStop = QuoteStop(Cursor = Cursor + 2 & Text) when ByteAt(Text & Cursor) = Byte & Byte = 92
+    when Byte != 34 & Byte != 92 & ByteAt(Text & Cursor) = Byte
+  QuoteStop = QuoteStop(Cursor = Cursor + 2 & Text) when Byte = 92 & ByteAt(Text & Cursor) = Byte
 
 Cursor & Text -> WordHead
-  WordHead = Cursor when ByteAt(Text & Cursor) = Byte & Byte > 32
+  WordHead = Cursor when Byte > 32 & ByteAt(Text & Cursor) = Byte
   WordHead = Cursor when ByteAt(Text & Cursor) = Nothing
-  WordHead = WordHead(Cursor = Cursor + 1 & Text) when ByteAt(Text & Cursor) = Byte & Byte <= 32
+  WordHead = WordHead(Cursor = Cursor + 1 & Text) when Byte <= 32 & ByteAt(Text & Cursor) = Byte
 
 DepthStep = Int
 DotCount = Int
@@ -66,9 +66,9 @@ FormWords & Int -> NthWord
 
 FormWords -> DotCount
   DotCount = 0
-    when NthWord(FormWords & 2) != "." | IsNameWord(Text = NthWord(FormWords & 3)) = False
+    when IsNameWord(Text = NthWord(FormWords & 3)) = False | NthWord(FormWords & 2) != "."
   DotCount = DotCount(FormWords = Skipped(FormWords & 2)) + 1
-    when NthWord(FormWords & 2) = "." & IsNameWord(Text = NthWord(FormWords & 3))
+    when IsNameWord(Text = NthWord(FormWords & 3)) & NthWord(FormWords & 2) = "."
 
 FormWords -> FinalWords
   FinalWords = Taken(NameWords & 1) when NthWord(FormWords = NameWords & 2) != "<"
@@ -86,24 +86,24 @@ FormWords -> FormCount
 FormWords -> FormSort
   FormSort = "applied" when IsNameWord(Text = NthWord(FormWords & 1)) & NthWord(FormWords & 2) = "<"
   FormSort = "dotted"
-    when IsNameWord(Text = NthWord(FormWords & 1))
-      & NthWord(FormWords & 2) = "."
+    when DotCount(FormWords) != 0
       & IsDigitWord(Text = NthWord(FormWords & 3)) = False
+      & IsNameWord(Text = NthWord(FormWords & 1))
       & IsTypeWord(Text = NthWord(FormWords & DotCount(FormWords) * 2 + 1))
-      & DotCount(FormWords) != 0
-  FormSort = "plain"
-    when IsNameWord(Text = NthWord(FormWords & 1))
       & NthWord(FormWords & 2) = "."
+  FormSort = "plain"
+    when (DotCount(FormWords) = 0
+         | IsTypeWord(Text = NthWord(FormWords & DotCount(FormWords) * 2 + 1)) = False)
       & IsDigitWord(Text = NthWord(FormWords & 3)) = False
-      & (IsTypeWord(Text = NthWord(FormWords & DotCount(FormWords) * 2 + 1)) = False
-           | DotCount(FormWords) = 0)
+      & IsNameWord(Text = NthWord(FormWords & 1))
+      & NthWord(FormWords & 2) = "."
   FormSort = "plain"
     when IsNameWord(Text = NthWord(FormWords & 1)) & NthWord(FormWords & 2) != ("." | "<" | "^")
   FormSort = "plain" when IsNameWord(Text = NthWord(FormWords & 1)) = False
   FormSort = "ranked"
-    when IsNameWord(Text = NthWord(FormWords & 1))
+    when IsDigitWord(Text = NthWord(FormWords & 3))
+      & IsNameWord(Text = NthWord(FormWords & 1))
       & NthWord(FormWords & 2) = "."
-      & IsDigitWord(Text = NthWord(FormWords & 3))
   FormSort = "repeated"
     when IsNameWord(Text = NthWord(FormWords & 1)) & NthWord(FormWords & 2) = "^"
 
@@ -165,7 +165,7 @@ Int & Text -> RepeatedText
   RepeatedText = "{Text} 1" when Int <= 1
 
 Int -> IsNameByte
-  IsNameByte = (48 <= Int <= 57 | 65 <= Int <= 90 | Int = 95 | 97 <= Int <= 122)
+  IsNameByte = (48 <= Int <= 57 | 65 <= Int <= 90 | 97 <= Int <= 122 | Int = 95)
 
 IsDigitWord = Bool
 IsNameByte = Bool
@@ -173,11 +173,11 @@ IsNameWord = Bool
 IsSpaced = Bool
 
 IsSpaced & Text -> SignForm
-  SignForm = "&" when Text = "*" & IsSpaced
+  SignForm = "&" when IsSpaced & Text = "*"
   SignForm = "->" when Text = "=>"
-  SignForm = "|" when Text = "+" & IsSpaced
+  SignForm = "|" when IsSpaced & Text = "+"
   SignForm = SourceName(Text) when Text != ("*" | "+" | "=>")
-  SignForm = Text when Text = ("*" | "+") & IsSpaced = False
+  SignForm = Text when IsSpaced = False & Text = ("*" | "+")
 
 IsTypeWord = Bool
 IsWordForm = Bool
@@ -192,11 +192,11 @@ PieceTexts = List(Text)
 
 PieceTexts & Text -> AppliedText
   AppliedText = "{SourceName(Text)}({Joint(Mark = " & " & Texts = PieceTexts)})"
-    when (Text != "Option" | Length(PieceTexts) != 1) & (Text != "Result" | Length(PieceTexts) != 2)
+    when (Length(PieceTexts) != 1 | Text != "Option") & (Length(PieceTexts) != 2 | Text != "Result")
   AppliedText = Joint(Mark = " | " & Texts = (PieceTexts then "Nothing"))
-    when Text = "Option" & Length(PieceTexts) = 1
+    when Length(PieceTexts) = 1 & Text = "Option"
   AppliedText = Joint(Mark = " | " & Texts = PieceTexts)
-    when Text = "Result" & Length(PieceTexts) = 2
+    when Length(PieceTexts) = 2 & Text = "Result"
 
 PieceTexts -> MessagePieces
   MessagePieces = "" when Length(PieceTexts) = 0
@@ -219,28 +219,28 @@ TailText = Text
 
 Text & WordHead -> WordStop
   WordStop = DigitEdge(Cursor = WordHead & Source = Text)
-    when ByteAt(Text & WordHead) = Byte & IsNameByte(Byte) & 48 <= Byte <= 57
+    when 48 <= Byte <= 57 & ByteAt(Text & WordHead) = Byte & IsNameByte(Byte)
   WordStop = NameStop(Cursor = WordHead & Text)
-    when ByteAt(Text & WordHead) = Byte & IsNameByte(Byte) & (Byte < 48 | Byte > 57)
+    when (Byte < 48 | Byte > 57) & ByteAt(Text & WordHead) = Byte & IsNameByte(Byte)
   WordStop = QuoteStop(Cursor = WordHead + 1 & Text)
-    when ByteAt(Text & WordHead) = Byte
+    when Byte = 34
+      & ByteAt(Text & WordHead) = Byte
       & IsNameByte(Byte) = False
-      & Byte = 34
       & QuoteStop(Cursor = WordHead + 1 & Text) != 0
   WordStop = WordHead + 1
-    when ByteAt(Text & WordHead) = Byte
-      & Byte != 34
+    when Byte != 34
+      & ByteAt(Text & WordHead) = Byte
       & IsNameByte(Byte) = False
       & Substring(Text & From = WordHead & To = WordHead + 1) != ("->" | "=>")
   WordStop = WordHead + 1
-    when ByteAt(Text & WordHead) = Byte
+    when Byte = 34
+      & ByteAt(Text & WordHead) = Byte
       & IsNameByte(Byte) = False
-      & Byte = 34
       & QuoteStop(Cursor = WordHead + 1 & Text) = 0
   WordStop = WordHead + 1 when ByteAt(Text & WordHead) = Nothing
   WordStop = WordHead + 2
-    when ByteAt(Text & WordHead) = Byte
-      & Byte != 34
+    when Byte != 34
+      & ByteAt(Text & WordHead) = Byte
       & IsNameByte(Byte) = False
       & Substring(Text & From = WordHead & To = WordHead + 1) = ("->" | "=>")
 
@@ -254,7 +254,7 @@ Text -> IsDigitWord
   IsDigitWord = False when ByteAt(Text & 1) = Nothing
 
 Text -> IsNameWord
-  IsNameWord = (IsNameByte(Byte) & IsDigitWord(Text) = False) when ByteAt(Text & 1) = Byte
+  IsNameWord = (IsDigitWord(Text) = False & IsNameByte(Byte)) when ByteAt(Text & 1) = Byte
   IsNameWord = False when ByteAt(Text & 1) = Nothing
 
 Text -> IsTypeWord
@@ -263,9 +263,9 @@ Text -> IsTypeWord
 
 Text -> IsWordForm
   IsWordForm
-    = (IsNameWord(Text)
+    = ((Length(Text) > 1 & StartsWith(Text & "\""))
          | IsDigitWord(Text)
-         | (StartsWith(Text & "\"") & Length(Text) > 1)
+         | IsNameWord(Text)
          | Text
              = ("("
                    | ")"

@@ -17,7 +17,7 @@ Locution -> Appeals
   )
 
 Locution -> Emblem
-  Emblem = Conjoint(Mark = "" & Bundles = List(Locution & (Morsel -> Text = Emblem(Morsel))))
+  Emblem = Conjoint(Bundles = List(Locution & (Morsel -> Text = Emblem(Morsel))) & Mark = "")
 
 Locution -> Reversal
   Reversal = Reversed(List(Locution & (Morsel -> Morsel = Mirrored(Morsel))))
@@ -39,7 +39,7 @@ Morsel -> Appeals
   Appeals = List(Morsel) when Morsel = (Invocation | Keeping)
 
 Morsel -> Emblem
-  Emblem = "({Conjoint(Mark = "|" & Bundles = List(Bifurcation & (Locution -> Text = Emblem(Locution))))})"
+  Emblem = "({Conjoint(Bundles = List(Bifurcation & (Locution -> Text = Emblem(Locution))) & Mark = "|")})"
     when Morsel = Bifurcation
   Emblem = "({Emblem(Locution = Optional)})?" when Morsel = Optional
   Emblem = "({Emblem(Locution = Reiteration)})*" when Morsel = Reiteration

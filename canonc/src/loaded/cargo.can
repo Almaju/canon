@@ -13,7 +13,7 @@ Depot & Volumes -> Cargo | Fault
   Provided = Provided(Volumes = Loaded(Hauled))
   Unnamed = Filtered(
     Strays(Hauled)
-    & (IsVocal(Title(Stray)) = False & Contains(Key = Title(Stray) & Provided) = False)
+    & (Contains(Key = Title(Stray) & Provided) = False & IsVocal(Title(Stray)) = False)
   )
 
 Depot & Volumes -> Tallies

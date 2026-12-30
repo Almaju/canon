@@ -17,33 +17,33 @@ Depot & IsBinding & Title -> Tier
   Bundled = Filtered(Holding(Index(Depot) & Title) & Origin(Lodging(Volume)) = "canon")
   Near = Filtered(Bundled & IsBinding(Lodging(Volume)) = IsBinding)
   Tier = Bundled
-    when Length(Near) != 0 & IsTyped(Title & Volumes = Near) = False & IsTyped(Title & Volumes = Bundled)
+    when IsTyped(Title & Volumes = Bundled) & IsTyped(Title & Volumes = Near) = False & Length(Near) != 0
   Tier = Bundled when Length(Near) = 0
   Tier = Near
-    when Length(Near) != 0
-      & (IsTyped(Title & Volumes = Near) | IsTyped(Title & Volumes = Bundled) = False)
+    when (IsTyped(Title & Volumes = Bundled) = False | IsTyped(Title & Volumes = Near))
+      & Length(Near) != 0
 
 Depot & Lodging & Path & Title -> Modular
   Abroad = Filtered(
     Authors
-    & ((Path = Label(Depot & Lodging(Volume)) & Module(Lodging(Volume)) = "")
+    & ((Module(Lodging(Volume)) = "" & Path = Label(Depot & Lodging(Volume)))
          | Path = "{Label(Depot & Lodging(Volume))}.{Module(Lodging(Volume))}")
   )
   Authors = Authors(Depot & Title)
   Home = Filtered(
     Authors
-    & (Origin(Lodging(Volume)) = Origin(Lodging)
-         & ((Module(Lodging(Volume)) = Path & Path != "")
-              | (Module(Lodging(Volume)) = "" & Path = Label(Depot & Lodging))))
+    & (((Module(Lodging(Volume)) = "" & Path = Label(Depot & Lodging))
+            | (Module(Lodging(Volume)) = Path & Path != ""))
+         & Origin(Lodging(Volume)) = Origin(Lodging))
   )
   Modular = Abroad when Length(Home) = 0
   Modular = Home when Length(Home) != 0
 
 Depot & Lodging & There -> Route
   Route = "{Label(Depot & Lodging = There)}.{Module(There)}"
-    when Origin(Lodging) != Origin(There) & Module(There) != ""
+    when Module(There) != "" & Origin(Lodging) != Origin(There)
   Route = Label(Depot & Lodging = There) when Module(There) = ""
-  Route = Module(There) when Origin(Lodging) = Origin(There) & Module(There) != ""
+  Route = Module(There) when Module(There) != "" & Origin(Lodging) = Origin(There)
 
 Depot & Lodging -> Label
   Label = Origin(Lodging) when Origin(Lodging) != ""
@@ -52,11 +52,11 @@ Depot & Lodging -> Label
 Depot & Title & Volume & Volumes -> Rivals
   Rivals = Filtered(
     Foreign(Volumes = Authors(Depot & Title))
-    & (Origin(Lodging(Volume)) != "" & Length(Renderings(Title & Volume)) != 0)
+    & (Length(Renderings(Title & Volume)) != 0 & Origin(Lodging(Volume)) != "")
   )
-    when Origin(Lodging(Volume)) = "" & Length(Volumes) != 0 & Length(Foreign(Volumes)) = 0
+    when Length(Foreign(Volumes)) = 0 & Length(Volumes) != 0 & Origin(Lodging(Volume)) = ""
   Rivals = List()
-    when Origin(Lodging(Volume)) != "" | Length(Volumes) = 0 | Length(Foreign(Volumes)) != 0
+    when Length(Foreign(Volumes)) != 0 | Length(Volumes) = 0 | Origin(Lodging(Volume)) != ""
 
 Depot & Title & Volume -> Implied
   Beside = Filtered(
@@ -80,9 +80,9 @@ Depot & Title & Volume -> Sighted
 
 Depot & Title & Volumes -> IsOusting
   IsOusting
-    = (Length(Volumes) != 0
-         & Length(Foreign(Volumes)) = Length(Volumes)
-         & Length(Tier(Depot & IsBinding = False & Title)) != 0)
+    = (Length(Foreign(Volumes)) = Length(Volumes)
+         & Length(Tier(Depot & IsBinding = False & Title)) != 0
+         & Length(Volumes) != 0)
 
 Depot & Title -> Authors
   Authors = Distinguished(
@@ -95,9 +95,9 @@ Depot & Title -> IsShadowing
   IsShadowing = (Length(
      Filtered(
        Holding(Index(Depot) & Title)
-       & (Origin(Lodging(Volume)) = ""
-            & Stemmed(Place(Volume)) = Filed(Title)
-            & Length(Renderings(Title & Volume)) != 0)
+       & (Length(Renderings(Title & Volume)) != 0
+            & Origin(Lodging(Volume)) = ""
+            & Stemmed(Place(Volume)) = Filed(Title))
      )
    ) != 0)
 

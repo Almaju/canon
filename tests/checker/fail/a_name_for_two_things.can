@@ -1,0 +1,12 @@
+Found = Int
+Ints = List(Int)
+
+Ints -> Shown
+  Shown = "gone" when First(Ints) = Found & First(Reversed(Ints)) = Nothing
+  Shown = "none" when First(Ints) = Nothing
+  Shown = "same {Found}" when First(Ints) = Found & First(Reversed(Ints)) = Found
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Shown(Ints = (1 then 2)) then Shown(Ints = List(Int)())
+
+Shown = Text

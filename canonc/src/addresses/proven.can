@@ -84,7 +84,7 @@ Constituents & Items -> Upheld
 
 Declared & Glossary & Items -> Proven
   Meant = Meant(Declared)
-  Proven = Items when Meant = Cases & (Length(Upheld) = 0 | Length(Vow) != 0)
+  Proven = Items when (Length(Upheld) = 0 | Length(Vow) != 0) & Meant = Cases
   Proven = Sealed(
     Items
     & Told = Told(
@@ -95,7 +95,7 @@ Declared & Glossary & Items -> Proven
   )
     when Meant != Cases
   Proven = Sealed(Items & Told = Told(Cases & Items & Title) & Title)
-    when Meant = Cases & Length(Upheld) != 0 & Length(Vow) = 0
+    when Length(Upheld) != 0 & Length(Vow) = 0 & Meant = Cases
   Title = Title(Named(Declared))
   Upheld = Upheld(Constituents(Glossary & Kind = Meant) & Items)
   Vow = Vow(Declared & Glossary)
@@ -112,10 +112,10 @@ Declared & Glossary -> Vow
 Deepened = List(Item)
 
 Glossary & Items & Stack & Title -> Proven
-  IsAsked = IsProven(Items & Title) | Contains(Stack & Contained = Title)
+  IsAsked = Contains(Stack & Contained = Title) | IsProven(Items & Title)
   Known = Known(Title & Vocabulary(Glossary))
   Proven = Items when IsAsked
-  Proven = Items when IsAsked = False & Stated(Known) = Declared & Length(Parameters(Declared)) != 0
+  Proven = Items when IsAsked = False & Length(Parameters(Declared)) != 0 & Stated(Known) = Declared
   Proven = Items when IsAsked = False & Stated(Known) = Nothing
   Proven = Proven(
     Declared
@@ -127,14 +127,14 @@ Glossary & Items & Stack & Title -> Proven
         & Stack = (Stack then Title)
       )
   )
-    when IsAsked = False & Stated(Known) = Declared & Length(Parameters(Declared)) = 0
+    when IsAsked = False & Length(Parameters(Declared)) = 0 & Stated(Known) = Declared
 
 Glossary & Kind -> Constituents
+  Constituents = List() when IsListed(Glossary & Kind) & Kind = Applied & Title(Applied) != "List"
   Constituents = List() when Kind = (Nil | Outcomes | Passing | Untold)
-  Constituents = List() when Kind = Applied & IsListed(Glossary & Kind) & Title(Applied) != "List"
   Constituents = List(Title(Head(Kind = Member(Glossary & Kind))))
-    when Kind = Applied & IsListed(Glossary & Kind) & Title(Applied) = "List"
-  Constituents = List(Title(Title(Applied))) when Kind = Applied & IsListed(Glossary & Kind) = False
+    when IsListed(Glossary & Kind) & Kind = Applied & Title(Applied) = "List"
+  Constituents = List(Title(Title(Applied))) when IsListed(Glossary & Kind) = False & Kind = Applied
   Constituents = List(Within(Kind) & (Kind -> Title = Title(Head(Kind))))
     when Kind = (Cases | Parts)
 

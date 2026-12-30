@@ -3,9 +3,9 @@ Arrow & Datum & Decimal & Expr & Number & Quoted from canonc
 Decades = Int
 
 Decimal & Dotted -> Dotting
-  Dotting = Dotted when ByteAt(Decimal & Dotted) = Byte & Byte = 46
+  Dotting = Dotted when Byte = 46 & ByteAt(Decimal & Dotted) = Byte
   Dotting = Dotted when ByteAt(Decimal & Dotted) = Nothing
-  Dotting = Dotting(Decimal & Dotted = Dotted + 1) when ByteAt(Decimal & Dotted) = Byte & Byte != 46
+  Dotting = Dotting(Decimal & Dotted = Dotted + 1) when Byte != 46 & ByteAt(Decimal & Dotted) = Byte
 
 Decimal -> Fraction
   Fraction = Substring(Decimal & From = Dotting(Decimal & Dotted = 1) + 1 & To = Length(Decimal))
@@ -30,7 +30,7 @@ Dotting = Int
 Expr -> Grade | Nothing
   Grade = Float(Int = Number) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
   Grade = Grade(Decimal)
-    when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal & Grade(Decimal) = Grade
+    when Grade(Decimal) = Grade & Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
   Nothing when Length(Steps(Expr)) != 0
   Nothing when Length(Steps(Expr)) = 0 & Operand(Expr) != (Decimal | Number)
 

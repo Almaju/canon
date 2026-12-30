@@ -7,15 +7,15 @@ Arrow -> OrderProof
 
 Expr -> OrderProof
   OrderProof = "!"
-    when Passing(Expr) = Passing & Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) = 0
+    when Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) = 0 & Passing(Expr) = Passing
   OrderProof = ""
-    when Passing(Expr) = Passing
-      & (Goal(Passing) != ("Greater" | "Less" | "Ord" | "Order")
-           | (Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) != 0))
+    when ((Goal(Passing) = ("Greater" | "Less") & Length(Arguments(Passing)) != 0)
+         | Goal(Passing) != ("Greater" | "Less" | "Ord" | "Order"))
+      & Passing(Expr) = Passing
   OrderProof = "" when Passing(Expr) = Nothing
   OrderProof = OrderProof(Expr = Earlier(Expr))
-    when Passing(Expr) = Passing & Goal(Passing) = "Order"
-  OrderProof = PartRead(Expr = Earlier(Expr)) when Passing(Expr) = Passing & Goal(Passing) = "Ord"
+    when Goal(Passing) = "Order" & Passing(Expr) = Passing
+  OrderProof = PartRead(Expr = Earlier(Expr)) when Goal(Passing) = "Ord" & Passing(Expr) = Passing
 
 Expr -> PartRead
   PartRead = "" when Latest(Expr) = Nothing
@@ -28,7 +28,7 @@ PartRead = Text
 ProofTable = Map(Text & Text)
 
 Registrant -> IsOrderGiver
-  IsOrderGiver = (Title(Type = Made(Arrow)) = "Ord" & Length(Parameters(Arrow)) = 0)
+  IsOrderGiver = (Length(Parameters(Arrow)) = 0 & Title(Type = Made(Arrow)) = "Ord")
     when Item(Registrant) = Arrow
   IsOrderGiver = False when Item(Registrant) = (Signature | Typedef)
 

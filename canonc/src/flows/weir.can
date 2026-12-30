@@ -155,7 +155,7 @@ Inlet & Items & Named -> Spray
         )
           when Item = Typedef & Named(Type(Typedef)) = Named & Shape(Typedef) = Factors
         Spray = Spray
-          when Item = Typedef & (Named(Type(Typedef)) != Named | Shape(Typedef) = Variants)
+          when (Named(Type(Typedef)) != Named | Shape(Typedef) = Variants) & Item = Typedef
         Spray = Spray when Item = (Arrow | Signature)
       )
   )

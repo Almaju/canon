@@ -20,8 +20,8 @@ Bids = List(Text)
 Expr -> Invoked
   Invoked = Denoting(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
   Invoked = Invoked(Step) then Receiving(Expr)
-    when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Step
-  Invoked = List() when Length(Steps(Expr)) != 0 & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Length(Steps(Expr)) != 0
+  Invoked = List() when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Length(Steps(Expr)) != 0
   Invoked = List() when Length(Steps(Expr)) = 0 & Operand(Expr) != (Arrow | Call)
   Invoked = Vocables(Types = List(Type(Call))) when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
 
@@ -39,8 +39,8 @@ IsMetering = Bool
 Item -> IsMetering
   Bids = List(Summoned(Arrow) & (Title -> Text = Title)) when Item = Arrow
   IsMetering
-    = (Stem(Named(Type(Arrow))) = "Encoded" & Contains(Bids & Contained = "UnitDigits"))
-        | (Length(Inputs(Arrow)) = 1 & Contains(Bids & Contained = "UnitsRead"))
+    = (Contains(Bids & Contained = "UnitDigits") & Stem(Named(Type(Arrow))) = "Encoded")
+        | (Contains(Bids & Contained = "UnitsRead") & Length(Inputs(Arrow)) = 1)
     when Item = Arrow
   IsMetering = False when Item = (Signature | Typedef)
 
@@ -59,9 +59,9 @@ Item -> Summoned
     when Item = Typedef & Shape(Typedef) = Variants
 
 Operand -> Receiving
+  Receiving = List() when Capital(Named = Word) != Word & Operand = Word
   Receiving = List() when Operand != Word
-  Receiving = List() when Operand = Word & Capital(Named = Word) != Word
-  Receiving = List(Title(Word)) when Operand = Word & Capital(Named = Word) = Word
+  Receiving = List(Title(Word)) when Capital(Named = Word) = Word & Operand = Word
 
 Parameters & Vocables -> Unlettered
   Unlettered = Filtered(
@@ -84,8 +84,8 @@ Program -> Summoned
 Receiving = List(Title)
 
 Step -> Invoked
-  Invoked = "Byte" then Making(Step) when Step = Call & Making(Step) = "ByteAt"
-  Invoked = Denoting(Step) when Step = Call & Making(Step) != "ByteAt"
+  Invoked = "Byte" then Making(Step) when Making(Step) = "ByteAt" & Step = Call
+  Invoked = Denoting(Step) when Making(Step) != "ByteAt" & Step = Call
   Invoked = Denoting(Step) when Step = Match
   Invoked = List() when Step = (Field | Method | Try)
 

@@ -46,13 +46,13 @@ Bid & Title -> Sharing
 
 Bid -> IsFielded
   IsFielded
-    = (Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2
-         & (IsFull(Bid) | IsServed(Bid) = False))
+    = ((IsFull(Bid) | IsServed(Bid) = False)
+         & Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2)
 
 Bid -> IsFull
   IsFull
-    = (Length(Handful(Bid)) = Length(Slots(Registry(Bid) & Title = Goal(Bid)))
-         & Length(Filtered(Handful(Bid) & IsHoused(Bid & Title = Text) = False)) = 0)
+    = (Length(Filtered(Handful(Bid) & IsHoused(Bid & Title = Text) = False)) = 0
+         & Length(Handful(Bid)) = Length(Slots(Registry(Bid) & Title = Goal(Bid))))
 
 Bid -> IsServed
   IsServed = (Length(
@@ -72,33 +72,33 @@ Bid -> Mending
     Senses(Arguments(Bid) & Registry(Bid))
     & Mending(Claims = List(Text)() & Mended = List(Text)())
     & (Mending & Text -> Mending
-        = Amended(Mending & Sharing = Sharing(Bid & Title = Text) & Mold = Goal(Bid) & Title = Text)
+        = Amended(Mending & Mold = Goal(Bid) & Sharing = Sharing(Bid & Title = Text) & Title = Text)
       )
   )
 
 Bid -> Shares
-  Shares = Components(Arrow) when IsFielded(Bid) = False & First(Sole(Bid)) = Arrow
-  Shares = List(Text)() when IsFielded(Bid) = False & First(Sole(Bid)) = Nothing
+  Shares = Components(Arrow) when First(Sole(Bid)) = Arrow & IsFielded(Bid) = False
+  Shares = List(Text)() when First(Sole(Bid)) = Nothing & IsFielded(Bid) = False
   Shares = Slots(Registry(Bid) & Title = Goal(Bid)) when IsFielded(Bid)
 
 Bid -> Sole
   Plenty = Filtered(Makings(Registry(Bid) & Title = Goal(Bid)) & Length(Components(Arrow)) >= 2)
   Sole = List(Arrow)()
-    when Length(Plenty) != 1
-      | Length(
-          Filtered(
-            Makings(Registry(Bid) & Title = Goal(Bid))
-            & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
-          )
-        ) != 0
+    when Length(
+        Filtered(
+          Makings(Registry(Bid) & Title = Goal(Bid))
+          & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
+        )
+      ) != 0
+      | Length(Plenty) != 1
   Sole = Plenty
-    when Length(Plenty) = 1
-      & Length(
-          Filtered(
-            Makings(Registry(Bid) & Title = Goal(Bid))
-            & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
-          )
-        ) = 0
+    when Length(
+        Filtered(
+          Makings(Registry(Bid) & Title = Goal(Bid))
+          & Length(Filtered(Inputs(Arrow) & Exponent(Type) != 1)) != 0
+        )
+      ) = 0
+      & Length(Plenty) = 1
 
 Bid -> Unfurnished
   Unfurnished = Claims(Mending(Bid)) when IsBuilding(Bid) & IsRebuilt(Bid)
@@ -121,19 +121,19 @@ Mending & Mold & Sharing & Title -> Amended
                 Linked(Mark = "` or `" & Texts = Sharing)
               }`")
   )
-    when Title != "<unknown>" & First(Sharing) = Text & Length(Sharing) > 1
+    when First(Sharing) = Text & Length(Sharing) > 1 & Title != "<unknown>"
   Amended = Mending(Mending & Claims = (Claims(Mending) then "`{Text}` is given twice"))
-    when Title != "<unknown>"
-      & Length(Sharing) <= 1
+    when Contains(Contained = Text & Mended(Mending))
       & First(Sharing) = Text
-      & Contains(Contained = Text & Mended(Mending))
+      & Length(Sharing) <= 1
+      & Title != "<unknown>"
   Amended = Mending(Mending & Claims = (Claims(Mending) then "a `{Mold}` has no `{Title}`"))
-    when Title != "<unknown>" & First(Sharing) = Nothing
+    when First(Sharing) = Nothing & Title != "<unknown>"
   Amended = Mending(Mending & Mended = (Mended(Mending) then Sharing))
-    when Title != "<unknown>"
-      & Length(Sharing) <= 1
+    when Contains(Contained = Text & Mended(Mending)) = False
       & First(Sharing) = Text
-      & Contains(Contained = Text & Mended(Mending)) = False
+      & Length(Sharing) <= 1
+      & Title != "<unknown>"
 
 Plenty = Makings
 Shares = List(Text)

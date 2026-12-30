@@ -8,16 +8,16 @@ ImportPlace = Text
 
 ImportPlace & NearOrigin & OwnerName -> SoughtFolder
   SoughtFolder = ""
-    when (NearOrigin = "" & ImportPlace = OwnerName) | (NearOrigin != "" & ImportPlace = NearOrigin)
+    when (ImportPlace = NearOrigin & NearOrigin != "") | (ImportPlace = OwnerName & NearOrigin = "")
   SoughtFolder = Text(ImportPlace)
-    when (NearOrigin != "" | ImportPlace != OwnerName) & (NearOrigin = "" | ImportPlace != NearOrigin)
+    when (ImportPlace != NearOrigin | NearOrigin = "") & (ImportPlace != OwnerName | NearOrigin != "")
 
 ImportPlace & NearRow & OpenNear & OwnerName -> IsSought
   IsSought
-    = (NearOrigin(NearRow) = NearOrigin(OpenNear)
-           & NearFolder(NearRow) = SoughtFolder(ImportPlace & NearOrigin(OpenNear) & OwnerName))
-        | (NearOrigin(NearRow) = BeforeText(Separator = "." & Text(ImportPlace))
-             & NearFolder(NearRow) = AfterText(Separator = "." & Text(ImportPlace)))
+    = (NearFolder(NearRow) = AfterText(Separator = "." & Text(ImportPlace))
+           & NearOrigin(NearRow) = BeforeText(Separator = "." & Text(ImportPlace)))
+        | (NearFolder(NearRow) = SoughtFolder(ImportPlace & NearOrigin(OpenNear) & OwnerName)
+             & NearOrigin(NearRow) = NearOrigin(OpenNear))
 
 ImportSight = ImportNames & ImportPlace
 ImportSights = List(ImportSight)
@@ -28,10 +28,10 @@ NearNth = Int
 
 NearNth & Sheets -> NearRow
   NearRow = NearRow(
-    NearFolder = Text(Module(Lodging(Origin = Sheet(Nth = 2 & Sheets) & Place = Sheet(Nth = 3 & Sheets))))
+    NearBerth = Text(Sheet(Nth = 3 & Sheets))
+    & NearFolder = Text(Module(Lodging(Origin = Sheet(Nth = 2 & Sheets) & Place = Sheet(Nth = 3 & Sheets))))
     & NearOrigin = Text(Sheet(Nth = 2 & Sheets))
     & NearPath = Text(Sheet(Nth = 1 & Sheets))
-    & NearBerth = Text(Sheet(Nth = 3 & Sheets))
     & NearNth
   )
 

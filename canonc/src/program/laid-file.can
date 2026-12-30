@@ -24,8 +24,8 @@ HeadRow & LaidNth & LaidScan & LaidSize & LaidSlot & RowRank -> GrownScan
 
 HeadRow -> IsLaidOut
   IsLaidOut
-    = (EndsWith(Text(HeadPath(HeadRow)) & ".md") = False
-         & Contains(Text(HeadPath(HeadRow)) & "@") = False)
+    = (Contains(Text(HeadPath(HeadRow)) & "@") = False
+         & EndsWith(Text(HeadPath(HeadRow)) & ".md") = False)
 
 HeadRows & LaidScan & RowRank -> SteppedScan
   IsFull = (LaidNth(LaidScan) = 0 | LaidSize(LaidScan) + HeadSize(HeadRow) >= 262144)
@@ -38,7 +38,7 @@ HeadRows & LaidScan & RowRank -> SteppedScan
     & LaidSlot = LaidSlot(LaidScan) + 1
     & RowRank
   )
-    when At(HeadRows & RowRank) = HeadRow & IsLaidOut(HeadRow) & IsFull
+    when At(HeadRows & RowRank) = HeadRow & IsFull & IsLaidOut(HeadRow)
   SteppedScan = GrownScan(
     HeadRow
     & LaidNth = LaidNth(LaidScan) + 1
@@ -47,7 +47,7 @@ HeadRows & LaidScan & RowRank -> SteppedScan
     & LaidSlot(LaidScan)
     & RowRank
   )
-    when At(HeadRows & RowRank) = HeadRow & IsLaidOut(HeadRow) & IsFull = False
+    when At(HeadRows & RowRank) = HeadRow & IsFull = False & IsLaidOut(HeadRow)
   SteppedScan = PassedScan when At(HeadRows & RowRank) = HeadRow & IsLaidOut(HeadRow) = False
   SteppedScan = PassedScan when At(HeadRows & RowRank) = Nothing
 

@@ -14,14 +14,14 @@ Bay & Type & TypeFacts -> IsLikened
 Behest & TypeFacts -> IsMisplaced
   IsMisplaced
     = (Genre(Maxim(Behest)) = "word"
-         & SortPlace(TypeFacts) != 0
-         & Length(Wreath(Appraisal(Maxim(Behest)))) > 1
          & Length(
              Filtered(
                CarrierViews(TypeFacts)
                & IsStanding(Types(CarrierView) & Wreath(Appraisal(Maxim(Behest))))
              )
-           ) = 0)
+           ) = 0
+         & Length(Wreath(Appraisal(Maxim(Behest)))) > 1
+         & SortPlace(TypeFacts) != 0)
 
 Behest & TypeFacts -> LabelledFacts | Rebuff
   LabelledFacts = Vetted when Vetted(Behest & TypeFacts) = Vetted
@@ -46,17 +46,17 @@ Behest & TypeFacts -> Vetted | Rebuff
       & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest)))))) != 1
   Rebuff = "the image must match the element type"
     when Genre(Maxim(Behest)) = "list"
-      & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest)))))) = 1
       & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts) = False
+      & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest)))))) = 1
   Rebuff = "two measures of one type"
     when Genre(Maxim(Behest)) = "measure" & IsUncached = False & MeasureName(TypeFacts) != ""
   Vetted = TypeFacts
-    when Genre(Maxim(Behest)) != ("count" | "list" | "measure")
-      | (Genre(Maxim(Behest)) = "count" & ImageWord = "Int")
+    when (Genre(Maxim(Behest)) = "count" & ImageWord = "Int")
       | (Genre(Maxim(Behest)) = "list"
+           & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts)
            & Length(Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(Behest))))))
-               = 1
-           & IsLikened(Bay(Maxim(Behest)) & Type = ImageType & TypeFacts))
+               = 1)
+      | Genre(Maxim(Behest)) != ("count" | "list" | "measure")
   Vetted = TypeFacts(
     TypeFacts
     & Growths(Maxim(Behest))
@@ -69,9 +69,9 @@ Behests & TypeFacts -> Husbanded | Rebuff
   Husbanded = Husbanded(Behests = Skipped(Behests & 1) & TypeFacts = LabelledFacts(Behest & TypeFacts))
     when First(Behests) = Behest
   Husbanded = TypeFacts
-    when First(Behests) = Nothing & (SizeGap(TypeFacts) < 0 | MeasureName(TypeFacts) != "")
+    when (MeasureName(TypeFacts) != "" | SizeGap(TypeFacts) < 0) & First(Behests) = Nothing
   Rebuff = "a gap needs a measure"
-    when First(Behests) = Nothing & SizeGap(TypeFacts) >= 0 & MeasureName(TypeFacts) = ""
+    when First(Behests) = Nothing & MeasureName(TypeFacts) = "" & SizeGap(TypeFacts) >= 0
 
 Husbanded = TypeFacts
 ImageType = Type
@@ -99,11 +99,11 @@ Text & Type -> IsSeated
         | (IsKnot(Text) = False & Stem(Named(Type)) != "" & Text(Stem(Named(Type))) = Text)
 
 Types & Wreath -> IsStanding
-  IsStanding = False when First(Wreath) = Text & First(Types) = Nothing
+  IsStanding = False when First(Types) = Nothing & First(Wreath) = Text
   IsStanding = IsStanding(Types = Skipped(Types & 1) & Wreath = Skipped(Wreath & 1))
-    when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type)
+    when First(Types) = Type & First(Wreath) = Text & IsSeated(Text & Type)
   IsStanding = IsStanding(Types = Skipped(Types & 1) & Wreath)
-    when First(Wreath) = Text & First(Types) = Type & IsSeated(Text & Type) = False
+    when First(Types) = Type & First(Wreath) = Text & IsSeated(Text & Type) = False
   IsStanding = True when First(Wreath) = Nothing
 
 Vetted = TypeFacts

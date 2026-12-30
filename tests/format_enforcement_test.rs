@@ -275,8 +275,8 @@ Model -> IsClosed
   IsClosed = Done(Model)
 
 Model -> IsLate
-  IsLate = False when Limit(Model) > 2 | Done(Model)
-  IsLate = True when Limit(Model) <= 2 & Done(Model) = False
+  IsLate = False when Done(Model) | Limit(Model) > 2
+  IsLate = True when Done(Model) = False & Limit(Model) <= 2
 
 Models = List(Model)
 
@@ -306,8 +306,8 @@ const LONGER: [(&str, &str); 8] = [
         "IsClosed = Done(Model)",
         "IsClosed = (Done(Model) != False)",
     ),
-    ("| Done(Model)\n", "| Done(Model) = True\n"),
-    ("Done(Model) = False\n", "Done(Model) != True\n"),
+    ("when Done(Model) |", "when Done(Model) = True |"),
+    ("Done(Model) = False &", "Done(Model) != True &"),
     ("Models & IsLate(Model))", "Models & IsLate(Model) = True)"),
     (
         "Models & IsLate(Model))",
@@ -376,6 +376,44 @@ fn a_shape_is_said_in_one_way() {
         let (code, said) = canon(&["check"], &file);
         assert_eq!(code, Some(1), "{long}: {said}");
         canon(&["check", "--fix"], &file);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), short);
+    }
+}
+
+#[test]
+fn a_condition_is_written_in_one_way() {
+    let file = scratch("condition").join("main.can");
+    let short = r#"Bill = Int
+
+Bill & Name -> Fee
+  Fee = 1 when 0 < Bill < 100 & Name != ("Ada" | "Bob")
+  Fee = 2 when Bill <= 0 | Bill >= 100 | Name = ("Ada" | "Bob")
+
+Fee = Int
+Name = Text
+
+Run -> Nothing ! MonotonicClock & Output
+  ! Slept(Duration = 1 min)
+  ! new Output = old Output then 1.0 then 1500.0 then Fee(Bill = 3 & Name = "Eve")
+"#;
+    for (one, other) in [
+        (
+            "0 < Bill < 100 & Name != (\"Ada\" | \"Bob\")",
+            "Name != (\"Ada\" | \"Bob\") & 0 < Bill < 100",
+        ),
+        ("Bill <= 0 | Bill >= 100", "Bill >= 100 | Bill <= 0"),
+        ("Bill <= 0", "0 >= Bill"),
+        ("Name != (\"Ada\" | \"Bob\")", "Name != (\"Bob\" | \"Ada\")"),
+        ("Bill = 3 & Name = \"Eve\"", "Name = \"Eve\" & Bill = 3"),
+        ("1 min", "60 s"),
+        ("1.0 then 1500.0", "1e0 then 1.5e3"),
+    ] {
+        assert_eq!(short.matches(one).count(), 1, "{one}");
+        std::fs::write(&file, short.replace(one, other)).unwrap();
+        let (code, said) = canon(&["check"], &file);
+        assert_eq!(code, Some(1), "{other}: {said}");
+        let (code, said) = canon(&["check", "--fix"], &file);
+        assert_eq!(code, Some(0), "{other}: {said}");
         assert_eq!(std::fs::read_to_string(&file).unwrap(), short);
     }
 }

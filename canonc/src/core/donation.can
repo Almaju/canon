@@ -7,21 +7,21 @@ Bequest = Kind
 
 Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted -> Donation
   Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
+    when (IsLaw(Setting)
+         | IsNarrated(Kind(Wanted) & State) = False
+         | Kind(Wanted) != Simple(Title(Word)))
+      & Node = Word
+  Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
+    when IsPlainest(Cradle & Glossary(Setting) & Node & Wanted) = False & Node = Called
+  Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
     when Node != (Called | Word)
-  Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
-    when Node = Called & IsPlainest(Cradle & Glossary(Setting) & Node & Wanted) = False
-  Donation = Endorsed(Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted)
-    when Node = Word
-      & (IsLaw(Setting)
-           | Kind(Wanted) != Simple(Title(Word))
-           | IsNarrated(Kind(Wanted) & State) = False)
   Donation = Plainly(Expr = Worded(Title = Cored(Title(Word))) & Kind(Wanted))
-    when Node = Word
-      & IsLaw(Setting) = False
-      & Kind(Wanted) = Simple(Title(Word))
+    when IsLaw(Setting) = False
       & IsNarrated(Kind(Wanted) & State)
+      & Kind(Wanted) = Simple(Title(Word))
+      & Node = Word
   Donation = Principal(Node = Given(Called) & Setting & State)
-    when Node = Called & IsPlainest(Cradle & Glossary(Setting) & Node & Wanted)
+    when IsPlainest(Cradle & Glossary(Setting) & Node & Wanted) & Node = Called
 
 Bequest & Cradle & IsSole & IsVying & Manner & Node & Setting & State & Wanted -> Endorsed
   Destined = Destined(Node & Setting & State & Wanted = Bequest)
@@ -69,32 +69,32 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Node & Setting & Wanted -> Mo
 
 Cradle & Expr & IsSole & IsVying & Kind & Manner & Setting & Wanted -> Course
   Course = "asis"
-    when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = False & IsKept
+    when IsKept & IsLoosely = False & IsNaming = False & IsParted = False & Manner = Outright
   Course = "asis" when IsLoosely
   Course = "climbs" when IsLoosely = False & IsNaming = False & Manner = Climbing
   Course = "coerced"
-    when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = False & IsKept = False
+    when IsKept = False & IsLoosely = False & IsNaming = False & IsParted = False & Manner = Outright
   Course = "coerced" when IsLoosely = False & IsNaming = False & Manner = Naming
   Course = "name" when IsLoosely = False & IsNaming
-  Course = "part" when IsLoosely = False & IsNaming = False & Manner = Outright & IsParted = True
+  Course = "part" when IsLoosely = False & IsNaming = False & IsParted = True & Manner = Outright
   IsKept
-    = (IsSeveral(Glossary(Setting) & Kind = Wanted) = False
-         & IsCase(Kind & Setting & Wanted) = False)
+    = (IsCase(Kind & Setting & Wanted) = False
+         & IsSeveral(Glossary(Setting) & Kind = Wanted) = False)
   IsLoosely
-    = (Manner = Naming & Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)))
-        | (IsLaw(Setting) = False
-             & Head(Kind = Root(Glossary(Setting) & Kind)) != ""
-             & IsAny(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind)))))
+    = (Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)) & Manner = Naming)
+        | (Head(Kind = Root(Glossary(Setting) & Kind)) != ""
+             & IsAny(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind))))
+             & IsLaw(Setting) = False)
   IsNaming
     = (IsSole = False
          & IsWritten(Expr & Setting)
          & IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))))
   IsParted
-    = (IsVying
+    = (Head(Kind = Wanted) != ""
          & Head(Kind) != Head(Kind = Wanted)
-         & Head(Kind = Wanted) != ""
-         & Length(Within(Kind(Wanted))) = 0
-         & IsAny(Title = Title(Head(Kind = Wanted))) = False)
+         & IsAny(Title = Title(Head(Kind = Wanted))) = False
+         & IsVying
+         & Length(Within(Kind(Wanted))) = 0)
 
 Cradle & Glossary & Node & Wanted -> IsPlainest
   IsPlainest
@@ -118,6 +118,6 @@ IsSole = Bool
 IsVying = Bool
 
 Kind & State -> IsNarrated
-  IsNarrated = (Length(Filtered(Tellings(State) & (Kind(Telling) = Kind & IsBare(Expr(Telling))))) != 0)
+  IsNarrated = (Length(Filtered(Tellings(State) & (IsBare(Expr(Telling)) & Kind(Telling) = Kind))) != 0)
 
 Moulded = Coerced

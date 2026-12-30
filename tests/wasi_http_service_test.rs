@@ -173,9 +173,9 @@ fn wasi_http_service_router_package() {
         r"HtmlResponse & NotFound & Segments from router
 
 Request -> Response
-  Response = HtmlResponse(<p>{Text}</p>) when Path(Request) = Path & At(Segments(Path) & 2) = Text
+  Response = HtmlResponse(<p>{Text}</p>) when At(Segments(Path) & 2) = Text & Path(Request) = Path
+  Response = NotFound() when At(Segments(Path) & 2) = Nothing & Path(Request) = Path
   Response = NotFound() when Path(Request) = Nothing
-  Response = NotFound() when Path(Request) = Path & At(Segments(Path) & 2) = Nothing
 ",
     )
     .unwrap();

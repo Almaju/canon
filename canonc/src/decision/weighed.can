@@ -9,12 +9,12 @@ Augend & Glossary & Label & Left & Right & Scope -> Mismatch | Nothing
     }: {Label} takes two of one kind"
     & Node = Left
   )
-    when Sized(Glossary & Kind = Augend) != Sized(Glossary & Kind = Addend)
+    when IsVague(Kind = Addend) = False
       & IsVague(Kind = Augend) = False
-      & IsVague(Kind = Addend) = False
+      & Sized(Glossary & Kind = Augend) != Sized(Glossary & Kind = Addend)
   Nothing
-    when Sized(Glossary & Kind = Augend) != Sized(Glossary & Kind = Addend)
-      & (IsVague(Kind = Augend) | IsVague(Kind = Addend))
+    when (IsVague(Kind = Addend) | IsVague(Kind = Augend))
+      & Sized(Glossary & Kind = Augend) != Sized(Glossary & Kind = Addend)
   Nothing when Sized(Glossary & Kind = Augend) = Sized(Glossary & Kind = Addend)
 
 Bearing = Verdict
@@ -52,7 +52,7 @@ Glossary & Kind & Object & Operator & State & Subject -> Weighed | Fault
         ) = Nothing
   Weighed = Casing(Kind & Node = Subject)
     when IsGone(Glossary & Kind & Node = Subject & State) = False & IsWaiting(Glossary & Kind & State)
-  Weighed = Settled(IsTrue = (Operator = "!=" & (IsFree(State) | Kind = Nil)))
+  Weighed = Settled(IsTrue = ((IsFree(State) | Kind = Nil) & Operator = "!="))
     when IsGone(Glossary & Kind & Node = Subject & State)
 
 Glossary & Kind & State -> IsWaiting
@@ -68,13 +68,13 @@ Head & Object & Operator & State & Subject -> Bearing
     & Node = Subject
     & Stance(Operator)
   )
-    when Head = "Int" & Amount(Node = Object) = Amount
+    when Amount(Node = Object) = Amount & Head = "Int"
   Bearing = Checked(Node = Single(Object & Operator & Subject) & State)
     when Head = "Float" & Operator != "!="
   Bearing = Flipped(Verdict = Checked(Node = Single(Object & Operator = "=" & Subject) & State))
     when Head = "Float" & Operator = "!="
   Bearing = Phrased(Object & Operator & State & Subject)
-    when Head = "Int" & Amount(Node = Object) = Nothing
+    when Amount(Node = Object) = Nothing & Head = "Int"
   Bearing = Phrased(Object & Operator & State & Subject) when Head != ("Float" | "Int")
 
 IsSaid = Bool
@@ -83,18 +83,18 @@ IsWaiting = Bool
 
 Kept & Like & Node & Remaining & Stance -> Bounding
   Bounding = No when Length(Kept) = 0
-  Bounding = Sizing(Like & Node & Stance) when Length(Kept) != 0 & Kept != Ranges(Remaining)
-  Bounding = Yes when Length(Kept) != 0 & Kept = Ranges(Remaining)
+  Bounding = Sizing(Like & Node & Stance) when Kept != Ranges(Remaining) & Length(Kept) != 0
+  Bounding = Yes when Kept = Ranges(Remaining) & Length(Kept) != 0
 
 Kind -> IsVague
-  IsVague = (Kind = Untold | IsAny(Title = Title(Head(Kind))))
+  IsVague = (IsAny(Title = Title(Head(Kind))) | Kind = Untold)
 
 Label = Text
 Mismatch = Fault
 
 Node & State & Text -> Recited
-  Recited = No when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) != 0
-  Recited = Reciting(Node) when Length(Sole) = 0 & Length(Echoed(Text & Wordings = Spelt)) = 0
+  Recited = No when Length(Echoed(Text & Wordings = Spelt)) != 0 & Length(Sole) = 0
+  Recited = Reciting(Node) when Length(Echoed(Text & Wordings = Spelt)) = 0 & Length(Sole) = 0
   Recited = Settled(IsTrue = (Length(Echoed(Text & Wordings = Sole)) != 0)) when Length(Sole) != 0
   Sole = Filtered(Spelt & IsOne(Wording))
   Spelt = Filtered(Wordings(State) & Node(Wording) = Node)
@@ -104,22 +104,22 @@ Object & Operator & State & Subject -> Phrased
     IsContrary = (Operator = "!=")
     & Verdict = Recited(Node = Subject & State & Text = Raw(Pieces = Quoted))
   )
-    when Object = Quoted & IsRaw(Pieces = Quoted) & Operator = ("!=" | "=")
+    when IsRaw(Pieces = Quoted) & Object = Quoted & Operator = ("!=" | "=")
   Phrased = Related(Object & Operator & State & Subject)
-    when Object = Quoted & (IsRaw(Pieces = Quoted) = False | Operator != ("!=" | "="))
+    when (IsRaw(Pieces = Quoted) = False | Operator != ("!=" | "=")) & Object = Quoted
   Phrased = Related(Object & Operator & State & Subject) when Object != Quoted
 
 Object & Operator & State & Subject -> Related
-  Related = No when Subject != Node(Object) & BitAnd(Relating & Stance(Operator)) = 0
+  Related = No when BitAnd(Relating & Stance(Operator)) = 0 & Subject != Node(Object)
   Related = Relation(Left = Subject & Right = Object & Stance(Operator))
-    when Subject != Node(Object)
-      & BitAnd(Relating & Stance(Operator)) != 0
+    when BitAnd(Relating & Stance(Operator)) != 0
       & BitAnd(Relating & Stance(Operator)) != Relating
+      & Subject != Node(Object)
   Related = Settled(IsTrue = (BitAnd(Stance(Operator) & 2) != 0)) when Subject = Node(Object)
   Related = Yes
-    when Subject != Node(Object)
-      & BitAnd(Relating & Stance(Operator)) != 0
+    when BitAnd(Relating & Stance(Operator)) != 0
       & BitAnd(Relating & Stance(Operator)) = Relating
+      & Subject != Node(Object)
   Relating = Relating(Object & State & Subject)
 
 Object & State & Subject -> Relating
@@ -134,8 +134,8 @@ Object & State & Subject -> Relating
             & Left(Relation) = Node(Object)
             & Right(Relation) = Node(Subject)
         Int = Int
-          when (Left(Relation) != Node(Subject) | Right(Relation) != Node(Object))
-            & (Left(Relation) != Node(Object) | Right(Relation) != Node(Subject))
+          when (Left(Relation) != Node(Object) | Right(Relation) != Node(Subject))
+            & (Left(Relation) != Node(Subject) | Right(Relation) != Node(Object))
       )
   )
 

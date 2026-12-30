@@ -57,9 +57,9 @@ FrontierKeys & KnownKeys & Lore -> ReachedKeys
     & KnownKeys = (KnownKeys then Text)
     & Lore
   )
-    when First(FrontierKeys) = Text & Contains(Contained = Text & KnownKeys) = False
+    when Contains(Contained = Text & KnownKeys) = False & First(FrontierKeys) = Text
   ReachedKeys = ReachedKeys(FrontierKeys = Skipped(FrontierKeys & 1) & KnownKeys & Lore)
-    when First(FrontierKeys) = Text & Contains(Contained = Text & KnownKeys)
+    when Contains(Contained = Text & KnownKeys) & First(FrontierKeys) = Text
 
 GivenHomes = List(Text)
 GivenLeaves = List(Text)

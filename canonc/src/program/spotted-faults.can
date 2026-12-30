@@ -30,13 +30,13 @@ SoughtPieces = List(Text)
 
 SoughtPieces & SoughtWords & SpotText & WordStart -> SpotPlace
   IsWhole
-    = (IsWordAt(Cursor = WordEnd - Length(SoughtWords) - 1 & SpotText) = False
-         & IsWordAt(Cursor = WordEnd & SpotText) = False)
+    = (IsWordAt(Cursor = WordEnd & SpotText) = False
+         & IsWordAt(Cursor = WordEnd - Length(SoughtWords) - 1 & SpotText) = False)
   SpotPlace = "" when Length(Taken(SoughtPieces & 2)) < 2
   SpotPlace = "{WordEnd - Length(SoughtWords)}:{WordEnd}"
-    when Length(Taken(SoughtPieces & 2)) >= 2 & IsWhole
+    when IsWhole & Length(Taken(SoughtPieces & 2)) >= 2
   SpotPlace = SpotPlace(SoughtPieces = Skipped(SoughtPieces & 1) & SoughtWords & SpotText & WordStart = WordEnd)
-    when Length(Taken(SoughtPieces & 2)) >= 2 & IsWhole = False
+    when IsWhole = False & Length(Taken(SoughtPieces & 2)) >= 2
   WordEnd = WordStart + Length(Sheet(Nth = 1 & Sheets = SoughtPieces)) + Length(SoughtWords)
 
 SoughtWords = Text
@@ -103,7 +103,7 @@ SpotGroups = Sheets
 SpotPath = Text
 
 SpotPath & SpotPlace & SpotText & SpotWords -> SpotRow
-  LeadLines = Split(Separator = "\n" & Text = Substring(Text = "{SpotText}" & From = 1 & To = SpotStart - 1))
+  LeadLines = Split(Separator = "\n" & Text = Substring(From = 1 & Text = "{SpotText}" & To = SpotStart - 1))
   SpotEnd = PlainNumber(Text = AfterText(Separator = ":" & Text(SpotPlace)))
   SpotRow = Sheaf(
     SheafTexts = ("{SpotPath}"

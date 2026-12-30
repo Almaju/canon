@@ -5,10 +5,10 @@ Flagged -> Word
   Word = "yes" when Flagged
 
 Int & Mark -> Flagged
-  Flagged = (Mark = "a" & (Int > 3 | Int = 0))
+  Flagged = ((Int = 0 | Int > 3) & Mark = "a")
 
 Int & Mark -> Word
-  Word = Word(Flagged = (Mark = "a" & (Int > 3 | Int = 0)))
+  Word = Word(Flagged = ((Int = 0 | Int > 3) & Mark = "a"))
 
 Mark = Text
 

@@ -38,13 +38,13 @@ ItemMark & RosterText -> OwnMarks
     Filtered(
       Lines(Text(RosterText))
       & (Substring(
-             Text = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
-             & From = 1
+             From = 1
+             & Text = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
              & To = 1
            ) = ItemMark
            & Substring(
-               Text = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
-               & From = 3
+               From = 3
+               & Text = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
                & To = 3
              ) = "w")
     )

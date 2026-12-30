@@ -29,16 +29,16 @@ Coefficient & Fellow -> Apportionment
     Oddment = Lengthy(Remainder(Trunk(Coefficient) & Trunk(Coefficient = Fellow)))
     & Proportion = Lengthy(Quotient(Trunk(Coefficient) & Trunk(Coefficient = Fellow)))
   )
-    when Crown(Coefficient) = 0 & Crown(Coefficient = Fellow) = 0 & Trunk(Coefficient = Fellow) != 0
+    when Crown(Coefficient = Fellow) = 0 & Crown(Coefficient) = 0 & Trunk(Coefficient = Fellow) != 0
   Apportionment = Apportionment(Oddment = Coefficient & Proportion = Lengthy(0))
-    when (Crown(Coefficient) != 0 | Crown(Coefficient = Fellow) != 0) & IsUnder(Coefficient & Fellow)
+    when (Crown(Coefficient = Fellow) != 0 | Crown(Coefficient) != 0) & IsUnder(Coefficient & Fellow)
   Apportionment = Apportionment(Oddment = Coefficient & Proportion = Lengthy(0))
-    when Crown(Coefficient) = 0 & Crown(Coefficient = Fellow) = 0 & Trunk(Coefficient = Fellow) = 0
+    when Crown(Coefficient = Fellow) = 0 & Crown(Coefficient) = 0 & Trunk(Coefficient = Fellow) = 0
   Apportionment = Honed(
     Fellow
     & Apportionment = Apportionment(Coefficient & Fellow = Merger(Coefficient = Fellow & Fellow))
   )
-    when (Crown(Coefficient) != 0 | Crown(Coefficient = Fellow) != 0)
+    when (Crown(Coefficient = Fellow) != 0 | Crown(Coefficient) != 0)
       & IsUnder(Coefficient & Fellow) = False
 
 Honed = Apportionment

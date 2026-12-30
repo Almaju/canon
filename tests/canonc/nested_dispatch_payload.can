@@ -12,8 +12,8 @@ Shape = Circle | Square
 
 Shape -> Scored
   Inner = Left(2) when Shape = Circle
-  Scored = Left * 100 + Circle when Shape = Circle & Inner = Left
-  Scored = Right when Shape = Circle & Inner = Right
+  Scored = Left * 100 + Circle when Inner = Left & Shape = Circle
+  Scored = Right when Inner = Right & Shape = Circle
   Scored = Square when Shape = Square
 
 Square = Int

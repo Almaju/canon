@@ -8,10 +8,10 @@ Desk & Example -> Exhibit
   }</td><td>{Coded(Desk & Script = Flat(Node = Right(Example)))}</td></tr>
 
 Desk & Law -> Reproof
-  Reproof = "" when Meaning(Law) = Node & Node != Quoted & Head(Node) = ""
+  Reproof = "" when Head(Node) = "" & Meaning(Law) = Node & Node != Quoted
   Reproof = "" when Meaning(Law) = Nothing
   Reproof = "what the {Coded(Desk & Script = Head(Node))} says"
-    when Meaning(Law) = Node & Node != Quoted & Head(Node) != ""
+    when Head(Node) != "" & Meaning(Law) = Node & Node != Quoted
   Reproof = Text(Coded(Desk & Script = Flat(Node))) when Meaning(Law) = Node & Node = Quoted
 
 Desk & Offer & Omitted -> Card
@@ -40,7 +40,7 @@ Desk & Offer & Omitted -> Glossary
   )
   Terms = Filtered(
     Unique(Texts = Kith(Offer))
-    & (Value(Key = Text & Map = Stock(Shelf(Desk))) != Nothing & Contains(Omitted & Text) = False)
+    & (Contains(Omitted & Text) = False & Value(Key = Text & Map = Stock(Shelf(Desk))) != Nothing)
   )
 
 Desk & Offer & Omitted -> Writing
@@ -89,8 +89,8 @@ Desk & Title -> Reproofs
               then List(
                      Filtered(
                        Laws(Passage(Offer))
-                       & (IsLost(Law & Offer)
-                            & Head(Node = Fact(Law)) = Text(Title)
+                       & (Head(Node = Fact(Law)) = Text(Title)
+                            & IsLost(Law & Offer)
                             & Reproof(Desk & Law) != "")
                      )
                      & (Law -> Text = Text(Reproof(Desk & Law)))
@@ -118,7 +118,7 @@ IsVague = Bool
 Kith = List(Text)
 
 Node & Offer -> IsVague
-  IsVague = Contains(Flat(Node) & "…") | (Length(Needs(Offer)) != 0 & Flat(Node) = Summons(Offer))
+  IsVague = (Flat(Node) = Summons(Offer) & Length(Needs(Offer)) != 0) | Contains(Flat(Node) & "…")
 
 Offer & Shelf -> IsSole
   IsSole = (Length(Filtered(Offers(Shelf) & Outcome(Offer) = Text)) = 1)

@@ -1,12 +1,12 @@
 Board & Piece -> Won
   Won
     = Filled(Line = (1 then 2 then 3) & Board & Piece)
+        | Filled(Line = (1 then 4 then 7) & Board & Piece)
+        | Filled(Line = (1 then 5 then 9) & Board & Piece)
+        | Filled(Line = (2 then 5 then 8) & Board & Piece)
+        | Filled(Line = (3 then 5 then 7) & Board & Piece)
+        | Filled(Line = (3 then 6 then 9) & Board & Piece)
         | Filled(Line = (4 then 5 then 6) & Board & Piece)
         | Filled(Line = (7 then 8 then 9) & Board & Piece)
-        | Filled(Line = (1 then 4 then 7) & Board & Piece)
-        | Filled(Line = (2 then 5 then 8) & Board & Piece)
-        | Filled(Line = (3 then 6 then 9) & Board & Piece)
-        | Filled(Line = (1 then 5 then 9) & Board & Piece)
-        | Filled(Line = (3 then 5 then 7) & Board & Piece)
 
 Won = Bool

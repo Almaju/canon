@@ -9,8 +9,8 @@ Cosmos & Figments & ProofTask & SearchTerm -> TermVisions
   TermVisions = Folded(
     ArgScenes(
       ProofTask
-      & ScopeFigments = Figments
       & Scenes = List(Scene(Cosmos & Figments = List(Figment)()))
+      & ScopeFigments = Figments
       & SearchTerms(SearchTerm)
     )
     & TermVisions = List(Vision)()
@@ -71,19 +71,19 @@ ProofTask & Scene & ScopeFigments & SearchTerm -> WorkedVisions
     & ProofTask
     & SearchOp(NthSolved(Bay(Feat(SearchTerm)) & SolvedOps(ProofTask)))
   )
-    when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) = "op"
+    when Genre(Feat(SearchTerm)) = "op" & IsBroken(Cosmos(Scene)) = False
   WorkedVisions = List(
     Vision(
       Cosmos(Scene)
       & Figment = PlainFigment(Feat(SearchTerm) & Figments(Scene) & ProofTask & ScopeFigments)
     )
   )
-    when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) != ("call" | "op" | "variant")
+    when Genre(Feat(SearchTerm)) != ("call" | "op" | "variant") & IsBroken(Cosmos(Scene)) = False
   WorkedVisions = List(BrokenVision(Cosmos(Scene))) when IsBroken(Cosmos(Scene))
   WorkedVisions = MadeVisions(Cosmos(Scene) & Figments(Scene) & ProofTask & Title(Feat(SearchTerm)))
-    when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) = "variant"
+    when Genre(Feat(SearchTerm)) = "variant" & IsBroken(Cosmos(Scene)) = False
   WorkedVisions = SelfVisions(Cosmos(Scene) & Figments(Scene) & ProofTask)
-    when IsBroken(Cosmos(Scene)) = False & Genre(Feat(SearchTerm)) = "call"
+    when Genre(Feat(SearchTerm)) = "call" & IsBroken(Cosmos(Scene)) = False
 
 ProofTask & Scenes & ScopeFigments & SearchTerms -> ArgScenes
   ArgScenes = ArgScenes(

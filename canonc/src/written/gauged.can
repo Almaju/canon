@@ -56,11 +56,7 @@ Held = List(Holds)
 Holds -> Decade | Nothing
   Decade = 0 when Holds = 1
   Decade = Decade(Holds = Quotient(Holds & 10)) + 1 when Holds > 1 & Remainder(Holds & 10) = 0
-  Nothing when Holds < 1 | (Holds > 1 & Remainder(Holds & 10) != 0)
-
-Int -> Zeros
-  Zeros = "" when Int <= 0
-  Zeros = "0{Zeros(Int - 1)}" when Int > 0
+  Nothing when (Holds > 1 & Remainder(Holds & 10) != 0) | Holds < 1
 
 IsReckonable = Bool
 
@@ -73,11 +69,11 @@ Item -> Displayed
         Coarsest = Yardstick when Holds(Yardstick) >= Holds(Coarsest)
       )
   )
-    when Item = Declared & First(Tens(Yardsticks(Declared))) = Yardstick
+    when First(Tens(Yardsticks(Declared))) = Yardstick & Item = Declared
+  Displayed = "" when First(Tens(Yardsticks(Declared))) = Nothing & Item = Declared
   Displayed = "" when Item = (Example | Passage)
-  Displayed = "" when Item = Declared & First(Tens(Yardsticks(Declared))) = Nothing
   Displayed = Exhibit(Named(Declared) & Yardstick(Coarsest))
-    when Item = Declared & First(Tens(Yardsticks(Declared))) = Yardstick
+    when First(Tens(Yardsticks(Declared))) = Yardstick & Item = Declared
 
 Item -> Gauged
   Gauged = Gauged(Declared) when Item = Declared
@@ -89,9 +85,9 @@ Named & Yardstick -> Exhibit
     when Decade(Holds(Yardstick)) = Decade
 
 Node & Yardsticks -> Held
+  Held = List() when Amount(Node = Rated) = Nothing & Node = Measure
   Held = List() when Node != (Measure | Whole)
-  Held = List() when Node = Measure & Amount(Node = Rated) = Nothing
-  Held = List(Holds(Amount)) when Node = Measure & Amount(Node = Rated) = Amount
+  Held = List(Holds(Amount)) when Amount(Node = Rated) = Amount & Node = Measure
   Held = List(Holds(Whole)) when Node = Whole
   Rated = Node(
     Measure(
@@ -121,11 +117,11 @@ Sides & Subject & Yardsticks -> Yardage
     Filtered(Held(Node(Side) & Yardsticks) & IsReckonable(Decimal(Measure) & Holds))
     & (Holds -> Yardstick = Yardstick(Holds & IsPadded = (Decimal(Measure) != "1") & Unit(Measure)))
   )
-    when Subject = Measure & Length(Sides) = 1 & First(Sides) = Side & Operator(Side) = "="
+    when First(Sides) = Side & Length(Sides) = 1 & Operator(Side) = "=" & Subject = Measure
   Yardage = List()
-    when Subject = Measure & Length(Sides) = 1 & First(Sides) = Side & Operator(Side) != "="
+    when First(Sides) = Side & Length(Sides) = 1 & Operator(Side) != "=" & Subject = Measure
+  Yardage = List() when (First(Sides) = Nothing | Length(Sides) != 1) & Subject = Measure
   Yardage = List() when Subject != Measure
-  Yardage = List() when Subject = Measure & (Length(Sides) != 1 | First(Sides) = Nothing)
 
 Single = Text
 Tens = Yardsticks
@@ -133,5 +129,3 @@ Yardage = Yardsticks
 
 Yardsticks -> Tens
   Tens = Filtered(Yardsticks & Decade(Holds(Yardstick)) != Nothing)
-
-Zeros = Text

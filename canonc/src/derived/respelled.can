@@ -85,7 +85,7 @@ Named & Spellbook -> RespelledName
 
 Named & Spellbook -> RespelledWhole
   RespelledWhole = "{RespelledName(Named = Stem(Named) & Spellbook)}{
-    Substring(Text = Named & From = Length(Stem(Named)) + 1 & To = Length(Named))
+    Substring(From = Length(Stem(Named)) + 1 & Text = Named & To = Length(Named))
   }"
 
 Operand & Spellbook -> RespelledOperand
@@ -146,7 +146,7 @@ Spellbook & Step -> RespelledStep
       & Type = RespelledType(Spellbook & Type(Call))
     )
   )
-    when Step = Call & IsVocal(Title = Stem(Named(Type(Call)))) = False
+    when IsVocal(Title = Stem(Named(Type(Call)))) = False & Step = Call
   RespelledStep = Step(
     Method(
       Arguments = RespelledBody(Body = Arguments(Method) & Spellbook)
@@ -155,7 +155,7 @@ Spellbook & Step -> RespelledStep
   )
     when Step = Method
   RespelledStep = Step(Call(Arguments = RespelledBody(Body = Arguments(Call) & Spellbook) & Type = Type(Call)))
-    when Step = Call & IsVocal(Title = Stem(Named(Type(Call))))
+    when IsVocal(Title = Stem(Named(Type(Call)))) & Step = Call
   RespelledStep = Step(Field = RespelledName(Named = Field & Spellbook)) when Step = Field
   RespelledStep = Step(Match = List(Match & (Arm -> Arm = RespelledArm(Arm & Spellbook))))
     when Step = Match

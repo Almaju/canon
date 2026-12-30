@@ -4,8 +4,8 @@ Heard = Asked | Lost
 
 Heard -> Told
   Told = "lost: {Lost}" when Heard = Lost
-  Told = "pong" when Heard = Asked & Asked = Pong
-  Told = "{Text(Said)} {Int(Said)}" when Heard = Asked & Asked = Said
+  Told = "pong" when Asked = Pong & Heard = Asked
+  Told = "{Text(Said)} {Int(Said)}" when Asked = Said & Heard = Asked
 
 Int -> Answered
   Answered = Lost("gone") when Int = 1

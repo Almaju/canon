@@ -33,9 +33,9 @@ Distance & Ground & Plot -> Wrapped
     & (Payload & Tract -> Payload = Readout(Distance & Tract))
   )
   Wrapped = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("None")) & Steps = List(Step)())
-    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) = "None"
+    when Moniker(Plot) = "None" & Stem(Named(Ground)) = ("Option" | "Result")
   Wrapped = Printing(Expr = Payload & Named = Moniker(Plot))
-    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) != "None"
+    when Moniker(Plot) != "None" & Stem(Named(Ground)) = ("Option" | "Result")
   Wrapped = Printing(Expr = Payload & Named = Named(Ground))
     when Stem(Named(Ground)) != ("Option" | "Result")
 

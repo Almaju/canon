@@ -1,6 +1,6 @@
 Arguments & Call & Expr & Field & Items & Match & Method & Named & Stem & Step & Steps & Type from canonc
 Commissions from solved.numeral
-Packed & Worded from core
+Packed & Piped & Worded from core
 Title from kinds
 
 Aimed = Extremity
@@ -8,19 +8,21 @@ Alternative = Expr
 
 Alternative & Expr & Reflexive & Title & Topic -> Ruled
   Ruled = List()
-    when Queried(Expr & Title = "Not") = Queried
-      & IsEchoing(Alternative & Reflexive & Title & Topic) = False
+    when IsEchoing(Alternative & Reflexive & Title & Topic) = False
+      & Queried(Expr & Title = "Not") = Queried
   Ruled = List() when Queried(Expr & Title = "Not") = Nothing
   Ruled = List(Expr(Queried))
-    when Queried(Expr & Title = "Not") = Queried & IsEchoing(Alternative & Reflexive & Title & Topic)
+    when IsEchoing(Alternative & Reflexive & Title & Topic) & Queried(Expr & Title = "Not") = Queried
 
 Alternative & Reflexive & Title & Topic -> IsEchoing
   IsEchoing
-    = (Packed(Expr(Queried)) = Packed(Expr = Topic)
-         & Length(Arguments(Queried)) = 1
-         & Packed(Expr = Initiated(Arguments(Queried))) = Packed(Expr = Reflexive))
+    = (Length(Arguments(Queried)) = 1
+         & Packed(Expr = Initiated(Arguments(Queried))) = Packed(Expr = Reflexive)
+         & Packed(Expr(Queried)) = Packed(Expr = Topic))
     when Queried(Expr = Alternative & Title) = Queried
   IsEchoing = False when Queried(Expr = Alternative & Title) = Nothing
+
+Antonym = Title
 
 Arguments & Precept & Vein -> Tinted
   Tinted = List(Arguments & (Expr -> Clue = Clue(Expr & Precept & Vein)))
@@ -31,11 +33,18 @@ Arguments -> Initiated
 
 Bounding = Arguments
 Callee = Text
+
+Callee -> Antonym
+  Antonym = "Ge" when Callee = "Lt"
+  Antonym = "Gt" when Callee = "Le"
+  Antonym = "Le" when Callee = "Gt"
+  Antonym = "Lt" when Callee != ("Gt" | "Le" | "Lt")
+
 Cap = Expr
 
 Cap & Clues & Rank -> Gripping
   Gripping = List() when First(Clues) = Nothing
-  Gripping = List(Grip(Peak = Cap & Nadir = Expr(Clue) & Ranks = (Rank then Rank(Precept(Clue)))))
+  Gripping = List(Grip(Nadir = Expr(Clue) & Peak = Cap & Ranks = (Rank then Rank(Precept(Clue)))))
     when First(Clues) = Clue
 
 Clue = Expr & Precept & Vein
@@ -74,9 +83,9 @@ Clue & Fallback & Grips & Guide & Rank & Rulebook & Task -> Aimed | Rebuff
     & Ranks = (Ranks(Grip) then Rank then Rank(Precept(Clue)) then Rank(Precept(Clue = Guide)))
     & Rulebook
   )
-    when Packed(Expr(Clue = Guide)) = Packed(Expr(Clue)) & First(Grips) = Grip
+    when First(Grips) = Grip & Packed(Expr(Clue = Guide)) = Packed(Expr(Clue))
   Rebuff = "{Label(Task)}: one law has to say the least {Title(Task)}, one the greatest"
-    when Packed(Expr(Clue = Guide)) = Packed(Expr(Clue)) & First(Grips) = Nothing
+    when First(Grips) = Nothing & Packed(Expr(Clue = Guide)) = Packed(Expr(Clue))
   Rebuff = "{Label(Task)}: {Sigil(Precept(Clue = Guide))} is not about what {Title(Task)} obeys"
     when Packed(Expr(Clue = Guide)) != Packed(Expr(Clue))
 
@@ -121,18 +130,32 @@ Clues -> Repeated
   )
 
 Expr & Reflexive & Title & Topic -> Ranking
-  Ranking = List() when Queried(Expr & Title = "Or") = Nothing
-  Ranking = Ruled(Alternative = Initiated(Arguments(Queried)) & Expr(Queried) & Reflexive & Title & Topic)
+  Ranking
+    = Ruled(
+          Alternative = Initiated(Arguments(Queried))
+          & Expr(Queried)
+          & Reflexive
+          & Title
+          & Topic
+        )
+        then Ruled(
+               Alternative = Rephrased(Expr(Queried))
+               & Expr = Rephrased(Expr = Initiated(Arguments(Queried)))
+               & Reflexive
+               & Title
+               & Topic
+             )
     when Queried(Expr & Title = "Or") = Queried
+  Ranking = List() when Queried(Expr & Title = "Or") = Nothing
 
 Expr & Reflexive & Title -> Bounding
   Bounding = Arguments(Queried)
-    when Queried(Expr & Title) = Queried
+    when Length(Arguments(Queried)) = 1
       & Packed(Expr(Queried)) = Packed(Expr = Reflexive)
-      & Length(Arguments(Queried)) = 1
+      & Queried(Expr & Title) = Queried
   Bounding = List()
-    when Queried(Expr & Title) = Queried
-      & (Packed(Expr(Queried)) != Packed(Expr = Reflexive) | Length(Arguments(Queried)) != 1)
+    when (Length(Arguments(Queried)) != 1 | Packed(Expr(Queried)) != Packed(Expr = Reflexive))
+      & Queried(Expr & Title) = Queried
   Bounding = List() when Queried(Expr & Title) = Nothing
 
 Expr & Reflexive & Topic -> Transposed
@@ -149,6 +172,23 @@ Expr & Title -> Queried | Nothing
   )
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Callee(Step) = Text(Title)
 
+Expr -> Negated
+  Negated = Piped(
+    Arguments = Tendering(Step)
+    & Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+    & Title = Antonym(Callee(Step))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Callee(Step) = ("Ge" | "Gt" | "Le" | "Lt")
+  Negated = Piped(Arguments = List() & Expr & Title = "Not")
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  Negated = Piped(Arguments = List() & Expr & Title = "Not")
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Callee(Step) != ("Ge" | "Gt" | "Le" | "Lt")
+
+Expr -> Rephrased
+  Rephrased = Negated(Expr(Queried)) when Queried(Expr & Title = "Not") = Queried
+  Rephrased = Piped(Arguments = List() & Expr = Negated(Expr) & Title = "Not")
+    when Queried(Expr & Title = "Not") = Nothing
+
 Extremity = Commissions & Items & Ranks
 Grip = Nadir & Peak & Ranks
 Gripping = Grips
@@ -161,18 +201,19 @@ IsBarely = Bool
 IsEchoing = Bool
 IsNumeric = Bool
 Nadir = Expr
+Negated = Expr
 
 Nothing -> Extremity
   Extremity = Extremity(Commissions = List() & Items = List() & Ranks = List())
 
 Notion & Task -> IsBarely
   IsBarely
-    = (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title(Task))
+    = (Length(
+           Filtered(Intake(Task) & IsAmong(Notions(Notion) & Title = Stem(Named(Type))) = False)
+         ) = 0
          & Length(Notions(Notion)) = Length(Intake(Task))
-         & Length(
-             Filtered(Intake(Task) & IsAmong(Notions(Notion) & Title = Stem(Named(Type))) = False)
-           ) = 0)
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task)))
 
 Notions & Title -> IsAmong
   IsAmong = (Length(Filtered(Notions & IsNamed(Notion & Title))) != 0)
@@ -219,7 +260,7 @@ Ranking = Arguments
 Ranks & Rulebook & Task -> Extremity | Rebuff
   Extremity = Extremity() when IsNumeric(Rulebook & Task) = False
   Extremity = Plateau(Ranks & Rulebook & Task)
-    when IsNumeric(Rulebook & Task) & First(Plainest(Precepts(Rulebook) & Task)) = Nothing
+    when First(Plainest(Precepts(Rulebook) & Task)) = Nothing & IsNumeric(Rulebook & Task)
   Extremity = Vetted(
     Clues = Folded(
       Filtered(Precepts(Rulebook) & Contains(Contained = Rank(Precept) & Ranks) = False)
@@ -233,17 +274,18 @@ Ranks & Rulebook & Task -> Extremity | Rebuff
     & Rulebook
     & Task
   )
-    when IsNumeric(Rulebook & Task) & First(Plainest(Precepts(Rulebook) & Task)) = Precept
+    when First(Plainest(Precepts(Rulebook) & Task)) = Precept & IsNumeric(Rulebook & Task)
   Topic = Tenor(Equation(Precept)) when First(Plainest(Precepts(Rulebook) & Task)) = Precept
 
 Reflexive = Expr
 Repeated = Clues
+Rephrased = Expr
 
 Rulebook & Task -> IsNumeric
   IsNumeric
-    = (Text(Base(Rulebook & Type(Arrow(Task)))) = "Int"
+    = (Distinct(List(Intake(Task) & (Type -> Named = Named(Type))))
          & Length(Filtered(Intake(Task) & Length(Types(Type)) != 0)) = 0
-         & Distinct(List(Intake(Task) & (Type -> Named = Named(Type)))))
+         & Text(Base(Rulebook & Type(Arrow(Task)))) = "Int")
 
 Ruled = Arguments
 Sooner = Clues

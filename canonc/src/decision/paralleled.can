@@ -16,48 +16,48 @@ Addend & Augend & Left & Right & Setting & Takers -> Concealing
     when IsConcealing & IsLast = False
   Concealing = List() when IsConcealing = False
   IsConcealing
-    = (IsLaw(Setting) = False
+    = ((IsLifting(Glossary(Setting) & IsLast = (IsLast = False) & Takers)
+            | IsWhole(Takers) = False)
          & IsLast != IsSeveral(Glossary(Setting) & Kind = Augend)
-         & (IsWhole(Takers) = False
-              | IsLifting(Glossary(Setting) & IsLast = (IsLast = False) & Takers)))
+         & IsLaw(Setting) = False)
   IsLast = IsSeveral(Glossary(Setting) & Kind = Addend)
 
 Addend & Augend & Setting & Takers -> Attitude
   Attitude = "climbed"
-    when IsIncoming = False
+    when (IsSeveral(Glossary(Setting) & Kind = Addend) = False
+         | IsSeveral(Glossary(Setting) & Kind = Augend) = False)
+      & IsIncoming = False
       & IsOutward = False
       & IsWhole(Takers) = False
-      & (IsSeveral(Glossary(Setting) & Kind = Augend) = False
-           | IsSeveral(Glossary(Setting) & Kind = Addend) = False)
   Attitude = "inward" when IsIncoming
-  Attitude = "lifted" when IsIncoming = False & IsOutward = False & IsWhole(Takers) & IsLifted
+  Attitude = "lifted" when IsIncoming = False & IsLifted & IsOutward = False & IsWhole(Takers)
   Attitude = "outward" when IsIncoming = False & IsOutward
   Attitude = "plain"
     when IsIncoming = False
       & IsOutward = False
-      & IsWhole(Takers) = False
-      & IsSeveral(Glossary(Setting) & Kind = Augend)
       & IsSeveral(Glossary(Setting) & Kind = Addend)
+      & IsSeveral(Glossary(Setting) & Kind = Augend)
+      & IsWhole(Takers) = False
   Attitude = "plain"
-    when IsIncoming = False & IsOutward = False & IsWhole(Takers) & IsLifted = False
+    when IsIncoming = False & IsLifted = False & IsOutward = False & IsWhole(Takers)
   IsIncoming = IsMember(Kind = Augend & Setting & Wanted = Addend)
   IsLifted
     = (IsLaw(Setting) = False
-         & IsSeveral(Glossary(Setting) & Kind = Augend)
-             != IsSeveral(Glossary(Setting) & Kind = Addend)
          & IsLifting(
              Glossary(Setting)
              & IsLast = IsSeveral(Glossary(Setting) & Kind = Augend)
              & Takers
-           ))
+           )
+         & IsSeveral(Glossary(Setting) & Kind = Augend)
+             != IsSeveral(Glossary(Setting) & Kind = Addend))
   IsOutward = IsMember(Kind = Addend & Setting & Wanted = Augend)
 
 Addend & Glossary & IsLaw & Operating & Takers -> IsTurned
   IsTurned
     = (IsLaw = False
-         & Operating = ("Ne" | "Eq")
          & IsSeveral(Glossary & Kind = Addend)
-         & Openness(IsLast = True & Taker) > Openness(IsLast = False & Taker))
+         & Openness(IsLast = True & Taker) > Openness(IsLast = False & Taker)
+         & Operating = ("Eq" | "Ne"))
     when Takers = Taker
   IsTurned = False when Takers = Nobody
 
@@ -66,12 +66,12 @@ Attitude = Text
 
 Attitude & IsLast -> Treatment
   Treatment = "given"
-    when Attitude = "lifted" | (Attitude = "inward" & IsLast = False) | (Attitude = "outward" & IsLast)
+    when (Attitude = "inward" & IsLast = False) | (Attitude = "outward" & IsLast) | Attitude = "lifted"
   Treatment = "main" when Attitude = "climbed"
   Treatment = "plain"
-    when Attitude != ("climbed" | "inward" | "lifted" | "outward")
-      | (Attitude = "inward" & IsLast)
+    when (Attitude = "inward" & IsLast)
       | (Attitude = "outward" & IsLast = False)
+      | Attitude != ("climbed" | "inward" | "lifted" | "outward")
 
 Concealed = Traces
 Concealing = Traces
@@ -133,7 +133,7 @@ IsWhole = Bool
 
 Kind & Setting & Wanted -> IsMember
   IsMember
-    = (Suiting(Glossary(Setting) & Kind & Wanted) = "outright" & IsCase(Kind & Setting & Wanted))
+    = (IsCase(Kind & Setting & Wanted) & Suiting(Glossary(Setting) & Kind & Wanted) = "outright")
 
 Left & Operating & Right & Setting & State -> Paralleled
   Addend = Inferred(Glossary(Setting) & Node = Right & Scope(State))
@@ -148,8 +148,8 @@ Left & Operating & Right & Setting & State -> Paralleled
   )
   Paralleled = Coerced(
     Expr = Oriented(
-      Expr = Expr(Leftward)
-      & Counterpart = Expr(Rightward)
+      Counterpart = Expr(Rightward)
+      & Expr = Expr(Leftward)
       & IsTurned = IsTurned(Addend & Glossary(Setting) & IsLaw(Setting) & Operating & Takers)
       & Operating
     )

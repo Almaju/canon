@@ -26,12 +26,12 @@ BuildTarget & CommandLine & CommandTour -> LeadJobs
     )
   )
     when JointLabel(CommandTour) != ""
-      & StepNth(CommandTour) = 0
       & Length(TourTargets(CommandTour)) = MemberCount(CommandTour)
+      & StepNth(CommandTour) = 0
   LeadJobs = List(HostJob(HostCall = "say" & HostWords = List(Text("\n-- {TargetLabel(BuildTarget)} --"))))
     when JointLabel(CommandTour) != ""
-      & StepNth(CommandTour) = 0
       & Length(TourTargets(CommandTour)) != MemberCount(CommandTour)
+      & StepNth(CommandTour) = 0
   LeadJobs = List(HostJob)() when JointLabel(CommandTour) = "" | StepNth(CommandTour) != 0
 
 ClosingMovement = Movement
@@ -40,8 +40,8 @@ CommandLine & CommandTour & HasFailed & HeardAnswers -> TourJobs
   TourJobs
     = LeadJobs(BuildTarget & CommandLine & CommandTour)
         then StepJobs(BuildTarget & CommandLine & HeardAnswers & StepNth = StepNth(CommandTour) + 1)
-    when HasFailed = False & First(TourTargets(CommandTour)) = BuildTarget
-  TourJobs = List(HostJob)() when HasFailed | First(TourTargets(CommandTour)) = Nothing
+    when First(TourTargets(CommandTour)) = BuildTarget & HasFailed = False
+  TourJobs = List(HostJob)() when First(TourTargets(CommandTour)) = Nothing | HasFailed
 
 CommandLine & CommandTour & HeardAnswers -> TourMovement
   HasFailed = Contains(List = HeardAnswers & "")

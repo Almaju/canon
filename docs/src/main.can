@@ -48,9 +48,9 @@ Entry = Html
 Excerpt & Source -> Pane
   Pane = Pane(
     Editing = Source
-    & Slot = "source_edit"
     & Reset = Encoded(Message = SourceEdit(Code(Excerpt)))
     & Runnable = Contains(Info(Excerpt) & "run")
+    & Slot = "source_edit"
   )
 
 Excerpt -> Lesson
@@ -81,14 +81,14 @@ Lesson = Html
 
 Message & Model -> Model
   Model = Model
-    when Message = Opened
+    when Base64Decoded(Base64 = Fragment) = MalformedBase64
       & Fragment(Opened) = Fragment
-      & Base64Decoded(Base64 = Fragment) = MalformedBase64
-  Model = Model when Message = Opened & Fragment(Opened) = Nothing
+      & Message = Opened
+  Model = Model when Fragment(Opened) = Nothing & Message = Opened
   Model = Model(Model & Draft = Base64Decoded)
-    when Message = Opened
+    when Base64Decoded(Base64 = Fragment) = Base64Decoded
       & Fragment(Opened) = Fragment
-      & Base64Decoded(Base64 = Fragment) = Base64Decoded
+      & Message = Opened
   Model = Model(Model & Draft = DraftEdit) when Message = DraftEdit
   Model = Model(Model & Page = Nav & Query = "" & Source = Seed(Page = Nav)) when Message = Nav
   Model = Model(Model & Query = Find) when Message = Find
@@ -121,9 +121,9 @@ Model -> Play
         {
     Pane(
       Editing = Draft(Model)
-      & Slot = "draft_edit"
       & Reset = Encoded(Message = DraftEdit(Draft()))
       & Runnable = True
+      & Slot = "draft_edit"
     )
   }
     </div>
@@ -153,10 +153,10 @@ Page = Text
 Page -> Bar
   Bar = "{
     Tabs(
-      Html = "{Pick(Section(Page) & Slug = "introduction" & Label = "Docs" & Owner = "docs")}{
-        Pick(Section(Page) & Slug = "hello" & Label = "Tour" & Owner = "tour")
-      }{Pick(Section(Page) & Slug = "overview" & Label = "Specification" & Owner = "spec")}{
-        Pick(Section(Page) & Slug = "play" & Label = "Playground" & Owner = "play")
+      Html = "{Pick(Section(Page) & Label = "Docs" & Owner = "docs" & Slug = "introduction")}{
+        Pick(Section(Page) & Label = "Tour" & Owner = "tour" & Slug = "hello")
+      }{Pick(Section(Page) & Label = "Specification" & Owner = "spec" & Slug = "overview")}{
+        Pick(Section(Page) & Label = "Playground" & Owner = "play" & Slug = "play")
       }"
     )
   }{Spacer()}{Ghost(Address = "https://almaju.github.io/canon-packages/canon/" & "Prelude")}{
@@ -174,21 +174,21 @@ Page -> Chapter
   Chapter = Markdown("")
     when Page
       != ("async"
-            | "inputs"
             | "capabilities"
-            | "naming"
             | "cases"
-            | "refusals"
-            | "holes"
+            | "conditions"
             | "hello"
-            | "texts-and-numbers"
+            | "holes"
+            | "inputs"
             | "messages"
-            | "vocabulary"
-            | "signs"
+            | "naming"
             | "recursion"
+            | "refusals"
+            | "signs"
             | "stating-laws"
             | "testing"
-            | "conditions"
+            | "texts-and-numbers"
+            | "vocabulary"
             | "worlds")
   Chapter = Messages() when Page = "messages"
   Chapter = Naming() when Page = "naming"
@@ -223,7 +223,6 @@ Page -> Content
             | "deploying"
             | "effects-and-async"
             | "expressions"
-            | "passages"
             | "installation"
             | "laws"
             | "lexical-structure"
@@ -232,6 +231,7 @@ Page -> Content
             | "ordering"
             | "overview"
             | "packages"
+            | "passages"
             | "philosophy"
             | "sorting"
             | "stability"
@@ -266,116 +266,116 @@ Page -> Pager
   Pager = ""
     when Page
       != ("async"
-            | "inputs"
             | "capabilities"
-            | "naming"
             | "cases"
-            | "refusals"
-            | "holes"
+            | "conditions"
             | "hello"
-            | "texts-and-numbers"
+            | "holes"
+            | "inputs"
             | "messages"
-            | "vocabulary"
-            | "signs"
+            | "naming"
             | "recursion"
+            | "refusals"
+            | "signs"
             | "stating-laws"
             | "testing"
-            | "conditions"
+            | "texts-and-numbers"
+            | "vocabulary"
             | "worlds")
-  Pager = <nav class="pager">{Next(Slug = "signs" & Label = "The Signs")}</nav> when Page = "hello"
-  Pager = <nav class="pager">{Prev(Slug = "async" & Label = "Waiting Without a Keyword")}</nav>
-    when Page = "worlds"
-  Pager = <nav class="pager">{Prev(Slug = "capabilities" & Label = "The Header Says What It Touches")}{
-    Next(Slug = "worlds" & Label = "One Header, Three Worlds")
-  }</nav>
-    when Page = "async"
-  Pager = <nav class="pager">{Prev(Slug = "cases" & Label = "Branching Is One Law per Case")}{
-    Next(Slug = "recursion" & Label = "Loops Without Loops")
-  }</nav>
-    when Page = "texts-and-numbers"
-  Pager = <nav class="pager">{Prev(Slug = "conditions" & Label = "A Condition Is a Type")}{
-    Next(Slug = "async" & Label = "Waiting Without a Keyword")
+  Pager = <nav class="pager">{Next(Label = "The Signs" & Slug = "signs")}</nav> when Page = "hello"
+  Pager = <nav class="pager">{Prev(Label = "A Condition Is a Type" & Slug = "conditions")}{
+    Next(Label = "Waiting Without a Keyword" & Slug = "async")
   }</nav>
     when Page = "capabilities"
-  Pager = <nav class="pager">{Prev(Slug = "hello" & Label = "Hello, Canon")}{
-    Next(Slug = "vocabulary" & Label = "Types Are the Vocabulary")
-  }</nav>
-    when Page = "signs"
-  Pager = <nav class="pager">{Prev(Slug = "holes" & Label = "Texts With Holes")}{
-    Next(Slug = "inputs" & Label = "More Than One Input")
-  }</nav>
-    when Page = "naming"
-  Pager = <nav class="pager">{Prev(Slug = "inputs" & Label = "More Than One Input")}{
-    Next(Slug = "stating-laws" & Label = "Laws Instead of Steps")
-  }</nav>
-    when Page = "testing"
-  Pager = <nav class="pager">{Prev(Slug = "messages" & Label = "Operations and Messages")}{
-    Next(Slug = "conditions" & Label = "A Condition Is a Type")
-  }</nav>
-    when Page = "refusals"
-  Pager = <nav class="pager">{Prev(Slug = "naming" & Label = "A Value Takes a Name")}{
-    Next(Slug = "testing" & Label = "Tests Are Equations")
-  }</nav>
-    when Page = "inputs"
-  Pager = <nav class="pager">{Prev(Slug = "recursion" & Label = "Loops Without Loops")}{
-    Next(Slug = "refusals" & Label = "A Refusal Climbs")
-  }</nav>
-    when Page = "messages"
-  Pager = <nav class="pager">{Prev(Slug = "refusals" & Label = "A Refusal Climbs")}{
-    Next(Slug = "capabilities" & Label = "The Header Says What It Touches")
+  Pager = <nav class="pager">{Prev(Label = "A Refusal Climbs" & Slug = "refusals")}{
+    Next(Label = "The Header Says What It Touches" & Slug = "capabilities")
   }</nav>
     when Page = "conditions"
-  Pager = <nav class="pager">{Prev(Slug = "signs" & Label = "The Signs")}{
-    Next(Slug = "holes" & Label = "Texts With Holes")
+  Pager = <nav class="pager">{Prev(Label = "A Value Takes a Name" & Slug = "naming")}{
+    Next(Label = "Tests Are Equations" & Slug = "testing")
   }</nav>
-    when Page = "vocabulary"
-  Pager = <nav class="pager">{Prev(Slug = "stating-laws" & Label = "Laws Instead of Steps")}{
-    Next(Slug = "texts-and-numbers" & Label = "Cases on Texts and Numbers")
+    when Page = "inputs"
+  Pager = <nav class="pager">{Prev(Label = "Branching Is One Law per Case" & Slug = "cases")}{
+    Next(Label = "Loops Without Loops" & Slug = "recursion")
   }</nav>
-    when Page = "cases"
-  Pager = <nav class="pager">{Prev(Slug = "testing" & Label = "Tests Are Equations")}{
-    Next(Slug = "cases" & Label = "Branching Is One Law per Case")
-  }</nav>
-    when Page = "stating-laws"
-  Pager = <nav class="pager">{Prev(Slug = "texts-and-numbers" & Label = "Cases on Texts and Numbers")}{
-    Next(Slug = "messages" & Label = "Operations and Messages")
+    when Page = "texts-and-numbers"
+  Pager = <nav class="pager">{Prev(Label = "Cases on Texts and Numbers" & Slug = "texts-and-numbers")}{
+    Next(Label = "Operations and Messages" & Slug = "messages")
   }</nav>
     when Page = "recursion"
-  Pager = <nav class="pager">{Prev(Slug = "vocabulary" & Label = "Types Are the Vocabulary")}{
-    Next(Slug = "naming" & Label = "A Value Takes a Name")
+  Pager = <nav class="pager">{Prev(Label = "Hello, Canon" & Slug = "hello")}{
+    Next(Label = "Types Are the Vocabulary" & Slug = "vocabulary")
+  }</nav>
+    when Page = "signs"
+  Pager = <nav class="pager">{Prev(Label = "Laws Instead of Steps" & Slug = "stating-laws")}{
+    Next(Label = "Cases on Texts and Numbers" & Slug = "texts-and-numbers")
+  }</nav>
+    when Page = "cases"
+  Pager = <nav class="pager">{Prev(Label = "Loops Without Loops" & Slug = "recursion")}{
+    Next(Label = "A Refusal Climbs" & Slug = "refusals")
+  }</nav>
+    when Page = "messages"
+  Pager = <nav class="pager">{Prev(Label = "More Than One Input" & Slug = "inputs")}{
+    Next(Label = "Laws Instead of Steps" & Slug = "stating-laws")
+  }</nav>
+    when Page = "testing"
+  Pager = <nav class="pager">{Prev(Label = "Operations and Messages" & Slug = "messages")}{
+    Next(Label = "A Condition Is a Type" & Slug = "conditions")
+  }</nav>
+    when Page = "refusals"
+  Pager = <nav class="pager">{Prev(Label = "Tests Are Equations" & Slug = "testing")}{
+    Next(Label = "Branching Is One Law per Case" & Slug = "cases")
+  }</nav>
+    when Page = "stating-laws"
+  Pager = <nav class="pager">{Prev(Label = "Texts With Holes" & Slug = "holes")}{
+    Next(Label = "More Than One Input" & Slug = "inputs")
+  }</nav>
+    when Page = "naming"
+  Pager = <nav class="pager">{Prev(Label = "The Header Says What It Touches" & Slug = "capabilities")}{
+    Next(Label = "One Header, Three Worlds" & Slug = "worlds")
+  }</nav>
+    when Page = "async"
+  Pager = <nav class="pager">{Prev(Label = "The Signs" & Slug = "signs")}{
+    Next(Label = "Texts With Holes" & Slug = "holes")
+  }</nav>
+    when Page = "vocabulary"
+  Pager = <nav class="pager">{Prev(Label = "Types Are the Vocabulary" & Slug = "vocabulary")}{
+    Next(Label = "A Value Takes a Name" & Slug = "naming")
   }</nav>
     when Page = "holes"
+  Pager = <nav class="pager">{Prev(Label = "Waiting Without a Keyword" & Slug = "async")}</nav>
+    when Page = "worlds"
 
 Page -> Section
   Section = "docs"
     when Page
       != ("async"
-            | "inputs"
             | "capabilities"
-            | "compilation"
-            | "naming"
             | "cases"
+            | "compilation"
+            | "conditions"
             | "effects-and-async"
-            | "refusals"
             | "expressions"
-            | "holes"
-            | "passages"
             | "hello"
+            | "holes"
+            | "inputs"
             | "lexical-structure"
-            | "texts-and-numbers"
             | "messages"
             | "modules"
-            | "vocabulary"
+            | "naming"
             | "numerics"
             | "ordering"
             | "overview"
-            | "signs"
+            | "passages"
             | "play"
             | "recursion"
+            | "refusals"
+            | "signs"
             | "stating-laws"
             | "testing"
+            | "texts-and-numbers"
             | "types"
-            | "conditions"
+            | "vocabulary"
             | "worlds")
   Section = "play" when Page = "play"
   Section = "spec" when Page = "compilation"
@@ -411,61 +411,61 @@ Page -> Seed
 
 Page -> Side
   Side = <div class="nav">
-                {Entry(Page & Slug = "hello" & Label = "1. Hello, Canon")}
-                {Entry(Page & Slug = "signs" & Label = "2. The Signs")}
-                {Entry(Page & Slug = "vocabulary" & Label = "3. Types Are the Vocabulary")}
-                {Entry(Page & Slug = "holes" & Label = "4. Texts With Holes")}
-                {Entry(Page & Slug = "naming" & Label = "5. A Value Takes a Name")}
-                {Entry(Page & Slug = "inputs" & Label = "6. More Than One Input")}
-                {Entry(Page & Slug = "testing" & Label = "7. Tests Are Equations")}
-                {Entry(Page & Slug = "stating-laws" & Label = "8. Laws Instead of Steps")}
-                {Entry(Page & Slug = "cases" & Label = "9. Branching Is One Law per Case")}
+                {Entry(Page & Label = "1. Hello, Canon" & Slug = "hello")}
+                {Entry(Page & Label = "2. The Signs" & Slug = "signs")}
+                {Entry(Page & Label = "3. Types Are the Vocabulary" & Slug = "vocabulary")}
+                {Entry(Page & Label = "4. Texts With Holes" & Slug = "holes")}
+                {Entry(Page & Label = "5. A Value Takes a Name" & Slug = "naming")}
+                {Entry(Page & Label = "6. More Than One Input" & Slug = "inputs")}
+                {Entry(Page & Label = "7. Tests Are Equations" & Slug = "testing")}
+                {Entry(Page & Label = "8. Laws Instead of Steps" & Slug = "stating-laws")}
+                {Entry(Page & Label = "9. Branching Is One Law per Case" & Slug = "cases")}
                 {
-    Entry(Page & Slug = "texts-and-numbers" & Label = "10. Cases on Texts and Numbers")
+    Entry(Page & Label = "10. Cases on Texts and Numbers" & Slug = "texts-and-numbers")
   }
-                {Entry(Page & Slug = "recursion" & Label = "11. Loops Without Loops")}
-                {Entry(Page & Slug = "messages" & Label = "12. Operations and Messages")}
-                {Entry(Page & Slug = "refusals" & Label = "13. A Refusal Climbs")}
-                {Entry(Page & Slug = "conditions" & Label = "14. A Condition Is a Type")}
+                {Entry(Page & Label = "11. Loops Without Loops" & Slug = "recursion")}
+                {Entry(Page & Label = "12. Operations and Messages" & Slug = "messages")}
+                {Entry(Page & Label = "13. A Refusal Climbs" & Slug = "refusals")}
+                {Entry(Page & Label = "14. A Condition Is a Type" & Slug = "conditions")}
                 {
-    Entry(Page & Slug = "capabilities" & Label = "15. The Header Says What It Touches")
+    Entry(Page & Label = "15. The Header Says What It Touches" & Slug = "capabilities")
   }
-                {Entry(Page & Slug = "async" & Label = "16. Waiting Without a Keyword")}
-                {Entry(Page & Slug = "worlds" & Label = "17. One Header, Three Worlds")}
+                {Entry(Page & Label = "16. Waiting Without a Keyword" & Slug = "async")}
+                {Entry(Page & Label = "17. One Header, Three Worlds" & Slug = "worlds")}
             </div>
     when Section(Page) = "tour"
   Side = <div class="nav">
-                {Entry(Page & Slug = "introduction" & Label = "Why Canon")}
-                {Entry(Page & Slug = "philosophy" & Label = "The Philosophy")}
-                {Entry(Page & Slug = "comparison" & Label = "Next to Other Languages")}
-                {Entry(Page & Slug = "installation" & Label = "Installation")}
-                {Entry(Page & Slug = "building-and-running" & Label = "The canon CLI")}
-                {Entry(Page & Slug = "stdlib" & Label = "Standard Library")}
-                {Entry(Page & Slug = "laws" & Label = "Laws")}
-                {Entry(Page & Slug = "sorting" & Label = "Stable Sort")}
-                {Entry(Page & Slug = "packages" & Label = "Packages")}
-                {Entry(Page & Slug = "builtins" & Label = "Builtins")}
-                {Entry(Page & Slug = "web-target" & Label = "The Web Target")}
-                {Entry(Page & Slug = "wasi" & Label = "WASI Interfaces")}
-                {Entry(Page & Slug = "deploying" & Label = "Deploying")}
-                {Entry(Page & Slug = "codegen-gaps" & Label = "Known Codegen Gaps")}
-                {Entry(Page & Slug = "stability" & Label = "Stability")}
-                {Entry(Page & Slug = "contributing" & Label = "Contributing")}
-            </div>
-    when Section(Page) != ("spec" | "tour")
-  Side = <div class="nav">
-                {Entry(Page & Slug = "overview" & Label = "Overview")}
-                {Entry(Page & Slug = "lexical-structure" & Label = "Lexical Structure")}
-                {Entry(Page & Slug = "types" & Label = "Types")}
-                {Entry(Page & Slug = "numerics" & Label = "Numerics")}
-                {Entry(Page & Slug = "expressions" & Label = "Values & Holes")}
-                {Entry(Page & Slug = "passages" & Label = "Passages")}
-                {Entry(Page & Slug = "ordering" & Label = "Ordering Rules")}
-                {Entry(Page & Slug = "modules" & Label = "Modules & Packages")}
-                {Entry(Page & Slug = "effects-and-async" & Label = "The World & Waiting")}
-                {Entry(Page & Slug = "compilation" & Label = "Compilation & ABI")}
+                {Entry(Page & Label = "Overview" & Slug = "overview")}
+                {Entry(Page & Label = "Lexical Structure" & Slug = "lexical-structure")}
+                {Entry(Page & Label = "Types" & Slug = "types")}
+                {Entry(Page & Label = "Numerics" & Slug = "numerics")}
+                {Entry(Page & Label = "Values & Holes" & Slug = "expressions")}
+                {Entry(Page & Label = "Passages" & Slug = "passages")}
+                {Entry(Page & Label = "Ordering Rules" & Slug = "ordering")}
+                {Entry(Page & Label = "Modules & Packages" & Slug = "modules")}
+                {Entry(Page & Label = "The World & Waiting" & Slug = "effects-and-async")}
+                {Entry(Page & Label = "Compilation & ABI" & Slug = "compilation")}
             </div>
     when Section(Page) = "spec"
+  Side = <div class="nav">
+                {Entry(Page & Label = "Why Canon" & Slug = "introduction")}
+                {Entry(Page & Label = "The Philosophy" & Slug = "philosophy")}
+                {Entry(Page & Label = "Next to Other Languages" & Slug = "comparison")}
+                {Entry(Page & Label = "Installation" & Slug = "installation")}
+                {Entry(Page & Label = "The canon CLI" & Slug = "building-and-running")}
+                {Entry(Page & Label = "Standard Library" & Slug = "stdlib")}
+                {Entry(Page & Label = "Laws" & Slug = "laws")}
+                {Entry(Page & Label = "Stable Sort" & Slug = "sorting")}
+                {Entry(Page & Label = "Packages" & Slug = "packages")}
+                {Entry(Page & Label = "Builtins" & Slug = "builtins")}
+                {Entry(Page & Label = "The Web Target" & Slug = "web-target")}
+                {Entry(Page & Label = "WASI Interfaces" & Slug = "wasi")}
+                {Entry(Page & Label = "Deploying" & Slug = "deploying")}
+                {Entry(Page & Label = "Known Codegen Gaps" & Slug = "codegen-gaps")}
+                {Entry(Page & Label = "Stability" & Slug = "stability")}
+                {Entry(Page & Label = "Contributing" & Slug = "contributing")}
+            </div>
+    when Section(Page) != ("spec" | "tour")
 
 Pager = Html
 Pane = Html

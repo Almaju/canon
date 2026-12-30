@@ -125,11 +125,7 @@ Seal & SealSlots & SealSpot -> SealMade
     when SealByte = 103
   SealMade = SealForm(Seal & SealSlots & SealSpot)
     when SealByte
-      != (63
-            | 64
-            | 67
-            | 99
-            | 101
+      != (101
             | 102
             | 103
             | 104
@@ -141,7 +137,11 @@ Seal & SealSlots & SealSpot -> SealMade
             | 111
             | 112
             | 113
-            | 114)
+            | 114
+            | 63
+            | 64
+            | 67
+            | 99)
   SealMade = SealForm(SealSlot & SealSpot(SealLeb)) when SealByte = 105
   SealMade = SealForm(SealSpot = SealSpot + 3 & Shape = Shape(Arms = List(Arm)() & Family = "resource"))
     when SealByte = 63 & SealByte(Seal & SealSpot = SealSpot + 2) = 0
@@ -150,7 +150,7 @@ Seal & SealSlots & SealSpot -> SealMade
   SealMade = SealForm(SealSpot(SealFilled) & Shape = Shape(Arms(SealFilled) & Family = SealFamily))
     when SealByte = (109 | 110 | 111 | 113 | 114)
   SealMade = SealForm(SealSpot(SealItems) & Shape = Shape(Arms(SealItems) & Family = SealFamily))
-    when SealByte = (99 | 107 | 112)
+    when SealByte = (107 | 112 | 99)
   SealMade = SealForm(SealSpot(SealResult) & Shape = Shape(Arms(SealResult) & Family = SealFamily))
     when SealByte = 106
   SealRefusal = SealChoice(Arms(SealChoice) & Label = "" & Seal & SealSlots & SealSpot(SealChoice))
@@ -185,7 +185,7 @@ SealByte = Int
 
 SealByte -> SealFamily
   SealFamily = ""
-    when SealByte != (99 | 101 | 102 | 103 | 104 | 106 | 107 | 109 | 110 | 111 | 112 | 113 | 114)
+    when SealByte != (101 | 102 | 103 | 104 | 106 | 107 | 109 | 110 | 111 | 112 | 113 | 114 | 99)
   SealFamily = "borrow" when SealByte = 104
   SealFamily = "enum" when SealByte = 109
   SealFamily = "flags" when SealByte = 110

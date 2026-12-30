@@ -9,7 +9,7 @@ Engine & Task -> Advice
   Advice = "`{Title(Task)} = …`, by cases if need be"
     when Engine != ("imaged" | "located" | "none" | "refracted" | "reversed" | "sorted")
   Advice = "`{Title(Task)}(List 1 then List 2)`, `{Title(Task)}(List(T))` and `{Title(Task)}(List())`, each for any value"
-    when Engine = "imaged" | (Engine = "refracted" & Lode = "List")
+    when (Engine = "refracted" & Lode = "List") | Engine = "imaged"
   Advice = "`{Title(Task)}(String({Title(Task)})) = {Title(Task)}`, the inverse of writing"
     when Engine = "reversed"
   Advice = "`{Title(Task)}(\"{{Text 1}}{{Text 2}}\" & Text 1) = True`" when Engine = "located"

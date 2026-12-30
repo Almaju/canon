@@ -1,4 +1,4 @@
-Dollars(Json("-0.5")) = 0 $ - 0.5 $
+Dollars(Json("-0.5")) = 0 $ - 0.50 $
 Dollars(Json("12")) = 12 $
 Dollars(Json("12.5")) = 12.50 $
 Dollars(Json("12.505")) = MalformedJson

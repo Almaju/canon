@@ -51,12 +51,12 @@ Program & Registry -> Dammed
 
 Registry & Type -> Silts
   IsText
-    = (Length(Types(Type)) = 1
-         & Length(Filtered(Types(Type) & Root(Registry & Title(Type)) = "String")) = 1)
+    = (Length(Filtered(Types(Type) & Root(Registry & Title(Type)) = "String")) = 1
+         & Length(Types(Type)) = 1)
   Silts = List(Silt(Types(Type)))
-    when Title(Type) = "Stream" & IsText = False & Length(Types(Type)) != 0
+    when IsText = False & Length(Types(Type)) != 0 & Title(Type) = "Stream"
   Silts = Silts(Registry & Types(Type))
-    when Title(Type) != "Stream" | IsText = True | Length(Types(Type)) = 0
+    when IsText = True | Length(Types(Type)) = 0 | Title(Type) != "Stream"
 
 Registry & Types -> Silts
   Silts = Folded(Types & Silts = List(Text)() & (Silts & Type -> Silts = Silts then Silts(Registry & Type)))

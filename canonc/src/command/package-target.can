@@ -11,8 +11,8 @@ MarkLetter & SourceMarks & WorldTitle -> ConflictLines
 PackageShape & SourceMarks & TargetLabel & TargetName -> ShapeFault
   ServerPath = FirstWord(CommandWords = MarkedPaths(MarkLetter = "h" & SourceMarks))
   ShapeFault = ""
-    when PackageShape != "conflict"
-      & (PackageShape != "pair" | PathStem(PathName = ServerPath) != TargetName)
+    when (PackageShape != "pair" | PathStem(PathName = ServerPath) != TargetName)
+      & PackageShape != "conflict"
   ShapeFault = "error: `{TargetLabel}` declares conflicting entries:{
     ConflictLines(MarkLetter = "r" & SourceMarks & WorldTitle = "CLI")
   }{ConflictLines(MarkLetter = "h" & SourceMarks & WorldTitle = "HTTP")}{

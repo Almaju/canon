@@ -3,9 +3,9 @@ Glossary & Spelled & Title from kinds
 State from decision
 
 Glossary & Item -> Weighing
+  Weighing = "" when First(Laws(Passage)) = Law & Item = Passage & Meaning(Law) = Nothing
+  Weighing = "" when First(Laws(Passage)) = Nothing & Item = Passage
   Weighing = "" when Item != Passage
-  Weighing = "" when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
-  Weighing = "" when Item = Passage & First(Laws(Passage)) = Nothing
   Weighing = Weighing(
     Valued = Principal(
       Node
@@ -20,7 +20,7 @@ Glossary & Item -> Weighing
       & State(Passage)
     )
   )
-    when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Node
+    when First(Laws(Passage)) = Law & Item = Passage & Meaning(Law) = Node
 
 Heeded = Text
 

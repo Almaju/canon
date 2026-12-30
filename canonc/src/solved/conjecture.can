@@ -16,9 +16,9 @@ Embodying = Statements
 
 Expr & Label & Rank & Statement -> Refleshed
   Refleshed = Statement
-    when Text(Sigil(Rank)) != Label | Statement = Equation | (Statement = Item & Item != Arrow)
+    when (Item != Arrow & Statement = Item) | Statement = Equation | Text(Sigil(Rank)) != Label
   Refleshed = Statement(Item(Arrow = Arrow(Arrow & Body = List(Expr))))
-    when Text(Sigil(Rank)) = Label & Statement = Item & Item = Arrow
+    when Item = Arrow & Statement = Item & Text(Sigil(Rank)) = Label
 
 Expr & Label & Rank & Statements -> Embodying
   Embodying
@@ -46,11 +46,11 @@ Precept & Rebuff & Statements & Task & Withdrawn -> Conjectures
     when IsConvincing
   Conjectures = List() when IsConvincing = False
   IsConvincing
-    = (Conjoint(Mark = " " & Bundles = Packings(Arguments = Subjects(Task))) = Conjoint(
-           Mark = " "
-           & Bundles = Packings(Arguments = Overheard(Expr = Tenor(Equation(Precept)) & Title(Task)))
-         )
-         & (StartsWith(Rebuff & Sigil(Precept)) | StartsWith(Rebuff & Label(Task)))
+    = ((StartsWith(Rebuff & Label(Task)) | StartsWith(Rebuff & Sigil(Precept)))
+         & Conjoint(Bundles = Packings(Arguments = Subjects(Task)) & Mark = " ") = Conjoint(
+             Bundles = Packings(Arguments = Overheard(Expr = Tenor(Equation(Precept)) & Title(Task)))
+             & Mark = " "
+           )
          & Contains(
              Contained = Text(Packed(Expr = Tenor(Equation(Precept))))
              & Packings(Arguments = Innards(Expr = Upshot(Equation(Precept))))
@@ -60,12 +60,12 @@ Precepts & Rebuff & Statements & Tasks & Withdrawn -> Conjectures
   Conjectures
     = Conjectures(Precept & Rebuff & Statements & Task & Withdrawn)
         then Conjectures(Precepts & Rebuff & Statements & Tasks = Skipped(Tasks & 1) & Withdrawn)
-    when First(Tasks) = Task
+    when First(Pertaining(Precepts & Task)) = Precept
+      & First(Tasks) = Task
       & Length(Pertaining(Precepts & Task)) = 1
-      & First(Pertaining(Precepts & Task)) = Precept
   Conjectures = Conjectures(Precepts & Rebuff & Statements & Tasks = Skipped(Tasks & 1) & Withdrawn)
-    when First(Tasks) = Task
-      & (Length(Pertaining(Precepts & Task)) != 1 | First(Pertaining(Precepts & Task)) = Nothing)
+    when (First(Pertaining(Precepts & Task)) = Nothing | Length(Pertaining(Precepts & Task)) != 1)
+      & First(Tasks) = Task
   Conjectures = List() when First(Tasks) = Nothing
 
 Precepts & Task -> Pertaining
