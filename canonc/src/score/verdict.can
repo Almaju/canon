@@ -12,11 +12,10 @@ BlockNames & Sheets -> FaultBlocks
             BlockOwner = Text(Sheet(Nth = 1 & Sheets))
             & BlockPlace = PlainNumber(Text)
             & FileBerth = Text(Sheet(Nth = 2 & Sheets))
-            & FileNumber = Text(Sheet(Nth = 3 & Sheets))
-            & LawLines = Lines(Sheet(Nth = 4 & Sheets))
+            & LawLines = Lines(Sheet(Nth = 3 & Sheets))
           )
         )
-        then FaultBlocks(BlockNames = Skipped(BlockNames & 1) & Sheets = Skipped(Sheets & 4))
+        then FaultBlocks(BlockNames = Skipped(BlockNames & 1) & Sheets = Skipped(Sheets & 3))
     when First(BlockNames) = Text
   FaultBlocks = List(FaultBlock)() when First(BlockNames) = Nothing
 
@@ -25,7 +24,7 @@ BlockNames -> BlockRefs
     BlockNames
     & BlockRefs = List(Text)()
     & (BlockRefs & Text -> BlockRefs
-        = BlockRefs then "5.{Text}.1" then "5.{Text}.2" then "5.{Text}.3" then "2.{Text}.4"
+        = BlockRefs then "5.{Text}.1" then "5.{Text}.2" then "2.{Text}.4"
       )
   )
 
@@ -92,7 +91,7 @@ FaultGroup -> GroupPiece
         = "@({
             Sheaf(
               SheafTexts = ("@={FileBerth(FaultBlock(SettledFault))}"
-                 then "@#5.{BlockPlace(FaultBlock(SettledFault))}.4"
+                 then "@#5.{BlockPlace(FaultBlock(SettledFault))}.3"
                  then "@#2.{BlockPlace(FaultBlock(SettledFault))}.5"
                  then "@={
                         Joint(
@@ -159,7 +158,7 @@ PlaceRows = List(Text)
 
 PlaceRows & ReportFaults -> FaultReport
   FaultReport = "" when First(ReportFaults) = Nothing
-  FaultReport = "{FileNumber(FaultBlock(SettledFault))} {Joint(Mark = "" & Texts = Taken(PlaceRows & 1))} {
+  FaultReport = "{BlockPlace(FaultBlock(SettledFault))} {Joint(Mark = "" & Texts = Taken(PlaceRows & 1))} {
     FaultMessage(SettledFault)
   }\n{FaultReport(PlaceRows = Skipped(PlaceRows & 1) & ReportFaults = Skipped(ReportFaults & 1))}"
     when First(ReportFaults) = SettledFault
@@ -228,10 +227,12 @@ Sheets & VerdictStep -> Verdict
     Baton = ""
     & JobTexts = List(Text)()
     & ShownRefs = List(
-        FaultReport(
-          ReplySheets = Skipped(Sheets & 5 + 4 * Length(BlockNames(FoundFaults)))
-          & SettledFaults = UpheldFaults
-        )
+        "={
+          FaultReport(
+            ReplySheets = Skipped(Sheets & 5 + 3 * Length(BlockNames(FoundFaults)))
+            & SettledFaults = UpheldFaults
+          )
+        }"
       )
   )
     when VerdictStep = "placed"

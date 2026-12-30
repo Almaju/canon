@@ -1,5 +1,5 @@
 BlockOwner = Text
-FaultBlock = BlockOwner & BlockPlace & FileBerth & FileNumber & LawLines
+FaultBlock = BlockOwner & BlockPlace & FileBerth & LawLines
 
 FaultBlock & FoundFault -> LawLine
   LawLine = "" when At(LawLines(FaultBlock) & InnerNth(ItemSpot(FoundFault))) = Nothing
@@ -20,13 +20,7 @@ FaultBlocks & FoundFault -> SettledFault
   FaultBlock = FaultBlock
     when First(Filtered(FaultBlocks & BlockPlace(FaultBlock) = BlockPlace(ItemSpot(FoundFault))))
       = FaultBlock
-  FaultBlock = FaultBlock(
-    BlockOwner = ""
-    & BlockPlace = 0
-    & FileBerth = ""
-    & FileNumber = "0"
-    & LawLines = List(Text)()
-  )
+  FaultBlock = FaultBlock(BlockOwner = "" & BlockPlace = 0 & FileBerth = "" & LawLines = List(Text)())
     when First(Filtered(FaultBlocks & BlockPlace(FaultBlock) = BlockPlace(ItemSpot(FoundFault))))
       = Nothing
   SettledFault = SettledFault(
@@ -41,7 +35,6 @@ FaultBlocks & FoundFaults -> SettledFaults
 
 FaultMessage = Text
 FileBerth = Text
-FileNumber = Text
 IsHeeded = Bool
 IsOfLaw = Bool
 IsUnmet = Bool

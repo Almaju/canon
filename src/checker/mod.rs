@@ -1,5 +1,7 @@
+use crate::codegen::canonc::said;
 use crate::error::CanonError;
-use crate::stamped::Block;
+use crate::reading::sheets;
+use crate::stamped::Stamped;
 use wit_parser::Resolve;
 
 pub(crate) mod ruled;
@@ -79,15 +81,10 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// What the checker says of a program: what it imports and what is its own,
 /// packed, whose bindings are of the interface `urn` of `wit`.
 pub fn check([imported, own]: [&str; 2], urn: &str, wit: &Resolve) -> Vec<CanonError> {
-    let block = |items: &str, is_own| Block {
-        berth: String::new(),
-        urn: urn.to_string(),
-        file: 0,
-        is_own,
-        items: items.into(),
-        lines: "".into(),
-    };
-    let blocks = [block(imported, false), block(own, true)];
-    let stamped = crate::stamped::expand(&blocks, [""; 2]);
+    let blocks = [(imported, "--"), (own, "-w")];
+    let blocks = blocks.map(|(items, flags)| sheets(["", flags, urn, "", items]));
+    let program = sheets(blocks.iter().map(String::as_str));
+    let answer = said("stamped", sheets([&program[..], "", ""])).unwrap_or_default();
+    let stamped = Stamped::new(program, answer);
     judged(wit, &stamped, false, "")
 }

@@ -1,0 +1,173 @@
+FirstLine & LineRest from horizon
+Nth & Sheet & Sheets from canonc
+
+AskedPages = LeadPages
+
+AskedPages & ShelfRows & ToldRows -> SolveJobs
+  SolveJobs = List(
+    AskedPages
+    & (LeadPage -> Text
+        = SolveJob(
+            PageLeads(LeadPage)
+            & ReadOrigin(RowRank = ToldRank(ToldRow(LeadPage)) & ShelfRows)
+            & ShelfRows
+            & ToldRows
+          )
+      )
+  )
+
+AskedPages & SlotCount -> SolvedRows
+  SolvedRows
+    = List(SolvedRow(SolvedRef = "{SlotCount + 1}" & ToldRow(LeadPage)))
+        then SolvedRows(AskedPages = Skipped(AskedPages & 1) & SlotCount = SlotCount + 1)
+    when First(AskedPages) = LeadPage
+  SolvedRows = List(ToldRow)() when First(AskedPages) = Nothing
+
+BlamedRow = ToldRow
+BundledNth = Int
+
+FaultPlea -> UnknownName
+  Before = BeforeText(Separator = "` is not known here" & Text(FaultPlea))
+  UnknownName = "" when Contains(FaultPlea & "` is not known here") = False
+  UnknownName = Text(AfterText(Separator = "`" & Text = Before))
+    when Contains(FaultPlea & "` is not known here")
+
+HeardPages = ToldRows
+
+HeardPages & ShelfRows & ToldRow -> SettledPage
+  SettledPage = ToldRow
+    when BlamedRow(HeardPages & ShelfRows & UnknownName(FaultPlea(ToldRow))) = Nothing
+  SettledPage = ToldRow(ToldRow & FaultPlea = FaultPlea(BlamedRow))
+    when BlamedRow(HeardPages & ShelfRows & UnknownName(FaultPlea(ToldRow))) = BlamedRow
+
+HeardPages & ShelfRows & UnknownName -> BlamedRow | Nothing
+  BlamedRow = First(
+    Filtered(
+      HeardPages
+      & (UnknownName != ""
+           & FaultPlea(ToldRow) != ""
+           & IsNaming(RowRank = ToldRank(ToldRow) & ShelfRows & Text = "{UnknownName}"))
+    )
+  )
+
+IsAsked = Bool
+IsNaming = Bool
+LeadBerth = Text
+
+LeadBerth & ReadOrigin -> SeenLead
+  SeenLead = "{ReadOrigin}{LeadBerth}" when StartsWith(LeadBerth & ":")
+  SeenLead = Text(LeadBerth) when StartsWith(LeadBerth & ":") = False
+
+LeadLine = Text
+
+LeadLine & LeadPiece -> LeadPieces
+  LeadPieces = "@={BeforeText(Separator = ":" & Text(LeadLine))}" then "@{LeadPiece}"
+    when LeadPiece != ""
+  LeadPieces = List(Text)() when LeadPiece = ""
+
+LeadLine & ReadOrigin & ShelfRows & ToldRows -> LeadPieces
+  LeadPieces = LeadPieces(LeadLine & LeadPiece(ShelfRow & ShelfRows & ToldRows))
+    when ShelfRow(RowBerth(SeenLead) & ShelfRows) = ShelfRow
+  LeadPieces = List(Text)() when ShelfRow(RowBerth(SeenLead) & ShelfRows) = Nothing
+  SeenLead = SeenLead(LeadBerth = AfterText(Separator = ":" & Text(LeadLine)) & ReadOrigin)
+
+LeadPage = PageLeads & ToldRow
+
+LeadPage -> IsAsked
+  IsAsked = (FaultPlea(ToldRow(LeadPage)) = "" & PageLeads(LeadPage) != "")
+
+LeadPages = List(LeadPage)
+
+LeadPages & SlotCount -> SolvedRows
+  SolvedRows
+    = List(
+          Filtered(LeadPages & IsAsked(LeadPage) = False)
+          & (LeadPage -> ToldRow = ToldRow(LeadPage))
+        )
+        then SolvedRows(AskedPages(LeadPages) & SlotCount)
+
+LeadPages -> AskedPages
+  AskedPages = Filtered(LeadPages & IsAsked(LeadPage))
+
+LeadPiece = Text
+LeadPieces = List(Text)
+PageFault = Text
+
+PageFault & ToldRow -> PagePlea
+  PagePlea = "" when PageFault = "+"
+  PagePlea = "{ToldRank(ToldRow)}  the reader stopped on this file" when PageFault = ""
+  PagePlea = "{ToldRank(ToldRow)} {FirstLine(LineRest = Lines(Text(PageFault)))}"
+    when PageFault != ("" | "+")
+
+PageLeads = Text
+
+PageLeads & ReadOrigin & ShelfRows & ToldRows -> SolveJob
+  SolveJob = Sheaf(
+    SheafTexts = Folded(
+      Filtered(Lines(Text(PageLeads)) & Contains(Text & ":"))
+      & SheafTexts = List(Text("+solved"))
+      & (SheafTexts & Text -> SheafTexts
+          = SheafTexts then LeadPieces(LeadLine = Text & ReadOrigin & ShelfRows & ToldRows)
+        )
+    )
+  )
+
+PagePlea = FaultPlea
+
+RowRank & ShelfRows & Text -> IsNaming
+  IsNaming = Contains(List = RowNames(ShelfRow) & Text) when At(ShelfRows & RowRank) = ShelfRow
+  IsNaming = False when At(ShelfRows & RowRank) = Nothing
+
+SeenLead = Text
+SettledPage = ToldRow
+SettledPages = ToldRows
+
+ShelfRow & ShelfRows & ToldRows -> LeadPiece
+  LeadPiece = ""
+    when IsBundled(ShelfRow) = False
+      & ToldRow(RowRank(ShelfRow) & ToldRows) = ToldRow
+      & FaultPlea(ToldRow) != ""
+  LeadPiece = "" when IsBundled(ShelfRow) = False & ToldRow(RowRank(ShelfRow) & ToldRows) = Nothing
+  LeadPiece = "#4.{2 * BundledNth(ShelfRow & ShelfRows) - 1}" when IsBundled(ShelfRow)
+  LeadPiece = "#{PageRef(ToldRow)}.2"
+    when IsBundled(ShelfRow) = False
+      & ToldRow(RowRank(ShelfRow) & ToldRows) = ToldRow
+      & FaultPlea(ToldRow) = ""
+
+ShelfRow & ShelfRows -> BundledNth
+  BundledNth = RowRank(ShelfRow) - Length(Filtered(ShelfRows & IsBundled(ShelfRow) = False))
+
+ShelfRows & ToldRows & WaveSheets -> SettledPages
+  HeardPages = HeardPages(ToldRows & WaveSheets)
+  SettledPages = List(HeardPages & (ToldRow -> ToldRow = SettledPage(HeardPages & ShelfRows & ToldRow)))
+
+SolveJob = Text
+SolveJobs = List(Text)
+
+SolvedRef & ToldRow -> SolvedRow
+  SolvedRow = ToldRow(ToldRow & SolvedRef)
+
+SolvedRow = ToldRow
+SolvedRows = ToldRows
+
+ToldRows & WaveSheets -> HeardPages
+  HeardPages
+    = List(
+          ToldRow(
+            ToldRow
+            & FaultPlea = PagePlea(PageFault = Sheet(Nth = 1 & Sheets = WaveSheets) & ToldRow)
+          )
+        )
+        then HeardPages(ToldRows = Skipped(ToldRows & 1) & WaveSheets = Skipped(WaveSheets & 2))
+    when First(ToldRows) = ToldRow
+  HeardPages = List(ToldRow)() when First(ToldRows) = Nothing
+
+ToldRows & WaveSheets -> LeadPages
+  LeadPages
+    = List(LeadPage(PageLeads = Text(Sheet(Nth = 2 & Sheets = WaveSheets)) & ToldRow))
+        then LeadPages(ToldRows = Skipped(ToldRows & 1) & WaveSheets = Skipped(WaveSheets & 2))
+    when First(ToldRows) = ToldRow
+  LeadPages = List(LeadPage)() when First(ToldRows) = Nothing
+
+UnknownName = Text
+WaveSheets = Sheets

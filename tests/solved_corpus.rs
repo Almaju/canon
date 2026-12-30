@@ -2,11 +2,7 @@
 //! and the files below: the refusal of a declaration, or a program, of which
 //! `solved_corpus.txt` keeps the key. `src/prelude.txt` has the prelude's.
 
-use canon::{
-    codegen::canonc::said,
-    laws::{key, question},
-    reading::{unbound, Filed},
-};
+use canon::reading::{key, unbound, Filed};
 use common::{beside, can_files};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -781,25 +777,21 @@ fn canonc_finds_these_programs() {
     std::fs::copy(&letter[0], &letter[1]).unwrap();
     let told = |path: &PathBuf| {
         let shelf = beside(path, &letter);
-        let read = |file: &Filed| shelf.read(&[file], false).remove(0).1.ok();
-        let Some(own) = read(&shelf.files[0]) else {
+        let entries: Vec<String> = shelf.files.iter().map(Filed::berth).collect();
+        let Ok(read) = shelf.asked(&entries, "solved", "") else {
             assert!(!path.starts_with(&folder), "{path:?} is not read");
             return None;
         };
-        let near = |berth: &str| {
-            let near = shelf.files.iter().find(|file| file.berth() == berth);
-            near.map_or_else(
-                || canon::prelude::declared(berth),
-                |near| Some(read(near)?.items.to_string()),
-            )
-        };
-        let question = question(&own.leads, &near)?;
+        let found = &read[1];
+        if found.is_empty() {
+            return None;
+        }
         let base = [&root, &folder];
         let name = base.iter().rev().find_map(|b| path.strip_prefix(b).ok());
         let name = name.unwrap().display();
-        let found = said("solved", question).unwrap_or_else(|| panic!("canonc stopped on {name}"));
-        let told = match unbound(&found)[0] {
-            "" => key(&found),
+        assert_ne!(found, "\0", "canonc stopped on {name}");
+        let told = match unbound(found)[0] {
+            "" => key(found),
             refusal => format!("!{refusal}"),
         };
         Some(format!("{name} {told}\n"))

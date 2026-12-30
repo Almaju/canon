@@ -1,10 +1,11 @@
 //! What `canonc` conducts (`canonc/src/score/`): it says which of its phases
 //! to ask, and of what, and is handed the parts of the answers that it wants
-//! to see, until it has nothing left to ask. What it does not see goes from
-//! one question to the next without it.
+//! to see, until it has nothing left to ask and says what to answer. What it does not see goes from
+//! one question to the next without it. A phase written `+solved` keeps what it
+//! answers.
 
-use crate::codegen::canonc::{at_once, said};
-use crate::reading::{sheets, unbound};
+use crate::codegen::canonc::{at_once, kept, said};
+use crate::reading::{sheets, texts, unbound};
 
 /// The answer to a phase that stopped.
 const STOPPED: &str = "\0";
@@ -20,9 +21,6 @@ pub fn played(name: &str, mut slots: Vec<String>) -> String {
         let [next, refs, jobs @ ..] = &movement[..] else {
             return STOPPED.to_string();
         };
-        if next.is_empty() {
-            return refs.to_string();
-        }
         let answers = at_once(jobs, |job| {
             let job = unbound(job);
             let (phase, pieces) = job.split_first()?;
@@ -30,10 +28,18 @@ pub fn played(name: &str, mut slots: Vec<String>) -> String {
             pieces
                 .iter()
                 .for_each(|piece| put(piece, &slots, &mut question));
-            said(phase, question)
+            match phase.strip_prefix('+') {
+                Some(phase) => kept(phase, question),
+                None => said(phase, question),
+            }
         });
         let answers = answers.into_iter();
         slots.extend(answers.map(|answer| answer.unwrap_or_else(|| STOPPED.to_string())));
+        if next.is_empty() {
+            let mut ending = String::new();
+            put(refs, &slots, &mut ending);
+            return ending;
+        }
         shown = sheets(refs.lines().map(|at| part(&slots, at)));
         baton = next.to_string();
     }
@@ -65,6 +71,6 @@ fn part<'a>(slots: &'a [String], at: &str) -> &'a str {
     let nth = |nth: usize| nth.wrapping_sub(1);
     let slot = path.next().and_then(|slot| slots.get(nth(slot)));
     path.fold(slot.map_or("", |slot| slot), |text, sheet| {
-        unbound(text).get(nth(sheet)).copied().unwrap_or_default()
+        texts(text).nth(nth(sheet)).unwrap_or_default()
     })
 }

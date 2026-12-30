@@ -1,17 +1,17 @@
-//! The files a program is made of, as `canonc` reads them: what each one
-//! declares (`canonc/src/horizon/survey.can`), which ones the program loads
-//! (`canonc/src/loaded/invoice.can`), and where a piece of one is written
-//! (`canonc/src/horizon/locating.can`), asked only when there is a fault to
-//! show.
+//! The files a program is made of, handed to `canonc`: it says which ones to
+//! read, what each declares and what the program loads
+//! (`canonc/src/score/load-movement.can`).
 
 use crate::add::CANON_PACKAGES;
-use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Span};
-use crate::loader::PRELUDE;
+use crate::loader::{urn_base_for_bundled_path, BundledFile, PRELUDE};
 use crate::prelude;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use crate::score::played;
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeMap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 
 /// A file by its package (`""` for the one being read), its path in it, its
 /// id, its text, where it is and the interface it binds.
@@ -38,19 +38,6 @@ pub struct Shelf {
     pub files: Vec<Filed>,
 }
 
-/// What `canonc` reads in a file.
-#[derive(Clone)]
-pub struct Read {
-    /// What it declares, packed.
-    pub items: Arc<str>,
-    /// The text of each example, by its rank among them.
-    pub examples: Vec<(usize, String)>,
-    /// The files that its laws lead to, for those that wait for a body.
-    pub leads: String,
-    /// The file as `canon check --fix` shortens it, `""` when it has nothing to.
-    pub shorter: String,
-}
-
 /// `texts` as `canonc` reads them side by side.
 pub fn sheets<'a>(texts: impl IntoIterator<Item = &'a str>) -> String {
     let sheet = |text: &str| format!("{}:{text}", text.len());
@@ -58,161 +45,157 @@ pub fn sheets<'a>(texts: impl IntoIterator<Item = &'a str>) -> String {
 }
 
 /// The texts of `sheets`.
-pub fn unbound(mut sheets: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    while let Some((len, rest)) = sheets.split_once(':') {
-        let Some((sheet, rest)) = len.parse().ok().and_then(|len| rest.split_at_checked(len))
-        else {
-            break;
-        };
-        out.push(sheet);
-        sheets = rest;
-    }
-    out
+pub fn unbound(sheets: &str) -> Vec<&str> {
+    texts(sheets).collect()
 }
 
+/// The texts of `sheets`, one after the other.
+pub fn texts(mut sheets: &str) -> impl Iterator<Item = &str> {
+    std::iter::from_fn(move || {
+        let (len, rest) = sheets.split_once(':')?;
+        let (sheet, rest) = rest.split_at_checked(len.parse().ok()?)?;
+        sheets = rest;
+        Some(sheet)
+    })
+}
+
+/// What an answer to `text` is kept under.
+pub fn key(text: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    text.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
+
+/// What was said of each file of the last package read, by its rank, and the
+/// files it was read among: the tests of a package are programs over the same.
+static READ: Mutex<Option<(String, BTreeMap<usize, String>)>> = Mutex::new(None);
+
 impl Shelf {
-    /// The files, then the prelude's but those that `files` stand for.
-    fn sources(&self) -> String {
-        static PRELUDES: LazyLock<Vec<String>> = LazyLock::new(|| {
-            let files = prelude::files().iter();
-            files
-                .map(|f| sheets([PRELUDE, f.path, f.written]))
-                .collect()
-        });
-        let mut out = String::new();
-        for file in &self.files {
-            out += &sheets([&file.origin[..], &file.place, &file.text]);
-        }
+    /// The files of the prelude but those that `files` stand for.
+    pub fn bundled(&self) -> Vec<&'static BundledFile> {
         let own: HashSet<&str> = { self.files.iter() }
             .filter(|file| file.origin == PRELUDE)
             .map(|file| &file.place[..])
             .collect();
-        let kept = prelude::files().iter().zip(&*PRELUDES);
-        kept.filter(|(file, _)| !own.contains(file.path))
-            .for_each(|(_, sheets)| out += sheets);
-        out
+        let files = prelude::files().iter();
+        files.filter(|file| !own.contains(file.path)).collect()
     }
 
-    /// What each of `wanted` declares. A package fetched stays as it is: what
-    /// is read of it is kept (`is_kept`).
-    pub fn read(&self, wanted: &[&Filed], is_kept: bool) -> Vec<(u32, Result<Read, CanonError>)> {
-        let sources: Arc<str> = self.sources().into();
-        let shelf = sheets([&self.owner[..], &sources]);
-        // The tests of a package are programs over the same files.
-        let mut pages = match READ.lock().unwrap().take() {
-            Some((of, pages)) if of == shelf => pages,
-            _ => HashMap::new(),
+    /// What `canonc` makes of the program entered at `entries`, with what
+    /// declares the types `families`, as `mode` asks it: `program`, `part` for
+    /// a part of one, `read` for what the files declare alone, `solved` for
+    /// what their laws give too.
+    pub fn asked(
+        &self,
+        entries: &[String],
+        mode: &str,
+        families: &str,
+    ) -> Result<Vec<String>, CanonError> {
+        let bundled = self.bundled();
+        let mut sources = String::new();
+        let mut rows = String::new();
+        for (file, links) in self.files.iter().zip(self.links()) {
+            sources += &sheets([&file.origin[..], &file.place, &file.text]);
+            let names: Vec<&str> = declared(&file.text).collect();
+            let row = [
+                &file.berth()[..],
+                &format!("{}:{}", file.origin, file.module()),
+                &file.text.len().to_string(),
+                &links,
+                &names.join(" "),
+                "",
+                file.urn.as_deref().unwrap_or_default(),
+            ];
+            rows += &sheets([&sheets(row)[..]]);
+        }
+        let mut trees = String::new();
+        for file in bundled {
+            sources += &sheets([PRELUDE, file.path, file.written]);
+            let told = prelude::told(file);
+            trees += &sheets([&told.laws[..], told.tree()]);
+            let berth = format!("{PRELUDE}:{}", file.path);
+            let urn = urn_base_for_bundled_path(file.path).unwrap_or_default();
+            rows += &sheets([&sheets([&berth[..], "", "", "", "", "c", &urn])[..]]);
+        }
+        let key = self.owner.clone() + &sources;
+        let mut read = match READ.lock().unwrap().take() {
+            Some((of, read)) if of == key => read,
+            _ => BTreeMap::new(),
         };
-        let all = wanted;
-        let is_unread = |file: &&&Filed| !pages.contains_key(&file.berth());
-        let mut wanted: Vec<&Filed> = wanted.iter().filter(is_unread).copied().collect();
-        wanted.sort_by_key(|file| std::cmp::Reverse(file.text.len()));
+        let ranks = |ranks: Vec<usize>| {
+            let ranks: Vec<String> = ranks.iter().map(usize::to_string).collect();
+            ranks.join(" ")
+        };
+        let of = |entry: &String| self.files.iter().position(|file| file.berth() == *entry);
+        let started = entries.iter().filter_map(of).map(|nth| nth + 1);
         let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-        // To each thread as much to read.
-        let count = wanted.len().div_ceil(32).min(threads);
-        let parts = (0..count).map(|nth| wanted.iter().skip(nth).step_by(count).copied());
-        let parts: Vec<Vec<&Filed>> = parts.map(Iterator::collect).collect();
-        let ask = |some: &Vec<&Filed>| -> String {
-            let berths: Vec<String> = some.iter().map(|file| file.berth()).collect();
-            let question = sheets([CANON_PACKAGES, &self.owner, &berths.join("\n")]) + &sources;
-            let answer = match is_kept {
-                true => kept("survey", question),
-                false => said("survey", question),
-            };
-            answer.unwrap_or_default()
+        let settings = [
+            mode,
+            &ranks(started.collect()),
+            families,
+            &threads.to_string(),
+            &ranks(read.keys().copied().collect()),
+        ];
+        let slots = vec![
+            sources,
+            self.owner.clone(),
+            rows,
+            trees,
+            sheets(settings),
+            CANON_PACKAGES.to_string(),
+            sheets(read.values().map(String::as_str)),
+        ];
+        let answer = played("load", slots);
+        let mut parts = unbound(&answer).into_iter();
+        let pages = match parts.next() {
+            Some("loaded") => parts.next_back().unwrap_or_default(),
+            Some("read") => "",
+            _ => return Err(self.fault(&parts.collect::<Vec<_>>())),
         };
-        let answers = at_once(&parts, ask);
-        for (part, answer) in parts.iter().zip(&answers) {
-            let said = part.iter().zip(unbound(answer));
-            pages.extend(said.map(|(file, page)| (file.berth(), page.to_string())));
-        }
-        let page = |file: &Filed| pages.get(&file.berth()).map_or("", |page| page);
-        let each = all
-            .iter()
-            .map(|file| (file.file, self.page(file, page(file), &sources)));
-        let mut read: Vec<(u32, Result<Read, CanonError>)> = each.collect();
-        *READ.lock().unwrap() = Some((shelf, pages));
-        // A word not known because the file that declares it does not read is
-        // that file's fault.
-        let faults: Vec<(&Filed, CanonError)> = { all.iter().zip(&read) }
-            .filter_map(|(file, (_, read))| Some((*file, read.as_ref().err()?.clone())))
-            .collect();
-        for (_, told) in &mut read {
-            let Err(CanonError::CheckError { message, .. }) = told else {
-                continue;
-            };
-            let unknown = message.split_once("` is not known here");
-            let Some(name) = unknown.and_then(|(name, _)| name.strip_prefix('`')) else {
-                continue;
-            };
-            let declares =
-                |(file, _): &&(&Filed, CanonError)| declared(&file.text).any(|is| is == name);
-            if let Some((_, fault)) = faults.iter().find(declares) {
-                *told = Err(fault.clone());
-            }
-        }
-        read
+        let pages = unbound(pages);
+        let pages = pages.as_chunks::<2>().0.iter();
+        read.extend(pages.filter_map(|[rank, page]| Some((rank.parse().ok()?, page.to_string()))));
+        *READ.lock().unwrap() = Some((key, read));
+        Ok(parts.map(str::to_string).collect())
     }
 
-    fn page(&self, file: &Filed, page: &str, sources: &Arc<str>) -> Result<Read, CanonError> {
-        // What `canonc` says of a file is in the words of the source.
-        let at = |span: Span| span.with_file(file.file);
-        let [program, examples, ref more @ ..] = unbound(page)[..] else {
-            return Err(CanonError::CheckError {
-                message: "the reader stopped on this file".to_string(),
-                span: at(Span::default()),
-            });
+    /// The file at `rank`, from 1.
+    pub fn at(&self, rank: usize) -> Option<&Filed> {
+        self.files.get(rank.checked_sub(1)?)
+    }
+
+    /// What stops a load: a fault where a file has it, or a message, the words
+    /// it is about and the files that may write them.
+    fn fault(&self, parts: &[&str]) -> CanonError {
+        let (message, span) = match parts {
+            [plea] => {
+                let mut parts = plea.splitn(3, ' ');
+                let mut part = || parts.next().unwrap_or_default();
+                let file = part().parse().ok().and_then(|rank| self.at(rank));
+                let place = part();
+                let span = file.map(|file| stretch(&file.text, place, 0).with_file(file.file));
+                (part(), span)
+            }
+            [message, words, ranks] => {
+                let ranks = ranks.split(' ').filter_map(|rank| rank.parse().ok());
+                let mut files = ranks.filter_map(|rank| self.at(rank));
+                let of = |file: &Filed| Some(written_at(&file.text, words)?.with_file(file.file));
+                (*message, files.find_map(of))
+            }
+            _ => ("the loader stopped on this program", None),
         };
-        if let Some(faults) = program.strip_prefix('!') {
-            let fault = faults.lines().next().unwrap_or_default();
-            let (place, message) = fault.split_once(' ').unwrap_or_default();
-            return Err(CanonError::CheckError {
-                message: message.to_string(),
-                span: at(stretch(&file.text, place, 0)),
-            });
+        CanonError::CheckError {
+            message: message.to_string(),
+            span: span.unwrap_or_default(),
         }
-        let items: Arc<str> = program.into();
-        let examples = unbound(examples);
-        let examples = examples.as_chunks::<2>().0.iter();
-        let examples = examples.filter_map(|[rank, text]| Some((rank.parse().ok()?, *text)));
-        let page = Kept {
-            owner: self.owner.clone(),
-            berth: file.berth(),
-            sources: sources.clone(),
-            text: file.text.clone(),
-            items: items.clone(),
-        };
-        KEPT.lock().unwrap().insert(file.file, page);
-        Ok(Read {
-            items,
-            examples: examples.map(|(at, text)| (at, text.to_string())).collect(),
-            leads: more.first().copied().unwrap_or_default().to_string(),
-            shorter: more.get(1).copied().unwrap_or_default().to_string(),
-        })
     }
 }
 
 /// What starts a line at the margin, a name declared among others.
-pub fn declared(text: &str) -> impl Iterator<Item = &str> {
+fn declared(text: &str) -> impl Iterator<Item = &str> {
     let names = text.lines().filter_map(|line| line.split_once(" = "));
     names.map(|(name, _)| name)
 }
-
-/// A file read, for the places of its faults to be asked.
-struct Kept {
-    owner: String,
-    berth: String,
-    sources: Arc<str>,
-    text: Arc<str>,
-    /// What it declares, as written.
-    items: Arc<str>,
-}
-
-/// What was said of each file of the last package read, by its berth.
-static READ: Mutex<Option<(String, HashMap<String, String>)>> = Mutex::new(None);
-
-static KEPT: LazyLock<Mutex<HashMap<u32, Kept>>> = LazyLock::new(Mutex::default);
 
 /// The place that `at` gives in what `text` has at `from`, by its first
 /// character and the one after its last.
@@ -234,124 +217,15 @@ pub fn stretch(text: &str, at: &str, from: usize) -> Span {
     Span::new(start, end, line, column)
 }
 
-/// Of each of `files`, for the places of its faults to be found: its package,
-/// how `canonc` calls it, its id and what it declares; then the packages, a
-/// line each, and what each one sees.
-pub fn traces(files: &[u32]) -> [String; 2] {
-    let kept = KEPT.lock().unwrap();
-    let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
-    let mut each = String::new();
-    for file in files {
-        let id = file.to_string();
-        let trace = kept.get(file).map_or(["", "", &id, ""], |kept| {
-            seen.insert(&kept.owner, &kept.sources);
-            [&kept.owner, &kept.berth, &id, &kept.items]
-        });
-        each += &sheets([&sheets(trace)[..]]);
-    }
-    let owners: Vec<&str> = seen.keys().copied().collect();
-    let sources = sheets([&owners.join("\n")[..]]) + &sheets(seen.into_values());
-    [each, sources]
-}
-
-/// The faults of `report`, a line each: a file, a place there and a message.
-pub fn located(report: &str) -> Vec<CanonError> {
-    let kept = KEPT.lock().unwrap();
-    let fault = |line: &str| {
-        let mut parts = line.splitn(3, ' ');
-        let file = parts.next()?.parse().ok()?;
-        let place = parts.next()?;
-        let text = kept.get(&file).map_or("", |kept| &kept.text);
-        let span = stretch(text, place, 0).with_file(file);
-        let message = parts.next()?.to_string();
-        Some(CanonError::CheckError { message, span })
-    };
-    report.lines().filter_map(fault).collect()
-}
-
-/// What a program loads.
-pub struct Cargo {
-    /// Its files, each behind those that it needs.
-    pub loaded: Vec<String>,
-    /// The import lines that each file needs (`Name from path`).
-    pub needs: BTreeMap<String, String>,
-    /// The module of each file, and how the names that several files declare
-    /// are spelled in it, for `canonc` to read back.
-    pub homes: String,
-    pub spellings: String,
-    /// What the shapes of its types give, each beside the file of its type.
-    pub made: Vec<(String, String)>,
-}
-
-/// What a load refuses: a message, and the words it is about.
-pub struct Refused(pub String, pub String);
-
-impl Shelf {
-    /// What the program entered at `entries` loads, with what declares the
-    /// types `families`: `programs` is what each file declares, packed.
-    pub fn cargo(
-        &self,
-        entries: &[String],
-        families: &[&str],
-        programs: &HashMap<String, Arc<str>>,
-    ) -> Result<Cargo, Refused> {
-        static PRELUDES: LazyLock<Vec<(String, String)>> = LazyLock::new(|| {
-            let files = prelude::files().iter();
-            let files = files.map(|f| {
-                let tree = prelude::told(f).tree();
-                (
-                    format!("{PRELUDE}:{}", f.path),
-                    sheets([PRELUDE, f.path, f.written, tree]),
-                )
-            });
-            files.collect()
-        });
-        let unread = { self.files.iter().map(Filed::berth) }
-            .filter(|berth| !programs.contains_key(berth))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let entered = entries.join("\n");
-        let mut brief = sheets([&self.owner[..], &entered, &families.join(" "), &unread]);
-        let mut own = HashSet::new();
-        for file in &self.files {
-            let berth = file.berth();
-            let program = programs.get(&berth).map_or(";", |text| &text[..]);
-            brief += &sheets([&file.origin[..], &file.place, &file.text, program]);
-            own.insert(berth);
-        }
-        for (berth, sheets) in &*PRELUDES {
-            if !own.contains(berth) {
-                brief += sheets;
-            }
-        }
-        let said = said("loading", brief);
-        let Some(said) = said else {
-            let message = "the loader stopped on this program".to_string();
-            return Err(Refused(message, String::new()));
-        };
-        if let Some((message, words)) = said.strip_prefix('!').and_then(|s| s.split_once('\u{1}')) {
-            return Err(Refused(message.to_string(), words.to_string()));
-        }
-        let mut parts = said.splitn(4, '\u{1}');
-        let mut part = || parts.next().unwrap_or_default();
-        let homes = part();
-        let mut needs: BTreeMap<String, String> = BTreeMap::new();
-        for (berth, import) in part().lines().filter_map(|line| line.split_once(' ')) {
-            *needs.entry(berth.to_string()).or_default() += &format!("{import}\n");
-        }
-        let spellings = part().to_string();
-        let made = unbound(part());
-        let made = made.as_chunks::<2>().0.iter();
-        let made = made
-            .map(|[berth, items]| (berth.to_string(), items.to_string()))
-            .collect();
-        let loaded = homes.lines().filter_map(|line| line.split(' ').next());
-        Ok(Cargo {
-            loaded: loaded.map(str::to_string).collect(),
-            needs,
-            homes: homes.to_string(),
-            spellings,
-            made,
-        })
-    }
+/// Where `words` are first written in `text`, whole.
+fn written_at(text: &str, words: &str) -> Option<Span> {
+    let words = words.trim();
+    let is_word = |c: char| c.is_ascii_alphanumeric();
+    let mut ats = text.match_indices(words).filter(|(at, _)| {
+        !text[..*at].ends_with(is_word) && !text[at + words.len()..].starts_with(is_word)
+    });
+    let (at, _) = ats.next().filter(|_| !words.is_empty())?;
+    let line = text[..at].matches('\n').count() as u32 + 1;
+    let column = text[..at].chars().rev().take_while(|c| *c != '\n').count() as u32 + 1;
+    Some(Span::new(at, at + words.len(), line, column))
 }

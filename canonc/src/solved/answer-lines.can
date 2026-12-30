@@ -59,7 +59,7 @@ KeptLaws & OperatedTitles -> AnswerItems
           Text = "{Text}{Packed(Statement)}" when Statement = Item & Item = Arrow
         )
     )
-  };"
+  }"
 
 KeptLaws & Statements -> AnswerLines
   AnswerLines = AnswerLines(
