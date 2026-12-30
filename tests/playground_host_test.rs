@@ -12,7 +12,8 @@
 //! A failure here is not necessarily a codegen bug: it means
 //! `canon-play.js` needs to learn about whatever changed.
 
-use canon::{checker, codegen, loader, written};
+use canon::host::Host;
+use canon::written;
 use std::collections::BTreeSet;
 use std::path::Path;
 use wasmparser::{Imports, Parser, Payload};
@@ -56,14 +57,11 @@ const HOSTED: &[&str] = &[
 /// stay readable here instead of being pre-canonicalised by hand.
 fn compile(source: &str) -> Vec<u8> {
     let canonical = written::format(source).expect("format failed");
-    let loaded = loader::load_text(Path::new("playground.can"), &canonical).expect("load failed");
-    let errors = checker::check_loaded(&loaded);
-    assert!(
-        errors.is_empty(),
-        "checker rejected the program: {errors:?}"
-    );
-    let built = codegen::generate(&loaded, "").expect("canonc compiles it");
-    built.bytes
+    let path = Path::new("playground.can");
+    let mut host = Host::holding(path, &canonical);
+    host.told("compile", path);
+    let built = host.built.remove("playground.can");
+    built.unwrap_or_else(|| panic!("{:?}", host.said)).bytes
 }
 
 /// The nested core modules, in the order the component declares them —

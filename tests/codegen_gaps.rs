@@ -1,7 +1,7 @@
 //! Tests for the checker's *codegen-gap errors* — the hard rejections it
 //! emits when a program reaches a feature the code generator doesn't
 //! implement yet, keeping the accepted language and the implemented
-//! language the same set (see the module comment in `src/checker/mod.rs`
+//! language the same set (see the module comment in `canonc/src/checked/`
 //! and `docs/src/reference/codegen-gaps.md`).
 //!
 //! These live here rather than in the `.can` fixture layers because a
@@ -9,20 +9,18 @@
 //! of an interface alone, and the reachability boundary
 //! (what is imported) needs direct control.
 
-use canon::{checker, wit::Wit};
 use std::collections::BTreeSet;
 
 mod common;
-use common::parsed;
+use common::{parsed, ruled};
 
 const SEED: &str = "wasi:random/insecure-seed@0.3.3";
 
 /// The gaps that the program `own`, over `imported`, meets: both packed, with
 /// bindings of the interface `urn`.
 fn gap_errors(imported: &str, own: &str, urn: &str) -> Vec<String> {
-    checker::check([imported, own], urn, &Wit::vendored())
-        .iter()
-        .map(|e| e.message().to_string())
+    ruled([imported, own], urn, &canon::wit::WASI)
+        .into_iter()
         .filter(|message| message.contains("codegen-gaps.md"))
         .collect()
 }

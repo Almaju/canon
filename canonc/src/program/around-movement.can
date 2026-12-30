@@ -1,0 +1,273 @@
+AfterText & Baton & BeforeText & JobTexts & Movement & RankLine & RowRank & RowRanks & Sheaf & SheafTexts & ShownRefs from score
+HostCall & HostJob & HostJobs & HostWords from command
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+AboardJob = Text
+AroundFault = Text
+AroundMovement = Movement
+BindingJob = Text
+BlockCount = Int
+
+BlockCount & EntryNth & GoalName -> TrialRefs
+  TrialRefs = "0" then "0" then "0" then "0" when IsTesting(GoalName) = False
+  TrialRefs = "8.6.2" then "8.6.6" then "8.5.{BlockCount}.4" then "8.7.{3 * EntryNth}"
+    when IsTesting(GoalName)
+
+BlockCount & EntryNth & LaidFiles & NeededLines & ProgramLine -> LayingMovement
+  LayingMovement = Movement(
+    Baton = "program laid {LastSlot(LaidFiles)}"
+    & JobTexts = LayoutJobs(LaidFiles & NeededLines)
+    & ShownRefs = (Text("1")
+         then "5.2"
+         then "8.3"
+         then "8.6.5"
+         then TrialRefs(BlockCount & EntryNth & GoalName(ProgramLine))
+         then List(LaidFiles & (LaidFile -> Text = "{LaidSlot(LaidFile)}.{LaidNth(LaidFile)}.3")))
+  )
+    when GoalName(ProgramLine) != "roster"
+  LayingMovement = PlainMovement(
+    ShownRefs = List("({Sheaf(SheafTexts = ("@#8.6.2" then "@#8.6.3" then "@#4.10" then "#11"))}")
+  )
+    when GoalName(ProgramLine) = "roster"
+
+CountMark = Int
+EntryNames = List(Text)
+EntryNth = Int
+EntryRefs = List(Text)
+EntryScope = Text
+GoalFiles = LaidFiles
+
+GoalName & HeadRows & RowRanks -> GoalFiles
+  GoalFiles = LaidFiles(HeadRows & RowRanks) when IsLaying(GoalName)
+  GoalFiles = List(LaidFile)() when IsLaying(GoalName) = False
+
+GoalName -> BindingJob
+  BindingJob = Sheaf(SheafTexts = ("*binding" then "@({Sheaf(SheafTexts = ("@=renew" then "@#2"))}"))
+    when IsBinding(GoalName)
+  BindingJob = Sheaf(SheafTexts = List(Text("!-"))) when IsBinding(GoalName) = False
+
+GoalName -> EntryScope
+  EntryScope = "" when GoalName != "worlds"
+  EntryScope = "all" when GoalName = "worlds"
+
+GoalName -> LoadJob
+  LoadJob = Sheaf(
+    SheafTexts = ("*load"
+       then "@({Sheaf(SheafTexts = ("#5.3" then "#6.1"))}"
+       then "@#4.2.2"
+       then "@({Sheaf(SheafTexts = ("#5.4" then "#6.2"))}"
+       then "@#6.3"
+       then "@({
+              Sheaf(
+                SheafTexts = ("@={GoalMode(GoalName)}"
+                   then "@#5.5"
+                   then "@={GoalFamilies(GoalName)}"
+                   then "@#4.8"
+                   then "@#7.1")
+              )
+            }"
+       then "@#6.5"
+       then "@#7.2")
+  )
+
+HeadRows & PleaText -> PleaMovement
+  PleaMovement = SpottingMovement(
+    IsCounted = False
+    & SpotSlot = 12
+    & SpotJob = SpotJob(
+        Blames = List(
+          Blame(
+            BlameKey = ""
+            & BlamePath = RankPath(HeadRows & RowRank)
+            & BlamePlace = Text(BeforeText(Separator = " " & Text = PleaRest))
+            & BlameSource = "#5.3.{3 * RowRank}"
+            & BlameWords = Text(AfterText(Separator = " " & Text = PleaRest))
+          )
+        )
+      )
+  )
+  PleaRest = AfterText(Separator = " " & Text(PleaText))
+  RowRank = PlainNumber(Text = BeforeText(Separator = " " & Text(PleaText)))
+
+HeadRows & ProgramLine & Sheets -> RefusedMovement
+  RefusedMovement = SpottingMovement(
+    IsCounted = False
+    & SpotSlot = 12
+    & SpotJob = Sheaf(
+        SheafTexts = ("spotted"
+           then "@={SoughtText}"
+           then List(
+                  RowRanks(RankLine = Sheet(Nth = 6 & Sheets))
+                  & (RowRank -> Text
+                      = "@({
+                          Sheaf(
+                            SheafTexts = ("@={RankPath(HeadRows & RowRank)}"
+                               then "@#5.3.{3 * RowRank}"
+                               then "@={Sheet(Nth = 4 & Sheets)}")
+                          )
+                        }"
+                    )
+                ))
+      )
+  )
+    when SoughtText != ""
+  RefusedMovement = StoppedMovement(ProgramLine & StopWords = Text(Sheet(Nth = 4 & Sheets)))
+    when SoughtText = ""
+  SoughtText = Trimmed(Sheet(Nth = 5 & Sheets))
+
+HeadRows & ProgramLine -> ReadMovement
+  EntryRefs = Folded(
+    Filtered(HeadRows & HeadEntry(HeadRow) != "")
+    & EntryRefs = List(Text)()
+    & (EntryRefs & HeadRow -> EntryRefs = EntryRefs then "@#8.{Length(EntryRefs) + 2}")
+  )
+  ReadMovement = Movement(
+    Baton = "program marked"
+    & JobTexts = List(Sheaf(SheafTexts = ("worlds" then EntryRefs)))
+    & ShownRefs = ("1" then "4.2" then "12")
+  )
+    when GoalName(ProgramLine) = "worlds"
+  ReadMovement = PlainMovement(ShownRefs = List("({Sheaf(SheafTexts = ("@=+" then EntryRefs))}"))
+    when GoalName(ProgramLine) != "worlds"
+
+HeadRows & RowRank -> IsEntry
+  IsEntry = (HeadEntry(HeadRow) != "") when At(HeadRows & RowRank) = HeadRow
+  IsEntry = False when At(HeadRows & RowRank) = Nothing
+
+HeadRows & RowRank -> RankPath
+  RankPath = "" when At(HeadRows & RowRank) = Nothing
+  RankPath = Text(HeadPath(HeadRow)) when At(HeadRows & RowRank) = HeadRow
+
+HeadRows & RowRanks -> EntryNth
+  EntryNth = 1 when First(RowRanks) = Nothing
+  EntryNth = 1 when First(RowRanks) = RowRank & IsEntry(HeadRows & RowRank)
+  EntryNth = EntryNth(HeadRows & RowRanks = Skipped(RowRanks & 1)) + 1
+    when First(RowRanks) = RowRank & IsEntry(HeadRows & RowRank) = False
+
+HeadRows -> AboardJob
+  AboardJob = HostJob(
+    HostCall = "aboard"
+    & HostWords = List(
+        Filtered(HeadRows & HeadOrigin(HeadRow) = "canon")
+        & (HeadRow -> Text = Text(HeadPlace(HeadRow)))
+      )
+  )
+
+IsCounted & SpotJob & SpotSlot -> SpottingMovement
+  SpottingMovement = Movement(
+    Baton = "program spotted {CountMark(IsCounted)}"
+    & JobTexts = List(Text(SpotJob))
+    & ShownRefs = ("1" then "{SpotSlot}")
+  )
+
+IsCounted -> CountMark
+  CountMark = 0 when IsCounted = False
+  CountMark = 1 when IsCounted
+
+IsEntry = Bool
+IsReady = Bool
+LayingMovement = Movement
+LoadJob = Text
+LoadedMovement = Movement
+OwnedRanks = RowRanks
+PlacedMovement = Movement
+PleaMovement = Movement
+PleaRest = Text
+PleaText = Text
+
+ProgramLine & Sheets -> LoadedMovement
+  HeadRows = HeadRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+  LoadedMovement = LayingMovement(
+    BlockCount = Length(Lines(Sheet(Nth = 4 & Sheets)))
+    & EntryNth(HeadRows & RowRanks = OwnedRanks)
+    & LaidFiles = GoalFiles(GoalName(ProgramLine) & HeadRows & RowRanks = OwnedRanks)
+    & NeededLines = Lines(Sheet(Nth = 6 & Sheets))
+    & ProgramLine
+  )
+    when Sheet(Nth = 3 & Sheets) = "loaded" & Sheet(Nth = 7 & Sheets) = ""
+  LoadedMovement = PleaMovement(HeadRows & PleaText = Text(Sheet(Nth = 4 & Sheets)))
+    when Sheet(Nth = 3 & Sheets) = "fault"
+  LoadedMovement = ReadMovement(HeadRows & ProgramLine) when Sheet(Nth = 3 & Sheets) = "read"
+  LoadedMovement = RefusedMovement(HeadRows & ProgramLine & Sheets)
+    when Sheet(Nth = 3 & Sheets) = "refused"
+  LoadedMovement = StoppedMovement(ProgramLine & StopWords = "the loader stopped on this program")
+    when Sheet(Nth = 3 & Sheets) != ("fault" | "loaded" | "read" | "refused")
+  LoadedMovement = StoppedMovement(ProgramLine & StopWords = Text(Sheet(Nth = 7 & Sheets)))
+    when Sheet(Nth = 3 & Sheets) = "loaded" & Sheet(Nth = 7 & Sheets) != ""
+  OwnedRanks = RowRanks(RankLine = Sheet(Nth = 5 & Sheets))
+
+ProgramLine & Sheets -> PlacedMovement
+  AroundFault = Text(Sheet(Nth = 3 & Sheets))
+  IsReady = (IsBinding(GoalName(ProgramLine)) = False | Sheet(Nth = 2 & Sheets) = "0")
+  PlacedMovement = FailedMovement(GoalName(ProgramLine) & HostJobs = List(HostJob)())
+    when IsReady = False
+  PlacedMovement = Movement(
+    Baton = "program shelved"
+    & JobTexts = List(
+        Sheaf(
+          SheafTexts = ("*shelf" then "@#4.2" then "@#4.3" then "@#4.4" then "@#4.5" then "@#4.6")
+        )
+      )
+    & ShownRefs = ("1" then "5.1" then "5.2")
+  )
+    when IsReady & AroundFault = ""
+  PlacedMovement = StoppedMovement(ProgramLine & StopWords = "{AroundFault}")
+    when IsReady & AroundFault != ""
+
+ProgramLine & Sheets -> ShelvedMovement
+  HeadRows = HeadRows(Sheets(Text = Sheet(Nth = 3 & Sheets)))
+  ShelvedMovement = Movement(
+    Baton = "program loaded"
+    & JobTexts = (Text(AboardJob(HeadRows))
+         then Sheaf(SheafTexts = ("!recall" then "@#4.2.2" then "@#5.3"))
+         then Text(LoadJob(GoalName(ProgramLine)))
+         then Sheaf(SheafTexts = ("!retain" then "@#8.1" then "@#8.11"))
+         then Sheaf(SheafTexts = ("!wits" then "@#4.7"))
+         then Sheaf(SheafTexts = ("drawn" then "@#8.6.2" then "@#10.2")))
+    & ShownRefs = ("1" then "5.2" then "8.1" then "8.2" then "8.3" then "8.4" then "10.1")
+  )
+    when Sheet(Nth = 2 & Sheets) = "shelf" & GoalName(ProgramLine) != "near"
+  ShelvedMovement = PlainMovement(
+    ShownRefs = List("({Sheaf(SheafTexts = ("@#4.2.2" then "@#5.2" then "@#5.3" then "@#5.5"))}")
+  )
+    when Sheet(Nth = 2 & Sheets) = "shelf" & GoalName(ProgramLine) = "near"
+  ShelvedMovement = StoppedMovement(ProgramLine & StopWords = Text(Sheet(Nth = 3 & Sheets)))
+    when Sheet(Nth = 2 & Sheets) != "shelf"
+
+ProgramLine & Sheets -> WorldLines
+  EntryNames = Skipped(Sheets(Text = Sheet(Nth = 2 & Sheets)) & 6)
+  WorldLines = Joint(Mark = "\n" & Texts = WorldRows)
+  WorldRows = Folded(
+    Lines(Sheet(Nth = 3 & Sheets))
+    & WorldRows = List(Text)()
+    & (Text & WorldRows -> WorldRows
+        = WorldRows
+            then "{Text} {GoalPath(ProgramLine)}/{
+                   Sheet(Nth = Length(WorldRows) + 1 & Sheets = EntryNames)
+                 }"
+      )
+  )
+
+ProgramLine -> AroundMovement
+  AroundMovement = Movement(
+    Baton = "program placed"
+    & JobTexts = (Sheaf(SheafTexts = ("!root" then "@#1.2"))
+         then Text(BindingJob(GoalName(ProgramLine)))
+         then Sheaf(
+                SheafTexts = ("!around" then "@#1.2" then "@={EntryScope(GoalName(ProgramLine))}")
+              ))
+    & ShownRefs = ("1" then "3" then "4.1")
+  )
+
+RankPath = BlamePath
+ReadMovement = Movement
+RefusedMovement = Movement
+ShelvedMovement = Movement
+SoughtText = Text
+SpotSlot = Int
+SpottingMovement = Movement
+TrialRefs = List(Text)
+WorldLines = Text
+WorldRows = List(Text)

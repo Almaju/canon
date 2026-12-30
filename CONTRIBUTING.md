@@ -59,17 +59,9 @@ just install-hooks
 
 | Path | What lives here |
 |---|---|
-| `src/lexer/` | Tokenizer — `scanner.rs`, `token.rs` |
-| `src/parser/` | AST construction |
-| `src/checker/` | Type checker and sort-order validation |
-| `src/codegen/` | WebAssembly component code generation |
-| `src/bindgen.rs` | `canon bindgen` — WIT → Canon source emitter |
-| `src/formatter.rs` | Source formatter (`canon check --fix`, format diagnostics) |
-| `src/lsp/` | Language server |
+| `canonc/` | The compiler, written in Canon: reading, checking, solving laws, code generation |
+| `src/` | What the compiler asks of the machine: files, network, wasmtime, the command line |
 | `src/webhost.rs` | Web target's generated JS host and static server |
-| `src/ast.rs` | AST node definitions |
-| `src/error.rs` | Error types and spans |
-| `src/loader.rs` | File/module loading and reference resolution |
 | `packages/canon/std/` | Standard library — one bundled package (Canon wrappers over WIT-derived bindings) |
 | `examples/` | Example programs — always keep these passing |
 | `tests/` | Integration tests |
@@ -79,7 +71,7 @@ just install-hooks
 ## Compiler pipeline
 
 ```
-source → lexer → parser → checker (format phase + semantics) → codegen (WASM core module → Component Model wrapper)
+source → core → laws → checker (format phase + semantics) → codegen (WASM core module → Component Model wrapper)
 ```
 
 Formatting is a compiler phase: the checker diffs each source against

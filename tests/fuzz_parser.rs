@@ -23,17 +23,18 @@
 //! input both as a lossy string and as hex, so it can be dropped into a
 //! focused regression test.
 
-use canon::written::laid;
+use canon::codegen::canonc::said;
+use canon::reading::sheets;
 use std::path::{Path, PathBuf};
 
 /// The first of `inputs` that `canonc` stops on, asked for all at once.
 fn stopping(inputs: &[Vec<u8>]) -> Option<&Vec<u8>> {
     let is_stopped = |inputs: &[Vec<u8>]| {
-        let texts = inputs.iter().map(|input| String::from_utf8_lossy(input));
-        let texts: Vec<_> = texts.collect();
-        let asked: Vec<_> = texts.iter().map(|text| (&text[..], "", None, 0)).collect();
-        let mut faults = laid(&asked).into_iter().filter_map(|laid| laid.text.err());
-        faults.any(|fault| fault.message() == "the reader stopped on this file")
+        let asked = inputs.iter().map(|input| {
+            let text = String::from_utf8_lossy(input);
+            sheets([&text[..], "", "*"])
+        });
+        said("layout", asked.collect()).is_none()
     };
     if !is_stopped(inputs) {
         return None;

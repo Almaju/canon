@@ -1,0 +1,58 @@
+BeforeText & BlockPlace & CountLines & InnerNth & ItemNth & ItemSpot from score
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+BlockLines = List(Text)
+
+BlockLines & CountLines & ExampleSheets & OwnMark -> ExampleLabel
+  ExampleLabel = ExampleLabel(ExampleSheets & OriginRank(BlockLines & CountLines & OwnMark))
+
+BlockLines & CountLines & OwnMark -> OriginRank
+  InnerNth = InnerNth(ItemSpot(BlockPlace = 1 & CountLines & ItemNth = PlainNumber(Text(OwnMark))))
+  LineRank = PlainNumber(
+    Text = BeforeText(Separator = " " & Text = Sheet(Nth = InnerNth & Sheets = BlockLines))
+  )
+  OriginRank = InnerNth when LineRank = 0
+  OriginRank = LineRank when LineRank != 0
+
+ExampleLabel = Text
+ExampleSheets = Sheets
+
+ExampleSheets & OriginRank -> ExampleLabel
+  ExampleLabel = "" when Length(ExampleSheets) = 0
+  ExampleLabel = ExampleLabel(ExampleSheets = Skipped(ExampleSheets & 2) & OriginRank)
+    when Length(ExampleSheets) != 0
+      & PlainNumber(Text = Sheet(Nth = 1 & Sheets = ExampleSheets)) != OriginRank
+  ExampleLabel = Joint(
+    Mark = " "
+    & Texts = List(Lines(Sheet(Nth = 2 & Sheets = ExampleSheets)) & (Text -> Text = Trimmed(Text)))
+  )
+    when Length(ExampleSheets) != 0
+      & PlainNumber(Text = Sheet(Nth = 1 & Sheets = ExampleSheets)) = OriginRank
+
+ItemMark = Text
+
+ItemMark & RosterText -> OwnMarks
+  OwnMarks = List(
+    Filtered(
+      Lines(Text(RosterText))
+      & (Substring(
+             Text = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+             & From = 1
+             & To = 1
+           ) = ItemMark
+           & Substring(
+               Text = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text))
+               & From = 3
+               & To = 3
+             ) = "w")
+    )
+    & (Text -> OwnMark = BeforeText(Separator = " " & Text))
+  )
+
+LineRank = Int
+OriginRank = Int
+OwnMark = Text
+OwnMarks = List(OwnMark)
+RosterText = Text

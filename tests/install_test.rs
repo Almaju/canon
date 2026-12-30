@@ -5,10 +5,10 @@
 //! file structure — there is no manifest), runs it against the project
 //! root, and asserts on what landed under `bindgen/`.
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
-
-use canon::loader;
 
 /// What `canon install` says of the project at `root`: the files it wrote,
 /// and the rest of its words, or why it refuses.
@@ -177,7 +177,7 @@ fn loader_resolves_use_against_installed_bindgen() {
     // interface as if it were any other Canon module.
     //
     // We stand up that exact shape on disk and assert that
-    // `loader::load_module` resolves the `use` line against the
+    // the loader resolves the `use` line against the
     // installed binding file.
     // A uniquely-named WIT package (not one the bundled `canon`
     // already provides) so a bare reference resolves to the project's
@@ -200,11 +200,10 @@ fn loader_resolves_use_against_installed_bindgen() {
     )
     .expect("write entry");
 
-    let result = loader::load_module(&entry).expect("loader should resolve the bindgen import");
+    let roster = common::roster(&entry);
 
     // The binding file declares `spin` and `wobble`, and both are loaded.
     for name in ["Spin", "Wobble"] {
-        let roster = &result.stamped.roster;
         assert!(roster.contains(name), "`{name}` is loaded; got {roster}");
     }
 }
@@ -229,16 +228,16 @@ fn loader_derives_extern_urns_from_vendored_path() {
     )
     .expect("write entry");
 
-    let result = loader::load_module(&entry).expect("load");
+    let roster = common::roster(&entry);
 
     // The binding file declares `spin` and `wobble`, each a header with the
     // name of the WIT function under it.
     for name in ["spin", "wobble"] {
         let path = format!(" example:widget/gadget@1.0.0#{name}\n");
         assert!(
-            result.stamped.roster.contains(&path),
+            roster.contains(&path),
             "the full URN is derived from the vendored path; got {}",
-            result.stamped.roster,
+            roster,
         );
     }
 }
@@ -256,9 +255,7 @@ fn loader_falls_back_to_local_when_bindgen_does_not_exist() {
     let entry = src_dir.join("main.can");
     fs::write(&entry, "Wrapped = Marker\n").expect("write entry");
 
-    let result =
-        loader::load_module(&entry).expect("loader should fall through to local resolution");
-    let roster = &result.stamped.roster;
+    let roster = common::roster(&entry);
     assert!(
         roster.contains("t6:Marker;"),
         "expected `Marker` from marker.can to be loaded; got {roster}",

@@ -1,4 +1,4 @@
-Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Type & Typedef & Types & Variants from canonc
+Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Sleeved & Type & Typedef & Types & Variants from canonc
 Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Title from checked
 Packed & SourceMessage from core
 
@@ -605,7 +605,6 @@ RemadeType = Type
 RenamedItem = Item
 RosterText = Text
 SchemaHome = Text
-SheetText = Text
 
 Sheets -> StampedProgram
   DrainStamp = DrainedLedger(Atlas = SplitAtlas & StampLedger(StampLedger(ItemsStamp) & IsExpanding = True))
@@ -623,16 +622,16 @@ Sheets -> StampedProgram
   Registrants = Registrants(MooredBlocks & Sheets)
   SplitAtlas = Atlas(Atlas(Registrants(Splitting) & SplitTable(Splitting)) & BoundTable(FirstAtlas))
   Splitting = Splitting(Registrants)
-  StampedProgram = "{SheetText(Text = FaultLines(Faults = LoopFaults))}{SheetText(Text = KeptLines)}{
-    SheetText(
+  StampedProgram = "{Sleeved(Text = FaultLines(Faults = LoopFaults))}{Sleeved(Text = KeptLines)}{
+    Sleeved(
       Text = "{PackedItems(Items = List(Registrants & (Registrant -> Item = Item(Registrant))))};"
     )
-  }{SheetText(Text = ";")}{SheetText(Text = "")}{SheetText(Text = BlockCounts(MooredBlocks))}"
+  }{Sleeved(Text = ";")}{Sleeved(Text = "")}{Sleeved(Text = BlockCounts(MooredBlocks))}"
     when Length(LoopFaults) != 0
-  StampedProgram = "{SheetText(Text = FaultLines(Faults(DrainStamp)))}{
-    SheetText(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
+  StampedProgram = "{Sleeved(Text = FaultLines(Faults(DrainStamp)))}{
+    Sleeved(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
   }{
-    SheetText(
+    Sleeved(
       Text = "{
         PackedItems(
           Items = List(StampedItems(DrainStamp) & (StampedItem -> Item = Item(StampedItem)))
@@ -640,7 +639,7 @@ Sheets -> StampedProgram
       }{PackedItems(Items(ItemsStamp))};"
     )
   }{
-    SheetText(
+    Sleeved(
       Text = "{
         PackedItems(
           Items = ShownItems(
@@ -651,8 +650,8 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }{SheetText(Text = WorldMarks(MooredItems & Registrants))}{
-    SheetText(Text = BlockCounts(MooredBlocks))
+  }{Sleeved(Text = WorldMarks(MooredItems & Registrants))}{
+    Sleeved(Text = BlockCounts(MooredBlocks))
   }"
     when Length(LoopFaults) = 0
 
@@ -686,9 +685,6 @@ Text & Type -> RemadeType
     & Types = (List(RemadeType(Text & Type = FirstType(Types(Type)))) then Skipped(Types(Type) & 1))
   )
     when Title(Type) = ("Future" | "Option" | "Result") & Length(Types(Type)) != 0
-
-Text -> SheetText
-  SheetText = "{Length(Text)}:{Text}"
 
 TypeBounds = StampLedger
 TypeErrand = StampLedger

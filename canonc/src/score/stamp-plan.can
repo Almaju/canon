@@ -273,20 +273,21 @@ StampPlan -> EndingPiece
   EndingPiece = "({
     Sheaf(
       SheafTexts = ("@=loaded"
-         then BlocksPiece(BlockSites(StampPlan))
-         then "@#{SlotCount(LoadState(LoadScene(StampScene(StampPlan)))) + 1}"
          then "@={
                 Joint(
                   Mark = "\n"
                   & Texts = List(BlockSites(StampPlan) & (BlockSite -> Text = BlockKey(BlockSite)))
                 )
               }"
+         then "@={RankLine(RowRanks = OwnedRanks(StampScene(StampPlan)))}"
+         then "@#{CargoSlot(StampScene(StampPlan))}.3"
+         then BlocksPiece(BlockSites(StampPlan))
+         then "@#{SlotCount(LoadState(LoadScene(StampScene(StampPlan)))) + 1}"
          then OwnedPiece(
                 OwnedRanks(StampScene(StampPlan))
                 & ToldRows(LoadState(LoadScene(StampScene(StampPlan))))
               )
          then "@={RefusalLine(StampPlan)}"
-         then "@#{CargoSlot(StampScene(StampPlan))}.3"
          then TracesPiece(StampPlan)
          then TraceSources(StampPlan)
          then MemoPiece(LoadScene(StampScene(StampPlan))))

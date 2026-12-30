@@ -1,5 +1,6 @@
 //! Programs written with laws alone: no constructor of `tests/laws/*.can`
 //! has a body. The compiler finds the bodies, the program runs, and an independent Rust collection judges what it prints.
+use canon::host::{Fault, Host};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -752,21 +753,21 @@ fn laws_that_cannot_be_followed_are_refused() {
         let path = dir.join("main.can");
         std::fs::write(&path, laws).unwrap();
         let said = refusal(&path).unwrap_or_else(|| panic!("{case}: accepted"));
-        if !said.message().contains(reason) {
-            wrong.push(format!("{case}: {}", said.message()));
+        if !said.message.contains(reason) {
+            wrong.push(format!("{case}: {}", said.message));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 // The first error of the program at `path`, as the source has it.
-fn refusal(path: &Path) -> Option<canon::error::CanonError> {
-    let loaded = match canon::loader::load_module(path) {
-        Ok(loaded) => loaded,
-        Err(error) => return Some(error),
-    };
-    let errors = canon::checker::check_semantics(&loaded);
-    errors.into_iter().next()
+fn refusal(path: &Path) -> Option<Fault> {
+    faults(path).into_iter().next()
+}
+
+fn faults(path: &Path) -> Vec<Fault> {
+    let path = path.canonicalize().unwrap();
+    Host::default().faults("meaning", &path)
 }
 
 #[test]
@@ -789,11 +790,7 @@ fn the_laws_of_the_prelude_are_well_typed() {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("main.can");
         std::fs::write(&path, laws).unwrap();
-        let loaded = canon::loader::load_module(&path).unwrap();
-        assert!(!loaded.stamped.own('l').is_empty(), "{name}");
-        assert!(loaded.refusal.is_empty(), "{name}: {}", loaded.refusal);
-        let file = canon::loader::file_id_of(&path);
-        let errors = canon::checker::check_semantics(&loaded);
+        let errors = faults(&path);
         // The headers meet the prelude's own, of the same name.
         let is_law = |line: u32| {
             laws.lines()
@@ -802,8 +799,8 @@ fn the_laws_of_the_prelude_are_well_typed() {
         };
         let errors = errors
             .iter()
-            .filter(|e| e.span().file == file && is_law(e.span().line));
-        let errors = errors.map(|e| format!("{}: {}", e.span().line, e.message()));
+            .filter(|e| Path::new(&e.path) == path && is_law(e.line));
+        let errors = errors.map(|e| format!("{}: {}", e.line, e.message));
         assert_eq!(errors.collect::<Vec<_>>(), Vec::<String>::new(), "{name}");
     }
 }
@@ -859,21 +856,9 @@ fn a_law_is_well_typed() {
         std::fs::write(&path, laws.replacen(old, new, 1)).unwrap();
         let error = refusal(&path).unwrap_or_else(|| panic!("{case}: accepted"));
         let line = laws.lines().position(|l| l.contains(old)).unwrap() as u32 + 1;
-        assert!(
-            error.message().contains(reason),
-            "{case}: {}",
-            error.message()
-        );
-        assert_eq!(
-            error.span().file,
-            canon::loader::file_id_of(&path),
-            "{case}"
-        );
-        assert!(
-            error.span().line.abs_diff(line) < 2,
-            "{case}: line {}",
-            error.span().line
-        );
+        assert!(error.message.contains(reason), "{case}: {}", error.message);
+        assert_eq!(Path::new(&error.path), path, "{case}");
+        assert!(error.line.abs_diff(line) < 2, "{case}: line {}", error.line);
     }
 }
 
@@ -1087,9 +1072,9 @@ Due = Int
         let path = write("laws_fact_broken", &laws(fact), &main);
         let error = refusal(&path).unwrap_or_else(|| panic!("{fact}: accepted"));
         assert!(
-            error.message().contains("does not follow from them"),
+            error.message.contains("does not follow from them"),
             "{fact}: {}",
-            error.message()
+            error.message
         );
     }
 }

@@ -1,0 +1,68 @@
+BeforeText & Sheaf & SheafTexts from score
+Nth & Sheet & Sheets from canonc
+
+AskedWits = Text
+
+AskedWits & WitCard -> IsAsked
+  IsAsked = (Length(Filtered(CardPackages(WitCard) & Contains(Text(AskedWits) & Contained = "{Text}/"))) != 0)
+
+AskedWits & WitCards -> WitPicks
+  NamedCards = Filtered(WitCards & IsAsked(AskedWits & WitCard))
+  WitPicks = "" when Length(NamedCards) = 0
+  WitPicks = "{Sheaf(SheafTexts = List(NamedCards & (WitCard -> Text = Text(CardText(WitCard)))))}{
+    WitPicks(
+      AskedWits = Folded(
+        NamedCards
+        & AskedWits = ""
+        & (AskedWits & WitCard -> AskedWits = "{AskedWits}{CardUses(WitCard)}")
+      )
+      & WitCards = Filtered(WitCards & IsAsked(AskedWits & WitCard) = False)
+    )
+  }"
+    when Length(NamedCards) != 0
+
+CardPackages = List(Text)
+CardText = Text
+CardUses = Text
+IsAsked = Bool
+NamedCards = WitCards
+
+Sheets -> WitPicks
+  WitPicks = WitPicks(
+    AskedWits = Text(Sheet(Nth = 1 & Sheets))
+    & WitCards = List(Sheets(Text = Sheet(Nth = 2 & Sheets)) & (Text -> WitCard = WitCard(Text)))
+  )
+
+Text -> WitCard
+  CardUses = Folded(
+    Filtered(TrimmedLines & StartsWith(Text & "use "))
+    & CardUses = ""
+    & (CardUses & Text -> CardUses = "{CardUses}{Text}\n")
+  )
+  TrimmedLines = List(Lines(Text) & (Text -> Text = Trimmed(Text)))
+  WitCard = WitCard(
+    CardPackages = Filtered(
+      List(Filtered(TrimmedLines & StartsWith(Text & "package ")) & (Text -> Text = WitTitle(Text)))
+      & Contains(Text & ":")
+    )
+    & CardText = Text(Text)
+    & CardUses
+  )
+
+Text -> WitTitle
+  WitTitle = BeforeText(
+    Separator = " "
+    & Text = BeforeText(
+        Separator = "{{"
+        & Text = BeforeText(
+            Separator = ";"
+            & Text = BeforeText(Separator = "@" & Text = Substring(Text & From = 9 & To = Length(Text)))
+          )
+      )
+  )
+
+TrimmedLines = List(Text)
+WitCard = CardPackages & CardText & CardUses
+WitCards = List(WitCard)
+WitPicks = Text
+WitTitle = Text

@@ -15,7 +15,7 @@
 
 mod common;
 
-use canon::{checker, loader};
+use canon::host::Host;
 use common::*;
 use std::path::PathBuf;
 
@@ -23,21 +23,24 @@ fn entry(project: &str) -> PathBuf {
     PathBuf::from("tests/deps").join(project).join("main.can")
 }
 
-/// Load a fail-project and return the loader's error message.
+/// The messages of what is wrong in a project but its layout.
+fn faults(project: &str) -> Vec<String> {
+    let faults = Host::default().faults("meaning", &entry(project));
+    faults.into_iter().map(|fault| fault.message).collect()
+}
+
+/// What stops a fail-project from loading.
 fn load_error(project: &str) -> String {
-    match loader::load_module(&entry(project)) {
-        Ok(_) => panic!(
-            "`tests/deps/{}` loaded successfully, expected a loader error",
-            project
-        ),
-        Err(err) => err.message().to_string(),
-    }
+    let faults = faults(project);
+    let [fault] = &faults[..] else {
+        panic!("`tests/deps/{project}`: expected a loader error, got {faults:?}");
+    };
+    fault.clone()
 }
 
 #[test]
 fn vendored_package_loads_checks_and_runs() {
-    let loaded = loader::load_module(&entry("ok_basic")).expect("ok_basic should load");
-    let errors = checker::check_semantics(&loaded);
+    let errors = faults("ok_basic");
     assert!(
         errors.is_empty(),
         "ok_basic should check cleanly, got: {:?}",
@@ -70,12 +73,8 @@ fn path_derived_bindings_load_and_run() {
     // multiplies the draw by zero, which keeps stdout deterministic
     // while still requiring the import to resolve — a missing one is an
     // instantiation failure, not a wrong number.
-    let loaded = loader::load_module(&entry("ok_bindings")).expect("ok_bindings should load");
     assert!(
-        loaded
-            .stamped
-            .roster
-            .contains(" Seed wasi:random/random@0.3.3#get-random-u64\n"),
+        roster(&entry("ok_bindings")).contains(" Seed wasi:random/random@0.3.3#get-random-u64\n"),
         "the binding URN must be derived from the vendored path"
     );
 
@@ -103,21 +102,6 @@ fn malformed_version_is_rejected() {
     );
 }
 
-/// Load a fail-project whose function-only name collision passes the
-/// loader (constructor/shape families may co-declare a function name —
-/// DESIGN.md § Types and Functions, resolution rule 4) and return the
-/// checker's error messages. The conflict is caught by the checker's
-/// duplicate-definition guard because the colliding implementations
-/// share a receiver and first input, which no family may.
-fn check_errors(project: &str) -> Vec<String> {
-    let loaded = loader::load_module(&entry(project))
-        .unwrap_or_else(|err| panic!("`tests/deps/{}` should load: {}", project, err.message()));
-    checker::check_semantics(&loaded)
-        .iter()
-        .map(|e| e.message().to_string())
-        .collect()
-}
-
 #[test]
 fn two_versions_of_a_package_are_rejected() {
     let msg = load_error("fail_two_versions");
@@ -136,7 +120,7 @@ fn a_binding_hiding_a_wit_stream_is_rejected() {
     // then read garbage — after passing both check and build. The
     // vendored WIT is the only place the shape is visible, so the gap
     // is caught there.
-    let msgs = check_errors("fail_stream_binding");
+    let msgs = faults("fail_stream_binding");
     assert!(
         msgs.iter()
             .any(|m| m.contains("takes a `stream`, which Canon spells `Stream(Text)`")),

@@ -44,7 +44,8 @@
 //! | `CANON_BENCH_ITERS`   | timed samples per example   | 50      |
 //! | `CANON_BENCH_WARMUP`  | untimed warmup runs         | 5       |
 
-use canon::{checker, codegen, loader};
+use canon::codegen::canonc::said;
+use canon::host::Host;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -149,18 +150,14 @@ pub fn discover_examples() -> Vec<(String, PathBuf)> {
 /// (e.g. a `validate()` assertion tripping on an unimplemented path)
 /// degrades to a skip rather than aborting the whole report.
 pub fn bench_one(entry: &Path) -> Outcome {
-    let loaded = match loader::load_module(entry) {
-        Ok(loaded) => loaded,
-        Err(err) => return Outcome::Skipped(format!("load error: {err}")),
-    };
-
-    let errors = checker::check_semantics(&loaded);
-    if !errors.is_empty() {
+    let faults = Host::default().faults("meaning", entry);
+    if !faults.is_empty() {
         return Outcome::Skipped(format!(
             "{} checker error(s) — does not compile yet",
-            errors.len()
+            faults.len()
         ));
     }
+    let question = Host::default().told("roster", entry);
 
     let samples = iters();
 
@@ -169,15 +166,15 @@ pub fn bench_one(entry: &Path) -> Outcome {
     // per-iteration samples plus the output size from the final run.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         for _ in 0..warmup() {
-            let _ = codegen::generate(&loaded, "");
+            let _ = said("emitted", question.clone());
         }
         let mut durations: Vec<Duration> = Vec::with_capacity(samples);
         let mut bytes = 0usize;
         for _ in 0..samples {
             let start = Instant::now();
-            let built = codegen::generate(&loaded, "").expect("canonc compiles it");
+            let built = said("emitted", question.clone()).expect("canonc compiles it");
             durations.push(start.elapsed());
-            bytes = built.bytes.len();
+            bytes = built.len() / 2;
         }
         (durations, bytes)
     }));

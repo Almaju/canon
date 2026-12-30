@@ -1,6 +1,5 @@
-Items & Nth & Sheet & Sheets & Source from canonc
+Items & Nth & Sheet & Sheets & Sleeved & Source from canonc
 Packed & SourceMessage & Statement & Statements from core
-SheetText from canonc.stamped
 
 Appeal = Text
 
@@ -21,12 +20,12 @@ Decree = Text
 RefusalText = Text
 
 RefusalText & Reopened & Solved -> Decree
-  Decree = "{SheetText(RefusalText)}{
-    SheetText(
+  Decree = "{Sleeved(RefusalText)}{
+    Sleeved(
       Text = "{AnswerLines(KeptLaws(Solved & StatedLaws) & Statements(Reopened))}{LawLines(StatedLaws)}"
     )
-  }{SheetText(Text = AnswerItems(KeptLaws(Solved & StatedLaws) & OperatedTitles(Reopened)))}{
-    SheetText(Text = "{Packed(Items = LawItems(StatedLaws))};")
+  }{Sleeved(Text = AnswerItems(KeptLaws(Solved & StatedLaws) & OperatedTitles(Reopened)))}{
+    Sleeved(Text = "{Packed(Items = LawItems(StatedLaws))};")
   }"
   StatedLaws = StatedLaws(Solved & Statements(Reopened))
 

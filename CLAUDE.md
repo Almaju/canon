@@ -103,16 +103,15 @@ same PR; never open standalone docs-sync PRs.
 | `src/` | Compiler source (Rust) |
 | `src/written.rs` | A source as a person writes it, on its own: its layout, for the format phase and `--fix`, and what each of its declarations says, for the faults an editor shows (phases `layout` and `epitomes` of `canonc`). |
 | `canonc/src/core/` | The **core** is a small tree of dispatches and pipes, no text, that the checker and the generator read. Only `canonc` reads it: on the way from one of its phases to the next, and in `src/prelude.txt`, it is **packed**, a line of bytes where each piece starts with the letter that says what it is, a text with its length, and a list ends with `;` (`Fee = Int` is `t3:Fee;f1:3:Int;;`; written by `canonc/src/core/packed.can`, read by `canonc/src/parsed.can`). `cored.can` holds the names it gives the library's (`Text` is its `String`), and `source-message.can` puts messages back in the words of the source. |
-| `src/checker/` | What `canon check` says of a loaded program: the format of its files (`mod.rs`), then what is wrong in its meaning, asked of `canonc` (`ruled.rs` hands it the roster and puts its answers back in the source) |
-| `src/codegen/` | From a loaded program to its bytes: `mod.rs` hands it to `canonc`, which keeps what the entry reaches (`canonc/src/foraged.can`), with the WIT of its bindings, then asks it for the component around the modules that come back, with the WIT these name; `canonc.rs` runs `canonc.wasm`, kept in machine code under `~/.canon/cache` |
-| `src/library.rs` | What a library exports: the constructors of its `src/` that have a WIT shape, as the interface `canon:<package>/<package>`, which `canonc` writes (`canonc/src/shipping/`) |
-| `src/error.rs` | Error types and spans |
-| `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` lists and reads the files that the piece `shelf` (`canonc/src/shelf/`) picks: what a program may name, the files that each one names and the interface that a binding's path spells; `reading.rs` hands them to the piece `load` of `canonc/src/score/` (`load-movement.can`), which says what to ask (`survey` for what a file declares, `solved` for what its laws give, `loading` for which files the program loads, then `stamped`) and gives back the program, or its first fault. The solver's answers are kept in `~/.canon/cache/solved`; `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
-| `src/command.rs` | What the commands ask of the machine: look at a folder, list, read, write or remove files, check, compile or build an entry, print, run, serve. `canonc/src/command/` conducts them (the piece `command` of `src/score.rs`): it reads the command line (`command-line.can`), answers for help (`told-movement.can`, its texts in `*-help.md`), finds what to compile (`package-target.can`) and says what to do next (`step-jobs.can`, `command-tour.can`). `canon add`, `canon doc` and the two that write bindings (`canon bindgen`, `canon install`) have a piece each (`add-movement.can`, `doc-movement.can`, `binding-movement.can`), the guide itself being written by `canonc/src/guide/` and the bindings by `canonc/src/bindings/`. |
+| `src/checker.rs` | The names that the compiler owns |
+| `src/codegen/` | `canonc.rs` runs `canonc.wasm`, kept in machine code under `~/.canon/cache` |
+| `src/loader.rs`, `src/reading.rs` | The bundled packages, and the texts side by side that `canonc` is asked and answers. |
+| `canonc/src/shelf/`, `canonc/src/score/` | `shelf/` picks the files that a program may name, those that each one names and the interface that a binding's path spells. `score/` holds the pieces: `load` (`load-movement.can`) says what to ask of the files (`survey` for what a file declares, `solved` for what its laws give, `loading` for which files the program loads, then `stamped`) and gives back the program, or its first fault; `verdict` puts together what is wrong in it. A program loaded is a **roster**: a line per item (where it comes from and what kind of item it is) and the items packed, copies of what is written with letters among them, which every later question (`ruling`, `rehearsed`, `library`, `emitted`) hands on as it is (`canonc/src/roster/` reads it). The solver's answers are kept in `~/.canon/cache/solved`; `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
+| `src/host.rs` | What a program asks of the machine while it is made: the files around it, those of the prelude, the WIT and the components of its project, what the cache keeps. `canonc/src/program/` conducts `canon check`, `build`, `run` and `test` from the path of an entry to what is wrong in it or to its bytes (the piece `program` of `src/score.rs`): it finds the files (`around-movement.can`), has them loaded, judged (`ruled-movement.can`), compiled (`emitting-movement.can`) and linked (`made-movement.can`), and writes what is wrong as a person reads it (`failed-movement.can`, `spotted-faults.can`). |
+| `src/command.rs` | What the commands ask of the machine: look at a folder, list, read, write or remove files, have an entry made (`src/host.rs`), print, run, serve. `canonc/src/command/` conducts them (the piece `command` of `src/score.rs`): it reads the command line (`command-line.can`), answers for help (`told-movement.can`, its texts in `*-help.md`), finds what to compile (`package-target.can`) and says what to do next (`step-jobs.can`, `command-tour.can`). `canon add`, `canon doc` and the two that write bindings (`canon bindgen`, `canon install`) have a piece each (`add-movement.can`, `doc-movement.can`, `binding-movement.can`), the guide itself being written by `canonc/src/guide/` and the bindings by `canonc/src/bindings/`. |
 | `src/main.rs` | CLI entry: `lsp` and `--version`; every other command goes to `src/command.rs` |
 | `src/toolchain.rs` | The toolchain launcher, and what `canon use` and `canon upgrade` ask of the machine |
 | `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries: which to read, `canonc` says (`canonc/src/pins/`). The loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |
-| `src/stamped.rs` | What `canonc` makes of the files of a loaded program: the **roster**: a line per item (where it comes from and what kind of item it is) and the items packed, copies of what is written with letters among them. Every later question (`ruling`, `rehearsed`, `library`, `emitted`) hands that roster on as it is (`Stamped::roster`); `canonc/src/roster/` reads it. A fault comes back as a number in that program, of which `files` has the file. |
 | `src/prelude.rs`, `src/prelude.txt` | The prelude, read and solved ahead (`just update-fixtures` when it or `canonc` changes; until then the edited files are read again when they are loaded). |
 | `src/playground.rs` | The compiler's own browser entry (`wasm32-unknown-unknown`, `[profile.playground]`) — `canon_format`/`canon_compile` over a byte buffer, driven by `docs/assets/canon-play.js`. No imports; the stdlib is already in the binary |
 | `src/webhost.rs`, `src/canon-web.js` | Web target's browser side — the JS host, the `index.html` shell and the bundle that `canon run --addr` serves (`src/runtime.rs`) |
@@ -310,20 +309,20 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
   by `&` and sorted (`Claude & Prompt & Reply from anthropic`). The path is the folder from its
   package's root, `@version`s dropped (`user`, `wasi.clocks.monotonic-clock`),
   behind the package's name for another package (`greet`, `canon.time`). The
-  loader finds what each file needs (`LoadedSource::imports`); the format phase
-  reports a difference from what is written (`import_error` in
-  `src/checker/mod.rs`) and `--fix` writes it (`written::laid`).
+  loader finds what each file needs; the format phase
+  reports a difference from what is written and `--fix` writes it
+  (`canonc/src/horizon/leaflets.can`).
   An unimported name two modules declare is an ambiguity error. Same-named
   declarations from different modules get internal spellings
   (`canon.time.Now`), each reference the one its file imports, so the checker
-  never sees two types under one name. Machinery: `src/loader.rs`,
+  never sees two types under one name. Machinery:
   `canonc/src/stamped/registrants.can`.
 - **Indexing is 1-based** everywhere (`ByteAt(Text & 1)`, `At(List & 1)`, `Ticket 1`);
   `Substring` is inclusive both ends. Deliberate — don't "fix" to 0-based.
-- **Pipeline:** source → core (`canonc`, asked by `src/reading.rs`) → laws → checker (format phase + semantics) →
+- **Pipeline:** source → core (`canonc/src/horizon/`) → laws → checker (format phase + semantics) →
   codegen (wasm core → Component Model wrapper). Formatting is a compiler phase:
-  `check_loaded` diffs each source against its canonical rendering (divergence =
-  `CanonError::FormatError`) fused with the semantic checker. `canonc`
+  each source is compared with its canonical rendering, and the difference told
+  with what the semantic checker finds. `canonc`
   writes the `.wasm`, component included; `canon run` executes it on
   embedded wasmtime.
 - **Standard library** is layered but ships as one bundled package, `canon` —
@@ -348,7 +347,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - **No package manifest, no reserved filenames** — file structure is the whole
   declaration. A **package** is a dir with `.can` files under `src/` (name = dir
   name; artifacts in its `build/`); its **entry file is found by shape**
-  (`worlds` in `src/command.rs` asks `canonc` what starts in each
+  (the goal `worlds` of `canonc/src/program/` says what starts in each
   top-level `src/*.can`), so `main.can` is a convention, not a rule. An HTTP entry beside a page
   (two files) is a **fullstack package**: `canon run` serves bundle +
   handler from one process/origin, `canon build` writes both into `build/`. A

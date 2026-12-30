@@ -211,7 +211,7 @@ SightMovement = Movement
 
 SightPick -> SourceRef
   SourceRef = "@#2" when PickNth(SightPick) = 1
-  SourceRef = "@#4.{NearNth(NearRow(SightPick))}" when PickNth(SightPick) != 1
+  SourceRef = "@#4.{3 * NearNth(NearRow(SightPick))}" when PickNth(SightPick) != 1
 
 SightPicks -> AskingSight
   AskingSight = Movement(

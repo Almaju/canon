@@ -1,17 +1,19 @@
 //! What the prelude states by laws, and that the programs found for them do
 //! what the laws say.
 
+mod common;
+
 // Every passage of the prelude is stated by laws: none is the host's but
 // those of `wasi/`.
 #[test]
 fn every_passage_of_the_prelude_is_stated_by_laws() {
-    use canon::written::{declarations, Kind};
+    use common::{declarations, Kind};
     let mut stated = 0;
     for file in canon::prelude::files() {
         if file.path.contains('@') {
             continue;
         }
-        let (items, _) = declarations(&[(file.written, 0)]).remove(0);
+        let items = declarations(file.written);
         let passages: Vec<_> = { items.iter() }
             .filter(|item| item.kind == Kind::Passage)
             .collect();

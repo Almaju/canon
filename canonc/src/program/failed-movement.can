@@ -1,0 +1,71 @@
+Baton & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+HostCall & HostJob & HostJobs & HostWords from command
+Nth & Sheet & Sheets from canonc
+
+CountJobs = HostJobs
+ErredMovement = Movement
+FailedMovement = Movement
+FailedRef = Text
+
+GoalName & HostJobs -> FailedMovement
+  FailedMovement = Movement(Baton = "" & JobTexts = HostJobs & ShownRefs = List(Text(FailedRef(GoalName))))
+
+GoalName & StopWords -> ErredMovement
+  ErredMovement = FailedMovement(GoalName & HostJobs = List(WarnJob(WarnText = "error: {StopWords}")))
+
+GoalName -> FailedRef
+  FailedRef = "=" when GoalName != "trial"
+  FailedRef = "=-" when GoalName = "trial"
+
+GoalPath & SpotRow -> SpotLine
+  Sheets = Sheets(Text(SpotRow))
+  SpotLine = "error[{SpottedPath}:{Sheet(Nth = 2 & Sheets)}:{Sheet(Nth = 3 & Sheets)}]: {
+    Sheet(Nth = 5 & Sheets)
+  }"
+  SpottedPath = "{GoalPath}" when Sheet(Nth = 1 & Sheets) = ""
+  SpottedPath = Sheet(Nth = 1 & Sheets) when Sheet(Nth = 1 & Sheets) != ""
+
+IsCounted = Bool
+
+IsCounted & ProgramLine & SpotRows -> SpottedMovement
+  SpottedMovement = FailedMovement(
+    GoalName(ProgramLine)
+    & HostJobs = (List(
+           SpotRows
+           & (Text -> HostJob
+               = WarnJob(WarnText = "{SpotLine(GoalPath(ProgramLine) & SpotRow = Text)}")
+             )
+         )
+         then CountJobs(IsCounted & SpotRows))
+  )
+    when IsTelling(GoalName(ProgramLine))
+  SpottedMovement = PlainMovement(ShownRefs = List("={Sheaf(SheafTexts = SpotRows)}"))
+    when IsTelling(GoalName(ProgramLine)) = False
+
+IsCounted & SpotRows -> CountJobs
+  CountJobs = List(HostJob)() when IsCounted = False
+  CountJobs = List(WarnJob(WarnText = "{Length(SpotRows)} error(s) found.")) when IsCounted
+
+PlainMovement = Movement
+
+ProgramLine & StopWords -> StoppedMovement
+  StoppedMovement = SpottedMovement(
+    IsCounted = False
+    & ProgramLine
+    & SpotRows = List(Sheaf(SheafTexts = ("" then "0" then "0" then "0" then "{StopWords}")))
+  )
+
+ShownRefs -> PlainMovement
+  PlainMovement = Movement(Baton = "" & JobTexts = List(Text)() & ShownRefs)
+
+SpotLine = Text
+SpotRows = List(Text)
+SpottedMovement = Movement
+SpottedPath = Text
+StopWords = Text
+StoppedMovement = Movement
+WarnJob = HostJob
+WarnText = Text
+
+WarnText -> WarnJob
+  WarnJob = HostJob(HostCall = "warn" & HostWords = List(Text(WarnText)))

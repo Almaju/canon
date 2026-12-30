@@ -12,11 +12,19 @@
 //! not state, and stay out of the pin: `Text -> Uppercased` gives a new
 //! text, it does not change one.
 
-use canon::written::{declarations, Kind};
+mod common;
+use common::{declarations, Kind};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
+    // The files a program loads are placed one row at a time, and what is
+    // wrong in them told once, in their order.
+    "canonc/src/program/blame.can: Blames & SortedKeys -> SettledBlames",
+    "canonc/src/program/blame.can: Blames -> SettledBlames",
+    "canonc/src/program/laid-file.can: HeadRow & LaidNth & LaidScan & LaidSize & LaidSlot & RowRank -> GrownScan",
+    "canonc/src/program/laid-file.can: HeadRows & LaidScan & RowRank -> SteppedScan",
+    "canonc/src/program/ruled-movement.can: LaidBlames & LaidFiles -> FaultyFiles",
     // The types of a component are read from its bytes, one after the other.
     "canonc/src/interfaces/seal-lore.can: Home & Lore & SealForm & Term -> SealHeld",
     "canonc/src/interfaces/seal-lore.can: Home & Lore & SealForm & Term -> SealSung",
@@ -1254,13 +1262,11 @@ fn every_other_name_for_an_input_is_pinned() {
     let prelude = &PathBuf::from("packages/canon");
     let mut modules = Vec::new();
     let mut aliases: HashMap<PathBuf, HashMap<String, Option<String>>> = HashMap::new();
-    let sources = files
-        .iter()
-        .map(|path| std::fs::read_to_string(path).unwrap());
-    let sources: Vec<String> = sources.collect();
-    let texts: Vec<(&str, u32)> = sources.iter().map(|text| (&text[..], 0)).collect();
-    for (path, (items, faults)) in files.iter().zip(declarations(&texts)) {
+    for path in &files {
+        let source = std::fs::read_to_string(path).unwrap();
+        let faults = canon::written::unread(&source);
         assert!(faults.is_empty(), "{}: {faults:?}", path.display());
+        let items = declarations(&source);
         let path = path.strip_prefix(root).unwrap().to_path_buf();
         let package = path
             .ancestors()

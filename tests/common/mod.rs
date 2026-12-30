@@ -31,9 +31,9 @@
 //! cargo creating a separate `common` test binary.
 #![allow(dead_code)]
 
-use canon::checker;
-use canon::error::CanonError;
-use canon::loader;
+use canon::codegen::canonc;
+use canon::host::Host;
+use canon::reading::{sheets, unbound, CANON_PACKAGES};
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -78,22 +78,19 @@ pub fn canon_binary() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
 }
 
-/// Runs the lexer + parser + checker on a fixture file, returning the
-/// formatted error output (one error per line) — or an empty string
-/// when the fixture checks cleanly.
-///
-/// Uses the real `loader::load_module`, so fixtures may `use canon/...`
-/// and exercise the same import machinery `canon check` does.
+/// What `canon check` finds wrong in a fixture file but its layout, a line
+/// each: a fixture may be non-canonical to reach the error it tests. An empty
+/// string when it checks cleanly.
 pub fn run_check_fixture(fixture_path: &Path) -> String {
     let display_path = fixture_display_path(fixture_path);
-    match loader::load_module(fixture_path) {
-        Ok(loaded) => {
-            // `canon check`'s errors but the format phase: a fixture may
-            // be non-canonical to reach the error it tests.
-            format_errors(&display_path, &checker::check_semantics(&loaded))
-        }
-        Err(err) => format_single_error(&display_path, &err),
-    }
+    let faults = Host::default().faults("meaning", fixture_path);
+    let lines = faults.iter().map(|fault| {
+        format!(
+            "error[{}:{}:{}]: {}\n",
+            display_path, fault.line, fault.column, fault.message
+        )
+    });
+    lines.collect()
 }
 
 /// Captured result of running an `canon` subcommand on a fixture file.
@@ -205,32 +202,6 @@ fn fixture_display_path(p: &Path) -> String {
     }
 }
 
-fn format_errors(display_path: &str, errors: &[CanonError]) -> String {
-    let mut out = String::new();
-    for err in errors {
-        if !out.is_empty() {
-            out.push('\n');
-        }
-        out.push_str(&format_one(display_path, err));
-    }
-    out
-}
-
-fn format_single_error(display_path: &str, err: &CanonError) -> String {
-    format_one(display_path, err)
-}
-
-fn format_one(display_path: &str, err: &CanonError) -> String {
-    let span = err.span();
-    format!(
-        "error[{}:{}:{}]: {}",
-        display_path,
-        span.line,
-        span.column,
-        err.message()
-    )
-}
-
 /// Trim trailing whitespace on every line + drop the final newline,
 /// so cosmetic differences don't fail tests. A trailing newline in
 /// the golden file is benign; we never produce one in actual output.
@@ -340,42 +311,144 @@ pub fn canonc_entered(name: &str, main: &str) -> PathBuf {
     package.join("build/canonc.wasm")
 }
 
-/// The file at `path`, then those of `others` that are in its folder.
-pub fn beside(path: &Path, others: &[PathBuf]) -> canon::reading::Shelf {
-    let filed = |path: &Path, file: u32| canon::reading::Filed {
-        place: path.file_name().unwrap().to_string_lossy().into_owned(),
-        file,
-        text: fs::read_to_string(path).expect("read the file").into(),
-        path: path.to_path_buf(),
-        ..Default::default()
-    };
-    let others = { others.iter() }
+/// What `canonc` finds for the laws of the file at `path`, beside those of
+/// `others` that are in its folder; `None` if one of them does not read.
+pub fn solved(path: &Path, others: &[PathBuf]) -> Option<String> {
+    let place = |path: &Path| path.file_name().unwrap().to_string_lossy().into_owned();
+    let beside = { others.iter() }
         .filter(|other| *other != path && other.parent() == path.parent())
-        .zip(2..)
-        .map(|(other, file)| filed(other, file));
-    let files: Vec<_> = std::iter::once(filed(path, 1)).chain(others).collect();
-    canon::reading::Shelf {
-        owner: "tests".to_string(),
-        entries: (1..=files.len()).collect(),
-        files,
+        .map(PathBuf::as_path);
+    let (mut texts, mut rows, mut ranks) = (String::new(), String::new(), String::new());
+    for (path, rank) in std::iter::once(path).chain(beside).zip(1..) {
+        let text = fs::read_to_string(path).expect("read the file");
+        let berth = format!(":{}", place(path));
+        let size = text.len().to_string();
+        rows += &sheets([&sheets([&berth[..], &size, "", "", "", ""])[..]]);
+        texts += &sheets(["", &place(path), &text]);
+        ranks += &format!("{rank} ");
+    }
+    let aboard = Host::default().asked("aboard", &[]);
+    let aboard = unbound(&aboard);
+    let slots = vec![
+        texts + aboard[0],
+        "tests".to_string(),
+        rows + aboard[1],
+        aboard[2].to_string(),
+        sheets(["solved", ranks.trim_end(), "", "1", ""]),
+        CANON_PACKAGES.to_string(),
+        String::new(),
+    ];
+    let read = canon::score::played("load", slots);
+    match unbound(&read)[..] {
+        ["read", _, solved, ..] => Some(solved.to_string()),
+        _ => None,
     }
 }
 
 /// What `source` declares, packed, on its own.
 pub fn parsed(source: &str) -> String {
-    let shelf = canon::reading::Shelf {
-        owner: "tests".to_string(),
-        files: vec![canon::reading::Filed {
-            place: "main.can".to_string(),
-            file: 1,
-            text: source.into(),
-            path: "main.can".into(),
-            ..Default::default()
-        }],
-        entries: vec![1],
+    let read = Host::holding(Path::new("main.can"), source).told("read", Path::new("main.can"));
+    let ["+", items] = unbound(&read)[..] else {
+        panic!("the source does not read: {read}");
     };
-    let read = shelf.asked("read", "");
-    read.expect("the source reads").remove(0)
+    items.to_string()
+}
+
+/// What is wrong in a program of what it imports and what is its own, both
+/// packed, with bindings of the interface `urn`, that `wits` declare.
+pub fn ruled([imported, own]: [&str; 2], urn: &str, wits: &[&str]) -> Vec<String> {
+    let blocks = [(imported, "--"), (own, "-w")];
+    let blocks = blocks.map(|(items, flags)| sheets(["", flags, urn, "", items]));
+    let program = sheets(blocks.iter().map(String::as_str));
+    let stamped = canonc::said("stamped", sheets([&program[..], "", ""])).expect("an answer");
+    let names: Vec<&str> = canon::loader::prelude_names().collect();
+    let settings = sheets(["", &names.join("\n"), CANON_PACKAGES]);
+    let slots = vec![
+        stamped,
+        program,
+        String::new(),
+        settings + &sheets(wits.iter().copied()),
+        String::new(),
+        String::new(),
+    ];
+    let report = canon::score::played("verdict", slots);
+    let messages = report.lines().filter_map(|line| line.splitn(3, ' ').nth(2));
+    messages.map(str::to_string).collect()
+}
+
+/// What `canonc` is asked to compile the program at `path`: its roster, and
+/// the WIT of what it binds.
+pub fn roster(path: &Path) -> String {
+    Host::default().told("roster", path)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind {
+    Example,
+    Passage,
+    Type,
+}
+
+/// One of the things a file declares.
+#[derive(Clone, Debug)]
+pub struct Declaration {
+    pub kind: Kind,
+    /// All of it, in canonical form.
+    pub text: String,
+    /// What a passage is asked for: `Slept`, for `Future(Slept)` too.
+    pub answer: String,
+    /// The names a passage answers with, its refusals too, or the cases of a
+    /// type.
+    pub gives: Vec<String>,
+    /// What a passage takes, or the parts of a type.
+    pub takes: Vec<String>,
+}
+
+impl Declaration {
+    /// The name of a type.
+    pub fn defines(&self) -> Option<&str> {
+        let name = self.text.split(|c: char| !c.is_alphanumeric()).next();
+        name.filter(|_| self.kind == Kind::Type)
+    }
+}
+
+/// What `source` declares, but what does not read.
+pub fn declarations(source: &str) -> Vec<Declaration> {
+    let said = canonc::said("epitomes", sheets([source])).expect("an answer");
+    let epitomes = unbound(unbound(&said)[0]);
+    let each = epitomes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .filter_map(|[_, epitome]| {
+            let epitome = unbound(epitome);
+            let [kind, text, rest @ ..] = &epitome[..] else {
+                return None;
+            };
+            let kind = match *kind {
+                "example" => Kind::Example,
+                "passage" => Kind::Passage,
+                "type" => Kind::Type,
+                _ => return None,
+            };
+            let words = |nth: usize| rest.get(nth).copied().unwrap_or_default();
+            let named = |nth: usize| {
+                let names = words(nth).split_whitespace();
+                names.filter(|name| name.len() > 1).map(str::to_string)
+            };
+            let is_passage = kind == Kind::Passage;
+            let answer = words(1).split(' ').next().filter(|_| is_passage);
+            Some(Declaration {
+                kind,
+                text: text.to_string(),
+                answer: answer.unwrap_or_default().to_string(),
+                gives: named(1)
+                    .filter(|name| !(is_passage && name == "Nothing"))
+                    .collect(),
+                takes: named(2).collect(),
+            })
+        });
+    each.collect()
 }
 
 /// A file that `canon bindgen` writes.

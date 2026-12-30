@@ -2,6 +2,7 @@ AddMovement & AddStep & BindingMovement & BindingStep & CommandMovement & Comman
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PinMovement & PinStep from pins
+ProgramMovement & ProgramStep from program
 ShelfMovement & ShelfStep from shelf
 SightMovement & SightStep from editor
 
@@ -18,7 +19,16 @@ ScoreName = Text
 Sheets -> Score
   Score = ""
     when ScoreName
-      != ("add" | "binding" | "command" | "doc" | "load" | "pins" | "shelf" | "sight" | "verdict")
+      != ("add"
+            | "binding"
+            | "command"
+            | "doc"
+            | "load"
+            | "pins"
+            | "program"
+            | "shelf"
+            | "sight"
+            | "verdict")
   Score = Score(
     Movement = AddMovement(
       AddStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
@@ -61,6 +71,13 @@ Sheets -> Score
     )
   )
     when ScoreName = "pins"
+  Score = Score(
+    Movement = ProgramMovement(
+      ProgramStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+      & Sheets = Skipped(Sheets & 1)
+    )
+  )
+    when ScoreName = "program"
   Score = Score(
     Movement = ShelfMovement(
       Sheets = Skipped(Sheets & 1)

@@ -1,6 +1,5 @@
 //! Formatting is a compiler phase. A divergence from canonical form is
-//! a `FormatError` — its own error kind alongside lex/parse/check —
-//! produced inside `checker::check_loaded`, so `canon check` (and
+//! told with what the checker finds, so `canon check` (and
 //! `build`/`run`/`test`) reports it as an ordinary
 //! `error[path:line:col]` diagnostic, fused into the same run as
 //! semantic errors rather than gating in front of them. There is no
@@ -8,8 +7,7 @@
 //! mechanically fixable (formatting, including sort-order violations —
 //! the formatter sorts) in place, re-loads, and checks the result.
 
-use canon::error::CanonError;
-use canon::written::format;
+use canon::written::{format, strayed};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -25,12 +23,6 @@ const UNSORTED_LINES: &str = r#"Run -> Nothing ! Output
   ! new Output = old Output then "no" when 1 != 1
 "#;
 
-fn format_error(source: &str, file: u32) -> Option<CanonError> {
-    canon::written::laid(&[(source, "", None, file)])
-        .remove(0)
-        .fault
-}
-
 fn canon_bin() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_canon"))
 }
@@ -45,26 +37,20 @@ fn scratch(name: &str) -> PathBuf {
 fn canonical_source_has_no_format_error() {
     let canonical = format(UNFORMATTED).expect("fixture parses");
     assert!(
-        format_error(&canonical, 0).is_none(),
+        strayed(&canonical).is_none(),
         "canonical form must be a fixpoint"
     );
 }
 
 #[test]
 fn divergence_is_a_format_error_spanning_the_first_differing_line() {
-    let err = format_error(UNFORMATTED, 0).expect("unformatted source yields an error");
+    let err = strayed(UNFORMATTED).expect("unformatted source yields an error");
     assert!(
-        err.to_string().starts_with("format error"),
-        "formatting is its own compiler phase, got: {}",
-        err
-    );
-    assert!(
-        err.message().contains("canon check --fix"),
+        err.message.contains("canon check --fix"),
         "error names the fixer, got: {}",
-        err.message()
+        err.message
     );
-    let span = err.span();
-    assert_eq!((span.line, span.column), (2, 29), "first divergence");
+    assert_eq!((err.line, err.column), (2, 29), "first divergence");
 }
 
 #[test]
@@ -95,7 +81,7 @@ fn a_range_has_one_form() {
 fn unparseable_source_defers_to_the_checker() {
     // A parse error is the checker pipeline's diagnostic to report,
     // with its precise location — format_error stays silent.
-    assert!(format_error("Nothing -> (", 0).is_none());
+    assert!(strayed("Nothing -> (").is_none());
 }
 
 #[test]
@@ -166,8 +152,7 @@ fn fix_repairs_sort_order_violations_too() {
 
 #[test]
 fn format_and_semantic_errors_report_in_one_run() {
-    // Fused, not gated: the format phase lives inside
-    // `checker::check_loaded`, so it doesn't short-circuit the
+    // Fused, not gated: a difference of format doesn't short-circuit the
     // semantic checker.
     let file = scratch("fused").join("main.can");
     std::fs::write(&file, UNFORMATTED.replace("hello", "{Shutter}")).unwrap();

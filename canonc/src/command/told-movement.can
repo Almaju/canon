@@ -1,4 +1,5 @@
 Baton & JobTexts & Movement & ShownRefs from score
+GoalName & GoalPath & ProgramJob from program
 Nth & Sheet & Sheets from canonc
 
 AddPlace = BidPlace
@@ -49,12 +50,7 @@ CommandLine -> LineMovement
     when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) = "toolchain"
   LineMovement = Movement(
     Baton = "command tooled"
-    & JobTexts = List(
-        HostJob(
-          HostCall = Text(BidVerb(CommandLine))
-          & HostWords = List(Text(BidTarget(CommandLine)))
-        )
-      )
+    & JobTexts = List(ProgramJob(GoalName = "read" & GoalPath = Text(BidTarget(CommandLine))))
     & ShownRefs = (Text("1") then "2")
   )
     when BidFault(CommandLine) = "" & VerbKind(BidVerb(CommandLine)) = "tool"
@@ -111,5 +107,5 @@ ToolReport -> ReportMovement
     & HostJobs = SpokenJobs(HostCall = "say" & SpokenWords = Sheet(Nth = 2 & Sheets = ToolReport))
   )
     when Sheet(Nth = 1 & Sheets = ToolReport) != ""
-  ReportMovement = FaultMovement(TargetFault = Sheet(Nth = 2 & Sheets = ToolReport))
+  ReportMovement = EndingMovement(EndCode = 1 & HostJobs = List(HostJob)())
     when Sheet(Nth = 1 & Sheets = ToolReport) = ""

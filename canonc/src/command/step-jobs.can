@@ -1,8 +1,34 @@
 AfterText & BeforeText from score
+GoalName & GoalPath & ProgramJob from program
+Nth & Sheet & Sheets from canonc
 PlainNumber from editor
-Sheets from canonc
 
 BuildJobs = HostJobs
+
+BuildPart & PartEnding -> PartPath
+  PartPath = JoinedPath(FolderPath = PartFolder(BuildPart) & PathName = "{PartStem(BuildPart)}{PartEnding}")
+
+BuildPart & PartWorlds -> StoreJobs
+  StoreJob = HostJob(
+    HostCall = "store"
+    & HostWords = (Text(PartEntry(BuildPart)) then Text(PartFolder(BuildPart)) then Text(PartStem(BuildPart)))
+  )
+  StoreJobs
+    = StoreJob
+        then SaidJob(SaidText = "Compiled to: {PartPath(BuildPart & PartEnding = ".wasm")}")
+        then SaidJob(
+               SaidText = "Web bundle : {PartFolder(BuildPart)} (index.html + canon-web.js; serve the directory, or `canon run`)"
+             )
+        then HostJob(
+               HostCall = "dock"
+               & HostWords = (Text(PartFolder(BuildPart)) then Text(PartStem(BuildPart)))
+             )
+    when Contains(PartWorlds & "p")
+  StoreJobs
+    = StoreJob
+        then SaidJob(SaidText = "Compiled to: {PartPath(BuildPart & PartEnding = ".wasm")}")
+        then SaidJob(SaidText = "WIT world : {PartPath(BuildPart & PartEnding = ".wit")}")
+    when Contains(PartWorlds & "p") = False
 
 BuildParts -> PlaceWords
   PlaceWords = Folded(
@@ -16,13 +42,39 @@ BuildParts -> PlaceWords
       )
   )
 
+BuildTarget & CommandLine & HeardAnswers & StepNth -> BuildJobs
+  BuildJobs = CompileJobs(BuildTarget) when StepNth <= 1
+  BuildJobs = HostJobs(
+    Folded(
+      BuildParts(BuildTarget)
+      & StoredJobs(HostJobs = List(HostJob)() & StoredCount = 0)
+      & (BuildPart & StoredJobs -> StoredJobs
+          = StoredJobs(
+              HostJobs = (HostJobs(StoredJobs)
+                 then StoreJobs(
+                        BuildPart
+                        & PartWorlds = Text(Sheet(Nth = StoredCount(StoredJobs) + 1 & Sheets = HeardAnswers))
+                      ))
+              & StoredCount = StoredCount(StoredJobs) + 1
+            )
+        )
+    )
+  )
+    when StepNth = 2
+  BuildJobs = List(
+    BuildParts(BuildTarget)
+    & (BuildPart -> HostJob
+        = HostJob(HostCall = "push" & HostWords = List(PartPath(BuildPart & PartEnding = ".wasm")))
+      )
+  )
+    when BidVerb(CommandLine) = "publish" & StepNth = 3
+  BuildJobs = List(HostJob)() when StepNth > 3 | (BidVerb(CommandLine) != "publish" & StepNth = 3)
+
 BuildTarget & CommandLine & HeardAnswers & StepNth -> CheckJobs
   CheckJobs = List(
     (List(BuildParts(BuildTarget) & (BuildPart -> Text = PartEntry(BuildPart)))
        then TestPaths(HeardAnswers & TargetLabel(BuildTarget)))
-    & (Text -> HostJob
-        = HostJob(HostCall = "check" & HostWords = (Text then MendingWord(CommandLine)))
-      )
+    & (Text -> HostJob = HostJob(ProgramJob(GoalName = CheckGoal(CommandLine) & GoalPath = Text)))
   )
     when StepNth = 2
   CheckJobs = List(HostJob(HostCall = "files" & HostWords = (TestsFolder(BuildTarget) then "_test.can")))
@@ -32,13 +84,7 @@ BuildTarget & CommandLine & HeardAnswers & StepNth -> CheckJobs
   CheckJobs = List(HostJob)() when StepNth != (1 | 2 | 3)
 
 BuildTarget & CommandLine & HeardAnswers & StepNth -> RunJobs
-  RunJobs = List(
-    BuildParts(BuildTarget)
-    & (BuildPart -> HostJob
-        = HostJob(HostCall = "compile" & HostWords = List(PartEntry(BuildPart)))
-      )
-  )
-    when IsBuilt(CommandLine) = False & StepNth = 1
+  RunJobs = CompileJobs(BuildTarget) when IsBuilt(CommandLine) = False & StepNth = 1
   RunJobs = List(HostJob(HostCall = "open" & HostWords = List(TargetLabel(BuildTarget))))
     when IsBuilt(CommandLine) & StepNth = 1
   RunJobs = List(HostJob)() when StepNth != (1 | 2)
@@ -46,7 +92,7 @@ BuildTarget & CommandLine & HeardAnswers & StepNth -> RunJobs
     when StepNth = 2
 
 BuildTarget & CommandLine & HeardAnswers & StepNth -> StepJobs
-  StepJobs = BuildJobs(BuildTarget & CommandLine & StepNth)
+  StepJobs = BuildJobs(BuildTarget & CommandLine & HeardAnswers & StepNth)
     when BidVerb(CommandLine) = ("build" | "publish")
   StepJobs = CheckJobs(BuildTarget & CommandLine & HeardAnswers & StepNth)
     when BidVerb(CommandLine) = "check"
@@ -89,73 +135,51 @@ BuildTarget & CommandLine & StartWorld -> StartJobs
   StartJobs = List(HostJob(HostCall = "window" & HostWords = PlaceWords(BuildParts(BuildTarget))))
     when BidPlace(CommandLine) = "" & IsWindowed
 
-BuildTarget & CommandLine & StepNth -> BuildJobs
-  BuildJobs = List(
-    BuildParts(BuildTarget)
-    & (BuildPart -> HostJob
-        = HostJob(
-            HostCall = "push"
-            & HostWords = List(
-                JoinedPath(
-                  FolderPath = PartFolder(BuildPart)
-                  & PathName = "{PartStem(BuildPart)}.wasm"
-                )
-              )
-          )
-      )
-  )
-    when BidVerb(CommandLine) = "publish"
-      & StepNth > Length(BuildParts(BuildTarget))
-      & StepNth = Length(BuildParts(BuildTarget)) + 1
-  BuildJobs = List(
-    Taken(Skipped(BuildParts(BuildTarget) & StepNth - 1) & 1)
-    & (BuildPart -> HostJob
-        = HostJob(
-            HostCall = "build"
-            & HostWords = (Text(PartEntry(BuildPart))
-                 then Text(PartFolder(BuildPart))
-                 then Text(PartStem(BuildPart)))
-          )
-      )
-  )
-    when StepNth <= Length(BuildParts(BuildTarget))
-  BuildJobs = List(HostJob)()
-    when StepNth > Length(BuildParts(BuildTarget))
-      & (BidVerb(CommandLine) != "publish" | StepNth != Length(BuildParts(BuildTarget)) + 1)
-
 BuildTarget & HeardAnswers & StepNth -> FolderTestJobs
   FolderTestJobs = List(HostJob(HostCall = "files" & HostWords = (TargetLabel(BuildTarget) then "_test.can")))
     when StepNth = 1
-  FolderTestJobs = List(HostJob)() when StepNth != (1 | 2 | 3)
-  FolderTestJobs = SummaryJobs(TrialCounts = FirstWord(CommandWords = HeardAnswers))
+  FolderTestJobs = List(HostJob(HostCall = "trials" & HostWords = List("{Length(HeardAnswers)}")))
     when StepNth = 3
+  FolderTestJobs = List(HostJob)() when StepNth != (1 | 2 | 3 | 4)
+  FolderTestJobs = SummaryJobs(TrialCounts = FirstWord(CommandWords = HeardAnswers))
+    when StepNth = 4
   FolderTestJobs = TrialJobs(TargetLabel(BuildTarget) & TestPaths(HeardAnswers & TargetLabel(BuildTarget)))
     when StepNth = 2
 
 BuildTarget & HeardAnswers & StepNth -> TestJobs
   TestJobs = FolderTestJobs(BuildTarget & HeardAnswers & StepNth)
     when TargetKind(BuildTarget) != "file"
-  TestJobs = List(HostJob(HostCall = "rehearse" & HostWords = List(TargetLabel(BuildTarget))))
-    when StepNth = 1 & TargetKind(BuildTarget) = "file"
   TestJobs = List(HostJob(HostCall = "run" & HostWords = List(TargetLabel(BuildTarget))))
     when StepNth = 2 & TargetKind(BuildTarget) = "file"
+  TestJobs = List(HostJob(ProgramJob(GoalName = "tests" & GoalPath = TargetLabel(BuildTarget))))
+    when StepNth = 1 & TargetKind(BuildTarget) = "file"
   TestJobs = List(HostJob)() when StepNth != (1 | 2) & TargetKind(BuildTarget) = "file"
+
+BuildTarget -> CompileJobs
+  CompileJobs = List(
+    BuildParts(BuildTarget)
+    & (BuildPart -> HostJob
+        = HostJob(ProgramJob(GoalName = "compile" & GoalPath = PartEntry(BuildPart)))
+      )
+  )
 
 BuildTarget -> TestsFolder
   TestsFolder = "" when TargetKind(BuildTarget) = "file"
   TestsFolder = JoinedPath(FolderPath = "{TargetLabel(BuildTarget)}" & PathName = "src")
     when TargetKind(BuildTarget) != "file"
 
+CheckGoal = GoalName
 CheckJobs = HostJobs
 CleanFiles = Int
+
+CommandLine -> CheckGoal
+  CheckGoal = "check" when IsMending(CommandLine) = False
+  CheckGoal = "fix" when IsMending(CommandLine)
 
 CommandLine -> IsBuilt
   IsBuilt = EndsWith(Text(BidTarget(CommandLine)) & ".wasm")
 
-CommandLine -> MendingWord
-  MendingWord = "" when IsMending(CommandLine) = False
-  MendingWord = "fix" when IsMending(CommandLine)
-
+CompileJobs = HostJobs
 FailedFiles = Int
 FaultJobs = HostJobs
 FolderTestJobs = HostJobs
@@ -173,13 +197,25 @@ HeardAnswers -> StartWorld
 IsBuilt = Bool
 IsListening = Bool
 IsWindowed = Bool
-MendingWord = Text
+PartEnding = Text
+PartPath = JoinedPath
+PartWorlds = Text
 PlaceWords = HostWords
 RunJobs = HostJobs
+SaidJob = HostJob
+SaidText = Text
+
+SaidText -> SaidJob
+  SaidJob = HostJob(HostCall = "say" & HostWords = List(Text(SaidText)))
+
 StartJobs = HostJobs
 StartWorld = Text
 StepJobs = HostJobs
 StepNth = Int
+StoreJob = HostJob
+StoreJobs = HostJobs
+StoredCount = Int
+StoredJobs = HostJobs & StoredCount
 SummaryJob = HostJob
 SummaryJobs = HostJobs
 
@@ -193,7 +229,8 @@ TargetLabel & TestPaths -> TrialJobs
     TargetFault = "error: no `*_test.can` files found under `{TargetLabel}`: a test file ends in `_test.can`"
   )
     when Length(TestPaths) = 0
-  TrialJobs = List(HostJob(HostCall = "trials" & HostWords = TestPaths)) when Length(TestPaths) != 0
+  TrialJobs = List(TestPaths & (Text -> HostJob = HostJob(ProgramJob(GoalName = "trial" & GoalPath = Text))))
+    when Length(TestPaths) != 0
 
 TestJobs = HostJobs
 TestPaths = HostWords

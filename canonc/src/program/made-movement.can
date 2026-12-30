@@ -1,0 +1,16 @@
+Movement & ShownRefs from score
+Nth & Sheet & Sheets from canonc
+
+MadeFault = Text
+MadeMovement = Movement
+
+ProgramLine & Sheets -> MadeMovement
+  MadeFault = Text(Sheet(Nth = 3 & Sheets))
+  MadeMovement = ErredMovement(
+    GoalName(ProgramLine)
+    & StopWords = "no tests found in `{GoalPath(ProgramLine)}`: write an example (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)"
+  )
+    when MadeFault = "nothing" & IsTesting(GoalName(ProgramLine))
+  MadeMovement = ErredMovement(GoalName(ProgramLine) & StopWords = "{MadeFault}")
+    when MadeFault != "" & (MadeFault != "nothing" | IsTesting(GoalName(ProgramLine)) = False)
+  MadeMovement = PlainMovement(ShownRefs = List("=+{Sheet(Nth = 2 & Sheets)}")) when MadeFault = ""

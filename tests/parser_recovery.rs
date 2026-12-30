@@ -3,11 +3,14 @@
 //! as a `.can` fixture because they assert on the *set* of errors, not a
 //! single golden `.stderr`.
 
-use canon::error::CanonError;
-use canon::written::{declarations, Declaration, Kind};
+mod common;
 
-fn read(source: &str) -> (Vec<Declaration>, Vec<CanonError>) {
-    declarations(&[(source, 0)]).remove(0)
+use canon::host::Fault;
+use canon::written::unread;
+use common::{declarations, Declaration, Kind};
+
+fn read(source: &str) -> (Vec<Declaration>, Vec<Fault>) {
+    (declarations(source), unread(source))
 }
 
 /// The names `items` declare: types, and what passages answer.
@@ -24,7 +27,7 @@ fn names(items: &[Declaration]) -> Vec<&str> {
 #[test]
 fn recovers_across_top_level_items() {
     let (items, errors) = read("Foo = &\n\nBar = Text\n\nBaz = |\n");
-    let lines: Vec<u32> = errors.iter().map(|e| e.span().line).collect();
+    let lines: Vec<u32> = errors.iter().map(|e| e.line).collect();
     assert_eq!(lines, [1, 5], "one error per broken definition: {errors:?}");
     assert_eq!(names(&items), ["Bar"]);
 }
@@ -38,7 +41,7 @@ fn recovers_across_passages() {
                Text -> Told\n  Told = Text\n";
     let (items, errors) = read(src);
     assert_eq!(errors.len(), 1, "expected exactly one error: {errors:?}");
-    assert_eq!(errors[0].span().line, 7, "the error is at the broken law");
+    assert_eq!(errors[0].line, 7, "the error is at the broken law");
     assert_eq!(names(&items), ["Said", "Told"]);
     let laws = items.iter().map(|item| item.text.lines().count() - 1);
     assert_eq!(laws.collect::<Vec<_>>(), [2, 1]);
