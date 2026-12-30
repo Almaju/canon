@@ -5,6 +5,16 @@ Any = Verdict
 Compared = Verdict
 Equated = List(Verdict)
 
+Glossary & Kind & Nodes & State & Subject -> Any | Fault
+  Any = No when First(Nodes) = Nothing
+  Any = Prior when First(Nodes) = Node & Prior != (No | Yes) & Rest != Yes
+  Any = Rest when First(Nodes) = Node & Prior = No
+  Any = Yes when First(Nodes) = Node & Prior != (No | Yes) & Rest = Yes
+  Any = Yes when First(Nodes) = Node & Prior = Yes
+  Prior = Leveled(Glossary & Kind & Object = Node & Operator = "=" & State & Subject)
+    when First(Nodes) = Node
+  Rest = Any(Glossary & Kind & Nodes = Skipped(Nodes & 1) & State & Subject)
+
 Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
   Equated = List() when Operator != ("!=" | "=")
   Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
@@ -16,6 +26,18 @@ Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
   IsBool
     = (Head(Kind = Root(Glossary & Kind = Prevailing(Glossary & Kind & State))) = "Bool"
          & IsGone(Glossary & Kind & Node = Subject & State) = False)
+
+Glossary & Kind & Object & Operator & State & Subject -> Leveled | Fault
+  Equated = Equated(Glossary & Kind & Object & Operator & State & Subject)
+  Leveled = Leaned(
+    IsContrary = (Operator = "!=" & IsConcealed(Glossary & Kind & Object & State & Subject) = False)
+    & Verdict
+  )
+    when Deeper(Glossary & Nodes = List(Node(Object)) & State) = Nothing & First(Equated) = Verdict
+  Leveled = Leaned(IsContrary = (Operator = "!=") & Verdict = Deeper)
+    when Deeper(Glossary & Nodes = List(Node(Object)) & State) = Deeper
+  Leveled = Weighed(Glossary & Kind & Object & Operator & State & Subject)
+    when Deeper(Glossary & Nodes = List(Node(Object)) & State) = Nothing & First(Equated) = Nothing
 
 Glossary & Kind & Object & State & Subject -> IsConcealed
   IsConcealed
@@ -46,7 +68,7 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
       & IsNever(Glossary & Kind & Object & State) = False
   Matched = List() when Object != (Change | Choice) & IsTyped(Node = Object & State) = False
   Matched = List() when Object = Change & Operator(Change) != "without"
-  Matched = List(Any(Glossary & Nodes = Choice & State & Subject)) when Object = Choice
+  Matched = List(Any(Glossary & Kind & Nodes = Choice & State & Subject)) when Object = Choice
   Matched = List(Faring)
     when Object != (Change | Choice)
       & IsTyped(Node = Object & State)
@@ -67,16 +89,6 @@ Glossary & Kind & State -> Prevailing
     when Opted(Glossary & Kind) = Opted & IsClimbing(Glossary & Kinds = Opted & State) = False
   Prevailing = Kind when Opted(Glossary & Kind) = Nothing
 
-Glossary & Nodes & State & Subject -> Any | Fault
-  Any = No when First(Nodes) = Nothing
-  Any = Prior when First(Nodes) = Node & Prior != (No | Yes) & Rest != Yes
-  Any = Rest when First(Nodes) = Node & Prior = No
-  Any = Yes when First(Nodes) = Node & Prior != (No | Yes) & Rest = Yes
-  Any = Yes when First(Nodes) = Node & Prior = Yes
-  Prior = Compared(Glossary & Object = Node & Operator = "=" & State & Subject)
-    when First(Nodes) = Node
-  Rest = Any(Glossary & Nodes = Skipped(Nodes & 1) & State & Subject)
-
 Glossary & Object & Operator & State & Subject -> Compared | Fault
   Compared = Compared(
     Glossary
@@ -93,30 +105,9 @@ Glossary & Object & Operator & State & Subject -> Compared | Fault
     when IsExcepting(Node = Subject) & (IsLiteral(Node = Subject) = False | IsLiteral(Node = Object))
 
 Glossary & Object & Operator & State & Subject -> Sided | Fault
-  Equated = Equated(
-    Glossary
-    & Kind = Inferred(Glossary & Node = Subject & Scope(State))
-    & Object
-    & Operator
-    & State
-    & Subject
-  )
-  Sided = Leaned(
-    IsContrary = (Operator = "!="
-       & IsConcealed(
-           Glossary
-           & Kind = Inferred(Glossary & Node = Subject & Scope(State))
-           & Object
-           & State
-           & Subject
-         ) = False)
-    & Verdict
-  )
-    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
-      & First(Equated) = Verdict
   Sided = Leaned(IsContrary = (Operator = "!=") & Verdict = Deeper)
-    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Deeper
-  Sided = Weighed(
+    when Deeper(Glossary & Nodes = List(Node(Subject)) & State) = Deeper
+  Sided = Leveled(
     Glossary
     & Kind = Inferred(Glossary & Node = Subject & Scope(State))
     & Object
@@ -124,8 +115,7 @@ Glossary & Object & Operator & State & Subject -> Sided | Fault
     & State
     & Subject
   )
-    when Deeper(Glossary & Nodes = (Node(Subject) then Node(Object)) & State) = Nothing
-      & First(Equated) = Nothing
+    when Deeper(Glossary & Nodes = List(Node(Subject)) & State) = Nothing
 
 IsBool = Bool
 IsConcealed = Bool
@@ -135,6 +125,7 @@ IsNever = Bool
 IsRaw = Bool
 IsTyped = Bool
 IsTyping = Bool
+Leveled = Verdict
 Matched = List(Verdict)
 
 Node & State -> IsTyped

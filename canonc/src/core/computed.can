@@ -11,7 +11,8 @@ Arithmetic & Glossary & Scope -> Miscount | Nothing
   Miscount = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
     when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier = "Share"
   Miscount = Mismatch(
-    Glossary
+    Augend = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
+    & Glossary
     & Label = "`{Operator(Arithmetic)}`"
     & Left(Arithmetic)
     & Right(Arithmetic)
