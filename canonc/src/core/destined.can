@@ -1,5 +1,5 @@
-Applied & Asking & Beneath & Chain & Each & Foremost & Glossary & Head & Inferences & Inferred & IsAny & IsListed & Kind & Kinds & Listed & Member & Scope & Simple & Takers & Title & Wanted & Yield from kinds
-Asked & Called & Node & Nodes & Sequence & Word from written
+Applied & Asking & Beneath & Chain & Each & Foremost & Glossary & Head & Inferences & Inferred & IsAny & IsListed & IsMarkup & Kind & Kinds & Listed & Member & Scope & Simple & Takers & Title & Wanted & Yield from kinds
+Asked & Called & Hole & Node & Nodes & Piece & Pieces & Quoted & Sequence & Word & Words from written
 Call & Expr & Step & Steps from canonc
 State from decision
 
@@ -114,10 +114,12 @@ Glossary & Kind & Wanted -> IsSheathed
              & Head(Chain(Glossary & Kind = Simple(Title = Head(Kind))))
            ))
 
+IsForeign = Bool
 IsGeneric = Bool
 IsNotable = Bool
 IsScattered = Bool
 IsSheathed = Bool
+IsSpliced = Bool
 IsUnlisted = Bool
 Lone = Node
 
@@ -137,15 +139,30 @@ Node & Nodes & Setting & State & Wanted -> Strewn
 Node & Setting & State & Wanted -> Destined
   Destined = Claimed(Called & Setting & State & Wanted)
     when Node = Called & IsLaw(Setting) = False & Word(Called) = Head(Kind = Wanted)
+  Destined = Pouring(Kind = Simple(Title = "Html") & Mould = "Html" & Pieces = Quoted & Setting & State)
+    when Node = Quoted & IsSpliced(Pieces = Quoted & Setting & State & Wanted)
   Destined = Strewn(Node & Nodes = Sequence & Setting & State & Wanted) when Node = Sequence
   Destined = Summoned(Asked & Setting & State & Wanted) when Node = Asked
   Destined = Valued(Node & Setting & State)
     when Node = Called & (IsLaw(Setting) | Word(Called) != Head(Kind = Wanted))
-  Destined = Valued(Node & Setting & State) when Node != (Asked | Called | Sequence)
+  Destined = Valued(Node & Setting & State)
+    when Node = Quoted & IsSpliced(Pieces = Quoted & Setting & State & Wanted) = False
+  Destined = Valued(Node & Setting & State) when Node != (Asked | Called | Quoted | Sequence)
 
 Nodes -> Lone
   Lone = Node when First(Nodes) = Node
   Lone = Node(Word = "") when First(Nodes) = Nothing
+
+Piece & Setting & State -> IsForeign
+  IsForeign = (IsMarkup(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node = Hole & Scope(State)))
+     = False)
+    when Piece = Hole
+  IsForeign = False when Piece = Words
+
+Pieces & Setting & State & Wanted -> IsSpliced
+  IsSpliced
+    = (IsMarkup(Glossary(Setting) & Kind(Wanted))
+         & Length(Filtered(Pieces & IsForeign(Piece & Setting & State))) != 0)
 
 Scattered = Valued
 Straining = Valued

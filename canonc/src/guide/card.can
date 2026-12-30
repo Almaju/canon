@@ -121,8 +121,8 @@ Node & Offer -> IsVague
   IsVague = Contains(Flat(Node) & "…") | (Length(Needs(Offer)) != 0 & Flat(Node) = Summons(Offer))
 
 Offer & Shelf -> IsSole
-  Goal = Outcome(Offer)
-  IsSole = (Length(Filtered(Offers(Shelf) & Outcome(Offer) = Goal)) = 1)
+  IsSole = (Length(Filtered(Offers(Shelf) & Outcome(Offer) = Text)) = 1)
+  Text = Text(Outcome(Offer))
 
 Offer -> Kith
   Kith = Folded(

@@ -1,6 +1,6 @@
 Arguments & Expr from canonc
-Asked & Joint & Mark & Message & Node & Nodes & Sequence & Texts & Word from written
-Asking & Each & Foremost & Glossary & Inferences & IsAny & IsStated & Kind & Kinds & Known & Scope & Simple & Spelled & Title & Wanted from kinds
+Asked & Joint & Mark & Message & Node & Nodes & Quoted & Sequence & Texts & Word from written
+Asking & Each & Foremost & Glossary & Head & Inferences & IsAny & IsStated & Kind & Kinds & Known & Scope & Simple & Spelled & Title & Wanted from kinds
 State from decision
 
 Embodied = Valued
@@ -75,17 +75,23 @@ Kind & Node & Setting & State & Title -> Embodied
                 Metered = Metered(Glossary(Setting) & Kind(Embryo) & Wanted = Simple(Title))
                 & Node
               )
+         then Unescaped
          then Traces(Becoming))
   )
   Embryo = Embryo(Node & Setting & State & Wanted = Kind)
+  Unescaped = List() when Title = "Html"
+  Unescaped = Unescaped(Kind(Embryo) & Node & Setting & Wanted = Simple(Title)) when Title != "Html"
 
 Lament = Message
 
 Node & Setting & State & Wanted -> Embryo
+  Embryo = Destined(Node & Setting & State & Wanted)
+    when Node = Quoted & Head(Kind = Wanted) != "Html"
   Embryo = Destined(Node & Setting & State & Wanted) when Node = Asked & Word(Asked) = "List"
   Embryo = Destined(Node & Setting & State & Wanted) when Node = Sequence
-  Embryo = Principal(Node & Setting & State) when Node != (Asked | Sequence)
+  Embryo = Principal(Node & Setting & State) when Node != (Asked | Quoted | Sequence)
   Embryo = Principal(Node & Setting & State) when Node = Asked & Word(Asked) != "List"
+  Embryo = Principal(Node & Setting & State) when Node = Quoted & Head(Kind = Wanted) = "Html"
 
 Sundry = Valued
 Vagrant = Valued

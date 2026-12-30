@@ -1,4 +1,4 @@
-Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Goal & Metered & Overweight & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Valued & Which & Worded from core
+Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Goal & Metered & Overweight & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
 Applied & Cases & Chain & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Simple & Spelled & Title & Wanted from kinds
 Arguments & Body & Expr from canonc
 Fault & Head & IsAny & Law & Message & Node from written
@@ -164,6 +164,7 @@ Law & Setting & Slot & State -> Rejoinder
     Body = List(Expr(Yielded))
     & Traces = (Traces(Retort)
          then Reproach(Expr(Retort) & Kind(Retort) & Node = Spot(Law) & Slot & Setting & Wanted)
+         then Unescaped(Kind(Retort) & Node = Spot(Law) & Setting & Wanted)
          then Traces(Yielded))
   )
   Retort = Retort(Law & Setting & State & Wanted)

@@ -5,4 +5,4 @@ Int -> EscapedHtmlByte
   EscapedHtmlByte = "&gt;" when Int = 62
   EscapedHtmlByte = "&lt;" when Int = 60
   EscapedHtmlByte = "&quot;" when Int = 34
-  EscapedHtmlByte = Text(Byte = Int) when Int != (34 | 38 | 60 | 62)
+  EscapedHtmlByte = Html(Text(Byte = Int)) when Int != (34 | 38 | 60 | 62)

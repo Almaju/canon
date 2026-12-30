@@ -458,7 +458,7 @@ ListItems = Frag
 Markdown = Text
 
 Markdown -> Html
-  Html = RenderedBlocks(1 & Markdown)
+  Html = Html(RenderedBlocks(1 & Markdown))
 
 NextPipe = Int
 Opens = Bool

@@ -91,7 +91,8 @@ Node & Setting & State & Wanted -> Christened
     & Node
     & Setting
     & Traces = (Traces(Destined)
-         then Overweight(Metered = Metered(Glossary(Setting) & Kind(Destined) & Wanted) & Node))
+         then Overweight(Metered = Metered(Glossary(Setting) & Kind(Destined) & Wanted) & Node)
+         then Unescaped(Kind(Destined) & Node & Setting & Wanted))
     & Wanted
   )
   Destined = Destined(Node & Setting & State & Wanted)

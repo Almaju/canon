@@ -1,0 +1,17 @@
+Bold = Html
+Footer = Html
+
+Html -> Bold
+  Bold = <b>{Html}</b>
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Shown(Title = "a") then Footer(Title = "b")
+
+Shown = Html
+Title = Text
+
+Title -> Footer
+  Footer = Title
+
+Title -> Shown
+  Shown = Bold(Html = Title)

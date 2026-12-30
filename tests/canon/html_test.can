@@ -3,12 +3,23 @@ Boxed = Html
 Html -> Boxed
   Boxed = <b>{Html}</b>
 
+Listed = Html
+
 Nothing -> Ruled
   Ruled = <i data-msg="{{x}}">{{y}}</i>
 
+Raw = Html
 Ruled = Html
+Title = Text
+
+Title -> Listed
+  Listed = "<li>{Title}</li>{Boxed(Html = "{Title}!")}{Raw(Title)}"
+
+Title -> Raw
+  Raw = Html(Title)
 
 Boxed(<i>a</i>) = <b><i>a</i></b>
 Boxed(Html = "a") = <b>a</b>
+Listed(Title = "<hr>") = "<li>&lt;hr&gt;</li><b>&lt;hr&gt;!</b><hr>"
 Ruled() = <i data-msg="{{x}}">{{y}}</i>
 Text(Ruled()) = "<i data-msg=\"{{x}}\">{{y}}</i>"

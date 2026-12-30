@@ -29,6 +29,9 @@ Glossary & Kind -> Figure
   Figure = Simple(Title = Title(Head(Kind = Sized(Glossary & Kind))))
     when Sized(Glossary & Kind) != Untold
 
+Glossary & Kind -> IsMarkup
+  IsMarkup = (Length(Filtered(Chain(Glossary & Kind = Prime(Glossary & Kind)) & Head(Kind) = "Html")) != 0)
+
 Glossary & Kind -> Prime
   Prime = Asking(Root(Glossary & Kind)) when Form(Kind = Root(Glossary & Kind)) = "outcomes"
   Prime = Kind when Form(Kind = Root(Glossary & Kind)) != "outcomes"
@@ -38,6 +41,7 @@ Glossary & Kind -> Sized
     Kinds = Filtered(Chain(Glossary & Kind = Prime(Glossary & Kind)) & IsMeasure(Glossary & Head(Kind)))
   )
 
+IsMarkup = Bool
 IsMeasure = Bool
 Prime = Kind
 Sized = Kind

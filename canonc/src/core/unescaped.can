@@ -1,0 +1,24 @@
+Fault & Flat & Message & Node & Quoted from written
+Head & IsMarkup & Kind & Root & Spelled & Wanted from kinds
+
+IsPlain = Bool
+
+Kind & Node & Setting & Wanted -> Unescaped
+  IsPlain
+    = (Head(Kind = Root(Glossary(Setting) & Kind)) = "Text"
+         & IsMarkup(Glossary(Setting) & Kind) = False
+         & IsMarkup(Glossary(Setting) & Kind(Wanted))
+         & IsLaw(Setting) = False
+         & Node != Quoted)
+  Unescaped = List(
+    Fault(
+      Message = "a `{Spelled(Kind)}` is not `Html`: `Escaped({Flat(Node)})` shows it as a text, `Html({
+        Flat(Node)
+      })` takes it as it is"
+      & Node
+    )
+  )
+    when IsPlain
+  Unescaped = List() when IsPlain = False
+
+Unescaped = Traces

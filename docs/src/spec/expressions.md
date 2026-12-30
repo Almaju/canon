@@ -120,9 +120,9 @@ its line past the width limit opens onto lines of its own; the text
 around it is content, and never moves.
 
 **The literal is the only spelling of a static document.** Feeding
-`Json("…")` or `Html("…")` a text that is written there is refused: the
-literal says the same and can never fail. Those are for texts that come
-from elsewhere.
+`Json("…")` or `Html("…")` a text without holes is refused: the literal
+says the same and can never fail. Those are for texts that come from
+elsewhere.
 
 ### Texts
 
@@ -168,5 +168,12 @@ Title = Text
 ```
 
 `Title` is escaped, in the attribute too, and `Row` goes through as it
-is, so putting pages together never escapes twice. HTML literals power
-the [web target](../reference/web-target.md).
+is, so putting pages together never escapes twice. A text written where
+`Html` is expected is markup in the same way, for what has no root
+element: in `Html = "<b>{Title}</b>, {Row}"` too, `Title` is escaped.
+
+A text never becomes `Html` by itself: `Html = Title` is refused.
+`Escaped(Title)` shows it as a text, and `Html(Title)` takes it as markup.
+That call is the one place where a page can be given raw text, so a review
+looks for it. HTML literals power the
+[web target](../reference/web-target.md).
