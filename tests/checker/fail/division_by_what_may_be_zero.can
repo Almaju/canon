@@ -1,0 +1,10 @@
+Average = Int
+Count = Int
+
+Count & Total -> Average
+  Average = Quotient(Total & Count)
+
+Run -> Nothing | Text ! Output
+  ! new Output = old Output then "{Average(Count = 2 & Total = 7)}"
+
+Total = Int

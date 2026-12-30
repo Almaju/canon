@@ -101,7 +101,9 @@ Gleaned = List(Text)
 
 Goal & Registry & Title -> Octet
   Octet = List("Byte") when Goal = "ByteAt" & Root(Registry & Title) = "String"
-  Octet = List(Text)() when Goal != "ByteAt" | Root(Registry & Title) != "String"
+  Octet = List("Int") when Goal = ("Quotient_" | "Remainder_")
+  Octet = List(Text)()
+    when Goal != ("Quotient_" | "Remainder_") & (Goal != "ByteAt" | Root(Registry & Title) != "String")
 
 Held = List(Text)
 

@@ -63,7 +63,7 @@ Glossary & Node & Scope -> Deduced
     Glossary
     & Kinds = Inferences(Glossary & Nodes(Quizzed(Asked & Glossary & Scope)) & Scope)
     & Scope
-    & Title = Title(Word(Asked))
+    & Title = Division(Asked & Glossary & Scope)
   )
     when Node = Asked
 

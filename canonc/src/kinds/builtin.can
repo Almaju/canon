@@ -18,7 +18,9 @@ Glossary & Kinds & Title -> Builtin
             | "List"
             | "Mapped"
             | "Quotient"
+            | "Quotient?"
             | "Remainder"
+            | "Remainder?"
             | "ShiftedLeft"
             | "ShiftedRight"
             | "Skipped"
@@ -34,6 +36,10 @@ Glossary & Kinds & Title -> Builtin
   Builtin = List(Listed(Kind = Foremost(Kinds))) when Title = "List"
   Builtin = List(Measuring(Glossary & Kinds & Title))
     when Length(Kinds) != 0 & Title = ("Quotient" | "Remainder")
+  Builtin = List(Possibly(Kind = Measuring(Glossary & Kinds & Title = "Quotient")))
+    when Title = "Quotient?"
+  Builtin = List(Possibly(Kind = Measuring(Glossary & Kinds & Title = "Remainder")))
+    when Title = "Remainder?"
   Builtin = List(Possibly(Kind = Simple(Title = "Byte"))) when Title = "ByteAt"
   Builtin = List(Simple(Title = "Int"))
     when Title = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight")

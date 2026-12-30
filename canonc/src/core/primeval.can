@@ -1,7 +1,7 @@
-Applied & Form & Glossary & Head & Inferred & IsPrimitive & Kind & Label & Root & Scope & Sized & Title & Within from kinds
-Arguments & Expr from canonc
+Applied & Form & Glossary & Head & Inferred & IsPrimitive & Kind & Label & Prime & Root & Scope & Sized & Title & Within from kinds
+Arguments & Arm & Arms & Body & Expr & Patterns & Returned & Types from canonc
 Called & Left & Node & Nodes & Right & Word from written
-Mismatch & State from decision
+Mismatch & Shell & State & Wrap & Yielding from decision
 
 Divisor = Node
 
@@ -13,10 +13,42 @@ Expr & Kind & Node & Setting & Title & Traces -> Labelling
          & Length(Within(Kind)) = 0
          & IsPrimitive(Title = Title(Head(Kind))) = False)
   Labelling = Metred(Expr & Kind & Node & Setting & Traces) when Title = ("Quotient" | "Remainder")
+  Labelling = Regauged(Expr & Kind & Setting & Traces) when Title = ("Quotient?" | "Remainder?")
   Labelling = Valued(Expr & Kind & Traces)
-    when Title != ("Quotient" | "Remainder") & IsKeeping = False
+    when Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?") & IsKeeping = False
   Labelling = Valued(Expr = Yielded(Expr & Title = Cored(Title = Title(Head(Kind)))) & Kind & Traces)
-    when Title != ("Quotient" | "Remainder") & IsKeeping
+    when Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?") & IsKeeping
+
+Expr & Kind & Setting & Traces -> Regauged
+  Gauge = Head(Kind = Sized(Glossary(Setting) & Kind))
+  Regauged = Valued(
+    Expr = Told(
+      Arms = (Arm(
+           Body = List(Built(Arguments = List() & Title = "None"))
+           & Patterns = List(Shell(Yielding = "None"))
+           & Returned = Shaped(Kind)
+         )
+         then Arm(
+                Body = List(
+                  Yielded(
+                    Expr = Built(
+                      Arguments = List(Worded(Title = "Int"))
+                      & Title = Cored(Title = Title(Gauge))
+                    )
+                    & Title = "Some"
+                  )
+                )
+                & Patterns = List(Shell(Type = Plain(Title = "Int" & Types = List()) & Wrap = "Some"))
+                & Returned = Shaped(Kind)
+              ))
+      & Expr
+    )
+    & Kind
+    & Traces
+  )
+    when Gauge != "" & Head(Kind = Prime(Glossary(Setting) & Kind)) = Gauge
+  Regauged = Valued(Expr & Kind & Traces)
+    when Gauge = "" | Head(Kind = Prime(Glossary(Setting) & Kind)) != Gauge
 
 Footed = Kind
 
@@ -31,18 +63,28 @@ Glossary & Node & Scope -> Grade
 Glossary & Nodes & Scope & Title -> Miscounts
   Divisor = Lone(Nodes = Skipped(Nodes & 1))
   IsRatio
-    = (Title = ("Quotient" | "Remainder")
+    = (Title = ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
          & Length(Nodes) = 2
          & Sized(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Untold)
   Miscounts = List()
     when IsRatio
-      & Mismatch(Glossary & Label = "`{Title}`" & Left = Lone(Nodes) & Right = Divisor & Scope)
-          = Nothing
+      & Mismatch(
+          Glossary
+          & Label = "`{Cored(Title = Cored(Title))}`"
+          & Left = Lone(Nodes)
+          & Right = Divisor
+          & Scope
+        ) = Nothing
   Miscounts = List() when IsRatio = False
   Miscounts = List(Trace(Fault = Mismatch))
     when IsRatio
-      & Mismatch(Glossary & Label = "`{Title}`" & Left = Lone(Nodes) & Right = Divisor & Scope)
-          = Mismatch
+      & Mismatch(
+          Glossary
+          & Label = "`{Cored(Title = Cored(Title))}`"
+          & Left = Lone(Nodes)
+          & Right = Divisor
+          & Scope
+        ) = Mismatch
 
 Grade = Int
 
@@ -94,9 +136,11 @@ Nodes & Setting & State & Title -> Sequenced
     = Graded(Grade = 0 & Nodes & Setting & State)
         then Graded(Grade = 1 & Nodes & Setting & State)
         then Graded(Grade = 2 & Nodes & Setting & State)
-    when Title != ("Difference" | "Quotient" | "Remainder")
-  Sequenced = Nodes when Title = ("Difference" | "Quotient" | "Remainder")
+    when Title != ("Difference" | "Quotient" | "Quotient?" | "Remainder" | "Remainder?")
+  Sequenced = Nodes
+    when Title = ("Difference" | "Quotient" | "Quotient?" | "Remainder" | "Remainder?")
 
 Primeval = Valued
+Regauged = Valued
 Sequenced = List(Node)
 Tinged = Valued

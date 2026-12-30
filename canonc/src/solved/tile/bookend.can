@@ -4,11 +4,13 @@ Relics from solved.tile
 Title from kinds
 
 Bay & Bookend & Pastures -> Hindside
+  Hindside = List()
+    when Length(Pastures) = 0 & At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing
   Hindside = Meadow(
     Bay = Length(Pastures) - Remainder(Bay - Length(Pastures(Bookend)) & Length(Pastures))
     & Pastures
   )
-    when At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing
+    when Length(Pastures) != 0 & At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing
   Hindside = Pasture when At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Pasture
 
 Bay & Bookends & Pastures -> Mixup

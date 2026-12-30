@@ -1,0 +1,40 @@
+Average = Int
+Count = Int
+
+Count & Total -> Average | Nothing
+  Average = Quotient(Total & Count)
+
+Count & Total -> Rest | Nothing
+  Rest = Remainder(Total & Count)
+
+Count & Total -> Share
+  Share = 0 when Count = 0
+  Share = Quotient(Total & Count) when Count != 0
+
+Dollars = Int where 1.00 $ = 100
+
+Dollars & Int -> Part
+  Part = "none" when Quotient(Dollars & Int) = Nothing
+  Part = "{Each}" when Quotient(Dollars & Int) = Each
+
+Each = Dollars
+
+Int -> IsFifth
+  IsFifth = (Quotient(10 & Int) = 5 & Int != 0)
+
+IsFifth = Bool
+Part = Text
+Rest = Int
+Share = Int
+Total = Int
+
+Average(Count = 0 & Total = 7) = Nothing
+Average(Count = 2 & Total = 7) = 3
+IsFifth(0) = False
+IsFifth(2) = True
+Part(10 $ & 0) = "none"
+Part(10 $ & 4) = "2.50 $"
+Rest(Count = 0 & Total = 7) = Nothing
+Rest(Count = 2 & Total = 7) = 1
+Share(Count = 0 & Total = 7) = 0
+Share(Count = 2 & Total = 7) = 3

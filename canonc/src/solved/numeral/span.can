@@ -1,12 +1,13 @@
 Closing = Span
 
 Closing & Form & Opening -> Combined
+  Combined = Opening when Form = Dividing & Nethermost(Closing) = 0
   Combined = Opening when Form = Modulus & Nethermost(Opening) >= 0 & Most(Opening) < Most(Closing)
   Combined = Span(
     Nethermost = Quotient(Nethermost(Opening) & Nethermost(Closing))
     & Most = Quotient(Most(Opening) & Nethermost(Closing))
   )
-    when Form = Dividing
+    when Form = Dividing & Nethermost(Closing) != 0
   Combined = Span(
     Nethermost = Totted(Reach = Nethermost(Opening) & Stretch = 0 - Most(Closing))
     & Most = Totted(Reach = Most(Opening) & Stretch = 0 - Nethermost(Closing))

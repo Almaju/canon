@@ -65,6 +65,7 @@ Figure & Tokens -> Quantity
   Quantity = 0
     when Form(Figure) = Negative & Quantity(Figure = Initial(Figures(Figure)) & Tokens) >= Stake(Figure)
   Quantity = 0 when Form(Figure) = (Consulting | Naught | Pair | Powering | Rear)
+  Quantity = 0 when Form(Figure) = (Dividing | Modulus) & Stake(Trailing(Figures(Figure))) = 0
   Quantity = 1
     when Form(Figure) = Negative & Quantity(Figure = Initial(Figures(Figure)) & Tokens) < Stake(Figure)
   Quantity = Counted(Token = Grasp(Ordinal = Stake(Figure) & Tokens)) when Form(Figure) = Incoming
@@ -80,9 +81,9 @@ Figure & Tokens -> Quantity
     - Quantity(Figure = Trailing(Figures(Figure)) & Tokens)
     when Form(Figure) = Lessened
   Quantity = Quotient(Quantity(Figure = Initial(Figures(Figure)) & Tokens) & Stake(Trailing(Figures(Figure))))
-    when Form(Figure) = Dividing
+    when Form(Figure) = Dividing & Stake(Trailing(Figures(Figure))) != 0
   Quantity = Remainder(Quantity(Figure = Initial(Figures(Figure)) & Tokens) & Stake(Trailing(Figures(Figure))))
-    when Form(Figure) = Modulus
+    when Form(Figure) = Modulus & Stake(Trailing(Figures(Figure))) != 0
   Quantity = Stake(Figure) when Form(Figure) = (Constant | Truth)
 
 Figured = Digits

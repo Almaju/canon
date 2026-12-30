@@ -16,6 +16,7 @@ Count & Goal & Root -> IsNative
     = (Goal = "Unfolded"
          | (Root = ("Float" | "Int")
               & Goal = ("Difference" | "Eq" | "Lt" | "Product" | "Quotient" | "Remainder" | "Sum"))
+         | (Root = "Int" & Goal = ("Quotient_" | "Remainder_"))
          | (Root = "Int" & Goal = ("BitAnd" | "BitOr" | "BitXor" | "ShiftedLeft" | "ShiftedRight"))
          | (Root = "List" & Goal = ("Append" | "At" | "Joined" | "Mapped" | "Skip" | "Take"))
          | (Root = "Stream" & Goal = ("Mapped" | "Take"))
