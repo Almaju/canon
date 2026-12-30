@@ -15,13 +15,15 @@
 //! repository's owner (`local` for a directory).
 
 use std::collections::hash_map::DefaultHasher;
-use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::SystemTime;
+
+use crate::reading::{sheets, unbound};
+use crate::score::conducted;
 
 /// Whether a `src/` entry named `name` is a dependency rather than a
 /// module of the package itself.
@@ -47,19 +49,17 @@ pub fn dir(root: &Path) -> Result<Option<PathBuf>, String> {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let src = root.join("src");
     let root = if src.is_dir() { src } else { root };
-    let own = entries(&root)?;
-    if own.is_empty() {
+    if entries(&root).is_empty() {
         return Ok(None);
     }
-    let mut reached = BTreeMap::new();
-    reach(own, &mut reached)?;
+    let reached = reached(&root.to_string_lossy(), "")?;
     let mut hasher = DefaultHasher::new();
     root.hash(&mut hasher);
     let view = home()?
         .join("views")
         .join(format!("{:016x}", hasher.finish()));
     let stamp: String = reached
-        .values()
+        .iter()
         .map(|p| format!("{} {}\n", p.dir.display(), newest(&p.dir)))
         .collect();
     if fs::read_to_string(view.join(".stamp")).is_ok_and(|s| s == stamp) {
@@ -70,8 +70,10 @@ pub fn dir(root: &Path) -> Result<Option<PathBuf>, String> {
     let unique = unique();
     let fresh = view.with_extension(format!("new-{unique}"));
     let _ = fs::remove_dir_all(&fresh);
-    for (name, pkg) in &reached {
-        let target = fresh.join(&pkg.ns).join(format!("{name}@{}", pkg.version));
+    for pkg in &reached {
+        let target = fresh
+            .join(&pkg.ns)
+            .join(format!("{}@{}", pkg.name, pkg.version));
         copy_filtered(&pkg.dir, &target, &|p| {
             p.parent() != Some(pkg.dir.as_path()) || !is_dependency_path(p)
         })?;
@@ -89,43 +91,21 @@ pub fn dir(root: &Path) -> Result<Option<PathBuf>, String> {
     Ok(Some(view))
 }
 
-/// The namespace and name a pin's source gives its package: the
-/// repository's owner, and its last path segment or the `//<folder>`'s.
-pub fn named(source: &str) -> Result<(String, String), String> {
-    let (repo, folder) = split(source);
-    let mut segments = repo
-        .trim_end_matches('/')
-        .trim_end_matches(".git")
-        .rsplit(['/', ':'])
-        .filter(|s| !s.is_empty());
-    let (Some(name), Some(ns)) = (segments.next(), segments.next()) else {
-        return Err(format!(
-            "`{repo}` names no `<owner>/<name>` — the last two path segments are the package's"
-        ));
-    };
-    let name = folder.map_or(name, |f| f.rsplit('/').next().unwrap_or(f));
-    Ok((ns.to_lowercase(), name.to_lowercase()))
-}
-
-/// Fetch the package `source` names at `version` into the store, unless
-/// it is there already. Returns its store directory: the package laid
-/// out as the loader reads it, its own dependencies among its entries.
-pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
-    let (ns, name) = named(source)?;
-    let store = home()?
-        .join("deps")
-        .join(&ns)
-        .join(format!("{name}@{version}"));
+/// Fetch the package in the folder `folder` of the repository `url`, at one of
+/// `tags`, as `place` in the store, unless it is there already. Returns its
+/// store directory, the package laid out as the loader reads it, its own
+/// dependencies among its entries, or what `git` says.
+fn fetch(url: &str, folder: &str, place: &str, tags: &[&str]) -> Result<PathBuf, [String; 2]> {
+    let told = |fault: String| [fault, String::new()];
+    let store = home().map_err(told)?.join("deps").join(place);
     if store.is_dir() {
         return Ok(store);
     }
-    let (url, folder) = split(source);
-    let tag = |t: String| folder.map_or(t.clone(), |f| format!("{f}@{t}"));
     let unique = unique();
-    let clone = env::temp_dir().join(format!("canon-fetch-{unique}-{ns}-{name}"));
+    let clone = env::temp_dir().join(format!("canon-fetch-{unique}"));
     let _ = fs::remove_dir_all(&clone);
     let mut refused = String::new();
-    for candidate in [tag(format!("v{version}")), tag(version.to_string())] {
+    for tag in tags {
         let cloned = Command::new("git")
             // The sources as committed: a checkout that turns LF into
             // CRLF (`core.autocrlf`, Git for Windows' default) would make
@@ -138,7 +118,7 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
                 "--depth",
                 "1",
                 "--branch",
-                &candidate,
+                tag,
                 url,
             ])
             .arg(&clone)
@@ -150,17 +130,17 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
             }
             Ok(out) => refused = String::from_utf8_lossy(&out.stderr).trim().to_string(),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                return Err("fetching a package clones it with `git`, which is not on PATH".into());
+                return Err(told(
+                    "fetching a package clones it with `git`, which is not on PATH".into(),
+                ));
             }
-            Err(e) => return Err(format!("failed to run `git`: {e}")),
+            Err(e) => return Err(told(format!("failed to run `git`: {e}"))),
         }
     }
     if !refused.is_empty() {
-        return Err(format!(
-            "could not fetch {name}@{version} from `{source}`:\n{refused}"
-        ));
+        return Err([String::new(), refused]);
     }
-    let root = folder.map_or(clone.clone(), |f| clone.join(f));
+    let root = clone.join(folder);
     let src = root.join("src");
     let staged = store.with_extension(format!("partial-{unique}"));
     let _ = fs::remove_dir_all(&staged);
@@ -173,8 +153,9 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
     .and_then(|()| {
         if !staged.is_dir() {
             return Err(format!(
-                "`{source}` is not a Canon package: no `.can` files under `{}src/` at its tag {version}",
-                folder.map_or(String::new(), |f| format!("{f}/"))
+                "`{url}` is not a Canon package: no `.can` files under its `{}` at its tag {}",
+                Path::new(folder).join("src").display(),
+                tags[tags.len() - 1]
             ));
         }
         copy_filtered(&root.join("wit"), &staged.join("wit"), &|_| true)
@@ -187,108 +168,82 @@ pub fn fetch(source: &str, version: &str) -> Result<PathBuf, String> {
     let _ = fs::remove_dir_all(&clone);
     if let Err(e) = copied {
         let _ = fs::remove_dir_all(&staged);
-        return Err(e);
+        return Err(told(e));
     }
     if fs::rename(&staged, &store).is_err() {
         let _ = fs::remove_dir_all(&staged);
         if !store.is_dir() {
-            return Err(format!("could not write `{}`", store.display()));
+            return Err(told(format!("could not write `{}`", store.display())));
         }
     }
     Ok(store)
 }
 
-/// A repository and the folder of it a source names.
-fn split(source: &str) -> (&str, Option<&str>) {
-    let scheme = source.find("://").map_or(0, |i| i + 3);
-    match source[scheme..].find("//") {
-        Some(i) => (
-            &source[..scheme + i],
-            Some(source[scheme + i + 2..].trim_matches('/')).filter(|f| !f.is_empty()),
-        ),
-        None => (source, None),
-    }
-}
-
-/// A dependency entry of a package's sources.
-struct Entry {
-    name: String,
-    version: String,
-    path: PathBuf,
-    /// The pinned source, for a pin; `None` for a directory.
-    pin: Option<String>,
-}
-
 /// A package the project reaches, and where it is read from.
-struct Reached {
-    ns: String,
-    version: String,
+pub struct Reached {
+    pub ns: String,
+    pub name: String,
+    pub version: String,
     dir: PathBuf,
 }
 
-fn entries(dir: &Path) -> Result<Vec<Entry>, String> {
-    let mut found = Vec::new();
-    for e in fs::read_dir(dir).into_iter().flatten().flatten() {
-        let file_name = e.file_name().to_string_lossy().into_owned();
-        let Some((name, version)) = file_name.split_once('@') else {
-            continue;
-        };
-        let path = e.path();
-        if !crate::loader::valid_pkg_seg(name) || !crate::loader::valid_pkg_version(version) {
-            return Err(format!(
-                "malformed dependency `{}` (expected `<name>@<version>` with a lowercase kebab name and a semver-ish version)",
-                path.display()
-            ));
-        }
-        let pin = path.is_file().then(|| {
-            fs::read_to_string(&path)
-                .unwrap_or_default()
-                .trim()
-                .to_string()
-        });
-        found.push(Entry {
-            name: name.to_string(),
-            version: version.to_string(),
-            path,
-            pin,
-        });
-    }
-    found.sort_by(|a, b| a.path.cmp(&b.path));
-    Ok(found)
+/// The dependencies among what `dir` holds: the name of each, where it is, and
+/// the source it pins, `""` for a directory.
+fn entries(dir: &Path) -> Vec<[String; 3]> {
+    let found = fs::read_dir(dir).into_iter().flatten().flatten();
+    let mut found: Vec<PathBuf> = found.map(|e| e.path()).collect();
+    found.retain(|path| is_dependency_path(path));
+    found.sort();
+    let entry = |path: PathBuf| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let pin = fs::read_to_string(&path).unwrap_or_default();
+        [name.into_owned(), path.display().to_string(), pin]
+    };
+    found.into_iter().map(entry).collect()
 }
 
-/// Every package `entries` reach, each one's own dependencies included;
-/// one version of each.
-fn reach(entries: Vec<Entry>, reached: &mut BTreeMap<String, Reached>) -> Result<(), String> {
-    for entry in entries {
-        if let Some(seen) = reached.get(&entry.name) {
-            if seen.version != entry.version {
-                return Err(format!(
-                    "`{}` is needed at two versions, {} and {} (`{}`); a project holds one",
-                    entry.name,
-                    seen.version,
-                    entry.version,
-                    entry.path.display()
-                ));
-            }
-            continue;
-        }
-        let (ns, dir) = match &entry.pin {
-            None => ("local".to_string(), entry.path.clone()),
-            Some(source) => (named(source)?.0, fetch(source, &entry.version)?),
+/// Every package reached from the sources at `start`, or from the package that
+/// `start` names when it has a `version`, each one's own dependencies
+/// included, one version of each, by name: `canonc` says which to read
+/// (`canonc/src/pins/pin-movement.can`).
+pub fn reached(start: &str, version: &str) -> Result<Vec<Reached>, String> {
+    let open = |asked: &&str| {
+        let dir = match unbound(asked)[..] {
+            [_, dir] => Ok(dir.into()),
+            [url, folder, place, ref tags @ ..] => fetch(url, folder, place, tags),
+            _ => Err(Default::default()),
         };
-        let inner = self::entries(&dir)?;
-        reached.insert(
-            entry.name,
-            Reached {
-                ns,
-                version: entry.version,
-                dir,
-            },
-        );
-        reach(inner, reached)?;
+        let [fault, refused] = dir.as_ref().err().cloned().unwrap_or_default();
+        let dir = dir.unwrap_or_default();
+        let entries = entries(&dir).into_iter();
+        let entries = entries.map(|entry| sheets(entry.iter().map(String::as_str)));
+        let said = [dir.to_string_lossy().into_owned(), fault, refused];
+        let said: Vec<String> = said.into_iter().chain(entries).collect();
+        sheets([&sheets(said.iter().map(String::as_str))[..]])
+    };
+    let answer = conducted("pins", vec![sheets([start, version])], &mut |_, asked| {
+        asked.iter().map(open).collect()
+    });
+    let parts = unbound(&answer);
+    let ["pins", rows @ ..] = &parts[..] else {
+        return Err(parts.last().unwrap_or(&"").to_string());
+    };
+    let row = |row: &&str| {
+        let [name, ns, _, dir, _, version] = unbound(unbound(row)[0])[..] else {
+            unreachable!("a package has six parts");
+        };
+        Reached {
+            ns: ns.to_string(),
+            name: name.to_string(),
+            version: version.to_string(),
+            dir: dir.into(),
+        }
+    };
+    let mut reached: Vec<Reached> = rows.iter().map(row).collect();
+    if version.is_empty() {
+        reached.sort_by(|a, b| a.name.cmp(&b.name));
     }
-    Ok(())
+    Ok(reached)
 }
 
 /// A name no other `canon` running now gives its scratch directory.

@@ -17,6 +17,11 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 const PINNED: &[&str] = &[
+    // The calls a function ends on are found one instruction at a time.
+    "canonc/src/last-calls.can: CallMarks & Code & ReturnCarets -> Relinked",
+    "canonc/src/last-calls.can: Caret & Code & FreshStack & LateScan -> LastCalls",
+    "canonc/src/last-calls.can: FreshStack & Int & LateScan & Local -> NextScan",
+    "canonc/src/last-calls.can: Int & LateCall & Local -> LateMoved",
     // What a value flows into, and which of its answers stay, are asked of it.
     "canonc/src/checked/ruling.can: RosterRows & Spellbook -> JudgedRows",
     "canonc/src/checked/denials.can: Block & Spot & Voyage -> Ensuing",

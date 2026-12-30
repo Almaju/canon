@@ -52,7 +52,24 @@ Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted
   )
 
 Arrow & Catalog & Gathered & Items & Shelf -> Crate
-  Crate = Crate(Lowered = Attempted(Arrow & Catalog & Gathered & Items & Shelf))
+  Attempted = Attempted(Arrow & Catalog & Gathered & Items & Shelf)
+  Crate = Crate(
+    Lowered(
+      Attempted
+      & Code = Relinked(CallMarks(LastCalls) & Code(Attempted) & ReturnCarets(LastCalls))
+    )
+  )
+  LastCalls = LastCalls(
+    Caret = 1
+    & Code(Attempted)
+    & FreshStack(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))
+    & LateScan(
+        CallMarks = List(Int)()
+        & LateCalls = List(LateCall)()
+        & ReturnCarets = List(Int)()
+        & SetAside = List(LateCalls)()
+      )
+  )
 
 Arrow -> Handles
   Handles

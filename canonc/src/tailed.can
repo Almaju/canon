@@ -16,8 +16,15 @@ Expr -> Ending
 Final = Step
 
 Found & Scope & Type -> Opcode
-  Opcode = List(16) when Exponent(Type) != 0 | Named(Type(Arrow(Found))) != Yields(Scope)
+  Opcode = List(16)
+    when (Exponent(Type) != 0 | Named(Type(Arrow(Found))) != Yields(Scope))
+      & Text(Hexed(Code = Valtypes))
+          != Text(Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named = Yields(Scope))))
   Opcode = List(18) when Exponent(Type) = 0 & Named(Type(Arrow(Found))) = Yields(Scope)
+  Opcode = List(20)
+    when (Exponent(Type) != 0 | Named(Type(Arrow(Found))) != Yields(Scope))
+      & Text(Hexed(Code = Valtypes)) = Text(Hexed(Code = Valtypes(Catalog(Scope) & Items(Scope) & Named = Yields(Scope))))
+  Valtypes = Valtypes(Catalog(Scope) & Items(Scope) & Named(Type(Arrow(Found))))
 
 Opcode = Code
 

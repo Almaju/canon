@@ -1,0 +1,76 @@
+AfterText & BeforeText & Sheaf & SheafTexts from score
+IsPackageFolder & UrnParts from shelf
+Nth & Sheet & Sheets from canonc
+
+EntryName = Text
+EntryOwner = Text
+EntrySheets = Sheets
+
+EntrySheets -> PinnedPackage
+  EntryName = Sheet(Nth = 1 & Sheets = EntrySheets)
+  EntrySource = Trimmed(Sheet(Nth = 3 & Sheets = EntrySheets))
+  PinnedPackage = PinnedPackage(
+    PinName = BeforeText(Separator = "@" & Text = EntryName)
+    & PinOwner = EntryOwner(PinSource = EntrySource)
+    & PinPath = Text(Sheet(Nth = 2 & Sheets = EntrySheets))
+    & PinPlace = Text(Sheet(Nth = 2 & Sheets = EntrySheets))
+    & PinSource = EntrySource
+    & PinVersion = AfterText(Separator = "@" & Text = EntryName)
+  )
+
+EntrySource = Text
+IsNamed = Bool
+PinFault = Text
+PinName = Text
+PinOwner = Text
+PinPath = Text
+PinPlace = Text
+
+PinSource -> EntryOwner
+  EntryOwner = "local" when PinSource = ""
+  EntryOwner = Text(RepoOwner(PinSource)) when PinSource != ""
+
+PinVersion = Text
+PinnedPackage = PinName & PinOwner & PinPath & PinPlace & PinSource & PinVersion
+
+PinnedPackage -> PinFault
+  IsNamed = IsPackageFolder(UrnParts = ("local" then "{PinName(PinnedPackage)}@{PinVersion(PinnedPackage)}"))
+  PinFault = "" when IsNamed & PinSource(PinnedPackage) = ""
+  PinFault = "malformed dependency `{PinPath(PinnedPackage)}` (expected `<name>@<version>` with a lowercase kebab name and a semver-ish version)"
+    when IsNamed = False
+  PinFault = Text(SourceFault(PinSource(PinnedPackage)))
+    when IsNamed & PinSource(PinnedPackage) != ""
+
+PinnedPackages = List(PinnedPackage)
+
+PinnedPackages -> PinnedSheets
+  PinnedSheets = Sheaf(
+    SheafTexts = List(
+      PinnedPackages
+      & (PinnedPackage -> Text
+          = Sheaf(
+              SheafTexts = ("{PinName(PinnedPackage)}"
+                 then "{PinOwner(PinnedPackage)}"
+                 then "{PinPath(PinnedPackage)}"
+                 then "{PinPlace(PinnedPackage)}"
+                 then "{PinSource(PinnedPackage)}"
+                 then "{PinVersion(PinnedPackage)}")
+            )
+        )
+    )
+  )
+
+PinnedSheets = Text
+
+Sheets -> PinnedPackage
+  PinnedPackage = PinnedPackage(
+    PinName = Text(Sheet(Nth = 1 & Sheets))
+    & PinOwner = Text(Sheet(Nth = 2 & Sheets))
+    & PinPath = Text(Sheet(Nth = 3 & Sheets))
+    & PinPlace = Text(Sheet(Nth = 4 & Sheets))
+    & PinSource = Text(Sheet(Nth = 5 & Sheets))
+    & PinVersion = Text(Sheet(Nth = 6 & Sheets))
+  )
+
+Sheets -> PinnedPackages
+  PinnedPackages = List(Sheets & (Text -> PinnedPackage = PinnedPackage(Sheets(Text))))

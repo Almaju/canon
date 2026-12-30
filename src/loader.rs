@@ -605,24 +605,6 @@ pub fn file_id_of(path: &Path) -> u32 {
     crate::error::file_id(&path.display().to_string())
 }
 
-/// True for a lowercase-kebab package namespace or name segment
-/// (matching the OCI / wkg package-name grammar Canon adopts).
-pub(crate) fn valid_pkg_seg(seg: &str) -> bool {
-    !seg.is_empty()
-        && seg
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
-}
-
-/// True for a non-empty semver-ish version string (`1.2.3`,
-/// `0.3.3`, …).
-pub(crate) fn valid_pkg_version(version: &str) -> bool {
-    !version.is_empty()
-        && version
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '+')
-}
-
 /// The WIT files of the project of the file at `path`, each with its text: in
 /// its `wit/`, or in a folder there.
 pub(crate) fn wits_of(path: &Path) -> String {

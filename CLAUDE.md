@@ -104,7 +104,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/written.rs` | A source as a person writes it, on its own: its layout, for the format phase and `--fix`, and what each of its declarations says, for the faults an editor shows (phases `layout` and `epitomes` of `canonc`). |
 | `canonc/src/core/` | The **core** is a small tree of dispatches and pipes, no text, that the checker and the generator read. Only `canonc` reads it: on the way from one of its phases to the next, and in `src/prelude.txt`, it is **packed**, a line of bytes where each piece starts with the letter that says what it is, a text with its length, and a list ends with `;` (`Fee = Int` is `t3:Fee;f1:3:Int;;`; written by `canonc/src/core/packed.can`, read by `canonc/src/parsed.can`). `cored.can` holds the names it gives the library's (`Text` is its `String`), and `source-message.can` puts messages back in the words of the source. |
 | `src/checker/` | What `canon check` says of a loaded program: the format of its files (`mod.rs`), then what is wrong in its meaning, asked of `canonc` (`ruled.rs` hands it the roster and puts its answers back in the source) |
-| `src/codegen/` | From a loaded program to its bytes: `mod.rs` hands it to `canonc`, which keeps what the entry reaches (`canonc/src/foraged.can`), with the WIT of its bindings, and lets `wit-component` make the core module that comes back a component; `canonc.rs` runs `canonc.wasm`, kept in machine code under `~/.canon/cache`; `tail.rs` turns a call in tail position into a `return_call` |
+| `src/codegen/` | From a loaded program to its bytes: `mod.rs` hands it to `canonc`, which keeps what the entry reaches (`canonc/src/foraged.can`), with the WIT of its bindings, and lets `wit-component` make the core module that comes back a component; `canonc.rs` runs `canonc.wasm`, kept in machine code under `~/.canon/cache` |
 | `src/library.rs` | What a library exports: the constructors of its `src/` that have a WIT shape, as the interface `canon:<package>/<package>`, which `canonc` writes (`canonc/src/shipping/`) |
 | `src/error.rs` | Error types and spans |
 | `src/loader.rs`, `src/reading.rs` | What a program loads. `loader.rs` lists and reads the files that the piece `shelf` (`canonc/src/shelf/`) picks: what a program may name, the files that each one names and the interface that a binding's path spells; `reading.rs` hands them to the piece `load` of `canonc/src/score/` (`load-movement.can`), which says what to ask (`survey` for what a file declares, `solved` for what its laws give, `loading` for which files the program loads, then `stamped`) and gives back the program, or its first fault. The solver's answers are kept in `~/.canon/cache/solved`; `docs/src/reference/laws.md` lists the kinds of law; keep it in step. |
@@ -113,7 +113,7 @@ same PR; never open standalone docs-sync PRs.
 | `src/main.rs` | CLI entry: `lsp` and `--version`; every other command goes to `src/command.rs` |
 | `src/toolchain.rs` | The toolchain launcher, and what `canon use` and `canon upgrade` ask of the machine |
 | `src/add.rs` | `canon add` — writes a dependency into `src/` as `<name>@<version>`, replacing another version: a bundled `<ns>/<name>` copied as a directory at the toolchain's version, or `<git-url>@<tag>` written as a pin (a one-line file holding the URL) once the tag is fetched. |
-| `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries; the loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |
+| `src/deps.rs` | Dependency resolution: each `<name>@<version>` entry of a package's `src/` is a directory in place or a pin fetched (git clone at `v<version>`) into the store `~/.canon/deps/`, following each fetched package's own entries: which to read, `canonc` says (`canonc/src/pins/`). The loader reads them all from a view `~/.canon/views/<hash>/<ns>/<name>@<version>/`, rebuilt when what it reaches changes. |
 | `src/compose.rs` | Links every component the project and its deps ship under `components/` into the built program (`wasm-compose`); `canon build`/`run`/`test` go through it, and the `.wit` beside the `.wasm` is read back from the linked bytes. |
 | `src/stamped.rs` | What `canonc` makes of the files of a loaded program: the **roster**: a line per item (where it comes from and what kind of item it is) and the items packed, copies of what is written with letters among them. Every later question (`ruling`, `rehearsed`, `library`, `emitted`) hands that roster on as it is (`Stamped::roster`); `canonc/src/roster/` reads it. A fault comes back as a number in that program, of which `files` has the file. |
 | `src/prelude.rs`, `src/prelude.txt` | The prelude, read and solved ahead (`just update-fixtures` when it or `canonc` changes; until then the edited files are read again when they are loaded). |
@@ -327,7 +327,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - **Pipeline:** source → core (`canonc`, asked by `src/reading.rs`) → laws → checker (format phase + semantics) →
   codegen (wasm core → Component Model wrapper). Formatting is a compiler phase:
   `check_loaded` diffs each source against its canonical rendering (divergence =
-  `CanonError::FormatError`) fused with the semantic checker. `wasm-encoder` /
+  `CanonError::FormatError`) fused with the semantic checker. `canonc` /
   `wit-component` produce the `.wasm` in-process; `canon run` executes it on
   embedded wasmtime.
 - **Standard library** is layered but ships as one bundled package, `canon` —
@@ -372,7 +372,7 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - `canon-window` (`window/`) depends on `tao` and `wry` only; nothing else
   may use them.
 - Dependencies are limited to the Bytecode Alliance wasm toolchain
-  (`wasm-encoder`, `wit-parser`, `wit-component`, `wasmparser`,
+  (`wit-parser`, `wit-component`, `wasmparser`,
   `wasm-compose`), the embedded
   runtime (`wasmtime`, `wasmtime-wasi`, `wasmtime-wasi-http`, `tokio`), and the
   hyper HTTP stack for `canon run --addr`. Don't add dependencies outside that

@@ -3,7 +3,6 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod canonc;
-mod tail;
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) use crate::playground as canonc;
@@ -52,18 +51,14 @@ pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String>
 
 /// The core module that `hex` writes, or what is wrong.
 fn core(hex: &str) -> Result<Vec<u8>, String> {
-    if hex.is_empty() {
-        return Ok(wasm_encoder::Module::new().finish());
-    }
     if !hex.starts_with("0061736d") {
         return Err(hex.to_string());
     }
-    let core: Vec<u8> = (0..hex.len())
+    (0..hex.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
         .collect::<Option<_>>()
-        .ok_or("odd bytes")?;
-    Ok(tail::calls(&core))
+        .ok_or("odd bytes".into())
 }
 
 /// What `canonc` is asked to compile `loaded`: its roster, the name of the
