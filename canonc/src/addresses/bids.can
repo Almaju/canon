@@ -86,7 +86,7 @@ Laws & Outcomes -> Others
   )
 
 Laws & Outcomes -> Unsaid
-  Unsaid = Filtered(Outcomes & (Length(Retorts(Laws & Outcome)) = 0 & IsMishap(Status(Outcome)) = False))
+  Unsaid = Filtered(Outcomes & (IsMishap(Status(Outcome)) = False & Length(Retorts(Laws & Outcome)) = 0))
 
 Laws & View -> Hingings | Fault
   Hingings = Hinged(Law & View) then Hingings(Laws = Skipped(Laws & 1) & View)
@@ -102,7 +102,7 @@ Sayings = List(Bid)
 Secured = Bid
 
 Stakes -> IsAlways
-  IsAlways = (Length(Stakes) = 0 | Length(Reasons(Laws = Lawful(Stakes))) != Length(Stakes))
+  IsAlways = (Length(Reasons(Laws = Lawful(Stakes))) != Length(Stakes) | Length(Stakes) = 0)
 
 Status -> IsMishap
   IsMishap = False when Status != (400 | 404 | 500)

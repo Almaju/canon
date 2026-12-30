@@ -6,15 +6,15 @@ Expr -> Earlier
   Earlier = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
 
 Expr -> Heard | Nothing
-  Heard = Word when Operand(Expr) = Word & Length(Steps(Expr)) = 0
+  Heard = Word when Length(Steps(Expr)) = 0 & Operand(Expr) = Word
   Nothing
     when Operand(Expr) = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
-  Nothing when Operand(Expr) = Word & Length(Steps(Expr)) != 0
+  Nothing when Length(Steps(Expr)) != 0 & Operand(Expr) = Word
 
 Expr -> Lambda | Nothing
-  Lambda = Arrow when Operand(Expr) = Arrow & Length(Steps(Expr)) = 0
+  Lambda = Arrow when Length(Steps(Expr)) = 0 & Operand(Expr) = Arrow
+  Nothing when Length(Steps(Expr)) != 0 & Operand(Expr) = Arrow
   Nothing when Operand(Expr) = (Call | Datum | Decimal | Markup | Number | Quoted | Template | Word)
-  Nothing when Operand(Expr) = Arrow & Length(Steps(Expr)) != 0
 
 Expr -> Latest | Nothing
   Latest = At(Steps(Expr) & Length(Steps(Expr)))
@@ -22,9 +22,9 @@ Expr -> Latest | Nothing
 Expr -> Opening | Nothing
   Nothing
     when Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
-  Nothing when Operand(Expr) = Call & Length(Steps(Expr)) != 0
+  Nothing when Length(Steps(Expr)) != 0 & Operand(Expr) = Call
   Opening = Passing(Arguments(Call) & Goal = Title(Type(Call)))
-    when Operand(Expr) = Call & Length(Steps(Expr)) = 0
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Call
 
 Expr -> Passing | Nothing
   Passing = Opening(Expr) when Latest(Expr) = Nothing

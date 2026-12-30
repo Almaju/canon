@@ -42,9 +42,8 @@ Bay & ItemSpan & LetterCode & SymbolWord -> LetterTally
 
 GivenWord & ItemSpan & NewWord -> IsFewer
   IsFewer
-    = IsHeld(Bay = 1 & GivenWord & ItemSpan & NewWord)
-        & (Length(NewWord) != Length(GivenWord)
-             | IsPierced(Bay = 1 & GivenWord & ItemSpan & NewWord))
+    = (IsPierced(Bay = 1 & GivenWord & ItemSpan & NewWord) | Length(NewWord) != Length(GivenWord))
+        & IsHeld(Bay = 1 & GivenWord & ItemSpan & NewWord)
 
 IsBroached = Bool
 IsFewer = Bool

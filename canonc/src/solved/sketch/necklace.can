@@ -40,7 +40,7 @@ IsLast = Bool
 IsLast & Refrain & Rulebook & Title & Trinket & Wardrobe -> Festooned | Rebuff
   Cavity = Cavity(Trinket)
   Festooned = List(Cue(Cavity(Cavity & Title)))
-    when IsSpiralled(Title & Trinket) & IsLast & Text(Title(Cavity)) != Text(Title)
+    when IsLast & IsSpiralled(Title & Trinket) & Text(Title(Cavity)) != Text(Title)
   Festooned = List(Cue(Preset = List(Morsel(Keeping = "{Title(Cavity)}Read"))))
     when IsSpiralled(Title & Trinket) = False
       & Text(Garland(Trinket)) = ""
@@ -48,7 +48,7 @@ IsLast & Refrain & Rulebook & Title & Trinket & Wardrobe -> Festooned | Rebuff
   Festooned = List(Cue(Preset = Necklace(Rulebook & Title = Garland(Trinket) & Wardrobe)))
     when IsSpiralled(Title & Trinket) = False & Text(Garland(Trinket)) != ""
   Rebuff = "{Refrain} comes back before the end"
-    when IsSpiralled(Title & Trinket) & (IsLast = False | Text(Title(Cavity)) = Text(Title))
+    when (IsLast = False | Text(Title(Cavity)) = Text(Title)) & IsSpiralled(Title & Trinket)
   Rebuff = "{Refrain} keeps what is no text"
     when IsSpiralled(Title & Trinket) = False
       & Text(Garland(Trinket)) = ""
@@ -73,10 +73,10 @@ Refrain & Rulebook & Sketch & Title & Trinkets & Wardrobe -> Beading | Rebuff
   Beading
     = Adorned(IsLast = (Length(Sketch) = 1) & Trinkets & Refrain & Rulebook & Title & Wardrobe)
         then Beading(
-               Trinkets = Skipped(Trinkets & 1)
+               Sketch = Skipped(Sketch & 1)
                & Refrain
                & Rulebook
-               & Sketch = Skipped(Sketch & 1)
+               & Trinkets = Skipped(Trinkets & 1)
                & Title
                & Wardrobe
              )

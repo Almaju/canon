@@ -14,7 +14,7 @@ Entry 1 & Entry 2 -> Order
 
 Expr & Kind & Laws & Node & State -> Baptized
   Baptized = Noted(Reading(Expr & Kind & Title = Title(Head(Kind))) & State)
-    when Head(Kind) != "" & (IsWritten(Kind & Laws & Node & State) | Node = Word(Head(Kind)))
+    when (IsWritten(Kind & Laws & Node & State) | Node = Word(Head(Kind))) & Head(Kind) != ""
   Baptized = State
     when Head(Kind) != "" & IsWritten(Kind & Laws & Node & State) = False & Node != Word(Head(Kind))
   Baptized = State when Head(Kind) = ""
@@ -102,9 +102,9 @@ Glossary & Kind & Type -> Obtained
 Glossary & Kind -> Hollow
   Bottom = Root(Glossary & Kind = Simple(Title = Title(Head(Kind))))
   Hollow
-    = (Head(Kind) != ""
-         & IsAny(Title = Title(Head(Kind))) = False
-         & (Bottom = Nil | (Bottom = Kind(Kind) & IsPrimitive(Title = Title(Head(Kind))) = False)))
+    = (((Bottom = Kind(Kind) & IsPrimitive(Title = Title(Head(Kind))) = False) | Bottom = Nil)
+         & Head(Kind) != ""
+         & IsAny(Title = Title(Head(Kind))) = False)
 
 Glossary & Kinds & Laws & Node & State -> Outcome
   Outcome
@@ -153,9 +153,9 @@ Glossary & Kinds -> Refusing
     when Length(Kinds) > 1
 
 Handling & Laws & Node & State & Title -> IsMeant
-  IsMeant = (Node(Telling) != Node & IsLikened(Laws & Node = Node(Telling) & Title) = False)
-    when Handling != "" & IsLikened(Laws & Node & Title) & First(Precedents) = Telling
-  IsMeant = False when Handling != "" & IsLikened(Laws & Node & Title) & First(Precedents) = Nothing
+  IsMeant = (IsLikened(Laws & Node = Node(Telling) & Title) = False & Node(Telling) != Node)
+    when First(Precedents) = Telling & Handling != "" & IsLikened(Laws & Node & Title)
+  IsMeant = False when First(Precedents) = Nothing & Handling != "" & IsLikened(Laws & Node & Title)
   IsMeant = False when Handling = "" | IsLikened(Laws & Node & Title) = False
   Precedents = Filtered(Tellings(State) & Handling(Expr(Telling)) = Handling)
 

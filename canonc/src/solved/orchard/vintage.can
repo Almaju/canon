@@ -74,14 +74,14 @@ Orchard -> IsClashing
 Orchard -> IsDirect
   IsDirect
     = (IsClashing(Orchard)
-         | SizeGap(TypeFacts(Orchard)) < 0
          | Length(
              Filtered(
                Behests(Grove(Orchard))
                & (Genre(Maxim(Behest)) = "word"
                     & Length(CarrierSpots(SearchOp(Behest & TypeFacts(Orchard)))) = 2)
              )
-           ) != 0)
+           ) != 0
+         | SizeGap(TypeFacts(Orchard)) < 0)
 
 Orchard -> Vintage | Rebuff
   Rebuff = "{Label(Task(SearchOp))}: no derivation within the search bounds"
@@ -96,20 +96,16 @@ Orchard -> Vintage | Rebuff
 Rulebook & Task -> IsTended
   CarrierName = Stem(Named(Type = Lead(Types = Intake(Task))))
   IsTended
-    = (Length(Intake(Task)) = 1
-         & Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type = Type(Arrow(Task))))) = "List"
-         & Length(
-             Filtered(
-               Variety(Lexicon(Rulebook) & Title = CarrierName)
-               & Length(
-                   VariantPrecepts(
-                     Precepts(Rulebook)
-                     & Title(Task)
-                     & VariantName = Stem(Named(Type))
-                   )
-                 ) != 0
-             )
-           ) != 0)
+    = (Length(
+           Filtered(
+             Variety(Lexicon(Rulebook) & Title = CarrierName)
+             & Length(
+                 VariantPrecepts(Precepts(Rulebook) & Title(Task) & VariantName = Stem(Named(Type)))
+               ) != 0
+           )
+         ) != 0
+         & Length(Intake(Task)) = 1
+         & Stem(Named(Type = Rooted(Lexicon(Rulebook) & Type = Type(Arrow(Task))))) = "List")
 
 ServedItems = Items
 SolvedItems = Items

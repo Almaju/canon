@@ -52,11 +52,11 @@ Harbour = Imports & Items
 
 Harbour & Item & Lore & Registry -> Berthed
   Berthed = Harbour(Harbour & Items = (Items(Harbour) then Item))
-    when Item = Arrow
-      & IsForeign(Arrow)
+    when IsForeign(Arrow)
+      & Item = Arrow
       & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Nothing
   Berthed = Harbour(Harbour & Items = (Items(Harbour) then Item))
-    when Item = Arrow & IsForeign(Arrow) = False
+    when IsForeign(Arrow) = False & Item = Arrow
   Berthed = Harbour(Harbour & Items = (Items(Harbour) then Item)) when Item = (Signature | Typedef)
   Berthed = Moored(
     Adapter(
@@ -69,10 +69,10 @@ Harbour & Item & Lore & Registry -> Berthed
     )
     & Harbour
   )
-    when Item = Arrow
-      & IsForeign(Arrow)
-      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
+    when IsForeign(Arrow)
+      & Item = Arrow
       & StartsWith(Address = Text(Urn(Arrow)) & "[") = False
+      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
   Berthed = Moored(
     Harbour
     & Quay(
@@ -84,10 +84,10 @@ Harbour & Item & Lore & Registry -> Berthed
         & Shape
       )
   )
-    when Item = Arrow
-      & IsForeign(Arrow)
-      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
+    when IsForeign(Arrow)
+      & Item = Arrow
       & StartsWith(Address = Text(Urn(Arrow)) & "[")
+      & Value(Key = Charted(Address = Text(Urn(Arrow))) & Map = Lore) = Shape
 
 Harbour & Quay -> Moored
   Moored = Harbour(

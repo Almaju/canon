@@ -2,16 +2,16 @@ Attested = Yield
 
 Dossier & Expanse & Outlook & Simplified -> Attested
   Attested = Glimpsed(Dossier & Outlook & Simplified)
-    when Nethermost(Expanse) < 0 <= Most(Expanse)
-      & (Fuel(Outlook) != 0 | Length(Upper(Polynomial = Simplified & Quest(Outlook))) = 0)
+    when (Fuel(Outlook) != 0 | Length(Upper(Polynomial = Simplified & Quest(Outlook))) = 0)
+      & Nethermost(Expanse) < 0 <= Most(Expanse)
   Attested = Yield(Figures = List() & Dossier)
-    when Nethermost(Expanse) < 0 <= Most(Expanse)
-      & Fuel(Outlook) = 0
+    when Fuel(Outlook) = 0
       & Length(Upper(Polynomial = Simplified & Quest(Outlook))) != 0
+      & Nethermost(Expanse) < 0 <= Most(Expanse)
   Attested = Yield(Figures = List(Leaflet(Form = Truth & Stake = 0)) & Dossier)
     when Nethermost(Expanse) >= 0
   Attested = Yield(Figures = List(Leaflet(Form = Truth & Stake = 1)) & Dossier)
-    when Nethermost(Expanse) < 0 & Most(Expanse) < 0
+    when Most(Expanse) < 0 & Nethermost(Expanse) < 0
 
 Dossier & Outlook & Polynomial -> Signs
   Signs = Attested(

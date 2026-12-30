@@ -4,18 +4,18 @@ Addition = Reckoning
 Addition & Reckoning -> Accumulated
   Accumulated = Reckoning(
     Estimate = Estimate(Reckoning) + Estimate(Reckoning = Addition)
-    & IsLost = (IsLost(Reckoning)
+    & IsLost = (IsLost(Estimate = Estimate(Reckoning) + Estimate(Reckoning = Addition))
          | IsLost(Reckoning = Addition)
-         | IsLost(Estimate = Estimate(Reckoning) + Estimate(Reckoning = Addition)))
+         | IsLost(Reckoning))
     & Wrapped = Wrapped(Reckoning) + Wrapped(Reckoning = Addition)
   )
 
 Addition & Reckoning -> Compounding
   Compounding = Reckoning(
     Estimate = Estimate(Reckoning) * Estimate(Reckoning = Addition)
-    & IsLost = (IsLost(Reckoning)
+    & IsLost = (IsLost(Estimate = Estimate(Reckoning) * Estimate(Reckoning = Addition))
          | IsLost(Reckoning = Addition)
-         | IsLost(Estimate = Estimate(Reckoning) * Estimate(Reckoning = Addition)))
+         | IsLost(Reckoning))
     & Wrapped = Wrapped(Reckoning) * Wrapped(Reckoning = Addition)
   )
 
@@ -56,20 +56,20 @@ Duty & Radix -> Samples
   )
 
 Duty & Reckoning & Tokens -> Appraised
-  Appraised = List() when IsLost(Reckoning) | (IsNegative(Duty) = False & IsBelow(Reckoning))
+  Appraised = List() when (IsBelow(Reckoning) & IsNegative(Duty) = False) | IsLost(Reckoning)
   Appraised = List(Sample(IsBelow(Reckoning) & Tokens & Wrapped(Reckoning)))
-    when IsLost(Reckoning) = False & (IsNegative(Duty) | IsBelow(Reckoning) = False)
+    when (IsBelow(Reckoning) = False | IsNegative(Duty)) & IsLost(Reckoning) = False
 
 Estimate = Float
 
 Estimate -> IsAmple
   IsAmple
-    = (Estimate >= 4000000000.0 * 1000000000.0 | Estimate <= 0.0 - 4000000000.0 * 1000000000.0)
+    = (Estimate <= 0.0 - 4000000000.0 * 1000000000.0 | Estimate >= 4000000000.0 * 1000000000.0)
 
 Estimate -> IsLost
   IsLost
-    = (Estimate >= 4503599627370496.0 * 4503599627370496.0 * 8388608.0
-         | Estimate <= 0.0 - 4503599627370496.0 * 4503599627370496.0 * 8388608.0)
+    = (Estimate <= 0.0 - 4503599627370496.0 * 4503599627370496.0 * 8388608.0
+         | Estimate >= 4503599627370496.0 * 4503599627370496.0 * 8388608.0)
 
 Figure & Radix & Tokens -> Valued
   Valued = Raising(

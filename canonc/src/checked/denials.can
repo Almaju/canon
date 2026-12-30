@@ -30,10 +30,10 @@ Arguments & Expr & Goal & Registry -> Passed
   Receiver = Sense(Expr & Registry)
 
 Arguments & Goal & Registry -> Hauled
+  Hauled = List(Full)() when First(Arguments) = Expr & Length(Arguments) != 1
   Hauled = List(Full)() when First(Arguments) = Nothing
-  Hauled = List(Full)() when Length(Arguments) != 1 & First(Arguments) = Expr
   Hauled = Reaped(Makings = Takers(Goal & Lineage(Registry & Title = Sense(Expr & Registry)) & Registry))
-    when Length(Arguments) = 1 & First(Arguments) = Expr
+    when First(Arguments) = Expr & Length(Arguments) = 1
 
 Arguments & Goal & Registry -> Raised
   Burden = Burden(Arguments & Registry)
@@ -53,8 +53,8 @@ Arguments & Goal & Registry -> Raised
     when Goal = "Err"
 
 Arguments & Registry -> Burden
-  Burden = Full(Expr & Registry) when Length(Arguments) <= 1 & First(Arguments) = Expr
-  Burden = Stark("<unknown>") when Length(Arguments) > 1 & First(Arguments) = Expr
+  Burden = Full(Expr & Registry) when First(Arguments) = Expr & Length(Arguments) <= 1
+  Burden = Stark("<unknown>") when First(Arguments) = Expr & Length(Arguments) > 1
   Burden = Stark("Unit") when First(Arguments) = Nothing
 
 Armed = Fulls
@@ -78,15 +78,15 @@ Block & Outward & Registry & Voyage -> Denials
 
 Block & Registry -> Handback
   Handback = List(Fault)()
-    when Returned(Block) = Type & Ending(Block) = Spot & Passing(Expr(Spot)) = Nothing
-  Handback = List(Fault)() when Returned(Block) = Nothing | Ending(Block) = Nothing
+    when Ending(Block) = Spot & Passing(Expr(Spot)) = Nothing & Returned(Block) = Type
+  Handback = List(Fault)() when Ending(Block) = Nothing | Returned(Block) = Nothing
   Handback = Told(Claims = Unkept(Full = Full(Expr(Spot) & Registry) & Registry & Type) & Spot)
-    when Returned(Block) = Type & Ending(Block) = Spot & Passing(Expr(Spot)) = Passing
+    when Ending(Block) = Spot & Passing(Expr(Spot)) = Passing & Returned(Block) = Type
 
 Block & Spot & Voyage -> Ensuing
   Ensuing = Voyage when Returned(Block) = Nothing
-  Ensuing = Voyage(Port = "" & Bend = "dropped") when Returned(Block) = Type & IsClosing = False
-  Ensuing = Voyage(Port = Spelling(Type) & Bend = "value") when Returned(Block) = Type & IsClosing
+  Ensuing = Voyage(Bend = "dropped" & Port = "") when IsClosing = False & Returned(Block) = Type
+  Ensuing = Voyage(Bend = "value" & Port = Spelling(Type)) when IsClosing & Returned(Block) = Type
   IsClosing = (Place(Spot) = "{Place(Block)}.{Before(Block) + Length(Strand(Block))}")
 
 Blocks & Outward & Registry & Voyage -> Denials
@@ -114,9 +114,9 @@ Count & Goal & Lineage & Registry -> Stepping
 Count & Goal & Makings & Registry -> Trodden
   Fitting = Filtered(Makings & Length(Components(Arrow)) = Count + 1)
   Trodden = List(Stark(Goal))
-    when Length(Makings) != 0 & Length(Fitting) = 0 & IsUnfiled(Registry & Title = Goal) = False
+    when IsUnfiled(Registry & Title = Goal) = False & Length(Fitting) = 0 & Length(Makings) != 0
   Trodden = Reaped(Makings)
-    when Length(Makings) = 0 | Length(Fitting) != 0 | IsUnfiled(Registry & Title = Goal)
+    when IsUnfiled(Registry & Title = Goal) | Length(Fitting) != 0 | Length(Makings) = 0
 
 Denials = Faults
 Displayed = Text
@@ -126,38 +126,38 @@ Exit = Named & Types
 
 Exit & Receiving & Registry & Type -> IsBent
   IsBent
-    = (Length(Types(Exit)) != 0
-         & (Length(
+    = (((Cargo(Exit) != "String"
+               & Length(
+                   Filtered(
+                     Taken(Taking(Goal = Title(Type) & Registry & Title = Cargo(Exit)) & 1)
+                     & (Length(Components(Arrow)) = 1
+                          & Spelling(Type = Answer(Arrow)) = Spelling(Type))
+                   )
+                 ) != 0
+               & Length(Types(Type)) = 0)
+            | Length(
                 Filtered(
                   Alike(Exit & Receiving)
-                  & (Text != ""
-                       & (IsMaking(Goal = Text & Registry & Title = Cargo(Exit))
-                            | (Text != "<unknown>"
-                                 & Cargo(Exit) != "<unknown>"
-                                 & IsReceived(Goal = Cargo(Exit) & Registry & Title = Text))))
+                  & (((Cargo(Exit) != "<unknown>"
+                             & IsReceived(Goal = Cargo(Exit) & Registry & Title = Text)
+                             & Text != "<unknown>")
+                          | IsMaking(Goal = Text & Registry & Title = Cargo(Exit)))
+                       & Text != "")
                 )
-              ) != 0
-              | (Cargo(Exit) != "String"
-                   & Length(Types(Type)) = 0
-                   & Length(
-                       Filtered(
-                         Taken(Taking(Goal = Title(Type) & Registry & Title = Cargo(Exit)) & 1)
-                         & (Length(Components(Arrow)) = 1
-                              & Spelling(Type = Answer(Arrow)) = Spelling(Type))
-                       )
-                     ) != 0)))
+              ) != 0)
+         & Length(Types(Exit)) != 0)
 
 Exit & Receiving & Registry & Type -> IsLeaving
   IsLeaving
-    = (Length(
-           Filtered(
-             Alike(Exit & Receiving)
-             & IsReceived(Goal = Text & Registry & Title = Cargo(Exit))
-           )
-         ) != 0
-         | (Length(Types(Exit)) = 0
-              & Length(Types(Type)) = 0
-              & IsMaking(Goal = Title(Type) & Registry & Title = Named(Exit))))
+    = ((IsMaking(Goal = Title(Type) & Registry & Title = Named(Exit))
+            & Length(Types(Exit)) = 0
+            & Length(Types(Type)) = 0)
+         | Length(
+             Filtered(
+               Alike(Exit & Receiving)
+               & IsReceived(Goal = Text & Registry & Title = Cargo(Exit))
+             )
+           ) != 0)
 
 Exit & Receiving -> Alike
   Alike = List(Filtered(Receiving & Named(Exit) = Named) & (Exit -> Text = Text(Cargo(Exit))))
@@ -167,15 +167,15 @@ Exit & Registry & Voyage -> IsAccepted
   Ballast = "Unit" when Length(Types(Exit)) = 0
   Ballast = Cargo(Exit) when Length(Types(Exit)) != 0
   IsAccepted
-    = (Length(
-           Filtered(
-             Lineage(Registry & Title = Ballast)
-             & (Text = Port(Voyage)
-                  | Length(Taking(Goal = Port(Voyage) & Registry & Title = Text)) != 0
-                  | Length(Primitive(Goal = Port(Voyage) & Lineage = List(Text) & Registry)) != 0)
-           )
-         ) != 0
-         | Length(Errant(Goal = Port(Voyage) & Lineage(Registry & Title = Ballast) & Registry)) != 0)
+    = (Length(Errant(Goal = Port(Voyage) & Lineage(Registry & Title = Ballast) & Registry)) != 0
+         | Length(
+             Filtered(
+               Lineage(Registry & Title = Ballast)
+               & (Length(Primitive(Goal = Port(Voyage) & Lineage = List(Text) & Registry)) != 0
+                    | Length(Taking(Goal = Port(Voyage) & Registry & Title = Text)) != 0
+                    | Text = Port(Voyage))
+             )
+           ) != 0)
     when Bend(Voyage) = "step"
   IsAccepted = False when Bend(Voyage) != ("dropped" | "step" | "value")
   IsAccepted = IsReceived(Goal = Port(Voyage) & Registry & Title = Ballast)
@@ -188,9 +188,9 @@ Exit -> Cargo
 
 Exit -> Refusal
   Refusal = "`Unit`" when Named(Exit) = "None"
-  Refusal = "`{Cargo(Exit)}`" when Named(Exit) = "Err" & Length(Types(Exit)) != 0
+  Refusal = "`{Cargo(Exit)}`" when Length(Types(Exit)) != 0 & Named(Exit) = "Err"
+  Refusal = "`{Named(Exit)}`" when Length(Types(Exit)) = 0 & Named(Exit) = "Err"
   Refusal = "`{Named(Exit)}`" when Named(Exit) != ("Err" | "None")
-  Refusal = "`{Named(Exit)}`" when Named(Exit) = "Err" & Length(Types(Exit)) = 0
 
 Exiting = Exit
 Exits = List(Exit)
@@ -211,12 +211,12 @@ Exits & Full & Registry & Staying & Type & Voyage -> Unresolved
       Spelling(Type = Full)
     }`"
   )
-    when Length(Staying) = 0
-      & Length(Accepted) != 1
+    when Length(Accepted) != 1
       & Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) != 1
+      & Length(Staying) = 0
   Unresolved = List(Text)()
-    when Length(Staying) = 0
-      & (Length(Accepted) = 1 | Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) = 1)
+    when (Length(Accepted) = 1 | Length(Filtered(Exits & Named(Exit) = ("Ok" | "Some"))) = 1)
+      & Length(Staying) = 0
   Unresolved = List(Text)() when Length(Staying) = 1
 
 Exits & Receiving & Registry & Type -> Staying
@@ -237,11 +237,11 @@ Expr & Outward & Registry & Voyage -> Unrefused
   Unrefused = List(
     "this may be refused, and a passage written here has nowhere to say it: say what it gives then"
   )
-    when Latest(Expr) = Step & Step = Try & IsEnclosed(Outward)
+    when IsEnclosed(Outward) & Latest(Expr) = Step & Step = Try
   Unrefused = List(Text)() when Latest(Expr) = Nothing
   Unrefused = List(Text)() when Latest(Expr) = Step & Step = (Call | Field | Match | Method)
   Unrefused = Unrefused(Full(Expr = Earlier(Expr) & Registry) & Registry & Type(Outward) & Voyage)
-    when Latest(Expr) = Step & Step = Try & IsEnclosed(Outward) = False
+    when IsEnclosed(Outward) = False & Latest(Expr) = Step & Step = Try
 
 Expr & Registry -> Full
   Full = Full when First(Fulls(Expr & Registry)) = Full
@@ -249,14 +249,14 @@ Expr & Registry -> Full
 
 Expr & Registry -> Fulls
   Fulls = Armed(Arms = Match)
-    when Opening(Expr) = Nothing & Passing(Expr) = Nothing & Latest(Expr) = Step & Step = Match
+    when Latest(Expr) = Step & Opening(Expr) = Nothing & Passing(Expr) = Nothing & Step = Match
   Fulls = List(Full)()
-    when Opening(Expr) = Nothing
+    when Latest(Expr) = Nothing & Opening(Expr) = Nothing & Passing(Expr) = Nothing
+  Fulls = List(Full)()
+    when Latest(Expr) = Step
+      & Opening(Expr) = Nothing
       & Passing(Expr) = Nothing
-      & Latest(Expr) = Step
       & Step = (Call | Field | Method | Try)
-  Fulls = List(Full)()
-    when Opening(Expr) = Nothing & Passing(Expr) = Nothing & Latest(Expr) = Nothing
   Fulls = Passed(Arguments(Passing) & Expr = Earlier(Expr) & Goal(Passing) & Registry)
     when Opening(Expr) = Nothing & Passing(Expr) = Passing
   Fulls = Raised(Arguments(Passing) & Goal(Passing) & Registry) when Opening(Expr) = Passing
@@ -265,11 +265,11 @@ Expr -> Innermost
   Innermost = Idling()
     when Latest(Expr) = Nothing & Operand(Expr) = (Arrow | Call | Decimal | Number | Quoted | Word)
   Innermost = Idling() when Latest(Expr) = Step
-  Innermost = Voyage(Port = "Encoded" & Bend = "step")
+  Innermost = Voyage(Bend = "step" & Port = "Encoded")
     when Latest(Expr) = Nothing & Operand(Expr) = Datum
-  Innermost = Voyage(Port = "Escaped" & Bend = "step")
+  Innermost = Voyage(Bend = "step" & Port = "Escaped")
     when Latest(Expr) = Nothing & Operand(Expr) = Markup
-  Innermost = Voyage(Port = "String" & Bend = "step")
+  Innermost = Voyage(Bend = "step" & Port = "String")
     when Latest(Expr) = Nothing & Operand(Expr) = Template
 
 Expr -> IsLambda
@@ -280,49 +280,49 @@ Fuel = Int
 
 Fuel & Registry & Title -> Egress | Nothing
   Egress = Exits(Fuel = Fuel - 1 & Registry & Type)
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
+    when Exponent(Type) = 1
+      & First(Factors) = Type
       & Item = Typedef
+      & Length(Factors) = 1
       & Length(Letters(Item)) = 0
       & Shape(Typedef) = Factors
-      & Length(Factors) = 1
-      & First(Factors) = Type
-      & Exponent(Type) = 1
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Egress = List(Filtered(Variants & Length(Types(Type)) = 0) & (Type -> Exit = Exiting(Registry & Type)))
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
+    when Item = Typedef
       & Length(Letters(Item)) = 0
       & Shape(Typedef) = Variants
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Nothing
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
-      & Length(Letters(Item)) != 0
-  Nothing
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
-      & Length(Letters(Item)) = 0
-      & Shape(Typedef) = Factors
-      & Length(Factors) != 1
-  Nothing
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
-      & Length(Letters(Item)) = 0
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
+    when Exponent(Type) != 1
       & First(Factors) = Type
-      & Exponent(Type) != 1
-  Nothing when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing
+    when Item = Typedef
+      & Length(Factors) != 1
+      & Length(Letters(Item)) = 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing
+    when Item = Typedef
+      & Length(Letters(Item)) != 0
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Nothing when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
 
 Fuel & Registry & Type -> Exits | Nothing
   Exits
     = Exit(Named = "Err" & Types = Skipped(Types(Type) & 1))
         then Exit(Named = "Ok" & Types = Taken(Types(Type) & 1))
-    when Fuel > 0 & Title(Type) = "Result" & Length(Types(Type)) = 2
+    when Fuel > 0 & Length(Types(Type)) = 2 & Title(Type) = "Result"
   Exits = Egress(Fuel & Registry & Title = Spelling(Type))
-    when Fuel > 0
-      & (Title(Type) != "Result" | Length(Types(Type)) != 2)
-      & (Title(Type) != "Option" | Length(Types(Type)) != 1)
+    when (Length(Types(Type)) != 1 | Title(Type) != "Option")
+      & (Length(Types(Type)) != 2 | Title(Type) != "Result")
+      & Fuel > 0
   Exits = Exit(Named = "None" & Types = List(Type)()) then Exit(Named = "Some" & Types(Type))
-    when Fuel > 0 & Title(Type) = "Option" & Length(Types(Type)) = 1
+    when Fuel > 0 & Length(Types(Type)) = 1 & Title(Type) = "Option"
   Nothing when Fuel <= 0
 
 Full = Type
@@ -342,12 +342,12 @@ Full & Registry & Type & Voyage -> Unrefused
 
 Full & Registry & Type -> IsProxy
   IsProxy
-    = (Rootage(Registry & Type = Full) = Rootage(Registry & Type)
-         | IsUnfiled(Registry & Title = Rootage(Registry & Type = Full))
-         | IsUnfiled(Registry & Title = Rootage(Registry & Type)))
-    when Title(Type = Full) != Title(Type) | Length(Types(Type = Full)) != Length(Types(Type))
+    = (IsUnfiled(Registry & Title = Rootage(Registry & Type = Full))
+         | IsUnfiled(Registry & Title = Rootage(Registry & Type))
+         | Rootage(Registry & Type = Full) = Rootage(Registry & Type))
+    when Length(Types(Type = Full)) != Length(Types(Type)) | Title(Type = Full) != Title(Type)
   IsProxy = IsProxy(Fulls = List(Types(Type = Full) & (Type -> Full = Type)) & Registry & Types(Type))
-    when Title(Type = Full) = Title(Type) & Length(Types(Type = Full)) = Length(Types(Type))
+    when Length(Types(Type = Full)) = Length(Types(Type)) & Title(Type = Full) = Title(Type)
 
 Full & Registry & Type -> Unkept
   Unkept = List(
@@ -355,11 +355,11 @@ Full & Registry & Type -> Unkept
       Displayed(Registry & Type = Full)
     }`"
   )
-    when Stem(Named = Spelling(Type = Full)) = Stem(Named = Spelling(Type))
-      & IsProxy(Full & Registry & Type) = False
+    when IsProxy(Full & Registry & Type) = False
+      & Stem(Named = Spelling(Type = Full)) = Stem(Named = Spelling(Type))
   Unkept = List(Text)()
-    when Stem(Named = Spelling(Type = Full)) != Stem(Named = Spelling(Type))
-      | IsProxy(Full & Registry & Type)
+    when IsProxy(Full & Registry & Type)
+      | Stem(Named = Spelling(Type = Full)) != Stem(Named = Spelling(Type))
 
 Fulls = List(Full)
 
@@ -381,9 +381,9 @@ Goal & Registry & Title -> IsMaking
 
 Goal & Registry & Title -> IsReceived
   IsReceived
-    = (Goal = "<unknown>"
-         | Title = "<unknown>"
-         | Contains(Contained = Goal & Lineage(Registry & Title)))
+    = (Contains(Contained = Goal & Lineage(Registry & Title))
+         | Goal = "<unknown>"
+         | Title = "<unknown>")
     when Goal != "" & Title != ""
   IsReceived = (Goal = Title) when Goal = "" | Title = ""
 
@@ -416,7 +416,7 @@ Makings -> Reaped
   Reaped = List(Taken(Makings & 1) & (Arrow -> Full = Answer(Arrow)))
 
 Nothing -> Idling
-  Idling = Voyage(Port = "" & Bend = "operand")
+  Idling = Voyage(Bend = "operand" & Port = "")
 
 Outward = IsEnclosed & Type
 
@@ -490,12 +490,12 @@ Staying = Exits
 Stepping = Fulls
 
 Steps & Voyage -> Upcoming
-  Upcoming = Idling() when First(Steps) = Step & Step = (Call | Method) & Passing(Step) = Nothing
+  Upcoming = Idling() when First(Steps) = Step & Passing(Step) = Nothing & Step = (Call | Method)
   Upcoming = Idling() when First(Steps) = Step & Step = (Match | Try)
   Upcoming = Voyage when First(Steps) = Nothing
-  Upcoming = Voyage(Port = Field & Bend = "step") when First(Steps) = Step & Step = Field
-  Upcoming = Voyage(Port = Goal(Passing) & Bend = "step")
-    when First(Steps) = Step & Step = (Call | Method) & Passing(Step) = Passing
+  Upcoming = Voyage(Bend = "step" & Port = Field) when First(Steps) = Step & Step = Field
+  Upcoming = Voyage(Bend = "step" & Port = Goal(Passing))
+    when First(Steps) = Step & Passing(Step) = Passing & Step = (Call | Method)
 
 Text -> Stark
   Stark = Type(Exponent = 1 & Named = Text & Types = List(Type)())

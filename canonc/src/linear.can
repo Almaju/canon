@@ -84,9 +84,9 @@ Separator = Text
 
 Step -> Linear
   Linear = " -> ({Linear(Arms = Match)})" when Step = Match
-  Linear = " -> {Linear(Type(Call))}" when Step = Call & Length(Arguments(Call)) = 0
+  Linear = " -> {Linear(Type(Call))}" when Length(Arguments(Call)) = 0 & Step = Call
   Linear = " -> {Linear(Type(Call))}({Linear(Arguments(Call))})"
-    when Step = Call & Length(Arguments(Call)) != 0
+    when Length(Arguments(Call)) != 0 & Step = Call
   Linear = ".{Field}" when Step = Field
   Linear = ".{Named(Method)}({Linear(Arguments(Method))})" when Step = Method
   Linear = "?" when Step = Try
@@ -96,10 +96,10 @@ Steps -> Linear
   Linear = "{Linear(Step)}{Linear(Steps = Skipped(Steps & 1))}" when First(Steps) = Step
 
 Type -> Linear
-  Linear = "{Stem(Named(Type))}{""}{""}" when Length(Types(Type)) = 0 & Exponent(Type) = 1
+  Linear = "{Stem(Named(Type))}{""}{""}" when Exponent(Type) = 1 & Length(Types(Type)) = 0
   Linear = "{Stem(Named(Type))}{""}{"^{Exponent(Type)}"}"
-    when Length(Types(Type)) = 0 & Exponent(Type) != 1
+    when Exponent(Type) != 1 & Length(Types(Type)) = 0
   Linear = "{Stem(Named(Type))}{"<{Linear(Names = Types(Type) & Separator = ", ")}>"}{""}"
-    when Length(Types(Type)) != 0 & Exponent(Type) = 1
+    when Exponent(Type) = 1 & Length(Types(Type)) != 0
   Linear = "{Stem(Named(Type))}{"<{Linear(Names = Types(Type) & Separator = ", ")}>"}{"^{Exponent(Type)}"}"
-    when Length(Types(Type)) != 0 & Exponent(Type) != 1
+    when Exponent(Type) != 1 & Length(Types(Type)) != 0

@@ -25,13 +25,13 @@ SearchOps & SolvedLibrary & TypeFacts -> PassedLibrary | Rebuff
       )
     & TypeFacts
   )
-    when First(SearchOps) = SearchOp & First(FoundPrograms) = FoundProgram
+    when First(FoundPrograms) = FoundProgram & First(SearchOps) = SearchOp
   PassedLibrary = PassedLibrary(
     SearchOps = Skipped(SearchOps & 1)
     & SolvedLibrary = SolvedLibrary(SolvedLibrary & SearchOps = (SearchOps(SolvedLibrary) then SearchOp))
     & TypeFacts
   )
-    when First(SearchOps) = SearchOp & First(FoundPrograms) = Nothing
+    when First(FoundPrograms) = Nothing & First(SearchOps) = SearchOp
   PassedLibrary = SolvedLibrary when First(SearchOps) = Nothing
 
 SearchOps & SolvedOps & TypeFacts -> RoundLibrary | Rebuff

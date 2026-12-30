@@ -13,10 +13,10 @@ Cursor & Depth & Text -> CommentEnd
 
 Cursor & IsNumeral & Text -> WordEnd
   IsJoined = IsNumeral & IsJoint(Cursor & Text)
-  WordEnd = Cursor when ByteAt(Text & Cursor) = Byte & IsWordy(Byte) = False & IsJoined = False
+  WordEnd = Cursor when ByteAt(Text & Cursor) = Byte & IsJoined = False & IsWordy(Byte) = False
   WordEnd = Cursor when ByteAt(Text & Cursor) = Nothing
   WordEnd = WordEnd(Cursor = Cursor + 1 & IsNumeral & Text)
-    when ByteAt(Text & Cursor) = Byte & (IsWordy(Byte) | IsJoined)
+    when (IsJoined | IsWordy(Byte)) & ByteAt(Text & Cursor) = Byte
 
 Cursor & Lexemes & Text -> Gleaned
   Gleaned = Gleaned(
@@ -35,49 +35,49 @@ Cursor & Text -> IsJoint
     when ByteAt(Text & Cursor + 1) = Byte
 
 Cursor & Text -> LineEnd
-  LineEnd = Cursor when ByteAt(Text & Cursor) = Byte & Byte = 10
+  LineEnd = Cursor when Byte = 10 & ByteAt(Text & Cursor) = Byte
   LineEnd = Cursor when ByteAt(Text & Cursor) = Nothing
-  LineEnd = LineEnd(Cursor = Cursor + 1 & Text) when ByteAt(Text & Cursor) = Byte & Byte != 10
+  LineEnd = LineEnd(Cursor = Cursor + 1 & Text) when Byte != 10 & ByteAt(Text & Cursor) = Byte
 
 Cursor & Text -> QuoteEnd
-  QuoteEnd = Cursor + 1 when ByteAt(Text & Cursor) = Byte & Byte = 34
+  QuoteEnd = Cursor + 1 when Byte = 34 & ByteAt(Text & Cursor) = Byte
   QuoteEnd = Cursor when ByteAt(Text & Cursor) = Nothing
-  QuoteEnd = QuoteEnd(Cursor = Cursor + 1 & Text) when ByteAt(Text & Cursor) = Byte & Byte != 34
+  QuoteEnd = QuoteEnd(Cursor = Cursor + 1 & Text) when Byte != 34 & ByteAt(Text & Cursor) = Byte
 
 Cursor & Text -> Sign
   Sign = Substring(Text & From = Cursor & To = Cursor + 1)
 
 Cursor & Text -> Start
   Start = Cursor
-    when ByteAt(Text & Cursor) = Byte & Byte > 32 & Sign(Cursor & Text) != ("/*" | "//")
+    when Byte > 32 & ByteAt(Text & Cursor) = Byte & Sign(Cursor & Text) != ("/*" | "//")
   Start = Cursor when ByteAt(Text & Cursor) = Nothing
   Start = Start(Cursor = CommentEnd(Cursor = Cursor + 2 & Depth = 1 & Text) & Text)
-    when ByteAt(Text & Cursor) = Byte & Byte > 32 & Sign(Cursor & Text) = "/*"
-  Start = Start(Cursor = Cursor + 1 & Text) when ByteAt(Text & Cursor) = Byte & Byte <= 32
+    when Byte > 32 & ByteAt(Text & Cursor) = Byte & Sign(Cursor & Text) = "/*"
+  Start = Start(Cursor = Cursor + 1 & Text) when Byte <= 32 & ByteAt(Text & Cursor) = Byte
   Start = Start(Cursor = LineEnd(Cursor & Text) & Text)
-    when ByteAt(Text & Cursor) = Byte & Byte > 32 & Sign(Cursor & Text) = "//"
+    when Byte > 32 & ByteAt(Text & Cursor) = Byte & Sign(Cursor & Text) = "//"
 
 Cursor & Text -> Stop
   Stop = Cursor + 1
-    when ByteAt(Text & Cursor) = Byte
-      & Byte != 34
+    when Byte != 34
       & Byte != 37
+      & ByteAt(Text & Cursor) = Byte
       & IsWordy(Byte) = False
       & Sign(Cursor & Text) != "->"
   Stop = Cursor + 2
-    when ByteAt(Text & Cursor) = Byte & Sign(Cursor & Text) = "->" & Byte != 34 & Byte != 37
+    when Byte != 34 & Byte != 37 & ByteAt(Text & Cursor) = Byte & Sign(Cursor & Text) = "->"
   Stop = Cursor when ByteAt(Text & Cursor) = Nothing
-  Stop = QuoteEnd(Cursor = Cursor + 1 & Text) when ByteAt(Text & Cursor) = Byte & Byte = 34
+  Stop = QuoteEnd(Cursor = Cursor + 1 & Text) when Byte = 34 & ByteAt(Text & Cursor) = Byte
   Stop = WordEnd(Cursor = Cursor + 1 & IsNumeral = IsIntDigit(Byte) & Text)
-    when ByteAt(Text & Cursor) = Byte
+    when ((IsWordy(Byte) & Sign(Cursor & Text) != "->") | Byte = 37)
       & Byte != 34
-      & (Byte = 37 | (IsWordy(Byte) & Sign(Cursor & Text) != "->"))
+      & ByteAt(Text & Cursor) = Byte
 
 Depth = Int
 Gleaned = Lexemes
 
 Int -> IsWordy
-  IsWordy = (Int = 45 | IsIntDigit(Int) | 65 <= Int <= 90 | 97 <= Int <= 122)
+  IsWordy = (65 <= Int <= 90 | 97 <= Int <= 122 | Int = 45 | IsIntDigit(Int))
 
 IsJoined = Bool
 IsJoint = Bool

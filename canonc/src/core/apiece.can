@@ -46,24 +46,24 @@ Kind & Valued & Yield -> Mapping
 
 Kind -> Unlettered
   Unlettered = Kind
-    when Kind = Applied
-      & Contains(
-          Contained = True
-          & List(
-              Kinds(Applied)
-              & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
-            )
-        ) = False
+    when Contains(
+        Contained = True
+        & List(
+            Kinds(Applied)
+            & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
+          )
+      ) = False
+      & Kind = Applied
   Unlettered = Kind when Kind != Applied
   Unlettered = Simple(Title(Applied))
-    when Kind = Applied
-      & Contains(
-          Contained = True
-          & List(
-              Kinds(Applied)
-              & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
-            )
-        )
+    when Contains(
+        Contained = True
+        & List(
+            Kinds(Applied)
+            & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
+          )
+      )
+      & Kind = Applied
 
 Mapping = Arrow
 Unlettered = Kind

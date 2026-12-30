@@ -73,8 +73,8 @@ Domains & Title -> Meeting
     & (Domain & Meeting -> Meeting
         Meeting = Meeting when Text(Title(Domain)) != Text(Title)
         Meeting = Span(
-          Nethermost = Maximum(Nethermost(Meeting) & Nethermost(Span(Domain)))
-          & Most = Minimum(Most(Meeting) & Most(Span(Domain)))
+          Most = Minimum(Most(Meeting) & Most(Span(Domain)))
+          & Nethermost = Maximum(Nethermost(Meeting) & Nethermost(Span(Domain)))
         )
           when Text(Title(Domain)) = Text(Title)
       )
@@ -113,11 +113,11 @@ Fact & Rulebook & Task & Twig -> IsBorne
   )
   Givens = List(Subjects(Task) & (Expr -> Notion = Notion(Expr)))
   IsBorne
-    = (Stripe(Notion = Averment) = Invoking
-         & Length(Notions(Notion = Averment)) = 2
-         & Title(Notion = Worth(Precept = Fact)) = "True"
+    = (IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment))
          & IsSummable(Totality = Balance)
-         & IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment)))
+         & Length(Notions(Notion = Averment)) = 2
+         & Stripe(Notion = Averment) = Invoking
+         & Title(Notion = Worth(Precept = Fact)) = "True")
 
 Fact & Rulebook & Task -> IsWitnessed
   Defining = Filtered(Precepts(Rulebook) & Packed(Expr(Notion = Claim(Precept))) = Packed(Expr = Ore(Task)))
@@ -146,36 +146,36 @@ Meeting = Span
 
 Notion & Task -> Essence
   Essence = Essence(Notion = Leading(Notions(Notion)) & Task)
-    when (Stripe(Notion) = Invoking
-         & Length(Notions(Notion)) = 1
+    when (Length(Notions(Notion)) = 1
+         & Stripe(Notion) = Invoking
          & Text(Title(Notion)) = Text(Title(Task)))
       | (Stripe(Notion) = Parting & Title(Notion) = "Int")
   Essence = Notion
-    when (Stripe(Notion) != Invoking
-         | Length(Notions(Notion)) != 1
+    when (Length(Notions(Notion)) != 1
+         | Stripe(Notion) != Invoking
          | Text(Title(Notion)) != Text(Title(Task)))
       & (Stripe(Notion) != Parting | Title(Notion) != "Int")
 
 Notion & Title -> Hemmed
   Hemmed = Acreage(Sense = Inverse(Title(Notion)) & Stake)
-    when Title = "False" & Stake(Notion) = Stake & Title(Notion) != "Eq"
-  Hemmed = Acreage(Sense = Title(Notion) & Stake) when Title = "True" & Stake(Notion) = Stake
+    when Stake(Notion) = Stake & Title = "False" & Title(Notion) != "Eq"
+  Hemmed = Acreage(Sense = Title(Notion) & Stake) when Stake(Notion) = Stake & Title = "True"
   Hemmed = Unlimited()
-    when Stake(Notion) = Nothing
-      | (Title != "False" & Title != "True")
+    when (Title != "False" & Title != "True")
       | (Title = "False" & Title(Notion) = "Eq")
+      | Stake(Notion) = Nothing
 
 Notion -> Stake | Nothing
   Nothing
-    when Stripe(Notion) != Invoking
-      | Length(Notions(Notion)) != 2
-      | Stripe(Notion = Leading(Notions(Notion))) != Naming
+    when Length(Notions(Notion)) != 2
       | Stripe(Notion = Leading(Notions = Skipped(Notions(Notion) & 1))) != Tallying
+      | Stripe(Notion = Leading(Notions(Notion))) != Naming
+      | Stripe(Notion) != Invoking
   Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion) & 1)))
-    when Stripe(Notion) = Invoking
-      & Length(Notions(Notion)) = 2
-      & Stripe(Notion = Leading(Notions(Notion))) = Naming
+    when Length(Notions(Notion)) = 2
       & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion) & 1))) = Tallying
+      & Stripe(Notion = Leading(Notions(Notion))) = Naming
+      & Stripe(Notion) = Invoking
 
 Offshoot = Twigs
 
@@ -186,11 +186,11 @@ Rulebook & Title -> Foretold
   )
 
 Sense & Stake -> Acreage
-  Acreage = Span(Nethermost = Nethermost(Span = Unlimited()) & Most = Stake - 1) when Sense = "Lt"
-  Acreage = Span(Nethermost = Nethermost(Span = Unlimited()) & Most = Stake) when Sense = "Le"
-  Acreage = Span(Nethermost = Stake & Most = Most(Span = Unlimited())) when Sense = "Ge"
-  Acreage = Span(Nethermost = Stake & Most = Stake) when Sense = "Eq"
-  Acreage = Span(Nethermost = Stake + 1 & Most = Most(Span = Unlimited())) when Sense = "Gt"
+  Acreage = Span(Most = Most(Span = Unlimited()) & Nethermost = Stake + 1) when Sense = "Gt"
+  Acreage = Span(Most = Most(Span = Unlimited()) & Nethermost = Stake) when Sense = "Ge"
+  Acreage = Span(Most = Stake & Nethermost = Nethermost(Span = Unlimited())) when Sense = "Le"
+  Acreage = Span(Most = Stake & Nethermost = Stake) when Sense = "Eq"
+  Acreage = Span(Most = Stake - 1 & Nethermost = Nethermost(Span = Unlimited())) when Sense = "Lt"
   Acreage = Unlimited() when Sense != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
 
 Twig = Domains & Notion

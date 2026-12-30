@@ -44,9 +44,9 @@ Desk & Title -> Gains
     }{Examples}"
   )
     when Length(Givers) != 0
-  Gains = Html("") when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title) = False
+  Gains = Html("") when IsWritable(Node & Shelf(Desk) & Title) = False & Length(Givers) = 0
   Gains = Html("<h2>How to write one</h2>{Slab(Desk & Script = Flat(Node))}")
-    when Length(Givers) = 0 & IsWritable(Node & Shelf(Desk) & Title)
+    when IsWritable(Node & Shelf(Desk) & Title) & Length(Givers) = 0
   Givers = Givers(Shelf(Desk) & Title)
   Node = Made(Shelf(Desk) & Title & Trail = List(Text)())
 
@@ -118,12 +118,12 @@ Desk & Title -> Sightings
   )
   Seen = Filtered(
     Proofs(Shelf(Desk))
-    & (Head(Node = Left(Example)) != Text(Title)
-         & Contains((Voiced(Node = Left(Example)) then Labels(Node = Left(Example))) & Text(Title)))
+    & (Contains((Voiced(Node = Left(Example)) then Labels(Node = Left(Example))) & Text(Title))
+         & Head(Node = Left(Example)) != Text(Title))
   )
-  Sightings = Html("") when Length(Seen) = 0 & Length(Scenes) = 0
+  Sightings = Html("") when Length(Scenes) = 0 & Length(Seen) = 0
   Sightings = Html("<h2>Seen in</h2>{Exhibits(Desk & Proofs = Seen)}{Fused(Htmls = Scenes)}")
-    when Length(Seen) != 0 | Length(Scenes) != 0
+    when Length(Scenes) != 0 | Length(Seen) != 0
 
 Examples = Html
 Gains = Html
@@ -146,16 +146,15 @@ Losses = Html
 
 Node & Shelf & Title -> IsWritable
   IsWritable
-    = (Value(Key = Text(Title) & Map = Stock(Shelf)) != Nothing
-         & Value(Key = Text(Title) & Map = Refused(Shelf)) = Nothing
+    = ((Contains(Flat(Node) & "\"") | Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing)
          & Contains(Flat(Node) & "…") = False
-         & (Contains(Flat(Node) & "\"")
-              | Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing))
+         & Value(Key = Text(Title) & Map = Refused(Shelf)) = Nothing
+         & Value(Key = Text(Title) & Map = Stock(Shelf)) != Nothing)
 
 Offer & Title -> IsTaking
   IsTaking
-    = (Outcome(Offer) != Text(Title)
-         & Length(Filtered(Inputs(Passage(Offer)) & Contains(Namings(Node) & Text(Title)))) != 0)
+    = (Length(Filtered(Inputs(Passage(Offer)) & Contains(Namings(Node) & Text(Title)))) != 0
+         & Outcome(Offer) != Text(Title))
 
 Opening = Html
 Reasons = Text

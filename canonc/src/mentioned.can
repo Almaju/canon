@@ -1,4 +1,4 @@
 Mentioned = Bool
 
 Named & Type -> Mentioned
-  Mentioned = (Named(Type) = Named | Length(Filtered(Types(Type) & Mentioned(Named & Type))) > 0)
+  Mentioned = (Length(Filtered(Types(Type) & Mentioned(Named & Type))) > 0 | Named(Type) = Named)

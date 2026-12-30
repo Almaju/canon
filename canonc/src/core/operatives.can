@@ -6,16 +6,16 @@ Answering & Items -> IsAlone
 
 Glossary & Items & Passage -> IsOperative
   IsOperative
-    = (Title != ""
-         & Title != "Order"
-         & (IsStanding(Glossary & Title)
-              | (Beneath(Glossary & Kind = Answered(Passage)) != Answered(Passage)
-                   & ((IsVocal(Title) & Length(Lettering(Passage)) != 0)
-                        | (IsReturning(Glossary & Passage)
-                             & Length(Answers(Passage)) = 1
-                             & IsAlone(Answering(Passage) & Items)
-                             & IsTaken(Items & Title) = False
-                             & IsFeatured(Passage))))))
+    = (((((IsAlone(Answering(Passage) & Items)
+                     & IsFeatured(Passage)
+                     & IsReturning(Glossary & Passage)
+                     & IsTaken(Items & Title) = False
+                     & Length(Answers(Passage)) = 1)
+                  | (IsVocal(Title) & Length(Lettering(Passage)) != 0))
+               & Beneath(Glossary & Kind = Answered(Passage)) != Answered(Passage))
+            | IsStanding(Glossary & Title))
+         & Title != ""
+         & Title != "Order")
   Title = Title(Answering(Passage))
 
 Glossary & Passage -> IsReturning
@@ -74,11 +74,8 @@ Passage -> IsFeatured
 
 Passage -> IsTrait
   IsTrait
-    = (Length(Laws(Passage)) = 0
-         & Contains(
-             Contained = True
-             & List(
-                 Kind(Nodes = Inputs(Passage))
-                 & (Kind -> Bool = IsAny(Title = Title(Head(Kind))))
-               )
-           ))
+    = (Contains(
+           Contained = True
+           & List(Kind(Nodes = Inputs(Passage)) & (Kind -> Bool = IsAny(Title = Title(Head(Kind)))))
+         )
+         & Length(Laws(Passage)) = 0)

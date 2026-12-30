@@ -27,14 +27,14 @@ Arrow & Atlas & StampLedger -> ShownLeft | Nothing
 
 Arrow & Texts -> IsGivenAny
   IsGivenAny
-    = (Length(SpreadTypes(Types = Inputs(Arrow))) = 1
-         & Contains(Contained = HeadName(Type = FirstType(Types = Inputs(Arrow))) & List = Texts))
+    = (Contains(Contained = HeadName(Type = FirstType(Types = Inputs(Arrow))) & List = Texts)
+         & Length(SpreadTypes(Types = Inputs(Arrow))) = 1)
 
 AskedValue = Expr
 
 Atlas & Expr & ShownCases & StepsLeft -> ShownMatch | Nothing
   IsAmiss = (Length(Filtered(ShownCases & CaseFallback(ShownCase) = "")) != 0)
-  Nothing when Length(ShownCases) = 0 | IsAmiss
+  Nothing when IsAmiss | Length(ShownCases) = 0
   ShownMatch = Expr(
     Expr
     & Steps = (Steps(Expr)
@@ -42,7 +42,7 @@ Atlas & Expr & ShownCases & StepsLeft -> ShownMatch | Nothing
                 Match = List(ShownCases & (ShownCase -> Arm = ShownArm(Atlas & ShownCase & StepsLeft)))
               ))
   )
-    when Length(ShownCases) != 0 & IsAmiss = False
+    when IsAmiss = False & Length(ShownCases) != 0
 
 Atlas & Expr & StepsLeft & Type -> ShownValue | Nothing
   Nothing when StepsLeft <= 0
@@ -51,19 +51,19 @@ Atlas & Expr & StepsLeft & Type -> ShownValue | Nothing
     Expr
     & Steps = (Steps(Expr) then Step(Call(Arguments = List(Expr)() & Type = PlainType(Text = "String"))))
   )
-    when StepsLeft > 0 & RootName != "String" & IsTextGiver(Atlas & RootName & Type)
+    when IsTextGiver(Atlas & RootName & Type) & RootName != "String" & StepsLeft > 0
   ShownValue = Expr(
     Operand(Template = (List(Piece(Words = "\"")) then Piece(Hole = Expr) then Piece(Words = "\"")))
     & Steps = List(Step)()
   )
-    when StepsLeft > 0 & RootName = "String"
+    when RootName = "String" & StepsLeft > 0
   ShownValue = ShownMatch(
     Atlas
     & Expr
     & ShownCases(Atlas & Type = TypeRoot(Atlas & Type))
     & StepsLeft = StepsLeft - 1
   )
-    when StepsLeft > 0 & RootName != "String" & IsTextGiver(Atlas & RootName & Type) = False
+    when IsTextGiver(Atlas & RootName & Type) = False & RootName != "String" & StepsLeft > 0
 
 Atlas & Registrant & StampLedger -> ShownBody
   ShownBody = List(Expr = ShownLeft)
@@ -89,17 +89,17 @@ Atlas & Registrants & StampLedger -> ShownItems
 
 Atlas & RootName & Type -> IsTextGiver
   IsTextGiver
-    = (RootName = ("Float" | "Int")
-         | (RootName != "Bool"
-              & Length(
-                  Filtered(
-                    ArrowRow = PlainArrows(Atlas & Title = "String")
-                    & IsGivenAny(
-                        Arrow
-                        & Texts = List(TypeKin(Atlas & Type) & (Type -> Text = HeadName(Type)))
-                      )
+    = ((Length(
+              Filtered(
+                ArrowRow = PlainArrows(Atlas & Title = "String")
+                & IsGivenAny(
+                    Arrow
+                    & Texts = List(TypeKin(Atlas & Type) & (Type -> Text = HeadName(Type)))
                   )
-                ) != 0))
+              )
+            ) != 0
+            & RootName != "Bool")
+         | RootName = ("Float" | "Int"))
 
 Atlas & ShownCase & StepsLeft -> HeldValue | Nothing
   HeldValue = ShownValue(

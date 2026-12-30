@@ -24,8 +24,8 @@ Shouted = Text
 Text -> Piece
   Piece = "{
     Substring(
-      Text = "{Padding(Count = 64 & Text = "")}{Padding(Count = 64 & Text = Text)}"
-      & From = 2040
+      From = 2040
+      & Text = "{Padding(Count = 64 & Text = "")}{Padding(Count = 64 & Text = Text)}"
       & To = 2048
     )
   };"

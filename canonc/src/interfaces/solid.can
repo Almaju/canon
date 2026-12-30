@@ -18,9 +18,9 @@ Form & Lore -> IsFlowing
 
 Form & Lore -> IsPassable
   IsPassable
-    = (Family(Solid) = ("borrow" | "resource")
-         | (Family(Solid) != ("enum" | "option" | "record" | "result" | "variant")
-              & IsWritable(Form & Lore)))
+    = ((Family(Solid) != ("enum" | "option" | "record" | "result" | "variant")
+            & IsWritable(Form & Lore))
+         | Family(Solid) = ("borrow" | "resource"))
   Solid = Solid(Form & Lore)
 
 Form & Lore -> IsPouring
@@ -49,26 +49,26 @@ Form & Lore -> IsSprung
 
 Form & Lore -> IsTwofold
   IsTwofold
-    = (Length(Loads(Solid)) = 2
-         & Family(Solid) = "tuple"
+    = (Family(Solid) = "tuple"
+         & Length(Filtered(Skipped(Loads(Solid) & 1) & IsSealed(Form = Shape & Lore))) = 1
          & Length(Filtered(Taken(Loads(Solid) & 1) & IsSprung(Form = Shape & Lore))) = 1
-         & Length(Filtered(Skipped(Loads(Solid) & 1) & IsSealed(Form = Shape & Lore))) = 1)
+         & Length(Loads(Solid)) = 2)
   Solid = Solid(Form & Lore)
 
 Form & Lore -> IsWritable
   IsWritable
-    = (Family(Solid)
-           != ("borrow"
-                 | "char"
-                 | "error-context"
-                 | "f32"
-                 | "flags"
-                 | "future"
-                 | "map"
-                 | "resource"
-                 | "stream"
-                 | "tuple")
-         & (Family(Solid) != "list" | Length(Arms(Solid)) = 1)
+    = ((Family(Solid) != "list" | Length(Arms(Solid)) = 1)
+         & Family(Solid)
+             != ("borrow"
+                   | "char"
+                   | "error-context"
+                   | "f32"
+                   | "flags"
+                   | "future"
+                   | "map"
+                   | "resource"
+                   | "stream"
+                   | "tuple")
          & Length(Filtered(Loads(Solid) & IsWritable(Form = Shape & Lore) = False)) = 0)
   Solid = Solid(Form & Lore)
 
@@ -133,11 +133,11 @@ Solid = Shape
 
 Solid -> Loads
   Loads = List(Shape)()
-    when Family(Solid) != ("func" | "list" | "option" | "record" | "result" | "tuple" | "variant")
-      | (Family(Solid) = "list" & Length(Arms(Solid)) != 1)
+    when (Family(Solid) = "list" & Length(Arms(Solid)) != 1)
+      | Family(Solid) != ("func" | "list" | "option" | "record" | "result" | "tuple" | "variant")
   Loads = Loads(Arms(Solid))
-    when Family(Solid) = ("func" | "option" | "record" | "result" | "tuple" | "variant")
-      | (Family(Solid) = "list" & Length(Arms(Solid)) = 1)
+    when (Family(Solid) = "list" & Length(Arms(Solid)) = 1)
+      | Family(Solid) = ("func" | "option" | "record" | "result" | "tuple" | "variant")
 
 Thickness = Int
 Widest = Int

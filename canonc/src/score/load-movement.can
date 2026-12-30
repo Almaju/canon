@@ -22,8 +22,8 @@ CargoSlot & LoadScene & LoadedRanks & LoadedSheets -> CarriedMovement
   CarriedMovement = NextMovement(LoadScene & SoughtRanks) when Length(SoughtRanks) != 0
   SoughtRanks = Filtered(
     LoadedRanks
-    & (IsShelved(RowRank & ShelfRows(LoadScene))
-         & IsKnown(RowRank & ToldRows(LoadState(LoadScene))) = False)
+    & (IsKnown(RowRank & ToldRows(LoadState(LoadScene))) = False
+         & IsShelved(RowRank & ShelfRows(LoadScene)))
   )
   StampPlan = StampPlan(
     DerivedBerths = Filtered(Lines(Sheet(Nth = 3 & Sheets = LoadedSheets)) & Text != "")
@@ -57,9 +57,9 @@ HeardNaming & LoadScene & UnheardNaming -> SoughtRanks
   SoughtRanks = List(
     Filtered(
       ShelfRows(LoadScene)
-      & (IsBundled(ShelfRow) = False
-           & IsKnown(RowRank(ShelfRow) & ToldRows(LoadState(LoadScene))) = False
-           & IsBeside(HeardNaming & RowFolder(ShelfRow)))
+      & (IsBeside(HeardNaming & RowFolder(ShelfRow))
+           & IsBundled(ShelfRow) = False
+           & IsKnown(RowRank(ShelfRow) & ToldRows(LoadState(LoadScene))) = False)
     )
     & (ShelfRow -> RowRank = RowRank(ShelfRow))
   )
@@ -114,9 +114,9 @@ JobTexts & LoadScene -> CountedScene
 
 LoadMode & RowRank & ToldRows -> SolvedPieces
   SolvedPieces = List(Text("@#{SolvedRef(ToldRow)}"))
-    when LoadMode = "solved" & ToldRow(RowRank & ToldRows) = ToldRow & SolvedRef(ToldRow) != ""
+    when LoadMode = "solved" & SolvedRef(ToldRow) != "" & ToldRow(RowRank & ToldRows) = ToldRow
   SolvedPieces = List(Text("@="))
-    when LoadMode = "solved" & ToldRow(RowRank & ToldRows) = ToldRow & SolvedRef(ToldRow) = ""
+    when LoadMode = "solved" & SolvedRef(ToldRow) = "" & ToldRow(RowRank & ToldRows) = ToldRow
   SolvedPieces = List(Text("@=")) when LoadMode = "solved" & ToldRow(RowRank & ToldRows) = Nothing
   SolvedPieces = List(Text)() when LoadMode != "solved"
 
@@ -240,9 +240,9 @@ LoadScene & SeenRows -> SeenScene
 
 LoadScene & SolveJobs -> AskedMovement
   AskedMovement = CargoMovement(LoadScene)
-    when StartFault = ""
+    when Length(SolveJobs) = 0
       & LoadMode(LoadSettings(LoadScene)) != ("read" | "solved")
-      & Length(SolveJobs) = 0
+      & StartFault = ""
   AskedMovement = EndMovement(
     EndPieces = ReadPieces(
       LoadMode(LoadSettings(LoadScene))
@@ -251,7 +251,7 @@ LoadScene & SolveJobs -> AskedMovement
     )
     & JobTexts = List(Text)()
   )
-    when StartFault = "" & LoadMode(LoadSettings(LoadScene)) = "read"
+    when LoadMode(LoadSettings(LoadScene)) = "read" & StartFault = ""
   AskedMovement = EndMovement(
     EndPieces = ReadPieces(
       LoadMode(LoadSettings(LoadScene))
@@ -260,7 +260,7 @@ LoadScene & SolveJobs -> AskedMovement
     )
     & JobTexts = SolveJobs
   )
-    when StartFault = "" & LoadMode(LoadSettings(LoadScene)) = "solved"
+    when LoadMode(LoadSettings(LoadScene)) = "solved" & StartFault = ""
   AskedMovement = EndMovement(FaultPlea = StartFault) when StartFault != ""
   AskedMovement = StepMovement(
     JobTexts = SolveJobs
@@ -271,9 +271,9 @@ LoadScene & SolveJobs -> AskedMovement
         & (ToldRow -> Text = "{SolvedRef(ToldRow)}.2")
       )
   )
-    when StartFault = ""
+    when Length(SolveJobs) != 0
       & LoadMode(LoadSettings(LoadScene)) != ("read" | "solved")
-      & Length(SolveJobs) != 0
+      & StartFault = ""
   StartFault = StartFault(RowRanks = StartRanks(LoadSettings(LoadScene)) & ToldRows(LoadState(LoadScene)))
 
 LoadScene & SoughtRanks -> NextMovement
@@ -366,9 +366,9 @@ LoadScene -> UnheardRanks
   UnheardRanks = List(
     Filtered(
       ShelfRows(LoadScene)
-      & (IsBundled(ShelfRow) = False
-           & (RankFault(RowRank(ShelfRow) & ToldRows(LoadState(LoadScene))) != ""
-                | IsKnown(RowRank(ShelfRow) & ToldRows(LoadState(LoadScene))) = False))
+      & ((IsKnown(RowRank(ShelfRow) & ToldRows(LoadState(LoadScene))) = False
+              | RankFault(RowRank(ShelfRow) & ToldRows(LoadState(LoadScene))) != "")
+           & IsBundled(ShelfRow) = False)
     )
     & (ShelfRow -> RowRank = RowRank(ShelfRow))
   )
@@ -453,7 +453,7 @@ RefusedWords = Text
 RefusedWords & ShelfRows -> NamingRows
   NamingRows = Filtered(
     ShelfRows
-    & (IsBundled(ShelfRow) = False & Contains(List = RowNames(ShelfRow) & Text = "{RefusedWords}"))
+    & (Contains(List = RowNames(ShelfRow) & Text = "{RefusedWords}") & IsBundled(ShelfRow) = False)
   )
 
 RowRank & ShelfRows -> IsShelved
@@ -541,13 +541,13 @@ ToldRows & WaveSheets -> HeardSolvers
   HeardSolvers
     = List(SolvedRow(SolvedRef = "-" & ToldRow))
         then HeardSolvers(ToldRows = Skipped(ToldRows & 1) & WaveSheets = Skipped(WaveSheets & 1))
-    when First(ToldRows) = ToldRow & SolvedRef(ToldRow) != "" & Sheet(Nth = 1 & Sheets = WaveSheets) = ""
+    when First(ToldRows) = ToldRow & Sheet(Nth = 1 & Sheets = WaveSheets) = "" & SolvedRef(ToldRow) != ""
   HeardSolvers
     = List(ToldRow)
         then HeardSolvers(ToldRows = Skipped(ToldRows & 1) & WaveSheets = Skipped(WaveSheets & 1))
     when First(ToldRows) = ToldRow
-      & SolvedRef(ToldRow) != ""
       & Sheet(Nth = 1 & Sheets = WaveSheets) != ""
+      & SolvedRef(ToldRow) != ""
   HeardSolvers = List(ToldRow) then HeardSolvers(ToldRows = Skipped(ToldRows & 1) & WaveSheets)
     when First(ToldRows) = ToldRow & SolvedRef(ToldRow) = ""
   HeardSolvers = List(ToldRow)() when First(ToldRows) = Nothing

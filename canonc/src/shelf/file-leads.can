@@ -18,9 +18,9 @@ HeardWords & ScanCursor & Text -> HeardWords
     & ScanCursor = WordBrink + 1
     & Text
   )
-    when ByteAt(Text & ScanCursor) = Byte & 65 <= Byte <= 90
+    when 65 <= Byte <= 90 & ByteAt(Text & ScanCursor) = Byte
   HeardWords = HeardWords(HeardWords & ScanCursor = WordBrink + 1 & Text)
-    when ByteAt(Text & ScanCursor) = Byte & (Byte < 65 | Byte > 90)
+    when (Byte < 65 | Byte > 90) & ByteAt(Text & ScanCursor) = Byte
   WordBrink = WordBrink(ScanCursor & Text)
 
 ImportHeads = List(Text)

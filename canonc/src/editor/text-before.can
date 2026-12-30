@@ -1,7 +1,7 @@
 CharacterCount & CursorLine & OpenText -> TextBefore
   TextBefore = Substring(
-    Text = OpenText
-    & From = 1
+    From = 1
+    & Text = OpenText
     & To = LineStart(CursorLine & OpenText)
         + LineCursor(Cursor = 1 & CharacterCount & Text = LineText(CursorLine & OpenText))
         - 1

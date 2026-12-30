@@ -7,13 +7,13 @@ Bundles -> Rind
   IsEdged = (Bundle(Bay = 2 & Bundles) = "String" & Bundle(Bay = 3 & Bundles) = "String")
   IsFlanked = (Bundle(Bay = 1 & Bundles) = "String" & Bundle(Bay = 4 & Bundles) = "String")
   Rind = ""
-    when IsEdged = False & IsFlanked & Bundle(Bay = 2 & Bundles) != Bundle(Bay = 3 & Bundles)
-  Rind = "" when IsEdged & Bundle(Bay = 1 & Bundles) != Bundle(Bay = 4 & Bundles)
+    when Bundle(Bay = 2 & Bundles) != Bundle(Bay = 3 & Bundles) & IsEdged = False & IsFlanked
+  Rind = "" when Bundle(Bay = 1 & Bundles) != Bundle(Bay = 4 & Bundles) & IsEdged
   Rind = "" when IsEdged = False & IsFlanked = False
   Rind = Bundle(Bay = 1 & Bundles)
-    when IsEdged & Bundle(Bay = 1 & Bundles) = Bundle(Bay = 4 & Bundles)
+    when Bundle(Bay = 1 & Bundles) = Bundle(Bay = 4 & Bundles) & IsEdged
   Rind = Bundle(Bay = 2 & Bundles)
-    when IsEdged = False & IsFlanked & Bundle(Bay = 2 & Bundles) = Bundle(Bay = 3 & Bundles)
+    when Bundle(Bay = 2 & Bundles) = Bundle(Bay = 3 & Bundles) & IsEdged = False & IsFlanked
 
 Clipping = Swaths
 
@@ -31,8 +31,8 @@ Deposition & Task -> IsLessened
 Depositions & Task & Wardrobe -> Sheared | Nothing
   IsShearable
     = (Length(Depositions) = 2
-         & Text(Rind) != ""
-         & Length(Filtered(Depositions & IsLessened(Deposition & Task) = False)) = 0)
+         & Length(Filtered(Depositions & IsLessened(Deposition & Task) = False)) = 0
+         & Text(Rind) != "")
   Nothing when IsShearable = False
   Rind = Rind(
     Bundles = Folded(

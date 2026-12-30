@@ -6,7 +6,7 @@ Int -> LowercasedByte
 Int -> UppercasedByte
   UppercasedByte = Text(Byte = Int - 32) when 97 <= Int < 123
   UppercasedByte = Text(Byte = Int) when Int < 97
-  UppercasedByte = Text(Byte = Int) when Int >= 97 & Int >= 123
+  UppercasedByte = Text(Byte = Int) when Int >= 123 & Int >= 97
 
 LowercasedByte = Text
 UppercasedByte = Text

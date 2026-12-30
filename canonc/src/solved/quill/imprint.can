@@ -16,9 +16,9 @@ Dregs = Text
 
 Fillings & Sketch -> Imprint
   Imprint = Expr(Operand(Quoted = Dregs(Pigments)) & Steps = List())
-    when Length(Pigments) = 0 | (Length(Pigments) = 1 & Dregs(Pigments) != "")
+    when (Dregs(Pigments) != "" & Length(Pigments) = 1) | Length(Pigments) = 0
   Imprint = Expr(Operand(Template = Pigments) & Steps = List())
-    when Length(Pigments) != 0 & (Length(Pigments) != 1 | Dregs(Pigments) = "")
+    when (Dregs(Pigments) = "" | Length(Pigments) != 1) & Length(Pigments) != 0
   Pigments = Folded(
     Sketch
     & Pigments = List(Piece)()

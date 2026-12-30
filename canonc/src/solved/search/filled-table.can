@@ -68,34 +68,34 @@ ArgHaul & IsRecent & PlacedTerm -> LadenHaul
     ArgHaul
     & ArgLines = (ArgLines(ArgHaul) then HeightLine(PlacedTerm))
     & Cost = Cost(ArgHaul) + Cost(SearchTerm(PlacedTerm))
-    & IsRecent = (IsRecent(ArgHaul) | IsRecent)
+    & IsRecent = (IsRecent | IsRecent(ArgHaul))
     & SearchTerms = (SearchTerms(ArgHaul) then SearchTerm(PlacedTerm))
   )
 
 ArgWords & IsProper & Plot & SearchFrame & Skill & SymbolWord -> VettedWord
   ItemSpan = ItemSpan(WordRule(Skill))
   VettedWord = " "
-    when SymbolWord = " "
-      | (IsWordy(Skill) & IsUnfit(ItemSpan & Plot & SearchFrame & SymbolWord))
-      | (Genre(Feat(Skill)) = "call"
-           & IsProper = False
-           & IsLearning(SearchTask(SearchFrame)) = False
-           & IsFewer(
-               GivenWord(Plot)
-               & ItemSpan
-               & NewWord = CarriedWord(ArgWords & CarrierSpots(SelfOp(SearchTask(SearchFrame))))
-             ) = False)
+    when (Genre(Feat(Skill)) = "call"
+         & IsFewer(
+             GivenWord(Plot)
+             & ItemSpan
+             & NewWord = CarriedWord(ArgWords & CarrierSpots(SelfOp(SearchTask(SearchFrame))))
+           ) = False
+         & IsLearning(SearchTask(SearchFrame)) = False
+         & IsProper = False)
+      | (IsUnfit(ItemSpan & Plot & SearchFrame & SymbolWord) & IsWordy(Skill))
+      | SymbolWord = " "
   VettedWord = SymbolWord
-    when SymbolWord != " "
-      & (IsWordy(Skill) = False | IsUnfit(ItemSpan & Plot & SearchFrame & SymbolWord) = False)
-      & (Genre(Feat(Skill)) != "call"
-           | IsProper
-           | IsLearning(SearchTask(SearchFrame))
-           | IsFewer(
-               GivenWord(Plot)
-               & ItemSpan
-               & NewWord = CarriedWord(ArgWords & CarrierSpots(SelfOp(SearchTask(SearchFrame))))
-             ))
+    when (Genre(Feat(Skill)) != "call"
+         | IsFewer(
+             GivenWord(Plot)
+             & ItemSpan
+             & NewWord = CarriedWord(ArgWords & CarrierSpots(SelfOp(SearchTask(SearchFrame))))
+           )
+         | IsLearning(SearchTask(SearchFrame))
+         | IsProper)
+      & (IsUnfit(ItemSpan & Plot & SearchFrame & SymbolWord) = False | IsWordy(Skill) = False)
+      & SymbolWord != " "
 
 ArgWords -> IsPatchy
   IsPatchy = Folded(
@@ -117,7 +117,7 @@ Bay & IsProper & PoolShapes & SearchFrame & Skill -> DeedWord
     PoolShapes
     & (PoolShape -> SymbolWord = Bundle(Bay & Bundles = ShapeWords(TermShape(PoolShape))))
   )
-  DeedWord = " " when IsPatchy(ArgWords) | At(Plots(SearchFrame) & Bay) = Nothing
+  DeedWord = " " when At(Plots(SearchFrame) & Bay) = Nothing | IsPatchy(ArgWords)
   DeedWord = VettedWord(
     ArgWords
     & IsProper
@@ -126,7 +126,7 @@ Bay & IsProper & PoolShapes & SearchFrame & Skill -> DeedWord
     & Skill
     & SymbolWord = RuleWord(Bundles = ArgWords & Plot & WordRule(Skill))
   )
-    when IsPatchy(ArgWords) = False & At(Plots(SearchFrame) & Bay) = Plot
+    when At(Plots(SearchFrame) & Bay) = Plot & IsPatchy(ArgWords) = False
 
 DeedTable = TermTable
 DeedWord = SymbolWord
@@ -134,10 +134,10 @@ DeedWords = ShapeWords
 
 DeedWords & IsClosing & SearchFrame & Skill -> IsWasted
   IsWasted
-    = IsStalled(RunWords = DeedWords)
-        | (IsClosing
-             & (IsBinding(SearchFrame) = False | IsRecording(Skill) = False)
-             & IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords = DeedWords) = False)
+    = ((IsBinding(SearchFrame) = False | IsRecording(Skill) = False)
+           & IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords = DeedWords) = False
+           & IsClosing)
+        | IsStalled(RunWords = DeedWords)
 
 FilledTable = TermTable
 FitHaul = ShapeHaul
@@ -184,16 +184,16 @@ IsWasted = Bool
 
 ItemSpan & Plot & SearchFrame & SymbolWord -> IsUnfit
   IsUnfit
-    = (IsNearby(ItemSpan & NearWords(Plot) & SymbolWord) = False
-         | (SortPlace(TypeFacts(SearchTask(SearchFrame))) != 0
-              & IsOrdered(
-                  Bay = 1
-                  & ItemSpan
-                  & KeyShift = SortPlace(TypeFacts(SearchTask(SearchFrame)))
-                  & LeastRank = 0
-                  & LetterRanks(RawPlot(Plot))
-                  & SymbolWord
-                ) = False))
+    = ((IsOrdered(
+              Bay = 1
+              & ItemSpan
+              & KeyShift = SortPlace(TypeFacts(SearchTask(SearchFrame)))
+              & LeastRank = 0
+              & LetterRanks(RawPlot(Plot))
+              & SymbolWord
+            ) = False
+            & SortPlace(TypeFacts(SearchTask(SearchFrame))) != 0)
+         | IsNearby(ItemSpan & NearWords(Plot) & SymbolWord) = False)
 
 LadenHaul = ArgHaul
 MemberHaul = ShapeHaul
@@ -241,13 +241,11 @@ PoolShapes & SearchFrame & Skill -> IsShrinking
          & Length(
              Filtered(
                PoolShapes
-               & (PartKind(PoolShape) = ""
-                    | (PartKind(PoolShape) = "no"
-                         & IsAnchored(PoolShape)
-                         & Length(Types(Skill)) = 1))
+               & ((IsAnchored(PoolShape) & Length(Types(Skill)) = 1 & PartKind(PoolShape) = "no")
+                    | PartKind(PoolShape) = "")
              )
            ) = 0
-         & Length(Filtered(PoolShapes & (PartKind(PoolShape) = "yes" & IsAnchored(PoolShape)))) != 0)
+         & Length(Filtered(PoolShapes & (IsAnchored(PoolShape) & PartKind(PoolShape) = "yes"))) != 0)
 
 PoolShapes -> IsStale
   IsStale = (Length(Filtered(PoolShapes & IsRecent(PoolShape))) = 0)
@@ -258,8 +256,8 @@ RoundCount = Int
 RoundCount & SearchFrame -> RoundSkills
   RoundSkills = Filtered(
     Skills(SearchFrame)
-    & ((Length(Types(Skill)) = 0) = (RoundCount = 0)
-         & (RoundCount != Nesting(SearchTask(SearchFrame)) | IsEnding(SearchFrame & Skill)))
+    & ((IsEnding(SearchFrame & Skill) | RoundCount != Nesting(SearchTask(SearchFrame)))
+         & (Length(Types(Skill)) = 0) = (RoundCount = 0))
   )
 
 RoundGate = IsClosing & NewEdge & OldEdge & PoolShapes & RoundCount
@@ -279,8 +277,8 @@ RoundGate & SearchFrame & ShapePick & Skill & TermTable -> TriedTable
         & TermTable
       )
   )
-    when RoundCount(RoundGate) <= 1 | IsStale(PoolShapes(ShapePick)) = False
-  TriedTable = TermTable when RoundCount(RoundGate) > 1 & IsStale(PoolShapes(ShapePick))
+    when IsStale(PoolShapes(ShapePick)) = False | RoundCount(RoundGate) <= 1
+  TriedTable = TermTable when IsStale(PoolShapes(ShapePick)) & RoundCount(RoundGate) > 1
 
 RoundGate & SearchFrame & ShapePicks & Skill & TermTable -> PickedTable
   PickedTable = Folded(

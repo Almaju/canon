@@ -7,8 +7,8 @@ AddedSize & LinearSize & TermLoad -> BlendedSize
     SizeOffset = SizeOffset(LinearSize) + SizeOffset(LinearSize = AddedSize) * TermLoad
     & SizeTerms = MergedTerms(
         AddedTerms = SizeTerms(LinearSize = AddedSize)
-        & FarSpot = 1
         & DoneTerms = List(SizeTerm)()
+        & FarSpot = 1
         & NearSpot = 1
         & SizeTerms(LinearSize)
         & TermLoad
@@ -21,7 +21,30 @@ AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerm
   FarBay = Bay(SizeTerm = FarTerm)
   FarTerm = NthTerm(Bay = FarSpot & SizeTerms = AddedTerms)
   JointLoad = TermLoad(SizeTerm = NearTerm) + TermLoad(SizeTerm = FarTerm) * TermLoad
-  MergedTerms = DoneTerms when NearBay = FarBay & NearBay = 1000000000
+  MergedTerms = DoneTerms when NearBay = 1000000000 & NearBay = FarBay
+  MergedTerms = MergedTerms(
+    AddedTerms
+    & DoneTerms = (DoneTerms
+         then Filtered(
+                List(SizeTerm(SizeTerm = NearTerm & TermLoad = JointLoad))
+                & TermLoad(SizeTerm) != 0
+              ))
+    & FarSpot = FarSpot + 1
+    & NearSpot = NearSpot + 1
+    & SizeTerms
+    & TermLoad
+  )
+    when NearBay != 1000000000 & NearBay = FarBay
+  MergedTerms = MergedTerms(
+    AddedTerms
+    & DoneTerms = (DoneTerms
+         then SizeTerm(SizeTerm = FarTerm & TermLoad = TermLoad(SizeTerm = FarTerm) * TermLoad))
+    & FarSpot = FarSpot + 1
+    & NearSpot
+    & SizeTerms
+    & TermLoad
+  )
+    when NearBay > FarBay
   MergedTerms = MergedTerms(
     AddedTerms
     & FarSpot
@@ -31,29 +54,6 @@ AddedTerms & DoneTerms & FarSpot & NearSpot & SizeTerms & TermLoad -> MergedTerm
     & TermLoad
   )
     when NearBay < FarBay
-  MergedTerms = MergedTerms(
-    AddedTerms
-    & FarSpot = FarSpot + 1
-    & DoneTerms = (DoneTerms
-         then Filtered(
-                List(SizeTerm(SizeTerm = NearTerm & TermLoad = JointLoad))
-                & TermLoad(SizeTerm) != 0
-              ))
-    & NearSpot = NearSpot + 1
-    & SizeTerms
-    & TermLoad
-  )
-    when NearBay = FarBay & NearBay != 1000000000
-  MergedTerms = MergedTerms(
-    AddedTerms
-    & FarSpot = FarSpot + 1
-    & DoneTerms = (DoneTerms
-         then SizeTerm(SizeTerm = FarTerm & TermLoad = TermLoad(SizeTerm = FarTerm) * TermLoad))
-    & NearSpot
-    & SizeTerms
-    & TermLoad
-  )
-    when NearBay > FarBay
   NearBay = Bay(SizeTerm = NearTerm)
   NearTerm = NthTerm(Bay = NearSpot & SizeTerms)
 

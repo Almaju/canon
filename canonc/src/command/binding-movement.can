@@ -41,7 +41,7 @@ BindingSources & BoundPages & ChangedPaths & CommandLine & DeferredNotes & Place
     & HostJobs = (SpokenJobs(HostCall = "say" & SpokenWords = "{WrittenLines}")
          then SpokenJobs(HostCall = "warn" & SpokenWords = "{SkippedLines}"))
   )
-    when BidVerb(CommandLine) != "renew" & (SkippedLines != "" | WrittenLines != "")
+    when (SkippedLines != "" | WrittenLines != "") & BidVerb(CommandLine) != "renew"
   ToldBinding = EndingMovement(EndCode = 0 & HostJobs = List(HostJob)())
     when BidVerb(CommandLine) = "renew" & Length(ChangedPaths) = 0
   ToldBinding = UnboundMovement(CommandLine & PlaceKind)

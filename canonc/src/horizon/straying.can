@@ -4,24 +4,24 @@ ByteRank & CanonicalLine & WrittenLine -> SharedBytes
   IsShared
     = (ByteRank <= Length(CanonicalLine)
          & ByteRank <= Length(WrittenLine)
-         & Substring(Text = CanonicalLine & From = ByteRank & To = ByteRank) = Substring(Text = WrittenLine & From = ByteRank & To = ByteRank))
+         & Substring(From = ByteRank & Text = CanonicalLine & To = ByteRank) = Substring(From = ByteRank & Text = WrittenLine & To = ByteRank))
   SharedBytes = ByteRank - 1 when IsShared = False
   SharedBytes = SharedBytes(ByteRank + 1 & CanonicalLine & WrittenLine) when IsShared
 
 ByteRank & Text -> StrayStart
-  StrayStart = ByteRank when ByteAt(Text & ByteRank) = Byte & (Byte < 128 | Byte >= 192)
+  StrayStart = ByteRank when (Byte < 128 | Byte >= 192) & ByteAt(Text & ByteRank) = Byte
   StrayStart = ByteRank when ByteAt(Text & ByteRank) = Nothing
   StrayStart = StrayStart(ByteRank - 1 & Text)
-    when ByteAt(Text & ByteRank) = Byte & 128 <= Byte < 192
+    when 128 <= Byte < 192 & ByteAt(Text & ByteRank) = Byte
 
 CanonicalLine = Text
 CanonicalLines = List(Text)
 
 CanonicalLines & LineRank & WrittenLines -> SharedLines
   IsShared
-    = (LineRank <= Length(CanonicalLines)
-         & LineRank <= Length(WrittenLines)
-         & FirstLine(LineRest = Skipped(CanonicalLines & LineRank - 1)) = FirstLine(LineRest = Skipped(WrittenLines & LineRank - 1)))
+    = (FirstLine(LineRest = Skipped(CanonicalLines & LineRank - 1)) = FirstLine(LineRest = Skipped(WrittenLines & LineRank - 1))
+         & LineRank <= Length(CanonicalLines)
+         & LineRank <= Length(WrittenLines))
   SharedLines = LineRank - 1 when IsShared = False
   SharedLines = SharedLines(CanonicalLines & LineRank + 1 & WrittenLines) when IsShared
 

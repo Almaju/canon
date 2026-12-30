@@ -14,18 +14,18 @@ Kinds & Title & Trip -> Related | Fault
     & Trip = Sought(
         Key = Substring(Text(Named) & From = 1 & To = SplitAt(Separator = "0" & Text(Named)) - 1)
         & Node = Word(Title)
+        & Query = Asked(Nodes = List(Word(Title)) & Word = Named)
+        & Trip
         & Row = Substring(
             Text(Named)
             & From = SplitAt(Separator = "0" & Text(Named)) + 1
             & To = Length(Named)
           )
-        & Trip
-        & Query = Asked(Nodes = List(Word(Title)) & Word = Named)
       )
   )
-    when First(Kinds) = Kind & Contains(Named & "0")
+    when Contains(Named & "0") & First(Kinds) = Kind
   Related = Related(Kinds = Skipped(Kinds & 1) & Title & Trip)
-    when First(Kinds) = Kind & Contains(Named & "0") = False
+    when Contains(Named & "0") = False & First(Kinds) = Kind
   Related = Trip when First(Kinds) = Nothing
 
 Kinds & Title -> Payload
@@ -39,9 +39,9 @@ Kinds & Title -> Payload
 
 Node & Trip -> Borne | Fault
   Borne = Borne(Title = Title(Word) & Trip = Opened(Trip))
-    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word))
+    when IsType(Glossary(View(Trip)) & Title = Title(Word)) & Node = Word
   Fault = Fault(Message = "`{Word}` is not known here" & Node)
-    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
+    when IsType(Glossary(View(Trip)) & Title = Title(Word)) = False & Node = Word
   Fault = Fault(Message = "a request carries things by their names" & Node) when Node != Word
 
 Nodes & Trip -> Carried | Fault
@@ -72,9 +72,9 @@ Title & Trip -> Borne | Fault
         & Title
         & Trip = Lengthened(
             Reading(
-              Status = 400
+              Query = Perused(Glossary(View(Trip)) & Node = Payload(Kinds & Title) & Title)
               & Title
-              & Query = Perused(Glossary(View(Trip)) & Node = Payload(Kinds & Title) & Title)
+              & Status = 400
             )
             & Trip
           )

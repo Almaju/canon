@@ -5,7 +5,7 @@ Allotted = Kind
 Broadened = Scope
 
 Glossary & Law & Passage & Scope -> Broadened
-  Broadened = Scope when Meaning(Law) = Node & IsAside(Law & Passage) = False
+  Broadened = Scope when IsAside(Law & Passage) = False & Meaning(Law) = Node
   Broadened = Scope when Meaning(Law) = Nothing
   Broadened = Scope(
     Scope
@@ -20,7 +20,7 @@ Glossary & Law & Passage & Scope -> Broadened
          )
          then Bindings(Scope))
   )
-    when Meaning(Law) = Node & IsAside(Law & Passage)
+    when IsAside(Law & Passage) & Meaning(Law) = Node
 
 Glossary & Node & Scope & Title -> Allotted
   Allotted = Inferred(Glossary & Node & Scope) when IsType(Glossary & Title) = False

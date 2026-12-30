@@ -2,8 +2,8 @@ Bay from solved
 
 Bay -> Sign
   Sign = Substring(
-    Text = "()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{{|}}~"
-    & From = Bay + 1
+    From = Bay + 1
+    & Text = "()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{{|}}~"
     & To = Bay + 1
   )
 

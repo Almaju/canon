@@ -9,15 +9,15 @@ Arrow & ItemMark -> EntryMark
 
 Arrow & RefusalTable -> IsClimbing
   IsClimbing
-    = (Value(Key = Spelling(Type(Arrow)) & Map = RefusalTable) != Nothing
-         | Length(Filtered(Inputs(Arrow) & Title(Type) = "Nameless")) != 0)
+    = (Length(Filtered(Inputs(Arrow) & Title(Type) = "Nameless")) != 0
+         | Value(Key = Spelling(Type(Arrow)) & Map = RefusalTable) != Nothing)
 
 Arrow -> IsEntering
   IsEntering
-    = (Spelling(Type(Arrow)) = ("Run" | "Unit")
-         | (Title(Type = Made(Arrow)) = "Response"
-              & Title(Type(Arrow)) != "Option"
-              & Length(Filtered(Inputs(Arrow) & Title(Type) = "Request")) != 0))
+    = ((Length(Filtered(Inputs(Arrow) & Title(Type) = "Request")) != 0
+            & Title(Type = Made(Arrow)) = "Response"
+            & Title(Type(Arrow)) != "Option")
+         | Spelling(Type(Arrow)) = ("Run" | "Unit"))
 
 Berth & BookTable & Homestead -> SharedBooks
   Imported = Spellbook(BookTable & Text = Berth)
@@ -47,12 +47,12 @@ IsClimbing = Bool
 IsEntering = Bool
 
 Item & RefusalTable -> PassageKey
+  PassageKey = "" when IsClimbing(Arrow & RefusalTable) = False & Item = Arrow
   PassageKey = "" when Item = (Signature | Typedef)
-  PassageKey = "" when Item = Arrow & IsClimbing(Arrow & RefusalTable) = False
   PassageKey = "{Linked(Mark = " " & Texts = List(Inputs(Arrow) & (Type -> Text = Spelling(Type))))} -> {
     Spelling(Type(Arrow))
   }"
-    when Item = Arrow & IsClimbing(Arrow & RefusalTable)
+    when IsClimbing(Arrow & RefusalTable) & Item = Arrow
 
 ItemBerths = List(Text)
 KeptPassages = Map(Text & Bool)
@@ -85,7 +85,7 @@ MooredBlocks & Sheets -> Registrants
         = NumberedItems
             then Registrant(
                    Item(MooredItem)
-                   & ItemMark = Substring(Text = ItemLine(MooredItem) & From = 1 & To = 1)
+                   & ItemMark = Substring(From = 1 & Text = ItemLine(MooredItem) & To = 1)
                    & SchemaPlace = Text(Length(NumberedItems) + 1)
                  )
       )
@@ -123,11 +123,11 @@ Registrants -> CarriedOnce
     & CarriedOnce(KeptPassages = Map(Text & Bool)() & Registrants = List(Registrant)())
     & (CarriedOnce & Registrant -> CarriedOnce
         CarriedOnce = CarriedOnce
-          when Value(
-              Key = PassageKey(Item(Registrant) & RefusalTable)
-              & Map = KeptPassages(CarriedOnce)
-            ) != Nothing
-            & PassageKey(Item(Registrant) & RefusalTable) != ""
+          when PassageKey(Item(Registrant) & RefusalTable) != ""
+            & Value(
+                Key = PassageKey(Item(Registrant) & RefusalTable)
+                & Map = KeptPassages(CarriedOnce)
+              ) != Nothing
         CarriedOnce = CarriedOnce(
           KeptPassages = Inserted(
             Key = PassageKey(Item(Registrant) & RefusalTable)
@@ -153,17 +153,17 @@ Registrants -> RefusalTable
     & RefusalTable = Map(Text & Bool)()
     & (RefusalTable & Registrant -> RefusalTable
         RefusalTable = Inserted(Key = Title(Type(Typedef)) & Map = RefusalTable & Value = True)
-          when Item(Registrant) = Typedef
+          when First(Variants) = Type
+            & Item(Registrant) = Typedef
             & Shape(Typedef) = Variants
-            & First(Variants) = Type
             & Title(Type) = "{Title(Type(Typedef))}1"
         RefusalTable = RefusalTable
-          when Item(Registrant) = Typedef
-            & Shape(Typedef) = Variants
-            & First(Variants) = Type
-            & Title(Type) != "{Title(Type(Typedef))}1"
+          when First(Variants) = Nothing & Item(Registrant) = Typedef & Shape(Typedef) = Variants
         RefusalTable = RefusalTable
-          when Item(Registrant) = Typedef & Shape(Typedef) = Variants & First(Variants) = Nothing
+          when First(Variants) = Type
+            & Item(Registrant) = Typedef
+            & Shape(Typedef) = Variants
+            & Title(Type) != "{Title(Type(Typedef))}1"
         RefusalTable = RefusalTable when Item(Registrant) != Typedef
         RefusalTable = RefusalTable when Item(Registrant) = Typedef & Shape(Typedef) != Variants
       )

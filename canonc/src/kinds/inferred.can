@@ -6,17 +6,17 @@ Entrance = Kind
 
 Glossary & Kind & Wanted -> IsStray
   IsStray
-    = (IsListed(Glossary & Kind) = False
-         & Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit)
+    = (Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit
+         & IsListed(Glossary & Kind) = False)
 
 Glossary & Kinds & Wanted -> IsAll
   IsAll = (Length(Filtered(Kinds & IsStray(Glossary & Kind & Wanted))) = 0)
 
 Glossary & Kinds -> IsMixed
   IsMixed
-    = (Length(Actual(Kinds)) != 0
-         & Length(Actual(Kinds)) != Length(Kinds)
-         & IsListed(Glossary & Kind = Foremost(Kinds = Actual(Kinds))) = False)
+    = (IsListed(Glossary & Kind = Foremost(Kinds = Actual(Kinds))) = False
+         & Length(Actual(Kinds)) != 0
+         & Length(Actual(Kinds)) != Length(Kinds))
 
 Glossary & Kinds -> Sequel
   Holding = Filtered(
@@ -35,7 +35,7 @@ Glossary & Node & Scope -> Deduced
   Deduced = Inferred(Glossary & Node = Given(Moment) & Scope) when Node = Moment
   Deduced = Inferred(Glossary & Node = Left(Change) & Scope) when Node = Change
   Deduced = Kind(Node = Asked(Nodes(Emptied) & Word(Emptied))) when Node = Emptied
-  Deduced = Kind(Node) when Node = (Table | Whole | Quoted)
+  Deduced = Kind(Node) when Node = (Quoted | Table | Whole)
   Deduced = Measured(Measure) when Node = Measure
   Deduced = Nominated(
     Glossary
@@ -84,13 +84,13 @@ Glossary & Numbered & Scope -> Counted
 
 Glossary & Scope & Title -> Spoken
   Said = Said(Glossary & Scope & Title)
-  Spoken = Kind(Bounded) when Title != "Nothing" & Said = Bounded
-  Spoken = Kind(Lent) when Title != "Nothing" & Said = Lent
-  Spoken = Kind(Replied) when Title != "Nothing" & Said = Replied
+  Spoken = Kind(Bounded) when Said = Bounded & Title != "Nothing"
+  Spoken = Kind(Lent) when Said = Lent & Title != "Nothing"
+  Spoken = Kind(Replied) when Said = Replied & Title != "Nothing"
   Spoken = Nil when Title = "Nothing"
-  Spoken = Simple(Title = "Bool") when Title = ("False" | "True") & Said = Constant
-  Spoken = Simple(Title) when Title != "Nothing" & Said = Loose
-  Spoken = Simple(Title) when Title != ("False" | "Nothing" | "True") & Said = Constant
+  Spoken = Simple(Title = "Bool") when Said = Constant & Title = ("False" | "True")
+  Spoken = Simple(Title) when Said = Constant & Title != ("False" | "Nothing" | "True")
+  Spoken = Simple(Title) when Said = Loose & Title != "Nothing"
 
 Heard = Notes
 Holding = List(Kind)

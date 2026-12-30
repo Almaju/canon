@@ -4,10 +4,10 @@ Applying = List(Arrow)
 
 Bid & Claims & Registry & Scope & Spot -> Doubted
   Doubted = List(Fault)()
-    when Length(Claims) != 0 & Length(Ailments(Registry & Scope & Spot = Spot(Spot & Expr(Bid)))) != 0
+    when Length(Ailments(Registry & Scope & Spot = Spot(Spot & Expr(Bid)))) != 0 & Length(Claims) != 0
   Doubted = List(Fault)() when Length(Claims) = 0
   Doubted = Told(Claims & Spot)
-    when Length(Claims) != 0 & Length(Ailments(Registry & Scope & Spot = Spot(Spot & Expr(Bid)))) = 0
+    when Length(Ailments(Registry & Scope & Spot = Spot(Spot & Expr(Bid)))) = 0 & Length(Claims) != 0
 
 Bid & Course & Registry & Scope & Spot -> Heeded
   Heeded
@@ -19,20 +19,20 @@ Bid & Course & Registry & Scope & Spot -> Heeded
 
 Bid & Course & Scope -> Hesitant
   Hesitant = List(Text)()
-    when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = False
+    when Contains(Contained = Goal(Bid) & Names(Scope)) = False & Course = "applied"
   Hesitant = List(Text)() when Course != ("applied" | "known" | "missed")
   Hesitant = List(Text)() when Course = "missed" & Receiver(Bid) != "<unknown>"
   Hesitant = Unanswered(Bid) when Course = "missed" & Receiver(Bid) = "<unknown>"
-  Hesitant = Unapplied(Bid) when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope))
+  Hesitant = Unapplied(Bid) when Contains(Contained = Goal(Bid) & Names(Scope)) & Course = "applied"
   Hesitant = Unborne(Bid) when Course = "known"
 
 Bid & Course & Scope -> Uncalled
   Uncalled = List(
     "`{Goal(Bid)}` is a function type: only an input of that type, in scope as `{Goal(Bid)}`, can be applied"
   )
-    when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope)) = False
+    when Contains(Contained = Goal(Bid) & Names(Scope)) = False & Course = "applied"
   Uncalled = List("nothing gives a `{Receiver(Bid)}` from these") when Course = "returned"
-  Uncalled = List(Text)() when Course = "applied" & Contains(Contained = Goal(Bid) & Names(Scope))
+  Uncalled = List(Text)() when Contains(Contained = Goal(Bid) & Names(Scope)) & Course = "applied"
   Uncalled = List(Text)() when Course = "missed" & Receiver(Bid) = "<unknown>"
   Uncalled = Overfilled(Bid) then Unserved(Bid) when Course = "known"
   Uncalled = Unanswered(Bid) when Course = "missed" & Receiver(Bid) != "<unknown>"
@@ -59,7 +59,7 @@ Bid & Title -> Rivals
   Rivals = List(
     Filtered(
       Skipped(Pairing(Bid) & 1)
-      & (Text != Title & Owner(Bid & Title = Text) = Owner(Bid & Title))
+      & (Owner(Bid & Title = Text) = Owner(Bid & Title) & Text != Title)
     )
     & (Text -> Text
         = "`{Title}` and `{Text}` are two cases of `{Owner(Bid & Title)}`: write `{
@@ -70,17 +70,17 @@ Bid & Title -> Rivals
 
 Bid -> Applying
   Applying = List(Arrow(Signature))
-    when Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Item
+    when Contains(Contained = Goal(Bid) & Said(Arguments(Bid))) = False
       & Item = Signature
       & Length(Lambdas(Arguments(Bid))) = 0
-      & Contains(Contained = Goal(Bid) & Said(Arguments(Bid))) = False
+      & Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Item
   Applying = List(Arrow)()
-    when Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Item
+    when (Contains(Contained = Goal(Bid) & Said(Arguments(Bid)))
+         | Length(Lambdas(Arguments(Bid))) != 0)
       & Item = Signature
-      & (Length(Lambdas(Arguments(Bid))) != 0
-           | Contains(Contained = Goal(Bid) & Said(Arguments(Bid))))
+      & Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Item
   Applying = List(Arrow)()
-    when Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Item & Item = (Arrow | Typedef)
+    when Item = (Arrow | Typedef) & Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Item
   Applying = List(Arrow)() when Value(Key = Goal(Bid) & Map = Declarations(Registry(Bid))) = Nothing
 
 Bid -> Commands
@@ -91,12 +91,12 @@ Bid -> Commands
         = Commands
             then Filtered(
                    Orders(Bid)
-                   & (Sense(Expr & Registry(Bid)) = "<unknown>"
-                        | IsRelated(
-                            Given = Sense(Expr & Registry(Bid))
-                            & Registry(Bid)
-                            & Title = Text
-                          ))
+                   & (IsRelated(
+                          Given = Sense(Expr & Registry(Bid))
+                          & Registry(Bid)
+                          & Title = Text
+                        )
+                        | Sense(Expr & Registry(Bid)) = "<unknown>")
                  )
       )
   )
@@ -104,21 +104,21 @@ Bid -> Commands
 Bid -> Course
   Course = "applied" when Length(Applying(Bid)) != 0
   Course = "known"
-    when Length(Applying(Bid)) = 0
-      & IsSending = False
-      & Length(Unpaired(Bid)) = 0
+    when IsKnown(Bid)
       & IsReturning(Bid) = False
-      & IsKnown(Bid)
+      & IsSending = False
+      & Length(Applying(Bid)) = 0
+      & Length(Unpaired(Bid)) = 0
   Course = "missed"
-    when Length(Applying(Bid)) = 0
-      & IsSending = False
-      & Length(Unpaired(Bid)) = 0
+    when IsKnown(Bid) = False
       & IsReturning(Bid) = False
-      & IsKnown(Bid) = False
-  Course = "paired" when Length(Applying(Bid)) = 0 & IsSending = False & Length(Unpaired(Bid)) != 0
+      & IsSending = False
+      & Length(Applying(Bid)) = 0
+      & Length(Unpaired(Bid)) = 0
+  Course = "paired" when IsSending = False & Length(Applying(Bid)) = 0 & Length(Unpaired(Bid)) != 0
   Course = "returned"
-    when Length(Applying(Bid)) = 0 & IsSending = False & Length(Unpaired(Bid)) = 0 & IsReturning(Bid)
-  Course = "sent" when Length(Applying(Bid)) = 0 & IsSending
+    when IsReturning(Bid) & IsSending = False & Length(Applying(Bid)) = 0 & Length(Unpaired(Bid)) = 0
+  Course = "sent" when IsSending & Length(Applying(Bid)) = 0
   IsSending = (Length(Errant(Goal(Bid) & Lineage(Registry(Bid) & Title = Receiver(Bid)) & Registry(Bid))) != 0)
 
 Bid -> IsLet
@@ -128,42 +128,42 @@ Bid -> IsLet
 
 Bid -> IsReturning
   IsReturning = (Length(Commands(Bid)) != 0)
-    when Length(Arguments(Bid)) != 0
-      & Contains(Contained = Goal(Bid) & Lineage(Registry(Bid) & Title = Receiver(Bid)))
+    when Contains(Contained = Goal(Bid) & Lineage(Registry(Bid) & Title = Receiver(Bid)))
+      & Length(Arguments(Bid)) != 0
   IsReturning = False
-    when Length(Arguments(Bid)) = 0
-      | Contains(Contained = Goal(Bid) & Lineage(Registry(Bid) & Title = Receiver(Bid))) = False
+    when Contains(Contained = Goal(Bid) & Lineage(Registry(Bid) & Title = Receiver(Bid))) = False
+      | Length(Arguments(Bid)) = 0
 
 Bid -> Orders
   Orders = List(
     Filtered(
       Keys(Map = Makers(Registry(Bid)))
       & Test = (Key(Text) -> Bool
-          = (Substring(Text = Key & From = 1 & To = 3) = "-> "
-               & Length(
-                   Filtered(
-                     Makings(Registry(Bid) & Title = Key)
-                     & Title(Type = Made(Arrow)) = Goal(Bid)
-                   )
-                 ) != 0)
+          = (Length(
+                 Filtered(
+                   Makings(Registry(Bid) & Title = Key)
+                   & Title(Type = Made(Arrow)) = Goal(Bid)
+                 )
+               ) != 0
+               & Substring(From = 1 & Text = Key & To = 3) = "-> ")
         )
     )
-    & (Key(Text) -> Text = Substring(Text = Key & From = 4 & To = Length(Key)))
+    & (Key(Text) -> Text = Substring(From = 4 & Text = Key & To = Length(Key)))
   )
 
 Bid -> Pairing
   Pairing = List(Text)()
-    when Length(Arguments(Bid)) = 1 & First(Arguments(Bid)) = Nothing & Goal(Bid) = ("Eq" | "Ne")
-  Pairing = List(Text)() when Length(Arguments(Bid)) != 1 | Goal(Bid) != ("Eq" | "Ne")
+    when First(Arguments(Bid)) = Nothing & Goal(Bid) = ("Eq" | "Ne") & Length(Arguments(Bid)) = 1
+  Pairing = List(Text)() when Goal(Bid) != ("Eq" | "Ne") | Length(Arguments(Bid)) != 1
   Pairing = Optional(Bid & Expr = Expr(Bid)) then Optional(Bid & Expr)
-    when Length(Arguments(Bid)) = 1 & First(Arguments(Bid)) = Expr & Goal(Bid) = ("Eq" | "Ne")
+    when First(Arguments(Bid)) = Expr & Goal(Bid) = ("Eq" | "Ne") & Length(Arguments(Bid)) = 1
 
 Bid -> Unapplied
   Unapplied = List(
     Filtered(
       Applying(Bid)
-      & (Length(Inputs(Arrow)) != Length(Handful(Bid))
-           | IsFitting(Handful(Bid) & Registry(Bid) & Types = Inputs(Arrow)) = False)
+      & (IsFitting(Handful(Bid) & Registry(Bid) & Types = Inputs(Arrow)) = False
+           | Length(Inputs(Arrow)) != Length(Handful(Bid)))
     )
     & (Arrow -> Text
         = "`{Goal(Bid)}` takes a `{
@@ -193,18 +193,18 @@ Doubted = Faults
 
 Given & Registry & Type -> IsFilling
   IsFilling
-    = (Given = "<unknown>"
-         | IsRelated(Given & Registry & Title = Spelling(Type))
-         | (Length(Types(Type)) != 0
-              & Contains(Contained = Title(Type) & Lineage(Registry & Title = Given))))
+    = ((Contains(Contained = Title(Type) & Lineage(Registry & Title = Given))
+            & Length(Types(Type)) != 0)
+         | Given = "<unknown>"
+         | IsRelated(Given & Registry & Title = Spelling(Type)))
 
 Handful & Registry & Types -> IsFitting
   IsFitting = False
-    when First(Types) = Type & First(Handful) = Text & IsFilling(Given = Text & Registry & Type) = False
+    when First(Handful) = Text & First(Types) = Type & IsFilling(Given = Text & Registry & Type) = False
   IsFitting = IsFitting(Handful = Skipped(Handful & 1) & Registry & Types = Skipped(Types & 1))
-    when First(Types) = Type & First(Handful) = Text & IsFilling(Given = Text & Registry & Type)
+    when First(Handful) = Text & First(Types) = Type & IsFilling(Given = Text & Registry & Type)
+  IsFitting = True when First(Handful) = Nothing & First(Types) = Type
   IsFitting = True when First(Types) = Nothing
-  IsFitting = True when First(Types) = Type & First(Handful) = Nothing
 
 Heeded = Faults
 Hesitant = Claims

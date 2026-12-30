@@ -5,20 +5,20 @@ Point = Int
 
 Point & Text & UnitPlaces -> UnitsRead | MalformedJson
   MalformedJson = "`{Text}` has more than {UnitPlaces} decimals"
-    when Point != 0 & Length(Text) != Point & Length(Text) - Point > UnitPlaces
-  MalformedJson = "`{Text}` has no digit after its point" when Point != 0 & Length(Text) = Point
+    when Length(Text) != Point & Length(Text) - Point > UnitPlaces & Point != 0
+  MalformedJson = "`{Text}` has no digit after its point" when Length(Text) = Point & Point != 0
   MalformedJson = MalformedInt
-    when Point != 0
+    when Int(Text = Unpointed(Point & Text)) = MalformedInt
       & Length(Text) != Point
       & Length(Text) - Point <= UnitPlaces
-      & Int(Text = Unpointed(Point & Text)) = MalformedInt
-  MalformedJson = MalformedInt when Point = 0 & Int(Text) = MalformedInt
+      & Point != 0
+  MalformedJson = MalformedInt when Int(Text) = MalformedInt & Point = 0
   UnitsRead = Int * Scale(UnitPlaces = UnitPlaces - Length(Text) + Point)
-    when Point != 0
+    when Int(Text = Unpointed(Point & Text)) = Int
       & Length(Text) != Point
       & Length(Text) - Point <= UnitPlaces
-      & Int(Text = Unpointed(Point & Text)) = Int
-  UnitsRead = Int * Scale(UnitPlaces) when Point = 0 & Int(Text) = Int
+      & Point != 0
+  UnitsRead = Int * Scale(UnitPlaces) when Int(Text) = Int & Point = 0
 
 Point & Text -> Unpointed
   Unpointed = "{Substring(Text & From = 1 & To = Point - 1)}{

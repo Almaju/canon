@@ -6,8 +6,8 @@ Arrow -> Components
     & Components = List(Text)()
     & (Components & Type -> Components = Components then Repeated(Exponent(Type) & Title(Type)))
   )
-    when Length(Inputs(Arrow)) != 1 | IsAlone(Arrow) = False
-  Components = List(Text)() when Length(Inputs(Arrow)) = 1 & IsAlone(Arrow)
+    when IsAlone(Arrow) = False | Length(Inputs(Arrow)) != 1
+  Components = List(Text)() when IsAlone(Arrow) & Length(Inputs(Arrow)) = 1
 
 Arrow -> Errand | Nothing
   Errand = Title(Type) when First(Others) = Type & IsErrand
@@ -25,9 +25,9 @@ Arrow -> IsAlone
   IsAlone = False when First(Inputs(Arrow)) = Nothing
 
 Arrow -> Label
-  Label = "-> {Text}" when Errand(Arrow) = Text & Contains(Contained = Text & Scalars()) = False
+  Label = "-> {Text}" when Contains(Contained = Text & Scalars()) = False & Errand(Arrow) = Text
   Label = Title(Type = Made(Arrow))
-    when Errand(Arrow) = Text & Contains(Contained = Text & Scalars())
+    when Contains(Contained = Text & Scalars()) & Errand(Arrow) = Text
   Label = Title(Type = Made(Arrow)) when Errand(Arrow) = Nothing
 
 Components = List(Text)

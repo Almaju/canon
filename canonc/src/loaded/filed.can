@@ -15,7 +15,7 @@ Cursor & Named & Text -> Filed
 
 Cursor & Named -> IsBreak
   Before = Substring(Named & From = Cursor - 1 & To = Cursor - 1)
-  IsBreak = (Letter != Lowercased(Letter) & Before != Uppercased(Before)) when Cursor > 1
+  IsBreak = (Before != Uppercased(Before) & Letter != Lowercased(Letter)) when Cursor > 1
   IsBreak = False when Cursor <= 1
   Letter = Substring(Named & From = Cursor & To = Cursor)
 

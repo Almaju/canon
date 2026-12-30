@@ -33,7 +33,7 @@ Intake & Named -> Tallied
 
 Intake & Peeled & Reply & Type -> IsReturned
   IsReturned
-    = ((Named(Type) = Named(Type = Reply) | Named(Type) = Named(Type = Peeled))
+    = ((Named(Type) = Named(Type = Peeled) | Named(Type) = Named(Type = Reply))
          & Tallied(Intake & Named(Type)) = 1)
 
 Intake & Peeled & Reply -> Addressed
@@ -64,10 +64,10 @@ Number & Total & Type -> Subjected
   Subjected = Worded(Title = Stem(Named(Type))) when Total <= 1
 
 Number & Type -> Copies
+  Copies = List() when Named(Type) = "Unit" & Number > 0
   Copies = List() when Number <= 0
-  Copies = List() when Number > 0 & Named(Type) = "Unit"
   Copies = Type(Type & Exponent = 1) then Copies(Number = Number - 1 & Type)
-    when Number > 0 & Named(Type) != "Unit"
+    when Named(Type) != "Unit" & Number > 0
 
 Peeled = Type
 Remnants = Types
@@ -104,8 +104,8 @@ Total = Int
 
 Type -> Peeled
   Peeled = Lead(Types(Type))
-    when Stem(Named(Type)) = ("Option" | "Result") & Length(Types(Type)) != 0
-  Peeled = Type when Stem(Named(Type)) != ("Option" | "Result") | Length(Types(Type)) = 0
+    when Length(Types(Type)) != 0 & Stem(Named(Type)) = ("Option" | "Result")
+  Peeled = Type when Length(Types(Type)) = 0 | Stem(Named(Type)) != ("Option" | "Result")
 
 Types -> Lead
   Lead = Type when First(Types) = Type

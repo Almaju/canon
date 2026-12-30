@@ -85,23 +85,23 @@ Runt = Int
 
 Runt & Stylus & Task & Vastness -> Winnowed
   Winnowed = Unless(
-    Expr = Sieved(
-      Vastness
-      & Expr = Unless(
-          Expr = Unless(
-            Expr = Worded(Title = Ingress(Task))
-            & Number = Runt
-            & Exempt = 0
-            & Title = "Difference"
+    Exempt = 0
+    & Expr = Sieved(
+        Vastness
+        & Expr = Unless(
+            Exempt = 1
+            & Expr = Unless(
+                Exempt = 0
+                & Expr = Worded(Title = Ingress(Task))
+                & Number = Runt
+                & Title = "Difference"
+              )
+            & Number = Steepness(Stylus)
+            & Title = "Quotient"
           )
-          & Number = Steepness(Stylus)
-          & Exempt = 1
-          & Title = "Quotient"
-        )
-      & Stylus
-    )
+        & Stylus
+      )
     & Number = Perigee(Stints(Stylus))
-    & Exempt = 0
     & Title = "Sum"
   )
 
@@ -113,8 +113,8 @@ Sketch & Styli & Vastness -> Lacuna
     when At(Styli & Length(Styli)) = Stylus & Steepness(Stylus) != Vastness
   Lacuna = Lacuna(
     Sketch
-    & Vastness = Vastness * Multitude(Stylus)
     & Styli = Taken(Styli & Length(Styli) - 1)
+    & Vastness = Vastness * Multitude(Stylus)
   )
     when At(Styli & Length(Styli)) = Stylus & Steepness(Stylus) = Vastness
 

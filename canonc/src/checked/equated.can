@@ -35,9 +35,9 @@ Arrow & Registry & Vanguard -> Leveled
     when First(Unions(Vanguard & Registry)) = Text
 
 Arrow & Registry -> Leveled
-  Leveled = Arrow when IsLaw(Item = Arrow) = False | First(Body(Arrow)) = Nothing
+  Leveled = Arrow when First(Body(Arrow)) = Nothing | IsLaw(Item = Arrow) = False
   Leveled = Leveled(Arrow & Vanguard = Expr & Registry)
-    when IsLaw(Item = Arrow) & First(Body(Arrow)) = Expr
+    when First(Body(Arrow)) = Expr & IsLaw(Item = Arrow)
 
 Arrow -> Flanks
   Flanks = Body(Arrow) when IsLaw(Item = Arrow)
@@ -67,7 +67,7 @@ Header & Registry -> Equated
 Headers & IsTaken -> Misfiled
   Misfiled = Misfiled(
     List(
-      Filtered(Headers & (IsTaken & IsLaw(Item(Header)) = False))
+      Filtered(Headers & (IsLaw(Item(Header)) = False & IsTaken))
       & (Header -> Fault
           = Fault(
               Message = "this is an example, not a law: it goes in a `*_test.can` file, where `canon test` checks it"
@@ -90,8 +90,8 @@ Misfiled = Faults
 
 Place & Registry & Senses -> Lopsided
   Lopsided = Blamed(
-    IsBad = (Given != "<unknown>"
-       & Counterpart != "<unknown>"
+    IsBad = (Counterpart != "<unknown>"
+       & Given != "<unknown>"
        & Root(Registry & Title = Given) != Root(Registry & Title = Counterpart))
     & Message = "an example has one type on both sides: the left is a `{Given}`, the right a `{Counterpart}`"
     & Place
@@ -135,9 +135,9 @@ Registry & Vanguard -> Unions
             & Length(Taking(Goal(Passing) & Registry & Title = Text)) != 0
       )
   )
-    when Length(Steps(Vanguard)) = 1 & Tag(Vanguard) = Tag & Passing(Expr = Vanguard) = Passing
+    when Length(Steps(Vanguard)) = 1 & Passing(Expr = Vanguard) = Passing & Tag(Vanguard) = Tag
   Unions = List(Text)()
-    when Length(Steps(Vanguard)) != 1 | Tag(Vanguard) = Nothing | Passing(Expr = Vanguard) = Nothing
+    when Length(Steps(Vanguard)) != 1 | Passing(Expr = Vanguard) = Nothing | Tag(Vanguard) = Nothing
 
 Sayings = Headers
 Tag = Text
@@ -145,7 +145,7 @@ Unions = List(Text)
 Vanguard = Expr
 
 Vanguard -> Tag | Nothing
+  Nothing when Length(Arguments(Call)) != 0 & Operand(Vanguard) = Call
   Nothing when Operand(Vanguard) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
-  Nothing when Operand(Vanguard) = Call & Length(Arguments(Call)) != 0
-  Tag = Title(Type(Call)) when Operand(Vanguard) = Call & Length(Arguments(Call)) = 0
+  Tag = Title(Type(Call)) when Length(Arguments(Call)) = 0 & Operand(Vanguard) = Call
   Tag = Word when Operand(Vanguard) = Word

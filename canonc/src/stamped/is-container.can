@@ -5,8 +5,8 @@ IsContainer = Bool
 
 Type -> IsContainer
   IsContainer
-    = (Length(Types(Type)) != 0
-         & Contains(
-             Contained = Title(Type)
-             & List = Split(Separator = " " & Text = "Future List Option Result Stream")
-           ))
+    = (Contains(
+           Contained = Title(Type)
+           & List = Split(Separator = " " & Text = "Future List Option Result Stream")
+         )
+         & Length(Types(Type)) != 0)

@@ -103,7 +103,7 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
             & SearchPlan
             & Title = "Greater"
           )
-    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "order"
+    when Genre(Sounding(SearchPlan)) = "order" & IsBroken(Cosmos) = False
   IsFollowed
     = IsSideFollowed(
           Cosmos
@@ -121,15 +121,15 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
             & SearchPlan
             & Title = "False"
           )
-    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "same"
+    when Genre(Sounding(SearchPlan)) = "same" & IsBroken(Cosmos) = False
   IsFollowed = (Length(
      Filtered(
        CarrierViews(TypeFacts(ProofTask))
        & IsViewFollowed(CarrierView & Cosmos & Figments & ProofTask & SearchPlan) = False
      )
    ) = 0)
-    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "open"
-  IsFollowed = False when IsBroken(Cosmos) | Genre(Sounding(SearchPlan)) = "never"
+    when Genre(Sounding(SearchPlan)) = "open" & IsBroken(Cosmos) = False
+  IsFollowed = False when Genre(Sounding(SearchPlan)) = "never" | IsBroken(Cosmos)
   IsFollowed = IsEachFollowed(
     ProofTask
     & Scenes = BoundScenes(
@@ -140,8 +140,8 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
       )
     & SearchPlan = ArmPlan(SearchPlan & Title = "")
   )
-    when IsBroken(Cosmos) = False
-      & Genre(Sounding(SearchPlan)) != ("above" | "done" | "never" | "open" | "order" | "same")
+    when Genre(Sounding(SearchPlan)) != ("above" | "done" | "never" | "open" | "order" | "same")
+      & IsBroken(Cosmos) = False
   IsFollowed = IsSizeFollowed(
     Cosmos
     & Figments
@@ -149,12 +149,12 @@ Cosmos & Figments & ProofTask & SearchPlan -> IsFollowed
     & ProofTask
     & SearchPlan
   )
-    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "above"
+    when Genre(Sounding(SearchPlan)) = "above" & IsBroken(Cosmos) = False
   IsFollowed = IsWellEnded(
     ProofTask
     & Visions = SoundVisions(Cosmos & Figments & ProofTask & SearchTerms(Sounding(SearchPlan)))
   )
-    when IsBroken(Cosmos) = False & Genre(Sounding(SearchPlan)) = "done"
+    when Genre(Sounding(SearchPlan)) = "done" & IsBroken(Cosmos) = False
 
 Cosmos & Figments & ProofTask & SearchTerms -> SoundVisions
   SoundVisions = List(BrokenVision(Cosmos)) when First(SearchTerms) = Nothing
@@ -170,14 +170,14 @@ Figment & ProofTask & Vision -> IsWellSettled
          & Length(
              Filtered(
                SettledCosmoses(Cosmos(Vision))
-               & (IsMatching(Cosmos & Figment & GoalFigment = Figment(Vision)) = False
-                    | (Genre(Figment) = "tree"
-                         & IsRaised(
-                             Cosmos
-                             & Figment
-                             & Figments = GivenFigments(ProofTask)
-                             & LiftLine(ProofTask)
-                           ) = False))
+               & ((Genre(Figment) = "tree"
+                       & IsRaised(
+                           Cosmos
+                           & Figment
+                           & Figments = GivenFigments(ProofTask)
+                           & LiftLine(ProofTask)
+                         ) = False)
+                    | IsMatching(Cosmos & Figment & GoalFigment = Figment(Vision)) = False)
              )
            ) = 0)
 
@@ -190,8 +190,8 @@ Figments & ProofTask & SearchTerms & Visions -> BoundScenes
     & (BoundScenes & Vision -> BoundScenes
         = BoundScenes
             then PushedScenes(
-                   Scene = Scene(Cosmos(Vision) & Figments)
-                   & NewFigment = Figment(Vision)
+                   NewFigment = Figment(Vision)
+                   & Scene = Scene(Cosmos(Vision) & Figments)
                    & Type(SearchTerm)
                    & TypeFacts(ProofTask)
                  )
@@ -291,10 +291,10 @@ SearchPlan & Title -> ArmPlan
     SearchPlan = SearchPlan(SearchPlan & PlanArms = Skipped(PlanArms(SearchPlan) & 1))
     & Title
   )
-    when First(PlanArms(SearchPlan)) = PlanArm & "{Title(PlanArm)}" != "{Title}"
+    when "{Title(PlanArm)}" != "{Title}" & First(PlanArms(SearchPlan)) = PlanArm
   ArmPlan = SearchPlan(Genre = "never") when First(PlanArms(SearchPlan)) = Nothing
   ArmPlan = SearchPlan(PlanArm)
-    when First(PlanArms(SearchPlan)) = PlanArm & "{Title(PlanArm)}" = "{Title}"
+    when "{Title(PlanArm)}" = "{Title}" & First(PlanArms(SearchPlan)) = PlanArm
 
 SoundVisions = Visions
 SoundedFigment = Figment

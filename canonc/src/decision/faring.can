@@ -35,24 +35,24 @@ Glossary & Kind & Node & Quarry & State -> Faring | Nothing
   Faring = Early when Early(Glossary & Node & Quarry & State) = Early
   Faring = Late
     when Early(Glossary & Node & Quarry & State) = Nothing
-      & Matching(Glossary & Kinds = Lineage(Glossary & Kind) & Quarry) = Nothing
       & Late(Glossary & Kind & Node & Quarry & State) = Late
+      & Matching(Glossary & Kinds = Lineage(Glossary & Kind) & Quarry) = Nothing
 
 Glossary & Kind & Node & Quarry & State -> Late | Nothing
   Beginning = Lineage(Glossary & Kind = Unasked(Glossary & Node & State))
   Late = Settled(IsTrue = IsAkin(Kind & Quarry = Matching))
-    when Telling(Node & State) = Telling
+    when IsAmong(Kinds = Beginning & Quarry = Kind)
       & Matching(Glossary & Kinds = Beginning & Quarry) = Matching
-      & IsAmong(Kinds = Beginning & Quarry = Kind)
+      & Telling(Node & State) = Telling
   Late = Settled(IsTrue = IsAmong(Kinds = Chain(Glossary & Kind) & Quarry = Matching))
-    when Telling(Node & State) = Telling
+    when IsAmong(Kinds = Beginning & Quarry = Kind) = False
       & Matching(Glossary & Kinds = Beginning & Quarry) = Matching
-      & IsAmong(Kinds = Beginning & Quarry = Kind) = False
+      & Telling(Node & State) = Telling
   Late = Yes
-    when Telling(Node & State) = Telling
+    when IsUnbound(Glossary & Kind & Quarry & State)
       & Matching(Glossary & Kinds = Beginning & Quarry) = Nothing
-      & IsUnbound(Glossary & Kind & Quarry & State)
-  Late = Yes when Telling(Node & State) = Nothing & IsUnbound(Glossary & Kind & Quarry & State)
+      & Telling(Node & State) = Telling
+  Late = Yes when IsUnbound(Glossary & Kind & Quarry & State) & Telling(Node & State) = Nothing
 
 Glossary & Kind & Outset & Quarry -> IsSeveral
   IsSeveral
@@ -64,12 +64,12 @@ Glossary & Kind & Outset & Quarry -> IsSeveral
 Glossary & Kind & Quarry & State -> IsUnbound
   IsUnbound
     = (Head(Kind = Quarry) != ""
-         & IsLoose(State) = False
-         & IsBound(State & Title = Title(Head(Kind = Quarry))) = False
          & IsAmong(
              Kinds = Filtered(Chain(Glossary & Kind) & Length(Within(Kind)) = Length(Within(Kind = Quarry)))
              & Quarry
-           ))
+           )
+         & IsBound(State & Title = Title(Head(Kind = Quarry))) = False
+         & IsLoose(State) = False)
 
 Glossary & Kind -> Lineage
   Lineage = Sifting(Found = List() & Glossary & Pending = List(Kind))
@@ -81,29 +81,29 @@ Glossary & Kind -> Varied
 
 Glossary & Kinds & Quarry -> Matching | Nothing
   Matching = Foremost(Kinds = Ones)
-    when Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nothing & Length(Ones) = 1
+    when Length(Ones) = 1 & Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nothing
   Matching = Nominee when Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nominee
   Ones = Filtered(Kinds & IsAmong(Kinds = Chain(Glossary & Kind) & Quarry))
 
 Glossary & Node & Quarry & State -> Early | Nothing
   Early = Settled(IsTrue = IsAkin(Kind(Telling) & Quarry))
-    when Telling(Node & State) = Telling
-      & IsAmong(Kinds = Outset & Quarry)
+    when IsAmong(Kinds = Outset & Quarry)
       & IsSeveral(Glossary & Kind(Telling) & Outset & Quarry) = False
+      & Telling(Node & State) = Telling
   Early = Yes
-    when Telling(Node & State) = Telling
-      & IsAmong(Kinds = Outset & Quarry) = False
-      & IsAkin(Kind(Telling) & Quarry) = False
+    when IsAkin(Kind(Telling) & Quarry) = False
       & IsAmong(Kinds = Chain(Glossary & Kind(Telling)) & Quarry)
-  Nothing
-    when Telling(Node & State) = Telling
-      & IsAmong(Kinds = Outset & Quarry)
-      & IsSeveral(Glossary & Kind(Telling) & Outset & Quarry)
-  Nothing
-    when Telling(Node & State) = Telling
       & IsAmong(Kinds = Outset & Quarry) = False
-      & (IsAkin(Kind(Telling) & Quarry)
-           | IsAmong(Kinds = Chain(Glossary & Kind(Telling)) & Quarry) = False)
+      & Telling(Node & State) = Telling
+  Nothing
+    when (IsAkin(Kind(Telling) & Quarry)
+         | IsAmong(Kinds = Chain(Glossary & Kind(Telling)) & Quarry) = False)
+      & IsAmong(Kinds = Outset & Quarry) = False
+      & Telling(Node & State) = Telling
+  Nothing
+    when IsAmong(Kinds = Outset & Quarry)
+      & IsSeveral(Glossary & Kind(Telling) & Outset & Quarry)
+      & Telling(Node & State) = Telling
   Outset = Varied(Glossary & Kind = Unasked(Glossary & Node & State))
 
 IsAkin = Bool
@@ -112,7 +112,7 @@ IsSeveral = Bool
 IsUnbound = Bool
 
 Kind & Quarry -> IsAkin
-  IsAkin = (Kind = Kind(Quarry) | (Head(Kind) != "" & Head(Kind) = Head(Kind = Quarry)))
+  IsAkin = ((Head(Kind) != "" & Head(Kind) = Head(Kind = Quarry)) | Kind = Kind(Quarry))
 
 Kinds & Quarry -> Akins
   Akins = Filtered(Kinds & IsAkin(Kind & Quarry))

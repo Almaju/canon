@@ -20,27 +20,27 @@ Kind & Node & Nodes & Setting & State & Title -> Appointed
   Appointed = Valued(Principal & Expr = Parted(Expr(Principal) & Title = Cored(Title)) & Kind)
     when IsStamped
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
-  IsStamped = (IsLaw(Setting) = False & IsAlready(Glossary(Setting) & Kinds(Inferences) & Title))
+  IsStamped = (IsAlready(Glossary(Setting) & Kinds(Inferences) & Title) & IsLaw(Setting) = False)
   Principal = Principal(Node = Lone(Nodes) & Setting & State)
   Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title)
 
 Kind & Node & Nodes & Setting & State & Title -> Replying
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
-  Overweight = List() when Title != "Int" | Length(Nodes) != 1
+  Overweight = List() when Length(Nodes) != 1 | Title != "Int"
   Overweight = Overweight(
     Metered = Metered(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Wanted = Kind)
     & Node
   )
-    when Title = "Int" & Length(Nodes) = 1
+    when Length(Nodes) = 1 & Title = "Int"
   Replying = Valued(Resolved & Traces = (Overweight then Traces(Resolved)))
   Resolved = Resolved(Kind & Node & Nodes & Setting & State & Title)
 
 Kind & Node & Nodes & Setting & State & Title -> Resolved
   Resolved = Appointed(Kind & Node & Nodes & Setting & State & Title)
-    when Title = "List" & Funnelled(Nodes & Setting & State) = Nothing
+    when Funnelled(Nodes & Setting & State) = Nothing & Title = "List"
   Resolved = Appointed(Kind & Node & Nodes & Setting & State & Title) when Title != "List"
   Resolved = Garnered(Glossary(Setting) & Kind & Valued = Funnelled)
-    when Title = "List" & Funnelled(Nodes & Setting & State) = Funnelled
+    when Funnelled(Nodes & Setting & State) = Funnelled & Title = "List"
 
 Replying = Valued
 Resolved = Valued

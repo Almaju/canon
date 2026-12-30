@@ -8,9 +8,9 @@ Census = Map(Title & Item)
 
 Census & Fuel & Title -> Basis
   Basis = Basis(Census & Fuel = Fuel - 1 & Title = Named(Alias))
-    when Fuel != 0 & Makeup(Census & Title) = Alias & Length(Types(Alias)) = 0
+    when Fuel != 0 & Length(Types(Alias)) = 0 & Makeup(Census & Title) = Alias
+  Basis = Title when Fuel != 0 & Length(Types(Alias)) != 0 & Makeup(Census & Title) = Alias
   Basis = Title when Fuel != 0 & Makeup(Census & Title) = (Cases | Fields | Opaque)
-  Basis = Title when Fuel != 0 & Makeup(Census & Title) = Alias & Length(Types(Alias)) != 0
   Basis = Title when Fuel = 0 | Makeup(Census & Title) = Nothing
 
 Census & Item -> Enlisted
@@ -32,27 +32,27 @@ Census & Title -> IsBare
 
 Census & Title -> Makeup | Nothing
   Makeup = Makeup(Alias = Type)
-    when Value(Census & Key = Title) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
+    when Exponent(Type) = 1
       & First(Factors) = Type
-      & Exponent(Type) = 1
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Value(Census & Key = Title) = Item
   Makeup = Makeup(Cases = Variants)
-    when Value(Census & Key = Title) = Item & Item = Typedef & Shape(Typedef) = Variants
+    when Item = Typedef & Shape(Typedef) = Variants & Value(Census & Key = Title) = Item
   Makeup = Makeup(Fields = Factors)
-    when Value(Census & Key = Title) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
+    when Item = Typedef
       & Length(Factors) != 1
-  Makeup = Opaque
-    when Value(Census & Key = Title) = Item
-      & Item = Typedef
       & Shape(Typedef) = Factors
-      & Length(Factors) = 1
+      & Value(Census & Key = Title) = Item
+  Makeup = Opaque
+    when Exponent(Type) != 1
       & First(Factors) = Type
-      & Exponent(Type) != 1
-  Makeup = Opaque when Value(Census & Key = Title) = Item & Item = (Arrow | Signature)
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Value(Census & Key = Title) = Item
+  Makeup = Opaque when Item = (Arrow | Signature) & Value(Census & Key = Title) = Item
 
 Enlisted = Census
 Fields = Factors

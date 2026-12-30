@@ -11,11 +11,11 @@ KnownSigns = Text
 KnownSigns & SignCursor & Text -> IsWrittenIn
   IsWrittenIn = (Text != "") when SignCursor > Length(Text)
   IsWrittenIn = False
-    when SignCursor <= Length(Text)
-      & Contains(KnownSigns & Substring(Text & From = SignCursor & To = SignCursor)) = False
+    when Contains(KnownSigns & Substring(Text & From = SignCursor & To = SignCursor)) = False
+      & SignCursor <= Length(Text)
   IsWrittenIn = IsWrittenIn(KnownSigns & SignCursor = SignCursor + 1 & Text)
-    when SignCursor <= Length(Text)
-      & Contains(KnownSigns & Substring(Text & From = SignCursor & To = SignCursor))
+    when Contains(KnownSigns & Substring(Text & From = SignCursor & To = SignCursor))
+      & SignCursor <= Length(Text)
 
 SignCursor = Int
 
@@ -35,10 +35,10 @@ UrnParts -> BindingUrn
 
 UrnParts -> IsInterface
   IsInterface
-    = (Length(UrnParts) = 4
-         & Sheet(Nth = 4 & Sheets = UrnParts) = "main.can"
-         & IsKebab(Text = Sheet(Nth = 3 & Sheets = UrnParts))
-         & IsPackageFolder(UrnParts))
+    = (IsKebab(Text = Sheet(Nth = 3 & Sheets = UrnParts))
+         & IsPackageFolder(UrnParts)
+         & Length(UrnParts) = 4
+         & Sheet(Nth = 4 & Sheets = UrnParts) = "main.can")
 
 UrnParts -> IsPackageFolder
   IsPackageFolder

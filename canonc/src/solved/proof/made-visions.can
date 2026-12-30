@@ -30,19 +30,19 @@ Cosmos & Figments & ProofTask & Title -> MadeVisions
           )
       )
   )
-    when IsPoised
-      & IsInOrder(
-          Cosmos
-          & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
-          & ProofTask
-        )
+    when IsInOrder(
+        Cosmos
+        & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
+        & ProofTask
+      )
+      & IsPoised
   MadeVisions = List(BrokenVision(Cosmos))
-    when IsPoised = False
-      | IsInOrder(
-          Cosmos
-          & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
-          & ProofTask
-        ) = False
+    when IsInOrder(
+        Cosmos
+        & PieceWord = JoinedWord(Figments & Title & TypeFacts(ProofTask))
+        & ProofTask
+      ) = False
+      | IsPoised = False
 
 IsPoised = Bool
 MadeVisions = Visions

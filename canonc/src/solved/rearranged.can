@@ -18,16 +18,16 @@ Coefficients & Dividend & Nadir & Title -> Rearranged | Nothing
     & Expr
     & Title = "Le"
   )
-    when IsNatural(Expr = Nadir & Leastwise = 0)
+    when First(Coefficients) = Expr
+      & IsNatural(Expr = Nadir & Leastwise = 0)
       & IsSaying(Expr = Dividend & Title) = False
       & Length(Coefficients) > 1
-      & First(Coefficients) = Expr
 
 Coefficients & Dividend -> Quotiented
   Quotiented = Dividend when First(Coefficients) = Nothing
   Quotiented = Quotiented(
-    Dividend = Piped(Arguments = List(Expr) & Expr = Dividend & Title = "Quotient")
-    & Coefficients = Skipped(Coefficients & 1)
+    Coefficients = Skipped(Coefficients & 1)
+    & Dividend = Piped(Arguments = List(Expr) & Expr = Dividend & Title = "Quotient")
   )
     when First(Coefficients) = Expr
 
@@ -37,30 +37,30 @@ Dividend = Expr
 Expr & IsGreatest & Nadir & Title -> Rearranged | Nothing
   Nothing when IsGreatest = False
   Rearranged = Rearranged(
-    Dividend = Initiated(Arguments(Queried))
-    & Coefficients = Coefficients(Expr(Queried) & Title)
+    Coefficients = Coefficients(Expr(Queried) & Title)
+    & Dividend = Initiated(Arguments(Queried))
     & Nadir
     & Title
   )
     when IsGreatest & Queried(Expr & Title = "Le") = Queried
   Rearranged = Rearranged(
-    Dividend = Measuring(Expr = Initiated(Arguments(Queried)) & Number = 1 & Title = "Difference")
-    & Coefficients = Coefficients(Expr(Queried) & Title)
+    Coefficients = Coefficients(Expr(Queried) & Title)
+    & Dividend = Measuring(Expr = Initiated(Arguments(Queried)) & Number = 1 & Title = "Difference")
     & Nadir
     & Title
   )
     when IsGreatest & Queried(Expr & Title = "Le") = Nothing & Queried(Expr & Title = "Lt") = Queried
 
 Expr & Leastwise -> IsNatural
-  IsNatural = (Number >= Leastwise) when Operand(Expr) = Number & Length(Steps(Expr)) = 0
+  IsNatural = (Number >= Leastwise) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+  IsNatural = False when Length(Steps(Expr)) != 0 & Operand(Expr) = Number
   IsNatural = False when Operand(Expr) != Number
-  IsNatural = False when Operand(Expr) = Number & Length(Steps(Expr)) != 0
 
 Expr & Title -> Coefficients
   Coefficients = List()
-    when Queried(Expr & Title = "Product") = Nothing & IsPositive(Expr & Title) = False
+    when IsPositive(Expr & Title) = False & Queried(Expr & Title = "Product") = Nothing
   Coefficients = Taken(List(Expr) & 1)
-    when Queried(Expr & Title = "Product") = Nothing & IsPositive(Expr & Title)
+    when IsPositive(Expr & Title) & Queried(Expr & Title = "Product") = Nothing
   Coefficients = Timesed(
     Coefficients(Expr(Queried) & Title)
     & Companions = Coefficients(Expr = Initiated(Arguments(Queried)) & Title)

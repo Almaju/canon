@@ -22,20 +22,20 @@ Augend & Title & Totality -> Coupled
     IsSummable = True
     & Polynomial = Amassed(Addend = Polynomial(Totality = Augend) & Polynomial(Totality) & Times = 0 - 1)
   )
-    when IsSummable(Totality) & IsSummable(Totality = Augend) & Title = "Difference"
+    when IsSummable(Totality = Augend) & IsSummable(Totality) & Title = "Difference"
   Coupled = Totality(
     IsSummable = True
     & Polynomial = Amassed(Addend = Polynomial(Totality = Augend) & Polynomial(Totality) & Times = 1)
   )
-    when IsSummable(Totality) & IsSummable(Totality = Augend) & Title = "Sum"
+    when IsSummable(Totality = Augend) & IsSummable(Totality) & Title = "Sum"
   Coupled = Totality(
     IsSummable = True
     & Polynomial = Multiplied(Addend = Polynomial(Totality = Augend) & Polynomial(Totality))
   )
-    when IsSummable(Totality) & IsSummable(Totality = Augend) & Title = "Product"
+    when IsSummable(Totality = Augend) & IsSummable(Totality) & Title = "Product"
   Coupled = Totality(IsSummable = False & Polynomial = List())
-    when IsSummable(Totality) = False
-      | IsSummable(Totality = Augend) = False
+    when IsSummable(Totality = Augend) = False
+      | IsSummable(Totality) = False
       | Title != ("Difference" | "Product" | "Sum")
 
 Coupled = Totality
@@ -52,17 +52,17 @@ Givens & Notion & Rulebook & Yardstick -> Totality
         & Yardstick
       )
   )
-    when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 2
+    when Length(Notions(Notion)) = 2 & Stripe(Notion) = Invoking
   Totality = Ordered(Alignment(Givens & Notion = Leading(Notions(Notion))))
-    when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 1 & Title(Notion) = Yardstick
+    when Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking & Title(Notion) = Yardstick
   Totality = Ordered(Alignment(Givens & Notion))
     when Stripe(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int"
   Totality = Totality(IsSummable = False & Polynomial = List())
-    when Stripe(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
-  Totality = Totality(IsSummable = False & Polynomial = List())
-    when Stripe(Notion) = Invoking
+    when (Length(Notions(Notion)) != 1 | Title(Notion) != Yardstick)
       & Length(Notions(Notion)) != 2
-      & (Length(Notions(Notion)) != 1 | Title(Notion) != Yardstick)
+      & Stripe(Notion) = Invoking
+  Totality = Totality(IsSummable = False & Polynomial = List())
+    when Stripe(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)
   Totality = Totality(IsSummable = False & Polynomial = List())
     when Stripe(Notion) = Naming & Text(Base(Rulebook & Type = Simply(Title(Notion)))) != "Int"
   Totality = Totality(IsSummable = True & Polynomial = Elevated(Figure = Constantly(Stake = Tally(Notion))))
@@ -79,13 +79,12 @@ IsSummation = Bool
 
 Notion & Rulebook & Yardstick -> IsSummation
   IsSummation
+    = (Length(Filtered(Notions(Notion) & IsSummation(Rulebook & Notion & Yardstick) = False)) = 0
+         & Title(Notion) = ("Difference" | "Product" | "Sum"))
+    when Stripe(Notion) = Invoking & Title(Notion) != Yardstick
+  IsSummation
     = (Length(Notions(Notion)) = 1 & Stripe(Notion = Leading(Notions(Notion))) = (Naming | Parting))
     when Stripe(Notion) = Invoking & Title(Notion) = Yardstick
-  IsSummation
-    = (Title(Notion) = ("Difference" | "Product" | "Sum")
-         & Length(Filtered(Notions(Notion) & IsSummation(Rulebook & Notion & Yardstick) = False))
-             = 0)
-    when Stripe(Notion) = Invoking & Title(Notion) != Yardstick
   IsSummation = (Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Int")
     when Stripe(Notion) = Naming
   IsSummation = False when Stripe(Notion) = (Conferring | Forking | Parting | Unfathomed | Verbatim)

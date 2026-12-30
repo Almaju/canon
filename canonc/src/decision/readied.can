@@ -1,0 +1,193 @@
+Asked & Called & Comparison & Emptied & Head & Node & Nodes & Side & Sides & Whole & Word from written
+Title from kinds
+
+AskedSide = Node
+ClaimSign = Text
+
+ClaimSign & ClaimedTitles & Node -> IsWaiting
+  IsWaiting = IsReadingClaimed(ClaimedTitles & EmptiedNodes(Node = QuestionNode) & Node = QuestionNode)
+  QuestionNode = AskedSide(ClaimSign & Node)
+
+ClaimSign & Comparison -> IsClaim
+  IsClaim
+    = (Length(Filtered(Sides(Comparison) & Operator(Side) = ClaimSign)) = 1
+         & Length(NamedSides(Sides(Comparison))) = 1
+         & Length(Sides(Comparison)) = 1)
+
+ClaimSign & Node -> AskedSide
+  AskedSide = Node when IsClaim(ClaimSign & Comparison) = False & Node = Comparison
+  AskedSide = Node when Node != Comparison
+  AskedSide = Node(Subject(Comparison)) when IsClaim(ClaimSign & Comparison) & Node = Comparison
+
+ClaimSign & Nodes & State -> ClaimedTitles
+  ClaimedTitles = Folded(
+    Nodes
+    & ClaimedTitles = List(Title)()
+    & (ClaimedTitles & Node -> ClaimedTitles
+        ClaimedTitles
+          = ClaimedTitles
+              then Filtered(NamedSides(Sides(Comparison)) & IsBound(State & Title) = False)
+          when IsClaim(ClaimSign & Comparison) & Node = Comparison
+        ClaimedTitles = ClaimedTitles
+          when IsClaim(ClaimSign & Comparison) = False & Node = Comparison
+        ClaimedTitles = ClaimedTitles when Node != Comparison
+      )
+  )
+
+ClaimSign & Nodes & State -> Readied
+  Readied
+    = List(Node) then Readied(ClaimSign & Nodes = OtherNodes(Nodes & ReadyNode = Node) & State)
+    when First(ReadyNodes(ClaimSign & Nodes & State)) = Node
+  Readied = Nodes when First(ReadyNodes(ClaimSign & Nodes & State)) = Nothing
+
+ClaimSign & Nodes & State -> ReadyNodes
+  ClaimedTitles = ClaimedTitles(ClaimSign & Nodes & State)
+  ReadyNodes = SettledNodes(Nodes = Filtered(Nodes & IsWaiting(ClaimSign & ClaimedTitles & Node) = False))
+
+ClaimedTitles = List(Title)
+
+ClaimedTitles & EmptiedNodes & Node -> IsReadingClaimed
+  IsReadingClaimed = (Length(
+     Filtered(
+       Nested(Node)
+       & (Contains(Contained = Node & EmptiedNodes) = False & IsClaimedWord(ClaimedTitles & Node))
+     )
+   ) != 0)
+
+ClaimedTitles & Node -> IsClaimedWord
+  IsClaimedWord = Contains(ClaimedTitles & Contained = Title(Word)) when Node = Word
+  IsClaimedWord = False when Node != Word
+
+ComparedTitles = List(Title)
+
+ComparedTitles & Node -> IsNarrowing
+  IsNarrowing
+    = (IsClaimedWord(ClaimedTitles = ComparedTitles & Node = Subject(Comparison))
+         & Length(WholeCompared(Node)) = 0)
+    when Node = Comparison
+  IsNarrowing = False when Node != Comparison
+
+EmptiedNodes = List(Node)
+GuardNodes = List(Node)
+
+GuardNodes & Node & WeighedNodes -> IsHeedless
+  IsHeedless = (Length(
+     Filtered(
+       Nested(Node)
+       & (Contains(Contained = Node & GuardNodes)
+            & Contains(Contained = Node & WeighedNodes) = False)
+     )
+   ) != 0)
+
+HeadTitle = Title
+IsBorrowing = Bool
+IsCalledSide = Bool
+IsClaim = Bool
+IsClaimedWord = Bool
+IsHeedless = Bool
+IsNarrowing = Bool
+IsReadingClaimed = Bool
+IsWaiting = Bool
+NamedSides = List(Title)
+
+Node & OwnTitles -> IsBorrowing
+  IsBorrowing
+    = (Length(Filtered(NamedSides(Sides(Comparison)) & Contains(Contained = Title & OwnTitles)))
+           != 0
+         & Length(OwnTitles(Node)) = 0)
+    when Node = Comparison
+  IsBorrowing = False when Node != Comparison
+
+Node -> EmptiedNodes
+  EmptiedNodes = Folded(
+    Nested(Node)
+    & EmptiedNodes = List(Node)()
+    & (EmptiedNodes & Node -> EmptiedNodes
+        EmptiedNodes = EmptiedNodes then Nested(Nodes(Emptied)) when Node = Emptied
+        EmptiedNodes = EmptiedNodes when Node != Emptied
+      )
+  )
+
+Node -> OwnTitles
+  HeadTitle = Title(Head(Node = Subject(Comparison))) when Node = Comparison
+  OwnTitles = List(HeadTitle)
+    when Contains(Contained = HeadTitle & NamedSides(Sides(Comparison))) & Node = Comparison
+  OwnTitles = List(Title)()
+    when Contains(Contained = HeadTitle & NamedSides(Sides(Comparison))) = False & Node = Comparison
+  OwnTitles = List(Title)() when Node != Comparison
+
+Node -> WeighedNodes
+  Operands = Subject(Comparison) then List(Sides(Comparison) & (Side -> Node = Node(Side)))
+    when Node = Comparison
+  WeighedNodes = Filtered(Operands & Node != Whole)
+    when Length(Filtered(Operands & (Node = Whole))) != 0 & Node = Comparison
+  WeighedNodes = List(Node)()
+    when Length(Filtered(Operands & (Node = Whole))) = 0 & Node = Comparison
+  WeighedNodes = List(Node)() when Node != Comparison
+
+Node -> WholeCompared
+  WholeCompared = List(Title(Word))
+    when Length(Filtered(Sides(Comparison) & IsCalledSide(Side))) != 0
+      & Node = Comparison
+      & Subject(Comparison) = Word
+  WholeCompared = List(Title)()
+    when (Length(Filtered(Sides(Comparison) & IsCalledSide(Side))) = 0 | Subject(Comparison) != Word)
+      & Node = Comparison
+  WholeCompared = List(Title)() when Node != Comparison
+
+Nodes & ReadyNode -> OtherNodes
+  OtherNodes = Filtered(Nodes & Node != Node(ReadyNode))
+
+Nodes -> ComparedTitles
+  ComparedTitles = Folded(
+    Nodes
+    & ComparedTitles = List(Title)()
+    & (ComparedTitles & Node -> ComparedTitles = ComparedTitles then WholeCompared(Node))
+  )
+
+Nodes -> GuardNodes
+  GuardNodes = Folded(
+    Nodes
+    & GuardNodes = List(Node)()
+    & (GuardNodes & Node -> GuardNodes = GuardNodes then WeighedNodes(Node))
+  )
+
+Nodes -> OwnedTitles
+  OwnedTitles = Folded(
+    Nodes
+    & OwnedTitles = List(Title)()
+    & (Node & OwnedTitles -> OwnedTitles = OwnedTitles then OwnTitles(Node))
+  )
+
+Nodes -> SettledNodes
+  SettledNodes = Filtered(
+    Nodes
+    & (IsBorrowing(Node & OwnTitles = OwnedTitles(Nodes)) = False
+         & IsHeedless(GuardNodes(Nodes) & Node & WeighedNodes(Node)) = False
+         & IsNarrowing(ComparedTitles(Nodes) & Node) = False)
+  )
+
+OtherNodes = List(Node)
+OwnTitles = List(Title)
+OwnedTitles = List(Title)
+QuestionNode = Node
+Readied = List(Node)
+ReadyNode = Node
+ReadyNodes = List(Node)
+SettledNodes = List(Node)
+
+Side -> IsCalledSide
+  IsCalledSide = (Node(Side) = (Asked | Called) & Operator(Side) = ("!=" | "="))
+
+Sides -> NamedSides
+  NamedSides = Folded(
+    Sides
+    & NamedSides = List(Title)()
+    & (NamedSides & Side -> NamedSides
+        NamedSides = NamedSides then Title(Word) when Node(Side) = Word
+        NamedSides = NamedSides when Node(Side) != Word
+      )
+  )
+
+WeighedNodes = List(Node)
+WholeCompared = List(Title)

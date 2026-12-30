@@ -10,13 +10,13 @@ Declarations & Depth & Title -> Lineage
 
 Declarations & Title -> Beneath | Nothing
   Beneath = "String"
-    when Value(Key = Title & Map = Declarations) = Nothing & Title = ("Html" | "Json")
+    when Title = ("Html" | "Json") & Value(Key = Title & Map = Declarations) = Nothing
   Beneath = Spelling(Arrow(Signature))
-    when Value(Key = Title & Map = Declarations) = Item & Item = Signature
+    when Item = Signature & Value(Key = Title & Map = Declarations) = Item
   Beneath = Title(Type)
-    when Value(Key = Title & Map = Declarations) = Item
+    when First(Lone(Item)) = Type
       & Item = (Arrow | Typedef)
-      & First(Lone(Item)) = Type
+      & Value(Key = Title & Map = Declarations) = Item
 
 Declarations -> Lineages
   Lineages = Folded(
@@ -35,9 +35,9 @@ Depth = Int
 
 Item -> Lone
   Lone = Filtered(Factors & Exponent(Type) = 1)
-    when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
+    when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
   Lone = List(Type)() when Item = (Arrow | Signature)
-  Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  Lone = List(Type)() when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
   Lone = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
 
 Lineage = List(Text)
@@ -50,7 +50,7 @@ Registry & Title -> Lineage
     when Value(Key = Title & Map = Lineages(Registry)) = Nothing
 
 Registry & Title -> Root
-  Root = Text when Lineage(Registry & Title) = Lineage & At(Lineage & Length(Lineage)) = Text
-  Root = Title when Lineage(Registry & Title) = Lineage & At(Lineage & Length(Lineage)) = Nothing
+  Root = Text when At(Lineage & Length(Lineage)) = Text & Lineage(Registry & Title) = Lineage
+  Root = Title when At(Lineage & Length(Lineage)) = Nothing & Lineage(Registry & Title) = Lineage
 
 Root = Text

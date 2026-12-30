@@ -5,23 +5,23 @@ Made & Title from checked
 Arrow & MooringLine & Quoted -> BoundItem
   BoundItem = MooredItem(
     Item = Arrow(Arrow & Body = List(Expr)())
-    & ItemLine = "b{Substring(Text = LineFlags(MooringLine) & From = 2 & To = 5)} {Title(Type = Made(Arrow))} {
+    & ItemLine = "b{Substring(From = 2 & Text = LineFlags(MooringLine) & To = 5)} {Title(Type = Made(Arrow))} {
         MooringUrn(MooringLine)
       }#{Quoted}"
   )
 
 Arrow -> BoundName | Nothing
   BoundName = Quoted
-    when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Operand(Expr) = Quoted
+    when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Operand(Expr) = Quoted
+  Nothing when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Operand(Expr) != Quoted
   Nothing when Length(Body(Arrow)) != 1
-  Nothing when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Operand(Expr) != Quoted
 
 BlockFlags = Text
 
 BlockFlags & PackedRow & RowLine -> RowFlagged
-  RowFlagged = "l{BlockFlags}--" when RowKind(PackedRow) != ("=" | "d") & EndsWith(RowLine & " =")
+  RowFlagged = "l{BlockFlags}--" when EndsWith(RowLine & " =") & RowKind(PackedRow) != ("=" | "d")
   RowFlagged = "o{BlockFlags}--"
-    when RowKind(PackedRow) != ("=" | "d") & EndsWith(RowLine & " =") = False
+    when EndsWith(RowLine & " =") = False & RowKind(PackedRow) != ("=" | "d")
   RowFlagged = "o{BlockFlags}-f" when RowKind(PackedRow) = "d"
   RowFlagged = "x{BlockFlags}--" when RowKind(PackedRow) = "="
 
@@ -55,10 +55,10 @@ BoundName = Text
 
 Factors & MooringLine & Title -> IsCapability
   IsCapability
-    = (MooringUrn(MooringLine) != ""
+    = (InterfaceWord(MooringUrn(MooringLine)) = Lowercased(Title)
          & Length(Factors) = 1
-         & Title(Type = FirstType(Types = Factors)) = "Unit"
-         & InterfaceWord(MooringUrn(MooringLine)) = Lowercased(Title))
+         & MooringUrn(MooringLine) != ""
+         & Title(Type = FirstType(Types = Factors)) = "Unit")
 
 HookInputs = Inputs
 HookPath = Text
@@ -69,25 +69,25 @@ IsHostLine = Bool
 
 Item & MooringLine -> MooredItem
   MooredItem = BoundItem(Arrow & MooringLine & Quoted = BoundName)
-    when Item = Arrow & IsHostLine(MooringLine) & BoundName(Arrow) = BoundName
-  MooredItem = HookedItem(MooringLine & Signature) when Item = Signature & IsHostLine(MooringLine)
+    when BoundName(Arrow) = BoundName & IsHostLine(MooringLine) & Item = Arrow
+  MooredItem = HookedItem(MooringLine & Signature) when IsHostLine(MooringLine) & Item = Signature
   MooredItem = MooredItem(
     Item
-    & ItemLine = "{Substring(Text = LineFlags(MooringLine) & From = 1 & To = 3)}i{
-        Substring(Text = LineFlags(MooringLine) & From = 5 & To = 5)
+    & ItemLine = "{Substring(From = 1 & Text = LineFlags(MooringLine) & To = 3)}i{
+        Substring(From = 5 & Text = LineFlags(MooringLine) & To = 5)
       }"
   )
-    when Item = Typedef
+    when IsCapability(Factors & MooringLine & Title(Type(Typedef)))
+      & Item = Typedef
       & Shape(Typedef) = Factors
-      & IsCapability(Factors & MooringLine & Title(Type(Typedef)))
   MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
-    when Item = Arrow & (IsHostLine(MooringLine) = False | BoundName(Arrow) = Nothing)
+    when (BoundName(Arrow) = Nothing | IsHostLine(MooringLine) = False) & Item = Arrow
   MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
-    when Item = Signature & IsHostLine(MooringLine) = False
-  MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
-    when Item = Typedef
+    when IsCapability(Factors & MooringLine & Title(Type(Typedef))) = False
+      & Item = Typedef
       & Shape(Typedef) = Factors
-      & IsCapability(Factors & MooringLine & Title(Type(Typedef))) = False
+  MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
+    when IsHostLine(MooringLine) = False & Item = Signature
   MooredItem = MooredItem(Item & ItemLine = LineFlags(MooringLine))
     when Item = Typedef & Shape(Typedef) != Factors
 
@@ -112,7 +112,7 @@ MooringLine & Signature -> HookedItem
   HookInputs = List(PlainType(Text = "Unit")) when Length(Inputs(Arrow(Signature))) = 0
   HookedItem = MooredItem(
     Item = Arrow(Arrow(Signature) & Body = List(Expr)() & Inputs = HookInputs)
-    & ItemLine = "b{Substring(Text = LineFlags(MooringLine) & From = 2 & To = 5)} {Named(Signature)} {
+    & ItemLine = "b{Substring(From = 2 & Text = LineFlags(MooringLine) & To = 5)} {Named(Signature)} {
         MooringUrn(MooringLine)
       }#{HookPath(Signature)}"
   )

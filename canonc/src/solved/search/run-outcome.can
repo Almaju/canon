@@ -16,7 +16,7 @@ Bay & FieldTally & RawGroup -> AdmittedGroup
           = GroupRow(
               GroupRow
               & RowHeights = "{RowHeights(GroupRow)}{
-                  Substring(Text = RowHeights(GroupRow) & From = Bay * 2 - 1 & To = Bay * 2)
+                  Substring(From = Bay * 2 - 1 & Text = RowHeights(GroupRow) & To = Bay * 2)
                 }{SignText(Bay = FieldTally & Text = "((")}"
             )
         )

@@ -4,7 +4,7 @@ Named & Type & Types from canonc
 AppliedType = StampedType
 
 Atlas & Types -> BareArgument | Nothing
-  BareArgument = Title(First(Filtered(Types & (Length(Types(Type)) = 0 & IsGenericName(Atlas & Title(Type))))))
+  BareArgument = Title(First(Filtered(Types & (IsGenericName(Atlas & Title(Type)) & Length(Types(Type)) = 0))))
 
 BareArgument = Text
 InnerStamps = StampedTypes
@@ -12,8 +12,8 @@ LetteredType = StampedType
 
 StampLedger & StampScope & Type -> AppliedType
   AppliedType = LetteredType(StampLedger & StampScope & Type)
-    when IsGenericName(Atlas(StampScope) & Title(Type))
-      & BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
+    when BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
+      & IsGenericName(Atlas(StampScope) & Title(Type))
       & Length(Types(Type)) = 0
   AppliedType = StampedType(
     StampLedger = FaultedLedger(
@@ -23,14 +23,14 @@ StampLedger & StampScope & Type -> AppliedType
     )
     & Type = PlainType(Text = Title(Type))
   )
-    when IsGenericName(Atlas(StampScope) & Title(Type))
-      & BareArgument(Atlas(StampScope) & Types(Type)) = BareArgument
+    when BareArgument(Atlas(StampScope) & Types(Type)) = BareArgument
+      & IsGenericName(Atlas(StampScope) & Title(Type))
   AppliedType = StampedType(
     StampLedger = QueuedLedger(Place = "{Place(StampScope)}.1" & StampLedger & Type)
     & Type
   )
-    when IsGenericName(Atlas(StampScope) & Title(Type))
-      & BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
+    when BareArgument(Atlas(StampScope) & Types(Type)) = Nothing
+      & IsGenericName(Atlas(StampScope) & Title(Type))
       & Length(Types(Type)) != 0
   AppliedType = StampedType(StampLedger & Type)
     when IsGenericName(Atlas(StampScope) & Title(Type)) = False
@@ -45,14 +45,14 @@ StampLedger & StampScope & Type -> LetteredType
     )
     & Type
   )
-    when IsBindingScope(StampScope)
-      & First(UnboundLetters(LetterBindings(StampScope) & LetterNames)) = Text
+    when First(UnboundLetters(LetterBindings(StampScope) & LetterNames)) = Text
+      & IsBindingScope(StampScope)
   LetteredType = StampedType(
     StampLedger = QueuedLedger(Place(StampScope) & StampLedger & Type = WholeType)
     & Type = WholeType
   )
-    when IsBindingScope(StampScope)
-      & First(UnboundLetters(LetterBindings(StampScope) & LetterNames)) = Nothing
+    when First(UnboundLetters(LetterBindings(StampScope) & LetterNames)) = Nothing
+      & IsBindingScope(StampScope)
   LetteredType = StampedType(StampLedger & Type) when IsBindingScope(StampScope) = False
   WholeType = Type(
     Type

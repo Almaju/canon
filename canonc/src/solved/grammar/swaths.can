@@ -23,7 +23,7 @@ Neighbour & Swaths -> Overlapped
 Neighbour & Swaths -> Whetted
   Adjoining = Filtered(
     Swaths
-    & (Topmost(Swath) + 1 >= Lowmost(Neighbour) & Topmost(Neighbour) + 1 >= Lowmost(Swath))
+    & (Topmost(Neighbour) + 1 >= Lowmost(Swath) & Topmost(Swath) + 1 >= Lowmost(Neighbour))
   )
   Whetted
     = Filtered(Swaths & Topmost(Swath) + 1 < Lowmost(Neighbour))
@@ -70,8 +70,8 @@ Swaths = List(Swath)
 
 Swaths -> Emblem
   Emblem = Conjoint(
-    Mark = ","
-    & Bundles = List(Swaths & (Swath -> Text = "{Lowmost(Swath)}-{Topmost(Swath)}"))
+    Bundles = List(Swaths & (Swath -> Text = "{Lowmost(Swath)}-{Topmost(Swath)}"))
+    & Mark = ","
   )
 
 Swaths -> Population

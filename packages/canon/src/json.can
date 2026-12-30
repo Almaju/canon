@@ -79,16 +79,16 @@ Json = Text
 
 Json & Text -> Field | MalformedJson
   Field = FieldValue(JsonField)
-    when JsonEntries(Text = Json) = JsonEntries
-      & First(
-          Filtered(JsonEntries & Test = (JsonField -> Bool = FieldName(JsonField) = Encoded(Text)))
-        ) = JsonField
+    when First(
+        Filtered(JsonEntries & Test = (JsonField -> Bool = FieldName(JsonField) = Encoded(Text)))
+      ) = JsonField
+      & JsonEntries(Text = Json) = JsonEntries
   MalformedJson = "expected object" when JsonEntries(Text = Json) = Nothing
   MalformedJson = "field `{Text}` not found"
-    when JsonEntries(Text = Json) = JsonEntries
-      & First(
-          Filtered(JsonEntries & Test = (JsonField -> Bool = FieldName(JsonField) = Encoded(Text)))
-        ) = Nothing
+    when First(
+        Filtered(JsonEntries & Test = (JsonField -> Bool = FieldName(JsonField) = Encoded(Text)))
+      ) = Nothing
+      & JsonEntries(Text = Json) = JsonEntries
 
 Json -> Bool | MalformedJson
   Bool = False when Json = "false"

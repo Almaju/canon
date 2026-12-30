@@ -36,24 +36,24 @@ LiftLine -> TrimmedLifts
   TrimmedLifts = LiftLine
     when Length(Text = LiftLine) < 4
       | Substring(
-          Text = LiftLine
-          & From = Length(Text = LiftLine) - 1
+          From = Length(Text = LiftLine) - 1
+          & Text = LiftLine
           & To = Length(Text = LiftLine)
         )
           != Substring(
-               Text = LiftLine
-               & From = Length(Text = LiftLine) - 3
+               From = Length(Text = LiftLine) - 3
+               & Text = LiftLine
                & To = Length(Text = LiftLine) - 2
              )
-  TrimmedLifts = TrimmedLifts(LiftLine = Substring(Text = LiftLine & From = 1 & To = Length(Text = LiftLine) - 2))
+  TrimmedLifts = TrimmedLifts(LiftLine = Substring(From = 1 & Text = LiftLine & To = Length(Text = LiftLine) - 2))
     when Length(Text = LiftLine) >= 4
       & Substring(
-          Text = LiftLine
-          & From = Length(Text = LiftLine) - 1
+          From = Length(Text = LiftLine) - 1
+          & Text = LiftLine
           & To = Length(Text = LiftLine)
         ) = Substring(
-          Text = LiftLine
-          & From = Length(Text = LiftLine) - 3
+          From = Length(Text = LiftLine) - 3
+          & Text = LiftLine
           & To = Length(Text = LiftLine) - 2
         )
 

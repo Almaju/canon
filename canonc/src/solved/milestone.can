@@ -9,7 +9,7 @@ Milestones & Sense & Title & Verge -> Outermost
   Outermost = Folded(
     Filtered(
       Milestones
-      & (Text(Title(Milestone)) = Text(Title) & Text(Sense(Limit(Milestone))) = Text(Sense))
+      & (Text(Sense(Limit(Milestone))) = Text(Sense) & Text(Title(Milestone)) = Text(Title))
     )
     & Outermost = Verge
     & (Milestone & Outermost -> Outermost = Stake(Limit(Milestone)))
@@ -21,16 +21,11 @@ Milestones -> Domains
     & (Milestone -> Domain
         = Domain(
             Span = Span(
-              Nethermost = Outermost(
-                Milestones
-                & Sense = "Ge"
-                & Verge = 0 - 9223372036854775806
-                & Title(Milestone)
-              )
-              & Most = Outermost(
+              Most = Outermost(Milestones & Sense = "Le" & Verge = 9223372036854775806 & Title(Milestone))
+              & Nethermost = Outermost(
                   Milestones
-                  & Sense = "Le"
-                  & Verge = 9223372036854775806
+                  & Sense = "Ge"
+                  & Verge = 0 - 9223372036854775806
                   & Title(Milestone)
                 )
             )

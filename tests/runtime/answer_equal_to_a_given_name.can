@@ -1,8 +1,8 @@
 Asked = Text
 
 Asked & Origin -> Shown
-  Shown = "other" when Origin(Asked) != Origin & (Origin(Asked) != "Byte" | Origin != "Int")
-  Shown = "same" when Origin(Asked) = "Byte" & Origin = "Int"
+  Shown = "other" when (Origin != "Int" | Origin(Asked) != "Byte") & Origin(Asked) != Origin
+  Shown = "same" when Origin = "Int" & Origin(Asked) = "Byte"
   Shown = "same" when Origin(Asked) = Origin
 
 Asked -> Origin

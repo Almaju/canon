@@ -1,14 +1,14 @@
 Drained = Text
 
 Float -> Text
-  Text = "-Inf" when Float = Float & Float - Float != 0.0 & Float < 0.0
+  Text = "-Inf" when Float - Float != 0.0 & Float < 0.0 & Float = Float
   Text = "-{Magnitude(0.0 - Float)}"
-    when Float = Float & Float - Float = 0.0 & Float != 0.0 & Float < 0.0
-  Text = "0" when Float = Float & Float - Float = 0.0 & Float = 0.0
-  Text = "Inf" when Float = Float & Float - Float != 0.0 & (Float < 0.0) = False
+    when Float != 0.0 & Float - Float = 0.0 & Float < 0.0 & Float = Float
+  Text = "0" when Float - Float = 0.0 & Float = 0.0 & Float = Float
+  Text = "Inf" when (Float < 0.0) = False & Float - Float != 0.0 & Float = Float
   Text = "NaN" when Float != Float
   Text = Magnitude(Float)
-    when Float = Float & Float - Float = 0.0 & Float != 0.0 & (Float < 0.0) = False
+    when (Float < 0.0) = False & Float != 0.0 & Float - Float = 0.0 & Float = Float
 
 Stream(Text) -> Text
   Text = Folded(Stream & Drained = "" & (Drained & Text -> Drained = "{Drained}{Text}"))

@@ -104,13 +104,13 @@ Duty -> Self
 
 Expr & Figure & Script & Slot -> Dressed
   Dressed = Built(Arguments = List(Expr) & Title = Titled(Slot))
-    when Titled(Slot) != "Int"
-      & (Form(Figure) != Incoming
-           | Titled(Slotted(Ordinal = Stake(Figure) & Slots(Duty(Script)))) != Titled(Slot))
+    when (Form(Figure) != Incoming
+         | Titled(Slotted(Ordinal = Stake(Figure) & Slots(Duty(Script)))) != Titled(Slot))
+      & Titled(Slot) != "Int"
   Dressed = Expr
-    when Titled(Slot) = "Int"
-      | (Form(Figure) = Incoming
-           & Titled(Slotted(Ordinal = Stake(Figure) & Slots(Duty(Script)))) = Titled(Slot))
+    when (Form(Figure) = Incoming
+         & Titled(Slotted(Ordinal = Stake(Figure) & Slots(Duty(Script)))) = Titled(Slot))
+      | Titled(Slot) = "Int"
 
 Expr & Figure & Script -> Closed
   Closed = Expr when IsTagged(Figure & Script)
@@ -237,11 +237,11 @@ Fork & Heads -> Displaced
   Displaced = Taken(
     Filtered(
       Heads
-      & (Packed(Expr(Head)) = Packed(Expr = Worded(Title = "Int"))
-           & IsUttered(
-               Course = Latter(Fork)
-               & Marking = Spelling(Figure = Leaflet(Form = Fore & Stake = Ordinal(Head)))
-             ))
+      & (IsUttered(
+             Course = Latter(Fork)
+             & Marking = Spelling(Figure = Leaflet(Form = Fore & Stake = Ordinal(Head)))
+           )
+           & Packed(Expr(Head)) = Packed(Expr = Worded(Title = "Int")))
     )
     & 1
   )

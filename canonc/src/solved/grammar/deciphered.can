@@ -43,9 +43,9 @@ Edict -> Volte
 Edicts & Forenames -> Doublet
   Doublet = "" when First(Edicts) = Nothing
   Doublet = Doublet(Edicts = Skipped(Edicts & 1) & Forenames = (Forenames then Text(Title(Edict))))
-    when First(Edicts) = Edict & Contains(Contained = Text(Title(Edict)) & Forenames) = False
+    when Contains(Contained = Text(Title(Edict)) & Forenames) = False & First(Edicts) = Edict
   Doublet = Title(Edict)
-    when First(Edicts) = Edict & Contains(Contained = Text(Title(Edict)) & Forenames)
+    when Contains(Contained = Text(Title(Edict)) & Forenames) & First(Edicts) = Edict
 
 Edicts & Primers & Statutes -> Qualms
   Qualms
@@ -108,11 +108,11 @@ Locution & Primers -> IsEndless
 
 Morsel & Primers -> IsEndless
   IsEndless
-    = IsVoidable(Primer(Locution = Optional & Primers)) | IsEndless(Locution = Optional & Primers)
+    = IsEndless(Locution = Optional & Primers) | IsVoidable(Primer(Locution = Optional & Primers))
     when Morsel = Optional
   IsEndless
-    = IsVoidable(Primer(Locution = Reiteration & Primers))
-        | IsEndless(Locution = Reiteration & Primers)
+    = IsEndless(Locution = Reiteration & Primers)
+        | IsVoidable(Primer(Locution = Reiteration & Primers))
     when Morsel = Reiteration
   IsEndless = (Length(Filtered(Bifurcation & IsEndless(Locution & Primers))) != 0)
     when Morsel = Bifurcation

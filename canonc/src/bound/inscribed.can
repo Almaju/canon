@@ -145,9 +145,9 @@ Ground & Plot -> Opened
   Opened = Pattern(
     Variant = Type(Exponent = 1 & Named = "{Moniker(Plot)}<{Named(Type(Plot))}>" & Types = List(Type(Plot)))
   )
-    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) != "None"
+    when Moniker(Plot) != "None" & Stem(Named(Ground)) = ("Option" | "Result")
   Opened = Pattern(Variant = Plain("None"))
-    when Stem(Named(Ground)) = ("Option" | "Result") & Moniker(Plot) = "None"
+    when Moniker(Plot) = "None" & Stem(Named(Ground)) = ("Option" | "Result")
   Opened = Pattern(Variant = Type(Plot)) when Stem(Named(Ground)) != ("Option" | "Result")
 
 Inlets = Arms

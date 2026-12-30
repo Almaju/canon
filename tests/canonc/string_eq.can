@@ -3,4 +3,4 @@ Answer = Int
 Nothing -> Answer
   Answer = 0 when "abc" != "abc"
   Answer = 1 when "abc" = "abc" & "abc" = "abd"
-  Answer = 42 when "abc" = "abc" & "abc" != "abd"
+  Answer = 42 when "abc" != "abd" & "abc" = "abc"

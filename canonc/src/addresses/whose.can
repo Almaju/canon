@@ -3,9 +3,9 @@ Kind & Portion & Simple & Title from kinds
 Ledger from tables
 
 Asked & View -> Whose | Fault
+  Fault = Timeless(Node = Asked) when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
   Fault = Timeless(Node = Asked) when Length(Nodes(Asked)) != 1
-  Fault = Timeless(Node = Asked) when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Nothing
-  Whose = Whose(Node & View) when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node
+  Whose = Whose(Node & View) when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) = 1
 
 IsHost = Bool
 IsKnown = Bool
@@ -35,9 +35,9 @@ Rivals & Word -> Whose | Fault
   )
     when Length(Rivals) > 1
   Fault = Fault(Message = "nothing here has a `{Word}`" & Node = Word)
-    when Length(Rivals) = 1 & First(Rivals) = Nothing
+    when First(Rivals) = Nothing & Length(Rivals) = 1
   Fault = Fault(Message = "nothing here has a `{Word}`" & Node = Word) when Length(Rivals) = 0
-  Whose = Text(Title) when Length(Rivals) = 1 & First(Rivals) = Title
+  Whose = Text(Title) when First(Rivals) = Title & Length(Rivals) = 1
 
 Spot & Title -> IsShelf
   IsShelf = (Row(Ledger) = Title) when Shelved(Spot) = Ledger

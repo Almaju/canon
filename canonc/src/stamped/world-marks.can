@@ -23,7 +23,7 @@ Items -> StartingItems
     Items
     & (Item -> Bool
         Bool
-          = (IsEntering(Arrow) & Contains(Contained = ItemTitle(Item) & List = OwnTitles) = False)
+          = (Contains(Contained = ItemTitle(Item) & List = OwnTitles) = False & IsEntering(Arrow))
           when Item = Arrow
         Bool = False when Item != Arrow
       )

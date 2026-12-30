@@ -57,9 +57,9 @@ Marks & Operand -> Labelled
   Labelled = Expr(Operand(Template = Strewn(Marks & Pieces = Template)) & Steps = List())
     when Operand = Template
   Labelled = Worded(Title = "@{Word}")
-    when Operand = Word & Contains(Contained = Text(Word) & Marks)
+    when Contains(Contained = Text(Word) & Marks) & Operand = Word
   Labelled = Worded(Title = Word)
-    when Operand = Word & Contains(Contained = Text(Word) & Marks) = False
+    when Contains(Contained = Text(Word) & Marks) = False & Operand = Word
 
 Marks & Pieces -> Strewn
   Strewn = List(

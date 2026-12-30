@@ -144,7 +144,7 @@ BidTarget & DocTargets & PlaceKind -> BegunDoc
   BegunDoc = FaultMovement(
     TargetFault = "error: `{BidTarget}` is not a Canon package (no `src/` tree of `.can` files) and holds none"
   )
-    when PlaceKind != ("" | "file") & Length(DocTargets) = 0
+    when Length(DocTargets) = 0 & PlaceKind != ("" | "file")
   BegunDoc = FaultMovement(
     TargetFault = "error: `{BidTarget}` is not a directory\nhint: `canon doc` documents a package — a directory with `.can` files under `src/`"
   )
@@ -169,7 +169,7 @@ BidTarget & DocTargets & PlaceKind -> BegunDoc
               ))
     & ShownRefs = DocRefs(DocTargets = List(DocTarget)() & RefTail = "" & SlotBase = 0)
   )
-    when PlaceKind != ("" | "file") & Length(DocTargets) != 0
+    when Length(DocTargets) != 0 & PlaceKind != ("" | "file")
 
 BidTarget & DocTargets -> IsLoneDoc
   IsLoneDoc = (Length(Filtered(DocTargets & Text(DocFolder(DocTarget)) = Text(BidTarget))) != 0)
@@ -218,9 +218,9 @@ DocStep & Sheets -> DocMovement
   DocMovement = WrittenDoc(BidTarget & DocTargets & PageLists = Skipped(Sheets & 3))
     when DocStep != ("asked" | "guided" | "listed" | "read" | "refused")
   DocTargets = DocTargets(
-    DocFolder = "{BidTarget}"
+    DocBrand = "{PlaceTitle(PlaceLook)}"
+    & DocFolder = "{BidTarget}"
     & HostPaths = Skipped(Sheets(Text = Sheet(Nth = 3 & Sheets)) & 1)
-    & DocBrand = "{PlaceTitle(PlaceLook)}"
   )
   PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 2 & Sheets)))
 

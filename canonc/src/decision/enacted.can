@@ -9,8 +9,8 @@ Clash = Fault
 Decision & Deeds & Foregone & Setting & State -> Enacted | Fault
   Enacted = Decision when First(Deeds) = Nothing
   Enacted = Enacted(
-    Deeds = Skipped(Deeds & 1)
-    & Decision = Ensuing(Decision & Sequel = Deeded(Foregone & Law(Cased) & Setting & State))
+    Decision = Ensuing(Decision & Sequel = Deeded(Foregone & Law(Cased) & Setting & State))
+    & Deeds = Skipped(Deeds & 1)
     & Foregone = (Foregone then Fact(Law(Cased)))
     & Setting
     & State
@@ -34,10 +34,10 @@ Foregone & Law -> Clash | Nothing
     } = old {Flat(Node = Given(Moment))} then … then …`"
     & Node = Fact(Law)
   )
-    when Fact(Law) = Moment & Word(Moment) = "new" & Contains(Contained = Fact(Law) & Foregone)
+    when Contains(Contained = Fact(Law) & Foregone) & Fact(Law) = Moment & Word(Moment) = "new"
   Nothing
-    when Fact(Law) = Moment
-      & (Word(Moment) != "new" | Contains(Contained = Fact(Law) & Foregone) = False)
+    when (Contains(Contained = Fact(Law) & Foregone) = False | Word(Moment) != "new")
+      & Fact(Law) = Moment
   Nothing when Fact(Law) != Moment
 
 Former = Node
@@ -54,9 +54,9 @@ IsRetained = Bool
 
 Law & Setting & State -> Altering | Fault
   Altering = Etched(Node & Setting & State & Title = Title(Head(Node = Given(Moment))))
-    when Fact(Law) = Moment & Word(Moment) = "new" & Meaning(Law) = Node
+    when Fact(Law) = Moment & Meaning(Law) = Node & Word(Moment) = "new"
   Altering = Performing(Node = Fact(Law) & Setting & State)
-    when Fact(Law) = Moment & (Word(Moment) != "new" | Meaning(Law) = Nothing)
+    when (Meaning(Law) = Nothing | Word(Moment) != "new") & Fact(Law) = Moment
   Altering = Performing(Node = Fact(Law) & Setting & State) when Fact(Law) != Moment
 
 Node & Setting & State & Title -> Etched | Fault
@@ -98,24 +98,24 @@ Node & Setting & State -> Performing
 
 Node & State & Title -> Objection | Nothing
   Nothing
-    when Title = ("Errors" | "Output")
-      & Contains(Contained = Title & Touched(State))
+    when Contains(Contained = Title & Touched(State))
       & IsKept(Node & Title)
+      & Title = ("Errors" | "Output")
   Objection = "`{Title}` changes here: the header names it after `!`"
-    when Title = ("Errors" | "Output") & Contains(Contained = Title & Touched(State)) = False
+    when Contains(Contained = Title & Touched(State)) = False & Title = ("Errors" | "Output")
   Objection = "`{Title}` is not a place" when Title != ("Errors" | "Output")
   Objection = "what is on `{Title}` stays: `new {Title} = old {Title} then …`"
-    when Title = ("Errors" | "Output")
-      & Contains(Contained = Title & Touched(State))
+    when Contains(Contained = Title & Touched(State))
       & IsKept(Node & Title) = False
+      & Title = ("Errors" | "Output")
 
 Node & Title -> IsKept
+  IsKept = False when First(Sequence) = Nothing & Node = Sequence
   IsKept = False when Node != Sequence
-  IsKept = False when Node = Sequence & First(Sequence) = Nothing
-  IsKept = IsRetained(Node = Former & Title) when Node = Sequence & First(Sequence) = Former
+  IsKept = IsRetained(Node = Former & Title) when First(Sequence) = Former & Node = Sequence
 
 Node & Title -> IsRetained
-  IsRetained = (Word(Moment) = "old" & Given(Moment) = Word(Title)) when Node = Moment
+  IsRetained = (Given(Moment) = Word(Title) & Word(Moment) = "old") when Node = Moment
   IsRetained = False when Node != Moment
 
 Node -> Printable

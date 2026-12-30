@@ -19,7 +19,7 @@ Run -> Nothing | Text ! Output
         then 10 € + 5.50 €
         then Fee(Price = 49.99 €)
         then 90 % * 10 €
-        then 1.5 km + 20 cm
+        then 1500 m + 20 cm
         then 2 dozen + 1 dozen
         then 1 min + 1.5 s
         then Price(Order({"price":12.5,"shop":"a"}))

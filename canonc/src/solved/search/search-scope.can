@@ -80,7 +80,7 @@ Bay & RowGroups -> VarLine
                 & Texts = List(
                     GroupRows(RowGroup)
                     & (GroupRow -> Text
-                        = Substring(Text = RowHeights(GroupRow) & From = Bay * 2 - 1 & To = Bay * 2)
+                        = Substring(From = Bay * 2 - 1 & Text = RowHeights(GroupRow) & To = Bay * 2)
                       )
                   )
               )
@@ -129,16 +129,16 @@ GoodTerms -> SortedTerms
 
 HeightLine & RowBay & RowEnd & RowGoals & RowMask -> SizeMask
   IsMet
-    = (SignCode(Bay = RowBay * 2 - 1 & Text = HeightLine) != 32
+    = (SignCode(Bay = RowBay * 2 & Text = HeightLine)
+           <= SignCode(Bay = RowBay * 2 & Text = RowGoals)
+         & SignCode(Bay = RowBay * 2 - 1 & Text = HeightLine) != 32
          & SignCode(Bay = RowBay * 2 - 1 & Text = HeightLine)
-             >= SignCode(Bay = RowBay * 2 - 1 & Text = RowGoals)
-         & SignCode(Bay = RowBay * 2 & Text = HeightLine)
-             <= SignCode(Bay = RowBay * 2 & Text = RowGoals))
+             >= SignCode(Bay = RowBay * 2 - 1 & Text = RowGoals))
   SizeMask = RowMask when RowBay >= RowEnd
   SizeMask = SizeMask(HeightLine & RowBay = RowBay + 1 & RowEnd & RowGoals & RowMask = "{RowMask}0")
-    when RowBay < RowEnd & IsMet = False
+    when IsMet = False & RowBay < RowEnd
   SizeMask = SizeMask(HeightLine & RowBay = RowBay + 1 & RowEnd & RowGoals & RowMask = "{RowMask}1")
-    when RowBay < RowEnd & IsMet
+    when IsMet & RowBay < RowEnd
 
 HeightLine & SearchFrame & ShapeWords -> GoalMask
   GoalMask = "" when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords) = False
@@ -167,7 +167,7 @@ OpenedSpots & RowTally & ScopeVars & TypeFacts -> OpenProbes
             HeightLine = ""
             & RowMask = SignText(Bay = RowTally & Text = "1")
             & ShapeWords = List()
-            & Sounding(FarPlace = 0 & Genre = "open" & Clearance = 0 & NearPlace = Bay)
+            & Sounding(Clearance = 0 & FarPlace = 0 & Genre = "open" & NearPlace = Bay)
           )
       )
   )

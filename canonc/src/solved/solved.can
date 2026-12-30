@@ -6,17 +6,17 @@ Title from kinds
 
 Acquaintances & Clashes & Statements & Withdrawn -> Unmasked | Rebuff
   Costumes = Costumes(Affix = "Given" & Clashes & Texts = Bespoken(Statements))
-  Rebuff = "the bodies found need the name {Conjoint(Mark = ", " & Bundles = Keys(Costumes))}"
-    when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
-      & Length(Clashes(Contrivance = Masquerade)) != 0
+  Rebuff = "the bodies found need the name {Conjoint(Bundles = Keys(Costumes) & Mark = ", ")}"
+    when Length(Clashes(Contrivance = Masquerade)) != 0
+      & Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
   Rebuff = Plainspoken(Clashes & Rebuff & Texts = Bespoken(Statements))
     when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Rebuff
   Unmasked = Disguised(
     Costumes = Unmasking(Clashes & Texts = Bespoken(Statements))
     & Statements(Contrivance = Masquerade)
   )
-    when Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
-      & Length(Clashes(Contrivance = Masquerade)) = 0
+    when Length(Clashes(Contrivance = Masquerade)) = 0
+      & Masquerade(Acquaintances & Costumes & Statements & Withdrawn) = Masquerade
 
 Acquaintances & Costumes & Statements & Withdrawn -> Masquerade | Rebuff
   Masquerade = Contrivance(
@@ -62,17 +62,17 @@ Acquaintances & Statements & Withdrawn -> Fabricated | Rebuff
 
 Acquaintances & Statements & Withdrawn -> Solved | Unlawful
   Solved = Fabricated
-    when Length(Tasks(Rank = 1 & Statements)) != 0
-      & Fabricated(Acquaintances & Statements & Withdrawn) = Fabricated
+    when Fabricated(Acquaintances & Statements & Withdrawn) = Fabricated
+      & Length(Tasks(Rank = 1 & Statements)) != 0
   Solved = List() when Length(Tasks(Rank = 1 & Statements)) = 0
   Solved = Solved(Acquaintances & Statements(Conjecture) & Withdrawn(Conjecture))
-    when Length(Tasks(Rank = 1 & Statements)) != 0
+    when Conjecture(Rebuff & Statements & Withdrawn) = Conjecture
       & Fabricated(Acquaintances & Statements & Withdrawn) = Rebuff
-      & Conjecture(Rebuff & Statements & Withdrawn) = Conjecture
+      & Length(Tasks(Rank = 1 & Statements)) != 0
   Unlawful = Unlawful(Rebuff & Statements)
-    when Length(Tasks(Rank = 1 & Statements)) != 0
+    when Conjecture(Rebuff & Statements & Withdrawn) = Nothing
       & Fabricated(Acquaintances & Statements & Withdrawn) = Rebuff
-      & Conjecture(Rebuff & Statements & Withdrawn) = Nothing
+      & Length(Tasks(Rank = 1 & Statements)) != 0
 
 Acquaintances & Statements -> Solved | Unlawful
   Solved = Solved(Acquaintances & Statements & Withdrawn = List(Rank)())
@@ -140,9 +140,9 @@ Items -> Uniques
 Lexicon & Rank & Title & Type -> IsCircular
   IsCircular = False when Alias(Lexicon & Type) = Nothing | Rank = 0
   IsCircular = IsCircular(Lexicon & Rank = Rank - 1 & Title & Type = Alias)
-    when Rank != 0 & Alias(Lexicon & Type) = Alias & Title(Stem(Named(Type = Alias))) != Title
+    when Alias(Lexicon & Type) = Alias & Rank != 0 & Title(Stem(Named(Type = Alias))) != Title
   IsCircular = True
-    when Rank != 0 & Alias(Lexicon & Type) = Alias & Title(Stem(Named(Type = Alias))) = Title
+    when Alias(Lexicon & Type) = Alias & Rank != 0 & Title(Stem(Named(Type = Alias))) = Title
 
 Lexicon -> Circuits
   Circuits = Filtered(
@@ -165,8 +165,8 @@ Rank & Statements & Text -> Docket
   Docket = "{Sigil(Rank)}: "
     when First(Statements) = Statement & Statement = Item & Text(Entitled(Item)) = Text
   Docket = Docket(Rank = Rank + 1 & Statements = Skipped(Statements & 1) & Text)
-    when First(Statements) = Statement
-      & (Statement = Equation | (Statement = Item & Text(Entitled(Item)) != Text))
+    when ((Statement = Item & Text(Entitled(Item)) != Text) | Statement = Equation)
+      & First(Statements) = Statement
 
 Requisites = Items
 Solved = Statements

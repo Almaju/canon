@@ -8,7 +8,7 @@ Bystanders = Casts
 
 Bystanders & Errands & Heard & Mine & Setting & State & Title & Untried -> Hearing | Fault
   Hearing = Chased(Casts = (Mine then Bystanders) & Errands & Setting & State & Title = Awaited)
-    when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Awaited
+    when Awaits(Reach) = Awaited & First(Untried) = Cased & Verdict(Reach) = Yes
   Hearing = Cleft(Casts = (Mine then Bystanders) & Setting & State & Verdict(Reach))
     when First(Untried) = Cased & Verdict(Reach) != (No | Yes)
   Hearing = Granting(Errands & Heard & Bystanders & Setting & State & Title)
@@ -34,7 +34,7 @@ Bystanders & Errands & Heard & Mine & Setting & State & Title & Untried -> Heari
     & Title
     & Untried = Skipped(Untried & 1)
   )
-    when First(Untried) = Cased & Verdict(Reach) = Yes & Awaits(Reach) = Nothing
+    when Awaits(Reach) = Nothing & First(Untried) = Cased & Verdict(Reach) = Yes
   Reach = SoFar(Casts = Bystanders & Glossary(Setting) & Law(Cased) & State)
     when First(Untried) = Cased
 
@@ -42,11 +42,11 @@ Bystanders & Errands & Heard & Setting & State & Title -> Granting | Fault
   Fault = Fault(Message = "nothing says what `{Title}` is{Whence(State)}" & Node = Word(Title))
     when Purport(Heard) = Nothing
   Granting = Chased(Casts = (Heard then Bystanders) & Errands & Setting & State & Title = Awaited)
-    when Purport(Heard) = Purport
-      & Awaited(Casts = Bystanders & Glossary(Setting) & Node = Purport & State) = Awaited
+    when Awaited(Casts = Bystanders & Glossary(Setting) & Node = Purport & State) = Awaited
+      & Purport(Heard) = Purport
   Granting = Granted(Heard & Bystanders & Setting & State & Title & Node = Purport)
-    when Purport(Heard) = Purport
-      & Awaited(Casts = Bystanders & Glossary(Setting) & Node = Purport & State) = Nothing
+    when Awaited(Casts = Bystanders & Glossary(Setting) & Node = Purport & State) = Nothing
+      & Purport(Heard) = Purport
 
 Bystanders & Heard & Node & Setting & State & Title -> Granted
   Furnished = Furnished(Node & Setting & State & Title)
@@ -68,7 +68,7 @@ Bystanders & Heard & Node & Setting & State & Title -> Granted
   )
     when IsPouring
   IsPouring
-    = (Length(Heard) = 1 & IsLaw(Setting) = False & IsUnfolding(Glossary(Setting) & Node & State))
+    = (IsLaw(Setting) = False & IsUnfolding(Glossary(Setting) & Node & State) & Length(Heard) = 1)
   Misgivings = Misgivings(Heard & Kind(Furnished) & Node & Setting & Title)
   Streaming = Kind(Furnished) when IsSpokenFor(Setting & Title) = False
   Streaming = Simple(Title) when IsSpokenFor(Setting & Title)
@@ -95,10 +95,10 @@ Bystanders & Placed & Setting & State & Traces -> Placing
 
 Casts & Errands & Setting & State & Title -> Chased | Fault
   Chased = Hearing(
-    Heard = List()
+    Bystanders = Bystanders(Casts & Title)
     & Errands = (Errands then Title)
+    & Heard = List()
     & Mine = Sharing(Casts & Title)
-    & Bystanders = Bystanders(Casts & Title)
     & Setting
     & State
     & Title
@@ -162,9 +162,9 @@ Kind & Node & Setting & Title -> Misnamed
 
 Kind & Setting & Title -> IsMisnamed
   IsMisnamed
-    = (IsSpokenFor(Setting & Title)
+    = (IsLaw(Setting) = False
+         & IsSpokenFor(Setting & Title)
          & IsVague(Kind) = False
-         & IsLaw(Setting) = False
          & Suiting(Glossary(Setting) & Kind & Wanted = Simple(Title)) = "none"
          & Suiting(
              Glossary(Setting)
@@ -180,11 +180,11 @@ Native = Kind
 
 Node & Setting & State & Title -> Furnished
   Furnished = Destined(Node & Setting & State & Wanted = Simple(Title))
-    when IsSpokenFor(Setting & Title)
-      & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing
+    when Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing
+      & IsSpokenFor(Setting & Title)
   Furnished = Valued(Crafted & Kind = Simple(Title))
-    when IsSpokenFor(Setting & Title)
-      & Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted
+    when Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted
+      & IsSpokenFor(Setting & Title)
   Furnished = Valued(Node & Setting & State) when IsSpokenFor(Setting & Title) = False
 
 Node & Setting & Title & Valued -> Housed

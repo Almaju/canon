@@ -118,8 +118,8 @@ LoadScene -> MemoPiece
 LoadScene -> MemoRows
   MemoRows = Filtered(
     ToldRows(LoadState(LoadScene))
-    & (StartsWith(PageRef(ToldRow) & "7.") = False
-         & ReadOrigin(RowRank = ToldRank(ToldRow) & ShelfRows(LoadScene)) = "")
+    & (ReadOrigin(RowRank = ToldRank(ToldRow) & ShelfRows(LoadScene)) = ""
+         & StartsWith(PageRef(ToldRow) & "7.") = False)
   )
 
 LoadedNth = Int
@@ -236,9 +236,9 @@ RowRank & StampScene -> BlockPiece
 
 RowRank & ToldRows -> LinesPiece
   LinesPiece = "#{SolvedRef(ToldRow)}.2"
-    when ToldRow(RowRank & ToldRows) = ToldRow & SolvedRef(ToldRow) != ("" | "-")
+    when SolvedRef(ToldRow) != ("" | "-") & ToldRow(RowRank & ToldRows) = ToldRow
+  LinesPiece = "=" when SolvedRef(ToldRow) = ("" | "-") & ToldRow(RowRank & ToldRows) = ToldRow
   LinesPiece = "=" when ToldRow(RowRank & ToldRows) = Nothing
-  LinesPiece = "=" when ToldRow(RowRank & ToldRows) = ToldRow & SolvedRef(ToldRow) = ("" | "-")
 
 RowRank & ToldRows -> RankPage
   RankPage = "0" when ToldRow(RowRank & ToldRows) = Nothing

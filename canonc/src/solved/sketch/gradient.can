@@ -39,22 +39,22 @@ Newcoming & Pitches -> Steepened
 Notion -> Bearing
   Bearing = "level" when Stripe(Notion) = Tallying
   Bearing = "none"
-    when Stripe(Notion) = Invoking
-      & Length(Notions(Notion)) = 2
-      & Text(Title(Notion)) != ("Difference" | "Product" | "Sum")
-  Bearing = "none"
-    when Stripe(Notion) = Invoking
-      & Length(Notions(Notion)) = 2
-      & Text(Title(Notion)) = "Product"
+    when Length(Notions(Notion)) = 2
       & Stripe(Notion = Offcut(Notion)) != Tallying
+      & Stripe(Notion) = Invoking
+      & Text(Title(Notion)) = "Product"
+  Bearing = "none"
+    when Length(Notions(Notion)) = 2
+      & Stripe(Notion) = Invoking
+      & Text(Title(Notion)) != ("Difference" | "Product" | "Sum")
   Bearing = "sole"
-    when Stripe(Notion) != (Invoking | Tallying)
-      | (Stripe(Notion) = Invoking & Length(Notions(Notion)) != 2)
+    when (Length(Notions(Notion)) != 2 & Stripe(Notion) = Invoking)
+      | Stripe(Notion) != (Invoking | Tallying)
   Bearing = Text(Title(Notion))
-    when Stripe(Notion) = Invoking
+    when ((Stripe(Notion = Offcut(Notion)) = Tallying & Text(Title(Notion)) = "Product")
+         | Text(Title(Notion)) = ("Difference" | "Sum"))
       & Length(Notions(Notion)) = 2
-      & (Text(Title(Notion)) = ("Difference" | "Sum")
-           | (Text(Title(Notion)) = "Product" & Stripe(Notion = Offcut(Notion)) = Tallying))
+      & Stripe(Notion) = Invoking
 
 Notion -> Gradient | Nothing
   Gradient = Gradient(Ordinate = 0 & Pitches = List(Pitch(Notion & Steepness = 1)))

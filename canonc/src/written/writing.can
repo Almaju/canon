@@ -3,21 +3,21 @@ Node from written
 IsBare = Bool
 
 Item -> Writing
+  Writing = "" when First(Laws(Passage)) = Law & Item = Passage & Meaning(Law) = Nothing
+  Writing = "" when First(Laws(Passage)) = Nothing & Item = Passage
   Writing = "" when Item = (Declared | Example)
-  Writing = "" when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
-  Writing = "" when Item = Passage & First(Laws(Passage)) = Nothing
-  Writing = Writing(Node) when Item = Passage & First(Laws(Passage)) = Law & Meaning(Law) = Node
+  Writing = Writing(Node) when First(Laws(Passage)) = Law & Item = Passage & Meaning(Law) = Node
 
 Items -> Writing
-  Writing = "" when Length(Items) != 1 | First(Items) = Nothing
-  Writing = Writing(Item) when Length(Items) = 1 & First(Items) = Item
+  Writing = "" when First(Items) = Nothing | Length(Items) != 1
+  Writing = Writing(Item) when First(Items) = Item & Length(Items) = 1
 
 Node -> Writing
+  Writing = "" when IsBare(Pieces = Datum) = False & Node = Datum
+  Writing = "" when IsBare(Pieces = Markup) = False & Node = Markup
   Writing = "" when Node != (Datum | Markup)
-  Writing = "" when Node = Datum & IsBare(Pieces = Datum) = False
-  Writing = "" when Node = Markup & IsBare(Pieces = Markup) = False
-  Writing = "Html" when Node = Markup & IsBare(Pieces = Markup)
-  Writing = "Json" when Node = Datum & IsBare(Pieces = Datum)
+  Writing = "Html" when IsBare(Pieces = Markup) & Node = Markup
+  Writing = "Json" when IsBare(Pieces = Datum) & Node = Datum
 
 Pieces -> IsBare
   IsBare = (Length(

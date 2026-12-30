@@ -6,8 +6,8 @@ Bay & PlacedTerms & ScopeVars -> PartKind
   PartKind = TermKind(Feat(SearchTerm(NthTerm(Bay & PlacedTerms))) & ScopeVars)
 
 Feat & ScopeVars -> TermKind
-  TermKind = "" when Genre(Feat) != "var" | At(ScopeVars & Bay(Feat)) = Nothing
-  TermKind = PartKind(ScopeVar) when Genre(Feat) = "var" & At(ScopeVars & Bay(Feat)) = ScopeVar
+  TermKind = "" when At(ScopeVars & Bay(Feat)) = Nothing | Genre(Feat) != "var"
+  TermKind = PartKind(ScopeVar) when At(ScopeVars & Bay(Feat)) = ScopeVar & Genre(Feat) = "var"
 
 IsAnchored = Bool
 IsRecent = Bool
@@ -49,14 +49,14 @@ VarMember = Bay
 VarSpots = Bays
 
 VarSpots & WholeSpots -> KindWord
-  KindWord = "" when Length(WholeSpots) = 0 & Length(VarSpots) = 0
-  KindWord = "no" when Length(WholeSpots) = 0 & Length(VarSpots) != 0
+  KindWord = "" when Length(VarSpots) = 0 & Length(WholeSpots) = 0
+  KindWord = "no" when Length(VarSpots) != 0 & Length(WholeSpots) = 0
   KindWord = "yes" when Length(WholeSpots) != 0
 
 VarSpots & WholeSpots -> LatestSpot
-  LatestSpot = 0 when Length(WholeSpots) = 0 & Length(VarSpots) = 0
+  LatestSpot = 0 when Length(VarSpots) = 0 & Length(WholeSpots) = 0
   LatestSpot = Foremost(Bays = Skipped(VarSpots & Length(VarSpots) - 1))
-    when Length(WholeSpots) = 0 & Length(VarSpots) != 0
+    when Length(VarSpots) != 0 & Length(WholeSpots) = 0
   LatestSpot = Foremost(Bays = Skipped(WholeSpots & Length(WholeSpots) - 1))
     when Length(WholeSpots) != 0
 

@@ -129,8 +129,8 @@ Expr & Helping & Roast -> Ladled
   )
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
   Ladled = Scooped(Expr & Helping & Roast)
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+    when (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+      | At(Steps(Expr) & Length(Steps(Expr))) = Nothing
 
 Expr & Helping & Roast -> Scooped
   Scooped = Piped(
@@ -291,9 +291,7 @@ Loin & Precept -> Chine
 Loin & Precept -> IsCuttable
   Claim = Claim(Precept)
   IsCuttable
-    = (Stripe(Notion = Claim) = Invoking
-         & Text(Title(Notion = Claim)) = Text(Title(Task(Loin)))
-         & Length(Notions(Notion = Claim)) = Length(Intake(Task(Loin)))
+    = (IsRepeating(Bundles = Packings(Arguments = Bites(Loin & Precept))) = False
          & Length(
              Filtered(
                Bays(Bay = Length(Notions(Notion = Claim)))
@@ -301,17 +299,19 @@ Loin & Precept -> IsCuttable
              )
            ) = 0
          & Length(Filtered(Bites(Loin & Precept) & IsEdible(Expr & Loin) = False)) = 0
-         & IsRepeating(Bundles = Packings(Arguments = Bites(Loin & Precept))) = False)
+         & Length(Notions(Notion = Claim)) = Length(Intake(Task(Loin)))
+         & Stripe(Notion = Claim) = Invoking
+         & Text(Title(Notion = Claim)) = Text(Title(Task(Loin))))
 
 Loin & Precepts -> Shank
   Shank = Filtered(Precepts & Chine(Loin & Precept) != 0)
 
 Loin & Shank -> Roast | Nothing
   Roast = Roast(
-    Joints = Length(Bites(Loin & Precept)) - 1
+    Flitch = Chine(Loin & Precept) - 1
     & Loin
     & Precept
-    & Flitch = Chine(Loin & Precept) - 1
+    & Joints = Length(Bites(Loin & Precept)) - 1
   )
     when First(Precepts = Shank) = Precept
 
@@ -337,12 +337,12 @@ Notion -> Bites
   Bites = Broiled(Notions(Notion))
     when Stripe(Notion) = Invoking & Title(Notion) = ("Append" | "Joined" | "List" | "String")
   Bites = Broiled(Pieces = Template)
-    when Stripe(Notion) = Unfathomed & Operand(Expr(Notion)) = Template
-  Bites = List() when Stripe(Notion) = Verbatim & Pointed(Notion) = "\"\""
+    when Operand(Expr(Notion)) = Template & Stripe(Notion) = Unfathomed
+  Bites = List() when Pointed(Notion) = "\"\"" & Stripe(Notion) = Verbatim
   Bites = List(Expr(Notion))
-    when (Stripe(Notion) = Invoking & Title(Notion) != ("Append" | "Joined" | "List" | "String"))
-      | (Stripe(Notion) = Unfathomed & Operand(Expr(Notion)) != Template)
-      | (Stripe(Notion) = Verbatim & Pointed(Notion) != "\"\"")
+    when (Operand(Expr(Notion)) != Template & Stripe(Notion) = Unfathomed)
+      | (Pointed(Notion) != "\"\"" & Stripe(Notion) = Verbatim)
+      | (Stripe(Notion) = Invoking & Title(Notion) != ("Append" | "Joined" | "List" | "String"))
       | Stripe(Notion) = (Conferring | Forking | Naming | Parting | Tallying)
 
 Notions -> Broiled
@@ -401,13 +401,13 @@ Precepts & Ranks & Task -> Carving | Rebuff
     Items = Garnished(Precepts = Stock & Roast)
     & Ranks = List(Stock & (Precept -> Rank = Rank(Precept)))
   )
-    when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
-      & IsCarvable(Precepts = Stock & Roast)
+    when IsCarvable(Precepts = Stock & Roast)
+      & Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
+  Carving = Finding(Items = List() & Ranks = List())
+    when IsCarvable(Precepts = Stock & Roast) = False
+      & Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
   Carving = Finding(Items = List() & Ranks = List())
     when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Nothing
-  Carving = Finding(Items = List() & Ranks = List())
-    when Roast(Loin(Task) & Shank(Loin(Task) & Precepts = Stock)) = Roast
-      & IsCarvable(Precepts = Stock & Roast) = False
   Stock = Filtered(
     Precepts
     & (Contains(Contained = Rank(Precept) & Ranks) = False
@@ -421,34 +421,34 @@ Precepts & Roast -> Garnished | Rebuff
     & Expr = Platter(Joints = 1 & Precepts & Roast)
     & Roast
   )
-    when Length(Fare) != 0 & (Joints(Roast) = 1 | Length(Fare(Joints = 1 & Loin(Roast) & Precepts)) != 0)
+    when (Joints(Roast) = 1 | Length(Fare(Joints = 1 & Loin(Roast) & Precepts)) != 0) & Length(Fare) != 0
   Rebuff = "{Label(Task(Loin(Roast)))}: no law speaks of a {Menu(Loin(Roast))} of one"
-    when Length(Fare) != 0 & Joints(Roast) != 1 & Length(Fare(Joints = 1 & Loin(Roast) & Precepts)) = 0
+    when Joints(Roast) != 1 & Length(Fare(Joints = 1 & Loin(Roast) & Precepts)) = 0 & Length(Fare) != 0
   Rebuff = "{Label(Task(Loin(Roast)))}: no law speaks of an empty {Menu(Loin(Roast))}"
     when Length(Fare) = 0
 
 Precepts & Roast -> IsCarvable
   IsCarvable
-    = (Wrapped(Task(Loin)) = ""
+    = (((Flitch(Roast) = 1 & Joints(Roast) = 2) | Sinew(Loin) != "Byte")
          & (Joints(Roast) = 1 | Joints(Roast) = 2)
-         & (Sinew(Loin) != "Byte" | (Joints(Roast) = 2 & Flitch(Roast) = 1))
-         & Length(Shank(Loin & Precepts)) = 1
-         & Length(Filtered(Precepts & IsCuttable(Loin & Precept) = False)) = 0
-         & Length(Fare(Joints = 0 & Loin & Precepts)) <= 1
-         & Length(Fare(Joints = 1 & Loin & Precepts)) < Joints(Roast)
-         & Length(Fare(Joints = 0 & Loin & Precepts)) + Length(Fare(Joints = 1 & Loin & Precepts))
-             + 1 = Length(Precepts)
          & IsRaw(
              Expr = Simmered(Expr(Notion = Worth(Precept(Roast))) & Notion = Name(Title = "") & Task(Loin))
              & Loin
            ) = False
+         & Length(Fare(Joints = 0 & Loin & Precepts)) + Length(Fare(Joints = 1 & Loin & Precepts))
+             + 1 = Length(Precepts)
+         & Length(Fare(Joints = 0 & Loin & Precepts)) <= 1
+         & Length(Fare(Joints = 1 & Loin & Precepts)) < Joints(Roast)
          & Length(
              Filtered(
                (Fare(Joints = 0 & Loin & Precepts) then Fare(Joints = 1 & Loin & Precepts))
                & (IsRaw(Expr(Notion = Worth(Precept)) & Loin)
                     | IsSpilt(Expr(Notion = Worth(Precept)) & Loin))
              )
-           ) = 0)
+           ) = 0
+         & Length(Filtered(Precepts & IsCuttable(Loin & Precept) = False)) = 0
+         & Length(Shank(Loin & Precepts)) = 1
+         & Wrapped(Task(Loin)) = "")
   Loin = Loin(Roast)
 
 Relish = Expr

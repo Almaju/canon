@@ -1,7 +1,7 @@
 LetterSames & SignCode -> SameSign
   SameSign = Substring(
-    Text = LetterSames
-    & From = Quotient(SignCode - 40 & 3) + 1
+    From = Quotient(SignCode - 40 & 3) + 1
+    & Text = LetterSames
     & To = Quotient(SignCode - 40 & 3) + 1
   )
 

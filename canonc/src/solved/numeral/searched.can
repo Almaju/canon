@@ -61,14 +61,14 @@ Charted & Duty & Plans & Radix & Samples & Searched -> Screened
 
 Consequence & Radix & Sample -> Toll
   Toll = 0 - 1
-    when Notches(Consequence) < 1000000000
+    when (Quantity = 1) != IsBelow(Sample)
+      & Notches(Consequence) < 1000000000
       & Token(Consequence) = Quantity
-      & (Quantity = 1) != IsBelow(Sample)
   Toll = 0 - 1 when Notches(Consequence) >= 1000000000
   Toll = Notches(Consequence)
-    when Notches(Consequence) < 1000000000
+    when (Quantity = 1) = IsBelow(Sample)
+      & Notches(Consequence) < 1000000000
       & Token(Consequence) = Quantity
-      & (Quantity = 1) = IsBelow(Sample)
   Toll = Tariff(Digits & Radix & Sample & Notches(Consequence))
     when Notches(Consequence) < 1000000000 & Token(Consequence) = Digits
 
@@ -76,9 +76,9 @@ Contestant = Laureate
 
 Contestant & Laureate -> IsPreferred
   IsPreferred
-    = (Cost(Laureate = Contestant) * 3 < Cost(Laureate) * 4
-         & (Cost(Laureate = Contestant) < Cost(Laureate)
-              | Load(Laureate = Contestant) < Load(Laureate)))
+    = ((Cost(Laureate = Contestant) < Cost(Laureate)
+            | Load(Laureate = Contestant) < Load(Laureate))
+         & Cost(Laureate = Contestant) * 3 < Cost(Laureate) * 4)
     when Load(Laureate = Contestant) < Load(Laureate)
   IsPreferred
     = (Cost(Laureate = Contestant) * 4 < Cost(Laureate) * 3
@@ -146,11 +146,11 @@ Demand = Span
 
 Digits & Notches & Radix & Sample -> Tariff
   Tariff = 0 - 1
-    when Wrapped(Reckoning(Digits & Radix)) != Wrapped(Sample)
-      | Length(Filtered(Digits & (Int < 0 | Int >= Radix))) != 0
+    when Length(Filtered(Digits & (Int < 0 | Int >= Radix))) != 0
+      | Wrapped(Reckoning(Digits & Radix)) != Wrapped(Sample)
   Tariff = Notches + 16 * Nullity(Digits)
-    when Wrapped(Reckoning(Digits & Radix)) = Wrapped(Sample)
-      & Length(Filtered(Digits & (Int < 0 | Int >= Radix))) = 0
+    when Length(Filtered(Digits & (Int < 0 | Int >= Radix))) = 0
+      & Wrapped(Reckoning(Digits & Radix)) = Wrapped(Sample)
 
 Digits -> Nullity
   Nullity = 0 when At(Digits & Length(Digits)) = Int & Int != 0
@@ -182,8 +182,8 @@ Searched = Laureates & Residues & Wider
 
 Span & Wider -> Narrower
   Narrower = List(Span)
-    when Length(Wider) = 0 | Latitude(Span) < Latitude(Span = Hull(Spans = Wider))
-  Narrower = Wider when Length(Wider) != 0 & Latitude(Span) >= Latitude(Span = Hull(Spans = Wider))
+    when Latitude(Span) < Latitude(Span = Hull(Spans = Wider)) | Length(Wider) = 0
+  Narrower = Wider when Latitude(Span) >= Latitude(Span = Hull(Spans = Wider)) & Length(Wider) != 0
 
 Span -> Latitude
   Latitude = Totted(Reach = Most(Span) & Stretch = 0 - Nethermost(Span))

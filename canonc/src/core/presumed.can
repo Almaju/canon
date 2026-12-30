@@ -5,8 +5,8 @@ Slot from decision
 
 Expr & Kind & Node & Setting & Slot & Wanted -> Presumed
   IsPresumed
-    = (Slot = 1
-         & Head(Kind = Wanted) != ""
+    = (Head(Kind = Wanted) != ""
+         & Slot = 1
          & Suiting(Glossary(Setting) & Kind & Wanted) != "outright")
   Presumed = List() when IsPresumed = False
   Presumed = Unasked(Expr & Kinds = List() & Node & Setting & Title(Head(Kind = Wanted)))

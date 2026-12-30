@@ -46,7 +46,7 @@ Contrition = Expr
 
 Expr & Provisos & Task -> IsRecited
   IsRecited
-    = (Length(Provisos) != 0 & Ingress(Task) != "String" & IsSaying(Expr & Title = "String"))
+    = (Ingress(Task) != "String" & IsSaying(Expr & Title = "String") & Length(Provisos) != 0)
 
 Forebear = Title
 Hallmark = Expr
@@ -94,15 +94,15 @@ Provisos & Task & Umbrage & Wardrobe -> Misgiving
 Provisos & Task & Umbrage -> Contrition
   Apologia = Apologia(Provisos & Title = "{Title(Task)}Refused" & Umbrage)
   Contrition = Apologia
-    when Text(Wrapped(Task)) != "" & IsRecited(Expr = Apologia & Provisos & Task) = False
+    when IsRecited(Expr = Apologia & Provisos & Task) = False & Text(Wrapped(Task)) != ""
   Contrition = Branched(
     Arms = List(Limbed(Expr = Apologia & Type = Simply(Title = "String")))
     & Expr = Manuscript(Task)
   )
-    when Text(Wrapped(Task)) != "" & IsRecited(Expr = Apologia & Provisos & Task)
-  Contrition = Expr(Proviso) when Text(Wrapped(Task)) = "" & First(Provisos) = Proviso
+    when IsRecited(Expr = Apologia & Provisos & Task) & Text(Wrapped(Task)) != ""
+  Contrition = Expr(Proviso) when First(Provisos) = Proviso & Text(Wrapped(Task)) = ""
   Contrition = Turned(Expr = Wrought(Title = "List") & Title(Task))
-    when Text(Wrapped(Task)) = "" & First(Provisos) = Nothing
+    when First(Provisos) = Nothing & Text(Wrapped(Task)) = ""
 
 Provisos & Title & Umbrage -> Apologia
   Apologia = Expr(Proviso) when First(Provisos) = Proviso

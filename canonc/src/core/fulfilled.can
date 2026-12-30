@@ -46,8 +46,8 @@ Glossary & IsMethodical & Passage -> Fulfilled
 
 Glossary & IsMethodical & Passage -> Mandate
   Mandate = Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Quest(Passage) & 1)
-    when IsMethodical & Answering(Passage) != "Order"
-  Mandate = Quest(Passage) when IsMethodical = False | Answering(Passage) = "Order"
+    when Answering(Passage) != "Order" & IsMethodical
+  Mandate = Quest(Passage) when Answering(Passage) = "Order" | IsMethodical = False
 
 Glossary & Passage & Traces -> Abrupt
   Abrupt = List(
@@ -88,14 +88,11 @@ Glossary & Passage -> Hooked
 
 Glossary & Trace -> IsShowing
   IsShowing
-    = (Length(Barred(Kinds = Escaping)) != 0
-         & Contains(
-             Contained = False
-             & List(
-                 Barred(Kinds = Escaping)
-                 & (Kind -> Bool = IsShown(Depth = 0 & Glossary & Kind))
-               )
-           ) = False)
+    = (Contains(
+           Contained = False
+           & List(Barred(Kinds = Escaping) & (Kind -> Bool = IsShown(Depth = 0 & Glossary & Kind)))
+         ) = False
+         & Length(Barred(Kinds = Escaping)) != 0)
     when Trace = Escaping
   IsShowing = False when Trace != Escaping
 
@@ -128,4 +125,4 @@ Passage & Traces -> Breakout
   Breakout = Passage when First(Traces) = Nothing
 
 Passage -> IsIdle
-  IsIdle = (Length(Laws(Passage)) = 0 & IsEntry(Passage) = False)
+  IsIdle = (IsEntry(Passage) = False & Length(Laws(Passage)) = 0)

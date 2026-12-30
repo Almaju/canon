@@ -29,8 +29,8 @@ BlockStarts & BlockStop -> NextStart
 
 BlockStarts & ScanLine -> IsAtMargin
   IsAtMargin
-    = (ScanLine != ""
-         & Contains(" \t\r)]}}" & Substring(Text(ScanLine) & From = 1 & To = 1)) = False)
+    = (Contains(" \t\r)]}}" & Substring(Text(ScanLine) & From = 1 & To = 1)) = False
+         & ScanLine != "")
     when Length(BlockStarts) != 0
   IsAtMargin = (Trimmed(Text(ScanLine)) != "") when Length(BlockStarts) = 0
 

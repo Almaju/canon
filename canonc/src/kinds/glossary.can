@@ -11,15 +11,15 @@ Applied & Glossary -> Coinage
 
 Applied & Known -> Plumbed
   Plumbed = Applied
-    when Stated(Known) = Declared
-      & Length(Kinds(Applied)) != 0
+    when Length(Kinds(Applied)) != 0
       & Length(Kinds(Applied)) != Length(Parameters(Declared))
+      & Stated(Known) = Declared
   Plumbed = Applied when Stated(Known) = Nothing
   Plumbed = Filled(Kind = Purport(Known) & Bindings(Kinds(Applied) & Parameters(Declared)))
-    when Stated(Known) = Declared
-      & Length(Kinds(Applied)) != 0
+    when Length(Kinds(Applied)) != 0
       & Length(Kinds(Applied)) = Length(Parameters(Declared))
-  Plumbed = Purport(Known) when Stated(Known) = Declared & Length(Kinds(Applied)) = 0
+      & Stated(Known) = Declared
+  Plumbed = Purport(Known) when Length(Kinds(Applied)) = 0 & Stated(Known) = Declared
 
 Applied -> Inborn
   Inborn = Applied when Title(Applied) != ("Byte" | "False" | "True")
@@ -32,10 +32,10 @@ Chain = List(Kind)
 Chain & Glossary -> Chained
   Beneath = Beneath(Glossary & Kind = Root(Chain))
   Chained = Chain
-    when Kind(Root(Chain)) = Applied & (Length(Chain) > 50 | Kind(Beneath) = Kind(Applied))
+    when (Kind(Beneath) = Kind(Applied) | Length(Chain) > 50) & Kind(Root(Chain)) = Applied
   Chained = Chain when Kind(Root(Chain)) != Applied
   Chained = Chained(Chain = (Chain then Kind(Beneath)) & Glossary)
-    when Kind(Root(Chain)) = Applied & Length(Chain) <= 50 & Kind(Beneath) != Kind(Applied)
+    when Kind(Beneath) != Kind(Applied) & Kind(Root(Chain)) = Applied & Length(Chain) <= 50
 
 Chain -> Root
   Root = Kind when At(Chain & Length(Chain)) = Kind
@@ -60,21 +60,21 @@ Glossary = Coined & Distant & Vocabulary
 Glossary & Kind & Strides -> Alighted
   Alighted = Alighted(Glossary & Kind = Kind(Beneath) & Strides = Strides - 1)
     when Kind = Applied & Kind(Beneath) != Kind(Applied) & Strides > 0
+  Alighted = Kind when (Kind(Beneath) = Kind(Applied) | Strides <= 0) & Kind = Applied
   Alighted = Kind when Kind != Applied
-  Alighted = Kind when Kind = Applied & (Kind(Beneath) = Kind(Applied) | Strides <= 0)
   Beneath = Beneath(Glossary & Kind)
 
 Glossary & Kind & Title -> IsRead
   IsRead
-    = IsJson(Glossary & Kind)
-        & (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
-             | IsListed(Glossary & Kind = Simple(Title)))
+    = (Form(Kind = Root(Glossary & Kind = Simple(Title))) = ("cases" | "outcomes" | "parts")
+           | IsListed(Glossary & Kind = Simple(Title)))
+        & IsJson(Glossary & Kind)
 
 Glossary & Kind -> Beneath
   Beneath = Coinage(Applied & Glossary)
-    when Kind = Applied & Inborn(Applied) = Kind & IsPrimitive(Title(Applied)) = False
+    when Inborn(Applied) = Kind & IsPrimitive(Title(Applied)) = False & Kind = Applied
   Beneath = Inborn(Applied)
-    when Kind = Applied & (Inborn(Applied) != Kind | IsPrimitive(Title(Applied)))
+    when (Inborn(Applied) != Kind | IsPrimitive(Title(Applied))) & Kind = Applied
   Beneath = Kind when Kind != Applied
 
 Glossary & Kind -> Chain
@@ -154,9 +154,9 @@ Passage -> Answered
 Passage -> Answering
   Answering = "" when IsEntry(Passage)
   Answering = Head(Kind = Answered(Passage))
-    when IsEntry(Passage) = False & Head(Kind = Answered(Passage)) != "Future"
+    when Head(Kind = Answered(Passage)) != "Future" & IsEntry(Passage) = False
   Answering = Head(Kind = Asking(Foremost(Kinds = Within(Kind = Answered(Passage)))))
-    when IsEntry(Passage) = False & Head(Kind = Answered(Passage)) = "Future"
+    when Head(Kind = Answered(Passage)) = "Future" & IsEntry(Passage) = False
 
 Passage -> IsEntry
   IsEntry
@@ -174,7 +174,7 @@ Stated = Declared | Nothing
 Strides = Int
 
 Title & Vocabulary -> Known
-  Known = Known(Purport = Untold & Passes = List() & Stated = Nothing)
+  Known = Known(Passes = List() & Purport = Untold & Stated = Nothing)
     when Value(Key = Title & Vocabulary) = Nothing
   Known = Value when Value(Key = Title & Vocabulary) = Value
 

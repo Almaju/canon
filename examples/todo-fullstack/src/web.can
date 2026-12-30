@@ -30,9 +30,9 @@ Nothing -> ClearButton
 
 Nothing -> Filters
   Filters = Paragraph(
-    Html = "{NavLink(Href = "/" & Msg = "path" & Html = "All")} · {
-      NavLink(Href = "/actives" & Msg = "path" & Html = "Active")
-    } · {NavLink(Href = "/faites" & Msg = "path" & Html = "Done")}"
+    Html = "{NavLink(Href = "/" & Html = "All" & Msg = "path")} · {
+      NavLink(Href = "/actives" & Html = "Active" & Msg = "path")
+    } · {NavLink(Href = "/faites" & Html = "Done" & Msg = "path")}"
   )
 
 Nothing -> Init
@@ -43,4 +43,4 @@ Nothing -> Init
   )
 
 Nothing -> LoadButton
-  LoadButton = Button(Endpoint = "/todos" & Msg = "load" & Html = "Load todos from the server")
+  LoadButton = Button(Endpoint = "/todos" & Html = "Load todos from the server" & Msg = "load")

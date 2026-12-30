@@ -20,25 +20,25 @@ Known = Declared
 
 Known & Shelf -> Filler | Nothing
   Filler = Asked(Nodes = List(Node(Quoted(List(Piece(Words = "…"))))) & Word = "List")
-    when Node(Known) != Word & Flat(Node(Known)) = "List(Text)"
+    when Flat(Node(Known)) = "List(Text)" & Node(Known) != Word
   Filler = Settled(Shelf & Title = Text(Word)) when Node(Known) = Word
-  Nothing when Node(Known) != Word & Flat(Node(Known)) != "List(Text)"
+  Nothing when Flat(Node(Known)) != "List(Text)" & Node(Known) != Word
 
 Labels = List(Text)
 Made = Node
 
 Node & Samples & Stock -> Samples
   Samples = Samples
-    when Node = Asked
-      & (IsProduct(Stock & Title = Text(Word(Asked))) = False | IsFilled(Nodes(Asked)) = False)
+    when (IsFilled(Nodes(Asked)) = False | IsProduct(Stock & Title = Text(Word(Asked))) = False)
+      & Node = Asked
   Samples = Samples
-    when Node = Called & IsConcrete(Node = Given(Called)) & Flat(Node = Given(Called)) = ("\"\"" | "0")
+    when Flat(Node = Given(Called)) = ("0" | "\"\"") & IsConcrete(Node = Given(Called)) & Node = Called
+  Samples = Samples when IsConcrete(Node = Given(Called)) = False & Node = Called
   Samples = Samples when Node != (Asked | Called)
-  Samples = Samples when Node = Called & IsConcrete(Node = Given(Called)) = False
   Samples = Samples(Key = "={Word(Asked)}" & Node & Samples)
-    when Node = Asked & IsProduct(Stock & Title = Text(Word(Asked))) & IsFilled(Nodes(Asked))
+    when IsFilled(Nodes(Asked)) & IsProduct(Stock & Title = Text(Word(Asked))) & Node = Asked
   Samples = Samples(Key = Text(Word(Called)) & Node = Given(Called) & Samples)
-    when Node = Called & IsConcrete(Node = Given(Called)) & Flat(Node = Given(Called)) != ("\"\"" | "0")
+    when Flat(Node = Given(Called)) != ("0" | "\"\"") & IsConcrete(Node = Given(Called)) & Node = Called
 
 Node & Shelf -> Recipe
   Imported = Sorted(
@@ -79,7 +79,7 @@ Node -> Labels
   )
 
 Nodes -> IsFilled
-  IsFilled = (Length(Nodes) != 0 & Length(Filtered(Nodes & IsConcrete(Node) = False)) = 0)
+  IsFilled = (Length(Filtered(Nodes & IsConcrete(Node) = False)) = 0 & Length(Nodes) != 0)
 
 Offer & Shelf & Trail -> Asking
   Asking = Asked(
@@ -87,9 +87,9 @@ Offer & Shelf & Trail -> Asking
       Filtered(Inputs(Passage(Offer)) & Head(Node) != "Nothing")
       & (Node -> Asking
           Asking = Made(Shelf & Title = Text(Word) & Trail)
-            when Node = Word & Length(Head(Node)) > 1
+            when Length(Head(Node)) > 1 & Node = Word
+          Asking = Node when Length(Head(Node)) <= 1 & Node = Word
           Asking = Node when Node != Word
-          Asking = Node when Node = Word & Length(Head(Node)) <= 1
         )
     )
     & Word = Text(Outcome(Offer))
@@ -118,9 +118,9 @@ Settled = Node
 
 Shelf & Title & Trail -> Brewed
   Brewed = Asking(Offer(Spring) & Shelf & Trail = (Trail then Text(Title)))
-    when Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing & Spring(Shelf & Title) = Spring
+    when Spring(Shelf & Title) = Spring & Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing
   Brewed = Dressed(Shelf & Title & Trail)
-    when Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing | Spring(Shelf & Title) = Nothing
+    when Spring(Shelf & Title) = Nothing | Value(Key = Text(Title) & Map = Samples(Shelf)) != Nothing
 
 Shelf & Title & Trail -> Dressed
   Dressed = Asked(
@@ -171,9 +171,9 @@ Shelf & Title -> Offshoots
 Shelf & Title -> Settled | Nothing
   Settled = Node when Value(Key = Text(Title) & Map = Samples(Shelf)) = Node
   Settled = Node(Filler(Known(Shelf & Title) & Shelf))
-    when Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing & Primal(Title) = Nothing
+    when Primal(Title) = Nothing & Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing
   Settled = Node(Primal)
-    when Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing & Primal(Title) = Primal
+    when Primal(Title) = Primal & Value(Key = Text(Title) & Map = Samples(Shelf)) = Nothing
 
 Shelf & Title -> Spring | Nothing
   Spring = First(
@@ -181,9 +181,9 @@ Shelf & Title -> Spring | Nothing
       List(
         Filtered(
           Finals(Shelf)
-          & (Outcome(Offer) = Text(Title)
-               & Contains(Asks(Offer) & Text(Title)) = False
-               & Joint(Mark = "," & Texts = Refusals(Offer)) != "Nothing")
+          & (Contains(Asks(Offer) & Text(Title)) = False
+               & Joint(Mark = "," & Texts = Refusals(Offer)) != "Nothing"
+               & Outcome(Offer) = Text(Title))
         )
         & (Offer -> Spring = Spring(Offer & Reach = Length(Asks(Offer))))
       )

@@ -6,7 +6,7 @@ Board & Reply -> Board
   Board = Board when At(Free(Board) & Rank(Board)) = Nothing
   Board = Board when Over(Board)
   Board = ReplacedAt(Board & Nought & Position = Square)
-    when Over(Board) = False & At(Free(Board) & Rank(Board)) = Square
+    when At(Free(Board) & Rank(Board)) = Square & Over(Board) = False
 
 Board -> Rank
   Rank = Drawn(Bound = Length(Free(Board)) & Next(Seed(Spelled(Board)))) + 1

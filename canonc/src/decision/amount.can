@@ -30,11 +30,11 @@ Decimals -> Scale
 Digits = Text
 
 Holds & Magnitude -> Digits
-  Digits = "" when Magnitude = 0 | Holds = 0
+  Digits = "" when Holds = 0 | Magnitude = 0
   Digits = "{Quotient(Magnitude * 10 & Holds)}{
     Digits(Holds & Magnitude = Remainder(Magnitude * 10 & Holds))
   }"
-    when Magnitude != 0 & Holds != 0
+    when Holds != 0 & Magnitude != 0
 
 Holds & Magnitude -> Tenths
   Tenths = "" when Magnitude = 0
@@ -52,17 +52,17 @@ Magnitude & Measure -> IsCounted
 
 Measure -> Converted | Nothing
   Converted = Quotient(Magnitude * Holds(Measure) & Scale(Decimals(Decimal(Measure))))
-    when Magnitude(Measure) = Magnitude
-      & Holds(Measure) != 0
+    when Holds(Measure) != 0
+      & IsCounted(Magnitude & Measure)
+      & Magnitude(Measure) = Magnitude
       & Scale(Decimals(Decimal(Measure))) != 0
-      & IsCounted(Magnitude & Measure)
   Nothing
-    when Magnitude(Measure) = Magnitude
-      & Holds(Measure) != 0
+    when Holds(Measure) != 0
+      & IsCounted(Magnitude & Measure)
+      & Magnitude(Measure) = Magnitude
       & Scale(Decimals(Decimal(Measure))) = 0
-      & IsCounted(Magnitude & Measure)
   Nothing
-    when Magnitude(Measure) = Magnitude & Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False
+    when Holds(Measure) != 0 & IsCounted(Magnitude & Measure) = False & Magnitude(Measure) = Magnitude
   Nothing when Holds(Measure) = 0
 
 Measure -> Magnitude | Nothing

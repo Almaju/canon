@@ -29,8 +29,8 @@ Expr & Task -> Soldered
   )
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
   Soldered = Tacked(Notion(Expr) & Task)
-    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
-      | (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+    when (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+      | At(Steps(Expr) & Length(Steps(Expr))) = Nothing
 
 Facet = Title
 Halves = Arguments
@@ -47,14 +47,14 @@ Ingot & Precept -> IsMolten
   Claim = Claim(Precept)
   Core = Leading(Notions(Notion = Claim))
   IsMolten
-    = (Text(Title(Notion = Claim)) = Text(Facet(Ingot))
-         & Length(Notions(Notion = Claim)) = 1
-         & Text(Title(Notion = Core)) = Text(Title(Task(Ingot)))
-         & Length(Notions(Notion = Core)) = Length(Intake(Task(Ingot))))
+    = (Length(Notions(Notion = Claim)) = 1
+         & Length(Notions(Notion = Core)) = Length(Intake(Task(Ingot)))
+         & Text(Title(Notion = Claim)) = Text(Facet(Ingot))
+         & Text(Title(Notion = Core)) = Text(Title(Task(Ingot))))
     when Facet(Ingot) != ""
   IsMolten
-    = (Text(Title(Notion = Claim)) = Text(Title(Task(Ingot)))
-         & Length(Notions(Notion = Claim)) = Length(Intake(Task(Ingot))))
+    = (Length(Notions(Notion = Claim)) = Length(Intake(Task(Ingot)))
+         & Text(Title(Notion = Claim)) = Text(Title(Task(Ingot))))
     when Facet(Ingot) = ""
 
 Ingot & Precept -> IsWeld
@@ -137,20 +137,20 @@ Ingots & Precepts & Task -> Smelted | Rebuff
 
 Ingots & Precepts -> IsSound
   IsSound
-    = (Length(
-           Filtered(
-             Ingots
-             & (Length(Filtered(Crucible(Ingot & Precepts) & IsWeld(Ingot & Precept))) != 1
-                  | Length(Filtered(Crucible(Ingot & Precepts) & IsBlank(Notion = Worth(Precept))))
-                      != 1)
-           )
-         ) = 0
-         & (Length(Ingots) != 1 | Length(Filtered(Precepts & IsGraded(Precept))) != 0)
+    = ((Length(Filtered(Precepts & IsGraded(Precept))) != 0 | Length(Ingots) != 1)
          & Folded(
              Ingots
              & Int = 0
              & (Ingot & Int -> Int = Int + Length(Crucible(Ingot & Precepts)))
-           ) = Length(Precepts))
+           ) = Length(Precepts)
+         & Length(
+             Filtered(
+               Ingots
+               & (Length(Filtered(Crucible(Ingot & Precepts) & IsBlank(Notion = Worth(Precept))))
+                      != 1
+                    | Length(Filtered(Crucible(Ingot & Precepts) & IsWeld(Ingot & Precept))) != 1)
+             )
+           ) = 0)
 
 Ingots & Task -> Minted
   Minted
@@ -198,10 +198,10 @@ Ore = Expr
 Precept -> IsGraded
   Core = Leading(Notions(Notion = Claim(Precept)))
   IsGraded
-    = (Length(Notions(Notion = Claim(Precept))) != 1
-         | (Stripe(Notion = Worth(Precept)) = Forking
-              & Length(Notions(Notion = Core)) = 1
-              & IsSifted(Entrant = Leading(Notions(Notion = Core)) & Worth(Precept)) = False))
+    = ((IsSifted(Entrant = Leading(Notions(Notion = Core)) & Worth(Precept)) = False
+            & Length(Notions(Notion = Core)) = 1
+            & Stripe(Notion = Worth(Precept)) = Forking)
+         | Length(Notions(Notion = Claim(Precept))) != 1)
 
 Precepts & Ranks & Rulebook & Task -> Melding | Rebuff
   Ingots = Ingots(Rulebook & Task)
@@ -214,11 +214,11 @@ Precepts & Ranks & Rulebook & Task -> Melding | Rebuff
             ))
     & Ranks = List(Stock & (Precept -> Rank = Rank(Precept)))
   )
-    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock)
+    when IsSound(Ingots & Precepts = Stock) & Rump(Loin(Task)) != 0
   Melding = Finding(Items = List() & Ranks = List())
-    when Rump(Loin(Task)) = 0 | IsSound(Ingots & Precepts = Stock) = False
+    when IsSound(Ingots & Precepts = Stock) = False | Rump(Loin(Task)) = 0
   Smelted = Smelted(Ingots & Precepts = Stock & Task)
-    when Rump(Loin(Task)) != 0 & IsSound(Ingots & Precepts = Stock)
+    when IsSound(Ingots & Precepts = Stock) & Rump(Loin(Task)) != 0
   Stock = Filtered(
     Precepts
     & (Contains(Contained = Rank(Precept) & Ranks) = False
@@ -229,15 +229,15 @@ Recast = Precept
 
 Rulebook & Task -> Factors | Nothing
   Factors = Factors
-    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
+    when Item = Typedef
       & Length(Factors) >= 2
+      & Shape(Typedef) = Factors
+      & Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
   Nothing
-    when Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
-      & (Item != Typedef
-           | (Item = Typedef & Shape(Typedef) = Variants)
-           | (Item = Typedef & Shape(Typedef) = Factors & Length(Factors) < 2))
+    when ((Item = Typedef & Length(Factors) < 2 & Shape(Typedef) = Factors)
+         | (Item = Typedef & Shape(Typedef) = Variants)
+         | Item != Typedef)
+      & Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
 
 Rulebook & Task -> Ingots
   Ingots = List(Factors & (Type -> Ingot = Ingot(Facet = Stem(Named(Type)) & Task)))

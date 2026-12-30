@@ -188,104 +188,104 @@ Catalog & Factors & Items & Local & Offset -> Shipped
 
 Catalog & Factors & Items -> Portable
   Portable = False
-    when First(Factors) = Type
-      & Exponent(Type) = 1
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
+          != ("Bool" | "Byte" | "Float" | "Int")
+      & Rooted(Catalog & Items & Named(Type)) = "List"
+  Portable = False
+    when Exponent(Type) = 1
+      & First(Factors) = Type
       & Leased(Catalog & Items & Named(Type)) = False
       & Rooted(Catalog & Items & Named(Type))
           != ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit")
   Portable = False
-    when First(Factors) = Type
-      & Exponent(Type) = 1
-      & Leased(Catalog & Items & Named(Type)) = False
-      & Rooted(Catalog & Items & Named(Type)) = "List"
-      & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
-          != ("Bool" | "Byte" | "Float" | "Int")
-  Portable = False
-    when First(Factors) = Type & Exponent(Type) = 1 & Leased(Catalog & Items & Named(Type))
-  Portable = False when First(Factors) = Type & Exponent(Type) != 1
+    when Exponent(Type) = 1 & First(Factors) = Type & Leased(Catalog & Items & Named(Type))
+  Portable = False when Exponent(Type) != 1 & First(Factors) = Type
   Portable = Portable(Catalog & Factors = Skipped(Factors & 1) & Items)
-    when First(Factors) = Type
-      & Exponent(Type) = 1
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
+          = ("Bool" | "Byte" | "Float" | "Int")
+      & Rooted(Catalog & Items & Named(Type)) = "List"
+  Portable = Portable(Catalog & Factors = Skipped(Factors & 1) & Items)
+    when Exponent(Type) = 1
+      & First(Factors) = Type
       & Leased(Catalog & Items & Named(Type)) = False
       & Rooted(Catalog & Items & Named(Type))
           = ("Bool" | "Byte" | "Float" | "Int" | "String" | "Unit")
-  Portable = Portable(Catalog & Factors = Skipped(Factors & 1) & Items)
-    when First(Factors) = Type
-      & Exponent(Type) = 1
-      & Leased(Catalog & Items & Named(Type)) = False
-      & Rooted(Catalog & Items & Named(Type)) = "List"
-      & Rooted(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
-          = ("Bool" | "Byte" | "Float" | "Int")
   Portable = True when First(Factors) = Nothing
 
 Catalog & Inputs & Items -> Earthly
   Earthly = Earthly(Catalog & Inputs = Skipped(Inputs & 1) & Items)
     when First(Inputs) = Type
-      & Rooted(Catalog & Items & Named(Type)) != "Unit"
       & Leased(Catalog & Items & Named(Type)) = False
+      & Rooted(Catalog & Items & Named(Type)) != "Unit"
   Earthly = False when First(Inputs) = Nothing
   Earthly = True
-    when First(Inputs) = Type
-      & (Rooted(Catalog & Items & Named(Type)) = "Unit" | Leased(Catalog & Items & Named(Type)))
+    when (Leased(Catalog & Items & Named(Type)) | Rooted(Catalog & Items & Named(Type)) = "Unit")
+      & First(Inputs) = Type
 
 Catalog & Items & Named -> Keel | Nothing
   Keel = Factors
     when Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
       & Length(Factors) > 1
       & Length(Types(Type(Typedef))) = 0
+      & Shape(Typedef) = Factors
   Keel = Keel(Catalog & Items & Named(Type))
     when Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
-      & First(Factors) = Type
       & Exponent(Type) = 1
-  Nothing
-    when Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
       & First(Factors) = Type
-      & Exponent(Type) != 1
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
   Nothing
     when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) != 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
       & Shape(Typedef) = Factors
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef
       & Length(Factors) > 1
       & Length(Types(Type(Typedef))) != 0
+      & Shape(Typedef) = Factors
   Nothing
-    when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Factors & Length(Factors) = 0
+    when Declared(Catalog & Items & Named) = Typedef & Length(Factors) = 0 & Shape(Typedef) = Factors
   Nothing when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
 
 Catalog & Items & Named -> Leased
   Leased = False
-    when Stem(Named) != "Handle"
-      & Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) != 1
-  Leased = False
-    when Stem(Named) != "Handle"
-      & Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
-      & First(Factors) = Nothing
-  Leased = False
-    when Stem(Named) != "Handle"
-      & Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
-      & First(Factors) = Type
+    when Declared(Catalog & Items & Named) = Typedef
       & Exponent(Type) != 1
-  Leased = False
-    when Stem(Named) != "Handle"
-      & Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Variants
-  Leased = False when Stem(Named) != "Handle" & Declared(Catalog & Items & Named) = Nothing
-  Leased = Leased(Catalog & Items & Named(Type))
-    when Stem(Named) != "Handle"
-      & Declared(Catalog & Items & Named) = Typedef
-      & Shape(Typedef) = Factors
-      & Length(Factors) = 1
       & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  Leased = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & First(Factors) = Nothing
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  Leased = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & Length(Factors) != 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  Leased = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Variants
+      & Stem(Named) != "Handle"
+  Leased = False when Declared(Catalog & Items & Named) = Nothing & Stem(Named) != "Handle"
+  Leased = Leased(Catalog & Items & Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
       & Exponent(Type) = 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
   Leased = True when Stem(Named) = "Handle"
 
 Earthly = Bool
@@ -339,9 +339,9 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then Leb(Local)
         then 36
         then 0
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Opcode(Found & Scope & Type) != List(18)
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
           = ("Bool" | "Byte" | "Float" | "Int")
   Reclaimed
@@ -614,15 +614,15 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 0
         then 32
         then Leb(Local + 1)
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
-      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
+      & Opcode(Found & Scope & Type) != List(18)
       & Rooted(
           Catalog(Scope)
           & Items(Scope)
           & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
         ) = ("Bool" | "Byte" | "Float" | "Int")
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
   Reclaimed
     = 35
         then 0
@@ -741,12 +741,12 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then 0
         then 32
         then Leb(Local + 1)
-    when Opcode(Found & Scope & Type) != List(18)
-      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
-      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
       & Portable(Catalog(Scope) & Factors & Items(Scope))
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
   Reclaimed
     = 35
         then 0
@@ -888,46 +888,46 @@ Found & Local & Ringing & Scope & Type -> Reclaimed
         then Leb(Local + 1)
         then 32
         then Leb(Local + 2)
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Opcode(Found & Scope & Type) != List(18)
       & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "String"
   Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) != List(18)
-      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-  Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope))
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope))
+      & Opcode(Found & Scope & Type) != List(18)
   Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
-      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
-          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "Product" | "String")
+      & Opcode(Found & Scope & Type) != List(18)
+      & Portable(Catalog(Scope) & Factors & Items(Scope)) = False
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
   Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Nothing
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
-      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
+      & Opcode(Found & Scope & Type) != List(18)
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+  Reclaimed = Ringing
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
       & Rooted(
           Catalog(Scope)
           & Items(Scope)
           & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
         ) != ("Bool" | "Byte" | "Float" | "Int")
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
   Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) != List(18)
+    when Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
       & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
-      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
-      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
-      & Portable(Catalog(Scope) & Factors & Items(Scope)) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "Product" | "String")
   Reclaimed = Ringing
-    when Opcode(Found & Scope & Type) != List(18)
-      & Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
-      & Earthly(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
-      & Rooted(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
-      & Keel(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Nothing
+    when Leased(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+      & Opcode(Found & Scope & Type) != List(18)
   Reclaimed = Ringing when Opcode(Found & Scope & Type) = List(18)
 
 Keel = Factors

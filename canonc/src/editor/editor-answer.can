@@ -4,17 +4,17 @@ EditorAnswer = Text
 
 Sheets -> EditorAnswer
   EditorAnswer = ""
-    when Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")
-      & Json(Text = Text(Sheet(Nth = 2 & Sheets))) = MalformedJson
+    when Json(Text = Text(Sheet(Nth = 2 & Sheets))) = MalformedJson
+      & Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")
   EditorAnswer = "0:0:0:0:0:"
-    when Sheet(Nth = 1 & Sheets) = "heard" & Json(Text = Text(Sheet(Nth = 3 & Sheets))) = MalformedJson
+    when Json(Text = Text(Sheet(Nth = 3 & Sheets))) = MalformedJson & Sheet(Nth = 1 & Sheets) = "heard"
   EditorAnswer = DiagnosedReply(
     DiagnosticSheets = Sheets(Text = Sheet(Nth = 3 & Sheets))
     & FileUri = Sheet(Nth = 2 & Sheets)
   )
     when Sheet(Nth = 1 & Sheets) = "diagnosed"
   EditorAnswer = EditorHeard(Json & ServerVersion = Sheet(Nth = 2 & Sheets))
-    when Sheet(Nth = 1 & Sheets) = "heard" & Json(Text = Text(Sheet(Nth = 3 & Sheets))) = Json
+    when Json(Text = Text(Sheet(Nth = 3 & Sheets))) = Json & Sheet(Nth = 1 & Sheets) = "heard"
   EditorAnswer = EditorReply(EditorErrand = Sheet(Nth = 1 & Sheets) & Json & Sheets = Skipped(Sheets & 2))
-    when Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")
-      & Json(Text = Text(Sheet(Nth = 2 & Sheets))) = Json
+    when Json(Text = Text(Sheet(Nth = 2 & Sheets))) = Json
+      & Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")

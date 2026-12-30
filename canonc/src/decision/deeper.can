@@ -7,21 +7,21 @@ Facing = Verdict
 
 Glossary & Index & Kind & Node & State & Takers -> Faced | Nothing
   Faced = Casing(Kind & Node)
-    when Opted(Glossary & Kind) = Opted
+    when IsClimbing(Glossary & Kinds = Opted & State) = False
       & IsTaken(Index & Takers) = False
+      & Opted(Glossary & Kind) = Opted
       & Telling(Node & State) = Nothing
-      & IsClimbing(Glossary & Kinds = Opted & State) = False
   Faced = No
-    when Opted(Glossary & Kind) = Opted
+    when IsGone(Glossary & Kind(Telling) & Node & State)
       & IsTaken(Index & Takers) = False
+      & Opted(Glossary & Kind) = Opted
       & Telling(Node & State) = Telling
-      & IsGone(Glossary & Kind(Telling) & Node & State)
   Nothing
-    when Opted(Glossary & Kind) = Opted
+    when IsGone(Glossary & Kind(Telling) & Node & State) = False
       & IsTaken(Index & Takers) = False
+      & Opted(Glossary & Kind) = Opted
       & Telling(Node & State) = Telling
-      & IsGone(Glossary & Kind(Telling) & Node & State) = False
-  Nothing when Opted(Glossary & Kind) = Opted & IsTaken(Index & Takers)
+  Nothing when IsTaken(Index & Takers) & Opted(Glossary & Kind) = Opted
 
 Glossary & Index & Kinds & Nodes & State & Takers -> Facing | Nothing
   Facing = Faced

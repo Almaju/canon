@@ -48,13 +48,13 @@ Compass & Title & Weft -> Reknit
     when IsDistant(Title & Volume(Compass) & Volumes)
   Marks = Inserted(Key = Text(Title) & Map = Marks(Weft) & Value = True)
   Reknit = Weft(Distant & Marks & Vocabulary = Foreground(Compass & Title & Vocabulary(Weft)))
-    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
-      & Value(Entries(Volume(Compass)) & Key = Title) != Nothing
+    when Value(Entries(Volume(Compass)) & Key = Title) != Nothing
+      & Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
   Reknit = Weft(Distant & Marks & Vocabulary = Reconciled(Compass & Title & Vocabulary(Weft) & Volumes))
     when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) != Nothing
   Reknit = Weft(Weft & Distant & Marks)
-    when Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
-      & Value(Entries(Volume(Compass)) & Key = Title) = Nothing
+    when Value(Entries(Volume(Compass)) & Key = Title) = Nothing
+      & Value(Key = Text(Title) & Quarrels(Panorama(Compass))) = Nothing
   Volumes
     = Filtered(
           Holding(Index(Depot(Compass)) & Title)
@@ -281,8 +281,8 @@ Title & Volume & Volumes -> IsDistant
     & (Volume -> Lodging = Lodging(Volume))
   )
   IsDistant
-    = (Origin(Lodging) != "canon"
-         & Lodging != Lodging(Volume)
+    = (Lodging != Lodging(Volume)
+         & Origin(Lodging) != "canon"
          & Value(Key = Title & Routes(Volume)) = Nothing)
     when First(Homesites) = Lodging
   IsDistant = False when First(Homesites) = Nothing

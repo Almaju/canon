@@ -35,6 +35,6 @@ Rulebook & Tailor & Tasks -> Archivist | Rebuff
 
 Rulebook & Task -> IsListing
   IsListing
-    = (Length(Intake(Task)) = 1
-         & Base(Rulebook & Type = Lead(Types = Intake(Task))) = "String"
-         & Base(Rulebook & Type = Simply(Title(Task))) = "List")
+    = (Base(Rulebook & Type = Lead(Types = Intake(Task))) = "String"
+         & Base(Rulebook & Type = Simply(Title(Task))) = "List"
+         & Length(Intake(Task)) = 1)

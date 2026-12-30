@@ -27,13 +27,13 @@ GivenTitles = List(Text)
 
 GivenTitles & Statement -> NewTitle
   NewTitle = ""
-    when Statement = Item & Item != Arrow & Contains(Contained = ItemTitle(Item) & List = GivenTitles)
+    when Contains(Contained = ItemTitle(Item) & List = GivenTitles) & Item != Arrow & Statement = Item
+  NewTitle = "" when Item = Arrow & Statement = Item
   NewTitle = "" when Statement != Item
-  NewTitle = "" when Statement = Item & Item = Arrow
   NewTitle = ItemTitle(Item)
-    when Statement = Item
+    when Contains(Contained = ItemTitle(Item) & List = GivenTitles) = False
       & Item != Arrow
-      & Contains(Contained = ItemTitle(Item) & List = GivenTitles) = False
+      & Statement = Item
 
 HeadingText = Text
 
@@ -48,15 +48,15 @@ KeptLaws & OperatedTitles -> AnswerItems
       & ""
       & (Statement & Text -> Text
           Text = "{Text}d{Packed(Statement)}"
-            when Statement = Item
+            when Contains(Contained = ItemTitle(Item) & List = OperatedTitles)
               & Item != Arrow
-              & Contains(Contained = ItemTitle(Item) & List = OperatedTitles)
+              & Statement = Item
           Text = "{Text}{Packed(Statement)}"
-            when Statement = Item
+            when Contains(Contained = ItemTitle(Item) & List = OperatedTitles) = False
               & Item != Arrow
-              & Contains(Contained = ItemTitle(Item) & List = OperatedTitles) = False
+              & Statement = Item
+          Text = "{Text}{Packed(Statement)}" when Item = Arrow & Statement = Item
           Text = "{Text}{Packed(Statement)}" when Statement != Item
-          Text = "{Text}{Packed(Statement)}" when Statement = Item & Item = Arrow
         )
     )
   }"
@@ -82,18 +82,18 @@ RankedTable = RankCount & RankTable
 
 Statement -> HeadingText
   HeadingText = Packed(Item(Arrow(Arrow & Body = List(Expr)())))
-    when Statement = Item & Item = Arrow
+    when Item = Arrow & Statement = Item
+  HeadingText = Packed(Statement) when Item != Arrow & Statement = Item
   HeadingText = Packed(Statement) when Statement != Item
-  HeadingText = Packed(Statement) when Statement = Item & Item != Arrow
 
 Statements -> GivenTitles
   GivenTitles = Folded(
     Statements
     & GivenTitles = List(Text)()
     & (GivenTitles & Statement -> GivenTitles
-        GivenTitles = GivenTitles then ItemTitle(Item) when Statement = Item & Item != Arrow
+        GivenTitles = GivenTitles then ItemTitle(Item) when Item != Arrow & Statement = Item
+        GivenTitles = GivenTitles when Item = Arrow & Statement = Item
         GivenTitles = GivenTitles when Statement != Item
-        GivenTitles = GivenTitles when Statement = Item & Item = Arrow
       )
   )
 

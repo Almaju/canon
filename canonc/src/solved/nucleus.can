@@ -3,7 +3,7 @@ Leading from solved
 IsWrapping = Bool
 
 Notion -> IsWrapping
-  IsWrapping = (Stripe(Notion) = Invoking & Length(Notions(Notion)) = 1)
+  IsWrapping = (Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking)
 
 Notion -> Nucleus
   Nucleus = Leading(Notions(Notion)) when IsWrapping(Notion)

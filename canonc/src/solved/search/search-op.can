@@ -129,13 +129,13 @@ SortStem = Text
 
 Task & TypeFacts -> IsKeyed
   IsKeyed
-    = (SortPlace(TypeFacts) != 0
-         & Length(
-             Filtered(
-               Parameters(Arrow(Task))
-               & (Bound(Parameter) != Nothing & Text(Named(Parameter)) = SortStem)
-             )
-           ) != 0)
+    = (Length(
+           Filtered(
+             Parameters(Arrow(Task))
+             & (Bound(Parameter) != Nothing & Text(Named(Parameter)) = SortStem)
+           )
+         ) != 0
+         & SortPlace(TypeFacts) != 0)
   SortStem = Stem(
     Named(
       Type = RootType(

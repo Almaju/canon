@@ -31,9 +31,9 @@ Glossary & Kind & Lineage & Title -> IsRename
   IsRename
     = ((IsAmong(Kinds = Chain(Glossary & Kind = Own) & Quarry = Kind)
             | Length(Filtered(Chain(Glossary & Kind) & (Kind = Simple(Title)))) != 0)
+         & IsAmong(Kinds = Lineage & Quarry = Own) = False
          & Title != "False"
-         & Title != "True"
-         & IsAmong(Kinds = Lineage & Quarry = Own) = False)
+         & Title != "True")
   Own = Simple(Title)
 
 IsRename = Bool

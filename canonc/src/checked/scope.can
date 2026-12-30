@@ -2,11 +2,11 @@ Arm & Arms & Arrow & Number & Pattern & Quoted & Type & Types & Variant from can
 
 Arm & Manner & Registry & Title -> Brought
   Brought = Bases(Registry & Title) when Manner = "literal"
-  Brought = List(Text)() when Manner != "literal" & First(Awaited(Arm)) = Nothing
+  Brought = List(Text)() when First(Awaited(Arm)) = Nothing & Manner != "literal"
   Brought = Title(Type) then Bases(Registry & Title)
-    when Manner = "binding" & First(Awaited(Arm)) = Type
+    when First(Awaited(Arm)) = Type & Manner = "binding"
   Brought = Titles(Types = Types(Type)) then Tagged(Registry & Title(Type))
-    when Manner != ("binding" | "literal") & First(Awaited(Arm)) = Type
+    when First(Awaited(Arm)) = Type & Manner != ("binding" | "literal")
 
 Arm -> Awaited
   Awaited = Folded(
@@ -21,18 +21,18 @@ Arm -> Awaited
 Arms & Registry & Title -> Manner
   IsLiteral = (Length(Filtered(Arms & Length(Awaited(Arm)) = 0)) != 0)
   Manner = "binding"
-    when IsLiteral = False
-      & First(Arms) = Arm
-      & Length(Arms) = 1
+    when First(Arms) = Arm
       & IsKin(Registry & Title & Types = Awaited(Arm)) = False
+      & IsLiteral = False
+      & Length(Arms) = 1
   Manner = "literal" when IsLiteral
   Manner = "union"
-    when IsLiteral = False
-      & First(Arms) = Arm
-      & Length(Arms) = 1
+    when First(Arms) = Arm
       & IsKin(Registry & Title & Types = Awaited(Arm))
-  Manner = "union" when IsLiteral = False & First(Arms) = Arm & Length(Arms) != 1
-  Manner = "union" when IsLiteral = False & First(Arms) = Nothing
+      & IsLiteral = False
+      & Length(Arms) = 1
+  Manner = "union" when First(Arms) = Arm & IsLiteral = False & Length(Arms) != 1
+  Manner = "union" when First(Arms) = Nothing & IsLiteral = False
 
 Arrow -> Scope
   Scope = Scope(
@@ -63,11 +63,11 @@ Registry & Title -> Bases
 Registry & Title -> Tagged
   Tagged = List(Text)()
     when Arity(Registry & Title) = Arity
-      & IsChosen(Choices(Registry) & Title) = False
       & IsBuiltin(Title) = False
+      & IsChosen(Choices(Registry) & Title) = False
   Tagged = List(Text)() when Arity(Registry & Title) = Nothing
   Tagged = List(Title)
-    when Arity(Registry & Title) = Arity & (IsChosen(Choices(Registry) & Title) | IsBuiltin(Title))
+    when (IsBuiltin(Title) | IsChosen(Choices(Registry) & Title)) & Arity(Registry & Title) = Arity
 
 Repeats = Types
 Scope = Names & Repeats

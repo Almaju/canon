@@ -3,32 +3,32 @@ Elected = Ordinal
 
 Elected & Multiplicands & Outlook & Slots -> IsAllowed
   IsAllowed
-    = (Length(
-           Filtered(
-             Ordinals(Upto = Length(Slots))
-             & IsFitting(
-                 Figure = Argued(Multiplicands & Ordinal)
-                 & IsUnbidden = (Ordinal <= 1 & Elected = Length(Duties(Quest(Outlook))))
-                 & Outlook
-                 & Slot = Slotted(Ordinal & Slots)
-               ) = False
-           )
-         ) = 0
-         & (Elected != Length(Duties(Quest(Outlook))) | IsLesser(Multiplicands & Outlook & Slots)))
+    = ((Elected != Length(Duties(Quest(Outlook))) | IsLesser(Multiplicands & Outlook & Slots))
+         & Length(
+             Filtered(
+               Ordinals(Upto = Length(Slots))
+               & IsFitting(
+                   Figure = Argued(Multiplicands & Ordinal)
+                   & IsUnbidden = (Elected = Length(Duties(Quest(Outlook))) & Ordinal <= 1)
+                   & Outlook
+                   & Slot = Slotted(Ordinal & Slots)
+                 ) = False
+             )
+           ) = 0)
 
 Figure & IsUnbidden & Outlook & Slot -> IsFitting
   IsFitting
-    = IsUnbidden
-        | IsListed(Slot)
+    = IsListed(Slot)
+        | IsUnbidden
         | IsWithin(Room = Span(Slot) & Span = Extent(Figure & Known(Outlook) & Quest(Outlook)))
 
 Figure & Ordinal & Outlook -> IsDwindling
   Floor = Nethermost(Extent(Figure = Initial(Figures(Figure)) & Known(Outlook) & Quest(Outlook)))
   IsDwindling
-    = (Spelling(Figure = Initial(Figures(Figure))) = Spelling(Figure = Leaflet(Form = Incoming & Stake = Ordinal))
+    = (((1 <= Stake(Trailing(Figures(Figure))) <= Floor & Form(Figure) = Lessened)
+            | (Floor >= 1 & Form(Figure) = Dividing & Stake(Trailing(Figures(Figure))) > 1))
          & Form(Figure = Trailing(Figures(Figure))) = Constant
-         & ((Form(Figure) = Dividing & Floor >= 1 & Stake(Trailing(Figures(Figure))) > 1)
-              | (Form(Figure) = Lessened & 1 <= Stake(Trailing(Figures(Figure))) <= Floor)))
+         & Spelling(Figure = Initial(Figures(Figure))) = Spelling(Figure = Leaflet(Form = Incoming & Stake = Ordinal)))
 
 Floor = Int
 IsAllowed = Bool
@@ -41,9 +41,9 @@ IsUnbidden = Bool
 Known & Multiplicands -> Usages
   Usages = Filtered(
     Multiplicands
-    & (Form(Figure) != Naught
-         & (Form(Figure) != Incoming
-              | Contains(Contained = Ordinal(Stake(Figure)) & Barren(Known)) = False))
+    & ((Contains(Contained = Ordinal(Stake(Figure)) & Barren(Known)) = False
+            | Form(Figure) != Incoming)
+         & Form(Figure) != Naught)
   )
 
 Multiplicands & Ordinal -> Argued
@@ -73,7 +73,7 @@ Multiplicands & Outlook & Slots -> IsLesser
 
 Ordinal & Slots -> Slotted
   Slotted = Slot when At(Slots & Ordinal) = Slot
-  Slotted = Slot(IsListed = False & Span(Nethermost = 0 & Most = 0) & Titled = "")
+  Slotted = Slot(IsListed = False & Span(Most = 0 & Nethermost = 0) & Titled = "")
     when At(Slots & Ordinal) = Nothing
 
 Slotted = Slot
@@ -81,6 +81,6 @@ Usages = Multiplicands
 
 Usages -> IsShortened
   IsShortened
-    = (Length(Filtered(Usages & (Form(Figure) != Incoming & Form(Figure) != Rear))) = 0
-         & Length(Filtered(Usages & Form(Figure) = Rear)) != 0
-         & Distinct(List(Usages & (Figure -> Stake = Stake(Figure)))))
+    = (Distinct(List(Usages & (Figure -> Stake = Stake(Figure))))
+         & Length(Filtered(Usages & (Form(Figure) != Incoming & Form(Figure) != Rear))) = 0
+         & Length(Filtered(Usages & Form(Figure) = Rear)) != 0)

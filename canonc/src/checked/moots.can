@@ -45,10 +45,10 @@ IsPortion = Bool
 
 Item -> Portions
   Portions = List() when Item = (Arrow | Signature)
-  Portions = List() when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
+  Portions = List() when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
   Portions = List() when Item = Typedef & Shape(Typedef) = Variants
   Portions = List(Filtered(Factors & Exponent(Type) = 1) & (Type -> Text = Title(Type)))
-    when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+    when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
 
 Moots = Faults
 Pedigree = Text

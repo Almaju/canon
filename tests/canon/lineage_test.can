@@ -3,8 +3,8 @@ Census = Map(Text & Makeup)
 Census & Text -> Lineage | Nothing
   Lineage = List() when Makeup(Census & Text) = (Nothing | Scalar)
   Lineage = List(Type = Synonym) then Lineage(Census & Text = Name(Synonym))
-    when Makeup(Census & Text) = Synonym & Length(Types(Synonym)) = 0
-  Nothing when Makeup(Census & Text) = Synonym & Length(Types(Synonym)) != 0
+    when Length(Types(Synonym)) = 0 & Makeup(Census & Text) = Synonym
+  Nothing when Length(Types(Synonym)) != 0 & Makeup(Census & Text) = Synonym
 
 Census & Text -> Makeup | Nothing
   Makeup = Value(Census & Key = Text)

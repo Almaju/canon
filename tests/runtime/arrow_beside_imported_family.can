@@ -6,4 +6,4 @@ Label & Nick -> Badge
 Nick = Text
 
 Run -> Nothing ! Output
-  ! new Output = old Output then Badge(Nick = "ada" & Label = "by")
+  ! new Output = old Output then Badge(Label = "by" & Nick = "ada")

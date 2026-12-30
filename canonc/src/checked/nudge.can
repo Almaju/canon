@@ -1,7 +1,7 @@
 Budget = Int
 
 Budget & Coveted & Heard -> Drift
-  Drift = 1 when Coveted != "" & Heard != "" & IsMatched = False & Budget <= 0
+  Drift = 1 when Budget <= 0 & Coveted != "" & Heard != "" & IsMatched = False
   Drift = Drift(Budget & Coveted = Shorn(Text = Coveted) & Heard = Shorn(Text = Heard))
     when Coveted != "" & Heard != "" & IsMatched
   Drift = Length(Coveted) + Length(Heard) when Coveted = "" | Heard = ""
@@ -13,8 +13,8 @@ Budget & Coveted & Heard -> Drift
       )
   )
     + 1
-    when Coveted != "" & Heard != "" & IsMatched = False & Budget > 0
-  IsMatched = (Substring(Text = Coveted & From = 1 & To = 1) = Substring(Text = Heard & From = 1 & To = 1))
+    when Budget > 0 & Coveted != "" & Heard != "" & IsMatched = False
+  IsMatched = (Substring(From = 1 & Text = Coveted & To = 1) = Substring(From = 1 & Text = Heard & To = 1))
 
 Budget & Coveted & Title -> Guessed
   Guessed = Guessed(
@@ -38,10 +38,10 @@ Guessed = Casual & Strict & Title
 
 Guessed & Rival -> IsNearer
   IsNearer = (Casual(Guessed) < Casual(Rival))
-    when Strict(Guessed) = Strict(Rival) & Casual(Guessed) != Casual(Rival)
+    when Casual(Guessed) != Casual(Rival) & Strict(Guessed) = Strict(Rival)
   IsNearer = (Strict(Guessed) < Strict(Rival)) when Strict(Guessed) != Strict(Rival)
   IsNearer = (Title(Guessed) < Title(Rival))
-    when Strict(Guessed) = Strict(Rival) & Casual(Guessed) = Casual(Rival)
+    when Casual(Guessed) = Casual(Rival) & Strict(Guessed) = Strict(Rival)
 
 Guessed & Rival -> Nearer
   Nearer = Guessed when IsNearer(Rival & Guessed)
@@ -76,11 +76,11 @@ Offered & Title -> Nearest | Nothing
     Folded(
       Filtered(
         Offered
-        & (Text != Title
+        & (Drift(Budget & Coveted = Title & Heard = Text) <= Budget
+             & IsProper(Text)
              & Length(Text) <= Length(Title) + Budget
              & Length(Title) <= Length(Text) + Budget
-             & IsProper(Text)
-             & Drift(Budget & Coveted = Title & Heard = Text) <= Budget)
+             & Text != Title)
       )
       & Front = List(Guessed)()
       & (Front & Text -> Front
@@ -116,8 +116,8 @@ Text -> Edition
 
 Text -> IsProper
   IsProper
-    = (Text != ("" | "Err" | "None" | "Ok" | "Option" | "Result" | "Some")
-         & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)))
+    = (Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1))
+         & Text != ("" | "Err" | "None" | "Ok" | "Option" | "Result" | "Some"))
 
 Text -> Leaf
   Leaf = "" when First(Split(Separator = " " & Text)) = Nothing

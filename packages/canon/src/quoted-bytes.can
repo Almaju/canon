@@ -11,5 +11,5 @@ Int -> EscapedByte
   EscapedByte = "\\u00{HexDigit(HexDigitValue = Quotient(Int & 16))}{
     HexDigit(HexDigitValue = Remainder(Int & 16))
   }"
-    when Int != (8 | 9 | 10 | 12 | 13 | 34 | 92) & Int < 32
-  EscapedByte = Text(Byte = Int) when Int != (8 | 9 | 10 | 12 | 13 | 34 | 92) & Int >= 32
+    when Int != (10 | 12 | 13 | 34 | 8 | 9 | 92) & Int < 32
+  EscapedByte = Text(Byte = Int) when Int != (10 | 12 | 13 | 34 | 8 | 9 | 92) & Int >= 32

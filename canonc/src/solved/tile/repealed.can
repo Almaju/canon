@@ -296,7 +296,7 @@ Bookends & Pastures & Task -> Turnpike
             & Negation = Expr
           )
         )
-          when First(Turnpike) = Expr & At(Bookends & Bay) = Bookend
+          when At(Bookends & Bay) = Bookend & First(Turnpike) = Expr
         Turnpike = List(
           Paraded(
             Expr = Worded(Title = "String")
@@ -304,7 +304,7 @@ Bookends & Pastures & Task -> Turnpike
           )
         )
           when First(Turnpike) = Nothing
-        Turnpike = Turnpike when First(Turnpike) = Expr & At(Bookends & Bay) = Nothing
+        Turnpike = Turnpike when At(Bookends & Bay) = Nothing & First(Turnpike) = Expr
       )
   )
 

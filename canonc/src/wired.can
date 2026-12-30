@@ -10,13 +10,13 @@ Arrow -> Fragment
   Fragment = Fragment(Urn(Arrow))
 
 Arrow -> IsForeign
-  IsForeign = (Urn(Arrow) != "" & StartsWith(Urn(Arrow) & "#") = False)
+  IsForeign = (StartsWith(Urn(Arrow) & "#") = False & Urn(Arrow) != "")
 
 Arrow -> IsWired
   IsWired
-    = (Native(Arrow) != Nothing
-         | Fragment(Arrow)
-             = ("[method]descriptor.read-via-stream" | "read-via-stream" | "write-via-stream"))
+    = (Fragment(Arrow)
+           = ("[method]descriptor.read-via-stream" | "read-via-stream" | "write-via-stream")
+         | Native(Arrow) != Nothing)
 
 Arrow -> Native | Nothing
   Native = Native(
@@ -126,14 +126,14 @@ Arrow -> Native | Nothing
     & Inputs = List(Plain("MonotonicClock"))
     & Named = "now"
   )
-    when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Nothing
+    when First(Inputs(Arrow)) = Nothing & Fragment(Arrow) = "now"
   Native = Native(
     Arguments = List()
     & Expr = Said("MonotonicClock")
     & Inputs = List(Plain("MonotonicClock"))
     & Named = "now"
   )
-    when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) != "SystemClock"
+    when First(Inputs(Arrow)) = Type & Fragment(Arrow) = "now" & Named(Type) != "SystemClock"
   Native = Native(
     Arguments = List()
     & Expr = Said("String")
@@ -147,7 +147,7 @@ Arrow -> Native | Nothing
     & Inputs = List(Plain("SystemClock"))
     & Named = "system-now"
   )
-    when Fragment(Arrow) = "now" & First(Inputs(Arrow)) = Type & Named(Type) = "SystemClock"
+    when First(Inputs(Arrow)) = Type & Fragment(Arrow) = "now" & Named(Type) = "SystemClock"
   Native = Native(
     Arguments = List()
     & Expr = Said("Unit")
@@ -200,16 +200,16 @@ Arrow -> Native | Nothing
   Nothing
     when Fragment(Arrow)
       != ("[method]descriptor.create-directory-at"
+            | "[method]descriptor.read-directory"
             | "[method]descriptor.remove-directory-at"
             | "[method]descriptor.rename-at"
             | "[method]descriptor.unlink-file-at"
-            | "get-directories"
-            | "[method]descriptor.read-directory"
             | "[method]descriptor.write-via-stream"
             | "[method]tcp-socket.connect"
             | "[method]tcp-socket.receive"
             | "[method]tcp-socket.send"
             | "get-arguments"
+            | "get-directories"
             | "get-environment"
             | "get-initial-cwd"
             | "get-random-bytes"
@@ -220,17 +220,17 @@ Arrow -> Native | Nothing
 
 Arrow -> Unfutured
   Unfutured = Type(Arrow)
-    when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Nothing
+    when First(Actuals(Named(Type(Arrow)))) = Nothing & Stem(Named(Type(Arrow))) = "Future"
   Unfutured = Type(Arrow) when Stem(Named(Type(Arrow))) != "Future"
   Unfutured = Type(Type(Arrow) & Exponent = 1 & Named)
-    when Stem(Named(Type(Arrow))) = "Future" & First(Actuals(Named(Type(Arrow)))) = Named
+    when First(Actuals(Named(Type(Arrow)))) = Named & Stem(Named(Type(Arrow))) = "Future"
 
 Arrow -> Urn
+  Urn = "" when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Length(Steps(Expr)) != 0
+  Urn = "" when First(Body(Arrow)) = Nothing & Length(Body(Arrow)) = 1
   Urn = "" when Length(Body(Arrow)) != 1
-  Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) != 0
-  Urn = "" when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Nothing
   Urn = Urn(Operand(Expr))
-    when Length(Body(Arrow)) = 1 & First(Body(Arrow)) = Expr & Length(Steps(Expr)) = 0
+    when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Length(Steps(Expr)) = 0
 
 Fragment = Text
 IsForeign = Bool
@@ -255,9 +255,9 @@ Native & Unfutured -> Rewired
   Rewired = Item(Arrow(Body(Native) & Inputs(Native) & Parameters = List() & Type = Unfutured))
 
 Operand -> Urn
+  Urn = "" when Contains(Word & "#") = False & Operand = Word
   Urn = "" when Operand = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
-  Urn = "" when Operand = Word & Contains(Word & "#") = False
-  Urn = Word when Operand = Word & Contains(Word & "#")
+  Urn = Word when Contains(Word & "#") & Operand = Word
 
 Piped = Step
 Rewired = Item
@@ -270,7 +270,7 @@ Signature -> Native | Nothing
     & Inputs = (Plain("Body") then Plain("Headers") then Plain("Status"))
     & Named = "[static]response.new"
   )
-    when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) = "Body"
+    when First(Inputs(Arrow(Signature))) = Type & Named(Signature) = "Response" & Named(Type) = "Body"
   Native = Native(
     Arguments = List()
     & Expr = Said("Unit")
@@ -279,7 +279,7 @@ Signature -> Native | Nothing
   )
     when Named(Signature) = "Headers"
   Nothing
-    when Named(Signature) = "Response" & First(Inputs(Arrow(Signature))) = Type & Named(Type) != "Body"
+    when First(Inputs(Arrow(Signature))) = Type & Named(Signature) = "Response" & Named(Type) != "Body"
   Nothing when Named(Signature) != ("Headers" | "Response")
 
 Text -> Said

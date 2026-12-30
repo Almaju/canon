@@ -103,9 +103,9 @@ Bay & Courier & IsCatalogued & Missive & Title -> Lockup
     & Expr = Turned(Expr = Hereafter(Barony & IsCatalogued) & Title = "{Barony}At")
     & Windfall = Bounty
   )
-    when Sealant(Missive) = "" & IsCatalogued = False
+    when IsCatalogued = False & Sealant(Missive) = ""
   Lockup = Consummated(Courier & Expr = Worded(Title = "{Barony}At") & Windfall = Bounty)
-    when Sealant(Missive) = "" & IsCatalogued
+    when IsCatalogued & Sealant(Missive) = ""
   Lockup = Traversing(
     Expr = Accosted(Expr = Hereafter(Barony & IsCatalogued) & Title = "{Barony}End{Bay}")
     & Footpace = Consummated(Courier & Expr = Landfall(Barony) & Windfall = Bounty)

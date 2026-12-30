@@ -9,11 +9,11 @@ Embryo = Valued
 Glossary & Kinds & Title -> Lament
   Known = Known(Title & Vocabulary(Glossary))
   Lament = "`{Title}` is not known here"
-    when IsStated(Known) = False & Length(Passes(Known)) = 0 & IsAny(Title) = False
+    when IsAny(Title) = False & IsStated(Known) = False & Length(Passes(Known)) = 0
   Lament = "nothing gives a `{Title}` from {
     Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{Spelled(Kind)}`")))
   }{Givers(Glossary & Kinds & Title)}"
-    when IsStated(Known) | Length(Passes(Known)) != 0 | IsAny(Title)
+    when IsAny(Title) | IsStated(Known) | Length(Passes(Known)) != 0
 
 IsTyping = Bool
 
@@ -26,7 +26,7 @@ Kind & Node & Nodes & Setting & State & Title -> Sundry
   )
     when Length(Nodes) = 1
   Each = List() when Length(Nodes) != 1
-  IsTyping = IsFree(State) | IsEntitled(Glossary(Setting) & Kind = Simple(Title))
+  IsTyping = IsEntitled(Glossary(Setting) & Kind = Simple(Title)) | IsFree(State)
   Sundry = Apiece(
     Kind = Foremost(Kinds = Each)
     & Node = Lone(Nodes)
@@ -37,16 +37,16 @@ Kind & Node & Nodes & Setting & State & Title -> Sundry
   )
     when Length(Each) != 0
   Sundry = Embodied(Kind & Node = Lone(Nodes) & Setting & State & Title)
-    when Length(Each) = 0
-      & Length(Nodes) = 1
-      & IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False
+    when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False
       & IsTyping
+      & Length(Each) = 0
+      & Length(Nodes) = 1
   Sundry = Vagrant(Kind & Node & Nodes & Setting & State & Title)
-    when Length(Each) = 0
-      & (Length(Nodes) != 1
-           | (IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False & IsTyping = False))
+    when ((IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False & IsTyping = False)
+         | Length(Nodes) != 1)
+      & Length(Each) = 0
   Sundry = Valued(Bestowed & Kind)
-    when Length(Each) = 0 & Length(Nodes) = 1 & IsSeveral(Glossary(Setting) & Kind = Simple(Title))
+    when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) & Length(Each) = 0 & Length(Nodes) = 1
 
 Kind & Node & Nodes & Setting & State & Title -> Vagrant
   Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))
@@ -58,9 +58,9 @@ Kind & Node & Nodes & Setting & State & Title -> Vagrant
     )
     & Node
   )
-    when Length(Nodes) != 0 & IsFree(State) = False
+    when IsFree(State) = False & Length(Nodes) != 0
   Vagrant = Gleaned(Expr = Sending(Arguments = Expr(Supply) & Title = Cored(Title)) & Kind & Supply)
-    when Length(Nodes) != 0 & IsFree(State)
+    when IsFree(State) & Length(Nodes) != 0
   Vagrant = Plainly(Expr = Built(Arguments = List() & Title = Cored(Title)) & Kind)
     when Length(Nodes) = 0
 
@@ -86,12 +86,12 @@ Lament = Message
 
 Node & Setting & State & Wanted -> Embryo
   Embryo = Destined(Node & Setting & State & Wanted)
-    when Node = Quoted & Head(Kind = Wanted) != "Html"
+    when Head(Kind = Wanted) != "Html" & Node = Quoted
   Embryo = Destined(Node & Setting & State & Wanted) when Node = Asked & Word(Asked) = "List"
   Embryo = Destined(Node & Setting & State & Wanted) when Node = Sequence
+  Embryo = Principal(Node & Setting & State) when Head(Kind = Wanted) = "Html" & Node = Quoted
   Embryo = Principal(Node & Setting & State) when Node != (Asked | Quoted | Sequence)
   Embryo = Principal(Node & Setting & State) when Node = Asked & Word(Asked) != "List"
-  Embryo = Principal(Node & Setting & State) when Node = Quoted & Head(Kind = Wanted) = "Html"
 
 Sundry = Valued
 Vagrant = Valued

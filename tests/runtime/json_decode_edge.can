@@ -17,13 +17,13 @@ Run -> Nothing ! Output
 Sought = Text
 
 Sought & Text -> FieldShown ! Output
-  ! new Output = old Output then Field when Json(Text) = Json & Field(Json & Sought) = Field
+  ! new Output = old Output then Field when Field(Json & Sought) = Field & Json(Text) = Json
   ! new Output = old Output then MalformedJson
-    when Json(Text) = Json & Field(Json & Sought) = MalformedJson
+    when Field(Json & Sought) = MalformedJson & Json(Text) = Json
   ! new Output = old Output then MalformedJson when Json(Text) = MalformedJson
 
 Text -> DecodedShown ! Output
-  ! new Output = old Output then Decoded when Json(Text) = Json & Decoded(Json) = Decoded
+  ! new Output = old Output then Decoded when Decoded(Json) = Decoded & Json(Text) = Json
   ! new Output = old Output then MalformedJson
-    when Json(Text) = Json & Decoded(Json) = MalformedJson
+    when Decoded(Json) = MalformedJson & Json(Text) = Json
   ! new Output = old Output then MalformedJson when Json(Text) = MalformedJson

@@ -75,7 +75,6 @@ GoalName -> LoadJob
 HeadRows & PleaText -> PleaMovement
   PleaMovement = SpottingMovement(
     IsCounted = False
-    & SpotSlot = 12
     & SpotJob = SpotJob(
         Blames = List(
           Blame(
@@ -87,6 +86,7 @@ HeadRows & PleaText -> PleaMovement
           )
         )
       )
+    & SpotSlot = 12
   )
   PleaRest = AfterText(Separator = " " & Text(PleaText))
   RowRank = PlainNumber(Text = BeforeText(Separator = " " & Text(PleaText)))
@@ -94,7 +94,6 @@ HeadRows & PleaText -> PleaMovement
 HeadRows & ProgramLine & Sheets -> RefusedMovement
   RefusedMovement = SpottingMovement(
     IsCounted = False
-    & SpotSlot = 12
     & SpotJob = Sheaf(
         SheafTexts = ("spotted"
            then "@={SoughtText}"
@@ -111,6 +110,7 @@ HeadRows & ProgramLine & Sheets -> RefusedMovement
                     )
                 ))
       )
+    & SpotSlot = 12
   )
     when SoughtText != ""
   RefusedMovement = StoppedMovement(ProgramLine & StopWords = Text(Sheet(Nth = 4 & Sheets)))
@@ -212,9 +212,9 @@ ProgramLine & Sheets -> PlacedMovement
       )
     & ShownRefs = ("1" then "5.1" then "5.2")
   )
-    when IsReady & AroundFault = ""
+    when AroundFault = "" & IsReady
   PlacedMovement = StoppedMovement(ProgramLine & StopWords = "{AroundFault}")
-    when IsReady & AroundFault != ""
+    when AroundFault != "" & IsReady
 
 ProgramLine & Sheets -> ShelvedMovement
   HeadRows = HeadRows(Sheets(Text = Sheet(Nth = 3 & Sheets)))
@@ -228,11 +228,11 @@ ProgramLine & Sheets -> ShelvedMovement
          then Sheaf(SheafTexts = ("drawn" then "@#8.6.2" then "@#10.2")))
     & ShownRefs = ("1" then "5.2" then "8.1" then "8.2" then "8.3" then "8.4" then "10.1")
   )
-    when Sheet(Nth = 2 & Sheets) = "shelf" & GoalName(ProgramLine) != "near"
+    when GoalName(ProgramLine) != "near" & Sheet(Nth = 2 & Sheets) = "shelf"
   ShelvedMovement = PlainMovement(
     ShownRefs = List("({Sheaf(SheafTexts = ("@#4.2.2" then "@#5.2" then "@#5.3" then "@#5.5"))}")
   )
-    when Sheet(Nth = 2 & Sheets) = "shelf" & GoalName(ProgramLine) = "near"
+    when GoalName(ProgramLine) = "near" & Sheet(Nth = 2 & Sheets) = "shelf"
   ShelvedMovement = StoppedMovement(ProgramLine & StopWords = Text(Sheet(Nth = 3 & Sheets)))
     when Sheet(Nth = 2 & Sheets) != "shelf"
 

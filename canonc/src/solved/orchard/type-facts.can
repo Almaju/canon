@@ -42,9 +42,9 @@ Anchor & Lexicon & Sprig -> CarrierView | Rebuff
         & Wreath(Sprig)
       )
   )
-    when Length(Wreath(Sprig)) != 0 | Length(FieldTypes(Lexicon & Title(Sprig))) = 0
+    when Length(FieldTypes(Lexicon & Title(Sprig))) = 0 | Length(Wreath(Sprig)) != 0
   Rebuff = "{Title(Sprig)} would forget its fields"
-    when Length(Wreath(Sprig)) = 0 & Length(FieldTypes(Lexicon & Title(Sprig))) != 0
+    when Length(FieldTypes(Lexicon & Title(Sprig))) != 0 & Length(Wreath(Sprig)) = 0
 
 Anchor & Lexicon & Sprigs -> CarrierViews | Rebuff
   CarrierViews
@@ -85,13 +85,13 @@ FieldTypes & Texts & Title -> SlotCut | Rebuff
     & Texts = Skipped(Texts & 1)
     & Title
   )
-    when First(Texts) = Text & FieldPlace != 0
-  Rebuff = "{Title} has no unused field {Text}" when First(Texts) = Text & FieldPlace = 0
+    when FieldPlace != 0 & First(Texts) = Text
+  Rebuff = "{Title} has no unused field {Text}" when FieldPlace = 0 & First(Texts) = Text
   SlotCut = SlotCut(
     SlotCut = LaterCut
     & Types = (Lead(Types = Skipped(FieldTypes & FieldPlace - 1)) then Types(SlotCut = LaterCut))
   )
-    when First(Texts) = Text & FieldPlace != 0
+    when FieldPlace != 0 & First(Texts) = Text
   SlotCut = SlotCut(FieldTypes & Types = List()) when First(Texts) = Nothing
 
 FullType = Type
@@ -123,9 +123,9 @@ Grove & Lexicon -> TypeFacts | Rebuff
     & SizeGap(Grove)
     & SortPlace
   )
-    when First(EntrySlots(CarrierViews)) != Nothing
+    when (OrderField(Grove) = "" | SortPlace != 0)
+      & First(EntrySlots(CarrierViews)) != Nothing
       & Length(OddSlots) = 0
-      & (OrderField(Grove) = "" | SortPlace != 0)
 
 IsAtomic = Bool
 IsHolder = Bool
@@ -134,34 +134,34 @@ LaterCut = SlotCut
 
 Lexicon & Title -> FieldTypes
   FieldTypes = Factors
-    when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
-      & Item = Typedef
+    when Item = Typedef
       & Shape(Typedef) = Factors
+      & Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
   FieldTypes = List()
-    when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
-      & (Item != Typedef | (Item = Typedef & Shape(Typedef) = Variants))
+    when ((Item = Typedef & Shape(Typedef) = Variants) | Item != Typedef)
+      & Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Item
   FieldTypes = List() when Value(Key = ShapeName(Lexicon & Title) & Map = Lexicon) = Nothing
 
 Lexicon & Title -> FullType
-  FullType = Simply(Title) when Value(Key = Text(Title) & Map = Lexicon) = Item & Item != Typedef
+  FullType = Simply(Title) when Item != Typedef & Value(Key = Text(Title) & Map = Lexicon) = Item
   FullType = Simply(Title) when Value(Key = Text(Title) & Map = Lexicon) = Nothing
-  FullType = Type(Typedef) when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = Typedef
+  FullType = Type(Typedef) when Item = Typedef & Value(Key = Text(Title) & Map = Lexicon) = Item
 
 Lexicon & Title -> ShapeName
   ShapeName = ""
-    when Title != ("List" | "Option") & Value(Key = Text(Title) & Map = Lexicon) = Item & Item != Typedef
+    when Item != Typedef & Title != ("List" | "Option") & Value(Key = Text(Title) & Map = Lexicon) = Item
   ShapeName = ""
     when Title = ("List" | "Option") | Value(Key = Text(Title) & Map = Lexicon) = Nothing
   ShapeName = ShapeName(Lexicon & Title = Stem(Named(Type = Alias)))
-    when Title != ("List" | "Option")
-      & Value(Key = Text(Title) & Map = Lexicon) = Item
+    when Alias(Item) = Alias
       & Item = Typedef
-      & Alias(Item) = Alias
+      & Title != ("List" | "Option")
+      & Value(Key = Text(Title) & Map = Lexicon) = Item
   ShapeName = Text(Title)
-    when Title != ("List" | "Option")
-      & Value(Key = Text(Title) & Map = Lexicon) = Item
+    when Alias(Item) = Nothing
       & Item = Typedef
-      & Alias(Item) = Nothing
+      & Title != ("List" | "Option")
+      & Value(Key = Text(Title) & Map = Lexicon) = Item
 
 Lexicon & Type -> RootToken
   RootToken = Stem(Named(Type = RootType))
@@ -172,8 +172,8 @@ Lexicon & Type -> RootToken
 
 Lexicon & Type -> RootType
   RootType = RootType(Lexicon & Type = Alias)
-    when Stem(Named(Type)) != ("List" | "Option") & Alias(Lexicon & Type) = Alias
-  RootType = Type when Stem(Named(Type)) = ("List" | "Option") | Alias(Lexicon & Type) = Nothing
+    when Alias(Lexicon & Type) = Alias & Stem(Named(Type)) != ("List" | "Option")
+  RootType = Type when Alias(Lexicon & Type) = Nothing | Stem(Named(Type)) = ("List" | "Option")
 
 MeasureBase = Int
 MeasureName = Text
@@ -196,8 +196,8 @@ Title & TypeFacts -> CachePlace
 Title & TypeFacts -> GivenTypes
   GivenTypes = Filtered(
     FieldTypes(Lexicon(TypeFacts) & Title)
-    & (Text(Stem(Named(Type))) != MeasureName(TypeFacts)
-         | Length(VariantSlots(Title & TypeFacts)) = 0)
+    & (Length(VariantSlots(Title & TypeFacts)) = 0
+         | Text(Stem(Named(Type))) != MeasureName(TypeFacts))
   )
 
 Title & TypeFacts -> IsHolder

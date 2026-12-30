@@ -10,12 +10,12 @@ Items -> Newtypes
     & (Item & Newtypes -> Newtypes
         Newtypes = Newtypes then Typedef
           when Item = Typedef
+            & Length(Factors) = 1
             & Length(Types(Type(Typedef))) != 0
             & Shape(Typedef) = Factors
-            & Length(Factors) = 1
         Newtypes = Newtypes when Item = (Arrow | Signature)
+        Newtypes = Newtypes when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
         Newtypes = Newtypes when Item = Typedef & Length(Types(Type(Typedef))) = 0
-        Newtypes = Newtypes when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
         Newtypes = Newtypes when Item = Typedef & Shape(Typedef) = Variants
       )
   )

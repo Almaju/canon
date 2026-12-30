@@ -32,8 +32,8 @@ Model & Msg -> Model
 
 Model -> Html
   Html = Div(
-    Html = "{H1(Html = "Canon Counter")}{Button(Msg = "Decrement" & Html = "-")}{Span(Html = "{Model}")}{
-      Button(Msg = "Increment" & Html = "+")
+    Html = "{H1(Html = "Canon Counter")}{Button(Html = "-" & Msg = "Decrement")}{Span(Html = "{Model}")}{
+      Button(Html = "+" & Msg = "Increment")
     }"
   )
 

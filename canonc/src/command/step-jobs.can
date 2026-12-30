@@ -68,7 +68,7 @@ BuildTarget & CommandLine & HeardAnswers & StepNth -> BuildJobs
       )
   )
     when BidVerb(CommandLine) = "publish" & StepNth = 3
-  BuildJobs = List(HostJob)() when StepNth > 3 | (BidVerb(CommandLine) != "publish" & StepNth = 3)
+  BuildJobs = List(HostJob)() when (BidVerb(CommandLine) != "publish" & StepNth = 3) | StepNth > 3
 
 BuildTarget & CommandLine & HeardAnswers & StepNth -> CheckJobs
   CheckJobs = List(
@@ -117,14 +117,14 @@ BuildTarget & CommandLine & StartWorld -> StartJobs
                HostCall = "serve"
                & HostWords = (Text("127.0.0.1:8080") then PlaceWords(BuildParts(BuildTarget)))
              )
-    when BidPlace(CommandLine) = "" & IsWindowed = False & IsListening
+    when BidPlace(CommandLine) = "" & IsListening & IsWindowed = False
   StartJobs = List(
     HostJob(
       HostCall = "run"
       & HostWords = (Taken(PlaceWords(BuildParts(BuildTarget)) & 1) then BidArguments(CommandLine))
     )
   )
-    when BidPlace(CommandLine) = "" & IsWindowed = False & IsListening = False
+    when BidPlace(CommandLine) = "" & IsListening = False & IsWindowed = False
   StartJobs = List(
     HostJob(
       HostCall = "serve"

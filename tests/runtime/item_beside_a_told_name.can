@@ -13,8 +13,8 @@ Node -> Kind
   Kind = Label(Text = "") when Node = ""
 
 Node -> Odd
-  Odd = (Length(Filtered(Crate & Size(Kind) = 0)) != 0) when Kind(Node) = Kind & Kind = Crate
-  Odd = False when Kind(Node) = Kind & Kind = Label
+  Odd = (Length(Filtered(Crate & Size(Kind) = 0)) != 0) when Kind = Crate & Kind(Node) = Kind
+  Odd = False when Kind = Label & Kind(Node) = Kind
 
 Odd = Bool
 

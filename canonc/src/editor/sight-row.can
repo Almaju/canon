@@ -8,13 +8,13 @@ CaseRows = SightRows
 CursorWord & SightRows -> CaseRows
   CaseRows = Filtered(
     SightRows
-    & (RowKind(SightRow) = "type" & Contains(RowGives(SightRow) & " {CursorWord} "))
+    & (Contains(RowGives(SightRow) & " {CursorWord} ") & RowKind(SightRow) = "type")
   )
 
 CursorWord & SightRows -> GivingRows
   GivingRows = Filtered(
     SightRows
-    & (RowKind(SightRow) = "passage" & Contains(RowGives(SightRow) & " {CursorWord} "))
+    & (Contains(RowGives(SightRow) & " {CursorWord} ") & RowKind(SightRow) = "passage")
   )
 
 CursorWord & SightRows -> NamedRows
@@ -58,8 +58,8 @@ SeenText = Text
 Sheets & SightRows -> SightRows
   SightRows = SightRows when Length(Sheets) = 0
   SightRows = SightRows(
-    SightRows = (SightRows then SightRow(Sheets = Taken(Sheets & 8)))
-    & Sheets = Skipped(Sheets & 8)
+    Sheets = Skipped(Sheets & 8)
+    & SightRows = (SightRows then SightRow(Sheets = Taken(Sheets & 8)))
   )
     when Length(Sheets) != 0
 

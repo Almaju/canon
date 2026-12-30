@@ -30,8 +30,8 @@ Casts & Forgone -> Bereft
 
 Decision & Likewise -> IsSpare
   IsSpare
-    = (Length(Faults(Traces(Likewise))) = 0
-         & Ended(Arguments = Body(Decision)) = Ended(Arguments = Body(Likewise)))
+    = (Ended(Arguments = Body(Decision)) = Ended(Arguments = Body(Likewise))
+         & Length(Faults(Traces(Likewise))) = 0)
 
 Faults = Traces
 Forgone = Law

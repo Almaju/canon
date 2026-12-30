@@ -1,0 +1,5 @@
+Int -> Zeros
+  Zeros = "" when Int <= 0
+  Zeros = "0{Zeros(Int - 1)}" when Int > 0
+
+Zeros = Text

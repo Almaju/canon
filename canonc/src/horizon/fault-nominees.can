@@ -123,11 +123,11 @@ PlaceSteps & Step -> InnerTrail
     Exprs = Body(Arm)
     & PlaceSteps = PlaceSteps(HeldCount = 1 & PlaceSteps = Skipped(PlaceSteps & 1))
   )
-    when Step = Match & At(Match & PlaceStep(PlaceSteps)) = Arm
+    when At(Match & PlaceStep(PlaceSteps)) = Arm & Step = Match
   InnerTrail = ExprTrail(Exprs = Arguments(Call) & PlaceSteps) when Step = Call
   InnerTrail = ExprTrail(Exprs = Arguments(Method) & PlaceSteps) when Step = Method
+  InnerTrail = List(Expr)() when At(Match & PlaceStep(PlaceSteps)) = Nothing & Step = Match
   InnerTrail = List(Expr)() when Step = (Field | Try)
-  InnerTrail = List(Expr)() when Step = Match & At(Match & PlaceStep(PlaceSteps)) = Nothing
 
 PlaceSteps & Type -> TypeTrail
   TypeTrail = TypeTrail(PlaceSteps & Types(Type)) then Text(Packed(Type))

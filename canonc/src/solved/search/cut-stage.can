@@ -9,7 +9,7 @@ Bay & BlockRank & LetterRanks -> RaisedRanks
     RaisedRanks(Bay = Bay + 1 & BlockRank & LetterRanks)
   }"
     when Bay <= Length(LetterRanks) & SignCode(Bay & Text = LetterRanks) > BlockRank
-  RaisedRanks = "{Substring(Text = LetterRanks & From = Bay & To = Bay)}{
+  RaisedRanks = "{Substring(From = Bay & Text = LetterRanks & To = Bay)}{
     RaisedRanks(Bay = Bay + 1 & BlockRank & LetterRanks)
   }"
     when Bay <= Length(LetterRanks) & SignCode(Bay & Text = LetterRanks) <= BlockRank
@@ -48,8 +48,8 @@ Bay & CutStage & ItemSpan -> WholeSplits
 Bay & CutStage -> SplitStage
   SplitStage = CutStage(
     CutStage
-    & CutWords = (CutWords(CutStage) then Substring(Text = RestWord(CutStage) & From = 1 & To = Bay - 1))
-    & RestWord = Substring(Text = RestWord(CutStage) & From = Bay & To = Length(RestWord(CutStage)))
+    & CutWords = (CutWords(CutStage) then Substring(From = 1 & Text = RestWord(CutStage) & To = Bay - 1))
+    & RestWord = Substring(From = Bay & Text = RestWord(CutStage) & To = Length(RestWord(CutStage)))
   )
 
 BlockCode & CutStage & ItemSpan & LaterSign & SameSign & WithWord -> SwappedStage
@@ -117,15 +117,15 @@ CutStage = CutWords & RawPlot & RestWord
 
 CutStage & IsLast & ItemSpan & Type -> SlotStages
   SlotStages = List(CutStage(CutStage & CutWords = (CutWords(CutStage) then RestWord(CutStage)) & RestWord = ""))
-    when Stem(Named(Type)) != "" & IsLast
-  SlotStages = SplitStages(CutStage & ItemSpan) when Stem(Named(Type)) != "" & IsLast = False
+    when IsLast & Stem(Named(Type)) != ""
+  SlotStages = SplitStages(CutStage & ItemSpan) when IsLast = False & Stem(Named(Type)) != ""
   SlotStages = TakenStages(CutStage & ItemSpan) when Stem(Named(Type)) = ""
 
 CutStage & ItemSpan -> PeeledStage
   PeeledStage = CutStage(
     CutStage
-    & CutWords = (CutWords(CutStage) then Substring(Text = RestWord(CutStage) & From = 2 & To = ItemSpan))
-    & RestWord = Substring(Text = RestWord(CutStage) & From = ItemSpan + 1 & To = Length(RestWord(CutStage)))
+    & CutWords = (CutWords(CutStage) then Substring(From = 2 & Text = RestWord(CutStage) & To = ItemSpan))
+    & RestWord = Substring(From = ItemSpan + 1 & Text = RestWord(CutStage) & To = Length(RestWord(CutStage)))
   )
 
 CutStage & ItemSpan -> SplitStages

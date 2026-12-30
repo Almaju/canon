@@ -36,7 +36,7 @@ ArgumentStamps = StampedParts
 Arguments & CalleeType & FaultCount & StampLedger & StampParts & StampScope -> StampedCall
   ArgumentStamps = StampedParts(Exprs = Arguments & StampLedger & StampScope & StepsAhead = 0)
   IsEmptyList
-    = (Title(Type = CalleeType) = "List" & Length(Types(CalleeType)) != 0 & Length(StampParts) = 0)
+    = (Length(StampParts) = 0 & Length(Types(CalleeType)) != 0 & Title(Type = CalleeType) = "List")
   ListStamp = StampedType(StampLedger & StampScope & Type = CalleeType)
   StampedCall = SettledCall(
     CallSheet(
@@ -153,7 +153,7 @@ Atlas & Field & Type -> ReadField
     Types = (FieldBases
        then Filtered(
               PartTypes(Atlas & Type)
-              & (Spelling(Type) = Field | HeadName(Type) = Stem(Named = Field))
+              & (HeadName(Type) = Stem(Named = Field) | Spelling(Type) = Field)
             ))
   )
     when IsNthField(Field) = False & Named(Type) != ""
@@ -182,10 +182,10 @@ Atlas & GivenType & HeadName -> IsKinNamed
 
 Atlas & GivenType & IsLooseFit & Type -> IsBoundTo
   IsBoundTo
-    = (Title(Type = GivenType) = "_"
-         | IsAmongSame(LeftType = Type & Types = TypeKin(Atlas & Type = GivenType)))
+    = (IsAmongSame(LeftType = Type & Types = TypeKin(Atlas & Type = GivenType))
+         | Title(Type = GivenType) = "_")
     when IsLooseFit
-  IsBoundTo = (Title(Type = GivenType) = "_" | IsSameType(LeftType = Type & RightType = GivenType))
+  IsBoundTo = (IsSameType(LeftType = Type & RightType = GivenType) | Title(Type = GivenType) = "_")
     when IsLooseFit = False
 
 Atlas & GivenType & LetterBindings & PatternType -> IsReadAs
@@ -233,34 +233,34 @@ Atlas & GivenType & Title -> IsBrought
   IsBrought = (Length(
      Filtered(
        TypeKin(Atlas & Type = GivenType)
-       & (Value(Key = HeadName(Type) & Map = SchemaTable(Atlas)) != Nothing
-            & Length(TakingSchemas(Atlas & MessageName = Title & Title = HeadName(Type))) != 0)
+       & (Length(TakingSchemas(Atlas & MessageName = Title & Title = HeadName(Type))) != 0
+            & Value(Key = HeadName(Type) & Map = SchemaTable(Atlas)) != Nothing)
      )
    ) != 0)
 
 Atlas & GivenType & Type -> CommandMember | Nothing
   CommandMember = FoundMember
-    when Named(GivenType) != ""
+    when AnyCommand(
+        Atlas
+        & Schemas = CommandsOf(Atlas & Title = HeadName(Type))
+        & ValueTypes = (List(GivenType) then Type)
+      ) = FoundMember
       & IsBrought(Atlas & GivenType & Title = HeadName(Type)) = False
-      & AnyCommand(
-          Atlas
-          & Schemas = CommandsOf(Atlas & Title = HeadName(Type))
-          & ValueTypes = (List(GivenType) then Type)
-        ) = FoundMember
-  Nothing when Named(GivenType) = "" | IsBrought(Atlas & GivenType & Title = HeadName(Type))
+      & Named(GivenType) != ""
+  Nothing when IsBrought(Atlas & GivenType & Title = HeadName(Type)) | Named(GivenType) = ""
 
 Atlas & GivenType & Type -> CompletedType
   CompletedType = Type
-    when Title(Type) = Title(Type = GivenType)
+    when IsGenericName(Atlas & Title(Type)) = False
       & Length(Types(Type)) = 0
-      & IsGenericName(Atlas & Title(Type)) = False
+      & Title(Type) = Title(Type = GivenType)
   CompletedType = Type when Title(Type) != Title(Type = GivenType)
   CompletedType = Type(Type & Types = CompletedTypes(Atlas & GivenInputs = Types(GivenType) & Types(Type)))
-    when Title(Type) = Title(Type = GivenType) & Length(Types(Type)) != 0
+    when Length(Types(Type)) != 0 & Title(Type) = Title(Type = GivenType)
   CompletedType = Type(Type & Types(GivenType))
-    when Title(Type) = Title(Type = GivenType)
+    when IsGenericName(Atlas & Title(Type))
       & Length(Types(Type)) = 0
-      & IsGenericName(Atlas & Title(Type))
+      & Title(Type) = Title(Type = GivenType)
 
 Atlas & GivenType & Type -> SettledCallee
   IsAskedOf = (Length(
@@ -294,19 +294,19 @@ Atlas & HandedTypes & Title & Type -> MessageLetters | Nothing
     & Length(TakingSchemas(Atlas & MessageName = Title & Title = HeadName(Type))) != 0
   )
   MessageLetters = FittedLetters(Atlas & GivenType & HandedTypes & Schema & Title)
-    when Named(Type) != ""
-      & First(HolderTypes) = GivenType
+    when First(HolderTypes) = GivenType
       & First(TakingSchemas(Atlas & MessageName = Title & Title = HeadName(Type = GivenType)))
           = Schema
+      & Named(Type) != ""
   Nothing when Named(Type) = ""
 
 Atlas & HandedTypes & Type -> FormLetters | Nothing
   FormLetters = Types(Type)
-    when Length(FormFields(Atlas & Type)) > 1
-      & IsAllFitting(Atlas & HandedTypes & PatternTypes = FormFields(Atlas & Type))
+    when IsAllFitting(Atlas & HandedTypes & PatternTypes = FormFields(Atlas & Type))
+      & Length(FormFields(Atlas & Type)) > 1
   Nothing
-    when Length(FormFields(Atlas & Type)) <= 1
-      | IsAllFitting(Atlas & HandedTypes & PatternTypes = FormFields(Atlas & Type)) = False
+    when IsAllFitting(Atlas & HandedTypes & PatternTypes = FormFields(Atlas & Type)) = False
+      | Length(FormFields(Atlas & Type)) <= 1
 
 Atlas & HeldText & SeenTexts & Type -> IsHeldWithin
   IsHeldWithin = (Length(
@@ -315,9 +315,9 @@ Atlas & HeldText & SeenTexts & Type -> IsHeldWithin
        & IsHeldWithin(Atlas & HeldText & SeenTexts = NowSeen & Type)
      )
    ) != 0)
-    when Spelling(Type) != HeldText & Contains(Contained = Spelling(Type) & List = SeenTexts) = False
+    when Contains(Contained = Spelling(Type) & List = SeenTexts) = False & Spelling(Type) != HeldText
   IsHeldWithin = False
-    when Spelling(Type) != HeldText & Contains(Contained = Spelling(Type) & List = SeenTexts)
+    when Contains(Contained = Spelling(Type) & List = SeenTexts) & Spelling(Type) != HeldText
   IsHeldWithin = True when Spelling(Type) = HeldText
   NowSeen = SeenTexts then Spelling(Type)
 
@@ -348,8 +348,8 @@ Atlas & IsExactFit & Schema & Title & ValueTypes -> MemberTypes | Nothing
     & PatternTypes
     & ValueTypes
   )
-    when Length(ValueTypes) >= Length(PatternTypes) | IsNewtypeName(Atlas & Title) = False
-  Nothing when Length(ValueTypes) < Length(PatternTypes) & IsNewtypeName(Atlas & Title)
+    when IsNewtypeName(Atlas & Title) = False | Length(ValueTypes) >= Length(PatternTypes)
+  Nothing when IsNewtypeName(Atlas & Title) & Length(ValueTypes) < Length(PatternTypes)
   PatternTypes = SpreadTypes(Types = Inputs(Arrow(Schema)))
 
 Atlas & IsExactFit & Schemas & Title & ValueTypes -> FoundMember | Nothing
@@ -365,26 +365,26 @@ Atlas & MessageName & Title -> TakingSchemas
 
 Atlas & PatternTypes & ValueTypes -> IsTakingTypes
   IsTakingTypes = False
-    when Length(PatternTypes) = Length(ValueTypes)
-      & First(PatternTypes) = PatternType
+    when First(PatternTypes) = PatternType
       & First(ValueTypes) = GivenType
       & IsTakingType(Atlas & GivenType & PatternType) = False
+      & Length(PatternTypes) = Length(ValueTypes)
   IsTakingTypes = False when Length(PatternTypes) != Length(ValueTypes)
   IsTakingTypes = IsTakingTypes(
     Atlas
     & PatternTypes = Skipped(PatternTypes & 1)
     & ValueTypes = Skipped(ValueTypes & 1)
   )
-    when Length(PatternTypes) = Length(ValueTypes)
-      & First(PatternTypes) = PatternType
+    when First(PatternTypes) = PatternType
       & First(ValueTypes) = GivenType
       & IsTakingType(Atlas & GivenType & PatternType)
+      & Length(PatternTypes) = Length(ValueTypes)
   IsTakingTypes = True
-    when Length(PatternTypes) = Length(ValueTypes)
-      & First(PatternTypes) = PatternType
+    when First(PatternTypes) = Nothing & Length(PatternTypes) = Length(ValueTypes)
+  IsTakingTypes = True
+    when First(PatternTypes) = PatternType
       & First(ValueTypes) = Nothing
-  IsTakingTypes = True
-    when Length(PatternTypes) = Length(ValueTypes) & First(PatternTypes) = Nothing
+      & Length(PatternTypes) = Length(ValueTypes)
 
 Atlas & Patterns & Type -> FlatPatterns
   FlatPatterns = List(Pattern(Variant = FlatType(Atlas & Type))) when Named(Type) != ""
@@ -408,8 +408,8 @@ Atlas & Schemas & StepsLeft & Title & ValueTypes -> BasedMember | Nothing
     & Title
     & ValueTypes = List(ValueTypes & (Type -> Type = NearestBase(Atlas & Type)))
   )
-    when StepsLeft > 0 & HasBase(Atlas & ValueTypes)
-  Nothing when StepsLeft <= 0 | HasBase(Atlas & ValueTypes) = False
+    when HasBase(Atlas & ValueTypes) & StepsLeft > 0
+  Nothing when HasBase(Atlas & ValueTypes) = False | StepsLeft <= 0
 
 Atlas & Schemas & StepsLeft & Title & ValueTypes -> FoundMember | Nothing
   FoundMember = FoundMember(Atlas & IsExactFit = True & Schemas & Title & ValueTypes)
@@ -425,9 +425,9 @@ Atlas & Schemas & StepsLeft & Title & ValueTypes -> LooseMember | Nothing
 
 Atlas & Schemas & ValueTypes -> AnyCommand | Nothing
   AnyCommand = AnyCommand(Atlas & Schemas = Skipped(Schemas & 1) & ValueTypes)
-    when First(Schemas) = Schema & CommandLetters(Atlas & Schema & ValueTypes) = Nothing
+    when CommandLetters(Atlas & Schema & ValueTypes) = Nothing & First(Schemas) = Schema
   AnyCommand = FoundMember(Schema & StampTypes = CommandLetters)
-    when First(Schemas) = Schema & CommandLetters(Atlas & Schema & ValueTypes) = CommandLetters
+    when CommandLetters(Atlas & Schema & ValueTypes) = CommandLetters & First(Schemas) = Schema
 
 Atlas & SeenTexts & Type -> HeldForm
   HeldForm = Type(Type & Types = List(Types(Type) & (Type -> Type = OpenedForm(Atlas & SeenTexts & Type))))
@@ -453,8 +453,8 @@ Atlas & StampParts -> EntryForm
 Atlas & StampParts -> TakenForm
   LambdaType = LastType(Types = List(StampParts & (StampPart -> Type = SaidType(StampPart))))
   TakenForm = BareType(Atlas & Type = FirstType(Types(LambdaType)))
-    when Named(LambdaType) = "->" & Length(Types(LambdaType)) = 2
-  TakenForm = UnsaidType() when Named(LambdaType) != "->" | Length(Types(LambdaType)) != 2
+    when Length(Types(LambdaType)) = 2 & Named(LambdaType) = "->"
+  TakenForm = UnsaidType() when Length(Types(LambdaType)) != 2 | Named(LambdaType) != "->"
 
 Atlas & Title & ValueTypes -> AnyMember | Nothing
   AnyMember = FoundMember(Atlas & Schemas = MemberSchemas(Atlas & Title) & StepsLeft = 20 & Title & ValueTypes)
@@ -479,8 +479,8 @@ Atlas & Title & ValueTypes -> BuiltType | Nothing
         & ValueTypes
       )
   )
-    when Value(Key = Title & Map = SchemaTable(Atlas)) = Item & Length(FormTypes(Item)) != 0
-  Nothing when Value(Key = Title & Map = SchemaTable(Atlas)) = Item & Length(FormTypes(Item)) = 0
+    when Length(FormTypes(Item)) != 0 & Value(Key = Title & Map = SchemaTable(Atlas)) = Item
+  Nothing when Length(FormTypes(Item)) = 0 & Value(Key = Title & Map = SchemaTable(Atlas)) = Item
 
 Atlas & Title & ValueTypes -> IsTornGiven
   IsTornGiven
@@ -490,9 +490,9 @@ Atlas & Title & ValueTypes -> IsTornGiven
            & ValueTypes
          )
          & IsAnyTaking(ArrowRow = PlainArrows(Atlas & Title) & Atlas & ValueTypes) = False)
-    when Length(ValueTypes) >= 2 & Length(Filtered(ValueTypes & Spelling(Type) = "List")) = 0
+    when Length(Filtered(ValueTypes & Spelling(Type) = "List")) = 0 & Length(ValueTypes) >= 2
   IsTornGiven = False
-    when Length(ValueTypes) >= 2 & Length(Filtered(ValueTypes & Spelling(Type) = "List")) != 0
+    when Length(Filtered(ValueTypes & Spelling(Type) = "List")) != 0 & Length(ValueTypes) >= 2
   IsTornGiven = False when Length(ValueTypes) < 2
 
 Atlas & Title -> CommandsOf
@@ -510,13 +510,10 @@ Atlas & Title -> IsKnownName
 
 Atlas & Title -> IsNewtypeName
   IsNewtypeName
-    = (Length(ItemLetters(Item)) = 0
-         | Length(
-             Filtered(
-               LoneFactor(Item)
-               & Contains(Contained = Title(Type) & List = ItemLetters(Item))
-             )
-           ) != 0)
+    = (Length(
+           Filtered(LoneFactor(Item) & Contains(Contained = Title(Type) & List = ItemLetters(Item)))
+         ) != 0
+         | Length(ItemLetters(Item)) = 0)
     when ItemOf(Atlas & Title) = Item
   IsNewtypeName = False when ItemOf(Atlas & Title) = Nothing
 
@@ -526,8 +523,8 @@ Atlas & Type & ValueTypes -> HeldType | Nothing
 
 Atlas & Type & ValueTypes -> IsHeldExactly
   IsHeldExactly
-    = (Value(Key = Title(Type) & Map = SchemaTable(Atlas)) != Nothing
-         & Length(Filtered(Types = ValueTypes & IsShaped(Atlas & ShapeTexts & Type) = False)) = 0)
+    = (Length(Filtered(Types = ValueTypes & IsShaped(Atlas & ShapeTexts & Type) = False)) = 0
+         & Value(Key = Title(Type) & Map = SchemaTable(Atlas)) != Nothing)
   ShapeTexts = List((List(Type) then FormFields(Atlas & Type)) & (Type -> Text = Spelling(Type)))
 
 Atlas & Type -> BareForm
@@ -563,22 +560,22 @@ Atlas & Type -> CaseTypes
 
 Atlas & Type -> CasesOf
   CasesOf = List(Type)()
-    when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
+    when Item = (Arrow | Signature) & OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
   CasesOf = List(Type)()
-    when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item & Item = (Arrow | Signature)
+    when Item = Typedef
+      & OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
+      & Shape(Typedef) = Factors
   CasesOf = List(Type)() when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Nothing
   CasesOf = Variants
-    when OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
-      & Item = Typedef
+    when Item = Typedef
+      & OpenedItem(Atlas & Type = TypeRoot(Atlas & Type)) = Item
       & Shape(Typedef) = Variants
 
 Atlas & Type -> ContentForm
   ContentForm = ContentForm(Atlas & Type = AliasStep)
-    when AliasStep(Atlas & Type) = AliasStep & Length(Types(Type)) != 0 & Length(Types(AliasStep)) != 0
+    when AliasStep(Atlas & Type) = AliasStep & Length(Types(AliasStep)) != 0 & Length(Types(Type)) != 0
   ContentForm = Type
-    when AliasStep(Atlas & Type) = AliasStep & (Length(Types(Type)) = 0 | Length(Types(AliasStep)) = 0)
+    when (Length(Types(AliasStep)) = 0 | Length(Types(Type)) = 0) & AliasStep(Atlas & Type) = AliasStep
   ContentForm = Type when AliasStep(Atlas & Type) = Nothing
 
 Atlas & Type -> DestinyTypes
@@ -588,12 +585,12 @@ Atlas & Type -> DestinyTypes
 
 Atlas & Type -> FormFields
   FormFields = Factors
-    when OpenedItem(Atlas & Type) = Item & Item = Typedef & Shape(Typedef) = Factors
+    when Item = Typedef & OpenedItem(Atlas & Type) = Item & Shape(Typedef) = Factors
   FormFields = List(ArrowType(Arrow(Signature)))
-    when OpenedItem(Atlas & Type) = Item & Item = Signature
+    when Item = Signature & OpenedItem(Atlas & Type) = Item
   FormFields = List(Type)()
-    when OpenedItem(Atlas & Type) = Item & Item = Typedef & Shape(Typedef) = Variants
-  FormFields = List(Type)() when OpenedItem(Atlas & Type) = Item & Item = Arrow
+    when Item = Typedef & OpenedItem(Atlas & Type) = Item & Shape(Typedef) = Variants
+  FormFields = List(Type)() when Item = Arrow & OpenedItem(Atlas & Type) = Item
   FormFields = List(Type)() when OpenedItem(Atlas & Type) = Nothing
 
 Atlas & Type -> IsWrittenKin
@@ -670,7 +667,7 @@ CallSheet & CalleeType -> CallExpr
                 )
               ))
   )
-    when IsPiped(CallSheet) & First(StampParts(CallSheet)) = StampPart
+    when First(StampParts(CallSheet)) = StampPart & IsPiped(CallSheet)
   CallExpr = Expr(
     Operand = Call(
       Arguments = List(StampParts(CallSheet) & (StampPart -> Expr = Expr(StampPart)))
@@ -680,7 +677,7 @@ CallSheet & CalleeType -> CallExpr
   )
     when IsPiped(CallSheet) = False
   CallExpr = Expr(Operand(Word = "") & Steps = List(Step)())
-    when IsPiped(CallSheet) & First(StampParts(CallSheet)) = Nothing
+    when First(StampParts(CallSheet)) = Nothing & IsPiped(CallSheet)
 
 CallSheet & StampLedger & StampScope -> CalleeStamp
   CalleeStamp = StampedCallee(
@@ -691,9 +688,9 @@ CallSheet & StampLedger & StampScope -> CalleeStamp
       & StampScope
     )
   )
-    when Title(Type = CalleeType(CallSheet)) != "List" | Length(StampParts(CallSheet)) != 1
+    when Length(StampParts(CallSheet)) != 1 | Title(Type = CalleeType(CallSheet)) != "List"
   CalleeStamp = StampedCallee(CalleeType(CallSheet) & ResultType = UnsaidType() & StampLedger)
-    when Title(Type = CalleeType(CallSheet)) = "List" & Length(StampParts(CallSheet)) = 1
+    when Length(StampParts(CallSheet)) = 1 & Title(Type = CalleeType(CallSheet)) = "List"
 
 CallSheet & StampLedger & StampScope -> CheckedEntry
   Atlas = Atlas(StampScope)
@@ -705,10 +702,10 @@ CallSheet & StampLedger & StampScope -> CheckedEntry
     & TakenForm = TakenForm(Atlas & StampParts(CallSheet))
     & Title = CalleeTitle
   )
-    when IsPiped(CallSheet) & CalleeTitle = ("Filter" | "List") & Length(StampParts(CallSheet)) = 2
+    when CalleeTitle = ("Filter" | "List") & IsPiped(CallSheet) & Length(StampParts(CallSheet)) = 2
   CheckedEntry = StampLedger
-    when IsPiped(CallSheet) = False
-      | CalleeTitle != ("Filter" | "List")
+    when CalleeTitle != ("Filter" | "List")
+      | IsPiped(CallSheet) = False
       | Length(StampParts(CallSheet)) != 2
 
 CallSheet & StampLedger & StampScope -> PlainSent
@@ -839,8 +836,8 @@ CalledSort & SaidType -> HalfType
   HalfType = OpenType(CalledText = "Option" & Types = List(PlainType(Text = "_")))
     when CalledName = "None"
   HalfType = SaidType
-    when CalledName = "List"
-      & (Length(StampParts(CalledSort)) != 0 | Named(Type = ResultType(CalledSort)) != "")
+    when (Length(StampParts(CalledSort)) != 0 | Named(Type = ResultType(CalledSort)) != "")
+      & CalledName = "List"
   HalfType = SaidType when CalledName != ("Err" | "List" | "None" | "Ok")
 
 CalledText & Types -> OpenType
@@ -859,9 +856,9 @@ CalleeAsk & Message -> LostCallee
 CalleeAsk & StampLedger & Type -> SparedLedger
   CalleeTitle = Title(Type = CalleeType(CalleeAsk))
   IsSpareType
-    = (Length(ClearTypes(CalleeAsk)) != 0
-         & Value(Key = CalleeTitle & Map = LetterBindings(StampScope(CalleeAsk))) = Nothing
-         & GuessedText(CalleeAsk) = Spelling(Type))
+    = (GuessedText(CalleeAsk) = Spelling(Type)
+         & Length(ClearTypes(CalleeAsk)) != 0
+         & Value(Key = CalleeTitle & Map = LetterBindings(StampScope(CalleeAsk))) = Nothing)
   SparedLedger = FaultedLedger(
     Message = "`{Spelling(Type = CalleeType(CalleeAsk))}`: the values handed to `{CalleeTitle}` give its type arguments — write `{CalleeTitle}`"
     & Place(StampScope(CalleeAsk))
@@ -940,12 +937,12 @@ CalleeAsk -> MadeCallee
   Atlas = Atlas(StampScope(CalleeAsk))
   CalleeTitle = Title(Type = CalleeType(CalleeAsk))
   IsTorn
-    = (Length(ClearTypes(CalleeAsk)) = Length(HandedTypes(CalleeAsk))
-         & IsTornGiven(Atlas & Title = CalleeTitle & ValueTypes = ClearTypes(CalleeAsk)))
+    = (IsTornGiven(Atlas & Title = CalleeTitle & ValueTypes = ClearTypes(CalleeAsk))
+         & Length(ClearTypes(CalleeAsk)) = Length(HandedTypes(CalleeAsk)))
   MadeCallee = BoundCallee(CalleeAsk)
-    when IsTorn = False & BoundType(StampScope(CalleeAsk) & Title = CalleeTitle) != Nothing
+    when BoundType(StampScope(CalleeAsk) & Title = CalleeTitle) != Nothing & IsTorn = False
   MadeCallee = FreeCallee(CalleeAsk)
-    when IsTorn = False & BoundType(StampScope(CalleeAsk) & Title = CalleeTitle) = Nothing
+    when BoundType(StampScope(CalleeAsk) & Title = CalleeTitle) = Nothing & IsTorn = False
   MadeCallee = LostCallee(
     CalleeAsk
     & Message = "nothing gives a `{CalleeTitle}` from `{
@@ -975,7 +972,7 @@ CalleeAsk -> ReadyType | Nothing
     & Type = BoundType(StampScope(CalleeAsk) & Title = Title(Type = CalleeType(CalleeAsk)))
     & ValueTypes = ClearTypes(CalleeAsk)
   )
-    when SplitNamed(CalleeAsk) = Nothing & Length(ClearTypes(CalleeAsk)) != 0
+    when Length(ClearTypes(CalleeAsk)) != 0 & SplitNamed(CalleeAsk) = Nothing
   ReadyType = PlainType(Text = SplitNamed) when SplitNamed(CalleeAsk) = SplitNamed
 
 CalleeAsk -> SplitNamed | Nothing
@@ -985,13 +982,13 @@ CalleeAsk -> SplitNamed | Nothing
       Filtered(
         Value
         & Test = (SplitMember -> Bool
-            = (Length(Types(SplitMember)) = Length(KnownTexts)
-                 & Length(
-                     Filtered(
-                       Types(SplitMember)
-                       & Contains(Contained = Spelling(Type) & List = KnownTexts) = False
-                     )
-                   ) = 0)
+            = (Length(
+                   Filtered(
+                     Types(SplitMember)
+                     & Contains(Contained = Spelling(Type) & List = KnownTexts) = False
+                   )
+                 ) = 0
+                 & Length(Types(SplitMember)) = Length(KnownTexts))
           )
       )
     )
@@ -1005,19 +1002,19 @@ CalleeAsk -> StampedCallee
   CalleeTitle = Title(Type = CalleeType(CalleeAsk))
   IsLetterCall = (Value(Key = CalleeTitle & Map = LetterBindings(StampScope(CalleeAsk))) != Nothing)
   StampedCallee = InferredCallee(CalleeAsk)
-    when Length(Types(CalleeType(CalleeAsk))) = 0 & IsLetterCall = False & ReadyType(CalleeAsk) = Nothing
+    when IsLetterCall = False & Length(Types(CalleeType(CalleeAsk))) = 0 & ReadyType(CalleeAsk) = Nothing
   StampedCallee = NamedCallee(CalleeAsk)
-    when Length(Types(CalleeType(CalleeAsk))) = 0
-      & IsLetterCall = False
-      & ReadyType(CalleeAsk) = ReadyType
+    when IsLetterCall & Length(Types(CalleeType(CalleeAsk))) = 0
+  StampedCallee = NamedCallee(CalleeAsk)
+    when IsLetterCall = False
+      & Length(Types(CalleeType(CalleeAsk))) = 0
       & Length(Types(ReadyType)) != 0
-  StampedCallee = NamedCallee(CalleeAsk)
-    when Length(Types(CalleeType(CalleeAsk))) = 0 & IsLetterCall
-  StampedCallee = StampedCallee(CalleeType = ReadyType & ResultType = UnsaidType() & StampLedger(CalleeAsk))
-    when Length(Types(CalleeType(CalleeAsk))) = 0
-      & IsLetterCall = False
       & ReadyType(CalleeAsk) = ReadyType
+  StampedCallee = StampedCallee(CalleeType = ReadyType & ResultType = UnsaidType() & StampLedger(CalleeAsk))
+    when IsLetterCall = False
+      & Length(Types(CalleeType(CalleeAsk))) = 0
       & Length(Types(ReadyType)) = 0
+      & ReadyType(CalleeAsk) = ReadyType
   StampedCallee = WrittenCallee(CalleeAsk) when Length(Types(CalleeType(CalleeAsk))) != 0
 
 CalleeAsk -> UnsaidCallee
@@ -1131,21 +1128,21 @@ EntryForm & Place & StampLedger & TakenForm & Title -> EntryChecked
     when IsAmiss
   EntryChecked = StampLedger when IsAmiss = False
   IsAmiss
-    = (Named(EntryForm) != ""
-         & HeadName(Type = EntryForm) = HeadName(Type = TakenForm)
+    = (HeadName(Type = EntryForm) = HeadName(Type = TakenForm)
+         & IsVagueType(Type = EntryForm) = False
          & Length(Types(EntryForm)) != 0
-         & Spelling(Type = EntryForm) != Spelling(Type = TakenForm)
-         & IsVagueType(Type = EntryForm) = False)
+         & Named(EntryForm) != ""
+         & Spelling(Type = EntryForm) != Spelling(Type = TakenForm))
 
 EntryLedger = StampLedger
 ExactType = Type
 
 Expr & Named -> ActExpr
   ActExpr = Expr when Latest(Expr) = Nothing
+  ActExpr = Expr when Latest(Expr) = Step & Spelling(Type(Call)) != Named & Step = Call
   ActExpr = Expr when Latest(Expr) = Step & Step = (Field | Match | Method | Try)
-  ActExpr = Expr when Latest(Expr) = Step & Step = Call & Spelling(Type(Call)) != Named
   ActExpr = Expr(Expr & Steps = (Steps(Earlier(Expr)) then Step(Method(Arguments(Call) & Named))))
-    when Latest(Expr) = Step & Step = Call & Spelling(Type(Call)) = Named
+    when Latest(Expr) = Step & Spelling(Type(Call)) = Named & Step = Call
 
 Expr & StampLedger & StampScope -> StampedExpr
   FaultCount = Length(Faults(StampLedger))
@@ -1266,9 +1263,9 @@ FaultCount & StampLedger & StampPart & Text -> RetoldPart
         & Faults = ClearedFaults(FaultCount & Faults(StampLedger) & Place(StampPart))
       )
   )
-    when CalledTitle(Expr(StampPart)) = CalledTitle & CalledTitle != Text
+    when CalledTitle != Text & CalledTitle(Expr(StampPart)) = CalledTitle
   RetoldPart = StampedExpr(StampPart & StampLedger)
-    when CalledTitle(Expr(StampPart)) = CalledTitle & CalledTitle = Text
+    when CalledTitle = Text & CalledTitle(Expr(StampPart)) = CalledTitle
   RetoldPart = StampedExpr(StampPart & StampLedger) when CalledTitle(Expr(StampPart)) = Nothing
 
 FaultCount & StampLedger & StampScope & Step & SubjectPart -> StampedStep
@@ -1320,7 +1317,7 @@ Field & StampLedger & StampScope & SubjectPart -> StampedField
   FieldText = Text(FieldStamp) when First(HeldParts) = Nothing
   HeldParts = Filtered(
     PartTypes(Atlas & Type = SaidType(SubjectPart))
-    & (Length(Types(Type)) != 0 & HeadName(Type) = SettledField)
+    & (HeadName(Type) = SettledField & Length(Types(Type)) != 0)
   )
   SettledField = SettledTitle(
     Text = Field
@@ -1354,12 +1351,12 @@ FitFrame & GivenInputs & IsLambdaFit & LetterBindings & PatternInputs -> Argumen
     & LetterBindings
     & PatternInputs = Skipped(PatternInputs & 1)
   )
-    when First(PatternInputs) = PatternType
-      & First(GivenInputs) = GivenType
-      & LetterFit(FitFrame & GivenType & LetterBindings & PatternType) = Nothing
+    when First(GivenInputs) = GivenType
+      & First(PatternInputs) = PatternType
       & IsLambdaFit
-      & Length(PatternInputs) != 1
       & IsReadAs(Atlas(FitFrame) & GivenType & LetterBindings & PatternType)
+      & Length(PatternInputs) != 1
+      & LetterFit(FitFrame & GivenType & LetterBindings & PatternType) = Nothing
   ArgumentsFit = ArgumentsFit(
     FitFrame
     & GivenInputs = Skipped(GivenInputs & 1)
@@ -1367,11 +1364,11 @@ FitFrame & GivenInputs & IsLambdaFit & LetterBindings & PatternInputs -> Argumen
     & LetterBindings = LetterFit
     & PatternInputs = Skipped(PatternInputs & 1)
   )
-    when First(PatternInputs) = PatternType
-      & First(GivenInputs) = GivenType
+    when First(GivenInputs) = GivenType
+      & First(PatternInputs) = PatternType
       & LetterFit(FitFrame & GivenType & LetterBindings & PatternType) = LetterFit
   ArgumentsFit = LetterBindings
-    when First(PatternInputs) = PatternType & First(GivenInputs) = Nothing
+    when First(GivenInputs) = Nothing & First(PatternInputs) = PatternType
   ArgumentsFit = LetterBindings when First(PatternInputs) = Nothing
 
 FitFrame & GivenKin & LetterBindings & PatternType -> KinFit | Nothing
@@ -1384,20 +1381,20 @@ FitFrame & GivenKin & LetterBindings & PatternType -> KinFit | Nothing
 
 FitFrame & GivenType & IsExactFit & LetterLanding & PatternNth -> ValueLanding | Nothing
   IsBareLetter = IsLetterType(LetterNames(FitFrame) & Type = PatternType)
-  ThisFit = FitFrame(FitFrame & IsLooseFit = (IsLooseFit(FitFrame) & (IsBareLetter | IsExactFit = False)))
+  ThisFit = FitFrame(FitFrame & IsLooseFit = ((IsBareLetter | IsExactFit = False) & IsLooseFit(FitFrame)))
   ValueLanding = LetterLanding(
     LetterLanding
     & LeftPatterns = (Taken(LeftPatterns(LetterLanding) & PatternNth - 1)
          then Skipped(LeftPatterns(LetterLanding) & PatternNth))
     & LetterBindings = LetterFit
   )
-    when At(LeftPatterns(LetterLanding) & PatternNth) = PatternType
-      & (IsBareLetter = False | IsLooseFit(FitFrame))
+    when (IsBareLetter = False | IsLooseFit(FitFrame))
+      & At(LeftPatterns(LetterLanding) & PatternNth) = PatternType
       & LetterFit(FitFrame = ThisFit & GivenType & LetterBindings(LetterLanding) & PatternType)
           = LetterFit
   ValueLanding = ValueLanding(FitFrame & GivenType & IsExactFit & LetterLanding & PatternNth = PatternNth + 1)
-    when At(LeftPatterns(LetterLanding) & PatternNth) = PatternType
-      & (IsBareLetter = False | IsLooseFit(FitFrame))
+    when (IsBareLetter = False | IsLooseFit(FitFrame))
+      & At(LeftPatterns(LetterLanding) & PatternNth) = PatternType
       & LetterFit(FitFrame = ThisFit & GivenType & LetterBindings(LetterLanding) & PatternType)
           = Nothing
   ValueLanding = ValueLanding(FitFrame & GivenType & IsExactFit & LetterLanding & PatternNth = PatternNth + 1)
@@ -1407,15 +1404,15 @@ FitFrame & GivenType & IsExactFit & LetterLanding & PatternNth -> ValueLanding |
 
 FitFrame & GivenType & LetterBindings & LetterName -> BoundFit | Nothing
   BoundFit = Inserted(Key = LetterName & Map = LetterBindings & Value = Type(GivenType & Exponent = 1))
-    when Value(Key = LetterName & Map = LetterBindings) = Nothing & IsVagueType(Type = GivenType) = False
+    when IsVagueType(Type = GivenType) = False & Value(Key = LetterName & Map = LetterBindings) = Nothing
   BoundFit = LetterBindings
-    when Value(Key = LetterName & Map = LetterBindings) = Nothing & IsVagueType(Type = GivenType)
+    when IsBoundTo(Atlas(FitFrame) & GivenType & IsLooseFit(FitFrame) & Type = Value)
+      & Value(Key = LetterName & Map = LetterBindings) = Value
   BoundFit = LetterBindings
-    when Value(Key = LetterName & Map = LetterBindings) = Value
-      & IsBoundTo(Atlas(FitFrame) & GivenType & IsLooseFit(FitFrame) & Type = Value)
+    when IsVagueType(Type = GivenType) & Value(Key = LetterName & Map = LetterBindings) = Nothing
   Nothing
-    when Value(Key = LetterName & Map = LetterBindings) = Value
-      & IsBoundTo(Atlas(FitFrame) & GivenType & IsLooseFit(FitFrame) & Type = Value) = False
+    when IsBoundTo(Atlas(FitFrame) & GivenType & IsLooseFit(FitFrame) & Type = Value) = False
+      & Value(Key = LetterName & Map = LetterBindings) = Value
 
 FitFrame & GivenType & LetterBindings & PatternType -> LetterFit | Nothing
   IsLetterType = IsLetterType(LetterNames(FitFrame) & Type = PatternType)
@@ -1430,14 +1427,14 @@ FitFrame & GivenType & LetterBindings & PatternType -> LetterFit | Nothing
           & PatternType
         ) = KinFit
   LetterFit = LetterFit(FitFrame & GivenType & LetterBindings & PatternType = PatternStep)
-    when IsLetterType = False
+    when (IsLooseFit(FitFrame) | Title(Type = GivenType) = "->")
+      & IsLetterType = False
       & KinFit(
           FitFrame
           & GivenKin = TypeKin(Atlas(FitFrame) & Type = GivenType)
           & LetterBindings
           & PatternType
         ) = Nothing
-      & (IsLooseFit(FitFrame) | Title(Type = GivenType) = "->")
       & PatternStep(Atlas(FitFrame) & Type = PatternType) = PatternStep
 
 FitFrame & GivenType & LetterBindings & PatternType -> LevelFit | Nothing
@@ -1448,11 +1445,11 @@ FitFrame & GivenType & LetterBindings & PatternType -> LevelFit | Nothing
     & LetterBindings
     & PatternInputs = Types(PatternType)
   )
-    when Title(Type = GivenType) = Title(Type = PatternType)
-      & Length(Types(GivenType)) = Length(Types(PatternType))
+    when Length(Types(GivenType)) = Length(Types(PatternType))
+      & Title(Type = GivenType) = Title(Type = PatternType)
   Nothing
-    when Title(Type = GivenType) != Title(Type = PatternType)
-      | Length(Types(GivenType)) != Length(Types(PatternType))
+    when Length(Types(GivenType)) != Length(Types(PatternType))
+      | Title(Type = GivenType) != Title(Type = PatternType)
 
 FitFrame & IsExactFit & LetterLanding -> SettledLanding
   SettledLanding = Folded(
@@ -1561,12 +1558,12 @@ IsDatum & Piece & StampScope & StampedPieces -> AddedPiece
     Pieces(StampedPieces)
     & StampedExpr = WrittenHole(StampScope & StampedExpr(Expr = Hole & StampLedger(StampedPieces) & StampScope))
   )
-    when Piece = Hole & IsDatum
+    when IsDatum & Piece = Hole
   AddedPiece = AddedHole(
     Pieces(StampedPieces)
     & StampedExpr(Expr = Hole & StampLedger(StampedPieces) & StampScope)
   )
-    when Piece = Hole & IsDatum = False
+    when IsDatum = False & Piece = Hole
   AddedPiece = StampedPieces(StampedPieces & Pieces = (Pieces(StampedPieces) then Piece))
     when Piece = Words
 
@@ -1615,11 +1612,11 @@ IsWrittenKin = Bool
 IsWrittenType = Bool
 
 Item -> FormTypes
-  FormTypes = Factors when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) != 1
+  FormTypes = Factors when Item = Typedef & Length(Factors) != 1 & Shape(Typedef) = Factors
   FormTypes = List(ArrowType(Arrow(Signature))) when Item = Signature
   FormTypes = List(Type)() when Item = Arrow
   FormTypes = List(Type)() when Item = Typedef & Shape(Typedef) = Variants
-  FormTypes = LoneFactor(Item) when Item = Typedef & Shape(Typedef) = Factors & Length(Factors) = 1
+  FormTypes = LoneFactor(Item) when Item = Typedef & Length(Factors) = 1 & Shape(Typedef) = Factors
 
 ItemOrigin & StampLedger & StampScope & Text & Type -> ApartLedger
   ApartLedger = NewtypedLedger(
@@ -1643,15 +1640,15 @@ LeftType = Type
 
 LeftType & RightType -> IsSameType
   IsSameType = False
-    when Title(Type = LeftType) != "_"
+    when (Length(Types(LeftType)) != Length(Types(RightType))
+         | Title(Type = LeftType) != Title(Type = RightType))
+      & Title(Type = LeftType) != "_"
       & Title(Type = RightType) != "_"
-      & (Title(Type = LeftType) != Title(Type = RightType)
-           | Length(Types(LeftType)) != Length(Types(RightType)))
   IsSameType = IsSameType(LeftTypes = Types(LeftType) & RightTypes = Types(RightType))
-    when Title(Type = LeftType) != "_"
-      & Title(Type = RightType) != "_"
+    when Length(Types(LeftType)) = Length(Types(RightType))
+      & Title(Type = LeftType) != "_"
       & Title(Type = LeftType) = Title(Type = RightType)
-      & Length(Types(LeftType)) = Length(Types(RightType))
+      & Title(Type = RightType) != "_"
   IsSameType = True when Title(Type = LeftType) = "_" | Title(Type = RightType) = "_"
 
 LeftType & Types -> IsAmongSame
@@ -1682,9 +1679,9 @@ LetterName = Text
 
 LetterNames & Type -> IsLetterType
   IsLetterType
-    = (Length(Types(Type)) = 0
+    = (Contains(Contained = Title(Type) & List = LetterNames)
          & Exponent(Type) = 1
-         & Contains(Contained = Title(Type) & List = LetterNames))
+         & Length(Types(Type)) = 0)
 
 LevelFit = LetterBindings
 ListStamp = StampedType
@@ -1882,13 +1879,13 @@ StampScope & StampedExpr -> WrittenHole
   HoleType = SaidType(StampPart(StampedExpr))
   IsListHole = (Title(Type = BareType(Atlas(StampScope) & Type = HoleType)) = "List")
   WrittenHole = EncodedHole(FoundMember & StampScope & StampedExpr)
-    when IsWrittenType(Atlas(StampScope) & Type = HoleType)
-      & AnyMember(Atlas(StampScope) & Title = "Encoded" & ValueTypes = List(HoleType)) = FoundMember
+    when AnyMember(Atlas(StampScope) & Title = "Encoded" & ValueTypes = List(HoleType)) = FoundMember
+      & IsWrittenType(Atlas(StampScope) & Type = HoleType)
   WrittenHole = StampedExpr
-    when IsWrittenType(Atlas(StampScope) & Type = HoleType)
-      & AnyMember(Atlas(StampScope) & Title = "Encoded" & ValueTypes = List(HoleType)) = Nothing
+    when AnyMember(Atlas(StampScope) & Title = "Encoded" & ValueTypes = List(HoleType)) = Nothing
+      & IsWrittenType(Atlas(StampScope) & Type = HoleType)
   WrittenHole = StampedExpr
-    when IsWrittenType(Atlas(StampScope) & Type = HoleType) = False & IsListHole = False
+    when IsListHole = False & IsWrittenType(Atlas(StampScope) & Type = HoleType) = False
   WrittenHole = StampedExpr(
     StampedExpr
     & StampLedger = FaultedLedger(
@@ -1899,7 +1896,7 @@ StampScope & StampedExpr -> WrittenHole
         & StampLedger(StampedExpr)
       )
   )
-    when IsWrittenType(Atlas(StampScope) & Type = HoleType) = False & IsListHole
+    when IsListHole & IsWrittenType(Atlas(StampScope) & Type = HoleType) = False
 
 StampScope & StampedName -> RenamedWord
   RenamedWord = NamedWord(StampLedger(StampedName) & StampScope & Text(StampedName))
@@ -1931,9 +1928,9 @@ StampScope & Title -> BoundType | Nothing
 
 StampScope & Type -> ArmScope
   ArmScope = BoundScope(StampScope & Type = FirstType(Types(Type)))
-    when Title(Type) = ("Err" | "Ok" | "Some") & Length(Types(Type)) = 1
+    when Length(Types(Type)) = 1 & Title(Type) = ("Err" | "Ok" | "Some")
   ArmScope = BoundScope(StampScope & Type)
-    when Title(Type) != ("Err" | "Ok" | "Some") | Length(Types(Type)) != 1
+    when Length(Types(Type)) != 1 | Title(Type) != ("Err" | "Ok" | "Some")
 
 StampScope & Word -> LocalWord | Nothing
   LocalWord = Value(Key = Word & Map = LocalNames(StampScope))
@@ -1943,9 +1940,9 @@ StampScope & Word -> LocalWord | Nothing
 
 StampScope & Word -> WordHead
   WordHead = Title(Type)
-    when Value(Key = Word & Map = LetterBindings(StampScope)) = Type & Length(Types(Type)) != 0
+    when Length(Types(Type)) != 0 & Value(Key = Word & Map = LetterBindings(StampScope)) = Type
   WordHead = Word
-    when Value(Key = Word & Map = LetterBindings(StampScope)) = Type & Length(Types(Type)) = 0
+    when Length(Types(Type)) = 0 & Value(Key = Word & Map = LetterBindings(StampScope)) = Type
   WordHead = Word when Value(Key = Word & Map = LetterBindings(StampScope)) = Nothing
 
 StampedAct = StampedExpr

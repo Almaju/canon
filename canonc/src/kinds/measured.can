@@ -4,9 +4,9 @@ Addend = Kind
 
 Addend & Augend & Glossary & Operator -> Reckoned
   IsScaled
-    = (Operator = "*"
-         & Sized(Glossary & Kind = Addend) != Untold
-         & Head(Kind = Sized(Glossary & Kind = Augend)) = ("" | "Share"))
+    = (Head(Kind = Sized(Glossary & Kind = Augend)) = ("" | "Share")
+         & Operator = "*"
+         & Sized(Glossary & Kind = Addend) != Untold)
   Reckoned = Figure(Glossary & Kind = Addend) when IsScaled
   Reckoned = Figure(Glossary & Kind = Augend) when IsScaled = False
 

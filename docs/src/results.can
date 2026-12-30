@@ -12,120 +12,120 @@ Label & Query & Slug & Words -> Hit
     when Contains(Lowercased(Words) & Lowercased(Query))
 
 Query -> Hits
-  Hits = "{Hit(Query & Slug = "introduction" & Label = "Why Canon" & Words = Text(Introduction()))}{
-    Hit(Query & Slug = "philosophy" & Label = "The Philosophy" & Words = Text(Philosophy()))
+  Hits = "{Hit(Query & Label = "Why Canon" & Slug = "introduction" & Words = Text(Introduction()))}{
+    Hit(Query & Label = "The Philosophy" & Slug = "philosophy" & Words = Text(Philosophy()))
   }{
     Hit(
       Query
-      & Slug = "comparison"
       & Label = "Next to Other Languages"
+      & Slug = "comparison"
       & Words = Text(Comparison())
     )
-  }{Hit(Query & Slug = "installation" & Label = "Installation" & Words = Text(Installation()))}{
-    Hit(Query & Slug = "hello" & Label = "Tour: Hello, Canon" & Words = Text(Hello()))
-  }{Hit(Query & Slug = "signs" & Label = "Tour: The Signs" & Words = Text(Signs()))}{
+  }{Hit(Query & Label = "Installation" & Slug = "installation" & Words = Text(Installation()))}{
+    Hit(Query & Label = "Tour: Hello, Canon" & Slug = "hello" & Words = Text(Hello()))
+  }{Hit(Query & Label = "Tour: The Signs" & Slug = "signs" & Words = Text(Signs()))}{
     Hit(
       Query
-      & Slug = "vocabulary"
       & Label = "Tour: Types Are the Vocabulary"
+      & Slug = "vocabulary"
       & Words = Text(Vocabulary())
     )
-  }{Hit(Query & Slug = "holes" & Label = "Tour: Texts With Holes" & Words = Text(Holes()))}{
-    Hit(Query & Slug = "naming" & Label = "Tour: A Value Takes a Name" & Words = Text(Naming()))
-  }{Hit(Query & Slug = "inputs" & Label = "Tour: More Than One Input" & Words = Text(Inputs()))}{
-    Hit(Query & Slug = "testing" & Label = "Tour: Tests Are Equations" & Words = Text(Testing()))
+  }{Hit(Query & Label = "Tour: Texts With Holes" & Slug = "holes" & Words = Text(Holes()))}{
+    Hit(Query & Label = "Tour: A Value Takes a Name" & Slug = "naming" & Words = Text(Naming()))
+  }{Hit(Query & Label = "Tour: More Than One Input" & Slug = "inputs" & Words = Text(Inputs()))}{
+    Hit(Query & Label = "Tour: Tests Are Equations" & Slug = "testing" & Words = Text(Testing()))
   }{
     Hit(
       Query
-      & Slug = "stating-laws"
       & Label = "Tour: Laws Instead of Steps"
+      & Slug = "stating-laws"
       & Words = Text(StatingLaws())
     )
   }{
     Hit(
       Query
-      & Slug = "cases"
       & Label = "Tour: Branching Is One Law per Case"
+      & Slug = "cases"
       & Words = Text(Cases())
     )
   }{
     Hit(
       Query
-      & Slug = "texts-and-numbers"
       & Label = "Tour: Cases on Texts and Numbers"
+      & Slug = "texts-and-numbers"
       & Words = Text(TextsAndNumbers())
     )
   }{
     Hit(
       Query
-      & Slug = "recursion"
       & Label = "Tour: Loops Without Loops"
+      & Slug = "recursion"
       & Words = Text(Recursion())
     )
   }{
     Hit(
       Query
-      & Slug = "messages"
       & Label = "Tour: Operations and Messages"
+      & Slug = "messages"
       & Words = Text(Messages())
     )
-  }{Hit(Query & Slug = "refusals" & Label = "Tour: A Refusal Climbs" & Words = Text(Refusals()))}{
+  }{Hit(Query & Label = "Tour: A Refusal Climbs" & Slug = "refusals" & Words = Text(Refusals()))}{
     Hit(
       Query
-      & Slug = "conditions"
       & Label = "Tour: A Condition Is a Type"
+      & Slug = "conditions"
       & Words = Text(Conditions())
     )
   }{
     Hit(
       Query
-      & Slug = "capabilities"
       & Label = "Tour: The Header Says What It Touches"
+      & Slug = "capabilities"
       & Words = Text(Capabilities())
     )
   }{
-    Hit(Query & Slug = "async" & Label = "Tour: Waiting Without a Keyword" & Words = Text(Async()))
+    Hit(Query & Label = "Tour: Waiting Without a Keyword" & Slug = "async" & Words = Text(Async()))
   }{
-    Hit(Query & Slug = "worlds" & Label = "Tour: One Header, Three Worlds" & Words = Text(Worlds()))
-  }{Hit(Query & Slug = "stdlib" & Label = "Standard Library" & Words = Text(Stdlib()))}{
-    Hit(Query & Slug = "laws" & Label = "Laws" & Words = Text(Laws()))
-  }{Hit(Query & Slug = "sorting" & Label = "Stable Sort" & Words = Text(Sorting()))}{
-    Hit(Query & Slug = "packages" & Label = "Packages" & Words = Text(Packages()))
-  }{Hit(Query & Slug = "wasi" & Label = "WASI Interfaces" & Words = Text(Wasi()))}{
-    Hit(Query & Slug = "web-target" & Label = "The Web Target" & Words = Text(WebTarget()))
+    Hit(Query & Label = "Tour: One Header, Three Worlds" & Slug = "worlds" & Words = Text(Worlds()))
+  }{Hit(Query & Label = "Standard Library" & Slug = "stdlib" & Words = Text(Stdlib()))}{
+    Hit(Query & Label = "Laws" & Slug = "laws" & Words = Text(Laws()))
+  }{Hit(Query & Label = "Stable Sort" & Slug = "sorting" & Words = Text(Sorting()))}{
+    Hit(Query & Label = "Packages" & Slug = "packages" & Words = Text(Packages()))
+  }{Hit(Query & Label = "WASI Interfaces" & Slug = "wasi" & Words = Text(Wasi()))}{
+    Hit(Query & Label = "The Web Target" & Slug = "web-target" & Words = Text(WebTarget()))
   }{
     Hit(
       Query
-      & Slug = "building-and-running"
       & Label = "The canon CLI"
+      & Slug = "building-and-running"
       & Words = Text(BuildingAndRunning())
     )
-  }{Hit(Query & Slug = "builtins" & Label = "Builtins" & Words = Text(Builtins()))}{
-    Hit(Query & Slug = "deploying" & Label = "Deploying" & Words = Text(Deploying()))
+  }{Hit(Query & Label = "Builtins" & Slug = "builtins" & Words = Text(Builtins()))}{
+    Hit(Query & Label = "Deploying" & Slug = "deploying" & Words = Text(Deploying()))
   }{
-    Hit(Query & Slug = "codegen-gaps" & Label = "Known Codegen Gaps" & Words = Text(CodegenGaps()))
-  }{Hit(Query & Slug = "stability" & Label = "Stability" & Words = Text(Stability()))}{
-    Hit(Query & Slug = "overview" & Label = "Specification Overview" & Words = Text(Overview()))
+    Hit(Query & Label = "Known Codegen Gaps" & Slug = "codegen-gaps" & Words = Text(CodegenGaps()))
+  }{Hit(Query & Label = "Stability" & Slug = "stability" & Words = Text(Stability()))}{
+    Hit(Query & Label = "Specification Overview" & Slug = "overview" & Words = Text(Overview()))
   }{
     Hit(
       Query
-      & Slug = "lexical-structure"
       & Label = "Lexical Structure"
+      & Slug = "lexical-structure"
       & Words = Text(LexicalStructure())
     )
-  }{Hit(Query & Slug = "types" & Label = "Types" & Words = Text(Types()))}{
-    Hit(Query & Slug = "expressions" & Label = "Values & Holes" & Words = Text(Expressions()))
-  }{Hit(Query & Slug = "passages" & Label = "Passages" & Words = Text(Passages()))}{
-    Hit(Query & Slug = "ordering" & Label = "Ordering Rules" & Words = Text(Ordering()))
-  }{Hit(Query & Slug = "modules" & Label = "Modules & Packages" & Words = Text(Modules()))}{
+  }{Hit(Query & Label = "Types" & Slug = "types" & Words = Text(Types()))}{
+    Hit(Query & Label = "Values & Holes" & Slug = "expressions" & Words = Text(Expressions()))
+  }{Hit(Query & Label = "Passages" & Slug = "passages" & Words = Text(Passages()))}{
+    Hit(Query & Label = "Ordering Rules" & Slug = "ordering" & Words = Text(Ordering()))
+  }{Hit(Query & Label = "Modules & Packages" & Slug = "modules" & Words = Text(Modules()))}{
     Hit(
       Query
-      & Slug = "effects-and-async"
       & Label = "The World & Waiting"
+      & Slug = "effects-and-async"
       & Words = Text(EffectsAndAsync())
     )
-  }{Hit(Query & Slug = "compilation" & Label = "Compilation & ABI" & Words = Text(Compilation()))}{
-    Hit(Query & Slug = "contributing" & Label = "Contributing" & Words = Text(Contributing()))
+  }{Hit(Query & Label = "Compilation & ABI" & Slug = "compilation" & Words = Text(Compilation()))}{
+    Hit(Query & Label = "Contributing" & Slug = "contributing" & Words = Text(Contributing()))
   }"
 
 Query -> Results

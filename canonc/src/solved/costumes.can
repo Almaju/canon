@@ -29,8 +29,8 @@ Clashes & Rebuff & Texts -> Plainspoken
     & Plainspoken = Rebuff
     & (Plainspoken & Text -> Plainspoken
         = Conjoint(
-            Mark = Text
-            & Bundles = Split(Separator = Text(Garb(Affix = "Given" & Text & Texts)) & Text = Plainspoken)
+            Bundles = Split(Separator = Text(Garb(Affix = "Given" & Text & Texts)) & Text = Plainspoken)
+            & Mark = Text
           )
       )
   )

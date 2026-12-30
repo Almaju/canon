@@ -5,19 +5,19 @@ Title from kinds
 
 Bay & Bookend & Pastures -> Hindside
   Hindside = List()
-    when Length(Pastures) = 0 & At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing
+    when At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing & Length(Pastures) = 0
   Hindside = Meadow(
     Bay = Length(Pastures) - Remainder(Bay - Length(Pastures(Bookend)) & Length(Pastures))
     & Pastures
   )
-    when Length(Pastures) != 0 & At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing
+    when At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Nothing & Length(Pastures) != 0
   Hindside = Pasture when At(Pastures(Bookend) & Length(Pastures(Bookend)) - Bay) = Pasture
 
 Bay & Bookends & Pastures -> Mixup
   Mixup = Filtered(
     Skipped(Bookends & Bay)
-    & (Remainder(Length(Pastures(Bookend)) & Length(Pastures)) = Remainder(Length(Pastures(Bookend = Foe)) & Length(Pastures))
-         & IsUnlike(Bookend & Foe & Pastures) = False)
+    & (IsUnlike(Bookend & Foe & Pastures) = False
+         & Remainder(Length(Pastures(Bookend)) & Length(Pastures)) = Remainder(Length(Pastures(Bookend = Foe)) & Length(Pastures)))
   )
     when At(Bookends & Bay) = Foe
   Mixup = List() when At(Bookends & Bay) = Nothing
@@ -52,9 +52,9 @@ Bookend & Foe & Pastures -> IsUnlike
 
 Bookend & Pastures -> IsForegoing
   IsForegoing
-    = (Fixity(Pastures(Bookend)) > Fixity(Pastures)
-         | (Fixity(Pastures(Bookend)) = Fixity(Pastures)
-              & Length(Pastures(Bookend)) <= Length(Pastures)))
+    = ((Fixity(Pastures(Bookend)) = Fixity(Pastures)
+            & Length(Pastures(Bookend)) <= Length(Pastures))
+         | Fixity(Pastures(Bookend)) > Fixity(Pastures))
 
 Bookends = List(Bookend)
 
@@ -73,7 +73,7 @@ Meadow = Pasture
 Mixup = Bookends
 
 Pasture -> IsFixed
-  IsFixed = (Length(Pasture) = 1 & Length(Filtered(Pasture & Lowmost(Swath) = Topmost(Swath))) = 1)
+  IsFixed = (Length(Filtered(Pasture & Lowmost(Swath) = Topmost(Swath))) = 1 & Length(Pasture) = 1)
 
 Pastures -> Fixity
   Fixity = Length(Filtered(Pastures & IsFixed(Pasture)))

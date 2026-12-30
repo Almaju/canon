@@ -11,8 +11,8 @@ Source -> Reached | Unread
   Reached = Spanned(
     Reach(
       Glossary
-      & Kind = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "From"))
       & Bindings = List()
+      & Kind = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "From"))
       & Wanted = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "Into"))
     )
   )

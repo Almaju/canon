@@ -4,10 +4,10 @@ Title from checked
 Atlas & Title -> SchemaLetters
   SchemaLetters = ItemLetters(Item) when Value(Key = Title & Map = SchemaTable(Atlas)) = Item
   SchemaLetters = LetterNames
-    when Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing
-      & Value(Key = Title & Map = CaseTable(Atlas)) = LetterNames
+    when Value(Key = Title & Map = CaseTable(Atlas)) = LetterNames
+      & Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing
   SchemaLetters = List(Text)()
-    when Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing
-      & Value(Key = Title & Map = CaseTable(Atlas)) = Nothing
+    when Value(Key = Title & Map = CaseTable(Atlas)) = Nothing
+      & Value(Key = Title & Map = SchemaTable(Atlas)) = Nothing
 
 SchemaLetters = LetterNames

@@ -42,15 +42,15 @@ Expr & Task & Title -> IsMetered
 Expr & Task -> Truncated
   Sidings = Sidings(Expr)
   Truncated = Inchoate(Unbroken = Skipped(Sidings & 1) & Task & Unfulfilled = Taken(Sidings & 1))
-    when Length(Sidings) = 2
+    when IsMetered(Expr & Task & Title = "Ge")
       & IsMetered(Expr & Task & Title = "Lt") = False
-      & IsMetered(Expr & Task & Title = "Ge")
+      & Length(Sidings) = 2
   Truncated = Inchoate(Unbroken = Taken(Sidings & 1) & Task & Unfulfilled = Skipped(Sidings & 1))
-    when Length(Sidings) = 2 & IsMetered(Expr & Task & Title = "Lt")
+    when IsMetered(Expr & Task & Title = "Lt") & Length(Sidings) = 2
   Truncated = List()
-    when Length(Sidings) = 2
+    when IsMetered(Expr & Task & Title = "Ge") = False
       & IsMetered(Expr & Task & Title = "Lt") = False
-      & IsMetered(Expr & Task & Title = "Ge") = False
+      & Length(Sidings) = 2
   Truncated = List() when Length(Sidings) != 2
 
 Expr -> Sidings
@@ -71,12 +71,12 @@ Flop & Lull & Rulebook & Task -> Restaged | Rebuff
 
 Flop & Rulebook & Task -> Lull | Rebuff
   Lull = Expr
-    when Precedent(Notion = Inceptive(Task) & Precepts(Rulebook)) = Precept
-      & First(Truncated(Expr = Upshot(Equation(Precept)) & Task)) = Expr
+    when First(Truncated(Expr = Upshot(Equation(Precept)) & Task)) = Expr
+      & Precedent(Notion = Inceptive(Task) & Precepts(Rulebook)) = Precept
   Lull = Flop when Precedent(Notion = Inceptive(Task) & Precepts(Rulebook)) = Nothing
   Rebuff = "{Label(Task)}: the beginning of a {Ingress(Task)} is told by its length"
-    when Precedent(Notion = Inceptive(Task) & Precepts(Rulebook)) = Precept
-      & First(Truncated(Expr = Upshot(Equation(Precept)) & Task)) = Nothing
+    when First(Truncated(Expr = Upshot(Equation(Precept)) & Task)) = Nothing
+      & Precedent(Notion = Inceptive(Task) & Precepts(Rulebook)) = Precept
 
 Hearsay = Ranks
 Inceptive = Notion
@@ -115,11 +115,11 @@ Rulebook & Task & Versos & Wardrobe -> Missives | Rebuff
     when First(Versos) = Verso & Text(Verso) != ""
   Missives = List() when First(Versos) = Nothing
   Missives = List(Missive) then Missives(Rulebook & Task & Versos = Skipped(Versos & 1) & Wardrobe)
-    when First(Versos) = Verso & Text(Verso) != "" & Length(Debut(Missive)) != 0
+    when First(Versos) = Verso & Length(Debut(Missive)) != 0 & Text(Verso) != ""
   Rebuff = "{Label(Task)}: a text is of no one variant"
     when First(Versos) = Verso & Text(Verso) = ""
   Rebuff = "{Label(Task)}: {Text(Verso)} is written as nothing"
-    when First(Versos) = Verso & Text(Verso) != "" & Length(Debut(Missive)) = 0
+    when First(Versos) = Verso & Length(Debut(Missive)) = 0 & Text(Verso) != ""
 
 Rulebook & Task -> Covenant | Nothing
   Covenant = Precept
@@ -148,11 +148,11 @@ Rulebook & Task -> Flop | Rebuff
 
 Rulebook & Task -> IsRereadable
   IsRereadable
-    = (Length(Intake(Task)) = 1
-         & Text(Wrapped(Task)) != ""
+    = (Ingress(Task) != "String"
+         & Length(Intake(Task)) = 1
          & Length(Options(Rulebook & Type = Simply(Title(Task)))) != 0
-         & Ingress(Task) != "String"
-         & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "String")
+         & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "String"
+         & Text(Wrapped(Task)) != "")
 
 Rulebook & Task -> Rereading | Rebuff
   Flop = Flop(Rulebook & Task)
@@ -162,9 +162,9 @@ Rulebook & Task -> Rereading | Rebuff
          then Hearsay(Notion = Catchall(Task) & Rulebook)
          then Hearsay(Notion = Inceptive(Task) & Rulebook))
   )
-    when IsRereadable(Rulebook & Task) & Covenant(Rulebook & Task) = Covenant
+    when Covenant(Rulebook & Task) = Covenant & IsRereadable(Rulebook & Task)
   Rereading = Finding(Items = List() & Ranks = List())
-    when IsRereadable(Rulebook & Task) & Covenant(Rulebook & Task) = Nothing
+    when Covenant(Rulebook & Task) = Nothing & IsRereadable(Rulebook & Task)
   Rereading = Finding(Items = List() & Ranks = List()) when IsRereadable(Rulebook & Task) = False
 
 Sidings = Arguments

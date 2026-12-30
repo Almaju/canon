@@ -15,11 +15,11 @@ Address & Gathered & Pool & Shelf -> Stocked
 Address & Literal & Shelf -> Placed
   Placed = Shelf(Nook(Address & Literal & Lower = Bare & Upper = Bare)) when Shelf = Bare
   Placed = Shelf(Nook(Nook & Lower = Placed(Address & Literal & Shelf = Lower(Nook))))
-    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Less
+    when Order(Literal & Pivot = Literal(Nook) & Place = 1) = Less & Shelf = Nook
   Placed = Shelf(Nook(Nook & Upper = Placed(Address & Literal & Shelf = Upper(Nook))))
-    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater
+    when Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater & Shelf = Nook
   Placed = Shelf(Nook)
-    when Shelf = Nook & Order(Literal & Pivot = Literal(Nook) & Place = 1) = Equal
+    when Order(Literal & Pivot = Literal(Nook) & Place = 1) = Equal & Shelf = Nook
 
 Arguments -> Pool
   Pool = List() when First(Arguments) = Nothing
@@ -41,10 +41,10 @@ Items -> Pool
   Pool
     = Pool(Items = Taken(Items & Quotient(Length(Items) & 2)))
         then Pool(Items = Skipped(Items & Quotient(Length(Items) & 2)))
-    when Length(Items) != 1 & First(Items) = Item
+    when First(Items) = Item & Length(Items) != 1
+  Pool = List() when First(Items) = Item & Item = (Signature | Typedef) & Length(Items) = 1
   Pool = List() when First(Items) = Nothing
-  Pool = List() when Length(Items) = 1 & First(Items) = Item & Item = (Signature | Typedef)
-  Pool = Pool(Body(Arrow)) when Length(Items) = 1 & First(Items) = Item & Item = Arrow
+  Pool = Pool(Body(Arrow)) when First(Items) = Item & Item = Arrow & Length(Items) = 1
 
 Lower = Shelf
 Nook = Address & Literal & Lower & Upper
@@ -83,11 +83,11 @@ Shelf = Bare | Nook
 Shelf & Sought -> Address
   Address = 8 when Shelf = Bare
   Address = Address(Nook)
-    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Equal
+    when Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Equal & Shelf = Nook
   Address = Address(Shelf = Lower(Nook) & Sought)
-    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Less
+    when Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Less & Shelf = Nook
   Address = Address(Shelf = Upper(Nook) & Sought)
-    when Shelf = Nook & Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Greater
+    when Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Greater & Shelf = Nook
 
 Steps -> Pool
   Pool = List() then Pool(Steps = Skipped(Steps & 1))

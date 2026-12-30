@@ -8,15 +8,15 @@ Asked & Glossary & Kinds & Scope -> Looked
 
 Asked & Glossary & Scope -> Sifted
   Kind = Inferred(Glossary & Node = Only(Asked) & Scope)
+  Sifted = Asked when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
   Sifted = Asked when Length(Nodes(Asked)) != 1
-  Sifted = Asked when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Nothing
   Sifted = Asked(Nodes = (Node then Node(Sort)) & Word = "Filtered")
-    when Length(Nodes(Asked)) = 1
-      & First(Nodes(Asked)) = Node
+    when First(Nodes(Asked)) = Node
+      & Length(Nodes(Asked)) = 1
       & Sort(Glossary & Kind & Title = Title(Word(Asked))) = Sort
   Sifted = Looked(Asked & Glossary & Kinds = Chain(Glossary & Kind) & Scope)
-    when Length(Nodes(Asked)) = 1
-      & First(Nodes(Asked)) = Node
+    when First(Nodes(Asked)) = Node
+      & Length(Nodes(Asked)) = 1
       & Sort(Glossary & Kind & Title = Title(Word(Asked))) = Nothing
 
 Asked -> Only
@@ -26,14 +26,14 @@ Asked -> Only
 Bindings & Glossary & Kinds & Row -> Shelf | Nothing
   Shelf = Shelf(Bindings = Skipped(Bindings & 1) & Glossary & Kinds & Row)
     when First(Bindings) = Binding
-      & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
       & IsFiled(Kinds & Ledger & Row) = False
+      & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
   Shelf = Shelf(Bindings = Skipped(Bindings & 1) & Glossary & Kinds & Row)
     when First(Bindings) = Binding & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Nothing
   Shelf = Shelf(Owner = Title(Binding) & Title(Ledger))
     when First(Bindings) = Binding
-      & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
       & IsFiled(Kinds & Ledger & Row)
+      & Ledger(Glossary & Title = Title(Head(Kind(Binding)))) = Ledger
 
 Change & Glossary & Scope -> Moved
   Kinds = Chain(Glossary & Kind = Inferred(Glossary & Node = Left(Change) & Scope))
@@ -43,12 +43,12 @@ Change & Glossary & Scope -> Moved
        then Left(Change))
     & Word = "Put0{Title(Ledger)}"
   )
-    when Operator(Change) = "with" & Ledger(Glossary & Kinds) = Ledger
+    when Ledger(Glossary & Kinds) = Ledger & Operator(Change) = "with"
   Moved = Asked(
     Nodes = (Asked(Nodes = List(Right(Change)) & Word = Word(Key(Ledger))) then Left(Change))
     & Word = "Cut0{Title(Ledger)}"
   )
-    when Operator(Change) != "with" & Ledger(Glossary & Kinds) = Ledger
+    when Ledger(Glossary & Kinds) = Ledger & Operator(Change) != "with"
   Moved = Change when Ledger(Glossary & Kinds) = Nothing
 
 Glossary & Kind & Passage -> IsOne
@@ -59,16 +59,16 @@ Glossary & Kind & Passage -> IsOne
 
 Glossary & Kind & Title -> Sort | Nothing
   Nothing
-    when Length(Sorts) = 1
+    when First(Sorts) = Pass
       & IsListed(Glossary & Kind)
-      & First(Sorts) = Pass
       & IsOne(Glossary & Kind & Passage(Pass)) = False
-  Nothing when Length(Sorts) != 1 | IsListed(Glossary & Kind) = False
+      & Length(Sorts) = 1
+  Nothing when IsListed(Glossary & Kind) = False | Length(Sorts) != 1
   Sort = Sort(Passage(Pass) & Title)
-    when Length(Sorts) = 1
+    when First(Sorts) = Pass
       & IsListed(Glossary & Kind)
-      & First(Sorts) = Pass
       & IsOne(Glossary & Kind & Passage(Pass))
+      & Length(Sorts) = 1
   Sorts = Passes(Known(Title = "Is0{Title}" & Vocabulary(Glossary)))
 
 Glossary & Node & Scope -> Posed
@@ -99,7 +99,7 @@ IsFiled = Bool
 IsOne = Bool
 
 Kinds & Ledger & Row -> IsFiled
-  IsFiled = (Row(Ledger) = Row & Length(Filtered(Kinds & Head(Kind) = Key(Ledger))) != 0)
+  IsFiled = (Length(Filtered(Kinds & Head(Kind) = Key(Ledger))) != 0 & Row(Ledger) = Row)
 
 Looked = Node
 Moved = Node

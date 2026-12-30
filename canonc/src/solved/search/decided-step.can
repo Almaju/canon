@@ -28,9 +28,9 @@ ArmPlans & ArmScore & DepthLeft & ScopeArms & SearchState & SearchTask & Soundin
     ArmPlans
     & ArmScore
     & DepthLeft
-    & SearchStep = DecidedStep(DepthLeft & SearchState & RowMask(ScopeArm) & ScopeSpot(ScopeArm) & SearchTask)
-    & ScopeArm
     & ScopeArms = Skipped(ScopeArms & 1)
+    & ScopeArm
+    & SearchStep = DecidedStep(DepthLeft & SearchState & RowMask(ScopeArm) & ScopeSpot(ScopeArm) & SearchTask)
     & SearchTask
     & Sounding
   )
@@ -67,12 +67,12 @@ Bay & ChildSeeds -> SeedTitle
 Bay & GoodTerms & RowMask -> IsUncovered
   IsUncovered = False when Bay > Length(Text = RowMask)
   IsUncovered = IsUncovered(Bay = Bay + 1 & GoodTerms & RowMask)
-    when Bay <= Length(Text = RowMask)
-      & (SignCode(Bay & Text = RowMask) != 49 | IsServed(Bay & GoodTerms))
+    when (IsServed(Bay & GoodTerms) | SignCode(Bay & Text = RowMask) != 49)
+      & Bay <= Length(Text = RowMask)
   IsUncovered = True
     when Bay <= Length(Text = RowMask)
-      & SignCode(Bay & Text = RowMask) = 49
       & IsServed(Bay & GoodTerms) = False
+      & SignCode(Bay & Text = RowMask) = 49
 
 Bay & GoodTerms -> IsServed
   IsServed = False when First(GoodTerms) = Nothing
@@ -94,16 +94,16 @@ ChildSeeds & SearchState & SearchTask & ShelfMark -> NewEntrance
       )
   )
   NewEntrance = Entrance(
-    SearchState = SearchState(
-      SearchState
-      & ArmShelf = Inserted(Key = ShelfMark & Map = ArmShelf(SearchState) & Value = NewArms)
-      & SearchScopes = (SearchScopes(SearchState)
-           then List(
-                  ChildSeeds
-                  & (ChildSeed -> SearchScope = SearchScope(ScopeSeed(ChildSeed) & SearchTask))
-                ))
-    )
-    & ScopeArms = NewArms
+    ScopeArms = NewArms
+    & SearchState = SearchState(
+        SearchState
+        & ArmShelf = Inserted(Key = ShelfMark & Map = ArmShelf(SearchState) & Value = NewArms)
+        & SearchScopes = (SearchScopes(SearchState)
+             then List(
+                    ChildSeeds
+                    & (ChildSeed -> SearchScope = SearchScope(ScopeSeed(ChildSeed) & SearchTask))
+                  ))
+      )
   )
 
 CrossedStep = SearchStep
@@ -132,11 +132,11 @@ DepthLeft & RowMask & ScopeSpot & SearchScope & SearchState & SearchTask -> Scop
     & 1
   )
   IsHopeless
-    = (DepthLeft = 0
-         | (Length(NextProbes(SearchScope)) = 0
-              & IsUncovered(Bay = 1 & GoodTerms(SearchScope) & RowMask)))
+    = ((IsUncovered(Bay = 1 & GoodTerms(SearchScope) & RowMask)
+            & Length(NextProbes(SearchScope)) = 0)
+         | DepthLeft = 0)
   ScopedStep = RecalledStep(DepthLeft & SearchState & RowMask & ScopeSpot & SearchScope & SearchTask)
-    when IsLit(RowMask) & Length(FittingTerms) = 0 & IsHopeless = False
+    when IsHopeless = False & IsLit(RowMask) & Length(FittingTerms) = 0
   ScopedStep = SearchStep(
     SearchState
     & Ratings = List(
@@ -157,7 +157,7 @@ DepthLeft & RowMask & ScopeSpot & SearchScope & SearchState & SearchTask -> Scop
   )
     when IsLit(RowMask) = False
   ScopedStep = SearchStep(SearchState & Ratings = List())
-    when IsLit(RowMask) & Length(FittingTerms) = 0 & IsHopeless
+    when IsHopeless & IsLit(RowMask) & Length(FittingTerms) = 0
 
 DepthLeft & RowMask & ScopeSpot & SearchState & SearchTask -> DecidedStep
   DecidedStep = ScopedStep(DepthLeft & SearchState & RowMask & ScopeSpot & SearchScope & SearchTask)
@@ -169,14 +169,14 @@ DepthLeft & RowMask & ScopeSpot & SearchState -> LeastSize
   LeastSize = 1 when DepthLeft <= 0
   LeastSize = DepthLeft + 1
     when DepthLeft > 0
+      & IsFailed(MemoKey(DepthLeft & RowMask & ScopeSpot) & MemoShelf(SearchState))
       & Value(Key = MemoKey(DepthLeft & RowMask & ScopeSpot) & Map = MemoShelf(SearchState))
           != Nothing
-      & IsFailed(MemoKey(DepthLeft & RowMask & ScopeSpot) & MemoShelf(SearchState))
   LeastSize = LeastSize(DepthLeft = DepthLeft - 1 & SearchState & RowMask & ScopeSpot)
-    when DepthLeft > 0
-      & (Value(Key = MemoKey(DepthLeft & RowMask & ScopeSpot) & Map = MemoShelf(SearchState))
-             = Nothing
-           | IsFailed(MemoKey(DepthLeft & RowMask & ScopeSpot) & MemoShelf(SearchState)) = False)
+    when (IsFailed(MemoKey(DepthLeft & RowMask & ScopeSpot) & MemoShelf(SearchState)) = False
+         | Value(Key = MemoKey(DepthLeft & RowMask & ScopeSpot) & Map = MemoShelf(SearchState))
+             = Nothing)
+      & DepthLeft > 0
 
 DepthLeft & RowMask & ScopeSpot -> MemoKey
   MemoKey = "{ScopeSpot} {DepthLeft} {RowMask}"
@@ -300,10 +300,10 @@ LeastSize & ProbeRound & ProbeSpot & Ratings & SearchState & TriedMasks -> Walke
              > Length(TestProbes(SearchScope(ProbeRound)))
                   + Length(NextProbes(SearchScope(ProbeRound))))
   WalkedStep = EnteredStep(LeastSize & ProbeRound & ProbeSpot & SearchState & Ratings & TriedMasks)
-    when IsEnough = False & At(TestProbes(SearchScope(ProbeRound)) & ProbeSpot) = Nothing
+    when At(TestProbes(SearchScope(ProbeRound)) & ProbeSpot) = Nothing & IsEnough = False
   WalkedStep = SearchStep(SearchState & Ratings) when IsEnough
   WalkedStep = TestedStep(LeastSize & ProbeRound & ProbeSpot & SearchState & Ratings & TestProbe & TriedMasks)
-    when IsEnough = False & At(TestProbes(SearchScope(ProbeRound)) & ProbeSpot) = TestProbe
+    when At(TestProbes(SearchScope(ProbeRound)) & ProbeSpot) = TestProbe & IsEnough = False
 
 MemoKey = Text
 
@@ -396,8 +396,8 @@ RowMask & ScopeSpot & SearchScopes -> OriginMask
                     GroupRows(RowGroup)
                     & (GroupRow -> Text
                         = Substring(
-                            Text = RowMask
-                            & From = Origin(GroupRow)
+                            From = Origin(GroupRow)
+                            & Text = RowMask
                             & To = Origin(GroupRow)
                           )
                       )

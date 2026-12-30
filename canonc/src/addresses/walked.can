@@ -9,9 +9,9 @@ Asked & Trip & Turn -> Keyed | Fault
   Key = Text(Word(Asked))
   Keyed = Lengthened(
     Reading(
-      Status = 404
+      Query = Passed(Glossary(View(Trip)) & Title = Title(Key) & Turn)
+      & Status = 404
       & Title = Title("{Key}0{Row}")
-      & Query = Passed(Glossary(View(Trip)) & Title = Title(Key) & Turn)
     )
     & Trip = Declaring(Key & Row & Trip)
   )
@@ -19,9 +19,9 @@ Asked & Trip & Turn -> Keyed | Fault
   Row = Text(Aimed(Asked))
 
 Asked -> Aimed
+  Aimed = "" when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
   Aimed = "" when Length(Nodes(Asked)) != 1
-  Aimed = "" when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Nothing
-  Aimed = Head(Node) when Length(Nodes(Asked)) = 1 & First(Nodes(Asked)) = Node
+  Aimed = Head(Node) when First(Nodes(Asked)) = Node & Length(Nodes(Asked)) = 1
 
 Astray = Fault
 Crossed = Trip
@@ -56,6 +56,7 @@ Key & Row & Trip -> Declaring | Fault
     Key
     & Node = Asked(Nodes = List(Word(Row)) & Word = Key)
     & Row
+    & Query = Word("{Key}0{Row}")
     & Trip = Trip(
         Trip
         & Items = (Items(Trip)
@@ -69,7 +70,6 @@ Key & Row & Trip -> Declaring | Fault
                     )
                   ))
       )
-    & Query = Word("{Key}0{Row}")
   )
 
 Keyed = Trip
@@ -81,16 +81,16 @@ Node & Trip & Turn -> Crossed | Fault
     & Title = Title(Word)
     & Trip = Lengthened(
         Reading(
-          Status = 404
+          Query = Passed(Glossary(View(Trip)) & Title = Title(Word) & Turn)
+          & Status = 404
           & Title = Title(Word)
-          & Query = Passed(Glossary(View(Trip)) & Title = Title(Word) & Turn)
         )
         & Trip
       )
   )
-    when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word))
+    when IsType(Glossary(View(Trip)) & Title = Title(Word)) & Node = Word
+  Fault = Astray(Node) when IsType(Glossary(View(Trip)) & Title = Title(Word)) = False & Node = Word
   Fault = Astray(Node) when Node != (Asked | Word)
-  Fault = Astray(Node) when Node = Word & IsType(Glossary(View(Trip)) & Title = Title(Word)) = False
 
 Node -> Astray
   Astray = Fault(Message = "`{Flat(Node)}` is no part of an address: it is a type, or `Id(Todo)`" & Node)

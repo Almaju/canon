@@ -1,10 +1,10 @@
 Arguments & Arrow & Expr & Named & Stem & Types from canonc
 
 Arguments -> Drawn
-  Drawn = Drawn(Arrow) when Length(Arguments) = 1 & First(Arguments) = Expr & Lambda(Expr) = Arrow
+  Drawn = Drawn(Arrow) when First(Arguments) = Expr & Lambda(Expr) = Arrow & Length(Arguments) = 1
+  Drawn = List(Text)() when First(Arguments) = Expr & Lambda(Expr) = Nothing & Length(Arguments) = 1
+  Drawn = List(Text)() when First(Arguments) = Nothing & Length(Arguments) = 1
   Drawn = List(Text)() when Length(Arguments) != 1
-  Drawn = List(Text)() when Length(Arguments) = 1 & First(Arguments) = Expr & Lambda(Expr) = Nothing
-  Drawn = List(Text)() when Length(Arguments) = 1 & First(Arguments) = Nothing
 
 Arrow -> Drawn
   Drawn = List(Text)() when Length(Inputs(Arrow)) != 1
@@ -14,13 +14,13 @@ Drawn = List(Text)
 
 Drawn & Expr & Goal & Registry -> Uneven
   IsListed
-    = (Length(Drawn) != 0
-         & Goal = ("Filter" | "List")
+    = (Goal = ("Filter" | "List")
+         & Length(Drawn) != 0
          & Stem(Named = Root(Registry & Title = Sense(Expr & Registry))) = "List")
-  Uneven = List(Text)() when IsListed & First(Held(Expr & Registry)) = Nothing
+  Uneven = List(Text)() when First(Held(Expr & Registry)) = Nothing & IsListed
   Uneven = List(Text)() when IsListed = False
   Uneven = Uneven(Drawn & Goal & Registry & Title = Text)
-    when IsListed & First(Held(Expr & Registry)) = Text
+    when First(Held(Expr & Registry)) = Text & IsListed
 
 Drawn & Goal & Registry & Title -> Uneven
   Uneven = List("`{Goal}` gives each `{Title}` of the list, not a `{Text}`")
@@ -29,15 +29,15 @@ Drawn & Goal & Registry & Title -> Uneven
   Uneven = List(Text)() when First(Drawn) = Text & IsAgreed(Given = Text & Registry & Title)
 
 Expr & Registry -> Uneven
+  Uneven = List(Text)() when Opening(Expr) = Passing & Passing(Expr) = Passing
   Uneven = List(Text)() when Passing(Expr) = Nothing
-  Uneven = List(Text)() when Passing(Expr) = Passing & Opening(Expr) = Passing
   Uneven = Uneven(
     Drawn(Arguments(Passing))
     & Expr = Earlier(Expr)
     & Goal = Stem(Named = Goal(Passing))
     & Registry
   )
-    when Passing(Expr) = Passing & Opening(Expr) = Nothing
+    when Opening(Expr) = Nothing & Passing(Expr) = Passing
 
 IsListed = Bool
 Uneven = Claims

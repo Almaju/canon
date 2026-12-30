@@ -4,16 +4,16 @@ Bonding = Text
 
 Fact -> Uttermost
   Uttermost = "" when Fact != Quoted
+  Uttermost = "" when Fact = Quoted & First(Quoted) = Nothing & Length(Quoted) = 1
+  Uttermost = "" when Fact = Quoted & First(Quoted) = Piece & Length(Quoted) = 1 & Piece = Hole
   Uttermost = "" when Fact = Quoted & Length(Quoted) != 1
-  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Nothing
-  Uttermost = "" when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Hole
-  Uttermost = Words when Fact = Quoted & Length(Quoted) = 1 & First(Quoted) = Piece & Piece = Words
+  Uttermost = Words when Fact = Quoted & First(Quoted) = Piece & Length(Quoted) = 1 & Piece = Words
 
 Passage -> Bonding
+  Bonding = "" when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Node
+  Bonding = "" when First(Laws(Passage)) = Nothing & Length(Laws(Passage)) = 1
   Bonding = "" when Length(Laws(Passage)) != 1
-  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Node
-  Bonding = "" when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Nothing
   Bonding = Uttermost(Fact(Law))
-    when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
+    when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Nothing
 
 Uttermost = Text

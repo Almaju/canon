@@ -162,8 +162,8 @@ Law -> Reasoning
 Laws & Voiced -> Voiceful
   Voiceful = Filtered(
     Laws
-    & (StartsWith("New0" & Text = Head(Node = Fact(Law))) = False
-         | Contains(Contained = Title(Head(Node = Fact(Law))) & Voiced))
+    & (Contains(Contained = Title(Head(Node = Fact(Law))) & Voiced)
+         | StartsWith("New0" & Text = Head(Node = Fact(Law))) = False)
   )
 
 Laws -> Voiced

@@ -28,10 +28,10 @@ Glossary & Laws & Passage -> Played
 Glossary & Laws & State -> Told | Fault
   Told
     = List(Verdict(Glossary & Node & State)) then Told(Glossary & Laws = Skipped(Laws & 1) & State)
-    when First(Laws) = Law & Condition(Law) = Node
+    when Condition(Law) = Node & First(Laws) = Law
   Told = List() when First(Laws) = Nothing
   Told = Told(Glossary & Laws = Skipped(Laws & 1) & State)
-    when First(Laws) = Law & Condition(Law) = Nothing
+    when Condition(Law) = Nothing & First(Laws) = Law
 
 Glossary & Laws & State -> Toured | Fault
   Puzzled = Filtered(Told(Glossary & Laws & State) & Test = (Verdict -> Bool = IsAsking(Verdict)))

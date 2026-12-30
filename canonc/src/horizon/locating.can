@@ -133,9 +133,9 @@ Nominees = List(Text)
 Nominees & Passim & Region -> Locating
   Locating = "" when First(Nominees) = Nothing
   Locating = Confined(Passim & Region & Text)
-    when First(Nominees) = Text & Confined(Passim & Region & Text) != ""
+    when Confined(Passim & Region & Text) != "" & First(Nominees) = Text
   Locating = Locating(Nominees = Skipped(Nominees & 1) & Passim & Region)
-    when First(Nominees) = Text & Confined(Passim & Region & Text) = ""
+    when Confined(Passim & Region & Text) = "" & First(Nominees) = Text
 
 Nominees & Rubric & Source & Utterings -> Locating
   Locating = "" when At(Spoken & Length(Spoken)) = Nothing

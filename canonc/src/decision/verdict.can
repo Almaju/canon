@@ -17,14 +17,27 @@ Glossary & IsContrary & Nodes & State -> All | Fault
   Prior = Leaned(IsContrary & Verdict = Verdict(Glossary & Node & State)) when First(Nodes) = Node
 
 Glossary & Node & State -> Verdict | Fault
-  Verdict = All(Glossary & IsContrary = False & Nodes = Together & State) when Node = Together
+  Verdict = All(
+    Glossary
+    & IsContrary = False
+    & Nodes = Readied(ClaimSign = "=" & Nodes = Together & State)
+    & State
+  )
+    when Node = Together
   Verdict = Along(Glossary & Sides(Comparison) & State & Subject(Comparison)) when Node = Comparison
   Verdict = Checked(Node & State)
-    when Node != (Choice | Comparison | Together) & Inward(Glossary & Node & State) = Nothing
-  Verdict = Flipped(Verdict = All(Glossary & IsContrary = True & Nodes = Choice & State))
+    when Inward(Glossary & Node & State) = Nothing & Node != (Choice | Comparison | Together)
+  Verdict = Flipped(
+    Verdict = All(
+      Glossary
+      & IsContrary = True
+      & Nodes = Readied(ClaimSign = "!=" & Nodes = Choice & State)
+      & State
+    )
+  )
     when Node = Choice
   Verdict = Inward
-    when Node != (Choice | Comparison | Together) & Inward(Glossary & Node & State) = Inward
+    when Inward(Glossary & Node & State) = Inward & Node != (Choice | Comparison | Together)
 
 Glossary & Sides & State & Subject -> Along | Fault
   Along = Blended(

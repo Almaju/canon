@@ -7,9 +7,9 @@ Addition = Valued
 
 Arithmetic & Glossary & Scope -> Miscount | Nothing
   Miscount = Fault(Message = "a `{Multiplicand}` times a `{Multiplier}` is not counted" & Node = Arithmetic)
-    when Operator(Arithmetic) = "*" & Multiplicand != ("" | "Share") & Multiplier != ("" | "Share")
+    when Multiplicand != ("" | "Share") & Multiplier != ("" | "Share") & Operator(Arithmetic) = "*"
   Miscount = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
-    when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier = "Share"
+    when Multiplicand = "Share" & Multiplier = "Share" & Operator(Arithmetic) = "*"
   Miscount = Mismatch(
     Augend = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
     & Glossary
@@ -21,9 +21,9 @@ Arithmetic & Glossary & Scope -> Miscount | Nothing
     when Operator(Arithmetic) != "*"
   Multiplicand = Gauging(Glossary & Node = Left(Arithmetic) & Scope)
   Multiplier = Gauging(Glossary & Node = Right(Arithmetic) & Scope)
-  Nothing when Operator(Arithmetic) = "*" & (Multiplicand = "" | Multiplier = "")
-  Nothing when Operator(Arithmetic) = "*" & Multiplicand != ("" | "Share") & Multiplier = "Share"
-  Nothing when Operator(Arithmetic) = "*" & Multiplicand = "Share" & Multiplier != ("" | "Share")
+  Nothing when (Multiplicand = "" | Multiplier = "") & Operator(Arithmetic) = "*"
+  Nothing when Multiplicand != ("" | "Share") & Multiplier = "Share" & Operator(Arithmetic) = "*"
+  Nothing when Multiplicand = "Share" & Multiplier != ("" | "Share") & Operator(Arithmetic) = "*"
 
 Arithmetic & Kind & Setting & State -> Addition
   Addition = Metred(
@@ -42,7 +42,7 @@ Arithmetic & Kind & Setting & State -> Addition
 
 Arithmetic & Setting & State -> Computed
   Computed = Addition(Arithmetic & Kind & Setting & State)
-    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing & IsPortion = False
+    when IsPortion = False & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
   Computed = Barren(Fault = Miscount)
     when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Miscount
   Computed = Portioned(
@@ -53,8 +53,8 @@ Arithmetic & Setting & State -> Computed
     & Setting
     & State
   )
-    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-      & IsPortion
+    when IsPortion
+      & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
       & Multiplicand != "Share"
   Computed = Portioned(
     Entirety = Right(Arithmetic)
@@ -64,10 +64,10 @@ Arithmetic & Setting & State -> Computed
     & Setting
     & State
   )
-    when Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
-      & IsPortion
+    when IsPortion
+      & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
       & Multiplicand = "Share"
-  IsPortion = (Operator(Arithmetic) = "*" & Multiplicand != "" & Multiplier != "")
+  IsPortion = (Multiplicand != "" & Multiplier != "" & Operator(Arithmetic) = "*")
   Kind = Reckoned(
     Addend = Inferred(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
     & Augend = Inferred(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))

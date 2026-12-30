@@ -5,16 +5,16 @@ Title from kinds
 
 Cavity & Pedigree & Title & Wardrobe -> Scion | Rebuff
   Rebuff = "{Title}: {Title(Cavity)} is a part of itself"
-    when Text(Title(Cavity)) != Text(Title)
+    when Contains(Contained = Text(Title(Cavity)) & Pedigree)
+      & Text(Title(Cavity)) != Text(Title)
       & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) != Nothing
-      & Contains(Contained = Text(Title(Cavity)) & Pedigree)
   Scion = Cue(Cavity)
     when Text(Title(Cavity)) = Text(Title)
       | Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) = Nothing
   Scion = Cue(Preset = Nestled(Pedigree & Title(Cavity) & Wardrobe))
-    when Text(Title(Cavity)) != Text(Title)
+    when Contains(Contained = Text(Title(Cavity)) & Pedigree) = False
+      & Text(Title(Cavity)) != Text(Title)
       & Value(Key = Text(Title(Cavity)) & Map = Scripts(Wardrobe)) != Nothing
-      & Contains(Contained = Text(Title(Cavity)) & Pedigree) = False
 
 Engrafted = Sketch
 Grafts = Sketches
@@ -31,9 +31,9 @@ Pedigree & Sketch & Title & Wardrobe -> Engrafted | Rebuff
   Engrafted
     = Scion(Cavity & Pedigree & Title & Wardrobe)
         then Engrafted(Pedigree & Sketch = Skipped(Sketch & 1) & Title & Wardrobe)
-    when First(Sketch) = Cue & Cue = Cavity
+    when Cue = Cavity & First(Sketch) = Cue
   Engrafted = Cue then Engrafted(Pedigree & Sketch = Skipped(Sketch & 1) & Title & Wardrobe)
-    when First(Sketch) = Cue & Cue != Cavity
+    when Cue != Cavity & First(Sketch) = Cue
   Engrafted = List() when First(Sketch) = Nothing
 
 Pedigree & Sketches & Title & Wardrobe -> Grafts | Rebuff

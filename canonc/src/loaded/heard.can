@@ -11,11 +11,11 @@ Cursor & Heard & Source -> Hearing
     & Heard = Inserted(Key = Text(Caught) & Map = Heard & Value = True)
     & Source
   )
-    when ByteAt(Source & Cursor) = Byte & Edge != Cursor & 65 <= Byte <= 90
+    when 65 <= Byte <= 90 & ByteAt(Source & Cursor) = Byte & Edge != Cursor
   Hearing = Hearing(Cursor = Cursor + 1 & Heard & Source)
     when ByteAt(Source & Cursor) = Byte & Edge = Cursor
   Hearing = Hearing(Cursor = Edge & Heard & Source)
-    when ByteAt(Source & Cursor) = Byte & Edge != Cursor & (Byte < 65 | Byte > 90)
+    when (Byte < 65 | Byte > 90) & ByteAt(Source & Cursor) = Byte & Edge != Cursor
 
 Edge = Int
 Heard = Map(Text & Bool)

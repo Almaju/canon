@@ -11,12 +11,12 @@ Example & Glossary -> Attested
     Equation(Tenor = Expr(Testimony) & Upshot = Expr(Exhibit))
     & Traces = (Traces(Testimony) then Traces(Exhibit))
   )
-    when IsPleading = False & Grievance(Expr(Exhibit)) = Nothing
+    when Grievance(Expr(Exhibit)) = Nothing & IsPleading = False
   Attested = Tenet(
     Equation(Tenor = Plaint(Expr(Testimony) & Grievance & Kind(Testimony)) & Upshot = Verdant)
     & Traces = (Traces(Testimony) then Traces(Exhibit))
   )
-    when IsPleading = False & Grievance(Expr(Exhibit)) = Grievance
+    when Grievance(Expr(Exhibit)) = Grievance & IsPleading = False
   Attested = Tenet(Equation(Tenor = Expr(Factual) & Upshot = Verdant) & Traces(Factual))
     when IsPleading
   Exhibit = Bestowed(Node = Right(Example) & Setting & State & Wanted = Kind(Testimony))
@@ -69,9 +69,9 @@ Expr & Grievance & Kind -> Plaint
 
 Expr -> Grievance | Nothing
   Grievance = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
-    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call & Named(Type(Call)) = "Err"
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Named(Type(Call)) = "Err" & Step = Call
   Nothing
-    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call & Named(Type(Call)) != "Err"
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Named(Type(Call)) != "Err" & Step = Call
   Nothing when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
 
 Grievance = Expr

@@ -48,28 +48,28 @@ Atom & Glass & Precept & Task -> Glint | Rebuff
         & Notion = Worth(Precept)
       )
   )
-    when Aspect = "both" & Accord != ""
+    when Accord != "" & Aspect = "both"
   Glint = Glint(Aspect & Expr(Notion = Worth(Precept)))
-    when Aspect = "void" | (Aspect = "unit" & IsRecurrent = False)
+    when (Aspect = "unit" & IsRecurrent = False) | Aspect = "void"
   IsRecurrent
-    = IsSaying(Expr(Notion = Worth(Precept)) & Title(Task))
-        | IsSaying(Expr(Notion = Worth(Precept)) & Title = Glass)
+    = IsSaying(Expr(Notion = Worth(Precept)) & Title = Glass)
+        | IsSaying(Expr(Notion = Worth(Precept)) & Title(Task))
   Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}"
-    when Aspect != ("both" | "unit" | "void")
-      | (Aspect = "both" & Accord = "")
+    when (Accord = "" & Aspect = "both")
       | (Aspect = "unit" & IsRecurrent)
+      | Aspect != ("both" | "unit" | "void")
 
 Atom & Glass & Precept -> Aspect
-  Aspect = "both" when IsVoid = False & IsGrain = False & Title(Notion = Headword) = "Joined"
-  Aspect = "none" when IsVoid = False & IsGrain = False & Title(Notion = Headword) != "Joined"
-  Aspect = "unit" when IsVoid = False & IsGrain = True
+  Aspect = "both" when IsGrain = False & IsVoid = False & Title(Notion = Headword) = "Joined"
+  Aspect = "none" when IsGrain = False & IsVoid = False & Title(Notion = Headword) != "Joined"
+  Aspect = "unit" when IsGrain = True & IsVoid = False
   Aspect = "void" when IsVoid
   Headword = Leading(Notions(Notion = Claim(Precept)))
   IsGrain
-    = (Stripe(Notion = Headword) = Invoking
-         & Text(Title(Notion = Headword)) = Text(Glass)
+    = (IsNamed(Notion = Leading(Notions(Notion = Headword)) & Title = Stem(Named(Type = Atom)))
          & Length(Notions(Notion = Headword)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion = Headword)) & Title = Stem(Named(Type = Atom))))
+         & Stripe(Notion = Headword) = Invoking
+         & Text(Title(Notion = Headword)) = Text(Glass))
   IsVoid = (IsOpen(Notion = Worth(Precept)) = False & IsVacant(Notion = Headword))
 
 Atom & Glass & Precepts & Prism & Task -> Prisms | Rebuff
@@ -82,14 +82,14 @@ Atom & Glass & Precepts & Prism & Task -> Prisms | Rebuff
     & Prism = Inserted(Key = Text(Aspect(Glint)) & Map = Prism & Value = Shard(Expr(Glint) & Precept))
     & Task
   )
-    when First(Precepts) = Precept
-      & (Value(Key = Text(Aspect(Glint)) & Map = Prism) = Nothing
-           | (Value(Key = Text(Aspect(Glint)) & Map = Prism) = Shard
-                & Packed(Expr(Shard)) = Packed(Expr(Glint))))
+    when ((Packed(Expr(Shard)) = Packed(Expr(Glint))
+            & Value(Key = Text(Aspect(Glint)) & Map = Prism) = Shard)
+         | Value(Key = Text(Aspect(Glint)) & Map = Prism) = Nothing)
+      & First(Precepts) = Precept
   Rebuff = "{Label(Task)}: {Sigil(Precept)} contradicts another law"
     when First(Precepts) = Precept
-      & Value(Key = Text(Aspect(Glint)) & Map = Prism) = Shard
       & Packed(Expr(Shard)) != Packed(Expr(Glint))
+      & Value(Key = Text(Aspect(Glint)) & Map = Prism) = Shard
 
 Atom & Glass & Prism & Task & Vacuum -> Refracted
   Look = Cradled(
@@ -146,17 +146,17 @@ Base & Prism -> Reservation
 
 Base & Prism -> Unsaid
   Unsaid = ""
-    when Contains(Key = "unit" & Map = Prism)
+    when (Contains(Key = "void" & Map = Prism) | Text(Base) = "List" | Text(Base) = "String")
       & Contains(Key = "both" & Map = Prism)
-      & (Contains(Key = "void" & Map = Prism) | Text(Base) = "List" | Text(Base) = "String")
+      & Contains(Key = "unit" & Map = Prism)
   Unsaid = "\"\""
-    when Contains(Key = "unit" & Map = Prism)
-      & Contains(Key = "both" & Map = Prism)
+    when Contains(Key = "both" & Map = Prism)
+      & Contains(Key = "unit" & Map = Prism)
       & Contains(Key = "void" & Map = Prism) = False
       & Text(Base) != "List"
       & Text(Base) != "String"
   Unsaid = "a concatenation"
-    when Contains(Key = "unit" & Map = Prism) & Contains(Key = "both" & Map = Prism) = False
+    when Contains(Key = "both" & Map = Prism) = False & Contains(Key = "unit" & Map = Prism)
   Unsaid = "one byte" when Contains(Key = "unit" & Map = Prism) = False
 
 Base & Prism -> Vacuum
@@ -177,32 +177,32 @@ Glass = Title
 
 Glass & Notion & Task -> Speck
   IsHalf
-    = (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title(Task))
+    = (IsNamed(Notion = Leading(Notions(Notion = Leading(Notions(Notion)))) & Title = Glass)
          & Length(Notions(Notion)) = 1
          & Stripe(Notion = Leading(Notions(Notion))) = Parting
-         & IsNamed(Notion = Leading(Notions(Notion = Leading(Notions(Notion)))) & Title = Glass))
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task)))
   Speck = "" when IsHalf = False
   Speck = Text(Title(Notion = Leading(Notions(Notion)))) when IsHalf
 
 Glass & Precept & Task -> Accord
   Accord = ""
-    when IsPaired = False
-      | (Uttermost != "1 2 1 2"
-           & Uttermost != "2 1 2 1"
-           & Uttermost != "1 2 2 1"
-           & Uttermost != "2 1 1 2")
+    when (Uttermost != "1 2 1 2"
+         & Uttermost != "1 2 2 1"
+         & Uttermost != "2 1 1 2"
+         & Uttermost != "2 1 2 1")
+      | IsPaired = False
   Accord = "backwards" when IsPaired & Uttermost = ("1 2 2 1" | "2 1 1 2")
   Accord = "forwards" when IsPaired & Uttermost = ("1 2 1 2" | "2 1 2 1")
   Headword = Leading(Notions(Notion = Claim(Precept)))
   IsPaired
-    = (Length(Notions(Notion = Headword)) = 2
+    = (Contains(
+           Contained = Text(Title(Notion = Nucleus))
+           & Split(Separator = " " & Text = "And Joined Maximum Minimum Or Product Sum")
+         )
+         & Length(Notions(Notion = Headword)) = 2
          & Length(Notions(Notion = Nucleus)) = 2
-         & Stripe(Notion = Nucleus) = Invoking
-         & Contains(
-             Contained = Text(Title(Notion = Nucleus))
-             & Split(Separator = " " & Text = "And Joined Maximum Minimum Or Product Sum")
-           ))
+         & Stripe(Notion = Nucleus) = Invoking)
   Nucleus = Nucleus(Notion = Worth(Precept))
   Uttermost = "{Flank(Notion = Leading(Notions(Notion = Headword)))} {
     Flank(Notion = Leading(Notions = Skipped(Notions(Notion = Headword) & 1)))
@@ -245,7 +245,7 @@ Notion -> Flank
   Flank = Text(Title(Notion)) when Stripe(Notion) = Parting
 
 Notion -> IsVacant
-  IsVacant = IsBlank(Notion) | (Stripe(Notion) = Verbatim & Pointed(Notion) = "\"\"")
+  IsVacant = (Pointed(Notion) = "\"\"" & Stripe(Notion) = Verbatim) | IsBlank(Notion)
 
 Notion -> Rind
   Rind = Notion when IsWrapping(Notion) = False
@@ -278,13 +278,13 @@ Prism -> IsDiscordant
   Assertions = Assertions(Aspect = "both" & Prism)
   Cavities = Assertions(Aspect = "void" & Prism)
   IsDiscordant
-    = (Length(Assertions) = 1
-         & Length(Cavities) = 1
+    = (IsNeutral(
+           Joiner = Title(Notion = Leading(Notions = Assertions))
+           & Notion = Rind(Notion = Leading(Notions = Cavities))
+         ) = False
          & IsWrapping(Notion = Leading(Notions = Assertions)) = False
-         & IsNeutral(
-             Joiner = Title(Notion = Leading(Notions = Assertions))
-             & Notion = Rind(Notion = Leading(Notions = Cavities))
-           ) = False)
+         & Length(Assertions) = 1
+         & Length(Cavities) = 1)
 
 Prisms = Prism
 Refracted = Items

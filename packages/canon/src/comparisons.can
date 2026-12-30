@@ -7,7 +7,7 @@ Float 1 & Float 2 -> Above
   Above = (Float 2 < Float 1)
 
 Float 1 & Float 2 -> AtLeast
-  AtLeast = (Float 2 < Float 1 | Float 1 = Float 2)
+  AtLeast = (Float 1 = Float 2 | Float 2 < Float 1)
 
 Float 1 & Float 2 -> AtMost
   AtMost = (Float 1 < Float 2 | Float 1 = Float 2)

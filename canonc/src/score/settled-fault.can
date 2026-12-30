@@ -42,9 +42,9 @@ IsUnsatisfied = Bool
 
 IsUnsatisfied & SettledFault -> IsHeeded
   IsHeeded
-    = (FaultSource(FoundFault(SettledFault)) = "stamped"
-         | (FaultSource(FoundFault(SettledFault)) = "ruled"
-              & (IsUnsatisfied = False | FileBerth(FaultBlock(SettledFault)) != "")))
+    = (((FileBerth(FaultBlock(SettledFault)) != "" | IsUnsatisfied = False)
+            & FaultSource(FoundFault(SettledFault)) = "ruled")
+         | FaultSource(FoundFault(SettledFault)) = "stamped")
 
 IsWellMade = Bool
 LawLine = Text
@@ -55,8 +55,8 @@ LawMessages = List(Text)
 LawMessages & SettledFaults -> Unlawed
   Unlawed = Filtered(
     SettledFaults
-    & (IsOfLaw(SettledFault) = False
-         & Contains(LawMessages & Text(FaultMessage(SettledFault))) = False)
+    & (Contains(LawMessages & Text(FaultMessage(SettledFault))) = False
+         & IsOfLaw(SettledFault) = False)
   )
 
 RankText = Text
@@ -70,11 +70,11 @@ SettledFault -> IsOfLaw
 
 SettledFault -> IsUnmet
   IsUnmet
-    = (FaultSource(FoundFault(SettledFault)) = "stamped"
-         & Contains(FaultMessage(SettledFault) & "satisfy"))
+    = (Contains(FaultMessage(SettledFault) & "satisfy")
+         & FaultSource(FoundFault(SettledFault)) = "stamped")
 
 SettledFault -> IsWellMade
-  IsWellMade = (IsOfLaw(SettledFault) & Contains(FaultMessage(SettledFault) & "satisfy") = False)
+  IsWellMade = (Contains(FaultMessage(SettledFault) & "satisfy") = False & IsOfLaw(SettledFault))
 
 SettledFaults = List(SettledFault)
 

@@ -18,7 +18,7 @@ Feedback = Text
 Phase = Text
 
 Phase & Text -> Feedback
-  Feedback = "!{Text(Unread)}" when Phase = "guide" & Guide(Bundle = Text) = Unread
+  Feedback = "!{Text(Unread)}" when Guide(Bundle = Text) = Unread & Phase = "guide"
   Feedback = ""
     when Phase
       != ("bindings"
@@ -49,7 +49,7 @@ Phase & Text -> Feedback
   Feedback = Epitomes(Ream = Text) when Phase = "epitomes"
   Feedback = FileLeads(Sheets(Text)) when Phase = "leads"
   Feedback = FileTitles(Sheets(Text)) when Phase = "titles"
-  Feedback = Guide when Phase = "guide" & Guide(Bundle = Text) = Guide
+  Feedback = Guide when Guide(Bundle = Text) = Guide & Phase = "guide"
   Feedback = Invoice(Requisition = Text) when Phase = "loading"
   Feedback = Leaflets(Laying = Text) when Phase = "layout"
   Feedback = LibraryAnswer(Sheets(Text)) when Phase = "library"

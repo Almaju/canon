@@ -9,11 +9,11 @@ Aspects = List(Aspect)
 Aspects & Depot & IsGeneral & Title & Volume -> Embody
   Alike = Filtered(
     Aspects
-    & (IsGeneral
-         | Contains(
-             Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
-             & List(Imports(Volume) & (Import -> Text = Text(Path(Import))))
-           ))
+    & (Contains(
+           Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
+           & List(Imports(Volume) & (Import -> Text = Text(Path(Import))))
+         )
+         | IsGeneral)
   )
   Embody = Imprint(
     Aspects = Filtered(
@@ -26,9 +26,9 @@ Aspects & Depot & IsGeneral & Title & Volume -> Embody
         )
     )
   )
-    when Value(Key = Title & Routes(Volume)) = Nothing & (IsGeneral | Length(Alike) > 1)
+    when (IsGeneral | Length(Alike) > 1) & Value(Key = Title & Routes(Volume)) = Nothing
   Embody = Imprint(Aspects = Alike)
-    when Value(Key = Title & Routes(Volume)) != Nothing | (IsGeneral = False & Length(Alike) <= 1)
+    when (IsGeneral = False & Length(Alike) <= 1) | Value(Key = Title & Routes(Volume)) != Nothing
   Vicinity = Vicinity(
     Depot
     & Lodging(Volume)
@@ -73,8 +73,8 @@ Depot & Title & Volume -> Befitting
   Domestic = Foreign(Volumes = Seemly)
   Homegrown = Filtered(Seemly & Origin(Lodging(Volume)) = "canon")
   IsGeneral
-    = (IsTyped(Title & Volumes = Filtered(Volumes & Origin(Lodging(Volume)) = "canon"))
-         & IsShadowing(Depot & Title) = False)
+    = (IsShadowing(Depot & Title) = False
+         & IsTyped(Title & Volumes = Filtered(Volumes & Origin(Lodging(Volume)) = "canon")))
   Lodging = Lodging(Volume)
   Mine = Imprint(Title & Volumes = (List(Volume) then Domestic))
   Ownmost = Berth(Volume)
@@ -85,10 +85,10 @@ Depot & Title & Volume -> Befitting
   )
   Seemly = Filtered(
     Volumes
-    & (Berth(Volume) != Ownmost
-         & (Length(Perceived(Aspects & Depot & Title & Volume)) = 0
-              | Perceived(Aspects & Depot & Title & Volume) = Panoply
-              | (IsGeneral = False & Length(Panoply) = 0)))
+    & (((IsGeneral = False & Length(Panoply) = 0)
+            | Length(Perceived(Aspects & Depot & Title & Volume)) = 0
+            | Perceived(Aspects & Depot & Title & Volume) = Panoply)
+         & Berth(Volume) != Ownmost)
   )
   Volumes = Distinguished(
     Volumes = (Sighted(Depot & Title & Volume)

@@ -12,7 +12,7 @@ Arm & Lore & Registry & Titles -> IsCalled
   IsCalled = False when First(Calling(Label(Arm) & Titles)) = Nothing
 
 Arm & Lore & Registry & Type -> IsLoaded
-  IsLoaded = (Exponent(Type) = 1 & Bottom(Registry & Title(Type)) = "Unit")
+  IsLoaded = (Bottom(Registry & Title(Type)) = "Unit" & Exponent(Type) = 1)
     when First(Loads(Arm)) = Nothing
   IsLoaded = IsSuited(Form = Shape & Lore & Registry & Type) when First(Loads(Arm)) = Shape
 
@@ -42,32 +42,32 @@ Arms -> Padded
 
 Bedrock & Lore & Registry & Solid & Type -> IsSuited
   IsSuited
-    = (Title(Type = Bedrock) = "List"
-         & Length(Arms(Solid)) = 1
-         & IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock)))
-    when Family(Solid) = "list"
-  IsSuited
-    = (Title(Type = Bedrock) = "Option"
-         & IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock)))
-    when Family(Solid) = "option"
-  IsSuited
-    = (Title(Type = Bedrock) = "Result"
-           | (Title(Type = Bedrock) = "Option" & Length(Arms(Solid)) < 2))
+    = ((Length(Arms(Solid)) < 2 & Title(Type = Bedrock) = "Option")
+           | Title(Type = Bedrock) = "Result")
         & IsFilled(Arms = Padded(Arms(Solid)) & Lore & Registry & Types(Type = Bedrock))
     when Family(Solid) = "result"
+  IsSuited
+    = (IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock))
+         & Length(Arms(Solid)) = 1
+         & Title(Type = Bedrock) = "List")
+    when Family(Solid) = "list"
+  IsSuited
+    = (IsFilled(Arms(Solid) & Lore & Registry & Types(Type = Bedrock))
+         & Title(Type = Bedrock) = "Option")
+    when Family(Solid) = "option"
+  IsSuited = (Bottom(Registry & Title(Type)) = "Bool" & Length(Types(Type)) = 0)
+    when Family(Solid) = "bool"
+  IsSuited = (Bottom(Registry & Title(Type)) = "Float" & Length(Types(Type)) = 0)
+    when Family(Solid) = ("f32" | "f64")
   IsSuited = (Bottom(Registry & Title(Type)) = "Handle")
     when Family(Solid) = ("borrow" | "resource")
-  IsSuited = (Length(Types(Type)) = 0 & Bottom(Registry & Title(Type)) = "Bool")
-    when Family(Solid) = "bool"
-  IsSuited = (Length(Types(Type)) = 0 & Bottom(Registry & Title(Type)) = "Float")
-    when Family(Solid) = ("f32" | "f64")
-  IsSuited = (Length(Types(Type)) = 0 & Bottom(Registry & Title(Type)) = ("Byte" | "Int"))
+  IsSuited = (Bottom(Registry & Title(Type)) = ("Byte" | "Int") & Length(Types(Type)) = 0)
     when Family(Solid) = ("s16" | "s32" | "s64" | "s8" | "u16" | "u32" | "u64" | "u8")
   IsSuited = (Root(Registry & Title(Type)) = "String") when Family(Solid) = "string"
   IsSuited = False
     when Family(Solid)
-      != ("borrow"
-            | "bool"
+      != ("bool"
+            | "borrow"
             | "enum"
             | "f32"
             | "f64"
@@ -88,7 +88,7 @@ Bedrock & Lore & Registry & Solid & Type -> IsSuited
             | "u8"
             | "variant")
   IsSuited = IsFilled(Arms(Solid) & Lore & Registry & Types = List(Type))
-    when Family(Solid) = "record" & Length(Arms(Solid)) = 1 & IsGrouped(Bedrock & Registry) = False
+    when Family(Solid) = "record" & IsGrouped(Bedrock & Registry) = False & Length(Arms(Solid)) = 1
   IsSuited = IsManned(
     Arms(Solid)
     & Lore
@@ -102,7 +102,7 @@ Bedrock & Lore & Registry & Solid & Type -> IsSuited
     & Registry
     & Titles(Types = Holdings(Registry & Title = Bottom(Registry & Title(Type))))
   )
-    when Family(Solid) = "record" & (Length(Arms(Solid)) != 1 | IsGrouped(Bedrock & Registry))
+    when (IsGrouped(Bedrock & Registry) | Length(Arms(Solid)) != 1) & Family(Solid) = "record"
   IsSuited = IsSeated(
     Arms(Solid)
     & Lore
@@ -113,7 +113,7 @@ Bedrock & Lore & Registry & Solid & Type -> IsSuited
 
 Bedrock & Registry -> IsGrouped
   IsGrouped
-    = (Length(Types(Type = Bedrock)) = 0 & Length(Holdings(Registry & Title(Type = Bedrock))) != 0)
+    = (Length(Holdings(Registry & Title(Type = Bedrock))) != 0 & Length(Types(Type = Bedrock)) = 0)
 
 Calling = List(Text)
 Dotless = Text
@@ -134,7 +134,7 @@ IsSuited = Bool
 Label & Titles -> Calling
   Calling = Filtered(
     Titles
-    & (Dotless(Title = Text) = Pascal(Label) | Cored(Title = Dotless(Title = Text)) = Pascal(Label))
+    & (Cored(Title = Dotless(Title = Text)) = Pascal(Label) | Dotless(Title = Text) = Pascal(Label))
   )
 
 Label -> Pascal

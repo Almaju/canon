@@ -15,8 +15,8 @@ BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft
     & TakenTitles = (TakenTitles(BindingDraft) then Text(ItemName))
   )
     when IsAbroadAlias(BindingHome & Shape) = False
-      & TypeItems(ItemName & Shape & StapleNames) = TypeItems
       & IsOwnFile(Family(Shape)) = False
+      & TypeItems(ItemName & Shape & StapleNames) = TypeItems
   TypedDraft = BindingDraft(
     BindingDraft
     & FiledTypes = (FiledTypes(BindingDraft)
@@ -28,8 +28,8 @@ BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft
               ))
   )
     when IsAbroadAlias(BindingHome & Shape) = False
-      & TypeItems(ItemName & Shape & StapleNames) = TypeItems
       & IsOwnFile(Family(Shape))
+      & TypeItems(ItemName & Shape & StapleNames) = TypeItems
   TypedDraft = BindingDraft(
     BindingDraft
     & SkippedNotes = (SkippedNotes(BindingDraft) then "{BindingHome}: type {ItemName} ({Unbindable})")
@@ -41,7 +41,7 @@ BindingDraft & BindingHome & Lore & Shape & WitKey -> BoundDraft
   BoundDraft = BindingDraft(
     BindingDraft
     & BindingItems = (BindingItems(BindingDraft) then FunctionItems)
-    & IsHosted = (IsHosted(BindingDraft) | IsFreeLeaf(KeyLeaf))
+    & IsHosted = (IsFreeLeaf(KeyLeaf) | IsHosted(BindingDraft))
     & TakenTitles = (TakenTitles(BindingDraft) then Text(LeafTitle(KeyLeaf)))
   )
     when FunctionItems(HostTitle(BindingHome) & KeyLeaf & Lore & Shape) = FunctionItems
@@ -76,30 +76,30 @@ BindingFile & DeclarerMap -> ImportMap
     & ImportMap = Map(Text & Text)()
     & (ImportMap & Text -> ImportMap
         ImportMap = ImportMap
-          when Value(Key = Text & Map = DeclarerMap) = Value & Contains(Value & " ")
+          when Contains(Value & " ") & Value(Key = Text & Map = DeclarerMap) = Value
         ImportMap = ImportMap when Value(Key = Text & Map = DeclarerMap) = Nothing
         ImportMap = Inserted(
           Key = Value
           & Map = ImportMap
           & Value = JoinedImport(FileModule = Value & ImportMap & ItemName = Text)
         )
-          when Value(Key = Text & Map = DeclarerMap) = Value & Contains(Value & " ") = False
+          when Contains(Value & " ") = False & Value(Key = Text & Map = DeclarerMap) = Value
       )
   )
 
 BindingFile & DeclarerMap -> LaidBinding
   LaidBinding = "" when Length(BindingItems(BindingFile)) = 0
   LaidBinding = Substring(
-    Text = Relaid(
-      Draft(
-        Frontispiece = ImportText(ImportMap(BindingFile & DeclarerMap))
-        & Source = Joint(
-            Mark = "\n\n"
-            & Texts = List(BindingItems(BindingFile) & (BindingItem -> Text = ItemText(BindingItem)))
-          )
+    From = 2
+    & Text = Relaid(
+        Draft(
+          Frontispiece = ImportText(ImportMap(BindingFile & DeclarerMap))
+          & Source = Joint(
+              Mark = "\n\n"
+              & Texts = List(BindingItems(BindingFile) & (BindingItem -> Text = ItemText(BindingItem)))
+            )
+        )
       )
-    )
-    & From = 2
     & To = 1000000000
   )
     when Length(BindingItems(BindingFile)) != 0
@@ -120,7 +120,7 @@ BindingFile -> ItemWords
 BindingFile -> MentionedNames
   MentionedNames = Filtered(
     Unique(Texts = ItemWords(BindingFile))
-    & (IsNameWord(Text) & Contains(OwnTitles & Text) = False)
+    & (Contains(OwnTitles & Text) = False & IsNameWord(Text))
   )
   OwnTitles
     = List(BindingItems(BindingFile) & (BindingItem -> Text = ItemName(BindingItem)))
@@ -262,11 +262,11 @@ BindingHomes = List(Text)
 
 BindingItem & DeclarerMap & FileModule -> DeclarersText
   DeclarersText = "{Text} {FileModule}"
-    when Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Text & Text != Text(FileModule)
+    when Text != Text(FileModule) & Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Text
   DeclarersText = FileModule
     when Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Nothing
   DeclarersText = Text
-    when Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Text & Text = Text(FileModule)
+    when Text = Text(FileModule) & Value(Key = Text(ItemName(BindingItem)) & Map = DeclarerMap) = Text
 
 BoundDraft = BindingDraft
 CaseTitles = List(Text)
@@ -350,13 +350,13 @@ Shape -> CaseTitles
 
 Sheets -> WrittenBindings
   WrittenBindings = Sleeved(Text = "nothing declares `{Text}`")
-    when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
-      & First(StrayNames(Lore = Library)) = Text
+    when First(StrayNames(Lore = Library)) = Text
+      & Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
   WrittenBindings = Sleeved(Text = "{Unread}")
     when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Unread
   WrittenBindings = WrittenBindings(BindingFiles(Lore = Library & StapleNames = Sheet(Nth = 1 & Sheets)))
-    when Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
-      & First(StrayNames(Lore = Library)) = Nothing
+    when First(StrayNames(Lore = Library)) = Nothing
+      & Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 1)) = Library
 
 SkippedNotes = List(Text)
 TakenTitles = List(Text)

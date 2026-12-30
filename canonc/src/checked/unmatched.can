@@ -4,9 +4,9 @@ Arms & Built & Place & Registry & Title -> Unmatched
   Casts = Casts(Arms & Place)
   Unmatched
     = Blamed(
-          IsBad = (Title != "<unknown>"
-             & Root(Registry & Title) != "Int"
-             & Root(Registry & Title) != "String")
+          IsBad = (Root(Registry & Title) != "Int"
+             & Root(Registry & Title) != "String"
+             & Title != "<unknown>")
           & Message = "literal dispatch requires a `String` or `Int` scrutinee: `{Title}` is neither"
           & Place
         )
@@ -68,9 +68,9 @@ Built & Choosing & Registry & Sites -> Shapeless
   Members = Members(Registry & Title = Text)
   Outsiders = Filtered(Sites & Contains(Contained = Title(Type(Site)) & Members) = False)
   Shapeless = Disordered(Sites) then Uncovered(Members & Sites & Title = Text)
-    when First(Choosing) = Text & Length(Outsiders) = 0 & (Length(Sites) != 1 | Lead(Sites) != Built)
+    when (Lead(Sites) != Built | Length(Sites) != 1) & First(Choosing) = Text & Length(Outsiders) = 0
   Shapeless = List(Fault)()
-    when First(Choosing) = Text & (Length(Outsiders) != 0 | (Length(Sites) = 1 & Lead(Sites) = Built))
+    when ((Lead(Sites) = Built & Length(Sites) = 1) | Length(Outsiders) != 0) & First(Choosing) = Text
   Shapeless = List(Fault)() when First(Choosing) = Nothing
 
 Cast = Arm & Place
@@ -138,8 +138,8 @@ Choosing & Registry & Site & Title -> Foreign
   )
     when First(Choosing) = Text
   Foreign = Blamed(
-    IsBad = (Root(Registry & Title) = "Unit"
-       | Length(Contents(Registry & Title = Root(Registry & Title))) != 0)
+    IsBad = (Length(Contents(Registry & Title = Root(Registry & Title))) != 0
+       | Root(Registry & Title) = "Unit")
     & Message = "a `{Title}` has no cases"
     & Place(Site)
   )
@@ -174,9 +174,9 @@ Refuted = Faults
 
 Registry & Site & Title -> IsApart
   IsApart
-    = (Title != "<unknown>"
-         & Title(Type(Site)) != Title
-         & Root(Registry & Title(Type(Site))) != Root(Registry & Title))
+    = (Root(Registry & Title(Type(Site))) != Root(Registry & Title)
+         & Title != "<unknown>"
+         & Title(Type(Site)) != Title)
 
 Registry & Spot -> Unmatched
   Unmatched

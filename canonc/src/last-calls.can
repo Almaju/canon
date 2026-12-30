@@ -62,14 +62,14 @@ CodeStep = Caret
 FreshStack = LateStack
 
 FreshStack & Int & LateScan & Local -> NextScan
-  NextScan = LateScan when Int != (2 | 3 | 4 | 5 | 11 | 15) & Length(LateCalls(LateScan)) = 0
-  NextScan = LateScan when Int = 11 & First(SetAside(LateScan)) = Nothing
+  NextScan = LateScan when First(SetAside(LateScan)) = Nothing & Int = 11
+  NextScan = LateScan when Int != (11 | 15 | 2 | 3 | 4 | 5) & Length(LateCalls(LateScan)) = 0
   NextScan = LateScan(
     LateScan
     & LateCalls = (LateCalls(LateScan) then LateCalls)
     & SetAside = Skipped(SetAside(LateScan) & 1)
   )
-    when Int = 11 & First(SetAside(LateScan)) = LateCalls
+    when First(SetAside(LateScan)) = LateCalls & Int = 11
   NextScan = LateScan(
     LateScan
     & LateCalls = List(LateCall)()
@@ -94,7 +94,7 @@ FreshStack & Int & LateScan & Local -> NextScan
   )
     when Int = (32 | 33 | 34) & Length(LateCalls(LateScan)) != 0
   NextScan = LateScan(LateScan & LateCalls = List(LateCall)())
-    when Int != (2 | 3 | 4 | 5 | 11 | 15 | 32 | 33 | 34) & Length(LateCalls(LateScan)) != 0
+    when Int != (11 | 15 | 2 | 3 | 32 | 33 | 34 | 4 | 5) & Length(LateCalls(LateScan)) != 0
 
 FreshStack & LateCalls -> LateReturns
   LateReturns = List(

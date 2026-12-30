@@ -5,12 +5,12 @@ AngleDepth = Int
 
 Atlas & Type -> ReadType
   ReadType = SpelledType(Text = Named(Type))
-    when Length(Types(Type)) = 0
+    when IsGenericName(Atlas & Title = Stem(Named(Type)))
+      & Length(Types(Type)) = 0
       & Stem(Named(Type)) != Named(Type)
-      & IsGenericName(Atlas & Title = Stem(Named(Type)))
   ReadType = Type
-    when Length(Types(Type)) = 0
-      & (Stem(Named(Type)) = Named(Type) | IsGenericName(Atlas & Title = Stem(Named(Type))) = False)
+    when (IsGenericName(Atlas & Title = Stem(Named(Type))) = False | Stem(Named(Type)) = Named(Type))
+      & Length(Types(Type)) = 0
   ReadType = Type(
     Type
     & Named = Title(Type)

@@ -61,10 +61,10 @@ Lineament = Title
 
 Lineament & Notion & Title -> IsQuerying
   IsQuerying
-    = (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title)
+    = (IsNamed(Notion = Leading(Notions(Notion)) & Title = Lineament)
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title = Lineament))
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title))
 
 Loner = Notion
 Missive = Mold & Nub & Postmark & Salutation & Sealant & Tagline & Valediction
@@ -94,12 +94,12 @@ Missive & Notion & Rulebook & Task & Title & Wardrobe -> Inlaid | Rebuff
 
 Missive & Notion & Rulebook & Task & Title -> Cranny
   Cranny = "length"
-    when Length(Nub(Missive)) = 0 & IsQuerying(Notion & Lineament = Title & Title = "Length")
-  Cranny = "none" when Mold(Missive) != "fixed" & Length(Nub(Missive)) != 0
+    when IsQuerying(Notion & Lineament = Title & Title = "Length") & Length(Nub(Missive)) = 0
+  Cranny = "none" when Length(Nub(Missive)) != 0 & Mold(Missive) != "fixed"
   Cranny = Bespoke(Notion & Rulebook & Task & Title)
-    when Mold(Missive) = "fixed" & Length(Nub(Missive)) != 0
+    when Length(Nub(Missive)) != 0 & Mold(Missive) = "fixed"
   Cranny = Vestment(Notion & Rulebook & Title)
-    when Length(Nub(Missive)) = 0 & IsQuerying(Notion & Lineament = Title & Title = "Length") = False
+    when IsQuerying(Notion & Lineament = Title & Title = "Length") = False & Length(Nub(Missive)) = 0
 
 Missive & Pieces & Rulebook & Task & Title & Wardrobe -> Epistle | Rebuff
   Epistle = Epistle(
@@ -126,11 +126,11 @@ Missive & Pieces & Rulebook & Task & Title & Wardrobe -> Epistle | Rebuff
 
 Missive & Text -> Dictation
   Dictation = Missive(Missive & Salutation = "{Salutation(Missive)}{Text}")
-    when Mold(Missive) != "measured" & Length(Nub(Missive)) = 0
+    when Length(Nub(Missive)) = 0 & Mold(Missive) != "measured"
   Dictation = Missive(Missive & Sealant = "{Sealant(Missive)}{Text}")
     when Mold(Missive) = "measured"
   Dictation = Missive(Missive & Valediction = "{Valediction(Missive)}{Text}")
-    when Mold(Missive) != "measured" & Length(Nub(Missive)) != 0
+    when Length(Nub(Missive)) != 0 & Mold(Missive) != "measured"
 
 Missives = List(Missive)
 Mold = Text
@@ -149,15 +149,15 @@ Notion & Rulebook & Task & Title -> Bespoke
   IsEntire = (IsItself(Notion & Title) & Text(Base(Rulebook & Type = Simply(Title))) = "String")
   IsRolling
     = (IsHousing(Rulebook & Task & Title)
-         & Stripe(Notion) = Invoking
+         & IsNamed(Notion = Leading(Notions(Notion)) & Title)
          & Length(Notions(Notion)) = 1
-         & IsNamed(Notion = Leading(Notions(Notion)) & Title))
+         & Stripe(Notion) = Invoking)
 
 Notion & Rulebook & Title -> Vestment
   Vestment = "none"
-    when IsItself(Notion & Title) = False
-      | (Text(Base(Rulebook & Type = Simply(Title))) != "Int"
-           & Text(Base(Rulebook & Type = Simply(Title))) != "String")
+    when (Text(Base(Rulebook & Type = Simply(Title))) != "Int"
+         & Text(Base(Rulebook & Type = Simply(Title))) != "String")
+      | IsItself(Notion & Title) = False
   Vestment = "number"
     when IsItself(Notion & Title) & Text(Base(Rulebook & Type = Simply(Title))) = "Int"
   Vestment = "text"
@@ -187,30 +187,30 @@ Precept & Title -> IsPairwise
 
 Precepts & Task & Title -> IsTidy
   IsTidy
-    = (Length(Filtered(Precepts & IsSingleton(Precept & Task & Title))) != 0
-         & Length(Filtered(Precepts & IsPairwise(Precept & Title))) != 0)
+    = (Length(Filtered(Precepts & IsPairwise(Precept & Title))) != 0
+         & Length(Filtered(Precepts & IsSingleton(Precept & Task & Title))) != 0)
 
 Reciter = Notion
 
 Rulebook & Task & Title -> IsHousing
   IsHousing
-    = (Stem(Named(Type = Rooted)) = "List"
-         & Named(Type = Lead(Types(Type = Rooted))) = Text(Title(Task)))
+    = (Named(Type = Lead(Types(Type = Rooted))) = Text(Title(Task))
+         & Stem(Named(Type = Rooted)) = "List")
   Rooted = Rooted(Lexicon(Rulebook) & Type = Simply(Title))
 
 Rulebook & Title & Wardrobe -> Undertone
   Undertone = ""
-    when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
-      & Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias
+    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias
       & Text(Stem(Named(Type = Alias))) = "String"
+      & Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
   Undertone = ""
-    when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
-      & Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Nothing
+    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Nothing
+      & Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
   Undertone = Title when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) != Nothing
   Undertone = Undertone(Rulebook & Title = Stem(Named(Type = Alias)) & Wardrobe)
-    when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
-      & Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias
+    when Alias(Lexicon(Rulebook) & Type = Simply(Title)) = Alias
       & Text(Stem(Named(Type = Alias))) != "String"
+      & Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
 
 Rulebook & Title -> IsLimited
   IsLimited = (Length(Filtered(Tasks(Rulebook) & (Text(Title(Task)) = Text(Title) & Text(Wrapped(Task)) != "")))

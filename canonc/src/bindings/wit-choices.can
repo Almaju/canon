@@ -36,7 +36,7 @@ PartTexts -> TogetherText
 
 Shape -> WitChoices | Unbindable
   Unbindable = "anonymous type without a name"
-    when Family(Shape) = "map" | (Family(Shape) = "list" & Length(Arms(Shape)) != 1)
+    when (Family(Shape) = "list" & Length(Arms(Shape)) != 1) | Family(Shape) = "map"
   Unbindable = "inline tuple of arity {Length(Arms(Shape))} (introduce a named record in the WIT)"
     when Family(Shape) = "tuple"
   Unbindable = Family(Shape) when Family(Shape) = ("error-context" | "future" | "stream")

@@ -19,11 +19,11 @@ Aerie & Expr -> Beyond
 Aerie & Precept -> IsFooting
   Claim = Claim(Precept)
   IsFooting
-    = (Stripe(Notion = Claim) = Invoking
-         & Title(Notion = Claim) = "Ge"
-         & Length(Notions(Notion = Claim)) = 2
+    = (Length(Notions(Notion = Claim)) = 2
          & Packed(Expr(Notion = Leading(Notions(Notion = Claim)))) = Packed(Expr = Aerie)
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying)
+         & Stripe(Notion = Claim) = Invoking
+         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying
+         & Title(Notion = Claim) = "Ge")
 
 Aerie & Precepts & Task -> Airing
   Airing = Folded(
@@ -114,8 +114,8 @@ Notion & Rulebook -> IsPropped
 
 Notion -> Worthing | Nothing
   Nothing
-    when Stripe(Notion) != Tallying
-      & (Stripe(Notion) != Invoking | (Title(Notion) != "Product" & Title(Notion) != "Sum"))
+    when ((Title(Notion) != "Product" & Title(Notion) != "Sum") | Stripe(Notion) != Invoking)
+      & Stripe(Notion) != Tallying
   Worthing = Tally(Notion) when Stripe(Notion) = Tallying
   Worthing = Worthing(Notion = Leading(Notions(Notion)))
     * Worthing(Notion = Leading(Notions = Skipped(Notions(Notion) & 1)))
@@ -152,10 +152,10 @@ Ranks & Rulebook & Task -> Plateau | Rebuff
     Notion(Expr = Put(Expr = Airing & Original = Worded(Title(Task)) & Replacement = Ground))
     & Rulebook
   )
-  Plateau = Extremity() when IsLevel & IsProven & IsStanding & First(Clues) = Nothing
+  Plateau = Extremity() when First(Clues) = Nothing & IsLevel & IsProven & IsStanding
   Plateau = Extremity() when IsLevel = False
   Plateau = Steered(Clue & Clues & Fallback = Ground & Rank(Precept(Clue)) & Rulebook & Task)
-    when IsLevel & IsProven & IsStanding & First(Clues) = Clue
+    when First(Clues) = Clue & IsLevel & IsProven & IsStanding
   Rebuff = "{Label(Task)}: no {Title(Task)} obeys for some of the values it takes, give the domain"
     when IsLevel & IsProven & IsStanding = False
   Rebuff = "{Label(Task)}: several {Title(Task)} may obey these laws, none says which"

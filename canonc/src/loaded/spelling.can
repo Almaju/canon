@@ -80,7 +80,7 @@ Depot & Sense & Senses & Title -> Penname
     when IsOwn = False & IsPrelude = False & Module(Chief(Sense)) != ""
   Penname = "{Label(Depot & Lodging = Chief(Sense))}.{Title}"
     when IsOwn = False & IsPrelude = False & Module(Chief(Sense)) = ""
-  Penname = "{Title}" when IsPrelude | (IsOwn & IsShadowing = False)
+  Penname = "{Title}" when (IsOwn & IsShadowing = False) | IsPrelude
 
 Depot & Senses & Title -> Labels
   Labels = List(Senses & (Sense -> Text = Penname(Depot & Sense & Senses & Title)))
@@ -109,7 +109,7 @@ Origin & Sense & Senses -> IsLone
 Origin & Senses -> Natives
   Natives = Filtered(
     Senses
-    & Length(Filtered(Homes(Sense) & (Origin(Lodging) = Origin & IsBinding(Lodging) = False))) != 0
+    & Length(Filtered(Homes(Sense) & (IsBinding(Lodging) = False & Origin(Lodging) = Origin))) != 0
   )
 
 Paragons = Map(Text & Volume)

@@ -19,13 +19,13 @@ Atelier & Depositions & Familiars & Provisos & Ranks & Rulebook & Task & Umbrage
   Ministered = Atelier(
     Edicts = (Edicts(Atelier) then Filtered(Assays & Umbrage != "") then Edicts(Oration))
     & Inspections = (Inspections(Atelier)
-         then Filtered(Assays & (Umbrage = "" & (Length(Familiars) = 0 | Length(Provisos) != 0))))
+         then Filtered(Assays & ((Length(Familiars) = 0 | Length(Provisos) != 0) & Umbrage = "")))
     & IsAnnounced = (IsAnnounced(Atelier) | Umbrage != "")
-    & IsVerbatim = (IsVerbatim(Atelier)
-         | Contains(
-             Contained = "String"
-             & Alcoves(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))))
-           ))
+    & IsVerbatim = (Contains(
+           Contained = "String"
+           & Alcoves(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))))
+         )
+         | IsVerbatim(Atelier))
     & Items = (Items(Atelier) then Items(Oration))
     & Labels = (Labels(Atelier) then Label(Task))
     & Ranks = (Ranks(Atelier) then Ranks then List(Provisos & (Proviso -> Rank = Rank(Proviso))))
@@ -42,7 +42,7 @@ Atelier & Depositions & Familiars & Provisos & Ranks & Rulebook & Task & Umbrage
 
 Atelier & Depositions & Ranks & Rulebook & Task & Wardrobe -> Garbed | Rebuff
   Familiars = Familiars(Depositions & Task & Wardrobe)
-  Garbed = Atelier when Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing & IsBland
+  Garbed = Atelier when IsBland & Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing
   Garbed = Groomed(Atelier & Provisos & Ranks & Swaths = Sheared & Task)
     when Sheared(Depositions & Familiars & Task & Wardrobe) = Sheared
   Garbed = Ministered(
@@ -56,15 +56,13 @@ Atelier & Depositions & Ranks & Rulebook & Task & Wardrobe -> Garbed | Rebuff
     & Umbrage = Umbrage(Familiars & Provisos & Rulebook & Task)
     & Wardrobe
   )
-    when Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing & IsBland = False
+    when IsBland = False & Sheared(Depositions & Familiars & Task & Wardrobe) = Nothing
   IsBland
-    = (Length(Depositions) = 0
-         | (Length(Familiars) = 0
-              & Length(
-                  Alcoves(
-                    Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition)))
-                  )
-                ) = 0))
+    = ((Length(
+              Alcoves(Sketches = List(Depositions & (Deposition -> Sketch = Sketch(Deposition))))
+            ) = 0
+            & Length(Familiars) = 0)
+         | Length(Depositions) = 0)
   Provisos = Provisos(Precepts(Rulebook) & Task)
 
 Atelier & Provisos & Ranks & Swaths & Task -> Groomed | Rebuff
@@ -107,7 +105,7 @@ Atelier & Rulebook & Task & Wardrobe -> Garbed | Rebuff
 
 Atelier & Rulebook & Task -> IsPending
   IsPending
-    = (IsLettered(Rulebook & Task) & Contains(Contained = Label(Task) & Labels(Atelier)) = False)
+    = (Contains(Contained = Label(Task) & Labels(Atelier)) = False & IsLettered(Rulebook & Task))
 
 Atelier & Rulebook & Tasks & Wardrobe -> Upholstered | Rebuff
   Upholstered = Atelier when First(Tasks) = Nothing
@@ -124,11 +122,11 @@ Bundles & Sketches -> Unmatched
 
 Depositions & Familiars & Provisos & Task & Umbrage -> Qualm
   Qualm = ""
-    when Length(Provisos) != 0 | (Length(Familiars) = 0 & (Umbrage != "" | Text(Wrapped(Task)) = "Some"))
+    when ((Text(Wrapped(Task)) = "Some" | Umbrage != "") & Length(Familiars) = 0) | Length(Provisos) != 0
   Qualm = "no law speaks of any other {Ingress(Task)}"
-    when Length(Provisos) = 0 & Length(Familiars) = 0 & Umbrage = "" & Text(Wrapped(Task)) != "Some"
+    when Length(Familiars) = 0 & Length(Provisos) = 0 & Text(Wrapped(Task)) != "Some" & Umbrage = ""
   Qualm = Qualm(Depositions & Sketches = Levelled(Familiars) & Title = Ingress(Task))
-    when Length(Provisos) = 0 & Length(Familiars) != 0
+    when Length(Familiars) != 0 & Length(Provisos) = 0
 
 Depositions & Familiars & Task & Wardrobe -> Sheared | Nothing
   Nothing when Length(Familiars) != 0
@@ -173,12 +171,12 @@ Familiars & Provisos & Rulebook & Task -> Umbrage
 
 Familiars & Provisos & Task & Umbrage -> Lingering
   Lingering = List()
-    when Length(Provisos) = 0 & (Length(Familiars) != 0 | (Umbrage = "" & Text(Wrapped(Task)) = ""))
+    when ((Text(Wrapped(Task)) = "" & Umbrage = "") | Length(Familiars) != 0) & Length(Provisos) = 0
   Lingering = List(Expostulated(Task & Umbrage))
-    when Length(Provisos) = 0 & Length(Familiars) = 0 & Umbrage != ""
+    when Length(Familiars) = 0 & Length(Provisos) = 0 & Umbrage != ""
   Lingering = List(Provisos & (Proviso -> Expr = Expr(Proviso))) when Length(Provisos) != 0
   Lingering = List(Wrought(Title = "None"))
-    when Length(Provisos) = 0 & Length(Familiars) = 0 & Umbrage = "" & Text(Wrapped(Task)) != ""
+    when Length(Familiars) = 0 & Length(Provisos) = 0 & Text(Wrapped(Task)) != "" & Umbrage = ""
 
 Familiars -> Levelled
   Levelled = Folded(
@@ -211,8 +209,8 @@ Rulebook & Task -> IsLettered
 Rulebook & Task -> Umbrage
   Grievant = Lead(Types = Skipped(Types(Type(Arrow(Task))) & 1))
   IsProse = (Text(Base(Rulebook & Type = Grievant)) = "String")
-  Umbrage = "" when Text(Wrapped(Task)) != "Ok" | IsProse = False
-  Umbrage = Text(Stem(Named(Type = Grievant))) when Text(Wrapped(Task)) = "Ok" & IsProse
+  Umbrage = "" when IsProse = False | Text(Wrapped(Task)) != "Ok"
+  Umbrage = Text(Stem(Named(Type = Grievant))) when IsProse & Text(Wrapped(Task)) = "Ok"
 
 Task & Umbrage -> Expostulated
   Expostulated = Traversing(

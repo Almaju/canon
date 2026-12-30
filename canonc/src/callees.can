@@ -30,21 +30,21 @@ Caret & Code & Total & Weight -> Unsigned
 
 Caret & Code -> Leaps
   Leaps = 0
-    when At(Code & Caret) = Int
-      & Int != (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210)
-      & (Int < 32 | Int > 38)
+    when (Int < 32 | Int > 38)
       & (Int < 40 | Int > 62)
+      & At(Code & Caret) = Int
+      & Int != (12 | 13 | 17 | 19 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
   Leaps = 0 when At(Code & Caret) = Nothing
   Leaps = 1
-    when At(Code & Caret) = Int
-      & Int != (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210)
-      & 32 <= Int <= 38
+    when 32 <= Int <= 38
+      & At(Code & Caret) = Int
+      & Int != (12 | 13 | 17 | 19 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
   Leaps = 1 when At(Code & Caret) = Int & Int = (12 | 13 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
   Leaps = 2
-    when At(Code & Caret) = Int
-      & Int != (2 | 3 | 4 | 12 | 13 | 17 | 19 | 63 | 64 | 65 | 66 | 210)
-      & (Int < 32 | Int > 38)
+    when (Int < 32 | Int > 38)
       & 40 <= Int <= 62
+      & At(Code & Caret) = Int
+      & Int != (12 | 13 | 17 | 19 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
   Leaps = 2 when At(Code & Caret) = Int & Int = (17 | 19)
 
 Caret & Code -> Leapt
@@ -54,16 +54,16 @@ Caret & Code -> Leapt
 
 Caret & Code -> Stride
   Stride = Beyond(Code & Caret = Caret + 1 & Leaps(Code & Caret))
-    when At(Code & Caret) = Int & Int != (67 | 68 | 208 | 252)
+    when At(Code & Caret) = Int & Int != (208 | 252 | 67 | 68)
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 0)
-    when At(Code & Caret) = Int
+    when (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
+      & At(Code & Caret) = Int
       & Int = 252
-      & (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
       & Unsigned < 9
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 1)
-    when At(Code & Caret) = Int
+    when (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
+      & At(Code & Caret) = Int
       & Int = 252
-      & (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
       & Unsigned >= 9
   Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 2)
     when At(Code & Caret) = Int & Int = 252 & Remainder(Unsigned & 2) = 0 & Unsigned >= 8

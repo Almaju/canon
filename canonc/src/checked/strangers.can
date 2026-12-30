@@ -11,7 +11,7 @@ Arity & Asked & Letters & Registry & Site -> Strangers
       )
     )
   )
-    when IsFit = False & Asked != 0 & Arity != 0
+    when Arity != 0 & Asked != 0 & IsFit = False
   Strangers = Strangers(
     List(
       Fault(
@@ -20,17 +20,17 @@ Arity & Asked & Letters & Registry & Site -> Strangers
       )
     )
   )
-    when IsFit = False & Asked = 0
+    when Asked = 0 & IsFit = False
   Strangers = Strangers(
     List(Fault(Message = "`{Title(Type(Site))}` is of no other type" & Place = "{Place(Site)}.1"))
   )
-    when IsFit = False & Asked != 0 & Arity = 0
+    when Arity = 0 & Asked != 0 & IsFit = False
 
 Arity & Asked & Letters & Registry & Title -> IsFit
   IsFit = (Length(Filtered(Letters(Item) & Contains(Contained = Text & Letters) = False)) = 0)
     when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Item
   IsFit = Contains(Contained = Title & ("Err" then "None" then "Ok" then "Some"))
-    when Asked != Arity & Asked != 0
+    when Asked != 0 & Asked != Arity
   IsFit = True
     when Asked != Arity & Asked = 0 & Value(Key = Title & Map = Declarations(Registry)) = Nothing
   IsFit = True when Asked = Arity
@@ -44,7 +44,7 @@ IsFit = Bool
 
 Letters & Registry & Site -> Strangers
   Asked = Length(Types(Type(Site)))
-  Strangers = List(Fault)() when Contains(Contained = Title(Type(Site)) & Letters) & Asked = 0
+  Strangers = List(Fault)() when Asked = 0 & Contains(Contained = Title(Type(Site)) & Letters)
   Strangers = Strangers(
     List(
       Fault(
@@ -53,15 +53,15 @@ Letters & Registry & Site -> Strangers
       )
     )
   )
-    when Contains(Contained = Title(Type(Site)) & Letters) = False
-      & Arity(Registry & Title(Type(Site))) = Nothing
+    when Arity(Registry & Title(Type(Site))) = Nothing
+      & Contains(Contained = Title(Type(Site)) & Letters) = False
   Strangers = Strangers(
     List(Fault(Message = "`{Title(Type(Site))}` is any type: it is of no other" & Place(Site)))
   )
-    when Contains(Contained = Title(Type(Site)) & Letters) & Asked != 0
+    when Asked != 0 & Contains(Contained = Title(Type(Site)) & Letters)
   Strangers = Strangers(Arity & Asked & Letters & Registry & Site)
-    when Contains(Contained = Title(Type(Site)) & Letters) = False
-      & Arity(Registry & Title(Type(Site))) = Arity
+    when Arity(Registry & Title(Type(Site))) = Arity
+      & Contains(Contained = Title(Type(Site)) & Letters) = False
 
 Letters & Registry & Sites -> Strangers
   Strangers = Folded(

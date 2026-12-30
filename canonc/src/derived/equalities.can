@@ -21,8 +21,8 @@ Body -> Weighed
     & Weighed = List(Title)()
     & (Expr & Weighed -> Weighed
         Weighed = Weighed then Spoken(Expr = Preceding(Expr))
-          when Making(Expr) = "Eq" & Length(Steps(Expr)) != 0
-        Weighed = Weighed when Making(Expr) != "Eq" | Length(Steps(Expr)) = 0
+          when Length(Steps(Expr)) != 0 & Making(Expr) = "Eq"
+        Weighed = Weighed when Length(Steps(Expr)) = 0 | Making(Expr) != "Eq"
       )
   )
 
@@ -94,17 +94,17 @@ Census & Displayed & Links & Newtypes & Pending -> Likened
     & Newtypes
     & Pending = (Skipped(Pending & 1) then Awaiting)
   )
-    when First(Pending) = Title
+    when Awaiting(Census & Newtypes & Title) = Awaiting
       & Contains(Contained = Title & (Displayed then List(Links & (Link -> Title = Title(Link)))))
           = False
-      & Awaiting(Census & Newtypes & Title) = Awaiting
+      & First(Pending) = Title
   Likened = Likened(Census & Displayed & Links & Newtypes & Pending = Skipped(Pending & 1))
-    when First(Pending) = Title
-      & (Contains(
+    when (Awaiting(Census & Newtypes & Title) = Nothing
+         | Contains(
              Contained = Title
              & (Displayed then List(Links & (Link -> Title = Title(Link))))
-           )
-           | Awaiting(Census & Newtypes & Title) = Nothing)
+           ))
+      & First(Pending) = Title
   Likened = Links when First(Pending) = Nothing
 
 Census & Items & Newtypes & Written -> Compared
@@ -119,19 +119,19 @@ Census & Items & Newtypes & Written -> Compared
 
 Census & Newtypes & Seen & Title -> Likeness | Nothing
   Likeness = Likeness(Census & Newtypes & Seen = (Seen then Title) & Type = Alias)
-    when IsGrounded(Title) = False
-      & Contains(Contained = Title & Seen) = False
+    when Contains(Contained = Title & Seen) = False
+      & IsGrounded(Title) = False
       & Makeup(Census & Title) = Alias
   Likeness = List() when IsGrounded(Title)
   Likeness = List(Title)
-    when IsGrounded(Title) = False
-      & Contains(Contained = Title & Seen) = False
+    when Contains(Contained = Title & Seen) = False
+      & IsGrounded(Title) = False
       & Makeup(Census & Title) = (Cases | Fields)
   Nothing
-    when IsGrounded(Title) = False
-      & Contains(Contained = Title & Seen) = False
+    when Contains(Contained = Title & Seen) = False
+      & IsGrounded(Title) = False
       & Makeup(Census & Title) = Opaque
-  Nothing when IsGrounded(Title) = False & Contains(Contained = Title & Seen)
+  Nothing when Contains(Contained = Title & Seen) & IsGrounded(Title) = False
 
 Census & Newtypes & Seen & Type -> Likeness | Nothing
   Likeness = Likeness(
@@ -145,8 +145,8 @@ Census & Newtypes & Seen & Type -> Likeness | Nothing
     when Exponent(Type) = 1 & Length(Types(Type)) = 0
   Likeness = Likeness(Census & Newtypes & Seen & Type = Held)
     when Exponent(Type) = 1
-      & Length(Types(Type)) = 1
       & First(Types(Type)) = Held
+      & Length(Types(Type)) = 1
       & Stem(Named(Type)) = ("List" | "Option")
   Nothing
     when Exponent(Type) = 1 & Length(Types(Type)) > 1 & Stem(Named(Type)) = ("List" | "Option")
@@ -178,7 +178,7 @@ Census & Newtypes & Title -> Resembled
 
 Census & Title -> Awaitables
   Awaitables = Fields when Makeup(Census & Title) = Fields
-  Awaitables = Filtered(Cases & (Length(Types(Type)) != 0 | IsVoid(Census & Title = Named(Type)) = False))
+  Awaitables = Filtered(Cases & (IsVoid(Census & Title = Named(Type)) = False | Length(Types(Type)) != 0))
     when Makeup(Census & Title) = Cases
   Awaitables = List() when Makeup(Census & Title) = (Alias | Nothing | Opaque)
 
@@ -202,27 +202,27 @@ Census & Title -> Equating
 
 Census & Title -> IsVoid
   IsVoid = (Stem(Named(Alias)) = "Unit")
-    when Makeup(Census & Title) = Alias & Makeup(Census & Title = Stem(Named(Alias))) = Nothing
+    when Makeup(Census & Title = Stem(Named(Alias))) = Nothing & Makeup(Census & Title) = Alias
   IsVoid = False when Makeup(Census & Title) = (Cases | Fields | Opaque)
   IsVoid = IsVoid(Census & Title = Stem(Named(Alias)))
-    when Makeup(Census & Title) = Alias
-      & Makeup(Census & Title = Stem(Named(Alias))) = (Alias | Cases | Fields | Opaque)
+    when Makeup(Census & Title = Stem(Named(Alias))) = (Alias | Cases | Fields | Opaque)
+      & Makeup(Census & Title) = Alias
   IsVoid = True when Makeup(Census & Title) = Nothing
 
 Compared = List(Title)
 
 Compared & Item -> Repelling
   Repelling = List()
-    when Item = Arrow
-      & (Stem(Named(Type(Arrow))) != "Result"
-           | At(Types(Type(Arrow)) & 2) = Nothing
-           | Contains(Contained = Answering(Type(Arrow)) & Compared) = False)
+    when (At(Types(Type(Arrow)) & 2) = Nothing
+         | Contains(Contained = Answering(Type(Arrow)) & Compared) = False
+         | Stem(Named(Type(Arrow))) != "Result")
+      & Item = Arrow
   Repelling = List() when Item = (Signature | Typedef)
   Repelling = List(Stem(Named(Type)))
-    when Item = Arrow
-      & Stem(Named(Type(Arrow))) = "Result"
-      & At(Types(Type(Arrow)) & 2) = Type
+    when At(Types(Type(Arrow)) & 2) = Type
       & Contains(Contained = Answering(Type(Arrow)) & Compared)
+      & Item = Arrow
+      & Stem(Named(Type(Arrow))) = "Result"
 
 Compared & Items -> Repelled
   Repelled = Folded(
@@ -292,9 +292,9 @@ Item -> Settling
     Filtered(Inputs(Arrow) & (Exponent(Type) != 1 & Length(Types(Type)) = 0))
     & (Type -> Title = Named(Type))
   )
-    when Item = Arrow & Stem(Named(Type(Arrow))) = "Eq" & Length(Inputs(Arrow)) = 1
+    when Item = Arrow & Length(Inputs(Arrow)) = 1 & Stem(Named(Type(Arrow))) = "Eq"
   Settling = List()
-    when Item = Arrow & (Stem(Named(Type(Arrow))) != "Eq" | Length(Inputs(Arrow)) != 1)
+    when (Length(Inputs(Arrow)) != 1 | Stem(Named(Type(Arrow))) != "Eq") & Item = Arrow
   Settling = List() when Item = (Signature | Typedef)
 
 Items & Written -> Equalities
@@ -352,13 +352,13 @@ Matched = Arm
 
 Newtype & Types -> Worn
   Worn = Type
-    when Shape(Newtype) = Factors
-      & First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
-          = Type
+    when First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
+        = Type
+      & Shape(Newtype) = Factors
   Worn = Type(Newtype)
-    when Shape(Newtype) = Factors
-      & First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
-          = Nothing
+    when First(Substituted(Actuals = Named(Types) & Formals(Typedef = Newtype) & Types = Factors))
+        = Nothing
+      & Shape(Newtype) = Factors
   Worn = Type(Newtype) when Shape(Newtype) = Variants
 
 Newtypes & Queries -> Comparing
@@ -384,11 +384,11 @@ Newtypes & Query -> IsWeighing
        Weighed(Body(Query))
        & (Contains(
               Contained = Title
-              & List(Parameters(Query) & (Parameter -> Title = Named(Parameter)))
+              & List(Newtypes & (Typedef -> Title = Stem(Named(Type(Typedef)))))
             )
             | Contains(
                 Contained = Title
-                & List(Newtypes & (Typedef -> Title = Stem(Named(Type(Typedef)))))
+                & List(Parameters(Query) & (Parameter -> Title = Named(Parameter)))
               ))
      )
    ) != 0)

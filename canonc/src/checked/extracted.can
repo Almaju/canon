@@ -10,13 +10,13 @@ Arguments & Expr & Goal & Registry -> Held
 Arguments & Goal & Registry -> Freed
   Freed = Freed(Makings = Makings(Registry & Title = Goal)) when First(Arguments) = Nothing
   Freed = Freed(Makings = Takers(Goal & Lineage(Registry & Title = Sense(Expr & Registry)) & Registry))
-    when Length(Arguments) <= 1 & First(Arguments) = Expr & Goal != ("Ok" | "Some")
+    when First(Arguments) = Expr & Goal != ("Ok" | "Some") & Length(Arguments) <= 1
   Freed = List("<unknown>")
-    when Length(Arguments) > 1 & First(Arguments) = Expr & Goal = ("Ok" | "Some")
+    when First(Arguments) = Expr & Goal = ("Ok" | "Some") & Length(Arguments) > 1
   Freed = List(Sense(Expr & Registry))
-    when Length(Arguments) <= 1 & First(Arguments) = Expr & Goal = ("Ok" | "Some")
+    when First(Arguments) = Expr & Goal = ("Ok" | "Some") & Length(Arguments) <= 1
   Freed = List(Text)()
-    when Length(Arguments) > 1 & First(Arguments) = Expr & Goal != ("Ok" | "Some")
+    when First(Arguments) = Expr & Goal != ("Ok" | "Some") & Length(Arguments) > 1
 
 Carried = List(Text)
 Carrying = List(Text)
@@ -69,20 +69,20 @@ Expr & Registry -> Extracted
 
 Expr & Registry -> Held
   Held = Elements(Carrying = Rows() & Registry & Title = Sense(Expr & Registry))
-    when Opening(Expr) = Nothing
+    when Goal(Passing) != "List" & Opening(Expr) = Passing
+  Held = Elements(Carrying = Rows() & Registry & Title = Sense(Expr & Registry))
+    when Length(Shapes(Goal(Passing) & Registry)) != 0
+      & Opening(Expr) = Nothing
       & Passing(Expr) = Passing
-      & Length(Shapes(Goal(Passing) & Registry)) != 0
   Held = Elements(Carrying = Rows() & Registry & Title = Sense(Expr & Registry))
     when Opening(Expr) = Nothing & Passing(Expr) = Nothing
-  Held = Elements(Carrying = Rows() & Registry & Title = Sense(Expr & Registry))
-    when Opening(Expr) = Passing & Goal(Passing) != "List"
   Held = Filtered(
     List(Taken(Arguments(Passing) & 1) & (Expr -> Text = Sense(Expr & Registry)))
     & Text != "<unknown>"
   )
-    when Opening(Expr) = Passing & Goal(Passing) = "List"
+    when Goal(Passing) = "List" & Opening(Expr) = Passing
   Held = Held(Arguments(Passing) & Expr & Goal = Stem(Named = Goal(Passing)) & Registry)
-    when Opening(Expr) = Nothing & Passing(Expr) = Passing & Length(Shapes(Goal(Passing) & Registry)) = 0
+    when Length(Shapes(Goal(Passing) & Registry)) = 0 & Opening(Expr) = Nothing & Passing(Expr) = Passing
 
 Expr & Registry -> Unwrapped
   Unwrapped = Freed(
@@ -103,7 +103,7 @@ Goal & Registry & Title -> Octet
   Octet = List("Byte") when Goal = "ByteAt" & Root(Registry & Title) = "String"
   Octet = List("Int") when Goal = ("Quotient_" | "Remainder_")
   Octet = List(Text)()
-    when Goal != ("Quotient_" | "Remainder_") & (Goal != "ByteAt" | Root(Registry & Title) != "String")
+    when (Goal != "ByteAt" | Root(Registry & Title) != "String") & Goal != ("Quotient_" | "Remainder_")
 
 Held = List(Text)
 

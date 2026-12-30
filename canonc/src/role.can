@@ -1,9 +1,9 @@
 Arrow & Modeled -> Role
   Role = 0
     when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"
+      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Json => {Modeled}"
       & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Msg => {Modeled}"
       & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} => Html"
-      & "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "{Modeled} * Json => {Modeled}"
   Role = 1 when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" = "Unit => Init"
   Role = 2
     when "{Penned(Inputs(Arrow))} => {Named(Type(Arrow))}" != "Unit => Init"

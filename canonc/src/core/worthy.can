@@ -1,16 +1,16 @@
 Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
 Asking & Division & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Title & Wanted from kinds
-State & Uttered from decision
+EasedPassage & State & Uttered from decision
 
 Base = Valued
 
 Comparison & Setting & State -> Pronounced
   IsAffirmed
-    = (IsLaw(Setting) = False
-         & Length(Sides(Comparison)) = 1
-         & Contains(Contained = Side(Node(Word = "True") & Operator = "=") & Sides(Comparison))
-         & IsFactual(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
+    = (Contains(Contained = Side(Node(Word = "True") & Operator = "=") & Sides(Comparison))
+         & IsFactual(Glossary(Setting) & Node = Subject(Comparison) & Scope(State))
+         & IsLaw(Setting) = False
+         & Length(Sides(Comparison)) = 1)
   Pronounced = Asking(Kind = Inferred(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
     when IsAffirmed
   Pronounced = Simple(Title = "Bool") when IsAffirmed = False
@@ -29,8 +29,8 @@ Emptied -> Vacant
 
 Glossary & Node & Scope -> IsFactual
   IsFactual
-    = (Head(Kind = Unlabelled) = ("False" | "True")
-         | Head(Kind = Root(Glossary & Kind = Unlabelled)) = "Bool")
+    = (Head(Kind = Root(Glossary & Kind = Unlabelled)) = "Bool"
+         | Head(Kind = Unlabelled) = ("False" | "True"))
   Unlabelled = Inferred(Glossary & Node & Scope)
 
 IsAffirmed = Bool
@@ -44,16 +44,17 @@ Node & Setting & State -> Worthy
     when Node = Together
   Unlabelled = Inferred(Glossary(Setting) & Node & Scope(State))
   Worthy = Barren(Message = "`{Flat(Node)}` is not a value here" & Node)
-    when Node = (Moment | Table) | (Node = Change & Operator(Change) = "without")
+    when (Node = Change & Operator(Change) = "without") | Node = (Moment | Table)
   Worthy = Barren(Message = "`{Flat(Node)}` is not a value here: `with` puts a row in a table" & Node)
     when Node = Change & Operator(Change) != "without"
   Worthy = Computed(Arithmetic & Setting & State) when Node = Arithmetic
-  Worthy = Decided(Passage & Setting & State) when Node = Passage
+  Worthy = Decided(Passage = EasedPassage(Glossary(Setting) & Passage) & Setting & State)
+    when Node = Passage
   Worthy = Factual(Node & Setting & State)
-    when Node = Together & IsAsserting(Nodes = Together & Setting & State)
+    when IsAsserting(Nodes = Together & Setting & State) & Node = Together
   Worthy = Factual(Node & Setting & State) when Node = Choice
   Worthy = Gleaned(Expr = Built(Arguments = Expr(Supply) & Title = "") & Kind = Unlabelled & Supply)
-    when Node = Together & IsAsserting(Nodes = Together & Setting & State) = False
+    when IsAsserting(Nodes = Together & Setting & State) = False & Node = Together
   Worthy = Hailed(
     Node
     & Nodes(Asked)
@@ -74,12 +75,12 @@ Node & Setting & State -> Worthy
   Worthy = Pouring(Kind = Unlabelled & Mould = "Text" & Pieces = Quoted & Setting & State)
     when Node = Quoted
   Worthy = Valued(Base & Expr = Parted(Expr(Base) & Title = "{Which(Numbered)}") & Kind = Unlabelled)
-    when Node = Numbered & Base(Numbered & Setting & State) = Base
+    when Base(Numbered & Setting & State) = Base & Node = Numbered
   Worthy = Valued(Expr(Christened) & Kind = Unlabelled & Traces(Christened)) when Node = Called
   Worthy = Valued(Expr(Tallied) & Kind = Unlabelled & Traces(Tallied))
     when Node = (Measure | Whole) & Tallied(Node & Setting) = Tallied
   Worthy = Valued(Factual & Kind = Pronounced(Comparison & Setting & State))
-    when Node = Comparison & Factual(Node & Setting & State) = Factual
+    when Factual(Node & Setting & State) = Factual & Node = Comparison
   Worthy = Voicing(Node & Setting & State & Title = Title(Word))
     when Node = Word & Word != "Nothing"
 

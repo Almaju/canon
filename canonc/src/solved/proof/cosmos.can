@@ -72,7 +72,7 @@ Cosmos
 Cosmos & LinearSize & PieceWord -> MeasuredCosmoses
   FullWord = FullWord(Cosmos & PieceWord)
   MeasuredCosmoses = List(Cosmos)
-    when Length(PieceWord = FullWord) != 0 & HasSolid(PieceWord = FullWord) = False
+    when HasSolid(PieceWord = FullWord) = False & Length(PieceWord = FullWord) != 0
   MeasuredCosmoses = SuchCosmoses(
     Cosmos
     & LinearSize = BlendedSize(
@@ -86,7 +86,7 @@ Cosmos & LinearSize & PieceWord -> MeasuredCosmoses
     Cosmos
     & LinearSize = RaisedSize(LinearSize & SizeOffset = 0 - LeastHeight(Cosmos) - 1)
   )
-    when Length(PieceWord = FullWord) != 0 & HasSolid(PieceWord = FullWord)
+    when HasSolid(PieceWord = FullWord) & Length(PieceWord = FullWord) != 0
 
 Cosmos & LinearSize -> IsProvable
   IsProvable = IsImpossible(
@@ -114,15 +114,15 @@ Cosmos & MetWord -> FlatCosmos
     when IsFlat
   FlatCosmos = List(Cosmos) when IsFlat = False
   IsFlat
-    = (Length(PieceWord = FullWord(Cosmos & PieceWord(MetWord))) != 0
-         & IsProvable(
-             Cosmos
-             & LinearSize = BlendedSize(
-                 AddedSize = LinearSize(MetWord)
-                 & LinearSize = LinearSize(SizeOffset = LeastHeight(Cosmos))
-                 & TermLoad = 0 - 1
-               )
-           ))
+    = (IsProvable(
+           Cosmos
+           & LinearSize = BlendedSize(
+               AddedSize = LinearSize(MetWord)
+               & LinearSize = LinearSize(SizeOffset = LeastHeight(Cosmos))
+               & TermLoad = 0 - 1
+             )
+         )
+         & Length(PieceWord = FullWord(Cosmos & PieceWord(MetWord))) != 0)
 
 Cosmos & PieceWord -> FullWord
   FullWord = Folded(
@@ -174,7 +174,7 @@ Cosmoses & MetWord -> FlatCosmoses
   FlatCosmoses = List() when First(Cosmoses) = Nothing
 
 Cosmoses & MetWords -> SizedCosmoses
-  SizedCosmoses = Cosmoses when First(MetWords) = Nothing | First(Cosmoses) = Nothing
+  SizedCosmoses = Cosmoses when First(Cosmoses) = Nothing | First(MetWords) = Nothing
   SizedCosmoses = SizedCosmoses(
     Cosmoses = Folded(
       Cosmoses
@@ -186,7 +186,7 @@ Cosmoses & MetWords -> SizedCosmoses
     )
     & MetWords = Skipped(MetWords & 1)
   )
-    when First(MetWords) = MetWord & First(Cosmoses) != Nothing
+    when First(Cosmoses) != Nothing & First(MetWords) = MetWord
 
 Cosmoses & PieceWord -> EmptiedCosmoses
   EmptiedCosmoses = Cosmoses when First(PieceWord) = Nothing

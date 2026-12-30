@@ -19,9 +19,9 @@ Specific = Item
 Statement = Equation | Item
 
 Statement -> Said
-  Said = "arrow {Length(Heads(Arrow))}" when Statement = Item & Item = Arrow
+  Said = "arrow {Length(Heads(Arrow))}" when Item = Arrow & Statement = Item
   Said = "eq {Equation}" when Statement = Equation
-  Said = "type {Typedef}" when Statement = Item & Item = Typedef
+  Said = "type {Typedef}" when Item = Typedef & Statement = Item
 
 Tail = Int
 Typedef = Text

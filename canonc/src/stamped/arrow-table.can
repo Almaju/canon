@@ -17,7 +17,7 @@ Registrants -> ArrowTable
     & ArrowTable = Map(Text & ArrowRow)()
     & (ArrowTable & Registrant -> ArrowTable
         ArrowTable = ArrowTable
-          when Item(Registrant) = Arrow & (ItemMark(Registrant) != "o" | Length(Parameters(Arrow)) != 0)
+          when (ItemMark(Registrant) != "o" | Length(Parameters(Arrow)) != 0) & Item(Registrant) = Arrow
         ArrowTable = ArrowTable when Item(Registrant) = (Signature | Typedef)
         ArrowTable = FiledArrow(Arrow & ArrowTable)
           when Item(Registrant) = Arrow & ItemMark(Registrant) = "o" & Length(Parameters(Arrow)) = 0

@@ -5,16 +5,16 @@ Exchanged = Arguments
 
 Expr & Original & Replacement -> Put
   Put = Expr
-    when Packed(Expr) != Packed(Expr = Original)
-      & At(Steps(Expr) & Length(Steps(Expr))) = Step
-      & Step = Field
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
       & Int(Text = Field) = Int
+      & Packed(Expr) != Packed(Expr = Original)
+      & Step = Field
   Put = Expr(Operand = Reworked(Operand(Expr) & Original & Replacement) & Steps = List())
-    when Packed(Expr) != Packed(Expr = Original) & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Packed(Expr) != Packed(Expr = Original)
   Put = Expr(Stub & Steps = (Steps(Stub) then Resituated(Original & Replacement & Step)))
-    when Packed(Expr) != Packed(Expr = Original)
+    when ((Int(Text = Field) = MalformedInt & Step = Field) | Step != Field)
       & At(Steps(Expr) & Length(Steps(Expr))) = Step
-      & (Step != Field | (Step = Field & Int(Text = Field) = MalformedInt))
+      & Packed(Expr) != Packed(Expr = Original)
   Put = Replacement when Packed(Expr) = Packed(Expr = Original)
   Stub = Put(
     Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))

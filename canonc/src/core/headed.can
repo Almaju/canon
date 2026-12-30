@@ -18,9 +18,9 @@ Glossary & IsMethodical & Passage -> Returning
   Kinds = Kind(Nodes = Answers(Passage))
   Returning = Plain(Title = "Run" & Types = List()) when IsEntry(Passage)
   Returning = Yielding(Kinds = (Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Kinds & 1)))
-    when IsEntry(Passage) = False & IsMethodical & Answering(Passage) != "Order"
+    when Answering(Passage) != "Order" & IsEntry(Passage) = False & IsMethodical
   Returning = Yielding(Kinds)
-    when IsEntry(Passage) = False & (IsMethodical = False | Answering(Passage) = "Order")
+    when (Answering(Passage) = "Order" | IsMethodical = False) & IsEntry(Passage) = False
 
 Glossary & Passage -> Admitted
   Admitted = Factored(Kind = Parts(Enumerated(Glossary & Passage))) then Worldly(Passage)
@@ -35,9 +35,9 @@ Glossary & Passage -> Enumerated
         then Taken(Entrances(Passage) & Place - 1)
         then Skipped(Entrances(Passage) & Place)
     when IsEntry(Passage) = False & Place != 0
-  Enumerated = Entrances(Passage) when IsEntry(Passage) = False & Place = 0 & Length(Backward) = 0
+  Enumerated = Entrances(Passage) when IsEntry(Passage) = False & Length(Backward) = 0 & Place = 0
   Enumerated = Kind(Nodes = Forward) then Kind(Nodes = Backward)
-    when IsEntry(Passage) = False & Place = 0 & Length(Backward) != 0
+    when IsEntry(Passage) = False & Length(Backward) != 0 & Place = 0
   Enumerated = List() when IsEntry(Passage)
   Forward = Filtered(Inputs(Passage) & IsRanked(Node) = False)
   Place = Vanguard(Glossary & Passage)

@@ -28,11 +28,11 @@ NearPath -> WitPackage
 
 Sheets & WitPackage -> IsWitHome
   IsWitHome
-    = ((EndsWith(
-              Sheet(Nth = 1 & Sheets)
-              & "/{AfterText(Separator = ":" & Text(WitPackage))}.wit"
-            )
-            | EndsWith(PathFolder(PathName = Text(Sheet(Nth = 1 & Sheets))) & "/wit/"))
+    = ((EndsWith(PathFolder(PathName = Text(Sheet(Nth = 1 & Sheets))) & "/wit/")
+            | EndsWith(
+                Sheet(Nth = 1 & Sheets)
+                & "/{AfterText(Separator = ":" & Text(WitPackage))}.wit"
+              ))
          & Length(Filtered(Lines(Sheet(Nth = 2 & Sheets)) & IsPackageLine(Text & WitPackage))) != 0)
 
 Text & WitPackage -> IsPackageLine
@@ -41,8 +41,8 @@ Text & WitPackage -> IsPackageLine
         & Contains(
             "@; "
             & Substring(
-                Text = Trimmed(Text)
-                & From = Length(WitLead) + 1
+                From = Length(WitLead) + 1
+                & Text = Trimmed(Text)
                 & To = Length(WitLead) + 1
               )
           )

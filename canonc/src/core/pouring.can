@@ -34,8 +34,8 @@ Mould & Piece & Setting & State -> Brimming
   Brimming = Splashed(
     Valued = Brimmed(Node = Hole & Setting & Valued = Principal(Node = Hole & Setting & State))
   )
-    when Piece = Hole & IsNullable = False
-  Brimming = Splashed(Valued = Valued(Node = Hole & Setting & State)) when Piece = Hole & IsNullable
+    when IsNullable = False & Piece = Hole
+  Brimming = Splashed(Valued = Valued(Node = Hole & Setting & State)) when IsNullable & Piece = Hole
   Brimming = Stilled(Text = Words) when Piece = Words
   IsNullable
     = (Mould = "Json"
@@ -45,9 +45,9 @@ Mould & Piece & Setting & State -> Brimming
            ))
 
 Node & Setting & Valued -> Brimmed
-  Brimmed = Valued when Unlabelled = Untold | Head(Kind = Unlabelled) = Head(Kind(Valued))
+  Brimmed = Valued when Head(Kind = Unlabelled) = Head(Kind(Valued)) | Unlabelled = Untold
   Brimmed = Valued(Expr(Relabelled) & Kind = Unlabelled & Traces = (Traces(Valued) then Traces(Relabelled)))
-    when Unlabelled != Untold & Head(Kind = Unlabelled) != Head(Kind(Valued))
+    when Head(Kind = Unlabelled) != Head(Kind(Valued)) & Unlabelled != Untold
   Relabelled = Relabelled(
     Expr(Valued)
     & Node
@@ -59,9 +59,9 @@ Node & Setting & Valued -> Brimmed
 
 Piece & Setting & State -> IsAnyText
   IsAnyText = (Inferred(Glossary(Setting) & Node = Hole & Scope(State)) = Simple(Title = "Text"))
-    when Piece = Hole & Hole != Asked
+    when Hole != Asked & Piece = Hole
   IsAnyText = False when Piece = Words
-  IsAnyText = True when Piece = Hole & Hole = Asked
+  IsAnyText = True when Hole = Asked & Piece = Hole
 
 Piece & Setting & State -> Soaked
   Soaked = Plainly(Expr = Worded(Title = "Unit") & Kind = Untold) when Piece = Words
@@ -70,20 +70,20 @@ Piece & Setting & State -> Soaked
 Pieces & Setting & State -> IsJoining
   IsJoining
     = (IsLaw(Setting)
-         & Length(Pieces) > 1
-         & Length(Filtered(Pieces & IsAnyText(Piece & Setting & State) = False)) = 0)
+         & Length(Filtered(Pieces & IsAnyText(Piece & Setting & State) = False)) = 0
+         & Length(Pieces) > 1)
 
 Pouring = Valued
 Soaked = Valued
 
 Supply -> Joining
-  Joining = Expr(Valued) when Length(Supply) <= 1 & At(Supply & Length(Supply)) = Valued
+  Joining = Expr(Valued) when At(Supply & Length(Supply)) = Valued & Length(Supply) <= 1
   Joining = Piped(
     Arguments = List(Expr(Valued))
     & Expr = Joining(Supply = Taken(Supply & Length(Supply) - 1))
     & Title = "Joined"
   )
-    when Length(Supply) > 1 & At(Supply & Length(Supply)) = Valued
+    when At(Supply & Length(Supply)) = Valued & Length(Supply) > 1
   Joining = Worded(Title = "Unit") when At(Supply & Length(Supply)) = Nothing
 
 Unlabelled = Kind

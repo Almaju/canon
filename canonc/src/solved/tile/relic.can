@@ -11,20 +11,20 @@ Bagful = Int
 
 Bagful & Broadness & Cardinality -> Capacity
   Capacity = -1
-    when Broadness != 0 & Cardinality != 0 & Bagful > Quotient(9223372036854775807 & Cardinality)
+    when Bagful > Quotient(9223372036854775807 & Cardinality) & Broadness != 0 & Cardinality != 0
   Capacity = 0 when Broadness != 0 & Cardinality = 0
   Capacity = Bagful when Broadness = 0
-  Capacity = Capacity(Broadness = Broadness - 1 & Cardinality & Bagful = Bagful * Cardinality)
-    when Broadness != 0 & Cardinality != 0 & Bagful <= Quotient(9223372036854775807 & Cardinality)
+  Capacity = Capacity(Bagful = Bagful * Cardinality & Cardinality & Broadness = Broadness - 1)
+    when Bagful <= Quotient(9223372036854775807 & Cardinality) & Broadness != 0 & Cardinality != 0
 
 Bay & Strata & Trove -> IsLayered
   IsLayered
-    = (Steepness(Pitch) >= 1
-         & Packed(Expr = Orifice(Cavity)) = Packed(Expr(Notion(Pitch)))
+    = (Packed(Expr = Orifice(Cavity)) = Packed(Expr(Notion(Pitch)))
+         & Steepness(Pitch) >= 1
          & Underneath(Bay & Strata) = Steepness(Pitch))
     when At(Strata & Bay) = Pitch & At(Trove & Bay) = Cavity
   IsLayered = False
-    when At(Strata & Bay) = Nothing | (At(Strata & Bay) = Pitch & At(Trove & Bay) = Nothing)
+    when (At(Strata & Bay) = Pitch & At(Trove & Bay) = Nothing) | At(Strata & Bay) = Nothing
 
 Bay & Strata -> Lees
   Lees = 0 when At(Strata & Bay) = Nothing
@@ -44,34 +44,34 @@ Broadness & Notion & Relic & Rulebook & Scribbler & Scribe & Task & Title & Trov
   Cipher = Cipher(Label(Scribbler) & Rulebook & Task = Scribe)
   Dig = Dig(
     Relic = Relic(
-      Scraps = (Scraps(Relic)
-         then Paraded(
-                Expr = Piped(
-                  Arguments = (Turned(Expr = Toehold(Bay = Length(Pastures(Relic)) & Task) & Title = "From")
-                     then Turned(
-                            Expr = Toehold(Bay = Length(Pastures(Relic)) + Broadness - 1 & Task)
-                            & Title = "To"
-                          ))
-                  & Expr = Worded(Title = "String")
-                  & Title = "Substring"
-                )
-                & Titles = (List("{Epigram}Digits") then "{Epigram}Number" then Epigram)
-              ))
-      & Items = (Items(Relic) then Handiwork(Scribe & Strata & Title = Epigram))
+      Items = (Items(Relic) then Handiwork(Scribe & Strata & Title = Epigram))
       & Pastures = (Pastures(Relic)
            then List(Bays(Bay = Broadness) & (Bay -> Pasture = Inkwell(Stints(Cipher)))))
+      & Scraps = (Scraps(Relic)
+           then Paraded(
+                  Expr = Piped(
+                    Arguments = (Turned(Expr = Toehold(Bay = Length(Pastures(Relic)) & Task) & Title = "From")
+                       then Turned(
+                              Expr = Toehold(Bay = Length(Pastures(Relic)) + Broadness - 1 & Task)
+                              & Title = "To"
+                            ))
+                    & Expr = Worded(Title = "String")
+                    & Title = "Substring"
+                  )
+                  & Titles = (List("{Epigram}Digits") then "{Epigram}Number" then Epigram)
+                ))
     )
     & Trove = Skipped(Trove & Length(Strata))
   )
-    when IsStratified(Notion = Drayage & Trove)
-      & Capacity(Broadness & Cardinality(Cipher) & Bagful = 1) > Payroll(Strata)
+    when Capacity(Broadness & Cardinality(Cipher) & Bagful = 1) > Payroll(Strata)
+      & IsStratified(Notion = Drayage & Trove)
   Drayage = Drayage(Notion & Task = Scribbler)
   Epigram = "{Title}Text{Length(Scraps(Relic)) + 1}"
   Rebuff = "{Label(Task)}: nothing reads back what a hole says"
     when IsStratified(Notion = Drayage & Trove) = False
   Rebuff = "{Label(Task)}: {Broadness} digits do not hold what a hole says"
-    when IsStratified(Notion = Drayage & Trove)
-      & Capacity(Broadness & Cardinality(Cipher) & Bagful = 1) <= Payroll(Strata)
+    when Capacity(Broadness & Cardinality(Cipher) & Bagful = 1) <= Payroll(Strata)
+      & IsStratified(Notion = Drayage & Trove)
   Strata = Strata(Notion = Drayage)
 
 Callipers = Int
@@ -111,9 +111,9 @@ Expr & Relic & Rulebook & Task & Title & Trove -> Dig | Rebuff
 
 Expr -> Shovels
   Shovels = List(Piece(Hole = Expr))
-    when Operand(Expr) != (Quoted | Template) | Length(Steps(Expr)) != 0
-  Shovels = List(Piece(Words = Quoted)) when Operand(Expr) = Quoted & Length(Steps(Expr)) = 0
-  Shovels = Template when Operand(Expr) = Template & Length(Steps(Expr)) = 0
+    when Length(Steps(Expr)) != 0 | Operand(Expr) != (Quoted | Template)
+  Shovels = List(Piece(Words = Quoted)) when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+  Shovels = Template when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
 
 Handiwork = Items
 Inkwell = Pasture
@@ -126,11 +126,11 @@ Lees = Int
 Notion & Rulebook -> Scribblers
   Scribblers = Filtered(
     Tasks(Rulebook)
-    & (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title(Task))
-         & Length(Intake(Task)) = 2
+    & (Length(Intake(Task)) = 2
          & Length(Notions(Notion)) = 2
-         & Pact(Rulebook & Task) != Nothing)
+         & Pact(Rulebook & Task) != Nothing
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Title(Task)))
   )
 
 Notion & Task -> Drayage
@@ -140,16 +140,16 @@ Notion & Task -> Drayage
 
 Notion & Task -> IsClad
   IsClad
-    = (Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Stem(Named(Type = Lead(Types = Intake(Task)))))
-         & Length(Notions(Notion)) = 1)
+    = (Length(Notions(Notion)) = 1
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) = Text(Stem(Named(Type = Lead(Types = Intake(Task))))))
 
 Notion & Trove -> IsStratified
   IsStratified
-    = ((Ordinate(Gradient) = 0 | Length(Strata) = 0)
-         & Payroll(Strata) >= 0
+    = ((Length(Strata) = 0 | Ordinate(Gradient) = 0)
          & Length(Filtered(Bays(Bay = Length(Strata)) & IsLayered(Bay & Strata & Trove) = False))
-             = 0)
+             = 0
+         & Payroll(Strata) >= 0)
     when Gradient(Notion) = Gradient
   IsStratified = False when Gradient(Notion) = Nothing
   Strata = Strata(Notion)
@@ -161,13 +161,13 @@ Notion -> Broadness
 
 Notion -> Callipers
   Callipers = -1
-    when (Stripe(Notion) != Tallying & Stripe(Notion) != Invoking)
-      | (Stripe(Notion) = Invoking
-           & (Length(Notions(Notion)) != 1 | Stripe(Notion = Leading(Notions(Notion))) != Tallying))
+    when ((Length(Notions(Notion)) != 1 | Stripe(Notion = Leading(Notions(Notion))) != Tallying)
+         & Stripe(Notion) = Invoking)
+      | (Stripe(Notion) != Invoking & Stripe(Notion) != Tallying)
   Callipers = Tally(Notion = Leading(Notions(Notion)))
-    when Stripe(Notion) = Invoking
-      & Length(Notions(Notion)) = 1
+    when Length(Notions(Notion)) = 1
       & Stripe(Notion = Leading(Notions(Notion))) = Tallying
+      & Stripe(Notion) = Invoking
   Callipers = Tally(Notion) when Stripe(Notion) = Tallying
 
 Notion -> Strata
@@ -235,7 +235,7 @@ Rulebook & Slab & Task & Title -> Relic | Rebuff
   )
   Unearthed = Unearthed(
     Pieces = Shovels(Expr(Slab))
-    & Relic = Relic(Scraps = List() & Items = List() & Pastures = List())
+    & Relic = Relic(Items = List() & Pastures = List() & Scraps = List())
     & Rulebook
     & Slab
     & Task
@@ -334,8 +334,8 @@ Strata -> Payroll
     & Payroll = 0
     & (Payroll & Pitch -> Payroll
         Payroll = -1
-          when Payroll < 0
-            | (Payroll >= 0 & Steepness(Pitch) > Quotient(9223372036854775807 - Payroll & 255))
+          when (Payroll >= 0 & Steepness(Pitch) > Quotient(9223372036854775807 - Payroll & 255))
+            | Payroll < 0
         Payroll = Payroll + Steepness(Pitch) * 255
           when Payroll >= 0 & Steepness(Pitch) <= Quotient(9223372036854775807 - Payroll & 255)
       )

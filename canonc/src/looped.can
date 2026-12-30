@@ -3,11 +3,11 @@ Gathered from canonc
 Accumulating = Lowered
 
 Arguments & Arrow & Code & Named & Scope & Type -> Looped | Failure
-  Failure = "a Folded without a start" when Seed(Arguments) = Nothing & Named(Type) = "Folded"
+  Failure = "a Folded without a start" when Named(Type) = "Folded" & Seed(Arguments) = Nothing
   Looped = Iterated(Arrow & Code & Named & Locals = Prepared(Arrow & Scope) & Scope & Seeded = List() & Type)
-    when Seed(Arguments) = Nothing & Named(Type) != "Folded"
+    when Named(Type) != "Folded" & Seed(Arguments) = Nothing
   Looped = Iterated(Arrow & Code & Named & Locals(Lowered) & Scope & Seeded = Code(Lowered) & Type)
-    when Seed(Arguments) = Expr & Lowered(Expr & Scope(Scope & Prepared(Arrow & Scope))) = Lowered
+    when Lowered(Expr & Scope(Scope & Prepared(Arrow & Scope))) = Lowered & Seed(Arguments) = Expr
 
 Arguments -> Lambda | Nothing
   Lambda = Arrow when First(Arguments) = Expr & Operand(Expr) = Arrow

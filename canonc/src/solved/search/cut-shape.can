@@ -36,12 +36,12 @@ Title & TypeFacts -> ShownFields
 
 Type & TypeFacts & Types -> FieldSpot
   EntryPlace = TypeSpot(Type & Types = EntryTypes(TypeFacts))
-  FieldSpot = FieldSpot(Bay = 0 & AtomPlace = 0)
-    when TypeSpot(Type & Types) = 0 & Text(Stem(Named(Type))) = MeasureName(TypeFacts)
-  FieldSpot = FieldSpot(Bay = EntrySlot(Types) & AtomPlace = EntryPlace)
-    when TypeSpot(Type & Types) = 0 & Text(Stem(Named(Type))) != MeasureName(TypeFacts)
-  FieldSpot = FieldSpot(Bay = TypeSpot(Type & Types) & AtomPlace = 0)
+  FieldSpot = FieldSpot(AtomPlace = 0 & Bay = 0)
+    when Text(Stem(Named(Type))) = MeasureName(TypeFacts) & TypeSpot(Type & Types) = 0
+  FieldSpot = FieldSpot(AtomPlace = 0 & Bay = TypeSpot(Type & Types))
     when TypeSpot(Type & Types) != 0
+  FieldSpot = FieldSpot(AtomPlace = EntryPlace & Bay = EntrySlot(Types))
+    when Text(Stem(Named(Type))) != MeasureName(TypeFacts) & TypeSpot(Type & Types) = 0
 
 Types -> EntrySlot
   EntrySlot = Foremost(

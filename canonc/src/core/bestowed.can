@@ -22,10 +22,10 @@ Node & Setting & State & Wanted -> Bestowed
 
 Node & Setting & State & Wanted -> Crafted | Nothing
   Crafted = Hailed(Node & Nodes = Together & Setting & State & Title(Head(Kind = Wanted)))
-    when Node = Together & IsAssembling
+    when IsAssembling & Node = Together
   IsAssembling
-    = (IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting))))
-         & IsAsserting(Nodes = Together & Setting & State) = False)
+    = (IsAsserting(Nodes = Together & Setting & State) = False
+         & IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))))
     when Node = Together
+  Nothing when IsAssembling = False & Node = Together
   Nothing when Node != Together
-  Nothing when Node = Together & IsAssembling = False

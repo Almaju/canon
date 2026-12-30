@@ -26,16 +26,16 @@ IsSpied = Bool
 
 ItemSpan & NearWords & SymbolWord -> IsNearby
   IsNearby
-    = (SymbolWord = ""
+    = (((IsSpied(
+                 Bay = 1
+                 & NearWords
+                 & SymbolWord = LoosedHead(ItemSpan & SymbolWord = LoosedTail)
+               )
+               | IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedTail))
+            & LoosedTail != SymbolWord)
+         | (IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedHead) & LoosedHead != SymbolWord)
          | IsSpied(Bay = 1 & NearWords & SymbolWord = SymbolWord)
-         | (LoosedHead != SymbolWord & IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedHead))
-         | (LoosedTail != SymbolWord
-              & (IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedTail)
-                   | IsSpied(
-                       Bay = 1
-                       & NearWords
-                       & SymbolWord = LoosedHead(ItemSpan & SymbolWord = LoosedTail)
-                     ))))
+         | SymbolWord = "")
   LoosedHead = LoosedHead(ItemSpan & SymbolWord)
   LoosedTail = LoosedTail(ItemSpan & SymbolWord)
 
@@ -43,9 +43,9 @@ ItemSpan & SymbolWord -> LoosedHead
   HeadCode = SignCode(Bay = 2 & Text = SymbolWord)
   HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
   IsLax
-    = (StartsWith(SymbolWord & "!") & HeadSide = 1) | (StartsWith(SymbolWord & "#") & HeadSide = 2)
+    = (HeadSide = 1 & StartsWith(SymbolWord & "!")) | (HeadSide = 2 & StartsWith(SymbolWord & "#"))
   LoosedHead = "{BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))}{
-    Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
+    Substring(From = ItemSpan + 1 & Text = SymbolWord & To = Length(SymbolWord))
   }"
     when IsLax
   LoosedHead = SymbolWord when IsLax = False
@@ -53,8 +53,8 @@ ItemSpan & SymbolWord -> LoosedHead
 ItemSpan & SymbolWord -> LoosedTail
   HeadCode = SignCode(Bay = 2 & Text = TailItem)
   HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
-  IsLax = (StartsWith(TailItem & "!") & HeadSide = 2) | (StartsWith(TailItem & "#") & HeadSide = 1)
-  LoosedTail = "{Substring(Text = SymbolWord & From = 1 & To = Length(SymbolWord) - ItemSpan)}{
+  IsLax = (HeadSide = 1 & StartsWith(TailItem & "#")) | (HeadSide = 2 & StartsWith(TailItem & "!"))
+  LoosedTail = "{Substring(From = 1 & Text = SymbolWord & To = Length(SymbolWord) - ItemSpan)}{
     BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))
   }"
     when IsLax

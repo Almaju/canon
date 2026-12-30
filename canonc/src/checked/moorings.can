@@ -24,15 +24,15 @@ Address & Arrow & Lore & Registry -> Moored
     Address
     & Text = " takes a `stream`, which Canon spells `Stream<String>`: the code generator does not implement `Stream<T>` beyond `Stream<String>` yet, so this program cannot build. Tracked in docs/src/reference/codegen-gaps.md"
   )
-    when IsFused(Address)
-      & Address = "wasi:cli/stdout@0.3.3#write-via-stream"
+    when Address = "wasi:cli/stdout@0.3.3#write-via-stream"
+      & IsFused(Address)
       & IsStreaming(Crew(Arrow & Registry) & Registry) = False
   Moored = Hitches(Address & Text = " is not a function of any WIT the project declares (`wit/`)")
     when IsFused(Address) = False & Value(Key = Address & Map = Lore) = Nothing
   Moored = List(Text)()
-    when IsFused(Address)
-      & (Address != "wasi:cli/stdout@0.3.3#write-via-stream"
-           | IsStreaming(Crew(Arrow & Registry) & Registry))
+    when (Address != "wasi:cli/stdout@0.3.3#write-via-stream"
+         | IsStreaming(Crew(Arrow & Registry) & Registry))
+      & IsFused(Address)
   Moored = Unlowered(Address & Arrow & Lore & Registry & Shape)
     when IsFused(Address) = False & Value(Key = Address & Map = Lore) = Shape
 
@@ -41,16 +41,16 @@ Address & Text -> Hitches
 
 Address -> IsFused
   IsFused
-    = (StartsWith(Address & "wasi:http/types@0.3.3")
-         | Address
-             = ("wasi:cli/stdout@0.3.3#write-via-stream"
-                   | "wasi:filesystem/types@0.3.3#[method]descriptor.read-directory"
-                   | "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream"
-                   | "wasi:filesystem/types@0.3.3#[method]descriptor.write-via-stream"
-                   | "wasi:http/client@0.3.3#send"
-                   | "wasi:sockets/types@0.3.3#[method]tcp-socket.connect"
-                   | "wasi:sockets/types@0.3.3#[method]tcp-socket.receive"
-                   | "wasi:sockets/types@0.3.3#[method]tcp-socket.send"))
+    = (Address
+           = ("wasi:cli/stdout@0.3.3#write-via-stream"
+                 | "wasi:filesystem/types@0.3.3#[method]descriptor.read-directory"
+                 | "wasi:filesystem/types@0.3.3#[method]descriptor.read-via-stream"
+                 | "wasi:filesystem/types@0.3.3#[method]descriptor.write-via-stream"
+                 | "wasi:http/client@0.3.3#send"
+                 | "wasi:sockets/types@0.3.3#[method]tcp-socket.connect"
+                 | "wasi:sockets/types@0.3.3#[method]tcp-socket.receive"
+                 | "wasi:sockets/types@0.3.3#[method]tcp-socket.send")
+         | StartsWith(Address & "wasi:http/types@0.3.3"))
 
 Arm & Lore & Type -> IsSpelled
   IsSpelled = (Title(Type) = "Unit") when First(Loads(Arm)) = Nothing
@@ -58,9 +58,9 @@ Arm & Lore & Type -> IsSpelled
 
 Arms & Crew & Lore & Registry -> IsCrewed
   IsCrewed
-    = (Length(Filtered(Loads(Arm) & IsPassable(Form = Shape & Lore))) = 1
+    = (IsCrewed(Arms = Skipped(Arms & 1) & Crew = Skipped(Crew & 1) & Lore & Registry)
          & IsLoaded(Arm & Lore & Registry & Type)
-         & IsCrewed(Arms = Skipped(Arms & 1) & Crew = Skipped(Crew & 1) & Lore & Registry))
+         & Length(Filtered(Loads(Arm) & IsPassable(Form = Shape & Lore))) = 1)
     when First(Arms) = Arm & First(Crew) = Type
   IsCrewed = False when First(Arms) = Arm & First(Crew) = Nothing
   IsCrewed = False when First(Arms) = Nothing & First(Crew) = Type
@@ -97,9 +97,9 @@ Arrow & Loads & Lore & Registry -> IsReturned
 Arrow & Lore & Registry & Shape -> IsLowered
   Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Lore & Types = Crew(Arrow & Registry))
   IsLowered
-    = IsCrewed(Arms = Skipped(Arms(Shape) & 1) & Crew & Lore & Registry)
+    = (IsLight(Crew & Registry) | Title(Type(Arrow)) != "Future")
+        & IsCrewed(Arms = Skipped(Arms(Shape) & 1) & Crew & Lore & Registry)
         & IsReturned(Arrow & Loads = Loads(Arms = Taken(Arms(Shape) & 1)) & Lore & Registry)
-        & (Title(Type(Arrow)) != "Future" | IsLight(Crew & Registry))
 
 Arrow & Registry -> Crew
   Crew = Filtered(Inputs(Arrow) & (Exponent(Type) != 1 | Title(Type = Bedrock(Registry & Type)) != "Unit"))
@@ -121,14 +121,14 @@ Crew & Registry -> IsStreaming
 
 Form & Lore & Type -> IsSpelled
   IsSpelled
-    = (Exponent(Type) = 1
-         & Length(Types(Type)) = 0
-         & Cored(Title = Dotless(Title(Type))) = Pascal(Label = Dotless(Title = Family(Shape = Form))))
+    = (Cored(Title = Dotless(Title(Type))) = Pascal(Label = Dotless(Title = Family(Shape = Form)))
+         & Exponent(Type) = 1
+         & Length(Types(Type)) = 0)
     when Value(Key = Family(Shape = Form) & Map = Lore) = Shape
   IsSpelled = False
-    when Value(Key = Family(Shape = Form) & Map = Lore) = Nothing & Exponent(Type) != 1
+    when Exponent(Type) != 1 & Value(Key = Family(Shape = Form) & Map = Lore) = Nothing
   IsSpelled = IsWorded(Lore & Shape = Form & Type)
-    when Value(Key = Family(Shape = Form) & Map = Lore) = Nothing & Exponent(Type) = 1
+    when Exponent(Type) = 1 & Value(Key = Family(Shape = Form) & Map = Lore) = Nothing
 
 Header & Program & Registry -> Moored
   Moored = Folded(
@@ -155,19 +155,16 @@ Lineup = Types
 
 Lore & Shape & Type -> IsWorded
   IsWorded
-    = (Title(Type) = "List" & Length(Arms(Shape)) = 1 & IsVoiced(Arms(Shape) & Lore & Types(Type)))
-    when Family(Shape) = "list"
-  IsWorded
-    = (Title(Type) = ("Option" | "Result")
-         & IsVoiced(
-             Arms = Taken(
-               (Arms(Shape) then Padded(Arms = List(Arm)()) then Padded(Arms = List(Arm)()))
-               & 2
-             )
-             & Lore
-             & Types = Taken((Types(Type) then Plain("Unit")) & 2)
-           ))
+    = (IsVoiced(
+           Arms = Taken((Arms(Shape) then Padded(Arms = List(Arm)()) then Padded(Arms = List(Arm)())) & 2)
+           & Lore
+           & Types = Taken((Types(Type) then Plain("Unit")) & 2)
+         )
+         & Title(Type) = ("Option" | "Result"))
     when Family(Shape) = ("option" | "result")
+  IsWorded
+    = (IsVoiced(Arms(Shape) & Lore & Types(Type)) & Length(Arms(Shape)) = 1 & Title(Type) = "List")
+    when Family(Shape) = "list"
   IsWorded = (Length(Types(Type)) = 0 & Title(Type) = "Bool") when Family(Shape) = "bool"
   IsWorded = (Length(Types(Type)) = 0 & Title(Type) = "Float") when Family(Shape) = ("f32" | "f64")
   IsWorded = (Length(Types(Type)) = 0 & Title(Type) = "Int")

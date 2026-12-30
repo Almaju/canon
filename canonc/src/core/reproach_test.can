@@ -9,11 +9,11 @@ Reproached = Text
 
 Source -> Reproached | Unread
   Reproached = ""
-    when First(Items(Parsed(Source))) = Item & Item = Passage & First(Laws(Passage)) = Nothing
+    when First(Items(Parsed(Source))) = Item & First(Laws(Passage)) = Nothing & Item = Passage
   Reproached = "" when First(Items(Parsed(Source))) = Item & Item != Passage
   Reproached = "" when First(Items(Parsed(Source))) = Nothing
   Reproached = Reproached(Law)
-    when First(Items(Parsed(Source))) = Item & Item = Passage & First(Laws(Passage)) = Law
+    when First(Items(Parsed(Source))) = Item & First(Laws(Passage)) = Law & Item = Passage
 
 Reproached(Source = "Clock -> Told\n  ! Told = \"soon\"")
   = "this line touches nothing of the world: it does not start with `!`"

@@ -52,13 +52,13 @@ BoundNames & FreeNames & Operand & PlaceCount -> OperandNames
   OperandNames = AllNames(BoundNames & Expressions = Holdings(Operand) & FreeNames)
     when Operand != (Arrow | Word)
   OperandNames = FreeNames
-    when Operand = Word & (Word = "Unit" | Contains(Contained = Text(Word) & BoundNames))
+    when (Contains(Contained = Text(Word) & BoundNames) | Word = "Unit") & Operand = Word
   OperandNames = Inserted(
     Key = Text(Word)
     & Map = FreeNames
     & Value = WidestCount(FreeNames & PlaceCount & Text(Word))
   )
-    when Operand = Word & Word != "Unit" & Contains(Contained = Text(Word) & BoundNames) = False
+    when Contains(Contained = Text(Word) & BoundNames) = False & Operand = Word & Word != "Unit"
 
 BoundNames & FreeNames & Step -> StepNames
   StepNames = AllNames(BoundNames & Expressions = Holdings(Step) & FreeNames) when Step != Match
@@ -116,11 +116,11 @@ Equation & PassageTasks -> LawInputs
 
 Equation & PassageTasks -> LawReply
   LawReply = Type(Arrow(Task))
-    when IsTrying(Expr = Upshot(Equation))
-      & First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Task
+    when First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Task
+      & IsTrying(Expr = Upshot(Equation))
   LawReply = Type(Exponent = 1 & Named = "Bool" & Types = List(Type)())
-    when IsTrying(Expr = Upshot(Equation)) = False
-      | First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Nothing
+    when First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Nothing
+      | IsTrying(Expr = Upshot(Equation)) = False
 
 Equation & PassageTasks -> ReadingTasks
   ReadingTasks = Filtered(
@@ -141,12 +141,12 @@ Expr -> AskedArguments
   AskedArguments = Arguments(Call) when First(Steps(Expr)) = Nothing & Operand(Expr) = Call
   AskedArguments = List(Expr(Expr & Steps = List(Step)()))
     when First(Steps(Expr)) = Step
-      & Length(Steps(Expr)) = 1
       & Length(Holdings(Step)) = 0
+      & Length(Steps(Expr)) = 1
       & Step = (Call | Method)
   AskedArguments = List(Expr)()
-    when First(Steps(Expr)) = Step
-      & (Length(Steps(Expr)) != 1 | Length(Holdings(Step)) != 0 | Step != (Call | Method))
+    when (Length(Holdings(Step)) != 0 | Length(Steps(Expr)) != 1 | Step != (Call | Method))
+      & First(Steps(Expr)) = Step
   AskedArguments = List(Expr)() when First(Steps(Expr)) = Nothing & Operand(Expr) != Call
 
 Expr -> IsLoneText
@@ -191,11 +191,11 @@ FreeNames & LawInputs -> InputNames
 
 FreeNames & PlaceCount & Text -> WidestCount
   WidestCount = PlaceCount
-    when Value(Key = Text & Map = FreeNames) = Nothing
-      | (Value(Key = Text & Map = FreeNames) = Value
-           & (PlaceCount = 0 | (Value != 0 & Value <= PlaceCount)))
+    when (((Value != 0 & Value <= PlaceCount) | PlaceCount = 0)
+         & Value(Key = Text & Map = FreeNames) = Value)
+      | Value(Key = Text & Map = FreeNames) = Nothing
   WidestCount = Value
-    when Value(Key = Text & Map = FreeNames) = Value & PlaceCount != 0 & (Value = 0 | Value > PlaceCount)
+    when (Value = 0 | Value > PlaceCount) & PlaceCount != 0 & Value(Key = Text & Map = FreeNames) = Value
 
 HeaderTypes = List(Type)
 
@@ -218,17 +218,17 @@ IsLettered & Statements -> ArrowTypes
     & ArrowTypes = List(Type)()
     & (ArrowTypes & Statement -> ArrowTypes
         ArrowTypes = ArrowTypes
-          when Statement = Item
+          when ((IsLettered & Length(Parameters(Arrow)) = 0)
+               | (IsLettered = False & Length(Parameters(Arrow)) != 0))
             & Item = Arrow
-            & ((IsLettered & Length(Parameters(Arrow)) = 0)
-                 | (IsLettered = False & Length(Parameters(Arrow)) != 0))
+            & Statement = Item
         ArrowTypes = ArrowTypes then Inputs(Arrow)
-          when Statement = Item
+          when ((IsLettered & Length(Parameters(Arrow)) != 0)
+               | (IsLettered = False & Length(Parameters(Arrow)) = 0))
             & Item = Arrow
-            & ((IsLettered & Length(Parameters(Arrow)) != 0)
-                 | (IsLettered = False & Length(Parameters(Arrow)) = 0))
+            & Statement = Item
+        ArrowTypes = ArrowTypes when Item != Arrow & Statement = Item
         ArrowTypes = ArrowTypes when Statement = Equation
-        ArrowTypes = ArrowTypes when Statement = Item & Item != Arrow
       )
   )
 
@@ -273,14 +273,14 @@ LawFile = HeaderTypes & LawLetters & PassageTasks
 
 LawFile & Solved & Statement -> StatementLaws
   StatementLaws = List(Item)()
-    when Statement = Equation
+    when Contains(Contained = Text(Packed(Statement)) & PackedSolved(Solved))
       & Length(Keys(StatedNames(Equation & LawFile))) = 0
-      & Contains(Contained = Text(Packed(Statement)) & PackedSolved(Solved))
+      & Statement = Equation
   StatementLaws = List(Item)() when Statement = Item
   StatementLaws = TurnedLaws(LawArrow(Equation & LawFile) & LawFile)
-    when Statement = Equation
-      & (Length(Keys(StatedNames(Equation & LawFile))) != 0
-           | Contains(Contained = Text(Packed(Statement)) & PackedSolved(Solved)) = False)
+    when (Contains(Contained = Text(Packed(Statement)) & PackedSolved(Solved)) = False
+         | Length(Keys(StatedNames(Equation & LawFile))) != 0)
+      & Statement = Equation
 
 LawFile & TurnCount & TurnTexts -> TurnLetters
   TurnLetters = Folded(
@@ -342,8 +342,8 @@ LetterBounds & PassageTasks -> WitnessTypes
 
 LetterBounds & Task -> IsWitness
   IsWitness
-    = (Length(Parameters(Arrow(Task))) = 0
-         & Length(Filtered(LetterBounds & Stem(Named(Type)) = Title(Task))) != 0)
+    = (Length(Filtered(LetterBounds & Stem(Named(Type)) = Title(Task))) != 0
+         & Length(Parameters(Arrow(Task))) = 0)
 
 NamedTasks = List(Task)
 NamedType = Type
@@ -440,22 +440,22 @@ Statements -> PassageTasks
     & PassageTasks = List(Task)()
     & (PassageTasks & Statement -> PassageTasks
         PassageTasks = PassageTasks then Task(Arrow & Label = "")
-          when Statement = Item & Item = Arrow
+          when Item = Arrow & Statement = Item
+        PassageTasks = PassageTasks when Item != Arrow & Statement = Item
         PassageTasks = PassageTasks when Statement = Equation
-        PassageTasks = PassageTasks when Statement = Item & Item != Arrow
       )
   )
 
 Step -> IsTryingStep
-  IsTryingStep = (Step = Try | IsAnyTrying(Expressions = Holdings(Step)))
+  IsTryingStep = (IsAnyTrying(Expressions = Holdings(Step)) | Step = Try)
 
 StepNames = FreeNames
 
 Steps -> PlaceCount
   PlaceCount = 0 when First(Steps) = Nothing
+  PlaceCount = 0 when First(Steps) = Step & Int(Text = Field) = MalformedInt & Step = Field
   PlaceCount = 0 when First(Steps) = Step & Step != Field
-  PlaceCount = 0 when First(Steps) = Step & Step = Field & Int(Text = Field) = MalformedInt
-  PlaceCount = Int when First(Steps) = Step & Step = Field & Int(Text = Field) = Int
+  PlaceCount = Int when First(Steps) = Step & Int(Text = Field) = Int & Step = Field
 
 TurnCount = Int
 TurnLetters = List(Parameter)

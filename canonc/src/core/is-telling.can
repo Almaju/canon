@@ -3,10 +3,10 @@ Passage from written
 
 Glossary & Passage -> IsTelling
   IsTelling
-    = (Length(Entrances(Passage)) = 1
-         & Contains(
-             Contained = Foremost(Kinds = Entrances(Passage))
-             & Kinds = Skipped(Chain(Glossary & Kind = Simple(Title = Title(Answering(Passage)))) & 1)
-           ))
+    = (Contains(
+           Contained = Foremost(Kinds = Entrances(Passage))
+           & Kinds = Skipped(Chain(Glossary & Kind = Simple(Title = Title(Answering(Passage)))) & 1)
+         )
+         & Length(Entrances(Passage)) = 1)
 
 IsTelling = Bool

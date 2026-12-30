@@ -5,10 +5,10 @@ Cutoffs & Weighting -> Litmuses
   Litmuses
     = Litmus(Cutoff & Weighting)
         then Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs)
+    when Contains(Contained = Cutoff + 1 & Cutoffs) & First(Cutoffs) = Cutoff
   Litmuses = List() when First(Cutoffs) = Nothing
   Litmuses = Litmuses(Cutoffs = Skipped(Cutoffs & 1) & Weighting = Weighting * 2)
-    when First(Cutoffs) = Cutoff & Contains(Contained = Cutoff + 1 & Cutoffs) = False
+    when Contains(Contained = Cutoff + 1 & Cutoffs) = False & First(Cutoffs) = Cutoff
 
 Litmus = Cutoff & Weighting
 Litmuses = List(Litmus)

@@ -39,11 +39,11 @@ Step -> IsFielded
   IsFielded = True when Step = Field
 
 Steps -> FieldName
-  FieldName = "" when First(Steps) = Nothing | (First(Steps) = Step & Step != Field)
+  FieldName = "" when (First(Steps) = Step & Step != Field) | First(Steps) = Nothing
   FieldName = Field when First(Steps) = Step & Step = Field
 
 Steps -> IsCalling
-  IsCalling = False when First(Steps) = Nothing | (First(Steps) = Step & Step != Call)
+  IsCalling = False when (First(Steps) = Step & Step != Call) | First(Steps) = Nothing
   IsCalling = True when First(Steps) = Step & Step = Call
 
 TaggedExpr = Expr

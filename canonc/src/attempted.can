@@ -2,37 +2,37 @@ Gathered from canonc
 
 Arrow & Catalog & Gathered & Items & Shelf -> Attempted
   Attempted = Lowered
-    when Lowered(
-        Body = Tailed(Body(Arrow))
-        & Scope(
-            Bindings
-            & Catalog
-            & Items
-            & Locals = List(127)
-            & Params = Breadth
-            & Shelf
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Hexed(Code = Valtypes) = Hexed
+    when Hexed(Code = Valtypes) = Hexed
+      & Lowered(
+          Body = Tailed(Body(Arrow))
+          & Scope(
+              Bindings
+              & Catalog
+              & Items
+              & Locals = List(127)
+              & Params = Breadth
+              & Shelf
+              & Yields = Named(Type(Arrow))
+            )
+        ) = Lowered
   Attempted = Lowered(
     Code = List(0)
     & Locals = List()
     & Named = "!{Named(Type(Arrow))}: a {Named(Lowered)} is not a {Named(Type(Arrow))}"
   )
-    when Lowered(
-        Body = Tailed(Body(Arrow))
-        & Scope(
-            Bindings
-            & Catalog
-            & Items
-            & Locals = List(127)
-            & Params = Breadth
-            & Shelf
-            & Yields = Named(Type(Arrow))
-          )
-      ) = Lowered
-      & Hexed(Code = Valtypes) != Hexed
+    when Hexed(Code = Valtypes) != Hexed
+      & Lowered(
+          Body = Tailed(Body(Arrow))
+          & Scope(
+              Bindings
+              & Catalog
+              & Items
+              & Locals = List(127)
+              & Params = Breadth
+              & Shelf
+              & Yields = Named(Type(Arrow))
+            )
+        ) = Lowered
   Attempted = Lowered(Code = List(0) & Locals = List() & Named = "!{Named(Type(Arrow))}: {Failure}")
     when Lowered(
       Body = Tailed(Body(Arrow))

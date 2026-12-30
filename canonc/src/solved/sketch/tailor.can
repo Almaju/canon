@@ -48,7 +48,7 @@ Inquiries & Rulebook & Scripts -> Reachable
   )
     when First(Inquiries) = Text & Length(Repertory) != 0 & Value(Key = Text & Map = Scripts) = Nothing
   Reachable = Reachable(Inquiries = Skipped(Inquiries & 1) & Rulebook & Scripts)
-    when First(Inquiries) = Text & (Length(Repertory) = 0 | Value(Key = Text & Map = Scripts) != Nothing)
+    when (Length(Repertory) = 0 | Value(Key = Text & Map = Scripts) != Nothing) & First(Inquiries) = Text
   Reachable = Scripts when First(Inquiries) = Nothing
   Repertory = Repertory(Rulebook & Text) when First(Inquiries) = Text
 
@@ -81,14 +81,14 @@ Rulebook & Tailor & Tasks -> Donned | Rebuff
 Rulebook & Task -> Fabric
   Base = Base(Rulebook & Type = Simply(Title(Task)))
   Fabric = "none"
-    when Length(Intake(Task)) != 1
-      | (Length(Intake(Task)) = 1
-           & (Tissue != "String" | Text(Base) != "String" | Wrapped(Task) = "")
-           & (Tissue != "Int" | Text(Base) != "Int" | Wrapped(Task) != "Some"))
+    when ((Text(Base) != "Int" | Tissue != "Int" | Wrapped(Task) != "Some")
+         & (Text(Base) != "String" | Tissue != "String" | Wrapped(Task) = "")
+         & Length(Intake(Task)) = 1)
+      | Length(Intake(Task)) != 1
   Fabric = "octet"
-    when Length(Intake(Task)) = 1 & Tissue = "Int" & Text(Base) = "Int" & Wrapped(Task) = "Some"
+    when Length(Intake(Task)) = 1 & Text(Base) = "Int" & Tissue = "Int" & Wrapped(Task) = "Some"
   Fabric = "script"
-    when Length(Intake(Task)) = 1 & Tissue = "String" & Text(Base) = "String" & Wrapped(Task) != ""
+    when Length(Intake(Task)) = 1 & Text(Base) = "String" & Tissue = "String" & Wrapped(Task) != ""
   Tissue = Text(Stem(Named(Type = Lead(Types = Intake(Task)))))
 
 Rulebook & Tasks -> Inquiries | Rebuff
@@ -108,11 +108,11 @@ Rulebook -> Bytesets
     & Bytesets = Map(Text & Swaths)()
     & (Bytesets & Text -> Bytesets
         Bytesets = Bytesets
-          when Length(Stipulated(Rulebook & Title = Text)) = 0
-            | Length(Byteset(Rulebook & Title = Text)) = 0
+          when Length(Byteset(Rulebook & Title = Text)) = 0
+            | Length(Stipulated(Rulebook & Title = Text)) = 0
         Bytesets = Inserted(Key = Text & Map = Bytesets & Value = Byteset(Rulebook & Title = Text))
-          when Length(Stipulated(Rulebook & Title = Text)) != 0
-            & Length(Byteset(Rulebook & Title = Text)) != 0
+          when Length(Byteset(Rulebook & Title = Text)) != 0
+            & Length(Stipulated(Rulebook & Title = Text)) != 0
       )
   )
 

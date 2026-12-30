@@ -109,10 +109,10 @@ HeadRows & KeyRow & VerdictRow -> Blame
   )
   BlamePath = "" when KeyRow = ""
   BlamePath = "{RankPath(HeadRows & RowRank = KeyRank)} (derived {DerivedNth})"
-    when KeyRow != "" & DerivedNth != ""
-  BlamePath = "{RankPath(HeadRows & RowRank = KeyRank)}" when KeyRow != "" & DerivedNth = ""
-  BlameSource = "#5.3.{3 * KeyRank}" when KeyRow != "" & DerivedNth = ""
-  BlameSource = "=" when KeyRow = "" | DerivedNth != ""
+    when DerivedNth != "" & KeyRow != ""
+  BlamePath = "{RankPath(HeadRows & RowRank = KeyRank)}" when DerivedNth = "" & KeyRow != ""
+  BlameSource = "#5.3.{3 * KeyRank}" when DerivedNth = "" & KeyRow != ""
+  BlameSource = "=" when DerivedNth != "" | KeyRow = ""
   BlockRank = KeyRank + 1000000 when DerivedNth != ""
   BlockRank = KeyRank when DerivedNth = ""
   DerivedNth = AfterText(Separator = " " & Text(KeyRow))
@@ -191,11 +191,11 @@ PackageWord = Text
 
 PackageWord -> IsPackageWord
   IsPackageWord
-    = (PackageWord = ""
-         | (IsKebab(Text(PackageWord))
-              & Length(
-                  Filtered(Split(Separator = "-" & Text(PackageWord)) & IsPlainWord(Text) = False)
-                ) = 0))
+    = ((IsKebab(Text(PackageWord))
+            & Length(
+                Filtered(Split(Separator = "-" & Text(PackageWord)) & IsPlainWord(Text) = False)
+              ) = 0)
+         | PackageWord = "")
 
 ProgramLine & RankText & Sheets -> StageFiles
   StageFiles = GoalFiles(
@@ -230,15 +230,15 @@ ProgramLine & Sheets & VerdictSlot -> SoundMovement
   )
     when IsMaking & IsPackageWord(PackageWord) = False
   SoundMovement = PlainMovement(ShownRefs = List(Text("=")))
-    when IsMaking = False & GoalName(ProgramLine) != ("check" | "fix")
+    when GoalName(ProgramLine) != ("check" | "fix") & IsMaking = False
   SoundMovement = PlainMovement(ShownRefs = List(Text("=+")))
-    when IsMaking = False & GoalName(ProgramLine) = ("check" | "fix")
+    when GoalName(ProgramLine) = ("check" | "fix") & IsMaking = False
 
 ProgramLine & Sheets -> TrialRefusal
   EntryMarks = OwnMarks(ItemMark = "e" & RosterText = Text(Sheet(Nth = 5 & Sheets)))
   IsRefused
-    = (IsTesting(GoalName(ProgramLine))
-         & Contains(Sheet(Nth = 4 & Sheets) & "r")
+    = (Contains(Sheet(Nth = 4 & Sheets) & "r")
+         & IsTesting(GoalName(ProgramLine))
          & Length(EntryMarks) != 0)
   TrialRefusal = "@#8.8" when IsRefused = False
   TrialRefusal = "@={Length(Filtered(Lines(Sheet(Nth = 6 & Sheets)) & Text != ""))} {
@@ -257,12 +257,12 @@ StageFiles = LaidFiles
 
 Text -> IsPlainWord
   IsPlainWord
-    = (Text != ""
-         & IsWrittenIn(
-             KnownSigns = "0123456789"
-             & SignCursor = 1
-             & Text = Substring(Text & From = 1 & To = 1)
-           ) = False)
+    = (IsWrittenIn(
+           KnownSigns = "0123456789"
+           & SignCursor = 1
+           & Text = Substring(Text & From = 1 & To = 1)
+         ) = False
+         & Text != "")
 
 TrialCount = BlockCount
 TrialRefusal = Text

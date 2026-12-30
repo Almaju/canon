@@ -15,8 +15,8 @@ Atelier & Rulebook & Tasks & Wardrobe -> Endowed | Rebuff
 
 Atelier & Rulebook & Wardrobe -> Regalia | Rebuff
   IsPassing
-    = (Length(Inspections(Atelier)) = 0
-         | Length(Deciphered(Edicts = (Outspoken then Inspections(Atelier)))) != 0)
+    = (Length(Deciphered(Edicts = (Outspoken then Inspections(Atelier)))) != 0
+         | Length(Inspections(Atelier)) = 0)
   Outspoken = Outspoken(
     Edicts = (Edicts(Atelier)
        then Versicles(
@@ -36,9 +36,9 @@ Atelier & Rulebook & Wardrobe -> Regalia | Rebuff
     & Labels(Atelier)
     & Ranks(Atelier)
   )
-    when Length(Items(Atelier)) != 0 & IsPassing
+    when IsPassing & Length(Items(Atelier)) != 0
   Regalia = Regalia(Items = List() & Labels = List() & Ranks(Atelier))
-    when Length(Items(Atelier)) = 0 | IsPassing = False
+    when IsPassing = False | Length(Items(Atelier)) = 0
 
 Atelier -> Voluminous
   Voluminous = Atelier when IsVerbatim(Atelier) = False
@@ -69,7 +69,7 @@ Edicts & IsAnnounced -> Outspoken
     when IsAnnounced
 
 Edicts & Title & Wardrobe -> Zeal
-  IsUnfailing = (IsSure(Title & Wardrobe) & IsCherished(Edicts & Title = "{Title}Read") = False)
+  IsUnfailing = (IsCherished(Edicts & Title = "{Title}Read") = False & IsSure(Title & Wardrobe))
   Zeal = Infallible when IsUnfailing
   Zeal = Terse when IsUnfailing = False
 
@@ -163,15 +163,15 @@ Rulebook & Titles & Wardrobe -> Canticles
 Sketch & Title & Wardrobe -> IsReprising
   Alcoves = Alcoves(Sketch = Taken(Sketch & 1))
   IsReprising
-    = (Length(Sketch) = 2
-         & Bundle(Bay = 1 & Bundles = Alcoves(Sketch = Skipped(Sketch & 1))) = Text(Title)
+    = (Bundle(Bay = 1 & Bundles = Alcoves(Sketch = Skipped(Sketch & 1))) = Text(Title)
+         & Length(Sketch) = 2
          & Value(Key = Bundle(Bay = 1 & Bundles = Alcoves) & Map = Scripts(Wardrobe)) = Nothing)
 
 Title & Wardrobe -> IsSure
   IsSure
     = (Contains(Contained = 0 & List(Value & (Sketch -> Int = Length(Sketch))))
-         & Length(Persisting) != 0
-         & Length(Filtered(Persisting & IsReprising(Sketch & Title & Wardrobe) = False)) = 0)
+         & Length(Filtered(Persisting & IsReprising(Sketch & Title & Wardrobe) = False)) = 0
+         & Length(Persisting) != 0)
     when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Value
   IsSure = False when Value(Key = Text(Title) & Map = Scripts(Wardrobe)) = Nothing
   Persisting = Filtered(Value & Test = (Sketch -> Bool = Length(Sketch) != 0))

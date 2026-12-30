@@ -100,7 +100,7 @@ Find -> Homes
   Homes = List(Brought(Find) & (Volume -> Lodging = Lodging(Volume)))
 
 Find -> IsMeant
-  IsMeant = (Path(Find) != "" | Length(Filtered(Homes(Find) & Origin(Lodging) != "canon")) != 0)
+  IsMeant = (Length(Filtered(Homes(Find) & Origin(Lodging) != "canon")) != 0 | Path(Find) != "")
 
 Foretold = Marks
 Haul = Links & Loaded & Marks & Needs & Strays
@@ -141,10 +141,10 @@ Heard & Items & Program -> Muffled
     & Heard
     & (Heard & Item -> Heard
         Heard = Heard
-          when Item = Typedef & First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Nothing
+          when First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Nothing & Item = Typedef
         Heard = Heard when Item = (Arrow | Signature)
         Heard = Inserted(Key = Text & Map = Heard & Value = IsHeaded(Items & Text))
-          when Item = Typedef & First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Text
+          when First(Split(Separator = "@" & Text = Named(Type(Typedef)))) = Text & Item = Typedef
       )
   )
 

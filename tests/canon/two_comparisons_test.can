@@ -5,9 +5,9 @@ Int -> Heard
 
 Int -> Shown
   Shown = "one" when Heard(Int) = "1"
-  Shown = "{Heard(Int)}, then three" when Heard(Int) != "1" & Heard(Int = Int + 2) = "3"
+  Shown = "{Heard(Int)}, then three" when Heard(Int = Int + 2) = "3" & Heard(Int) != "1"
   Shown = "{Heard(Int)}, then {Heard(Int = Int + 2)}"
-    when Heard(Int) != "1" & Heard(Int = Int + 2) != "3"
+    when Heard(Int = Int + 2) != "3" & Heard(Int) != "1"
 
 Shown = Text
 

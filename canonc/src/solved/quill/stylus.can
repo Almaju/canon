@@ -11,10 +11,10 @@ Multitude = Int
 
 Notion -> Barrel
   Barrel = ""
-    when Stripe(Notion) != (Naming | Parting)
-      | (Stripe(Notion) = Parting & Stripe(Notion = Leading(Notions(Notion))) != Naming)
+    when (Stripe(Notion = Leading(Notions(Notion))) != Naming & Stripe(Notion) = Parting)
+      | Stripe(Notion) != (Naming | Parting)
   Barrel = Title(Notion = Leading(Notions(Notion)))
-    when Stripe(Notion) = Parting & Stripe(Notion = Leading(Notions(Notion))) = Naming
+    when Stripe(Notion = Leading(Notions(Notion))) = Naming & Stripe(Notion) = Parting
   Barrel = Title(Notion) when Stripe(Notion) = Naming
 
 Notion -> Inkhorn

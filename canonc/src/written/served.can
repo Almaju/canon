@@ -39,7 +39,7 @@ Routings = List(Routing)
 Routings & Turn & World -> Hops
   Hops = "" when First(Routings) = Nothing
   Hops = "{Hop(Turn & Onward(Turn & Routings) & Routing & World)}{
-    Hops(Turn = Turn + 1 & Routings = Skipped(Routings & 1) & World)
+    Hops(Routings = Skipped(Routings & 1) & Turn = Turn + 1 & World)
   }"
     when First(Routings) = Routing
 
@@ -48,7 +48,7 @@ Routings & Turn -> Onward
   Onward = "Routed0At{Turn + 1}(Request & RouteAsked)" when Length(Routings) != 1
 
 Routings & World -> Served | Unread
-  Served = Items(Parsed(Source = "{Doorway(World)}{Hops(Turn = 1 & Routings = Sorted(Routings) & World)}"))
+  Served = Items(Parsed(Source = "{Doorway(World)}{Hops(Routings = Sorted(Routings) & Turn = 1 & World)}"))
     when Length(Routings) != 0
   Served = List() when Length(Routings) = 0
 

@@ -33,7 +33,7 @@ Bay & Clause & Title -> Flagged
 
 Bay & Expr & Inlets -> IsRiding
   IsRiding
-    = (Stripe(Notion) = Parting & Packed(Expr(Notion = Leading(Notions(Notion)))) = Packed(Expr))
+    = (Packed(Expr(Notion = Leading(Notions(Notion)))) = Packed(Expr) & Stripe(Notion) = Parting)
     when At(Inlets & Bay) = Inlet
   IsRiding = False when At(Inlets & Bay) = Nothing
   Notion = Notion(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
@@ -64,12 +64,12 @@ Clause & Docked & Expr & Inlets -> Landing | Nothing
         & Title(Notion(Expr))
       )
   )
-    when Squarely = 0 & Loosely = 0 & Vaguely != 0
+    when Loosely = 0 & Squarely = 0 & Vaguely != 0
   Landing = Landing(Bay = Loosely & Clause = Clause(Clause & Expr = Put))
-    when Squarely = 0 & Loosely != 0
+    when Loosely != 0 & Squarely = 0
   Landing = Landing(Bay = Squarely & Clause) when Squarely != 0
   Loosely = Loosely(Docked & Expr & Inlets)
-  Nothing when Squarely = 0 & Loosely = 0 & Vaguely = 0
+  Nothing when Loosely = 0 & Squarely = 0 & Vaguely = 0
   Put = Put(Expr = Expr(Clause) & Original = Expr & Replacement = Berthed(Bay = Loosely & Inlets))
   Squarely = Squarely(Docked & Expr & Inlets)
   Vaguely = Vaguely(Docked & Expr & Inlets)
@@ -109,29 +109,29 @@ Equation & Inlets & Title -> Clause | Nothing
 
 Expr & Inlets -> IsVying
   IsVying
-    = (Stripe(Notion(Expr)) = Naming
-         & Length(Filtered(Inlets & Packed(Expr(Inlet)) = Packed(Expr))) = 0)
+    = (Length(Filtered(Inlets & Packed(Expr(Inlet)) = Packed(Expr))) = 0
+         & Stripe(Notion(Expr)) = Naming)
 
 Expr & Type -> IsVersion
   Held = Held(Notion = Leading(Notions(Notion)))
   IsVersion
-    = (Stem(Named(Type)) = Text(Title(Notion))
-         & Stripe(Notion = Held) = Naming
-         & Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Notion = Held)))
-    when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 1
+    = (Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Notion = Held))
+         & Stem(Named(Type)) = Text(Title(Notion))
+         & Stripe(Notion = Held) = Naming)
+    when Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking
   IsVersion = (Stem(Named(Type)) = Text(Title(Notion)))
-    when Stripe(Notion) = Naming | (Stripe(Notion) = Invoking & Length(Notions(Notion)) = 0)
+    when (Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking) | Stripe(Notion) = Naming
   IsVersion = False
-    when (Stripe(Notion) != Naming & Stripe(Notion) != Invoking)
-      | (Stripe(Notion) = Invoking & Length(Notions(Notion)) > 1)
+    when (Length(Notions(Notion)) > 1 & Stripe(Notion) = Invoking)
+      | (Stripe(Notion) != Invoking & Stripe(Notion) != Naming)
   Notion = Notion(Expr)
 
 Expr -> Quested
   Notion = Notion(Expr)
   Quested = Expr
-    when Stripe(Notion) != Invoking | Length(Notions(Notion)) != 0 | Title(Notion) = "List"
+    when Length(Notions(Notion)) != 0 | Stripe(Notion) != Invoking | Title(Notion) = "List"
   Quested = Worded(Title(Notion))
-    when Stripe(Notion) = Invoking & Length(Notions(Notion)) = 0 & Title(Notion) != "List"
+    when Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking & Title(Notion) != "List"
 
 Flagged = Clause
 Held = Notion

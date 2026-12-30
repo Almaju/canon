@@ -1,8 +1,8 @@
 Command = Text
 
 List(Text) -> Command
-  Command = "add what?" when First(List) = "add" & At(List & 2) = Nothing
-  Command = "add {Text}" when First(List) = "add" & At(List & 2) = Text
+  Command = "add what?" when At(List & 2) = Nothing & First(List) = "add"
+  Command = "add {Text}" when At(List & 2) = Text & First(List) = "add"
   Command = "nothing" when First(List) = Nothing
   Command = "what?" when First(List) != ("add" | Nothing)
 

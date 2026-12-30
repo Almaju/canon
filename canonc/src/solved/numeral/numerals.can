@@ -128,7 +128,7 @@ Commissions -> Queued
   )
 
 Commissions -> Unfounded
-  Unfounded = Filtered(Commissions & (IsNegative(Duty(Commission)) = False & IsFounded(Commission) = False))
+  Unfounded = Filtered(Commissions & (IsFounded(Commission) = False & IsNegative(Duty(Commission)) = False))
 
 Drafts = Items
 

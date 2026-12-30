@@ -28,8 +28,8 @@ BlameWords = Text
 Blames = List(Blame)
 
 Blames & SortedKeys -> SettledBlames
-  BlameNth = PlainNumber(Text = Substring(Text = Sheet(Nth = 1 & Sheets = SortedKeys) & From = 21 & To = 30))
-  HeadKey = Substring(Text = Sheet(Nth = 1 & Sheets = SortedKeys) & From = 1 & To = 20)
+  BlameNth = PlainNumber(Text = Substring(From = 21 & Text = Sheet(Nth = 1 & Sheets = SortedKeys) & To = 30))
+  HeadKey = Substring(From = 1 & Text = Sheet(Nth = 1 & Sheets = SortedKeys) & To = 20)
   SettledBlames
     = List(Blame)
         then SettledBlames(
@@ -61,7 +61,7 @@ Blames -> SpotJob
 HeadKey = Text
 
 Int -> PaddedNumber
-  PaddedNumber = Substring(Text = "0000000000{Int}" & From = Length("{Int}") + 1 & To = Length("{Int}") + 10)
+  PaddedNumber = Substring(From = Length("{Int}") + 1 & Text = "0000000000{Int}" & To = Length("{Int}") + 10)
 
 PaddedNumber = Text
 SettledBlames = Blames

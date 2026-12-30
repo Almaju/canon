@@ -20,7 +20,7 @@ Dollars & Int -> Part
 Each = Dollars
 
 Int -> IsFifth
-  IsFifth = (Quotient(10 & Int) = 5 & Int != 0)
+  IsFifth = (Int != 0 & Quotient(10 & Int) = 5)
 
 IsFifth = Bool
 Part = Text

@@ -27,11 +27,11 @@ Int -> Leb
 
 Int -> Sleb
   Sleb = BitAnd(Int & 127) + 128 then Sleb(ShiftedRight(Int & 7))
-    when (ShiftedRight(Int & 7) != 0 | BitAnd(Int & 64) != 0)
-      & (ShiftedRight(Int & 7) != 0 - 1 | BitAnd(Int & 64) != 64)
+    when (BitAnd(Int & 64) != 0 | ShiftedRight(Int & 7) != 0)
+      & (BitAnd(Int & 64) != 64 | ShiftedRight(Int & 7) != 0 - 1)
   Sleb = List(BitAnd(Int & 127))
-    when (ShiftedRight(Int & 7) = 0 & BitAnd(Int & 64) = 0)
-      | (ShiftedRight(Int & 7) = 0 - 1 & BitAnd(Int & 64) = 64)
+    when (BitAnd(Int & 64) = 0 & ShiftedRight(Int & 7) = 0)
+      | (BitAnd(Int & 64) = 64 & ShiftedRight(Int & 7) = 0 - 1)
 
 Leb = List(Int)
 Nibble = Int
@@ -48,11 +48,11 @@ Nibbles -> Unhexed
                )
              )
     when Length(Nibbles) > 3
-  Unhexed = List() when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Nothing
+  Unhexed = List() when ByteAt(Nibbles & 1) = Nothing & Length(Nibbles) <= 3
   Unhexed = List(Nibble(Byte) * 16 + 0)
-    when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Nothing
+    when ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Nothing & Length(Nibbles) <= 3
   Unhexed = List(Nibble(Byte) * 16 + Nibble(ByteAt(Nibbles & 2)))
-    when Length(Nibbles) <= 3 & ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Byte
+    when ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Byte & Length(Nibbles) <= 3
 
 Sleb = List(Int)
 Suffix = Code

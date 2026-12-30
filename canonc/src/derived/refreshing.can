@@ -5,9 +5,9 @@ Title from kinds
 
 Arrow & Census & Tableau -> IsOpening
   IsOpening
-    = (Length(Filtered(Inputs(Arrow) & Named(Type) != "Unit")) = 0
-         & Length(Types(Type(Arrow))) = 0
-         & IsStanding(Census & Fuel = 24 & Tableau & Title = Named(Type(Arrow))))
+    = (IsStanding(Census & Fuel = 24 & Tableau & Title = Named(Type(Arrow)))
+         & Length(Filtered(Inputs(Arrow) & Named(Type) != "Unit")) = 0
+         & Length(Types(Type(Arrow))) = 0)
 
 Arrow & Tableau -> Whispers
   Others = Filtered(Inputs(Arrow) & Named(Type) != Text(Tableau))
@@ -18,14 +18,14 @@ Arrow & Tableau -> Whispers
 
 Arrow -> Tableau | Nothing
   Nothing
-    when Taker(Arrow) = Taker
-      & Named(Type(Arrow)) = "Html"
+    when Named(Type(Arrow)) = "Html"
       & Stem(Named(Taker)) = ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
-  Nothing when Taker(Arrow) = Taker & Named(Type(Arrow)) != "Html"
+      & Taker(Arrow) = Taker
+  Nothing when Named(Type(Arrow)) != "Html" & Taker(Arrow) = Taker
   Tableau = Stem(Named(Taker))
-    when Taker(Arrow) = Taker
-      & Named(Type(Arrow)) = "Html"
+    when Named(Type(Arrow)) = "Html"
       & Stem(Named(Taker)) != ("Bool" | "Byte" | "Float" | "Html" | "Int" | "String" | "Unit")
+      & Taker(Arrow) = Taker
 
 Audience = AnyVoice | HostVoice | OwnVoice
 
@@ -48,8 +48,8 @@ Audience & Census & Items & Tableau -> Whispers
         Bool = IsOpening(Arrow & Census & Tableau) when Item = Arrow
       )
   )
-  Whispers = List() when Length(Openings) != 1 | Length(Murmurs) != 1
-  Whispers = Murmurs when Length(Openings) = 1 & Length(Murmurs) = 1
+  Whispers = List() when Length(Murmurs) != 1 | Length(Openings) != 1
+  Whispers = Murmurs when Length(Murmurs) = 1 & Length(Openings) = 1
 
 Audience & Census & Items -> Dials
   Dials = Folded(
@@ -104,20 +104,20 @@ Census & Dial -> Refreshing
 
 Census & Fuel & Tableau & Title -> IsStanding
   IsStanding = False
-    when Text(Title) != Text(Tableau)
-      & Fuel != 0
-      & Makeup(Census & Title) = (Cases | Fields | Nothing | Opaque)
-  IsStanding = False
-    when Text(Title) != Text(Tableau)
-      & Fuel != 0
-      & Makeup(Census & Title) = Alias
+    when Fuel != 0
       & Length(Types(Alias)) != 0
-  IsStanding = False when Text(Title) != Text(Tableau) & Fuel = 0
-  IsStanding = IsStanding(Census & Fuel = Fuel - 1 & Tableau & Title = Named(Alias))
-    when Text(Title) != Text(Tableau)
-      & Fuel != 0
       & Makeup(Census & Title) = Alias
+      & Text(Title) != Text(Tableau)
+  IsStanding = False
+    when Fuel != 0
+      & Makeup(Census & Title) = (Cases | Fields | Nothing | Opaque)
+      & Text(Title) != Text(Tableau)
+  IsStanding = False when Fuel = 0 & Text(Title) != Text(Tableau)
+  IsStanding = IsStanding(Census & Fuel = Fuel - 1 & Tableau & Title = Named(Alias))
+    when Fuel != 0
       & Length(Types(Alias)) = 0
+      & Makeup(Census & Title) = Alias
+      & Text(Title) != Text(Tableau)
   IsStanding = True when Text(Title) = Text(Tableau)
 
 Census & Items -> IsHostPage
@@ -156,9 +156,9 @@ IsStanding = Bool
 Items -> Refresh | Nothing
   Census = Census(Items)
   Dials = Dials(Audience = OwnVoice & Census & Items)
-  Nothing when IsHostPage(Census & Items) | Length(Dials) != 1 | First(Dials) = Nothing
+  Nothing when First(Dials) = Nothing | IsHostPage(Census & Items) | Length(Dials) != 1
   Refresh = Dowry(Items = List(Item(Arrow = Refreshing(Census & Dial))) & Title = Text(Tableau(Dial)))
-    when IsHostPage(Census & Items) = False & Length(Dials) = 1 & First(Dials) = Dial
+    when First(Dials) = Dial & IsHostPage(Census & Items) = False & Length(Dials) = 1
 
 Murmurs = Whispers
 Refresh = Dowry

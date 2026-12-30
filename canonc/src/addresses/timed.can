@@ -27,9 +27,9 @@ Node & View -> Timed | Fault
   Timed = Swapped(Node & Swaps = Dated(Moments(Node) & Swaps = List() & View))
 
 Node -> Moments
-  Moments = List(Moment) when Node = Moment & IsHost(Moment) = False
+  Moments = List(Moment) when IsHost(Moment) = False & Node = Moment
+  Moments = Moments(Nodes = Inner(Node)) when IsHost(Moment) & Node = Moment
   Moments = Moments(Nodes = Inner(Node)) when Node != Moment
-  Moments = Moments(Nodes = Inner(Node)) when Node = Moment & IsHost(Moment)
 
 Nodes -> Moments
   Moments = Folded(

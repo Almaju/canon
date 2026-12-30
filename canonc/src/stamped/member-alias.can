@@ -3,15 +3,15 @@ Made & Spelling & Title from checked
 
 Arrow & Atlas & StampTypes -> MemberAlias | Nothing
   IsLikeCopy
-    = (Length(Inputs(Arrow)) > 1
-         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(Atlas)) != Nothing
-         & Length(
-             Filtered(ItemLetters(Item = Arrow) & IsMentioned(Text & Type = Made(Arrow)) = False)
-           ) != 0)
+    = (Length(
+           Filtered(ItemLetters(Item = Arrow) & IsMentioned(Text & Type = Made(Arrow)) = False)
+         ) != 0
+         & Length(Inputs(Arrow)) > 1
+         & Value(Key = Title(Type = Made(Arrow)) & Map = SchemaTable(Atlas)) != Nothing)
   IsPlainMade
-    = (Length(Types(Made(Arrow))) = 0
-         & IsGenericName(Atlas & Title(Type = Made(Arrow))) = False
-         & Length(Filtered(Inputs(Arrow) & IsContainer(Type))) != 0)
+    = (IsGenericName(Atlas & Title(Type = Made(Arrow))) = False
+         & Length(Filtered(Inputs(Arrow) & IsContainer(Type))) != 0
+         & Length(Types(Made(Arrow))) = 0)
   MemberAlias = Spelling(
     Type(
       Exponent = 1

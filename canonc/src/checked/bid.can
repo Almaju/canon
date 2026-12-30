@@ -29,21 +29,21 @@ Bid -> IsKnown
 
 Bid -> IsRebuilt
   IsRebuilt
-    = (Length(Arguments(Bid)) != 0
-         & Goal(Bid) = Receiver(Bid)
+    = (Goal(Bid) = Receiver(Bid)
+         & Length(Arguments(Bid)) != 0
          & Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2)
 
 Bid -> IsTaking
   IsTaking
-    = (Length(Arguments(Bid)) = 0
-         | Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2
-         | Goal(Bid) = ("Err" | "Ok" | "Some"))
+    = (Goal(Bid) = ("Err" | "Ok" | "Some")
+         | Length(Arguments(Bid)) = 0
+         | Length(Slots(Registry(Bid) & Title = Goal(Bid))) >= 2)
 
 Bid -> Nudging
   IsBroached
-    = (IsVocal(Goal(Bid) & Registry(Bid))
-         | Arity(Registry(Bid) & Title = Goal(Bid)) = Arity
-         | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid)))
+    = (Arity(Registry(Bid) & Title = Goal(Bid)) = Arity
+         | IsChosen(Choices(Registry(Bid)) & Title = Goal(Bid))
+         | IsVocal(Goal(Bid) & Registry(Bid)))
   Nudging = "" when IsBroached
   Nudging = Nudge(Registry(Bid) & Title = Goal(Bid)) when IsBroached = False
 
@@ -53,23 +53,23 @@ Bid -> Unanswered
       Linked(Mark = " and " & Texts = List(Handful(Bid) & (Text -> Text = "a `{Text}`")))
     }{Nudging(Bid)}"
   )
-    when Receiver(Bid) != "<unknown>" & Goal(Bid) != ("Eprint" | "Print")
+    when Goal(Bid) != ("Eprint" | "Print") & Receiver(Bid) != "<unknown>"
   Unanswered = List(
     "the value piped into `{Goal(Bid)}` has no type the checker can name here — give it one with a relabel (`-> Type`) before the pipe"
   )
     when Receiver(Bid) = "<unknown>"
   Unanswered = List("a `String` goes on `{Outlet(Goal(Bid))}`, not a `{Receiver(Bid)}`")
-    when Receiver(Bid) != "<unknown>" & Goal(Bid) = ("Eprint" | "Print")
+    when Goal(Bid) = ("Eprint" | "Print") & Receiver(Bid) != "<unknown>"
 
 Count & Goal & Registry & Titles -> IsHeeded
   IsHeeded = (Length(Filtered(Titles & IsOffered(Count & Goal & Registry & Title = Text))) != 0)
 
 Goal & Registry -> IsBuilding
   IsBuilding
-    = (IsVocal(Goal & Registry) = False | Length(Shapes(Goal & Registry)) != 0)
-        & (IsFiled(Declarations(Registry) & Title = Goal)
-             | IsChosen(Choices(Registry) & Title = Goal)
-             | IsScalar(Title = Goal))
+    = (IsChosen(Choices(Registry) & Title = Goal)
+           | IsFiled(Declarations(Registry) & Title = Goal)
+           | IsScalar(Title = Goal))
+        & (IsVocal(Goal & Registry) = False | Length(Shapes(Goal & Registry)) != 0)
 
 Goal -> Outlet
   Outlet = "Stderr" when Goal = "Eprint"

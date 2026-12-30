@@ -19,14 +19,14 @@ Asked -> Leavings
 
 Comparison & Glossary & State -> Unsaid
   Unsaid = Comparison
-    when Length(Sides(Comparison)) = 1
-      & First(Sides(Comparison)) = Side
+    when First(Sides(Comparison)) = Side
       & IsSure(Glossary & Node = Subject(Comparison) & State) = False
-  Unsaid = Comparison when Length(Sides(Comparison)) != 1 | First(Sides(Comparison)) = Nothing
+      & Length(Sides(Comparison)) = 1
+  Unsaid = Comparison when First(Sides(Comparison)) = Nothing | Length(Sides(Comparison)) != 1
   Unsaid = Unsaid(Side & Subject(Comparison))
-    when Length(Sides(Comparison)) = 1
-      & First(Sides(Comparison)) = Side
+    when First(Sides(Comparison)) = Side
       & IsSure(Glossary & Node = Subject(Comparison) & State)
+      & Length(Sides(Comparison)) = 1
 
 Curt = Item
 Distilled = Node
@@ -37,20 +37,28 @@ Glossary & IsProperty & Law & State -> Paring
   Fact = Fact(Sober(Glossary & Node = Fact(Law) & State)) when Acts(Law)
   Paring = Law(
     Law
-    & Condition = Lean(Glossary & Meaning = Condition(Law) & State)
+    & Condition = LeanCondition(Glossary & Meaning = Condition(Law) & State)
     & Fact
     & Meaning = Lean(Glossary & Meaning(Law) & State)
   )
     when IsProperty = False
-      | Meaning(Law) != Word("True")
       | IsSure(Glossary & Node = Fact(Law) & State) = False
-  Paring = Law(Law & Condition = Lean(Glossary & Meaning = Condition(Law) & State) & Meaning = Nothing)
-    when IsProperty & Meaning(Law) = Word("True") & IsSure(Glossary & Node = Fact(Law) & State)
+      | Meaning(Law) != Word("True")
+  Paring = Law(
+    Law
+    & Condition = LeanCondition(Glossary & Meaning = Condition(Law) & State)
+    & Meaning = Nothing
+  )
+    when IsProperty & IsSure(Glossary & Node = Fact(Law) & State) & Meaning(Law) = Word("True")
 
 Glossary & Item -> Curt
   Curt = Declared(
     Declared
-    & Condition = Lean(Glossary & Meaning = Condition(Declared) & State(IsFree = True & IsLoose = True))
+    & Condition = LeanCondition(
+        Glossary
+        & Meaning = Condition(Declared)
+        & State(IsFree = True & IsLoose = True)
+      )
   )
     when Item = Declared
   Curt = Example(
@@ -66,14 +74,18 @@ Glossary & Law & State -> Ascertained
     & State
     & Title = Title(Word)
   )
-    when Fact(Law) = Word & Meaning(Law) != Nothing & IsBound(State & Title = Title(Word)) = False
+    when Fact(Law) = Word & IsBound(State & Title = Title(Word)) = False & Meaning(Law) != Nothing
   Ascertained = State
-    when Fact(Law) = Word & (Meaning(Law) = Nothing | IsBound(State & Title = Title(Word)))
+    when (IsBound(State & Title = Title(Word)) | Meaning(Law) = Nothing) & Fact(Law) = Word
   Ascertained = State when Fact(Law) != Word
 
 Glossary & Meaning & State -> Lean
   Lean = Nothing when Meaning = Nothing
   Lean = Sober(Glossary & Node & State) when Meaning = Node
+
+Glossary & Meaning & State -> LeanCondition
+  LeanCondition = Nothing when Lean(Glossary & Meaning & State) = Nothing
+  LeanCondition = SortedCondition(Node) when Lean(Glossary & Meaning & State) = Node
 
 Glossary & Node & State -> Distilled
   Distilled = Headless(Asked = Relieved(Asked & Glossary & State) & Glossary & State)
@@ -84,14 +96,17 @@ Glossary & Node & State -> Distilled
 Glossary & Node & State -> IsSure
   Inferred = Inferred(Glossary & Node & Scope(State))
   IsSure
-    = (Inward(Glossary & Node & State) = Nothing
-         & Opted(Glossary & Kind = Inferred) = Nothing
-         & Head(Kind = Root(Glossary & Kind = Inferred)) = "Bool")
+    = (Head(Kind = Root(Glossary & Kind = Inferred)) = "Bool"
+         & Inward(Glossary & Node & State) = Nothing
+         & Opted(Glossary & Kind = Inferred) = Nothing)
 
 Glossary & Node & State -> Sober
   Sober = Distilled(
     Glossary
-    & Node = Rebuilt(Node & Swaps = Swaps(Glossary & Nodes = Inner(Node) & State))
+    & Node = LevelNode(
+        Glossary
+        & Node = Rebuilt(Node & Swaps = Swaps(Glossary & Nodes = Inner(Node) & State))
+      )
     & State
   )
     when Node != Passage
@@ -134,6 +149,7 @@ Headless = Asked
 IsSure = Bool
 Kernel = Node
 Lean = Node | Nothing
+LeanCondition = Node | Nothing
 Leaner = Asked
 Leavings = List(Node)
 
@@ -142,17 +158,17 @@ Node -> Gutted
   Gutted = Node when Unlabelled(Node) != Passage
 
 Node -> Unlabelled
-  Unlabelled = Given(Called) when Node = Called & Given(Called) = Passage
+  Unlabelled = Given(Called) when Given(Called) = Passage & Node = Called
+  Unlabelled = Node when Given(Called) != Passage & Node = Called
   Unlabelled = Node when Node != Called
-  Unlabelled = Node when Node = Called & Given(Called) != Passage
 
 Paring = Law
 
 Passage & Quizzing -> Gist
-  Gist = Node when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Node
+  Gist = Node when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Node
   Gist = Quizzing
-    when Length(Laws(Passage)) = 1 & First(Laws(Passage)) = Law & Meaning(Law) = Nothing
-  Gist = Quizzing when Length(Laws(Passage)) != 1 | First(Laws(Passage)) = Nothing
+    when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Nothing
+  Gist = Quizzing when First(Laws(Passage)) = Nothing | Length(Laws(Passage)) != 1
 
 Quizzing = Node
 Saying = Text

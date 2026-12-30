@@ -33,8 +33,8 @@ Follow = Primer
 Follow & Primer -> Alternated
   Alternated = Primer(
     Beginners = Whetted(Supplement = Beginners(Follow) & Swaths = Beginners(Primer))
-    & IsFinite = (IsFinite(Primer) | IsFinite(Follow))
-    & IsVoidable = (IsVoidable(Primer) | IsVoidable(Follow))
+    & IsFinite = (IsFinite(Follow) | IsFinite(Primer))
+    & IsVoidable = (IsVoidable(Follow) | IsVoidable(Primer))
     & Openings = Consolidated(Openings(Follow) & Bundles = Openings(Primer))
     & Prolongers = Whetted(Supplement = Prolongers(Follow) & Swaths = Prolongers(Primer))
   )
@@ -126,12 +126,12 @@ Primers & Title -> Foretold
   Foretold = Nought() when Value(Key = Text(Title) & Map = Primers) = Nothing
   Foretold = Primer(
     Value
-    & Openings = Consolidated(Openings = List(Text(Title)) & Bundles = Openings(Primer = Value))
+    & Openings = Consolidated(Bundles = Openings(Primer = Value) & Openings = List(Text(Title)))
   )
     when Value(Key = Text(Title) & Map = Primers) = Value
 
 Primers -> Emblem
-  Emblem = Conjoint(Mark = ";" & Bundles = List(Values(Primers) & (Primer -> Text = Emblem(Primer))))
+  Emblem = Conjoint(Bundles = List(Values(Primers) & (Primer -> Text = Emblem(Primer))) & Mark = ";")
 
 Prolongers = Swaths
 Protracted = Primer

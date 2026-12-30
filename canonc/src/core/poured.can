@@ -3,19 +3,19 @@ Arrow & Call & Datum & Decimal & Expr & Hole & Markup & Number & Operand & Piece
 Entity = Text
 
 Expr & Mould -> Ladled
-  Ladled = Datum when Length(Steps(Expr)) = 0 & Operand(Expr) = Datum & Mould = "Json"
+  Ladled = Datum when Length(Steps(Expr)) = 0 & Mould = "Json" & Operand(Expr) = Datum
   Ladled = List(Piece(Hole = Expr))
-    when Length(Steps(Expr)) != 0
+    when (Mould != "Html" & Operand(Expr) = Markup)
+      | (Mould != "Json" & Operand(Expr) = Datum)
+      | (Mould != "Text" & Operand(Expr) = Template)
+      | Length(Steps(Expr)) != 0
       | Operand(Expr) = (Arrow | Call | Word)
-      | (Operand(Expr) = Datum & Mould != "Json")
-      | (Operand(Expr) = Markup & Mould != "Html")
-      | (Operand(Expr) = Template & Mould != "Text")
   Ladled = List(Piece(Words = "{Number}")) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
   Ladled = List(Piece(Words = Decimal)) when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
   Ladled = List(Piece(Words = Inked(Mould & Text = Quoted)))
     when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
-  Ladled = Markup when Length(Steps(Expr)) = 0 & Operand(Expr) = Markup & Mould = "Html"
-  Ladled = Template when Length(Steps(Expr)) = 0 & Operand(Expr) = Template & Mould = "Text"
+  Ladled = Markup when Length(Steps(Expr)) = 0 & Mould = "Html" & Operand(Expr) = Markup
+  Ladled = Template when Length(Steps(Expr)) = 0 & Mould = "Text" & Operand(Expr) = Template
 
 Glued = Pieces
 Inked = Text
@@ -56,11 +56,11 @@ Mould & Pieces -> Poured
   Poured = Expr(Operand(Datum = Melted) & Steps = List()) when Mould = "Json"
   Poured = Expr(Operand(Markup = Melted) & Steps = List()) when Mould = "Html"
   Poured = Expr(Operand(Quoted = "") & Steps = List())
-    when Mould != ("Html" | "Json") & First(Melted) = Nothing
+    when First(Melted) = Nothing & Mould != ("Html" | "Json")
   Poured = Expr(Operand(Quoted = Words) & Steps = List())
-    when Mould != ("Html" | "Json") & Length(Melted) = 1 & First(Melted) = Piece & Piece = Words
+    when First(Melted) = Piece & Length(Melted) = 1 & Mould != ("Html" | "Json") & Piece = Words
   Poured = Expr(Operand(Template = Melted) & Steps = List())
-    when Mould != ("Html" | "Json") & First(Melted) = Piece & (Length(Melted) != 1 | Piece = Hole)
+    when (Length(Melted) != 1 | Piece = Hole) & First(Melted) = Piece & Mould != ("Html" | "Json")
 
 Mould & Text -> Inked
   Inked = "{Encoded(Text)}" when Mould = "Json"
@@ -74,10 +74,10 @@ Mould & Text -> Inked
 
 Piece & Stuck -> Glued
   Glued = Stuck then Piece when Piece = Hole
-  Glued = Stuck then Piece when Piece = Words & Words != "" & Tail(Stuck) = ""
+  Glued = Stuck then Piece when Piece = Words & Tail(Stuck) = "" & Words != ""
   Glued = Stuck when Piece = Words & Words = ""
   Glued = Taken(Stuck & Length(Stuck) - 1) then Piece(Words = "{Tail(Stuck)}{Words}")
-    when Piece = Words & Words != "" & Tail(Stuck) != ""
+    when Piece = Words & Tail(Stuck) != "" & Words != ""
 
 Portions = Pieces
 Poured = Expr

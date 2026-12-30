@@ -13,14 +13,13 @@ Alternative & Census & Title -> Shown
 
 Alternative & Title -> IsRefusal
   IsRefusal = False
-    when Substring(Alternative & From = 1 & To = Length(Title)) = Title
-      & Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative)))
-          = MalformedInt
+    when Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative)))
+        = MalformedInt
+      & Substring(Alternative & From = 1 & To = Length(Title)) = Title
   IsRefusal = False when Substring(Alternative & From = 1 & To = Length(Title)) != Title
   IsRefusal = True
-    when Substring(Alternative & From = 1 & To = Length(Title)) = Title
-      & Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative)))
-          = Int
+    when Int(Text = Substring(Alternative & From = Length(Title) + 1 & To = Length(Alternative))) = Int
+      & Substring(Alternative & From = 1 & To = Length(Title)) = Title
 
 Assembled = Pieces
 Between = Pieces
@@ -33,15 +32,15 @@ Census & Displayed & Links & Pending -> Links
     & Links = (Links then Link(Title & Titles = Wanted))
     & Pending = (Skipped(Pending & 1) then Wanted)
   )
-    when First(Pending) = Title
-      & Contains(Contained = Title & Displayed) = False
+    when Contains(Contained = Title & Displayed) = False
       & Contains(Contained = Title & List(Links & (Link -> Title = Title(Link)))) = False
+      & First(Pending) = Title
       & IsDisplayed(Census & Title)
   Links = Links(Census & Displayed & Links & Pending = Skipped(Pending & 1))
-    when First(Pending) = Title
-      & (Contains(Contained = Title & Displayed)
-           | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link))))
-           | IsDisplayed(Census & Title) = False)
+    when (Contains(Contained = Title & Displayed)
+         | Contains(Contained = Title & List(Links & (Link -> Title = Title(Link))))
+         | IsDisplayed(Census & Title) = False)
+      & First(Pending) = Title
   Wanted = List() when First(Pending) = Nothing
   Wanted = Wanted(Census & Title) when First(Pending) = Title
 
@@ -126,14 +125,13 @@ Census & Title -> IsDisplayed
 Census & Title -> Rendering
   Rendering = "bare" when Basis(Census & Title) = ("Float" | "Int")
   Rendering = "none"
-    when Basis(Census & Title) != ("Float" | "Int" | "String")
+    when (Basis(Census & Title) != Title | Makeup(Census & Title) = (Alias | Nothing | Opaque))
+      & Basis(Census & Title) != ("Float" | "Int" | "String")
       & Title != "Bool"
-      & (Basis(Census & Title) != Title | Makeup(Census & Title) = (Alias | Nothing | Opaque))
   Rendering = "quoted" when Basis(Census & Title) = "String"
   Rendering = "whole"
-    when Basis(Census & Title) != ("Float" | "Int" | "String")
-      & (Title = "Bool"
-           | (Basis(Census & Title) = Title & Makeup(Census & Title) = (Cases | Fields)))
+    when ((Basis(Census & Title) = Title & Makeup(Census & Title) = (Cases | Fields)) | Title = "Bool")
+      & Basis(Census & Title) != ("Float" | "Int" | "String")
 
 Census & Title -> Varied
   Varied = Assembled(Census & Fields & Title)
@@ -159,21 +157,21 @@ Census & Title -> Wanted
 
 Census & Type -> IsHeld
   IsHeld
-    = (Length(Types(Type)) = 0
-         & Exponent(Type) = 1
+    = (Exponent(Type) = 1
+         & Length(Types(Type)) = 0
          & Rendering(Census & Title = Named(Type)) != "none")
 
 Census & Type -> IsVaried
   IsVaried = False when Length(Types(Type)) != 0
   IsVaried = IsDisplayed(Census & Title = Named(Type))
-    when Length(Types(Type)) = 0
-      & IsBare(Census & Title = Named(Type)) = False
+    when IsBare(Census & Title = Named(Type)) = False
+      & Length(Types(Type)) = 0
       & Makeup(Census & Title = Named(Type)) = Fields
   IsVaried = IsHeld(Census & Type)
-    when Length(Types(Type)) = 0
-      & IsBare(Census & Title = Named(Type)) = False
+    when IsBare(Census & Title = Named(Type)) = False
+      & Length(Types(Type)) = 0
       & Makeup(Census & Title = Named(Type)) = (Alias | Cases | Nothing | Opaque)
-  IsVaried = True when Length(Types(Type)) = 0 & IsBare(Census & Title = Named(Type))
+  IsVaried = True when IsBare(Census & Title = Named(Type)) & Length(Types(Type)) = 0
 
 Display = Arrow
 Displaying = Expr
@@ -196,16 +194,16 @@ IsVaried = Bool
 
 Item -> Speakers
   Speakers = List()
-    when Item = Arrow
-      & (Stem(Named(Type(Arrow))) != "String"
-           | Length(Inputs(Arrow)) != 1
-           | Length(Parameters(Arrow)) != 0)
+    when (Length(Inputs(Arrow)) != 1
+         | Length(Parameters(Arrow)) != 0
+         | Stem(Named(Type(Arrow))) != "String")
+      & Item = Arrow
   Speakers = List() when Item = (Signature | Typedef)
   Speakers = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
     when Item = Arrow
-      & Stem(Named(Type(Arrow))) = "String"
       & Length(Inputs(Arrow)) = 1
       & Length(Parameters(Arrow)) = 0
+      & Stem(Named(Type(Arrow))) = "String"
 
 Items & Written -> Displays
   Census = Census(Items)
@@ -261,17 +259,17 @@ Written -> Errors
     & Errors = List(Title)()
     & (Errors & Item -> Errors
         Errors = Errors
-          when Item = Arrow
-            & Stem(Named(Type(Arrow))) = "Result"
-            & At(Types(Type(Arrow)) & 2) = Type
+          when At(Types(Type(Arrow)) & 2) = Type
+            & Item = Arrow
             & Length(Types(Type)) != 0
-        Errors = Errors then Named(Type)
-          when Item = Arrow
             & Stem(Named(Type(Arrow))) = "Result"
-            & At(Types(Type(Arrow)) & 2) = Type
+        Errors = Errors then Named(Type)
+          when At(Types(Type(Arrow)) & 2) = Type
+            & Item = Arrow
             & Length(Types(Type)) = 0
+            & Stem(Named(Type(Arrow))) = "Result"
+        Errors = Errors when At(Types(Type(Arrow)) & 2) = Nothing & Item = Arrow
         Errors = Errors when Item = (Signature | Typedef)
-        Errors = Errors when Item = Arrow & At(Types(Type(Arrow)) & 2) = Nothing
         Errors = Errors when Item = Arrow & Stem(Named(Type(Arrow))) != "Result"
       )
   )

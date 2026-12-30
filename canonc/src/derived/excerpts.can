@@ -63,12 +63,12 @@ Expr -> Preceding
 
 Expr -> Spoken
   Spoken = Field
-    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Field & Int(Text = Field) = MalformedInt
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Int(Text = Field) = MalformedInt & Step = Field
   Spoken = Making(Expr)
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Call | Match | Method)
   Spoken = Making(Expr) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Word
   Spoken = Spoken(Expr = Preceding(Expr))
-    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Field & Int(Text = Field) = Int
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Int(Text = Field) = Int & Step = Field
   Spoken = Spoken(Expr = Preceding(Expr))
     when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Try
   Spoken = Word when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word

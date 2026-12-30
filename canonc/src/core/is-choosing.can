@@ -4,11 +4,11 @@ IsChoosing = Bool
 
 Kind & Setting & Wanted -> IsChoosing
   IsChoosing
-    = (IsLaw(Setting) = False
+    = (Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind)))
+         & Contains(Contained = Head(Kind) & Head(Within(Kind = Superior)))
          & Form(Kind = Superior) = "cases"
          & Head(Kind) != Head(Kind = Wanted)
-         & Contains(Contained = Head(Kind) & Head(Within(Kind = Superior)))
-         & Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind))))
+         & IsLaw(Setting) = False)
   Superior = Root(Glossary(Setting) & Kind = Wanted)
 
 Superior = Kind

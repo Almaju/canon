@@ -21,16 +21,16 @@ Bead & Expr & IsLone & Kind & Node & Setting & Traces -> Beaded
 Bead & Expr & Kind & Node & Setting -> Itemed
   Coerced = Coerced(Expr & Kind & Node & Setting & Wanted = Bead)
   IsDubbed
-    = (IsEntitled(Glossary(Setting) & Kind = Bead)
-         & Head(Kind) != Head(Kind = Bead)
-         & Suiting(Glossary(Setting) & Kind & Wanted = Bead) = "outright"
-         & IsCase(Kind & Setting & Wanted = Bead) = False)
+    = (Head(Kind) != Head(Kind = Bead)
+         & IsCase(Kind & Setting & Wanted = Bead) = False
+         & IsEntitled(Glossary(Setting) & Kind = Bead)
+         & Suiting(Glossary(Setting) & Kind & Wanted = Bead) = "outright")
   IsHeld
-    = (IsLaw(Setting) = False
-         & Contains(
-             Contained = Kind(Bead)
-             & Chain = Skipped(Chained(Chain = List(Kind) & Glossary(Setting)) & 1)
-           )
+    = (Contains(
+           Contained = Kind(Bead)
+           & Chain = Skipped(Chained(Chain = List(Kind) & Glossary(Setting)) & 1)
+         )
+         & IsLaw(Setting) = False
          & Root(Glossary(Setting) & Kind = Bead) != Bead)
   Itemed = Augmented(
     Coerced
@@ -62,12 +62,12 @@ Bead & Expr & Kind & Node & Setting -> Itemed
 
 Bead & Node & Setting & State & Wanted -> Loosened
   IsLone
-    = (Kind(Wanted) != Untold
-         & Bead != Untold
+    = (Bead != Untold
+         & Kind(Wanted) != Untold
          & Suiting(Glossary(Setting) & Kind(Principal) & Wanted = Bead) = "outright"
          & Suiting(Glossary(Setting) & Kind(Principal) & Wanted) != "outright")
   Loosened = Beaded(Bead & Expr(Principal) & IsLone & Kind(Principal) & Node & Setting & Traces(Principal))
-    when IsLone | IsListed(Glossary(Setting) & Kind(Principal)) = False
+    when IsListed(Glossary(Setting) & Kind(Principal)) = False | IsLone
   Loosened = Pearl(
     IsLone
     & Valued(
@@ -76,7 +76,7 @@ Bead & Node & Setting & State & Wanted -> Loosened
              then Discords(Kind(Principal) & Node & Setting & Wanted = Listed(Kind = Bead)))
       )
   )
-    when IsLone = False & IsListed(Glossary(Setting) & Kind(Principal))
+    when IsListed(Glossary(Setting) & Kind(Principal)) & IsLone = False
   Principal = Principal(Node & Setting & State)
 
 Bead & Node & Setting & State & Wanted -> Pearl
@@ -86,14 +86,14 @@ Bead & Node & Setting & State & Wanted -> Pearl
   Pearl = Beaded(Bead & Expr(Inlay) & IsLone = True & Kind(Inlay) & Node & Setting & Traces(Inlay))
     when Nesting(Glossary(Setting) & Node & Scope(State)) = Nesting
   Pearl = Loosened(Bead & Node & Setting & State & Wanted)
-    when Nesting(Glossary(Setting) & Node & Scope(State)) = Nothing
-      & IsSeveral(Glossary(Setting) & Kind = Bead) = False
+    when IsSeveral(Glossary(Setting) & Kind = Bead) = False
+      & Nesting(Glossary(Setting) & Node & Scope(State)) = Nothing
   Pearl = Pearl(
     IsLone = False
     & Valued(Expr(Coerced) & Kind = Bead & Traces = (Traces(Valued) then Traces(Coerced)))
   )
-    when Nesting(Glossary(Setting) & Node & Scope(State)) = Nothing
-      & IsSeveral(Glossary(Setting) & Kind = Bead)
+    when IsSeveral(Glossary(Setting) & Kind = Bead)
+      & Nesting(Glossary(Setting) & Node & Scope(State)) = Nothing
   Valued = Valued(Node & Setting & State)
 
 Bead & Nodes & Setting & State & Wanted -> Pearls
@@ -104,18 +104,18 @@ Beaded = Pearl
 Glossary & Node & Scope -> Nesting | Nothing
   Inferences = Inferences(Glossary & Nodes & Scope)
   Nesting = Nested
-    when Length(Nodes) = 1
-      & First(Nodes) = Nested
+    when First(Nodes) = Nested
       & IsListed(Glossary & Kind = Foremost(Kinds(Inferences)))
+      & Length(Nodes) = 1
       & Takers(Glossary & Kinds(Inferences) & Title = "List") = Nobody
   Nodes = List() when Node != Asked
   Nodes = List() when Node = Asked & Word(Asked) != "List"
   Nodes = Nodes(Asked) when Node = Asked & Word(Asked) = "List"
   Nothing
-    when Length(Nodes) = 1
+    when (IsListed(Glossary & Kind = Foremost(Kinds(Inferences))) = False
+         | Takers(Glossary & Kinds(Inferences) & Title = "List") = Taker)
       & First(Nodes) = Nested
-      & (IsListed(Glossary & Kind = Foremost(Kinds(Inferences))) = False
-           | Takers(Glossary & Kinds(Inferences) & Title = "List") = Taker)
+      & Length(Nodes) = 1
   Nothing when Length(Nodes) != 1
 
 Inlay = Valued
@@ -130,11 +130,11 @@ Nodes & Setting & State & Wanted -> Lengthened
   Bead = Member(Glossary(Setting) & Kind(Wanted))
     when Member(Glossary(Setting) & Kind(Wanted)) != Untold
   Bead = Possibly(Kind = Asking(Foremost(Kinds = Actual(Kinds(Inferences)))))
-    when Member(Glossary(Setting) & Kind(Wanted)) = Untold
-      & IsMixed(Glossary(Setting) & Kinds(Inferences))
+    when IsMixed(Glossary(Setting) & Kinds(Inferences))
+      & Member(Glossary(Setting) & Kind(Wanted)) = Untold
   Bead = Untold
-    when Member(Glossary(Setting) & Kind(Wanted)) = Untold
-      & IsMixed(Glossary(Setting) & Kinds(Inferences)) = False
+    when IsMixed(Glossary(Setting) & Kinds(Inferences)) = False
+      & Member(Glossary(Setting) & Kind(Wanted)) = Untold
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
   Lengthened = Gleaned(Expr & Kind = Threading(Glossary(Setting) & Strands) & Supply = Valued(Pearls))
     when First(Skein(Glossary(Setting) & Strands)) = Expr

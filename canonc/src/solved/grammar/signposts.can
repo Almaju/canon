@@ -71,9 +71,9 @@ Ebbs & Sighting -> Frontier
 
 Edict & Headcount & Locution & Morsel & Statutes -> Dispatches
   Dispatches = List()
-    when IsUnerring(Statutes & Title = Wake) = False & Length(Locution) = 0 & IsCursory(Edict)
+    when IsCursory(Edict) & IsUnerring(Statutes & Title = Wake) = False & Length(Locution) = 0
   Dispatches = List(Sighting(Headcount & IsGarnered = IsKeepsake(Morsel) & Locution & Wake))
-    when IsUnerring(Statutes & Title = Wake) = False & (Length(Locution) != 0 | IsCursory(Edict) = False)
+    when (IsCursory(Edict) = False | Length(Locution) != 0) & IsUnerring(Statutes & Title = Wake) = False
   Dispatches = Sightings(Edict & Headcount & Locution & Statutes)
     when IsUnerring(Statutes & Title = Wake)
   Wake = Denomination(Morsel)
@@ -83,8 +83,8 @@ Edict & Headcount & Locution & Statutes -> Sightings
     when First(Locution) = Morsel & Morsel = (Invocation | Keeping)
   Sightings = List() when First(Locution) = Nothing & IsCursory(Edict)
   Sightings = List(Sighting(Headcount & IsGarnered = False & Locution & Wake = ""))
-    when (First(Locution) = Nothing & IsCursory(Edict) = False)
-      | (First(Locution) = Morsel & Morsel != (Invocation | Keeping))
+    when (First(Locution) = Morsel & Morsel != (Invocation | Keeping))
+      | (First(Locution) = Nothing & IsCursory(Edict) = False)
 
 Edict & Headcount -> Headway
   Headway = 0 when Headcount + 1 >= Length(Compartments(Edict))
@@ -104,7 +104,7 @@ Edict & Primers & Sighting & Statutes -> Prospects
                  )
       )
   )
-    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = False & Length(Watchword) = 0
+    when IsDelegating(Locution(Sighting)) = False & IsGarnered(Sighting) = False & Length(Watchword) = 0
   Prospects = Sightings(
     Edict
     & Headcount = Headway(Edict & Headcount(Sighting))
@@ -118,9 +118,9 @@ Edict & Primers & Sighting & Statutes -> Prospects
     & Locution = Skipped(Locution(Sighting) & Length(Watchword))
     & Statutes
   )
-    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting)) = False & Length(Watchword) != 0
+    when IsDelegating(Locution(Sighting)) = False & IsGarnered(Sighting) = False & Length(Watchword) != 0
   Prospects = Sightings(Edict & Headcount(Sighting) & Locution(Sighting) & Statutes)
-    when IsGarnered(Sighting) = False & IsDelegating(Locution(Sighting))
+    when IsDelegating(Locution(Sighting)) & IsGarnered(Sighting) = False
   Watchword = Watchword(Edict & Locution(Sighting))
 
 Edict & Statutes -> Embarkation
@@ -140,9 +140,9 @@ Excursion & Sightings -> Prolonged
         & Landings = Landings(Excursion)
         & (Landings & Sighting -> Landings
             Landings = Landings
-              when Length(Recurrences(Journal = Landings & Anchorage = Sighting)) != 0
+              when Length(Recurrences(Anchorage = Sighting & Journal = Landings)) != 0
             Landings = Landings then Sighting
-              when Length(Recurrences(Journal = Landings & Anchorage = Sighting)) = 0
+              when Length(Recurrences(Anchorage = Sighting & Journal = Landings)) = 0
           )
       )
   )

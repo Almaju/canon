@@ -3,10 +3,10 @@ Glossary & Head & IsAny & Kind & Root & Simple & Title & Wanted from kinds
 Glossary & Kind & Wanted -> IsRenamed
   IsRenamed
     = (Head(Kind = Wanted) = ("Float" | "Int" | "Text")
-         & Kind(Wanted) = Kind(Simple(Title = Title(Head(Kind = Wanted))))
          & Head(Kind) != ""
-         & IsAny(Title = Title(Head(Kind))) = False
          & Head(Kind) != Head(Kind = Wanted)
+         & IsAny(Title = Title(Head(Kind))) = False
+         & Kind(Wanted) = Kind(Simple(Title = Title(Head(Kind = Wanted))))
          & Root(Glossary & Kind) = Kind(Wanted))
 
 IsRenamed = Bool

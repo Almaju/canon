@@ -1,8 +1,8 @@
 Applied & IsAny & Kind & Kinds & Within from kinds
 
 Kind -> Letters
-  Letters = List(Title(Applied)) when Kind = Applied & IsAny(Title(Applied))
-  Letters = Pooled(Kinds = Kinds(Applied)) when Kind = Applied & IsAny(Title(Applied)) = False
+  Letters = List(Title(Applied)) when IsAny(Title(Applied)) & Kind = Applied
+  Letters = Pooled(Kinds = Kinds(Applied)) when IsAny(Title(Applied)) = False & Kind = Applied
   Letters = Pooled(Kinds = Within(Kind)) when Kind != Applied
 
 Kinds -> Pooled

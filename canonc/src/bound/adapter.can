@@ -132,7 +132,7 @@ Passport -> Berthing
 
 Passport -> Body
   Body = Acts(Passport)
-    when IsLate(Passport) & IsLanded(Passport) = False & IsSpilled(Passport) = False
+    when IsLanded(Passport) = False & IsLate(Passport) & IsSpilled(Passport) = False
   Body = List(
     Expr(
       Operand(Number = Shore(Passport) + Berthing(Passport))
@@ -156,10 +156,10 @@ Passport -> Body
       & (Summoned & Tract -> Summoned = Greeted(Passport & Tract))
     )
   )
-    when IsLate(Passport) = False & IsLanded(Passport) = False & IsSpilled(Passport) = False
+    when IsLanded(Passport) = False & IsLate(Passport) = False & IsSpilled(Passport) = False
 
 Passport -> IsLanded
-  IsLanded = IsWide(Passport) | (IsLate(Passport) & Length(Tracts(Passport)) != 0)
+  IsLanded = (IsLate(Passport) & Length(Tracts(Passport)) != 0) | IsWide(Passport)
 
 Passport -> IsSpilled
   IsSpilled = (IsLate(Passport) & Length(Lanes(Passport)) > 8)
@@ -176,10 +176,10 @@ Passport -> Manifest
   Given = Lanes(Passport) when IsSpilled(Passport) = False
   Landing = "" when IsLanded(Passport) = False
   Landing = "7f" when IsLanded(Passport)
-  Left = "" when IsLate(Passport) = False & IsLanded(Passport)
+  Left = "" when IsLanded(Passport) & IsLate(Passport) = False
   Left = "7f" when IsLate(Passport)
   Left = Folded(Tracts(Passport) & "" & (Text & Tract -> Text = Lane(Crossing(Tract))))
-    when IsLate(Passport) = False & IsLanded(Passport) = False
+    when IsLanded(Passport) = False & IsLate(Passport) = False
   Manifest = "60{Tallied(Lanes = "{Given}{Landing}")}{Tallied(Lanes = Left)}"
 
 Passport -> Shore

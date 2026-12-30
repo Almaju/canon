@@ -49,9 +49,9 @@ Glossary & Kinds & Title -> Builtin
 
 Glossary & Kinds & Title -> Measuring
   Measuring = Figure(Glossary & Kind = Foremost(Kinds))
-    when Title != "Quotient" | Length(Kinds) != 2 | Sized(Glossary & Kind = Final(Kinds)) = Untold
+    when Length(Kinds) != 2 | Sized(Glossary & Kind = Final(Kinds)) = Untold | Title != "Quotient"
   Measuring = Simple(Title = "Int")
-    when Title = "Quotient" & Length(Kinds) = 2 & Sized(Glossary & Kind = Final(Kinds)) != Untold
+    when Length(Kinds) = 2 & Sized(Glossary & Kind = Final(Kinds)) != Untold & Title = "Quotient"
 
 Glossary & Kinds -> Elements
   Elements = List(
@@ -60,9 +60,9 @@ Glossary & Kinds -> Elements
     )
   )
     when Length(Streams) != 0
-  Elements = List() when Length(Streams) = 0 & Length(Lists) = 0
+  Elements = List() when Length(Lists) = 0 & Length(Streams) = 0
   Elements = List(Possibly(Kind = Member(Glossary & Kind = Foremost(Kinds = Lists))))
-    when Length(Streams) = 0 & Length(Lists) != 0
+    when Length(Lists) != 0 & Length(Streams) = 0
   Lists = Lists(Glossary & Kinds)
   Streams = Streams(Glossary & Kinds)
 

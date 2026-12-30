@@ -6,46 +6,46 @@ Arrow & Capabilities & Trials -> IsTried
          & Length(
              Filtered(
                Inputs(Arrow)
-               & (Spelling(Type) != "Unit"
-                    & Contains(Contained = Spelling(Type) & Capabilities) = False)
+               & (Contains(Contained = Spelling(Type) & Capabilities) = False
+                    & Spelling(Type) != "Unit")
              )
            ) = 0)
 
 Arrow & Model & Registry -> IsModel
   IsModel
-    = (Realm(Arrow) = Ordinary
+    = (Contains(Contained = Model & Lineage(Registry & Title(Type(Arrow))))
          & Length(Types(Type(Arrow))) = 0
-         & Contains(Contained = Model & Lineage(Registry & Title(Type(Arrow)))))
+         & Realm(Arrow) = Ordinary)
 
 Arrow & Model -> IsHeeding
   IsHeeding
-    = (Length(Inputs(Arrow)) = 2
+    = (Length(Filtered(Listened & (Text = ("Json" | "Msg")))) = 1
+         & Length(Inputs(Arrow)) = 2
          & Length(Listened) = 1
-         & Length(Filtered(Listened & (Text = ("Json" | "Msg")))) = 1
          & Spelling(Type(Arrow)) = Model)
   Listened = Filtered(List(Inputs(Arrow) & (Type -> Text = Spelling(Type))) & Text != Model)
 
 Arrow -> IsView
   IsView
-    = (Realm(Arrow) = Ordinary
-         & Spelling(Type(Arrow)) = "Html"
+    = (Length(
+           Filtered(
+             Inputs(Arrow)
+             & (Contains(
+                    Contained = Title(Type)
+                    & ("Bool"
+                         then "Byte"
+                         then "Float"
+                         then "Html"
+                         then "Int"
+                         then "String"
+                         then "Unit")
+                  ) = False
+                  & Spelling(Type) = Title(Type))
+           )
+         ) = 1
          & Length(Inputs(Arrow)) = 1
-         & Length(
-             Filtered(
-               Inputs(Arrow)
-               & (Spelling(Type) = Title(Type)
-                    & Contains(
-                        Contained = Title(Type)
-                        & ("Bool"
-                             then "Byte"
-                             then "Float"
-                             then "Html"
-                             then "Int"
-                             then "String"
-                             then "Unit")
-                      ) = False)
-             )
-           ) = 1)
+         & Realm(Arrow) = Ordinary
+         & Spelling(Type(Arrow)) = "Html")
 
 Capabilities & Own -> Tried
   Trials = Trials(Own)
@@ -81,7 +81,7 @@ IsPage & IsRun & IsTested & Servers -> Worlds
       & Place(Header)
     )
   )
-    when First(Servers) = Header & IsRun = False & IsPage
+    when First(Servers) = Header & IsPage & IsRun = False
   Worlds = List(
     Taken(Skipped(Servers & 1) & 1)
     & (Header -> Fault
@@ -91,7 +91,7 @@ IsPage & IsRun & IsTested & Servers -> Worlds
           )
       )
   )
-    when First(Servers) = Header & IsRun = False & IsPage = False
+    when First(Servers) = Header & IsPage = False & IsRun = False
 
 IsPaged = Bool
 IsRun = Bool
@@ -121,7 +121,7 @@ Model = Text
 Model & Performed & Registry -> IsPaged
   IsPaged
     = (Length(
-           Filtered(Performed & (Length(Components(Arrow)) = 0 & IsModel(Arrow & Model & Registry)))
+           Filtered(Performed & (IsModel(Arrow & Model & Registry) & Length(Components(Arrow)) = 0))
          ) = 1
          & Length(Filtered(Performed & IsHeeding(Arrow & Model))) = 1)
 
@@ -133,16 +133,16 @@ Own -> Trials
     & Trials = List(Text)()
     & (Item & Trials -> Trials
         Trials = Trials
-          when Item = Typedef
+          when (Length(Letters(Item)) != 0
+               | Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type))))
+                   != "TestResult")
+            & Item = Typedef
             & Shape(Typedef) = Factors
-            & (Length(Letters(Item)) != 0
-                 | Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type))))
-                     != "TestResult")
         Trials = Trials then Title(Item)
           when Item = Typedef
-            & Shape(Typedef) = Factors
             & Length(Letters(Item)) = 0
             & Linked(Mark = " " & Texts = List(Factors & (Type -> Text = Spelling(Type)))) = "TestResult"
+            & Shape(Typedef) = Factors
         Trials = Trials when Item = (Arrow | Signature)
         Trials = Trials when Item = Typedef & Shape(Typedef) = Variants
       )

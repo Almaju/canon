@@ -18,17 +18,17 @@ Law & Reached -> Reproach
     Message = "this line touches nothing of the world: it does not start with `!`"
     & Node = Fact(Law)
   )
-    when Acts(Law) & IsReaching = False & IsClaiming(Law)
+    when Acts(Law) & IsClaiming(Law) & IsReaching = False
   Reproach = Fault(Message = "this line touches the world: it starts with `!`" & Node = Fact(Law))
     when Acts(Law) = False & IsReaching
   Reproach = Nothing
-    when (Acts(Law) & IsReaching)
+    when (Acts(Law) & IsClaiming(Law) = False & IsReaching = False)
+      | (Acts(Law) & IsReaching)
       | (Acts(Law) = False & IsReaching = False)
-      | (Acts(Law) & IsReaching = False & IsClaiming(Law) = False)
 
 Law -> IsClaiming
-  IsClaiming = False when Meaning(Law) = Nothing & Fact(Law) != Word
-  IsClaiming = True when Meaning(Law) = Node | Fact(Law) = Word
+  IsClaiming = False when Fact(Law) != Word & Meaning(Law) = Nothing
+  IsClaiming = True when Fact(Law) = Word | Meaning(Law) = Node
 
 Node -> IsRenewing
   IsRenewing = (Word(Moment) = "new") when Node = Moment

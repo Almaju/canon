@@ -1,0 +1,68 @@
+Answering & Glossary & Known & Title from kinds
+Asked & Called & Choice & Condition & Head & Law & Laws & Node & Nodes & Passage & Together from written
+
+EasedLaw = Law
+EasedNode = Node
+EasedNodes = List(Node)
+EasedPassage = Passage
+
+Glossary & Law & Title -> EasedLaw
+  EasedLaw = Law when Condition(Law) = Nothing
+  EasedLaw = Law(Law & Condition = EasedNode(Glossary & Node & Title)) when Condition(Law) = Node
+
+Glossary & Node & Title -> EasedNode
+  EasedNode = Node when Node != (Choice | Together)
+  EasedNode = Node(Choice(EasedNodes(Glossary & Nodes = Choice & Title))) when Node = Choice
+  EasedNode = Node(Together(EasedNodes(Glossary & Nodes = Together & Title))) when Node = Together
+
+Glossary & Node & Title -> Heaviness
+  Heaviness = 0 when Length(Filtered(QuestionTitles & IsHeavyTitle(Glossary & Title))) = 0
+  Heaviness = 1
+    when Contains(Contained = Title & QuestionTitles) = False
+      & Length(Filtered(QuestionTitles & IsHeavyTitle(Glossary & Title))) != 0
+  Heaviness = 2
+    when Contains(Contained = Title & QuestionTitles)
+      & Length(Filtered(QuestionTitles & IsHeavyTitle(Glossary & Title))) != 0
+  QuestionTitles = QuestionTitles(Node)
+
+Glossary & Nodes & Title -> EasedNodes
+  EasedNodes
+    = Filtered(HeftyNodes & Heaviness(Glossary & Node & Title) = 0)
+        then Filtered(HeftyNodes & Heaviness(Glossary & Node & Title) = 1)
+        then Filtered(HeftyNodes & Heaviness(Glossary & Node & Title) = 2)
+  HeftyNodes = List(Nodes & (Node -> Node = EasedNode(Glossary & Node & Title)))
+
+Glossary & Passage -> EasedPassage
+  EasedPassage = Passage(
+    Passage
+    & Laws = List(
+        Laws(Passage)
+        & (Law -> Law = EasedLaw(Glossary & Law & Title = Title(Answering(Passage))))
+      )
+  )
+
+Glossary & Title -> IsHeavyTitle
+  IsHeavyTitle
+    = (Length(Passes(Known(Title & Vocabulary(Glossary)))) != 0
+         & Title
+             != ("At"
+                   | "ByteAt"
+                   | "Contains"
+                   | "First"
+                   | "Int"
+                   | "Length"
+                   | "Quotient"
+                   | "Remainder"
+                   | "StartsWith"
+                   | "Substring"
+                   | "Text"
+                   | "Value"))
+
+Heaviness = Int
+HeftyNodes = List(Node)
+IsHeavyTitle = Bool
+
+Node -> QuestionTitles
+  QuestionTitles = List(Filtered(Nested(Node) & (Node = (Asked | Called))) & (Node -> Title = Title(Head(Node))))
+
+QuestionTitles = List(Title)

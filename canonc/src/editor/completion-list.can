@@ -29,7 +29,7 @@ OfferNames & OfferRank & Offers -> OfferItems
     = List(
           "{{\"label\":{Encoded(Text)},\"kind\":{OfferKind(Value)},\"detail\":{
             Encoded(OneLine(OfferDetail(Value)))
-          },\"sortText\":\"{Substring(Text = Text(OfferRank + 100000) & From = 2 & To = 6)}\"}}"
+          },\"sortText\":\"{Substring(From = 2 & Text = Text(OfferRank + 100000) & To = 6)}\"}}"
         )
         then OfferItems(OfferNames = Skipped(OfferNames & 1) & OfferRank = OfferRank + 1 & Offers)
     when First(OfferNames) = Text & Value(Key = Text & Map = Offers) = Value
@@ -44,16 +44,16 @@ OfferNames & Sources -> OfferNames
 
 OfferPlace & SightRow -> RowSources
   RowSources = " {RowName(SightRow)} "
-    when RowName(SightRow) != ""
+    when Contains(RowTakes(SightRow) & " {OfferPlace} ")
+      & RowName(SightRow) != ""
       & RowName(SightRow) != OfferPlace
-      & Contains(RowTakes(SightRow) & " {OfferPlace} ")
   RowSources = ""
-    when RowName(SightRow) != ""
+    when Contains(RowTakes(SightRow) & " {OfferPlace} ") = False
+      & RowName(SightRow) != ""
       & RowName(SightRow) != OfferPlace
-      & Contains(RowTakes(SightRow) & " {OfferPlace} ") = False
-  RowSources = "" when RowName(SightRow) = "" & RowAnswer(SightRow) != OfferPlace
+  RowSources = "" when RowAnswer(SightRow) != OfferPlace & RowName(SightRow) = ""
   RowSources = RowTakes(SightRow)
-    when (RowName(SightRow) = "" & RowAnswer(SightRow) = OfferPlace)
+    when (RowAnswer(SightRow) = OfferPlace & RowName(SightRow) = "")
       | (RowName(SightRow) != "" & RowName(SightRow) = OfferPlace)
 
 OfferPlace & SightRows -> CompletionList

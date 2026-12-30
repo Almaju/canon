@@ -9,7 +9,7 @@ Bestowals & Index & Kinds & Owned -> Fitting
   Fitting
     = Asked(Nodes = List(Owned) & Word = Head(Kind))
         then Fitting(Bestowals & Index = Index + 1 & Kinds = Skipped(Kinds & 1) & Owned)
-    when First(Kinds) = Kind & At(Bestowals & Seated) = Nothing
+    when At(Bestowals & Seated) = Nothing & First(Kinds) = Kind
   Fitting
     = Node(Bestowal)
         then Fitting(
@@ -18,7 +18,7 @@ Bestowals & Index & Kinds & Owned -> Fitting
                & Kinds = Skipped(Kinds & 1)
                & Owned
              )
-    when First(Kinds) = Kind & At(Bestowals & Seated) = Bestowal
+    when At(Bestowals & Seated) = Bestowal & First(Kinds) = Kind
   Fitting = List(Bestowals & (Bestowal -> Node = Node(Bestowal))) when First(Kinds) = Nothing
   Seated = Seated(Bestowals & Index)
 

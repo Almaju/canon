@@ -24,7 +24,7 @@ Declarations & Item -> Declaring
   Declaring = Declarations when IsTwin(Declarations & Item)
   Declaring = Declarations when Item = Arrow
   Declaring = Inserted(Key = Title(Item) & Map = Declarations & Value = Item)
-    when Item = (Signature | Typedef) & IsTwin(Declarations & Item) = False
+    when IsTwin(Declarations & Item) = False & Item = (Signature | Typedef)
 
 Declarations & Title -> IsFiled
   IsFiled = False when Value(Key = Title & Map = Declarations) = Nothing
@@ -101,9 +101,9 @@ Registry
 
 Registry & Title -> Arity | Nothing
   Arity = 0
-    when Native(Title) = Nothing
+    when IsNamed(Cases(Registry) & Title)
+      & Native(Title) = Nothing
       & Value(Key = Title & Map = Declarations(Registry)) = Nothing
-      & IsNamed(Cases(Registry) & Title)
   Arity = Length(Letters(Item))
     when Native(Title) = Nothing & Value(Key = Title & Map = Declarations(Registry)) = Item
   Arity = Native when Native(Title) = Native

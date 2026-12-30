@@ -58,8 +58,8 @@ LoadScene & UnreadRanks -> SurveyParts
   )
 
 LoadSettings & ReadOrigin -> SurveyPhase
-  SurveyPhase = "+survey" when ReadOrigin != "" | LoadMode(LoadSettings) = "solved"
-  SurveyPhase = "survey" when ReadOrigin = "" & LoadMode(LoadSettings) != "solved"
+  SurveyPhase = "+survey" when LoadMode(LoadSettings) = "solved" | ReadOrigin != ""
+  SurveyPhase = "survey" when LoadMode(LoadSettings) != "solved" & ReadOrigin = ""
 
 LoadSettings & WaveRanks -> UnreadRanks
   UnreadRanks = Filtered(WaveRanks & Contains(List = KnownRanks(LoadSettings) & RowRank) = False)

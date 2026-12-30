@@ -5,7 +5,7 @@ CommandCount = Int
 CommandCount & PageCount & ServerCount -> PackageShape
   EntryCount = CommandCount + PageCount + ServerCount
   PackageShape = "conflict"
-    when EntryCount > 2 | (EntryCount = 2 & (CommandCount != 0 | PageCount != 1))
+    when ((CommandCount != 0 | PageCount != 1) & EntryCount = 2) | EntryCount > 2
   PackageShape = "library" when EntryCount <= 0
   PackageShape = "lone" when EntryCount = 1
   PackageShape = "pair" when CommandCount = 0 & EntryCount = 2 & PageCount = 1

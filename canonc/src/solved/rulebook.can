@@ -42,12 +42,12 @@ Acquaintances & Learned & Texts -> Schooled
     & Texts = (Skipped(Texts & 1) then Retellings(Acquaintance))
   )
     when First(Texts) = Text
-      & Value(Key = Text & Map = Lexicon(Learned)) = Nothing
       & Value(Key = Text & Map = Acquaintances) = Acquaintance
+      & Value(Key = Text & Map = Lexicon(Learned)) = Nothing
   Schooled = Schooled(Acquaintances & Learned & Texts = Skipped(Texts & 1))
-    when First(Texts) = Text
-      & (Value(Key = Text & Map = Lexicon(Learned)) != Nothing
-           | Value(Key = Text & Map = Acquaintances) = Nothing)
+    when (Value(Key = Text & Map = Acquaintances) = Nothing
+         | Value(Key = Text & Map = Lexicon(Learned)) != Nothing)
+      & First(Texts) = Text
 
 Acquaintances & Statements -> Rulebook
   Learned = Schooled(
@@ -133,12 +133,12 @@ Item & Lexicon & Text -> Entered
 
 Item -> Alias | Nothing
   Alias = Lead(Types = Factors)
-    when Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors)
+    when IsLone(Types = Factors) & Item = Typedef & Shape(Typedef) = Factors
   Alias = Plain(Title = "" & Types = List()) when Item = Signature
   Nothing
-    when Item = Arrow
+    when (IsLone(Types = Factors) = False & Item = Typedef & Shape(Typedef) = Factors)
       | (Item = Typedef & Shape(Typedef) = Variants)
-      | (Item = Typedef & Shape(Typedef) = Factors & IsLone(Types = Factors) = False)
+      | Item = Arrow
 
 Item -> Entitled
   Entitled = "" when Item = Arrow
@@ -154,11 +154,11 @@ Lexicon = Map(Text & Item)
 
 Lexicon & Title -> Variety
   Variety = List()
-    when Value(Key = Text(Title) & Map = Lexicon) = Item
-      & (Item != Typedef | (Item = Typedef & Shape(Typedef) = Factors))
+    when ((Item = Typedef & Shape(Typedef) = Factors) | Item != Typedef)
+      & Value(Key = Text(Title) & Map = Lexicon) = Item
   Variety = List() when Value(Key = Text(Title) & Map = Lexicon) = Nothing
   Variety = Variants
-    when Value(Key = Text(Title) & Map = Lexicon) = Item & Item = Typedef & Shape(Typedef) = Variants
+    when Item = Typedef & Shape(Typedef) = Variants & Value(Key = Text(Title) & Map = Lexicon) = Item
 
 Lexicon & Type -> Alias | Nothing
   Alias = Alias(Item) when Value(Key = Text(Stem(Named(Type))) & Map = Lexicon) = Item
@@ -167,15 +167,15 @@ Lexicon & Type -> Drawn
   Drawn
     = Plain(Title = "Err" & Types = Skipped(Types(Type) & 1))
         then Plain(Title = "Ok" & Types = Taken(Types(Type) & 1))
-    when Stem(Named(Type)) = "Result" & Length(Types(Type)) = 2
+    when Length(Types(Type)) = 2 & Stem(Named(Type)) = "Result"
   Drawn = Plain(Title = "False" & Types = List()) then Plain(Title = "True" & Types = List())
     when Stem(Named(Type)) = "Bool"
   Drawn = Plain(Title = "None" & Types = List()) then Plain(Title = "Some" & Types = Types(Type))
-    when Stem(Named(Type)) = "Option" & Length(Types(Type)) = 1
+    when Length(Types(Type)) = 1 & Stem(Named(Type)) = "Option"
   Drawn = Variety(Lexicon & Title = Title(Stem(Named(Type))))
-    when Stem(Named(Type)) != "Bool"
-      & (Stem(Named(Type)) != "Option" | Length(Types(Type)) != 1)
-      & (Stem(Named(Type)) != "Result" | Length(Types(Type)) != 2)
+    when (Length(Types(Type)) != 1 | Stem(Named(Type)) != "Option")
+      & (Length(Types(Type)) != 2 | Stem(Named(Type)) != "Result")
+      & Stem(Named(Type)) != "Bool"
 
 Lexicon & Type -> Rooted
   Rooted = Rooted(Lexicon & Type = Alias) when Alias(Lexicon & Type) = Alias
@@ -218,12 +218,12 @@ Statements -> Lexicon
     & Lexicon = Map(Text & Item)()
     & (Lexicon & Statement -> Lexicon
         Lexicon = Entered(Item & Lexicon & Text = Text(Entitled(Item)))
-          when Statement = Item & Item != Arrow
-        Lexicon = Lexicon when Statement = Equation | (Statement = Item & Item = Arrow)
+          when Item != Arrow & Statement = Item
+        Lexicon = Lexicon when (Item = Arrow & Statement = Item) | Statement = Equation
       )
   )
 
 Types -> IsLone
-  IsLone = (Length(Types) = 1 & Exponent(Lead(Types)) = 1)
+  IsLone = (Exponent(Lead(Types)) = 1 & Length(Types) = 1)
 
 Variety = Types

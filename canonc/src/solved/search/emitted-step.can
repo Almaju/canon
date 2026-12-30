@@ -53,9 +53,9 @@ BarredTitles = List(Text)
 BarredTitles & EmitRound & EmittedBodies & KeptPlaces & KnownNames & NewCalls & ScopeSpot & SearchPlan
     -> DeferredStep
   DeferredStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Worded(Title = "") & IsShown = False))
-    when IsBlocked(Handover)
+    when FreshParam(EmittedBodies & HandedParams(Handover)) = 0
+      | IsBlocked(Handover)
       | IsNamedAfter(SelfOp(SearchTask(EmitRound)) & TypeFacts(SearchTask(EmitRound)))
-      | FreshParam(EmittedBodies & HandedParams(Handover)) = 0
   DeferredStep = PassedStep(
     EmitRound
     & EmittedBodies
@@ -64,9 +64,9 @@ BarredTitles & EmitRound & EmittedBodies & KeptPlaces & KnownNames & NewCalls & 
     & ScopeSpot
     & SearchPlan
   )
-    when IsBlocked(Handover) = False
+    when FreshParam(EmittedBodies & HandedParams(Handover)) != 0
+      & IsBlocked(Handover) = False
       & IsNamedAfter(SelfOp(SearchTask(EmitRound)) & TypeFacts(SearchTask(EmitRound))) = False
-      & FreshParam(EmittedBodies & HandedParams(Handover)) != 0
   Handover = Handover(
     BarredTitles
     & KeptPlaces
@@ -149,15 +149,15 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> BoundStep
     & ScopeSpot(PlanArm)
     & SearchPlan(PlanArm)
   )
-    when IsShown(BoundName) & First(PlanArms(SearchPlan)) = PlanArm
+    when First(PlanArms(SearchPlan)) = PlanArm & IsShown(BoundName)
   BoundStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Worded(Title = "") & IsShown = False))
-    when IsShown(BoundName) = False | First(PlanArms(SearchPlan)) = Nothing
+    when First(PlanArms(SearchPlan)) = Nothing | IsShown(BoundName) = False
 
 EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> EmittedStep
   EmittedStep = AskedStep(EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan)
-    when Genre(Sounding(SearchPlan)) != ("bind" | "done" | "never" | "open")
-      | (Genre(Sounding(SearchPlan)) = "open"
-           & IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan)) = False)
+    when (Genre(Sounding(SearchPlan)) = "open"
+         & IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan)) = False)
+      | Genre(Sounding(SearchPlan)) != ("bind" | "done" | "never" | "open")
   EmittedStep = BoundStep(EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan)
     when Genre(Sounding(SearchPlan)) = "bind"
   EmittedStep = DeferredStep(
@@ -241,15 +241,15 @@ KeptPlaces = Bays
 
 KnownNames & PlanArm & TypeFacts -> IsHidden
   IsHidden
-    = (Length(VariantSlots(Title(PlanArm) & TypeFacts)) != 0
-         & Length(
-             Filtered(
-               PlanPlaces(SearchPlan(PlanArm))
-               & (Bay <= Length(KnownNames)
-                    & IsShown(PlaceName(Bay & KnownNames))
-                    & StartName(Expr(PlaceName(Bay & KnownNames))) = Title(PlanArm))
-             )
-           ) != 0)
+    = (Length(
+           Filtered(
+             PlanPlaces(SearchPlan(PlanArm))
+             & (Bay <= Length(KnownNames)
+                  & IsShown(PlaceName(Bay & KnownNames))
+                  & StartName(Expr(PlaceName(Bay & KnownNames))) = Title(PlanArm))
+           )
+         ) != 0
+         & Length(VariantSlots(Title(PlanArm) & TypeFacts)) != 0)
 
 KnownNames & ScopeVars & SearchTask -> IdleName
   AnswerToken = RootToken(Lexicon(TypeFacts(SearchTask)) & Type = Type(Arrow(Task(SelfOp(SearchTask)))))
@@ -283,7 +283,7 @@ KnownNames & Sounding & Title -> SubjectName
     Expr = Measuring(Expr = Turned(Expr = NearExpr & Title) & Number = 0 & Title = "Gt")
     & IsShown = True
   )
-    when IsAskable(KnownNames & Sounding) & Genre(Sounding) = "above" & FarPlace(Sounding) = 0
+    when FarPlace(Sounding) = 0 & Genre(Sounding) = "above" & IsAskable(KnownNames & Sounding)
   SubjectName = KnownName(
     Expr = Piped(
       Arguments = List(
@@ -298,10 +298,10 @@ KnownNames & Sounding & Title -> SubjectName
     )
     & IsShown = True
   )
-    when IsAskable(KnownNames & Sounding)
-      & Genre(Sounding) = "above"
+    when Clearance(Sounding) != 0
       & FarPlace(Sounding) != 0
-      & Clearance(Sounding) != 0
+      & Genre(Sounding) = "above"
+      & IsAskable(KnownNames & Sounding)
   SubjectName = KnownName(
     Expr = Piped(
       Arguments = List(Turned(Expr = FarExpr & Title))
@@ -310,29 +310,29 @@ KnownNames & Sounding & Title -> SubjectName
     )
     & IsShown = True
   )
-    when IsAskable(KnownNames & Sounding)
-      & Genre(Sounding) = "above"
+    when Clearance(Sounding) = 0
       & FarPlace(Sounding) != 0
-      & Clearance(Sounding) = 0
+      & Genre(Sounding) = "above"
+      & IsAskable(KnownNames & Sounding)
   SubjectName = KnownName(
     Expr = Piped(Arguments = List(FarExpr) & Expr = NearExpr & Title = "Ord")
     & IsShown = True
   )
-    when IsAskable(KnownNames & Sounding) & Genre(Sounding) = "order"
+    when Genre(Sounding) = "order" & IsAskable(KnownNames & Sounding)
   SubjectName = KnownName(
     Expr = Piped(Arguments = List(NearExpr) & Expr = FarExpr & Title = "Eq")
     & IsShown = True
   )
-    when IsAskable(KnownNames & Sounding) & Genre(Sounding) = "same"
+    when Genre(Sounding) = "same" & IsAskable(KnownNames & Sounding)
   SubjectName = KnownName(Expr = NearExpr & IsShown = False)
     when IsAskable(KnownNames & Sounding) = False
   SubjectName = KnownName(Expr = NearExpr & IsShown = True)
-    when IsAskable(KnownNames & Sounding) & Genre(Sounding) != ("above" | "order" | "same")
+    when Genre(Sounding) != ("above" | "order" | "same") & IsAskable(KnownNames & Sounding)
 
 KnownNames & Sounding -> IsAskable
   IsAskable
-    = IsShown(PlaceName(Bay = NearPlace(Sounding) & KnownNames))
-        & (FarPlace(Sounding) = 0 | IsShown(PlaceName(Bay = FarPlace(Sounding) & KnownNames)))
+    = (FarPlace(Sounding) = 0 | IsShown(PlaceName(Bay = FarPlace(Sounding) & KnownNames)))
+        & IsShown(PlaceName(Bay = NearPlace(Sounding) & KnownNames))
 
 LeadTokens = List(Text)
 

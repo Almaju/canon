@@ -23,8 +23,8 @@ Figments & Scenes & TypeFacts & Types -> OpenedScenes
     & TypeFacts
     & Types = Skipped(Types & 1)
   )
-    when First(Types) = Type & First(Figments) = Figment
-  OpenedScenes = Scenes when First(Types) = Nothing | First(Figments) = Nothing
+    when First(Figments) = Figment & First(Types) = Type
+  OpenedScenes = Scenes when First(Figments) = Nothing | First(Types) = Nothing
 
 Figments & SearchOp & TypeFacts -> BaseGaps
   BaseGaps = KidGaps(
@@ -97,10 +97,10 @@ FoundProgram & IsSpreading & SearchOp & SolvedOps & TypeFacts -> IsCertifiedBy
 
 FoundProgram & SearchOp & SolvedOps & TypeFacts -> IsCertified
   IsCertified
-    = IsCertifiedBy(FoundProgram & IsSpreading = False & SearchOp & SolvedOps & TypeFacts)
-        | (Length(CarrierSpots(SearchOp)) = 2
-             & MeasureName(TypeFacts) != ""
-             & IsCertifiedBy(FoundProgram & IsSpreading = True & SearchOp & SolvedOps & TypeFacts))
+    = (IsCertifiedBy(FoundProgram & IsSpreading = True & SearchOp & SolvedOps & TypeFacts)
+           & Length(CarrierSpots(SearchOp)) = 2
+           & MeasureName(TypeFacts) != "")
+        | IsCertifiedBy(FoundProgram & IsSpreading = False & SearchOp & SolvedOps & TypeFacts)
 
 GivenScene = Scene
 IsCertified = Bool
@@ -110,18 +110,18 @@ QueryKey = Bay
 
 Scene & Type & TypeFacts -> AddedInput
   AddedInput = Scene
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts)
-      & First(
-          TreeVisions(
-            Cosmos = BlockedCosmos(Cosmos(Scene))
-            & PieceWord = List(OpenPiece(Bay = LastName(Cosmos(Scene)) + 1))
-          )
-        ) = Nothing
+    when First(
+        TreeVisions(
+          Cosmos = BlockedCosmos(Cosmos(Scene))
+          & PieceWord = List(OpenPiece(Bay = LastName(Cosmos(Scene)) + 1))
+        )
+      ) = Nothing
+      & IsHolder(Title = Stem(Named(Type)) & TypeFacts)
   AddedInput = Scene(
     Cosmos = NamedCosmos(Bay = 1 & Cosmos(Scene))
     & Figments = (Figments(Scene) then AtomFigment(Bay = LastName(Cosmos(Scene)) + 1))
   )
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts)
+    when IsAtomic(Type & TypeFacts) & IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False
   AddedInput = Scene(
     Cosmos = NamedCosmos(Bay = FieldCount & Cosmos(Scene))
     & Figments = (Figments(Scene)
@@ -129,15 +129,15 @@ Scene & Type & TypeFacts -> AddedInput
                 Bays = List(Bays(Bay = FieldCount) & (Bay -> Bay = LastName(Cosmos(Scene)) + Bay))
               ))
   )
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False & IsAtomic(Type & TypeFacts) = False
+    when IsAtomic(Type & TypeFacts) = False & IsHolder(Title = Stem(Named(Type)) & TypeFacts) = False
   AddedInput = Scene(Cosmos(Vision) & Figments = (Figments(Scene) then Figment(Vision)))
-    when IsHolder(Title = Stem(Named(Type)) & TypeFacts)
-      & First(
-          TreeVisions(
-            Cosmos = BlockedCosmos(Cosmos(Scene))
-            & PieceWord = List(OpenPiece(Bay = LastName(Cosmos(Scene)) + 1))
-          )
-        ) = Vision
+    when First(
+        TreeVisions(
+          Cosmos = BlockedCosmos(Cosmos(Scene))
+          & PieceWord = List(OpenPiece(Bay = LastName(Cosmos(Scene)) + 1))
+        )
+      ) = Vision
+      & IsHolder(Title = Stem(Named(Type)) & TypeFacts)
   FieldCount = Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type))))
 
 Scene & TypeFacts & Types -> GivenScene

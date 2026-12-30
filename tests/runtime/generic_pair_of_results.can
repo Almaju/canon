@@ -1,10 +1,10 @@
 Expected(T) = T
 
 Expected(T | E) & Seen(T | E) -> Matches
-  Matches = False when Seen = E & Expected = T
-  Matches = False when Seen = T & Expected = E
-  Matches = True when Seen = E & Expected = E
-  Matches = True when Seen = T & Expected = T
+  Matches = False when Expected = E & Seen = T
+  Matches = False when Expected = T & Seen = E
+  Matches = True when Expected = E & Seen = E
+  Matches = True when Expected = T & Seen = T
 
 Matches = Bool
 

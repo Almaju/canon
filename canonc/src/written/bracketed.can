@@ -31,10 +31,10 @@ IsRising = Bool
 Merging = List(Node)
 
 Node -> Risings
+  Risings = List() when Length(Sides(Comparison)) != 1 & Node = Comparison
   Risings = List() when Node != Comparison
-  Risings = List() when Node = Comparison & Length(Sides(Comparison)) != 1
   Risings = List(Filtered(Sides(Comparison) & IsRising(Side)) & (Side -> Rising = Rising(Comparison & Side)))
-    when Node = Comparison & Length(Sides(Comparison)) = 1
+    when Length(Sides(Comparison)) = 1 & Node = Comparison
 
 Nodes -> Bracketed
   Bracketed = Folded(
@@ -55,8 +55,8 @@ Rising & Taller -> Splicing
       )
     )
   )
-    when Summit(Rising) = Foot(Taller) & Foot(Rising) != Summit(Taller)
-  Splicing = List(Node)() when Summit(Rising) != Foot(Taller) | Foot(Rising) = Summit(Taller)
+    when Foot(Rising) != Summit(Taller) & Summit(Rising) = Foot(Taller)
+  Splicing = List(Node)() when Foot(Rising) = Summit(Taller) | Summit(Rising) != Foot(Taller)
 
 Risings = List(Rising)
 

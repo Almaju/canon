@@ -128,8 +128,8 @@ Bay & KnownNames -> PlaceName
     when At(KnownNames & Bay) = Nothing
 
 Bay & SearchTask -> ServingOp
-  ServingOp = SearchOp when Bay != 0 & At(SearchOps(SearchTask) & Bay) = SearchOp
-  ServingOp = SelfOp(SearchTask) when Bay = 0 | At(SearchOps(SearchTask) & Bay) = Nothing
+  ServingOp = SearchOp when At(SearchOps(SearchTask) & Bay) = SearchOp & Bay != 0
+  ServingOp = SelfOp(SearchTask) when At(SearchOps(SearchTask) & Bay) = Nothing | Bay = 0
 
 CachedArguments = Arguments
 CalledExpr = Expr

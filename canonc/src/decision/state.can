@@ -13,18 +13,18 @@ Count = Like & Node & Ranges
 Count & Range -> Edged
   Ceiling = Counting(Amount = High(Range) & Node = Like(Count))
   Edged = "{Floor} <= {Named} <= {Ceiling}"
-    when Low(Range) != Lowest() & High(Range) != Highest() & Low(Range) != High(Range)
+    when High(Range) != Highest() & Low(Range) != High(Range) & Low(Range) != Lowest()
   Edged = "{Named} <= {Ceiling}" when Low(Range) = Lowest()
   Edged = "{Named} = {Ceiling}"
-    when Low(Range) != Lowest() & High(Range) != Highest() & Low(Range) = High(Range)
-  Edged = "{Named} >= {Floor}" when Low(Range) != Lowest() & High(Range) = Highest()
+    when High(Range) != Highest() & Low(Range) != Lowest() & Low(Range) = High(Range)
+  Edged = "{Named} >= {Floor}" when High(Range) = Highest() & Low(Range) != Lowest()
   Floor = Counting(Amount = Low(Range) & Node = Like(Count))
   Named = Flat(Node(Count))
 
 Count -> Enumerated
   Enumerated = "{Flat(Node(Count))} is another number"
-    when Length(Ranges(Count)) != 1 | First(Ranges(Count)) = Nothing
-  Enumerated = Edged(Count & Range) when Length(Ranges(Count)) = 1 & First(Ranges(Count)) = Range
+    when First(Ranges(Count)) = Nothing | Length(Ranges(Count)) != 1
+  Enumerated = Edged(Count & Range) when First(Ranges(Count)) = Range & Length(Ranges(Count)) = 1
 
 Count -> IsSparing
   IsSparing = (Length(Filtered(Ranges(Count) & Low(Range) <= 0 <= High(Range))) = 0)
@@ -45,6 +45,7 @@ IsFree & IsLoose -> State
     & Counts = List()
     & IsFree
     & IsLoose
+    & Loans = List()
     & Readings = List()
     & Relations = List()
     & Tellings = List()
@@ -60,6 +61,7 @@ IsTrue = Bool
 Kind & State & Title -> Bound
   Bound = Noted(Reading(Expr = Worded(Title = Cored(Title)) & Kind & Title) & State)
 
+Lent = State
 Like = Node
 
 Like & Node & Ranges & State -> Narrowed
@@ -68,7 +70,12 @@ Like & Node & Ranges & State -> Narrowed
     & Counts = (Filtered(Counts(State) & Node(Count) != Node) then Count(Like & Node & Ranges))
   )
 
+Loan = Node & Title
+Loans = List(Loan)
 Narrowed = State
+
+Node & State & Title -> Lent
+  Lent = State(State & Loans = (Filtered(Loans(State) & Title(Loan) != Title) then Loan(Node & Title)))
 
 Node & State & Title -> Recalled
   Recalled = State when Node = Word
@@ -88,7 +95,7 @@ Node & State -> Introduced
     & State = Forgotten(State & Title = Title(Head(Node)))
     & Title = Title(Head(Node))
   )
-    when Head(Node) != "" & Node != Word("Nothing") & Node != Numbered
+    when Head(Node) != "" & Node != Numbered & Node != Word("Nothing")
   Introduced = Noted(
     Reading(
       Expr = Parted(Expr = Worded(Title = Cored(Title(Head(Node)))) & Title = "{Which(Numbered)}")
@@ -153,6 +160,7 @@ State
       & Counts
       & IsFree
       & IsLoose
+      & Loans
       & Readings
       & Relations
       & Tellings
@@ -168,6 +176,10 @@ State & Title -> Forgotten
     State
     & Checks = Filtered(Checks(State) & Contains(Contained = Title & Mentions(Node(Check))) = False)
     & Counts = Filtered(Counts(State) & Contains(Contained = Title & Mentions(Node(Count))) = False)
+    & Loans = Filtered(
+        Loans(State)
+        & (Contains(Contained = Title & Mentions(Node(Loan))) = False & Title(Loan) != Title)
+      )
     & Readings = Filtered(Readings(State) & Title(Reading) != Title)
     & Relations = Filtered(
         Relations(State)
@@ -200,8 +212,8 @@ State -> Whence
       & Texts = (Way(State) then List(Counts(State) & (Count -> Text = Enumerated(Count))))
     )
   }`"
-    when Length(Way(State)) != 0 | Length(Counts(State)) != 0
-  Whence = "" when Length(Way(State)) = 0 & Length(Counts(State)) = 0
+    when Length(Counts(State)) != 0 | Length(Way(State)) != 0
+  Whence = "" when Length(Counts(State)) = 0 & Length(Way(State)) = 0
 
 Steered = State
 Telling = Expr & Kind & Node

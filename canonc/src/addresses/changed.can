@@ -10,8 +10,8 @@ Changed & Law & Spot -> Turned | Fault
   )
     when IsSplit(Changed & Title(Spot))
   Fault = Fault(Message = "this line changes the world: it starts with `!`" & Node = Fact(Law))
-    when IsSplit(Changed & Title(Spot)) = False & Acts(Law) = False
-  Turned = List(Spot) when IsSplit(Changed & Title(Spot)) = False & Acts(Law)
+    when Acts(Law) = False & IsSplit(Changed & Title(Spot)) = False
+  Turned = List(Spot) when Acts(Law) & IsSplit(Changed & Title(Spot)) = False
 
 Changed & Laws & View -> Changing | Fault
   Changing = Changed when First(Laws) = Nothing
@@ -44,15 +44,15 @@ Law & View -> Host | Fault
     Message = "`{Whose}` changes here, and the header names no place that holds it after `!`"
     & Node = Fact(Law)
   )
-    when First(Hosts) = Nothing & First(Holders) = Nothing
+    when First(Holders) = Nothing & First(Hosts) = Nothing
   Holders = Holders(Spots(View) & Title = Origin(Founds(View) & Title = Title(Whose)))
-  Host = Spot when First(Hosts) = Nothing & First(Holders) = Spot
+  Host = Spot when First(Holders) = Spot & First(Hosts) = Nothing
   Host = Spot when First(Hosts) = Spot
   Hosts = Hosts(Spots(View) & Title = Title(Whose))
   Whose = Whose(Node = Fact(Law) & View)
 
 Law -> IsTurning
-  IsTurning = (Word(Moment) = "new" & IsHost(Moment) = False) when Fact(Law) = Moment
+  IsTurning = (IsHost(Moment) = False & Word(Moment) = "new") when Fact(Law) = Moment
   IsTurning = False when Fact(Law) != Moment
 
 Laws & View -> Changed | Fault

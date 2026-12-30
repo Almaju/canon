@@ -2,15 +2,15 @@ Checked = Int
 
 Checked & Pattern & Position & Text -> Matches
   Matches = False
-    when ByteAt(Pattern & Checked + 1) = PatternByte
+    when Byte != PatternByte
+      & ByteAt(Pattern & Checked + 1) = PatternByte
       & ByteAt(Text & Position + Checked) = Byte
-      & Byte != PatternByte
   Matches = False
     when ByteAt(Pattern & Checked + 1) = PatternByte & ByteAt(Text & Position + Checked) = Nothing
   Matches = Matches(Checked = Checked + 1 & Pattern & Position & Text)
-    when ByteAt(Pattern & Checked + 1) = PatternByte
+    when Byte = PatternByte
+      & ByteAt(Pattern & Checked + 1) = PatternByte
       & ByteAt(Text & Position + Checked) = Byte
-      & Byte = PatternByte
   Matches = True when ByteAt(Pattern & Checked + 1) = Nothing
 
 Contains = Bool

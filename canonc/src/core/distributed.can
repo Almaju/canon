@@ -46,8 +46,8 @@ IsScattering = Bool
 Kind & Setting & Wanted -> IsScattering
   IsScattering
     = (Head(Kind) != ""
+         & IsCase(Kind & Setting & Wanted)
          & Kind != Kind(Wanted)
-         & Suiting(Glossary(Setting) & Kind & Wanted) = "outright"
-         & IsCase(Kind & Setting & Wanted))
+         & Suiting(Glossary(Setting) & Kind & Wanted) = "outright")
 
 Quarried = Kind

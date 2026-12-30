@@ -1,9 +1,9 @@
 Clout = Int
 
 Clout & Radix & Threshold -> Crowning
-  Crowning = Clout - 1 when Upraised(Loftiness = Clout & Radix) > Threshold | Clout >= 64
+  Crowning = Clout - 1 when Clout >= 64 | Upraised(Loftiness = Clout & Radix) > Threshold
   Crowning = Crowning(Clout = Clout + 1 & Radix & Threshold)
-    when Upraised(Loftiness = Clout & Radix) <= Threshold & Clout < 64
+    when Clout < 64 & Upraised(Loftiness = Clout & Radix) <= Threshold
 
 Crowning = Int
 
@@ -20,8 +20,8 @@ Figure & Polynomial & Stride -> Slackened
                     Figure(
                       Figures = List(
                         Dyad(
-                          Form = Lessened
-                          & Elder = Initial(Figures(Figure))
+                          Elder = Initial(Figures(Figure))
+                          & Form = Lessened
                           & Younger = Constantly(Stake = Stride)
                         )
                       )
@@ -72,12 +72,12 @@ Polynomial -> Powers
         = Powers
             then Filtered(
                    Figures(Monomial)
-                   & (Form(Figure) = Powering
+                   & (Contains(
+                          Contained = Spelling(Figure)
+                          & List(Powers & (Figure -> Spelling = Spelling(Figure)))
+                        ) = False
                         & Form(Figure = Initial(Figures(Figure))) = Incoming
-                        & Contains(
-                            Contained = Spelling(Figure)
-                            & List(Powers & (Figure -> Spelling = Spelling(Figure)))
-                          ) = False)
+                        & Form(Figure) = Powering)
                  )
       )
   )

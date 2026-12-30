@@ -72,13 +72,13 @@ ProgramLine & Sheets & VerdictSlot -> SealedMovement
     & (Text -> Text = Text(WarnJob(WarnText = "note: not exported: {Text}")))
   )
   SealFault = ""
-    when Sheet(Nth = 5 & Sheets) = ""
+    when (Sheet(Nth = 4 & Sheets) = "" | Sheet(Nth = 9 & Sheets) != "")
+      & Sheet(Nth = 5 & Sheets) = ""
       & Sheet(Nth = 7 & Sheets) = ""
-      & (Sheet(Nth = 4 & Sheets) = "" | Sheet(Nth = 9 & Sheets) != "")
   SealFault = "trapped"
-    when Sheet(Nth = 5 & Sheets) = ""
+    when Sheet(Nth = 4 & Sheets) != ""
+      & Sheet(Nth = 5 & Sheets) = ""
       & Sheet(Nth = 7 & Sheets) = ""
-      & Sheet(Nth = 4 & Sheets) != ""
       & Sheet(Nth = 9 & Sheets) = ""
   SealFault = Sheet(Nth = 5 & Sheets) when Sheet(Nth = 5 & Sheets) != ""
   SealFault = Sheet(Nth = 7 & Sheets)

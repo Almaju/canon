@@ -12,7 +12,7 @@ Arm -> Limb
   Limb = Stem(Named(Type = Variant)) when First(Patterns(Arm)) = Pattern & Pattern = Variant
 
 Arms -> IsPlainly
-  IsPlainly = (Length(Filtered(Arms & (Limb(Arm) = "" | Length(Body(Arm)) != 1))) = 0)
+  IsPlainly = (Length(Filtered(Arms & (Length(Body(Arm)) != 1 | Limb(Arm) = ""))) = 0)
 
 Arrow -> Yielder
   Inner = Notion(Expr = Sole(Body(Arrow)))
@@ -29,8 +29,8 @@ Arrow -> Yielder
       )
       & Steps = List()
     )
-    & Stripe = Conferring
     & Notions = List(Inner)
+    & Stripe = Conferring
     & Titles
   )
 
@@ -42,13 +42,13 @@ Claim = Notion
 Counter = Notion
 
 Expr & Step -> Extended
-  Extended = Forked(Match & Notion(Expr)) when Step = Match & IsPlainly(Arms = Match)
+  Extended = Forked(Match & Notion(Expr)) when IsPlainly(Arms = Match) & Step = Match
   Extended = Invoked(Notions = (Notion(Expr) then Notions(Arguments(Call))) & Title = Stem(Named(Type(Call))))
     when Step = Call
   Extended = Invoked(Notions = (Notion(Expr) then Notions(Arguments(Method))) & Title = Stem(Named(Method)))
     when Step = Method
   Extended = Obscured(Expr(Expr & Steps = (Steps(Expr) then Step)))
-    when Step = Match & IsPlainly(Arms = Match) = False
+    when IsPlainly(Arms = Match) = False & Step = Match
   Extended = Obscured(Expr(Expr & Steps = (Steps(Expr) then Step))) when Step = Try
   Extended = Part(Notion(Expr) & Title = Field) when Step = Field
 
@@ -58,7 +58,7 @@ Expr -> Notion
   Notion = Grounded(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
 
 Expr -> Obscured
-  Obscured = Notion(Expr & Stripe = Unfathomed & Notions = List() & Titles = List())
+  Obscured = Notion(Expr & Notions = List() & Stripe = Unfathomed & Titles = List())
 
 Extended = Notion
 Forked = Notion
@@ -91,8 +91,8 @@ Match & Notion -> Forked
       )
       & Expr(Notion)
     )
-    & Stripe = Forking
     & Notions = (Notion then Bodies)
+    & Stripe = Forking
     & Titles = List(Match & (Arm -> Title = Limb(Arm)))
   )
 
@@ -105,37 +105,37 @@ Notion & Title -> IsNamed
 Notion & Title -> Part
   Part = Notion(
     Expr = Parted(Expr(Notion) & Title)
-    & Stripe = Parting
     & Notions = List(Notion)
+    & Stripe = Parting
     & Titles = List(Title)
   )
 
 Notion -> IsOpen
-  IsOpen = False when Stripe(Notion) = (Tallying | Verbatim | Conferring)
+  IsOpen = False when Stripe(Notion) = (Conferring | Tallying | Verbatim)
   IsOpen = IsOpen(Notions = Taken(Notions(Notion) & 1)) when Stripe(Notion) = Forking
   IsOpen = IsOpen(Notions(Notion)) when Stripe(Notion) = (Invoking | Parting)
   IsOpen = True when Stripe(Notion) = (Naming | Unfathomed)
 
 Notion -> IsUpheld
-  IsUpheld = (Stripe(Notion) = Invoking & Title(Notion) = "True" & Length(Notions(Notion)) = 0)
+  IsUpheld = (Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking & Title(Notion) = "True")
 
 Notion -> Pointed
-  Pointed = "{Encoded(Quoted)}" when Stripe(Notion) = Verbatim & Operand(Expr(Notion)) = Quoted
+  Pointed = "{Encoded(Quoted)}" when Operand(Expr(Notion)) = Quoted & Stripe(Notion) = Verbatim
   Pointed = "{Joint(Mark = " " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))} {
     Title(Notion)
   }"
-    when Stripe(Notion) = Parting & Int(Text = Title(Notion)) = Int
+    when Int(Text = Title(Notion)) = Int & Stripe(Notion) = Parting
   Pointed = "{Tally(Notion)}" when Stripe(Notion) = Tallying
   Pointed = "{Title(Notion)}" when Stripe(Notion) = Naming
   Pointed = "{Title(Notion)}({
     Joint(Mark = " & " & Texts = List(Notions(Notion) & (Notion -> Text = Pointed(Notion))))
   })"
-    when Stripe(Notion) = Invoking
-      | (Stripe(Notion) = Parting & Int(Text = Title(Notion)) = MalformedInt)
+    when (Int(Text = Title(Notion)) = MalformedInt & Stripe(Notion) = Parting)
+      | Stripe(Notion) = Invoking
   Pointed = "…"
-    when Stripe(Notion) = (Forking | Unfathomed | Conferring)
-      | (Stripe(Notion) = Verbatim & Operand(Expr(Notion)) != (Decimal | Quoted))
-  Pointed = Decimal when Stripe(Notion) = Verbatim & Operand(Expr(Notion)) = Decimal
+    when (Operand(Expr(Notion)) != (Decimal | Quoted) & Stripe(Notion) = Verbatim)
+      | Stripe(Notion) = (Conferring | Forking | Unfathomed)
+  Pointed = Decimal when Operand(Expr(Notion)) = Decimal & Stripe(Notion) = Verbatim
 
 Notion -> Tally
   Tally = 0 when Operand(Expr(Notion)) != Number
@@ -180,8 +180,8 @@ Notions -> Leading
 Number -> Counter
   Counter = Notion(
     Expr = Expr(Operand(Number) & Steps = List())
-    & Stripe = Tallying
     & Notions = List()
+    & Stripe = Tallying
     & Titles = List()
   )
 
@@ -193,14 +193,14 @@ Operand -> Grounded
   Grounded = Name(Title = Word) when Operand = Word
   Grounded = Notion(
     Expr = Expr(Operand & Steps = List())
-    & Stripe = Verbatim
     & Notions = List()
+    & Stripe = Verbatim
     & Titles = List()
   )
     when Operand = (Decimal | Quoted)
   Grounded = Obscured(Expr(Operand & Steps = List()))
-    when Operand = (Datum | Markup | Template) | (Operand = Arrow & Length(Body(Arrow)) != 1)
-  Grounded = Yielder(Arrow) when Operand = Arrow & Length(Body(Arrow)) = 1
+    when (Length(Body(Arrow)) != 1 & Operand = Arrow) | Operand = (Datum | Markup | Template)
+  Grounded = Yielder(Arrow) when Length(Body(Arrow)) = 1 & Operand = Arrow
 
 Part = Notion
 Pointed = Text
@@ -209,7 +209,7 @@ Stripe = Conferring | Forking | Invoking | Naming | Parting | Tallying | Unfatho
 Tally = Int
 
 Title -> Name
-  Name = Notion(Expr = Worded(Title) & Stripe = Naming & Notions = List() & Titles = List(Title))
+  Name = Notion(Expr = Worded(Title) & Notions = List() & Stripe = Naming & Titles = List(Title))
 
 Titles = List(Title)
 Worth = Notion

@@ -6,7 +6,7 @@ Registrants -> Schemas
     & Schemas = List(Schema)()
     & (Registrant & Schemas -> Schemas
         Schemas = Schemas
-          when Item(Registrant) = Arrow & (ItemMark(Registrant) = "l" | Length(Parameters(Arrow)) = 0)
+          when (ItemMark(Registrant) = "l" | Length(Parameters(Arrow)) = 0) & Item(Registrant) = Arrow
         Schemas = Schemas then Schema(Arrow & SchemaPlace(Registrant))
           when Item(Registrant) = Arrow & ItemMark(Registrant) != "l" & Length(Parameters(Arrow)) != 0
         Schemas = Schemas when Item(Registrant) = (Signature | Typedef)

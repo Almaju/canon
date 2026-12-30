@@ -4,11 +4,11 @@ Gathered = Int
 
 Gathered & Key & Roster -> Filed
   Filed = Roster(Folio(Folio & Left = Filed(Gathered & Key & Roster = Left(Folio))))
-    when Roster = Folio & Key < Key(Folio)
+    when Key < Key(Folio) & Roster = Folio
   Filed = Roster(Folio(Folio & Right = Filed(Gathered & Key & Roster = Right(Folio))))
-    when Roster = Folio & Key > Key(Folio)
+    when Key > Key(Folio) & Roster = Folio
   Filed = Roster(Folio(Folio & Seats = (Seats(Folio) then Gathered)))
-    when Roster = Folio & Key = Key(Folio)
+    when Key = Key(Folio) & Roster = Folio
   Filed = Roster(Folio(Key & Left = Bare & Right = Bare & Seats = List(Gathered)))
     when Roster = Bare
 
@@ -16,9 +16,9 @@ Key = Int
 
 Key & Roster -> Seating
   Seating = List() when Roster = Bare
-  Seating = Seating(Key & Roster = Left(Folio)) when Roster = Folio & Key < Key(Folio)
-  Seating = Seating(Key & Roster = Right(Folio)) when Roster = Folio & Key > Key(Folio)
-  Seating = Seats(Folio) when Roster = Folio & Key = Key(Folio)
+  Seating = Seating(Key & Roster = Left(Folio)) when Key < Key(Folio) & Roster = Folio
+  Seating = Seating(Key & Roster = Right(Folio)) when Key > Key(Folio) & Roster = Folio
+  Seating = Seats(Folio) when Key = Key(Folio) & Roster = Folio
 
 Left = Roster
 Right = Roster

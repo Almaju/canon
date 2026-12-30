@@ -3,4 +3,4 @@ Title from kinds
 IsBlank = Bool
 
 Notion -> IsBlank
-  IsBlank = (Stripe(Notion) = Invoking & Title(Notion) = "List" & Length(Notions(Notion)) = 0)
+  IsBlank = (Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking & Title(Notion) = "List")

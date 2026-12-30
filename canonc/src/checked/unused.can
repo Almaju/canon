@@ -82,12 +82,12 @@ Item & Ropes -> Reversing
   )
     when Item = Typedef & Shape(Typedef) = Variants
   Reversing = Ropes
-    when Item = Arrow & First(Inputs(Arrow)) = Type & Title(Type = Made(Arrow)) != "JsonKey"
-  Reversing = Ropes when Item = Arrow & First(Inputs(Arrow)) = Nothing
+    when First(Inputs(Arrow)) = Type & Item = Arrow & Title(Type = Made(Arrow)) != "JsonKey"
+  Reversing = Ropes when First(Inputs(Arrow)) = Nothing & Item = Arrow
   Reversing = Ropes when Item = Signature
   Reversing = Ropes when Item = Typedef & Shape(Typedef) = Factors
   Reversing = Tied(Frontier = List("JsonKey") & Holder = Title(Type) & Ropes)
-    when Item = Arrow & First(Inputs(Arrow)) = Type & Title(Type = Made(Arrow)) = "JsonKey"
+    when First(Inputs(Arrow)) = Type & Item = Arrow & Title(Type = Made(Arrow)) = "JsonKey"
 
 Item -> Bounds
   Bounds = Folded(
@@ -188,8 +188,8 @@ Program -> Unused
   Unused = List(Fault)() when Length(Taproots(Program)) = 0
   Unused = Unused(
     Expanse = Reaching(
-      Frontier = (Taproots(Program) then Uses(Items = Equations(Program)))
-      & Expanse = Map(Text & Bool)()
+      Expanse = Map(Text & Bool)()
+      & Frontier = (Taproots(Program) then Uses(Items = Equations(Program)))
       & Ropes(Program)
     )
     & Headers = Skipped(Headers(Program) & Length(Imported(Program)))
@@ -209,24 +209,24 @@ Seeds = Frontier
 
 Step -> Uses
   Uses = List(Field) when Step = Field
-  Uses = List(Text)() when Step = (Call | Method) & Passing(Step) = Nothing
+  Uses = List(Text)() when Passing(Step) = Nothing & Step = (Call | Method)
   Uses = List(Text)() when Step = Try
   Uses = Uses(Arms = Match) when Step = Match
-  Uses = Uses(Passing) when Step = (Call | Method) & Passing(Step) = Passing
+  Uses = Uses(Passing) when Passing(Step) = Passing & Step = (Call | Method)
 
 Swept = Expanse
 Taproots = Frontier
 
 Texts -> IsMade
   IsMade
-    = IsMade(Texts = Skipped(Texts & 1))
-        | (Text != ""
-             & First(Texts) != ""
-             & Contains(
-                 "abcdefghijklmnopqrstuvwxyz"
-                 & Substring(First(Texts) & From = Length(First(Texts)) & To = Length(First(Texts)))
-               ) = True
-             & Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1)))
+    = (Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ" & Substring(Text & From = 1 & To = 1))
+           & Contains(
+               "abcdefghijklmnopqrstuvwxyz"
+               & Substring(First(Texts) & From = Length(First(Texts)) & To = Length(First(Texts)))
+             ) = True
+           & First(Texts) != ""
+           & Text != "")
+        | IsMade(Texts = Skipped(Texts & 1))
     when At(Texts & 2) = Text
   IsMade = False when At(Texts & 2) = Nothing
 

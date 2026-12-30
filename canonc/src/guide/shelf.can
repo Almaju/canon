@@ -6,9 +6,9 @@ Basics = Map(Text & Declared)
 
 Basics & Stock & Text -> IsNamed
   IsNamed
-    = (Length(Text) > 1
-         & Text != "Nothing"
-         & (Value(Key = Text & Map = Stock) != Nothing | Value(Key = Text & Map = Basics) = Nothing))
+    = ((Value(Key = Text & Map = Basics) = Nothing | Value(Key = Text & Map = Stock) != Nothing)
+         & Length(Text) > 1
+         & Text != "Nothing")
 
 Blocks = List(Text)
 Cased = List(Text)
@@ -110,20 +110,20 @@ IsFact & IsPierced & Node & Offer -> Deepened
 
 IsFact & IsPierced & Node & Offer -> Dependences
   Dependences = Deepened(IsFact & IsPierced & Node & Offer)
-    when IsFact = False | Head(Node) != Outcome(Offer)
-  Dependences = List() when IsFact & Head(Node) = Outcome(Offer)
+    when Head(Node) != Outcome(Offer) | IsFact = False
+  Dependences = List() when Head(Node) = Outcome(Offer) & IsFact
 
 IsNamed = Bool
 IsPierced = Bool
 
 IsPierced & Node & Offer -> Direct
+  Direct = List() when Contains(Asks(Offer) & Text(Head(Node))) & IsPierced & Node = Word
+  Direct = List() when Head(Node) = Outcome(Offer) & Node = Asked
+  Direct = List() when IsPierced = False & Node = Word
   Direct = List() when Node != (Asked | Word)
-  Direct = List() when Node = Asked & Head(Node) = Outcome(Offer)
-  Direct = List() when Node = Word & IsPierced & Contains(Asks(Offer) & Text(Head(Node)))
-  Direct = List() when Node = Word & IsPierced = False
-  Direct = List(Text(Word(Asked))) when Node = Asked & Head(Node) != Outcome(Offer)
+  Direct = List(Text(Word(Asked))) when Head(Node) != Outcome(Offer) & Node = Asked
   Direct = List(Text(Word))
-    when Node = Word & IsPierced & Contains(Asks(Offer) & Text(Head(Node))) = False
+    when Contains(Asks(Offer) & Text(Head(Node))) = False & IsPierced & Node = Word
 
 IsRefusing = Bool
 IsServing = Bool
@@ -174,8 +174,8 @@ Leaflets & Owner -> Shelf
   Fair = Filtered(Proofs & IsRefusing(Example & Refused) = False)
   Finals = Filtered(
     Offers
-    & (Value(Key = Text(Outcome(Offer)) & Map = Undergone) = Nothing
-         & Value(Key = Text(Outcome(Offer)) & Map = Names) != Nothing)
+    & (Value(Key = Text(Outcome(Offer)) & Map = Names) != Nothing
+         & Value(Key = Text(Outcome(Offer)) & Map = Undergone) = Nothing)
   )
   Inventory = Garnered(Leaflets & Role = "own")
   Marks = Marked(Titles = Shapes(Inventory))
@@ -222,7 +222,7 @@ Leaflets & Owner -> Shelf
   Undergone = Marked(
     Titles = Filtered(
       Depended
-      & (Value(Key = Text & Map = Yielded) != Nothing & Value(Key = Text & Map = Exposed) = Nothing)
+      & (Value(Key = Text & Map = Exposed) = Nothing & Value(Key = Text & Map = Yielded) != Nothing)
     )
   )
   Witnesses = Witnesses(Inventory = Garnered(Leaflets & Role = "test"))
@@ -237,11 +237,11 @@ Leaflets & Role -> Garnered
 
 Leaflets & Sheets -> Collected | Unread
   Collected = Collected(Leaflets = (Leaflets then Leaflet(Inventory & Role)) & Sheets = Skipped(Sheets & 3))
-    when Length(Sheets) != 0 & Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Inventory
+    when Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Inventory & Length(Sheets) != 0
   Collected = Leaflets when Length(Sheets) = 0
   Role = Text(Sheet(Nth = 1 & Sheets))
   Unread = "{Sheet(Nth = 2 & Sheets)}:{SpotText(SourceText = Sheet(Nth = 3 & Sheets) & Text(Unread))}"
-    when Length(Sheets) != 0 & Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Unread
+    when Inventory(Role & Source = Sheet(Nth = 3 & Sheets)) = Unread & Length(Sheets) != 0
 
 Marked = Map(Text & Bool)
 Marks = Map(Text & Bool)

@@ -35,5 +35,5 @@ Nodes & Setting & State -> Funnelled | Nothing
   Conduit = Lone(Nodes = Skipped(Nodes & Entry - 1))
   Entry = Entry(Glossary(Setting) & Nodes & Scope(State))
   Funnelled = Funnel(Conduit & Kind & Node = Lone(Nodes = Skipped(Nodes & 2 - Entry)) & Setting & State)
-    when Length(Nodes) = 2 & First(Goings(Glossary(Setting) & Node = Conduit & Scope(State))) = Kind
+    when First(Goings(Glossary(Setting) & Node = Conduit & Scope(State))) = Kind & Length(Nodes) = 2
   Nothing when Length(Nodes) != 2

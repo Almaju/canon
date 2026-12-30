@@ -1,10 +1,10 @@
 Bay from solved
 
-IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(!(") = False
-IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(!+") = False
-IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(!,") = True
-IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "!(") = True
-IsFewer(ItemSpan = 2 & GivenWord = "!(!+" & NewWord = "") = True
+IsFewer(GivenWord = "!(!+" & ItemSpan = 2 & NewWord = "!(!(") = False
+IsFewer(GivenWord = "!(!+" & ItemSpan = 2 & NewWord = "!(!+") = False
+IsFewer(GivenWord = "!(!+" & ItemSpan = 2 & NewWord = "!(!,") = True
+IsFewer(GivenWord = "!(!+" & ItemSpan = 2 & NewWord = "!(") = True
+IsFewer(GivenWord = "!(!+" & ItemSpan = 2 & NewWord = "") = True
 IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!)!+") = True
 IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!)#,") = True
 IsNearby(ItemSpan = 2 & NearWords = " !(!+ " & SymbolWord = "!*!+") = False

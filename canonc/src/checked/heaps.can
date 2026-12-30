@@ -19,8 +19,8 @@ Heaps = Faults
 IsHeap = Bool
 
 Item -> IsHeap
-  IsHeap = (Length(Factors) = 1 & Exponent(Type) != 1)
-    when Item = Typedef & Shape(Typedef) = Factors & First(Factors) = Type
+  IsHeap = (Exponent(Type) != 1 & Length(Factors) = 1)
+    when First(Factors) = Type & Item = Typedef & Shape(Typedef) = Factors
+  IsHeap = False when First(Factors) = Nothing & Item = Typedef & Shape(Typedef) = Factors
   IsHeap = False when Item = (Arrow | Signature)
-  IsHeap = False when Item = Typedef & Shape(Typedef) = Factors & First(Factors) = Nothing
   IsHeap = False when Item = Typedef & Shape(Typedef) = Variants

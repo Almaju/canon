@@ -2,11 +2,11 @@ Bay from solved
 
 Bay & InnerMask & OuterMask -> SpoiltBay
   SpoiltBay = Bay
-    when Bay > Length(Text = InnerMask)
-      | (SignCode(Bay & Text = InnerMask) = 49 & SignCode(Bay & Text = OuterMask) != 49)
+    when (SignCode(Bay & Text = InnerMask) = 49 & SignCode(Bay & Text = OuterMask) != 49)
+      | Bay > Length(Text = InnerMask)
   SpoiltBay = SpoiltBay(Bay = Bay + 1 & InnerMask & OuterMask)
-    when Bay <= Length(Text = InnerMask)
-      & (SignCode(Bay & Text = InnerMask) != 49 | SignCode(Bay & Text = OuterMask) = 49)
+    when (SignCode(Bay & Text = InnerMask) != 49 | SignCode(Bay & Text = OuterMask) = 49)
+      & Bay <= Length(Text = InnerMask)
 
 InnerMask = RowMask
 

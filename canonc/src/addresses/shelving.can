@@ -110,8 +110,8 @@ Shelving = List(Law)
 
 Stakes & Title & View -> IsOccasional
   IsOccasional
-    = (IsEven(Stakes) = False
-         & Contains(Titles(View) & Contained = Title) = False
+    = (Contains(Titles(View) & Contained = Title) = False
+         & IsEven(Stakes) = False
          & Length(Entireties(Stakes = Belongings(Stakes & Title))) != 0
          & Length(Reasons(Laws = Lawful(Stakes = Entireties(Stakes = Belongings(Stakes & Title))))) = Length(Entireties(Stakes = Belongings(Stakes & Title))))
 

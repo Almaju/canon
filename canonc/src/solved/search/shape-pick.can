@@ -5,14 +5,14 @@ AtomWord = SymbolWord
 Bay & ItemSpan & PartCombo & Plots & RunWords -> ProlongedRun
   PartWord = Bundle(Bay & Bundles = RunWords(PartCombo))
   ProlongedRun = " "
-    when RunWord != " "
+    when IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun) = False
       & PartWord != " "
-      & IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun) = False
-  ProlongedRun = " " when RunWord = " " | PartWord = " "
+      & RunWord != " "
+  ProlongedRun = " " when PartWord = " " | RunWord = " "
   ProlongedRun = WovenRun
-    when RunWord != " "
+    when IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun)
       & PartWord != " "
-      & IsNearby(ItemSpan & NearWords = NearbyText(Bay & Plots) & SymbolWord = WovenRun)
+      & RunWord != " "
   RunWord = Bundle(Bay & Bundles = RunWords)
   WovenRun = SymbolWord(ItemSpan & LeftWord = RunWord & RightWord = PartWord)
 
@@ -23,13 +23,13 @@ Bay & Plots -> NearbyText
 Bay & PoolShapes & StrandedHead -> StrandedAtoms
   AtomWord = Bundle(Bay & Bundles = ShapeWords(TermShape(PoolShape)))
     when First(PoolShapes) = PoolShape
-  StrandedAtoms = " " when First(PoolShapes) = PoolShape & (AtomWord = " " | Length(AtomWord) != 1)
+  StrandedAtoms = " " when (AtomWord = " " | Length(AtomWord) != 1) & First(PoolShapes) = PoolShape
   StrandedAtoms = StrandedAtoms(
     Bay
     & PoolShapes = Skipped(PoolShapes & 1)
     & StrandedHead = "{StrandedHead}{AtomWord}"
   )
-    when First(PoolShapes) = PoolShape & AtomWord != " " & Length(AtomWord) = 1
+    when AtomWord != " " & First(PoolShapes) = PoolShape & Length(AtomWord) = 1
   StrandedAtoms = StrandedHead when First(PoolShapes) = Nothing
 
 Bays & Skill -> PartTokens

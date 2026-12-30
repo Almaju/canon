@@ -84,7 +84,9 @@ Branch & Casts & Setting & State & Verdict -> Rebranched
   Rebranched = Respoken(
     Casts
     & Renames = Fresh(
-        Renames = Renames(Casts & Glossary(Setting) & Kind(Telling) & Node(Telling) & State)
+        Node(Telling)
+        & Renames = Renames(Casts & Glossary(Setting) & Kind(Telling) & Node(Telling) & State)
+        & Setting
         & State
       )
     & Setting(Branch & Setting)
@@ -105,7 +107,13 @@ Casts & Renames & Setting & State & Telling & Vacant -> Respoken
   Respelt = Decision(
     Casts
     & Setting
-    & State = Rebound(IsBound = Vacant & Renames & State & Title = Title(Head(Kind(Telling))))
+    & State = Rebound(
+        IsBound = Vacant
+        & Node(Telling)
+        & Renames
+        & State
+        & Title = Title(Head(Kind(Telling)))
+      )
   )
   Respoken = Decision(
     Respelt
@@ -122,15 +130,18 @@ Casts & Setting & State & Verdict -> Cleft | Fault
     Arms = List()
     & Branches = Branches(
         Glossary(Setting)
-        & Laws = List(Casts & (Cased -> Law = Law(Cased)))
+        & Laws = List(Parties & (Cased -> Law = Law(Cased)))
         & State(Moved)
         & Verdict
       )
-    & Casts
+    & Casts = Parties
     & Setting
     & State(Moved)
     & Traces = List()
     & Verdict
+  )
+  Binders = Binders(
+    Branches(Glossary(Setting) & Laws = List(Casts & (Cased -> Law = Law(Cased))) & State & Verdict)
   )
   Cleft = Sheathed(
     Asides(Moved)
@@ -140,21 +151,17 @@ Casts & Setting & State & Verdict -> Cleft | Fault
       )
     & Setting
   )
-  Moved = Moving(
-    Binders(
-      Branches(
-        Glossary(Setting)
-        & Laws = List(Casts & (Cased -> Law = Law(Cased)))
-        & State
-        & Verdict
-      )
-    )
-    & Casts
-    & Moved(Asides = List() & State)
+  Moved = Moving(Binders & Casts = Parties & Moved(Asides = List() & State) & Node = About & Setting)
+  Parties = Casts when IsLaw(Setting)
+  Parties = Parties(
+    Casts
     & Node = About
     & Setting
+    & State
+    & Titles = Unrepeated(Titles = Sorted(Renamings(Casts & Node = About)))
   )
-  Pondered = Pondered(Casts & Setting & State(Moved) & Verdict)
+    when IsLaw(Setting) = False
+  Pondered = Pondered(Casts = Parties & Setting & State(Moved) & Verdict)
 
 Casts & Setting & State & Verdict -> Pondered
   Pondered = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when Verdict = (No | Yes)
@@ -184,15 +191,21 @@ Doubted = Coerced
 Fresh = Renames
 Gauged = Coerced
 
-IsBound & Renames & State & Title -> Rebound
-  Rebound = Rechristened when Length(Renames) != 0 & (IsBound | Title = "")
+IsBound & Node & Renames & State & Title -> Rebound
+  Rebound = Rechristened when (IsBound | Title = "") & Length(Renames) != 0
   Rebound = State when Length(Renames) = 0
   Rebound = State(
     State = Rechristened
     & Readings = Filtered(Readings(Rechristened) & Title(Reading) != Title)
   )
-    when Length(Renames) != 0 & IsBound = False & Title != ""
-  Rechristened = Folded(Renames & State & (State & Title -> State = Bound(Kind = Simple(Title) & State & Title)))
+    when IsBound = False & Length(Renames) != 0 & Title != ""
+  Rechristened = Folded(
+    Renames
+    & State
+    & (State & Title -> State
+        = Lent(Node & State = Bound(Kind = Simple(Title) & State & Title) & Title)
+      )
+  )
 
 IsTallied & Setting & Sizing & State -> Gauged
   Gauged = Coerced(
@@ -207,9 +220,14 @@ IsTallied & Setting & Sizing & State -> Gauged
   Gauged = Coerced(Expr(Principal) & Traces(Principal)) when IsTallied
   Principal = Principal(Node(Sizing) & Setting & State)
 
+Node & Renames & Setting & State -> Fresh
+  Fresh = Filtered(Renames & (IsBound(State & Title) = False | Length(Lodged(Node & State & Title)) != 0))
+    when IsLaw(Setting) = False
+  Fresh = Filtered(Renames & IsBound(State & Title) = False) when IsLaw(Setting)
+
 Node & Setting & State -> Doubted
   Doubted = Coerced(Expr(Principal) & Traces(Principal))
-    when Node = Comparison & First(Sides(Comparison)) = Nothing
+    when First(Sides(Comparison)) = Nothing & Node = Comparison
   Doubted = Coerced(Expr(Principal) & Traces(Principal)) when Node != Comparison
   Doubted = Paralleled(
     Left = Subject(Comparison)
@@ -218,7 +236,7 @@ Node & Setting & State -> Doubted
     & Setting
     & State
   )
-    when Node = Comparison & First(Sides(Comparison)) = Side
+    when First(Sides(Comparison)) = Side & Node = Comparison
   Principal = Principal(Node & Setting & State)
 
 Pondered = Coerced
@@ -226,10 +244,6 @@ Rebound = State
 Rebranched = Decision
 Recent = Telling
 Rechristened = State
-
-Renames & State -> Fresh
-  Fresh = Filtered(Renames & IsBound(State & Title) = False)
-
 Respelt = Decision
 Respoken = Decision
 Reworn = Body

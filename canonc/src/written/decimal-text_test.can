@@ -1,0 +1,17 @@
+DecimalText from written
+
+DecimalText(Numeral = "0.0") = "0.0"
+DecimalText(Numeral = "0.0000001") = "1e-7"
+DecimalText(Numeral = "0.00001") = "0.00001"
+DecimalText(Numeral = "007.250") = "7.25"
+DecimalText(Numeral = "0e5") = "0.0"
+DecimalText(Numeral = "10.0") = "10.0"
+DecimalText(Numeral = "10e299") = "1e300"
+DecimalText(Numeral = "12.5e3") = "12500.0"
+DecimalText(Numeral = "125e-1") = "12.5"
+DecimalText(Numeral = "1e0") = "1.0"
+DecimalText(Numeral = "1e21") = "1e21"
+DecimalText(Numeral = "1e6") = "1000000.0"
+PlainDecimal(Numeral = "0.5e3") = "500.0"
+PlainDecimal(Numeral = "1.0e-6") = "0.000001"
+PlainDecimal(Numeral = "1e22") = "10000000000000000000000.0"

@@ -38,18 +38,18 @@ Arguments & Pass & Title -> Dispatch
     when Bonding(Passage(Pass)) = ""
 
 Arguments & Pass & Title -> Ordained
-  IsPlacid = (Length(Arguments) = 1 & IsSolid(Leader(Arguments)) & Operation(Pass) = Nothing)
+  IsPlacid = (IsSolid(Leader(Arguments)) & Length(Arguments) = 1 & Operation(Pass) = Nothing)
   Ordained = Built(
     Expr = Leader(Arguments)
     & Step = Method(Arguments = Skipped(Arguments & 1) & Named = Naturally(Passage(Pass)))
   )
-    when Length(Arguments) != 0 & Hook(Passage(Pass)) != "" & Naturally(Passage(Pass)) != "new"
+    when Hook(Passage(Pass)) != "" & Length(Arguments) != 0 & Naturally(Passage(Pass)) != "new"
   Ordained = Built(Arguments & Title = Cored(Title))
-    when Length(Arguments) = 0 | (Hook(Passage(Pass)) != "" & Naturally(Passage(Pass)) = "new")
+    when (Hook(Passage(Pass)) != "" & Naturally(Passage(Pass)) = "new") | Length(Arguments) = 0
   Ordained = Built(Arguments & Title = Verbal(Pass & Title))
-    when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid
+    when Hook(Passage(Pass)) = "" & IsPlacid & Length(Arguments) != 0
   Ordained = Sending(Arguments & Title = Verbal(Pass & Title))
-    when Length(Arguments) != 0 & Hook(Passage(Pass)) = "" & IsPlacid = False
+    when Hook(Passage(Pass)) = "" & IsPlacid = False & Length(Arguments) != 0
 
 Arguments -> Leader
   Leader = Expr when First(Arguments) = Expr
@@ -102,15 +102,15 @@ Fills & Node & Nodes & Offered & Setting & Sought & Title -> Misgivings
           & Wanted = Foremost(Kinds = Sought)
         )
         then Quandaries(Fills & Node & Offered & Setting & Sought & Title)
-    when Length(Fills) = 1 & First(Fills) = Fill
-  Misgivings = List() when Length(Fills) = 1 & First(Fills) = Nothing
+    when First(Fills) = Fill & Length(Fills) = 1
+  Misgivings = List() when First(Fills) = Nothing & Length(Fills) = 1
   Misgivings = Quandaries(Fills & Node & Offered & Setting & Sought & Title) when Length(Fills) != 1
 
 Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> Misnamed
   IsMisnamed
-    = (Manner = Naming
-         & IsLaw(Setting) = False
+    = (IsLaw(Setting) = False
          & Length(Filtered(Nodes & (Node = Called))) = 0
+         & Manner = Naming
          & Suiting(Glossary & Kind & Wanted = Simple(Title)) != "none")
   Misnamed = List(
     Fault(
@@ -130,8 +130,8 @@ Glossary & Node & Passage & State -> Trespasses
         then List(
                Filtered(
                  World(Passage)
-                 & (IsFree(State) = False
-                      & Contains(Contained = Title(Head(Node)) & Touched(State)) = False)
+                 & (Contains(Contained = Title(Head(Node)) & Touched(State)) = False
+                      & IsFree(State) = False)
                )
                & (Node -> Trace
                    = Trace(
@@ -142,7 +142,7 @@ Glossary & Node & Passage & State -> Trespasses
                      )
                  )
              )
-    when Length(World(Passage)) != 0 & Heralding(Glossary & Passage) = 0
+    when Heralding(Glossary & Passage) = 0 & Length(World(Passage)) != 0
   Trespasses = List() when Heralding(Glossary & Passage) != 0 | Length(World(Passage)) = 0
 
 IsComparing = Bool

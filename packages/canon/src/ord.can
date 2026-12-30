@@ -1,8 +1,8 @@
 Float 1 & Float 2 -> Order
-  Order = Equal when (Float 1 < Float 2) = False & Float 2 != Float 2 & Float 1 != Float 1
-  Order = Equal when (Float 1 < Float 2) = False & Float 2 = Float 2 & Float 1 = Float 2
-  Order = Greater when (Float 1 < Float 2) = False & Float 2 = Float 2 & Float 1 != Float 2
-  Order = Less when (Float 1 < Float 2) = False & Float 2 != Float 2 & Float 1 = Float 1
+  Order = Equal when (Float 1 < Float 2) = False & Float 1 != Float 1 & Float 2 != Float 2
+  Order = Equal when (Float 1 < Float 2) = False & Float 1 = Float 2 & Float 2 = Float 2
+  Order = Greater when (Float 1 < Float 2) = False & Float 1 != Float 2 & Float 2 = Float 2
+  Order = Less when (Float 1 < Float 2) = False & Float 1 = Float 1 & Float 2 != Float 2
   Order = Less when Float 1 < Float 2
 
 Int 1 & Int 2 -> Order

@@ -39,10 +39,10 @@ OwnAnswers = RosterRows
 Place & RuledRows -> WrittenPlace
   PlaceParts = Split(Separator = "." & Text = Place)
   WrittenPlace = Linked(Mark = "." & Texts = (List(Text(SchemaPlace(RuledRow))) then Skipped(PlaceParts & 1)))
-    when RuledRow(PlaceParts & RuledRows) = RuledRow & Contains(SchemaPlace(RuledRow) & ".") = False
+    when Contains(SchemaPlace(RuledRow) & ".") = False & RuledRow(PlaceParts & RuledRows) = RuledRow
   WrittenPlace = Place when RuledRow(PlaceParts & RuledRows) = Nothing
   WrittenPlace = SchemaPlace(RuledRow)
-    when RuledRow(PlaceParts & RuledRows) = RuledRow & Contains(SchemaPlace(RuledRow) & ".")
+    when Contains(SchemaPlace(RuledRow) & ".") & RuledRow(PlaceParts & RuledRows) = RuledRow
 
 PlaceParts = Texts
 
@@ -54,14 +54,14 @@ RosterBook = Spellbook
 
 RosterRow & Spellbook -> JudgedItem
   ClearedItem = Item(Arrow(Arrow & Body = List(Expr)()))
-    when Item(RosterRow) = Arrow & IsOwnRow(RosterRow) = False & IsBundledRow(RosterRow)
+    when IsBundledRow(RosterRow) & IsOwnRow(RosterRow) = False & Item(RosterRow) = Arrow
   ClearedItem = Item(RosterRow)
-    when Item(RosterRow) != Arrow | IsOwnRow(RosterRow) | IsBundledRow(RosterRow) = False
+    when IsBundledRow(RosterRow) = False | IsOwnRow(RosterRow) | Item(RosterRow) != Arrow
   JudgedItem = ClearedItem when Length(Keys(Spellbook)) = 0
   JudgedItem = RespelledItem(Item = ClearedItem & Spellbook) when Length(Keys(Spellbook)) != 0
 
 RosterRow -> IsAbroadRow
-  IsAbroadRow = (ItemMark(RosterRow) = "x" & IsOwnRow(RosterRow) = False)
+  IsAbroadRow = (IsOwnRow(RosterRow) = False & ItemMark(RosterRow) = "x")
 
 RosterRow -> IsSaidRow
   IsSaidRow = (ItemMark(RosterRow) = ("l" | "x"))
@@ -76,7 +76,7 @@ RosterRows -> ActBook
   ActBook = Folded(
     Filtered(
       RosterRows
-      & (IsBoundRow(RosterRow) & BindingName(RosterRow) != ItemTitle(Item(RosterRow)))
+      & (BindingName(RosterRow) != ItemTitle(Item(RosterRow)) & IsBoundRow(RosterRow))
     )
     & Spellbook = Map(Text & Text)()
     & (RosterRow & Spellbook -> Spellbook
@@ -109,21 +109,21 @@ RuledRows & Sheets -> Program | Unread
     Abroad = SaidItems(RuledRows = Filtered(RuledRows & IsAbroadRow(RosterRow)))
     & Capabilities = CapabilityNames(RosterRows = RuledRows)
     & Equations = SaidItems(
-        RuledRows = Filtered(RuledRows & (IsSaidRow(RosterRow) & IsAbroadRow(RosterRow) = False))
+        RuledRows = Filtered(RuledRows & (IsAbroadRow(RosterRow) = False & IsSaidRow(RosterRow)))
       )
     & Imported = SaidItems(
-        RuledRows = Filtered(RuledRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow) = False))
+        RuledRows = Filtered(RuledRows & (IsOwnRow(RosterRow) = False & IsSaidRow(RosterRow) = False))
       )
     & IsLibrary = (Sheet(Nth = 3 & Sheets) != "")
     & Lexicon = Lines(Sheet(Nth = 4 & Sheets))
     & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 5))
     & Moorings(RowMoorings(RuledRows))
     & Operations = List(
-        Filtered(RuledRows & Substring(Text = RowFlags(RosterRow) & From = 5 & To = 5) = "f")
+        Filtered(RuledRows & Substring(From = 5 & Text = RowFlags(RosterRow) & To = 5) = "f")
         & (RosterRow -> Text = Title(Item(RosterRow)))
       )
     & Own = SaidItems(
-        RuledRows = Filtered(RuledRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow)))
+        RuledRows = Filtered(RuledRows & (IsOwnRow(RosterRow) & IsSaidRow(RosterRow) = False))
       )
     & Shelf = Lines(Sheet(Nth = 5 & Sheets))
   )
@@ -157,9 +157,9 @@ Sentence = Text
 Sheets -> RuledRows
   RosterRows = RosterRows(Sheets)
   RuledRows
-    = Filtered(RosterRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow) = False))
-        then Filtered(RosterRows & (IsSaidRow(RosterRow) = False & IsOwnRow(RosterRow)))
-        then Filtered(RosterRows & (IsSaidRow(RosterRow) & IsAbroadRow(RosterRow) = False))
+    = Filtered(RosterRows & (IsOwnRow(RosterRow) = False & IsSaidRow(RosterRow) = False))
+        then Filtered(RosterRows & (IsOwnRow(RosterRow) & IsSaidRow(RosterRow) = False))
+        then Filtered(RosterRows & (IsAbroadRow(RosterRow) = False & IsSaidRow(RosterRow)))
         then Filtered(RosterRows & IsAbroadRow(RosterRow))
 
 WrittenPlace = Text

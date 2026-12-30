@@ -25,14 +25,14 @@ Booty = Hoard & Trophies
 Booty & Edict & Locus -> Halting | Rebuff
   Halting = Locus
     when Direction(Edict) != Curio
-      & Temper(Edict) = Infallible
       & Packed(Expr = Locus) = Packed(Expr = Worded(Title = "Int"))
+      & Temper(Edict) = Infallible
   Halting = Turned(Expr = Locus & Title = "ParsePos")
     when Direction(Edict) != Curio & Temper(Edict) != Infallible
   Halting = Turned(Expr = Locus & Title(Edict))
     when Direction(Edict) != Curio
-      & Temper(Edict) = Infallible
       & Packed(Expr = Locus) != Packed(Expr = Worded(Title = "Int"))
+      & Temper(Edict) = Infallible
   Halting = Turned(Expr = Turned(Expr = Hoard(Booty) & Title(Edict)) & Title = "Ok")
     when Direction(Edict) = Curio & Length(Trophies(Booty)) = 0
   Rebuff = "{Title(Edict)}: the text may end before {Hoarded(Curio)} is complete"
@@ -56,7 +56,7 @@ Booty & Interpreter & Locus & Locution & Morsel -> Outsourced | Rebuff
       )
     & Locution
   )
-    when IsUnerring & IsKeepsake(Morsel) = False
+    when IsKeepsake(Morsel) = False & IsUnerring
   Outsourced = Piped(
     Arguments = (Endowment(Booty & Edict) then Commencement(Interpreter & Locus & Morsel))
     & Expr = Piped(
@@ -74,13 +74,13 @@ Booty & Interpreter & Locus & Locution & Morsel -> Outsourced | Rebuff
           )
       )
   )
-    when IsUnerring = False
+    when (IsCursory(Edict) = False | Length(Locution) != 0)
+      & IsUnerring = False
       & Temper(Edict) != Infallible
-      & (Length(Locution) != 0 | IsCursory(Edict) = False)
   Outsourced = Piped(Arguments = List(Worded(Title = "String")) & Expr = Locus & Title = Denomination(Morsel))
-    when IsUnerring = False & Temper(Edict) != Infallible & Length(Locution) = 0 & IsCursory(Edict)
+    when IsCursory(Edict) & IsUnerring = False & Length(Locution) = 0 & Temper(Edict) != Infallible
   Rebuff = "{Title(Edict(Interpreter))}: {Denomination(Morsel)} cannot fail and is not worth keeping"
-    when IsUnerring & IsKeepsake(Morsel)
+    when IsKeepsake(Morsel) & IsUnerring
   Rebuff = "{Title(Edict(Interpreter))}: {Denomination(Morsel)} may fail"
     when IsUnerring = False & Temper(Edict) = Infallible
 

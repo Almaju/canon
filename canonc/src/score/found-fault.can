@@ -10,7 +10,7 @@ BlockPlace & CountLines & ItemNth -> ItemSpot
   )
     when First(CountLines) = Text & ItemNth > PlainNumber(Text) & ItemNth >= 1
   ItemSpot = ItemSpot(BlockPlace & InnerNth = ItemNth)
-    when First(CountLines) = Text & 1 <= ItemNth <= PlainNumber(Text)
+    when 1 <= ItemNth <= PlainNumber(Text) & First(CountLines) = Text
   ItemSpot = ItemSpot(BlockPlace = 0 & InnerNth = 0) when First(CountLines) = Nothing | ItemNth < 1
 
 CountLines = List(Text)

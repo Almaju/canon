@@ -28,11 +28,11 @@ Bay & LetterOrder & Text -> PickedSigns
 
 Bay & LetterRank & LetterRanks -> LowerTally
   IsLower
-    = (SignCode(Bay & Text = LetterRanks) < LetterRank
-         & Contains(
-             Text = Substring(Text = LetterRanks & From = 1 & To = Bay - 1)
-             & Substring(Text = LetterRanks & From = Bay & To = Bay)
-           ) = False)
+    = (Contains(
+           Text = Substring(From = 1 & Text = LetterRanks & To = Bay - 1)
+           & Substring(From = Bay & Text = LetterRanks & To = Bay)
+         ) = False
+         & SignCode(Bay & Text = LetterRanks) < LetterRank)
   LowerTally = 0 when Bay > Length(LetterRanks)
   LowerTally = LowerTally(Bay = Bay + 1 & LetterRank & LetterRanks)
     when Bay <= Length(LetterRanks) & IsLower = False
@@ -61,9 +61,9 @@ IsLower = Bool
 
 LetterOrder & SearchCode -> QueryOrder
   QueryOrder = "{LetterOrder}{WholeSign(SignCode = SearchCode)}"
-    when SearchCode >= 40 & Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = False
+    when Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) = False & SearchCode >= 40
   QueryOrder = LetterOrder
-    when SearchCode < 40 | Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode))
+    when Contains(Text = LetterOrder & WholeSign(SignCode = SearchCode)) | SearchCode < 40
 
 LetterOrder & SignCode -> RenamedCode
   RenamedCode = SignCode when SignCode < 40

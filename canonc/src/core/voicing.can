@@ -6,7 +6,7 @@ State & Uttered from decision
 Node & Setting & State & Title -> Voicing
   Said = Said(Glossary(Setting) & Scope(State) & Title)
   Voicing = Barren(Message = "`{Title}` is not known here: nothing the header names has one" & Node)
-    when Said = Loose & IsFree(State) = False
+    when IsFree(State) = False & Said = Loose
   Voicing = Hailed(
     Node
     & Nodes = List(Owners(Replied) & (Owner -> Node = Node(Word = Owner)))
@@ -30,6 +30,6 @@ Node & Setting & State & Title -> Voicing
   Voicing = Valued(Expr = Uttered(State & Title) & Kind(Bounded) & Traces = List())
     when Said = Bounded
   Voicing = Valued(Expr = Worded(Title = Cored(Title)) & Kind = Simple(Title) & Traces = List())
-    when Said = Loose & IsFree(State)
+    when IsFree(State) & Said = Loose
 
 Voicing = Valued

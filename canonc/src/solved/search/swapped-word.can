@@ -11,7 +11,7 @@ Bay & BlockCode & ItemSpan & RebuiltHead & SymbolWord & WithWord -> RebuiltWord
         SwappedAtom(
           BlockCode
           & ItemSpan
-          & Text = Substring(Text = SymbolWord & From = Bay & To = Bay)
+          & Text = Substring(From = Bay & Text = SymbolWord & To = Bay)
           & WithWord
         )
       }"
@@ -39,7 +39,7 @@ Bay & BlockCode & ItemSpan & WithWord & WordItem -> SwappedAtoms
     SwappedAtom(
       BlockCode
       & ItemSpan
-      & Text = Substring(Text = WordItem & From = Bay & To = Bay)
+      & Text = Substring(From = Bay & Text = WordItem & To = Bay)
       & WithWord
     )
   }{SwappedAtoms(Bay = Bay + 1 & BlockCode & ItemSpan & WithWord & WordItem)}"
@@ -62,15 +62,15 @@ BlockCode & ItemSpan & WithWord & WordItem -> SwappedItem
   SwappedItem = "#{SwappedAtoms(Bay = 2 & BlockCode & ItemSpan & WithWord & WordItem)}"
     when StartsWith(WordItem & "#")
   SwappedItem = EndRest(ItemSpan & SideShift = ItemShift & WithWord)
-    when StartsWith(WordItem & "#") = False & ItemShift = (1 | 2)
-  SwappedItem = WithWord when StartsWith(WordItem & "#") = False & ItemShift = 0
-  SwappedItem = WordItem when StartsWith(WordItem & "#") = False & ItemShift != (0 | 1 | 2)
+    when ItemShift = (1 | 2) & StartsWith(WordItem & "#") = False
+  SwappedItem = WithWord when ItemShift = 0 & StartsWith(WordItem & "#") = False
+  SwappedItem = WordItem when ItemShift != (0 | 1 | 2) & StartsWith(WordItem & "#") = False
 
 BlockCode & SymbolWord -> IsTouched
   IsTouched
-    = Contains(Text = SymbolWord & Sign(Bay = BlockCode - 40))
+    = Contains(Text = SymbolWord & Sign(Bay = BlockCode - 38))
         | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 39))
-        | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 38))
+        | Contains(Text = SymbolWord & Sign(Bay = BlockCode - 40))
 
 EndAtom = Text
 EndItem = WordItem
@@ -83,7 +83,7 @@ ItemShift = Int
 ItemSpan & SideShift & WithWord -> EndAtom
   EndAtom = Sign(Bay = SignCode(Bay = 2 & Text = EndItem) - 40 + SideShift)
     when StartsWith(EndItem & "#") = False
-  EndAtom = Substring(Text = EndItem & From = 2 & To = 2) when StartsWith(EndItem & "#")
+  EndAtom = Substring(From = 2 & Text = EndItem & To = 2) when StartsWith(EndItem & "#")
   EndItem = EndItem(ItemSpan & SideShift & WithWord)
 
 ItemSpan & SideShift & WithWord -> EndItem
@@ -96,9 +96,9 @@ ItemSpan & SideShift & WithWord -> EndRest
   EndLeft = "" when StartsWith(EndItem & "#")
   EndLeft = BlockItem(ItemSpan & SignCode = SignCode(Bay = 2 & Text = EndItem) + SideShift)
     when StartsWith(EndItem & "#") = False
-  EndRest = "{EndLeft}{Substring(Text = WithWord & From = ItemSpan + 1 & To = Length(WithWord))}"
+  EndRest = "{EndLeft}{Substring(From = ItemSpan + 1 & Text = WithWord & To = Length(WithWord))}"
     when SideShift = 1
-  EndRest = "{Substring(Text = WithWord & From = 1 & To = Length(WithWord) - ItemSpan)}{EndLeft}"
+  EndRest = "{Substring(From = 1 & Text = WithWord & To = Length(WithWord) - ItemSpan)}{EndLeft}"
     when SideShift != 1
 
 RebuiltHead = SymbolWord

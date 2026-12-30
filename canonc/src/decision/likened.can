@@ -51,15 +51,15 @@ Probe & Sides & Subject -> Sidewise
     = Aimed(Node = Subject & Probe)
         then Aimed(Node(Side) & Probe)
         then Sidewise(Sides = Skipped(Sides & 1) & Probe & Subject = Node(Side))
-    when First(Sides) = Side
-      & (Operator(Side) != ("!=" | "=") | (Subject != Node(Probe) & Node(Side) != Node(Probe)))
+    when ((Node(Side) != Node(Probe) & Subject != Node(Probe)) | Operator(Side) != ("!=" | "="))
+      & First(Sides) = Side
   Sidewise
     = Facet(Node = Subject)
         then Facet(Node(Side))
         then Sidewise(Sides = Skipped(Sides & 1) & Probe & Subject = Node(Side))
-    when First(Sides) = Side
+    when (Node(Side) = Node(Probe) | Subject = Node(Probe))
+      & First(Sides) = Side
       & Operator(Side) = ("!=" | "=")
-      & (Subject = Node(Probe) | Node(Side) = Node(Probe))
   Sidewise = List() when First(Sides) = Nothing
 
 Sidewise = List(Node)

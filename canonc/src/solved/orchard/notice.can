@@ -7,13 +7,13 @@ Appraisal & Perch -> ListMaxim | Rebuff
   EntryPlace = StrandPlace(Text = FieldName & Texts = Entwined(Perch))
   FieldName = Bundle(Bay = 1 & Bundles = Wreath(Appraisal))
   IsField
-    = (Length(Wreath(Appraisal)) = 1
+    = (FieldName != Anchor(Perch)
          & IsKnot(Text = FieldName) = False
-         & FieldName != Anchor(Perch))
-  ListMaxim = Maxim(Maxim(Text = "list") & Bay = EntryPlace) when IsField & EntryPlace != 0
+         & Length(Wreath(Appraisal)) = 1)
+  ListMaxim = Maxim(Maxim(Text = "list") & Bay = EntryPlace) when EntryPlace != 0 & IsField
   ListMaxim = Maxim(Maxim(Text = "word") & Appraisal)
-    when IsField = False & (IsSorted(Perch) = False | Length(Wreath(Appraisal)) <= 1)
-  Rebuff = "the image must match the element type" when IsField & EntryPlace = 0
+    when (IsSorted(Perch) = False | Length(Wreath(Appraisal)) <= 1) & IsField = False
+  Rebuff = "the image must match the element type" when EntryPlace = 0 & IsField
   Rebuff = "the result may be out of order or hold a key twice"
     when IsField = False & IsSorted(Perch) & Length(Wreath(Appraisal)) > 1
 
@@ -35,11 +35,11 @@ Notion & Perch & Sight -> CaseNotice | Rebuff
 Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
   FirstInput = Leading(Notions(Notion))
   FirstName = ""
-    when Stripe(Notion = FirstInput) != Naming
-      & (Stripe(Notion = FirstInput) != Invoking | Length(Notions(Notion = FirstInput)) != 0)
+    when (Length(Notions(Notion = FirstInput)) != 0 | Stripe(Notion = FirstInput) != Invoking)
+      & Stripe(Notion = FirstInput) != Naming
   FirstName = Title(Notion = FirstInput)
-    when Stripe(Notion = FirstInput) = Naming
-      | (Stripe(Notion = FirstInput) = Invoking & Length(Notions(Notion = FirstInput)) = 0)
+    when (Length(Notions(Notion = FirstInput)) = 0 & Stripe(Notion = FirstInput) = Invoking)
+      | Stripe(Notion = FirstInput) = Naming
   IsStraying
     = (IsNamed(Notion = FirstInput & Title = Anchor(Perch)) = False
          & Length(Filtered(Notions(Notion) & IsInputName(Notion & Task) = False)) != 0)
@@ -48,19 +48,19 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
     when First(TaggedSprigs) = Nothing & IsStraying = True
   Rebuff = "{Pointed(Notion = KeyInput)} is not an input of {Title(Notion)}"
     when First(TaggedSprigs) = Nothing
+      & IsInputName(Notion = KeyInput & Task) = False
       & IsStraying = False
       & Length(Notions(Notion)) = 2
-      & IsInputName(Notion = KeyInput & Task) = False
   Side = "<" when IsRanked(Task)
   Side = "=" when IsRanked(Task) = False
   TaggedSprigs = Filtered(Sprigs & Text(Title(Sprig)) = Text(FirstName))
   TaskNotices
     = CaseNotice(Notion = Worth & Perch & Sight = "miss{Side}")
         then CaseNotice(Notion = Worth & Perch & Sight = "hit{Side}")
-    when First(TaggedSprigs) = Nothing
-      & IsStraying = False
-      & (Length(Notions(Notion)) != 2 | IsInputName(Notion = KeyInput & Task))
+    when (IsInputName(Notion = KeyInput & Task) | Length(Notions(Notion)) != 2)
+      & First(TaggedSprigs) = Nothing
       & IsHinging(Notion = Worth)
+      & IsStraying = False
   TaskNotices = List(
     Notice(
       Maxim = Maxim(
@@ -73,16 +73,16 @@ Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
   )
     when First(TaggedSprigs) = Sprig
   TaskNotices = List(Notice(Maxim = WholeMaxim(Notion = Worth & Perch) & Sight = "" & Title = ""))
-    when First(TaggedSprigs) = Nothing
-      & IsStraying = False
-      & (Length(Notions(Notion)) != 2 | IsInputName(Notion = KeyInput & Task))
+    when (IsInputName(Notion = KeyInput & Task) | Length(Notions(Notion)) != 2)
+      & First(TaggedSprigs) = Nothing
       & IsHinging(Notion = Worth) = False
+      & IsStraying = False
 
 Notion & Perch -> WholeMaxim | Rebuff
   Appraisal = Appraisal(Notion & Perch & Sight = "")
   Rebuff = "nothing here depends on the entries"
-    when Genre(Appraisal) != ("length" | "list")
-      | (Genre(Appraisal) = "length" & Rope(Texts = Wreath(Appraisal)) != Anchor(Perch))
+    when (Genre(Appraisal) = "length" & Rope(Texts = Wreath(Appraisal)) != Anchor(Perch))
+      | Genre(Appraisal) != ("length" | "list")
   WholeMaxim = ListMaxim(Appraisal & Perch) when Genre(Appraisal) = "list"
   WholeMaxim = Maxim(Text = "count")
     when Genre(Appraisal) = "length" & Rope(Texts = Wreath(Appraisal)) = Anchor(Perch)
@@ -98,13 +98,13 @@ Notion & Task & Wreath -> ChildStairs | Rebuff
 Notion & Task & Wreath -> Stairs | Rebuff
   LastStairs = Stairs(Notion = Rearmost(Notions(Notion)) & Task & Wreath) when StairKind = "fold"
   Rebuff = "`{Pointed(Notion)}` is not a size"
-    when StairKind = "fold" & (First(LastStairs) = Nothing | At(LastStairs & 2) != Nothing)
+    when (At(LastStairs & 2) != Nothing | First(LastStairs) = Nothing) & StairKind = "fold"
   Rebuff = "`{Pointed(Notion)}` is not a size" when StairKind != ("child" | "fold" | "number")
   StairKind = StairKind(Notion & Title(Task))
   Stairs
     = Stairs(Notion = Leading(Notions(Notion)) & Task & Wreath)
         then Stair(Stair & IsPiled = (Title(Notion) = "Sum"))
-    when StairKind = "fold" & First(LastStairs) = Stair & At(LastStairs & 2) = Nothing
+    when At(LastStairs & 2) = Nothing & First(LastStairs) = Stair & StairKind = "fold"
   Stairs = ChildStairs(Notion & Task & Wreath) when StairKind = "child"
   Stairs = List(Stair(Bay = 0 & IsPiled = True & Number = Tally(Notion))) when StairKind = "number"
 
@@ -113,24 +113,24 @@ Notion & Task -> IsInputName
 
 Notion & Title -> StairKind
   StairKind = ""
-    when Stripe(Notion) != (Invoking | Tallying)
-      | (Stripe(Notion) = Tallying & (Tally(Notion) < 0 | Tally(Notion) > 65535))
-      | (Stripe(Notion) = Invoking
-           & Text(Title(Notion)) != Text(Title)
-           & (Title(Notion) != ("Maximum" | "Sum") | Length(Notions(Notion)) != 2))
+    when ((Length(Notions(Notion)) != 2 | Title(Notion) != ("Maximum" | "Sum"))
+         & Stripe(Notion) = Invoking
+         & Text(Title(Notion)) != Text(Title))
+      | ((Tally(Notion) < 0 | Tally(Notion) > 65535) & Stripe(Notion) = Tallying)
+      | Stripe(Notion) != (Invoking | Tallying)
   StairKind = "child" when Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title)
   StairKind = "fold"
-    when Stripe(Notion) = Invoking
+    when Length(Notions(Notion)) = 2
+      & Stripe(Notion) = Invoking
       & Text(Title(Notion)) != Text(Title)
       & Title(Notion) = ("Maximum" | "Sum")
-      & Length(Notions(Notion)) = 2
-  StairKind = "number" when Stripe(Notion) = Tallying & 0 <= Tally(Notion) <= 65535
+  StairKind = "number" when 0 <= Tally(Notion) <= 65535 & Stripe(Notion) = Tallying
 
 Notion & Title -> UnviewedClaim
   UnviewedClaim = Leading(Notions(Notion))
-    when Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title) & Length(Notions(Notion)) = 1
+    when Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title)
   UnviewedClaim = Notion
-    when Stripe(Notion) != Invoking | Text(Title(Notion)) != Text(Title) | Length(Notions(Notion)) != 1
+    when Length(Notions(Notion)) != 1 | Stripe(Notion) != Invoking | Text(Title(Notion)) != Text(Title)
 
 Notion -> IsHinging
   IsHinging
@@ -138,9 +138,9 @@ Notion -> IsHinging
 
 Perch & Precept & Sprigs -> LawNotices | Rebuff
   IsBare
-    = (Stripe(Notion = UnviewedClaim) = Invoking
-         & Text(Title(Notion = UnviewedClaim)) = Anchor(Perch)
-         & Length(Notions(Notion = UnviewedClaim)) = 0)
+    = (Length(Notions(Notion = UnviewedClaim)) = 0
+         & Stripe(Notion = UnviewedClaim) = Invoking
+         & Text(Title(Notion = UnviewedClaim)) = Anchor(Perch))
   LawNotices = LawNotices(
     Label(Task)
     & Notices = List(

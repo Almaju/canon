@@ -92,9 +92,9 @@ Breadth & Duty & Plans & Radix & Searched & Tag -> Quarry
 
 Breadth & Duty & Plans & Radix & Searched -> Enlarged
   Enlarged = Prospect(Breadth = Breadth + 1 & Duty & Plans & Radix)
-    when Length(Laureates(Searched)) = 0 & Length(Wider(Searched)) = 0 & Breadth < 3
+    when Breadth < 3 & Length(Laureates(Searched)) = 0 & Length(Wider(Searched)) = 0
   Enlarged = Searched
-    when Length(Laureates(Searched)) != 0 | Length(Wider(Searched)) != 0 | Breadth >= 3
+    when Breadth >= 3 | Length(Laureates(Searched)) != 0 | Length(Wider(Searched)) != 0
 
 Breadth & Duty & Plans & Radix & Tag -> Derivation
   Derivation = Concluded(
@@ -139,8 +139,8 @@ Duty & Polynomial -> Highs
     & Length(
         Filtered(
           Figures(Monomial)
-          & (Form(Figure) = Rear
-               | (Form(Figure) = Incoming & IsListed(Ordinal = Stake(Figure) & Slots(Duty))))
+          & ((Form(Figure) = Incoming & IsListed(Ordinal = Stake(Figure) & Slots(Duty)))
+               | Form(Figure) = Rear)
         )
       ) != 0
   )
@@ -149,12 +149,11 @@ Duty & Residue & Tag -> Errands
   Errands = List(
     Duty(
       Duty
-      & Statute = Reframed(Highs(Duty & Polynomial(Residue)) & Places(Highs(Duty & Polynomial(Residue))))
       & Slots = (Slot(
              IsListed = False
              & Span = Span(
-                 Nethermost = Minimum(Nethermost(Span(Residue)) & 0)
-                 & Most = Maximum(Most(Span(Residue)) & 0)
+                 Most = Maximum(Most(Span(Residue)) & 0)
+                 & Nethermost = Minimum(Nethermost(Span(Residue)) & 0)
                )
              & Titled = "{Tag}Carry"
            )
@@ -162,14 +161,15 @@ Duty & Residue & Tag -> Errands
                   Places(Highs(Duty & Polynomial(Residue)))
                   & (Ordinal -> Slot = Slotted(Ordinal & Slots(Duty)))
                 ))
+      & Statute = Reframed(Highs(Duty & Polynomial(Residue)) & Places(Highs(Duty & Polynomial(Residue))))
       & Titled = "{Tag}Carried"
     )
   )
-    when Length(Places(Highs(Duty & Polynomial(Residue)))) != 0
-      & IsReadable(Highs(Duty & Polynomial(Residue)))
+    when IsReadable(Highs(Duty & Polynomial(Residue)))
+      & Length(Places(Highs(Duty & Polynomial(Residue)))) != 0
   Errands = List()
-    when Length(Places(Highs(Duty & Polynomial(Residue)))) = 0
-      | IsReadable(Highs(Duty & Polynomial(Residue))) = False
+    when IsReadable(Highs(Duty & Polynomial(Residue))) = False
+      | Length(Places(Highs(Duty & Polynomial(Residue)))) = 0
 
 Enlarged = Searched
 Enrolled = Residues
@@ -242,9 +242,9 @@ Ordinal & Plans -> IsSummoned
     when At(Plans & Length(Plans)) = Plan
 
 Ordinal & Plans -> Shed
-  Shed = Plans when Length(Plans) != Ordinal + 1 | IsSummoned(Ordinal & Plans)
+  Shed = Plans when IsSummoned(Ordinal & Plans) | Length(Plans) != Ordinal + 1
   Shed = Taken(Plans & Ordinal - 1) then Skipped(Plans & Ordinal)
-    when Length(Plans) = Ordinal + 1 & IsSummoned(Ordinal & Plans) = False
+    when IsSummoned(Ordinal & Plans) = False & Length(Plans) = Ordinal + 1
 
 Places = Ordinals
 

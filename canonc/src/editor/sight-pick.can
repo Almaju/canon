@@ -36,10 +36,10 @@ ImportSights & NearRows & OpenNear & OwnerName -> NearPicks
     & SightPicks = Folded(
         Filtered(
           NearRows
-          & (NearFolder(NearRow) = NearFolder(OpenNear)
+          & (EndsWith(NearBerth(NearRow) & "_test.can") = False
+               & NearFolder(NearRow) = NearFolder(OpenNear)
                & NearOrigin(NearRow) = NearOrigin(OpenNear)
-               & NearPath(NearRow) != NearPath(OpenNear)
-               & EndsWith(NearBerth(NearRow) & "_test.can") = False)
+               & NearPath(NearRow) != NearPath(OpenNear))
         )
         & SightPicks = List(SightPick(NearRow = OpenNear & PickNames = "" & PickNth = 1))
         & (NearRow & SightPicks -> SightPicks

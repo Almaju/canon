@@ -9,8 +9,8 @@ Arranged & Known & Quest & Scalars -> Accrued
     & Quest
     & Scalars = Tacked(Known & Monomial & Quest & Scalars)
   )
-    when Length(Scalars) != 0 & First(Arranged) = Monomial
-  Accrued = Scalars when Length(Scalars) = 0 | First(Arranged) = Nothing
+    when First(Arranged) = Monomial & Length(Scalars) != 0
+  Accrued = Scalars when First(Arranged) = Nothing | Length(Scalars) = 0
 
 Bottom = Scalars
 Chained = Scalars
@@ -32,9 +32,9 @@ Extent & Figure & Lofty & Radix -> Peelings
     when Floored(Radix & Reach = Nethermost(Extent)) = Floored(Radix & Reach = Most(Extent))
   Peelings = List(
     Peeling(
-      Excess = Dyad(Elder = Figure & Younger = Constantly(Stake = Radix) & Form = Dividing)
+      Excess = Dyad(Elder = Figure & Form = Dividing & Younger = Constantly(Stake = Radix))
       & Lofty
-      & Unison = Dyad(Elder = Figure & Younger = Constantly(Stake = Radix) & Form = Modulus)
+      & Unison = Dyad(Elder = Figure & Form = Modulus & Younger = Constantly(Stake = Radix))
     )
   )
     when Floored(Radix & Reach = Nethermost(Extent)) != Floored(Radix & Reach = Most(Extent))
@@ -48,9 +48,9 @@ Figure & Known & Quest -> Tailored
   Tailored = List(Figure) when IsSmall(Span = Extent(Figure & Known & Quest))
 
 Figure & Stake -> Shifted
-  Shifted = Dyad(Elder = Figure & Younger = Constantly(Stake = 0 - Stake) & Form = Summing)
+  Shifted = Dyad(Elder = Figure & Form = Lessened & Younger = Constantly(Stake)) when Stake > 0
+  Shifted = Dyad(Elder = Figure & Form = Summing & Younger = Constantly(Stake = 0 - Stake))
     when Stake < 0
-  Shifted = Dyad(Elder = Figure & Younger = Constantly(Stake) & Form = Lessened) when Stake > 0
   Shifted = Figure when Stake = 0
 
 Figures & Known & Quest -> Chained
@@ -60,7 +60,7 @@ Figures & Known & Quest -> Chained
     & (Chained & Figure -> Chained
         Chained = List() when Length(Chained) = 0
         Chained = Tailored(
-          Figure = Dyad(Elder = Initial(Figures = Chained) & Younger = Figure & Form = Multiplying)
+          Figure = Dyad(Elder = Initial(Figures = Chained) & Form = Multiplying & Younger = Figure)
           & Known
           & Quest
         )
@@ -73,8 +73,8 @@ Known & Monomial & Quest & Scalars -> Tacked
   Tacked = Tailored(
     Figure = Dyad(
       Elder = Initial(Figures = Scalars)
-      & Younger = Initial(Figures = Termed(Known & Monomial & Quest))
       & Form = Signed(Coefficient(Monomial))
+      & Younger = Initial(Figures = Termed(Known & Monomial & Quest))
     )
     & Known
     & Quest
@@ -89,27 +89,27 @@ Known & Monomial & Quest -> Outset
 Known & Monomial & Quest -> Termed
   Absolute = Proximate(Coefficient = Positively(Coefficient(Monomial)))
   Termed = Chained(Figures(Monomial) & Known & Quest)
-    when Length(Figures(Monomial)) != 0
+    when Absolute = 1
       & IsPlain(Figures(Monomial) & Quest)
       & Length(Chained(Figures(Monomial) & Known & Quest)) != 0
-      & Absolute = 1
+      & Length(Figures(Monomial)) != 0
   Termed = List()
-    when Length(Figures(Monomial)) != 0
-      & (IsPlain(Figures(Monomial) & Quest) = False
-           | Length(Chained(Figures(Monomial) & Known & Quest)) = 0)
+    when (IsPlain(Figures(Monomial) & Quest) = False
+         | Length(Chained(Figures(Monomial) & Known & Quest)) = 0)
+      & Length(Figures(Monomial)) != 0
   Termed = Tailored(
     Figure = Dyad(
       Elder = Initial(Figures = Chained(Figures(Monomial) & Known & Quest))
-      & Younger = Constantly(Stake = Absolute)
       & Form = Multiplying
+      & Younger = Constantly(Stake = Absolute)
     )
     & Known
     & Quest
   )
-    when Length(Figures(Monomial)) != 0
+    when Absolute != 1
       & IsPlain(Figures(Monomial) & Quest)
       & Length(Chained(Figures(Monomial) & Known & Quest)) != 0
-      & Absolute != 1
+      & Length(Figures(Monomial)) != 0
   Termed = Tailored(Figure = Constantly(Stake = Absolute) & Known & Quest)
     when Length(Figures(Monomial)) = 0
 

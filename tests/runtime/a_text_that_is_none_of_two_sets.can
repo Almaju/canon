@@ -4,7 +4,7 @@ Run -> Nothing ! Output
   ! new Output = old Output then "{Kept("Quotient")} {Kept("Sum")} {Kept("Taken")}\n"
 
 Text -> Kept
-  IsKeeping = (Text = ("Skipped" | "Taken") & Length(Text) = 5)
+  IsKeeping = (Length(Text) = 5 & Text = ("Skipped" | "Taken"))
   Kept = "counted" when Text = ("Quotient" | "Remainder")
-  Kept = "kept" when Text != ("Quotient" | "Remainder") & IsKeeping = True
-  Kept = "other" when Text != ("Quotient" | "Remainder") & IsKeeping = False
+  Kept = "kept" when IsKeeping = True & Text != ("Quotient" | "Remainder")
+  Kept = "other" when IsKeeping = False & Text != ("Quotient" | "Remainder")

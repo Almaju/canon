@@ -11,8 +11,8 @@ Extent & Figure -> Steadied
       & Polynomial = Elevated(Figure = Leaflet(Form = Constant & Stake = Nethermost(Extent)))
     )
   )
-    when Nethermost(Extent) = Most(Extent) & Form(Figure) != Constant
-  Steadied = List() when Nethermost(Extent) != Most(Extent) | Form(Figure) = Constant
+    when Form(Figure) != Constant & Nethermost(Extent) = Most(Extent)
+  Steadied = List() when Form(Figure) = Constant | Nethermost(Extent) != Most(Extent)
 
 Figure & Known & Quest -> Extent
   Extent = Inherent(Figure & Known & Quest) when First(Narrowed(Figure & Known)) = Nothing
@@ -27,10 +27,10 @@ Figure & Known & Quest -> Inherent
     when Form(Figure) = (Dividing | Lessened | Modulus | Multiplying | Summing)
   Inherent = Lifted(Radix = Stake(Figure) & Span = Extent(Figure = Initial(Figures(Figure)) & Known & Quest))
     when Form(Figure) = Powering
-  Inherent = Span(Nethermost = 0 & Most = 9223372036854775807)
+  Inherent = Span(Most = 9223372036854775807 & Nethermost = 0)
     when Form(Figure) = (Consulting | Naught | Negative | Pair | Rear | Truth)
-  Inherent = Span(Nethermost = 0 & Most = Radix(Quest) - 1) when Form(Figure) = Fore
-  Inherent = Span(Nethermost = Stake(Figure) & Most = Stake(Figure)) when Form(Figure) = Constant
+  Inherent = Span(Most = Radix(Quest) - 1 & Nethermost = 0) when Form(Figure) = Fore
+  Inherent = Span(Most = Stake(Figure) & Nethermost = Stake(Figure)) when Form(Figure) = Constant
   Inherent = Territory(Ordinal = Stake(Figure) & Slots(Longing(Quest))) when Form(Figure) = Incoming
 
 Figure & Known -> Narrowed
@@ -38,8 +38,8 @@ Figure & Known -> Narrowed
 
 Figure & Quest -> IsRoll
   IsRoll
-    = (Form(Figure) = Rear
-         | (Form(Figure) = Incoming & IsListed(Ordinal = Stake(Figure) & Slots(Longing(Quest)))))
+    = ((Form(Figure) = Incoming & IsListed(Ordinal = Stake(Figure) & Slots(Longing(Quest))))
+         | Form(Figure) = Rear)
 
 Figures & Known & Quest -> Constants
   Constants = Folded(
@@ -70,7 +70,7 @@ Known = Barren & Cleft & Narrowings
 Known & Monomial & Quest -> Weighed
   Weighed = Folded(
     Figures(Monomial)
-    & Weighed = Span(Nethermost = Proximate(Coefficient(Monomial)) & Most = Proximate(Coefficient(Monomial)))
+    & Weighed = Span(Most = Proximate(Coefficient(Monomial)) & Nethermost = Proximate(Coefficient(Monomial)))
     & (Figure & Weighed -> Weighed
         = Stretched(Closing = Extent(Figure & Known & Quest) & Opening = Weighed)
       )
@@ -88,7 +88,7 @@ Known & Polynomial & Quest -> Constants
 Known & Polynomial & Quest -> Expanse
   Expanse = Folded(
     Polynomial
-    & Expanse = Span(Nethermost = 0 & Most = 0)
+    & Expanse = Span(Most = 0 & Nethermost = 0)
     & (Expanse & Monomial -> Expanse
         = Combined(Closing = Weighed(Known & Monomial & Quest) & Form = Summing & Opening = Expanse)
       )
@@ -122,7 +122,7 @@ Narrowing = Figure & Span
 Narrowings = List(Narrowing)
 
 Ordinal & Slots -> Territory
-  Territory = Span(Nethermost = 0 & Most = 9223372036854775807) when At(Slots & Ordinal) = Nothing
+  Territory = Span(Most = 9223372036854775807 & Nethermost = 0) when At(Slots & Ordinal) = Nothing
   Territory = Span(Slot) when At(Slots & Ordinal) = Slot
 
 Outlook = Fuel & Known & Quest
@@ -130,8 +130,8 @@ Quest = Duties & Longing & Measure & Radix
 
 Radix & Span -> Lifted
   Lifted = Span(
-    Nethermost = Upraised(Loftiness = Nethermost(Span) & Radix)
-    & Most = Upraised(Loftiness = Most(Span) & Radix)
+    Most = Upraised(Loftiness = Most(Span) & Radix)
+    & Nethermost = Upraised(Loftiness = Nethermost(Span) & Radix)
   )
 
 Simplified = Polynomial

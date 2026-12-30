@@ -17,13 +17,13 @@ Courier & Missives & Wardrobe -> Scenery | Rebuff
         then Bellman(Locution = Backdrop & Title = "{Barony}Begun")
   Scenery
     = Encored(
-          Edicts = Playbill
-          & Edict = Edict(
-              Direction = Wholly
-              & Locution = (Backdrop then Morsel(Assortment = Panoply()))
-              & Temper = Terse
-              & Title = "{Barony}Apart"
-            )
+          Edict = Edict(
+            Direction = Wholly
+            & Locution = (Backdrop then Morsel(Assortment = Panoply()))
+            & Temper = Terse
+            & Title = "{Barony}Apart"
+          )
+          & Edicts = Playbill
           & Label(Task(Courier))
         )
         then Folded(
@@ -107,16 +107,16 @@ Courier -> Grandstand
              )
         then Bridged(
                Expr = Chosen(
-                 Negation = Flop(Courier)
+                 Affirmation = Turned(
+                   Expr = Parted(Expr = Worded(Title = "{Barony}Told") & Title = Barony)
+                   & Title = Wrapped(Task(Courier))
+                 )
                  & Expr = Piped(
                      Arguments = List(Worded(Title = "Int"))
                      & Expr = Parted(Expr = Worded(Title = "{Barony}Told") & Title = "{Barony}At")
                      & Title = "Gt"
                    )
-                 & Affirmation = Turned(
-                     Expr = Parted(Expr = Worded(Title = "{Barony}Told") & Title = Barony)
-                     & Title = Wrapped(Task(Courier))
-                   )
+                 & Negation = Flop(Courier)
                )
                & Type = Upshoot(Courier & Title = "{Barony}Whole")
                & Types = (Simply(Title = "{Barony}Told") then Simply(Title = "Int"))

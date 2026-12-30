@@ -7,9 +7,9 @@ Arrow & Place & Type -> Heads
 
 Arrow -> Answer
   Answer = Type
-    when Length(Body(Arrow)) = 0 & Title(Type(Arrow)) = "Future" & First(Types(Type(Arrow))) = Type
+    when First(Types(Type(Arrow))) = Type & Length(Body(Arrow)) = 0 & Title(Type(Arrow)) = "Future"
   Answer = Type(Arrow)
-    when Length(Body(Arrow)) != 0 | Title(Type(Arrow)) != "Future" | First(Types(Type(Arrow))) = Nothing
+    when First(Types(Type(Arrow))) = Nothing | Length(Body(Arrow)) != 0 | Title(Type(Arrow)) != "Future"
 
 Header = Item & Place
 

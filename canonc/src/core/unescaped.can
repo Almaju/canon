@@ -6,9 +6,9 @@ IsPlain = Bool
 Kind & Node & Setting & Wanted -> Unescaped
   IsPlain
     = (Head(Kind = Root(Glossary(Setting) & Kind)) = "Text"
-         & IsMarkup(Glossary(Setting) & Kind) = False
-         & IsMarkup(Glossary(Setting) & Kind(Wanted))
          & IsLaw(Setting) = False
+         & IsMarkup(Glossary(Setting) & Kind(Wanted))
+         & IsMarkup(Glossary(Setting) & Kind) = False
          & Node != Quoted)
   Unescaped = List(
     Fault(

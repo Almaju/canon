@@ -17,9 +17,9 @@ CaseTitle = Text
 
 CaseTitle & OwnerTitle & ShapeTable & WitLedger -> CaseWording | NoShape
   CaseWording = WitWording(PayloadWording & WitWord = "{WitSpelling(WitName)}({WitWord(PayloadWording)})")
-    when WitName(Title = CaseTitle) = WitName & IsBare = False
+    when IsBare = False & WitName(Title = CaseTitle) = WitName
   CaseWording = WitWording(WitLedger & WitWord = Text(WitSpelling(WitName)))
-    when WitName(Title = CaseTitle) = WitName & IsBare
+    when IsBare & WitName(Title = CaseTitle) = WitName
   IsBare
     = (Contains(Key = CaseTitle & Map = ShapeTable) = False
          | Terminal(ShapeTable & Title = CaseTitle) = "Unit")
@@ -108,11 +108,11 @@ Shape & ShapeTable & Title & WitLedger & WitName -> ShapeWording | NoShape
   )
   FieldsWording = PartsWording(OwnerTitle = Title & PartsWord = "" & ShapeTable & Types = Factors & WitLedger)
   ShapeWording = DefinedWording(Keyword = "enum" & WitName & WitWording = CasesWording)
-    when Shape = Variants & Contains(WitWord(CasesWording) & "(") = False
+    when Contains(WitWord(CasesWording) & "(") = False & Shape = Variants
   ShapeWording = DefinedWording(Keyword = "record" & WitName & WitWording = FieldsWording)
     when Shape = Factors
   ShapeWording = DefinedWording(Keyword = "variant" & WitName & WitWording = CasesWording)
-    when Shape = Variants & Contains(WitWord(CasesWording) & "(")
+    when Contains(WitWord(CasesWording) & "(") & Shape = Variants
 
 Shape & ShapeTable & Title & WitLedger -> NewWording | NoShape
   NewWording = ShapeWording(
@@ -125,22 +125,22 @@ Shape & ShapeTable & Title & WitLedger -> NewWording | NoShape
       )
     & WitName
   )
-    when WitName(Title) = WitName & Value(Key = WitName & Map = WitOwners(WitLedger)) = Nothing
+    when Value(Key = WitName & Map = WitOwners(WitLedger)) = Nothing & WitName(Title) = WitName
   NewWording = WitWording(WitLedger & WitWord = Text(WitSpelling(WitName)))
-    when WitName(Title) = WitName
-      & Value(Key = WitName & Map = WitOwners(WitLedger)) = Value
+    when Contains(Key = WitName & Map = WitDefs(WitLedger))
       & Value = Title
-      & Contains(Key = WitName & Map = WitDefs(WitLedger))
-  NoShape = "`{Title}` and `{Value}` share the WIT name `{WitName}`"
-    when WitName(Title) = WitName
       & Value(Key = WitName & Map = WitOwners(WitLedger)) = Value
-      & Value != Title
+      & WitName(Title) = WitName
+  NoShape = "`{Title}` and `{Value}` share the WIT name `{WitName}`"
+    when Value != Title
+      & Value(Key = WitName & Map = WitOwners(WitLedger)) = Value
+      & WitName(Title) = WitName
   NoShape = "`{Title}` has no WIT name" when WitName(Title) = Nothing
   NoShape = "`{Title}` is recursive, which WIT is not"
-    when WitName(Title) = WitName
-      & Value(Key = WitName & Map = WitOwners(WitLedger)) = Value
+    when Contains(Key = WitName & Map = WitDefs(WitLedger)) = False
       & Value = Title
-      & Contains(Key = WitName & Map = WitDefs(WitLedger)) = False
+      & Value(Key = WitName & Map = WitOwners(WitLedger)) = Value
+      & WitName(Title) = WitName
 
 ShapeTable = Map(Text & Shape)
 
@@ -166,20 +166,20 @@ ShapeTable & Title & WitLedger -> NamedWording | NoShape
   HeldTypes = HeldTypes(ShapeTable & Title)
   NamedWording = AliasWording when IsAlias(Types = HeldTypes)
   NamedWording = NewWording(Shape & ShapeTable & Title & WitLedger)
-    when Value(Key = Title & Map = ShapeTable) = Shape
-      & IsAlias(Types = HeldTypes) = False
+    when IsAlias(Types = HeldTypes) = False
       & Length(HeldTypes) != 1
+      & Value(Key = Title & Map = ShapeTable) = Shape
   NamedWording = TupleWording(ShapeTable & Type = FirstType(Types = HeldTypes) & WitLedger)
     when IsAlias(Types = HeldTypes) = False & Length(HeldTypes) = 1
   NoShape = "`{Title}` has no WIT shape"
-    when Value(Key = Title & Map = ShapeTable) = Nothing
-      & IsAlias(Types = HeldTypes) = False
+    when IsAlias(Types = HeldTypes) = False
       & Length(HeldTypes) != 1
+      & Value(Key = Title & Map = ShapeTable) = Nothing
 
 ShapeTable & Title -> HeldTypes
-  HeldTypes = Factors when Value(Key = Title & Map = ShapeTable) = Shape & Shape = Factors
+  HeldTypes = Factors when Shape = Factors & Value(Key = Title & Map = ShapeTable) = Shape
+  HeldTypes = List(Type)() when Shape = Variants & Value(Key = Title & Map = ShapeTable) = Shape
   HeldTypes = List(Type)() when Value(Key = Title & Map = ShapeTable) = Nothing
-  HeldTypes = List(Type)() when Value(Key = Title & Map = ShapeTable) = Shape & Shape = Variants
 
 ShapeTable & Title -> Terminal
   HeldTypes = HeldTypes(ShapeTable & Title)
@@ -206,9 +206,9 @@ ShapeTable & Type & WitLedger -> WitWording | NoShape
   NoShape = "`{Spelling(Type)}` has no WIT shape" when Exponent(Type) != 1
   ScalarWord = ScalarWord(Terminal(ShapeTable & Title(Type)))
   WitWording = HeldWording(ShapeTable & Title(Type) & Type & WitLedger)
-    when Exponent(Type) = 1 & ScalarWord = "" & Length(Types(Type)) != 0
+    when Exponent(Type) = 1 & Length(Types(Type)) != 0 & ScalarWord = ""
   WitWording = NamedWording(ShapeTable & Title(Type) & WitLedger)
-    when Exponent(Type) = 1 & ScalarWord = "" & Length(Types(Type)) = 0
+    when Exponent(Type) = 1 & Length(Types(Type)) = 0 & ScalarWord = ""
   WitWording = WitWording(WitLedger & WitWord = ScalarWord)
     when Exponent(Type) = 1 & ScalarWord != ""
 
@@ -225,7 +225,7 @@ Terminal -> ScalarWord
 TupleWording = WitWording
 
 Types -> IsAlias
-  IsAlias = (Length(Types) = 1 & Exponent(FirstType(Types)) = 1)
+  IsAlias = (Exponent(FirstType(Types)) = 1 & Length(Types) = 1)
 
 WitDefs = Map(Text & Text)
 WitLedger = WitDefs & WitOwners

@@ -11,7 +11,7 @@ Bay & ItemSpan & KeyCode & Plot & SymbolWord -> OrderedPlace
     when Bay <= Length(SymbolWord) & ItemRank < KeyRank
 
 Bay & ItemSpan & Plot & SymbolWord -> PlainPlace
-  LetterSame = Substring(Text = LetterSames(RawPlot(Plot)) & From = SameBay & To = SameBay)
+  LetterSame = Substring(From = SameBay & Text = LetterSames(RawPlot(Plot)) & To = SameBay)
   PlainPlace = HitPlace(Bay & SymbolWord) when Bay <= Length(SymbolWord) & LetterSame = "y"
   PlainPlace = KeyPlace(Bay & Fortune = "lost") when Bay <= Length(SymbolWord) & LetterSame = "a"
   PlainPlace = KeyPlace(Bay & Fortune = "miss") when Bay > Length(SymbolWord)

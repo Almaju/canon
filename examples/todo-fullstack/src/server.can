@@ -3,7 +3,7 @@ Path from todo-fullstack
 
 Request -> Response
   Response = NotFound()
-    when Method(Request) = "GET" & Path(Request) != Nothing & Path(Request) != "/todos"
+    when Method(Request) = "GET" & Path(Request) != "/todos" & Path(Request) != Nothing
   Response = TextResponse(Seeded()) when Method(Request) = "GET" & Path(Request) = "/todos"
   Response = TextResponse(Status = 400 & "bad request")
     when Method(Request) = "GET" & Path(Request) = Nothing

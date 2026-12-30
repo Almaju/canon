@@ -36,7 +36,7 @@ Allotments = List(Allotment)
 
 Allotments & Clauses -> Portioned
   Portioned = Allotments
-    when First(Allotments) = Nothing | (First(Allotments) = Allotment & Length(Remnant(Allotment)) = 0)
+    when (First(Allotments) = Allotment & Length(Remnant(Allotment)) = 0) | First(Allotments) = Nothing
   Portioned = Portioned(
     Allotments = Folded(
       Allotments
@@ -61,9 +61,9 @@ Assignment & Dossier & Duty & Multiplicands & Outlook -> Trying
   )
     when Length(Multiplicands) != 0
   Trying = Trying(Bids = List() & Dossier)
-    when Length(Multiplicands) = 0 & IsOne(Polynomial = Group(Assignment)) = False
+    when IsOne(Polynomial = Group(Assignment)) = False & Length(Multiplicands) = 0
   Trying = Trying(Bids = List(Assignment) & Dossier)
-    when Length(Multiplicands) = 0 & IsOne(Polynomial = Group(Assignment))
+    when IsOne(Polynomial = Group(Assignment)) & Length(Multiplicands) = 0
 
 Assignment & Duty & Multiplicands & Offers & Outlook -> Offered
   Offered = Folded(
@@ -116,8 +116,8 @@ Choices & Content -> Amplified
             Filling = Filling(
               Filling(Choice)
               & Figure = Dyad(
-                  Form = Multiplying
-                  & Elder = Figure(Filling(Choice))
+                  Elder = Figure(Filling(Choice))
+                  & Form = Multiplying
                   & Younger = Constantly(Stake = Proximate(Coefficient = Content))
                 )
             )
@@ -137,11 +137,11 @@ Clauses & Dossier & Duty & Outlook & Shares -> Tried
     & (Ordinal & Trying -> Trying
         = Advanced(
             Duty
-            & Multiplicands = Lined(Duty & Multiplicands = Marshalled(Clauses & Ordinal))
             & Group = List(
                 Filtered(Shares & Ordinal(Share) = Ordinal)
                 & (Share -> Monomial = Monomial(Share))
               )
+            & Multiplicands = Lined(Duty & Multiplicands = Marshalled(Clauses & Ordinal))
             & Outlook
             & Trying
           )
@@ -346,12 +346,12 @@ Duty & Group & Multiplicands & Outlook & Trying -> Advanced
 
 Duty & Multiplicands & Ordinal & Outlook -> Appointed
   Appointed = List()
-    when Length(Multiplicands) = Length(Slots(Duty))
-      & IsAllowed(Elected = Ordinal & Multiplicands & Outlook & Slots(Duty)) = False
+    when IsAllowed(Elected = Ordinal & Multiplicands & Outlook & Slots(Duty)) = False
+      & Length(Multiplicands) = Length(Slots(Duty))
   Appointed = List() when Length(Multiplicands) != Length(Slots(Duty))
   Appointed = List(Figure(Figures = Multiplicands & Form = Consulting & Stake = Ordinal))
-    when Length(Multiplicands) = Length(Slots(Duty))
-      & IsAllowed(Elected = Ordinal & Multiplicands & Outlook & Slots(Duty))
+    when IsAllowed(Elected = Ordinal & Multiplicands & Outlook & Slots(Duty))
+      & Length(Multiplicands) = Length(Slots(Duty))
 
 Duty & Multiplicands -> Lined
   Lined
@@ -389,7 +389,7 @@ Evident = Figures & IsClosed
 Expanse & IsPledged & Outlook & Simplified -> Evident
   Evident = Evident(
     Figures = Itself(Outlook & Simplified)
-    & IsClosed = (Length(Itself(Outlook & Simplified)) != 0 | Fuel(Outlook) = 0)
+    & IsClosed = (Fuel(Outlook) = 0 | Length(Itself(Outlook & Simplified)) != 0)
   )
     when (IsPledged | Nethermost(Expanse) >= 0) & Most(Expanse) > 0
   Evident = Evident(Figures = List() & IsClosed = True)
@@ -401,9 +401,9 @@ Factor = Coefficient
 
 Figure & Figures -> Position
   Position = 0 when Length(Figures) = 0
-  Position = 1 when Spelling(Figure = Initial(Figures)) = Spelling(Figure) & Length(Figures) != 0
+  Position = 1 when Length(Figures) != 0 & Spelling(Figure = Initial(Figures)) = Spelling(Figure)
   Position = Beyond(Position = Position(Figure & Figures = Skipped(Figures & 1)))
-    when Spelling(Figure = Initial(Figures)) != Spelling(Figure) & Length(Figures) != 0
+    when Length(Figures) != 0 & Spelling(Figure = Initial(Figures)) != Spelling(Figure)
 
 Figure & Group -> Cancelled
   Cancelled = Folded(
@@ -638,14 +638,14 @@ Shares = List(Share)
 Simplified -> Singled
   Singled = Figures(Monomial)
     when First(Simplified) = Monomial
+      & Length(Figures(Monomial)) = 1
       & Length(Simplified) = 1
       & Proximate(Coefficient(Monomial)) = 1
-      & Length(Figures(Monomial)) = 1
   Singled = List()
-    when First(Simplified) = Monomial
-      & (Length(Simplified) != 1
-           | Proximate(Coefficient(Monomial)) != 1
-           | Length(Figures(Monomial)) != 1)
+    when (Length(Figures(Monomial)) != 1
+         | Length(Simplified) != 1
+         | Proximate(Coefficient(Monomial)) != 1)
+      & First(Simplified) = Monomial
   Singled = List() when First(Simplified) = Nothing
 
 Singled = Figures
@@ -663,7 +663,7 @@ Unison & Winner & Yield -> Prefixed
     & Figures = (Figures(Yield)
          then List(
                 Figures(Yield = Winner)
-                & (Figure -> Figure = Dyad(Form = Pair & Elder = Unison & Younger = Figure))
+                & (Figure -> Figure = Dyad(Elder = Unison & Form = Pair & Younger = Figure))
               ))
   )
 

@@ -6,8 +6,8 @@ AtomSign = Text
 
 Bay & ItemSpan & KeyShift & SymbolWord -> FieldImage
   FieldImage = "" when Bay > Length(SymbolWord)
-  FieldImage = "{Substring(Text = SymbolWord & From = Bay & To = Bay)}{
-    Substring(Text = SymbolWord & From = Bay + KeyShift & To = Bay + KeyShift)
+  FieldImage = "{Substring(From = Bay & Text = SymbolWord & To = Bay)}{
+    Substring(From = Bay + KeyShift & Text = SymbolWord & To = Bay + KeyShift)
   }{FieldImage(Bay = Bay + ItemSpan & ItemSpan & KeyShift & SymbolWord)}"
     when Bay <= Length(SymbolWord) & KeyShift != 0
   FieldImage = SymbolWord when Bay <= Length(SymbolWord) & KeyShift = 0
@@ -17,7 +17,7 @@ Bay & ItemSpan & SymbolWord -> WordCount
   WordCount = "#{WordCount(Bay = Bay + ItemSpan & ItemSpan & SymbolWord)}"
     when Bay <= Length(SymbolWord) & SignCode(Bay & Text = SymbolWord) != 33
   WordCount = SummedCount(
-    LeftWord = Substring(Text = SymbolWord & From = Bay + 1 & To = Bay + 1)
+    LeftWord = Substring(From = Bay + 1 & Text = SymbolWord & To = Bay + 1)
     & RightWord = WordCount(Bay = Bay + ItemSpan & ItemSpan & SymbolWord)
   )
     when Bay <= Length(SymbolWord) & SignCode(Bay & Text = SymbolWord) = 33
@@ -28,13 +28,13 @@ Bay & SymbolWord -> FieldWord
     & Bundles = List(Split(Separator = "&" & Text = SymbolWord) & (Text -> Text = "{Text}"))
   )
     when Contains(Text = SymbolWord & "&")
-  FieldWord = Substring(Text = SymbolWord & From = Bay & To = Bay)
+  FieldWord = Substring(From = Bay & Text = SymbolWord & To = Bay)
     when Contains(Text = SymbolWord & "&") = False
 
 Bays & Bundles -> AtomSign
   AtomSign = Substring(
-    Text = Bundle(Bay = Foremost(Bays) & Bundles)
-    & From = Foremost(Bays = Skipped(Bays & 1))
+    From = Foremost(Bays = Skipped(Bays & 1))
+    & Text = Bundle(Bay = Foremost(Bays) & Bundles)
     & To = Foremost(Bays = Skipped(Bays & 1))
   )
 
@@ -69,22 +69,22 @@ Bundles & Plot & WordRule -> FoundWord
   FoundWord = SeamText(
     Bundles = (List(MissedHead(IsSorting(WordRule) & KeyPlace & SymbolWord = CarrierWord))
        then ""
-       then Substring(Text = CarrierWord & From = Bay(KeyPlace) & To = Length(CarrierWord))
+       then Substring(From = Bay(KeyPlace) & Text = CarrierWord & To = Length(CarrierWord))
        then Bundles)
     & ItemSpan(WordRule)
     & Seam = MissSeam(WordRule)
   )
     when Fortune(KeyPlace) = "miss"
   FoundWord = SeamText(
-    Bundles = (List(Substring(Text = CarrierWord & From = 1 & To = Bay(KeyPlace) - 1))
+    Bundles = (List(Substring(From = 1 & Text = CarrierWord & To = Bay(KeyPlace) - 1))
        then Substring(
-              Text = CarrierWord
-              & From = Bay(KeyPlace) + 1
+              From = Bay(KeyPlace) + 1
+              & Text = CarrierWord
               & To = Bay(KeyPlace) + ItemSpan(WordRule) - 1
             )
        then Substring(
-              Text = CarrierWord
-              & From = Bay(KeyPlace) + ItemSpan(WordRule)
+              From = Bay(KeyPlace) + ItemSpan(WordRule)
+              & Text = CarrierWord
               & To = Length(CarrierWord)
             )
        then Bundles)
@@ -163,19 +163,19 @@ IsFlatRecord = Bool
 IsKnotted = Bool
 
 IsSorting & KeyPlace & SymbolWord -> MissedHead
-  MissedHead = Substring(Text = SymbolWord & From = 1 & To = Bay(KeyPlace) - 1) when IsSorting
+  MissedHead = Substring(From = 1 & Text = SymbolWord & To = Bay(KeyPlace) - 1) when IsSorting
   MissedHead = SymbolWord when IsSorting = False
 
 ItemSpan & SymbolWord -> FirstItem
   FirstCode = SignCode(Bay = 2 & Text = SymbolWord)
   FirstItem = " "
-    when StartsWith(SymbolWord & "#") = False
-      & (SymbolWord = "" | WholeCode(SignCode = FirstCode) != FirstCode)
+    when (SymbolWord = "" | WholeCode(SignCode = FirstCode) != FirstCode)
+      & StartsWith(SymbolWord & "#") = False
   FirstItem = SignText(Bay = ItemSpan - 1 & Text = Sign(Bay = FirstCode - 39))
     when StartsWith(SymbolWord & "#") = False
       & SymbolWord != ""
       & WholeCode(SignCode = FirstCode) = FirstCode
-  FirstItem = Substring(Text = SymbolWord & From = 2 & To = ItemSpan)
+  FirstItem = Substring(From = 2 & Text = SymbolWord & To = ItemSpan)
     when StartsWith(SymbolWord & "#")
 
 ItemSpan & SymbolWord -> RestItems
@@ -186,12 +186,12 @@ ItemSpan & SymbolWord -> RestItems
       & WholeCode(SignCode = FirstCode) != FirstCode
   RestItems = "" when SymbolWord = ""
   RestItems = "{BlockItem(ItemSpan & SignCode = FirstCode + 1)}{
-    Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
+    Substring(From = ItemSpan + 1 & Text = SymbolWord & To = Length(SymbolWord))
   }"
     when StartsWith(SymbolWord & "#") = False
       & SymbolWord != ""
       & WholeCode(SignCode = FirstCode) = FirstCode
-  RestItems = Substring(Text = SymbolWord & From = ItemSpan + 1 & To = Length(SymbolWord))
+  RestItems = Substring(From = ItemSpan + 1 & Text = SymbolWord & To = Length(SymbolWord))
     when StartsWith(SymbolWord & "#") & SymbolWord != ""
 
 KeyInput = Bay
@@ -204,23 +204,23 @@ KeyWord = Text
 LeftHead = Text
 
 LeftWord & RightWord -> SummedCount
-  LeftHead = Substring(Text = LeftWord & From = 1 & To = 1)
-  RightHead = Substring(Text = RightWord & From = 1 & To = 1)
+  LeftHead = Substring(From = 1 & Text = LeftWord & To = 1)
+  RightHead = Substring(From = 1 & Text = RightWord & To = 1)
   SummedCount = "{LeftHead}{
     SummedCount(
-      LeftWord = Substring(Text = LeftWord & From = 2 & To = Length(LeftWord))
+      LeftWord = Substring(From = 2 & Text = LeftWord & To = Length(LeftWord))
       & RightWord
     )
   }"
-    when LeftWord != "" & RightWord != "" & LeftHead <= RightHead
+    when LeftHead <= RightHead & LeftWord != "" & RightWord != ""
   SummedCount = "{LeftWord}{RightWord}" when LeftWord = "" | RightWord = ""
   SummedCount = "{RightHead}{
     SummedCount(
       LeftWord
-      & RightWord = Substring(Text = RightWord & From = 2 & To = Length(RightWord))
+      & RightWord = Substring(From = 2 & Text = RightWord & To = Length(RightWord))
     )
   }"
-    when LeftWord != "" & RightWord != "" & LeftHead > RightHead
+    when LeftHead > RightHead & LeftWord != "" & RightWord != ""
 
 MissSeam = Seam
 MissedHead = SymbolWord

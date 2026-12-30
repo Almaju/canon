@@ -22,8 +22,8 @@ Anchor & Rulebook & Title -> BarePerch
 
 Anchor & Rulebook & Type -> IsCarrying
   IsCarrying
-    = (Text(Stem(Named(Type))) = Anchor
-         | IsOffshoot(Perch = BarePerch(Anchor & Rulebook & Title = "") & Title = Stem(Named(Type))))
+    = (IsOffshoot(Perch = BarePerch(Anchor & Rulebook & Title = "") & Title = Stem(Named(Type)))
+         | Text(Stem(Named(Type))) = Anchor)
 
 BarePerch = Perch
 Behest = Maxim & Task
@@ -80,7 +80,7 @@ GapClaim & GapClaims -> IsMirrored
   IsMirrored = (Length(
      Filtered(
        GapClaims
-       & (Lower(GapClaim) = Highest & Upper(GapClaim) = Lowest & Number(GapClaim) = Reach)
+       & (Lower(GapClaim) = Highest & Number(GapClaim) = Reach & Upper(GapClaim) = Lowest)
      )
    ) != 0)
   Lowest = Lower(GapClaim)
@@ -109,16 +109,16 @@ Notions -> GapClaim
 Notions -> IsGapped
   AddedNotion = Rearmost(Notions)
   IsGapped
-    = (Length(Notions) = 2
-         & Stripe(Notion = Leading(Notions)) = Invoking
-         & Stripe(Notion = Leading(Notions(Notion = Leading(Notions)))) = Parting
-         & Title(Notion = AddedNotion) = "Sum"
+    = (Length(Notions(Notion = AddedNotion)) = 2
+         & Length(Notions) = 2
          & Stripe(Notion = AddedNotion) = Invoking
-         & Length(Notions(Notion = AddedNotion)) = 2
-         & Stripe(Notion = Rearmost(Notions(Notion = AddedNotion))) = Tallying
          & Stripe(Notion = Leading(Notions(Notion = AddedNotion))) = Invoking
          & Stripe(Notion = Leading(Notions(Notion = Leading(Notions(Notion = AddedNotion)))))
-             = Parting)
+             = Parting
+         & Stripe(Notion = Leading(Notions(Notion = Leading(Notions)))) = Parting
+         & Stripe(Notion = Leading(Notions)) = Invoking
+         & Stripe(Notion = Rearmost(Notions(Notion = AddedNotion))) = Tallying
+         & Title(Notion = AddedNotion) = "Sum")
 
 OneSided = GapClaims
 OrderField = Text
@@ -127,9 +127,9 @@ OrderedPerch = Perch
 Perch & Wreath -> OrderField
   FirstField = Bundle(Bay = 1 & Bundles = Wreath)
   OrderField = Bundle(Bay = 1 & Bundles = Entwined(Perch))
-    when Length(Wreath) != 1 | IsKnot(Text = FirstField) | FirstField = Anchor(Perch)
+    when FirstField = Anchor(Perch) | IsKnot(Text = FirstField) | Length(Wreath) != 1
   OrderField = FirstField
-    when Length(Wreath) = 1 & IsKnot(Text = FirstField) = False & FirstField != Anchor(Perch)
+    when FirstField != Anchor(Perch) & IsKnot(Text = FirstField) = False & Length(Wreath) = 1
 
 Precept -> BoundKind
   BoundKind = ""
@@ -147,15 +147,15 @@ Precept -> BoundKind
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Distinct"
   BoundKind = "gap"
-    when IsUpheld(Notion = Worth(Precept))
+    when IsGapped(Notions(Notion = Claim(Precept)))
+      & IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Le"
-      & IsGapped(Notions(Notion = Claim(Precept)))
   BoundKind = "wrong"
-    when IsUpheld(Notion = Worth(Precept))
+    when IsGapped(Notions(Notion = Claim(Precept))) = False
+      & IsUpheld(Notion = Worth(Precept))
       & Stripe(Notion = Claim(Precept)) = Invoking
       & Title(Notion = Claim(Precept)) = "Le"
-      & IsGapped(Notions(Notion = Claim(Precept))) = False
 
 SizeGap = Int
 Upper = Text

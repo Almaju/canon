@@ -6,19 +6,19 @@ Actual = Notion
 
 Actual & Notion & Title -> IsPlaceable
   IsPlaceable
-    = (IsSaying(Expr(Notion = Actual) & Title) = False
-         | (IsNamed(Notion = Actual & Title) & IsNamed(Notion & Title)))
+    = ((IsNamed(Notion & Title) & IsNamed(Notion = Actual & Title))
+         | IsSaying(Expr(Notion = Actual) & Title) = False)
 
 Ascent = Int
 Definitions = Precepts
 
 Definitions & Notion & Rulebook & Title -> Pursued
   Pursued = List()
-    when First(Definitions) = Precept
-      & (Length(Definitions) != 1 | IsCompliant(Precept & Notion & Title) = False)
+    when (IsCompliant(Precept & Notion & Title) = False | Length(Definitions) != 1)
+      & First(Definitions) = Precept
   Pursued = List() when First(Definitions) = Nothing
   Pursued = Slopes(Rulebook & Notion = Worth(Precept) & Title)
-    when First(Definitions) = Precept & Length(Definitions) = 1 & IsCompliant(Precept & Notion & Title)
+    when First(Definitions) = Precept & IsCompliant(Precept & Notion & Title) & Length(Definitions) = 1
 
 Elevation = Int
 Follower = Notion
@@ -51,39 +51,39 @@ Notion & Precept & Title -> IsCompliant
 Notion & Precepts -> Definitions
   Definitions = Filtered(
     Precepts
-    & (Stripe(Notion = Claim(Precept)) = Invoking
-         & Text(Title(Notion = Claim(Precept))) = Text(Title(Notion))
+    & (Length(Filtered(Notions(Notion = Claim(Precept)) & Stripe(Notion) != Naming)) = 0
          & Length(Notions(Notion = Claim(Precept))) = Length(Notions(Notion))
-         & Length(Filtered(Notions(Notion = Claim(Precept)) & Stripe(Notion) != Naming)) = 0)
+         & Stripe(Notion = Claim(Precept)) = Invoking
+         & Text(Title(Notion = Claim(Precept))) = Text(Title(Notion)))
   )
 
 Notion & Rulebook & Slope & Title -> Ramp
   Definitions = Definitions(Precepts(Rulebook) & Notion)
   Follower = Leading(Notions = Skipped(Notions(Notion) & 1))
   IsJoint = (Length(Notions(Notion)) = 2 & Title(Notion) = ("Difference" | "Sum"))
-  IsNominal = (Length(Notions(Notion)) = 1 & IsGuise(Rulebook & Title(Notion)))
+  IsNominal = (IsGuise(Rulebook & Title(Notion)) & Length(Notions(Notion)) = 1)
   IsShare
     = (Length(Notions(Notion)) = 2
-         & Title(Notion) = "Quotient"
+         & Nethermost(Slope) >= 0
          & Stripe(Notion = Follower) = Tallying
          & Tally(Notion = Follower) > 0
-         & Nethermost(Slope) >= 0)
+         & Title(Notion) = "Quotient")
   IsShifted
-    = (Length(Notions(Notion)) = 2
-         & Title(Notion) = "Product"
-         & Stripe(Notion = Follower) = Invoking
+    = (IsSaying(Expr(Notion = Follower) & Title) = False
          & Length(Notions(Notion = Follower)) = 1
+         & Length(Notions(Notion)) = 2
          & Nethermost(Slope) >= 0
-         & IsSaying(Expr(Notion = Follower) & Title) = False)
+         & Stripe(Notion = Follower) = Invoking
+         & Title(Notion) = "Product")
   IsSteep
     = (Length(Notions(Notion)) = 1
-         & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Float"
-         & Nethermost(Slope) >= 0)
+         & Nethermost(Slope) >= 0
+         & Text(Base(Rulebook & Type = Simply(Title(Notion)))) = "Float")
   IsTimes
-    = (Length(Notions(Notion)) = 2
-         & Title(Notion) = "Product"
+    = (0 <= Tally(Notion = Follower) < 1048576
+         & Length(Notions(Notion)) = 2
          & Stripe(Notion = Follower) = Tallying
-         & 0 <= Tally(Notion = Follower) < 1048576)
+         & Title(Notion) = "Product")
   Ramp = List(
     Slope(
       Nethermost = 0
@@ -109,9 +109,9 @@ Notion & Rulebook & Slope & Title -> Ramp
     when IsJoint = False
       & IsNominal = False
       & IsShare = False
-      & IsTimes = False
-      & IsSteep = False
       & IsShifted = False
+      & IsSteep = False
+      & IsTimes = False
   Ramp = Taken(
     List(Slope(Nethermost = 0 & Most = 9223372036854775807))
     & Listing(Rulebook & Notion = Follower)
@@ -119,11 +119,11 @@ Notion & Rulebook & Slope & Title -> Ramp
     when IsJoint = False
       & IsNominal = False
       & IsShare = False
-      & IsTimes = False
-      & IsSteep = False
       & IsShifted
+      & IsSteep = False
+      & IsTimes = False
   Ramp = Taken(List(Slope(Nethermost = 0 & Most = 9223372036854775807)) & Ascent(Rulebook & Title(Notion)))
-    when IsJoint = False & IsNominal = False & IsShare = False & IsTimes = False & IsSteep
+    when IsJoint = False & IsNominal = False & IsShare = False & IsSteep & IsTimes = False
 
 Notion & Rulebook & Slopes & Title -> Knoll
   Knoll = List() when First(Slopes) = Nothing
@@ -145,22 +145,22 @@ Notion & Rulebook & Title -> Slopes
 
 Notion & Rulebook -> Listing
   Listing = 0
-    when Stripe(Notion = Leading(Notions(Notion))) != Naming
-      | IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion))))) = False
+    when IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion))))) = False
       | Length(Filtered(Reigning(Rulebook & Title(Notion)) & IsMeasuring(Rulebook & Task))) = 0
+      | Stripe(Notion = Leading(Notions(Notion))) != Naming
   Listing = 1
-    when Stripe(Notion = Leading(Notions(Notion))) = Naming
-      & IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion)))))
+    when IsDigital(Rulebook & Type = Simply(Title(Notion = Leading(Notions(Notion)))))
       & Length(Filtered(Reigning(Rulebook & Title(Notion)) & IsMeasuring(Rulebook & Task))) != 0
+      & Stripe(Notion = Leading(Notions(Notion))) = Naming
 
 Pursued = Slopes
 Ramp = Slopes
 Reigning = Tasks
 
 Rulebook & Task -> Elevation
+  Elevation = 0 when (Grade(Exemplar(Potency)) >= 1.0) = False & Potency(Rulebook & Task) = Potency
   Elevation = 0 when Potency(Rulebook & Task) = Nothing
-  Elevation = 0 when Potency(Rulebook & Task) = Potency & (Grade(Exemplar(Potency)) >= 1.0) = False
-  Elevation = 1 when Potency(Rulebook & Task) = Potency & Grade(Exemplar(Potency)) >= 1.0
+  Elevation = 1 when Grade(Exemplar(Potency)) >= 1.0 & Potency(Rulebook & Task) = Potency
 
 Rulebook & Task -> IsMeasuring
   IsMeasuring = (Length(Filtered(Intake(Task) & IsDigital(Rulebook & Type) = False)) = 0)
@@ -171,16 +171,16 @@ Rulebook & Title -> Ascent
 
 Rulebook & Title -> IsGuise
   IsGuise
-    = (Value(Key = Text(Title) & Map = Lexicon(Rulebook)) != Nothing
+    = (Length(
+           Filtered(
+             Tasks(Rulebook)
+             & (Length(Intake(Task)) != 0
+                  & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int"
+                  & Text(Title(Task)) = Text(Title))
+           )
+         ) = 0
          & Text(Base(Rulebook & Type = Simply(Title))) = "Int"
-         & Length(
-             Filtered(
-               Tasks(Rulebook)
-               & (Text(Title(Task)) = Text(Title)
-                    & Length(Intake(Task)) != 0
-                    & Text(Base(Rulebook & Type = Lead(Types = Intake(Task)))) = "Int")
-             )
-           ) = 0)
+         & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) != Nothing)
 
 Rulebook & Title -> Reigning
   Reigning = Filtered(Tasks(Rulebook) & Text(Title(Task)) = Text(Title))

@@ -44,9 +44,9 @@ HeardPages & ShelfRows & UnknownName -> BlamedRow | Nothing
   BlamedRow = First(
     Filtered(
       HeardPages
-      & (UnknownName != ""
-           & FaultPlea(ToldRow) != ""
-           & IsNaming(RowRank = ToldRank(ToldRow) & ShelfRows & Text = "{UnknownName}"))
+      & (FaultPlea(ToldRow) != ""
+           & IsNaming(RowRank = ToldRank(ToldRow) & ShelfRows & Text = "{UnknownName}")
+           & UnknownName != "")
     )
   )
 
@@ -124,15 +124,15 @@ SettledPages = ToldRows
 
 ShelfRow & ShelfRows & ToldRows -> LeadPiece
   LeadPiece = ""
-    when IsBundled(ShelfRow) = False
+    when FaultPlea(ToldRow) != ""
+      & IsBundled(ShelfRow) = False
       & ToldRow(RowRank(ShelfRow) & ToldRows) = ToldRow
-      & FaultPlea(ToldRow) != ""
   LeadPiece = "" when IsBundled(ShelfRow) = False & ToldRow(RowRank(ShelfRow) & ToldRows) = Nothing
   LeadPiece = "#4.{2 * BundledNth(ShelfRow & ShelfRows) - 1}" when IsBundled(ShelfRow)
   LeadPiece = "#{PageRef(ToldRow)}.2"
-    when IsBundled(ShelfRow) = False
+    when FaultPlea(ToldRow) = ""
+      & IsBundled(ShelfRow) = False
       & ToldRow(RowRank(ShelfRow) & ToldRows) = ToldRow
-      & FaultPlea(ToldRow) = ""
 
 ShelfRow & ShelfRows -> BundledNth
   BundledNth = RowRank(ShelfRow) - Length(Filtered(ShelfRows & IsBundled(ShelfRow) = False))

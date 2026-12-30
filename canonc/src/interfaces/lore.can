@@ -12,15 +12,15 @@ Cursor & Depth & Lexemes -> Closing | Unread
   Closing = Closing(Cursor = Cursor + 1 & Depth = Depth + 1 & Lexemes)
     when Lexeme(Cursor & Lexemes) = "{{"
   Closing = Closing(Cursor = Cursor + 1 & Depth = Depth - 1 & Lexemes)
-    when Lexeme(Cursor & Lexemes) = "}}" & Depth > 1
-  Closing = Cursor + 1 when Lexeme(Cursor & Lexemes) = "}}" & Depth <= 1
+    when Depth > 1 & Lexeme(Cursor & Lexemes) = "}}"
+  Closing = Cursor + 1 when Depth <= 1 & Lexeme(Cursor & Lexemes) = "}}"
   Unread = "expected `}}`, found the end" when Lexeme(Cursor & Lexemes) = ""
 
 Cursor & Lexemes & Lore & Nicknames & Package -> Chapter | Unread
   Chapter = Chapter(Cursor = Cursor(Topic) & Lexemes & Lore & Nicknames & Package)
-    when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate) = False
+    when IsKept(Gate) = False & Lexeme(Cursor & Lexemes) != ("" | "}}")
   Chapter = Chapter(Cursor = Cursor(Topic) & Lexemes & Lore = Lore(Topic) & Nicknames & Package)
-    when Lexeme(Cursor & Lexemes) != ("" | "}}") & IsKept(Gate)
+    when IsKept(Gate) & Lexeme(Cursor & Lexemes) != ("" | "}}")
   Chapter = Digest(Cursor & Lore) when Lexeme(Cursor & Lexemes) = ("" | "}}")
   Gate = Gate(Cursor & Lexemes)
   Topic = Topic(Cursor = Cursor(Gate) & Lexemes & Lore & Nicknames & Package)
@@ -108,10 +108,10 @@ Lore & Package & Text -> Shelved | Unread
   Own = Package when Cursor(Heading) = 0
   Own = Package(Heading) when Cursor(Heading) != 0
   Shelved = Lore(Chapter)
-    when StartsWith(Text & "0061736d") = False & Lexeme(Cursor = Cursor(Chapter) & Lexemes) = ""
+    when Lexeme(Cursor = Cursor(Chapter) & Lexemes) = "" & StartsWith(Text & "0061736d") = False
   Shelved = Lore(SealLore(Lore & Seal = Unhexed(Nibbles = Text))) when StartsWith(Text & "0061736d")
   Unread = "expected the end, found `}}`"
-    when StartsWith(Text & "0061736d") = False & Lexeme(Cursor = Cursor(Chapter) & Lexemes) != ""
+    when Lexeme(Cursor = Cursor(Chapter) & Lexemes) != "" & StartsWith(Text & "0061736d") = False
 
 Lore & Package & Texts -> Library | Unread
   Library = Library(Lore = Shelved(Lore & Package & Text) & Package & Texts = Skipped(Texts & 1))
@@ -133,9 +133,9 @@ Texts = List(Text)
 
 Texts -> Announced | Unread
   Announced = Announced(Texts = Skipped(Texts & 1))
-    when First(Texts) = Text & Cursor(Heading(Lexemes = Lexemes(Text))) = 0
+    when Cursor(Heading(Lexemes = Lexemes(Text))) = 0 & First(Texts) = Text
   Announced = Package(Edition = "" & Realm = "") when First(Texts) = Nothing
   Announced = Package(Heading(Lexemes = Lexemes(Text)))
-    when First(Texts) = Text & Cursor(Heading(Lexemes = Lexemes(Text))) != 0
+    when Cursor(Heading(Lexemes = Lexemes(Text))) != 0 & First(Texts) = Text
 
 Topic = Digest

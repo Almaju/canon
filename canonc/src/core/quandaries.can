@@ -12,7 +12,7 @@ Fills & Glossary & Later & Node & Offered & Sooner & Sought & Title -> Doubtful
   Ahead = Foremost(Kinds = Skipped(Sought & Sooner - 1))
   Behind = Foremost(Kinds = Skipped(Sought & Later - 1))
   Doubtful = Doubtful(Fills & Glossary & Later & Node & Offered & Sooner = Sooner + 1 & Sought & Title)
-    when Sooner < Later <= Length(Sought) & IsSwappable = False
+    when IsSwappable = False & Sooner < Later <= Length(Sought)
   Doubtful = Doubtful(Fills & Glossary & Later = Later + 1 & Node & Offered & Sooner = 1 & Sought & Title)
     when Later <= Length(Sought) & Sooner >= Later
   Doubtful = List(
@@ -23,7 +23,7 @@ Fills & Glossary & Later & Node & Offered & Sooner & Sought & Title -> Doubtful
       & Node
     )
   )
-    when Sooner < Later <= Length(Sought) & IsSwappable
+    when IsSwappable & Sooner < Later <= Length(Sought)
   Doubtful = List() when Later > Length(Sought)
   IsSwappable = IsSwappable(Fills & Glossary & Later & Offered & Sooner & Sought)
 
@@ -34,20 +34,20 @@ Fills & Glossary & Later & Offered & Sooner & Sought -> IsSwappable
   Foreman = Presented(Fills & Offered & Position = Sooner)
   IsSwappable
     = (Ahead != Behind
-         & IsTold = False
-         & IsLoosened(Kind = Ahead) = False
-         & IsLoosened(Kind = Behind) = False
          & Farness(Glossary & Kind = Foreman & Wanted = Behind)
              + Farness(Glossary & Kind = Backman & Wanted = Ahead)
              = Farness(Glossary & Kind = Foreman & Wanted = Ahead)
-                  + Farness(Glossary & Kind = Backman & Wanted = Behind))
+                  + Farness(Glossary & Kind = Backman & Wanted = Behind)
+         & IsLoosened(Kind = Ahead) = False
+         & IsLoosened(Kind = Behind) = False
+         & IsTold = False)
   IsTold
-    = (Head(Kind = Foreman) != Head(Kind = Backman)
-         & (Head(Kind = Foreman) = Head(Kind = Ahead) | Head(Kind = Backman) = Head(Kind = Behind)))
+    = ((Head(Kind = Backman) = Head(Kind = Behind) | Head(Kind = Foreman) = Head(Kind = Ahead))
+         & Head(Kind = Foreman) != Head(Kind = Backman))
 
 Fills & Node & Offered & Position & Setting & Sought -> Ambivalent
   Ambivalent = Ambivalent(Fills & Node & Offered & Position = Position + 1 & Setting & Sought)
-    when Position <= Length(Sought) & IsChoosing(Kind = Tendered & Setting & Wanted = Coveted) = False
+    when IsChoosing(Kind = Tendered & Setting & Wanted = Coveted) = False & Position <= Length(Sought)
   Ambivalent = List(
     Fault(
       Message = "a `{Spelled(Kind = Tendered)}` is a case of `{Spelled(Kind = Coveted)}` and holds one: write `{
@@ -56,7 +56,7 @@ Fills & Node & Offered & Position & Setting & Sought -> Ambivalent
       & Node
     )
   )
-    when Position <= Length(Sought) & IsChoosing(Kind = Tendered & Setting & Wanted = Coveted)
+    when IsChoosing(Kind = Tendered & Setting & Wanted = Coveted) & Position <= Length(Sought)
   Ambivalent = List() when Position > Length(Sought)
   Coveted = Foremost(Kinds = Skipped(Sought & Position - 1))
   Tendered = Presented(Fills & Offered & Position)

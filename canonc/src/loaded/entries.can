@@ -7,11 +7,11 @@ Entries = Map(Title & Renderings)
 
 Entries & Item -> Entered
   Entered = Entered(Entries & Renderings = List() & Title = "Ord")
-    when Item = Passage & IsOrdering(Passage)
+    when IsOrdering(Passage) & Item = Passage
   Entered = Entered(Entries & Renderings = List() & Title = Cored(Title = Answering(Passage)))
-    when Item = Passage & IsOrdering(Passage) = False & Answering(Passage) != ""
+    when Answering(Passage) != "" & IsOrdering(Passage) = False & Item = Passage
+  Entered = Entries when Answering(Passage) = "" & IsOrdering(Passage) = False & Item = Passage
   Entered = Entries when Item = Example
-  Entered = Entries when Item = Passage & IsOrdering(Passage) = False & Answering(Passage) = ""
   Entered = Folded(
     Yardsticks(Declared)
     & Entered = Entered(

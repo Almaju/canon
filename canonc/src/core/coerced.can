@@ -31,19 +31,19 @@ Demanded & Glossary & Kind & Strictness -> Foothold
   Followup = Foothold(Demanded = Skipped(Demanded & 1) & Glossary & Kind & Strictness)
   Foothold = 0
     when First(Demanded) = Pursued
-      & Strength(Glossary & Kind & Wanted = Pursued) < Strictness
       & Followup = 0
+      & Strength(Glossary & Kind & Wanted = Pursued) < Strictness
   Foothold = 0 when First(Demanded) = Nothing
   Foothold = 1
     when First(Demanded) = Pursued & Strength(Glossary & Kind & Wanted = Pursued) >= Strictness
   Foothold = Followup + 1
     when First(Demanded) = Pursued
-      & Strength(Glossary & Kind & Wanted = Pursued) < Strictness
       & Followup != 0
+      & Strength(Glossary & Kind & Wanted = Pursued) < Strictness
 
 Demanded & Glossary & Kind -> Berth
-  Berth = 1 when Matching = 0 & Resembling = 0 & Closest = 0
-  Berth = Closest when Matching = 0 & Resembling = 0 & Closest != 0
+  Berth = 1 when Closest = 0 & Matching = 0 & Resembling = 0
+  Berth = Closest when Closest != 0 & Matching = 0 & Resembling = 0
   Berth = Matching when Matching != 0
   Berth = Resembling when Matching = 0 & Resembling != 0
   Closest = Foothold(Demanded & Glossary & Kind & Strictness = 1)
@@ -52,11 +52,11 @@ Demanded & Glossary & Kind -> Berth
 
 Demanded & Glossary & Provided -> Agreeing
   Agreeing
-    = (Suiting(Glossary & Kind & Wanted = Pursued) = "outright"
+    = (Agreeing(Demanded = Skipped(Demanded & 1) & Provided = Skipped(Provided & 1) & Glossary)
          & IsSeveral(Glossary & Kind) = IsSeveral(Glossary & Kind = Pursued)
-         & Agreeing(Demanded = Skipped(Demanded & 1) & Provided = Skipped(Provided & 1) & Glossary))
-    when First(Provided) = Kind & First(Demanded) = Pursued
-  Agreeing = True when First(Provided) = Nothing | First(Demanded) = Nothing
+         & Suiting(Glossary & Kind & Wanted = Pursued) = "outright")
+    when First(Demanded) = Pursued & First(Provided) = Kind
+  Agreeing = True when First(Demanded) = Nothing | First(Provided) = Nothing
 
 Expr & Kind & Node & Setting & Title -> Recasting
   Limbs = Components(Glossary(Setting) & Kind)
@@ -71,7 +71,7 @@ Expr & Kind & Node & Setting & Title -> Recasting
     & Traces = List()
   )
     when Length(Limbs) != 0
-  Recasting = Coerced(Expr & Traces = List()) when Length(Limbs) = 0 & IsMerged(Expr)
+  Recasting = Coerced(Expr & Traces = List()) when IsMerged(Expr) & Length(Limbs) = 0
   Recasting = Relabelled(
     Expr = Undressed(Expr & Glossary(Setting) & Kind)
     & Node
@@ -79,7 +79,7 @@ Expr & Kind & Node & Setting & Title -> Recasting
     & Setting
     & Title
   )
-    when Length(Limbs) = 0 & IsMerged(Expr) = False
+    when IsMerged(Expr) = False & Length(Limbs) = 0
 
 Expr & Kind & Node & Setting & Wanted -> Adapted
   Adapted = Augmented(
@@ -88,11 +88,11 @@ Expr & Kind & Node & Setting & Wanted -> Adapted
   )
     when Head(Kind = Wanted) != "" & Suiting = "naming"
   Adapted = Coerced(Expr & Traces = List())
-    when Head(Kind = Wanted) = ""
+    when (IsCase(Kind & Setting & Wanted) = False & Suiting = "outright")
+      | Head(Kind = Wanted) = ""
       | Suiting != ("naming" | "outright")
-      | (Suiting = "outright" & IsCase(Kind & Setting & Wanted) = False)
   Adapted = Elect(Expr & Kind & Node & Setting & Wanted)
-    when Head(Kind = Wanted) != "" & Suiting = "outright" & IsCase(Kind & Setting & Wanted)
+    when Head(Kind = Wanted) != "" & IsCase(Kind & Setting & Wanted) & Suiting = "outright"
   Suiting = Suiting(Glossary(Setting) & Kind & Wanted)
 
 Expr & Kind & Node & Setting & Wanted -> Coerced
@@ -101,42 +101,42 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
     Coerced = Adapted(Expr(Distributed) & Kind(Distributed) & Node & Setting & Wanted)
     & Traces(Distributed)
   )
-    when IsSame = False & IsAimed = False & IsGiven = False
+    when IsAimed = False & IsGiven = False & IsSame = False
   Coerced = Augmented(
     Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
     & Traces = List(Trace(Escaping = Climbers))
   )
-    when IsSame = False & IsAimed = False & IsGiven
+    when IsAimed = False & IsGiven & IsSame = False
   Coerced = Augmented(
     Coerced = Rejoined(Expr & Kind & Node & Setting & Wanted)
     & Traces = List(Trace(Giving = Climbers))
   )
     when IsAimed & IsGiven
-  Coerced = Coerced(Expr & Traces = List()) when IsSame & IsAimed = False
+  Coerced = Coerced(Expr & Traces = List()) when IsAimed = False & IsSame
   Coerced = Ushered(Expr & Kind & Node & Setting & Wanted) when IsAimed & IsGiven = False
   Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
   IsGiven = (Length(Climbers) != 0)
-  IsSame = (Kind(Wanted) = Untold | Kind = Kind(Wanted))
+  IsSame = (Kind = Kind(Wanted) | Kind(Wanted) = Untold)
 
 Expr & Kind & Node & Setting & Wanted -> Recalled
   Recalled = Coerced(Expr = Stripped(Expr & Kind & Setting) & Traces = List())
-    when IsWritten(Expr & Setting)
-      | (IsTelling(Glossary(Setting) & Kind & Title) = False
-           & (IsFunction(Expr) | IsAnswering(Glossary(Setting) & Kind & Title)))
+    when ((IsAnswering(Glossary(Setting) & Kind & Title) | IsFunction(Expr))
+         & IsTelling(Glossary(Setting) & Kind & Title) = False)
+      | IsWritten(Expr & Setting)
   Recalled = Recasting(Expr & Kind & Node & Setting & Title)
-    when IsWritten(Expr & Setting) = False & IsTelling(Glossary(Setting) & Kind & Title)
+    when IsTelling(Glossary(Setting) & Kind & Title) & IsWritten(Expr & Setting) = False
   Recalled = Relabelled(Expr & Node & Offered = List() & Setting & Title)
-    when IsWritten(Expr & Setting) = False
-      & IsTelling(Glossary(Setting) & Kind & Title) = False
+    when IsAnswering(Glossary(Setting) & Kind & Title) = False
       & IsFunction(Expr) = False
-      & IsAnswering(Glossary(Setting) & Kind & Title) = False
+      & IsTelling(Glossary(Setting) & Kind & Title) = False
+      & IsWritten(Expr & Setting) = False
   Title = Title(Head(Kind = Wanted))
 
 Expr & Kind & Node & Setting & Wanted -> Rejoined
   Demanded = Possibilities(Glossary(Setting) & Kind = Wanted)
   IsAlike
-    = (Length(Provided) = Length(Demanded) & Agreeing(Glossary(Setting) & Provided & Demanded))
+    = (Agreeing(Glossary(Setting) & Provided & Demanded) & Length(Provided) = Length(Demanded))
   Provided = Possibilities(Glossary(Setting) & Kind)
   Rejoined = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Provided) & Node & Setting & Wanted)
     when IsAlike = False
@@ -163,20 +163,20 @@ Expr & Kind & Node & Setting & Wanted -> Ushered
 Expr & Kind & Setting -> Stripped
   Footing = Head(Kind = Root(Glossary(Setting) & Kind))
   Stripped = Expr
-    when IsLaw(Setting)
+    when (IsSetAside(Expr & Kind) = False & IsTitled(Glossary(Setting) & Kind) = False)
+      | IsLaw(Setting)
       | IsPrimitive(Title = Title(Footing)) = False
-      | (IsSetAside(Expr & Kind) = False & IsTitled(Glossary(Setting) & Kind) = False)
   Stripped = Parted(Expr & Title = Cored(Title = Title(Footing)))
-    when IsLaw(Setting) = False
+    when (IsSetAside(Expr & Kind) | IsTitled(Glossary(Setting) & Kind))
+      & IsLaw(Setting) = False
       & IsPrimitive(Title = Title(Footing))
-      & (IsSetAside(Expr & Kind) | IsTitled(Glossary(Setting) & Kind))
 
 Expr & Kind -> IsSetAside
   IsSetAside
-    = (Length(Steps(Expr)) = 0
-         & Nature(Operand(Expr)) = Titular
-         & (Head(Kind) = ""
-              | Packed(Expr) != Packed(Expr = Worded(Title = Cored(Title = Title(Head(Kind)))))))
+    = ((Head(Kind) = ""
+            | Packed(Expr) != Packed(Expr = Worded(Title = Cored(Title = Title(Head(Kind))))))
+         & Length(Steps(Expr)) = 0
+         & Nature(Operand(Expr)) = Titular)
 
 Expr -> IsFunction
   IsFunction = (Length(Steps(Expr)) = 0 & Nature(Operand(Expr)) = Callback)

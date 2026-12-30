@@ -17,8 +17,8 @@ Factors -> Fields
   Fields = Fields(Types = Factors) when Length(Factors) = 1
 
 Factors -> Recipe
-  Recipe = Mixed(Fields(Factors)) when Length(Factors) != 1 | First(Factors) = Nothing
-  Recipe = Spelling(Type) when Length(Factors) = 1 & First(Factors) = Type
+  Recipe = Mixed(Fields(Factors)) when First(Factors) = Nothing | Length(Factors) != 1
+  Recipe = Spelling(Type) when First(Factors) = Type & Length(Factors) = 1
 
 Fields = List(Text)
 
@@ -34,9 +34,9 @@ Header & Registry -> Circles
       & Place(Header)
     )
   )
-    when Item(Header) = Arrow & Length(Body(Arrow)) != 0 & IsCircle(Arrow & Factors)
+    when IsCircle(Arrow & Factors) & Item(Header) = Arrow & Length(Body(Arrow)) != 0
   Circles = List(Fault)()
-    when Item(Header) = Arrow & (Length(Body(Arrow)) = 0 | IsCircle(Arrow & Factors) = False)
+    when (IsCircle(Arrow & Factors) = False | Length(Body(Arrow)) = 0) & Item(Header) = Arrow
   Circles = List(Fault)() when Item(Header) = (Signature | Typedef)
   Factors = Factors(Registry & Title = Maker)
   Maker = Title(Type = Made(Arrow))
@@ -47,21 +47,21 @@ Recipe = Text
 
 Registry & Title -> Factors
   Factors = Factors
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
-      & Shape(Typedef) = Factors
+    when Item = Typedef
       & Length(Letters(Item)) = 0
-  Factors = List(Type)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
       & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Factors = List(Type)()
+    when Item = (Arrow | Signature) & Value(Key = Title & Map = Declarations(Registry)) = Item
+  Factors = List(Type)()
+    when Item = Typedef
       & Length(Letters(Item)) != 0
+      & Shape(Typedef) = Factors
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Factors = List(Type)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item
-      & Item = Typedef
+    when Item = Typedef
       & Shape(Typedef) = Variants
-  Factors = List(Type)()
-    when Value(Key = Title & Map = Declarations(Registry)) = Item & Item = (Arrow | Signature)
+      & Value(Key = Title & Map = Declarations(Registry)) = Item
   Factors = List(Type)() when Value(Key = Title & Map = Declarations(Registry)) = Nothing
 
 Types -> Fields

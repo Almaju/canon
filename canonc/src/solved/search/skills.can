@@ -14,9 +14,9 @@ ArgumentParts -> PartSpots
 
 BarredOps & Bay & SearchOp & SelfOp -> IsUsable
   IsUsable
-    = (Contains(Contained = Bay & BarredOps) = False
-         & Length(Intake(Task(SearchOp))) != 0
-         & (IsSorting(SearchOp) = False | IsSorting(SelfOp)))
+    = ((IsSorting(SearchOp) = False | IsSorting(SelfOp))
+         & Contains(Contained = Bay & BarredOps) = False
+         & Length(Intake(Task(SearchOp))) != 0)
 
 BarredOps & IsLearning & SelfOp & TypeFacts -> CallSkills
   CallSkills = List(
@@ -163,18 +163,18 @@ Maxim & Title & TypeFacts -> PlainDeeds
   PlainDeeds
     = List(LiteralDeed(Bay = 0 & FixedText = "" & Title = ""))
         then LiteralDeed(Bay = 1 & FixedText = "" & Title = "")
-    when Title = "Int" & Genre(Maxim) = "count"
+    when Genre(Maxim) = "count" & Title = "Int"
   PlainDeeds
     = List(LiteralDeed(Bay = 0 & FixedText = "$" & Title = "False"))
         then LiteralDeed(Bay = 0 & FixedText = "%" & Title = "True")
     when Title = "Bool"
   PlainDeeds = List()
-    when Title != ("Bool" | "Int" | "List" | "Option")
-      | (Title = "Int" & Genre(Maxim) != "count" & MeasureName(TypeFacts) = "")
+    when (Genre(Maxim) != "count" & MeasureName(TypeFacts) = "" & Title = "Int")
+      | Title != ("Bool" | "Int" | "List" | "Option")
   PlainDeeds = List(LiteralDeed(Bay = 0 & FixedText = "" & Title = "List")) when Title = "List"
   PlainDeeds = List(LiteralDeed(Bay = 0 & FixedText = "" & Title = "None")) when Title = "Option"
   PlainDeeds = List(LiteralDeed(Bay = MeasureBase(TypeFacts) & FixedText = "" & Title = ""))
-    when Title = "Int" & Genre(Maxim) != "count" & MeasureName(TypeFacts) != ""
+    when Genre(Maxim) != "count" & MeasureName(TypeFacts) != "" & Title = "Int"
 
 Maxim & Type & TypeFacts -> LiteralDeeds
   LiteralDeeds = List(
@@ -205,15 +205,15 @@ SearchOps & SelfOp & TypeFacts -> MakerSkills
   MakerSkills = List(
     Filtered(
       CarrierViews(TypeFacts)
-      & (Length(Types(CarrierView)) != 0 & Length(FillingOps(SearchOps & Title(CarrierView))) = 0)
+      & (Length(FillingOps(SearchOps & Title(CarrierView))) = 0 & Length(Types(CarrierView)) != 0)
     )
     & (CarrierView -> Skill = VariantSkill(Title(CarrierView) & TypeFacts))
   )
     when IsOpenType(Title = OutputStem & TypeFacts)
   MakerSkills = List()
-    when IsOpenType(Title = OutputStem & TypeFacts) = False
-      & (Length(FieldTypes(Lexicon(TypeFacts) & Title = OutputStem)) = 0
-           | Length(VariantSlots(Title = OutputStem & TypeFacts)) != 0)
+    when (Length(FieldTypes(Lexicon(TypeFacts) & Title = OutputStem)) = 0
+         | Length(VariantSlots(Title = OutputStem & TypeFacts)) != 0)
+      & IsOpenType(Title = OutputStem & TypeFacts) = False
   MakerSkills = List(RecordSkill(Type = Type(Arrow(Task(SelfOp))) & TypeFacts))
     when IsOpenType(Title = OutputStem & TypeFacts) = False
       & Length(FieldTypes(Lexicon(TypeFacts) & Title = OutputStem)) != 0
@@ -223,8 +223,8 @@ SearchOps & SelfOp & TypeFacts -> MakerSkills
 SearchOps & Title -> FillingOps
   FillingOps = Filtered(
     SearchOps
-    & (Genre(Maxim(SearchOp)) = "make"
-         & Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp)))) = Text(Title))
+    & (Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim(SearchOp)))) = Text(Title)
+         & Genre(Maxim(SearchOp)) = "make")
   )
 
 SearchTask -> Skills
@@ -358,13 +358,13 @@ Types & WordRule -> ArgumentParts
   ArgumentParts = List() when Genre(WordRule) != "seam" | IsComplete = False
   ArgumentParts = SeamParts when Genre(WordRule) = "seam" & IsComplete
   IsComplete
-    = (Length(PartSpots(ArgumentParts = SeamParts)) = Length(Types)
-         & Length(
-             Filtered(
-               Bays(Bay = Length(Types))
-               & Contains(Contained = Bay & PartSpots(ArgumentParts = SeamParts)) = False
-             )
-           ) = 0)
+    = (Length(
+           Filtered(
+             Bays(Bay = Length(Types))
+             & Contains(Contained = Bay & PartSpots(ArgumentParts = SeamParts)) = False
+           )
+         ) = 0
+         & Length(PartSpots(ArgumentParts = SeamParts)) = Length(Types))
   SeamParts = List(
     Stitches(MissSeam(WordRule))
     & (Stitch -> Bays = List(Bays(Stitch) & (Bay -> Bay = Bay - 3)))
