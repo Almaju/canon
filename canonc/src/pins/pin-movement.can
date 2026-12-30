@@ -1,0 +1,183 @@
+AfterText & Baton & BeforeText & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+AskedPins = PinnedPackages
+
+AskedPins & KnownPins & PinAnswers & SlotCount -> HeardPins
+  HeardPins = NextPins(
+    EntryTexts = WaveEntries(PinAnswers)
+    & KnownPins = (KnownPins then OpenedPins(AskedPins & PinAnswers))
+    & SlotCount
+  )
+    when WaveFault = ""
+  HeardPins = StoppedPins(PinFault = WaveFault) when WaveFault != ""
+  WaveFault = WaveFault(AskedPins & PinAnswers)
+
+AskedPins & KnownPins & SlotCount -> AskingPins
+  AskingPins = Movement(
+    Baton = ""
+    & JobTexts = List(Text)()
+    & ShownRefs = List(
+        "({
+          Sheaf(
+            SheafTexts = (Text("@=pins")
+               then List(
+                      Filtered(KnownPins & PinName(PinnedPackage) != "")
+                      & (PinnedPackage -> Text
+                          = "@={PinnedSheets(PinnedPackages = List(PinnedPackage))}"
+                        )
+                    ))
+          )
+        }"
+      )
+  )
+    when Length(AskedPins) = 0
+  AskingPins = Movement(
+    Baton = "pins heard {
+      Sheaf(
+        SheafTexts = ("{PinnedSheets(PinnedPackages = KnownPins)}"
+           then "{PinnedSheets(PinnedPackages = AskedPins)}"
+           then "{SlotCount + 1}")
+      )
+    }"
+    & JobTexts = List(
+        Sheaf(
+          SheafTexts = (Text("!open")
+             then List(AskedPins & (PinnedPackage -> Text = Text(PinRequest(PinnedPackage)))))
+        )
+      )
+    & ShownRefs = List("{SlotCount + 1}")
+  )
+    when Length(AskedPins) != 0
+
+AskedPins & PinAnswers -> OpenedPins
+  OpenedPins
+    = PinnedPackage(
+          PinnedPackage
+          & PinPlace = Text(Sheet(Nth = 1 & Sheets(Text = Sheet(Nth = 1 & Sheets = PinAnswers))))
+        )
+        then OpenedPins(AskedPins = Skipped(AskedPins & 1) & PinAnswers = Skipped(PinAnswers & 1))
+    when First(AskedPins) = PinnedPackage
+  OpenedPins = List(PinnedPackage)() when First(AskedPins) = Nothing
+
+AskedPins & PinAnswers -> WaveFault
+  OpeningFault = OpeningFault(PinnedPackage & Sheets(Text = Sheet(Nth = 1 & Sheets = PinAnswers)))
+  WaveFault = "" when First(AskedPins) = Nothing
+  WaveFault = OpeningFault when First(AskedPins) = PinnedPackage & OpeningFault != ""
+  WaveFault = WaveFault(AskedPins = Skipped(AskedPins & 1) & PinAnswers = Skipped(PinAnswers & 1))
+    when First(AskedPins) = PinnedPackage & OpeningFault = ""
+
+AskingPins = Movement
+
+EntryTexts & KnownPins & SlotCount -> NextPins
+  NextPins = AskingPins(AskedPins = FreshPins(PinScan) & KnownPins(PinScan) & SlotCount)
+    when PinFault(PinScan) = ""
+  NextPins = StoppedPins(PinFault(PinScan)) when PinFault(PinScan) != ""
+  PinScan = PinScan(EntryTexts & PinScan(FreshPins = List(PinnedPackage)() & KnownPins & PinFault = ""))
+
+FirstPins = Movement
+HeardPins = Movement
+NextPins = Movement
+OpenedPins = PinnedPackages
+OpeningFault = Text
+PinAnswers = Sheets
+
+PinAnswers -> WaveEntries
+  WaveEntries = Folded(
+    PinAnswers
+    & WaveEntries = List(Text)()
+    & (Text & WaveEntries -> WaveEntries = WaveEntries then Skipped(Sheets(Text) & 3))
+  )
+
+PinFault -> StoppedPins
+  StoppedPins = Movement(
+    Baton = ""
+    & JobTexts = List(Text)()
+    & ShownRefs = List("({Sheaf(SheafTexts = ("@=fault" then "@={PinFault}"))}")
+  )
+
+PinMovement = Movement
+PinRequest = Text
+
+PinSource -> TagLead
+  TagLead = "" when RepoFolder(PinSource) = ""
+  TagLead = "{RepoFolder(PinSource)}@" when RepoFolder(PinSource) != ""
+
+PinStep = Text
+
+PinStep & Sheets -> PinMovement
+  AskedPins = PinnedPackages(Sheets(Text = Sheet(Nth = 2 & Sheets = StepSheets)))
+  KnownPins = PinnedPackages(Sheets(Text = Sheet(Nth = 1 & Sheets = StepSheets)))
+  PinMovement = FirstPins(Sheets(Text = Sheet(Nth = 1 & Sheets))) when StepName = "asked"
+  PinMovement = HeardPins(AskedPins & KnownPins & PinAnswers = Sheets(Text = Sheet(Nth = 1 & Sheets)) & SlotCount)
+    when StepName = "heard"
+  PinMovement = Movement(Baton = "pins asked" & JobTexts = List(Text)() & ShownRefs = List(Text("1")))
+    when StepName = "opened"
+  PinMovement = StoppedPins(PinFault = "the dependencies stopped the loader")
+    when StepName != ("asked" | "heard" | "opened")
+  SlotCount = PlainNumber(Text = Sheet(Nth = 3 & Sheets = StepSheets))
+  StepName = BeforeText(Separator = " " & Text(PinStep))
+  StepSheets = Sheets(Text = AfterText(Separator = " " & Text(PinStep)))
+
+PinnedPackage & Sheets -> OpeningFault
+  OpeningFault = "could not fetch {RepoLeaf(PinSource(PinnedPackage))}@{PinVersion(PinnedPackage)} from `{
+    PinSource(PinnedPackage)
+  }`:\n{Sheet(Nth = 3 & Sheets)}"
+    when Sheet(Nth = 3 & Sheets) != ""
+  OpeningFault = Text(Sheet(Nth = 2 & Sheets)) when Sheet(Nth = 3 & Sheets) = ""
+
+PinnedPackage -> PinRequest
+  PinRequest = "@({
+    Sheaf(
+      SheafTexts = ("@={RepoUrl(PinSource(PinnedPackage))}"
+         then "@={RepoFolder(PinSource(PinnedPackage))}"
+         then "@={RepoOwner(PinSource(PinnedPackage))}/{RepoLeaf(PinSource(PinnedPackage))}@{
+                PinVersion(PinnedPackage)
+              }"
+         then "@={TagLead(PinSource(PinnedPackage))}v{PinVersion(PinnedPackage)}"
+         then "@={TagLead(PinSource(PinnedPackage))}{PinVersion(PinnedPackage)}")
+    )
+  }"
+    when PinSource(PinnedPackage) != ""
+  PinRequest = "@({Sheaf(SheafTexts = ("@=" then "@={PinPlace(PinnedPackage)}"))}"
+    when PinSource(PinnedPackage) = ""
+
+Sheets -> FirstPins
+  FirstPins = AskingPins(
+    AskedPins = List(
+      PinnedPackage(
+        PinName = ""
+        & PinOwner = ""
+        & PinPath = Text(Sheet(Nth = 1 & Sheets))
+        & PinPlace = Text(Sheet(Nth = 1 & Sheets))
+        & PinSource = ""
+        & PinVersion = ""
+      )
+    )
+    & KnownPins = List(PinnedPackage)()
+    & SlotCount = 1
+  )
+    when Sheet(Nth = 2 & Sheets) = ""
+  FirstPins = NextPins(
+    EntryTexts = List(
+      Text(
+        Sheaf(
+          SheafTexts = ("{RepoLeaf(PinSource = Text(Sheet(Nth = 1 & Sheets)))}@{Sheet(Nth = 2 & Sheets)}"
+             then Sheet(Nth = 1 & Sheets)
+             then Sheet(Nth = 1 & Sheets))
+        )
+      )
+    )
+    & KnownPins = List(PinnedPackage)()
+    & SlotCount = 1
+  )
+    when Sheet(Nth = 2 & Sheets) != ""
+
+SlotCount = Int
+StepName = Text
+StepSheets = Sheets
+StoppedPins = Movement
+TagLead = Text
+WaveEntries = List(Text)
+WaveFault = PinFault
