@@ -24,7 +24,6 @@ BindingDraft & BindingHome & Lore & Shape & StapleNames & WitKey -> TypedDraft
          then BindingFile(
                 BindingItems = TypeItems
                 & FileCases = CaseTitles(Shape)
-                & FileHome = BindingHome
                 & FilePath = "{HomePath(BindingHome)}{Lowercased(Dotless(Title = Text(WitKey)))}/main.can"
                 & SkippedNotes = List(Text)()
               ))
@@ -70,7 +69,7 @@ BindingDraft & HostTitle -> HostedItems
     when IsHosted(BindingDraft)
   HostedItems = BindingItems(BindingDraft) when IsHosted(BindingDraft) = False
 
-BindingFile = BindingItems & FileCases & FileHome & FilePath & SkippedNotes
+BindingFile = BindingItems & FileCases & FilePath & SkippedNotes
 
 BindingFile & DeclarerMap -> ImportMap
   ImportMap = Folded(
@@ -156,10 +155,8 @@ BindingFiles -> WrittenBindings
     & WrittenBindings = ""
     & (BindingFile & WrittenBindings -> WrittenBindings
         = "{WrittenBindings}{SheetText(Text = FilePath(BindingFile))}{
-            SheetText(Text = FileHome(BindingFile))
-          }{SheetText(Text = Joint(Mark = "\n" & Texts = SkippedNotes(BindingFile)))}{
-            SheetText(Text = LaidBinding(BindingFile & DeclarerMap))
-          }"
+            SheetText(Text = Joint(Mark = "\n" & Texts = SkippedNotes(BindingFile)))
+          }{SheetText(Text = LaidBinding(BindingFile & DeclarerMap))}"
       )
   )
 
@@ -171,7 +168,6 @@ BindingHome & Lore & StapleNames -> FirstFiles
           BindingFile(
             BindingItems = HostedItems(BindingDraft = FullDraft & HostTitle(BindingHome))
             & FileCases = List(Text)()
-            & FileHome = BindingHome
             & FilePath = "{HomePath(BindingHome)}main.can"
             & SkippedNotes(FullDraft)
           )
@@ -254,7 +250,6 @@ DeclarerMap = Map(Text & Text)
 DeclarersText = Text
 EditionText = Text
 FileCases = List(Text)
-FileHome = Text
 FileModule = Text
 
 FileModule & ImportMap & ItemName -> JoinedImport

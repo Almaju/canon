@@ -1,13 +1,6 @@
 //! `canon bindgen` — generate Canon source from a WIT package or a
-//! WebAssembly Component.
-//!
-//! Entry points:
-//!
-//!   - [`generate_from_path`] — high-level: takes a `.wit` file or directory,
-//!     or a `.wasm` Component, parses it, and returns the set of files to
-//!     write.
-//!   - [`run`] — CLI glue: parses args, writes files to disk, prints what
-//!     was emitted. Used by `main.rs`.
+//! WebAssembly Component: [`generate_from_path`] says what the files hold,
+//! [`write`] puts them in a folder.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +8,7 @@ use std::path::{Path, PathBuf};
 use wit_parser::{Resolve, UnresolvedPackageGroup};
 
 use crate::checker::BUILTIN_TYPES;
-use crate::codegen::canonc::said;
+use crate::codegen::canonc::kept;
 use crate::loader::{is_prelude_name, prelude_names};
 use crate::reading::{sheets, unbound};
 
@@ -23,38 +16,9 @@ use crate::reading::{sheets, unbound};
 pub struct EmittedFile {
     pub relative_path: String,
     pub content: String,
-    /// The WIT interface it was generated from,
-    /// `"<ns>:<pkg>/<iface>@<version>"`, for the index of `canon install`.
-    pub urn: String,
     /// The items that no source can say, and why: the caller tells them on
     /// stderr, since the language has no comments.
     pub skipped: Vec<String>,
-}
-
-/// Top-level error type for the bindgen pipeline. Stays a plain `String`
-/// for now — there's no callers that need structured matching yet, and
-/// the existing `CanonError` is span-bound which doesn't apply here.
-#[derive(Debug)]
-pub struct BindgenError(pub String);
-
-impl std::fmt::Display for BindgenError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for BindgenError {}
-
-impl From<String> for BindgenError {
-    fn from(s: String) -> Self {
-        BindgenError(s)
-    }
-}
-
-impl From<&str> for BindgenError {
-    fn from(s: &str) -> Self {
-        BindgenError(s.to_string())
-    }
 }
 
 /// Parse the given path and produce a list of files to write.
@@ -65,7 +29,7 @@ impl From<&str> for BindgenError {
 ///   - `.wasm` — decoded as a Component; the embedded `component-type`
 ///     custom section is parsed via `wit_component::decode`.
 ///   - directory — pushed as a multi-file WIT package.
-pub fn generate_from_path(input: &Path) -> Result<Vec<EmittedFile>, BindgenError> {
+pub fn generate_from_path(input: &Path) -> Result<Vec<EmittedFile>, String> {
     let resolve = parse_input(input)?;
     let mut packages = resolve.packages.iter().map(|(id, _)| id);
     let Some(first) = packages.next() else {
@@ -75,29 +39,28 @@ pub fn generate_from_path(input: &Path) -> Result<Vec<EmittedFile>, BindgenError
     printer.emit_docs(false);
     printer
         .print(&resolve, first, &packages.collect::<Vec<_>>())
-        .map_err(|e| BindgenError(format!("could not print `{}`: {e}", input.display())))?;
+        .map_err(|e| format!("could not print `{}`: {e}", input.display()))?;
     // A case of the WIT that has one of these names needs a declaration.
     let names = prelude_names().filter(|name| is_prelude_name(name));
     let names: Vec<&str> = BUILTIN_TYPES.iter().copied().chain(names).collect();
     let names = format!(" {} ", names.join(" "));
     let wit = printer.output.to_string();
-    let written = said("bindings", sheets([&names[..], &wit]));
+    let written = kept("bindings", sheets([&names[..], &wit]));
     let written = written.ok_or("the generator stopped on this WIT")?;
     if let Some(message) = written.strip_prefix('!') {
-        return Err(BindgenError(message.to_string()));
+        return Err(message.to_string());
     }
     let files = unbound(&written);
-    let files = files.as_chunks::<4>().0.iter();
-    let files = files.map(|[path, urn, skipped, content]| EmittedFile {
+    let files = files.as_chunks::<3>().0.iter();
+    let files = files.map(|[path, skipped, content]| EmittedFile {
         relative_path: path.to_string(),
         content: content.to_string(),
-        urn: urn.to_string(),
         skipped: skipped.lines().map(str::to_string).collect(),
     });
     Ok(files.collect())
 }
 
-pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
+pub(crate) fn parse_input(input: &Path) -> Result<Resolve, String> {
     if input.is_dir() {
         return parse_wit_directory(input);
     }
@@ -113,14 +76,14 @@ pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
             let mut resolve = Resolve::default();
             resolve
                 .push_file(input)
-                .map_err(|e| BindgenError(format!("failed to parse `{}`: {e}", input.display())))?;
+                .map_err(|e| format!("failed to parse `{}`: {e}", input.display()))?;
             Ok(resolve)
         }
         "wasm" => {
             let bytes = fs::read(input)
-                .map_err(|e| BindgenError(format!("could not read `{}`: {e}", input.display())))?;
+                .map_err(|e| format!("could not read `{}`: {e}", input.display()))?;
             let decoded = wit_component::decode(&bytes)
-                .map_err(|e| BindgenError(format!("failed to decode component: {e}")))?;
+                .map_err(|e| format!("failed to decode component: {e}"))?;
             // Both `Component` and `WitPackage` variants carry a `Resolve`
             // we can walk; we don't need to distinguish them for emission.
             match decoded {
@@ -128,10 +91,10 @@ pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
                 wit_component::DecodedWasm::WitPackage(resolve, _) => Ok(resolve),
             }
         }
-        other => Err(BindgenError(format!(
+        other => Err(format!(
             "unsupported input extension `.{}` (expected `.wit` or `.wasm`)",
             other
-        ))),
+        )),
     }
 }
 
@@ -149,7 +112,7 @@ pub(crate) fn parse_input(input: &Path) -> Result<Resolve, BindgenError> {
 /// `Resolve`, and `push_group` then resolves them as a batch (with
 /// topological sort + cycle detection). That gives us a one-shot load
 /// with no partial-state retries.
-fn parse_wit_directory(dir: &Path) -> Result<Resolve, BindgenError> {
+fn parse_wit_directory(dir: &Path) -> Result<Resolve, String> {
     // A directory is one package (its files share a `package` header,
     // with `deps/` beside them) — the WIT convention — or a flat set of
     // packages, a file each, like the vendored WASI.
@@ -162,25 +125,22 @@ fn parse_wit_directory(dir: &Path) -> Result<Resolve, BindgenError> {
     // assumes the directory holds one package; we hold many (cli, clocks,
     // …) in a flat layout.
     let mut wit_files: Vec<PathBuf> = fs::read_dir(dir)
-        .map_err(|e| BindgenError(format!("could not read `{}`: {e}", dir.display())))?
+        .map_err(|e| format!("could not read `{}`: {e}", dir.display()))?
         .filter_map(|entry| entry.ok())
         .map(|entry| entry.path())
         .filter(|p| p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("wit"))
         .collect();
     if wit_files.is_empty() {
-        return Err(BindgenError(format!(
-            "no `.wit` files found in `{}`",
-            dir.display()
-        )));
+        return Err(format!("no `.wit` files found in `{}`", dir.display()));
     }
     wit_files.sort();
 
     let mut groups = Vec::with_capacity(wit_files.len());
     for path in &wit_files {
         let contents = fs::read_to_string(path)
-            .map_err(|e| BindgenError(format!("could not read `{}`: {e}", path.display())))?;
+            .map_err(|e| format!("could not read `{}`: {e}", path.display()))?;
         let group = UnresolvedPackageGroup::parse(path, &contents)
-            .map_err(|(_, e)| BindgenError(format!("failed to parse `{}`: {e}", path.display())))?;
+            .map_err(|(_, e)| format!("failed to parse `{}`: {e}", path.display()))?;
         groups.push(group);
     }
 
@@ -193,50 +153,44 @@ fn parse_wit_directory(dir: &Path) -> Result<Resolve, BindgenError> {
     let main = groups
         .pop()
         .expect("non-empty after the wit_files.is_empty() check");
-    resolve.push_groups(main, groups).map_err(|e| {
-        BindgenError(format!(
-            "failed to resolve WIT directory `{}`: {e}",
-            dir.display()
-        ))
-    })?;
+    resolve
+        .push_groups(main, groups)
+        .map_err(|e| format!("failed to resolve WIT directory `{}`: {e}", dir.display()))?;
     Ok(resolve)
 }
 
-/// Outcome of a successful `canon bindgen` invocation.
-pub struct RunOutcome {
-    /// Paths that were written.
-    pub written: Vec<PathBuf>,
-    /// Items the generator skipped because their shape isn't yet
+/// What became of the bindings of a WIT.
+#[derive(Debug, Default)]
+pub struct Written {
+    /// The path of each file they are in.
+    pub files: Vec<PathBuf>,
+    /// The items the generator skipped because their shape isn't yet
     /// representable in Canon. Surfaced to stderr by the CLI.
     pub skipped: Vec<String>,
+    /// How many of the files were not there yet, or held something else.
+    pub changed: usize,
 }
 
-/// CLI entry point. Reads `<input>` and writes files to `<out_dir>` (or
-/// the current directory if `out_dir` is `None`).
-pub fn run(input: &Path, out_dir: Option<&Path>) -> Result<RunOutcome, BindgenError> {
-    let emitted = generate_from_path(input)?;
-    let base: PathBuf = out_dir
-        .map(|p| p.to_path_buf())
-        .unwrap_or_else(|| PathBuf::from("."));
-
-    let mut written = Vec::new();
-    let mut skipped = Vec::new();
-    for file in emitted {
+/// Writes the bindings of the WIT at `input` in the folder `base`, those that
+/// are not there yet.
+pub fn write(input: &Path, base: &Path) -> Result<Written, String> {
+    let mut written = Written::default();
+    for file in generate_from_path(input)? {
+        written.skipped.extend(file.skipped);
         // An interface whose every item was skipped is no file.
         if file.content.is_empty() {
-            skipped.extend(file.skipped);
             continue;
         }
         let path = base.join(&file.relative_path);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).map_err(|e| {
-                BindgenError(format!("could not create `{}`: {e}", parent.display()))
-            })?;
+        if fs::read_to_string(&path).ok().as_ref() != Some(&file.content) {
+            let folder = path.parent().unwrap_or(base);
+            fs::create_dir_all(folder)
+                .map_err(|e| format!("could not create `{}`: {e}", folder.display()))?;
+            fs::write(&path, file.content)
+                .map_err(|e| format!("could not write `{}`: {e}", path.display()))?;
+            written.changed += 1;
         }
-        fs::write(&path, file.content)
-            .map_err(|e| BindgenError(format!("could not write `{}`: {e}", path.display())))?;
-        written.push(path);
-        skipped.extend(file.skipped);
+        written.files.push(path);
     }
-    Ok(RunOutcome { written, skipped })
+    Ok(written)
 }

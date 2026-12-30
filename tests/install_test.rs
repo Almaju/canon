@@ -51,23 +51,15 @@ fn install_emits_one_file_per_interface() {
 
     // The fixture defines a single `monotonic-clock` interface within
     // the `wasi:clocks` package. Expect one binding file at the
-    // snake-cased path plus the install index sidecar.
+    // snake-cased path.
     let expected_binding = root.join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can");
-    let expected_index = root.join("bindgen/_install.toml");
     assert!(
         expected_binding.exists(),
         "expected `{}` to be written; got {:?}",
         expected_binding.display(),
-        outcome.written,
+        outcome.files,
     );
-    assert!(
-        expected_index.exists(),
-        "expected install index at `{}`",
-        expected_index.display(),
-    );
-    assert_eq!(outcome.written.len(), 2);
-    assert!(outcome.written.contains(&expected_binding));
-    assert!(outcome.written.contains(&expected_index));
+    assert_eq!(outcome.files, std::slice::from_ref(&expected_binding));
 
     let content = fs::read_to_string(&expected_binding).expect("read binding");
     // The binding file is pure source: bare function-type aliases, no
@@ -94,11 +86,6 @@ fn install_emits_one_file_per_interface() {
         r#"MonotonicClock -> GetResolution
   "get-resolution""#
     ));
-
-    // The index sidecar should map this file to the correct URN.
-    let index_content = fs::read_to_string(&expected_index).expect("read index");
-    assert!(index_content.contains("\"wasi/clocks@0.3.3/monotonic-clock/main.can\""));
-    assert!(index_content.contains("wasi:clocks/monotonic-clock@"));
 }
 
 #[test]
@@ -115,7 +102,7 @@ fn install_accepts_directory_source() {
         expected.exists(),
         "expected `{}` to be written; got {:?}",
         expected.display(),
-        outcome.written,
+        outcome.files,
     );
 }
 
@@ -137,18 +124,6 @@ fn install_rejects_stray_file_in_wit_dir() {
 }
 
 #[test]
-fn install_reports_missing_wit_dir() {
-    let root = tmpdir("missing_wit_dir");
-
-    let err = install::install(&root).expect_err("expected missing-`wit/` error");
-    let msg = err.to_string();
-    assert!(
-        msg.contains("wit/"),
-        "error should point at the `wit/` convention; got: {msg}",
-    );
-}
-
-#[test]
 fn install_defers_wasm_component_entries() {
     let root = tmpdir("wasm_deferred");
     // The file's contents don't matter — `.wasm` entries are recorded
@@ -158,7 +133,7 @@ fn install_defers_wasm_component_entries() {
 
     let outcome =
         install::install(&root).expect("install should succeed even with a deferred wasm entry");
-    assert!(outcome.written.is_empty());
+    assert!(outcome.files.is_empty());
     assert_eq!(outcome.skipped.len(), 1);
     assert!(
         outcome.skipped[0].contains("some-lib.wasm")
@@ -174,7 +149,7 @@ fn install_on_empty_wit_dir_is_a_no_op() {
     fs::create_dir_all(root.join("wit")).unwrap();
 
     let outcome = install::install(&root).expect("install should succeed");
-    assert!(outcome.written.is_empty());
+    assert!(outcome.files.is_empty());
     assert!(outcome.skipped.is_empty());
 
     // And no `bindgen/` directory should be created when there's nothing
@@ -279,110 +254,43 @@ fn loader_falls_back_to_local_when_bindgen_does_not_exist() {
     );
 }
 
+/// An empty `wit/` gives no bindings, and no stray `bindgen/`.
 #[test]
-fn ensure_installed_no_project_when_outside_any_project() {
-    // A path with no project-root ancestor (no `src/main.can`, `wit/`,
-    // or `bindgen/` on the walk up) produces `NoProject` and
-    // does nothing. This is the case for loose `.can` files outside any
-    // project (e.g. our own `tests/runtime/` fixtures).
-    let root = tmpdir("ensure_no_project");
-    let loose = root.join("loose.can");
-    fs::write(&loose, "Run -> Nothing\n").unwrap();
-
-    let outcome = install::ensure_installed(&loose).expect("ensure_installed should not fail");
-    assert!(outcome.is_none(), "expected NoProject, got {outcome:?}",);
-}
-
-#[test]
-fn ensure_installed_no_project_when_wit_dir_is_empty() {
-    // `wit/` exists but holds no sources — nothing to install, and we
-    // don't want a stray `bindgen/` directory created.
-    let root = tmpdir("ensure_no_imports");
+fn an_empty_wit_installs_nothing() {
+    let root = tmpdir("no_imports");
     fs::create_dir_all(root.join("wit")).unwrap();
 
-    let outcome = install::ensure_installed(&root).expect("ensure_installed should not fail");
-    assert!(
-        outcome.is_none(),
-        "expected NoProject for an empty `wit/`, got {outcome:?}",
-    );
+    let outcome = install::install(&root).expect("install should not fail");
+    assert_eq!((outcome.files.len(), outcome.changed), (0, 0));
     assert!(!root.join("bindgen").exists());
 }
 
+/// Only what is missing or says something else is written: a binding in step
+/// with its WIT is left alone.
 #[test]
-fn ensure_installed_installs_when_bindgen_missing() {
-    let root = tmpdir("ensure_first_install");
-    vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
-
-    let outcome = install::ensure_installed(&root).expect("ensure_installed should succeed");
-    let installed = outcome.expect("the first install writes the bindings");
-    assert!(
-        !installed.written.is_empty(),
-        "should have written something"
-    );
-    assert!(root
-        .join("bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can")
-        .is_file());
-}
-
-#[test]
-fn ensure_installed_up_to_date_after_first_install() {
-    let root = tmpdir("ensure_up_to_date");
-    vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
-
-    // First call: installs.
-    let first = install::ensure_installed(&root).unwrap();
-    assert!(
-        first.is_some(),
-        "first ensure should install, got {first:?}",
-    );
-
-    // Second call: nothing changed; should report UpToDate.
-    let second = install::ensure_installed(&root).unwrap();
-    assert!(
-        second.is_none(),
-        "second ensure should be UpToDate, got {second:?}",
-    );
-}
-
-#[test]
-fn ensure_installed_reinstalls_when_wit_source_is_touched() {
-    let root = tmpdir("ensure_wit_touched");
-    vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
-
-    install::ensure_installed(&root).unwrap();
-
-    // Bump the WIT source's mtime past the index's by sleeping just over
-    // a second (filesystem mtime resolution on macOS is 1s for some
-    // volumes) and then rewriting the file. We avoid pulling in a
-    // `filetime` dependency for this single test — a 1.1s sleep is
-    // acceptable in the suite (this test is the only one paying it).
-    std::thread::sleep(std::time::Duration::from_millis(1100));
-    let wit_path = root.join("wit/monotonic-clock.wit");
-    let wit_src = fs::read_to_string(&wit_path).unwrap();
-    fs::write(&wit_path, wit_src).unwrap();
-
-    let outcome = install::ensure_installed(&root).unwrap();
-    assert!(
-        outcome.is_some(),
-        "touched WIT source should trigger reinstall, got {outcome:?}",
-    );
-}
-
-#[test]
-fn install_is_idempotent() {
-    let root = tmpdir("idempotent");
+fn install_writes_what_is_not_there_yet() {
+    let root = tmpdir("not_there_yet");
     vendor_wit(&root, "monotonic-clock.wit", "monotonic-clock.wit");
 
     let first = install::install(&root).expect("first install");
-    let first_content = fs::read_to_string(&first.written[0]).expect("read after first install");
+    assert_eq!((first.files.len(), first.changed), (1, 1));
+    let content = fs::read_to_string(&first.files[0]).expect("read after first install");
 
-    // Run install again; should rewrite the same files with the same
-    // content. (Idempotence matters because `canon install` will
-    // eventually be invoked implicitly from `canon build`.)
     let second = install::install(&root).expect("second install");
-    assert_eq!(first.written, second.written);
-    let second_content = fs::read_to_string(&second.written[0]).expect("read after second install");
-    assert_eq!(first_content, second_content);
+    assert_eq!((&second.files, second.changed), (&first.files, 0));
+
+    fs::write(&first.files[0], "Stale = Int\n").unwrap();
+    let third = install::install(&root).expect("third install");
+    assert_eq!(third.changed, 1);
+    let repaired = fs::read_to_string(&first.files[0]).expect("read after third install");
+    assert_eq!(repaired, content);
+
+    let wit = root.join("wit/monotonic-clock.wit");
+    let source = fs::read_to_string(&wit).unwrap();
+    fs::write(&wit, source.replace("get-resolution", "get-grain")).unwrap();
+    assert_eq!(install::install(&root).expect("fourth install").changed, 1);
+    let renamed = fs::read_to_string(&first.files[0]).expect("read after fourth install");
+    assert!(renamed.contains("get-grain"), "{renamed}");
 }
 
 /// The bindings the library ships are those its `wit/` gives, and every
@@ -393,7 +301,7 @@ fn the_library_is_what_install_writes_and_check_accepts() {
     let root = tmpdir("library_bindings");
     copy_tree(&library.join("wit"), &root.join("wit"));
     let outcome = install::install(&root).expect("install should succeed");
-    for path in outcome.written.iter().filter(|p| p.ends_with("main.can")) {
+    for path in &outcome.files {
         let shipped = library.join(path.strip_prefix(&root).unwrap());
         let read = |path: &Path| fs::read_to_string(path).unwrap_or_default();
         assert_eq!(read(path), read(&shipped), "{}", shipped.display());
