@@ -1,0 +1,7 @@
+EditorResponse = Text
+MessageId = Text
+
+MessageId & ReplyResult -> EditorResponse
+  EditorResponse = "{{\"jsonrpc\":\"2.0\",\"id\":{MessageId},\"result\":{ReplyResult}}}"
+
+ReplyResult = Text

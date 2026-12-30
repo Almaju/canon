@@ -1046,7 +1046,8 @@ fn cmd_doc(args: &[String]) {
         process::exit(1);
     }
 
-    let build = |name: &str, pkg: &Path| match canon::doc::build(name, &pkg.join("src")) {
+    let in_site = !canon::install::has_can_file(&path.join("src"));
+    let build = |name: &str, pkg: &Path| match canon::doc::build(name, &pkg.join("src"), in_site) {
         Ok(api) => api,
         Err(message) => {
             eprintln!("error: {message}");
@@ -1064,7 +1065,7 @@ fn cmd_doc(args: &[String]) {
     };
     let out_dir = path.join("build").join("doc");
 
-    if canon::install::has_can_file(&path.join("src")) {
+    if !in_site {
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())

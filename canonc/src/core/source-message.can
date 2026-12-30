@@ -109,13 +109,15 @@ FormWords -> FormSort
 
 FormWords -> FormText
   FormText = "{PieceText(FormWords = FinalWords(FormWords))} from {OwnerText}"
-    when FormSort(FormWords) = "dotted" & IsTypeWord(Text = OwnerText) = False
+    when FormSort(FormWords) = "dotted" & IsTypeWord(Text = OwnerText) = False & OwnerText != "own"
   FormText = "{PieceText(FormWords = FinalWords(FormWords))}({OwnerText})"
-    when FormSort(FormWords) = "dotted" & IsTypeWord(Text = OwnerText)
+    when FormSort(FormWords) = "dotted" & IsTypeWord(Text = OwnerText) & OwnerText != "own"
   FormText = "{SourceName(Text = NthWord(FormWords & 1))} {NthWord(FormWords & 3)}"
     when FormSort(FormWords) = "ranked"
   FormText = AppliedText(PieceTexts(FormWords = InnerWords(FormWords)) & Text = NthWord(FormWords & 1))
     when FormSort(FormWords) = "applied"
+  FormText = PieceText(FormWords = FinalWords(FormWords))
+    when FormSort(FormWords) = "dotted" & OwnerText = "own"
   FormText = RepeatedText(
     Int = RepeatCount(Text = NthWord(FormWords & 3))
     & Text = SourceName(Text = NthWord(FormWords & 1))

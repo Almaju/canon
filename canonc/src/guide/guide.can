@@ -1,28 +1,69 @@
+Joint & Mark & Texts & Unread from written
 Nth & Sheet & Sheets from canonc
-Unread from written
 
 Bundle = Text
 
 Bundle -> Guide | Unread
-  Guide = Folded(
-    Keys(Names(Shelf))
-    & Text = "{Folio(Text = Text(Sidebar(Desk = Desk(Root = "" & Shelf))))}{
-        Folio(Text = Text(Sidebar(Desk = Desk(Root = "../" & Shelf))))
-      }{Folio(Text = "index")}{Folio(Text = Text(Frontage(Desk = Desk(Root = "" & Shelf))))}"
-    & (Key(Text) & Text -> Text
-        = "{Text}{Folio(Text = "type/{Key}")}{
-            Folio(Text = Text(Leaf(Desk = Desk(Root = "../" & Shelf) & Title = Text(Key))))
-          }"
-      )
-  )
+  Guide = "{FrontFiles(DocNav = DocNav(Desk = Desk(Root = "" & Shelf) & Lobby) & Shelf)}{
+    TypeFiles(DocNav = DocNav(Desk = Desk(Root = "../" & Shelf) & Lobby) & Shelf)
+  }"
+  Lobby = Sheet(Nth = 1 & Sheets)
   Sheets = Sheets(Text = Text(Bundle))
   Shelf = Shelf(
-    Leaflets = Collected(Leaflets = List(Leaflet)() & Sheets = Skipped(Sheets & 1))
-    & Owner = Sheet(Nth = 1 & Sheets)
+    Leaflets = Collected(Leaflets = List(Leaflet)() & Sheets = Skipped(Sheets & 2))
+    & Owner = Sheet(Nth = 2 & Sheets)
+  )
+
+Desk & Lobby -> DocNav
+  DocNav = <div>{Html("<a class=\"up\" href=\"{Root(Desk)}{Lobby}index.html\">&#8592; all packages</a>")}{
+    SearchBox(Brand = Text(Owner(Shelf(Desk))) & Uplink = Root(Desk))
+  }{Sidebar(Desk)}</div>
+    when Lobby != ""
+  DocNav = <div>{SearchBox(Brand = Text(Owner(Shelf(Desk))) & Uplink = Root(Desk))}{Sidebar(Desk)}</div>
+    when Lobby = ""
+
+DocNav & Shelf -> FrontFiles
+  FrontFiles = "{Folio(Text = "index.html")}{
+    Folio(
+      Text = DocPage(
+        DocBody = Frontage(Desk = Desk(Root = "" & Shelf))
+        & DocNav
+        & Title = "{Owner(Shelf)} · API reference"
+        & Uplink = ""
+      )
+    )
+  }{Folio(Text = "search.js")}{
+    Folio(
+      Text = SearchScript(SearchEntries = List(Keys(Names(Shelf)) & (Text -> Text = "[\"\", \"{Text}\"]")))
+    )
+  }{Folio(Text = "style.css")}{Folio(Text = DocStyles())}"
+
+DocNav & Shelf -> TypeFiles
+  TypeFiles = Joint(
+    Mark = ""
+    & Texts = List(
+        Keys(Names(Shelf))
+        & (Key(Text) -> Text
+            = "{Folio(Text = "type/{Key}.html")}{
+                Folio(
+                  Text = DocPage(
+                    DocBody = Leaf(Desk = Desk(Root = "../" & Shelf) & Title = Text(Key))
+                    & DocNav
+                    & Title = "{Key} · {Owner(Shelf)} API"
+                    & Uplink = "../"
+                  )
+                )
+              }"
+          )
+      )
   )
 
 Folio = Text
+FrontFiles = Text
 Guide = Text
+Lobby = Text
 
 Text -> Folio
   Folio = "{Length(Text)}:{Text}"
+
+TypeFiles = Text

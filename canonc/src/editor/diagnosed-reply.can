@@ -1,0 +1,28 @@
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+
+DiagnosedReply = Text
+DiagnosticItems = List(Text)
+DiagnosticSheets = List(Text)
+
+DiagnosticSheets & FileUri -> DiagnosedReply
+  DiagnosedReply = "{{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{{\"uri\":{
+    Encoded(FileUri)
+  },\"diagnostics\":[{Joint(Mark = "," & Texts = DiagnosticItems(DiagnosticSheets))}]}}}}"
+
+DiagnosticSheets -> DiagnosticItems
+  DiagnosticItems
+    = List(
+          "{{\"range\":{
+            TextRange(
+              From = SheetNumber(Nth = 2 & Sheets = DiagnosticSheets)
+              & Line = SheetNumber(Nth = 1 & Sheets = DiagnosticSheets)
+              & To = SheetNumber(Nth = 3 & Sheets = DiagnosticSheets)
+            )
+          },\"severity\":1,\"source\":\"canon\",\"message\":{
+            Encoded(Sheet(Nth = 4 & Sheets = DiagnosticSheets))
+          }}}"
+        )
+        then DiagnosticItems(DiagnosticSheets = Skipped(DiagnosticSheets & 4))
+    when Length(DiagnosticSheets) != 0
+  DiagnosticItems = List() when Length(DiagnosticSheets) = 0

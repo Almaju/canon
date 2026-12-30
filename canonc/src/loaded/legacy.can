@@ -33,7 +33,7 @@ Berths & Cargo -> IsAwaited
   IsAwaited = (Length(Filtered(Loaded(Cargo) & Contains(Contained = Berth(Volume) & Berths))) != 0)
 
 Cargo & Depot & Legacy & Spellings -> Inheritance
-  Backbook = Backbook(Reserved(Volumes = Loaded(Cargo)) & Spellings)
+  Backbook = Backbook(Spellings)
   Codecs = Unspelled(Backbook & Dowries = Filtered(Codecs(Items & Written) & Length(Items(Dowry)) != 0))
   Displays = Unspelled(Backbook & Dowries = Displays(Items & Written))
   Equalities = Unspelled(Backbook & Dowries = Equalities(Items & Written))
@@ -75,7 +75,6 @@ Cargo & Depot & Legacy & Spellings -> Inheritance
   Written = Stowage(Volumes = Filtered(Seasoned & Origin(Lodging(Volume)) != "canon"))
 
 Cargo & Spellings -> Seasoned
-  Reserved = Reserved(Volumes = Loaded(Cargo))
   Seasoned = List(
     Loaded(Cargo)
     & (Volume -> Volume
@@ -85,7 +84,7 @@ Cargo & Spellings -> Seasoned
           )
       )
   )
-  Spellbooks = Spellbooks(Reserved & Spellings)
+  Spellbooks = Spellbooks(Spellings)
 
 Codecs & Depot -> Needful
   Needful = List() when Length(Codecs) = 0
@@ -187,58 +186,10 @@ Legacy & Volumes -> Endowed
 
 Needful = Berths
 Notional = Berths
-Penname = Text
 Postbox = Text
 
 Program & Volume -> Retrofitted
   Retrofitted = Volume(Volume & Program)
-
-Reserved = Map(Text & Bool)
-
-Reserved & Spelling -> Penname
-  Penname = "own.{Title(Spelling)}"
-    when Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
-      & Contains(Text(Spelling) & ".") = False
-  Penname = Text(Spelling)
-    when Value(Key = Text(Title(Spelling)) & Map = Reserved) = Nothing
-      | (StartsWith(Text(Spelling) & "canon.") = False & Contains(Text(Spelling) & "."))
-  Penname = Text(Title(Spelling))
-    when Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
-      & StartsWith(Text(Spelling) & "canon.")
-      & Contains(Text(Spelling) & ".")
-
-Reserved & Spellings -> Backbook
-  Backbook = Folded(
-    Spellings
-    & Backbook = Map(Text & Text)()
-    & (Backbook & Spelling -> Backbook
-        Backbook = Backbook
-          when Contains(Text(Spelling) & ".") = False
-            & Value(Key = Text(Title(Spelling)) & Map = Reserved) = Nothing
-        Backbook = Inserted(Key = "own.{Title(Spelling)}" & Map = Backbook & Value = Text(Title(Spelling)))
-          when Contains(Text(Spelling) & ".") = False
-            & Value(Key = Text(Title(Spelling)) & Map = Reserved) != Nothing
-        Backbook = Inserted(Key = Text(Spelling) & Map = Backbook & Value = Text(Title(Spelling)))
-          when Contains(Text(Spelling) & ".")
-      )
-  )
-
-Reserved & Spellings -> Spellbooks
-  Spellbooks = Folded(
-    Spellings
-    & Spellbooks = Map(Text & Spellbook)()
-    & (Spellbooks & Spelling -> Spellbooks
-        = Inserted(
-            Key = Text(Berth(Spelling))
-            & Map = Spellbooks
-            & Value = Inserted(
-                Key = Text(Title(Spelling))
-                & Map = Hitherto(Spellbooks & Text = Berth(Spelling))
-                & Value = Text(Penname(Reserved & Spelling))
-              )
-          )
-      )
-  )
 
 Retrofitted = Volume
 Rolodex = Map(Text & Text)
@@ -266,28 +217,35 @@ Spellbooks & Volume -> Spellbook
       )
   )
 
+Spellings -> Backbook
+  Backbook = Folded(
+    Filtered(Spellings & Contains(Text(Spelling) & "."))
+    & Backbook = Map(Text & Text)()
+    & (Backbook & Spelling -> Backbook
+        = Inserted(Key = Text(Spelling) & Map = Backbook & Value = Text(Title(Spelling)))
+      )
+  )
+
+Spellings -> Spellbooks
+  Spellbooks = Folded(
+    Spellings
+    & Spellbooks = Map(Text & Spellbook)()
+    & (Spellbooks & Spelling -> Spellbooks
+        = Inserted(
+            Key = Text(Berth(Spelling))
+            & Map = Spellbooks
+            & Value = Inserted(
+                Key = Text(Title(Spelling))
+                & Map = Hitherto(Spellbooks & Text = Berth(Spelling))
+                & Value = Text(Spelling)
+              )
+          )
+      )
+  )
+
 Stowage = Items
 Succession = Text
 Unspelled = Dowries
-
-Volumes -> Reserved
-  Reserved = Folded(
-    Volumes
-    & Reserved = Map(Text & Bool)()
-    & (Reserved & Volume -> Reserved
-        Reserved = Folded(
-          Program(Volume)
-          & Reserved
-          & (Item & Reserved -> Reserved
-              Reserved = Inserted(Key = Text(Stem(Named(Type(Typedef)))) & Map = Reserved & Value = True)
-                when Item = Typedef
-              Reserved = Reserved when Item = (Arrow | Signature)
-            )
-        )
-          when Origin(Lodging(Volume)) = "canon"
-        Reserved = Reserved when Origin(Lodging(Volume)) != "canon"
-      )
-  )
 
 Volumes -> Rolodex
   Rolodex = Folded(

@@ -1,0 +1,30 @@
+CharacterCount & CursorLine & OpenText -> CursorWord
+  Cursor = LineCursor(Cursor = 1 & CharacterCount & Text = LineText)
+  CursorWord = WordAround(Cursor & Text = LineText) when Cursor <= Length(LineText)
+  CursorWord = WordAround(Cursor = Length(LineText) & Text = LineText)
+    when Cursor > Length(LineText)
+  LineText = LineText(CursorLine & OpenText)
+
+Cursor & CursorWord & Text -> WordPlace
+  Found = SplitAt(Separator = CursorWord & Text = Substring(Text & From = Cursor & To = Length(Text)))
+  WordPlace = 0 when Found = 0
+  WordPlace = Cursor + Found - 1
+    when Found != 0
+      & IsInWord(Cursor + Found - 2 & Text) = False
+      & IsInWord(Cursor + Found - 1 + Length(CursorWord) & Text) = False
+  WordPlace = WordPlace(Cursor + Found & CursorWord & Text)
+    when Found != 0
+      & (IsInWord(Cursor + Found - 2 & Text)
+           | IsInWord(Cursor + Found - 1 + Length(CursorWord) & Text))
+
+Cursor & CursorWord & Text -> WordSpot
+  CharacterCount = CharacterCount(Cursor = 1 & Text = LineText(CursorLine & OpenText = LinesAbove))
+  CursorLine = Length(Split(Separator = "\n" & Text = LinesAbove)) - 1
+  LinesAbove = Substring(Text & From = 1 & To = Cursor - 1)
+  WordSpot = TextRange(Line = CursorLine & From = CharacterCount & To = CharacterCount + Length(CursorWord))
+
+CursorWord = Text
+Found = Int
+LinesAbove = Text
+WordPlace = Int
+WordSpot = Text

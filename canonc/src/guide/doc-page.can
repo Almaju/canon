@@ -1,0 +1,32 @@
+Brand = Text
+
+Brand & Uplink -> SearchBox
+  SearchBox = Html(
+    "<a class=\"brand\" href=\"{Uplink}index.html\"><b>&#10033;</b> {
+      Text(Html = <span>{Brand}</span>)
+    }</a><input class=\"search\" type=\"search\" placeholder=\"Search types…\" aria-label=\"Search types\" autocomplete=\"off\"><ul class=\"results\" hidden></ul>"
+  )
+
+DocBody = Html
+
+DocBody & DocNav & Title & Uplink -> DocPage
+  DocPage = "<!doctype html>{
+    Text(
+      Html = <html lang="en">{DocHead(Title & Uplink)}<body><aside class="side">{DocNav}</aside><main class="main">{DocBody}</main><script src="{Uplink}search.js"></script></body></html>
+    )
+  }"
+
+DocHead = Html
+DocNav = Html
+DocPage = Text
+SearchBox = Html
+Title = Text
+
+Title & Uplink -> DocHead
+  DocHead = Html(
+    "<head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">{
+      Text(Html = <title>{Title}</title>)
+    }<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0a'/%3E%3Ctext x='16' y='22' font-family='ui-monospace,Menlo,monospace' font-size='17' font-weight='700' fill='%23e8a24b' text-anchor='middle'%3E*%3C/text%3E%3C/svg%3E\"><link rel=\"stylesheet\" href=\"{Uplink}style.css\"></head>"
+  )
+
+Uplink = Text

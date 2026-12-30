@@ -923,7 +923,7 @@ pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, Declaration)> {
         let items = items.iter().filter(|item| match item.kind {
             Kind::Type => {
                 let name = item.defines().unwrap_or_default();
-                let named = || names_interface(&crate::names::name(name), bundled_file_id(file));
+                let named = || names_interface(name, bundled_file_id(file));
                 !own.contains(name) && (!of_host || named())
             }
             Kind::Passage => !of_host && !own.contains(&item.answer),
@@ -934,9 +934,18 @@ pub fn in_sight(path: &Path, source: &str) -> Vec<(PathBuf, Declaration)> {
     out
 }
 
-/// Whether the type `name` of `file` is named as the interface that the
-/// binding file is of.
-pub fn names_interface(name: &str, file: u32) -> bool {
+/// Whether the type `name` of `file` is the capability of the interface that
+/// the binding file is of.
+fn names_interface(name: &str, file: u32) -> bool {
+    let name = match name {
+        "Clock" => "SystemClock",
+        "Disk" => "Preopens",
+        "Errors" => "Stderr",
+        "Input" => "Stdin",
+        "Network" => "IpNameLookup",
+        "Output" => "Stdout",
+        _ => name,
+    };
     let path = crate::error::file_path(file).unwrap_or_default();
     let path = path.replace('\\', "/");
     let module = path.strip_suffix("/main.can").unwrap_or_default();
@@ -1192,6 +1201,29 @@ pub(crate) fn urn_base_for_bundled_path(rel: &str) -> Option<String> {
         return None;
     }
     Some(format!("{ns}:{name}/{iface}@{version}"))
+}
+
+/// The WIT that the binding file at `path` comes from, with its text: in the
+/// `wit/` of its project, a folder of several or a file of its own.
+pub(crate) fn wit_of(path: &Path) -> Option<(PathBuf, String)> {
+    let root = find_project_root(path)?;
+    let place = path.strip_prefix(root.join("bindgen")).ok()?;
+    let urn = urn_base_for_bundled_path(&place.to_string_lossy().replace('\\', "/"))?;
+    let (package, _) = urn.split_once('/')?;
+    let (_, name) = package.split_once(':')?;
+    let entries = std::fs::read_dir(root.join("wit")).ok()?.flatten();
+    let files = entries.map(|entry| match entry.path() {
+        dir if dir.is_dir() => dir.join(format!("{name}.wit")),
+        file => file,
+    });
+    let texts = files.filter_map(|file| Some((std::fs::read_to_string(&file).ok()?, file)));
+    let is_of = |line: &str| {
+        let rest = line.trim().strip_prefix("package ");
+        let rest = rest.and_then(|rest| rest.trim().strip_prefix(package));
+        rest.is_some_and(|rest| matches!(rest.chars().next(), None | Some('@' | ';' | ' ')))
+    };
+    let mut texts = texts.map(|(text, file)| (file, text));
+    texts.find(|(_, text)| text.lines().any(is_of))
 }
 
 /// The WIT interface a versioned package path's file binds: each

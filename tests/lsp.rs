@@ -245,6 +245,21 @@ fn a_definition_is_found_wherever_it_is() {
 }
 
 #[test]
+fn a_binding_is_defined_in_the_wit_it_comes_from() {
+    let bound = "../bindgen/wasi/clocks@0.3.3/monotonic-clock/main.can";
+    let text = "GetResolution = Int\nMonotonicClock = Nothing\n\nMonotonicClock -> GetResolution\n  \"get-resolution\"\n";
+    let wit = include_str!("fixtures/wit/monotonic-clock.wit");
+    let files = [(bound, text), ("../wit/monotonic-clock.wit", wit)];
+    let mut editor = Editor::on("binding", &files);
+    editor.open(bound, text);
+    let said = editor.ask("definition", bound, text, "-> GetResolution");
+    assert!(said.contains("/wit/monotonic-clock.wit\""), "{said}");
+    let line = wit.lines().position(|l| l.contains("get-resolution: func"));
+    let start = format!(r#""start":{{"line":{},"#, line.unwrap());
+    assert!(said.contains(&start), "{said}");
+}
+
+#[test]
 fn completion_offers_first_what_a_name_is_taken_from() {
     let mut editor = shop("completion");
     // The declaration under the cursor does not read yet.

@@ -25,11 +25,12 @@ fn tmpdir(name: &str) -> PathBuf {
 }
 
 fn api() -> doc::Api {
-    package_api("canon", &std_src())
+    package_api("canon", &std_src(), false)
 }
 
-fn package_api(name: &str, src: &Path) -> doc::Api {
-    doc::build(name, src).unwrap_or_else(|message| panic!("canon doc failed on {name}: {message}"))
+fn package_api(name: &str, src: &Path, in_site: bool) -> doc::Api {
+    doc::build(name, src, in_site)
+        .unwrap_or_else(|message| panic!("canon doc failed on {name}: {message}"))
 }
 
 #[test]
@@ -245,7 +246,7 @@ Weight -> Rate
         "# shop\n\n```canon\nRun -> Nothing ! Clock & Output\n  Bill = Length(\"four\")\n  ! new Output = old Output then \
          Sale(Clock & Seller = \"grace\")\n```\n",
     );
-    let api = package_api("shop", &dir.join("src"));
+    let api = package_api("shop", &dir.join("src"), false);
     let out = dir.join("doc");
     doc::render(&api, &out).expect("render");
     (out, api)
@@ -306,7 +307,7 @@ fn a_type_page_shows_how_to_write_one_and_where_it_is_seen() {
 fn a_file_that_does_not_read_is_named() {
     let dir = tmpdir("unread");
     fs::write(dir.join("shop.can"), "Fee = Int\nPrice = \n").unwrap();
-    let message = doc::build("shop", &dir).err().expect("a refusal");
+    let message = doc::build("shop", &dir, false).err().expect("a refusal");
     assert!(message.contains("shop.can:3:1: expected "), "{message}");
 }
 
@@ -372,10 +373,11 @@ fn a_directory_of_packages_renders_as_one_site() {
     let out = tmpdir("site");
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let apis = vec![
-        package_api("canon", &root.join("packages/canon/src")),
+        package_api("canon", &root.join("packages/canon/src"), true),
         package_api(
             "acme/router",
             &root.join("tests/fixtures/packages/router/src"),
+            true,
         ),
     ];
     doc::render_site(&apis, &out).expect("render site");

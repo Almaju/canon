@@ -12,7 +12,6 @@ pub mod laws;
 pub mod library;
 pub mod loader;
 pub mod lsp;
-pub mod names;
 #[cfg(target_arch = "wasm32")]
 pub mod playground;
 pub mod prelude;

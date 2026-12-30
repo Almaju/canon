@@ -1,0 +1,128 @@
+Joint & Mark & Texts from written
+
+CompletionList = Text
+GivenOffer = Offer
+NoteOffers = Offers
+
+Offer & Offers & Text -> Offers
+  Offers = Inserted(Key = Text & Map = Offers & Value = Offer)
+    when Value(Key = Text & Map = Offers) = Nothing
+  Offers = Offers when Value(Key = Text & Map = Offers) != Nothing
+
+OfferDetail -> OneLine
+  OneLine = Joint(
+    Mark = " "
+    & Texts = Filtered(
+        Split(
+          Separator = " "
+          & Text = Joint(Mark = " " & Texts = Split(Separator = "\n" & Text = OfferDetail))
+        )
+        & Text != ""
+      )
+  )
+
+OfferItems = List(Text)
+OfferNames = List(Text)
+
+OfferNames & OfferRank & Offers -> OfferItems
+  OfferItems
+    = List(
+          "{{\"label\":{Encoded(Text)},\"kind\":{OfferKind(Value)},\"detail\":{
+            Encoded(OneLine(OfferDetail(Value)))
+          },\"sortText\":\"{Substring(Text = Text(OfferRank + 100000) & From = 2 & To = 6)}\"}}"
+        )
+        then OfferItems(OfferNames = Skipped(OfferNames & 1) & OfferRank = OfferRank + 1 & Offers)
+    when First(OfferNames) = Text & Value(Key = Text & Map = Offers) = Value
+  OfferItems = List() when First(OfferNames) = Nothing
+  OfferItems = OfferItems(OfferNames = Skipped(OfferNames & 1) & OfferRank = OfferRank + 1 & Offers)
+    when First(OfferNames) = Text & Value(Key = Text & Map = Offers) = Nothing
+
+OfferNames & Sources -> OfferNames
+  OfferNames
+    = Filtered(OfferNames & Contains(Sources & " {Text} "))
+        then Filtered(OfferNames & Contains(Sources & " {Text} ") = False)
+
+OfferPlace & SightRow -> RowSources
+  RowSources = " {RowName(SightRow)} "
+    when RowName(SightRow) != ""
+      & RowName(SightRow) != OfferPlace
+      & Contains(RowTakes(SightRow) & " {OfferPlace} ")
+  RowSources = ""
+    when RowName(SightRow) != ""
+      & RowName(SightRow) != OfferPlace
+      & Contains(RowTakes(SightRow) & " {OfferPlace} ") = False
+  RowSources = "" when RowName(SightRow) = "" & RowAnswer(SightRow) != OfferPlace
+  RowSources = RowTakes(SightRow)
+    when (RowName(SightRow) = "" & RowAnswer(SightRow) = OfferPlace)
+      | (RowName(SightRow) != "" & RowName(SightRow) = OfferPlace)
+
+OfferPlace & SightRows -> CompletionList
+  CompletionList = "{{\"isIncomplete\":false,\"items\":[]}}" when OfferPlace = "!"
+  CompletionList = "{{\"isIncomplete\":false,\"items\":[{
+    Joint(
+      Mark = ","
+      & Texts = OfferItems(
+          OfferNames = OfferNames(OfferNames = Keys(Offers) & Sources = Sources(OfferPlace & SightRows))
+          & OfferRank = 0
+          & Offers
+        )
+    )
+  }]}}"
+    when OfferPlace != "!"
+  Offers = Offers(SightRows)
+
+OfferPlace & SightRows -> Sources
+  Sources = "" when OfferPlace = ""
+  Sources = Joint(
+    Mark = ""
+    & Texts = List(SightRows & (SightRow -> Text = RowSources(OfferPlace & SightRow)))
+  )
+    when OfferPlace != ""
+
+OfferRank = Int
+OneLine = Text
+RowSources = Text
+
+SightRow -> GivenOffer
+  GivenOffer = Offer(OfferDetail = RowHeader(SightRow) & OfferKind = 3)
+    when RowKind(SightRow) = "passage"
+  GivenOffer = Offer(OfferDetail = RowText(SightRow) & OfferKind = 20)
+    when RowKind(SightRow) != "passage"
+
+SightRows -> NoteOffers
+  NoteOffers = Folded(
+    ("Byte" then "Float" then "Int" then "List" then "Never" then "Nothing" then "Text")
+    & Offers = Folded(
+        Filtered(SightRows & RowName(SightRow) != "")
+        & Offers = Map(Text & Offer)()
+        & (Offers & SightRow -> Offers
+            = Inserted(
+                Key = RowName(SightRow)
+                & Map = Offers
+                & Value = Offer(OfferDetail = RowText(SightRow) & OfferKind = 7)
+              )
+          )
+      )
+    & (Offers & Text -> Offers
+        = Offers(
+            Offer = Offer(OfferDetail = BuiltinNote(CursorWord = Text) & OfferKind = 7)
+            & Offers
+            & Text
+          )
+      )
+  )
+
+SightRows -> Offers
+  Offers = Folded(
+    SightRows
+    & Offers = NoteOffers(SightRows)
+    & (Offers & SightRow -> Offers
+        = Folded(
+            Filtered(Split(Separator = " " & Text = RowGives(SightRow)) & Text != "")
+            & Offers
+            & (Offers & Text -> Offers = Offers(Offer = GivenOffer(SightRow) & Offers & Text))
+          )
+      )
+  )
+
+Sources = Text

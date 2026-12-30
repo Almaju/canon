@@ -1,0 +1,6 @@
+Nth & Sheet & Sheets from canonc
+
+Nth & Sheets -> SheetNumber
+  SheetNumber = PlainNumber(Text = Text(Sheet(Nth & Sheets)))
+
+SheetNumber = Int

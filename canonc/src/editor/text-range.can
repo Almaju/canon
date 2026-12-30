@@ -1,0 +1,5 @@
+From & Line & To -> TextRange
+  TextRange = "{{\"start\":{{\"line\":{Line},\"character\":{From}}},\"end\":{{\"line\":{Line},\"character\":{To}}}}}"
+
+Line = Int
+TextRange = Text

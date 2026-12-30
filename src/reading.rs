@@ -4,7 +4,7 @@
 //! (`canonc/src/horizon/locating.can`), asked only when there is a fault to
 //! show.
 
-use crate::checker::did_you_mean;
+use crate::add::CANON_PACKAGES;
 use crate::codegen::canonc::{at_once, kept, said};
 use crate::error::{CanonError, Span};
 use crate::loader::PRELUDE;
@@ -115,7 +115,7 @@ impl Shelf {
         let parts: Vec<Vec<&Filed>> = parts.map(Iterator::collect).collect();
         let ask = |some: &Vec<&Filed>| -> String {
             let berths: Vec<String> = some.iter().map(|file| file.berth()).collect();
-            let question = sheets([&self.owner[..], &berths.join("\n")]) + &sources;
+            let question = sheets([CANON_PACKAGES, &self.owner, &berths.join("\n")]) + &sources;
             let answer = match is_kept {
                 true => kept("survey", question),
                 false => said("survey", question),
@@ -142,8 +142,8 @@ impl Shelf {
             let Err(CanonError::CheckError { message, .. }) = told else {
                 continue;
             };
-            let name = message.strip_suffix("` is not known here");
-            let Some(name) = name.and_then(|name| name.strip_prefix('`')) else {
+            let unknown = message.split_once("` is not known here");
+            let Some(name) = unknown.and_then(|(name, _)| name.strip_prefix('`')) else {
                 continue;
             };
             let declares =
@@ -167,13 +167,8 @@ impl Shelf {
         if let Some(faults) = program.strip_prefix('!') {
             let fault = faults.lines().next().unwrap_or_default();
             let (place, message) = fault.split_once(' ').unwrap_or_default();
-            // The names to compare it with are those that the prelude declares.
-            let hint = message.strip_suffix("` is not known here");
-            let hint = hint.filter(|_| file.origin != PRELUDE);
-            let hint = hint.and_then(|name| name.strip_prefix('`'));
-            let hint = hint.map(|name| did_you_mean(name, declared(&file.text)));
             return Err(CanonError::CheckError {
-                message: message.to_string() + &hint.unwrap_or_default(),
+                message: message.to_string(),
                 span: at(stretch(&file.text, place, 0)),
             });
         }

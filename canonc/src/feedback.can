@@ -1,6 +1,7 @@
 Appeal & Decree from solved
 Brief & Ruling from checked
-Bundle & Guide from guide
+Bundle & Guide & SiteGuide from guide
+EditorAnswer from editor
 Epitomes & Laying & Leaflets & Locating & Manifesto & Ream & Survey & Whereat from horizon
 FileTitles & SourceWorlds & StampedProgram from canonc.stamped
 Invoice & Requisition from loaded
@@ -17,6 +18,7 @@ Phase & Text -> Feedback
   Feedback = ""
     when Phase
       != ("bindings"
+            | "editor"
             | "emitted"
             | "epitomes"
             | "guide"
@@ -26,12 +28,14 @@ Phase & Text -> Feedback
             | "locating"
             | "rehearsed"
             | "ruling"
+            | "site"
             | "solved"
             | "stamped"
             | "survey"
             | "titles"
             | "worlds")
   Feedback = Decree(Appeal = Text) when Phase = "solved"
+  Feedback = EditorAnswer(Sheets(Text)) when Phase = "editor"
   Feedback = Emitted(Source = Text) when Phase = "emitted"
   Feedback = Epitomes(Ream = Text) when Phase = "epitomes"
   Feedback = FileTitles(Sheets(Text)) when Phase = "titles"
@@ -42,6 +46,7 @@ Phase & Text -> Feedback
   Feedback = Locating(Whereat = Text) when Phase = "locating"
   Feedback = Rehearsed(Sheets(Text)) when Phase = "rehearsed"
   Feedback = Ruling(Brief = Text) when Phase = "ruling"
+  Feedback = SiteGuide(Sheets(Text)) when Phase = "site"
   Feedback = SourceWorlds(Sheets(Text)) when Phase = "worlds"
   Feedback = StampedProgram(Sheets(Text)) when Phase = "stamped"
   Feedback = Survey(Manifesto = Text) when Phase = "survey"
