@@ -8,7 +8,7 @@ use crate::codegen::canonc::said;
 use crate::error::CanonError;
 use crate::loader::{file_id_of, in_sight, is_bundled, is_packaged, load_open, wit_of};
 use crate::reading::{sheets, unbound};
-use crate::written::{declarations, format, format_error, Kind};
+use crate::written::{declarations, format, laid, Kind};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{self, BufRead, Write};
 use std::path::Path;
@@ -135,9 +135,8 @@ fn check(source: &str, path: &Path) -> Vec<CanonError> {
     }
     // The prelude is checked as the compiler is built.
     if is_bundled(&path) {
-        let laid = format(source).ok();
-        let error = laid.and_then(|laid| format_error(source, &laid, file_id_of(&path)));
-        return error.into_iter().collect();
+        let laid = laid(&[(source, "", None, file_id_of(&path))]).remove(0);
+        return laid.fault.into_iter().collect();
     }
     match load_open(&path, source) {
         Ok(loaded) => { checker::check_loaded(&loaded).into_iter() }

@@ -1,8 +1,7 @@
-use crate::error::{CanonError, Span};
+use crate::error::CanonError;
 use crate::reading::{located, Fault};
 use crate::stamped::Block;
-use crate::written::format_error;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use wit_parser::Resolve;
 
 pub(crate) mod ruled;
@@ -57,17 +56,8 @@ pub const BUILTINS: &[&str] = &[
 /// divergence) to the same error list as type errors: one run reports
 /// both. `check` is for callers without source text.
 pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
-    let own = loaded.own_sources();
-    let sources: Vec<_> = { own.iter() }
-        .map(|src| (&src.shorter[..], &src.imports[..]))
-        .collect();
-    let laid = crate::written::laid(&sources);
-    let mut errors: Vec<CanonError> = { own.iter().zip(laid) }
-        .filter_map(|(src, laid)| {
-            let file = crate::loader::file_id_of(&src.path);
-            import_error(src, file).or_else(|| format_error(&src.source, &laid.ok()?, file))
-        })
-        .collect();
+    let laid = loaded.laid().into_iter();
+    let mut errors: Vec<CanonError> = laid.filter_map(|(_, laid)| laid.fault).collect();
     errors.extend(check_semantics(loaded));
     errors
 }
@@ -108,38 +98,6 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     errors.sort_by_key(|e| (e.span().file, e.span().start));
     errors.dedup_by_key(|e| (e.span().file, e.span().start));
     errors
-}
-
-/// A file whose import lines differ from the ones it needs: one per
-/// name it takes from outside its own folder and the prelude.
-fn import_error(src: &crate::loader::LoadedSource, file: u32) -> Option<CanonError> {
-    let written: BTreeSet<&String> = src.written_imports.iter().collect();
-    let needed: BTreeSet<&String> = src.imports.iter().collect();
-    if written == needed {
-        return None;
-    }
-    let mut fixes: Vec<String> = needed
-        .difference(&written)
-        .map(|line| format!("add `{line}`"))
-        .collect();
-    fixes.extend(
-        written
-            .difference(&needed)
-            .map(|line| format!("remove `{line}`")),
-    );
-    Some(CanonError::FormatError {
-        message: format!(
-            "imports: {} — a file imports each name it takes from outside its folder and the \
-             prelude, or that both declare, and nothing else; run `canon check --fix`",
-            fixes.join(", ")
-        ),
-        span: Span {
-            line: 1,
-            column: 1,
-            file,
-            ..Span::default()
-        },
-    })
 }
 
 /// What the checker says of a program: what it imports and what is its own,

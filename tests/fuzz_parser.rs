@@ -31,8 +31,8 @@ fn stopping(inputs: &[Vec<u8>]) -> Option<&Vec<u8>> {
     let is_stopped = |inputs: &[Vec<u8>]| {
         let texts = inputs.iter().map(|input| String::from_utf8_lossy(input));
         let texts: Vec<_> = texts.collect();
-        let asked: Vec<(&str, &[String])> = texts.iter().map(|text| (&text[..], &[][..])).collect();
-        let mut faults = laid(&asked).into_iter().filter_map(Result::err);
+        let asked: Vec<_> = texts.iter().map(|text| (&text[..], "", None, 0)).collect();
+        let mut faults = laid(&asked).into_iter().filter_map(|laid| laid.text.err());
         faults.any(|fault| fault.message() == "the reader stopped on this file")
     };
     if !is_stopped(inputs) {

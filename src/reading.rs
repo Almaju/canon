@@ -322,8 +322,8 @@ pub fn located(faults: Vec<Fault>) -> Vec<CanonError> {
 pub struct Cargo {
     /// Its files, each behind those that it needs.
     pub loaded: Vec<String>,
-    /// By file, the name and the path of each import it needs.
-    pub needs: BTreeMap<String, Vec<(String, String)>>,
+    /// The import lines that each file needs (`Name from path`).
+    pub needs: BTreeMap<String, String>,
     /// The module of each file, and how the names that several files declare
     /// are spelled in it, for `canonc` to read back.
     pub homes: String,
@@ -384,16 +384,9 @@ impl Shelf {
         let mut parts = said.splitn(4, '\u{1}');
         let mut part = || parts.next().unwrap_or_default();
         let homes = part();
-        let mut needs: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
-        for line in part().lines() {
-            let Some((berth, import)) = line.split_once(' ') else {
-                continue;
-            };
-            let Some((name, path)) = import.split_once(" from ") else {
-                continue;
-            };
-            let needs = needs.entry(berth.to_string()).or_default();
-            needs.push((name.to_string(), path.to_string()));
+        let mut needs: BTreeMap<String, String> = BTreeMap::new();
+        for (berth, import) in part().lines().filter_map(|line| line.split_once(' ')) {
+            *needs.entry(berth.to_string()).or_default() += &format!("{import}\n");
         }
         let spellings = part().to_string();
         let made = unbound(part());

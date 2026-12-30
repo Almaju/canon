@@ -26,7 +26,9 @@ const UNSORTED_LINES: &str = r#"Run -> Nothing ! Output
 "#;
 
 fn format_error(source: &str, file: u32) -> Option<CanonError> {
-    canon::written::format_error(source, &format(source).ok()?, file)
+    canon::written::laid(&[(source, "", None, file)])
+        .remove(0)
+        .fault
 }
 
 fn canon_bin() -> PathBuf {
