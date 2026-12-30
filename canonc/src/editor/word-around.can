@@ -1,0 +1,25 @@
+IsNameByte from core
+
+Cursor = Int
+
+Cursor & EdgeStep & Text -> WordEdge
+  WordEdge = Cursor when IsInWord(Cursor + EdgeStep & Text) = False
+  WordEdge = WordEdge(Cursor + EdgeStep & EdgeStep & Text) when IsInWord(Cursor + EdgeStep & Text)
+
+Cursor & Text -> IsInWord
+  IsInWord = False when ByteAt(Text & Cursor) = Nothing
+  IsInWord = IsNameByte(Byte) when ByteAt(Text & Cursor) = Byte
+
+Cursor & Text -> WordAround
+  WordAround = "" when IsInWord(Cursor & Text) = False
+  WordAround = Substring(
+    Text
+    & From = WordEdge(Cursor & EdgeStep = -1 & Text)
+    & To = WordEdge(Cursor & EdgeStep = 1 & Text)
+  )
+    when IsInWord(Cursor & Text)
+
+EdgeStep = Int
+IsInWord = Bool
+WordAround = Text
+WordEdge = Int

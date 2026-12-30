@@ -1,0 +1,54 @@
+Nth & Sheet & Sheets from canonc
+
+CursorWord & EditorErrand & OpenText & Sheets & TextBefore -> ReplyResult
+  ReplyResult = "null" when EditorErrand = ("definition" | "hover") & CursorWord = ""
+  ReplyResult = CompletionList(OfferPlace = OfferPlace(TextBefore) & SightRows)
+    when EditorErrand = "completion"
+  ReplyResult = DefinitionPlace(
+    CursorWord
+    & FileSheets = Sheets(Text = Sheet(Nth = 5 & Sheets))
+    & SightRows
+    & WitPath = Sheet(Nth = 3 & Sheets)
+    & WitText = Sheet(Nth = 4 & Sheets)
+  )
+    when EditorErrand = "definition" & CursorWord != ""
+  ReplyResult = FormattedEdit(LaidText = Sheet(Nth = 2 & Sheets) & OpenText)
+    when EditorErrand != ("completion" | "definition" | "hover")
+  ReplyResult = HoverReply(HoverText = HoverText(CursorWord & SightRows))
+    when EditorErrand = "hover" & CursorWord != ""
+  SightRows = SightRows(SightRows = List(SightRow)() & Sheets = Sheets(Text = Sheet(Nth = 6 & Sheets)))
+
+EditorErrand & Json & Sheets -> EditorReply
+  CharacterCount = PlainNumber(
+    Text = Text(EditorField(Json & KeyPath = ("params" then "position" then "character")))
+  )
+  CursorLine = PlainNumber(Text = Text(EditorField(Json & KeyPath = ("params" then "position" then "line"))))
+  EditorReply = EditorResponse(
+    MessageId(Json)
+    & ReplyResult(
+        CursorWord(CharacterCount & CursorLine & OpenText)
+        & EditorErrand
+        & OpenText
+        & Sheets
+        & TextBefore(CharacterCount & CursorLine & OpenText)
+      )
+  )
+  OpenText = Sheet(Nth = 1 & Sheets)
+
+EditorReply = Text
+FormattedEdit = Text
+HoverReply = Text
+
+HoverText -> HoverReply
+  HoverReply = "null" when HoverText = ""
+  HoverReply = "{{\"contents\":{{\"kind\":\"markdown\",\"value\":{Encoded(HoverText)}}}}}"
+    when HoverText != ""
+
+LaidText = Text
+
+LaidText & OpenText -> FormattedEdit
+  FormattedEdit = "[]" when LaidText = OpenText
+  FormattedEdit = "[{{\"range\":{{\"start\":{{\"line\":0,\"character\":0}},\"end\":{{\"line\":{
+    Length(Split(Separator = "\n" & Text = OpenText))
+  },\"character\":0}}}},\"newText\":{Encoded(LaidText)}}}]"
+    when LaidText != OpenText

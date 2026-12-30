@@ -22,6 +22,11 @@ const PINNED: &[&str] = &[
     "canonc/src/checked/denials.can: Block & Spot & Voyage -> Ensuing",
     "canonc/src/checked/denials.can: Exits & Receiving & Registry & Type -> Staying",
     "canonc/src/checked/denials.can: Steps & Voyage -> Upcoming",
+    // The declarations an editor looks among, for one word.
+    "canonc/src/editor/definition-place.can: CursorWord & SightRows -> DefiningRows",
+    "canonc/src/editor/sight-row.can: CursorWord & SightRows -> CaseRows",
+    "canonc/src/editor/sight-row.can: CursorWord & SightRows -> GivingRows",
+    "canonc/src/editor/sight-row.can: CursorWord & SightRows -> NamedRows",
     // The names a law leaves free are gathered one name at a time.
     "canonc/src/solved/stated-laws.can: Arm & BoundNames & FreeNames -> ArmNames",
     "canonc/src/solved/stated-laws.can: Bound & LetterBounds -> HeldBounds",
@@ -326,6 +331,7 @@ const PINNED: &[&str] = &[
     "canonc/src/loaded/nearest.can: Depot & Lead & Title & Trail -> Trod",
     "canonc/src/loaded/nearest.can: Depot & Sought & Title & Trail & Volume -> Reached",
     "canonc/src/loaded/seat.can: Homes & Sense -> Shared",
+    "canonc/src/loaded/spelling.can: Origin & Senses -> Natives",
     "canonc/src/lowered.can: Code & Local -> Popped",
     "canonc/src/lowered.can: Arguments & Found & Scope & Type -> Sent",
     "canonc/src/lowered.can: Code & Named & Scope -> Stored",

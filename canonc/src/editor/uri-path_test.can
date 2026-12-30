@@ -1,0 +1,3 @@
+UriPath(FileUri = "file:///a%20b/c%C3%A9.can") = "/a b/cé.can"
+UriPath(FileUri = "file:///a/b.can") = "/a/b.can"
+UriPath(FileUri = "untitled:b.can") = "untitled:b.can"

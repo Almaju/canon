@@ -1,3 +1,4 @@
+IsVocal from core
 Title from kinds
 
 Cargo & Depot -> Spellings
@@ -70,34 +71,49 @@ Depot & Lexicon -> Contested
       )
   )
 
+Depot & Sense & Senses & Title -> Penname
+  IsOwn = IsLone(Origin = "" & Sense & Senses)
+  IsPrelude = IsShadowing & IsLone(Origin = "canon" & Sense & Senses)
+  IsShadowing = (IsVocal(Title) = False & Length(Natives(Origin = "canon" & Senses)) = 1)
+  Penname = "own.{Title}" when IsOwn & IsPrelude = False & IsShadowing
+  Penname = "{Label(Depot & Lodging = Chief(Sense))}.{Module(Chief(Sense))}.{Title}"
+    when IsOwn = False & IsPrelude = False & Module(Chief(Sense)) != ""
+  Penname = "{Label(Depot & Lodging = Chief(Sense))}.{Title}"
+    when IsOwn = False & IsPrelude = False & Module(Chief(Sense)) = ""
+  Penname = "{Title}" when IsPrelude | (IsOwn & IsShadowing = False)
+
 Depot & Senses & Title -> Labels
-  Labels = List(
-    Senses
-    & (Sense -> Text
-        Text = "{Label(Depot & Lodging = Chief(Sense))}.{Module(Chief(Sense))}.{Title}"
-          when (IsLocal(Sense) = False | Length(Locals) != 1) & Module(Chief(Sense)) != ""
-        Text = "{Label(Depot & Lodging = Chief(Sense))}.{Title}"
-          when (IsLocal(Sense) = False | Length(Locals) != 1) & Module(Chief(Sense)) = ""
-        Text = "{Title}" when IsLocal(Sense) & Length(Locals) = 1
-      )
-  )
-  Locals = Filtered(Senses & IsLocal(Sense))
+  Labels = List(Senses & (Sense -> Text = Penname(Depot & Sense & Senses & Title)))
 
 Homestead = Text
 IsAgreed = Bool
-IsLocal = Bool
+IsLone = Bool
+IsOwn = Bool
+IsPrelude = Bool
+IsShadowing = Bool
 Labels = List(Text)
 
 Labels -> IsAgreed
   IsAgreed = (Length(Filtered(Labels & Contains(Contained = Text & Taken(Labels & 1)) = False)) = 0)
 
-Locals = Senses
-
 Lodging -> Homestead
   Homestead = "{Origin(Lodging)}:{Module(Lodging)}:{IsBinding(Lodging)}"
 
 Meant = Text
+Natives = Senses
+
+Origin & Sense & Senses -> IsLone
+  IsLone = (Contains(Contained = Sense & Natives) & Length(Natives) = 1)
+  Natives = Natives(Origin & Senses)
+
+Origin & Senses -> Natives
+  Natives = Filtered(
+    Senses
+    & Length(Filtered(Homes(Sense) & (Origin(Lodging) = Origin & IsBinding(Lodging) = False))) != 0
+  )
+
 Paragons = Map(Text & Volume)
+Penname = Text
 
 Sense -> Chief
   Chief = Folded(
@@ -108,9 +124,6 @@ Sense -> Chief
         Chief = Lodging when Module(Lodging) < Module(Chief)
       )
   )
-
-Sense -> IsLocal
-  IsLocal = (Length(Filtered(Homes(Sense) & Origin(Lodging) = "")) != 0)
 
 Spelling = Berth & Text & Title
 Spellings = List(Spelling)

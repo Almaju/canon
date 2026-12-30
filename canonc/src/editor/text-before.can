@@ -1,0 +1,18 @@
+CharacterCount & CursorLine & OpenText -> TextBefore
+  TextBefore = Substring(
+    Text = OpenText
+    & From = 1
+    & To = LineStart(CursorLine & OpenText)
+        + LineCursor(Cursor = 1 & CharacterCount & Text = LineText(CursorLine & OpenText))
+        - 1
+  )
+
+CursorLine & OpenText -> LineStart
+  LineStart = Folded(
+    Taken(Split(Separator = "\n" & Text = OpenText) & CursorLine)
+    & LineStart = 0
+    & (LineStart & Text -> LineStart = LineStart + Length(Text) + 1)
+  )
+
+LineStart = Int
+TextBefore = Text

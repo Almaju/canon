@@ -1,0 +1,7 @@
+CursorWord(CharacterCount = 0 & CursorLine = 5 & OpenText = "Foo") = ""
+CursorWord(CharacterCount = 1 & CursorLine = 0 & OpenText = "Foo -> Bar") = "Foo"
+CursorWord(CharacterCount = 10 & CursorLine = 1 & OpenText = "\n  \"été\" & Foo") = "Foo"
+CursorWord(CharacterCount = 3 & CursorLine = 0 & OpenText = "Foo Bar") = ""
+CursorWord(CharacterCount = 3 & CursorLine = 0 & OpenText = "Foo") = "Foo"
+CursorWord(CharacterCount = 5 & CursorLine = 0 & OpenText = "") = ""
+CursorWord(CharacterCount = 9 & CursorLine = 1 & OpenText = "\n  \"été\" & Foo") = ""

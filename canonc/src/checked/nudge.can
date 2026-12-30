@@ -55,14 +55,27 @@ Nearer = Guessed
 Nearest = Guessed
 Nudge = Text
 Offered = List(Text)
-Overtaken = Front
 
-Registry & Title -> Nearest | Nothing
+Offered & Shelf & Title -> Nudge
+  Carriers = Filtered(Shelf & Contains(Contained = Title & Skipped(Split(Separator = " " & Text) & 2)))
+  Nudge = " — did you mean `{Title(Guessed)}`?"
+    when First(Carriers) = Nothing & Nearest(Offered & Title) = Guessed
+  Nudge = " — the package `{Leaf(Text)}` declares it: `canon add https://github.com/Almaju/canon-packages//{
+    Leaf(Text)
+  }@v{Edition(Text)}`"
+    when First(Carriers) = Text & Length(Carriers) <= 1
+  Nudge = " — the packages `{
+    Linked(Mark = "`, `" & Texts = List(Carriers & (Text -> Text = Leaf(Text))))
+  }` declare it (https://almaju.github.io/canon-packages/)"
+    when First(Carriers) = Text & Length(Carriers) > 1
+  Nudge = "" when First(Carriers) = Nothing & Nearest(Offered & Title) = Nothing
+
+Offered & Title -> Nearest | Nothing
   Budget = Maximum(1 & Quotient(Length(Title) & 3))
   Nearest = First(
     Folded(
       Filtered(
-        Offered(Registry)
+        Offered
         & (Text != Title
              & Length(Text) <= Length(Title) + Budget
              & Length(Title) <= Length(Text) + Budget
@@ -76,22 +89,10 @@ Registry & Title -> Nearest | Nothing
     )
   )
 
+Overtaken = Front
+
 Registry & Title -> Nudge
-  Carriers = Filtered(
-    Shelf(Registry)
-    & Contains(Contained = Title & Skipped(Split(Separator = " " & Text) & 2))
-  )
-  Nudge = " — did you mean `{Title(Guessed)}`?"
-    when First(Carriers) = Nothing & Nearest(Registry & Title) = Guessed
-  Nudge = " — the package `{Leaf(Text)}` declares it: `canon add https://github.com/Almaju/canon-packages//{
-    Leaf(Text)
-  }@v{Edition(Text)}`"
-    when First(Carriers) = Text & Length(Carriers) <= 1
-  Nudge = " — the packages `{
-    Linked(Mark = "`, `" & Texts = List(Carriers & (Text -> Text = Leaf(Text))))
-  }` declare it (https://almaju.github.io/canon-packages/)"
-    when First(Carriers) = Text & Length(Carriers) > 1
-  Nudge = "" when First(Carriers) = Nothing & Nearest(Registry & Title) = Nothing
+  Nudge = Nudge(Offered(Registry) & Shelf(Registry) & Title)
 
 Registry -> Offered
   Offered

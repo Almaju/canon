@@ -3,14 +3,23 @@ Cored & Packed & Rendition & Trace & Traces & Transcript & Uttering & Utterings 
 Example & Fault & Flat & Import & IsCurt & Item & Items & Laid & Listing & Named & Node & Parsed & Refits & Shown & Source & Token & Unread from written
 Glossary & Title from kinds
 Nth & PackedRow & PackedRows & Sheet & Sheets from canonc
+Nudge & Offered & Shelf from checked
 Rephrased from addresses
 
-Berth & Depot & Panorama & Sheets -> Page
+Berth & Depot & Panorama & Sheets & Shelf -> Page
   Glimpse = Glimpse(Lookout & Panorama & Volume)
   Lookout = Lookout(Depot & Panorama & Volume)
-  Page = "{Page(Rendition(Glimpse) & Source(Volume) & Utterings(Glimpse))}{
-    Sleeved(Text = LawLeads(Depot & Statements(Rendition(Glimpse)) & Volume))
-  }{Sleeved(Text = Tidings)}"
+  Page = "{
+    Page(
+      Offered = SaidNames(Glossary = Lookout)
+      & Rendition(Glimpse)
+      & Shelf
+      & Source(Volume)
+      & Utterings(Glimpse)
+    )
+  }{Sleeved(Text = LawLeads(Depot & Statements(Rendition(Glimpse)) & Volume))}{
+    Sleeved(Text = Tidings)
+  }"
     when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) = ""
   Page = "{Sleeved(Text = "!{Homeless(Depot & Volume)}")}{Sleeved(Text = "")}"
     when Value(Key = Berth & Stock(Depot)) = Volume & Homeless(Depot & Volume) != ""
@@ -77,6 +86,16 @@ Depot & Volume -> Homeless
   )
 
 Errata = Text
+
+Errata & Offered & Shelf -> NudgedErrata
+  NudgedErrata = Folded(
+    Split(Separator = "\n" & Text = Errata)
+    & NudgedErrata = ""
+    & (NudgedErrata & Text -> NudgedErrata
+        = "{NudgedErrata}{Text}{HintText(Offered & Shelf & Text)}\n"
+      )
+  )
+
 Exhibits = Text
 
 Glossary & Volume -> Tidings
@@ -87,39 +106,52 @@ Glossary & Volume -> Tidings
   Tidings = Laid(Listing(Imports(Volume) & Items = Curtailed))
     when Parsed(Source(Volume)) = Parsed & Curtailed != Items(Parsed)
 
+Glossary -> SaidNames
+  SaidNames
+    = Keys(Vocabulary(Glossary))
+        then Split(
+               Separator = " "
+               & Text = "At Bool Byte ByteAt Clock Disk Environment Errors First Float Folded Handle Input Int Length List Mapped Network Output Quotient Remainder Skipped Substring Taken Text Unfolded"
+             )
+
+HintText = Text
 Homeless = Text
 KnownExamples = ShownExamples
 Manifesto = Text
 
 Manifesto -> Depot
-  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes = Shipment(Sheets = Skipped(Sheets & 2)))
-  Sheets = Sheets(Text = Manifesto)
+  Depot = Depot(Sheets(Text = Manifesto))
 
 Manifesto -> Survey
-  Depot = Depot(Manifesto)
+  Depot = Depot(Sheets)
   Panorama = Panorama(Depot)
-  Sheets = Sheets(Text = Manifesto)
+  Sheets = Skipped(Sheets(Text = Manifesto) & 1)
+  Shelf = Split(Separator = "\n" & Text = Sheet(Nth = 1 & Sheets(Text = Manifesto)))
   Survey = Folded(
     Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets))
     & Survey = ""
     & (Survey & Text -> Survey
         = "{Survey}{
-            Sleeved(Text = Page(Berth = Text & Depot & Panorama & Sheets = Skipped(Sheets & 2)))
+            Sleeved(
+              Text = Page(Berth = Text & Depot & Panorama & Sheets = Skipped(Sheets & 2) & Shelf)
+            )
           }"
       )
   )
 
-Page = Text
-Placard = Text
-RankedExhibits = Exhibits & RowCount
+NudgedErrata = Text
 
-Rendition & Source & Utterings -> Page
-  Page = "{Sleeved(Text = "!{Errata(Clipped = "" & Lexis(Source) & Traces(Rendition))}")}{
-    Sleeved(Text = "")
-  }"
+Offered & Rendition & Shelf & Source & Utterings -> Page
+  Page = "{
+    Sleeved(
+      Text = "!{NudgedErrata(Errata(Clipped = "" & Lexis(Source) & Traces(Rendition)) & Offered & Shelf)}"
+    )
+  }{Sleeved(Text = "")}"
     when Errata(Source & Utterings) = ""
       & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) != ""
-  Page = "{Sleeved(Text = "!{Errata(Source & Utterings)}")}{Sleeved(Text = "")}"
+  Page = "{Sleeved(Text = "!{NudgedErrata(Errata(Source & Utterings) & Offered & Shelf)}")}{
+    Sleeved(Text = "")
+  }"
     when Errata(Source & Utterings) != ""
   Page = "{Sleeved(Text = Transcript(Rendition))}{
     Sleeved(Text = Exhibits(Transcript(Rendition) & Utterings))
@@ -127,7 +159,19 @@ Rendition & Source & Utterings -> Page
     when Errata(Source & Utterings) = ""
       & Errata(Clipped = "" & Lexis = List(Token)() & Traces(Rendition)) = ""
 
+Offered & Shelf & Text -> HintText
+  HintText = "" when EndsWith(Text & "` is not known here") = False
+  HintText = Nudge(Offered & Shelf & Title = Sheet(Nth = 2 & Sheets = Split(Separator = "`" & Text)))
+    when EndsWith(Text & "` is not known here")
+
+Page = Text
+Placard = Text
+RankedExhibits = Exhibits & RowCount
 RowCount = Int
+SaidNames = List(Text)
+
+Sheets -> Depot
+  Depot = Depot(Owner = Text(Sheet(Nth = 1 & Sheets)) & Volumes = Shipment(Sheets = Skipped(Sheets & 2)))
 
 Sheets -> Shipment
   Shipment = List() when First(Sheets) = Nothing

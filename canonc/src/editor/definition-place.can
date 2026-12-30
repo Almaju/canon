@@ -1,0 +1,61 @@
+Nth & Sheet & Sheets from canonc
+
+CursorWord & FileSheets & SightRow -> PlacedFile
+  PlacedFile = "null" when Length(FileSheets) = 0
+  PlacedFile = FilePlace(
+    FilePath = RowPath(SightRow)
+    & WordSpot = WordSpot(
+        Cursor = RowPlace(CursorWord & OpenText = Sheet(Nth = 2 & Sheets = FileSheets) & SightRow)
+        & CursorWord
+        & Text = Sheet(Nth = 2 & Sheets = FileSheets)
+      )
+  )
+    when Length(FileSheets) != 0 & Sheet(Nth = 1 & Sheets = FileSheets) = RowPath(SightRow)
+  PlacedFile = PlacedFile(CursorWord & FileSheets = Skipped(FileSheets & 2) & SightRow)
+    when Length(FileSheets) != 0 & Sheet(Nth = 1 & Sheets = FileSheets) != RowPath(SightRow)
+
+CursorWord & FileSheets & SightRows & WitPath & WitText -> DefinitionPlace
+  DefinitionPlace = "null"
+    when WitSpot(CursorWord & WitText) = "" & First(DefiningRows(CursorWord & SightRows)) = Nothing
+  DefinitionPlace = FilePlace(FilePath = WitPath & WordSpot = WitSpot(CursorWord & WitText))
+    when WitSpot(CursorWord & WitText) != ""
+  DefinitionPlace = PlacedFile(CursorWord & FileSheets & SightRow)
+    when WitSpot(CursorWord & WitText) = "" & First(DefiningRows(CursorWord & SightRows)) = SightRow
+
+CursorWord & OpenText & SightRow -> RowPlace
+  Found = WordPlace(Cursor = SearchStart(OpenText & SightRow) & CursorWord & Text = OpenText)
+  RowPlace = Found when Found != 0
+  RowPlace = RowStart(SightRow) + 1 when Found = 0
+
+CursorWord & SightRows -> DefiningRows
+  DefiningRows
+    = NamedRows(CursorWord & SightRows)
+        then CaseRows(CursorWord & SightRows)
+        then GivingRows(CursorWord & SightRows)
+
+DefiningRows = SightRows
+DefinitionPlace = Text
+FilePath = Text
+
+FilePath & WordSpot -> FilePlace
+  FilePlace = "{{\"uri\":{Encoded("file:///{FilePath}")},\"range\":{WordSpot}}}"
+    when StartsWith(FilePath & "/") = False
+  FilePlace = "{{\"uri\":{Encoded("file://{FilePath}")},\"range\":{WordSpot}}}"
+    when StartsWith(FilePath & "/")
+
+FilePlace = Text
+FileSheets = List(Text)
+
+OpenText & SightRow -> SearchStart
+  SearchStart = RowStart(SightRow) + 1
+    + SplitAt(
+        Separator = "->"
+        & Text = Substring(Text = OpenText & From = RowStart(SightRow) + 1 & To = Length(OpenText))
+      )
+    when RowKind(SightRow) = "passage"
+  SearchStart = RowStart(SightRow) + 1 when RowKind(SightRow) != "passage"
+
+PlacedFile = Text
+RowPlace = Int
+SearchStart = Int
+WitPath = Text

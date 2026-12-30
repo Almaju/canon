@@ -1,0 +1,47 @@
+FilePart = Text
+
+FilePart -> PlainPart
+  PlainPart = "" when First(Split(Separator = "%" & Text = FilePart)) = Nothing
+  PlainPart = Text when First(Split(Separator = "%" & Text = FilePart)) = Text
+
+FileUri = Text
+
+FileUri -> FilePart
+  FilePart = FileUri when StartsWith(FileUri & "file://") = False
+  FilePart = Substring(Text = FileUri & From = 8 & To = Length(FileUri))
+    when StartsWith(FileUri & "file://")
+
+FileUri -> UriPath
+  UriPath = Folded(
+    Skipped(Split(Separator = "%" & Text = FilePart(FileUri)) & 1)
+    & UriPath = PlainPart(FilePart(FileUri))
+    & (Text & UriPath -> UriPath = "{UriPath}{UriPiece(Text)}")
+  )
+
+HexPart = Int
+High = Int
+
+Int -> UriByte | Nothing
+
+Low = Int
+PlainPart = Text
+
+Text -> HexPart
+  HexPart = -1 when Text = ""
+  HexPart = SplitAt(Separator = Lowercased(Text) & Text = "0123456789abcdef") - 1 when Text != ""
+
+Text -> UriCode
+  High = HexPart(Text = Substring(Text & From = 1 & To = 1))
+  Low = HexPart(Text = Substring(Text & From = 2 & To = 2))
+  UriCode = -1 when High < 0 | Low < 0
+  UriCode = High * 16 + Low when High >= 0 & Low >= 0
+
+Text -> UriPiece
+  UriPiece = "%{Text}" when UriByte(Int = UriCode(Text)) = Nothing
+  UriPiece = "{Text(UriByte)}{Substring(Text & From = 3 & To = Length(Text))}"
+    when UriByte(Int = UriCode(Text)) = UriByte
+
+UriByte = Byte where 0 <= UriByte <= 255
+UriCode = Int
+UriPath = Text
+UriPiece = Text

@@ -1,0 +1,22 @@
+EditorField = Text
+
+Json & KeyPath -> EditorField
+  EditorField = "" when JsonPiece(Json & KeyPath) = Nothing
+  EditorField = Decoded when JsonPiece(Json & KeyPath) = JsonPiece & Decoded(JsonPiece) = Decoded
+  EditorField = Text(JsonPiece)
+    when JsonPiece(Json & KeyPath) = JsonPiece & Decoded(JsonPiece) = MalformedJson
+
+Json & KeyPath -> JsonPiece | Nothing
+  JsonPiece = Json when First(KeyPath) = Nothing
+  JsonPiece = JsonPiece(JsonStep(Json & Text) & KeyPath = Skipped(KeyPath & 1))
+    when First(KeyPath) = Text
+
+Json & Text -> JsonStep | Nothing
+  JsonStep = Field when Text != "0" & Field(Json & Text) = Field
+  JsonStep = First(Elements) when Text = "0" & Elements(Json) = Elements
+  Nothing when Text != "0" & Field(Json & Text) = MalformedJson
+  Nothing when Text = "0" & Elements(Json) = MalformedJson
+
+JsonPiece = Json
+JsonStep = Json
+KeyPath = List(Text)

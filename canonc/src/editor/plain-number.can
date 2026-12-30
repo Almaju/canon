@@ -1,0 +1,5 @@
+PlainNumber = Int
+
+Text -> PlainNumber
+  PlainNumber = 0 when Int(Text) = MalformedInt
+  PlainNumber = Int when Int(Text) = Int

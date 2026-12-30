@@ -1,0 +1,24 @@
+Escaped = Text
+Joined = Text
+Print = Text
+
+Run -> Nothing | Text ! Output
+  ! new Output
+    = old Output
+        then "{Text(Html = <b>{"<i>"} {3}</b>)} {Escaped("<")} {Joined("a")} {Same("a")} {
+               Print("a")
+             }"
+
+Same = Text
+
+Text -> Escaped
+  Escaped = "escaped {Text}"
+
+Text -> Joined
+  Joined = "joined {Text}"
+
+Text -> Print
+  Print = "print {Text}"
+
+Text -> Same
+  Same = "same {Text}"

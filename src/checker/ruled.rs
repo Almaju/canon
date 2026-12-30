@@ -16,7 +16,7 @@ pub fn ruled(wit: &Resolve, stamped: &Stamped, library: bool) -> Vec<Fault> {
     let parts = [
         if library { "library" } else { "" },
         &lexicon.join("\n"),
-        include_str!("../canon_packages.txt"),
+        crate::add::CANON_PACKAGES,
     ];
     let interfaces = interfaces(wit, &stamped.roster);
     let question = stamped.roster.clone() + &sheets(parts) + &sheets(interfaces.as_deref());

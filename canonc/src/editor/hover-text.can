@@ -1,0 +1,33 @@
+Joint & Mark & Texts from written
+
+CodeText = Text
+
+CursorWord & SightRows -> HoverCases
+  HoverCases = List()
+    when Length(NamedRows(CursorWord & SightRows)) != 0 | BuiltinNote(CursorWord) != ""
+  HoverCases = List(CaseRows(CursorWord & SightRows) & (SightRow -> Text = RowText(SightRow)))
+    when Length(NamedRows(CursorWord & SightRows)) = 0 & BuiltinNote(CursorWord) = ""
+
+CursorWord & SightRows -> HoverText
+  HoverLines
+    = List(NamedRows(CursorWord & SightRows) & (SightRow -> Text = RowText(SightRow)))
+        then HoverCases(CursorWord & SightRows)
+        then List(GivingRows(CursorWord & SightRows) & (SightRow -> Text = RowHeader(SightRow)))
+  HoverText = Joint(
+    Mark = "\n\n"
+    & Texts = Filtered(("{NoteText(CursorWord)}" then CodeText(HoverLines)) & Text != "")
+  )
+
+CursorWord -> NoteText
+  NoteText = "" when BuiltinNote(CursorWord) = ""
+  NoteText = "`{CursorWord}`: {BuiltinNote(CursorWord)}." when BuiltinNote(CursorWord) != ""
+
+HoverCases = List(Text)
+HoverLines = List(Text)
+
+HoverLines -> CodeText
+  CodeText = "" when Length(HoverLines) = 0
+  CodeText = "```canon\n{Joint(Mark = "\n" & Texts = HoverLines)}\n```" when Length(HoverLines) != 0
+
+HoverText = Text
+NoteText = Text

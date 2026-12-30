@@ -1,0 +1,28 @@
+CharacterCount = Int
+
+CharacterCount & Cursor & Text -> LineCursor
+  LineCursor = Cursor
+    when ByteAt(Text & Cursor) = Byte & CharacterCount <= 0 & (Byte < 128 | Byte >= 192)
+  LineCursor = Cursor when ByteAt(Text & Cursor) = Nothing
+  LineCursor = LineCursor(Cursor + 1 & CharacterCount & Text)
+    when ByteAt(Text & Cursor) = Byte & 128 <= Byte < 192
+  LineCursor = LineCursor(Cursor + 1 & CharacterCount = CharacterCount - 1 & Text)
+    when ByteAt(Text & Cursor) = Byte & CharacterCount > 0 & (Byte < 128 | Byte >= 192)
+
+Cursor & Text -> CharacterCount
+  CharacterCount = 0 when ByteAt(Text & Cursor) = Nothing
+  CharacterCount = CharacterCount(Cursor + 1 & Text)
+    when ByteAt(Text & Cursor) = Byte & 128 <= Byte < 192
+  CharacterCount = CharacterCount(Cursor + 1 & Text) + 1
+    when ByteAt(Text & Cursor) = Byte & (Byte < 128 | Byte >= 192)
+
+CursorLine = Int
+
+CursorLine & OpenText -> LineText
+  LineText = ""
+    when First(Skipped(Split(Separator = "\n" & Text = OpenText) & CursorLine)) = Nothing
+  LineText = Text when First(Skipped(Split(Separator = "\n" & Text = OpenText) & CursorLine)) = Text
+
+LineCursor = Int
+LineText = Text
+OpenText = Text

@@ -1,0 +1,20 @@
+Nth & Sheet & Sheets from canonc
+
+EditorAnswer = Text
+
+Sheets -> EditorAnswer
+  EditorAnswer = ""
+    when Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")
+      & Json(Text = Text(Sheet(Nth = 2 & Sheets))) = MalformedJson
+  EditorAnswer = "0:0:0:0:0:"
+    when Sheet(Nth = 1 & Sheets) = "heard" & Json(Text = Text(Sheet(Nth = 3 & Sheets))) = MalformedJson
+  EditorAnswer = DiagnosedReply(
+    DiagnosticSheets = Sheets(Text = Sheet(Nth = 3 & Sheets))
+    & FileUri = Sheet(Nth = 2 & Sheets)
+  )
+    when Sheet(Nth = 1 & Sheets) = "diagnosed"
+  EditorAnswer = EditorHeard(Json & ServerVersion = Sheet(Nth = 2 & Sheets))
+    when Sheet(Nth = 1 & Sheets) = "heard" & Json(Text = Text(Sheet(Nth = 3 & Sheets))) = Json
+  EditorAnswer = EditorReply(EditorErrand = Sheet(Nth = 1 & Sheets) & Json & Sheets = Skipped(Sheets & 2))
+    when Sheet(Nth = 1 & Sheets) != ("diagnosed" | "heard")
+      & Json(Text = Text(Sheet(Nth = 2 & Sheets))) = Json

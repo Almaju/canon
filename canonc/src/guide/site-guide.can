@@ -1,0 +1,67 @@
+Nth & Sheet & Sheets from canonc
+
+Acquired = Html
+
+Brand -> Acquired
+  Acquired = <code class="sig">canon add {Brand}</code> when Brand != "canon"
+  Acquired = <span class="meta">the prelude — every program has it</span> when Brand = "canon"
+
+DocNames = List(Text)
+DocPackage = Brand & DocNames
+
+DocPackage -> SiteRow
+  SiteRow = <li><a href="{Brand(DocPackage)}/index.html">{Brand(DocPackage)}</a> <span class="meta">{
+    Length(DocNames(DocPackage))
+  } types</span> {Acquired(Brand(DocPackage))}</li>
+
+DocPackaged = List(DocPackage)
+DocPackages = List(DocPackage)
+
+DocPackages & Sheets -> DocPackaged
+  DocPackaged = DocPackaged(
+    DocPackages = (DocPackages
+       then DocPackage(
+              Brand = Sheet(Nth = 1 & Sheets)
+              & DocNames = Split(Separator = " " & Text = Sheet(Nth = 2 & Sheets))
+            ))
+    & Sheets = Skipped(Sheets & 2)
+  )
+    when Length(Sheets) != 0
+  DocPackaged = DocPackages when Length(Sheets) = 0
+
+DocPackages -> SiteGuide
+  DocBody = <div><h1><span class="kind">packages</span> canon</h1><p class="meta">The prelude and the packages that ship beside it. Canon has no comments: each guide is read from the declarations, the laws and the examples.</p><h2>Packages</h2><ul class="index">{
+    Fused(Htmls = List(DocPackages & (DocPackage -> Html = SiteRow(DocPackage))))
+  }</ul></div>
+  DocNav = <div>{SearchBox(Brand = "packages" & Uplink = "")}<div class="sec">Packages</div><ul class="tree">{
+    Fused(
+      Htmls = List(
+        DocPackages
+        & (DocPackage -> Html
+            = <li><a href="{Brand(DocPackage)}/index.html">{Brand(DocPackage)}</a></li>
+          )
+      )
+    )
+  }</ul></div>
+  SearchEntries = Folded(
+    DocPackages
+    & SearchEntries = List(Text)()
+    & (DocPackage & SearchEntries -> SearchEntries
+        = SearchEntries
+            then List(
+                   DocNames(DocPackage)
+                   & (Text -> Text = "[\"{Brand(DocPackage)}\", \"{Text}\"]")
+                 )
+      )
+  )
+  SiteGuide = "{Folio(Text = "index.html")}{
+    Folio(Text = DocPage(DocBody & DocNav & Title = "API reference" & Uplink = ""))
+  }{Folio(Text = "search.js")}{Folio(Text = SearchScript(SearchEntries))}{
+    Folio(Text = "style.css")
+  }{Folio(Text = DocStyles())}"
+
+Sheets -> SiteGuide
+  SiteGuide = SiteGuide(DocPackages = DocPackaged(DocPackages = List(DocPackage)() & Sheets))
+
+SiteGuide = Text
+SiteRow = Html

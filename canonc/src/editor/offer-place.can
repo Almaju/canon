@@ -1,0 +1,73 @@
+BlockText = Text
+
+BlockText & Cursor & OpenMarks -> OpenMarks
+  IsQuoted = (Length(Filtered(Taken(OpenMarks & 1) & Sign(OpenMark) = "\"")) != 0)
+  MarkMove = MarkMove(
+    IsQuoted
+    & NextSign = Substring(Text = BlockText & From = Cursor + 1 & To = Cursor + 1)
+    & Sign
+  )
+  OpenMarks = OpenMarks when Cursor > Length(BlockText)
+  OpenMarks = OpenMarks(BlockText & Cursor + 1 & OpenMarks = (List(OpenMark(Cursor & Sign)) then OpenMarks))
+    when Cursor <= Length(BlockText) & MarkMove != ("pop" | "skip" | "step")
+  OpenMarks = OpenMarks(BlockText & Cursor + 1 & OpenMarks = Skipped(OpenMarks & 1))
+    when Cursor <= Length(BlockText) & MarkMove = "pop"
+  OpenMarks = OpenMarks(BlockText & Cursor + 1 & OpenMarks)
+    when Cursor <= Length(BlockText) & MarkMove = "step"
+  OpenMarks = OpenMarks(BlockText & Cursor + 2 & OpenMarks)
+    when Cursor <= Length(BlockText) & MarkMove = "skip"
+  Sign = Substring(Text = BlockText & From = Cursor & To = Cursor)
+
+BlockText & OpenMarks -> MarkPlace
+  MarkPlace = "!" when First(OpenMarks) = OpenMark & Sign(OpenMark) = "\""
+  MarkPlace = "" when First(OpenMarks) = Nothing
+  MarkPlace = "" when First(OpenMarks) = OpenMark & Sign(OpenMark) = "{{"
+  MarkPlace = WordAround(Cursor = Cursor(OpenMark) - 1 & Text = BlockText)
+    when First(OpenMarks) = OpenMark & Sign(OpenMark) != ("\"" | "{{")
+
+Cursor = Int
+IsQuoted = Bool
+
+IsQuoted & NextSign & Sign -> MarkMove
+  MarkMove = "pop" when IsQuoted & Sign = "\""
+  MarkMove = "pop" when IsQuoted = False & Sign = ("}}" | ")")
+  MarkMove = "push" when IsQuoted & Sign = "{{" & NextSign != "{{"
+  MarkMove = "push" when IsQuoted = False & Sign = ("\"" | "(" | "{{")
+  MarkMove = "skip" when IsQuoted & Sign = "\\"
+  MarkMove = "skip" when IsQuoted & Sign = "{{" & NextSign = "{{"
+  MarkMove = "step" when IsQuoted & Sign != ("\"" | "\\" | "{{")
+  MarkMove = "step" when IsQuoted = False & Sign != ("\"" | "(" | ")" | "{{" | "}}")
+
+LastBlock = Text
+LastLine = Text
+MarkMove = Text
+MarkPlace = Text
+NextSign = Text
+OfferPlace = Text
+OpenMark = Cursor & Sign
+OpenMarks = List(OpenMark)
+Sign = Text
+
+TextBefore -> LastBlock
+  LastBlock = Folded(
+    Split(Separator = "\n" & Text = TextBefore)
+    & LastBlock = ""
+    & (LastBlock & Text -> LastBlock
+        LastBlock = "{LastBlock}\n{Text}" when IsInWord(Cursor = 1 & Text) = False
+        LastBlock = Text when IsInWord(Cursor = 1 & Text)
+      )
+  )
+
+TextBefore -> OfferPlace
+  BlockText = LastBlock(TextBefore)
+  LastLine = Folded(
+    Split(Separator = "\n" & Text = TextBefore)
+    & LastLine = ""
+    & (LastLine & Text -> LastLine = Text)
+  )
+  OfferPlace = "!" when Contains(LastLine & " from ") & Contains(LastLine & "\"") = False
+  OfferPlace = MarkPlace(
+    BlockText
+    & OpenMarks = OpenMarks(BlockText & Cursor = 1 & OpenMarks = List(OpenMark)())
+  )
+    when Contains(LastLine & " from ") = False | Contains(LastLine & "\"")

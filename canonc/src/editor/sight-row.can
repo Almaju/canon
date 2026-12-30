@@ -1,0 +1,80 @@
+Nth & Sheet & Sheets from canonc
+
+BuiltinNote = Text
+CaseRows = SightRows
+
+CursorWord & SightRows -> CaseRows
+  CaseRows = Filtered(
+    SightRows
+    & (RowKind(SightRow) = "type" & Contains(RowGives(SightRow) & " {CursorWord} "))
+  )
+
+CursorWord & SightRows -> GivingRows
+  GivingRows = Filtered(
+    SightRows
+    & (RowKind(SightRow) = "passage" & Contains(RowGives(SightRow) & " {CursorWord} "))
+  )
+
+CursorWord & SightRows -> NamedRows
+  NamedRows = Filtered(SightRows & RowName(SightRow) = CursorWord)
+
+CursorWord -> BuiltinNote
+  BuiltinNote = ""
+    when CursorWord != ("Byte" | "Float" | "Int" | "List" | "Never" | "Nothing" | "Text")
+  BuiltinNote = "a number from 0 to 255" when CursorWord = "Byte"
+  BuiltinNote = "a number with a decimal part, on 64 bits" when CursorWord = "Float"
+  BuiltinNote = "a text, in UTF-8" when CursorWord = "Text"
+  BuiltinNote = "a whole number, on 64 bits" when CursorWord = "Int"
+  BuiltinNote = "values of one type, in order: `List(T)`" when CursorWord = "List"
+  BuiltinNote = "what a passage that does not come back answers" when CursorWord = "Never"
+  BuiltinNote = "what holds nothing: `X | Nothing` may be missing" when CursorWord = "Nothing"
+
+DefinedName = Text
+GivingRows = SightRows
+NamedRows = SightRows
+Offer = OfferDetail & OfferKind
+OfferDetail = Text
+OfferKind = Int
+Offers = Map(Text & Offer)
+RowAnswer = Text
+RowGives = Text
+RowHeader = Text
+RowKind = Text
+
+RowKind & RowText -> DefinedName
+  DefinedName = "" when RowKind != "type"
+  DefinedName = WordAround(Cursor = 1 & Text = RowText) when RowKind = "type"
+
+RowName = Text
+RowPath = Text
+RowStart = Int
+RowTakes = Text
+RowText = Text
+
+Sheets & SightRows -> SightRows
+  SightRows = SightRows when Length(Sheets) = 0
+  SightRows = SightRows(
+    SightRows = (SightRows then SightRow(Sheets = Taken(Sheets & 8)))
+    & Sheets = Skipped(Sheets & 8)
+  )
+    when Length(Sheets) != 0
+
+Sheets -> SightRow
+  RowKind = Sheet(Nth = 2 & Sheets)
+  RowText = Sheet(Nth = 3 & Sheets)
+  SightRow = SightRow(
+    RowAnswer = Sheet(Nth = 5 & Sheets)
+    & RowGives = " {Sheet(Nth = 6 & Sheets)} "
+    & RowHeader = Sheet(Nth = 4 & Sheets)
+    & RowKind
+    & RowName = DefinedName(RowKind & RowText)
+    & RowPath = Sheet(Nth = 1 & Sheets)
+    & RowStart = SheetNumber(Nth = 8 & Sheets)
+    & RowTakes = " {Sheet(Nth = 7 & Sheets)} "
+    & RowText
+  )
+
+SightRow
+  = RowAnswer & RowGives & RowHeader & RowKind & RowName & RowPath & RowStart & RowTakes & RowText
+
+SightRows = List(SightRow)

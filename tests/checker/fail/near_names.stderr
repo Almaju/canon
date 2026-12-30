@@ -1,0 +1,1 @@
+error[tests/checker/fail/near_names.can:2:36]: `Skiped` is not known here — did you mean `Skipped`?
