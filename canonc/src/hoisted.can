@@ -593,8 +593,8 @@ Items -> Alive
 
 Items -> Hoisted
   Hoisted = Alive(Items = Ripened(Items & Implants = List(Implant)() & Sites = List(Site)()))
-    when Length(Signed(Items)) != 0
-  Hoisted = Items when Length(Signed(Items)) = 0
+    when Signed(Items) != Bare
+  Hoisted = Items when Signed(Items) = Bare
 
 Items -> Invocations
   Invocations = Folded(
@@ -610,9 +610,10 @@ Items -> Invocations
 Items -> Signed
   Signed = Folded(
     Items
-    & Signed = List()
+    & Signed = Bare
     & (Item & Signed -> Signed
-        Signed = Signed then Named(Signature) when Item = Signature & IsFunctional(Signature)
+        Signed = Filed(Gathered = 1 & Key = Named(Signature) & Roster = Signed)
+          when Item = Signature & IsFunctional(Signature)
         Signed = Signed when Item = Arrow
         Signed = Signed when Item = Signature & IsFunctional(Signature) = False
         Signed = Signed when Item = Typedef
@@ -638,7 +639,7 @@ Lofted = Items
 Moved = Step
 
 Named & Signed -> Signing
-  Signing = (Position(Expected = Named & Formals = Signed & Gathered = 1) > 0)
+  Signing = (Length(Seating(Key = Named & Roster = Signed)) != 0)
 
 Named & Type -> Yielding
   Yielding = (Named = "*" | Named(Type) = Named | Fronted(Named & Types(Type)))
@@ -700,7 +701,7 @@ Sighted = Sites
 Signature -> IsFunctional
   IsFunctional = (Named(Signature) != Named(Type(Arrow(Signature))))
 
-Signed = List(Named)
+Signed = Roster
 
 Signed & Type -> Functional
   Functional = Signing(Named(Type) & Signed)
