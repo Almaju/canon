@@ -8,8 +8,9 @@ use crate::codegen::canonc::said;
 use crate::error::CanonError;
 use crate::loader::{file_id_of, in_sight, is_bundled, is_packaged, load_open, wit_of};
 use crate::reading::{sheets, unbound};
-use crate::written::{declarations, format, laid, Kind};
-use std::collections::{BTreeMap, HashMap};
+use crate::score::played;
+use crate::written::{declarations, format, laid};
+use std::collections::HashMap;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 
@@ -57,49 +58,21 @@ fn answer(errand: &str, message: &str, source: &str, path: &Path) -> String {
         let laid = format(source).unwrap_or_else(|_| source.to_string());
         return asked(&[errand, message, source, &laid, "", "", "", ""]);
     }
-    let mut files: BTreeMap<String, String> = BTreeMap::new();
-    let mut rows = String::new();
-    for (file, item) in in_sight(path, source) {
-        let kind = match item.kind {
-            Kind::Example => "example",
-            Kind::Passage => "passage",
-            Kind::Type => "type",
-        };
-        let (gives, takes) = (item.gives.join(" "), item.takes.join(" "));
-        let (place, start) = (file.to_string_lossy(), item.at.to_string());
-        rows += &sheets([
-            &place,
-            kind,
-            &item.text,
-            &item.header,
-            &item.answer,
-            &gives,
-            &takes,
-            &start,
-        ]);
-        if errand == "definition" && !files.contains_key(&*place) {
-            let text = match file == path {
-                true => Ok(source.to_string()),
-                false => std::fs::read_to_string(&file),
-            };
-            files.extend(text.map(|text| (place.to_string(), text)));
-        }
-    }
-    let files = { files.iter() }.flat_map(|(path, text)| [&path[..], text]);
+    let [owner, near, texts, shared, written] = in_sight(path, source);
     // A binding is declared in the WIT it comes from.
     let wit = (errand == "definition").then(|| wit_of(path)).flatten();
     let (wit, declared) = wit.unwrap_or_default();
-    let wit = wit.to_string_lossy();
-    asked(&[
-        errand,
-        message,
-        source,
-        "",
-        &wit,
-        &declared,
-        &sheets(files),
-        &rows,
-    ])
+    let place = path.to_string_lossy();
+    let slots = vec![
+        sheets([errand, message, &place, &owner]),
+        source.to_string(),
+        near,
+        texts,
+        shared,
+        written,
+        sheets([&wit.to_string_lossy()[..], &declared]),
+    ];
+    played("sight", slots)
 }
 
 /// What is wrong in `source`, the text of the file at `path`, a line from 0,

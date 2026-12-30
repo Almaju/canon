@@ -1,0 +1,72 @@
+Nth & Sheet & Sheets from canonc
+
+ImportSight & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
+  SightPicks = Folded(
+    NearRows
+    & SightPicks
+    & (NearRow & SightPicks -> SightPicks
+        SightPicks
+          = SightPicks
+              then SightPick(
+                     NearRow
+                     & PickNames = "{ImportNames(ImportSight)}"
+                     & PickNth = Length(SightPicks) + 1
+                   )
+          when IsSought(ImportPlace(ImportSight) & NearRow & OpenNear & OwnerName)
+        SightPicks = SightPicks
+          when IsSought(ImportPlace(ImportSight) & NearRow & OpenNear & OwnerName) = False
+      )
+  )
+
+ImportSights & NearRows & OpenNear & OwnerName & SightPicks -> SightPicks
+  SightPicks = Folded(
+    ImportSights
+    & SightPicks
+    & (ImportSight & SightPicks -> SightPicks
+        = SightPicks(ImportSight & NearRows & OpenNear & OwnerName & SightPicks)
+      )
+  )
+
+ImportSights & NearRows & OpenNear & OwnerName -> NearPicks
+  NearPicks = SightPicks(
+    ImportSights
+    & NearRows
+    & OpenNear
+    & OwnerName
+    & SightPicks = Folded(
+        Filtered(
+          NearRows
+          & (NearFolder(NearRow) = NearFolder(OpenNear)
+               & NearOrigin(NearRow) = NearOrigin(OpenNear)
+               & NearPath(NearRow) != NearPath(OpenNear)
+               & EndsWith(NearBerth(NearRow) & "_test.can") = False)
+        )
+        & SightPicks = List(SightPick(NearRow = OpenNear & PickNames = "" & PickNth = 1))
+        & (NearRow & SightPicks -> SightPicks
+            = SightPicks then SightPick(NearRow & PickNames = "" & PickNth = Length(SightPicks) + 1)
+          )
+      )
+  )
+
+NearPicks = SightPicks
+PickNames = Text
+PickNth = Int
+PickedRows = SightRows
+
+Sheets & SightPick -> PickedRows
+  PickedRows = EpitomeRows(
+    RowPath = "{NearPath(NearRow(SightPick))}"
+    & Sheets(Text = Sheet(Nth = PickNth(SightPick) & Sheets))
+  )
+    when PickNames(SightPick) = ""
+  PickedRows = Filtered(
+    EpitomeRows(
+      RowPath = "{NearPath(NearRow(SightPick))}"
+      & Sheets(Text = Sheet(Nth = PickNth(SightPick) & Sheets))
+    )
+    & Contains(PickNames(SightPick) & " {RowKey(SightRow)} ")
+  )
+    when PickNames(SightPick) != ""
+
+SightPick = NearRow & PickNames & PickNth
+SightPicks = List(SightPick)

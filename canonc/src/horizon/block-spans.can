@@ -1,0 +1,53 @@
+Source from written
+
+BlockScan = BlockStarts & ScanPlace
+
+BlockScan & ScanLine -> BlockScan
+  BlockScan = BlockScan(
+    BlockStarts = (BlockStarts(BlockScan) then ScanPlace(BlockScan))
+    & ScanPlace = ScanPlace(BlockScan) + Length(ScanLine) + 1
+  )
+    when IsAtMargin(BlockStarts(BlockScan) & ScanLine)
+  BlockScan = BlockScan(BlockScan & ScanPlace = ScanPlace(BlockScan) + Length(ScanLine) + 1)
+    when IsAtMargin(BlockStarts(BlockScan) & ScanLine) = False
+
+BlockSpan = BlockStart & BlockStop
+BlockSpans = List(BlockSpan)
+BlockStart = Int
+BlockStarts = List(BlockStart)
+
+BlockStarts & BlockStop -> BlockSpans
+  BlockSpans
+    = BlockSpan(BlockStart & BlockStop = NextStart(BlockStarts & BlockStop))
+        then BlockSpans(BlockStarts = Skipped(BlockStarts & 1) & BlockStop)
+    when First(BlockStarts) = BlockStart
+  BlockSpans = List(BlockSpan)() when First(BlockStarts) = Nothing
+
+BlockStarts & BlockStop -> NextStart
+  NextStart = BlockStart when At(BlockStarts & 2) = BlockStart
+  NextStart = BlockStop when At(BlockStarts & 2) = Nothing
+
+BlockStarts & ScanLine -> IsAtMargin
+  IsAtMargin
+    = (ScanLine != ""
+         & Contains(" \t\r)]}}" & Substring(Text(ScanLine) & From = 1 & To = 1)) = False)
+    when Length(BlockStarts) != 0
+  IsAtMargin = (Trimmed(Text(ScanLine)) != "") when Length(BlockStarts) = 0
+
+BlockStop = Int
+IsAtMargin = Bool
+NextStart = Int
+ScanLine = Text
+ScanPlace = Int
+
+Source -> BlockSpans
+  BlockSpans = BlockSpans(
+    BlockStarts = BlockStarts(
+      Folded(
+        Lines(Text(Source))
+        & BlockScan(BlockStarts = List(BlockStart)() & ScanPlace = 0)
+        & (BlockScan & Text -> BlockScan = BlockScan(BlockScan & ScanLine = Text))
+      )
+    )
+    & BlockStop = Length(Source)
+  )

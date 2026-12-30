@@ -1,0 +1,55 @@
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+
+EpitomeRows = SightRows
+GivenWords = Text
+IsDropping = Bool
+
+IsDropping & Text -> GivenWords
+  GivenWords = " {
+    Joint(
+      Mark = " "
+      & Texts = Filtered(
+          Split(Separator = " " & Text)
+          & (Length(Text) > 1 & (IsDropping = False | Text != "Nothing"))
+        )
+    )
+  } "
+
+PassageAnswer = Text
+ReadRows = SightRows
+
+RowKind & Text -> PassageAnswer
+  PassageAnswer = "" when RowKind != "passage"
+  PassageAnswer = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text)) when RowKind = "passage"
+
+RowPath & RowStart & Sheets -> ReadRows
+  ReadRows = List(SightRow(RowPath & RowStart & Sheets))
+    when Sheet(Nth = 1 & Sheets) = ("example" | "passage" | "type")
+  ReadRows = List(SightRow)() when Sheet(Nth = 1 & Sheets) != ("example" | "passage" | "type")
+
+RowPath & RowStart & Sheets -> SightRow
+  RowKind = Sheet(Nth = 1 & Sheets)
+  RowText = Sheet(Nth = 2 & Sheets)
+  SightRow = SightRow(
+    RowAnswer = PassageAnswer(RowKind & Text = Sheet(Nth = 4 & Sheets))
+    & RowGives = GivenWords(IsDropping = (RowKind = "passage") & Text = Sheet(Nth = 4 & Sheets))
+    & RowHeader = Sheet(Nth = 3 & Sheets)
+    & RowKind
+    & RowName = DefinedName(RowKind & RowText)
+    & RowPath
+    & RowStart
+    & RowTakes = GivenWords(IsDropping = False & Text = Sheet(Nth = 5 & Sheets))
+    & RowText
+  )
+
+RowPath & Sheets -> EpitomeRows
+  EpitomeRows
+    = ReadRows(
+          RowPath
+          & RowStart = SheetNumber(Nth = 1 & Sheets)
+          & Sheets = Sheets(Text = Sheet(Nth = 2 & Sheets))
+        )
+        then EpitomeRows(RowPath & Sheets = Skipped(Sheets & 2))
+    when Length(Sheets) != 0
+  EpitomeRows = List(SightRow)() when Length(Sheets) = 0

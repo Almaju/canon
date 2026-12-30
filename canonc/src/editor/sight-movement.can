@@ -1,0 +1,235 @@
+Baton & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+
+AskingSight = Movement
+
+EditorErrand & PreludeNear & SightPicks -> FilePieces
+  FilePieces = "@({
+    Sheaf(
+      SheafTexts = Folded(
+        PreludeNear
+        & SheafTexts = Folded(
+            SightPicks
+            & SheafTexts = List(Text)()
+            & (SheafTexts & SightPick -> SheafTexts
+                = SheafTexts then "@={NearPath(NearRow(SightPick))}" then Text(SourceRef(SightPick))
+              )
+          )
+        & (NearRow & SheafTexts -> SheafTexts
+            = SheafTexts then "@={NearPath(NearRow)}" then "@#6.{NearNth(NearRow)}"
+          )
+      )
+    )
+  }"
+    when EditorErrand = "definition"
+  FilePieces = "@=" when EditorErrand != "definition"
+
+EditorErrand & Sheets & SightScene -> EndingSight
+  EndingSight = Movement(
+    Baton = ""
+    & JobTexts = List(
+        Sheaf(
+          SheafTexts = ("editor"
+             then "@#1.1"
+             then "@#1.2"
+             then "@#2"
+             then "@="
+             then "@#7.1"
+             then "@#7.2"
+             then Text(
+                    FilePieces(
+                      EditorErrand
+                      & PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
+                      & SightPicks = ScenePicks(SightScene)
+                    )
+                  )
+             then "@={
+                    SeenText(
+                      SightRows = SeenRows(
+                        PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
+                        & Sheets
+                        & SightScene
+                      )
+                    )
+                  }")
+        )
+      )
+    & ShownRefs = List(Text("#10"))
+  )
+
+EndingSight = Movement
+FilePieces = Text
+HomeRows = SightRows
+
+HomeRows & PreludeNear & Sheets -> SeenRows
+  SeenRows
+    = HomeRows
+        then LentRows(
+               NearRows = PreludeNear
+               & OwnNames = " {
+                   Joint(
+                     Mark = " "
+                     & Texts = List(
+                         Filtered(HomeRows & RowName(SightRow) != "")
+                         & (SightRow -> Text = Text(RowName(SightRow)))
+                       )
+                   )
+                 } "
+               & Sheets
+             )
+
+HostFolder = Text
+
+HostFolder & RowName -> IsCapability
+  IsCapability = (Lowercased(Text(InterfaceName(RowName))) = HostFolder)
+
+InterfaceName = Text
+IsCapability = Bool
+IsHostFile = Bool
+
+IsHostFile & NearBerth & OwnNames & SightRow -> IsLent
+  IsLent = (IsHostFile = False | IsCapability(HostFolder(NearBerth) & RowName(SightRow)))
+    when RowKind(SightRow) = "type" & Contains(OwnNames & " {RowKey(SightRow)} ") = False
+  IsLent = (IsHostFile = False)
+    when RowKind(SightRow) = "passage" & Contains(OwnNames & " {RowKey(SightRow)} ") = False
+  IsLent = False
+    when RowKind(SightRow) != ("passage" | "type") | Contains(OwnNames & " {RowKey(SightRow)} ")
+
+IsLent = Bool
+LentRows = SightRows
+
+NearBerth -> HostFolder
+  HostFolder = Joint(
+    Mark = ""
+    & Texts = Split(
+        Separator = "-"
+        & Text = Sheet(Nth = 3 & Sheets = Split(Separator = "/" & Text(NearBerth)))
+      )
+  )
+
+NearBerth -> IsHostFile
+  IsHostFile
+    = (Length(Split(Separator = "/" & Text(NearBerth))) = 4
+         & Contains(Text(NearBerth) & "@")
+         & EndsWith(Text(NearBerth) & "/main.can"))
+
+NearPath & NearRows -> OpenNear
+  OpenNear = NearRow when First(Filtered(NearRows & NearPath(NearRow) = NearPath)) = NearRow
+  OpenNear = NearRow(NearFolder = "?" & NearOrigin = "?" & NearPath & NearBerth = "" & NearNth = 0)
+    when First(Filtered(NearRows & NearPath(NearRow) = NearPath)) = Nothing
+
+NearRow & OwnNames & Sheets -> SharedRows
+  SharedRows = Filtered(
+    EpitomeRows(
+      RowPath = "{NearPath(NearRow)}"
+      & Sheets(Text = Sheet(Nth = NearNth(NearRow) & Sheets))
+    )
+    & IsLent(IsHostFile(NearBerth(NearRow)) & NearBerth(NearRow) & OwnNames & SightRow)
+  )
+
+NearRows & OwnNames & Sheets -> LentRows
+  LentRows = Folded(
+    NearRows
+    & SightRows = List(SightRow)()
+    & (NearRow & SightRows -> SightRows = SightRows then SharedRows(NearRow & OwnNames & Sheets))
+  )
+
+OwnNames = Text
+PreludeNear = NearRows
+
+PreludeNear & Sheets & SightScene -> SeenRows
+  SeenRows = SeenRows(
+    HomeRows = (HomeRows(Sheets(Text = Sheet(Nth = 5 & Sheets)) & SightPicks = ScenePicks(SightScene))
+       then HomeRows(
+              Sheets(Text = Sheet(Nth = 6 & Sheets))
+              & SightPicks = PreludePicks(PreludeNear & SightScene)
+            ))
+    & PreludeNear = Filtered(PreludeNear & NearPath(NearRow) != NearPath(OpenNear(SightScene)))
+    & Sheets = Sheets(Text = Sheet(Nth = 6 & Sheets))
+  )
+
+PreludeNear & SightScene -> PreludePicks
+  PreludePicks = List(
+    SightPicks(
+      ImportSights(SightScene)
+      & NearRows = PreludeNear
+      & OpenNear(SightScene)
+      & OwnerName(SightScene)
+      & SightPicks = List(SightPick)()
+    )
+    & (SightPick -> SightPick = SightPick(SightPick & PickNth = NearNth(NearRow(SightPick))))
+  )
+
+PreludePicks = SightPicks
+
+RowName -> InterfaceName
+  InterfaceName = "IpNameLookup" when RowName = "Network"
+  InterfaceName = "Preopens" when RowName = "Disk"
+  InterfaceName = "Stderr" when RowName = "Errors"
+  InterfaceName = "Stdin" when RowName = "Input"
+  InterfaceName = "Stdout" when RowName = "Output"
+  InterfaceName = "SystemClock" when RowName = "Clock"
+  InterfaceName = Text(RowName)
+    when RowName != ("Clock" | "Disk" | "Errors" | "Input" | "Network" | "Output")
+
+ScenePicks = SightPicks
+SeenRows = SightRows
+SharedRows = SightRows
+
+Sheets & SightPicks -> HomeRows
+  HomeRows = Folded(
+    SightPicks
+    & SightRows = List(SightRow)()
+    & (SightPick & SightRows -> SightRows = SightRows then PickedRows(Sheets & SightPick))
+  )
+
+Sheets & SightStep -> SightMovement
+  SightMovement = AskingSight(SightPicks = ScenePicks(SightScene(Sheets))) when SightStep = "picked"
+  SightMovement = EndingSight(
+    EditorErrand = Sheet(Nth = 1 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))
+    & Sheets
+    & SightScene(Sheets)
+  )
+    when SightStep = "told"
+  SightMovement = Movement(Baton = "sight picked" & JobTexts = List(Text)() & ShownRefs = ("1" then "2" then "3"))
+    when SightStep != ("picked" | "told")
+
+Sheets -> SightScene
+  OpenPath = Sheet(Nth = 3 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))
+  SightScene = SightScene(
+    ImportSights(Text(Sheet(Nth = 2 & Sheets)))
+    & NearRows(Sheets(Text = Sheet(Nth = 3 & Sheets)))
+    & OpenNear = OpenNear(NearPath = "{OpenPath}" & NearRows(Sheets(Text = Sheet(Nth = 3 & Sheets))))
+    & OwnerName = "{Sheet(Nth = 4 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))}"
+  )
+
+SightMovement = Movement
+
+SightPick -> SourceRef
+  SourceRef = "@#2" when PickNth(SightPick) = 1
+  SourceRef = "@#4.{NearNth(NearRow(SightPick))}" when PickNth(SightPick) != 1
+
+SightPicks -> AskingSight
+  AskingSight = Movement(
+    Baton = "sight told"
+    & JobTexts = (Sheaf(
+           SheafTexts = (Text("+epitomes")
+              then List(SightPicks & (SightPick -> Text = Text(SourceRef(SightPick)))))
+         )
+         then Sheaf(SheafTexts = ("+epitomes" then "#6")))
+    & ShownRefs = ("1" then "2" then "3" then "5" then "8" then "9")
+  )
+
+SightScene = ImportSights & NearRows & OpenNear & OwnerName
+
+SightScene -> ScenePicks
+  ScenePicks = NearPicks(
+    ImportSights(SightScene)
+    & NearRows(SightScene)
+    & OpenNear(SightScene)
+    & OwnerName(SightScene)
+  )
+
+SightStep = Text
+SourceRef = Text
