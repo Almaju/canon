@@ -1,0 +1,11 @@
+Kept = List(Int)
+
+Kept -> Left
+  Left = Skipped((Kept then List(Kept & (Int -> Int = Int * 10))) & 2)
+
+Left = List(Int)
+
+Run -> Nothing ! Output
+  ! new Output
+    = old Output
+        then "{Folded(Left(Kept = (1 then 2 then 3)) & "" & (Int & Text -> Text = "{Text}{Int} "))}"
