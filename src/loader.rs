@@ -793,7 +793,12 @@ impl LoadResult {
         let own: Vec<_> = self.local_sources.iter().filter(is_own).collect();
         let asked = own.iter().map(|src| {
             let file = file_id_of(&src.path);
-            (&src.source[..], &src.shorter[..], Some(&src.needs[..]), file)
+            (
+                &src.source[..],
+                &src.shorter[..],
+                Some(&src.needs[..]),
+                file,
+            )
         });
         let laid = written::laid(&asked.collect::<Vec<_>>());
         own.into_iter().zip(laid).collect()

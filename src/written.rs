@@ -25,9 +25,8 @@ pub fn format(source: &str) -> Result<String> {
 /// ones it has, and its id.
 pub fn laid(sources: &[(&str, &str, Option<&str>, u32)]) -> Vec<Laid> {
     let asked = sources.iter();
-    let asked = asked.map(|(source, shorter, needs, _)| {
-        sheets([source, shorter, needs.unwrap_or("*")])
-    });
+    let asked =
+        asked.map(|(source, shorter, needs, _)| sheets([source, shorter, needs.unwrap_or("*")]));
     let said = answers(&asked.collect::<Vec<_>>(), |asked| said("layout", asked));
     let each = sources.iter().zip(said);
     let each = each.map(|((source, _, _, file), said)| {
