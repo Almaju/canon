@@ -155,7 +155,7 @@ pub extern "C" fn canon_result_len() -> usize {
 }
 
 /// One diagnostic per line, in the CLI's `path:line:column: message`
-/// shape (`print_error` in `src/main.rs`) so the same error reads the
+/// shape (`told` in `src/command.rs`) so the same error reads the
 /// same way in a terminal and in the page.
 fn render(errors: &[crate::error::CanonError]) -> String {
     errors

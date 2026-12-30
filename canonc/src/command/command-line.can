@@ -1,25 +1,31 @@
-BidAddress = Text
+ArgumentRoom = Int
 BidArguments = List(Text)
 BidAwait = Text
 BidFault = Text
 BidMember = Text
+BidPlace = Text
 BidTarget = Text
 BidVerb = Text
 
 BidVerb & BidWord -> WordRole
   IsFlagged = (Length(BidWord) > 1 & StartsWith(Text(BidWord) & "-"))
-  WordRole = "address" when BidVerb = "run" & BidWord = "--addr" & IsFlagged
   WordRole = "fix" when BidVerb = "check" & BidWord = "--fix" & IsFlagged
+  WordRole = "help" when BidWord = ("--help" | "-h") & IsFlagged
   WordRole = "joined"
     when BidVerb = "run"
-      & BidWord != ("--addr" | "--package" | "-p")
+      & BidWord != ("--addr" | "--help" | "--package" | "-h" | "-p")
       & IsFlagged
       & StartsWith(Text(BidWord) & "--addr=")
   WordRole = "member" when BidWord = ("--package" | "-p") & IsFlagged
+  WordRole = "place"
+    when IsFlagged
+      & ((BidVerb = "bindgen" & BidWord = ("--out" | "-o"))
+           | (BidVerb = "run" & BidWord = "--addr"))
   WordRole = "plain" when IsFlagged = False
   WordRole = "unknown"
     when IsFlagged
-      & BidWord != ("--package" | "-p")
+      & BidWord != ("--help" | "--package" | "-h" | "-p")
+      & (BidVerb != "bindgen" | BidWord != ("--out" | "-o"))
       & (BidVerb != "check" | BidWord != "--fix")
       & (BidVerb != "run" | (BidWord != "--addr" & StartsWith(Text(BidWord) & "--addr=") = False))
 
@@ -29,72 +35,94 @@ BidWord & CommandLine & WordRole -> RoleLine
   RoleLine = CommandLine when BidFault(CommandLine) != ""
   RoleLine = CommandLine(
     CommandLine
-    & BidAddress = "{Substring(Text(BidWord) & From = 8 & To = Length(BidWord))}"
+    & BidPlace = "{Substring(Text(BidWord) & From = 8 & To = Length(BidWord))}"
   )
     when BidFault(CommandLine) = "" & WordRole = "joined"
   RoleLine = CommandLine(CommandLine & BidArguments = (BidArguments(CommandLine) then "{BidWord}"))
     when BidFault(CommandLine) = "" & BidTarget(CommandLine) != "" & WordRole = "plain"
   RoleLine = CommandLine(CommandLine & BidAwait = "{BidWord}")
     when BidFault(CommandLine) = ""
-      & (WordRole = "address" | (WordRole = "member" & BidMember(CommandLine) = ""))
+      & (WordRole = "place" | (WordRole = "member" & BidMember(CommandLine) = ""))
   RoleLine = CommandLine(CommandLine & BidFault = "error: `-p` given more than once")
     when BidFault(CommandLine) = "" & BidMember(CommandLine) != "" & WordRole = "member"
   RoleLine = CommandLine(CommandLine & BidFault = "error: unknown flag `{BidWord}`")
-    when BidFault(CommandLine) = "" & WordRole != ("address" | "fix" | "joined" | "member" | "plain")
+    when BidFault(CommandLine) = ""
+      & WordRole != ("fix" | "help" | "joined" | "member" | "place" | "plain")
   RoleLine = CommandLine(CommandLine & BidTarget = "{BidWord}")
     when BidFault(CommandLine) = "" & BidTarget(CommandLine) = "" & WordRole = "plain"
+  RoleLine = CommandLine(CommandLine & IsHelping = True)
+    when BidFault(CommandLine) = "" & WordRole = "help"
   RoleLine = CommandLine(CommandLine & IsMending = True)
     when BidFault(CommandLine) = "" & WordRole = "fix"
 
 BidWord & CommandLine -> HeardLine
-  HeardLine = CommandLine(CommandLine & BidAddress = "{BidWord}" & BidAwait = "")
-    when BidAwait(CommandLine) = "--addr"
   HeardLine = CommandLine(CommandLine & BidAwait = "" & BidMember = "{BidWord}")
     when BidAwait(CommandLine) = ("--package" | "-p")
+  HeardLine = CommandLine(CommandLine & BidPlace = "{BidWord}" & BidAwait = "")
+    when BidAwait(CommandLine) = ("--addr" | "--out" | "-o")
   HeardLine = RoleLine(BidWord & CommandLine & WordRole = WordRole(BidVerb(CommandLine) & BidWord))
-    when BidAwait(CommandLine) != ("--addr" | "--package" | "-p")
+    when BidAwait(CommandLine) != ("--addr" | "--out" | "--package" | "-o" | "-p")
 
 CommandLine
-  = BidAddress & BidArguments & BidAwait & BidFault & BidMember & BidTarget & BidVerb & IsMending
+  = BidArguments
+      & BidAwait
+      & BidFault
+      & BidMember
+      & BidPlace
+      & BidTarget
+      & BidVerb
+      & IsHelping
+      & IsMending
+
+CommandLine -> ArgumentRoom
+  ArgumentRoom = 0
+    when (BidPlace(CommandLine) != "" | BidVerb(CommandLine) != "run") & BidVerb(CommandLine) != "add"
+  ArgumentRoom = 1 when BidVerb(CommandLine) = "add"
+  ArgumentRoom = Length(BidArguments(CommandLine))
+    when BidPlace(CommandLine) = "" & BidVerb(CommandLine) = "run"
 
 CommandLine -> LineFault
-  IsOverfull
-    = (Length(BidArguments(CommandLine)) != 0
-         & (BidAddress(CommandLine) != "" | BidVerb(CommandLine) != "run"))
-  IsTargetless = (BidTarget(CommandLine) = "" & BidVerb(CommandLine) = "test")
+  IsOverfull = (Length(BidArguments(CommandLine)) > ArgumentRoom(CommandLine))
+  IsTargetless
+    = (BidTarget(CommandLine) = "" & BidVerb(CommandLine) = ("bindgen" | "inspect" | "test"))
   LineFault = ""
     when BidAwait(CommandLine) = ""
       & BidFault(CommandLine) = ""
       & IsTargetless = False
       & IsOverfull = False
   LineFault = "error: `--addr` requires an `ip:port` argument" when BidAwait(CommandLine) = "--addr"
+  LineFault = "error: `{BidAwait(CommandLine)}` requires a folder"
+    when BidAwait(CommandLine) = ("--out" | "-o")
   LineFault = "error: `{BidAwait(CommandLine)}` requires a package name"
-    when BidAwait(CommandLine) != ("" | "--addr")
+    when BidAwait(CommandLine) != ("" | "--addr" | "--out" | "-o")
   LineFault = "error: missing input file"
     when BidAwait(CommandLine) = "" & BidFault(CommandLine) = "" & IsTargetless & IsOverfull = False
-  LineFault = "error: unexpected argument `{FirstWord(CommandWords = BidArguments(CommandLine))}`"
+  LineFault = "error: unexpected argument `{
+    FirstWord(CommandWords = Skipped(BidArguments(CommandLine) & ArgumentRoom(CommandLine)))
+  }`"
     when BidAwait(CommandLine) = "" & BidFault(CommandLine) = "" & IsOverfull
   LineFault = "{BidFault(CommandLine)}"
     when BidAwait(CommandLine) = "" & BidFault(CommandLine) != ""
 
 CommandLine -> SettledLine
   SettledLine = CommandLine(CommandLine & BidFault = LineFault(CommandLine) & BidTarget = ".")
-    when BidTarget(CommandLine) = ""
+    when BidTarget(CommandLine) = "" & BidVerb(CommandLine) != "add"
   SettledLine = CommandLine(CommandLine & BidFault = LineFault(CommandLine))
-    when BidTarget(CommandLine) != ""
+    when BidTarget(CommandLine) != "" | BidVerb(CommandLine) = "add"
 
 CommandWords -> CommandLine
   CommandLine = SettledLine(
     CommandLine = Folded(
       Skipped(CommandWords & 1)
       & CommandLine(
-          BidAddress = ""
+          BidPlace = ""
           & BidArguments = List(Text)()
           & BidAwait = ""
           & BidFault = ""
           & BidMember = ""
           & BidTarget = ""
           & BidVerb = "{FirstWord(CommandWords)}"
+          & IsHelping = False
           & IsMending = False
         )
       & (CommandLine & Text -> CommandLine = HeardLine(BidWord = Text & CommandLine))
@@ -103,6 +131,7 @@ CommandWords -> CommandLine
 
 HeardLine = CommandLine
 IsFlagged = Bool
+IsHelping = Bool
 IsMending = Bool
 IsOverfull = Bool
 IsTargetless = Bool

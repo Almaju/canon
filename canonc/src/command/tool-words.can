@@ -1,0 +1,8 @@
+CommandLine -> ToolWords
+  ToolWords = List(Text(BidTarget(CommandLine))) when BidVerb(CommandLine) != ("add" | "bindgen")
+  ToolWords = Text(BidTarget(CommandLine)) then FirstWord(CommandWords = BidArguments(CommandLine))
+    when BidVerb(CommandLine) = "add"
+  ToolWords = Text(BidTarget(CommandLine)) then Text(BidPlace(CommandLine))
+    when BidVerb(CommandLine) = "bindgen"
+
+ToolWords = List(Text)
