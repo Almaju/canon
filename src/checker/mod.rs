@@ -2,7 +2,7 @@ use crate::codegen::canonc::said;
 use crate::error::CanonError;
 use crate::reading::sheets;
 use crate::stamped::Stamped;
-use wit_parser::Resolve;
+use crate::wit::Wit;
 
 pub(crate) mod ruled;
 
@@ -67,7 +67,7 @@ pub fn check_loaded(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 /// What a loaded program's meaning gets wrong.
 pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
     let mut errors = judged(
-        loaded.wit(),
+        &loaded.wit,
         &loaded.stamped,
         loaded.library,
         &loaded.refusal,
@@ -80,7 +80,7 @@ pub fn check_semantics(loaded: &crate::loader::LoadResult) -> Vec<CanonError> {
 
 /// What the checker says of a program: what it imports and what is its own,
 /// packed, whose bindings are of the interface `urn` of `wit`.
-pub fn check([imported, own]: [&str; 2], urn: &str, wit: &Resolve) -> Vec<CanonError> {
+pub fn check([imported, own]: [&str; 2], urn: &str, wit: &Wit) -> Vec<CanonError> {
     let blocks = [(imported, "--"), (own, "-w")];
     let blocks = blocks.map(|(items, flags)| sheets(["", flags, urn, "", items]));
     let program = sheets(blocks.iter().map(String::as_str));

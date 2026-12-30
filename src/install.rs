@@ -89,7 +89,7 @@ fn packages(project_root: &Path) -> Vec<PathBuf> {
 }
 
 /// Every component the project and its dependencies ship under
-/// `components/`: what `compose::plug` links into the program.
+/// `components/`.
 pub fn components(project_root: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = packages(project_root)
         .iter()

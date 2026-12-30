@@ -7,12 +7,10 @@ mod common;
 
 /// What is wrong in `source`, a file of the bindings of `canon:builtins/x`.
 fn errors(source: &str) -> Vec<CanonError> {
-    let mut wit = canon::codegen::vendored_resolve().clone();
-    wit.push_str(
-        "x.wit",
-        "package canon:builtins@0.1.0;\n\ninterface x {\n    fetched: async func() -> string;\n    ticked: func(s: stream<s64>) -> string;\n}\n",
-    )
-    .expect("the test WIT parses");
+    let mut wit = canon::wit::Wit::vendored();
+    wit.0.push(
+        "package canon:builtins@0.1.0;\n\ninterface x {\n    fetched: async func() -> string;\n    ticked: func(s: stream<s64>) -> string;\n}\n".into(),
+    );
     let own = common::parsed(source);
     checker::check([";", &own], "canon:builtins/x@0.1.0", &wit)
 }

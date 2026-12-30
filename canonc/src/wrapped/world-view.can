@@ -18,7 +18,7 @@ ExportPort -> ExportKey
 
 ExportPorts = List(Text)
 
-ExportPorts & ImportPorts & Lore -> WorldView
+ExportPorts & ImportPorts & Lore & Shipments -> WorldView
   ExportKeys = Folded(
     ExportPorts
     & NamedKeys = List(Text)()
@@ -32,11 +32,20 @@ ExportPorts & ImportPorts & Lore -> WorldView
     & NamedKeys = List(Text)()
     & (NamedKeys & Text -> NamedKeys = NamedKeys then PortKeys(ImportPort = Text & Lore))
   )
+  NeededKeys = Filtered(
+    List(Keys(Lore) & (Text -> Text = Text))
+    & (Contains(Text & "#") = False & IsNeededHome(HomeName = KeyHome(WitKey = Text) & Shipments))
+  )
   WorldView = WorldView(
     ExportPorts
     & ImportPorts
     & Lore
-    & ReachedKeys = ReachedKeys(FrontierKeys = (ImportKeys then ExportKeys) & KnownKeys = List(Text)() & Lore)
+    & Shipments
+    & ReachedKeys = ReachedKeys(
+        FrontierKeys = (ImportKeys then ExportKeys then NeededKeys)
+        & KnownKeys = List(Text)()
+        & Lore
+      )
   )
 
 FrontierKeys = List(Text)
@@ -52,12 +61,16 @@ FrontierKeys & KnownKeys & Lore -> ReachedKeys
   ReachedKeys = ReachedKeys(FrontierKeys = Skipped(FrontierKeys & 1) & KnownKeys & Lore)
     when First(FrontierKeys) = Text & Contains(Contained = Text & KnownKeys)
 
+GivenHomes = List(Text)
 HomeKeys = List(Text)
 HomeLeaves = List(Text)
 HomeName = Text
 
 HomeName & ImportPorts -> ModulePorts
   ModulePorts = Filtered(ImportPorts & PortHome(ImportPort = Text) = Text(HomeName))
+
+HomeName & Shipments -> IsNeededHome
+  IsNeededHome = (Length(Filtered(Shipments & Contains(Contained = Text(HomeName) & NeededHomes(Shipment)))) != 0)
 
 HomeName & WorldView -> DirectHomes
   DirectHomes = Filtered(
@@ -85,14 +98,20 @@ HomeName & WorldView -> HomeKeys
   HomeKeys = Filtered(ReachedKeys(WorldView) & KeyHome(WitKey = Text) = HomeName)
 
 HomeName & WorldView -> HomeLeaves
-  HomeLeaves = Unique(
-    Texts = List(
-      Filtered(
-        ModulePorts(HomeName & ImportPorts(WorldView))
-        & PortTag(PortField(ImportPort = Text)) != "resource-drop"
-      )
-      & (Text -> Text = PortLeaf(PortField(ImportPort = Text)))
+  HomeLeaves = Unique(Texts = (NeededLeaves then PortLeaves))
+  NeededLeaves = List(
+    Filtered(
+      List(Keys(Lore(WorldView)) & (Text -> Text = Text))
+      & (IsNeededHome(HomeName & Shipments(WorldView)) & StartsWith(Text & "{HomeName}#"))
     )
+    & (Text -> Text = Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text)))
+  )
+  PortLeaves = List(
+    Filtered(
+      ModulePorts(HomeName & ImportPorts(WorldView))
+      & PortTag(PortField(ImportPort = Text)) != "resource-drop"
+    )
+    & (Text -> Text = PortLeaf(PortField(ImportPort = Text)))
   )
 
 ImportPort = Text
@@ -113,6 +132,7 @@ ImportPort -> PortHome
   PortHome = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text(ImportPort)))
 
 ImportPorts = List(Text)
+IsNeededHome = Bool
 IsWitHome = Bool
 KnownKeys = List(Text)
 
@@ -128,6 +148,7 @@ Lore & Shape -> NamedKeys
 
 ModulePorts = ImportPorts
 NamedKeys = List(Text)
+NeededHomes = List(Text)
 PortHome = Text
 
 PortHome -> IsWitHome
@@ -135,4 +156,6 @@ PortHome -> IsWitHome
 
 PortKeys = List(Text)
 ReachedKeys = List(Text)
-WorldView = ExportPorts & ImportPorts & Lore & ReachedKeys
+Shipment = GivenHomes & NeededHomes
+Shipments = List(Shipment)
+WorldView = ExportPorts & ImportPorts & Lore & ReachedKeys & Shipments

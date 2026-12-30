@@ -2,7 +2,6 @@ pub mod add;
 pub mod bindgen;
 pub mod checker;
 pub mod codegen;
-#[cfg(not(target_arch = "wasm32"))]
 pub mod compose;
 pub mod deps;
 pub mod doc;
@@ -22,4 +21,5 @@ pub mod stamped;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;
+pub mod wit;
 pub mod written;
