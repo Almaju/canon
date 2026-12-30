@@ -45,11 +45,14 @@ fn wrapped(loaded: &LoadResult, emitted: &str) -> Result<Vec<u8>, String> {
     let [modules, homes, ports @ ..] = &unbound(emitted)[..] else {
         return bytes(emitted);
     };
-    let interfaces = ruled::interfaces(loaded.wit(), |home| homes.split(' ').any(|h| h == home));
     let (sections, shipments, wits) = crate::compose::shipped(&loaded.components, homes)?;
     let question = sheets([&shipments[..]])
         + &sheets(ports.iter().copied())
-        + &sheets(wits.iter().map(String::as_str).chain(interfaces.as_deref()));
+        + &sheets(
+            wits.iter()
+                .map(String::as_str)
+                .chain(loaded.wit.naming(homes)),
+        );
     let rest = canonc::said("wrapped", question).ok_or("trapped")?;
     Ok([bytes(modules)?, sections, bytes(&rest)?].concat())
 }
@@ -73,8 +76,7 @@ pub fn question(loaded: &LoadResult, package: &str) -> String {
 /// binds.
 fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
     let roster = &loaded.stamped.roster;
-    let interfaces = ruled::interfaces(loaded.wit(), |home| ruled::binds(roster, home));
-    roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
+    roster.clone() + &sheets(rest.iter().copied()) + &sheets(ruled::bound(&loaded.wit, roster))
 }
 
 /// The WIT world `component` implements, read back from its bytes —
@@ -95,34 +97,4 @@ pub fn generate_wit(component: &[u8]) -> String {
         .print(resolve, decoded.package(), &own)
         .expect("print the component's world");
     printer.output.to_string()
-}
-
-/// The vendored WASI, each package after the ones it names.
-const WIT_WASI_CLOCKS: &str = include_str!("../../packages/canon/wit/wasi/clocks.wit");
-const WIT_WASI_FILESYSTEM: &str = include_str!("../../packages/canon/wit/wasi/filesystem.wit");
-const WIT_WASI_SOCKETS: &str = include_str!("../../packages/canon/wit/wasi/sockets.wit");
-const WIT_WASI_CLI: &str = include_str!("../../packages/canon/wit/wasi/cli.wit");
-const WIT_WASI_RANDOM: &str = include_str!("../../packages/canon/wit/wasi/random.wit");
-const WIT_WASI_HTTP: &str = include_str!("../../packages/canon/wit/wasi/http.wit");
-
-/// The vendored WASI WIT packages, parsed once: what a binding names where
-/// its project has none of its own.
-pub fn vendored_resolve() -> &'static wit_parser::Resolve {
-    static RESOLVE: std::sync::OnceLock<wit_parser::Resolve> = std::sync::OnceLock::new();
-    RESOLVE.get_or_init(|| {
-        let mut resolve = wit_parser::Resolve::default();
-        for (name, source) in [
-            ("clocks.wit", WIT_WASI_CLOCKS),
-            ("filesystem.wit", WIT_WASI_FILESYSTEM),
-            ("sockets.wit", WIT_WASI_SOCKETS),
-            ("random.wit", WIT_WASI_RANDOM),
-            ("cli.wit", WIT_WASI_CLI),
-            ("http.wit", WIT_WASI_HTTP),
-        ] {
-            resolve
-                .push_source(name, source)
-                .unwrap_or_else(|e| panic!("vendored {name} does not parse: {e:?}"));
-        }
-        resolve
-    })
 }

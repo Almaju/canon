@@ -3,12 +3,12 @@ use crate::prelude;
 use crate::reading::{sheets, unbound, Filed, Shelf};
 use crate::score::conducted;
 use crate::stamped::Stamped;
+use crate::wit::Wit;
 use crate::written::{self, Laid};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, OnceLock};
-use wit_parser::Resolve;
 
 // ---------------------------------------------------------------------------
 // Bundled packages
@@ -123,8 +123,8 @@ pub fn bundled_file(pkg: &BundledPackage, rel_path: &str) -> Option<&'static Bun
 pub type Examples = HashMap<(u32, usize), String>;
 
 pub struct LoadResult {
-    /// The WIT of the project's bindings, when it has some.
-    pub wit: Option<Resolve>,
+    /// The WIT its bindings resolve against.
+    pub wit: Wit,
     /// The components it may be linked with.
     pub components: Vec<PathBuf>,
     /// What `canonc` makes of its files.
@@ -356,13 +356,6 @@ fn loaded(
 }
 
 impl LoadResult {
-    /// The WIT its bindings resolve against: its project's, else the vendored
-    /// WASI.
-    pub fn wit(&self) -> &Resolve {
-        let wit = self.wit.as_ref();
-        wit.unwrap_or_else(|| crate::codegen::vendored_resolve())
-    }
-
     /// Whether it is a web app.
     pub fn is_page(&self) -> bool {
         self.stamped.worlds.contains('p')
@@ -540,31 +533,18 @@ fn deps_of(dir: &Path) -> Result<Option<PathBuf>> {
 }
 
 /// The WIT a project's bindings import: each source directly under its
-/// `wit/` and its dependencies', parsed as `canon install` parses it and
-/// merged over the vendored WASI. `None` when the project declares none.
-fn project_wit(root: Option<&Path>) -> Result<Option<Resolve>> {
-    let Some(root) = root else {
-        return Ok(None);
-    };
-    let entries = crate::install::import_paths(root).map_err(|e| CanonError::CheckError {
-        message: e,
+/// `wit/` and its dependencies', beside the vendored WASI.
+fn project_wit(root: Option<&Path>) -> Result<Wit> {
+    let failed = |message| CanonError::CheckError {
+        message,
         span: Span::default(),
-    })?;
-    if entries.is_empty() {
-        return Ok(None);
+    };
+    let mut wit = Wit::vendored();
+    let entries = root.map(crate::install::import_paths).transpose();
+    for entry in entries.map_err(failed)?.unwrap_or_default() {
+        wit.0.extend(crate::wit::read(&entry).map_err(failed)?);
     }
-    let mut resolve = crate::codegen::vendored_resolve().clone();
-    for entry in &entries {
-        let wit_error = |err: String| CanonError::CheckError {
-            message: format!("`{}`: {err}", entry.display()),
-            span: Span::default(),
-        };
-        let source = crate::bindgen::parse_input(entry).map_err(|e| wit_error(e.to_string()))?;
-        resolve
-            .merge(source)
-            .map_err(|e| wit_error(format!("{e:#}")))?;
-    }
-    Ok(Some(resolve))
+    Ok(wit)
 }
 
 /// Whether the file at `path` is one of a package fetched or generated.

@@ -9,7 +9,7 @@
 //! of an interface alone, and the reachability boundary
 //! (what is imported) needs direct control.
 
-use canon::{checker, codegen::vendored_resolve};
+use canon::{checker, wit::Wit};
 use std::collections::BTreeSet;
 
 mod common;
@@ -20,7 +20,7 @@ const SEED: &str = "wasi:random/insecure-seed@0.3.3";
 /// The gaps that the program `own`, over `imported`, meets: both packed, with
 /// bindings of the interface `urn`.
 fn gap_errors(imported: &str, own: &str, urn: &str) -> Vec<String> {
-    checker::check([imported, own], urn, vendored_resolve())
+    checker::check([imported, own], urn, &Wit::vendored())
         .iter()
         .map(|e| e.message().to_string())
         .filter(|message| message.contains("codegen-gaps.md"))

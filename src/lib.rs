@@ -21,4 +21,5 @@ pub mod stamped;
 pub mod webhost;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod window;
+pub mod wit;
 pub mod written;

@@ -9,7 +9,6 @@ use std::path::PathBuf;
 use wit_component::DecodedWasm;
 use wit_parser::{Resolve, WorldItem, WorldKey};
 
-use crate::checker::ruled;
 use crate::reading::sheets;
 
 /// What `canonc` links of the components at `paths`, for a program that
@@ -31,9 +30,7 @@ pub fn shipped(paths: &[PathBuf], homes: &str) -> Result<(Vec<u8>, String, Vec<S
         }
         let taken = named(resolve, world.imports.iter()).join(" ");
         shipments += &sheets([&sheets([&taken[..], &given.join(" ")])[..]]);
-        let packages = resolve.packages.iter().map(|(id, _)| id);
-        let packages: Vec<_> = packages.filter(|id| *id != decoded.package()).collect();
-        wits.extend(ruled::printed(resolve, &packages));
+        wits.extend(crate::wit::printed(&decoded)?);
         sections.extend(section(bytes));
     }
     Ok((sections, shipments, wits))

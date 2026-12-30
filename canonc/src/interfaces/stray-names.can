@@ -1,0 +1,20 @@
+Lore & Shape -> StrayNames
+  StrayNames
+    = Filtered(
+          List(Text(Family(Shape)))
+          & (Contains(Text & ".") & Value(Key = Text & Map = Lore) = Nothing)
+        )
+        then Folded(
+               Loads(Arms(Shape))
+               & StrayNames = List(Text)()
+               & (Shape & StrayNames -> StrayNames = StrayNames then StrayNames(Lore & Shape))
+             )
+
+Lore -> StrayNames
+  StrayNames = Folded(
+    Values(Lore)
+    & StrayNames = List(Text)()
+    & (Shape & StrayNames -> StrayNames = StrayNames then StrayNames(Lore & Shape))
+  )
+
+StrayNames = List(Text)
