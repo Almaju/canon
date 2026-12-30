@@ -1,0 +1,281 @@
+Arm & Arms & Family & Form & Loads & Lore & Shape & Solid from interfaces
+Dotless & Title from checked
+IsDeferred & KeyHome & WitKey from bindings
+
+Arm & Family & HeldHex -> PartHex
+  LabelHex = "" when Family != ("enum" | "flags" | "func" | "record" | "variant")
+  LabelHex = NameHex(Text(Label(Arm)))
+    when Family = ("enum" | "flags" | "func" | "record" | "variant")
+  PartHex = "{LabelHex}{HeldHex}" when Family != ("future" | "result" | "stream" | "variant")
+  PartHex = "{LabelHex}{MarkedHex(HeldHex)}" when Family = ("future" | "result" | "stream")
+  PartHex = "{LabelHex}{MarkedHex(HeldHex)}00" when Family = "variant"
+
+Arm & Family & TypeScene & TypeSheet -> PennedType
+  PartPenned = PennedType(Shape & TypeScene & TypeSheet)
+  PennedType = PennedType(PartPenned & ValHex = PartHex(Arm & Family & HeldHex = ValHex(PartPenned)))
+    when Held(Arm) = Shape
+  PennedType = PennedType(TypeSheet & ValHex = PartHex(Arm & Family & HeldHex = ""))
+    when Held(Arm) = Nothing
+
+Arms & Family & TypeScene & TypeSheet -> PennedType
+  PennedType = Folded(
+    Arms
+    & PennedType(TypeSheet & ValHex = "")
+    & (Arm & PennedType -> PennedType
+        = JoinedParts(
+            PennedType
+            & PartPenned = PennedType(Arm & Family & TypeScene & TypeSheet(PennedType))
+          )
+      )
+  )
+
+Arms -> LentKey
+  LentKey = "" when First(Loads(Arms)) = Nothing
+  LentKey = Family(Shape) when First(Loads(Arms)) = Shape
+
+DefinedSheet = TypeSheet
+DrawnSheet = TypeSheet
+
+Family -> FormHex
+  FormHex = ""
+    when Family
+      != ("enum"
+            | "flags"
+            | "future"
+            | "list"
+            | "option"
+            | "record"
+            | "result"
+            | "stream"
+            | "tuple"
+            | "variant")
+  FormHex = "65" when Family = "future"
+  FormHex = "66" when Family = "stream"
+  FormHex = "6a" when Family = "result"
+  FormHex = "6b" when Family = "option"
+  FormHex = "6d" when Family = "enum"
+  FormHex = "6e" when Family = "flags"
+  FormHex = "6f" when Family = "tuple"
+  FormHex = "70" when Family = "list"
+  FormHex = "71" when Family = "variant"
+  FormHex = "72" when Family = "record"
+
+Family -> PlainHex
+  PlainHex = ""
+    when Family
+      != ("bool"
+            | "char"
+            | "error-context"
+            | "f32"
+            | "f64"
+            | "s16"
+            | "s32"
+            | "s64"
+            | "s8"
+            | "string"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u8")
+  PlainHex = "64" when Family = "error-context"
+  PlainHex = "73" when Family = "string"
+  PlainHex = "74" when Family = "char"
+  PlainHex = "75" when Family = "f64"
+  PlainHex = "76" when Family = "f32"
+  PlainHex = "77" when Family = "u64"
+  PlainHex = "78" when Family = "s64"
+  PlainHex = "79" when Family = "u32"
+  PlainHex = "7a" when Family = "s32"
+  PlainHex = "7b" when Family = "u16"
+  PlainHex = "7c" when Family = "s16"
+  PlainHex = "7d" when Family = "u8"
+  PlainHex = "7e" when Family = "s8"
+  PlainHex = "7f" when Family = "bool"
+
+ForeignSeats = TypeSeats
+FormHex = Text
+FuncReply = PennedType
+FuncSheet = TypeSheet
+GivenPenned = PennedType
+GrownSheet = TypeSheet
+HeldHex = ValHex
+
+HeldHex -> MarkedHex
+  MarkedHex = "00" when HeldHex = ""
+  MarkedHex = "01{HeldHex}" when HeldHex != ""
+
+HexBody & TypeScene & TypeSheet -> DefinedSheet
+  DefinedSheet = GrownSheet(HexBody = "01{HexBody}" & TypeSheet) when SceneHome(TypeScene) != ""
+  DefinedSheet = GrownSheet(HexBody = SectionHex(HexBody = "01{HexBody}" & SectionId = "07") & TypeSheet)
+    when SceneHome(TypeScene) = ""
+
+HexBody & TypeScene & TypeSheet -> PennedType
+  PennedType = PennedType(
+    TypeSheet = DefinedSheet(HexBody & TypeScene & TypeSheet)
+    & ValHex = SlebHex(Int = SheetSize(TypeSheet))
+  )
+
+HexBody & TypeSheet -> GrownSheet
+  GrownSheet = TypeSheet(
+    TypeSheet
+    & SheetHex = "{SheetHex(TypeSheet)}{HexBody}"
+    & SheetSize = SheetSize(TypeSheet) + 1
+  )
+
+IndexedSheet = SeatIndex & TypeSheet
+
+IndexedSheet & SeatKey & TypeScene -> SeatedSheet
+  NamedSheet = GrownSheet(
+    HexBody = "0400{NameHex(Text = Dotless(Title = Text(SeatKey)))}0300{
+      LebHex(Int = SeatIndex(IndexedSheet))
+    }"
+    & TypeSheet(IndexedSheet)
+  )
+  SeatedSheet = SeatedSheet(SeatIndex = SheetSize(TypeSheet(IndexedSheet)) & SeatKey & TypeSheet = NamedSheet)
+    when SceneHome(TypeScene) != ""
+  SeatedSheet = SeatedSheet(SeatIndex(IndexedSheet) & SeatKey & TypeSheet(IndexedSheet))
+    when SceneHome(TypeScene) = ""
+
+JoinedParts = PennedType
+LentKey = SeatKey
+
+Lore & SeatKey -> SeatShape
+  SeatShape = Shape when Value(Key = Text(SeatKey) & Map = Lore) = Shape
+  SeatShape = Shape(Arms = List(Arm)() & Family = SeatKey)
+    when Value(Key = Text(SeatKey) & Map = Lore) = Nothing
+
+MarkedHex = Text
+PartHex = Text
+PartPenned = PennedType
+
+PartPenned & PennedType -> JoinedParts
+  JoinedParts = PennedType(PartPenned & ValHex = "{ValHex(PennedType)}{ValHex(PartPenned)}")
+
+PartsPenned = PennedType
+PennedType = TypeSheet & ValHex
+PlainHex = Text
+ReplyPenned = PennedType
+SceneHome = Text
+SeatIndex = Int
+
+SeatIndex & SeatKey & TypeSheet -> SeatedSheet
+  SeatedSheet = TypeSheet(
+    TypeSheet
+    & TypeSeats = Inserted(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet) & Value = SeatIndex)
+  )
+
+SeatKey = Text
+
+SeatKey & Shape & TypeScene & TypeSheet -> SeatedSheet
+  ResourceSheet = GrownSheet(HexBody = "0400{NameHex(Text = Dotless(Title = Text(SeatKey)))}0301" & TypeSheet)
+  SeatedSheet = SeatedSheet(IndexedSheet = IndexedSheet(Shape & TypeScene & TypeSheet) & SeatKey & TypeScene)
+    when Family(Shape) != "resource"
+  SeatedSheet = SeatedSheet(SeatIndex = SheetSize(TypeSheet) & SeatKey & TypeSheet = ResourceSheet)
+    when Family(Shape) = "resource"
+
+SeatKey & TypeScene & TypeSheet -> SeatedSheet
+  AliasSheet = GrownSheet(
+    HexBody = "02030201{LebHex(Int = SeatIndex(SeatKey & TypeSeats = ForeignSeats(TypeScene)))}"
+    & TypeSheet
+  )
+  SeatedSheet = SeatedSheet(SeatIndex = SheetSize(TypeSheet) & SeatKey & TypeSheet = AliasSheet)
+    when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
+      & SceneHome(TypeScene) != ("" | KeyHome(WitKey = SeatKey))
+  SeatedSheet = SeatedSheet(SeatKey & Shape = SeatShape(Lore(TypeScene) & SeatKey) & TypeScene & TypeSheet)
+    when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
+      & SceneHome(TypeScene) = ("" | KeyHome(WitKey = SeatKey))
+  SeatedSheet = TypeSheet when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Int
+
+SeatKey & TypeSeats -> SeatIndex
+  SeatIndex = 0 when Value(Key = Text(SeatKey) & Map = TypeSeats) = Nothing
+  SeatIndex = Int when Value(Key = Text(SeatKey) & Map = TypeSeats) = Int
+
+SeatShape = Shape
+SeatedSheet = TypeSheet
+
+Shape & TypeScene & TypeSheet -> FuncReply
+  FuncReply = PennedType(ReplyPenned & ValHex = "00{ValHex(ReplyPenned)}")
+    when ValHex(ReplyPenned) != ""
+  FuncReply = PennedType(ReplyPenned & ValHex = "0100") when ValHex(ReplyPenned) = ""
+  ReplyPenned = PennedType(Arms = Taken(Arms(Shape) & 1) & Family = "tuple" & TypeScene & TypeSheet)
+
+Shape & TypeScene & TypeSheet -> FuncSheet
+  FuncReply = FuncReply(Shape & TypeScene & TypeSheet(GivenPenned))
+  FuncSheet = DefinedSheet(
+    HexBody = "{OpeningHex}{LebHex(Int = Length(Arms(Shape)) - 1)}{ValHex(GivenPenned)}{ValHex(FuncReply)}"
+    & TypeScene
+    & TypeSheet(FuncReply)
+  )
+  GivenPenned = PennedType(Arms = Skipped(Arms(Shape) & 1) & Family = "func" & TypeScene & TypeSheet)
+  OpeningHex = "40" when IsDeferred(Shape) = False
+  OpeningHex = "43" when IsDeferred(Shape)
+
+Shape & TypeScene & TypeSheet -> IndexedSheet
+  AliasedSheet = SeatedSheet(SeatKey = Family(Shape) & TypeScene & TypeSheet)
+  DrawnSheet = TypeSheet(PennedType(Shape & TypeScene & TypeSheet))
+  IndexedSheet = IndexedSheet(
+    SeatIndex = SheetSize(TypeSheet)
+    & TypeSheet = DefinedSheet(HexBody = PlainHex(Family(Shape)) & TypeScene & TypeSheet)
+  )
+    when PlainHex(Family(Shape)) != ""
+  IndexedSheet = IndexedSheet(
+    SeatIndex(SeatKey = Family(Shape) & TypeSeats(AliasedSheet))
+    & TypeSheet = AliasedSheet
+  )
+    when PlainHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Lore(TypeScene)) != Nothing
+  IndexedSheet = IndexedSheet(SeatIndex = SheetSize(DrawnSheet) - 1 & TypeSheet = DrawnSheet)
+    when PlainHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Lore(TypeScene)) = Nothing
+
+Shape & TypeScene & TypeSheet -> PennedType
+  IsNamedShape = (Value(Key = Family(Shape) & Map = Lore(TypeScene)) != Nothing)
+  IsResource = (Family(Solid(Form = Shape & Lore(TypeScene))) = "resource")
+  LentSheet = SeatedSheet(SeatKey = LentKey(Arms(Shape)) & TypeScene & TypeSheet)
+  PartsPenned = PennedType(Arms(Shape) & Family(Shape) & TypeScene & TypeSheet)
+  PennedType = PennedType(
+    HexBody = "68{LebHex(Int = SeatIndex(SeatKey = LentKey(Arms(Shape)) & TypeSeats(LentSheet)))}"
+    & TypeScene
+    & TypeSheet = LentSheet
+  )
+    when PlainHex(Family(Shape)) = "" & IsNamedShape = False & Family(Shape) = "borrow"
+  PennedType = PennedType(
+    HexBody = "69{LebHex(Int = SeatIndex(SeatKey = Family(Shape) & TypeSeats(SeatedSheet)))}"
+    & TypeScene
+    & TypeSheet = SeatedSheet
+  )
+    when PlainHex(Family(Shape)) = "" & IsNamedShape & IsResource
+  PennedType = PennedType(
+    HexBody = "{FormHex(Family(Shape))}{TallyHex(Shape)}{ValHex(PartsPenned)}{VacantHex(Shape)}"
+    & TypeScene
+    & TypeSheet(PartsPenned)
+  )
+    when PlainHex(Family(Shape)) = "" & IsNamedShape = False & Family(Shape) != "borrow"
+  PennedType = PennedType(
+    TypeSheet = SeatedSheet
+    & ValHex = SlebHex(Int = SeatIndex(SeatKey = Family(Shape) & TypeSeats(SeatedSheet)))
+  )
+    when PlainHex(Family(Shape)) = "" & IsNamedShape & IsResource = False
+  PennedType = PennedType(TypeSheet & ValHex = PlainHex(Family(Shape)))
+    when PlainHex(Family(Shape)) != ""
+  SeatedSheet = SeatedSheet(SeatKey = Family(Shape) & TypeScene & TypeSheet)
+
+Shape -> TallyHex
+  TallyHex = "" when Family(Shape) != ("enum" | "flags" | "record" | "tuple" | "variant")
+  TallyHex = LebHex(Int = Length(Arms(Shape)))
+    when Family(Shape) = ("enum" | "flags" | "record" | "tuple" | "variant")
+
+Shape -> VacantHex
+  VacantHex = "" when Family(Shape) != ("future" | "result" | "stream")
+  VacantHex = "" when Family(Shape) = "result" & Length(Arms(Shape)) > 1
+  VacantHex = "" when Family(Shape) = ("future" | "stream") & Length(Arms(Shape)) != 0
+  VacantHex = "00" when Family(Shape) = "result" & Length(Arms(Shape)) = 1
+  VacantHex = "00" when Family(Shape) = ("future" | "stream") & Length(Arms(Shape)) = 0
+  VacantHex = "0000" when Family(Shape) = "result" & Length(Arms(Shape)) = 0
+
+SheetHex = Text
+SheetSize = Int
+TallyHex = Text
+TypeScene = ForeignSeats & Lore & SceneHome
+TypeSeats = Map(Text & Int)
+TypeSheet = SheetHex & SheetSize & TypeSeats
+VacantHex = Text
+ValHex = Text

@@ -15,37 +15,19 @@
 //! `async func`.
 use crate::loader::LoadResult;
 
-/// The interface of a library, as `canonc` writes it
-/// (`canonc/src/shipping/library.can`).
-pub struct Library {
-    pub(crate) package: String,
-    /// Constructors left out, each with why.
-    pub skipped: Vec<String>,
-    pub(crate) wit: String,
-}
-
-impl Library {
-    /// The library `loaded`, of the folder `package`. `Err` when that is no
-    /// WIT name.
-    pub fn new(loaded: &LoadResult, package: &str) -> Result<Library, String> {
-        let is_word = |word: &str| {
-            word.starts_with(|c: char| c.is_ascii_lowercase()) && { word.chars() }
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-        };
-        if !package.split('-').all(is_word) {
-            return Err(format!(
-                "`{package}` is no WIT package name: a library's folder is named in kebab-case"
-            ));
-        }
-        let question = crate::codegen::question(loaded, package);
-        let answer = crate::codegen::canonc::said("library", question).ok_or("trapped")?;
-        let (len, rest) = answer.split_once(':').ok_or("no answer")?;
-        let (skipped, rest) = rest.split_at(len.parse().map_err(|_| "no answer")?);
-        let (_, wit) = rest.split_once(':').ok_or("no answer")?;
-        Ok(Library {
-            package: package.to_string(),
-            skipped: skipped.lines().map(str::to_string).collect(),
-            wit: wit.to_string(),
-        })
+/// The constructors that the library `loaded`, of the folder `package`, leaves
+/// out, a line each with why (`canonc/src/shipping/library.can`). `Err` when
+/// `package` is no WIT name.
+pub fn skipped(loaded: &LoadResult, package: &str) -> Result<String, String> {
+    let is_word = |word: &str| {
+        word.starts_with(|c: char| c.is_ascii_lowercase()) && { word.chars() }
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    };
+    if !package.split('-').all(is_word) {
+        return Err(format!(
+            "`{package}` is no WIT package name: a library's folder is named in kebab-case"
+        ));
     }
+    let question = crate::codegen::question(loaded, package);
+    crate::codegen::canonc::said("library", question).ok_or("trapped".into())
 }

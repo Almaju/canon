@@ -214,7 +214,7 @@ Node & Setting & Title & Valued -> Sheltered
   Relabelled = Relabelled(Expr(Valued) & Node & Offered = List() & Setting & Title = Nickname)
   Sheltered = Placed(
     Expr(Relabelled)
-    & Reading(Expr = Worded(Title = Cored(Title = Nickname)) & Kind(Valued) & Title)
+    & Reading(Expr = Stand(Glossary(Setting) & Kind(Valued) & Title) & Kind(Valued) & Title)
     & Traces = (Traces(Valued) then Shelved(Kind(Valued) & Title) then Traces(Relabelled))
     & Type = Plain(Title = Cored(Title = Nickname) & Types = List())
   )

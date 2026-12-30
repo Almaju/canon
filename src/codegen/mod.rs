@@ -1,5 +1,5 @@
-//! Code generation: `canonc` compiles the program, and `wit-component` makes
-//! the core module it answers a component.
+//! Code generation, asked of `canonc`: the modules of a program, then the
+//! component around them, once the WIT they name is at hand.
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod canonc;
@@ -8,24 +8,15 @@ pub mod canonc;
 pub(crate) use crate::playground as canonc;
 
 use crate::checker::ruled;
-use crate::library::Library;
 use crate::loader::LoadResult;
-use crate::reading::sheets;
-use std::collections::BTreeSet;
-use std::error::Error;
-use wit_parser::Resolve;
+use crate::reading::{sheets, unbound};
 
-/// What `loaded` compiles to: a component, that exports the interface of
-/// `library` if it is one, or a web app's core module. `Err` when `canonc`
-/// refuses what the checker accepts, which is a defect.
-pub fn generate(loaded: &LoadResult, library: Option<&Library>) -> Result<Vec<u8>, String> {
-    let package = library.map_or("", |library| &library.package);
+/// What `loaded` compiles to: a component, that exports the interface of the
+/// library `package` if it is one, or a web app's core module. `Err` when
+/// `canonc` refuses what the checker accepts, which is a defect.
+pub fn generate(loaded: &LoadResult, package: &str) -> Result<Vec<u8>, String> {
     let question = question(loaded, package);
-    let core = core(&canonc::said("emitted", question).ok_or("trapped")?)?;
-    if loaded.is_page() {
-        return Ok(core);
-    }
-    component(loaded.wit(), library, core).map_err(|e| format!("{e:?}"))
+    wrapped(loaded, &canonc::said("emitted", question).ok_or("trapped")?)
 }
 
 /// The component that says of each test of `loaded`, the file at `path`,
@@ -45,12 +36,23 @@ pub fn tests(loaded: &LoadResult, path: &str) -> Result<Option<Vec<u8>>, String>
     if hex.is_empty() {
         return Ok(None);
     }
-    let bytes = component(loaded.wit(), None, core(&hex)?);
-    bytes.map(Some).map_err(|e| format!("{e:?}"))
+    wrapped(loaded, &hex).map(Some)
 }
 
-/// The core module that `hex` writes, or what is wrong.
-fn core(hex: &str) -> Result<Vec<u8>, String> {
+/// The program `emitted` holds: a module alone, or the modules of a component,
+/// the interfaces they name and what `canonc` writes the rest of it from.
+fn wrapped(loaded: &LoadResult, emitted: &str) -> Result<Vec<u8>, String> {
+    let [modules, homes, ports @ ..] = &unbound(emitted)[..] else {
+        return bytes(emitted);
+    };
+    let interfaces = ruled::interfaces(loaded.wit(), |home| homes.split(' ').any(|h| h == home));
+    let question = sheets(ports.iter().copied()) + &sheets(interfaces.as_deref());
+    let rest = canonc::said("wrapped", question).ok_or("trapped")?;
+    bytes(&(modules.to_string() + &rest))
+}
+
+/// The bytes that `hex` writes, or what is wrong.
+fn bytes(hex: &str) -> Result<Vec<u8>, String> {
     if !hex.starts_with("0061736d") {
         return Err(hex.to_string());
     }
@@ -58,7 +60,11 @@ fn core(hex: &str) -> Result<Vec<u8>, String> {
         .step_by(2)
         .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
         .collect::<Option<_>>()
-        .ok_or("odd bytes".into())
+        .ok_or(
+            hex.rsplit_once('!')
+                .map_or("odd bytes", |(_, why)| why)
+                .into(),
+        )
 }
 
 /// What `canonc` is asked to compile `loaded`: its roster, the name of the
@@ -70,58 +76,9 @@ pub fn question(loaded: &LoadResult, package: &str) -> String {
 /// The question on `loaded`, with `rest` between it and the WIT of what it
 /// binds.
 fn asked(loaded: &LoadResult, rest: &[&str]) -> String {
-    let interfaces = ruled::interfaces(loaded.wit(), &loaded.stamped.roster);
-    loaded.stamped.roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
-}
-
-/// `core` made the component of the world that its imports and its exports
-/// name.
-fn component(
-    resolve: &Resolve,
-    library: Option<&Library>,
-    mut core: Vec<u8>,
-) -> Result<Vec<u8>, Box<dyn Error>> {
-    let mut lines = BTreeSet::new();
-    for payload in wasmparser::Parser::new(0).parse_all(&core) {
-        match payload? {
-            wasmparser::Payload::ImportSection(section) => {
-                for import in section.into_imports() {
-                    let module = import?.module;
-                    if module != "$root" && !module.starts_with("[export]") {
-                        lines.insert(format!("import {module};"));
-                    }
-                }
-            }
-            wasmparser::Payload::ExportSection(section) => {
-                for export in section {
-                    let name = export?.name;
-                    if let Some((interface, _)) = name.split_once('#') {
-                        let interface = interface.trim_start_matches("[callback]");
-                        let interface = interface.trim_start_matches("[async-lift]");
-                        lines.insert(format!("export {interface};"));
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    let mut resolve = resolve.clone();
-    if let Some(library) = library {
-        resolve.push_source("library.wit", &library.wit)?;
-    }
-    let lines: Vec<String> = lines.into_iter().collect();
-    let world = format!(
-        "package program:program;\nworld program {{ {} }}",
-        lines.join(" ")
-    );
-    let package = resolve.push_source("program.wit", &world)?;
-    let world = resolve.select_world(&[package], None)?;
-    let encoding = wit_component::StringEncoding::UTF8;
-    wit_component::embed_component_metadata(&mut core, &resolve, world, encoding, false)?;
-    Ok(wit_component::ComponentEncoder::default()
-        .validate(true)
-        .module(&core)?
-        .encode()?)
+    let roster = &loaded.stamped.roster;
+    let interfaces = ruled::interfaces(loaded.wit(), |home| ruled::binds(roster, home));
+    roster.clone() + &sheets(rest.iter().copied()) + &sheets(interfaces.as_deref())
 }
 
 /// The WIT world `component` implements, read back from its bytes —

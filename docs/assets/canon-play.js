@@ -136,7 +136,7 @@
 
   // ── the host ──────────────────────────────────────────────────────
   // Everything a Canon CLI component imports at the core level, under
-  // the names `wit-component` gives them: an interface's functions
+  // the names WIT gives them: an interface's functions
   // under `<iface>@<version>`, the stream builtins a function's
   // streams need beside it (`[stream-new-0]write-via-stream`), and the
   // task intrinsics under `$root`. The waitable set is the async
@@ -146,11 +146,11 @@
   // message.
   var VERSION = "@0.3.3";
 
-  function hostImports(program, sink, state) {
+  function hostImports(room, sink, state) {
     var dec = new TextDecoder();
-    var memory = function () { return program.instance.exports.memory; };
+    var memory = function () { return room.memory; };
 
-    var imports = {};
+    var imports = { room: room };
     // stdout and stderr are one writer each, told apart by the sink's
     // error flag (`print` vs `eprint`).
     var writer = function (isError) {
@@ -207,23 +207,16 @@
   }
 
   function run(component, sink) {
-    // The program is the one core module that owns memory; the others
-    // are the import shims wit-component puts beside it, which a host
-    // answering every import directly has no use for.
+    // Two modules: the room, which holds the memory, and the program, which
+    // works in it.
     var mods = coreModules(component);
     return Promise.all(mods.map(function (m) { return WebAssembly.compile(m); }))
       .then(function (compiled) {
-        var program = compiled.filter(function (m) {
-          return WebAssembly.Module.exports(m).some(function (ex) { return ex.kind === "memory"; });
-        });
-        if (program.length !== 1)
-          throw new Error("unexpected component shape: " + compiled.length + " core modules");
-        return program[0];
-      })
-      .then(function (module) {
+      if (compiled.length !== 2)
+        throw new Error("unexpected component shape: " + compiled.length + " core modules");
+      var module = compiled[1];
       var state = { exitCode: null };
-      var program = { instance: null };
-      var known = hostImports(program, sink, state);
+      var known = hostImports(new WebAssembly.Instance(compiled[0]).exports, sink, state);
       var imports = {};
       WebAssembly.Module.imports(module).forEach(function (im) {
         imports[im.module] = imports[im.module] || {};
@@ -232,8 +225,8 @@
           throw new Error(im.module + "." + im.name + " is not available in the browser");
         };
       });
-      program.instance = new WebAssembly.Instance(module, imports);
-      program.instance.exports["[async-lift]wasi:cli/run" + VERSION + "#run"]();
+      var program = new WebAssembly.Instance(module, imports);
+      program.exports["[async-lift]wasi:cli/run" + VERSION + "#run"]();
       return state;
     });
   }
