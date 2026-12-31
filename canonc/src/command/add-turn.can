@@ -1,30 +1,28 @@
-AfterText & Baton & BeforeText & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+AfterText & BeforeText & Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
 AddFault = Text
-AddMovement = Movement
 AddStep = Text
 
-AddStep & Sheets -> AddMovement
-  AddMovement = AskedAdd(AddedPackage & CommandLine & PlaceKind(PlaceLook) & SourceFolder & ToolchainStock)
+AddStep & Sheets -> AddTurn
+  AddTurn = AskedAdd(AddedPackage & CommandLine & PlaceKind(PlaceLook) & SourceFolder & ToolchainStock)
     when AddStep = "asked"
-  AddMovement = FaultMovement(TargetFault = "error: {Sheet(Nth = 1 & Sheets = FetchedSheets)}")
+  AddTurn = FaultTurn(TargetFault = "error: {Sheet(Nth = 1 & Sheets = FetchedSheets)}")
     when AddStep = "fetched"
       & AddedSource(AddedPackage) != ""
       & Sheet(Nth = 1 & Sheets = FetchedSheets) != ""
-  AddMovement = FetchedAdd(AddedPackage & SourceFolder & StaleEntries)
+  AddTurn = FetchedAdd(AddedPackage & SourceFolder & StaleEntries)
     when (AddedSource(AddedPackage) = "" | Sheet(Nth = 1 & Sheets = FetchedSheets) = "")
       & AddStep = "fetched"
-  AddMovement = WrittenAdd(
+  AddTurn = WrittenAdd(
     AddedPackage
     & SourceFolder
     & StaleEntries
     & WrittenPaths = Lines(Sheet(Nth = 7 & Sheets))
   )
     when AddStep != ("asked" | "fetched")
-  AddedPackage = AddedPackage(AddedSpec = "{BidTarget}" & AddedVersion = Text(StockVersion(ToolchainStock)))
-  BidTarget = BidTarget(CommandLine)
+  AddedPackage = AddedPackage(AddedSpec = "{Target}" & AddedVersion = Text(StockVersion(ToolchainStock)))
   CommandLine = CommandLine(CommandWords = Sheets(Text = Sheet(Nth = 1 & Sheets)))
   FetchedSheets = Sheets(Text = Sheet(Nth = 5 & Sheets))
   PlaceLook = PlaceLook(Sheets(Text = Sheet(Nth = 3 & Sheets)))
@@ -34,7 +32,10 @@ AddStep & Sheets -> AddMovement
     & HostPaths = Skipped(Sheets(Text = Sheet(Nth = 6 & Sheets)) & 1)
     & SourceFolder
   )
+  Target = Target(CommandLine)
   ToolchainStock = ToolchainStock(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+
+AddTurn = Turn
 
 AddedLeaf & HostPaths & SourceFolder -> StaleEntries
   StaleEntries = Folded(
@@ -54,42 +55,33 @@ AddedLeaf & HostPaths & SourceFolder -> StaleEntries
       )
   )
 
-AddedPackage & BidTarget -> FetchJob
-  FetchJob = HostJob(
-    HostCall = "fetch"
-    & HostWords = (Text(AddedSource(AddedPackage)) then Text(AddedVersion(AddedPackage)))
-  )
-    when AddedSource(AddedPackage) != ""
-  FetchJob = HostJob(HostCall = "unpacked" & HostWords = List(Text(BidTarget)))
-    when AddedSource(AddedPackage) = ""
-
 AddedPackage & CommandLine & PlaceKind & SourceFolder & ToolchainStock -> AskedAdd
   AddFault = AddFault(AddedPackage & CommandLine & PlaceKind & ToolchainStock)
-  AskedAdd = FaultMovement(TargetFault = AddFault) when AddFault != ""
-  AskedAdd = Movement(
-    Baton = "add fetched"
-    & JobTexts = (FetchJob(AddedPackage & BidTarget(CommandLine))
-         then HostJob(HostCall = "files" & HostWords = (Text(SourceFolder) then "")))
-    & ShownRefs = (Text("1") then "2" then "3" then "4" then "5" then "6")
+  AskedAdd = FaultTurn(TargetFault = AddFault) when AddFault != ""
+  AskedAdd = Turn(
+    Jobs = (FetchJob(AddedPackage & Target(CommandLine))
+       then HostJob(HostCall = "files" & HostWords = (Text(SourceFolder) then "")))
+    & NextInputs = (Text("1") then "2" then "3" then "4" then "5" then "6")
+    & NextStep = "add fetched"
   )
     when AddFault = ""
 
 AddedPackage & CommandLine & PlaceKind & ToolchainStock -> AddFault
   AddFault = ""
-    when AddedSource(AddedPackage) != "" & BidTarget(CommandLine) != "" & PlaceKind != ("" | "file")
+    when AddedSource(AddedPackage) != "" & PlaceKind != ("" | "file") & Target(CommandLine) != ""
   AddFault = "Usage: canon add <package> [target]\n\nPackages that ship with canon {
     StockVersion(ToolchainStock)
   }:\n{Joint(Mark = "" & Texts = List(StockNames(ToolchainStock) & (Text -> Text = "  {Text}\n")))}\nAny other package is `<git-url>@<tag>`, e.g. https://github.com/acme/greet@v1.2.0"
-    when BidTarget(CommandLine) = ""
-  AddFault = "error: `{FirstWord(CommandWords = BidArguments(CommandLine))}` is not a directory"
-    when BidTarget(CommandLine) != "" & PlaceKind = ("" | "file")
-  AddFault = StockFault(BidTarget(CommandLine) & ToolchainStock)
-    when AddedSource(AddedPackage) = "" & BidTarget(CommandLine) != "" & PlaceKind != ("" | "file")
+    when Target(CommandLine) = ""
+  AddFault = "error: `{FirstWord(CommandWords = Arguments(CommandLine))}` is not a directory"
+    when PlaceKind = ("" | "file") & Target(CommandLine) != ""
+  AddFault = StockFault(Target(CommandLine) & ToolchainStock)
+    when AddedSource(AddedPackage) = "" & PlaceKind != ("" | "file") & Target(CommandLine) != ""
 
 AddedPackage & SourceFolder & StaleEntries & WrittenPaths -> WrittenAdd
   AddedPlace = "{AddedLeaf(AddedPackage)}@{AddedVersion(AddedPackage)}"
   ReplacedOnes = Filtered(StaleEntries & Text != AddedPlace)
-  WrittenAdd = EndingMovement(
+  WrittenAdd = EndingTurn(
     EndCode = 0
     & HostJobs = List(
         HostJob(
@@ -114,19 +106,19 @@ AddedPackage & SourceFolder & StaleEntries & WrittenPaths -> WrittenAdd
   )
 
 AddedPackage & SourceFolder & StaleEntries -> FetchedAdd
-  FetchedAdd = Movement(
-    Baton = "add written"
-    & JobTexts = (List(
-           StaleEntries
-           & (Text -> HostJob
-               = HostJob(
-                   HostCall = "clear"
-                   & HostWords = List(Text(JoinedPath(FolderPath = "{SourceFolder}" & PathName = "{Text}")))
-                 )
-             )
-         )
-         then WritingJob(AddedPackage & SourceFolder))
-    & ShownRefs = (Text("1") then "2" then "3" then "4" then "5" then "6" then "{7 + Length(StaleEntries)}")
+  FetchedAdd = Turn(
+    Jobs = (List(
+         StaleEntries
+         & (Text -> HostJob
+             = HostJob(
+                 HostCall = "clear"
+                 & HostWords = List(Text(JoinedPath(FolderPath = "{SourceFolder}" & PathName = "{Text}")))
+               )
+           )
+       )
+       then WritingJob(AddedPackage & SourceFolder))
+    & NextInputs = (Text("1") then "2" then "3" then "4" then "5" then "6" then "{7 + Length(StaleEntries)}")
+    & NextStep = "add written"
   )
 
 AddedPackage & SourceFolder -> WritingJob
@@ -134,7 +126,7 @@ AddedPackage & SourceFolder -> WritingJob
   WritingJob = HostJob(
     HostCall = "put"
     & HostWords = (Text(SourceFolder)
-         then Text(Sheaf(SheafTexts = (AddedPlace then "{AddedSource(AddedPackage)}\n"))))
+         then Text(Packed(Pieces = (AddedPlace then "{AddedSource(AddedPackage)}\n"))))
   )
     when AddedSource(AddedPackage) != ""
   WritingJob = PutJob(
@@ -143,31 +135,19 @@ AddedPackage & SourceFolder -> WritingJob
   )
     when AddedSource(AddedPackage) = ""
 
+AddedPackage & Target -> FetchJob
+  FetchJob = HostJob(
+    HostCall = "fetch"
+    & HostWords = (Text(AddedSource(AddedPackage)) then Text(AddedVersion(AddedPackage)))
+  )
+    when AddedSource(AddedPackage) != ""
+  FetchJob = HostJob(HostCall = "unpacked" & HostWords = List(Text(Target)))
+    when AddedSource(AddedPackage) = ""
+
 AddedPlace = Text
-AskedAdd = Movement
-
-BidTarget & ToolchainStock -> StockFault
-  LeftLeaf = AfterText(Separator = "/" & Text(BidTarget))
-  StockFault = "" when BidTarget != "canon" & Contains(StockNames(ToolchainStock) & Text(BidTarget))
-  StockFault = "error: `canon` is the prelude — every program already has it"
-    when BidTarget = "canon"
-  StockFault = "error: `{BidTarget}` does not ship with the toolchain; it lives in canon-packages: `canon add https://github.com/Almaju/canon-packages//{LeftLeaf}@v{
-    MovedVersion(LeftLeaf & ToolchainStock)
-  }` (every version: https://almaju.github.io/canon-packages/#{LeftLeaf})"
-    when BidTarget != "canon"
-      & Contains(StockNames(ToolchainStock) & Text(BidTarget)) = False
-      & MovedVersion(LeftLeaf & ToolchainStock) != ""
-      & StartsWith(Text(BidTarget) & "canon/")
-  StockFault = "error: no bundled package named `{BidTarget}` (this toolchain ships: {
-    Joint(Mark = ", " & Texts = StockNames(ToolchainStock))
-  }); a git package is `<git-url>@<tag>`"
-    when (MovedVersion(LeftLeaf & ToolchainStock) = ""
-         | StartsWith(Text(BidTarget) & "canon/") = False)
-      & BidTarget != "canon"
-      & Contains(StockNames(ToolchainStock) & Text(BidTarget)) = False
-
+AskedAdd = Turn
 FetchJob = HostJob
-FetchedAdd = Movement
+FetchedAdd = Turn
 FetchedSheets = Sheets
 FilesWord = Text
 LeftLeaf = Text
@@ -206,9 +186,29 @@ StockFault = Text
 StockNames = List(Text)
 StockShelf = List(Text)
 StockVersion = Text
+
+Target & ToolchainStock -> StockFault
+  LeftLeaf = AfterText(Separator = "/" & Text(Target))
+  StockFault = "" when Contains(StockNames(ToolchainStock) & Text(Target)) & Target != "canon"
+  StockFault = "error: `canon` is the prelude — every program already has it"
+    when Target = "canon"
+  StockFault = "error: `{Target}` does not ship with the toolchain; it lives in canon-packages: `canon add https://github.com/Almaju/canon-packages//{LeftLeaf}@v{
+    MovedVersion(LeftLeaf & ToolchainStock)
+  }` (every version: https://almaju.github.io/canon-packages/#{LeftLeaf})"
+    when Contains(StockNames(ToolchainStock) & Text(Target)) = False
+      & MovedVersion(LeftLeaf & ToolchainStock) != ""
+      & StartsWith(Text(Target) & "canon/")
+      & Target != "canon"
+  StockFault = "error: no bundled package named `{Target}` (this toolchain ships: {
+    Joint(Mark = ", " & Texts = StockNames(ToolchainStock))
+  }); a git package is `<git-url>@<tag>`"
+    when (MovedVersion(LeftLeaf & ToolchainStock) = "" | StartsWith(Text(Target) & "canon/") = False)
+      & Contains(StockNames(ToolchainStock) & Text(Target)) = False
+      & Target != "canon"
+
 ToolchainStock = StockNames & StockShelf & StockVersion
 WritingJob = HostJob
-WrittenAdd = Movement
+WrittenAdd = Turn
 WrittenPaths = List(Text)
 
 WrittenPaths -> FilesWord

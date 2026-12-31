@@ -1,0 +1,4 @@
+Jobs = List(Text)
+NextInputs = List(Text)
+NextStep = Text
+Turn = Jobs & NextInputs & NextStep

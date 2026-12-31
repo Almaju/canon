@@ -1,0 +1,91 @@
+Jobs & NextInputs & NextStep & Turn from score
+Nth & Sheet & Sheets from canonc
+
+ChosenTurn = Turn
+
+CommandLine & ToolchainLook -> ToolchainTurn
+  ToolchainTurn = ChosenTurn(Target(CommandLine) & ToolchainLook)
+    when Target(CommandLine) != "" & Verb(CommandLine) = "use"
+  ToolchainTurn = EndingTurn(EndCode = 0 & HostJobs = List(SayJob(MessageText = ToolchainWords(ToolchainLook))))
+    when Target(CommandLine) = "" & Verb(CommandLine) = "use"
+  ToolchainTurn = UpgradeTurn(CommandLine & ToolchainLook) when Verb(CommandLine) != "use"
+
+CommandLine & ToolchainLook -> UpgradeTurn
+  UpgradeTurn = EndingTurn(
+    EndCode = 0
+    & HostJobs = (SayJob(MessageText = "Updating the '{UpdatedToolchain(ToolchainLook)}' toolchain…")
+         then HostJob(HostCall = "equip" & HostWords = List(Text(UpdatedToolchain(ToolchainLook)))))
+  )
+    when IsLooking(CommandLine) = False
+  UpgradeTurn = EndingTurn(
+    EndCode = 0
+    & HostJobs = List(
+        SayJob(
+          MessageText = "The nightly toolchain is published continuously (current: {
+            RunningVersion(ToolchainLook)
+          }).\nRun `canon upgrade` to pull the latest nightly."
+        )
+      )
+  )
+    when IsLooking(CommandLine) & UpdatedToolchain(ToolchainLook) = "nightly"
+  UpgradeTurn = Turn(
+    Jobs = List(HostJob(HostCall = "latest" & HostWords = List(Text)()))
+    & NextInputs = (Text("1") then "2" then "3")
+    & NextStep = "command tagged"
+  )
+    when IsLooking(CommandLine) & UpdatedToolchain(ToolchainLook) != "nightly"
+
+InstallJobs = HostJobs
+
+LatestTag & ToolchainLook -> TaggedTurn
+  TaggedTurn = EndingTurn(
+    EndCode = 0
+    & HostJobs = List(
+        SayJob(
+          MessageText = "A new version is available: {LatestTag} (current: v{RunningVersion(ToolchainLook)})\nRun `canon upgrade` to update."
+        )
+      )
+  )
+    when LatestTag != "" & LatestTag != "v{RunningVersion(ToolchainLook)}"
+  TaggedTurn = EndingTurn(
+    EndCode = 0
+    & HostJobs = List(SayJob(MessageText = "canon is up to date ({LatestTag})"))
+  )
+    when LatestTag != "" & LatestTag = "v{RunningVersion(ToolchainLook)}"
+  TaggedTurn = FaultTurn(TargetFault = "error: could not check for latest release: no published releases found")
+    when LatestTag = ""
+
+MessageText -> SayJob
+  SayJob = HostJob(HostCall = "say" & HostWords = List(Text(MessageText)))
+
+SayJob = HostJob
+
+Sheets -> ToolchainLook
+  ToolchainLook = ToolchainLook(
+    ActiveToolchain = Text(Sheet(Nth = 1 & Sheets))
+    & ChoiceOrigin = Text(Sheet(Nth = 2 & Sheets))
+    & ChoicePlace = Text(Sheet(Nth = 3 & Sheets))
+    & InstalledToolchains = Skipped(Sheets & 5)
+    & RunningVersion = Text(Sheet(Nth = 5 & Sheets))
+    & UpdatedToolchain = Text(Sheet(Nth = 4 & Sheets))
+  )
+
+TaggedTurn = Turn
+
+Target & ToolchainLook -> ChosenTurn
+  ChosenTurn = EndingTurn(
+    EndCode = 0
+    & HostJobs = (InstallJobs(Target & ToolchainLook)
+         then HostJob(HostCall = "adopt" & HostWords = List(Text(Target)))
+         then SayJob(MessageText = "Using {Target} in {ChoicePlace(ToolchainLook)} (and below)."))
+  )
+
+Target & ToolchainLook -> InstallJobs
+  InstallJobs
+    = SayJob(MessageText = "Toolchain '{Target}' is not installed — installing…")
+        then HostJob(HostCall = "equip" & HostWords = List(Text(Target)))
+    when Contains(InstalledToolchains(ToolchainLook) & Text(Target)) = False
+  InstallJobs = List(HostJob)() when Contains(InstalledToolchains(ToolchainLook) & Text(Target))
+
+ToolchainTurn = Turn
+UpgradeTurn = Turn

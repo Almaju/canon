@@ -1,12 +1,12 @@
-BidVerb -> VerbKind
-  VerbKind = "help" when BidVerb = ("--help" | "-h" | "help")
-  VerbKind = "none" when BidVerb = ""
-  VerbKind = "piece" when BidVerb = ("add" | "bindgen" | "doc" | "install")
-  VerbKind = "target" when BidVerb = ("build" | "check" | "publish" | "run" | "test")
-  VerbKind = "tool" when BidVerb = "inspect"
-  VerbKind = "toolchain" when BidVerb = ("upgrade" | "use")
+Verb -> VerbKind
+  VerbKind = "help" when Verb = ("--help" | "-h" | "help")
+  VerbKind = "none" when Verb = ""
+  VerbKind = "piece" when Verb = ("add" | "bindgen" | "doc" | "install")
+  VerbKind = "target" when Verb = ("build" | "check" | "publish" | "run" | "test")
+  VerbKind = "tool" when Verb = "inspect"
+  VerbKind = "toolchain" when Verb = ("upgrade" | "use")
   VerbKind = "unknown"
-    when BidVerb
+    when Verb
       != (""
             | "--help"
             | "-h"

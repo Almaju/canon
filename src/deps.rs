@@ -205,7 +205,7 @@ fn entries(dir: &Path) -> Vec<[String; 3]> {
 /// Every package reached from the sources at `start`, or from the package that
 /// `start` names when it has a `version`, each one's own dependencies
 /// included, one version of each, by name: `canonc` says which to read
-/// (`canonc/src/pins/pin-movement.can`).
+/// (`canonc/src/pins/pin-turn.can`).
 pub fn reached(start: &str, version: &str) -> Result<Vec<Reached>, String> {
     let open = |asked: &&str| {
         let dir = match unbound(asked)[..] {

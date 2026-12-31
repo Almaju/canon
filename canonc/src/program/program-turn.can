@@ -1,0 +1,46 @@
+AfterText & BeforeText & Jobs & NextInputs & NextStep & Turn from score
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+ProgramStep = Text
+
+ProgramStep & Sheets -> ProgramTurn
+  ProgramLine = ProgramLine(Sheets(Text = Sheet(Nth = 1 & Sheets)))
+  ProgramTurn = AroundTurn(ProgramLine) when StageName = "begun"
+  ProgramTurn = LaidTurn(LastSlot = StageCount & ProgramLine & Sheets) when StageName = "laid"
+  ProgramTurn = LoadedTurn(ProgramLine & Sheets) when StageName = "loaded"
+  ProgramTurn = MadeTurn(ProgramLine & Sheets) when StageName = "made"
+  ProgramTurn = PlacedTurn(ProgramLine & Sheets) when StageName = "placed"
+  ProgramTurn = PlainTurn(NextInputs = List("={WorldLines(ProgramLine & Sheets)}"))
+    when StageName = "marked"
+  ProgramTurn = RuledTurn(VerdictSlot = StageCount & ProgramLine & Sheets) when StageName = "ruled"
+  ProgramTurn = ShelvedTurn(ProgramLine & Sheets) when StageName = "shelved"
+  ProgramTurn = SpottedTurn(
+    IsCounted = (StageCount != 0)
+    & ProgramLine
+    & SpotRows = Sheets(Text = Sheet(Nth = 2 & Sheets))
+  )
+    when StageName = "spotted"
+  ProgramTurn = StoppedTurn(ProgramLine & StopWords = "the compiler stopped on this program")
+    when StageName
+      != ("begun"
+            | "emitted"
+            | "laid"
+            | "loaded"
+            | "made"
+            | "marked"
+            | "opened"
+            | "placed"
+            | "ruled"
+            | "shelved"
+            | "spotted")
+  ProgramTurn = Turn(Jobs = List(Text)() & NextInputs = List(Text("1")) & NextStep = "program begun")
+    when StageName = "opened"
+  ProgramTurn = WrappedTurn(VerdictSlot = StageCount & ProgramLine & Sheets)
+    when StageName = "emitted"
+  StageCount = PlainNumber(Text = AfterText(Separator = " " & Text(ProgramStep)))
+  StageName = BeforeText(Separator = " " & Text(ProgramStep))
+
+ProgramTurn = Turn
+StageCount = Int
+StageName = Text

@@ -2,38 +2,38 @@ Cursor & Joint & Mark & Texts from written
 Filed from loaded
 IsNameByte from core
 Named & Nth & Sheet & Sheets from canonc
-Sheaf & SheafTexts from score
+Packed & Pieces from score
 
 FileLeads = Text
-HeardWords = Map(Text & Bool)
+ImportHeads = List(Text)
+ReadWords = Map(Text & Bool)
 
-HeardWords & ScanCursor & Text -> HeardWords
-  HeardWords = HeardWords when ByteAt(Text & ScanCursor) = Nothing
-  HeardWords = HeardWords(
-    HeardWords = Inserted(
-      Key = Substring(Text & From = ScanCursor & To = WordBrink - 1)
-      & Map = HeardWords
+ReadWords & ScanCursor & Text -> ReadWords
+  ReadWords = ReadWords when ByteAt(Text & ScanCursor) = Nothing
+  ReadWords = ReadWords(
+    ReadWords = Inserted(
+      Key = Substring(Text & From = ScanCursor & To = WordLimit - 1)
+      & Map = ReadWords
       & Value = True
     )
-    & ScanCursor = WordBrink + 1
+    & ScanCursor = WordLimit + 1
     & Text
   )
     when 65 <= Byte <= 90 & ByteAt(Text & ScanCursor) = Byte
-  HeardWords = HeardWords(HeardWords & ScanCursor = WordBrink + 1 & Text)
+  ReadWords = ReadWords(ReadWords & ScanCursor = WordLimit + 1 & Text)
     when (Byte < 65 | Byte > 90) & ByteAt(Text & ScanCursor) = Byte
-  WordBrink = WordBrink(ScanCursor & Text)
+  WordLimit = WordLimit(ScanCursor & Text)
 
-ImportHeads = List(Text)
 ScanCursor = Int
 
-ScanCursor & Text -> WordBrink
-  WordBrink = ScanCursor when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte) = False
-  WordBrink = ScanCursor when ByteAt(Text & ScanCursor) = Nothing
-  WordBrink = WordBrink(ScanCursor = ScanCursor + 1 & Text)
+ScanCursor & Text -> WordLimit
+  WordLimit = ScanCursor when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte) = False
+  WordLimit = ScanCursor when ByteAt(Text & ScanCursor) = Nothing
+  WordLimit = WordLimit(ScanCursor = ScanCursor + 1 & Text)
     when ByteAt(Text & ScanCursor) = Byte & IsNameByte(Byte)
 
 Sheets -> FileLeads
-  FileLeads = Sheaf(SheafTexts = List(Sheets & (Text -> Text = Text(TextLeads(Text)))))
+  FileLeads = Packed(Pieces = List(Sheets & (Text -> Text = Text(TextLeads(Text)))))
 
 SourceWords = List(Text)
 
@@ -53,8 +53,8 @@ Text -> ImportHeads
   )
 
 Text -> TextLeads
-  TextLeads = Sheaf(
-    SheafTexts = (Joint(Mark = " " & Texts = ImportHeads(Text))
+  TextLeads = Packed(
+    Pieces = (Joint(Mark = " " & Texts = ImportHeads(Text))
        then Joint(
               Mark = " "
               & Texts = List(
@@ -63,10 +63,10 @@ Text -> TextLeads
                 )
             )
        then WordStems(
-              SourceWords = Keys(HeardWords(HeardWords = Map(Text & Bool)() & ScanCursor = 1 & Text))
+              SourceWords = Keys(ReadWords(ReadWords = Map(Text & Bool)() & ScanCursor = 1 & Text))
             ))
   )
 
 TextLeads = Text
-WordBrink = Int
+WordLimit = Int
 WordStems = Text

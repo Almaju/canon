@@ -1,8 +1,8 @@
 ActiveToolchain = Text
 ChoiceOrigin = Text
 ChoicePlace = Text
-HeldToolchains = List(Text)
-HeldWords = Text
+InstalledToolchains = List(Text)
+InstalledWords = Text
 OriginWords = Text
 RunningVersion = Text
 
@@ -10,25 +10,25 @@ ToolchainLook
   = ActiveToolchain
       & ChoiceOrigin
       & ChoicePlace
-      & HeldToolchains
+      & InstalledToolchains
       & RunningVersion
       & UpdatedToolchain
 
-ToolchainLook -> HeldWords
-  HeldWords = "" when Length(HeldToolchains(ToolchainLook)) = 0
-  HeldWords = Folded(
-    HeldToolchains(ToolchainLook)
-    & HeldWords = "\n\ninstalled:"
-    & (HeldWords & Text -> HeldWords = "{HeldWords}\n  {Text}")
+ToolchainLook -> InstalledWords
+  InstalledWords = "" when Length(InstalledToolchains(ToolchainLook)) = 0
+  InstalledWords = Folded(
+    InstalledToolchains(ToolchainLook)
+    & InstalledWords = "\n\ninstalled:"
+    & (InstalledWords & Text -> InstalledWords = "{InstalledWords}\n  {Text}")
   )
-    when Length(HeldToolchains(ToolchainLook)) != 0
+    when Length(InstalledToolchains(ToolchainLook)) != 0
 
 ToolchainLook -> OriginWords
   OriginWords = " ({ChoiceOrigin(ToolchainLook)})" when ChoiceOrigin(ToolchainLook) != ""
   OriginWords = "" when ChoiceOrigin(ToolchainLook) = ""
 
 ToolchainLook -> ToolchainWords
-  ToolchainWords = "{ActiveToolchain(ToolchainLook)}{OriginWords(ToolchainLook)}{HeldWords(ToolchainLook)}"
+  ToolchainWords = "{ActiveToolchain(ToolchainLook)}{OriginWords(ToolchainLook)}{InstalledWords(ToolchainLook)}"
 
 ToolchainWords = Text
 UpdatedToolchain = Text

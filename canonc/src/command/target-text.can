@@ -1,17 +1,17 @@
 Nth & Sheet & Sheets from canonc
-Sheaf & SheafTexts from score
+Packed & Pieces from score
 
 BuildTarget -> TargetText
-  TargetText = Sheaf(
-    SheafTexts = (Text(TargetFault(BuildTarget))
+  TargetText = Packed(
+    Pieces = (Text(TargetFault(BuildTarget))
        then Text(TargetKind(BuildTarget))
        then Text(TargetLabel(BuildTarget))
        then Text(TargetName(BuildTarget))
        then List(
               BuildParts(BuildTarget)
               & (BuildPart -> Text
-                  = Sheaf(
-                      SheafTexts = (Text(PartEntry(BuildPart))
+                  = Packed(
+                      Pieces = (Text(PartEntry(BuildPart))
                          then Text(PartFolder(BuildPart))
                          then Text(PartStem(BuildPart)))
                     )

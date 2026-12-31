@@ -1,23 +1,23 @@
-Baton & JobTexts & Movement & Sheaf & SheafTexts & ShownRefs from score
+Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 
-AskingSight = Movement
+AskingSight = Turn
 
 EditorErrand & PreludeNear & SightPicks -> FilePieces
   FilePieces = "@({
-    Sheaf(
-      SheafTexts = Folded(
+    Packed(
+      Pieces = Folded(
         PreludeNear
-        & SheafTexts = Folded(
+        & Pieces = Folded(
             SightPicks
-            & SheafTexts = List(Text)()
-            & (SheafTexts & SightPick -> SheafTexts
-                = SheafTexts then "@={NearPath(NearRow(SightPick))}" then Text(SourceRef(SightPick))
+            & Pieces = List(Text)()
+            & (Pieces & SightPick -> Pieces
+                = Pieces then "@={NearPath(NearRow(SightPick))}" then Text(SourceRef(SightPick))
               )
           )
-        & (NearRow & SheafTexts -> SheafTexts
-            = SheafTexts then "@={NearPath(NearRow)}" then "@#6.{NearNth(NearRow)}"
+        & (NearRow & Pieces -> Pieces
+            = Pieces then "@={NearPath(NearRow)}" then "@#6.{NearNth(NearRow)}"
           )
       )
     )
@@ -26,42 +26,42 @@ EditorErrand & PreludeNear & SightPicks -> FilePieces
   FilePieces = "@=" when EditorErrand != "definition"
 
 EditorErrand & Sheets & SightScene -> EndingSight
-  EndingSight = Movement(
-    Baton = ""
-    & JobTexts = List(
-        Sheaf(
-          SheafTexts = ("editor"
-             then "@#1.1"
-             then "@#1.2"
-             then "@#2"
-             then "@="
-             then WitPieces(
-                    NearPath = NearPath(OpenNear(SightScene))
-                    & Sheets = Sheets(Text = Sheet(Nth = 7 & Sheets))
-                    & WitNth = 1
+  EndingSight = Turn(
+    Jobs = List(
+      Packed(
+        Pieces = ("editor"
+           then "@#1.1"
+           then "@#1.2"
+           then "@#2"
+           then "@="
+           then WitPieces(
+                  NearPath = NearPath(OpenNear(SightScene))
+                  & Sheets = Sheets(Text = Sheet(Nth = 7 & Sheets))
+                  & WitNth = 1
+                )
+           then Text(
+                  FilePieces(
+                    EditorErrand
+                    & PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
+                    & SightPicks = ScenePicks(SightScene)
                   )
-             then Text(
-                    FilePieces(
-                      EditorErrand
-                      & PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
-                      & SightPicks = ScenePicks(SightScene)
+                )
+           then "@={
+                  SeenText(
+                    SightRows = SeenRows(
+                      PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
+                      & Sheets
+                      & SightScene
                     )
                   )
-             then "@={
-                    SeenText(
-                      SightRows = SeenRows(
-                        PreludeNear = NearRows(Sheets(Text = Sheet(Nth = 4 & Sheets)))
-                        & Sheets
-                        & SightScene
-                      )
-                    )
-                  }")
-        )
+                }")
       )
-    & ShownRefs = List(Text("#10"))
+    )
+    & NextInputs = List(Text("#10"))
+    & NextStep = ""
   )
 
-EndingSight = Movement
+EndingSight = Turn
 FilePieces = Text
 HomeRows = SightRows
 
@@ -187,15 +187,15 @@ Sheets & SightPicks -> HomeRows
     & (SightPick & SightRows -> SightRows = SightRows then PickedRows(Sheets & SightPick))
   )
 
-Sheets & SightStep -> SightMovement
-  SightMovement = AskingSight(SightPicks = ScenePicks(SightScene(Sheets))) when SightStep = "picked"
-  SightMovement = EndingSight(
+Sheets & SightStep -> SightTurn
+  SightTurn = AskingSight(SightPicks = ScenePicks(SightScene(Sheets))) when SightStep = "picked"
+  SightTurn = EndingSight(
     EditorErrand = Sheet(Nth = 1 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))
     & Sheets
     & SightScene(Sheets)
   )
     when SightStep = "told"
-  SightMovement = Movement(Baton = "sight picked" & JobTexts = List(Text)() & ShownRefs = ("1" then "2" then "3"))
+  SightTurn = Turn(Jobs = List(Text)() & NextInputs = ("1" then "2" then "3") & NextStep = "sight picked")
     when SightStep != ("picked" | "told")
 
 Sheets -> SightScene
@@ -207,21 +207,19 @@ Sheets -> SightScene
     & OwnerName = "{Sheet(Nth = 4 & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets)))}"
   )
 
-SightMovement = Movement
-
 SightPick -> SourceRef
   SourceRef = "@#2" when PickNth(SightPick) = 1
   SourceRef = "@#4.{3 * NearNth(NearRow(SightPick))}" when PickNth(SightPick) != 1
 
 SightPicks -> AskingSight
-  AskingSight = Movement(
-    Baton = "sight told"
-    & JobTexts = (Sheaf(
-           SheafTexts = (Text("+epitomes")
-              then List(SightPicks & (SightPick -> Text = Text(SourceRef(SightPick)))))
-         )
-         then Sheaf(SheafTexts = ("+epitomes" then "#6")))
-    & ShownRefs = ("1" then "2" then "3" then "5" then "8" then "9" then "7")
+  AskingSight = Turn(
+    Jobs = (Packed(
+         Pieces = (Text("+epitomes")
+            then List(SightPicks & (SightPick -> Text = Text(SourceRef(SightPick)))))
+       )
+       then Packed(Pieces = ("+epitomes" then "#6")))
+    & NextInputs = ("1" then "2" then "3" then "5" then "8" then "9" then "7")
+    & NextStep = "sight told"
   )
 
 SightScene = ImportSights & NearRows & OpenNear & OwnerName
@@ -235,4 +233,5 @@ SightScene -> ScenePicks
   )
 
 SightStep = Text
+SightTurn = Turn
 SourceRef = Text

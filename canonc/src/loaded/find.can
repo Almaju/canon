@@ -1,5 +1,5 @@
 Cored from core
-Fault & Joint & Mark & Message & Node & Path & Texts & Word from written
+Joint & Mark & Message & Node & Path & Texts & Word from written
 Title from kinds
 
 Ambiguity = Fault
@@ -26,7 +26,8 @@ Depot & Heard & Marks & Title & Volume -> Find | Fault
     when IsQualified(Title) & IsUnseen(Title) = False
 
 Depot & Heard & Marks & Title & Volume -> Outer | Fault
-  Fault = Ambiguity(Paths & Title) when IsBare = False & IsKnown = False & Length(Paths) > 1
+  Fault = Ambiguity(Paths & Title & Volume)
+    when IsBare = False & IsKnown = False & Length(Paths) > 1
   IsBare = IsBare(Depot & Title & Volume)
   IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
   IsUsurped
@@ -35,18 +36,23 @@ Depot & Heard & Marks & Title & Volume -> Outer | Fault
   Nearest = List() when IsHeard(Heard & Title) | IsKnown
   Nearest = Nearest(Depot & Heard & Title & Volume)
     when IsHeard(Heard & Title) = False & IsKnown = False
+  Outer = Find(
+    IsStray = False
+    & Path = ""
+    & Volumes = Filtered(Nearest & Contains(Entries(Volume) & Key = Title))
+  )
+    when IsBare = False & IsKnown = False & Length(Paths) = 1
   Outer = Find(IsStray = False & Path = "" & Volumes = List()) when IsBare & IsKnown = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
     when IsKnown & IsUsurped = False
-  Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
-    when IsBare = False & IsKnown = False & Length(Paths) = 1
   Outer = Referred(Depot & Title & Volume)
     when (IsBare = False & IsKnown = False & Length(Paths) = 0) | (IsKnown & IsUsurped)
-  Paths = Paths(Depot & Lodging(Volume) & Volumes = Rivalled(Depot & Title & Volume & Volumes = Nearest))
+  Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
 
 Depot & Heard & Path & Title & Volume -> Pointed | Fault
-  Fault = Ownership(Path & Title) when Contains(Heard & Key = "{Path}.{Cored(Title)}") & IsOwn
-  Fault = Unfound(Path & Title) when IsOwn = False & Length(Modular) = 0
+  Fault = Ownership(Path & Title & Volume)
+    when Contains(Heard & Key = "{Path}.{Cored(Title)}") & IsOwn
+  Fault = Unfound(Path & Title & Volume) when IsOwn = False & Length(Modular) = 0
   IsOwn = (Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume)))
   Modular = Modular(Depot & Lodging(Volume) & Path & Title)
   Pointed = Find(IsStray = False & Path & Volumes = Modular)
@@ -61,7 +67,8 @@ Depot & IsWithin & Title & Volume -> Elsewhere | Fault
   Elsewhere = Find(IsStray = False & Path = Text & Volumes = Known)
     when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) <= 1
   Elsewhere = Find(IsStray = True & Path = "" & Volumes = Beside) when Length(Beside) != 0
-  Fault = Ambiguity(Paths & Title) when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) > 1
+  Fault = Ambiguity(Paths & Title & Volume)
+    when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) > 1
   Known = Filtered(Authors(Depot & Title) & (IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging)))
   Lodging = Lodging(Volume)
   Paths = Paths(Depot & Lodging & Volumes = Rivalled(Depot & Title & Volume & Volumes = Known))
@@ -119,7 +126,7 @@ Depot & Path & Title & Volume -> Cited | Fault
       & IsOusting(Depot & Title & Volumes = Implied) = False
       & Length(Modular) != 0
       & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
-  Fault = Unfound(Path & Title) when Length(BarePlaces) = 0 & Length(Modular) = 0
+  Fault = Unfound(Path & Title & Volume) when Length(BarePlaces) = 0 & Length(Modular) = 0
   Implied = Implied(Depot & Title & Volume)
   Modular = Modular(Depot & Lodging(Volume) & Path & Title)
 
@@ -129,14 +136,18 @@ Depot & Title & Volume & Volumes -> Rivalled
   Rivalled = Volumes when Length(Volumes) = 0
 
 Depot & Title & Volume & Volumes -> Singled | Fault
-  Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes) & Title)
+  Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes) & Title & Volume)
     when IsOneFamily = False & Length(Shapes(Title & Volumes)) > 1
   IsOneFamily = (Length(Filtered(Volumes & IsCommon(Lodging(Volume)) = False)) = 0)
   Singled = Find(IsStray = False & Path = "" & Volumes)
     when IsOneFamily | Length(Shapes(Title & Volumes)) <= 1
 
 Depot & Title & Volume & Volumes -> Unrivalled | Fault
-  Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes = (Volumes then Rivals)) & Title)
+  Fault = Ambiguity(
+    Paths = Paths(Depot & Lodging(Volume) & Volumes = (Volumes then Rivals))
+    & Title
+    & Volume
+  )
     when Length(Rivals) != 0
   Rivals = Rivals(Depot & Title & Volume & Volumes)
   Unrivalled = Singled(Depot & Title & Volume & Volumes) when Length(Rivals) = 0
@@ -197,25 +208,28 @@ Outer = Find
 Own = Volumes
 Ownership = Fault
 
-Path & Title -> Ownership
+Path & Title & Volume -> Ownership
   Ownership = Fault(
-    Message = "`{Path}` is this file's own folder: write `{Cored(Title)}`"
+    Berth(Volume)
+    & Message = "`{Path}` is this file's own folder: write `{Cored(Title)}`"
     & Node = Word("{Path}.{Cored(Title)}")
   )
 
-Path & Title -> Unfound
+Path & Title & Volume -> Unfound
   Unfound = Fault(
-    Message = "`{Cored(Title)} from {Path}`: no module `{Path}` declares `{Cored(Title)}` — a path names a folder from its package's root, behind the package's name when it is another package"
+    Berth(Volume)
+    & Message = "`{Cored(Title)} from {Path}`: no module `{Path}` declares `{Cored(Title)}` — a path names a folder from its package's root, behind the package's name when it is another package"
     & Node = Word(Cored(Title))
   )
 
 Paths = List(Text)
 
-Paths & Title -> Ambiguity
+Paths & Title & Volume -> Ambiguity
   Ambiguity = Fault(
-    Message = "`{Cored(Title)}` is ambiguous: more than one module declares it — import the one meant (`{
-      Joint(Mark = "` or `" & Texts = List(Paths & (Text -> Text = "{Cored(Title)} from {Text}")))
-    }`)"
+    Berth(Volume)
+    & Message = "`{Cored(Title)}` is ambiguous: more than one module declares it — import the one meant (`{
+        Joint(Mark = "` or `" & Texts = List(Paths & (Text -> Text = "{Cored(Title)} from {Text}")))
+      }`)"
     & Node = Word(Cored(Title))
   )
 

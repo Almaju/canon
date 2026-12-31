@@ -1,27 +1,26 @@
 Joint & Mark & Texts & Unique from written
 
-DealtRanks = RowRanks
-KnownPages = ToldRows
+KnownPages = ReadRows
 
-KnownRanks & SoughtRank -> RankPlace
+KnownRanks & WantedRank -> RankPlace
   RankPlace = 1 when First(KnownRanks) = Nothing
-  RankPlace = 1 when First(KnownRanks) = RowRank & RowRank = SoughtRank
-  RankPlace = RankPlace(KnownRanks = Skipped(KnownRanks & 1) & SoughtRank) + 1
-    when First(KnownRanks) = RowRank & RowRank != SoughtRank
+  RankPlace = 1 when First(KnownRanks) = RowRank & RowRank = WantedRank
+  RankPlace = RankPlace(KnownRanks = Skipped(KnownRanks & 1) & WantedRank) + 1
+    when First(KnownRanks) = RowRank & RowRank != WantedRank
 
 KnownRanks & WaveRanks -> KnownPages
   KnownPages = List(
     Filtered(WaveRanks & Contains(List = KnownRanks & RowRank))
-    & (RowRank -> ToldRow
-        = PlacedPage(PageRef = "7.{RankPlace(KnownRanks & SoughtRank = RowRank)}" & RowRank)
+    & (RowRank -> ReadRow
+        = PlacedPage(PageRef = "7.{RankPlace(KnownRanks & WantedRank = RowRank)}" & RowRank)
       )
   )
 
-LoadScene = LoadSettings & LoadState & ShelfRows
+LoadContext = LoadSettings & LoadState & ShelfRows
 
-LoadScene & SurveyPart -> SurveyJob
-  SurveyJob = Sheaf(
-    SheafTexts = ("{SurveyPhase(LoadSettings(LoadScene) & ReadOrigin(SurveyPart))}"
+LoadContext & SurveyPart -> SurveyJob
+  SurveyJob = Packed(
+    Pieces = ("{SurveyPhase(LoadSettings(LoadContext) & ReadOrigin(SurveyPart))}"
        then "@#6"
        then OwnerPiece(ReadOrigin(SurveyPart))
        then "@={
@@ -30,28 +29,28 @@ LoadScene & SurveyPart -> SurveyJob
                 & Texts = List(
                     RowRanks(SurveyPart)
                     & (RowRank -> Text
-                        = SeenBerth(ReadOrigin(SurveyPart) & RowRank & ShelfRows(LoadScene))
+                        = SeenLocation(ReadOrigin(SurveyPart) & RowRank & ShelfRows(LoadContext))
                       )
                   )
               )
             }"
-       then SourcePiece(ReadOrigin(SurveyPart) & ShelfRows(LoadScene)))
+       then SourcePiece(ReadOrigin(SurveyPart) & ShelfRows(LoadContext)))
   )
 
-LoadScene & UnreadRanks -> SurveyParts
+LoadContext & UnreadRanks -> SurveyParts
   SurveyParts = Folded(
     Unique(
-      Texts = List(UnreadRanks & (RowRank -> Text = ReadOrigin(RowRank & ShelfRows(LoadScene))))
+      Texts = List(UnreadRanks & (RowRank -> Text = ReadOrigin(RowRank & ShelfRows(LoadContext))))
     )
     & SurveyParts = List(SurveyPart)()
     & (SurveyParts & Text -> SurveyParts
         = SurveyParts
             then SurveyParts(
-                   ReaderCount(LoadSettings(LoadScene))
+                   ReaderCount(LoadSettings(LoadContext))
                    & ReadOrigin = Text
                    & RowRanks = SizedRanks(
-                       RowRanks = Filtered(UnreadRanks & ReadOrigin(RowRank & ShelfRows(LoadScene)) = Text)
-                       & ShelfRows(LoadScene)
+                       RowRanks = Filtered(UnreadRanks & ReadOrigin(RowRank & ShelfRows(LoadContext)) = Text)
+                       & ShelfRows(LoadContext)
                      )
                  )
       )
@@ -72,10 +71,10 @@ PageNth & RowRanks & SlotCount -> PlacedPages
     = List(PlacedPage(PageRef = "{SlotCount}.{PageNth}" & RowRank))
         then PlacedPages(PageNth = PageNth + 1 & RowRanks = Skipped(RowRanks & 1) & SlotCount)
     when First(RowRanks) = RowRank
-  PlacedPages = List(ToldRow)() when First(RowRanks) = Nothing
+  PlacedPages = List(ReadRow)() when First(RowRanks) = Nothing
 
 PageRef & RowRank -> PlacedPage
-  PlacedPage = ToldRow(FaultPlea = "" & PageRef & SolvedRef = "" & ToldRank = RowRank)
+  PlacedPage = ReadRow(FaultText = "" & PageRef & ReadRank = RowRank & SolvedRef = "")
 
 PartCount = Int
 
@@ -84,21 +83,21 @@ PartCount & PartNth & ReadOrigin & RowRanks -> SurveyParts
     = List(
           SurveyPart(
             ReadOrigin
-            & RowRanks = DealtRanks(PartCount & RowRanks = Skipped(RowRanks & PartNth - 1))
+            & RowRanks = SharedRanks(PartCount & RowRanks = Skipped(RowRanks & PartNth - 1))
           )
         )
         then SurveyParts(PartCount & PartNth = PartNth + 1 & ReadOrigin & RowRanks)
     when PartNth <= PartCount
   SurveyParts = List(SurveyPart)() when PartNth > PartCount
 
-PartCount & RowRanks -> DealtRanks
-  DealtRanks = List(RowRank) then DealtRanks(PartCount & RowRanks = Skipped(RowRanks & PartCount))
+PartCount & RowRanks -> SharedRanks
+  SharedRanks = List(RowRank) then SharedRanks(PartCount & RowRanks = Skipped(RowRanks & PartCount))
     when First(RowRanks) = RowRank
-  DealtRanks = List(RowRank)() when First(RowRanks) = Nothing
+  SharedRanks = List(RowRank)() when First(RowRanks) = Nothing
 
 PartNth = Int
-PlacedPage = ToldRow
-PlacedPages = ToldRows
+PlacedPage = ReadRow
+PlacedPages = ReadRows
 RankPlace = Int
 RankedSize = Int
 ReadOrigin = Text
@@ -107,10 +106,11 @@ ReadOrigin & ReaderCount & RowRanks -> SurveyParts
   PartCount = Minimum(Quotient(Length(RowRanks) + 31 & 32) & ReaderCount)
   SurveyParts = SurveyParts(PartCount & PartNth = 1 & ReadOrigin & RowRanks)
 
-ReadOrigin & RowRank & ShelfRows -> SeenBerth
-  SeenBerth = "" when At(ShelfRows & RowRank) = Nothing
-  SeenBerth = ":{RowPlace(ShelfRow)}" when At(ShelfRows & RowRank) = ShelfRow & ReadOrigin != ""
-  SeenBerth = Text(RowBerth(ShelfRow)) when At(ShelfRows & RowRank) = ShelfRow & ReadOrigin = ""
+ReadOrigin & RowRank & ShelfRows -> SeenLocation
+  SeenLocation = "" when At(ShelfRows & RowRank) = Nothing
+  SeenLocation = ":{RowPlace(ShelfRow)}" when At(ShelfRows & RowRank) = ShelfRow & ReadOrigin != ""
+  SeenLocation = Text(RowLocation(ShelfRow))
+    when At(ShelfRows & RowRank) = ShelfRow & ReadOrigin = ""
 
 ReadOrigin & ShelfRow -> SeenOrigin
   SeenOrigin = "@=" when "{RowOrigin(ShelfRow)}" = "{ReadOrigin}"
@@ -119,12 +119,12 @@ ReadOrigin & ShelfRow -> SeenOrigin
 ReadOrigin & ShelfRows -> SourcePiece
   SourcePiece = "#1" when ReadOrigin = ""
   SourcePiece = "({
-    Sheaf(
-      SheafTexts = Folded(
+    Packed(
+      Pieces = Folded(
         Filtered(ShelfRows & RowOrigin(ShelfRow) != "")
-        & SheafTexts = List(Text)()
-        & (SheafTexts & ShelfRow -> SheafTexts
-            = SheafTexts
+        & Pieces = List(Text)()
+        & (Pieces & ShelfRow -> Pieces
+            = Pieces
                 then SeenOrigin(ReadOrigin & ShelfRow)
                 then "@#1.{3 * RowRank(ShelfRow) - 1}"
                 then "@#1.{3 * RowRank(ShelfRow)}"
@@ -154,8 +154,9 @@ RowRanks & ShelfRows -> SizedRanks
     & (Int -> RowRank = 100000 - Remainder(Int & 100000))
   )
 
-SeenBerth = Text
+SeenLocation = Text
 SeenOrigin = Text
+SharedRanks = RowRanks
 SizedRanks = RowRanks
 
 SlotCount & SurveyParts -> PlacedPages
@@ -163,12 +164,12 @@ SlotCount & SurveyParts -> PlacedPages
     = PlacedPages(PageNth = 1 & RowRanks(SurveyPart) & SlotCount = SlotCount + 1)
         then PlacedPages(SlotCount = SlotCount + 1 & SurveyParts = Skipped(SurveyParts & 1))
     when First(SurveyParts) = SurveyPart
-  PlacedPages = List(ToldRow)() when First(SurveyParts) = Nothing
+  PlacedPages = List(ReadRow)() when First(SurveyParts) = Nothing
 
-SoughtRank = RowRank
 SourcePiece = Text
 SurveyJob = Text
 SurveyPart = ReadOrigin & RowRanks
 SurveyParts = List(SurveyPart)
 SurveyPhase = Text
 UnreadRanks = RowRanks
+WantedRank = RowRank

@@ -1,4 +1,4 @@
-AfterText & BeforeText & Sheaf & SheafTexts from score
+AfterText & BeforeText & Packed & Pieces from score
 IsPackageFolder & UrnParts from shelf
 Nth & Sheet & Sheets from canonc
 
@@ -34,12 +34,12 @@ Package -> Fault
 Packages = List(Package)
 
 Packages -> PinnedSheets
-  PinnedSheets = Sheaf(
-    SheafTexts = List(
+  PinnedSheets = Packed(
+    Pieces = List(
       Packages
       & (Package -> Text
-          = Sheaf(
-              SheafTexts = ("{Name(Package)}"
+          = Packed(
+              Pieces = ("{Name(Package)}"
                  then "{Owner(Package)}"
                  then "{Path(Package)}"
                  then "{Place(Package)}"

@@ -1,0 +1,114 @@
+GoalName & GoalPath & ProgramJob from program
+Jobs & NextInputs & NextStep & Turn from score
+Nth & Sheet & Sheets from canonc
+
+AddPlace = Place
+AnswerTurn = Turn
+
+CommandLine -> AnswerTurn
+  AnswerTurn = HelpTurn(CommandLine) when IsWorking = False
+  AnswerTurn = LineTurn(CommandLine) when IsWorking
+  IsWorking
+    = (IsHelping(CommandLine) = False
+         & VerbKind(Verb(CommandLine)) = ("piece" | "target" | "tool" | "toolchain"))
+
+CommandLine -> HelpTurn
+  HelpJob = HostJob(HostCall = "say" & HostWords = List(HelpText(Verb(CommandLine))))
+  HelpTurn = EndingTurn(
+    EndCode = 1
+    & HostJobs = (HostJob(
+           HostCall = "warn"
+           & HostWords = List(Text("error: unknown command `{Verb(CommandLine)}`\n"))
+         )
+         then HelpJob)
+  )
+    when VerbKind(Verb(CommandLine)) = "unknown"
+  HelpTurn = EndingTurn(EndCode = 0 & HostJobs = List(HelpJob))
+    when VerbKind(Verb(CommandLine)) != ("none" | "unknown")
+  HelpTurn = EndingTurn(EndCode = 1 & HostJobs = List(HelpJob))
+    when VerbKind(Verb(CommandLine)) = "none"
+
+CommandLine -> LineTurn
+  LineTurn = FaultTurn(TargetFault = ArgumentFault(CommandLine))
+    when ArgumentFault(CommandLine) != ""
+  LineTurn = PieceTurn(CommandLine)
+    when ArgumentFault(CommandLine) = "" & VerbKind(Verb(CommandLine)) = "piece"
+  LineTurn = Turn(
+    Jobs = List(HostJob(HostCall = "look" & HostWords = List(Text(Target(CommandLine)))))
+    & NextInputs = (Text("1") then "2")
+    & NextStep = "command looked"
+  )
+    when ArgumentFault(CommandLine) = ""
+      & VerbKind(Verb(CommandLine)) != ("piece" | "tool" | "toolchain")
+  LineTurn = Turn(
+    Jobs = List(HostJob(HostCall = "toolchains" & HostWords = List(Text)()))
+    & NextInputs = (Text("1") then "2")
+    & NextStep = "command toolchain"
+  )
+    when ArgumentFault(CommandLine) = "" & VerbKind(Verb(CommandLine)) = "toolchain"
+  LineTurn = Turn(
+    Jobs = List(ProgramJob(GoalName = "read" & GoalPath = Text(Target(CommandLine))))
+    & NextInputs = (Text("1") then "2")
+    & NextStep = "command tooled"
+  )
+    when ArgumentFault(CommandLine) = "" & VerbKind(Verb(CommandLine)) = "tool"
+
+CommandLine -> PieceTurn
+  AddPlace = SettledPlace(Place = "{FirstWord(CommandWords = Arguments(CommandLine))}")
+  PieceTurn = StartedBinding(CommandLine) when Verb(CommandLine) != ("add" | "doc")
+  PieceTurn = Turn(
+    Jobs = (HostJob(HostCall = "look" & HostWords = List(Text(Target(CommandLine))))
+       then HostJob(HostCall = "files" & HostWords = (Text(Target(CommandLine)) then ".can")))
+    & NextInputs = (Text("1") then "2" then "3")
+    & NextStep = "doc asked"
+  )
+    when Verb(CommandLine) = "doc"
+  PieceTurn = Turn(
+    Jobs = (HostJob(HostCall = "stock" & HostWords = List(Text)())
+       then HostJob(HostCall = "look" & HostWords = List(Text(AddPlace)))
+       then HostJob(HostCall = "root" & HostWords = List(Text(AddPlace))))
+    & NextInputs = (Text("1") then "2" then "3" then "4")
+    & NextStep = "add asked"
+  )
+    when Verb(CommandLine) = "add"
+
+HelpJob = HostJob
+HelpText = Text
+HelpTurn = Turn
+
+HostCall & MessageText -> MessageJobs
+  MessageJobs = List(HostJob(HostCall & HostWords = List(Text(MessageText)))) when MessageText != ""
+  MessageJobs = List(HostJob)() when MessageText = ""
+
+IsWorking = Bool
+LineTurn = Turn
+MessageJobs = HostJobs
+MessageText = Text
+PieceTurn = Turn
+
+Place -> SettledPlace
+  SettledPlace = "." when Place = ""
+  SettledPlace = Place when Place != ""
+
+ReportTurn = Turn
+SettledPlace = Place
+ToolReport = List(Text)
+
+ToolReport -> ReportTurn
+  ReportTurn = EndingTurn(
+    EndCode = 0
+    & HostJobs = MessageJobs(HostCall = "say" & MessageText = Sheet(Nth = 2 & Sheets = ToolReport))
+  )
+    when Sheet(Nth = 1 & Sheets = ToolReport) != ""
+  ReportTurn = EndingTurn(EndCode = 1 & HostJobs = List(HostJob)())
+    when Sheet(Nth = 1 & Sheets = ToolReport) = ""
+
+Verb -> HelpText
+  HelpText = Text(AddHelp()) when Verb = "add"
+  HelpText = Text(BindgenHelp()) when Verb = "bindgen"
+  HelpText = Text(DocHelp()) when Verb = "doc"
+  HelpText = Text(GeneralHelp())
+    when Verb != ("add" | "bindgen" | "doc" | "install" | "upgrade" | "use")
+  HelpText = Text(InstallHelp()) when Verb = "install"
+  HelpText = Text(UpgradeHelp()) when Verb = "upgrade"
+  HelpText = Text(UseHelp()) when Verb = "use"

@@ -1,57 +1,56 @@
-RowRank & RowRanks & Sheaf & SheafTexts from score
+Packed & Pieces & RowRank & RowRanks from score
 
-FileNeeds = Text
-GrownScan = LaidScan
-
-HeadBerth & NeededLines -> FileNeeds
+FileLocation & NeededLines -> FileNeeds
   FileNeeds = Folded(
-    Filtered(NeededLines & StartsWith(Text & "{HeadBerth} "))
+    Filtered(NeededLines & StartsWith(Text & "{FileLocation} "))
     & FileNeeds = ""
     & (FileNeeds & Text -> FileNeeds
-        = "{FileNeeds}{Substring(Text & From = Length(HeadBerth) + 2 & To = Length(Text))}\n"
+        = "{FileNeeds}{Substring(Text & From = Length(FileLocation) + 2 & To = Length(Text))}\n"
       )
   )
 
-HeadRow & LaidNth & LaidScan & LaidSize & LaidSlot & RowRank -> GrownScan
-  GrownScan = LaidScan(
+FileNeeds = Text
+
+FileRow & LaidNth & LaidScan & LaidSize & LaidSlot & RowRank -> WithLaidFile
+  WithLaidFile = LaidScan(
     LaidFiles = (LaidFiles(LaidScan)
-       then LaidFile(HeadRow & LaidNth & LaidSlot & OwnedNth = OwnedNth(LaidScan) & RowRank))
+       then LaidFile(FileRow & LaidNth & LaidSlot & OwnedNth = OwnedNth(LaidScan) & RowRank))
     & LaidNth
     & LaidSize
     & LaidSlot
     & OwnedNth = OwnedNth(LaidScan) + 1
   )
 
-HeadRow -> IsLaidOut
+FileRow -> IsLaidOut
   IsLaidOut
-    = (Contains(Text(HeadPath(HeadRow)) & "@") = False
-         & EndsWith(Text(HeadPath(HeadRow)) & ".md") = False)
+    = (Contains(Text(FilePath(FileRow)) & "@") = False
+         & EndsWith(Text(FilePath(FileRow)) & ".md") = False)
 
-HeadRows & LaidScan & RowRank -> SteppedScan
-  IsFull = (LaidNth(LaidScan) = 0 | LaidSize(LaidScan) + HeadSize(HeadRow) >= 262144)
-  PassedScan = LaidScan(LaidScan & OwnedNth = OwnedNth(LaidScan) + 1)
-  SteppedScan = GrownScan(
-    HeadRow
+FileRows & LaidScan & RowRank -> NextScan
+  IsFull = (LaidNth(LaidScan) = 0 | LaidSize(LaidScan) + FileSize(FileRow) >= 262144)
+  NextScan = SkippedScan when At(FileRows & RowRank) = FileRow & IsLaidOut(FileRow) = False
+  NextScan = SkippedScan when At(FileRows & RowRank) = Nothing
+  NextScan = WithLaidFile(
+    FileRow
     & LaidNth = 1
     & LaidScan
-    & LaidSize = HeadSize(HeadRow)
+    & LaidSize = FileSize(FileRow)
     & LaidSlot = LaidSlot(LaidScan) + 1
     & RowRank
   )
-    when At(HeadRows & RowRank) = HeadRow & IsFull & IsLaidOut(HeadRow)
-  SteppedScan = GrownScan(
-    HeadRow
+    when At(FileRows & RowRank) = FileRow & IsFull & IsLaidOut(FileRow)
+  NextScan = WithLaidFile(
+    FileRow
     & LaidNth = LaidNth(LaidScan) + 1
     & LaidScan
-    & LaidSize = LaidSize(LaidScan) + HeadSize(HeadRow)
+    & LaidSize = LaidSize(LaidScan) + FileSize(FileRow)
     & LaidSlot(LaidScan)
     & RowRank
   )
-    when At(HeadRows & RowRank) = HeadRow & IsFull = False & IsLaidOut(HeadRow)
-  SteppedScan = PassedScan when At(HeadRows & RowRank) = HeadRow & IsLaidOut(HeadRow) = False
-  SteppedScan = PassedScan when At(HeadRows & RowRank) = Nothing
+    when At(FileRows & RowRank) = FileRow & IsFull = False & IsLaidOut(FileRow)
+  SkippedScan = LaidScan(LaidScan & OwnedNth = OwnedNth(LaidScan) + 1)
 
-HeadRows & RowRanks -> LaidFiles
+FileRows & RowRanks -> LaidFiles
   LaidFiles = LaidFiles(
     Folded(
       RowRanks
@@ -62,26 +61,26 @@ HeadRows & RowRanks -> LaidFiles
           & LaidSlot = 11
           & OwnedNth = 1
         )
-      & (LaidScan & RowRank -> LaidScan = SteppedScan(HeadRows & LaidScan & RowRank))
+      & (LaidScan & RowRank -> LaidScan = NextScan(FileRows & LaidScan & RowRank))
     )
   )
 
 IsFull = Bool
 IsLaidOut = Bool
-LaidFile = HeadRow & LaidNth & LaidSlot & OwnedNth & RowRank
+LaidFile = FileRow & LaidNth & LaidSlot & OwnedNth & RowRank
 LaidFiles = List(LaidFile)
 
 LaidFiles & LaidSlot & NeededLines -> LayoutJobs
   LayoutJobs
-    = Sheaf(
-          SheafTexts = Folded(
+    = Packed(
+          Pieces = Folded(
             Filtered(LaidFiles & LaidSlot(LaidFile) = LaidSlot)
-            & SheafTexts = List(Text("layout"))
-            & (LaidFile & SheafTexts -> SheafTexts
-                = SheafTexts
+            & Pieces = List(Text("layout"))
+            & (LaidFile & Pieces -> Pieces
+                = Pieces
                     then "@#5.3.{3 * RowRank(LaidFile)}"
                     then "@#8.7.{3 * OwnedNth(LaidFile) - 1}"
-                    then "@={FileNeeds(HeadBerth(HeadRow(LaidFile)) & NeededLines)}"
+                    then "@={FileNeeds(FileLocation(FileRow(LaidFile)) & NeededLines)}"
               )
           )
         )
@@ -102,6 +101,7 @@ LaidSlot = Int
 LastSlot = LaidSlot
 LayoutJobs = List(Text)
 NeededLines = List(Text)
+NextScan = LaidScan
 OwnedNth = Int
-PassedScan = LaidScan
-SteppedScan = LaidScan
+SkippedScan = LaidScan
+WithLaidFile = LaidScan

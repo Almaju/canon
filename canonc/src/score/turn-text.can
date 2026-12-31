@@ -1,24 +1,17 @@
-AddMovement & AddStep & BindingMovement & BindingStep & CommandMovement & CommandStep & DocMovement & DocStep from command
+AddStep & AddTurn & BindingStep & BindingTurn & CommandStep & CommandTurn & DocStep & DocTurn from command
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
-PinMovement & Step from pins
-ProgramMovement & ProgramStep from program
-ShelfMovement & ShelfStep from shelf
-SightMovement & SightStep from editor
+PinTurn & Step from pins
+ProgramStep & ProgramTurn from program
+ShelfStep & ShelfTurn from shelf
+SightStep & SightTurn from editor
 
-Movement -> Score
-  Score = Sheaf(
-    SheafTexts = (List(Text(Baton(Movement)))
-       then Joint(Mark = "\n" & Texts = ShownRefs(Movement))
-       then JobTexts(Movement))
-  )
+PartName = Text
 
-Score = Text
-ScoreName = Text
-
-Sheets -> Score
-  Score = ""
-    when ScoreName
+Sheets -> TurnText
+  PartName = BeforeText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+  TurnText = ""
+    when PartName
       != ("add"
             | "binding"
             | "command"
@@ -29,74 +22,80 @@ Sheets -> Score
             | "shelf"
             | "sight"
             | "verdict")
-  Score = Score(
-    Movement = AddMovement(
+  TurnText = TurnText(
+    Turn = AddTurn(
       AddStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
       & Sheets = Skipped(Sheets & 1)
     )
   )
-    when ScoreName = "add"
-  Score = Score(
-    Movement = BindingMovement(
+    when PartName = "add"
+  TurnText = TurnText(
+    Turn = BindingTurn(
       BindingStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
       & Sheets = Skipped(Sheets & 1)
     )
   )
-    when ScoreName = "binding"
-  Score = Score(
-    Movement = CommandMovement(
+    when PartName = "binding"
+  TurnText = TurnText(
+    Turn = CommandTurn(
       CommandStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
       & Sheets = Skipped(Sheets & 1)
     )
   )
-    when ScoreName = "command"
-  Score = Score(
-    Movement = DocMovement(
+    when PartName = "command"
+  TurnText = TurnText(
+    Turn = DocTurn(
       DocStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
       & Sheets = Skipped(Sheets & 1)
     )
   )
-    when ScoreName = "doc"
-  Score = Score(
-    Movement = LoadMovement(
+    when PartName = "doc"
+  TurnText = TurnText(
+    Turn = LoadTurn(
       LoadStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
       & Sheets = Skipped(Sheets & 1)
     )
   )
-    when ScoreName = "load"
-  Score = Score(
-    Movement = PinMovement(
+    when PartName = "load"
+  TurnText = TurnText(
+    Turn = PinTurn(
       Sheets = Skipped(Sheets & 1)
       & Step = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
     )
   )
-    when ScoreName = "pins"
-  Score = Score(
-    Movement = ProgramMovement(
+    when PartName = "pins"
+  TurnText = TurnText(
+    Turn = ProgramTurn(
       ProgramStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
       & Sheets = Skipped(Sheets & 1)
     )
   )
-    when ScoreName = "program"
-  Score = Score(
-    Movement = ShelfMovement(
+    when PartName = "program"
+  TurnText = TurnText(
+    Turn = ShelfTurn(
       Sheets = Skipped(Sheets & 1)
       & ShelfStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
     )
   )
-    when ScoreName = "shelf"
-  Score = Score(
-    Movement = SightMovement(
+    when PartName = "shelf"
+  TurnText = TurnText(
+    Turn = SightTurn(
       Sheets = Skipped(Sheets & 1)
       & SightStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
     )
   )
-    when ScoreName = "sight"
-  Score = Score(
-    Movement = Verdict(
+    when PartName = "sight"
+  TurnText = TurnText(
+    Turn = Verdict(
       Sheets = Skipped(Sheets & 1)
       & VerdictStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
     )
   )
-    when ScoreName = "verdict"
-  ScoreName = BeforeText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
+    when PartName = "verdict"
+
+Turn -> TurnText
+  TurnText = Packed(
+    Pieces = (List(Text(NextStep(Turn))) then Joint(Mark = "\n" & Texts = NextInputs(Turn)) then Jobs(Turn))
+  )
+
+TurnText = Text

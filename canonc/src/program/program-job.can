@@ -1,8 +1,6 @@
-Sheaf & SheafTexts from score
+Packed & Pieces from score
 
 GoalName & GoalPath -> ProgramJob
-  ProgramJob = Sheaf(
-    SheafTexts = ("*program" then "@({Sheaf(SheafTexts = ("@={GoalName}" then "@={GoalPath}"))}")
-  )
+  ProgramJob = Packed(Pieces = ("*program" then "@({Packed(Pieces = ("@={GoalName}" then "@={GoalPath}"))}"))
 
 ProgramJob = Text

@@ -1,0 +1,269 @@
+AfterText & BeforeText & Jobs & NextInputs & NextStep & Packed & Pieces & RankLine & RowRank & RowRanks & Turn from score
+HostCall & HostJob & HostJobs & HostWords from command
+Joint & Mark & Texts from written
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+AroundFault = Text
+AroundTurn = Turn
+BindingJob = Text
+BlockCount = Int
+
+BlockCount & EntryNth & GoalName -> TestRefs
+  TestRefs = "0" then "0" then "0" then "0" when IsTesting(GoalName) = False
+  TestRefs = "8.6.2" then "8.6.6" then "8.5.{BlockCount}.4" then "8.7.{3 * EntryNth}"
+    when IsTesting(GoalName)
+
+BlockCount & EntryNth & LaidFiles & NeededLines & ProgramLine -> LayingTurn
+  LayingTurn = PlainTurn(
+    NextInputs = List("({Packed(Pieces = ("@#8.6.2" then "@#8.6.3" then "@#4.10" then "#11"))}")
+  )
+    when GoalName(ProgramLine) = "roster"
+  LayingTurn = Turn(
+    Jobs = LayoutJobs(LaidFiles & NeededLines)
+    & NextInputs = (Text("1")
+         then "5.2"
+         then "8.3"
+         then "8.6.5"
+         then TestRefs(BlockCount & EntryNth & GoalName(ProgramLine))
+         then List(LaidFiles & (LaidFile -> Text = "{LaidSlot(LaidFile)}.{LaidNth(LaidFile)}.3")))
+    & NextStep = "program laid {LastSlot(LaidFiles)}"
+  )
+    when GoalName(ProgramLine) != "roster"
+
+BundledJob = Text
+CountMark = Int
+EntryNames = List(Text)
+EntryNth = Int
+EntryRefs = List(Text)
+EntryScope = Text
+FaultRest = Text
+FaultText = Text
+
+FaultText & FileRows -> FaultTurn
+  FaultRest = AfterText(Separator = " " & Text(FaultText))
+  FaultTurn = SpottingTurn(
+    IsCounted = False
+    & SpotJob = SpotJob(
+        Blames = List(
+          Blame(
+            BlameKey = ""
+            & BlamePath = RankPath(FileRows & RowRank)
+            & BlamePlace = Text(BeforeText(Separator = " " & Text = FaultRest))
+            & BlameSource = "#5.3.{3 * RowRank}"
+            & BlameWords = Text(AfterText(Separator = " " & Text = FaultRest))
+          )
+        )
+      )
+    & SpotSlot = 12
+  )
+  RowRank = PlainNumber(Text = BeforeText(Separator = " " & Text(FaultText)))
+
+FaultTurn = Turn
+
+FileRows & GoalName & RowRanks -> GoalFiles
+  GoalFiles = LaidFiles(FileRows & RowRanks) when IsLaying(GoalName)
+  GoalFiles = List(LaidFile)() when IsLaying(GoalName) = False
+
+FileRows & ProgramLine & Sheets -> RefusedTurn
+  RefusedTurn = SpottingTurn(
+    IsCounted = False
+    & SpotJob = Packed(
+        Pieces = ("spotted"
+           then "@={WantedText}"
+           then List(
+                  RowRanks(RankLine = Sheet(Nth = 6 & Sheets))
+                  & (RowRank -> Text
+                      = "@({
+                          Packed(
+                            Pieces = ("@={RankPath(FileRows & RowRank)}"
+                               then "@#5.3.{3 * RowRank}"
+                               then "@={Sheet(Nth = 4 & Sheets)}")
+                          )
+                        }"
+                    )
+                ))
+      )
+    & SpotSlot = 12
+  )
+    when WantedText != ""
+  RefusedTurn = StoppedTurn(ProgramLine & StopWords = Text(Sheet(Nth = 4 & Sheets)))
+    when WantedText = ""
+  WantedText = Trimmed(Sheet(Nth = 5 & Sheets))
+
+FileRows & ProgramLine -> ReadTurn
+  EntryRefs = Folded(
+    Filtered(FileRows & FileEntry(FileRow) != "")
+    & EntryRefs = List(Text)()
+    & (EntryRefs & FileRow -> EntryRefs = EntryRefs then "@#8.{Length(EntryRefs) + 2}")
+  )
+  ReadTurn = PlainTurn(NextInputs = List("({Packed(Pieces = ("@=+" then EntryRefs))}"))
+    when GoalName(ProgramLine) != "worlds"
+  ReadTurn = Turn(
+    Jobs = List(Packed(Pieces = ("worlds" then EntryRefs)))
+    & NextInputs = ("1" then "4.2" then "12")
+    & NextStep = "program marked"
+  )
+    when GoalName(ProgramLine) = "worlds"
+
+FileRows & RowRank -> IsEntry
+  IsEntry = (FileEntry(FileRow) != "") when At(FileRows & RowRank) = FileRow
+  IsEntry = False when At(FileRows & RowRank) = Nothing
+
+FileRows & RowRank -> RankPath
+  RankPath = "" when At(FileRows & RowRank) = Nothing
+  RankPath = Text(FilePath(FileRow)) when At(FileRows & RowRank) = FileRow
+
+FileRows & RowRanks -> EntryNth
+  EntryNth = 1 when First(RowRanks) = Nothing
+  EntryNth = 1 when First(RowRanks) = RowRank & IsEntry(FileRows & RowRank)
+  EntryNth = EntryNth(FileRows & RowRanks = Skipped(RowRanks & 1)) + 1
+    when First(RowRanks) = RowRank & IsEntry(FileRows & RowRank) = False
+
+FileRows -> BundledJob
+  BundledJob = HostJob(
+    HostCall = "aboard"
+    & HostWords = List(
+        Filtered(FileRows & FileOrigin(FileRow) = "canon")
+        & (FileRow -> Text = Text(FilePlace(FileRow)))
+      )
+  )
+
+GoalFiles = LaidFiles
+
+GoalName -> BindingJob
+  BindingJob = Packed(Pieces = ("*binding" then "@({Packed(Pieces = ("@=renew" then "@#2"))}"))
+    when IsBinding(GoalName)
+  BindingJob = Packed(Pieces = List(Text("!-"))) when IsBinding(GoalName) = False
+
+GoalName -> EntryScope
+  EntryScope = "" when GoalName != "worlds"
+  EntryScope = "all" when GoalName = "worlds"
+
+GoalName -> LoadJob
+  LoadJob = Packed(
+    Pieces = ("*load"
+       then "@({Packed(Pieces = ("#5.3" then "#6.1"))}"
+       then "@#4.2.2"
+       then "@({Packed(Pieces = ("#5.4" then "#6.2"))}"
+       then "@#6.3"
+       then "@({
+              Packed(
+                Pieces = ("@={GoalMode(GoalName)}"
+                   then "@#5.5"
+                   then "@={GoalFamilies(GoalName)}"
+                   then "@#4.8"
+                   then "@#7.1")
+              )
+            }"
+       then "@#6.5"
+       then "@#7.2")
+  )
+
+IsCounted & SpotJob & SpotSlot -> SpottingTurn
+  SpottingTurn = Turn(
+    Jobs = List(Text(SpotJob))
+    & NextInputs = ("1" then "{SpotSlot}")
+    & NextStep = "program spotted {CountMark(IsCounted)}"
+  )
+
+IsCounted -> CountMark
+  CountMark = 0 when IsCounted = False
+  CountMark = 1 when IsCounted
+
+IsEntry = Bool
+IsReady = Bool
+LayingTurn = Turn
+LoadJob = Text
+LoadedTurn = Turn
+OwnedRanks = RowRanks
+PlacedTurn = Turn
+
+ProgramLine & Sheets -> LoadedTurn
+  FileRows = FileRows(Sheets(Text = Sheet(Nth = 2 & Sheets)))
+  LoadedTurn = FaultTurn(FileRows & FaultText = Text(Sheet(Nth = 4 & Sheets)))
+    when Sheet(Nth = 3 & Sheets) = "fault"
+  LoadedTurn = LayingTurn(
+    BlockCount = Length(Lines(Sheet(Nth = 4 & Sheets)))
+    & EntryNth(FileRows & RowRanks = OwnedRanks)
+    & LaidFiles = GoalFiles(GoalName(ProgramLine) & FileRows & RowRanks = OwnedRanks)
+    & NeededLines = Lines(Sheet(Nth = 6 & Sheets))
+    & ProgramLine
+  )
+    when Sheet(Nth = 3 & Sheets) = "loaded" & Sheet(Nth = 7 & Sheets) = ""
+  LoadedTurn = ReadTurn(FileRows & ProgramLine) when Sheet(Nth = 3 & Sheets) = "read"
+  LoadedTurn = RefusedTurn(FileRows & ProgramLine & Sheets) when Sheet(Nth = 3 & Sheets) = "refused"
+  LoadedTurn = StoppedTurn(ProgramLine & StopWords = "the loader stopped on this program")
+    when Sheet(Nth = 3 & Sheets) != ("fault" | "loaded" | "read" | "refused")
+  LoadedTurn = StoppedTurn(ProgramLine & StopWords = Text(Sheet(Nth = 7 & Sheets)))
+    when Sheet(Nth = 3 & Sheets) = "loaded" & Sheet(Nth = 7 & Sheets) != ""
+  OwnedRanks = RowRanks(RankLine = Sheet(Nth = 5 & Sheets))
+
+ProgramLine & Sheets -> PlacedTurn
+  AroundFault = Text(Sheet(Nth = 3 & Sheets))
+  IsReady = (IsBinding(GoalName(ProgramLine)) = False | Sheet(Nth = 2 & Sheets) = "0")
+  PlacedTurn = FailedTurn(GoalName(ProgramLine) & HostJobs = List(HostJob)()) when IsReady = False
+  PlacedTurn = StoppedTurn(ProgramLine & StopWords = "{AroundFault}")
+    when AroundFault != "" & IsReady
+  PlacedTurn = Turn(
+    Jobs = List(
+      Packed(Pieces = ("*shelf" then "@#4.2" then "@#4.3" then "@#4.4" then "@#4.5" then "@#4.6"))
+    )
+    & NextInputs = ("1" then "5.1" then "5.2")
+    & NextStep = "program shelved"
+  )
+    when AroundFault = "" & IsReady
+
+ProgramLine & Sheets -> ShelvedTurn
+  FileRows = FileRows(Sheets(Text = Sheet(Nth = 3 & Sheets)))
+  ShelvedTurn = PlainTurn(
+    NextInputs = List("({Packed(Pieces = ("@#4.2.2" then "@#5.2" then "@#5.3" then "@#5.5"))}")
+  )
+    when GoalName(ProgramLine) = "near" & Sheet(Nth = 2 & Sheets) = "shelf"
+  ShelvedTurn = StoppedTurn(ProgramLine & StopWords = Text(Sheet(Nth = 3 & Sheets)))
+    when Sheet(Nth = 2 & Sheets) != "shelf"
+  ShelvedTurn = Turn(
+    Jobs = (Text(BundledJob(FileRows))
+       then Packed(Pieces = ("!recall" then "@#4.2.2" then "@#5.3"))
+       then Text(LoadJob(GoalName(ProgramLine)))
+       then Packed(Pieces = ("!retain" then "@#8.1" then "@#8.11"))
+       then Packed(Pieces = ("!wits" then "@#4.7"))
+       then Packed(Pieces = ("drawn" then "@#8.6.2" then "@#10.2")))
+    & NextInputs = ("1" then "5.2" then "8.1" then "8.2" then "8.3" then "8.4" then "10.1")
+    & NextStep = "program loaded"
+  )
+    when GoalName(ProgramLine) != "near" & Sheet(Nth = 2 & Sheets) = "shelf"
+
+ProgramLine & Sheets -> WorldLines
+  EntryNames = Skipped(Sheets(Text = Sheet(Nth = 2 & Sheets)) & 6)
+  WorldLines = Joint(Mark = "\n" & Texts = WorldRows)
+  WorldRows = Folded(
+    Lines(Sheet(Nth = 3 & Sheets))
+    & WorldRows = List(Text)()
+    & (Text & WorldRows -> WorldRows
+        = WorldRows
+            then "{Text} {GoalPath(ProgramLine)}/{
+                   Sheet(Nth = Length(WorldRows) + 1 & Sheets = EntryNames)
+                 }"
+      )
+  )
+
+ProgramLine -> AroundTurn
+  AroundTurn = Turn(
+    Jobs = (Packed(Pieces = ("!root" then "@#1.2"))
+       then Text(BindingJob(GoalName(ProgramLine)))
+       then Packed(Pieces = ("!around" then "@#1.2" then "@={EntryScope(GoalName(ProgramLine))}")))
+    & NextInputs = ("1" then "3" then "4.1")
+    & NextStep = "program placed"
+  )
+
+RankPath = BlamePath
+ReadTurn = Turn
+RefusedTurn = Turn
+ShelvedTurn = Turn
+SpotSlot = Int
+SpottingTurn = Turn
+TestRefs = List(Text)
+WantedText = Text
+WorldLines = Text
+WorldRows = List(Text)

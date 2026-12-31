@@ -1,16 +1,16 @@
-Movement & ShownRefs from score
+NextInputs & Turn from score
 Nth & Sheet & Sheets from canonc
 
 MadeFault = Text
-MadeMovement = Movement
+MadeTurn = Turn
 
-ProgramLine & Sheets -> MadeMovement
+ProgramLine & Sheets -> MadeTurn
   MadeFault = Text(Sheet(Nth = 3 & Sheets))
-  MadeMovement = ErredMovement(
+  MadeTurn = ErrorTurn(
     GoalName(ProgramLine)
     & StopWords = "no tests found in `{GoalPath(ProgramLine)}`: write an example (`Uppercase(\"GoodBye\") = \"GOODBYE\"`)"
   )
     when IsTesting(GoalName(ProgramLine)) & MadeFault = "nothing"
-  MadeMovement = ErredMovement(GoalName(ProgramLine) & StopWords = "{MadeFault}")
+  MadeTurn = ErrorTurn(GoalName(ProgramLine) & StopWords = "{MadeFault}")
     when (IsTesting(GoalName(ProgramLine)) = False | MadeFault != "nothing") & MadeFault != ""
-  MadeMovement = PlainMovement(ShownRefs = List("=+{Sheet(Nth = 2 & Sheets)}")) when MadeFault = ""
+  MadeTurn = PlainTurn(NextInputs = List("=+{Sheet(Nth = 2 & Sheets)}")) when MadeFault = ""

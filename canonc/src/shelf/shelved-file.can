@@ -1,4 +1,4 @@
-BeforeText & Sheaf & SheafTexts from score
+BeforeText & Packed & Pieces from score
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
 PathFolder & PathName from command
@@ -81,12 +81,12 @@ ShelvedFile
 ShelvedFiles = List(ShelvedFile)
 
 ShelvedFiles -> ShelvedSheets
-  ShelvedSheets = Sheaf(
-    SheafTexts = List(
+  ShelvedSheets = Packed(
+    Pieces = List(
       ShelvedFiles
       & (ShelvedFile -> Text
-          = Sheaf(
-              SheafTexts = ("{ShelvedFolder(ShelvedFile)}"
+          = Packed(
+              Pieces = ("{ShelvedFolder(ShelvedFile)}"
                  then "{ShelvedLead(ShelvedFile)}"
                  then "{ShelvedOrigin(ShelvedFile)}"
                  then "{ShelvedPath(ShelvedFile)}"

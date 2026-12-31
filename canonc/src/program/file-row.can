@@ -1,0 +1,27 @@
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+FileEntry = Text
+FileLocation = Text
+FileOrigin = Text
+FilePath = Text
+FilePlace = Text
+FileRow = FileEntry & FileOrigin & FilePath & FilePlace & FileSize
+
+FileRow -> FileLocation
+  FileLocation = "{FileOrigin(FileRow)}:{FilePlace(FileRow)}"
+
+FileRows = List(FileRow)
+FileSize = Int
+
+Sheets -> FileRow
+  FileRow = FileRow(
+    FileEntry = Text(Sheet(Nth = 5 & Sheets))
+    & FileOrigin = Text(Sheet(Nth = 2 & Sheets))
+    & FilePath = Text(Sheet(Nth = 1 & Sheets))
+    & FilePlace = Text(Sheet(Nth = 3 & Sheets))
+    & FileSize = PlainNumber(Text = Sheet(Nth = 4 & Sheets))
+  )
+
+Sheets -> FileRows
+  FileRows = List(Sheets & (Text -> FileRow = FileRow(Sheets(Text))))

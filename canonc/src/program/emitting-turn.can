@@ -1,0 +1,176 @@
+CountLines & Jobs & NextInputs & NextStep & Packed & Pieces & Turn from score
+LebHex from wrapped
+Nth & Sheet & Sheets from canonc
+PlainNumber from editor
+
+ComponentParts = MadeParts
+ComponentRow = Sheets
+
+ComponentRow -> ComponentParts
+  ComponentParts
+    = "@=hex"
+        then "@=04{LebHex(Int = PlainNumber(Text = Sheet(Nth = 2 & Sheets = ComponentRow)))}"
+        then "@=file"
+        then "@={Sheet(Nth = 1 & Sheets = ComponentRow)}"
+
+ComponentRows = Sheets
+EmittedJob = Text
+EmittingTurn = Turn
+
+GoalPath & MadeParts & WitPiece & WorldText -> MakeJob
+  MakeJob = Packed(
+    Pieces = ("!make" then "@={GoalPath}" then "@={WorldText}" then "{WitPiece}" then MadeParts)
+  )
+
+IsBroken = Bool
+LabelSheets = Text
+MadeParts = List(Text)
+MakeJob = Text
+NoteJobs = List(Text)
+
+PackageWord & ProgramLine & Sheets & VerdictSlot -> EmittingTurn
+  EmittingTurn = Turn(
+    Jobs = (Packed(Pieces = List(Text("!-")))
+       then Text(EmittedJob(ProgramLine & Sheets))
+       then Text(
+              MakeJob(
+                GoalPath(ProgramLine)
+                & MadeParts = ("@=hex" then "@#{VerdictSlot + 2}")
+                & WitPiece = "@="
+                & WorldText
+              )
+            ))
+    & NextInputs = ("1" then "8.6.5" then "{VerdictSlot + 3}")
+    & NextStep = "program made"
+  )
+    when Contains(Text(WorldText) & "p")
+  EmittingTurn = Turn(
+    Jobs = (Text(SkippedJob(PackageWord))
+       then Text(EmittedJob(ProgramLine & Sheets))
+       then Packed(Pieces = ("!components" then "@#4.7"))
+       then Packed(Pieces = ("drawn" then "@#{VerdictSlot + 2}.2" then "@#10.2"))
+       then Packed(
+              Pieces = ("wrapped"
+                 then "@#{VerdictSlot + 3}.2"
+                 then "@#{VerdictSlot + 2}.3"
+                 then "@#{VerdictSlot + 2}.4"
+                 then "@#{VerdictSlot + 2}.5"
+                 then "#{VerdictSlot + 4}")
+            ))
+    & NextInputs = ("1"
+         then "8.6.5"
+         then "{VerdictSlot + 1}"
+         then "{VerdictSlot + 2}.2"
+         then "{VerdictSlot + 3}.1"
+         then "{VerdictSlot + 3}.3"
+         then "{VerdictSlot + 5}.1"
+         then "{VerdictSlot + 5}.4"
+         then "{VerdictSlot + 5}.3")
+    & NextStep = "program emitted {VerdictSlot}"
+  )
+    when Contains(Text(WorldText) & "p") = False
+  WorldText = Text(Sheet(Nth = 6 & Sheets))
+
+PackageWord -> SkippedJob
+  SkippedJob = Packed(Pieces = ("library" then "@#8.6.2" then "@#8.6.3" then "@={PackageWord}"))
+    when PackageWord != ""
+  SkippedJob = Packed(Pieces = List(Text("!-"))) when PackageWord = ""
+
+ProgramLine & Sheets & VerdictSlot -> WrappedTurn
+  IsBroken = (Sheet(Nth = 4 & Sheets) != "" & WrapFault != "")
+  NoteJobs = List(
+    Filtered(Lines(Sheet(Nth = 3 & Sheets)) & Text != "")
+    & (Text -> Text = Text(WarnJob(WarnText = "note: not exported: {Text}")))
+  )
+  WrapFault = ""
+    when (Sheet(Nth = 4 & Sheets) = "" | Sheet(Nth = 9 & Sheets) != "")
+      & Sheet(Nth = 5 & Sheets) = ""
+      & Sheet(Nth = 7 & Sheets) = ""
+  WrapFault = "trapped"
+    when Sheet(Nth = 4 & Sheets) != ""
+      & Sheet(Nth = 5 & Sheets) = ""
+      & Sheet(Nth = 7 & Sheets) = ""
+      & Sheet(Nth = 9 & Sheets) = ""
+  WrapFault = Sheet(Nth = 5 & Sheets) when Sheet(Nth = 5 & Sheets) != ""
+  WrapFault = Sheet(Nth = 7 & Sheets)
+    when Sheet(Nth = 5 & Sheets) = "" & Sheet(Nth = 7 & Sheets) != ""
+  WrappedTurn = ErrorTurn(GoalName(ProgramLine) & StopWords = "{WrapFault}") when IsBroken
+  WrappedTurn = Turn(
+    Jobs = (NoteJobs
+       then Text(
+              MakeJob(
+                GoalPath(ProgramLine)
+                & MadeParts = WrappedParts(VerdictSlot & Sheets)
+                & WitPiece = WrappedWit(VerdictSlot & Sheets)
+                & WorldText = Text(Sheet(Nth = 2 & Sheets))
+              )
+            ))
+    & NextInputs = ("1" then "8.6.5" then "{VerdictSlot + Length(NoteJobs) + 6}")
+    & NextStep = "program made"
+  )
+    when IsBroken = False
+
+ProgramLine & Sheets -> EmittedJob
+  EmittedJob = Packed(
+    Pieces = ("rehearsed"
+       then "@#8.6.2"
+       then "@#8.6.3"
+       then "@={GoalPath(ProgramLine)}"
+       then "@={LabelSheets(Sheets)}"
+       then "@#8.6.4"
+       then "#11")
+  )
+    when IsTesting(GoalName(ProgramLine))
+  EmittedJob = Packed(Pieces = ("emitted" then "@#8.6.2" then "@#8.6.3" then "@#4.10" then "#11"))
+    when IsTesting(GoalName(ProgramLine)) = False
+
+Sheets & VerdictSlot -> WrappedParts
+  ComponentRows = Sheets(Text = Sheet(Nth = 6 & Sheets))
+  WrappedParts
+    = "@=hex"
+        then "@#{VerdictSlot + 2}.1"
+        then Folded(
+               Filtered(Split(Separator = " " & Text = Sheet(Nth = 8 & Sheets)) & Text != "")
+               & MadeParts = List(Text)()
+               & (MadeParts & Text -> MadeParts
+                   = MadeParts
+                       then ComponentParts(
+                              ComponentRow = Sheets(
+                                Text = Sheet(Nth = PlainNumber(Text) + 1 & Sheets = ComponentRows)
+                              )
+                            )
+                 )
+             )
+        then "@=hex"
+        then "@#{VerdictSlot + 5}.2"
+    when Sheet(Nth = 4 & Sheets) != ""
+  WrappedParts = "@=hex" then "@#{VerdictSlot + 2}" when Sheet(Nth = 4 & Sheets) = ""
+
+Sheets & VerdictSlot -> WrappedWit
+  WrappedWit = "@#{VerdictSlot + 5}.3" when Sheet(Nth = 4 & Sheets) != ""
+  WrappedWit = "@=" when Sheet(Nth = 4 & Sheets) = ""
+
+Sheets -> LabelSheets
+  LabelSheets = Packed(
+    Pieces = List(
+      OwnMarks(ItemMark = "x" & RosterText = Text(Sheet(Nth = 8 & Sheets)))
+      & (OwnMark -> Text
+          = Text(
+              ExampleLabel(
+                BlockLines = Lines(Sheet(Nth = 10 & Sheets))
+                & CountLines = Lines(Sheet(Nth = 9 & Sheets))
+                & ExampleSheets = Sheets(Text = Sheet(Nth = 11 & Sheets))
+                & OwnMark
+              )
+            )
+        )
+    )
+  )
+
+SkippedJob = Text
+WitPiece = Text
+WorldText = Text
+WrapFault = Text
+WrappedParts = MadeParts
+WrappedTurn = Turn
+WrappedWit = WitPiece

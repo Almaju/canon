@@ -35,9 +35,9 @@ IsKept = Bool
 KeptFiles = ShelvedFiles
 KnownFiles = ShelvedFiles
 
-KnownFiles & ShelfHeads & SlotNumber & SoughtFiles -> ReadFiles
+KnownFiles & ShelfHeads & SlotNumber & WantedFiles -> ReadFiles
   HeadScan = Folded(
-    SoughtFiles
+    WantedFiles
     & HeadScan(HeadNth = 1 & ShelvedFiles = KnownFiles)
     & (HeadScan & ShelvedFile -> HeadScan
         = HeadScan(
@@ -58,29 +58,28 @@ KnownFiles & ShelfHeads & SlotNumber & SoughtFiles -> ReadFiles
 ReadFiles = ShelvedFiles
 SettledFile = ShelvedFile
 
-Sheets & ShelfScene & ShelvedFile -> HeadFault
+Sheets & ShelfContext & ShelvedFile -> HeadFault
   HeadFault = "" when IsForgiven & IsHome
   HeadFault = "vendored file `{ShelvedPath(ShelvedFile)}` must live in a folder `<namespace>/<name>@<version>/`, its names in lowercase kebab case"
     when IsHome = False & IsPackageFolder(UrnParts) = False
   HeadFault = Text(Sheet(Nth = 4 & Sheets)) when IsForgiven = False & IsHome
   HeadFault = Text(Sheet(Nth = 4 & Sheets)) when IsHome = False & IsPackageFolder(UrnParts)
-  IsForgiven = (IsLoose(ShelfScene) | ShelvedText(ShelvedFile) != "")
-  IsHome = (ShelvedFolder(ShelvedFile) = HomeFolder(ShelfScene))
+  IsForgiven = (IsLoose(ShelfContext) | ShelvedText(ShelvedFile) != "")
+  IsHome = (ShelvedFolder(ShelvedFile) = HomeFolder(ShelfContext))
   UrnParts = Split(Separator = "/" & Text(ShelvedPath(ShelvedFile)))
+
+ShelfContext & ShelfHeads & WantedFiles -> ShelfFault
+  FileFault = HeadFault(Sheets(Text = Sheet(Nth = 1 & Sheets = ShelfHeads)) & ShelfContext & ShelvedFile)
+  ShelfFault = "" when First(WantedFiles) = Nothing
+  ShelfFault = FileFault when FileFault != "" & First(WantedFiles) = ShelvedFile
+  ShelfFault = ShelfFault(
+    ShelfHeads = Skipped(ShelfHeads & 1)
+    & ShelfContext
+    & WantedFiles = Skipped(WantedFiles & 1)
+  )
+    when FileFault = "" & First(WantedFiles) = ShelvedFile
 
 ShelfFault = Text
 ShelfHeads = Sheets
-
-ShelfHeads & ShelfScene & SoughtFiles -> ShelfFault
-  FileFault = HeadFault(Sheets(Text = Sheet(Nth = 1 & Sheets = ShelfHeads)) & ShelfScene & ShelvedFile)
-  ShelfFault = "" when First(SoughtFiles) = Nothing
-  ShelfFault = FileFault when FileFault != "" & First(SoughtFiles) = ShelvedFile
-  ShelfFault = ShelfFault(
-    ShelfHeads = Skipped(ShelfHeads & 1)
-    & ShelfScene
-    & SoughtFiles = Skipped(SoughtFiles & 1)
-  )
-    when FileFault = "" & First(SoughtFiles) = ShelvedFile
-
 SlotNumber = Int
-SoughtFiles = ShelvedFiles
+WantedFiles = ShelvedFiles
