@@ -1,5 +1,6 @@
 Arguments & Number from canonc
 Numeral from written
+Title from kinds
 
 Packed(Expr = Counted(Number = -5)) = "i0:>1:10:Difference;i5:;;;"
 

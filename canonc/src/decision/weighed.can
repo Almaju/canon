@@ -1,5 +1,5 @@
-Addend & Applied & Augend & Cases & Finest & Glossary & Inferred & Kind & Kinds & Outcomes & Parts & Passing & Prime & Root & Scope & Sized & Title from kinds
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & IsAny & Left & Markup & Measure & Message & Moment & Node & Numbered & Operator & Passage & Pieces & Quoted & Right & Sequence & Subject & Table & Together & Whole & Word from written
+Addend & Applied & Augend & Cases & Finest & Glossary & Head & Inferred & IsAny & Kind & Kinds & Outcomes & Parts & Passing & Prime & Root & Scope & Sized & Title from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Left & Markup & Measure & Message & Moment & Node & Numbered & Operator & Passage & Pieces & Quoted & Right & Sequence & Subject & Table & Together & Whole & Word from written
 
 Augend & Glossary & Label & Left & Right & Scope -> Mismatch | Nothing
   Addend = Inferred(Glossary & Node = Right & Scope)

@@ -1,0 +1,5 @@
+Title from kinds
+
+OwnTitle(Title = "Output") = "Output"
+OwnTitle(Title = "a.Id") = "Id"
+OwnTitle(Title = "a.Output") = "Stdout"

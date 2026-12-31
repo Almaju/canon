@@ -1,4 +1,5 @@
 Arrow & Body & Inputs & Item & Named & Operation & Parameters & Signature & Type & Types from canonc
+Title from kinds
 
 Lettering & Type & Types -> Outline
   Outline = Arrow(Body = List() & Inputs = Types & Parameters = Lettering & Type)

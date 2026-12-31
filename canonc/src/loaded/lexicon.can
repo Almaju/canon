@@ -5,8 +5,11 @@ Akin = Senses
 
 Coinage & Sense -> IsAkin
   IsAkin
-    = (Contour(Coinage) = Contour(Sense)
-         & Length(Filtered(Homes(Sense) & Origin(Lodging) = Origin(Lodging(Volume(Coinage))))) != 0)
+    = (((Length(Filtered(Homes(Sense) & Origin(Lodging) = "canon")) != 0
+               & Origin(Lodging(Volume(Coinage))) = "canon")
+            | Contains(Contained = Lodging(Volume(Coinage)) & Homes(Sense))
+            | Contour(Coinage) = "Unit")
+         & Contour(Coinage) = Contour(Sense))
 
 Coinage & Sense -> Welcomed
   IsHere

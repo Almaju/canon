@@ -30,9 +30,12 @@ Contested & Depot & Lexicon & Links & Text -> Tethers
     Shelved(Berth & Stock(Depot))
     & Tethers = List(Spelling)()
     & (Tethers & Volume -> Tethers
+        Tethers = Tethers
+          when IsQualified(Title) = False & Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
         Tethers = Tethers then Spelling(Berth & Text = Meant & Title)
           when Meant(Contested & Lexicon & Links & Title & Volume) = Meant
-        Tethers = Tethers when Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
+        Tethers = Tethers then Spelling(Berth & Text = Text(OwnTitle(Title)) & Title)
+          when IsQualified(Title) & Meant(Contested & Lexicon & Links & Title & Volume) = Nothing
       )
   )
   Title = Title(Substring(Text & From = SplitAt(Separator = " " & Text) + 1 & To = Length(Text)))
@@ -40,9 +43,15 @@ Contested & Depot & Lexicon & Links & Text -> Tethers
 Contested & Lexicon & Links & Title & Volume -> Meant | Nothing
   Meant = At(
     Value
-    & Seat(Berth(Volume) & Links & Lodging(Volume) & Senses = Meanings(Lexicon & Title) & Title)
+    & Seat(
+        Berth(Volume)
+        & Links
+        & Lodging(Volume)
+        & Senses = Meanings(Lexicon & Title = OwnTitle(Title))
+        & Title
+      )
   )
-    when Value(Key = Title & Contested) = Value
+    when Value(Key = OwnTitle(Title) & Contested) = Value
 
 Contested & Lexicon & Links & Volume -> Spellings
   Spellings = Folded(

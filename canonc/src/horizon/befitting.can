@@ -1,4 +1,4 @@
-Authors & Berth & Depot & Distinguished & Foreign & Heard & IsShadowing & IsTyped & Lodging & Nearest & Origin & Rendering & Renderings & Route & Sighted & There & Volume & Volumes from loaded
+Authors & Berth & Beside & Depot & Distinguished & Foreign & Heard & IsBare & IsShadowing & IsTyped & Lodging & Nearest & Neighbourhood & Origin & Rendering & Renderings & Route & Sighted & There & Volume & Volumes from loaded
 Cored from core
 Import & Path from written
 Title from kinds
@@ -18,11 +18,9 @@ Aspects & Depot & IsGeneral & Title & Volume -> Embody
   Embody = Imprint(
     Aspects = Filtered(
       Alike
-      & Test = (Aspect -> Bool
-          = Contains(
-              Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
-              & Vicinity
-            )
+      & Contains(
+          Contained = Text(Route(Depot & Lodging(Volume) & There = Lodging(Aspect)))
+          & Vicinity
         )
     )
   )
@@ -32,7 +30,7 @@ Aspects & Depot & IsGeneral & Title & Volume -> Embody
   Vicinity = Vicinity(
     Depot
     & Lodging(Volume)
-    & Volumes = Nearest(Depot & Heard = Overheard(Volume) & Title & Volume)
+    & Volumes = Nearest(Depot & Heard = Overheard(Depot & Volume) & Title & Volume)
   )
 
 Aspects & Depot & Title & Volume -> Perceived
@@ -53,7 +51,8 @@ Aspects & Depot & Title & Volume -> Perceived
 
 Aspects -> Imprint
   Imprint = List() when Length(Aspects) != 1
-  Imprint = List(Aspects & (Aspect -> Text = Text(Rendering(Aspect)))) when Length(Aspects) = 1
+  Imprint = List(Aspects & (Aspect -> Text = "{Neighbourhood(Lodging(Aspect))} {Rendering(Aspect)}"))
+    when Length(Aspects) = 1
 
 Befitting = Volumes
 
@@ -63,13 +62,16 @@ Depot & Lodging & Volumes -> Vicinity
 Depot & Title & Volume -> Befitting
   Aspects = Aspects(Title & Volumes)
   Befitting = Domestic
-    when Length(Mine) != 0
+    when IsBare(Depot & Title & Volume) = False
+      & Length(Mine) != 0
       & Mine != Imprint(Title & Volumes = Homegrown)
       & Origin(Lodging(Volume)) != "canon"
   Befitting = Domestic then Homegrown
-    when Length(Mine) = 0
-      | Mine = Imprint(Title & Volumes = Homegrown)
-      | Origin(Lodging(Volume)) = "canon"
+    when (Length(Mine) = 0
+         | Mine = Imprint(Title & Volumes = Homegrown)
+         | Origin(Lodging(Volume)) = "canon")
+      & IsBare(Depot & Title & Volume) = False
+  Befitting = List() when IsBare(Depot & Title & Volume)
   Domestic = Foreign(Volumes = Seemly)
   Homegrown = Filtered(Seemly & Origin(Lodging(Volume)) = "canon")
   IsGeneral
@@ -96,9 +98,23 @@ Depot & Title & Volume -> Befitting
        then Authors(Depot & Title))
   )
 
+Depot & Volume -> Overheard
+  Neighbours = Filtered(
+    List(Keys(Heard(Source(Volume))) & (Text -> Title = Title(Cored(Title = Text))))
+    & Length(Beside(Depot & Lodging(Volume) & Title)) != 0
+  )
+  Overheard = Folded(
+    (Keys(Routes(Volume)) then Keys(Entries(Volume)) then Neighbours)
+    & Overheard = Map(Text & Bool)()
+    & (Overheard & Title -> Overheard
+        = Inserted(Key = Text(Cored(Title)) & Map = Overheard & Value = True)
+      )
+  )
+
 Embody = Imprint
 Imprint = List(Text)
 IsGeneral = Bool
+Neighbours = List(Title)
 Overheard = Heard
 Perceived = Imprint
 Seemly = Volumes
@@ -130,12 +146,3 @@ Title & Volumes -> Imprint
   )
 
 Vicinity = List(Text)
-
-Volume -> Overheard
-  Overheard = Folded(
-    (Keys(Routes(Volume)) then Keys(Entries(Volume)))
-    & Overheard = Map(Text & Bool)()
-    & (Overheard & Title -> Overheard
-        = Inserted(Key = Text(Cored(Title)) & Map = Overheard & Value = True)
-      )
-  )

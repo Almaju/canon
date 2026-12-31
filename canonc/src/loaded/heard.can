@@ -1,21 +1,27 @@
-Cursor & Source & WordEdge from written
+Cursor & NameStart & Source & WordEdge from written
 
 Caught = Text
 
 Cursor & Heard & Source -> Hearing
   Caught = Substring(Source & From = Cursor & To = Edge - 1)
-  Edge = WordEdge(Cursor & Source)
+  Edge = WordEdge(Cursor & Source) when NameStart(Cursor & Source) = 0
+  Edge = WordEdge(Cursor = NameStart(Cursor & Source) & Source) when NameStart(Cursor & Source) != 0
   Hearing = Heard when ByteAt(Source & Cursor) = Nothing
   Hearing = Hearing(
     Cursor = Edge
     & Heard = Inserted(Key = Text(Caught) & Map = Heard & Value = True)
     & Source
   )
-    when 65 <= Byte <= 90 & ByteAt(Source & Cursor) = Byte & Edge != Cursor
+    when (65 <= Byte <= 90 | NameStart(Cursor & Source) != 0)
+      & ByteAt(Source & Cursor) = Byte
+      & Edge != Cursor
   Hearing = Hearing(Cursor = Cursor + 1 & Heard & Source)
     when ByteAt(Source & Cursor) = Byte & Edge = Cursor
   Hearing = Hearing(Cursor = Edge & Heard & Source)
-    when (Byte < 65 | Byte > 90) & ByteAt(Source & Cursor) = Byte & Edge != Cursor
+    when (Byte < 65 | Byte > 90)
+      & ByteAt(Source & Cursor) = Byte
+      & Edge != Cursor
+      & NameStart(Cursor & Source) = 0
 
 Edge = Int
 Heard = Map(Text & Bool)

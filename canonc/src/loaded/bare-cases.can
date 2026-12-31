@@ -1,0 +1,84 @@
+Choice & Declared & Item & Node & Path & Word from written
+Cored from core
+Title from kinds
+
+BareCases = Map(Title & Volumes)
+
+BareCases & Title & Volume -> Enrolled
+  Enrolled = Inserted(Key = Title & Map = BareCases & Value = (Cases(BareCases & Title) then Volume))
+
+BareCases & Title -> Cases
+  Cases = List() when Value(BareCases & Key = Title) = Nothing
+  Cases = Value when Value(BareCases & Key = Title) = Value
+
+BareHomes = Volumes
+BarePlaces = Volumes
+BareTitles = List(Title)
+Beside = Volumes
+CaseTitle = Title
+Cases = Volumes
+
+Depot & Lodging & Path & Title -> BarePlaces
+  BarePlaces = Filtered(
+    BareHomes(Depot & Origin(Lodging) & Title)
+    & Route(Depot & Lodging & There = Lodging(Volume)) = Path
+  )
+
+Depot & Lodging & Title -> Beside
+  Beside = Filtered(Holding(Index(Depot) & Title) & Lodging(Volume) = Lodging)
+
+Depot & Origin & Title -> BareHomes
+  BareHomes = Filtered(
+    Cases(BareCases(Depot) & Title)
+    & (Length(Beside(Depot & Lodging(Volume) & Title)) = 0 & Origin(Lodging(Volume)) = Origin)
+  )
+    when Length(Tier(Depot & IsBinding = False & Title)) = 0 & Origin != "canon"
+  BareHomes = List() when Length(Tier(Depot & IsBinding = False & Title)) != 0 | Origin = "canon"
+
+Depot & Title & Volume -> IsBare
+  IsBare
+    = (Length(BarePlaces(Depot & Lodging(Volume) & Path = Value & Title)) != 0
+         & Length(Modular(Depot & Lodging(Volume) & Path = Value & Title)) = 0)
+    when Value(Key = Title & Routes(Volume)) = Value
+  IsBare = (Length(Filtered(BareHomes(Depot & Origin(Lodging) & Title) & Lodging(Volume) = Lodging)) != 0)
+    when Value(Key = Title & Routes(Volume)) = Nothing
+  Lodging = Lodging(Volume)
+
+Enrolled = BareCases
+IsBare = Bool
+
+Node -> CaseTitle
+  CaseTitle = "" when Node != Word
+  CaseTitle = Title(Cored(Title = Word)) when Node = Word
+
+Volume -> BareTitles
+  BareTitles = Folded(
+    Items(Volume)
+    & BareTitles = List(Title)()
+    & (BareTitles & Item -> BareTitles
+        BareTitles
+          = BareTitles
+              then Filtered(
+                     List(Choice & (Node -> Title = CaseTitle(Node)))
+                     & (Text(Title) != ""
+                          & Value(Entries(Volume) & Key = Title) = Nothing
+                          & Value(Key = Title & Routes(Volume)) = Nothing)
+                   )
+          when Item = Declared & Node(Declared) = Choice
+        BareTitles = BareTitles when Item != Declared
+        BareTitles = BareTitles when Item = Declared & Node(Declared) != Choice
+      )
+  )
+
+Volumes -> BareCases
+  BareCases = Folded(
+    Filtered(Volumes & Origin(Lodging(Volume)) != "canon")
+    & BareCases = Map(Title & Volumes)()
+    & (BareCases & Volume -> BareCases
+        = Folded(
+            BareTitles(Volume)
+            & BareCases
+            & (BareCases & Title -> BareCases = Enrolled(BareCases & Title & Volume))
+          )
+      )
+  )

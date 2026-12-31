@@ -77,8 +77,8 @@ Named -> Actuals
 Named -> Capital
   Capital = "" when ByteAt(Named & 1) = Nothing
   Capital = "{Text(Byte = Byte - 32)}{Substring(Named & From = 2 & To = Length(Named))}"
-    when Byte > 96 & ByteAt(Named & 1) = Byte
-  Capital = Named when Byte <= 96 & ByteAt(Named & 1) = Byte
+    when Byte > 96 & ByteAt(Named & 1) = Byte & Contains(Named & ".") = False
+  Capital = Named when (Byte <= 96 | Contains(Named & ".")) & ByteAt(Named & 1) = Byte
 
 Named -> Erased
   Erased = "List" when Stem(Named) = "List"

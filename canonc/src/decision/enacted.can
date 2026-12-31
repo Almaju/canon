@@ -1,4 +1,4 @@
-Applied & Cases & Glossary & Inferred & Kind & Member & Outcomes & Parts & Passing & Root & Scope & Sized & Title from kinds
+Applied & Cases & Glossary & Head & Inferred & Kind & Member & Outcomes & Parts & Passing & Root & Scope & Sized & Title from kinds
 Arguments & Body from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Given & Head & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 Cored & Piped & Principal & Setting & Traces & Worded from core
@@ -44,16 +44,16 @@ Former = Node
 
 Glossary & Node & State -> Rendered
   Rendered = Asked(Nodes = List(Node) & Word = "Text")
-    when Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) != ""
+    when kinds.Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) != ""
   Rendered = Node
-    when Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) = ""
+    when kinds.Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) = ""
 
 Inking = Decision
 IsKept = Bool
 IsRetained = Bool
 
 Law & Setting & State -> Altering | Fault
-  Altering = Etched(Node & Setting & State & Title = Title(Head(Node = Given(Moment))))
+  Altering = Etched(Node & Setting & State & Title = Title(written.Head(Node = Given(Moment))))
     when Fact(Law) = Moment & Meaning(Law) = Node & Word(Moment) = "new"
   Altering = Performing(Node = Fact(Law) & Setting & State)
     when (Meaning(Law) = Nothing | Word(Moment) != "new") & Fact(Law) = Moment

@@ -287,8 +287,10 @@ The rules the code won't spell out; `docs/src/spec/` has them in full.
 - **A name for `Int`, `Text`, … is that type at run time**: a binding declares
   the primitive, not the name.
 - **A binding** is a header with the WIT function's name, a text, under it.
-- **Structural type merge.** Two files declaring the same name with the same
-  definition are one type; differing ones are an error.
+- **A folder owns its names.** `Id = Text` in `user/` and in `order/` are two
+  types; two files of one folder declaring the same name the same way are one.
+  A file that takes both writes `user.Id` and `order.Id`, and only then. A case
+  neither declared in its folder nor imported holds nothing.
 - **Minimal primitives doctrine.** A builtin is justified only by wasm numerics,
   linear-memory layout, canonical-ABI machinery, or a host boundary. Everything
   else is Canon in the prelude.

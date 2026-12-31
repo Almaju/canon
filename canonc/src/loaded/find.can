@@ -8,19 +8,26 @@ Cited = Find
 
 Depot & Heard & Marks & Title & Volume -> Find | Fault
   Find = Cited(Depot & Path = Value & Title & Volume)
-    when IsUnseen(Title) = False & Value(Key = Title & Routes(Volume)) = Value
+    when IsQualified(Title) = False
+      & IsUnseen(Title) = False
+      & Value(Key = Title & Routes(Volume)) = Value
   Find = Find(IsStray = False & Path = "" & Volumes = List()) when IsUnseen(Title)
   Find = Inner(Depot & Marks & Title & Volume)
-    when IsUnseen(Title) = False
+    when IsQualified(Title) = False
+      & IsUnseen(Title) = False
       & Origin(Lodging(Volume)) = "canon"
       & Value(Key = Title & Routes(Volume)) = Nothing
   Find = Outer(Depot & Heard & Marks & Title & Volume)
-    when IsUnseen(Title) = False
+    when IsQualified(Title) = False
+      & IsUnseen(Title) = False
       & Origin(Lodging(Volume)) != "canon"
       & Value(Key = Title & Routes(Volume)) = Nothing
+  Find = Pointed(Depot & Heard & Path = TitlePath(Title) & Title = OwnTitle(Title) & Volume)
+    when IsQualified(Title) & IsUnseen(Title) = False
 
 Depot & Heard & Marks & Title & Volume -> Outer | Fault
-  Fault = Ambiguity(Paths & Title) when IsKnown = False & Length(Paths) > 1
+  Fault = Ambiguity(Paths & Title) when IsBare = False & IsKnown = False & Length(Paths) > 1
+  IsBare = IsBare(Depot & Title & Volume)
   IsKnown = Contains(Marks & Key = Homed(Lodging(Volume) & Title))
   IsUsurped
     = (IsOusting(Depot & Title & Volumes = Implied(Depot & Title & Volume))
@@ -28,13 +35,24 @@ Depot & Heard & Marks & Title & Volume -> Outer | Fault
   Nearest = List() when IsHeard(Heard & Title) | IsKnown
   Nearest = Nearest(Depot & Heard & Title & Volume)
     when IsHeard(Heard & Title) = False & IsKnown = False
+  Outer = Find(IsStray = False & Path = "" & Volumes = List()) when IsBare & IsKnown = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Namesakes(Depot & Marks & Title & Volume))
     when IsKnown & IsUsurped = False
   Outer = Find(IsStray = False & Path = "" & Volumes = Nearest)
-    when IsKnown = False & Length(Paths) = 1
+    when IsBare = False & IsKnown = False & Length(Paths) = 1
   Outer = Referred(Depot & Title & Volume)
-    when (IsKnown & IsUsurped) | (IsKnown = False & Length(Paths) = 0)
-  Paths = Paths(Depot & Lodging(Volume) & Volumes = Nearest)
+    when (IsBare = False & IsKnown = False & Length(Paths) = 0) | (IsKnown & IsUsurped)
+  Paths = Paths(Depot & Lodging(Volume) & Volumes = Rivalled(Depot & Title & Volume & Volumes = Nearest))
+
+Depot & Heard & Path & Title & Volume -> Pointed | Fault
+  Fault = Ownership(Path & Title) when Contains(Heard & Key = "{Path}.{Cored(Title)}") & IsOwn
+  Fault = Unfound(Path & Title) when IsOwn = False & Length(Modular) = 0
+  IsOwn = (Path = Route(Depot & Lodging(Volume) & There = Lodging(Volume)))
+  Modular = Modular(Depot & Lodging(Volume) & Path & Title)
+  Pointed = Find(IsStray = False & Path & Volumes = Modular)
+    when Contains(Heard & Key = "{Path}.{Cored(Title)}") & IsOwn = False & Length(Modular) != 0
+  Pointed = Find(IsStray = False & Path = "" & Volumes = Modular)
+    when (IsOwn | Length(Modular) != 0) & Contains(Heard & Key = "{Path}.{Cored(Title)}") = False
 
 Depot & IsWithin & Title & Volume -> Elsewhere | Fault
   Beside = Filtered(Foreign(Volumes = Known) & Lodging(Volume) = Lodging)
@@ -46,7 +64,7 @@ Depot & IsWithin & Title & Volume -> Elsewhere | Fault
   Fault = Ambiguity(Paths & Title) when First(Paths) = Text & Length(Beside) = 0 & Length(Paths) > 1
   Known = Filtered(Authors(Depot & Title) & (IsWithin = False | Origin(Lodging(Volume)) = Origin(Lodging)))
   Lodging = Lodging(Volume)
-  Paths = Paths(Depot & Lodging & Volumes = Known)
+  Paths = Paths(Depot & Lodging & Volumes = Rivalled(Depot & Title & Volume & Volumes = Known))
 
 Depot & Lodging & Volumes -> Paths
   Paths = Struck(
@@ -88,6 +106,9 @@ Depot & Marks & Title & Volume -> Namesakes
   )
 
 Depot & Path & Title & Volume -> Cited | Fault
+  BarePlaces = BarePlaces(Depot & Lodging(Volume) & Path & Title)
+  Cited = Find(IsStray = False & Path & Volumes = BarePlaces)
+    when Length(BarePlaces) != 0 & Length(Modular) = 0
   Cited = Find(IsStray = False & Path & Volumes = Modular)
     when (IsAlike(Others = Implied & Volumes = Modular) = False
          | IsOusting(Depot & Title & Volumes = Implied)
@@ -98,9 +119,14 @@ Depot & Path & Title & Volume -> Cited | Fault
       & IsOusting(Depot & Title & Volumes = Implied) = False
       & Length(Modular) != 0
       & Length(Rivals(Depot & Title & Volume & Volumes = Implied)) = 0
-  Fault = Unfound(Path & Title) when Length(Modular) = 0
+  Fault = Unfound(Path & Title) when Length(BarePlaces) = 0 & Length(Modular) = 0
   Implied = Implied(Depot & Title & Volume)
   Modular = Modular(Depot & Lodging(Volume) & Path & Title)
+
+Depot & Title & Volume & Volumes -> Rivalled
+  Rivalled = Volumes then BareHomes(Depot & Origin(Lodging(Volume)) & Title)
+    when Length(Volumes) != 0
+  Rivalled = Volumes when Length(Volumes) = 0
 
 Depot & Title & Volume & Volumes -> Singled | Fault
   Fault = Ambiguity(Paths = Paths(Depot & Lodging(Volume) & Volumes) & Title)
@@ -168,6 +194,13 @@ Others & Volumes -> IsAlike
 
 Outer = Find
 Own = Volumes
+Ownership = Fault
+
+Path & Title -> Ownership
+  Ownership = Fault(
+    Message = "`{Path}` is this file's own folder: write `{Cored(Title)}`"
+    & Node = Word("{Path}.{Cored(Title)}")
+  )
 
 Path & Title -> Unfound
   Unfound = Fault(
@@ -179,13 +212,15 @@ Paths = List(Text)
 
 Paths & Title -> Ambiguity
   Ambiguity = Fault(
-    Message = "`{Title}` is ambiguous: more than one module declares it — import the one meant (`{
+    Message = "`{Cored(Title)}` is ambiguous: more than one module declares it — import the one meant (`{
       Joint(Mark = "` or `" & Texts = List(Paths & (Text -> Text = "{Cored(Title)} from {Text}")))
     }`)"
     & Node = Word(Cored(Title))
   )
 
+Pointed = Find
 Referred = Find
+Rivalled = Volumes
 Shapes = List(Text)
 Singled = Find
 

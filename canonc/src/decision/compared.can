@@ -1,5 +1,5 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Hole & IsAny & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Piece & Pieces & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word & Words from written
-Bounded & Foremost & Glossary & Inferred & Kind & Kinds & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Hole & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Piece & Pieces & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word & Words from written
+Bounded & Foremost & Glossary & Head & Inferred & IsAny & Kind & Kinds & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
 
 Any = Verdict
 Compared = Verdict
@@ -18,14 +18,14 @@ Glossary & Kind & Nodes & State & Subject -> Any | Fault
 Glossary & Kind & Object & Operator & State & Subject -> Equated | Fault
   Equated = List() when Operator != ("!=" | "=")
   Equated = List(Flipped(Verdict = Verdict(Glossary & Node = Subject & State)))
-    when Head(Node = Object) = "False" & IsBool & Operator = ("!=" | "=")
+    when IsBool & Operator = ("!=" | "=") & written.Head(Node = Object) = "False"
   Equated = List(Verdict(Glossary & Node = Subject & State))
-    when Head(Node = Object) = "True" & IsBool & Operator = ("!=" | "=")
+    when IsBool & Operator = ("!=" | "=") & written.Head(Node = Object) = "True"
   Equated = Matched(Glossary & Kind & Object & State & Subject)
-    when (Head(Node = Object) != ("False" | "True") | IsBool = False) & Operator = ("!=" | "=")
+    when (IsBool = False | written.Head(Node = Object) != ("False" | "True")) & Operator = ("!=" | "=")
   IsBool
-    = (Head(Kind = Root(Glossary & Kind = Prevailing(Glossary & Kind & State))) = "Bool"
-         & IsGone(Glossary & Kind & Node = Subject & State) = False)
+    = (IsGone(Glossary & Kind & Node = Subject & State) = False
+         & kinds.Head(Kind = Root(Glossary & Kind = Prevailing(Glossary & Kind & State))) = "Bool")
 
 Glossary & Kind & Object & Operator & State & Subject -> Leveled | Fault
   Equated = Equated(Glossary & Kind & Object & Operator & State & Subject)
@@ -76,11 +76,11 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
 
 Glossary & Kind & Object & State -> IsNever
   IsNever
-    = (Head(Kind) != ""
-         & Head(Node = Object) != ""
-         & IsAny(Title = Title(Head(Kind))) = False
+    = (IsAny(Title = Title(kinds.Head(Kind))) = False
          & IsLoose(State) = False
-         & Said(Glossary & Scope(State) & Title = Title(Head(Node = Object))) = Constant)
+         & Said(Glossary & Scope(State) & Title = Title(written.Head(Node = Object))) = Constant
+         & kinds.Head(Kind) != ""
+         & written.Head(Node = Object) != "")
 
 Glossary & Kind & State -> Prevailing
   Prevailing = Foremost(Kinds = Opted)

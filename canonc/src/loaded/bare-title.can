@@ -1,0 +1,20 @@
+Path from written
+Title from kinds
+
+BareTitle = Title
+IsQualified = Bool
+
+Title -> BareTitle
+  BareTitle = Folded(
+    Split(Separator = "." & Text(Title))
+    & BareTitle = ""
+    & (BareTitle & Text -> BareTitle = Text)
+  )
+
+Title -> IsQualified
+  IsQualified = Contains(Text(Title) & ".")
+
+Title -> TitlePath
+  TitlePath = Substring(Text(Title) & From = 1 & To = Length(Text(Title)) - Length(Text(BareTitle(Title))) - 1)
+
+TitlePath = Path

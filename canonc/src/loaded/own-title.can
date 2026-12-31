@@ -1,0 +1,8 @@
+Cored from core
+Title from kinds
+
+OwnTitle = Title
+
+Title -> OwnTitle
+  OwnTitle = Title when IsQualified(Title) = False
+  OwnTitle = Title(Cored(Title = BareTitle(Title))) when IsQualified(Title)

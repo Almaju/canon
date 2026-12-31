@@ -1,7 +1,7 @@
-Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Giving & Goal & Metered & Overweight & Possibilities & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
-Applied & Cases & Chain & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Simple & Spelled & Title & Wanted from kinds
+Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Giving & Goal & IsCase & IsSeveral & Metered & Overweight & Possibilities & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
+Applied & Cases & Chain & Foremost & Glossary & Head & IsAny & Kind & Kinds & Outcomes & Parts & Passing & Simple & Spelled & Title & Wanted from kinds
 Arguments & Body & Expr from canonc
-Fault & Head & IsAny & Law & Message & Node from written
+Fault & Head & Law & Message & Node from written
 
 Akin = Int
 
@@ -101,12 +101,13 @@ Glossary & Kind & Kinds -> Firmness
 
 Glossary & Kind & Wanted -> IsFirm
   IsFirm
-    = (IsAny(Title = Title(Head(Kind = Wanted))) = False
+    = (IsAny(Title = Title(kinds.Head(Kind = Wanted))) = False
          & Suiting(Glossary & Kind & Wanted) = "outright")
 
 Glossary & Kind & Wanted -> IsNative
   IsNative
-    = (Contains(Contained = Head(Kind) & Head(Chain(Glossary & Kind = Wanted))) | Head(Kind) = "")
+    = (Contains(Contained = kinds.Head(Kind) & kinds.Head(Chain(Glossary & Kind = Wanted)))
+           | kinds.Head(Kind) = "")
         & (IsSeveral(Glossary & Kind = Wanted) = False | Kind != Nil)
 
 Hoisted = Coerced
@@ -178,7 +179,7 @@ Law & Setting & Slot & State -> Rejoinder
 
 Law & Setting & State & Wanted -> Retort
   Retort = Expected(Node & Setting & State & Wanted) when Meaning(Law) = Node
-  Retort = Repeated(State & Title = Title(Head(Node = Fact(Law))))
+  Retort = Repeated(State & Title = Title(written.Head(Node = Fact(Law))))
     when Kind(Wanted) != Nil & Meaning(Law) = Nothing
   Retort = Valued(Expr = Worded(Title = "Unit") & Kind = Nil & Traces = List())
     when Kind(Wanted) = Nil & Meaning(Law) = Nothing

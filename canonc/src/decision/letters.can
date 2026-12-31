@@ -1,5 +1,4 @@
-Applied & Cases & Kind & Kinds & Outcomes & Parts & Passing & Title & Within from kinds
-IsAny from written
+Applied & Cases & IsAny & Kind & Kinds & Outcomes & Parts & Passing & Title & Within from kinds
 
 Kind -> Letters
   Letters = Lettering(Kinds = Within(Kind)) when Kind = (Cases | Outcomes | Parts | Passing)

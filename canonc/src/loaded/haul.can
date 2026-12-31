@@ -52,9 +52,13 @@ Depot & Haul & Volume -> Stowed | Fault
       )
     & Volume
   )
-  Fault = Repetition when Repetition(Imports(Volume)) = Repetition
-  Stowed = Haul(Combed & Loaded = (Loaded(Combed) then Volume))
-    when Repetition(Imports(Volume)) = Nothing
+  Fault = Repetition when Repetition(Volume) = Repetition
+  Stowed = Haul(
+    Combed
+    & Loaded = (Loaded(Combed) then Volume)
+    & Needs = (Needs(Combed) then Pledged(Depot & Volume))
+  )
+    when Repetition(Volume) = Nothing
 
 Depot & Haul & Volumes -> Hauled | Fault
   Hauled = Haul when First(Volumes) = Nothing
@@ -76,7 +80,8 @@ Find & Haul & Title & Volume -> Linked
   Linked = Links(Haul) when IsMeant(Find) = False
 
 Find & Haul & Title & Volume -> Needed
-  Needed = Needs(Haul) then Need(Berth(Volume) & Path(Find) & Title) when Path(Find) != ""
+  Needed = Needs(Haul) then Need(Berth(Volume) & Path(Find) & Title = OwnTitle(Title))
+    when Path(Find) != ""
   Needed = Needs(Haul) when Path(Find) = ""
 
 Find & Haul & Title & Volume -> Noticed

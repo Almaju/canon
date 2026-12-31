@@ -1,5 +1,6 @@
 Arguments & Arm & Arrow & Body & Call & Datum & Decimal & Expr & Factors & Field & Hole & Inputs & Item & Markup & Match & Mentioned & Method & Named & Number & Operand & Operation & Parameter & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Shape & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Word & Words from canonc
 Costumes & Disguised from solved
+Title from kinds
 
 Arm & OpReads -> ReadArm
   ReadArm = Arm(

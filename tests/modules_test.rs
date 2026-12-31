@@ -1,8 +1,9 @@
 //! Modules: a module is a folder, and two modules may declare the same
 //! name. A file names its own folder's declarations and the prelude's
 //! as they are; every other name comes through an import, one line per
-//! module at the top of the file (`Id * Name <- user`), which `canon
-//! check --fix` writes. `tests/runtime/modules_share_a_name.can` runs the
+//! module at the top of the file (`Id & Name from user`), which `canon
+//! check --fix` writes, and stands behind its folder (`user.Id`) where the
+//! file has two of that name. `tests/runtime/modules_share_a_name.can` runs the
 //! accepted case.
 
 use std::path::PathBuf;
@@ -438,7 +439,7 @@ fn a_part_is_not_the_type_another_folder_names_alike() {
     let root = package("alike", &files);
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(1), "stderr:\n{stderr}");
-    let said = ".a`, and this is an `Inputs from";
+    let said = "a `Box` is made of `a.Inputs` and `a.Parameters`, not of `Inputs`";
     assert!(stderr.contains(said), "{stderr}");
 }
 
@@ -858,4 +859,194 @@ fn a_loose_program_sees_the_files_it_names() {
     ];
     let root = package("loose", &files);
     assert_eq!(printed(&root.join("loose/main.can")), "3\n");
+}
+
+const TWO_FOLDERS: [(&str, &str); 2] = [
+    (
+        "order/label.can",
+        "Id = Int\n\nId -> Label\n  Label = \"order {Id}\"\n\nLabel = Text\n",
+    ),
+    (
+        "user/greeting.can",
+        "Greeting = Text\n\nId -> Greeting\n  Greeting = \"hello {Id}\"\n\nId = Text\n",
+    ),
+];
+
+/// The faults of a `main.can` beside `TWO_FOLDERS` whose entry prints `said`.
+fn refused(name: &str, imports: &str, said: &str) -> String {
+    let main =
+        format!("{imports}\n\nRun -> Nothing ! Output\n  ! new Output = old Output then {said}\n");
+    let root = package(name, &[TWO_FOLDERS[0], TWO_FOLDERS[1], ("main.can", &main)]);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    stderr
+}
+
+#[test]
+fn two_types_of_one_name_stand_behind_their_folders() {
+    let main = r#"Greeting & Id from user
+Id & Label from order
+
+Paired = Text
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Paired(order.Id = 7 & user.Id = "ada")}"
+
+order.Id & user.Id -> Paired
+  Paired = "{Greeting(user.Id)}, {Label(order.Id)}"
+"#;
+    let root = package(
+        "behind",
+        &[TWO_FOLDERS[0], TWO_FOLDERS[1], ("main.can", main)],
+    );
+    let (_, stderr) = check(&root, &["--fix"]);
+    let (code, _) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "hello ada, order 7\n");
+}
+
+#[test]
+fn the_own_folder_keeps_the_bare_name() {
+    let main = r#"Id & Label from order
+
+Id = Bool
+
+Id -> Said
+  Said = "no" when Id = False
+  Said = "yes" when Id
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Said(Id = True)}, {Label(order.Id = 7)}"
+
+Said = Text
+"#;
+    let root = package("own", &[TWO_FOLDERS[0], ("main.can", main)]);
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "yes, order 7\n");
+}
+
+#[test]
+fn a_folder_before_a_name_that_has_no_homonym_is_refused() {
+    let stderr = refused(
+        "alone",
+        "Greeting & Id from user",
+        r#"Greeting(user.Id = "ada")"#,
+    );
+    assert!(
+        stderr.contains("only one `Id` is named here: write `Id`, without `user.`"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
+fn a_bare_name_imported_from_two_folders_is_refused() {
+    let stderr = refused(
+        "bare",
+        "Greeting & Id from user\nId & Label from order",
+        r#""{Greeting(Id = "ada")}, {Label(order.Id = 7)}""#,
+    );
+    assert!(
+        stderr.contains("`Id` comes from two folders here: write `user.Id` for this one"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
+fn a_type_is_its_folders_whatever_it_is_made_of() {
+    let main = r#"Greeting from user
+Order from order
+
+Run -> Nothing ! Output
+  ! new Output = old Output then Greeting(Id(Order("b")))
+"#;
+    let root = package(
+        "homonyms",
+        &[
+            ("order/order.can", "Id = Text\nLabel = Text\nOrder = Id & Label\n\nText -> Order\n  Order = Order(Id = \"order-{Text}\" & Label = Text)\n"),
+            TWO_FOLDERS[1],
+            ("main.can", main),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("`order.Id` is not a `user.Id`"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
+fn two_folders_each_have_their_passage_to_one_name() {
+    let label =
+        |word: &str| format!("Label = Text\n\nText -> Label\n  Label = \"{word}-{{Text}}\"\n");
+    let shown = |word: &str| {
+        format!("Shown{word} = Text\n\nText -> Shown{word}\n  Shown{word} = \"{{Label(Text)}}\"\n")
+    };
+    let main = r#"ShownOrder from order
+ShownUser from user
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{ShownOrder("a")} {ShownUser("b")}"
+"#;
+    let root = package(
+        "passages",
+        &[
+            ("main.can", main),
+            ("order/label.can", &label("order")),
+            ("order/shown-order.can", &shown("Order")),
+            ("user/label.can", &label("user")),
+            ("user/shown-user.can", &shown("User")),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "order-a user-b\n");
+}
+
+#[test]
+fn a_case_neither_declared_nor_imported_holds_nothing() {
+    let paint = "Paint = Dark | Light\n\nText -> Paint\n  Paint = Dark when Text = \"d\"\n  Paint = Light when Text != \"d\"\n";
+    let told = "Dark = Text\n\nText -> Told\n  Told = \"{Dark(Text)}!\"\n\nTold = Text\n";
+    let shade = "Paint -> Shade\n  Shade = \"dark\" when Paint = Dark\n  Shade = \"light\" when Paint = Light\n\nShade = Text\n";
+    let main = r#"Paint & Shade from paint
+Told from word
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Shade(Paint("d"))} {Told("a")}"
+"#;
+    let root = package(
+        "cases",
+        &[
+            ("main.can", main),
+            ("paint/paint.can", paint),
+            ("paint/shade.can", shade),
+            ("word/told.can", told),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "dark a!\n");
+}
+
+/// A folder may take the name of a capability of the prelude for a record,
+/// and a file may use both.
+#[test]
+fn a_record_named_like_a_capability_keeps_its_parts() {
+    let files = [
+        (
+            "ran/ran.can",
+            "Code = Int\nOutput = Code & Stdout\nRan = Output\nStdout = Text\n\nText -> Ran\n  \
+             Ran = Output(Code = 3 & Stdout = Text)\n",
+        ),
+        (
+            "main.can",
+            "Output from canon.wasi.cli.stdout\nRan from ran\n\nRun -> Nothing ! Output\n  \
+             ! new Output = old Output then \"{Code(Ran(\"a\"))} {Stdout(Ran(\"b\"))}\"\n",
+        ),
+    ];
+    let root = package("capability", &files);
+    let (code, stderr) = check(&root, &["--fix"]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "3 b\n");
 }

@@ -1,0 +1,25 @@
+Import & Named from written
+Title from kinds
+
+Depot & Import & Volume -> Pledged
+  Pledged = List(
+    Filtered(Names(Import) & IsPledged(Depot & Script(Volume) & Title(Named) & Volume))
+    & (Named -> Need = Need(Berth(Volume) & Path(Import) & Title(Named)))
+  )
+
+Depot & Script & Title & Volume -> IsPledged
+  IsPledged
+    = (Contains(Text(Script) & "{Title} = ")
+         & Length(
+             Paths(Depot & Lodging(Volume) & Volumes = Foreign(Volumes = Authors(Depot & Title)))
+           ) > 1)
+
+Depot & Volume -> Pledged
+  Pledged = Folded(
+    Imports(Volume)
+    & Pledged = List(Need)()
+    & (Import & Pledged -> Pledged = Pledged then Pledged(Depot & Import & Volume))
+  )
+
+IsPledged = Bool
+Pledged = Needs

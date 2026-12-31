@@ -28,11 +28,34 @@ Cursor & Source -> DigitEdge
   DigitEdge = DigitEdge(Cursor = Cursor + 1 & Source)
     when ByteAt(Source & Cursor) = Byte & IsDigit(Byte)
 
+Cursor & Source -> FolderEdge
+  FolderEdge = Cursor when ByteAt(Source & Cursor) = Byte & IsInFolder(Byte) = False
+  FolderEdge = Cursor when ByteAt(Source & Cursor) = Nothing
+  FolderEdge = FolderEdge(Cursor = Cursor + 1 & Source)
+    when ByteAt(Source & Cursor) = Byte & IsInFolder(Byte)
+
 Cursor & Source -> Fraction
   Edge = DigitEdge(Cursor = Cursor + 1 & Source)
   Fraction = Cursor when Edge <= Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
   Fraction = Cursor when Substring(Source & From = Cursor & To = Cursor) != "."
   Fraction = Edge when Edge > Cursor + 1 & Substring(Source & From = Cursor & To = Cursor) = "."
+
+Cursor & Source -> NameStart
+  Edge = FolderEdge(Cursor & Source)
+  NameStart = 0
+    when ByteAt(Source & Cursor = Edge + 1) = Nothing
+      | Edge = Cursor
+      | Substring(Source & From = Edge & To = Edge) != "."
+  NameStart = Edge + 1
+    when 65 <= Byte <= 90
+      & ByteAt(Source & Cursor = Edge + 1) = Byte
+      & Edge != Cursor
+      & Substring(Source & From = Edge & To = Edge) = "."
+  NameStart = NameStart(Cursor = Edge + 1 & Source)
+    when (Byte < 65 | Byte > 90)
+      & ByteAt(Source & Cursor = Edge + 1) = Byte
+      & Edge != Cursor
+      & Substring(Source & From = Edge & To = Edge) = "."
 
 Cursor & Source -> NumberEdge
   Fraction = Fraction(Cursor = DigitEdge(Cursor & Source) & Source)
@@ -63,19 +86,25 @@ Cursor & Source -> WordEdge
 
 DigitEdge = Int
 Edge = Int
+FolderEdge = Int
 Fraction = Int
 
 Int -> IsDigit
   IsDigit = (48 <= Int <= 57)
+
+Int -> IsInFolder
+  IsInFolder = (48 <= Int <= 57 | 97 <= Int <= 122 | Int = 45)
 
 Int -> IsLetter
   IsLetter = (65 <= Int <= 90 | 97 <= Int <= 122 | Int >= 128)
 
 IsDigit = Bool
 IsEnded = Bool
+IsInFolder = Bool
 IsLetter = Bool
 Lexeme = Text
 Margin = Int
+NameStart = Int
 NumberEdge = Int
 Signed = Int
 Source = Text
@@ -93,8 +122,16 @@ Source & Start -> Stop
       & IsLetter(Byte) = False
       & Substring(Source & From = Start & To = Start + 1) = ("!=" | "->" | "<=" | ">=")
   Stop = Start when ByteAt(Source & Start) = Nothing
+  Stop = WordEdge(Cursor = NameStart(Cursor = Start & Source) & Source)
+    when ByteAt(Source & Start) = Byte
+      & IsDigit(Byte) = False
+      & IsLetter(Byte)
+      & NameStart(Cursor = Start & Source) != 0
   Stop = WordEdge(Cursor = Start & Source)
-    when ByteAt(Source & Start) = Byte & IsDigit(Byte) = False & IsLetter(Byte)
+    when ByteAt(Source & Start) = Byte
+      & IsDigit(Byte) = False
+      & IsLetter(Byte)
+      & NameStart(Cursor = Start & Source) = 0
 
 Start = Int
 Stop = Int

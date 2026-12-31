@@ -1,6 +1,6 @@
-Answers & Asked & Fault & Law & Message & Moment & Node & Nodes & Passage & Word from written
+Answers & Asked & Fault & Head & Law & Message & Moment & Node & Nodes & Passage & Word from written
 Clauses & Nested from decision
-Glossary & Head & IsEntry & Kind & Kinds & Title & Wanted from kinds
+Glossary & IsEntry & Kind & Kinds & Title & Wanted from kinds
 
 AskedWith = List(Node)
 EmptyVows = Traces

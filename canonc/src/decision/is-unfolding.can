@@ -1,6 +1,6 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Head & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 Call & Expr & Method & Step from canonc
-Glossary & Kind & Root & Title from kinds
+Glossary & Head & Kind & Root & Title from kinds
 
 Expr & Glossary & Kind -> IsPoured
   IsPoured = (Head(Kind = Root(Glossary & Kind)) = "Stream")

@@ -1,3 +1,6 @@
+BareTitle from loaded
+
+Abroad = Kinds
 Assigned = Fillings
 Attempt = Fillings
 
@@ -86,10 +89,27 @@ Fitted & Following & Index -> Continued
 
 Following = Fillings
 
+Glossary & Kind & Wanted -> IsRival
+  IsRival
+    = (BareTitle(Title(Head(Kind))) = BareTitle(Title(Head(Kind = Wanted)))
+         & Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit
+         & Head(Kind) != Head(Kind = Wanted))
+
 Glossary & Offered & Sought -> Assigned
   Assigned = Seeking(Bindings = List() & Offered & Glossary & Ceiling = 1000000000 & Sought & Used = List())
-    when Length(Offered) = Length(Sought)
-  Assigned = Unfilled when Length(Offered) != Length(Sought)
+    when IsCrossed(Glossary & Offered & Sought) = False & Length(Offered) = Length(Sought)
+  Assigned = Unfilled
+    when IsCrossed(Glossary & Offered & Sought) | Length(Offered) != Length(Sought)
+
+Glossary & Offered & Sought -> IsCrossed
+  Abroad = Filtered((Offered then Sought) & Contains(Head(Kind) & "."))
+  IsCrossed = (Length(Filtered(Sought & IsEclipsed(Glossary & Offered = Unasked & Wanted = Kind))) != 0)
+    when Length(Abroad) != 0
+  IsCrossed = False when Length(Abroad) = 0
+  Unasked = Filtered(Offered & Contains(Contained = Kind & Kinds = Sought) = False)
+
+Glossary & Offered & Wanted -> IsEclipsed
+  IsEclipsed = (Length(Filtered(Offered & IsRival(Glossary & Kind & Wanted))) != 0)
 
 Index = Int
 
@@ -105,6 +125,9 @@ Index & Offered & Used -> IsSpent
   IsSpent
     = Contains(Contained = Index & Used) | IsTwin(Index & Offered & Preceding = Index - 1 & Used)
 
+IsCrossed = Bool
+IsEclipsed = Bool
+IsRival = Bool
 IsSpent = Bool
 IsTwin = Bool
 Later = Fillings
@@ -112,4 +135,5 @@ Offered = Kinds
 Preceding = Int
 Seeking = Fillings
 Trying = Fillings
+Unasked = Kinds
 Used = List(Index)

@@ -81,7 +81,7 @@ Told(
     )
   )
 )
-  = "`Id` is imported twice: a file names one declaration per name"
+  = "`Id` comes from two folders here: write `a.Id` for this one"
 
 Told(
   Scrolls = List(

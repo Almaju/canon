@@ -1,5 +1,6 @@
+Title from kinds
+
 Cored = Text
-Title = Text
 
 Title -> Cored
   Cored = "Above" when Title = "Gt"
