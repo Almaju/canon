@@ -7,7 +7,7 @@ Coinages = List(Coinage)
 
 Coinages & Taker -> IsTaken
   IsTaken
-    = ((Contour(Taker) != "&1:Unit"
+    = ((Contour(Taker) != "Unit"
             & Length(
                 Filtered(
                   Coinages
@@ -23,11 +23,13 @@ Coinages & Taker -> IsTaken
 Contour = Text
 Defined = Map(Text & Bool)
 
-Defined & Origin & Title -> IsDefined
+Defined & Lodging & Title -> Recorded
+  Recorded = Inserted(Key = "{Neighbourhood(Lodging)} {Title}" & Map = Defined & Value = True)
+
+Defined & Title & Volume -> IsDefined
   IsDefined
-    = ((Contains(Key = "* {Title}" & Defined) & Origin = "")
-         | Contains(Key = "canon {Title}" & Defined)
-         | Contains(Key = "{Origin} {Title}" & Defined)
+    = (Contains(Key = "canon {Title}" & Defined)
+         | Contains(Key = "{Neighbourhood(Lodging(Volume))} {Title}" & Defined)
          | Title
              = ("Bool"
                    | "False"
@@ -37,23 +39,18 @@ Defined & Origin & Title -> IsDefined
                    | "Never"
                    | "String"
                    | "True"
-                   | "Unit"))
-
-Defined & Origin & Title -> Recorded
-  Recorded = Inserted(
-    Key = "{Origin} {Title}"
-    & Map = Inserted(Key = "* {Title}" & Map = Defined & Value = True)
-    & Value = True
-  )
+                   | "Unit")
+         | Value(Key = Title & Routes(Volume)) != Nothing)
 
 Defined & Typedef & Volume -> Unsaid
   Unsaid = List(
     Filtered(
       Variants
-      & (IsDefined(Defined & Origin(Lodging(Volume)) & Title(Named(Type))) = False
-           & Length(Types(Type)) = 0)
+      & (IsDefined(Defined & Title(Named(Type)) & Volume) = False & Length(Types(Type)) = 0)
     )
-    & (Type -> Coinage = Coinage(Contour = "Unit" & Title(Named(Type)) & Titles = List() & Volume))
+    & (Type -> Coinage
+        = Coinage(Contour = Hollow(Volume) & Title(Named(Type)) & Titles = List() & Volume)
+      )
   )
     when Shape(Typedef) = Variants
   Unsaid = List() when Shape(Typedef) = Factors
@@ -76,7 +73,7 @@ Defined & Volume -> Coinages
           = Coinages
               then Unsaid(Defined & Typedef & Volume)
               then Coinage(
-                     Contour = Contour(Typedef)
+                     Contour = Outlined(Typedef & Volume)
                      & Title(Stem(Named(Type(Typedef))))
                      & Titles = Summoned(Item)
                      & Volume
@@ -86,13 +83,17 @@ Defined & Volume -> Coinages
       )
   )
 
+Hollow = Contour
+
 Int -> Places
   Places = List() when Int <= 0
   Places = Places(Int - 1) then "${Int}" when Int > 0
 
 IsDefined = Bool
 IsTaken = Bool
+IsUntold = Bool
 Minted = Coinages
+Outlined = Contour
 Places = Actuals
 Recorded = Defined
 
@@ -112,11 +113,22 @@ Typedef & Types -> Spelled
       )
   )
 
+Typedef & Volume -> Outlined
+  IsUntold
+    = (Contour(Typedef) = "&1:Unit"
+         & Length(Renderings(Title(Stem(Named(Type(Typedef)))) & Volume)) = 0)
+  Outlined = Contour(Typedef) when IsUntold = False
+  Outlined = Hollow(Volume) when IsUntold
+
 Typedef -> Contour
   Contour = "&{Spelled(Typedef & Types = Factors)}" when Shape(Typedef) = Factors
   Contour = "|{Spelled(Typedef & Types = Variants)}" when Shape(Typedef) = Variants
 
 Unsaid = Coinages
+
+Volume -> Hollow
+  Hollow = "Unit" when Origin(Lodging(Volume)) != "canon"
+  Hollow = "canon" when Origin(Lodging(Volume)) = "canon"
 
 Volumes -> Coinages
   Coinages = Filtered(Minted & IsTaken(Coinages = Minted & Taker = Coinage) = False)
@@ -137,9 +149,9 @@ Volumes -> Defined
             & Defined
             & (Defined & Item -> Defined
                 Defined = Defined when Item = Arrow
-                Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Stem(Named(Signature))))
+                Defined = Recorded(Defined & Lodging(Volume) & Title(Stem(Named(Signature))))
                   when Item = Signature
-                Defined = Recorded(Defined & Origin(Lodging(Volume)) & Title(Stem(Named(Type(Typedef)))))
+                Defined = Recorded(Defined & Lodging(Volume) & Title(Stem(Named(Type(Typedef)))))
                   when Item = Typedef
               )
           )

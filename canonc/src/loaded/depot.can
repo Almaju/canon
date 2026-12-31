@@ -11,7 +11,7 @@ Berth & Stock -> Shelved
 Berths = List(Berth)
 Beside = Volumes
 Bundled = Volumes
-Depot = Index & Owner & Stock
+Depot = BareCases & Index & Owner & Stock
 
 Depot & IsBinding & Title -> Tier
   Bundled = Filtered(Holding(Index(Depot) & Title) & Origin(Lodging(Volume)) = "canon")
@@ -124,7 +124,8 @@ Owner = Text
 
 Owner & Volumes -> Depot
   Depot = Depot(
-    Index(Volumes = Filtered(Volumes & IsTest(Place(Volume)) = False))
+    BareCases(Volumes = Filtered(Volumes & IsTest(Place(Volume)) = False))
+    & Index(Volumes = Filtered(Volumes & IsTest(Place(Volume)) = False))
     & Owner
     & Stock = Folded(
         Volumes

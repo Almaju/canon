@@ -33,8 +33,8 @@ module.exports = grammar({
         $.unit,
       ),
 
-    // Order    Fee    T
-    type: ($) => /[A-Z][A-Za-z0-9]*/,
+    // Order    T    user.Id
+    type: ($) => /([a-z][a-z0-9-]*\.)*[A-Z][A-Za-z0-9]*/,
 
     keyword: ($) =>
       choice("new", "old", "then", "when", "where", "with", "without"),

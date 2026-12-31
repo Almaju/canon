@@ -1,7 +1,6 @@
-Applied & Form & Glossary & IsStated & Kind & Known & Root & Spelled & Title from kinds
+Applied & Form & Glossary & Head & IsStated & Kind & Known & Root & Spelled & Title from kinds
 Cored & Parted & Worded from core
 Expr from canonc
-Head from written
 
 Glossary & Kind & Title -> Stand
   Stand = Parted(Expr = Worded(Title = Nickname(Kind & Title)) & Title = Cored(Title = Title(Head(Kind))))

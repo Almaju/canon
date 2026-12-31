@@ -1,0 +1,134 @@
+Answering & Known & Pass & Title from kinds
+Berth & Homestead & IsQualified & Lodging & Titles & Volume & Volumes from loaded
+Cored from core
+Declared & Example & Item & Passage from written
+
+Adopted = HomeTable
+
+HomeTable & Item & TingeBook & Volume -> TingedBook
+  TingedBook = Folded(
+    HeaderTitles(Item)
+    & TingeBook
+    & (TingeBook & Title -> TingeBook
+        TingeBook = Inserted(
+          Key = Text(ItemTitle(Item))
+          & Map = TingeBook
+          & Value = Inserted(
+              Key = "{Title} {Homestead(Lodging = NameHome)}"
+              & Map = NameTinges(TingeBook & Title = ItemTitle(Item))
+              & Value = NameTinge(Lodging = NameHome & Title)
+            )
+        )
+          when NameHome(HomeTable & Title & Volume) = NameHome
+        TingeBook = TingeBook when NameHome(HomeTable & Title & Volume) = Nothing
+      )
+  )
+
+HomeTable & NameTinge & Title & Volume -> IsProspect
+  IsProspect
+    = (NameHome(HomeTable & Title(NameTinge) & Volume) = Nothing & Title(NameTinge) != Title)
+
+HomeTable & NameTinge & Volume -> IsForeign
+  IsForeign = (NameHome != Lodging(NameTinge))
+    when NameHome(HomeTable & Title(NameTinge) & Volume) = NameHome
+  IsForeign = True when NameHome(HomeTable & Title(NameTinge) & Volume) = Nothing
+
+HomeTable & NameTinges & Volume -> IsTinged
+  IsTinged = Folded(
+    Values(NameTinges)
+    & IsTinged = False
+    & (IsTinged & NameTinge -> IsTinged = IsForeign(HomeTable & NameTinge & Volume) | IsTinged)
+  )
+
+HomeTable & TingeBook & Titles & Volume -> Adopted
+  Adopted = Folded(
+    Keys(Prospects(HomeTable & TingeBook & Titles & Volume))
+    & Adopted = HomeTable
+    & (Adopted & Title -> Adopted
+        Adopted = Adopted when First(Homes) = Nothing | Length(Homes) != 1
+        Adopted = Inserted(Key = "{Berth(Volume)} {Title}" & Map = Adopted & Value = Lodging)
+          when First(Homes) = Lodging & Length(Homes) = 1
+        Homes = Prospected(Prospects(HomeTable & TingeBook & Titles & Volume) & Title)
+      )
+  )
+
+HomeTable & TingeBook & Titles & Volume -> Prospects
+  Prospects = Folded(
+    Titles
+    & Prospects = Map(Title & Homes)()
+    & (Prospects & Title -> Prospects
+        = Folded(
+            Values(NameTinges(TingeBook & Title))
+            & Prospects
+            & (NameTinge & Prospects -> Prospects
+                Prospects = Inserted(
+                  Key = Title(NameTinge)
+                  & Map = Prospects
+                  & Value = Settling(Homes = Prospected(Prospects & Title = Title(NameTinge)) & NameTinge)
+                )
+                  when IsProspect(HomeTable & NameTinge & Title & Volume)
+                Prospects = Prospects
+                  when IsProspect(HomeTable & NameTinge & Title & Volume) = False
+              )
+          )
+      )
+  )
+
+HomeTable & Volumes -> TingeBook
+  TingeBook = Folded(
+    Filtered(Volumes & Origin(Lodging(Volume)) != "canon")
+    & TingeBook = Map(Text & NameTinges)()
+    & (TingeBook & Volume -> TingeBook
+        = Folded(
+            Items(Volume)
+            & TingeBook
+            & (Item & TingeBook -> TingeBook = TingedBook(HomeTable & Item & TingeBook & Volume))
+          )
+      )
+  )
+
+Homes = List(Lodging)
+
+Homes & NameTinge -> Settling
+  Settling = Homes then Lodging(NameTinge)
+    when Contains(Contained = Lodging(NameTinge) & Homes) = False
+  Settling = Homes when Contains(Contained = Lodging(NameTinge) & Homes)
+
+IsForeign = Bool
+IsProspect = Bool
+IsTinged = Bool
+
+Item -> ItemTitle
+  ItemTitle = "" when Item = Example
+  ItemTitle = Cored(Title = Answering(Passage)) when Item = Passage
+  ItemTitle = Cored(Title(Named(Declared))) when Item = Declared
+
+ItemTitle = Title
+
+Known -> QualifiedTitles
+  QualifiedTitles = Folded(
+    Passes(Known)
+    & QualifiedTitles = List(Title)()
+    & (Pass & QualifiedTitles -> QualifiedTitles
+        = QualifiedTitles then Filtered(HeaderTitles(Item = Passage(Pass)) & IsQualified(Title))
+      )
+  )
+
+NameTinge = Lodging & Title
+NameTinges = Map(Text & NameTinge)
+Prospected = Homes
+Prospects = Map(Title & Homes)
+
+Prospects & Title -> Prospected
+  Prospected = List() when Value(Key = Title & Map = Prospects) = Nothing
+  Prospected = Value when Value(Key = Title & Map = Prospects) = Value
+
+QualifiedTitles = List(Title)
+Settling = Homes
+TingeBook = Map(Text & NameTinges)
+
+TingeBook & Title -> NameTinges
+  NameTinges = Map(Text & NameTinge)() when Value(Key = Text(Title) & Map = TingeBook) = Nothing
+  NameTinges = Value when Value(Key = Text(Title) & Map = TingeBook) = Value
+
+TingedBook = TingeBook

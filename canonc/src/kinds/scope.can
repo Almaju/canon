@@ -43,6 +43,9 @@ Divisors = List(Node)
 
 Glossary & Kind & Title -> Portion
   Portion = Taken(Filtered(Components(Glossary & Kind) & Head(Kind) = Head(Title)) & 1)
+    when Length(Filtered(Components(Glossary & Kind) & Head(Kind) = Head(Title))) != 0
+  Portion = Taken(Filtered(Components(Glossary & Kind) & IsNamesake(Kind & Title)) & 1)
+    when Length(Filtered(Components(Glossary & Kind) & Head(Kind) = Head(Title))) = 0
 
 Glossary & Lenders & Scope & Title -> Narrow
   Known = Known(Title & Vocabulary(Glossary))
@@ -77,7 +80,15 @@ Glossary & Title -> Broad
 IsHeld = Bool
 IsHolding = Bool
 IsLoose = Bool
+IsNamesake = Bool
 IsStated = Bool
+
+Kind & Title -> IsNamesake
+  IsNamesake = EndsWith(Text(Head(Kind)) & ".{Title}")
+
+Kind & Title -> PartTitle
+  PartTitle = Title when IsNamesake(Kind & Title) = False
+  PartTitle = Title(Head(Kind)) when IsNamesake(Kind & Title)
 
 Known -> IsHolding
   IsHolding = (Kind(Node(Declared)) != Nil) when Stated(Known) = Declared
@@ -96,6 +107,7 @@ Note = Kind & Node
 Notes = List(Note)
 Owner = Text
 Owners = List(Owner)
+PartTitle = Title
 
 Passage -> Several
   Several = Answered(Passage) when Length(Answers(Passage)) = 1

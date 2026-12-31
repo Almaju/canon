@@ -33,7 +33,7 @@ A header has up to four parts, in this order:
 A passage has no name. It is asked for by its answer: `Fee(Bill & Weight)`.
 Several passages may give one type from different things: `Text` comes from
 an `Int`, a `Float` and a `Bool`. There is one passage from given inputs
-to a given answer, in the whole program.
+to a given answer, each being a type of [its folder](./modules.md#files-and-modules).
 
 A header alone, without laws, is a promise that something else settles:
 the [condition](./types.md#conditions) of the type

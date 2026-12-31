@@ -6,7 +6,7 @@ Title from kinds
 Berth = Text
 Folders = List(Text)
 
-Imports -> Routes
+Heard & Imports -> Routes
   Routes = Folded(
     Imports
     & Routes = Map(Title & Path)()
@@ -15,7 +15,9 @@ Imports -> Routes
             Names(Import)
             & Routes
             & (Named & Routes -> Routes
-                = Inserted(Key = Title(Cored(Title(Named))) & Map = Routes & Value = Path(Import))
+                Routes = Inserted(Key = Title(Cored(Title(Named))) & Map = Routes & Value = Path(Import))
+                  when Contains(Heard & Key = "{Path(Import)}.{Named}") = False
+                Routes = Routes when Contains(Heard & Key = "{Path(Import)}.{Named}")
               )
           )
       )
@@ -37,7 +39,7 @@ Origin & Place & Program & Source -> Volume | Unread
     & Lodging(Origin & Place)
     & Place
     & Program
-    & Routes(Imports(Parsed))
+    & Routes(Heard(Source = Legible(Place & Source)) & Imports(Parsed))
     & Source = Legible(Place & Source)
   )
 

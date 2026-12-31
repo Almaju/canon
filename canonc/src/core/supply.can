@@ -1,5 +1,5 @@
 Arguments & Expr from canonc
-Foremost & Glossary & Kind & Kinds from kinds
+Foremost & Glossary & Kind & Kinds & Title from kinds
 
 Arguments & Title -> Sending
   Sending = Built(Arguments = List() & Title) when First(Arguments) = Nothing

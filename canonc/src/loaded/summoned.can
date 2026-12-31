@@ -87,7 +87,9 @@ Step -> Invoked
   Invoked = "Byte" then Making(Step) when Making(Step) = "ByteAt" & Step = Call
   Invoked = Denoting(Step) when Making(Step) != "ByteAt" & Step = Call
   Invoked = Denoting(Step) when Step = Match
-  Invoked = List() when Step = (Field | Method | Try)
+  Invoked = List() when Contains(Field & ".") = False & Step = Field
+  Invoked = List() when Step = (Method | Try)
+  Invoked = List(Title(Field)) when Contains(Field & ".") & Step = Field
 
 Summoned = List(Title)
 Unlettered = List(Title)

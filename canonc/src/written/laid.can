@@ -336,9 +336,9 @@ IsWide = Bool
 Item -> Entry
   Entry = Entry(
     Group = 0
-    & Rank = "{Leading(Nodes = Ordered(Nodes = Inputs(Passage)))}\u00011{Headline(Passage)}\u0001{
-        Shown(Item)
-      }"
+    & Rank = "{NameKey(Text = Leading(Nodes = Ordered(Nodes = Inputs(Passage))))}\u00011{
+        Headline(Passage)
+      }\u0001{Shown(Item)}"
     & Shown(Item)
   )
     when Item = Passage
@@ -449,6 +449,7 @@ Mark & Texts -> Joint
 Marked = Text
 Meant = Text
 Meeting = Text
+NameKey = Text
 Neat = Node
 
 Node & Text & Tightness -> Bodied
@@ -552,11 +553,11 @@ Node -> Neat
   Neat = Together(Ordered(Nodes = Together)) when Node = Together
 
 Node -> Rank
-  Rank = "{Inline(Node = Given(Numbered) & Tightness = 2)}\u0001{Length(Text(Which(Numbered)))}{
-    Which(Numbered)
-  }"
+  Rank = "{NameKey(Text = Inline(Node = Given(Numbered) & Tightness = 2))}\u0001{
+    Length(Text(Which(Numbered)))
+  }{Which(Numbered)}"
     when Node = Numbered
-  Rank = Inline(Node & Tightness = 2) when Node != Numbered
+  Rank = NameKey(Text = Inline(Node & Tightness = 2)) when Node != Numbered
 
 Nodes & Tightness -> Inlined
   Inlined = List(Nodes & (Node -> Text = Inline(Node & Tightness)))
@@ -672,6 +673,11 @@ Text -> Foreword
 
 Text -> LastWidth
   LastWidth = Folded(Split(Separator = "\n" & Text) & 0 & (Int & Text -> Int = Length(Text)))
+
+Text -> NameKey
+  NameKey = "{Substring(Text & From = NameStart(Cursor = 1 & Source = Text) & To = Length(Text))}\u0001{Text}"
+    when NameStart(Cursor = 1 & Source = Text) != 0
+  NameKey = Text when NameStart(Cursor = 1 & Source = Text) = 0
 
 Texts = List(Row)
 

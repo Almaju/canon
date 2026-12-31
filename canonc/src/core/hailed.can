@@ -1,5 +1,5 @@
 Arguments & Expr from canonc
-Calling & Chain & Foremost & Head & Inferences & Inferred & Kind & Kinds & Portion & Root & Scope & Title & Yield from kinds
+Calling & Chain & Foremost & Head & Inferences & Inferred & Kind & Kinds & PartTitle & Portion & Root & Scope & Title & Yield from kinds
 Node & Nodes from written
 Spelling & State from decision
 
@@ -19,7 +19,11 @@ Kind & Node & Setting & State & Title -> Carved
   Bearer = Expr(Principal) when IsVeiled = False
   Bearer = Parted(Expr(Principal) & Title = Cored(Title = Title(Head(Kind = Through))))
     when IsVeiled
-  Carved = Valued(Principal & Expr = Parted(Expr = Bearer & Title = Cored(Title)) & Kind)
+  Carved = Valued(
+    Principal
+    & Expr = Parted(Expr = Bearer & Title = Cored(Title = PartTitle(Kind & Title)))
+    & Kind
+  )
   Certain = Certain(Glossary(Setting) & Kind = Inferred(Glossary(Setting) & Node & Scope(State)))
   IsVeiled = (Head(Kind = Through) != "" & Head(Kind = Through) != Head(Kind = Certain))
   Principal = Principal(Node & Setting & State)

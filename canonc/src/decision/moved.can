@@ -1,4 +1,4 @@
-Asking & Form & Glossary & Inferred & Kind & Scope & Title from kinds
+Asking & Form & Glossary & Head & Inferred & Kind & Scope & Title from kinds
 Expr & Number & Pattern & Quoted & Stem & Type & Variant from canonc
 Fault & Flat & Head & Law & Message & Node & Nodes & Word from written
 Setting from core
@@ -26,7 +26,7 @@ Binder & Casts & Glossary & State & Title -> IsWanted
   Held = List(
     Filtered(
       Tellings(State)
-      & (Handling(Expr(Telling)) = Binder & Head(Node(Telling)) != Text(Title))
+      & (Handling(Expr(Telling)) = Binder & written.Head(Node(Telling)) != Text(Title))
     )
     & (Telling -> Node = Node(Telling))
   )
@@ -158,7 +158,8 @@ Branches -> Binders
 Casts & Glossary & Node & State & Title -> Doubled | Nothing
   Doubled = First(Filtered(Casts & IsDoubled(IsOptional & Law(Cased) & Pivotal & Title)))
   Inferred = Inferred(Glossary & Node & Scope(State))
-  IsOptional = (Form(Kind = Inferred) = "outcomes" & Head(Asking(Kind = Inferred)) = Text(Title))
+  IsOptional
+    = (Form(Kind = Inferred) = "outcomes" & kinds.Head(Asking(Kind = Inferred)) = Text(Title))
   Pivotal = Node
 
 Casts -> Spokens

@@ -13,7 +13,8 @@ Depot & Volumes -> Cargo | Fault
   Provided = Provided(Volumes = Loaded(Hauled))
   Unnamed = Filtered(
     Strays(Hauled)
-    & (Contains(Key = Title(Stray) & Provided) = False & IsVocal(Title(Stray)) = False)
+    & (Contains(Key = "{Neighbourhood(Lodging(Volume(Stray)))} {Title(Stray)}" & Provided) = False
+         & IsVocal(Title(Stray)) = False)
   )
 
 Depot & Volumes -> Tallies
@@ -25,7 +26,7 @@ Metering = Program
 Misnamed = Fault
 Offered = List(Title)
 Outset = Haul
-Provided = Map(Title & Bool)
+Provided = Map(Text & Bool)
 
 Stray -> Misnamed
   Misnamed = Fault(
@@ -74,7 +75,7 @@ Volumes -> Outset
 Volumes -> Provided
   Provided = Folded(
     Volumes
-    & Provided = Map(Title & Bool)()
+    & Provided = Map(Text & Bool)()
     & (Provided & Volume -> Provided
         = Folded(
             Offered(Volume)
@@ -82,10 +83,20 @@ Volumes -> Provided
                 Keys(Entries(Volume))
                 & Provided
                 & (Provided & Title -> Provided
-                    = Inserted(Key = Title & Map = Provided & Value = True)
+                    = Inserted(
+                        Key = "{Neighbourhood(Lodging(Volume))} {Title}"
+                        & Map = Provided
+                        & Value = True
+                      )
                   )
               )
-            & (Provided & Title -> Provided = Inserted(Key = Title & Map = Provided & Value = True))
+            & (Provided & Title -> Provided
+                = Inserted(
+                    Key = "{Neighbourhood(Lodging(Volume))} {Title}"
+                    & Map = Provided
+                    & Value = True
+                  )
+              )
           )
       )
   )

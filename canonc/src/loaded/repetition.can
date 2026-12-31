@@ -1,17 +1,53 @@
-Fault & Import & Imports & Message & Named & Names & Node & Word from written
+Fault & Import & Imports & Joint & Mark & Message & Named & Node & Path & Source & Texts & Word from written
 
-Imports -> Repetition | Nothing
-  Repetition = Repetition(
-    Names = Folded(Imports & Names = List(Named)() & (Import & Names -> Names = Names then Names(Import)))
+Heard & Imports & Named & Path -> Misnamings
+  IsShared = (Length(Filtered(Imports & Contains(Contained = Named & Names(Import)))) > 1)
+  Misnamings = List(
+    Fault(
+      Message = "`{Named}` comes from two folders here: write `{Path}.{Named}` for this one"
+      & Node = Word(Named)
+    )
   )
-
-Names -> Repetition | Nothing
-  Repetition = Fault(
-    Message = "`{Named}` is imported twice: a file names one declaration per name"
-    & Node = Word(Named)
+    when Contains(Heard & Key = "{Path}.{Named}") = False & IsShared
+  Misnamings = List(
+    Fault(
+      Message = "only one `{Named}` is named here: write `{Named}`, without `{Path}.`"
+      & Node = Word("{Path}.{Named}")
+    )
   )
-    when Contains(Contained = Named & Skipped(Names & 1)) & First(Names) = Named
-  Repetition = Repetition(Names = Skipped(Names & 1))
-    when Contains(Contained = Named & Skipped(Names & 1)) = False & First(Names) = Named
+    when Contains(Heard & Key = "{Path}.{Named}")
+      & Contains(Heard & Key = Text(Named)) = False
+      & IsShared = False
+  Misnamings = List()
+    when ((Contains(Heard & Key = Text(Named)) | IsShared) & Contains(Heard & Key = "{Path}.{Named}"))
+      | (Contains(Heard & Key = "{Path}.{Named}") = False & IsShared = False)
 
+IsShared = Bool
+Misnamings = List(Fault)
 Repetition = Fault
+Script = Source
+
+Volume -> Repetition | Nothing
+  Heard = Heard(Source = Script(Volume))
+  Imports = Imports(Volume)
+  Misnamings = Folded(
+    Imports
+    & Misnamings = List(Fault)()
+    & (Import & Misnamings -> Misnamings
+        = Misnamings
+            then Folded(
+                   Names(Import)
+                   & Misnamings = List(Fault)()
+                   & (Misnamings & Named -> Misnamings
+                       = Misnamings then Misnamings(Heard & Imports & Named & Path(Import))
+                     )
+                 )
+      )
+  )
+  Repetition = First(Misnamings)
+
+Volume -> Script
+  Script = Joint(
+    Mark = "\n"
+    & Texts = Skipped(Split(Separator = "\n" & Text(Source(Volume))) & Length(Imports(Volume)))
+  )

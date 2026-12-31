@@ -1,6 +1,6 @@
 Answering & Foremost & Glossary & Head & Inferred & IsLoose & Kind & Kinds & Outcomes & Root & Scope & Title & Wanted from kinds
 Arguments & Body & Call & Expr & Field & Hole & Match & Method & Named & Piece & Pieces & Step & Steps from canonc
-Asked & Datum & Decimal & Fault & Given & Law & Laws & Markup & Node & Nodes & Numbered & Passage & Quoted & Word from written
+Asked & Datum & Decimal & Fault & Given & Head & Law & Laws & Markup & Node & Nodes & Numbered & Passage & Quoted & Word from written
 Asserted & Cased & Casts & Decision & IsFree & State from decision
 
 Alleged = Tenet
@@ -44,12 +44,12 @@ Casts & Congruent & Setting & State & Valued -> Settling
     Equation(Tenor = Expr(Valued) & Upshot = Expr(Finial))
     & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
   )
-    when Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) != "Bool"
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) != "Bool"
   Settling = Tenet(
     Equation(Tenor = Expr(Valued) & Upshot = Unbadged(Expr(Finial) & Title(Setting)))
     & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
   )
-    when Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) = "Bool"
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) = "Bool"
 
 Closing = Expr
 Congruent = Laws
@@ -222,13 +222,13 @@ Law & Passage -> Theme
 Newfound = List(Node)
 
 Node -> Unsized
-  Unsized = Numbered(Numbered & Given = Word(Head(Node))) when Node = Numbered
-  Unsized = Word(Head(Node)) when Node != Numbered
+  Unsized = Numbered(Numbered & Given = Word(written.Head(Node))) when Node = Numbered
+  Unsized = Word(written.Head(Node)) when Node != Numbered
 
 Passage -> Subjected
   Subjected = Asked(
     Nodes = List(
-      Filtered(Inputs(Passage) & Head(Node) != ("" | "Nothing"))
+      Filtered(Inputs(Passage) & written.Head(Node) != ("" | "Nothing"))
       & (Node -> Node = Unsized(Node))
     )
     & Word = Answering(Passage)

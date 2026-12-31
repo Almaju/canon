@@ -144,6 +144,15 @@ const PINNED: &[&str] = &[
     "canonc/src/interfaces/lore.can: Lore & Package & Texts -> Library",
     "canonc/src/interfaces/lore.can: Lore & Texts -> Library",
     "canonc/src/interfaces/shape.can: Shape -> Weighed",
+    // Which folder each name stands for is noted one name at a time, and what
+    // another folder declares is seen with those names.
+    "canonc/src/horizon/panorama.can: HomeTable & TableKey & Volumes -> Settled",
+    "canonc/src/horizon/tinge-book.can: HomeTable & Item & TingeBook & Volume -> TingedBook",
+    "canonc/src/horizon/tinge-book.can: HomeTable & TingeBook & Titles & Volume -> Adopted",
+    "canonc/src/horizon/tinge-book.can: Homes & NameTinge -> Settling",
+    "canonc/src/horizon/viewed-item.can: Depot & HomeTable & Item & Viewer & Volume -> ViewedItem",
+    "canonc/src/horizon/viewed-item.can: HomeTable & Title & Viewer & Volume -> Hosted",
+    "canonc/src/horizon/viewed-item.can: Item & Swaps -> SwappedItem",
     // What a file sees of the others is gathered one name at a time, and the
     // names that several files declare are looked up again for it.
     "canonc/src/horizon/panorama.can: Compass & Title & Vocabulary & Volumes -> Reconciled",
@@ -391,13 +400,15 @@ const PINNED: &[&str] = &[
     "canonc/src/code.can: Code & Suffix -> Grown",
     "canonc/src/catalog.can: Gathered & Rank & Roster & Variants -> Enrolled",
     "canonc/src/loaded/cargo.can: Depot & Volumes -> Tallies",
-    "canonc/src/loaded/coinage.can: Defined & Origin & Title -> Recorded",
+    "canonc/src/loaded/coinage.can: Defined & Lodging & Title -> Recorded",
+    "canonc/src/loaded/bare-cases.can: BareCases & Title & Volume -> Enrolled",
     "canonc/src/loaded/depot.can: Depot & Title & Volume & Volumes -> Rivals",
     "canonc/src/loaded/depot.can: Volumes -> Distinguished",
     "canonc/src/loaded/depot.can: Volumes -> Foreign",
     "canonc/src/loaded/divided.can: Lexicon & Links & Senses & Sites & Title -> Kept",
     "canonc/src/loaded/divided.can: Lexicon & Links & Senses & Sites & Title -> Parted",
     "canonc/src/loaded/divided.can: Lexicon & Links & Sites -> Divided",
+    "canonc/src/loaded/find.can: Depot & Title & Volume & Volumes -> Rivalled",
     "canonc/src/loaded/divided.can: Lexicon & Links & Sites -> Halves",
     "canonc/src/loaded/entries.can: Entries & Item -> Entered",
     "canonc/src/loaded/entries.can: Entries & Renderings & Title -> Entered",

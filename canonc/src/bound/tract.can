@@ -206,7 +206,6 @@ Stance = Int
 Tag = Int
 Tract = Crossing & Ground & Plots & Room & Stance & Type
 Tracts = List(Tract)
-Types = List(Type)
 Widest = Int
 Width = Int
 Worn = Text

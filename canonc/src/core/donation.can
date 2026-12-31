@@ -112,6 +112,7 @@ Glossary & Kind -> IsBodied
          & IsAny(Title = Title(Head(Kind = Beneath(Glossary & Kind)))))
 
 IsBodied = Bool
+IsNaming = Bool
 IsNarrated = Bool
 IsPlainest = Bool
 IsSole = Bool

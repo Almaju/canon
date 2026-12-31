@@ -1,4 +1,4 @@
-Answering & Foremost & Form & Glossary & Kind & Kinds & Known & Portion & Root & Simple & Title & Within from kinds
+Answering & Foremost & Form & Glossary & Head & Kind & Kinds & Known & Portion & Root & Simple & Title & Within from kinds
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Asserted = Cased
@@ -75,7 +75,9 @@ Glossary & Node & State & Title -> IsTold
   IsTold = False when Node != (Asked | Word)
 
 Glossary & Passage & Title -> IsCase
-  IsCase = (Contains(Contained = Head(Title) & Head(Within(Kind = Root))) | Title = "Nothing")
+  IsCase
+    = (Contains(Contained = kinds.Head(Title) & kinds.Head(Within(Kind = Root)))
+         | Title = "Nothing")
     when Form(Kind = Root) = "cases"
   IsCase = False when Form(Kind = Root) != "cases"
   Root = Root(Glossary & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
@@ -100,8 +102,8 @@ Law -> Voices
 
 Nodes & Seat & Title -> Sat | Nothing
   Sat = Sat(Nodes = Skipped(Nodes & 1) & Seat = Seat + 1 & Title)
-    when First(Nodes) = Node & Head(Node) != Head(Title)
-  Sat = Seat when First(Nodes) = Node & Head(Node) = Head(Title)
+    when First(Nodes) = Node & written.Head(Node) != kinds.Head(Title)
+  Sat = Seat when First(Nodes) = Node & written.Head(Node) = kinds.Head(Title)
 
 Owned = Cased
 

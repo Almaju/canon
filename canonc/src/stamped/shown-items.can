@@ -1,6 +1,7 @@
 Arguments & Arm & Arrow & Body & Bound & Call & Exponent & Expr & Field & Hole & Inputs & Item & Items & Match & Method & Named & Operand & Parameter & Parameters & Pattern & Patterns & Piece & Quoted & Returned & Signature & Step & Steps & Template & Type & Typedef & Types & Variant & Word & Words from canonc
 Cored from core
 Earlier & Latest & Place & Spelling & Texts & Title from checked
+Title from kinds
 
 Arrow & Atlas & StampLedger -> ShownLeft | Nothing
   AskedValue = Earlier(Expr = LeftSide) when Latest(Expr = LeftSide) = Step & Step = Match
@@ -91,7 +92,7 @@ Atlas & RootName & Type -> IsTextGiver
   IsTextGiver
     = ((Length(
               Filtered(
-                ArrowRow = PlainArrows(Atlas & Title = "String")
+                ArrowRow = PlainArrows(Atlas & checked.Title = "String")
                 & IsGivenAny(
                     Arrow
                     & Texts = List(TypeKin(Atlas & Type) & (Type -> Text = HeadName(Type)))
@@ -125,8 +126,8 @@ Atlas & ShownCase & StepsLeft -> ShownArm
     when HeldValue(Atlas & ShownCase & StepsLeft) = Nothing
 
 Atlas & Type -> KnownBound
-  KnownBound = Nothing when ItemOf(Atlas & Title(Type)) = Nothing
-  KnownBound = Type when ItemOf(Atlas & Title(Type)) != Nothing
+  KnownBound = Nothing when ItemOf(Atlas & checked.Title(Type)) = Nothing
+  KnownBound = Type when ItemOf(Atlas & checked.Title(Type)) != Nothing
 
 Atlas & Type -> ShownCases
   HeldFirst = FirstType(Types(Type))
@@ -216,4 +217,4 @@ ShownValue = Expr
 
 Type -> PlainName
   PlainName = "" when Length(Types(Type)) != 0
-  PlainName = Cored(Title(Type)) when Length(Types(Type)) = 0
+  PlainName = Cored(kinds.Title = Text(checked.Title(Type))) when Length(Types(Type)) = 0

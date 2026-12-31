@@ -12,6 +12,9 @@ A name of **one letter** (`T`, `K`) stands for any type
 ([Types § Any Type](./types.md#any-type)). A name the library uses for an
 operation, such as `Length` or `Sorted`, is taken.
 
+A name may stand behind its folder, `user.Id`, where a file has
+[two of that name](./modules.md#imports).
+
 ## Words and Signs
 
 | Word | Meaning |

@@ -1,0 +1,117 @@
+Answers & Bounds & Condition & Declared & Example & Inputs & Item & Left & Named & Node & Nodes & Passage & Revised & Right & Swap & Swapped & Swaps & Word from written
+Berth & Depot & Homestead & Lodging & Route & There & Volume from loaded
+Cored from core
+Nested from decision
+Title from kinds
+
+Depot & HeaderTitles & HomeTable & Viewer & Volume -> ViewSwaps
+  ViewSwaps = Folded(
+    HeaderTitles
+    & ViewSwaps = List(Swap)()
+    & (Title & ViewSwaps -> ViewSwaps
+        = ViewSwaps then ViewSwaps(Depot & HomeTable & Title & Viewer & Volume)
+      )
+  )
+
+Depot & HomeTable & Item & Viewer & Volume -> ViewedItem
+  ViewSwaps = ViewSwaps(Depot & HeaderTitles = HeaderTitles(Item) & HomeTable & Viewer & Volume)
+  ViewedItem = Item when Length(ViewSwaps) = 0
+  ViewedItem = SwappedItem(Item & Swaps = ViewSwaps) when Length(ViewSwaps) != 0
+
+Depot & HomeTable & Title & Viewer & Volume -> ViewSwaps
+  ViewSwaps = List(
+    Swap(
+      Left = Node(Word(Cored(Title)))
+      & Right = Node(Word("{Route(Depot & Lodging(Volume = Viewer) & There = NameHome)}.{Cored(Title)}"))
+    )
+  )
+    when IsStrange(HomeTable & Title & Viewer & Volume) & NameHome(HomeTable & Title & Volume) = NameHome
+  ViewSwaps = List()
+    when IsStrange(HomeTable & Title & Viewer & Volume) = False
+      | NameHome(HomeTable & Title & Volume) = Nothing
+
+HeaderTitles = List(Title)
+HomeTable = Map(Text & Lodging)
+
+HomeTable & Title & Viewer & Volume -> Hosted
+  Hosted = HomeTable
+    when IsLabel(Title & Viewer)
+      | NameHome(HomeTable & Title & Volume = Viewer) = Lodging
+      | NameHome(HomeTable & Title & Volume) = Nothing
+  Hosted = Inserted(Key = "{Berth(Volume = Viewer)} {Title}" & Map = HomeTable & Value = NameHome)
+    when IsLabel(Title & Viewer) = False
+      & NameHome(HomeTable & Title & Volume = Viewer) = Nothing
+      & NameHome(HomeTable & Title & Volume) = NameHome
+
+HomeTable & Title & Viewer & Volume -> IsStrange
+  IsStrange
+    = (HomeText(HomeTable & Title & Volume) != ""
+         & HomeText(HomeTable & Title & Volume) != HomeText(HomeTable & Title & Volume = Viewer))
+
+HomeTable & Title & Volume -> HomeText
+  HomeText = "" when NameHome(HomeTable & Title & Volume) = Nothing
+  HomeText = "*{Homestead(Lodging = NameHome)}" when NameHome(HomeTable & Title & Volume) = NameHome
+
+HomeTable & Title & Volume -> NameHome | Nothing
+  NameHome = Value when Value(Key = "{Berth(Volume)} {Title}" & Map = HomeTable) = Value
+  NameHome = Value(Key = "*{Homestead(Lodging(Volume))} {Title}" & Map = HomeTable)
+    when Value(Key = "{Berth(Volume)} {Title}" & Map = HomeTable) = Nothing
+
+HomeText = Text
+Hosted = HomeTable
+IsLabel = Bool
+IsStrange = Bool
+
+Item & Swaps -> SwappedItem
+  SwappedItem = Declared(
+    Declared
+    & Condition = Revised(Condition(Declared) & Swaps)
+    & Named = SwappedName(Named(Declared) & Swaps)
+    & Node = Swapped(Node(Declared) & Swaps)
+  )
+    when Item = Declared
+  SwappedItem = Item when Item = Example
+  SwappedItem = Passage(
+    Passage
+    & Answers = List(Answers(Passage) & (Node -> Node = Swapped(Node & Swaps)))
+    & Bounds = List(Bounds(Passage) & (Node -> Node = Swapped(Node & Swaps)))
+    & Inputs = List(Inputs(Passage) & (Node -> Node = Swapped(Node & Swaps)))
+  )
+    when Item = Passage
+
+Item -> HeaderTitles
+  HeaderTitles
+    = Title(Cored(Title(Named(Declared)))) then HeaderTitles(Nodes = List(Node(Declared)))
+    when Item = Declared
+  HeaderTitles = HeaderTitles(Nodes = (Answers(Passage) then Bounds(Passage) then Inputs(Passage)))
+    when Item = Passage
+  HeaderTitles = List() when Item = Example
+
+NameHome = Lodging
+
+Named & Swaps -> SwappedName
+  SwappedName = Named when Swapped(Node = Word(Text(Named)) & Swaps) != Word
+  SwappedName = Text(Word) when Swapped(Node = Word(Text(Named)) & Swaps) = Word
+
+Nodes -> HeaderTitles
+  HeaderTitles = Folded(
+    Nested(Nodes)
+    & HeaderTitles = List(Title)()
+    & (HeaderTitles & Node -> HeaderTitles
+        HeaderTitles
+          = HeaderTitles then HeaderTitles(Nodes = (Answers(Passage) then Inputs(Passage)))
+          when Node = Passage
+        HeaderTitles = HeaderTitles then Title(Cored(Title(Word))) when Node = Word
+        HeaderTitles = HeaderTitles when Node != (Passage | Word)
+      )
+  )
+
+SwappedItem = Item
+SwappedName = Named
+
+Title & Viewer -> IsLabel
+  IsLabel = Contains(Text(Source(Volume = Viewer)) & "{Cored(Title)} = ")
+
+ViewSwaps = List(Swap)
+ViewedItem = Item
+Viewer = Volume

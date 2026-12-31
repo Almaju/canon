@@ -1,5 +1,5 @@
-Answering & Components & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Hole & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Table & Together & Whole & Word & Words & World from written
+Answering & Components & Glossary & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Head & Hole & Law & Markup & Measure & Message & Moment & Node & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Table & Together & Whole & Word & Words & World from written
 IsType & Ledger from tables
 
 Entered = Text
@@ -57,7 +57,8 @@ Passage & Pieces -> Path | Fault
   Path = Text(Words) when First(Pieces) = Piece & Length(Pieces) = 1 & Piece = Words
 
 Passage -> Entered
-  Entered = Head(Kind = Foremost(Kinds = Kind(Nodes = Inputs(Passage))))
+  Entered = "" when First(Inputs(Passage)) = Nothing
+  Entered = Head(Node) when First(Inputs(Passage)) = Node
 
 Passage -> Path | Fault
   Fault = Unplaced(Passage) when First(Laws(Passage)) = Nothing & Length(Laws(Passage)) = 1

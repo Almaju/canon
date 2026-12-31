@@ -1,6 +1,6 @@
-Arguments & Word from canonc
-Bounded & Kind & Lent & Owner & Replied & Said & Scope & Simple & Title from kinds
-Message & Node & Nodes from written
+Arguments from canonc
+Bounded & Kind & Lent & Owner & PartTitle & Replied & Said & Scope & Simple & Title from kinds
+Message & Node & Nodes & Word from written
 State & Uttered from decision
 
 Node & Setting & State & Title -> Voicing
@@ -22,7 +22,10 @@ Node & Setting & State & Title -> Voicing
   )
     when Said = Constant
   Voicing = Valued(
-    Expr = Parted(Expr = Uttered(State & Title = Title(Owner(Lent))) & Title = Cored(Title))
+    Expr = Parted(
+      Expr = Uttered(State & Title = Title(Owner(Lent)))
+      & Title = Cored(Title = PartTitle(Kind(Lent) & Title))
+    )
     & Kind(Lent)
     & Traces = List()
   )

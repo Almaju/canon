@@ -8,7 +8,11 @@
   declares `HttpServer`. The conversion to kebab-case is mechanical.
 - A **module is a folder**. There is no `mod` declaration; directory
   structure is the module structure, and a package is the root folder
-  of its tree of modules. Two modules may declare the same name.
+  of its tree of modules.
+- **A folder owns its names.** `Id = Text` in `user/` and `Id = Text` in
+  `order/` are two types, whatever they are made of, and each folder may
+  have its own `Text -> Label`. So a name can be the plain word: the
+  folder says the rest.
 - A package's entry point is found by **shape, not filename**: the
   `src/` file that declares [an entry](./passages.md#the-entry) is the
   entry file, whatever it is called. No filename is reserved.
@@ -49,11 +53,32 @@ and a line that restates what resolves without it are each an error
 the fix repairs. A name two modules declare that the file doesn't
 import is ambiguous -- only the author can pick, so the error lists
 the imports that would. After its import a name is written bare
-throughout the file, so a file names one declaration per name: to use
-two `Id`s, split the file.
+throughout the file.
+
+A file that takes two types of one name writes each behind its folder,
+and there only:
+
+```text
+Greeting & Id from user
+Id & Label from order
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Greeting(user.Id = "bob")}, {Label(order.Id = 7)}"
+```
+
+The file's own folder keeps the bare name: in `user/`, `Id` is the
+folder's and `order.Id` the other. `user.Id` where no second `Id` is
+named is an error, as is a bare `Id` where two are imported.
+
 A part needs no import: it is reached through what it is a part of, so
 `Value(Row)` reads the `Value` that `Row` declares, whichever module
-that is from.
+that is from. It stays the type it is: `Greeting(Id(Order))` is refused
+when `Greeting` asks for a `user.Id`.
+
+A case that its folder does not declare and the file does not import holds
+nothing: in `Paint = Dark | Light`, `Dark` is only a case, even
+when another folder declares a type `Dark`. A case that does hold
+something from another folder is imported by hand: both readings hold.
 
 A type the file's own package declares shadows the prelude's: a project
 is free to name its types without consulting the standard library's
@@ -63,8 +88,8 @@ list. The import says so, in the file's own folder too: beside a
 prelude both declare a name, the name is ambiguous in the local package
 until a file imports the one it means (`Key from redis` or `Key from canon`),
 so a package may use the prelude's names and a program never takes the
-wrong one silently. Two declarations with the same body in one package are one type
-wherever they sit (`Length = Int` in two files). Passages to one type may stand in several files: a file's `Model -> Html`
+wrong one silently. Within a folder, two declarations of one name with the same body
+are one type (`Length = Int` in two files). Passages to one type may stand in several files: a file's `Model -> Html`
 gives whichever `Html` the file names, and an import brings the name with
 its passages and, for a choice, its cases -- no wildcards, no aliasing. A name that
 resolves nowhere is left for the checker, which reports the undefined

@@ -1,5 +1,5 @@
 Arguments & Expr & Method & Named & Step from canonc
-Asked & Called & Fault & Message & Node & Nodes & Numbered & Passage & Word from written
+Asked & Called & Fault & Head & Message & Node & Nodes & Numbered & Passage & Word from written
 Entrances & Fill & Fills & Foremost & Glossary & Head & Inferences & Kind & Kinds & Manner & Pass & Scope & Simple & Sought & Spelled & Taker & Title & Wanted from kinds
 State from decision
 
@@ -17,7 +17,7 @@ Arguments & Glossary & IsProperty & Pass & Title -> Bidding
     & Title = Cored(Title = Title(Entranced))
   )
     when Heralding(Glossary & Passage(Pass)) != 0
-  Entranced = Head(
+  Entranced = kinds.Head(
     Kind = Foremost(Kinds = Skipped(Entrances(Passage(Pass)) & Heralding(Glossary & Passage(Pass)) - 1))
   )
 
@@ -31,7 +31,7 @@ Arguments & Leadoff -> Marched
   Trailed = Arguments when Leadoff = 0
 
 Arguments & Pass & Title -> Dispatch
-  Abroad = List(World(Passage(Pass)) & (Node -> Expr = Worded(Title = Cored(Title(Head(Node))))))
+  Abroad = List(World(Passage(Pass)) & (Node -> Expr = Worded(Title = Cored(Title(written.Head(Node))))))
   Dispatch = Ordained(Arguments = (Abroad then Arguments) & Pass & Title)
     when Bonding(Passage(Pass)) != ""
   Dispatch = Ordained(Arguments = (Arguments then Abroad) & Pass & Title)
@@ -130,13 +130,13 @@ Glossary & Node & Passage & State -> Trespasses
         then List(
                Filtered(
                  World(Passage)
-                 & (Contains(Contained = Title(Head(Node)) & Touched(State)) = False
+                 & (Contains(Contained = Title(written.Head(Node)) & Touched(State)) = False
                       & IsFree(State) = False)
                )
                & (Node -> Trace
                    = Trace(
                        Fault(
-                         Message = "`{Head(Node)}` is touched here: the header names it after `!`"
+                         Message = "`{written.Head(Node)}` is touched here: the header names it after `!`"
                          & Node = Summons
                        )
                      )
@@ -192,9 +192,10 @@ Pass & Title -> Verbal
   Verbal = Cored(Title) when IsComparing(Passage(Pass)) = False
 
 Passage -> IsComparing
-  IsComparing = False when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
+  IsComparing = False
+    when kinds.Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
   IsComparing = IsRanked(Node = Lone(Nodes = Inputs(Passage)))
-    when Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
+    when kinds.Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
 
 Summons = Node
 Trailed = Arguments
