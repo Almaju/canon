@@ -1,5 +1,5 @@
 Answers & Asked & Choice & Declared & Example & Head & HeaderText & Item & JoinedText & Mark & Node & Nodes & Parsed & Passage & Shown & Source & Texts & Together & Unread & Word from written
-Sheets & Sleeved from canonc
+Sheets & SizedText from canonc
 
 AnswerHead = Text
 AnswerHeads = Text
@@ -15,8 +15,8 @@ AnswerNode -> AnswerHead
   AnswerHead = Head(Node = AnswerNode) when AnswerNode = Asked & Word(Asked) != "Future"
 
 BlockSpan & Source -> SpanSummary
-  SpanSummary = "{Sleeved(Text = "{BlockStart(BlockSpan)}")}{
-    Sleeved(
+  SpanSummary = "{SizedText(Text = "{BlockStart(BlockSpan)}")}{
+    SizedText(
       Text = Summary(
         Source = "{Substring(Text(Source) & From = BlockStart(BlockSpan) + 1 & To = BlockStop(BlockSpan))}"
       )
@@ -31,20 +31,22 @@ FilesRequest -> Summaries
   Summaries = Folded(
     Sheets(Text = FilesRequest)
     & Summaries = ""
-    & (Summaries & Text -> Summaries = "{Summaries}{Sleeved(Text = FileSummaries(Source = Text))}")
+    & (Summaries & Text -> Summaries
+        = "{Summaries}{SizedText(Text = FileSummaries(Source = Text))}"
+      )
   )
 
 HeadNames = Text
 
 Item -> Summary
-  Summary = "{Sleeved(Text = "example")}{Sleeved(Text = Shown(Item))}" when Item = Example
-  Summary = "{Sleeved(Text = "passage")}{Sleeved(Text = Shown(Item))}{Sleeved(Text = HeaderText(Passage))}{
-    Sleeved(Text = AnswerHeads(Passage))
-  }{Sleeved(Text = HeadNames(Nodes = Inputs(Passage)))}"
+  Summary = "{SizedText(Text = "example")}{SizedText(Text = Shown(Item))}" when Item = Example
+  Summary = "{SizedText(Text = "passage")}{SizedText(Text = Shown(Item))}{
+    SizedText(Text = HeaderText(Passage))
+  }{SizedText(Text = AnswerHeads(Passage))}{SizedText(Text = HeadNames(Nodes = Inputs(Passage)))}"
     when Item = Passage
-  Summary = "{Sleeved(Text = "type")}{Sleeved(Text = Shown(Item))}{Sleeved(Text = "")}{
-    Sleeved(Text = HeadNames(Nodes = CaseNodes(Node(Declared))))
-  }{Sleeved(Text = HeadNames(Nodes = PartNodes(Node(Declared))))}"
+  Summary = "{SizedText(Text = "type")}{SizedText(Text = Shown(Item))}{SizedText(Text = "")}{
+    SizedText(Text = HeadNames(Nodes = CaseNodes(Node(Declared))))
+  }{SizedText(Text = HeadNames(Nodes = PartNodes(Node(Declared))))}"
     when Item = Declared
 
 Node -> CaseNodes
@@ -73,7 +75,7 @@ Source -> FileSummaries
 
 Source -> Summary
   Summary = "" when First(Items(Parsed)) = Nothing & Parsed(Source) = Parsed
-  Summary = "{Sleeved(Text = "!")}{Sleeved(Text = Text(Unread))}" when Parsed(Source) = Unread
+  Summary = "{SizedText(Text = "!")}{SizedText(Text = Text(Unread))}" when Parsed(Source) = Unread
   Summary = Summary(Item) when First(Items(Parsed)) = Item & Parsed(Source) = Parsed
 
 SpanSummary = Text

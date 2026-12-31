@@ -1,0 +1,29 @@
+FirstIndex & Index & Indexes & PackedTerm & PackedTerms from solved
+JoinedText & Mark & Texts from written
+
+GroupWord = Text
+GroupWords = List(Text)
+IsGroup = Bool
+
+Text & Texts -> WordPlace
+  WordPlace = FirstIndex(
+    Indexes = Filtered(Indexes(Index = Length(Texts)) & PackedTerm(Index & PackedTerms = Texts) = Text)
+  )
+
+Text -> GroupWords
+  GroupWords = List(
+    Split(Separator = " " & Text = Substring(Text & From = 2 & To = Length(Text)))
+    & (Text -> Text = "{Text}")
+  )
+
+Text -> IsGroup
+  IsGroup = StartsWith(Text & ":")
+
+Texts -> GroupWord
+  GroupWord = ":{JoinedText(Mark = " " & Texts)}"
+
+Texts -> WordsLine
+  WordsLine = JoinedText(Mark = "," & Texts)
+
+WordPlace = Index
+WordsLine = Text

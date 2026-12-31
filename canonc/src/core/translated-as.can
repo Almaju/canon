@@ -1,0 +1,35 @@
+Asked & Node & Nodes & Together & Word from written
+Head & IsStated & Kind & Known & Title & Wanted from kinds
+State from decision
+
+IsAssembling = Bool
+MadeFromParts = Translated
+
+Node & Setting & State & Wanted -> MadeFromParts | Nothing
+  IsAssembling
+    = (IsAsserting(Nodes = Together & Setting & State) = False
+         & IsStated(Known(Title = Title(Head(Kind = Wanted)) & Vocabulary(Glossary(Setting)))))
+    when Node = Together
+  MadeFromParts = AskedValue(Node & Nodes = Together & Setting & State & Title(Head(Kind = Wanted)))
+    when IsAssembling & Node = Together
+  Nothing when IsAssembling = False & Node = Together
+  Nothing when Node != Together
+
+Node & Setting & State & Wanted -> TranslatedAs
+  Coerced = Coerced(Expr(Hinted) & Kind(Hinted) & Node & Setting & Wanted)
+  Hinted = Hinted(Node & Setting & State & Wanted)
+  TranslatedAs = MadeFromParts when MadeFromParts(Node & Setting & State & Wanted) = MadeFromParts
+  TranslatedAs = Translated(
+    Expr(Coerced)
+    & Kind(Wanted)
+    & Traces = (Traces(Hinted)
+         then UnitFaults(
+                UnitComplaint = UnitComplaint(Glossary(Setting) & Kind(Hinted) & Wanted)
+                & Node
+              )
+         then EscapeFaults(Kind(Hinted) & Node & Setting & Wanted)
+         then Traces(Coerced))
+  )
+    when MadeFromParts(Node & Setting & State & Wanted) = Nothing
+
+TranslatedAs = Translated

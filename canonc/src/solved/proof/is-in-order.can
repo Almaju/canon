@@ -1,27 +1,28 @@
-Bay from solved
+Index from solved
 
-Bay & Cosmos & PieceWord & ProofTask -> IsAscendingFrom
-  IsAscendingFrom = False when Bay < Length(PieceWord) & IsLeading = False
-  IsAscendingFrom = IsAscendingFrom(Bay = Bay + 1 & Cosmos & PieceWord & ProofTask)
-    when Bay < Length(PieceWord) & IsLeading
-  IsAscendingFrom = True when Bay >= Length(PieceWord)
+FullParts = PieceWord
+
+Index & PieceWord & ProofTask & World -> IsAscendingFrom
+  IsAscendingFrom = False when Index < Length(PieceWord) & IsLeading = False
+  IsAscendingFrom = IsAscendingFrom(Index = Index + 1 & World & PieceWord & ProofTask)
+    when Index < Length(PieceWord) & IsLeading
+  IsAscendingFrom = True when Index >= Length(PieceWord)
   IsLeading = (Length(
      Filtered(
-       Skipped(PieceWord & Bay)
-       & StoodSide(Cosmos & FarKey = PieceKey(Cosmos & WordPiece) & NearKey = LeadKey & ProofTask)
+       Skipped(PieceWord & Index)
+       & StoodSide(World & FarKey = PieceKey(World & WordPiece) & NearKey = LeadKey & ProofTask)
            != "before"
      )
    ) = 0)
-  LeadKey = PieceKey(Cosmos & WordPiece = NthPiece(Bay & PieceWord))
+  LeadKey = PieceKey(World & WordPiece = NthPiece(Index & PieceWord))
 
-Cosmos & PieceWord & ProofTask -> IsInOrder
-  FullParts = FullWord(Cosmos & PieceWord)
-  IsInOrder
-    = (IsAscendingFrom(Bay = 1 & Cosmos & PieceWord = FullParts & ProofTask)
-         | SortPlace(TypeFacts(ProofTask)) = 0)
-
-FullParts = PieceWord
 IsAscendingFrom = Bool
 IsInOrder = Bool
 IsLeading = Bool
-LeadKey = Bay
+LeadKey = Index
+
+PieceWord & ProofTask & World -> IsInOrder
+  FullParts = FullWord(World & PieceWord)
+  IsInOrder
+    = (IsAscendingFrom(Index = 1 & World & PieceWord = FullParts & ProofTask)
+         | SortPlace(TypeFacts(ProofTask)) = 0)

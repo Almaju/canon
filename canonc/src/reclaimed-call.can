@@ -1,0 +1,950 @@
+Nth from canonc
+
+CallingCode = Code
+
+CallingCode & Found & Local & Scope & Type -> ReclaimedCall
+  ReclaimedCall
+    = 35
+        then 0
+        then 33
+        then UnsignedCode(Local)
+        then 35
+        then 1
+        then 33
+        then UnsignedCode(Local + 7)
+        then 35
+        then 2
+        then 33
+        then UnsignedCode(Local + 8)
+        then CallingCode
+        then 32
+        then UnsignedCode(Local)
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 7)
+        then 36
+        then 1
+        then 32
+        then UnsignedCode(Local + 8)
+        then 36
+        then 2
+        then 11
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 0
+        then 35
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 107
+        then 252
+        then 11
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 36
+        then 0
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+          = ("Bool" | "Byte" | "Float" | "Int")
+  ReclaimedCall
+    = 35
+        then 0
+        then 33
+        then UnsignedCode(Local)
+        then 35
+        then 1
+        then 33
+        then UnsignedCode(Local + 7)
+        then 35
+        then 2
+        then 33
+        then UnsignedCode(Local + 8)
+        then CallingCode
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 7)
+        then 36
+        then 1
+        then 32
+        then UnsignedCode(Local + 8)
+        then 36
+        then 2
+        then 11
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 79
+        then 32
+        then UnsignedCode(Local + 1)
+        then 35
+        then 0
+        then 73
+        then 113
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 1)
+        then 40
+        then 2
+        then 0
+        then 33
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 79
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local + 1)
+        then 71
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 65
+        then 2
+        then 118
+        then 106
+        then 32
+        then UnsignedCode(Local + 1)
+        then 40
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local + 2)
+        then 107
+        then 32
+        then UnsignedCode(Local + 2)
+        then 65
+        then 2
+        then 118
+        then 73
+        then 27
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 16
+        then 106
+        then 32
+        then UnsignedCode(Local + 1)
+        then 65
+        then 8
+        then 106
+        then 32
+        then UnsignedCode(Local + 2)
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 54
+        then 2
+        then 12
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 54
+        then 2
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 8
+        then 106
+        then 54
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 54
+        then 2
+        then 8
+        then 32
+        then UnsignedCode(Local)
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 16
+        then 106
+        then 32
+        then UnsignedCode(Local)
+        then 40
+        then 2
+        then 12
+        then 65
+        then 3
+        then 116
+        then 106
+        then 33
+        then UnsignedCode(Local)
+        then 5
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 8
+        then 106
+        then 32
+        then UnsignedCode(Local + 1)
+        then 65
+        then 8
+        then 106
+        then 32
+        then UnsignedCode(Local + 2)
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 54
+        then 2
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local)
+        then 54
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local)
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 8
+        then 106
+        then 32
+        then UnsignedCode(Local + 2)
+        then 65
+        then 3
+        then 116
+        then 106
+        then 33
+        then UnsignedCode(Local)
+        then 11
+        then 5
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 54
+        then 2
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 54
+        then 2
+        then 4
+        then 32
+        then UnsignedCode(Local)
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 8
+        then 106
+        then 33
+        then UnsignedCode(Local)
+        then 11
+        then 11
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 0
+        then 35
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 107
+        then 252
+        then 11
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 36
+        then 0
+        then 32
+        then UnsignedCode(Local + 1)
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RootName(
+          Catalog(Scope)
+          & Items(Scope)
+          & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+        ) = ("Bool" | "Byte" | "Float" | "Int")
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
+  ReclaimedCall
+    = 35
+        then 0
+        then 33
+        then UnsignedCode(Local)
+        then 35
+        then 1
+        then 33
+        then UnsignedCode(Local + 7)
+        then 35
+        then 2
+        then 33
+        then UnsignedCode(Local + 8)
+        then CallingCode
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 65
+        then 0
+        then 36
+        then 1
+        then 65
+        then 0
+        then 36
+        then 2
+        then 11
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 79
+        then 32
+        then UnsignedCode(Local + 1)
+        then 35
+        then 0
+        then 73
+        then 113
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 7
+        then 106
+        then 65
+        then 120
+        then 113
+        then 33
+        then UnsignedCode(Local + 6)
+        then 65
+        then SignedCode(RecordSize)
+        then 16
+        then 10
+        then 33
+        then UnsignedCode(Local + 3)
+        then 32
+        then UnsignedCode(Local + 3)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 65
+        then SignedCode(RecordSize)
+        then 252
+        then 10
+        then 0
+        then 0
+        then ReleaseCode(Catalog(Scope) & Factors & Items(Scope) & Local & Offset = 0)
+        then 32
+        then UnsignedCode(Local + 6)
+        then 32
+        then UnsignedCode(Local + 3)
+        then 35
+        then 0
+        then 32
+        then UnsignedCode(Local + 3)
+        then 107
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then UnsignedCode(Local + 6)
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 6)
+        then 35
+        then 0
+        then 32
+        then UnsignedCode(Local + 3)
+        then 107
+        then 106
+        then 33
+        then UnsignedCode(Local)
+        then 11
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 0
+        then 35
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 107
+        then 252
+        then 11
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 36
+        then 0
+        then 32
+        then UnsignedCode(Local + 1)
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsPortable(Catalog(Scope) & Factors & Items(Scope))
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RecordFactors(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+  ReclaimedCall
+    = 35
+        then 0
+        then 33
+        then UnsignedCode(Local)
+        then 35
+        then 1
+        then 33
+        then UnsignedCode(Local + 7)
+        then 35
+        then 2
+        then 33
+        then UnsignedCode(Local + 8)
+        then CallingCode
+        then 33
+        then UnsignedCode(Local + 2)
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 35
+        then 2
+        then 73
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 7)
+        then 36
+        then 1
+        then 32
+        then UnsignedCode(Local + 8)
+        then 36
+        then 2
+        then 11
+        then 32
+        then UnsignedCode(Local + 7)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 106
+        then 73
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 106
+        then 32
+        then UnsignedCode(Local + 8)
+        then 77
+        then 113
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 106
+        then 36
+        then 1
+        then 11
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 79
+        then 32
+        then UnsignedCode(Local + 1)
+        then 35
+        then 0
+        then 73
+        then 113
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 33
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 106
+        then 33
+        then UnsignedCode(Local)
+        then 5
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local)
+        then 73
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 106
+        then 32
+        then UnsignedCode(Local)
+        then 75
+        then 113
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 106
+        then 33
+        then UnsignedCode(Local)
+        then 11
+        then 11
+        then 32
+        then UnsignedCode(Local)
+        then 65
+        then 0
+        then 35
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 107
+        then 252
+        then 11
+        then 0
+        then 32
+        then UnsignedCode(Local)
+        then 36
+        then 0
+        then 32
+        then UnsignedCode(Local + 1)
+        then 32
+        then UnsignedCode(Local + 2)
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "String"
+  ReclaimedCall = CallingCode
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope))
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+  ReclaimedCall = CallingCode
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsPortable(Catalog(Scope) & Factors & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RecordFactors(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+  ReclaimedCall = CallingCode
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RecordFactors(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Nothing
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "Product"
+  ReclaimedCall = CallingCode
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RootName(
+          Catalog(Scope)
+          & Items(Scope)
+          & Named = Element(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+        ) != ("Bool" | "Byte" | "Float" | "Int")
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = "List"
+  ReclaimedCall = CallingCode
+    when IsPlainData(Catalog(Scope) & Inputs(Arrow(Found)) & Items(Scope)) = False
+      & IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = False
+      & Opcode(Found & Scope & Type) != List(18)
+      & RootName(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "Product" | "String")
+  ReclaimedCall = CallingCode
+    when IsShared(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found))))
+      & Opcode(Found & Scope & Type) != List(18)
+  ReclaimedCall = CallingCode when Opcode(Found & Scope & Type) = List(18)
+  RecordSize = RecordSize(Catalog(Scope) & Factors & Nth = 1 & Items(Scope))
+    when RecordFactors(Catalog(Scope) & Items(Scope) & Named = Named(Type(Arrow(Found)))) = Factors
+
+Catalog & Factors & Items & Local & Offset -> ReleaseCode
+  ReleaseCode
+    = 32
+        then UnsignedCode(Local + 3)
+        then 40
+        then 2
+        then UnsignedCode(Offset)
+        then 33
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local)
+        then 79
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 2)
+        then 40
+        then 2
+        then 0
+        then 33
+        then UnsignedCode(Local + 5)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 40
+        then 2
+        then 4
+        then 33
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local)
+        then 79
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 5)
+        then 65
+        then 3
+        then 116
+        then 65
+        then 8
+        then 106
+        then 16
+        then 10
+        then 33
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 4)
+        then 65
+        then 8
+        then 106
+        then 32
+        then UnsignedCode(Local + 2)
+        then 65
+        then 8
+        then 106
+        then 32
+        then UnsignedCode(Local + 5)
+        then 65
+        then 3
+        then 116
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 3)
+        then 107
+        then 32
+        then UnsignedCode(Local + 6)
+        then 106
+        then 54
+        then 2
+        then 4
+        then 5
+        then 65
+        then 8
+        then 16
+        then 10
+        then 33
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 54
+        then 2
+        then 4
+        then 11
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 5)
+        then 54
+        then 2
+        then 0
+        then 32
+        then UnsignedCode(Local + 3)
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 3)
+        then 107
+        then 32
+        then UnsignedCode(Local + 6)
+        then 106
+        then 54
+        then 2
+        then UnsignedCode(Offset)
+        then 11
+        then ReleaseCode(
+               Catalog
+               & Factors = Skipped(Factors & 1)
+               & Items
+               & Local
+               & Offset = Offset + 4
+             )
+    when First(Factors) = Type & RootName(Catalog & Items & Named(Type)) = "List"
+  ReleaseCode
+    = 32
+        then UnsignedCode(Local + 3)
+        then 40
+        then 2
+        then UnsignedCode(Offset)
+        then 33
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 3)
+        then 40
+        then 2
+        then UnsignedCode(Offset + 4)
+        then 33
+        then UnsignedCode(Local + 5)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 5)
+        then 106
+        then 32
+        then UnsignedCode(Local)
+        then 75
+        then 4
+        then 64
+        then 32
+        then UnsignedCode(Local + 5)
+        then 16
+        then 10
+        then 33
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 2)
+        then 32
+        then UnsignedCode(Local + 5)
+        then 252
+        then 10
+        then 0
+        then 0
+        then 32
+        then UnsignedCode(Local + 3)
+        then 32
+        then UnsignedCode(Local + 4)
+        then 32
+        then UnsignedCode(Local + 3)
+        then 107
+        then 32
+        then UnsignedCode(Local + 6)
+        then 106
+        then 54
+        then 2
+        then UnsignedCode(Offset)
+        then 11
+        then ReleaseCode(
+               Catalog
+               & Factors = Skipped(Factors & 1)
+               & Items
+               & Local
+               & Offset = Offset + 8
+             )
+    when First(Factors) = Type & RootName(Catalog & Items & Named(Type)) = "String"
+  ReleaseCode = List() when First(Factors) = Nothing
+  ReleaseCode = ReleaseCode(
+    Catalog
+    & Factors = Skipped(Factors & 1)
+    & Items
+    & Local
+    & Offset = Offset + Size(Catalog & Items & Named(Type))
+  )
+    when First(Factors) = Type & RootName(Catalog & Items & Named(Type)) != ("List" | "String")
+
+Catalog & Factors & Items -> IsPortable
+  IsPortable = False
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & IsShared(Catalog & Items & Named(Type)) = False
+      & RootName(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
+          != ("Bool" | "Byte" | "Float" | "Int")
+      & RootName(Catalog & Items & Named(Type)) = "List"
+  IsPortable = False
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & IsShared(Catalog & Items & Named(Type)) = False
+      & RootName(Catalog & Items & Named(Type))
+          != ("Bool" | "Byte" | "Float" | "Int" | "List" | "String" | "Unit")
+  IsPortable = False
+    when Exponent(Type) = 1 & First(Factors) = Type & IsShared(Catalog & Items & Named(Type))
+  IsPortable = False when Exponent(Type) != 1 & First(Factors) = Type
+  IsPortable = IsPortable(Catalog & Factors = Skipped(Factors & 1) & Items)
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & IsShared(Catalog & Items & Named(Type)) = False
+      & RootName(Catalog & Items & Named = Element(Catalog & Items & Named(Type)))
+          = ("Bool" | "Byte" | "Float" | "Int")
+      & RootName(Catalog & Items & Named(Type)) = "List"
+  IsPortable = IsPortable(Catalog & Factors = Skipped(Factors & 1) & Items)
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & IsShared(Catalog & Items & Named(Type)) = False
+      & RootName(Catalog & Items & Named(Type))
+          = ("Bool" | "Byte" | "Float" | "Int" | "String" | "Unit")
+  IsPortable = True when First(Factors) = Nothing
+
+Catalog & Inputs & Items -> IsPlainData
+  IsPlainData = False when First(Inputs) = Nothing
+  IsPlainData = IsPlainData(Catalog & Inputs = Skipped(Inputs & 1) & Items)
+    when First(Inputs) = Type
+      & IsShared(Catalog & Items & Named(Type)) = False
+      & RootName(Catalog & Items & Named(Type)) != "Unit"
+  IsPlainData = True
+    when (IsShared(Catalog & Items & Named(Type)) | RootName(Catalog & Items & Named(Type)) = "Unit")
+      & First(Inputs) = Type
+
+Catalog & Items & Named -> IsShared
+  IsShared = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) != 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  IsShared = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & First(Factors) = Nothing
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  IsShared = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & Length(Factors) != 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  IsShared = False
+    when Declared(Catalog & Items & Named) = Typedef
+      & Shape(Typedef) = Variants
+      & Stem(Named) != "Handle"
+  IsShared = False when Declared(Catalog & Items & Named) = Nothing & Stem(Named) != "Handle"
+  IsShared = IsShared(Catalog & Items & Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) = 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Stem(Named) != "Handle"
+  IsShared = True when Stem(Named) = "Handle"
+
+Catalog & Items & Named -> RecordFactors | Nothing
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) != 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef
+      & Length(Factors) > 1
+      & Length(Types(Type(Typedef))) != 0
+      & Shape(Typedef) = Factors
+  Nothing
+    when Declared(Catalog & Items & Named) = Typedef & Length(Factors) = 0 & Shape(Typedef) = Factors
+  Nothing when Declared(Catalog & Items & Named) = Typedef & Shape(Typedef) = Variants
+  RecordFactors = Factors
+    when Declared(Catalog & Items & Named) = Typedef
+      & Length(Factors) > 1
+      & Length(Types(Type(Typedef))) = 0
+      & Shape(Typedef) = Factors
+  RecordFactors = RecordFactors(Catalog & Items & Named(Type))
+    when Declared(Catalog & Items & Named) = Typedef
+      & Exponent(Type) = 1
+      & First(Factors) = Type
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+
+IsPlainData = Bool
+IsPortable = Bool
+IsShared = Bool
+ReclaimedCall = Code
+RecordFactors = Factors
+ReleaseCode = Code

@@ -1,7 +1,0 @@
-Lead & Task from solved
-Stem & Types from canonc
-
-Ingress = Text
-
-Task -> Ingress
-  Ingress = Text(Stem(Named(Type = Lead(Types = Intake(Task)))))

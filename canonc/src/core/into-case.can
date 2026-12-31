@@ -1,0 +1,117 @@
+Chain & FirstKind & Form & Glossary & Head & InnerKinds & Kind & Kinds & Root & Simple & Title & Wanted from kinds
+Expr from canonc
+Node from written
+
+CaseSteps = Kinds
+
+Coerced & Kinds & Node & Setting -> WrappedInEach
+  WithName = WithName(
+    Expr(Coerced)
+    & Node
+    & Offered = List()
+    & Setting
+    & Title = Title(Head(Kind = FirstKind(Kinds)))
+  )
+  WrappedInEach = Coerced when First(Kinds) = Nothing
+  WrappedInEach = WrappedInEach(
+    Coerced = Coerced(Expr = Expr(WithName) & Traces = (Traces(Coerced) then Traces(WithName)))
+    & Kinds = Skipped(Kinds & 1)
+    & Node
+    & Setting
+  )
+    when First(Kinds) = Kind
+
+Expr & Kind & Node & Setting & Wanted -> IntoCase
+  CaseSteps = CaseSteps(Kind & Kinds = Chain & Setting & Wanted)
+  Chain = Chain(Glossary(Setting) & Kind = Wanted)
+  IntoCase = Coerced(
+    Expr = PartExpr(Expr & Title = Cored(Title = Title(Head(Kind = Wanted))))
+    & Traces = List()
+  )
+    when IsItsPart
+  IntoCase = WithTraces(
+    Coerced = IntoCase(Expr = Expr(MiddleValue) & Kind = MiddleKind & Node & Setting & Wanted)
+    & Traces(MiddleValue)
+  )
+    when First(MiddleKinds) = MiddleKind & IsItsPart = False
+  IntoCase = WrappedInEach(
+    Coerced(
+      Expr
+      & Traces = UnaskedFaults(
+          Expr
+          & Kinds = List(Kind)
+          & Node
+          & Setting
+          & Title = Title(Head(Kind = Wanted))
+        )
+    )
+    & Kinds = Reversed(CaseSteps)
+    & Node
+    & Setting
+  )
+    when First(MiddleKinds) = Nothing & IsItsPart = False
+  IsItsPart
+    = (Contains(Contained = Kind(Wanted) & Chain(Glossary(Setting) & Kind))
+         & Form(Kind = Root(Glossary(Setting) & Kind = Wanted)) = "parts"
+         & Head(Kind = Wanted) != ""
+         & Kind != Kind(Wanted))
+  MiddleKinds = MiddleKinds(Kind & Setting & Wanted)
+  MiddleValue = IntoCase(Expr & Kind & Node & Setting & Wanted = FirstKind(Kinds = MiddleKinds))
+
+Glossary & Kinds -> IsTellingNext
+  IsTellingNext = IsConverting(
+    Glossary
+    & Kind = Simple(Title = Title(Head(Kind = FirstKind(Kinds = Skipped(Kinds & 1)))))
+    & Title = Title(Head(Kind = FirstKind(Kinds)))
+  )
+
+Glossary & Kinds -> LongestSteps
+  LaterSteps = LongestSteps(Glossary & Kinds = Skipped(Kinds & 1))
+  LongestSteps = Kinds
+    when 2 <= Length(Kinds) <= Length(LaterSteps) + 1 & IsTellingNext(Glossary & Kinds) = False
+  LongestSteps = Kinds when Length(Kinds) < 2
+  LongestSteps = LaterSteps
+    when 2 <= Length(Kinds) <= Length(LaterSteps) + 1 & IsTellingNext(Glossary & Kinds)
+  LongestSteps = LaterSteps when Length(Kinds) >= 2 & Length(LaterSteps) + 1 < Length(Kinds)
+
+IntoCase = Coerced
+IsItsPart = Bool
+IsTellingNext = Bool
+
+Kind & Kinds & Setting & Wanted -> CaseSteps
+  CaseSteps = LongestSteps(Glossary(Setting) & Kinds = NamedKinds)
+    when IsCase(Kind & Setting & Wanted)
+  CaseSteps = Taken(NamedKinds & 1) when IsCase(Kind & Setting & Wanted) = False
+  NamedKinds = Filtered(Kinds & Head(Kind) != "")
+
+Kind & Setting & Wanted -> MiddleKinds
+  MiddleKinds
+    = Filtered(
+          NamedKinds
+          & Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = RootWanted)))
+        )
+        then Filtered(
+               InnerKinds(Kind = RootWanted)
+               & (FitName(Glossary(Setting) & Kind = OuterKind & Wanted = Kind) = "outright"
+                    & Form(Kind = Root(Glossary(Setting) & Kind)) = "cases")
+             )
+    when Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = RootWanted))) = False
+      & Contains(Contained = Kind(Wanted) & Kinds = NamedKinds) = False
+      & Form(Kind = RootWanted) = "cases"
+      & IsLaw(Setting) = False
+  MiddleKinds = List()
+    when Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = RootWanted)))
+      | Contains(Contained = Kind(Wanted) & Kinds = NamedKinds)
+      | Form(Kind = RootWanted) != "cases"
+      | IsLaw(Setting)
+  NamedKinds = Chain(Glossary(Setting) & Kind)
+  OuterKind = Kind
+  RootWanted = Root(Glossary(Setting) & Kind = Wanted)
+
+LaterSteps = Kinds
+LongestSteps = Kinds
+MiddleKind = Kind
+MiddleKinds = Kinds
+MiddleValue = Coerced
+NamedKinds = Kinds
+WrappedInEach = Coerced

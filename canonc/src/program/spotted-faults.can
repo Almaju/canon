@@ -1,6 +1,6 @@
 AfterText & BeforeText & Packed & Pieces from score
 CharacterCount & Cursor & PlainNumber from editor
-Nth & Sheet & Sheets & Sleeved from canonc
+Nth & Sheet & Sheets & SizedText from canonc
 
 Cursor & SpotText -> IsWordAt
   IsWordAt = (48 <= Byte <= 57 | 65 <= Byte <= 90 | 97 <= Byte <= 122)
@@ -35,7 +35,7 @@ SpotGroup -> GroupRows
     & GroupRows = ""
     & (GroupRows & Text -> GroupRows
         = "{GroupRows}{
-            Sleeved(
+            SizedText(
               Text = "{
                 SpotRow(
                   SpotPath = Text(Sheet(Nth = 1 & Sheets = SpotGroup))
@@ -61,7 +61,7 @@ SpotGroups & WantedWords -> SpottedFaults
     & WordStart = 1
   )
     when WantedWords != ""
-  SpottedFaults = Sleeved(
+  SpottedFaults = SizedText(
     Text = "{
       SpotRow(
         SpotPath = ""
@@ -72,7 +72,7 @@ SpotGroups & WantedWords -> SpottedFaults
     }"
   )
     when FoundPlace = "" & Length(SpotGroups) <= 1
-  SpottedFaults = Sleeved(
+  SpottedFaults = SizedText(
     Text = "{
       SpotRow(
         SpotPath = Text(Sheet(Nth = 1 & Sheets = FirstGroup))

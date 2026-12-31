@@ -1,120 +1,129 @@
 Arrow & Expr & Hole & Number & Piece & Pieces & Quoted & Template & Words from canonc
-Bay & Bays & Bundles & Conjoint & Holdings & IsRepeating & Label & Leading & Notion & Notions & Pointed & Rebuff from solved
-Cored & Parted & Worded from core
-Locution from solved.grammar
+Cored & PartExpr & WordExpr from core
+FirstTerm & HeldExprs & Index & Indexes & IsRepeated & JoinedTexts & Label & PackedTerms & PartKind & Refusal & Term & TermText & Terms from solved
 Mark from written
+PieceList from solved.grammar
 Title from kinds
 
-Bay & Text -> Octave
-  Octave = 0 when ByteAt(Text & Bay) = Nothing
-  Octave = Byte when ByteAt(Text & Bay) = Byte
+CheckedSketch = Sketch
+CueTitle = Text
 
-Blemish = Text
-Bytewise = Sketch
-Cavities = List(Cavity)
+Expr & Label -> CheckedSketch | Refusal
+  CheckedSketch = Sketch(Expr) when HoleFault = ""
+  HoleFault = HoleFault(Expr)
+  Refusal = "{Label}: {HoleFault}" when HoleFault != ""
 
-Cavities -> Emblems
-  Emblems = List(Cavities & (Cavity -> Text = Emblem(Cue(Cavity))))
+Expr -> HoleFault
+  HoleFault = ""
+    when First(OddHoles(Expr)) = Nothing
+      & IsRepeated(PackedTerms = HoleKeys(NamedHoles(Sketch(Expr)))) = False
+  HoleFault = "{SketchText(Sketch(Expr))} is the same text twice, number them to tell them apart"
+    when First(OddHoles(Expr)) = Nothing & IsRepeated(PackedTerms = HoleKeys(NamedHoles(Sketch(Expr))))
+  HoleFault = "{{{TermText(Term)}}} is not the text of a type" when First(OddHoles(Expr)) = Term
 
-Cavity = Numeration & Title
-
-Cavity -> Orifice
-  Orifice = Parted(Expr = Worded(Title(Cavity)) & Title = Numeration(Cavity))
-    when Numeration(Cavity) != ""
-  Orifice = Worded(Title(Cavity)) when Numeration(Cavity) = ""
-
-Cue = Cavity | Octave | Preset
-
-Cue -> Emblem
-  Emblem = "#{Octave};" when Cue = Octave
-  Emblem = "({Emblem(Locution = Preset)})" when Cue = Preset
-  Emblem = "{Title(Cavity)} {Numeration(Cavity)};" when Cue = Cavity
-
-Cue -> Glimpse
-  Glimpse = "{Text(Byte = Octave)}" when Cue = Octave
-  Glimpse = "{{{Cored(Title(Cavity))} {Numeration(Cavity)}}}"
-    when Cue = Cavity & Numeration(Cavity) != ""
-  Glimpse = "{{{Cored(Title(Cavity))}}}" when Cue = Cavity & Numeration(Cavity) = ""
-  Glimpse = "…" when Cue = Preset
-
-Cue -> Guise
-  Guise = "{Title(Cavity)};" when Cue = Cavity
-  Guise = Emblem(Cue) when Cue != Cavity
-
-Emblems = Bundles
-
-Expr & Label -> Limned | Rebuff
-  Blemish = Blemish(Expr)
-  Limned = Sketch(Expr) when Blemish = ""
-  Rebuff = "{Label}: {Blemish}" when Blemish != ""
-
-Expr -> Blemish
-  Blemish = ""
-    when First(Interlopers(Expr)) = Nothing
-      & IsRepeating(Bundles = Emblems(Cavities(Sketch(Expr)))) = False
-  Blemish = "{Lithograph(Sketch(Expr))} is the same text twice, number them to tell them apart"
-    when First(Interlopers(Expr)) = Nothing & IsRepeating(Bundles = Emblems(Cavities(Sketch(Expr))))
-  Blemish = "{{{Pointed(Notion)}}} is not the text of a type" when First(Interlopers(Expr)) = Notion
-
-Expr -> Interlopers
-  Interlopers = Filtered(List(Holdings(Operand(Expr)) & (Expr -> Notion = Notion(Expr))) & IsInterloper(Notion))
+Expr -> OddHoles
+  OddHoles = Filtered(List(HeldExprs(Operand(Expr)) & (Expr -> Term = Term(Expr))) & IsOddHole(Term))
 
 Expr -> Sketch
-  Sketch = Bytewise(Text = Quoted) when Operand(Expr) = Quoted
+  Sketch = FixedSketch(Text = Quoted) when Operand(Expr) = Quoted
   Sketch = List() when Operand(Expr) != (Quoted | Template)
   Sketch = Sketch(Pieces = Template) when Operand(Expr) = Template
 
-Glimpse = Text
-Guise = Text
-Interlopers = Notions
-IsInterloper = Bool
-Limned = Sketch
-Lithograph = Text
+FixedByte = Int
+FixedSketch = Sketch
+HoleExpr = Expr
+HoleFault = Text
+HoleKeys = PackedTerms
+HoleNumber = Text
 
-Notion -> Cavity
-  Cavity = Cavity(Numeration = "" & Title(Notion)) when Stripe(Notion) != Parting
-  Cavity = Cavity(Numeration = Text(Title(Notion)) & Title(Notion = Leading(Notions(Notion))))
-    when Stripe(Notion) = Parting
+Index & Text -> FixedByte
+  FixedByte = 0 when ByteAt(Text & Index) = Nothing
+  FixedByte = Byte when ByteAt(Text & Index) = Byte
 
-Notion -> IsInterloper
-  IsInterloper = (Stripe(Notion = Leading(Notions(Notion))) != Naming) when Stripe(Notion) = Parting
-  IsInterloper = False when Stripe(Notion) = Naming
-  IsInterloper = True when Stripe(Notion) != (Naming | Parting)
+IsOddHole = Bool
+NamedHole = HoleNumber & Title
 
-Numeration = Text
-Octave = Int
-Orifice = Expr
+NamedHole -> HoleExpr
+  HoleExpr = PartExpr(Expr = WordExpr(Title(NamedHole)) & Title = HoleNumber(NamedHole))
+    when HoleNumber(NamedHole) != ""
+  HoleExpr = WordExpr(Title(NamedHole)) when HoleNumber(NamedHole) = ""
+
+NamedHoles = List(NamedHole)
+
+NamedHoles -> HoleKeys
+  HoleKeys = List(NamedHoles & (NamedHole -> Text = PatternKey(SketchPart(NamedHole))))
+
+OddHoles = Terms
 
 Pieces -> Sketch
   Sketch = Folded(
     Pieces
-    & Sketch = List(Cue)()
+    & Sketch = List(SketchPart)()
     & (Piece & Sketch -> Sketch
-        Sketch = Sketch then Bytewise(Text = Words) when Piece = Words
-        Sketch = Sketch then Cue(Cavity(Notion = Notion(Expr = Hole))) when Piece = Hole
+        Sketch = Sketch then FixedSketch(Text = Words) when Piece = Words
+        Sketch = Sketch then SketchPart(NamedHole(Term = Term(Expr = Hole))) when Piece = Hole
       )
   )
 
-Preset = Locution
-Sketch = List(Cue)
+ReadForm = PieceList
+ShownCue = Text
+Sketch = List(SketchPart)
 
-Sketch -> Cavities
-  Cavities = Folded(
+Sketch -> NamedHoles
+  NamedHoles = Folded(
     Sketch
-    & Cavities = List(Cavity)()
-    & (Cavities & Cue -> Cavities
-        Cavities = Cavities then Cavity when Cue = Cavity
-        Cavities = Cavities when Cue != Cavity
+    & NamedHoles = List(NamedHole)()
+    & (NamedHoles & SketchPart -> NamedHoles
+        NamedHoles = NamedHoles then NamedHole when SketchPart = NamedHole
+        NamedHoles = NamedHoles when SketchPart != NamedHole
       )
   )
 
-Sketch -> Emblem
-  Emblem = Conjoint(Bundles = List(Sketch & (Cue -> Text = Emblem(Cue))) & Mark = "")
+Sketch -> PatternKey
+  PatternKey = JoinedTexts(
+    Mark = ""
+    & PackedTerms = List(Sketch & (SketchPart -> Text = PatternKey(SketchPart)))
+  )
 
-Sketch -> Lithograph
-  Lithograph = "`\"{Conjoint(Bundles = List(Sketch & (Cue -> Text = Glimpse(Cue))) & Mark = "")}\"`"
+Sketch -> SketchText
+  SketchText = "`\"{
+    JoinedTexts(
+      Mark = ""
+      & PackedTerms = List(Sketch & (SketchPart -> Text = ShownCue(SketchPart)))
+    )
+  }\"`"
 
+SketchPart = FixedByte | NamedHole | ReadForm
+
+SketchPart -> CueTitle
+  CueTitle = "{Title(NamedHole)};" when SketchPart = NamedHole
+  CueTitle = PatternKey(SketchPart) when SketchPart != NamedHole
+
+SketchPart -> PatternKey
+  PatternKey = "#{FixedByte};" when SketchPart = FixedByte
+  PatternKey = "({PatternKey(PieceList = ReadForm)})" when SketchPart = ReadForm
+  PatternKey = "{Title(NamedHole)} {HoleNumber(NamedHole)};" when SketchPart = NamedHole
+
+SketchPart -> ShownCue
+  ShownCue = "{Text(Byte = FixedByte)}" when SketchPart = FixedByte
+  ShownCue = "{{{Cored(Title(NamedHole))} {HoleNumber(NamedHole)}}}"
+    when HoleNumber(NamedHole) != "" & SketchPart = NamedHole
+  ShownCue = "{{{Cored(Title(NamedHole))}}}"
+    when HoleNumber(NamedHole) = "" & SketchPart = NamedHole
+  ShownCue = "…" when SketchPart = ReadForm
+
+SketchText = Text
 Sketches = List(Sketch)
 
-Text -> Bytewise
-  Bytewise = List(Bays(Bay = Length(Text)) & (Bay -> Cue = Cue(Octave(Bay & Text))))
+Term -> IsOddHole
+  IsOddHole = (TermKind(Term = FirstTerm(Terms(Term))) != NameKind) when TermKind(Term) = PartKind
+  IsOddHole = False when TermKind(Term) = NameKind
+  IsOddHole = True when TermKind(Term) != (NameKind | PartKind)
+
+Term -> NamedHole
+  NamedHole = NamedHole(HoleNumber = "" & Title(Term)) when TermKind(Term) != PartKind
+  NamedHole = NamedHole(HoleNumber = Text(Title(Term)) & Title(Term = FirstTerm(Terms(Term))))
+    when TermKind(Term) = PartKind
+
+Text -> FixedSketch
+  FixedSketch = List(Indexes(Index = Length(Text)) & (Index -> SketchPart = SketchPart(FixedByte(Index & Text))))

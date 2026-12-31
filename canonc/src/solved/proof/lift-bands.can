@@ -1,102 +1,104 @@
-Bay & Bays from solved
+Index & Indexes from solved
 LiftCode & LiftLine from solved.search
 
 BandRow = LiftBands
+FarGap = LinearSize
+FarSample = Sample
 
-Bay & Cosmos & FarFigment & LiftLine & NearFigment -> SoleBands
+FarSample & Index & LiftLine & NearSample & World -> SoleBands
   FarGap = RaisedSize(
     LinearSize = BlendedSize(
-      AddedSize = LinearSize(Figment = FarFigment)
-      & LinearSize = LinearSize(Figment = NearFigment)
-      & TermLoad = 0 - 1
+      AddedSize = LinearSize(Sample = FarSample)
+      & LinearSize = LinearSize(Sample = NearSample)
+      & TermFactor = 0 - 1
     )
-    & SizeOffset = 1 - Bay
+    & SizeOffset = 1 - Index
   )
   SoleBands = List(
-    SameCosmoses(AddedSize = LinearSize(SizeOffset = 0) & Cosmos & LinearSize = FarGap)
-    & (Cosmos -> LiftBand
+    SameWorlds(AddedSize = LinearSize(SizeOffset = 0) & World & LinearSize = FarGap)
+    & (World -> LiftBand
         = LiftBand(
-            Cosmos
-            & HighLift = LiftCode(Bay = Bay * 2 & LiftLine)
-            & LinearSize = LinearSize(Figment = NearFigment)
-            & LowLift = LiftCode(Bay = Bay * 2 - 1 & LiftLine)
+            World
+            & HighLift = LiftCode(Index = Index * 2 & LiftLine)
+            & LinearSize = LinearSize(Sample = NearSample)
+            & LowLift = LiftCode(Index = Index * 2 - 1 & LiftLine)
           )
       )
   )
-    when Bay * 2 != Length(Text = LiftLine)
+    when Index * 2 != Length(Text = LiftLine)
   SoleBands = List(
-    SuchCosmoses(Cosmos & LinearSize = FarGap)
-    & (Cosmos -> LiftBand
+    SuchWorlds(World & LinearSize = FarGap)
+    & (World -> LiftBand
         = LiftBand(
-            Cosmos
-            & HighLift = LiftCode(Bay = Bay * 2 & LiftLine)
-            & LinearSize = LinearSize(Figment = NearFigment)
-            & LowLift = LiftCode(Bay = Bay * 2 - 1 & LiftLine)
+            World
+            & HighLift = LiftCode(Index = Index * 2 & LiftLine)
+            & LinearSize = LinearSize(Sample = NearSample)
+            & LowLift = LiftCode(Index = Index * 2 - 1 & LiftLine)
           )
       )
   )
-    when Bay * 2 = Length(Text = LiftLine)
+    when Index * 2 = Length(Text = LiftLine)
 
-Bay & Cosmos & Figments & LiftLine -> BandRow
-  BandRow
-    = SoleBands(
-          Bay
-          & Cosmos
-          & FarFigment = NthFigment(Bay = 2 & Figments)
-          & LiftLine
-          & NearFigment = NthFigment(Bay = 1 & Figments)
-        )
-        then SoleBands(
-               Bay
-               & Cosmos
-               & FarFigment = NthFigment(Bay = 1 & Figments)
-               & LiftLine
-               & NearFigment = NthFigment(Bay = 2 & Figments)
-             )
-
-Cosmos & Figment & Figments & LiftLine -> IsRaised
-  IsRaised = (Length(
-     Filtered(
-       LiftBands(Cosmos & Figments & LiftLine)
-       & (IsProvable(Cosmos(LiftBand) & LinearSize = FloorSize(LiftBand & LinearSize(Figment)))
-              = False
-            | IsProvable(Cosmos(LiftBand) & LinearSize = RoofSize(LiftBand & LinearSize(Figment)))
-                = False)
-     )
-   ) = 0)
-
-Cosmos & Figments & LiftLine -> LiftBands
-  LiftBands = Folded(
-    Bays(Bay = Quotient(Length(Text = LiftLine) & 2))
-    & LiftBands = List(LiftBand)()
-    & (Bay & LiftBands -> LiftBands
-        = LiftBands then BandRow(Bay & Cosmos & Figments = KidFigments(Figments) & LiftLine)
-      )
-  )
-    when Length(KidFigments(Figments)) = 2 & LiftLine != ""
-  LiftBands = List() when Length(KidFigments(Figments)) != 2 | LiftLine = ""
-
-FarFigment = Figment
-FarGap = LinearSize
 FloorSize = LinearSize
 HighLift = Int
+
+Index & LiftLine & Samples & World -> BandRow
+  BandRow
+    = SoleBands(
+          Index
+          & World
+          & FarSample = NthSample(Index = 2 & Samples)
+          & LiftLine
+          & NearSample = NthSample(Index = 1 & Samples)
+        )
+        then SoleBands(
+               Index
+               & World
+               & FarSample = NthSample(Index = 1 & Samples)
+               & LiftLine
+               & NearSample = NthSample(Index = 2 & Samples)
+             )
+
 IsRaised = Bool
-LiftBand = Cosmos & HighLift & LinearSize & LowLift
+LiftBand = HighLift & LinearSize & LowLift & World
 
 LiftBand & LinearSize -> FloorSize
   FloorSize = RaisedSize(
-    LinearSize = BlendedSize(AddedSize = LinearSize(LiftBand) & LinearSize & TermLoad = 0 - 1)
+    LinearSize = BlendedSize(AddedSize = LinearSize(LiftBand) & LinearSize & TermFactor = 0 - 1)
     & SizeOffset = 0 - LowLift(LiftBand)
   )
 
 LiftBand & LinearSize -> RoofSize
   RoofSize = RaisedSize(
-    LinearSize = BlendedSize(AddedSize = LinearSize & LinearSize = LinearSize(LiftBand) & TermLoad = 0 - 1)
+    LinearSize = BlendedSize(AddedSize = LinearSize & LinearSize = LinearSize(LiftBand) & TermFactor = 0 - 1)
     & SizeOffset = HighLift(LiftBand)
   )
 
 LiftBands = List(LiftBand)
+
+LiftLine & Sample & Samples & World -> IsRaised
+  IsRaised = (Length(
+     Filtered(
+       LiftBands(World & Samples & LiftLine)
+       & (IsProvable(World(LiftBand) & LinearSize = FloorSize(LiftBand & LinearSize(Sample)))
+              = False
+            | IsProvable(World(LiftBand) & LinearSize = RoofSize(LiftBand & LinearSize(Sample)))
+                = False)
+     )
+   ) = 0)
+
+LiftLine & Samples & World -> LiftBands
+  LiftBands = Folded(
+    Indexes(Index = Quotient(Length(Text = LiftLine) & 2))
+    & LiftBands = List(LiftBand)()
+    & (Index & LiftBands -> LiftBands
+        = LiftBands then BandRow(Index & World & Samples = ChildSamples(Samples) & LiftLine)
+      )
+  )
+    when Length(ChildSamples(Samples)) = 2 & LiftLine != ""
+  LiftBands = List() when Length(ChildSamples(Samples)) != 2 | LiftLine = ""
+
 LowLift = Int
-NearFigment = Figment
+NearSample = Sample
 RoofSize = LinearSize
 SoleBands = LiftBands

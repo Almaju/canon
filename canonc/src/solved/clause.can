@@ -1,154 +1,177 @@
 Arguments & Expr & Stem & Type & Types from canonc
-Equation & Packed & Worded from core
+Equation & Packed & WordExpr from core
 Title from kinds
 
-Arguments & Clause & Docked & Inlets -> Boarded | Nothing
-  Boarded = Boarded(
+Arguments & Clause & MatchedInputs & TakenPlaces -> BoundClause | Nothing
+  BoundClause = BoundClause(
     Arguments = Skipped(Arguments & 1)
-    & Clause(Landing)
-    & Docked = (Docked then Bay(Landing))
-    & Inlets
+    & Clause(BoundPlace)
+    & TakenPlaces = (TakenPlaces then Index(BoundPlace))
+    & MatchedInputs
   )
-    when First(Arguments) = Expr & Landing(Clause & Docked & Expr & Inlets) = Landing
-  Boarded = Clause when First(Arguments) = Nothing
+    when BoundPlace(Clause & TakenPlaces & Expr & MatchedInputs) = BoundPlace & First(Arguments) = Expr
+  BoundClause = Clause when First(Arguments) = Nothing
 
-Bay & Clause & Expr & Type -> Shunted
-  Inner = Leading(Notions(Notion(Expr)))
-  Shunted = Clause when Length(Notions(Notion(Expr))) = 0 | Stripe(Notion = Inner) != Parting
-  Shunted = Clause(
-    Clause
-    & Expr = Put(
-        Expr = Expr(Clause)
-        & Original = Expr(Notion = Inner)
-        & Replacement = Worded(Title = Niche(Bay & Type))
-      )
-  )
-    when Length(Notions(Notion(Expr))) != 0 & Stripe(Notion = Inner) = Parting
-
-Bay & Clause & Title -> Flagged
-  Flagged = Clause(
-    Clause
-    & Markers = (Taken(Markers(Clause) & Bay - 1) then Text(Title) then Skipped(Markers(Clause) & Bay))
-  )
-
-Bay & Expr & Inlets -> IsRiding
-  IsRiding
-    = (Packed(Expr(Notion = Leading(Notions(Notion)))) = Packed(Expr) & Stripe(Notion) = Parting)
-    when At(Inlets & Bay) = Inlet
-  IsRiding = False when At(Inlets & Bay) = Nothing
-  Notion = Notion(Expr = Expr(Inlet)) when At(Inlets & Bay) = Inlet
-
-Bay & Expr & Inlets -> Versions
-  Versions = Filtered(Types(Inlet) & IsVersion(Expr & Type)) when At(Inlets & Bay) = Inlet
-  Versions = List() when At(Inlets & Bay) = Nothing
-
-Bay & Inlets -> Berthed
-  Berthed = Expr(Inlet) when At(Inlets & Bay) = Inlet
-  Berthed = Worded(Title = "") when At(Inlets & Bay) = Nothing
-
-Berthed = Expr
-Boarded = Clause
+BareName = Expr
+BoundClause = Clause
+BoundPlace = Clause & Index
+CasePlace = Index
 Clause = Expr & Markers
 
-Clause & Docked & Expr & Inlets -> Landing | Nothing
-  Landing = Landing(
-    Bay = Vaguely
-    & Clause = Flagged(
-        Bay = Vaguely
-        & Clause = Shunted(
-            Bay = Vaguely
-            & Clause
-            & Expr
-            & Type = Lead(Types = Versions(Bay = Vaguely & Expr & Inlets))
-          )
-        & Title(Notion(Expr))
+Clause & Expr & Index & Type -> WithPart
+  Inner = FirstTerm(Terms(Term(Expr)))
+  WithPart = Clause when Length(Terms(Term(Expr))) = 0 | TermKind(Term = Inner) != PartKind
+  WithPart = Clause(
+    Clause
+    & Expr = Replaced(
+        Expr = Expr(Clause)
+        & Original = Expr(Term = Inner)
+        & Replacement = WordExpr(Title = PlaceTitle(Index & Type))
       )
   )
-    when Loosely = 0 & Squarely = 0 & Vaguely != 0
-  Landing = Landing(Bay = Loosely & Clause = Clause(Clause & Expr = Put))
-    when Loosely != 0 & Squarely = 0
-  Landing = Landing(Bay = Squarely & Clause) when Squarely != 0
-  Loosely = Loosely(Docked & Expr & Inlets)
-  Nothing when Loosely = 0 & Squarely = 0 & Vaguely = 0
-  Put = Put(Expr = Expr(Clause) & Original = Expr & Replacement = Berthed(Bay = Loosely & Inlets))
-  Squarely = Squarely(Docked & Expr & Inlets)
-  Vaguely = Vaguely(Docked & Expr & Inlets)
+    when Length(Terms(Term(Expr))) != 0 & TermKind(Term = Inner) = PartKind
+
+Clause & Expr & MatchedInputs & TakenPlaces -> BoundPlace | Nothing
+  BoundPlace = BoundPlace(
+    Clause = WithMarker(
+      Clause = WithPart(
+        Index = CasePlace
+        & Clause
+        & Expr
+        & Type = FirstType(Types = MatchedCases(Index = CasePlace & Expr & MatchedInputs))
+      )
+      & Index = CasePlace
+      & Title(Term(Expr))
+    )
+    & Index = CasePlace
+  )
+    when CasePlace != 0 & ExactPlace = 0 & LoosePlace = 0
+  BoundPlace = BoundPlace(Clause = Clause(Clause & Expr = Replaced) & Index = LoosePlace)
+    when ExactPlace = 0 & LoosePlace != 0
+  BoundPlace = BoundPlace(Index = ExactPlace & Clause) when ExactPlace != 0
+  CasePlace = CasePlace(TakenPlaces & Expr & MatchedInputs)
+  ExactPlace = ExactPlace(TakenPlaces & Expr & MatchedInputs)
+  LoosePlace = LoosePlace(TakenPlaces & Expr & MatchedInputs)
+  Nothing when CasePlace = 0 & ExactPlace = 0 & LoosePlace = 0
+  Replaced = Replaced(
+    Expr = Expr(Clause)
+    & Original = Expr
+    & Replacement = InputExpr(Index = LoosePlace & MatchedInputs)
+  )
+
+Clause & Index & Title -> WithMarker
+  WithMarker = Clause(
+    Clause
+    & Markers = (Taken(Markers(Clause) & Index - 1) then Text(Title) then Skipped(Markers(Clause) & Index))
+  )
 
 Clauses = List(Clause)
-Docked = Bays
 
-Docked & Expr & Inlets -> Loosely
-  Loosely = 0 when Stripe(Notion(Expr)) != Naming
-  Loosely = Foremost(Bays = Filtered(Vacancies(Docked & Inlets) & IsRiding(Bay & Expr & Inlets)))
-    when Stripe(Notion(Expr)) = Naming
+Equation & MatchedInputs & Title -> Clause | Nothing
+  Clause = BoundClause(
+    Arguments = (Filtered(CallInputs & IsUnknownName(Expr & MatchedInputs) = False)
+       then Filtered(CallInputs & IsUnknownName(Expr & MatchedInputs)))
+    & Clause = Clause(
+        Expr = RightExpr(Equation)
+        & Markers = List(MatchedInputs & (MatchedInput -> Text = ""))
+      )
+    & TakenPlaces = List(Index)()
+    & MatchedInputs
+  )
+    when CallInputs(Expr = LeftExpr(Equation) & Title) = CallInputs
+      & Length(CallInputs) = Length(MatchedInputs)
+  Nothing
+    when CallInputs(Expr = LeftExpr(Equation) & Title) = CallInputs
+      & Length(CallInputs) != Length(MatchedInputs)
 
-Docked & Expr & Inlets -> Squarely
-  Squarely = Foremost(
-    Bays = Filtered(
-      Vacancies(Docked & Inlets)
-      & Packed(Expr = Berthed(Bay & Inlets)) = Packed(Expr = Quested(Expr))
+ExactPlace = Index
+
+Expr & Index & MatchedInputs -> IsPartOf
+  IsPartOf
+    = (Packed(Expr(Term = FirstTerm(Terms(Term)))) = Packed(Expr) & TermKind(Term) = PartKind)
+    when At(MatchedInputs & Index) = MatchedInput
+  IsPartOf = False when At(MatchedInputs & Index) = Nothing
+  Term = Term(Expr = Expr(MatchedInput)) when At(MatchedInputs & Index) = MatchedInput
+
+Expr & Index & MatchedInputs -> MatchedCases
+  MatchedCases = Filtered(Types(MatchedInput) & IsCaseOf(Expr & Type))
+    when At(MatchedInputs & Index) = MatchedInput
+  MatchedCases = List() when At(MatchedInputs & Index) = Nothing
+
+Expr & MatchedInputs & TakenPlaces -> CasePlace
+  CasePlace = FirstIndex(
+    Indexes = Filtered(
+      FreePlaces(TakenPlaces & MatchedInputs)
+      & Length(MatchedCases(Index & Expr & MatchedInputs)) != 0
     )
   )
 
-Docked & Expr & Inlets -> Vaguely
-  Vaguely = Foremost(Bays = Filtered(Vacancies(Docked & Inlets) & Length(Versions(Bay & Expr & Inlets)) != 0))
-
-Docked & Inlets -> Vacancies
-  Vacancies = Filtered(Bays(Bay = Length(Inlets)) & Contains(Contained = Bay & Docked) = False)
-
-Equation & Inlets & Title -> Clause | Nothing
-  Clause = Boarded(
-    Arguments = (Filtered(Handed & IsVying(Expr & Inlets) = False)
-       then Filtered(Handed & IsVying(Expr & Inlets)))
-    & Clause = Clause(Expr = Upshot(Equation) & Markers = List(Inlets & (Inlet -> Text = "")))
-    & Docked = List(Bay)()
-    & Inlets
+Expr & MatchedInputs & TakenPlaces -> ExactPlace
+  ExactPlace = FirstIndex(
+    Indexes = Filtered(
+      FreePlaces(TakenPlaces & MatchedInputs)
+      & Packed(Expr = InputExpr(Index & MatchedInputs)) = Packed(Expr = BareName(Expr))
+    )
   )
-    when Handed(Expr = Tenor(Equation) & Title) = Handed & Length(Handed) = Length(Inlets)
-  Nothing when Handed(Expr = Tenor(Equation) & Title) = Handed & Length(Handed) != Length(Inlets)
 
-Expr & Inlets -> IsVying
-  IsVying
-    = (Length(Filtered(Inlets & Packed(Expr(Inlet)) = Packed(Expr))) = 0
-         & Stripe(Notion(Expr)) = Naming)
+Expr & MatchedInputs & TakenPlaces -> LoosePlace
+  LoosePlace = 0 when TermKind(Term(Expr)) != NameKind
+  LoosePlace = FirstIndex(
+    Indexes = Filtered(FreePlaces(TakenPlaces & MatchedInputs) & IsPartOf(Index & Expr & MatchedInputs))
+  )
+    when TermKind(Term(Expr)) = NameKind
 
-Expr & Type -> IsVersion
-  Held = Held(Notion = Leading(Notions(Notion)))
-  IsVersion
-    = (Stem(Named(Type = Lead(Types(Type)))) = Text(Title(Notion = Held))
-         & Stem(Named(Type)) = Text(Title(Notion))
-         & Stripe(Notion = Held) = Naming)
-    when Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking
-  IsVersion = (Stem(Named(Type)) = Text(Title(Notion)))
-    when (Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking) | Stripe(Notion) = Naming
-  IsVersion = False
-    when (Length(Notions(Notion)) > 1 & Stripe(Notion) = Invoking)
-      | (Stripe(Notion) != Invoking & Stripe(Notion) != Naming)
-  Notion = Notion(Expr)
+Expr & MatchedInputs -> IsUnknownName
+  IsUnknownName
+    = (Length(Filtered(MatchedInputs & Packed(Expr(MatchedInput)) = Packed(Expr))) = 0
+         & TermKind(Term(Expr)) = NameKind)
 
-Expr -> Quested
-  Notion = Notion(Expr)
-  Quested = Expr
-    when Length(Notions(Notion)) != 0 | Stripe(Notion) != Invoking | Title(Notion) = "List"
-  Quested = Worded(Title(Notion))
-    when Length(Notions(Notion)) = 0 & Stripe(Notion) = Invoking & Title(Notion) != "List"
+Expr & Type -> IsCaseOf
+  IsCaseOf
+    = (Stem(Named(Type = FirstType(Types(Type)))) = Text(Title(Term = PartOwner))
+         & Stem(Named(Type)) = Text(Title(Term))
+         & TermKind(Term = PartOwner) = NameKind)
+    when Length(Terms(Term)) = 1 & TermKind(Term) = CallKind
+  IsCaseOf = (Stem(Named(Type)) = Text(Title(Term)))
+    when (Length(Terms(Term)) = 0 & TermKind(Term) = CallKind) | TermKind(Term) = NameKind
+  IsCaseOf = False
+    when (Length(Terms(Term)) > 1 & TermKind(Term) = CallKind)
+      | (TermKind(Term) != CallKind & TermKind(Term) != NameKind)
+  PartOwner = PartOwner(Term = FirstTerm(Terms(Term)))
+  Term = Term(Expr)
 
-Flagged = Clause
-Held = Notion
-IsRiding = Bool
-IsVersion = Bool
-IsVying = Bool
-Landing = Bay & Clause
-Loosely = Bay
+Expr -> BareName
+  BareName = Expr when Length(Terms(Term)) != 0 | TermKind(Term) != CallKind | Title(Term) = "List"
+  BareName = WordExpr(Title(Term))
+    when Length(Terms(Term)) = 0 & TermKind(Term) = CallKind & Title(Term) != "List"
+  Term = Term(Expr)
+
+FreePlaces = Indexes
+
+Index & MatchedInputs -> InputExpr
+  InputExpr = Expr(MatchedInput) when At(MatchedInputs & Index) = MatchedInput
+  InputExpr = WordExpr(Title = "") when At(MatchedInputs & Index) = Nothing
+
+InputExpr = Expr
+IsCaseOf = Bool
+IsPartOf = Bool
+IsUnknownName = Bool
+LoosePlace = Index
 Markers = List(Text)
+MatchedCases = Types
 
-Notion -> Held
-  Held = Leading(Notions(Notion)) when Stripe(Notion) = Parting
-  Held = Notion when Stripe(Notion) != Parting
+MatchedInputs & TakenPlaces -> FreePlaces
+  FreePlaces = Filtered(
+    Indexes(Index = Length(MatchedInputs))
+    & Contains(Contained = Index & TakenPlaces) = False
+  )
 
-Quested = Expr
-Shunted = Clause
-Squarely = Bay
-Vacancies = Bays
-Vaguely = Bay
-Versions = Types
+PartOwner = Term
+TakenPlaces = Indexes
+
+Term -> PartOwner
+  PartOwner = FirstTerm(Terms(Term)) when TermKind(Term) = PartKind
+  PartOwner = Term when TermKind(Term) != PartKind
+
+WithMarker = Clause
+WithPart = Clause

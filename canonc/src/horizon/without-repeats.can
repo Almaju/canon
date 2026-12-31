@@ -1,6 +1,6 @@
 Asked & Called & Given & Node & Nodes & Word from written
 Assignment & Components & FirstKind & Glossary & Head & Inferences & Inferred & Kind & Kinds & Offered & Scope & Simple & Takers & Title & WantedKinds from kinds
-IsWhole & Lone from core
+IsWhole & OnlyNode from core
 State from decision
 
 Asked & Glossary & Kinds & State & WholeNode -> WithoutRepeats
@@ -108,7 +108,7 @@ Glossary & Kinds & Node & State & Title -> WrappedWhole
     when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
       & IsWhole(
           Glossary
-          & Kind = Inferred(Glossary & Node = Lone(Nodes(Asked)) & Scope(State))
+          & Kind = Inferred(Glossary & Node = OnlyNode(Nodes(Asked)) & Scope(State))
           & Title
         ) = False
       & Length(Nodes(Asked)) = 1
@@ -119,11 +119,11 @@ Glossary & Kinds & Node & State & Title -> WrappedWhole
       & Node = Asked
   WrappedWhole = List() when Length(Nodes(Asked)) != 1 & Node = Asked
   WrappedWhole = List() when Node != Asked
-  WrappedWhole = List(Lone(Nodes(Asked)))
+  WrappedWhole = List(OnlyNode(Nodes(Asked)))
     when Contains(Contained = Head(Title(Word(Asked))) & Head(Kinds))
       & IsWhole(
           Glossary
-          & Kind = Inferred(Glossary & Node = Lone(Nodes(Asked)) & Scope(State))
+          & Kind = Inferred(Glossary & Node = OnlyNode(Nodes(Asked)) & Scope(State))
           & Title
         )
       & Length(Nodes(Asked)) = 1

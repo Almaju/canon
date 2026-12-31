@@ -1,18 +1,18 @@
-Bay from solved
+Index from solved
 
-Bay & InnerMask & OuterMask -> SpoiltBay
-  SpoiltBay = Bay
-    when (SignCode(Bay & Text = InnerMask) = 49 & SignCode(Bay & Text = OuterMask) != 49)
-      | Bay > Length(Text = InnerMask)
-  SpoiltBay = SpoiltBay(Bay = Bay + 1 & InnerMask & OuterMask)
-    when (SignCode(Bay & Text = InnerMask) != 49 | SignCode(Bay & Text = OuterMask) = 49)
-      & Bay <= Length(Text = InnerMask)
+Index & InnerMask & OuterMask -> UncoveredIndex
+  UncoveredIndex = Index
+    when (SignCode(Index & Text = InnerMask) = 49 & SignCode(Index & Text = OuterMask) != 49)
+      | Index > Length(Text = InnerMask)
+  UncoveredIndex = UncoveredIndex(Index = Index + 1 & InnerMask & OuterMask)
+    when (SignCode(Index & Text = InnerMask) != 49 | SignCode(Index & Text = OuterMask) = 49)
+      & Index <= Length(Text = InnerMask)
 
 InnerMask = RowMask
 
 InnerMask & OuterMask -> IsWithin
-  IsWithin = (SpoiltBay(Bay = 1 & InnerMask & OuterMask) > Length(Text = InnerMask))
+  IsWithin = (UncoveredIndex(Index = 1 & InnerMask & OuterMask) > Length(Text = InnerMask))
 
 IsWithin = Bool
 OuterMask = RowMask
-SpoiltBay = Bay
+UncoveredIndex = Index

@@ -1,96 +1,110 @@
-Beyond = Caret
-Callees = Heard
-Caret = Int
+AfterNumber = BytePlace
+AfterNumbers = BytePlace
+AfterStep = BytePlace
+AfterVector = BytePlace
+BytePlace = Int
 
-Caret & Code & Gleaned -> Heard
-  Heard = Gleaned when At(Code & Caret) = Nothing
-  Heard = Heard(
+BytePlace & CallsSoFar & Code -> HeardCalls
+  HeardCalls = CallsSoFar when At(Code & BytePlace) = Nothing
+  HeardCalls = HeardCalls(
     Code
-    & Caret = Leapt(Code & Caret = Caret + 1)
-    & Gleaned = (Gleaned then Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1))
+    & BytePlace = AfterNumber(Code & BytePlace = BytePlace + 1)
+    & CallsSoFar = (CallsSoFar then UnsignedValue(Code & BytePlace = BytePlace + 1 & Total = 0 & Weight = 1))
   )
-    when At(Code & Caret) = Int & Int = (16 | 18)
-  Heard = Heard(Code & Caret = Stride(Code & Caret) & Gleaned)
-    when At(Code & Caret) = Int & Int != (16 | 18)
+    when At(Code & BytePlace) = Int & Int = (16 | 18)
+  HeardCalls = HeardCalls(Code & BytePlace = AfterStep(Code & BytePlace) & CallsSoFar)
+    when At(Code & BytePlace) = Int & Int != (16 | 18)
 
-Caret & Code & Leaps -> Beyond
-  Beyond = Beyond(Code & Caret = Leapt(Code & Caret) & Leaps = Leaps - 1) when Leaps != 0
-  Beyond = Caret when Leaps = 0
+BytePlace & Code & NumberCount -> AfterNumbers
+  AfterNumbers = AfterNumbers(Code & BytePlace = AfterNumber(Code & BytePlace) & NumberCount = NumberCount - 1)
+    when NumberCount != 0
+  AfterNumbers = BytePlace when NumberCount = 0
 
-Caret & Code & Remaining -> Unpacked
-  Unpacked = Caret when Remaining = 0
-  Unpacked = Unpacked(Code & Caret = Leapt(Code & Caret) + 1 & Remaining = Remaining - 1)
+BytePlace & Code & Remaining -> AfterVector
+  AfterVector = AfterVector(Code & BytePlace = AfterNumber(Code & BytePlace) + 1 & Remaining = Remaining - 1)
     when Remaining != 0
+  AfterVector = BytePlace when Remaining = 0
 
-Caret & Code & Total & Weight -> Unsigned
-  Unsigned = Total + Int * Weight when At(Code & Caret) = Int & Int < 128
-  Unsigned = Total when At(Code & Caret) = Nothing
-  Unsigned = Unsigned(Code & Caret = Caret + 1 & Total = Total + (Int - 128) * Weight & Weight = Weight * 128)
-    when At(Code & Caret) = Int & Int >= 128
+BytePlace & Code & Total & Weight -> UnsignedValue
+  UnsignedValue = Total + Int * Weight when At(Code & BytePlace) = Int & Int < 128
+  UnsignedValue = Total when At(Code & BytePlace) = Nothing
+  UnsignedValue = UnsignedValue(
+    Code
+    & BytePlace = BytePlace + 1
+    & Total = Total + (Int - 128) * Weight
+    & Weight = Weight * 128
+  )
+    when At(Code & BytePlace) = Int & Int >= 128
 
-Caret & Code -> Leaps
-  Leaps = 0
+BytePlace & Code -> AfterNumber
+  AfterNumber = AfterNumber(Code & BytePlace = BytePlace + 1)
+    when At(Code & BytePlace) = Int & Int >= 128
+  AfterNumber = BytePlace + 1 when At(Code & BytePlace) = Int & Int < 128
+  AfterNumber = BytePlace when At(Code & BytePlace) = Nothing
+
+BytePlace & Code -> AfterStep
+  AfterStep = AfterNumbers(Code & BytePlace = AfterNumber(Code & BytePlace = BytePlace + 1) & NumberCount = 0)
+    when (Remainder(UnsignedValue & 2) != 0 | UnsignedValue < 8)
+      & At(Code & BytePlace) = Int
+      & Int = 252
+      & UnsignedValue < 9
+  AfterStep = AfterNumbers(Code & BytePlace = AfterNumber(Code & BytePlace = BytePlace + 1) & NumberCount = 1)
+    when (Remainder(UnsignedValue & 2) != 0 | UnsignedValue < 8)
+      & At(Code & BytePlace) = Int
+      & Int = 252
+      & UnsignedValue >= 9
+  AfterStep = AfterNumbers(Code & BytePlace = AfterNumber(Code & BytePlace = BytePlace + 1) & NumberCount = 2)
+    when At(Code & BytePlace) = Int & Int = 252 & Remainder(UnsignedValue & 2) = 0 & UnsignedValue >= 8
+  AfterStep = AfterNumbers(Code & BytePlace = BytePlace + 1 & NumberCount(Code & BytePlace))
+    when At(Code & BytePlace) = Int & Int != (208 | 252 | 67 | 68)
+  AfterStep = BytePlace + 2 when At(Code & BytePlace) = Int & Int = 208
+  AfterStep = BytePlace + 5 when At(Code & BytePlace) = Int & Int = 67
+  AfterStep = BytePlace + 9 when At(Code & BytePlace) = Int & Int = 68
+  AfterStep = BytePlace when At(Code & BytePlace) = Nothing
+  UnsignedValue = UnsignedValue(Code & BytePlace = BytePlace + 1 & Total = 0 & Weight = 1)
+
+BytePlace & Code -> NumberCount
+  NumberCount = 0
     when (Int < 32 | Int > 38)
       & (Int < 40 | Int > 62)
-      & At(Code & Caret) = Int
+      & At(Code & BytePlace) = Int
       & Int != (12 | 13 | 17 | 19 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
-  Leaps = 0 when At(Code & Caret) = Nothing
-  Leaps = 1
+  NumberCount = 0 when At(Code & BytePlace) = Nothing
+  NumberCount = 1
     when 32 <= Int <= 38
-      & At(Code & Caret) = Int
+      & At(Code & BytePlace) = Int
       & Int != (12 | 13 | 17 | 19 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
-  Leaps = 1 when At(Code & Caret) = Int & Int = (12 | 13 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
-  Leaps = 2
+  NumberCount = 1
+    when At(Code & BytePlace) = Int & Int = (12 | 13 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
+  NumberCount = 2
     when (Int < 32 | Int > 38)
       & 40 <= Int <= 62
-      & At(Code & Caret) = Int
+      & At(Code & BytePlace) = Int
       & Int != (12 | 13 | 17 | 19 | 2 | 210 | 3 | 4 | 63 | 64 | 65 | 66)
-  Leaps = 2 when At(Code & Caret) = Int & Int = (17 | 19)
+  NumberCount = 2 when At(Code & BytePlace) = Int & Int = (17 | 19)
 
-Caret & Code -> Leapt
-  Leapt = Caret + 1 when At(Code & Caret) = Int & Int < 128
-  Leapt = Caret when At(Code & Caret) = Nothing
-  Leapt = Leapt(Code & Caret = Caret + 1) when At(Code & Caret) = Int & Int >= 128
-
-Caret & Code -> Stride
-  Stride = Beyond(Code & Caret = Caret + 1 & Leaps(Code & Caret))
-    when At(Code & Caret) = Int & Int != (208 | 252 | 67 | 68)
-  Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 0)
-    when (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
-      & At(Code & Caret) = Int
-      & Int = 252
-      & Unsigned < 9
-  Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 1)
-    when (Remainder(Unsigned & 2) != 0 | Unsigned < 8)
-      & At(Code & Caret) = Int
-      & Int = 252
-      & Unsigned >= 9
-  Stride = Beyond(Code & Caret = Leapt(Code & Caret = Caret + 1) & Leaps = 2)
-    when At(Code & Caret) = Int & Int = 252 & Remainder(Unsigned & 2) = 0 & Unsigned >= 8
-  Stride = Caret + 2 when At(Code & Caret) = Int & Int = 208
-  Stride = Caret + 5 when At(Code & Caret) = Int & Int = 67
-  Stride = Caret + 9 when At(Code & Caret) = Int & Int = 68
-  Stride = Caret when At(Code & Caret) = Nothing
-  Unsigned = Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1)
+Callees = HeardCalls
+CallsSoFar = List(Int)
 
 Code -> Callees
-  Callees = Heard(
+  Callees = HeardCalls(
     Code
-    & Caret = Unpacked(
+    & BytePlace = AfterVector(
         Code
-        & Caret = Leapt(Code & Caret = Leapt(Code & Caret = 1))
-        & Remaining = Unsigned(Code & Caret = Leapt(Code & Caret = 1) & Total = 0 & Weight = 1)
+        & BytePlace = AfterNumber(Code & BytePlace = AfterNumber(Code & BytePlace = 1))
+        & Remaining = UnsignedValue(
+            Code
+            & BytePlace = AfterNumber(Code & BytePlace = 1)
+            & Total = 0
+            & Weight = 1
+          )
       )
-    & Gleaned = List()
+    & CallsSoFar = List()
   )
 
-Gleaned = List(Int)
-Heard = List(Int)
-Leaps = Int
-Leapt = Caret
+HeardCalls = List(Int)
+NumberCount = Int
 Remaining = Int
-Stride = Caret
 Total = Int
-Unpacked = Caret
-Unsigned = Int
+UnsignedValue = Int
 Weight = Int

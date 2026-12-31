@@ -1,0 +1,111 @@
+CalledFirst = PieceList
+JoinedReads = NextReads
+NextReads = IsEnding & NextStates
+
+NextReads & OtherReads -> JoinedReads
+  JoinedReads = NextReads(
+    IsEnding = (IsEnding(NextReads) | IsEnding(OtherReads))
+    & NextStates = Folded(
+        NextStates(OtherReads)
+        & NextStates = NextStates(NextReads)
+        & (NextState & NextStates -> NextStates = WithRead(NextState & NextStates))
+      )
+  )
+
+NextState = ByteRanges & CalledFirst & PieceList
+
+NextState & NextStates -> WithRead
+  WithRead = List(NextStates & (OtherState -> NextState = WithBytes(NextState & OtherState)))
+    when Contains(
+      Contained = PatternKey(NextState)
+      & List(NextStates & (NextState -> Text = PatternKey(NextState)))
+    )
+  WithRead = NextStates then NextState
+    when Contains(
+      Contained = PatternKey(NextState)
+      & List(NextStates & (NextState -> Text = PatternKey(NextState)))
+    ) = False
+
+NextState & OtherState -> WithBytes
+  WithBytes = NextState(
+    OtherState
+    & ByteRanges = RangeUnion(AddedRanges = ByteRanges(NextState) & ByteRanges = ByteRanges(OtherState))
+  )
+    when PatternKey(NextState) = PatternKey(NextState = OtherState)
+  WithBytes = OtherState when PatternKey(NextState) != PatternKey(NextState = OtherState)
+
+NextState -> PatternKey
+  PatternKey = "{PatternKey(PieceList = CalledFirst(NextState))};{PatternKey(PieceList(NextState))}"
+
+NextStates = List(NextState)
+OtherReads = NextReads
+OtherState = NextState
+
+PatternPart & PieceList & RuleStart & RuleStarts -> ReadsThroughCall
+  ReadsThroughCall = NextReads(
+    IsEnding = False
+    & NextStates = List(
+        NextState(
+          ByteRanges = FirstBytesOf(RuleStart)
+          & PieceList
+          & CalledFirst = List(PatternPart)
+        )
+      )
+  )
+    when IsMaybeEmpty(RuleStart) = False
+  ReadsThroughCall = NextReads(
+    IsEnding = IsEnding(NextReads(PieceList & RuleStarts))
+    & NextStates = (NextState(
+           ByteRanges = FirstBytesOf(RuleStart)
+           & PieceList
+           & CalledFirst = List(PatternPart)
+         )
+         then NextStates(NextReads(PieceList & RuleStarts)))
+  )
+    when IsMaybeEmpty(RuleStart)
+
+PatternPart & PieceList & RuleStarts -> NextReads
+  NextReads = Folded(
+    OneOf
+    & NextReads = NextReads(IsEnding = False & NextStates = List(NextState)())
+    & (NextReads & Way -> NextReads
+        = JoinedReads(
+            NextReads
+            & OtherReads = NextReads(PieceList = (Way then PieceList) & RuleStarts)
+          )
+      )
+  )
+    when PatternPart = OneOf
+  NextReads = JoinedReads(
+    NextReads = NextReads(PieceList = (AnyTimes then List(PatternPart(AnyTimes)) then PieceList) & RuleStarts)
+    & OtherReads = NextReads(PieceList & RuleStarts)
+  )
+    when PatternPart = AnyTimes
+  NextReads = JoinedReads(
+    NextReads = NextReads(PieceList = (MaybeOnce then PieceList) & RuleStarts)
+    & OtherReads = NextReads(PieceList & RuleStarts)
+  )
+    when PatternPart = MaybeOnce
+  NextReads = NextReads(
+    IsEnding = False
+    & NextStates = List(NextState(ByteRanges = OneByte & PieceList & CalledFirst = List(PatternPart)()))
+  )
+    when PatternPart = OneByte
+  NextReads = ReadsThroughCall(
+    PieceList
+    & PatternPart
+    & RuleStart = RuleStart(PatternPart & RuleStarts)
+    & RuleStarts
+  )
+    when PatternPart = (KeptCall | RuleCall)
+
+PieceList & RuleStarts -> NextReads
+  NextReads = NextReads(IsEnding = True & NextStates = List(NextState)())
+    when First(PieceList) = Nothing
+  NextReads = NextReads(PieceList = Skipped(PieceList & 1) & PatternPart & RuleStarts)
+    when First(PieceList) = PatternPart
+
+ReadsThroughCall = NextReads
+Way = PieceList
+WithBytes = NextState
+WithRead = NextStates

@@ -1,0 +1,19 @@
+GivenTypes & TypeFacts from solved.orchard
+Index & PackedTerm & PackedTerms from solved
+SearchOp & TypeSpot from solved.search
+Title from kinds
+Type & Types from canonc
+
+MadeTitle = Title
+NamedSamples = Samples
+
+Samples & SearchOp & Title & TypeFacts -> NamedSamples
+  NamedSamples = List(
+    GivenTypes(Title & TypeFacts)
+    & (Type -> Sample
+        = NthSample(Index = TypeSpot(Type & Types = InputTypes(Task(SearchOp))) & Samples)
+      )
+  )
+
+SearchOp -> MadeTitle
+  MadeTitle = PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning(Goal(SearchOp))))

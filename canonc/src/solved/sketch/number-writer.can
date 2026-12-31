@@ -1,0 +1,269 @@
+ByteRange from solved.grammar
+CallKind & CallOf & FirstTerm & FirstType & Index & IsNamed & IsSameTerm & Label & NameTerm & OtherTerm & PackedTerm & PackedTerms & Refusal & Rulebook & Task & Term & TermText & Terms from solved
+Stem & Types from canonc
+Title from kinds
+
+ByteOffset = Int
+DigitBase = Int
+DigitRange = ByteOffset & FirstValue & LastValue
+DigitRanges = List(DigitRange)
+
+DigitRanges & LastValue -> IsFollowedBy
+  IsFollowedBy = False
+    when First(DigitRanges) = DigitRange & FirstValue(DigitRange) != LastValue + 1
+  IsFollowedBy = IsFollowedBy(LastValue(DigitRange) & DigitRanges = Skipped(DigitRanges & 1))
+    when First(DigitRanges) = DigitRange & FirstValue(DigitRange) = LastValue + 1
+  IsFollowedBy = True when First(DigitRanges) = Nothing
+
+DigitRanges & NewDigitRange -> SortedDigitRanges
+  SortedDigitRanges
+    = Filtered(DigitRanges & FirstValue(DigitRange) <= FirstValue(DigitRange = NewDigitRange))
+        then NewDigitRange
+        then Filtered(DigitRanges & FirstValue(DigitRange) > FirstValue(DigitRange = NewDigitRange))
+
+DigitRanges -> IsContiguous
+  IsContiguous = False when First(DigitRanges) = Nothing
+  IsContiguous = IsFollowedBy(LastValue(DigitRange) & DigitRanges = Skipped(DigitRanges & 1))
+    when First(DigitRanges) = DigitRange
+
+DigitRanges -> SortedDigitRanges
+  SortedDigitRanges = Folded(
+    DigitRanges
+    & SortedDigitRanges = List(DigitRange)()
+    & (DigitRange & SortedDigitRanges -> SortedDigitRanges
+        = SortedDigitRanges(DigitRanges = SortedDigitRanges & NewDigitRange = DigitRange)
+      )
+  )
+
+DigitReader = Title
+
+DigitReader & Rulebook & Title -> DigitRanges | Nothing
+  DigitRanges = List(
+    AcceptedBytes(Rulebook & Title)
+    & (ByteRange -> DigitRange
+        = DigitRange(
+            ByteOffset = 0
+            & FirstValue = Lowest(ByteRange)
+            & LastValue = Highest(ByteRange)
+          )
+      )
+  )
+    when Length(AcceptedBytes(Rulebook & Title)) = 1 & Text(DigitReader) = ""
+  DigitRanges = SortedDigitRanges
+    when IsContiguous(DigitRanges = SortedDigitRanges) & Text(DigitReader) != ""
+  Nothing when IsContiguous(DigitRanges = SortedDigitRanges) = False & Text(DigitReader) != ""
+  Nothing when Length(AcceptedBytes(Rulebook & Title)) != 1 & Text(DigitReader) = ""
+  SortedDigitRanges = SortedDigitRanges(
+    DigitRanges = EachDigitRange(
+      ReadLaws = ReadLawsOf(Rulebook & Task = TaskNamed(WantedTitle = DigitReader & Tasks(Rulebook) & Title))
+      & Rulebook
+    )
+  )
+    when Text(DigitReader) != ""
+
+EachDigitRange = DigitRanges
+FirstValue = Int
+HasFirstDigits = Bool
+
+HoleNames & NumberedLaw -> IsLastDigitLaw
+  IsLastDigitLaw
+    = (Length(Sketch(NumberedLaw)) = 2
+         & PackedTerm(Index = 1 & PackedTerms = HoleNames(Sketch(NumberedLaw))) = PackedTerm(Index = 1 & PackedTerms = HoleNames)
+         & PackedTerm(Index = 2 & PackedTerms = HoleNames(Sketch(NumberedLaw))) != "")
+
+HoleNames & ReadLaws -> LastDigitLaw | Nothing
+  LastDigitLaw = LastDigitLaw(
+    Term(NumberedLaw)
+    & Title = PackedTerm(Index = 2 & PackedTerms = HoleNames(Sketch(NumberedLaw)))
+  )
+    when First(ReadLaws) = NumberedLaw & IsLastDigitLaw(HoleNames & NumberedLaw)
+  LastDigitLaw = LastDigitLaw(HoleNames & ReadLaws = Skipped(ReadLaws & 1))
+    when First(ReadLaws) = NumberedLaw & IsLastDigitLaw(HoleNames & NumberedLaw) = False
+
+IsContiguous = Bool
+IsFirstDigitLaw = Bool
+IsFollowedBy = Bool
+IsLastDigitLaw = Bool
+IsOneDigit = Bool
+IsReadDigit = Bool
+IsZeroEmpty = Bool
+
+Label & Rulebook & Task -> NumberWriter | Refusal
+  NumberWriter = NumberWriter(
+    DigitBase(NumberReading)
+    & IsZeroEmpty = (Length(Filtered(ReadLaws & Length(Sketch(NumberedLaw)) = 0)) != 0)
+    & DigitRanges(NumberReading)
+  )
+    when HasFirstDigits(ReadLaws & NumberReading)
+      & NumberReading(ReadLaws & Rulebook & Task) = NumberReading
+      & StartsAtZero(NumberReading)
+  ReadLaws = ReadLaws(Laws(Rulebook) & Task)
+  Refusal = "{Label}: in base {DigitBase(NumberReading)} a {Title(NumberReading)} has to be worth 0 to {
+    DigitBase(NumberReading) - 1
+  }"
+    when NumberReading(ReadLaws & Rulebook & Task) = NumberReading & StartsAtZero(NumberReading) = False
+  Refusal = "{Label}: {Stem(Named(Type = FirstType(Types = InputTypes(Task))))} is not read digit by digit"
+    when (HasFirstDigits(ReadLaws & NumberReading) = False
+         & NumberReading(ReadLaws & Rulebook & Task) = NumberReading
+         & StartsAtZero(NumberReading))
+      | NumberReading(ReadLaws & Rulebook & Task) = Nothing
+
+LastDigitLaw = Term & Title
+
+LastDigitLaw & Rulebook & Task -> NumberReading | Nothing
+  DigitSteps = Filtered(
+    WeightedTerms(WeightedSum)
+    & (IsSameTerm(OtherTerm = Term(WeightedTerm) & Term = RecursiveCall) = False
+         & Weight(WeightedTerm) = 1)
+  )
+  Nothing when Length(WeightedTerms(WeightedSum)) != 2
+  NumberReading = NumberReading(
+    DigitBase = Weight(
+      WeightedTerm = First(
+        Filtered(
+          WeightedTerms(WeightedSum)
+          & IsSameTerm(OtherTerm = Term(WeightedTerm) & Term = RecursiveCall)
+        )
+      )
+    )
+    & DigitRanges = List(
+        DigitRanges(
+          DigitReader = DigitReader(Term = Term(WeightedTerm) & Title(LastDigitLaw))
+          & Rulebook
+          & Title(LastDigitLaw)
+        )
+        & (DigitRange -> DigitRange
+            = DigitRange(
+                ByteOffset = ByteOffset(DigitRange) - StartValue(WeightedSum)
+                & FirstValue = FirstValue(DigitRange) + StartValue(WeightedSum)
+                & LastValue = LastValue(DigitRange) + StartValue(WeightedSum)
+              )
+          )
+      )
+    & StartValue(WeightedSum)
+    & Term = Term(WeightedTerm)
+    & Title(LastDigitLaw)
+  )
+    when First(DigitSteps) = WeightedTerm & Length(WeightedTerms(WeightedSum)) = 2
+  RecursiveCall = CallOf(Terms = List(NameTerm(Title = InputTitle(Task))) & Title(Task))
+  WeightedSum = WeightedSum(Term(LastDigitLaw))
+
+LastValue = Int
+NewDigitRange = DigitRange
+NumberReading = DigitBase & DigitRanges & StartValue & Term & Title
+
+NumberReading & NumberedLaw -> IsFirstDigitLaw
+  IsFirstDigitLaw
+    = (Length(
+           Filtered(
+             WeightedTerms(WeightedSum)
+             & (IsSameTerm(OtherTerm = Term(WeightedTerm) & Term(NumberReading))
+                  & Weight(WeightedTerm) = 1)
+           )
+         ) = 1
+         & Length(Sketch(NumberedLaw)) = 1
+         & Length(WeightedTerms(WeightedSum)) = 1
+         & PackedTerm(Index = 1 & PackedTerms = HoleNames(Sketch(NumberedLaw))) = Text(Title(NumberReading))
+         & StartValue(WeightedSum) = StartValue(NumberReading))
+    when Length(Sketch(NumberedLaw)) != 0 & WeightedSum(Term(NumberedLaw)) = WeightedSum
+  IsFirstDigitLaw = (TermText(Term(NumberedLaw)) = "0") when Length(Sketch(NumberedLaw)) = 0
+  IsFirstDigitLaw = False
+    when Length(Sketch(NumberedLaw)) != 0 & WeightedSum(Term(NumberedLaw)) = Nothing
+
+NumberReading & ReadLaws -> HasFirstDigits
+  FirstDigitLaws = Filtered(ReadLaws & Length(Sketch(NumberedLaw)) != 2)
+  HasFirstDigits
+    = (Length(
+           Filtered(
+             ReadLaws = FirstDigitLaws
+             & IsFirstDigitLaw(NumberReading & NumberedLaw) = False
+           )
+         ) = 0
+         & Length(FirstDigitLaws) != 0)
+
+NumberReading -> StartsAtZero
+  StartsAtZero
+    = (DigitBase(NumberReading) >= 2
+         & FirstValue(DigitRange) = 0
+         & Length(
+             Filtered(
+               DigitRanges(NumberReading)
+               & LastValue(DigitRange) = DigitBase(NumberReading) - 1
+             )
+           ) != 0)
+    when First(DigitRanges(NumberReading)) = DigitRange
+  StartsAtZero = False when First(DigitRanges(NumberReading)) = Nothing
+
+NumberWriter = DigitBase & DigitRanges & IsZeroEmpty
+
+NumberedLaw & Rulebook -> DigitRange | Nothing
+  DigitRange = DigitRange(SketchPart & WeightedSum & Rulebook)
+    when First(Sketch(NumberedLaw)) = SketchPart & Length(Sketch(NumberedLaw)) = 1
+  Nothing when Length(Sketch(NumberedLaw)) != 1
+  WeightedSum = WeightedSum(Term(NumberedLaw))
+
+ReadLaws & Rulebook & Task -> NumberReading | Nothing
+  NumberReading = NumberReading(
+    LastDigitLaw = LastDigitLaw(HoleNames = List(InputTitle(Task)) & ReadLaws)
+    & Rulebook
+    & Task
+  )
+
+ReadLaws & Rulebook -> EachDigitRange | Nothing
+  EachDigitRange
+    = DigitRange(Rulebook & NumberedLaw)
+        then EachDigitRange(ReadLaws = Skipped(ReadLaws & 1) & Rulebook)
+    when First(ReadLaws) = NumberedLaw
+  EachDigitRange = List(DigitRange)() when First(ReadLaws) = Nothing
+
+ReadLawsOf = ReadLaws
+
+Rulebook & SketchPart & WeightedSum -> DigitRange | Nothing
+  DigitRange = DigitRange(
+    ByteOffset = 0 - StartValue(WeightedSum)
+    & FirstValue = Lowest(ByteRange) + StartValue(WeightedSum)
+    & LastValue = Highest(ByteRange) + StartValue(WeightedSum)
+  )
+    when First(AcceptedBytes(Rulebook & Title(NamedHole))) = ByteRange
+      & IsOneDigit(WeightedSum & Title(NamedHole))
+      & Length(AcceptedBytes(Rulebook & Title(NamedHole))) = 1
+      & SketchPart = NamedHole
+  DigitRange = DigitRange(
+    ByteOffset = FixedByte - StartValue(WeightedSum)
+    & FirstValue = StartValue(WeightedSum)
+    & LastValue = StartValue(WeightedSum)
+  )
+    when Length(WeightedTerms(WeightedSum)) = 0 & SketchPart = FixedByte
+  Nothing
+    when IsOneDigit(WeightedSum & Title(NamedHole))
+      & Length(AcceptedBytes(Rulebook & Title(NamedHole))) != 1
+      & SketchPart = NamedHole
+  Nothing when IsOneDigit(WeightedSum & Title(NamedHole)) = False & SketchPart = NamedHole
+  Nothing when Length(WeightedTerms(WeightedSum)) != 0 & SketchPart = FixedByte
+  Nothing when SketchPart = ReadForm
+
+Rulebook & Task -> ReadLawsOf | Nothing
+  Nothing when ReadLaws(Laws(Rulebook) & Task) = Refusal
+  ReadLawsOf = ReadLaws when ReadLaws(Laws(Rulebook) & Task) = ReadLaws
+
+SortedDigitRanges = DigitRanges
+StartsAtZero = Bool
+
+Term & Title -> DigitReader | Nothing
+  DigitReader = "" when IsNamed(Term & Title)
+  DigitReader = Title(Term) when IsNamed(Term & Title) = False & IsReadDigit
+  IsReadDigit
+    = (IsNamed(Term = FirstTerm(Terms(Term)) & Title)
+         & Length(Terms(Term)) = 1
+         & TermKind(Term) = CallKind)
+  Nothing when IsNamed(Term & Title) = False & IsReadDigit = False
+
+Title & WeightedSum -> IsOneDigit
+  IsOneDigit
+    = (Length(
+           Filtered(
+             WeightedTerms(WeightedSum)
+             & (IsNamed(Term(WeightedTerm) & Title) & Weight(WeightedTerm) = 1)
+           )
+         ) = 1
+         & Length(WeightedTerms(WeightedSum)) = 1)

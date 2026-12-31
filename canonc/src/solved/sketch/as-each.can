@@ -1,0 +1,8 @@
+Expr from canonc
+Title from kinds
+Titles & Wrapped from solved
+
+AsEach = Expr
+
+Expr & Titles -> AsEach
+  AsEach = Folded(Titles & Expr & (Expr & Title -> Expr = Wrapped(Expr & Title)))

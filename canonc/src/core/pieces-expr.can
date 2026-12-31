@@ -1,0 +1,106 @@
+Arrow & Call & Datum & Decimal & Expr & Hole & Markup & Number & Operand & Piece & Pieces & Quoted & Steps & Template & Word & Words from canonc
+
+Entity = Text
+EscapedWords = Text
+
+Expr & Format -> InnerPieces
+  InnerPieces = Datum when Format = "Json" & Length(Steps(Expr)) = 0 & Operand(Expr) = Datum
+  InnerPieces = List(Piece(Hole = Expr))
+    when (Format != "Html" & Operand(Expr) = Markup)
+      | (Format != "Json" & Operand(Expr) = Datum)
+      | (Format != "Text" & Operand(Expr) = Template)
+      | Length(Steps(Expr)) != 0
+      | Operand(Expr) = (Arrow | Call | Word)
+  InnerPieces = List(Piece(Words = "{Number}"))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+  InnerPieces = List(Piece(Words = Decimal)) when Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
+  InnerPieces = List(Piece(Words = EscapedWords(Format & Text = Quoted)))
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+  InnerPieces = Markup when Format = "Html" & Length(Steps(Expr)) = 0 & Operand(Expr) = Markup
+  InnerPieces = Template when Format = "Text" & Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+
+Format = Text
+
+Format & Piece -> OpenedPiece
+  OpenedPiece = InnerPieces(Expr = Hole & Format) when Piece = Hole
+  OpenedPiece = List(Piece) when Piece = Words
+
+Format & Pieces -> MergedPieces
+  MergedPieces = Folded(
+    Pieces
+    & MergedPieces = List(Piece)()
+    & (MergedPieces & Piece -> MergedPieces
+        = WithPieces(MergedPieces & Pieces = OpenedPiece(Format & Piece))
+      )
+  )
+
+Format & Pieces -> PiecesExpr
+  MergedPieces = MergedPieces(Format & Pieces)
+  PiecesExpr = Expr(Operand(Datum = MergedPieces) & Steps = List()) when Format = "Json"
+  PiecesExpr = Expr(Operand(Markup = MergedPieces) & Steps = List()) when Format = "Html"
+  PiecesExpr = Expr(Operand(Quoted = "") & Steps = List())
+    when First(MergedPieces) = Nothing & Format != ("Html" | "Json")
+  PiecesExpr = Expr(Operand(Quoted = Words) & Steps = List())
+    when First(MergedPieces) = Piece
+      & Format != ("Html" | "Json")
+      & Length(MergedPieces) = 1
+      & Piece = Words
+  PiecesExpr = Expr(Operand(Template = MergedPieces) & Steps = List())
+    when (Length(MergedPieces) != 1 | Piece = Hole)
+      & First(MergedPieces) = Piece
+      & Format != ("Html" | "Json")
+
+Format & Text -> EscapedWords
+  EscapedWords = "{Encoded(Text)}" when Format = "Json"
+  EscapedWords = Folded(
+    ("&" then "<" then ">" then "\"")
+    & EscapedWords = Text
+    & (EscapedWords & Mark -> EscapedWords = WithEntity(Mark & Text = EscapedWords))
+  )
+    when Format = "Html"
+  EscapedWords = Text when Format != ("Html" | "Json")
+
+InnerPieces = Pieces
+JoinedEntities = Text
+LastWords = Text
+Mark = Text
+
+Mark & Text -> WithEntity
+  JoinedEntities = Strung(Texts = List(Split(Separator = Mark & Text) & (Text -> Text = "{Entity(Mark)}{Text}")))
+  WithEntity = Substring(JoinedEntities & From = Length(Entity(Mark)) + 1 & To = Length(JoinedEntities))
+
+Mark -> Entity
+  Entity = "&amp;" when Mark = "&"
+  Entity = "&gt;" when Mark = ">"
+  Entity = "&lt;" when Mark = "<"
+  Entity = "&quot;" when Mark != ("&" | "<" | ">")
+
+MergedPieces = Pieces
+
+MergedPieces & Pieces -> WithPieces
+  WithPieces = Folded(
+    Pieces
+    & WithPieces = MergedPieces
+    & (Piece & WithPieces -> WithPieces = WithPiece(Piece & WithPieces))
+  )
+
+OpenedPiece = Pieces
+
+Piece & WithPieces -> WithPiece
+  WithPiece
+    = Taken(WithPieces & Length(WithPieces) - 1)
+        then Piece(Words = "{LastWords(WithPieces)}{Words}")
+    when LastWords(WithPieces) != "" & Piece = Words & Words != ""
+  WithPiece = WithPieces then Piece when LastWords(WithPieces) = "" & Piece = Words & Words != ""
+  WithPiece = WithPieces then Piece when Piece = Hole
+  WithPiece = WithPieces when Piece = Words & Words = ""
+
+PiecesExpr = Expr
+WithEntity = Text
+WithPiece = Pieces
+WithPieces = Pieces
+
+WithPieces -> LastWords
+  LastWords = "" when At(WithPieces & Length(WithPieces)) = Nothing
+  LastWords = "" when At(WithPieces & Length(WithPieces)) = Piece & Piece = Hole
+  LastWords = Words when At(WithPieces & Length(WithPieces)) = Piece & Piece = Words

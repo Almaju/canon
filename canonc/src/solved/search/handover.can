@@ -1,15 +1,15 @@
 Arguments & Arrow & Expr & Item & Stem & Type & Typedef & Types from canonc
-Bay & Bays & Lexicon from solved
-Built & Parted & Worded from core
+Built & PartExpr & WordExpr from core
 FieldTypes & FullType & IsAtomic & IsOpenType & RootToken & TypeFacts & TypeToken from solved.orchard
+Index & Indexes & Lexicon from solved
 JoinedText & Mark & Texts from written
 Title from kinds
 
 AliasToken = Text
 AliasTypes = Types
 
-BarredTitles & Bay & GroupPlaces & HandedParams & ScopeVars & TypeFacts -> ProductTypes
-  IsClashing = (Length(Filtered(GroupPlaces & IsTaken(HandedParams & Type(NthVar(Bay & ScopeVars))))) != 0)
+BarredTitles & GroupPlaces & HandedParams & Index & ScopeVars & TypeFacts -> ProductTypes
+  IsClashing = (Length(Filtered(GroupPlaces & IsTaken(HandedParams & Type(NthVar(Index & ScopeVars))))) != 0)
   ProductTypes = Filtered(
     KnownTypes(Lexicon(TypeFacts))
     & (Contains(Contained = Text(Stem(Named(Type))) & List = BarredTitles) = False
@@ -20,167 +20,109 @@ BarredTitles & Bay & GroupPlaces & HandedParams & ScopeVars & TypeFacts -> Produ
            )
          & IsTaken(HandedParams & Type) = False)
   )
-    when IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts)
+    when IsAtomic(Type(NthVar(Index & ScopeVars)) & TypeFacts)
       & IsClashing
-      & OwnerSpot(NthVar(Bay & ScopeVars)) != 0
+      & OwnerSpot(NthVar(Index & ScopeVars)) != 0
   ProductTypes = List()
-    when IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts) = False
+    when IsAtomic(Type(NthVar(Index & ScopeVars)) & TypeFacts) = False
       | IsClashing = False
-      | OwnerSpot(NthVar(Bay & ScopeVars)) = 0
+      | OwnerSpot(NthVar(Index & ScopeVars)) = 0
 
-BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTask -> GroupHandover
+BarredTitles & Handover & Index & KnownNames & RecordPlace & ScopeVars & SearchTask -> GroupHandover
   GroupHandover = Handover(
     HandedParams = (HandedParams(Handover)
        then HandedParam(
               Expr = Built(
-                Arguments = List(GroupPlaces & (Bay -> Expr = Expr(PlaceName(Bay & KnownNames))))
+                Arguments = List(GroupPlaces & (Index -> Expr = Expr(PlaceName(Index & KnownNames))))
                 & Title = Stem(Named(Type))
               )
               & Type
             ))
     & InnerNames = GroupNames(GroupPlaces & InnerNames(Handover) & ScopeVars & Type)
-    & IsBlocked = (Length(Filtered(GroupPlaces & IsShown(PlaceName(Bay & KnownNames)) = False)) != 0)
+    & IsBlocked = (Length(Filtered(GroupPlaces & IsShown(PlaceName(Index & KnownNames)) = False)) != 0)
   )
     when First(ProductTypes) = Type
-  GroupHandover = LoneHandover(Bay & Handover & KnownNames & ScopeVars & SearchTask)
+  GroupHandover = LoneHandover(Index & Handover & KnownNames & ScopeVars & SearchTask)
     when First(ProductTypes) = Nothing
-  GroupPlaces = GroupPlaces(Bay & ScopeVars & TypeFacts(SearchTask))
+  GroupPlaces = GroupPlaces(Index & ScopeVars & TypeFacts(SearchTask))
   ProductTypes = ProductTypes(
     BarredTitles
-    & Bay
+    & Index
     & GroupPlaces
     & HandedParams(Handover)
     & ScopeVars
     & TypeFacts(SearchTask)
   )
 
-BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTask -> WholeHandover
+BarredTitles & Handover & Index & KnownNames & RecordPlace & ScopeVars & SearchTask -> WholeHandover
   IsWhole
     = (Contains(
-           Contained = Text(Stem(Named(Type(NthVar(Bay = RecordPlace & ScopeVars)))))
+           Contained = Text(Stem(Named(Type(NthVar(Index = RecordPlace & ScopeVars)))))
            & List = BarredTitles
          ) = False
-         & IsShown(PlaceName(Bay = RecordPlace & KnownNames))
-         & IsTaken(HandedParams(Handover) & Type(NthVar(Bay = RecordPlace & ScopeVars))) = False
+         & IsShown(PlaceName(Index = RecordPlace & KnownNames))
+         & IsTaken(HandedParams(Handover) & Type(NthVar(Index = RecordPlace & ScopeVars))) = False
          & RecordPlace != 0)
-  WholeHandover = GroupHandover(BarredTitles & Bay & Handover & KnownNames & RecordPlace & ScopeVars & SearchTask)
+  WholeHandover = GroupHandover(BarredTitles & Index & Handover & KnownNames & RecordPlace & ScopeVars & SearchTask)
     when IsWhole = False
   WholeHandover = Handover(
     HandedParams = (HandedParams(Handover)
        then HandedParam(
-              Expr(PlaceName(Bay = RecordPlace & KnownNames))
-              & Type(NthVar(Bay = RecordPlace & ScopeVars))
+              Expr(PlaceName(Index = RecordPlace & KnownNames))
+              & Type(NthVar(Index = RecordPlace & ScopeVars))
             ))
     & InnerNames = RecordNames(
-        Bay = RecordPlace
+        Index = RecordPlace
         & InnerNames(Handover)
         & ScopeVars
-        & Type(NthVar(Bay = RecordPlace & ScopeVars))
+        & Type(NthVar(Index = RecordPlace & ScopeVars))
       )
     & IsBlocked = False
   )
     when IsWhole
 
-BarredTitles & Bay & Handover & KnownNames & ScopeVars & SearchTask -> PackedHandover
+BarredTitles & Handover & Index & KnownNames & ScopeVars & SearchTask -> PackedHandover
   PackedHandover = Handover
-    when IsBlocked(Handover) | IsShown(PlaceName(Bay & KnownNames = InnerNames(Handover)))
+    when IsBlocked(Handover) | IsShown(PlaceName(Index & KnownNames = InnerNames(Handover)))
   PackedHandover = WholeHandover(
     BarredTitles
-    & Bay
+    & Index
     & Handover
     & KnownNames
-    & RecordPlace = RecordPlace(Bay & ScopeVars & TypeFacts(SearchTask))
+    & RecordPlace = RecordPlace(Index & ScopeVars & TypeFacts(SearchTask))
     & ScopeVars
     & SearchTask
   )
     when IsBlocked(Handover) = False
-      & IsShown(PlaceName(Bay & KnownNames = InnerNames(Handover))) = False
+      & IsShown(PlaceName(Index & KnownNames = InnerNames(Handover))) = False
 
 BarredTitles & KeptPlaces & KnownNames & NewCalls & NewPlace & ScopeVars & SearchTask -> Handover
   Handover = Folded(
     KeptPlaces
-    & Handover = GreetedHandover(NewCalls & NewPlace & ScopeVars)
-    & (Bay & Handover -> Handover
-        = PackedHandover(BarredTitles & Bay & Handover & KnownNames & ScopeVars & SearchTask)
+    & Handover = FirstHandover(NewCalls & NewPlace & ScopeVars)
+    & (Handover & Index -> Handover
+        = PackedHandover(BarredTitles & Index & Handover & KnownNames & ScopeVars & SearchTask)
       )
   )
-
-Bay & Handover & KnownNames & ScopeVars & SearchTask -> LoneHandover
-  FreeTypes = Filtered(
-    AliasTypes(Type(NthVar(Bay & ScopeVars)) & TypeFacts(SearchTask))
-    & (IsTaken(HandedParams(Handover) & Type) = False
-         & TypeToken(Type) != TypeToken(Type = Type(Arrow(Task(SelfOp(SearchTask))))))
-  )
-  LoneHandover = Handover(
-    HandedParams = (HandedParams(Handover)
-       then HandedParam(
-              Expr = TaggedExpr(
-                Expr(PlaceName(Bay & KnownNames))
-                & Title = Stem(Named(Type))
-                & Type = Type(NthVar(Bay & ScopeVars))
-              )
-              & Type
-            ))
-    & InnerNames = (Taken(InnerNames(Handover) & Bay - 1)
-         then KnownName(Expr = Worded(Title = Stem(Named(Type))) & IsShown = True)
-         then Skipped(InnerNames(Handover) & Bay))
-    & IsBlocked = False
-  )
-    when First(FreeTypes) = Type & IsShown(PlaceName(Bay & KnownNames))
-  LoneHandover = Handover(Handover & IsBlocked = True)
-    when First(FreeTypes) = Nothing | IsShown(PlaceName(Bay & KnownNames)) = False
-
-Bay & InnerNames & ScopeVars & Type -> RecordNames
-  HostPlace = Bay
-  RecordNames = List(
-    Bays(Bay = Length(ScopeVars))
-    & (Bay -> KnownName
-        = RecordName(
-            InnerName = PlaceName(Bay & KnownNames = InnerNames)
-            & IsOwn = (Bay = HostPlace)
-            & HostPlace
-            & ScopeVar = NthVar(Bay & ScopeVars)
-            & Type
-          )
-      )
-  )
-
-Bay & ScopeVars & TypeFacts -> GroupPlaces
-  GroupOwner = OwnerSpot(NthVar(Bay & ScopeVars))
-  GroupPlaces = Filtered(
-    Bays(Bay = Length(ScopeVars))
-    & (IsAtomic(Type(NthVar(Bay & ScopeVars)) & TypeFacts)
-         & OwnerSpot(NthVar(Bay & ScopeVars)) = GroupOwner)
-  )
-
-Bay & ScopeVars & TypeFacts -> RecordPlace
-  RecordPlace = Bay
-    when Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type(NthVar(Bay & ScopeVars)))))) != 0
-  RecordPlace = OwnerSpot(NthVar(Bay & ScopeVars))
-    when Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type(NthVar(Bay & ScopeVars)))))) = 0
-
-Bay & ScopeVars -> NthVar
-  NthVar = NthVar(Bay = 1 & ScopeVars) when At(ScopeVars & Bay) = Nothing
-  NthVar = ScopeVar when At(ScopeVars & Bay) = ScopeVar
 
 CarrierTypes = Types
 DefinedTypes = Types
+FirstHandover = Handover
 FreeTypes = Types
-GreetedHandover = Handover
 GroupHandover = Handover
 GroupName = KnownName
 GroupNames = KnownNames
-GroupOwner = Bay
-GroupPlaces = Bays
+GroupOwner = Index
+GroupPlaces = Indexes
 
 GroupPlaces & InnerNames & ScopeVars & Type -> GroupNames
   GroupNames = List(
-    Bays(Bay = Length(ScopeVars))
-    & (Bay -> KnownName
+    Indexes(Index = Length(ScopeVars))
+    & (Index -> KnownName
         = GroupName(
-            InnerName = PlaceName(Bay & KnownNames = InnerNames)
-            & IsOwn = Contains(Contained = Bay & GroupPlaces)
-            & ScopeVar = NthVar(Bay & ScopeVars)
+            InnerName = PlaceName(Index & KnownNames = InnerNames)
+            & IsOwn = Contains(Contained = Index & GroupPlaces)
+            & ScopeVar = NthVar(Index & ScopeVars)
             & Type
           )
       )
@@ -190,7 +132,7 @@ GroupPlaces & ScopeVars & Types -> IsAlike
   IsAlike
     = (JoinedText(Mark = " " & Texts = List(Types & (Type -> Text = TypeToken(Type)))) = JoinedText(
            Mark = " "
-           & Texts = List(GroupPlaces & (Bay -> Text = TypeToken(Type(NthVar(Bay & ScopeVars)))))
+           & Texts = List(GroupPlaces & (Index -> Text = TypeToken(Type(NthVar(Index & ScopeVars)))))
          )
          & Length(Types) != 0)
 
@@ -204,23 +146,84 @@ HandedParams & Type -> IsTaken
   )
 
 Handover = HandedParams & InnerNames & IsBlocked
-HostPlace = Bay
+
+Handover & Index & KnownNames & ScopeVars & SearchTask -> LoneHandover
+  FreeTypes = Filtered(
+    AliasTypes(Type(NthVar(Index & ScopeVars)) & TypeFacts(SearchTask))
+    & (IsTaken(HandedParams(Handover) & Type) = False
+         & TypeToken(Type) != TypeToken(Type = Type(Arrow(Task(SelfOp(SearchTask))))))
+  )
+  LoneHandover = Handover(
+    HandedParams = (HandedParams(Handover)
+       then HandedParam(
+              Expr = TaggedExpr(
+                Expr(PlaceName(Index & KnownNames))
+                & Title = Stem(Named(Type))
+                & Type = Type(NthVar(Index & ScopeVars))
+              )
+              & Type
+            ))
+    & InnerNames = (Taken(InnerNames(Handover) & Index - 1)
+         then KnownName(Expr = WordExpr(Title = Stem(Named(Type))) & IsShown = True)
+         then Skipped(InnerNames(Handover) & Index))
+    & IsBlocked = False
+  )
+    when First(FreeTypes) = Type & IsShown(PlaceName(Index & KnownNames))
+  LoneHandover = Handover(Handover & IsBlocked = True)
+    when First(FreeTypes) = Nothing | IsShown(PlaceName(Index & KnownNames)) = False
+
+HostPlace = Index
 
 HostPlace & InnerName & IsOwn & ScopeVar & Type -> RecordName
   RecordName = InnerName when IsOwn = False & OwnerSpot(ScopeVar) != HostPlace
   RecordName = KnownName(
-    Expr = Parted(Expr = Worded(Title = Stem(Named(Type))) & Title = Stem(Named(Type(ScopeVar))))
+    Expr = PartExpr(Expr = WordExpr(Title = Stem(Named(Type))) & Title = Stem(Named(Type(ScopeVar))))
     & IsShown = True
   )
     when IsOwn = False & OwnerSpot(ScopeVar) = HostPlace
-  RecordName = KnownName(Expr = Worded(Title = Stem(Named(Type))) & IsShown = True) when IsOwn
+  RecordName = KnownName(Expr = WordExpr(Title = Stem(Named(Type))) & IsShown = True) when IsOwn
+
+Index & InnerNames & ScopeVars & Type -> RecordNames
+  HostPlace = Index
+  RecordNames = List(
+    Indexes(Index = Length(ScopeVars))
+    & (Index -> KnownName
+        = RecordName(
+            InnerName = PlaceName(Index & KnownNames = InnerNames)
+            & IsOwn = (Index = HostPlace)
+            & HostPlace
+            & ScopeVar = NthVar(Index & ScopeVars)
+            & Type
+          )
+      )
+  )
+
+Index & ScopeVars & TypeFacts -> GroupPlaces
+  GroupOwner = OwnerSpot(NthVar(Index & ScopeVars))
+  GroupPlaces = Filtered(
+    Indexes(Index = Length(ScopeVars))
+    & (IsAtomic(Type(NthVar(Index & ScopeVars)) & TypeFacts)
+         & OwnerSpot(NthVar(Index & ScopeVars)) = GroupOwner)
+  )
+
+Index & ScopeVars & TypeFacts -> RecordPlace
+  RecordPlace = Index
+    when Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type(NthVar(Index & ScopeVars))))))
+      != 0
+  RecordPlace = OwnerSpot(NthVar(Index & ScopeVars))
+    when Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type(NthVar(Index & ScopeVars))))))
+      = 0
+
+Index & ScopeVars -> NthVar
+  NthVar = NthVar(Index = 1 & ScopeVars) when At(ScopeVars & Index) = Nothing
+  NthVar = ScopeVar when At(ScopeVars & Index) = ScopeVar
 
 InnerName = KnownName
 
 InnerName & IsOwn & ScopeVar & Type -> GroupName
   GroupName = InnerName when IsOwn = False
   GroupName = KnownName(
-    Expr = Parted(Expr = Worded(Title = Stem(Named(Type))) & Title = Stem(Named(Type(ScopeVar))))
+    Expr = PartExpr(Expr = WordExpr(Title = Stem(Named(Type))) & Title = Stem(Named(Type(ScopeVar))))
     & IsShown = True
   )
     when IsOwn
@@ -248,17 +251,17 @@ Lexicon -> KnownTypes
 
 LoneHandover = Handover
 
-NewCalls & NewPlace & ScopeVars -> GreetedHandover
-  GreetedHandover = Handover(
+NewCalls & NewPlace & ScopeVars -> FirstHandover
+  FirstHandover = Handover(
     HandedParams = List()
     & InnerNames = List(ScopeVars & (ScopeVar -> KnownName = KnownName(Expr(ScopeVar) & IsShown = False)))
     & IsBlocked = False
   )
     when At(ScopeVars & NewPlace) = Nothing | First(NewCalls) = Nothing
-  GreetedHandover = Handover(
+  FirstHandover = Handover(
     HandedParams = List(HandedParam(Expr & Type(ScopeVar)))
     & InnerNames = RecordNames(
-        Bay = NewPlace
+        Index = NewPlace
         & InnerNames = List(ScopeVars & (ScopeVar -> KnownName = KnownName(Expr(ScopeVar) & IsShown = False)))
         & ScopeVars
         & Type(ScopeVar)
@@ -267,13 +270,13 @@ NewCalls & NewPlace & ScopeVars -> GreetedHandover
   )
     when At(ScopeVars & NewPlace) = ScopeVar & First(NewCalls) = Expr
 
-NewPlace = Bay
+NewPlace = Index
 NthVar = ScopeVar
 PackedHandover = Handover
 ProductTypes = Types
 RecordName = KnownName
 RecordNames = KnownNames
-RecordPlace = Bay
+RecordPlace = Index
 
 Type & TypeFacts -> AliasTypes
   AliasToken = RootToken(Lexicon(TypeFacts) & Type)
@@ -287,7 +290,7 @@ Type & TypeFacts -> AliasTypes
 
 Type & TypeFacts -> CarrierTypes
   CarrierTypes = List() when IsOpenType(Title = Stem(Named(Type)) & TypeFacts) = False
-  CarrierTypes = List(FullType(Lexicon(TypeFacts) & Title = Anchor(TypeFacts)))
+  CarrierTypes = List(FullType(Lexicon(TypeFacts) & Title = CollectionName(TypeFacts)))
     when IsOpenType(Title = Stem(Named(Type)) & TypeFacts)
 
 WholeHandover = Handover

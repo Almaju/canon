@@ -1,141 +1,150 @@
-Bay & Label & Precept & Precepts & Ranks & Rebuff & Sigil & Task from solved
+Index & Label & Law & LawMark & Laws & Ranks & Refusal & Task from solved
 Title from kinds
 
 AllNotices = FiledNotices & Ranks
 
-AllNotices & Perch & Precepts & Sprigs -> ReadNotices | Rebuff
-  LawNotices = SigiledNotices(Perch & Precept & Sprigs) when First(Precepts) = Precept
-  ReadNotices = AllNotices when First(Precepts) = Nothing
+AllNotices & CasesEntries & Laws & ViewContext -> ReadNotices | Refusal
+  LawNotices = SigiledNotices(ViewContext & Law & CasesEntries) when First(Laws) = Law
+  ReadNotices = AllNotices when First(Laws) = Nothing
   ReadNotices = ReadNotices(
     AllNotices = AllNotices(
-      FiledNotices = Refiled(FiledNotices(AllNotices) & LawNotices & Sigil(Precept))
-      & Ranks = (Ranks(AllNotices) then Rank(Precept))
+      FiledNotices = FiledAgain(FiledNotices(AllNotices) & LawNotices & LawMark(Law))
+      & Ranks = (Ranks(AllNotices) then Rank(Law))
     )
-    & Perch
-    & Precepts = Skipped(Precepts & 1)
-    & Sprigs
+    & ViewContext
+    & Laws = Skipped(Laws & 1)
+    & CasesEntries
   )
-    when First(Precepts) = Precept & Label(LawNotices) != ""
-  ReadNotices = ReadNotices(AllNotices & Perch & Precepts = Skipped(Precepts & 1) & Sprigs)
-    when First(Precepts) = Precept & Label(LawNotices) = ""
+    when First(Laws) = Law & Label(LawNotices) != ""
+  ReadNotices = ReadNotices(AllNotices & ViewContext & Laws = Skipped(Laws & 1) & CasesEntries)
+    when First(Laws) = Law & Label(LawNotices) = ""
 
 CaseNotices = Notices
+CaseTerms = SizeTerms
+
+CasesEntries & Goal & Notices -> MeasureGoal | Refusal
+  CaseTerms = CaseTerms(Notices & Title(CaseEntries)) when First(CasesEntries) = CaseEntries
+  MeasureGoal = Goal when First(CasesEntries) = Nothing
+  MeasureGoal = MeasureGoal(
+    CasesEntries = Skipped(CasesEntries & 1)
+    & Notices
+    & Goal = Goal(
+        Goal
+        & CaseSizes = (CaseSizes(Goal) then CaseSize(SizeTerms = CaseTerms & Title(CaseEntries)))
+      )
+  )
+    when First(CaseTerms) != Nothing
+      & First(CasesEntries) = CaseEntries
+      & Length(EntryWords(CaseEntries)) != 0
+  MeasureGoal = MeasureGoal(
+    CasesEntries = Skipped(CasesEntries & 1)
+    & Notices
+    & Goal = Goal(Goal & Index = Number(SizeTerm))
+  )
+    when At(CaseTerms & 2) = Nothing
+      & First(CaseTerms) = SizeTerm
+      & First(CasesEntries) = CaseEntries
+      & Index(SizeTerm) = 0
+      & Length(EntryWords(CaseEntries)) = 0
+  Refusal = "expected the size of an empty value"
+    when (At(CaseTerms & 2) != Nothing | Index(SizeTerm) != 0)
+      & First(CaseTerms) = SizeTerm
+      & First(CasesEntries) = CaseEntries
+      & Length(EntryWords(CaseEntries)) = 0
+  Refusal = "no law gives the size of {Title(CaseEntries)}"
+    when First(CaseTerms) = Nothing & First(CasesEntries) = CaseEntries
+
+CasesEntries & Law & ViewContext -> SigiledNotices | Refusal
+  Refusal = "{LawMark(Law)}: {Refusal}" when LawNotices(ViewContext & Law & CasesEntries) = Refusal
+  SigiledNotices = LawNotices when LawNotices(ViewContext & Law & CasesEntries) = LawNotices
+
+CasesEntries & Notices & Task -> FoundGoal | Refusal
+  FoundGoal = Goal when First(Notices) != Nothing & SaidGoal(Notices & CasesEntries & Task) = Goal
+  Refusal = "{Label(Task)}: no law says what it gives" when First(Notices) = Nothing
+  Refusal = "{Label(Task)}: {Refusal}"
+    when First(Notices) != Nothing & SaidGoal(Notices & CasesEntries & Task) = Refusal
+
+CasesEntries & Notices & Task -> SaidGoal | Refusal
+  CaseNotices = Filtered(Notices & KeyCase(Notice) != "")
+  Refusal = "its laws do not speak of the same values"
+    when (Length(CaseNotices) != 0 & Length(CaseNotices) != Length(Notices))
+      | (Length(CaseNotices) = 0
+           & Length(SizeNotices) != 0
+           & Length(SizeNotices) != Length(Notices))
+  SaidGoal = FirstGoal(Notices) when Length(CaseNotices) = 0 & Length(SizeNotices) = 0
+  SaidGoal = Goal(
+    Goal(Text = "query")
+    & Meaning(FirstGoal(Notices = Skipped(Notices & 1)))
+    & MissMeaning = Meaning(FirstGoal(Notices))
+  )
+    when Length(CaseNotices) != 0 & Length(CaseNotices) = Length(Notices)
+  SaidGoal = MeasureGoal(Goal = Goal(Text = "measure") & Notices & CasesEntries)
+    when Length(CaseNotices) = 0 & Length(SizeNotices) != 0 & Length(SizeNotices) = Length(Notices)
+  SizeNotices = Filtered(Notices & Title(Notice) != "")
+
+FiledAgain = FiledNotices
 FiledNotices = Map(Text & Notices)
 
 FiledNotices & Label -> KnownNotices
   KnownNotices = List() when Value(Key = Text(Label) & Map = FiledNotices) = Nothing
   KnownNotices = Notices when Value(Key = Text(Label) & Map = FiledNotices) = Notices
 
-FiledNotices & LawNotices & Sigil -> Refiled | Rebuff
-  FreshNotices = Filtered(Notices(LawNotices) & Length(MetNotices(KnownNotices & Notice)) = 0)
-  KnownNotices = KnownNotices(FiledNotices & Label(LawNotices))
-  Rebuff = "{Label(LawNotices)}: {Sigil} contradicts another law" when Length(RivalNotices) != 0
-  Refiled = Inserted(
+FiledNotices & LawMark & LawNotices -> FiledAgain | Refusal
+  FiledAgain = Inserted(
     Key = Text(Label(LawNotices))
     & Map = FiledNotices
     & Value = (KnownNotices then FreshNotices)
   )
     when Length(RivalNotices) = 0
+  FreshNotices = Filtered(Notices(LawNotices) & Length(MetNotices(KnownNotices & Notice)) = 0)
+  KnownNotices = KnownNotices(FiledNotices & Label(LawNotices))
+  Refusal = "{Label(LawNotices)}: {LawMark} contradicts another law" when Length(RivalNotices) != 0
   RivalNotices = Filtered(
     Notices(LawNotices)
     & (Length(MetNotices(KnownNotices & Notice)) != 0
          & Length(SaidNotices(KnownNotices & Notice)) = 0)
   )
 
+FirstGoal = Goal
+FoundGoal = Goal
 FreshNotices = Notices
 KnownNotices = Notices
 
 KnownNotices & Notice -> MetNotices
-  MetNotices = Filtered(KnownNotices & (Sight(Notice) = MetSight & Text(Title(Notice)) = Text(MetTitle)))
-  MetSight = Sight(Notice)
+  MetNotices = Filtered(KnownNotices & (KeyCase(Notice) = MetSight & Text(Title(Notice)) = Text(MetTitle)))
+  MetSight = KeyCase(Notice)
   MetTitle = Title(Notice)
 
 KnownNotices & Notice -> SaidNotices
-  SaidGerm = Germ(Maxim(Notice))
-  SaidNotices = Filtered(MetNotices(KnownNotices & Notice) & Germ(Maxim(Notice)) = SaidGerm)
+  SaidKey = GoalKey(Goal(Notice))
+  SaidNotices = Filtered(MetNotices(KnownNotices & Notice) & GoalKey(Goal(Notice)) = SaidKey)
 
-LeadMaxim = Maxim
-
-Maxim & Notices & Sprigs -> MeasureMaxim | Rebuff
-  MeasureMaxim = Maxim when First(Sprigs) = Nothing
-  MeasureMaxim = MeasureMaxim(
-    Maxim = Maxim(Maxim & Growths = (Growths(Maxim) then Growth(Stairs = SprigStairs & Title(Sprig))))
-    & Notices
-    & Sprigs = Skipped(Sprigs & 1)
-  )
-    when First(SprigStairs) != Nothing & First(Sprigs) = Sprig & Length(Wreath(Sprig)) != 0
-  MeasureMaxim = MeasureMaxim(Maxim = Maxim(Maxim & Bay = Number(Stair)) & Notices & Sprigs = Skipped(Sprigs & 1))
-    when At(SprigStairs & 2) = Nothing
-      & Bay(Stair) = 0
-      & First(SprigStairs) = Stair
-      & First(Sprigs) = Sprig
-      & Length(Wreath(Sprig)) = 0
-  Rebuff = "expected the size of an empty value"
-    when (At(SprigStairs & 2) != Nothing | Bay(Stair) != 0)
-      & First(SprigStairs) = Stair
-      & First(Sprigs) = Sprig
-      & Length(Wreath(Sprig)) = 0
-  Rebuff = "no law gives the size of {Title(Sprig)}"
-    when First(SprigStairs) = Nothing & First(Sprigs) = Sprig
-  SprigStairs = SprigStairs(Notices & Title(Sprig)) when First(Sprigs) = Sprig
-
-MeasureMaxim = Maxim
+MeasureGoal = Goal
 MetNotices = Notices
-MetSight = Sight
+MetSight = KeyCase
 MetTitle = Title
 
-Notice -> NoticeStairs
-  NoticeStairs = List() when First(Growths(Maxim(Notice))) = Nothing
-  NoticeStairs = Stairs(Growth) when First(Growths(Maxim(Notice))) = Growth
+Notice -> NoticeTerms
+  NoticeTerms = List() when First(CaseSizes(Goal(Notice))) = Nothing
+  NoticeTerms = SizeTerms(CaseSize) when First(CaseSizes(Goal(Notice))) = CaseSize
 
-NoticeStairs = Stairs
+NoticeTerms = SizeTerms
 
-Notices & Sprigs & Task -> SaidMaxim | Rebuff
-  CaseNotices = Filtered(Notices & Sight(Notice) != "")
-  Rebuff = "its laws do not speak of the same values"
-    when (Length(CaseNotices) != 0 & Length(CaseNotices) != Length(Notices))
-      | (Length(CaseNotices) = 0
-           & Length(SizeNotices) != 0
-           & Length(SizeNotices) != Length(Notices))
-  SaidMaxim = LeadMaxim(Notices) when Length(CaseNotices) = 0 & Length(SizeNotices) = 0
-  SaidMaxim = Maxim(
-    Maxim(Text = "query")
-    & Appraisal(LeadMaxim(Notices = Skipped(Notices & 1)))
-    & Fallow = Appraisal(LeadMaxim(Notices))
-  )
-    when Length(CaseNotices) != 0 & Length(CaseNotices) = Length(Notices)
-  SaidMaxim = MeasureMaxim(Maxim = Maxim(Text = "measure") & Notices & Sprigs)
-    when Length(CaseNotices) = 0 & Length(SizeNotices) != 0 & Length(SizeNotices) = Length(Notices)
-  SizeNotices = Filtered(Notices & Title(Notice) != "")
-
-Notices & Sprigs & Task -> TaskMaxim | Rebuff
-  Rebuff = "{Label(Task)}: no law says what it gives" when First(Notices) = Nothing
-  Rebuff = "{Label(Task)}: {Rebuff}"
-    when First(Notices) != Nothing & SaidMaxim(Notices & Sprigs & Task) = Rebuff
-  TaskMaxim = Maxim when First(Notices) != Nothing & SaidMaxim(Notices & Sprigs & Task) = Maxim
-
-Notices & Title -> SprigStairs
-  SprigStairs = Folded(
+Notices & Title -> CaseTerms
+  CaseTerms = Folded(
     Filtered(Notices & Text(Title(Notice)) = Text(Title))
-    & SprigStairs = List(Stair)()
-    & (Notice & SprigStairs -> SprigStairs = SprigStairs then NoticeStairs(Notice))
+    & CaseTerms = List(SizeTerm)()
+    & (CaseTerms & Notice -> CaseTerms = CaseTerms then NoticeTerms(Notice))
   )
 
-Notices -> LeadMaxim
-  LeadMaxim = Maxim(Notice) when First(Notices) = Notice
-  LeadMaxim = Maxim(Text = "") when First(Notices) = Nothing
-
-Perch & Precept & Sprigs -> SigiledNotices | Rebuff
-  Rebuff = "{Sigil(Precept)}: {Rebuff}" when LawNotices(Perch & Precept & Sprigs) = Rebuff
-  SigiledNotices = LawNotices when LawNotices(Perch & Precept & Sprigs) = LawNotices
+Notices -> FirstGoal
+  FirstGoal = Goal(Notice) when First(Notices) = Notice
+  FirstGoal = Goal(Text = "") when First(Notices) = Nothing
 
 ReadNotices = AllNotices
-Refiled = FiledNotices
 RivalNotices = Notices
-SaidGerm = Germ
-SaidMaxim = Maxim
+SaidGoal = Goal
+SaidKey = GoalKey
 SaidNotices = Notices
 SigiledNotices = LawNotices
 SizeNotices = Notices
-SprigStairs = Stairs
-TaskMaxim = Maxim

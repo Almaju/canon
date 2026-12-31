@@ -1,6 +1,6 @@
 GroupRow = Origin & RowHeights
 GroupRows = List(GroupRow)
 Origin = Int
-RawGroup = GroupRows & RawPlot
+RawGroup = GroupRows & RawExample
 RawGroups = List(RawGroup)
 RowHeights = Text

@@ -1,0 +1,283 @@
+Arguments & Expr & Item & Items & Number & Types from canonc
+Built & NumberExpr & Packed & Piped & WordExpr from core
+HelperPassage & HelperType & Index & IsMentioning & NoInputCall & OptionMatch & Original & PackedTerm & PackedTerms & Refusal & Replaced & Replacement & RootTitle & Rulebook & Task & TaskItem & Titles & TypeNamed & WhenNone & WhenSome & WithNumber & Wrapped from solved
+Title from kinds
+
+ByteValue = Expr
+DigitLoop = Items
+DigitTitle = Title
+
+DigitTitle & DigitTypeTitle & Rulebook & ShapeLaw & StepLaw & Task -> DigitLoop
+  DigitLoop
+    = List(
+          (List("Before") then "First" then "Next" then "Rest" then "Start")
+          & (Text -> Item = HelperType(Title = "{Title(Task)}{Text}" & Type(Arrow(Task))))
+        )
+        then HelperType(Title = "{Title(Task)}At" & Type = TypeNamed(Title = "Int"))
+        then HelperType(Title = "{Title(Task)}Byte" & Type = TypeNamed(Title = DigitTitle))
+        then HelperPassage(
+               Expr = FirstValueExpr(ShapeLaw & Rulebook & Task)
+               & Type = TypeNamed(Title = "{Title(Task)}First")
+               & Types = Taken(List(TypeNamed(Title = "{Title(Task)}Byte")) & Length(Sketch(ShapeLaw)))
+             )
+        then HelperPassage(
+               Expr = NextValueExpr(ShapeLaw = StepLaw & Task)
+               & Type = TypeNamed(Title = "{Title(Task)}Next")
+               & Types = (TypeNamed(Title = "{Title(Task)}Before")
+                    then TypeNamed(Title = "{Title(Task)}Byte"))
+             )
+        then HelperPassage(
+               Expr = OptionMatch(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "{Title(Task)}At"))
+                   & Expr = WordExpr(Title = "String")
+                   & Title = "ByteAt"
+                 )
+                 & Type = TypeNamed(Title = "Byte")
+                 & WhenNone = WordExpr(Title = "{Title(Task)}Before")
+                 & WhenSome = Piped(
+                     Arguments = (Wrapped(
+                          Expr = WithNumber(
+                            Expr = WordExpr(Title = "{Title(Task)}At")
+                            & Number = 1
+                            & Title = "Sum"
+                          )
+                          & Title = "{Title(Task)}At"
+                        )
+                        then WordExpr(Title = "String"))
+                     & Expr = Wrapped(
+                         Expr = Piped(
+                           Arguments = List(ByteValue(DigitTypeTitle & Expr = WordExpr(Title = "Byte") & Task))
+                           & Expr = WordExpr(Title = "{Title(Task)}Before")
+                           & Title = "{Title(Task)}Next"
+                         )
+                         & Title = "{Title(Task)}Before"
+                       )
+                     & Title = "{Title(Task)}Rest"
+                   )
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Rest")
+               & Types = (TypeNamed(Title = "{Title(Task)}At")
+                    then TypeNamed(Title = "{Title(Task)}Before")
+                    then TypeNamed(Title = "String"))
+             )
+        then HelperPassage(
+               Expr = FirstDigitExpr(ShapeLaw & DigitTypeTitle & Task)
+               & Type = TypeNamed(Title = "{Title(Task)}Start")
+               & Types = List(TypeNamed(Title = "String"))
+             )
+        then TaskItem(
+               Expr = Wrapped(
+                 Expr = Piped(
+                   Arguments = (Built(
+                        Arguments = List(NumberExpr(Number = Length(Sketch(ShapeLaw)) + 1))
+                        & Title = "{Title(Task)}At"
+                      )
+                      then TextExpr)
+                   & Expr = AsEach(
+                       Expr = TextExpr
+                       & Titles = (List("{Title(Task)}Start") then "{Title(Task)}Before")
+                     )
+                   & Title = "{Title(Task)}Rest"
+                 )
+                 & Title(Task)
+               )
+               & Task
+             )
+  TextExpr = Wrapped(Expr = WordExpr(Title = InputTitle(Task)) & Title = "String")
+
+DigitTitle & LawsBefore & Rulebook & ShapeLaw & Task -> IsUnusable
+  IsUnusable
+    = Contains(
+          Contained = Text(LawRole(ShapeLaw))
+          & List(LawsBefore & (ShapeLaw -> Text = Text(LawRole(ShapeLaw))))
+        )
+        | IsMisshapen(DigitTitle & ShapeLaw & Rulebook & Task)
+
+DigitTitle & LawsBefore & Rulebook & ShapeLaws & Task -> UnusableLaw
+  UnusableLaw = "" when First(ShapeLaws) = Nothing
+  UnusableLaw = SketchText(Sketch(ShapeLaw))
+    when First(ShapeLaws) = ShapeLaw & IsUnusable(DigitTitle & ShapeLaw & LawsBefore & Rulebook & Task)
+  UnusableLaw = UnusableLaw(
+    DigitTitle
+    & LawsBefore = (LawsBefore then ShapeLaw)
+    & ShapeLaws = Skipped(ShapeLaws & 1)
+    & Rulebook
+    & Task
+  )
+    when First(ShapeLaws) = ShapeLaw
+      & IsUnusable(DigitTitle & ShapeLaw & LawsBefore & Rulebook & Task) = False
+
+DigitTitle & Rulebook & ShapeLaw & Task -> IsMisshapen
+  HoleNames = HoleNames(Sketch(ShapeLaw))
+  IsMisshapen
+    = (IsDigitTitle(
+           DigitTitle
+           & Rulebook
+           & Title = PackedTerm(Index = 2 & PackedTerms = HoleNames)
+         ) = False
+         | IsMentioning(Expr = NextValueExpr(ShapeLaw & Task) & Title = InputTitle(Task))
+         | PackedTerm(Index = 1 & PackedTerms = HoleNames) = "")
+    when Length(HoleNames) = 2
+  IsMisshapen = (IsDigitTitle(DigitTitle & Rulebook & Title = PackedTerm(Index = 1 & PackedTerms = HoleNames))
+     = False)
+    when Length(HoleNames) = 1
+  IsMisshapen = False when Length(HoleNames) = 0
+  IsMisshapen = True when Length(HoleNames) > 2
+
+DigitTitle & Rulebook & Title -> IsDigitTitle
+  IsDigitTitle
+    = (Text(RootTitle(Rulebook & Type = TypeNamed(Title = DigitTitle))) = "String"
+           | Text(Title) = Text(DigitTitle))
+        & IsDigitType(Rulebook & Title)
+
+DigitTypeTitle = Text
+
+DigitTypeTitle & Expr & Task -> ByteValue
+  ByteValue = AsEach(Expr & Titles = (List("String") then "{Title(Task)}Byte"))
+    when DigitTypeTitle != ""
+  ByteValue = Wrapped(Expr & Title = "{Title(Task)}Byte") when DigitTypeTitle = ""
+
+DigitTypeTitle & Expr & Task -> StartCall
+  StartCall = AsEach(
+    Expr = ByteValue(DigitTypeTitle & Expr & Task)
+    & Titles = (List("{Title(Task)}First") then "{Title(Task)}Start")
+  )
+
+DigitTypeTitle & Rulebook & ShapeLaws -> DigitTitle
+  DigitTitle = DigitTypeTitle when DigitTypeTitle != ""
+  DigitTitle = PackedTerm(
+    Index = 1
+    & PackedTerms = Filtered(LastHoles(ShapeLaws) & IsDigitType(Rulebook & Title = Text))
+  )
+    when DigitTypeTitle = ""
+
+DigitTypeTitle & ShapeLaw & Task -> FirstDigitExpr
+  FirstDigitExpr = AsEach(Expr = NoInputCall(Title = "{Title(Task)}First") & Titles = List("{Title(Task)}Start"))
+    when Length(Sketch(ShapeLaw)) = 0
+  FirstDigitExpr = OptionMatch(
+    Expr = WithNumber(Expr = WordExpr(Title = "String") & Number = 1 & Title = "ByteAt")
+    & Type = TypeNamed(Title = "Byte")
+    & WhenNone = StartCall(
+        DigitTypeTitle
+        & Expr = Wrapped(Expr = NumberExpr(Number = 0) & Title = "Byte")
+        & Task
+      )
+    & WhenSome = StartCall(DigitTypeTitle & Expr = WordExpr(Title = "Byte") & Task)
+  )
+    when Length(Sketch(ShapeLaw)) != 0
+
+FirstDigitExpr = Expr
+FirstValueExpr = Expr
+IsByteHole = Bool
+IsDigitTitle = Bool
+IsDigitType = Bool
+IsMisshapen = Bool
+IsOneByteShape = Bool
+IsUnusable = Bool
+LastHoles = List(Text)
+LawRole = Text
+LawsBefore = ShapeLaws
+NextValueExpr = Expr
+
+ReadLaws & Rulebook -> ReadsOneByte
+  ReadsOneByte
+    = (Length(Filtered(ReadLaws & IsOneByteShape(Rulebook & Sketch(NumberedLaw)) = False)) = 0
+         & Length(ReadLaws) != 0)
+
+ReadsOneByte = Bool
+
+Rulebook & ShapeLaw & Task -> FirstValueExpr
+  FirstValueExpr = StatedAnswer(ShapeLaw) when Length(Sketch(ShapeLaw)) = 0
+  FirstValueExpr = WithByte when IsPlainByte = False & Length(Sketch(ShapeLaw)) != 0
+  FirstValueExpr = WithNumber(Expr = WithByte & Number = 0 & Title = "Sum")
+    when IsPlainByte = True & Length(Sketch(ShapeLaw)) != 0
+  IsPlainByte
+    = (Packed(Expr = WithByte) = Packed(Expr = WordExpr(Title = "{Title(Task)}Byte"))
+         & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "Int")
+  WithByte = Replaced(
+    Expr = StatedAnswer(ShapeLaw)
+    & Original = WordExpr(Title = PackedTerm(Index = 1 & PackedTerms = HoleNames(Sketch(ShapeLaw))))
+    & Replacement = WordExpr(Title = "{Title(Task)}Byte")
+  )
+
+Rulebook & ShapeLaws & Task -> DigitLoop | Refusal
+  DigitLoop = DigitLoop(
+    DigitTitle
+    & ShapeLaw
+    & DigitTypeTitle = DigitTypeTitle(ShapeLaws & Rulebook)
+    & Rulebook
+    & StepLaw
+    & Task
+  )
+    when First(FirstLaws) = ShapeLaw & First(StepLaws) = StepLaw & UnusableLaw = ""
+  DigitTitle = DigitTitle(ShapeLaws & DigitTypeTitle = DigitTypeTitle(ShapeLaws & Rulebook) & Rulebook)
+  FirstLaws = Filtered(ShapeLaws & Length(Sketch(ShapeLaw)) < 2)
+  Refusal = "{Label(Task)}: cannot use the law of {UnusableLaw}" when UnusableLaw != ""
+  Refusal = "{Label(Task)}: no law gives its first value"
+    when ((First(FirstLaws) = ShapeLaw & First(StepLaws) = Nothing) | First(FirstLaws) = Nothing)
+      & UnusableLaw = ""
+  StepLaws = Filtered(ShapeLaws & Length(Sketch(ShapeLaw)) = 2)
+  UnusableLaw = UnusableLaw(DigitTitle & ShapeLaws & LawsBefore = List() & Rulebook & Task)
+
+Rulebook & ShapeLaws -> DigitTypeTitle
+  DigitTypeTitle = PackedTerm(
+    Index = 1
+    & PackedTerms = Filtered(
+        LastHoles(ShapeLaws)
+        & (ReadsOneByte(Rulebook & Title = Text)
+             & Text(RootTitle(Rulebook & Type = TypeNamed(Title = Text))) = "String")
+      )
+  )
+
+Rulebook & Sketch -> IsOneByteShape
+  IsOneByteShape
+    = (Length(Filtered(Sketch & IsByteHole(SketchPart & Rulebook))) = 1 & Length(Sketch) = 1)
+
+Rulebook & SketchPart -> IsByteHole
+  IsByteHole = (Text(RootTitle(Rulebook & Type = TypeNamed(Title = HoleName(SketchPart)))) = "Int")
+    when SketchPart != FixedByte
+  IsByteHole = True when SketchPart = FixedByte
+
+Rulebook & Task -> ReadsOneByte
+  ReadsOneByte = False when ReadLaws(Laws(Rulebook) & Task) = Refusal
+  ReadsOneByte = ReadsOneByte(ReadLaws & Rulebook) when ReadLaws(Laws(Rulebook) & Task) = ReadLaws
+
+Rulebook & Title -> IsDigitType
+  IsDigitType
+    = ((ReadsOneByte(Rulebook & Title)
+            | Text(RootTitle(Rulebook & Type = TypeNamed(Title))) = "Int")
+         & Text(Title) != "")
+
+Rulebook & Title -> ReadsOneByte
+  ReadsOneByte = False
+    when TaskNamed(Title = "String" & Tasks(Rulebook) & WantedTitle = Title) = Nothing
+  ReadsOneByte = ReadsOneByte(Rulebook & Task)
+    when TaskNamed(Title = "String" & Tasks(Rulebook) & WantedTitle = Title) = Task
+
+ShapeLaw & Task -> NextValueExpr
+  NextValueExpr = Replaced(
+    Expr = Replaced(
+      Expr = StatedAnswer(ShapeLaw)
+      & Original = Wrapped(Expr = WordExpr(Title = InputTitle(Task)) & Title(Task))
+      & Replacement = WordExpr(Title = "{Title(Task)}Before")
+    )
+    & Original = WordExpr(Title = PackedTerm(Index = 2 & PackedTerms = HoleNames(Sketch(ShapeLaw))))
+    & Replacement = WordExpr(Title = "{Title(Task)}Byte")
+  )
+
+ShapeLaw -> LawRole
+  LawRole = "opener" when Length(Sketch(ShapeLaw)) < 2
+  LawRole = "step" when Length(Sketch(ShapeLaw)) >= 2
+
+ShapeLaws -> LastHoles
+  LastHoles = List(
+    ShapeLaws
+    & (ShapeLaw -> Text
+        = PackedTerm(Index = Length(Sketch(ShapeLaw)) & PackedTerms = HoleNames(Sketch(ShapeLaw)))
+      )
+  )
+
+StartCall = Expr
+StepLaw = ShapeLaw
+UnusableLaw = Text

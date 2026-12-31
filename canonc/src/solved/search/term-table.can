@@ -1,54 +1,58 @@
-Bay & Bays from solved
+Index & Indexes from solved
 RootToken from solved.orchard
 
-AddedHaul = ShapeHaul
+AddedBatch = ShapeBatch
 
-Bay & HeightLine -> IsUnsized
-  IsUnsized = False when Bay <= Length(HeightLine) & SignCode(Bay & Text = HeightLine) != 32
-  IsUnsized = IsUnsized(Bay = Bay + 2 & HeightLine)
-    when Bay <= Length(HeightLine) & SignCode(Bay & Text = HeightLine) = 32
-  IsUnsized = True when Bay > Length(HeightLine)
-
-Bay & KnownLine & NewLine -> IsTighter
-  IsInside
-    = ((SignCode(Bay & Text = KnownLine) != 32
-            & SignCode(Bay & Text = NewLine) <= SignCode(Bay & Text = KnownLine)
-            & SignCode(Bay = Bay + 1 & Text = KnownLine) <= SignCode(Bay = Bay + 1 & Text = NewLine))
-         | SignCode(Bay & Text = NewLine) = 32)
-  IsTighter = False when Bay <= Length(NewLine) & IsInside = False
-  IsTighter = IsTighter(Bay = Bay + 2 & KnownLine & NewLine) when Bay <= Length(NewLine) & IsInside
-  IsTighter = True when Bay > Length(NewLine)
-
-Bay & PlacedTerms -> NthTerm
-  NthTerm = NthTerm(Bay = 1 & PlacedTerms) when At(PlacedTerms & Bay) = Nothing
-  NthTerm = PlacedTerm when At(PlacedTerms & Bay) = PlacedTerm
+HeightLine & Index -> IsUnsized
+  IsUnsized = False when Index <= Length(HeightLine) & SignCode(Index & Text = HeightLine) != 32
+  IsUnsized = IsUnsized(Index = Index + 2 & HeightLine)
+    when Index <= Length(HeightLine) & SignCode(Index & Text = HeightLine) = 32
+  IsUnsized = True when Index > Length(HeightLine)
 
 HeightLine & PlacedTerm & SearchTerm -> IsCovering
   IsCovering
     = ((HeightLine(PlacedTerm) = HeightLine
-            | IsTighter(Bay = 1 & KnownLine = HeightLine(PlacedTerm) & NewLine = HeightLine))
+            | IsTighter(Index = 1 & KnownLine = HeightLine(PlacedTerm) & NewLine = HeightLine))
          & Cost(SearchTerm(PlacedTerm)) <= Cost(SearchTerm))
 
 HeightLine & PlacedTerms & SearchTerm & ShapeMembers -> IsCovered
   IsCovered = Folded(
     ShapeMembers
     & IsCovered = False
-    & (Bay & IsCovered -> IsCovered
-        = IsCovered | IsCovering(HeightLine & PlacedTerm = NthTerm(Bay & PlacedTerms) & SearchTerm)
+    & (Index & IsCovered -> IsCovered
+        = IsCovered
+            | IsCovering(HeightLine & PlacedTerm = NthTerm(Index & PlacedTerms) & SearchTerm)
       )
   )
 
-HeightLine & SearchTerm & ShapeHaul -> AddedHaul
-  AddedHaul = ShapeHaul
-    when IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul))
-      | IsUnsized(Bay = 1 & HeightLine)
-  AddedHaul = ShapeHaul(
-    ShapeHaul
-    & PlacedTerms = (PlacedTerms(ShapeHaul) then PlacedTerm(HeightLine & SearchTerm & ShapeSpot(ShapeHaul)))
-    & ShapeMembers = (ShapeMembers(ShapeHaul) then Length(PlacedTerms(ShapeHaul)) + 1)
+HeightLine & SearchTerm & ShapeBatch -> AddedBatch
+  AddedBatch = ShapeBatch
+    when IsCovered(HeightLine & PlacedTerms(ShapeBatch) & SearchTerm & ShapeMembers(ShapeBatch))
+      | IsUnsized(Index = 1 & HeightLine)
+  AddedBatch = ShapeBatch(
+    ShapeBatch
+    & PlacedTerms = (PlacedTerms(ShapeBatch) then PlacedTerm(HeightLine & SearchTerm & ShapeSpot(ShapeBatch)))
+    & ShapeMembers = (ShapeMembers(ShapeBatch) then Length(PlacedTerms(ShapeBatch)) + 1)
   )
-    when IsCovered(HeightLine & PlacedTerms(ShapeHaul) & SearchTerm & ShapeMembers(ShapeHaul)) = False
-      & IsUnsized(Bay = 1 & HeightLine) = False
+    when IsCovered(HeightLine & PlacedTerms(ShapeBatch) & SearchTerm & ShapeMembers(ShapeBatch))
+        = False
+      & IsUnsized(Index = 1 & HeightLine) = False
+
+Index & KnownLine & NewLine -> IsTighter
+  IsInside
+    = ((SignCode(Index & Text = KnownLine) != 32
+            & SignCode(Index & Text = NewLine) <= SignCode(Index & Text = KnownLine)
+            & SignCode(Index = Index + 1 & Text = KnownLine)
+                <= SignCode(Index = Index + 1 & Text = NewLine))
+         | SignCode(Index & Text = NewLine) = 32)
+  IsTighter = False when Index <= Length(NewLine) & IsInside = False
+  IsTighter = IsTighter(Index = Index + 2 & KnownLine & NewLine)
+    when Index <= Length(NewLine) & IsInside
+  IsTighter = True when Index > Length(NewLine)
+
+Index & PlacedTerms -> NthTerm
+  NthTerm = NthTerm(Index = 1 & PlacedTerms) when At(PlacedTerms & Index) = Nothing
+  NthTerm = PlacedTerm when At(PlacedTerms & Index) = PlacedTerm
 
 IsCovered = Bool
 IsCovering = Bool
@@ -62,36 +66,36 @@ NthTerm = PlacedTerm
 PlacedTerm = HeightLine & SearchTerm & ShapeSpot
 PlacedTerms = List(PlacedTerm)
 
-RootToken & ShapeWords & TermTable -> ShapeHaul
-  ShapeHaul = ShapeHaul(
+RootToken & ShapeWords & TermTable -> ShapeBatch
+  ShapeBatch = ShapeBatch(
     PlacedTerms(TermTable)
     & ShapeMembers = List()
     & ShapeSpot = Length(TermShapes(TermTable)) + 1
     & TermShape = WantedShape
   )
     when At(TermShapes(TermTable) & ShapeSpot) = Nothing
-  ShapeHaul = ShapeHaul(PlacedTerms(TermTable) & ShapeMembers(TermShape) & ShapeSpot & TermShape)
+  ShapeBatch = ShapeBatch(PlacedTerms(TermTable) & ShapeMembers(TermShape) & ShapeSpot & TermShape)
     when At(TermShapes(TermTable) & ShapeSpot) = TermShape
   ShapeSpot = ShapeSpot(TermShapes(TermTable) & WantedShape)
   WantedShape = TermShape(RootToken & ShapeMembers = List() & ShapeWords)
 
-ShapeHaul = PlacedTerms & ShapeMembers & ShapeSpot & TermShape
+ShapeBatch = PlacedTerms & ShapeMembers & ShapeSpot & TermShape
 
-ShapeHaul & TermTable -> StoredTable
+ShapeBatch & TermTable -> StoredTable
   StoredTable = TermTable
-    when Length(ShapeMembers(ShapeHaul)) = Length(ShapeMembers(TermShape(ShapeHaul)))
+    when Length(ShapeMembers(ShapeBatch)) = Length(ShapeMembers(TermShape(ShapeBatch)))
   StoredTable = TermTable(
-    PlacedTerms(ShapeHaul)
+    PlacedTerms(ShapeBatch)
     & TermShapes = StoredShapes(
-        ShapeSpot(ShapeHaul)
-        & TermShape = TermShape(TermShape(ShapeHaul) & ShapeMembers(ShapeHaul))
+        ShapeSpot(ShapeBatch)
+        & TermShape = TermShape(TermShape(ShapeBatch) & ShapeMembers(ShapeBatch))
         & TermShapes(TermTable)
       )
   )
-    when Length(ShapeMembers(ShapeHaul)) != Length(ShapeMembers(TermShape(ShapeHaul)))
+    when Length(ShapeMembers(ShapeBatch)) != Length(ShapeMembers(TermShape(ShapeBatch)))
 
-ShapeMembers = Bays
-ShapeSpot = Bay
+ShapeMembers = Indexes
+ShapeSpot = Index
 
 ShapeSpot & TermShape & TermShapes -> StoredShapes
   StoredShapes

@@ -1,0 +1,14 @@
+Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Stem & Step & Template & Word from canonc
+
+CallTitle = Text
+
+Expr -> CallTitle
+  CallTitle = ""
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != (Call | Word)
+  CallTitle = "" when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Field | Match | Try)
+  CallTitle = Named(Method) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Method
+  CallTitle = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  CallTitle = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  CallTitle = Word when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word

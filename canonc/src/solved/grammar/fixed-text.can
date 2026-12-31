@@ -1,0 +1,45 @@
+FixedText = Text
+IsOnePlainByte = Bool
+
+OneByte -> IsOnePlainByte
+  IsOnePlainByte
+    = (Length(
+           Filtered(
+             OneByte
+             & (33 <= Lowest(ByteRange) <= 126 & Lowest(ByteRange) = Highest(ByteRange))
+           )
+         ) = 1
+         & Length(OneByte) = 1)
+
+PieceList & Rule -> FixedText
+  FixedText = ""
+    when Contains(PlainStart & "\"")
+      | Contains(PlainStart & "\\")
+      | FailureKind(Rule) = (NeverFails | ToldUnfinished)
+      | Length(PlainStart) < 2
+      | ReadingWay(Rule) = Backward
+  FixedText = PlainStart
+    when Contains(PlainStart & "\"") = False
+      & Contains(PlainStart & "\\") = False
+      & FailureKind(Rule) = (ToldEmpty | ToldInFull)
+      & Length(PlainStart) >= 2
+      & ReadingWay(Rule) != Backward
+  PlainStart = PlainStart(PieceList)
+
+PieceList -> PlainStart
+  PlainStart = ""
+    when First(OneByte) = Nothing
+      & First(PieceList) = PatternPart
+      & IsOnePlainByte(OneByte)
+      & PatternPart = OneByte
+  PlainStart = ""
+    when First(PieceList) = PatternPart & IsOnePlainByte(OneByte) = False & PatternPart = OneByte
+  PlainStart = "" when First(PieceList) = Nothing
+  PlainStart = "" when First(PieceList) = PatternPart & PatternPart != OneByte
+  PlainStart = "{Text(Byte = Lowest(ByteRange))}{PlainStart(PieceList = Skipped(PieceList & 1))}"
+    when First(OneByte) = ByteRange
+      & First(PieceList) = PatternPart
+      & IsOnePlainByte(OneByte)
+      & PatternPart = OneByte
+
+PlainStart = Text

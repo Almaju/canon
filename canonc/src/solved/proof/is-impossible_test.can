@@ -1,13 +1,13 @@
-Bay from solved
+Index from solved
 
 IsImpossible(
-  LinearSizes = (LinearSize(SizeOffset = 0 - 3 & SizeTerms = List(SizeTerm(Bay = 1 & TermLoad = 2)))
-     then LinearSize(SizeOffset = 1 & SizeTerms = List(SizeTerm(Bay = 1 & TermLoad = 0 - 1))))
+  LinearSizes = (LinearSize(SizeOffset = 0 - 3 & SizeTerms = List(SizeTerm(Index = 1 & TermFactor = 2)))
+     then LinearSize(SizeOffset = 1 & SizeTerms = List(SizeTerm(Index = 1 & TermFactor = 0 - 1))))
 )
   = True
 
 IsImpossible(
-  LinearSizes = (LinearSize(SizeOffset = 0 - 3 & SizeTerms = List(SizeTerm(Bay = 1 & TermLoad = 2)))
-     then LinearSize(SizeOffset = 2 & SizeTerms = List(SizeTerm(Bay = 1 & TermLoad = 0 - 1))))
+  LinearSizes = (LinearSize(SizeOffset = 0 - 3 & SizeTerms = List(SizeTerm(Index = 1 & TermFactor = 2)))
+     then LinearSize(SizeOffset = 2 & SizeTerms = List(SizeTerm(Index = 1 & TermFactor = 0 - 1))))
 )
   = False

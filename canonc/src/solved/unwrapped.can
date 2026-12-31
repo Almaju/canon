@@ -1,0 +1,12 @@
+FirstTerm from solved
+
+IsOneInputCall = Bool
+
+Term -> IsOneInputCall
+  IsOneInputCall = (Length(Terms(Term)) = 1 & TermKind(Term) = CallKind)
+
+Term -> Unwrapped
+  Unwrapped = FirstTerm(Terms(Term)) when IsOneInputCall(Term)
+  Unwrapped = Term when IsOneInputCall(Term) = False
+
+Unwrapped = Term

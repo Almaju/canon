@@ -1,6 +1,6 @@
-Exponent & Named & Plain & Type & Types & Word from canonc
+Exponent & Named & PlainType & Type & Types & Word from canonc
 
 Generic = Type
 
 Named & Word -> Generic
-  Generic = Type(Exponent = 1 & Named = "{Word}<{Named}>" & Types = List(Plain(Text = Named)))
+  Generic = Type(Exponent = 1 & Named = "{Word}<{Named}>" & Types = List(PlainType(Text = Named)))

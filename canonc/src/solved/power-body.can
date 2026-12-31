@@ -1,0 +1,126 @@
+Arguments & Arm & Arms & Body & Decimal & Expr & Items & Number & Operand & Pattern & Patterns & Returned & Stem & Steps & Types from canonc
+NumberExpr & Piped & WordExpr from core
+Title from kinds
+
+DoubledExpr = Expr
+
+Expr & Number -> NumberArm
+  NumberArm = Arm(Body = List(Expr) & Patterns = List(Pattern(Number)) & Returned = Nothing)
+
+Expr & Title -> DoubledExpr
+  DoubledExpr = Wrapped(
+    Expr = Piped(Arguments = List(Expr) & Expr = SquaredExpr(Title) & Title = "Product")
+    & Title = "{Title}Whole"
+  )
+
+Expr -> OneExpr
+  OneExpr = Expr(Operand(Decimal = "1.0") & Steps = List()) when Operand(Expr) = Decimal
+  OneExpr = NumberExpr(Number = 1) when Operand(Expr) != Decimal
+
+HalfPower = Expr
+
+Laws & PowerLaws & Task -> PowerBody | Refusal
+  PowerBody = Finding(
+    Items = PowerItems(PowerTitle & PowerLaws & Task)
+    & Ranks = (Ranks(PowerLaws) then Rank(Law))
+  )
+    when First(LeastPowerLaws(PowerTitle & Laws)) = Law & Length(OddSteps(PowerLaws)) = 0
+  PowerBody = Finding(Items = PowerItems(PowerTitle & PowerLaws & Task) & Ranks(PowerLaws))
+    when Length(OddSteps(PowerLaws)) != 0
+  PowerTitle = Title(Stem(Named(Type = FirstType(Types = InputTypes(Task)))))
+  Refusal = "{Label(Task)}: no law says what a negative {PowerTitle} gives"
+    when First(LeastPowerLaws(PowerTitle & Laws)) = Nothing & Length(OddSteps(PowerLaws)) = 0
+
+Laws & PowerTitle -> LeastPowerLaws
+  LeastPowerLaws = Taken(
+    Filtered(
+      Laws
+      & (IsNamed(Term = FirstTerm(Terms(Term = Claim(Law))) & Title = PowerTitle)
+           & Length(Terms(Term = Claim(Law))) = 2
+           & NumberOf(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1))) >= 0
+           & TermKind(Term = Claim(Law)) = CallKind
+           & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1))) = NumberKind
+           & Title(Term = Claim(Law)) = "Ge")
+    )
+    & 1
+  )
+
+LeastPowerLaws = Laws
+NumberArm = Arm
+OneExpr = Expr
+ParityArms = Arms
+PowerBody = Finding
+PowerItems = Items
+
+PowerLaws & PowerTitle & Task -> PowerItems
+  PowerItems
+    = HelperType(Title = "{Title(Task)}Half" & Type = TypeNamed(Title(Task)))
+        then HelperType(Title = "{Title(Task)}Whole" & Type = TypeNamed(Title(Task)))
+        then TaskItem(
+               Expr = Matched(
+                 Arms = (NumberArm(
+                      Expr = Wrapped(Expr = OneExpr(Expr(BaseStep(PowerLaws))) & Title(Task))
+                      & Number = 0
+                    )
+                    then TypeArm(
+                           Expr = Wrapped(
+                             Expr = Piped(
+                               Arguments = List(WordExpr(Title = PowerTitle))
+                               & Expr = HalfPower(PowerTitle & Title(Task))
+                               & Title = "{Title(Task)}Whole"
+                             )
+                             & Title(Task)
+                           )
+                           & Type = TypeNamed(Title = "Int")
+                         ))
+                 & Expr = WordExpr(Title = PowerTitle)
+               )
+               & Task
+             )
+        then HelperPassage(
+               Expr = Matched(
+                 Arms = ParityArms(PowerLaws & Title(Task))
+                 & Expr = WithNumber(
+                     Expr = WordExpr(Title = PowerTitle)
+                     & Number = 2
+                     & Title = "Remainder"
+                   )
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Whole")
+               & Types = (TypeNamed(Title = PowerTitle) then TypeNamed(Title = "{Title(Task)}Half"))
+             )
+
+PowerLaws & Title -> ParityArms
+  ParityArms
+    = NumberArm(Expr = Wrapped(Expr = SquaredExpr(Title) & Title = "{Title}Whole") & Number = 0)
+        then NumberArm(Expr = DoubledExpr(Expr(BaseStep(PowerLaws)) & Title) & Number = 1)
+        then TypeArm(Expr = DoubledExpr(Expr(BaseStep) & Title) & Type = TypeNamed(Title = "Int"))
+    when First(OddSteps(PowerLaws)) = BaseStep
+  ParityArms
+    = NumberArm(Expr = Wrapped(Expr = SquaredExpr(Title) & Title = "{Title}Whole") & Number = 0)
+        then TypeArm(
+               Expr = DoubledExpr(Expr(BaseStep(PowerLaws)) & Title)
+               & Type = TypeNamed(Title = "Int")
+             )
+    when First(OddSteps(PowerLaws)) = Nothing
+
+PowerTitle & Title -> HalfPower
+  HalfPower = Wrapped(
+    Expr = Wrapped(
+      Expr = Wrapped(
+        Expr = WithNumber(Expr = WordExpr(Title = PowerTitle) & Number = 2 & Title = "Quotient")
+        & Title = PowerTitle
+      )
+      & Title
+    )
+    & Title = "{Title}Half"
+  )
+
+SquaredExpr = Expr
+
+Title -> SquaredExpr
+  SquaredExpr = Piped(
+    Arguments = List(WordExpr(Title = "{Title}Half"))
+    & Expr = WordExpr(Title = "{Title}Half")
+    & Title = "Product"
+  )

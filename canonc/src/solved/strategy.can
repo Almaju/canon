@@ -1,93 +1,97 @@
-Bystander = Int
-Contender = Strategy
-Contest = Int
+BestStrategy = Strategy
+CountTo = List(Int)
+FirstRank = Int
 
-Contest & Strategy -> IsUpset
-  Bystander = Remainder(Contest & 3)
-  IsUpset = (Newcomer <= Bystander < Oldtimer) when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  IsUpset = (Oldtimer <= Bystander <= Newcomer) when IsSwayed(Newcomer & Oldtimer & Strategy)
-  Newcomer = Remainder(Quotient(Contest & 3) & 3)
-  Oldtimer = Quotient(Contest & 9)
+FirstRank & SecondRank & Strategy -> IsSecondFirst
+  IsSecondFirst = (Remainder(Quotient(Strategy & 2) & 2) = 1) when FirstRank = SecondRank
+  IsSecondFirst = (Remainder(Quotient(Strategy & 4) & 2) = 1) when FirstRank > SecondRank
+  IsSecondFirst = (Remainder(Strategy & 2) = 1) when FirstRank < SecondRank
 
-Cost = Int
-Deepness = Int
-Eastward = Tract
-IsDeep = Bool
-IsOrderly = Bool
-IsSound = Bool
-IsSwayed = Bool
-IsUpset = Bool
-Newcomer = Int
+IsSecondFirst = Bool
+IsSorted = Bool
+IsSortedAgain = Bool
+IsValidStrategy = Bool
+IsWrongOrder = Bool
+LeftPart = ListPart
+ListPart = IsSortedAgain & PartEnd & PartStart
 
-Newcomer & Oldtimer & Strategy -> IsSwayed
-  IsSwayed = (Remainder(Quotient(Strategy & 2) & 2) = 1) when Oldtimer = Newcomer
-  IsSwayed = (Remainder(Quotient(Strategy & 4) & 2) = 1) when Oldtimer > Newcomer
-  IsSwayed = (Remainder(Strategy & 2) = 1) when Oldtimer < Newcomer
+ListPart -> IsSorted
+  IsSorted = (PartEnd(ListPart) = "one" & PartStart(ListPart) = "start") | IsSortedAgain(ListPart)
 
 Nothing -> Strategies
-  Strategies = Filtered(Outspan(To = 511) & IsSound(Strategy = Int))
+  Strategies = Filtered(CountTo(To = 511) & IsValidStrategy(Strategy = Int))
 
-Nothing -> Strategy | Rebuff
-  Rebuff = "no decreasing plan satisfies both equations" when First(Strategies()) = Nothing
+Nothing -> Strategy | Refusal
+  Refusal = "no decreasing plan satisfies both equations" when First(Strategies()) = Nothing
   Strategy = Folded(
     Strategies()
-    & Contender = Strategy
-    & (Contender & Strategy -> Contender
-        Contender = Contender when Cost(Strategy = Contender) <= Cost(Strategy)
-        Contender = Strategy when Cost(Strategy = Contender) > Cost(Strategy)
+    & BestStrategy = Strategy
+    & (BestStrategy & Strategy -> BestStrategy
+        BestStrategy = BestStrategy
+          when StrategyCost(Strategy = BestStrategy) <= StrategyCost(Strategy)
+        BestStrategy = Strategy when StrategyCost(Strategy = BestStrategy) > StrategyCost(Strategy)
       )
   )
     when First(Strategies()) = Strategy
 
-Oldtimer = Int
-Onset = Text
-Outspan = List(Int)
+OrderCase = Int
+
+OrderCase & Strategy -> IsWrongOrder
+  FirstRank = Quotient(OrderCase & 9)
+  IsWrongOrder = (FirstRank <= ThirdRank <= SecondRank)
+    when IsSecondFirst(SecondRank & FirstRank & Strategy)
+  IsWrongOrder = (SecondRank <= ThirdRank < FirstRank)
+    when IsSecondFirst(SecondRank & FirstRank & Strategy) = False
+  SecondRank = Remainder(Quotient(OrderCase & 3) & 3)
+  ThirdRank = Remainder(OrderCase & 3)
+
+PartEnd = Text
+PartStart = Text
+RightPart = ListPart
+SecondRank = Int
+SortedHalves = Int
 Strategies = List(Strategy)
 Strategy = Int
 
-Strategy -> Cost
-  Cost = Deepness + 4 when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) != "half"
-  Cost = Deepness when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) = "half"
-  Deepness = Remainder(Quotient(Strategy & 256) & 2) + Remainder(Quotient(Strategy & 32) & 2)
+Strategy -> IsValidStrategy
+  IsValidStrategy
+    = (IsSorted(ListPart = LeftPart)
+         & IsSorted(ListPart = RightPart)
+         & Length(Filtered(CountTo(To = 26) & IsWrongOrder(OrderCase = Int & Strategy))) = 0
+         & PartEnd(ListPart = LeftPart) = ("half" | "one")
+         & PartEnd(ListPart = RightPart) = "end"
+         & PartStart(ListPart = LeftPart) = "start"
+         & PartStart(ListPart = RightPart) = PartEnd(ListPart = LeftPart))
+  LeftPart = ListPart(Strategy = Quotient(Strategy & 64))
+  RightPart = ListPart(Strategy = Quotient(Strategy & 8))
 
-Strategy -> IsSound
-  Eastward = Tract(Strategy = Quotient(Strategy & 8))
-  IsSound
-    = (IsOrderly(Tract = Eastward)
-         & IsOrderly(Tract = Westward)
-         & Length(Filtered(Outspan(To = 26) & IsUpset(Contest = Int & Strategy))) = 0
-         & Onset(Tract = Eastward) = Terminus(Tract = Westward)
-         & Onset(Tract = Westward) = "start"
-         & Terminus(Tract = Eastward) = "end"
-         & Terminus(Tract = Westward) = ("half" | "one"))
-  Westward = Tract(Strategy = Quotient(Strategy & 64))
-
-Strategy -> Onset
-  Onset = "half" when Remainder(Strategy & 4) = 3
-  Onset = "one" when Remainder(Strategy & 4) = 1
-  Onset = "start" when Remainder(Strategy & 4) != 1 & Remainder(Strategy & 4) != 3
-
-Strategy -> Terminus
-  Terminus = "end" when Remainder(Strategy & 4) != 0 & Remainder(Strategy & 4) != 2
-  Terminus = "half" when Remainder(Strategy & 4) = 2
-  Terminus = "one" when Remainder(Strategy & 4) = 0
-
-Strategy -> Tract
-  Tract = Tract(
-    IsDeep = (Remainder(Quotient(Strategy & 4) & 2) = 1)
-    & Onset = Onset(Strategy)
-    & Terminus = Terminus(Strategy)
+Strategy -> ListPart
+  ListPart = ListPart(
+    IsSortedAgain = (Remainder(Quotient(Strategy & 4) & 2) = 1)
+    & PartEnd = PartEnd(Strategy)
+    & PartStart = PartStart(Strategy)
   )
 
-Terminus = Text
+Strategy -> PartEnd
+  PartEnd = "end" when Remainder(Strategy & 4) != 0 & Remainder(Strategy & 4) != 2
+  PartEnd = "half" when Remainder(Strategy & 4) = 2
+  PartEnd = "one" when Remainder(Strategy & 4) = 0
 
-To -> Outspan
-  Outspan = List() when To < 0
-  Outspan = Outspan(To = To - 1) then To when To >= 0
+Strategy -> PartStart
+  PartStart = "half" when Remainder(Strategy & 4) = 3
+  PartStart = "one" when Remainder(Strategy & 4) = 1
+  PartStart = "start" when Remainder(Strategy & 4) != 1 & Remainder(Strategy & 4) != 3
 
-Tract = IsDeep & Onset & Terminus
+Strategy -> StrategyCost
+  SortedHalves = Remainder(Quotient(Strategy & 256) & 2) + Remainder(Quotient(Strategy & 32) & 2)
+  StrategyCost = SortedHalves
+    when PartEnd(ListPart = ListPart(Strategy = Quotient(Strategy & 64))) = "half"
+  StrategyCost = SortedHalves + 4
+    when PartEnd(ListPart = ListPart(Strategy = Quotient(Strategy & 64))) != "half"
 
-Tract -> IsOrderly
-  IsOrderly = (Onset(Tract) = "start" & Terminus(Tract) = "one") | IsDeep(Tract)
+StrategyCost = Int
+ThirdRank = Int
 
-Westward = Tract
+To -> CountTo
+  CountTo = CountTo(To = To - 1) then To when To >= 0
+  CountTo = List() when To < 0

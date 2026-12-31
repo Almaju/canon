@@ -1,0 +1,152 @@
+CallOf & CasesOf & Clause & FirstType & Index & IsSameTerm & Law & Laws & MatchedInputs & NameTerm & OtherTerm & Rank & Ranks & Refusal & RemainingLaws & Rulebook & Task & Tasks & Terms from solved
+Stem & Type & Types from canonc
+Title from kinds
+
+CaseFind = CaseEntries & Rank
+CaseFinds = List(CaseFind)
+
+CasesEntries & FiledNotices & Task & Tasks & ViewedField -> TaskGoals | Refusal
+  TaskGoals
+    = TaskGoal(
+          Goal = FoundGoal(
+            Notices = KnownNotices(FiledNotices & Label(Task = NextTask))
+            & CasesEntries
+            & Task = NextTask
+          )
+          & Task = NextTask
+        )
+        then TaskGoals(
+               FiledNotices
+               & CasesEntries
+               & Task
+               & Tasks = Skipped(Tasks & 1)
+               & ViewedField
+             )
+    when First(Tasks) = NextTask & Label(Task = NextTask) != Label(Task)
+  TaskGoals
+    = TaskGoal(Goal = Goal(Goal(Text = "list") & Index = ViewedField) & Task)
+        then TaskGoals(
+               FiledNotices
+               & CasesEntries
+               & Task
+               & Tasks = Skipped(Tasks & 1)
+               & ViewedField
+             )
+    when First(Tasks) = NextTask & Label(Task = NextTask) = Label(Task)
+  TaskGoals = List() when First(Tasks) = Nothing
+
+CollectionLaws
+  = CasesEntries & CollectionName & JoinedFields & OrderField & Ranks & SizeGap & TaskGoals
+
+EntryWords -> GroupsOnly
+  GroupsOnly = Filtered(EntryWords & IsGroup(Text))
+
+GroupsOnly = EntryWords
+IsForeign = Bool
+
+JoinedFields -> ViewedField
+  ViewedField = 0 when Length(JoinedFields) != 1
+  ViewedField = 1 when Length(JoinedFields) = 1
+
+Law & ViewContext -> IsForeign
+  IsForeign = (Length(
+     Filtered(
+       Tasks(Rulebook(ViewContext))
+       & (Clause(Equation(Law) & MatchedInputs(Rulebook(ViewContext) & Task) & Title(Task))
+              != Nothing
+            & IsServing(CollectionName(ViewContext) & Rulebook(ViewContext) & Task) = False)
+     )
+   ) != 0)
+
+Laws & Title & VariantName -> VariantPrecepts
+  VariantPrecepts = Filtered(
+    Laws
+    & (IsSameTerm(
+           OtherTerm = Claim(Law)
+           & Term = CallOf(Terms = List(NameTerm(Title = VariantName)) & Title)
+         )
+         | IsSameTerm(
+             OtherTerm = Claim(Law)
+             & Term = CallOf(Terms = List(Term = CallOf(Terms = List() & Title = VariantName)) & Title)
+           ))
+  )
+
+NextTask = Task
+
+Ranks & Rulebook & Task -> CollectionLaws | Refusal
+  BoundNotes = AllBounds(
+    BoundNotes = BoundNotes(
+      GapClaims = List()
+      & IsDistinct = False
+      & OrderField = ""
+      & Ranks = (Ranks then List(CaseFinds & (CaseFind -> Rank = Rank(CaseFind))))
+    )
+    & ViewContext
+    & Laws = RemainingLaws(
+        Laws(Rulebook)
+        & Ranks = (Ranks then List(CaseFinds & (CaseFind -> Rank = Rank(CaseFind))))
+      )
+  )
+  CaseFinds = CaseFinds(
+    Types = CasesOf(Lexicon(Rulebook) & Title = CollectionName)
+    & ViewContext = BareContext(CollectionName & Rulebook & Title(Task))
+  )
+  CasesEntries = List(CaseFinds & (CaseFind -> CaseEntries = CaseEntries(CaseFind)))
+  CollectionLaws = CollectionLaws(
+    CollectionName
+    & SizeGap = CheckedGap(CollectionName & GapClaims(BoundNotes))
+    & JoinedFields(ViewContext)
+    & OrderField(BoundNotes)
+    & Ranks(AllNotices = ReadNotices)
+    & TaskGoals = TaskGoals(
+        FiledNotices(AllNotices = ReadNotices)
+        & CasesEntries
+        & Task
+        & Tasks = Filtered(Tasks(Rulebook) & IsServing(CollectionName & Rulebook & Task))
+        & ViewedField = ViewedField(JoinedFields(ViewContext))
+      )
+    & CasesEntries
+  )
+  CollectionName = Text(Stem(Named(Type = FirstType(Types = InputTypes(Task)))))
+  ReadNotices = ReadNotices(
+    AllNotices = AllNotices(FiledNotices = Map(Text & Notices)() & Ranks(BoundNotes))
+    & Laws = Filtered(
+        RemainingLaws(Laws(Rulebook) & Ranks(BoundNotes))
+        & IsForeign(ViewContext & Law) = False
+      )
+    & ViewContext = OrderedContext(BoundNotes & ViewContext)
+    & CasesEntries
+  )
+  ViewContext = ViewContext(
+    BareContext(CollectionName & Rulebook & Title(Task))
+    & JoinedFields = Folded(
+        CasesEntries
+        & JoinedFields = List(Text)()
+        & (CaseEntries & JoinedFields -> JoinedFields
+            JoinedFields = GroupWords(Text) when First(GroupsOnly(EntryWords(CaseEntries))) = Text
+            JoinedFields = JoinedFields when First(GroupsOnly(EntryWords(CaseEntries))) = Nothing
+          )
+      )
+  )
+
+Types & ViewContext -> CaseFinds | Refusal
+  CaseFinds
+    = CaseFind(
+          Rank(Law)
+          & CaseEntries = CaseEntries(
+              EntryWords = EntryWords(KeyCase = "" & ViewContext & Term = Answer(Law))
+              & Title = VariantName
+            )
+        )
+        then CaseFinds(ViewContext & Types = Skipped(Types & 1))
+    when First(Types) = Type & First(VariantPrecepts) = Law
+  CaseFinds = List() when First(Types) = Nothing
+  Refusal = "no law gives the {Title(ViewContext)} of {VariantName}"
+    when First(Types) = Type & First(VariantPrecepts) = Nothing
+  VariantName = Stem(Named(Type)) when First(Types) = Type
+  VariantPrecepts = VariantPrecepts(Laws(Rulebook(ViewContext)) & Title(ViewContext) & VariantName)
+    when First(Types) = Type
+
+VariantName = Text
+VariantPrecepts = Laws
+ViewedField = Index

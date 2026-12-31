@@ -1,0 +1,85 @@
+ByteRange & ByteRanges & Highest & Lowest & OtherRange & RangeUnion from solved.grammar
+Index & LoneArgument & PackedTerm & PackedTerms & Task from solved
+Packed & WordExpr from core
+Title from kinds
+
+EdgeTitle = Text
+FixedBytes = ByteRanges
+IsAroundEdge = Bool
+IsInsideEdge = Bool
+IsOneShorter = Bool
+IsTrim = Bool
+OneByteShapes = ByteRanges
+
+PackedTerms -> EdgeTitle
+  EdgeTitle = ""
+    when IsAroundEdge & PackedTerm(Index = 1 & PackedTerms) != PackedTerm(Index = 4 & PackedTerms)
+  EdgeTitle = ""
+    when IsAroundEdge = False
+      & IsInsideEdge
+      & PackedTerm(Index = 2 & PackedTerms) != PackedTerm(Index = 3 & PackedTerms)
+  EdgeTitle = "" when IsAroundEdge = False & IsInsideEdge = False
+  EdgeTitle = PackedTerm(Index = 1 & PackedTerms)
+    when IsAroundEdge & PackedTerm(Index = 1 & PackedTerms) = PackedTerm(Index = 4 & PackedTerms)
+  EdgeTitle = PackedTerm(Index = 2 & PackedTerms)
+    when IsAroundEdge = False
+      & IsInsideEdge
+      & PackedTerm(Index = 2 & PackedTerms) = PackedTerm(Index = 3 & PackedTerms)
+  IsAroundEdge
+    = (PackedTerm(Index = 2 & PackedTerms) = "String"
+         & PackedTerm(Index = 3 & PackedTerms) = "String")
+  IsInsideEdge
+    = (PackedTerm(Index = 1 & PackedTerms) = "String"
+         & PackedTerm(Index = 4 & PackedTerms) = "String")
+
+ShapeLaw & Task -> IsOneShorter
+  IsOneShorter
+    = (Length(Sketch(ShapeLaw)) = 2
+         & Packed(Expr = LoneArgument) = Packed(Expr = WordExpr(Title = "String")))
+    when LoneArgument(Expr = StatedAnswer(ShapeLaw) & Title(Task)) = LoneArgument
+  IsOneShorter = False when LoneArgument(Expr = StatedAnswer(ShapeLaw) & Title(Task)) = Nothing
+
+ShapeLaws & Task & TextTables -> TrimmedBytes | Nothing
+  EdgeTitle = EdgeTitle(
+    PackedTerms = Folded(
+      ShapeLaws
+      & PackedTerms = List(Text)()
+      & (PackedTerms & ShapeLaw -> PackedTerms = PackedTerms then HoleNames(Sketch(ShapeLaw)))
+    )
+  )
+  IsTrim
+    = (Length(Filtered(ShapeLaws & IsOneShorter(ShapeLaw & Task) = False)) = 0
+         & Length(ShapeLaws) = 2
+         & Text(EdgeTitle) != "")
+  Nothing when IsTrim = False
+  TrimmedBytes = TrimmedBytes(Sketches = Value(Key = Text(EdgeTitle) & Map = ShapesByTitle(TextTables)))
+    when IsTrim
+
+Sketch -> FixedBytes
+  FixedBytes = Folded(
+    Sketch
+    & FixedBytes = List(ByteRange)()
+    & (FixedBytes & SketchPart -> FixedBytes = FixedBytes then FixedBytes(SketchPart))
+  )
+
+SketchPart -> FixedBytes
+  FixedBytes = List() when SketchPart != FixedByte
+  FixedBytes = List(ByteRange(Highest = FixedByte & Lowest = FixedByte)) when SketchPart = FixedByte
+
+Sketches -> TrimmedBytes | Nothing
+  Nothing when Length(OneByteShapes) != Length(Sketches)
+  OneByteShapes = Folded(
+    Filtered(Sketches & Length(Sketch) = 1)
+    & OneByteShapes = List(ByteRange)()
+    & (OneByteShapes & Sketch -> OneByteShapes = OneByteShapes then FixedBytes(Sketch))
+  )
+  TrimmedBytes = Folded(
+    OneByteShapes
+    & TrimmedBytes = List(ByteRange)()
+    & (ByteRange & TrimmedBytes -> TrimmedBytes
+        = RangeUnion(ByteRanges = TrimmedBytes & OtherRange = ByteRange)
+      )
+  )
+    when Length(OneByteShapes) = Length(Sketches)
+
+TrimmedBytes = ByteRanges

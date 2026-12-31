@@ -1,0 +1,92 @@
+Decimal & Place -> DecimalPoint
+  DecimalPoint = DecimalPoint(Decimal & Place = Place + 1)
+    when Byte != 46 & ByteAt(Decimal & Place) = Byte
+  DecimalPoint = Place when Byte = 46 & ByteAt(Decimal & Place) = Byte
+  DecimalPoint = Place when ByteAt(Decimal & Place) = Nothing
+
+Decimal -> FloatCode
+  FloatCode = FloatCode(
+    Numeral = "{Substring(Decimal & From = 1 & To = DecimalPoint(Decimal & Place = 1) - 1)}{
+      Substring(Decimal & From = DecimalPoint(Decimal & Place = 1) + 1 & To = Length(Decimal))
+    }"
+    & Places = Length(Decimal) - DecimalPoint(Decimal & Place = 1)
+  )
+
+DecimalPoint = Int
+FloatCode = Code
+IsExact = Bool
+Magnitude = Int
+Mantissa = Int
+
+Mantissa & Places -> FloatCode
+  FloatCode
+    = 66
+        then SignedCode(Mantissa)
+        then 185
+        then 66
+        then SignedCode(TenPower(Places & Running = 1))
+        then 185
+        then 163
+    when (Mantissa <= 9007199254740992 | Places <= 0) & 0 <= Places <= 18 & Places != 0
+  FloatCode = 66 then SignedCode(Mantissa) then 185 then List()
+    when (Mantissa <= 9007199254740992 | Places <= 0) & 0 <= Places <= 18 & Places = 0
+  FloatCode = 66 then SignedCode(Mantissa) then 185 then PowerCode(Places) then 162
+    when 0 - 22 <= Places < 0 & IsExact(Mantissa)
+  FloatCode = List() when ((Mantissa > 9007199254740992 & Places > 0) | Places > 18) & Places >= 0
+  FloatCode = List() when (IsExact(Mantissa) = False | Places < 0 - 22) & Places < 0
+
+Mantissa -> IsExact
+  IsExact = False when Mantissa > 9007199254740992 & Remainder(Mantissa & 2) != 0
+  IsExact = IsExact(Mantissa = Quotient(Mantissa & 2))
+    when Mantissa > 9007199254740992 & Remainder(Mantissa & 2) = 0
+  IsExact = True when Mantissa <= 9007199254740992
+
+Numeral = Text
+
+Numeral & Place & Running -> Magnitude | Nothing
+  Magnitude = Magnitude(Numeral & Place = Place + 1 & Running = Running * 10 + (Byte - 48))
+    when (Byte <= 55 | Running != 922337203685477580)
+      & ByteAt(Numeral & Place) = Byte
+      & Running <= 922337203685477580
+  Magnitude = Running when ByteAt(Numeral & Place) = Nothing
+  Nothing
+    when ((Byte > 55 & Running = 922337203685477580) | Running > 922337203685477580)
+      & ByteAt(Numeral & Place) = Byte
+
+Numeral & Places -> FloatCode
+  FloatCode = FloatCode(
+    Numeral = Substring(Numeral & From = 1 & To = Length(Numeral) - 1)
+    & Places = Places - 1
+  )
+    when Length(Numeral) > 1 & Substring(Numeral & From = Length(Numeral) & To = Length(Numeral)) = "0"
+  FloatCode = FloatCode(Mantissa = Int & Places)
+    when (Length(Numeral) <= 1
+         | Substring(Numeral & From = Length(Numeral) & To = Length(Numeral)) != "0")
+      & Magnitude(Numeral & Place = 1 & Running = 0) = Int
+  FloatCode = List()
+    when (Length(Numeral) <= 1
+         | Substring(Numeral & From = Length(Numeral) & To = Length(Numeral)) != "0")
+      & Magnitude(Numeral & Place = 1 & Running = 0) = Nothing
+
+Places = Int
+
+Places & Running -> TenPower
+  TenPower = Running when Places = 0
+  TenPower = TenPower(Places = Places - 1 & Running = Running * 10) when Places != 0
+
+Places -> PowerCode
+  PowerCode
+    = 66
+        then SignedCode(TenPower(Places = 18 & Running = 1))
+        then 185
+        then 66
+        then SignedCode(TenPower(Places = 0 - (Places + 18) & Running = 1))
+        then 185
+        then 162
+    when Places < 0 - 18
+  PowerCode = 66 then SignedCode(TenPower(Places = 0 - Places & Running = 1)) then 185
+    when Places >= 0 - 18
+
+PowerCode = Code
+Running = Int
+TenPower = Int

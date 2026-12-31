@@ -1,0 +1,179 @@
+AddedFactor = Formula
+
+AddedFactor & Formulas -> WithFactor
+  WithFactor
+    = Filtered(Formulas & FormulaText(Formula) <= FormulaText(Formula = AddedFactor))
+        then AddedFactor
+        then Filtered(Formulas & FormulaText(Formula) > FormulaText(Formula = AddedFactor))
+
+AddedTimes = TermSum
+
+BigInt & Formulas -> SumTerm
+  SumTerm = SumTerm(BigInt & Formulas & FormulaText = FormulasText(Formulas))
+
+DividedSum = TermSum
+DivisorInt = Int
+
+DivisorInt & TermSum -> DividedSum | Nothing
+  DividedSum = List(
+    TermSum
+    & (SumTerm -> SumTerm
+        = SumTerm(
+            SumTerm
+            & BigInt = Quotiented(SignedDivision(BigInt(SumTerm) & OtherNumber = BigIntOf(Int = DivisorInt)))
+          )
+      )
+  )
+    when IsDivisible(DivisorInt & TermSum)
+  Nothing when IsDivisible(DivisorInt & TermSum) = False
+
+DivisorInt & TermSum -> IsDivisible
+  IsDivisible = (Length(
+     Filtered(
+       TermSum
+       & IsZero(
+           BigInt = Rest(SignedDivision(BigInt(SumTerm) & OtherNumber = BigIntOf(Int = DivisorInt)))
+         ) = False
+     )
+   ) = 0)
+
+Formula & Swaps -> SwappedFormula
+  MatchingSwaps = Filtered(Swaps & FormulaText(Formula = Original(Swap)) = FormulaText(Formula))
+  SwappedFormula = SumOf(Formula) when First(MatchingSwaps) = Nothing
+  SwappedFormula = TermSum(Swap) when First(MatchingSwaps) = Swap
+
+Formula -> SumOf
+  SumOf = List() when Form(Formula) = NumberForm & FormulaNumber(Formula) = 0
+  SumOf = List(SumTerm(BigInt = BigIntOf(1) & Formulas = List(Formula)))
+    when Form(Formula) != NumberForm
+  SumOf = List(SumTerm(BigInt = BigIntOf(Int = FormulaNumber(Formula)) & Formulas = List(Formula)()))
+    when Form(Formula) = NumberForm & FormulaNumber(Formula) != 0
+
+IsDivisible = Bool
+LikeTerms = TermSum
+
+LikeTerms & NewTerm -> MergedTerm
+  MergedTerm = List() when IsZero(BigInt = SharedNumber)
+  MergedTerm = List(SumTerm(SumTerm = NewTerm & BigInt = SharedNumber))
+    when IsZero(BigInt = SharedNumber) = False
+  SharedNumber = Folded(
+    LikeTerms
+    & SharedNumber = BigInt(SumTerm = NewTerm)
+    & (SharedNumber & SumTerm -> SharedNumber
+        = BigSum(BigInt(SumTerm) & OtherNumber = SharedNumber)
+      )
+  )
+
+MatchingSwaps = Swaps
+MergedTerm = TermSum
+NewTerm = SumTerm
+
+NewTerm & TermSum -> WithTerm
+  WithTerm
+    = Filtered(TermSum & FormulaText(SumTerm) < FormulaText(SumTerm = NewTerm))
+        then MergedTerm(
+               NewTerm
+               & LikeTerms = Filtered(TermSum & FormulaText(SumTerm) = FormulaText(SumTerm = NewTerm))
+             )
+        then Filtered(TermSum & FormulaText(SumTerm) > FormulaText(SumTerm = NewTerm))
+
+Original = Formula
+OtherSum = TermSum
+
+OtherSum & SumTerm -> TimesTerm
+  TimesTerm = Folded(
+    OtherSum
+    & TimesTerm = List(SumTerm)()
+    & (OtherTerm & TimesTerm -> TimesTerm
+        = WithTerm(NewTerm = TermsProduct(SumTerm & OtherTerm) & TermSum = TimesTerm)
+      )
+  )
+
+OtherSum & TermSum & Times -> AddedTimes
+  AddedTimes = Folded(
+    TermSum
+    & AddedTimes = OtherSum
+    & (AddedTimes & SumTerm -> AddedTimes
+        = WithTerm(
+            SumTerm = SumTerm(
+              SumTerm
+              & BigInt = BigProduct(BigInt(SumTerm) & OtherNumber = BigIntOf(Int = Times))
+            )
+            & TermSum = AddedTimes
+          )
+      )
+  )
+
+OtherSum & TermSum -> SumsProduct
+  SumsProduct = Folded(
+    TermSum
+    & SumsProduct = List(SumTerm)()
+    & (SumTerm & SumsProduct -> SumsProduct
+        = AddedTimes(OtherSum = SumsProduct & TermSum = TimesTerm(OtherSum & SumTerm) & Times = 1)
+      )
+  )
+
+OtherTerm = SumTerm
+
+OtherTerm & SumTerm -> TermsProduct
+  TermsProduct = SumTerm(
+    BigInt = BigProduct(BigInt(SumTerm) & OtherNumber = BigInt(SumTerm = OtherTerm))
+    & Formulas = Folded(
+        Formulas(SumTerm = OtherTerm)
+        & WithFactor = Formulas(SumTerm)
+        & (Formula & WithFactor -> WithFactor
+            = WithFactor(AddedFactor = Formula & Formulas = WithFactor)
+          )
+      )
+  )
+
+SharedNumber = BigInt
+SumOf = TermSum
+SumTerm = BigInt & FormulaText & Formulas
+
+SumTerm & Swaps -> SwappedTerm
+  SwappedTerm = Folded(
+    Formulas(SumTerm)
+    & SwappedTerm = List(SumTerm(BigInt(SumTerm) & Formulas = List(Formula)()))
+    & (Formula & SwappedTerm -> SwappedTerm
+        = SumsProduct(OtherSum = SwappedTerm & TermSum = SwappedFormula(Formula & Swaps))
+      )
+  )
+
+SumTextOf = Text
+SumsProduct = TermSum
+Swap = Original & TermSum
+SwappedFormula = TermSum
+SwappedTerm = TermSum
+Swaps = List(Swap)
+
+Swaps & TermSum -> WithSwaps
+  WithSwaps = Folded(
+    TermSum
+    & WithSwaps = List(SumTerm)()
+    & (SumTerm & WithSwaps -> WithSwaps
+        = AddedTimes(OtherSum = WithSwaps & TermSum = SwappedTerm(SumTerm & Swaps) & Times = 1)
+      )
+  )
+    when Length(Swaps) != 0
+  WithSwaps = TermSum when Length(Swaps) = 0
+
+TermSum = List(SumTerm)
+
+TermSum -> SumTextOf
+  SumTextOf = Folded(
+    TermSum
+    & SumTextOf = ""
+    & (SumTerm & SumTextOf -> SumTextOf
+        = "{SumTextOf}{FormulaText(SumTerm)} {
+            NumberText(FormulaNumber = HighPart(BigInt(SumTerm)))
+          }{NumberText(FormulaNumber = LowPart(BigInt(SumTerm)))}"
+      )
+  )
+
+TermsProduct = SumTerm
+Times = Int
+TimesTerm = TermSum
+WithFactor = Formulas
+WithSwaps = TermSum
+WithTerm = TermSum

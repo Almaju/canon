@@ -1,7 +1,7 @@
-Bays from solved
+Indexes from solved
 TypeFacts from solved.orchard
 
-BarredOps = Bays
+BarredOps = Indexes
 IsLearning = Bool
 LiftLine = Text
 Nesting = Int

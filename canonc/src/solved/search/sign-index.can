@@ -1,0 +1,16 @@
+Index from solved
+
+ClearIndex = Index
+
+Index & Text & WantedCode -> ClearIndex
+  ClearIndex = ClearIndex(Index = Index + 1 & Text & WantedCode)
+    when Index <= Length(Text) & SignCode(Index & Text) = Int(WantedCode)
+  ClearIndex = Index when Index > Length(Text) | SignCode(Index & Text) != Int(WantedCode)
+
+Index & Text & WantedCode -> SignIndex
+  SignIndex = Index when Index > Length(Text) | SignCode(Index & Text) = Int(WantedCode)
+  SignIndex = SignIndex(Index = Index + 1 & Text & WantedCode)
+    when Index <= Length(Text) & SignCode(Index & Text) != Int(WantedCode)
+
+SignIndex = Index
+WantedCode = Int

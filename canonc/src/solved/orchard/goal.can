@@ -1,0 +1,50 @@
+Index from solved
+JoinedText & Mark & Texts from written
+Number from canonc
+Title from kinds
+
+CaseSize = SizeTerms & Title
+CaseSizes = List(CaseSize)
+
+CaseSizes -> GoalKey
+  GoalKey = JoinedText(
+    Mark = ","
+    & Texts = List(
+        CaseSizes
+        & (CaseSize -> Text
+            = "{Title(CaseSize)} {
+                JoinedText(
+                  Mark = " "
+                  & Texts = List(
+                      SizeTerms(CaseSize)
+                      & (SizeTerm -> Text
+                          = "{IsAdded(SizeTerm)}{Index(SizeTerm)}{Number(SizeTerm)}"
+                        )
+                    )
+                )
+              }"
+          )
+      )
+  )
+
+Goal = CaseSizes & Index & Meaning & MeaningKind & MissMeaning
+
+Goal -> GoalKey
+  GoalKey = "{MeaningKind(Goal)}|{Index(Goal)}|{MeaningKind(Meaning(Goal))}|{
+    JoinedText(Mark = "," & Texts = EntryWords(Meaning(Goal)))
+  }|{GoalKey(CaseSizes(Goal))}"
+
+GoalKey = Text
+IsAdded = Bool
+MissMeaning = Meaning
+SizeTerm = Index & IsAdded & Number
+SizeTerms = List(SizeTerm)
+
+Text -> Goal
+  Goal = Goal(
+    CaseSizes = List()
+    & Index = 0
+    & Meaning = Meaning(EntryWords = List() & MeaningKind = "")
+    & MeaningKind = Text
+    & MissMeaning = Meaning(EntryWords = List() & MeaningKind = "")
+  )

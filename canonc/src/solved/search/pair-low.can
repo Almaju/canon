@@ -1,6 +1,6 @@
-Bay from solved
+Index from solved
 
-Bay & Text -> PairLow
-  PairLow = SignCode(Bay = Bay * 2 - 1 & Text) - 40
+Index & Text -> PairLow
+  PairLow = SignCode(Index = Index * 2 - 1 & Text) - 40
 
 PairLow = Int

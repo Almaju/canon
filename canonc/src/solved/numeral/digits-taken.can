@@ -1,0 +1,197 @@
+Absolute = Int
+AllTermsAdded = PlainFormulas
+
+Base & Formula & HighSum & ValueSpan -> DigitsTaken
+  DigitsTaken = List(
+    DigitTaken(
+      CarriedOver = ConstantFormula(FormulaNumber = RoundedDown(Base & LeftNumber = Least(ValueSpan)))
+      & HighSum
+      & UnitDigit = WithNumberTaken(
+          Formula
+          & FormulaNumber = RoundedDown(Base & LeftNumber = Least(ValueSpan)) * Base
+        )
+    )
+  )
+    when RoundedDown(Base & LeftNumber = Least(ValueSpan)) = RoundedDown(Base & LeftNumber = Highest(ValueSpan))
+  DigitsTaken = List(
+    DigitTaken(
+      CarriedOver = PairFormula(
+        Form = DivideForm
+        & LeftSide = Formula
+        & RightSide = ConstantFormula(FormulaNumber = Base)
+      )
+      & HighSum
+      & UnitDigit = PairFormula(
+          Form = LeftoverForm
+          & LeftSide = Formula
+          & RightSide = ConstantFormula(FormulaNumber = Base)
+        )
+    )
+  )
+    when Least(ValueSpan) >= 0
+      & RoundedDown(Base & LeftNumber = Least(ValueSpan))
+          != RoundedDown(Base & LeftNumber = Highest(ValueSpan))
+  DigitsTaken = List()
+    when Least(ValueSpan) < 0
+      & RoundedDown(Base & LeftNumber = Least(ValueSpan))
+          != RoundedDown(Base & LeftNumber = Highest(ValueSpan))
+
+BigInt -> SignKind
+  SignKind = MinusForm when IsBelowZero(BigInt)
+  SignKind = PlusForm when IsBelowZero(BigInt) = False
+
+CarriedOver = Formula
+DigitTaken = CarriedOver & HighSum & UnitDigit
+DigitsTaken = List(DigitTaken)
+FirstTermFormulas = PlainFormulas
+
+Formula & FormulaNumber -> WithNumberTaken
+  WithNumberTaken = Formula when FormulaNumber = 0
+  WithNumberTaken = PairFormula(
+    Form = PlusForm
+    & LeftSide = Formula
+    & RightSide = ConstantFormula(FormulaNumber = 0 - FormulaNumber)
+  )
+    when FormulaNumber < 0
+  WithNumberTaken = PairFormula(Form = MinusForm & LeftSide = Formula & RightSide = ConstantFormula(FormulaNumber))
+    when FormulaNumber > 0
+
+Formula & Goal & KnownFacts -> WhenSmall
+  WhenSmall = List() when IsSmall(Span = ValueSpan(Formula & KnownFacts & Goal)) = False
+  WhenSmall = List(Formula) when IsSmall(Span = ValueSpan(Formula & KnownFacts & Goal))
+
+Formulas & Goal & KnownFacts -> ProductFormulas
+  ProductFormulas = Folded(
+    Skipped(Formulas & 1)
+    & ProductFormulas = WhenSmall(Formula = FirstFormula(Formulas) & KnownFacts & Goal)
+    & (Formula & ProductFormulas -> ProductFormulas
+        ProductFormulas = List() when Length(ProductFormulas) = 0
+        ProductFormulas = WhenSmall(
+          Formula = PairFormula(
+            Form = TimesForm
+            & LeftSide = FirstFormula(Formulas = ProductFormulas)
+            & RightSide = Formula
+          )
+          & KnownFacts
+          & Goal
+        )
+          when Length(ProductFormulas) != 0
+      )
+  )
+
+Goal & KnownFacts & PlainFormulas & PositiveFirst -> AllTermsAdded
+  AllTermsAdded = AllTermsAdded(
+    PlainFormulas = WithTermFormula(KnownFacts & SumTerm & Goal & PlainFormulas)
+    & KnownFacts
+    & Goal
+    & PositiveFirst = Skipped(PositiveFirst & 1)
+  )
+    when First(PositiveFirst) = SumTerm & Length(PlainFormulas) != 0
+  AllTermsAdded = PlainFormulas when First(PositiveFirst) = Nothing | Length(PlainFormulas) = 0
+
+Goal & KnownFacts & PlainFormulas & SumTerm -> WithTermFormula
+  WithTermFormula = List() when Length(TermFormulas(KnownFacts & SumTerm & Goal)) = 0
+  WithTermFormula = WhenSmall(
+    Formula = PairFormula(
+      Form = SignKind(BigInt(SumTerm))
+      & LeftSide = FirstFormula(Formulas = PlainFormulas)
+      & RightSide = FirstFormula(Formulas = TermFormulas(KnownFacts & SumTerm & Goal))
+    )
+    & KnownFacts
+    & Goal
+  )
+    when Length(TermFormulas(KnownFacts & SumTerm & Goal)) != 0
+
+Goal & KnownFacts & SumTerm -> FirstTermFormulas
+  FirstTermFormulas = TermFormulas(KnownFacts & SumTerm & Goal)
+    when IsBelowZero(BigInt(SumTerm)) = False
+  FirstTermFormulas = WithTermFormula(
+    KnownFacts
+    & SumTerm
+    & Goal
+    & PlainFormulas = List(ConstantFormula(FormulaNumber = 0))
+  )
+    when IsBelowZero(BigInt(SumTerm))
+
+Goal & KnownFacts & SumTerm -> TermFormulas
+  Absolute = NearestInt(BigInt = BigAbsolute(BigInt(SumTerm)))
+  TermFormulas = List()
+    when (IsOverNumbers(Formulas(SumTerm) & Goal) = False
+         | Length(ProductFormulas(Formulas(SumTerm) & KnownFacts & Goal)) = 0)
+      & Length(Formulas(SumTerm)) != 0
+  TermFormulas = ProductFormulas(Formulas(SumTerm) & KnownFacts & Goal)
+    when Absolute = 1
+      & IsOverNumbers(Formulas(SumTerm) & Goal)
+      & Length(Formulas(SumTerm)) != 0
+      & Length(ProductFormulas(Formulas(SumTerm) & KnownFacts & Goal)) != 0
+  TermFormulas = WhenSmall(
+    Formula = PairFormula(
+      Form = TimesForm
+      & LeftSide = FirstFormula(Formulas = ProductFormulas(Formulas(SumTerm) & KnownFacts & Goal))
+      & RightSide = ConstantFormula(FormulaNumber = Absolute)
+    )
+    & KnownFacts
+    & Goal
+  )
+    when Absolute != 1
+      & IsOverNumbers(Formulas(SumTerm) & Goal)
+      & Length(Formulas(SumTerm)) != 0
+      & Length(ProductFormulas(Formulas(SumTerm) & KnownFacts & Goal)) != 0
+  TermFormulas = WhenSmall(Formula = ConstantFormula(FormulaNumber = Absolute) & KnownFacts & Goal)
+    when Length(Formulas(SumTerm)) = 0
+
+Goal & KnownFacts & TermSum -> DigitsTaken
+  DigitsTaken = DigitsTaken(
+    Formula = FirstFormula(Formulas = LowFormulas)
+    & HighSum = DividedSum
+    & ValueSpan = ValueSpan(Formula = FirstFormula(Formulas = LowFormulas) & KnownFacts & Goal)
+    & Base(Goal)
+  )
+    when DividedSum(DivisorInt = Base(Goal) & TermSum = HighTerms(TermSum & Goal)) = DividedSum
+      & Length(PlainFormulas(KnownFacts & TermSum = LowTerms(TermSum & Goal) & Goal)) != 0
+  DigitsTaken = List()
+    when DividedSum(DivisorInt = Base(Goal) & TermSum = HighTerms(TermSum & Goal)) = Nothing
+      | Length(PlainFormulas(KnownFacts & TermSum = LowTerms(TermSum & Goal) & Goal)) = 0
+  LowFormulas = PlainFormulas(KnownFacts & TermSum = LowTerms(TermSum & Goal) & Goal)
+
+Goal & KnownFacts & TermSum -> PlainFormulas
+  PlainFormulas = AllTermsAdded(
+    PlainFormulas = FirstTermFormulas(KnownFacts & SumTerm & Goal)
+    & KnownFacts
+    & Goal
+    & PositiveFirst = Skipped(PositiveFirst(TermSum) & 1)
+  )
+    when First(PositiveFirst(TermSum)) = SumTerm
+  PlainFormulas = List(ConstantFormula(FormulaNumber = 0))
+    when First(PositiveFirst(TermSum)) = Nothing
+
+Goal & TermSum -> HighTerms
+  HighTerms = Filtered(TermSum & IsOverNumbers(Formulas(SumTerm) & Goal) = False)
+
+Goal & TermSum -> LowTerms
+  LowTerms = Filtered(TermSum & IsOverNumbers(Formulas(SumTerm) & Goal))
+
+HighSum = TermSum
+HighTerms = TermSum
+LowFormulas = PlainFormulas
+LowTerms = TermSum
+PlainFormulas = Formulas
+PositiveFirst = TermSum
+ProductFormulas = PlainFormulas
+SignKind = Form
+TermFormulas = PlainFormulas
+
+TermSum -> PositiveFirst
+  PositiveFirst
+    = Filtered(TermSum & (IsBelowZero(BigInt(SumTerm)) = False & Length(Formulas(SumTerm)) != 0))
+        then Filtered(
+               TermSum
+               & (IsBelowZero(BigInt(SumTerm)) = False & Length(Formulas(SumTerm)) = 0)
+             )
+        then Filtered(TermSum & (IsBelowZero(BigInt(SumTerm)) & Length(Formulas(SumTerm)) != 0))
+        then Filtered(TermSum & (IsBelowZero(BigInt(SumTerm)) & Length(Formulas(SumTerm)) = 0))
+
+UnitDigit = Formula
+WhenSmall = PlainFormulas
+WithNumberTaken = Formula
+WithTermFormula = PlainFormulas

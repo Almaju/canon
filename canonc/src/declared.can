@@ -1,49 +1,42 @@
-Gathered & Item from canonc
-
-Beheld = Typedef
+Item from canonc
 
 Catalog & Items & Named -> Declared
   Declared = Nothing
-    when Beheld(Items & Named & Seating) = Nothing
+    when FoundTypedef(Items & Named & KeyPlaces) = Nothing
       & Named != ("Html" | "Json")
       & Stem(Named) != ("From" | "Option" | "Result" | "Run" | "To")
   Declared = Typedef
-    when Beheld(Items & Named & Seating) = Typedef
+    when FoundTypedef(Items & Named & KeyPlaces) = Typedef
       & Named != ("Html" | "Json")
       & Stem(Named) != ("From" | "Option" | "Result" | "Run" | "To")
-  Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("From"))
+  Declared = Typedef(Shape = Factors(List(PlainType("Int"))) & Type = PlainType("From"))
     when Named != ("Html" | "Json") & Stem(Named) = "From"
-  Declared = Typedef(Shape = Factors(List(Plain("Int"))) & Type = Plain("To"))
+  Declared = Typedef(Shape = Factors(List(PlainType("Int"))) & Type = PlainType("To"))
     when Named != ("Html" | "Json") & Stem(Named) = "To"
-  Declared = Typedef(Shape = Factors(List(Plain("String"))) & Type = Plain("Html"))
+  Declared = Typedef(Shape = Factors(List(PlainType("String"))) & Type = PlainType("Html"))
     when Named = "Html"
-  Declared = Typedef(Shape = Factors(List(Plain("String"))) & Type = Plain("Json"))
+  Declared = Typedef(Shape = Factors(List(PlainType("String"))) & Type = PlainType("Json"))
     when Named = "Json"
-  Declared = Typedef(Shape = Variants(Plain("Err") then Plain("Ok")) & Type = Plain("Result"))
+  Declared = Typedef(Shape = Variants(PlainType("Err") then PlainType("Ok")) & Type = PlainType("Result"))
     when Named != ("Html" | "Json") & Stem(Named) = "Result"
-  Declared = Typedef(Shape = Variants(Plain("Err") then Plain("Ok")) & Type = Plain("Run"))
+  Declared = Typedef(Shape = Variants(PlainType("Err") then PlainType("Ok")) & Type = PlainType("Run"))
     when Named != ("Html" | "Json") & Stem(Named) = "Run"
-  Declared = Typedef(Shape = Variants(Plain("None") then Plain("Some")) & Type = Plain("Option"))
+  Declared = Typedef(Shape = Variants(PlainType("None") then PlainType("Some")) & Type = PlainType("Option"))
     when Named != ("Html" | "Json") & Stem(Named) = "Option"
-  Seating = Seating(Key = "{Named}=" & Roster(Catalog))
+  KeyPlaces = KeyPlaces(Key = "{Named}=" & NameTree(Catalog))
 
 Declared = Nothing | Typedef
+FoundTypedef = Typedef
 
-Items & Named & Seating -> Beheld | Nothing
-  Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
-    when At(Items & Gathered) = Item
-      & First(Seating) = Gathered
-      & Item = Typedef
-      & Named(Type(Typedef)) != Named
-  Beheld = Beheld(Items & Named & Seating = Skipped(Seating & 1))
-    when At(Items & Gathered) = Item & First(Seating) = Gathered & Item = (Arrow | Signature)
-  Beheld = Typedef
-    when At(Items & Gathered) = Item
-      & First(Seating) = Gathered
-      & Item = Typedef
-      & Named(Type(Typedef)) = Named
+Items & KeyPlaces & Named -> FoundTypedef | Nothing
+  FoundTypedef = FoundTypedef(Items & Named & KeyPlaces = Skipped(KeyPlaces & 1))
+    when At(Items & Nth) = Item & First(KeyPlaces) = Nth & Item = (Arrow | Signature)
+  FoundTypedef = FoundTypedef(Items & Named & KeyPlaces = Skipped(KeyPlaces & 1))
+    when At(Items & Nth) = Item & First(KeyPlaces) = Nth & Item = Typedef & Named(Type(Typedef)) != Named
+  FoundTypedef = Typedef
+    when At(Items & Nth) = Item & First(KeyPlaces) = Nth & Item = Typedef & Named(Type(Typedef)) = Named
 
-Plain = Type
+PlainType = Type
 
-Text -> Plain
-  Plain = Type(Exponent = 1 & Named = Text & Types = List())
+Text -> PlainType
+  PlainType = Type(Exponent = 1 & Named = Text & Types = List())

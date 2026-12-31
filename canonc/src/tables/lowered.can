@@ -1,5 +1,5 @@
 Binding & Bindings & Glossary & Inferred & IsPrimitive & IsStated & Kind & Known & Scope & Simple & Title from kinds
-Head & IsName & Law & LawNodes & Laws & Node & Nodes & Passage & SwappedLaw from written
+Head & IsName & Law & LawNodes & Laws & Node & Nodes & Passage & SwappedLaw & Swaps from written
 
 Glossary & Law & Passage & Scope -> Widened
   Widened = Scope when IsDefinition(Law & Passage) = False & Meaning(Law) = Node

@@ -1,0 +1,227 @@
+Arguments & Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Inputs & Markup & Match & Method & Number & Operand & Parameters & Pattern & Patterns & Quoted & Returned & Stem & Step & Steps & Template & Type & Types & Variant & Word from canonc
+Built & FlatArguments & Packed & PartExpr & Piped & Plain & WordExpr from core
+JoinedText & Mark & Texts from written
+Title from kinds
+
+Answer = Term
+
+Arguments -> Terms
+  Terms = List(FlatArguments(Arguments) & (Expr -> Term = Term(Expr)))
+
+Arm -> ArmTitle
+  ArmTitle = "" when First(Patterns(Arm)) = Nothing
+  ArmTitle = "" when First(Patterns(Arm)) = Pattern & Pattern = (Number | Quoted)
+  ArmTitle = Stem(Named(Type = Variant)) when First(Patterns(Arm)) = Pattern & Pattern = Variant
+
+ArmTitle = Title
+
+Arms -> IsEachArmPlain
+  IsEachArmPlain = (Length(Filtered(Arms & (ArmTitle(Arm) = "" | Length(Body(Arm)) != 1))) = 0)
+
+Arrow -> PassageTerm
+  Inner = Term(Expr = OnlyExpr(Body(Arrow)))
+  PassageTerm = Term(
+    Expr = Expr(
+      Operand(
+        Arrow = Arrow(
+          Body = List(Expr(Inner))
+          & Inputs = List(Titles & (Title -> Type = Plain(Title & Types = List())))
+          & Parameters = List()
+          & Type = Plain(Title = "<elided>" & Types = List())
+        )
+      )
+      & Steps = List()
+    )
+    & TermKind = PassageKind
+    & Terms = List(Inner)
+    & Titles
+  )
+  Titles = List(Inputs(Arrow) & (Type -> Title = Stem(Named(Type))))
+
+Body -> OnlyExpr
+  OnlyExpr = Expr when First(Body) = Expr
+  OnlyExpr = WordExpr(Title = "Unit") when First(Body) = Nothing
+
+CallKind = Nothing
+CallOf = Term
+Claim = Term
+
+Expr & Step -> StepTerm
+  StepTerm = CallOf(Terms = (Term(Expr) then Terms(Arguments(Call))) & Title = Stem(Named(Type(Call))))
+    when Step = Call
+  StepTerm = CallOf(Terms = (Term(Expr) then Terms(Arguments(Method))) & Title = Stem(Named(Method)))
+    when Step = Method
+  StepTerm = MatchTerm(Match & Term(Expr)) when IsEachArmPlain(Arms = Match) & Step = Match
+  StepTerm = PartTerm(Term(Expr) & Title = Field) when Step = Field
+  StepTerm = UnknownTerm(Expr(Expr & Steps = (Steps(Expr) then Step)))
+    when IsEachArmPlain(Arms = Match) = False & Step = Match
+  StepTerm = UnknownTerm(Expr(Expr & Steps = (Steps(Expr) then Step))) when Step = Try
+
+Expr -> Term
+  Term = OperandTerm(Operand(Expr)) when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  Term = StepTerm(Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)) & Step)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+
+Expr -> UnknownTerm
+  UnknownTerm = Term(Expr & TermKind = UnknownKind & Terms = List() & Titles = List())
+
+FirstTerm = Term
+Inner = Term
+InnerCall = Term
+IsEachArmPlain = Bool
+IsNamed = Bool
+IsOpen = Bool
+IsSameTerm = Bool
+IsTrue = Bool
+LiteralKind = Nothing
+
+Match & Term -> MatchTerm
+  Bodies = List(Match & (Arm -> Term = Term(Expr = OnlyExpr(Body(Arm)))))
+  MatchTerm = Term(
+    Expr = Built(
+      Step(
+        Match = List(
+          Match
+          & (Arm -> Arm
+              = Arm(
+                  Body = List(Expr(Term(Expr = OnlyExpr(Body(Arm)))))
+                  & Patterns = List(Pattern(Variant = Plain(Title = ArmTitle(Arm) & Types = List())))
+                  & Returned = Nothing
+                )
+            )
+        )
+      )
+      & Expr(Term)
+    )
+    & TermKind = MatchKind
+    & Terms = (Term then Bodies)
+    & Titles = List(Match & (Arm -> Title = ArmTitle(Arm)))
+  )
+
+MatchTerm = Term
+NameTerm = Term
+
+Number -> NumberTerm
+  NumberTerm = Term(
+    Expr = Expr(Operand(Number) & Steps = List())
+    & TermKind = NumberKind
+    & Terms = List()
+    & Titles = List()
+  )
+
+NumberKind = Nothing
+NumberOf = Int
+NumberTerm = Term
+OnlyExpr = Expr
+
+Operand -> OperandTerm
+  OperandTerm = CallOf(Terms(Arguments(Call)) & Title = Stem(Named(Type(Call)))) when Operand = Call
+  OperandTerm = NameTerm(Title = Word) when Operand = Word
+  OperandTerm = NumberTerm(Number) when Operand = Number
+  OperandTerm = PassageTerm(Arrow) when Length(Body(Arrow)) = 1 & Operand = Arrow
+  OperandTerm = Term(
+    Expr = Expr(Operand & Steps = List())
+    & TermKind = LiteralKind
+    & Terms = List()
+    & Titles = List()
+  )
+    when Operand = (Decimal | Quoted)
+  OperandTerm = UnknownTerm(Expr(Operand & Steps = List()))
+    when (Length(Body(Arrow)) != 1 & Operand = Arrow) | Operand = (Datum | Markup | Template)
+
+OperandTerm = Term
+PartKind = Nothing
+PartTerm = Term
+PassageTerm = Term
+StepTerm = Term
+Term = Expr & TermKind & Terms & Titles
+
+Term & Title -> IsNamed
+  IsNamed = (TermKind(Term) = NameKind & Text(Title(Term)) = Text(Title))
+
+Term & Title -> PartTerm
+  PartTerm = Term(
+    Expr = PartExpr(Expr(Term) & Title)
+    & TermKind = PartKind
+    & Terms = List(Term)
+    & Titles = List(Title)
+  )
+
+Term -> IsOpen
+  IsOpen = False when TermKind(Term) = (LiteralKind | NumberKind | PassageKind)
+  IsOpen = IsOpen(Terms = Taken(Terms(Term) & 1)) when TermKind(Term) = MatchKind
+  IsOpen = IsOpen(Terms(Term)) when TermKind(Term) = (CallKind | PartKind)
+  IsOpen = True when TermKind(Term) = (NameKind | UnknownKind)
+
+Term -> IsTrue
+  IsTrue = (Length(Terms(Term)) = 0 & TermKind(Term) = CallKind & Title(Term) = "True")
+
+Term -> NumberOf
+  NumberOf = 0 when Operand(Expr(Term)) != Number
+  NumberOf = Number when Operand(Expr(Term)) = Number
+
+Term -> TermText
+  TermText = "{Encoded(Quoted)}" when Operand(Expr(Term)) = Quoted & TermKind(Term) = LiteralKind
+  TermText = "{JoinedText(Mark = " " & Texts = List(Terms(Term) & (Term -> Text = TermText(Term))))} {
+    Title(Term)
+  }"
+    when Int(Text = Title(Term)) = Int & TermKind(Term) = PartKind
+  TermText = "{NumberOf(Term)}" when TermKind(Term) = NumberKind
+  TermText = "{Title(Term)}" when TermKind(Term) = NameKind
+  TermText = "{Title(Term)}({
+    JoinedText(Mark = " & " & Texts = List(Terms(Term) & (Term -> Text = TermText(Term))))
+  })"
+    when (Int(Text = Title(Term)) = MalformedInt & TermKind(Term) = PartKind) | TermKind(Term) = CallKind
+  TermText = "…"
+    when (Operand(Expr(Term)) != (Decimal | Quoted) & TermKind(Term) = LiteralKind)
+      | TermKind(Term) = (MatchKind | PassageKind | UnknownKind)
+  TermText = Decimal when Operand(Expr(Term)) = Decimal & TermKind(Term) = LiteralKind
+
+Term -> Title
+  Title = "" when First(Titles(Term)) = Nothing
+  Title = Text(Title) when First(Titles(Term)) = Title
+
+Term 1 & Term 2 -> IsSameTerm
+  IsSameTerm = (Packed(Expr(Term 1)) = Packed(Expr(Term 2)))
+
+TermKind
+  = CallKind
+      | LiteralKind
+      | MatchKind
+      | NameKind
+      | NumberKind
+      | PartKind
+      | PassageKind
+      | UnknownKind
+
+TermText = Text
+Terms = List(Term)
+
+Terms & Title -> CallOf
+  CallOf = Term(
+    Expr = Built(Arguments = List() & Title)
+    & TermKind = CallKind
+    & Terms
+    & Titles = List(Title)
+  )
+    when First(Terms) = Nothing
+  CallOf = Term(
+    Expr = Piped(Arguments = List(Skipped(Terms & 1) & (Term -> Expr = Expr(Term))) & Expr(Term) & Title)
+    & TermKind = CallKind
+    & Terms
+    & Titles = List(Title)
+  )
+    when First(Terms) = Term
+
+Terms -> FirstTerm
+  FirstTerm = Term when First(Terms) = Term
+  FirstTerm = UnknownTerm(Expr = WordExpr(Title = "Unit")) when First(Terms) = Nothing
+
+Terms -> IsOpen
+  IsOpen = (Length(Filtered(Terms & IsOpen(Term))) != 0)
+
+Title -> NameTerm
+  NameTerm = Term(Expr = WordExpr(Title) & TermKind = NameKind & Terms = List() & Titles = List(Title))
+
+Titles = List(Title)
+UnknownTerm = Term

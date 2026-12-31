@@ -1,0 +1,17 @@
+Expr & Named -> PrintedExpr
+  PrintedExpr = Expr(
+    Expr
+    & Steps = (Steps(Expr) then Call(Arguments = List() & Type(Exponent = 1 & Named & Types = List())))
+  )
+
+Named & Pieces -> PrintedPieces
+  PrintedPieces = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece(Hole = PrintedExpr(Expr = Hole & Named)) when Piece = Hole
+        Piece = Words when Piece = Words
+      )
+  )
+
+PrintedExpr = Expr
+PrintedPieces = Pieces

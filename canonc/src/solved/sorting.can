@@ -1,398 +1,413 @@
 Arguments & Arm & Arms & Arrow & Body & Expr & Factors & Inputs & Item & Items & Number & Shape & Stem & Type & Typedef & Types from canonc
-Built & Counted & Packed & Parted & Piped & Plain & Worded from core
+Built & NumberExpr & Packed & PartExpr & Piped & Plain & WordExpr from core
 Title from kinds
 
-Backing = Expr
-Backwards = Expr
-Bobbin = Expr
-Culled = Precepts
-Cut = Expr
-Embarked = Expr
-Epithet = Text
+BackArms = Expr
+BackPlace = Expr
+ComparedItems = Expr
 
-Epithet & Fleece & Newcomer & Oldtimer & Strategy & Task & Title -> Stitched
-  Backwards = Bobbin(Epithet & Title = "BackAt")
-    when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  Backwards = Stitch(Epithet & Title = "BackAt") when IsSwayed(Newcomer & Oldtimer & Strategy)
-  Forwards = Bobbin(Epithet & Title = "FrontAt") when IsSwayed(Newcomer & Oldtimer & Strategy)
-  Forwards = Stitch(Epithet & Title = "FrontAt")
-    when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  Stitched = Limbed(
-    Expr = Turned(
+Expr & Laws & Task -> IsSameKey
+  IsSameKey = (Length(Filtered(Laws & Packed(Expr(Term = SortKey(Law & Task))) != Packed(Expr))) = 0)
+
+Factors & Title & Types -> PartsType
+  PartsType = Item(Typedef = Typedef(Shape = Factors & Type = Plain(Title & Types)))
+
+FirstRank & NamePrefix & SecondRank & SortedBy & Strategy & Task & Title -> TakenArm
+  BackPlace = NextStatePlace(NamePrefix & Title = "BackAt")
+    when IsSecondFirst(SecondRank & FirstRank & Strategy)
+  BackPlace = StatePart(NamePrefix & Title = "BackAt")
+    when IsSecondFirst(SecondRank & FirstRank & Strategy) = False
+  FrontPlace = NextStatePlace(NamePrefix & Title = "FrontAt")
+    when IsSecondFirst(SecondRank & FirstRank & Strategy) = False
+  FrontPlace = StatePart(NamePrefix & Title = "FrontAt")
+    when IsSecondFirst(SecondRank & FirstRank & Strategy)
+  TakenArm = TypeArm(
+    Expr = Wrapped(
       Expr = Piped(
-        Arguments = (Backwards
-           then Bobbin(Epithet & Title = "Front")
-           then Forwards
-           then Turned(
+        Arguments = (BackPlace
+           then StatePart(NamePrefix & Title = "Front")
+           then FrontPlace
+           then Wrapped(
                   Expr = Piped(
-                    Arguments = List(Worded(Title = Threadbare))
-                    & Expr = Bobbin(Epithet & Title = "Ordered")
+                    Arguments = List(WordExpr(Title = TakenItem))
+                    & Expr = StatePart(NamePrefix & Title = "Ordered")
                     & Title = "Append"
                   )
-                  & Title = "{Epithet}Ordered"
+                  & Title = "{NamePrefix}Ordered"
                 ))
-        & Expr = Bobbin(Epithet & Title = "Back")
-        & Title = "{Epithet}Merging"
+        & Expr = StatePart(NamePrefix & Title = "Back")
+        & Title = "{NamePrefix}Merging"
       )
       & Title(Task)
     )
-    & Type = Simply(Title)
+    & Type = TypeNamed(Title)
   )
-  Threadbare = "{Epithet}Placed" when IsSwayed(Newcomer & Oldtimer & Strategy) = False
-  Threadbare = Title(Warp(Fleece)) when IsSwayed(Newcomer & Oldtimer & Strategy)
+  TakenItem = "{NamePrefix}Placed" when IsSecondFirst(SecondRank & FirstRank & Strategy) = False
+  TakenItem = Title(ItemTypeTitle(SortedBy)) when IsSecondFirst(SecondRank & FirstRank & Strategy)
 
-Epithet & Fleece & Strategy & Task -> Sorting
-  Backing = Branched(
-    Arms = (Limbed(Expr = Selvage(Epithet & Title = "Front") & Type = Simply(Title = "None"))
-       then Limbed(
-              Expr = Branched(
-                Arms = (Stitched(
-                     Epithet
-                     & Fleece
-                     & Newcomer = 1
-                     & Oldtimer = 1
+FrontArms = Expr
+FrontPlace = Expr
+HalfLength = Expr
+IsKeyEquality = Bool
+IsKeyedOrder = Bool
+IsKeyedTiesLaw = Bool
+IsSameKey = Bool
+IsSortCall = Bool
+IsTiesLaw = Bool
+ItemTypeTitle = Title
+ItemTypes = Types
+KeyComparison = Term
+KeyPassage = Term
+
+KeyPassage & Task -> IsKeyEquality
+  IsKeyEquality
+    = (IsNamed(
+           Term = FirstTerm(Terms = Skipped(Terms(Term = KeyComparison) & 1))
+           & Title = Title(ItemTypeTitle(Task))
+         ) = False
+         & Length(Terms(Term = KeyComparison)) = 2
+         & Length(Titles(Term = KeyPassage)) = 1
+         & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = KeyComparison) & 1))) = NameKind
+         & TermKind(Term = KeyComparison) = CallKind
+         & TermKind(Term = KeyPassage) = PassageKind
+         & Title(Term = KeyComparison) = "Eq")
+  KeyComparison = FirstTerm(Terms(Term = KeyPassage))
+
+Law & Task -> IsKeyedOrder
+  InnerCall = FirstTerm(Terms(Term = Claim(Law)))
+  IsKeyedOrder
+    = (IsSortCall(Term = FirstTerm(Terms(Term = InnerCall)) & Task)
+         & Length(Terms(Term = InnerCall)) = 2
+         & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = InnerCall) & 1))) = PassageKind
+         & Title(Term = InnerCall) = "List")
+
+Law & Task -> IsKeyedTiesLaw
+  Claim = Claim(Law)
+  IsKeyedTiesLaw
+    = (IsKeyEquality(KeyPassage = FirstTerm(Terms = Skipped(Terms(Term = Claim) & 1)) & Task)
+         & IsNamed(Term = FirstTerm(Terms(Term = Answer(Law))) & Title = "List")
+         & IsSortCall(Term = FirstTerm(Terms(Term = Claim)) & Task)
+         & Length(Terms(Term = Answer(Law))) = 2
+         & Length(Terms(Term = Claim)) = 2
+         & PackedTerm(Index = 2 & PackedTerms = PackedTerms(Terms(Term = Claim))) = PackedTerm(Index = 2 & PackedTerms = PackedTerms(Terms(Term = Answer(Law))))
+         & Title(Term = Answer(Law)) = "Filter"
+         & Title(Term = Claim) = "Filter")
+
+Law & Task -> SortKey
+  KeyPassage = FirstTerm(Terms = Skipped(Terms(Term = FirstTerm(Terms(Term = Claim(Law)))) & 1))
+    when SortLawKind(Law & Task) = "ascending by"
+  KeyPassage = FirstTerm(Terms(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1))))
+    when SortLawKind(Law & Task) != "ascending by"
+  SortKey = FirstTerm(Terms(Term = KeyPassage))
+    when SortLawKind(Law & Task) = ("ascending by" | "ties by")
+  SortKey = NameTerm(Title = Title(ItemTypeTitle(Task)))
+    when SortLawKind(Law & Task) != "ascending by" & SortLawKind(Law & Task) != "ties by"
+
+Law & Task -> SortLawKind
+  InnerCall = FirstTerm(Terms(Term = Claim(Law)))
+  IsAscendingLaw = (IsTrue(Term = Answer(Law)) & Title(Term = Claim(Law)) = "Ascending")
+  IsTiesLaw
+    = (IsSortCall(Term = InnerCall & Task)
+         & PackedTerm(Index = 2 & PackedTerms = PackedTerms(Terms(Term = Claim(Law)))) = PackedTerm(Index = 2 & PackedTerms = PackedTerms(Terms(Term = Answer(Law))))
+         & Title(Term = Answer(Law)) = "Ties"
+         & Title(Term = Claim(Law)) = "Ties")
+  SortLawKind = ""
+    when IsAscendingLaw
+      & IsKeyedOrder(Law & Task) = False
+      & IsKeyedTiesLaw(Law & Task) = False
+      & IsSortCall(Term = InnerCall & Task) = False
+      & IsTiesLaw = False
+  SortLawKind = ""
+    when IsAscendingLaw = False & IsKeyedTiesLaw(Law & Task) = False & IsTiesLaw = False
+  SortLawKind = "ascending by"
+    when IsAscendingLaw
+      & IsKeyedOrder(Law & Task)
+      & IsKeyedTiesLaw(Law & Task) = False
+      & IsSortCall(Term = InnerCall & Task) = False
+      & IsTiesLaw = False
+  SortLawKind = "ascending"
+    when IsAscendingLaw
+      & IsKeyedTiesLaw(Law & Task) = False
+      & IsSortCall(Term = InnerCall & Task)
+      & IsTiesLaw = False
+  SortLawKind = "ties by" when IsKeyedTiesLaw(Law & Task) & IsTiesLaw = False
+  SortLawKind = "ties" when IsTiesLaw
+
+Laws & Task & Text -> LawsKind
+  LawsKind = Filtered(Laws & StartsWith(SortLawKind(Law & Task) & Text))
+
+Laws & Task -> Sorting | Refusal
+  NamePrefix = "" when Text(Title(Task)) = "Sort"
+  NamePrefix = Text(Title(Task)) when Text(Title(Task)) != "Sort"
+  OrderLaws = LawsKind(Laws & Task & Text = "ascending")
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}" when First(UnusableLaws) = Law
+  Refusal = "{Label(Task)}: missing Ties: [] and [a] both satisfy the order for [a]"
+    when First(TieLaws) = Nothing & First(UnusableLaws) = Nothing
+  Refusal = "{Label(Task)}: missing direction: [a,b] and [b,a] both preserve distinct keys"
+    when First(OrderLaws) = Nothing & First(TieLaws) != Nothing & First(UnusableLaws) = Nothing
+  Refusal = "{Label(Task)}: the order and what is kept compare two different things"
+    when First(OrderLaws) != Nothing
+      & First(TieLaws) != Nothing
+      & First(UnusableLaws) = Nothing
+      & IsSameKey(Expr(SortedBy(OrderLaws & Task)) & Laws & Task) = False
+  Sorting = Sorting(NamePrefix & SortedBy = SortedBy(OrderLaws & Task) & Strategy = Strategy() & Task)
+    when First(OrderLaws) != Nothing
+      & First(TieLaws) != Nothing
+      & First(UnusableLaws) = Nothing
+      & IsSameKey(Expr(SortedBy(OrderLaws & Task)) & Laws & Task)
+  TieLaws = LawsKind(Laws & Task & Text = "ties")
+  UnusableLaws = Filtered(Laws & SortLawKind(Law & Task) = "")
+
+LawsKind = Laws
+
+ListPart & Strategy & Task & Title -> SortedHalf
+  SortedHalf = Piped(Arguments = List(HalfLength(Strategy)) & Expr = WordExpr(Title = "List") & Title)
+    when IsSortedAgain(ListPart) = False
+  SortedHalf = Wrapped(
+    Expr = Piped(Arguments = List(HalfLength(Strategy)) & Expr = WordExpr(Title = "List") & Title)
+    & Title(Task)
+  )
+    when IsSortedAgain(ListPart)
+
+MergeStart = Expr
+MergeState = Type
+NamePrefix = Text
+
+NamePrefix & SortedBy & Strategy & Task -> Sorting
+  BackArms = Matched(
+    Arms = (TypeArm(Expr = RestAppended(NamePrefix & Title = "Front") & Type = TypeNamed(Title = "None"))
+       then TypeArm(
+              Expr = Matched(
+                Arms = (TakenArm(
+                     NamePrefix
+                     & SortedBy
+                     & FirstRank = 1
+                     & SecondRank = 1
                      & Strategy
                      & Task
                      & Title = "Equal"
                    )
-                   then Stitched(
-                          Epithet
-                          & Fleece
-                          & Newcomer = 0
-                          & Oldtimer = 1
+                   then TakenArm(
+                          NamePrefix
+                          & SortedBy
+                          & FirstRank = 1
+                          & SecondRank = 0
                           & Strategy
                           & Task
                           & Title = "Greater"
                         )
-                   then Stitched(
-                          Epithet
-                          & Fleece
-                          & Newcomer = 1
-                          & Oldtimer = 0
+                   then TakenArm(
+                          NamePrefix
+                          & SortedBy
+                          & FirstRank = 0
+                          & SecondRank = 1
                           & Strategy
                           & Task
                           & Title = "Less"
                         ))
-                & Expr = Weighed
+                & Expr = ComparedItems
               )
-              & Type = Plain(Title = "Some" & Types = Singly)
+              & Type = Plain(Title = "Some" & Types = ItemTypes)
             ))
     & Expr = Piped(
-        Arguments = List(Bobbin(Epithet & Title = "BackAt"))
-        & Expr = Bobbin(Epithet & Title = "Back")
+        Arguments = List(StatePart(NamePrefix & Title = "BackAt"))
+        & Expr = StatePart(NamePrefix & Title = "Back")
         & Title = "At"
       )
   )
-  Fronting = Branched(
-    Arms = (Limbed(Expr = Selvage(Epithet & Title = "Back") & Type = Simply(Title = "None"))
-       then Limbed(
+  ComparedItems = Piped(
+    Arguments = List(Expr(SortedBy))
+    & Expr = Replaced(
+        Expr(SortedBy)
+        & Original = WordExpr(Title = Title(ItemTypeTitle(SortedBy)))
+        & Replacement = PlacedItem
+      )
+    & Title = "Ord"
+  )
+  FrontArms = Matched(
+    Arms = (TypeArm(Expr = RestAppended(NamePrefix & Title = "Back") & Type = TypeNamed(Title = "None"))
+       then TypeArm(
               Expr = Piped(
-                Arguments = List(Worded(Title = "{Epithet}Merging"))
-                & Expr = Turned(Expr = Worded(Title = Title(Warp(Fleece))) & Title = "{Epithet}Placed")
+                Arguments = List(WordExpr(Title = "{NamePrefix}Merging"))
+                & Expr = Wrapped(
+                    Expr = WordExpr(Title = Title(ItemTypeTitle(SortedBy)))
+                    & Title = "{NamePrefix}Placed"
+                  )
                 & Title(Task)
               )
-              & Type = Plain(Title = "Some" & Types = Singly)
+              & Type = Plain(Title = "Some" & Types = ItemTypes)
             ))
     & Expr = Piped(
-        Arguments = List(Bobbin(Epithet & Title = "FrontAt"))
-        & Expr = Bobbin(Epithet & Title = "Front")
+        Arguments = List(StatePart(NamePrefix & Title = "FrontAt"))
+        & Expr = StatePart(NamePrefix & Title = "Front")
         & Title = "At"
       )
   )
-  Merging = Plain(Title = "{Epithet}Merging" & Types(Fleece))
-  Singly = List(Type(Fleece))
+  ItemTypes = List(Type(SortedBy))
+  MergeState = Plain(Title = "{NamePrefix}Merging" & Types(SortedBy))
+  PlacedItem = WordExpr(Title = "{NamePrefix}Placed") when Length(Types(SortedBy)) != 0
+  PlacedItem = Wrapped(Expr = WordExpr(Title = "{NamePrefix}Placed") & Title = Title(ItemTypeTitle(SortedBy)))
+    when Length(Types(SortedBy)) = 0
   Sorting
-    = Strung(
-          Factors = List(Plain(Title = "List" & Types = Singly))
-          & Title = "{Epithet}Back"
-          & Types(Fleece)
+    = PartsType(
+          Factors = List(Plain(Title = "List" & Types = ItemTypes))
+          & Title = "{NamePrefix}Back"
+          & Types(SortedBy)
         )
-        then Dubbed(Title = "{Epithet}BackAt" & Type = Simply(Title = "Int"))
-        then Strung(
-               Factors = (Plain(Title = "{Epithet}Back" & Types(Fleece))
-                  then Simply(Title = "{Epithet}BackAt")
-                  then Plain(Title = "{Epithet}Front" & Types(Fleece))
-                  then Simply(Title = "{Epithet}FrontAt")
-                  then Plain(Title = "{Epithet}Ordered" & Types(Fleece)))
-               & Title = "{Epithet}Merging"
-               & Types(Fleece)
+        then HelperType(Title = "{NamePrefix}BackAt" & Type = TypeNamed(Title = "Int"))
+        then PartsType(
+               Factors = (Plain(Title = "{NamePrefix}Back" & Types(SortedBy))
+                  then TypeNamed(Title = "{NamePrefix}BackAt")
+                  then Plain(Title = "{NamePrefix}Front" & Types(SortedBy))
+                  then TypeNamed(Title = "{NamePrefix}FrontAt")
+                  then Plain(Title = "{NamePrefix}Ordered" & Types(SortedBy)))
+               & Title = "{NamePrefix}Merging"
+               & Types(SortedBy)
              )
-        then Strung(
-               Factors = List(Plain(Title = "List" & Types = Singly))
-               & Title = "{Epithet}Front"
-               & Types(Fleece)
+        then PartsType(
+               Factors = List(Plain(Title = "List" & Types = ItemTypes))
+               & Title = "{NamePrefix}Front"
+               & Types(SortedBy)
              )
-        then Dubbed(Title = "{Epithet}FrontAt" & Type = Simply(Title = "Int"))
-        then Strung(Factors = List(Type(Fleece)) & Title = "{Epithet}Placed" & Types(Fleece))
-        then Strung(
-               Factors = List(Plain(Title = "List" & Types = Singly))
-               & Title = "{Epithet}Ordered"
-               & Types(Fleece)
+        then HelperType(Title = "{NamePrefix}FrontAt" & Type = TypeNamed(Title = "Int"))
+        then PartsType(
+               Factors = List(Type(SortedBy))
+               & Title = "{NamePrefix}Placed"
+               & Types(SortedBy)
              )
-        then Embodied(
-               Expr = Chosen(
-                 Affirmation = Worded(Title = "List")
-                 & Expr = Measuring(
-                     Expr = Turned(Expr = Worded(Title = "List") & Title = "Length")
-                     & Number = 2
-                     & Title = "Lt"
-                   )
-                 & Negation = Embarked(Epithet & Strategy & Task)
+        then PartsType(
+               Factors = List(Plain(Title = "List" & Types = ItemTypes))
+               & Title = "{NamePrefix}Ordered"
+               & Types(SortedBy)
+             )
+        then TaskItem(
+               Expr = Conditional(
+                 Expr = WithNumber(
+                   Expr = Wrapped(Expr = WordExpr(Title = "List") & Title = "Length")
+                   & Number = 2
+                   & Title = "Lt"
+                 )
+                 & Otherwise = MergeStart(NamePrefix & Strategy & Task)
+                 & Then = WordExpr(Title = "List")
                )
                & Task
              )
-        then Item(Arrow = Arrow(Arrow(Task) & Body = List(Fronting) & Inputs = List(Merging)))
+        then Item(Arrow = Arrow(Arrow(Task) & Body = List(FrontArms) & Inputs = List(MergeState)))
         then Item(
                Arrow = Arrow(
                  Arrow(Task)
-                 & Body = List(Backing)
-                 & Inputs = (Plain(Title = "{Epithet}Placed" & Types(Fleece)) then Merging)
+                 & Body = List(BackArms)
+                 & Inputs = (Plain(Title = "{NamePrefix}Placed" & Types(SortedBy)) then MergeState)
                )
              )
-  Spindle = Turned(Expr = Worded(Title = "{Epithet}Placed") & Title = Title(Warp(Fleece)))
-    when Length(Types(Fleece)) = 0
-  Spindle = Worded(Title = "{Epithet}Placed") when Length(Types(Fleece)) != 0
-  Weighed = Piped(
-    Arguments = List(Expr(Fleece))
-    & Expr = Put(Expr(Fleece) & Original = Worded(Title = Title(Warp(Fleece))) & Replacement = Spindle)
-    & Title = "Ord"
-  )
 
-Epithet & Strategy & Task -> Embarked
-  Embarked = Turned(
+NamePrefix & Strategy & Task -> MergeStart
+  MergeStart = Wrapped(
     Expr = Piped(
-      Arguments = (Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}BackAt")
-         then Built(Arguments = List(Counted(Number = 1)) & Title = "{Epithet}FrontAt")
-         then Turned(Expr = Wrought(Title = "List") & Title = "{Epithet}Ordered")
-         then Turned(
-                Expr = Shorn(
+      Arguments = (Built(Arguments = List(NumberExpr(Number = 1)) & Title = "{NamePrefix}BackAt")
+         then Built(Arguments = List(NumberExpr(Number = 1)) & Title = "{NamePrefix}FrontAt")
+         then Wrapped(Expr = NoInputCall(Title = "List") & Title = "{NamePrefix}Ordered")
+         then Wrapped(
+                Expr = SortedHalf(
                   Strategy
                   & Task
+                  & ListPart = ListPart(Strategy = Quotient(Strategy & 8))
                   & Title = "Skip"
-                  & Tract = Tract(Strategy = Quotient(Strategy & 8))
                 )
-                & Title = "{Epithet}Back"
+                & Title = "{NamePrefix}Back"
               ))
-      & Expr = Turned(
-          Expr = Shorn(
+      & Expr = Wrapped(
+          Expr = SortedHalf(
             Strategy
             & Task
+            & ListPart = ListPart(Strategy = Quotient(Strategy & 64))
             & Title = "Take"
-            & Tract = Tract(Strategy = Quotient(Strategy & 64))
           )
-          & Title = "{Epithet}Front"
+          & Title = "{NamePrefix}Front"
         )
-      & Title = "{Epithet}Merging"
+      & Title = "{NamePrefix}Merging"
     )
     & Title(Task)
   )
 
-Epithet & Title -> Bobbin
-  Bobbin = Parted(Expr = Worded(Title = "{Epithet}Merging") & Title = "{Epithet}{Title}")
+NamePrefix & Title -> NextStatePlace
+  NextStatePlace = Wrapped(
+    Expr = WithNumber(Expr = StatePart(NamePrefix & Title) & Number = 1 & Title = "Sum")
+    & Title = "{NamePrefix}{Title}"
+  )
 
-Epithet & Title -> Selvage
-  Selvage = Piped(
+NamePrefix & Title -> RestAppended
+  RestAppended = Piped(
     Arguments = List(
       Piped(
         Arguments = List(
-          Measuring(
-            Expr = Bobbin(Epithet & Title = "{Title}At")
+          WithNumber(
+            Expr = StatePart(NamePrefix & Title = "{Title}At")
             & Number = 1
             & Title = "Difference"
           )
         )
-        & Expr = Bobbin(Epithet & Title)
+        & Expr = StatePart(NamePrefix & Title)
         & Title = "Skip"
       )
     )
-    & Expr = Bobbin(Epithet & Title = "Ordered")
+    & Expr = StatePart(NamePrefix & Title = "Ordered")
     & Title = "Joined"
   )
 
-Epithet & Title -> Stitch
-  Stitch = Turned(
-    Expr = Measuring(Expr = Bobbin(Epithet & Title) & Number = 1 & Title = "Sum")
-    & Title = "{Epithet}{Title}"
-  )
+NamePrefix & Title -> StatePart
+  StatePart = PartExpr(Expr = WordExpr(Title = "{NamePrefix}Merging") & Title = "{NamePrefix}{Title}")
 
-Expr & Precepts & Task -> IsMatched
-  IsMatched = (Length(Filtered(Precepts & Packed(Expr(Notion = Tress(Precept & Task))) != Packed(Expr))) = 0)
+NextStatePlace = Expr
+OrderLaws = Laws
 
-Factors & Title & Types -> Strung
-  Strung = Item(Typedef = Typedef(Shape = Factors & Type = Plain(Title & Types)))
-
-Fleece = Expr & Type & Types
-
-Fleece -> Warp
-  Warp = Title(Stem(Named(Type(Fleece))))
-
-Forwards = Expr
-Frill = Notion
-Fronting = Expr
-IsAgreed = Bool
-IsCombed = Bool
-IsHemmed = Bool
-IsLoose = Bool
-IsMatched = Bool
-IsTufted = Bool
-Lastings = Precepts
-Lining = Notion
-
-Lining & Task -> IsHemmed
-  Frill = Leading(Notions(Notion = Lining))
-  IsHemmed
-    = (IsNamed(
-           Notion = Leading(Notions = Skipped(Notions(Notion = Frill) & 1))
-           & Title = Title(Warp(Task))
-         ) = False
-         & Length(Notions(Notion = Frill)) = 2
-         & Length(Titles(Notion = Lining)) = 1
-         & Stripe(Notion = Frill) = Invoking
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Frill) & 1))) = Naming
-         & Stripe(Notion = Lining) = Conferring
-         & Title(Notion = Frill) = "Eq")
-
-Merging = Type
-
-Notion & Task -> IsCombed
-  IsCombed
-    = (IsNamed(Notion = Leading(Notions(Notion)) & Title = "List")
-         & Length(Notions(Notion)) = 1
-         & Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title(Task)))
-
-Precept & Task -> IsLoose
-  Claim = Claim(Precept)
-  IsLoose
-    = (Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
-         & IsCombed(Notion = Leading(Notions(Notion = Claim)) & Task)
-         & IsHemmed(Lining = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)) & Task)
-         & IsNamed(Notion = Leading(Notions(Notion = Worth(Precept))) & Title = "List")
-         & Length(Notions(Notion = Claim)) = 2
-         & Length(Notions(Notion = Worth(Precept))) = 2
-         & Title(Notion = Claim) = "Filter"
-         & Title(Notion = Worth(Precept)) = "Filter")
-
-Precept & Task -> IsTufted
-  Headword = Leading(Notions(Notion = Claim(Precept)))
-  IsTufted
-    = (IsCombed(Notion = Leading(Notions(Notion = Headword)) & Task)
-         & Length(Notions(Notion = Headword)) = 2
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Headword) & 1))) = Conferring
-         & Title(Notion = Headword) = "List")
-
-Precept & Task -> Tidings
-  Headword = Leading(Notions(Notion = Claim(Precept)))
-  IsAgreed
-    = (Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Claim(Precept)))) = Bundle(Bay = 2 & Bundles = Bundles(Notions(Notion = Worth(Precept))))
-         & IsCombed(Notion = Headword & Task)
-         & Title(Notion = Claim(Precept)) = "Ties"
-         & Title(Notion = Worth(Precept)) = "Ties")
-  IsRising = (IsUpheld(Notion = Worth(Precept)) & Title(Notion = Claim(Precept)) = "Ascending")
-  Tidings = ""
-    when IsAgreed = False
-      & IsCombed(Notion = Headword & Task) = False
-      & IsLoose(Precept & Task) = False
-      & IsRising
-      & IsTufted(Precept & Task) = False
-  Tidings = "" when IsAgreed = False & IsLoose(Precept & Task) = False & IsRising = False
-  Tidings = "ascending by"
-    when IsAgreed = False
-      & IsCombed(Notion = Headword & Task) = False
-      & IsLoose(Precept & Task) = False
-      & IsRising
-      & IsTufted(Precept & Task)
-  Tidings = "ascending"
-    when IsAgreed = False
-      & IsCombed(Notion = Headword & Task)
-      & IsLoose(Precept & Task) = False
-      & IsRising
-  Tidings = "ties by" when IsAgreed = False & IsLoose(Precept & Task)
-  Tidings = "ties" when IsAgreed
-
-Precept & Task -> Tress
-  Lining = Leading(Notions = Skipped(Notions(Notion = Leading(Notions(Notion = Claim(Precept)))) & 1))
-    when Tidings(Precept & Task) = "ascending by"
-  Lining = Leading(Notions(Notion = Leading(Notions = Skipped(Notions(Notion = Claim(Precept)) & 1))))
-    when Tidings(Precept & Task) != "ascending by"
-  Tress = Leading(Notions(Notion = Lining))
-    when Tidings(Precept & Task) = ("ascending by" | "ties by")
-  Tress = Name(Title = Title(Warp(Task)))
-    when Tidings(Precept & Task) != "ascending by" & Tidings(Precept & Task) != "ties by"
-
-Precepts & Task & Text -> Culled
-  Culled = Filtered(Precepts & StartsWith(Tidings(Precept & Task) & Text))
-
-Precepts & Task -> Sorting | Rebuff
-  Epithet = "" when Text(Title(Task)) = "Sort"
-  Epithet = Text(Title(Task)) when Text(Title(Task)) != "Sort"
-  Lastings = Culled(Precepts & Task & Text = "ties")
-  Rebuff = "{Label(Task)}: cannot use {Sigil(Precept)}" when First(Rogues) = Precept
-  Rebuff = "{Label(Task)}: missing Ties: [] and [a] both satisfy the order for [a]"
-    when First(Lastings) = Nothing & First(Rogues) = Nothing
-  Rebuff = "{Label(Task)}: missing direction: [a,b] and [b,a] both preserve distinct keys"
-    when First(Lastings) != Nothing & First(Risings) = Nothing & First(Rogues) = Nothing
-  Rebuff = "{Label(Task)}: the order and what is kept compare two different things"
-    when First(Lastings) != Nothing
-      & First(Risings) != Nothing
-      & First(Rogues) = Nothing
-      & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task) = False
-  Risings = Culled(Precepts & Task & Text = "ascending")
-  Rogues = Filtered(Precepts & Tidings(Precept & Task) = "")
-  Sorting = Sorting(Epithet & Fleece = Fleece(Risings & Task) & Strategy = Strategy() & Task)
-    when First(Lastings) != Nothing
-      & First(Risings) != Nothing
-      & First(Rogues) = Nothing
-      & IsMatched(Expr(Fleece(Risings & Task)) & Precepts & Task)
-
-Risings = Precepts
-
-Risings & Task -> Fleece
-  Fleece = Fleece(
+OrderLaws & Task -> SortedBy
+  SortedBy = SortedBy(
     Expr = Folded(
-      Taken(Risings & 1)
-      & Expr = Worded(Title = "T")
-      & (Expr & Precept -> Expr = Expr(Notion = Tress(Precept & Task)))
+      Taken(OrderLaws & 1)
+      & Expr = WordExpr(Title = "T")
+      & (Expr & Law -> Expr = Expr(Term = SortKey(Law & Task)))
     )
-    & Type = Lead(Types(Type = Lead(Types = Intake(Task))))
+    & Type = FirstType(Types(Type = FirstType(Types = InputTypes(Task))))
     & Types = Lettering(Task)
   )
 
-Rogues = Precepts
-Selvage = Expr
-Shorn = Expr
-Singly = Types
+PartsType = Item
+PlacedItem = Expr
+RestAppended = Expr
+SortKey = Term
+SortLawKind = Text
+SortedBy = Expr & Type & Types
+
+SortedBy -> ItemTypeTitle
+  ItemTypeTitle = Title(Stem(Named(Type(SortedBy))))
+
+SortedHalf = Expr
 Sorting = Items
-Spindle = Expr
-Stitch = Expr
-Stitched = Arm
+StatePart = Expr
 
-Strategy & Task & Title & Tract -> Shorn
-  Shorn = Piped(Arguments = List(Cut(Strategy)) & Expr = Worded(Title = "List") & Title)
-    when IsDeep(Tract) = False
-  Shorn = Turned(
-    Expr = Piped(Arguments = List(Cut(Strategy)) & Expr = Worded(Title = "List") & Title)
-    & Title(Task)
-  )
-    when IsDeep(Tract)
-
-Strategy -> Cut
-  Cut = Counted(Number = 1)
-    when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) != "half"
-  Cut = Measuring(
-    Expr = Turned(Expr = Worded(Title = "List") & Title = "Length")
+Strategy -> HalfLength
+  HalfLength = NumberExpr(Number = 1)
+    when PartEnd(ListPart = ListPart(Strategy = Quotient(Strategy & 64))) != "half"
+  HalfLength = WithNumber(
+    Expr = Wrapped(Expr = WordExpr(Title = "List") & Title = "Length")
     & Number = 2
     & Title = "Quotient"
   )
-    when Terminus(Tract = Tract(Strategy = Quotient(Strategy & 64))) = "half"
+    when PartEnd(ListPart = ListPart(Strategy = Quotient(Strategy & 64))) = "half"
 
-Strung = Item
+TakenArm = Arm
+TakenItem = Title
 
-Task -> Warp
-  Warp = Title(Stem(Named(Type = Lead(Types(Type = Lead(Types = Intake(Task)))))))
+Task & Term -> IsSortCall
+  IsSortCall
+    = (IsNamed(Term = FirstTerm(Terms(Term)) & Title = "List")
+         & Length(Terms(Term)) = 1
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title(Task)))
 
-Threadbare = Title
-Tidings = Text
-Tress = Notion
-Warp = Title
-Weighed = Expr
+Task -> ItemTypeTitle
+  ItemTypeTitle = Title(Stem(Named(Type = FirstType(Types(Type = FirstType(Types = InputTypes(Task)))))))
+
+TieLaws = Laws
+UnusableLaws = Laws

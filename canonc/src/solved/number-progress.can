@@ -1,0 +1,98 @@
+Items from canonc
+NumberTasks from solved.numeral
+
+DigitFolds & NumberProgress & Rulebook -> WithDigitFold | Refusal
+  SolvedFold = SolvedFold(DigitFold & NumberTasks(NumberProgress) & Rulebook)
+    when First(DigitFolds) = DigitFold
+  WithDigitFold = NumberProgress when First(DigitFolds) = Nothing
+  WithDigitFold = NumberProgress(
+    Items = (Items(NumberProgress) then Items(SolvedFold))
+    & NumberTasks = List()
+    & Ranks = (Ranks(NumberProgress) then Ranks(SolvedFold))
+    & Tasks = Filtered(
+        Tasks(NumberProgress)
+        & Contains(Contained = Label(Task) & Labels(SolvedFold)) = False
+      )
+  )
+    when First(DigitFolds) = DigitFold
+
+Extreme & NumberProgress & Task -> WithExtreme
+  WithExtreme = NumberProgress(
+    NumberProgress
+    & Items = (Items(NumberProgress) then Items(Extreme))
+    & NumberTasks = (NumberTasks(NumberProgress) then NumberTasks(Extreme))
+    & Ranks = (Ranks(NumberProgress) then Ranks(Extreme))
+  )
+    when Length(Items(Extreme)) != 0
+  WithExtreme = NumberProgress(NumberProgress & Tasks = (Tasks(NumberProgress) then Task))
+    when Length(Items(Extreme)) = 0
+
+NumberProgress = Items & NumberTasks & Ranks & Tasks
+
+NumberProgress & Rulebook & Task -> WithPower | Refusal
+  PowerBody = PowerBody(PowerLaws & Laws(Rulebook) & Task)
+    when PowerLaws(Rulebook & Task) = PowerLaws
+  WithPower = NumberProgress(
+    NumberProgress
+    & Items = (Items(NumberProgress) then Items(Finding = PowerBody))
+    & Ranks = (Ranks(NumberProgress) then Ranks(Finding = PowerBody))
+  )
+    when PowerLaws(Rulebook & Task) = PowerLaws
+  WithPower = NumberProgress(NumberProgress & Tasks = (Tasks(NumberProgress) then Task))
+    when PowerLaws(Rulebook & Task) = Nothing
+
+NumberProgress & Rulebook & Tasks -> WithDigitFolds | Refusal
+  WithDigitFolds = NumberProgress when First(Tasks) = Nothing
+  WithDigitFolds = WithDigitFolds(
+    NumberProgress = WithDigitFold(DigitFolds = DigitFolds(Rulebook & Task) & NumberProgress & Rulebook)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+NumberProgress & Rulebook & Tasks -> WithExtremes | Refusal
+  WithExtremes = NumberProgress when First(Tasks) = Nothing
+  WithExtremes = WithExtremes(
+    NumberProgress = WithExtreme(Extreme = Extreme(Ranks(NumberProgress) & Rulebook & Task) & NumberProgress & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+NumberProgress & Rulebook & Tasks -> WithPowers | Refusal
+  WithPowers = NumberProgress when First(Tasks) = Nothing
+  WithPowers = WithPowers(
+    NumberProgress = WithPower(NumberProgress & Rulebook & Task)
+    & Rulebook
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+NumberProgress & Rulebook -> WithRemainingPowers | Refusal
+  WithRemainingPowers = WithPowers(
+    NumberProgress = NumberProgress(NumberProgress & Tasks = List())
+    & Rulebook
+    & Tasks(NumberProgress)
+  )
+
+Rulebook -> NumberProgress | Refusal
+  NumberProgress = WithRemainingPowers(
+    NumberProgress = WithDigitFolds(
+      NumberProgress = WithExtremes(
+        NumberProgress = NumberProgress(Items = List() & NumberTasks = List() & Ranks = List() & Tasks = List())
+        & Rulebook
+        & Tasks(Rulebook)
+      )
+      & Rulebook
+      & Tasks(Rulebook)
+    )
+    & Rulebook
+  )
+
+WithDigitFold = NumberProgress
+WithDigitFolds = NumberProgress
+WithExtreme = NumberProgress
+WithExtremes = NumberProgress
+WithPower = NumberProgress
+WithPowers = NumberProgress
+WithRemainingPowers = NumberProgress

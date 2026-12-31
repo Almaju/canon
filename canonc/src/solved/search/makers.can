@@ -1,0 +1,374 @@
+CarrierView & FieldTypes & FullType & GivenTypes & Goal & IsOpenType & MeaningKind & MeasureName & RootToken & RootType & TypeFacts & VariantSlots from solved.orchard
+FirstType & Index & Indexes & PackedTerm & PackedTerms from solved
+Number & Stem & Type & Types from canonc
+Title from kinds
+
+AnswerParts = ArgumentParts
+ArgumentParts = List(Indexes)
+
+ArgumentParts -> PartSpots
+  PartSpots = Folded(
+    ArgumentParts
+    & PartSpots = List(Index)()
+    & (Indexes & PartSpots -> PartSpots = PartSpots then Indexes)
+  )
+
+BarredOps & Index & SearchOp & SelfOp -> IsUsable
+  IsUsable
+    = ((IsSorting(SearchOp) = False | IsSorting(SelfOp))
+         & Contains(Contained = Index & BarredOps) = False
+         & Length(InputTypes(Task(SearchOp))) != 0)
+
+BarredOps & IsLearning & SelfOp & TypeFacts -> CallMakers
+  CallMakers = List(
+    Maker(
+      Cost = 4
+      & SizeRule = CallSize(IsLearning & SelfOp & TypeFacts)
+      & TermHead = TermHead(Index = 0 & MeaningKind = "call" & Title = "")
+      & Type = Type(Arrow(Task(SelfOp)))
+      & TypeFacts
+      & Types = InputTypes(Task(SelfOp))
+      & WordRule(SelfOp)
+    )
+  )
+    when Length(BarredOps) = 0 & Length(InputTypes(Task(SelfOp))) != 0
+  CallMakers = List() when Length(BarredOps) != 0 | Length(InputTypes(Task(SelfOp))) = 0
+
+BarredOps & SearchOps & SelfOp & TypeFacts -> KnownMakers
+  KnownMakers = List(
+    Filtered(
+      Indexes(Index = Length(SearchOps))
+      & IsUsable(BarredOps & Index & SearchOp = NthOp(Index & SearchOps) & SelfOp)
+    )
+    & (Index -> Maker = KnownMaker(Index & SearchOp = NthOp(Index & SearchOps) & TypeFacts))
+  )
+
+CallMakers = Makers
+CallSize = SizeRule
+
+Cost & SizeRule & TermHead & Type & TypeFacts & Types & WordRule -> Maker
+  Maker = Maker(
+    ArgumentParts = ArgumentParts(Types & WordRule)
+    & Cost
+    & TermHead
+    & IsRecording = (Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))) != 0)
+    & IsWordy = IsOpenType(Title = Stem(Named(Type)) & TypeFacts)
+    & RootToken = RootToken(Lexicon(TypeFacts) & Type)
+    & SizeRule
+    & SlotTokens = List(Types & (Type -> Text = RootToken(Lexicon(TypeFacts) & Type)))
+    & Type
+    & Types
+    & WordRule
+  )
+
+ElementMakers = Makers
+ElementType = Type
+FillingOps = SearchOps
+
+FixedText & Index & Title -> LiteralHead
+  LiteralHead = LiteralHead(TermHead = TermHead(Index & MeaningKind = "literal" & Title) & FixedText)
+
+FoldMakers = Makers
+
+Goal & LiteralHead -> LiteralText
+  LiteralText = "'" when MeaningKind(Goal) = "measure"
+  LiteralText = FixedText(LiteralHead)
+    when MeaningKind(Goal) != "measure" & Title(TermHead(LiteralHead)) != ""
+  LiteralText = SignText(Index = Index(TermHead(LiteralHead)) & Text = "#")
+    when MeaningKind(Goal) != "measure" & Title(TermHead(LiteralHead)) = ""
+
+Goal & TermHead -> LiteralSize
+  LiteralSize = SizeRule(MeaningKind = "word") when MeaningKind(Goal) != "measure"
+  LiteralSize = SizeRule(SizeRule(MeaningKind = "number") & Number = Index(TermHead))
+    when MeaningKind(Goal) = "measure"
+
+Goal & Title & TypeFacts -> PlainHeads
+  PlainHeads
+    = List(LiteralHead(FixedText = "" & Index = 0 & Title = ""))
+        then LiteralHead(FixedText = "" & Index = 1 & Title = "")
+    when MeaningKind(Goal) = "count" & Title = "Int"
+  PlainHeads
+    = List(LiteralHead(FixedText = "$" & Index = 0 & Title = "False"))
+        then LiteralHead(FixedText = "%" & Index = 0 & Title = "True")
+    when Title = "Bool"
+  PlainHeads = List()
+    when (MeaningKind(Goal) != "count" & MeasureName(TypeFacts) = "" & Title = "Int")
+      | Title != ("Bool" | "Int" | "List" | "Option")
+  PlainHeads = List(LiteralHead(FixedText = "" & Index = 0 & Title = "List")) when Title = "List"
+  PlainHeads = List(LiteralHead(FixedText = "" & Index = 0 & Title = "None")) when Title = "Option"
+  PlainHeads = List(LiteralHead(FixedText = "" & Index = MeasureBase(TypeFacts) & Title = ""))
+    when MeaningKind(Goal) != "count" & MeasureName(TypeFacts) != "" & Title = "Int"
+
+Goal & Type & TypeFacts -> LiteralHeads
+  LiteralHeads = List(
+    Filtered(CarrierViews(TypeFacts) & Length(Types(CarrierView)) = 0)
+    & (CarrierView -> LiteralHead = LiteralHead(FixedText = "" & Index = 0 & Title(CarrierView)))
+  )
+    when IsOpenType(Title = Stem(Named(Type)) & TypeFacts)
+  LiteralHeads = PlainHeads(Goal & Title = RootStem & TypeFacts)
+    when IsOpenType(Title = Stem(Named(Type)) & TypeFacts) = False
+  RootStem = Stem(Named(Type = RootType(Lexicon(TypeFacts) & Type)))
+
+Goal -> OpCost
+  OpCost = 1 when MeaningKind(Goal) = "make"
+  OpCost = 3 when MeaningKind(Goal) != "make"
+
+HoldingMakers = Makers
+
+Index & SearchOp & TypeFacts -> KnownMaker
+  KnownMaker = Maker(
+    Cost = OpCost(Goal(SearchOp))
+    & SizeRule = OpSize(SearchOp & TypeFacts)
+    & TermHead = TermHead(Index & MeaningKind = "op" & Title = "")
+    & Type = Type(Arrow(Task(SearchOp)))
+    & TypeFacts
+    & Types = InputTypes(Task(SearchOp))
+    & WordRule(SearchOp)
+  )
+
+Index & SearchOps -> NthOp
+  NthOp = NthOp(Index = 1 & SearchOps) when At(SearchOps & Index) = Nothing
+  NthOp = SearchOp when At(SearchOps & Index) = SearchOp
+
+IsComplete = Bool
+
+IsLearning & SelfOp & TypeFacts -> CallSize
+  CallSize = SizeRule(
+    SizeRule(MeaningKind = "learned")
+    & Indexes = Filtered(
+        Indexes(Index = Length(InputTypes(Task(SelfOp))))
+        & IsOpenType(Title = InputStem(Index & Task(SelfOp)) & TypeFacts)
+      )
+  )
+    when IsLearning
+  CallSize = SizeRule(MeaningKind = "word") when IsLearning = False
+
+IsRecording = Bool
+IsUsable = Bool
+IsWordy = Bool
+JoinRule = WordRule
+
+KeyShift & TypeFacts -> ListSpan
+  ListSpan = 2 when KeyShift != 0
+  ListSpan = Length(EntryTypes(TypeFacts)) + 1 when KeyShift = 0
+
+KnownMaker = Maker
+KnownMakers = Makers
+ListSpan = ItemSpan
+LiteralHead = FixedText & TermHead
+LiteralHeads = List(LiteralHead)
+LiteralMakers = Makers
+LiteralSize = SizeRule
+LiteralText = Text
+
+Maker
+  = ArgumentParts
+      & Cost
+      & IsRecording
+      & IsWordy
+      & RootToken
+      & SizeRule
+      & SlotTokens
+      & TermHead
+      & Type
+      & Types
+      & WordRule
+
+Makers = List(Maker)
+
+MeaningKind & SelfOp & TypeFacts -> JoinRule
+  JoinRule = WordRule(
+    PlainRule(MeaningKind & TypeFacts)
+    & ItemSpan = ListSpan(KeyShift(WordRule(SelfOp)) & TypeFacts)
+  )
+
+MeaningKind & SelfOp & TypeFacts -> PairMaker
+  PairMaker = Maker(
+    Cost = 1
+    & SizeRule = SizeRule(MeaningKind = "word")
+    & TermHead = TermHead(Index = 0 & MeaningKind & Title = "")
+    & Type = Type(Arrow(Task(SelfOp)))
+    & TypeFacts
+    & Types = (Type(Arrow(Task(SelfOp))) then Type(Arrow(Task(SelfOp))))
+    & WordRule = JoinRule(MeaningKind & SelfOp & TypeFacts)
+  )
+
+MeaningKind & TypeFacts -> PlainRule
+  PlainRule = WordRule(
+    MeaningKind
+    & HitAnswer = WordAnswer(FixedText = "" & MeaningKind = "fixed" & WordParts = List())
+    & IsSorting = False
+    & ItemSpan = Length(EntryTypes(TypeFacts)) + 1
+    & KeyInput = 1
+    & KeyShift = 0
+    & MissAnswer = WordAnswer(FixedText = "" & MeaningKind = "fixed" & WordParts = List())
+    & WordInput = 1
+  )
+
+NthOp = SearchOp
+OpCost = Cost
+OutputStem = Title
+PairMaker = Maker
+PartSpots = Indexes
+PlainHeads = LiteralHeads
+PlainRule = WordRule
+RecordMaker = Maker
+RootStem = Title
+
+SearchOps & SelfOp & TypeFacts -> VariantMakers
+  OutputStem = Stem(Named(Type(Arrow(Task(SelfOp)))))
+  VariantMakers = List(
+    Filtered(
+      CarrierViews(TypeFacts)
+      & (Length(FillingOps(SearchOps & Title(CarrierView))) = 0 & Length(Types(CarrierView)) != 0)
+    )
+    & (CarrierView -> Maker = VariantMaker(Title(CarrierView) & TypeFacts))
+  )
+    when IsOpenType(Title = OutputStem & TypeFacts)
+  VariantMakers = List()
+    when (Length(FieldTypes(Lexicon(TypeFacts) & Title = OutputStem)) = 0
+         | Length(VariantSlots(Title = OutputStem & TypeFacts)) != 0)
+      & IsOpenType(Title = OutputStem & TypeFacts) = False
+  VariantMakers = List(RecordMaker(Type = Type(Arrow(Task(SelfOp))) & TypeFacts))
+    when IsOpenType(Title = OutputStem & TypeFacts) = False
+      & Length(FieldTypes(Lexicon(TypeFacts) & Title = OutputStem)) != 0
+      & Length(VariantSlots(Title = OutputStem & TypeFacts)) = 0
+
+SearchOps & Title -> FillingOps
+  FillingOps = Filtered(
+    SearchOps
+    & (MeaningKind(Goal(SearchOp)) = "make"
+         & PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning(Goal(SearchOp)))) = Text(Title))
+  )
+
+SearchTask -> Makers
+  Makers
+    = LiteralMakers(SelfOp(SearchTask) & TypeFacts(SearchTask))
+        then VariantMakers(SearchOps(SearchTask) & SelfOp(SearchTask) & TypeFacts(SearchTask))
+        then HoldingMakers(SelfOp(SearchTask) & TypeFacts(SearchTask))
+        then FoldMakers(SelfOp(SearchTask) & TypeFacts(SearchTask))
+        then KnownMakers(
+               BarredOps(SearchTask)
+               & SearchOps(SearchTask)
+               & SelfOp(SearchTask)
+               & TypeFacts(SearchTask)
+             )
+        then CallMakers(
+               BarredOps(SearchTask)
+               & IsLearning(SearchTask)
+               & SelfOp(SearchTask)
+               & TypeFacts(SearchTask)
+             )
+
+SelfOp & TypeFacts -> FoldMakers
+  ElementType = FirstType(Types = Types(Type = RootType(Lexicon(TypeFacts) & Type = Type(Arrow(Task(SelfOp))))))
+  FoldMakers
+    = ElementMakers(Type = ElementType & TypeFacts)
+        then Maker(
+               Cost = 1
+               & SizeRule = SizeRule(MeaningKind = "word")
+               & TermHead = TermHead(Index = 0 & MeaningKind = "one" & Title = "")
+               & Type = Type(Arrow(Task(SelfOp)))
+               & TypeFacts
+               & Types = List(ElementType)
+               & WordRule = PlainRule(MeaningKind = "one" & TypeFacts)
+             )
+        then PairMaker(MeaningKind = "join" & SelfOp & TypeFacts)
+    when MeaningKind(Goal(SelfOp)) = "list"
+  FoldMakers = List() when MeaningKind(Goal(SelfOp)) != ("count" | "list")
+  FoldMakers = List(PairMaker(MeaningKind = "sum" & SelfOp & TypeFacts))
+    when MeaningKind(Goal(SelfOp)) = "count"
+
+SelfOp & TypeFacts -> HoldingMakers
+  HoldingMakers = List(
+    Maker(
+      Cost = 1
+      & SizeRule = SizeRule(MeaningKind = "word")
+      & TermHead = TermHead(Index = 0 & MeaningKind = "some" & Title = "")
+      & Type = Type(Arrow(Task(SelfOp)))
+      & TypeFacts
+      & Types = Types(Type(Arrow(Task(SelfOp))))
+      & WordRule = PlainRule(MeaningKind = "pass" & TypeFacts)
+    )
+  )
+    when Stem(Named(Type(Arrow(Task(SelfOp))))) = "Option"
+  HoldingMakers = List() when Stem(Named(Type(Arrow(Task(SelfOp))))) != "Option"
+
+SelfOp & TypeFacts -> LiteralMakers
+  LiteralHeads = LiteralHeads(Goal(SelfOp) & Type = Type(Arrow(Task(SelfOp))) & TypeFacts)
+  LiteralMakers = List(
+    LiteralHeads
+    & (LiteralHead -> Maker
+        = Maker(
+            Cost = 1
+            & TermHead(LiteralHead)
+            & SizeRule = LiteralSize(TermHead(LiteralHead) & Goal(SelfOp))
+            & Type = Type(Arrow(Task(SelfOp)))
+            & TypeFacts
+            & Types = List()
+            & WordRule = WordRule(
+                PlainRule(MeaningKind = "seam" & TypeFacts)
+                & MissAnswer = WordAnswer(
+                    FixedText = LiteralText(LiteralHead & Goal(SelfOp))
+                    & MeaningKind = "fixed"
+                    & WordParts = List()
+                  )
+              )
+          )
+      )
+  )
+
+SlotTokens = List(Text)
+
+Title & TypeFacts -> VariantMaker
+  VariantMaker = Maker(
+    Cost = 1
+    & SizeRule = StepRule(Title & TypeFacts & Types = GivenTypes(Title & TypeFacts))
+    & TermHead = TermHead(Index = 0 & MeaningKind = "variant" & Title)
+    & Type = FullType(Lexicon(TypeFacts) & Title = CollectionName(TypeFacts))
+    & TypeFacts
+    & Types = GivenTypes(Title & TypeFacts)
+    & WordRule = WordRule(
+        PlainRule(MeaningKind = "seam" & TypeFacts)
+        & MissAnswer = WordAnswer(
+            FixedText = ""
+            & MeaningKind = "word"
+            & WordParts = MadeParts(Title & TypeFacts & Types = GivenTypes(Title & TypeFacts))
+          )
+      )
+  )
+
+Type & TypeFacts -> ElementMakers
+  ElementMakers = List() when Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))) = 0
+  ElementMakers = List(RecordMaker(Type & TypeFacts))
+    when Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))) != 0
+
+Type & TypeFacts -> RecordMaker
+  RecordMaker = Maker(
+    Cost = 1
+    & SizeRule = SizeRule(MeaningKind = "word")
+    & TermHead = TermHead(Index = 0 & MeaningKind = "record" & Title = Stem(Named(Type)))
+    & Type
+    & TypeFacts
+    & Types = FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type)))
+    & WordRule = PlainRule(MeaningKind = "record" & TypeFacts)
+  )
+
+Types & WordRule -> ArgumentParts
+  AnswerParts = List(
+    WordParts(MissAnswer(WordRule))
+    & (WordPart -> Indexes = List(Indexes(WordPart) & (Index -> Index = Index - 3)))
+  )
+  ArgumentParts = AnswerParts when IsComplete & MeaningKind(WordRule) = "seam"
+  ArgumentParts = List() when IsComplete = False | MeaningKind(WordRule) != "seam"
+  IsComplete
+    = (Length(
+           Filtered(
+             Indexes(Index = Length(Types))
+             & Contains(Contained = Index & PartSpots(ArgumentParts = AnswerParts)) = False
+           )
+         ) = 0
+         & Length(PartSpots(ArgumentParts = AnswerParts)) = Length(Types))
+
+VariantMaker = Maker
+VariantMakers = Makers

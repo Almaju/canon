@@ -1,30 +1,30 @@
-Bay & Bays & Bundle & Bundles from solved
-Genre & MeasureBase & MeasureName from solved.orchard
+Index & Indexes & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Row & Texts from written
+MeaningKind & MeasureBase & MeasureName from solved.orchard
 
 ArgLines = List(HeightLine)
 
-ArgLines & Bays -> ChildLines
-  ChildLines = List(Bays & (Bay -> HeightLine = Bundle(Bay & Bundles = ArgLines)))
-
 ArgLines & HeightLine -> MaskedLine
   MaskedLine = HeightLine when First(ArgLines) = Nothing
-  MaskedLine = MaskedLine(ArgLines = Skipped(ArgLines & 1) & HeightLine = VeiledLine(HeightLine & Text))
-    when First(ArgLines) = Text & SignBay(Bay = 1 & Text & WantedCode = 32) <= Length(Text)
+  MaskedLine = MaskedLine(ArgLines = Skipped(ArgLines & 1) & HeightLine = HiddenLine(HeightLine & Text))
+    when First(ArgLines) = Text & SignIndex(Index = 1 & Text & WantedCode = 32) <= Length(Text)
   MaskedLine = MaskedLine(ArgLines = Skipped(ArgLines & 1) & HeightLine)
-    when First(ArgLines) = Text & SignBay(Bay = 1 & Text & WantedCode = 32) > Length(Text)
+    when First(ArgLines) = Text & SignIndex(Index = 1 & Text & WantedCode = 32) > Length(Text)
+
+ArgLines & Indexes -> ChildLines
+  ChildLines = List(Indexes & (Index -> HeightLine = PackedTerm(Index & PackedTerms = ArgLines)))
 
 ArgLines & PlainLine & SearchFrame & ShapeWords & SizeRule -> HeightLine
-  ChildLines = ChildLines(ArgLines & Bays(SizeRule))
+  ChildLines = ChildLines(ArgLines & Indexes(SizeRule))
   HeightLine = MaskedLine(
     ArgLines
     & HeightLine = GroupLines(
-        Bay = 1
-        & ChildBlock = JoinedText(Mark = "" & Texts = List(ChildLines & (HeightLine -> Text = HeightLine)))
+        ChildBlock = JoinedText(Mark = "" & Texts = List(ChildLines & (HeightLine -> Text = HeightLine)))
         & ChildCount = Length(ChildLines)
         & HeightLine = ""
-        & LineSpan = Length(Text = Bundle(Bay = 1 & Bundles = ChildLines))
-        & RowBay = 1
+        & Index = 1
+        & LineSpan = Length(Text = PackedTerm(Index = 1 & PackedTerms = ChildLines))
+        & RowIndex = 1
         & SearchFrame
         & ShapeWords
         & SizeRule
@@ -33,95 +33,70 @@ ArgLines & PlainLine & SearchFrame & ShapeWords & SizeRule -> HeightLine
     when PlainLine = ""
   HeightLine = MaskedLine(ArgLines & HeightLine = PlainLine) when PlainLine != ""
 
-Bay & ChildBlock & ChildCount & HeightLine & LineSpan & RowBay & SearchFrame & ShapeWords & SizeRule
+BlankIndex = Index
+
+ChildBlock & ChildCount & HeightLine & Index & LineSpan & RowIndex & SearchFrame & ShapeWords & SizeRule
     -> GroupLines
   GroupLines = GroupLines(
-    Bay = Bay + 1
+    HeightLine = "{HeightLine}{
+      SizedLine(
+        ChildBlock
+        & ChildCount
+        & LineSpan
+        & RowIndex
+        & RowEnd = RowIndex + Int
+        & SearchFrame
+        & SizeRule
+        & SymbolWord = PackedTerm(Index & PackedTerms = ShapeWords)
+      )
+    }"
     & ChildBlock
     & ChildCount
-    & HeightLine = "{HeightLine}{
-        SizedLine(
-          ChildBlock
-          & ChildCount
-          & LineSpan
-          & RowBay
-          & RowEnd = RowBay + Int
-          & SearchFrame
-          & SizeRule
-          & SymbolWord = Bundle(Bay & Bundles = ShapeWords)
-        )
-      }"
+    & Index = Index + 1
     & LineSpan
-    & RowBay = RowBay + Int
+    & RowIndex = RowIndex + Int
     & SearchFrame
     & ShapeWords
     & SizeRule
   )
-    when At(GroupSizes(SearchFrame) & Bay) = Int
-  GroupLines = HeightLine when At(GroupSizes(SearchFrame) & Bay) = Nothing
+    when At(GroupSizes(SearchFrame) & Index) = Int
+  GroupLines = HeightLine when At(GroupSizes(SearchFrame) & Index) = Nothing
 
-Bay & HeightLine & Text & Texts -> VeiledParts
-  BlankBay = SignBay(Bay & Text & WantedCode = 32)
-  SeenBay = ClearBay(Bay = BlankBay & Text & WantedCode = 32)
-  VeiledParts = Texts then Substring(From = Bay & Text = HeightLine & To = Length(Text))
-    when BlankBay > Length(Text)
-  VeiledParts = VeiledParts(
-    Bay = SeenBay
-    & HeightLine
-    & Text
-    & Texts = (Texts
-         then Substring(From = Bay & Text = HeightLine & To = BlankBay - 1)
-         then Substring(Text & From = BlankBay & To = SeenBay - 1))
-  )
-    when BlankBay <= Length(Text)
-
-Bay & ItemSpan & SymbolWord -> IsHollow
-  IsHollow = False when Bay <= Length(SymbolWord) & IsSided = False
-  IsHollow = IsHollow(Bay = Bay + ItemSpan & ItemSpan & SymbolWord)
-    when Bay <= Length(SymbolWord) & IsSided
-  IsHollow = True when Bay > Length(SymbolWord)
-  IsSided
-    = (SignCode(Bay & Text = SymbolWord) = 33
-         & WholeCode(SignCode(Bay = Bay + 1 & Text = SymbolWord))
-             != SignCode(Bay = Bay + 1 & Text = SymbolWord))
-
-BlankBay = Bay
-
-ChildBlock & ChildCount & HeightLine & LineSpan & RowBay & RowEnd & SizeRule -> StepLine
-  StepLine = HeightLine when RowBay >= RowEnd
+ChildBlock & ChildCount & HeightLine & LineSpan & RowEnd & RowIndex & SizeRule -> StepLine
+  StepLine = HeightLine when RowIndex >= RowEnd
   StepLine = StepLine(
     ChildBlock
     & ChildCount
-    & HeightLine = "{HeightLine}{StepHeight(ChildBlock & ChildCount & LineSpan & RowBay & SizeRule)}"
+    & HeightLine = "{HeightLine}{StepHeight(ChildBlock & ChildCount & LineSpan & RowIndex & SizeRule)}"
     & LineSpan
-    & RowBay = RowBay + 1
+    & RowIndex = RowIndex + 1
     & RowEnd
     & SizeRule
   )
-    when RowBay < RowEnd
+    when RowIndex < RowEnd
 
-ChildBlock & ChildCount & LineSpan & RowBay & RowEnd & SearchFrame & SizeRule & SymbolWord
+ChildBlock & ChildCount & LineSpan & RowEnd & RowIndex & SearchFrame & SizeRule & SymbolWord
     -> SizedLine
   SizedLine = LearnedLine(
     ChildBlock
     & HeightLine = ""
     & LiftLine(SearchTask(SearchFrame))
     & LineSpan
-    & RowBay
+    & RowIndex
     & RowEnd
     & RowSpreads(SearchFrame)
   )
-    when Genre(SizeRule) != ("number" | "step" | "word") & SymbolWord != " "
-  SizedLine = SignText(Bay = RowEnd - RowBay & Text = "  ") when SymbolWord = " "
-  SizedLine = SignText(Bay = RowEnd - RowBay & Text = PlainHeight(Bay = Number(SizeRule)))
-    when Genre(SizeRule) = "number" & SymbolWord != " "
-  SizedLine = SignText(Bay = RowEnd - RowBay & Text = WordHeight(SearchFrame & SymbolWord))
-    when Genre(SizeRule) = "word" & SymbolWord != " "
-  SizedLine = StepLine(ChildBlock & ChildCount & HeightLine = "" & LineSpan & RowBay & RowEnd & SizeRule)
-    when Genre(SizeRule) = "step" & SymbolWord != " "
+    when MeaningKind(SizeRule) != ("number" | "step" | "word") & SymbolWord != " "
+  SizedLine = SignText(Index = RowEnd - RowIndex & Text = "  ") when SymbolWord = " "
+  SizedLine = SignText(Index = RowEnd - RowIndex & Text = PlainHeight(Index = Number(SizeRule)))
+    when MeaningKind(SizeRule) = "number" & SymbolWord != " "
+  SizedLine = SignText(Index = RowEnd - RowIndex & Text = WordHeight(SearchFrame & SymbolWord))
+    when MeaningKind(SizeRule) = "word" & SymbolWord != " "
+  SizedLine = StepLine(ChildBlock & ChildCount & HeightLine = "" & LineSpan & RowIndex & RowEnd & SizeRule)
+    when MeaningKind(SizeRule) = "step" & SymbolWord != " "
 
-ChildBlock & HeightLine & LiftLine & LineSpan & RowBay & RowEnd & RowSpreads -> LearnedLine
-  LearnedLine = HeightLine when RowBay >= RowEnd
+ChildBlock & HeightLine & LiftLine & LineSpan & RowEnd & RowIndex & RowSpreads -> LearnedLine
+  LearnedLine = HeightLine when RowIndex >= RowEnd
   LearnedLine = LearnedLine(
     ChildBlock
     & HeightLine = "{HeightLine}{
@@ -129,21 +104,21 @@ ChildBlock & HeightLine & LiftLine & LineSpan & RowBay & RowEnd & RowSpreads -> 
           ChildBlock
           & LiftLine
           & LineSpan
-          & RowBay
-          & LineSpread = SignCode(Bay = RowBay & Text = RowSpreads)
+          & RowIndex
+          & LineSpread = SignCode(Index = RowIndex & Text = RowSpreads)
         )
       }"
     & LiftLine
     & LineSpan
-    & RowBay = RowBay + 1
+    & RowIndex = RowIndex + 1
     & RowEnd
     & RowSpreads
   )
-    when RowBay < RowEnd
+    when RowIndex < RowEnd
 
-ChildBlock & LiftLine & LineSpan & LineSpread & RowBay -> LearnedHeight
-  FarHigh = ChildHeight(Bay = RowBay * 2 + LineSpan & ChildBlock)
-  FarLow = ChildHeight(Bay = RowBay * 2 - 1 + LineSpan & ChildBlock)
+ChildBlock & LiftLine & LineSpan & LineSpread & RowIndex -> LearnedHeight
+  FarHigh = ChildHeight(Index = RowIndex * 2 + LineSpan & ChildBlock)
+  FarLow = ChildHeight(Index = RowIndex * 2 - 1 + LineSpan & ChildBlock)
   IsCloser
     = (FarHigh < 86
          & FarLow >= 0
@@ -162,8 +137,8 @@ ChildBlock & LiftLine & LineSpan & LineSpread & RowBay -> LearnedHeight
     & PredictedLow = 1000
   )
     when IsCloser
-  NearHigh = ChildHeight(Bay = RowBay * 2 & ChildBlock)
-  NearLow = ChildHeight(Bay = RowBay * 2 - 1 & ChildBlock)
+  NearHigh = ChildHeight(Index = RowIndex * 2 & ChildBlock)
+  NearLow = ChildHeight(Index = RowIndex * 2 - 1 & ChildBlock)
 
 ChildLines = List(HeightLine)
 Distance = Int
@@ -174,7 +149,7 @@ FarHigh & FarLow & FarStep & LiftLine & NearHigh & NearStep & PredictedHigh & Pr
   Distance = Maximum(NearStep - FarStep & FarStep - NearStep)
   PredictedHeight = "  "
     when Distance * 2 + 2 > Length(LiftLine) & FarStep <= FarHigh & NearStep <= NearHigh
-  PredictedHeight = "{Sign(Bay = PredictedLow)}{Sign(Bay = Minimum(PredictedHigh & 86))}"
+  PredictedHeight = "{Sign(Index = PredictedLow)}{Sign(Index = Minimum(PredictedHigh & 86))}"
     when NearStep > NearHigh
   PredictedHeight = PredictedHeight(
     FarHigh
@@ -196,11 +171,11 @@ FarHigh & FarLow & FarStep & LiftLine & NearHigh & NearStep & PredictedHigh & Pr
     & NearStep
     & PredictedHigh = Maximum(
         PredictedHigh
-        & Maximum(NearStep & FarStep) + LiftCode(Bay = Distance * 2 + 2 & LiftLine)
+        & Maximum(NearStep & FarStep) + LiftCode(Index = Distance * 2 + 2 & LiftLine)
       )
     & PredictedLow = Minimum(
         PredictedLow
-        & Maximum(NearStep & FarStep) + LiftCode(Bay = Distance * 2 + 1 & LiftLine)
+        & Maximum(NearStep & FarStep) + LiftCode(Index = Distance * 2 + 1 & LiftLine)
       )
   )
     when Distance * 2 + 2 <= Length(LiftLine) & FarStep <= FarHigh & NearStep <= NearHigh
@@ -211,20 +186,48 @@ FreeHeight = Text
 GroupLines = HeightLine
 HeightLine = Text
 
-HeightLine & Text -> VeiledLine
-  VeiledLine = JoinedText(Mark = "" & Texts = VeiledParts(Bay = 1 & HeightLine & Text & Texts = List(Text)()))
+HeightLine & Index & Text & Texts -> HiddenParts
+  BlankIndex = SignIndex(Index & Text & WantedCode = 32)
+  HiddenParts = HiddenParts(
+    Index = SeenIndex
+    & HeightLine
+    & Text
+    & Texts = (Texts
+         then Substring(From = Index & Text = HeightLine & To = BlankIndex - 1)
+         then Substring(Text & From = BlankIndex & To = SeenIndex - 1))
+  )
+    when BlankIndex <= Length(Text)
+  HiddenParts = Texts then Substring(From = Index & Text = HeightLine & To = Length(Text))
+    when BlankIndex > Length(Text)
+  SeenIndex = ClearIndex(Index = BlankIndex & Text & WantedCode = 32)
+
+HeightLine & Text -> HiddenLine
+  HiddenLine = JoinedText(Mark = "" & Texts = HiddenParts(Index = 1 & HeightLine & Text & Texts = List(Text)()))
+
+HiddenLine = Text
+HiddenParts = Texts
+
+Index & ItemSpan & SymbolWord -> IsEmptyInside
+  IsEmptyInside = False when Index <= Length(SymbolWord) & IsSided = False
+  IsEmptyInside = IsEmptyInside(Index = Index + ItemSpan & ItemSpan & SymbolWord)
+    when Index <= Length(SymbolWord) & IsSided
+  IsEmptyInside = True when Index > Length(SymbolWord)
+  IsSided
+    = (SignCode(Index & Text = SymbolWord) = 33
+         & WholeCode(SignCode(Index = Index + 1 & Text = SymbolWord))
+             != SignCode(Index = Index + 1 & Text = SymbolWord))
 
 IsCloser = Bool
-IsHollow = Bool
+IsEmptyInside = Bool
 IsSided = Bool
 
 ItemSpan & MeasureBase & MeasureName & SymbolWord -> FreeHeight
   FreeHeight = "((" when MeasureName = ""
-  FreeHeight = "{Sign(Bay = MeasureBase + 1)}~"
-    when IsHollow(Bay = 1 & ItemSpan & SymbolWord) = False & MeasureName != "" & SymbolWord != ""
-  FreeHeight = "{Sign(Bay = MeasureBase)}~"
-    when IsHollow(Bay = 1 & ItemSpan & SymbolWord) & MeasureName != "" & SymbolWord != ""
-  FreeHeight = PlainHeight(Bay = MeasureBase) when MeasureName != "" & SymbolWord = ""
+  FreeHeight = "{Sign(Index = MeasureBase + 1)}~"
+    when IsEmptyInside(Index = 1 & ItemSpan & SymbolWord) = False & MeasureName != "" & SymbolWord != ""
+  FreeHeight = "{Sign(Index = MeasureBase)}~"
+    when IsEmptyInside(Index = 1 & ItemSpan & SymbolWord) & MeasureName != "" & SymbolWord != ""
+  FreeHeight = PlainHeight(Index = MeasureBase) when MeasureName != "" & SymbolWord = ""
 
 LearnedHeight = Text
 LearnedLine = HeightLine
@@ -240,19 +243,19 @@ PredictedLow = Int
 RowEnd = Int
 
 SearchFrame & ShapeWords & SizeRule -> PlainLine
-  PlainLine = "" when Genre(SizeRule) != ("number" | "word")
+  PlainLine = "" when MeaningKind(SizeRule) != ("number" | "word")
   PlainLine = GroupLines(
-    Bay = 1
-    & ChildBlock = ""
+    ChildBlock = ""
     & ChildCount = 0
     & HeightLine = ""
+    & Index = 1
     & LineSpan = 0
-    & RowBay = 1
+    & RowIndex = 1
     & SearchFrame
     & ShapeWords
     & SizeRule
   )
-    when Genre(SizeRule) = ("number" | "word")
+    when MeaningKind(SizeRule) = ("number" | "word")
 
 SearchFrame & SymbolWord -> WordHeight
   WordHeight = FreeHeight(
@@ -262,10 +265,8 @@ SearchFrame & SymbolWord -> WordHeight
     & SymbolWord
   )
 
-SeenBay = Bay
+SeenIndex = Index
 ShapeWords = List(SymbolWord)
 SizedLine = HeightLine
 StepLine = HeightLine
-VeiledLine = Text
-VeiledParts = Texts
 WordHeight = Text

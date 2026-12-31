@@ -1,0 +1,20 @@
+Exponent & Type & Types from canonc
+
+GroupedTypes = Types
+
+InputTypes -> GroupedTypes
+  GroupedTypes = Folded(
+    InputTypes
+    & GroupedTypes = List(Type)()
+    & (GroupedTypes & Type -> GroupedTypes
+        GroupedTypes
+          = Taken(GroupedTypes & Length(GroupedTypes) - 1)
+              then Type(Type & Exponent = Exponent(LastType) + 1)
+          when Length(GroupedTypes) != 0 & Named(Type = LastType) = Named(Type)
+        GroupedTypes = GroupedTypes then Type
+          when Length(GroupedTypes) = 0 | Named(Type = LastType) != Named(Type)
+        LastType = FirstType(Types = Skipped(GroupedTypes & Length(GroupedTypes) - 1))
+      )
+  )
+
+LastType = Type

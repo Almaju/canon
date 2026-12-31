@@ -1,4 +1,4 @@
-IsVocal from core
+IsLibraryOperation from core
 Title from kinds
 
 FileIndex & LabelsByTitle & Lexicon & Links & Text -> LinkedSpellings
@@ -67,7 +67,8 @@ FileIndex & LoadResult -> Spellings
 FileIndex & Sense & Senses & Title -> SenseLabel
   IsOwn = IsOnlySense(Origin = "" & Sense & Senses)
   IsPrelude = IsShadowing & IsOnlySense(Origin = "canon" & Sense & Senses)
-  IsShadowing = (IsVocal(Title) = False & Length(SensesOfOrigin(Origin = "canon" & Senses)) = 1)
+  IsShadowing
+    = (IsLibraryOperation(Title) = False & Length(SensesOfOrigin(Origin = "canon" & Senses)) = 1)
   SenseLabel = "own.{Title}" when IsOwn & IsPrelude = False & IsShadowing
   SenseLabel = "{PackageLabel(FileIndex & Home = FirstHome(Sense))}.{Module(FirstHome(Sense))}.{Title}"
     when IsOwn = False & IsPrelude = False & Module(FirstHome(Sense)) != ""

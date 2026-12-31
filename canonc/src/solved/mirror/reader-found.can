@@ -1,0 +1,244 @@
+Arguments & Arm & Arms & Expr & Items & Match & Number & Step & Steps & Types from canonc
+BaseTitle from solved.tile
+ByteRange & FailureKind & Highest & Lowest & OneByte & PatternPart & PieceList & ReadingWay & Rule & Rules from solved.grammar
+CallOf & CaseOptions & Finding & FirstType & Index & Indexes & IsSameTerm & Law & Laws & NameTerm & NoInputCall & NumberTerm & OtherTerm & Ranks & Refusal & RootTitle & Rulebook & Task & Term & Terms & TypeNamed & WrapperCase from solved
+CaseExpr & CaseShapes & FailureExpr & ReadContext & UnfinishedExpr & WrittenTerm from solved.mirror
+FixedByte & FixedSketch & InputTitle & ReadForm & Sketch & SketchForm & SketchPart & TableBuilder & TextTables from solved.sketch
+Title from kinds
+
+ArmBodies = Arguments
+
+Arms -> ArmBodies
+  ArmBodies = Folded(
+    Arms
+    & ArmBodies = List(Expr)()
+    & (Arm & ArmBodies -> ArmBodies = ArmBodies then Body(Arm))
+  )
+    when Length(Filtered(Arms & Length(Body(Arm)) != 1)) = 0
+  ArmBodies = List() when Length(Filtered(Arms & Length(Body(Arm)) != 1)) != 0
+
+BaseTitle & CaseShapes & Index & TextTables -> ShapeRules | Refusal
+  ShapeRules
+    = UnfinishedRule(
+          PieceList = SketchForm(Sketch = OpeningSketch(CaseShape) & TextTables)
+          & Title = "{BaseTitle}Start{Index}"
+        )
+        then List(
+               Filtered(List(BodyEnding(CaseShape)) & Test = (Text -> Bool = Text != ""))
+               & (Text -> Rule
+                   = UnfinishedRule(PieceList = LiteralForm(Text) & Title = "{BaseTitle}End{Index}")
+                 )
+             )
+        then ShapeRules(BaseTitle & Index = Index + 1 & CaseShapes & TextTables)
+    when At(CaseShapes & Index) = CaseShape
+  ShapeRules = List() when At(CaseShapes & Index) = Nothing
+
+CallOn = Term
+
+CaseExprs & Rulebook & Task & TextTables -> CaseShapes | Refusal
+  CaseShape = CaseShape(Expr(CaseExpr) & Label(Task) & Rulebook & Task & Title = Text(CaseExpr) & TextTables)
+    when First(CaseExprs) = CaseExpr & Text(CaseExpr) != ""
+  CaseShapes
+    = List(CaseShape)
+        then CaseShapes(Rulebook & Task & CaseExprs = Skipped(CaseExprs & 1) & TextTables)
+    when First(CaseExprs) = CaseExpr & Length(OpeningSketch(CaseShape)) != 0 & Text(CaseExpr) != ""
+  CaseShapes = List() when First(CaseExprs) = Nothing
+  Refusal = "{Label(Task)}: a text is of no one variant"
+    when First(CaseExprs) = CaseExpr & Text(CaseExpr) = ""
+  Refusal = "{Label(Task)}: {Text(CaseExpr)} is written as nothing"
+    when First(CaseExprs) = CaseExpr & Length(OpeningSketch(CaseShape)) = 0 & Text(CaseExpr) != ""
+
+CaseShape -> OpeningSketch
+  OpeningSketch
+    = FixedSketch(Text = TextBefore(CaseShape))
+        then List(
+               HoleForms(CaseShape)
+               & (PieceList -> SketchPart = SketchPart(ReadForm = PieceList))
+             )
+        then FixedSketch(Text = TextAfter(CaseShape))
+
+ChoiceBodies = Arguments
+ComparesLength = Bool
+
+Expr & Task & Title -> ComparesLength
+  ComparesLength = IsSameTerm(
+    OtherTerm = CallOf(
+      Terms = (NameTerm(Title = "Int") then CallOn(Term = WrittenTerm(Task) & Title = "Length"))
+      & Title
+    )
+    & Term = Term(Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
+  )
+
+Expr & Task -> UnfinishedAnswers
+  ChoiceBodies = ChoiceBodies(Expr)
+  UnfinishedAnswers = List()
+    when ComparesLength(Expr & Task & Title = "Ge") = False
+      & ComparesLength(Expr & Task & Title = "Lt") = False
+      & Length(ChoiceBodies) = 2
+  UnfinishedAnswers = List() when Length(ChoiceBodies) != 2
+  UnfinishedAnswers = UnfinishedCase(
+    PartBodies = Skipped(ChoiceBodies & 1)
+    & Task
+    & WholeBodies = Taken(ChoiceBodies & 1)
+  )
+    when ComparesLength(Expr & Task & Title = "Lt") & Length(ChoiceBodies) = 2
+  UnfinishedAnswers = UnfinishedCase(
+    PartBodies = Taken(ChoiceBodies & 1)
+    & Task
+    & WholeBodies = Skipped(ChoiceBodies & 1)
+  )
+    when ComparesLength(Expr & Task & Title = "Ge")
+      & ComparesLength(Expr & Task & Title = "Lt") = False
+      & Length(ChoiceBodies) = 2
+
+Expr -> ChoiceBodies
+  ChoiceBodies = ArmBodies(Arms = Match)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+  ChoiceBodies = List() when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  ChoiceBodies = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match
+
+FailureExpr & Rulebook & Task & UnfinishedExpr -> ReaderItems | Refusal
+  CaseExprs = CaseExprs(Laws(Rulebook) & Rulebook & Task & Title = InputTitle(Task))
+  ReaderItems = ShapesItems(
+    CaseShapes = CaseShapes(Rulebook & Task & CaseExprs & TextTables)
+    & ReadContext = ReadContext(FailureExpr & UnfinishedExpr & Rulebook & Task)
+    & TextTables
+  )
+    when Length(CaseExprs) != 0
+  Refusal = "{Label(Task)}: no law says how a {Title(Task)} is written" when Length(CaseExprs) = 0
+  TextTables = TextTables(TableBuilder(Rulebook))
+
+FailureExpr & Rulebook & Task -> UnfinishedExpr | Refusal
+  Refusal = "{Label(Task)}: the beginning of a {InputTitle(Task)} is told by its length"
+    when First(UnfinishedAnswers(Expr = RightExpr(Equation(Law)) & Task)) = Nothing
+      & LastLawFor(Term = PrefixTerm(Task) & Laws(Rulebook)) = Law
+  UnfinishedExpr = Expr
+    when First(UnfinishedAnswers(Expr = RightExpr(Equation(Law)) & Task)) = Expr
+      & LastLawFor(Term = PrefixTerm(Task) & Laws(Rulebook)) = Law
+  UnfinishedExpr = FailureExpr when LastLawFor(Term = PrefixTerm(Task) & Laws(Rulebook)) = Nothing
+
+IsReaderTask = Bool
+LastLawFor = Law
+LawRanks = Ranks
+
+Laws & Term -> LastLawFor | Nothing
+  LastLawFor = At(LawsFor & Length(LawsFor))
+  LawsFor = Filtered(Laws & IsSameTerm(OtherTerm = Claim(Law) & Term))
+
+LiteralForm = PieceList
+OpeningSketch = Sketch
+OtherTextTerm = Term
+PartBodies = Arguments
+
+PartBodies & Task & WholeBodies -> UnfinishedCase
+  UnfinishedCase = Filtered(
+    PartBodies
+    & Length(
+        Filtered(
+          WholeBodies
+          & IsSameTerm(
+              OtherTerm = CallOn(Term = OwnTerm(Task) & Title = WrapperCase(Task))
+              & Term = Term(Expr)
+            )
+        )
+      ) != 0
+  )
+
+PieceList & Title -> UnfinishedRule
+  UnfinishedRule = Rule(FailureKind = ToldUnfinished & PieceList & ReadingWay = Forward & Title)
+
+PrefixTerm = Term
+ReadBackLaw = Law
+ReaderFound = Finding
+ReaderItems = Items
+
+Rulebook & Task -> FailureExpr | Refusal
+  FailureExpr = NoInputCall(Title = "None")
+    when LastLawFor(Term = OtherTextTerm(Task) & Laws(Rulebook)) = Nothing
+      & Text(WrapperCase(Task)) = "Some"
+  FailureExpr = RightExpr(Equation(Law))
+    when LastLawFor(Term = OtherTextTerm(Task) & Laws(Rulebook)) = Law
+  Refusal = "{Label(Task)}: no law speaks of any other {InputTitle(Task)}"
+    when LastLawFor(Term = OtherTextTerm(Task) & Laws(Rulebook)) = Nothing
+      & Text(WrapperCase(Task)) != "Some"
+
+Rulebook & Task -> IsReaderTask
+  IsReaderTask
+    = (InputTitle(Task) != "String"
+         & Length(CaseOptions(Rulebook & Type = TypeNamed(Title(Task)))) != 0
+         & Length(InputTypes(Task)) = 1
+         & Text(RootTitle(Rulebook & Type = FirstType(Types = InputTypes(Task)))) = "String"
+         & Text(WrapperCase(Task)) != "")
+
+Rulebook & Task -> ReadBackLaw | Nothing
+  Nothing
+    when IsSameTerm(
+        OtherTerm = CallOn(Term = OwnTerm(Task) & Title = WrapperCase(Task))
+        & Term = Answer(Law)
+      ) = False
+      & LastLawFor(Term = CallOn(Term = WrittenTerm(Task) & Title(Task)) & Laws(Rulebook)) = Law
+  ReadBackLaw = Law
+    when IsSameTerm(
+        OtherTerm = CallOn(Term = OwnTerm(Task) & Title = WrapperCase(Task))
+        & Term = Answer(Law)
+      )
+      & LastLawFor(Term = CallOn(Term = WrittenTerm(Task) & Title(Task)) & Laws(Rulebook)) = Law
+
+Rulebook & Task -> ReaderFound | Refusal
+  FailureExpr = FailureExpr(Rulebook & Task)
+  ReaderFound = Finding(
+    Items = ReaderItems(
+      FailureExpr
+      & UnfinishedExpr = UnfinishedExpr(FailureExpr & Rulebook & Task)
+      & Rulebook
+      & Task
+    )
+    & Ranks = (Rank(Law = ReadBackLaw)
+         then LawRanks(Term = OtherTextTerm(Task) & Rulebook)
+         then LawRanks(Term = PrefixTerm(Task) & Rulebook))
+  )
+    when IsReaderTask(Rulebook & Task) & ReadBackLaw(Rulebook & Task) = ReadBackLaw
+  ReaderFound = Finding(Items = List() & Ranks = List())
+    when IsReaderTask(Rulebook & Task) & ReadBackLaw(Rulebook & Task) = Nothing
+  ReaderFound = Finding(Items = List() & Ranks = List()) when IsReaderTask(Rulebook & Task) = False
+
+Rulebook & Term -> LawRanks
+  LawRanks = List() when LastLawFor(Term & Laws(Rulebook)) = Nothing
+  LawRanks = List(Rank(Law)) when LastLawFor(Term & Laws(Rulebook)) = Law
+
+ShapeRules = Rules
+
+Task -> OtherTextTerm
+  OtherTextTerm = CallOn(Term = NameTerm(Title = InputTitle(Task)) & Title(Task))
+
+Task -> PrefixTerm
+  PrefixTerm = CallOn(
+    Term = CallOn(
+      Term = CallOf(
+        Terms = (WrittenTerm(Task)
+           then CallOn(Term = NumberTerm(Number = 1) & Title = "From")
+           then CallOn(Term = NameTerm(Title = "Int") & Title = "To"))
+        & Title = "Substring"
+      )
+      & Title = InputTitle(Task)
+    )
+    & Title(Task)
+  )
+
+Term & Title -> CallOn
+  CallOn = CallOf(Terms = List(Term) & Title)
+
+Text -> LiteralForm
+  LiteralForm = List(
+    Indexes(Index = Length(Text))
+    & (Index -> PatternPart
+        = PatternPart(
+            OneByte = List(ByteRange(Highest = FixedByte(Index & Text) & Lowest = FixedByte(Index & Text)))
+          )
+      )
+  )
+
+UnfinishedAnswers = Arguments
+UnfinishedCase = Arguments
+UnfinishedRule = Rule
+WholeBodies = Arguments

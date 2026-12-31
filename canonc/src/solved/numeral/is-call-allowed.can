@@ -1,0 +1,106 @@
+ArgumentAt = Formula
+
+Arguments & CalledRank & SearchContext & Slots -> IsCallAllowed
+  IsCallAllowed
+    = ((CalledRank != Length(Signatures(Goal(SearchContext)))
+            | IsNearerEnd(Arguments & SearchContext & Slots))
+         & Length(
+             Filtered(
+               RanksUpTo(Last = Length(Slots))
+               & IsInSpan(
+                   Formula = ArgumentAt(Arguments & InputRank)
+                   & IsFreeInput = (CalledRank = Length(Signatures(Goal(SearchContext))) & InputRank <= 1)
+                   & SearchContext
+                   & Slot = SlotAt(InputRank & Slots)
+                 ) = False
+             )
+           ) = 0)
+
+Arguments & InputRank -> ArgumentAt
+  ArgumentAt = FirstFormula(Formulas = Skipped(Arguments & InputRank - 1))
+
+Arguments & KnownFacts -> UsedArguments
+  UsedArguments = Filtered(
+    Arguments
+    & ((Contains(Contained = InputRank(FormulaNumber(Formula)) & EmptyInputs(KnownFacts))
+              = False
+            | Form(Formula) != InputForm)
+         & Form(Formula) != NoDigits)
+  )
+
+Arguments & SearchContext & Slots -> IsNearerEnd
+  IsNearerEnd = IsOnFewerDigits(
+    UsedArguments = UsedArguments(
+      Arguments = Folded(
+        RanksUpTo(Last = Length(Slots))
+        & UsedArguments = List(Formula)()
+        & (InputRank & UsedArguments -> UsedArguments
+            UsedArguments = UsedArguments then ArgumentAt(Arguments & InputRank)
+              when IsDigits(InputRank & Slots)
+            UsedArguments = UsedArguments when IsDigits(InputRank & Slots) = False
+          )
+      )
+      & KnownFacts(SearchContext)
+    )
+  )
+    when ShrinkingInput(Goal(SearchContext)) = 0
+  IsNearerEnd = IsSmaller(
+    Formula = ArgumentAt(Arguments & InputRank = ShrinkingInput(Goal(SearchContext)))
+    & InputRank = ShrinkingInput(Goal(SearchContext))
+    & SearchContext
+  )
+    when ShrinkingInput(Goal(SearchContext)) != 0
+
+CalledRank = InputRank
+
+Formula & InputRank & SearchContext -> IsSmaller
+  IsSmaller
+    = (((1 <= FormulaNumber(SecondFormula(Formulas(Formula))) <= LeastValue
+               & Form(Formula) = MinusForm)
+            | (Form(Formula) = DivideForm
+                 & FormulaNumber(SecondFormula(Formulas(Formula))) > 1
+                 & LeastValue >= 1))
+         & Form(Formula = SecondFormula(Formulas(Formula))) = NumberForm
+         & FormulaText(Formula = FirstFormula(Formulas(Formula))) = FormulaText(Formula = LeafFormula(Form = InputForm & FormulaNumber = InputRank)))
+  LeastValue = Least(
+    ValueSpan(
+      Formula = FirstFormula(Formulas(Formula))
+      & KnownFacts(SearchContext)
+      & Goal(SearchContext)
+    )
+  )
+
+Formula & IsFreeInput & SearchContext & Slot -> IsInSpan
+  IsInSpan
+    = IsDigits(Slot)
+        | IsFreeInput
+        | IsWithin(
+            Allowed = Span(Slot)
+            & Span = ValueSpan(Formula & KnownFacts(SearchContext) & Goal(SearchContext))
+          )
+
+InputRank & Slots -> SlotAt
+  SlotAt = Slot when At(Slots & InputRank) = Slot
+  SlotAt = Slot(IsDigits = False & Span(Highest = 0 & Least = 0) & SignatureName = "")
+    when At(Slots & InputRank) = Nothing
+
+IsCallAllowed = Bool
+IsFreeInput = Bool
+IsInSpan = Bool
+IsNearerEnd = Bool
+IsOnFewerDigits = Bool
+IsSmaller = Bool
+LeastValue = Int
+SlotAt = Slot
+UsedArguments = Arguments
+
+UsedArguments -> IsOnFewerDigits
+  IsOnFewerDigits
+    = (Distinct(List(UsedArguments & (Formula -> FormulaNumber = FormulaNumber(Formula))))
+         & Length(
+             Filtered(
+               UsedArguments
+               & (Form(Formula) != InputForm & Form(Formula) != OtherDigitsForm)
+             )
+           ) = 0
+         & Length(Filtered(UsedArguments & Form(Formula) = OtherDigitsForm)) != 0)

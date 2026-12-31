@@ -1,7 +1,7 @@
 Arrow & Body & Inputs & Item & Items & Types from canonc
 Task from solved
 Title from kinds
-Worded from core
+WordExpr from core
 
 EmittedBody & Task -> EmittedItem
   EmittedItem = Item(Arrow = Arrow(Arrow(Task) & Body = List(Expr(EmittedBody)) & Inputs = Types(EmittedBody)))
@@ -62,9 +62,9 @@ RunOutcome & SearchTask -> FoundPrograms
     EmitRound(SearchState(RunOutcome) & SearchTask)
     & EmittedBodies = List(
         EmittedBody(
-          Expr = Worded(Title = "")
+          Expr = WordExpr(Title = "")
           & IsShown = False
-          & Types = Intake(Task(SelfOp(SearchTask)))
+          & Types = InputTypes(Task(SelfOp(SearchTask)))
         )
       )
     & KnownNames = List(

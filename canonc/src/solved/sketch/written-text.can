@@ -1,0 +1,51 @@
+Equation & Packed & Statement & Statements from core
+Expr & Item & Quoted & Template from canonc
+LoneArgument from solved
+Title from kinds
+
+AcceptedShapes = Sketches
+AnswersItself = Bool
+
+Equation & Title -> AcceptedShapes
+  AcceptedShapes = AcceptedShapes(WrittenText & Expr = RightExpr(Equation))
+    when WrittenText(Expr = LeftExpr(Equation) & Title) = WrittenText
+  AcceptedShapes = List() when WrittenText(Expr = LeftExpr(Equation) & Title) = Nothing
+
+Expr & Title & WrittenText -> AnswersItself
+  AnswersItself = (Packed(Expr = LoneArgument) = Packed(Expr = WrittenText))
+    when LoneArgument(Expr & Title) = LoneArgument
+  AnswersItself = False when LoneArgument(Expr & Title) = Nothing
+
+Expr & Title -> WrittenText | Nothing
+  Nothing
+    when (IsTextExpr(Expr = LoneArgument) = False & LoneArgument(Expr & Title) = LoneArgument)
+      | LoneArgument(Expr & Title) = Nothing
+  WrittenText = LoneArgument
+    when IsTextExpr(Expr = LoneArgument) & LoneArgument(Expr & Title) = LoneArgument
+
+Expr & WrittenText -> AcceptedShapes
+  AcceptedShapes = List() when AnswersItself = False | HoleFault(Expr = WrittenText) != ""
+  AcceptedShapes = List(Sketch(Expr = WrittenText))
+    when AnswersItself & HoleFault(Expr = WrittenText) = ""
+  AnswersItself
+    = AnswersItself(Expr & WrittenText & Title = "Ok")
+        | AnswersItself(Expr & WrittenText & Title = "Some")
+
+Expr -> IsTextExpr
+  IsTextExpr = (Length(Steps(Expr)) = 0) when Operand(Expr) = (Quoted | Template)
+  IsTextExpr = False when Operand(Expr) != (Quoted | Template)
+
+IsTextExpr = Bool
+
+Statements & Title -> AcceptedShapes
+  AcceptedShapes = Folded(
+    Statements
+    & AcceptedShapes = List(Sketch)()
+    & (AcceptedShapes & Statement -> AcceptedShapes
+        AcceptedShapes = AcceptedShapes then AcceptedShapes(Equation & Title)
+          when Statement = Equation
+        AcceptedShapes = AcceptedShapes when Statement = Item
+      )
+  )
+
+WrittenText = Expr

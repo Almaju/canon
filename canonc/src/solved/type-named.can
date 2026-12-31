@@ -1,0 +1,8 @@
+Plain from core
+Title from kinds
+Type & Types from canonc
+
+Title -> TypeNamed
+  TypeNamed = Plain(Title & Types = List())
+
+TypeNamed = Type

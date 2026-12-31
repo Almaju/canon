@@ -1,0 +1,72 @@
+AliasedType & CallKind & CallOf & FirstTerm & FirstType & IsSameTerm & Law & Lexicon & NameTerm & OtherTerm & Rank & Rulebook & Task & Term & Terms & Titles & TypeNamed from solved
+Stem & Type & Types from canonc
+Title from kinds
+
+IsReadingLaw = Bool
+
+Law & Rulebook & Task -> ReadingLaws
+  ReadingLaws = List(
+    Taken(
+      Filtered(
+        Tasks(Rulebook)
+        & (Contains(
+               Contained = Text(Named(Type = FirstType(Types = InputTypes(Task))))
+               & List(TypeTitles & (Title -> Text = Text(Title)))
+             )
+             & Length(InputTypes(Task)) = 1
+             & Text(Title(Task)) = Text(Title(Term = Claim(Law))))
+      )
+      & 1
+    )
+    & (Task -> ReadingLaw = ReadingLaw(Rank(Law) & Task))
+  )
+    when IsReadingLaw(Law & Task)
+  ReadingLaws = List() when IsReadingLaw(Law & Task) = False
+  TypeTitles = TypeTitles(Lexicon(Rulebook) & Title(Task))
+
+Law & Task -> IsReadingLaw
+  IsReadingLaw
+    = (((Contains(
+                 Contained = Text(Title(Term = Answer(Law)))
+                 & Split(Separator = " " & Text = "Ok Some")
+               )
+               & IsSameTerm(
+                   OtherTerm = ReadAnswer(Task)
+                   & Term = FirstTerm(Terms(Term = Answer(Law)))
+                 )
+               & Length(Terms(Term = Answer(Law))) = 1
+               & TermKind(Term = Answer(Law)) = CallKind)
+            | IsSameTerm(OtherTerm = ReadAnswer(Task) & Term = Answer(Law)))
+         & IsSameTerm(OtherTerm = WritingCall(Task) & Term = FirstTerm(Terms(Term = Claim(Law))))
+         & Length(Terms(Term = Claim(Law))) = 1
+         & TermKind(Term = Claim(Law)) = CallKind)
+
+Lexicon & Title -> TypeTitles
+  TypeTitles = List(Title) when AliasedType(Lexicon & Type = TypeNamed(Title)) = Nothing
+  TypeTitles = Title then TypeTitles(Lexicon & Title = Stem(Named(Type = AliasedType)))
+    when AliasedType(Lexicon & Type = TypeNamed(Title)) = AliasedType
+
+ReadAnswer = Term
+ReadingLaw = Rank & Task
+ReadingLaws = List(ReadingLaw)
+
+Rulebook & Task -> ReadingLaw | Nothing
+  ReadingLaw = First(
+    Folded(
+      Laws(Rulebook)
+      & ReadingLaws = List(ReadingLaw)()
+      & (Law & ReadingLaws -> ReadingLaws = ReadingLaws then ReadingLaws(Law & Rulebook & Task))
+    )
+  )
+
+Task -> ReadAnswer
+  ReadAnswer = NameTerm(Title = Stem(Named(Type = FirstType(Types = InputTypes(Task)))))
+
+Task -> WritingCall
+  WritingCall = CallOf(
+    Terms = List(InputTypes(Task) & (Type -> Term = NameTerm(Title = Stem(Named(Type)))))
+    & Title(Task)
+  )
+
+TypeTitles = Titles
+WritingCall = Term

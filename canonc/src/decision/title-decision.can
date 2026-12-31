@@ -1,5 +1,5 @@
 Arm & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
-Built & Coerced & Cored & Crafted & Destined & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Unescaped & Uplifted & Valued & Worded from core
+Built & Climbed & Coerced & Cored & EscapeFaults & FitName & Hinted & IsNamedType & KeptType & KindType & MadeFromParts & Offered & Plain & ResultType & Setting & Traces & Translated & UnitComplaint & UnitFaults & WithName & WordExpr from core
 Fault & Message & Node & Word from written
 FirstKind & Glossary & Head & Kind & KindText & Kinds & Root & Simple & Title & Wanted from kinds
 
@@ -19,7 +19,7 @@ BoundPlace & Setting & State & Traces & WithoutTerm -> ArmDecision
               Arm(
                 Body(InsideDecision)
                 & Patterns = List(Pattern(Variant = Type(BoundPlace)))
-                & Returned = Resulting(Kinds = Goal(Setting))
+                & Returned = ResultType(Kinds = Goal(Setting))
               )
             )
           )
@@ -29,7 +29,7 @@ BoundPlace & Setting & State & Traces & WithoutTerm -> ArmDecision
   )
   InsideDecision = Decision(RoledLaws = WithoutTerm & Setting & State = WithReading(Reading(BoundPlace) & State))
 
-BoundValue = Valued
+BoundValue = Translated
 
 Decision & Traces -> WithTraces
   WithTraces = Decision(Decision & Traces = (Traces then Traces(Decision)))
@@ -63,15 +63,15 @@ Kind & Node & Setting & Title -> WrongName
 
 Kind & Setting & Title -> IsWrongName
   IsWrongName
-    = (IsLaw(Setting) = False
-         & IsTypeName(Setting & Title)
-         & IsUnsureKind(Kind) = False
-         & Suiting(Glossary(Setting) & Kind & Wanted = Simple(Title)) = "none"
-         & Suiting(
+    = (FitName(Glossary(Setting) & Kind & Wanted = Simple(Title)) = "none"
+         & FitName(
              Glossary(Setting)
              & Kind = UsualKind(Glossary(Setting) & Kind)
              & Wanted = Simple(Title)
-           ) = "none")
+           ) = "none"
+         & IsLaw(Setting) = False
+         & IsTypeName(Setting & Title)
+         & IsUnsureKind(Kind) = False)
 
 LawsToTry & Setting & State & TermLaws & Title & TitlesInWork & TrueLaws & WithoutTerm
     -> HeardDecision | Fault
@@ -116,7 +116,7 @@ NameFaults = Traces
 
 Node & Setting & State & Title & TrueLaws & WithoutTerm -> BoundDecision
   BoundDecision = ArmDecision(
-    BoundPlace = BoundPlace(Node & Setting & Title & Valued = BoundValue)
+    BoundPlace = BoundPlace(Node & Setting & Title & Translated = BoundValue)
     & WithoutTerm
     & Setting
     & State
@@ -142,47 +142,53 @@ Node & Setting & State & Title & TrueLaws & WithoutTerm -> BoundDecision
   StreamKind = Simple(Title) when IsTypeName(Setting & Title)
 
 Node & Setting & State & Title -> BoundValue
-  BoundValue = Destined(Node & Setting & State & Wanted = Simple(Title))
-    when Crafted(Node & Setting & State & Wanted = Simple(Title)) = Nothing & IsTypeName(Setting & Title)
-  BoundValue = Valued(Crafted & Kind = Simple(Title))
-    when Crafted(Node & Setting & State & Wanted = Simple(Title)) = Crafted & IsTypeName(Setting & Title)
-  BoundValue = Valued(Node & Setting & State) when IsTypeName(Setting & Title) = False
+  BoundValue = Hinted(Node & Setting & State & Wanted = Simple(Title))
+    when IsTypeName(Setting & Title)
+      & MadeFromParts(Node & Setting & State & Wanted = Simple(Title)) = Nothing
+  BoundValue = Translated(MadeFromParts & Kind = Simple(Title))
+    when IsTypeName(Setting & Title)
+      & MadeFromParts(Node & Setting & State & Wanted = Simple(Title)) = MadeFromParts
+  BoundValue = Translated(Node & Setting & State) when IsTypeName(Setting & Title) = False
 
-Node & Setting & Title & Valued -> AsAlias
+Node & Setting & Title & Translated -> AsAlias
   AsAlias = BoundPlace(
-    Expr(Relabelled)
-    & Reading(Expr = HeldExpr(Glossary(Setting) & Kind(Valued) & Title) & Kind(Valued) & Title)
-    & Traces = (Traces(Valued) then Shelved(Kind(Valued) & Title) then Traces(Relabelled))
+    Expr(WithName)
+    & Reading(
+        Expr = HeldExpr(Glossary(Setting) & Kind(Translated) & Title)
+        & Kind(Translated)
+        & Title
+      )
+    & Traces = (Traces(Translated) then KeptType(Kind(Translated) & Title) then Traces(WithName))
     & Type = Plain(Title = Cored(Title = HeldTitle) & Types = List())
   )
-  HeldTitle = HeldTitle(Kind(Valued) & Title)
-  Relabelled = Relabelled(Expr(Valued) & Node & Offered = List() & Setting & Title = HeldTitle)
+  HeldTitle = HeldTitle(Kind(Translated) & Title)
+  WithName = WithName(Expr(Translated) & Node & Offered = List() & Setting & Title = HeldTitle)
 
-Node & Setting & Title & Valued -> AsDeclared
+Node & Setting & Title & Translated -> AsDeclared
   AsDeclared = BoundPlace(
     Expr(Coerced)
-    & Reading(Expr = Worded(Title = Cored(Title)) & Kind = DeclaredKind & Title)
-    & Traces = (Overweight(
-           Metered = Metered(Glossary(Setting) & Kind(Valued) & Wanted = DeclaredKind)
+    & Reading(Expr = WordExpr(Title = Cored(Title)) & Kind = DeclaredKind & Title)
+    & Traces = (UnitFaults(
+           UnitComplaint = UnitComplaint(Glossary(Setting) & Kind(Translated) & Wanted = DeclaredKind)
            & Node
          )
-         then Unescaped(Kind(Valued) & Node & Setting & Wanted = DeclaredKind)
+         then EscapeFaults(Kind(Translated) & Node & Setting & Wanted = DeclaredKind)
          then Traces(Coerced))
-    & Type = Shaped(Kind = DeclaredKind)
+    & Type = KindType(Kind = DeclaredKind)
   )
-  Coerced = Coerced(Expr(Valued) & Kind(Valued) & Node & Setting & Wanted = DeclaredKind)
-  DeclaredKind = Kind(Valued) when Head(Kind(Valued)) = Text(Title)
-  DeclaredKind = Simple(Title) when Head(Kind(Valued)) != Text(Title)
+  Coerced = Coerced(Expr(Translated) & Kind(Translated) & Node & Setting & Wanted = DeclaredKind)
+  DeclaredKind = Kind(Translated) when Head(Kind(Translated)) = Text(Title)
+  DeclaredKind = Simple(Title) when Head(Kind(Translated)) != Text(Title)
 
-Node & Setting & Title & Valued -> BoundPlace
+Node & Setting & Title & Translated -> BoundPlace
   BoundPlace = AsAlias(
     Node
     & Setting
     & Title
-    & Valued = Uplifted(Glossary(Setting) & Valued = Valued(Valued & Traces = List()))
+    & Translated = Climbed(Glossary(Setting) & Translated = Translated(Translated & Traces = List()))
   )
     when IsTypeName(Setting & Title) = False
-  BoundPlace = AsDeclared(Node & Setting & Title & Valued) when IsTypeName(Setting & Title)
+  BoundPlace = AsDeclared(Node & Setting & Title & Translated) when IsTypeName(Setting & Title)
 
 RoledLaws & Setting & State & Title & TitlesInWork -> SoughtDecision | Fault
   Fault = Fault(Message = "what `{Title}` stands for needs `{Title}` itself" & Node = Word(Title))
@@ -228,7 +234,7 @@ Setting & State & Title & TitlesInWork & TrueLaws & WithoutTerm -> ValueDecision
 
 Setting & Title -> IsTypeName
   IsTypeName
-    = (IsEntitled(Glossary(Setting) & Kind = Simple(Title))
+    = (IsNamedType(Glossary(Setting) & Kind = Simple(Title))
          & Value(Distant(Glossary(Setting)) & Key = Title) = Nothing)
 
 SoughtDecision = Decision

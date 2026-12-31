@@ -1,4 +1,4 @@
-Arm & Arms & Body & Expr & Match & Named & Nth & Patterns & Plain & Returned & Step & Steps from canonc
+Arm & Arms & Body & Expr & Match & Named & Nth & Patterns & PlainType & Returned & Step & Steps from canonc
 
 CaseTypes & Layout & Nth & Offset -> FlatLoads
   FlatLoads
@@ -31,7 +31,7 @@ CaseTypes & Layout & Nth & Offset -> LoadArms
                      )
                    )
                    & Patterns = List(TagPattern(Nth = Length(LoadArms) + 1 & Slots(Layout)))
-                   & Returned = Plain(Text = Holder(ValueType))
+                   & Returned = PlainType(Text = Holder(ValueType))
                  )
       )
   )

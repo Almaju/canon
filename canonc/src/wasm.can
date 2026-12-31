@@ -1,67 +1,60 @@
-Gathered & Item from canonc
 Import & Imports from bound
+Item & Nth from canonc
 
-Arity & Items & Named & Seating & Upto -> Outranked
-  Outranked = Folded(
-    Seating
+Arity & Items & KeyPlaces & Named & Upto -> IsOutranked
+  IsOutranked = Folded(
+    KeyPlaces
     & False
-    & (Bool & Gathered -> Bool
+    & (Bool & Nth -> Bool
         Bool
-          = (((Arity(Inputs(Arrow)) = Arity & Gathered < Upto) | Arity(Inputs(Arrow)) < Arity)
+          = (((Arity(Inputs(Arrow)) = Arity & Nth < Upto) | Arity(Inputs(Arrow)) < Arity)
                  & Named(Type(Arrow)) = Named)
               | Bool
-          when At(Items & Gathered) = Item & Item = Arrow
-        Bool = Bool when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-        Bool = Bool when At(Items & Gathered) = Nothing
+          when At(Items & Nth) = Item & Item = Arrow
+        Bool = Bool when At(Items & Nth) = Item & Item = (Signature | Typedef)
+        Bool = Bool when At(Items & Nth) = Nothing
       )
   )
 
-Arrow & Assembly & Catalog & Gathered & Items & Lowered -> Grafted
+Arrow & Assembly & Catalog & Items & Lowered & Nth -> WithFunction
   Bool
-    = (Named(Type(Arrow)) = "Memory"
-         | Outranked(
-             Arity(Inputs(Arrow))
-             & Items
-             & Named(Type(Arrow))
-             & Seating(Key = Stem(Named(Type(Arrow))) & Roster(Catalog))
-             & Upto = Gathered
-           ))
-  Exported = Exported(Assembly) + 1 when Bool = False
-  Exported = Exported(Assembly) when Bool
+    = (IsOutranked(
+           Arity(Inputs(Arrow))
+           & Items
+           & Named(Type(Arrow))
+           & KeyPlaces(Key = Stem(Named(Type(Arrow))) & NameTree(Catalog))
+           & Upto = Nth
+         )
+         | Named(Type(Arrow)) = "Memory")
+  ExportCount = ExportCount(Assembly) + 1 when Bool = False
+  ExportCount = ExportCount(Assembly) when Bool
   Exports = Exports(Assembly) when Bool
-  Exports = Grown(
+  Exports = GrownCode(
     Code = Exports(Assembly)
-    & Suffix = (Counted(Code = Spelt(Gathered = 1 & Text = Named(Type(Arrow))))
+    & Suffix = (SizedCode(Code = LowerBytes(Nth = 1 & Text = Named(Type(Arrow))))
          then 0
-         then Leb(Count(Assembly) + 10))
+         then UnsignedCode(Count(Assembly) + 10))
   )
     when Bool = False
-  Grafted = Assembly(
+  WithFunction = Assembly(
     Bodies = (Bodies(Assembly) then List(Function(Lowered)))
-    & Count = Count(Assembly) + 1
-    & Exported
+    & BodyFailures = (BodyFailures(Assembly) then BodyFailure(Lowered))
+    & ExportCount
     & Exports
-    & Functypes = Grown(
-        Code = Functypes(Assembly)
+    & Count = Count(Assembly) + 1
+    & FunctionTypes = GrownCode(
+        Code = FunctionTypes(Assembly)
         & Suffix = (96
-             then Counted(Code = Lanes(Catalog & Gathered = 1 & Inputs(Arrow) & Items))
-             then Counted(Code = Valtypes(Catalog & Items & Named(Type(Arrow)))))
+             then SizedCode(Code = LaneTypes(Catalog & Nth = 1 & Inputs(Arrow) & Items))
+             then SizedCode(Code = ValueTypes(Catalog & Items & Named(Type(Arrow)))))
       )
-    & Laments = (Laments(Assembly) then Lament(Lowered))
   )
 
-Arrow & Catalog & Gathered & Items & Shelf -> Crate
-  Attempted = Attempted(Arrow & Catalog & Gathered & Items & Shelf)
-  Crate = Crate(
-    Lowered(
-      Attempted
-      & Code = Relinked(CallMarks(LastCalls) & Code(Attempted) & ReturnCarets(LastCalls))
-    )
-  )
+Arrow & Catalog & Items & Nth & TextPool -> PackedCode
   LastCalls = LastCalls(
-    Caret = 1
-    & Code(Attempted)
-    & FreshStack(Code = Valtypes(Catalog & Items & Named(Type(Arrow))))
+    BytePlace = 1
+    & Code(TriedBody)
+    & FreshStack(Code = ValueTypes(Catalog & Items & Named(Type(Arrow))))
     & LateScan(
         CallMarks = List(Int)()
         & LateCalls = List(LateCall)()
@@ -69,154 +62,166 @@ Arrow & Catalog & Gathered & Items & Shelf -> Crate
         & SetAside = List(LateCalls)()
       )
   )
+  PackedCode = PackedCode(
+    Lowered(
+      TriedBody
+      & Code = WithTailCalls(CallMarks(LastCalls) & Code(TriedBody) & ReturnCarets(LastCalls))
+    )
+  )
+  TriedBody = TriedBody(Arrow & Catalog & Nth & Items & TextPool)
 
-Arrow -> Handles
-  Handles
+Arrow -> IsHandler
+  IsHandler
     = (Length(Filtered(Inputs(Arrow) & Named(Type) = "Request")) = 1
          & Named(Type(Arrow)) = "Response")
 
-Assembled = Assembly
-Assembly = Bodies & Count & Exported & Exports & Functypes & Laments
+Assembly = Bodies & BodyFailures & Count & ExportCount & Exports & FunctionTypes
 
-Assembly & Catalog & Data & Entry & Imports & Items & Served -> Sealed
-  Quaysides = Quaysides(Gathered = 1 & Index = 56 & Items)
-  Sealed = Browsed(Assembly & Catalog & Data & Items)
+Assembly & Catalog & Data & Entry & HasHandler & Imports & Items -> FinishedModule
+  FinishedModule = LibraryModule(Assembly & LibraryExports & Data & Imports)
     when Entry = Nothing
-      & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Int
-  Sealed = Built(
+      & Length(LibraryExports) != 0
+      & RoleIndex(Index = 56 & Nth = 1 & WantedRole = 1 & Items & ModelName(Catalog & Items))
+          = Nothing
+  FinishedModule = PlainModule(
     Bodies(Assembly)
     & Count(Assembly)
     & Data
-    & Exported(Assembly)
+    & ExportCount(Assembly)
     & Exports(Assembly)
-    & Externs(Bodies = List())
+    & ImportIndexes(Bodies = List())
+    & ElementSection = BytesOf(HexDigits = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
+    & FunctionTypes(Assembly)
     & Imports = List(Import)()
-    & Functypes(Assembly)
-    & Ninth = Unhexed(Nibbles = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
   )
     when Entry = Nothing
-      & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Nothing
-      & Length(Quaysides) = 0
-  Sealed = Chartered(Assembly & Quaysides & Data & Imports)
+      & Length(LibraryExports) = 0
+      & RoleIndex(Index = 56 & Nth = 1 & WantedRole = 1 & Items & ModelName(Catalog & Items))
+          = Nothing
+  FinishedModule = RunModule(Assembly & Data & Imports & Index = Int)
+    when Entry = Int & HasHandler = False
+  FinishedModule = ServiceModule(Assembly & Data & Imports & Index = Int & SentCode(Index = 56 & Nth = 1 & Items))
+    when Entry = Int & HasHandler
+  FinishedModule = WebModule(Assembly & Catalog & Data & Items)
     when Entry = Nothing
-      & Faced(Asked = 1 & Gathered = 1 & Index = 56 & Items & Modeled(Catalog & Items)) = Nothing
-      & Length(Quaysides) != 0
-  Sealed = Handled(Assembly & Data & Imports & Index = Int & Sluice(Gathered = 1 & Index = 56 & Items))
-    when Entry = Int & Served
-  Sealed = Launched(Assembly & Data & Imports & Index = Int) when Entry = Int & Served = False
+      & RoleIndex(Index = 56 & Nth = 1 & WantedRole = 1 & Items & ModelName(Catalog & Items)) = Int
+  LibraryExports = LibraryExports(Index = 56 & Nth = 1 & Items)
 
-Assembly & Catalog & Gathered & Item & Items & Lowereds -> Grafted
-  Grafted = Assembly when At(Lowereds & Gathered) = Nothing & Item = Arrow
-  Grafted = Assembly when Item = (Signature | Typedef)
-  Grafted = Grafted(Arrow & Assembly & Catalog & Gathered & Items & Lowered)
-    when At(Lowereds & Gathered) = Lowered & Item = Arrow
+Assembly & Catalog & Item & Items & LoweredBodies & Nth -> WithFunction
+  WithFunction = Assembly when At(LoweredBodies & Nth) = Nothing & Item = Arrow
+  WithFunction = Assembly when Item = (Signature | Typedef)
+  WithFunction = WithFunction(Arrow & Assembly & Catalog & Nth & Items & Lowered)
+    when At(LoweredBodies & Nth) = Lowered & Item = Arrow
 
-Assembly & Catalog & Gathered & Items & Lowereds -> Assembled
-  Assembled = Assembled(
-    Assembly = Grafted(Assembly & Catalog & Gathered & Item & Items & Lowereds)
+Assembly & Catalog & Items & LoweredBodies & Nth -> FilledAssembly
+  FilledAssembly = Assembly when At(Items & Nth) = Nothing
+  FilledAssembly = FilledAssembly(
+    Assembly = WithFunction(Assembly & Catalog & Nth & Item & Items & LoweredBodies)
     & Catalog
-    & Gathered = Gathered + 1
+    & Nth = Nth + 1
     & Items
-    & Lowereds
+    & LoweredBodies
   )
-    when At(Items & Gathered) = Item
-  Assembled = Assembly when At(Items & Gathered) = Nothing
+    when At(Items & Nth) = Item
 
-Assembly & Data & Imports & Index & Sluice -> Handled
+Assembly & Data & Imports & Index & SentCode -> ServiceModule
   Bodies
     = Bodies(Assembly)
-        then List(Responder(Index & Sluice))
-        then List(Unhexed(Nibbles = "040041000b"))
-  Externs = Externs(Bodies)
-  Handled = RoomedWasm(
-    Bodies = Furnished(Bodies = Outfitted(Bodies = Equipped(Bodies & Externs) & Externs) & Externs)
+        then List(HandlerBody(Index & SentCode))
+        then List(BytesOf(HexDigits = "040041000b"))
+  ImportIndexes = ImportIndexes(Bodies)
+  ServiceModule = LinkedModules(
+    Bodies = WithHelpers(
+      Bodies = WithServer(Bodies = WithFiles(Bodies & ImportIndexes) & ImportIndexes)
+      & ImportIndexes
+    )
     & Count = Count(Assembly) + 2
     & Data
-    & Exported = 2
-    & Exports = (Unhexed(
-           Nibbles = "2a5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
-         )
-         then Leb(Count(Assembly) + 10 + Length(Externs))
-         then Unhexed(
-                Nibbles = "345b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
-              )
-         then Leb(Count(Assembly) + 11 + Length(Externs)))
-    & Externs
-    & Imports
-    & Functypes = (Functypes(Assembly) then Unhexed(Nibbles = "60017f017f60037f7f7f017f"))
-    & Ninth = Unhexed(
-        Nibbles = "15776173693a687474702f747970657340302e332e33165b7265736f757263652d64726f705d7265717565737400"
+    & ElementSection = BytesOf(
+        HexDigits = "15776173693a687474702f747970657340302e332e33165b7265736f757263652d64726f705d7265717565737400"
       )
+    & ExportCount = 2
+    & ImportIndexes
+    & Imports
+    & Exports = (BytesOf(
+           HexDigits = "2a5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
+         )
+         then UnsignedCode(Count(Assembly) + 10 + Length(ImportIndexes))
+         then BytesOf(
+                HexDigits = "345b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a687474702f68616e646c657240302e332e332368616e646c6500"
+              )
+         then UnsignedCode(Count(Assembly) + 11 + Length(ImportIndexes)))
+    & FunctionTypes = (FunctionTypes(Assembly) then BytesOf(HexDigits = "60017f017f60037f7f7f017f"))
   )
 
-Assembly & Data & Imports & Index -> Launched
-  Bodies = Bodies(Assembly) then List(Launch(Index)) then List(Unhexed(Nibbles = "040041000b"))
-  Externs = Externs(Bodies)
-  Launched = RoomedWasm(
-    Bodies = Furnished(Bodies = Equipped(Bodies & Externs) & Externs)
+Assembly & Data & Imports & Index -> RunModule
+  Bodies = Bodies(Assembly) then List(RunBody(Index)) then List(BytesOf(HexDigits = "040041000b"))
+  ImportIndexes = ImportIndexes(Bodies)
+  RunModule = LinkedModules(
+    Bodies = WithHelpers(Bodies = WithFiles(Bodies & ImportIndexes) & ImportIndexes)
     & Count = Count(Assembly) + 2
     & Data
-    & Exported = 2
-    & Exports = (Unhexed(
-           Nibbles = "225b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
-         )
-         then Leb(Count(Assembly) + 10 + Length(Externs))
-         then Unhexed(
-                Nibbles = "2c5b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
-              )
-         then Leb(Count(Assembly) + 11 + Length(Externs)))
-    & Externs
-    & Imports
-    & Functypes = (Functypes(Assembly) then Unhexed(Nibbles = "6000017f60037f7f7f017f"))
-    & Ninth = Unhexed(
-        Nibbles = "1a5b6578706f72745d776173693a636c692f72756e40302e332e33105b7461736b2d72657475726e5d72756e00"
+    & ElementSection = BytesOf(
+        HexDigits = "1a5b6578706f72745d776173693a636c692f72756e40302e332e33105b7461736b2d72657475726e5d72756e00"
       )
+    & ExportCount = 2
+    & ImportIndexes
+    & Imports
+    & Exports = (BytesOf(
+           HexDigits = "225b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
+         )
+         then UnsignedCode(Count(Assembly) + 10 + Length(ImportIndexes))
+         then BytesOf(
+                HexDigits = "2c5b63616c6c6261636b5d5b6173796e632d6c6966745d776173693a636c692f72756e40302e332e332372756e00"
+              )
+         then UnsignedCode(Count(Assembly) + 11 + Length(ImportIndexes)))
+    & FunctionTypes = (FunctionTypes(Assembly) then BytesOf(HexDigits = "6000017f60037f7f7f017f"))
   )
 
-Assembly & Data & Imports & Quaysides -> Chartered
-  Bodies = Bodies(Assembly) then List(Unhexed(Nibbles = "040041000b"))
-  Chartered = RoomedWasm(
-    Bodies = Furnished(Bodies = Equipped(Bodies & Externs) & Externs)
+Assembly & Data & Imports & LibraryExports -> LibraryModule
+  Bodies = Bodies(Assembly) then List(BytesOf(HexDigits = "040041000b"))
+  Hoop = Count(Assembly) + 10 + Length(ImportIndexes)
+  ImportIndexes = ImportIndexes(Bodies)
+  Lates = Filtered(LibraryExports & StartsWith(Text = Text(Named(LibraryExport)) & "Dock@["))
+  LibraryModule = LinkedModules(
+    Bodies = WithHelpers(Bodies = WithFiles(Bodies & ImportIndexes) & ImportIndexes)
     & Count = Count(Assembly) + 1
     & Data
-    & Exported = Length(Quaysides) + Length(Lates)
+    & ElementSection = BytesOf(
+        HexDigits = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7265616461626c652d305d77726974652d7669612d73747265616d00"
+      )
+    & ExportCount = Length(LibraryExports) + Length(Lates)
+    & ImportIndexes
+    & Imports
     & Exports = (Folded(
-           Quaysides
+           LibraryExports
            & Exports = List(Int)()
-           & (Exports & Quayside -> Exports
+           & (Exports & LibraryExport -> Exports
                = Exports
-                   then Counted(Code = Spelt(Gathered = 6 & Text = Named(Quayside)))
+                   then SizedCode(Code = LowerBytes(Nth = 6 & Text = Named(LibraryExport)))
                    then 0
-                   then Leb(Index(Quayside) + Length(Externs))
+                   then UnsignedCode(Index(LibraryExport) + Length(ImportIndexes))
              )
          )
          then Folded(
                 Lates
                 & Exports = List(Int)()
-                & (Exports & Quayside -> Exports
+                & (Exports & LibraryExport -> Exports
                     = Exports
-                        then Counted(
-                               Code = (Unhexed(Nibbles = "5b63616c6c6261636b5d")
-                                  then Spelt(Gathered = 6 & Text = Named(Quayside)))
+                        then SizedCode(
+                               Code = (BytesOf(HexDigits = "5b63616c6c6261636b5d")
+                                  then LowerBytes(Nth = 6 & Text = Named(LibraryExport)))
                              )
                         then 0
-                        then Leb(Hoop)
+                        then UnsignedCode(Hoop)
                   )
               ))
-    & Externs
-    & Imports
-    & Functypes = (Functypes(Assembly) then Unhexed(Nibbles = "60037f7f7f017f"))
-    & Ninth = Unhexed(
-        Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7265616461626c652d305d77726974652d7669612d73747265616d00"
-      )
+    & FunctionTypes = (FunctionTypes(Assembly) then BytesOf(HexDigits = "60037f7f7f017f"))
   )
-  Externs = Externs(Bodies)
-  Hoop = Count(Assembly) + 10 + Length(Externs)
-  Lates = Filtered(Quaysides & StartsWith(Text = Text(Named(Quayside)) & "Dock@["))
 
 Bodies = List(Code)
 
-Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth & RoomCode & RoomLinks
+Bodies & Count & Data & ElementSection & ExportCount & Exports & FunctionTypes & ImportIndexes & Imports & MemoryCode & MemoryImports
     -> CoreModule
   CoreModule
     = 0
@@ -227,48 +232,34 @@ Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Nin
         then 0
         then 0
         then 0
-        then Framed(
-               Code = (Leb(Count + 10 + Length(Externs))
-                  then Functypes
-                  then Unhexed(
-                         Nibbles = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
+        then SectionCode(
+               Code = (UnsignedCode(Count + 10 + Length(ImportIndexes))
+                  then FunctionTypes
+                  then BytesOf(
+                         HexDigits = "60017f017f6000017e60037f7f7f017f60017f0060017f006000017f60027f7f0060027f7f017f60017f0060017f00"
                        )
-                  then Prototypes(Externs & Imports))
+                  then ImportTypes(ImportIndexes & Imports))
                & Section = 1
              )
-        then Framed(
-               Code = (Leb(Length(Externs) + 10 + Quotient(Length(RoomLinks) & 14))
-                  then Imported(Count & Externs & Imports & Ninth)
-                  then RoomLinks)
+        then SectionCode(
+               Code = (UnsignedCode(Length(ImportIndexes) + 10 + Quotient(Length(MemoryImports) & 14))
+                  then ImportsCode(Count & ImportIndexes & Imports & ElementSection)
+                  then MemoryImports)
                & Section = 2
              )
-        then Framed(Code = (Leb(Count) then Indices(Count & Index = 0)) & Section = 3)
-        then Tail(
-               Bodies = Relocated(Bodies & Externs)
+        then SectionCode(Code = (UnsignedCode(Count) then Indices(Count & Index = 0)) & Section = 3)
+        then ModuleEnd(
+               Bodies = RenumberedBodies(Bodies & ImportIndexes)
                & Count
                & Data
-               & Exported
+               & ExportCount
                & Exports
-               & RoomCode
+               & MemoryCode
              )
 
-Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth -> Built
-  Built = CoreModule(
-    Bodies
-    & Count
-    & Data
-    & Exported
-    & Exports
-    & Externs
-    & Functypes
-    & Imports
-    & Ninth
-    & RoomCode(Data)
-    & RoomLinks = List()
-  )
-
-Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Ninth -> RoomedWasm
-  RoomedWasm
+Bodies & Count & Data & ElementSection & ExportCount & Exports & FunctionTypes & ImportIndexes & Imports
+    -> LinkedModules
+  LinkedModules
     = 0
         then 97
         then 115
@@ -277,311 +268,312 @@ Bodies & Count & Data & Exported & Exports & Externs & Functypes & Imports & Nin
         then 0
         then 1
         then 0
-        then Framed(Code = RoomModule(Data) & Section = 1)
-        then Framed(
+        then SectionCode(Code = MemoryModule(Data) & Section = 1)
+        then SectionCode(
                Code = CoreModule(
                  Bodies
                  & Count
                  & Data
-                 & Exported
+                 & ExportCount
                  & Exports
-                 & Externs
-                 & Functypes
+                 & ImportIndexes
+                 & FunctionTypes
                  & Imports
-                 & Ninth
-                 & RoomCode = Framed(Code = Unhexed(Nibbles = "027f0141000b7f0141000b") & Section = 6)
-                 & RoomLinks = Unhexed(Nibbles = "04726f6f6d066d656d6f727902000104726f6f6d0468656170037f01")
+                 & ElementSection
+                 & MemoryCode = SectionCode(Code = BytesOf(HexDigits = "027f0141000b7f0141000b") & Section = 6)
+                 & MemoryImports = BytesOf(HexDigits = "04726f6f6d066d656d6f727902000104726f6f6d0468656170037f01")
                )
                & Section = 1
              )
 
-Bodies & Count & Data & Exported & Exports & RoomCode -> Tail
-  Tail
-    = RoomCode
-        then Framed(Code = (Leb(Exported) then Exports) & Section = 7)
-        then Framed(Code = (Leb(Count) then Flat(Bodies)) & Section = 10)
-        then Framed(
-               Code = (1 then 0 then 65 then 8 then 11 then Leb(Length(Data)) then Data)
+Bodies & Count & Data & ElementSection & ExportCount & Exports & FunctionTypes & ImportIndexes & Imports
+    -> PlainModule
+  PlainModule = CoreModule(
+    Bodies
+    & Count
+    & Data
+    & ExportCount
+    & Exports
+    & ImportIndexes
+    & FunctionTypes
+    & Imports
+    & ElementSection
+    & MemoryCode(Data)
+    & MemoryImports = List()
+  )
+
+Bodies & Count & Data & ExportCount & Exports & MemoryCode -> ModuleEnd
+  ModuleEnd
+    = MemoryCode
+        then SectionCode(Code = (UnsignedCode(ExportCount) then Exports) & Section = 7)
+        then SectionCode(Code = (UnsignedCode(Count) then JoinedCode(Bodies)) & Section = 10)
+        then SectionCode(
+               Code = (1 then 0 then 65 then 8 then 11 then UnsignedCode(Length(Data)) then Data)
                & Section = 11
              )
 
-Bodies -> Flat
-  Flat
-    = Flat(Bodies = Taken(Bodies & Quotient(Length(Bodies) & 2)))
-        then Flat(Bodies = Skipped(Bodies & Quotient(Length(Bodies) & 2)))
+Bodies -> JoinedCode
+  JoinedCode
+    = JoinedCode(Bodies = Taken(Bodies & Quotient(Length(Bodies) & 2)))
+        then JoinedCode(Bodies = Skipped(Bodies & Quotient(Length(Bodies) & 2)))
     when Length(Bodies) != (0 | 1)
-  Flat = Code when First(Bodies) = Code & Length(Bodies) = 1
-  Flat = List() when First(Bodies) = Nothing & Length(Bodies) = 1
-  Flat = List() when Length(Bodies) = 0
+  JoinedCode = Code when First(Bodies) = Code & Length(Bodies) = 1
+  JoinedCode = List() when First(Bodies) = Nothing & Length(Bodies) = 1
+  JoinedCode = List() when Length(Bodies) = 0
 
-Breadth = Int
-Built = Wasm
-
-Catalog & Gathered & Inputs & Items & Params -> Bindings
-  Bindings
-    = Binding(Local = Params & Named(Type))
-        then Bindings(
-               Catalog
-               & Gathered = Gathered + 1
-               & Inputs
-               & Items
-               & Params = Params + Length(Valtypes(Catalog & Items & Named(Type)))
-             )
-    when At(Inputs & Gathered) = Type
-  Bindings = List() when At(Inputs & Gathered) = Nothing
-
-Catalog & Gathered & Inputs & Items -> Breadth
-  Breadth = Length(Lanes(Catalog & Gathered & Inputs & Items))
-
-Catalog & Gathered & Inputs & Items -> Lanes
-  Lanes
-    = Valtypes(Catalog & Items & Named(Type))
-        then Lanes(Catalog & Gathered = Gathered + 1 & Inputs & Items)
-    when At(Inputs & Gathered) = Type
-  Lanes = List() when At(Inputs & Gathered) = Nothing
-
-Catalog & Gathered & Items & Lowereds & Shelf -> Drafted
-  Drafted = Drafted(Catalog & Gathered = Gathered + 1 & Items & Lowereds = (Lowereds then Lowered) & Shelf)
-    when At(Items & Gathered) = Item
-  Drafted = Lowereds when At(Items & Gathered) = Nothing
-  Lowered = Lowered(Code = List() & Locals = List() & Named = "") when Item = (Signature | Typedef)
-  Lowered = Lowered(Crate = Crate(Arrow & Catalog & Gathered & Items & Shelf)) when Item = Arrow
+BodyFailure = Text
+BodyFailures = List(Text)
 
 Catalog & Imports & Items & Pool -> Wasm | Failure
-  Lowereds = Drafted(Catalog & Gathered = 1 & Items & Lowereds = List() & Shelf(Pool))
-  Wasm = Sealed(
-    Assembly = Pruned(
-      Assembly = Assembled(Assembly = Groundwork() & Catalog & Gathered = 1 & Items & Lowereds)
+  LoweredBodies = DraftedBodies(Catalog & LoweredBodies = List() & Items & Nth = 1 & TextPool(Pool))
+  Wasm = FinishedModule(
+    Assembly = LiveAssembly(
+      Assembly = FilledAssembly(Assembly = StartAssembly() & Catalog & Nth = 1 & Items & LoweredBodies)
       & Catalog
       & Items
     )
     & Catalog
     & Data = Memory(Pool)
-    & Entry(Gathered = 1 & Index = 56 & Items)
+    & Entry(Index = 56 & Nth = 1 & Items)
     & Imports
     & Items
-    & Served(Items)
+    & HasHandler(Items)
   )
 
+Catalog & Inputs & Items & Nth & Params -> Bindings
+  Bindings
+    = Binding(Local = Params & Named(Type))
+        then Bindings(
+               Catalog
+               & Nth = Nth + 1
+               & Inputs
+               & Items
+               & Params = Params + Length(ValueTypes(Catalog & Items & Named(Type)))
+             )
+    when At(Inputs & Nth) = Type
+  Bindings = List() when At(Inputs & Nth) = Nothing
+
+Catalog & Inputs & Items & Nth -> LaneCount
+  LaneCount = Length(LaneTypes(Catalog & Nth & Inputs & Items))
+
+Catalog & Inputs & Items & Nth -> LaneTypes
+  LaneTypes
+    = ValueTypes(Catalog & Items & Named(Type))
+        then LaneTypes(Catalog & Nth = Nth + 1 & Inputs & Items)
+    when At(Inputs & Nth) = Type
+  LaneTypes = List() when At(Inputs & Nth) = Nothing
+
+Catalog & Items & LoweredBodies & Nth & TextPool -> DraftedBodies
+  DraftedBodies = DraftedBodies(
+    Catalog
+    & LoweredBodies = (LoweredBodies then Lowered)
+    & Items
+    & Nth = Nth + 1
+    & TextPool
+  )
+    when At(Items & Nth) = Item
+  DraftedBodies = LoweredBodies when At(Items & Nth) = Nothing
+  Lowered = Lowered(Code = List() & Locals = List() & Named = "") when Item = (Signature | Typedef)
+  Lowered = Lowered(PackedCode = PackedCode(Arrow & Catalog & Nth & Items & TextPool))
+    when Item = Arrow
+
 Cells = Code
-Chartered = Wasm
 
-Code & Section -> Framed
-  Framed = Section then Leb(Length(Code)) then Code
+Code & Section -> SectionCode
+  SectionCode = Section then UnsignedCode(Length(Code)) then Code
 
-Code -> Counted
-  Counted = Leb(Length(Code)) then Code
+Code -> SizedCode
+  SizedCode = UnsignedCode(Length(Code)) then Code
 
 CoreModule = Wasm
 Count = Int
 
-Count & Externs & Imports & Ninth -> Imported
-  Imported = Code(
-    Unhexed(
-        Nibbles = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
+Count & ElementSection & ImportIndexes & Imports -> ImportsCode
+  ImportsCode = Code(
+    BytesOf(
+        HexDigits = "15776173693a636c692f7374646f757440302e332e331077726974652d7669612d73747265616d00"
       )
-      then Leb(Count)
-      then Unhexed(
-             Nibbles = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
+      then UnsignedCode(Count)
+      then BytesOf(
+             HexDigits = "15776173693a636c692f7374646f757440302e332e331e5b73747265616d2d6e65772d305d77726974652d7669612d73747265616d00"
            )
-      then Leb(Count + 1)
-      then Unhexed(
-             Nibbles = "15776173693a636c692f7374646f757440302e332e332d5b6173796e632d6c6f7765725d5b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
+      then UnsignedCode(Count + 1)
+      then BytesOf(
+             HexDigits = "15776173693a636c692f7374646f757440302e332e332d5b6173796e632d6c6f7765725d5b73747265616d2d77726974652d305d77726974652d7669612d73747265616d00"
            )
-      then Leb(Count + 2)
-      then Unhexed(
-             Nibbles = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
+      then UnsignedCode(Count + 2)
+      then BytesOf(
+             HexDigits = "15776173693a636c692f7374646f757440302e332e33285b73747265616d2d64726f702d7772697461626c652d305d77726974652d7669612d73747265616d00"
            )
-      then Leb(Count + 3)
-      then Unhexed(
-             Nibbles = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
+      then UnsignedCode(Count + 3)
+      then BytesOf(
+             HexDigits = "15776173693a636c692f7374646f757440302e332e33285b6675747572652d64726f702d7265616461626c652d315d77726974652d7669612d73747265616d00"
            )
-      then Leb(Count + 4)
-      then Unhexed(Nibbles = "0524726f6f74125b7761697461626c652d7365742d6e65775d00")
-      then Leb(Count + 5)
-      then Unhexed(Nibbles = "0524726f6f740f5b7761697461626c652d6a6f696e5d00")
-      then Leb(Count + 6)
-      then Unhexed(Nibbles = "0524726f6f74135b7761697461626c652d7365742d776169745d00")
-      then Leb(Count + 7)
-      then Unhexed(Nibbles = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
-      then Leb(Count + 8)
-      then Ninth
-      then Leb(Count + 9)
-      then Linkage(Externs & Imports & Index = Count + 10)
+      then UnsignedCode(Count + 4)
+      then BytesOf(HexDigits = "0524726f6f74125b7761697461626c652d7365742d6e65775d00")
+      then UnsignedCode(Count + 5)
+      then BytesOf(HexDigits = "0524726f6f740f5b7761697461626c652d6a6f696e5d00")
+      then UnsignedCode(Count + 6)
+      then BytesOf(HexDigits = "0524726f6f74135b7761697461626c652d7365742d776169745d00")
+      then UnsignedCode(Count + 7)
+      then BytesOf(HexDigits = "0524726f6f74135b7761697461626c652d7365742d64726f705d00")
+      then UnsignedCode(Count + 8)
+      then ElementSection
+      then UnsignedCode(Count + 9)
+      then ImportEntries(ImportIndexes & Imports & Index = Count + 10)
   )
 
-Count & Index & Prefix -> Strided
-  Strided = Prefix when Index >= Count
-  Strided = Strided(Count & Index = Index + 1 & Prefix = (Prefix then Leb(Index)))
+Count & Index & Prefix -> LebRange
+  LebRange = LebRange(Count & Index = Index + 1 & Prefix = (Prefix then UnsignedCode(Index)))
     when Index < Count
+  LebRange = Prefix when Index >= Count
 
 Count & Index -> Indices
-  Indices = Strided(Count & Index & Prefix = List())
+  Indices = LebRange(Count & Index & Prefix = List())
 
-Counted = Code
 Data = Code
 
 Data -> FirstHeap
-  FirstHeap = Sleb(Quotient(Length(Data) + 15 & 8) * 8)
+  FirstHeap = SignedCode(Quotient(Length(Data) + 15 & 8) * 8)
 
 Data -> FirstMemory
-  FirstMemory = Framed(Code = (1 then 0 then Leb(Quotient(Length(Data) + 65543 & 65536))) & Section = 5)
+  FirstMemory = SectionCode(
+    Code = (1 then 0 then UnsignedCode(Quotient(Length(Data) + 65543 & 65536)))
+    & Section = 5
+  )
 
-Data -> RoomCode
-  RoomCode
+Data -> MemoryCode
+  MemoryCode
     = FirstMemory(Data)
-        then Framed(
+        then SectionCode(
                Code = (3
                   then 127
                   then 1
                   then 65
                   then FirstHeap(Data)
-                  then Unhexed(Nibbles = "0b7f0141000b7f0141000b"))
+                  then BytesOf(HexDigits = "0b7f0141000b7f0141000b"))
                & Section = 6
              )
 
-Data -> RoomModule
-  RoomModule
-    = Unhexed(Nibbles = "0061736d01000000010e0260017f017f60047f7f7f7f017f0303020001")
+Data -> MemoryModule
+  MemoryModule
+    = BytesOf(HexDigits = "0061736d01000000010e0260017f017f60047f7f7f7f017f0303020001")
         then FirstMemory(Data)
-        then Framed(Code = (1 then 127 then 1 then 65 then FirstHeap(Data) then 11) & Section = 6)
-        then Unhexed(
-               Nibbles = "072003066d656d6f72790200046865617003000c636162695f7265616c6c6f6300010a5a023c01017f230041076a417871220120006a240023002001490440000b23003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b1b01017f20031000210420000440200420002001fc0a00000b20040b"
+        then SectionCode(
+               Code = (1 then 127 then 1 then 65 then FirstHeap(Data) then 11)
+               & Section = 6
+             )
+        then BytesOf(
+               HexDigits = "072003066d656d6f72790200046865617003000c636162695f7265616c6c6f6300010a5a023c01017f230041076a417871220120006a240023002001490440000b23003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b1b01017f20031000210420000440200420002001fc0a00000b20040b"
              )
 
-Drafted = List(Lowered)
+DraftedBodies = List(Lowered)
+ElementSection = Code
 Entry = Int | Nothing
-Exported = Int
+ExportCount = Int
 Exports = Code
+FilledAssembly = Assembly
+FinishedModule = Wasm
 FirstHeap = Code
 FirstMemory = Code
-Flat = Code
-Framed = Code
 Function = Code
-Functypes = Code
+FunctionTypes = Code
+HandlerBody = Code
+HasHandler = Bool
+HelperCode = Code
 
-Gathered & Index & Items -> Entry
-  Entry = Entry(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item
-      & Handles(Arrow) = False
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & Named(Type(Arrow)) != "Run"
-  Entry = Entry(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Entry = Entry(Gathered = Gathered + 1 & Index = Index + 1 & Items)
-    when At(Items & Gathered) = Item
-      & Handles(Arrow) = False
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Named(Type(Arrow)) != "Run"
-  Entry = Int(Index)
-    when (Handles(Arrow) | Named(Type(Arrow)) = "Run") & At(Items & Gathered) = Item & Item = Arrow
-  Entry = Nothing when At(Items & Gathered) = Nothing
-
-Gathered & Index & Items -> Quaysides
-  Quaysides
-    = Quayside(Index & Named(Type(Arrow)))
-        then Quaysides(Gathered = Gathered + 1 & Index = Index + 1 & Items)
-    when At(Items & Gathered) = Item & IsDocked(Arrow) & Item = Arrow & Length(Parameters(Arrow)) = 0
-  Quaysides = List(Quayside)() when At(Items & Gathered) = Nothing
-  Quaysides = Quaysides(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Quaysides = Quaysides(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
-  Quaysides = Quaysides(Gathered = Gathered + 1 & Index = Index + 1 & Items)
-    when At(Items & Gathered) = Item
-      & IsDocked(Arrow) = False
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-
-Gathered & Index & Items -> Sluice
-  Sluice = 16 then Leb(Index)
-    when At(Items & Gathered) = Item & Item = Arrow & Named(Type(Arrow)) = "Flow@Sent"
-  Sluice = List() when At(Items & Gathered) = Nothing
-  Sluice = Sluice(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) != 0
-      & Named(Type(Arrow)) != "Flow@Sent"
-  Sluice = Sluice(Gathered = Gathered + 1 & Index & Items)
-    when At(Items & Gathered) = Item & Item = (Signature | Typedef)
-  Sluice = Sluice(Gathered = Gathered + 1 & Index = Index + 1 & Items)
-    when At(Items & Gathered) = Item
-      & Item = Arrow
-      & Length(Parameters(Arrow)) = 0
-      & Named(Type(Arrow)) != "Flow@Sent"
-
-Gathered & Lane & Locals & Prefix & Runs & Streak -> Striped
-  Striped = Leb(Runs + 1) then Prefix then Leb(Streak) then Lane
-    when At(Locals & Gathered) = Nothing & Streak != 0
-  Striped = Leb(Runs) then Prefix when At(Locals & Gathered) = Nothing & Streak = 0
-  Striped = Striped(
-    Gathered = Gathered + 1
-    & Lane = Int
-    & Locals
-    & Prefix = (Prefix then Leb(Streak) then Lane)
-    & Runs = Runs + 1
-    & Streak = 1
-  )
-    when At(Locals & Gathered) = Int & Int != Lane & Streak != 0
-  Striped = Striped(Gathered = Gathered + 1 & Lane & Locals & Prefix & Runs & Streak = Streak + 1)
-    when At(Locals & Gathered) = Int & Int = Lane
-  Striped = Striped(Gathered = Gathered + 1 & Lane = Int & Locals & Prefix & Runs & Streak = 1)
-    when At(Locals & Gathered) = Int & Int != Lane & Streak = 0
-
-Gathered & Text -> Spelt
-  Spelt = Byte + 32 then Spelt(Gathered = Gathered + 1 & Text)
-    when 65 <= Byte <= 90 & ByteAt(Text & Gathered) = Byte
-  Spelt = Byte then Spelt(Gathered = Gathered + 1 & Text)
-    when (Byte < 65 | Byte > 90) & ByteAt(Text & Gathered) = Byte
-  Spelt = List() when ByteAt(Text & Gathered) = Nothing
-
-Grafted = Assembly
-Groundwork = Assembly
-Handled = Wasm
-Handles = Bool
-Helpers = Code
-
-Helpers -> Bodies
-  Bodies = List(Helpers)
+HelperCode -> Bodies
+  Bodies = List(HelperCode)
 
 Hoop = Int
 Idle = Lowered
-Imported = Code
 
 Imports & Items -> Wasm | Failure
   Wasm = Wasm(Catalog(Items) & Imports & Items & Pool(Items))
 
-Index & Sluice -> Responder
-  Responder = Counted(
+ImportsCode = Code
+
+Index & Items & Nth -> Entry
+  Entry = Entry(Index = Index + 1 & Nth = Nth + 1 & Items)
+    when At(Items & Nth) = Item
+      & IsHandler(Arrow) = False
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & Named(Type(Arrow)) != "Run"
+  Entry = Entry(Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item
+      & IsHandler(Arrow) = False
+      & Item = Arrow
+      & Length(Parameters(Arrow)) != 0
+      & Named(Type(Arrow)) != "Run"
+  Entry = Entry(Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item & Item = (Signature | Typedef)
+  Entry = Int(Index)
+    when (IsHandler(Arrow) | Named(Type(Arrow)) = "Run") & At(Items & Nth) = Item & Item = Arrow
+  Entry = Nothing when At(Items & Nth) = Nothing
+
+Index & Items & Nth -> LibraryExports
+  LibraryExports
+    = LibraryExport(Index & Named(Type(Arrow)))
+        then LibraryExports(Index = Index + 1 & Nth = Nth + 1 & Items)
+    when At(Items & Nth) = Item & IsLibraryExport(Arrow) & Item = Arrow & Length(Parameters(Arrow)) = 0
+  LibraryExports = LibraryExports(Index = Index + 1 & Nth = Nth + 1 & Items)
+    when At(Items & Nth) = Item
+      & IsLibraryExport(Arrow) = False
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+  LibraryExports = LibraryExports(Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item & Item = (Signature | Typedef)
+  LibraryExports = LibraryExports(Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item & Item = Arrow & Length(Parameters(Arrow)) != 0
+  LibraryExports = List(LibraryExport)() when At(Items & Nth) = Nothing
+
+Index & Items & Nth -> SentCode
+  SentCode = 16 then UnsignedCode(Index)
+    when At(Items & Nth) = Item & Item = Arrow & Named(Type(Arrow)) = "Flow@Sent"
+  SentCode = List() when At(Items & Nth) = Nothing
+  SentCode = SentCode(Index = Index + 1 & Nth = Nth + 1 & Items)
+    when At(Items & Nth) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) = 0
+      & Named(Type(Arrow)) != "Flow@Sent"
+  SentCode = SentCode(Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item
+      & Item = Arrow
+      & Length(Parameters(Arrow)) != 0
+      & Named(Type(Arrow)) != "Flow@Sent"
+  SentCode = SentCode(Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item & Item = (Signature | Typedef)
+
+Index & SentCode -> HandlerBody
+  HandlerBody = SizedCode(
     Code = (0
        then 32
        then 0
        then 173
        then 16
-       then Leb(Index)
+       then UnsignedCode(Index)
        then 32
        then 0
        then 16
        then 44
-       then Sluice
+       then SentCode
        then 65
        then 0
        then 11)
   )
 
-Index -> Launch
-  Launch = Counted(
+Index -> RunBody
+  RunBody = SizedCode(
     Code = (2
        then 5
        then 127
        then 1
        then 126
        then 16
-       then Leb(Index)
-       then Unhexed(
-              Nibbles = "21002000280200450440100121052005a721012005422088a7210220011087853d210320022000280208200028020c101a1a4101100a2204410a3a0000200220044101101a1a20021003200310044101100905410010090b41000b"
+       then UnsignedCode(Index)
+       then BytesOf(
+              HexDigits = "21002000280200450440100121052005a721012005422088a7210220011087853d210320022000280208200028020c101a1a4101100a2204410a3a0000200220044101101a1a20021003200310044101100905410010090b41000b"
             ))
   )
 
@@ -636,59 +628,102 @@ Int -> Tags
     when Int != 64
   Tags = List() when Int = 64
 
-Items -> Served
-  Served = Folded(
+IsHandler = Bool
+IsOutranked = Bool
+
+Items -> HasHandler
+  HasHandler = Folded(
     Items
     & False
     & (Bool & Item -> Bool
         Bool = Bool when Item = Signature
         Bool = Bool when Item = Typedef
-        Bool = Bool | Handles(Arrow) when Item = Arrow
+        Bool = Bool | IsHandler(Arrow) when Item = Arrow
       )
   )
 
-Lament = Text
-Laments = List(Text)
-Lane = Int
-Lanes = Valtypes
-Lates = Quaysides
-Launch = Code
-Launched = Wasm
+JoinedCode = Code
+LaneCount = Int
+LaneType = Int
+
+LaneType & Locals & Nth & Prefix & RunLength & Runs -> LocalsCode
+  LocalsCode = LocalsCode(
+    LaneType = Int
+    & Nth = Nth + 1
+    & Locals
+    & Prefix = (Prefix then UnsignedCode(RunLength) then LaneType)
+    & RunLength = 1
+    & Runs = Runs + 1
+  )
+    when At(Locals & Nth) = Int & Int != LaneType & RunLength != 0
+  LocalsCode = LocalsCode(LaneType = Int & Nth = Nth + 1 & Locals & Prefix & Runs & RunLength = 1)
+    when At(Locals & Nth) = Int & Int != LaneType & RunLength = 0
+  LocalsCode = LocalsCode(Nth = Nth + 1 & LaneType & Locals & Prefix & Runs & RunLength = RunLength + 1)
+    when At(Locals & Nth) = Int & Int = LaneType
+  LocalsCode = UnsignedCode(Runs + 1) then Prefix then UnsignedCode(RunLength) then LaneType
+    when At(Locals & Nth) = Nothing & RunLength != 0
+  LocalsCode = UnsignedCode(Runs) then Prefix when At(Locals & Nth) = Nothing & RunLength = 0
+
+LaneTypes = ValueTypes
+Lates = LibraryExports
+LebRange = Code
+LibraryExport = Index & Named
+LibraryExports = List(LibraryExport)
+LibraryModule = Wasm
+LinkedModules = Wasm
+LocalsCode = Code
+LowerBytes = Code
+
+Lowered -> BodyFailure
+  BodyFailure = "" when Substring(Named(Lowered) & From = 1 & To = 1) != "!"
+  BodyFailure = Substring(Named(Lowered) & From = 2 & To = Length(Named(Lowered)))
+    when Substring(Named(Lowered) & From = 1 & To = 1) = "!"
 
 Lowered -> Function
-  Function = Counted(
-    Code = (Striped(Gathered = 1 & Lane = 0 & Locals(Lowered) & Prefix = List() & Runs = 0 & Streak = 0)
+  Function = SizedCode(
+    Code = (LocalsCode(
+         LaneType = 0
+         & Nth = 1
+         & Locals(Lowered)
+         & Prefix = List()
+         & RunLength = 0
+         & Runs = 0
+       )
        then Code(Lowered)
        then 11)
   )
 
-Lowered -> Lament
-  Lament = "" when Substring(Named(Lowered) & From = 1 & To = 1) != "!"
-  Lament = Substring(Named(Lowered) & From = 2 & To = Length(Named(Lowered)))
-    when Substring(Named(Lowered) & From = 1 & To = 1) = "!"
-
-Lowereds = List(Lowered)
+LoweredBodies = List(Lowered)
 Memory = Data
-Ninth = Code
+MemoryCode = Code
+MemoryImports = Code
+MemoryModule = Code
+ModuleEnd = Code
 
-Nothing -> Groundwork
-  Groundwork = Assembly(
+Nothing -> StartAssembly
+  StartAssembly = Assembly(
     Bodies(
-      Helpers = Unhexed(
-        Nibbles = "3c01017f230041076a417871220120006a240023002001490440000b23003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0bc20101037f2001450440200220030f0b2003450440200020010f0b200020016a2105200520024604402000200120036a0f0b20052301462003230223016b4d710440200520022003fc0a0000200520036a24012000200120036a0f0b2005230046044020054178712400200320054107716a100a1a2000210405200120036a22062006410020014180084f1b6a2206100a2104200420002001fc0a0000200420016a20036a2401200420066a24020b200420016a20022003fc0a00002004200120036a0b6403027f017e017f4114100a220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b41002002420120024201551b42017d22022001ad20022001ad531b210220032001ad20032001ad531b2203200220032002551b210320002002a76a200320027da70b2900200242015920022001ad5771047f20002002a76a41016b2d000041016a41047441086a0541080b0b11002000a741ff017141047441206a41010b4101017f4110100a2102200142015920012000280200ad5771044020024101360200200220002802042001a74103746a29030037030805200241003602000b20020b1e01017f200041037441086a100a220120003602002001200136020420010b2801017f200210132103200341086a200028020441086a20014103746a2002410374fc0a000020030b810101047f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b2102200245044020000f0b2002200346044020002002410010140f0b200028020420024103746a21042004280200200320026b46044020002002200320026b10140f0b4108100a21052005200320026b3602002005200436020420050b6301047f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b21022002200346044020000f0b200028020421042004280200200246044020004100200210140f0b4108100a2105200520023602002005200436020420050b4301037f200028020022031013210102400340200220034f0d012001200320026b4103746a200028020420024103746a290308370300200241016a21020c000b0b20010bc00101047f2000280200220245044020010f0b200128020045044020000f0b200220012802006a210320002802042204200047200428020020024671200320042802044d7104402004200336020005200320034101764100200341104f1b6a220541037441086a100a2204200336020020042005360204200441086a200028020441086a2002410374fc0a00000b200441086a20024103746a200128020441086a2001280200410374fc0a00004108100a220520033602002005200436020420050b6e02017e047f100121022002a721032002422088a721042003100021050340200420002001101a2103200020034104766a2100200120034104766b21012003410f71452003410047712001410047710d000b4101100a2206410a3a0000200420064101101a1a20041003200510040b3e01037f20002001200210022203417f460440100521042000200410064108100a21052004200510071a20052802042103200041001006200410080b20030b1b01017f2003100a210420000440200420002001fc0a00000b20040b2f01017f4108100a210120000404200142d4e4d5ab063703002001410405200142c6c2b19bd70c370300200141050b0b2f01017f4110100a21032001500440052003410136020020032002047e200020018105200020017f0b3703080b20030b5101027f2001200320012003491b210502400340200420054f0d01200020046a2d0000200220046a2d0000470440200020046a2d0000200220046a2d00006b0f0b200441016a21040c000b0b200120036b0b9e0101057f2000280200210220002802042103200320004720032802002002467120022003280204497104402003200241016a3602002003210505200241017441046a2104200441037441086a100a21052005200241016a36020020052004360204200541086a200341086a2002410374fc0a00000b200541086a20024103746a20013703004108100a21062006200241016a3602002006200536020420060b0e00200020002001a39d2001a2a10b0300000bca02010d7f20002802002102200210132103200341086a200028020441086a2002410374fc0a00002002101321044101210502400340200520024e0d014100210602400340200620024e0d01200620056a2207200220072002481b2107200720056a2208200220082002481b210820062209210b2007210a02400340200b20084e0d01200920074e047f410105200a20084e047f4100052003200941016a4103746a210c2003200a41016a4103746a210d2001047f2001410146047f200d2b0300200c2b03006305200d280200200d280204200c280200200c280204101e4100480b05200d290300200c290300530b0b0b0440200a220e41016a210a052009220e41016a21090b2004200b41016a4103746a2003200e41016a4103746a290300370300200b41016a210b0c000b0b200821060c000b0b2003200421032104200541017421050c000b0b20030b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b"
+      HelperCode = BytesOf(
+        HexDigits = "3c01017f230041076a417871220120006a240023002001490440000b23003f004110744b044023003f004110746b41ffff036a41107640001a0b20010b4901017f027f2001200347044041000c010b410021040340200420014e044041010c020b200020046a2d0000200220046a2d000047044041000c020b200441016a21040c000b41010b0bc20101037f2001450440200220030f0b2003450440200020010f0b200020016a2105200520024604402000200120036a0f0b20052301462003230223016b4d710440200520022003fc0a0000200520036a24012000200120036a0f0b2005230046044020054178712400200320054107716a100a1a2000210405200120036a22062006410020014180084f1b6a2206100a2104200420002001fc0a0000200420016a20036a2401200420066a24020b200420016a20022003fc0a00002004200120036a0b6403027f017e017f4114100a220141146a210220004200532204047e420020007d0520000b21030340200241016b22022003420a82a741306a3a00002003420a8022034200520d000b20040440200241016b2202412d3a00000b2002200141146a20026b0b0600410041000b41002002420120024201551b42017d22022001ad20022001ad531b210220032001ad20032001ad531b2203200220032002551b210320002002a76a200320027da70b2900200242015920022001ad5771047f20002002a76a41016b2d000041016a41047441086a0541080b0b11002000a741ff017141047441206a41010b4101017f4110100a2102200142015920012000280200ad5771044020024101360200200220002802042001a74103746a29030037030805200241003602000b20020b1e01017f200041037441086a100a220120003602002001200136020420010b2801017f200210132103200341086a200028020441086a20014103746a2002410374fc0a000020030b810101047f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b2102200245044020000f0b2002200346044020002002410010140f0b200028020420024103746a21042004280200200320026b46044020002002200320026b10140f0b4108100a21052005200320026b3602002005200436020420050b6301047f200028020021032001420053047f41000520012003ad55047f2003052001a70b0b21022002200346044020000f0b200028020421042004280200200246044020004100200210140f0b4108100a2105200520023602002005200436020420050b4301037f200028020022031013210102400340200220034f0d012001200320026b4103746a200028020420024103746a290308370300200241016a21020c000b0b20010bc00101047f2000280200220245044020010f0b200128020045044020000f0b200220012802006a210320002802042204200047200428020020024671200320042802044d7104402004200336020005200320034101764100200341104f1b6a220541037441086a100a2204200336020020042005360204200441086a200028020441086a2002410374fc0a00000b200441086a20024103746a200128020441086a2001280200410374fc0a00004108100a220520033602002005200436020420050b6e02017e047f100121022002a721032002422088a721042003100021050340200420002001101a2103200020034104766a2100200120034104766b21012003410f71452003410047712001410047710d000b4101100a2206410a3a0000200420064101101a1a20041003200510040b3e01037f20002001200210022203417f460440100521042000200410064108100a21052004200510071a20052802042103200041001006200410080b20030b1b01017f2003100a210420000440200420002001fc0a00000b20040b2f01017f4108100a210120000404200142d4e4d5ab063703002001410405200142c6c2b19bd70c370300200141050b0b2f01017f4110100a21032001500440052003410136020020032002047e200020018105200020017f0b3703080b20030b5101027f2001200320012003491b210502400340200420054f0d01200020046a2d0000200220046a2d0000470440200020046a2d0000200220046a2d00006b0f0b200441016a21040c000b0b200120036b0b9e0101057f2000280200210220002802042103200320004720032802002002467120022003280204497104402003200241016a3602002003210505200241017441046a2104200441037441086a100a21052005200241016a36020020052004360204200541086a200341086a2002410374fc0a00000b200541086a20024103746a20013703004108100a21062006200241016a3602002006200536020420060b0e00200020002001a39d2001a2a10b0300000bca02010d7f20002802002102200210132103200341086a200028020441086a2002410374fc0a00002002101321044101210502400340200520024e0d014100210602400340200620024e0d01200620056a2207200220072002481b2107200720056a2208200220082002481b210820062209210b2007210a02400340200b20084e0d01200920074e047f410105200a20084e047f4100052003200941016a4103746a210c2003200a41016a4103746a210d2001047f2001410146047f200d2b0300200c2b03006305200d280200200d280204200c280200200c280204101e4100480b05200d290300200c290300530b0b0b0440200a220e41016a210a052009220e41016a21090b2004200b41016a4103746a2003200e41016a4103746a290300370300200b41016a210b0c000b0b200821060c000b0b2003200421032104200541017421050c000b0b20030b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b"
       )
     )
+    & BodyFailures = List()
     & Count = 46
-    & Exported = 1
+    & ExportCount = 1
     & Exports = (6 then 109 then 101 then 109 then 111 then 114 then 121 then 2 then 0)
-    & Functypes = Unhexed(
-        Nibbles = "60017f017f60047f7f7f7f017f60047f7f7f7f027f7f60017e027f7f6000027f7f60047f7f7e7e027f7f60037f7f7e017f60017e027f7f60027f7e017f60017f017f60037f7f7f017f60027f7e017f60027f7e017f60017f017f60027f7f017f60027f7f0060037f7f7f017f60047f7f7f7f017f60017f027f7f60037e7e7f017f60047f7f7f7f017f60027f7e017f60027c7c017c60027f7f0060027f7f017f60027f7f017f60047f7f7f7f017f60027f7f017f60047f7f7f7f017f60027f7f0060017f0060017f017f60047f7f7e7e017e60057e7f7f7f7f017e60027e7f0060027f7f017f60017e017f60017e027f7f60037e7f7f017f60017e017f600c7f7f7f7f7f7f7f7f7f7f7f7f017f60077f7f7e7f7f7f7f017f60057f7f7f7f7e017f60037f7f7e017f60097f7f7e7e7f7f7e7f7f017f6000017f"
+    & FunctionTypes = BytesOf(
+        HexDigits = "60017f017f60047f7f7f7f017f60047f7f7f7f027f7f60017e027f7f6000027f7f60047f7f7e7e027f7f60037f7f7e017f60017e027f7f60027f7e017f60017f017f60037f7f7f017f60027f7e017f60027f7e017f60017f017f60027f7f017f60027f7f0060037f7f7f017f60047f7f7f7f017f60017f027f7f60037e7e7f017f60047f7f7f7f017f60027f7e017f60027c7c017c60027f7f0060027f7f017f60027f7f017f60047f7f7f7f017f60027f7f017f60047f7f7f7f017f60027f7f0060017f0060017f017f60047f7f7e7e017e60057e7f7f7f7f017e60027e7f0060027f7f017f60017e017f60017e027f7f60037e7f7f017f60017e017f600c7f7f7f7f7f7f7f7f7f7f7f7f017f60077f7f7e7f7f7f7f017f60057f7f7f7f7e017f60037f7f7e017f60097f7f7e7e7f7f7e7f7f017f6000017f"
       )
-    & Laments = List()
   )
 
-Octets = Code
-Outranked = Bool
+Nth & Text -> LowerBytes
+  LowerBytes = Byte + 32 then LowerBytes(Nth = Nth + 1 & Text)
+    when 65 <= Byte <= 90 & ByteAt(Text & Nth) = Byte
+  LowerBytes = Byte then LowerBytes(Nth = Nth + 1 & Text)
+    when (Byte < 65 | Byte > 90) & ByteAt(Text & Nth) = Byte
+  LowerBytes = List() when ByteAt(Text & Nth) = Nothing
+
+PlainModule = Wasm
 
 Pool -> Data
   Data
@@ -697,7 +732,7 @@ Pool -> Data
     when Length(Pool) != (0 | 1)
   Data = List() when First(Pool) = Nothing & Length(Pool) = 1
   Data = List() when Length(Pool) = 0
-  Data = Octets(Text) when First(Pool) = Text & Length(Pool) = 1
+  Data = TextBytes(Text) when First(Pool) = Text & Length(Pool) = 1
 
 Pool -> Memory
   Memory
@@ -721,32 +756,27 @@ Pool -> Memory
         then Tags(0)
         then Data(Pool)
 
-Quayside = Index & Named
-Quaysides = List(Quayside)
-Responder = Code
-RoomCode = Code
-RoomLinks = Code
-RoomModule = Code
-RoomedWasm = Wasm
+RunBody = Code
+RunLength = Int
+RunModule = Wasm
 Runs = Int
-Sealed = Wasm
 Section = Int
-Served = Bool
-Sluice = Code
-Spelt = Code
-Streak = Int
-Strided = Code
-Striped = Code
+SectionCode = Code
+SentCode = Code
+ServiceModule = Wasm
+SizedCode = Code
+StartAssembly = Assembly
 Tags = Code
-Tail = Code
 
-Text -> Octets
-  Octets
-    = Octets(Substring(Text & From = 1 & To = Quotient(Length(Text) & 2)))
-        then Octets(Substring(Text & From = Quotient(Length(Text) & 2) + 1 & To = Length(Text)))
+Text -> TextBytes
+  TextBytes
+    = TextBytes(Substring(Text & From = 1 & To = Quotient(Length(Text) & 2)))
+        then TextBytes(Substring(Text & From = Quotient(Length(Text) & 2) + 1 & To = Length(Text)))
     when Length(Text) > 1
-  Octets = List() when ByteAt(Text & 1) = Nothing & Length(Text) <= 1
-  Octets = List(Byte) when ByteAt(Text & 1) = Byte & Length(Text) <= 1
+  TextBytes = List() when ByteAt(Text & 1) = Nothing & Length(Text) <= 1
+  TextBytes = List(Byte) when ByteAt(Text & 1) = Byte & Length(Text) <= 1
 
+TextBytes = Code
 Upto = Int
 Wasm = List(Int)
+WithFunction = Assembly

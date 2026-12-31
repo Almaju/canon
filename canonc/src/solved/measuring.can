@@ -1,8 +1,0 @@
-Arguments & Expr & Number from canonc
-Counted & Piped from core
-Title from kinds
-
-Expr & Number & Title -> Measuring
-  Measuring = Piped(Arguments = List(Counted(Number)) & Expr & Title)
-
-Measuring = Expr

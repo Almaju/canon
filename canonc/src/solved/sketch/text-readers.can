@@ -1,0 +1,192 @@
+AnyByte & AnyTimes & CalledPieces & FailureKind & GrammarItems & OneByte & PatternPart & PieceList & ReadingWay & Rule & RuleCall & Rules from solved.grammar
+Index & Label & Labels & PackedTerm & PackedTerms & Ranks & Refusal & Rulebook & Task & Tasks & Titles from solved
+Items from canonc
+Title from kinds
+
+ByteRules = Rules
+IsTriedElsewhere = Bool
+
+Labels & Tasks -> TasksLabelled
+  TasksLabelled = Folded(
+    Labels
+    & TasksLabelled = List(Task)()
+    & (Label & TasksLabelled -> TasksLabelled
+        = TasksLabelled then Filtered(Tasks & Text(Label(Task)) = Text(Label))
+      )
+  )
+
+LongShapes = Sketches
+MatchesAnything = Bool
+NeverMisses = Bool
+PassesChecks = Bool
+
+Ranks & Rulebook -> TextReaders | Refusal
+  TablesOfLists = TablesOfLists(Rulebook & TableBuilder(Rulebook) & Tasks(Rulebook))
+  TextReaders = TextReaders(
+    Workshop = WithDerived(
+      Tasks = TasksLabelled(Labels(TablesOfLists) & Tasks(Rulebook))
+      & Rulebook
+      & Workshop = WithFreeText(
+          Workshop = WithTasks(
+            Workshop = Workshop(
+              Checks = List()
+              & HasFreeText = False
+              & Items = List()
+              & Ranks = (Ranks then Ranks(TablesOfLists))
+              & Rules = List()
+              & Labels(TablesOfLists)
+              & TellsWhy = False
+            )
+            & Rulebook
+            & Tasks(Rulebook)
+            & TextTables(TablesOfLists)
+          )
+        )
+      & TextTables(TablesOfLists)
+    )
+    & Rulebook
+    & TextTables(TablesOfLists)
+  )
+
+ReadCall = PieceList
+RepeatsByte = Bool
+RuleOutcome = FailureKind
+
+Rulebook & Tasks & TextTables & Workshop -> WithDerived | Refusal
+  WithDerived = WithDerived(
+    Tasks = Skipped(Tasks & 1)
+    & Rulebook
+    & Workshop = WithDerivedReader(Workshop & Rulebook & Task & TextTables)
+    & TextTables
+  )
+    when First(Tasks) = Task
+  WithDerived = Workshop when First(Tasks) = Nothing
+
+Rulebook & TextTables & Titles -> ByteRules
+  ByteRules
+    = Rule(
+          FailureKind = ToldEmpty
+          & PieceList = List(PatternPart(OneByte = Value))
+          & ReadingWay = Forward
+          & Title = ReaderTitle(Rulebook & Title)
+        )
+        then ByteRules(Rulebook & Titles = Skipped(Titles & 1) & TextTables)
+    when First(Titles) = Title & Value(Key = Text(Title) & Map = BytesByTitle(TextTables)) = Value
+  ByteRules = ByteRules(Rulebook & Titles = Skipped(Titles & 1) & TextTables)
+    when First(Titles) = Title & Value(Key = Text(Title) & Map = BytesByTitle(TextTables)) = Nothing
+  ByteRules = List() when First(Titles) = Nothing
+
+Rulebook & TextTables & Workshop -> TextReaders | Refusal
+  PassesChecks
+    = (Length(Checks(Workshop)) = 0
+         | Length(GrammarItems(Rules = (RulesTelling then Checks(Workshop)))) != 0)
+  RulesTelling = RulesTelling(
+    Rules = (Rules(Workshop)
+       then ShapeRules(
+              Rules(Workshop)
+              & Titles = List(Keys(ShapesByTitle(TextTables)) & (Text -> Title = Text))
+              & TextTables
+            )
+       then ByteRules(
+              Rulebook
+              & Titles = List(Keys(BytesByTitle(TextTables)) & (Text -> Title = Text))
+              & TextTables
+            ))
+    & TellsWhy(Workshop)
+  )
+  TextReaders = TextReaders(
+    Items = (GrammarItems(Rules = RulesTelling) then Items(Workshop))
+    & Labels(Workshop)
+    & Ranks(Workshop)
+  )
+    when Length(Items(Workshop)) != 0 & PassesChecks
+  TextReaders = TextReaders(Items = List() & Labels = List() & Ranks(Workshop))
+    when Length(Items(Workshop)) = 0 | PassesChecks = False
+
+Rules & TellsWhy -> RulesTelling
+  RulesTelling = List(
+    Rules
+    & (Rule -> Rule
+        Rule = Rule when FailureKind(Rule) != ToldEmpty
+        Rule = Rule(Rule & FailureKind = ToldInFull) when FailureKind(Rule) = ToldEmpty
+      )
+  )
+    when TellsWhy
+  RulesTelling = Rules when TellsWhy = False
+
+Rules & TextTables & Title -> RuleOutcome
+  NeverMisses
+    = (IsTriedElsewhere(Rules & Title = "{Title}Read") = False
+         & MatchesAnything(Title & TextTables))
+  RuleOutcome = NeverFails when NeverMisses
+  RuleOutcome = ToldEmpty when NeverMisses = False
+
+Rules & TextTables & Titles -> ShapeRules | Refusal
+  ShapeRules
+    = Rule(
+          FailureKind = RuleOutcome(Rules & Title & TextTables)
+          & PieceList = RepeatedForm(Sketches = Value & Title & TextTables)
+          & ReadingWay = Forward
+          & Title = "{Title}Read"
+        )
+        then ShapeCheck(PieceList = ReadCall(Title) & Title = "{Title}Whole")
+        then ShapeRules(Rules & Titles = Skipped(Titles & 1) & TextTables)
+    when First(Titles) = Title & Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Value
+  ShapeRules = List() when First(Titles) = Nothing
+  ShapeRules = ShapeRules(Rules & Titles = Skipped(Titles & 1) & TextTables)
+    when First(Titles) = Title & Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Nothing
+
+Rules & Title -> IsTriedElsewhere
+  IsTriedElsewhere = (Length(
+     Filtered(
+       Rules
+       & Length(Filtered(CalledPieces(PieceList(Rule)) & PatternKey(PatternPart) = "<{Title}!>"))
+           != 0
+     )
+   ) != 0)
+
+RulesTelling = Rules
+ShapeRules = Rules
+
+Sketch & TextTables & Title -> RepeatsByte
+  NamesInSketch = NamesInSketch(Sketch = Taken(Sketch & 1))
+  RepeatsByte
+    = (Length(Sketch) = 2
+         & PackedTerm(Index = 1 & PackedTerms = NamesInSketch(Sketch = Skipped(Sketch & 1))) = Text(Title)
+         & Value(
+             Key = PackedTerm(Index = 1 & PackedTerms = NamesInSketch)
+             & Map = ShapesByTitle(TextTables)
+           ) = Nothing)
+
+TasksLabelled = Tasks
+TextReaders = Items & Labels & Ranks
+
+TextTables & Title -> MatchesAnything
+  LongShapes = Filtered(Value & Test = (Sketch -> Bool = Length(Sketch) != 0))
+    when Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Value
+  MatchesAnything
+    = (Contains(Contained = 0 & List(Value & (Sketch -> Int = Length(Sketch))))
+         & Length(Filtered(LongShapes & RepeatsByte(Sketch & Title & TextTables) = False)) = 0
+         & Length(LongShapes) != 0)
+    when Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Value
+  MatchesAnything = False when Value(Key = Text(Title) & Map = ShapesByTitle(TextTables)) = Nothing
+
+Title -> ReadCall
+  ReadCall = List(PatternPart(RuleCall = "{Title}Read"))
+
+WithDerived = Workshop
+WithFreeText = Workshop
+
+Workshop -> WithFreeText
+  WithFreeText = Workshop when HasFreeText(Workshop) = False
+  WithFreeText = Workshop(
+    Workshop
+    & Rules = (Rules(Workshop)
+         then Rule(
+                FailureKind = ToldEmpty
+                & PieceList = List(PatternPart(AnyTimes = List(PatternPart(OneByte = AnyByte()))))
+                & ReadingWay = Forward
+                & Title = "StringRead"
+              ))
+  )
+    when HasFreeText(Workshop)

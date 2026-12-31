@@ -1,0 +1,195 @@
+Base & Definition & Tokens -> Computed
+  Computed = Folded(
+    Definition
+    & Computed = Computed(Estimated = 0.0 & IsTooLarge = False & WrappedInt = 0)
+    & (Computed & SumTerm -> Computed
+        = ReckonedSum(OtherReckoning = ComputedTerm(SumTerm & Base & Tokens) & Computed)
+      )
+  )
+
+Base & DigitList -> Computed
+  Computed = Folded(
+    Reversed(DigitList)
+    & Computed = Computed(Estimated = 0.0 & IsTooLarge = False & WrappedInt = 0)
+    & (Computed & Int -> Computed
+        = Computed(
+            Estimated = Estimated(Computed) * Float(Int = Base) + Float(Int)
+            & IsTooLarge = False
+            & WrappedInt = WrappedInt(Computed) * Base + Int
+          )
+      )
+  )
+
+Base & DigitsOrInt -> ComputedInput
+  ComputedInput = Computed(DigitList & Base) when DigitsOrInt = DigitList
+  ComputedInput = Computed(Estimated = Float(Int = FormulaValue) & IsTooLarge = False & WrappedInt = FormulaValue)
+    when DigitsOrInt = FormulaValue
+
+Base & Formula & Tokens -> ComputedFormula
+  ComputedFormula = ComputedInput(Base & DigitsOrInt = InputValue(InputRank = FormulaNumber(Formula) & Tokens))
+    when Form(Formula) != PowerForm
+  ComputedFormula = ComputedPower(
+    Base = FormulaNumber(Formula)
+    & PowerRank = IntOf(
+        DigitsOrInt = InputValue(InputRank = FormulaNumber(FirstFormula(Formulas(Formula))) & Tokens)
+      )
+  )
+    when Form(Formula) = PowerForm
+
+Base & PowerRank -> ComputedPower
+  ComputedPower = Computed(Estimated = 0.0 & IsTooLarge = True & WrappedInt = 0)
+    when PowerRank < 0 | PowerRank > 130
+  ComputedPower = Computed(Estimated = 1.0 & IsTooLarge = False & WrappedInt = 1) when PowerRank = 0
+  ComputedPower = ComputedProduct(
+    Computed = ComputedPower(PowerRank = PowerRank - 1 & Base)
+    & OtherReckoning = Computed(Estimated = Float(Int = Base) & IsTooLarge = False & WrappedInt = Base)
+  )
+    when 1 <= PowerRank <= 130
+
+Base & Signature -> TestValues
+  TestValues = Folded(
+    Folded(
+      Slots(Signature)
+      & TestValues = List(TestValue(IsNegativeValue = False & Tokens = List() & WrappedInt = 0))
+      & (Slot & TestValues -> TestValues
+          = WithEachValue(TestValues & Tokens = TriedValues(Base & Slot))
+        )
+    )
+    & TestValues = List(TestValue)()
+    & (TestValue & TestValues -> TestValues
+        = TestValues
+            then CheckedSample(
+                   Signature
+                   & Computed = Computed(Definition(Signature) & Base & Tokens(TestValue))
+                   & Tokens(TestValue)
+                 )
+      )
+  )
+
+Base & Slot -> TriedValues
+  TriedValues
+    = DigitsOrInt(DigitList = List(Int)())
+        then DigitsOrInt(DigitList = List(0))
+        then DigitsOrInt(DigitList = List(Base - 1))
+        then DigitsOrInt(DigitList = (0 then 0))
+        then DigitsOrInt(DigitList = (0 then Base - 1))
+        then DigitsOrInt(DigitList = (Base - 1 then 0))
+        then DigitsOrInt(DigitList = (Base - 1 then Base - 1))
+    when IsDigits(Slot)
+  TriedValues = List(
+    DistinctInts(
+      NearbyInts = Filtered(
+        (0
+           then 1
+           then 7
+           then 31
+           then Least(Span(Slot))
+           then Least(Span(Slot)) + 1
+           then Highest(Span(Slot)) - 1
+           then Highest(Span(Slot)))
+        & Least(Span(Slot)) <= Int <= Highest(Span(Slot))
+      )
+    )
+    & (Int -> DigitsOrInt = DigitsOrInt(FormulaValue = Int))
+  )
+    when IsDigits(Slot) = False
+
+Base & SumTerm & Tokens -> ComputedTerm
+  ComputedTerm = Folded(
+    Formulas(SumTerm)
+    & Computed = Computed(
+        Estimated = AsFloat(BigInt(SumTerm))
+        & IsTooLarge = False
+        & WrappedInt = HighPart(BigInt(SumTerm)) * 1152921504606846976 + LowPart(BigInt(SumTerm))
+      )
+    & (Computed & Formula -> Computed
+        = ComputedProduct(OtherReckoning = ComputedFormula(Formula & Base & Tokens) & Computed)
+      )
+  )
+
+CheckedSample = TestValues
+Computed = Estimated & IsTooLarge & WrappedInt
+
+Computed & OtherReckoning -> ComputedProduct
+  ComputedProduct = Computed(
+    Estimated = Estimated(Computed) * Estimated(Computed = OtherReckoning)
+    & IsTooLarge = (IsTooLarge(Computed = OtherReckoning)
+         | IsTooLarge(Computed)
+         | IsTooLarge(Estimated = Estimated(Computed) * Estimated(Computed = OtherReckoning)))
+    & WrappedInt = WrappedInt(Computed) * WrappedInt(Computed = OtherReckoning)
+  )
+
+Computed & OtherReckoning -> ReckonedSum
+  ReckonedSum = Computed(
+    Estimated = Estimated(Computed) + Estimated(Computed = OtherReckoning)
+    & IsTooLarge = (IsTooLarge(Computed = OtherReckoning)
+         | IsTooLarge(Computed)
+         | IsTooLarge(Estimated = Estimated(Computed) + Estimated(Computed = OtherReckoning)))
+    & WrappedInt = WrappedInt(Computed) + WrappedInt(Computed = OtherReckoning)
+  )
+
+Computed & Signature & Tokens -> CheckedSample
+  CheckedSample = List()
+    when (IsNegativeValue(Computed) & IsTest(Signature) = False) | IsTooLarge(Computed)
+  CheckedSample = List(TestValue(IsNegativeValue(Computed) & Tokens & WrappedInt(Computed)))
+    when (IsNegativeValue(Computed) = False | IsTest(Signature)) & IsTooLarge(Computed) = False
+
+Computed -> IsNegativeValue
+  IsNegativeValue = (Estimated(Computed) < 0.0) when IsFarFromZero(Estimated(Computed))
+  IsNegativeValue = (WrappedInt(Computed) < 0) when IsFarFromZero(Estimated(Computed)) = False
+
+ComputedFormula = Computed
+ComputedInput = Computed
+ComputedPower = Computed
+ComputedProduct = Computed
+ComputedTerm = Computed
+DistinctInts = NearbyInts
+Estimated = Float
+
+Estimated -> IsFarFromZero
+  IsFarFromZero
+    = (Estimated <= 0.0 - 4000000000.0 * 1000000000.0 | Estimated >= 4000000000.0 * 1000000000.0)
+
+Estimated -> IsTooLarge
+  IsTooLarge
+    = (Estimated <= 0.0 - 4503599627370496.0 * 4503599627370496.0 * 8388608.0
+         | Estimated >= 4503599627370496.0 * 4503599627370496.0 * 8388608.0)
+
+IsFarFromZero = Bool
+IsNegativeValue = Bool
+IsTooLarge = Bool
+NearbyInts = List(Int)
+
+NearbyInts -> DistinctInts
+  DistinctInts = Folded(
+    NearbyInts
+    & DistinctInts = List(Int)()
+    & (DistinctInts & Int -> DistinctInts
+        DistinctInts = DistinctInts then Int when Contains(Int & DistinctInts) = False
+        DistinctInts = DistinctInts when Contains(Int & DistinctInts)
+      )
+  )
+
+OtherReckoning = Computed
+ReckonedSum = Computed
+TestValue = IsNegativeValue & Tokens & WrappedInt
+TestValues = List(TestValue)
+
+TestValues & Tokens -> WithEachValue
+  WithEachValue = Folded(
+    TestValues
+    & WithEachValue = List(TestValue)()
+    & (TestValue & WithEachValue -> WithEachValue
+        = WithEachValue
+            then List(
+                   Tokens
+                   & (DigitsOrInt -> TestValue
+                       = TestValue(TestValue & Tokens = (Tokens(TestValue) then DigitsOrInt))
+                     )
+                 )
+      )
+  )
+
+TriedValues = Tokens
+WithEachValue = TestValues
+WrappedInt = Int

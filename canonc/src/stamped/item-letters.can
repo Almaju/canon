@@ -1,9 +1,9 @@
-Actuals & Arrow & Item & Parameter & Signature & Type & Typedef from canonc
+Arrow & Item & Parameter & Signature & Type & TypeArguments & Typedef from canonc
 Title from checked
 
 Item -> ItemLetters
-  ItemLetters = Actuals(Named(Signature)) when Item = Signature
   ItemLetters = List(Parameters(Arrow) & (Parameter -> Text = Named(Parameter))) when Item = Arrow
   ItemLetters = List(Types(Type(Typedef)) & (Type -> Text = Title(Type))) when Item = Typedef
+  ItemLetters = TypeArguments(Named(Signature)) when Item = Signature
 
 ItemLetters = LetterNames

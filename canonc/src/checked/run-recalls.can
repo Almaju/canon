@@ -1,11 +1,8 @@
-Arrow & Call & Expr & Flattened & Invocations & Signature & Typedef from canonc
+AllExprs & Arrow & Call & CallList & Expr & Signature & Typedef from canonc
 
 Header -> IsAskingRun
   IsAskingRun = (Length(
-     Filtered(
-       Flattened(Arrow)
-       & Length(Filtered(Invocations(Expr) & Title(Type(Call)) = "Run")) != 0
-     )
+     Filtered(AllExprs(Arrow) & Length(Filtered(CallList(Expr) & Title(Type(Call)) = "Run")) != 0)
    ) != 0)
     when Item(Header) = Arrow
   IsAskingRun = False when Item(Header) = (Signature | Typedef)

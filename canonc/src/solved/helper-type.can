@@ -1,0 +1,10 @@
+Factors & Item & Shape & Type & Typedef & Types from canonc
+Title from kinds
+
+HelperType = Item
+
+Title & Type -> HelperType
+  HelperType = HelperType(Title & Types = List(Type))
+
+Title & Types -> HelperType
+  HelperType = Item(Typedef = Typedef(Shape = Factors(Types) & Type = TypeNamed(Title)))

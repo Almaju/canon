@@ -1,0 +1,6 @@
+ByteRanges from solved.grammar
+
+BytesByTitle = Map(Text & ByteRanges)
+LawsByTitle = Map(Text & NumberedLaws)
+ShapesByTitle = Map(Text & Sketches)
+TextTables = BytesByTitle & LawsByTitle & ShapesByTitle

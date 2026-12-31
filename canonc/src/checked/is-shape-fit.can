@@ -1,12 +1,12 @@
 Arm & Arms & Family & Form & Held & Label & Payloads & Resolved & Shape & Shapes from interfaces
-Capital & Exponent & Named & Plain & Type & Types from canonc
+Capital & Exponent & Named & PlainType & Type & Types from canonc
 Cored from core
 
 Arm & Registry & Shapes & Titles -> IsNamedCase
   IsNamedCase = (Length(
      Filtered(
        Payloads(Arm)
-       & IsShapeFit(Form = Shape & Shapes & Registry & Type = Plain(Text)) = False
+       & IsShapeFit(Form = Shape & Shapes & Registry & Type = PlainType(Text)) = False
      )
    ) = 0)
     when First(MatchingTitles(Label(Arm) & Titles)) = Text

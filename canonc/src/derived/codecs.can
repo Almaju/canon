@@ -1,6 +1,6 @@
 Arm & Arms & Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Inputs & Item & Items & Markup & Match & Method & Named & Number & Parameters & Piece & Pieces & Quoted & Signature & Stem & Step & Template & Type & Typedef & Types & Word & Words from canonc
+Format & MatchExpr & PartExpr & PassedTo & PiecesExpr & Plain & WordExpr from core
 Input from derived
-Mould & Parted & Plain & Poured & Told & Worded & Yielded from core
 Title from kinds
 
 AskedTypes = List(Title)
@@ -23,8 +23,8 @@ CaseJson = Expr
 Codecs = Derivations
 
 Context & Members -> JsonObject
-  JsonObject = Poured(
-    Mould = "Json"
+  JsonObject = PiecesExpr(
+    Format = "Json"
     & Pieces = (Piece(Words = "{{")
          then Folded(
                 Members
@@ -60,7 +60,7 @@ Context & Title & TypesToWrite -> WritingItems
     when Contains(Contained = Title & TypesToWrite) & Writer(Context & Title) = Writer
 
 Context & Title -> CaseJson
-  CaseJson = JsonObject(Context & Members = List(Member(Expr = Worded(Title) & Title)))
+  CaseJson = JsonObject(Context & Members = List(Member(Expr = WordExpr(Title) & Title)))
     when IsBare(Declarations(Context) & Title) = False
   CaseJson = TextLiteral(Text = "{Encoded(Text = KeyText(Context & Title))}")
     when IsBare(Declarations(Context) & Title)
@@ -81,30 +81,30 @@ Context & Title -> WriterBody | Nothing
         Fields
         & (Type -> Member
             = Member(
-                Expr = Parted(Expr = Worded(Title) & Title = Stem(Named(Type)))
+                Expr = PartExpr(Expr = WordExpr(Title) & Title = Stem(Named(Type)))
                 & Title = Stem(Named(Type))
               )
           )
       )
   )
     when Definition(Declarations(Context) & Title) = Fields
-  WriterBody = Told(
+  WriterBody = MatchExpr(
     Arms = (SingleArm(Expr = TextLiteral(Text = "null") & Type = Plain(Title = "None" & Types = List()))
        then SingleArm(
-              Expr = Yielded(Expr = Worded(Title = Stem(Named(Type))) & Title = "Encoded")
+              Expr = PassedTo(Expr = WordExpr(Title = Stem(Named(Type))) & Title = "Encoded")
               & Type = Wrapped(InnerName = Stem(Named(Type)) & Title = "Some")
             ))
-    & Expr = Worded(Title)
+    & Expr = WordExpr(Title)
   )
     when Definition(Declarations(Context) & Title) = Alias
       & First(Types(Alias)) = Type
       & Stem(Named(Alias)) = "Option"
-  WriterBody = Told(
+  WriterBody = MatchExpr(
     Arms = List(Cases & (Type -> Arm = SingleArm(Expr = CaseJson(Context & Title = Named(Type)) & Type)))
-    & Expr = Worded(Title)
+    & Expr = WordExpr(Title)
   )
     when Definition(Declarations(Context) & Title) = Cases
-  WriterBody = Yielded(Expr = Worded(Title) & Title = "Json")
+  WriterBody = PassedTo(Expr = WordExpr(Title) & Title = "Json")
     when ((First(Types(Alias)) = Type & Stem(Named(Alias)) != "Option")
          | First(Types(Alias)) = Nothing)
       & Definition(Declarations(Context) & Title) = Alias

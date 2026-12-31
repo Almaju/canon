@@ -1,0 +1,464 @@
+Address & Asked & Choice & ChoiceNodes & Declared & Example & Fault & IsAllTexts & Item & Items & JoinedText & Law & Left & Mark & Message & Node & Nodes & Passage & Right & Sequence & Texts & Word from written
+AnswerKind & AnswerName & Applied & DeclaredKind & Glossary & Head & InnerKinds & IsLenient & IsLetter & IsList & IsPrimitive & Kind & Kinds & Known & Operation & Outcomes & Pass & Passes & Scope & Title & Underlying & Vocabulary from kinds
+Arguments from canonc
+EasedPassage & IsFree & Nested & State from decision
+IsPlacePassage & Service & WithItems from addresses
+Lowered & LoweredNode from tables
+
+AddedTypesByTitle = Map(Text & AddedType)
+CaseKinds = Kinds
+ConditionEquations = Statements
+
+Declared & FileContext -> ConditionEquations
+  ConditionEquations = List(
+    FactChecks(
+      Node = LoweredNode(Glossary(FileContext) & Node & Scope(State(IsFree = True & IsLenient = True)))
+    )
+    & (FactCheck -> Statement
+        = Statement(
+            Equation(
+              LeftExpr = Expr(
+                FactValue(
+                  Node = CheckedFact(FactCheck)
+                  & Setting = Setting(
+                      Glossary(FileContext)
+                      & Goal = List()
+                      & IsConverting = False
+                      & IsLaw = False
+                      & IsProperty = False
+                      & Title = ""
+                    )
+                  & State(IsFree = True & IsLenient = True)
+                )
+              )
+              & RightExpr = Built(Arguments = List() & Title = "{Truth(FactCheck)}")
+            )
+          )
+      )
+  )
+    when Condition(Declared) = Node & IsSolved(FileContext)
+  ConditionEquations = List() when Condition(Declared) = Nothing | IsSolved(FileContext) = False
+
+Declared & FileContext -> RenderedType
+  RenderedType = Rendered(
+    Statements = (TypeStatements(Declared & FileContext) then ConditionEquations(Declared & FileContext))
+    & Traces = List(
+        (TitleFaults(Declared & Items(FileContext)) then ShapeFaults(Declared))
+        & (Fault -> Trace = Trace(Fault))
+      )
+  )
+
+Declared & FileContext -> TypeStatements
+  TypeStatements = List() when IsOperationTitle(FileContext & Title = Title(Named(Declared)))
+  TypeStatements = List(Statement(Declaration(Declared)))
+    when IsOperationTitle(FileContext & Title = Title(Named(Declared))) = False
+
+Declared & Items -> TitleFaults
+  TitleFaults = List() when TitleFault(Declared & Items) = Nothing
+  TitleFaults = List(Fault) when TitleFault(Declared & Items) = Fault
+
+Declared -> ShapeFaults
+  ShapeFaults = List(
+    Fault(
+      Message = "the shape of a `{Named(Declared)}` is read under `Text -> {Named(Declared)} | Nothing`: write that header in this file"
+      & Node = Word(Named(Declared))
+    )
+  )
+    when IsAllTexts(ChoiceNodes(Declared))
+  ShapeFaults = List() when IsAllTexts(ChoiceNodes(Declared)) = False
+
+FileContext = Glossary & IsLawOnly & IsSolved & IsWritten & Items & OperationTitles
+
+FileContext & Item -> IsServed
+  IsServed = (Address(Passage) != Nothing | IsPlacePassage(Glossary(FileContext) & Passage))
+    when Item = Passage
+  IsServed = False when Item != Passage
+
+FileContext & Item -> RenderedItem
+  CaseKinds = InnerKinds(Kind = DeclaredKind(Declared))
+    when Item = Declared & Node(Declared) = Choice
+  CaseKinds = List() when Item = Declared & Node(Declared) != Choice
+  CheckedExample = CheckedExample(
+    Example = Example(
+      Left = LoweredNode(Glossary(FileContext) & Node = Left(Example) & Scope = FreeScope)
+      & Right = LoweredNode(Glossary(FileContext) & Node = Right(Example) & Scope = FreeScope)
+    )
+    & Glossary(FileContext)
+  )
+    when Item = Example
+  FreeScope = Scope(State(IsFree = True & IsLenient = True)) when Item = Example
+  MethodGoal = PassageGoal(Passage = ReadyPassage) when Item = Passage
+  ReadyPassage = EasedPassage(
+    Glossary(FileContext)
+    & Passage = Lowered(Glossary(FileContext) & Passage & Scope(State(Passage)))
+  )
+    when Item = Passage
+  RenderedItem = RenderedItem(
+    AddedTypes = List()
+    & Goal = List()
+    & Item
+    & Rendered = Rendered(Statements = List(Statement(Equation(CheckedExample))) & Traces(CheckedExample))
+  )
+    when Item = Example
+  RenderedItem = RenderedItem(
+    AddedTypes = NewCases(Kinds = CaseKinds & FileContext)
+    & Goal = List()
+    & Item
+    & Rendered = RenderedType(Declared & FileContext)
+  )
+    when Item = Declared
+  RenderedItem = RenderedItem(
+    AddedTypes = NewCases(Kinds = Skipped(MethodGoal & 1) & FileContext)
+    & Goal = MethodGoal
+    & Item
+    & Rendered = RenderedPassage(Passage = ReadyPassage & FileContext)
+  )
+    when Item = Passage
+
+FileContext & Items & RenderedItems -> AddedTypesByTitle
+  AddedTypesByTitle = Folded(
+    (Folded(
+         RenderedItems
+         & List(AddedType)()
+         & (List(AddedType) & RenderedItem -> List(AddedType)
+             List
+               = List then AddedTypes(RenderedItem) then TraceTypes(Traces(Rendered(RenderedItem)))
+           )
+       )
+       then Folded(
+              RefusalSets
+              & List(AddedType)()
+              & (Kind & List(AddedType) -> List(AddedType)
+                  List = List
+                    when Contains(
+                        RenderedText
+                        & Prefixed(Title(RefusalTitle(Kinds = Refusals(Kinds = Outcomes))))
+                      ) = False
+                      & Kind = Outcomes
+                  List = List then AddedTypes(Outcomes)
+                    when Contains(
+                        RenderedText
+                        & Prefixed(Title(RefusalTitle(Kinds = Refusals(Kinds = Outcomes))))
+                      )
+                      & Kind = Outcomes
+                  List = List when Kind != Outcomes
+                )
+            ))
+    & AddedTypesByTitle = Map(Text & AddedType)()
+    & (AddedType & AddedTypesByTitle -> AddedTypesByTitle
+        = Inserted(Key = Text(Title(AddedType)) & Map = AddedTypesByTitle & Value = AddedType)
+      )
+  )
+  RefusalSets = Folded(
+    Items
+    & List(Kind)()
+    & (Item & List(Kind) -> List(Kind)
+        List = List then ItemRefusals(Item)
+      )
+  )
+  RenderedText = JoinedText(
+    Mark = ""
+    & Texts = List(RenderedItems & (RenderedItem -> Text = Packed(Statements(Rendered(RenderedItem)))))
+  )
+
+FileContext & Items & Service -> RenderedFile
+  Rendered = Rendered(
+    Statements = (Folded(
+         RenderedItems
+         & Statements = List(Statement)()
+         & (RenderedItem & Statements -> Statements
+             = Statements then Statements(Rendered(RenderedItem))
+           )
+       )
+       then List(
+              Values(AddedTypesByTitle(Items = (Items then Service) & FileContext & RenderedItems))
+              & (AddedType -> Statement = Statement(NewDeclaration(AddedType)))
+            )
+       then List(
+              Values(HelpersByHeader(FileContext & RenderedItems))
+              & (Helper -> Statement = Statement(HelperArrow(Helper)))
+            ))
+    & Traces = Folded(
+        RenderedItems
+        & List(Trace)()
+        & (List(Trace) & RenderedItem -> List(Trace)
+            List = List then Traces(Rendered(RenderedItem))
+          )
+      )
+  )
+  RenderedFile = RenderedFile(Rendered & RenderedItems)
+  RenderedItems
+    = List(
+          Filtered(Items & IsServed(Item & FileContext) = False)
+          & (Item -> RenderedItem = RenderedItem(Item & FileContext))
+        )
+        then List(
+               Service
+               & (Item -> RenderedItem
+                   = RenderedItem(Item & FileContext = FileContext(FileContext & IsWritten = False))
+                 )
+             )
+
+FileContext & Kind -> IsNewKind
+  IsNewKind
+    = (IsPrimitive(Title = Title(Head(Kind))) = False
+         & Length(Head(Kind)) > 1
+         & Length(InnerKinds(Kind)) = 0
+         & Stated(Known(Title(Head(Kind)) & Vocabulary(Glossary(FileContext)))) = Nothing)
+
+FileContext & Kinds -> NewCases
+  NewCases = List(
+    Filtered(Kinds & IsNewKind(Kind & FileContext))
+    & (Kind -> AddedType = AddedType(Kind = Nil & Title = Title(Head(Kind))))
+  )
+
+FileContext & Law & TouchedNodes -> WorldMarkFaults
+  WorldMarkFaults = List()
+    when IsWritten(FileContext) = False | WorldMarkFault(Law & TouchedNodes) = Nothing
+  WorldMarkFaults = List(Trace(Fault))
+    when IsWritten(FileContext) & WorldMarkFault(Law & TouchedNodes) = Fault
+
+FileContext & Passage -> IsLeftToSolver
+  IsLeftToSolver
+    = (((((IsConditioned(Glossary(FileContext) & Passage)
+                     & IsConverting(Glossary(FileContext) & Passage))
+                  | IsLawOnly(FileContext))
+               & IsSolved(FileContext)
+               & Length(Filtered(Inputs(Passage) & IsFilledGeneric(Node))) = 0
+               & Length(Filtered(Laws(Passage) & Acts(Law))) = 0)
+            | IsListBuilding(Glossary(FileContext) & Passage)
+            | IsStatedByLaws(Passage))
+         & BindingText(Passage) = ""
+         & Length(World(Passage)) = 0)
+
+FileContext & Passage -> RenderedPassage
+  IsMethod
+    = IsOperationTitle(FileContext & Title = Title(AnswerName(Passage))) | IsOrdering(Passage)
+  LawEquations = LawEquations(Glossary(FileContext) & IsMethod & Passage)
+  RenderedBody = RenderedBody(Glossary(FileContext) & IsMethod & Passage)
+  RenderedPassage = Rendered(
+    Statements = (Statement(HeaderItem(Glossary(FileContext) & IsMethod & Passage))
+       then List(LawEquations & (LawEquation -> Statement = Statement(Equation(LawEquation)))))
+    & Traces = Folded(
+        LawEquations
+        & List(Trace)()
+        & (LawEquation & List(Trace) -> List(Trace)
+            List = List then Traces(LawEquation)
+          )
+      )
+  )
+    when IsLeftToSolver(Passage & FileContext)
+  RenderedPassage = Rendered(
+    Statements(RenderedBody)
+    & Traces = (UnusedHeader
+         then Traces(RenderedBody)
+         then Folded(
+                Laws(Passage)
+                & List(Trace)()
+                & (Law & List(Trace) -> List(Trace)
+                    List = List then WorldMarkFaults(Law & TouchedNodes & FileContext)
+                  )
+              ))
+  )
+    when IsLeftToSolver(Passage & FileContext) = False
+  TouchedNodes = Folded(
+    Traces(RenderedBody)
+    & List(Node)()
+    & (List(Node) & Trace -> List(Node)
+        List = List then Node(Touch) when Trace = Touch
+        List = List when Trace != Touch
+      )
+  )
+  UnusedHeader = HeaderFaults(Glossary(FileContext) & Passage & Traces(RenderedBody))
+    when BindingText(Passage) = "" & IsWritten(FileContext)
+  UnusedHeader = List() when BindingText(Passage) != "" | IsWritten(FileContext) = False
+
+FileContext & RenderedItems -> HelpersByHeader
+  HelpersByHeader = Folded(
+    RenderedItems
+    & HelpersByHeader = Map(Text & Helper)()
+    & (HelpersByHeader & RenderedItem -> HelpersByHeader
+        = Folded(
+            Helpers(
+              Setting(
+                Glossary(FileContext)
+                & Goal(RenderedItem)
+                & IsConverting = False
+                & IsLaw = False
+                & IsProperty = False
+                & Title = ""
+              )
+              & Traces(Rendered(RenderedItem))
+            )
+            & HelpersByHeader
+            & (Helper & HelpersByHeader -> HelpersByHeader
+                = Inserted(Key = HelperHeader(Helper) & Map = HelpersByHeader & Value = Helper)
+              )
+          )
+      )
+  )
+
+FileContext & Title -> IsOperationTitle
+  IsOperationTitle = Contains(Contained = Text(Title) & List(OperationTitles(FileContext) & (Title -> Text = Title)))
+
+FreeScope = Scope
+
+Glossary & Items & OperationTitles -> WithOperations
+  WithOperations = Folded(
+    OperationTitles
+    & WithOperations = Glossary
+    & (Title & WithOperations -> WithOperations
+        = WithOperation(WithOperations & Items & Known(Title & Vocabulary(WithOperations)) & Title)
+      )
+  )
+
+Glossary & Items & Service -> FileContext
+  FileContext = FileContext(
+    Glossary = WithItems(Glossary & Items = Service)
+    & IsLawOnly = (IsAnyStated(Items) & Length(Service) = 0)
+    & IsSolved = ((IsAnyConditioned(Items) | IsAnyStated(Items)) & Length(Service) = 0)
+    & IsWritten = True
+    & Items
+    & OperationTitles(Items)
+  )
+
+Glossary & Items -> RenderedFile
+  RenderedFile = RenderedFile(Items & FileContext(Glossary = WithOperations & Items & Service) & Service)
+    when Service(Glossary = WithOperations & Items) = Service
+  RenderedFile = RenderedFile(Rendered(Statements = List() & Traces = List(Trace(Fault))) & RenderedItems = List())
+    when Service(Glossary = WithOperations & Items) = Fault
+  WithOperations = WithOperations(Glossary & Items & OperationTitles(Items))
+
+Glossary & Passage -> IsConditioned
+  IsConditioned = (Condition(Declared) != Nothing)
+    when Stated(Known(Title(AnswerName(Passage)) & Vocabulary(Glossary))) = Declared
+  IsConditioned = False
+    when Stated(Known(Title(AnswerName(Passage)) & Vocabulary(Glossary))) = Nothing
+
+Glossary & Passage -> IsListBuilding
+  IsListBuilding
+    = (IsList(Glossary & Kind = AnswerKind(Passage))
+         & Length(
+             Filtered(
+               Nested(Nodes = Meanings(Passage))
+               & IsSelfLast(Node & Title = Title(AnswerName(Passage)))
+             )
+           ) != 0)
+
+HelpersByHeader = Map(Text & Helper)
+IsAnyConditioned = Bool
+IsAnyStated = Bool
+IsConditioned = Bool
+IsConditionedItem = Bool
+IsFilledGeneric = Bool
+IsLawOnly = Bool
+IsLeftToSolver = Bool
+IsListBuilding = Bool
+IsNewKind = Bool
+IsOperationTitle = Bool
+IsSelfCall = Bool
+IsSelfLast = Bool
+IsServed = Bool
+IsSolved = Bool
+IsWritten = Bool
+
+Item -> IsConditionedItem
+  IsConditionedItem = (Condition(Declared) != Nothing) when Item = Declared
+  IsConditionedItem = False when Item != Declared
+
+Item -> ItemRefusals
+  ItemRefusals = List() when Item = Example
+  ItemRefusals = RefusalSets(Kind = DeclaredKind(Declared)) when Item = Declared
+  ItemRefusals = RefusalSets(Kinds = List(Outcomes(PassageGoal(Passage)))) when Item = Passage
+
+ItemRefusals = List(Kind)
+
+Items & Known & Title & WithOperations -> WithOperation
+  WithOperation = Glossary(
+    Glossary = WithOperations
+    & Vocabulary = Inserted(
+        Key = Title
+        & Vocabulary(WithOperations)
+        & Value = Known(
+            Known
+            & Passes = List(
+                Passes(Known)
+                & (Pass -> Pass
+                    Pass = Pass when Contains(Contained = Passage(Pass) & Passages(Items)) = False
+                    Pass = Pass(
+                      Pass
+                      & Operation = Underlying(Glossary = WithOperations & Kind = AnswerKind(Passage(Pass)))
+                    )
+                      when Contains(Contained = Passage(Pass) & Passages(Items))
+                  )
+              )
+          )
+      )
+  )
+
+Items -> IsAnyConditioned
+  IsAnyConditioned = (Length(Filtered(Items & IsConditionedItem(Item))) != 0)
+
+Items -> IsAnyStated
+  IsAnyStated = (Length(Filtered(Passages(Items) & IsStatedByLaws(Passage))) != 0)
+
+Meanings = List(Node)
+NewCases = AddedTypes
+
+Node & Title -> IsSelfCall
+  IsSelfCall = (Text(Word(Asked)) = Text(Title)) when Node = Asked
+  IsSelfCall = False when Node != Asked
+
+Node & Title -> IsSelfLast
+  IsSelfLast = False when Node != Sequence
+  IsSelfLast = IsSelfCall(Node(OnlyNode(Nodes = Skipped(Sequence & Length(Sequence) - 1))) & Title)
+    when Node = Sequence
+
+Node -> IsFilledGeneric
+  IsFilledGeneric
+    = (Length(
+           Filtered(
+             Kinds(Applied)
+             & (Head(Kind) = "" | IsLetter(Title = Title(Head(Kind))) = False)
+           )
+         ) != 0
+         & Length(Kinds(Applied)) != 0)
+    when Kind = Applied & Kind(Node) = Kind
+  IsFilledGeneric = False when Kind != Applied & Kind(Node) = Kind
+
+Passage -> Meanings
+  Meanings = Folded(
+    Laws(Passage)
+    & List(Node)()
+    & (Law & List(Node) -> List(Node)
+        List = List then Node when Meaning(Law) = Node
+        List = List when Meaning(Law) = Nothing
+      )
+  )
+
+ReadyPassage = Passage
+Rendered = Statements & Traces
+RenderedFile = Rendered & RenderedItems
+RenderedItem = AddedTypes & Goal & Item & Rendered
+RenderedItems = List(RenderedItem)
+RenderedPassage = Rendered
+RenderedText = Text
+RenderedType = Rendered
+ShapeFaults = List(Fault)
+TitleFaults = List(Fault)
+TraceTypes = AddedTypes
+
+Traces -> TraceTypes
+  TraceTypes = Folded(
+    Traces
+    & List(AddedType)()
+    & (List(AddedType) & Trace -> List(AddedType)
+        List = List then AddedTypes(Trace)
+      )
+  )
+
+TypeStatements = Statements
+UnusedHeader = Traces
+WithOperation = Glossary
+WithOperations = Glossary
+WorldMarkFaults = Traces

@@ -1,0 +1,47 @@
+Arguments from canonc
+Glossary & Head & Inferred & Kind & OutputKinds & Root & Scope & Title from kinds
+Node & Nodes from written
+State from decision
+
+ArrowNode = Node
+
+ArrowNode & Kind & Node & Setting & State -> MappedValue
+  ArrowValue = Unwrapped(Node = ArrowNode & Setting & State)
+  MappedValue = Translated(
+    Expr = Piped(Arguments = List(Expr(ArrowValue)) & Expr(Unwrapped) & Title = "List")
+    & Kind
+    & Traces = (Traces(Unwrapped) then Traces(ArrowValue))
+  )
+  Unwrapped = Unwrapped(Node & Setting & State)
+
+ArrowOutputs = List(Kind)
+ArrowPlace = Int
+ArrowValue = Translated
+
+Glossary & Node & Scope -> ArrowOutputs
+  ArrowOutputs = List() when Head(Kind = NodeKind) != ("" | "Each")
+  ArrowOutputs = OutputKinds(Root(Glossary & Kind = NodeKind))
+    when Head(Kind = NodeKind) = ("" | "Each")
+  NodeKind = Inferred(Glossary & Node & Scope)
+
+Glossary & Nodes & Scope -> ArrowPlace
+  ArrowPlace = 1 when Length(ArrowOutputs(Glossary & Node = OnlyNode(Nodes) & Scope)) != 0
+  ArrowPlace = 2 when Length(ArrowOutputs(Glossary & Node = OnlyNode(Nodes) & Scope)) = 0
+
+MappedList = Translated
+MappedValue = Translated
+NodeKind = Kind
+
+Nodes & Setting & State -> MappedList | Nothing
+  ArrowNode = OnlyNode(Nodes = Skipped(Nodes & ArrowPlace - 1))
+  ArrowPlace = ArrowPlace(Glossary(Setting) & Nodes & Scope(State))
+  MappedList = MappedValue(
+    ArrowNode
+    & Kind
+    & Node = OnlyNode(Nodes = Skipped(Nodes & 2 - ArrowPlace))
+    & Setting
+    & State
+  )
+    when First(ArrowOutputs(Glossary(Setting) & Node = ArrowNode & Scope(State))) = Kind
+      & Length(Nodes) = 2
+  Nothing when Length(Nodes) != 2

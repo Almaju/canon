@@ -1,4 +1,4 @@
-Arguments & Arm & Arrow & Body & Call & Code & Expr & Hexed & Leb & Match & Named & Nth & Number & Operand & Pattern & Patterns & Plain & Printing & Returned & Sleb & Stem & Step & Steps & Type & Types & Unfutured & Variant from canonc
+Arguments & Arm & Arrow & AwaitedType & Body & Call & Code & Expr & HexText & Match & Named & Nth & Number & Operand & Pattern & Patterns & PlainType & PrintedExpr & Returned & SignedCode & Stem & Step & Steps & Type & Types & UnsignedCode & Variant from canonc
 Arms & FlatWidth & Form & Payloads & Shape & Shapes from interfaces
 OrderedTypes & Registry & WitInputs from checked
 Written from bound
@@ -8,7 +8,7 @@ Address = Text
 
 Address & Arrow & Nth & Registry & Shape & Shapes -> Adapter
   Adapter = Adapter(
-    Arrow(Arrow & Body = Body(Plan) & Type = Unfutured(Arrow))
+    Arrow(Arrow & Body = Body(Plan) & Type = AwaitedType(Arrow))
     & Import(Address & IsLate(Plan) & TypeCode(Plan))
   )
   Payloads = Payloads(Arms = Taken(Arms(Shape) & 1))
@@ -17,7 +17,7 @@ Address & Arrow & Nth & Registry & Shape & Shapes -> Adapter
     & IsLate = (Stem(Named(Type(Arrow))) = "Future")
     & Layouts = List(
         Payloads
-        & (Shape -> Layout = Layout(Form = Shape & Shapes & Registry & Type = Unfutured(Arrow)))
+        & (Shape -> Layout = Layout(Form = Shape & Shapes & Registry & Type = AwaitedType(Arrow)))
       )
     & Nth
     & Placed = Placed(
@@ -29,7 +29,7 @@ Address & Arrow & Nth & Registry & Shape & Shapes -> Adapter
           & Types = WitInputs
         )
       )
-    & Type = Unfutured(Arrow)
+    & Type = AwaitedType(Arrow)
   )
   WitInputs = OrderedTypes(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = WitInputs(Arrow & Registry))
 
@@ -69,12 +69,12 @@ Named & Plan & Widening -> ImportCall
     = LoweredArguments
         then WasmCall(
                Expr = Pointer()
-               & HexCode = "a741{Hexed(Code = Sleb(Int = ResultOffset(Plan)))}6a"
+               & HexCode = "a741{HexText(Code = SignedCode(Int = ResultOffset(Plan)))}6a"
                & Named = "Bool"
              )
     when IsResultInMemory(Plan)
   Arguments = LoweredArguments when IsResultInMemory(Plan) = False
-  HexCode = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Plan)))}{Widening}"
+  HexCode = "10{HexText(Code = UnsignedCode(Int = 2000000 + Nth(Plan)))}{Widening}"
   ImportCall = WasmCall(Arguments = Skipped(Arguments & 1) & Expr & Named & HexCode)
     when First(Arguments) = Expr
   ImportCall = WasmCall(Expr = UnitExpr() & Named & HexCode) when First(Arguments) = Nothing
@@ -101,7 +101,7 @@ Plan = HasWideResult & IsLate & Layouts & Nth & Placed & Type
 
 Plan -> AwaitedCall
   AwaitedCall = ImportCall(Plan & Named = "Unit" & Widening = "") when IsLate(Plan) = False
-  AwaitedCall = Printing(
+  AwaitedCall = PrintedExpr(
     Expr = ImportCall(Plan & Named = "Wasm@Status" & Widening = "ad")
     & Named = "Wasm@Waited"
   )
@@ -113,12 +113,12 @@ Plan -> Body
   Body = List(
     Expr(
       Operand(Number = ResultOffset(Plan) + ResultSize(Plan))
-      & Steps = (Step(Call(Arguments = List(Expr)() & Type = Plain("Wasm:a7100aad:Wasm@")))
+      & Steps = (Step(Call(Arguments = List(Expr)() & Type = PlainType("Wasm:a7100aad:Wasm@")))
            then Step(
                   Match = List(
                     Arm(
                       Body = CallBody(Plan)
-                      & Patterns = List(Pattern(Variant = Plain("Wasm@")))
+                      & Patterns = List(Pattern(Variant = PlainType("Wasm@")))
                       & Returned = Type(Plan)
                     )
                   )
@@ -198,6 +198,6 @@ ValueType = Text
 ValueTypes = Text
 
 ValueTypes -> CountedTypes
-  CountedTypes = "{Hexed(Code = Leb(Int = Quotient(Length(ValueTypes) & 2)))}{ValueTypes}"
+  CountedTypes = "{HexText(Code = UnsignedCode(Int = Quotient(Length(ValueTypes) & 2)))}{ValueTypes}"
 
 Widening = Text

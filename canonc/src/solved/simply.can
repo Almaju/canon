@@ -1,8 +1,0 @@
-Plain from core
-Title from kinds
-Type & Types from canonc
-
-Simply = Type
-
-Title -> Simply
-  Simply = Plain(Title & Types = List())

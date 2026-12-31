@@ -1,158 +1,80 @@
-Bay & Bundle & Bundles & IsNamed & IsRanked & IsSaying & Label & Leading & Notion & Notions & Pointed & Precept & Rebuff & Tally & Task & Worth from solved
+Answer & CallKind & FirstTerm & Index & IsMentioning & IsNamed & IsRanked & Label & Law & NumberKind & NumberOf & PackedTerm & PackedTerms & PartKind & Refusal & Task & Term & TermText & Terms from solved
 Number & Stem & Type from canonc
 Texts from written
 Title from kinds
 
-Appraisal & Perch -> ListMaxim | Rebuff
-  EntryPlace = StrandPlace(Text = FieldName & Texts = Entwined(Perch))
-  FieldName = Bundle(Bay = 1 & Bundles = Wreath(Appraisal))
-  IsField
-    = (FieldName != Anchor(Perch)
-         & IsKnot(Text = FieldName) = False
-         & Length(Wreath(Appraisal)) = 1)
-  ListMaxim = Maxim(Maxim(Text = "list") & Bay = EntryPlace) when EntryPlace != 0 & IsField
-  ListMaxim = Maxim(Maxim(Text = "word") & Appraisal)
-    when (IsSorted(Perch) = False | Length(Wreath(Appraisal)) <= 1) & IsField = False
-  Rebuff = "the image must match the element type" when EntryPlace = 0 & IsField
-  Rebuff = "the result may be out of order or hold a key twice"
-    when IsField = False & IsSorted(Perch) & Length(Wreath(Appraisal)) > 1
-
-CaseNotice = Notice
-ChildStairs = List(Stair)
-IsHinging = Bool
-IsInputName = Bool
-LawNotices = Label & Notices
-ListMaxim = Maxim
-Notice = Maxim & Sight & Title
-Notices = List(Notice)
-
-Notion & Perch & Sight -> CaseNotice | Rebuff
-  Appraisal = Appraisal(Notion & Perch & Sight)
-  CaseNotice = Notice(Maxim = Maxim(Maxim(Text = "case") & Appraisal) & Sight & Title = "")
-    when Genre(Appraisal) != "length"
-  Rebuff = "a length is not expected here" when Genre(Appraisal) = "length"
-
-Notion & Perch & Sprigs & Task & Worth -> TaskNotices | Rebuff
-  FirstInput = Leading(Notions(Notion))
+Answer & CasesEntries & Task & Term & ViewContext -> TaskNotices | Refusal
+  FirstInput = FirstTerm(Terms(Term))
   FirstName = ""
-    when (Length(Notions(Notion = FirstInput)) != 0 | Stripe(Notion = FirstInput) != Invoking)
-      & Stripe(Notion = FirstInput) != Naming
-  FirstName = Title(Notion = FirstInput)
-    when (Length(Notions(Notion = FirstInput)) = 0 & Stripe(Notion = FirstInput) = Invoking)
-      | Stripe(Notion = FirstInput) = Naming
+    when (Length(Terms(Term = FirstInput)) != 0 | TermKind(Term = FirstInput) != CallKind)
+      & TermKind(Term = FirstInput) != NameKind
+  FirstName = Title(Term = FirstInput)
+    when (Length(Terms(Term = FirstInput)) = 0 & TermKind(Term = FirstInput) = CallKind)
+      | TermKind(Term = FirstInput) = NameKind
   IsStraying
-    = (IsNamed(Notion = FirstInput & Title = Anchor(Perch)) = False
-         & Length(Filtered(Notions(Notion) & IsInputName(Notion & Task) = False)) != 0)
-  KeyInput = Leading(Notions = Skipped(Notions(Notion) & 1))
-  Rebuff = "a law about {Title(Notion)} starts from {Anchor(Perch)}"
-    when First(TaggedSprigs) = Nothing & IsStraying = True
-  Rebuff = "{Pointed(Notion = KeyInput)} is not an input of {Title(Notion)}"
-    when First(TaggedSprigs) = Nothing
-      & IsInputName(Notion = KeyInput & Task) = False
+    = (IsNamed(Term = FirstInput & Title = CollectionName(ViewContext)) = False
+         & Length(Filtered(Terms(Term) & IsInputName(Term & Task) = False)) != 0)
+  KeyInput = FirstTerm(Terms = Skipped(Terms(Term) & 1))
+  NamedCases = Filtered(CasesEntries & Text(Title(CaseEntries)) = Text(FirstName))
+  Refusal = "a law about {Title(Term)} starts from {CollectionName(ViewContext)}"
+    when First(NamedCases) = Nothing & IsStraying = True
+  Refusal = "{TermText(Term = KeyInput)} is not an input of {Title(Term)}"
+    when First(NamedCases) = Nothing
+      & IsInputName(Term = KeyInput & Task) = False
       & IsStraying = False
-      & Length(Notions(Notion)) = 2
+      & Length(Terms(Term)) = 2
   Side = "<" when IsRanked(Task)
   Side = "=" when IsRanked(Task) = False
-  TaggedSprigs = Filtered(Sprigs & Text(Title(Sprig)) = Text(FirstName))
   TaskNotices
-    = CaseNotice(Notion = Worth & Perch & Sight = "miss{Side}")
-        then CaseNotice(Notion = Worth & Perch & Sight = "hit{Side}")
-    when (IsInputName(Notion = KeyInput & Task) | Length(Notions(Notion)) != 2)
-      & First(TaggedSprigs) = Nothing
-      & IsHinging(Notion = Worth)
+    = CaseNotice(KeyCase = "miss{Side}" & ViewContext & Term = Answer)
+        then CaseNotice(KeyCase = "hit{Side}" & ViewContext & Term = Answer)
+    when (IsInputName(Term = KeyInput & Task) | Length(Terms(Term)) != 2)
+      & First(NamedCases) = Nothing
       & IsStraying = False
+      & LooksUpKey(Term = Answer)
   TaskNotices = List(
     Notice(
-      Maxim = Maxim(
-        Maxim(Text = "size")
-        & Growths = List(Growth(Stairs = Stairs(Notion = Worth & Task & Wreath(Sprig)) & Title(Sprig)))
+      Goal = Goal(
+        Goal(Text = "size")
+        & CaseSizes = List(
+            CaseSize(
+              SizeTerms = SizeTerms(Term = Answer & Task & EntryWords(CaseEntries))
+              & Title(CaseEntries)
+            )
+          )
       )
-      & Sight = ""
-      & Title(Sprig)
+      & KeyCase = ""
+      & Title(CaseEntries)
     )
   )
-    when First(TaggedSprigs) = Sprig
-  TaskNotices = List(Notice(Maxim = WholeMaxim(Notion = Worth & Perch) & Sight = "" & Title = ""))
-    when (IsInputName(Notion = KeyInput & Task) | Length(Notions(Notion)) != 2)
-      & First(TaggedSprigs) = Nothing
-      & IsHinging(Notion = Worth) = False
+    when First(NamedCases) = CaseEntries
+  TaskNotices = List(Notice(Goal = WholeGoal(Term = Answer & ViewContext) & KeyCase = "" & Title = ""))
+    when (IsInputName(Term = KeyInput & Task) | Length(Terms(Term)) != 2)
+      & First(NamedCases) = Nothing
       & IsStraying = False
+      & LooksUpKey(Term = Answer) = False
 
-Notion & Perch -> WholeMaxim | Rebuff
-  Appraisal = Appraisal(Notion & Perch & Sight = "")
-  Rebuff = "nothing here depends on the entries"
-    when (Genre(Appraisal) = "length" & Rope(Texts = Wreath(Appraisal)) != Anchor(Perch))
-      | Genre(Appraisal) != ("length" | "list")
-  WholeMaxim = ListMaxim(Appraisal & Perch) when Genre(Appraisal) = "list"
-  WholeMaxim = Maxim(Text = "count")
-    when Genre(Appraisal) = "length" & Rope(Texts = Wreath(Appraisal)) = Anchor(Perch)
+CaseEntries = EntryWords & Title
+CaseNotice = Notice
+CasesEntries = List(CaseEntries)
 
-Notion & Task & Wreath -> ChildStairs | Rebuff
-  ChildName = Text(Title(Notion = Leading(Notions(Notion))))
-  ChildPlace = 0 when Stripe(Notion = Leading(Notions(Notion))) != Parting
-  ChildPlace = StrandPlace(Text = ChildName & Texts = Filtered(Wreath & IsKnot(Text) = False))
-    when Stripe(Notion = Leading(Notions(Notion))) = Parting
-  ChildStairs = List(Stair(Bay = ChildPlace & IsPiled = True & Number = 0)) when ChildPlace != 0
-  Rebuff = "`{Pointed(Notion)}` is not the size of a child" when ChildPlace = 0
-
-Notion & Task & Wreath -> Stairs | Rebuff
-  LastStairs = Stairs(Notion = Rearmost(Notions(Notion)) & Task & Wreath) when StairKind = "fold"
-  Rebuff = "`{Pointed(Notion)}` is not a size"
-    when (At(LastStairs & 2) != Nothing | First(LastStairs) = Nothing) & StairKind = "fold"
-  Rebuff = "`{Pointed(Notion)}` is not a size" when StairKind != ("child" | "fold" | "number")
-  StairKind = StairKind(Notion & Title(Task))
-  Stairs
-    = Stairs(Notion = Leading(Notions(Notion)) & Task & Wreath)
-        then Stair(Stair & IsPiled = (Title(Notion) = "Sum"))
-    when At(LastStairs & 2) = Nothing & First(LastStairs) = Stair & StairKind = "fold"
-  Stairs = ChildStairs(Notion & Task & Wreath) when StairKind = "child"
-  Stairs = List(Stair(Bay = 0 & IsPiled = True & Number = Tally(Notion))) when StairKind = "number"
-
-Notion & Task -> IsInputName
-  IsInputName = (Length(Filtered(Intake(Task) & IsNamed(Notion & Title = Stem(Named(Type))))) != 0)
-
-Notion & Title -> StairKind
-  StairKind = ""
-    when ((Length(Notions(Notion)) != 2 | Title(Notion) != ("Maximum" | "Sum"))
-         & Stripe(Notion) = Invoking
-         & Text(Title(Notion)) != Text(Title))
-      | ((Tally(Notion) < 0 | Tally(Notion) > 65535) & Stripe(Notion) = Tallying)
-      | Stripe(Notion) != (Invoking | Tallying)
-  StairKind = "child" when Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title)
-  StairKind = "fold"
-    when Length(Notions(Notion)) = 2
-      & Stripe(Notion) = Invoking
-      & Text(Title(Notion)) != Text(Title)
-      & Title(Notion) = ("Maximum" | "Sum")
-  StairKind = "number" when 0 <= Tally(Notion) <= 65535 & Stripe(Notion) = Tallying
-
-Notion & Title -> UnviewedClaim
-  UnviewedClaim = Leading(Notions(Notion))
-    when Length(Notions(Notion)) = 1 & Stripe(Notion) = Invoking & Text(Title(Notion)) = Text(Title)
-  UnviewedClaim = Notion
-    when Length(Notions(Notion)) != 1 | Stripe(Notion) != Invoking | Text(Title(Notion)) != Text(Title)
-
-Notion -> IsHinging
-  IsHinging
-    = IsSaying(Expr(Notion) & Title = "Contains") | IsSaying(Expr(Notion) & Title = "Filter")
-
-Perch & Precept & Sprigs -> LawNotices | Rebuff
+CasesEntries & Law & ViewContext -> LawNotices | Refusal
   IsBare
-    = (Length(Notions(Notion = UnviewedClaim)) = 0
-         & Stripe(Notion = UnviewedClaim) = Invoking
-         & Text(Title(Notion = UnviewedClaim)) = Anchor(Perch))
+    = (Length(Terms(Term = UnviewedClaim)) = 0
+         & TermKind(Term = UnviewedClaim) = CallKind
+         & Text(Title(Term = UnviewedClaim)) = CollectionName(ViewContext))
   LawNotices = LawNotices(
     Label(Task)
     & Notices = List(
         Notice(
-          Maxim = Maxim(
-            Maxim(Text = "word")
-            & Appraisal = Appraisal(
-                Genre = "list"
-                & Wreath = Wreath(Notion = Worth(Precept) & Perch & Sight = "")
+          Goal = Goal(
+            Goal(Text = "word")
+            & Meaning = Meaning(
+                EntryWords = EntryWords(KeyCase = "" & ViewContext & Term = Answer(Law))
+                & MeaningKind = "list"
               )
           )
-          & Sight = ""
+          & KeyCase = ""
           & Title = ""
         )
       )
@@ -160,28 +82,121 @@ Perch & Precept & Sprigs -> LawNotices | Rebuff
     when First(NamedTasks) = Task & IsBare
   LawNotices = LawNotices(
     Label(Task)
-    & Notices = TaskNotices(Notion = UnviewedClaim & Perch & Sprigs & Task & Worth(Precept))
+    & Notices = TaskNotices(Term = UnviewedClaim & ViewContext & CasesEntries & Task & Answer(Law))
   )
     when First(NamedTasks) = Task & IsBare = False
   LawNotices = LawNotices(Label = "" & Notices = List())
     when First(NamedTasks) = Nothing & IsBare = False
   NamedTasks = Filtered(
-    Tasks(Rulebook(Perch))
-    & (Length(Intake(Task)) = 0 & Text(Stem(Named(Type(Arrow(Task))))) = Anchor(Perch))
+    Tasks(Rulebook(ViewContext))
+    & (Length(InputTypes(Task)) = 0
+         & Text(Stem(Named(Type(Arrow(Task))))) = CollectionName(ViewContext))
   )
     when IsBare
   NamedTasks = Filtered(
-    Tasks(Rulebook(Perch))
-    & (Stripe(Notion = UnviewedClaim) = Invoking
-         & Text(Title(Task)) = Text(Title(Notion = UnviewedClaim)))
+    Tasks(Rulebook(ViewContext))
+    & (TermKind(Term = UnviewedClaim) = CallKind
+         & Text(Title(Task)) = Text(Title(Term = UnviewedClaim)))
   )
     when IsBare = False
-  Rebuff = "nothing builds {Anchor(Perch)}()" when First(NamedTasks) = Nothing & IsBare
-  UnviewedClaim = UnviewedClaim(Notion = Claim(Precept) & Title(Perch))
+  Refusal = "nothing builds {CollectionName(ViewContext)}()"
+    when First(NamedTasks) = Nothing & IsBare
+  UnviewedClaim = UnviewedClaim(Term = Claim(Law) & Title(ViewContext))
 
-Sprig = Title & Wreath
-Sprigs = List(Sprig)
-StairKind = Text
+ChildTerms = List(SizeTerm)
+
+EntryWords & Task & Term -> ChildTerms | Refusal
+  ChildName = Text(Title(Term = FirstTerm(Terms(Term))))
+  ChildPlace = 0 when TermKind(Term = FirstTerm(Terms(Term))) != PartKind
+  ChildPlace = WordPlace(Text = ChildName & Texts = Filtered(EntryWords & IsGroup(Text) = False))
+    when TermKind(Term = FirstTerm(Terms(Term))) = PartKind
+  ChildTerms = List(SizeTerm(Index = ChildPlace & IsAdded = True & Number = 0)) when ChildPlace != 0
+  Refusal = "`{TermText(Term)}` is not the size of a child" when ChildPlace = 0
+
+EntryWords & Task & Term -> SizeTerms | Refusal
+  LastTerms = SizeTerms(Term = LastTerm(Terms(Term)) & Task & EntryWords) when SizeTermKind = "fold"
+  Refusal = "`{TermText(Term)}` is not a size"
+    when (At(LastTerms & 2) != Nothing | First(LastTerms) = Nothing) & SizeTermKind = "fold"
+  Refusal = "`{TermText(Term)}` is not a size" when SizeTermKind != ("child" | "fold" | "number")
+  SizeTermKind = SizeTermKind(Term & Title(Task))
+  SizeTerms
+    = SizeTerms(Term = FirstTerm(Terms(Term)) & Task & EntryWords)
+        then SizeTerm(SizeTerm & IsAdded = (Title(Term) = "Sum"))
+    when At(LastTerms & 2) = Nothing & First(LastTerms) = SizeTerm & SizeTermKind = "fold"
+  SizeTerms = ChildTerms(Term & Task & EntryWords) when SizeTermKind = "child"
+  SizeTerms = List(SizeTerm(Index = 0 & IsAdded = True & Number = NumberOf(Term)))
+    when SizeTermKind = "number"
+
+IsInputName = Bool
+
+KeyCase & Term & ViewContext -> CaseNotice | Refusal
+  CaseNotice = Notice(Goal = Goal(Goal(Text = "case") & Meaning) & KeyCase & Title = "")
+    when MeaningKind(Meaning) != "length"
+  Meaning = Meaning(Term & ViewContext & KeyCase)
+  Refusal = "a length is not expected here" when MeaningKind(Meaning) = "length"
+
+LawNotices = Label & Notices
+ListGoal = Goal
+LooksUpKey = Bool
+
+Meaning & ViewContext -> ListGoal | Refusal
+  EntryPlace = WordPlace(Text = FieldName & Texts = JoinedFields(ViewContext))
+  FieldName = PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning))
+  IsField
+    = (FieldName != CollectionName(ViewContext)
+         & IsGroup(Text = FieldName) = False
+         & Length(EntryWords(Meaning)) = 1)
+  ListGoal = Goal(Goal(Text = "list") & Index = EntryPlace) when EntryPlace != 0 & IsField
+  ListGoal = Goal(Goal(Text = "word") & Meaning)
+    when (IsSorted(ViewContext) = False | Length(EntryWords(Meaning)) <= 1) & IsField = False
+  Refusal = "the image must match the element type" when EntryPlace = 0 & IsField
+  Refusal = "the result may be out of order or hold a key twice"
+    when IsField = False & IsSorted(ViewContext) & Length(EntryWords(Meaning)) > 1
+
+Notice = Goal & KeyCase & Title
+Notices = List(Notice)
+SizeTermKind = Text
+
+Task & Term -> IsInputName
+  IsInputName = (Length(Filtered(InputTypes(Task) & IsNamed(Term & Title = Stem(Named(Type))))) != 0)
+
 TaskNotices = Notices
-UnviewedClaim = Notion
-WholeMaxim = Maxim
+
+Term & Title -> SizeTermKind
+  SizeTermKind = ""
+    when ((Length(Terms(Term)) != 2 | Title(Term) != ("Maximum" | "Sum"))
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) != Text(Title))
+      | ((NumberOf(Term) < 0 | NumberOf(Term) > 65535) & TermKind(Term) = NumberKind)
+      | TermKind(Term) != (CallKind | NumberKind)
+  SizeTermKind = "child" when TermKind(Term) = CallKind & Text(Title(Term)) = Text(Title)
+  SizeTermKind = "fold"
+    when Length(Terms(Term)) = 2
+      & TermKind(Term) = CallKind
+      & Text(Title(Term)) != Text(Title)
+      & Title(Term) = ("Maximum" | "Sum")
+  SizeTermKind = "number" when 0 <= NumberOf(Term) <= 65535 & TermKind(Term) = NumberKind
+
+Term & Title -> UnviewedClaim
+  UnviewedClaim = FirstTerm(Terms(Term))
+    when Length(Terms(Term)) = 1 & TermKind(Term) = CallKind & Text(Title(Term)) = Text(Title)
+  UnviewedClaim = Term
+    when Length(Terms(Term)) != 1 | TermKind(Term) != CallKind | Text(Title(Term)) != Text(Title)
+
+Term & ViewContext -> WholeGoal | Refusal
+  Meaning = Meaning(Term & ViewContext & KeyCase = "")
+  Refusal = "nothing here depends on the entries"
+    when (MeaningKind(Meaning) = "length"
+         & WordsLine(Texts = EntryWords(Meaning)) != CollectionName(ViewContext))
+      | MeaningKind(Meaning) != ("length" | "list")
+  WholeGoal = Goal(Text = "count")
+    when MeaningKind(Meaning) = "length"
+      & WordsLine(Texts = EntryWords(Meaning)) = CollectionName(ViewContext)
+  WholeGoal = ListGoal(Meaning & ViewContext) when MeaningKind(Meaning) = "list"
+
+Term -> LooksUpKey
+  LooksUpKey
+    = IsMentioning(Expr(Term) & Title = "Contains") | IsMentioning(Expr(Term) & Title = "Filter")
+
+UnviewedClaim = Term
+WholeGoal = Goal

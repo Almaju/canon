@@ -1,0 +1,169 @@
+Arguments & Arm & Arms & Body & Call & Expr & Field & Match & Method & Number & Quoted & Returned & Stem & Step & Steps & Type & Types & Word from canonc
+Piped & Plain & WordExpr from core
+Title from kinds
+
+AddedPart = Expr
+AddedToList = Expr
+
+Arguments & Rulebook & Task -> OtherTitles
+  OtherTitles = Filtered(List(Arguments & (Expr -> Text = ExprTitle(Expr))) & IsForeign(Rulebook & Task & Text))
+
+Arm & Rulebook & Task -> LoopArm | Nothing
+  LoopArm = LoopArm(
+    Arm = Arm(
+      Arm
+      & Body = List(Expr(LoopBody))
+      & Returned = Plain(Title = "{Title(Task)}After" & Types = ReturnTypes(Arm))
+    )
+    & IsLooping(LoopBody)
+  )
+    when Length(Body(Arm)) = 1
+  LoopBody = LoopBody(Expr = LoneExpr(Body(Arm)) & Rulebook & Task)
+  Nothing when Length(Body(Arm)) != 1
+
+Arm -> ReturnTypes
+  ReturnTypes = List() when Returned(Arm) = Nothing
+  ReturnTypes = Types(Type) when Returned(Arm) = Type
+
+Arms & Rulebook & Task -> LoopArms | Nothing
+  LoopArms
+    = LoopArm(Arm & Rulebook & Task) then LoopArms(Arms = Skipped(Arms & 1) & Rulebook & Task)
+    when First(Arms) = Arm
+  LoopArms = List() when First(Arms) = Nothing
+
+Body -> LoneExpr
+  LoneExpr = Expr when First(Body) = Expr
+  LoneExpr = WordExpr(Title = "") when First(Body) = Nothing
+
+Expr & Rulebook & Task -> LoopBody | Nothing
+  LoopArms = LoopArms(Arms = LastArms(Expr) & Rulebook & Task)
+  LoopBody = LoopBody(
+    Expr = Matched(Arms = List(LoopArms & (LoopArm -> Arm = Arm(LoopArm))) & Expr = WithoutLastStep(Expr))
+    & IsLooping = (Length(Filtered(LoopArms & IsLooping(LoopArm))) != 0)
+  )
+    when IsMentioning(Expr = WithoutLastStep(Expr) & Title(Task)) = False & Length(LastArms(Expr)) != 0
+  LoopBody = LoopStep(Expr = WithoutCall(Expr & Title(Task)) & Rulebook & Task)
+    when Length(LastArms(Expr)) = 0
+  Nothing
+    when IsMentioning(Expr = WithoutLastStep(Expr) & Title(Task)) & Length(LastArms(Expr)) != 0
+
+Expr & Rulebook & Task -> LoopStep | Nothing
+  AddedPart = Expr when Length(NextInputs) = 0
+  AddedPart = LoneExpr(Body = JoinedPair(Expr)) when Length(NextInputs) != 0
+  LoopStep = LoopBody(
+    Expr = Piped(
+      Arguments = NextInputs
+      & Expr = Wrapped(Expr = AddedToList(Expr = AddedPart & Task) & Title = "{Title(Task)}Before")
+      & Title = "{Title(Task)}After"
+    )
+    & IsLooping = True
+  )
+    when IsMentioning(Expr = AddedPart & Title(Task)) = False
+      & Length(NextInputs) != 0
+      & Length(Repeats) = 0
+  LoopStep = LoopBody(
+    Expr = Wrapped(Expr = AddedToList(Expr = AddedPart & Task) & Title = "{Title(Task)}After")
+    & IsLooping = False
+  )
+    when IsMentioning(Expr = AddedPart & Title(Task)) = False & Length(NextInputs) = 0
+  NextInputs = NextInputs(Expr & Rulebook & Task)
+  Nothing
+    when (Length(NextInputs) != 0 & Length(Repeats) != 0) | IsMentioning(Expr = AddedPart & Title(Task))
+  Repeats = Filtered(NextInputs & IsMentioning(Expr & Title(Task)))
+
+Expr & Rulebook & Task -> NextInputs
+  NextInputs = CallInputs
+    when CallInputs(Expr = LoneExpr(Body = Skipped(JoinedPair(Expr) & 1)) & Title(Task)) = CallInputs
+      & Length(CallInputs) = Length(InputTypes(Task))
+      & Length(OtherTitles(Arguments = CallInputs & Rulebook & Task)) = 0
+  NextInputs = List()
+    when ((Length(CallInputs) != Length(InputTypes(Task))
+            | Length(OtherTitles(Arguments = CallInputs & Rulebook & Task)) != 0)
+         & CallInputs(Expr = LoneExpr(Body = Skipped(JoinedPair(Expr) & 1)) & Title(Task))
+             = CallInputs)
+      | CallInputs(Expr = LoneExpr(Body = Skipped(JoinedPair(Expr) & 1)) & Title(Task)) = Nothing
+
+Expr & Task -> AddedToList
+  AddedToList = ListSoFar when IsShortList(Expr) & Length(CallArguments(Expr)) = 0
+  AddedToList = Piped(Arguments = CallArguments(Expr) & Expr = ListSoFar & Title = "Append")
+    when IsShortList(Expr) & Length(CallArguments(Expr)) != 0
+  AddedToList = Piped(Arguments = List(Expr) & Expr = ListSoFar & Title = "Joined")
+    when IsShortList(Expr) = False
+  ListSoFar = WordExpr(Title = "{Title(Task)}Before")
+
+Expr & Title -> WithoutCall
+  WithoutCall = Expr when LoneArgument(Expr & Title) = Nothing
+  WithoutCall = LoneArgument when LoneArgument(Expr & Title) = LoneArgument
+
+Expr -> ExprTitle
+  ExprTitle = ""
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != (Call | Word)
+  ExprTitle = "" when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = (Match | Try)
+  ExprTitle = Field when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Field
+  ExprTitle = Stem(Named(Method)) when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Method
+  ExprTitle = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  ExprTitle = Stem(Named(Type(Call)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  ExprTitle = Word when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Word
+
+Expr -> IsShortList
+  IsShortList
+    = (IsCallTo(Expr & Title = "List") & Length(CallArguments(Expr)) <= 1 & Length(Steps(Expr)) = 0)
+
+Expr -> JoinedPair
+  JoinedPair = CallInputs
+    when CallInputs(Expr & Title = "Joined") = CallInputs & Length(CallInputs) = 2
+  JoinedPair = List()
+    when (CallInputs(Expr & Title = "Joined") = CallInputs & Length(CallInputs) != 2)
+      | CallInputs(Expr & Title = "Joined") = Nothing
+
+Expr -> LastArms
+  LastArms = List()
+    when (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+      | At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  LastArms = Match when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+
+Expr -> WithoutLastStep
+  WithoutLastStep = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+ExprTitle = Text
+IsForeign = Bool
+IsInputTitle = Bool
+IsLooping = Bool
+IsShortList = Bool
+JoinedPair = Arguments
+LastArms = Arms
+ListSoFar = Expr
+LoneExpr = Expr
+LoopArm = Arm & IsLooping
+LoopArms = List(LoopArm)
+LoopBody = Expr & IsLooping
+LoopStep = LoopBody
+NextInputs = Arguments
+OtherTitles = List(Text)
+Repeats = Arguments
+ReturnTypes = Types
+
+Rulebook & Task & Text -> IsForeign
+  IsForeign
+    = ((Length(
+              Filtered(
+                InputTypes(Task)
+                & Text(RootTitle(Rulebook & Type)) = Text(RootTitle(Rulebook & Type = Plain(Title = Text & Types = List())))
+              )
+            ) = 0
+            & Value(Key = Text & Map = Lexicon(Rulebook)) != Nothing)
+         | Length(
+             Filtered(Tasks(Rulebook) & (IsInputTitle(Task & Text) & Text(Title(Task)) = TaskTitle))
+           ) != 0)
+    when IsInputTitle(Task & Text) = False
+  IsForeign = False when IsInputTitle(Task & Text)
+  TaskTitle = Text(Title(Task))
+
+Task & Text -> IsInputTitle
+  IsInputTitle = (Length(Filtered(InputTypes(Task) & Stem(Named(Type)) = Text)) != 0)
+
+TaskTitle = Text
+WithoutCall = Expr
+WithoutLastStep = Expr

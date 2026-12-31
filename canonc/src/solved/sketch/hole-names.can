@@ -1,0 +1,12 @@
+PackedTerms from solved
+
+HoleName = Text
+HoleNames = PackedTerms
+
+Sketch -> HoleNames
+  HoleNames = List(Sketch & (SketchPart -> Text = HoleName(SketchPart)))
+
+SketchPart -> HoleName
+  HoleName = ""
+    when (HoleNumber(NamedHole) != "" & SketchPart = NamedHole) | SketchPart != NamedHole
+  HoleName = Text(Title(NamedHole)) when HoleNumber(NamedHole) = "" & SketchPart = NamedHole

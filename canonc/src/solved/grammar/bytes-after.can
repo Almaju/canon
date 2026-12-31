@@ -1,0 +1,160 @@
+JoinedTexts & PackedTerms from solved
+Mark from written
+Title from kinds
+
+BytesAfter = Map(Text & NextBytes)
+
+BytesAfter & NextBytes & RuleStarts & ToVisit & VisitedMarks -> VisitedAll
+  NextReads = FirstReads(PieceList(Visit) & RuleStarts) when First(ToVisit) = Visit
+  NotVisited = NotVisited(VisitedMarks & Visits = Visits(BytesAfter & NextStates(NextReads)))
+    when First(ToVisit) = Visit
+  VisitedAll = NextBytes when First(ToVisit) = Nothing
+  VisitedAll = VisitedAll(
+    NextBytes = WithVisit(NextBytes & NextReads & Visit)
+    & ToVisit = (Skipped(ToVisit & 1) then NotVisited)
+    & VisitedMarks = (VisitedMarks then List(NotVisited & (Visit -> Text = PatternKey(Visit))))
+    & BytesAfter
+    & RuleStarts
+  )
+    when First(ToVisit) = Visit
+
+BytesAfter & NextStates -> Visits
+  Visits = List(
+    NextStates
+    & (NextState -> Visit
+        = Visit(
+            PieceList(NextState)
+            & BytesFollowing = BytesFollowing(BytesAfter & PieceList = CalledFirst(NextState))
+          )
+      )
+  )
+
+BytesAfter & PieceList -> BytesFollowing
+  BytesFollowing = BytesFollowing(BytesAfter & Title = KeptCall)
+    when First(PieceList) = PatternPart & PatternPart = KeptCall
+  BytesFollowing = BytesFollowing(BytesAfter & Title = RuleCall)
+    when First(PieceList) = PatternPart & PatternPart = RuleCall
+  BytesFollowing = List() when First(PieceList) = Nothing
+  BytesFollowing = List() when First(PieceList) = PatternPart & PatternPart != (KeptCall | RuleCall)
+
+BytesAfter & RuleStarts & Rules -> NextRound
+  NextRound = Folded(
+    Rules
+    & NextRound = Map(Text & NextBytes)()
+    & (NextRound & Rule -> NextRound
+        = Inserted(
+            Key = Text(Title(Rule))
+            & Map = NextRound
+            & Value = NextBytes(
+                VisitedAll(
+                  NextBytes = AnyByte()
+                  & ToVisit = List(Visit(PieceList(Rule) & BytesFollowing = List(ByteRange)()))
+                  & VisitedMarks = List(Text)()
+                  & BytesAfter
+                  & RuleStarts
+                )
+              )
+          )
+      )
+  )
+
+BytesAfter & RuleStarts & Rules -> SettledBytes
+  NextRound = NextRound(BytesAfter & Rules & RuleStarts)
+  SettledBytes = BytesAfter when PatternKey(BytesAfter = NextRound) = PatternKey(BytesAfter)
+  SettledBytes = SettledBytes(BytesAfter = NextRound & Rules & RuleStarts)
+    when PatternKey(BytesAfter = NextRound) != PatternKey(BytesAfter)
+
+BytesAfter & Title -> BytesFollowing
+  BytesFollowing = List() when Value(Key = Text(Title) & Map = BytesAfter) = Nothing
+  BytesFollowing = Value when Value(Key = Text(Title) & Map = BytesAfter) = Value
+
+BytesAfter -> PatternKey
+  PatternKey = JoinedTexts(
+    Mark = ";"
+    & PackedTerms = List(Values(BytesAfter) & (NextBytes -> Text = PatternKey(ByteRanges = NextBytes)))
+  )
+
+BytesFollowing = ByteRanges
+FirstReads = NextReads
+NextBytes = ByteRanges
+
+NextBytes & NextReads & Visit -> WithVisit
+  WithVisit = NextBytes when IsEnding(NextReads) = False
+  WithVisit = RangeOverlap(
+    AddedRanges = Folded(
+      NextStates(NextReads)
+      & RangeUnion = BytesFollowing(Visit)
+      & (NextState & RangeUnion -> RangeUnion
+          = RangeUnion(AddedRanges = ByteRanges(NextState) & ByteRanges = RangeUnion)
+        )
+    )
+    & ByteRanges = NextBytes
+  )
+    when IsEnding(NextReads)
+
+NextRound = BytesAfter
+NotVisited = Visits
+
+PieceList & RuleStarts -> FirstReads
+  FirstReads = NextReads(
+    IsEnding = False
+    & NextStates = List(
+        NextState(
+          ByteRanges = List(ByteRange)()
+          & CalledFirst = Taken(PieceList & 1)
+          & PieceList = Skipped(PieceList & 1)
+        )
+      )
+  )
+    when First(PieceList) = PatternPart & PatternPart = (KeptCall | RuleCall)
+  FirstReads = NextReads(PieceList & RuleStarts)
+    when First(PieceList) = PatternPart & PatternPart != (KeptCall | RuleCall)
+  FirstReads = NextReads(PieceList & RuleStarts) when First(PieceList) = Nothing
+
+RuleStarts & Rules -> BytesAfter
+  BytesAfter = BytesAfter(
+    SettledBytes(
+      BytesAfter = Folded(
+        Rules
+        & BytesAfter = Map(Text & NextBytes)()
+        & (BytesAfter & Rule -> BytesAfter
+            = Inserted(Key = Text(Title(Rule)) & Map = BytesAfter & Value = NextBytes(AnyByte()))
+          )
+      )
+      & Rules
+      & RuleStarts
+    )
+  )
+
+SettledBytes = BytesAfter
+ToVisit = Visits
+Visit = BytesFollowing & PieceList
+
+Visit -> PatternKey
+  PatternKey = "{PatternKey(PieceList(Visit))};{PatternKey(ByteRanges = BytesFollowing(Visit))}"
+
+VisitedAll = NextBytes
+VisitedMarks = PackedTerms
+
+VisitedMarks & Visits -> NotVisited
+  NotVisited = Folded(
+    Visits
+    & NotVisited = List(Visit)()
+    & (NotVisited & Visit -> NotVisited
+        NotVisited = NotVisited
+          when Contains(
+              Contained = PatternKey(Visit)
+              & List(NotVisited & (Visit -> Text = PatternKey(Visit)))
+            )
+            | Contains(Contained = PatternKey(Visit) & VisitedMarks)
+        NotVisited = NotVisited then Visit
+          when Contains(
+              Contained = PatternKey(Visit)
+              & List(NotVisited & (Visit -> Text = PatternKey(Visit)))
+            ) = False
+            & Contains(Contained = PatternKey(Visit) & VisitedMarks) = False
+      )
+  )
+
+Visits = List(Visit)
+WithVisit = NextBytes

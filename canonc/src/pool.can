@@ -1,25 +1,25 @@
-Gathered & Item & Pattern from canonc
+Item & Nth & Pattern from canonc
 
 Address = Int
 
-Address & Gathered & Pool & Shelf -> Stocked
-  Stocked = Shelf when At(Pool & Gathered) = Nothing
-  Stocked = Stocked(
-    Address = Address + Length(Text)
-    & Gathered = Gathered + 1
-    & Pool
-    & Shelf = Placed(Address & Literal = Text & Shelf)
-  )
-    when At(Pool & Gathered) = Text
+Address & Literal & TextPool -> Placed
+  Placed = TextPool(PoolNode(Address & Literal & Lower = Bare & Upper = Bare)) when TextPool = Bare
+  Placed = TextPool(PoolNode(PoolNode & Lower = Placed(Address & Literal & TextPool = Lower(PoolNode))))
+    when Order(Literal & Pivot = Literal(PoolNode) & Place = 1) = Less & TextPool = PoolNode
+  Placed = TextPool(PoolNode(PoolNode & Upper = Placed(Address & Literal & TextPool = Upper(PoolNode))))
+    when Order(Literal & Pivot = Literal(PoolNode) & Place = 1) = Greater & TextPool = PoolNode
+  Placed = TextPool(PoolNode)
+    when Order(Literal & Pivot = Literal(PoolNode) & Place = 1) = Equal & TextPool = PoolNode
 
-Address & Literal & Shelf -> Placed
-  Placed = Shelf(Nook(Address & Literal & Lower = Bare & Upper = Bare)) when Shelf = Bare
-  Placed = Shelf(Nook(Nook & Lower = Placed(Address & Literal & Shelf = Lower(Nook))))
-    when Order(Literal & Pivot = Literal(Nook) & Place = 1) = Less & Shelf = Nook
-  Placed = Shelf(Nook(Nook & Upper = Placed(Address & Literal & Shelf = Upper(Nook))))
-    when Order(Literal & Pivot = Literal(Nook) & Place = 1) = Greater & Shelf = Nook
-  Placed = Shelf(Nook)
-    when Order(Literal & Pivot = Literal(Nook) & Place = 1) = Equal & Shelf = Nook
+Address & Nth & Pool & TextPool -> FilledPool
+  FilledPool = FilledPool(
+    Address = Address + Length(Text)
+    & Nth = Nth + 1
+    & Pool
+    & TextPool = Placed(Address & Literal = Text & TextPool)
+  )
+    when At(Pool & Nth) = Text
+  FilledPool = TextPool when At(Pool & Nth) = Nothing
 
 Arguments -> Pool
   Pool = List() when First(Arguments) = Nothing
@@ -37,6 +37,8 @@ Body -> Pool
 Expr -> Pool
   Pool = Pool(Operand(Expr)) then Pool(Steps(Expr))
 
+FilledPool = TextPool
+
 Items -> Pool
   Pool
     = Pool(Items = Taken(Items & Quotient(Length(Items) & 2)))
@@ -46,8 +48,7 @@ Items -> Pool
   Pool = List() when First(Items) = Nothing
   Pool = Pool(Body(Arrow)) when First(Items) = Item & Item = Arrow & Length(Items) = 1
 
-Lower = Shelf
-Nook = Address & Literal & Lower & Upper
+Lower = TextPool
 
 Operand -> Pool
   Pool = List() when Operand = (Decimal | Number | Word)
@@ -72,22 +73,13 @@ Pieces -> Pool
   Pool = Pool(Hole) then Pool(Pieces = Skipped(Pieces & 1))
     when First(Pieces) = Piece & Piece = Hole
 
-Placed = Shelf
+Placed = TextPool
 Pool = List(Text)
 
-Pool -> Shelf
-  Shelf = Stocked(Address = 5144 & Gathered = 1 & Pool & Shelf = Bare)
+Pool -> TextPool
+  TextPool = FilledPool(Address = 5144 & Nth = 1 & Pool & TextPool = Bare)
 
-Shelf = Bare | Nook
-
-Shelf & Sought -> Address
-  Address = 8 when Shelf = Bare
-  Address = Address(Nook)
-    when Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Equal & Shelf = Nook
-  Address = Address(Shelf = Lower(Nook) & Sought)
-    when Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Less & Shelf = Nook
-  Address = Address(Shelf = Upper(Nook) & Sought)
-    when Order(Literal = Sought & Pivot = Literal(Nook) & Place = 1) = Greater & Shelf = Nook
+PoolNode = Address & Literal & Lower & Upper
 
 Steps -> Pool
   Pool = List() then Pool(Steps = Skipped(Steps & 1))
@@ -100,5 +92,17 @@ Steps -> Pool
   Pool = Pool(Arms = Match) then Pool(Steps = Skipped(Steps & 1))
     when First(Steps) = Step & Step = Match
 
-Stocked = Shelf
-Upper = Shelf
+TextPool = Bare | PoolNode
+
+TextPool & WantedName -> Address
+  Address = 8 when TextPool = Bare
+  Address = Address(PoolNode)
+    when Order(Literal = WantedName & Pivot = Literal(PoolNode) & Place = 1) = Equal
+      & TextPool = PoolNode
+  Address = Address(TextPool = Lower(PoolNode) & WantedName)
+    when Order(Literal = WantedName & Pivot = Literal(PoolNode) & Place = 1) = Less & TextPool = PoolNode
+  Address = Address(TextPool = Upper(PoolNode) & WantedName)
+    when Order(Literal = WantedName & Pivot = Literal(PoolNode) & Place = 1) = Greater
+      & TextPool = PoolNode
+
+Upper = TextPool

@@ -1,0 +1,119 @@
+KeptCall & PatternPart & PieceList from solved.grammar
+Refusal & Rulebook & TermText from solved
+Title from kinds
+
+CheckedListSketch = Sketch
+HoleForm = Sketch
+IsAtEnd = Bool
+
+IsAtEnd & KeptParts & LawText & Rulebook & TextTables & Title -> HoleForm | Refusal
+  HoleForm = List() when First(KeptParts) = Nothing
+  HoleForm = ListHoleForm(IsAtEnd & ListPart & LawText & Rulebook & Title & TextTables)
+    when First(KeptParts) = ListPart
+
+IsAtEnd & LawText & ListPart & Rulebook & TextTables & Title -> ListHoleForm | Refusal
+  ListHoleForm = List(SketchPart(NamedHole(NamedHole & Title)))
+    when IsAtEnd & IsItself(Title & ListPart) & Text(Title(NamedHole)) != Text(Title)
+  ListHoleForm = List(SketchPart(ReadForm = List(PatternPart(KeptCall = "{Title(NamedHole)}Read"))))
+    when IsItself(Title & ListPart) = False
+      & Text(OwnerTitle(ListPart)) = ""
+      & Value(Key = Text(Title(NamedHole)) & Map = ShapesByTitle(TextTables)) != Nothing
+  ListHoleForm = List(SketchPart(ReadForm = ListForm(Rulebook & Title = OwnerTitle(ListPart) & TextTables)))
+    when IsItself(Title & ListPart) = False & Text(OwnerTitle(ListPart)) != ""
+  NamedHole = NamedHole(ListPart)
+  Refusal = "{LawText} comes back before the end"
+    when (IsAtEnd = False | Text(Title(NamedHole)) = Text(Title)) & IsItself(Title & ListPart)
+  Refusal = "{LawText} keeps what is no text"
+    when IsItself(Title & ListPart) = False
+      & Text(OwnerTitle(ListPart)) = ""
+      & Value(Key = Text(Title(NamedHole)) & Map = ShapesByTitle(TextTables)) = Nothing
+
+IsItself = Bool
+IsKeptHole = Bool
+IsSameHole = Bool
+
+KeptParts & LawText & Rulebook & Sketch & TextTables & Title -> ListedSketch | Refusal
+  ListedSketch
+    = HoleForm(
+          IsAtEnd = (Length(Sketch) = 1)
+          & KeptParts
+          & LawText
+          & Rulebook
+          & Title
+          & TextTables
+        )
+        then ListedSketch(
+               KeptParts = Skipped(KeptParts & 1)
+               & LawText
+               & Rulebook
+               & Sketch = Skipped(Sketch & 1)
+               & Title
+               & TextTables
+             )
+    when First(Sketch) = SketchPart & IsKeptHole(SketchPart & KeptParts)
+  ListedSketch
+    = SketchPart
+        then ListedSketch(
+               KeptParts
+               & LawText
+               & Rulebook
+               & Sketch = Skipped(Sketch & 1)
+               & Title
+               & TextTables
+             )
+    when First(Sketch) = SketchPart & IsKeptHole(SketchPart & KeptParts) = False
+  ListedSketch = List() when First(KeptParts) = Nothing & First(Sketch) = Nothing
+  Refusal = "{LawText} does not follow the order of the text"
+    when First(KeptParts) = ListPart & First(Sketch) = Nothing
+
+KeptParts & NamedHole -> IsSameHole
+  IsSameHole = (PatternKey(SketchPart = SketchPart(NamedHole(ListPart))) = PatternKey(SketchPart = SketchPart(NamedHole)))
+    when First(KeptParts) = ListPart
+  IsSameHole = False when First(KeptParts) = Nothing
+
+KeptParts & SketchPart -> IsKeptHole
+  IsKeptHole = False when SketchPart != NamedHole
+  IsKeptHole = IsSameHole(NamedHole & KeptParts) when SketchPart = NamedHole
+
+LawText = Text
+
+LawText & ListParts & Rulebook & Sketch & TextTables & Title -> CheckedListSketch | Refusal
+  CheckedListSketch = ListedSketch(KeptParts(ListParts) & LawText & Rulebook & Sketch & Title & TextTables)
+    when IsListOfTexts(ListParts)
+  Refusal = "{LawText} is no list of texts" when IsListOfTexts(ListParts) = False
+
+ListForm = PieceList
+ListHoleForm = Sketch
+
+ListPart & Title -> IsItself
+  IsItself = (Text(OwnerTitle(ListPart)) = Text(Title))
+
+ListSketches = Sketches
+ListedSketch = Sketch
+
+NumberedLaws & Rulebook & TextTables & Title -> ListSketches | Refusal
+  ListSketches
+    = List(
+          Sketch(
+            CheckedListSketch(
+              LawText = "{Title}: {TermText(Term(NumberedLaw))}"
+              & ListParts = ListParts(Term(NumberedLaw) & Rulebook & TextTables)
+              & Rulebook
+              & Sketch(NumberedLaw)
+              & Title
+              & TextTables
+            )
+          )
+        )
+        then ListSketches(NumberedLaws = Skipped(NumberedLaws & 1) & Rulebook & Title & TextTables)
+    when First(NumberedLaws) = NumberedLaw
+  ListSketches = List() when First(NumberedLaws) = Nothing
+
+Rulebook & TextTables & Title -> ListForm | Refusal
+  ListForm = List() when Value(Key = Text(Title) & Map = LawsByTitle(TextTables)) = Nothing
+  ListForm = RepeatedForm(
+    Sketches = ListSketches(NumberedLaws = Value & Rulebook & Title & TextTables)
+    & Title
+    & TextTables
+  )
+    when Value(Key = Text(Title) & Map = LawsByTitle(TextTables)) = Value

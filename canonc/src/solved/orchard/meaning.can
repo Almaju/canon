@@ -1,0 +1,269 @@
+CallKind & FirstTerm & Index & IsNamed & IsSameTerm & Law & Laws & NumberOf & OtherTerm & PartKind & Refusal & Term & TermText & Terms & Titles from solved
+JoinedText & Mark & Texts from written
+Title from kinds
+
+Bool -> BoolWord
+  BoolWord = "False" when Bool = False
+  BoolWord = "True" when Bool
+
+BoolWord = Text
+ChoiceMeaning = Meaning
+ChosenTerm = Term
+ChosenTerms = Terms
+
+CollectionName & KeyCase -> KeyCaseWords
+  KeyCaseWords = List("A") then ":Equal" then "B" when KeyCase = "hit="
+  KeyCaseWords = List("A") when KeyCase = "miss="
+  KeyCaseWords = List("Less") then ":Equal" then "Greater" when KeyCase = "hit<"
+  KeyCaseWords = List("Less") then "Greater" when KeyCase = "miss<"
+  KeyCaseWords = List() when KeyCase != ("" | "hit<" | "hit=" | "miss<" | "miss=")
+  KeyCaseWords = List(CollectionName) when KeyCase = ""
+
+ConditionMeaning = Meaning
+ContainsMeaning = Meaning
+EachMeaning = Meaning
+EntryWords = List(Text)
+
+EntryWords & KeyCase & OperationKind & ViewContext -> KeptWords | Refusal
+  KeptWords = Filtered(EntryWords & (Text = ":Equal")) when OperationKind = "Eq"
+  KeptWords = Filtered(EntryWords & (Text = "Greater"))
+    when EndsWith(KeyCase & "<") & OperationKind = "Gt"
+  KeptWords = Filtered(EntryWords & (Text = "Less"))
+    when EndsWith(KeyCase & "<") & OperationKind = "Lt"
+  KeptWords = Filtered(EntryWords & Text != ":Equal")
+    when (IsDistinct(ViewContext) | IsSorted(ViewContext)) & OperationKind = "Ne"
+  Refusal = "nothing orders the keys, ask for Ord"
+    when EndsWith(KeyCase & "<") = False & OperationKind = ("Gt" | "Lt")
+  Refusal = "nothing says what `{OperationKind}` keeps"
+    when OperationKind != ("Eq" | "Gt" | "Lt" | "Ne")
+  Refusal = "{CollectionName(ViewContext)} may hold an entry several times, add Distinct"
+    when IsDistinct(ViewContext) = False & IsSorted(ViewContext) = False & OperationKind = "Ne"
+
+EntryWords & Term -> FirstMeaning | Refusal
+  FirstMeaning = Meaning(EntryWords & MeaningKind = "maybe") when First(EntryWords) = Nothing
+  FirstMeaning = Meaning(EntryWords = GroupWords(Text) & MeaningKind = "maybe")
+    when First(EntryWords) = Text & IsGroup(Text) & Length(GroupWords(Text)) = 2
+  Refusal = UnknownMeaning(Term)
+    when (IsGroup(Text) = False | Length(GroupWords(Text)) != 2) & First(EntryWords) = Text
+
+EntryWords & Terms & Titles -> ChosenTerms
+  ChosenTerms = ChosenTerms(Terms = Skipped(Terms & 1) & Titles = Skipped(Titles & 1) & EntryWords)
+    when Contains(Contained = Text(Title) & EntryWords) = False
+      & First(Terms) = Term
+      & First(Titles) = Title
+  ChosenTerms = List() when First(Terms) = Nothing | First(Titles) = Nothing
+  ChosenTerms = List(Term)
+    when Contains(Contained = Text(Title) & EntryWords) & First(Terms) = Term & First(Titles) = Title
+
+EntryWords & Text & Title -> WithField
+  WithField = ":{JoinedText(Mark = " " & Texts = Taken(GroupWords(Text) & 1))} {Title}"
+    when IsGroup(Text)
+  WithField = "{Title}" when Contains(Contained = Text & EntryWords) & IsGroup(Text) = False
+  WithField = Text when Contains(Contained = Text & EntryWords) = False & IsGroup(Text) = False
+
+EntryWords -> HasFoundKey
+  HasFoundKey = (Length(Filtered(EntryWords & (StartsWith(Text & ":Equal ") | Text = ":Equal"))) != 0)
+
+FieldTitle = Title
+FirstMeaning = Meaning
+HasFoundKey = Bool
+
+Index & Term -> OperationKind
+  OperationKind = "" when Index < 0 | Index > 2
+  OperationKind = NoInputKind(Title(Term)) when Index = 0
+  OperationKind = OneInputKind(Title(Term)) when Index = 1
+  OperationKind = TwoInputKind(Term) when Index = 2
+
+InnerTerm = Term
+IsFilter = Bool
+IsPartName = Bool
+KeptWords = EntryWords
+KeyCase = Text
+
+KeyCase & Term & ViewContext -> ChoiceMeaning | Refusal
+  ChoiceMeaning = Meaning(Term = ChosenTerm & ViewContext & KeyCase)
+    when First(ChosenTerms) = ChosenTerm & MeaningKind(ConditionMeaning) = "flag"
+  ChosenTerms = ChosenTerms(Terms = Skipped(Terms(Term) & 1) & Titles(Term) & EntryWords(ConditionMeaning))
+  ConditionMeaning = Meaning(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+  Refusal = UnknownMeaning(Term)
+    when First(ChosenTerms) = Nothing | MeaningKind(ConditionMeaning) != "flag"
+
+KeyCase & Term & ViewContext -> ContainsMeaning | Refusal
+  ContainsMeaning = Meaning(
+    EntryWords = List(BoolWord(Bool = (HasFoundKey(EntryWords) & KeyCase != "")))
+    & MeaningKind = "flag"
+  )
+    when EntryWords(Term & ViewContext & KeyCase) = EntryWords
+  ContainsMeaning = Meaning(EntryWords = List(BoolWord(Bool = StartsWith(KeyCase & "hit"))) & MeaningKind = "flag")
+    when EntryWords(Term & ViewContext & KeyCase) = Refusal
+      & IsNamed(Term & Title = CollectionName(ViewContext))
+  Refusal = UnknownMeaning(Term)
+    when EntryWords(Term & ViewContext & KeyCase) = Refusal
+      & IsNamed(Term & Title = CollectionName(ViewContext)) = False
+
+KeyCase & Term & ViewContext -> EachMeaning | Refusal
+  EachMeaning = Meaning(
+    EntryWords = List(
+      EntryWords(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+      & (Text -> Text
+          = WithField(Text & EntryWords = List(CollectionName(ViewContext)) & Title = FieldTitle)
+        )
+    )
+    & MeaningKind = "list"
+  )
+    when TakesField(Term = LastTerm(Terms(Term)))
+  FieldTitle = Title(Term = FirstTerm(Terms(Term = LastTerm(Terms(Term)))))
+  Refusal = UnknownMeaning(Term) when TakesField(Term = LastTerm(Terms(Term))) = False
+
+KeyCase & Term & ViewContext -> EntryWords | Refusal
+  EntryWords = EntryWords(Meaning) when MeaningKind(Meaning(Term & ViewContext & KeyCase)) = "list"
+  Refusal = "`{TermText(Term)}` is not a sequence"
+    when MeaningKind(Meaning(Term & ViewContext & KeyCase)) != "list"
+
+KeyCase & Term & ViewContext -> LawMeaning | Refusal
+  LawMeaning = Meaning(Term = Answer(Law) & ViewContext & KeyCase) when First(LawsForTerm) = Law
+  LawsForTerm = Filtered(Laws(Rulebook(ViewContext)) & IsSameTerm(OtherTerm = Claim(Law) & Term))
+  Refusal = UnknownMeaning(Term) when First(LawsForTerm) = Nothing
+
+KeyCase & Term & ViewContext -> Meaning | Refusal
+  Meaning = ChoiceMeaning(Term & ViewContext & KeyCase) when TermRole = "fork"
+  Meaning = ContainsMeaning(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+    when TermRole = "contains"
+  Meaning = EachMeaning(Term & ViewContext & KeyCase) when TermRole = "each"
+  Meaning = FirstMeaning(EntryWords(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase) & Term)
+    when TermRole = "first"
+  Meaning = LawMeaning(Term & ViewContext & KeyCase) when TermRole = "other"
+  Meaning = Meaning(
+    EntryWords = (EntryWords(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+       then EntryWords(Term = LastTerm(Terms(Term)) & ViewContext & KeyCase))
+    & MeaningKind = "list"
+  )
+    when TermRole = "joined"
+  Meaning = Meaning(
+    EntryWords = (EntryWords(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+       then GroupWord(Texts = EntryFields(Term = LastTerm(Terms(Term)) & ViewContext)))
+    & MeaningKind = "list"
+  )
+    when TermRole = "append"
+  Meaning = Meaning(
+    EntryWords = EntryWords(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+    & MeaningKind = "length"
+  )
+    when TermRole = "length"
+  Meaning = Meaning(
+    EntryWords = KeptWords(
+      EntryWords(Term = FirstTerm(Terms(Term)) & ViewContext & KeyCase)
+      & OperationKind = Text(Title(Term = FirstTerm(Terms(Term = LastTerm(Terms(Term))))))
+      & ViewContext
+      & KeyCase
+    )
+    & MeaningKind = "list"
+  )
+    when TermRole = "filter"
+  Meaning = Meaning(
+    EntryWords = List(GroupWord(Texts = EntryFields(Term = FirstTerm(Terms(Term)) & ViewContext)))
+    & MeaningKind = "list"
+  )
+    when TermRole = "single"
+  Meaning = Meaning(EntryWords = List() & MeaningKind = "list") when TermRole = "blank"
+  Meaning = Meaning(EntryWords = List(Text(Title(Term))) & MeaningKind = "flag")
+    when TermRole = "flag"
+  Meaning = Meaning(EntryWords = ViewWords(Term & ViewContext & KeyCase) & MeaningKind = "list")
+    when TermRole = "view"
+  Refusal = UnknownMeaning(Term)
+    when TermRole
+      != ("append"
+            | "blank"
+            | "contains"
+            | "each"
+            | "filter"
+            | "first"
+            | "flag"
+            | "fork"
+            | "joined"
+            | "length"
+            | "other"
+            | "single"
+            | "view")
+  TermRole = TermRole(Term & Title(ViewContext))
+
+KeyCase & Term & ViewContext -> ViewWords | Refusal
+  IsPartName
+    = ((IsAliasOf(ViewContext & Title(Term = ViewedTerm))
+            & TermKind(Term = ViewedTerm) = NameKind)
+         | TermKind(Term = ViewedTerm) = PartKind)
+  Refusal = UnknownMeaning(Term)
+    when IsNamed(Term = ViewedTerm & Title = CollectionName(ViewContext)) = False & IsPartName = False
+  ViewWords = KeyCaseWords(CollectionName(ViewContext) & KeyCase)
+    when IsNamed(Term = ViewedTerm & Title = CollectionName(ViewContext))
+  ViewWords = List(Text(Title(Term = ViewedTerm)))
+    when IsNamed(Term = ViewedTerm & Title = CollectionName(ViewContext)) = False & IsPartName
+  ViewedTerm = FirstTerm(Terms(Term))
+
+KeyCaseWords = EntryWords
+LastTerm = Term
+LawMeaning = Meaning
+LawsForTerm = Laws
+Meaning = EntryWords & MeaningKind
+MeaningKind = Text
+NoInputKind = OperationKind
+OneInputKind = OperationKind
+OperationKind = Text
+TakesField = Bool
+
+Term & Title -> TermRole
+  TermRole = "" when TermKind(Term) != (CallKind | MatchKind)
+  TermRole = "fork" when TermKind(Term) = MatchKind
+  TermRole = "view"
+    when Length(Terms(Term)) = 1 & TermKind(Term) = CallKind & Text(Title(Term)) = Text(Title)
+  TermRole = OperationKind(Index = Length(Terms(Term)) & Term)
+    when (Length(Terms(Term)) != 1 | Text(Title(Term)) != Text(Title)) & TermKind(Term) = CallKind
+
+Term -> IsFilter
+  IsFilter
+    = (TermKind(Term = FirstTerm(Terms(Term = LastTerm(Terms(Term))))) = CallKind
+         & TermKind(Term = LastTerm(Terms(Term))) = PassageKind)
+
+Term -> TakesField
+  InnerTerm = FirstTerm(Terms(Term))
+  TakesField
+    = (TermKind(Term = FirstTerm(Terms(Term = InnerTerm))) = NameKind
+         & TermKind(Term = InnerTerm) = PartKind
+         & TermKind(Term) = PassageKind
+         & Text(Title(Term = FirstTerm(Terms(Term = InnerTerm)))) = Text(Title(Term)))
+
+Term -> TwoInputKind
+  TwoInputKind = ""
+    when (IsFilter(Term) = False & Title(Term) = "Filter")
+      | (NumberOf(Term = LastTerm(Terms(Term))) != 1 & Title(Term) = "At")
+      | Title(Term) != ("Append" | "At" | "Contains" | "Filter" | "Joined" | "List")
+  TwoInputKind = "append" when Title(Term) = "Append"
+  TwoInputKind = "contains" when Title(Term) = "Contains"
+  TwoInputKind = "each" when Title(Term) = "List"
+  TwoInputKind = "filter" when IsFilter(Term) & Title(Term) = "Filter"
+  TwoInputKind = "first" when NumberOf(Term = LastTerm(Terms(Term))) = 1 & Title(Term) = "At"
+  TwoInputKind = "joined" when Title(Term) = "Joined"
+
+Term -> UnknownMeaning
+  UnknownMeaning = "nothing says what `{TermText(Term)}` is in terms of the entries"
+
+TermRole = Text
+
+Terms -> LastTerm
+  LastTerm = FirstTerm(Terms = Skipped(Terms & Length(Terms) - 1))
+
+Title -> NoInputKind
+  NoInputKind = "" when Title != ("False" | "List" | "True")
+  NoInputKind = "blank" when Title = "List"
+  NoInputKind = "flag" when Title = ("False" | "True")
+
+Title -> OneInputKind
+  OneInputKind = "length" when Title = "Length"
+  OneInputKind = "other" when Title != ("Length" | "List")
+  OneInputKind = "single" when Title = "List"
+
+TwoInputKind = OperationKind
+UnknownMeaning = Text
+ViewWords = EntryWords
+ViewedTerm = Term
+WithField = Text

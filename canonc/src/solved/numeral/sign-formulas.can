@@ -1,0 +1,80 @@
+Formula & FormulaNumber -> IsBelowFormula
+  IsBelowFormula = Formula(Form = LessThanForm & Formulas = List(Formula) & FormulaNumber)
+
+FoundFormulas & OtherFormulas -> WithFormulasOf
+  WithFormulasOf = FoundFormulas(
+    FoundFormulas = OtherFormulas
+    & Formulas = (Formulas(FoundFormulas) then Formulas(FoundFormulas = OtherFormulas))
+  )
+
+FoundFormulas & SearchContext & TermSum -> WithDigitTaken
+  WithDigitTaken = FoundFormulas
+    when First(DigitsTaken(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))) = Nothing
+  WithDigitTaken = WithSignsBelow(
+    SearchContext
+    & FoundFormulas = WithCarryNoted(SearchContext & DigitTaken & FoundFormulas)
+    & TermSum = NextSum(DigitTaken)
+  )
+    when First(DigitsTaken(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))) = DigitTaken
+
+FoundFormulas & SearchContext & TermSum -> WithSignsBelow
+  WithSignsBelow = WithFormulasOf(
+    OtherFormulas = SignFormulas(Notes(FoundFormulas) & SearchContext & TermSum)
+    & FoundFormulas
+  )
+
+IsBelowFormula = Formula
+
+Notes & SearchContext & SimplerSum & SumSpan -> SignsBySpan
+  SignsBySpan = FoundFormulas(Formulas = List() & Notes)
+    when Least(SumSpan) < 0 <= Highest(SumSpan)
+      & Length(HighTerms(TermSum = SimplerSum & Goal(SearchContext))) != 0
+      & StepsLeft(SearchContext) = 0
+  SignsBySpan = FoundFormulas(Formulas = List(LeafFormula(Form = TruthForm & FormulaNumber = 0)) & Notes)
+    when Least(SumSpan) >= 0
+  SignsBySpan = FoundFormulas(Formulas = List(LeafFormula(Form = TruthForm & FormulaNumber = 1)) & Notes)
+    when Highest(SumSpan) < 0 & Least(SumSpan) < 0
+  SignsBySpan = SignsOfDigits(Notes & SearchContext & SimplerSum)
+    when (Length(HighTerms(TermSum = SimplerSum & Goal(SearchContext))) = 0
+         | StepsLeft(SearchContext) != 0)
+      & Least(SumSpan) < 0 <= Highest(SumSpan)
+
+Notes & SearchContext & SimplerSum -> SignsOfDigits
+  SignsOfDigits = FoundFormulas(
+    Formulas = List(
+      PlainFormulas(KnownFacts(SearchContext) & TermSum = SimplerSum & Goal(SearchContext))
+      & (Formula -> Formula = IsBelowFormula(Formula & FormulaNumber = 0))
+    )
+    & Notes
+  )
+    when Length(HighTerms(TermSum = SimplerSum & Goal(SearchContext))) = 0
+  SignsOfDigits = WithDigitTaken(
+    SearchContext
+    & FoundFormulas = WithPassagesTried(
+        FoundFormulas = FoundFormulas(Formulas = List() & Notes)
+        & IsTestWanted = True
+        & SearchContext = WithLessFuel(SearchContext)
+        & TermSum = SimplerSum
+      )
+    & TermSum = SimplerSum
+  )
+    when Length(HighTerms(TermSum = SimplerSum & Goal(SearchContext))) != 0
+
+Notes & SearchContext & TermSum -> SignFormulas
+  SignFormulas = SignsBySpan(
+    SumSpan(
+      KnownFacts(SearchContext)
+      & TermSum = SimplerSum(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))
+      & Goal(SearchContext)
+    )
+    & Notes
+    & SearchContext
+    & SimplerSum(KnownFacts(SearchContext) & TermSum & Goal(SearchContext))
+  )
+
+SignFormulas = FoundFormulas
+SignsBySpan = FoundFormulas
+SignsOfDigits = FoundFormulas
+WithDigitTaken = FoundFormulas
+WithFormulasOf = FoundFormulas
+WithSignsBelow = FoundFormulas

@@ -1,0 +1,92 @@
+Arguments & Expr from canonc
+Asked & Datum & Hole & Node & Piece & Pieces & Words from written
+Chain & Glossary & Head & Inferred & Kind & MeasureKind & Root & Scope & Simple & Title from kinds
+State from decision
+
+FilledHole = FilledPiece
+
+Format & Kind & Pieces & Setting & State -> TemplateValue
+  TemplateValue = FilledText(
+    FilledPieces = List(Pieces & (Piece -> FilledPiece = FilledHole(Format & Piece & Setting & State)))
+    & Kind
+    & Format
+  )
+    when Format != "Text" | IsJoining(Pieces & Setting & State) = False
+  TemplateValue = FromNodes(Expr = JoinedExpr(TranslatedNodes) & Kind & TranslatedNodes)
+    when Format = "Text" & IsJoining(Pieces & Setting & State)
+  TranslatedNodes = List(Pieces & (Piece -> Translated = PieceValue(Piece & Setting & State)))
+
+Format & Piece & Setting & State -> FilledHole
+  FilledHole = HolePiece(
+    Translated = HoleWithUnit(Node = Hole & Setting & Translated = Unwrapped(Node = Hole & Setting & State))
+  )
+    when IsNullable = False & Piece = Hole
+  FilledHole = HolePiece(Translated = Translated(Node = Hole & Setting & State))
+    when IsNullable & Piece = Hole
+  FilledHole = WordsPiece(Text = Words) when Piece = Words
+  IsNullable
+    = (Format = "Json"
+         & IsOptional(
+             Glossary(Setting)
+             & Kind = Inferred(Glossary(Setting) & Node = Hole & Scope(State))
+           ))
+
+Glossary & Kind -> IsOptional
+  IsOptional
+    = (IsNamedType(Glossary & Kind)
+         & IsSeveral(Glossary & Kind)
+         & Length(Possibilities(Glossary & Kind)) = 2
+         & Root(Chain = Possibilities(Glossary & Kind)) = Nil)
+
+HoleWithUnit = Translated
+IsAnyText = Bool
+IsJoining = Bool
+IsNullable = Bool
+IsOptional = Bool
+JoinedExpr = Expr
+
+Node & Setting & Translated -> HoleWithUnit
+  HoleWithUnit = Translated when Head(Kind = NodeKind) = Head(Kind(Translated)) | NodeKind = Unknown
+  HoleWithUnit = Translated(Expr(WithName) & Kind = NodeKind & Traces = (Traces(Translated) then Traces(WithName)))
+    when Head(Kind = NodeKind) != Head(Kind(Translated)) & NodeKind != Unknown
+  NodeKind = MeasureKind(Glossary(Setting) & Kind(Translated))
+  WithName = WithName(
+    Expr(Translated)
+    & Node
+    & Offered = List()
+    & Setting
+    & Title = Title(Head(Kind = NodeKind))
+  )
+
+NodeKind = Kind
+
+Piece & Setting & State -> IsAnyText
+  IsAnyText = (Inferred(Glossary(Setting) & Node = Hole & Scope(State)) = Simple(Title = "Text"))
+    when Hole != Asked & Piece = Hole
+  IsAnyText = False when Piece = Words
+  IsAnyText = True when Hole = Asked & Piece = Hole
+
+Piece & Setting & State -> PieceValue
+  PieceValue = Untraced(Expr = WordExpr(Title = "Unit") & Kind = Unknown) when Piece = Words
+  PieceValue = Unwrapped(Node = Hole & Setting & State) when Piece = Hole
+
+PieceValue = Translated
+
+Pieces & Setting & State -> IsJoining
+  IsJoining
+    = (IsLaw(Setting)
+         & Length(Filtered(Pieces & IsAnyText(Piece & Setting & State) = False)) = 0
+         & Length(Pieces) > 1)
+
+TemplateValue = Translated
+
+TranslatedNodes -> JoinedExpr
+  JoinedExpr = Expr(Translated)
+    when At(TranslatedNodes & Length(TranslatedNodes)) = Translated & Length(TranslatedNodes) <= 1
+  JoinedExpr = Piped(
+    Arguments = List(Expr(Translated))
+    & Expr = JoinedExpr(TranslatedNodes = Taken(TranslatedNodes & Length(TranslatedNodes) - 1))
+    & Title = "Joined"
+  )
+    when At(TranslatedNodes & Length(TranslatedNodes)) = Translated & Length(TranslatedNodes) > 1
+  JoinedExpr = WordExpr(Title = "Unit") when At(TranslatedNodes & Length(TranslatedNodes)) = Nothing

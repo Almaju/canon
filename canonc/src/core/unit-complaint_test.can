@@ -1,0 +1,30 @@
+Glossary & Kind & Simple & Title & Wanted from kinds
+Item & Items & Parsed & Source & Unread & WithUnits from written
+
+Source -> TypeStatements | Unread
+  Glossary = Glossary(Items = List(Items(Parsed(Source)) & (Item -> Item = WithUnits(Item))))
+  TypeStatements = "none" when UnitComplaint = Nothing
+  TypeStatements = UnitComplaint when UnitComplaint = Text
+  UnitComplaint = UnitComplaint(Glossary & Kind = Simple(Title = "Given") & Wanted = Simple(Title = "Asked"))
+
+TypeStatements = Text
+
+TypeStatements(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Dollars\nAsked = Text"
+)
+  = "none"
+
+TypeStatements(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Int\nAsked = Dollars"
+)
+  = "a `Asked` is counted in `$`, and this is a number with no unit"
+
+TypeStatements(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Int\nAsked = Duration"
+)
+  = "none"
+
+TypeStatements(
+  Source = "Dollars = Int where 1 $ = 100\nMass = Int where 1 kg = 1000\nGiven = Mass\nAsked = Int"
+)
+  = "a `Asked` is a number with no unit, and this is a `Mass`"

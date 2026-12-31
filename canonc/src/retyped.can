@@ -1,8 +1,0 @@
-Actuals & Formals & Type -> Retyped
-  Retyped = Type(
-    Type
-    & Named = Instantiated(Actuals & Formals & Named(Type))
-    & Substituted(Actuals & Formals & Types(Type))
-  )
-
-Retyped = Type

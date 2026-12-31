@@ -1,6 +1,6 @@
 Applied & Cases & Coined & FirstKind & Glossary & Head & IsLetter & IsPrimitive & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Root & Simple & Success & Title from kinds
 Arguments & Expr & Pattern & Stem & Type & Types from canonc
-Barred & Built & Cored & IsMissing & Plain & Refused & Shaped & Worded from core
+Built & Cored & IsMissing & KindType & Plain & RefusalTitle & Refusals & WordExpr from core
 FlatText & Laws & Node & Word from written
 
 CaseBranch = Branch
@@ -37,7 +37,7 @@ CaseNumber & Glossary & IsUnion & Kinds & Laws & Node & State & Title -> CaseBra
              )
     when First(Kinds) = Kind & IsUnion
   CaseBranches
-    = CaseBranch(Glossary & Kind & Laws & Node & State & Type = Shaped(Kind) & WrapTitle = "")
+    = CaseBranch(Glossary & Kind & Laws & Node & State & Type = KindType(Kind) & WrapTitle = "")
         then CaseBranches(
                Glossary
                & IsUnion
@@ -81,12 +81,12 @@ Glossary & Kind & Laws & Node & State -> KindBranches
   KindBranches = CaseBranches(
     Glossary
     & CaseNumber = 1
-    & IsUnion = (Head(Kind) = Refused(Kinds = Cases) & Kinds(Cases) = Kinds(SortedKinds(Kinds = Cases)))
+    & IsUnion = (Head(Kind) = RefusalTitle(Kinds = Cases) & Kinds(Cases) = Kinds(SortedKinds(Kinds = Cases)))
     & Laws
     & Node
     & Kinds = Cases
     & State
-    & Title = Title(Refused(Kinds = Cases))
+    & Title = Title(RefusalTitle(Kinds = Cases))
   )
     when Root = Cases
   KindBranches = List() when Root != (Cases | Outcomes)
@@ -97,7 +97,7 @@ Glossary & Kind & Laws & Node & State -> KindBranches
 Glossary & Kind & Type -> CaseExpr
   CaseExpr = Built(Arguments = List() & Title = Cored(Title = Title(Head(Kind))))
     when IsEmptyCase(Glossary & Kind)
-  CaseExpr = Worded(Title = Title(Stem(Named(Type)))) when IsEmptyCase(Glossary & Kind) = False
+  CaseExpr = WordExpr(Title = Title(Stem(Named(Type)))) when IsEmptyCase(Glossary & Kind) = False
 
 Glossary & Kind -> IsEmptyCase
   IsEmptyCase
@@ -124,18 +124,18 @@ Glossary & Kinds & Laws & Node & State -> OutcomeBranches
                & Laws
                & Node
                & State
-               & Type = Shaped(Kind = FirstKind(Kinds))
+               & Type = KindType(Kind = FirstKind(Kinds))
                & WrapTitle = "Some"
              )
-    when Length(Barred(Kinds)) = 0
+    when Length(Refusals(Kinds)) = 0
   OutcomeBranches
     = CaseBranch(
-          Glossary = WithRefusals(Glossary & Kinds = Barred(Kinds))
-          & Kind = Refusal(Kinds = Barred(Kinds))
+          Glossary = WithRefusals(Glossary & Kinds = Refusals(Kinds))
+          & Kind = Refusal(Kinds = Refusals(Kinds))
           & Laws
           & Node
           & State
-          & Type = Shaped(Kind = Refusal(Kinds = Barred(Kinds)))
+          & Type = KindType(Kind = Refusal(Kinds = Refusals(Kinds)))
           & WrapTitle = "Err"
         )
         then CaseBranch(
@@ -144,16 +144,20 @@ Glossary & Kinds & Laws & Node & State -> OutcomeBranches
                & Laws
                & Node
                & State
-               & Type = Shaped(Kind = SuccessKind(Kinds))
+               & Type = KindType(Kind = SuccessKind(Kinds))
                & WrapTitle = "Ok"
              )
-    when Length(Barred(Kinds)) != 0
+    when Length(Refusals(Kinds)) != 0
 
 Glossary & Kinds -> WithRefusals
   WithRefusals = Glossary when Length(Kinds) <= 1
   WithRefusals = Glossary(
     Glossary
-    & Coined = Inserted(Key = Title(Refused(Kinds)) & Coined(Glossary) & Value = Cases(SortedKinds(Kinds)))
+    & Coined = Inserted(
+        Key = Title(RefusalTitle(Kinds))
+        & Coined(Glossary)
+        & Value = Cases(SortedKinds(Kinds))
+      )
   )
     when Length(Kinds) > 1
 

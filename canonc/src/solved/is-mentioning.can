@@ -1,0 +1,31 @@
+Arguments & Expr & Step & Steps from canonc
+Texts from core
+Title from kinds
+
+Expr & Title -> IsMentioning
+  IsMentioning = Contains(Contained = Text(Title) & Mentions(Expr))
+
+Expr -> InnerExprs
+  InnerExprs
+    = Expr
+        then InnerExprs(Expr = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1)))
+        then InnerExprs(Expressions = HeldExprs(Step))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+  InnerExprs = Expr then InnerExprs(Expressions = HeldExprs(Operand(Expr)))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+Expr -> Mentions
+  Mentions = Filtered(List(InnerExprs(Expr) & (Expr -> Text = CallTitle(Expr))) & Text != "")
+
+Expressions = Arguments
+
+Expressions -> InnerExprs
+  InnerExprs = Folded(
+    Expressions
+    & InnerExprs = List(Expr)()
+    & (Expr & InnerExprs -> InnerExprs = InnerExprs then InnerExprs(Expr))
+  )
+
+InnerExprs = Arguments
+IsMentioning = Bool
+Mentions = Texts

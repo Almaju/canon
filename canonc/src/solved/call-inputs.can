@@ -1,0 +1,31 @@
+Arguments & Arrow & Call & Datum & Decimal & Expr & Field & Markup & Match & Method & Number & Quoted & Stem & Step & Steps & Template & Word from canonc
+FlatArguments from core
+Title from kinds
+
+CallArguments = Arguments
+CallInputs = Arguments
+
+Expr & Title -> CallInputs | Nothing
+  CallInputs = CallArguments(Expr) when IsCallTo(Expr & Title)
+  Nothing when IsCallTo(Expr & Title) = False
+
+Expr & Title -> IsCallTo
+  IsCallTo = (Stem(Named(Type(Call))) = Text(Title))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  IsCallTo = (Stem(Named(Type(Call))) = Text(Title))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  IsCallTo = False when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
+  IsCallTo = False when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
+
+Expr -> CallArguments
+  CallArguments
+    = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+        then FlatArguments(Arguments(Call))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Call
+  CallArguments = FlatArguments(Arguments(Call))
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  CallArguments = List()
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & Operand(Expr) != Call
+  CallArguments = List() when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Call
+
+IsCallTo = Bool

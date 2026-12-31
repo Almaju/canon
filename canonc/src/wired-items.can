@@ -1,0 +1,299 @@
+Item from canonc
+
+Arguments & Expr & Inputs & Named -> Native
+  Native = Native(Body = List(Expr(Expr & Steps = List(Piped(Arguments & Named)))) & Inputs)
+
+Arguments & Named -> Piped
+  Piped = Step(Call(Arguments & Type = PlainType(Named)))
+
+Arrow -> AwaitedType
+  AwaitedType = Type(Arrow)
+    when First(TypeArguments(Named(Type(Arrow)))) = Nothing & Stem(Named(Type(Arrow))) = "Future"
+  AwaitedType = Type(Arrow) when Stem(Named(Type(Arrow))) != "Future"
+  AwaitedType = Type(Type(Arrow) & Exponent = 1 & Named)
+    when First(TypeArguments(Named(Type(Arrow)))) = Named & Stem(Named(Type(Arrow))) = "Future"
+
+Arrow -> IsImported
+  IsImported = (StartsWith(Urn(Arrow) & "#") = False & Urn(Arrow) != "")
+
+Arrow -> IsWired
+  IsWired
+    = (Native(Arrow) != Nothing
+         | WiredName(Arrow)
+             = ("[method]descriptor.read-via-stream" | "read-via-stream" | "write-via-stream"))
+
+Arrow -> Native | Nothing
+  Native = Native(
+    Arguments = (Expr(Operand(Quoted = "closed") & Steps = List()) then PlainExpr("Socket"))
+    & Expr = PlainExpr("Bytes")
+    & Inputs = (PlainType("Bytes") then PlainType("Socket"))
+    & Named = "[method]tcp-socket.send"
+  )
+    when WiredName(Arrow) = "[method]tcp-socket.send"
+  Native = Native(
+    Arguments = (PlainExpr("Body")
+       then PlainExpr("Method")
+       then PlainExpr("PathWithQuery")
+       then PlainExpr("RequestHeaders")
+       then PlainExpr("Scheme"))
+    & Expr = PlainExpr("Authority")
+    & Inputs = (PlainType("Authority")
+         then PlainType("Body")
+         then PlainType("Client")
+         then PlainType("Method")
+         then PlainType("PathWithQuery")
+         then PlainType("RequestHeaders")
+         then PlainType("Scheme"))
+    & Named = "send"
+  )
+    when WiredName(Arrow) = "send"
+  Native = Native(
+    Arguments = (PlainExpr("Descriptor")
+       then Expr(Operand(Number = 1) & Steps = List())
+       then PlainExpr("Path")
+       then PlainExpr("Descriptor")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = PlainExpr("Path")
+    & Inputs = (PlainType("Descriptor") then PlainType("Path"))
+    & Named = "[method]descriptor.create-directory-at"
+  )
+    when WiredName(Arrow) = "[method]descriptor.create-directory-at"
+  Native = Native(
+    Arguments = (PlainExpr("Descriptor")
+       then Expr(Operand(Number = 2) & Steps = List())
+       then PlainExpr("Path")
+       then PlainExpr("Descriptor")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = PlainExpr("Path")
+    & Inputs = (PlainType("Descriptor") then PlainType("Path"))
+    & Named = "[method]descriptor.remove-directory-at"
+  )
+    when WiredName(Arrow) = "[method]descriptor.remove-directory-at"
+  Native = Native(
+    Arguments = (PlainExpr("Descriptor")
+       then Expr(Operand(Number = 3) & Steps = List())
+       then PlainExpr("Path")
+       then PlainExpr("Descriptor")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = PlainExpr("Path")
+    & Inputs = (PlainType("Descriptor") then PlainType("Path"))
+    & Named = "[method]descriptor.unlink-file-at"
+  )
+    when WiredName(Arrow) = "[method]descriptor.unlink-file-at"
+  Native = Native(
+    Arguments = (PlainExpr("Descriptor")
+       then Expr(Operand(Number = 4) & Steps = List())
+       then PlainExpr("ToPath")
+       then PlainExpr("Into")
+       then Expr(Operand(Quoted = "#$%&(C)*+,/0234F56789-.<=?G;:A>BD1E'@") & Steps = List()))
+    & Expr = PlainExpr("FromPath")
+    & Inputs = (PlainType("Descriptor")
+         then PlainType("FromPath")
+         then PlainType("Into")
+         then PlainType("ToPath"))
+    & Named = "[method]descriptor.rename-at"
+  )
+    when WiredName(Arrow) = "[method]descriptor.rename-at"
+  Native = Native(
+    Arguments = (PlainExpr("Port")
+       then Expr(
+              Operand(
+                Quoted = "access-denied invalid-argument name-unresolvable temporary-resolver-failure permanent-resolver-failure other"
+              )
+              & Steps = List()
+            )
+       then Expr(
+              Operand(
+                Quoted = "access-denied not-supported invalid-argument out-of-memory timeout invalid-state address-not-bindable address-in-use remote-unreachable connection-refused connection-broken connection-reset connection-aborted datagram-too-large other"
+              )
+              & Steps = List()
+            ))
+    & Expr = PlainExpr("Host")
+    & Inputs = (PlainType("Host") then PlainType("IpNameLookup") then PlainType("Port"))
+    & Named = "[method]tcp-socket.connect"
+  )
+    when WiredName(Arrow) = "[method]tcp-socket.connect"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Int")
+    & Inputs = (PlainType("Int") then PlainType("MonotonicClock"))
+    & Named = "wait-for"
+  )
+    when WiredName(Arrow) = "wait-for"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Int")
+    & Inputs = (PlainType("Random") then PlainType("Int"))
+    & Named = "get-random-bytes"
+  )
+    when WiredName(Arrow) = "get-random-bytes"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("MonotonicClock")
+    & Inputs = List(PlainType("MonotonicClock"))
+    & Named = "now"
+  )
+    when First(Inputs(Arrow)) = Nothing & WiredName(Arrow) = "now"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("MonotonicClock")
+    & Inputs = List(PlainType("MonotonicClock"))
+    & Named = "now"
+  )
+    when First(Inputs(Arrow)) = Type & Named(Type) != "SystemClock" & WiredName(Arrow) = "now"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("String")
+    & Inputs = (PlainType("Preopens") then PlainType("String"))
+    & Named = "[method]descriptor.read-directory"
+  )
+    when WiredName(Arrow) = "[method]descriptor.read-directory"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("SystemClock")
+    & Inputs = List(PlainType("SystemClock"))
+    & Named = "system-now"
+  )
+    when First(Inputs(Arrow)) = Type & Named(Type) = "SystemClock" & WiredName(Arrow) = "now"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Unit")
+    & Inputs = List(PlainType("Environment"))
+    & Named = "get-arguments"
+  )
+    when WiredName(Arrow) = "get-arguments"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Unit")
+    & Inputs = List(PlainType("Environment"))
+    & Named = "get-environment"
+  )
+    when WiredName(Arrow) = "get-environment"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Unit")
+    & Inputs = List(PlainType("Environment"))
+    & Named = "get-initial-cwd"
+  )
+    when WiredName(Arrow) = "get-initial-cwd"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Unit")
+    & Inputs = List(PlainType("Preopens"))
+    & Named = "get-directories"
+  )
+    when WiredName(Arrow) = "get-directories"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Unit")
+    & Inputs = List(PlainType("Random"))
+    & Named = "get-random-u64"
+  )
+    when WiredName(Arrow) = "get-random-u64"
+  Native = Native(
+    Arguments = List(PlainExpr("Path"))
+    & Expr = PlainExpr("Contents")
+    & Inputs = (PlainType("Contents") then PlainType("Preopens") then PlainType("Path"))
+    & Named = "[method]descriptor.write-via-stream"
+  )
+    when WiredName(Arrow) = "[method]descriptor.write-via-stream"
+  Native = Native(
+    Arguments = List(PlainExpr("Socket"))
+    & Expr = Expr(Operand(Quoted = "closed") & Steps = List())
+    & Inputs = List(PlainType("Socket"))
+    & Named = "[method]tcp-socket.receive"
+  )
+    when WiredName(Arrow) = "[method]tcp-socket.receive"
+  Nothing
+    when WiredName(Arrow)
+      != ("[method]descriptor.create-directory-at"
+            | "[method]descriptor.read-directory"
+            | "[method]descriptor.remove-directory-at"
+            | "[method]descriptor.rename-at"
+            | "[method]descriptor.unlink-file-at"
+            | "[method]descriptor.write-via-stream"
+            | "[method]tcp-socket.connect"
+            | "[method]tcp-socket.receive"
+            | "[method]tcp-socket.send"
+            | "get-arguments"
+            | "get-directories"
+            | "get-environment"
+            | "get-initial-cwd"
+            | "get-random-bytes"
+            | "get-random-u64"
+            | "now"
+            | "send"
+            | "wait-for")
+
+Arrow -> Urn
+  Urn = "" when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Length(Steps(Expr)) != 0
+  Urn = "" when First(Body(Arrow)) = Nothing & Length(Body(Arrow)) = 1
+  Urn = "" when Length(Body(Arrow)) != 1
+  Urn = Urn(Operand(Expr))
+    when First(Body(Arrow)) = Expr & Length(Body(Arrow)) = 1 & Length(Steps(Expr)) = 0
+
+Arrow -> WiredName
+  WiredName = WiredName(Urn(Arrow))
+
+AwaitedType = Type
+
+AwaitedType & Native -> WiredItem
+  WiredItem = Item(Arrow(Body(Native) & Inputs(Native) & Parameters = List() & Type = AwaitedType))
+
+IsImported = Bool
+IsWired = Bool
+
+Items -> WiredItems
+  WiredItems = List(
+    Items
+    & (Item -> Item
+        Item = Arrow when Item = Arrow & Native(Arrow) = Nothing
+        Item = Signature when Item = Signature & Native(Signature) = Nothing
+        Item = Typedef when Item = Typedef
+        Item = WiredItem(Native & AwaitedType = Type(Arrow(Signature)))
+          when Item = Signature & Native(Signature) = Native
+        Item = WiredItem(Native & AwaitedType(Arrow)) when Item = Arrow & Native(Arrow) = Native
+      )
+  )
+
+Native = Body & Inputs
+
+Operand -> Urn
+  Urn = "" when Contains(Word & "#") = False & Operand = Word
+  Urn = "" when Operand = (Arrow | Call | Datum | Decimal | Markup | Number | Quoted | Template)
+  Urn = Word when Contains(Word & "#") & Operand = Word
+
+Piped = Step
+PlainExpr = Expr
+
+Signature -> Native | Nothing
+  Native = Native(
+    Arguments = (PlainExpr("Headers") then PlainExpr("Status"))
+    & Expr = PlainExpr("Body")
+    & Inputs = (PlainType("Body") then PlainType("Headers") then PlainType("Status"))
+    & Named = "[static]response.new"
+  )
+    when First(Inputs(Arrow(Signature))) = Type & Named(Signature) = "Response" & Named(Type) = "Body"
+  Native = Native(
+    Arguments = List()
+    & Expr = PlainExpr("Unit")
+    & Inputs = List(PlainType("Unit"))
+    & Named = "[constructor]fields"
+  )
+    when Named(Signature) = "Headers"
+  Nothing
+    when First(Inputs(Arrow(Signature))) = Type & Named(Signature) = "Response" & Named(Type) != "Body"
+  Nothing when Named(Signature) != ("Headers" | "Response")
+
+Text -> PlainExpr
+  PlainExpr = Expr(Operand(Word = Text) & Steps = List())
+
+Urn = Text
+
+Urn -> WiredName
+  WiredName = "" when StartsWith(Urn & "#") = False
+  WiredName = Substring(Urn & From = 2 & To = Length(Urn)) when StartsWith(Urn & "#")
+
+WiredItem = Item
+WiredItems = Items
+WiredName = Text

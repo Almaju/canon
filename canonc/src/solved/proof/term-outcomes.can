@@ -1,0 +1,120 @@
+Index & Indexes from solved
+MeaningKind & TypeFacts from solved.orchard
+NthSolved & SearchTerm & SearchTerms & TermHead from solved.search
+Title from kinds
+
+ArgScenes = Scenes
+GrownScenes = Scenes
+LiteralSample = Sample
+PlainSample = Sample
+
+ProofTask & Samples & ScopeSamples & TermHead -> PlainSample
+  PlainSample = ListSample(PieceWord = SampleWord(Samples))
+    when MeaningKind(TermHead) = ("join" | "one")
+  PlainSample = LiteralSample(TermHead & TypeFacts(ProofTask))
+    when MeaningKind(TermHead) = "literal"
+  PlainSample = NthSample(Index(TermHead) & Samples = ScopeSamples)
+    when MeaningKind(TermHead) = "var"
+  PlainSample = NumberSample(
+    LinearSize = BlendedSize(
+      AddedSize = LinearSize(NthSample(Index = 1 & Samples))
+      & LinearSize = LinearSize(NthSample(Index = 2 & Samples))
+      & TermFactor = 1
+    )
+  )
+    when MeaningKind(TermHead) = "sum"
+  PlainSample = RecordSample(
+    Indexes = Folded(
+      SampleWord(Samples)
+      & JoinedIndexes = List(Index)()
+      & (JoinedIndexes & WordPiece -> JoinedIndexes = JoinedIndexes then Indexes(WordPiece))
+    )
+  )
+    when MeaningKind(TermHead) != ("join" | "literal" | "one" | "some" | "sum" | "var")
+  PlainSample = Sample(Sample(MeaningKind = "maybe") & PieceWord = SampleWord(Samples))
+    when MeaningKind(TermHead) = "some"
+
+ProofTask & Samples & SearchTerm & World -> TermOutcomes
+  TermOutcomes = Folded(
+    ArgScenes(
+      ProofTask
+      & Scenes = List(Scene(World & Samples = List(Sample)()))
+      & ScopeSamples = Samples
+      & SearchTerms(SearchTerm)
+    )
+    & TermOutcomes = List(Outcome)()
+    & (Scene & TermOutcomes -> TermOutcomes
+        = TermOutcomes then WorkedOutcomes(ProofTask & Scene & ScopeSamples = Samples & SearchTerm)
+      )
+  )
+    when IsBroken(World) = False
+  TermOutcomes = List(BrokenOutcome(World)) when IsBroken(World)
+
+ProofTask & Samples & World -> SelfOutcomes
+  SelfOutcomes = CallOutcomes(World & Samples & LiftLine(ProofTask) & ProofTask & SearchOp = SelfOp(ProofTask))
+    when IsLessening(World & Samples & ProofTask)
+  SelfOutcomes = List(BrokenOutcome(World)) when IsLessening(World & Samples & ProofTask) = False
+
+ProofTask & Scene & ScopeSamples & SearchTerm -> WorkedOutcomes
+  WorkedOutcomes = CallOutcomes(
+    World(Scene)
+    & Samples(Scene)
+    & LiftLine(FoundProgram(NthSolved(Index(TermHead(SearchTerm)) & SolvedOps(ProofTask))))
+    & ProofTask
+    & SearchOp(NthSolved(Index(TermHead(SearchTerm)) & SolvedOps(ProofTask)))
+  )
+    when IsBroken(World(Scene)) = False & MeaningKind(TermHead(SearchTerm)) = "op"
+  WorkedOutcomes = List(
+    Outcome(
+      World(Scene)
+      & Sample = PlainSample(TermHead(SearchTerm) & Samples(Scene) & ProofTask & ScopeSamples)
+    )
+  )
+    when IsBroken(World(Scene)) = False
+      & MeaningKind(TermHead(SearchTerm)) != ("call" | "op" | "variant")
+  WorkedOutcomes = List(BrokenOutcome(World(Scene))) when IsBroken(World(Scene))
+  WorkedOutcomes = MadeOutcomes(World(Scene) & Samples(Scene) & ProofTask & Title(TermHead(SearchTerm)))
+    when IsBroken(World(Scene)) = False & MeaningKind(TermHead(SearchTerm)) = "variant"
+  WorkedOutcomes = SelfOutcomes(World(Scene) & Samples(Scene) & ProofTask)
+    when IsBroken(World(Scene)) = False & MeaningKind(TermHead(SearchTerm)) = "call"
+
+ProofTask & Scenes & ScopeSamples & SearchTerms -> ArgScenes
+  ArgScenes = ArgScenes(
+    ProofTask
+    & Scenes = Folded(
+        Scenes
+        & GrownScenes = List(Scene)()
+        & (GrownScenes & Scene -> GrownScenes
+            = GrownScenes
+                then List(
+                       TermOutcomes(World(Scene) & Samples = ScopeSamples & ProofTask & SearchTerm)
+                       & (Outcome -> Scene
+                           = Scene(World(Outcome) & Samples = (Samples(Scene) then Sample(Outcome)))
+                         )
+                     )
+          )
+      )
+    & ScopeSamples
+    & SearchTerms = Skipped(SearchTerms & 1)
+  )
+    when First(SearchTerms) = SearchTerm
+  ArgScenes = Scenes when First(SearchTerms) = Nothing
+
+ScopeSamples = Samples
+SelfOutcomes = Outcomes
+
+TermHead & TypeFacts -> LiteralSample
+  LiteralSample = NumberSample(LinearSize = LinearSize(SizeOffset = Index(TermHead)))
+    when Title(TermHead) = ""
+  LiteralSample = Sample(
+    Sample(MeaningKind = "tree")
+    & LinearSize = LinearSize(SizeOffset = MeasureBase(TypeFacts))
+  )
+    when Title(TermHead) != ("" | "False" | "List" | "None" | "True")
+  LiteralSample = Sample(MeaningKind = "false") when Title(TermHead) = "False"
+  LiteralSample = Sample(MeaningKind = "list") when Title(TermHead) = "List"
+  LiteralSample = Sample(MeaningKind = "maybe") when Title(TermHead) = "None"
+  LiteralSample = Sample(MeaningKind = "true") when Title(TermHead) = "True"
+
+TermOutcomes = Outcomes
+WorkedOutcomes = Outcomes

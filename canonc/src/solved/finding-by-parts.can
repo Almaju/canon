@@ -1,0 +1,267 @@
+Arguments & Arm & Arrow & Body & Expr & Factors & Item & Items & Match & Stem & Step & Steps & Type & Typedef & Variants from canonc
+Packed & PartExpr & Piped & WordExpr from core
+Title from kinds
+
+AnswerPart = PartTitle & Task
+
+AnswerPart & Law -> IsAboutPart
+  Claim = Claim(Law)
+  Core = FirstTerm(Terms(Term = Claim))
+  IsAboutPart
+    = (Length(Terms(Term = Claim)) = 1
+         & Length(Terms(Term = Core)) = Length(InputTypes(Task(AnswerPart)))
+         & Text(Title(Term = Claim)) = Text(PartTitle(AnswerPart))
+         & Text(Title(Term = Core)) = Text(Title(Task(AnswerPart))))
+    when PartTitle(AnswerPart) != ""
+  IsAboutPart
+    = (Length(Terms(Term = Claim)) = Length(InputTypes(Task(AnswerPart)))
+         & Text(Title(Term = Claim)) = Text(Title(Task(AnswerPart))))
+    when PartTitle(AnswerPart) = ""
+
+AnswerPart & Law -> IsJoinLaw
+  HalfExprs = List(
+    ("1" then "2")
+    & (Text -> Expr = PartExpr(Expr = WalkedExpr(WalkInput(Task(AnswerPart))) & Title = Text))
+  )
+  IsJoinLaw
+    = (Packed(Expr(Term = Answer(Law))) = Packed(
+           Expr = JoinedExprs(
+             HalfExprs = List(HalfExprs & (Expr -> Expr = WithPartCalls(PlainExpr = Expr & AnswerPart)))
+           )
+         )
+         & Packed(Expr(Term = Claim(Law))) = Packed(Expr = WithPartCalls(PlainExpr = JoinedExprs(HalfExprs) & AnswerPart)))
+
+AnswerPart & Law -> PartLaw
+  Core = Claim(Law) when PartTitle(AnswerPart) = ""
+  Core = FirstTerm(Terms(Term = Claim(Law))) when PartTitle(AnswerPart) != ""
+  PartLaw = Law(
+    Law
+    & Claim = Term(
+        Expr = Piped(
+          Arguments = List(Skipped(Terms(Term = Core) & 1) & (Term -> Expr = Expr(Term)))
+          & Expr(Term = FirstTerm(Terms(Term = Core)))
+          & Title(Task = PartTask(AnswerPart))
+        )
+      )
+  )
+
+AnswerPart & Law -> RewrittenLaw
+  PartLaw = PartLaw(AnswerPart & Law)
+  PartTask = PartTask(AnswerPart)
+  RewrittenLaw = Law(
+    Law
+    & Answer = Term(Expr = PartAnswer(Expr(Term = Answer(Law)) & Task = PartTask))
+    & Claim = Term(
+        Expr = Replaced(
+          Expr(Term = Claim(Law = PartLaw))
+          & Original = Wrapped(Expr = JoinedExprs(HalfExprs = WalkedPieces) & Title = "List")
+          & Replacement = JoinedExprs(
+              HalfExprs = (WalkedExpr(WalkInput(Task(AnswerPart)))
+                 then Wrapped(Expr = JoinedExprs(HalfExprs = WalkedPieces) & Title = "List"))
+            )
+        )
+      )
+  )
+    when Length(WalkedPieces) = 1
+  RewrittenLaw = PartLaw when Length(WalkedPieces) != 1
+  WalkedPieces = WalkedPieces(WalkInput(Task = PartTask) & Law = PartLaw)
+
+AnswerPart & Laws -> PartLaws
+  PartLaws = Filtered(Laws & IsAboutPart(AnswerPart & Law))
+
+AnswerPart & PlainExpr -> WithPartCalls
+  WithPartCalls = Replaced(
+    Expr = AnswerPartExpr(AnswerPart)
+    & Original = InputAt(Index = WalkedPlace(WalkInput(Task(AnswerPart))) & Task(AnswerPart))
+    & Replacement = PlainExpr
+  )
+
+AnswerPart -> AnswerPartExpr
+  AnswerPartExpr = PartExpr(Expr = SelfCall(Task(AnswerPart)) & Title = PartTitle(AnswerPart))
+    when PartTitle(AnswerPart) != ""
+  AnswerPartExpr = SelfCall(Task(AnswerPart)) when PartTitle(AnswerPart) = ""
+
+AnswerPart -> PartCall
+  PartCall = Wrapped(Expr = SelfCall(Task = PartTask(AnswerPart)) & Title = PartTitle(AnswerPart))
+
+AnswerPart -> PartTask
+  PartTask = Task(
+    Task(AnswerPart)
+    & Arrow = Arrow(
+        Arrow(Task(AnswerPart))
+        & Type = TypeNamed(Title = "{Title(Task(AnswerPart))}{PartTitle(AnswerPart)}")
+      )
+    & Title = "{Title(Task(AnswerPart))}{PartTitle(AnswerPart)}"
+  )
+    when PartTitle(AnswerPart) != ""
+  PartTask = Task(AnswerPart) when PartTitle(AnswerPart) = ""
+
+AnswerPartExpr = Expr
+AnswerParts = List(AnswerPart)
+
+AnswerParts & Laws & Task -> PartFindings | Refusal
+  PartFindings = List() when First(AnswerParts) = Nothing
+  PartFindings = List(Walk) then PartFindings(AnswerParts = Skipped(AnswerParts & 1) & Laws & Task)
+    when First(AnswerParts) = AnswerPart
+  Walk = Walk(
+    Laws = List(
+      Filtered(PartLaws(AnswerPart & Laws) & IsJoinLaw(AnswerPart & Law) = False)
+      & (Law -> Law = RewrittenLaw(AnswerPart & Law))
+    )
+    & Ranks = List()
+    & Task = PartTask(AnswerPart)
+  )
+    when First(AnswerParts) = AnswerPart
+
+AnswerParts & Laws -> IsValidStrategy
+  IsValidStrategy
+    = ((Length(AnswerParts) != 1 | Length(Filtered(Laws & IsChoiceLaw(Law))) != 0)
+         & Folded(
+             AnswerParts
+             & Int = 0
+             & (AnswerPart & Int -> Int = Int + Length(PartLaws(AnswerPart & Laws)))
+           ) = Length(Laws)
+         & Length(
+             Filtered(
+               AnswerParts
+               & (Length(Filtered(PartLaws(AnswerPart & Laws) & IsBlank(Term = Answer(Law)))) != 1
+                    | Length(Filtered(PartLaws(AnswerPart & Laws) & IsJoinLaw(AnswerPart & Law)))
+                        != 1)
+             )
+           ) = 0)
+
+AnswerParts & Task -> PartItems
+  PartItems
+    = TaskItem(
+          Expr = Piped(
+            Arguments = List(Skipped(AnswerParts & 1) & (AnswerPart -> Expr = PartCall(AnswerPart)))
+            & Expr = JoinedExprs(
+                HalfExprs = List(Taken(AnswerParts & 1) & (AnswerPart -> Expr = PartCall(AnswerPart)))
+              )
+            & Title(Task)
+          )
+          & Task
+        )
+        then List(
+               AnswerParts
+               & (AnswerPart -> Item
+                   = HelperType(
+                       Title(Task = PartTask(AnswerPart))
+                       & Type = TypeNamed(Title = PartTitle(AnswerPart))
+                     )
+                 )
+             )
+    when Length(AnswerParts) != 1
+  PartItems = List() when Length(AnswerParts) = 1
+
+Expr & Task -> PartAnswer
+  PartAnswer = Expr(
+    Expr
+    & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1)
+         then Step(
+                Match = List(
+                  Match
+                  & (Arm -> Arm
+                      = Arm(Arm & Body = List(PartAnswer(Expr = OnlyExpr(Body(Arm)) & Task)))
+                    )
+                )
+              ))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & Step = Match
+  PartAnswer = WithTermAdded(Term(Expr) & Task)
+    when (At(Steps(Expr) & Length(Steps(Expr))) = Step & Step != Match)
+      | At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+
+FindingByParts = Finding
+HalfExprs = Arguments
+
+HalfExprs -> JoinedExprs
+  JoinedExprs = Expr when First(HalfExprs) = Expr & Length(HalfExprs) = 1
+  JoinedExprs = Piped(Arguments = Skipped(HalfExprs & 1) & Expr & Title = "Joined")
+    when First(HalfExprs) = Expr & Length(HalfExprs) != 1
+  JoinedExprs = WordExpr(Title = "List") when First(HalfExprs) = Nothing
+
+IsAboutPart = Bool
+IsChoiceLaw = Bool
+IsJoinLaw = Bool
+IsValidStrategy = Bool
+JoinedExprs = Expr
+
+Law -> IsChoiceLaw
+  Core = FirstTerm(Terms(Term = Claim(Law)))
+  IsChoiceLaw
+    = ((IsFiltering(KnownTerm = FirstTerm(Terms(Term = Core)) & Answer(Law)) = False
+            & Length(Terms(Term = Core)) = 1
+            & TermKind(Term = Answer(Law)) = MatchKind)
+         | Length(Terms(Term = Claim(Law))) != 1)
+
+Laws & Ranks & Rulebook & Task -> FindingByParts | Refusal
+  AnswerParts = AnswerParts(Rulebook & Task)
+  FindingByParts = Finding(
+    Items = (PartItems(AnswerParts & Task)
+       then Folded(
+              PartFindings
+              & Items = List(Item)()
+              & (Finding & Items -> Items = Items then Items(Finding))
+            ))
+    & Ranks = List(UnusedLaws & (Law -> Rank = Rank(Law)))
+  )
+    when IsValidStrategy(AnswerParts & Laws = UnusedLaws) & WalkedPlace(WalkInput(Task)) != 0
+  FindingByParts = Finding(Items = List() & Ranks = List())
+    when IsValidStrategy(AnswerParts & Laws = UnusedLaws) = False | WalkedPlace(WalkInput(Task)) = 0
+  PartFindings = PartFindings(AnswerParts & Laws = UnusedLaws & Task)
+    when IsValidStrategy(AnswerParts & Laws = UnusedLaws) & WalkedPlace(WalkInput(Task)) != 0
+  UnusedLaws = Filtered(
+    Laws
+    & (Contains(Contained = Rank(Law) & Ranks) = False
+         & IsMentioning(Expr(Term = Claim(Law)) & Title(Task)))
+  )
+
+PartAnswer = Expr
+PartCall = Expr
+PartFindings = List(Finding)
+PartItems = Items
+PartLaw = Law
+PartLaws = Laws
+PartTask = Task
+PartTitle = Title
+PlainExpr = Expr
+RewrittenLaw = Law
+
+Rulebook & Task -> AnswerParts
+  AnswerParts = List(AnswerPart(PartTitle = "" & Task)) when Factors(Rulebook & Task) = Nothing
+  AnswerParts = List(Factors & (Type -> AnswerPart = AnswerPart(PartTitle = Stem(Named(Type)) & Task)))
+    when Factors(Rulebook & Task) = Factors
+
+Rulebook & Task -> Factors | Nothing
+  Factors = Factors
+    when Item = Typedef
+      & Length(Factors) >= 2
+      & Shape(Typedef) = Factors
+      & Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
+  Nothing
+    when ((Item = Typedef & Length(Factors) < 2 & Shape(Typedef) = Factors)
+         | (Item = Typedef & Shape(Typedef) = Variants)
+         | Item != Typedef)
+      & Value(Key = Text(Title(Task)) & Map = Lexicon(Rulebook)) = Item
+
+SelfCall = Expr
+
+Task & Term -> WithTermAdded
+  WithTermAdded = Folded(
+    Terms(Term)
+    & WithTermAdded = SelfCall(Task)
+    & (Term & WithTermAdded -> WithTermAdded
+        = Piped(Arguments = List(Expr(Term)) & Expr = WithTermAdded & Title = "Append")
+      )
+  )
+    when TermKind(Term) = CallKind & Title(Term) = "List"
+  WithTermAdded = Piped(Arguments = List(Expr(Term)) & Expr = SelfCall(Task) & Title = "Joined")
+    when TermKind(Term) != CallKind | Title(Term) != "List"
+
+Task -> SelfCall
+  SelfCall = Piped(Arguments = Skipped(InputExprs(Task) & 1) & Expr = InputAt(Index = 1 & Task) & Title(Task))
+
+UnusedLaws = Laws
+WithPartCalls = Expr
+WithTermAdded = Expr

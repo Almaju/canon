@@ -1,0 +1,30 @@
+FoundAnswer = Formulas & SumText
+FoundBefore = List(FoundAnswer)
+Leftover = Span & SumText & TermSum
+
+Leftover & Notes -> SameTexts
+  SameTexts = Filtered(
+    List(Leftovers(Notes) & (Leftover -> SumText = SumText(Leftover)))
+    & (SumText = SumText(Leftover))
+  )
+
+Leftover & Notes -> WithLeftoverNoted
+  WithLeftoverNoted = Notes when Length(SameTexts(Notes & Leftover)) != 0
+  WithLeftoverNoted = Notes(Notes & Leftovers = (Leftovers(Notes) then Leftover))
+    when Length(SameTexts(Notes & Leftover)) = 0
+
+Leftovers = List(Leftover)
+Notes = FoundBefore & Leftovers
+SameTexts = List(SumText)
+
+Span & TermSum -> Leftover
+  Leftover = Leftover(
+    SumText = "{SumTextOf(TermSum)} {NumberText(FormulaNumber = Least(Span))}{
+      NumberText(FormulaNumber = Highest(Span))
+    }"
+    & TermSum
+    & Span
+  )
+
+SumText = Text
+WithLeftoverNoted = Notes

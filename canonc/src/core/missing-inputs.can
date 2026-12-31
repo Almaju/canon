@@ -1,0 +1,54 @@
+Chain & FirstKind & Head & InputKinds & IsPrimitive & Kind & KindText & Kinds & Known & Pass & Passes & Simple & Success & Title from kinds
+Fault & HeaderText & JoinedText & Mark & Message & Node & Texts from written
+
+Chain & Kind -> IsReceived
+  IsReceived
+    = ((Contains(Contained = Kind & Chain)
+            & Head(Kind) != ""
+            & IsPrimitive(Title(Head(Kind))) = False)
+         | Kind = FirstKind(Kinds = Chain))
+
+Chain & Kinds -> MissingKinds
+  MissingKinds = Kind then MissingKinds(Chain & Kinds = Skipped(Kinds & 1))
+    when First(Kinds) = Kind & IsReceived(Chain & Kind) = False
+  MissingKinds = List() when First(Kinds) = Nothing
+  MissingKinds = Skipped(Kinds & 1) when First(Kinds) = Kind & IsReceived(Chain & Kind)
+
+Chain & Pass & Title -> IsPartial
+  IsPartial
+    = (Contains(Contained = Kind(Simple(Title)) & InputKinds(Passage(Pass))) = False
+         & Length(MissingKinds) != 0
+         & Length(MissingKinds) != Length(InputKinds(Passage(Pass))))
+  MissingKinds = MissingKinds(Chain & Kinds = InputKinds(Passage(Pass)))
+
+IsPartial = Bool
+IsReceived = Bool
+
+Kind & Node & Setting & Title -> MissingInputs
+  Chain = Chain(Glossary(Setting) & Kind = Success(Kind))
+  MissingInputs = List(
+    Fault(
+      Message = "a `{Title}` from a `{KindText(Kind)}` misses {
+        JoinedText(
+          Mark = " and "
+          & Texts = List(
+              MissingKinds(Chain & Kinds = InputKinds(Passage(Pass)))
+              & (Kind -> Text = "`{KindText(Kind)}`")
+            )
+        )
+      }: there is `{HeaderText(Passage(Pass))}`"
+      & Node
+    )
+  )
+    when Contains(Contained = Kind(Simple(Title)) & Chain) = False
+      & First(PartialPasses) = Pass
+      & IsLaw(Setting) = False
+  MissingInputs = List()
+    when Contains(Contained = Kind(Simple(Title)) & Chain)
+      | First(PartialPasses) = Nothing
+      | IsLaw(Setting)
+  PartialPasses = Filtered(Passes(Known(Title & Vocabulary(Glossary(Setting)))) & IsPartial(Chain & Pass & Title))
+
+MissingInputs = Traces
+MissingKinds = List(Kind)
+PartialPasses = Passes

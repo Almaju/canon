@@ -1,0 +1,100 @@
+ArgumentNames = List(Named)
+
+ArgumentNames & Inputs & Stem -> HasTooMany
+  HasTooMany = (Length(Filtered(ArgumentNames & (Named = Stem)))
+     > Length(Filtered(Inputs & IsOtherStem(Named = Named(Type) & Stem))))
+
+ArgumentNames & Inputs -> HasRoom
+  HasRoom
+    = (HasTooMany(ArgumentNames & Inputs & Stem = "List") = False
+         & HasTooMany(ArgumentNames & Inputs & Stem = "Option") = False
+         & HasTooMany(ArgumentNames & Inputs & Stem = "Result") = False)
+
+Arguments -> ArgumentNames
+  ArgumentNames = List(
+    Arguments
+    & (Expr -> Named
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Arrow
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Datum
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Decimal
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Markup
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Number
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Quoted
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Template
+        Named = "" when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Field
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Match
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Method
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = Try
+        Named = Container(Type(Call))
+          when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+        Named = Container(Type(Call)) when First(Reversed(Steps(Expr))) = Step & Step = Call
+      )
+  )
+
+Arguments -> KnownLabels
+  KnownLabels = List(
+    Arguments
+    & (Expr -> Named
+        Named = ""
+          when First(Reversed(Steps(Expr))) = Nothing
+            & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Match | Method | Try)
+        Named = Container(Type(Call))
+          when Container(Type(Call)) != ""
+            & First(Reversed(Steps(Expr))) = Nothing
+            & Operand(Expr) = Call
+        Named = Container(Type(Call))
+          when Container(Type(Call)) != "" & First(Reversed(Steps(Expr))) = Step & Step = Call
+        Named = FieldLabel(Field) when First(Reversed(Steps(Expr))) = Step & Step = Field
+        Named = Named(Type(Call))
+          when Container(Type(Call)) = "" & First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+        Named = Named(Type(Call))
+          when Container(Type(Call)) = "" & First(Reversed(Steps(Expr))) = Step & Step = Call
+        Named = Word when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
+      )
+  )
+
+Arguments -> Labels
+  Labels = List(
+    Arguments
+    & (Expr -> Named
+        Named = ""
+          when First(Reversed(Steps(Expr))) = Nothing
+            & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template)
+        Named = "" when First(Reversed(Steps(Expr))) = Step & Step = (Match | Method | Try)
+        Named = Field when First(Reversed(Steps(Expr))) = Step & Step = Field
+        Named = Named(Type(Call)) when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+        Named = Named(Type(Call)) when First(Reversed(Steps(Expr))) = Step & Step = Call
+        Named = Word when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Word
+      )
+  )
+
+Catalog & Items & Named -> ContainerName
+  ContainerName = "" when Stem != ("List" | "Option" | "Result")
+  ContainerName = Stem when Stem = ("List" | "Option" | "Result")
+  Stem = Stem(Named = Origin(Catalog & Items & Named))
+
+Container = Named
+ContainerName = Named
+
+Field -> FieldLabel
+  FieldLabel = "" when Byte < 65 & ByteAt(Field & 1) = Byte
+  FieldLabel = "" when ByteAt(Field & 1) = Nothing
+  FieldLabel = Field when Byte >= 65 & ByteAt(Field & 1) = Byte
+
+FieldLabel = Named
+HasRoom = Bool
+HasTooMany = Bool
+IsOtherStem = Bool
+KnownLabels = List(Named)
+Labels = List(Named)
+
+Named & Stem -> IsOtherStem
+  IsOtherStem = (Stem(Named) != ("List" | "Option" | "Result") | Stem(Named) = Stem)
+
+Type -> Container
+  Container = "" when Named(Type) != ("Err" | "List" | "None" | "Ok" | "Some")
+  Container = "List" when Named(Type) = "List"
+  Container = "Option" when Named(Type) = ("None" | "Some")
+  Container = "Result" when Named(Type) = ("Err" | "Ok")

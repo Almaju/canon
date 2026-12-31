@@ -1,0 +1,79 @@
+ChildNodes & Condition & Decimal & Declared & Example & Item & Items & Law & Laws & Left & Measurand & Measure & Named & Node & Nodes & Passage & Right & Swap & Swapped & SwappedCondition & SwappedLaw & Swaps & UnitDefinition from written
+Nested from decision
+
+Item & Swaps -> WithSwaps
+  WithSwaps = Declared(Declared & Condition = SwappedCondition(Condition(Declared) & Swaps))
+    when Item = Declared
+  WithSwaps = Example(
+    Left = Swapped(Node = Left(Example) & Swaps)
+    & Right = Swapped(Node = Right(Example) & Swaps)
+  )
+    when Item = Example
+  WithSwaps = Passage(Passage & Laws = List(Laws(Passage) & (Law -> Law = SwappedLaw(Law & Swaps))))
+    when Item = Passage
+
+Item & UnitTable -> MeasuredItem
+  MeasuredItem = WithSwaps(Item & Swaps = UnitSwaps(Nodes = ItemNodes(Item) & UnitTable))
+
+Item -> ItemNodes
+  ItemNodes = ChildNodes(Node = Passage) when Item = Passage
+  ItemNodes = Left(Example) then Right(Example) when Item = Example
+  ItemNodes = List() when Condition(Declared) = Nothing & Item = Declared
+  ItemNodes = List(Node) when Condition(Declared) = Node & Item = Declared
+
+ItemNodes = List(Node)
+
+Items & UnitTable -> MeasuredItems
+  MeasuredItems = List(Items & (Item -> Item = MeasuredItem(Item & UnitTable)))
+
+Items -> UnitTable
+  UnitTable = Folded(
+    Items
+    & UnitTable = Map(Text & Measure)()
+    & (Item & UnitTable -> UnitTable
+        UnitTable = Folded(
+          UnitDefinitions(Declared)
+          & UnitTable
+          & (UnitDefinition & UnitTable -> UnitTable
+              UnitTable = Inserted(
+                Key = Text(Unit(UnitDefinition))
+                & Map = UnitTable
+                & Value = UnitMeasure(Named(Declared) & UnitDefinition)
+              )
+                when Contains(Key = Text(Unit(UnitDefinition)) & UnitTable) = False
+              UnitTable = UnitTable when Contains(Key = Text(Unit(UnitDefinition)) & UnitTable)
+            )
+        )
+          when Item = Declared
+        UnitTable = UnitTable when Item = (Example | Passage)
+      )
+  )
+
+Measure & UnitMeasure -> MeasuredNode
+  MeasuredNode = Node(Measure(Measure & Holds(UnitMeasure) & Measurand(UnitMeasure) & Unit(UnitMeasure)))
+
+MeasuredItem = Item
+MeasuredItems = Items
+MeasuredNode = Node
+
+Named & UnitDefinition -> UnitMeasure
+  UnitMeasure = Measure(Decimal = "1" & Holds(UnitDefinition) & Measurand = Named & Unit(UnitDefinition))
+
+Nodes & UnitTable -> UnitSwaps
+  UnitSwaps = Folded(
+    Nested(Nodes)
+    & UnitSwaps = List(Swap)()
+    & (Node & UnitSwaps -> UnitSwaps
+        UnitSwaps
+          = UnitSwaps then Swap(Left = Node & Right = MeasuredNode(Measure & UnitMeasure = Value))
+          when Node = Measure & Value(Key = Text(Unit(Measure)) & UnitTable) = Value
+        UnitSwaps = UnitSwaps
+          when Node = Measure & Value(Key = Text(Unit(Measure)) & UnitTable) = Nothing
+        UnitSwaps = UnitSwaps when Node != Measure
+      )
+  )
+
+UnitMeasure = Measure
+UnitSwaps = List(Swap)
+UnitTable = Map(Text & Measure)
+WithSwaps = Item

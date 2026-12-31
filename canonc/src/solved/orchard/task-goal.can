@@ -1,0 +1,175 @@
+CallKind & FirstTerm & Index & IsTrue & Law & Laws & NumberKind & NumberOf & PackedTerm & PackedTerms & PartKind & Ranks & Refusal & Rulebook & Task & Term & Terms from solved
+Number & Stem & Type from canonc
+Title from kinds
+
+AddedNotion = Term
+AllBounds = BoundNotes
+BareContext = ViewContext
+BoundKind = Text
+BoundNoted = BoundNotes
+BoundNotes = GapClaims & IsDistinct & OrderField & Ranks
+
+BoundNotes & Law & ViewContext -> BoundNoted | Refusal
+  BoundKind = BoundKind(Law)
+  BoundNoted = BoundNotes when BoundKind = ""
+  BoundNoted = BoundNotes(
+    BoundNotes
+    & GapClaims = (GapClaims(BoundNotes) then GapClaim(Terms(Term = Claim(Law))))
+    & Ranks = (Ranks(BoundNotes) then Rank(Law))
+  )
+    when BoundKind = "gap"
+  BoundNoted = BoundNotes(
+    BoundNotes
+    & OrderField = OrderField(ViewContext & EntryWords(Meaning))
+    & Ranks = (Ranks(BoundNotes) then Rank(Law))
+  )
+    when BoundKind = "ascending" & MeaningKind(Meaning) = "list"
+  BoundNoted = BoundNotes(BoundNotes & IsDistinct = True & Ranks = (Ranks(BoundNotes) then Rank(Law)))
+    when BoundKind = "distinct" & MeaningKind(Meaning) = "list"
+  Meaning = Meaning(KeyCase = "" & ViewContext & Term = FirstTerm(Terms(Term = Claim(Law))))
+    when BoundKind = ("ascending" | "distinct")
+  Refusal = "cannot use {LawMark(Law)}"
+    when BoundKind = ("ascending" | "distinct") & MeaningKind(Meaning) != "list"
+  Refusal = "cannot use {LawMark(Law)}" when BoundKind != ("" | "ascending" | "distinct" | "gap")
+
+BoundNotes & Laws & ViewContext -> AllBounds | Refusal
+  AllBounds = AllBounds(
+    BoundNotes = BoundNoted(BoundNotes & ViewContext & Law)
+    & ViewContext
+    & Laws = Skipped(Laws & 1)
+  )
+    when First(Laws) = Law
+  AllBounds = BoundNotes when First(Laws) = Nothing
+
+BoundNotes & ViewContext -> OrderedContext | Refusal
+  OrderedContext = ViewContext(ViewContext & IsDistinct = False & IsSorted = True)
+    when IsDistinct(BoundNotes) & OrderField(BoundNotes) != ""
+  OrderedContext = ViewContext(ViewContext & IsDistinct(BoundNotes) & IsSorted = False)
+    when OrderField(BoundNotes) = ""
+  Refusal = "{CollectionName(ViewContext)}: nothing says whether a key may appear twice, add Distinct"
+    when IsDistinct(BoundNotes) = False & OrderField(BoundNotes) != ""
+
+CheckedGap = SizeGap
+
+CollectionName & GapClaims -> CheckedGap | Refusal
+  CheckedGap = SizeGap(GapClaims) when First(OneSided) = Nothing & SizeGap(GapClaims) != 0
+  OneSided = Filtered(GapClaims & IsMirrored(GapClaim & GapClaims) = False)
+  Refusal = "{CollectionName}: nothing bounds {Upper(GapClaim)} by {Lower(GapClaim)} the same way"
+    when First(OneSided) = GapClaim
+  Refusal = "{CollectionName}: only collections of some sizes are that balanced, allow a gap of 1"
+    when First(OneSided) = Nothing & SizeGap(GapClaims) = 0
+
+CollectionName & Rulebook & Task -> IsServing
+  IsServing = (Length(
+     Filtered(
+       (InputTypes(Task) then Type(Arrow(Task)))
+       & IsCarrying(CollectionName & Rulebook & Type)
+     )
+   ) != 0)
+
+CollectionName & Rulebook & Title -> BareContext
+  BareContext = ViewContext(
+    CollectionName
+    & IsDistinct = False
+    & IsSorted = False
+    & JoinedFields = List()
+    & Rulebook
+    & Title
+  )
+
+CollectionName & Rulebook & Type -> IsCarrying
+  IsCarrying
+    = (IsAliasOf(
+           Title = Stem(Named(Type))
+           & ViewContext = BareContext(CollectionName & Rulebook & Title = "")
+         )
+         | Text(Stem(Named(Type))) = CollectionName)
+
+EntryWords & ViewContext -> OrderField
+  FirstField = PackedTerm(Index = 1 & PackedTerms = EntryWords)
+  OrderField = FirstField
+    when FirstField != CollectionName(ViewContext)
+      & IsGroup(Text = FirstField) = False
+      & Length(EntryWords) = 1
+  OrderField = PackedTerm(Index = 1 & PackedTerms = JoinedFields(ViewContext))
+    when FirstField = CollectionName(ViewContext) | IsGroup(Text = FirstField) | Length(EntryWords) != 1
+
+GapClaim = Lower & Number & Upper
+
+GapClaim & GapClaims -> IsMirrored
+  Highest = Upper(GapClaim)
+  IsMirrored = (Length(
+     Filtered(
+       GapClaims
+       & (Lower(GapClaim) = Highest & Number(GapClaim) = Reach & Upper(GapClaim) = Lowest)
+     )
+   ) != 0)
+  Lowest = Lower(GapClaim)
+  Reach = Number(GapClaim)
+
+GapClaims = List(GapClaim)
+
+GapClaims -> SizeGap
+  SizeGap = 0 - 1 when First(GapClaims) = Nothing
+  SizeGap = Number(GapClaim) when First(GapClaims) = GapClaim
+
+IsCarrying = Bool
+IsGapped = Bool
+IsMirrored = Bool
+IsServing = Bool
+
+Law -> BoundKind
+  BoundKind = ""
+    when IsTrue(Term = Answer(Law))
+      & TermKind(Term = Claim(Law)) = CallKind
+      & Title(Term = Claim(Law)) != ("Ascending" | "Distinct" | "Le")
+  BoundKind = "" when IsTrue(Term = Answer(Law)) = False | TermKind(Term = Claim(Law)) != CallKind
+  BoundKind = "ascending"
+    when IsTrue(Term = Answer(Law))
+      & TermKind(Term = Claim(Law)) = CallKind
+      & Title(Term = Claim(Law)) = "Ascending"
+  BoundKind = "distinct"
+    when IsTrue(Term = Answer(Law))
+      & TermKind(Term = Claim(Law)) = CallKind
+      & Title(Term = Claim(Law)) = "Distinct"
+  BoundKind = "gap"
+    when IsGapped(Terms(Term = Claim(Law)))
+      & IsTrue(Term = Answer(Law))
+      & TermKind(Term = Claim(Law)) = CallKind
+      & Title(Term = Claim(Law)) = "Le"
+  BoundKind = "wrong"
+    when IsGapped(Terms(Term = Claim(Law))) = False
+      & IsTrue(Term = Answer(Law))
+      & TermKind(Term = Claim(Law)) = CallKind
+      & Title(Term = Claim(Law)) = "Le"
+
+Lower = Text
+OneSided = GapClaims
+OrderField = Text
+OrderedContext = ViewContext
+SizeGap = Int
+TaskGoal = Goal & Task
+TaskGoals = List(TaskGoal)
+
+Terms -> GapClaim
+  AddedNotion = LastTerm(Terms)
+  GapClaim = GapClaim(
+    Lower = Title(Term = FirstTerm(Terms(Term = FirstTerm(Terms))))
+    & Number = NumberOf(Term = LastTerm(Terms(Term = AddedNotion)))
+    & Upper = Title(Term = FirstTerm(Terms(Term = FirstTerm(Terms(Term = AddedNotion)))))
+  )
+
+Terms -> IsGapped
+  AddedNotion = LastTerm(Terms)
+  IsGapped
+    = (Length(Terms(Term = AddedNotion)) = 2
+         & Length(Terms) = 2
+         & TermKind(Term = AddedNotion) = CallKind
+         & TermKind(Term = FirstTerm(Terms(Term = AddedNotion))) = CallKind
+         & TermKind(Term = FirstTerm(Terms(Term = FirstTerm(Terms(Term = AddedNotion))))) = PartKind
+         & TermKind(Term = FirstTerm(Terms(Term = FirstTerm(Terms)))) = PartKind
+         & TermKind(Term = FirstTerm(Terms)) = CallKind
+         & TermKind(Term = LastTerm(Terms(Term = AddedNotion))) = NumberKind
+         & Title(Term = AddedNotion) = "Sum")
+
+Upper = Text

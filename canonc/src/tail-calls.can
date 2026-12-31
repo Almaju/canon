@@ -1,0 +1,38 @@
+Body -> TailCalls
+  TailCalls = Body when First(Reversed(Body)) = Nothing
+  TailCalls = Body(Taken(Body & Length(Body) - 1) then TailExpr(Expr))
+    when First(Reversed(Body)) = Expr
+
+Expr -> TailExpr
+  TailExpr = Expr
+    when First(Reversed(Steps(Expr))) = Nothing
+      & Operand(Expr) = (Arrow | Datum | Decimal | Markup | Number | Quoted | Template | Word)
+  TailExpr = Expr(Expr & Operand = Call(Call & Type(Type(Call) & Exponent = 0)))
+    when First(Reversed(Steps(Expr))) = Nothing & Operand(Expr) = Call
+  TailExpr = Expr(Expr & Steps = (Taken(Steps(Expr) & Length(Steps(Expr)) - 1) then TailStep(Step)))
+    when First(Reversed(Steps(Expr))) = Step
+
+Found & Scope & Type -> Opcode
+  Opcode = List(16)
+    when (Exponent(Type) != 0 | Named(Type(Arrow(Found))) != ResultName(Scope))
+      & Text(HexText(Code = ValueTypes))
+          != Text(
+               HexText(Code = ValueTypes(Catalog(Scope) & Items(Scope) & Named = ResultName(Scope)))
+             )
+  Opcode = List(18) when Exponent(Type) = 0 & Named(Type(Arrow(Found))) = ResultName(Scope)
+  Opcode = List(20)
+    when (Exponent(Type) != 0 | Named(Type(Arrow(Found))) != ResultName(Scope))
+      & Text(HexText(Code = ValueTypes)) = Text(HexText(Code = ValueTypes(Catalog(Scope) & Items(Scope) & Named = ResultName(Scope))))
+  ValueTypes = ValueTypes(Catalog(Scope) & Items(Scope) & Named(Type(Arrow(Found))))
+
+Opcode = Code
+
+Step -> TailStep
+  TailStep = Step when Step = (Field | Method | Try)
+  TailStep = Step(Call(Call & Type(Type(Call) & Exponent = 0))) when Step = Call
+  TailStep = Step(Match(List(Arms = Match & (Arm -> Arm = Arm(Arm & Body = TailCalls(Body(Arm)))))))
+    when Step = Match
+
+TailCalls = Body
+TailExpr = Expr
+TailStep = Step

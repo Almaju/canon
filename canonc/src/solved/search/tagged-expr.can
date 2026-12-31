@@ -1,12 +1,12 @@
 Arrow & Call & Expr & Field & Number & Operand & Quoted & Stem & Step & Steps & Type & Word from canonc
 Title from kinds
-Turned from solved
+Wrapped from solved
 
 EndName = Title
 
 Expr & Title & Type -> TaggedExpr
   TaggedExpr = Expr when Text(OwnName(Expr & Type)) = Text(Title)
-  TaggedExpr = Turned(Expr & Title) when Text(OwnName(Expr & Type)) != Text(Title)
+  TaggedExpr = Wrapped(Expr & Title) when Text(OwnName(Expr & Type)) != Text(Title)
 
 Expr & Type -> OwnName
   OwnName = EndName(Expr)

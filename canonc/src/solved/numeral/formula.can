@@ -1,0 +1,90 @@
+ClosingMark = Text
+ConstantFormula = Formula
+
+Form
+  = CallForm
+      | DigitAhead
+      | DivideForm
+      | FirstDigitForm
+      | InputForm
+      | LeftoverForm
+      | LessThanForm
+      | MinusForm
+      | NoDigits
+      | NumberForm
+      | OtherDigitsForm
+      | PlusForm
+      | PowerForm
+      | TimesForm
+      | TruthForm
+
+Form & FormulaNumber & Formulas -> Formula
+  Formula = Formula(
+    FormulaSize = Folded(
+      Formulas
+      & FormulaSize = 1
+      & (Formula & FormulaSize -> FormulaSize = FormulaSize + FormulaSize(Formula))
+    )
+    & Formulas
+    & Form
+    & FormulaText = "{KindLetter(Form)}{NumberText(FormulaNumber)}{FormulasText(Formulas)}{ClosingMark(Form)}"
+    & FormulaNumber
+  )
+
+Form & FormulaNumber -> LeafFormula
+  LeafFormula = Formula(Formulas = List() & Form & FormulaNumber)
+
+Form & LeftSide & RightSide -> PairFormula
+  PairFormula = Formula(FormulaNumber = 0 & Form & Formulas = (LeftSide then RightSide))
+
+Form -> ClosingMark
+  ClosingMark = "!" when Form = CallForm
+  ClosingMark = "" when Form != CallForm
+
+Form -> KindLetter
+  KindLetter = "a" when Form = NumberForm
+  KindLetter = "b" when Form = InputForm
+  KindLetter = "c" when Form = FirstDigitForm
+  KindLetter = "d" when Form = OtherDigitsForm
+  KindLetter = "e" when Form = NoDigits
+  KindLetter = "f" when Form = DigitAhead
+  KindLetter = "g" when Form = PlusForm
+  KindLetter = "h" when Form = MinusForm
+  KindLetter = "i" when Form = TimesForm
+  KindLetter = "j" when Form = DivideForm
+  KindLetter = "k" when Form = LeftoverForm
+  KindLetter = "l" when Form = CallForm
+  KindLetter = "m" when Form = PowerForm
+  KindLetter = "n" when Form = LessThanForm
+  KindLetter = "o" when Form = TruthForm
+
+Formula = Form & FormulaNumber & FormulaSize & FormulaText & Formulas
+FormulaNumber = Int
+
+FormulaNumber -> ConstantFormula
+  ConstantFormula = LeafFormula(Form = NumberForm & FormulaNumber)
+
+FormulaNumber -> NumberText
+  NumberText = "-{Padded(Int = FormulaNumber + 9223372036854775807 & Width = 19)}"
+    when FormulaNumber < 0
+  NumberText = "p{Padded(Int = FormulaNumber & Width = 19)}" when FormulaNumber > 9
+  NumberText = "{FormulaNumber}" when 0 <= FormulaNumber <= 9
+
+FormulaSize = Int
+FormulaText = Text
+Formulas = List(Formula)
+
+Formulas -> FormulasText
+  FormulasText = Folded(
+    Formulas
+    & FormulasText = ""
+    & (Formula & FormulasText -> FormulasText = "{FormulasText}{FormulaText(Formula)}")
+  )
+
+FormulasText = Text
+KindLetter = Text
+LeafFormula = Formula
+LeftSide = Formula
+NumberText = Text
+PairFormula = Formula
+RightSide = Formula

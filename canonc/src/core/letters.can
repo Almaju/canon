@@ -1,15 +1,18 @@
 Applied & InnerKinds & IsLetter & Kind & Kinds from kinds
 
-Kind -> Letters
-  Letters = List(Title(Applied)) when IsLetter(Title(Applied)) & Kind = Applied
-  Letters = Pooled(Kinds = InnerKinds(Kind)) when Kind != Applied
-  Letters = Pooled(Kinds = Kinds(Applied)) when IsLetter(Title(Applied)) = False & Kind = Applied
+AllLetters = List(Text)
 
-Kinds -> Pooled
-  Pooled = List() when First(Kinds) = Nothing
-  Pooled = Rest then Filtered(Letters(Kind) & Contains(Contained = Text & Rest) = False)
+Kind -> Letters
+  Letters = AllLetters(Kinds = InnerKinds(Kind)) when Kind != Applied
+  Letters = AllLetters(Kinds = Kinds(Applied))
+    when IsLetter(Title(Applied)) = False & Kind = Applied
+  Letters = List(Title(Applied)) when IsLetter(Title(Applied)) & Kind = Applied
+
+Kinds -> AllLetters
+  AllLetters
+    = LaterLetters then Filtered(Letters(Kind) & Contains(Contained = Text & LaterLetters) = False)
     when First(Kinds) = Kind
-  Rest = Pooled(Kinds = Skipped(Kinds & 1))
+  AllLetters = List() when First(Kinds) = Nothing
+  LaterLetters = AllLetters(Kinds = Skipped(Kinds & 1))
 
 Letters = List(Text)
-Pooled = List(Text)

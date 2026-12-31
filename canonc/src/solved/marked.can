@@ -1,41 +1,45 @@
 Arguments & Arm & Arrow & Body & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Operand & Pattern & Patterns & Piece & Pieces & Quoted & Stem & Step & Steps & Template & Type & Variant & Word & Words from canonc
-Texts & Worded from core
+Texts & WordExpr from core
 Title from kinds
 
-Arm & Marks -> Badged
-  Badged = Arm(
+Arm & Marks -> MarkedArm
+  MarkedArm = Arm(
     Arm
-    & Body = Stamped(Expressions = Body(Arm) & Marks = Unbound(Marks & Texts = Caught(Patterns(Arm))))
+    & Body = MarkedExprs(
+        Expressions = Body(Arm)
+        & Marks = FreeMarks(Marks & Texts = PatternTitles(Patterns(Arm)))
+      )
   )
-
-Badged = Arm
-Beginning = Expr
-Caught = Texts
 
 Expr & Marks -> Marked
-  Beginning = Labelled(Marks & Operand(Expr))
   Marked = Expr(
-    Beginning
-    & Steps = (Steps(Beginning) then List(Steps(Expr) & (Step -> Step = Trodden(Marks & Step))))
+    MarkedOperand
+    & Steps = (Steps(MarkedOperand) then List(Steps(Expr) & (Step -> Step = MarkedStep(Marks & Step))))
   )
+  MarkedOperand = OperandMarked(Marks & Operand(Expr))
 
 Expressions = Arguments
 
-Expressions & Marks -> Stamped
-  Stamped = List(Expressions & (Expr -> Expr = Marked(Expr & Marks)))
+Expressions & Marks -> MarkedExprs
+  MarkedExprs = List(Expressions & (Expr -> Expr = Marked(Expr & Marks)))
 
-Labelled = Expr
+FreeMarks = Marks
 Marked = Expr
+MarkedArm = Arm
+MarkedExprs = Arguments
+MarkedOperand = Expr
+MarkedPieces = Pieces
+MarkedStep = Step
 Marks = Texts
 
-Marks & Operand -> Labelled
-  Labelled = Expr(
+Marks & Operand -> OperandMarked
+  OperandMarked = Expr(
     Operand(
       Arrow = Arrow(
         Arrow
-        & Body = Stamped(
+        & Body = MarkedExprs(
             Expressions = Body(Arrow)
-            & Marks = Unbound(
+            & Marks = FreeMarks(
                 Marks
                 & Texts = List(Inputs(Arrow) & (Type -> Text = Text(Stem(Named(Type)))))
               )
@@ -45,25 +49,25 @@ Marks & Operand -> Labelled
     & Steps = List()
   )
     when Operand = Arrow
-  Labelled = Expr(
-    Operand(Call = Call(Call & Arguments = Stamped(Expressions = Arguments(Call) & Marks)))
+  OperandMarked = Expr(
+    Operand(Call = Call(Call & Arguments = MarkedExprs(Expressions = Arguments(Call) & Marks)))
     & Steps = List()
   )
     when Operand = Call
-  Labelled = Expr(Operand & Steps = List()) when Operand = (Decimal | Number | Quoted)
-  Labelled = Expr(Operand(Datum = Strewn(Marks & Pieces = Datum)) & Steps = List())
+  OperandMarked = Expr(Operand & Steps = List()) when Operand = (Decimal | Number | Quoted)
+  OperandMarked = Expr(Operand(Datum = MarkedPieces(Marks & Pieces = Datum)) & Steps = List())
     when Operand = Datum
-  Labelled = Expr(Operand(Markup = Strewn(Marks & Pieces = Markup)) & Steps = List())
+  OperandMarked = Expr(Operand(Markup = MarkedPieces(Marks & Pieces = Markup)) & Steps = List())
     when Operand = Markup
-  Labelled = Expr(Operand(Template = Strewn(Marks & Pieces = Template)) & Steps = List())
+  OperandMarked = Expr(Operand(Template = MarkedPieces(Marks & Pieces = Template)) & Steps = List())
     when Operand = Template
-  Labelled = Worded(Title = "@{Word}")
+  OperandMarked = WordExpr(Title = "@{Word}")
     when Contains(Contained = Text(Word) & Marks) & Operand = Word
-  Labelled = Worded(Title = Word)
+  OperandMarked = WordExpr(Title = Word)
     when Contains(Contained = Text(Word) & Marks) = False & Operand = Word
 
-Marks & Pieces -> Strewn
-  Strewn = List(
+Marks & Pieces -> MarkedPieces
+  MarkedPieces = List(
     Pieces
     & (Piece -> Piece
         Piece = Piece when Piece = Words
@@ -71,32 +75,30 @@ Marks & Pieces -> Strewn
       )
   )
 
-Marks & Step -> Trodden
-  Trodden = Step when Step = (Field | Try)
-  Trodden = Step(Call = Call(Call & Arguments = Stamped(Expressions = Arguments(Call) & Marks)))
+Marks & Step -> MarkedStep
+  MarkedStep = Step when Step = (Field | Try)
+  MarkedStep = Step(Call = Call(Call & Arguments = MarkedExprs(Expressions = Arguments(Call) & Marks)))
     when Step = Call
-  Trodden = Step(Match = List(Match & (Arm -> Arm = Badged(Arm & Marks)))) when Step = Match
-  Trodden = Step(Method = Method(Method & Arguments = Stamped(Expressions = Arguments(Method) & Marks)))
+  MarkedStep = Step(Match = List(Match & (Arm -> Arm = MarkedArm(Arm & Marks)))) when Step = Match
+  MarkedStep = Step(Method = Method(Method & Arguments = MarkedExprs(Expressions = Arguments(Method) & Marks)))
     when Step = Method
 
-Marks & Texts -> Unbound
-  Unbound = Filtered(Marks & Contains(Contained = Text & Texts) = False)
+Marks & Texts -> FreeMarks
+  FreeMarks = Filtered(Marks & Contains(Contained = Text & Texts) = False)
 
-Patterns -> Caught
-  Caught = Folded(
+OperandMarked = Expr
+PatternTitles = Texts
+
+Patterns -> PatternTitles
+  PatternTitles = Folded(
     Patterns
-    & Caught = List(Text)()
-    & (Caught & Pattern -> Caught
-        Caught
-          = Caught
+    & PatternTitles = List(Text)()
+    & (Pattern & PatternTitles -> PatternTitles
+        PatternTitles
+          = PatternTitles
               then Text(Stem(Named(Type = Variant)))
               then List(Types(Type = Variant) & (Type -> Text = Text(Named(Type))))
           when Pattern = Variant
-        Caught = Caught when Pattern = (Number | Quoted)
+        PatternTitles = PatternTitles when Pattern = (Number | Quoted)
       )
   )
-
-Stamped = Arguments
-Strewn = Pieces
-Trodden = Step
-Unbound = Marks

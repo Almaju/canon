@@ -1,0 +1,232 @@
+Conditional & Index & Indexes & Otherwise & Refusal & Then & WithNumber from solved
+Expr & Number from canonc
+Title from kinds
+WordExpr from core
+
+ArmRank = Int
+
+ArmRank & ArmRanks & ArmSoFar & RangeSet -> SameArm
+  SameArm = 0 - 2 when ArmSoFar != 0 - 1 & ArmSoFar != ArmRank
+  SameArm = SharedArm(RangeSet & ArmRanks & ArmSoFar = ArmRank)
+    when ArmSoFar = 0 - 1 | ArmSoFar = ArmRank
+
+ArmRank & ByteArms & OtherwiseExpr -> ByteChoice
+  ByteChoice = Expr(ByteArm) when At(ByteArms & ArmRank) = ByteArm
+  ByteChoice = OtherwiseExpr when At(ByteArms & ArmRank) = Nothing
+
+ArmRanks = List(ArmRank)
+
+ArmRanks & ArmSoFar & RangeSet -> SharedArm
+  SharedArm = ArmSoFar when RangeSet = 0
+  SharedArm = SameArm(ArmRanks = Skipped(ArmRanks & 1) & ArmRank & RangeSet = Quotient(RangeSet & 2) & ArmSoFar)
+    when First(ArmRanks) = ArmRank & RangeSet != 0 & Remainder(RangeSet & 2) != 0
+  SharedArm = SharedArm(ArmRanks = Skipped(ArmRanks & 1) & RangeSet = Quotient(RangeSet & 2) & ArmSoFar)
+    when (First(ArmRanks) = Nothing | Remainder(RangeSet & 2) = 0) & RangeSet != 0
+
+ArmSoFar = Int
+BestTree = TestTree & TestTrees
+
+BestTree & ByteTest & RangeSet & TestChoices -> WithTestTried
+  TreesFor = TreesFor(
+    RangeSet = TrueRanges
+    & TestChoices
+    & TestTrees = TreesFor(RangeSet = RangeSet - TrueRanges & TestChoices & TestTrees(BestTree))
+  )
+  TrueRanges = TrueRanges(ByteTest & RangeSet)
+  WithTestTried = BestTree when TrueRanges = 0 | TrueRanges = RangeSet
+  WithTestTried = BestTree(
+    TestTree = BetterTree(
+      TestTree(BestTree)
+      & NewTree = NewTree(
+          WhenFalse = TestTree(RangeSet = RangeSet - TrueRanges & TestTrees = TreesFor)
+          & WhenTrue = TestTree(RangeSet = TrueRanges & TestTrees = TreesFor)
+          & ByteTest
+        )
+    )
+    & TestTrees = TreesFor
+  )
+    when TrueRanges != 0 & TrueRanges != RangeSet
+
+BetterTree = TestTree
+ByteArm = ByteRanges & Expr
+ByteArms = List(ByteArm)
+
+ByteArms & FirstByte & Index -> IsInArm
+  IsInArm = (Length(Filtered(ByteRanges(ByteArm) & Lowest(ByteRange) <= FirstByte <= Highest(ByteRange))) != 0)
+    when At(ByteArms & Index) = ByteArm
+  IsInArm = False when At(ByteArms & Index) = Nothing
+
+ByteArms & FirstByte -> ArmRank
+  ArmRank = Folded(
+    Indexes(Index = Length(ByteArms))
+    & ArmRank = 0
+    & (ArmRank & Index -> ArmRank
+        ArmRank = ArmRank when IsInArm(Index & FirstByte & ByteArms) = False
+        ArmRank = Index when IsInArm(Index & FirstByte & ByteArms)
+      )
+  )
+
+ByteArms & OtherwiseExpr & RangeSet & TestTrees -> ByteChoice
+  ByteChoice = ByteChoice(OtherwiseExpr & ByteArms & ArmRank(TestTree(RangeSet & TestTrees)))
+    when First(ChosenTest(TestTree(RangeSet & TestTrees))) = Nothing
+  ByteChoice = Conditional(
+    Expr = WithNumber(
+      Expr = WordExpr(Title = "Byte")
+      & Number = FirstByte(ByteTest)
+      & Title = Comparison(ByteTest)
+    )
+    & Otherwise = ByteChoice(
+        OtherwiseExpr
+        & ByteArms
+        & RangeSet = RangeSet - TrueRanges(ByteTest & RangeSet)
+        & TestTrees
+      )
+    & Then = ByteChoice(OtherwiseExpr & ByteArms & RangeSet = TrueRanges(ByteTest & RangeSet) & TestTrees)
+  )
+    when First(ChosenTest(TestTree(RangeSet & TestTrees))) = ByteTest
+
+ByteArms & OtherwiseExpr & Title -> ByteChoice | Refusal
+  ByteChoice = ByteChoice(
+    OtherwiseExpr
+    & ByteArms
+    & RangeSet
+    & TestTrees = TreesFor(
+        RangeSet
+        & TestChoices = TestChoices(
+            ArmRanks = List(FirstBytes & (FirstByte -> ArmRank = ArmRank(FirstByte & ByteArms)))
+            & ByteTests = ByteTests(FirstBytes = Skipped(FirstBytes & 1) & RangeBit = 2)
+          )
+        & TestTrees = Map(RangeSet & TestTree)()
+      )
+  )
+    when Length(FirstBytes) <= 63
+  FirstBytes = FirstBytes(ByteArms)
+  RangeSet = RangeSet(FirstBytes)
+  Refusal = "{Title}: more than 63 integer cells" when Length(FirstBytes) > 63
+
+ByteArms -> FirstBytes
+  FirstBytes = Keys(
+    Folded(
+      ByteArms
+      & Map = Inserted(Key = 0 - 1 & Map = Map(Int & Int)() & Value = 0)
+      & (ByteArm & Map(Int & Int) -> Map(Int & Int)
+          Map = Folded(
+            ByteRanges(ByteArm)
+            & Map
+            & (ByteRange & Map(Int & Int) -> Map(Int & Int)
+                Map = Inserted(
+                  Key = Lowest(ByteRange)
+                  & Map = Inserted(Key = Highest(ByteRange) + 1 & Map & Value = 0)
+                  & Value = 0
+                )
+              )
+          )
+        )
+    )
+  )
+
+ByteChoice = Expr
+ByteTest = Comparison & FirstByte & RangeBit
+
+ByteTest & RangeSet -> TrueRanges
+  TrueRanges = 0
+    when Comparison(ByteTest) = "Eq"
+      & RangeBit(ByteTest) != 0
+      & Remainder(Quotient(RangeSet & RangeBit(ByteTest)) & 2) = 0
+  TrueRanges = 0 when RangeBit(ByteTest) = 0
+  TrueRanges = RangeBit(ByteTest)
+    when Comparison(ByteTest) = "Eq"
+      & RangeBit(ByteTest) != 0
+      & Remainder(Quotient(RangeSet & RangeBit(ByteTest)) & 2) != 0
+  TrueRanges = Remainder(RangeSet & RangeBit(ByteTest))
+    when Comparison(ByteTest) != "Eq" & RangeBit(ByteTest) != 0
+
+ByteTest & WhenFalse & WhenTrue -> NewTree
+  NewTree = TestTree(
+    ArmRank = 0
+    & ChosenTest = List(ByteTest)
+    & TestCount = 1 + TestCount(WhenFalse) + TestCount(WhenTrue)
+    & TreeDepth = 1 + Maximum(TreeDepth(WhenFalse) & TreeDepth(WhenTrue))
+  )
+
+ByteTests = List(ByteTest)
+ChosenTest = ByteTests
+Comparison = Title
+FirstByte = Int
+FirstBytes = List(FirstByte)
+
+FirstBytes & RangeBit -> ByteTests
+  ByteTests
+    = ByteTest(Comparison = "Eq" & FirstByte & RangeBit)
+        then ByteTest(Comparison = "Lt" & FirstByte & RangeBit)
+        then ByteTests(FirstBytes = Skipped(FirstBytes & 1) & RangeBit = RangeBit * 2)
+    when Contains(Contained = FirstByte(FirstByte + 1) & FirstBytes) & First(FirstBytes) = FirstByte
+  ByteTests
+    = ByteTest(Comparison = "Lt" & FirstByte & RangeBit)
+        then ByteTests(FirstBytes = Skipped(FirstBytes & 1) & RangeBit = RangeBit * 2)
+    when Contains(Contained = FirstByte(FirstByte + 1) & FirstBytes) = False
+      & First(FirstBytes) = FirstByte
+  ByteTests = List() when First(FirstBytes) = Nothing
+
+FirstBytes -> RangeSet
+  RangeSet = Folded(FirstBytes & TrueRanges = 1 & (FirstByte & TrueRanges -> TrueRanges = TrueRanges * 2)) - 1
+
+IsInArm = Bool
+NewTree = TestTree
+
+NewTree & TestTree -> BetterTree
+  BetterTree = NewTree
+    when (TestCount(NewTree) = TestCount(TestTree) & TreeDepth(NewTree) < TreeDepth(TestTree))
+      | TestCount(NewTree) < TestCount(TestTree)
+  BetterTree = TestTree
+    when (TestCount(NewTree) = TestCount(TestTree) & TreeDepth(NewTree) >= TreeDepth(TestTree))
+      | TestCount(NewTree) > TestCount(TestTree)
+
+OtherwiseExpr = Expr
+RangeBit = Int
+RangeSet = Int
+
+RangeSet & TestChoices & TestTrees -> TreesFor
+  TreesFor = TestTrees when Value(Key = RangeSet & Map = TestTrees) = TestTree
+  TreesFor = WithTreeFound(RangeSet & TestChoices & TestTrees)
+    when Value(Key = RangeSet & Map = TestTrees) = Nothing
+
+RangeSet & TestChoices & TestTrees -> WithTreeFound
+  SharedArm = SharedArm(RangeSet & ArmRanks(TestChoices) & ArmSoFar = 0 - 1)
+  WithTestTried = Folded(
+    ByteTests(TestChoices)
+    & BestTree = BestTree(
+        TestTree = TestTree(ArmRank = 0 & ChosenTest = List(ByteTest)() & TestCount = 1000000 & TreeDepth = 0)
+        & TestTrees
+      )
+    & (BestTree & ByteTest -> BestTree
+        = BestTree(WithTestTried(BestTree & ByteTest & RangeSet & TestChoices))
+      )
+  )
+  WithTreeFound = Inserted(
+    Key = RangeSet
+    & Map = TestTrees
+    & Value = TestTree(ArmRank = SharedArm & ChosenTest = List(ByteTest)() & TestCount = 0 & TreeDepth = 0)
+  )
+    when SharedArm != 0 - 2
+  WithTreeFound = Inserted(Key = RangeSet & Map = TestTrees(WithTestTried) & Value = TestTree(WithTestTried))
+    when SharedArm = 0 - 2
+
+RangeSet & TestTrees -> TestTree
+  TestTree = TestTree(ArmRank = 0 & ChosenTest = List(ByteTest)() & TestCount = 0 & TreeDepth = 0)
+    when Value(Key = RangeSet & Map = TestTrees) = Nothing
+  TestTree = Value when Value(Key = RangeSet & Map = TestTrees) = Value
+
+SameArm = Int
+SharedArm = Int
+TestChoices = ArmRanks & ByteTests
+TestCount = Int
+TestTree = ArmRank & ChosenTest & TestCount & TreeDepth
+TestTrees = Map(RangeSet & TestTree)
+TreeDepth = Int
+TreesFor = TestTrees
+TrueRanges = Int
+WhenFalse = TestTree
+WhenTrue = TestTree
+WithTestTried = BestTree
+WithTreeFound = TestTrees

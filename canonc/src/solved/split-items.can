@@ -1,0 +1,327 @@
+Arguments & Expr & Items & Number & Stem & Type & Types from canonc
+Built & NumberExpr & Packed & Piped & WordExpr from core
+FirstTerm & FirstType & Law & Otherwise & RootTitle & TaskItem & Then & WhenNone & WhenSome from solved
+Scrawled from solved.grammar
+Title from kinds
+
+AccusedMark = Text
+
+Arguments & Expr & Task -> SpanCall
+  SpanCall = Piped(Arguments & Expr & Title = "{Title(Task)}Span")
+
+CaseAndExpr = Expr & LawCase
+CaseExpr = Expr
+CaseLaw = Expr & Law
+CaseLaws = Map(Text & CaseLaw)
+
+CaseLaws & ElementType & EmptyExpr & Task & WalkedTitle -> SplitItems
+  Look = OptionMatch(
+    Expr = Piped(
+      Arguments = List(WordExpr(Title = "From"))
+      & Expr = WordExpr(Title = WalkedTitle)
+      & Title = ElementAt(WalkedTitle)
+    )
+    & Type = ElementType
+    & WhenNone = EmptyExpr
+    & WhenSome = CaseExpr(LawCase = "unit" & CaseLaws)
+  )
+  SplitItems
+    = HelperType(Title = "{Title(Task)}Span" & Type(Arrow(Task)))
+        then TaskItem(
+               Expr = SpanCall(
+                 Arguments = (Built(Arguments = List(NumberExpr(Number = 1)) & Title = "From")
+                    then Wrapped(
+                           Expr = Wrapped(Expr = WordExpr(Title = WalkedTitle) & Title = "Length")
+                           & Title = "To"
+                         ))
+                 & Expr = WordExpr(Title = WalkedTitle)
+                 & Task
+               )
+               & Task
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "From"))
+                   & Expr = WordExpr(Title = "To")
+                   & Title = "Lt"
+                 )
+                 & Otherwise = Conditional(
+                     Expr = Piped(
+                       Arguments = List(WordExpr(Title = "To"))
+                       & Expr = WordExpr(Title = "From")
+                       & Title = "Eq"
+                     )
+                     & Otherwise = CaseExpr(LawCase = "both" & CaseLaws)
+                     & Then = Look
+                   )
+                 & Then = EmptyExpr
+               )
+               & Type = TypeNamed(Title = "{Title(Task)}Span")
+               & Types = (TypeNamed(Title = "From")
+                    then FirstType(Types = InputTypes(Task))
+                    then TypeNamed(Title = "To"))
+             )
+
+CaseLaws & ElementType & Laws & Task & WalkedTitle -> WithCaseLaws | Refusal
+  CaseAndExpr = CaseAndExpr(ElementType & WalkedTitle & Law & Task) when First(Laws) = Law
+  Refusal = "{Label(Task)}: {LawMark(Law)} contradicts another law"
+    when First(Laws) = Law
+      & Packed(Expr(CaseLaw)) != Packed(Expr(CaseAndExpr))
+      & Value(Key = Text(LawCase(CaseAndExpr)) & Map = CaseLaws) = CaseLaw
+  WithCaseLaws = CaseLaws when First(Laws) = Nothing
+  WithCaseLaws = WithCaseLaws(
+    ElementType
+    & WalkedTitle
+    & CaseLaws = Inserted(
+        Key = Text(LawCase(CaseAndExpr))
+        & Map = CaseLaws
+        & Value = CaseLaw(Expr(CaseAndExpr) & Law)
+      )
+    & Laws = Skipped(Laws & 1)
+    & Task
+  )
+    when ((Packed(Expr(CaseLaw)) = Packed(Expr(CaseAndExpr))
+            & Value(Key = Text(LawCase(CaseAndExpr)) & Map = CaseLaws) = CaseLaw)
+         | Value(Key = Text(LawCase(CaseAndExpr)) & Map = CaseLaws) = Nothing)
+      & First(Laws) = Law
+
+CaseLaws & LawCase -> CaseExpr
+  CaseExpr = Expr(CaseLaw) when Value(Key = Text(LawCase) & Map = CaseLaws) = CaseLaw
+  CaseExpr = WordExpr(Title = "") when Value(Key = Text(LawCase) & Map = CaseLaws) = Nothing
+
+CaseLaws & LawCase -> CaseTerms
+  CaseTerms = List() when Value(Key = Text(LawCase) & Map = CaseLaws) = Nothing
+  CaseTerms = List(Answer(Law(CaseLaw))) when Value(Key = Text(LawCase) & Map = CaseLaws) = CaseLaw
+
+CaseLaws & RootTitle -> EmptyExpr
+  EmptyExpr = CaseExpr(LawCase = "void" & CaseLaws) when Contains(Key = "void" & Map = CaseLaws)
+  EmptyExpr = NoInputCall(Title = "List")
+    when Contains(Key = "void" & Map = CaseLaws) = False & Text(RootTitle) = "List"
+  EmptyExpr = Scrawled(Text = "")
+    when Contains(Key = "void" & Map = CaseLaws) = False & Text(RootTitle) != "List"
+
+CaseLaws & RootTitle -> MissingCase
+  MissingCase = ""
+    when (Contains(Key = "void" & Map = CaseLaws)
+         | Text(RootTitle) = "List"
+         | Text(RootTitle) = "String")
+      & Contains(Key = "both" & Map = CaseLaws)
+      & Contains(Key = "unit" & Map = CaseLaws)
+  MissingCase = "\"\""
+    when Contains(Key = "both" & Map = CaseLaws)
+      & Contains(Key = "unit" & Map = CaseLaws)
+      & Contains(Key = "void" & Map = CaseLaws) = False
+      & Text(RootTitle) != "List"
+      & Text(RootTitle) != "String"
+  MissingCase = "a concatenation"
+    when Contains(Key = "both" & Map = CaseLaws) = False & Contains(Key = "unit" & Map = CaseLaws)
+  MissingCase = "one byte" when Contains(Key = "unit" & Map = CaseLaws) = False
+
+CaseLaws & RootTitle -> Objection
+  MissingCase = MissingCase(RootTitle & CaseLaws)
+  Objection = "" when IsContradicted(CaseLaws) = False & MissingCase = ""
+  Objection = "no law gives the image of {MissingCase}"
+    when IsContradicted(CaseLaws) = False & MissingCase != ""
+  Objection = "{AccusedMark(CaseLaws)} contradicts the law of a concatenation"
+    when IsContradicted(CaseLaws)
+
+CaseLaws -> AccusedMark
+  AccusedMark = "" when Value(Key = "void" & Map = CaseLaws) = Nothing
+  AccusedMark = Text(LawMark(Law(CaseLaw))) when Value(Key = "void" & Map = CaseLaws) = CaseLaw
+
+CaseLaws -> IsContradicted
+  CaseTerms = CaseTerms(LawCase = "both" & CaseLaws)
+  EmptyCaseTerms = CaseTerms(LawCase = "void" & CaseLaws)
+  IsContradicted
+    = (IsNeutralValue(
+           JoinTitle = Title(Term = FirstTerm(Terms = CaseTerms))
+           & Term = InnermostTerm(Term = FirstTerm(Terms = EmptyCaseTerms))
+         ) = False
+         & IsOneInputCall(Term = FirstTerm(Terms = CaseTerms)) = False
+         & Length(CaseTerms) = 1
+         & Length(EmptyCaseTerms) = 1)
+
+CaseTerms = Terms
+ElementAt = Title
+ElementType = Type
+
+ElementType & Law & Task & WalkedTitle -> CaseAndExpr | Refusal
+  CaseAndExpr = CaseAndExpr(
+    LawCase
+    & Expr = WrappedAs(
+        Expr = JoinedSpans(
+          SpanOrder
+          & WalkedTitle
+          & JoinTitle = Title(Term = Unwrapped(Term = Answer(Law)))
+          & Task
+        )
+        & Term = Answer(Law)
+      )
+  )
+    when LawCase = "both" & SpanOrder != ""
+  CaseAndExpr = CaseAndExpr(LawCase & Expr(Term = Answer(Law)))
+    when (IsRecurrent = False & LawCase = "unit") | LawCase = "void"
+  IsRecurrent
+    = IsMentioning(Expr(Term = Answer(Law)) & Title = WalkedTitle)
+        | IsMentioning(Expr(Term = Answer(Law)) & Title(Task))
+  LawCase = LawCase(ElementType & WalkedTitle & Law)
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when (IsRecurrent & LawCase = "unit")
+      | (LawCase = "both" & SpanOrder = "")
+      | LawCase != ("both" | "unit" | "void")
+  SpanOrder = SpanOrder(WalkedTitle & Law & Task)
+
+ElementType & Law & WalkedTitle -> LawCase
+  InnerCall = FirstTerm(Terms(Term = Claim(Law)))
+  IsGrain
+    = (IsNamed(
+           Term = FirstTerm(Terms(Term = InnerCall))
+           & Title = Stem(Named(Type = ElementType))
+         )
+         & Length(Terms(Term = InnerCall)) = 1
+         & TermKind(Term = InnerCall) = CallKind
+         & Text(Title(Term = InnerCall)) = Text(WalkedTitle))
+  IsVoid = (IsEmptyValue(Term = InnerCall) & IsOpen(Term = Answer(Law)) = False)
+  LawCase = "both" when IsGrain = False & IsVoid = False & Title(Term = InnerCall) = "Joined"
+  LawCase = "none" when IsGrain = False & IsVoid = False & Title(Term = InnerCall) != "Joined"
+  LawCase = "unit" when IsGrain = True & IsVoid = False
+  LawCase = "void" when IsVoid
+
+EmptyCaseTerms = Terms
+EmptyExpr = Expr
+
+Expr & Term -> WrappedAs
+  WrappedAs = Expr when IsOneInputCall(Term) = False
+  WrappedAs = Wrapped(Expr & Title(Term)) when IsOneInputCall(Term)
+
+HalfNumber = Text
+InnermostTerm = Term
+IsContradicted = Bool
+IsEmptyValue = Bool
+IsHalf = Bool
+IsNeutralValue = Bool
+JoinTitle = Title
+
+JoinTitle & SpanOrder & Task & WalkedTitle -> JoinedSpans
+  JoinedSpans = Piped(Arguments = List(RightSpan) & Expr = SpanCall & Title = JoinTitle)
+    when SpanOrder != "backwards"
+  JoinedSpans = Piped(Arguments = List(SpanCall) & Expr = RightSpan & Title = JoinTitle)
+    when SpanOrder = "backwards"
+  RightSpan = SpanCall(
+    Arguments = (WordExpr(Title = WalkedTitle) then WordExpr(Title = "To"))
+    & Expr = Wrapped(Expr = WithNumber(Expr = MiddleExpr() & Number = 1 & Title = "Sum") & Title = "From")
+    & Task
+  )
+  SpanCall = SpanCall(
+    Arguments = (Wrapped(Expr = MiddleExpr() & Title = "To") then WordExpr(Title = WalkedTitle))
+    & Expr = WordExpr(Title = "From")
+    & Task
+  )
+
+JoinTitle & Term -> IsNeutralValue
+  IsNeutralValue = (TermText(Term) = "0" | TermText(Term) = "0.0") when JoinTitle = "Sum"
+  IsNeutralValue = (TermText(Term) = "1" | TermText(Term) = "1.0") when JoinTitle = "Product"
+  IsNeutralValue = (TermText(Term) = "False()") when JoinTitle = "Or"
+  IsNeutralValue = (TermText(Term) = "True()") when JoinTitle = "And"
+  IsNeutralValue = IsEmptyValue(Term) when JoinTitle = "Joined"
+  IsNeutralValue = True when JoinTitle != ("And" | "Joined" | "Or" | "Product" | "Sum")
+
+JoinedSpans = Expr
+
+Law & Task & WalkedTitle -> SpanOrder
+  InnerCall = FirstTerm(Terms(Term = Claim(Law)))
+  IsPaired
+    = (Contains(
+           Contained = Text(Title(Term = Unwrapped))
+           & Split(Separator = " " & Text = "And Joined Maximum Minimum Or Product Sum")
+         )
+         & Length(Terms(Term = InnerCall)) = 2
+         & Length(Terms(Term = Unwrapped)) = 2
+         & TermKind(Term = Unwrapped) = CallKind)
+  SideOrder = "{HalfNumber(Term = FirstTerm(Terms(Term = InnerCall)))} {
+    HalfNumber(Term = FirstTerm(Terms = Skipped(Terms(Term = InnerCall) & 1)))
+  } {SideNumber(WalkedTitle & Term = FirstTerm(Terms(Term = Unwrapped)) & Task)} {
+    SideNumber(WalkedTitle & Term = FirstTerm(Terms = Skipped(Terms(Term = Unwrapped) & 1)) & Task)
+  }"
+  SpanOrder = ""
+    when (SideOrder != "1 2 1 2"
+         & SideOrder != "1 2 2 1"
+         & SideOrder != "2 1 1 2"
+         & SideOrder != "2 1 2 1")
+      | IsPaired = False
+  SpanOrder = "backwards" when IsPaired & SideOrder = ("1 2 2 1" | "2 1 1 2")
+  SpanOrder = "forwards" when IsPaired & SideOrder = ("1 2 1 2" | "2 1 2 1")
+  Unwrapped = Unwrapped(Term = Answer(Law))
+
+LawCase = Text
+
+Laws & Rulebook & Task -> SplitItems | Refusal
+  CaseLaws = WithCaseLaws(ElementType & WalkedTitle & Laws & CaseLaws = Map(Text & CaseLaw)() & Task)
+  ElementType = FirstType(Types(Type = FirstType(Types = InputTypes(Task))))
+    when WalkedTitle = "List"
+  ElementType = TypeNamed(Title = "Byte") when WalkedTitle != "List"
+  Objection = Objection(RootTitle = RootTitle(Rulebook & Type(Arrow(Task))) & CaseLaws)
+  Refusal = "{Label(Task)}: {Objection}" when Objection != ""
+  SplitItems = SplitItems(
+    ElementType
+    & WalkedTitle
+    & CaseLaws
+    & Task
+    & EmptyExpr = EmptyExpr(RootTitle = RootTitle(Rulebook & Type(Arrow(Task))) & CaseLaws)
+  )
+    when Objection = ""
+  WalkedTitle = "List" when Length(Types(Type = FirstType(Types = InputTypes(Task)))) = 1
+  WalkedTitle = "String" when Length(Types(Type = FirstType(Types = InputTypes(Task)))) != 1
+
+MiddleExpr = Expr
+MissingCase = Text
+
+Nothing -> MiddleExpr
+  MiddleExpr = WithNumber(
+    Expr = Piped(
+      Arguments = List(WordExpr(Title = "To"))
+      & Expr = WordExpr(Title = "From")
+      & Title = "Sum"
+    )
+    & Number = 2
+    & Title = "Quotient"
+  )
+
+Objection = Text
+RightSpan = Expr
+SideNumber = Text
+SideOrder = Text
+SpanCall = Expr
+SpanOrder = Text
+SplitItems = Items
+
+Task & Term & WalkedTitle -> SideNumber
+  IsHalf
+    = (IsNamed(Term = FirstTerm(Terms(Term = FirstTerm(Terms(Term)))) & Title = WalkedTitle)
+         & Length(Terms(Term)) = 1
+         & TermKind(Term = FirstTerm(Terms(Term))) = PartKind
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title(Task)))
+  SideNumber = "" when IsHalf = False
+  SideNumber = Text(Title(Term = FirstTerm(Terms(Term)))) when IsHalf
+
+Term -> HalfNumber
+  HalfNumber = "" when TermKind(Term) != PartKind
+  HalfNumber = Text(Title(Term)) when TermKind(Term) = PartKind
+
+Term -> InnermostTerm
+  InnermostTerm = InnermostTerm(Term = FirstTerm(Terms(Term))) when IsOneInputCall(Term)
+  InnermostTerm = Term when IsOneInputCall(Term) = False
+
+Term -> IsEmptyValue
+  IsEmptyValue = (TermKind(Term) = LiteralKind & TermText(Term) = "\"\"") | IsBlank(Term)
+
+WalkedTitle = Title
+
+WalkedTitle -> ElementAt
+  ElementAt = "At" when WalkedTitle = "List"
+  ElementAt = "ByteAt" when WalkedTitle != "List"
+
+WithCaseLaws = CaseLaws
+WrappedAs = Expr

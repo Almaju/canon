@@ -1,0 +1,82 @@
+Index from solved
+IsAdded & MeasureName & SizeTerm & SizeTerms & TypeFacts from solved.orchard
+Title from kinds
+VariantSteps from solved.search
+
+IsAdded & LinearSize & StepSize & World -> RaisedOutcomes
+  RaisedOutcomes
+    = List(
+          SuchWorlds(
+            World
+            & LinearSize = BlendedSize(AddedSize = StepSize & LinearSize & TermFactor = 0 - 1)
+          )
+          & (World -> Outcome = Outcome(World & Sample = NumberSample(LinearSize)))
+        )
+        then List(
+               SuchWorlds(
+                 World
+                 & LinearSize = RaisedSize(
+                     LinearSize = BlendedSize(
+                       AddedSize = LinearSize
+                       & LinearSize = StepSize
+                       & TermFactor = 0 - 1
+                     )
+                     & SizeOffset = 0 - 1
+                   )
+               )
+               & (World -> Outcome = Outcome(World & Sample = NumberSample(LinearSize = StepSize)))
+             )
+    when IsAdded = False
+  RaisedOutcomes = List(
+    Outcome(
+      World
+      & Sample = NumberSample(LinearSize = BlendedSize(AddedSize = StepSize & LinearSize & TermFactor = 1))
+    )
+  )
+    when IsAdded
+
+Outcomes & Samples & SizeTerms -> StepOutcomes
+  StepOutcomes = Outcomes when First(SizeTerms) = Nothing
+  StepOutcomes = StepOutcomes(
+    Samples
+    & Outcomes = Folded(
+        Outcomes
+        & RaisedOutcomes = List(Outcome)()
+        & (Outcome & RaisedOutcomes -> RaisedOutcomes
+            = RaisedOutcomes
+                then RaisedOutcomes(
+                       World(Outcome)
+                       & IsAdded(SizeTerm)
+                       & LinearSize = LinearSize(Sample(Outcome))
+                       & StepSize = StepSize(Samples & SizeTerm)
+                     )
+          )
+      )
+    & SizeTerms = Skipped(SizeTerms & 1)
+  )
+    when First(SizeTerms) = SizeTerm
+
+RaisedOutcomes = Outcomes
+
+Samples & SizeTerm -> StepSize
+  StepSize = LinearSize(NthSample(Index(SizeTerm) & Samples)) when Index(SizeTerm) != 0
+  StepSize = LinearSize(SizeOffset = Number(SizeTerm)) when Index(SizeTerm) = 0
+
+Samples & Title & TypeFacts & World -> SizedOutcomes
+  SizedOutcomes = List(
+    Outcome(
+      Sample = NumberSample(LinearSize = LinearSize(Index = LastName(World) + 1))
+      & World = BlockedWorld(World)
+    )
+  )
+    when MeasureName(TypeFacts) = ""
+  SizedOutcomes = StepOutcomes(
+    Samples
+    & Outcomes = List(Outcome(World & Sample = NumberSample(LinearSize = LinearSize(SizeOffset = 0))))
+    & SizeTerms = VariantSteps(CaseSizes(TypeFacts) & Title)
+  )
+    when MeasureName(TypeFacts) != ""
+
+SizedOutcomes = Outcomes
+StepOutcomes = Outcomes
+StepSize = LinearSize

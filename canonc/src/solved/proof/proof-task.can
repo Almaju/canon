@@ -1,12 +1,12 @@
-Bay from solved
+Index from solved
 LiftLine & SelfOp & SolvedOps from solved.search
 TypeFacts from solved.orchard
 
 BaseWord = PieceWord
-GivenFigments = Figments
+GivenSamples = Samples
 IsSpreading = Bool
 
 ProofTask
-  = BaseWord & GivenFigments & IsSpreading & LiftLine & QueryAtom & SelfOp & SolvedOps & TypeFacts
+  = BaseWord & GivenSamples & IsSpreading & LiftLine & QueryAtom & SelfOp & SolvedOps & TypeFacts
 
-QueryAtom = Bay
+QueryAtom = Index

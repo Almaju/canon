@@ -1,0 +1,8 @@
+Arguments & Expr from canonc
+Built from core
+Title from kinds
+
+NoInputCall = Expr
+
+Title -> NoInputCall
+  NoInputCall = Built(Arguments = List() & Title)

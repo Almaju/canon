@@ -1,44 +1,44 @@
-Items & Nth & Sheet & Sheets & Sleeved & Source from canonc
+Items & Nth & Sheet & Sheets & SizedText & Source from canonc
 Packed & SourceMessage & Statement & Statements from core
 
 Appeal = Text
 
-Appeal -> Decree
-  Correspondents = Correspondents(Sheets = Skipped(Sheets(Text(Appeal)) & 2))
-  Decree = Decree(
-    RefusalText = "{Rank(Unlawful)}:{SourceMessage(Text = Reproof(Unlawful))}"
+Appeal -> AppealAnswer
+  AppealAnswer = AppealAnswer(
+    RefusalText = "{Rank(LawRefusal)}:{SourceMessage(Text = Message(LawRefusal))}"
     & Reopened
     & Solved = Statements(Reopened)
   )
-    when Solved(Acquaintances(Correspondents) & Statements(Reopened)) = Unlawful
-  Decree = Decree(RefusalText = "" & Reopened & Solved)
-    when Solved(Acquaintances(Correspondents) & Statements(Reopened)) = Solved
+    when Solved(KnownTypes(OtherFiles) & Statements(Reopened)) = LawRefusal
+  AppealAnswer = AppealAnswer(RefusalText = "" & Reopened & Solved)
+    when Solved(KnownTypes(OtherFiles) & Statements(Reopened)) = Solved
+  OtherFiles = OtherFiles(Sheets = Skipped(Sheets(Text(Appeal)) & 2))
   Reopened = Reopened(Source = Sheet(Nth = 2 & Sheets(Text(Appeal))))
 
-Correspondents = Acquaintances
-Decree = Text
+AppealAnswer = Text
+OtherFiles = KnownTypes
 RefusalText = Text
 
-RefusalText & Reopened & Solved -> Decree
-  Decree = "{Sleeved(RefusalText)}{
-    Sleeved(
+RefusalText & Reopened & Solved -> AppealAnswer
+  AppealAnswer = "{SizedText(RefusalText)}{
+    SizedText(
       Text = "{AnswerLines(KeptLaws(Solved & StatedLaws) & Statements(Reopened))}{LawLines(StatedLaws)}"
     )
-  }{Sleeved(Text = AnswerItems(KeptLaws(Solved & StatedLaws) & OperatedTitles(Reopened)))}{
-    Sleeved(Text = "{Packed(Items = LawItems(StatedLaws))};")
+  }{SizedText(Text = AnswerItems(KeptLaws(Solved & StatedLaws) & OperatedTitles(Reopened)))}{
+    SizedText(Text = "{Packed(Items = LawItems(StatedLaws))};")
   }"
   StatedLaws = StatedLaws(Solved & Statements(Reopened))
 
-Sheets -> Correspondents
-  Correspondents = Folded(
+Sheets -> OtherFiles
+  OtherFiles = Folded(
     Split(Separator = " " & Text = Sheet(Sheets & Nth = 1))
-    & Correspondents = Correspondents(Sheets = Skipped(Sheets & 2))
-    & (Correspondents & Text -> Correspondents
-        Correspondents = Correspondents when Value(Key = Text & Map = Sureties) = Nothing
-        Correspondents = Inserted(Key = Text & Map = Correspondents & Value = Acquaintance)
-          when Value(Key = Text & Map = Sureties) = Acquaintance
+    & OtherFiles = OtherFiles(Sheets = Skipped(Sheets & 2))
+    & (OtherFiles & Text -> OtherFiles
+        OtherFiles = Inserted(Key = Text & Map = OtherFiles & Value = KnownType)
+          when Value(Key = Text & Map = Sureties) = KnownType
+        OtherFiles = OtherFiles when Value(Key = Text & Map = Sureties) = Nothing
       )
   )
     when Length(Sheets) != 0
-  Correspondents = Map(Text & Acquaintance)() when Length(Sheets) = 0
-  Sureties = Acquaintances(Statements = Statements(Reopened(Source = Sheet(Sheets & Nth = 2))))
+  OtherFiles = Map(Text & KnownType)() when Length(Sheets) = 0
+  Sureties = KnownTypes(Statements = Statements(Reopened(Source = Sheet(Sheets & Nth = 2))))

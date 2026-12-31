@@ -1,0 +1,72 @@
+AnswerKind & AnswerName & FirstKind & Glossary & InputKinds & IsEntry & Kind & Kinds & Outcomes & Parts & Title & Underlying from kinds
+Item & Type & Types from canonc
+Node & Nodes & Passage from written
+
+AnswerType = Type
+
+Glossary & IsMethod & Passage -> HeaderItem
+  ArrowHeader = ArrowHeader(
+    TypeParameters(Passage)
+    & Type = ReturnType(Glossary & IsMethod & Passage)
+    & Types = NonEmptyTypes(Types = HeaderTypes(Glossary & Passage))
+  )
+  HeaderItem = Arrow(ArrowHeader) when IsMethod = False
+  HeaderItem = OperationSignature(ArrowHeader & Title = Title(AnswerName(Passage))) when IsMethod
+
+Glossary & IsMethod & Passage -> ReturnType
+  Kinds = Kind(Nodes = Answers(Passage))
+  ReturnType = AnswerType(Kinds = (Underlying(Glossary & Kind = AnswerKind(Passage)) then Skipped(Kinds & 1)))
+    when AnswerName(Passage) != "Order" & IsEntry(Passage) = False & IsMethod
+  ReturnType = AnswerType(Kinds)
+    when (AnswerName(Passage) = "Order" | IsMethod = False) & IsEntry(Passage) = False
+  ReturnType = Plain(Title = "Run" & Types = List()) when IsEntry(Passage)
+
+Glossary & Passage -> HeaderLead
+  HeaderLead = 3 - OtherInputPlace(Glossary & Passage)
+    when BindingText(Passage) = "" & OtherInputPlace(Glossary & Passage) != 0
+  HeaderLead = StartPlace(Glossary & Passage)
+    when BindingText(Passage) != "" | OtherInputPlace(Glossary & Passage) = 0
+
+Glossary & Passage -> HeaderTypes
+  HeaderTypes = PartTypes(Kind = Parts(OrderedInputs(Glossary & Passage))) then WorldTypes(Passage)
+    when BindingText(Passage) = ""
+  HeaderTypes = WorldTypes(Passage) then PartTypes(Kind = Parts(OrderedInputs(Glossary & Passage)))
+    when BindingText(Passage) != ""
+
+Glossary & Passage -> OrderedInputs
+  OrderedInputs
+    = Taken(Skipped(InputKinds(Passage) & Place - 1) & 1)
+        then Taken(InputKinds(Passage) & Place - 1)
+        then Skipped(InputKinds(Passage) & Place)
+    when IsEntry(Passage) = False & Place != 0
+  OrderedInputs = InputKinds(Passage)
+    when IsEntry(Passage) = False & Length(RankedInputs) = 0 & Place = 0
+  OrderedInputs = Kind(Nodes = PlainInputs) then Kind(Nodes = RankedInputs)
+    when IsEntry(Passage) = False & Length(RankedInputs) != 0 & Place = 0
+  OrderedInputs = List() when IsEntry(Passage)
+  Place = HeaderLead(Glossary & Passage)
+  PlainInputs = Filtered(Inputs(Passage) & IsNumbered(Node) = False)
+  RankedInputs = Filtered(Inputs(Passage) & IsNumbered(Node))
+
+HeaderItem = Item
+HeaderLead = Int
+HeaderTypes = Types
+IsMethod = Bool
+
+Kinds -> AnswerType
+  AnswerType = KindType(Kind = FirstKind(Kinds)) when Length(Kinds) = 1
+  AnswerType = KindType(Kind = Outcomes(Kinds)) when Length(Kinds) != 1
+
+NonEmptyTypes = Types
+OrderedInputs = Kinds
+
+Passage -> WorldTypes
+  WorldTypes = List(Kind(Nodes = World(Passage)) & (Kind -> Type = KindType(Kind)))
+
+ReturnType = Type
+
+Types -> NonEmptyTypes
+  NonEmptyTypes = List(Plain(Title = "Unit" & Types = List())) when Length(Types) = 0
+  NonEmptyTypes = Types when Length(Types) != 0
+
+WorldTypes = Types

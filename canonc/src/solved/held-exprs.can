@@ -1,0 +1,35 @@
+Arguments & Arm & Arms & Arrow & Call & Datum & Decimal & Expr & Field & Hole & Markup & Match & Method & Number & Operand & Piece & Pieces & Quoted & Step & Template & Word & Words from canonc
+
+Arms -> HeldExprs
+  HeldExprs = Folded(
+    Arms
+    & HeldExprs = List(Expr)()
+    & (Arm & HeldExprs -> HeldExprs = HeldExprs then Body(Arm))
+  )
+
+HeldExprs = Arguments
+HoleExprs = Arguments
+
+Operand -> HeldExprs
+  HeldExprs = Arguments(Call) when Operand = Call
+  HeldExprs = Body(Arrow) when Operand = Arrow
+  HeldExprs = HoleExprs(Pieces = Datum) when Operand = Datum
+  HeldExprs = HoleExprs(Pieces = Markup) when Operand = Markup
+  HeldExprs = HoleExprs(Pieces = Template) when Operand = Template
+  HeldExprs = List() when Operand = (Decimal | Number | Quoted | Word)
+
+Pieces -> HoleExprs
+  HoleExprs = Folded(
+    Pieces
+    & HoleExprs = List(Expr)()
+    & (HoleExprs & Piece -> HoleExprs
+        HoleExprs = HoleExprs then Expr(Hole) when Piece = Hole
+        HoleExprs = HoleExprs when Piece = Words
+      )
+  )
+
+Step -> HeldExprs
+  HeldExprs = Arguments(Call) when Step = Call
+  HeldExprs = Arguments(Method) when Step = Method
+  HeldExprs = HeldExprs(Arms = Match) when Step = Match
+  HeldExprs = List() when Step = (Field | Try)

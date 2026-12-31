@@ -1,8 +1,8 @@
 Arguments & Arms & Expr & Number & Type & Types from canonc
-Bay & Bays & Branched & Foremost & Lead & Limbed & Measuring & Simply & Turned from solved
-Funneled from solved.sketch
-Genre & RootToken & TypeFacts & TypeToken & VariantSlots from solved.orchard
-Piped & Worded from core
+CallOnAll from solved.sketch
+FirstIndex & FirstType & Index & Indexes & Matched & TypeArm & TypeNamed & WithNumber & Wrapped from solved
+MeaningKind & RootToken & TypeFacts & TypeToken & VariantSlots from solved.orchard
+Piped & WordExpr from core
 Title from kinds
 
 AnswerToken = Text
@@ -32,13 +32,13 @@ Arms & EmitRound & EmittedBodies & Expr & KnownNames & PlanArms -> ToldStep
     & Title(PlanArm)
   )
     when First(PlanArms) = PlanArm
-  ToldStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Branched(Arms & Expr) & IsShown = True))
+  ToldStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Matched(Arms & Expr) & IsShown = True))
     when First(PlanArms) = Nothing
 
 Arms & EmitRound & EmittedStep & Expr & KnownNames & PlanArms & Title -> ArmedStep
   ArmedStep = EmittedStep when IsShown(KnownName(EmittedStep)) = False
   ArmedStep = ToldStep(
-    Arms = (Arms then Limbed(Expr = Expr(KnownName(EmittedStep)) & Type = Simply(Title)))
+    Arms = (Arms then TypeArm(Expr = Expr(KnownName(EmittedStep)) & Type = TypeNamed(Title)))
     & EmitRound
     & EmittedBodies(EmittedStep)
     & Expr
@@ -52,7 +52,7 @@ BarredTitles = List(Text)
 
 BarredTitles & EmitRound & EmittedBodies & KeptPlaces & KnownNames & NewCalls & ScopeSpot & SearchPlan
     -> DeferredStep
-  DeferredStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Worded(Title = "") & IsShown = False))
+  DeferredStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = WordExpr(Title = "") & IsShown = False))
     when FreshParam(EmittedBodies & HandedParams(Handover)) = 0
       | IsBlocked(Handover)
       | IsNamedAfter(SelfOp(SearchTask(EmitRound)) & TypeFacts(SearchTask(EmitRound)))
@@ -77,17 +77,9 @@ BarredTitles & EmitRound & EmittedBodies & KeptPlaces & KnownNames & NewCalls & 
     & SearchTask(EmitRound)
   )
 
-Bay & HandedParams -> ParamToken
-  ParamToken = "" when At(HandedParams & Bay) = Nothing
-  ParamToken = TypeToken(Type(HandedParam)) when At(HandedParams & Bay) = HandedParam
-
-Bays & RoomCount -> OrderedPlaces
-  OrderedPlaces = Filtered(Bays(Bay = RoomCount) & Contains(Contained = Bay & Bays))
-
 BlankName = KnownName
 BoundName = KnownName
 BoundStep = EmittedStep
-DeedPlaces = Bays
 DeferredStep = EmittedStep
 EmitRound = SearchState & SearchTask
 
@@ -101,7 +93,7 @@ EmitRound & EmittedBodies & FreshParam & Handover & ScopeSpot & SearchPlan -> Pa
       EmitRound
       & EmittedBodies = (EmittedBodies
            then EmittedBody(
-                  Expr = Worded(Title = "")
+                  Expr = WordExpr(Title = "")
                   & IsShown = False
                   & Types = List(PassedParams & (HandedParam -> Type = Type(HandedParam)))
                 ))
@@ -109,7 +101,7 @@ EmitRound & EmittedBodies & FreshParam & Handover & ScopeSpot & SearchPlan -> Pa
       & ScopeSpot
       & SearchPlan
     )
-    & Expr = Funneled(
+    & Expr = CallOnAll(
         Arguments = List(PassedParams & (HandedParam -> Expr = Expr(HandedParam)))
         & Title = OpName(SelfOp(SearchTask(EmitRound)))
       )
@@ -117,7 +109,7 @@ EmitRound & EmittedBodies & FreshParam & Handover & ScopeSpot & SearchPlan -> Pa
   )
 
 EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> AskedStep
-  AskedStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Worded(Title = "") & IsShown = False))
+  AskedStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = WordExpr(Title = "") & IsShown = False))
     when IsShown(SubjectName) = False
   AskedStep = ToldStep(
     Arms = List()
@@ -130,7 +122,7 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> AskedStep
     when IsShown(SubjectName)
   SubjectName = SubjectName(
     KnownNames
-    & Sounding(SearchPlan)
+    & Question(SearchPlan)
     & Title = MeasureName(TypeFacts(SearchTask(EmitRound)))
   )
 
@@ -141,7 +133,7 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> BoundStep
     & EmitRound
     & EmittedBodies
     & KeptPlaces = OrderedPlaces(
-        Bays = PlanPlaces(SearchPlan(PlanArm))
+        Indexes = PlanPlaces(SearchPlan(PlanArm))
         & RoomCount = Length(SpotVars(ScopeSpot & SearchScopes(SearchState(EmitRound))))
       )
     & KnownNames
@@ -150,22 +142,22 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> BoundStep
     & SearchPlan(PlanArm)
   )
     when First(PlanArms(SearchPlan)) = PlanArm & IsShown(BoundName)
-  BoundStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = Worded(Title = "") & IsShown = False))
+  BoundStep = EmittedStep(EmittedBodies & KnownName = KnownName(Expr = WordExpr(Title = "") & IsShown = False))
     when First(PlanArms(SearchPlan)) = Nothing | IsShown(BoundName) = False
 
 EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> EmittedStep
   EmittedStep = AskedStep(EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan)
-    when (Genre(Sounding(SearchPlan)) = "open"
-         & IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan)) = False)
-      | Genre(Sounding(SearchPlan)) != ("bind" | "done" | "never" | "open")
+    when (IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan)) = False
+         & MeaningKind(Question(SearchPlan)) = "open")
+      | MeaningKind(Question(SearchPlan)) != ("bind" | "done" | "never" | "open")
   EmittedStep = BoundStep(EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan)
-    when Genre(Sounding(SearchPlan)) = "bind"
+    when MeaningKind(Question(SearchPlan)) = "bind"
   EmittedStep = DeferredStep(
     BarredTitles = PlanTitles(PlanArms(SearchPlan))
     & EmitRound
     & EmittedBodies
     & KeptPlaces = OrderedPlaces(
-        Bays = (List(NearPlace(Sounding(SearchPlan))) then UsedPlaces(PlanArms(SearchPlan)))
+        Indexes = (List(NearPlace(Question(SearchPlan))) then UsedPlaces(PlanArms(SearchPlan)))
         & RoomCount = Length(SpotVars(ScopeSpot & SearchScopes(SearchState(EmitRound))))
       )
     & KnownNames
@@ -173,7 +165,8 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> EmittedStep
     & ScopeSpot
     & SearchPlan
   )
-    when Genre(Sounding(SearchPlan)) = "open" & IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan))
+    when IsHiding(EmitRound & KnownNames & PlanArms(SearchPlan))
+      & MeaningKind(Question(SearchPlan)) = "open"
   EmittedStep = EmittedStep(
     EmittedBodies
     & KnownName = IdleName(
@@ -182,12 +175,12 @@ EmitRound & EmittedBodies & KnownNames & ScopeSpot & SearchPlan -> EmittedStep
         & SearchTask(EmitRound)
       )
   )
-    when Genre(Sounding(SearchPlan)) = "never"
+    when MeaningKind(Question(SearchPlan)) = "never"
   EmittedStep = EmittedStep(
     EmittedBodies
     & KnownName = SettledName(KnownNames & SearchPlan & SearchTask(EmitRound))
   )
-    when Genre(Sounding(SearchPlan)) = "done"
+    when MeaningKind(Question(SearchPlan)) = "done"
 
 EmitRound & KnownNames & PlanArms -> IsHiding
   IsHiding = (Length(Filtered(PlanArms & IsHidden(KnownNames & PlanArm & TypeFacts(SearchTask(EmitRound)))))
@@ -205,16 +198,16 @@ EmittedBodies & Expr & SlotSpot -> WrittenBodies
         then Skipped(EmittedBodies & SlotSpot)
 
 EmittedBodies & HandedParams -> FreshParam
-  FreshParam = Foremost(
-    Bays = Filtered(
-      Bays(Bay = Length(HandedParams))
-      & Contains(Contained = ParamToken(Bay & HandedParams) & List = LeadTokens(EmittedBodies))
+  FreshParam = FirstIndex(
+    Indexes = Filtered(
+      Indexes(Index = Length(HandedParams))
+      & Contains(Contained = ParamToken(Index & HandedParams) & List = LeadTokens(EmittedBodies))
           = False
     )
   )
 
 EmittedBodies -> LeadTokens
-  LeadTokens = List(EmittedBodies & (EmittedBody -> Text = TypeToken(Type = Lead(Types(EmittedBody)))))
+  LeadTokens = List(EmittedBodies & (EmittedBody -> Text = TypeToken(Type = FirstType(Types(EmittedBody)))))
 
 EmittedBody = Expr & IsShown & Types
 EmittedStep = EmittedBodies & KnownName
@@ -230,121 +223,132 @@ EmittedStep & Expr & SlotSpot -> FilledStep
 FarExpr = Expr
 FilledStep = EmittedStep
 FirstName = KnownName
-FreshParam = Bay
+FreshParam = Index
+
+HandedParams & Index -> ParamToken
+  ParamToken = "" when At(HandedParams & Index) = Nothing
+  ParamToken = TypeToken(Type(HandedParam)) when At(HandedParams & Index) = HandedParam
+
+HeadPlaces = Indexes
 IdleName = KnownName
-IdlePlaces = Bays
+IdlePlaces = Indexes
+
+Indexes & RoomCount -> OrderedPlaces
+  OrderedPlaces = Filtered(Indexes(Index = RoomCount) & Contains(Contained = Index & Indexes))
+
 IsAskable = Bool
 IsHidden = Bool
 IsHiding = Bool
 IsNamedAfter = Bool
-KeptPlaces = Bays
+KeptPlaces = Indexes
 
 KnownNames & PlanArm & TypeFacts -> IsHidden
   IsHidden
     = (Length(
            Filtered(
              PlanPlaces(SearchPlan(PlanArm))
-             & (Bay <= Length(KnownNames)
-                  & IsShown(PlaceName(Bay & KnownNames))
-                  & StartName(Expr(PlaceName(Bay & KnownNames))) = Title(PlanArm))
+             & (Index <= Length(KnownNames)
+                  & IsShown(PlaceName(Index & KnownNames))
+                  & StartName(Expr(PlaceName(Index & KnownNames))) = Title(PlanArm))
            )
          ) != 0
          & Length(VariantSlots(Title(PlanArm) & TypeFacts)) != 0)
 
+KnownNames & Question & Title -> SubjectName
+  FarExpr = Expr(PlaceName(Index = FarPlace(Question) & KnownNames))
+  NearExpr = Expr(PlaceName(Index = NearPlace(Question) & KnownNames))
+  SubjectName = KnownName(
+    Expr = Piped(
+      Arguments = List(
+        WithNumber(
+          Expr = Wrapped(Expr = FarExpr & Title)
+          & Number = Margin(Question)
+          & Title = "Sum"
+        )
+      )
+      & Expr = Wrapped(Expr = NearExpr & Title)
+      & Title = "Gt"
+    )
+    & IsShown = True
+  )
+    when FarPlace(Question) != 0
+      & IsAskable(KnownNames & Question)
+      & Margin(Question) != 0
+      & MeaningKind(Question) = "above"
+  SubjectName = KnownName(
+    Expr = Piped(
+      Arguments = List(Wrapped(Expr = FarExpr & Title))
+      & Expr = Wrapped(Expr = NearExpr & Title)
+      & Title = "Gt"
+    )
+    & IsShown = True
+  )
+    when FarPlace(Question) != 0
+      & IsAskable(KnownNames & Question)
+      & Margin(Question) = 0
+      & MeaningKind(Question) = "above"
+  SubjectName = KnownName(
+    Expr = Piped(Arguments = List(FarExpr) & Expr = NearExpr & Title = "Ord")
+    & IsShown = True
+  )
+    when IsAskable(KnownNames & Question) & MeaningKind(Question) = "order"
+  SubjectName = KnownName(
+    Expr = Piped(Arguments = List(NearExpr) & Expr = FarExpr & Title = "Eq")
+    & IsShown = True
+  )
+    when IsAskable(KnownNames & Question) & MeaningKind(Question) = "same"
+  SubjectName = KnownName(
+    Expr = WithNumber(Expr = Wrapped(Expr = NearExpr & Title) & Number = 0 & Title = "Gt")
+    & IsShown = True
+  )
+    when FarPlace(Question) = 0 & IsAskable(KnownNames & Question) & MeaningKind(Question) = "above"
+  SubjectName = KnownName(Expr = NearExpr & IsShown = False)
+    when IsAskable(KnownNames & Question) = False
+  SubjectName = KnownName(Expr = NearExpr & IsShown = True)
+    when IsAskable(KnownNames & Question) & MeaningKind(Question) != ("above" | "order" | "same")
+
+KnownNames & Question -> IsAskable
+  IsAskable
+    = (FarPlace(Question) = 0 | IsShown(PlaceName(Index = FarPlace(Question) & KnownNames)))
+        & IsShown(PlaceName(Index = NearPlace(Question) & KnownNames))
+
 KnownNames & ScopeVars & SearchTask -> IdleName
   AnswerToken = RootToken(Lexicon(TypeFacts(SearchTask)) & Type = Type(Arrow(Task(SelfOp(SearchTask)))))
   IdleName = BlankName(
-    LiteralDeeds(
-      Maxim(SelfOp(SearchTask))
+    LiteralHeads(
+      Goal(SelfOp(SearchTask))
       & Type = Type(Arrow(Task(SelfOp(SearchTask))))
       & TypeFacts(SearchTask)
     )
   )
     when Length(IdlePlaces) = 0
-  IdleName = PlaceName(Bay = Foremost(Bays = IdlePlaces) & KnownNames) when Length(IdlePlaces) != 0
+  IdleName = PlaceName(Index = FirstIndex(Indexes = IdlePlaces) & KnownNames)
+    when Length(IdlePlaces) != 0
   IdlePlaces = Filtered(
-    Bays(Bay = Minimum(Length(KnownNames) & Length(ScopeVars)))
-    & (IsShown(PlaceName(Bay & KnownNames))
-         & VarToken(Bay & ScopeVars & TypeFacts(SearchTask)) = AnswerToken)
+    Indexes(Index = Minimum(Length(KnownNames) & Length(ScopeVars)))
+    & (IsShown(PlaceName(Index & KnownNames))
+         & VarToken(Index & ScopeVars & TypeFacts(SearchTask)) = AnswerToken)
   )
 
 KnownNames & SearchPlan & SearchTask -> SettledName
-  SettledName = FirstName(KnownNames & SearchTask & SearchTerms(Sounding(SearchPlan)))
+  SettledName = FirstName(KnownNames & SearchTask & SearchTerms(Question(SearchPlan)))
 
 KnownNames & SearchTask & SearchTerms -> FirstName
-  FirstName = KnownName(Expr = Worded(Title = "") & IsShown = False)
+  FirstName = KnownName(Expr = WordExpr(Title = "") & IsShown = False)
     when First(SearchTerms) = Nothing
   FirstName = TermExpr(KnownNames & SearchTask & SearchTerm) when First(SearchTerms) = SearchTerm
 
-KnownNames & Sounding & Title -> SubjectName
-  FarExpr = Expr(PlaceName(Bay = FarPlace(Sounding) & KnownNames))
-  NearExpr = Expr(PlaceName(Bay = NearPlace(Sounding) & KnownNames))
-  SubjectName = KnownName(
-    Expr = Measuring(Expr = Turned(Expr = NearExpr & Title) & Number = 0 & Title = "Gt")
-    & IsShown = True
-  )
-    when FarPlace(Sounding) = 0 & Genre(Sounding) = "above" & IsAskable(KnownNames & Sounding)
-  SubjectName = KnownName(
-    Expr = Piped(
-      Arguments = List(
-        Measuring(
-          Expr = Turned(Expr = FarExpr & Title)
-          & Number = Clearance(Sounding)
-          & Title = "Sum"
-        )
-      )
-      & Expr = Turned(Expr = NearExpr & Title)
-      & Title = "Gt"
-    )
-    & IsShown = True
-  )
-    when Clearance(Sounding) != 0
-      & FarPlace(Sounding) != 0
-      & Genre(Sounding) = "above"
-      & IsAskable(KnownNames & Sounding)
-  SubjectName = KnownName(
-    Expr = Piped(
-      Arguments = List(Turned(Expr = FarExpr & Title))
-      & Expr = Turned(Expr = NearExpr & Title)
-      & Title = "Gt"
-    )
-    & IsShown = True
-  )
-    when Clearance(Sounding) = 0
-      & FarPlace(Sounding) != 0
-      & Genre(Sounding) = "above"
-      & IsAskable(KnownNames & Sounding)
-  SubjectName = KnownName(
-    Expr = Piped(Arguments = List(FarExpr) & Expr = NearExpr & Title = "Ord")
-    & IsShown = True
-  )
-    when Genre(Sounding) = "order" & IsAskable(KnownNames & Sounding)
-  SubjectName = KnownName(
-    Expr = Piped(Arguments = List(NearExpr) & Expr = FarExpr & Title = "Eq")
-    & IsShown = True
-  )
-    when Genre(Sounding) = "same" & IsAskable(KnownNames & Sounding)
-  SubjectName = KnownName(Expr = NearExpr & IsShown = False)
-    when IsAskable(KnownNames & Sounding) = False
-  SubjectName = KnownName(Expr = NearExpr & IsShown = True)
-    when Genre(Sounding) != ("above" | "order" | "same") & IsAskable(KnownNames & Sounding)
-
-KnownNames & Sounding -> IsAskable
-  IsAskable
-    = (FarPlace(Sounding) = 0 | IsShown(PlaceName(Bay = FarPlace(Sounding) & KnownNames)))
-        & IsShown(PlaceName(Bay = NearPlace(Sounding) & KnownNames))
-
 LeadTokens = List(Text)
 
-LiteralDeeds -> BlankName
-  BlankName = KnownName(Expr = LiteralExpr(Feat(LiteralDeed)) & IsShown = True)
-    when First(LiteralDeeds) = LiteralDeed
-  BlankName = KnownName(Expr = Worded(Title = "") & IsShown = False)
-    when First(LiteralDeeds) = Nothing
+LiteralHeads -> BlankName
+  BlankName = KnownName(Expr = LiteralExpr(TermHead(LiteralHead)) & IsShown = True)
+    when First(LiteralHeads) = LiteralHead
+  BlankName = KnownName(Expr = WordExpr(Title = "") & IsShown = False)
+    when First(LiteralHeads) = Nothing
 
 NearExpr = Expr
 NewCalls = Arguments
-OrderedPlaces = Bays
+OrderedPlaces = Indexes
 ParamToken = Text
 PassedParams = HandedParams
 PassedStep = EmittedStep
@@ -355,11 +359,11 @@ PlanArms -> PlanTitles
 PlanArms -> UsedPlaces
   UsedPlaces = Folded(
     PlanArms
-    & UsedPlaces = List(Bay)()
+    & UsedPlaces = List(Index)()
     & (PlanArm & UsedPlaces -> UsedPlaces = UsedPlaces then PlanPlaces(SearchPlan(PlanArm)))
   )
 
-PlanPlaces = Bays
+PlanPlaces = Indexes
 PlanTitles = List(Text)
 RoomCount = Int
 
@@ -368,32 +372,32 @@ ScopeSpot & SearchScopes -> SpotVars
   SpotVars = ScopeVars(ScopeSeed(SearchScope)) when At(SearchScopes & ScopeSpot) = SearchScope
 
 SearchOp & TypeFacts -> IsNamedAfter
-  IsNamedAfter = (Text(OpName(SearchOp)) = Text(Anchor(TypeFacts)))
+  IsNamedAfter = (Text(OpName(SearchOp)) = Text(CollectionName(TypeFacts)))
 
 SearchPlan -> PlanPlaces
   PlanPlaces
     = Filtered(
-          (List(NearPlace(Sounding(SearchPlan))) then FarPlace(Sounding(SearchPlan)))
-          & Test = (Bay -> Bool = Bay != 0)
+          (List(NearPlace(Question(SearchPlan))) then FarPlace(Question(SearchPlan)))
+          & Test = (Index -> Bool = Index != 0)
         )
-        then TermPlaces(SearchTerms(Sounding(SearchPlan)))
+        then TermPlaces(SearchTerms(Question(SearchPlan)))
         then UsedPlaces(PlanArms(SearchPlan))
 
-SearchTerm -> DeedPlaces
-  DeedPlaces = List(Bay(Feat(SearchTerm))) when Genre(Feat(SearchTerm)) = "var"
-  DeedPlaces = TermPlaces(SearchTerms(SearchTerm)) when Genre(Feat(SearchTerm)) != "var"
+SearchTerm -> HeadPlaces
+  HeadPlaces = List(Index(TermHead(SearchTerm))) when MeaningKind(TermHead(SearchTerm)) = "var"
+  HeadPlaces = TermPlaces(SearchTerms(SearchTerm)) when MeaningKind(TermHead(SearchTerm)) != "var"
 
 SearchTerms -> TermPlaces
   TermPlaces = Folded(
     SearchTerms
-    & TermPlaces = List(Bay)()
-    & (SearchTerm & TermPlaces -> TermPlaces = TermPlaces then DeedPlaces(SearchTerm))
+    & TermPlaces = List(Index)()
+    & (SearchTerm & TermPlaces -> TermPlaces = TermPlaces then HeadPlaces(SearchTerm))
   )
 
 SettledName = KnownName
 SpotVars = ScopeVars
 SubjectName = KnownName
-TermPlaces = Bays
+TermPlaces = Indexes
 ToldStep = EmittedStep
-UsedPlaces = Bays
+UsedPlaces = Indexes
 WrittenBodies = EmittedBodies

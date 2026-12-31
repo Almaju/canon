@@ -2,32 +2,32 @@ Equation & Statement & Statements from core
 Item from canonc
 Title from kinds
 
-Claim & Title & Worth -> IsLimiting
+Answer & Claim & Title -> IsLimiting
   IsLimiting
-    = (IsNamed(Notion = Leading(Notions(Notion = Claim)) & Title)
-         & Length(Notions(Notion = Claim)) = 2
-         & Length(Notions(Notion = Worth)) = 0
-         & Stripe(Notion = Claim) = Invoking
-         & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1))) = Tallying
-         & Stripe(Notion = Worth) = Invoking)
+    = (IsNamed(Term = FirstTerm(Terms(Term = Claim)) & Title)
+         & Length(Terms(Term = Answer)) = 0
+         & Length(Terms(Term = Claim)) = 2
+         & TermKind(Term = Answer) = CallKind
+         & TermKind(Term = Claim) = CallKind
+         & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim) & 1))) = NumberKind)
 
-Claim & Title & Worth -> Limits
+Answer & Claim & Title -> Limits
   Limits = List(
     Limit(
-      IsHeld = (Title(Notion = Worth) = "True")
-      & Sense = Title(Notion = Claim)
-      & Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion = Claim) & 1)))
+      Bound = NumberOf(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim) & 1)))
+      & IsHeld = (Title(Term = Answer) = "True")
+      & Sign = Title(Term = Claim)
     )
   )
-    when IsLimiting(Claim & Title & Worth)
-  Limits = List() when IsLimiting(Claim & Title & Worth) = False
+    when IsLimiting(Claim & Title & Answer)
+  Limits = List() when IsLimiting(Claim & Title & Answer) = False
 
+Bound = Int
 IsHeld = Bool
 IsLimiting = Bool
-Limit = IsHeld & Sense & Stake
+Limit = Bound & IsHeld & Sign
 Limits = List(Limit)
-Sense = Title
-Stake = Int
+Sign = Title
 
 Statements & Title -> Limits
   Limits = Folded(
@@ -37,9 +37,9 @@ Statements & Title -> Limits
         Limits
           = Limits
               then Limits(
-                     Claim = Notion(Expr = Tenor(Equation))
+                     Answer = Term(Expr = RightExpr(Equation))
                      & Title
-                     & Worth = Notion(Expr = Upshot(Equation))
+                     & Claim = Term(Expr = LeftExpr(Equation))
                    )
           when Statement = Equation
         Limits = Limits when Statement = Item

@@ -1,0 +1,26 @@
+Item from canonc
+
+Copies = Types
+
+Inputs -> SpreadInputs
+  SpreadInputs = Folded(Inputs & Inputs = List() & (Inputs & Type -> Inputs = Inputs then Copies(Type)))
+
+Items -> SpreadItems
+  SpreadItems = List(
+    Items
+    & (Item -> Item
+        Item = Arrow(Arrow & Inputs = SpreadInputs(Inputs(Arrow))) when Item = Arrow
+        Item = Signature when Item = Signature
+        Item = Typedef when Item = Typedef & Shape(Typedef) = Variants
+        Item = Typedef(Typedef & Shape = Factors(SpreadInputs(Inputs = Factors)))
+          when Item = Typedef & Shape(Typedef) = Factors
+      )
+  )
+
+SpreadInputs = Inputs
+SpreadItems = Items
+
+Type -> Copies
+  Copies = List(Type) when Exponent(Type) <= 1
+  Copies = Type(Type & Exponent = 1) then Copies(Type(Type & Exponent = Exponent(Type) - 1))
+    when Exponent(Type) > 1

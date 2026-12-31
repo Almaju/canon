@@ -1,6 +1,6 @@
 Answers & Fault & Head & Item & Items & JoinedText & Left & Mark & Node & Right & Swap & Swaps & Texts & Word & World from written
+Reference from core
 Title from kinds
-Titular from core
 
 AllStages = List(Item)
 CallInputs = List(Text)
@@ -14,7 +14,7 @@ CarriedNames & Items & StageDraft -> NextDraft
     & StepNumber = StepNumber(StageDraft) + 1
   )
 
-CarriedNames & NewTitle & StageDraft & Titular -> NextCall
+CarriedNames & NewTitle & Reference & StageDraft -> NextCall
   NeededNames = Filtered(
     CarriedNames
     & Contains(
@@ -23,20 +23,20 @@ CarriedNames & NewTitle & StageDraft & Titular -> NextCall
       )
   )
   NextCall = "Settled0At{Nth(NumberedHandler(StageDraft))}({
-    InputsSource(CarriedNames = RenamedInputs(CarriedNames = NeededNames & NewTitle & Titular))
+    InputsSource(CarriedNames = RenamedInputs(CarriedNames = NeededNames & NewTitle & Reference))
   })"
     when StepNumber(StageDraft) >= StageCount(StageDraft)
   NextCall = "{StageName(NumberedHandler(StageDraft) & StepNumber = StepNumber(StageDraft) + 1)}({
-    InputsSource(CarriedNames = RenamedInputs(CarriedNames & NewTitle & Titular))
+    InputsSource(CarriedNames = RenamedInputs(CarriedNames & NewTitle & Reference))
   })"
     when StepNumber(StageDraft) < StageCount(StageDraft)
 
-CarriedNames & NewTitle & Titular -> RenamedInputs
+CarriedNames & NewTitle & Reference -> RenamedInputs
   RenamedInputs = List(
     CarriedNames
     & (Text -> Text
-        Text = NewTitle when Text = Titular
-        Text = Text when Text != Titular
+        Text = NewTitle when Text = Reference
+        Text = Text when Text != Reference
       )
   )
 
@@ -104,8 +104,8 @@ NumberedHandler -> FirstCall
   FirstCall = NextCall(
     CarriedNames = ("Request" then "RouteAsked")
     & NewTitle = ""
+    & Reference = ""
     & StageDraft = FirstDraft(NumberedHandler & Items = List())
-    & Titular = ""
   )
 
 ReadWorld = List(Text)
@@ -116,7 +116,7 @@ Reading & ReadingPassage & ResultName & StageDraft -> ReadingSource
     NextCall(
       CarriedNames = (CarriedNames(StageDraft) then Title(Reading))
       & NewTitle = "{Title(Reading)} = {ReadingCall}"
-      & Titular = Title(Reading)
+      & Reference = Title(Reading)
       & StageDraft
     )
   }\n"
@@ -132,7 +132,7 @@ Reading & ReadingPassage & ResultName & StageDraft -> ReadingSource
     NextCall(
       CarriedNames = (CarriedNames(StageDraft) then Title(Reading))
       & NewTitle = "{Title(Reading)} = {ResultName}"
-      & Titular = Title(Reading)
+      & Reference = Title(Reading)
       & StageDraft
     )
   } when {ReadingCall} = {ResultName}\n"
@@ -204,7 +204,7 @@ StageDraft & StoredPlace -> LockSource
   } -> {HeldName}{
     WorldClause(WorldNames = Sorted(ReadWorld(Handler(NumberedHandler(StageDraft)))))
   }\n  HttpAnswer = {
-    NextCall(CarriedNames(StageDraft) & NewTitle = "" & Titular = "" & StageDraft)
+    NextCall(CarriedNames(StageDraft) & NewTitle = "" & Reference = "" & StageDraft)
   }\n  {HeldName} = {RefusedSource(Status = 500)} when PlaceDone(PlaceLock & PlaceText(HttpAnswer)) = False\n  {HeldName} = HttpAnswer when PlaceDone(PlaceLock & PlaceText(HttpAnswer)) = True\n"
 
 StageDraft & StoredPlace -> WithLock | Fault
@@ -220,7 +220,7 @@ StageDraft & ValueCheck -> WithProof | Fault
       SourceText = "{StageHeader(StageDraft)}  {StageName(NumberedHandler(StageDraft) & StepNumber(StageDraft))} = {
         RefusedSource(Status(ValueCheck))
       } when Value0 = False\n  {StageName(NumberedHandler(StageDraft) & StepNumber(StageDraft))} = {
-        NextCall(CarriedNames(StageDraft) & NewTitle = "" & Titular = "" & StageDraft)
+        NextCall(CarriedNames(StageDraft) & NewTitle = "" & Reference = "" & StageDraft)
       } when Value0 = True\n"
       & Swaps = List(Swap(Left = Word("Value0") & Right = Query(ValueCheck)))
     )

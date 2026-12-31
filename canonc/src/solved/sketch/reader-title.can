@@ -1,0 +1,14 @@
+Rulebook & Task from solved
+Title from kinds
+
+ReaderTitle = Title
+
+Rulebook & Title -> ReaderTitle
+  ReaderTitle = "{Title(Task)}{Title}Read"
+    when First(Tasks(Rulebook)) = Task
+      & Length(Value) = 0
+      & Value(Key = Text(Title) & Map = TypeSketches(Rulebook)) = Value
+  ReaderTitle = "{Title}Read"
+    when (((First(Tasks(Rulebook)) = Nothing & Length(Value) = 0) | Length(Value) != 0)
+         & Value(Key = Text(Title) & Map = TypeSketches(Rulebook)) = Value)
+      | Value(Key = Text(Title) & Map = TypeSketches(Rulebook)) = Nothing

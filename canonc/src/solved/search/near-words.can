@@ -1,67 +1,70 @@
-Bay from solved
+Index from solved
 
-Bay & NearBay & NearWords & SymbolWord -> IsLaid
-  IsLaid = (Bay > Length(SymbolWord))
-    when Bay > Length(SymbolWord)
-      | SignCode(Bay = NearBay + Bay - 1 & Text = NearWords) != SignCode(Bay & Text = SymbolWord)
-  IsLaid = IsLaid(Bay = Bay + 1 & NearBay & NearWords & SymbolWord)
-    when Bay <= Length(SymbolWord)
-      & SignCode(Bay = NearBay + Bay - 1 & Text = NearWords) = SignCode(Bay & Text = SymbolWord)
-
-Bay & NearWords & SymbolWord -> IsSpied
-  IsSpied = False when Bay + Length(SymbolWord) - 1 > Length(NearWords)
-  IsSpied = IsSpied(Bay = Bay + 1 & NearWords & SymbolWord)
-    when Bay + Length(SymbolWord) - 1 <= Length(NearWords)
-      & IsLaid(Bay = 1 & NearBay = Bay & NearWords & SymbolWord) = False
-  IsSpied = True
-    when Bay + Length(SymbolWord) - 1 <= Length(NearWords)
-      & IsLaid(Bay = 1 & NearBay = Bay & NearWords & SymbolWord)
-
+FreedHead = SymbolWord
+FreedTail = SymbolWord
 HeadCode = SignCode
 HeadSide = Int
+
+Index & NearIndex & NearWords & SymbolWord -> IsLaid
+  IsLaid = (Index > Length(SymbolWord))
+    when Index > Length(SymbolWord)
+      | SignCode(Index = NearIndex + Index - 1 & Text = NearWords)
+          != SignCode(Index & Text = SymbolWord)
+  IsLaid = IsLaid(Index = Index + 1 & NearIndex & NearWords & SymbolWord)
+    when Index <= Length(SymbolWord)
+      & SignCode(Index = NearIndex + Index - 1 & Text = NearWords) = SignCode(Index & Text = SymbolWord)
+
+Index & NearWords & SymbolWord -> IsNearWords
+  IsNearWords = False when Index + Length(SymbolWord) - 1 > Length(NearWords)
+  IsNearWords = IsNearWords(Index = Index + 1 & NearWords & SymbolWord)
+    when Index + Length(SymbolWord) - 1 <= Length(NearWords)
+      & IsLaid(Index = 1 & NearIndex = Index & NearWords & SymbolWord) = False
+  IsNearWords = True
+    when Index + Length(SymbolWord) - 1 <= Length(NearWords)
+      & IsLaid(Index = 1 & NearIndex = Index & NearWords & SymbolWord)
+
 IsLaid = Bool
-IsLax = Bool
+IsLoose = Bool
+IsNearWords = Bool
 IsNearby = Bool
-IsSpied = Bool
 
 ItemSpan & NearWords & SymbolWord -> IsNearby
+  FreedHead = FreedHead(ItemSpan & SymbolWord)
+  FreedTail = FreedTail(ItemSpan & SymbolWord)
   IsNearby
-    = (((IsSpied(
-                 Bay = 1
+    = (((IsNearWords(
+                 Index = 1
                  & NearWords
-                 & SymbolWord = LoosedHead(ItemSpan & SymbolWord = LoosedTail)
+                 & SymbolWord = FreedHead(ItemSpan & SymbolWord = FreedTail)
                )
-               | IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedTail))
-            & LoosedTail != SymbolWord)
-         | (IsSpied(Bay = 1 & NearWords & SymbolWord = LoosedHead) & LoosedHead != SymbolWord)
-         | IsSpied(Bay = 1 & NearWords & SymbolWord = SymbolWord)
+               | IsNearWords(Index = 1 & NearWords & SymbolWord = FreedTail))
+            & FreedTail != SymbolWord)
+         | (FreedHead != SymbolWord & IsNearWords(Index = 1 & NearWords & SymbolWord = FreedHead))
+         | IsNearWords(Index = 1 & NearWords & SymbolWord = SymbolWord)
          | SymbolWord = "")
-  LoosedHead = LoosedHead(ItemSpan & SymbolWord)
-  LoosedTail = LoosedTail(ItemSpan & SymbolWord)
 
-ItemSpan & SymbolWord -> LoosedHead
-  HeadCode = SignCode(Bay = 2 & Text = SymbolWord)
-  HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
-  IsLax
-    = (HeadSide = 1 & StartsWith(SymbolWord & "!")) | (HeadSide = 2 & StartsWith(SymbolWord & "#"))
-  LoosedHead = "{BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))}{
+ItemSpan & SymbolWord -> FreedHead
+  FreedHead = "{BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))}{
     Substring(From = ItemSpan + 1 & Text = SymbolWord & To = Length(SymbolWord))
   }"
-    when IsLax
-  LoosedHead = SymbolWord when IsLax = False
-
-ItemSpan & SymbolWord -> LoosedTail
-  HeadCode = SignCode(Bay = 2 & Text = TailItem)
+    when IsLoose
+  FreedHead = SymbolWord when IsLoose = False
+  HeadCode = SignCode(Index = 2 & Text = SymbolWord)
   HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
-  IsLax = (HeadSide = 1 & StartsWith(TailItem & "#")) | (HeadSide = 2 & StartsWith(TailItem & "!"))
-  LoosedTail = "{Substring(From = 1 & Text = SymbolWord & To = Length(SymbolWord) - ItemSpan)}{
+  IsLoose
+    = (HeadSide = 1 & StartsWith(SymbolWord & "!")) | (HeadSide = 2 & StartsWith(SymbolWord & "#"))
+
+ItemSpan & SymbolWord -> FreedTail
+  FreedTail = "{Substring(From = 1 & Text = SymbolWord & To = Length(SymbolWord) - ItemSpan)}{
     BlockItem(ItemSpan & SignCode = WholeCode(SignCode = HeadCode))
   }"
-    when IsLax
-  LoosedTail = SymbolWord when IsLax = False
-  TailItem = WordItem(Bay = Length(SymbolWord) - ItemSpan + 1 & ItemSpan & SymbolWord)
+    when IsLoose
+  FreedTail = SymbolWord when IsLoose = False
+  HeadCode = SignCode(Index = 2 & Text = TailItem)
+  HeadSide = HeadCode - WholeCode(SignCode = HeadCode)
+  IsLoose
+    = (HeadSide = 1 & StartsWith(TailItem & "#")) | (HeadSide = 2 & StartsWith(TailItem & "!"))
+  TailItem = WordItem(Index = Length(SymbolWord) - ItemSpan + 1 & ItemSpan & SymbolWord)
 
-LoosedHead = SymbolWord
-LoosedTail = SymbolWord
 NearWords = Text
 TailItem = WordItem

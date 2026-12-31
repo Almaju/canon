@@ -1,0 +1,7 @@
+Node & Numbered from written
+
+IsNumbered = Bool
+
+Node -> IsNumbered
+  IsNumbered = False when Node != Numbered
+  IsNumbered = True when Node = Numbered

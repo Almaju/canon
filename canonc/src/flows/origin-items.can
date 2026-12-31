@@ -1,4 +1,4 @@
-Actuals & Arguments & Arm & Arrow & Body & Captures & Carrier & Expr & Factors & Field & Inputs & Item & Items & Lofted & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Shape & Signature & Site & Stem & Step & Steps & Succeeded & Type & Typedef & Variant & Variants & Word from canonc
+Arguments & Arm & Arrow & Body & Captures & Expr & Factors & Field & FirstArgument & Inputs & Item & Items & LambdaSite & LiftedLambda & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & PlainType & PrintedExpr & Returned & Shape & Signature & Stem & Step & Steps & StructName & Type & TypeArguments & Typedef & Variant & Variants & Word from canonc
 Cast & Reference from bound
 
 Arrow -> FirstInput
@@ -8,32 +8,89 @@ Arrow -> FirstInput
     & (FirstInput & Type -> FirstInput = Named(Type))
   )
 
-Carrier & Expr & Origin -> NextOrigin
-  NextOrigin = Called(Arguments = (FieldOf(Named = Carrier & Word = Origin) then Expr) & Named = Origin)
+Expr & Named & NextStep & Origin -> NextPiece
+  NextPiece = Item(
+    Arrow(
+      Body = List(
+        Expr(
+          Expr
+          & Steps = (Steps(Expr)
+               then Step(
+                      Match = (Arm(
+                           Body = List(Called(Arguments = List(Expr)() & Named = "None"))
+                           & Patterns = List(Pattern(Variant = PlainType("None")))
+                           & Returned = Generic(Named = "Flow@Step" & Word = "Option")
+                         )
+                         then Arm(
+                                Body = List(PrintedExpr(Expr = NextStep & Named = "Some"))
+                                & Patterns = List(Pattern(Variant = Generic(Named & Word = "Some")))
+                                & Returned = Generic(Named = "Flow@Step" & Word = "Option")
+                              ))
+                    ))
+        )
+      )
+      & Inputs = List(PlainType(Text = Origin))
+      & Parameters = List(Parameter)()
+      & Type = Generic(Named = "Flow@Step" & Word = "Option")
+    )
+  )
 
-Carrier & Items & Site -> OriginItems
-  Inputs = Plain(Text = Carrier) then Generic(Named = "String" & Word = "Stream")
-    when IsMapped(Named(Site))
-  Inputs = Plain(Text = Carrier) then Taken(Inputs(Arrow(Site)) & 1)
-    when IsMapped(Named(Site)) = False
-  Origin = "{Carrier}Over"
+Expr & Origin & StructName -> NextOrigin
+  NextOrigin = Called(Arguments = (FieldOf(Named = StructName & Word = Origin) then Expr) & Named = Origin)
+
+FieldOf = Expr
+FirstInput = Text
+
+Inputs & Origin -> StartItems
+  StartItems
+    = Item(
+          Typedef(
+            Shape = Factors(List(Generic(Named = "String" & Word = "Stream")))
+            & Type = PlainType(Text = "{Origin}flow")
+          )
+        )
+        then Item(
+               Arrow(
+                 Body = List(
+                   PrintedExpr(
+                     Expr = Called(
+                       Arguments = List(Inputs & (Type -> Expr = Reference(Named(Type))))
+                       & Named = Origin
+                     )
+                     & Named = "Stream<String>"
+                   )
+                 )
+                 & Inputs
+                 & Parameters = List(Parameter)()
+                 & Type = PlainType(Text = "{Origin}flow")
+               )
+             )
+
+IsMapped = Bool
+
+Items & LambdaSite & StructName -> OriginItems
+  Inputs = PlainType(Text = StructName) then Generic(Named = "String" & Word = "Stream")
+    when IsMapped(Named(LambdaSite))
+  Inputs = PlainType(Text = StructName) then Taken(Inputs(Arrow(LambdaSite)) & 1)
+    when IsMapped(Named(LambdaSite)) = False
+  Origin = "{StructName}Over"
   OriginItems
-    = Lofted(Captures(Arrow(Site)) & Carrier & Site)
-        then Item(Typedef(Shape = Factors(Inputs) & Type = Plain(Text = Origin)))
+    = LiftedLambda(Captures(Arrow(LambdaSite)) & StructName & LambdaSite)
+        then Item(Typedef(Shape = Factors(Inputs) & Type = PlainType(Text = Origin)))
         then StartItems(Origin & Inputs)
         then NextPiece(
                Origin
                & Expr = Called(
-                   Arguments = (FieldOf(Named = Carrier & Word = Origin)
+                   Arguments = (FieldOf(Named = StructName & Word = Origin)
                       then FieldOf(Named = StreamType & Word = Origin))
-                   & Named(Type(Arrow(Site)))
+                   & Named(Type(Arrow(LambdaSite)))
                  )
                & Named = StepType
                & NextStep = Called(
-                   Arguments = (Printing(
+                   Arguments = (PrintedExpr(
                         Expr = NextOrigin(
                           Origin
-                          & Carrier
+                          & StructName
                           & Expr = FieldOf(Named = StreamType & Word = Stem(Named = StepType))
                         )
                         & Named = "Stream<String>"
@@ -48,102 +105,45 @@ Carrier & Items & Site -> OriginItems
                    & Named = "Flow@Step"
                  )
              )
-    when IsMapped(Named(Site)) = False
+    when IsMapped(Named(LambdaSite)) = False
   OriginItems
-    = Lofted(Captures(Arrow(Site)) & Carrier & Site)
-        then Item(Typedef(Shape = Factors(Inputs) & Type = Plain(Text = Origin)))
+    = LiftedLambda(Captures(Arrow(LambdaSite)) & StructName & LambdaSite)
+        then Item(Typedef(Shape = Factors(Inputs) & Type = PlainType(Text = Origin)))
         then StartItems(Origin & Inputs)
         then NextPiece(
                Origin
-               & Expr = Printing(
+               & Expr = PrintedExpr(
                    Expr = FieldOf(Named = "Stream<String>" & Word = Origin)
                    & Named = "Flow@Step"
                  )
                & Named = "Flow@Step"
                & NextStep = Called(
-                   Arguments = (Printing(
+                   Arguments = (PrintedExpr(
                         Expr = NextOrigin(
                           Origin
-                          & Carrier
+                          & StructName
                           & Expr = FieldOf(Named = "Stream<String>" & Word = "Flow@Step")
                         )
                         & Named = "Stream<String>"
                       )
                       then Cast(
                              Expr = Called(
-                               Arguments = (FieldOf(Named = Carrier & Word = Origin)
+                               Arguments = (FieldOf(Named = StructName & Word = Origin)
                                   then Cast(
                                          Expr = FieldOf(Named = "String" & Word = "Flow@Step")
-                                         & Named = FirstInput(Arrow(Site))
+                                         & Named = FirstInput(Arrow(LambdaSite))
                                        ))
-                               & Named(Type(Arrow(Site)))
+                               & Named(Type(Arrow(LambdaSite)))
                              )
                              & Named = "String"
                            ))
                    & Named = "Flow@Step"
                  )
              )
-    when IsMapped(Named(Site))
-  StepType = Succeeded(Actuals(Named(Type(Arrow(Site)))))
-  StreamType = "Stream<String>" when IsMapped(Named(Site))
-  StreamType = FirstInput(Arrow(Site)) when IsMapped(Named(Site)) = False
-
-Expr & Named & NextStep & Origin -> NextPiece
-  NextPiece = Item(
-    Arrow(
-      Body = List(
-        Expr(
-          Expr
-          & Steps = (Steps(Expr)
-               then Step(
-                      Match = (Arm(
-                           Body = List(Called(Arguments = List(Expr)() & Named = "None"))
-                           & Patterns = List(Pattern(Variant = Plain("None")))
-                           & Returned = Generic(Named = "Flow@Step" & Word = "Option")
-                         )
-                         then Arm(
-                                Body = List(Printing(Expr = NextStep & Named = "Some"))
-                                & Patterns = List(Pattern(Variant = Generic(Named & Word = "Some")))
-                                & Returned = Generic(Named = "Flow@Step" & Word = "Option")
-                              ))
-                    ))
-        )
-      )
-      & Inputs = List(Plain(Text = Origin))
-      & Parameters = List(Parameter)()
-      & Type = Generic(Named = "Flow@Step" & Word = "Option")
-    )
-  )
-
-FieldOf = Expr
-FirstInput = Text
-
-Inputs & Origin -> StartItems
-  StartItems
-    = Item(
-          Typedef(
-            Shape = Factors(List(Generic(Named = "String" & Word = "Stream")))
-            & Type = Plain(Text = "{Origin}flow")
-          )
-        )
-        then Item(
-               Arrow(
-                 Body = List(
-                   Printing(
-                     Expr = Called(
-                       Arguments = List(Inputs & (Type -> Expr = Reference(Named(Type))))
-                       & Named = Origin
-                     )
-                     & Named = "Stream<String>"
-                   )
-                 )
-                 & Inputs
-                 & Parameters = List(Parameter)()
-                 & Type = Plain(Text = "{Origin}flow")
-               )
-             )
-
-IsMapped = Bool
+    when IsMapped(Named(LambdaSite))
+  StepType = FirstArgument(TypeArguments(Named(Type(Arrow(LambdaSite)))))
+  StreamType = "Stream<String>" when IsMapped(Named(LambdaSite))
+  StreamType = FirstInput(Arrow(LambdaSite)) when IsMapped(Named(LambdaSite)) = False
 
 Items & Named & StreamType -> PieceType
   PieceType = Folded(

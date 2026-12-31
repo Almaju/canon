@@ -1,4 +1,4 @@
-Gathered & Item from canonc
+Item & Nth from canonc
 
 Item -> Spoken
   Spoken = "" when Item = (Arrow | Signature)
@@ -6,7 +6,7 @@ Item -> Spoken
 
 Spoken = Text
 
-Position(Expected = "V" & Formals = (Named("K") then Named("V")) & Gathered = 1) = 2
+Position(Expected = "V" & NameList = (Named("K") then Named("V")) & Nth = 1) = 2
 
 Spoken(
   Item = Typedef(

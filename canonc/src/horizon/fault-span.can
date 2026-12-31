@@ -1,9 +1,9 @@
 Column & Cursor & Declared & Example & FlatText & HeaderText & Item & JoinedText & Lexeme & Margin & Mark & Node & Nodes & Passage & Source & Texts & Token from written
 FileIndex & SourceFile from loaded
 Kind from kinds
+KindType & Origin & Packed & RenderedItem & RenderedItems & Statement & Trace & Traces from core
 Nested from decision
-Nth & PackedRows & Sheet & Sheets & Sleeved from canonc
-Packed & Provenance & Shaped & Statement & Trace & Traces & Uttering & Utterings from core
+Nth & PackedRows & Sheet & Sheets & SizedText from canonc
 
 BodyTokens = Tokens
 
@@ -33,14 +33,16 @@ FileIndex & Overview & Sheets -> FileSpans
             )
             & StatementText = RankedText(PackedRows = WrittenRows & RowRank = Sheet(Nth = 1 & Sheets = FaultWords))
             & Source(SourceFile)
-            & Utterings
+            & RenderedItems
           )
         }\n"
       )
   )
     when Value(Key = Text(Sheet(Nth = 1 & Sheets)) & FilesByLocation(FileIndex)) = SourceFile
   ItemRows = PackedRows(Source = Sheet(Nth = 3 & Sheets))
-  Utterings = Utterings(FileProgram(FileGlossary(FileIndex & Overview & SourceFile) & Overview & SourceFile))
+  RenderedItems = RenderedItems(
+    FileProgram(FileGlossary(FileIndex & Overview & SourceFile) & Overview & SourceFile)
+  )
   WrittenRows = PackedRows(Source = Sheet(Nth = 2 & Sheets))
 
 FileSpans = Text
@@ -68,17 +70,17 @@ Item -> WrittenPieces
   Nodes = List(Node(Declared)) when Item = Declared
   WrittenPieces = List(
     Nested(Nodes)
-    & (Node -> WrittenPiece = WrittenPiece(Node & Text = Packed(Type = Shaped(Kind(Node)))))
+    & (Node -> WrittenPiece = WrittenPiece(Node & Text = Packed(Type = KindType(Kind(Node)))))
   )
 
 ItemLength = Int
 ItemRows = PackedRows
 ItemStart = Text
 
-ItemStart & ItemTokens & SearchedPieces & Uttering -> FaultSpan
+ItemStart & ItemTokens & RenderedItem & SearchedPieces -> FaultSpan
   BodySpan = FaultSpan(
     SearchedPieces
-    & WrittenPieces(Traces(Rendition(Uttering)))
+    & WrittenPieces(Traces(Rendered(RenderedItem)))
     & ItemTokens = BodyTokens(ItemStart & Tokens = ItemTokens)
   )
   FaultSpan = BodySpan when BodySpan != ""
@@ -86,7 +88,7 @@ ItemStart & ItemTokens & SearchedPieces & Uttering -> FaultSpan
   FaultSpan = HeaderSpan when BodySpan = "" & HeaderSpan != ""
   HeaderSpan = FaultSpan(
     SearchedPieces
-    & WrittenPieces = (WrittenPieces(Item(Uttering)) then WrittenPieces(Traces(Rendition(Uttering))))
+    & WrittenPieces = (WrittenPieces(Item(RenderedItem)) then WrittenPieces(Traces(Rendered(RenderedItem))))
     & ItemTokens
   )
 
@@ -131,7 +133,7 @@ LocatingRequest -> FaultSpan
     Sheets(Text = Sheet(Nth = 1 & Sheets(Text = LocatingRequest)))
     & FaultSpan = ""
     & (FaultSpan & Text -> FaultSpan
-        = "{FaultSpan}{Sleeved(Text = FileSpans(FileIndex & Overview(FileIndex) & Sheets(Text)))}"
+        = "{FaultSpan}{SizedText(Text = FileSpans(FileIndex & Overview(FileIndex) & Sheets(Text)))}"
       )
   )
   FileIndex = FileIndex(SurveyRequest = Sheet(Nth = 2 & Sheets(Text = LocatingRequest)))
@@ -141,30 +143,31 @@ PackedRows & RowRank -> RankedText
   RankedText = RowText(RankedRow) when RankedRow(PackedRows & RowRank) = RankedRow
 
 RankedText = Text
-SearchedPieces = List(Text)
 
-SearchedPieces & Source & StatementText & Utterings -> FaultSpan
+RenderedItems & SearchedPieces & Source & StatementText -> FaultSpan
   FaultSpan = "" when At(StatedItems & Length(StatedItems)) = Nothing
   FaultSpan = FaultSpan(
-    ItemStart(Item(Uttering))
+    ItemStart(Item(RenderedItem))
     & SearchedPieces
-    & ItemTokens(ItemStart(Item(Uttering)) & Tokens(Source) & Source)
-    & Uttering
+    & ItemTokens(ItemStart(Item(RenderedItem)) & Tokens(Source) & Source)
+    & RenderedItem
   )
-    when At(StatedItems & Length(StatedItems)) = Uttering
+    when At(StatedItems & Length(StatedItems)) = RenderedItem
   StatedItems = Filtered(
-    Utterings
+    RenderedItems
     & Contains(
         Contained = Text(StatementText)
-        & List(Statements(Rendition(Uttering)) & (Statement -> Text = Packed(Statement)))
+        & List(Statements(Rendered(RenderedItem)) & (Statement -> Text = Packed(Statement)))
       )
   )
+
+SearchedPieces = List(Text)
 
 Source -> Tokens
   Tokens = Tokens(Cursor = 1 & Tokens = List(Token)() & Source)
 
 SpanEnd = Int
-StatedItems = Utterings
+StatedItems = RenderedItems
 StatementText = Text
 
 Text & Tokens -> FoundSpan
@@ -205,10 +208,9 @@ Traces -> WrittenPieces
     Traces
     & WrittenPieces = List(WrittenPiece)()
     & (Trace & WrittenPieces -> WrittenPieces
-        WrittenPieces
-          = WrittenPieces then WrittenPiece(Node(Provenance) & Text = Packed(Expr(Provenance)))
-          when Trace = Provenance
-        WrittenPieces = WrittenPieces when Trace != Provenance
+        WrittenPieces = WrittenPieces then WrittenPiece(Node(Origin) & Text = Packed(Expr(Origin)))
+          when Trace = Origin
+        WrittenPieces = WrittenPieces when Trace != Origin
       )
   )
 

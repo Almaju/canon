@@ -1,0 +1,115 @@
+Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & FlatText & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
+DivisionName & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Success & Title & Wanted from kinds
+EasedPassage & ReadExpr & State from decision
+
+Comparison & Setting & State -> ComparisonKind
+  ComparisonKind = Simple(Title = "Bool") when IsTrueTest = False
+  ComparisonKind = Success(Kind = Inferred(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
+    when IsTrueTest
+  IsTrueTest
+    = (Contains(Contained = Side(Node(Word = "True") & Operator = "=") & Sides(Comparison))
+         & IsFactNode(Glossary(Setting) & Node = Subject(Comparison) & Scope(State))
+         & IsLaw(Setting) = False
+         & Length(Sides(Comparison)) = 1)
+
+ComparisonKind = Kind
+
+Emptied -> EmptyValue
+  EmptyValue = Expr(
+    Operand = Call(
+      Arguments = List()
+      & Type = Plain(
+          Title = Cored(Title(Word(Emptied)))
+          & Types = List(Nodes(Emptied) & (Node -> Type = KindType(Kind(Node))))
+        )
+    )
+    & Steps = List()
+  )
+
+EmptyValue = Expr
+
+Glossary & Node & Scope -> IsFactNode
+  IsFactNode
+    = (Head(Kind = NodeKind) = ("False" | "True")
+         | Head(Kind = Root(Glossary & Kind = NodeKind)) = "Bool")
+  NodeKind = Inferred(Glossary & Node & Scope)
+
+IsAsserting = Bool
+IsFactNode = Bool
+IsTrueTest = Bool
+
+Node & Setting & State -> NodeTranslated
+  NamedValue = NamedValue(Node = Given(Called) & Setting & State & Wanted = Kind(NodeKind))
+    when Node = Called
+  NodeKind = Inferred(Glossary(Setting) & Node & Scope(State))
+  NodeTranslated = AskedValue(
+    Node
+    & Nodes(Asked)
+    & Setting
+    & State
+    & Title = DivisionName(Asked & Glossary(Setting) & Scope(State))
+  )
+    when Node = Asked
+  NodeTranslated = Computed(Arithmetic & Setting & State) when Node = Arithmetic
+  NodeTranslated = Decided(Passage = EasedPassage(Glossary(Setting) & Passage) & Setting & State)
+    when Node = Passage
+  NodeTranslated = FactValue(Node & Setting & State)
+    when IsAsserting(Nodes = Together & Setting & State) & Node = Together
+  NodeTranslated = FactValue(Node & Setting & State) when Node = Choice
+  NodeTranslated = Faulty(Message = "`{FlatText(Node)}` is not a value here" & Node)
+    when (Node = Change & Operator(Change) = "without") | Node = (Moment | Table)
+  NodeTranslated = Faulty(Message = "`{FlatText(Node)}` is not a value here: `with` puts a row in a table" & Node)
+    when Node = Change & Operator(Change) != "without"
+  NodeTranslated = FromNodes(
+    Expr = Built(Arguments = Expr(TranslatedNodes) & Title = "")
+    & Kind = NodeKind
+    & TranslatedNodes
+  )
+    when IsAsserting(Nodes = Together & Setting & State) = False & Node = Together
+  NodeTranslated = ListValue(Nodes = Sequence & Setting & State & Wanted = Unknown)
+    when Node = Sequence
+  NodeTranslated = TemplateValue(Format = "Html" & Kind = NodeKind & Pieces = Markup & Setting & State)
+    when Node = Markup
+  NodeTranslated = TemplateValue(Format = "Json" & Kind = NodeKind & Pieces = Datum & Setting & State)
+    when Node = Datum
+  NodeTranslated = TemplateValue(Format = "Text" & Kind = NodeKind & Pieces = Quoted & Setting & State)
+    when Node = Quoted
+  NodeTranslated = Translated(
+    NumberedBase
+    & Expr = PartExpr(Expr(NumberedBase) & Title = "{Which(Numbered)}")
+    & Kind = NodeKind
+  )
+    when Node = Numbered & NumberedBase(Numbered & Setting & State) = NumberedBase
+  NodeTranslated = Translated(Expr(CountedNode) & Kind = NodeKind & Traces(CountedNode))
+    when CountedNode(Node & Setting) = CountedNode & Node = (Measure | Whole)
+  NodeTranslated = Translated(Expr(NamedValue) & Kind = NodeKind & Traces(NamedValue))
+    when Node = Called
+  NodeTranslated = Translated(FactValue & Kind = ComparisonKind(Comparison & Setting & State))
+    when FactValue(Node & Setting & State) = FactValue & Node = Comparison
+  NodeTranslated = Untraced(Expr = DecimalExpr(Numeral = Decimal) & Kind = NodeKind)
+    when Node = Decimal
+  NodeTranslated = Untraced(Expr = EmptyValue(Emptied) & Kind = NodeKind) when Node = Emptied
+  NodeTranslated = Untraced(Expr = WordExpr(Title = "Unit") & Kind = NodeKind)
+    when Node = Word & Word = "Nothing"
+  NodeTranslated = WordValue(Node & Setting & State & Title = Title(Word))
+    when Node = Word & Word != "Nothing"
+  TranslatedNodes = List(Together & (Node -> Translated = Unwrapped(Node & Setting & State)))
+    when Node = Together
+
+NodeTranslated = Translated
+
+Nodes & Setting & State -> IsAsserting
+  IsAsserting = (Length(Filtered(Nodes & IsFactNode(Glossary(Setting) & Node & Scope(State)) = False)) = 0)
+
+Numbered & Setting & State -> NumberedBase
+  NumberedBase = Faulty(Message = "only a name is numbered" & Node = Numbered)
+    when Given(Numbered) != (Asked | Word)
+  NumberedBase = Faulty(Message = "only a name is numbered" & Node = Numbered)
+    when Given(Numbered) = Asked & Length(Nodes(Asked)) != 1
+  NumberedBase = Untraced(Expr = ReadExpr(State & Title = Title(Word)) & Kind = Unknown)
+    when Given(Numbered) = Word
+  NumberedBase = Unwrapped(Node = OnlyNode(Nodes(Asked)) & Setting & State)
+    when Given(Numbered) = Asked & Length(Nodes(Asked)) = 1
+
+NumberedBase = Translated

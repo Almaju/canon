@@ -1,0 +1,5 @@
+Index from solved
+MeaningKind from solved.orchard
+Title from kinds
+
+TermHead = Index & MeaningKind & Title

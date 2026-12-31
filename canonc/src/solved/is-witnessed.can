@@ -1,197 +1,198 @@
-Barren & Cleft & Duties & Duty & Expanse & IsListed & IsNegative & Known & Longing & Measure & Most & Narrowings & Nethermost & Quest & Radix & Slot & Slots & Span & Statute & Titled from solved.numeral
+Base & Definition & EmptyInputs & Goal & GoalPassage & Highest & IsDigits & IsTest & KnownFacts & KnownSpans & Least & ShrinkingInput & Signature & SignatureName & Signatures & Slot & Slots & Span & SplitInputs & SumSpan from solved.numeral
 Expr from canonc
-Packed & Worded from core
+Packed & WordExpr from core
 Title from kinds
 
-Acreage = Span
-Augury = Span
+BareValue = Term
 
-Augury & Title -> IsMet
-  IsMet = (Most(Augury) < 0) when Title = "Lt"
-  IsMet = (Most(Augury) <= 0) when Title = "Le"
-  IsMet = (Most(Augury) = 0 & Nethermost(Augury) = 0) when Title = "Eq"
-  IsMet = (Nethermost(Augury) > 0) when Title = "Gt"
-  IsMet = (Nethermost(Augury) >= 0) when Title = "Ge"
+Bound & Sign -> SenseSpan
+  SenseSpan = Span(Highest = Bound & Least = Bound) when Sign = "Eq"
+  SenseSpan = Span(Highest = Bound & Least = Least(Span = WholeSpan())) when Sign = "Le"
+  SenseSpan = Span(Highest = Bound - 1 & Least = Least(Span = WholeSpan())) when Sign = "Lt"
+  SenseSpan = Span(Highest = Highest(Span = WholeSpan()) & Least = Bound + 1) when Sign = "Gt"
+  SenseSpan = Span(Highest = Highest(Span = WholeSpan()) & Least = Bound) when Sign = "Ge"
+  SenseSpan = WholeSpan() when Sign != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+
+BranchCases = TermCases
+BranchTitle = Title
+CheckedLaw = Law
+
+CheckedLaw & Rulebook & Task & TermCase -> IsTrueInCase
+  FactTerm = Term(
+    Expr = Replaced(
+      Expr = Replaced(
+        Expr(Term = Claim(Law = CheckedLaw))
+        & Original = SelfCall(Task)
+        & Replacement = WordExpr(Title(Task))
+      )
+      & Original = WordExpr(Title(Task))
+      & Replacement = Expr(Term = BareValue(Term(TermCase) & Task))
+    )
+  )
+  IsTrueInCase
+    = (IsKnownSum(Summation = TermDifference)
+         & IsMet(DifferenceSpan(TermDifference & KnownTerms & TermCase) & Title(Term = FactTerm))
+         & Length(Terms(Term = FactTerm)) = 2
+         & TermKind(Term = FactTerm) = CallKind
+         & Title(Term = Answer(Law = CheckedLaw)) = "True")
+  KnownTerms = List(InputExprs(Task) & (Expr -> Term = Term(Expr)))
+  TermDifference = CombinedSum(
+    LeftSum = Summation(
+      KnownTerms
+      & FoldTitle = Title(Task)
+      & Rulebook
+      & Term = FirstTerm(Terms(Term = FactTerm))
+    )
+    & Summation = Summation(
+        KnownTerms
+        & FoldTitle = Title(Task)
+        & Rulebook
+        & Term = FirstTerm(Terms = Skipped(Terms(Term = FactTerm) & 1))
+      )
+    & Title = "Difference"
+  )
+
+CheckedLaw & Rulebook & Task -> IsWitnessed
+  DefiningLaws = Filtered(Laws(Rulebook) & Packed(Expr(Term = Claim(Law))) = Packed(Expr = SelfCall(Task)))
+  IsWitnessed = (Length(
+     Filtered(
+       TermCases(
+         Term = Answer(Law)
+         & TitleSpans = Folded(
+             InputExprs(Task)
+             & TitleSpans = List(TitleSpan)()
+             & (Expr & TitleSpans -> TitleSpans
+                 = TitleSpans then KnownDomains(Rulebook & Title(Term(Expr)))
+               )
+           )
+       )
+       & IsTrueInCase(CheckedLaw & Rulebook & Task & TermCase) = False
+     )
+   ) = 0)
+    when First(DefiningLaws) = Law
+  IsWitnessed = False when First(DefiningLaws) = Nothing
+
+CommonSpan = Span
+ConditionSpan = Span
+DifferenceSpan = Span
+
+DifferenceSpan & Title -> IsMet
+  IsMet = (Highest(DifferenceSpan) < 0) when Title = "Lt"
+  IsMet = (Highest(DifferenceSpan) <= 0) when Title = "Le"
+  IsMet = (Highest(DifferenceSpan) = 0 & Least(DifferenceSpan) = 0) when Title = "Eq"
+  IsMet = (Least(DifferenceSpan) > 0) when Title = "Gt"
+  IsMet = (Least(DifferenceSpan) >= 0) when Title = "Ge"
   IsMet = False when Title != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
 
-Averment = Notion
-Balance = Totality
+FactTerm = Term
 
-Balance & Givens & Twig -> Augury
-  Augury = Expanse(
-    Known(Barren = List() & Cleft = List() & Narrowings = List())
-    & Polynomial(Totality = Balance)
-    & Quest(
-        Duties = List()
-        & Longing = Duty(
-            IsNegative = False
+Index & Term & TitleSpans -> BranchCases
+  BranchCases = TermCases(
+    Term = FirstTerm(Terms = Skipped(Terms(Term) & Index))
+    & TitleSpans = (TitleSpans
+         then TitleSpan(
+                Span = ConditionSpan(Term = FirstTerm(Terms(Term)) & Title = BranchTitle(Index & Term))
+                & Title = Title(Term = FirstTerm(Terms(Term = FirstTerm(Terms(Term)))))
+              ))
+  )
+
+Index & Term -> BranchTitle
+  BranchTitle = "" when At(Titles(Term) & Index) = Nothing
+  BranchTitle = Title when At(Titles(Term) & Index) = Title
+
+IsMet = Bool
+IsTrueInCase = Bool
+IsWitnessed = Bool
+KnownDomains = TitleSpans
+
+KnownTerms & TermCase & TermDifference -> DifferenceSpan
+  DifferenceSpan = SumSpan(
+    KnownFacts(EmptyInputs = List() & KnownSpans = List() & SplitInputs = List())
+    & TermSum(Summation = TermDifference)
+    & Goal(
+        Base = 0
+        & GoalPassage = Signature(
+            Definition = List()
+            & IsTest = False
+            & SignatureName = ""
             & Slots = List(
-                Givens
-                & (Notion -> Slot
+                KnownTerms
+                & (Term -> Slot
                     = Slot(
-                        IsListed = False
-                        & Span = Meeting(Domains(Twig) & Title(Notion))
-                        & Titled = ""
+                        IsDigits = False
+                        & SignatureName = ""
+                        & Span = CommonSpan(TitleSpans(TermCase) & Title(Term))
                       )
                   )
               )
-            & Statute = List()
-            & Titled = ""
           )
-        & Measure = 0
-        & Radix = 0
+        & ShrinkingInput = 0
+        & Signatures = List()
       )
   )
 
-Bay & Domains & Notion -> Offshoot
-  Offshoot = Twigs(
-    Domains = (Domains
-       then Domain(
-              Span = Hemmed(Notion = Leading(Notions(Notion)) & Title = Ensign(Bay & Notion))
-              & Title = Title(Notion = Leading(Notions(Notion = Leading(Notions(Notion)))))
-            ))
-    & Notion = Leading(Notions = Skipped(Notions(Notion) & Bay))
+Rulebook & Title -> KnownDomains
+  KnownDomains = List(
+    Filtered(KnownLimits(Rulebook & Title) & IsHeld(Limit))
+    & (Limit -> TitleSpan = TitleSpan(Span = SenseSpan(Sign(Limit) & Bound(Limit)) & Title))
   )
 
-Bay & Notion -> Ensign
-  Ensign = "" when At(Titles(Notion) & Bay) = Nothing
-  Ensign = Title when At(Titles(Notion) & Bay) = Title
+SenseSpan = Span
 
-Domains & Notion -> Twigs
-  Twigs = Folded(
-    Bays(Bay = Length(Titles(Notion)))
-    & Twigs = List(Twig)()
-    & (Bay & Twigs -> Twigs = Twigs then Offshoot(Bay & Domains & Notion))
-  )
-    when Stripe(Notion) = Forking
-  Twigs = List(Twig(Domains & Notion)) when Stripe(Notion) != Forking
+Task & Term -> BareValue
+  BareValue = BareValue(Term = FirstTerm(Terms(Term)) & Task)
+    when (Length(Terms(Term)) = 1 & TermKind(Term) = CallKind & Text(Title(Term)) = Text(Title(Task)))
+      | (TermKind(Term) = PartKind & Title(Term) = "Int")
+  BareValue = Term
+    when (Length(Terms(Term)) != 1
+         | TermKind(Term) != CallKind
+         | Text(Title(Term)) != Text(Title(Task)))
+      & (TermKind(Term) != PartKind | Title(Term) != "Int")
 
-Domains & Title -> Meeting
-  Meeting = Folded(
-    Domains
-    & Meeting = Unlimited()
-    & (Domain & Meeting -> Meeting
-        Meeting = Meeting when Text(Title(Domain)) != Text(Title)
-        Meeting = Span(
-          Most = Minimum(Most(Meeting) & Most(Span(Domain)))
-          & Nethermost = Maximum(Nethermost(Meeting) & Nethermost(Span(Domain)))
-        )
-          when Text(Title(Domain)) = Text(Title)
-      )
-  )
-
-Ensign = Title
-Essence = Notion
-Fact = Precept
-
-Fact & Rulebook & Task & Twig -> IsBorne
-  Averment = Notion(
-    Expr = Put(
-      Expr = Put(
-        Expr(Notion = Claim(Precept = Fact))
-        & Original = Ore(Task)
-        & Replacement = Worded(Title(Task))
-      )
-      & Original = Worded(Title(Task))
-      & Replacement = Expr(Notion = Essence(Notion(Twig) & Task))
-    )
-  )
-  Balance = Coupled(
-    Augend = Totality(
-      Givens
-      & Notion = Leading(Notions(Notion = Averment))
-      & Rulebook
-      & Yardstick = Title(Task)
-    )
-    & Title = "Difference"
-    & Totality = Totality(
-        Givens
-        & Notion = Leading(Notions = Skipped(Notions(Notion = Averment) & 1))
-        & Rulebook
-        & Yardstick = Title(Task)
-      )
-  )
-  Givens = List(Subjects(Task) & (Expr -> Notion = Notion(Expr)))
-  IsBorne
-    = (IsMet(Augury(Balance & Givens & Twig) & Title(Notion = Averment))
-         & IsSummable(Totality = Balance)
-         & Length(Notions(Notion = Averment)) = 2
-         & Stripe(Notion = Averment) = Invoking
-         & Title(Notion = Worth(Precept = Fact)) = "True")
-
-Fact & Rulebook & Task -> IsWitnessed
-  Defining = Filtered(Precepts(Rulebook) & Packed(Expr(Notion = Claim(Precept))) = Packed(Expr = Ore(Task)))
-  IsWitnessed = (Length(
-     Filtered(
-       Twigs(
-         Domains = Folded(
-           Subjects(Task)
-           & Domains = List(Domain)()
-           & (Domains & Expr -> Domains = Domains then Foretold(Rulebook & Title(Notion(Expr))))
-         )
-         & Notion = Worth(Precept)
-       )
-       & IsBorne(Fact & Rulebook & Task & Twig) = False
-     )
-   ) = 0)
-    when First(Defining) = Precept
-  IsWitnessed = False when First(Defining) = Nothing
-
-Foretold = Domains
-Hemmed = Span
-IsBorne = Bool
-IsMet = Bool
-IsWitnessed = Bool
-Meeting = Span
-
-Notion & Task -> Essence
-  Essence = Essence(Notion = Leading(Notions(Notion)) & Task)
-    when (Length(Notions(Notion)) = 1
-         & Stripe(Notion) = Invoking
-         & Text(Title(Notion)) = Text(Title(Task)))
-      | (Stripe(Notion) = Parting & Title(Notion) = "Int")
-  Essence = Notion
-    when (Length(Notions(Notion)) != 1
-         | Stripe(Notion) != Invoking
-         | Text(Title(Notion)) != Text(Title(Task)))
-      & (Stripe(Notion) != Parting | Title(Notion) != "Int")
-
-Notion & Title -> Hemmed
-  Hemmed = Acreage(Sense = Inverse(Title(Notion)) & Stake)
-    when Stake(Notion) = Stake & Title = "False" & Title(Notion) != "Eq"
-  Hemmed = Acreage(Sense = Title(Notion) & Stake) when Stake(Notion) = Stake & Title = "True"
-  Hemmed = Unlimited()
+Term & Title -> ConditionSpan
+  ConditionSpan = SenseSpan(Sign = OppositeSign(Title(Term)) & Bound)
+    when Bound(Term) = Bound & Title = "False" & Title(Term) != "Eq"
+  ConditionSpan = SenseSpan(Sign = Title(Term) & Bound) when Bound(Term) = Bound & Title = "True"
+  ConditionSpan = WholeSpan()
     when (Title != "False" & Title != "True")
-      | (Title = "False" & Title(Notion) = "Eq")
-      | Stake(Notion) = Nothing
+      | (Title = "False" & Title(Term) = "Eq")
+      | Bound(Term) = Nothing
 
-Notion -> Stake | Nothing
-  Nothing
-    when Length(Notions(Notion)) != 2
-      | Stripe(Notion = Leading(Notions = Skipped(Notions(Notion) & 1))) != Tallying
-      | Stripe(Notion = Leading(Notions(Notion))) != Naming
-      | Stripe(Notion) != Invoking
-  Stake = Tally(Notion = Leading(Notions = Skipped(Notions(Notion) & 1)))
-    when Length(Notions(Notion)) = 2
-      & Stripe(Notion = Leading(Notions = Skipped(Notions(Notion) & 1))) = Tallying
-      & Stripe(Notion = Leading(Notions(Notion))) = Naming
-      & Stripe(Notion) = Invoking
-
-Offshoot = Twigs
-
-Rulebook & Title -> Foretold
-  Foretold = List(
-    Filtered(Restraints(Rulebook & Title) & IsHeld(Limit))
-    & (Limit -> Domain = Domain(Span = Acreage(Sense(Limit) & Stake(Limit)) & Title))
+Term & TitleSpans -> TermCases
+  TermCases = Folded(
+    Indexes(Index = Length(Titles(Term)))
+    & TermCases = List(TermCase)()
+    & (Index & TermCases -> TermCases = TermCases then BranchCases(Index & TitleSpans & Term))
   )
+    when TermKind(Term) = MatchKind
+  TermCases = List(TermCase(TitleSpans & Term)) when TermKind(Term) != MatchKind
 
-Sense & Stake -> Acreage
-  Acreage = Span(Most = Most(Span = Unlimited()) & Nethermost = Stake + 1) when Sense = "Gt"
-  Acreage = Span(Most = Most(Span = Unlimited()) & Nethermost = Stake) when Sense = "Ge"
-  Acreage = Span(Most = Stake & Nethermost = Nethermost(Span = Unlimited())) when Sense = "Le"
-  Acreage = Span(Most = Stake & Nethermost = Stake) when Sense = "Eq"
-  Acreage = Span(Most = Stake - 1 & Nethermost = Nethermost(Span = Unlimited())) when Sense = "Lt"
-  Acreage = Unlimited() when Sense != ("Eq" | "Ge" | "Gt" | "Le" | "Lt")
+Term -> Bound | Nothing
+  Bound = NumberOf(Term = FirstTerm(Terms = Skipped(Terms(Term) & 1)))
+    when Length(Terms(Term)) = 2
+      & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term) & 1))) = NumberKind
+      & TermKind(Term = FirstTerm(Terms(Term))) = NameKind
+      & TermKind(Term) = CallKind
+  Nothing
+    when Length(Terms(Term)) != 2
+      | TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term) & 1))) != NumberKind
+      | TermKind(Term = FirstTerm(Terms(Term))) != NameKind
+      | TermKind(Term) != CallKind
 
-Twig = Domains & Notion
-Twigs = List(Twig)
+TermCase = Term & TitleSpans
+TermCases = List(TermCase)
+TermDifference = Summation
+
+Title & TitleSpans -> CommonSpan
+  CommonSpan = Folded(
+    TitleSpans
+    & CommonSpan = WholeSpan()
+    & (CommonSpan & TitleSpan -> CommonSpan
+        CommonSpan = CommonSpan when Text(Title(TitleSpan)) != Text(Title)
+        CommonSpan = Span(
+          Highest = Minimum(Highest(CommonSpan) & Highest(Span(TitleSpan)))
+          & Least = Maximum(Least(CommonSpan) & Least(Span(TitleSpan)))
+        )
+          when Text(Title(TitleSpan)) = Text(Title)
+      )
+  )

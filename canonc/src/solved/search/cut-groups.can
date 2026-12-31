@@ -1,83 +1,20 @@
-Bay & Bays & Bundle & Bundles from solved
+Index & Indexes & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Texts from written
 MeasureBase & MeasureName & TypeFacts from solved.orchard
 
-Bay & RawPlot -> PlaceWord
-  PlaceWord = Bundle(Bay & Bundles = InputWords(RawPlot)) when Bay <= Length(InputWords(RawPlot))
-  PlaceWord = Bundle(Bay = Bay - Length(InputWords(RawPlot)) & Bundles = ScopeWords(RawPlot))
-    when Bay > Length(InputWords(RawPlot))
-
-Bays & CutWords & KnownBlocks & MeasureBase & TopHeight -> ChildBlocks
-  ChildBlocks = ChildBlocks(
-    Bays = Skipped(Bays & 1)
-    & CutWords
-    & KnownBlocks = Folded(
-        KnownBlocks
-        & NextBlocks = List(Text)()
-        & (NextBlocks & Text -> NextBlocks
-            = NextBlocks
-                then StackedBlocks(
-                       ChildHeights = ChildHeights(
-                         MeasureBase
-                         & SymbolWord = Bundle(Bay & Bundles = CutWords)
-                         & TopHeight
-                       )
-                       & Text
-                     )
-          )
-      )
-    & MeasureBase
-    & TopHeight
-  )
-    when First(Bays) = Bay
-  ChildBlocks = KnownBlocks when First(Bays) = Nothing
-
-Bays & CutWords & RowPair & SizeRule & TypeFacts -> PairedChildren
-  PairedChildren = Filtered(
-    ChildBlocks(
-      KnownBlocks = List("")
-      & Bays
-      & CutWords
-      & MeasureBase(TypeFacts)
-      & TopHeight = SignCode(Bay = 1 & Text = RowPair) - 40
-    )
-    & StepHeight(
-        ChildBlock = Text
-        & ChildCount = Length(Bays)
-        & LineSpan = 2
-        & RowBay = 1
-        & SizeRule
-      ) = RowPair
-  )
-    when MeasureName(TypeFacts) != ""
-  PairedChildren = List(SignText(Bay = Length(Bays) & Text = "((")) when MeasureName(TypeFacts) = ""
-
-Bays & FieldSpot & RowPair & Text -> FieldPair
-  ChildPlace = SlotPlace(Bay(FieldSpot) & GivenSpots = Bays)
-  FieldPair = "((" when AtomPlace(FieldSpot) != 0 & Bay(FieldSpot) != 0
-  FieldPair = RowPair when Bay(FieldSpot) = 0
-  FieldPair = Substring(Text & From = ChildPlace * 2 - 1 & To = ChildPlace * 2)
-    when AtomPlace(FieldSpot) = 0 & Bay(FieldSpot) != 0
-
-Bays & FieldSpots & RowPair & Text -> FieldPairs
-  FieldPairs = JoinedText(
-    Mark = ""
-    & Texts = List(FieldSpots & (FieldSpot -> Text = FieldPair(Bays & FieldSpot & RowPair & Text)))
-  )
-
 ChildBlocks = List(Text)
-ChildPlace = Bay
+ChildPlace = Index
 CutGroups = RawGroups
 
 CutShape & CutStage & GroupRows & Origin & TypeFacts -> SlicedGroup
   SlicedGroup = RawGroup(
     GroupRows = SlicedRows(CutShape & CutWords(CutStage) & GroupRows & Origin & TypeFacts)
-    & RawPlot = WidenedPlot(NewWords = FieldWords(CutShape & CutStage) & RawPlot(CutStage))
+    & RawExample = WidenedExample(NewWords = FieldWords(CutShape & CutStage) & RawExample(CutStage))
   )
 
 CutShape & CutStage -> FieldWords
   FieldWords
-    = PlaceWord(Bay = AskedPlace(CutShape) & RawPlot(CutStage))
+    = PlaceWord(Index = AskedPlace(CutShape) & RawExample(CutStage))
         then List(
                FieldSpots(CutShape)
                & (FieldSpot -> SymbolWord = SpotWord(CutWords(CutStage) & FieldSpot))
@@ -92,12 +29,12 @@ CutShape & CutWords & GroupRow & Origin & TypeFacts -> SlicedRow
     & To = AskedPlace(CutShape) * 2
   )
   SlicedRow = List(
-    PairedChildren(Bays(CutShape) & CutWords & RowPair & SizeRule(CutShape) & TypeFacts)
+    PairedChildren(Indexes(CutShape) & CutWords & RowPair & SizeRule(CutShape) & TypeFacts)
     & (Text -> GroupRow
         = GroupRow(
             Origin
             & RowHeights = "{RowHeights(GroupRow)}(({
-                FieldPairs(Bays(CutShape) & FieldSpots(CutShape) & RowPair & Text)
+                FieldPairs(Indexes(CutShape) & FieldSpots(CutShape) & RowPair & Text)
               }"
           )
       )
@@ -122,8 +59,8 @@ CutShape & ItemSpan & Origin & RawGroup & TypeFacts -> SlicedGroups
   SlicedGroups = List(
     CutStages(
       ItemSpan
-      & RawPlot(RawGroup)
-      & SymbolWord = PlaceWord(Bay = AskedPlace(CutShape) & RawPlot(RawGroup))
+      & RawExample(RawGroup)
+      & SymbolWord = PlaceWord(Index = AskedPlace(CutShape) & RawExample(RawGroup))
       & Types(CutShape)
     )
     & (CutStage -> RawGroup
@@ -145,23 +82,90 @@ CutShape & ItemSpan & Origin & RawGroups & TypeFacts -> CutGroups
   CutGroups = List() when First(RawGroups) = Nothing
 
 CutWords & FieldSpot -> SpotWord
-  SpotWord = "'" when Bay(FieldSpot) = 0
-  SpotWord = Bundle(Bay(FieldSpot) & Bundles = CutWords)
-    when AtomPlace(FieldSpot) = 0 & Bay(FieldSpot) != 0
+  SpotWord = "'" when Index(FieldSpot) = 0
+  SpotWord = PackedTerm(Index(FieldSpot) & PackedTerms = CutWords)
+    when AtomPlace(FieldSpot) = 0 & Index(FieldSpot) != 0
   SpotWord = Substring(
     From = AtomPlace(FieldSpot)
-    & Text = Bundle(Bay(FieldSpot) & Bundles = CutWords)
+    & Text = PackedTerm(Index(FieldSpot) & PackedTerms = CutWords)
     & To = AtomPlace(FieldSpot)
   )
-    when AtomPlace(FieldSpot) != 0 & Bay(FieldSpot) != 0
+    when AtomPlace(FieldSpot) != 0 & Index(FieldSpot) != 0
+
+CutWords & Indexes & KnownBlocks & MeasureBase & TopHeight -> ChildBlocks
+  ChildBlocks = ChildBlocks(
+    Indexes = Skipped(Indexes & 1)
+    & CutWords
+    & KnownBlocks = Folded(
+        KnownBlocks
+        & NextBlocks = List(Text)()
+        & (NextBlocks & Text -> NextBlocks
+            = NextBlocks
+                then StackedBlocks(
+                       ChildHeights = ChildHeights(
+                         MeasureBase
+                         & SymbolWord = PackedTerm(Index & PackedTerms = CutWords)
+                         & TopHeight
+                       )
+                       & Text
+                     )
+          )
+      )
+    & MeasureBase
+    & TopHeight
+  )
+    when First(Indexes) = Index
+  ChildBlocks = KnownBlocks when First(Indexes) = Nothing
+
+CutWords & Indexes & RowPair & SizeRule & TypeFacts -> PairedChildren
+  PairedChildren = Filtered(
+    ChildBlocks(
+      KnownBlocks = List("")
+      & Indexes
+      & CutWords
+      & MeasureBase(TypeFacts)
+      & TopHeight = SignCode(Index = 1 & Text = RowPair) - 40
+    )
+    & StepHeight(
+        ChildBlock = Text
+        & ChildCount = Length(Indexes)
+        & LineSpan = 2
+        & RowIndex = 1
+        & SizeRule
+      ) = RowPair
+  )
+    when MeasureName(TypeFacts) != ""
+  PairedChildren = List(SignText(Index = Length(Indexes) & Text = "(("))
+    when MeasureName(TypeFacts) = ""
 
 FieldPair = Text
 FieldPairs = Text
+
+FieldSpot & Indexes & RowPair & Text -> FieldPair
+  ChildPlace = SlotPlace(Index(FieldSpot) & GivenSpots = Indexes)
+  FieldPair = "((" when AtomPlace(FieldSpot) != 0 & Index(FieldSpot) != 0
+  FieldPair = RowPair when Index(FieldSpot) = 0
+  FieldPair = Substring(Text & From = ChildPlace * 2 - 1 & To = ChildPlace * 2)
+    when AtomPlace(FieldSpot) = 0 & Index(FieldSpot) != 0
+
+FieldSpots & Indexes & RowPair & Text -> FieldPairs
+  FieldPairs = JoinedText(
+    Mark = ""
+    & Texts = List(FieldSpots & (FieldSpot -> Text = FieldPair(Indexes & FieldSpot & RowPair & Text)))
+  )
+
 FieldWords = List(SymbolWord)
+
+Index & RawExample -> PlaceWord
+  PlaceWord = PackedTerm(Index & PackedTerms = InputWords(RawExample))
+    when Index <= Length(InputWords(RawExample))
+  PlaceWord = PackedTerm(Index = Index - Length(InputWords(RawExample)) & PackedTerms = ScopeWords(RawExample))
+    when Index > Length(InputWords(RawExample))
+
 NewWords = List(SymbolWord)
 
-NewWords & RawPlot -> WidenedPlot
-  WidenedPlot = RawPlot(RawPlot & ScopeWords = (ScopeWords(RawPlot) then NewWords))
+NewWords & RawExample -> WidenedExample
+  WidenedExample = RawExample(RawExample & ScopeWords = (ScopeWords(RawExample) then NewWords))
 
 PairedChildren = List(Text)
 PlaceWord = SymbolWord
@@ -171,4 +175,4 @@ SlicedGroups = RawGroups
 SlicedRow = GroupRows
 SlicedRows = GroupRows
 SpotWord = SymbolWord
-WidenedPlot = RawPlot
+WidenedExample = RawExample

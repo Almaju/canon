@@ -1,0 +1,205 @@
+Base & DepthLeft & Passages & Signature -> SearchResult
+  SearchResult = Folded(
+    (List(
+         Filtered(
+           RanksUpTo(Last = Length(Slots(Signature)))
+           & IsDigits(InputRank & Slots(Signature)) = False
+         )
+         & (InputRank -> ShrinkingInput = InputRank)
+       )
+       then ShrinkingInput(0))
+    & SearchResult = SearchResult(BestProgram = List() & Leftovers = List() & WiderSpans = List())
+    & (SearchResult & ShrinkingInput -> SearchResult
+        = WithProgramsTried(
+            FoundPrograms = FoundPrograms(
+              DepthLeft
+              & Goal = Goal(
+                  GoalPassage = Signature
+                  & ShrinkingInput
+                  & Base
+                  & Signatures = (List(Passages & (Passage -> Signature = Signature(Passage))) then Signature)
+                )
+              & KnownFacts = KnownFacts(EmptyInputs = List() & KnownSpans = List() & SplitInputs = List())
+              & TermSum = Definition(Signature)
+              & Leftovers(SearchResult)
+            )
+            & Signature
+            & Passages
+            & Base
+            & TestValues = TestValues(Signature & Base)
+            & SearchResult
+          )
+      )
+  )
+
+Base & DigitList & StepCount & TestValue -> DigitsCost
+  DigitsCost = 0 - 1
+    when Length(Filtered(DigitList & (Int < 0 | Int >= Base))) != 0
+      | WrappedInt(Computed(DigitList & Base)) != WrappedInt(TestValue)
+  DigitsCost = StepCount + 16 * LeadingZeros(DigitList)
+    when Length(Filtered(DigitList & (Int < 0 | Int >= Base))) = 0
+      & WrappedInt(Computed(DigitList & Base)) = WrappedInt(TestValue)
+
+Base & FoundPrograms & Passages & SearchResult & Signature & TestValues -> WithProgramsTried
+  WithProgramsTried = Folded(
+    Programs(FoundPrograms)
+    & SearchResult = SearchResult(SearchResult & Leftovers(FoundPrograms))
+    & (Program & SearchResult -> SearchResult
+        = WithProgramTried(Program & Signature & Passages & Base & TestValues & SearchResult)
+      )
+  )
+
+Base & MostSteps & Passages & SampleCost & StepsSpent & TestValues -> CostSoFar
+  CostSoFar = 0 - 1 when SampleCost < 0 | StepsSpent + SampleCost > MostSteps
+  CostSoFar = StepsCost(MostSteps & Passages & Base & TestValues & StepsSpent = StepsSpent + SampleCost)
+    when SampleCost >= 0 & StepsSpent + SampleCost <= MostSteps
+
+Base & MostSteps & Passages & StepsSpent & TestValues -> StepsCost
+  StepsCost = CostSoFar(
+    MostSteps
+    & Passages
+    & Base
+    & SampleCost = SampleCost(Outcome = TestedOutcome(Passages & Tokens(TestValue)) & Base & TestValue)
+    & StepsSpent
+    & TestValues = Skipped(TestValues & 1)
+  )
+    when First(TestValues) = TestValue
+  StepsCost = StepsSpent when First(TestValues) = Nothing
+
+Base & Outcome & TestValue -> SampleCost
+  SampleCost = 0 - 1
+    when (FormulaValue = 1) != IsNegativeValue(TestValue)
+      & DigitsOrInt(Outcome) = FormulaValue
+      & StepCount(Outcome) < 1000000000
+  SampleCost = 0 - 1 when StepCount(Outcome) >= 1000000000
+  SampleCost = DigitsCost(DigitList & Base & TestValue & StepCount(Outcome))
+    when DigitsOrInt(Outcome) = DigitList & StepCount(Outcome) < 1000000000
+  SampleCost = StepCount(Outcome)
+    when (FormulaValue = 1) = IsNegativeValue(TestValue)
+      & DigitsOrInt(Outcome) = FormulaValue
+      & StepCount(Outcome) < 1000000000
+
+Base & Passages & Program & SearchResult & Signature & TestValues -> WithProgramTried
+  WithProgramTried = SearchResult(
+    SearchResult
+    & WiderSpans = NarrowerSpan(
+        Span = NeededSpan(Program & InputSpan = InputSpan(InputRank = 1 & Slots(Signature)))
+        & WiderSpans(SearchResult)
+      )
+  )
+    when IsWithin(
+      Allowed = InputSpan(InputRank = 1 & Slots(Signature))
+      & Span = NeededSpan(Program & InputSpan = InputSpan(InputRank = 1 & Slots(Signature)))
+    ) = False
+  WithProgramTried = WithCandidateJudged(
+    Passages = (Passages then Passage(Program & Signature))
+    & ProgramSize(Program)
+    & StepsCost = StepsCost(
+        MostSteps = MostSteps(BestProgram(SearchResult))
+        & Passages = (Passages then Passage(Program & Signature))
+        & Base
+        & TestValues
+        & StepsSpent = 0
+      )
+    & SearchResult
+  )
+    when IsWithin(
+      Allowed = InputSpan(InputRank = 1 & Slots(Signature))
+      & Span = NeededSpan(Program & InputSpan = InputSpan(InputRank = 1 & Slots(Signature)))
+    )
+
+BestProgram = List(Candidate)
+
+BestProgram & NewCandidate -> IsBest
+  IsBest = IsCheaper(NewCandidate & Candidate) when First(BestProgram) = Candidate
+  IsBest = True when First(BestProgram) = Nothing
+
+BestProgram -> MostSteps
+  MostSteps = 9223372036854775807 when First(BestProgram) = Nothing
+  MostSteps = Quotient(StepsCost(Candidate) * 4 & 3) when First(BestProgram) = Candidate
+
+Candidate = Passages & ProgramSize & StepsCost
+
+Candidate & NewCandidate -> IsCheaper
+  IsCheaper
+    = ((ProgramSize(Candidate = NewCandidate) < ProgramSize(Candidate)
+            | StepsCost(Candidate = NewCandidate) < StepsCost(Candidate))
+         & StepsCost(Candidate = NewCandidate) * 3 < StepsCost(Candidate) * 4)
+    when ProgramSize(Candidate = NewCandidate) < ProgramSize(Candidate)
+  IsCheaper
+    = (StepsCost(Candidate = NewCandidate) * 4 < StepsCost(Candidate) * 3
+         & StepsCost(Candidate = NewCandidate) < StepsCost(Candidate))
+    when ProgramSize(Candidate = NewCandidate) >= ProgramSize(Candidate)
+
+CarryNeeds = Spans
+CostSoFar = StepsCost
+
+DigitList -> LeadingZeros
+  LeadingZeros = 0 when At(DigitList & Length(DigitList)) = Int & Int != 0
+  LeadingZeros = 0 when At(DigitList & Length(DigitList)) = Nothing
+  LeadingZeros = 1 + LeadingZeros(DigitList = Taken(DigitList & Length(DigitList) - 1))
+    when At(DigitList & Length(DigitList)) = Int & Int = 0
+
+DigitsCost = SampleCost
+
+InputSpan & Program -> NeededSpan
+  NeededSpan = WidestSpan(Spans = (InputSpan then CarryNeeds(Program)))
+
+IsBest = Bool
+IsCheaper = Bool
+LeadingZeros = Int
+MostSteps = Int
+NarrowerSpan = WiderSpans
+NeededSpan = Span
+NewCandidate = Candidate
+
+NewCandidate & SearchResult -> WithBestCandidate
+  WithBestCandidate = SearchResult when IsBest(NewCandidate & BestProgram(SearchResult)) = False
+  WithBestCandidate = SearchResult(SearchResult & BestProgram = List(NewCandidate))
+    when IsBest(NewCandidate & BestProgram(SearchResult))
+
+Passages & ProgramSize & SearchResult & StepsCost -> WithCandidateJudged
+  WithCandidateJudged = SearchResult when StepsCost < 0
+  WithCandidateJudged = WithBestCandidate(NewCandidate = Candidate(StepsCost & ProgramSize & Passages) & SearchResult)
+    when StepsCost >= 0
+
+Passages & Tokens -> TestedOutcome
+  TestedOutcome = CallOutcome(
+    EvaluatedInputs = EvaluatedInputs(StepCount = 0 & Tokens)
+    & InputRank = Length(Passages)
+    & Passages
+  )
+
+Program -> CarryNeeds
+  CarryNeeds = CarryNeeds(Program = WhenFalse(Branch)) then CarryNeeds(Program = WhenTrue(Branch))
+    when Program = Branch
+  CarryNeeds = CarrySpans(Answer) when Program = Answer
+
+Program -> ProgramSize
+  ProgramSize = FormulaSize(Formula(Answer)) when Program = Answer
+  ProgramSize = FormulaSize(Formula(Branch)) + ProgramSize(Program = WhenFalse(Branch))
+    + ProgramSize(Program = WhenTrue(Branch))
+    when Program = Branch
+
+ProgramSize = Int
+SampleCost = Int
+SearchResult = BestProgram & Leftovers & WiderSpans
+
+Span & WiderSpans -> NarrowerSpan
+  NarrowerSpan = List(Span)
+    when Length(WiderSpans) = 0 | SpanWidth(Span) < SpanWidth(Span = WidestSpan(Spans = WiderSpans))
+  NarrowerSpan = WiderSpans
+    when Length(WiderSpans) != 0 & SpanWidth(Span) >= SpanWidth(Span = WidestSpan(Spans = WiderSpans))
+
+Span -> SpanWidth
+  SpanWidth = CappedSum(LeftNumber = Highest(Span) & RightNumber = 0 - Least(Span))
+
+SpanWidth = Int
+StepsCost = Int
+StepsSpent = Int
+TestedOutcome = Outcome
+WiderSpans = Spans
+WithBestCandidate = SearchResult
+WithCandidateJudged = SearchResult
+WithProgramTried = SearchResult
+WithProgramsTried = SearchResult

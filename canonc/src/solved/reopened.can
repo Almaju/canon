@@ -1,19 +1,16 @@
-Arrow & Cursor & ExprAt & HeadAt & Item & ItemAt & Kind & Signature & Source from canonc
-Equation & Statement & Statements & Tenor & Upshot from core
+Arrow & Cursor & ExprAt & HeaderAt & Item & ItemAt & Kind & Signature & Source from canonc
+Equation & LeftExpr & RightExpr & Statement & Statements from core
 ItemTitle from canonc.stamped
 
-Closer = ExprAt
-
-Cursor & Item & Source -> Legend
-  HeadAt = HeadAt(Cursor = Cursor + 1 & Source)
-  Legend = Item when Item != Signature
-  Legend = Item(
-    Signature = Signature(Signature & Arrow = Arrow(Arrow(Signature) & Parameters(HeadAt)) & Named(HeadAt))
+Cursor & Item & Source -> ItemWithParameters
+  HeaderAt = HeaderAt(Cursor = Cursor + 1 & Source)
+  ItemWithParameters = Item when Item != Signature
+  ItemWithParameters = Item(
+    Signature = Signature(Signature & Arrow = Arrow(Arrow(Signature) & Parameters(HeaderAt)) & Named(HeaderAt))
   )
     when Item = Signature
 
 Cursor & Reopened & Source -> ReopenedAt
-  Closer = ExprAt(Cursor(ExprAt) & Source)
   ExprAt = ExprAt(Cursor = Cursor + 1 & Source)
   ItemAt = ItemAt(Cursor & Source)
   ReopenedAt = Reopened when Kind(Cursor & Source) = ";"
@@ -27,11 +24,13 @@ Cursor & Reopened & Source -> ReopenedAt
   )
     when Kind(Cursor & Source) = "d"
   ReopenedAt = ReopenedAt(
-    Cursor(ExprAt = Closer)
+    Cursor(ExprAt = SecondExprAt)
     & Reopened = Reopened(
         Reopened
         & Statements = (Statements(Reopened)
-             then Statement(Equation(Tenor = Expr(ExprAt) & Upshot = Expr(ExprAt = Closer))))
+             then Statement(
+                    Equation(LeftExpr = Expr(ExprAt) & RightExpr = Expr(ExprAt = SecondExprAt))
+                  ))
       )
     & Source
   )
@@ -40,16 +39,19 @@ Cursor & Reopened & Source -> ReopenedAt
     Cursor(ItemAt)
     & Reopened = Reopened(
         Reopened
-        & Statements = (Statements(Reopened) then Statement(Item = Legend(Cursor & Item(ItemAt) & Source)))
+        & Statements = (Statements(Reopened)
+             then Statement(Item = ItemWithParameters(Cursor & Item(ItemAt) & Source)))
       )
     & Source
   )
     when Kind(Cursor & Source) != (";" | "=" | "d")
+  SecondExprAt = ExprAt(Cursor(ExprAt) & Source)
 
-Legend = Item
+ItemWithParameters = Item
 OperatedTitles = List(Text)
 Reopened = OperatedTitles & Statements
 ReopenedAt = Reopened
+SecondExprAt = ExprAt
 
 Source -> Reopened
   Reopened = ReopenedAt(

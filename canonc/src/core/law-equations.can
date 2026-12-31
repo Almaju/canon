@@ -1,0 +1,297 @@
+AnswerName & FirstKind & Glossary & Head & Inferred & IsLenient & Kind & Kinds & Outcomes & Root & Scope & Title & Wanted from kinds
+Arguments & Body & Call & Expr & Field & Hole & Match & Method & Named & Piece & Pieces & Step & Steps from canonc
+Asked & Datum & Decimal & Fault & Given & Head & Law & Laws & Markup & Node & Nodes & Numbered & Passage & Quoted & Word from written
+Decision & IsFree & LawOfTrue & RoledLaw & RoledLaws & State from decision
+
+BareNode = Node
+
+Body -> LastExpr
+  LastExpr = Expr when At(Body & Length(Body)) = Expr
+  LastExpr = WordExpr(Title = "Unit") when At(Body & Length(Body)) = Nothing
+
+DecidedEquation = LawEquation
+
+Expr & LeftExpr & Setting & State & SubjectLaws -> RightSide
+  RightConverted = Coerced(
+    Expr
+    & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+    & Node
+    & Setting
+    & Wanted = FirstKind(Kinds = Goal(Setting))
+  )
+    when SubjectMeaning(SubjectLaws) = Node
+  RightSide = Coerced(Expr & Traces = List())
+    when (FitName(
+           Glossary(Setting)
+           & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+           & Wanted = FirstKind(Kinds = Goal(Setting))
+         ) = "outright"
+         | Length(Goal(Setting)) != 1)
+      & IsProperty(Setting)
+      & IsTemplateExpr(Expr = LeftExpr)
+      & Node = Asked
+      & SubjectMeaning(SubjectLaws) = Node
+  RightSide = Coerced(Expr & Traces = List())
+    when IsProperty(Setting)
+      & IsTemplateExpr(Expr = LeftExpr)
+      & Node != (Asked | Quoted)
+      & SubjectMeaning(SubjectLaws) = Node
+  RightSide = Coerced(Expr & Traces = List())
+    when IsProperty(Setting) = False
+      | IsTemplateExpr(Expr = LeftExpr) = False
+      | SubjectMeaning(SubjectLaws) = Nothing
+  RightSide = Coerced(Expr = JoinedTemplate(Expr) & Traces = List())
+    when IsProperty(Setting)
+      & IsTemplateExpr(Expr = LeftExpr)
+      & Node = Quoted
+      & SubjectMeaning(SubjectLaws) = Node
+  RightSide = RightConverted
+    when FitName(
+        Glossary(Setting)
+        & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
+        & Wanted = FirstKind(Kinds = Goal(Setting))
+      ) != "outright"
+      & IsProperty(Setting)
+      & IsTemplateExpr(Expr = LeftExpr)
+      & Length(Goal(Setting)) = 1
+      & Node = Asked
+      & SubjectMeaning(SubjectLaws) = Node
+
+Expr & Title -> WithoutName
+  WithoutName = Expr
+    when At(Steps(Expr) & Length(Steps(Expr))) = LastStep & IsNamedCall(LastStep & Title) = False
+  WithoutName = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  WithoutName = WithoutLastStep(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = LastStep & IsNamedCall(LastStep & Title)
+
+Expr -> IsTemplateExpr
+  IsTemplateExpr = (Length(Steps(Expr)) = 1 & Nature(Operand(Expr)) = Mixed)
+
+Expr -> JoinedTemplate
+  JoinedTemplate = Expr
+    when At(Steps(Expr) & Length(Steps(Expr))) = LastStep
+      & LastStep = Call
+      & Named(Type(Call)) != "Joined"
+  JoinedTemplate = Expr when At(Steps(Expr) & Length(Steps(Expr))) = LastStep & LastStep != Call
+  JoinedTemplate = Expr when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+  JoinedTemplate = PiecesExpr(
+    Format = "Text"
+    & Pieces = (Piece(Hole = WithoutLastStep(Expr))
+         then List(Arguments(Call) & (Expr -> Piece = Piece(Hole = Expr))))
+  )
+    when At(Steps(Expr) & Length(Steps(Expr))) = LastStep
+      & LastStep = Call
+      & Named(Type(Call)) = "Joined"
+
+Expr -> WithoutLastStep
+  WithoutLastStep = Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))
+
+FactCheck & Glossary & Passage -> FactEquation
+  FactEquation = LawEquation(
+    Equation(
+      LeftExpr = Expr(FactValue)
+      & RightExpr = Built(Arguments = List() & Title = "{Truth(FactCheck)}")
+    )
+    & Traces(FactValue)
+  )
+  FactValue = FactValue(
+    Node = CheckedFact(FactCheck)
+    & Setting = Setting(
+        Glossary
+        & Goal = List()
+        & IsConverting = False
+        & IsLaw = True
+        & IsProperty = True
+        & Title = AnswerName(Passage)
+      )
+    & State(IsFree = True & IsLenient = True)
+  )
+
+FactEquation = LawEquation
+
+Glossary & IsMethod & LawSubject & Passage & SubjectLaws -> LawEquation
+  LawEquation = DecidedEquation(
+    RoledLaws = LawRoles
+    & SubjectLaws
+    & Setting = PassageSetting
+    & State(Passage)
+    & Translated(Node = LawSubject & Setting = PassageSetting & State(Passage))
+  )
+    when IsLoneFact(SubjectLaws & Passage) = False
+      & IsPropertyLaws(SubjectLaws & Passage) = False
+      & LawRoles(Glossary & Laws = SubjectLaws & Passage) = LawRoles
+  LawEquation = DecidedEquation(
+    RoledLaws = List(SubjectLaws & (Law -> RoledLaw = LawOfTrue(Law)))
+    & SubjectLaws
+    & Setting = Setting(
+        Setting = LeftSetting
+        & Goal = List(OutcomeList(Kind(LeftSide)) & (Kind -> Kind = WithoutLetters(Kind)))
+      )
+    & State(IsFree = True & IsLenient = True)
+    & Translated = LeftSide
+  )
+    when IsLoneFact(SubjectLaws & Passage) = False & IsPropertyLaws(SubjectLaws & Passage)
+  LawEquation = FactEquation(FactCheck(Node = LawSubject) & Glossary & Passage)
+    when IsLoneFact(SubjectLaws & Passage)
+  LawEquation = LawEquation(
+    Equation(LeftExpr = WordExpr(Title = "Unit") & RightExpr = WordExpr(Title = "Unit"))
+    & Traces = List(Trace(Fault))
+  )
+    when IsLoneFact(SubjectLaws & Passage) = False
+      & IsPropertyLaws(SubjectLaws & Passage) = False
+      & LawRoles(Glossary & Laws = SubjectLaws & Passage) = Fault
+  LeftSetting = Setting(
+    Glossary
+    & Goal = List()
+    & IsConverting = False
+    & IsLaw = True
+    & IsProperty = True
+    & Title = AnswerName(Passage)
+  )
+  LeftSide = LeftSide(Setting = LeftSetting & LawSubject)
+  PassageSetting = Setting(
+    Glossary
+    & Goal = List(MethodGoal(Glossary & IsMethod & Passage) & (Kind -> Kind = WithoutLetters(Kind)))
+    & IsConverting = False
+    & IsLaw = True
+    & IsProperty = False
+    & Title = AnswerName(Passage)
+  )
+
+Glossary & IsMethod & Passage -> LawEquations
+  LawEquations = List(
+    LawSubjects(Passage)
+    & (LawSubject -> LawEquation
+        = LawEquation(
+            SubjectLaws = Filtered(Laws(Passage) & LawSubject(Law & Passage) = LawSubject)
+            & Glossary
+            & IsMethod
+            & Passage
+            & LawSubject
+          )
+      )
+  )
+
+IsLoneFact = Bool
+IsNamedCall = Bool
+IsPropertyLaws = Bool
+IsTemplateExpr = Bool
+JoinedTemplate = Expr
+
+Kind -> OutcomeList
+  OutcomeList = List(Kind) when Kind != Outcomes
+  OutcomeList = Outcomes when Kind = Outcomes
+
+LastExpr = Expr
+LastStep = Step
+
+LastStep & Title -> IsNamedCall
+  IsNamedCall = (Length(Arguments(Call)) = 0 & Named(Type(Call)) = Text(Cored(Title)))
+    when LastStep = Call
+  IsNamedCall = False when LastStep != Call
+
+Law & LawSubjects & Passage -> NewSubject
+  NewSubject = List() when Contains(Contained = LawSubject(Law & Passage) & LawSubjects)
+  NewSubject = List(LawSubject(Law & Passage))
+    when Contains(Contained = LawSubject(Law & Passage) & LawSubjects) = False
+
+Law & Passage -> LawSubject
+  LawSubject = Fact(Law) when IsProperty(Law & Passage)
+  LawSubject = PassageCallNode(Passage) when IsProperty(Law & Passage) = False
+
+LawEquation = Equation & Traces
+LawEquations = List(LawEquation)
+LawSubject = Node
+
+LawSubject & Setting -> LeftSide
+  LeftSide = CallValue(
+    Kind = Inferred(Glossary(Setting) & Node = LawSubject & Scope(State(IsFree = True & IsLenient = True)))
+    & Node = LawSubject
+    & Nodes(Asked)
+    & Setting
+    & State(IsFree = True & IsLenient = True)
+    & Title = Title(Word(Asked))
+  )
+    when LawSubject = Asked & Text(Word(Asked)) = Text(Title(Setting))
+  LeftSide = Translated(Node = LawSubject & Setting & State(IsFree = True & IsLenient = True))
+    when LawSubject != Asked
+  LeftSide = Translated(Node = LawSubject & Setting & State(IsFree = True & IsLenient = True))
+    when LawSubject = Asked & Text(Word(Asked)) != Text(Title(Setting))
+
+LawSubjects = List(Node)
+LeftSetting = Setting
+LeftSide = Translated
+NewSubject = List(Node)
+
+Node -> BareNode
+  BareNode = Numbered(Numbered & Given = Word(written.Head(Node))) when Node = Numbered
+  BareNode = Word(written.Head(Node)) when Node != Numbered
+
+OutcomeList = Kinds
+
+Passage & SubjectLaws -> IsLoneFact
+  IsLoneFact
+    = (Condition(Law) = Nothing
+         & IsProperty(Law & Passage)
+         & Length(SubjectLaws) = 1
+         & Meaning(Law) = Nothing)
+    when First(SubjectLaws) = Law
+  IsLoneFact = False when First(SubjectLaws) = Nothing
+
+Passage & SubjectLaws -> IsPropertyLaws
+  IsPropertyLaws = False when First(SubjectLaws) = Nothing
+  IsPropertyLaws = IsProperty(Law & Passage) when First(SubjectLaws) = Law
+
+Passage -> LawSubjects
+  LawSubjects = Folded(
+    Laws(Passage)
+    & LawSubjects = List()
+    & (Law & LawSubjects -> LawSubjects = LawSubjects then NewSubject(Law & Passage & LawSubjects))
+  )
+
+Passage -> PassageCallNode
+  PassageCallNode = Asked(
+    Nodes = List(
+      Filtered(Inputs(Passage) & written.Head(Node) != ("" | "Nothing"))
+      & (Node -> Node = BareNode(Node))
+    )
+    & Word = AnswerName(Passage)
+  )
+
+PassageCallNode = Node
+PassageSetting = Setting
+RightSide = Coerced
+
+RoledLaws & Setting & State & SubjectLaws & Translated -> DecidedEquation
+  DecidedEquation = LawEquation(
+    Equation(
+      LeftExpr = Expr(Translated)
+      & RightExpr = WithoutName(Expr(RightSide) & Title(Setting))
+    )
+    & Traces = (Traces(Translated) then Traces(Decision) then Traces(RightSide))
+  )
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) = "Bool"
+  DecidedEquation = LawEquation(
+    Equation(LeftExpr = Expr(Translated) & RightExpr = Expr(RightSide))
+    & Traces = (Traces(Translated) then Traces(Decision) then Traces(RightSide))
+  )
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) != "Bool"
+  Decision = Decision(RoledLaws & Setting & State)
+  RightSide = RightSide(
+    SubjectLaws
+    & Expr = LastExpr(Body(Decision))
+    & Setting
+    & State
+    & LeftExpr = Expr(Translated)
+  )
+
+SubjectLaws = Laws
+
+SubjectLaws -> SubjectMeaning | Nothing
+  Nothing when First(SubjectLaws) = Nothing | Length(SubjectLaws) != 1
+  SubjectMeaning = Node
+    when First(SubjectLaws) = Law & Length(SubjectLaws) = 1 & Meaning(Law) = Node
+
+SubjectMeaning = Node
+WithoutLastStep = Expr
+WithoutName = Expr

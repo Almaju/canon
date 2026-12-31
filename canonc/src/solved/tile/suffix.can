@@ -1,0 +1,111 @@
+AddedRanges & ByteRange & ByteRanges & EachExpectedBytes & ExpectedBytes & RangeOverlap from solved.grammar
+BlockReadings from solved.tile
+Index & Indexes & Task from solved
+Title from kinds
+
+BlockReadings & Task -> Suffixes
+  Suffixes = Folded(
+    Indexes(Index = Length(BlockReadings))
+    & Suffixes = List(Suffix)()
+    & (Index & Suffixes -> Suffixes
+        Suffixes = SortedSuffixes(
+          Suffix = Suffix(EachExpectedBytes(BlockReading) & Title = "{Title(Task)}End{Index - 1}")
+          & Suffixes
+        )
+          when At(BlockReadings & Index) = BlockReading
+        Suffixes = Suffixes when At(BlockReadings & Index) = Nothing
+      )
+  )
+
+BytesAt = ExpectedBytes
+BytesFromEnd = ExpectedBytes
+ConfusedSuffixes = Suffixes
+
+EachExpectedBytes & Index & Suffix -> BytesFromEnd
+  BytesFromEnd = BytesAt(
+    Index = Length(EachExpectedBytes)
+      - Remainder(Index - Length(EachExpectedBytes(Suffix)) & Length(EachExpectedBytes))
+    & EachExpectedBytes
+  )
+    when At(EachExpectedBytes(Suffix) & Length(EachExpectedBytes(Suffix)) - Index) = Nothing
+      & Length(EachExpectedBytes) != 0
+  BytesFromEnd = ExpectedBytes
+    when At(EachExpectedBytes(Suffix) & Length(EachExpectedBytes(Suffix)) - Index) = ExpectedBytes
+  BytesFromEnd = List()
+    when At(EachExpectedBytes(Suffix) & Length(EachExpectedBytes(Suffix)) - Index) = Nothing
+      & Length(EachExpectedBytes) = 0
+
+EachExpectedBytes & Index & Suffixes -> ConfusedSuffixes
+  ConfusedSuffixes = Filtered(
+    Skipped(Suffixes & Index)
+    & (IsDistinct(Suffix & OtherSuffix & EachExpectedBytes) = False
+         & Remainder(Length(EachExpectedBytes(Suffix)) & Length(EachExpectedBytes)) = Remainder(Length(EachExpectedBytes(Suffix = OtherSuffix)) & Length(EachExpectedBytes)))
+  )
+    when At(Suffixes & Index) = OtherSuffix
+  ConfusedSuffixes = List() when At(Suffixes & Index) = Nothing
+
+EachExpectedBytes & Index -> BytesAt
+  BytesAt = ExpectedBytes when At(EachExpectedBytes & Index) = ExpectedBytes
+  BytesAt = List() when At(EachExpectedBytes & Index) = Nothing
+
+EachExpectedBytes & OtherSuffix & Suffix -> IsDistinct
+  IsDistinct = (Length(
+     Filtered(
+       Indexes(
+         Index = Maximum(
+           Length(EachExpectedBytes(Suffix))
+           & Length(EachExpectedBytes(Suffix = OtherSuffix))
+         )
+       )
+       & (Index <= Length(EachExpectedBytes(Suffix = OtherSuffix))
+            & IsOneByte(
+                ExpectedBytes = BytesFromEnd(Index = Index - 1 & Suffix = OtherSuffix & EachExpectedBytes)
+              )
+            & Length(
+                RangeOverlap(
+                  AddedRanges = BytesFromEnd(Index = Index - 1 & Suffix = OtherSuffix & EachExpectedBytes)
+                  & ByteRanges = BytesFromEnd(Index = Index - 1 & Suffix & EachExpectedBytes)
+                )
+              ) = 0)
+     )
+   ) != 0)
+
+EachExpectedBytes & Suffix -> GoesFirst
+  GoesFirst
+    = ((FixedCount(EachExpectedBytes(Suffix)) = FixedCount(EachExpectedBytes)
+            & Length(EachExpectedBytes(Suffix)) <= Length(EachExpectedBytes))
+         | FixedCount(EachExpectedBytes(Suffix)) > FixedCount(EachExpectedBytes))
+
+EachExpectedBytes & Suffixes -> IsAmbiguous
+  IsAmbiguous = (Length(
+     Filtered(
+       Indexes(Index = Length(Suffixes))
+       & Length(ConfusedSuffixes(Index & Suffixes & EachExpectedBytes)) != 0
+     )
+   ) != 0)
+
+EachExpectedBytes -> FixedCount
+  FixedCount = Length(Filtered(EachExpectedBytes & IsOneByte(ExpectedBytes)))
+
+ExpectedBytes -> IsOneByte
+  IsOneByte
+    = (Length(ExpectedBytes) = 1
+         & Length(Filtered(ExpectedBytes & Lowest(ByteRange) = Highest(ByteRange))) = 1)
+
+FixedCount = Int
+GoesFirst = Bool
+IsAmbiguous = Bool
+IsDistinct = Bool
+IsOneByte = Bool
+OtherSuffix = Suffix
+SortedSuffixes = Suffixes
+Suffix = EachExpectedBytes & Title
+
+Suffix & Suffixes -> SortedSuffixes
+  EachExpectedBytes = EachExpectedBytes(Suffix)
+  SortedSuffixes
+    = Filtered(Suffixes & GoesFirst(Suffix & EachExpectedBytes))
+        then Suffix
+        then Filtered(Suffixes & GoesFirst(Suffix & EachExpectedBytes) = False)
+
+Suffixes = List(Suffix)

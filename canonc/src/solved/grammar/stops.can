@@ -1,0 +1,202 @@
+Index from solved
+Title from kinds
+
+AfterCallOf = Title
+AllStops = StopSearch
+
+BytesAfter & Rule & RuleStarts & RulesByTitle -> Stops
+  AllStops = AllStops(
+    Index = 1
+    & Rule
+    & StopSearch = WithStops(
+        StopSearch = StopSearch(DistinctStops = List(StopState)() & ReachedStops = List(StopState)())
+        & StopStates = FirstStops(Rule & RulesByTitle)
+      )
+    & RuleStarts
+    & RulesByTitle
+  )
+  Stops = List(
+    DistinctStops(AllStops)
+    & (StopState -> Stop
+        = Stop(
+            BytesAfter
+            & SameStops = SameStops(ReachedStops(AllStops) & SoughtStop = StopState)
+            & StopState
+          )
+      )
+  )
+
+BytesAfter & SameStops & StopState -> Stop
+  Stop = Stop(
+    BytesAtStop = BytesAtStop(BytesAfter & SameStops)
+    & IsReachedByCall = (Length(Filtered(SameStops & Text(AfterCallOf(StopState)) != "")) != 0)
+    & IsReachedDirectly = (Length(Filtered(SameStops & Text(AfterCallOf(StopState)) = "")) != 0)
+    & StopState
+  )
+
+BytesAfter & SameStops -> BytesAtStop
+  BytesAtStop = Folded(
+    Skipped(SameStops & 1)
+    & BytesAtStop = BytesAtStop(BytesAfter & StopState)
+    & (BytesAtStop & StopState -> BytesAtStop
+        = RangeOverlap(AddedRanges = BytesAtStop(BytesAfter & StopState) & ByteRanges = BytesAtStop)
+      )
+  )
+    when First(SameStops) = StopState
+  BytesAtStop = List() when First(SameStops) = Nothing
+
+BytesAfter & StopState -> BytesAtStop
+  BytesAtStop = List() when ByteCount(ByteRanges = VisibleBytes) > 16
+  BytesAtStop = VisibleBytes when ByteCount(ByteRanges = VisibleBytes) <= 16
+  VisibleBytes = RangeOverlap(
+    ByteRanges = BytesFollowing(BytesAfter & Title = AfterCallOf(StopState))
+    & OtherRange = ByteRange(Highest = 126 & Lowest = 33)
+  )
+
+BytesAtStop = ByteRanges
+CalledTitle = Title
+DistinctStops = StopStates
+FirstStops = StopStates
+
+Index & Rule & RuleStarts & RulesByTitle & StopSearch -> AllStops
+  AllStops = AllStops(
+    Index = Index + 1
+    & Rule
+    & StopSearch = WithStops(StopSearch & StopStates = StopsAfter(Rule & RuleStarts & StopState & RulesByTitle))
+    & RuleStarts
+    & RulesByTitle
+  )
+    when At(DistinctStops(StopSearch) & Index) = StopState
+  AllStops = StopSearch when At(DistinctStops(StopSearch) & Index) = Nothing
+
+IsCallFirst = Bool
+IsKept = Bool
+IsKeptRead = Bool
+IsNeverFailing = Bool
+IsReachedByCall = Bool
+IsReachedDirectly = Bool
+NextPartCount = Int
+PartCount = Int
+
+PartCount & PatternPart & PieceList & Rule & RulesByTitle -> StopsAfterCall
+  AfterCallOf = CalledTitle(PatternPart)
+  StopsAfterCall = List()
+    when IsNeverFailing(RulesByTitle & Title = AfterCallOf) = False
+      & IsPlaceOnly(Rule)
+      & Length(PieceList) = 0
+  StopsAfterCall = List(StopState(PartCount & IsKeptRead = IsKept(PatternPart) & PieceList & AfterCallOf))
+    when (IsPlaceOnly(Rule) = False | Length(PieceList) != 0)
+      & IsNeverFailing(RulesByTitle & Title = AfterCallOf) = False
+  StopsAfterCall = StopStates(Rule & PartCount & PieceList & RulesByTitle)
+    when IsNeverFailing(RulesByTitle & Title = AfterCallOf)
+
+PartCount & PieceList & Rule & RulesByTitle -> StopStates
+  StopStates = List() when First(PieceList) = Nothing & IsPlaceOnly(Rule)
+  StopStates = List(StopState(PartCount & AfterCallOf = "" & PieceList & IsKeptRead = False))
+    when (First(PieceList) = Nothing & IsPlaceOnly(Rule) = False)
+      | (First(PieceList) = PatternPart & PatternPart != (KeptCall | RuleCall))
+  StopStates = StopsAfterCall(Rule & PartCount & PieceList = Skipped(PieceList & 1) & PatternPart & RulesByTitle)
+    when First(PieceList) = PatternPart & PatternPart = (KeptCall | RuleCall)
+
+PartCount & Rule -> NextPartCount
+  NextPartCount = 0 when PartCount + 1 >= Length(PartTitles(Rule))
+  NextPartCount = PartCount + 1 when PartCount + 1 < Length(PartTitles(Rule))
+
+PatternPart -> CalledTitle
+  CalledTitle = "" when PatternPart != (KeptCall | RuleCall)
+  CalledTitle = KeptCall when PatternPart = KeptCall
+  CalledTitle = RuleCall when PatternPart = RuleCall
+
+PatternPart -> IsKept
+  IsKept = False when PatternPart != KeptCall
+  IsKept = True when PatternPart = KeptCall
+
+PieceList -> IsCallFirst
+  IsCallFirst = (Length(Filtered(Taken(PieceList & 1) & Text(CalledTitle(PatternPart)) != "")) != 0)
+
+ReachedStops = StopStates
+
+ReachedStops & SoughtStop -> SameStops
+  SameStops = Filtered(ReachedStops & PatternKey(StopState = SoughtStop) = PatternKey(StopState))
+
+Rule & RuleStarts & RulesByTitle & StopState -> StopsAfter
+  FixedText = FixedText(Rule & PieceList(StopState))
+  StopsAfter = Folded(
+    NextStates(NextReads(PieceList(StopState) & RuleStarts))
+    & StopsAfter = List(StopState)()
+    & (NextState & StopsAfter -> StopsAfter
+        = StopsAfter
+            then StopStates(
+                   Rule
+                   & PartCount(StopState)
+                   & PieceList = (CalledFirst(NextState) then PieceList(NextState))
+                   & RulesByTitle
+                 )
+      )
+  )
+    when IsCallFirst(PieceList(StopState)) = False
+      & IsKeptRead(StopState) = False
+      & Length(FixedText) = 0
+  StopsAfter = StopStates(
+    Rule
+    & PartCount = NextPartCount(Rule & PartCount(StopState))
+    & PieceList(StopState)
+    & RulesByTitle
+  )
+    when IsKeptRead(StopState)
+  StopsAfter = StopStates(
+    Rule
+    & PartCount(StopState)
+    & PieceList = Skipped(PieceList(StopState) & Length(FixedText))
+    & RulesByTitle
+  )
+    when IsCallFirst(PieceList(StopState)) = False
+      & IsKeptRead(StopState) = False
+      & Length(FixedText) != 0
+  StopsAfter = StopStates(Rule & PartCount(StopState) & PieceList(StopState) & RulesByTitle)
+    when IsCallFirst(PieceList(StopState)) & IsKeptRead(StopState) = False
+
+Rule & RulesByTitle -> FirstStops
+  FirstStops = List(StopState(AfterCallOf = "" & IsKeptRead = False & PieceList(Rule) & PartCount = 0))
+    when IsPlaceOnly(Rule)
+  FirstStops = StopStates(Rule & PartCount = 0 & PieceList(Rule) & RulesByTitle)
+    when IsPlaceOnly(Rule) = False
+
+RulesByTitle = Map(Text & Rule)
+
+RulesByTitle & Title -> IsNeverFailing
+  IsNeverFailing = (FailureKind(Value) = NeverFails)
+    when Value(Key = Text(Title) & Map = RulesByTitle) = Value
+  IsNeverFailing = False when Value(Key = Text(Title) & Map = RulesByTitle) = Nothing
+
+SameStops = StopStates
+SoughtStop = StopState
+Stop = BytesAtStop & IsReachedByCall & IsReachedDirectly & StopState
+StopSearch = DistinctStops & ReachedStops
+
+StopSearch & StopStates -> WithStops
+  WithStops = StopSearch(
+    DistinctStops = Folded(
+      StopStates
+      & DistinctStops = DistinctStops(StopSearch)
+      & (DistinctStops & StopState -> DistinctStops
+          DistinctStops = DistinctStops
+            when Length(SameStops(ReachedStops = DistinctStops & SoughtStop = StopState)) != 0
+          DistinctStops = DistinctStops then StopState
+            when Length(SameStops(ReachedStops = DistinctStops & SoughtStop = StopState)) = 0
+        )
+    )
+    & ReachedStops = (ReachedStops(StopSearch) then StopStates)
+  )
+
+StopState = AfterCallOf & IsKeptRead & PartCount & PieceList
+
+StopState -> PatternKey
+  PatternKey = "{PartCount(StopState)}{IsKeptRead(StopState)}{PatternKey(PieceList(StopState))}"
+
+StopStates = List(StopState)
+Stops = List(Stop)
+StopsAfter = StopStates
+StopsAfterCall = StopStates
+VisibleBytes = ByteRanges
+WithStops = StopSearch

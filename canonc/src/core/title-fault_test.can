@@ -1,0 +1,27 @@
+Declared & Fault & Item & Items & Parsed & Source & Unread from written
+
+Homonymy = Text
+
+Item & Items -> Homonymy
+  Homonymy = "" when Item != Declared
+  Homonymy = "" when Item = Declared & TitleFault(Declared & Items) = Nothing
+  Homonymy = Message(Fault) when Item = Declared & TitleFault(Declared & Items) = Fault
+
+Source -> Homonymy | Unread
+  Homonymy = "" when First(Items(Parsed(Source))) = Nothing
+  Homonymy = Homonymy(Item & Items(Parsed(Source))) when First(Items(Parsed(Source))) = Item
+
+Homonymy(Source = "Age = Int") = ""
+Homonymy(Source = "Age = Int\nAge = Text") = "`Age` is declared twice"
+
+Homonymy(Source = "First = Int")
+  = "`First` is an operation of the library: give this type another name"
+
+Homonymy(Source = "First = Int\nInt -> First\n  First = Int") = ""
+Homonymy(Source = "Pair(T & T) = Int") = "`T` is listed twice"
+
+Homonymy(Source = "Shape = Circle | First")
+  = "`First` is an operation of the library: give this case another name"
+
+Homonymy(Source = "Shape = Circle | Square | Circle") = "`Circle` is listed twice"
+Homonymy(Source = "T = Int") = "`T` is any type: give this type another name"

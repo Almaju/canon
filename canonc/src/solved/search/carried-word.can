@@ -1,4 +1,4 @@
-Bay & Bundle & Bundles from solved
+Index & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Texts from written
 
 ArgWords = List(SymbolWord)
@@ -6,7 +6,7 @@ ArgWords = List(SymbolWord)
 ArgWords & CarrierSpots -> CarriedWord
   CarriedWord = JoinedText(
     Mark = ""
-    & Texts = List(CarrierSpots & (Bay -> Text = Bundle(Bay & Bundles = ArgWords)))
+    & Texts = List(CarrierSpots & (Index -> Text = PackedTerm(Index & PackedTerms = ArgWords)))
   )
 
 CarriedWord = SymbolWord

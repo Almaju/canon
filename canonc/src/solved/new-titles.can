@@ -1,0 +1,58 @@
+JoinedTexts from solved
+Mark from written
+Texts from core
+
+Affix = Text
+
+Affix & ClashingTitles & Texts -> NewTitles
+  NewTitles = Folded(
+    ClashingTitles
+    & NewTitles = Map(Text & Text)()
+    & (NewTitles & Text -> NewTitles
+        = Inserted(Key = Text & Map = NewTitles & Value = Text(FreeTitle(Affix & Text & Texts)))
+      )
+  )
+
+Affix & FreeTitle & Texts -> FreeTitleFrom
+  FreeTitleFrom = FreeTitle when Contains(Contained = Text(FreeTitle) & Texts) = False
+  FreeTitleFrom = FreeTitleFrom(Affix & FreeTitle = "{FreeTitle}{Affix}" & Texts)
+    when Contains(Contained = Text(FreeTitle) & Texts)
+
+Affix & Text & Texts -> FreeTitle
+  FreeTitle = FreeTitleFrom(Affix & FreeTitle = "{Text}{Affix}" & Texts)
+
+ClashingTitles = Texts
+
+ClashingTitles & Refusal & Texts -> SourceWords
+  SourceWords = Folded(
+    ClashingTitles
+    & SourceWords = Refusal
+    & (SourceWords & Text -> SourceWords
+        = JoinedTexts(
+            Mark = Text
+            & PackedTerms = Split(
+                Separator = Text(FreeTitle(Affix = "Given" & Text & Texts))
+                & Text = SourceWords
+              )
+          )
+      )
+  )
+
+ClashingTitles & Texts -> OldTitles
+  OldTitles = Folded(
+    ClashingTitles
+    & OldTitles = NewTitles(Affix = "Found" & ClashingTitles & Texts)
+    & (OldTitles & Text -> OldTitles
+        = Inserted(
+            Key = Text(FreeTitle(Affix = "Given" & Text & Texts))
+            & Map = OldTitles
+            & Value = Text
+          )
+      )
+  )
+
+FreeTitle = Text
+FreeTitleFrom = Text
+NewTitles = Map(Text & Text)
+OldTitles = NewTitles
+SourceWords = Text

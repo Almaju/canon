@@ -1,18 +1,18 @@
-Lead = Int
+FirstByte = Int
 
-Lead & Literal & Pivot & Place -> Order
-  Order = Greater when ByteAt(Pivot & Place) = Byte & Lead > Byte & Lead >= Byte
+FirstByte & Literal & Pivot & Place -> Order
+  Order = Greater when ByteAt(Pivot & Place) = Byte & FirstByte > Byte & FirstByte >= Byte
   Order = Greater when ByteAt(Pivot & Place) = Nothing
-  Order = Less when ByteAt(Pivot & Place) = Byte & Lead < Byte
+  Order = Less when ByteAt(Pivot & Place) = Byte & FirstByte < Byte
   Order = Order(Literal & Pivot & Place = Place + 1)
-    when ByteAt(Pivot & Place) = Byte & Lead <= Byte & Lead >= Byte
+    when ByteAt(Pivot & Place) = Byte & FirstByte <= Byte & FirstByte >= Byte
 
 Literal = Text
 
 Literal & Pivot & Place -> Order
   Order = Equal when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Nothing
   Order = Less when ByteAt(Literal & Place) = Nothing & ByteAt(Pivot & Place) = Byte
-  Order = Order(Lead = Byte & Literal & Pivot & Place) when ByteAt(Literal & Place) = Byte
+  Order = Order(FirstByte = Byte & Literal & Pivot & Place) when ByteAt(Literal & Place) = Byte
 
 Pivot = Text
 Place = Int

@@ -1,93 +1,10 @@
-Bay & Bays & Bundle & Bundles from solved
-FieldTypes & Genre & RootToken & TypeFacts from solved.orchard
+FieldTypes & MeaningKind & RootToken & TypeFacts from solved.orchard
+Index & Indexes & PackedTerm & PackedTerms from solved
 JoinedText & Mark & Row & Texts from written
 Stem from canonc
 Title from kinds
 
 AimSign = Text
-
-Bay & HeightLine & RowBay & SearchFrame & ShapeWords & Texts -> GoalParts
-  GoalParts = GoalParts(
-    Bay = Bay + 1
-    & HeightLine
-    & RowBay = RowBay + Int
-    & SearchFrame
-    & ShapeWords
-    & Texts = (Texts
-         then SizeMask(
-                HeightLine
-                & RowBay
-                & RowEnd = RowBay + Int
-                & RowGoals(SearchFrame)
-                & RowMask = ""
-              ))
-  )
-    when At(GroupSizes(SearchFrame) & Bay) = Int
-      & Bundle(Bay & Bundles = ShapeWords) = Bundle(Bay & Bundles = GoalWords(SearchFrame))
-  GoalParts = GoalParts(
-    Bay = Bay + 1
-    & HeightLine
-    & RowBay = RowBay + Int
-    & SearchFrame
-    & ShapeWords
-    & Texts = (Texts then SignText(Bay = Int & Text = "0"))
-  )
-    when At(GroupSizes(SearchFrame) & Bay) = Int
-      & Bundle(Bay & Bundles = ShapeWords) != Bundle(Bay & Bundles = GoalWords(SearchFrame))
-  GoalParts = Texts when At(GroupSizes(SearchFrame) & Bay) = Nothing
-
-Bay & HeightLine & RowMask -> KnownMask
-  KnownMask = KnownMask(Bay = Bay + 2 & HeightLine & RowMask = "{RowMask}0")
-    when Bay <= Length(Text = HeightLine) & SignCode(Bay & Text = HeightLine) = 32
-  KnownMask = KnownMask(Bay = Bay + 2 & HeightLine & RowMask = "{RowMask}1")
-    when Bay <= Length(Text = HeightLine) & SignCode(Bay & Text = HeightLine) != 32
-  KnownMask = RowMask when Bay > Length(Text = HeightLine)
-
-Bay & RowGroups & ScopeVars & SearchFrame & TermTable -> SeatedTable
-  SeatedTable = StoredTable(
-    ShapeHaul = AddedHaul(
-      HeightLine = VarLine(Bay = Bay + Length(Intake(Task(SelfOp(SearchTask(SearchFrame))))) & RowGroups)
-      & SearchTerm = SearchTerm(
-          Cost = 1
-          & Feat = Feat(Bay & Genre = "var" & Title = "")
-          & SearchTerms = List()
-          & Type(ScopeVar)
-        )
-      & ShapeHaul = ShapeHaul(
-          RootToken = RootToken(Lexicon(TypeFacts(SearchTask(SearchFrame))) & Type(ScopeVar))
-          & ShapeWords = List(
-              RowGroups
-              & (RowGroup -> SymbolWord
-                  = Bundle(Bay & Bundles = ScopeWords(RawPlot(Plot(RowGroup))))
-                )
-            )
-          & TermTable
-        )
-    )
-    & TermTable
-  )
-    when At(ScopeVars & Bay) = ScopeVar
-  SeatedTable = TermTable when At(ScopeVars & Bay) = Nothing
-
-Bay & RowGroups -> VarLine
-  VarLine = JoinedText(
-    Mark = ""
-    & Texts = List(
-        RowGroups
-        & (RowGroup -> Text
-            = JoinedText(
-                Mark = ""
-                & Texts = List(
-                    GroupRows(RowGroup)
-                    & (GroupRow -> Text
-                        = Substring(From = Bay * 2 - 1 & Text = RowHeights(GroupRow) & To = Bay * 2)
-                      )
-                  )
-              )
-          )
-      )
-  )
-
 BindProbes = NextProbes
 ChosenTerms = GoodTerms
 DepthCount = Int
@@ -104,9 +21,9 @@ GoodTerm & GoodTerms -> ChosenTerms
     when Length(Filtered(GoodTerms & IsWithin(InnerMask = NewMask & OuterMask = RowMask(GoodTerm)))) = 0
   NewMask = RowMask(GoodTerm)
 
-GoodTerm & GoodTerms -> SeatedTerms
+GoodTerm & GoodTerms -> WithGoodTerm
   NewCost = Cost(SearchTerm(GoodTerm))
-  SeatedTerms
+  WithGoodTerm
     = Filtered(GoodTerms & Cost(SearchTerm(GoodTerm)) <= NewCost)
         then GoodTerm
         then Filtered(GoodTerms & Cost(SearchTerm(GoodTerm)) > NewCost)
@@ -124,29 +41,123 @@ GoodTerms -> SortedTerms
   SortedTerms = Folded(
     GoodTerms
     & SortedTerms = List(GoodTerm)()
-    & (GoodTerm & SortedTerms -> SortedTerms = SeatedTerms(GoodTerm & GoodTerms = SortedTerms))
+    & (GoodTerm & SortedTerms -> SortedTerms = WithGoodTerm(GoodTerm & GoodTerms = SortedTerms))
   )
 
-HeightLine & RowBay & RowEnd & RowGoals & RowMask -> SizeMask
+HeightLine & Index & RowIndex & SearchFrame & ShapeWords & Texts -> GoalParts
+  GoalParts = GoalParts(
+    Index = Index + 1
+    & HeightLine
+    & RowIndex = RowIndex + Int
+    & SearchFrame
+    & ShapeWords
+    & Texts = (Texts
+         then SizeMask(
+                HeightLine
+                & RowIndex
+                & RowEnd = RowIndex + Int
+                & RowGoals(SearchFrame)
+                & RowMask = ""
+              ))
+  )
+    when At(GroupSizes(SearchFrame) & Index) = Int
+      & PackedTerm(Index & PackedTerms = ShapeWords) = PackedTerm(Index & PackedTerms = GoalWords(SearchFrame))
+  GoalParts = GoalParts(
+    Index = Index + 1
+    & HeightLine
+    & RowIndex = RowIndex + Int
+    & SearchFrame
+    & ShapeWords
+    & Texts = (Texts then SignText(Index = Int & Text = "0"))
+  )
+    when At(GroupSizes(SearchFrame) & Index) = Int
+      & PackedTerm(Index & PackedTerms = ShapeWords)
+          != PackedTerm(Index & PackedTerms = GoalWords(SearchFrame))
+  GoalParts = Texts when At(GroupSizes(SearchFrame) & Index) = Nothing
+
+HeightLine & Index & RowMask -> KnownMask
+  KnownMask = KnownMask(Index = Index + 2 & HeightLine & RowMask = "{RowMask}0")
+    when Index <= Length(Text = HeightLine) & SignCode(Index & Text = HeightLine) = 32
+  KnownMask = KnownMask(Index = Index + 2 & HeightLine & RowMask = "{RowMask}1")
+    when Index <= Length(Text = HeightLine) & SignCode(Index & Text = HeightLine) != 32
+  KnownMask = RowMask when Index > Length(Text = HeightLine)
+
+HeightLine & RowEnd & RowGoals & RowIndex & RowMask -> SizeMask
   IsMet
-    = (SignCode(Bay = RowBay * 2 & Text = HeightLine)
-           <= SignCode(Bay = RowBay * 2 & Text = RowGoals)
-         & SignCode(Bay = RowBay * 2 - 1 & Text = HeightLine) != 32
-         & SignCode(Bay = RowBay * 2 - 1 & Text = HeightLine)
-             >= SignCode(Bay = RowBay * 2 - 1 & Text = RowGoals))
-  SizeMask = RowMask when RowBay >= RowEnd
-  SizeMask = SizeMask(HeightLine & RowBay = RowBay + 1 & RowEnd & RowGoals & RowMask = "{RowMask}0")
-    when IsMet = False & RowBay < RowEnd
-  SizeMask = SizeMask(HeightLine & RowBay = RowBay + 1 & RowEnd & RowGoals & RowMask = "{RowMask}1")
-    when IsMet & RowBay < RowEnd
+    = (SignCode(Index = RowIndex * 2 & Text = HeightLine)
+           <= SignCode(Index = RowIndex * 2 & Text = RowGoals)
+         & SignCode(Index = RowIndex * 2 - 1 & Text = HeightLine) != 32
+         & SignCode(Index = RowIndex * 2 - 1 & Text = HeightLine)
+             >= SignCode(Index = RowIndex * 2 - 1 & Text = RowGoals))
+  SizeMask = RowMask when RowIndex >= RowEnd
+  SizeMask = SizeMask(HeightLine & RowIndex = RowIndex + 1 & RowEnd & RowGoals & RowMask = "{RowMask}0")
+    when IsMet = False & RowIndex < RowEnd
+  SizeMask = SizeMask(HeightLine & RowIndex = RowIndex + 1 & RowEnd & RowGoals & RowMask = "{RowMask}1")
+    when IsMet & RowIndex < RowEnd
 
 HeightLine & SearchFrame & ShapeWords -> GoalMask
-  GoalMask = "" when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords) = False
+  GoalMask = "" when IsAiming(Index = 1 & GoalWords(SearchFrame) & ShapeWords) = False
   GoalMask = JoinedText(
     Mark = ""
-    & Texts = GoalParts(Bay = 1 & HeightLine & RowBay = 1 & SearchFrame & ShapeWords & Texts = List(Text)())
+    & Texts = GoalParts(
+        Index = 1
+        & HeightLine
+        & RowIndex = 1
+        & SearchFrame
+        & ShapeWords
+        & Texts = List(Text)()
+      )
   )
-    when IsAiming(Bay = 1 & GoalWords(SearchFrame) & ShapeWords)
+    when IsAiming(Index = 1 & GoalWords(SearchFrame) & ShapeWords)
+
+Index & RowGroups & ScopeVars & SearchFrame & TermTable -> WithVariable
+  WithVariable = StoredTable(
+    ShapeBatch = AddedBatch(
+      HeightLine = VarLine(Index = Index + Length(InputTypes(Task(SelfOp(SearchTask(SearchFrame))))) & RowGroups)
+      & SearchTerm = SearchTerm(
+          Cost = 1
+          & SearchTerms = List()
+          & TermHead = TermHead(Index & MeaningKind = "var" & Title = "")
+          & Type(ScopeVar)
+        )
+      & ShapeBatch = ShapeBatch(
+          RootToken = RootToken(Lexicon(TypeFacts(SearchTask(SearchFrame))) & Type(ScopeVar))
+          & ShapeWords = List(
+              RowGroups
+              & (RowGroup -> SymbolWord
+                  = PackedTerm(Index & PackedTerms = ScopeWords(RawExample(Example(RowGroup))))
+                )
+            )
+          & TermTable
+        )
+    )
+    & TermTable
+  )
+    when At(ScopeVars & Index) = ScopeVar
+  WithVariable = TermTable when At(ScopeVars & Index) = Nothing
+
+Index & RowGroups -> VarLine
+  VarLine = JoinedText(
+    Mark = ""
+    & Texts = List(
+        RowGroups
+        & (RowGroup -> Text
+            = JoinedText(
+                Mark = ""
+                & Texts = List(
+                    GroupRows(RowGroup)
+                    & (GroupRow -> Text
+                        = Substring(
+                            From = Index * 2 - 1
+                            & Text = RowHeights(GroupRow)
+                            & To = Index * 2
+                          )
+                      )
+                  )
+              )
+          )
+      )
+  )
 
 IsBindable = Bool
 IsMet = Bool
@@ -154,20 +165,20 @@ KeptTerms = GoodTerms
 KnownMask = RowMask
 NewCost = Cost
 NewMask = RowMask
-NextProbe = HeightLine & RowMask & ShapeWords & Sounding
+NextProbe = HeightLine & Question & RowMask & ShapeWords
 NextProbes = List(NextProbe)
 OpenProbes = NextProbes
-OpenedSpots = Bays
+OpenedSpots = Indexes
 
 OpenedSpots & RowTally & ScopeVars & TypeFacts -> OpenProbes
   OpenProbes = List(
-    Filtered(OpenPlaces(ScopeVars & TypeFacts) & Contains(Contained = Bay & OpenedSpots) = False)
-    & (Bay -> NextProbe
+    Filtered(OpenPlaces(ScopeVars & TypeFacts) & Contains(Contained = Index & OpenedSpots) = False)
+    & (Index -> NextProbe
         = NextProbe(
             HeightLine = ""
-            & RowMask = SignText(Bay = RowTally & Text = "1")
+            & RowMask = SignText(Index = RowTally & Text = "1")
             & ShapeWords = List()
-            & Sounding(Clearance = 0 & FarPlace = 0 & Genre = "open" & NearPlace = Bay)
+            & Question(FarPlace = 0 & Margin = 0 & MeaningKind = "open" & NearPlace = Index)
           )
       )
   )
@@ -196,10 +207,10 @@ RowGroups & ScopeSeed & SearchFrame -> StockedScope
 
 RowGroups & ScopeVars & SearchFrame -> VarTable
   VarTable = Folded(
-    Bays(Bay = Length(ScopeVars))
+    Indexes(Index = Length(ScopeVars))
     & VarTable = TermTable(PlacedTerms = List() & TermShapes = List())
-    & (Bay & VarTable -> VarTable
-        = SeatedTable(Bay & RowGroups & ScopeVars & SearchFrame & TermTable = VarTable)
+    & (Index & VarTable -> VarTable
+        = WithVariable(Index & RowGroups & ScopeVars & SearchFrame & TermTable = VarTable)
       )
   )
 
@@ -232,9 +243,9 @@ SearchFrame & TermTable -> BindProbes
     & (PlacedTerm -> NextProbe
         = NextProbe(
             HeightLine(PlacedTerm)
-            & RowMask = KnownMask(Bay = 1 & HeightLine(PlacedTerm) & RowMask = "")
+            & RowMask = KnownMask(Index = 1 & HeightLine(PlacedTerm) & RowMask = "")
             & ShapeWords = SpotWords(ShapeSpot(PlacedTerm) & TermShapes(TermTable))
-            & Sounding(SearchTerm(PlacedTerm))
+            & Question(SearchTerm(PlacedTerm))
           )
       )
   )
@@ -266,7 +277,7 @@ SearchFrame & TermTable -> GoodTerms
                 )
             )
         )
-        & IsLit(RowMask(GoodTerm))
+        & HasRow(RowMask(GoodTerm))
       )
     )
   )
@@ -275,11 +286,8 @@ SearchScope = GoodTerms & NextProbes & RowGroups & ScopeSeed & TestProbes
 
 SearchTerm & TypeFacts -> IsBindable
   IsBindable
-    = (Genre(Feat(SearchTerm)) != "var"
-         & Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type(SearchTerm))))) != 0)
-
-SeatedTable = TermTable
-SeatedTerms = GoodTerms
+    = (Length(FieldTypes(Lexicon(TypeFacts) & Title = Stem(Named(Type(SearchTerm))))) != 0
+         & MeaningKind(TermHead(SearchTerm)) != "var")
 
 ShapeSpot & TermShapes -> SpotToken
   SpotToken = "" when At(TermShapes & ShapeSpot) = Nothing
@@ -296,3 +304,5 @@ SpotWords = ShapeWords
 StockedScope = SearchScope
 VarLine = HeightLine
 VarTable = TermTable
+WithGoodTerm = GoodTerms
+WithVariable = TermTable

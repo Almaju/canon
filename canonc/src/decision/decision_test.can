@@ -1,12 +1,12 @@
 AnswerName & Glossary & Title from kinds
-Baring & Decided & Escaping & Giving & Goal & IsLaw & IsProperty & IsTelling & Packed & Provenance & Setting & Shelved & Touching & Trace from core
+Bypass & Climbing & Decided & Goal & Handed & IsConverting & IsLaw & IsProperty & KeptType & Origin & Packed & Setting & Touch & Trace from core
 Fault & Item & Items & JoinedText & Mark & Parsed & Passage & Source & Texts & Unread from written
 
 Decided -> Deciding
   Deciding = "{Packed(Expr(Decided))}{
     JoinedText(
       Mark = ""
-      & Texts = List(Filtered(Traces(Decided) & Trace != Provenance) & (Trace -> Text = Voicing(Trace)))
+      & Texts = List(Filtered(Traces(Decided) & Trace != Origin) & (Trace -> Text = Voicing(Trace)))
     )
   }"
 
@@ -22,7 +22,7 @@ Glossary & Item -> Deciding
           & Goal = List()
           & IsLaw = False
           & IsProperty = False
-          & IsTelling(Glossary & Passage)
+          & IsConverting(Glossary & Passage)
           & Title = AnswerName(Passage)
         )
       & State(Passage)
@@ -37,12 +37,12 @@ Source -> Deciding | Unread
 
 Trace -> Voicing
   Voicing = " ? {Message(Fault)}" when Trace = Fault
-  Voicing = " climbs" when Trace = Escaping
-  Voicing = " names {Title(Baring)}" when Trace = Baring
-  Voicing = " sets aside {Title(Shelved)}" when Trace = Shelved
-  Voicing = " touches" when Trace = Touching
-  Voicing = "" when Trace = Giving
-  Voicing = "" when Trace = Provenance
+  Voicing = " climbs" when Trace = Climbing
+  Voicing = " names {Title(Bypass)}" when Trace = Bypass
+  Voicing = " sets aside {Title(KeptType)}" when Trace = KeptType
+  Voicing = " touches" when Trace = Touch
+  Voicing = "" when Trace = Handed
+  Voicing = "" when Trace = Origin
 
 Voicing = Text
 

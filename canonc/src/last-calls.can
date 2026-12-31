@@ -1,14 +1,51 @@
+BytePlace & Code & FreshStack & LateScan -> LastCalls
+  CodeStep = AfterNumber(Code & BytePlace = BytePlace + 1)
+    when At(Code & BytePlace) = Int & Int = (16 | 18)
+  CodeStep = AfterStep(Code & BytePlace) when At(Code & BytePlace) = Int & Int != (16 | 18)
+  CodeStep = BytePlace when At(Code & BytePlace) = Nothing
+  LastCalls = LastCalls(
+    BytePlace = AfterNumber(Code & BytePlace = BytePlace + 1)
+    & Code
+    & FreshStack
+    & LateScan = LateScan(
+        LateScan
+        & CallMarks = (CallMarks(LateScan) then BytePlace)
+        & LateCalls = List(LateCall(BytePlace & LateLocals = List(LateLocal)() & LateStack = FreshStack))
+      )
+  )
+    when At(Code & BytePlace) = Int & Int = 20
+  LastCalls = LastCalls(
+    BytePlace = CodeStep
+    & Code
+    & FreshStack
+    & LateScan = NextScan(
+        FreshStack
+        & Int
+        & LateScan
+        & Local = UnsignedValue(Code & BytePlace = BytePlace + 1 & Total = 0 & Weight = 1)
+      )
+  )
+    when At(Code & BytePlace) = Int & Int != 20
+  LastCalls = LateScan(
+    LateScan
+    & ReturnCarets = (ReturnCarets(LateScan) then LateReturns(FreshStack & LateCalls(LateScan)))
+  )
+    when At(Code & BytePlace) = Nothing
+
 CallCode = Int
 CallMarks = List(Int)
 
-CallMarks & Code & ReturnCarets -> Relinked
-  Relinked
+CallMarks & Code & ReturnCarets -> WithTailCalls
+  WithTailCalls
     = Folded(
           CallMarks
-          & Relinked = List(Int)()
-          & (Int & Relinked -> Relinked
-              = Relinked
-                  then Taken(Skipped(Code & Length(Relinked)) & Int - Length(Relinked) - 1)
+          & WithTailCalls = List(Int)()
+          & (Int & WithTailCalls -> WithTailCalls
+              = WithTailCalls
+                  then Taken(
+                         Skipped(Code & Length(WithTailCalls))
+                         & Int - Length(WithTailCalls) - 1
+                       )
                   then CallCode(Int & ReturnCarets)
             )
         )
@@ -18,39 +55,6 @@ CallMarks -> LastMark
   LastMark = 0 when First(Reversed(CallMarks)) = Nothing
   LastMark = Int when First(Reversed(CallMarks)) = Int
 
-Caret & Code & FreshStack & LateScan -> LastCalls
-  CodeStep = Caret when At(Code & Caret) = Nothing
-  CodeStep = Leapt(Code & Caret = Caret + 1) when At(Code & Caret) = Int & Int = (16 | 18)
-  CodeStep = Stride(Code & Caret) when At(Code & Caret) = Int & Int != (16 | 18)
-  LastCalls = LastCalls(
-    Caret = CodeStep
-    & Code
-    & FreshStack
-    & LateScan = NextScan(
-        FreshStack
-        & Int
-        & LateScan
-        & Local = Unsigned(Code & Caret = Caret + 1 & Total = 0 & Weight = 1)
-      )
-  )
-    when At(Code & Caret) = Int & Int != 20
-  LastCalls = LastCalls(
-    Caret = Leapt(Code & Caret = Caret + 1)
-    & Code
-    & FreshStack
-    & LateScan = LateScan(
-        LateScan
-        & CallMarks = (CallMarks(LateScan) then Caret)
-        & LateCalls = List(LateCall(Caret & LateLocals = List(LateLocal)() & LateStack = FreshStack))
-      )
-  )
-    when At(Code & Caret) = Int & Int = 20
-  LastCalls = LateScan(
-    LateScan
-    & ReturnCarets = (ReturnCarets(LateScan) then LateReturns(FreshStack & LateCalls(LateScan)))
-  )
-    when At(Code & Caret) = Nothing
-
 Code -> FreshStack
   FreshStack = Folded(
     Code
@@ -58,7 +62,7 @@ Code -> FreshStack
     & (FreshStack & Int -> FreshStack = FreshStack then Length(FreshStack) + 1)
   )
 
-CodeStep = Caret
+CodeStep = BytePlace
 FreshStack = LateStack
 
 FreshStack & Int & LateScan & Local -> NextScan
@@ -98,8 +102,11 @@ FreshStack & Int & LateScan & Local -> NextScan
 
 FreshStack & LateCalls -> LateReturns
   LateReturns = List(
-    Filtered(LateCalls & Text(Hexed(Code = LateStack(LateCall))) = Text(Hexed(Code = FreshStack)))
-    & (LateCall -> Int = Caret(LateCall))
+    Filtered(
+      LateCalls
+      & Text(HexText(Code = LateStack(LateCall))) = Text(HexText(Code = FreshStack))
+    )
+    & (LateCall -> Int = BytePlace(LateCall))
   )
 
 Int & LateCall & Local -> LateMoved
@@ -128,7 +135,7 @@ Int & ReturnCarets -> CallCode
 
 LastCalls = LateScan
 LastMark = Int
-LateCall = Caret & LateLocals & LateStack
+LateCall = BytePlace & LateLocals & LateStack
 LateCalls = List(LateCall)
 LateLocal = Local & ValueMark
 LateLocals = List(LateLocal)
@@ -143,7 +150,7 @@ LateReturns = ReturnCarets
 LateScan = CallMarks & LateCalls & ReturnCarets & SetAside
 LateStack = List(Int)
 NextScan = LateScan
-Relinked = Code
 ReturnCarets = List(Int)
 SetAside = List(LateCalls)
 ValueMark = Int
+WithTailCalls = Code

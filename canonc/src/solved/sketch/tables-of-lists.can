@@ -1,0 +1,48 @@
+FirstType & Labels & Rank & Ranks & Refusal & RootTitle & Rulebook & Task & Tasks & TypeNamed from solved
+Types from canonc
+
+IsTextToList = Bool
+
+NumberedLaws & TableBuilder & Task -> WithNumbered
+  WithNumbered = TableBuilder when Length(NumberedLaws) = 0
+  WithNumbered = TableBuilder(
+    Labels = (Labels(TableBuilder) then Label(Task))
+    & Ranks = (Ranks(TableBuilder) then List(NumberedLaws & (NumberedLaw -> Rank = Rank(NumberedLaw))))
+    & TextTables = TextTables(
+        TextTables(TableBuilder)
+        & LawsByTitle = Inserted(
+            Key = Text(Title(Task))
+            & Map = LawsByTitle(TextTables(TableBuilder))
+            & Value = NumberedLaws
+          )
+      )
+  )
+    when Length(NumberedLaws) != 0
+
+Rulebook & TableBuilder & Task -> WithListLaws | Refusal
+  WithListLaws = TableBuilder when IsTextToList(Rulebook & Task) = False
+  WithListLaws = WithNumbered(
+    NumberedLaws = NumberedLaws(ShapeLaws = ShapeLaws(Laws(Rulebook) & Task) & Task)
+    & TableBuilder
+    & Task
+  )
+    when IsTextToList(Rulebook & Task)
+
+Rulebook & TableBuilder & Tasks -> TablesOfLists | Refusal
+  TablesOfLists = TableBuilder when First(Tasks) = Nothing
+  TablesOfLists = TablesOfLists(
+    Rulebook
+    & TableBuilder = WithListLaws(Rulebook & TableBuilder & Task)
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+Rulebook & Task -> IsTextToList
+  IsTextToList
+    = (Length(InputTypes(Task)) = 1
+         & RootTitle(Rulebook & Type = FirstType(Types = InputTypes(Task))) = "String"
+         & RootTitle(Rulebook & Type = TypeNamed(Title(Task))) = "List")
+
+TablesOfLists = TableBuilder
+WithListLaws = TableBuilder
+WithNumbered = TableBuilder

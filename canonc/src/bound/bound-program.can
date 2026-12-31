@@ -1,4 +1,4 @@
-Arrow & Cursor & IsForeign & Item & Items & Mark & Nth & Raw & Sign & Signature & Typedef & Urn from canonc
+Arrow & Cursor & IsImported & Item & Items & Nth & ScannedText & SignByte & SignPlace & Signature & Typedef & Urn from canonc
 Binding & Bindings & Capabilities & Equations & Imported & IsLibrary & LibraryTitles & Operations & OwnItems & PackageLines & Program & Registry & TestItems from checked
 Library & Shape & Shapes & Texts & Unread from interfaces
 Streamed from flows
@@ -13,7 +13,7 @@ Address -> PlainAddress
   PlainAddress = Address when StartsWith(Address & "[") = False
   PlainAddress = Substring(
     Address
-    & From = Mark(Cursor = 1 & Raw = Address & Sign = 93) + 1
+    & From = SignPlace(Cursor = 1 & ScannedText = Address & SignByte = 93) + 1
     & To = Length(Address)
   )
     when StartsWith(Address & "[")
@@ -28,11 +28,11 @@ BoundProgram & Export -> WithBinding
 
 BoundProgram & Item & Registry & Shapes -> WithItem
   WithItem = BoundProgram(BoundProgram & Items = (Items(BoundProgram) then Item))
-    when IsForeign(Arrow)
+    when IsImported(Arrow)
       & Item = Arrow
       & Value(Key = PlainAddress(Address = Text(Urn(Arrow))) & Map = Shapes) = Nothing
   WithItem = BoundProgram(BoundProgram & Items = (Items(BoundProgram) then Item))
-    when IsForeign(Arrow) = False & Item = Arrow
+    when IsImported(Arrow) = False & Item = Arrow
   WithItem = BoundProgram(BoundProgram & Items = (Items(BoundProgram) then Item))
     when Item = (Signature | Typedef)
   WithItem = WithBinding(
@@ -46,7 +46,7 @@ BoundProgram & Item & Registry & Shapes -> WithItem
     )
     & BoundProgram
   )
-    when IsForeign(Arrow)
+    when IsImported(Arrow)
       & Item = Arrow
       & StartsWith(Address = Text(Urn(Arrow)) & "[") = False
       & Value(Key = PlainAddress(Address = Text(Urn(Arrow))) & Map = Shapes) = Shape
@@ -61,7 +61,7 @@ BoundProgram & Item & Registry & Shapes -> WithItem
         & Shape
       )
   )
-    when IsForeign(Arrow)
+    when IsImported(Arrow)
       & Item = Arrow
       & StartsWith(Address = Text(Urn(Arrow)) & "[")
       & Value(Key = PlainAddress(Address = Text(Urn(Arrow))) & Map = Shapes) = Shape
@@ -75,7 +75,7 @@ Items -> HasBindings
        Items
        & (Item -> Bool
            Bool = False when Item = (Signature | Typedef)
-           Bool = IsForeign(Arrow) when Item = Arrow
+           Bool = IsImported(Arrow) when Item = Arrow
          )
      )
    ) != 0)

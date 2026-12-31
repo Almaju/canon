@@ -1,0 +1,14 @@
+Chain & Form & Head & InnerKinds & Kind & Root & Wanted from kinds
+
+IsCaseHolding = Bool
+
+Kind & Setting & Wanted -> IsCaseHolding
+  IsCaseHolding
+    = (Contains(Contained = Head(Kind = Wanted) & Head(Chain(Glossary(Setting) & Kind)))
+         & Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = RootWanted)))
+         & Form(Kind = RootWanted) = "cases"
+         & Head(Kind) != Head(Kind = Wanted)
+         & IsLaw(Setting) = False)
+  RootWanted = Root(Glossary(Setting) & Kind = Wanted)
+
+RootWanted = Kind

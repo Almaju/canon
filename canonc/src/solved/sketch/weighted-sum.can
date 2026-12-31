@@ -1,0 +1,101 @@
+CallKind & FirstTerm & IsSameTerm & NumberKind & NumberOf & OtherTerm & Term & Terms from solved
+Title from kinds
+
+AddedSums = WeightedSum
+Factor = Int
+
+Factor & OtherSum & WeightedSum -> AddedSums
+  AddedSums = WeightedSum(
+    StartValue = StartValue(WeightedSum) + Factor * StartValue(WeightedSum = OtherSum)
+    & WeightedTerms = Folded(
+        WeightedTerms(WeightedSum = OtherSum)
+        & WeightedTerms = WeightedTerms(WeightedSum)
+        & (WeightedTerm & WeightedTerms -> WeightedTerms
+            = WithWeightedTerm(
+                NewTerm = WeightedTerm(WeightedTerm & Weight = Factor * Weight(WeightedTerm))
+                & WeightedTerms
+              )
+          )
+      )
+  )
+
+IsKnownTerm = Bool
+NewTerm = WeightedTerm
+
+NewTerm & WeightedTerms -> WithWeightedTerm
+  IsKnownTerm = (Length(
+     Filtered(
+       WeightedTerms
+       & IsSameTerm(OtherTerm = Term(WeightedTerm) & Term(WeightedTerm = NewTerm))
+     )
+   ) != 0)
+  WithWeightedTerm = List(
+    WeightedTerms
+    & (WeightedTerm -> WeightedTerm
+        WeightedTerm = WeightedTerm
+          when IsSameTerm(OtherTerm = Term(WeightedTerm) & Term(WeightedTerm = NewTerm)) = False
+        WeightedTerm = WeightedTerm(WeightedTerm & Weight = Weight(WeightedTerm) + Weight(WeightedTerm = NewTerm))
+          when IsSameTerm(OtherTerm = Term(WeightedTerm) & Term(WeightedTerm = NewTerm))
+      )
+  )
+    when IsKnownTerm
+  WithWeightedTerm = WeightedTerms then NewTerm when IsKnownTerm = False
+
+OtherSum = WeightedSum
+SecondTerm = FirstTerm
+StartValue = Int
+
+Term -> SecondTerm
+  SecondTerm = FirstTerm(Terms = Skipped(Terms(Term) & 1))
+
+Term -> TermRole
+  TermRole = "level" when TermKind(Term) = NumberKind
+  TermRole = "none"
+    when Length(Terms(Term)) = 2
+      & TermKind(Term = SecondTerm(Term)) != NumberKind
+      & TermKind(Term) = CallKind
+      & Text(Title(Term)) = "Product"
+  TermRole = "none"
+    when Length(Terms(Term)) = 2
+      & TermKind(Term) = CallKind
+      & Text(Title(Term)) != ("Difference" | "Product" | "Sum")
+  TermRole = "sole"
+    when (Length(Terms(Term)) != 2 & TermKind(Term) = CallKind)
+      | TermKind(Term) != (CallKind | NumberKind)
+  TermRole = Text(Title(Term))
+    when ((TermKind(Term = SecondTerm(Term)) = NumberKind & Text(Title(Term)) = "Product")
+         | Text(Title(Term)) = ("Difference" | "Sum"))
+      & Length(Terms(Term)) = 2
+      & TermKind(Term) = CallKind
+
+Term -> WeightedSum | Nothing
+  Nothing when TermRole(Term) != ("Difference" | "Product" | "Sum" | "level" | "sole")
+  WeightedSum = AddedSums(
+    Factor = -1
+    & OtherSum = WeightedSum(Term = SecondTerm(Term))
+    & WeightedSum = WeightedSum(Term = FirstTerm(Terms(Term)))
+  )
+    when TermRole(Term) = "Difference"
+  WeightedSum = AddedSums(
+    Factor = 1
+    & OtherSum = WeightedSum(Term = SecondTerm(Term))
+    & WeightedSum = WeightedSum(Term = FirstTerm(Terms(Term)))
+  )
+    when TermRole(Term) = "Sum"
+  WeightedSum = AddedSums(
+    Factor = NumberOf(Term = SecondTerm(Term))
+    & OtherSum = WeightedSum(Term = FirstTerm(Terms(Term)))
+    & WeightedSum = WeightedSum(StartValue = 0 & WeightedTerms = List(WeightedTerm)())
+  )
+    when TermRole(Term) = "Product"
+  WeightedSum = WeightedSum(StartValue = 0 & WeightedTerms = List(WeightedTerm(Term & Weight = 1)))
+    when TermRole(Term) = "sole"
+  WeightedSum = WeightedSum(StartValue = NumberOf(Term) & WeightedTerms = List(WeightedTerm)())
+    when TermRole(Term) = "level"
+
+TermRole = Text
+Weight = Int
+WeightedSum = StartValue & WeightedTerms
+WeightedTerm = Term & Weight
+WeightedTerms = List(WeightedTerm)
+WithWeightedTerm = WeightedTerms

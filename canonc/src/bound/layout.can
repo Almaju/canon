@@ -1,6 +1,6 @@
 Arm & Arms & Family & Form & Held & Label & Payloads & Resolved & Shape & Shapes from interfaces
 IsCarrying & IsProduct & MatchingTitles & Members & Picks & PlainForm & ProductParts & Registry & RootTitle & TickRows & Ticks & Title & Titles & TupleParts from checked
-Plain & Type & Types from canonc
+PlainType & Type & Types from canonc
 
 Aligned = Int
 Alignment = Int
@@ -43,7 +43,7 @@ Arms & Picks & PlainForm & Registry & Shapes & TupleParts -> Slots
 
 Arms & Registry & Shapes & Titles -> Slots
   Names = List(Arms & (Arm -> Text = Text(CaseName(Arm & Titles))))
-  Slots = Slots(Arms & Shapes & Names & Registry & Types = List(Names & (Text -> Type = Plain(Text))))
+  Slots = Slots(Arms & Shapes & Names & Registry & Types = List(Names & (Text -> Type = PlainType(Text))))
 
 BaseType = Type
 
@@ -127,7 +127,7 @@ PlainForm & Registry & Resolved & Shapes -> Slots
     & Shapes
     & Names = ("Some" then "None")
     & Registry
-    & Types = (Types(Type = PlainForm) then Plain("Unit"))
+    & Types = (Types(Type = PlainForm) then PlainType("Unit"))
   )
     when Family(Resolved) = "result" & Title(Type = PlainForm) != "Result"
   Slots = Slots(
@@ -135,7 +135,7 @@ PlainForm & Registry & Resolved & Shapes -> Slots
     & Shapes
     & Names = ("None" then "Some")
     & Registry
-    & Types = (Plain("Unit") then Types(Type = PlainForm))
+    & Types = (PlainType("Unit") then Types(Type = PlainForm))
   )
     when Family(Resolved) = "option"
   Slots = Slots(

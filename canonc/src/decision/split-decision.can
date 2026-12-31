@@ -1,6 +1,6 @@
 Arguments & Arm & Arms & Body & Expr & Match & Number & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Law & Laws & Left & Markup & Measure & Moment & Node & Numbered & Passage & Quoted & Right & Sequence & Side & Table & Together & Whole & Word from written
-Built & Coerced & Cored & Counted & Piped & Plain & Principal & Resulting & Setting & Shelved & Traces & Valued & Worded from core
+Built & Coerced & Cored & KeptType & NumberExpr & Piped & Plain & ResultType & Setting & Traces & Translated & Unwrapped & WordExpr from core
 Head & Kind & Kinds & Simple & Title from kinds
 
 AllRenamed = State
@@ -11,7 +11,7 @@ Arms & Branches & RoledLaws & Setting & State & Traces & Verdict -> BranchArms
        then Arm(
               Body(BranchDecision)
               & Patterns = List(Pattern(Branch))
-              & Returned = Resulting(Kinds = Goal(Setting))
+              & Returned = ResultType(Kinds = Goal(Setting))
             ))
     & Branches = Skipped(Branches & 1)
     & RoledLaws
@@ -46,13 +46,13 @@ Aside & Decision & Setting -> WithAside
                       )
                     )
                   )
-                & Returned = Resulting(Kinds = Goal(Setting))
+                & Returned = ResultType(Kinds = Goal(Setting))
               )
             )
           )
       )
     )
-    & Traces = (Traces(Decision) then Shelved(Kind(Aside) & Title(Aside)))
+    & Traces = (Traces(Decision) then KeptType(Kind(Aside) & Title(Aside)))
   )
 
 Asides & Decision & Setting -> WithAsides
@@ -74,7 +74,7 @@ Body & Expr & Setting & Title -> RenamedBody
             Arm(
               Body
               & Patterns = List(Pattern(Variant = Plain(Title = Cored(Title) & Types = List())))
-              & Returned = Resulting(Kinds = Goal(Setting))
+              & Returned = ResultType(Kinds = Goal(Setting))
             )
           )
         )
@@ -126,17 +126,17 @@ IsBound & Node & Renames & State & Title -> WithRenames
     when IsBound = False & Length(Renames) != 0 & Title != ""
 
 IsNumberChoice & RangeQuestion & Setting & State -> SizeExpr
-  Principal = Principal(Node(RangeQuestion) & Setting & State)
   SizeExpr = Coerced(
     Expr = Piped(
-      Arguments = List(Counted(Number = Limit(Like(RangeQuestion))))
-      & Expr(Principal)
+      Arguments = List(NumberExpr(Number = Limit(Like(RangeQuestion))))
+      & Expr(Unwrapped)
       & Title = OperationTitle(SignCode(RangeQuestion))
     )
-    & Traces(Principal)
+    & Traces(Unwrapped)
   )
     when IsNumberChoice = False
-  SizeExpr = Coerced(Expr(Principal) & Traces(Principal)) when IsNumberChoice
+  SizeExpr = Coerced(Expr(Unwrapped) & Traces(Unwrapped)) when IsNumberChoice
+  Unwrapped = Unwrapped(Node(RangeQuestion) & Setting & State)
 
 IsTitleKept = Bool
 
@@ -172,9 +172,9 @@ Node & Renames & Setting & State -> FreeRenames
   FreeRenames = Filtered(Renames & IsBound(State & Title) = False) when IsLaw(Setting)
 
 Node & Setting & State -> DoubtExpr
-  DoubtExpr = Coerced(Expr(Principal) & Traces(Principal))
+  DoubtExpr = Coerced(Expr(Unwrapped) & Traces(Unwrapped))
     when First(Sides(Comparison)) = Nothing & Node = Comparison
-  DoubtExpr = Coerced(Expr(Principal) & Traces(Principal)) when Node != Comparison
+  DoubtExpr = Coerced(Expr(Unwrapped) & Traces(Unwrapped)) when Node != Comparison
   DoubtExpr = ComparedExprs(
     Left = Subject(Comparison)
     & OperationTitle = OperationTitle(SignCode(Operator(Side)))
@@ -183,15 +183,15 @@ Node & Setting & State -> DoubtExpr
     & State
   )
     when First(Sides(Comparison)) = Side & Node = Comparison
-  Principal = Principal(Node & Setting & State)
+  Unwrapped = Unwrapped(Node & Setting & State)
 
 RenamedBody = Body
 RenamedDecision = Decision
 
 RoledLaws & Setting & State & Verdict -> AskedExpr
-  AskedExpr = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when Verdict = (No | Yes)
-  AskedExpr = Coerced(Expr(Principal) & Traces(Principal)) when Verdict = TextQuestion
-  AskedExpr = Coerced(Expr(Valued) & Traces(Valued)) when Verdict = CaseQuestion
+  AskedExpr = Coerced(Expr = WordExpr(Title = "Unit") & Traces = List()) when Verdict = (No | Yes)
+  AskedExpr = Coerced(Expr(Translated) & Traces(Translated)) when Verdict = CaseQuestion
+  AskedExpr = Coerced(Expr(Unwrapped) & Traces(Unwrapped)) when Verdict = TextQuestion
   AskedExpr = ComparedExprs(
     Left(Relation)
     & OperationTitle = OperationTitle(SignCode(Relation))
@@ -212,8 +212,8 @@ RoledLaws & Setting & State & Verdict -> AskedExpr
     & State
   )
     when Verdict = RangeQuestion
-  Principal = Principal(Node = Node(TextQuestion) & Setting & State) when Verdict = TextQuestion
-  Valued = Valued(Node(CaseQuestion) & Setting & State) when Verdict = CaseQuestion
+  Translated = Translated(Node(CaseQuestion) & Setting & State) when Verdict = CaseQuestion
+  Unwrapped = Unwrapped(Node = Node(TextQuestion) & Setting & State) when Verdict = TextQuestion
 
 RoledLaws & Setting & State & Verdict -> SplitDecision | Fault
   AskedExpr = AskedExpr(RoledLaws = SeparatedLaws & Setting & State(Moved) & Verdict)

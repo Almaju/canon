@@ -1,101 +1,103 @@
-Bay & Bays from solved
+Index & Indexes from solved
 
-AddedSize & Bay & HighSizes & LeanSizes -> CrossedSizes
+AddedSize & HighSizes & Index & ReducedSizes -> CrossedSizes
   CrossedSizes = Folded(
     HighSizes
-    & CrossedSizes = LeanSizes
+    & CrossedSizes = ReducedSizes
     & (CrossedSizes & LinearSize -> CrossedSizes
         = SpareSizes(
-            LinearSize = CrossedSize(AddedSize & Bay & LinearSize)
+            LinearSize = CrossedSize(AddedSize & Index & LinearSize)
             & LinearSizes = CrossedSizes
           )
       )
   )
 
-AddedSize & Bay & LinearSize -> CrossedSize
+AddedSize & Index & LinearSize -> CrossedSize
   CrossedSize = TightSize(
     LinearSize = BlendedSize(
       AddedSize
       & LinearSize = BlendedSize(
           AddedSize = LinearSize
           & LinearSize = LinearSize(SizeOffset = 0)
-          & TermLoad = BayLoad(Bay & LinearSize = AddedSize)
+          & TermFactor = IndexFactor(Index & LinearSize = AddedSize)
         )
-      & TermLoad = 0 - BayLoad(Bay & LinearSize)
+      & TermFactor = 0 - IndexFactor(Index & LinearSize)
     )
   )
 
-Bay & LinearSize -> BayLoad
-  BayLoad = Folded(
-    Filtered(SizeTerms(LinearSize) & Bay(SizeTerm) = Bay)
-    & BayLoad = 0
-    & (BayLoad & SizeTerm -> BayLoad = TermLoad(SizeTerm))
-  )
+BestCost = CrossCost
 
-Bay & LinearSizes -> CrossCost
-  CrossCost = Length(Filtered(LinearSizes & BayLoad(Bay & LinearSize) > 0))
-    * Length(Filtered(LinearSizes & BayLoad(Bay & LinearSize) < 0))
-
-Bay & LinearSizes -> LeanSizes
-  HighSizes = Filtered(LinearSizes & BayLoad(Bay & LinearSize) < 0)
-  LeanSizes = Folded(
-    Filtered(LinearSizes & BayLoad(Bay & LinearSize) > 0)
-    & LeanSizes = Filtered(LinearSizes & BayLoad(Bay & LinearSize) = 0)
-    & (LeanSizes & LinearSize -> LeanSizes
-        = CrossedSizes(AddedSize = LinearSize & Bay & HighSizes & LeanSizes)
-      )
-  )
-
-Bay & UsedBays -> WidenedBays
-  WidenedBays = UsedBays then Bay when Contains(Contained = Bay & UsedBays) = False
-  WidenedBays = UsedBays when Contains(Contained = Bay & UsedBays)
-
-BayLoad = TermLoad
-
-Bays & BestBay & BestCost & LinearSizes -> CheapBay
-  CheapBay = BestBay when First(Bays) = Nothing
-  CheapBay = CheapBay(
-    Bays = Skipped(Bays & 1)
-    & BestBay = Bay
-    & BestCost = CrossCost(Bay & LinearSizes)
+BestCost & BestIndex & Indexes & LinearSizes -> CheapIndex
+  CheapIndex = BestIndex when First(Indexes) = Nothing
+  CheapIndex = CheapIndex(
+    BestCost = CrossCost(Index & LinearSizes)
+    & BestIndex = Index
+    & Indexes = Skipped(Indexes & 1)
     & LinearSizes
   )
-    when CrossCost(Bay & LinearSizes) < BestCost & First(Bays) = Bay
-  CheapBay = CheapBay(Bays = Skipped(Bays & 1) & BestBay & BestCost & LinearSizes)
-    when CrossCost(Bay & LinearSizes) >= BestCost & First(Bays) = Bay
+    when CrossCost(Index & LinearSizes) < BestCost & First(Indexes) = Index
+  CheapIndex = CheapIndex(Indexes = Skipped(Indexes & 1) & BestIndex & BestCost & LinearSizes)
+    when CrossCost(Index & LinearSizes) >= BestCost & First(Indexes) = Index
 
-BestBay = Bay
-BestCost = CrossCost
-CheapBay = Bay
+BestIndex = Index
+CheapIndex = Index
 CrossCost = Int
 CrossedSize = LinearSize
 CrossedSizes = LinearSizes
 HighSizes = LinearSizes
 IdleSizes = LinearSizes
+
+Index & LinearSize -> IndexFactor
+  IndexFactor = Folded(
+    Filtered(SizeTerms(LinearSize) & Index(SizeTerm) = Index)
+    & IndexFactor = 0
+    & (IndexFactor & SizeTerm -> IndexFactor = TermFactor(SizeTerm))
+  )
+
+Index & LinearSizes -> CrossCost
+  CrossCost = Length(Filtered(LinearSizes & IndexFactor(Index & LinearSize) > 0))
+    * Length(Filtered(LinearSizes & IndexFactor(Index & LinearSize) < 0))
+
+Index & LinearSizes -> ReducedSizes
+  HighSizes = Filtered(LinearSizes & IndexFactor(Index & LinearSize) < 0)
+  ReducedSizes = Folded(
+    Filtered(LinearSizes & IndexFactor(Index & LinearSize) > 0)
+    & ReducedSizes = Filtered(LinearSizes & IndexFactor(Index & LinearSize) = 0)
+    & (LinearSize & ReducedSizes -> ReducedSizes
+        = CrossedSizes(AddedSize = LinearSize & Index & HighSizes & ReducedSizes)
+      )
+  )
+
+Index & UsedIndexes -> WidenedIndexes
+  WidenedIndexes = UsedIndexes then Index when Contains(Contained = Index & UsedIndexes) = False
+  WidenedIndexes = UsedIndexes when Contains(Contained = Index & UsedIndexes)
+
+IndexFactor = TermFactor
 IsImpossible = Bool
-LeanSizes = LinearSizes
 
 LinearSize & LinearSizes -> SpareSizes
   SpareSizes = LinearSizes then LinearSize
     when Contains(Contained = LinearSize & LinearSizes) = False
   SpareSizes = LinearSizes when Contains(Contained = LinearSize & LinearSizes)
 
-LinearSize & UsedBays -> MoreBays
-  MoreBays = Folded(
+LinearSize & UsedIndexes -> MoreIndexes
+  MoreIndexes = Folded(
     SizeTerms(LinearSize)
-    & MoreBays = UsedBays
-    & (MoreBays & SizeTerm -> MoreBays = WidenedBays(Bay(SizeTerm) & UsedBays = MoreBays))
+    & MoreIndexes = UsedIndexes
+    & (MoreIndexes & SizeTerm -> MoreIndexes
+        = WidenedIndexes(Index(SizeTerm) & UsedIndexes = MoreIndexes)
+      )
   )
 
 LinearSizes -> IsImpossible
   IdleSizes = Filtered(LinearSizes & (Length(SizeTerms(LinearSize)) = 0 & SizeOffset(LinearSize) < 0))
   IsImpossible = False when Length(IdleSizes) = 0 & Length(LiveSizes) = 0
   IsImpossible = IsImpossible(
-    LinearSizes = LeanSizes(
-      Bay = CheapBay(
-        Bays = UsedBays(LinearSizes = LiveSizes)
-        & BestBay = 0
-        & BestCost = 1000000000
+    LinearSizes = ReducedSizes(
+      Index = CheapIndex(
+        BestCost = 1000000000
+        & BestIndex = 0
+        & Indexes = UsedIndexes(LinearSizes = LiveSizes)
         & LinearSizes = LiveSizes
       )
       & LinearSizes = LiveSizes
@@ -105,15 +107,16 @@ LinearSizes -> IsImpossible
   IsImpossible = True when Length(IdleSizes) != 0
   LiveSizes = Filtered(LinearSizes & Length(SizeTerms(LinearSize)) != 0)
 
-LinearSizes -> UsedBays
-  UsedBays = Folded(
+LinearSizes -> UsedIndexes
+  UsedIndexes = Folded(
     LinearSizes
-    & UsedBays = List(Bay)()
-    & (LinearSize & UsedBays -> UsedBays = MoreBays(LinearSize & UsedBays))
+    & UsedIndexes = List(Index)()
+    & (LinearSize & UsedIndexes -> UsedIndexes = MoreIndexes(LinearSize & UsedIndexes))
   )
 
 LiveSizes = LinearSizes
-MoreBays = Bays
+MoreIndexes = Indexes
+ReducedSizes = LinearSizes
 SpareSizes = LinearSizes
-UsedBays = Bays
-WidenedBays = Bays
+UsedIndexes = Indexes
+WidenedIndexes = Indexes

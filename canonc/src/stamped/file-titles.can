@@ -1,4 +1,4 @@
-Item & Items & Parsed & Sheets & Sleeved & Source from canonc
+Item & Items & Parsed & Sheets & SizedText & Source from canonc
 Linked & Mark & Texts from checked
 
 FileTitles = Text
@@ -9,7 +9,7 @@ Sheets -> FileTitles
     & FileTitles = ""
     & (FileTitles & Text -> FileTitles
         = "{FileTitles}{
-            Sleeved(
+            SizedText(
               Text = Linked(
                 Mark = " "
                 & Texts = List(Items(Parsed(Source = Text)) & (Item -> Text = ItemTitle(Item)))

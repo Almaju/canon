@@ -1,0 +1,176 @@
+Arguments & Arrow & Body & Expr & Inputs & Item & Items & Pieces & Template & Type & Types & Word from canonc
+Equation & Packed & Piped & Plain & RightExpr from core
+Title from kinds
+
+After = Type
+Before = Type
+ClauseOf = Clauses
+
+Clauses & MatchedInputs & Task -> ClausesExpr | Refusal
+  ClausesExpr = Dispatched
+    when Dispatched(Clauses & MatchedInputs & Parameters(Arrow(Task))) = Dispatched
+  Refusal = "{Label(Task)}: {Refusal}"
+    when Dispatched(Clauses & MatchedInputs & Parameters(Arrow(Task))) = Refusal
+
+ClausesExpr = Expr
+DefinedBody = Finding
+DefiningLaws = Laws
+
+DefiningLaws & MatchedInputs & Title -> Clauses
+  Clauses
+    = ClauseOf(Equation(Law) & MatchedInputs & Title)
+        then Clauses(DefiningLaws = Skipped(DefiningLaws & 1) & MatchedInputs & Title)
+    when First(DefiningLaws) = Law
+  Clauses = List() when First(DefiningLaws) = Nothing
+
+DefiningLaws & Rulebook & Task -> LoopLaws | Nothing
+  LaterLoop = LoopLaws(DefiningLaws = Skipped(DefiningLaws & 1) & Rulebook & Task)
+  LoopBody = LoopBody(Expr = RightExpr(Equation(Law)) & Rulebook & Task)
+    when First(DefiningLaws) = Law
+  LoopLaws = LoopLaws(
+    IsLooping = (IsLooping(LoopBody) | IsLooping(LoopLaws = LaterLoop))
+    & Laws = (Law(Law & Equation = Equation(Equation(Law) & RightExpr = Expr(LoopBody)))
+         then Laws(LoopLaws = LaterLoop))
+  )
+    when First(DefiningLaws) = Law
+  LoopLaws = LoopLaws(IsLooping = False & Laws = List()) when First(DefiningLaws) = Nothing
+
+DefiningLaws & Rulebook & Task -> LoopedLaws
+  LoopedLaws = Laws(LoopLaws)
+    when IsLoopable(Rulebook & Task)
+      & IsLooping(LoopLaws)
+      & LoopLaws(DefiningLaws & Rulebook & Task) = LoopLaws
+  LoopedLaws = List()
+    when IsLoopable(Rulebook & Task)
+      & IsLooping(LoopLaws) = False
+      & LoopLaws(DefiningLaws & Rulebook & Task) = LoopLaws
+  LoopedLaws = List()
+    when IsLoopable(Rulebook & Task) = False | LoopLaws(DefiningLaws & Rulebook & Task) = Nothing
+
+EmptyStatements = Laws
+
+Equation & MatchedInputs & Title -> ClauseOf
+  ClauseOf = List() when Clause(Equation & MatchedInputs & Title) = Nothing
+  ClauseOf = List(Clause) when Clause(Equation & MatchedInputs & Title) = Clause
+
+Equation & Title -> IsEmptyStatement
+  IsEmptyStatement
+    = (Contains(
+             Contained = Text(Packed(Expr = LeftExpr(Equation)))
+             & TemplateHoles(Expr = RightExpr(Equation))
+           )
+           & Text(Title) = "String")
+        | Contains(
+            Contained = Text(Packed(Expr = Marked(Expr = LeftExpr(Equation) & Marks)))
+            & List(
+                InnerExprs(Expr = Marked(Expr = RightExpr(Equation) & Marks))
+                & (Expr -> Text = Packed(Expr))
+              )
+          )
+  Marks = List(WordExprs(Expr = LeftExpr(Equation)) & (Expr -> Text = CallTitle(Expr)))
+
+Expr & Rulebook & Task -> LoopItems
+  After = Plain(Title = "{Title(Task)}After" & Types = Types(Type(Arrow(Task))))
+  Before = Plain(Title = "{Title(Task)}Before" & Types = Types(Type(Arrow(Task))))
+  LoopItems
+    = ListAlias(Rulebook & Task & Title = "{Title(Task)}Before")
+        then ListAlias(Rulebook & Task & Title = "{Title(Task)}After")
+        then TaskItem(
+               Expr = Wrapped(
+                 Expr = Piped(
+                   Arguments = InputExprs(Task)
+                   & Expr = Wrapped(Expr = NoInputCall(Title = "List") & Title = "{Title(Task)}Before")
+                   & Title = "{Title(Task)}After"
+                 )
+                 & Title(Task)
+               )
+               & Task
+             )
+        then Item(
+               Arrow = Arrow(
+                 Arrow(Task)
+                 & Body = List(Expr)
+                 & Inputs = (GroupedTypes(InputTypes(Task)) then Before)
+                 & Type = After
+               )
+             )
+
+Expr -> TemplateHoles
+  TemplateHoles = List(
+    HoleExprs(Pieces = Template)
+    & (Expr -> Text = Packed(Expr = Wrapped(Expr & Title = "String")))
+  )
+    when Length(Steps(Expr)) = 0 & Operand(Expr) = Template
+  TemplateHoles = List() when Length(Steps(Expr)) != 0 | Operand(Expr) != Template
+
+Expr -> WordExprs
+  WordExprs = Filtered(InnerExprs(Expr) & (Length(Steps(Expr)) = 0 & Operand(Expr) = Word))
+
+IsEmptyStatement = Bool
+IsLoopable = Bool
+LaterLoop = LoopLaws
+
+Laws & Ranks & Rulebook & Task -> DefinedBody | Refusal
+  DefinedBody = Finding(
+    Items = (PlaceItems(
+         Clauses = Clauses(DefiningLaws & MatchedInputs & Title(Task))
+         & MatchedInputs
+         & Parameters(Arrow(Task))
+       )
+       then TaskItem(
+              Expr = ClausesExpr(
+                Clauses = Clauses(DefiningLaws & MatchedInputs & Title(Task))
+                & MatchedInputs
+                & Task
+              )
+              & Task
+            ))
+    & Ranks = List(DefiningLaws & (Law -> Rank = Rank(Law)))
+  )
+    when First(EmptyStatements) = Nothing & Length(DefiningLaws) != 0 & Length(LoopedLaws) = 0
+  DefinedBody = Finding(
+    Items = LoopItems(
+      Expr = ClausesExpr(
+        Clauses = Clauses(DefiningLaws = LoopedLaws & MatchedInputs & Title(Task))
+        & MatchedInputs
+        & Task
+      )
+      & Rulebook
+      & Task
+    )
+    & Ranks = List(DefiningLaws & (Law -> Rank = Rank(Law)))
+  )
+    when First(EmptyStatements) = Nothing & Length(DefiningLaws) != 0 & Length(LoopedLaws) != 0
+  DefinedBody = Finding(Items = List() & Ranks = List()) when Length(DefiningLaws) = 0
+  DefiningLaws = Filtered(
+    Laws
+    & (Contains(Contained = Rank(Law) & Ranks) = False
+         & Length(ClauseOf(Equation(Law) & MatchedInputs & Title(Task))) != 0)
+  )
+  EmptyStatements = Filtered(DefiningLaws & IsEmptyStatement(Equation(Law) & Title(Task)))
+  LoopedLaws = LoopedLaws(DefiningLaws & Rulebook & Task)
+  MatchedInputs = MatchedInputs(Rulebook & Task)
+  Refusal = "{Label(Task)}: {LawMark(Law)} says nothing"
+    when First(EmptyStatements) = Law & Length(DefiningLaws) != 0
+
+ListAlias = Item
+LoopItems = Items
+LoopLaws = IsLooping & Laws
+LoopedLaws = DefiningLaws
+
+Rulebook & Task & Title -> ListAlias
+  ListAlias = NamedCopy(
+    Parameters(Arrow(Task))
+    & CopiedType = RootType(Lexicon(Rulebook) & Type(Arrow(Task)))
+    & Title
+    & Type(Arrow(Task))
+  )
+
+Rulebook & Task -> IsLoopable
+  IsLoopable
+    = ((Length(InputTypes(Task)) != 1
+            | Text(RootTitle(Rulebook & Type = FirstType(Types = InputTypes(Task)))) != "List")
+         & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "List")
+
+TemplateHoles = List(Text)
+WordExprs = Arguments

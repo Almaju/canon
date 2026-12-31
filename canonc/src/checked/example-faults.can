@@ -1,4 +1,4 @@
-Arguments & Arrow & Body & Call & Datum & Decimal & Expr & Item & Markup & Number & Plain & Quoted & Returned & Signature & Step & Steps & Template & Typedef & Word from canonc
+Arguments & Arrow & Body & Call & Datum & Decimal & Expr & Item & Markup & Number & PlainType & Quoted & Returned & Signature & Step & Steps & Template & Typedef & Word from canonc
 
 Arrow & Header & Registry -> ExampleFaults
   Block = Block(
@@ -36,7 +36,8 @@ Arrow & LeftExpr & Registry -> SameSided
     Arrow
     & Body = (Expr(
            LeftExpr
-           & Steps = (List(Step = Call(Arguments = List(Expr)() & Type = Plain(Text))) then Steps(LeftExpr))
+           & Steps = (List(Step = Call(Arguments = List(Expr)() & Type = PlainType(Text)))
+                then Steps(LeftExpr))
          )
          then Skipped(Body(Arrow) & 1))
   )

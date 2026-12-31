@@ -1,0 +1,148 @@
+AnyByte & FailureKind & OneByte & PartCount & PatternPart & PieceList & ReadingWay & Rule & Rules from solved.grammar
+Arguments & Arm & Arms & Body & Item & Items & Number & Pattern & Patterns & Quoted & Returned & Types from canonc
+BaseTitle from solved.tile
+CaseShapes & LostCall & OpeningSketch & ReadContext & ToldPassage & ToldType & UnfinishedRule from solved.mirror
+Conditional & HelperPassage & HelperType & Index & Indexes & Label & Matched & Otherwise & Refusal & TaskItem & Then & Titles & TypeArm & TypeNamed & Wrapped & WrapperCase from solved
+InputTitle & ParseOutcome & ShapesForm & Sketch & Sketches & TextTables & WhenNotRead & WhenRead from solved.sketch
+NumberExpr & PartExpr & Piped & Plain & Tried & WordExpr from core
+Title from kinds
+
+AllShapesForm = PieceList
+
+CaseShapes & ReadContext & TextTables -> ShapesItems | Refusal
+  AllShapesForm = ShapesForm(
+    Sketches = List(CaseShapes & (CaseShape -> Sketch = OpeningSketch(CaseShape)))
+    & TextTables
+  )
+  BaseTitle = Title(Task(ReadContext))
+  ShapesItems
+    = KnownRules(
+          Rule = Rule(
+            FailureKind = ToldEmpty
+            & PieceList = (AllShapesForm then PatternPart(OneByte = AnyByte()))
+            & ReadingWay = WholeText
+            & Title = "{BaseTitle}Apart"
+          )
+          & Rules = StartRules
+          & Label(Task(ReadContext))
+        )
+        then Folded(
+               Indexes(Index = Length(CaseShapes))
+               & Items = List(Item)()
+               & (Index & Items -> Items
+                   Items
+                     = Items
+                         then CaseItems(
+                                Index
+                                & ReadContext
+                                & PartCount = Length(CaseShapes)
+                                & CaseShape
+                                & Title = CaseTitle(CaseShape)
+                              )
+                     when At(CaseShapes & Index) = CaseShape
+                   Items = Items when At(CaseShapes & Index) = Nothing
+                 )
+             )
+        then FrameItems(ReadContext)
+  StartRules
+    = ShapeRules(BaseTitle & Index = 1 & CaseShapes & TextTables)
+        then UnfinishedRule(PieceList = AllShapesForm & Title = "{BaseTitle}Begun")
+
+FrameItems = Items
+KnownRules = Items
+
+Label & Rule & Rules -> KnownRules | Refusal
+  KnownRules = List() when Length(RuleItems(Rules = (Rules then Rule) & Label)) = 0
+  KnownRules = RuleItems(Rules & Label)
+    when Length(RuleItems(Rules = (Rules then Rule) & Label)) != 0
+
+ReadContext -> FrameItems
+  BaseTitle = Title(Task(ReadContext))
+  FrameItems
+    = HelperType(Title = "{BaseTitle}At" & Type = TypeNamed(Title = "Int"))
+        then HelperType(Title = "{BaseTitle}From" & Type = TypeNamed(Title = "Int"))
+        then HelperType(
+               Title = "{BaseTitle}Held"
+               & Type = Plain(Title = "List" & Types = List(TypeNamed(Title = BaseTitle)))
+             )
+        then HelperType(Title = "{BaseTitle}Size" & Type = TypeNamed(Title = "Int"))
+        then HelperType(
+               Title = "{BaseTitle}Told"
+               & Types = (TypeNamed(Title = BaseTitle) then TypeNamed(Title = "{BaseTitle}At"))
+             )
+        then HelperType(Title = "{BaseTitle}Why" & Type = TypeNamed(Title = "String"))
+        then HelperType(Title = "{BaseTitle}Lost" & Type = TypeNamed(Title = "{BaseTitle}Told"))
+        then HelperPassage(
+               Expr = Matched(
+                 Arms = (Arm(
+                      Body = List(UnfinishedExpr(ReadContext))
+                      & Patterns = List(Pattern(Quoted = "unfinished"))
+                      & Returned = Nothing
+                    )
+                    then TypeArm(
+                           Expr = FailureExpr(ReadContext)
+                           & Type = TypeNamed(Title = "String")
+                         ))
+                 & Expr = Wrapped(Expr = WordExpr(Title = "{BaseTitle}Why") & Title = "String")
+               )
+               & Type = ToldType(ReadContext & Title = "{BaseTitle}Lost")
+               & Types = List(TypeNamed(Title = "{BaseTitle}Why"))
+             )
+        then ToldPassage(
+               ReadContext
+               & Expr = ParseOutcome(
+                   Expr = Piped(
+                     Arguments = List(WordExpr(Title = "String"))
+                     & Expr = WordExpr(Title = "Int")
+                     & Title = "{BaseTitle}Begun"
+                   )
+                   & WhenNotRead = LostCall(BaseTitle)
+                   & WhenRead = FailureExpr(ReadContext)
+                 )
+               & Title = "{BaseTitle}Missed"
+               & Titles = (List("Int") then "String")
+             )
+        then HelperType(Title = "{BaseTitle}Whole" & Type = TypeNamed(Title = BaseTitle))
+        then TaskItem(
+               Expr = Piped(
+                 Arguments = List(
+                   Wrapped(
+                     Expr = WordExpr(Title = InputTitle(Task(ReadContext)))
+                     & Title = "Length"
+                   )
+                 )
+                 & Expr = Tried(
+                     Expr = Piped(
+                       Arguments = List(
+                         Wrapped(
+                           Expr = WordExpr(Title = InputTitle(Task(ReadContext)))
+                           & Title = "String"
+                         )
+                       )
+                       & Expr = NumberExpr(Number = 1)
+                       & Title = "{BaseTitle}Try1"
+                     )
+                   )
+                 & Title = "{BaseTitle}Whole"
+               )
+               & Task(ReadContext)
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "Int"))
+                   & Expr = PartExpr(Expr = WordExpr(Title = "{BaseTitle}Told") & Title = "{BaseTitle}At")
+                   & Title = "Gt"
+                 )
+                 & Otherwise = FailureExpr(ReadContext)
+                 & Then = Wrapped(
+                     Expr = PartExpr(Expr = WordExpr(Title = "{BaseTitle}Told") & Title = BaseTitle)
+                     & Title = WrapperCase(Task(ReadContext))
+                   )
+               )
+               & Type = ToldType(ReadContext & Title = "{BaseTitle}Whole")
+               & Types = (TypeNamed(Title = "{BaseTitle}Told") then TypeNamed(Title = "Int"))
+             )
+
+ShapesItems = Items
+StartRules = Rules

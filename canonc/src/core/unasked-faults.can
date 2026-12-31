@@ -1,0 +1,111 @@
+Chain & FirstKind & Glossary & Head & InputKinds & Kind & Kinds & Known & Pass & Simple & Title from kinds
+Declared & Fault & FlatText & Message & Node & Passage from written
+Expr from canonc
+
+AllowedKinds = Kinds
+
+AllowedKinds & Chain & NeededAnswers & Passage -> IsAsked
+  InputKind = FirstKind(Kinds = InputKinds(Passage))
+  IsAsked
+    = ((Contains(Contained = Kind(InputKind) & AllowedKinds) | Length(AllowedKinds) = 0)
+         & Contains(Contained = Kind(InputKind) & Kinds = Skipped(Chain & 1))
+         & Length(Answers(Passage)) >= NeededAnswers
+         & Length(InputKinds(Passage)) = 1)
+
+AllowedKinds & Glossary & NeededAnswers & Title -> IsAsking
+  Chain = Chain(Glossary & Kind = Simple(Title))
+  IsAsking = Contains(
+    Contained = True
+    & List(
+        Passes(Known(Title & Vocabulary(Glossary)))
+        & (Pass -> Bool = IsAsked(AllowedKinds & Chain & NeededAnswers & Passage(Pass)))
+      )
+  )
+
+AskedDoubt = Traces
+Doubt = Traces
+Doubts = Traces
+
+Expr & Kinds & Node & Offered & Setting -> Doubts
+  Doubt = Doubt(Expr & Node & Offered & Setting & Title(Head(Kind)))
+    when First(Kinds) = Kind & Head(Kind) != ""
+  Doubt = List() when First(Kinds) = Kind & Head(Kind) = ""
+  Doubt = List() when First(Kinds) = Nothing
+  Doubts = Doubt when Length(Doubt) != 0
+  Doubts = Doubts(Expr & Kinds = Skipped(Kinds & 1) & Node & Offered & Setting)
+    when Length(Doubt) = 0 & Length(Kinds) != 0
+  Doubts = List() when Length(Doubt) = 0 & Length(Kinds) = 0
+
+Expr & Kinds & Node & Setting & Title -> UnaskedFaults
+  UnaskedFaults = Doubts(
+    Expr
+    & Kinds = Chain(Glossary(Setting) & Kind = Simple(Title))
+    & Node
+    & Offered = Kinds
+    & Setting
+  )
+    when IsLaw(Setting) = False & Length(Goal(Setting)) != 0
+  UnaskedFaults = List() when IsLaw(Setting) | Length(Goal(Setting)) = 0
+
+Expr & Node & Offered & Setting & Title -> Doubt
+  Doubt = List() when IsDue(Glossary(Setting) & Offered & Title) = False & TypeCondition = Nothing
+  Doubt = LiteralDoubt(Literal & Node & Setting & Subject & Title)
+    when First(Literals) = Literal & TypeCondition = Subject
+  Doubt = QuietDoubt(Node & Setting & Title)
+    when First(Literals) = Nothing & TypeCondition = Subject
+  Doubt = QuietDoubt(Node & Setting & Title)
+    when IsDue(Glossary(Setting) & Offered & Title) & TypeCondition = Nothing
+  Literals = Literals(Nature(Expr))
+  TypeCondition = TypeCondition(Known(Title & Vocabulary(Glossary(Setting))))
+
+Glossary & Offered & Title -> IsDue
+  IsDue
+    = (Contains(Contained = Kind(Simple(Title)) & Kinds = OfferedChain) = False
+         & IsAsking(AllowedKinds = OfferedChain & Glossary & NeededAnswers = 2 & Title)
+         & Length(Offered) != 0)
+  OfferedChain = Chain(Glossary & Kind = FirstKind(Kinds = Offered))
+
+InputKind = Kind
+IsAsked = Bool
+IsAsking = Bool
+IsDue = Bool
+IsKept = Bool
+
+Known -> TypeCondition
+  TypeCondition = Condition(Declared) when Stated(Known) = Declared
+  TypeCondition = Nothing when Stated(Known) = Nothing
+
+Literal & Node & Setting & Subject & Title -> LiteralDoubt
+  LiteralDoubt = AskedDoubt(Node & Setting & Title) when Satisfied = Unclear
+  LiteralDoubt = List(
+    Fault(
+      Message = "`{FlatText(Node = Literal)}` is no `{Title}`: `{FlatText(Node = Subject)}`"
+      & Node
+    )
+  )
+    when Satisfied = Unmet
+  LiteralDoubt = List() when Satisfied = Met
+  Satisfied = Satisfied(Literal & Node = Subject & Title)
+
+LiteralDoubt = Traces
+NeededAnswers = Int
+
+Node & Setting & Title -> AskedDoubt
+  AskedDoubt = List() when IsKept = False
+  AskedDoubt = List(Fault(Message = "whether this is a `{Title}` is asked: write `{Title}(…)`" & Node))
+    when IsKept
+  IsKept = IsAsking(AllowedKinds = List() & Glossary(Setting) & NeededAnswers = 1 & Title)
+
+Node & Setting & Title -> QuietDoubt
+  QuietDoubt = AskedDoubt(Node & Setting & Title)
+    when (IsConverting(Setting) = False & TypeCondition != Nothing) | Title(Setting) != Title
+  QuietDoubt = List()
+    when (IsConverting(Setting) | TypeCondition = Nothing) & Title(Setting) = Title
+  TypeCondition = TypeCondition(Known(Title & Vocabulary(Glossary(Setting))))
+
+Offered = Kinds
+OfferedChain = List(Kind)
+QuietDoubt = Traces
+Subject = Node
+TypeCondition = Node | Nothing
+UnaskedFaults = Traces

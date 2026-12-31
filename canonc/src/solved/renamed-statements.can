@@ -1,0 +1,162 @@
+Arguments & Arm & Arrow & Body & Bound & Call & Datum & Decimal & Expr & Factors & Field & Hole & Inputs & Item & Mangled & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Shape & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Variants & Word & Words from canonc
+Equation & LeftExpr & RightExpr & Statement & Statements from core
+
+Arguments & NewTitles -> RenamedArguments
+  RenamedArguments = List(Arguments & (Expr -> Expr = RenamedExpr(NewTitles & Expr)))
+
+Arm & NewTitles -> RenamedArm
+  RenamedArm = Arm(
+    Body = RenamedArguments(Arguments = Body(Arm) & NewTitles)
+    & Patterns = List(
+        Patterns(Arm)
+        & (Pattern -> Pattern
+            Pattern = Pattern when Pattern = (Number | Quoted)
+            Pattern = Pattern(Variant = RenamedType(NewTitles & Type = Variant))
+              when Pattern = Variant
+          )
+      )
+    & Returned = RenamedReturn(NewTitles & Returned(Arm))
+  )
+
+Arrow & NewTitles -> RenamedArrow
+  RenamedArrow = Arrow(
+    Body = RenamedArguments(Arguments = Body(Arrow) & NewTitles)
+    & Inputs = RenamedTypes(NewTitles & Types = Inputs(Arrow))
+    & Parameters = List(
+        Parameters(Arrow)
+        & (Parameter -> Parameter
+            = Parameter(Parameter & Bound = RenamedBound(Bound(Parameter) & NewTitles))
+          )
+      )
+    & Type = RenamedType(NewTitles & Type(Arrow))
+  )
+
+Bound & NewTitles -> RenamedBound
+  RenamedBound = Bound when Bound = Nothing
+  RenamedBound = Bound(Type = RenamedType(NewTitles & Type)) when Bound = Type
+
+Expr & NewTitles -> RenamedExpr
+  RenamedExpr = Expr(
+    Operand = RenamedOperand(NewTitles & Operand(Expr))
+    & Steps = List(Steps(Expr) & (Step -> Step = RenamedStep(NewTitles & Step)))
+  )
+
+Item & NewTitles -> RenamedItem
+  RenamedItem = Item(
+    Signature = Signature(
+      Signature
+      & Arrow = RenamedArrow(Arrow(Signature) & NewTitles)
+      & Named = RenamedTitle(NewTitles & Text = Text(Named(Signature)))
+    )
+  )
+    when Item = Signature
+  RenamedItem = Item(
+    Typedef = Typedef(
+      Shape = RenamedShape(NewTitles & Shape(Typedef))
+      & Type = RenamedType(NewTitles & Type(Typedef))
+    )
+  )
+    when Item = Typedef
+  RenamedItem = Item(Arrow = RenamedArrow(Arrow & NewTitles)) when Item = Arrow
+
+NewTitles & Operand -> RenamedOperand
+  RenamedOperand = Operand when Operand = (Decimal | Number | Quoted)
+  RenamedOperand = Operand(
+    Call = Call(
+      Arguments = RenamedArguments(Arguments(Call) & NewTitles)
+      & Type = RenamedType(NewTitles & Type(Call))
+    )
+  )
+    when Operand = Call
+  RenamedOperand = Operand(Arrow = RenamedArrow(Arrow & NewTitles)) when Operand = Arrow
+  RenamedOperand = Operand(Datum = RenamedPieces(NewTitles & Pieces = Datum)) when Operand = Datum
+  RenamedOperand = Operand(Markup = RenamedPieces(NewTitles & Pieces = Markup))
+    when Operand = Markup
+  RenamedOperand = Operand(Template = RenamedPieces(NewTitles & Pieces = Template))
+    when Operand = Template
+  RenamedOperand = Operand(Word = RenamedTitle(NewTitles & Text = Text(Word))) when Operand = Word
+
+NewTitles & Pieces -> RenamedPieces
+  RenamedPieces = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece when Piece = Words
+        Piece = Piece(Hole = RenamedExpr(NewTitles & Expr = Hole)) when Piece = Hole
+      )
+  )
+
+NewTitles & Returned -> RenamedReturn
+  RenamedReturn = Returned when Returned = Nothing
+  RenamedReturn = Returned(Type = RenamedType(NewTitles & Type)) when Returned = Type
+
+NewTitles & Shape -> RenamedShape
+  RenamedShape = Shape(Factors = RenamedTypes(NewTitles & Types = Factors)) when Shape = Factors
+  RenamedShape = Shape(Variants = RenamedTypes(NewTitles & Types = Variants)) when Shape = Variants
+
+NewTitles & Statements -> RenamedStatements
+  RenamedStatements = List(
+    Statements
+    & (Statement -> Statement
+        Statement = Statement(
+          Equation = Equation(
+            LeftExpr = RenamedExpr(NewTitles & Expr = LeftExpr(Equation))
+            & RightExpr = RenamedExpr(NewTitles & Expr = RightExpr(Equation))
+          )
+        )
+          when Statement = Equation
+        Statement = Statement(Item = RenamedItem(NewTitles & Item)) when Statement = Item
+      )
+  )
+
+NewTitles & Step -> RenamedStep
+  RenamedStep = Step when Step = Try
+  RenamedStep = Step(
+    Call = Call(
+      Arguments = RenamedArguments(Arguments(Call) & NewTitles)
+      & Type = RenamedType(NewTitles & Type(Call))
+    )
+  )
+    when Step = Call
+  RenamedStep = Step(
+    Method = Method(
+      Arguments = RenamedArguments(Arguments(Method) & NewTitles)
+      & Named = RenamedTitle(NewTitles & Text = Text(Named(Method)))
+    )
+  )
+    when Step = Method
+  RenamedStep = Step(Field = RenamedTitle(NewTitles & Text = Text(Field))) when Step = Field
+  RenamedStep = Step(Match = List(Match & (Arm -> Arm = RenamedArm(Arm & NewTitles))))
+    when Step = Match
+
+NewTitles & Text -> RenamedTitle
+  RenamedTitle = Text when Value(Key = Text & Map = NewTitles) = Nothing
+  RenamedTitle = Value when Value(Key = Text & Map = NewTitles) = Value
+
+NewTitles & Type -> RenamedType
+  RenamedType = Type(
+    Type
+    & Named = Mangled(
+        Named = RenamedTitle(NewTitles & Text = Text(Stem(Named(Type))))
+        & Types = RenamedTypes(NewTitles & Types(Type))
+      )
+    & Types = RenamedTypes(NewTitles & Types(Type))
+  )
+
+NewTitles & Types -> RenamedTypes
+  RenamedTypes = List(Types & (Type -> Type = RenamedType(NewTitles & Type)))
+
+RenamedArguments = Arguments
+RenamedArm = Arm
+RenamedArrow = Arrow
+RenamedBound = Bound
+RenamedExpr = Expr
+RenamedItem = Item
+RenamedOperand = Operand
+RenamedPieces = Pieces
+RenamedReturn = Returned
+RenamedShape = Shape
+RenamedStatements = Statements
+RenamedStep = Step
+RenamedTitle = Text
+RenamedType = Type
+RenamedTypes = Types

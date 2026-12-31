@@ -1,7 +1,7 @@
-Bay from solved
+Index from solved
 
-Sign(Bay = 0) = "("
-Sign(Bay = 52) = "\\"
-Sign(Bay = 83) = "{{"
-Sign(Bay = 85) = "}}"
-Sign(Bay = 86) = "~"
+Sign(Index = 0) = "("
+Sign(Index = 52) = "\\"
+Sign(Index = 83) = "{{"
+Sign(Index = 85) = "}}"
+Sign(Index = 86) = "~"

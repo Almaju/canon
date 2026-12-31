@@ -1,0 +1,134 @@
+Arguments & Expr & Number from canonc
+ByteRange & ByteRanges & EachExpectedBytes & ExpectedBytes & ExpectedText & IsEnding & PatternKey & Scrawled from solved.grammar
+Conditional & Index & Indexes & Otherwise & Then & WithNumber & Wrapped from solved
+Piped & WordExpr from core
+Title from kinds
+
+BaseTitle & ByteRange -> RangeCheck
+  RangeCheck = Piped(
+    Arguments = List(
+      WithNumber(
+        Expr = WordExpr(Title = "{BaseTitle}Byte")
+        & Number = Highest(ByteRange)
+        & Title = "Le"
+      )
+    )
+    & Expr = WithNumber(
+        Expr = WordExpr(Title = "{BaseTitle}Byte")
+        & Number = Lowest(ByteRange)
+        & Title = "Ge"
+      )
+    & Title = "And"
+  )
+    when Lowest(ByteRange) != Highest(ByteRange)
+  RangeCheck = WithNumber(Expr = WordExpr(Title = "{BaseTitle}Byte") & Number = Lowest(ByteRange) & Title = "Eq")
+    when Lowest(ByteRange) = Highest(ByteRange)
+
+BaseTitle & ExpectedBytes & PlaceRules & Title -> RuleChoice
+  RuleChoice = Folded(
+    Reversed(PlaceRules)
+    & RuleChoice = ByteCheck(BaseTitle & ExpectedBytes & Title)
+    & (PlaceRule & RuleChoice -> RuleChoice
+        = Conditional(
+            Otherwise = RuleChoice
+            & Expr(PlaceRule)
+            & Then = ByteCheck(BaseTitle & ExpectedBytes(PlaceRule) & Title)
+          )
+      )
+  )
+
+BaseTitle & ExpectedBytes & Title -> ByteCheck
+  ByteCheck = Scrawled(Text = ExpectedText(EachExpectedBytes = List(ExpectedBytes) & IsEnding = False))
+    when Title = ""
+  ByteCheck = Wrapped(
+    Expr = Folded(
+      Skipped(ExpectedBytes & 1)
+      & RuleChoice = FirstRangeCheck(BaseTitle & ExpectedBytes)
+      & (ByteRange & RuleChoice -> RuleChoice
+          = Piped(
+              Arguments = List(RangeCheck(BaseTitle & ByteRange))
+              & Expr = RuleChoice
+              & Title = "Or"
+            )
+        )
+    )
+    & Title
+  )
+    when Title != ""
+
+BaseTitle & ExpectedBytes -> FirstRangeCheck
+  FirstRangeCheck = RangeCheck(BaseTitle & ByteRange) when First(ExpectedBytes) = ByteRange
+  FirstRangeCheck = WordExpr(Title = "") when First(ExpectedBytes) = Nothing
+
+ByteCheck = Expr
+
+EachExpectedBytes & Suffix & Title -> PlaceRules
+  PlaceRules
+    = Folded(
+          Indexes(Index = Length(EachExpectedBytes(Suffix)))
+          & PlaceRules = List(PlaceRule)()
+          & (Index & PlaceRules -> PlaceRules
+              PlaceRules
+                = PlaceRules
+                    then PlaceRule(
+                           Expr = WithNumber(
+                             Expr = WordExpr(Title = "{Title}Place")
+                             & Number = Index
+                             & Title = "Eq"
+                           )
+                           & ExpectedBytes
+                         )
+                when At(EachExpectedBytes(Suffix) & Index) = ExpectedBytes
+              PlaceRules = PlaceRules when At(EachExpectedBytes(Suffix) & Index) = Nothing
+            )
+        )
+        then Folded(
+               Filtered(
+                 Skipped(Indexes(Index = Length(EachExpectedBytes)) & 1)
+                 & IsUniform(EachExpectedBytes) = False
+               )
+               & PlaceRules = List(PlaceRule)()
+               & (Index & PlaceRules -> PlaceRules
+                   PlaceRules
+                     = PlaceRules
+                         then PlaceRule(
+                                Expr = WithNumber(
+                                  Expr = WithNumber(
+                                    Expr = WithNumber(
+                                      Expr = WordExpr(Title = "{Title}At")
+                                      & Number = 1
+                                      & Title = "Difference"
+                                    )
+                                    & Number = Length(EachExpectedBytes)
+                                    & Title = "Remainder"
+                                  )
+                                  & Number = Index - 1
+                                  & Title = "Eq"
+                                )
+                                & ExpectedBytes
+                              )
+                     when At(EachExpectedBytes & Index) = ExpectedBytes
+                   PlaceRules = PlaceRules when At(EachExpectedBytes & Index) = Nothing
+                 )
+             )
+
+EachExpectedBytes -> FirstBytes
+  FirstBytes = ExpectedBytes when First(EachExpectedBytes) = ExpectedBytes
+  FirstBytes = List() when First(EachExpectedBytes) = Nothing
+
+EachExpectedBytes -> IsUniform
+  IsUniform = (Length(
+     Filtered(
+       EachExpectedBytes
+       & PatternKey(ByteRanges = ExpectedBytes)
+           != PatternKey(ByteRanges = FirstBytes(EachExpectedBytes))
+     )
+   ) = 0)
+
+FirstBytes = ExpectedBytes
+FirstRangeCheck = Expr
+IsUniform = Bool
+PlaceRule = ExpectedBytes & Expr
+PlaceRules = List(PlaceRule)
+RangeCheck = Expr
+RuleChoice = Expr

@@ -2,80 +2,90 @@ Arguments & Arms & Arrow & Call & Decimal & Expr & Field & Match & Named & Numbe
 Numeral & PlainDecimal from written
 Title from kinds
 
+ArgumentParts = Arguments
+
 Arguments & Expr & Title -> Piped
-  Piped = Built(Expr & Step = Call(Arguments = Fanned(Arguments) & Type = Plain(Title & Types = List())))
+  Piped = Built(
+    Expr
+    & Step = Call(Arguments = FlatArguments(Arguments) & Type = Plain(Title & Types = List()))
+  )
 
 Arguments & Title -> Built
   Built = Expr(
-    Operand = Call(Arguments = Fanned(Arguments) & Type = Plain(Title & Types = List()))
+    Operand = Call(Arguments = FlatArguments(Arguments) & Type = Plain(Title & Types = List()))
     & Steps = List()
   )
 
-Arguments -> Fanned
-  Fanned = Folded(Arguments & Fanned = List(Expr)() & (Expr & Fanned -> Fanned = Fanned then Prongs(Expr)))
+Arguments -> FlatArguments
+  FlatArguments = Folded(
+    Arguments
+    & FlatArguments = List(Expr)()
+    & (Expr & FlatArguments -> FlatArguments = FlatArguments then ArgumentParts(Expr))
+  )
 
-Arms & Expr -> Told
-  Told = Built(Expr & Step(Match = Arms))
+Arms & Expr -> MatchExpr
+  MatchExpr = Built(Expr & Step(Match = Arms))
 
 Built = Expr
-Counted = Expr
+DecimalExpr = Expr
 
 Expr & Step -> Built
   Built = Expr(Expr & Steps = (Steps(Expr) then Step))
 
-Expr & Title -> Parted
-  Parted = Built(Expr & Step(Field = Title))
+Expr & Title -> PartExpr
+  PartExpr = Built(Expr & Step(Field = Title))
 
-Expr & Title -> Yielded
-  Yielded = Piped(Arguments = List() & Expr & Title)
+Expr & Title -> PassedTo
+  PassedTo = Piped(Arguments = List() & Expr & Title)
 
-Expr -> Prongs
-  Prongs = Arguments(Call)
+Expr -> ArgumentParts
+  ArgumentParts = Arguments(Call)
     when Length(Steps(Expr)) = 0 & Named(Type(Call)) = "" & Operand(Expr) = Call
-  Prongs = List(Expr) when Length(Steps(Expr)) != 0
-  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Named(Type(Call)) != "" & Operand(Expr) = Call
-  Prongs = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) != Call
+  ArgumentParts = List(Expr)
+    when Length(Steps(Expr)) = 0 & Named(Type(Call)) != "" & Operand(Expr) = Call
+  ArgumentParts = List(Expr) when Length(Steps(Expr)) != 0
+  ArgumentParts = List(Expr) when Length(Steps(Expr)) = 0 & Operand(Expr) != Call
 
-Expr -> Raised
-  Raised = Expr(Expr & Steps = (Steps(Expr) then Step(Try)))
+Expr -> Tried
+  Tried = Expr(Expr & Steps = (Steps(Expr) then Step(Try)))
 
-Fanned = Arguments
-Fractioned = Expr
+FlatArguments = Arguments
+MatchExpr = Expr
 
-Number -> Counted
-  Counted = Expr(Operand = Number & Steps = List()) when Number >= 0
-  Counted = Piped(
-    Arguments = List(Counted(Number = 0 - Number))
-    & Expr = Counted(Number = 0)
+Number -> NumberExpr
+  LeastNumber = 0 - 9223372036854775807 - 1
+  NumberExpr = Expr(Operand = Number & Steps = List()) when Number >= 0
+  NumberExpr = Piped(
+    Arguments = List(NumberExpr(Number = 0 - Number))
+    & Expr = NumberExpr(Number = 0)
     & Title = "Difference"
   )
-    when Number != Least & Number < 0
-  Counted = Piped(
-    Arguments = List(Counted(Number = 1))
-    & Expr = Counted(Number = Number + 1)
+    when Number != LeastNumber & Number < 0
+  NumberExpr = Piped(
+    Arguments = List(NumberExpr(Number = 1))
+    & Expr = NumberExpr(Number = Number + 1)
     & Title = "Difference"
   )
-    when Number < 0 & Number = Least
-  Least = 0 - 9223372036854775807 - 1
+    when Number < 0 & Number = LeastNumber
 
-Numeral -> Fractioned
-  Fractioned = Expr(Operand(Decimal = PlainDecimal(Numeral)) & Steps = List())
+NumberExpr = Expr
+
+Numeral -> DecimalExpr
+  DecimalExpr = Expr(Operand(Decimal = PlainDecimal(Numeral)) & Steps = List())
     when StartsWith(Numeral & "-") = False
-  Fractioned = Piped(
-    Arguments = List(Fractioned(Numeral = Substring(Numeral & From = 2 & To = Length(Numeral))))
+  DecimalExpr = Piped(
+    Arguments = List(DecimalExpr(Numeral = Substring(Numeral & From = 2 & To = Length(Numeral))))
     & Expr = Expr(Operand(Decimal = "0.0") & Steps = List())
     & Title = "Difference"
   )
     when StartsWith(Numeral & "-")
 
-Parted = Expr
+PartExpr = Expr
+PassedTo = Expr
 Piped = Expr
-Prongs = Arguments
-Raised = Expr
 
-Title -> Worded
-  Worded = Expr(Operand(Word = Title) & Steps = List())
+Title -> WordExpr
+  WordExpr = Expr(Operand(Word = Title) & Steps = List())
 
-Told = Expr
-Worded = Expr
-Yielded = Expr
+Tried = Expr
+WordExpr = Expr

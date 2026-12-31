@@ -1,0 +1,133 @@
+AnswerKind & AnswerName & Glossary & InputKinds & IsEntry & Kind & Kinds & Title & Underlying from kinds
+Arrow & Body & Expr & Inputs & Item & Operand & Operation & Parameters & Quoted & Signature & Steps & Type & Typedef from canonc
+Decision & RoledLaws & State from decision
+Fault & Message & Named & Node & Passage from written
+
+Body & Item -> WithBody
+  WithBody = Arrow(Arrow & Body) when Item = Arrow
+  WithBody = Item when Item = Typedef
+  WithBody = Signature(Signature & Arrow = Arrow(Arrow(Signature) & Body)) when Item = Signature
+
+EntryFaults = Traces
+FromLaws = RenderedBody
+
+Glossary & IsMethod & Passage -> MethodGoal
+  MethodGoal
+    = Underlying(Glossary & Kind = AnswerKind(Passage)) then Skipped(PassageGoal(Passage) & 1)
+    when AnswerName(Passage) != "Order" & IsMethod
+  MethodGoal = PassageGoal(Passage) when AnswerName(Passage) = "Order" | IsMethod = False
+
+Glossary & IsMethod & Passage -> RenderedBody
+  HeaderItem = HeaderItem(Glossary & IsMethod & Passage)
+  RenderedBody = FromLaws(
+    Item = HeaderItem
+    & Passage
+    & Setting = Setting(
+        Glossary
+        & Goal = MethodGoal(Glossary & IsMethod & Passage)
+        & IsLaw = False
+        & IsProperty = False
+        & IsConverting(Glossary & Passage)
+        & Title = AnswerName(Passage)
+      )
+  )
+    when BindingText(Passage) = "" & IsLawless(Passage) = False
+  RenderedBody = RenderedBody(
+    Statements = List(
+      WithBody(
+        Body = List(Expr(Operand(Quoted = BindingText(Passage)) & Steps = List()))
+        & Item = HeaderItem
+      )
+    )
+    & Traces = List()
+  )
+    when BindingText(Passage) != "" & MethodOwner(Passage) = ""
+  RenderedBody = RenderedBody(Statements = List(Item(MethodSignature(Glossary & Passage))) & Traces = List())
+    when BindingText(Passage) != "" & MethodOwner(Passage) != ""
+  RenderedBody = RenderedBody(Statements = List(WithBody(Body = List() & Item = HeaderItem)) & Traces = List())
+    when BindingText(Passage) = "" & IsLawless(Passage)
+
+Glossary & Passage & Traces -> EntryFaults
+  EntryFaults = List(
+    Trace(
+      Fault(
+        Message = "this may be refused, and the program then answers why: the header says `Run -> Nothing | Text`"
+        & Node = RefusingNode(Glossary & Passage & Traces)
+      )
+    )
+  )
+    when IsEntry(Passage)
+      & Length(Answers(Passage)) = 1
+      & Length(Filtered(Traces & IsShownRefusal(Glossary & Trace))) != 0
+  EntryFaults = List()
+    when IsEntry(Passage) = False
+      | Length(Answers(Passage)) != 1
+      | Length(Filtered(Traces & IsShownRefusal(Glossary & Trace))) = 0
+
+Glossary & Passage & Traces -> RefusingNode
+  RefusingNode = NextNode(Passage & Traces)
+    when First(Traces) = Trace & IsShownRefusal(Glossary & Trace)
+  RefusingNode = Passage when First(Traces) = Nothing
+  RefusingNode = RefusingNode(Glossary & Passage & Traces = Skipped(Traces & 1))
+    when First(Traces) = Trace & IsShownRefusal(Glossary & Trace) = False
+
+Glossary & Passage -> MethodSignature
+  MethodSignature = Signature(
+    Arrow = Arrow(
+      Body = List()
+      & Inputs = List(InputKinds(Passage) & (Kind -> Type = KindType(Kind)))
+      & Parameters = List()
+      & Type = ReturnType(Glossary & IsMethod = False & Passage)
+    )
+    & Named = MethodTitle
+    & Operation = False
+  )
+  MethodTitle = AnswerName(Passage) when MethodName(Passage) = "new"
+  MethodTitle = MethodName(Passage) when MethodName(Passage) != "new"
+
+Glossary & Trace -> IsShownRefusal
+  IsShownRefusal
+    = (Contains(
+           Contained = False
+           & List(
+               Refusals(Kinds = Climbing)
+               & (Kind -> Bool = IsShown(Depth = 0 & Glossary & Kind))
+             )
+         ) = False
+         & Length(Refusals(Kinds = Climbing)) != 0)
+    when Trace = Climbing
+  IsShownRefusal = False when Trace != Climbing
+
+IsLawless = Bool
+IsShownRefusal = Bool
+
+Item & Passage & Setting -> FromLaws
+  Decision = Decision(RoledLaws = LawRoles & Setting & State(Passage))
+    when LawRoles(Glossary(Setting) & Laws(Passage) & Passage) = LawRoles
+  FromLaws = RenderedBody(
+    Statements = List(WithBody(Body(Decision) & Item))
+    & Traces = (Traces(Decision)
+         then EntryFaults(Glossary(Setting) & Passage & Traces(Decision))
+         then UselessLines(RoledLaws = LawRoles & Decision & Passage & Setting & State(Passage)))
+  )
+    when LawRoles(Glossary(Setting) & Laws(Passage) & Passage) = LawRoles
+  FromLaws = RenderedBody(Statements = List(Item) & Traces = List(Trace(Fault)))
+    when LawRoles(Glossary(Setting) & Laws(Passage) & Passage) = Fault
+
+MethodGoal = Kinds
+MethodSignature = Signature
+MethodTitle = Text
+NextNode = Node
+
+Passage & Traces -> NextNode
+  NextNode = NextNode(Passage & Traces = Skipped(Traces & 1))
+    when First(Traces) = Trace & Trace != Origin
+  NextNode = Node(Origin) when First(Traces) = Trace & Trace = Origin
+  NextNode = Passage when First(Traces) = Nothing
+
+Passage -> IsLawless
+  IsLawless = (IsEntry(Passage) = False & Length(Laws(Passage)) = 0)
+
+RefusingNode = Node
+RenderedBody = Statements & Traces
+WithBody = Item

@@ -1,0 +1,95 @@
+AnswerName & Head & IsLetter & Kind & Title from kinds
+Choice & Declared & Fault & Item & Items & Message & Named & Node & Parameters & Passage & Word from written
+
+CaseComplaint = Message | Nothing
+CaseNames = List(Text)
+
+CaseNames & IsAnswered & Named & Parameters -> CaseComplaint
+  CaseComplaint = "`{Text}` is listed twice"
+    when RepeatedName(CaseNames = List(Parameters & (Named -> Text = Named))) = Text
+      & RepeatedName(CaseNames) = Nothing
+  CaseComplaint = "`{Text}` is listed twice" when RepeatedName(CaseNames) = Text
+  CaseComplaint = OperationComplaint(IsAnswered & CaseNames & Named)
+    when RepeatedName(CaseNames = List(Parameters & (Named -> Text = Named))) = Nothing
+      & RepeatedName(CaseNames) = Nothing
+
+CaseNames & IsAnswered & Named -> OperationComplaint
+  OperationComplaint = "`{Named}` is an operation of the library: give this type another name"
+    when IsAnswered = False
+      & IsLetter(Title(Named)) = False
+      & IsOperationName(Title(Named))
+      & OperationName(CaseNames) = Nothing
+  OperationComplaint = "`{Named}` is any type: give this type another name"
+    when IsLetter(Title(Named)) & OperationName(CaseNames) = Nothing
+  OperationComplaint = "`{OperationName}` is an operation of the library: give this case another name"
+    when OperationName(CaseNames) = OperationName
+  OperationComplaint = Nothing
+    when (IsAnswered | IsOperationName(Title(Named)) = False)
+      & IsLetter(Title(Named)) = False
+      & OperationName(CaseNames) = Nothing
+
+CaseNames -> OperationName | Nothing
+  OperationName = First(Filtered(CaseNames & IsOperationName(Title = Text)))
+
+CaseNames -> RepeatedName
+  RepeatedName = Nothing when First(CaseNames) = Nothing
+  RepeatedName = RepeatedName(CaseNames = Skipped(CaseNames & 1))
+    when Contains(Contained = Text & CaseNames = Skipped(CaseNames & 1)) = False
+      & First(CaseNames) = Text
+  RepeatedName = Text
+    when Contains(Contained = Text & CaseNames = Skipped(CaseNames & 1)) & First(CaseNames) = Text
+
+Declared & Items -> IsAnswered
+  IsAnswered = Contains(
+    Contained = Named(Declared)
+    & List(Passages(Items) & (Passage -> Text = AnswerName(Passage)))
+  )
+
+Declared & Items -> IsRedeclared
+  IsRedeclared = (Length(Filtered(Items & IsDeclaring(Item & Text = Text(Named(Declared))))) > 1)
+
+Declared & Items -> TitleComplaint
+  TitleComplaint = "`{Named(Declared)}` is declared twice" when IsRedeclared(Declared & Items)
+  TitleComplaint = CaseComplaint(
+    IsAnswered(Declared & Items)
+    & CaseNames = DeclaredCases(Declared)
+    & Named(Declared)
+    & Parameters(Declared)
+  )
+    when IsRedeclared(Declared & Items) = False
+
+Declared & Items -> TitleFault
+  TitleFault = Fault(Message & Node = Word(Named(Declared)))
+    when TitleComplaint(Declared & Items) = Message
+  TitleFault = Nothing when TitleComplaint(Declared & Items) = Nothing
+
+Declared -> DeclaredCases
+  DeclaredCases = List() when Node(Declared) != Choice
+  DeclaredCases = List(Filtered(Choice & Head(Kind(Node)) != "") & (Node -> Text = Text(Head(Kind(Node)))))
+    when Node(Declared) = Choice
+
+DeclaredCases = List(Text)
+IsAnswered = Bool
+IsDeclaring = Bool
+IsOperationName = Bool
+IsRedeclared = Bool
+
+Item & Text -> IsDeclaring
+  IsDeclaring = (Text(Named(Declared)) = Text) when Item = Declared
+  IsDeclaring = False when Item != Declared
+
+OperationComplaint = Message | Nothing
+OperationName = Text
+RepeatedName = Nothing | Text
+
+Title -> IsOperationName
+  IsOperationName = Contains(
+    Contained = Text(Cored(Title))
+    & Split(
+        Separator = " "
+        & Text = "Append At BitAnd BitOr BitXor ByteAt Difference Eprint Eq First Folded Joined Length Lt Mapped Print Product Quotient Remainder ShiftedLeft ShiftedRight Skip Substring Sum Take Unfolded"
+      )
+  )
+
+TitleComplaint = Message | Nothing
+TitleFault = Fault | Nothing

@@ -1,0 +1,29 @@
+Title from kinds
+
+FoldTitle & Law & Rulebook -> IsExcessLaw
+  IsExcessLaw
+    = (IsTrue(Term = Answer(Law))
+         & Length(Filtered(Terms(Term = Claim(Law)) & IsSum(Term & Rulebook & FoldTitle) = False))
+             = 0
+         & Length(LawBounds(Law)) = 0
+         & Length(Terms(Term = Claim(Law))) = 2
+         & TermKind(Term = Claim(Law)) = CallKind
+         & Title(Term = Claim(Law)) = "Ge")
+
+FoldTitle & Rulebook -> KnownExcesses
+  KnownExcesses = List(
+    Filtered(Laws(Rulebook) & IsExcessLaw(Law & Rulebook & FoldTitle))
+    & (Law -> KnownExcess
+        = KnownExcess(
+            Larger = FirstTerm(Terms(Term = Claim(Law)))
+            & Rank(Law)
+            & Smaller = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1))
+          )
+      )
+  )
+
+IsExcessLaw = Bool
+KnownExcess = Larger & Rank & Smaller
+KnownExcesses = List(KnownExcess)
+Larger = Term
+Smaller = Term

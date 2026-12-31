@@ -1,0 +1,84 @@
+AliasedType & CallKind & CasesOf & FirstTerm & PackedTerms & PartKind & PartTerm & Refusal & Rulebook & Term & TermText & Terms & TypeNamed from solved
+Factors & Item & Stem & Type & Typedef & Types & Variants from canonc
+Texts from written
+Title from kinds
+
+AllParts = Terms
+CollectionName = Text
+EntryFields = List(Text)
+IsAliasOf = Bool
+IsDistinct = Bool
+IsSorted = Bool
+JoinedFields = List(Text)
+OwnerTerm = Term
+PartTypes = Types
+
+Rulebook & Title -> PartTypes
+  PartTypes = Factors
+    when Item = Typedef
+      & Shape(Typedef) = Factors
+      & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item
+  PartTypes = List()
+    when (((Item = Typedef & Shape(Typedef) = Variants) | Item != Typedef)
+         & Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Item)
+      | Value(Key = Text(Title) & Map = Lexicon(Rulebook)) = Nothing
+
+Term & ViewContext -> EntryFields | Refusal
+  EntryFields = EntryFields(Terms(Term) & ViewContext)
+    when TermKind(Term) = CallKind & WholeOwner(Terms(Term) & ViewContext) = Nothing
+  EntryFields = List(Text(Title(Term))) when TermKind(Term) = (NameKind | PartKind)
+  EntryFields = List(Text(WholeOwner))
+    when TermKind(Term) = CallKind & WholeOwner(Terms(Term) & ViewContext) = WholeOwner
+  Refusal = "`{TermText(Term)}` is not an entry"
+    when TermKind(Term) != (CallKind | NameKind | PartKind)
+
+Terms & ViewContext -> EntryFields | Refusal
+  EntryFields
+    = EntryFields(Term & ViewContext) then EntryFields(Terms = Skipped(Terms & 1) & ViewContext)
+    when First(Terms) = Term
+  EntryFields = List() when First(Terms) = Nothing
+
+Terms & ViewContext -> WholeOwner | Nothing
+  AllParts = List(
+    PartTypes(Rulebook(ViewContext) & Title(Term = OwnerTerm))
+    & (Type -> Term = PartTerm(Term = OwnerTerm & Title = Stem(Named(Type))))
+  )
+  Nothing
+    when Contains(
+        Contained = Text(Title(Term = OwnerTerm))
+        & TypeNames(
+            Types = CasesOf(Lexicon(Rulebook(ViewContext)) & Title = CollectionName(ViewContext))
+          )
+      )
+      | Length(Terms) = 0
+      | TermKind(Term = FirstTerm(Terms)) != PartKind
+      | TermKind(Term = OwnerTerm) != NameKind
+      | WordsLine(Texts = PackedTerms(Terms)) != WordsLine(Texts = PackedTerms(Terms = AllParts))
+  OwnerTerm = FirstTerm(Terms(Term = FirstTerm(Terms)))
+  WholeOwner = Title(Term = OwnerTerm)
+    when Contains(
+        Contained = Text(Title(Term = OwnerTerm))
+        & TypeNames(
+            Types = CasesOf(Lexicon(Rulebook(ViewContext)) & Title = CollectionName(ViewContext))
+          )
+      ) = False
+      & Length(Terms) != 0
+      & TermKind(Term = FirstTerm(Terms)) = PartKind
+      & TermKind(Term = OwnerTerm) = NameKind
+      & WordsLine(Texts = PackedTerms(Terms)) = WordsLine(Texts = PackedTerms(Terms = AllParts))
+
+Title & ViewContext -> IsAliasOf
+  IsAliasOf
+    = (IsAliasOf(ViewContext & Title = Stem(Named(Type = AliasedType)))
+         | Stem(Named(Type = AliasedType)) = CollectionName(ViewContext))
+    when AliasedType(Lexicon(Rulebook(ViewContext)) & Type = TypeNamed(Title)) = AliasedType
+  IsAliasOf = False
+    when AliasedType(Lexicon(Rulebook(ViewContext)) & Type = TypeNamed(Title)) = Nothing
+
+TypeNames = List(Text)
+
+Types -> TypeNames
+  TypeNames = List(Types & (Type -> Text = Text(Stem(Named(Type)))))
+
+ViewContext = CollectionName & IsDistinct & IsSorted & JoinedFields & Rulebook & Title
+WholeOwner = Title

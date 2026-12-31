@@ -1,5 +1,5 @@
 Arguments & Arm & Arrow & Body & Bound & Call & Datum & Decimal & Expr & Factors & Field & Hole & Inputs & Item & Items & Mangled & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Shape & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Variants & Word & Words from canonc
-IsVocal from core
+IsLibraryOperation from core
 Title from kinds
 
 Arm & Renames -> RenamedArm
@@ -73,11 +73,11 @@ Items & Renames -> RenamedItems
     when Length(Keys(Renames)) != 0
 
 Named & Renames -> RenamedCall
-  RenamedCall = Named when IsVocal(Title = Named)
+  RenamedCall = Named when IsLibraryOperation(Title = Named)
   RenamedCall = RenamedName(Named & Renames)
-    when IsVocal(Title = Named) = False & Value(Key = ".{Named}" & Map = Renames) = Nothing
+    when IsLibraryOperation(Title = Named) = False & Value(Key = ".{Named}" & Map = Renames) = Nothing
   RenamedCall = Value
-    when IsVocal(Title = Named) = False & Value(Key = ".{Named}" & Map = Renames) = Value
+    when IsLibraryOperation(Title = Named) = False & Value(Key = ".{Named}" & Map = Renames) = Value
 
 Named & Renames -> RenamedName
   RenamedName = Named when Value(Key = Named & Map = Renames) = Nothing
@@ -143,7 +143,7 @@ Renames & Step -> RenamedStep
       & Type = RenamedType(Renames & Type(Call))
     )
   )
-    when IsVocal(Title = Stem(Named(Type(Call)))) = False & Step = Call
+    when IsLibraryOperation(Title = Stem(Named(Type(Call)))) = False & Step = Call
   RenamedStep = Step(
     Method(
       Arguments = RenamedBody(Body = Arguments(Method) & Renames)
@@ -152,7 +152,7 @@ Renames & Step -> RenamedStep
   )
     when Step = Method
   RenamedStep = Step(Call(Arguments = RenamedBody(Body = Arguments(Call) & Renames) & Type = Type(Call)))
-    when IsVocal(Title = Stem(Named(Type(Call)))) & Step = Call
+    when IsLibraryOperation(Title = Stem(Named(Type(Call)))) & Step = Call
   RenamedStep = Step(Field = RenamedName(Named = Field & Renames)) when Step = Field
   RenamedStep = Step(Match = List(Match & (Arm -> Arm = RenamedArm(Arm & Renames))))
     when Step = Match

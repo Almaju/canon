@@ -1,6 +1,6 @@
+BytesOf & HexDigits from canonc
 Component & Decoding from component
 Entries from interfaces
-Nibbles & Unhexed from canonc
 
 Aliases = Map(Text & Text)
 
@@ -124,7 +124,7 @@ Package & Shapes & Text -> WithFile | Unread
   )
   Unread = "expected the end, found `}}`"
     when Lexeme(Cursor = Cursor(PackageBody) & Lexemes) != "" & StartsWith(Text & "0061736d") = False
-  WithFile = Shapes(Decoding(Shapes & Component = Unhexed(Nibbles = Text)))
+  WithFile = Shapes(Decoding(Shapes & Component = BytesOf(HexDigits = Text)))
     when StartsWith(Text & "0061736d")
   WithFile = Shapes(PackageBody)
     when Lexeme(Cursor = Cursor(PackageBody) & Lexemes) = "" & StartsWith(Text & "0061736d") = False

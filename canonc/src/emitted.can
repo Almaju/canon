@@ -5,13 +5,14 @@ Streamed from flows
 Texts & Unread from interfaces
 
 BoundProgram & LibraryText -> Emitted
-  Emitted = Failure when Wasm(Imports(BoundProgram) & Items = Wired) = Failure
-  Emitted = Hexed(Code = Wasm)
+  Emitted = Failure when Wasm(Imports(BoundProgram) & Items = WiredItems) = Failure
+  Emitted = HexText(Code = Wasm)
     when Contains(Contained = 13 & Taken(Wasm & 5)) = False
-      & Wasm(Imports(BoundProgram) & Items = Wired) = Wasm
+      & Wasm(Imports(BoundProgram) & Items = WiredItems) = Wasm
   Emitted = ModulesAnswer(Code = Wasm & LibraryText)
-    when Contains(Contained = 13 & Taken(Wasm & 5)) & Wasm(Imports(BoundProgram) & Items = Wired) = Wasm
-  Wired = Wired(Items = Hoisted(Items = Spread(Items(BoundProgram))))
+    when Contains(Contained = 13 & Taken(Wasm & 5))
+      & Wasm(Imports(BoundProgram) & Items = WiredItems) = Wasm
+  WiredItems = WiredItems(Items = LiftedLambdas(Items = SpreadItems(Items(BoundProgram))))
 
 Emitted = Text
 
@@ -23,12 +24,12 @@ Items & LibraryText & Texts -> Emitted
 Source -> Emitted
   Emitted = "0061736d0d000100" when Length(ExportItems) = 0 & PackageName != ""
   Emitted = Emitted(
-    Items = (Foraged(Sheets) then ExportItems)
+    Items = (NeededItems(Sheets) then ExportItems)
     & LibraryText
     & Texts = (Skipped(Sheets & 3) then LibraryText)
   )
     when Length(ExportItems) != 0 & PackageName != ""
-  Emitted = Emitted(Items = Foraged(Sheets) & LibraryText = "" & Texts = Skipped(Sheets & 3))
+  Emitted = Emitted(Items = NeededItems(Sheets) & LibraryText = "" & Texts = Skipped(Sheets & 3))
     when PackageName = ""
   ExportItems = ExportItems(LibraryDraft & PackageName)
   LibraryDraft = LibraryDraft(Sheets)

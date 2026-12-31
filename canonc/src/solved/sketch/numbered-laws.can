@@ -1,0 +1,18 @@
+Rank & Task & Term from solved
+
+NumberedLaw = Rank & Sketch & Term
+NumberedLaws = List(NumberedLaw)
+
+ShapeLaws & Task -> NumberedLaws
+  NumberedLaws = Folded(
+    ShapeLaws
+    & NumberedLaws = List(NumberedLaw)()
+    & (NumberedLaws & ShapeLaw -> NumberedLaws
+        NumberedLaws
+          = NumberedLaws
+              then NumberedLaw(Term(Expr = UnwrappedAnswer) & Rank(ShapeLaw) & Sketch(ShapeLaw))
+          when UnwrappedAnswer(Expr = StatedAnswer(ShapeLaw) & Task) = UnwrappedAnswer
+        NumberedLaws = NumberedLaws
+          when UnwrappedAnswer(Expr = StatedAnswer(ShapeLaw) & Task) = Nothing
+      )
+  )

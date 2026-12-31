@@ -1,9 +1,9 @@
 CallNames = PieceWords
 
-Figments & HeadWord & HitWord & RestWord -> CallNames
+HeadWord & HitWord & RestWord & Samples -> CallNames
   CallNames
     = List(PieceWord)()
         then List(PieceWord(HeadWord))
         then List(PieceWord(HitWord))
         then List(PieceWord(RestWord))
-        then List(Figments & (Figment -> PieceWord = PieceWord(Figment)))
+        then List(Samples & (Sample -> PieceWord = PieceWord(Sample)))

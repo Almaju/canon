@@ -1,0 +1,24 @@
+Equation & Statement & Statements from core
+Item from canonc
+
+Law = Answer & Claim & Equation & LawMark & Rank
+LawMark = Text
+Laws = List(Law)
+
+Rank & Statements -> Laws
+  Laws
+    = Law(
+          Answer = Term(Expr = RightExpr(Equation))
+          & Equation
+          & LawMark(Rank)
+          & Rank
+          & Claim = Term(Expr = LeftExpr(Equation))
+        )
+        then Laws(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement & Statement = Equation
+  Laws = Laws(Rank = Rank + 1 & Statements = Skipped(Statements & 1))
+    when First(Statements) = Statement & Statement = Item
+  Laws = List() when First(Statements) = Nothing
+
+Rank -> LawMark
+  LawMark = "§{Rank}§"

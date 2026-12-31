@@ -1,5 +1,5 @@
 Arm & Arms & Family & FlatWidth & Form & HoldsStream & IsPassable & Payloads & ReturnsStream & Shape & Shapes from interfaces
-Arrow & Exponent & Plain & Signature & Type & Typedef & Types from canonc
+Arrow & Exponent & PlainType & Signature & Type & Typedef & Types from canonc
 Cored from core
 
 Address = Text
@@ -178,7 +178,7 @@ Shape & Shapes & Type -> IsShapeSpelled
              & 2
            )
            & Shapes
-           & Types = Taken((Types(Type) then Plain("Unit")) & 2)
+           & Types = Taken((Types(Type) then PlainType("Unit")) & 2)
          )
          & Title(Type) = ("Option" | "Result"))
     when Family(Shape) = ("option" | "result")

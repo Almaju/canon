@@ -1,7 +1,7 @@
 Body from wrapped
 KeyHome & WitKey from bindings
 Library & Shapes & Unread from interfaces
-Nth & Sheet & Sheets & Sleeved from canonc
+Nth & Sheet & Sheets & SizedText from canonc
 Texts & Unique from written
 
 Draft & ImportedInterfaces & World -> WithMain
@@ -71,9 +71,9 @@ LibraryText = Text
 
 LibraryText & SelectedMarks & World -> WrappedComponent
   Draft = Finished(World)
-  WrappedComponent = "0:{Sleeved(Text = TableHex(TypeTable(Draft)))}{
-    Sleeved(Text = WorldText(LibraryText & World & Draft))
-  }{Sleeved(Text = SelectedMarks)}"
+  WrappedComponent = "0:{SizedText(Text = TableHex(TypeTable(Draft)))}{
+    SizedText(Text = WorldText(LibraryText & World & Draft))
+  }{SizedText(Text = SelectedMarks)}"
 
 ModuleRows = Rows
 
@@ -90,7 +90,7 @@ Sheets -> WrappedComponent
     ImportedInterfaces(Imports = Sheets(Text = Sheet(Nth = 2 & Sheets)))
     & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets))
   )
-  WrappedComponent = Sleeved(Text = "{Unread}")
+  WrappedComponent = SizedText(Text = "{Unread}")
     when Library(Shapes(Selection) & Texts = Skipped(Sheets & 3)) = Unread
   WrappedComponent = WrappedComponent(
     LibraryText = Sheet(Nth = 4 & Sheets)

@@ -1,0 +1,34 @@
+AnyTimes & ByteRange & Highest & Lowest & MaybeOnce & OneByte & OneOf & PatternPart & PieceList from solved.grammar
+
+IntegerForm = PieceList
+IsNegatable = Bool
+
+IsNegatable -> IntegerForm
+  IntegerForm = List(
+    PatternPart(
+      OneOf = (List(List(PatternPart(OneByte = List(ByteRange(Highest = 48 & Lowest = 48)))))
+         then List(NonzeroForm()))
+    )
+  )
+    when IsNegatable
+  IntegerForm = List(
+    PatternPart(
+      OneOf = (List(List(PatternPart(OneByte = List(ByteRange(Highest = 48 & Lowest = 48)))))
+         then List(Skipped(NonzeroForm() & 1)))
+    )
+  )
+    when IsNegatable = False
+
+NonzeroForm = PieceList
+
+Nothing -> NonzeroForm
+  NonzeroForm
+    = List(
+          PatternPart(
+            MaybeOnce = List(PatternPart(OneByte = List(ByteRange(Highest = 45 & Lowest = 45))))
+          )
+        )
+        then PatternPart(OneByte = List(ByteRange(Highest = 57 & Lowest = 49)))
+        then PatternPart(
+               AnyTimes = List(PatternPart(OneByte = List(ByteRange(Highest = 57 & Lowest = 48))))
+             )

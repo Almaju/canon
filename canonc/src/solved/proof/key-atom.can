@@ -1,15 +1,15 @@
-Bay from solved
-Genre & SortPlace from solved.orchard
+Index from solved
+MeaningKind & SortPlace from solved.orchard
 
-Figments & SortPlace -> KeyAtom
-  KeyAtom = 0 when First(KeyFigments(Figments)) = Nothing
-  KeyAtom = PieceAtom(Bay = 1 & WordPiece = NthPiece(Bay = 1 & PieceWord(Figment)))
-    when First(KeyFigments(Figments)) = Figment & Genre(Figment) = "atom"
-  KeyAtom = PieceAtom(Bay = Maximum(SortPlace & 1) & WordPiece = NthPiece(Bay = 1 & PieceWord(Figment)))
-    when First(KeyFigments(Figments)) = Figment & Genre(Figment) != "atom"
+KeyAtom = Index
+KeySamples = Samples
 
-Figments -> KeyFigments
-  KeyFigments = Filtered(Figments & (Genre(Figment) = "atom" | Genre(Figment) = "record"))
+Samples & SortPlace -> KeyAtom
+  KeyAtom = 0 when First(KeySamples(Samples)) = Nothing
+  KeyAtom = PieceAtom(Index = 1 & WordPiece = NthPiece(Index = 1 & PieceWord(Sample)))
+    when First(KeySamples(Samples)) = Sample & MeaningKind(Sample) = "atom"
+  KeyAtom = PieceAtom(Index = Maximum(SortPlace & 1) & WordPiece = NthPiece(Index = 1 & PieceWord(Sample)))
+    when First(KeySamples(Samples)) = Sample & MeaningKind(Sample) != "atom"
 
-KeyAtom = Bay
-KeyFigments = Figments
+Samples -> KeySamples
+  KeySamples = Filtered(Samples & (MeaningKind(Sample) = "atom" | MeaningKind(Sample) = "record"))

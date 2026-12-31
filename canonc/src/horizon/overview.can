@@ -1,6 +1,6 @@
 AnswerKind & AnswerName & DefinedAs & Distant & Glossary & Kind & Known & Operation & Pass & Passes & Stated & Title & Underlying & Vocabulary from kinds
 BareCaseFiles & DistinctTexts & FileIndex & FilesByName & HeaderMentions & HoldingFiles & Home & HomeId & IsBare & IsQualified & Location & Marks & ModuleKey & OwnTitle & Renderings & SeenFiles & SourceFile & SourceFiles & Titles & WrittenNames from loaded
-Briefed & Cored & Operatives & Passages & Staging & Tariff & Tolled from core
+Cored & MeasuredItems & OperationTitles & Passages & RenderedFile & UnitTable & WithOperations from core
 Declared & Example & Item & Items & Nodes & Passage from written
 
 AddedHint = HeaderHints
@@ -68,7 +68,10 @@ DistinctRenderings = List(Text)
 FileGlossary = Glossary
 
 FileGlossary & Overview & SourceFile -> FileProgram
-  FileProgram = Staging(Glossary = FileGlossary & Items = Tolled(Items(SourceFile) & Tariff(Overview)))
+  FileProgram = RenderedFile(
+    Glossary = FileGlossary
+    & Items = MeasuredItems(Items(SourceFile) & UnitTable(Overview))
+  )
 
 FileIndex & Overview & SourceFile -> FileGlossary
   FileGlossary = Glossary(Glossary(Overview) & Distant(Reached) & Vocabulary(Reached))
@@ -122,14 +125,14 @@ FileIndex -> Overview
       )
   )
   FilesByName = FilesByName(SourceFiles = Values(FilesByLocation(FileIndex)))
-  Glossary = Glossary(Items = Tolled(Items = Declarations & Tariff))
+  Glossary = Glossary(Items = MeasuredItems(Items = Declarations & UnitTable))
   HomeTable = HomeTable(FileIndex & DisputedNames & SourceFiles = Values(FilesByLocation(FileIndex)))
   OperationKeys = Folded(
     Values(FilesByLocation(FileIndex))
     & OperationKeys = Map(Text & Bool)()
     & (OperationKeys & SourceFile -> OperationKeys
         = Folded(
-            Operatives(Items(SourceFile))
+            OperationTitles(Items(SourceFile))
             & OperationKeys
             & (OperationKeys & Title -> OperationKeys
                 = Inserted(
@@ -149,14 +152,20 @@ FileIndex -> Overview
             Values(FilesByLocation(FileIndex))
             & Vocabulary(Glossary)
             & (SourceFile & Vocabulary -> Vocabulary
-                = OperationVocabulary(OperationKeys & Glossary & Tariff & Vocabulary & SourceFile)
+                = OperationVocabulary(
+                    OperationKeys
+                    & Glossary
+                    & UnitTable
+                    & Vocabulary
+                    & SourceFile
+                  )
               )
           )
       )
     & HeaderBook = HeaderBook(HomeTable & SourceFiles = Values(FilesByLocation(FileIndex)))
     & HomeTable
     & DisputedNames
-    & Tariff
+    & UnitTable
     & HeaderHints = Folded(
         Values(FilesByLocation(FileIndex))
         & HeaderHints = Map(Text & Marks)()
@@ -184,9 +193,9 @@ FileIndex -> Overview
           )
       )
   )
-  Tariff = Tariff(Items = Declarations)
+  UnitTable = UnitTable(Items = Declarations)
 
-FileProgram = Staging
+FileProgram = RenderedFile
 
 Glossary & OperationKeys & Passage & SourceFile -> Operation
   Operation = Nothing
@@ -196,9 +205,9 @@ Glossary & OperationKeys & Passage & SourceFile -> Operation
     when Value(Key = "{Location(SourceFile)} {Cored(Title = AnswerName(Passage))}" & Map = OperationKeys)
       != Nothing
 
-Glossary & OperationKeys & SourceFile & Tariff & Vocabulary -> OperationVocabulary
+Glossary & OperationKeys & SourceFile & UnitTable & Vocabulary -> OperationVocabulary
   OperationVocabulary = Folded(
-    Passages(Tolled(Items(SourceFile) & Tariff))
+    Passages(MeasuredItems(Items(SourceFile) & UnitTable))
     & Vocabulary
     & (Passage & Vocabulary -> Vocabulary
         = Inserted(
@@ -275,8 +284,8 @@ Overview
       & HeaderHints
       & HomeTable
       & OperationKeys
-      & Tariff
       & TypeWordsTable
+      & UnitTable
 
 OwnFirst = Vocabulary
 PassageHints = HeaderHints
@@ -358,7 +367,7 @@ SourceFiles & Title & ViewContext & Vocabulary -> MergedVocabulary
     & Vocabulary(Items = ViewedItems(ViewContext & Title & SourceFiles))
   )
   MergedVocabulary = Vocabulary(
-    Briefed(
+    WithOperations(
       Glossary = Glossary(
         Glossary(Overview(ViewContext))
         & Vocabulary = Inserted(Key = Title(Cored(Title)) & Map = Vocabulary & Value = Known)
@@ -374,7 +383,7 @@ SourceFiles & Title & ViewContext & Vocabulary -> MergedVocabulary
                 ) != Nothing
             )
         )
-      & Operatives = List(Title(Cored(Title)))
+      & OperationTitles = List(Title(Cored(Title)))
     )
   )
 
@@ -384,7 +393,7 @@ SourceFiles & Title & ViewContext -> ViewedItems
     & ViewedItems = List(Item)()
     & (SourceFile & ViewedItems -> ViewedItems
         = ViewedItems
-            then Tolled(
+            then MeasuredItems(
                    Items = NamedItems(
                      Items = List(
                        NamedItems(Items(SourceFile) & Title = OwnTitle(Title))
@@ -405,7 +414,7 @@ SourceFiles & Title & ViewContext -> ViewedItems
                      )
                      & Title
                    )
-                   & Tariff(Overview(ViewContext))
+                   & UnitTable(Overview(ViewContext))
                  )
       )
   )
@@ -428,9 +437,9 @@ TableKey = Text
 Title & ViewContext & Vocabulary -> OwnFirst
   Known = Known(Title = Title(Cored(Title)) & Vocabulary)
   Own = Passages(
-    Tolled(
+    MeasuredItems(
       Items = NamedItems(Items(SourceFile(ViewContext)) & Title)
-      & Tariff(Overview(ViewContext))
+      & UnitTable(Overview(ViewContext))
     )
   )
   OwnFirst = Inserted(

@@ -1,19 +1,10 @@
-Bay & Bays from solved
-CarrierView & FieldTypes & FullType & Genre & TypeFacts & VariantSlots from solved.orchard
+CarrierView & FieldTypes & FullType & MeaningKind & TypeFacts & VariantSlots from solved.orchard
+Index & Indexes from solved
 Stem from canonc
 Title from kinds
-Worded from core
+WordExpr from core
 
 BareGroups = RawGroups
-
-Bay & GroupRows -> NthHeights
-  NthHeights = "" when At(GroupRows & Bay) = Nothing
-  NthHeights = RowHeights(GroupRow) when At(GroupRows & Bay) = GroupRow
-
-Bay & ScopeVars -> VarKind
-  VarKind = "" when At(ScopeVars & Bay) = Nothing
-  VarKind = PartKind(ScopeVar) when At(ScopeVars & Bay) = ScopeVar
-
 BoundGroup = RawGroup
 BoundGroups = RawGroups
 BoundSeed = ScopeSeed
@@ -26,22 +17,25 @@ FieldTally & HeightLine & Origin & RowGroup & SymbolWord -> BoundGroup
   BoundGroup = RawGroup(
     GroupRows = List(
       Filtered(
-        Bays(Bay = Length(GroupRows(RowGroup)))
-        & SignCode(Bay = (Origin + Bay - 1) * 2 - 1 & Text = HeightLine) != 32
+        Indexes(Index = Length(GroupRows(RowGroup)))
+        & SignCode(Index = (Origin + Index - 1) * 2 - 1 & Text = HeightLine) != 32
       )
-      & (Bay -> GroupRow
+      & (Index -> GroupRow
           = GroupRow(
-              Origin = Origin + Bay - 1
-              & RowHeights = "{NthHeights(Bay & GroupRows(RowGroup))}{
-                  SignText(Bay = FieldTally + 1 & Text = "((")
+              Origin = Origin + Index - 1
+              & RowHeights = "{NthHeights(Index & GroupRows(RowGroup))}{
+                  SignText(Index = FieldTally + 1 & Text = "((")
                 }"
             )
         )
     )
-    & RawPlot = WidenedPlot(
+    & RawExample = WidenedExample(
         NewWords = (List(SymbolWord)
-           then List(Bays(Bay = FieldTally) & (Bay -> SymbolWord = FieldWord(Bay & SymbolWord))))
-        & RawPlot(Plot(RowGroup))
+           then List(
+                  Indexes(Index = FieldTally)
+                  & (Index -> SymbolWord = FieldWord(Index & SymbolWord))
+                ))
+        & RawExample(Example(RowGroup))
       )
   )
 
@@ -58,10 +52,18 @@ FieldTally & HeightLine & Origin & RowGroups & ShapeWords -> BoundGroups
     when First(RowGroups) = RowGroup & First(ShapeWords) = SymbolWord
   BoundGroups = List() when First(RowGroups) = Nothing | First(ShapeWords) = Nothing
 
+GroupRows & Index -> NthHeights
+  NthHeights = "" when At(GroupRows & Index) = Nothing
+  NthHeights = RowHeights(GroupRow) when At(GroupRows & Index) = GroupRow
+
+Index & ScopeVars -> VarKind
+  VarKind = "" when At(ScopeVars & Index) = Nothing
+  VarKind = PartKind(ScopeVar) when At(ScopeVars & Index) = ScopeVar
+
 NearPlace & ScopeVars & Title & TypeFacts -> OpenedVars
   OpenedVars = RevealedVars(
-    Expr = Worded(Title)
-    & PartKind = VarKind(Bay = NearPlace & ScopeVars)
+    Expr = WordExpr(Title)
+    & PartKind = VarKind(Index = NearPlace & ScopeVars)
     & ScopeVars
     & Type = FullType(Lexicon(TypeFacts) & Title)
     & TypeFacts
@@ -75,7 +77,7 @@ NearPlace & SearchScope & SearchTask & Title -> OpenedSeed
     & OpenedSpots = (OpenedSpots(ScopeSeed(SearchScope)) then NearPlace)
     & RawGroups = CutGroups(
         CutShape(
-          AskedPlace = Length(Intake(Task(SelfOp(SearchTask)))) + NearPlace
+          AskedPlace = Length(InputTypes(Task(SelfOp(SearchTask)))) + NearPlace
           & Title
           & TypeFacts(SearchTask)
         )
@@ -92,7 +94,7 @@ NextProbe & SearchScope & SearchTask -> BoundSeed
     ScopeSeed(SearchScope)
     & DepthCount = DepthCount(ScopeSeed(SearchScope)) + 1
     & RawGroups = BoundGroups(
-        FieldTally = FieldTally(SearchTerms(Sounding(NextProbe)) & TypeFacts(SearchTask))
+        FieldTally = FieldTally(SearchTerms(Question(NextProbe)) & TypeFacts(SearchTask))
         & HeightLine(NextProbe)
         & Origin = 1
         & RowGroups(SearchScope)
@@ -100,7 +102,7 @@ NextProbe & SearchScope & SearchTask -> BoundSeed
       )
     & ScopeVars = BoundVars(
         ScopeVars(ScopeSeed(SearchScope))
-        & SearchTerms(Sounding(NextProbe))
+        & SearchTerms(Question(NextProbe))
         & TypeFacts(SearchTask)
       )
   )
@@ -111,7 +113,7 @@ NextProbe & SearchScope & SearchTask -> ChildSeeds
     & (CarrierView -> ChildSeed
         = ChildSeed(
             ScopeSeed = OpenedSeed(
-              NearPlace(Sounding(NextProbe))
+              NearPlace(Question(NextProbe))
               & SearchScope
               & SearchTask
               & Title(CarrierView)
@@ -120,20 +122,23 @@ NextProbe & SearchScope & SearchTask -> ChildSeeds
           )
       )
   )
-    when Genre(Sounding(NextProbe)) = "open"
+    when MeaningKind(Question(NextProbe)) = "open"
   ChildSeeds = List(ChildSeed(ScopeSeed = BoundSeed(NextProbe & SearchScope & SearchTask) & Title = ""))
-    when Genre(Sounding(NextProbe)) != "open"
+    when MeaningKind(Question(NextProbe)) != "open"
 
 NthHeights = RowHeights
 OpenedSeed = ScopeSeed
 OpenedVars = ScopeVars
 
 RowGroups -> BareGroups
-  BareGroups = List(RowGroups & (RowGroup -> RawGroup = RawGroup(GroupRows(RowGroup) & RawPlot(Plot(RowGroup)))))
+  BareGroups = List(
+    RowGroups
+    & (RowGroup -> RawGroup = RawGroup(GroupRows(RowGroup) & RawExample(Example(RowGroup))))
+  )
 
 ScopeVars & SearchTerms & TypeFacts -> BoundVars
   BoundVars = RevealedVars(
-    Expr = Worded(Title = Stem(Named(Type(SearchTerm))))
+    Expr = WordExpr(Title = Stem(Named(Type(SearchTerm))))
     & PartKind = ""
     & ScopeVars
     & Type(SearchTerm)

@@ -1,0 +1,23 @@
+Fault & FlatText & Message & Node & Quoted from written
+Head & IsMarkup & Kind & KindText & Root & Wanted from kinds
+
+EscapeFaults = Traces
+IsPlainText = Bool
+
+Kind & Node & Setting & Wanted -> EscapeFaults
+  EscapeFaults = List(
+    Fault(
+      Message = "a `{KindText(Kind)}` is not `Html`: `Escaped({FlatText(Node)})` shows it as a text, `Html({
+        FlatText(Node)
+      })` takes it as it is"
+      & Node
+    )
+  )
+    when IsPlainText
+  EscapeFaults = List() when IsPlainText = False
+  IsPlainText
+    = (Head(Kind = Root(Glossary(Setting) & Kind)) = "Text"
+         & IsLaw(Setting) = False
+         & IsMarkup(Glossary(Setting) & Kind(Wanted))
+         & IsMarkup(Glossary(Setting) & Kind) = False
+         & Node != Quoted)

@@ -1,4 +1,4 @@
-Sleeved from canonc
+SizedText from canonc
 
 EditorMessage = Text
 EditorMethod = Text
@@ -90,7 +90,7 @@ IsCanonUri = Bool
 
 Json & ServerVersion -> EditorMessage
   EditorMessage = "{
-    Sleeved(
+    SizedText(
       Text = EditorTask(
         EditorMethod
         & HasMessageId = (MessageId != "")
@@ -98,9 +98,9 @@ Json & ServerVersion -> EditorMessage
         & IsCanonUri = EndsWith(FileUri & ".can")
       )
     )
-  }{Sleeved(Text = FileUri)}{Sleeved(Text = UriPath(FileUri))}{
-    Sleeved(Text = EditorField(Json & KeyPath = OpenTextPath(EditorMethod)))
-  }{Sleeved(Text = PromptReply(EditorMethod & FileUri & MessageId & ServerVersion))}"
+  }{SizedText(Text = FileUri)}{SizedText(Text = UriPath(FileUri))}{
+    SizedText(Text = EditorField(Json & KeyPath = OpenTextPath(EditorMethod)))
+  }{SizedText(Text = PromptReply(EditorMethod & FileUri & MessageId & ServerVersion))}"
   EditorMethod = EditorField(Json & KeyPath = List("method"))
   FileUri = EditorField(Json & KeyPath = ("params" then "textDocument" then "uri"))
   MessageId = MessageId(Json)

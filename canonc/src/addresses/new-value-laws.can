@@ -1,7 +1,7 @@
 Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Given & Head & Law & Laws & Markup & Meaning & MeaningNode & Measure & Message & Moment & Negations & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Table & Together & Whole & Word from written
 Arranged & Record from tables
 Components & Kind & Kinds & Scope & Simple & Title from kinds
-Lone from core
+OnlyNode from core
 
 ChangeLaws = List(Law)
 
@@ -170,8 +170,8 @@ Node & Nodes -> LabelledParts
   LabelledParts
     = Taken(Nodes & Length(Nodes) - 1)
         then Called(
-               Given = Lone(Nodes = FlatNodes(Node))
-               & Word = Head(Node = Lone(Nodes = Skipped(Nodes & Length(Nodes) - 1)))
+               Given = OnlyNode(Nodes = FlatNodes(Node))
+               & Word = Head(Node = OnlyNode(Nodes = Skipped(Nodes & Length(Nodes) - 1)))
              )
         then Skipped(FlatNodes(Node) & 1)
 

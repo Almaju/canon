@@ -1,11 +1,11 @@
-Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Field & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Stem & Step & Steps & Type & Types & Variant from canonc
+Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Field & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & PlainType & PrintedExpr & Returned & Stem & Step & Steps & Type & Types & Variant from canonc
 
 BaseType & Slot -> SlotPattern
   SlotPattern = Pattern(
     Variant = Type(Exponent = 1 & Named = "{Name(Slot)}<{Named(Type(Slot))}>" & Types = List(Type(Slot)))
   )
     when Name(Slot) != "None" & Stem(Named(BaseType)) = ("Option" | "Result")
-  SlotPattern = Pattern(Variant = Plain("None"))
+  SlotPattern = Pattern(Variant = PlainType("None"))
     when Name(Slot) = "None" & Stem(Named(BaseType)) = ("Option" | "Result")
   SlotPattern = Pattern(Variant = Type(Slot)) when Stem(Named(BaseType)) != ("Option" | "Result")
 
@@ -23,11 +23,19 @@ Expr & Kind & Offset -> Stored
 Expr & Layout & Offset -> Written
   Written
     = Stored(Expr = CopiedList(Expr & Layout) & Offset & Kind = "string")
-        then Stored(Expr = Printing(Expr & Named = "Length") & Kind = "u32" & Offset = Offset + 4)
+        then Stored(
+               Expr = PrintedExpr(Expr & Named = "Length")
+               & Kind = "u32"
+               & Offset = Offset + 4
+             )
     when Kind(Layout) = "list"
   Written
     = Stored(Expr = WasmCall(Expr & HexCode = "1a" & Named = "Bool") & Offset & Kind = "string")
-        then Stored(Expr = Printing(Expr & Named = "Length") & Kind = "u32" & Offset = Offset + 4)
+        then Stored(
+               Expr = PrintedExpr(Expr & Named = "Length")
+               & Kind = "u32"
+               & Offset = Offset + 4
+             )
     when Kind(Layout) = "string"
   Written = Folded(
     Slots(Layout)
@@ -50,7 +58,7 @@ Expr & Layout & Offset -> Written
 Expr & Layout -> ByteLength
   ByteLength = Asked(
     Arguments = List(Expr(Operand(Number = Size(Layout)) & Steps = List(Step)()))
-    & Expr = Printing(Expr & Named = "Length")
+    & Expr = PrintedExpr(Expr & Named = "Length")
     & Named = "Product"
   )
 
@@ -86,9 +94,9 @@ Expr & Layout -> CopiedList
                                         & HexCode = "7c"
                                         & Named = "Wasm@"
                                       ))
-                              & Inputs = (Plain("Wasm@") then Type(Layout))
+                              & Inputs = (PlainType("Wasm@") then Type(Layout))
                               & Parameters = List(Parameter)()
-                              & Type = Plain("Wasm@")
+                              & Type = PlainType("Wasm@")
                             )
                           )
                           & Steps = List(Step)()
@@ -105,7 +113,7 @@ Expr & Layout -> CopiedList
 Expr & Layout -> LoweredArguments
   LoweredArguments
     = CopiedList(Expr & Layout)
-        then WasmCall(Expr = Printing(Expr & Named = "Length") & HexCode = "a7" & Named = "Bool")
+        then WasmCall(Expr = PrintedExpr(Expr & Named = "Length") & HexCode = "a7" & Named = "Bool")
     when Kind(Layout) = "list"
   LoweredArguments = List(Expr) when Kind(Layout) = ("bool" | "f64" | "s64" | "string" | "u64")
   LoweredArguments = List(WasmCall(Expr & HexCode = "a7" & Named = "Bool"))
@@ -145,7 +153,7 @@ Layout & Nth & Offset -> WriteArms
                     & Slot
                   ))
           & Patterns = List(SlotPattern(BaseType(Layout) & Slot))
-          & Returned = Plain("Unit")
+          & Returned = PlainType("Unit")
         )
         then WriteArms(Offset & Nth = Nth + 1 & Layout)
     when At(Slots(Layout) & Nth) = Slot

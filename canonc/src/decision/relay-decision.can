@@ -1,5 +1,5 @@
 Body from canonc
-Coerced & Enclosed & Giving & Goal & Setting & Suiting & Trace & Traces & Which from core
+Coerced & FitName & Goal & Handed & InOutcome & Setting & Trace & Traces & Which from core
 Fault & Message & Node & Word from written
 FirstKind & Form & Glossary & Kind & Kinds & Root & Wanted from kinds
 
@@ -8,9 +8,9 @@ FirstWanted = Kind
 Glossary & Kind & Kinds -> RefusalIndex
   RefusalIndex = 0 when First(Kinds) = Nothing
   RefusalIndex = 1
-    when First(Kinds) = FirstWanted & Suiting(Glossary & Kind & Wanted = FirstWanted) = "outright"
+    when First(Kinds) = FirstWanted & FitName(Glossary & Kind & Wanted = FirstWanted) = "outright"
   RefusalIndex = NextIndex(RefusalIndex = RefusalIndex(Glossary & Kind & Kinds = Skipped(Kinds & 1)))
-    when First(Kinds) = FirstWanted & Suiting(Glossary & Kind & Wanted = FirstWanted) != "outright"
+    when First(Kinds) = FirstWanted & FitName(Glossary & Kind & Wanted = FirstWanted) != "outright"
 
 IsLatest = Bool
 
@@ -44,7 +44,7 @@ RoledLaws & Setting & State & Telling -> TellingDecision | Fault
       & State
       & Verdict = CaseQuestion(Kind(Telling) & Node(Telling))
     )
-    & Traces = List(Trace(Giving = List(Kind(Telling))))
+    & Traces = List(Trace(Handed = List(Kind(Telling))))
   )
     when Form(Kind = Root(Glossary(Setting) & Kind(Telling))) = "cases" & RefusalIndex = 0
 
@@ -81,8 +81,8 @@ Setting & Telling & Which -> RefusalDecision
     & Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & Which - 1))
   )
   RefusalDecision = Decision(
-    Body = List(Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which))
-    & Traces = (List(Trace(Giving = List(Kind(Telling)))) then Traces(Coerced))
+    Body = List(InOutcome(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which))
+    & Traces = (List(Trace(Handed = List(Kind(Telling)))) then Traces(Coerced))
   )
 
 TellingDecision = Decision

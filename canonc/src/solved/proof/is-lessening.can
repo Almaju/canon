@@ -1,87 +1,85 @@
-Bay from solved
+Index from solved
 
 BackDrift = LinearSize
-
-Cosmos & FarDrift & NearDrift -> IsCloser
-  BackDrift = BlendedSize(AddedSize = FarDrift & LinearSize = LinearSize(SizeOffset = 0) & TermLoad = 0 - 1)
-  IsCloser
-    = IsNearer(Cosmoses = SuchCosmoses(Cosmos & LinearSize = FarDrift) & FarDrift & NearDrift)
-        & IsNearer(
-            Cosmoses = SuchCosmoses(Cosmos & LinearSize = BackDrift)
-            & FarDrift = BackDrift
-            & NearDrift
-          )
-
-Cosmos & Figments & HeavyFigments -> IsLighter
-  EntryDrop = BlendedSize(
-    AddedSize = EntrySum(Cosmos & Figments)
-    & LinearSize = EntrySum(Cosmos & Figments = HeavyFigments)
-    & TermLoad = 0 - 1
-  )
-  IsLighter
-    = (IsProvable(Cosmos & LinearSize = EntryDrop)
-           & IsProvable(
-               Cosmos
-               & LinearSize = RaisedSize(LinearSize = NodeDrop & SizeOffset = 0 - 1)
-             ))
-        | IsProvable(Cosmos & LinearSize = RaisedSize(LinearSize = EntryDrop & SizeOffset = 0 - 1))
-  NodeDrop = BlendedSize(
-    AddedSize = NodeSum(Figments)
-    & LinearSize = NodeSum(Figments = HeavyFigments)
-    & TermLoad = 0 - 1
-  )
-
-Cosmos & Figments & ProofTask -> IsLessening
-  IsLessening = IsCloser(
-    Cosmos
-    & FarDrift = SizeDrift(Figments = KidFigments(Figments = GivenFigments(ProofTask)))
-    & NearDrift = SizeDrift(Figments = KidFigments(Figments))
-  )
-    when IsSpreading(ProofTask)
-  IsLessening = IsLighter(
-    Cosmos
-    & Figments = KidFigments(Figments)
-    & HeavyFigments = KidFigments(Figments = GivenFigments(ProofTask))
-  )
-    when IsSpreading(ProofTask) = False
-
-Cosmos & Figments -> EntrySum
-  EntrySum = WordLength(PieceWord = FullWord(Cosmos & PieceWord = FigmentWord(Figments)))
-
-Cosmoses & FarDrift & NearDrift -> IsNearer
-  IsNearer
-    = IsProvable(
-          Cosmos
-          & LinearSize = RaisedSize(
-              LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermLoad = 0 - 1)
-              & SizeOffset = 0 - 1
-            )
-        )
-        & IsProvable(
-            Cosmos
-            & LinearSize = RaisedSize(
-                LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermLoad = 1)
-                & SizeOffset = 0 - 1
-              )
-          )
-    when First(Cosmoses) = Cosmos
-  IsNearer = True when First(Cosmoses) = Nothing
-
 EntryDrop = LinearSize
 EntrySum = LinearSize
 FarDrift = LinearSize
 
-Figments -> SizeDrift
-  SizeDrift = BlendedSize(
-    AddedSize = LinearSize(NthFigment(Bay = 2 & Figments))
-    & LinearSize = LinearSize(NthFigment(Bay = 1 & Figments))
-    & TermLoad = 0 - 1
+FarDrift & NearDrift & World -> IsCloser
+  BackDrift = BlendedSize(AddedSize = FarDrift & LinearSize = LinearSize(SizeOffset = 0) & TermFactor = 0 - 1)
+  IsCloser
+    = IsNearer(Worlds = SuchWorlds(World & LinearSize = FarDrift) & FarDrift & NearDrift)
+        & IsNearer(
+            FarDrift = BackDrift
+            & Worlds = SuchWorlds(World & LinearSize = BackDrift)
+            & NearDrift
+          )
+
+FarDrift & NearDrift & Worlds -> IsNearer
+  IsNearer
+    = IsProvable(
+          World
+          & LinearSize = RaisedSize(
+              LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermFactor = 0 - 1)
+              & SizeOffset = 0 - 1
+            )
+        )
+        & IsProvable(
+            World
+            & LinearSize = RaisedSize(
+                LinearSize = BlendedSize(AddedSize = NearDrift & LinearSize = FarDrift & TermFactor = 1)
+                & SizeOffset = 0 - 1
+              )
+          )
+    when First(Worlds) = World
+  IsNearer = True when First(Worlds) = Nothing
+
+HeavySamples = Samples
+
+HeavySamples & Samples & World -> IsLighter
+  EntryDrop = BlendedSize(
+    AddedSize = EntrySum(World & Samples)
+    & LinearSize = EntrySum(World & Samples = HeavySamples)
+    & TermFactor = 0 - 1
+  )
+  IsLighter
+    = (IsProvable(World & LinearSize = EntryDrop)
+           & IsProvable(World & LinearSize = RaisedSize(LinearSize = NodeDrop & SizeOffset = 0 - 1)))
+        | IsProvable(World & LinearSize = RaisedSize(LinearSize = EntryDrop & SizeOffset = 0 - 1))
+  NodeDrop = BlendedSize(
+    AddedSize = NodeSum(Samples)
+    & LinearSize = NodeSum(Samples = HeavySamples)
+    & TermFactor = 0 - 1
   )
 
-HeavyFigments = Figments
 IsLessening = Bool
 IsLighter = Bool
 IsNearer = Bool
 NearDrift = LinearSize
 NodeDrop = LinearSize
+
+ProofTask & Samples & World -> IsLessening
+  IsLessening = IsCloser(
+    World
+    & FarDrift = SizeDrift(Samples = ChildSamples(Samples = GivenSamples(ProofTask)))
+    & NearDrift = SizeDrift(Samples = ChildSamples(Samples))
+  )
+    when IsSpreading(ProofTask)
+  IsLessening = IsLighter(
+    World
+    & HeavySamples = ChildSamples(Samples = GivenSamples(ProofTask))
+    & Samples = ChildSamples(Samples)
+  )
+    when IsSpreading(ProofTask) = False
+
+Samples & World -> EntrySum
+  EntrySum = WordLength(PieceWord = FullWord(World & PieceWord = SampleWord(Samples)))
+
+Samples -> SizeDrift
+  SizeDrift = BlendedSize(
+    AddedSize = LinearSize(NthSample(Index = 2 & Samples))
+    & LinearSize = LinearSize(NthSample(Index = 1 & Samples))
+    & TermFactor = 0 - 1
+  )
+
 SizeDrift = LinearSize

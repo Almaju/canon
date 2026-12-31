@@ -1,0 +1,143 @@
+FirstTerm & FirstType & Law & RootTitle from solved
+InverseItems from solved.mirror
+Items & Named & Stem & Type & Types from canonc
+Title from kinds
+
+ChosenMethod = SolvingMethod
+
+ChosenMethod & Laws & Rulebook & Task -> MethodItems | Refusal
+  MethodItems = InverseItems(Laws & Rulebook & Task) when ChosenMethod = "reversed"
+  MethodItems = MappedBody(Laws & Task) when ChosenMethod = "imaged"
+  MethodItems = PieceSearch(Laws & Rulebook & Task) when ChosenMethod = "located"
+  MethodItems = Sorting(Laws & Task) when ChosenMethod = "sorted"
+  MethodItems = SplitItems(Laws & Rulebook & Task) when ChosenMethod = "refracted"
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}"
+    when ChosenMethod != ("imaged" | "located" | "refracted" | "reversed" | "sorted") & First(Laws) = Law
+  Refusal = "{Label(Task)}: no law says what it gives"
+    when ChosenMethod != ("imaged" | "located" | "refracted" | "reversed" | "sorted")
+      & First(Laws) = Nothing
+
+Claim & Task -> IsEmptyInputCall
+  InnerCall = FirstTerm(Terms(Term = Claim))
+  IsEmptyInputCall
+    = (((TermKind(Term = InnerCall) = LiteralKind & TermText(Term = InnerCall) = "\"\"")
+            | IsBlank(Term = InnerCall))
+         & TermKind(Term = Claim) = CallKind
+         & Text(Title(Term = Claim)) = Text(Title(Task)))
+
+InputKind = Text
+IsEmptyInputCall = Bool
+IsKnownType = Bool
+IsLawOfTask = Bool
+IsOrdered = Bool
+IsOverLists = Bool
+IsParsing = Bool
+IsTaskCall = Bool
+LastFinding = Finding
+
+Law & Task -> IsLawOfTask
+  Claim = Claim(Law)
+  IsLawOfTask
+    = ((((IsNamed(Term = FirstTerm(Terms(Term = Claim)) & Title(Task))
+                  | IsTaskCall(Task & Term = FirstTerm(Terms(Term = Claim))))
+               & Text(Title(Term = Claim)) != Text(Title(Task)))
+            | IsTaskCall(Task & Term = Claim))
+         & (IsEmptyInputCall(Claim & Task) | IsOpen(Term = Answer(Law)) | IsOpen(Term = Claim))
+         & TermKind(Term = Claim) = CallKind)
+
+Laws & Ranks & Rulebook & Task -> LastFinding | Refusal
+  ChosenMethod = ChosenMethod(Laws = MentioningLaws & Rulebook & Task)
+  LastFinding = Finding(Items = MethodItems & Ranks = List(UsableLaws & (Law -> Rank = Rank(Law))))
+    when First(UnknownTypes) = Nothing
+      & Length(UsableLaws) != 0
+      & MethodItems(ChosenMethod & Laws = UsableLaws & Rulebook & Task) = MethodItems
+  MentioningLaws = Filtered(
+    Laws
+    & (Contains(Contained = Rank(Law) & Ranks) = False
+         & IsMentioning(Expr(Term = Claim(Law)) & Title(Task)))
+  )
+  Refusal = "{Label(Task)}: a law speaks of values and {Stem(Named(Type))} is not one of this file, an effect needs a body"
+    when First(UnknownTypes) = Type
+  Refusal = "{Label(Task)}: cannot use {LawMark(Law)}; read here: {Advice(SolvingMethod = "" & Task)}"
+    when First(MentioningLaws) = Law & First(UnknownTypes) = Nothing & Length(UsableLaws) = 0
+  Refusal = "{Label(Task)}: no law says what it gives"
+    when First(MentioningLaws) = Nothing & First(UnknownTypes) = Nothing & Length(UsableLaws) = 0
+  Refusal = WithAdvice(SolvingMethod = ChosenMethod & Refusal & Task)
+    when First(UnknownTypes) = Nothing
+      & Length(UsableLaws) != 0
+      & MethodItems(ChosenMethod & Laws = UsableLaws & Rulebook & Task) = Refusal
+  UnknownTypes = Filtered(InputTypes(Task) & IsKnownType(Rulebook & Type) = False)
+  UsableLaws = Filtered(MentioningLaws & IsLawOfTask(Law & Task)) when ChosenMethod != "sorted"
+  UsableLaws = MentioningLaws when ChosenMethod = "sorted"
+
+Laws & Rulebook & Task -> ChosenMethod
+  ChosenMethod = "sorted" when InputKind(Task) = "list" & IsOrdered
+  ChosenMethod = SolvingMethod(Rulebook & Task) when InputKind(Task) != "list" | IsOrdered = False
+  IsOrdered = (Length(Filtered(Laws & Text(Title(Term = Claim(Law))) = "Ascending")) != 0)
+
+MentioningLaws = Laws
+MethodItems = Items
+
+Refusal & SolvingMethod & Task -> WithAdvice
+  WithAdvice = "{Refusal}; read here: {Advice(SolvingMethod & Task)}"
+    when Contains(Refusal & "cannot use")
+  WithAdvice = Refusal when Contains(Refusal & "cannot use") = False
+
+Rulebook & Task -> SolvingMethod
+  SolvingMethod = "imaged"
+    when InputKind(Task) = ("list" | "lists") & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "List"
+  SolvingMethod = "located"
+    when InputKind(Task) != ("list" | "ranked" | "text")
+      & Length(InputTypes(Task)) = 2
+      & Text(RootTitle(Rulebook & Type(Arrow(Task)))) = "Bool"
+  SolvingMethod = "none"
+    when (Length(InputTypes(Task)) != 2 | Text(RootTitle(Rulebook & Type(Arrow(Task)))) != "Bool")
+      & InputKind(Task) != ("list" | "lists" | "ranked" | "text")
+  SolvingMethod = "none"
+    when (Length(InputTypes(Task)) != 2 | Text(RootTitle(Rulebook & Type(Arrow(Task)))) != "Bool")
+      & InputKind(Task) = "lists"
+      & Text(RootTitle(Rulebook & Type(Arrow(Task)))) != "List"
+  SolvingMethod = "refracted"
+    when InputKind(Task) = "list" & Text(RootTitle(Rulebook & Type(Arrow(Task)))) != "List"
+  SolvingMethod = "refracted" when InputKind(Task) = "text" & IsParsing(Task) = False
+  SolvingMethod = "reversed" when InputKind(Task) = "text" & IsParsing(Task)
+  SolvingMethod = "sorted" when InputKind(Task) = "ranked"
+
+Rulebook & Type -> IsKnownType
+  IsKnownType
+    = (Contains(Contained = Text(Stem(Named(Type))) & Generics(Rulebook))
+         | Stem(Named(Type)) = ("Bool" | "Float" | "Int" | "List" | "Option" | "String")
+         | Value(Key = Text(Stem(Named(Type))) & Map = Lexicon(Rulebook)) != Nothing)
+
+SolvingMethod = Text
+
+Task & Term -> IsTaskCall
+  IsTaskCall
+    = (Length(Terms(Term)) = Length(InputTypes(Task))
+         & TermKind(Term) = CallKind
+         & Text(Title(Term)) = Text(Title(Task)))
+
+Task -> InputKind
+  InputKind = "list" when IsOverLists(Task) & IsRanked(Task) = False & Length(InputTypes(Task)) = 1
+  InputKind = "lists" when IsOverLists(Task) & Length(InputTypes(Task)) != 1
+  InputKind = "other"
+    when (Length(InputTypes(Task)) != 1
+         | Named(Type = FirstType(Types = InputTypes(Task))) != "String")
+      & IsOverLists(Task) = False
+  InputKind = "ranked" when IsOverLists(Task) & IsRanked(Task) & Length(InputTypes(Task)) = 1
+  InputKind = "text"
+    when IsOverLists(Task) = False
+      & Length(InputTypes(Task)) = 1
+      & Named(Type = FirstType(Types = InputTypes(Task))) = "String"
+
+Task -> IsOverLists
+  IsOverLists = (Length(Filtered(InputTypes(Task) & Stem(Named(Type)) = "List")) != 0)
+
+Task -> IsParsing
+  IsParsing
+    = (Named(Type = FirstType(Types(Type(Arrow(Task))))) = Text(Title(Task))
+         & Stem(Named(Type(Arrow(Task)))) = "Option")
+
+UnknownTypes = Types
+UsableLaws = Laws
+WithAdvice = Refusal

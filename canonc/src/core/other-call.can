@@ -1,0 +1,101 @@
+Arguments & Expr from canonc
+Asked & JoinedText & Mark & Message & Node & Nodes & Quoted & Sequence & Texts & Word from written
+FirstKind & Glossary & Head & Inferences & IsLetter & IsStated & Kind & KindText & Kinds & Known & PerItem & Scope & Simple & Success & Title & Wanted from kinds
+State from decision
+
+Glossary & Kinds & Title -> UnknownComplaint
+  Known = Known(Title & Vocabulary(Glossary))
+  UnknownComplaint = "`{Title}` is not known here"
+    when IsLetter(Title) = False & IsStated(Known) = False & Length(Passes(Known)) = 0
+  UnknownComplaint = "nothing gives a `{Title}` from {
+    JoinedText(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
+  }{HeaderHint(Glossary & Kinds & Title)}"
+    when IsLetter(Title) | IsStated(Known) | Length(Passes(Known)) != 0
+
+IsTypeName = Bool
+
+Kind & Node & Nodes & Setting & State & Title -> OtherCall
+  IsTypeName = IsFree(State) | IsNamedType(Glossary(Setting) & Kind = Simple(Title))
+  OtherCall = EachItem(
+    Kind = FirstKind(Kinds = PerItem)
+    & Node = OnlyNode(Nodes)
+    & Setting
+    & State
+    & Title
+    & Wanted = Kind
+  )
+    when Length(PerItem) != 0
+  OtherCall = MadeValue(Kind & Node = OnlyNode(Nodes) & Setting & State & Title)
+    when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False
+      & IsTypeName
+      & Length(Nodes) = 1
+      & Length(PerItem) = 0
+  OtherCall = Translated(TranslatedAs & Kind)
+    when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) & Length(Nodes) = 1 & Length(PerItem) = 0
+  OtherCall = UnknownCall(Kind & Node & Nodes & Setting & State & Title)
+    when ((IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False & IsTypeName = False)
+         | Length(Nodes) != 1)
+      & Length(PerItem) = 0
+  PerItem = List() when Length(Nodes) != 1
+  PerItem = PerItem(
+    Glossary(Setting)
+    & Kind = Success(FirstKind(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State)))))
+    & Title
+  )
+    when Length(Nodes) = 1
+  TranslatedAs = TranslatedAs(Node = OnlyNode(Nodes) & Setting & State & Wanted = Simple(Title))
+
+Kind & Node & Nodes & Setting & State & Title -> UnknownCall
+  TranslatedNodes = List(Nodes & (Node -> Translated = Unwrapped(Node & Setting & State)))
+  UnknownCall = Faulty(
+    Message = UnknownComplaint(
+      Glossary(Setting)
+      & Kinds = Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State)))
+      & Title
+    )
+    & Node
+  )
+    when IsFree(State) = False & Length(Nodes) != 0
+  UnknownCall = FromNodes(
+    Expr = SentCall(Arguments = Expr(TranslatedNodes) & Title = Cored(Title))
+    & Kind
+    & TranslatedNodes
+  )
+    when IsFree(State) & Length(Nodes) != 0
+  UnknownCall = Untraced(Expr = Built(Arguments = List() & Title = Cored(Title)) & Kind)
+    when Length(Nodes) = 0
+
+Kind & Node & Setting & State & Title -> MadeValue
+  CheckedConversion = CheckedConversion(Expr(MadeFrom) & Kind(MadeFrom) & Node & Setting & Wanted = Simple(Title))
+  EscapeFaults = EscapeFaults(Kind(MadeFrom) & Node & Setting & Wanted = Simple(Title))
+    when Title != "Html"
+  EscapeFaults = List() when Title = "Html"
+  MadeFrom = MadeFrom(Node & Setting & State & Wanted = Kind)
+  MadeValue = Translated(
+    Expr(CheckedConversion)
+    & Kind
+    & Traces = (MissingInputs(Kind = Kind(MadeFrom) & Node & Setting & Title)
+         then Traces(MadeFrom)
+         then UnitFaults(
+                UnitComplaint = UnitComplaint(Glossary(Setting) & Kind(MadeFrom) & Wanted = Simple(Title))
+                & Node
+              )
+         then EscapeFaults
+         then Traces(CheckedConversion))
+  )
+
+MadeFrom = Translated
+MadeValue = Translated
+
+Node & Setting & State & Wanted -> MadeFrom
+  MadeFrom = Hinted(Node & Setting & State & Wanted)
+    when Head(Kind = Wanted) != "Html" & Node = Quoted
+  MadeFrom = Hinted(Node & Setting & State & Wanted) when Node = Asked & Word(Asked) = "List"
+  MadeFrom = Hinted(Node & Setting & State & Wanted) when Node = Sequence
+  MadeFrom = Unwrapped(Node & Setting & State) when Head(Kind = Wanted) = "Html" & Node = Quoted
+  MadeFrom = Unwrapped(Node & Setting & State) when Node != (Asked | Quoted | Sequence)
+  MadeFrom = Unwrapped(Node & Setting & State) when Node = Asked & Word(Asked) != "List"
+
+OtherCall = Translated
+UnknownCall = Translated
+UnknownComplaint = Message

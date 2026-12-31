@@ -1,0 +1,149 @@
+JoinedTexts & PackedTerms from solved
+Mark from written
+Title from kinds
+
+ContinuingAfter = ByteRanges
+ContinuingBytes = ByteRanges
+EitherStart = RuleStart
+FirstBytesOf = ByteRanges
+FirstCalls = PackedTerms
+
+FirstCalls & PackedTerms -> TitlesUnion
+  TitlesUnion
+    = PackedTerms then Filtered(FirstCalls & Contains(Contained = Text & PackedTerms) = False)
+
+IsFinite = Bool
+IsMaybeEmpty = Bool
+MaybeStart = RuleStart
+NextStart = RuleStart
+
+NextStart & RuleStart -> ContinuingAfter
+  ContinuingAfter = ContinuingBytes(NextStart) when IsMaybeEmpty(NextStart) = False
+  ContinuingAfter = RangeUnion(AddedRanges = ContinuingBytes(NextStart) & ByteRanges = ContinuingBytes(RuleStart))
+    when IsMaybeEmpty(NextStart)
+
+NextStart & RuleStart -> EitherStart
+  EitherStart = RuleStart(
+    ContinuingBytes = RangeUnion(AddedRanges = ContinuingBytes(NextStart) & ByteRanges = ContinuingBytes(RuleStart))
+    & FirstBytesOf = RangeUnion(AddedRanges = FirstBytesOf(NextStart) & ByteRanges = FirstBytesOf(RuleStart))
+    & FirstCalls = TitlesUnion(FirstCalls(NextStart) & PackedTerms = FirstCalls(RuleStart))
+    & IsFinite = (IsFinite(NextStart) | IsFinite(RuleStart))
+    & IsMaybeEmpty = (IsMaybeEmpty(NextStart) | IsMaybeEmpty(RuleStart))
+  )
+
+NextStart & RuleStart -> ThenStart
+  ThenStart = RuleStart(
+    NextStart
+    & ContinuingBytes = ContinuingAfter(NextStart & RuleStart)
+    & FirstBytesOf = RangeUnion(AddedRanges = FirstBytesOf(NextStart) & ByteRanges = FirstBytesOf(RuleStart))
+    & FirstCalls = TitlesUnion(FirstCalls(NextStart) & PackedTerms = FirstCalls(RuleStart))
+    & IsFinite = (IsFinite(RuleStart) & IsFinite(NextStart))
+  )
+    when IsMaybeEmpty(RuleStart)
+  ThenStart = RuleStart(
+    RuleStart
+    & ContinuingBytes = ContinuingAfter(NextStart & RuleStart)
+    & IsFinite = (IsFinite(RuleStart) & IsFinite(NextStart))
+    & IsMaybeEmpty = False
+  )
+    when IsMaybeEmpty(RuleStart) = False
+
+NextStarts = RuleStarts
+NoStart = RuleStart
+
+Nothing -> NoStart
+  NoStart = RuleStart(
+    ContinuingBytes = List(ByteRange)()
+    & FirstBytesOf = List(ByteRange)()
+    & FirstCalls = List(Text)()
+    & IsFinite = False
+    & IsMaybeEmpty = False
+  )
+
+PatternPart & RuleStarts -> RuleStart
+  RuleStart = Folded(
+    OneOf
+    & RuleStart = NoStart()
+    & (PieceList & RuleStart -> RuleStart
+        = EitherStart(NextStart = RuleStart(PieceList & RuleStarts) & RuleStart)
+      )
+  )
+    when PatternPart = OneOf
+  RuleStart = MaybeStart(RuleStart = RuleStart(PieceList = AnyTimes & RuleStarts))
+    when PatternPart = AnyTimes
+  RuleStart = MaybeStart(RuleStart = RuleStart(PieceList = MaybeOnce & RuleStarts))
+    when PatternPart = MaybeOnce
+  RuleStart = RuleStart(RuleStart = NoStart() & FirstBytesOf = OneByte & IsFinite = True)
+    when PatternPart = OneByte
+  RuleStart = StartOf(RuleStarts & Title = KeptCall) when PatternPart = KeptCall
+  RuleStart = StartOf(RuleStarts & Title = RuleCall) when PatternPart = RuleCall
+
+PieceList & RuleStarts -> RuleStart
+  RuleStart = Folded(
+    PieceList
+    & RuleStart = RuleStart(
+        ContinuingBytes = List(ByteRange)()
+        & FirstBytesOf = List(ByteRange)()
+        & FirstCalls = List(Text)()
+        & IsFinite = True
+        & IsMaybeEmpty = True
+      )
+    & (PatternPart & RuleStart -> RuleStart
+        = ThenStart(NextStart = RuleStart(PatternPart & RuleStarts) & RuleStart)
+      )
+  )
+
+RuleStart = ContinuingBytes & FirstBytesOf & FirstCalls & IsFinite & IsMaybeEmpty
+
+RuleStart -> MaybeStart
+  MaybeStart = RuleStart(
+    RuleStart
+    & ContinuingBytes = RangeUnion(AddedRanges = FirstBytesOf(RuleStart) & ByteRanges = ContinuingBytes(RuleStart))
+    & IsFinite = True
+    & IsMaybeEmpty = True
+  )
+
+RuleStart -> PatternKey
+  PatternKey = "{PatternKey(ByteRanges = FirstBytesOf(RuleStart))}/{IsFinite(RuleStart)}/{
+    IsMaybeEmpty(RuleStart)
+  }/{Length(FirstCalls(RuleStart))}/{PatternKey(ByteRanges = ContinuingBytes(RuleStart))}"
+
+RuleStarts = Map(Text & RuleStart)
+
+RuleStarts & Rules -> NextStarts
+  NextStarts = Folded(
+    Rules
+    & NextStarts = Map(Text & RuleStart)()
+    & (NextStarts & Rule -> NextStarts
+        = Inserted(
+            Key = Text(Title(Rule))
+            & Map = NextStarts
+            & Value = RuleStart(PieceList(Rule) & RuleStarts)
+          )
+      )
+  )
+
+RuleStarts & Rules -> SettledStarts
+  NextStarts = NextStarts(Rules & RuleStarts)
+  SettledStarts = RuleStarts when PatternKey(RuleStarts = NextStarts) = PatternKey(RuleStarts)
+  SettledStarts = SettledStarts(Rules & RuleStarts = NextStarts)
+    when PatternKey(RuleStarts = NextStarts) != PatternKey(RuleStarts)
+
+RuleStarts & Title -> StartOf
+  StartOf = NoStart() when Value(Key = Text(Title) & Map = RuleStarts) = Nothing
+  StartOf = RuleStart(
+    Value
+    & FirstCalls = TitlesUnion(FirstCalls = List(Text(Title)) & PackedTerms = FirstCalls(RuleStart = Value))
+  )
+    when Value(Key = Text(Title) & Map = RuleStarts) = Value
+
+RuleStarts -> PatternKey
+  PatternKey = JoinedTexts(
+    Mark = ";"
+    & PackedTerms = List(Values(RuleStarts) & (RuleStart -> Text = PatternKey(RuleStart)))
+  )
+
+SettledStarts = RuleStarts
+StartOf = RuleStart
+ThenStart = RuleStart
+TitlesUnion = PackedTerms

@@ -1,0 +1,20 @@
+Arguments & Expr from canonc
+Glossary & Head & Kind & Kinds & Root & Title from kinds
+
+Expr & Glossary & Kind & Kinds -> RefusalExpr
+  RefusalExpr = Built(Arguments = List() & Title = "{RefusalTitle(Kinds)}{RefusalRank}")
+    when Length(Kinds) >= 2 & RefusalRank != 0 & Root(Glossary & Kind) = Nil
+  RefusalExpr = Built(Arguments = List(Expr) & Title = "{RefusalTitle(Kinds)}{RefusalRank}")
+    when Length(Kinds) >= 2 & RefusalRank != 0 & Root(Glossary & Kind) != Nil
+  RefusalExpr = Expr when Length(Kinds) < 2 | RefusalRank = 0
+  RefusalRank = RefusalRank(Kind & Kinds)
+
+Kind & Kinds -> RefusalRank
+  OuterKind = Kind
+  RefusalRank = 0 when Contains(Contained = Kind & Kinds) = False
+  RefusalRank = 1 + Length(Filtered(Kinds & Head(Kind) < Head(Kind = OuterKind)))
+    when Contains(Contained = Kind & Kinds)
+
+OuterKind = Kind
+RefusalExpr = Expr
+RefusalRank = Int

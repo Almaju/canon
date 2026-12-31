@@ -1,0 +1,20 @@
+Applied & Cases & Head & Kind & Kinds & Mapping & Outcomes & Parts from kinds
+JoinedText & Mark & Texts from written
+
+Heads = List(Text)
+IsMissing = Bool
+
+Kinds -> Heads
+  Heads = Sorted(List(Kinds & (Kind -> Text = Head(Kind))))
+
+Kinds -> IsMissing
+  IsMissing = (Length(Refusals(Kinds)) + 1 < Length(Kinds))
+
+Kinds -> RefusalTitle
+  RefusalTitle = JoinedText(Mark = "Or" & Texts = Heads(Kinds))
+
+Kinds -> Refusals
+  Refusals = Filtered(Skipped(Kinds & 1) & Kind != Nil)
+
+RefusalTitle = Text
+Refusals = List(Kind)

@@ -1,4 +1,0 @@
-Sleeved = Text
-
-Text -> Sleeved
-  Sleeved = "{Length(Text)}:{Text}"

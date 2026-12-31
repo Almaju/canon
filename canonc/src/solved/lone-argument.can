@@ -1,0 +1,16 @@
+Expr from canonc
+Title from kinds
+
+CallInputs -> FirstArgument
+  FirstArgument = Expr when First(CallInputs) = Expr
+  FirstArgument = NoInputCall(Title = "Unit") when First(CallInputs) = Nothing
+
+Expr & Title -> LoneArgument | Nothing
+  LoneArgument = FirstArgument(CallInputs)
+    when CallInputs(Expr & Title) = CallInputs & Length(CallInputs) = 1
+  Nothing
+    when (CallInputs(Expr & Title) = CallInputs & Length(CallInputs) != 1)
+      | CallInputs(Expr & Title) = Nothing
+
+FirstArgument = Expr
+LoneArgument = Expr

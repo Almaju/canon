@@ -1,0 +1,39 @@
+Arrow & Datum & Decimal & Expr & Number & Quoted from canonc
+
+Decimal & DotCursor -> DotPlace
+  DotPlace = DotCursor when Byte = 46 & ByteAt(Decimal & DotCursor) = Byte
+  DotPlace = DotCursor when ByteAt(Decimal & DotCursor) = Nothing
+  DotPlace = DotPlace(Decimal & DotCursor = DotCursor + 1)
+    when Byte != 46 & ByteAt(Decimal & DotCursor) = Byte
+
+Decimal -> DecimalValue | Nothing
+  DecimalValue = Quotient(Float(Int) & Float(Int = TenPower(Depth = Length(Fraction(Decimal)))))
+    when Int(Text = "{Whole(Decimal)}{Fraction(Decimal)}") = Int
+  Nothing when Int(Text = "{Whole(Decimal)}{Fraction(Decimal)}") = MalformedInt
+
+Decimal -> Fraction
+  Fraction = Substring(Decimal & From = DotPlace(Decimal & DotCursor = 1) + 1 & To = Length(Decimal))
+
+Decimal -> Whole
+  Whole = Substring(Decimal & From = 1 & To = DotPlace(Decimal & DotCursor = 1) - 1)
+
+DecimalValue = Float
+Depth = Int
+
+Depth -> TenPower
+  TenPower = 1 when Depth <= 0
+  TenPower = 10 * TenPower(Depth = Depth - 1) when Depth > 0
+
+DotCursor = Int
+DotPlace = Int
+
+Expr -> DecimalValue | Nothing
+  DecimalValue = DecimalValue(Decimal)
+    when DecimalValue(Decimal) = DecimalValue & Length(Steps(Expr)) = 0 & Operand(Expr) = Decimal
+  DecimalValue = Float(Int = Number) when Length(Steps(Expr)) = 0 & Operand(Expr) = Number
+  Nothing when Length(Steps(Expr)) != 0
+  Nothing when Length(Steps(Expr)) = 0 & Operand(Expr) != (Decimal | Number)
+
+Fraction = Text
+TenPower = Int
+Whole = Text

@@ -1,4 +1,4 @@
-Code & Hexed & Leb & Octets & Sleb from canonc
+Code & HexText & SignedCode & TextBytes & UnsignedCode from canonc
 
 Body = Text
 
@@ -6,10 +6,10 @@ Body & SectionId -> SectionHex
   SectionHex = "{SectionId}{LebHex(Int = Quotient(Length(Body) & 2))}{Body}"
 
 Int -> LebHex
-  LebHex = Hexed(Code = Leb(Int))
+  LebHex = HexText(Code = UnsignedCode(Int))
 
 Int -> SlebHex
-  SlebHex = Hexed(Code = Sleb(Int))
+  SlebHex = HexText(Code = SignedCode(Int))
 
 LebHex = Text
 NameHex = Text
@@ -18,4 +18,4 @@ SectionId = Text
 SlebHex = Text
 
 Text -> NameHex
-  NameHex = "{LebHex(Int = Length(Text))}{Hexed(Code = Octets(Text))}"
+  NameHex = "{LebHex(Int = Length(Text))}{HexText(Code = TextBytes(Text))}"

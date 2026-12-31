@@ -1,0 +1,6 @@
+Index from solved
+
+HasRow = Bool
+
+RowMask -> HasRow
+  HasRow = (SignIndex(Index = 1 & Text = RowMask & WantedCode = 49) <= Length(Text = RowMask))

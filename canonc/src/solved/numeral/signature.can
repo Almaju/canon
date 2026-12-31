@@ -1,0 +1,21 @@
+Definition = TermSum
+InputRank = Int
+
+InputRank & Slots -> IsDigits
+  IsDigits = False when At(Slots & InputRank) = Nothing
+  IsDigits = IsDigits(Slot) when At(Slots & InputRank) = Slot
+
+IsDigits = Bool
+IsTest = Bool
+Last = Int
+
+Last -> RanksUpTo
+  RanksUpTo = List() when Last < 1
+  RanksUpTo = RanksUpTo(Last = Last - 1) then InputRank(Last) when Last >= 1
+
+RanksUpTo = List(InputRank)
+Signature = Definition & IsTest & SignatureName & Slots
+SignatureName = Text
+Signatures = List(Signature)
+Slot = IsDigits & SignatureName & Span
+Slots = List(Slot)

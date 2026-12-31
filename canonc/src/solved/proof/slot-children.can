@@ -1,0 +1,47 @@
+GivenTypes & TypeFacts & VariantSlots from solved.orchard
+Index & Indexes from solved
+Stem & Type & Types from canonc
+Title from kinds
+TypeSpot from solved.search
+
+JoinedWord = PieceWord
+
+Samples & Title & Type & TypeFacts -> SlotSample
+  SlotSample = NthSample(Index = TypeSpot(Type & Types = GivenTypes(Title & TypeFacts)) & Samples)
+    when Stem(Named(Type)) != ""
+  SlotSample = RecordSample(
+    Indexes = List(
+      EntryTypes(TypeFacts)
+      & (Type -> Index
+          = PieceAtom(
+              Index = 1
+              & WordPiece = NthPiece(
+                  Index = 1
+                  & PieceWord = PieceWord(
+                      NthSample(
+                        Index = TypeSpot(Type & Types = GivenTypes(Title & TypeFacts))
+                        & Samples
+                      )
+                    )
+                )
+            )
+        )
+    )
+  )
+    when Stem(Named(Type)) = ""
+
+Samples & Title & TypeFacts -> JoinedWord
+  JoinedWord = SampleWord(Samples = SlotSamples(Samples & Title & TypeFacts))
+
+Samples & Title & TypeFacts -> SlotChildren
+  SlotChildren = ChildSamples(Samples = SlotSamples(Samples & Title & TypeFacts))
+
+Samples & Title & TypeFacts -> SlotSamples
+  SlotSamples = List(
+    VariantSlots(Title & TypeFacts)
+    & (Type -> Sample = SlotSample(Samples & Title & Type & TypeFacts))
+  )
+
+SlotChildren = Samples
+SlotSample = Sample
+SlotSamples = Samples

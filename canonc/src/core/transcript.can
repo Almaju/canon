@@ -2,46 +2,50 @@ Expanded & Fault & Items & JoinedText & Mark & Parsed & Source & Texts & Unread 
 Glossary from kinds
 PlainMessage from addresses
 
-Apprised = Glossary
-Collated = Items
+AllItems = Items
 Complaints = List(Text)
+FullGlossary = Glossary
 
-Glossary & Manuscripts & Tariff -> Apprised | Unread
-  Apprised = Apprised(
-    Glossary = Briefed(Glossary & Items = Tolled(Items(Expanded) & Tariff) & Operatives(Items(Expanded)))
-    & Manuscripts = Skipped(Manuscripts & 1)
-    & Tariff
+Glossary & PackedFiles & UnitTable -> FullGlossary | Unread
+  Expanded = Expanded(Parsed(Source = Text)) when First(PackedFiles) = Text
+  FullGlossary = FullGlossary(
+    Glossary = WithOperations(
+      Glossary
+      & Items = MeasuredItems(Items(Expanded) & UnitTable)
+      & OperationTitles(Items(Expanded))
+    )
+    & PackedFiles = Skipped(PackedFiles & 1)
+    & UnitTable
   )
-    when First(Manuscripts) = Text
-  Apprised = Glossary when First(Manuscripts) = Nothing
-  Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
+    when First(PackedFiles) = Text
+  FullGlossary = Glossary when First(PackedFiles) = Nothing
 
-Manuscripts = List(Text)
+PackedFiles = List(Text)
 
-Manuscripts -> Collated | Unread
-  Collated
+PackedFiles -> AllItems | Unread
+  AllItems
     = Items(Expanded)
         then DerivedItems(Expanded)
-        then Collated(Manuscripts = Skipped(Manuscripts & 1))
-    when First(Manuscripts) = Text
-  Collated = List() when First(Manuscripts) = Nothing
-  Expanded = Expanded(Parsed(Source = Text)) when First(Manuscripts) = Text
+        then AllItems(PackedFiles = Skipped(PackedFiles & 1))
+    when First(PackedFiles) = Text
+  AllItems = List() when First(PackedFiles) = Nothing
+  Expanded = Expanded(Parsed(Source = Text)) when First(PackedFiles) = Text
 
-Manuscripts -> Transcript | Unread
-  Staging = Staging(
-    Glossary = Apprised(
-      Glossary = Glossary(Items = Tolled(Items = Collated(Manuscripts) & Tariff))
-      & Manuscripts = Skipped(Manuscripts & 1)
-      & Tariff
+PackedFiles -> Transcript | Unread
+  RenderedFile = RenderedFile(
+    Glossary = FullGlossary(
+      Glossary = Glossary(Items = MeasuredItems(Items = AllItems(PackedFiles) & UnitTable))
+      & PackedFiles = Skipped(PackedFiles & 1)
+      & UnitTable
     )
-    & Items = Tolled(Items = Collated(Manuscripts = Taken(Manuscripts & 1)) & Tariff)
+    & Items = MeasuredItems(Items = AllItems(PackedFiles = Taken(PackedFiles & 1)) & UnitTable)
   )
-  Tariff = Tariff(Items = Collated(Manuscripts))
-  Transcript = Transcript(Rendition(Staging))
+  Transcript = Transcript(Rendered(RenderedFile))
+  UnitTable = UnitTable(Items = AllItems(PackedFiles))
 
-Rendition -> Transcript
+Rendered -> Transcript
   Complaints = Folded(
-    Traces(Rendition)
+    Traces(Rendered)
     & Complaints = List(Text)()
     & (Complaints & Trace -> Complaints
         Complaints = Complaints then "{PlainMessage(Text = Message(Fault))}\n" when Trace = Fault
@@ -49,6 +53,6 @@ Rendition -> Transcript
       )
   )
   Transcript = "!{JoinedText(Mark = "" & Texts = Complaints)}" when Length(Complaints) != 0
-  Transcript = "{SettledText(Statements(Rendition))};" when Length(Complaints) = 0
+  Transcript = "{SettledText(Statements(Rendered))};" when Length(Complaints) = 0
 
 Transcript = Text

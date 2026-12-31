@@ -1,4 +1,4 @@
-Arrow & Call & Expr & Flattened & Invocations & IsFunctional & Item & Lambdas & Signature & Type & Typedef from canonc
+AllExprs & Arrow & Call & CallList & Expr & IsFunctional & Item & Lambdas & Signature & Type & Typedef from canonc
 
 Call & FunctionInputs -> IsRenewing
   IsRenewing = (Length(
@@ -21,12 +21,12 @@ Header & Registry -> FunctionInputs
 Header & Registry -> RenewedCalls
   FunctionInputs = FunctionInputs(Header & Registry)
   RenewedCalls = Folded(
-    Flattened(Arrow)
+    AllExprs(Arrow)
     & RenewedCalls = List(RenewedCall)()
     & (Expr & RenewedCalls -> RenewedCalls
         = RenewedCalls
             then List(
-                   Filtered(Invocations(Expr) & IsRenewing(Call & FunctionInputs))
+                   Filtered(CallList(Expr) & IsRenewing(Call & FunctionInputs))
                    & (Call -> RenewedCall = RenewedCall(Goal = Title(Type(Call)) & Header))
                  )
       )

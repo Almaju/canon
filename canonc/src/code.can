@@ -1,59 +1,61 @@
-Byte -> Nibble
-  Nibble = Byte - 48 when Byte < 97
-  Nibble = Byte - 87 when Byte >= 97
+Byte -> DigitValue
+  DigitValue = Byte - 48 when Byte < 97
+  DigitValue = Byte - 87 when Byte >= 97
 
+BytesOf = Code
 Code = List(Int)
 
-Code & Suffix -> Grown
-  Grown = Folded(Suffix & Code & (Code & Int -> Code = Code then Int))
+Code & Suffix -> GrownCode
+  GrownCode = Folded(Suffix & Code & (Code & Int -> Code = Code then Int))
 
-Code -> Hexed
-  Hexed = Folded(
+Code -> HexText
+  HexText = Folded(
     Code
     & ""
     & (Int & Text -> Text = "{Text}{Digit(ShiftedRight(Int & 4))}{Digit(BitAnd(Int & 15))}")
   )
 
 Digit = Text
-Grown = Code
-Hexed = Text
+DigitValue = Int
+GrownCode = Code
+HexDigits = Text
+
+HexDigits -> BytesOf
+  BytesOf
+    = BytesOf(
+          HexDigits = Substring(HexDigits & From = 1 & To = Quotient(Length(HexDigits) & 4) * 2)
+        )
+        then BytesOf(
+               HexDigits = Substring(
+                 HexDigits
+                 & From = Quotient(Length(HexDigits) & 4) * 2 + 1
+                 & To = Length(HexDigits)
+               )
+             )
+    when Length(HexDigits) > 3
+  BytesOf = List() when ByteAt(HexDigits & 1) = Nothing & Length(HexDigits) <= 3
+  BytesOf = List(DigitValue(Byte) * 16 + 0)
+    when ByteAt(HexDigits & 1) = Byte & ByteAt(HexDigits & 2) = Nothing & Length(HexDigits) <= 3
+  BytesOf = List(DigitValue(Byte) * 16 + DigitValue(ByteAt(HexDigits & 2)))
+    when ByteAt(HexDigits & 1) = Byte & ByteAt(HexDigits & 2) = Byte & Length(HexDigits) <= 3
+
+HexText = Text
 
 Int -> Digit
   Digit = Substring("0123456789abcdef" & From = Int + 1 & To = Int + 1)
 
-Int -> Leb
-  Leb = BitAnd(Int & 127) + 128 then Leb(ShiftedRight(Int & 7)) when Int >= 128
-  Leb = List(Int) when Int < 128
-
-Int -> Sleb
-  Sleb = BitAnd(Int & 127) + 128 then Sleb(ShiftedRight(Int & 7))
+Int -> SignedCode
+  SignedCode = BitAnd(Int & 127) + 128 then SignedCode(ShiftedRight(Int & 7))
     when (BitAnd(Int & 64) != 0 | ShiftedRight(Int & 7) != 0)
       & (BitAnd(Int & 64) != 64 | ShiftedRight(Int & 7) != 0 - 1)
-  Sleb = List(BitAnd(Int & 127))
+  SignedCode = List(BitAnd(Int & 127))
     when (BitAnd(Int & 64) = 0 & ShiftedRight(Int & 7) = 0)
       | (BitAnd(Int & 64) = 64 & ShiftedRight(Int & 7) = 0 - 1)
 
-Leb = List(Int)
-Nibble = Int
-Nibbles = Text
+Int -> UnsignedCode
+  UnsignedCode = BitAnd(Int & 127) + 128 then UnsignedCode(ShiftedRight(Int & 7)) when Int >= 128
+  UnsignedCode = List(Int) when Int < 128
 
-Nibbles -> Unhexed
-  Unhexed
-    = Unhexed(Nibbles = Substring(Nibbles & From = 1 & To = Quotient(Length(Nibbles) & 4) * 2))
-        then Unhexed(
-               Nibbles = Substring(
-                 Nibbles
-                 & From = Quotient(Length(Nibbles) & 4) * 2 + 1
-                 & To = Length(Nibbles)
-               )
-             )
-    when Length(Nibbles) > 3
-  Unhexed = List() when ByteAt(Nibbles & 1) = Nothing & Length(Nibbles) <= 3
-  Unhexed = List(Nibble(Byte) * 16 + 0)
-    when ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Nothing & Length(Nibbles) <= 3
-  Unhexed = List(Nibble(Byte) * 16 + Nibble(ByteAt(Nibbles & 2)))
-    when ByteAt(Nibbles & 1) = Byte & ByteAt(Nibbles & 2) = Byte & Length(Nibbles) <= 3
-
-Sleb = List(Int)
+SignedCode = List(Int)
 Suffix = Code
-Unhexed = Code
+UnsignedCode = List(Int)

@@ -1,5 +1,5 @@
 Arguments & Arm & Arrow & Body & Bound & Call & Exponent & Expr & Field & Inputs & Item & Match & Method & Named & Nth & Operand & Parameter & Parameters & Pattern & Patterns & Quoted & Sheet & Sheets & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Word from canonc
-Equation & Packed & Statement & Statements & Tenor & Worded from core
+Equation & LeftExpr & Packed & Statement & Statements & WordExpr from core
 Title from kinds
 
 AllNames = FreeNames
@@ -49,7 +49,7 @@ BoundNames & FreeNames & Operand & PlaceCount -> OperandNames
     & FreeNames
   )
     when Operand = Arrow
-  OperandNames = AllNames(BoundNames & Expressions = Holdings(Operand) & FreeNames)
+  OperandNames = AllNames(BoundNames & Expressions = HeldExprs(Operand) & FreeNames)
     when Operand != (Arrow | Word)
   OperandNames = FreeNames
     when (Contains(Contained = Text(Word) & BoundNames) | Word = "Unit") & Operand = Word
@@ -61,7 +61,7 @@ BoundNames & FreeNames & Operand & PlaceCount -> OperandNames
     when Contains(Contained = Text(Word) & BoundNames) = False & Operand = Word & Word != "Unit"
 
 BoundNames & FreeNames & Step -> StepNames
-  StepNames = AllNames(BoundNames & Expressions = Holdings(Step) & FreeNames) when Step != Match
+  StepNames = AllNames(BoundNames & Expressions = HeldExprs(Step) & FreeNames) when Step != Match
   StepNames = Folded(
     Match
     & StepNames = FreeNames
@@ -72,7 +72,7 @@ BoundNames & FreeNames & Step -> StepNames
 Equation & LawFile -> LawArrow
   LawArrow = Arrow(
     Body = (Expr(InputTenor(Equation & LawInputs(Equation & PassageTasks(LawFile))))
-       then Expr(Upshot(Equation)))
+       then Expr(RightExpr(Equation)))
     & Inputs = LawTypes(FreeNames = StatedNames(Equation & LawFile) & HeaderTypes(LawFile))
     & Parameters = List(Parameter)()
     & Type = LawReply(Equation & PassageTasks(LawFile))
@@ -84,16 +84,16 @@ Equation & LawFile -> StatedNames
 Equation & LawInputs -> InputTenor
   InputTenor = Folded(
     LawInputs
-    & InputTenor = Tenor(Equation)
+    & InputTenor = LeftExpr(Equation)
     & (InputTenor & Type -> InputTenor
         = Folded(
             AskedTexts(AskedArguments(Expr = InputTenor))
             & InputTenor
             & (Expr & InputTenor -> InputTenor
-                = Put(
+                = Replaced(
                     Expr = InputTenor
                     & Original = Expr
-                    & Replacement = Worded(Title = Named(Type))
+                    & Replacement = WordExpr(Title = Named(Type))
                   )
               )
           )
@@ -105,33 +105,33 @@ Equation & PassageTasks -> LawInputs
     ReadingTasks(Equation & PassageTasks)
     & LawInputs = List(Type)()
     & (LawInputs & Task -> LawInputs
-        = LawInputs then Filtered(Intake(Task) & Named(Type) != "String")
+        = LawInputs then Filtered(InputTypes(Task) & Named(Type) != "String")
       )
   )
-    when Length(AskedTexts(AskedArguments(Expr = Tenor(Equation)))) != 0
+    when Length(AskedTexts(AskedArguments(Expr = LeftExpr(Equation)))) != 0
       & Length(ReadingTasks(Equation & PassageTasks)) = 1
   LawInputs = List(Type)()
-    when Length(AskedTexts(AskedArguments(Expr = Tenor(Equation)))) = 0
+    when Length(AskedTexts(AskedArguments(Expr = LeftExpr(Equation)))) = 0
       | Length(ReadingTasks(Equation & PassageTasks)) != 1
 
 Equation & PassageTasks -> LawReply
   LawReply = Type(Arrow(Task))
-    when First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Task
-      & IsTrying(Expr = Upshot(Equation))
+    when First(NamedTasks(PassageTasks & Title = ExprTitle(Expr = LeftExpr(Equation)))) = Task
+      & IsTrying(Expr = RightExpr(Equation))
   LawReply = Type(Exponent = 1 & Named = "Bool" & Types = List(Type)())
-    when First(NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))) = Nothing
-      | IsTrying(Expr = Upshot(Equation)) = False
+    when First(NamedTasks(PassageTasks & Title = ExprTitle(Expr = LeftExpr(Equation)))) = Nothing
+      | IsTrying(Expr = RightExpr(Equation)) = False
 
 Equation & PassageTasks -> ReadingTasks
   ReadingTasks = Filtered(
-    NamedTasks(PassageTasks & Title = Gist(Expr = Tenor(Equation)))
-    & Length(Intake(Task)) = 1
+    NamedTasks(PassageTasks & Title = ExprTitle(Expr = LeftExpr(Equation)))
+    & Length(InputTypes(Task)) = 1
   )
 
 Equation -> EquationNames
   EquationNames = AllNames(
     BoundNames = List(Text)()
-    & Expressions = (Expr(Tenor(Equation)) then Expr(Upshot(Equation)))
+    & Expressions = (Expr(LeftExpr(Equation)) then Expr(RightExpr(Equation)))
     & FreeNames = Map(Text & PlaceCount)()
   )
 
@@ -141,11 +141,11 @@ Expr -> AskedArguments
   AskedArguments = Arguments(Call) when First(Steps(Expr)) = Nothing & Operand(Expr) = Call
   AskedArguments = List(Expr(Expr & Steps = List(Step)()))
     when First(Steps(Expr)) = Step
-      & Length(Holdings(Step)) = 0
+      & Length(HeldExprs(Step)) = 0
       & Length(Steps(Expr)) = 1
       & Step = (Call | Method)
   AskedArguments = List(Expr)()
-    when (Length(Holdings(Step)) != 0 | Length(Steps(Expr)) != 1 | Step != (Call | Method))
+    when (Length(HeldExprs(Step)) != 0 | Length(Steps(Expr)) != 1 | Step != (Call | Method))
       & First(Steps(Expr)) = Step
   AskedArguments = List(Expr)() when First(Steps(Expr)) = Nothing & Operand(Expr) != Call
 
@@ -155,7 +155,7 @@ Expr -> IsLoneText
 
 Expr -> IsTrying
   IsTrying
-    = (IsAnyTrying(Expressions = Holdings(Operand(Expr)))
+    = (IsAnyTrying(Expressions = HeldExprs(Operand(Expr)))
          | Length(Filtered(Steps(Expr) & IsTryingStep(Step))) != 0)
 
 ExprNames = FreeNames
@@ -208,7 +208,7 @@ HeaderTypes & PlaceCount & Text -> NamedType
 HeldBounds = LetterBounds
 HeldNames = List(Text)
 InputNames = FreeNames
-InputTenor = Tenor
+InputTenor = LeftExpr
 IsAnyTrying = Bool
 IsLettered = Bool
 
@@ -447,7 +447,7 @@ Statements -> PassageTasks
   )
 
 Step -> IsTryingStep
-  IsTryingStep = (IsAnyTrying(Expressions = Holdings(Step)) | Step = Try)
+  IsTryingStep = (IsAnyTrying(Expressions = HeldExprs(Step)) | Step = Try)
 
 StepNames = FreeNames
 

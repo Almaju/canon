@@ -1,130 +1,118 @@
-Appraisal & Behest & Calyces & EntryTypes & Genre & IsHolder & IsKnot & Maxim & RootType & StrandPlace & Twists & TypeFacts & VariantSlots from solved.orchard
-Bay & Bays & Bundle & Bundles & Foremost & Intake & Lead & Task from solved
+EntryTypes & Goal & GroupWords & IsGroup & IsHolder & Meaning & MeaningKind & RootType & TaskGoal & TypeFacts & TypeNames & VariantSlots & WordPlace from solved.orchard
+FirstIndex & FirstType & Index & Indexes & InputTypes & PackedTerm & PackedTerms & Task from solved
 Parameter & Stem & Type & Types from canonc
 Texts from written
 Title from kinds
 
-Appraisal & Texts & TypeFacts -> LawSeam
-  LawSeam = Seam(
-    FixedText = ""
-    & Genre = "atom"
-    & Stitches = List(
-        Stitch(
-          Bays = (List(NameSpot(Text = Bundle(Bay = 1 & Bundles = Wreath(Appraisal)) & Texts))
-             then StrandPlace(
-                    Text = Bundle(Bay = 2 & Bundles = Wreath(Appraisal))
-                    & Texts = Calyces(Types = EntryTypes(TypeFacts))
-                  ))
-          & IsKnotted = False
+CarrierSpots = Indexes
+
+CarrierSpots & Goal & IsSorting & Task & TypeFacts -> OpRule
+  InputNames = TypeNames(Types = InputTypes(Task))
+  OpRule = WordRule(
+    HitAnswer = LawAnswer(Meaning(Goal) & Texts = InputNames & TypeFacts)
+    & ItemSpan = Length(EntryTypes(TypeFacts)) + 1
+    & IsSorting
+    & KeyInput = FirstIndex(
+        Indexes = Filtered(
+          Indexes(Index = Length(InputTypes(Task)))
+          & Contains(Contained = Index & CarrierSpots) = False
         )
       )
+    & KeyShift = Index(Goal)
+    & MeaningKind = RuleKind(Goal)
+    & MissAnswer = PlainAnswer(Goal & Task & TypeFacts)
+    & WordInput = FirstIndex(Indexes = CarrierSpots)
   )
-    when Genre(Appraisal) = "maybe" & Length(Wreath(Appraisal)) != 0
-  LawSeam = Seam(
-    FixedText = ""
-    & Genre = "word"
-    & Stitches = List(Wreath(Appraisal) & (Text -> Stitch = LawStitch(Text & Texts)))
-  )
-    when Genre(Appraisal) = "list"
-  LawSeam = Seam(
-    FixedText = FlagSign(Text = Bundle(Bay = 1 & Bundles = Wreath(Appraisal)))
-    & Genre = "fixed"
-    & Stitches = List()
-  )
-    when Genre(Appraisal) != ("list" | "maybe")
-  LawSeam = Seam(FixedText = "" & Genre = "fixed" & Stitches = List())
-    when Genre(Appraisal) = "maybe" & Length(Wreath(Appraisal)) = 0
-
-Bay & Task -> InputStem
-  InputStem = Stem(Named(Type = Lead(Types = Skipped(Intake(Task) & Bay - 1))))
-
-Behest & TypeFacts -> SearchOp
-  CarrierSpots = Filtered(
-    Bays(Bay = Length(Intake(Task(Behest))))
-    & IsHolder(Title = InputStem(Bay & Task(Behest)) & TypeFacts)
-  )
-  IsSorting = IsKeyed(Task(Behest) & TypeFacts)
-  SearchOp = SearchOp(
-    CarrierSpots
-    & IsAsking = (Genre(Maxim(Behest)) = "query")
-    & IsSorting
-    & Maxim(Behest)
-    & Task(Behest)
-    & WordRule = OpRule(CarrierSpots & IsSorting & Maxim(Behest) & Task(Behest) & TypeFacts)
-  )
-
-CarrierSpots = Bays
-
-CarrierSpots & IsSorting & Maxim & Task & TypeFacts -> OpRule
-  InputNames = Calyces(Types = Intake(Task))
+    when MeaningKind(Goal) != "query"
   OpRule = WordRule(
-    Genre = "query"
-    & HitSeam = LawSeam(Appraisal(Maxim) & Texts = InputNames & TypeFacts)
-    & IsSorting
+    HitAnswer = LawAnswer(Meaning(Goal) & Texts = InputNames & TypeFacts)
     & ItemSpan = Length(EntryTypes(TypeFacts)) + 1
-    & KeyInput = Foremost(
-        Bays = Filtered(
-          Bays(Bay = Length(Intake(Task)))
-          & Contains(Contained = Bay & CarrierSpots) = False
+    & IsSorting
+    & KeyInput = FirstIndex(
+        Indexes = Filtered(
+          Indexes(Index = Length(InputTypes(Task)))
+          & Contains(Contained = Index & CarrierSpots) = False
         )
       )
     & KeyShift = Maximum(SortPlace(TypeFacts) & 1)
-    & MissSeam = LawSeam(Appraisal = Fallow(Maxim) & Texts = InputNames & TypeFacts)
-    & WordInput = Foremost(Bays = CarrierSpots)
+    & MeaningKind = "query"
+    & MissAnswer = LawAnswer(Meaning = MissMeaning(Goal) & Texts = InputNames & TypeFacts)
+    & WordInput = FirstIndex(Indexes = CarrierSpots)
   )
-    when Genre(Maxim) = "query"
-  OpRule = WordRule(
-    Genre = RuleGenre(Maxim)
-    & HitSeam = LawSeam(Appraisal(Maxim) & Texts = InputNames & TypeFacts)
-    & IsSorting
-    & ItemSpan = Length(EntryTypes(TypeFacts)) + 1
-    & KeyInput = Foremost(
-        Bays = Filtered(
-          Bays(Bay = Length(Intake(Task)))
-          & Contains(Contained = Bay & CarrierSpots) = False
-        )
-      )
-    & KeyShift = Bay(Maxim)
-    & MissSeam = PlainSeam(Maxim & Task & TypeFacts)
-    & WordInput = Foremost(Bays = CarrierSpots)
-  )
-    when Genre(Maxim) != "query"
+    when MeaningKind(Goal) = "query"
 
 FlagSign = Text
+
+Goal & Task & TypeFacts -> PlainAnswer
+  PlainAnswer = LawAnswer(Meaning(Goal) & Texts = TypeNames(Types = InputTypes(Task)) & TypeFacts)
+    when MeaningKind(Goal) != "make"
+  PlainAnswer = WordAnswer(
+    FixedText = ""
+    & MeaningKind = "word"
+    & WordParts = MadeParts(
+        Title = PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning(Goal)))
+        & TypeFacts
+        & Types = InputTypes(Task)
+      )
+  )
+    when MeaningKind(Goal) = "make"
+
+Goal -> RuleKind
+  RuleKind = "seam" when MeaningKind(Goal) = ("make" | "word")
+  RuleKind = MeaningKind(Goal) when MeaningKind(Goal) != ("make" | "word")
+
+Index & Task -> InputStem
+  InputStem = Stem(Named(Type = FirstType(Types = Skipped(InputTypes(Task) & Index - 1))))
+
 InputNames = List(Text)
 InputStem = Title
 IsAsking = Bool
 IsKeyed = Bool
 IsSorting = Bool
-LawSeam = Seam
-LawStitch = Stitch
-MadeStitches = Stitches
+LawAnswer = WordAnswer
+LawPart = WordPart
+MadeParts = WordParts
 
-Maxim & Task & TypeFacts -> PlainSeam
-  PlainSeam = LawSeam(Appraisal(Maxim) & Texts = Calyces(Types = Intake(Task)) & TypeFacts)
-    when Genre(Maxim) != "make"
-  PlainSeam = Seam(
+Meaning & Texts & TypeFacts -> LawAnswer
+  LawAnswer = WordAnswer(
     FixedText = ""
-    & Genre = "word"
-    & Stitches = MadeStitches(
-        Title = Bundle(Bay = 1 & Bundles = Wreath(Appraisal(Maxim)))
-        & TypeFacts
-        & Types = Intake(Task)
+    & MeaningKind = "atom"
+    & WordParts = List(
+        WordPart(
+          Indexes = (List(
+               NameSpot(Text = PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning)) & Texts)
+             )
+             then WordPlace(
+                    Text = PackedTerm(Index = 2 & PackedTerms = EntryWords(Meaning))
+                    & Texts = TypeNames(Types = EntryTypes(TypeFacts))
+                  ))
+          & IsGrouped = False
+        )
       )
   )
-    when Genre(Maxim) = "make"
+    when Length(EntryWords(Meaning)) != 0 & MeaningKind(Meaning) = "maybe"
+  LawAnswer = WordAnswer(
+    FixedText = ""
+    & MeaningKind = "word"
+    & WordParts = List(EntryWords(Meaning) & (Text -> WordPart = LawPart(Text & Texts)))
+  )
+    when MeaningKind(Meaning) = "list"
+  LawAnswer = WordAnswer(
+    FixedText = FlagSign(Text = PackedTerm(Index = 1 & PackedTerms = EntryWords(Meaning)))
+    & MeaningKind = "fixed"
+    & WordParts = List()
+  )
+    when MeaningKind(Meaning) != ("list" | "maybe")
+  LawAnswer = WordAnswer(FixedText = "" & MeaningKind = "fixed" & WordParts = List())
+    when Length(EntryWords(Meaning)) = 0 & MeaningKind(Meaning) = "maybe"
 
-Maxim -> RuleGenre
-  RuleGenre = "seam" when Genre(Maxim) = ("make" | "word")
-  RuleGenre = Genre(Maxim) when Genre(Maxim) != ("make" | "word")
-
-NameSpot = Bay
+NameSpot = Index
 OpRule = WordRule
-PlainSeam = Seam
-RuleGenre = Genre
-SearchOp = CarrierSpots & IsAsking & IsSorting & Maxim & Task & WordRule
+PlainAnswer = WordAnswer
+RuleKind = MeaningKind
+SearchOp = CarrierSpots & Goal & IsAsking & IsSorting & Task & WordRule
 SearchOps = List(SearchOp)
-SlotStitch = Stitch
+SlotPart = WordPart
 SortStem = Text
 
 Task & TypeFacts -> IsKeyed
@@ -140,35 +128,53 @@ Task & TypeFacts -> IsKeyed
     Named(
       Type = RootType(
         Lexicon(TypeFacts)
-        & Type = Lead(Types = Skipped(EntryTypes(TypeFacts) & SortPlace(TypeFacts) - 1))
+        & Type = FirstType(Types = Skipped(EntryTypes(TypeFacts) & SortPlace(TypeFacts) - 1))
       )
     )
   )
 
-Text & Texts -> LawStitch
-  LawStitch = Stitch(Bays = List(NameSpot(Text & Texts)) & IsKnotted = False)
-    when IsKnot(Text) = False
-  LawStitch = Stitch(Bays = List(Twists(Text) & (Text -> Bay = NameSpot(Text & Texts))) & IsKnotted = True)
-    when IsKnot(Text)
+TaskGoal & TypeFacts -> SearchOp
+  CarrierSpots = Filtered(
+    Indexes(Index = Length(InputTypes(Task(TaskGoal))))
+    & IsHolder(Title = InputStem(Index & Task(TaskGoal)) & TypeFacts)
+  )
+  IsSorting = IsKeyed(Task(TaskGoal) & TypeFacts)
+  SearchOp = SearchOp(
+    CarrierSpots
+    & IsAsking = (MeaningKind(Goal(TaskGoal)) = "query")
+    & IsSorting
+    & Goal(TaskGoal)
+    & Task(TaskGoal)
+    & WordRule = OpRule(CarrierSpots & IsSorting & Goal(TaskGoal) & Task(TaskGoal) & TypeFacts)
+  )
+
+Text & Texts -> LawPart
+  LawPart = WordPart(
+    Indexes = List(GroupWords(Text) & (Text -> Index = NameSpot(Text & Texts)))
+    & IsGrouped = True
+  )
+    when IsGroup(Text)
+  LawPart = WordPart(Indexes = List(NameSpot(Text & Texts)) & IsGrouped = False)
+    when IsGroup(Text) = False
 
 Text & Texts -> NameSpot
   NameSpot = 1 when Text = ("A" | "Less")
   NameSpot = 2 when Text = "Equal"
   NameSpot = 3 when Text = ("B" | "Greater")
-  NameSpot = StrandPlace(Text & Texts) + 3 when Text != ("A" | "B" | "Equal" | "Greater" | "Less")
+  NameSpot = WordPlace(Text & Texts) + 3 when Text != ("A" | "B" | "Equal" | "Greater" | "Less")
 
 Text -> FlagSign
   FlagSign = "$" when Text != "True"
   FlagSign = "%" when Text = "True"
 
-Title & TypeFacts & Types -> MadeStitches
-  MadeStitches = List(VariantSlots(Title & TypeFacts) & (Type -> Stitch = SlotStitch(Type & TypeFacts & Types)))
+Title & TypeFacts & Types -> MadeParts
+  MadeParts = List(VariantSlots(Title & TypeFacts) & (Type -> WordPart = SlotPart(Type & TypeFacts & Types)))
 
-Type & TypeFacts & Types -> SlotStitch
-  SlotStitch = Stitch(
-    Bays = List(EntryTypes(TypeFacts) & (Type -> Bay = TypeSpot(Type & Types) + 3))
-    & IsKnotted = True
+Type & TypeFacts & Types -> SlotPart
+  SlotPart = WordPart(
+    Indexes = List(EntryTypes(TypeFacts) & (Type -> Index = TypeSpot(Type & Types) + 3))
+    & IsGrouped = True
   )
     when Stem(Named(Type)) = ""
-  SlotStitch = Stitch(Bays = List(TypeSpot(Type & Types) + 3) & IsKnotted = False)
+  SlotPart = WordPart(Indexes = List(TypeSpot(Type & Types) + 3) & IsGrouped = False)
     when Stem(Named(Type)) != ""

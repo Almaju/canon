@@ -7,7 +7,7 @@ Source & Title -> Packing | Unread
   Packing = Packed(
     Expr(
       Coerced(
-        Expr = Worded(Title = "Given")
+        Expr = WordExpr(Title = "Given")
         & Kind = Simple(Title = "Given")
         & Node(Word = "Given")
         & Setting
@@ -18,9 +18,9 @@ Source & Title -> Packing | Unread
   Setting = Setting(
     Glossary(Items(Parsed(Source)))
     & Goal = List()
+    & IsConverting = False
     & IsLaw = False
     & IsProperty = False
-    & IsTelling = False
     & Title = ""
   )
 

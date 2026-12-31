@@ -1,0 +1,52 @@
+Applied & Head & ItemKind & Kind & Kinds & Title & Wanted from kinds
+Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps from canonc
+Node from written
+
+EachConverted = Translated
+
+Expr & Kind & Node & Setting & Wanted -> EachConverted
+  EachConverted = Translated(
+    Expr = Piped(
+      Arguments = List(
+        Expr(
+          Operand(
+            Arrow = Arrow(
+              Body = List(Expr(ItemCoerced))
+              & Inputs = List(KindType(Kind = GivenItem))
+              & Parameters = List()
+              & Type = KindType(Kind = ItemTarget)
+            )
+          )
+          & Steps = List()
+        )
+      )
+      & Expr
+      & Title = "List"
+    )
+    & Kind = Applied(Kinds = List(ItemTarget) & Title = "List")
+    & Traces(ItemCoerced)
+  )
+    when IsEachCase(Kind = GivenItem & Setting & Wanted = ItemTarget)
+  EachConverted = Translated(Expr & Kind & Traces = List())
+    when IsEachCase(Kind = GivenItem & Setting & Wanted = ItemTarget) = False
+  GivenItem = ItemKind(Glossary(Setting) & Kind)
+  ItemCoerced = Coerced(
+    Expr = WordExpr(Title = Cored(Title = Title(Head(Kind = GivenItem))))
+    & Kind = GivenItem
+    & Node
+    & Setting
+    & Wanted = ItemTarget
+  )
+  ItemTarget = ItemKind(Glossary(Setting) & Kind = Wanted)
+
+GivenItem = Kind
+IsEachCase = Bool
+ItemCoerced = Coerced
+ItemTarget = Kind
+
+Kind & Setting & Wanted -> IsEachCase
+  IsEachCase
+    = (FitName(Glossary(Setting) & Kind & Wanted) = "outright"
+         & Head(Kind) != ""
+         & IsCase(Kind & Setting & Wanted)
+         & Kind != Kind(Wanted))

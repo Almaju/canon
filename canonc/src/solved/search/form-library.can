@@ -1,0 +1,79 @@
+Index & Indexes & Refusal from solved
+TypeFacts from solved.orchard
+
+BarredSpots = Indexes
+FormLibrary = SolvedLibrary
+
+Index & Indexes & SolvedOps -> IsResting
+  IsResting
+    = (Contains(Contained = Index & Indexes)
+         | Length(Filtered(Indexes & Contains(Contained = "{Index}" & RestingCalls))) != 0)
+  RestingCalls = SpotCalls(Index & SolvedOps)
+
+Index & SolvedOps & TypeFacts -> LighterPrograms | Refusal
+  LighterPrograms = List() when IsHeavy(Index & SolvedOps) = False
+  LighterPrograms = ProvenPrograms(
+    NestingSpot = 1
+    & RawGroups = LabelledGroups(SearchOp(NthSolved(Index & SolvedOps)) & TypeFacts)
+    & SearchAsk = SearchAsk(
+        BarredOps = BarredSpots(Indexes = List(Index) & SolvedOps)
+        & SelfOp = SearchOp(NthSolved(Index & SolvedOps))
+        & SolvedOps
+        & TypeFacts
+      )
+  )
+    when IsHeavy(Index & SolvedOps)
+
+Index & SolvedOps & TypeFacts -> SolvedByForm | Refusal
+  LighterPrograms = LighterPrograms(Index & SolvedOps & TypeFacts)
+  SolvedByForm = SolvedByForm(
+    Index = Index + 1
+    & SolvedOps = (Taken(SolvedOps & Index - 1)
+         then SolvedOp(NthSolved(Index & SolvedOps) & FoundProgram)
+         then Skipped(SolvedOps & Index))
+    & TypeFacts
+  )
+    when First(LighterPrograms) = FoundProgram & Index <= Length(SolvedOps)
+  SolvedByForm = SolvedByForm(Index = Index + 1 & SolvedOps & TypeFacts)
+    when First(LighterPrograms) = Nothing & Index <= Length(SolvedOps)
+  SolvedByForm = SolvedOps when Index > Length(SolvedOps)
+
+Index & SolvedOps -> IsHeavy
+  IsHeavy
+    = (IsAsking(SearchOp(NthSolved(Index & SolvedOps))) = False
+         & IsRecurring(Index & SolvedOps)
+         & Length(
+             Filtered(
+               Indexes(Index = Length(SolvedOps))
+               & (Contains(Contained = "{Index}" & OwnCalls) & IsRecurring(Index & SolvedOps))
+             )
+           ) != 0)
+  OwnCalls = SpotCalls(Index & SolvedOps)
+
+Index & SolvedOps -> IsRecurring
+  IsRecurring = Contains(Contained = "call" & SpotCalls(Index & SolvedOps))
+
+Indexes & SolvedOps -> BarredSpots
+  BarredSpots = BarredSpots(Indexes = RestingSpots & SolvedOps)
+    when Length(Indexes = RestingSpots) != Length(Indexes)
+  BarredSpots = Indexes when Length(Indexes = RestingSpots) = Length(Indexes)
+  RestingSpots = Filtered(Indexes(Index = Length(SolvedOps)) & IsResting(Index & Indexes & SolvedOps))
+
+IsHeavy = Bool
+IsRecurring = Bool
+IsResting = Bool
+LighterPrograms = FoundPrograms
+OwnCalls = OpCalls
+RestingCalls = OpCalls
+RestingSpots = Indexes
+
+SearchOps & TypeFacts -> FormLibrary | Refusal
+  FormLibrary = RoundLibrary when Length(SearchOps(SolvedLibrary = RoundLibrary)) != 0
+  FormLibrary = SolvedLibrary(
+    SearchOps = List()
+    & SolvedOps = SolvedByForm(Index = 1 & SolvedOps(SolvedLibrary = RoundLibrary) & TypeFacts)
+  )
+    when Length(SearchOps(SolvedLibrary = RoundLibrary)) = 0
+  RoundLibrary = RoundLibrary(SearchOps & SolvedOps = List() & TypeFacts)
+
+SolvedByForm = SolvedOps

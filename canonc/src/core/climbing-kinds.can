@@ -1,0 +1,36 @@
+Form & Glossary & InnerKinds & Kind & Kinds & Root & Wanted from kinds
+
+ClimbingKinds = Kinds
+
+Glossary & Kind & Wanted -> ClimbingKinds
+  ClimbingKinds = List()
+    when IsCaseOfWanted(Glossary & Kind & Wanted) | IsSeveral(Glossary & Kind) = False
+  ClimbingKinds = Possibilities(Glossary & Kind)
+    when IsCaseOfWanted(Glossary & Kind & Wanted) = False & IsSeveral(Glossary & Kind)
+
+Glossary & Kind & Wanted -> IsCaseOfWanted
+  IsCaseOfWanted
+    = (IsNamedType(Glossary & Kind)
+         & Length(
+             Filtered(
+               WantedChoices(Glossary & Wanted)
+               & (FitName(Glossary & Kind = OuterKind & Wanted = Kind) = "outright"
+                    & Form(Kind = Root(Glossary & Kind)) = "cases")
+             )
+           ) != 0)
+  OuterKind = Kind
+
+Glossary & Kind -> IsSeveral
+  IsSeveral = (Form(Kind = Root(Glossary & Kind)) = "outcomes")
+
+Glossary & Kind -> Possibilities
+  Possibilities = InnerKinds(Kind = Root(Glossary & Kind))
+
+Glossary & Wanted -> WantedChoices
+  WantedChoices = List(Kind(Wanted)) when IsSeveral(Glossary & Kind = Wanted) = False
+  WantedChoices = Possibilities(Glossary & Kind = Wanted) when IsSeveral(Glossary & Kind = Wanted)
+
+IsCaseOfWanted = Bool
+IsSeveral = Bool
+Possibilities = Kinds
+WantedChoices = Kinds

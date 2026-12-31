@@ -1,0 +1,98 @@
+Item & Nth from canonc
+
+Arrow -> IsLibraryExport
+  IsLibraryExport = StartsWith(Text = Text(Named(Type(Arrow))) & "Dock@")
+
+Arrow -> IsProbe
+  IsProbe = (Length(Inputs(Arrow)) = 1 & Named(Type(Arrow)) = "Answer" & Named(Type) = "Unit")
+    when First(Inputs(Arrow)) = Type
+  IsProbe = False when First(Inputs(Arrow)) = Nothing
+
+Assembly & Catalog & Items -> LiveAssembly | Failure
+  LiveAssembly = CheckedAssembly(
+    Assembly
+    & LiveMarks = LiveFunctions(
+        Calls = Callees(Skipped(Bodies(Assembly) & 1))
+        & BodyFailures(Assembly)
+        & Roots(Catalog & Index = 56 & Nth = 1 & Items)
+      )
+    & Nth = 1
+  )
+
+Assembly & LiveMarks & Nth -> CheckedAssembly | Failure
+  CheckedAssembly = Assembly(
+    Assembly
+    & Bodies = WithStubs(Bodies(Assembly) & Nth = 1 & LiveMarks & StubbedBodies = List())
+  )
+    when At(BodyFailures(Assembly) & Nth) = Nothing
+  CheckedAssembly = CheckedAssembly(Assembly & Nth = Nth + 1 & LiveMarks)
+    when (At(LiveMarks & Nth) != True | Length(Text) <= 0) & At(BodyFailures(Assembly) & Nth) = Text
+  Failure = Text
+    when At(BodyFailures(Assembly) & Nth) = Text & At(LiveMarks & Nth) = True & Length(Text) > 0
+
+Bodies & LiveMarks & Nth & StubbedBodies -> WithStubs
+  WithStubs = StubbedBodies when At(Bodies & Nth) = Nothing
+  WithStubs = WithStubs(
+    Bodies
+    & Nth = Nth + 1
+    & LiveMarks
+    & StubbedBodies = (StubbedBodies then List(3 then 0 then 0 then 11))
+  )
+    when At(Bodies & Nth) = Code & At(LiveMarks & Nth - 1) != True & Nth != 1
+  WithStubs = WithStubs(Bodies & Nth = Nth + 1 & LiveMarks & StubbedBodies = (StubbedBodies then List(Code)))
+    when (At(LiveMarks & Nth - 1) = True | Nth = 1) & At(Bodies & Nth) = Code
+
+BodyFailures & Calls & Roots -> LiveFunctions
+  LiveFunctions = Folded(
+    Roots
+    & LiveMarks = List(BodyFailures & (Text -> Bool = False))
+    & (Int & LiveMarks -> LiveMarks = LiveMarks(Calls & Index = Int & VisitedMarks = LiveMarks))
+  )
+    when Length(Roots) != 0
+  LiveFunctions = List(BodyFailures & (Text -> Bool = True)) when Length(Roots) = 0
+
+Calls = List(Callees)
+
+Calls & Index & VisitedMarks -> LiveMarks
+  LiveMarks = Folded(
+    Callees
+    & LiveMarks = (Taken(VisitedMarks & Index - 56) then True then Skipped(VisitedMarks & Index - 55))
+    & (Int & LiveMarks -> LiveMarks = LiveMarks(Calls & Index = Int & VisitedMarks = LiveMarks))
+  )
+    when At(Calls & Index - 55) = Callees & At(VisitedMarks & Index - 55) != True & Index >= 56
+  LiveMarks = VisitedMarks
+    when At(Calls & Index - 55) = Nothing & At(VisitedMarks & Index - 55) != True & Index >= 56
+  LiveMarks = VisitedMarks when At(VisitedMarks & Index - 55) = True | Index < 56
+
+Catalog & Index & Items & Nth -> Roots
+  Role = Role(Arrow & ModelName(Catalog & Items))
+  Roots = Index then Roots(Catalog & Index = Index + 1 & Nth = Nth + 1 & Items)
+    when (IsHandler(Arrow)
+         | IsLibraryExport(Arrow)
+         | IsProbe(Arrow)
+         | Named(Type(Arrow)) = ("Flow@Sent" | "Run")
+         | Role > 0)
+      & At(Items & Nth) = Item
+      & Item = Arrow
+  Roots = List() then Roots(Catalog & Index = Index + 1 & Nth = Nth + 1 & Items)
+    when At(Items & Nth) = Item
+      & IsHandler(Arrow) = False
+      & IsLibraryExport(Arrow) = False
+      & IsProbe(Arrow) = False
+      & Item = Arrow
+      & Named(Type(Arrow)) != ("Flow@Sent" | "Run")
+      & Role <= 0
+  Roots = List() when At(Items & Nth) = Nothing
+  Roots = Roots(Catalog & Nth = Nth + 1 & Index & Items)
+    when At(Items & Nth) = Item & Item = (Signature | Typedef)
+
+CheckedAssembly = Assembly
+IsLibraryExport = Bool
+IsProbe = Bool
+LiveAssembly = Assembly
+LiveFunctions = LiveMarks
+LiveMarks = List(Bool)
+Roots = List(Int)
+StubbedBodies = Bodies
+VisitedMarks = LiveMarks
+WithStubs = Bodies

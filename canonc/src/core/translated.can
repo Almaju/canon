@@ -1,0 +1,22 @@
+Expr from canonc
+Kind from kinds
+Node & Passage from written
+State & Telling & Tellings from decision
+
+Node & Setting & State -> Translated
+  NodeTranslated = NodeTranslated(Node & Setting & State)
+  Tellings = Filtered(Tellings(State) & Node(Telling) = Node)
+  Translated = Translated(
+    NodeTranslated
+    & Traces = (OwnTraces(Node & Traces(NodeTranslated)) then Origin(Expr(NodeTranslated) & Node))
+  )
+    when At(Tellings & Length(Tellings)) = Nothing
+  Translated = Translated(Expr(Telling) & Kind(Telling) & Traces = List())
+    when At(Tellings & Length(Tellings)) = Telling
+
+Node & Traces -> OwnTraces
+  OwnTraces = Filtered(Traces & Trace != Climbing) when Node = Passage
+  OwnTraces = Traces when Node != Passage
+
+OwnTraces = Traces
+Translated = Expr & Kind & Traces

@@ -1,0 +1,94 @@
+Equation & Statement & Statements & Texts from core
+Item from canonc
+Mark from written
+
+BlameWith = BlamedLaw
+BlamedLaw = Message & Rank
+
+BlamedLaw & Rank & Statement -> BlameWith
+  BlameWith = BlamedLaw when IsNamedIn = False
+  BlameWith = BlamedLaw(BlamedLaw & Message = WithThisLaw(Rank & Message(BlamedLaw)))
+    when IsNamedIn & Rank(BlamedLaw) != 0 & Statement = Item
+  BlameWith = BlamedLaw(Rank & Message = WithThisLaw(Rank & Message(BlamedLaw)))
+    when ((Rank(BlamedLaw) = 0 & Statement = Item) | Statement = Equation) & IsNamedIn
+  IsNamedIn = Contains(Message(BlamedLaw) & Separator = Text(LawMark(Rank)))
+
+BlamedLaw & Rank & Statements -> BlameWith
+  BlameWith = BlameWith(
+    BlamedLaw = BlameWith(BlamedLaw & Rank & Statement)
+    & Rank = Rank + 1
+    & Statements = Skipped(Statements & 1)
+  )
+    when First(Statements) = Statement
+  BlameWith = BlamedLaw when First(Statements) = Nothing
+
+IsInsideQuotes = Bool
+
+IsInsideQuotes & Text -> QuotedWord
+  QuotedWord = "`{WordAlone}`{Substring(Text & From = Length(WordAlone) + 1 & To = Length(Text))}"
+    when "A" <= WordAlone < "[" & IsInsideQuotes = False
+  QuotedWord = Text when IsInsideQuotes | WordAlone < "A" | WordAlone >= "["
+  WordAlone = WordAlone(Text)
+
+IsInsideQuotes & Texts -> QuotedWords
+  IsOpeningQuotes = (Remainder(Length(Split(Separator = "`" & Text)) + Length(Split(Separator = "\"" & Text)) & 2)
+     = 1)
+    when First(Texts) = Text
+  QuotedWords
+    = QuotedWord(IsInsideQuotes & Text)
+        then QuotedWords(IsInsideQuotes & Texts = Skipped(Texts & 1))
+    when First(Texts) = Text & IsOpeningQuotes = False
+  QuotedWords
+    = QuotedWord(IsInsideQuotes & Text)
+        then QuotedWords(IsInsideQuotes = (IsInsideQuotes = False) & Texts = Skipped(Texts & 1))
+    when First(Texts) = Text & IsOpeningQuotes
+  QuotedWords = List() when First(Texts) = Nothing
+
+IsNamedIn = Bool
+IsOpeningQuotes = Bool
+Message = Text
+
+Message & Rank -> WithThisLaw
+  WithThisLaw = JoinedTexts(
+    Mark = "this law"
+    & PackedTerms = Split(
+        Separator = Text(LawMark(Rank))
+        & Text = JoinedTexts(
+            Mark = ""
+            & PackedTerms = Split(Separator = "{LawMark(Rank)}: " & Text = Message)
+          )
+      )
+  )
+
+QuotedWord = Text
+QuotedWords = Texts
+
+Refusal & Statements -> LawRefusal
+  BlamedLaw = BlameWith(BlamedLaw = BlamedLaw(Message = Refusal & Rank = 0) & Rank = 1 & Statements)
+  LawRefusal = LawRefusal(
+    Rank(BlamedLaw)
+    & Message = JoinedTexts(
+        Mark = " "
+        & PackedTerms = QuotedWords(
+            IsInsideQuotes = False
+            & Texts = Split(Separator = " " & Text = Message(BlamedLaw))
+          )
+      )
+  )
+
+Text -> WordAlone
+  WordAlone = Text
+    when EndsWith(Text & ")") = False
+      & EndsWith(Text & ",") = False
+      & EndsWith(Text & ".") = False
+      & EndsWith(Text & ":") = False
+      & EndsWith(Text & ";") = False
+  WordAlone = WordAlone(Text = Substring(Text & From = 1 & To = Length(Text) - 1))
+    when EndsWith(Text & ")")
+      | EndsWith(Text & ",")
+      | EndsWith(Text & ".")
+      | EndsWith(Text & ":")
+      | EndsWith(Text & ";")
+
+WithThisLaw = Message
+WordAlone = Text

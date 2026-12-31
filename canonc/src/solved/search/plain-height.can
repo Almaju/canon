@@ -1,6 +1,6 @@
-Bay from solved
+Index from solved
 
-Bay -> PlainHeight
-  PlainHeight = "{Sign(Bay)}{Sign(Bay)}"
+Index -> PlainHeight
+  PlainHeight = "{Sign(Index)}{Sign(Index)}"
 
 PlainHeight = Text

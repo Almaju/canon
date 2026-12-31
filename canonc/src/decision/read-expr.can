@@ -1,5 +1,5 @@
 Arrow & Call & Datum & Decimal & Expr & Markup & Number & Quoted & Template & Word from canonc
-Cored & Worded from core
+Cored & WordExpr from core
 Title from kinds
 
 ReadExpr = Expr
@@ -7,7 +7,7 @@ Spelling = Text
 
 State & Title -> ReadExpr
   ReadExpr = Expr(Reading) when Reading(State & Title) = Reading
-  ReadExpr = Worded(Title = Cored(Title)) when Reading(State & Title) = Nothing
+  ReadExpr = WordExpr(Title = Cored(Title)) when Reading(State & Title) = Nothing
 
 State & Title -> Spelling
   Spelling = Cored(Title)

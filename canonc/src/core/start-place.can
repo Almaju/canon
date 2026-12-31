@@ -1,0 +1,127 @@
+AnswerName & FirstKind & Form & Glossary & Head & InputKinds & IsLetter & IsPrimitive & Kind & Kinds & Known & Pass & Portion & Root & Title from kinds
+Answers & Node & Nodes & Passage & Word from written
+
+Glossary & Kind -> HoldingSort
+  HoldingSort = "alone" when Head(Kind = KindRoot) != ("" | "List" | "Stream")
+  HoldingSort = "holding"
+    when (Form(Kind = KindRoot) != ("nothing" | "passing") & Head(Kind = KindRoot) = "")
+      | Head(Kind = KindRoot) = ("List" | "Stream")
+  HoldingSort = "none"
+    when Form(Kind = KindRoot) = ("nothing" | "passing") & Head(Kind = KindRoot) = ""
+  KindRoot = Root(Glossary & Kind)
+
+Glossary & Kinds -> HoldingPlace
+  HoldingPlace = 0 when First(Kinds) = Kind & HoldingSort(Glossary & Kind) = "none"
+  HoldingPlace = 0 when First(Kinds) = Nothing
+  HoldingPlace = 1 when First(Kinds) = Kind & HoldingSort(Glossary & Kind) = "holding"
+  HoldingPlace = NextPlace(Place = HoldingPlace(Glossary & Kinds = Skipped(Kinds & 1)))
+    when First(Kinds) = Kind & HoldingSort(Glossary & Kind) != ("holding" | "none")
+
+Glossary & OtherInputs & Passage -> IsUpdate
+  IsUpdate
+    = (Contains(Contained = Node(Word = "Nothing") & Nodes = Answers(Passage)) = False
+         & IsAnyNumbered(Passage) = False
+         & IsLetter(Title = OtherTitle) = False
+         & IsPrimitive(Title = OtherTitle) = False
+         & Length(InputKinds(Passage)) = 2
+         & Length(OtherInputs) = 1
+         & Length(
+             Portion(
+               Glossary
+               & Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage)))
+               & Title = OtherTitle
+             )
+           ) = 0
+         & OtherTitle != "")
+  OtherTitle = Title(Head(Kind = FirstKind(Kinds = Kind(Nodes = OtherInputs))))
+
+Glossary & Passage -> OtherInputPlace
+  OtherInputPlace = 0 when IsUpdate(Glossary & OtherInputs & Passage) = False
+  OtherInputPlace = 1
+    when First(OtherInputs) = First(Inputs(Passage)) & IsUpdate(Glossary & OtherInputs & Passage)
+  OtherInputPlace = 2
+    when First(OtherInputs) != First(Inputs(Passage)) & IsUpdate(Glossary & OtherInputs & Passage)
+  OtherInputs = OtherInputs(Passage)
+
+Glossary & Passage -> Rivals
+  Rivals = List(
+    Filtered(
+      Passes(Known(Title = Title(AnswerName(Passage)) & Vocabulary(Glossary)))
+      & Passage(Pass) != Passage
+    )
+    & (Pass -> InputTitles = InputTitles(Passage(Pass)))
+  )
+
+Glossary & Passage -> StartPlace
+  HoldingPlace = HoldingPlace(Glossary & Kinds = InputKinds(Passage))
+  InputTitles = InputTitles(Passage)
+  Rivals = Rivals(Glossary & Passage)
+  StartPlace = 0 when IsAnyNumbered(Passage)
+  StartPlace = HoldingPlace
+    when HoldingPlace != 0
+      & IsAnyNumbered(Passage) = False
+      & IsOpening(InputTitles & Place = HoldingPlace & Rivals)
+  StartPlace = OwnTitlePlace(InputTitles & Rivals)
+    when (HoldingPlace = 0 | IsOpening(InputTitles & Place = HoldingPlace & Rivals) = False)
+      & IsAnyNumbered(Passage) = False
+
+HoldingPlace = Int
+HoldingSort = Text
+InputTitles = List(Text)
+
+InputTitles & Place & Rivals -> IsOpening
+  IsOpening = (Contains(
+     Contained = Taken(Skipped(InputTitles & Place - 1) & 1)
+     & List(Rivals & (InputTitles -> InputTitles = Taken(InputTitles & 1)))
+   ) = False)
+
+InputTitles & Rivals -> OwnTitlePlace
+  OwnTitlePlace = 0 when IsOpening(InputTitles & Place = 1 & Rivals) | Length(InputTitles) < 2
+  OwnTitlePlace = UnsharedPlace(
+    InputTitles
+    & Shared = Folded(
+        Rivals
+        & Shared = List(Text)()
+        & (InputTitles & Shared -> Shared = Shared then InputTitles)
+      )
+  )
+    when IsOpening(InputTitles & Place = 1 & Rivals) = False & Length(InputTitles) >= 2
+
+InputTitles & Shared -> UnsharedPlace
+  UnsharedPlace = 0 when First(InputTitles) = Nothing
+  UnsharedPlace = 1 when Contains(Contained = Text & Shared) = False & First(InputTitles) = Text
+  UnsharedPlace = NextPlace(Place = UnsharedPlace(InputTitles = Skipped(InputTitles & 1) & Shared))
+    when Contains(Contained = Text & Shared) & First(InputTitles) = Text
+
+IsAnyNumbered = Bool
+IsOpening = Bool
+IsUpdate = Bool
+KindRoot = Kind
+NextPlace = Int
+OtherInputPlace = Int
+OtherInputs = List(Node)
+OtherTitle = Title
+OwnTitlePlace = Int
+
+Passage -> InputTitles
+  InputTitles = List(InputKinds(Passage) & (Kind -> Text = Head(Kind)))
+
+Passage -> IsAnyNumbered
+  IsAnyNumbered = (Length(Filtered(Inputs(Passage) & IsNumbered(Node))) != 0)
+
+Passage -> OtherInputs
+  OtherInputs = Filtered(
+    Inputs(Passage)
+    & Contains(Contained = Node & Nodes = Taken(Answers(Passage) & 1)) = False
+  )
+
+Place = Int
+
+Place -> NextPlace
+  NextPlace = 0 when Place = 0
+  NextPlace = Place + 1 when Place != 0
+
+Rivals = List(InputTitles)
+Shared = List(Text)
+StartPlace = Int
+UnsharedPlace = Int

@@ -1,0 +1,143 @@
+AcceptedShapes & FixedByte & NamedHole & NamesInSketch & ReadForm & Sketch & SketchPart & Sketches from solved.sketch
+Equation & Statement & Statements from core
+Item & Stem & Typedef from canonc
+Title from kinds
+
+AddedTypes = PrivateTypes
+FileStatements = List(Statements)
+
+FileStatements -> KnownTypes
+  KnownTypes = Folded(
+    FileStatements
+    & KnownTypes = Map(Text & KnownType)()
+    & (KnownTypes & Statements -> KnownTypes = WithKnown(KnownTypes & FileTypes(Statements)))
+  )
+
+FileTypes = KnownTypes
+
+FileTypes & KnownTypes -> WithKnown
+  WithKnown = Folded(
+    Keys(FileTypes)
+    & WithKnown = KnownTypes
+    & (Text & WithKnown -> WithKnown
+        WithKnown = Inserted(
+          Key = Text
+          & Map = WithKnown
+          & Value = OwnNamed(KnownTypes = FileTypes & KnownType & Title = Text)
+        )
+          when Value(Key = Text & Map = FileTypes) = KnownType
+        WithKnown = WithKnown when Value(Key = Text & Map = FileTypes) = Nothing
+      )
+  )
+
+HoleNamed = SketchPart
+IsAlreadyThere = Bool
+IsKnownElsewhere = Bool
+KnownType = Item & Limits & PrivateTypes & Sketches
+
+KnownType & KnownTypes & Title -> OwnNamed
+  OwnNamed = KnownType(
+    KnownType
+    & PrivateTypes = List(
+        WithPrivate(
+          KnownTypes
+          & PrivateTypes = List(PrivateType)()
+          & Remaining = NamesInSketch(Sketches(KnownType))
+          & Title
+        )
+        & (PrivateType -> PrivateType
+            = PrivateType(
+                PrivateType
+                & Sketches = SketchesNamed(KnownTypes & Sketches(PrivateType) & Title)
+              )
+          )
+      )
+    & Sketches = SketchesNamed(KnownTypes & Sketches(KnownType) & Title)
+  )
+
+KnownTypes = Map(Text & KnownType)
+
+KnownTypes & PrivateTypes & Remaining & Title -> WithPrivate
+  AddedTypes = AddedTypes(KnownTypes & PrivateTypes & Text & Title) when First(Remaining) = Text
+  WithPrivate = PrivateTypes when First(Remaining) = Nothing
+  WithPrivate = WithPrivate(
+    KnownTypes
+    & PrivateTypes = (PrivateTypes then AddedTypes)
+    & Remaining = (Skipped(Remaining & 1) then Remaining(AddedTypes))
+    & Title
+  )
+    when First(Remaining) = Text
+
+KnownTypes & PrivateTypes & Text & Title -> AddedTypes
+  AddedTypes = List(
+    PrivateType(Item(KnownType) & Limits(KnownType) & Sketches(KnownType) & Title = "{Title}{Text}")
+  )
+    when IsAlreadyThere = False & Text != Title & Value(Key = Text & Map = KnownTypes) = KnownType
+  AddedTypes = List()
+    when IsAlreadyThere | Text = Title | Value(Key = Text & Map = KnownTypes) = Nothing
+  IsAlreadyThere = Contains(
+    Contained = "{Title}{Text}"
+    & List(PrivateTypes & (PrivateType -> Text = Text(Title(PrivateType))))
+  )
+
+KnownTypes & SketchPart & Title -> HoleNamed
+  HoleNamed = SketchPart
+    when IsKnownElsewhere(KnownTypes & Text = Text(Title(NamedHole)) & Title) = False
+      & SketchPart = NamedHole
+  HoleNamed = SketchPart when SketchPart != NamedHole
+  HoleNamed = SketchPart(NamedHole(NamedHole & Title = "{Title}{Title(NamedHole)}"))
+    when IsKnownElsewhere(KnownTypes & Text = Text(Title(NamedHole)) & Title) & SketchPart = NamedHole
+
+KnownTypes & Sketches & Title -> SketchesNamed
+  SketchesNamed = List(
+    Sketches
+    & (Sketch -> Sketch
+        = List(Sketch & (SketchPart -> SketchPart = HoleNamed(KnownTypes & SketchPart & Title)))
+      )
+  )
+
+KnownTypes & Text & Title -> IsKnownElsewhere
+  IsKnownElsewhere = (Text != Title & Value(Key = Text & Map = KnownTypes) != Nothing)
+
+OwnNamed = KnownType
+PrivateType = Item & Limits & Sketches & Title
+PrivateTypes = List(PrivateType)
+
+PrivateTypes -> Remaining
+  Remaining = Folded(
+    PrivateTypes
+    & Remaining = List(Text)()
+    & (PrivateType & Remaining -> Remaining = Remaining then NamesInSketch(Sketches(PrivateType)))
+  )
+
+Remaining = PackedTerms
+SketchesNamed = Sketches
+
+Statements -> FileTypes
+  FileTypes = Folded(
+    Statements
+    & FileTypes = Map(Text & KnownType)()
+    & (FileTypes & Statement -> FileTypes
+        FileTypes = FileTypes
+          when Item = Typedef & Length(Types(Type(Typedef))) != 0 & Statement = Item
+        FileTypes = FileTypes when Item != Typedef & Statement = Item
+        FileTypes = FileTypes when Statement = Equation
+        FileTypes = Inserted(
+          Key = Text(Stem(Named(Type(Typedef))))
+          & Map = FileTypes
+          & Value = KnownType(
+              Item
+              & Limits(Statements & Title = Title(Stem(Named(Type(Typedef)))))
+              & PrivateTypes = List(PrivateType)()
+              & Sketches = Sketches(AcceptedShapes(Statements & Title = Title(Stem(Named(Type(Typedef))))))
+            )
+        )
+          when Item = Typedef & Length(Types(Type(Typedef))) = 0 & Statement = Item
+      )
+  )
+
+Statements -> KnownTypes
+  KnownTypes = KnownTypes(FileStatements = List(Statements))
+
+WithKnown = KnownTypes
+WithPrivate = PrivateTypes

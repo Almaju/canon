@@ -1,5 +1,5 @@
 Applied & Cases & FirstKind & Glossary & Inferred & Kind & Kinds & Mapping & Outcomes & Parts & Root & Simple & Title from kinds
-Barred & IsMissing & Refused from core
+IsMissing & RefusalTitle & Refusals from core
 Node & Nodes from written
 
 AcceptedOutcomes = Kinds
@@ -15,8 +15,8 @@ AnswerKinds & Glossary -> AcceptedOutcomes
 
 Glossary & Kind & Node & State -> IsLostKind
   IsLostKind
-    = ((Kind = Kind(Refusal(Kinds = Barred(Kinds = OutcomeKinds)))
-            & Length(Barred(Kinds = OutcomeKinds)) != 0)
+    = ((Kind = Kind(Refusal(Kinds = Refusals(Kinds = OutcomeKinds)))
+            & Length(Refusals(Kinds = OutcomeKinds)) != 0)
          | Kind = Nil)
     when OutcomeKinds(Glossary & Kind = UnaskedKind) = OutcomeKinds & Telling(Node & State) = Telling
   IsLostKind = False
@@ -32,7 +32,7 @@ Glossary & Kinds & State -> IsClimbing
   AcceptedOutcomes = AcceptedOutcomes(AnswerKinds(State) & Glossary)
   IsClimbing
     = (IsMissing(Kinds = AcceptedOutcomes) | IsMissing(Kinds) = False)
-        & (Length(Barred(Kinds = AcceptedOutcomes)) != 0 | Length(Barred(Kinds)) = 0)
+        & (Length(Refusals(Kinds = AcceptedOutcomes)) != 0 | Length(Refusals(Kinds)) = 0)
     when Length(AnswerKinds(State)) != 0
   IsClimbing = True when Length(AnswerKinds(State)) = 0
 
@@ -44,7 +44,7 @@ IsLostKind = Bool
 
 Kinds -> Refusal
   Refusal = FirstKind(Kinds) when Length(Kinds) = 1
-  Refusal = Simple(Title = Refused(Kinds)) when Length(Kinds) != 1
+  Refusal = Simple(Title = RefusalTitle(Kinds)) when Length(Kinds) != 1
 
 OutcomeKinds = Kinds
 Refusal = Kind

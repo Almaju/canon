@@ -1,0 +1,19 @@
+Fact & Hole & Law & Node & Passage & Piece & Quoted & Words from written
+
+BindingText = Text
+
+Fact -> LoneWords
+  LoneWords = "" when Fact != Quoted
+  LoneWords = "" when Fact = Quoted & First(Quoted) = Nothing & Length(Quoted) = 1
+  LoneWords = "" when Fact = Quoted & First(Quoted) = Piece & Length(Quoted) = 1 & Piece = Hole
+  LoneWords = "" when Fact = Quoted & Length(Quoted) != 1
+  LoneWords = Words when Fact = Quoted & First(Quoted) = Piece & Length(Quoted) = 1 & Piece = Words
+
+LoneWords = Text
+
+Passage -> BindingText
+  BindingText = "" when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Node
+  BindingText = "" when First(Laws(Passage)) = Nothing & Length(Laws(Passage)) = 1
+  BindingText = "" when Length(Laws(Passage)) != 1
+  BindingText = LoneWords(Fact(Law))
+    when First(Laws(Passage)) = Law & Length(Laws(Passage)) = 1 & Meaning(Law) = Nothing

@@ -2,129 +2,136 @@ Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & E
 Title from kinds
 
 AllOf = Satisfied
-Allied = Satisfied
 AnyOf = Satisfied
 
-Asked & Literal & Title -> Reading
+Asked & Literal & Title -> LiteralValue
   IsLength = (Contains(Contained = Node(Word = Title) & Nodes(Asked)) & Word(Asked) = "Length")
-  Reading = List() when IsLength = False | Literal != Quoted
-  Reading = List(Node(Whole = 0)) when IsLength & Length(Quoted) != 1 & Literal = Quoted
-  Reading = List(Node(Whole = Stretch(Quoted)))
+  LiteralValue = List() when IsLength = False | Literal != Quoted
+  LiteralValue = List(Node(Whole = 0)) when IsLength & Length(Quoted) != 1 & Literal = Quoted
+  LiteralValue = List(Node(Whole = TextLength(Quoted)))
     when IsLength & Length(Quoted) = 1 & Literal = Quoted
 
-Former = Reading
+BothResults = Satisfied
+ChainResult = Satisfied
+ComparedResult = Satisfied
+FirstNodeResult = Satisfied
+FirstResult = Satisfied
 
-Former & Latter & Operator -> Weighed
-  Weighed = Judged(Holds = (Former != Latter))
-    when Length(Former) != 0 & Length(Latter) != 0 & Operator = "!="
-  Weighed = Judged(Holds = (Former = Latter))
-    when Length(Former) != 0 & Length(Latter) != 0 & Operator = "="
-  Weighed = Judged(Operator & Lefthand = Worth(Reading = Former) & Righthand = Worth(Reading = Latter))
-    when IsCounted(Reading = Former)
-      & IsCounted(Reading = Latter)
-      & Length(Former) != 0
-      & Length(Latter) != 0
-      & Operator != ("!=" | "=")
-  Weighed = Unclear
-    when (IsCounted(Reading = Former) = False | IsCounted(Reading = Latter) = False)
-      & Length(Former) != 0
-      & Length(Latter) != 0
-      & Operator != ("!=" | "=")
-  Weighed = Unclear when Length(Former) = 0 | Length(Latter) = 0
-
-Further = Satisfied
-
-Further & Latest -> Allied
-  Allied = Met when Further = Met & Latest = Met
-  Allied = Unclear when Further = Unclear | Latest = Unclear
-  Allied = Unmet when (Further = Unmet | Latest = Unmet) & Further != Unclear & Latest != Unclear
+FirstResult & LaterResult -> BothResults
+  BothResults = Met when FirstResult = Met & LaterResult = Met
+  BothResults = Unclear when FirstResult = Unclear | LaterResult = Unclear
+  BothResults = Unmet
+    when (FirstResult = Unmet | LaterResult = Unmet) & FirstResult != Unclear & LaterResult != Unclear
 
 Holds = Bool
 
-Holds -> Judged
-  Judged = Met when Holds
-  Judged = Unmet when Holds = False
+Holds -> ComparedResult
+  ComparedResult = Met when Holds
+  ComparedResult = Unmet when Holds = False
 
-IsCounted = Bool
 IsLength = Bool
-Judged = Satisfied
-Latest = Satisfied
-Latter = Reading
-Leading = Satisfied
-Lefthand = Int
+IsNumber = Bool
+LaterResult = Satisfied
+LeftLiteral = LiteralValue
 
-Lefthand & Operator & Righthand -> Judged
-  Judged = Judged(Holds = (Lefthand < Righthand)) when Operator = "<"
-  Judged = Judged(Holds = (Lefthand <= Righthand)) when Operator != ("<" | ">" | ">=")
-  Judged = Judged(Holds = (Lefthand > Righthand)) when Operator = ">"
-  Judged = Judged(Holds = (Lefthand >= Righthand)) when Operator = ">="
+LeftLiteral & Operator & RightLiteral -> SideResult
+  SideResult = ComparedResult(
+    Operator
+    & LeftNumber = NumberRead(LiteralValue = LeftLiteral)
+    & RightNumber = NumberRead(LiteralValue = RightLiteral)
+  )
+    when IsNumber(LiteralValue = LeftLiteral)
+      & IsNumber(LiteralValue = RightLiteral)
+      & Length(LeftLiteral) != 0
+      & Length(RightLiteral) != 0
+      & Operator != ("!=" | "=")
+  SideResult = ComparedResult(Holds = (LeftLiteral != RightLiteral))
+    when Length(LeftLiteral) != 0 & Length(RightLiteral) != 0 & Operator = "!="
+  SideResult = ComparedResult(Holds = (LeftLiteral = RightLiteral))
+    when Length(LeftLiteral) != 0 & Length(RightLiteral) != 0 & Operator = "="
+  SideResult = Unclear
+    when (IsNumber(LiteralValue = LeftLiteral) = False | IsNumber(LiteralValue = RightLiteral) = False)
+      & Length(LeftLiteral) != 0
+      & Length(RightLiteral) != 0
+      & Operator != ("!=" | "=")
+  SideResult = Unclear when Length(LeftLiteral) = 0 | Length(RightLiteral) = 0
 
-Linked = Satisfied
+LeftNumber = Int
+
+LeftNumber & Operator & RightNumber -> ComparedResult
+  ComparedResult = ComparedResult(Holds = (LeftNumber < RightNumber)) when Operator = "<"
+  ComparedResult = ComparedResult(Holds = (LeftNumber <= RightNumber))
+    when Operator != ("<" | ">" | ">=")
+  ComparedResult = ComparedResult(Holds = (LeftNumber > RightNumber)) when Operator = ">"
+  ComparedResult = ComparedResult(Holds = (LeftNumber >= RightNumber)) when Operator = ">="
+
 Literal = Node
 
-Literal & Node & Sides & Title -> Linked
-  Linked = Allied(
-    Further = Linked(Literal & Node(Side) & Sides = Skipped(Sides & 1) & Title)
-    & Latest = Weighed(
-        Operator(Side)
-        & Former = Reading(Literal & Node & Title)
-        & Latter = Reading(Literal & Node(Side) & Title)
-      )
+Literal & Node & Sides & Title -> ChainResult
+  ChainResult = BothResults(
+    FirstResult = SideResult(
+      Operator(Side)
+      & LeftLiteral = LiteralValue(Literal & Node & Title)
+      & RightLiteral = LiteralValue(Literal & Node(Side) & Title)
+    )
+    & LaterResult = ChainResult(Literal & Node(Side) & Sides = Skipped(Sides & 1) & Title)
   )
     when First(Sides) = Side
-  Linked = Met when First(Sides) = Nothing
+  ChainResult = Met when First(Sides) = Nothing
 
-Literal & Node & Title -> Reading
-  Reading = List() when Node != (Asked | Quoted | Whole | Word)
-  Reading = List() when Node = Word & Word != Title
-  Reading = List(Literal) when Node = Word & Word = Title
-  Reading = List(Node) when Node = (Quoted | Whole)
-  Reading = Reading(Asked & Literal & Title) when Node = Asked
+Literal & Node & Title -> LiteralValue
+  LiteralValue = List() when Node != (Asked | Quoted | Whole | Word)
+  LiteralValue = List() when Node = Word & Word != Title
+  LiteralValue = List(Literal) when Node = Word & Word = Title
+  LiteralValue = List(Node) when Node = (Quoted | Whole)
+  LiteralValue = LiteralValue(Asked & Literal & Title) when Node = Asked
 
 Literal & Node & Title -> Satisfied
   Satisfied = AllOf(Literal & Nodes = Together & Title) when Node = Together
   Satisfied = AnyOf(Literal & Nodes = Choice & Title) when Node = Choice
-  Satisfied = Linked(Literal & Node = Subject(Comparison) & Sides(Comparison) & Title)
+  Satisfied = ChainResult(Literal & Node = Subject(Comparison) & Sides(Comparison) & Title)
     when Node = Comparison
   Satisfied = Unclear when Node != (Choice | Comparison | Together)
 
 Literal & Nodes & Title -> AllOf
   AllOf = AllOf(Literal & Nodes = Skipped(Nodes & 1) & Title)
-    when First(Nodes) != Nothing & Leading = Met
-  AllOf = Leading when First(Nodes) != Nothing & Leading != Met
+    when First(Nodes) != Nothing & FirstNodeResult = Met
+  AllOf = FirstNodeResult when First(Nodes) != Nothing & FirstNodeResult != Met
   AllOf = Met when First(Nodes) = Nothing
-  Leading = Leading(Literal & Nodes & Title)
+  FirstNodeResult = FirstNodeResult(Literal & Nodes & Title)
 
 Literal & Nodes & Title -> AnyOf
   AnyOf = AnyOf(Literal & Nodes = Skipped(Nodes & 1) & Title)
-    when First(Nodes) != Nothing & Leading = Unmet
-  AnyOf = Leading when First(Nodes) != Nothing & Leading != Unmet
+    when First(Nodes) != Nothing & FirstNodeResult = Unmet
+  AnyOf = FirstNodeResult when First(Nodes) != Nothing & FirstNodeResult != Unmet
   AnyOf = Unmet when First(Nodes) = Nothing
-  Leading = Leading(Literal & Nodes & Title)
+  FirstNodeResult = FirstNodeResult(Literal & Nodes & Title)
 
-Literal & Nodes & Title -> Leading
-  Leading = Satisfied(Literal & Node & Title) when First(Nodes) = Node
-  Leading = Unclear when First(Nodes) = Nothing
+Literal & Nodes & Title -> FirstNodeResult
+  FirstNodeResult = Satisfied(Literal & Node & Title) when First(Nodes) = Node
+  FirstNodeResult = Unclear when First(Nodes) = Nothing
 
-Quoted -> Stretch
-  Stretch = 0 when First(Quoted) = Nothing
-  Stretch = 0 when First(Quoted) = Piece & Piece = Hole
-  Stretch = Length(Words) when First(Quoted) = Piece & Piece = Words
+LiteralValue = Nodes
 
-Reading = Nodes
+LiteralValue -> IsNumber
+  IsNumber = False when First(LiteralValue) = Node & Node != Whole
+  IsNumber = False when First(LiteralValue) = Nothing
+  IsNumber = True when First(LiteralValue) = Node & Node = Whole
 
-Reading -> IsCounted
-  IsCounted = False when First(Reading) = Node & Node != Whole
-  IsCounted = False when First(Reading) = Nothing
-  IsCounted = True when First(Reading) = Node & Node = Whole
+LiteralValue -> NumberRead
+  NumberRead = 0 when First(LiteralValue) = Node & Node != Whole
+  NumberRead = 0 when First(LiteralValue) = Nothing
+  NumberRead = Whole when First(LiteralValue) = Node & Node = Whole
 
-Reading -> Worth
-  Worth = 0 when First(Reading) = Node & Node != Whole
-  Worth = 0 when First(Reading) = Nothing
-  Worth = Whole when First(Reading) = Node & Node = Whole
+NumberRead = Int
 
-Righthand = Int
+Quoted -> TextLength
+  TextLength = 0 when First(Quoted) = Nothing
+  TextLength = 0 when First(Quoted) = Piece & Piece = Hole
+  TextLength = Length(Words) when First(Quoted) = Piece & Piece = Words
+
+RightLiteral = LiteralValue
+RightNumber = Int
 Satisfied = Met | Unclear | Unmet
-Stretch = Int
-Weighed = Satisfied
-Worth = Int
+SideResult = Satisfied
+TextLength = Int

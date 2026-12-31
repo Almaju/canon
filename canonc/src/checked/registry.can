@@ -1,4 +1,4 @@
-Actuals & Arrow & Factors & Item & Named & Parameter & Signature & Stem & Type & Typedef & Variants from canonc
+Arrow & Factors & Item & Named & Parameter & Signature & Stem & Type & TypeArguments & Typedef & Variants from canonc
 
 Arity = Int
 Cases = Map(Text & Bool)
@@ -33,7 +33,7 @@ IsDeclared = Bool
 IsNamed = Bool
 
 Item -> Letters
-  Letters = Filtered(Actuals(Named(Signature)) & Test = (Text -> Bool = Length(Text) = 1))
+  Letters = Filtered(TypeArguments(Named(Signature)) & Test = (Text -> Bool = Length(Text) = 1))
     when Item = Signature
   Letters = List(Parameters(Arrow) & (Parameter -> Text = Named(Parameter))) when Item = Arrow
   Letters = Named(Types(Type(Typedef))) when Item = Typedef

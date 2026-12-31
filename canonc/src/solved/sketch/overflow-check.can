@@ -1,0 +1,196 @@
+Arguments & Expr & Items & Number & Types from canonc
+CallKind & Conditional & FirstTerm & HelperPassage & HelperType & LoneArgument & NoInputCall & OptionMatch & Otherwise & Refusal & RootTitle & Rulebook & Task & Term & Then & Titles & TypeNamed & WhenNone & WhenSome & WithNumber & Wrapped & WrapperCase from solved
+NumberExpr & Piped & WordExpr from core
+Title from kinds
+
+DigitBase & LargestNumber -> SafeDigits
+  SafeDigits = 0 when DigitBase = 0 | LargestNumber < DigitBase
+  SafeDigits = 1 + SafeDigits(DigitBase & LargestNumber = Quotient(LargestNumber & DigitBase))
+    when DigitBase != 0 & LargestNumber >= DigitBase
+
+DigitOverflow = DigitBase & IsNegative & Title & WantedTitle
+
+DigitOverflow & HelperTitle & Task -> OverflowCheck
+  DigitsFit = OptionMatch(
+    Expr = Piped(
+      Arguments = List(WordExpr(Title = "{Title(Task)}At"))
+      & Expr = WordExpr(Title = "String")
+      & Title = "ByteAt"
+    )
+    & Type = TypeNamed(Title = "Byte")
+    & WhenNone = IsAtLimit(IsNegative(DigitOverflow) & HelperTitle)
+    & WhenSome = Piped(
+        Arguments = (WordExpr(Title = "{Title(Task)}At")
+           then WordExpr(Title = "{HelperTitle}Below")
+           then WordExpr(Title = "String"))
+        & Expr = Piped(
+            Arguments = List(
+              AsEach(
+                Expr = WordExpr(Title = "Byte")
+                & Titles = (List("String") then "{HelperTitle}Digits" then WantedTitle(DigitOverflow))
+              )
+            )
+            & Expr = WithNumber(
+                Expr = WordExpr(Title = "{HelperTitle}Below")
+                & Number = DigitBase(DigitOverflow)
+                & Title = "Product"
+              )
+            & Title = "Difference"
+          )
+        & Title = "{HelperTitle}Next"
+      )
+  )
+  DigitsText = AsEach(
+    Expr = WithNumber(Expr = WordExpr(Title = HelperTitle) & Number = 1 & Title = "At")
+    & Titles = (List("{Title(Task)}Part") then "String")
+  )
+  FitsCall = Piped(
+    Arguments = (Wrapped(Expr = NumberExpr(Number = 1) & Title = "{Title(Task)}At") then DigitsText)
+    & Expr = Wrapped(Expr = NumberExpr(Number = 0) & Title = "{HelperTitle}Below")
+    & Title = "{HelperTitle}Fits"
+  )
+  OverflowCheck
+    = HelperType(Title = "{HelperTitle}Digits" & Type = TypeNamed(Title(DigitOverflow)))
+        then HelperType(Title = "{HelperTitle}Below" & Type = TypeNamed(Title = "Int"))
+        then HelperType(Title = "{HelperTitle}Fits" & Type = TypeNamed(Title = "Bool"))
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = WithNumber(
+                   Expr = Wrapped(Expr = DigitsText & Title = "Length")
+                   & Number = SafeDigits(DigitBase(DigitOverflow) & LargestNumber = 9223372036854775807)
+                   & Title = "Le"
+                 )
+                 & Otherwise = FitsCall
+                 & Then = NoInputCall(Title = "True")
+               )
+               & Type = TypeNamed(Title = "{HelperTitle}Fits")
+               & Types = List(TypeNamed(Title = HelperTitle))
+             )
+        then HelperPassage(
+               Expr = DigitsFit
+               & Type = TypeNamed(Title = "{HelperTitle}Fits")
+               & Types = (TypeNamed(Title = "{Title(Task)}At")
+                    then TypeNamed(Title = "{HelperTitle}Below")
+                    then TypeNamed(Title = "String"))
+             )
+        then HelperType(Title = "{HelperTitle}Next" & Type = TypeNamed(Title = "Bool"))
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "{HelperTitle}Below"))
+                   & Expr = WithNumber(
+                       Expr = WordExpr(Title = "Int")
+                       & Number = DigitBase(DigitOverflow)
+                       & Title = "Quotient"
+                     )
+                   & Title = "Eq"
+                 )
+                 & Otherwise = NoInputCall(Title = "False")
+                 & Then = Piped(
+                     Arguments = (Wrapped(
+                          Expr = WithNumber(
+                            Expr = WordExpr(Title = "{Title(Task)}At")
+                            & Number = 1
+                            & Title = "Sum"
+                          )
+                          & Title = "{Title(Task)}At"
+                        )
+                        then WordExpr(Title = "String"))
+                     & Expr = Wrapped(Expr = WordExpr(Title = "Int") & Title = "{HelperTitle}Below")
+                     & Title = "{HelperTitle}Fits"
+                   )
+               )
+               & Type = TypeNamed(Title = "{HelperTitle}Next")
+               & Types = (TypeNamed(Title = "Int")
+                    then TypeNamed(Title = "{Title(Task)}At")
+                    then TypeNamed(Title = "{HelperTitle}Below")
+                    then TypeNamed(Title = "String"))
+             )
+        then HelperType(Title = "{Title(Task)}At" & Type = TypeNamed(Title = "Int"))
+
+DigitTask = Task
+
+DigitTask & Rulebook & Task & WeightedTerm -> DigitOverflow | Nothing
+  DigitOverflow = DigitOverflow(
+    DigitBase(NumberWriter)
+    & IsNegative = (Weight(WeightedTerm) = -1)
+    & WantedTitle = Title(Term(WeightedTerm))
+    & Title(Term = FirstTerm(Terms(Term(WeightedTerm))))
+  )
+    when NumberWriter(Label(Task) & Rulebook & Task = DigitTask) = NumberWriter
+  Nothing when NumberWriter(Label(Task) & Rulebook & Task = DigitTask) = Refusal
+
+HelperTitle & IsNegative -> IsAtLimit
+  IsAtLimit = NoInputCall(Title = "True") when IsNegative
+  IsAtLimit = Wrapped(
+    Expr = Piped(
+      Arguments = List(
+        WithNumber(
+          Expr = NumberExpr(Number = 0)
+          & Number = 9223372036854775807
+          & Title = "Difference"
+        )
+      )
+      & Expr = WordExpr(Title = "{HelperTitle}Below")
+      & Title = "Lt"
+    )
+    & Title = "Not"
+  )
+    when IsNegative = False
+
+HelperTitle & Rulebook & ShapeLaw & Task -> OverflowCheck
+  OverflowCheck = List() when DigitOverflow(ShapeLaw & Rulebook & Task) = Nothing
+  OverflowCheck = OverflowCheck(HelperTitle & DigitOverflow & Task)
+    when DigitOverflow(ShapeLaw & Rulebook & Task) = DigitOverflow
+
+IsAtLimit = Expr
+IsNegative = Bool
+IsOneNumber = Bool
+IsOneRead = Bool
+LargestNumber = Int
+OverflowCheck = Items
+
+Rulebook & ShapeLaw & Task -> DigitOverflow | Nothing
+  DigitOverflow = DigitOverflow(
+    WeightedSum = WeightedSum(
+      Term = Term(Expr = LoneArgument(Expr = StatedAnswer(ShapeLaw) & Title = WrapperCase(Task)))
+    )
+    & Rulebook
+    & Task
+  )
+    when IsOneNumber
+  IsOneNumber
+    = (Length(NamedHoles(Sketch(ShapeLaw))) = 1
+         & Text(RootTitle(Rulebook & Type = TypeNamed(Title(Task)))) = "Int"
+         & Text(WrapperCase(Task)) != "")
+  Nothing when IsOneNumber = False
+
+Rulebook & Task & WeightedSum -> DigitOverflow | Nothing
+  DigitOverflow = DigitOverflow(WeightedTerm & Rulebook & Task)
+    when First(WeightedTerms(WeightedSum)) = WeightedTerm
+      & Length(WeightedTerms(WeightedSum)) = 1
+      & StartValue(WeightedSum) = 0
+  Nothing when Length(WeightedTerms(WeightedSum)) != 1 | StartValue(WeightedSum) != 0
+
+Rulebook & Task & WeightedTerm -> DigitOverflow | Nothing
+  DigitOverflow = DigitOverflow(
+    WeightedTerm
+    & Rulebook
+    & DigitTask = TaskNamed(
+        WantedTitle = Title(Term(WeightedTerm))
+        & Tasks(Rulebook)
+        & Title(Term = FirstTerm(Terms(Term(WeightedTerm))))
+      )
+    & Task
+  )
+    when IsOneRead(WeightedTerm)
+  Nothing when IsOneRead(WeightedTerm) = False
+
+SafeDigits = Int
+
+WeightedTerm -> IsOneRead
+  IsOneRead
+    = (Length(Terms(Term(WeightedTerm))) = 1
+         & TermKind(Term = FirstTerm(Terms(Term(WeightedTerm)))) = NameKind
+         & TermKind(Term(WeightedTerm)) = CallKind
+         & Weight(WeightedTerm) = (-1 | 1))

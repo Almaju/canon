@@ -1,0 +1,13 @@
+PackedTerms from solved
+
+NamesInSketch = PackedTerms
+
+Sketch -> NamesInSketch
+  NamesInSketch = List(NamedHoles(Sketch) & (NamedHole -> Text = Text(Title(NamedHole))))
+
+Sketches -> NamesInSketch
+  NamesInSketch = Folded(
+    Sketches
+    & NamesInSketch = List(Text)()
+    & (NamesInSketch & Sketch -> NamesInSketch = NamesInSketch then NamesInSketch(Sketch))
+  )

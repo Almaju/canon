@@ -1,0 +1,33 @@
+Expr from canonc
+Law & Laws & LoneArgument & Original & Rank & Replaced & Replacement & Task from solved
+Packed & WordExpr from core
+Title from kinds
+
+IsOtherwiseLaw = Bool
+
+Law & Task & WholeInput -> IsOtherwiseLaw
+  IsOtherwiseLaw = (Packed(Expr = LoneArgument) = Packed(Expr = WholeInput))
+    when LoneArgument(Expr = LeftExpr(Equation(Law)) & Title(Task)) = LoneArgument
+  IsOtherwiseLaw = False when LoneArgument(Expr = LeftExpr(Equation(Law)) & Title(Task)) = Nothing
+
+Law & WholeInput -> OtherwiseLaw
+  OtherwiseLaw = OtherwiseLaw(
+    Expr = Replaced(
+      Expr = RightExpr(Equation(Law))
+      & Original = WholeInput
+      & Replacement = WordExpr(Title = "String")
+    )
+    & Rank(Law)
+  )
+
+Laws & Task -> OtherwiseLaw | Nothing
+  OtherwiseLaw = OtherwiseLaw(WholeInput & Law = First(Filtered(Laws & IsOtherwiseLaw(WholeInput & Law & Task))))
+  WholeInput = WordExpr(Title = InputTitle(Task))
+
+Laws & Task -> OtherwiseLaws
+  OtherwiseLaws = List() when OtherwiseLaw(Laws & Task) = Nothing
+  OtherwiseLaws = List(OtherwiseLaw) when OtherwiseLaw(Laws & Task) = OtherwiseLaw
+
+OtherwiseLaw = Expr & Rank
+OtherwiseLaws = List(OtherwiseLaw)
+WholeInput = Expr

@@ -1,0 +1,50 @@
+Items from canonc
+NumberTasks & Numerals from solved.numeral
+
+DigitFold & NumberTasks & Rulebook -> SolvedFold | Refusal
+  LawReadings = LawReadings(
+    NumberContext
+    & Tasks = Filtered(Tasks(Rulebook) & Text(Label(Task)) != Text(Label(Task(DigitFold))))
+  )
+  NumberContext = NumberContext(
+    DigitFold
+    & KnownExcesses = KnownExcesses(Rulebook & FoldTitle = Title(Task(DigitFold)))
+    & Rulebook
+    & TitleBounds = TitleBounds(Laws(Rulebook))
+  )
+  SolvedFold = SolvedFold(
+    Items = (Numerals(
+         DigitsTitle(DigitFold)
+         & NumberTasks = Folded(
+             LawReadings
+             & NumberTasks
+             & (LawReading & NumberTasks -> NumberTasks
+                 = NumberTasks then DirectNumbers(LawReading)
+               )
+           )
+         & IsFront(DigitFold)
+         & Base(DigitFold)
+       )
+       then TaskItem(Expr = DigitMatch(DigitFold) & Task(DigitFold)))
+    & Labels = (List(UsedReadings & (LawReading -> Label = Label(Task(LawReading))))
+         then Label(Task(DigitFold)))
+    & Ranks = Folded(
+        LawReadings
+        & Ranks = (Ranks(DigitFold)
+             then List(TitleBounds(NumberContext) & (TitleBound -> Rank = Rank(TitleBound)))
+             then List(KnownExcesses(NumberContext) & (KnownExcess -> Rank = Rank(KnownExcess))))
+        & (LawReading & Ranks -> Ranks = Ranks then Ranks(LawReading))
+      )
+  )
+  UsedReadings = Filtered(LawReadings & Length(DirectNumbers(LawReading)) != 0)
+
+LawReadings = List(LawReading)
+
+NumberContext & Tasks -> LawReadings | Refusal
+  LawReadings
+    = LawReading(NumberContext & Task) then LawReadings(NumberContext & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task
+  LawReadings = List() when First(Tasks) = Nothing
+
+SolvedFold = Items & Labels & Ranks
+UsedReadings = LawReadings

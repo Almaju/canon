@@ -1,4 +1,4 @@
-Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & Shape & Sheet & Sheets & Signature & Sleeved & Type & Typedef & Types & Variants from canonc
+Arrow & Exponent & Factors & Item & Items & Named & Nth & Parameter & Parameters & PlainType & Shape & Sheet & Sheets & Signature & SizedText & Type & Typedef & Types & Variants from canonc
 Fault & Faults & Linked & Made & Mark & Message & Place & Spelling & Texts & Title from checked
 Packed & SourceMessage from core
 
@@ -520,18 +520,18 @@ Sheets -> StampedProgram
     & BoundTable(FirstTables)
   )
   Splitting = Splitting(RegisteredItems)
-  StampedProgram = "{Sleeved(Text = FaultLines(Faults = LoopFaults))}{Sleeved(Text = KeptLines)}{
-    Sleeved(
+  StampedProgram = "{SizedText(Text = FaultLines(Faults = LoopFaults))}{SizedText(Text = KeptLines)}{
+    SizedText(
       Text = "{
         PackedItems(Items = List(RegisteredItems & (RegisteredItem -> Item = Item(RegisteredItem))))
       };"
     )
-  }{Sleeved(Text = ";")}{Sleeved(Text = "")}{Sleeved(Text = BlockCounts(BindingBlocks))}"
+  }{SizedText(Text = ";")}{SizedText(Text = "")}{SizedText(Text = BlockCounts(BindingBlocks))}"
     when Length(LoopFaults) != 0
-  StampedProgram = "{Sleeved(Text = FaultLines(Faults(DrainStamp)))}{
-    Sleeved(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
+  StampedProgram = "{SizedText(Text = FaultLines(Faults(DrainStamp)))}{
+    SizedText(Text = "{CopyText(ItemLines & StampedItems(DrainStamp))}{KeptLines}")
   }{
-    Sleeved(
+    SizedText(
       Text = "{
         PackedItems(
           Items = List(StampedItems(DrainStamp) & (StampedItem -> Item = Item(StampedItem)))
@@ -539,7 +539,7 @@ Sheets -> StampedProgram
       }{PackedItems(Items(ItemsStamp))};"
     )
   }{
-    Sleeved(
+    SizedText(
       Text = "{
         PackedItems(
           Items = ShownItems(
@@ -550,8 +550,8 @@ Sheets -> StampedProgram
         )
       };"
     )
-  }{Sleeved(Text = WorldMarks(BindingItems & RegisteredItems))}{
-    Sleeved(Text = BlockCounts(BindingBlocks))
+  }{SizedText(Text = WorldMarks(BindingItems & RegisteredItems))}{
+    SizedText(Text = BlockCounts(BindingBlocks))
   }"
     when Length(LoopFaults) = 0
 

@@ -1,0 +1,29 @@
+Asked & Fault & Item & Law & Node & Nodes & Parsed & Passage & Source & Unread & Word from written
+
+Law -> Reproached
+  Reproached = "" when WorldMarkFault(Law & TouchedNodes) = Nothing
+  Reproached = Message(Fault) when WorldMarkFault(Law & TouchedNodes) = Fault
+  TouchedNodes = List(Node(Asked(Nodes = List(Node(Word("Clock"))) & Word = "Now")))
+
+Reproached = Text
+
+Source -> Reproached | Unread
+  Reproached = ""
+    when First(Items(Parsed(Source))) = Item & First(Laws(Passage)) = Nothing & Item = Passage
+  Reproached = "" when First(Items(Parsed(Source))) = Item & Item != Passage
+  Reproached = "" when First(Items(Parsed(Source))) = Nothing
+  Reproached = Reproached(Law)
+    when First(Items(Parsed(Source))) = Item & First(Laws(Passage)) = Law & Item = Passage
+
+Reproached(Source = "Clock -> Told\n  ! Told = \"soon\"")
+  = "this line touches nothing of the world: it does not start with `!`"
+
+Reproached(Source = "Clock -> Told\n  ! Told = \"{{Now(Clock)}}\"") = ""
+
+Reproached(Source = "Clock -> Told\n  Told = \"{{Now(Clock)}}\"")
+  = "this line touches the world: it starts with `!`"
+
+Reproached(Source = "Run -> Nothing ! Output\n  ! Written(Output)") = ""
+
+Reproached(Source = "Run -> Nothing ! Output\n  new Output = old Output then 1")
+  = "this line touches the world: it starts with `!`"

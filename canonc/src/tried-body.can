@@ -1,0 +1,54 @@
+Nth from canonc
+
+Arrow & Catalog & Items & Nth & TextPool -> TriedBody
+  Bindings = Bindings(Catalog & Nth = 1 & Inputs(Arrow) & Items & Params = 0)
+  HexText = HexText(Code = ValueTypes(Catalog & Items & Named(Type(Arrow))))
+  LaneCount = LaneCount(Catalog & Nth = 1 & Inputs(Arrow) & Items)
+  TriedBody = Lowered
+    when HexText(Code = ValueTypes) = HexText
+      & Lowered(
+          Body = TailCalls(Body(Arrow))
+          & Scope(
+              Bindings
+              & Catalog
+              & Items
+              & Locals = List(127)
+              & Params = LaneCount
+              & TextPool
+              & ResultName = Named(Type(Arrow))
+            )
+        ) = Lowered
+  TriedBody = Lowered(
+    Code = List(0)
+    & Locals = List()
+    & Named = "!{Named(Type(Arrow))}: a {Named(Lowered)} is not a {Named(Type(Arrow))}"
+  )
+    when HexText(Code = ValueTypes) != HexText
+      & Lowered(
+          Body = TailCalls(Body(Arrow))
+          & Scope(
+              Bindings
+              & Catalog
+              & Items
+              & Locals = List(127)
+              & Params = LaneCount
+              & TextPool
+              & ResultName = Named(Type(Arrow))
+            )
+        ) = Lowered
+  TriedBody = Lowered(Code = List(0) & Locals = List() & Named = "!{Named(Type(Arrow))}: {Failure}")
+    when Lowered(
+      Body = TailCalls(Body(Arrow))
+      & Scope(
+          Bindings
+          & Catalog
+          & Items
+          & Locals = List(127)
+          & Params = LaneCount
+          & TextPool
+          & ResultName = Named(Type(Arrow))
+        )
+    ) = Failure
+  ValueTypes = ValueTypes(Catalog & Items & Named(Lowered))
+
+TriedBody = Lowered

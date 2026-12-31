@@ -1,0 +1,27 @@
+Declared & Node & Word from written
+Glossary & Known & Pass & Title from kinds
+
+Glossary & Title -> IsWorldTitle
+  IsWorldTitle = False
+    when Node(Declared) != Node(Word("Nothing")) & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+  IsWorldTitle = False when Stated(Known(Title & Vocabulary(Glossary))) = Nothing
+  IsWorldTitle = IsTouchedSomewhere(Knowns = Values(Vocabulary(Glossary)) & Title)
+    when Node(Declared) = Node(Word("Nothing")) & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+
+IsTouchedBy = Bool
+IsTouchedSomewhere = Bool
+IsWorldTitle = Bool
+
+Known & Title -> IsTouchedBy
+  IsTouchedBy = (Length(
+     Filtered(
+       Passes(Known)
+       & (BindingText(Passage(Pass)) != ""
+            & Contains(Contained = Node(Word(Text(Title))) & World(Passage(Pass))))
+     )
+   ) != 0)
+
+Knowns = List(Known)
+
+Knowns & Title -> IsTouchedSomewhere
+  IsTouchedSomewhere = (Length(Filtered(Knowns & IsTouchedBy(Known & Title))) != 0)

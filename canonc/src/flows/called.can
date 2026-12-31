@@ -1,6 +1,6 @@
-Arguments & Call & Expr & Named & Operand & Plain & Step & Steps from canonc
+Arguments & Call & Expr & Named & Operand & PlainType & Step & Steps from canonc
 
 Arguments & Named -> Called
-  Called = Expr(Operand(Call(Arguments & Type = Plain(Text = Named))) & Steps = List(Step)())
+  Called = Expr(Operand(Call(Arguments & Type = PlainType(Text = Named))) & Steps = List(Step)())
 
 Called = Expr

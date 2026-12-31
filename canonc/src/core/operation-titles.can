@@ -1,0 +1,84 @@
+AnswerKind & AnswerName & Glossary & Head & InputKinds & IsLetter & Kind & Kinds & Known & Pass & Title & Underlying from kinds
+Items & Law & Node & Nodes & Passage from written
+
+AnswerName & Items -> IsAlone
+  IsAlone = (Length(Filtered(Passages(Items) & AnswerName(Passage) = AnswerName)) = 1)
+
+Glossary & Items & Passage -> IsOperationPassage
+  IsOperationPassage
+    = (((((IsAlone(AnswerName(Passage) & Items)
+                     & IsInput(Items & Title) = False
+                     & IsSameType(Glossary & Passage)
+                     & IsStatedByLaws(Passage)
+                     & Length(Answers(Passage)) = 1)
+                  | (IsLibraryOperation(Title) & Length(TypeParameters(Passage)) != 0))
+               & Underlying(Glossary & Kind = AnswerKind(Passage)) != AnswerKind(Passage))
+            | IsTraitTitle(Glossary & Title))
+         & Title != ""
+         & Title != "Order")
+  Title = Title(AnswerName(Passage))
+
+Glossary & Passage -> IsSameType
+  IsSameType = Contains(
+    Contained = Kind(Underlying(Glossary & Kind = AnswerKind(Passage)))
+    & Kinds = InputKinds(Passage)
+  )
+
+Glossary & Title -> IsTraitTitle
+  IsTraitTitle
+    = Contains(
+          Contained = Title
+          & Split(
+              Separator = " "
+              & Text = "Above AtLeast AtMost Below Both Different Either Opposite Same"
+            )
+        )
+        | Contains(
+            Contained = True
+            & List(
+                Passes(Known(Title & Vocabulary(Glossary)))
+                & (Pass -> Bool = IsTrait(Passage(Pass)))
+              )
+          )
+
+IsAlone = Bool
+IsInput = Bool
+IsNameNeeded = Bool
+IsOperationPassage = Bool
+IsRefusal = Bool
+IsSameType = Bool
+IsStatedByLaws = Bool
+IsTrait = Bool
+IsTraitTitle = Bool
+
+Items & Title -> IsInput
+  IsInput = Contains(
+    Contained = True
+    & List(
+        Passages(Items)
+        & (Passage -> Bool = Contains(Contained = Text(Title) & Head(InputKinds(Passage))))
+      )
+  )
+
+Items -> OperationTitles
+  Glossary = Glossary(Items)
+  OperationTitles = List(
+    Filtered(Passages(Items) & IsOperationPassage(Glossary & Items & Passage))
+    & (Passage -> Title = Title(AnswerName(Passage)))
+  )
+
+OperationTitles = List(Title)
+
+Passage -> IsStatedByLaws
+  IsStatedByLaws = Contains(Contained = True & List(Laws(Passage) & (Law -> Bool = IsProperty(Law & Passage))))
+
+Passage -> IsTrait
+  IsTrait
+    = (Contains(
+           Contained = True
+           & List(
+               Kind(Nodes = Inputs(Passage))
+               & (Kind -> Bool = IsLetter(Title = Title(Head(Kind))))
+             )
+         )
+         & Length(Laws(Passage)) = 0)

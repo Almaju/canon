@@ -1,0 +1,114 @@
+AddedRanges & AnyTimes & ByteRange & ByteRanges & MaybeOnce & OneByte & OneOf & PartCount & PatternPart & PieceList & PieceLists & RangeUnion & RuleCall from solved.grammar
+PackedTerms & Refusal from solved
+
+ChoiceForm = PieceList
+DistinctStarts = FirstHoles
+FirstBytes = ByteRanges
+FirstHole = Text
+FirstHoles = PackedTerms
+GroupForm = PieceList
+GroupForms = PieceLists
+
+GroupForms & MayBeEmpty -> ChoiceForm
+  ChoiceForm = List() when First(GroupForms) = Nothing
+  ChoiceForm = List(PatternPart(MaybeOnce = OneOfForms(GroupForms)))
+    when First(GroupForms) = PieceList & MayBeEmpty
+  ChoiceForm = OneOfForms(GroupForms) when First(GroupForms) = PieceList & MayBeEmpty = False
+
+GroupForms -> HasLongForm
+  HasLongForm = (Length(Filtered(GroupForms & (IsByteForm(PieceList) = False | Length(PieceList) != 1))) != 0)
+
+GroupForms -> OneOfForms
+  OneOfForms = List(
+    PatternPart(
+      OneByte = Folded(
+        GroupForms
+        & RangeUnion = List(ByteRange)()
+        & (PieceList & RangeUnion -> RangeUnion
+            = RangeUnion(AddedRanges = FirstBytes(PieceList) & ByteRanges = RangeUnion)
+          )
+      )
+    )
+  )
+    when HasLongForm(GroupForms) = False & Length(GroupForms) != 1
+  OneOfForms = List(PatternPart(OneOf = GroupForms))
+    when HasLongForm(GroupForms) & Length(GroupForms) != 1
+  OneOfForms = OnlyForm(GroupForms) when Length(GroupForms) = 1
+
+GroupForms -> OnlyForm
+  OnlyForm = List() when First(GroupForms) = Nothing
+  OnlyForm = PieceList when First(GroupForms) = PieceList
+
+HasLongForm = Bool
+IsByteForm = Bool
+MayBeEmpty = Bool
+NonEmptyShapes = Sketches
+OneOfForms = PieceList
+OnlyForm = PieceList
+
+PartCount & Sketches -> SharedStart
+  SharedStart = List() when First(Sketches) = Nothing
+  SharedStart = Taken(Sketch & PartCount) when First(Sketches) = Sketch
+
+PartCount & Sketches -> WithoutStart
+  WithoutStart = List(Sketches & (Sketch -> Sketch = Skipped(Sketch & PartCount)))
+
+PieceList -> FirstBytes
+  FirstBytes = List() when First(PieceList) = Nothing
+  FirstBytes = List() when First(PieceList) = PatternPart & PatternPart != OneByte
+  FirstBytes = OneByte when First(PieceList) = PatternPart & PatternPart = OneByte
+
+PieceList -> IsByteForm
+  IsByteForm = False when First(PieceList) = Nothing
+  IsByteForm = False when First(PieceList) = PatternPart & PatternPart != OneByte
+  IsByteForm = True when First(PieceList) = PatternPart & PatternPart = OneByte
+
+ShapeGroup = Sketches
+
+ShapeGroup & TextTables -> GroupForm | Refusal
+  GroupForm
+    = SketchForm(Sketch = SharedStart(PartCount = 1 & Sketches = ShapeGroup) & TextTables)
+        then ShapesForm(Sketches = WithoutStart(PartCount = 1 & Sketches = ShapeGroup) & TextTables)
+
+ShapeGroups = List(ShapeGroup)
+
+ShapeGroups & TextTables -> GroupForms | Refusal
+  GroupForms
+    = List(GroupForm(ShapeGroup & TextTables))
+        then GroupForms(ShapeGroups = Skipped(ShapeGroups & 1) & TextTables)
+    when First(ShapeGroups) = ShapeGroup
+  GroupForms = List() when First(ShapeGroups) = Nothing
+
+ShapesForm = PieceList
+SharedStart = Sketch
+
+Sketch -> FirstHole
+  FirstHole = "" when First(Sketch) = Nothing
+  FirstHole = CueTitle(SketchPart) when First(Sketch) = SketchPart
+
+Sketches & TextTables -> ShapesForm | Refusal
+  NonEmptyShapes = Filtered(Sketches & Length(Sketch) != 0)
+  ShapesForm = ChoiceForm(
+    GroupForms = GroupForms(ShapeGroups = ShapeGroups(Sketches = NonEmptyShapes) & TextTables)
+    & MayBeEmpty = (Length(NonEmptyShapes) != Length(Sketches))
+  )
+
+Sketches -> DistinctStarts
+  DistinctStarts = Folded(
+    Sketches
+    & DistinctStarts = List(Text)()
+    & (DistinctStarts & Sketch -> DistinctStarts
+        DistinctStarts = DistinctStarts
+          when Contains(Contained = Text(FirstHole(Sketch)) & DistinctStarts)
+        DistinctStarts = DistinctStarts then Text(FirstHole(Sketch))
+          when Contains(Contained = Text(FirstHole(Sketch)) & DistinctStarts) = False
+      )
+  )
+
+Sketches -> ShapeGroups
+  ShapeGroups = List(
+    DistinctStarts(Sketches)
+    & (Text -> ShapeGroup = Filtered(Sketches & Text(FirstHole(Sketch)) = Text))
+  )
+
+WithoutStart = Sketches

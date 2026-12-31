@@ -1,0 +1,211 @@
+Arguments & Expr & Number from canonc
+NumberExpr & Packed & Piped & WordExpr from core
+Title from kinds
+
+AnswerCall = Expr
+
+AnswerCall & Expr -> NextCondition
+  NextCondition = OppositeCondition(
+    Expr = OppositeCondition(
+      Expr = Replaced(
+        Expr
+        & Original = AnswerCall
+        & Replacement = WithNumber(Expr = AnswerCall & Number = 1 & Title = "Sum")
+      )
+    )
+  )
+
+AnswerCall & Law -> IsLowerBoundLaw
+  Claim = Claim(Law)
+  IsLowerBoundLaw
+    = (Length(Terms(Term = Claim)) = 2
+         & Packed(Expr(Term = FirstTerm(Terms(Term = Claim)))) = Packed(Expr = AnswerCall)
+         & TermKind(Term = Claim) = CallKind
+         & TermKind(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim) & 1))) = NumberKind
+         & Title(Term = Claim) = "Ge")
+
+AnswerCall & Laws & Task -> TestedCondition
+  TestedCondition = Folded(
+    Taken(Laws & 1)
+    & TestedCondition = AnswerCall
+    & (Law & TestedCondition -> TestedCondition
+        = Replaced(
+            Expr = LeftExpr(Equation(Law))
+            & Original = AnswerCall
+            & Replacement = WordExpr(Title(Task))
+          )
+      )
+  )
+
+AnswerCall & Laws -> LastTrueLaws
+  LastTrueLaws = Filtered(
+    Laws
+    & (IsMentioning(Expr = LeftExpr(Equation(Law)) & Title(Term(Expr = AnswerCall)))
+         & Contains(
+             Contained = Text(Packed(Expr = NextCondition(AnswerCall & Expr = LeftExpr(Equation(Law)))))
+             & PackedExprs(Arguments = OppositeConditions(Laws))
+           ))
+  )
+
+AnswerCall & Laws -> LowerBoundLaws
+  LowerBoundLaws = Filtered(Laws & IsLowerBoundLaw(AnswerCall & Law))
+
+AnswerCall & Laws -> NextFalseLaws
+  NextFalseLaws = Filtered(
+    Laws
+    & Contains(
+        Contained = Text(Packed(Expr = OppositeCondition(Expr = LeftExpr(Equation(Law)))))
+        & PackedExprs(
+            Arguments = List(
+              LastTrueLaws(AnswerCall & Laws)
+              & (Law -> Expr = NextCondition(AnswerCall & Expr = LeftExpr(Equation(Law))))
+            )
+          )
+      )
+  )
+
+ClueKind & Expr & Laws -> LawClues
+  LawClues = List(Laws & (Law -> SearchClue = SearchClue(Expr & Law & ClueKind)))
+
+ComputedNumber = Int
+
+Expr -> OppositeCondition
+  OppositeCondition = Expr when Asking(Expr & Title(Term(Expr))) = Nothing
+  OppositeCondition = Piped(Arguments(Asking) & Expr(Asking) & Title = OppositeSign(Title(Term(Expr))))
+    when Asking(Expr & Title(Term(Expr))) = Asking
+
+FloorExpr = Expr
+IsBoundedBelow = Bool
+IsLastTrueShape = Bool
+IsLowerBoundLaw = Bool
+IsProven = Bool
+IsTrueAtStart = Bool
+KnownLimits = Limits
+LastTrue = Extreme
+LastTrueLaws = Laws
+LawClues = SearchClues
+
+Laws -> OppositeConditions
+  OppositeConditions = List(Laws & (Law -> Expr = OppositeCondition(Expr = LeftExpr(Equation(Law)))))
+
+Limits & Number -> IsBoundedBelow
+  IsBoundedBelow = (Length(Filtered(Limits & (Bound(Limit) >= Number & IsHeld(Limit) & Sign(Limit) = "Ge"))) != 0)
+
+Lower = Term
+LowerBoundLaws = Laws
+
+LowerBoundLaws -> LowestValue
+  LowestValue = Folded(
+    LowerBoundLaws
+    & LowestValue = 0
+    & (Law & LowestValue -> LowestValue
+        = NumberOf(Term = FirstTerm(Terms = Skipped(Terms(Term = Claim(Law)) & 1)))
+      )
+  )
+
+LowestValue = Int
+NextCondition = Expr
+NextFalseLaws = Laws
+OppositeCondition = Expr
+OppositeConditions = Arguments
+OppositeSign = Title
+
+Ranks & Rulebook & Task -> LastTrue | Refusal
+  AnswerCall = Piped(Arguments = Skipped(InputExprs(Task) & 1) & Expr = InputAt(Index = 1 & Task) & Title(Task))
+  FloorExpr = NumberExpr(Number = LowestValue(LowerBoundLaws))
+  IsLastTrueShape
+    = (IsNumeric(Rulebook & Task)
+         & Length(LastTrueLaws) = 1
+         & Length(LowerBoundLaws) = 1
+         & Length(NextFalseLaws) = 1)
+  IsProven = IsBinarySearch(
+    Expr = TestedCondition
+    & IsGreatest = True
+    & LowestExpr = FloorExpr
+    & Rulebook
+    & Title(Task)
+  )
+  IsTrueAtStart = IsBoundedBelow(
+    Term(
+      Expr = Replaced(Expr = TestedCondition & Original = WordExpr(Title(Task)) & Replacement = FloorExpr)
+    )
+    & Rulebook
+  )
+  LastTrue = AimedExtreme(
+    SearchClue
+    & SearchClues
+    & Fallback = FloorExpr
+    & Rank(Law(SearchClue))
+    & Rulebook
+    & Task
+  )
+    when First(SearchClues) = SearchClue & IsLastTrueShape & IsProven & IsTrueAtStart
+  LastTrue = Extreme()
+    when First(SearchClues) = Nothing & IsLastTrueShape & IsProven & IsTrueAtStart
+  LastTrue = Extreme() when IsLastTrueShape = False
+  LastTrueLaws = LastTrueLaws(AnswerCall & Laws = TrueLaws)
+  LowerBoundLaws = LowerBoundLaws(AnswerCall & Laws = TrueLaws)
+  NextFalseLaws = NextFalseLaws(AnswerCall & Laws = TrueLaws)
+  Refusal = "{Label(Task)}: no {Title(Task)} obeys for some of the values it takes, give the domain"
+    when IsLastTrueShape & IsProven & IsTrueAtStart = False
+  Refusal = "{Label(Task)}: several {Title(Task)} may obey these laws, none says which"
+    when IsLastTrueShape & IsProven = False
+  SearchClues
+    = LawClues(ClueKind = "test" & Expr = TestedCondition & Laws = LastTrueLaws)
+        then LawClues(ClueKind = "greatest" & Expr = TestedCondition & Laws = NextFalseLaws)
+        then LawClues(
+               ClueKind = "high"
+               & Expr = NumberExpr(Number = 9223372036854775806)
+               & Laws = LowerBoundLaws
+             )
+        then LawClues(ClueKind = "low" & Expr = FloorExpr & Laws = LowerBoundLaws)
+  TestedCondition = TestedCondition(AnswerCall & Laws = LastTrueLaws & Task)
+  TrueLaws = Filtered(
+    Laws(Rulebook)
+    & (Contains(Contained = Rank(Law) & Ranks) = False & IsTrue(Term = Answer(Law)))
+  )
+
+Rulebook & Term -> IsBoundedBelow
+  IsBoundedBelow = False when ComputedNumber(Term = Lower) = Nothing
+  IsBoundedBelow = IsBoundedBelow(Limits = KnownLimits(Rulebook & Title(Term = Upper)) & Number = ComputedNumber)
+    when ComputedNumber(Term = Lower) = ComputedNumber
+  Lower = FirstTerm(Terms = Skipped(Terms(Term) & 1)) when Title(Term) != "Le"
+  Lower = FirstTerm(Terms(Term)) when Title(Term) = "Le"
+  Upper = FirstTerm(Terms = Skipped(Terms(Term) & 1)) when Title(Term) = "Le"
+  Upper = FirstTerm(Terms(Term)) when Title(Term) != "Le"
+
+Rulebook & Title -> KnownLimits
+  KnownLimits = Folded(
+    Laws(Rulebook)
+    & KnownLimits = TitleLimits(Rulebook & Title)
+    & (KnownLimits & Law -> KnownLimits = KnownLimits then Limits(Claim(Law) & Title & Answer(Law)))
+  )
+
+Rulebook & Title -> TitleLimits
+  TitleLimits = Limits when Value(Key = Text(Title) & Map = TypeLimits(Rulebook)) = Limits
+  TitleLimits = List() when Value(Key = Text(Title) & Map = TypeLimits(Rulebook)) = Nothing
+
+Term -> ComputedNumber | Nothing
+  ComputedNumber = ComputedNumber(Term = FirstTerm(Terms(Term)))
+    * ComputedNumber(Term = FirstTerm(Terms = Skipped(Terms(Term) & 1)))
+    when TermKind(Term) = CallKind & Title(Term) = "Product"
+  ComputedNumber = ComputedNumber(Term = FirstTerm(Terms(Term)))
+    + ComputedNumber(Term = FirstTerm(Terms = Skipped(Terms(Term) & 1)))
+    when TermKind(Term) = CallKind & Title(Term) = "Sum"
+  ComputedNumber = NumberOf(Term) when TermKind(Term) = NumberKind
+  Nothing
+    when ((Title(Term) != "Product" & Title(Term) != "Sum") | TermKind(Term) != CallKind)
+      & TermKind(Term) != NumberKind
+
+TestedCondition = Expr
+
+Title -> OppositeSign
+  OppositeSign = "Ge" when Title = "Lt"
+  OppositeSign = "Gt" when Title = "Le"
+  OppositeSign = "Le" when Title = "Gt"
+  OppositeSign = "Lt" when Title = "Ge"
+  OppositeSign = Title when Title != ("Ge" | "Gt" | "Le" | "Lt")
+
+TitleLimits = Limits
+TrueLaws = Laws
+Upper = Term

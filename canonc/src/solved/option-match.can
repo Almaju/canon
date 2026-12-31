@@ -1,0 +1,14 @@
+Arms & Expr & Type & Types from canonc
+Plain from core
+Title from kinds
+
+Expr & Type & WhenNone & WhenSome -> OptionMatch
+  OptionMatch = Matched(
+    Arms = (TypeArm(Expr = WhenNone & Type = TypeNamed(Title = "None"))
+       then TypeArm(Expr = WhenSome & Type = Plain(Title = "Some" & Types = List(Type))))
+    & Expr
+  )
+
+OptionMatch = Expr
+WhenNone = Expr
+WhenSome = Expr

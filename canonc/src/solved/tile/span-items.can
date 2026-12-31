@@ -1,0 +1,111 @@
+Arguments & Expr & Item & Items & Number & Types from canonc
+Conditional & HelperPassage & HelperType & Otherwise & Then & TypeNamed & WithNumber & Wrapped from solved
+NumberExpr & Piped & WordExpr from core
+Scrawled from solved.grammar
+Title from kinds
+
+ArgumentType = Title
+
+Expr & Number & Title -> SpanItems
+  SpanItems
+    = List(
+          Split(Separator = " " & Text = "At From Span Step To")
+          & (Text -> Item
+              = HelperType(Title = "{Title}{Text}" & Type = TypeNamed(Title = ArgumentType(Text)))
+            )
+        )
+        then HelperPassage(
+               Expr
+               & Type = TypeNamed(Title = "{Title}Step")
+               & Types = (TypeNamed(Title = "{Title}At") then TypeNamed(Title = "String"))
+             )
+        then HelperPassage(
+               Expr = Conditional(
+                 Expr = Piped(
+                   Arguments = List(WordExpr(Title = "{Title}From"))
+                   & Expr = WordExpr(Title = "{Title}To")
+                   & Title = "Lt"
+                 )
+                 & Otherwise = Conditional(
+                     Expr = Piped(
+                       Arguments = List(WordExpr(Title = "{Title}To"))
+                       & Expr = WordExpr(Title = "{Title}From")
+                       & Title = "Eq"
+                     )
+                     & Otherwise = Piped(
+                         Arguments = List(SecondHalf(Title))
+                         & Expr = Piped(
+                             Arguments = (WordExpr(Title = "String")
+                                then Wrapped(Expr = MiddleIndex(Title) & Title = "{Title}To"))
+                             & Expr = WordExpr(Title = "{Title}From")
+                             & Title = "{Title}Span"
+                           )
+                         & Title = "Joined"
+                       )
+                     & Then = OneStep(Number & Title)
+                   )
+                 & Then = Scrawled(Text = "")
+               )
+               & Type = TypeNamed(Title = "{Title}Span")
+               & Types = (TypeNamed(Title = "{Title}From")
+                    then TypeNamed(Title = "String")
+                    then TypeNamed(Title = "{Title}To"))
+             )
+
+Expr & Title -> WholeSpan
+  WholeSpan = Piped(
+    Arguments = (WordExpr(Title = "String") then Wrapped(Expr & Title = "{Title}To"))
+    & Expr = Wrapped(Expr = NumberExpr(Number = 1) & Title = "{Title}From")
+    & Title = "{Title}Span"
+  )
+
+MiddleIndex = Expr
+
+Number & Title -> OneStep
+  OneStep = Piped(
+    Arguments = List(WordExpr(Title = "String"))
+    & Expr = Wrapped(
+        Expr = WithNumber(
+          Expr = WithNumber(
+            Expr = WithNumber(Expr = WordExpr(Title = "{Title}From") & Number = 1 & Title = "Difference")
+            & Number
+            & Title = "Product"
+          )
+          & Number = 1
+          & Title = "Sum"
+        )
+        & Title = "{Title}At"
+      )
+    & Title = "{Title}Step"
+  )
+
+OneStep = Expr
+SecondHalf = Expr
+SpanItems = Items
+
+Text -> ArgumentType
+  ArgumentType = "Int" when Text = ("At" | "From" | "To")
+  ArgumentType = "String" when Text != ("At" | "From" | "To")
+
+Title -> MiddleIndex
+  MiddleIndex = WithNumber(
+    Expr = Piped(
+      Arguments = List(WordExpr(Title = "{Title}To"))
+      & Expr = WordExpr(Title = "{Title}From")
+      & Title = "Sum"
+    )
+    & Number = 2
+    & Title = "Quotient"
+  )
+
+Title -> SecondHalf
+  SecondHalf = Piped(
+    Arguments = (WordExpr(Title = "String") then WordExpr(Title = "{Title}To"))
+    & Expr = Wrapped(
+        Expr = WithNumber(Expr = MiddleIndex(Title) & Number = 1 & Title = "Sum")
+        & Title = "{Title}From"
+      )
+    & Title = "{Title}Span"
+  )
+
+WholeSpan = Expr

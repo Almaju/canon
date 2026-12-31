@@ -1,4 +1,4 @@
-Arrow & Item & Items & Nth & Raw & Sheet & Sheets & Signature & Sleeved & Stem & Typedef from canonc
+Arrow & Item & Items & Nth & ScannedText & Sheet & Sheets & Signature & SizedText & Stem & Typedef from canonc
 Codecs & Derivation & Derivations & Displays & Equalities & RenamedItems & Renames & WebUpdate & Written from derived
 JoinedText & Mark & Texts from written
 SettledText & Statement & Statements from core
@@ -68,10 +68,10 @@ EarlierRound = Text
 EarlierRound & FileIndex & LoadResult & Locations & Spellings -> NextRound
   NextRound = ""
     when HasAskedFile(Locations & LoadResult) | Sheet(Nth = 1 & Sheets(Text = EarlierRound)) = "settled"
-  NextRound = "{Sleeved(Text = "updated")}{
-    Sleeved(Text = JoinedText(Mark = "\n" & Texts = JsonLocations(FileIndex)))
+  NextRound = "{SizedText(Text = "updated")}{
+    SizedText(Text = JoinedText(Mark = "\n" & Texts = JsonLocations(FileIndex)))
   }{
-    Sleeved(
+    SizedText(
       Text = DerivationTexts(
         LocatedDerivations(
           Derivations = List(WebUpdate)
@@ -79,7 +79,7 @@ EarlierRound & FileIndex & LoadResult & Locations & Spellings -> NextRound
         )
       )
     )
-  }{Sleeved(Text = "")}"
+  }{SizedText(Text = "")}"
     when HasAskedFile(Locations & LoadResult) = False
       & Sheet(Nth = 1 & Sheets(Text = EarlierRound)) = ""
       & WebUpdate(Items = AllItems(SourceFiles = Loaded(LoadResult))) = WebUpdate
@@ -97,8 +97,8 @@ EarlierRound & FileIndex & LoadResult & Spellings -> DerivedRound
     & Derivations = Filtered(Codecs(Items & Written) & Length(Items(Derivation)) != 0)
   )
   DerivedRound = "" when Length(Codecs) = 0 & Length(Displays) = 0 & Length(Equalities) = 0
-  DerivedRound = "{Sleeved(Text = "settled")}{
-    Sleeved(
+  DerivedRound = "{SizedText(Text = "settled")}{
+    SizedText(
       Text = JoinedText(
         Mark = "\n"
         & Texts = (Split(Separator = "\n" & Text = Sheet(Nth = 2 & Sheets(Text = EarlierRound)))
@@ -107,7 +107,7 @@ EarlierRound & FileIndex & LoadResult & Spellings -> DerivedRound
       )
     )
   }{
-    Sleeved(
+    SizedText(
       Text = "{Sheet(Nth = 3 & Sheets(Text = EarlierRound))}{
         DerivationTexts(
           LocatedDerivations(Derivations = (Equalities then Displays then Codecs) & LocationsByName)
@@ -115,14 +115,14 @@ EarlierRound & FileIndex & LoadResult & Spellings -> DerivedRound
       }"
     )
   }{
-    Sleeved(
+    SizedText(
       Text = JoinedText(
         Mark = ""
         & Texts = List(
             Codecs
             & (Derivation -> Text
-                = "{Sleeved(Text = DeclaringLocation(LocationsByName & Title(Derivation)))}{
-                    Sleeved(Text = "t6:InJson;f1:7:Encoded;1:7:Reverse;;;")
+                = "{SizedText(Text = DeclaringLocation(LocationsByName & Title(Derivation)))}{
+                    SizedText(Text = "t6:InJson;f1:7:Encoded;1:7:Reverse;;;")
                   }"
               )
           )
@@ -178,13 +178,17 @@ ItemsByLocation & Sheets -> ItemsByLocation
     ItemsByLocation = Inserted(
       Key = Text
       & Map = ItemsByLocation
-      & Value = (Value then Program(Raw = Sheet(Nth = 2 & Sheets)))
+      & Value = (Value then Program(ScannedText = Sheet(Nth = 2 & Sheets)))
     )
     & Sheets = Skipped(Sheets & 2)
   )
     when First(Sheets) = Text & Value(Key = Text & Map = ItemsByLocation) = Value
   ItemsByLocation = ItemsByLocation(
-    ItemsByLocation = Inserted(Key = Text & Map = ItemsByLocation & Value = Program(Raw = Sheet(Nth = 2 & Sheets)))
+    ItemsByLocation = Inserted(
+      Key = Text
+      & Map = ItemsByLocation
+      & Value = Program(ScannedText = Sheet(Nth = 2 & Sheets))
+    )
     & Sheets = Skipped(Sheets & 2)
   )
     when First(Sheets) = Text & Value(Key = Text & Map = ItemsByLocation) = Nothing
@@ -216,8 +220,8 @@ LocatedDerivations -> DerivationTexts
     & Texts = List(
         Derivations = LocatedDerivations
         & (Derivation -> Text
-            = "{Sleeved(Text = Title(Derivation))}{
-                Sleeved(
+            = "{SizedText(Text = Title(Derivation))}{
+                SizedText(
                   Text = "{SettledText(Statements = List(Items(Derivation) & (Item -> Statement = Item)))};"
                 )
               }"

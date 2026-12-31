@@ -1,0 +1,164 @@
+ByteRanges from solved.grammar
+FirstType & Label & Labels & PackedTerms & Rank & Ranks & Refusal & RootTitle & Rulebook & Task & Tasks & TypeNamed & WrapperCase from solved
+Stem & Type & Types from canonc
+Title from kinds
+
+AcceptedBytes & TableBuilder & Title -> WithBytes
+  WithBytes = TableBuilder when Length(AcceptedBytes) = 0
+  WithBytes = TableBuilder(
+    TableBuilder
+    & TextTables = TextTables(
+        TextTables(TableBuilder)
+        & BytesByTitle = Inserted(
+            Key = Text(Title)
+            & Map = BytesByTitle(TextTables(TableBuilder))
+            & Value = AcceptedBytes
+          )
+      )
+  )
+    when Length(AcceptedBytes) != 0
+
+AllShapeTables = ShapesByTitle
+InputBase = Text
+KnownShapeTable = Sketches
+
+Rulebook & ShapesByTitle & TextTypes -> AllShapeTables
+  AllShapeTables = AllShapeTables(
+    ShapesByTitle = Inserted(Key = Text & Map = ShapesByTitle & Value = KnownShapeTable)
+    & Rulebook
+    & TextTypes = (Skipped(TextTypes & 1) then NamesInSketch(Sketches = KnownShapeTable))
+  )
+    when First(TextTypes) = Text
+      & Length(KnownShapeTable) != 0
+      & Value(Key = Text & Map = ShapesByTitle) = Nothing
+  AllShapeTables = AllShapeTables(TextTypes = Skipped(TextTypes & 1) & Rulebook & ShapesByTitle)
+    when (Length(KnownShapeTable) = 0 | Value(Key = Text & Map = ShapesByTitle) != Nothing)
+      & First(TextTypes) = Text
+  AllShapeTables = ShapesByTitle when First(TextTypes) = Nothing
+  KnownShapeTable = KnownShapeTable(Rulebook & Text) when First(TextTypes) = Text
+
+Rulebook & TableBuilder & Task -> TablesOfTask | Refusal
+  TableKind = TableKind(Rulebook & Task)
+  TablesOfTask = TableBuilder when TableKind != "octet" & TableKind != "script"
+  TablesOfTask = WithBytes(AcceptedBytes(Rulebook & Title(Task)) & TableBuilder & Title(Task))
+    when TableKind = "octet"
+  TablesOfTask = WithShapeTable(
+    ShapeLaws = Filtered(
+      ShapeLaws(Laws(Rulebook) & Task)
+      & Test = (ShapeLaw -> Bool
+          = AnswersItself(
+              Expr = StatedAnswer(ShapeLaw)
+              & WrittenText(ShapeLaw)
+              & Title = WrapperCase(Task)
+            )
+        )
+    )
+    & TableBuilder
+    & Task
+  )
+    when TableKind = "script"
+
+Rulebook & TableBuilder & Tasks -> TablesOfTasks | Refusal
+  TablesOfTasks = TableBuilder when First(Tasks) = Nothing
+  TablesOfTasks = TablesOfTasks(
+    Rulebook
+    & TableBuilder = TablesOfTask(Rulebook & TableBuilder & Task)
+    & Tasks = Skipped(Tasks & 1)
+  )
+    when First(Tasks) = Task
+
+Rulebook & Task -> TableKind
+  InputBase = Text(Stem(Named(Type = FirstType(Types = InputTypes(Task)))))
+  RootTitle = RootTitle(Rulebook & Type = TypeNamed(Title(Task)))
+  TableKind = "none"
+    when ((InputBase != "Int" | Text(RootTitle) != "Int" | WrapperCase(Task) != "Some")
+         & (InputBase != "String" | Text(RootTitle) != "String" | WrapperCase(Task) = "")
+         & Length(InputTypes(Task)) = 1)
+      | Length(InputTypes(Task)) != 1
+  TableKind = "octet"
+    when InputBase = "Int"
+      & Length(InputTypes(Task)) = 1
+      & Text(RootTitle) = "Int"
+      & WrapperCase(Task) = "Some"
+  TableKind = "script"
+    when InputBase = "String"
+      & Length(InputTypes(Task)) = 1
+      & Text(RootTitle) = "String"
+      & WrapperCase(Task) != ""
+
+Rulebook & Tasks -> TextTypes | Refusal
+  TextTypes
+    = TextTypesOf(Task & ShapeLaws = ShapeLaws(Laws(Rulebook) & Task))
+        then TextTypes(Rulebook & Tasks = Skipped(Tasks & 1))
+    when First(Tasks) = Task
+  TextTypes = List() when First(Tasks) = Nothing
+
+Rulebook & Text -> KnownShapeTable
+  KnownShapeTable = List() when Value(Key = Text & Map = TypeSketches(Rulebook)) = Nothing
+  KnownShapeTable = Value when Value(Key = Text & Map = TypeSketches(Rulebook)) = Value
+
+Rulebook -> BytesByTitle
+  BytesByTitle = Folded(
+    Keys(TypeLimits(Rulebook))
+    & BytesByTitle = Map(Text & ByteRanges)()
+    & (BytesByTitle & Text -> BytesByTitle
+        BytesByTitle = BytesByTitle
+          when Length(AcceptedBytes(Rulebook & Title = Text)) = 0
+            | Length(StatedLimits(Rulebook & Title = Text)) = 0
+        BytesByTitle = Inserted(Key = Text & Map = BytesByTitle & Value = AcceptedBytes(Rulebook & Title = Text))
+          when Length(AcceptedBytes(Rulebook & Title = Text)) != 0
+            & Length(StatedLimits(Rulebook & Title = Text)) != 0
+      )
+  )
+
+Rulebook -> TableBuilder | Refusal
+  TableBuilder = TablesOfTasks(
+    Rulebook
+    & TableBuilder = TableBuilder(
+        Labels = List(Label)()
+        & Ranks = List(Rank)()
+        & TextTables = TextTables(
+            BytesByTitle(Rulebook)
+            & LawsByTitle = Map(Text & NumberedLaws)()
+            & ShapesByTitle = AllShapeTables(
+                ShapesByTitle = Map(Text & Sketches)()
+                & Rulebook
+                & TextTypes = TextTypes(Rulebook & Tasks(Rulebook))
+              )
+          )
+      )
+    & Tasks(Rulebook)
+  )
+
+ShapeLaws & TableBuilder & Task -> WithShapeTable
+  Sketches = List(ShapeLaws & (ShapeLaw -> Sketch = Sketch(ShapeLaw)))
+  WithShapeTable = TableBuilder when Length(ShapeLaws) = 0
+  WithShapeTable = TableBuilder(
+    Labels = (Labels(TableBuilder) then Label(Task))
+    & Ranks = (Ranks(TableBuilder) then List(ShapeLaws & (ShapeLaw -> Rank = Rank(ShapeLaw))))
+    & TextTables = TextTables(
+        TextTables(TableBuilder)
+        & ShapesByTitle = Inserted(
+            Key = Text(Title(Task))
+            & Map = ShapesByTitle(TextTables(TableBuilder))
+            & Value = Sketches
+          )
+      )
+  )
+    when Length(ShapeLaws) != 0
+
+ShapeLaws & Task -> TextTypesOf
+  TextTypesOf
+    = List(InputTypes(Task) & (Type -> Text = Text(Stem(Named(Type)))))
+        then NamesInSketch(Sketches = List(ShapeLaws & (ShapeLaw -> Sketch = Sketch(ShapeLaw))))
+    when Length(ShapeLaws) != 0
+  TextTypesOf = List() when Length(ShapeLaws) = 0
+
+TableBuilder = Labels & Ranks & TextTables
+TableKind = Text
+TablesOfTask = TableBuilder
+TablesOfTasks = TableBuilder
+TextTypes = PackedTerms
+TextTypesOf = PackedTerms
+WithBytes = TableBuilder
+WithShapeTable = TableBuilder

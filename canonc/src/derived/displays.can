@@ -1,5 +1,5 @@
 Arm & Arms & Arrow & Body & Expr & Hole & Inputs & Item & Items & Parameters & Pattern & Patterns & Piece & Pieces & Returned & Signature & Stem & Type & Typedef & Types & Variant & Words from canonc
-Cored & Mould & Parted & Plain & Poured & Told & Worded from core
+Cored & Format & MatchExpr & PartExpr & PiecesExpr & Plain & WordExpr from core
 Title from kinds
 
 CanDisplay = Bool
@@ -12,7 +12,7 @@ CaseName & Declarations & Title -> ShownCase
   ShownCase = CaseContent(Declarations & Title = CaseName)
     when DisplayKind(Declarations & Title = CaseName) != ("bare" | "quoted")
       | IsNumberedCase(CaseName & Title) = False
-  ShownCase = HolePieces(Expr = Worded(CaseName))
+  ShownCase = HolePieces(Expr = WordExpr(CaseName))
     when DisplayKind(Declarations & Title = CaseName) = ("bare" | "quoted")
       & IsNumberedCase(CaseName & Title)
 
@@ -56,7 +56,7 @@ Declarations & Fields & Title -> ShownFields
               then Joiner(FieldPieces)
               then LabelledValue(
                      Declarations
-                     & Expr = Parted(Expr = Worded(Title) & Title = Named(Type))
+                     & Expr = PartExpr(Expr = WordExpr(Title) & Title = Named(Type))
                      & Title = Named(Type)
                    )
         )
@@ -101,7 +101,7 @@ Declarations & Title -> CaseContent
   CaseContent = List(Piece(Words = SourceName(Title))) when IsBare(Declarations & Title)
   CaseContent = ShownFields(Declarations & Fields & Title)
     when Definition(Declarations & Title) = Fields & IsBare(Declarations & Title) = False
-  CaseContent = ShownValue(Declarations & Expr = Worded(Title) & Title)
+  CaseContent = ShownValue(Declarations & Expr = WordExpr(Title) & Title)
     when Definition(Declarations & Title) = (Alias | Cases | Nothing | Opaque)
       & IsBare(Declarations & Title) = False
 
@@ -114,16 +114,14 @@ Declarations & Title -> Display
   )
 
 Declarations & Title -> DisplayBody
-  DisplayBody = Poured(Mould = "Text" & Pieces = ShownFields(Declarations & Fields & Title))
-    when Definition(Declarations & Title) = Fields
-  DisplayBody = Told(
+  DisplayBody = MatchExpr(
     Arms = List(
       Cases
       & (Type -> Arm
           = Arm(
               Body = List(
-                Poured(
-                  Mould = "Text"
+                PiecesExpr(
+                  Format = "Text"
                   & Pieces = ShownCase(CaseName = Named(Type) & Declarations & Title)
                 )
               )
@@ -132,10 +130,12 @@ Declarations & Title -> DisplayBody
             )
         )
     )
-    & Expr = Worded(Title)
+    & Expr = WordExpr(Title)
   )
     when Definition(Declarations & Title) = Cases
-  DisplayBody = Worded(Title) when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
+  DisplayBody = PiecesExpr(Format = "Text" & Pieces = ShownFields(Declarations & Fields & Title))
+    when Definition(Declarations & Title) = Fields
+  DisplayBody = WordExpr(Title) when Definition(Declarations & Title) = (Alias | Nothing | Opaque)
 
 Declarations & Title -> DisplayKind
   DisplayKind = "bare" when BaseName(Declarations & Title) = ("Float" | "Int")

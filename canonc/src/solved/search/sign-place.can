@@ -1,9 +1,10 @@
-Bay from solved
+Index from solved
 
-Bay & LetterOrder & SearchCode -> SignPlace
-  SignPlace = Bay when Bay > Length(LetterOrder) | SignCode(Bay & Text = LetterOrder) = SearchCode
-  SignPlace = SignPlace(Bay = Bay + 1 & LetterOrder & SearchCode)
-    when Bay <= Length(LetterOrder) & SignCode(Bay & Text = LetterOrder) != SearchCode
+Index & LetterOrder & SearchCode -> SignPlace
+  SignPlace = Index
+    when Index > Length(LetterOrder) | SignCode(Index & Text = LetterOrder) = SearchCode
+  SignPlace = SignPlace(Index = Index + 1 & LetterOrder & SearchCode)
+    when Index <= Length(LetterOrder) & SignCode(Index & Text = LetterOrder) != SearchCode
 
 LetterOrder = Text
-SignPlace = Bay
+SignPlace = Index

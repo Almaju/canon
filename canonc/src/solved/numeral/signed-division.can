@@ -1,0 +1,48 @@
+BigInt & OtherNumber -> Division
+  Division = Division(
+    Quotiented = BigIntOf(Quotient(LowPart(BigInt) & LowPart(BigInt = OtherNumber)))
+    & Rest = BigIntOf(Remainder(LowPart(BigInt) & LowPart(BigInt = OtherNumber)))
+  )
+    when HighPart(BigInt = OtherNumber) = 0 & HighPart(BigInt) = 0 & LowPart(BigInt = OtherNumber) != 0
+  Division = Division(Quotiented = BigIntOf(0) & Rest = BigInt)
+    when (HighPart(BigInt = OtherNumber) != 0 | HighPart(BigInt) != 0) & IsLess(BigInt & OtherNumber)
+  Division = Division(Quotiented = BigIntOf(0) & Rest = BigInt)
+    when HighPart(BigInt = OtherNumber) = 0 & HighPart(BigInt) = 0 & LowPart(BigInt = OtherNumber) = 0
+  Division = RefinedDivision(
+    OtherNumber
+    & Division = Division(BigInt & OtherNumber = BigSum(BigInt = OtherNumber & OtherNumber))
+  )
+    when (HighPart(BigInt = OtherNumber) != 0 | HighPart(BigInt) != 0)
+      & IsLess(BigInt & OtherNumber) = False
+
+BigInt & OtherNumber -> SignedDivision
+  SignedDivision = Division(
+    UnsignedDivision
+    & Quotiented = BigProduct(BigInt = Quotiented(UnsignedDivision) & OtherNumber = BigIntOf(-1))
+  )
+    when IsBelowZero(BigInt) != IsBelowZero(BigInt = OtherNumber)
+  SignedDivision = Division(BigInt = BigAbsolute(BigInt) & OtherNumber = BigAbsolute(BigInt = OtherNumber))
+    when IsBelowZero(BigInt) = IsBelowZero(BigInt = OtherNumber)
+  UnsignedDivision = Division(BigInt = BigAbsolute(BigInt) & OtherNumber = BigAbsolute(BigInt = OtherNumber))
+
+Division = Quotiented & Rest
+
+Division & OtherNumber -> RefinedDivision
+  RefinedDivision = Division(
+    Quotiented = BigSum(BigInt = TwiceQuotient & OtherNumber = BigIntOf(1))
+    & Rest = BigSum(
+        BigInt = Rest(Division)
+        & OtherNumber = BigProduct(BigInt = OtherNumber & OtherNumber = BigIntOf(-1))
+      )
+  )
+    when IsLess(BigInt = Rest(Division) & OtherNumber) = False
+  RefinedDivision = Division(Division & Quotiented = TwiceQuotient)
+    when IsLess(BigInt = Rest(Division) & OtherNumber)
+  TwiceQuotient = BigSum(BigInt = Quotiented(Division) & OtherNumber = Quotiented(Division))
+
+Quotiented = BigInt
+RefinedDivision = Division
+Rest = BigInt
+SignedDivision = Division
+TwiceQuotient = BigInt
+UnsignedDivision = Division

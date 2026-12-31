@@ -1,8 +1,0 @@
-Arguments & Expr from canonc
-Built from core
-Title from kinds
-
-Title -> Wrought
-  Wrought = Built(Arguments = List() & Title)
-
-Wrought = Expr

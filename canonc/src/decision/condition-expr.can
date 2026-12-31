@@ -1,6 +1,6 @@
 Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Head & Law & Left & Markup & Meaning & Measure & Moment & Negation & Node & Nodes & Numbered & Operator & OppositeSign & Passage & Quoted & Right & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
 Arguments & Body & Expr from canonc
-Coerced & Goal & IsFactual & Piped & Principal & Setting & Traces & Worded from core
+Coerced & Goal & IsFactNode & Piped & Setting & Traces & Unwrapped & WordExpr from core
 FirstKind & Glossary & Head & Inferences & Inferred & Kind & Kinds & Root & Scope & Simple & Takers & Title from kinds
 
 AllLinked = Coerced
@@ -9,7 +9,7 @@ AsOperation = Coerced
 
 Body -> LastExpr
   LastExpr = Expr when At(Body & Length(Body)) = Expr
-  LastExpr = Worded(Title = "Unit") when At(Body & Length(Body)) = Nothing
+  LastExpr = WordExpr(Title = "Unit") when At(Body & Length(Body)) = Nothing
 
 Coerced & LinkTitle & Nodes & Setting & State -> LinkedExprs
   ConditionExpr = ConditionExpr(Node & Setting & State) when First(Nodes) = Node
@@ -167,7 +167,7 @@ LinkTitle & Node & Setting & State -> FirstLinked
     when IsLaw(Setting) & IsOneComparison(Node) & LinkTitle = "Or"
 
 LinkTitle & Nodes & Setting & State -> AllLinked
-  AllLinked = Coerced(Expr = Worded(Title = "Unit") & Traces = List()) when First(Nodes) = Nothing
+  AllLinked = Coerced(Expr = WordExpr(Title = "Unit") & Traces = List()) when First(Nodes) = Nothing
   AllLinked = LinkedExprs(
     Coerced = FirstLinked(LinkTitle & Node & Setting & State)
     & LinkTitle
@@ -206,8 +206,8 @@ Node & Setting & State -> ConditionExpr
     when Node != (Called | Choice | Comparison | Together)
 
 Node & Setting & State -> PlainExpr
-  PlainExpr = Coerced(Expr(Principal) & Traces(Principal))
-  Principal = Principal(Node & Setting & State)
+  PlainExpr = Coerced(Expr(Unwrapped) & Traces(Unwrapped))
+  Unwrapped = Unwrapped(Node & Setting & State)
 
 Node -> IsOneComparison
   IsOneComparison = (Length(Sides(Comparison)) = 1) when Node = Comparison
@@ -216,7 +216,7 @@ Node -> IsOneComparison
 Operator & Setting & State & Subject -> IsBare
   IsBare
     = (IsLaw(Setting) | NeedsInner(Glossary(Setting) & Node = Subject & State) = False)
-        & IsFactual(Glossary(Setting) & Node = Subject & Scope(State))
+        & IsFactNode(Glossary(Setting) & Node = Subject & Scope(State))
     when Operator = ("!=" | "=")
   IsBare = False when Operator != ("!=" | "=")
 

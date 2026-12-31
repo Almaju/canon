@@ -1,0 +1,122 @@
+CasesOf & FirstType & Index & Indexes & Label & Labels & Ranks & Refusal & RootType & Rulebook & Task from solved
+FormLibrary & NthSolved & PendingOps & SearchOp & SearchOps & ServedSpots & SolvedLibrary & SolvedOp & SolvedOps from solved.search
+Item & Items & Stem & Type & Types from canonc
+Title from kinds
+
+AskedSpots = Indexes
+CarrierName = Title
+CollectionPrograms = Items & Labels & Ranks
+
+CollectionTask & Lemmas -> SolvedWithLemmas | Refusal
+  SolvedWithLemmas = SolvedLemmas(
+    Lemmas
+    & SolvedLibrary = FormLibrary(
+        SearchOps = PendingOps(
+          TaskGoals = (TaskGoals(CollectionLaws(CollectionTask))
+             then List(Lemmas & (Lemma -> TaskGoal = TaskGoal(Lemma))))
+          & TypeFacts = LemmaFacts(Lemmas & TypeFacts(CollectionTask))
+        )
+        & TypeFacts = LemmaFacts(Lemmas & TypeFacts(CollectionTask))
+      )
+  )
+
+CollectionTask -> CollectionPrograms | Refusal
+  CollectionPrograms = CollectionPrograms(
+    Items = FoundItems(SolvedLemmas(CollectionTask))
+    & Labels = List(TaskGoals(CollectionLaws(CollectionTask)) & (TaskGoal -> Label = Label(Task(TaskGoal))))
+    & Ranks(CollectionLaws(CollectionTask))
+  )
+    when First(SearchOps(SolvedLibrary(SolvedLemmas(CollectionTask)))) = Nothing
+  Refusal = "{Label(Task(SearchOp))}: no derivation within the search bounds"
+    when First(SearchOps(SolvedLibrary(SolvedLemmas(CollectionTask)))) = SearchOp
+
+CollectionTask -> IsClashing
+  IsClashing = (Length(
+     Filtered(
+       Lemmas(TypeFacts(CollectionTask))
+       & Value(Key = Text(LemmaTitle(Lemma)) & Map = Lexicon(TypeFacts(CollectionTask))) != Nothing
+     )
+   ) != 0)
+
+CollectionTask -> IsDirect
+  IsDirect
+    = (IsClashing(CollectionTask)
+         | Length(
+             Filtered(
+               TaskGoals(CollectionLaws(CollectionTask))
+               & (Length(CarrierSpots(SearchOp(TaskGoal & TypeFacts(CollectionTask)))) = 2
+                    & MeaningKind(Goal(TaskGoal)) = "word")
+             )
+           ) != 0
+         | SizeGap(TypeFacts(CollectionTask)) < 0)
+
+CollectionTask -> SolvedDirectly | Refusal
+  DirectLibrary = FormLibrary(
+    SearchOps = PendingOps(TaskGoals(CollectionLaws(CollectionTask)) & TypeFacts(CollectionTask))
+    & TypeFacts(CollectionTask)
+  )
+  SolvedDirectly = SolvedLemmas(Lemmas = List() & SolvedLibrary = DirectLibrary)
+    when First(SearchOps(SolvedLibrary = DirectLibrary)) = Nothing | IsClashing(CollectionTask)
+  SolvedDirectly = SolvedWithLemmas(Lemmas = Lemmas(TypeFacts(CollectionTask)) & CollectionTask)
+    when First(SearchOps(SolvedLibrary = DirectLibrary)) != Nothing & IsClashing(CollectionTask) = False
+
+CollectionTask -> SolvedLemmas | Refusal
+  SolvedLemmas = SolvedDirectly(CollectionTask) when IsDirect(CollectionTask)
+  SolvedLemmas = SolvedWithLemmas(Lemmas = Lemmas(TypeFacts(CollectionTask)) & CollectionTask)
+    when IsDirect(CollectionTask) = False
+
+DirectLibrary = SolvedLibrary
+FoundItems = Items
+IsClashing = Bool
+IsCollectionTask = Bool
+IsDirect = Bool
+IsOwn = Bool
+
+Lemmas & Text -> IsOwn
+  IsOwn = (Length(Filtered(Lemmas & Text(LemmaTitle(Lemma)) = Text)) != 0)
+
+Rulebook & Task -> IsCollectionTask
+  CarrierName = Stem(Named(Type = FirstType(Types = InputTypes(Task))))
+  IsCollectionTask
+    = (Length(
+           Filtered(
+             CasesOf(Lexicon(Rulebook) & Title = CarrierName)
+             & Length(
+                 VariantPrecepts(Laws(Rulebook) & Title(Task) & VariantName = Stem(Named(Type)))
+               ) != 0
+           )
+         ) != 0
+         & Length(InputTypes(Task)) = 1
+         & Stem(Named(Type = RootType(Lexicon(Rulebook) & Type = Type(Arrow(Task))))) = "List")
+
+ServedItems = Items
+SolvedDirectly = SolvedLemmas
+SolvedItems = Items
+SolvedLemmas = Lemmas & SolvedLibrary
+
+SolvedLemmas -> AskedSpots
+  AskedSpots = Filtered(
+    Indexes(Index = Length(SolvedOps(SolvedLibrary(SolvedLemmas))))
+    & IsOwn(
+        Lemmas(SolvedLemmas)
+        & Text = Text(Title(Task(SearchOp(NthSolved(Index & SolvedOps(SolvedLibrary(SolvedLemmas)))))))
+      ) = False
+  )
+
+SolvedLemmas -> FoundItems
+  FoundItems = ServedItems then SpokenTypedefs(Items = ServedItems & Lemmas(SolvedLemmas))
+  ServedItems = SolvedItems(
+    SolvedOps = List(
+      ServedSpots(Indexes = AskedSpots(SolvedLemmas) & SolvedOps(SolvedLibrary(SolvedLemmas)))
+      & (Index -> SolvedOp = NthSolved(Index & SolvedOps(SolvedLibrary(SolvedLemmas))))
+    )
+  )
+
+SolvedOps -> SolvedItems
+  SolvedItems = Folded(
+    SolvedOps
+    & SolvedItems = List(Item)()
+    & (SolvedItems & SolvedOp -> SolvedItems = SolvedItems then Items(FoundProgram(SolvedOp)))
+  )
+
+SolvedWithLemmas = SolvedLemmas

@@ -1,0 +1,33 @@
+Arguments & Arrow & Call & Expr & Number & Quoted & Step & Steps from canonc
+Title from kinds
+
+Expr & IsProperty & Title -> WithoutWrapper
+  WithoutWrapper
+    = List(Expr(Expr & Steps = Taken(Steps(Expr) & Length(Steps(Expr)) - 1))) then Arguments(Call)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+      & IsProperty = False
+      & Named(Type(Call)) = Title
+      & Step = Call
+  WithoutWrapper = Arguments(Call)
+    when (Length(Arguments(Call)) = 0 | Named(Type(Call)) = Title)
+      & At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & IsProperty = False
+      & Operand(Expr) = Call
+  WithoutWrapper = List(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing
+      & IsProperty = False
+      & Length(Arguments(Call)) != 0
+      & Named(Type(Call)) != Title
+      & Operand(Expr) = Call
+  WithoutWrapper = List(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Nothing & IsProperty = False & Operand(Expr) != Call
+  WithoutWrapper = List(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step
+      & IsProperty = False
+      & Named(Type(Call)) != Title
+      & Step = Call
+  WithoutWrapper = List(Expr)
+    when At(Steps(Expr) & Length(Steps(Expr))) = Step & IsProperty = False & Step != Call
+  WithoutWrapper = List(Expr) when IsProperty
+
+WithoutWrapper = Arguments

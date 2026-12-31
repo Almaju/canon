@@ -1,0 +1,17 @@
+JoinedText & Mark & Texts from written
+Packed from core
+
+Index & PackedTerms -> PackedTerm
+  PackedTerm = "" when At(PackedTerms & Index) = Nothing
+  PackedTerm = Text when At(PackedTerms & Index) = Text
+
+JoinedTexts = Text
+
+Mark & PackedTerms -> JoinedTexts
+  JoinedTexts = JoinedText(Mark & Texts = PackedTerms)
+
+PackedTerm = Text
+PackedTerms = List(Text)
+
+Terms -> PackedTerms
+  PackedTerms = List(Terms & (Term -> Text = Packed(Expr(Term))))

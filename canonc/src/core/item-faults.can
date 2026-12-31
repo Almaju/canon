@@ -1,0 +1,29 @@
+Fault & Message & Node from written
+ItemKind & Kind & KindText & Success & Wanted from kinds
+
+IsUnsuited = Bool
+ItemAsked = Kind
+ItemFaults = Traces
+ItemGiven = Kind
+
+Kind & Node & Setting & Wanted -> ItemFaults
+  IsUnsuited
+    = (((FitName(Glossary(Setting) & Kind = ItemAsked & Wanted = ItemGiven) = "none"
+               & FitName(Glossary(Setting) & Kind = ItemGiven & Wanted = ItemAsked) = "none")
+            | (IsSeveral(Glossary(Setting) & Kind = ItemAsked) = False
+                 & IsSeveral(Glossary(Setting) & Kind = ItemGiven)))
+         & IsLaw(Setting) = False
+         & ItemAsked != Unknown
+         & ItemGiven != Unknown)
+  ItemAsked = ItemKind(Glossary(Setting) & Kind = Success(Kind(Wanted)))
+  ItemFaults = List(
+    Fault(
+      Message = "a list of `{KindText(Kind = ItemAsked)}` is asked for here, and this is one of `{
+        KindText(Kind = ItemGiven)
+      }`"
+      & Node
+    )
+  )
+    when IsUnsuited
+  ItemFaults = List() when IsUnsuited = False
+  ItemGiven = ItemKind(Glossary(Setting) & Kind = Success(Kind))

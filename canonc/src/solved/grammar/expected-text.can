@@ -1,0 +1,102 @@
+Index & JoinedTexts & PackedTerm & PackedTerms from solved
+Mark from written
+
+AnyOf = Text
+ByteName = Text
+ByteNames = PackedTerms
+
+ByteNames & IsEnding -> ExpectedText
+  ExpectedText = AnyOf(ByteNames = (ByteNames then "the end")) when IsEnding
+  ExpectedText = AnyOf(ByteNames) when IsEnding = False
+
+ByteNames -> AnyOf
+  AnyOf = "" when First(ByteNames) = Nothing
+  AnyOf = "{JoinedTexts(Mark = ", " & PackedTerms = Taken(ByteNames & Length(ByteNames) - 1))} or {
+    PackedTerm(Index = Length(ByteNames) & PackedTerms = ByteNames)
+  }"
+    when First(ByteNames) = Text & Length(ByteNames) != 1
+  AnyOf = Text when First(ByteNames) = Text & Length(ByteNames) = 1
+
+ByteRange -> EachByteName
+  EachByteName
+    = ByteName(Int = Lowest(ByteRange))
+        then EachByteName(ByteRange = ByteRange(ByteRange & Lowest = Lowest(ByteRange) + 1))
+    when Lowest(ByteRange) <= Highest(ByteRange)
+  EachByteName = List() when Lowest(ByteRange) > Highest(ByteRange)
+
+ByteRanges -> ByteNames
+  ByteNames = Folded(
+    ByteRanges
+    & ByteNames = List(Text)()
+    & (ByteNames & ByteRange -> ByteNames
+        ByteNames
+          = ByteNames
+              then "{ByteName(Int = Lowest(ByteRange))} to {ByteName(Int = Highest(ByteRange))}"
+          when Highest(ByteRange) - Lowest(ByteRange) > 1
+        ByteNames = ByteNames then EachByteName(ByteRange)
+          when Highest(ByteRange) - Lowest(ByteRange) <= 1
+      )
+  )
+
+ByteRanges -> EachByteName
+  EachByteName = Folded(
+    ByteRanges
+    & EachByteName = List(Text)()
+    & (ByteRange & EachByteName -> EachByteName = EachByteName then EachByteName(ByteRange))
+  )
+
+BytesInWords = Text
+EachByteName = PackedTerms
+EachExpectedBytes = List(ExpectedBytes)
+
+EachExpectedBytes & IsEnding -> ExpectedText
+  ExpectedText = ExpectedText(
+    ByteNames = (ByteNames(
+         ByteRanges = Folded(
+           Filtered(EachExpectedBytes & IsPrintable(ExpectedBytes))
+           & RangeUnion = List(ByteRange)()
+           & (ExpectedBytes & RangeUnion -> RangeUnion
+               = RangeUnion(AddedRanges = ExpectedBytes & ByteRanges = RangeUnion)
+             )
+         )
+       )
+       then List(
+              Filtered(EachExpectedBytes & IsPrintable(ExpectedBytes) = False)
+              & (ExpectedBytes -> Text = BytesInWords(ExpectedBytes))
+            ))
+    & IsEnding
+  )
+
+ExpectedBytes = ByteRanges
+
+ExpectedBytes -> BytesInWords
+  BytesInWords = "a byte from {LowestByte(ExpectedBytes)} to {HighestByte(ExpectedBytes)}"
+    when ByteCount(ByteRanges = OtherBytes) >= 5
+  BytesInWords = "any byte but {JoinedTexts(Mark = ", " & PackedTerms = EachByteName(ByteRanges = OtherBytes))}"
+    when ByteCount(ByteRanges = OtherBytes) != 0 & ByteCount(ByteRanges = OtherBytes) < 5
+  BytesInWords = "any byte" when ByteCount(ByteRanges = OtherBytes) = 0
+  OtherBytes = OtherBytes(ByteRanges = ExpectedBytes)
+
+ExpectedBytes -> HighestByte
+  HighestByte = 0 when At(ExpectedBytes & Length(ExpectedBytes)) = Nothing
+  HighestByte = Highest(ByteRange) when At(ExpectedBytes & Length(ExpectedBytes)) = ByteRange
+
+ExpectedBytes -> IsPrintable
+  IsPrintable
+    = (ByteCount(ByteRanges = ExpectedBytes) < 9
+         | Length(Filtered(ExpectedBytes & (Highest(ByteRange) > 126 | Lowest(ByteRange) < 32))) = 0)
+
+ExpectedBytes -> LowestByte
+  LowestByte = 0 when First(ExpectedBytes) = Nothing
+  LowestByte = Lowest(ByteRange) when First(ExpectedBytes) = ByteRange
+
+ExpectedText = Text
+HighestByte = Int
+
+Int -> ByteName
+  ByteName = "`{Text(Byte = Int)}`" when 33 <= Int <= 126
+  ByteName = "a space" when Int = 32
+  ByteName = "byte {Int}" when Int < 32 | Int > 126
+
+IsPrintable = Bool
+LowestByte = Int

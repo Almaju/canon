@@ -1,0 +1,14 @@
+Arrow & Body & Expr & Inputs & Item & Parameters & Type & Types from canonc
+Title from kinds
+
+Expr & Type & Types -> HelperPassage
+  HelperPassage = Item(
+    Arrow = Arrow(Body = List(Expr) & Inputs = NonEmptyTypes(Types) & Parameters = List() & Type)
+  )
+
+HelperPassage = Item
+NonEmptyTypes = Types
+
+Types -> NonEmptyTypes
+  NonEmptyTypes = List(TypeNamed(Title = "Unit")) when Length(Types) = 0
+  NonEmptyTypes = Types when Length(Types) != 0
