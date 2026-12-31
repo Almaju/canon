@@ -1,0 +1,9 @@
+Title from kinds
+
+Segments = List(Text)
+ShortName = Title
+
+Title -> ShortName
+  Segments = Split(Separator = "." & Text = Title)
+  ShortName = Text when At(Segments & Length(Segments)) = Text
+  ShortName = Title when At(Segments & Length(Segments)) = Nothing

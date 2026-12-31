@@ -18,14 +18,14 @@ Cursor & IsNumeral & Text -> WordEnd
   WordEnd = WordEnd(Cursor = Cursor + 1 & IsNumeral & Text)
     when (IsJoined | IsWordy(Byte)) & ByteAt(Text & Cursor) = Byte
 
-Cursor & Lexemes & Text -> Gleaned
-  Gleaned = Gleaned(
+Cursor & Lexemes & Text -> RestOfLexemes
+  RestOfLexemes = Lexemes when Sign(Cursor = Start & Text) = ""
+  RestOfLexemes = RestOfLexemes(
     Cursor = Stop
     & Lexemes = (Lexemes then Substring(Text & From = Start & To = Stop - 1))
     & Text
   )
     when Sign(Cursor = Start & Text) != ""
-  Gleaned = Lexemes when Sign(Cursor = Start & Text) = ""
   Start = Start(Cursor & Text)
   Stop = Stop(Cursor = Start & Text)
 
@@ -74,7 +74,6 @@ Cursor & Text -> Stop
       & ByteAt(Text & Cursor) = Byte
 
 Depth = Int
-Gleaned = Lexemes
 
 Int -> IsWordy
   IsWordy = (65 <= Int <= 90 | 97 <= Int <= 122 | Int = 45 | IsIntDigit(Int))
@@ -86,11 +85,12 @@ IsWordy = Bool
 Lexemes = List(Text)
 LineEnd = Cursor
 QuoteEnd = Cursor
+RestOfLexemes = Lexemes
 Sign = Text
 Start = Cursor
 Stop = Cursor
 
 Text -> Lexemes
-  Lexemes = Gleaned(Cursor = 1 & Lexemes = List(Text)() & Text)
+  Lexemes = RestOfLexemes(Cursor = 1 & Lexemes = List(Text)() & Text)
 
 WordEnd = Cursor

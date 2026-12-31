@@ -1,0 +1,294 @@
+Actuals & Arguments & Arm & Arrow & Body & Call & Code & Cursor & Expr & Hexed & Inputs & Item & Items & Leb & Mark & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Raw & Returned & Sign & Stem & Step & Steps & Succeeded & Type & Types & Variant from canonc
+Arms & Form & Payloads & Shape & Shapes from interfaces
+Crew & Lineup & Registry from checked
+Written from bound
+
+Address & Arrow & Nth & Registry & Shape & Shapes -> Export
+  Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = Crew(Arrow & Registry))
+  Export = Export(
+    Arrow
+    & WrapperName(Address)
+    & Layouts = List(Payloads & (Shape -> Layout = Layout(Form = Shape & Shapes & Registry & Type(Arrow))))
+    & Nth
+    & Placed = Placed(
+        Slots = Slots(
+          Arms = Skipped(Arms(Shape) & 1)
+          & Shapes
+          & Names = List(Crew & (Type -> Text = Named(Type)))
+          & Registry
+          & Types = Crew
+        )
+      )
+  )
+  Payloads = Payloads(Arms = Taken(Arms(Shape) & 1))
+
+Address -> WrapperName
+  WrapperName = "Dock@{Address}" when StartsWith(Address & "[export]") = False
+  WrapperName = "Dock@{Substring(Address & From = 9 & To = Length(Address))}"
+    when StartsWith(Address & "[export]")
+
+Arguments & Export & Expr -> TaskReturn
+  TaskReturn = WasmCall(
+    Arguments
+    & Expr
+    & HexCode = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Export)))}4100"
+    & Named = WrapperName(Export)
+  )
+
+Arguments & Export & IsLate & OutputTypes -> HandedResult
+  HandedResult = Cast(Expr = Pointer() & Named = "{ExportPrefix(Export)}/0")
+    when FlatCount(FlatTypes = OutputTypes) > 1 & IsLate = False
+  HandedResult = Folded(
+    Taken(Arguments & 1)
+    & HandedResult = UnitExpr()
+    & (Expr & HandedResult -> HandedResult = Cast(Expr & Named = WrapperName(Export)))
+  )
+    when FlatCount(FlatTypes = OutputTypes) <= 1 & IsLate = False
+  HandedResult = Folded(
+    Taken(LoweredArguments & 1)
+    & HandedResult = TaskReturn(Arguments = List(Expr)() & Expr = UnitExpr() & Export)
+    & (Expr & HandedResult -> HandedResult
+        = TaskReturn(Arguments = Skipped(LoweredArguments & 1) & Expr & Export)
+      )
+  )
+    when IsLate
+  LoweredArguments = Arguments when FlatCount(FlatTypes = OutputTypes) <= 16
+  LoweredArguments = List(WasmCall(Expr = Pointer() & HexCode = "a7" & Named = "Bool"))
+    when FlatCount(FlatTypes = OutputTypes) > 16
+
+Body & Inputs & Named -> FunctionItem
+  FunctionItem = Item(Arrow(Body & Inputs & Parameters = List(Parameter)() & Type = Plain(Text = Named)))
+
+EncodedCall = Expr
+Ending = Body
+
+Ending & Expr & Named -> WithPointer
+  WithPointer = Expr(
+    Expr
+    & Steps = (Steps(Expr)
+         then Step(
+                Match = List(
+                  Arm(
+                    Body = Ending
+                    & Patterns = List(Pattern(Variant = Plain("Wasm@")))
+                    & Returned = Plain(Text = Named)
+                  )
+                )
+              ))
+  )
+
+EntryItem = Item
+Export = Arrow & Layouts & Nth & Placed & WrapperName
+
+Export & Layout -> LoweringItems
+  LoweringItems
+    = FunctionItem(
+          Body = List(
+            WithPointer(
+              Ending = (Written(Expr = Reference(Named(Type(Arrow(Export)))) & Offset = 0 & Layout)
+                 then Cast(Expr = Pointer() & Named = ExportPrefix(Export)))
+              & Expr = WasmCall(
+                  Expr = Expr(Operand(Number = Size(Layout)) & Steps = List(Step)())
+                  & HexCode = "a7100aad"
+                  & Named = "Wasm@"
+                )
+              & Named = ExportPrefix(Export)
+            )
+          )
+          & Inputs = List(Type(Arrow(Export)))
+          & Named = ExportPrefix(Export)
+        )
+        then FunctionItem(
+               Body = List(
+                 WithPointer(
+                   Ending = List(
+                     HandedResult(
+                       Arguments = FlatLoads(Offset = 0 & Layout)
+                       & IsLate(Export)
+                       & OutputTypes(Export)
+                       & Export
+                     )
+                   )
+                   & Expr = Cast(Expr = Reference(Named = ExportPrefix(Export)) & Named = "Wasm@")
+                   & Named = "{ExportPrefix(Export)}/0"
+                 )
+               )
+               & Inputs = List(Plain(Text = ExportPrefix(Export)))
+               & Named = "{ExportPrefix(Export)}/0"
+             )
+
+Export & Type -> LiftedInput
+  LiftedInput = Folded(
+    Slots(Placed(Export))
+    & LiftedInput = Cast(Expr = UnitExpr() & Named(Type))
+    & (LiftedInput & Slot -> LiftedInput
+        LiftedInput = Folded(
+          Layouts(Slot)
+          & LiftedInput
+          & (Layout & LiftedInput -> LiftedInput = ReadValue(Offset(Slot) & Layout))
+        )
+          when Named(Type(Slot)) = Named(Type)
+        LiftedInput = LiftedInput when Named(Type(Slot)) != Named(Type)
+      )
+  )
+
+Export -> Ending
+  EncodedCall = Printing(
+    Expr = Printing(Expr = InnerCall(Export) & Named = ExportPrefix(Export))
+    & Named = "{ExportPrefix(Export)}/0"
+  )
+  Ending = InnerCall(Export) then Cast(Expr = UnitExpr() & Named = WrapperName(Export))
+    when IsLate(Export) = False & Length(Layouts(Export)) = 0
+  Ending = InnerCall(Export) then TaskReturn(Arguments = List(Expr)() & Expr = UnitExpr() & Export)
+    when IsLate(Export) & Length(Layouts(Export)) = 0
+  Ending = List(Cast(Expr = EncodedCall & Named = WrapperName(Export)))
+    when Length(Layouts(Export)) != 0 & ResultHolder(Export) != "Handle"
+  Ending = List(WasmCall(Expr = EncodedCall & HexCode = "a7" & Named = WrapperName(Export)))
+    when Length(Layouts(Export)) != 0 & ResultHolder(Export) = "Handle"
+
+Export -> EntryItem
+  EntryItem = FunctionItem(
+    Body = List(
+      WithPointer(
+        Ending = (StoredParameters(
+             FlatTypes = InputTypes
+             & Name = ExportPrefix(Export)
+             & Nth = 1
+             & Offset = 0
+             & Slots(Placed(Export))
+           )
+           then Ending(Export))
+        & Expr = WasmCall(
+            Expr = Expr(Operand(Number = Size(Placed(Export))) & Steps = List(Step)())
+            & HexCode = "a7100aad"
+            & Named = "Wasm@"
+          )
+        & Named = WrapperName(Export)
+      )
+    )
+    & Inputs = Inputs(Export)
+    & Named = WrapperName(Export)
+  )
+    when HasManyInputs(Export) = False
+  EntryItem = FunctionItem(
+    Body = List(
+      WithPointer(
+        Expr = WasmCall(
+          Expr = Reference(Named = "{ExportPrefix(Export)}/1")
+          & HexCode = "ad"
+          & Named = "Wasm@"
+        )
+        & Ending(Export)
+        & Named = WrapperName(Export)
+      )
+    )
+    & Inputs = Inputs(Export)
+    & Named = WrapperName(Export)
+  )
+    when HasManyInputs(Export)
+  InputTypes = InputTypes(Export)
+
+Export -> ExportItems
+  ExportItems
+    = Item(Wrapper(WrapperName(Export) & Holder = OutputHolder(Export)))
+        then Item(Wrapper(Holder = ResultHolder(Export) & WrapperName = "{ExportPrefix(Export)}/0"))
+        then Item(Wrapper(Holder = "Handle" & WrapperName = ExportPrefix(Export)))
+        then List(
+               ParameterWrappers(FlatTypes = InputTypes(Export) & Nth = 1 & ExportPrefix(Export))
+               & (Wrapper -> Item = Item(Wrapper))
+             )
+        then Folded(
+               Layouts(Export)
+               & LoweringItems = List(Item)()
+               & (Layout & LoweringItems -> LoweringItems = LoweringItems(Export & Layout))
+             )
+        then EntryItem(Export)
+
+Export -> ExportPrefix
+  ExportPrefix = "Quay@{WrapperName(Export)}"
+
+Export -> HasManyInputs
+  HasManyInputs = (FlatCount(FlatTypes = FlatTypes(Layouts = SlotLayouts(Slots(Placed(Export))))) > 16)
+
+Export -> InnerCall
+  Callee = Named(Type(Arrow(Export))) when Stem(Named(Type(Arrow(Export)))) != ("Option" | "Result")
+  Callee = Succeeded(Actuals(Named(Type(Arrow(Export)))))
+    when Stem(Named(Type(Arrow(Export)))) = ("Option" | "Result")
+  InnerCall = Folded(
+    Taken(LiftedInputs & 1)
+    & InnerCall = Expr(
+        Operand(Call(Arguments = List(Expr)() & Type = Plain(Text = Callee)))
+        & Steps = List(Step)()
+      )
+    & (Expr & InnerCall -> InnerCall
+        = Asked(Arguments = Skipped(LiftedInputs & 1) & Expr & Named = Callee)
+      )
+  )
+  LiftedInputs = List(Inputs(Arrow(Export)) & (Type -> Expr = LiftedInput(Export & Type)))
+
+Export -> InputTypes
+  InputTypes = "7f" when HasManyInputs(Export)
+  InputTypes = FlatTypes(Layouts = SlotLayouts(Slots(Placed(Export))))
+    when HasManyInputs(Export) = False
+
+Export -> Inputs
+  Inputs = List(
+    ParameterWrappers(FlatTypes = InputTypes(Export) & Nth = 1 & ExportPrefix(Export))
+    & (Wrapper -> Type = Type(Typedef = Wrapper))
+  )
+
+Export -> IsLate
+  IsLate = StartsWith(WrapperName(Export) & "Dock@[")
+
+Export -> OutputHolder
+  OutputHolder = "Bool" when FlatCount(FlatTypes = OutputTypes(Export)) > 1 | IsLate(Export)
+  OutputHolder = "Unit"
+    when FlatCount(FlatTypes = OutputTypes(Export)) <= 0 & IsLate(Export) = False
+  OutputHolder = Holder(ValueType = OutputTypes(Export))
+    when FlatCount(FlatTypes = OutputTypes(Export)) = 1 & IsLate(Export) = False
+
+Export -> OutputTypes
+  OutputTypes = FlatTypes(Layouts(Export))
+
+Export -> ResultHolder
+  ResultHolder = "Handle"
+    when FlatCount(FlatTypes = OutputTypes(Export)) > 1 & IsLate(Export) = False
+  ResultHolder = OutputHolder(Export)
+    when FlatCount(FlatTypes = OutputTypes(Export)) <= 1 | IsLate(Export)
+
+Export -> ReturnImports
+  FunctionName = Substring(WrapperName(Export) & From = HashPlace + 1 & To = Length(WrapperName(Export)))
+  HashPlace = Mark(Cursor = 1 & Raw = WrapperName(Export) & Sign = 35)
+  ReturnImports = List(
+    Import(
+      Address = "[export]{Substring(WrapperName(Export) & From = 18 & To = HashPlace)}[task-return]{FunctionName}"
+      & IsLate = False
+      & TypeCode = "60017f00"
+    )
+  )
+    when FlatCount(FlatTypes = OutputTypes(Export)) > 16 & IsLate(Export)
+  ReturnImports = List(
+    Import(
+      Address = "[export]{Substring(WrapperName(Export) & From = 18 & To = HashPlace)}[task-return]{FunctionName}"
+      & IsLate = False
+      & TypeCode = "60{CountedTypes(ValueTypes = OutputTypes)}00"
+    )
+  )
+    when FlatCount(FlatTypes = OutputTypes(Export)) <= 16 & IsLate(Export)
+  ReturnImports = List(Import)() when IsLate(Export) = False
+
+ExportItems = Items
+FunctionItem = Item
+HandedResult = Expr
+HasManyInputs = Bool
+InnerCall = Expr
+InputTypes = FlatTypes
+IsLate = Bool
+LiftedInput = Expr
+LoweringItems = Items
+OutputHolder = Text
+OutputTypes = FlatTypes
+ResultHolder = Text
+ReturnImports = Imports
+TaskReturn = Expr
+WithPointer = Expr

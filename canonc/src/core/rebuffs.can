@@ -1,7 +1,7 @@
 Accepted & Casts & Decision & State from decision
 Answering & Glossary & Kind & Kinds & Scope & Title from kinds
 Fault & Passage from written
-Tabled from tables
+Lowered from tables
 
 Glossary & Passage -> Rebuffed
   Rebuffed = List(Trace(Fault)) when Heeding(Glossary & Laws(Passage) & Passage) = Fault
@@ -22,7 +22,7 @@ Glossary & Passage -> Rebuffed
     when Heeding(Glossary & Laws(Passage) & Passage) = Heeding
 
 Glossary & Passage -> Rebuffs | Fault
-  Rebuffs = Rebuffs(Rebuffed(Glossary & Passage = Tabled(Glossary & Passage & Scope(State(Passage)))))
+  Rebuffs = Rebuffs(Rebuffed(Glossary & Passage = Lowered(Glossary & Passage & Scope(State(Passage)))))
 
 Kinds & Rebuffs -> Swollen
   Swollen = Folded(

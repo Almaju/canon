@@ -1,0 +1,8 @@
+Items & Parsed & Source from canonc
+
+Nothing -> RuntimeItems
+  RuntimeItems = Parsed(
+    Source = "t5:Wasm@;f1:3:Int;;t10:Wasm@Count;f1:3:Int;;t11:Wasm@Stride;f1:3:Int;;t11:Wasm@Status;f1:3:Int;;t8:Wasm@Set;f1:3:Int;;t9:Wasm@Task;f1:3:Int;;t9:Wasm@Kept;f1:4:List1:5:Wasm@;;;t9:Wasm@Rows;f1:9:Wasm@Kept;;t11:Wasm@Waited;f1:4:Unit;;t11:Wasm@Polled;f1:4:Unit;;a0:;1:5:Wasm@;1:10:Wasm@Count;1:11:Wasm@Stride;1:9:Wasm@Kept;;1:9:Wasm@Rows;w10:Wasm@Count>1:9:Wasm::Int;;|i0:;+1:9:Wasm@Rows;w9:Wasm@Kept>1:15:Wasm::Wasm@Rows;;;;v1:3:Int;;+1:9:Wasm@Rows;w5:Wasm@>1:13:Wasm:7c:Wasm@;w11:Wasm@Stride;;>1:9:Wasm@Rows;w10:Wasm@Count>1:18:Wasm:7d:Wasm@Count;i1:;;;w11:Wasm@Stride;w9:Wasm@Kept>1:6:Append;w5:Wasm@;;>1:15:Wasm::Wasm@Kept;;;;;;;;;a0:;1:11:Wasm@Status;;1:11:Wasm@Waited;w11:Wasm@Status>1:6:BitAnd;i15:;;>1:2:Eq;i2:;;|v1:5:False;;+1:11:Wasm@Waited;w11:Wasm@Status>1:17:Wasm:88:Wasm@Task;i4:;;|v1:9:Wasm@Task;;+1:11:Wasm@Waited;c1:4:Unit;;>1:20:Wasm:1005ad:Wasm@Set;;|v1:8:Wasm@Set;;+1:11:Wasm@Waited;w9:Wasm@Task>1:12:Wasm:a7:Bool;;>1:14:Wasm:1006:Unit;w8:Wasm@Set>1:12:Wasm:a7:Bool;;;;;w8:Wasm@Set>1:11:Wasm@Polled;i8:>1:19:Wasm:a7100aad:Wasm@;;;;;w9:Wasm@Task>1:20:Wasm:a710c1843d:Unit;;;w8:Wasm@Set>1:23:Wasm:a71008:Wasm@Waited;;;;;;;;;;v1:4:True;;+1:11:Wasm@Waited;c1:4:Unit;;>1:17:Wasm::Wasm@Waited;;;;;;;a0:;1:5:Wasm@;1:8:Wasm@Set;;1:11:Wasm@Polled;w8:Wasm@Set>1:12:Wasm:a7:Bool;;>1:16:Wasm:10071a:Unit;w5:Wasm@>1:12:Wasm:a7:Bool;;;;;w5:Wasm@>1:19:Wasm:a7280204ad:Int;;>1:2:Eq;i2:;;|v1:5:False;;+1:11:Wasm@Polled;w8:Wasm@Set>1:11:Wasm@Polled;w5:Wasm@;;;;v1:4:True;;+1:11:Wasm@Polled;c1:4:Unit;;>1:17:Wasm::Wasm@Polled;;;;;;;;"
+  )
+
+RuntimeItems = Items

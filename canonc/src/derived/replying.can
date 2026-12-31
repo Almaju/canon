@@ -1,6 +1,0 @@
-Arm & Body & Expr & Pattern & Patterns & Returned & Type & Variant from canonc
-
-Expr & Type -> Replying
-  Replying = Arm(Body = List(Expr) & Patterns = List(Pattern(Variant = Type)) & Returned = Nothing)
-
-Replying = Arm

@@ -1,0 +1,174 @@
+Arguments & Arm & Arrow & Body & Bound & Call & Datum & Decimal & Expr & Factors & Field & Hole & Inputs & Item & Items & Mangled & Markup & Match & Method & Named & Number & Operand & Parameter & Parameters & Pattern & Patterns & Piece & Pieces & Quoted & Returned & Shape & Signature & Stem & Step & Steps & Template & Type & Typedef & Types & Variant & Variants & Word & Words from canonc
+IsVocal from core
+Title from kinds
+
+Arm & Renames -> RenamedArm
+  RenamedArm = Arm(
+    Body = RenamedBody(Body(Arm) & Renames)
+    & Patterns = List(
+        Patterns(Arm)
+        & (Pattern -> Pattern
+            Pattern = Pattern when Pattern != Variant
+            Pattern = Pattern(Variant = RenamedType(Renames & Type = Variant))
+              when Pattern = Variant
+          )
+      )
+    & Returned = RenamedReturn(Returned(Arm) & Renames)
+  )
+
+Arrow & Renames -> RenamedArrow
+  RenamedArrow = Arrow(
+    Body = RenamedBody(Body(Arrow) & Renames)
+    & Inputs = RenamedTypes(Renames & Types = Inputs(Arrow))
+    & Parameters = List(
+        Parameters(Arrow)
+        & (Parameter -> Parameter
+            = Parameter(Parameter & Bound = RenamedBound(Bound(Parameter) & Renames))
+          )
+      )
+    & Type = RenamedType(Renames & Type(Arrow))
+  )
+
+Body & Renames -> RenamedBody
+  RenamedBody = List(Body & (Expr -> Expr = RenamedExpr(Expr & Renames)))
+
+Bound & Renames -> RenamedBound
+  RenamedBound = Nothing when Bound = Nothing
+  RenamedBound = RenamedType(Renames & Type) when Bound = Type
+
+Expr & Renames -> RenamedExpr
+  RenamedExpr = Expr(
+    Operand = RenamedOperand(Operand(Expr) & Renames)
+    & Steps = List(Steps(Expr) & (Step -> Step = RenamedStep(Renames & Step)))
+  )
+
+Item & Renames -> RenamedItem
+  RenamedItem = Item(
+    Signature(
+      Signature
+      & Arrow = RenamedArrow(Arrow(Signature) & Renames)
+      & Named = RenamedWhole(Named(Signature) & Renames)
+    )
+  )
+    when Item = Signature
+  RenamedItem = Item(
+    Typedef(
+      Shape = Factors(RenamedTypes(Renames & Types = Factors))
+      & Type = RenamedType(Renames & Type(Typedef))
+    )
+  )
+    when Item = Typedef & Shape(Typedef) = Factors
+  RenamedItem = Item(
+    Typedef(
+      Shape = Variants(RenamedTypes(Renames & Types = Variants))
+      & Type = RenamedType(Renames & Type(Typedef))
+    )
+  )
+    when Item = Typedef & Shape(Typedef) = Variants
+  RenamedItem = Item(Arrow = RenamedArrow(Arrow & Renames)) when Item = Arrow
+
+Items & Renames -> RenamedItems
+  RenamedItems = Items when Length(Keys(Renames)) = 0
+  RenamedItems = List(Items & (Item -> Item = RenamedItem(Item & Renames)))
+    when Length(Keys(Renames)) != 0
+
+Named & Renames -> RenamedCall
+  RenamedCall = Named when IsVocal(Title = Named)
+  RenamedCall = RenamedName(Named & Renames)
+    when IsVocal(Title = Named) = False & Value(Key = ".{Named}" & Map = Renames) = Nothing
+  RenamedCall = Value
+    when IsVocal(Title = Named) = False & Value(Key = ".{Named}" & Map = Renames) = Value
+
+Named & Renames -> RenamedName
+  RenamedName = Named when Value(Key = Named & Map = Renames) = Nothing
+  RenamedName = Value when Value(Key = Named & Map = Renames) = Value
+
+Named & Renames -> RenamedWhole
+  RenamedWhole = "{RenamedName(Named = Stem(Named) & Renames)}{
+    Substring(From = Length(Stem(Named)) + 1 & Text = Named & To = Length(Named))
+  }"
+
+Operand & Renames -> RenamedOperand
+  RenamedOperand = Operand when Operand = (Decimal | Number | Quoted)
+  RenamedOperand = Operand(
+    Call(
+      Arguments = RenamedBody(Body = Arguments(Call) & Renames)
+      & Type = RenamedType(Renames & Type(Call))
+    )
+  )
+    when Operand = Call
+  RenamedOperand = Operand(Arrow = RenamedArrow(Arrow & Renames)) when Operand = Arrow
+  RenamedOperand = Operand(Datum = RenamedPieces(Pieces = Datum & Renames)) when Operand = Datum
+  RenamedOperand = Operand(Markup = RenamedPieces(Pieces = Markup & Renames)) when Operand = Markup
+  RenamedOperand = Operand(Template = RenamedPieces(Pieces = Template & Renames))
+    when Operand = Template
+  RenamedOperand = Operand(Word = RenamedName(Named = Word & Renames)) when Operand = Word
+
+Pieces & Renames -> RenamedPieces
+  RenamedPieces = List(
+    Pieces
+    & (Piece -> Piece
+        Piece = Piece when Piece = Words
+        Piece = Piece(Hole = RenamedExpr(Expr = Hole & Renames)) when Piece = Hole
+      )
+  )
+
+RenamedArm = Arm
+RenamedArrow = Arrow
+RenamedBody = Body
+RenamedBound = Bound
+RenamedCall = Text
+RenamedExpr = Expr
+RenamedItem = Item
+RenamedItems = Items
+RenamedName = Text
+RenamedOperand = Operand
+RenamedPieces = Pieces
+RenamedReturn = Returned
+RenamedStep = Step
+RenamedType = Type
+RenamedTypes = Types
+RenamedWhole = Text
+Renames = Map(Text & Text)
+
+Renames & Returned -> RenamedReturn
+  RenamedReturn = Nothing when Returned = Nothing
+  RenamedReturn = RenamedType(Renames & Type) when Returned = Type
+
+Renames & Step -> RenamedStep
+  RenamedStep = Step when Step = Try
+  RenamedStep = Step(
+    Call(
+      Arguments = RenamedBody(Body = Arguments(Call) & Renames)
+      & Type = RenamedType(Renames & Type(Call))
+    )
+  )
+    when IsVocal(Title = Stem(Named(Type(Call)))) = False & Step = Call
+  RenamedStep = Step(
+    Method(
+      Arguments = RenamedBody(Body = Arguments(Method) & Renames)
+      & Named = RenamedCall(Named(Method) & Renames)
+    )
+  )
+    when Step = Method
+  RenamedStep = Step(Call(Arguments = RenamedBody(Body = Arguments(Call) & Renames) & Type = Type(Call)))
+    when IsVocal(Title = Stem(Named(Type(Call)))) & Step = Call
+  RenamedStep = Step(Field = RenamedName(Named = Field & Renames)) when Step = Field
+  RenamedStep = Step(Match = List(Match & (Arm -> Arm = RenamedArm(Arm & Renames))))
+    when Step = Match
+
+Renames & Type -> RenamedType
+  RenamedType = Type(
+    Type
+    & Named = Mangled(
+        Named = RenamedName(Named = Stem(Named(Type)) & Renames)
+        & Types = RenamedTypes(Renames & Types(Type))
+      )
+    & Types = RenamedTypes(Renames & Types(Type))
+  )
+    when Length(Types(Type)) != 0
+  RenamedType = Type(Type & Named = RenamedWhole(Named(Type) & Renames))
+    when Length(Types(Type)) = 0
+
+Renames & Types -> RenamedTypes
+  RenamedTypes = List(Types & (Type -> Type = RenamedType(Renames & Type)))

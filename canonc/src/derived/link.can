@@ -1,21 +1,21 @@
 Title from kinds
 
-Displayed = Titles
+IsSatisfied = Bool
+Kept = Links
+Known = Titles
 
-Displayed & Link -> IsLasting
-  IsLasting = (Length(Filtered(Titles(Link) & Contains(Contained = Title & Displayed) = False)) = 0)
+Known & Link -> IsSatisfied
+  IsSatisfied = (Length(Filtered(Titles(Link) & Contains(Contained = Title & Known) = False)) = 0)
 
-Displayed & Links -> Kept
-  Kept = Kept(Displayed & Links = Lasting) when Length(Lasting) != Length(Links)
-  Kept = Links when Length(Lasting) = Length(Links)
-  Lasting = Filtered(
+Known & Links -> Kept
+  Kept = Kept(Known & Links = Satisfied) when Length(Satisfied) != Length(Links)
+  Kept = Links when Length(Satisfied) = Length(Links)
+  Satisfied = Filtered(
     Links
-    & IsLasting(Displayed = (Displayed then List(Links & (Link -> Title = Title(Link)))) & Link)
+    & IsSatisfied(Known = (Known then List(Links & (Link -> Title = Title(Link)))) & Link)
   )
 
-IsLasting = Bool
-Kept = Links
-Lasting = Links
 Link = Title & Titles
 Links = List(Link)
+Satisfied = Links
 Titles = List(Title)

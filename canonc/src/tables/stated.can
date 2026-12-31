@@ -1,0 +1,17 @@
+Asserted & Law & Meaning & Node & Word from written
+Glossary & Head & Kind & Root & Simple & Title from kinds
+
+Glossary & Law -> IsAssertion
+  IsAssertion
+    = (Head(Kind = Root(Glossary & Kind = Simple(Title(Word)))) = "Bool"
+         | IsType(Glossary & Title = Title(Word)) = False)
+    when Fact(Law) = Word
+  IsAssertion = False when Fact(Law) != Word
+
+Glossary & Law -> Stated
+  Stated = Law when IsAssertion(Glossary & Law) = False | Meaning(Law) = Nothing
+  Stated = Law(Law & Meaning = Asserted(Node))
+    when IsAssertion(Glossary & Law) & Meaning(Law) = Node
+
+IsAssertion = Bool
+Stated = Law

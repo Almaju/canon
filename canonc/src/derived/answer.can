@@ -1,0 +1,12 @@
+Stem & Type from canonc
+Title from kinds
+
+Answer = Title
+Inner = Type
+
+Type -> Answer
+  Answer = Answer(Type = Inner)
+    when First(Types(Type)) = Inner & Stem(Named(Type)) = ("Future" | "Option" | "Result")
+  Answer = Stem(Named(Type))
+    when First(Types(Type)) = Inner & Stem(Named(Type)) != ("Future" | "Option" | "Result")
+  Answer = Stem(Named(Type)) when First(Types(Type)) = Nothing

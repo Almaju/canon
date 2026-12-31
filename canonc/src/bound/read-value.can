@@ -1,0 +1,165 @@
+Arguments & Arm & Arms & Arrow & Body & Call & Expr & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Stem & Step & Steps & Variant from canonc
+
+BaseType & Offset & Slot -> CaseValue
+  CaseValue = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("None")) & Steps = List(Step)())
+    when Name(Slot) = "None" & Stem(Named(BaseType)) = ("Option" | "Result")
+  CaseValue = Printing(Expr = Payload & Named = Name(Slot))
+    when Name(Slot) != "None" & Stem(Named(BaseType)) = ("Option" | "Result")
+  CaseValue = Printing(Expr = Payload & Named = Named(BaseType))
+    when Stem(Named(BaseType)) != ("Option" | "Result")
+  Payload = Folded(
+    Layouts(Slot)
+    & Payload = Cast(Expr = UnitExpr() & Named(Type(Slot)))
+    & (Layout & Payload -> Payload = ReadValue(Offset & Layout))
+  )
+
+CaseValue = Expr
+
+Expr & Layout & Offset -> ReadChoice
+  ReadChoice = Cast(
+    Expr = Expr(Expr & Steps = (Steps(Expr) then Step(Match = ReadArms(Offset & Nth = 1 & Layout))))
+    & Named(Type(Layout))
+  )
+
+Kind -> LoadCode
+  LoadCode = "2903" when Kind = ("s64" | "u64")
+  LoadCode = "2a02" when Kind = "f32"
+  LoadCode = "2b03" when Kind = "f64"
+  LoadCode = "2d00" when Kind = "bool"
+  LoadCode = "3000" when Kind = "s8"
+  LoadCode = "3100" when Kind = "u8"
+  LoadCode = "3201" when Kind = "s16"
+  LoadCode = "3301" when Kind = "u16"
+  LoadCode = "3402" when Kind = "s32"
+  LoadCode = "3502"
+    when Kind != ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u16" | "u64" | "u8")
+
+Kind -> PromotionCode
+  PromotionCode = "" when Kind != "f32"
+  PromotionCode = "bb" when Kind = "f32"
+
+Layout & Nth & Offset -> ReadArms
+  ReadArms
+    = Arm(
+          Body = List(CaseValue(Offset = Offset + Offset(Slot) & BaseType(Layout) & Slot))
+          & Patterns = List(TagPattern(Nth & Slots(Layout)))
+          & Returned = BaseType(Layout)
+        )
+        then ReadArms(Offset & Nth = Nth + 1 & Layout)
+    when At(Slots(Layout) & Nth) = Slot
+  ReadArms = List(Arm)() when At(Slots(Layout) & Nth) = Nothing
+
+Layout & Offset -> ReadRows
+  ReadRows = Asked(
+    Arguments = (WasmCall(
+         Expr = Pointer()
+         & HexCode = "a73502{OffsetCode(Offset + 4)}"
+         & Named = "Wasm@Count"
+       )
+       then Cast(
+              Expr = Expr(Operand(Number = Size(Layout)) & Steps = List(Step)())
+              & Named = "Wasm@Stride"
+            )
+       then Cast(
+              Expr = Expr(
+                Operand = Call(Arguments = List(Expr)() & Type = Plain("List"))
+                & Steps = List(Step)()
+              )
+              & Named = "Wasm@Kept"
+            ))
+    & Expr = WasmCall(Expr = Pointer() & HexCode = "a73502{OffsetCode(Offset)}" & Named = "Wasm@")
+    & Named = "Wasm@Rows"
+  )
+
+Layout & Offset -> ReadValue
+  Named = Named(Type(Layout))
+  ReadFields = List(
+    Slots(Layout)
+    & (Slot -> Expr
+        = Folded(
+            Layouts(Slot)
+            & UnitExpr()
+            & (Layout & UnitExpr -> UnitExpr = ReadValue(Offset = Offset + Offset(Slot) & Layout))
+          )
+      )
+  )
+  ReadValue = Cast(
+    Expr = Folded(
+      SlotLayouts(Slots(Layout))
+      & UnitExpr()
+      & (Layout & UnitExpr -> UnitExpr
+          = Asked(
+              Arguments = List(
+                Expr(
+                  Operand(
+                    Arrow(
+                      Body = List(ReadValue(Offset = 0 & Layout))
+                      & Inputs = List(Plain("Wasm@"))
+                      & Parameters = List(Parameter)()
+                      & Type(Layout)
+                    )
+                  )
+                  & Steps = List(Step)()
+                )
+              )
+              & Expr = ReadRows(Offset & Layout)
+              & Named = "List"
+            )
+        )
+    )
+    & Named
+  )
+    when Kind(Layout) = "list"
+  ReadValue = Cast(
+    Expr = Folded(
+      Taken(ReadFields & 1)
+      & UnitExpr()
+      & (Expr & UnitExpr -> UnitExpr
+          = Asked(Arguments = Skipped(ReadFields & 1) & Expr & Named = Named(BaseType(Layout)))
+        )
+    )
+    & Named
+  )
+    when Kind(Layout) = "record"
+  ReadValue = ReadChoice(
+    Offset
+    & Expr = WasmCall(
+        Expr = Pointer()
+        & HexCode = "a7{LoadCode(Kind = TagKind(Slots(Layout)))}{OffsetCode(Offset)}"
+        & Named = "Int"
+      )
+    & Layout
+  )
+    when Kind(Layout) = "choice"
+  ReadValue = WasmCall(
+    Arguments = List(WasmCall(Expr = Pointer() & HexCode = "a72802{OffsetCode(Offset + 4)}" & Named = "Bool"))
+    & Expr = WasmCall(Expr = Pointer() & HexCode = "a72802{OffsetCode(Offset)}" & Named = "Bool")
+    & Named
+    & HexCode = ""
+  )
+    when Kind(Layout) = "string"
+  ReadValue = WasmCall(
+    Expr = Pointer()
+    & Named
+    & HexCode = "a7{LoadCode(Kind(Layout))}{OffsetCode(Offset)}{PromotionCode(Kind(Layout))}"
+  )
+    when Kind(Layout) != ("choice" | "list" | "record" | "string")
+
+LoadCode = Text
+
+Nothing -> UnitExpr
+  UnitExpr = Expr(Operand = Call(Arguments = List(Expr)() & Type = Plain("Unit")) & Steps = List(Step)())
+
+Nth & Slots -> TagPattern
+  TagPattern = Pattern(Number = Nth - 1) when Nth < Length(Slots)
+  TagPattern = Pattern(Variant = Plain("Int")) when Nth >= Length(Slots)
+
+Payload = Expr
+PromotionCode = Text
+ReadArms = Arms
+ReadChoice = Expr
+ReadFields = List(Expr)
+ReadRows = Expr
+ReadValue = Expr
+TagPattern = Pattern
+UnitExpr = Expr

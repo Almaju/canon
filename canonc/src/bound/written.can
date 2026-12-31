@@ -1,0 +1,159 @@
+Arguments & Arm & Arms & Arrow & Body & Exponent & Expr & Field & Inputs & Match & Named & Nth & Number & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Stem & Step & Steps & Type & Types & Variant from canonc
+
+BaseType & Slot -> SlotPattern
+  SlotPattern = Pattern(
+    Variant = Type(Exponent = 1 & Named = "{Name(Slot)}<{Named(Type(Slot))}>" & Types = List(Type(Slot)))
+  )
+    when Name(Slot) != "None" & Stem(Named(BaseType)) = ("Option" | "Result")
+  SlotPattern = Pattern(Variant = Plain("None"))
+    when Name(Slot) = "None" & Stem(Named(BaseType)) = ("Option" | "Result")
+  SlotPattern = Pattern(Variant = Type(Slot)) when Stem(Named(BaseType)) != ("Option" | "Result")
+
+ByteLength = Expr
+CopiedList = Expr
+
+Expr & Kind & Offset -> Stored
+  Stored = WasmCall(
+    Arguments = List(Expr)
+    & Expr = WasmCall(Expr = Pointer() & HexCode = "a7" & Named = "Bool")
+    & HexCode = "{StoreCode(Kind)}{OffsetCode(Offset)}"
+    & Named = "Unit"
+  )
+
+Expr & Layout & Offset -> Written
+  Written
+    = Stored(Expr = CopiedList(Expr & Layout) & Offset & Kind = "string")
+        then Stored(Expr = Printing(Expr & Named = "Length") & Kind = "u32" & Offset = Offset + 4)
+    when Kind(Layout) = "list"
+  Written
+    = Stored(Expr = WasmCall(Expr & HexCode = "1a" & Named = "Bool") & Offset & Kind = "string")
+        then Stored(Expr = Printing(Expr & Named = "Length") & Kind = "u32" & Offset = Offset + 4)
+    when Kind(Layout) = "string"
+  Written = Folded(
+    Slots(Layout)
+    & Written = List(Expr)()
+    & (Slot & Written -> Written
+        = Written
+            then Written(
+                   Expr = Expr(Expr & Steps = (Steps(Expr) then Step(Field = Name(Slot))))
+                   & Offset = Offset + Offset(Slot)
+                   & Slot
+                 )
+      )
+  )
+    when Kind(Layout) = "record"
+  Written = List(Expr(Expr & Steps = (Steps(Expr) then Step(Match = WriteArms(Offset & Nth = 1 & Layout)))))
+    when Kind(Layout) = "choice"
+  Written = List(Stored(Kind(Layout) & Offset & Expr))
+    when Kind(Layout) != ("choice" | "list" | "record" | "string")
+
+Expr & Layout -> ByteLength
+  ByteLength = Asked(
+    Arguments = List(Expr(Operand(Number = Size(Layout)) & Steps = List(Step)()))
+    & Expr = Printing(Expr & Named = "Length")
+    & Named = "Product"
+  )
+
+Expr & Layout -> CopiedList
+  CopiedList = Folded(
+    SlotLayouts(Slots(Layout))
+    & CopiedList = Expr
+    & (CopiedList & Layout -> CopiedList
+        = WasmCall(
+            Arguments = List(ByteLength(Expr & Layout))
+            & Expr = Asked(
+                Arguments = (WasmCall(
+                     Expr = ByteLength(Expr & Layout)
+                     & HexCode = "a7100aad"
+                     & Named = "Wasm@"
+                   )
+                   then Expr(
+                          Operand(
+                            Arrow(
+                              Body = (Written(
+                                   Expr = Reference(Named(Type(Layout)))
+                                   & Offset = 0
+                                   & Layout
+                                 )
+                                 then WasmCall(
+                                        Arguments = List(
+                                          Expr(
+                                            Operand(Number = Size(Layout))
+                                            & Steps = List(Step)()
+                                          )
+                                        )
+                                        & Expr = Pointer()
+                                        & HexCode = "7c"
+                                        & Named = "Wasm@"
+                                      ))
+                              & Inputs = (Plain("Wasm@") then Type(Layout))
+                              & Parameters = List(Parameter)()
+                              & Type = Plain("Wasm@")
+                            )
+                          )
+                          & Steps = List(Step)()
+                        ))
+                & Expr
+                & Named = "Folded"
+              )
+            & HexCode = "7da7"
+            & Named = "Bool"
+          )
+      )
+  )
+
+Expr & Layout -> LoweredArguments
+  LoweredArguments
+    = CopiedList(Expr & Layout)
+        then WasmCall(Expr = Printing(Expr & Named = "Length") & HexCode = "a7" & Named = "Bool")
+    when Kind(Layout) = "list"
+  LoweredArguments = List(Expr) when Kind(Layout) = ("bool" | "f64" | "s64" | "string" | "u64")
+  LoweredArguments = List(WasmCall(Expr & HexCode = "a7" & Named = "Bool"))
+    when Kind(Layout) != ("bool" | "f32" | "f64" | "list" | "s64" | "string" | "u64")
+  LoweredArguments = List(WasmCall(Expr & HexCode = "b6" & Named = "Bool"))
+    when Kind(Layout) = "f32"
+
+Expr & Offset & Slot -> Written
+  Written = Folded(
+    Layouts(Slot)
+    & Written = List(Expr)()
+    & (Layout & Written -> Written = Written(Offset & Expr & Layout))
+  )
+
+Kind -> StoreCode
+  StoreCode = "3602" when Kind = "string"
+  StoreCode = "3703" when Kind = ("s64" | "u64")
+  StoreCode = "3903" when Kind = "f64"
+  StoreCode = "3a00" when Kind = "bool"
+  StoreCode = "3c00" when Kind = ("s8" | "u8")
+  StoreCode = "3d01" when Kind = ("s16" | "u16")
+  StoreCode = "3e02"
+    when Kind != ("bool" | "f32" | "f64" | "s16" | "s64" | "s8" | "string" | "u16" | "u64" | "u8")
+  StoreCode = "b63802" when Kind = "f32"
+
+Layout & Nth & Offset -> WriteArms
+  WriteArms
+    = Arm(
+          Body = (Stored(
+               Expr = Expr(Operand(Number = Nth - 1) & Steps = List(Step)())
+               & Offset
+               & Kind = TagKind(Slots(Layout))
+             )
+             then Written(
+                    Expr = Reference(Named(Type(Slot)))
+                    & Offset = Offset + Offset(Slot)
+                    & Slot
+                  ))
+          & Patterns = List(SlotPattern(BaseType(Layout) & Slot))
+          & Returned = Plain("Unit")
+        )
+        then WriteArms(Offset & Nth = Nth + 1 & Layout)
+    when At(Slots(Layout) & Nth) = Slot
+  WriteArms = List(Arm)() when At(Slots(Layout) & Nth) = Nothing
+
+LoweredArguments = Arguments
+SlotPattern = Pattern
+StoreCode = Text
+Stored = Expr
+WriteArms = Arms
+Written = Body

@@ -1,5 +1,5 @@
 Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Contraries & Datum & Decimal & Emptied & Fact & Fault & Given & Head & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Purport & Quoted & Sequence & Side & Table & Together & Whole & Word from written
-Altered & Owned from tables
+Arranged & Record from tables
 Components & Kind & Kinds & Scope & Simple & Title from kinds
 Lone from core
 
@@ -189,11 +189,11 @@ Stake & Title -> Replacement
 
 Stakes & Title & View -> Refashioned
   Refashioned = Asked(
-    Nodes = Altered(
+    Nodes = Arranged(
       Glossary(View)
       & Kinds = Components(Glossary(View) & Kind = Simple(Title = Origin(Founds(View) & Title)))
       & Nodes = Replacements(Stakes & Title)
-      & Owned = Word(Title)
+      & Record = Word(Title)
       & Scope = Purview(View)
     )
     & Word = Origin(Founds(View) & Title)

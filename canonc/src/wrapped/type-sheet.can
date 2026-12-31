@@ -1,4 +1,4 @@
-Arm & Arms & Family & Form & Loads & Lore & Shape & Solid from interfaces
+Arm & Arms & Family & Form & Payloads & Resolved & Shape & Shapes from interfaces
 Dotless & Title from checked
 IsDeferred & KeyHome & WitKey from bindings
 
@@ -30,8 +30,8 @@ Arms & Family & TypeScene & TypeSheet -> PennedType
   )
 
 Arms -> LentKey
-  LentKey = "" when First(Loads(Arms)) = Nothing
-  LentKey = Family(Shape) when First(Loads(Arms)) = Shape
+  LentKey = "" when First(Payloads(Arms)) = Nothing
+  LentKey = Family(Shape) when First(Payloads(Arms)) = Shape
 
 DefinedSheet = TypeSheet
 DrawnSheet = TypeSheet
@@ -138,12 +138,6 @@ IndexedSheet & SeatKey & TypeScene -> SeatedSheet
 
 JoinedParts = PennedType
 LentKey = SeatKey
-
-Lore & SeatKey -> SeatShape
-  SeatShape = Shape when Value(Key = Text(SeatKey) & Map = Lore) = Shape
-  SeatShape = Shape(Arms = List(Arm)() & Family = SeatKey)
-    when Value(Key = Text(SeatKey) & Map = Lore) = Nothing
-
 MarkedHex = Text
 PartHex = Text
 PartPenned = PennedType
@@ -173,6 +167,11 @@ SeatKey & Shape & TypeScene & TypeSheet -> SeatedSheet
   SeatedSheet = SeatedSheet(SeatIndex = SheetSize(TypeSheet) & SeatKey & TypeSheet = ResourceSheet)
     when Family(Shape) = "resource"
 
+SeatKey & Shapes -> SeatShape
+  SeatShape = Shape when Value(Key = Text(SeatKey) & Map = Shapes) = Shape
+  SeatShape = Shape(Arms = List(Arm)() & Family = SeatKey)
+    when Value(Key = Text(SeatKey) & Map = Shapes) = Nothing
+
 SeatKey & TypeScene & TypeSheet -> SeatedSheet
   AliasSheet = GrownSheet(
     HexBody = "02030201{LebHex(Int = SeatIndex(SeatKey & TypeSeats = ForeignSeats(TypeScene)))}"
@@ -181,7 +180,7 @@ SeatKey & TypeScene & TypeSheet -> SeatedSheet
   SeatedSheet = SeatedSheet(SeatIndex = SheetSize(TypeSheet) & SeatKey & TypeSheet = AliasSheet)
     when SceneHome(TypeScene) != ("" | KeyHome(WitKey = SeatKey))
       & Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
-  SeatedSheet = SeatedSheet(SeatKey & Shape = SeatShape(Lore(TypeScene) & SeatKey) & TypeScene & TypeSheet)
+  SeatedSheet = SeatedSheet(SeatKey & Shape = SeatShape(Shapes(TypeScene) & SeatKey) & TypeScene & TypeSheet)
     when SceneHome(TypeScene) = ("" | KeyHome(WitKey = SeatKey))
       & Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Nothing
   SeatedSheet = TypeSheet when Value(Key = Text(SeatKey) & Map = TypeSeats(TypeSheet)) = Int
@@ -222,13 +221,13 @@ Shape & TypeScene & TypeSheet -> IndexedSheet
     SeatIndex(SeatKey = Family(Shape) & TypeSeats(AliasedSheet))
     & TypeSheet = AliasedSheet
   )
-    when PlainHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Lore(TypeScene)) != Nothing
+    when PlainHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Shapes(TypeScene)) != Nothing
   IndexedSheet = IndexedSheet(SeatIndex = SheetSize(DrawnSheet) - 1 & TypeSheet = DrawnSheet)
-    when PlainHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Lore(TypeScene)) = Nothing
+    when PlainHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Shapes(TypeScene)) = Nothing
 
 Shape & TypeScene & TypeSheet -> PennedType
-  IsNamedShape = (Value(Key = Family(Shape) & Map = Lore(TypeScene)) != Nothing)
-  IsResource = (Family(Solid(Form = Shape & Lore(TypeScene))) = "resource")
+  IsNamedShape = (Value(Key = Family(Shape) & Map = Shapes(TypeScene)) != Nothing)
+  IsResource = (Family(Resolved(Form = Shape & Shapes(TypeScene))) = "resource")
   LentSheet = SeatedSheet(SeatKey = LentKey(Arms(Shape)) & TypeScene & TypeSheet)
   PartsPenned = PennedType(Arms(Shape) & Family(Shape) & TypeScene & TypeSheet)
   PennedType = PennedType(
@@ -274,7 +273,7 @@ Shape -> VacantHex
 SheetHex = Text
 SheetSize = Int
 TallyHex = Text
-TypeScene = ForeignSeats & Lore & SceneHome
+TypeScene = ForeignSeats & SceneHome & Shapes
 TypeSeats = Map(Text & Int)
 TypeSheet = SheetHex & SheetSize & TypeSeats
 VacantHex = Text

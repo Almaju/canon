@@ -1,8 +1,0 @@
-Arrow & Exponent & Type from canonc
-
-Arrow -> Taker | Nothing
-  Nothing when Exponent(Type) != 1 & First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1
-  Nothing when Length(Inputs(Arrow)) != 1
-  Taker = Type when Exponent(Type) = 1 & First(Inputs(Arrow)) = Type & Length(Inputs(Arrow)) = 1
-
-Taker = Type

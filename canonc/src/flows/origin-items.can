@@ -1,5 +1,5 @@
 Actuals & Arguments & Arm & Arrow & Body & Captures & Carrier & Expr & Factors & Field & Inputs & Item & Items & Lofted & Match & Named & Operand & Parameter & Parameters & Pattern & Patterns & Plain & Printing & Returned & Shape & Signature & Site & Stem & Step & Steps & Succeeded & Type & Typedef & Variant & Variants & Word from canonc
-Cast & Spoken from bound
+Cast & Reference from bound
 
 Arrow -> FirstInput
   FirstInput = Folded(
@@ -131,7 +131,7 @@ Inputs & Origin -> StartItems
                  Body = List(
                    Printing(
                      Expr = Called(
-                       Arguments = List(Inputs & (Type -> Expr = Spoken(Named(Type))))
+                       Arguments = List(Inputs & (Type -> Expr = Reference(Named(Type))))
                        & Named = Origin
                      )
                      & Named = "Stream<String>"

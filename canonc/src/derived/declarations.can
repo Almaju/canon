@@ -1,0 +1,71 @@
+Arrow & Exponent & Factors & Item & Items & Signature & Type & Typedef & Variants from canonc
+Title from kinds
+
+Alias = Type
+BaseName = Title
+Cases = Variants
+Declarations = Map(Title & Item)
+
+Declarations & DepthLeft & Title -> BaseName
+  BaseName = BaseName(Declarations & DepthLeft = DepthLeft - 1 & Title = Named(Alias))
+    when Definition(Declarations & Title) = Alias & DepthLeft != 0 & Length(Types(Alias)) = 0
+  BaseName = Title
+    when Definition(Declarations & Title) = (Cases | Fields | Opaque) & DepthLeft != 0
+  BaseName = Title
+    when Definition(Declarations & Title) = Alias & DepthLeft != 0 & Length(Types(Alias)) != 0
+  BaseName = Title when Definition(Declarations & Title) = Nothing | DepthLeft = 0
+
+Declarations & Item -> WithItem
+  WithItem = Declarations when Item = Arrow
+  WithItem = Declarations when Item = Signature & Operation(Signature)
+  WithItem = Declarations when Item = Typedef & Length(Types(Type(Typedef))) != 0
+  WithItem = Inserted(Declarations & Key = Title(Named(Signature)) & Value = Item(Signature))
+    when Item = Signature & Operation(Signature) = False
+  WithItem = Inserted(Declarations & Key = Title(Named(Type(Typedef))) & Value = Item(Typedef))
+    when Item = Typedef & Length(Types(Type(Typedef))) = 0
+
+Declarations & Title -> BaseName
+  BaseName = BaseName(Declarations & DepthLeft = 32 & Title)
+
+Declarations & Title -> Definition | Nothing
+  Definition = Definition(Alias = Type)
+    when Exponent(Type) = 1
+      & First(Factors) = Type
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Value(Declarations & Key = Title) = Item
+  Definition = Definition(Cases = Variants)
+    when Item = Typedef & Shape(Typedef) = Variants & Value(Declarations & Key = Title) = Item
+  Definition = Definition(Fields = Factors)
+    when Item = Typedef
+      & Length(Factors) != 1
+      & Shape(Typedef) = Factors
+      & Value(Declarations & Key = Title) = Item
+  Definition = Opaque
+    when Exponent(Type) != 1
+      & First(Factors) = Type
+      & Item = Typedef
+      & Length(Factors) = 1
+      & Shape(Typedef) = Factors
+      & Value(Declarations & Key = Title) = Item
+  Definition = Opaque when Item = (Arrow | Signature) & Value(Declarations & Key = Title) = Item
+
+Declarations & Title -> IsBare
+  IsBare = (Named(Alias) = "Unit") when Definition(Declarations & Title) = Alias
+  IsBare = False when Definition(Declarations & Title) = (Cases | Fields | Opaque)
+  IsBare = True when Definition(Declarations & Title) = Nothing
+
+Definition = Alias | Cases | Fields | Opaque
+DepthLeft = Int
+Fields = Factors
+IsBare = Bool
+
+Items -> Declarations
+  Declarations = Folded(
+    Items
+    & Declarations = Map(Title & Item)()
+    & (Declarations & Item -> Declarations = WithItem(Declarations & Item))
+  )
+
+WithItem = Declarations

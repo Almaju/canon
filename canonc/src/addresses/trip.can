@@ -1,14 +1,14 @@
 Asked & Fault & Items & Message & Node & Nodes & Word from written
 Chain & Head & Kind & Kinds & Simple & Title from kinds
-Key & Ledger & Row from tables
+Key & Row & Table from tables
 
 Broader = View
 Finds = List(Step)
 IsFit = Bool
 
 Key & Kinds & Spot -> IsFit
-  IsFit = (Key(Ledger) = Key & Length(Filtered(Kinds & Head(Kind) = Row(Ledger))) != 0)
-    when Shelved(Spot) = Ledger
+  IsFit = (Key(Table) = Key & Length(Filtered(Kinds & Head(Kind) = Row(Table))) != 0)
+    when Shelved(Spot) = Table
   IsFit = False when Shelved(Spot) = Nothing
 
 Key & Node & Query & Row & Trip -> Sought | Fault
@@ -23,30 +23,25 @@ Key & Node & Query & Row & Trip -> Sought | Fault
     & IsFit(Key & Kinds = Chain(Glossary(View(Trip)) & Kind = Simple(Title(Row))) & Spot)
   )
 
-Ledger & Query & Row & Spot & Trip -> Sought
+Lengthened = Trip
+
+Query & Row & Spot & Table & Trip -> Sought
   Sought = Trip(
     Trip
     & Finds = (Finds(Trip)
          then Reading(
-                Query = Asked(Nodes = (Query then Rows(Ledger & Spot)) & Word = "Found0{Title(Ledger)}")
+                Query = Asked(Nodes = (Query then Rows(Table & Spot)) & Word = "Found0{Title(Table)}")
                 & Status = 404
                 & Title = Title(Row)
               ))
     & View = View(
         View(Trip)
-        & Founds = (Founds(View(Trip)) then Found(Row = Row(Ledger) & Title = Title(Row)))
+        & Founds = (Founds(View(Trip)) then Found(Row = Row(Table) & Title = Title(Row)))
       )
   )
 
-Ledger & Spot -> Rows
-  Rows = Asked(Nodes = List(Word(Title(Spot))) & Word = Title(Ledger))
-    when Title(Spot) != Title(Ledger)
-  Rows = Word(Title(Spot)) when Title(Spot) = Title(Ledger)
-
-Lengthened = Trip
-
 Query & Row & Spot & Trip -> Sought
-  Sought = Sought(Ledger & Row & Spot & Trip & Query) when Shelved(Spot) = Ledger
+  Sought = Sought(Table & Row & Spot & Trip & Query) when Shelved(Spot) = Table
   Sought = Trip when Shelved(Spot) = Nothing
 
 Reading & Trip -> Lengthened
@@ -58,6 +53,11 @@ Reading & Trip -> Lengthened
 
 Rows = Node
 Sought = Trip
+
+Spot & Table -> Rows
+  Rows = Asked(Nodes = List(Word(Title(Spot))) & Word = Title(Table))
+    when Title(Spot) != Title(Table)
+  Rows = Word(Title(Spot)) when Title(Spot) = Title(Table)
 
 Title & View -> Broader
   Broader = View when Contains(Titles(View) & Contained = Title)

@@ -1,0 +1,230 @@
+Arm & Arms & Family & FunctionShape & Held & Label & Shape & Term from interfaces
+
+Arity = Int
+
+Arms & Component & Cursor & KnownTypes & Label -> Optional
+  Optional = Fields(Arms = (Arms then Arm(Held = Nothing & Label)) & Cursor = Cursor + 1)
+    when Opcode(Component & Cursor) = 0
+  Optional = Fields(Arms = (Arms then Arm(Held = Shape(Reading) & Label)) & Cursor(Reading))
+    when Opcode(Component & Cursor) != 0
+  Reading = Reading(Component & KnownTypes & Cursor = Cursor + 1)
+
+Bared = Fields
+Component = List(Int)
+
+Component & Count & Family & Fields & KnownTypes -> FieldsRead
+  FieldsRead = Fields when Count <= 0
+  FieldsRead = FieldsRead(
+    Family
+    & Component
+    & Count = Count - 1
+    & Fields = Field(Family & Component & Fields & KnownTypes)
+    & KnownTypes
+  )
+    when Count > 0
+
+Component & Cursor & KnownTypes -> Definition
+  Bared = Fields(Optional & Arms = Filtered(Arms(Optional) & Held(Arm) != Nothing))
+  Definition = Reading(
+    Cursor = Cursor(Leb(Component & Cursor = Cursor + 3))
+    & Shape = Shape(Arms = List(Arm)() & Family = "resource")
+  )
+    when Opcode = 63 & Opcode(Component & Cursor = Cursor + 2) != 0
+  Definition = Reading(
+    Cursor(Leb)
+    & Shape = Shape(Arms = List(Arm(Held = Shape(KnownType) & Label = "")) & Family = NamedFamily)
+  )
+    when Opcode = 104
+  Definition = Reading(
+    Cursor(LengthRead)
+    & Shape = Shape(
+        Arms = (Arms(ItemsRead)
+           then Arm(Held = Shape(Arms = List(Arm)() & Family = "{Number(LengthRead)}") & Label = ""))
+        & Family = NamedFamily
+      )
+  )
+    when Opcode = 103
+  Definition = Reading(Component & KnownTypes & Cursor)
+    when Opcode
+      != (101
+            | 102
+            | 103
+            | 104
+            | 105
+            | 106
+            | 107
+            | 109
+            | 110
+            | 111
+            | 112
+            | 113
+            | 114
+            | 63
+            | 64
+            | 67
+            | 99)
+  Definition = Reading(Cursor = Cursor + 3 & Shape = Shape(Arms = List(Arm)() & Family = "resource"))
+    when Opcode = 63 & Opcode(Component & Cursor = Cursor + 2) = 0
+  Definition = Reading(Cursor(Bared) & Shape = Shape(Arms(Bared) & Family = NamedFamily))
+    when Opcode = (101 | 102)
+  Definition = Reading(Cursor(FieldsRead) & Shape = Shape(Arms(FieldsRead) & Family = NamedFamily))
+    when Opcode = (109 | 110 | 111 | 113 | 114)
+  Definition = Reading(Cursor(ItemsRead) & Shape = Shape(Arms(ItemsRead) & Family = NamedFamily))
+    when Opcode = (107 | 112 | 99)
+  Definition = Reading(Cursor(ResultFields) & Shape = Shape(Arms(ResultFields) & Family = NamedFamily))
+    when Opcode = 106
+  Definition = Reading(KnownType & Cursor(Leb)) when Opcode = 105
+  Definition = StreamType(Component & KnownTypes & Cursor) when Opcode = (64 | 67)
+  ErrorField = Optional(Arms(Optional) & Label = "" & Component & KnownTypes & Cursor(Optional))
+  FieldsRead = FieldsRead(
+    Count = Number(Leb)
+    & Component
+    & Family = NamedFamily
+    & Fields = Fields(Arms = List(Arm)() & Cursor(Leb))
+    & KnownTypes
+  )
+  ItemsRead = FieldsRead(
+    Count = Arity(Opcode)
+    & Component
+    & Family = ""
+    & Fields = Fields(Arms = List(Arm)() & Cursor = Cursor + 1)
+    & KnownTypes
+  )
+  KnownType = KnownType(Number(Leb) & KnownTypes)
+  Leb = Leb(Component & Cursor = Cursor + 1)
+  LengthRead = Leb(Component & Cursor(ItemsRead))
+  NamedFamily = NamedFamily(Opcode)
+  Opcode = Opcode(Component & Cursor)
+  Optional = Optional(Arms = List(Arm)() & Cursor = Cursor + 1 & Component & KnownTypes & Label = "")
+  ResultFields = ErrorField when Opcode(Component & Cursor(Optional)) != 0
+  ResultFields = Fields(Bared & Cursor(ErrorField)) when Opcode(Component & Cursor(Optional)) = 0
+
+Component & Cursor & KnownTypes -> Reading
+  Leb = Leb(Component & Cursor)
+  Opcode = Opcode(Component & Cursor)
+  Reading = Reading(Cursor = Cursor + 1 & Shape = Shape(Arms = List(Arm)() & Family = Primitive(Opcode)))
+    when 100 <= Opcode < 128
+  Reading = Reading(KnownType(Number(Leb) & KnownTypes) & Cursor(Leb))
+    when Opcode < 100 | Opcode >= 128
+
+Component & Cursor & KnownTypes -> StreamType
+  FieldsRead = FieldsRead(
+    Count = Number(Leb)
+    & Component
+    & Family = "func"
+    & Fields = Fields(Arms = List(Arm)() & Cursor(Leb))
+    & KnownTypes
+  )
+  Label = "" when Opcode(Component & Cursor) != 67
+  Label = "async" when Opcode(Component & Cursor) = 67
+  Leb = Leb(Component & Cursor = Cursor + 1)
+  Reading = Reading(Component & KnownTypes & Cursor = Cursor(FieldsRead) + 1)
+  StreamType = Reading(
+    Cursor = Cursor(FieldsRead) + 2
+    & Shape = FunctionShape(Arms(FieldsRead) & Held = Nothing & Label)
+  )
+    when Opcode(Component & Cursor(FieldsRead)) != 0
+  StreamType = Reading(Reading & Shape = FunctionShape(Arms(FieldsRead) & Held = Shape(Reading) & Label))
+    when Opcode(Component & Cursor(FieldsRead)) = 0
+
+Component & Cursor -> Leb
+  Leb = Leb(Cursor = Cursor + 1 & Number = Opcode) when Opcode < 128
+  Leb = Leb(Rest & Number = Opcode - 128 + Number(Rest) * 128) when Opcode >= 128
+  Opcode = Opcode(Component & Cursor)
+  Rest = Leb(Component & Cursor = Cursor + 1)
+
+Component & Cursor -> Opcode
+  Opcode = 0 when At(Component & Cursor) = Nothing
+  Opcode = Int when At(Component & Cursor) = Int
+
+Component & Cursor -> Word
+  Leb = Leb(Component & Cursor)
+  Word = Word(
+    Cursor = Cursor(Leb) + Number(Leb)
+    & Term = Folded(
+        Taken(Skipped(Component & Cursor(Leb) - 1) & Number(Leb))
+        & ""
+        & (Int & Text -> Text = "{Text}{Letter(Opcode = Int)}")
+      )
+  )
+
+Component & Family & Fields & KnownTypes -> Field
+  Field = Fields(
+    Arms = (Arms(Fields) then Arm(Held = Shape(Reading) & Label = Text(Term(Word))))
+    & Cursor(Reading)
+  )
+    when Family = ("func" | "record")
+  Field = Fields(Arms = (Arms(Fields) then Arm(Held = Nothing & Label = Text(Term(Word)))) & Cursor(Word))
+    when Family = ("enum" | "flags")
+  Field = Fields(Arms = (Arms(Fields) then Arm(Held = Shape(ItemRead) & Label = "")) & Cursor(ItemRead))
+    when Family != ("enum" | "flags" | "func" | "record" | "variant")
+  Field = Fields(Optional & Cursor = Cursor(Optional) + 1) when Family = "variant"
+  ItemRead = Reading(Component & KnownTypes & Cursor(Fields))
+  Optional = Optional(Arms(Fields) & Label = Text(Term(Word)) & Component & KnownTypes & Cursor(Word))
+  Reading = Reading(Component & KnownTypes & Cursor(Word))
+  Word = Word(Component & Cursor(Fields))
+
+Count = Int
+Cursor = Int
+Definition = Reading
+ErrorField = Fields
+Field = Fields
+Fields = Arms & Cursor
+FieldsRead = Fields
+ItemRead = Reading
+ItemsRead = Fields
+KnownType = Reading
+KnownTypes = List(Reading)
+
+KnownTypes & Number -> KnownType
+  KnownType = Reading when At(KnownTypes & Number + 1) = Reading
+  KnownType = Reading(Cursor = 0 & Shape = Shape(Arms = List(Arm)() & Family = "unknown.type"))
+    when At(KnownTypes & Number + 1) = Nothing
+
+Leb = Cursor & Number
+LengthRead = Leb
+Letter = Text
+NamedFamily = Family
+Number = Int
+Opcode = Int
+
+Opcode -> Arity
+  Arity = 1 when Opcode != 99
+  Arity = 2 when Opcode = 99
+
+Opcode -> Letter
+  Letter = Substring(
+    " !'#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[/]^_`abcdefghijklmnopqrstuvwxyz(|)~"
+    & From = Opcode - 31
+    & To = Opcode - 31
+  )
+
+Opcode -> NamedFamily
+  NamedFamily = ""
+    when Opcode != (101 | 102 | 103 | 104 | 106 | 107 | 109 | 110 | 111 | 112 | 113 | 114 | 99)
+  NamedFamily = "borrow" when Opcode = 104
+  NamedFamily = "enum" when Opcode = 109
+  NamedFamily = "flags" when Opcode = 110
+  NamedFamily = "future" when Opcode = 101
+  NamedFamily = "list" when Opcode = (103 | 112)
+  NamedFamily = "map" when Opcode = 99
+  NamedFamily = "option" when Opcode = 107
+  NamedFamily = "record" when Opcode = 114
+  NamedFamily = "result" when Opcode = 106
+  NamedFamily = "stream" when Opcode = 102
+  NamedFamily = "tuple" when Opcode = 111
+  NamedFamily = "variant" when Opcode = 113
+
+Opcode -> Primitive
+  Primitive = "error-context" when At(Primitives & 128 - Opcode) = Nothing
+  Primitive = Text when At(Primitives & 128 - Opcode) = Text
+  Primitives = Split(Separator = " " & Text = "bool s8 u8 s16 u16 s32 u32 s64 u64 f32 f64 char string")
+
+Optional = Fields
+Primitive = Text
+Primitives = List(Text)
+Reading = Cursor & Shape
+Rest = Leb
+ResultFields = Fields
+StreamType = Reading
+Word = Cursor & Term

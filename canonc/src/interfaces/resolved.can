@@ -1,0 +1,167 @@
+Arm -> Payloads
+  Payloads = List(Shape) when Held(Arm) = Shape
+  Payloads = List(Shape)() when Held(Arm) = Nothing
+
+Arms -> Payloads
+  Payloads = Folded(
+    Arms
+    & Payloads = List(Shape)()
+    & (Arm & Payloads -> Payloads = Payloads then Payloads(Arm))
+  )
+
+FlatWidth = Int
+Form = Shape
+
+Form & Shapes -> FlatWidth
+  FlatWidth = FlatWidth(Shapes & Resolved(Form & Shapes))
+
+Form & Shapes -> HoldsStream
+  HoldsStream
+    = (Family(Resolved) = ("future" | "stream")
+         | Length(Filtered(Payloads(Resolved) & HoldsStream(Form = Shape & Shapes))) != 0)
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> IsByteStream
+  IsByteStream
+    = (Family(Resolved) = "stream"
+         & Length(Filtered(Payloads(Arms(Resolved)) & Family(Shape) = "u8")) = 1)
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> IsFallible
+  IsFallible
+    = (Family(Resolved) = "result" & Length(Arms(Resolved)) = 2 & Length(Payloads(Resolved)) = 1)
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> IsOutcomeFuture
+  IsOutcomeFuture
+    = (Family(Resolved) = "future"
+         & Length(Filtered(Payloads(Arms(Resolved)) & IsFallible(Form = Shape & Shapes))) = 1)
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> IsPassable
+  IsPassable
+    = ((Family(Resolved) != ("enum" | "option" | "record" | "result" | "variant")
+            & IsWritable(Form & Shapes))
+         | Family(Resolved) = ("borrow" | "resource"))
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> IsStreamWithOutcome
+  IsStreamWithOutcome
+    = (Family(Resolved) = "tuple"
+         & Length(
+             Filtered(Skipped(Payloads(Resolved) & 1) & IsOutcomeFuture(Form = Shape & Shapes))
+           ) = 1
+         & Length(Filtered(Taken(Payloads(Resolved) & 1) & IsByteStream(Form = Shape & Shapes))) = 1
+         & Length(Payloads(Resolved)) = 2)
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> IsWritable
+  IsWritable
+    = ((Family(Resolved) != "list" | Length(Arms(Resolved)) = 1)
+         & Family(Resolved)
+             != ("borrow"
+                   | "char"
+                   | "error-context"
+                   | "f32"
+                   | "flags"
+                   | "future"
+                   | "map"
+                   | "resource"
+                   | "stream"
+                   | "tuple")
+         & Length(Filtered(Payloads(Resolved) & IsWritable(Form = Shape & Shapes) = False)) = 0)
+  Resolved = Resolved(Form & Shapes)
+
+Form & Shapes -> Resolved
+  Resolved = Form when Value(Key = Family(Form) & Map = Shapes) = Nothing
+  Resolved = Resolved(Form = Shape & Shapes) when Value(Key = Family(Form) & Map = Shapes) = Shape
+
+Form & Shapes -> ReturnsStream
+  ReturnsStream
+    = (Length(
+           Filtered(
+             Payloads(Arms = Skipped(Arms(Shape = Form) & 1))
+             & HoldsStream(Form = Shape & Shapes)
+           )
+         ) = 0
+         & Length(
+             Filtered(
+               Payloads(Arms = Taken(Arms(Shape = Form) & 1))
+               & IsStreamWithOutcome(Form = Shape & Shapes)
+             )
+           ) = 1)
+
+HoldsStream = Bool
+IsByteStream = Bool
+IsFallible = Bool
+IsOutcomeFuture = Bool
+IsPassable = Bool
+IsStreamWithOutcome = Bool
+IsWritable = Bool
+ItemCount = Int
+Payloads = List(Shape)
+
+Payloads & Shapes -> Widest
+  Widest = Folded(
+    Payloads
+    & Widest = 0
+    & (Shape & Widest -> Widest
+        Widest = FlatWidth(Form = Shape & Shapes) when FlatWidth(Form = Shape & Shapes) > Widest
+        Widest = Widest when FlatWidth(Form = Shape & Shapes) <= Widest
+      )
+  )
+
+Resolved = Shape
+
+Resolved & Shapes -> FlatWidth
+  FlatWidth = 1
+    when Family(Resolved)
+      != ("flags"
+            | "list"
+            | "map"
+            | "option"
+            | "record"
+            | "result"
+            | "string"
+            | "tuple"
+            | "variant")
+  FlatWidth = 1 + Widest(Payloads(Resolved) & Shapes)
+    when Family(Resolved) = ("option" | "result" | "variant")
+  FlatWidth = 2 when Family(Resolved) = "list" & Length(Arms(Resolved)) = 1
+  FlatWidth = 2 when Family(Resolved) = ("map" | "string")
+  FlatWidth = Folded(
+    Arms(Resolved)
+    & FlatWidth = 1
+    & (Arm & FlatWidth -> FlatWidth
+        = FlatWidth
+            * Folded(
+                Payloads(Arm)
+                & FlatWidth = 1
+                & (FlatWidth & Shape -> FlatWidth = ItemCount(Shapes & Shape))
+              )
+      )
+  )
+    when Family(Resolved) = "list" & Length(Arms(Resolved)) != 1
+  FlatWidth = Folded(
+    Payloads(Resolved)
+    & FlatWidth = 0
+    & (FlatWidth & Shape -> FlatWidth = FlatWidth + FlatWidth(Form = Shape & Shapes))
+  )
+    when Family(Resolved) = ("record" | "tuple")
+  FlatWidth = Quotient(Length(Arms(Resolved)) + 31 & 32) when Family(Resolved) = "flags"
+
+Resolved -> Payloads
+  Payloads = List(Shape)()
+    when (Family(Resolved) = "list" & Length(Arms(Resolved)) != 1)
+      | Family(Resolved) != ("func" | "list" | "option" | "record" | "result" | "tuple" | "variant")
+  Payloads = Payloads(Arms(Resolved))
+    when (Family(Resolved) = "list" & Length(Arms(Resolved)) = 1)
+      | Family(Resolved) = ("func" | "option" | "record" | "result" | "tuple" | "variant")
+
+ReturnsStream = Bool
+
+Shape & Shapes -> ItemCount
+  ItemCount = FlatWidth(Form = Shape & Shapes) when Int(Family(Shape)) = MalformedInt
+  ItemCount = Int when Int(Family(Shape)) = Int
+
+Widest = Int

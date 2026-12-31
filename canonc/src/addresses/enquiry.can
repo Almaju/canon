@@ -1,6 +1,6 @@
 Address & Asked & Called & Fault & Given & Head & Items & Node & Nodes & Passage & Piece & Quoted & Segments & Word & Words & World from written
 Glossary & Title from kinds
-Ledger from tables
+Table from tables
 
 Address & Glossary & Items & Passage -> Enquiry | Fault
   Enquiry = Asking(
@@ -73,9 +73,9 @@ Rounded = View
 Spelt = List(Piece)
 
 Spot -> Blank
-  Blank = List() when Shelved(Spot) = Ledger & Title(Ledger) != Title(Spot)
   Blank = List() when Shelved(Spot) = Nothing
-  Blank = List(Piece(Words = "[]")) when Shelved(Spot) = Ledger & Title(Ledger) = Title(Spot)
+  Blank = List() when Shelved(Spot) = Table & Title(Table) != Title(Spot)
+  Blank = List(Piece(Words = "[]")) when Shelved(Spot) = Table & Title(Table) = Title(Spot)
 
 Spots & Trip -> Fetched
   Fetched = Folded(

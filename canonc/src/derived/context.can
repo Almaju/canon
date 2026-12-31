@@ -1,0 +1,178 @@
+Arguments & Arrow & Exponent & Expr & Item & Items & Operand & Quoted & Signature & Stem & Steps & Type & Typedef & Types from canonc
+Input from derived
+Piped & Raised & Yielded from core
+Title from kinds
+
+Ancestor = Type
+
+Ancestor & Context & Title -> Check | Nothing
+  Check = Arrow
+    when MayRefuse(Arrow) & Value(Passages(Context) & Key = "{Named(Ancestor)} {Title}") = Arrow
+  Nothing
+    when MayRefuse(Arrow) = False & Value(Passages(Context) & Key = "{Named(Ancestor)} {Title}") = Arrow
+
+Ancestors = Types
+
+Ancestors & Context & Expr & Title -> Validated | Nothing
+  CheckedAncestors = Filtered(Ancestors & Check(Ancestor = Type & Context & Title) != Nothing)
+  Validated = Unwrapped(
+    Arrow = Check(Ancestor & Context & Title)
+    & Expr = Yielded(Expr = ReadAncestor(Context & Expr & Type = Ancestor) & Title)
+  )
+    when First(CheckedAncestors) = Ancestor
+  Validated = Yielded(Expr = Checked(Context & Expr & Type = Ancestor) & Title)
+    when First(Ancestors) = Ancestor & First(CheckedAncestors) = Nothing
+
+Arrow & Expr -> Unwrapped
+  Unwrapped = Expr when Stem(Named(Type(Arrow))) != ("Option" | "Result")
+  Unwrapped = Raised(
+    Expr = Piped(
+      Arguments = List(
+        Expr(Operand(Quoted = "not a {ShortName(Title = Answer(Type(Arrow)))}") & Steps = List())
+      )
+      & Expr
+      & Title = "Required"
+    )
+  )
+    when Stem(Named(Type(Arrow))) = "Option"
+  Unwrapped = Raised(Expr) when Stem(Named(Type(Arrow))) = "Result"
+
+Arrow -> MayRefuse
+  MayRefuse = (Stem(Named(Type(Arrow))) = ("Option" | "Result"))
+
+Check = Arrow
+Checked = Expr
+CheckedAncestors = Ancestors
+Context = Declarations & Newtypes & Passages
+
+Context & Expr & Type -> Checked | Nothing
+  Checked = Unwrapped(Arrow & Expr = Yielded(Expr & Title = Stem(Named(Type))))
+    when IsPrimitive(Title = Named(Type)) = False
+      & Length(Types(Type)) != 1
+      & Value(Passages(Context) & Key = "Json {Stem(Named(Type))}") = Arrow
+  Checked = Validated(
+    Context
+    & Expr
+    & Ancestors = Ancestors(Declarations(Context) & DepthLeft = 32 & Title = Named(Type))
+    & Title = Named(Type)
+  )
+    when IsPrimitive(Title = Named(Type)) = False
+      & Length(Types(Type)) != 1
+      & Value(Passages(Context) & Key = "Json {Stem(Named(Type))}") = Nothing
+  Checked = Yielded(Expr = Checked(Context & Expr & Type = Inner) & Title = Stem(Named(Type)))
+    when First(Types(Type)) = Inner
+      & IsWrapper(Newtypes(Context) & Title = Stem(Named(Type)))
+      & Length(Types(Type)) = 1
+  Nothing
+    when IsWrapper(Newtypes(Context) & Title = Stem(Named(Type))) = False & Length(Types(Type)) = 1
+  Nothing when IsPrimitive(Title = Named(Type)) & Length(Types(Type)) != 1
+
+Context & Expr & Type -> ReadAncestor | Nothing
+  ReadAncestor = Checked when Checked(Context & Expr & Type) = Checked
+  ReadAncestor = PrimitiveRead(Expr & JsonKind(Context & Type))
+    when Checked(Context & Expr & Type) = Nothing
+
+Context & Type -> CoreName | Nothing
+  CoreName = CoreName(Context & Type = Inner)
+    when Exponent(Type) = 1
+      & First(Types(Type)) = Inner
+      & IsWrapper(Newtypes(Context) & Title = Stem(Named(Type)))
+      & Length(Types(Type)) = 1
+  CoreName = Named(Type) when Exponent(Type) = 1 & Length(Types(Type)) = 0
+  Nothing
+    when Exponent(Type) = 1
+      & IsWrapper(Newtypes(Context) & Title = Stem(Named(Type))) = False
+      & Length(Types(Type)) = 1
+  Nothing when Exponent(Type) != 1
+  Nothing when Exponent(Type) = 1 & Length(Types(Type)) > 1
+
+Context & Type -> JsonKind | Nothing
+  JsonKind = JsonKind(Declarations(Context) & DepthLeft = 32 & Title = CoreName(Context & Type))
+
+CoreName = Title
+
+Declarations & DepthLeft & Title -> Ancestors | Nothing
+  Ancestors
+    = List(Type = Alias)
+        then Ancestors(Declarations & DepthLeft = DepthLeft - 1 & Title = Named(Alias))
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft != 0
+      & IsPrimitive(Title) = False
+      & Length(Types(Alias)) = 0
+  Ancestors = List()
+    when Definition(Declarations & Title) = (Cases | Fields | Nothing | Opaque)
+      & IsPrimitive(Title) = False
+  Ancestors = List() when IsPrimitive(Title)
+  Nothing
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft = 0
+      & IsPrimitive(Title) = False
+      & Length(Types(Alias)) = 0
+  Nothing
+    when Definition(Declarations & Title) = Alias
+      & IsPrimitive(Title) = False
+      & Length(Types(Alias)) != 0
+
+Declarations & DepthLeft & Title -> JsonKind | Nothing
+  JsonKind = "number" when Title = "Int"
+  JsonKind = "optional"
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft != 0
+      & Length(Types(Alias)) != 0
+      & Stem(Named(Alias)) = "Option"
+      & Title != ("Bool" | "Int" | "Json" | "String")
+  JsonKind = "raw" when Title = "Json"
+  JsonKind = "shape"
+    when Definition(Declarations & Title) = (Cases | Fields | Opaque)
+      & DepthLeft != 0
+      & Title != ("Bool" | "Int" | "Json" | "String")
+  JsonKind = "shape"
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft != 0
+      & Length(Types(Alias)) != 0
+      & Stem(Named(Alias)) != "Option"
+      & Title != ("Bool" | "Int" | "Json" | "String")
+  JsonKind = "text" when Title = "String"
+  JsonKind = "truth" when Title = "Bool"
+  JsonKind = JsonKind(Declarations & DepthLeft = DepthLeft - 1 & Title = Named(Alias))
+    when Definition(Declarations & Title) = Alias
+      & DepthLeft != 0
+      & Length(Types(Alias)) = 0
+      & Title != ("Bool" | "Int" | "Json" | "String")
+  Nothing when DepthLeft = 0 & Title != ("Bool" | "Int" | "Json" | "String")
+
+Expr & JsonKind -> PrimitiveRead | Nothing
+  Nothing when JsonKind != ("number" | "raw" | "text" | "truth")
+  PrimitiveRead = Expr when JsonKind = "raw"
+  PrimitiveRead = Raised(Expr = Yielded(Expr & Title = "Bool")) when JsonKind = "truth"
+  PrimitiveRead = Raised(Expr = Yielded(Expr & Title = "Decoded")) when JsonKind = "text"
+  PrimitiveRead = Raised(Expr = Yielded(Expr & Title = "Number")) when JsonKind = "number"
+
+IsPrimitive = Bool
+
+Items -> Context
+  Context = Context(Declarations(Items) & Newtypes(Items) & Passages(Items))
+
+Items -> Passages
+  Passages = Folded(
+    Items
+    & Passages = Map(Text & Arrow)()
+    & (Item & Passages -> Passages
+        Passages = Inserted(Passages & Key = "{Named(Input)} {Answer(Type(Arrow))}" & Value = Arrow)
+          when Input(Arrow) = Input & Item = Arrow
+        Passages = Passages when Input(Arrow) = Nothing & Item = Arrow
+        Passages = Passages when Item = (Signature | Typedef)
+      )
+  )
+
+JsonKind = Text
+MayRefuse = Bool
+Passages = Map(Text & Arrow)
+PrimitiveRead = Expr
+ReadAncestor = Expr
+
+Title -> IsPrimitive
+  IsPrimitive = (Title = ("Bool" | "Int" | "Json" | "String"))
+
+Unwrapped = Expr
+Validated = Expr

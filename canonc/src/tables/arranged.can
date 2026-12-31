@@ -1,0 +1,73 @@
+Asked & Node & Nodes & Word from written
+Bindings & Far & Fit & Fitted & Glossary & Head & Index & Inferred & Kind & Kinds & Scope & Wanted from kinds
+
+Arranged = List(Node)
+Closest = Far & Index & Turn
+Distance = Int
+
+Glossary & Kind & Node & Scope -> Distance
+  Distance = 1000000000 when Fit = Unfit
+  Distance = Far(Fitted) when Fit = Fitted
+  Fit = Fit(Bindings = List() & Glossary & Kind = Inferred(Glossary & Node & Scope) & Wanted = Kind)
+
+Glossary & Kinds & Node & Scope -> Place
+  Closest = Folded(
+    Kinds
+    & Closest(Far = 1000000000 & Index = 0 & Turn = 1)
+    & (Closest & Kind -> Closest
+        Closest = Closest(
+          Far = Distance(Glossary & Kind & Node & Scope)
+          & Index = Turn(Closest)
+          & Turn = Turn(Closest) + 1
+        )
+          when Distance(Glossary & Kind & Node & Scope) < Far(Closest)
+        Closest = Closest(Closest & Turn = Turn(Closest) + 1)
+          when Distance(Glossary & Kind & Node & Scope) >= Far(Closest)
+      )
+  )
+  Place = Index(Closest)
+
+Glossary & Kinds & Nodes & Record & Scope -> Arranged
+  Arranged = Placed(
+    Index = 1
+    & Placements = List(Nodes & (Node -> Placement = Placement(Place(Glossary & Kinds & Node & Scope) & Node)))
+    & Kinds
+    & Record
+  )
+
+Index & Kinds & Placements & Record -> Placed
+  Placed
+    = Asked(Nodes = List(Record) & Word = Head(Kind))
+        then Placed(Placements & Index = Index + 1 & Kinds = Skipped(Kinds & 1) & Record)
+    when At(Placements & Position) = Nothing & First(Kinds) = Kind
+  Placed
+    = Node(Placement)
+        then Placed(
+               Index = Index + 1
+               & Kinds = Skipped(Kinds & 1)
+               & Placements = (Taken(Placements & Position - 1) then Skipped(Placements & Position))
+               & Record
+             )
+    when At(Placements & Position) = Placement & First(Kinds) = Kind
+  Placed = List(Placements & (Placement -> Node = Node(Placement))) when First(Kinds) = Nothing
+  Position = Position(Placements & Index)
+
+Index & Placements -> Position
+  Position = 0 when First(Placements) = Nothing
+  Position = 1 when First(Placements) = Placement & Place(Placement) = Index
+  Position = NextPosition(Position = Position(Placements = Skipped(Placements & 1) & Index))
+    when First(Placements) = Placement & Place(Placement) != Index
+
+NextPosition = Position
+Place = Int
+Placed = List(Node)
+Placement = Node & Place
+Placements = List(Placement)
+Position = Int
+
+Position -> NextPosition
+  NextPosition = 0 when Position = 0
+  NextPosition = Position + 1 when Position != 0
+
+Record = Node
+Turn = Int

@@ -1,0 +1,20 @@
+Factors & Nth & Plain & Shape & Typedef from canonc
+
+ExportPrefix = Text
+
+ExportPrefix & FlatTypes & Nth -> ParameterWrappers
+  ParameterWrappers
+    = Wrapper(
+          Holder = Holder(ValueType = FlatType(FlatTypes & Nth))
+          & WrapperName = "{ExportPrefix}/{Nth}"
+        )
+        then ParameterWrappers(FlatTypes & Nth = Nth + 1 & ExportPrefix)
+    when Nth <= FlatCount(FlatTypes)
+  ParameterWrappers = List(Wrapper)() when Nth > FlatCount(FlatTypes)
+
+Holder & WrapperName -> Wrapper
+  Wrapper = Typedef(Shape = Factors(List(Plain(Text = Holder))) & Type = Plain(Text = WrapperName))
+
+ParameterWrappers = List(Wrapper)
+Wrapper = Typedef
+WrapperName = Text

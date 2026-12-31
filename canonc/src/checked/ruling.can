@@ -1,11 +1,11 @@
 Arrow & Body & Expr & Item & Items & Nth & Sheet & Sheets & Signature & Typedef from canonc
 CapabilityNames & IsBoundRow & IsBundledRow & IsOwnRow & RosterRow & RosterRows from canonc.roster
 ItemMark & ItemTitle from canonc.stamped
-Library & Lore & Shape & Unread from interfaces
-RespelledItem & Spellbook from derived
+Library & Shape & Shapes & Unread from interfaces
+RenamedItem & Renames from derived
 SourceMessage from core
 
-ActBook = Spellbook
+ActBook = Renames
 Brief = Text
 
 Brief -> Ruling
@@ -14,8 +14,8 @@ Brief -> Ruling
 
 Brief -> Sentence | Unread
   RuledRows = JudgedRows(
-    RosterRows = RuledRows(Sheets(Text(Brief)))
-    & Spellbook = RosterBook(RosterRows(Sheets(Text(Brief))))
+    Renames = RosterBook(RosterRows(Sheets(Text(Brief))))
+    & RosterRows = RuledRows(Sheets(Text(Brief)))
   )
   Sentence = Folded(
     Faults(Program(RuledRows & Sheets(Text(Brief))))
@@ -50,15 +50,21 @@ PlaceParts & RuledRows -> RuledRow | Nothing
   Nothing when Int(Sheet(Nth = 1 & Sheets = PlaceParts)) = MalformedInt
   RuledRow = At(RuledRows & Int) when Int(Sheet(Nth = 1 & Sheets = PlaceParts)) = Int
 
-RosterBook = Spellbook
-
-RosterRow & Spellbook -> JudgedItem
+Renames & RosterRow -> JudgedItem
   ClearedItem = Item(Arrow(Arrow & Body = List(Expr)()))
     when IsBundledRow(RosterRow) & IsOwnRow(RosterRow) = False & Item(RosterRow) = Arrow
   ClearedItem = Item(RosterRow)
     when IsBundledRow(RosterRow) = False | IsOwnRow(RosterRow) | Item(RosterRow) != Arrow
-  JudgedItem = ClearedItem when Length(Keys(Spellbook)) = 0
-  JudgedItem = RespelledItem(Item = ClearedItem & Spellbook) when Length(Keys(Spellbook)) != 0
+  JudgedItem = ClearedItem when Length(Keys(Renames)) = 0
+  JudgedItem = RenamedItem(Item = ClearedItem & Renames) when Length(Keys(Renames)) != 0
+
+Renames & RosterRows -> JudgedRows
+  JudgedRows = List(
+    RosterRows
+    & (RosterRow -> RosterRow = RosterRow(RosterRow & Item = JudgedItem(RosterRow & Renames)))
+  )
+
+RosterBook = Renames
 
 RosterRow -> IsAbroadRow
   IsAbroadRow = (IsOwnRow(RosterRow) = False & ItemMark(RosterRow) = "x")
@@ -66,23 +72,17 @@ RosterRow -> IsAbroadRow
 RosterRow -> IsSaidRow
   IsSaidRow = (ItemMark(RosterRow) = ("l" | "x"))
 
-RosterRows & Spellbook -> JudgedRows
-  JudgedRows = List(
-    RosterRows
-    & (RosterRow -> RosterRow = RosterRow(RosterRow & Item = JudgedItem(RosterRow & Spellbook)))
-  )
-
 RosterRows -> ActBook
   ActBook = Folded(
     Filtered(
       RosterRows
       & (BindingName(RosterRow) != ItemTitle(Item(RosterRow)) & IsBoundRow(RosterRow))
     )
-    & Spellbook = Map(Text & Text)()
-    & (RosterRow & Spellbook -> Spellbook
+    & Renames = Map(Text & Text)()
+    & (Renames & RosterRow -> Renames
         = Inserted(
             Key = ".{BindingName(RosterRow)}"
-            & Map = Spellbook
+            & Map = Renames
             & Value = ItemTitle(Item(RosterRow))
           )
       )
@@ -116,15 +116,15 @@ RuledRows & Sheets -> Program | Unread
       )
     & IsLibrary = (Sheet(Nth = 3 & Sheets) != "")
     & Lexicon = Lines(Sheet(Nth = 4 & Sheets))
-    & Lore = Library(Lore = Map(Text & Shape)() & Texts = Skipped(Sheets & 5))
-    & Moorings(RowMoorings(RuledRows))
     & Operations = List(
         Filtered(RuledRows & Substring(From = 5 & Text = RowFlags(RosterRow) & To = 5) = "f")
         & (RosterRow -> Text = Title(Item(RosterRow)))
       )
+    & Moorings(RowMoorings(RuledRows))
     & Own = SaidItems(
         RuledRows = Filtered(RuledRows & (IsOwnRow(RosterRow) & IsSaidRow(RosterRow) = False))
       )
+    & Shapes = Library(Shapes = Map(Text & Shape)() & Texts = Skipped(Sheets & 5))
     & Shelf = Lines(Sheet(Nth = 5 & Sheets))
   )
 

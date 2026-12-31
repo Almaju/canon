@@ -1,0 +1,59 @@
+Aliases & Cursor & Lexemes & Package -> Reference | Unread
+  Reference = LongReference(Cursor = Cursor + 2 & Lexemes & PackagePath = Term)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes) = ":"
+  Reference = Reference(Cursor = Cursor + 1 & Home = Home(Package & Term) & Term)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes) != ":" & Value(Key = Term & Map = Aliases) = Nothing
+  Reference = Reference(Cursor = Cursor + 1 & Home = Text & Term)
+    when Lexeme(Cursor = Cursor + 1 & Lexemes) != ":" & Value(Key = Term & Map = Aliases) = Text
+  Term = Term(Lexeme = Lexeme(Cursor & Lexemes))
+
+Colon = Cursor
+Cursor = Int
+
+Cursor & Lexemes & PackagePath -> LongReference | Unread
+  LongReference = Reference(
+    Cursor = Slash + 1 + VersionLength(Version)
+    & Home = Home(
+        Package = Package(Version & PackagePath = "{PackagePath}:{Term(Lexeme = Lexeme(Cursor & Lexemes))}")
+        & Term
+      )
+    & Term
+  )
+  Slash = AfterWord(Cursor = Cursor + 1 & Lexemes & Wanted = "/")
+  Term = Term(Lexeme = Lexeme(Cursor = Slash & Lexemes))
+  Version = Version(Cursor = Slash + 1 & Lexemes)
+
+Cursor & Lexemes -> Header | Unread
+  Colon = AfterWord(Cursor = Cursor + 1 & Lexemes & Wanted = ":")
+  Header = Header(
+    Cursor = Colon + 1 + VersionLength(Version)
+    & Package = Package(
+        Version
+        & PackagePath = "{Term(Lexeme = Lexeme(Cursor & Lexemes))}:{
+            Term(Lexeme = Lexeme(Cursor = Colon & Lexemes))
+          }"
+      )
+  )
+  Version = Version(Cursor = Colon + 1 & Lexemes)
+
+Cursor & Lexemes -> Version
+  Version = "" when Lexeme(Cursor & Lexemes) != "@"
+  Version = "@{Lexeme(Cursor = Cursor + 1 & Lexemes)}" when Lexeme(Cursor & Lexemes) = "@"
+
+Header = Cursor & Package
+LongReference = Reference
+Package = PackagePath & Version
+
+Package & Term -> Home
+  Home = "{PackagePath(Package)}/{Term}{Version(Package)}"
+
+PackagePath = Text
+Reference = Cursor & Home & Term
+Slash = Cursor
+Version = Text
+
+Version -> VersionLength
+  VersionLength = 0 when Version = ""
+  VersionLength = 2 when Version != ""
+
+VersionLength = Int

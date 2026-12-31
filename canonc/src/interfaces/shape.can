@@ -1,58 +1,68 @@
+AfterComma = Cursor
 Arm = Held & Label
 Arms = List(Arm)
 
 Arms & Cursor & Ending & Family & Home & Lexemes -> Grouped | Unread
   Grouped = Group(Arms & Cursor = Cursor + 1) when Lexeme(Cursor & Lexemes) = Ending
   Grouped = Grouped(
-    Arms = (Arms then Arm(Limb))
-    & Cursor = Parted(Cursor = Cursor(Limb) & Ending & Lexemes)
+    Arms = (Arms then Arm(ReadArm))
+    & Cursor = AfterComma(Cursor = Cursor(ReadArm) & Ending & Lexemes)
     & Ending
     & Home
     & Lexemes
     & Family
   )
     when Lexeme(Cursor & Lexemes) != Ending
-  Limb = Limb(Cursor & Home & Lexemes & Family)
+  ReadArm = ReadArm(Cursor & Home & Lexemes & Family)
 
-Case = Limb
+Case = ReadArm
+CheckedShape = Shape
 Cursor = Int
 
-Cursor & Ending & Lexemes -> Parted | Unread
-  Parted = Cursor + 1 when Lexeme(Cursor & Lexemes) = ","
-  Parted = Cursor when Lexeme(Cursor & Lexemes) != "," & Lexeme(Cursor & Lexemes) = Ending
+Cursor & Ending & Lexemes -> AfterComma | Unread
+  AfterComma = Cursor + 1 when Lexeme(Cursor & Lexemes) = ","
+  AfterComma = Cursor when Lexeme(Cursor & Lexemes) != "," & Lexeme(Cursor & Lexemes) = Ending
   Unread = "expected `{Ending}`, found `{Lexeme(Cursor & Lexemes)}`"
     when Lexeme(Cursor & Lexemes) != "," & Lexeme(Cursor & Lexemes) != Ending
 
-Cursor & Family & Home & Lexemes -> Limb | Unread
+Cursor & Family & Home & Lexemes -> ReadArm | Unread
   Label = Term(Lexeme = Lexeme(Cursor & Lexemes))
-  Limb = Case(Cursor & Home & Label & Lexemes) when Family = "variant"
-  Limb = Filled(Cursor & Home & Label = "" & Lexemes)
-    when Family != ("enum" | "flags" | "func" | "record" | "variant") & Lexeme(Cursor & Lexemes) != "_"
-  Limb = Filled(Cursor = Past(Cursor = Cursor + 1 & Lexemes & Wanted = ":") & Home & Label & Lexemes)
-    when Family = ("func" | "record")
-  Limb = Limb(Arm = Arm(Held = Nothing & Label = "") & Cursor = Cursor + 1)
+  ReadArm = Case(Cursor & Home & Label & Lexemes) when Family = "variant"
+  ReadArm = ReadArm(Arm = Arm(Held = Nothing & Label = "") & Cursor = Cursor + 1)
     when Family != ("enum" | "flags" | "func" | "record" | "variant") & Lexeme(Cursor & Lexemes) = "_"
-  Limb = Limb(Arm = Arm(Held = Nothing & Label) & Cursor = Cursor + 1)
+  ReadArm = ReadArm(Arm = Arm(Held = Nothing & Label) & Cursor = Cursor + 1)
     when Family = ("enum" | "flags")
+  ReadArm = TypedArm(
+    Cursor = AfterWord(Cursor = Cursor + 1 & Lexemes & Wanted = ":")
+    & Home
+    & Label
+    & Lexemes
+  )
+    when Family = ("func" | "record")
+  ReadArm = TypedArm(Cursor & Home & Label = "" & Lexemes)
+    when Family != ("enum" | "flags" | "func" | "record" | "variant") & Lexeme(Cursor & Lexemes) != "_"
 
 Cursor & Home & Label & Lexemes -> Case | Unread
-  Case = Limb(Arm = Arm(Filled) & Cursor = Past(Cursor = Cursor(Filled) & Lexemes & Wanted = ")"))
+  Case = ReadArm(
+    Arm = Arm(TypedArm)
+    & Cursor = AfterWord(Cursor = Cursor(TypedArm) & Lexemes & Wanted = ")")
+  )
     when Lexeme(Cursor = Cursor + 1 & Lexemes) = "("
-  Case = Limb(Arm = Arm(Held = Nothing & Label) & Cursor = Cursor + 1)
+  Case = ReadArm(Arm = Arm(Held = Nothing & Label) & Cursor = Cursor + 1)
     when Lexeme(Cursor = Cursor + 1 & Lexemes) != "("
-  Filled = Filled(Cursor = Cursor + 2 & Home & Label & Lexemes)
+  TypedArm = TypedArm(Cursor = Cursor + 2 & Home & Label & Lexemes)
 
-Cursor & Home & Label & Lexemes -> Filled | Unread
-  Filled = Limb(Arm = Arm(Held = Shape(Reading) & Label) & Cursor = Cursor(Reading))
+Cursor & Home & Label & Lexemes -> TypedArm | Unread
   Reading = Reading(Cursor & Home & Lexemes)
+  TypedArm = ReadArm(Arm = Arm(Held = Shape(Reading) & Label) & Cursor = Cursor(Reading))
 
 Cursor & Home & Lexeme & Lexemes -> Generic | Unread
   Generic = Reading(
     Cursor = Cursor(Grouped)
-    & Shape = Weighed(Shape = Shape(Arms = Arms(Grouped) & Family = Lexeme))
+    & Shape = CheckedShape(Shape = Shape(Arms = Arms(Grouped) & Family = Lexeme))
   )
     when Lexeme(Cursor & Lexemes) = "<"
-  Generic = Reading(Cursor & Shape = Weighed(Shape = Shape(Arms = List(Arm)() & Family = Lexeme)))
+  Generic = Reading(Cursor & Shape = CheckedShape(Shape = Shape(Arms = List(Arm)() & Family = Lexeme)))
     when Lexeme(Cursor & Lexemes) != "<"
   Grouped = Grouped(
     Arms = List(Arm)()
@@ -65,23 +75,22 @@ Cursor & Home & Lexeme & Lexemes -> Generic | Unread
 
 Cursor & Home & Lexemes -> Reading | Unread
   Lexeme = Lexeme(Cursor & Lexemes)
-  Name = Past(Cursor = Cursor + 1 & Lexemes & Wanted = "<")
-  Reading = Generic(Cursor = Cursor + 1 & Home & Lexeme & Lexemes) when Genus(Lexeme) = "compound"
+  Name = AfterWord(Cursor = Cursor + 1 & Lexemes & Wanted = "<")
+  Reading = Generic(Cursor = Cursor + 1 & Home & Lexeme & Lexemes)
+    when WordKind(Lexeme) = "compound"
   Reading = Reading(
-    Cursor = Past(Cursor = Name + 1 & Lexemes & Wanted = ">")
+    Cursor = AfterWord(Cursor = Name + 1 & Lexemes & Wanted = ">")
     & Shape = Shape(Home & Term = Term(Lexeme = Lexeme(Cursor = Name & Lexemes)))
   )
-    when Genus(Lexeme) = "own"
+    when WordKind(Lexeme) = "own"
   Reading = Reading(Cursor = Cursor + 1 & Shape = Shape(Arms = List(Arm)() & Family = Lexeme))
-    when Genus(Lexeme) = "plain"
+    when WordKind(Lexeme) = "plain"
   Reading = Reading(Cursor = Cursor + 1 & Shape = Shape(Home & Term = Term(Lexeme)))
-    when Genus(Lexeme) != ("compound" | "own" | "plain")
+    when WordKind(Lexeme) != ("compound" | "own" | "plain")
 
 Ending = Text
 Family = Text
-Filled = Limb
 Generic = Reading
-Genus = Text
 Group = Arms & Cursor
 Grouped = Group
 Held = Nothing | Shape
@@ -95,10 +104,14 @@ IsNumbered = Bool
 Label = Text
 Least = Int
 
-Lexeme -> Genus
-  Genus = "compound"
+Lexeme -> IsNumbered
+  IsNumbered = False when ByteAt(Lexeme & 1) = Nothing
+  IsNumbered = IsIntDigit(Byte) when ByteAt(Lexeme & 1) = Byte
+
+Lexeme -> WordKind
+  WordKind = "compound"
     when Lexeme = ("borrow" | "future" | "list" | "map" | "option" | "result" | "stream" | "tuple")
-  Genus = "name"
+  WordKind = "name"
     when IsNumbered(Lexeme) = False
       & Lexeme
           != ("bool"
@@ -124,8 +137,8 @@ Lexeme -> Genus
                 | "u32"
                 | "u64"
                 | "u8")
-  Genus = "own" when Lexeme = "own"
-  Genus = "plain"
+  WordKind = "own" when Lexeme = "own"
+  WordKind = "plain"
     when IsNumbered(Lexeme)
       & Lexeme
           != ("bool"
@@ -151,7 +164,7 @@ Lexeme -> Genus
                 | "u32"
                 | "u64"
                 | "u8")
-  Genus = "plain"
+  WordKind = "plain"
     when Lexeme
       = ("bool"
             | "char"
@@ -168,16 +181,16 @@ Lexeme -> Genus
             | "u64"
             | "u8")
 
-Lexeme -> IsNumbered
-  IsNumbered = False when ByteAt(Lexeme & 1) = Nothing
-  IsNumbered = IsIntDigit(Byte) when ByteAt(Lexeme & 1) = Byte
-
-Limb = Arm & Cursor
 Most = Int
 Name = Cursor
-Parted = Cursor
+ReadArm = Arm & Cursor
 Reading = Cursor & Shape
 Shape = Arms & Family
+
+Shape -> CheckedShape | Unread
+  CheckedShape = Shape when IsCounted
+  IsCounted = (Least(Shape) <= Length(Arms(Shape)) <= Most(Shape))
+  Unread = "`{Family(Shape)}` of {Length(Arms(Shape))}" when IsCounted = False
 
 Shape -> Least
   Least = 0 when Family(Shape) = ("future" | "result" | "stream")
@@ -190,9 +203,5 @@ Shape -> Most
   Most = Length(Arms(Shape))
     when Family(Shape) != ("borrow" | "future" | "list" | "map" | "option" | "result" | "stream")
 
-Shape -> Weighed | Unread
-  IsCounted = (Least(Shape) <= Length(Arms(Shape)) <= Most(Shape))
-  Unread = "`{Family(Shape)}` of {Length(Arms(Shape))}" when IsCounted = False
-  Weighed = Shape when IsCounted
-
-Weighed = Shape
+TypedArm = ReadArm
+WordKind = Text

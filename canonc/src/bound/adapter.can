@@ -1,202 +1,203 @@
 Arguments & Arm & Arrow & Body & Call & Code & Expr & Hexed & Leb & Match & Named & Nth & Number & Operand & Pattern & Patterns & Plain & Printing & Returned & Sleb & Stem & Step & Steps & Type & Types & Unfutured & Variant from canonc
-Arms & Form & Girth & Loads & Lore & Shape from interfaces
+Arms & FlatWidth & Form & Payloads & Shape & Shapes from interfaces
 Crew & Lineup & Registry from checked
+Written from bound
 
-Acts = Body
 Adapter = Arrow & Import
 Address = Text
 
-Address & Arrow & Lore & Nth & Registry & Shape -> Adapter
+Address & Arrow & Nth & Registry & Shape & Shapes -> Adapter
   Adapter = Adapter(
-    Arrow(Arrow & Body = Body(Passport) & Type = Unfutured(Arrow))
-    & Import(Address & IsLate(Passport) & Manifest(Passport))
+    Arrow(Arrow & Body = Body(Plan) & Type = Unfutured(Arrow))
+    & Import(Address & IsLate(Plan) & TypeCode(Plan))
   )
-  Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Lore & Types = Crew(Arrow & Registry))
-  Loads = Loads(Arms = Taken(Arms(Shape) & 1))
-  Passport = Passport(
-    IsLate = (Stem(Named(Type(Arrow))) = "Future")
-    & IsWide = (Length(Filtered(Loads & Girth(Form = Shape & Lore) > 1)) != 0)
-    & Laid = Laid(
-        Plots = Plots(
+  Crew = Lineup(Arms = Skipped(Arms(Shape) & 1) & Shapes & Types = Crew(Arrow & Registry))
+  Payloads = Payloads(Arms = Taken(Arms(Shape) & 1))
+  Plan = Plan(
+    HasWideResult = (Length(Filtered(Payloads & FlatWidth(Form = Shape & Shapes) > 1)) != 0)
+    & IsLate = (Stem(Named(Type(Arrow))) = "Future")
+    & Layouts = List(
+        Payloads
+        & (Shape -> Layout = Layout(Form = Shape & Shapes & Registry & Type = Unfutured(Arrow)))
+      )
+    & Nth
+    & Placed = Placed(
+        Slots = Slots(
           Arms = Skipped(Arms(Shape) & 1)
-          & Lore
-          & Monikers = List(Crew & (Type -> Text = Named(Type)))
+          & Shapes
+          & Names = List(Crew & (Type -> Text = Named(Type)))
           & Registry
           & Types = Crew
         )
       )
-    & Nth
-    & Tracts = List(
-        Loads
-        & (Shape -> Tract = Tract(Form = Shape & Lore & Registry & Type = Unfutured(Arrow)))
-      )
     & Type = Unfutured(Arrow)
   )
 
-Berthing = Int
-
-Crossing -> Lane
-  Lane = "7c" when Crossing = "f64"
-  Lane = "7d" when Crossing = "f32"
-  Lane = "7e" when Crossing = ("s64" | "u64")
-  Lane = "7f" when Crossing != ("f32" | "f64" | "list" | "s64" | "string" | "u64")
-  Lane = "7f7f" when Crossing = ("list" | "string")
-
-Crossing -> Widening
-  Widening = "" when Crossing = ("bool" | "f64" | "s64" | "u64")
-  Widening = "ac" when Crossing = ("s16" | "s32" | "s8")
-  Widening = "ad" when Crossing != ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u64")
-  Widening = "bb" when Crossing = "f32"
-
-Given = Text
-Greeted = Expr
-Import = Address & IsLate & Manifest
-IsLanded = Bool
+AwaitedCall = Expr
+CallBody = Body
+CountedTypes = Text
+HasWideResult = Bool
+Import = Address & IsLate & TypeCode
+ImportCall = Expr
+IsInputInMemory = Bool
 IsLate = Bool
-IsSpilled = Bool
-IsWide = Bool
-Landing = Text
-Lane = Text
-Lanes = Text
+IsResultInMemory = Bool
 
-Lanes -> Tallied
-  Tallied = "{Hexed(Code = Leb(Int = Quotient(Length(Lanes) & 2)))}{Lanes}"
+Kind -> ValueType
+  ValueType = "7c" when Kind = "f64"
+  ValueType = "7d" when Kind = "f32"
+  ValueType = "7e" when Kind = ("s64" | "u64")
+  ValueType = "7f" when Kind != ("f32" | "f64" | "list" | "s64" | "string" | "u64")
+  ValueType = "7f7f" when Kind = ("list" | "string")
 
-Left = Text
-Manifest = Text
+Kind -> Widening
+  Widening = "" when Kind = ("bool" | "f64" | "s64" | "u64")
+  Widening = "ac" when Kind = ("s16" | "s32" | "s8")
+  Widening = "ad" when Kind != ("bool" | "f32" | "f64" | "s16" | "s32" | "s64" | "s8" | "u64")
+  Widening = "bb" when Kind = "f32"
 
-Named & Passport & Widening -> Summoned
-  Aboard = Folded(
-    Plots(Laid(Passport))
-    & Aboard = List(Expr)()
-    & (Aboard & Plot -> Aboard
+Layout & Plan -> ReadResult
+  ReadResult = ImportCall(Plan & Named(Type(Plan)) & Widening(Kind(Layout)))
+    when Kind(Layout) != "choice"
+  ReadResult = ReadChoice(Expr = ImportCall(Plan & Named = "Int" & Widening = "ad") & Offset = 0 & Layout)
+    when Kind(Layout) = "choice"
+
+LiftedResult = Expr
+
+Named & Plan & Widening -> ImportCall
+  Arguments
+    = LoweredArguments
+        then WasmCall(
+               Expr = Pointer()
+               & HexCode = "a741{Hexed(Code = Sleb(Int = ResultOffset(Plan)))}6a"
+               & Named = "Bool"
+             )
+    when IsResultInMemory(Plan)
+  Arguments = LoweredArguments when IsResultInMemory(Plan) = False
+  HexCode = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Plan)))}{Widening}"
+  ImportCall = WasmCall(Arguments = Skipped(Arguments & 1) & Expr & Named & HexCode)
+    when First(Arguments) = Expr
+  ImportCall = WasmCall(Expr = UnitExpr() & Named & HexCode) when First(Arguments) = Nothing
+  LoweredArguments = Folded(
+    Slots(Placed(Plan))
+    & LoweredArguments = List(Expr)()
+    & (LoweredArguments & Slot -> LoweredArguments
         = Folded(
-            Tracts(Plot)
-            & Aboard
-            & (Aboard & Tract -> Aboard
-                = Aboard then Aboard(Expr = Spoken(Named(Type(Plot))) & Tract)
+            Layouts(Slot)
+            & LoweredArguments
+            & (Layout & LoweredArguments -> LoweredArguments
+                = LoweredArguments
+                    then LoweredArguments(Expr = Reference(Named(Type(Slot))) & Layout)
               )
           )
       )
   )
-    when IsSpilled(Passport) = False
-  Aboard = List(Struck(Expr = Here() & Named = "Bool" & Nibbles = "a7")) when IsSpilled(Passport)
-  Arguments
-    = Aboard
-        then Struck(
-               Expr = Here()
-               & Named = "Bool"
-               & Nibbles = "a741{Hexed(Code = Sleb(Int = Shore(Passport)))}6a"
-             )
-    when IsLanded(Passport)
-  Arguments = Aboard when IsLanded(Passport) = False
-  Nibbles = "10{Hexed(Code = Leb(Int = 2000000 + Nth(Passport)))}{Widening}"
-  Summoned = Struck(Arguments = Skipped(Arguments & 1) & Expr & Named & Nibbles)
-    when First(Arguments) = Expr
-  Summoned = Struck(Expr = Unsaid() & Named & Nibbles) when First(Arguments) = Nothing
+    when IsInputInMemory(Plan) = False
+  LoweredArguments = List(WasmCall(Expr = Pointer() & HexCode = "a7" & Named = "Bool"))
+    when IsInputInMemory(Plan)
 
-Passport = IsLate & IsWide & Laid & Nth & Tracts & Type
+ParameterTypes = Text
+Plan = HasWideResult & IsLate & Layouts & Nth & Placed & Type
 
-Passport & Tract -> Greeted
-  Greeted = Chosen(Distance = 0 & Expr = Summoned(Passport & Named = "Int" & Widening = "ad") & Tract)
-    when Crossing(Tract) = "choice"
-  Greeted = Summoned(Passport & Named(Type(Passport)) & Widening(Crossing(Tract)))
-    when Crossing(Tract) != "choice"
-
-Passport -> Acts
-  Acts
-    = Folded(
-          Plots(Laid(Passport))
-          & Inscribed = List(Expr)()
-          & (Inscribed & Plot -> Inscribed
-              = Inscribed
-                  then Inscribed(
-                         Distance = Distance(Plot)
-                         & Expr = Spoken(Named(Type(Plot)))
-                         & Plot
-                       )
-            )
-        )
-        then Summons(Passport)
-        then Welcome
-    when IsSpilled(Passport)
-  Acts = Summons(Passport) then Welcome when IsSpilled(Passport) = False
-  Welcome = Folded(
-    Tracts(Passport)
-    & Welcome = Cast(Expr = Unsaid() & Named(Type(Passport)))
-    & (Tract & Welcome -> Welcome = Readout(Distance = Shore(Passport) & Tract))
+Plan -> AwaitedCall
+  AwaitedCall = ImportCall(Plan & Named = "Unit" & Widening = "") when IsLate(Plan) = False
+  AwaitedCall = Printing(
+    Expr = ImportCall(Plan & Named = "Wasm@Status" & Widening = "ad")
+    & Named = "Wasm@Waited"
   )
+    when IsLate(Plan)
 
-Passport -> Berthing
-  Berthing = Folded(Tracts(Passport) & Berthing = 0 & (Berthing & Tract -> Berthing = Room(Tract)))
-
-Passport -> Body
-  Body = Acts(Passport)
-    when IsLanded(Passport) = False & IsLate(Passport) & IsSpilled(Passport) = False
+Plan -> Body
+  Body = CallBody(Plan)
+    when IsInputInMemory(Plan) = False & IsLate(Plan) & IsResultInMemory(Plan) = False
   Body = List(
     Expr(
-      Operand(Number = Shore(Passport) + Berthing(Passport))
+      Operand(Number = ResultOffset(Plan) + ResultSize(Plan))
       & Steps = (Step(Call(Arguments = List(Expr)() & Type = Plain("Wasm:a7100aad:Wasm@")))
            then Step(
                   Match = List(
                     Arm(
-                      Body = Acts(Passport)
+                      Body = CallBody(Plan)
                       & Patterns = List(Pattern(Variant = Plain("Wasm@")))
-                      & Returned = Type(Passport)
+                      & Returned = Type(Plan)
                     )
                   )
                 ))
     )
   )
-    when IsLanded(Passport) | IsSpilled(Passport)
+    when IsInputInMemory(Plan) | IsResultInMemory(Plan)
   Body = List(
     Folded(
-      Tracts(Passport)
-      & Summoned = Summoned(Passport & Named(Type(Passport)) & Widening = "")
-      & (Summoned & Tract -> Summoned = Greeted(Passport & Tract))
+      Layouts(Plan)
+      & ImportCall = ImportCall(Plan & Named(Type(Plan)) & Widening = "")
+      & (ImportCall & Layout -> ImportCall = ReadResult(Plan & Layout))
     )
   )
-    when IsLanded(Passport) = False & IsLate(Passport) = False & IsSpilled(Passport) = False
+    when IsInputInMemory(Plan) = False & IsLate(Plan) = False & IsResultInMemory(Plan) = False
 
-Passport -> IsLanded
-  IsLanded = (IsLate(Passport) & Length(Tracts(Passport)) != 0) | IsWide(Passport)
-
-Passport -> IsSpilled
-  IsSpilled = (IsLate(Passport) & Length(Lanes(Passport)) > 8)
-
-Passport -> Lanes
-  Lanes = Folded(
-    Load(Plots(Laid(Passport)))
-    & Lanes = ""
-    & (Lanes & Tract -> Lanes = "{Lanes}{Lane(Crossing(Tract))}")
+Plan -> CallBody
+  CallBody
+    = Folded(
+          Slots(Placed(Plan))
+          & Written = List(Expr)()
+          & (Slot & Written -> Written
+              = Written
+                  then Written(Expr = Reference(Named(Type(Slot))) & Offset = Offset(Slot) & Slot)
+            )
+        )
+        then AwaitedCall(Plan)
+        then LiftedResult
+    when IsInputInMemory(Plan)
+  CallBody = AwaitedCall(Plan) then LiftedResult when IsInputInMemory(Plan) = False
+  LiftedResult = Folded(
+    Layouts(Plan)
+    & LiftedResult = Cast(Expr = UnitExpr() & Named(Type(Plan)))
+    & (Layout & LiftedResult -> LiftedResult = ReadValue(Offset = ResultOffset(Plan) & Layout))
   )
 
-Passport -> Manifest
-  Given = "7f" when IsSpilled(Passport)
-  Given = Lanes(Passport) when IsSpilled(Passport) = False
-  Landing = "" when IsLanded(Passport) = False
-  Landing = "7f" when IsLanded(Passport)
-  Left = "" when IsLanded(Passport) & IsLate(Passport) = False
-  Left = "7f" when IsLate(Passport)
-  Left = Folded(Tracts(Passport) & "" & (Text & Tract -> Text = Lane(Crossing(Tract))))
-    when IsLanded(Passport) = False & IsLate(Passport) = False
-  Manifest = "60{Tallied(Lanes = "{Given}{Landing}")}{Tallied(Lanes = Left)}"
+Plan -> IsInputInMemory
+  IsInputInMemory = (IsLate(Plan) & Length(ValueTypes(Plan)) > 8)
 
-Passport -> Shore
-  Shore = 0 when IsSpilled(Passport) = False
-  Shore = Aligned(Room(Laid(Passport)) & Stance = 8) when IsSpilled(Passport)
+Plan -> IsResultInMemory
+  IsResultInMemory = (IsLate(Plan) & Length(Layouts(Plan)) != 0) | HasWideResult(Plan)
 
-Passport -> Summons
-  Summons = Printing(
-    Expr = Summoned(Passport & Named = "Wasm@Status" & Widening = "ad")
-    & Named = "Wasm@Waited"
+Plan -> ResultOffset
+  ResultOffset = 0 when IsInputInMemory(Plan) = False
+  ResultOffset = Aligned(Size(Placed(Plan)) & Alignment = 8) when IsInputInMemory(Plan)
+
+Plan -> ResultSize
+  ResultSize = Folded(Layouts(Plan) & ResultSize = 0 & (Layout & ResultSize -> ResultSize = Size(Layout)))
+
+Plan -> TypeCode
+  ParameterTypes = "7f" when IsInputInMemory(Plan)
+  ParameterTypes = ValueTypes(Plan) when IsInputInMemory(Plan) = False
+  PointerType = "" when IsResultInMemory(Plan) = False
+  PointerType = "7f" when IsResultInMemory(Plan)
+  ResultType = "" when IsLate(Plan) = False & IsResultInMemory(Plan)
+  ResultType = "7f" when IsLate(Plan)
+  ResultType = Folded(Layouts(Plan) & "" & (Layout & Text -> Text = ValueType(Kind(Layout))))
+    when IsLate(Plan) = False & IsResultInMemory(Plan) = False
+  TypeCode = "60{CountedTypes(ValueTypes = "{ParameterTypes}{PointerType}")}{
+    CountedTypes(ValueTypes = ResultType)
+  }"
+
+Plan -> ValueTypes
+  ValueTypes = Folded(
+    SlotLayouts(Slots(Placed(Plan)))
+    & ValueTypes = ""
+    & (Layout & ValueTypes -> ValueTypes = "{ValueTypes}{ValueType(Kind(Layout))}")
   )
-    when IsLate(Passport)
-  Summons = Summoned(Passport & Named = "Unit" & Widening = "") when IsLate(Passport) = False
 
-Shore = Int
-Summoned = Expr
-Summons = Expr
-Tallied = Text
-Welcome = Expr
+PointerType = Text
+ReadResult = Expr
+ResultOffset = Int
+ResultSize = Int
+ResultType = Text
+TypeCode = Text
+ValueType = Text
+ValueTypes = Text
+
+ValueTypes -> CountedTypes
+  CountedTypes = "{Hexed(Code = Leb(Int = Quotient(Length(ValueTypes) & 2)))}{ValueTypes}"
+
 Widening = Text

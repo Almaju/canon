@@ -1,5 +1,5 @@
 Acts & Asked & Called & Condition & Fact & Fault & Given & Law & Laws & Meaning & Message & Node & Nodes & Word from written
-Altered & Ledger & Owned from tables
+Arranged & Record & Table from tables
 Components & Kind & Kinds & Scope & Simple & Title from kinds
 
 Bearers & Changed & Stakes & View -> Shelving | Fault
@@ -16,8 +16,8 @@ Bearers & Spot & Stakes & Tenants & View -> Rehoused | Fault
   Rehoused = List()
     when Length(Tenants) != 0 & Length(Tenants) = Length(Bearers) & Shelved(Spot) = Nothing
   Rehoused = List() when Length(Tenants) = 0
-  Rehoused = Lodgings(Ledger & Spot & Stakes & Tenants & View) then Uplift(Ledger & Spot & View)
-    when Length(Tenants) != 0 & Length(Tenants) = Length(Bearers) & Shelved(Spot) = Ledger
+  Rehoused = Lodgings(Table & Spot & Stakes & Tenants & View) then Uplift(Table & Spot & View)
+    when Length(Tenants) != 0 & Length(Tenants) = Length(Bearers) & Shelved(Spot) = Table
 
 Bearers & Spot -> Tenants
   Tenants = Folded(
@@ -31,16 +31,20 @@ Bearers & Spot -> Tenants
 
 Haven = Text
 IsOccasional = Bool
+Lodgings = List(Law)
 
-Ledger & Node & Title -> Stowed
+Node & Table & Title -> Stowed
   Stowed = Asked(
-    Nodes = (Asked(Nodes = List(Word("New0{Title}")) & Word = Key(Ledger))
+    Nodes = (Asked(Nodes = List(Word("New0{Title}")) & Word = Key(Table))
        then Word("New0{Title}")
        then Node)
-    & Word = "Put0{Title(Ledger)}"
+    & Word = "Put0{Title(Table)}"
   )
 
-Ledger & Spot & Stakes & Tenants & View -> Lodgings | Fault
+Rehoused = List(Law)
+Shelving = List(Law)
+
+Spot & Stakes & Table & Tenants & View -> Lodgings | Fault
   Fault = Fault(
     Message = "a new `{Title}` is made in some cases, and others change beside it: say them apart"
     & Node = Word(Title)
@@ -53,60 +57,56 @@ Ledger & Spot & Stakes & Tenants & View -> Lodgings | Fault
               = Law(
                   Acts = False
                   & Condition = Node
-                  & Fact = Word(Haven(Ledger & Spot))
-                  & Meaning = Stowed(Ledger & Node = Rows(Ledger & Spot) & Title)
+                  & Fact = Word(Haven(Table & Spot))
+                  & Meaning = Stowed(Table & Node = Rows(Table & Spot) & Title)
                 )
             )
         )
         then Abiding(
                Laws = Lawful(Stakes = Entireties(Stakes = Belongings(Stakes & Title)))
-               & Node = Rows(Ledger & Spot)
-               & Title = Title(Haven(Ledger & Spot))
+               & Node = Rows(Table & Spot)
+               & Title = Title(Haven(Table & Spot))
              )
     when First(Tenants) = Title & IsOccasional(Stakes & Title & View) & Length(Tenants) = 1
   Lodgings = List(
     Law(
       Acts = False
       & Condition = Nothing
-      & Fact = Word(Haven(Ledger & Spot))
+      & Fact = Word(Haven(Table & Spot))
       & Meaning = Folded(
           Tenants
-          & Node(Rows(Ledger & Spot))
-          & (Node & Title -> Node = Stowed(Ledger & Node & Title))
+          & Node(Rows(Table & Spot))
+          & (Node & Title -> Node = Stowed(Table & Node & Title))
         )
     )
   )
     when First(Tenants) = Title & IsOccasional(Stakes & Title & View) = False
   Lodgings = List() when First(Tenants) = Nothing
 
-Ledger & Spot & View -> Uplift
+Spot & Table & View -> Uplift
   Uplift = List(
     Law(
       Acts = False
       & Condition = Nothing
       & Fact = Word("New0{Title(Spot)}")
       & Meaning = Asked(
-          Nodes = Altered(
+          Nodes = Arranged(
             Glossary(View)
             & Kinds = Components(Glossary(View) & Kind = Simple(Title(Spot)))
-            & Nodes = List(Called(Given = Word(Haven(Ledger & Spot)) & Word = Title(Ledger)))
-            & Owned = Word(Title(Spot))
+            & Nodes = List(Called(Given = Word(Haven(Table & Spot)) & Word = Title(Table)))
+            & Record = Word(Title(Spot))
             & Scope = Purview(View)
           )
           & Word = Title(Spot)
         )
     )
   )
-    when Title(Ledger) != Title(Spot)
-  Uplift = List() when Title(Ledger) = Title(Spot)
+    when Title(Table) != Title(Spot)
+  Uplift = List() when Title(Table) = Title(Spot)
 
-Ledger & Spot -> Haven
-  Haven = "New0Rows0{Title(Ledger)}" when Title(Ledger) != Title(Spot)
-  Haven = "New0{Title(Ledger)}" when Title(Ledger) = Title(Spot)
-
-Lodgings = List(Law)
-Rehoused = List(Law)
-Shelving = List(Law)
+Spot & Table -> Haven
+  Haven = "New0Rows0{Title(Table)}" when Title(Table) != Title(Spot)
+  Haven = "New0{Title(Table)}" when Title(Table) = Title(Spot)
 
 Stakes & Title & View -> IsOccasional
   IsOccasional

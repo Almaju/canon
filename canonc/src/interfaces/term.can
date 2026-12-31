@@ -1,5 +1,7 @@
-Cursor & Lexemes & Wanted -> Past | Unread
-  Past = Cursor + 1 when Lexeme(Cursor & Lexemes) = Wanted
+AfterWord = Cursor
+
+Cursor & Lexemes & Wanted -> AfterWord | Unread
+  AfterWord = Cursor + 1 when Lexeme(Cursor & Lexemes) = Wanted
   Unread = "expected `{Wanted}`, found `{Lexeme(Cursor & Lexemes)}`"
     when Lexeme(Cursor & Lexemes) != Wanted
 
@@ -29,7 +31,6 @@ Lexeme -> Term | Unread
     when (IsInitial(Byte) = False | IsKeyword(Lexeme)) & Byte != 37 & ByteAt(Lexeme & 1) = Byte
   Unread = "expected a name, found the end" when ByteAt(Lexeme & 1) = Nothing
 
-Past = Cursor
 Term = Text
 Unread = Text
 Wanted = Text

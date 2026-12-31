@@ -1,0 +1,126 @@
+Arrow & Call & Datum & Decimal & Expr & Markup & Named & Number & Quoted & Stem & Template & Type & Types & Word from canonc
+Snake from written
+Title from kinds
+Worded from core
+
+Cases & Declarations -> CasesWithData
+  CasesWithData = Filtered(Cases & (IsBare(Declarations & Title = Named(Type)) = False | Length(Types(Type)) != 0))
+
+CasesWithData = Types
+
+Context & JsonKind & Purpose & Type -> Need | Nothing
+  Need = List() when JsonKind != ("optional" | "shape")
+  Need = List(Root(Context & Purpose & Title = CoreName(Context & Type)))
+    when JsonKind = ("optional" | "shape")
+
+Context & Pending & Purpose & Visited -> Explored | Nothing
+  Explored = Explored(
+    Context
+    & Pending = (Skipped(Pending & 1) then Needs(Context & Purpose & Types = PartTypes(Context & Title)))
+    & Purpose
+    & Visited = (Visited then Title)
+  )
+    when Contains(Contained = Title & Visited) = False
+      & First(Pending) = Title
+      & HasPassage(Context & Purpose & Title) = False
+  Explored = Explored(Context & Pending = Skipped(Pending & 1) & Purpose & Visited)
+    when (Contains(Contained = Title & Visited) | HasPassage(Context & Purpose & Title))
+      & First(Pending) = Title
+  Explored = Visited when First(Pending) = Nothing
+
+Context & Purpose & Title -> HasPassage
+  HasPassage = Contains(Key = "Json {Title}" & Map = Passages(Context)) when Purpose = "read"
+  HasPassage = Contains(Key = "{Title} Encoded" & Map = Passages(Context)) when Purpose != "read"
+
+Context & Purpose & Title -> Root
+  Root = Root(Context & Purpose & Title = Named(Alias))
+    when Contains(Key = Title(Named(Alias)) & Map = Declarations(Context))
+      & Definition(Declarations(Context) & Title) = Alias
+      & HasPassage(Context & Purpose & Title) = False
+      & Length(Types(Alias)) = 0
+      & Purpose = "write"
+  Root = Title
+    when (Contains(Key = Title(Named(Alias)) & Map = Declarations(Context)) = False
+         | Length(Types(Alias)) != 0)
+      & Definition(Declarations(Context) & Title) = Alias
+      & HasPassage(Context & Purpose & Title) = False
+      & Purpose = "write"
+  Root = Title
+    when Definition(Declarations(Context) & Title) = (Cases | Fields | Nothing | Opaque)
+      & HasPassage(Context & Purpose & Title) = False
+      & Purpose = "write"
+  Root = Title when HasPassage(Context & Purpose & Title) & Purpose = "write"
+  Root = Title when Purpose != "write"
+
+Context & Purpose & Type -> Need | Nothing
+  Need = List()
+    when Checked(Context & Expr = Worded(Title = "Json") & Type) = Checked & Purpose = "read"
+  Need = Need(Context & JsonKind(Context & Type) & Purpose & Type)
+    when Checked(Context & Expr = Worded(Title = "Json") & Type) = Nothing & Purpose = "read"
+  Need = Need(Context & JsonKind(Context & Type) & Purpose & Type) when Purpose != "read"
+
+Context & Purpose & Types -> Needs | Nothing
+  Needs = List() when First(Types) = Nothing
+  Needs = Need(Context & Purpose & Type) then Needs(Context & Purpose & Types = Skipped(Types & 1))
+    when First(Types) = Type
+
+Context & Title -> GivenKey | Nothing
+  GivenKey = GivenKey(Expr)
+    when At(Body(Arrow) & 1) = Expr & Value(Passages(Context) & Key = "{Title} JsonKey") = Arrow
+
+Context & Title -> KeyText
+  KeyText = GivenKey when GivenKey(Context & Title) = GivenKey
+  KeyText = Snake(Named = SourceName(Title)) when GivenKey(Context & Title) = Nothing
+
+Context & Title -> PartTypes | Nothing
+  Nothing
+    when Definition(Declarations(Context) & Title) = Alias
+      & HasNoOption(Context & Types = Types(Alias)) = False
+      & Length(Types(Alias)) = 1
+      & Stem(Named(Alias)) = ("List" | "Option")
+  Nothing
+    when Definition(Declarations(Context) & Title) = Alias
+      & JsonKind(Context & Type = Alias) != ("optional" | "shape")
+      & Length(Types(Alias)) = 0
+  Nothing
+    when Definition(Declarations(Context) & Title) = Alias
+      & Length(Types(Alias)) = 1
+      & Stem(Named(Alias)) != ("List" | "Option")
+  Nothing
+    when Definition(Declarations(Context) & Title) = Cases
+      & HasNoOption(Context & Types = CasesWithData(Cases & Declarations(Context))) = False
+  Nothing when Definition(Declarations(Context) & Title) = Alias & Length(Types(Alias)) > 1
+  Nothing when Definition(Declarations(Context) & Title) = Opaque
+  PartTypes = CasesWithData(Cases & Declarations(Context))
+    when Definition(Declarations(Context) & Title) = Cases
+      & HasNoOption(Context & Types = CasesWithData(Cases & Declarations(Context)))
+  PartTypes = Fields when Definition(Declarations(Context) & Title) = Fields
+  PartTypes = List(Alias)
+    when Definition(Declarations(Context) & Title) = Alias
+      & JsonKind(Context & Type = Alias) = ("optional" | "shape")
+      & Length(Types(Alias)) = 0
+  PartTypes = Types(Alias)
+    when Definition(Declarations(Context) & Title) = Alias
+      & HasNoOption(Context & Types = Types(Alias))
+      & Length(Types(Alias)) = 1
+      & Stem(Named(Alias)) = ("List" | "Option")
+
+Context & Types -> HasNoOption
+  HasNoOption = (Length(Filtered(Types & JsonKind(Context & Type) = "optional")) = 0)
+
+Explored = List(Title)
+
+Expr -> GivenKey | Nothing
+  GivenKey = Quoted when Length(Steps(Expr)) = 0 & Operand(Expr) = Quoted
+  Nothing when Length(Steps(Expr)) != 0 | Operand(Expr) != Quoted
+
+GivenKey = Text
+HasNoOption = Bool
+HasPassage = Bool
+KeyText = Text
+Need = List(Title)
+Needs = List(Title)
+PartTypes = Types
+Purpose = Text
+Root = Title
+Visited = List(Title)

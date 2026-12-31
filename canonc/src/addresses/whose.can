@@ -1,6 +1,6 @@
-Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Joint & Mark & Markup & Measure & Message & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Texts & Together & Whole & Word from written
+Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Joint & Mark & Markup & Measure & Message & Moment & Node & Numbered & Passage & Quoted & Sequence & Texts & Together & Whole & Word from written
 Kind & Portion & Simple & Title from kinds
-Ledger from tables
+Table from tables
 
 Asked & View -> Whose | Fault
   Fault = Timeless(Node = Asked) when First(Nodes(Asked)) = Nothing & Length(Nodes(Asked)) = 1
@@ -40,7 +40,7 @@ Rivals & Word -> Whose | Fault
   Whose = Text(Title) when First(Rivals) = Title & Length(Rivals) = 1
 
 Spot & Title -> IsShelf
-  IsShelf = (Row(Ledger) = Title) when Shelved(Spot) = Ledger
+  IsShelf = (Row(Table) = Title) when Shelved(Spot) = Table
   IsShelf = False when Shelved(Spot) = Nothing
 
 Timeless = Fault

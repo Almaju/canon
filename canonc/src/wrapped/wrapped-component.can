@@ -1,5 +1,5 @@
 KeyHome & WitKey from bindings
-Library & Lore & Unread from interfaces
+Library & Shapes & Unread from interfaces
 Nth & Sheet & Sheets & Sleeved from canonc
 Texts & Unique from written
 
@@ -94,18 +94,18 @@ Sheets -> WrappedComponent
     & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets))
   )
   WrappedComponent = Sleeved(Text = "{Unread}")
-    when Library(Lore(Fleet) & Texts = Skipped(Sheets & 3)) = Unread
+    when Library(Shapes(Fleet) & Texts = Skipped(Sheets & 3)) = Unread
   WrappedComponent = WrappedComponent(
     LibraryText = Sheet(Nth = 4 & Sheets)
     & ShipmentMarks(Fleet)
     & WorldView = WorldView(
         ExportPorts = Sheets(Text = Sheet(Nth = 3 & Sheets))
         & ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
-        & Lore = Library
+        & Shapes = Library
         & Shipments(Fleet)
       )
   )
-    when Library(Lore(Fleet) & Texts = Skipped(Sheets & 3)) = Library
+    when Library(Shapes(Fleet) & Texts = Skipped(Sheets & 3)) = Library
 
 WorldExports = Text
 WorldHead = Text

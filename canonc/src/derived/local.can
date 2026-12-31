@@ -1,9 +1,0 @@
-Title from kinds
-
-Local = Title
-Segments = List(Text)
-
-Title -> Local
-  Local = Text when At(Segments & Length(Segments)) = Text
-  Local = Title when At(Segments & Length(Segments)) = Nothing
-  Segments = Split(Separator = "." & Text = Title)

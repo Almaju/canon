@@ -1,0 +1,402 @@
+Arm & Arms & Family & Home & Shape & Shapes & Term from interfaces
+
+AliasedTypes = KnownTypes
+Argument = Word
+Arguments = Map(Text & Reading)
+
+Arguments & Component & Count & Cursor & KnownTypes & LeadSize -> Unpacked
+  Argument = Word(Component & Cursor = Cursor + LeadSize)
+  Leb = Leb(Component & Cursor = Cursor(Argument) + 1)
+    when Opcode(Component & Cursor(Argument)) != 0
+  Leb = Leb(Component & Cursor = Cursor(Argument) + 2) when Opcode(Component & Cursor(Argument)) = 0
+  Unpacked = Instantiation(Arguments & Cursor) when Count <= 0
+  Unpacked = Unpacked(
+    Component
+    & Arguments = Inserted(
+        Key = Text(Term(Argument))
+        & Map = Arguments
+        & Value = KnownType(Number(Leb) & KnownTypes)
+      )
+    & Count = Count - 1
+    & LeadSize
+    & KnownTypes
+    & Cursor(Leb)
+  )
+    when Count > 0 & Opcode(Component & Cursor(Argument)) = 3
+  Unpacked = Unpacked(Component & Count = Count - 1 & Arguments & LeadSize & KnownTypes & Cursor(Leb))
+    when Count > 0 & Opcode(Component & Cursor(Argument)) != 3
+
+Arguments & Fallback & Home & Term -> NamedType
+  NamedType = Reading when Value(Key = Text(Term) & Map = Arguments) = Reading
+  NamedType = Reading(Cursor = 0 & Shape(Home & Term))
+    when Home != "" & Value(Key = Text(Term) & Map = Arguments) = Nothing
+  NamedType = Reading(Fallback) when Home = "" & Value(Key = Text(Term) & Map = Arguments) = Nothing
+
+Component & Count & SectionKind & State -> Rows
+  Rows = Rows(Component & Count = Count - 1 & SectionKind & State = Row(Component & SectionKind & State))
+    when Count > 0
+  Rows = State when Count <= 0
+
+Component & Cursor & Home & State -> Scope
+  Leb = Leb(Component & Cursor)
+  Scope = Rows(
+    Component
+    & Count = Number(Leb)
+    & SectionKind = 0
+    & State = State(
+        State
+        & Home
+        & Arguments = Map(Text & Reading)()
+        & Instances = List(Instance)()
+        & KnownTypes = List(Reading)()
+        & NestedComponents = List(NestedComponent)()
+        & OuterTypes = KnownTypes(State)
+        & Cursor(Leb)
+      )
+  )
+
+Component & Cursor & KnownTypes & LeadSize -> Instantiation
+  Instantiation = Unpacked(
+    Component
+    & Arguments = Map(Text & Reading)()
+    & Count = Number(Leb)
+    & LeadSize
+    & KnownTypes
+    & Cursor(Leb)
+  )
+  Leb = Leb(Component & Cursor)
+
+Component & Cursor -> Described
+  Described = Leb(Component & Cursor = Cursor + 1) when Opcode(Component & Cursor) = (1 | 4 | 5)
+  Described = Leb(Component & Cursor = Cursor + 2)
+    when (Opcode(Component & Cursor = Cursor + 1) != 1 & Opcode(Component & Cursor) = 3)
+      | Opcode(Component & Cursor) != (1 | 3 | 4 | 5)
+  Described = Leb(Cursor = Cursor + 2 & Number = 0)
+    when Opcode(Component & Cursor = Cursor + 1) = 1 & Opcode(Component & Cursor) = 3
+
+Component & End & State -> Sections
+  Leb = Leb(Component & Cursor = Cursor(State) + 1)
+  SectionKind = Opcode(Component & Cursor(State))
+  Sections = Sections(
+    Component
+    & End
+    & State = State(
+        State = Section(Component & SectionKind & Leb & State)
+        & Cursor = Cursor(Leb) + Number(Leb)
+      )
+  )
+    when Cursor(State) < End
+  Sections = State when Cursor(State) >= End
+
+Component & Home & Instance & State -> Instantiated
+  Instantiated = State
+    when At(NestedComponents(State) & Number(Leb) + 1) = Nothing
+      & Cursor(Instance) != 0
+      & Opcode(Component & Cursor(Instance)) = 0
+  Instantiated = State when Cursor(Instance) != 0 & Opcode(Component & Cursor(Instance)) != 0
+  Instantiated = State when Cursor(Instance) = 0
+  Instantiated = State(
+    State
+    & Shapes(
+        Sections(
+          Component
+          & End = Number(NestedComponent)
+          & State = State(
+              State
+              & Home
+              & Instances = List(Instance)()
+              & Arguments(Instantiation)
+              & KnownTypes = List(Reading)()
+              & NestedComponents = List(NestedComponent)()
+              & OuterTypes = KnownTypes(State)
+              & Cursor(NestedComponent)
+            )
+        )
+      )
+  )
+    when At(NestedComponents(State) & Number(Leb) + 1) = NestedComponent
+      & Cursor(Instance) != 0
+      & Opcode(Component & Cursor(Instance)) = 0
+  Instantiation = Instantiation(Component & LeadSize = 0 & KnownTypes(State) & Cursor(Leb))
+  Leb = Leb(Component & Cursor = Cursor(Instance) + 1)
+
+Component & Home & Reading & State -> Opened
+  Opened = State when Family(Shape(Reading)) != "scope"
+  Opened = State(State & Shapes(Scope(Home & Component & Cursor(Reading) & State)))
+    when Family(Shape(Reading)) = "scope"
+
+Component & Home & State -> Declared
+  Declared = State(
+    State
+    & KnownTypes = (KnownTypes(State) then NamedType(Home & Arguments(State) & Fallback = Reading & Term(Word)))
+    & Shapes = WithType(Home & Shapes(State) & Reading & Term(Word))
+    & Cursor(Described)
+  )
+    when Opcode = 3
+  Declared = State(
+    State
+    & Shapes = WithFunction(Home & Shapes(State) & Reading & Term(Word))
+    & Cursor(Described)
+  )
+    when Opcode = 1
+  Declared = State(
+    State = Opened(Home = Text(Term(Word)) & Component & Reading & State)
+    & Instances = (Instances(State) then Instance(Cursor = 0 & Home = Text(Term(Word))))
+    & Cursor(Described)
+    & Imported = (Imported(State) then Text(Term(Word)))
+  )
+    when Opcode = 5
+  Declared = State(State & Cursor(Described)) when Opcode != (1 | 3 | 4 | 5)
+  Declared = State(State = Opened(Home = "" & Component & Reading & State) & Cursor(Described))
+    when Opcode = 4
+  Described = Described(Component & Cursor(Word))
+  Opcode = Opcode(Component & Cursor(Word))
+  Reading = KnownType(Number(Described) & KnownTypes(State))
+    when Opcode != 3 | Opcode(Component & Cursor = Cursor(Word) + 1) != 1
+  Reading = Reading(Cursor = 0 & Shape = Shape(Arms = List(Arm)() & Family = "resource"))
+    when Opcode = 3 & Opcode(Component & Cursor = Cursor(Word) + 1) = 1
+  Word = Word(Component & Cursor = Cursor(State) + 1)
+
+Component & Leb & SectionKind & State -> Section
+  Rest = Leb(Component & Cursor(Leb))
+  Section = Rows(Component & Count = Number(Rest) & SectionKind & State = State(State & Cursor(Rest)))
+    when SectionKind = (10 | 11 | 5 | 6 | 7)
+  Section = State when SectionKind != (10 | 11 | 4 | 5 | 6 | 7)
+  Section = State(
+    State
+    & NestedComponents = (NestedComponents(State)
+         then Leb(Cursor = Cursor(Leb) + 8 & Number = Cursor(Leb) + Number(Leb)))
+  )
+    when SectionKind = 4
+
+Component & SectionKind & State -> Row
+  Row = Declared(Home = "" & Component & State) when SectionKind = 10
+  Row = Declared(Home(State) & Component & State) when SectionKind = 12
+  Row = Row(
+    Component
+    & SectionKind = DeclarationKind(Opcode(Component & Cursor(State)))
+    & State = State(State & Cursor = Cursor(State) + 1)
+  )
+    when SectionKind != (10 | 11 | 12 | 5 | 6 | 7)
+  Row = WithAlias(Component & State) when SectionKind = 6
+  Row = WithDefinition(Component & State) when SectionKind = 7
+  Row = WithExport(Component & State) when SectionKind = 11
+  Row = WithInstance(Component & State) when SectionKind = 5
+
+Component & Shapes -> Decoding
+  Decoding = Sections(
+    Component
+    & End = Length(Component) + 1
+    & State = State(
+        Arguments = Map(Text & Reading)()
+        & Shapes
+        & Cursor = 9
+        & Exported = List(Text)()
+        & Home = ""
+        & Imported = List(Text)()
+        & Instances = List(Instance)()
+        & KnownTypes = List(Reading)()
+        & NestedComponents = List(NestedComponent)()
+        & OuterTypes = List(Reading)()
+      )
+  )
+
+Component & State -> WithAlias
+  AliasedTypes = KnownTypes(State) when Number(Leb) = 0
+  AliasedTypes = OuterTypes(State) when Number(Leb) != 0
+  Leb = Leb(Component & Cursor = Target + 1)
+  Opcode = Opcode(Component & Cursor(State))
+  Rest = Leb(Component & Cursor(Leb))
+  Target = Cursor(State) + 1 when Opcode != 0
+  Target = Cursor(State) + 2 when Opcode = 0
+  WithAlias = State(
+    State
+    & Cursor = Cursor(Word(Component & Cursor(Leb)))
+    & Instances = (Instances(State) then Instance(Cursor = 0 & Home = ""))
+  )
+    when Opcode = 5 & Opcode(Component & Cursor = Target) != 2
+  WithAlias = State(
+    State
+    & Cursor = Cursor(Word(Component & Cursor(Leb)))
+    & KnownTypes = (KnownTypes(State)
+         then Reading(
+                Cursor = 0
+                & Shape(
+                    Home(Instance(Number(Leb) & Instances(State)))
+                    & Term(Word(Component & Cursor(Leb)))
+                  )
+              ))
+  )
+    when Opcode = 3 & Opcode(Component & Cursor = Target) != 2
+  WithAlias = State(
+    State
+    & KnownTypes = (KnownTypes(State) then KnownType(Number(Rest) & KnownTypes = AliasedTypes))
+    & Cursor(Rest)
+  )
+    when Opcode = 3 & Opcode(Component & Cursor = Target) = 2
+  WithAlias = State(State & Cursor = Cursor(Word(Component & Cursor(Leb))))
+    when Opcode != (3 | 5) & Opcode(Component & Cursor = Target) != 2
+  WithAlias = State(State & Cursor(Rest)) when Opcode != 3 & Opcode(Component & Cursor = Target) = 2
+
+Component & State -> WithDefinition
+  Definition = Definition(Component & KnownTypes(State) & Cursor(State))
+  Opcode = Opcode(Component & Cursor(State))
+  WithDefinition = State(
+    State
+    & KnownTypes = (KnownTypes(State)
+         then Reading(
+                Cursor = Cursor(State) + 1
+                & Shape = Shape(Arms = List(Arm)() & Family = "scope")
+              ))
+    & Cursor(Scope(Cursor = Cursor(State) + 1 & Component & Home = "" & State))
+  )
+    when Opcode = (65 | 66)
+  WithDefinition = State(
+    State
+    & KnownTypes = (KnownTypes(State) then Reading(Definition & Cursor = 0))
+    & Cursor(Definition)
+  )
+    when Opcode != (65 | 66)
+
+Component & State -> WithExport
+  Described = Described(Component & Cursor = Cursor(Leb) + 1)
+  ExportEnd = Cursor(Described) when Opcode(Component & Cursor(Leb)) != 0
+  ExportEnd = Cursor(Leb) + 1 when Opcode(Component & Cursor(Leb)) = 0
+  ExportedState = Instantiated(
+    Home = Text(Term(Word))
+    & Component
+    & Instance = Instance(Number(Leb) & Instances(State))
+    & State
+  )
+    when Opcode(Component & Cursor(Leb)) = 0
+  ExportedState = Opened(
+    Home = Text(Term(Word))
+    & Component
+    & Reading = KnownType(Number(Described) & KnownTypes(State))
+    & State
+  )
+    when Opcode(Component & Cursor(Leb)) != 0
+  Leb = Leb(Component & Cursor = Cursor(Word) + 1)
+  Opcode = Opcode(Component & Cursor(Word))
+  Reading = KnownType(Number(Leb) & KnownTypes(State))
+  WithExport = State(
+    State
+    & Cursor = ExportEnd
+    & Shapes = WithFunction(
+        Home(State)
+        & Shapes(State)
+        & Reading = KnownType(Number(Described) & KnownTypes(State))
+        & Term(Word)
+      )
+  )
+    when Opcode = 1
+  WithExport = State(
+    State = ExportedState
+    & Exported = (Exported(State) then Text(Term(Word)))
+    & Instances = (Instances(State) then Instance(Cursor = 0 & Home = Text(Term(Word))))
+    & Cursor = ExportEnd
+  )
+    when Opcode = 5
+  WithExport = State(
+    State = Opened(Home = "" & Component & Reading & State)
+    & Shapes = WithType(
+        Home(State)
+        & Shapes = Shapes(Opened(Home = "" & Component & Reading & State))
+        & Reading
+        & Term(Word)
+      )
+    & KnownTypes = (KnownTypes(State)
+         then NamedType(
+                Home(State)
+                & Arguments = Map(Text & Reading)()
+                & Fallback = Reading
+                & Term(Word)
+              ))
+    & Cursor = ExportEnd
+  )
+    when Opcode = 3
+  WithExport = State(State & Cursor = ExportEnd) when Opcode != (1 | 3 | 5)
+  Word = Word(Component & Cursor = Cursor(State) + 1)
+
+Component & State -> WithInstance
+  Instantiation = Instantiation(Component & Cursor = Cursor(State) + 1 & KnownTypes(State) & LeadSize = 1)
+    when Opcode(Component & Cursor(State)) != 0
+  Instantiation = Instantiation(Component & LeadSize = 0 & KnownTypes(State) & Cursor(Leb))
+    when Opcode(Component & Cursor(State)) = 0
+  Leb = Leb(Component & Cursor = Cursor(State) + 1)
+  WithInstance = State(
+    State
+    & Instances = (Instances(State) then Instance(Home = "" & Cursor(State)))
+    & Cursor(Instantiation)
+  )
+
+DeclarationKind = SectionKind
+Declared = State
+Decoding = State
+Described = Leb
+End = Cursor
+ExportEnd = Cursor
+Exported = List(Text)
+ExportedState = State
+Fallback = Reading
+
+Home & Reading & Shapes & Term -> WithFunction
+  WithFunction = Inserted(Key = "{Home}#{Term}" & Map = Shapes & Value = Shape(Reading))
+    when Home != ""
+  WithFunction = Shapes when Home = ""
+
+Home & Reading & Shapes & Term -> WithType
+  WithType = Inserted(Key = "{Home}.{Term}" & Map = Shapes & Value = Shape(Reading)) when Home != ""
+  WithType = Shapes when Home = ""
+
+Imported = List(Text)
+Instance = Cursor & Home
+Instances = List(Instance)
+
+Instances & Number -> Instance
+  Instance = Instance when At(Instances & Number + 1) = Instance
+  Instance = Instance(Cursor = 0 & Home = "") when At(Instances & Number + 1) = Nothing
+
+Instantiated = State
+Instantiation = Arguments & Cursor
+LeadSize = Int
+NamedType = Reading
+NestedComponent = Leb
+NestedComponents = List(NestedComponent)
+
+Opcode -> DeclarationKind
+  DeclarationKind = 10 when Opcode = 3
+  DeclarationKind = 12 when Opcode = 4
+  DeclarationKind = 5 when Opcode != (1 | 2 | 3 | 4)
+  DeclarationKind = 6 when Opcode = 2
+  DeclarationKind = 7 when Opcode = 1
+
+Opened = State
+OuterTypes = KnownTypes
+Row = State
+Rows = State
+Scope = State
+Section = State
+SectionKind = Int
+Sections = State
+
+State
+  = Arguments
+      & Cursor
+      & Exported
+      & Home
+      & Imported
+      & Instances
+      & KnownTypes
+      & NestedComponents
+      & OuterTypes
+      & Shapes
+
+Target = Cursor
+Unpacked = Instantiation
+WithAlias = State
+WithDefinition = State
+WithExport = State
+WithFunction = Shapes
+WithInstance = State
+WithType = Shapes
