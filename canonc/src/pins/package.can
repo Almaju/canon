@@ -1,0 +1,75 @@
+AfterText & BeforeText & Sheaf & SheafTexts from score
+IsPackageFolder & UrnParts from shelf
+Nth & Sheet & Sheets from canonc
+
+EntryName = Text
+EntryOwner = Text
+EntrySheets = Sheets
+
+EntrySheets -> Package
+  EntryName = Sheet(Nth = 1 & Sheets = EntrySheets)
+  EntrySource = Trimmed(Sheet(Nth = 3 & Sheets = EntrySheets))
+  Package = Package(
+    Name = BeforeText(Separator = "@" & Text = EntryName)
+    & Owner = EntryOwner(Source = EntrySource)
+    & Path = Text(Sheet(Nth = 2 & Sheets = EntrySheets))
+    & Place = Text(Sheet(Nth = 2 & Sheets = EntrySheets))
+    & Source = EntrySource
+    & Version = AfterText(Separator = "@" & Text = EntryName)
+  )
+
+EntrySource = Text
+Fault = Text
+IsNamed = Bool
+Name = Text
+Owner = Text
+Package = Name & Owner & Path & Place & Source & Version
+
+Package -> Fault
+  Fault = "" when IsNamed & Source(Package) = ""
+  Fault = "malformed dependency `{Path(Package)}` (expected `<name>@<version>` with a lowercase kebab name and a semver-ish version)"
+    when IsNamed = False
+  Fault = Text(SourceFault(Source(Package))) when IsNamed & Source(Package) != ""
+  IsNamed = IsPackageFolder(UrnParts = ("local" then "{Name(Package)}@{Version(Package)}"))
+
+Packages = List(Package)
+
+Packages -> PinnedSheets
+  PinnedSheets = Sheaf(
+    SheafTexts = List(
+      Packages
+      & (Package -> Text
+          = Sheaf(
+              SheafTexts = ("{Name(Package)}"
+                 then "{Owner(Package)}"
+                 then "{Path(Package)}"
+                 then "{Place(Package)}"
+                 then "{Source(Package)}"
+                 then "{Version(Package)}")
+            )
+        )
+    )
+  )
+
+Path = Text
+PinnedSheets = Text
+Place = Text
+
+Sheets -> Package
+  Package = Package(
+    Name = Text(Sheet(Nth = 1 & Sheets))
+    & Owner = Text(Sheet(Nth = 2 & Sheets))
+    & Path = Text(Sheet(Nth = 3 & Sheets))
+    & Place = Text(Sheet(Nth = 4 & Sheets))
+    & Source = Text(Sheet(Nth = 5 & Sheets))
+    & Version = Text(Sheet(Nth = 6 & Sheets))
+  )
+
+Sheets -> Packages
+  Packages = List(Sheets & (Text -> Package = Package(Sheets(Text))))
+
+Source -> EntryOwner
+  EntryOwner = "local" when Source = ""
+  EntryOwner = Text(Owner(Source)) when Source != ""
+
+Version = Text

@@ -1,0 +1,37 @@
+Sheets from canonc
+
+EntryTexts = List(Text)
+
+EntryTexts & Scan -> Scan
+  Scan = Folded(
+    EntryTexts
+    & Scan
+    & (Scan & Text -> Scan = Scan(Scan & Package = Package(EntrySheets = Sheets(Text))))
+  )
+
+FreshPins = Packages
+KnownPins = Packages
+
+Name & Packages -> SeenVersion
+  SeenVersion = "" when First(Filtered(Packages & Name(Package) = Name)) = Nothing
+  SeenVersion = Text(Version(Package))
+    when First(Filtered(Packages & Name(Package) = Name)) = Package
+
+Package & Scan -> Scan
+  Scan = Scan
+    when Fault(Package) = "" & Fault(Scan) = "" & SeenVersion != "" & SeenVersion = Version(Package)
+  Scan = Scan when Fault(Scan) != ""
+  Scan = Scan(
+    Scan
+    & Fault = "`{Name(Package)}` is needed at two versions, {SeenVersion} and {Version(Package)} (`{
+        Path(Package)
+      }`); a project holds one"
+  )
+    when Fault(Package) = "" & Fault(Scan) = "" & SeenVersion != "" & SeenVersion != Version(Package)
+  Scan = Scan(Scan & Fault = Fault(Package)) when Fault(Package) != "" & Fault(Scan) = ""
+  Scan = Scan(Scan & FreshPins = (FreshPins(Scan) then Package))
+    when Fault(Package) = "" & Fault(Scan) = "" & SeenVersion = ""
+  SeenVersion = SeenVersion(Name(Package) & Packages = (KnownPins(Scan) then FreshPins(Scan)))
+
+Scan = Fault & FreshPins & KnownPins
+SeenVersion = Text

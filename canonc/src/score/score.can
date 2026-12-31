@@ -1,7 +1,7 @@
 AddMovement & AddStep & BindingMovement & BindingStep & CommandMovement & CommandStep & DocMovement & DocStep from command
 Joint & Mark & Texts from written
 Nth & Sheet & Sheets from canonc
-PinMovement & PinStep from pins
+PinMovement & Step from pins
 ProgramMovement & ProgramStep from program
 ShelfMovement & ShelfStep from shelf
 SightMovement & SightStep from editor
@@ -66,8 +66,8 @@ Sheets -> Score
     when ScoreName = "load"
   Score = Score(
     Movement = PinMovement(
-      PinStep = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
-      & Sheets = Skipped(Sheets & 1)
+      Sheets = Skipped(Sheets & 1)
+      & Step = AfterText(Separator = " " & Text(Sheet(Nth = 1 & Sheets)))
     )
   )
     when ScoreName = "pins"
