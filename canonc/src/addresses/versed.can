@@ -1,4 +1,4 @@
-Enlarged & Glossary & Vocabulary from kinds
+Glossary & Vocabulary & WithItem from kinds
 Item & Items from written
 
 Glossary & Items -> Versed
@@ -7,7 +7,7 @@ Glossary & Items -> Versed
     & Vocabulary = Folded(
         Items
         & Vocabulary(Glossary)
-        & (Item & Vocabulary -> Vocabulary = Enlarged(Item & Vocabulary))
+        & (Item & Vocabulary -> Vocabulary = WithItem(Item & Vocabulary))
       )
   )
 

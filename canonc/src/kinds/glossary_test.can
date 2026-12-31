@@ -3,7 +3,7 @@ Parsed & Source & Unread from written
 Rooted = Text
 
 Source -> Rooted | Unread
-  Rooted = Spelled(
+  Rooted = KindText(
     Kind = Root(Glossary(Items(Parsed(Source))) & Kind = Applied(Kinds = List() & Title = "Aim"))
   )
 

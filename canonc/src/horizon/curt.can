@@ -1,6 +1,6 @@
 Asked & Called & Comparison & Condition & Declared & Example & Fact & Flat & Inner & Item & Law & Laws & Left & Meaning & Node & Nodes & Operator & Passage & Rebuilt & Right & Side & Sides & Subject & Swap & Swaps & Word from written
 Bound & Christened & Entered & Inward & IsBound & IsFree & Opted & State from decision
-Glossary & Head & Inferred & IsLoose & Kind & Quizzed & Root & Scope & Title from kinds
+Glossary & Head & Inferred & IsLenient & Kind & Root & Scope & Title & WithTestPassage from kinds
 IsProperty from core
 
 Ascertained = State
@@ -8,10 +8,11 @@ Ascertained = State
 Asked & Glossary & State -> Headless
   Headless = Asked
     when Leaner = Asked
-      | Leavings(Asked = Quizzed(Asked = Leaner & Glossary & Scope(State))) != Leavings(Asked)
+      | Leavings(Asked = WithTestPassage(Asked = Leaner & Glossary & Scope(State)))
+          != Leavings(Asked)
   Headless = Leaner
     when Leaner != Asked
-      & Leavings(Asked = Quizzed(Asked = Leaner & Glossary & Scope(State))) = Leavings(Asked)
+      & Leavings(Asked = WithTestPassage(Asked = Leaner & Glossary & Scope(State))) = Leavings(Asked)
   Leaner = Asked(Asked & Nodes = List(Nodes(Asked) & (Node -> Node = Gutted(Node))))
 
 Asked -> Leavings
@@ -57,7 +58,7 @@ Glossary & Item -> Curt
     & Condition = LeanCondition(
         Glossary
         & Meaning = Condition(Declared)
-        & State(IsFree = True & IsLoose = True)
+        & State(IsFree = True & IsLenient = True)
       )
   )
     when Item = Declared
@@ -114,7 +115,7 @@ Glossary & Node & State -> Sober
 
 Glossary & Node -> Kernel
   Kernel = Node when Node = Comparison
-  Kernel = Sober(Glossary & Node & State(IsFree = True & IsLoose = True)) when Node != Comparison
+  Kernel = Sober(Glossary & Node & State(IsFree = True & IsLenient = True)) when Node != Comparison
 
 Glossary & Nodes & State -> Swaps
   Swaps = List(Nodes & (Node -> Swap = Swap(Left = Node & Right = Sober(Glossary & Node & State))))
@@ -137,7 +138,7 @@ Glossary & Passage & State -> Tidied
               Glossary
               & IsProperty(Law = Law(Law & Meaning = Nothing) & Passage)
               & Law
-              & State(IsFree = True & IsLoose = True)
+              & State(IsFree = True & IsLenient = True)
             )
               when IsProperty(Law & Passage)
           )

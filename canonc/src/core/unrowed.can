@@ -1,18 +1,18 @@
 Fault & Message & Node & Nodes & Sequence from written
-Foremost & Head & Inferences & Kind & Kinds & Scope & Spelled & Title & Wanted from kinds
+FirstKind & Head & Inferences & Kind & KindText & Kinds & Scope & Title & Wanted from kinds
 State from decision
 Table from tables
 
 Node & Nodes & Setting & State -> Unlaid
-  Rowed = Foremost(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))))
+  Rowed = FirstKind(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State))))
   Unlaid = List() when Table(Glossary(Setting) & Title = Head(Kind = Rowed)) = Nothing
-  Unlaid = List(Fault(Message = "`{Spelled(Kind = Rowed)}` is a table: a row goes in it by `with`" & Node))
+  Unlaid = List(Fault(Message = "`{KindText(Kind = Rowed)}` is a table: a row goes in it by `with`" & Node))
     when Table(Glossary(Setting) & Title = Head(Kind = Rowed)) = Table
 
 Node & Setting & State & Wanted -> Unrowed
-  Unrowed = List() when Head(Kind = Wanted) = "List" | Kind(Wanted) = Untold | Node != Sequence
+  Unrowed = List() when Head(Kind = Wanted) = "List" | Kind(Wanted) = Unknown | Node != Sequence
   Unrowed = Unlaid(Node & Nodes = Sequence & Setting & State)
-    when Head(Kind = Wanted) != "List" & Kind(Wanted) != Untold & Node = Sequence
+    when Head(Kind = Wanted) != "List" & Kind(Wanted) != Unknown & Node = Sequence
 
 Rowed = Kind
 Unlaid = Traces

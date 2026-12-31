@@ -236,7 +236,7 @@ Glossary & Law & State & Title -> Christened
       & IsStated(Known(Title & Vocabulary(Glossary))) = False
       & Meaning(Law) = Node
   Christened = Simple(Title) when IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary)))
-  Christened = Untold
+  Christened = Unknown
     when IsPrimitive(Title) = False
       & IsStated(Known(Title & Vocabulary(Glossary))) = False
       & Meaning(Law) = Nothing

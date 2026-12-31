@@ -1,4 +1,4 @@
-Applied & Cases & Glossary & Head & Inferred & Kind & Member & Outcomes & Parts & Passing & Root & Scope & Sized & Title from kinds
+Applied & Cases & Glossary & Head & Inferred & ItemKind & Kind & Mapping & MeasureKind & Outcomes & Parts & Root & Scope & Title from kinds
 Arguments & Body from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Given & Head & Law & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 Cored & Piped & Principal & Setting & Traces & Worded from core
@@ -44,9 +44,9 @@ Former = Node
 
 Glossary & Node & State -> Rendered
   Rendered = Asked(Nodes = List(Node) & Word = "Text")
-    when kinds.Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) != ""
+    when kinds.Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) != ""
   Rendered = Node
-    when kinds.Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) = ""
+    when kinds.Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope(State)))) = ""
 
 Inking = Decision
 IsKept = Bool
@@ -74,9 +74,9 @@ Node & Setting & State & Title -> Etched | Fault
   Fault = Fault(Message = Objection & Node) when Objection(Node & State & Title) = Objection
 
 Node & Setting & State & Title -> Inking
-  Done = Kind(Principal) when Member(Glossary(Setting) & Kind(Principal)) = Untold
-  Done = Member(Glossary(Setting) & Kind(Principal))
-    when Member(Glossary(Setting) & Kind(Principal)) != Untold
+  Done = ItemKind(Glossary(Setting) & Kind(Principal))
+    when ItemKind(Glossary(Setting) & Kind(Principal)) != Unknown
+  Done = Kind(Principal) when ItemKind(Glossary(Setting) & Kind(Principal)) = Unknown
   Inking = Decision(
     Body = List(
       Piped(

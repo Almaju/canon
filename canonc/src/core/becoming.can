@@ -1,4 +1,4 @@
-Applied & Cases & Form & Glossary & Head & IsListed & Kind & Kinds & Member & Outcomes & Parts & Passing & Root & Simple & Spelled & Title & Wanted from kinds
+Applied & Cases & Form & Glossary & Head & IsList & ItemKind & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Root & Simple & Title & Wanted from kinds
 Expr from canonc
 Fault & Message & Node from written
 
@@ -16,9 +16,9 @@ Expr & Kind & Node & Setting & Wanted -> Becoming
   Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
 
 Glossary & Kind & Wanted -> Complaint
-  Complaint = "a `{Spelled(Kind = Wanted)}` is a list: one `{Spelled(Kind)}` goes in a `List(…)`"
+  Complaint = "a `{KindText(Kind = Wanted)}` is a list: one `{KindText(Kind)}` goes in a `List(…)`"
     when IsLoneItem(Glossary & Kind & Wanted) & Kind != Nil
-  Complaint = "a `{Spelled(Kind = Wanted)}` is never missing: this asks for a `{Spelled(Kind = Wanted)} | Nothing`"
+  Complaint = "a `{KindText(Kind = Wanted)}` is never missing: this asks for a `{KindText(Kind = Wanted)} | Nothing`"
     when Form(Kind = Root(Glossary & Kind = Wanted)) != ("cases" | "nothing" | "unsaid") & Kind = Nil
   Complaint = Lament(Glossary & Kinds = List(Kind) & Title = Title(Head(Kind = Wanted)))
     when IsLoneItem(Glossary & Kind & Wanted) = False & IsLump(Glossary & Kind & Wanted) & Kind != Nil
@@ -31,17 +31,17 @@ Glossary & Kind & Wanted -> Complaint
 
 Glossary & Kind & Wanted -> IsLoneItem
   IsLoneItem
-    = (Head(Kind = Member(Glossary & Kind = Wanted)) != ""
-         & IsListed(Glossary & Kind = Wanted)
-         & IsListed(Glossary & Kind) = False
-         & Suiting(Glossary & Kind & Wanted = Member(Glossary & Kind = Wanted)) = "outright"
+    = (Head(Kind = ItemKind(Glossary & Kind = Wanted)) != ""
+         & IsList(Glossary & Kind = Wanted)
+         & IsList(Glossary & Kind) = False
+         & Suiting(Glossary & Kind & Wanted = ItemKind(Glossary & Kind = Wanted)) = "outright"
          & Suiting(Glossary & Kind & Wanted = Simple(Title = "Json")) != "outright")
 
 Glossary & Kind & Wanted -> IsLump
   IsLump
     = (Form(Kind = Root(Glossary & Kind = Wanted))
            = ("called Float" | "called Int" | "called Text")
-         & IsListed(Glossary & Kind))
+         & IsList(Glossary & Kind))
 
 IsLoneItem = Bool
 IsLump = Bool

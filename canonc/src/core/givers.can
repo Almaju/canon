@@ -1,5 +1,5 @@
-Asking & Entrances & Glossary & Head & Kind & Kinds & Known & Pass & Passes & Spelled & Title from kinds
 Declared & Headline & Joint & Mark & Texts from written
+Glossary & Head & InputKinds & Kind & KindText & Kinds & Known & Pass & Passes & Success & Title from kinds
 
 Appending = Headings
 Givers = Text
@@ -10,7 +10,7 @@ Glossary & Headings & Title -> Hinting
       & Length(Headings) = 0
       & Stated(Known(Title & Vocabulary(Glossary))) = Declared
   Hinting = "" when Length(Headings) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Nothing
-  Hinting = ": a `{Title}` is a `{Spelled(Kind(Node(Declared)))}`"
+  Hinting = ": a `{Title}` is a `{KindText(Kind(Node(Declared)))}`"
     when Kind(Node(Declared)) != Nil
       & Length(Headings) = 0
       & Stated(Known(Title & Vocabulary(Glossary))) = Declared
@@ -21,7 +21,7 @@ Glossary & Kind & Title -> Takings
   Takings = Leaves(
     Passes = Filtered(
       Passes(Known(Title = Title(Head(Kind)) & Vocabulary(Glossary)))
-      & Contains(Contained = Head(Title) & Head(Entrances(Passage(Pass))))
+      & Contains(Contained = Head(Title) & Head(InputKinds(Passage(Pass))))
     )
   )
     when Head(Kind) != ""
@@ -37,7 +37,7 @@ Glossary & Kinds & Title -> Headings
               Kinds
               & Takings = List(Text)()
               & (Kind & Takings -> Takings
-                  = Takings then Takings(Glossary & Kind = Asking(Kind) & Title)
+                  = Takings then Takings(Glossary & Kind = Success(Kind) & Title)
                 )
             ))
     & Headings = List(Text)()

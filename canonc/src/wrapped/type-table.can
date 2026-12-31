@@ -1,0 +1,278 @@
+Arm & Arms & Family & Form & Payloads & Resolved & Shape & Shapes from interfaces
+Body from wrapped
+Dotless & Title from checked
+IsDeferred & KeyHome & WitKey from bindings
+
+Arm & Context & Family & TypeTable -> EncodedType
+  EncodedPart = EncodedType(Shape & Context & TypeTable)
+  EncodedType = EncodedType(EncodedPart & TypeHex = PartHex(Arm & Family & PayloadHex = TypeHex(EncodedPart)))
+    when Held(Arm) = Shape
+  EncodedType = EncodedType(TypeTable & TypeHex = PartHex(Arm & Family & PayloadHex = ""))
+    when Held(Arm) = Nothing
+
+Arm & Family & PayloadHex -> PartHex
+  LabelHex = "" when Family != ("enum" | "flags" | "func" | "record" | "variant")
+  LabelHex = NameHex(Text(Label(Arm)))
+    when Family = ("enum" | "flags" | "func" | "record" | "variant")
+  PartHex = "{LabelHex}{OptionalHex(PayloadHex)}" when Family = ("future" | "result" | "stream")
+  PartHex = "{LabelHex}{OptionalHex(PayloadHex)}00" when Family = "variant"
+  PartHex = "{LabelHex}{PayloadHex}" when Family != ("future" | "result" | "stream" | "variant")
+
+Arms & Context & Family & TypeTable -> EncodedType
+  EncodedType = Folded(
+    Arms
+    & EncodedType(TypeTable & TypeHex = "")
+    & (Arm & EncodedType -> EncodedType
+        = JoinedParts(
+            EncodedType
+            & EncodedPart = EncodedType(Arm & Family & Context & TypeTable(EncodedType))
+          )
+      )
+  )
+
+Arms -> BorrowedKey
+  BorrowedKey = "" when First(Payloads(Arms)) = Nothing
+  BorrowedKey = Family(Shape) when First(Payloads(Arms)) = Shape
+
+Body & Context & TypeTable -> EncodedType
+  EncodedType = EncodedType(
+    TypeHex = SlebHex(Int = TableSize(TypeTable))
+    & TypeTable = WithDefinition(Body & Context & TypeTable)
+  )
+
+Body & Context & TypeTable -> WithDefinition
+  WithDefinition = WithEntry(Body = "01{Body}" & TypeTable) when CurrentInterface(Context) != ""
+  WithDefinition = WithEntry(Body = SectionHex(Body = "01{Body}" & SectionId = "07") & TypeTable)
+    when CurrentInterface(Context) = ""
+
+Body & TypeTable -> WithEntry
+  WithEntry = TypeTable(
+    TypeTable
+    & TableHex = "{TableHex(TypeTable)}{Body}"
+    & TableSize = TableSize(TypeTable) + 1
+  )
+
+BorrowedKey = TypeKey
+Context = CurrentInterface & OuterIndexes & Shapes
+
+Context & IndexedType & TypeKey -> WithType
+  WithName = WithEntry(
+    Body = "0400{NameHex(Text = Dotless(Title = Text(TypeKey)))}0300{LebHex(Int = Index(IndexedType))}"
+    & TypeTable(IndexedType)
+  )
+  WithType = WithType(Index = TableSize(TypeTable(IndexedType)) & TypeKey & TypeTable = WithName)
+    when CurrentInterface(Context) != ""
+  WithType = WithType(Index(IndexedType) & TypeKey & TypeTable(IndexedType))
+    when CurrentInterface(Context) = ""
+
+Context & Shape & TypeKey & TypeTable -> WithType
+  WithResource = WithEntry(Body = "0400{NameHex(Text = Dotless(Title = Text(TypeKey)))}0301" & TypeTable)
+  WithType = WithType(Index = TableSize(TypeTable) & TypeKey & TypeTable = WithResource)
+    when Family(Shape) = "resource"
+  WithType = WithType(IndexedType = IndexedType(Shape & Context & TypeTable) & TypeKey & Context)
+    when Family(Shape) != "resource"
+
+Context & Shape & TypeTable -> EncodedType
+  BorrowedTable = WithType(TypeKey = BorrowedKey(Arms(Shape)) & Context & TypeTable)
+  EncodedParts = EncodedType(Arms(Shape) & Family(Shape) & Context & TypeTable)
+  EncodedType = EncodedType(
+    Body = "68{LebHex(Int = Index(TypeKey = BorrowedKey(Arms(Shape)) & TypeIndexes(BorrowedTable)))}"
+    & Context
+    & TypeTable = BorrowedTable
+  )
+    when Family(Shape) = "borrow" & IsNamedShape = False & PrimitiveHex(Family(Shape)) = ""
+  EncodedType = EncodedType(
+    Body = "69{LebHex(Int = Index(TypeKey = Family(Shape) & TypeIndexes(WithType)))}"
+    & Context
+    & TypeTable = WithType
+  )
+    when IsNamedShape & IsResource & PrimitiveHex(Family(Shape)) = ""
+  EncodedType = EncodedType(
+    Body = "{FormHex(Family(Shape))}{CountHex(Shape)}{TypeHex(EncodedParts)}{MissingHex(Shape)}"
+    & Context
+    & TypeTable(EncodedParts)
+  )
+    when Family(Shape) != "borrow" & IsNamedShape = False & PrimitiveHex(Family(Shape)) = ""
+  EncodedType = EncodedType(
+    TypeHex = SlebHex(Int = Index(TypeKey = Family(Shape) & TypeIndexes(WithType)))
+    & TypeTable = WithType
+  )
+    when IsNamedShape & IsResource = False & PrimitiveHex(Family(Shape)) = ""
+  EncodedType = EncodedType(TypeTable & TypeHex = PrimitiveHex(Family(Shape)))
+    when PrimitiveHex(Family(Shape)) != ""
+  IsNamedShape = (Value(Key = Family(Shape) & Map = Shapes(Context)) != Nothing)
+  IsResource = (Family(Resolved(Form = Shape & Shapes(Context))) = "resource")
+  WithType = WithType(TypeKey = Family(Shape) & Context & TypeTable)
+
+Context & Shape & TypeTable -> FunctionAnswer
+  EncodedAnswer = EncodedType(Arms = Taken(Arms(Shape) & 1) & Family = "tuple" & Context & TypeTable)
+  FunctionAnswer = EncodedType(EncodedAnswer & TypeHex = "00{TypeHex(EncodedAnswer)}")
+    when TypeHex(EncodedAnswer) != ""
+  FunctionAnswer = EncodedType(EncodedAnswer & TypeHex = "0100") when TypeHex(EncodedAnswer) = ""
+
+Context & Shape & TypeTable -> IndexedType
+  AliasedTable = WithType(TypeKey = Family(Shape) & Context & TypeTable)
+  IndexedType = IndexedType(
+    Index = TableSize(TypeTable)
+    & TypeTable = WithDefinition(Body = PrimitiveHex(Family(Shape)) & Context & TypeTable)
+  )
+    when PrimitiveHex(Family(Shape)) != ""
+  IndexedType = IndexedType(Index = TableSize(WrittenTable) - 1 & TypeTable = WrittenTable)
+    when PrimitiveHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Shapes(Context)) = Nothing
+  IndexedType = IndexedType(Index(TypeKey = Family(Shape) & TypeIndexes(AliasedTable)) & TypeTable = AliasedTable)
+    when PrimitiveHex(Family(Shape)) = "" & Value(Key = Family(Shape) & Map = Shapes(Context)) != Nothing
+  WrittenTable = TypeTable(EncodedType(Shape & Context & TypeTable))
+
+Context & Shape & TypeTable -> WithFunctionType
+  EncodedInputs = EncodedType(Arms = Skipped(Arms(Shape) & 1) & Family = "func" & Context & TypeTable)
+  FunctionAnswer = FunctionAnswer(Shape & Context & TypeTable(EncodedInputs))
+  FunctionHex = "40" when IsDeferred(Shape) = False
+  FunctionHex = "43" when IsDeferred(Shape)
+  WithFunctionType = WithDefinition(
+    Body = "{FunctionHex}{LebHex(Int = Length(Arms(Shape)) - 1)}{TypeHex(EncodedInputs)}{
+      TypeHex(FunctionAnswer)
+    }"
+    & Context
+    & TypeTable(FunctionAnswer)
+  )
+
+Context & TypeKey & TypeTable -> WithType
+  WithAlias = WithEntry(
+    Body = "02030201{LebHex(Int = Index(TypeKey & TypeIndexes = OuterIndexes(Context)))}"
+    & TypeTable
+  )
+  WithType = TypeTable when Value(Key = Text(TypeKey) & Map = TypeIndexes(TypeTable)) = Int
+  WithType = WithType(Index = TableSize(TypeTable) & TypeKey & TypeTable = WithAlias)
+    when CurrentInterface(Context) != ("" | KeyHome(WitKey = TypeKey))
+      & Value(Key = Text(TypeKey) & Map = TypeIndexes(TypeTable)) = Nothing
+  WithType = WithType(TypeKey & Shape = KeyShape(Shapes(Context) & TypeKey) & Context & TypeTable)
+    when CurrentInterface(Context) = ("" | KeyHome(WitKey = TypeKey))
+      & Value(Key = Text(TypeKey) & Map = TypeIndexes(TypeTable)) = Nothing
+
+CountHex = Text
+CurrentInterface = Text
+EncodedAnswer = EncodedType
+EncodedInputs = EncodedType
+EncodedPart = EncodedType
+
+EncodedPart & EncodedType -> JoinedParts
+  JoinedParts = EncodedType(EncodedPart & TypeHex = "{TypeHex(EncodedType)}{TypeHex(EncodedPart)}")
+
+EncodedParts = EncodedType
+EncodedType = TypeHex & TypeTable
+
+Family -> FormHex
+  FormHex = ""
+    when Family
+      != ("enum"
+            | "flags"
+            | "future"
+            | "list"
+            | "option"
+            | "record"
+            | "result"
+            | "stream"
+            | "tuple"
+            | "variant")
+  FormHex = "65" when Family = "future"
+  FormHex = "66" when Family = "stream"
+  FormHex = "6a" when Family = "result"
+  FormHex = "6b" when Family = "option"
+  FormHex = "6d" when Family = "enum"
+  FormHex = "6e" when Family = "flags"
+  FormHex = "6f" when Family = "tuple"
+  FormHex = "70" when Family = "list"
+  FormHex = "71" when Family = "variant"
+  FormHex = "72" when Family = "record"
+
+Family -> PrimitiveHex
+  PrimitiveHex = ""
+    when Family
+      != ("bool"
+            | "char"
+            | "error-context"
+            | "f32"
+            | "f64"
+            | "s16"
+            | "s32"
+            | "s64"
+            | "s8"
+            | "string"
+            | "u16"
+            | "u32"
+            | "u64"
+            | "u8")
+  PrimitiveHex = "64" when Family = "error-context"
+  PrimitiveHex = "73" when Family = "string"
+  PrimitiveHex = "74" when Family = "char"
+  PrimitiveHex = "75" when Family = "f64"
+  PrimitiveHex = "76" when Family = "f32"
+  PrimitiveHex = "77" when Family = "u64"
+  PrimitiveHex = "78" when Family = "s64"
+  PrimitiveHex = "79" when Family = "u32"
+  PrimitiveHex = "7a" when Family = "s32"
+  PrimitiveHex = "7b" when Family = "u16"
+  PrimitiveHex = "7c" when Family = "s16"
+  PrimitiveHex = "7d" when Family = "u8"
+  PrimitiveHex = "7e" when Family = "s8"
+  PrimitiveHex = "7f" when Family = "bool"
+
+FormHex = Text
+FunctionAnswer = EncodedType
+Index = Int
+
+Index & TypeKey & TypeTable -> WithType
+  WithType = TypeTable(
+    TypeTable
+    & TypeIndexes = Inserted(Key = Text(TypeKey) & Map = TypeIndexes(TypeTable) & Value = Index)
+  )
+
+IndexedType = Index & TypeTable
+JoinedParts = EncodedType
+KeyShape = Shape
+MissingHex = Text
+OptionalHex = Text
+OuterIndexes = TypeIndexes
+PartHex = Text
+PayloadHex = TypeHex
+
+PayloadHex -> OptionalHex
+  OptionalHex = "00" when PayloadHex = ""
+  OptionalHex = "01{PayloadHex}" when PayloadHex != ""
+
+PrimitiveHex = Text
+
+Shape -> CountHex
+  CountHex = "" when Family(Shape) != ("enum" | "flags" | "record" | "tuple" | "variant")
+  CountHex = LebHex(Int = Length(Arms(Shape)))
+    when Family(Shape) = ("enum" | "flags" | "record" | "tuple" | "variant")
+
+Shape -> MissingHex
+  MissingHex = "" when Family(Shape) != ("future" | "result" | "stream")
+  MissingHex = "" when Family(Shape) = "result" & Length(Arms(Shape)) > 1
+  MissingHex = "" when Family(Shape) = ("future" | "stream") & Length(Arms(Shape)) != 0
+  MissingHex = "00" when Family(Shape) = "result" & Length(Arms(Shape)) = 1
+  MissingHex = "00" when Family(Shape) = ("future" | "stream") & Length(Arms(Shape)) = 0
+  MissingHex = "0000" when Family(Shape) = "result" & Length(Arms(Shape)) = 0
+
+Shapes & TypeKey -> KeyShape
+  KeyShape = Shape when Value(Key = Text(TypeKey) & Map = Shapes) = Shape
+  KeyShape = Shape(Arms = List(Arm)() & Family = TypeKey)
+    when Value(Key = Text(TypeKey) & Map = Shapes) = Nothing
+
+TableHex = Text
+TableSize = Int
+TypeHex = Text
+TypeIndexes = Map(Text & Int)
+
+TypeIndexes & TypeKey -> Index
+  Index = 0 when Value(Key = Text(TypeKey) & Map = TypeIndexes) = Nothing
+  Index = Int when Value(Key = Text(TypeKey) & Map = TypeIndexes) = Int
+
+TypeKey = Text
+TypeTable = TableHex & TableSize & TypeIndexes
+WithDefinition = TypeTable
+WithEntry = TypeTable
+WithFunctionType = TypeTable
+WithType = TypeTable
+WrittenTable = TypeTable

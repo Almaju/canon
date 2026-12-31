@@ -1,73 +1,81 @@
 BareTitle from loaded
 
-Abroad = Kinds
-Assigned = Fillings
-Attempt = Fillings
+Assignment = Fillings
+BestFilling = Fillings
+BestFrom = Fillings
 
-Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Attempt
-  Attempt = Continued(
+Bindings & Glossary & Index & MaxDistance & Offered & Used & Wanted & WantedKinds -> BestFrom
+  BestFrom = OtherFilling
+    when Distance(Fillings = WithOffered) > Distance(Fillings = OtherFilling) & Index <= Length(Offered)
+  BestFrom = Unfilled when Index > Length(Offered)
+  BestFrom = WithOffered
+    when Distance(Fillings = WithOffered) <= Distance(Fillings = OtherFilling) & Index <= Length(Offered)
+  OtherFilling = BestFrom(
+    Index = Index + 1
+    & Offered
+    & Glossary
+    & MaxDistance = Minimum(MaxDistance & Distance(Fillings = WithOffered))
+    & Bindings
+    & WantedKinds
+    & Used
+    & Wanted
+  )
+  WithOffered = WithOffered(MaxDistance & Offered & Glossary & Index & Bindings & WantedKinds & Used & Wanted)
+
+Bindings & Glossary & Index & MaxDistance & Offered & Used & Wanted & WantedKinds -> WithOffered
+  WithOffered = Unfilled
+    when At(Offered & Index) = Kind
+      & Far(Fitted) >= MaxDistance
+      & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
+      & IsUsed(Index & Offered & Used) = False
+  WithOffered = Unfilled
+    when At(Offered & Index) = Kind
+      & Fit(Glossary & Kind & Bindings & Wanted) = Unfit
+      & IsUsed(Index & Offered & Used) = False
+  WithOffered = Unfilled when At(Offered & Index) = Nothing & IsUsed(Index & Offered & Used) = False
+  WithOffered = Unfilled when IsUsed(Index & Offered & Used)
+  WithOffered = WithRest(
     Fitted
-    & Following = Seeking(
+    & RestFilling = BestFilling(
         Offered
-        & Ceiling = Ceiling - Far(Fitted)
+        & MaxDistance = MaxDistance - Far(Fitted)
         & Glossary
         & Bindings(Fitted)
-        & Sought
+        & WantedKinds
         & Used = (Used then Index)
       )
     & Index
   )
     when At(Offered & Index) = Kind
-      & Far(Fitted) < Ceiling
+      & Far(Fitted) < MaxDistance
       & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
-      & IsSpent(Index & Offered & Used) = False
-  Attempt = Unfilled
-    when At(Offered & Index) = Kind
-      & Far(Fitted) >= Ceiling
-      & Fit(Glossary & Kind & Bindings & Wanted) = Fitted
-      & IsSpent(Index & Offered & Used) = False
-  Attempt = Unfilled
-    when At(Offered & Index) = Kind
-      & Fit(Glossary & Kind & Bindings & Wanted) = Unfit
-      & IsSpent(Index & Offered & Used) = False
-  Attempt = Unfilled when At(Offered & Index) = Nothing & IsSpent(Index & Offered & Used) = False
-  Attempt = Unfilled when IsSpent(Index & Offered & Used)
+      & IsUsed(Index & Offered & Used) = False
 
-Bindings & Ceiling & Glossary & Index & Offered & Sought & Used & Wanted -> Trying
-  Attempt = Attempt(Ceiling & Offered & Glossary & Index & Bindings & Sought & Used & Wanted)
-  Later = Trying(
-    Ceiling = Minimum(Ceiling & Distance(Fillings = Attempt))
-    & Offered
-    & Glossary
-    & Index = Index + 1
-    & Bindings
-    & Sought
-    & Used
-    & Wanted
-  )
-  Trying = Attempt
-    when Distance(Fillings = Attempt) <= Distance(Fillings = Later) & Index <= Length(Offered)
-  Trying = Later
-    when Distance(Fillings = Attempt) > Distance(Fillings = Later) & Index <= Length(Offered)
-  Trying = Unfilled when Index > Length(Offered)
-
-Bindings & Ceiling & Glossary & Offered & Sought & Used -> Seeking
-  Seeking = Filling(Far = 0 & Fills = List() & Bindings) when First(Sought) = Nothing
-  Seeking = Trying(
-    Ceiling
+Bindings & Glossary & MaxDistance & Offered & Used & WantedKinds -> BestFilling
+  BestFilling = BestFrom(
+    MaxDistance
     & Offered
     & Glossary
     & Index = 1
     & Bindings
-    & Sought = Skipped(Sought & 1)
-    & Used
     & Wanted = Kind
+    & Used
+    & WantedKinds = Skipped(WantedKinds & 1)
   )
-    when First(Sought) = Kind
+    when First(WantedKinds) = Kind
+  BestFilling = Filling(Far = 0 & Fills = List() & Bindings) when First(WantedKinds) = Nothing
 
-Ceiling = Int
-Continued = Fillings
 Distance = Int
+Earlier = Int
+
+Earlier & Index & Offered & Used -> IsRepeated
+  IsRepeated
+    = (At(Offered & Earlier) = At(Offered & Index)
+           & Contains(Contained = Index(Earlier) & Used) = False)
+        | IsRepeated(Index & Offered & Earlier = Earlier - 1 & Used)
+    when Earlier != 0
+  IsRepeated = False when Earlier = 0
+
 Fill = Index & Manner
 Filling = Bindings & Far & Fills
 Fillings = Filling | Unfilled
@@ -78,62 +86,62 @@ Fillings -> Distance
 
 Fills = List(Fill)
 
-Fitted & Following & Index -> Continued
-  Continued = Filling(
+Fitted & Index & RestFilling -> WithRest
+  WithRest = Filling(
     Filling
     & Far = Far(Fitted) + Far(Filling)
     & Fills = (Fill(Index & Manner(Fitted)) then Fills(Filling))
   )
-    when Following = Filling
-  Continued = Unfilled when Following = Unfilled
+    when RestFilling = Filling
+  WithRest = Unfilled when RestFilling = Unfilled
 
-Following = Fillings
-
-Glossary & Kind & Wanted -> IsRival
-  IsRival
+Glossary & Kind & Wanted -> IsNamesakeOnly
+  IsNamesakeOnly
     = (BareTitle(Title(Head(Kind))) = BareTitle(Title(Head(Kind = Wanted)))
          & Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit
          & Head(Kind) != Head(Kind = Wanted))
 
-Glossary & Offered & Sought -> Assigned
-  Assigned = Seeking(Bindings = List() & Offered & Glossary & Ceiling = 1000000000 & Sought & Used = List())
-    when IsCrossed(Glossary & Offered & Sought) = False & Length(Offered) = Length(Sought)
-  Assigned = Unfilled
-    when IsCrossed(Glossary & Offered & Sought) | Length(Offered) != Length(Sought)
+Glossary & Offered & Wanted -> HasNamesake
+  HasNamesake = (Length(Filtered(Offered & IsNamesakeOnly(Glossary & Kind & Wanted))) != 0)
 
-Glossary & Offered & Sought -> IsCrossed
-  Abroad = Filtered((Offered then Sought) & Contains(Head(Kind) & "."))
-  IsCrossed = (Length(Filtered(Sought & IsEclipsed(Glossary & Offered = Unasked & Wanted = Kind))) != 0)
-    when Length(Abroad) != 0
-  IsCrossed = False when Length(Abroad) = 0
-  Unasked = Filtered(Offered & Contains(Contained = Kind & Kinds = Sought) = False)
+Glossary & Offered & WantedKinds -> Assignment
+  Assignment = BestFilling(
+    Bindings = List()
+    & Offered
+    & Glossary
+    & MaxDistance = 1000000000
+    & WantedKinds
+    & Used = List()
+  )
+    when IsWrongNamesake(Glossary & Offered & WantedKinds) = False
+      & Length(Offered) = Length(WantedKinds)
+  Assignment = Unfilled
+    when IsWrongNamesake(Glossary & Offered & WantedKinds) | Length(Offered) != Length(WantedKinds)
 
-Glossary & Offered & Wanted -> IsEclipsed
-  IsEclipsed = (Length(Filtered(Offered & IsRival(Glossary & Kind & Wanted))) != 0)
+Glossary & Offered & WantedKinds -> IsWrongNamesake
+  IsWrongNamesake = (Length(Filtered(WantedKinds & HasNamesake(Glossary & Offered = Leftover & Wanted = Kind))) != 0)
+    when Length(Qualified) != 0
+  IsWrongNamesake = False when Length(Qualified) = 0
+  Leftover = Filtered(Offered & Contains(Contained = Kind & Kinds = WantedKinds) = False)
+  Qualified = Filtered((Offered then WantedKinds) & Contains(Head(Kind) & "."))
 
+HasNamesake = Bool
 Index = Int
 
-Index & Offered & Preceding & Used -> IsTwin
-  IsTwin
-    = (At(Offered & Preceding) = At(Offered & Index)
-           & Contains(Contained = Index(Preceding) & Used) = False)
-        | IsTwin(Index & Offered & Preceding = Preceding - 1 & Used)
-    when Preceding != 0
-  IsTwin = False when Preceding = 0
+Index & Offered & Used -> IsUsed
+  IsUsed
+    = Contains(Contained = Index & Used) | IsRepeated(Index & Offered & Earlier = Index - 1 & Used)
 
-Index & Offered & Used -> IsSpent
-  IsSpent
-    = Contains(Contained = Index & Used) | IsTwin(Index & Offered & Preceding = Index - 1 & Used)
-
-IsCrossed = Bool
-IsEclipsed = Bool
-IsRival = Bool
-IsSpent = Bool
-IsTwin = Bool
-Later = Fillings
+IsNamesakeOnly = Bool
+IsRepeated = Bool
+IsUsed = Bool
+IsWrongNamesake = Bool
+Leftover = Kinds
+MaxDistance = Int
 Offered = Kinds
-Preceding = Int
-Seeking = Fillings
-Trying = Fillings
-Unasked = Kinds
+OtherFilling = Fillings
+Qualified = Kinds
+RestFilling = Fillings
 Used = List(Index)
+WithOffered = Fillings
+WithRest = Fillings

@@ -1,4 +1,4 @@
-Foremost & Glossary & Kind & Kinds from kinds
+FirstKind & Glossary & Kind & Kinds from kinds
 Node from written
 State from decision
 
@@ -6,7 +6,7 @@ Glossary & Valued -> Uplifted
   Uplifted = Valued when IsSeveral(Glossary & Kind(Valued)) = False
   Uplifted = Valued(
     Expr = Raised(Expr(Valued))
-    & Kind = Foremost(Kinds = Possibilities(Glossary & Kind(Valued)))
+    & Kind = FirstKind(Kinds = Possibilities(Glossary & Kind(Valued)))
     & Traces = (Traces(Valued) then Trace(Escaping = Possibilities(Glossary & Kind(Valued))))
   )
     when IsSeveral(Glossary & Kind(Valued))

@@ -1,16 +1,16 @@
-Asking & Kind & Member & Spelled & Wanted from kinds
 Fault & Message & Node from written
+ItemKind & Kind & KindText & Success & Wanted from kinds
 
 Demand = Kind
 Discords = Traces
 IsApart = Bool
 
 Kind & Node & Setting & Wanted -> Discords
-  Demand = Member(Glossary(Setting) & Kind = Asking(Kind(Wanted)))
+  Demand = ItemKind(Glossary(Setting) & Kind = Success(Kind(Wanted)))
   Discords = List(
     Fault(
-      Message = "a list of `{Spelled(Kind = Demand)}` is asked for here, and this is one of `{
-        Spelled(Kind = Stock)
+      Message = "a list of `{KindText(Kind = Demand)}` is asked for here, and this is one of `{
+        KindText(Kind = Stock)
       }`"
       & Node
     )
@@ -22,9 +22,9 @@ Kind & Node & Setting & Wanted -> Discords
                & IsSeveral(Glossary(Setting) & Kind = Stock))
             | (Suiting(Glossary(Setting) & Kind = Demand & Wanted = Stock) = "none"
                  & Suiting(Glossary(Setting) & Kind = Stock & Wanted = Demand) = "none"))
-         & Demand != Untold
+         & Demand != Unknown
          & IsLaw(Setting) = False
-         & Stock != Untold)
-  Stock = Member(Glossary(Setting) & Kind = Asking(Kind))
+         & Stock != Unknown)
+  Stock = ItemKind(Glossary(Setting) & Kind = Success(Kind))
 
 Stock = Kind

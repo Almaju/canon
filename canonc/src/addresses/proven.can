@@ -1,9 +1,9 @@
 Acts & Answers & Asked & Bounds & Condition & Contrary & Declared & Example & Fact & Inputs & Item & Items & Law & Laws & Left & Meaning & Named & Node & Nodes & Parameters & Passage & Right & Word & World & Yardsticks from written
-Answering & Applied & Cases & Glossary & Head & IsListed & Kind & Known & Meant & Member & Outcomes & Parts & Passing & Title & Within from kinds
+AnswerName & Applied & Cases & DeclaredKind & Glossary & Head & InnerKinds & IsList & ItemKind & Kind & Known & Mapping & Outcomes & Parts & Title from kinds
 
 Bearer = Text
 
-Bearer & Meant & Title -> Claim
+Bearer & DeclaredKind & Title -> Claim
   Claim = Equated(
     Left = Asked(
       Nodes = List(
@@ -30,12 +30,12 @@ Bearer & Meant & Title -> Claim
     )
     & Right = Asked(Nodes = List(Word(Bearer)) & Word = "Length")
   )
-    when Head(Kind = Meant) = "List"
+    when Head(Kind = DeclaredKind) = "List"
   Claim = Equated(
     Left = Asked(Nodes = List(Asked(Nodes = List(Word(Bearer)) & Word(Title))) & Word = "Holds0{Title}")
     & Right = Word("True")
   )
-    when Head(Kind = Meant) != "List"
+    when Head(Kind = DeclaredKind) != "List"
 
 Cases & Items & Title -> Told
   Told = List(
@@ -83,21 +83,25 @@ Constituents & Items -> Upheld
   Upheld = Filtered(Constituents & IsProven(Items & Title))
 
 Declared & Glossary & Items -> Proven
-  Meant = Meant(Declared)
-  Proven = Items when (Length(Upheld) = 0 | Length(Vow) != 0) & Meant = Cases
+  DeclaredKind = DeclaredKind(Declared)
+  Proven = Items when (Length(Upheld) = 0 | Length(Vow) != 0) & DeclaredKind = Cases
   Proven = Sealed(
     Items
     & Told = Told(
-        Claims = (Vow then List(Upheld & (Title -> Node = Claim(Meant & Bearer = Named(Declared) & Title))))
+        Claims = (Vow
+           then List(
+                  Upheld
+                  & (Title -> Node = Claim(DeclaredKind & Bearer = Named(Declared) & Title))
+                ))
         & Title
       )
     & Title
   )
-    when Meant != Cases
+    when DeclaredKind != Cases
   Proven = Sealed(Items & Told = Told(Cases & Items & Title) & Title)
-    when Length(Upheld) != 0 & Length(Vow) = 0 & Meant = Cases
+    when DeclaredKind = Cases & Length(Upheld) != 0 & Length(Vow) = 0
   Title = Title(Named(Declared))
-  Upheld = Upheld(Constituents(Glossary & Kind = Meant) & Items)
+  Upheld = Upheld(Constituents(Glossary & Kind = DeclaredKind) & Items)
   Vow = Vow(Declared & Glossary)
 
 Declared & Glossary -> Vow
@@ -121,7 +125,7 @@ Glossary & Items & Stack & Title -> Proven
     Declared
     & Glossary
     & Items = Deepened(
-        Constituents(Glossary & Kind = Meant(Declared))
+        Constituents(Glossary & Kind = DeclaredKind(Declared))
         & Glossary
         & Items
         & Stack = (Stack then Title)
@@ -130,13 +134,13 @@ Glossary & Items & Stack & Title -> Proven
     when IsAsked = False & Length(Parameters(Declared)) = 0 & Stated(Known) = Declared
 
 Glossary & Kind -> Constituents
-  Constituents = List() when IsListed(Glossary & Kind) & Kind = Applied & Title(Applied) != "List"
-  Constituents = List() when Kind = (Nil | Outcomes | Passing | Untold)
-  Constituents = List(Title(Head(Kind = Member(Glossary & Kind))))
-    when IsListed(Glossary & Kind) & Kind = Applied & Title(Applied) = "List"
-  Constituents = List(Title(Title(Applied))) when IsListed(Glossary & Kind) = False & Kind = Applied
-  Constituents = List(Within(Kind) & (Kind -> Title = Title(Head(Kind))))
+  Constituents = List() when IsList(Glossary & Kind) & Kind = Applied & Title(Applied) != "List"
+  Constituents = List() when Kind = (Mapping | Nil | Outcomes | Unknown)
+  Constituents = List(InnerKinds(Kind) & (Kind -> Title = Title(Head(Kind))))
     when Kind = (Cases | Parts)
+  Constituents = List(Title(Head(Kind = ItemKind(Glossary & Kind))))
+    when IsList(Glossary & Kind) & Kind = Applied & Title(Applied) = "List"
+  Constituents = List(Title(Title(Applied))) when IsList(Glossary & Kind) = False & Kind = Applied
 
 IsAsked = Bool
 IsProven = Bool
@@ -170,7 +174,7 @@ Items & Title -> IsProven
      Filtered(
        Items
        & (Item -> Bool
-           Bool = (Answering(Passage) = "Holds0{Title}") when Item = Passage
+           Bool = (AnswerName(Passage) = "Holds0{Title}") when Item = Passage
            Bool = False when Item = (Declared | Example)
          )
      )

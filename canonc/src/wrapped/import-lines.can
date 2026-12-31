@@ -1,0 +1,76 @@
+Caret & Code & Leapt & Total & Unsigned & Weight from canonc
+
+Code & ExportCount & Position -> ExportLines
+  ExportLines
+    = NameText(Code & Position)
+        then ExportLines(
+               Code
+               & ExportCount = ExportCount - 1
+               & Position = Leapt(Caret = NameEnd(Code & Position) + 1 & Code)
+             )
+    when ExportCount != 0
+  ExportLines = List(Text)() when ExportCount = 0
+
+Code & Position & SectionNumber -> SectionStart
+  BodyStart = Leapt(Caret = Position + 1 & Code)
+  SectionStart = BodyStart when At(Code & Position) = Int & Int = SectionNumber
+  SectionStart = Position when At(Code & Position) = Nothing
+  SectionStart = SectionStart(
+    Code
+    & Position = BodyStart + Unsigned(Caret = Position + 1 & Code & Total = 0 & Weight = 1)
+    & SectionNumber
+  )
+    when At(Code & Position) = Int & Int != SectionNumber
+
+Code & Position -> ImportLines
+  FieldAt = NameEnd(Code & Position)
+  ImportLines
+    = "{NameText(Code & Position)} {NameText(Code & Position = FieldAt)}"
+        then ImportLines(
+               Code
+               & Position = Leapt(Caret = NameEnd(Code & Position = FieldAt) + 1 & Code)
+             )
+    when NameText(Code & Position) != "room"
+  ImportLines = List(Text)() when NameText(Code & Position) = "room"
+
+Code & Position -> NameEnd
+  NameEnd = Leapt(Caret = Position & Code) + Unsigned(Caret = Position & Code & Total = 0 & Weight = 1)
+
+Code & Position -> NameText
+  NameText = Folded(
+    Taken(
+      Skipped(Code & Leapt(Caret = Position & Code) - 1)
+      & Unsigned(Caret = Position & Code & Total = 0 & Weight = 1)
+    )
+    & NameText = ""
+    & (Int & NameText -> NameText = "{NameText}{Text(Byte = Int)}")
+  )
+
+Code -> ExportLines
+  ExportLines = ExportLines(
+    Code
+    & ExportCount = Unsigned(Caret = ExportsAt & Code & Total = 0 & Weight = 1)
+    & Position = Leapt(Caret = ExportsAt & Code)
+  )
+  ExportsAt = SectionStart(Code & Position = MainStart(Code) & SectionNumber = 7)
+
+Code -> ImportLines
+  ImportLines = ImportLines(Code & Position = Leapt(Caret = ImportsAt & Code))
+  ImportsAt = SectionStart(Code & Position = MainStart(Code) & SectionNumber = 2)
+
+Code -> MainStart
+  MainStart = Leapt(
+    Caret = Leapt(Caret = 10 & Code) + Unsigned(Caret = 10 & Code & Total = 0 & Weight = 1) + 1
+    & Code
+  )
+    + 8
+
+ExportCount = Int
+ExportLines = List(Text)
+ImportLines = List(Text)
+MainStart = Int
+NameEnd = Int
+NameText = Text
+Position = Int
+SectionNumber = Int
+SectionStart = Int

@@ -1,4 +1,4 @@
-Applied & Cases & Foremost & Kind & Kinds & Outcomes & Parts & Passing & Title & Wanted from kinds
+Applied & Cases & FirstKind & Kind & Kinds & Mapping & Outcomes & Parts & Title & Wanted from kinds
 Exponent & Type & Types from canonc
 
 Actual = List(Kind)
@@ -16,7 +16,7 @@ Kind -> Shaped
   )
     when Kind = Applied
   Shaped = Plain(Title = "Unit" & Types = List())
-    when Kind = (Cases | Nil | Parts | Passing | Untold)
+    when Kind = (Cases | Mapping | Nil | Parts | Unknown)
   Shaped = Resulting(Outcomes) when Kind = Outcomes
 
 Kinds & Wanted -> Alike
@@ -26,9 +26,9 @@ Kinds & Wanted -> Others
   Others = Filtered(Kinds & Kind != Kind(Wanted))
 
 Kinds -> Possible
-  Possible = Plain(Title = "Option" & Types = List(Shaped(Kind = Foremost(Kinds))))
+  Possible = Plain(Title = "Option" & Types = List(Shaped(Kind = FirstKind(Kinds))))
     when IsMissing(Kinds)
-  Possible = Shaped(Kind = Foremost(Kinds)) when IsMissing(Kinds) = False
+  Possible = Shaped(Kind = FirstKind(Kinds)) when IsMissing(Kinds) = False
 
 Kinds -> Repeated
   Alike = Alike(Kinds & Wanted = Kind) when First(Kinds) = Kind

@@ -1,7 +1,7 @@
 Arrow & Body & Expr & Inputs & Operand & Parameters & Steps & Types from canonc
 Cased & Casts & Decision & Entered & State from decision
-Entrances & Glossary & Head & Inferred & IsEntry & Kind & Kinds & Parts & Scope & Simple & Title & Wanted from kinds
 Fault & Law & Laws & Node & Passage from written
+Glossary & Head & Inferred & InputKinds & IsEntry & Kind & Kinds & Parts & Scope & Simple & Title & Wanted from kinds
 
 Avowed = Decision
 Decided = Valued
@@ -12,7 +12,7 @@ Decision & Kind & Passage -> Incarnate
       Operand(
         Arrow = Arrow(
           Body(Decision)
-          & Inputs = Intake(Kinds = Entrances(Passage))
+          & Inputs = Intake(Kinds = InputKinds(Passage))
           & Parameters = List()
           & Type = Resulting(Kinds = List(Answers(Passage) & (Node -> Kind = Kind(Node))))
         )

@@ -1,52 +1,50 @@
-Bindings & Glossary & Kind & Wanted -> Climbed
-  Climbed = Fitted(Far = 20 + Far(Widened) & Bindings(Widened) & Manner = Climbing)
-    when Entire = Unreached & Form(Kind) = "outcomes" & Led = Widened
-  Climbed = Fitted(Far(Widened) & Bindings(Widened) & Manner = Naming)
-    when Entire = Widened & Form(Kind) = "outcomes"
-  Climbed = Unfit when Entire = Unreached & Form(Kind) = "outcomes" & Led = Unreached
-  Climbed = Unfit when Form(Kind) != "outcomes"
-  Entire = Entire(Glossary & Kind & Bindings & Wanted)
-  Led = Reach(Glossary & Kind = Asking(Kind) & Bindings & Wanted)
-
-Bindings & Glossary & Kind & Wanted -> Coaxed
-  Climbed = Climbed(Glossary & Kind & Bindings & Wanted)
-  Coaxed = Climbed when Climbed = Fitted
-  Coaxed = Fitted(Far = 100 + Far(Widened) & Bindings(Widened) & Manner = Naming)
-    when Climbed = Unfit
-      & IsBarred(Glossary & Kind & Wanted) = False
-      & Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted)) = Widened
-      & Root(Glossary & Kind = Wanted) != Kind(Wanted)
-  Coaxed = Unfit
-    when (IsBarred(Glossary & Kind & Wanted)
-         | Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted)) = Unreached
-         | Root(Glossary & Kind = Wanted) = Kind(Wanted))
-      & Climbed = Unfit
-
-Bindings & Glossary & Kind & Wanted -> Entire
-  Entire = Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted))
-    when Form(Kind = Root(Glossary & Kind = Wanted)) = "outcomes"
-  Entire = Unreached when Form(Kind = Root(Glossary & Kind = Wanted)) != "outcomes"
-
 Bindings & Glossary & Kind & Wanted -> Fit
-  Fit = Coaxed(Glossary & Kind & Bindings & Wanted)
+  Fit = Fitted(Far = 30 & Bindings & Manner = AsIs)
+    when Form(Kind = Wanted) = "unsaid" | Form(Kind) = "unsaid"
+  Fit = Fitted(Far(Reachable) & Bindings(Reachable) & Manner = AsIs)
+    when Form(Kind = Wanted) != "unsaid"
+      & Form(Kind) != "unsaid"
+      & Reach(Glossary & Kind & Bindings & Wanted) = Reachable
+  Fit = LooseFit(Glossary & Kind & Bindings & Wanted)
     when Form(Kind = Wanted) != "unsaid"
       & Form(Kind) != "unsaid"
       & Reach(Glossary & Kind & Bindings & Wanted) = Unreached
-  Fit = Fitted(Far = 30 & Bindings & Manner = Outright)
-    when Form(Kind = Wanted) = "unsaid" | Form(Kind) = "unsaid"
-  Fit = Fitted(Far(Widened) & Bindings(Widened) & Manner = Outright)
-    when Form(Kind = Wanted) != "unsaid"
-      & Form(Kind) != "unsaid"
-      & Reach(Glossary & Kind & Bindings & Wanted) = Widened
 
-Climbed = Fit
-Coaxed = Fit
-Entire = Reach
+Bindings & Glossary & Kind & Wanted -> LooseFit
+  LooseFit = Fitted(Far = 100 + Far(Reachable) & Bindings(Reachable) & Manner = ByRoot)
+    when IsUnrelated(Glossary & Kind & Wanted) = False
+      & Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted)) = Reachable
+      & Root(Glossary & Kind = Wanted) != Kind(Wanted)
+      & SuccessFit = Unfit
+  LooseFit = SuccessFit when SuccessFit = Fitted
+  LooseFit = Unfit
+    when (IsUnrelated(Glossary & Kind & Wanted)
+         | Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted)) = Unreached
+         | Root(Glossary & Kind = Wanted) = Kind(Wanted))
+      & SuccessFit = Unfit
+  SuccessFit = SuccessFit(Glossary & Kind & Bindings & Wanted)
+
+Bindings & Glossary & Kind & Wanted -> SuccessFit
+  SuccessFit = Fitted(Far = 20 + Far(Reachable) & Bindings(Reachable) & Manner = ThroughSuccess)
+    when Form(Kind) = "outcomes" & SuccessReach = Reachable & WholeReach = Unreached
+  SuccessFit = Fitted(Far(Reachable) & Bindings(Reachable) & Manner = ByRoot)
+    when Form(Kind) = "outcomes" & WholeReach = Reachable
+  SuccessFit = Unfit
+    when Form(Kind) = "outcomes" & SuccessReach = Unreached & WholeReach = Unreached
+  SuccessFit = Unfit when Form(Kind) != "outcomes"
+  SuccessReach = Reach(Glossary & Kind = Success(Kind) & Bindings & Wanted)
+  WholeReach = WholeReach(Glossary & Kind & Bindings & Wanted)
+
+Bindings & Glossary & Kind & Wanted -> WholeReach
+  WholeReach = Reach(Glossary & Kind & Bindings & Wanted = Root(Glossary & Kind = Wanted))
+    when Form(Kind = Root(Glossary & Kind = Wanted)) = "outcomes"
+  WholeReach = Unreached when Form(Kind = Root(Glossary & Kind = Wanted)) != "outcomes"
+
 Fit = Fitted | Unfit
 Fitted = Bindings & Far & Manner
 
-Glossary & Kind & Wanted -> IsBarred
-  IsBarred
+Glossary & Kind & Wanted -> IsUnrelated
+  IsUnrelated
     = (Length(Chain(Glossary & Kind)) > 1
          & Length(
              Filtered(
@@ -55,8 +53,11 @@ Glossary & Kind & Wanted -> IsBarred
              )
            ) = 0)
     when Form(Kind = Root(Glossary & Kind = Wanted)) = "parts"
-  IsBarred = False when Form(Kind = Root(Glossary & Kind = Wanted)) != "parts"
+  IsUnrelated = False when Form(Kind = Root(Glossary & Kind = Wanted)) != "parts"
 
-IsBarred = Bool
-Led = Reach
-Manner = Climbing | Naming | Outright
+IsUnrelated = Bool
+LooseFit = Fit
+Manner = AsIs | ByRoot | ThroughSuccess
+SuccessFit = Fit
+SuccessReach = Reach
+WholeReach = Reach

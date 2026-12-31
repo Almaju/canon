@@ -1,4 +1,4 @@
-Answering & Title from kinds
+AnswerName & Title from kinds
 Asked & Declared & Example & Item & Joint & Law & LawLine & Mark & Node & Passage & Quoted & Shown & Source & Texts from written
 Berth & Depot & Filed & Heard & Renderings & Sighted & Stemmed & Volume from loaded
 Cored & IsAwaiting & Statements from core
@@ -63,9 +63,9 @@ IsWording = Bool
 
 Item & Title -> LeadTexts
   LeadTexts = List(Filtered(Laws(Passage) & IsWording(Law)) & (Law -> Text = LawLine(Law)))
-    when Cored(Title = Answering(Passage)) = Title & Item = Passage
+    when Cored(Title = AnswerName(Passage)) = Title & Item = Passage
   LeadTexts = List(Shown(Item)) when Cored(Title(Named(Declared))) = Title & Item = Declared
-  LeadTexts = List(Text)() when Cored(Title = Answering(Passage)) != Title & Item = Passage
+  LeadTexts = List(Text)() when Cored(Title = AnswerName(Passage)) != Title & Item = Passage
   LeadTexts = List(Text)() when Cored(Title(Named(Declared))) != Title & Item = Declared
   LeadTexts = List(Text)() when Item = Example
 

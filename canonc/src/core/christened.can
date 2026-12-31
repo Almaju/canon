@@ -1,4 +1,4 @@
-Applied & Chain & Foremost & Head & Kind & Kinds & Outcomes & Root & Taker & Takers & Title & Wanted from kinds
+Applied & Chain & FirstKind & Head & Kind & Kinds & Outcomes & Root & Taker & Takers & Title & Wanted from kinds
 Arguments & Expr & Number from canonc
 Datum & Fault & Message & Node & Sequence from written
 State from decision
@@ -15,7 +15,7 @@ Expr & Kind & Node & Setting & Traces & Wanted -> Dubbed
   )
     when IsAimed | Length(Climbers) = 0
   Dubbed = Augmented(
-    Coerced = Knighted(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
+    Coerced = Knighted(Expr = Raised(Expr) & Kind = FirstKind(Kinds = Climbers) & Node & Setting & Wanted)
     & Traces = (Traces then Trace(Escaping = Climbers))
   )
     when IsAimed = False & Length(Climbers) != 0

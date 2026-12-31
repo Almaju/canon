@@ -1,6 +1,6 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Laws & Markup & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Pieces & Quoted & Row & Sequence & Table & Texts & Together & Whole & Word from written
-Asking & Glossary & Head & Inferred & IsAny & Kind & Scope & Title & Within from kinds
 Cored from core
+Glossary & Head & Inferred & InnerKinds & IsLetter & Kind & Scope & Success & Title from kinds
 Pattern from canonc
 
 Bearings & Glossary & Node & Ranges & State -> Tally
@@ -119,11 +119,11 @@ Glossary & Node & State & Texts -> Recital
              )
 
 Glossary & Node & State & Title -> Pronoun
-  Kind = Asking(Inferred(Glossary & Node & Scope(State)))
+  Kind = Success(Inferred(Glossary & Node & Scope(State)))
   Pronoun = Title
-    when Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) | Length(Within(Kind)) != 0
+    when Head(Kind) = "" | IsLetter(Title = Title(Head(Kind))) | Length(InnerKinds(Kind)) != 0
   Pronoun = Title(Head(Kind))
-    when Head(Kind) != "" & IsAny(Title = Title(Head(Kind))) = False & Length(Within(Kind)) = 0
+    when Head(Kind) != "" & IsLetter(Title = Title(Head(Kind))) = False & Length(InnerKinds(Kind)) = 0
 
 Halves = Branches
 Holding = State

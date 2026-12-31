@@ -1,12 +1,12 @@
 Arrow & Bound & Factors & Item & Named & Operation & Parameter & Shape & Signature & Type & Typedef & Types & Variants from canonc
-Cases & Kind & Meant & Passing & Title from kinds
+Cases & DeclaredKind & Kind & Mapping & Title from kinds
 Declared & Row & Texts from written
 
 Declaration = Item
 
 Declared -> Declaration
   Declaration = Declaration(
-    Kind = Meant(Declared)
+    Kind = DeclaredKind(Declared)
     & Lettering = List(Parameters(Declared) & (Text -> Parameter = Parameter(Bound = Nothing & Named = Text)))
     & Title = Title(Named(Declared))
   )
@@ -14,10 +14,10 @@ Declared -> Declaration
 Herded = Types
 
 Kind & Lettering & Title -> Declaration
-  Declaration = Signature(Arrow = Phrased(Lettering & Passing) & Named = Cored(Title) & Operation = False)
-    when Kind = Passing
+  Declaration = Signature(Arrow = Phrased(Lettering & Mapping) & Named = Cored(Title) & Operation = False)
+    when Kind = Mapping
   Declaration = Typedef(Shape = Factors(Factored(Kind)) & Type = Labelled)
-    when Kind != (Cases | Passing)
+    when Kind != (Cases | Mapping)
   Declaration = Typedef(Shape = Variants(List(Cases & (Kind -> Type = Shaped(Kind)))) & Type = Labelled)
     when Kind = Cases
   Labelled = Plain(
@@ -27,11 +27,11 @@ Kind & Lettering & Title -> Declaration
 
 Labelled = Type
 
-Lettering & Passing -> Phrased
+Lettering & Mapping -> Phrased
   Phrased = Outline(
     Lettering
-    & Type = Shaped(Kind = Leaving(Passing))
-    & Types = Marshalled(Types = Factored(Kind = Entering(Passing)))
+    & Type = Shaped(Kind = OutputKind(Mapping))
+    & Types = Marshalled(Types = Factored(Kind = InputKind(Mapping)))
   )
 
 Marshalled = Types

@@ -1,0 +1,85 @@
+Family & Form & Payloads & Resolved & Shape & Shapes from interfaces
+PlainNumber from editor
+
+FlowDigits = Text
+FlowHex = Text
+FlowNth = Int
+FlowShapes = List(Shape)
+FunctionName = Text
+ImportName = Text
+
+ImportName -> FunctionName
+  FunctionName = PlainName(ImportName) when Tag(ImportName) = ""
+  FunctionName = Substring(
+    Text(PlainName(ImportName))
+    & From = Length(Tag(ImportName)) + 3
+    & To = Length(PlainName(ImportName))
+  )
+    when Tag(ImportName) != ""
+
+ImportName -> PlainName
+  PlainName = ImportName when StartsWith(Text(ImportName) & "[async-lower]") = False
+  PlainName = Substring(Text(ImportName) & From = 14 & To = Length(ImportName))
+    when StartsWith(Text(ImportName) & "[async-lower]")
+
+ImportName -> Tag
+  Bare = Text(PlainName(ImportName))
+  IsTagged
+    = StartsWith(Bare & "[future-")
+        | StartsWith(Bare & "[resource-drop]")
+        | StartsWith(Bare & "[stream-")
+        | StartsWith(Bare & "[task-return]")
+  Tag = "" when IsTagged = False
+  Tag = Substring(Bare & From = 2 & To = SplitAt(Separator = "]" & Text = Bare) - 1) when IsTagged
+
+PlainName = ImportName
+
+Shape & Shapes -> FlowShapes
+  FlowSelf = List(Shape)
+    when Family(Shape = Resolved(Form = Shape & Shapes)) = ("future" | "stream")
+  FlowSelf = List(Shape)()
+    when Family(Shape = Resolved(Form = Shape & Shapes)) != ("future" | "stream")
+  FlowShapes
+    = Folded(
+          Payloads(Arms(Shape = Resolved(Form = Shape & Shapes)))
+          & FlowShapes = List(Shape)()
+          & (FlowShapes & Shape -> FlowShapes = FlowShapes then FlowShapes(Shapes & Shape))
+        )
+        then FlowSelf
+
+Tag = Text
+
+Tag -> FlowDigits
+  FlowDigits = Folded(
+    Split(Separator = "-" & Text(Tag))
+    & FlowDigits = ""
+    & (FlowDigits & Text -> FlowDigits = Text)
+  )
+
+Tag -> FlowHex
+  FlowHex = ""
+    when FlowWord
+      != ("future-drop-readable"
+            | "future-drop-writable"
+            | "future-new"
+            | "future-read"
+            | "future-write"
+            | "stream-drop-readable"
+            | "stream-drop-writable"
+            | "stream-new"
+            | "stream-read"
+            | "stream-write")
+  FlowHex = "0e" when FlowWord = "stream-new"
+  FlowHex = "0f" when FlowWord = "stream-read"
+  FlowHex = "10" when FlowWord = "stream-write"
+  FlowHex = "13" when FlowWord = "stream-drop-readable"
+  FlowHex = "14" when FlowWord = "stream-drop-writable"
+  FlowHex = "15" when FlowWord = "future-new"
+  FlowHex = "16" when FlowWord = "future-read"
+  FlowHex = "17" when FlowWord = "future-write"
+  FlowHex = "1a" when FlowWord = "future-drop-readable"
+  FlowHex = "1b" when FlowWord = "future-drop-writable"
+  FlowWord = Substring(Text(Tag) & From = 1 & To = Length(Tag) - Length(FlowDigits(Tag)) - 1)
+
+Tag -> FlowNth
+  FlowNth = PlainNumber(Text = FlowDigits(Tag)) + 1

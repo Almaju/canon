@@ -1,4 +1,4 @@
-Answering & Components & Glossary & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
+AnswerName & Components & Glossary & Kind & Kinds & Known & Pass & Passes & Simple & Title from kinds
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Head & Hole & Law & Markup & Measure & Message & Moment & Node & Numbered & Passage & Piece & Pieces & Quoted & Sequence & Together & Whole & Word & Words & World from written
 IsType & Table from tables
 
@@ -18,7 +18,7 @@ Glossary & Node & Spots -> Settled | Fault
 
 Glossary & Passage -> IsPlaced
   IsPlaced
-    = (Answering(Passage) = "Place"
+    = (AnswerName(Passage) = "Place"
          & IsType(Glossary & Title = "Place") = False
          & Length(Inputs(Passage)) = 1)
 

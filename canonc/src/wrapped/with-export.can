@@ -1,0 +1,125 @@
+Body from wrapped
+Dotless & Title from checked
+KeyHome & WitKey from bindings
+Nth & Sheet & Sheets from canonc
+
+Draft & Export & MainIndex & World -> LiftedExport
+  CallbackAlias = CoreAlias(Draft = ExportAlias & Index = MainIndex & RowName = "[callback]{Export}")
+  ExportAlias = CoreAlias(Index = MainIndex & RowName = Text(Export) & Draft)
+  IsAsyncLift = StartsWith(Text(Export) & "[async-lift]")
+  LiftOptions = "030003000400" when IsAsyncLift = False
+  LiftOptions = "0500030004000607{LebHex(Int = CoreFunctionCount(ExportAlias))}" when IsAsyncLift
+  LiftedExport = Draft(
+    WithSection(
+      Body = "010000{LebHex(Int = CoreFunctionCount(Draft))}{LiftOptions}{
+        LebHex(Int = TableSize(TypeTable = WithExportType) - 1)
+      }"
+      & Draft = Draft(PreparedDraft & TypeTable = WithExportType)
+      & SectionId = "08"
+    )
+    & FunctionCount = FunctionCount(Draft) + 1
+  )
+  PreparedDraft = CallbackAlias when IsAsyncLift
+  PreparedDraft = ExportAlias when IsAsyncLift = False
+  WithExportType = WithExportType(Export & TypeTable(PreparedDraft) & World)
+
+Draft & ExportedInterface & FunctionIndex & World -> WithExportInstance
+  FunctionRows = Folded(
+    InterfaceExports
+    & Rows(Body = "" & Index = FunctionIndex)
+    & (Rows & Text -> Rows
+        = WithRow(
+            Rows
+            & RowKind = "01"
+            & RowName = Text(ExportName(Export = Text))
+            & RowPrefix = "00"
+          )
+      )
+  )
+  InterfaceExports = InterfaceExports(ExportedInterface & World)
+  TypeKeys = TypeKeys(InterfaceName = ExportedInterface & World)
+  TypeRows = Folded(
+    TypeKeys
+    & TypeRows = ""
+    & (Text & TypeRows -> TypeRows
+        = "{TypeRows}{
+            RowHex(
+              Index = Index(TypeKey = Text & TypeIndexes(TypeTable(Draft)))
+              & RowKind = "03"
+              & RowName = Dotless(Title = Text)
+              & RowPrefix = "00"
+            )
+          }"
+      )
+  )
+  WithExportInstance = WithSection(
+    Body = "0101{LebHex(Int = Length(TypeKeys) + Length(InterfaceExports))}{TypeRows}{Body(FunctionRows)}"
+    & SectionId = "05"
+    & Draft
+  )
+
+Draft & ExportedInterface & MainIndex & World -> WithExport
+  WithExport = WithSection(
+    Body = "01{
+      RowHex(
+        Index = Length(Instances(Draft))
+        & RowKind = "05"
+        & RowName = Text(ExportedInterface)
+        & RowPrefix = "00"
+      )
+    }0105{LebHex(Int = TableSize(TypeTable = WithInstanceType) - 1)}"
+    & Draft = WithExportInstance(
+        ExportedInterface
+        & Draft = Draft(WithLifted & TypeTable = WithInstanceType)
+        & World
+        & FunctionIndex = FunctionCount(Draft)
+      )
+    & SectionId = "0b"
+  )
+  WithInstanceType = WithInstanceType(
+    InterfaceName = ExportedInterface
+    & TypeTable = Folded(
+        TypeKeys(InterfaceName = ExportedInterface & World)
+        & TypeTable(WithLifted)
+        & (Text & TypeTable -> TypeTable
+            = WithType(
+                Context = Context(CurrentInterface = "" & Shapes(World) & OuterIndexes = Map(Text & Int)())
+                & TypeKey = Text
+                & TypeTable
+              )
+          )
+      )
+    & World
+  )
+  WithLifted = Folded(
+    InterfaceExports(ExportedInterface & World)
+    & Draft
+    & (Draft & Text -> Draft = LiftedExport(Export = Text & MainIndex & World & Draft))
+  )
+
+Export & TypeTable & World -> WithExportType
+  WithExportType = WithFunctionType(
+    KeyShape(Shapes(World) & TypeKey = Text(ExportKey(Export)))
+    & Context = Context(CurrentInterface = "" & Shapes(World) & OuterIndexes = Map(Text & Int)())
+    & TypeTable
+  )
+
+Export -> ExportName
+  ExportName = Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text = Text(ExportKey(Export))))
+
+ExportName = Text
+ExportedInterface = InterfaceName
+
+ExportedInterface & World -> InterfaceExports
+  InterfaceExports = Filtered(Exports(World) & KeyHome(WitKey = Text(ExportKey(Export = Text))) = ExportedInterface)
+
+FunctionIndex = Int
+FunctionRows = Rows
+InterfaceExports = List(Text)
+LiftedExport = Draft
+MainIndex = Int
+TypeRows = Text
+WithExport = Draft
+WithExportInstance = Draft
+WithExportType = TypeTable
+WithLifted = Draft

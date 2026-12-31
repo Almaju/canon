@@ -1,4 +1,4 @@
-Answering & Entrances & Foremost & Form & Glossary & Head & IsAny & IsPrimitive & Kind & Kinds & Known & Pass & Portion & Root & Title from kinds
+AnswerName & FirstKind & Form & Glossary & Head & InputKinds & IsLetter & IsPrimitive & Kind & Kinds & Known & Pass & Portion & Root & Title from kinds
 Answers & Node & Nodes & Passage & Word from written
 
 Bedrock = Kind
@@ -28,19 +28,19 @@ Entitled = Title
 Frontal = Int
 
 Glossary & Heralds & Passage -> IsHeralding
-  Entitled = Title(Head(Kind = Foremost(Kinds = Kind(Nodes = Heralds))))
+  Entitled = Title(Head(Kind = FirstKind(Kinds = Kind(Nodes = Heralds))))
   IsHeralding
     = (Contains(Contained = Node(Word = "Nothing") & Nodes = Answers(Passage)) = False
          & Entitled != ""
-         & IsAny(Title = Entitled) = False
+         & IsLetter(Title = Entitled) = False
          & IsNumbering(Passage) = False
          & IsPrimitive(Title = Entitled) = False
-         & Length(Entrances(Passage)) = 2
          & Length(Heralds) = 1
+         & Length(InputKinds(Passage)) = 2
          & Length(
              Portion(
                Glossary
-               & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))
+               & Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage)))
                & Title = Entitled
              )
            ) = 0)
@@ -71,7 +71,7 @@ Glossary & Passage -> Heralding
 Glossary & Passage -> Rivals
   Rivals = List(
     Filtered(
-      Passes(Known(Title = Title(Answering(Passage)) & Vocabulary(Glossary)))
+      Passes(Known(Title = Title(AnswerName(Passage)) & Vocabulary(Glossary)))
       & Passage(Pass) != Passage
     )
     & (Pass -> Captions = Captions(Passage(Pass)))
@@ -79,7 +79,7 @@ Glossary & Passage -> Rivals
 
 Glossary & Passage -> Starting
   Captions = Captions(Passage)
-  Frontal = Frontal(Glossary & Kinds = Entrances(Passage))
+  Frontal = Frontal(Glossary & Kinds = InputKinds(Passage))
   Rivals = Rivals(Glossary & Passage)
   Starting = 0 when IsNumbering(Passage)
   Starting = Frontal
@@ -96,7 +96,7 @@ IsOpening = Bool
 Onward = Int
 
 Passage -> Captions
-  Captions = List(Entrances(Passage) & (Kind -> Text = Head(Kind)))
+  Captions = List(InputKinds(Passage) & (Kind -> Text = Head(Kind)))
 
 Passage -> Heralds
   Heralds = Filtered(

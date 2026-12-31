@@ -1,5 +1,5 @@
 Asked & Called & Given & Node & Nodes & Word from written
-Assigned & Components & Foremost & Glossary & Head & Inferences & Inferred & Kind & Kinds & Offered & Scope & Simple & Sought & Takers & Title from kinds
+Assignment & Components & FirstKind & Glossary & Head & Inferences & Inferred & Kind & Kinds & Offered & Scope & Simple & Takers & Title & WantedKinds from kinds
 IsWhole & Lone from core
 State from decision
 
@@ -24,7 +24,7 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
          then List(
                 Survivors
                 & (Node -> Node
-                    Node = Called(Given = Node & Word = Text(Head(Kind = Foremost(Kinds = Owed))))
+                    Node = Called(Given = Node & Word = Text(Head(Kind = FirstKind(Kinds = Owed))))
                       when Contains(Contained = Node & Nodes = Strays)
                     Node = Node when Contains(Contained = Node & Nodes = Strays) = False
                   )
@@ -51,9 +51,13 @@ Asked & Entirety & Glossary & Kinds & State -> Relieved
   )
 
 Asked & Glossary & Nodes & State -> Guarded
-  Assigned = Assigned(Glossary & Offered & Sought = Components(Glossary & Kind = Simple(Title(Word(Asked)))))
+  Assignment = Assignment(
+    Glossary
+    & Offered
+    & WantedKinds = Components(Glossary & Kind = Simple(Title(Word(Asked))))
+  )
   Guarded = Asked
-    when Assigned != Unfilled
+    when Assignment != Unfilled
       | Takers(Glossary & Kinds = Offered & Title(Word(Asked))) != Nobody
       | Takers(
           Glossary
@@ -61,7 +65,7 @@ Asked & Glossary & Nodes & State -> Guarded
           & Title(Word(Asked))
         ) != Nobody
   Guarded = Asked(Asked & Nodes)
-    when Assigned = Unfilled
+    when Assignment = Unfilled
       & Takers(Glossary & Kinds = Offered & Title(Word(Asked))) = Nobody
       & Takers(
           Glossary

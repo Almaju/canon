@@ -1,21 +1,21 @@
-Applied & Cases & Kind & Meant & Outcomes & Parts & Passing from kinds
+Applied & Cases & DeclaredKind & Kind & Mapping & Outcomes & Parts from kinds
 Declared & Example & Item & Joint & Mark & Parsed & Passage & Source & Texts & Unread from written
 Type from canonc
 
 Kind -> Leading
-  Leading = Kind when Kind != Passing
-  Leading = Leaving(Passing) when Kind = Passing
+  Leading = Kind when Kind != Mapping
+  Leading = OutputKind(Mapping) when Kind = Mapping
 
 Leading = Kind
 
 Source -> Told | Unread
   Told = "" when First(Items(Parsed(Source))) = Item & Item != Declared
   Told = "" when First(Items(Parsed(Source))) = Nothing
-  Told = "{Named(Shaped(Kind = Leading(Meant(Declared))))}, {
+  Told = "{Named(Shaped(Kind = Leading(DeclaredKind(Declared))))}, {
     Joint(
       Mark = " & "
       & Texts = List(
-          Factored(Kind = Leading(Meant(Declared)))
+          Factored(Kind = Leading(DeclaredKind(Declared)))
           & (Type -> Text = "{Named(Type)}^{Exponent(Type)}")
         )
     )

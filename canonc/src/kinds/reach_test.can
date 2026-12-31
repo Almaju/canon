@@ -2,7 +2,7 @@ Parsed & Source & Unread from written
 
 Reach -> Spanned
   Spanned = "no" when Reach = Unreached
-  Spanned = "{Far(Widened)}" when Reach = Widened
+  Spanned = "{Far(Reachable)}" when Reach = Reachable
 
 Reached = Text
 
@@ -12,8 +12,8 @@ Source -> Reached | Unread
     Reach(
       Glossary
       & Bindings = List()
-      & Kind = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "From"))
-      & Wanted = Beneath(Glossary & Kind = Applied(Kinds = List() & Title = "Into"))
+      & Kind = Underlying(Glossary & Kind = Applied(Kinds = List() & Title = "From"))
+      & Wanted = Underlying(Glossary & Kind = Applied(Kinds = List() & Title = "Into"))
     )
   )
 

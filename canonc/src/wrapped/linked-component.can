@@ -1,0 +1,71 @@
+Body from wrapped
+
+ComponentIndex = Int
+
+ComponentIndex & Draft & InterfaceName & World -> LinkedComponent
+  InstanceName = "{ComponentIndex}"
+  LinkedComponent = WithSection(
+    Body = "010500{
+      LebHex(Int = InstanceIndex(Instances(Draft = WithStarted) & InterfaceName = InstanceName))
+    }{NameHex(Text = Text(InterfaceName))}"
+    & Draft = Draft(WithStarted & Instances = (Instances(Draft = WithStarted) then Text(InterfaceName)))
+    & SectionId = "06"
+  )
+  WithStarted = Draft when Contains(Contained = InstanceName & Instances(Draft))
+  WithStarted = StartedComponent(ComponentIndex & World & Draft)
+    when Contains(Contained = InstanceName & Instances(Draft)) = False
+
+ComponentIndex & Draft & World -> StartedComponent
+  StartedComponent = Draft when At(ShippedComponents(World) & ComponentIndex + 1) = Nothing
+  StartedComponent = Draft(
+    WithSection(
+      Body = "0100{LebHex(Int = ComponentIndex)}{LebHex(Int = Length(NeededInterfaces(ShippedComponent)))}{
+        InstanceArguments(
+          Instances(Draft = WithNeeded)
+          & UsedInterfaces = NeededInterfaces(ShippedComponent)
+        )
+      }"
+      & Draft = WithNeeded
+      & SectionId = "05"
+    )
+    & Instances = (Instances(Draft = WithNeeded) then "{ComponentIndex}")
+  )
+    when At(ShippedComponents(World) & ComponentIndex + 1) = ShippedComponent
+  WithNeeded = Folded(
+    NeededInterfaces(ShippedComponent)
+    & Draft
+    & (Draft & Text -> Draft = WithInstance(InterfaceName = Text & World & Draft))
+  )
+    when At(ShippedComponents(World) & ComponentIndex + 1) = ShippedComponent
+
+InstanceArguments = Text
+InstanceName = Text
+
+Instances & UsedInterfaces -> InstanceArguments
+  InstanceArguments = Folded(
+    UsedInterfaces
+    & InstanceArguments = ""
+    & (InstanceArguments & Text -> InstanceArguments
+        = "{InstanceArguments}{
+            RowHex(
+              Index = InstanceIndex(Instances & InterfaceName = Text)
+              & RowKind = "05"
+              & RowName = Text
+              & RowPrefix = ""
+            )
+          }"
+      )
+  )
+
+InterfaceName & ShippedComponents -> ComponentIndex | Nothing
+  ComponentIndex = 0
+    when Contains(Contained = Text(InterfaceName) & ProvidedInterfaces(ShippedComponent))
+      & First(ShippedComponents) = ShippedComponent
+  ComponentIndex = ComponentIndex(InterfaceName & ShippedComponents = Skipped(ShippedComponents & 1)) + 1
+    when Contains(Contained = Text(InterfaceName) & ProvidedInterfaces(ShippedComponent)) = False
+      & First(ShippedComponents) = ShippedComponent
+
+LinkedComponent = Draft
+StartedComponent = Draft
+WithNeeded = Draft
+WithStarted = Draft

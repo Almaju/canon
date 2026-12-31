@@ -1,4 +1,4 @@
-Answered & Answering & Beneath & Entrances & Foremost & Glossary & IsEntry & Kind & Kinds & Outcomes & Parts & Title from kinds
+AnswerKind & AnswerName & FirstKind & Glossary & InputKinds & IsEntry & Kind & Kinds & Outcomes & Parts & Title & Underlying from kinds
 Item & Type & Types from canonc
 Node & Nodes & Passage from written
 
@@ -7,7 +7,7 @@ Enumerated = Kinds
 
 Glossary & IsMethodical & Passage -> Headed
   Headed = Arrow(Outline) when IsMethodical = False
-  Headed = Wielded(Outline & Title = Title(Answering(Passage))) when IsMethodical
+  Headed = Wielded(Outline & Title = Title(AnswerName(Passage))) when IsMethodical
   Outline = Outline(
     Lettering(Passage)
     & Type = Returning(Glossary & IsMethodical & Passage)
@@ -17,10 +17,10 @@ Glossary & IsMethodical & Passage -> Headed
 Glossary & IsMethodical & Passage -> Returning
   Kinds = Kind(Nodes = Answers(Passage))
   Returning = Plain(Title = "Run" & Types = List()) when IsEntry(Passage)
-  Returning = Yielding(Kinds = (Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Kinds & 1)))
-    when Answering(Passage) != "Order" & IsEntry(Passage) = False & IsMethodical
+  Returning = Yielding(Kinds = (Underlying(Glossary & Kind = AnswerKind(Passage)) then Skipped(Kinds & 1)))
+    when AnswerName(Passage) != "Order" & IsEntry(Passage) = False & IsMethodical
   Returning = Yielding(Kinds)
-    when (Answering(Passage) = "Order" | IsMethodical = False) & IsEntry(Passage) = False
+    when (AnswerName(Passage) = "Order" | IsMethodical = False) & IsEntry(Passage) = False
 
 Glossary & Passage -> Admitted
   Admitted = Factored(Kind = Parts(Enumerated(Glossary & Passage))) then Worldly(Passage)
@@ -31,11 +31,11 @@ Glossary & Passage -> Admitted
 Glossary & Passage -> Enumerated
   Backward = Filtered(Inputs(Passage) & IsRanked(Node))
   Enumerated
-    = Taken(Skipped(Entrances(Passage) & Place - 1) & 1)
-        then Taken(Entrances(Passage) & Place - 1)
-        then Skipped(Entrances(Passage) & Place)
+    = Taken(Skipped(InputKinds(Passage) & Place - 1) & 1)
+        then Taken(InputKinds(Passage) & Place - 1)
+        then Skipped(InputKinds(Passage) & Place)
     when IsEntry(Passage) = False & Place != 0
-  Enumerated = Entrances(Passage) when IsEntry(Passage) = False & Length(Backward) = 0 & Place = 0
+  Enumerated = InputKinds(Passage) when IsEntry(Passage) = False & Length(Backward) = 0 & Place = 0
   Enumerated = Kind(Nodes = Forward) then Kind(Nodes = Backward)
     when IsEntry(Passage) = False & Length(Backward) != 0 & Place = 0
   Enumerated = List() when IsEntry(Passage)
@@ -52,7 +52,7 @@ Headed = Item
 IsMethodical = Bool
 
 Kinds -> Yielding
-  Yielding = Shaped(Kind = Foremost(Kinds)) when Length(Kinds) = 1
+  Yielding = Shaped(Kind = FirstKind(Kinds)) when Length(Kinds) = 1
   Yielding = Shaped(Kind = Outcomes(Kinds)) when Length(Kinds) != 1
 
 Passage -> Worldly

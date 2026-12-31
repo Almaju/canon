@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Side & Sides & Table & Together & Whole & Word from written
-Bounded & Glossary & Lent & Owner & Replied & Said & Scope & Title from kinds
+Glossary & LetterKind & Owner & PartOf & Replied & Said & Scope & Title from kinds
 
 Echo = Title
 
@@ -39,9 +39,9 @@ Node & Title -> IsClaiming
   IsClaiming = IsNaming(Sides(Comparison) & Title) when Node = Comparison
 
 Said & Title -> IsOwned
-  IsOwned = (Owner(Lent) = Text(Title)) when Said = Lent
+  IsOwned = (Owner(PartOf) = Text(Title)) when Said = PartOf
   IsOwned = Contains(Contained = Owner & Owners(Replied)) when Said = Replied
-  IsOwned = False when Said != (Lent | Replied)
+  IsOwned = False when Said != (PartOf | Replied)
   Owner = Title
 
 Sides & Title -> IsNaming

@@ -1,0 +1,141 @@
+Arms & Shape from interfaces
+Body from wrapped
+
+Context & Draft & FlowShapes & ImportName -> LoweredFlow
+  FlowOptions = "" when FlowHex(Tag(ImportName)) != ("0f" | "10" | "16" | "17")
+  FlowOptions = OptionsHex(ImportName) when FlowHex(Tag(ImportName)) = ("0f" | "10" | "16" | "17")
+  IndexedType = IndexedType(Shape & Context & TypeTable(Draft))
+  LoweredFlow = Draft when At(FlowShapes & FlowNth(Tag(ImportName))) = Nothing
+  LoweredFlow = WithCoreFunction(
+    Body = "{FlowHex(Tag(ImportName))}{LebHex(Int = Index(IndexedType))}{FlowOptions}"
+    & Draft = Draft(Draft & TypeTable(IndexedType))
+  )
+    when At(FlowShapes & FlowNth(Tag(ImportName))) = Shape
+
+Context & Draft & ImportShape -> LoweredReturn
+  FunctionAnswer = FunctionAnswer(Shape(ImportShape) & Context & TypeTable(Draft))
+  LoweredReturn = WithCoreFunction(
+    Body = "09{TypeHex(FunctionAnswer)}02000300"
+    & Draft = Draft(Draft & TypeTable(FunctionAnswer))
+  )
+
+Draft & ImportName & ImportedInterface & World -> LoweredImport
+  Context = Context(CurrentInterface = "" & Shapes(World) & OuterIndexes = Map(Text & Int)())
+  LoweredImport = LoweredCall(ImportedInterface & ImportName & Draft)
+    when ImportedInterface != "$root" & Tag(ImportName) = ""
+  LoweredImport = LoweredFlow(
+    FlowShapes = FlowShapes(
+      Shapes(World)
+      & Shape = Shape(WitShape & Arms = (Skipped(Arms(WitShape) & 1) then Taken(Arms(WitShape) & 1)))
+    )
+    & ImportName
+    & Context
+    & Draft
+  )
+    when ImportedInterface != "$root" & Tag(ImportName) != ("" | "resource-drop" | "task-return")
+  LoweredImport = LoweredReturn(
+    ImportShape = KeyShape(
+      Shapes(World)
+      & TypeKey = "{Substring(Text(ImportedInterface) & From = 9 & To = Length(ImportedInterface))}#{
+          FunctionName(ImportName)
+        }"
+    )
+    & Context
+    & Draft
+  )
+    when ImportedInterface != "$root" & Tag(ImportName) = "task-return"
+  LoweredImport = WithCoreFunction(
+    Body = "03{
+      LebHex(
+        Int = Index(
+          TypeKey = "{ImportedInterface}.{FunctionName(ImportName)}"
+          & TypeIndexes(TypeTable(Draft))
+        )
+      )
+    }"
+    & Draft
+  )
+    when ImportedInterface != "$root" & Tag(ImportName) = "resource-drop"
+  LoweredImport = WithCoreFunction(Body = RootHex(ImportName) & Draft)
+    when ImportedInterface = "$root"
+  WitShape = KeyShape(Shapes(World) & TypeKey = "{ImportedInterface}#{FunctionName(ImportName)}")
+
+Draft & ImportName & ImportedInterface -> LoweredCall
+  FunctionAlias = WithSection(
+    Body = "010100{
+      LebHex(Int = InstanceIndex(Instances(Draft) & InterfaceName = Text(ImportedInterface)))
+    }{NameHex(Text = Text(FunctionName(ImportName)))}"
+    & SectionId = "06"
+    & Draft
+  )
+  LoweredCall = WithCoreFunction(
+    Body = "0100{LebHex(Int = FunctionCount(Draft))}{OptionsHex(ImportName)}"
+    & Draft = Draft(FunctionAlias & FunctionCount = FunctionCount(Draft) + 1)
+  )
+
+Draft & ImportedInterface & Imports & World -> LinkedImports
+  ImportRows = Folded(
+    Imports
+    & Rows(Body = "" & Index = CoreFunctionCount(Draft))
+    & (Rows & Text -> Rows
+        = WithRow(
+            Rows
+            & RowKind = "00"
+            & RowName = Text(ImportName(Import = Text))
+            & RowPrefix = ""
+          )
+      )
+  )
+  LinkedImports = WithSection(
+    Body = "0101{LebHex(Int = Length(Imports))}{Body(ImportRows)}"
+    & Draft = WithImports
+    & SectionId = "02"
+  )
+  WithImports = Folded(
+    Imports
+    & Draft
+    & (Draft & Text -> Draft
+        = LoweredImport(ImportedInterface & ImportName(Import = Text) & World & Draft)
+      )
+  )
+
+ImportName -> IsAsync
+  IsAsync = StartsWith(Text(ImportName) & "[async-lower]")
+
+ImportName -> OptionsHex
+  OptionsHex = "030003000400" when IsAsync(ImportName) = False
+  OptionsHex = "04000300040006" when IsAsync(ImportName)
+
+ImportName -> RootHex
+  RootHex = ""
+    when ImportName
+      != ("[subtask-drop]"
+            | "[waitable-join]"
+            | "[waitable-set-drop]"
+            | "[waitable-set-new]"
+            | "[waitable-set-wait]")
+  RootHex = "0d" when ImportName = "[subtask-drop]"
+  RootHex = "1f" when ImportName = "[waitable-set-new]"
+  RootHex = "200000" when ImportName = "[waitable-set-wait]"
+  RootHex = "22" when ImportName = "[waitable-set-drop]"
+  RootHex = "23" when ImportName = "[waitable-join]"
+
+ImportRows = Rows
+ImportShape = Shape
+ImportedInterface = InterfaceName
+InstanceIndex = Int
+
+Instances & InterfaceName -> InstanceIndex
+  InstanceIndex = 0 when First(Instances) = Nothing
+  InstanceIndex = 0 when First(Instances) = Text & Text = InterfaceName
+  InstanceIndex = InstanceIndex(Instances = Skipped(Instances & 1) & InterfaceName) + 1
+    when First(Instances) = Text & Text != InterfaceName
+
+IsAsync = Bool
+LinkedImports = Draft
+LoweredCall = Draft
+LoweredFlow = Draft
+LoweredImport = Draft
+LoweredReturn = Draft
+OptionsHex = Text
+RootHex = Text

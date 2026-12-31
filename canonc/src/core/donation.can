@@ -1,6 +1,6 @@
 Asked & Called & Node & Word from written
-Beneath & Glossary & Head & IsAny & IsStated & Kind & Known & Manner & Root & Simple & Title & Wanted & Within from kinds
 Expr from canonc
+Glossary & Head & InnerKinds & IsLetter & IsStated & Kind & Known & Manner & Root & Simple & Title & Underlying & Wanted from kinds
 State & Telling from decision
 
 Bequest = Kind
@@ -69,22 +69,22 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Node & Setting & Wanted -> Mo
 
 Cradle & Expr & IsSole & IsVying & Kind & Manner & Setting & Wanted -> Course
   Course = "asis"
-    when IsKept & IsLoosely = False & IsNaming = False & IsParted = False & Manner = Outright
+    when IsKept & IsLoosely = False & IsNaming = False & IsParted = False & Manner = AsIs
   Course = "asis" when IsLoosely
-  Course = "climbs" when IsLoosely = False & IsNaming = False & Manner = Climbing
+  Course = "climbs" when IsLoosely = False & IsNaming = False & Manner = ThroughSuccess
   Course = "coerced"
-    when IsKept = False & IsLoosely = False & IsNaming = False & IsParted = False & Manner = Outright
-  Course = "coerced" when IsLoosely = False & IsNaming = False & Manner = Naming
+    when IsKept = False & IsLoosely = False & IsNaming = False & IsParted = False & Manner = AsIs
+  Course = "coerced" when IsLoosely = False & IsNaming = False & Manner = ByRoot
   Course = "name" when IsLoosely = False & IsNaming
-  Course = "part" when IsLoosely = False & IsNaming = False & IsParted = True & Manner = Outright
+  Course = "part" when IsLoosely = False & IsNaming = False & IsParted = True & Manner = AsIs
   IsKept
     = (IsCase(Kind & Setting & Wanted) = False
          & IsSeveral(Glossary(Setting) & Kind = Wanted) = False)
   IsLoosely
-    = (Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)) & Manner = Naming)
+    = (Cradle != 0 & IsBodied(Glossary(Setting) & Kind(Wanted)) & Manner = ByRoot)
         | (Head(Kind = Root(Glossary(Setting) & Kind)) != ""
-             & IsAny(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind))))
-             & IsLaw(Setting) = False)
+             & IsLaw(Setting) = False
+             & IsLetter(Title = Title(Head(Kind = Root(Glossary(Setting) & Kind)))))
   IsNaming
     = (IsSole = False
          & IsWritten(Expr & Setting)
@@ -92,9 +92,9 @@ Cradle & Expr & IsSole & IsVying & Kind & Manner & Setting & Wanted -> Course
   IsParted
     = (Head(Kind = Wanted) != ""
          & Head(Kind) != Head(Kind = Wanted)
-         & IsAny(Title = Title(Head(Kind = Wanted))) = False
+         & IsLetter(Title = Title(Head(Kind = Wanted))) = False
          & IsVying
-         & Length(Within(Kind(Wanted))) = 0)
+         & Length(InnerKinds(Kind(Wanted))) = 0)
 
 Cradle & Glossary & Node & Wanted -> IsPlainest
   IsPlainest
@@ -107,9 +107,9 @@ Endorsed = Valued
 
 Glossary & Kind -> IsBodied
   IsBodied
-    = (Beneath(Glossary & Kind) != Kind
-         & Head(Kind = Beneath(Glossary & Kind)) != ""
-         & IsAny(Title = Title(Head(Kind = Beneath(Glossary & Kind)))))
+    = (Head(Kind = Underlying(Glossary & Kind)) != ""
+         & IsLetter(Title = Title(Head(Kind = Underlying(Glossary & Kind))))
+         & Underlying(Glossary & Kind) != Kind)
 
 IsBodied = Bool
 IsNaming = Bool

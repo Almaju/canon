@@ -1,0 +1,21 @@
+Measurand & Measure & Operator from written
+
+ArithmeticKind = Kind
+
+Glossary & LeftKind & Operator & RightKind -> ArithmeticKind
+  ArithmeticKind = NumberKind(Glossary & Kind = LeftKind) when IsScaling = False
+  ArithmeticKind = NumberKind(Glossary & Kind = RightKind) when IsScaling
+  IsScaling
+    = (Head(Kind = MeasureKind(Glossary & Kind = LeftKind)) = ("" | "Share")
+         & MeasureKind(Glossary & Kind = RightKind) != Unknown
+         & Operator = "*")
+
+IsScaling = Bool
+LeftKind = Kind
+
+Measure -> UnitKind
+  UnitKind = Simple(Title(Measurand(Measure))) when Measurand(Measure) != ""
+  UnitKind = Unknown when Measurand(Measure) = ""
+
+RightKind = Kind
+UnitKind = Kind

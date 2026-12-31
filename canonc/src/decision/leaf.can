@@ -1,4 +1,4 @@
-Applied & Cases & Foremost & Glossary & Kind & Kinds & Known & Outcomes & Parts & Pass & Passing & Root & Title from kinds
+Applied & Cases & FirstKind & Glossary & Kind & Kinds & Known & Mapping & Outcomes & Parts & Pass & Root & Title from kinds
 Body from canonc
 Enclosed & Setting & Traces & Which & Worded from core
 Fault & Head & Node & Nodes & World from written
@@ -9,10 +9,10 @@ Casts & Decision & Setting & State & Winners -> Closed | Fault
     when First(Winners) = Winner & Role(Winner) = Slot
   Closed = Ensuing(Decision & Sequel = Relayed(Casts & Setting & State))
     when First(Winners) = Nothing
-      & Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting))) != Nil
+      & Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting))) != Nil
   Closed = Silent(Decision & Setting)
     when First(Winners) = Nothing
-      & Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting))) = Nil
+      & Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting))) = Nil
 
 Casts & Glossary & Nodes & State -> Unsettled | Nothing
   Unsettled = Awaited when Awaited(Casts & Glossary & Node & State) = Awaited & First(Nodes) = Node

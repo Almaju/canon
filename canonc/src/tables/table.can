@@ -1,4 +1,4 @@
-Entrances & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Title from kinds
+FirstKind & Glossary & Head & InputKinds & Kind & Kinds & Known & Pass & Title from kinds
 
 Fields = List(Kind)
 
@@ -9,7 +9,7 @@ Glossary & Kinds -> Table | Nothing
     when First(Kinds) = Kind & Table(Glossary & Title = Title(Head(Kind))) = Table
 
 Glossary & Title -> Fields
-  Fields = Entrances(Passage(Pass))
+  Fields = InputKinds(Passage(Pass))
     when First(Passes(Known(Title = "Put0{Title}" & Vocabulary(Glossary)))) = Pass
   Fields = List() when First(Passes(Known(Title = "Put0{Title}" & Vocabulary(Glossary)))) = Nothing
 
@@ -17,8 +17,8 @@ Glossary & Title -> Table | Nothing
   Fields = Fields(Glossary & Title)
   Nothing when Length(Fields) != 3
   Table = Table(
-    Key = Text(Head(Kind = Foremost(Kinds = Fields)))
-    & Row = Text(Head(Kind = Foremost(Kinds = Skipped(Fields & 1))))
+    Key = Text(Head(Kind = FirstKind(Kinds = Fields)))
+    & Row = Text(Head(Kind = FirstKind(Kinds = Skipped(Fields & 1))))
     & Title
   )
     when Length(Fields) = 3

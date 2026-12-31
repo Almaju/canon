@@ -1,7 +1,7 @@
 Acts & Arithmetic & Asked & Called & Change & Choice & Comparison & Condition & Contrary & Datum & Decimal & Emptied & Fact & Head & Law & Left & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Reverse & Right & Sequence & Side & Sides & Subject & Table & Together & Whole & Word from written
 Arguments & Body & Expr from canonc
 Coerced & Goal & IsFactual & Piped & Principal & Setting & Traces & Worded from core
-Foremost & Glossary & Head & Inferences & Inferred & Kind & Kinds & Root & Scope & Simple & Takers & Title from kinds
+FirstKind & Glossary & Head & Inferences & Inferred & Kind & Kinds & Root & Scope & Simple & Takers & Title from kinds
 
 Assent = Text
 Asserting = Coerced
@@ -188,7 +188,7 @@ Object & Operator & Setting & State & Subject -> Balanced
   Inferences = Inferences(Glossary(Setting) & Nodes = (Node(Subject) then Node(Object)) & Scope(State))
   IsScalar
     = (IsWhole(Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title = "Same")) = False
-           & kinds.Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds(Inferences))))
+           & kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds(Inferences))))
                = ("Float" | "Int" | "Text"))
         | IsLaw(Setting)
 

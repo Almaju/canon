@@ -1,4 +1,4 @@
-Answering & Head & IsAny & Kind & Title from kinds
+AnswerName & Head & IsLetter & Kind & Title from kinds
 Choice & Declared & Fault & Item & Items & Message & Named & Node & Parameters & Passage & Word from written
 
 Ambiguity = Message | Nothing
@@ -10,7 +10,7 @@ Declared & Items -> Homonym
 Declared & Items -> IsAnswered
   IsAnswered = Contains(
     Contained = Named(Declared)
-    & List(Passages(Items) & (Passage -> Text = Answering(Passage)))
+    & List(Passages(Items) & (Passage -> Text = AnswerName(Passage)))
   )
 
 Declared & Items -> IsRedeclared
@@ -45,16 +45,16 @@ Denominations & IsAnswered & Named & Parameters -> Ambiguity
 Denominations & IsAnswered & Named -> Usurped
   Usurped = "`{Named}` is an operation of the library: give this type another name"
     when IsAnswered = False
-      & IsAny(Title(Named)) = False
+      & IsLetter(Title(Named)) = False
       & IsOperating(Title(Named))
       & Operational(Denominations) = Nothing
   Usurped = "`{Named}` is any type: give this type another name"
-    when IsAny(Title(Named)) & Operational(Denominations) = Nothing
+    when IsLetter(Title(Named)) & Operational(Denominations) = Nothing
   Usurped = "`{Operational}` is an operation of the library: give this case another name"
     when Operational(Denominations) = Operational
   Usurped = Nothing
     when (IsAnswered | IsOperating(Title(Named)) = False)
-      & IsAny(Title(Named)) = False
+      & IsLetter(Title(Named)) = False
       & Operational(Denominations) = Nothing
 
 Denominations -> Encore

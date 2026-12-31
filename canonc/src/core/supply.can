@@ -1,5 +1,5 @@
 Arguments & Expr from canonc
-Foremost & Glossary & Kind & Kinds & Title from kinds
+FirstKind & Glossary & Kind & Kinds & Title from kinds
 
 Arguments & Title -> Sending
   Sending = Built(Arguments = List() & Title) when First(Arguments) = Nothing
@@ -17,7 +17,7 @@ Gleaned = Valued
 Gleaning = Traces
 
 Glossary & Kind -> Certain
-  Certain = Foremost(Kinds = Possibilities(Glossary & Kind)) when IsSeveral(Glossary & Kind)
+  Certain = FirstKind(Kinds = Possibilities(Glossary & Kind)) when IsSeveral(Glossary & Kind)
   Certain = Kind when IsSeveral(Glossary & Kind) = False
 
 Plainly = Valued

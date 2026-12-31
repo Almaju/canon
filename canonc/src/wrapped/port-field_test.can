@@ -1,6 +1,0 @@
-FlowHex(PortTag = "stream-write-0") = "10"
-FlowNth(PortTag = "future-drop-readable-1") = 2
-PortLeaf(PortField = "[async-lower][stream-write-0]write-via-stream") = "write-via-stream"
-PortLeaf(PortField = "[method]fields.append") = "[method]fields.append"
-PortTag(PortField = "[async-lower][stream-write-0]write-via-stream") = "stream-write-0"
-PortTag(PortField = "[method]fields.append") = ""

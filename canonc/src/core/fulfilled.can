@@ -1,4 +1,4 @@
-Answered & Answering & Beneath & Entrances & Glossary & IsEntry & Kind & Kinds & Title from kinds
+AnswerKind & AnswerName & Glossary & InputKinds & IsEntry & Kind & Kinds & Title & Underlying from kinds
 Arrow & Body & Expr & Inputs & Item & Operand & Operation & Parameters & Quoted & Signature & Steps & Type & Typedef from canonc
 Casts & Decision & State from decision
 Fault & Message & Named & Node & Passage from written
@@ -38,16 +38,16 @@ Glossary & IsMethodical & Passage -> Fulfilled
         & IsLaw = False
         & IsProperty = False
         & IsTelling(Glossary & Passage)
-        & Title = Answering(Passage)
+        & Title = AnswerName(Passage)
       )
   )
     when Bonding(Passage) = "" & IsIdle(Passage) = False
   Headed = Headed(Glossary & IsMethodical & Passage)
 
 Glossary & IsMethodical & Passage -> Mandate
-  Mandate = Beneath(Glossary & Kind = Answered(Passage)) then Skipped(Quest(Passage) & 1)
-    when Answering(Passage) != "Order" & IsMethodical
-  Mandate = Quest(Passage) when Answering(Passage) = "Order" | IsMethodical = False
+  Mandate = Quest(Passage) when AnswerName(Passage) = "Order" | IsMethodical = False
+  Mandate = Underlying(Glossary & Kind = AnswerKind(Passage)) then Skipped(Quest(Passage) & 1)
+    when AnswerName(Passage) != "Order" & IsMethodical
 
 Glossary & Passage & Traces -> Abrupt
   Abrupt = List(
@@ -76,14 +76,14 @@ Glossary & Passage -> Hooked
   Hooked = Signature(
     Arrow = Arrow(
       Body = List()
-      & Inputs = List(Entrances(Passage) & (Kind -> Type = Shaped(Kind)))
+      & Inputs = List(InputKinds(Passage) & (Kind -> Type = Shaped(Kind)))
       & Parameters = List()
       & Type = Returning(Glossary & IsMethodical = False & Passage)
     )
     & Named = Moniker
     & Operation = False
   )
-  Moniker = Answering(Passage) when Naturally(Passage) = "new"
+  Moniker = AnswerName(Passage) when Naturally(Passage) = "new"
   Moniker = Naturally(Passage) when Naturally(Passage) != "new"
 
 Glossary & Trace -> IsShowing

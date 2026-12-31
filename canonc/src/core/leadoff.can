@@ -1,4 +1,4 @@
-Answering & Assigned & Chain & Entrances & Filling & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Sought & Title from kinds
+AnswerName & Assignment & Chain & Filling & FirstKind & Glossary & Head & InputKinds & Kind & Kinds & Known & Pass & Title & WantedKinds from kinds
 Node & Nodes & Passage from written
 
 Berthing = Int
@@ -35,9 +35,10 @@ Glossary & Kind & Kinds -> IsNamesake
 Glossary & Kinds & Passage -> Crowded
   Crowded = List(
     Filtered(
-      Passes(Known(Title = Title(Answering(Passage)) & Vocabulary(Glossary)))
-      & (Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass))) != Unfilled
-           & Entrances(Passage(Pass)) != Entrances(Passage))
+      Passes(Known(Title = Title(AnswerName(Passage)) & Vocabulary(Glossary)))
+      & (Assignment(Glossary & Offered = Kinds & WantedKinds = InputKinds(Passage(Pass)))
+             != Unfilled
+           & InputKinds(Passage(Pass)) != InputKinds(Passage))
     )
     & (Pass -> Captions = Captions(Passage(Pass)))
   )
@@ -69,7 +70,7 @@ Kinds & Passage & Setting -> Contenders
 Kinds & Passage & Setting -> Leadoff
   Leadoff = Berthing(Flags = Marks) when At(Marks & Preferred) != True | Preferred = 0
   Leadoff = Preferred when At(Marks & Preferred) = True & Preferred != 0
-  Marks = Marks(IsLaw(Setting) & Kinds = Entrances(Passage))
+  Marks = Marks(IsLaw(Setting) & Kinds = InputKinds(Passage))
   Preferred = Preferred(Kinds & Passage & Setting)
 
 Kinds & Passage & Setting -> Preferred
@@ -88,7 +89,7 @@ Kinds & Passage & Setting -> Preferred
     Places = (Owning
        then Hooking(Passage & Setting)
        then Opened(
-              Berthing = Kinship(Glossary(Setting) & Kinds = Entrances(Passage))
+              Berthing = Kinship(Glossary(Setting) & Kinds = InputKinds(Passage))
               & Passage
               & Setting
             ))
@@ -114,7 +115,7 @@ Passage & Setting -> Hooking
 Passage & Setting -> Regained
   Changing = Berthing(Flags = List(Captions(Passage) & (Text -> Bool = Contains(Contained = Text & Endings))))
   Endings = List(
-    Chain(Glossary(Setting) & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
+    Chain(Glossary(Setting) & Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage))))
     & (Kind -> Text = Head(Kind))
   )
   Regained = Changing when Heralding(Glossary(Setting) & Passage) != 0

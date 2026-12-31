@@ -3,18 +3,21 @@ Joint & Mark & Texts from written
 LibraryText from shipping
 
 Code & LibraryText -> ModulesAnswer
-  ExportPorts = Filtered(ExportLines(Code) & StartsWith(Text & "[callback]") = False)
-  ModulesAnswer = "{Sleeved(Text = Hexed(Code))}{Sleeved(Text = Joint(Mark = " " & Texts = WitHomes))}{
-    Sleeved(Text = PortSheets(Texts = PortLines(Code)))
-  }{Sleeved(Text = PortSheets(Texts = ExportPorts))}{Sleeved(Text(LibraryText))}"
-  WitHomes
-    = Filtered(ImportHomes(ImportPorts = PortLines(Code)) & IsWitHome(PortHome = Text))
-        then ExportHomes(ExportPorts)
+  Exports = Filtered(ExportLines(Code) & StartsWith(Text & "[callback]") = False)
+  ModulesAnswer = "{Sleeved(Text = Hexed(Code))}{Sleeved(Text = Joint(Mark = " " & Texts = WitInterfaces))}{
+    Sleeved(Text = PackedTexts(Texts = ImportLines(Code)))
+  }{Sleeved(Text = PackedTexts(Texts = Exports))}{Sleeved(Text(LibraryText))}"
+  WitInterfaces
+    = Filtered(
+          ImportedInterfaces(Imports = ImportLines(Code))
+          & IsWitInterface(ImportInterface = Text)
+        )
+        then ExportedInterfaces(Exports)
 
 ModulesAnswer = Text
-PortSheets = Text
+PackedTexts = Text
 
-Texts -> PortSheets
-  PortSheets = Joint(Mark = "" & Texts = List(Texts & (Text -> Text = Text(Sleeved))))
+Texts -> PackedTexts
+  PackedTexts = Joint(Mark = "" & Texts = List(Texts & (Text -> Text = Text(Sleeved))))
 
-WitHomes = List(Text)
+WitInterfaces = List(Text)

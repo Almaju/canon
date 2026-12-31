@@ -1,6 +1,6 @@
 Arguments & Expr from canonc
 Asked & Joint & Mark & Message & Node & Nodes & Quoted & Sequence & Texts & Word from written
-Asking & Each & Foremost & Glossary & Head & Inferences & IsAny & IsStated & Kind & Kinds & Known & Scope & Simple & Spelled & Title & Wanted from kinds
+FirstKind & Glossary & Head & Inferences & IsLetter & IsStated & Kind & KindText & Kinds & Known & PerItem & Scope & Simple & Success & Title & Wanted from kinds
 State from decision
 
 Embodied = Valued
@@ -9,44 +9,44 @@ Embryo = Valued
 Glossary & Kinds & Title -> Lament
   Known = Known(Title & Vocabulary(Glossary))
   Lament = "`{Title}` is not known here"
-    when IsAny(Title) = False & IsStated(Known) = False & Length(Passes(Known)) = 0
+    when IsLetter(Title) = False & IsStated(Known) = False & Length(Passes(Known)) = 0
   Lament = "nothing gives a `{Title}` from {
-    Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{Spelled(Kind)}`")))
+    Joint(Mark = " and " & Texts = List(Kinds & (Kind -> Text = "`{KindText(Kind)}`")))
   }{Givers(Glossary & Kinds & Title)}"
-    when IsAny(Title) | IsStated(Known) | Length(Passes(Known)) != 0
+    when IsLetter(Title) | IsStated(Known) | Length(Passes(Known)) != 0
 
 IsTyping = Bool
 
 Kind & Node & Nodes & Setting & State & Title -> Sundry
   Bestowed = Bestowed(Node = Lone(Nodes) & Setting & State & Wanted = Simple(Title))
-  Each = Each(
+  IsTyping = IsEntitled(Glossary(Setting) & Kind = Simple(Title)) | IsFree(State)
+  PerItem = List() when Length(Nodes) != 1
+  PerItem = PerItem(
     Glossary(Setting)
-    & Kind = Asking(Foremost(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State)))))
+    & Kind = Success(FirstKind(Kinds(Inferences(Glossary(Setting) & Nodes & Scope(State)))))
     & Title
   )
     when Length(Nodes) = 1
-  Each = List() when Length(Nodes) != 1
-  IsTyping = IsEntitled(Glossary(Setting) & Kind = Simple(Title)) | IsFree(State)
   Sundry = Apiece(
-    Kind = Foremost(Kinds = Each)
+    Kind = FirstKind(Kinds = PerItem)
     & Node = Lone(Nodes)
     & Setting
     & State
     & Title
     & Wanted = Kind
   )
-    when Length(Each) != 0
+    when Length(PerItem) != 0
   Sundry = Embodied(Kind & Node = Lone(Nodes) & Setting & State & Title)
     when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False
       & IsTyping
-      & Length(Each) = 0
       & Length(Nodes) = 1
+      & Length(PerItem) = 0
   Sundry = Vagrant(Kind & Node & Nodes & Setting & State & Title)
     when ((IsSeveral(Glossary(Setting) & Kind = Simple(Title)) = False & IsTyping = False)
          | Length(Nodes) != 1)
-      & Length(Each) = 0
+      & Length(PerItem) = 0
   Sundry = Valued(Bestowed & Kind)
-    when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) & Length(Each) = 0 & Length(Nodes) = 1
+    when IsSeveral(Glossary(Setting) & Kind = Simple(Title)) & Length(Nodes) = 1 & Length(PerItem) = 0
 
 Kind & Node & Nodes & Setting & State & Title -> Vagrant
   Supply = List(Nodes & (Node -> Valued = Principal(Node & Setting & State)))

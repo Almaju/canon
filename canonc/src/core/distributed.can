@@ -1,4 +1,4 @@
-Applied & Head & Kind & Kinds & Member & Title & Wanted from kinds
+Applied & Head & ItemKind & Kind & Kinds & Title & Wanted from kinds
 Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps from canonc
 Node from written
 
@@ -29,7 +29,7 @@ Expr & Kind & Node & Setting & Wanted -> Distributed
     when IsScattering(Kind = Grain & Setting & Wanted = Quarried)
   Distributed = Valued(Expr & Kind & Traces = List())
     when IsScattering(Kind = Grain & Setting & Wanted = Quarried) = False
-  Grain = Member(Glossary(Setting) & Kind)
+  Grain = ItemKind(Glossary(Setting) & Kind)
   Granular = Coerced(
     Expr = Worded(Title = Cored(Title = Title(Head(Kind = Grain))))
     & Kind = Grain
@@ -37,7 +37,7 @@ Expr & Kind & Node & Setting & Wanted -> Distributed
     & Setting
     & Wanted = Quarried
   )
-  Quarried = Member(Glossary(Setting) & Kind = Wanted)
+  Quarried = ItemKind(Glossary(Setting) & Kind = Wanted)
 
 Grain = Kind
 Granular = Coerced

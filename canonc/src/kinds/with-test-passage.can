@@ -1,0 +1,75 @@
+Acts & Answers & Asked & Bounds & Choice & Comparison & Condition & Fact & Inputs & Law & Laws & Meaning & Node & Nodes & Passage & Together & Word & World from written
+
+Asked & Glossary & Scope -> WithTestPassage
+  WithTestPassage = Asked
+    when Length(Nodes(Asked)) != 2 | TakesTest(Glossary & Title(Word(Asked))) = False
+  WithTestPassage = Asked(Asked & Nodes = WithTests(Glossary & Nodes(Asked) & Scope))
+    when Length(Nodes(Asked)) = 2 & TakesTest(Glossary & Title(Word(Asked)))
+
+Glossary & Kind -> IsMapping
+  IsMapping = (Root(Glossary & Kind) = Mapping)
+
+Glossary & Kind -> IsTest
+  IsTest = (Head(Kind = Root(Glossary & Kind = OutputKind(Mapping))) = "Bool")
+    when Root(Glossary & Kind) = Mapping
+  IsTest = False when Root(Glossary & Kind) != Mapping
+
+Glossary & Node & Scope -> IsQuestion
+  IsQuestion = (Head(Kind = Root(Glossary & Kind = Inferred(Glossary & Node & Scope))) = "Bool")
+    when Node = (Asked | Word)
+  IsQuestion = False when Node != (Asked | Choice | Comparison | Together | Word)
+  IsQuestion = True when Node = (Choice | Comparison | Together)
+
+Glossary & Nodes & Scope -> WithTests
+  ItemName = Folded(
+    Inferences(Glossary & Nodes & Scope)
+    & ItemName = ""
+    & (ItemName & Kind -> ItemName
+        ItemName = ItemName when Head(Kind = ItemKind(Glossary & Kind)) = ""
+        ItemName = Title(Head(Kind = ItemKind(Glossary & Kind)))
+          when Head(Kind = ItemKind(Glossary & Kind)) != ""
+      )
+  )
+  WithTests = List(
+    Nodes
+    & (Node -> Node
+        Node = Node when IsQuestion(Glossary & Node & Scope) = False | ItemName = ""
+        Node = TestPassage(ItemName & Node)
+          when IsQuestion(Glossary & Node & Scope) & ItemName != ""
+      )
+  )
+
+Glossary & Title -> TakesTest
+  TakesTest
+    = (Length(
+           Filtered(
+             TestTakers
+             & Length(Filtered(Kind(Nodes = Inputs(Passage(Pass))) & IsTest(Glossary & Kind))) = 1
+           )
+         ) = 1
+         & Length(TestTakers) = 1)
+  TestTakers = Filtered(
+    Passes(Known(Title & Vocabulary(Glossary)))
+    & (Length(Filtered(Kind(Nodes = Inputs(Passage(Pass))) & IsMapping(Glossary & Kind))) = 1
+         & Length(Inputs(Passage(Pass))) = 2)
+  )
+
+IsMapping = Bool
+IsQuestion = Bool
+IsTest = Bool
+ItemName = Title
+
+ItemName & Node -> TestPassage
+  TestPassage = Passage(
+    Answers = List(Word("Bool"))
+    & Bounds = List()
+    & Inputs = List(Word(Text(ItemName)))
+    & Laws = List(Law(Acts = False & Condition = Nothing & Fact = Word("Bool") & Meaning = Node))
+    & World = List()
+  )
+
+TakesTest = Bool
+TestPassage = Passage
+TestTakers = Passes
+WithTestPassage = Asked
+WithTests = List(Node)

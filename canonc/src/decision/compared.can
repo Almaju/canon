@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Hole & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Operator & Passage & Piece & Pieces & Quoted & Sequence & Side & Sides & Subject & Table & Together & Whole & Word & Words from written
-Bounded & Foremost & Glossary & Head & Inferred & IsAny & Kind & Kinds & Lent & Replied & Root & Said & Scope & Spelled & Title from kinds
+FirstKind & Glossary & Head & Inferred & IsLetter & Kind & KindText & Kinds & LetterKind & PartOf & Replied & Root & Said & Scope & Title from kinds
 
 Any = Verdict
 Compared = Verdict
@@ -56,7 +56,7 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
     & Node = Object
   )
     when Object = Change & Operator(Change) = "without"
-  Fault = Fault(Message = "a `{Spelled(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
+  Fault = Fault(Message = "a `{KindText(Kind)}` is never `{Flat(Node = Object)}`" & Node = Object)
     when Faring(Glossary & Kind & Node = Subject & Quarry = Kind(Node = Object) & State) = Nothing
       & IsNever(Glossary & Kind & Object & State)
       & IsTyped(Node = Object & State)
@@ -76,14 +76,14 @@ Glossary & Kind & Object & State & Subject -> Matched | Fault
 
 Glossary & Kind & Object & State -> IsNever
   IsNever
-    = (IsAny(Title = Title(kinds.Head(Kind))) = False
-         & IsLoose(State) = False
+    = (IsLenient(State) = False
+         & IsLetter(Title = Title(kinds.Head(Kind))) = False
          & Said(Glossary & Scope(State) & Title = Title(written.Head(Node = Object))) = Constant
          & kinds.Head(Kind) != ""
          & written.Head(Node = Object) != "")
 
 Glossary & Kind & State -> Prevailing
-  Prevailing = Foremost(Kinds = Opted)
+  Prevailing = FirstKind(Kinds = Opted)
     when IsClimbing(Glossary & Kinds = Opted & State) & Opted(Glossary & Kind) = Opted
   Prevailing = Kind
     when IsClimbing(Glossary & Kinds = Opted & State) = False & Opted(Glossary & Kind) = Opted

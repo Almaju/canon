@@ -1,0 +1,25 @@
+JoinedKinds = Text
+
+Kind -> KindText
+  KindText = "?" when Kind = Unknown
+  KindText = "Nothing" when Kind = Nil
+  KindText = "{KindText(Kind = InputKind(Mapping))} -> {KindText(Kind = OutputKind(Mapping))}"
+    when Kind = Mapping
+  KindText = "{Title(Applied)}({JoinedKinds(Kinds(Applied) & Sign = " & ")})"
+    when Kind = Applied & Length(Kinds(Applied)) != 0
+  KindText = JoinedKinds(Kinds = InnerKinds(Kind) & Sign = " & ") when Kind = Parts
+  KindText = JoinedKinds(Kinds = InnerKinds(Kind) & Sign = " | ") when Kind = (Cases | Outcomes)
+  KindText = Title(Applied) when Kind = Applied & Length(Kinds(Applied)) = 0
+
+KindText = Text
+
+Kinds & Sign -> JoinedKinds
+  JoinedKinds = "" when First(Kinds) = Nothing
+  JoinedKinds = Folded(
+    Skipped(Kinds & 1)
+    & JoinedKinds = KindText(Kind)
+    & (JoinedKinds & Kind -> JoinedKinds = "{JoinedKinds}{Sign}{KindText(Kind)}")
+  )
+    when First(Kinds) = Kind
+
+Sign = Text

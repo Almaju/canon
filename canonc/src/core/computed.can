@@ -1,6 +1,6 @@
-Addend & Augend & Glossary & Head & Inferred & Kind & Label & Reckoned & Scope & Sized & Title from kinds
 Arguments & Expr from canonc
 Arithmetic & Fault & Message & Node & Operator from written
+ArithmeticKind & Glossary & Head & Inferred & Kind & Label & LeftKind & MeasureKind & RightKind & Scope & Title from kinds
 Mismatch & State from decision
 
 Addition = Valued
@@ -11,7 +11,7 @@ Arithmetic & Glossary & Scope -> Miscount | Nothing
   Miscount = Fault(Message = "a share of a share is not counted" & Node = Arithmetic)
     when Multiplicand = "Share" & Multiplier = "Share" & Operator(Arithmetic) = "*"
   Miscount = Mismatch(
-    Augend = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
+    LeftKind = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
     & Glossary
     & Label = "`{Operator(Arithmetic)}`"
     & Left(Arithmetic)
@@ -68,9 +68,9 @@ Arithmetic & Setting & State -> Computed
       & Miscount(Arithmetic & Glossary(Setting) & Scope(State)) = Nothing
       & Multiplicand = "Share"
   IsPortion = (Multiplicand != "" & Multiplier != "" & Operator(Arithmetic) = "*")
-  Kind = Reckoned(
-    Addend = Inferred(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
-    & Augend = Inferred(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
+  Kind = ArithmeticKind(
+    LeftKind = Inferred(Glossary(Setting) & Node = Left(Arithmetic) & Scope(State))
+    & RightKind = Inferred(Glossary(Setting) & Node = Right(Arithmetic) & Scope(State))
     & Glossary(Setting)
     & Operator(Arithmetic)
   )
@@ -98,7 +98,7 @@ Entirety & Fraction & Kind & Node & Setting & State -> Portioned
   Remained = Relabelled(Expr(Principal) & Node & Offered = List() & Setting & Title = "Int")
 
 Expr & Kind & Node & Setting & Traces -> Metred
-  Gauge = Head(Kind = Sized(Glossary(Setting) & Kind))
+  Gauge = Head(Kind = MeasureKind(Glossary(Setting) & Kind))
   Metred = Valued(Expr & Kind & Traces) when Gauge = "" | Head(Kind) != Gauge
   Metred = Valued(Expr(Relabelled) & Kind & Traces = (Traces then Traces(Relabelled)))
     when Gauge != "" & Head(Kind) = Gauge
@@ -109,7 +109,7 @@ Gauge = Text
 Gauging = Text
 
 Glossary & Node & Scope -> Gauging
-  Gauging = Head(Kind = Sized(Glossary & Kind = Inferred(Glossary & Node & Scope)))
+  Gauging = Head(Kind = MeasureKind(Glossary & Kind = Inferred(Glossary & Node & Scope)))
 
 IsPortion = Bool
 Metred = Valued

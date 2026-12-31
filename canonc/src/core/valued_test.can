@@ -1,5 +1,5 @@
 Expanded & Fault & Item & Items & Joint & Law & Mark & Node & Parsed & Passage & Source & Texts & Unread from written
-Glossary & Spelled & Title from kinds
+Glossary & KindText & Title from kinds
 State from decision
 
 Glossary & Item -> Weighing
@@ -40,7 +40,7 @@ Trace -> Heeded
   Heeded = Message(Fault) when Trace = Fault
 
 Valued -> Weighing
-  Weighing = "{Packed(Expr(Valued))} {Spelled(Kind(Valued))} {
+  Weighing = "{Packed(Expr(Valued))} {KindText(Kind(Valued))} {
     Joint(
       Mark = ", "
       & Texts = List(Filtered(Traces(Valued) & Trace != Provenance) & (Trace -> Text = Heeded(Trace)))

@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Markup & Measure & Message & Moment & Named & Node & Nodes & Numbered & Passage & Piece & Quoted & Sequence & Snake & Table & Together & Whole & Word & Words from written
-Components & Foremost & Head & Kind & Kinds & Simple & Title from kinds
+Components & FirstKind & Head & Kind & Kinds & Simple & Title from kinds
 IsType & Key & Row from tables
 
 Borne = Trip
@@ -7,7 +7,7 @@ Carried = Trip
 IsOpened = Bool
 
 Kinds & Title & Trip -> Related | Fault
-  Named = Head(Kind = Foremost(Kinds))
+  Named = Head(Kind = FirstKind(Kinds))
   Related = Related(
     Kinds = Skipped(Kinds & 1)
     & Title

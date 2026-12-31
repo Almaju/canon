@@ -1,9 +1,18 @@
-Applied & Head & IsAny & IsLoose & Kind & Kinds & Scope & Simple & Title & Wanted & Yield from kinds
+Applied & AskedKind & Head & IsLenient & IsLetter & Kind & Kinds & Scope & Simple & Title & Wanted from kinds
 Arguments & Arrow & Body & Expr & Inputs & Operand & Parameters & Steps from canonc
 Bound & IsFree & State from decision
 Message & Node & Nodes & Word from written
 
 Apiece = Valued
+
+AskedKind & Kind & Valued -> Mapping
+  Mapping = Arrow(
+    Body = List(Expr(Valued))
+    & Inputs = List(Shaped(Kind = Unlettered(Kind)))
+    & Parameters = List()
+    & Type = Shaped(Kind = Unlettered(Kind = AskedKind))
+  )
+
 Hailing = Valued
 Inner = State
 
@@ -18,7 +27,7 @@ Kind & Node & Setting & State & Title & Wanted -> Apiece
             Expr(
               Operand = Mapping(
                 Kind
-                & Yield(Glossary(Setting) & Kinds = List(Kind) & Scope(State = Inner) & Title)
+                & AskedKind(Glossary(Setting) & Kinds = List(Kind) & Scope(State = Inner) & Title)
                 & Valued = Hailing
               )
               & Steps = List()
@@ -33,16 +42,8 @@ Kind & Node & Setting & State & Title & Wanted -> Apiece
   )
     when Head(Kind) != ""
   Hailing = Hailed(Node & Nodes = List(Node(Word = Head(Kind))) & Setting & State = Inner & Title)
-  Inner = Bound(Kind & State(IsFree = True & IsLoose = False) & Title(Head(Kind)))
+  Inner = Bound(Kind & State(IsFree = True & IsLenient = False) & Title(Head(Kind)))
   Principal = Principal(Node & Setting & State)
-
-Kind & Valued & Yield -> Mapping
-  Mapping = Arrow(
-    Body = List(Expr(Valued))
-    & Inputs = List(Shaped(Kind = Unlettered(Kind)))
-    & Parameters = List()
-    & Type = Shaped(Kind = Unlettered(Kind = Yield))
-  )
 
 Kind -> Unlettered
   Unlettered = Kind
@@ -50,7 +51,7 @@ Kind -> Unlettered
         Contained = True
         & List(
             Kinds(Applied)
-            & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
+            & (Kind -> Bool = Head(Kind) != "" & IsLetter(Title = Title(Head(Kind))))
           )
       ) = False
       & Kind = Applied
@@ -60,7 +61,7 @@ Kind -> Unlettered
         Contained = True
         & List(
             Kinds(Applied)
-            & (Kind -> Bool = Head(Kind) != "" & IsAny(Title = Title(Head(Kind))))
+            & (Kind -> Bool = Head(Kind) != "" & IsLetter(Title = Title(Head(Kind))))
           )
       )
       & Kind = Applied
