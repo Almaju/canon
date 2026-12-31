@@ -1,12 +1,12 @@
 Agreeing & Built & Climbers & Coerced & Cored & Crafted & Demanded & Destined & Discords & Enclosed & Escaping & Giving & Goal & IsCase & IsSeveral & Metered & Overweight & Possibilities & Presumed & Provided & Raised & Resulting & Setting & Suiting & Trace & Traces & Unescaped & Valued & Which & Worded from core
-Applied & Cases & Chain & Foremost & Glossary & Head & IsAny & Kind & Kinds & Outcomes & Parts & Passing & Simple & Spelled & Title & Wanted from kinds
+Applied & Cases & Chain & FirstKind & Glossary & Head & IsLetter & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Simple & Title & Wanted from kinds
 Arguments & Body & Expr from canonc
 Fault & Head & Law & Message & Node from written
 
 Akin = Int
 
 Climbers & Expr & Node & Setting & Slot & Wanted -> Hoisted
-  Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
+  Coerced = Coerced(Expr = Raised(Expr) & Kind = FirstKind(Kinds = Climbers) & Node & Setting & Wanted)
     when Slot != 1
   Coerced = Coerced(Expr = Raised(Expr) & Traces = List()) when Slot = 1
   Hoisted = Coerced(Coerced & Traces = (List(Trace(Escaping = Climbers)) then Traces(Coerced)))
@@ -83,7 +83,7 @@ Expr & Kind & Node & Setting -> Sidled
       & Kind
       & Node
       & Setting
-      & Wanted = Foremost(Kinds = Skipped(Goal(Setting) & Flank - 1))
+      & Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & Flank - 1))
     )
     & Setting
     & Which = Flank
@@ -101,7 +101,7 @@ Glossary & Kind & Kinds -> Firmness
 
 Glossary & Kind & Wanted -> IsFirm
   IsFirm
-    = (IsAny(Title = Title(kinds.Head(Kind = Wanted))) = False
+    = (IsLetter(Title = Title(kinds.Head(Kind = Wanted))) = False
          & Suiting(Glossary & Kind & Wanted) = "outright")
 
 Glossary & Kind & Wanted -> IsNative
@@ -133,9 +133,9 @@ Kind & Node & Setting & Slot -> Misplaced
     = (Contains(Contained = Kind & Kinds = Skipped(Goal(Setting) & 1))
          & IsLaw(Setting) = False
          & Slot = 1
-         & Suiting(Glossary(Setting) & Kind & Wanted = Foremost(Kinds = Goal(Setting))) = "none")
+         & Suiting(Glossary(Setting) & Kind & Wanted = FirstKind(Kinds = Goal(Setting))) = "none")
   Misplaced = List() when IsElsewhere = False
-  Misplaced = List(Fault(Message = "this answer is another: say it as `{Spelled(Kind)} when …`" & Node))
+  Misplaced = List(Fault(Message = "this answer is another: say it as `{KindText(Kind)} when …`" & Node))
     when IsElsewhere
 
 Kind & Setting -> Flank
@@ -145,7 +145,7 @@ Kind & Setting -> Flank
   Flank = Akin when Akin != 0 & Firm = 0 & IsFitting = False & Rightful = 0
   Flank = Firm when Firm != 0 & Rightful = 0
   Flank = Rightful when Rightful != 0
-  IsFitting = (Suiting(Glossary(Setting) & Kind & Wanted = Foremost(Kinds = Goal(Setting))) != "none")
+  IsFitting = (Suiting(Glossary(Setting) & Kind & Wanted = FirstKind(Kinds = Goal(Setting))) != "none")
   Rightful = Standpoint(Kind & Kinds = Goal(Setting))
 
 Kind & Setting -> IsLawful
@@ -174,7 +174,7 @@ Law & Setting & Slot & State -> Rejoinder
          then Traces(Yielded))
   )
   Retort = Retort(Law & Setting & State & Wanted)
-  Wanted = Foremost(Kinds = Skipped(Goal(Setting) & Slot - 1))
+  Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & Slot - 1))
   Yielded = Yielded(Expr(Retort) & Kind(Retort) & Node = Spot(Law) & Slot & Setting & Wanted)
 
 Law & Setting & State & Wanted -> Retort

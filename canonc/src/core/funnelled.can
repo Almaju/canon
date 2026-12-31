@@ -1,5 +1,5 @@
 Arguments from canonc
-Glossary & Head & Inferred & Kind & Outlet & Root & Scope & Title from kinds
+Glossary & Head & Inferred & Kind & OutputKinds & Root & Scope & Title from kinds
 Node & Nodes from written
 State from decision
 
@@ -22,7 +22,7 @@ Funnelled = Valued
 Glossary & Node & Scope -> Goings
   Going = Inferred(Glossary & Node & Scope)
   Goings = List() when Head(Kind = Going) != ("" | "Each")
-  Goings = Outlet(Root(Glossary & Kind = Going)) when Head(Kind = Going) = ("" | "Each")
+  Goings = OutputKinds(Root(Glossary & Kind = Going)) when Head(Kind = Going) = ("" | "Each")
 
 Glossary & Nodes & Scope -> Entry
   Entry = 1 when Length(Goings(Glossary & Node = Lone(Nodes) & Scope)) != 0

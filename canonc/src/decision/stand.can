@@ -1,4 +1,4 @@
-Applied & Form & Glossary & Head & IsStated & Kind & Known & Root & Spelled & Title from kinds
+Applied & Form & Glossary & Head & IsStated & Kind & KindText & Known & Root & Title from kinds
 Cored & Parted & Worded from core
 Expr from canonc
 
@@ -17,7 +17,7 @@ Glossary & Kind -> IsNicknamed
 IsNicknamed = Bool
 
 Kind & Title -> Nickname
-  Nickname = "{Title}@{Spelled(Kind)}"
+  Nickname = "{Title}@{KindText(Kind)}"
 
 Nickname = Title
 Stand = Expr

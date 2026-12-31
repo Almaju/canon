@@ -1,7 +1,7 @@
 Arm & Body & Expr & Match & Pattern & Patterns & Returned & Step & Type & Types & Variant from canonc
 Built & Coerced & Cored & Crafted & Destined & IsEntitled & Metered & Offered & Overweight & Plain & Relabelled & Resulting & Setting & Shaped & Shelved & Suiting & Traces & Unescaped & Uplifted & Valued & Worded from core
 Fault & Message & Node & Word from written
-Foremost & Glossary & Head & Kind & Kinds & Root & Simple & Spelled & Title & Wanted from kinds
+FirstKind & Glossary & Head & Kind & KindText & Kinds & Root & Simple & Title & Wanted from kinds
 
 Baptism = Decision
 Bystanders = Casts
@@ -123,7 +123,7 @@ Errands = List(Title)
 Furnished = Valued
 
 Glossary & Kind -> Lifted
-  Lifted = Foremost(Kinds = Opted) when Opted(Glossary & Kind) = Opted
+  Lifted = FirstKind(Kinds = Opted) when Opted(Glossary & Kind) = Opted
   Lifted = Kind when Opted(Glossary & Kind) = Nothing
 
 Granted = Decision
@@ -152,8 +152,8 @@ Kind & Node & Setting & Title -> Misnamed
   Misnamed = List(
     Fault(
       Message = "`{Title}` is already a type, a `{
-        Spelled(Kind = Root(Glossary(Setting) & Kind = Simple(Title)))
-      }`, and this is a `{Spelled(Kind)}`: give this value another name"
+        KindText(Kind = Root(Glossary(Setting) & Kind = Simple(Title)))
+      }`, and this is a `{KindText(Kind)}`: give this value another name"
       & Node
     )
   )

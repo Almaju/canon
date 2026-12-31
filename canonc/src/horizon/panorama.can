@@ -1,4 +1,4 @@
-Answered & Answering & Beneath & Distant & Glossary & Kind & Known & Operation & Pass & Passes & Purport & Stated & Title & Vocabulary from kinds
+AnswerKind & AnswerName & DefinedAs & Distant & Glossary & Kind & Known & Operation & Pass & Passes & Stated & Title & Underlying & Vocabulary from kinds
 BareHomes & Berth & Depot & Heard & Holding & Homestead & Index & IsBare & IsQualified & Leadings & Lodging & Marks & Neighbourhood & OwnTitle & Renderings & Sighted & Struck & Titles & Volume & Volumes from loaded
 Briefed & Cored & Operatives & Passages & Staging & Tariff & Tolled from core
 Declared & Example & Item & Items & Nodes & Passage from written
@@ -118,7 +118,10 @@ Compass & Title -> IsContested
     = (IsQualified(Title)
          | IsTinged(
              HomeTable(Panorama(Compass))
-             & NameTinges = NameTinges(TingeBook(Panorama(Compass)) & Title)
+             & NameTinges = NameTinges(
+                 TingeBook(Panorama(Compass))
+                 & TingeKey(HomeTable(Panorama(Compass)) & Title & Volume(Compass))
+               )
              & Volume(Compass)
            )
          | Value(Key = Text(Title) & Quarrels(Panorama(Compass))) != Nothing)
@@ -129,10 +132,10 @@ Compass & Titles & Weft -> Webbed
 Crafts = Map(Text & Bool)
 
 Crafts & Glossary & Passage & Volume -> Operation
-  Operation = Beneath(Glossary & Kind = Answered(Passage))
-    when Value(Key = "{Berth(Volume)} {Cored(Title = Answering(Passage))}" & Map = Crafts) != Nothing
   Operation = Nothing
-    when Value(Key = "{Berth(Volume)} {Cored(Title = Answering(Passage))}" & Map = Crafts) = Nothing
+    when Value(Key = "{Berth(Volume)} {Cored(Title = AnswerName(Passage))}" & Map = Crafts) = Nothing
+  Operation = Underlying(Glossary & Kind = AnswerKind(Passage))
+    when Value(Key = "{Berth(Volume)} {Cored(Title = AnswerName(Passage))}" & Map = Crafts) != Nothing
 
 Crafts & Glossary & Tariff & Vocabulary & Volume -> Enlivened
   Enlivened = Folded(
@@ -140,11 +143,11 @@ Crafts & Glossary & Tariff & Vocabulary & Volume -> Enlivened
     & Vocabulary
     & (Passage & Vocabulary -> Vocabulary
         = Inserted(
-            Key = Title(Answering(Passage))
+            Key = Title(AnswerName(Passage))
             & Map = Vocabulary
             & Value = Known(
-                Known = Known(Title = Title(Answering(Passage)) & Vocabulary)
-                & Passes = (Passes(Known(Title = Title(Answering(Passage)) & Vocabulary))
+                Known = Known(Title = Title(AnswerName(Passage)) & Vocabulary)
+                & Passes = (Passes(Known(Title = Title(AnswerName(Passage)) & Vocabulary))
                      then Pass(Operation(Crafts & Glossary & Passage & Volume) & Passage))
               )
           )
@@ -276,7 +279,7 @@ Depot -> Panorama
             Undertows = Inserted(
               Key = Cored(Title(Named(Declared)))
               & Map = Undertows
-              & Value = Undertow(Known = Known(Passes = List() & Purport = Untold & Stated = Declared))
+              & Value = Undertow(Known = Known(DefinedAs = Unknown & Passes = List() & Stated = Declared))
             )
               when Item = Declared
             Undertows = Undertows when Item != Declared
@@ -323,7 +326,7 @@ Inklings & Passage & Quarrels -> Hinted
         Hinted = Hinted when Value(Key = Text(Title) & Quarrels) = Nothing
       )
   )
-  Voiced = Cored(Title = Answering(Passage))
+  Voiced = Cored(Title = AnswerName(Passage))
 
 Inklings & Title & Voiced -> Broached
   Broached = Inserted(Key = Voiced & Map = Inklings & Value = Marks)
@@ -348,7 +351,7 @@ Items & Title -> Homely
   Homely = Filtered(
     Items
     & (Item -> Bool
-        Bool = (Cored(Title = Answering(Passage)) = Title) when Item = Passage
+        Bool = (Cored(Title = AnswerName(Passage)) = Title) when Item = Passage
         Bool = (Cored(Title(Named(Declared))) = Title) when Item = Declared
         Bool = False when Item = Example
       )

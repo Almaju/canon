@@ -1,10 +1,10 @@
-Applied & Cases & IsAny & Kind & Kinds & Outcomes & Parts & Passing & Title & Within from kinds
+Applied & Cases & InnerKinds & IsLetter & Kind & Kinds & Mapping & Outcomes & Parts & Title from kinds
 
 Kind -> Letters
-  Letters = Lettering(Kinds = Within(Kind)) when Kind = (Cases | Outcomes | Parts | Passing)
-  Letters = Lettering(Kinds(Applied)) when IsAny(Title(Applied)) = False & Kind = Applied
-  Letters = List() when Kind = (Nil | Untold)
-  Letters = List(Title(Applied)) when IsAny(Title(Applied)) & Kind = Applied
+  Letters = Lettering(Kinds = InnerKinds(Kind)) when Kind = (Cases | Mapping | Outcomes | Parts)
+  Letters = Lettering(Kinds(Applied)) when IsLetter(Title(Applied)) = False & Kind = Applied
+  Letters = List() when Kind = (Nil | Unknown)
+  Letters = List(Title(Applied)) when IsLetter(Title(Applied)) & Kind = Applied
 
 Kinds -> Lettering
   Lettering = Unrepeated(

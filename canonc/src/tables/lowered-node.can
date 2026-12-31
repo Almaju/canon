@@ -1,5 +1,5 @@
 Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Inner & Inputs & Law & Laws & Left & Markup & Meaning & Measure & Moment & Node & Nodes & Numbered & Operator & Passage & Quoted & Rebuilt & Right & Sequence & Swap & Together & Whole & Word & World from written
-Binding & Bindings & Chain & Foremost & Glossary & Head & Inferred & IsListed & Kind & Kinds & Known & Member & Owner & Pass & Passes & Quizzed & Scope & Title from kinds
+Binding & Bindings & Chain & FirstKind & Glossary & Head & Inferred & IsList & ItemKind & Kind & Kinds & Known & Owner & Pass & Passes & Scope & Title & WithTestPassage from kinds
 
 Argument = Node
 
@@ -61,23 +61,23 @@ FoundRow = Node
 
 Glossary & Kind & Passage -> IsOne
   IsOne = Contains(
-    Chain(Glossary & Kind = Member(Glossary & Kind))
-    & Contained = Kind(Foremost(Kinds = Kind(Nodes = Inputs(Passage))))
+    Chain(Glossary & Kind = ItemKind(Glossary & Kind))
+    & Contained = Kind(FirstKind(Kinds = Kind(Nodes = Inputs(Passage))))
   )
 
 Glossary & Kind & Title -> CaseTest | Nothing
   CaseTest = CaseTest(Passage(Pass) & Title)
     when First(CaseTests) = Pass
-      & IsListed(Glossary & Kind)
+      & IsList(Glossary & Kind)
       & IsOne(Glossary & Kind & Passage(Pass))
       & Length(CaseTests) = 1
   CaseTests = Passes(Known(Title = "Is0{Title}" & Vocabulary(Glossary)))
   Nothing
     when First(CaseTests) = Pass
-      & IsListed(Glossary & Kind)
+      & IsList(Glossary & Kind)
       & IsOne(Glossary & Kind & Passage(Pass)) = False
       & Length(CaseTests) = 1
-  Nothing when IsListed(Glossary & Kind) = False | Length(CaseTests) != 1
+  Nothing when IsList(Glossary & Kind) = False | Length(CaseTests) != 1
 
 Glossary & Node & Scope -> LoweredNode
   LoweredNode = Restated(
@@ -91,7 +91,7 @@ Glossary & Node & Scope -> LoweredNode
 
 Glossary & Node & Scope -> Posed
   Posed = Node when Node != Asked
-  Posed = Quizzed(Asked & Glossary & Scope) when Node = Asked
+  Posed = WithTestPassage(Asked & Glossary & Scope) when Node = Asked
 
 Glossary & Node & Scope -> Restated
   Restated = Node when Node != (Asked | Change | Passage)

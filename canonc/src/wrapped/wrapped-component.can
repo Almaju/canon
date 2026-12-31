@@ -1,58 +1,36 @@
+Body from wrapped
 KeyHome & WitKey from bindings
 Library & Shapes & Unread from interfaces
 Nth & Sheet & Sheets & Sleeved from canonc
 Texts & Unique from written
 
-ExportHomes = List(Text)
-
-ExportPorts -> ExportHomes
-  ExportHomes = Unique(
-    Texts = List(ExportPorts & (Text -> Text = KeyHome(WitKey = Text(ExportKey(ExportPort = Text)))))
-  )
-
-FinalDraft = WrappedDraft
-ImportHomes = List(Text)
-
-ImportHomes & WorldView & WrappedDraft -> MainDraft
-  LinkedDraft = Folded(
-    ImportHomes
-    & WrappedDraft
-    & (Text & WrappedDraft -> WrappedDraft
-        = LinkedDraft(
-            ImportHome = Text
-            & ImportPorts = ModulePorts(HomeName = Text & ImportPorts(WorldView))
-            & WorldView
-            & WrappedDraft
+Draft & ImportedInterfaces & World -> WithMain
+  LinkedImports = Folded(
+    ImportedInterfaces
+    & Draft
+    & (Draft & Text -> Draft
+        = LinkedImports(
+            ImportedInterface = Text
+            & Imports = InterfaceImports(InterfaceName = Text & Imports(World))
+            & World
+            & Draft
           )
       )
   )
-  MainDraft = LaidDraft(
-    HexBody = "010001{LebHex(Int = Length(ImportHomes) + 1)}{HexBody(ModuleRows)}"
-    & SectionId = "02"
-    & WrappedDraft = LinkedDraft
-  )
   ModuleRows = Folded(
-    ("room" then ImportHomes)
-    & NumberedRows(HexBody = "" & SeatIndex = 0)
-    & (NumberedRows & Text -> NumberedRows
-        = GrownRows(NumberedRows & RowHead = "" & RowName = Text & RowSort = "12")
-      )
+    ("room" then ImportedInterfaces)
+    & Rows(Body = "" & Index = 0)
+    & (Rows & Text -> Rows = WithRow(Rows & RowKind = "12" & RowName = Text & RowPrefix = ""))
+  )
+  WithMain = WithSection(
+    Body = "010001{LebHex(Int = Length(ImportedInterfaces) + 1)}{Body(ModuleRows)}"
+    & Draft = LinkedImports
+    & SectionId = "02"
   )
 
-ImportPorts -> ImportHomes
-  ImportHomes = Unique(Texts = List(ImportPorts & (Text -> Text = PortHome(ImportPort = Text))))
-
-LibraryText = Text
-
-LibraryText & ShipmentMarks & WorldView -> WrappedComponent
-  WrappedComponent = "0:{Sleeved(Text = SheetHex(TypeSheet(WrappedDraft)))}{
-    Sleeved(Text = WorldText(LibraryText & WorldView & WrappedDraft))
-  }{Sleeved(Text = ShipmentMarks)}"
-  WrappedDraft = FinalDraft(WorldView)
-
-LibraryText & WorldView & WrappedDraft -> WorldText
+Draft & LibraryText & World -> WorldText
   WorldExports = Folded(
-    ExportHomes(ExportPorts(WorldView))
+    ExportedInterfaces(Exports(World))
     & WorldExports = ""
     & (Text & WorldExports -> WorldExports
         WorldExports = "{WorldExports}  export {Sheet(Nth = 2 & Sheets = Split(Separator = "/" & Text))};\n"
@@ -60,87 +38,106 @@ LibraryText & WorldView & WrappedDraft -> WorldText
         WorldExports = "{WorldExports}  export {Text};\n" when LibraryText = ""
       )
   )
-  WorldHead = "package root:component;\n" when LibraryText = ""
-  WorldHead = Text(LibraryText) when LibraryText != ""
+  WorldHeader = "package root:component;\n" when LibraryText = ""
+  WorldHeader = Text(LibraryText) when LibraryText != ""
   WorldImports = Folded(
     Filtered(
-      BoardedHomes(WrappedDraft)
+      Instances(Draft)
       & (Contains(Text & "/")
            & Length(
-               Filtered(Shipments(WorldView) & Contains(Contained = Text & GivenHomes(Shipment)))
+               Filtered(
+                 ShippedComponents(World)
+                 & Contains(Contained = Text & ProvidedInterfaces(ShippedComponent))
+               )
              ) = 0)
     )
     & WorldImports = ""
     & (Text & WorldImports -> WorldImports = "{WorldImports}  import {Text};\n")
   )
-  WorldText = "{WorldHead}\nworld root {{\n{WorldImports}{WorldExports}}}\n"
+  WorldText = "{WorldHeader}\nworld root {{\n{WorldImports}{WorldExports}}}\n"
 
-MainDraft = WrappedDraft
-ModuleRows = NumberedRows
+ExportedInterfaces = List(Text)
 
-Nothing -> RoomDraft
-  AliasedDraft = LaidDraft(
-    HexBody = "0100020100066d656d6f7279"
+Exports -> ExportedInterfaces
+  ExportedInterfaces = Unique(Texts = List(Exports & (Text -> Text = KeyHome(WitKey = Text(ExportKey(Export = Text))))))
+
+Finished = Draft
+ImportedInterfaces = List(Text)
+
+Imports -> ImportedInterfaces
+  ImportedInterfaces = Unique(Texts = List(Imports & (Text -> Text = ImportInterface(Import = Text))))
+
+LibraryText = Text
+
+LibraryText & SelectedMarks & World -> WrappedComponent
+  Draft = Finished(World)
+  WrappedComponent = "0:{Sleeved(Text = TableHex(TypeTable(Draft)))}{
+    Sleeved(Text = WorldText(LibraryText & World & Draft))
+  }{Sleeved(Text = SelectedMarks)}"
+
+ModuleRows = Rows
+
+Nothing -> WithMemory
+  MemoryDraft = WithSection(
+    Body = "0100020100066d656d6f7279"
+    & Draft = WithSection(Body = "01000000" & Draft = EmptyDraft() & SectionId = "02")
     & SectionId = "06"
-    & WrappedDraft = LaidDraft(HexBody = "01000000" & SectionId = "02" & WrappedDraft = VacantDraft())
   )
-  RoomDraft = CoreAliased(RowName = "cabi_realloc" & SeatIndex = 0 & WrappedDraft = AliasedDraft)
-
-RoomDraft = WrappedDraft
+  WithMemory = CoreAlias(Draft = MemoryDraft & Index = 0 & RowName = "cabi_realloc")
 
 Sheets -> WrappedComponent
-  Fleet = Fleet(
-    ImportHomes(ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets)))
+  Selection = Selection(
+    ImportedInterfaces(Imports = Sheets(Text = Sheet(Nth = 2 & Sheets)))
     & Sheets = Sheets(Text = Sheet(Nth = 1 & Sheets))
   )
   WrappedComponent = Sleeved(Text = "{Unread}")
-    when Library(Shapes(Fleet) & Texts = Skipped(Sheets & 3)) = Unread
+    when Library(Shapes(Selection) & Texts = Skipped(Sheets & 3)) = Unread
   WrappedComponent = WrappedComponent(
     LibraryText = Sheet(Nth = 4 & Sheets)
-    & ShipmentMarks(Fleet)
-    & WorldView = WorldView(
-        ExportPorts = Sheets(Text = Sheet(Nth = 3 & Sheets))
-        & ImportPorts = Sheets(Text = Sheet(Nth = 2 & Sheets))
+    & SelectedMarks(Selection)
+    & World = World(
+        Exports = Sheets(Text = Sheet(Nth = 3 & Sheets))
+        & Imports = Sheets(Text = Sheet(Nth = 2 & Sheets))
         & Shapes = Library
-        & Shipments(Fleet)
+        & ShippedComponents(Selection)
       )
   )
-    when Library(Shapes(Fleet) & Texts = Skipped(Sheets & 3)) = Library
+    when Library(Shapes(Selection) & Texts = Skipped(Sheets & 3)) = Library
 
-WorldExports = Text
-WorldHead = Text
-WorldImports = Text
-WorldText = Text
+WithMain = Draft
+WithMemory = Draft
 
-WorldView -> BoardedHomes
-  BoardedHomes = Unique(
-    Texts = (Sorted(Filtered(ImportHomes(ImportPorts(WorldView)) & IsWitHome(PortHome = Text)))
-       then Filtered(
-              List(ReachedKeys(WorldView) & (Text -> Text = KeyHome(WitKey = Text)))
-              & Contains(Contained = Text & ExportHomes(ExportPorts(WorldView))) = False
-            ))
-  )
-
-WorldView -> FinalDraft
-  BoardedDraft = Folded(
-    BoardedHomes(WorldView)
-    & WrappedDraft = RoomDraft()
-    & (Text & WrappedDraft -> WrappedDraft
-        = BoardedDraft(HomeName = Text & WorldView & WrappedDraft)
-      )
-  )
-  FinalDraft = Folded(
-    ExportHomes(ExportPorts(WorldView))
-    & WrappedDraft = MainDraft
-    & (Text & WrappedDraft -> WrappedDraft
-        = ExportedDraft(
-            ExportHome = Text
-            & MainIndex = Length(ImportHomes(ImportPorts(WorldView))) + 1
-            & WorldView
-            & WrappedDraft
+World -> Finished
+  Finished = Folded(
+    ExportedInterfaces(Exports(World))
+    & Draft = WithMain
+    & (Draft & Text -> Draft
+        = WithExport(
+            ExportedInterface = Text
+            & MainIndex = Length(ImportedInterfaces(Imports(World))) + 1
+            & World
+            & Draft
           )
       )
   )
-  MainDraft = MainDraft(ImportHomes(ImportPorts(WorldView)) & WorldView & WrappedDraft = BoardedDraft)
+  WithInstance = Folded(
+    Instances(World)
+    & Draft = WithMemory()
+    & (Draft & Text -> Draft = WithInstance(InterfaceName = Text & World & Draft))
+  )
+  WithMain = WithMain(ImportedInterfaces(Imports(World)) & World & Draft = WithInstance)
 
+World -> Instances
+  Instances = Unique(
+    Texts = (Sorted(Filtered(ImportedInterfaces(Imports(World)) & IsWitInterface(ImportInterface = Text)))
+       then Filtered(
+              List(ReachableKeys(World) & (Text -> Text = KeyHome(WitKey = Text)))
+              & Contains(Contained = Text & ExportedInterfaces(Exports(World))) = False
+            ))
+  )
+
+WorldExports = Text
+WorldHeader = Text
+WorldImports = Text
+WorldText = Text
 WrappedComponent = Text

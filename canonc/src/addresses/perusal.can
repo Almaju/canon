@@ -1,5 +1,5 @@
 Acts & Answers & Arithmetic & Asked & Bounds & Called & Change & Choice & Comparison & Condition & Datum & Decimal & Emptied & Fact & Fault & Head & Inputs & Law & Laws & Markup & Meaning & Measure & Moment & Node & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word & World from written
-Glossary & Kind & Spelled & Standing & Title from kinds
+BoundKind & Glossary & Kind & KindText & Title from kinds
 Nested from decision
 Rebuffs from core
 
@@ -35,14 +35,14 @@ Node & View -> Ingredients
   )
 
 Node & View -> IsIngredient
-  IsIngredient = (Standing(Bindings(Purview(View)) & Title = Title(Word)) != Nothing)
+  IsIngredient = (BoundKind(Bindings(Purview(View)) & Title = Title(Word)) != Nothing)
     when Node = Word
   IsIngredient = False when Node != Word
 
 Passage & Rebuffs -> Perusing
   Perusing = Passage(
     Passage
-    & Answers = (Answers(Passage) then List(Rebuffs & (Kind -> Node = Word(Spelled(Kind)))))
+    & Answers = (Answers(Passage) then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
   )
 
 Perusal = Passage

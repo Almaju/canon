@@ -1,4 +1,4 @@
-Answering & Glossary & Title from kinds
+AnswerName & Glossary & Title from kinds
 Baring & Decided & Escaping & Giving & Goal & IsLaw & IsProperty & IsTelling & Packed & Provenance & Setting & Shelved & Touching & Trace from core
 Fault & Item & Items & Joint & Mark & Parsed & Passage & Source & Texts & Unread from written
 
@@ -23,7 +23,7 @@ Glossary & Item -> Deciding
           & IsLaw = False
           & IsProperty = False
           & IsTelling(Glossary & Passage)
-          & Title = Answering(Passage)
+          & Title = AnswerName(Passage)
         )
       & State(Passage)
     )

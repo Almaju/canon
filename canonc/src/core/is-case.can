@@ -1,9 +1,9 @@
-Entrances & Fill & Fills & Form & Glossary & Head & IsPrimitive & Kind & Kinds & Known & Manner & Pass & Root & Taker & Takers & Title & Wanted & Within from kinds
+Fill & Fills & Form & Glossary & Head & InnerKinds & InputKinds & IsPrimitive & Kind & Kinds & Known & Manner & Pass & Root & Taker & Takers & Title & Wanted from kinds
 
 Elected = Kind
 
 Glossary & Kind & Title -> IsAnswering
-  IsAnswering = (Length(Filtered(Manners & (Manner = Naming))) = 0 & Length(Manners) != 0)
+  IsAnswering = (Length(Filtered(Manners & (Manner = ByRoot))) = 0 & Length(Manners) != 0)
   Manners = Manners(Takers(Glossary & Kinds = List(Kind) & Title))
 
 Glossary & Kind & Title -> IsTelling
@@ -12,7 +12,7 @@ Glossary & Kind & Title -> IsTelling
            Contained = List(Kind)
            & List(
                Passes(Known(Title & Vocabulary(Glossary)))
-               & (Pass -> Kinds = Entrances(Passage(Pass)))
+               & (Pass -> Kinds = InputKinds(Passage(Pass)))
              )
          )
          & Head(Kind) != ""
@@ -25,9 +25,9 @@ IsTelling = Bool
 Kind & Setting & Wanted -> IsCase
   Elected = Root(Glossary(Setting) & Kind = Wanted)
   IsCase
-    = ((Contains(Contained = Head(Kind) & Head(Within(Kind = Elected)))
+    = ((Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = Elected)))
             | Form(Kind = Outset) != "cases"
-            | Head(Within(Kind = Outset)) != Head(Within(Kind = Elected)))
+            | Head(InnerKinds(Kind = Outset)) != Head(InnerKinds(Kind = Elected)))
          & Form(Kind = Elected) = "cases"
          & IsLaw(Setting) = False)
   Outset = Root(Glossary(Setting) & Kind)

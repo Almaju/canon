@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
-Fill & Foremost & Glossary & Index & Inferences & Kind & Kinds & Scope & Taker & Takers & Title from kinds
+Fill & FirstKind & Glossary & Index & Inferences & Kind & Kinds & Scope & Taker & Takers & Title from kinds
 
 Deeper = Verdict
 Faced = Verdict
@@ -29,7 +29,7 @@ Glossary & Index & Kinds & Nodes & State & Takers -> Facing | Nothing
       & Faced(
           Glossary
           & Index
-          & Kind = Foremost(Kinds = Skipped(Kinds & Index - 1))
+          & Kind = FirstKind(Kinds = Skipped(Kinds & Index - 1))
           & Node
           & State
           & Takers
@@ -39,7 +39,7 @@ Glossary & Index & Kinds & Nodes & State & Takers -> Facing | Nothing
       & Faced(
           Glossary
           & Index
-          & Kind = Foremost(Kinds = Skipped(Kinds & Index - 1))
+          & Kind = FirstKind(Kinds = Skipped(Kinds & Index - 1))
           & Node
           & State
           & Takers
@@ -69,7 +69,7 @@ Handed = List(Node)
 Heading = Title
 
 Index & Takers -> IsTaken
-  IsTaken = (Length(Filtered(Fills(Taker) & (Index(Fill) = Index & Manner(Fill) = Climbing))) = 0)
+  IsTaken = (Length(Filtered(Fills(Taker) & (Index(Fill) = Index & Manner(Fill) = ThroughSuccess))) = 0)
     when Takers = Taker
   IsTaken = False when Takers = Nobody
 

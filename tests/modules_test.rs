@@ -1005,6 +1005,80 @@ Run -> Nothing ! Output
 }
 
 #[test]
+fn a_name_is_not_read_with_the_header_of_its_homonym() {
+    let root = package(
+        "headers",
+        &[
+            (
+                "main.can",
+                r#"Coded from code
+Twig from kinds
+Opted & State from state
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Opted(Twig = "a" & State = "b")} {Coded("c")}"
+"#,
+            ),
+            (
+                "code/coded.can",
+                r#"Coded = Text
+
+Text -> Coded
+  Coded = "{Text}{Mapping(Scope = 3)}"
+"#,
+            ),
+            (
+                "code/mapping.can",
+                r#"Mapping = Text
+
+Scope -> Mapping
+  Mapping = "{Scope}"
+"#,
+            ),
+            ("code/scope.can", "Scope = Int\n"),
+            (
+                "kinds/inferred.can",
+                r#"Inferred = Text
+
+Twig & Scope -> Inferred
+  Inferred = "{Twig}{Scope}"
+"#,
+            ),
+            ("kinds/mapping.can", "Mapping = Text\n"),
+            ("kinds/scope.can", "Scope = Text\n"),
+            ("kinds/twig.can", "Twig = Text\n"),
+            (
+                "state/opted.can",
+                r#"Inferred & Mapping & Twig from kinds
+
+Twig & State -> Opted
+  Opted = Mapping(Text(Inferred(Twig & Scope = Untelling(State))))
+
+Opted = Mapping
+"#,
+            ),
+            ("state/state.can", "State = Text\n"),
+            (
+                "state/untelling.can",
+                r#"Scope from kinds
+
+State -> Untelling
+  Untelling = Scope(Text(State))
+
+Untelling = Scope
+"#,
+            ),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(1), "stderr:\n{stderr}");
+    assert!(
+        stderr.contains("`Scope from code` or `Scope from kinds`"),
+        "stderr:\n{stderr}"
+    );
+}
+
+#[test]
 fn a_case_neither_declared_nor_imported_holds_nothing() {
     let paint = "Paint = Dark | Light\n\nText -> Paint\n  Paint = Dark when Text = \"d\"\n  Paint = Light when Text != \"d\"\n";
     let told = "Dark = Text\n\nText -> Told\n  Told = \"{Dark(Text)}!\"\n\nTold = Text\n";
@@ -1049,4 +1123,58 @@ fn a_record_named_like_a_capability_keeps_its_parts() {
     let (code, stderr) = check(&root, &["--fix"]);
     assert_eq!(code, Some(0), "stderr:\n{stderr}");
     assert_eq!(printed(&root), "3 b\n");
+}
+
+/// A name that a folder declares in a file of another name, and the prelude
+/// too, is not taken for that of a third folder whose file has its name.
+#[test]
+fn a_file_of_another_folder_does_not_take_a_name_of_the_prelude() {
+    let root = package(
+        "prelude_name",
+        &[
+            (
+                "main.can",
+                r#"Arrow & Item & Name from tree
+Size from wrapped
+
+Item -> Told
+  Told = "none" when Item = Arrow
+  Told = Text(Name) when Item = Name
+
+Run -> Nothing ! Output
+  ! new Output = old Output then "{Told(Item("a"))}{Size("abc")}"
+
+Told = Text
+"#,
+            ),
+            (
+                "tree/expr.can",
+                r#"Body = List(Expr)
+Expr = Text
+"#,
+            ),
+            (
+                "tree/item.can",
+                r#"Arrow = Body & Name
+Item = Arrow | Name
+Name = Text
+
+Text -> Item
+  Item = Name(Text)
+"#,
+            ),
+            (
+                "wrapped/body.can",
+                r#"Body = Text
+Size = Int
+
+Text -> Size
+  Size = Length(Text)
+"#,
+            ),
+        ],
+    );
+    let (code, stderr) = check(&root, &[]);
+    assert_eq!(code, Some(0), "stderr:\n{stderr}");
+    assert_eq!(printed(&root), "a3\n");
 }

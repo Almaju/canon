@@ -1,9 +1,9 @@
-Applied & IsAny & Kind & Kinds & Within from kinds
+Applied & InnerKinds & IsLetter & Kind & Kinds from kinds
 
 Kind -> Letters
-  Letters = List(Title(Applied)) when IsAny(Title(Applied)) & Kind = Applied
-  Letters = Pooled(Kinds = Kinds(Applied)) when IsAny(Title(Applied)) = False & Kind = Applied
-  Letters = Pooled(Kinds = Within(Kind)) when Kind != Applied
+  Letters = List(Title(Applied)) when IsLetter(Title(Applied)) & Kind = Applied
+  Letters = Pooled(Kinds = InnerKinds(Kind)) when Kind != Applied
+  Letters = Pooled(Kinds = Kinds(Applied)) when IsLetter(Title(Applied)) = False & Kind = Applied
 
 Kinds -> Pooled
   Pooled = List() when First(Kinds) = Nothing

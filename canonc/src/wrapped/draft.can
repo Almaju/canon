@@ -1,0 +1,62 @@
+Body from wrapped
+
+Body & Draft & SectionId -> WithSection
+  WithSection = Draft(
+    Draft
+    & TypeTable = TypeTable(
+        TypeTable(Draft)
+        & TableHex = "{TableHex(TypeTable(Draft))}{SectionHex(Body & SectionId)}"
+      )
+  )
+
+Body & Draft -> WithCoreFunction
+  WithCoreFunction = Draft(
+    WithSection(Body = "01{Body}" & SectionId = "08" & Draft)
+    & CoreFunctionCount = CoreFunctionCount(Draft) + 1
+  )
+
+CoreAlias = Draft
+CoreFunctionCount = Int
+Draft = CoreFunctionCount & FunctionCount & Instances & TypeTable
+
+Draft & Index & RowName -> CoreAlias
+  CoreAlias = Draft(
+    WithSection(
+      Body = "01000001{LebHex(Int = Index)}{NameHex(Text = Text(RowName))}"
+      & SectionId = "06"
+      & Draft
+    )
+    & CoreFunctionCount = CoreFunctionCount(Draft) + 1
+  )
+
+EmptyDraft = Draft
+FunctionCount = Int
+
+Index & RowKind & RowName & RowPrefix -> RowHex
+  RowHex = "{RowPrefix}{NameHex(Text = Text(RowName))}{RowKind}{LebHex(Int = Index)}"
+
+Instances = List(Text)
+
+Nothing -> EmptyDraft
+  EmptyDraft = Draft(
+    CoreFunctionCount = 0
+    & FunctionCount = 0
+    & Instances = List(Text)()
+    & TypeTable(TableHex = "" & TableSize = 0 & TypeIndexes = Map(Text & Int)())
+  )
+
+RowHex = Text
+RowKind = Text
+
+RowKind & RowName & RowPrefix & Rows -> WithRow
+  WithRow = Rows(
+    Body = "{Body(Rows)}{RowHex(RowPrefix & RowName & RowKind & Index(Rows))}"
+    & Index = Index(Rows) + 1
+  )
+
+RowName = Text
+RowPrefix = Text
+Rows = Body & Index
+WithCoreFunction = Draft
+WithRow = Rows
+WithSection = Draft

@@ -1,4 +1,4 @@
-Applied & Form & Glossary & Head & Inferred & IsPrimitive & Kind & Label & Prime & Root & Scope & Sized & Title & Within from kinds
+Applied & Form & Glossary & Head & Inferred & InnerKinds & IsPrimitive & Kind & Label & MeasureKind & Root & Scope & Title & Unrefused from kinds
 Arguments & Arm & Arms & Body & Expr & Patterns & Returned & Types from canonc
 Called & Left & Node & Nodes & Right & Word from written
 Mismatch & Shell & State & Wrap & Yielding from decision
@@ -10,7 +10,7 @@ Expr & Kind & Node & Setting & Title & Traces -> Labelling
     = (Head(Kind) != ""
          & IsPrimitive(Title = Title(Head(Kind))) = False
          & IsProperty(Setting) = False
-         & Length(Within(Kind)) = 0
+         & Length(InnerKinds(Kind)) = 0
          & Title = ("Skipped" | "Taken"))
   Labelling = Metred(Expr & Kind & Node & Setting & Traces) when Title = ("Quotient" | "Remainder")
   Labelling = Regauged(Expr & Kind & Setting & Traces) when Title = ("Quotient?" | "Remainder?")
@@ -20,7 +20,7 @@ Expr & Kind & Node & Setting & Title & Traces -> Labelling
     when IsKeeping & Title != ("Quotient" | "Quotient?" | "Remainder" | "Remainder?")
 
 Expr & Kind & Setting & Traces -> Regauged
-  Gauge = Head(Kind = Sized(Glossary(Setting) & Kind))
+  Gauge = Head(Kind = MeasureKind(Glossary(Setting) & Kind))
   Regauged = Valued(
     Expr = Told(
       Arms = (Arm(
@@ -46,9 +46,9 @@ Expr & Kind & Setting & Traces -> Regauged
     & Kind
     & Traces
   )
-    when Gauge != "" & Head(Kind = Prime(Glossary(Setting) & Kind)) = Gauge
+    when Gauge != "" & Head(Kind = Unrefused(Glossary(Setting) & Kind)) = Gauge
   Regauged = Valued(Expr & Kind & Traces)
-    when Gauge = "" | Head(Kind = Prime(Glossary(Setting) & Kind)) != Gauge
+    when Gauge = "" | Head(Kind = Unrefused(Glossary(Setting) & Kind)) != Gauge
 
 Footed = Kind
 
@@ -61,16 +61,16 @@ Glossary & Node & Scope -> Grade
     when Form(Kind = Footed) = "passing" & Head(Kind = Footed) != ("List" | "Stream" | "Text")
 
 Glossary & Nodes & Scope & Title -> Miscounts
-  Augend = Inferred(Glossary & Node = Lone(Nodes) & Scope)
   Divisor = Lone(Nodes = Skipped(Nodes & 1))
   IsRatio
     = (Length(Nodes) = 2
-         & Sized(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Untold
+         & MeasureKind(Glossary & Kind = Inferred(Glossary & Node = Divisor & Scope)) != Unknown
          & Title = ("Quotient" | "Quotient?" | "Remainder" | "Remainder?"))
+  LeftKind = Inferred(Glossary & Node = Lone(Nodes) & Scope)
   Miscounts = List()
     when IsRatio
       & Mismatch(
-          Augend
+          LeftKind
           & Glossary
           & Label = "`{Cored(Title = Cored(Title))}`"
           & Left = Lone(Nodes)
@@ -81,7 +81,7 @@ Glossary & Nodes & Scope & Title -> Miscounts
   Miscounts = List(Trace(Fault = Mismatch))
     when IsRatio
       & Mismatch(
-          Augend
+          LeftKind
           & Glossary
           & Label = "`{Cored(Title = Cored(Title))}`"
           & Left = Lone(Nodes)

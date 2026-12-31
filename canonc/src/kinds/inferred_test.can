@@ -7,11 +7,11 @@ Items -> Guessed
   Glossary = Glossary(Items)
   Guessed = "no example" when At(Items & Length(Items)) = Item & Item != Example
   Guessed = "nothing" when At(Items & Length(Items)) = Nothing
-  Guessed = Spelled(
+  Guessed = KindText(
     Kind = Inferred(
       Glossary
       & Node = Left(Example)
-      & Scope(Bindings = List() & Divisors = List() & IsLoose = True & Notes = List())
+      & Scope(Bindings = List() & Divisors = List() & IsLenient = True & Notes = List())
     )
   )
     when At(Items & Length(Items)) = Item & Item = Example

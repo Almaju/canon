@@ -1,0 +1,171 @@
+KeyHome & WitKey from bindings
+Nth & Sheet & Sheets from canonc
+Payloads & Shape & Shapes from interfaces
+Texts & Unique from written
+
+Export = Text
+
+Export -> ExportKey
+  ExportKey = Export when StartsWith(Text(Export) & "[") = False
+  ExportKey = Substring(
+    Text(Export)
+    & From = SplitAt(Separator = "]" & Text = Text(Export)) + 1
+    & To = Length(Export)
+  )
+    when StartsWith(Text(Export) & "[")
+
+ExportKey = TypeKey
+ExportedNames = List(Text)
+Exports = List(Text)
+
+Exports & Imports & Shapes & ShippedComponents -> World
+  ExportKeys = Folded(
+    Exports
+    & NamedKeys = List(Text)()
+    & (NamedKeys & Text -> NamedKeys
+        = NamedKeys
+            then NamedKeys(Shapes & Shape = KeyShape(Shapes & TypeKey = ExportKey(Export = Text)))
+      )
+  )
+  ImportKeys = Folded(
+    Filtered(Imports & IsWitInterface(ImportInterface(Import = Text)))
+    & NamedKeys = List(Text)()
+    & (NamedKeys & Text -> NamedKeys = NamedKeys then ImportTypeKeys(Import = Text & Shapes))
+  )
+  NeededKeys = Filtered(
+    List(Keys(Shapes) & (Text -> Text = Text))
+    & (Contains(Text & "#") = False
+         & IsNeeded(InterfaceName = KeyHome(WitKey = Text) & ShippedComponents))
+  )
+  World = World(
+    Exports
+    & Imports
+    & Shapes
+    & ShippedComponents
+    & ReachableKeys = ReachableKeys(
+        KnownKeys = List(Text)()
+        & PendingKeys = (ImportKeys then ExportKeys then NeededKeys)
+        & Shapes
+      )
+  )
+
+Import = Text
+
+Import & Shapes -> ImportTypeKeys
+  ImportTypeKeys = List("{ImportInterface(Import)}.{FunctionName(ImportName(Import))}")
+    when Tag(ImportName(Import)) = "resource-drop"
+  ImportTypeKeys = NamedKeys(
+    Shapes
+    & Shape = KeyShape(Shapes & TypeKey = "{ImportInterface(Import)}#{FunctionName(ImportName(Import))}")
+  )
+    when Tag(ImportName(Import)) != "resource-drop"
+
+Import -> ImportInterface
+  ImportInterface = Sheet(Nth = 1 & Sheets = Split(Separator = " " & Text(Import)))
+
+Import -> ImportName
+  ImportName = Sheet(Nth = 2 & Sheets = Split(Separator = " " & Text(Import)))
+
+ImportInterface = Text
+
+ImportInterface -> IsWitInterface
+  IsWitInterface
+    = (ImportInterface != "$root" & StartsWith(Text(ImportInterface) & "[export]") = False)
+
+ImportTypeKeys = List(Text)
+Imports = List(Text)
+
+Imports & InterfaceName -> InterfaceImports
+  InterfaceImports = Filtered(Imports & ImportInterface(Import = Text) = Text(InterfaceName))
+
+InterfaceImports = Imports
+InterfaceName = Text
+
+InterfaceName & ShippedComponents -> IsNeeded
+  IsNeeded = (Length(
+     Filtered(
+       ShippedComponents
+       & Contains(Contained = Text(InterfaceName) & NeededInterfaces(ShippedComponent))
+     )
+   ) != 0)
+
+InterfaceName & World -> MemberNames
+  ExportedNames = List(
+    InterfaceExports(ExportedInterface = InterfaceName & World)
+    & (Text -> Text = ExportName(Export = Text))
+  )
+  ImportedNames = List(
+    Filtered(
+      InterfaceImports(InterfaceName & Imports(World))
+      & Tag(ImportName(Import = Text)) != "resource-drop"
+    )
+    & (Text -> Text = FunctionName(ImportName(Import = Text)))
+  )
+  MemberNames = Unique(Texts = (NeededNames then ImportedNames then ExportedNames))
+  NeededNames = List(
+    Filtered(
+      List(Keys(Shapes(World)) & (Text -> Text = Text))
+      & (IsNeeded(InterfaceName & ShippedComponents(World)) & StartsWith(Text & "{InterfaceName}#"))
+    )
+    & (Text -> Text = Sheet(Nth = 2 & Sheets = Split(Separator = "#" & Text)))
+  )
+
+InterfaceName & World -> TypeKeys
+  TypeKeys = Filtered(ReachableKeys(World) & KeyHome(WitKey = Text) = InterfaceName)
+
+InterfaceName & World -> UsedInterfaces
+  UsedInterfaces = Filtered(
+    Unique(
+      Texts = Folded(
+        (TypeKeys(InterfaceName & World)
+           then List(MemberNames(InterfaceName & World) & (Text -> Text = "{InterfaceName}#{Text}")))
+        & UsedInterfaces = List(Text)()
+        & (Text & UsedInterfaces -> UsedInterfaces
+            = UsedInterfaces
+                then List(
+                       NamedKeys(Shapes(World) & Shape = KeyShape(Shapes(World) & TypeKey = Text))
+                       & (Text -> Text = KeyHome(WitKey = Text))
+                     )
+          )
+      )
+    )
+    & Text != InterfaceName
+  )
+
+IsNeeded = Bool
+IsWitInterface = Bool
+KnownKeys = List(Text)
+
+KnownKeys & PendingKeys & Shapes -> ReachableKeys
+  ReachableKeys = KnownKeys when First(PendingKeys) = Nothing
+  ReachableKeys = ReachableKeys(
+    KnownKeys = (KnownKeys then Text)
+    & PendingKeys = (NamedKeys(Shapes & Shape = KeyShape(Shapes & TypeKey = Text)) then Skipped(PendingKeys & 1))
+    & Shapes
+  )
+    when Contains(Contained = Text & KnownKeys) = False & First(PendingKeys) = Text
+  ReachableKeys = ReachableKeys(PendingKeys = Skipped(PendingKeys & 1) & KnownKeys & Shapes)
+    when Contains(Contained = Text & KnownKeys) & First(PendingKeys) = Text
+
+MemberNames = List(Text)
+NamedKeys = List(Text)
+NeededInterfaces = List(Text)
+PendingKeys = List(Text)
+ProvidedInterfaces = List(Text)
+ReachableKeys = List(Text)
+
+Shape & Shapes -> NamedKeys
+  NamedKeys = Folded(
+    Payloads(Arms(Shape))
+    & NamedKeys = List(Text)()
+    & (NamedKeys & Shape -> NamedKeys = NamedKeys then NamedKeys(Shapes & Shape))
+  )
+    when Value(Key = Text(Family(Shape)) & Map = Shapes) = Nothing
+  NamedKeys = List(Text = Family(Shape))
+    when Value(Key = Text(Family(Shape)) & Map = Shapes) != Nothing
+
+ShippedComponent = NeededInterfaces & ProvidedInterfaces
+ShippedComponents = List(ShippedComponent)
+TypeKeys = List(Text)
+UsedInterfaces = List(Text)
+World = Exports & Imports & ReachableKeys & Shapes & ShippedComponents

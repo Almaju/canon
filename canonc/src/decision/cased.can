@@ -1,4 +1,4 @@
-Answering & Foremost & Form & Glossary & Head & Kind & Kinds & Known & Portion & Root & Simple & Title & Within from kinds
+AnswerName & FirstKind & Form & Glossary & Head & InnerKinds & Kind & Kinds & Known & Portion & Root & Simple & Title from kinds
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Fault & Flat & Head & Law & Laws & Markup & Meaning & Measure & Message & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
 Asserted = Cased
@@ -28,7 +28,7 @@ Glossary & Law & Passage & Title -> Owned | Fault
       & IsCase(Glossary & Passage & Title) = False
       & Meaning(Law) = Nothing
       & Seat(Passage & Title) = Nothing
-  Fault = Fault(Message = "`{Title}` is a case: write `{Answering(Passage)} = {Title}`" & Node = Fact(Law))
+  Fault = Fault(Message = "`{Title}` is a case: write `{AnswerName(Passage)} = {Title}`" & Node = Fact(Law))
     when IsCase(Glossary & Passage & Title) & Meaning(Law) = Nothing & Seat(Passage & Title) = Nothing
   Fault = Fault(Message = "`{Title}` is given: no line says what it is" & Node = Fact(Law))
     when IsGiven(Passage & Title) & Meaning(Law) != Nothing & Seat(Passage & Title) = Nothing
@@ -76,11 +76,11 @@ Glossary & Node & State & Title -> IsTold
 
 Glossary & Passage & Title -> IsCase
   IsCase
-    = (Contains(Contained = kinds.Head(Title) & kinds.Head(Within(Kind = Root)))
+    = (Contains(Contained = kinds.Head(Title) & kinds.Head(InnerKinds(Kind = Root)))
          | Title = "Nothing")
     when Form(Kind = Root) = "cases"
   IsCase = False when Form(Kind = Root) != "cases"
-  Root = Root(Glossary & Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage))))
+  Root = Root(Glossary & Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage))))
 
 IsCase = Bool
 IsGiven = Bool

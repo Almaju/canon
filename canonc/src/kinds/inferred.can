@@ -1,113 +1,114 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Markup & Measure & Moment & Node & Nodes & Numbered & Passage & Quoted & Sequence & Table & Together & Whole & Word from written
 
-Counted = Kind
-Deduced = Kind
-Entrance = Kind
+FreshKind = Kind
 
-Glossary & Kind & Wanted -> IsStray
-  IsStray
-    = (Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit
-         & IsListed(Glossary & Kind) = False)
+Glossary & Kind & Wanted -> IsMisfit
+  IsMisfit
+    = (Fit(Bindings = List() & Glossary & Kind & Wanted) = Unfit & IsList(Glossary & Kind) = False)
 
 Glossary & Kinds & Wanted -> IsAll
-  IsAll = (Length(Filtered(Kinds & IsStray(Glossary & Kind & Wanted))) = 0)
+  IsAll = (Length(Filtered(Kinds & IsMisfit(Glossary & Kind & Wanted))) = 0)
 
 Glossary & Kinds -> IsMixed
   IsMixed
-    = (IsListed(Glossary & Kind = Foremost(Kinds = Actual(Kinds))) = False
-         & Length(Actual(Kinds)) != 0
-         & Length(Actual(Kinds)) != Length(Kinds))
+    = (IsList(Glossary & Kind = FirstKind(Kinds = NonEmpty(Kinds))) = False
+         & Length(NonEmpty(Kinds)) != 0
+         & Length(NonEmpty(Kinds)) != Length(Kinds))
 
-Glossary & Kinds -> Sequel
-  Holding = Filtered(
+Glossary & Kinds -> SequenceKind
+  ListKinds = Filtered(
     Kinds
-    & (IsListed(Glossary & Kind) & IsAll(Glossary & Kinds & Wanted = Member(Glossary & Kind)))
+    & (IsList(Glossary & Kind) & IsAll(Glossary & Kinds & Wanted = ItemKind(Glossary & Kind)))
   )
-  Sequel = Listed(Kind = Foremost(Kinds))
-    when IsMixed(Glossary & Kinds) = False & Length(Holding) = 0
-  Sequel = Listed(Kind = Possibly(Kind = Asking(Foremost(Kinds = Actual(Kinds)))))
+  SequenceKind = ListOf(Kind = FirstKind(Kinds))
+    when IsMixed(Glossary & Kinds) = False & Length(ListKinds) = 0
+  SequenceKind = ListOf(Kind = Optional(Kind = Success(FirstKind(Kinds = NonEmpty(Kinds)))))
     when IsMixed(Glossary & Kinds)
-  Sequel = Root(Glossary & Kind = Foremost(Kinds = Holding))
-    when IsMixed(Glossary & Kinds) = False & Length(Holding) != 0
+  SequenceKind = Root(Glossary & Kind = FirstKind(Kinds = ListKinds))
+    when IsMixed(Glossary & Kinds) = False & Length(ListKinds) != 0
 
-Glossary & Node & Scope -> Deduced
-  Deduced = Counted(Glossary & Numbered & Scope) when Node = Numbered
-  Deduced = Inferred(Glossary & Node = Given(Moment) & Scope) when Node = Moment
-  Deduced = Inferred(Glossary & Node = Left(Change) & Scope) when Node = Change
-  Deduced = Kind(Node = Asked(Nodes(Emptied) & Word(Emptied))) when Node = Emptied
-  Deduced = Kind(Node) when Node = (Quoted | Table | Whole)
-  Deduced = Measured(Measure) when Node = Measure
-  Deduced = Nominated(
+Glossary & Node & Scope -> FreshKind
+  FreshKind = ArithmeticKind(
+    LeftKind = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
+    & RightKind = Inferred(Glossary & Node = Right(Arithmetic) & Scope)
+    & Glossary
+    & Operator(Arithmetic)
+  )
+    when Node = Arithmetic
+  FreshKind = AskedKind(
+    Glossary
+    & Kinds = Inferences(Glossary & Nodes(WithTestPassage(Asked & Glossary & Scope)) & Scope)
+    & Scope
+    & Title = DivisionName(Asked & Glossary & Scope)
+  )
+    when Node = Asked
+  FreshKind = CalledKind(
     Glossary
     & Kind = Inferred(Glossary & Node = Given(Called) & Scope)
     & Title = Title(Word(Called))
   )
     when Node = Called
-  Deduced = Parts(Inferences(Glossary & Nodes = Together & Scope)) when Node = Together
-  Deduced = Passing(Entering = Entrance(Passage) & Leaving = Several(Passage)) when Node = Passage
-  Deduced = Reckoned(
-    Addend = Inferred(Glossary & Node = Right(Arithmetic) & Scope)
-    & Augend = Inferred(Glossary & Node = Left(Arithmetic) & Scope)
-    & Glossary
-    & Operator(Arithmetic)
-  )
-    when Node = Arithmetic
-  Deduced = Sequel(Glossary & Kinds = Inferences(Glossary & Nodes = Sequence & Scope))
+  FreshKind = Inferred(Glossary & Node = Given(Moment) & Scope) when Node = Moment
+  FreshKind = Inferred(Glossary & Node = Left(Change) & Scope) when Node = Change
+  FreshKind = Kind(Node = Asked(Nodes(Emptied) & Word(Emptied))) when Node = Emptied
+  FreshKind = Kind(Node) when Node = (Quoted | Table | Whole)
+  FreshKind = Mapping(InputKind = InputSide(Passage) & OutputKind = AnswersKind(Passage))
+    when Node = Passage
+  FreshKind = NumberedKind(Glossary & Numbered & Scope) when Node = Numbered
+  FreshKind = Parts(Inferences(Glossary & Nodes = Together & Scope)) when Node = Together
+  FreshKind = SequenceKind(Glossary & Kinds = Inferences(Glossary & Nodes = Sequence & Scope))
     when Node = Sequence
-  Deduced = Simple(Title = "Bool") when Node = (Choice | Comparison)
-  Deduced = Simple(Title = "Float") when Node = Decimal
-  Deduced = Simple(Title = "Html") when Node = Markup
-  Deduced = Simple(Title = "Json") when Node = Datum
-  Deduced = Spoken(Glossary & Scope & Title = Title(Word)) when Node = Word
-  Deduced = Yield(
-    Glossary
-    & Kinds = Inferences(Glossary & Nodes(Quizzed(Asked & Glossary & Scope)) & Scope)
-    & Scope
-    & Title = Division(Asked & Glossary & Scope)
-  )
-    when Node = Asked
+  FreshKind = Simple(Title = "Bool") when Node = (Choice | Comparison)
+  FreshKind = Simple(Title = "Float") when Node = Decimal
+  FreshKind = Simple(Title = "Html") when Node = Markup
+  FreshKind = Simple(Title = "Json") when Node = Datum
+  FreshKind = UnitKind(Measure) when Node = Measure
+  FreshKind = WordKind(Glossary & Scope & Title = Title(Word)) when Node = Word
 
 Glossary & Node & Scope -> Inferred
-  Heard = Reversed(Filtered(Notes(Scope) & Node(Note) = Node))
-  Inferred = Deduced(Glossary & Node & Scope) when Length(Heard) = 0
-  Inferred = Foremost(Kinds = Kind(Heard)) when Length(Heard) != 0
+  Inferred = FirstKind(Kinds = Kind(KnownNotes)) when Length(KnownNotes) != 0
+  Inferred = FreshKind(Glossary & Node & Scope) when Length(KnownNotes) = 0
+  KnownNotes = Reversed(Filtered(Notes(Scope) & Node(Note) = Node))
 
 Glossary & Nodes & Scope -> Inferences
   Inferences = List(Nodes & (Node -> Kind = Inferred(Glossary & Node & Scope)))
 
-Glossary & Numbered & Scope -> Counted
-  Counted = Inferred(Glossary & Node = Given(Numbered) & Scope) when Label(Numbered) = ""
-  Counted = Kind(Node = Given(Numbered))
-    when Label(Numbered) != "" & Standing(Bindings(Scope) & Title = Title(Label(Numbered))) = Nothing
-  Counted = Standing
-    when Label(Numbered) != "" & Standing(Bindings(Scope) & Title = Title(Label(Numbered))) = Standing
+Glossary & Numbered & Scope -> NumberedKind
+  NumberedKind = BoundKind
+    when BoundKind(Bindings(Scope) & Title = Title(Label(Numbered))) = BoundKind & Label(Numbered) != ""
+  NumberedKind = Inferred(Glossary & Node = Given(Numbered) & Scope) when Label(Numbered) = ""
+  NumberedKind = Kind(Node = Given(Numbered))
+    when BoundKind(Bindings(Scope) & Title = Title(Label(Numbered))) = Nothing & Label(Numbered) != ""
 
-Glossary & Scope & Title -> Spoken
+Glossary & Scope & Title -> WordKind
   Said = Said(Glossary & Scope & Title)
-  Spoken = Kind(Bounded) when Said = Bounded & Title != "Nothing"
-  Spoken = Kind(Lent) when Said = Lent & Title != "Nothing"
-  Spoken = Kind(Replied) when Said = Replied & Title != "Nothing"
-  Spoken = Nil when Title = "Nothing"
-  Spoken = Simple(Title = "Bool") when Said = Constant & Title = ("False" | "True")
-  Spoken = Simple(Title) when Said = Constant & Title != ("False" | "Nothing" | "True")
-  Spoken = Simple(Title) when Said = Loose & Title != "Nothing"
+  WordKind = Kind(LetterKind) when Said = LetterKind & Title != "Nothing"
+  WordKind = Kind(PartOf) when Said = PartOf & Title != "Nothing"
+  WordKind = Kind(Replied) when Said = Replied & Title != "Nothing"
+  WordKind = Nil when Title = "Nothing"
+  WordKind = Simple(Title = "Bool") when Said = Constant & Title = ("False" | "True")
+  WordKind = Simple(Title) when Said = Constant & Title != ("False" | "Nothing" | "True")
+  WordKind = Simple(Title) when Said = Unclear & Title != "Nothing"
 
-Heard = Notes
-Holding = List(Kind)
 Inferences = List(Kind)
 Inferred = Kind
+InputSide = Kind
 IsAll = Bool
+IsMisfit = Bool
 IsMixed = Bool
-IsStray = Bool
+KnownNotes = Notes
 Label = Text
+ListKinds = List(Kind)
 
 Numbered -> Label
   Label = "" when Given(Numbered) != Word
   Label = "{Word} {Which(Numbered)}" when Given(Numbered) = Word
 
-Passage -> Entrance
-  Entrance = Foremost(Kinds = Kind(Nodes = Inputs(Passage))) when Length(Inputs(Passage)) = 1
-  Entrance = Parts(Kind(Nodes = Inputs(Passage))) when Length(Inputs(Passage)) != 1
+NumberedKind = Kind
 
-Sequel = Kind
-Spoken = Kind
+Passage -> InputSide
+  InputSide = FirstKind(Kinds = Kind(Nodes = Inputs(Passage))) when Length(Inputs(Passage)) = 1
+  InputSide = Parts(Kind(Nodes = Inputs(Passage))) when Length(Inputs(Passage)) != 1
+
+SequenceKind = Kind
+WordKind = Kind

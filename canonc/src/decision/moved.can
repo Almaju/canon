@@ -1,6 +1,6 @@
-Asking & Form & Glossary & Head & Inferred & Kind & Scope & Title from kinds
 Expr & Number & Pattern & Quoted & Stem & Type & Variant from canonc
 Fault & Flat & Head & Law & Message & Node & Nodes & Word from written
+Form & Glossary & Head & Inferred & Kind & Scope & Success & Title from kinds
 Setting from core
 
 Aside = Expr & Kind & Title
@@ -159,7 +159,7 @@ Casts & Glossary & Node & State & Title -> Doubled | Nothing
   Doubled = First(Filtered(Casts & IsDoubled(IsOptional & Law(Cased) & Pivotal & Title)))
   Inferred = Inferred(Glossary & Node & Scope(State))
   IsOptional
-    = (Form(Kind = Inferred) = "outcomes" & kinds.Head(Asking(Kind = Inferred)) = Text(Title))
+    = (Form(Kind = Inferred) = "outcomes" & kinds.Head(Success(Kind = Inferred)) = Text(Title))
   Pivotal = Node
 
 Casts -> Spokens

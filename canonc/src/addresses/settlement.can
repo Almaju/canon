@@ -1,5 +1,5 @@
 Acts & Answers & Bounds & Clauses & Condition & Fact & Fault & Head & Inputs & Item & Items & Joint & Law & Laws & Mark & Meaning & Node & Nodes & Outcomes & Passage & Purport & Swaps & Texts & Word & World from written
-Asking & Binding & Bindings & Divisors & Glossary & Inferred & IsLoose & Kind & Notes & Scope & Simple & Spelled & Standing & Title from kinds
+Binding & Bindings & BoundKind & Divisors & Glossary & Inferred & IsLenient & Kind & KindText & Notes & Scope & Simple & Success & Title from kinds
 IsType & LoweredNode from tables
 Mentions from decision
 Rebuffs from core
@@ -21,7 +21,7 @@ Agreement & Errand & IsPledged & Items -> Endorsed | Fault
 Agreement & Errand & Rebuffs -> Hedged
   Hedged = Passage(
     Agreement
-    & Answers = (Word("Told0At{Nth(Errand)}") then List(Rebuffs & (Kind -> Node = Word(Spelled(Kind)))))
+    & Answers = (Word("Told0At{Nth(Errand)}") then List(Rebuffs & (Kind -> Node = Word(KindText(Kind)))))
     & Laws = List(
         Laws(Agreement)
         & (Law -> Law
@@ -44,7 +44,7 @@ Agreement & Errand & Rebuffs -> Relayed
                 Clauses(Mark = " ! " & Nodes = World(Agreement))
               }"
          then "  Settled0At{Nth(Errand)} = HttpRefused(HttpStatus = 500) when {Asker} = ({
-                Joint(Mark = " | " & Texts = List(Rebuffs & (Kind -> Text = Spelled(Kind))))
+                Joint(Mark = " | " & Texts = List(Rebuffs & (Kind -> Text = KindText(Kind))))
               })"
          then "  Settled0At{Nth(Errand)} = Told0At{Nth(Errand)} when {Asker} = Told0At{Nth(Errand)}"
          then "")
@@ -100,8 +100,8 @@ Bids & Bindings & Drawing & Errand -> Drawn | Fault
 
 Bindings & Title -> Lengthier
   Lengthier = Bindings then Binding(Kind = Simple(Title) & Title)
-    when Standing(Bindings & Title) = Nothing
-  Lengthier = Bindings when Standing(Bindings & Title) != Nothing
+    when BoundKind(Bindings & Title) = Nothing
+  Lengthier = Bindings when BoundKind(Bindings & Title) != Nothing
 
 Coining = List(Item)
 Contributed = List(Node)
@@ -129,7 +129,7 @@ Glossary & Kit & Laws -> Fitout | Fault
              then Coining(
                     Glossary = Versed(Glossary & Items(Kit))
                     & Law
-                    & Scope = Scope(Bindings(Kit) & Divisors = List() & IsLoose = False & Notes = List())
+                    & Scope = Scope(Bindings(Kit) & Divisors = List() & IsLenient = False & Notes = List())
                   ))
       )
     & Laws = Skipped(Laws & 1)
@@ -140,8 +140,8 @@ Glossary & Kit & Laws -> Fitout | Fault
 Glossary & Law & Scope -> Coining | Fault
   Coining = Composed(
     Prose = "{Head(Node = Fact(Law))} = {
-      Spelled(
-        Kind = Asking(
+      KindText(
+        Kind = Success(
           Inferred(Glossary & Node = LoweredNode(Glossary & Node = Purport(Law) & Scope) & Scope)
         )
       )

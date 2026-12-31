@@ -1,16 +1,16 @@
-Chain & Entrances & Foremost & Glossary & Head & Kind & Kinds & Known & Pass & Simple & Title from kinds
+Chain & FirstKind & Glossary & Head & InputKinds & Kind & Kinds & Known & Pass & Simple & Title from kinds
 Declared & Fault & Flat & Message & Node & Passage from written
 Expr from canonc
 
 Among = Kinds
 
 Among & Chain & Needed & Passage -> IsAsked
-  Entrance = Foremost(Kinds = Entrances(Passage))
+  Entrance = FirstKind(Kinds = InputKinds(Passage))
   IsAsked
     = ((Contains(Contained = Kind(Entrance) & Among) | Length(Among) = 0)
          & Contains(Contained = Kind(Entrance) & Kinds = Skipped(Chain & 1))
          & Length(Answers(Passage)) >= Needed
-         & Length(Entrances(Passage)) = 1)
+         & Length(InputKinds(Passage)) = 1)
 
 Among & Glossary & Needed & Title -> IsAsking
   Chain = Chain(Glossary & Kind = Simple(Title))
@@ -59,7 +59,7 @@ Expr & Node & Offered & Setting & Title -> Doubt
   Literals = Literals(Nature(Expr))
 
 Glossary & Offered & Title -> IsDue
-  Chains = Chain(Glossary & Kind = Foremost(Kinds = Offered))
+  Chains = Chain(Glossary & Kind = FirstKind(Kinds = Offered))
   IsDue
     = (Contains(Contained = Kind(Simple(Title)) & Kinds = Chains) = False
          & IsAsking(Among = Chains & Glossary & Needed = 2 & Title)

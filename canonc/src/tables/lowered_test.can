@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Declared & Emptied & Example & Expanded & Head & Imports & Item & Items & Joint & Laid & Listing & Mark & Markup & Measure & Moment & Node & Numbered & Parsed & Passage & Quoted & Sequence & Source & Table & Texts & Together & Unread & Whole & Word from written
-Binding & Bindings & Divisors & Glossary & IsLoose & Kind & Notes & Scope & Title from kinds
+Binding & Bindings & Divisors & Glossary & IsLenient & Kind & Notes & Scope & Title from kinds
 
 Glossary & Items -> LaidLast
   LaidLast = "" when At(Items & Length(Items)) = Item & Item = (Declared | Example)
@@ -30,7 +30,7 @@ Passage -> Heading
         )
     )
     & Divisors = List()
-    & IsLoose = False
+    & IsLenient = False
     & Notes = List()
   )
 

@@ -1,5 +1,5 @@
 Arm & Arms & Arrow & Body & Bound & Expr & Inputs & Item & Named & Parameter & Parameters & Pattern & Patterns & Returned & Types & Variant from canonc
-Cases & Glossary & Kind & Kinds & Outcomes & Simple & Spelled & Title & Within from kinds
+Cases & Glossary & InnerKinds & Kind & KindText & Kinds & Outcomes & Simple & Title from kinds
 Fault from written
 Nickname & Ranged from decision
 
@@ -37,10 +37,10 @@ Haulage = Conveyance
 IsHauled = Bool
 
 Kind -> Medleys
+  Medleys = Medleys(Kinds = InnerKinds(Kind)) when Kind != Outcomes
   Medleys = Medleys(Kinds = Outcomes) then Kind
     when Kind = Outcomes & Length(Barred(Kinds = Outcomes)) >= 2
   Medleys = Medleys(Kinds = Outcomes) when Kind = Outcomes & Length(Barred(Kinds = Outcomes)) < 2
-  Medleys = Medleys(Kinds = Within(Kind)) when Kind != Outcomes
 
 Kinds & Setting -> Haulage
   Aim = Barred(Kinds = Goal(Setting))
@@ -111,7 +111,7 @@ Setting & Trace -> Portage
       Freight = Arrow(
         Body = List(
           Undressed(
-            Expr = Worded(Title = Cored(Title(Spelled(Kind(Baring)))))
+            Expr = Worded(Title = Cored(Title(KindText(Kind(Baring)))))
             & Glossary(Setting)
             & Kind(Baring)
           )
@@ -120,7 +120,7 @@ Setting & Trace -> Portage
         & Parameters = List()
         & Type = Plain(Title = Cored(Title(Baring)) & Types = List())
       )
-      & Route = "Nameless & {Spelled(Kind(Baring))} {Title(Baring)}"
+      & Route = "Nameless & {KindText(Kind(Baring))} {Title(Baring)}"
     )
   )
     when Trace = Baring

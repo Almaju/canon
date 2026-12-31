@@ -1,6 +1,6 @@
 Arguments & Expr from canonc
 Asked & Datum & Hole & Node & Piece & Pieces & Words from written
-Chain & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Sized & Title from kinds
+Chain & Glossary & Head & Inferred & Kind & MeasureKind & Root & Scope & Simple & Title from kinds
 State from decision
 
 Brimmed = Valued
@@ -45,9 +45,9 @@ Mould & Piece & Setting & State -> Brimming
            ))
 
 Node & Setting & Valued -> Brimmed
-  Brimmed = Valued when Head(Kind = Unlabelled) = Head(Kind(Valued)) | Unlabelled = Untold
+  Brimmed = Valued when Head(Kind = Unlabelled) = Head(Kind(Valued)) | Unlabelled = Unknown
   Brimmed = Valued(Expr(Relabelled) & Kind = Unlabelled & Traces = (Traces(Valued) then Traces(Relabelled)))
-    when Head(Kind = Unlabelled) != Head(Kind(Valued)) & Unlabelled != Untold
+    when Head(Kind = Unlabelled) != Head(Kind(Valued)) & Unlabelled != Unknown
   Relabelled = Relabelled(
     Expr(Valued)
     & Node
@@ -55,7 +55,7 @@ Node & Setting & Valued -> Brimmed
     & Setting
     & Title = Title(Head(Kind = Unlabelled))
   )
-  Unlabelled = Sized(Glossary(Setting) & Kind(Valued))
+  Unlabelled = MeasureKind(Glossary(Setting) & Kind(Valued))
 
 Piece & Setting & State -> IsAnyText
   IsAnyText = (Inferred(Glossary(Setting) & Node = Hole & Scope(State)) = Simple(Title = "Text"))
@@ -64,7 +64,7 @@ Piece & Setting & State -> IsAnyText
   IsAnyText = True when Hole = Asked & Piece = Hole
 
 Piece & Setting & State -> Soaked
-  Soaked = Plainly(Expr = Worded(Title = "Unit") & Kind = Untold) when Piece = Words
+  Soaked = Plainly(Expr = Worded(Title = "Unit") & Kind = Unknown) when Piece = Words
   Soaked = Principal(Node = Hole & Setting & State) when Piece = Hole
 
 Pieces & Setting & State -> IsJoining

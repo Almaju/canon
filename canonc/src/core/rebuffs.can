@@ -1,5 +1,5 @@
 Accepted & Casts & Decision & State from decision
-Answering & Glossary & Kind & Kinds & Scope & Title from kinds
+AnswerName & Glossary & Kind & Kinds & Scope & Title from kinds
 Fault & Passage from written
 Lowered from tables
 
@@ -14,7 +14,7 @@ Glossary & Passage -> Rebuffed
           & IsLaw = False
           & IsProperty = False
           & IsTelling(Glossary & Passage)
-          & Title = Answering(Passage)
+          & Title = AnswerName(Passage)
         )
       & State = State(State(Passage) & Accepted = List())
     )

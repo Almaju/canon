@@ -1,9 +1,10 @@
 Declared & Example & Item & Parsed & Passage & Source & Unread from written
 
 Source -> Told | Unread
-  Told = Spelled(Kind = Meant(Declared)) when First(Items(Parsed(Source))) = Item & Item = Declared
-  Told = Spelled(Kind = Untold) when First(Items(Parsed(Source))) = Item & Item != Declared
-  Told = Spelled(Kind = Untold) when First(Items(Parsed(Source))) = Nothing
+  Told = KindText(Kind = DeclaredKind(Declared))
+    when First(Items(Parsed(Source))) = Item & Item = Declared
+  Told = KindText(Kind = Unknown) when First(Items(Parsed(Source))) = Item & Item != Declared
+  Told = KindText(Kind = Unknown) when First(Items(Parsed(Source))) = Nothing
 
 Told = Text
 

@@ -1,5 +1,5 @@
 Address & Asked & Choice & Cuts & Declared & Example & Fault & IsCast & Item & Items & Joint & Law & Left & Mark & Message & Node & Nodes & Passage & Right & Sequence & Texts & Word from written
-Answered & Answering & Applied & Beneath & Glossary & Head & IsAny & IsListed & IsLoose & IsPrimitive & Kind & Kinds & Known & Meant & Operation & Outcomes & Pass & Passes & Scope & Title & Vocabulary & Within from kinds
+AnswerKind & AnswerName & Applied & DeclaredKind & Glossary & Head & InnerKinds & IsLenient & IsLetter & IsList & IsPrimitive & Kind & Kinds & Known & Operation & Outcomes & Pass & Passes & Scope & Title & Underlying & Vocabulary from kinds
 Arguments from canonc
 EasedPassage & IsFree & Nested & State from decision
 IsPlaced & Service & Versed from addresses
@@ -24,7 +24,7 @@ Briefed & Items & Known & Title -> Licensed
                     Pass = Pass when Contains(Contained = Passage(Pass) & Passages(Items)) = False
                     Pass = Pass(
                       Pass
-                      & Operation = Beneath(Glossary = Briefed & Kind = Answered(Passage(Pass)))
+                      & Operation = Underlying(Glossary = Briefed & Kind = AnswerKind(Passage(Pass)))
                     )
                       when Contains(Contained = Passage(Pass) & Passages(Items))
                   )
@@ -57,7 +57,7 @@ Declared & Rostrum -> Declaimed
 Declared & Rostrum -> Footnotes
   Footnotes = List(
     Avowals(
-      Node = LoweredNode(Glossary(Rostrum) & Node & Scope(State(IsFree = True & IsLoose = True)))
+      Node = LoweredNode(Glossary(Rostrum) & Node & Scope(State(IsFree = True & IsLenient = True)))
     )
     & (Avowal -> Statement
         = Statement(
@@ -73,7 +73,7 @@ Declared & Rostrum -> Footnotes
                       & IsTelling = False
                       & Title = ""
                     )
-                  & State(IsFree = True & IsLoose = True)
+                  & State(IsFree = True & IsLenient = True)
                 )
               )
               & Upshot = Built(Arguments = List() & Title = "{Verity(Avowal)}")
@@ -124,18 +124,19 @@ Glossary & Items -> Staging
 
 Glossary & Passage -> IsAmassed
   IsAmassed
-    = (IsListed(Glossary & Kind = Answered(Passage))
+    = (IsList(Glossary & Kind = AnswerKind(Passage))
          & Length(
              Filtered(
                Nested(Nodes = Meanings(Passage))
-               & IsTrailing(Node & Title = Title(Answering(Passage)))
+               & IsTrailing(Node & Title = Title(AnswerName(Passage)))
              )
            ) != 0)
 
 Glossary & Passage -> IsProvisoed
   IsProvisoed = (Condition(Declared) != Nothing)
-    when Stated(Known(Title(Answering(Passage)) & Vocabulary(Glossary))) = Declared
-  IsProvisoed = False when Stated(Known(Title(Answering(Passage)) & Vocabulary(Glossary))) = Nothing
+    when Stated(Known(Title(AnswerName(Passage)) & Vocabulary(Glossary))) = Declared
+  IsProvisoed = False
+    when Stated(Known(Title(AnswerName(Passage)) & Vocabulary(Glossary))) = Nothing
 
 Homonyms = List(Fault)
 IsAmassed = Bool
@@ -160,7 +161,7 @@ Item & Rostrum -> IsStanding
   IsStanding = False when Item != Passage
 
 Item & Rostrum -> Uttering
-  Afar = Scope(State(IsFree = True & IsLoose = True)) when Item = Example
+  Afar = Scope(State(IsFree = True & IsLenient = True)) when Item = Example
   Attested = Attested(
     Example = Example(
       Left = LoweredNode(Glossary(Rostrum) & Node = Left(Example) & Scope = Afar)
@@ -196,12 +197,13 @@ Item & Rostrum -> Uttering
     & Rendition = Declaimed(Declared & Rostrum)
   )
     when Item = Declared
+  Ventured = InnerKinds(Kind = DeclaredKind(Declared))
+    when Item = Declared & Node(Declared) = Choice
   Ventured = List() when Item = Declared & Node(Declared) != Choice
-  Ventured = Within(Kind = Meant(Declared)) when Item = Declared & Node(Declared) = Choice
 
 Item -> Assortments
   Assortments = List() when Item = Example
-  Assortments = Medleys(Kind = Meant(Declared)) when Item = Declared
+  Assortments = Medleys(Kind = DeclaredKind(Declared)) when Item = Declared
   Assortments = Medleys(Kinds = List(Outcomes(Quest(Passage)))) when Item = Passage
 
 Item -> IsProvided
@@ -292,7 +294,7 @@ Kind & Rostrum -> IsNovel
   IsNovel
     = (IsPrimitive(Title = Title(Head(Kind))) = False
          & Length(Head(Kind)) > 1
-         & Length(Within(Kind)) = 0
+         & Length(InnerKinds(Kind)) = 0
          & Stated(Known(Title(Head(Kind)) & Vocabulary(Glossary(Rostrum)))) = Nothing)
 
 Kinds & Rostrum -> Novelties
@@ -321,7 +323,10 @@ Node & Title -> IsTrailing
 Node -> IsBespoke
   IsBespoke
     = (Length(
-           Filtered(Kinds(Applied) & (Head(Kind) = "" | IsAny(Title = Title(Head(Kind))) = False))
+           Filtered(
+             Kinds(Applied)
+             & (Head(Kind) = "" | IsLetter(Title = Title(Head(Kind))) = False)
+           )
          ) != 0
          & Length(Kinds(Applied)) != 0)
     when Kind = Applied & Kind(Node) = Kind
@@ -344,7 +349,7 @@ Passage & Rostrum -> IsLegal
 
 Passage & Rostrum -> Proclaimed
   Fulfilled = Fulfilled(Glossary(Rostrum) & IsMethodical & Passage)
-  IsMethodical = IsOperated(Rostrum & Title = Title(Answering(Passage))) | IsOrdering(Passage)
+  IsMethodical = IsOperated(Rostrum & Title = Title(AnswerName(Passage))) | IsOrdering(Passage)
   Proclaimed = Rendition(
     Statements = (Statement(Headed(Glossary(Rostrum) & IsMethodical & Passage))
        then List(Tenets & (Tenet -> Statement = Statement(Equation(Tenet)))))

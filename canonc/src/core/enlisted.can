@@ -1,6 +1,6 @@
 Arguments & Expr & Method & Named & Step from canonc
 Asked & Called & Fault & Head & Message & Node & Nodes & Numbered & Passage & Word from written
-Entrances & Fill & Fills & Foremost & Glossary & Head & Inferences & Kind & Kinds & Manner & Pass & Scope & Simple & Sought & Spelled & Taker & Title & Wanted from kinds
+Fill & Fills & FirstKind & Glossary & Head & Inferences & InputKinds & Kind & KindText & Kinds & Manner & Pass & Scope & Simple & Taker & Title & Wanted & WantedKinds from kinds
 State from decision
 
 Abroad = Arguments
@@ -18,7 +18,7 @@ Arguments & Glossary & IsProperty & Pass & Title -> Bidding
   )
     when Heralding(Glossary & Passage(Pass)) != 0
   Entranced = kinds.Head(
-    Kind = Foremost(Kinds = Skipped(Entrances(Passage(Pass)) & Heralding(Glossary & Passage(Pass)) - 1))
+    Kind = FirstKind(Kinds = Skipped(InputKinds(Passage(Pass)) & Heralding(Glossary & Passage(Pass)) - 1))
   )
 
 Arguments & Leadoff -> Marched
@@ -57,11 +57,11 @@ Arguments -> Leader
 
 Bidding = Expr
 
-Cradle & Fills & IsVying & Nodes & Setting & Sought & State & Wanteds -> Lineup
+Cradle & Fills & IsVying & Nodes & Setting & State & WantedKinds & Wanteds -> Lineup
   Lineup
     = List(
           Donation(
-            Bequest = Foremost(Kinds = Sought)
+            Bequest = FirstKind(Kinds = WantedKinds)
             & Cradle
             & IsSole = (Length(Nodes) <= 1)
             & IsVying
@@ -69,7 +69,7 @@ Cradle & Fills & IsVying & Nodes & Setting & Sought & State & Wanteds -> Lineup
             & Node = Lone(Nodes = Skipped(Nodes & Index(Fill) - 1))
             & Setting
             & State
-            & Wanted = Foremost(Kinds = Wanteds)
+            & Wanted = FirstKind(Kinds = Wanteds)
           )
         )
         then Lineup(
@@ -78,7 +78,7 @@ Cradle & Fills & IsVying & Nodes & Setting & Sought & State & Wanteds -> Lineup
                & IsVying
                & Nodes
                & Setting
-               & Sought = Skipped(Sought & 1)
+               & WantedKinds = Skipped(WantedKinds & 1)
                & State
                & Wanteds = Skipped(Wanteds & 1)
              )
@@ -89,33 +89,34 @@ Dispatch = Expr
 Enlisted = Valued
 Entranced = Text
 
-Fills & Node & Nodes & Offered & Setting & Sought & Title -> Misgivings
+Fills & Node & Nodes & Offered & Setting & Title & WantedKinds -> Misgivings
   Misgivings
     = Misnamed(
           Glossary(Setting)
-          & Kind = Foremost(Kinds = Offered)
+          & Kind = FirstKind(Kinds = Offered)
           & Manner(Fill)
           & Node
           & Nodes
           & Setting
           & Title
-          & Wanted = Foremost(Kinds = Sought)
+          & Wanted = FirstKind(Kinds = WantedKinds)
         )
-        then Quandaries(Fills & Node & Offered & Setting & Sought & Title)
+        then Quandaries(Fills & Node & Offered & Setting & WantedKinds & Title)
     when First(Fills) = Fill & Length(Fills) = 1
   Misgivings = List() when First(Fills) = Nothing & Length(Fills) = 1
-  Misgivings = Quandaries(Fills & Node & Offered & Setting & Sought & Title) when Length(Fills) != 1
+  Misgivings = Quandaries(Fills & Node & Offered & Setting & WantedKinds & Title)
+    when Length(Fills) != 1
 
 Glossary & Kind & Manner & Node & Nodes & Setting & Title & Wanted -> Misnamed
   IsMisnamed
     = (IsLaw(Setting) = False
          & Length(Filtered(Nodes & (Node = Called))) = 0
-         & Manner = Naming
+         & Manner = ByRoot
          & Suiting(Glossary & Kind & Wanted = Simple(Title)) != "none")
   Misnamed = List(
     Fault(
-      Message = "a `{Spelled(Kind)}` is not a `{Spelled(Kind = Wanted)}`: write `{Title}({
-        Spelled(Kind = Wanted)
+      Message = "a `{KindText(Kind)}` is not a `{KindText(Kind = Wanted)}`: write `{Title}({
+        KindText(Kind = Wanted)
       } = …)`, or name it `{Title} = …`"
       & Node
     )
@@ -160,7 +161,7 @@ Kind & Node & Nodes & Setting & State & Taker & Title -> Enlisted
            & Nodes
            & Offered = Kinds(Inferences)
            & Setting
-           & Sought = Entrances(Passage)
+           & WantedKinds = InputKinds(Passage)
            & Title
          )
          then Gleaning(Supply = Lineup)
@@ -173,9 +174,9 @@ Kind & Node & Nodes & Setting & State & Taker & Title -> Enlisted
     & IsVying = (Length(Contenders) != 0)
     & Nodes
     & Setting
-    & Sought(Taker)
+    & WantedKinds(Taker)
     & State
-    & Wanteds = Entrances(Passage)
+    & Wanteds = InputKinds(Passage)
   )
   Marched = Marched(Arguments = Expr(Lineup) & Leadoff(Kinds(Inferences) & Passage & Setting))
   Passage = Passage(Pass(Taker))
@@ -193,9 +194,9 @@ Pass & Title -> Verbal
 
 Passage -> IsComparing
   IsComparing = False
-    when kinds.Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
+    when kinds.Head(Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage)))) != "Order"
   IsComparing = IsRanked(Node = Lone(Nodes = Inputs(Passage)))
-    when kinds.Head(Kind = Foremost(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
+    when kinds.Head(Kind = FirstKind(Kinds = Kind(Nodes = Answers(Passage)))) = "Order"
 
 Summons = Node
 Trailed = Arguments

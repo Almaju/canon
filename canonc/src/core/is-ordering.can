@@ -1,11 +1,11 @@
-Answering from kinds
+AnswerName from kinds
 Inputs & Node & Passage from written
 
 IsOrdering = Bool
 
 Passage -> IsOrdering
   IsOrdering
-    = (Answering(Passage) = "Order"
+    = (AnswerName(Passage) = "Order"
          & Contains(
              Contained = True
              & List(Taken(Inputs(Passage) & 1) & (Node -> Bool = IsRanked(Node)))

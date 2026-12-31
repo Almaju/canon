@@ -1,0 +1,26 @@
+Amount from decision
+Asked & Measure & Node & Whole & Word from written
+
+Asked & Glossary & Scope -> DivisionName
+  DivisionName = "{Word(Asked)}?" when MayDivideByZero(Asked & Glossary & Scope)
+  DivisionName = Title(Word(Asked)) when MayDivideByZero(Asked & Glossary & Scope) = False
+
+Asked & Glossary & Scope -> MayDivideByZero
+  MayDivideByZero
+    = (Contains(Contained = Node & Divisors(Scope)) = False
+         & Head(
+             Kind = Root(Glossary & Kind = Unrefused(Glossary & Kind = Inferred(Glossary & Node & Scope)))
+           ) = "Int"
+         & MayBeZero(Node))
+    when At(Nodes(Asked) & 2) = Node & Word(Asked) = ("Quotient" | "Remainder")
+  MayDivideByZero = False
+    when At(Nodes(Asked) & 2) = Nothing & Word(Asked) = ("Quotient" | "Remainder")
+  MayDivideByZero = False when Word(Asked) != ("Quotient" | "Remainder")
+
+DivisionName = Title
+MayBeZero = Bool
+MayDivideByZero = Bool
+
+Node -> MayBeZero
+  MayBeZero = (Amount(Node) = (0 | Nothing)) when Node = (Measure | Whole)
+  MayBeZero = True when Node != (Measure | Whole)

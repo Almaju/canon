@@ -1,0 +1,6 @@
+FlowHex(Tag = "stream-write-0") = "10"
+FlowNth(Tag = "future-drop-readable-1") = 2
+FunctionName(ImportName = "[async-lower][stream-write-0]write-via-stream") = "write-via-stream"
+FunctionName(ImportName = "[method]fields.append") = "[method]fields.append"
+Tag(ImportName = "[async-lower][stream-write-0]write-via-stream") = "stream-write-0"
+Tag(ImportName = "[method]fields.append") = ""

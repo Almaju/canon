@@ -1,7 +1,7 @@
 Accepted & IsEnquiring & IsFree & IsInward & Object & Opted & State from decision
 Arguments & Arm & Arms & Body & Call & Expr & Named & Pattern & Patterns & Returned & Step & Steps & Type & Types & Variant from canonc
 Comparison & Example & Head & Node & Operator & Side & Sides & Subject from written
-Glossary & IsLoose & Kind & Simple & Title & Wanted from kinds
+Glossary & IsLenient & Kind & Simple & Title & Wanted from kinds
 
 Attested = Tenet
 Culprit = Type
@@ -40,7 +40,7 @@ Example & Glossary -> Attested
     & IsTelling = False
     & Title = ""
   )
-  State = State(State(IsFree = True & IsLoose = True) & Accepted = List(Simple(Title = "Bool")))
+  State = State(State(IsFree = True & IsLenient = True) & Accepted = List(Simple(Title = "Bool")))
   Testimony = Valued(Node = Left(Example) & Setting & State)
   Verdant = Built(Arguments = List() & Title = "True")
 

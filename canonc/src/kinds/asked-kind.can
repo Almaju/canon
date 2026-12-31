@@ -1,0 +1,155 @@
+AskedKind = Kind
+
+Chain & Kinds -> HasRelative
+  HasRelative = (Length(Filtered(Kinds & Contains(Contained = Head(Kind) & Head(Chain)))) != 0)
+
+Chain & Pass -> IsCloserPassage
+  IsCloserPassage
+    = (Contains(
+           Contained = Head(Kind = FirstKind(Kinds = InputKinds(Passage(Pass))))
+           & Head(Chain)
+         )
+         & Head(Kind = FirstKind(Kinds = InputKinds(Passage(Pass)))) != ""
+         & Length(InputKinds(Passage(Pass))) = 1)
+
+DefaultAnswer = Kind
+DirectAnswer = List(Kind)
+
+Glossary & Kind & Title -> PerItem
+  IsOwn
+    = (Contains(
+           Contained = Head(Kind)
+           & Head(InnerKinds(Kind = Root(Glossary & Kind = Simple(Title))))
+         )
+         & Form(Kind = Root(Glossary & Kind = Simple(Title))) = "cases")
+  PerItem = List()
+    when (IsPrimitive(Title) = False & IsStated(Known(Title & Vocabulary(Glossary))) = False)
+      | IsList(Glossary & Kind) = False
+      | IsOwn
+      | Title = ("Encoded" | "List")
+  PerItem = TakenKind(Glossary & Kind = ItemKind(Glossary & Kind) & Title)
+    when (IsPrimitive(Title) | IsStated(Known(Title & Vocabulary(Glossary))))
+      & IsList(Glossary & Kind)
+      & IsOwn = False
+      & Title != ("Encoded" | "List")
+
+Glossary & Kind & Title -> TakenKind
+  TakenKind = List()
+    when Length(Portion(Glossary & Kind & Title)) = 0
+      & TakerDistance(Takers(Glossary & Kinds = List(Kind) & Title)) = 1000000000
+  TakenKind = List(Kind)
+    when Length(Portion(Glossary & Kind & Title)) != 0
+      | TakerDistance(Takers(Glossary & Kinds = List(Kind) & Title)) != 1000000000
+
+Glossary & Kinds & Scope & Title -> AskedKind
+  AskedKind = DefaultAnswer(Glossary & Kinds & Scope & Title)
+    when Length(DirectAnswer) = 0 & Takers = Nobody
+  AskedKind = FirstKind(Kinds = DirectAnswer) when Length(DirectAnswer) != 0
+  AskedKind = FirstKind(Kinds = Outcomes(Taker))
+    when Length(DirectAnswer) = 0 & Length(Outcomes(Taker)) = 1 & Takers = Taker
+  AskedKind = Kind(Outcomes(Taker))
+    when Length(DirectAnswer) = 0 & Length(Outcomes(Taker)) != 1 & Takers = Taker
+  DirectAnswer = DirectAnswer(Glossary & Kinds & Scope & Title)
+  Takers = Takers(Glossary & Kinds & Title)
+
+Glossary & Kinds & Scope & Title -> DefaultAnswer
+  Builtin = Builtin(Glossary & Kinds & Title)
+  DefaultAnswer = FirstKind(Kinds = Builtin) when Length(Builtin) != 0
+  DefaultAnswer = ListOutcome(Kind = AskedKind(Glossary & Kinds = PerItem & Scope & Title))
+    when Length(Builtin) = 0 & Length(Kinds) = 1 & Length(PerItem) != 0
+  DefaultAnswer = Outcomes(Simple(Title) then Simple(Title = "MalformedJson"))
+    when IsReadFromJson(Glossary & Kind = FirstKind(Kinds) & Title)
+      & Length(Builtin) = 0
+      & Length(Kinds) = 1
+      & Length(PerItem) = 0
+  DefaultAnswer = Simple(Title)
+    when IsReadFromJson(Glossary & Kind = FirstKind(Kinds) & Title) = False
+      & Length(Builtin) = 0
+      & Length(Kinds) = 1
+      & Length(PerItem) = 0
+  DefaultAnswer = Simple(Title) when Length(Builtin) = 0 & Length(Kinds) != 1
+  PerItem = PerItem(Glossary & Kind = Success(FirstKind(Kinds)) & Title)
+
+Glossary & Kinds & Scope & Title -> DirectAnswer
+  DirectAnswer = List()
+    when (Length(FunctionResults) = 0 | Length(Kinds) != 2 | Title != "List")
+      & IsConversion(Glossary & Kinds & Title) = False
+      & Length(Portion) = 0
+      & Length(StoredMapping) = 0
+  DirectAnswer = List(ListOutcome(Kind = FirstKind(Kinds = FunctionResults)))
+    when IsConversion(Glossary & Kinds & Title) = False
+      & Length(FunctionResults) != 0
+      & Length(Kinds) = 2
+      & Length(Portion) = 0
+      & Length(StoredMapping) = 0
+      & Title = "List"
+  DirectAnswer = List(Simple(Title))
+    when IsConversion(Glossary & Kinds & Title) & Length(Portion) = 0 & Length(StoredMapping) = 0
+  DirectAnswer = Portion when Length(Portion) != 0 & Length(StoredMapping) = 0
+  DirectAnswer = StoredMapping when Length(StoredMapping) != 0
+  FunctionResults = FunctionResults(Glossary & Kinds)
+  Portion = List() when Length(Kinds) != 1
+  Portion = Portion(Glossary & Kind = Success(FirstKind(Kinds)) & Title) when Length(Kinds) = 1
+  StoredMapping = StoredMapping(Glossary & Scope & Title)
+
+Glossary & Kinds & Title -> IsConversion
+  Chain = Chain(Glossary & Kind = FirstKind(Kinds))
+  Far = Depth(Chain = Skipped(Chain & 1) & Far = 0 & Title)
+  IsConversion
+    = ((Form(Kind = Root(Glossary & Kind = Simple(Title))) = "parts"
+            | HasRelative(Chain & Kinds = InnerKinds(Kind = Root(Glossary & Kind = Simple(Title))))
+            | Length(Passes(Known)) != 0)
+         & Contains(
+             Contained = True
+             & List(
+                 Passes(Known)
+                 & (Pass -> Bool = IsCloserPassage(Chain = Taken(Chain & Far + 1) & Pass))
+               )
+           ) = False)
+    when Far != 1000000000 & Length(Kinds) = 1 & Title != "List"
+  IsConversion = False when Far = 1000000000 | Length(Kinds) != 1 | Title = "List"
+  Known = Known(Title & Vocabulary(Glossary))
+
+Glossary & Scope & Title -> StoredMapping
+  StoredMapping = List()
+    when (IsLenient(Scope) = False | IsPrimitive(Title)) & BoundKind(Bindings(Scope) & Title) = Nothing
+  StoredMapping = OutputKinds(Root(Glossary & Kind = BoundKind))
+    when BoundKind(Bindings(Scope) & Title) = BoundKind
+  StoredMapping = OutputKinds(Root(Glossary & Kind = Simple(Title)))
+    when BoundKind(Bindings(Scope) & Title) = Nothing & IsLenient(Scope) & IsPrimitive(Title) = False
+
+HasRelative = Bool
+IsCloserPassage = Bool
+IsConversion = Bool
+IsOwn = Bool
+ItemOutcome = Kind
+
+Kind -> ListOf
+  ListOf = Applied(Kinds = List(Kind) & Title = "List")
+
+Kind -> ListOutcome
+  ItemOutcome = Optional(Kind = Success(Kind))
+    when Length(NonEmpty(Kinds = InnerKinds(Kind))) != Length(InnerKinds(Kind))
+  ItemOutcome = Success(Kind)
+    when Length(NonEmpty(Kinds = InnerKinds(Kind))) = Length(InnerKinds(Kind))
+  ListOutcome = ListOf(Kind = ItemOutcome) when Kind = Outcomes & Length(Refusals(Outcomes)) = 0
+  ListOutcome = ListOf(Kind) when Kind != Outcomes
+  ListOutcome = Outcomes(ListOf(Kind = ItemOutcome) then Refusals(Outcomes))
+    when Kind = Outcomes & Length(Refusals(Outcomes)) != 0
+
+ListOf = Kind
+ListOutcome = Kind
+
+Outcomes -> Refusals
+  Refusals = NonEmpty(Kinds = Skipped(Outcomes & 1))
+
+OutputKinds = List(Kind)
+PerItem = List(Kind)
+Refusals = List(Kind)
+
+Root -> OutputKinds
+  OutputKinds = List() when Form(Kind = Root) != "passing"
+  OutputKinds = Skipped(InnerKinds(Kind = Root) & 1) when Form(Kind = Root) = "passing"
+
+StoredMapping = List(Kind)
+TakenKind = List(Kind)

@@ -1,4 +1,4 @@
-Applied & Cases & Foremost & Glossary & Kind & Kinds & Outcomes & Parts & Passing & Title from kinds
+Applied & Cases & FirstKind & Glossary & Kind & Kinds & Mapping & Outcomes & Parts & Title from kinds
 Arguments & Expr from canonc
 
 Accepted = Expr
@@ -10,7 +10,7 @@ Expr & Glossary & Kinds & Which -> Enclosed
     when Refusal = Nil | Which <= 1
   Enclosed = Yielded(Expr = Refusing(Expr & Glossary & Kind = Refusal & Kinds = Barred) & Title = "Err")
     when Refusal != Nil & Which > 1
-  Refusal = Foremost(Kinds = Skipped(Kinds & Which - 1))
+  Refusal = FirstKind(Kinds = Skipped(Kinds & Which - 1))
 
 Expr & Kinds & Which -> Lodged
   Lodged = Built(Arguments = List() & Title = "None") when Which > 1

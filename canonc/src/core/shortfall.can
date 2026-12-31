@@ -1,4 +1,4 @@
-Asking & Chain & Entrances & Foremost & Head & IsPrimitive & Kind & Kinds & Known & Pass & Passes & Simple & Spelled & Title from kinds
+Chain & FirstKind & Head & InputKinds & IsPrimitive & Kind & KindText & Kinds & Known & Pass & Passes & Simple & Success & Title from kinds
 Fault & Headline & Joint & Mark & Message & Node & Texts from written
 
 Chain & Kind -> IsReceived
@@ -6,7 +6,7 @@ Chain & Kind -> IsReceived
     = ((Contains(Contained = Kind & Chain)
             & Head(Kind) != ""
             & IsPrimitive(Title(Head(Kind))) = False)
-         | Kind = Foremost(Kinds = Chain))
+         | Kind = FirstKind(Kinds = Chain))
 
 Chain & Kinds -> Omitted
   Omitted = Kind then Omitted(Chain & Kinds = Skipped(Kinds & 1))
@@ -16,25 +16,25 @@ Chain & Kinds -> Omitted
 
 Chain & Pass & Title -> IsPartial
   IsPartial
-    = (Contains(Contained = Kind(Simple(Title)) & Entrances(Passage(Pass))) = False
+    = (Contains(Contained = Kind(Simple(Title)) & InputKinds(Passage(Pass))) = False
          & Length(Omitted) != 0
-         & Length(Omitted) != Length(Entrances(Passage(Pass))))
-  Omitted = Omitted(Chain & Kinds = Entrances(Passage(Pass)))
+         & Length(Omitted) != Length(InputKinds(Passage(Pass))))
+  Omitted = Omitted(Chain & Kinds = InputKinds(Passage(Pass)))
 
 IsPartial = Bool
 IsReceived = Bool
 
 Kind & Node & Setting & Title -> Shortfall
-  Chain = Chain(Glossary(Setting) & Kind = Asking(Kind))
+  Chain = Chain(Glossary(Setting) & Kind = Success(Kind))
   Lopsided = Filtered(Passes(Known(Title & Vocabulary(Glossary(Setting)))) & IsPartial(Chain & Pass & Title))
   Shortfall = List(
     Fault(
-      Message = "a `{Title}` from a `{Spelled(Kind)}` misses {
+      Message = "a `{Title}` from a `{KindText(Kind)}` misses {
         Joint(
           Mark = " and "
           & Texts = List(
-              Omitted(Chain & Kinds = Entrances(Passage(Pass)))
-              & (Kind -> Text = "`{Spelled(Kind)}`")
+              Omitted(Chain & Kinds = InputKinds(Passage(Pass)))
+              & (Kind -> Text = "`{KindText(Kind)}`")
             )
         )
       }: there is `{Headline(Passage(Pass))}`"

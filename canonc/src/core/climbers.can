@@ -1,4 +1,4 @@
-Form & Glossary & Kind & Kinds & Root & Wanted & Within from kinds
+Form & Glossary & InnerKinds & Kind & Kinds & Root & Wanted from kinds
 
 Aims = Kinds
 Climbers = Kinds
@@ -24,7 +24,7 @@ Glossary & Kind -> IsSeveral
   IsSeveral = (Form(Kind = Root(Glossary & Kind)) = "outcomes")
 
 Glossary & Kind -> Possibilities
-  Possibilities = Within(Kind = Root(Glossary & Kind))
+  Possibilities = InnerKinds(Kind = Root(Glossary & Kind))
 
 Glossary & Wanted -> Aims
   Aims = List(Kind(Wanted)) when IsSeveral(Glossary & Kind = Wanted) = False

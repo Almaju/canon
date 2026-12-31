@@ -1,5 +1,5 @@
 Arguments & Expr from canonc
-Foremost & Glossary & IsListed & Kind & Kinds & Listed & Title from kinds
+FirstKind & Glossary & IsList & Kind & Kinds & ListOf & Title from kinds
 
 Batch = Arguments
 
@@ -32,14 +32,14 @@ Expr & Skein -> Spliced
 Forerunner = Expr
 
 Glossary & Strand -> IsRope
-  IsRope = (IsListed(Glossary & Kind(Strand)) & IsLone(Strand) = False)
+  IsRope = (IsList(Glossary & Kind(Strand)) & IsLone(Strand) = False)
 
 Glossary & Strands -> Skein
   Skein = Spun(Batch = List() & Glossary & Skein = List() & Strands)
 
 Glossary & Strands -> Threading
   Threading = Kind(Strand) when First(Filtered(Strands & IsRope(Glossary & Strand))) = Strand
-  Threading = Listed(Kind = Foremost(Kinds = Kind(Strands)))
+  Threading = ListOf(Kind = FirstKind(Kinds = Kind(Strands)))
     when First(Filtered(Strands & IsRope(Glossary & Strand))) = Nothing
 
 IsLone = Bool

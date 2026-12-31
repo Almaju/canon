@@ -1,7 +1,7 @@
 Body from canonc
 Coerced & Enclosed & Giving & Goal & Setting & Suiting & Trace & Traces & Which from core
 Fault & Message & Node & Word from written
-Foremost & Form & Glossary & Kind & Kinds & Root & Wanted from kinds
+FirstKind & Form & Glossary & Kind & Kinds & Root & Wanted from kinds
 
 Bourn = Int
 
@@ -77,7 +77,7 @@ Setting & Telling & Which -> Ferried
     & Kind(Telling)
     & Node(Telling)
     & Setting
-    & Wanted = Foremost(Kinds = Skipped(Goal(Setting) & Which - 1))
+    & Wanted = FirstKind(Kinds = Skipped(Goal(Setting) & Which - 1))
   )
   Ferried = Decision(
     Body = List(Enclosed(Expr(Coerced) & Glossary(Setting) & Kinds = Goal(Setting) & Which))

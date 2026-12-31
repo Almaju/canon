@@ -1,25 +1,25 @@
-Finest & Glossary & Head & Kind & Prime & Root & Sized & Spelled & Wanted from kinds
+Glossary & Head & Kind & KindText & MeasureKind & Root & SmallestUnit & Unrefused & Wanted from kinds
 
 Glossary & Head -> Reckoning
   Reckoning = "a number with no unit" when Head = ""
-  Reckoning = "counted in `{Finest(Glossary & Head)}`" when Head != ""
+  Reckoning = "counted in `{SmallestUnit(Glossary & Head)}`" when Head != ""
 
 Glossary & Kind & Wanted -> Metered
-  Is = Head(Kind = Sized(Glossary & Kind))
+  Is = Head(Kind = MeasureKind(Glossary & Kind))
   IsAstray
     = ((Is != ("" | "Duration") | Wished != ("" | "Duration"))
          & Is != Wished
          & IsNumeric(Glossary & Kind = Wanted)
          & IsNumeric(Glossary & Kind))
-  Metered = "a `{Spelled(Kind = Wanted)}` is {Reckoning(Glossary & Head = Wished)}, and this is {
+  Metered = "a `{KindText(Kind = Wanted)}` is {Reckoning(Glossary & Head = Wished)}, and this is {
     Meter(Head = Is)
   }"
     when IsAstray
   Metered = Nothing when IsAstray = False
-  Wished = Head(Kind = Sized(Glossary & Kind = Wanted))
+  Wished = Head(Kind = MeasureKind(Glossary & Kind = Wanted))
 
 Glossary & Kind -> IsNumeric
-  IsNumeric = (Head(Kind = Root(Glossary & Kind = Prime(Glossary & Kind))) = "Int")
+  IsNumeric = (Head(Kind = Root(Glossary & Kind = Unrefused(Glossary & Kind))) = "Int")
 
 Head -> Meter
   Meter = "a `{Head}`" when Head != ""

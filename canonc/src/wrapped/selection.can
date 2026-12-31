@@ -1,0 +1,39 @@
+Component & Decoding from component
+Nibbles & Sheets & Unhexed from canonc
+Shape & Shapes from interfaces
+
+ComponentCount = Int
+CountedSelection = Selection
+
+ImportedInterfaces & Selection & Text -> WithComponent
+  CountedSelection = Selection(Selection & ComponentCount = ComponentCount(Selection) + 1)
+  Decoding = Decoding(Shapes(Selection) & Component = Unhexed(Nibbles = Text))
+  WithComponent = CountedSelection
+    when First(Filtered(Exported(Decoding) & Contains(Contained = Text & ImportedInterfaces))) = Nothing
+  WithComponent = Selection(
+    CountedSelection
+    & Shapes(Decoding)
+    & SelectedMarks = "{SelectedMarks(Selection)}{ComponentCount(Selection)} "
+    & ShippedComponents = (ShippedComponents(Selection)
+         then ShippedComponent(
+                NeededInterfaces = Imported(Decoding)
+                & ProvidedInterfaces = Exported(Decoding)
+              ))
+  )
+    when First(Filtered(Exported(Decoding) & Contains(Contained = Text & ImportedInterfaces))) != Nothing
+
+ImportedInterfaces & Sheets -> Selection
+  Selection = Folded(
+    Sheets
+    & Selection = Selection(
+        ComponentCount = 0
+        & SelectedMarks = ""
+        & Shapes = Map(Text & Shape)()
+        & ShippedComponents = List(ShippedComponent)()
+      )
+    & (Selection & Text -> Selection = WithComponent(Selection & ImportedInterfaces & Text))
+  )
+
+SelectedMarks = Text
+Selection = ComponentCount & SelectedMarks & Shapes & ShippedComponents
+WithComponent = Selection

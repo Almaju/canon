@@ -1,13 +1,13 @@
-Applied & Cases & Foremost & Glossary & Inferred & Kind & Kinds & Outcomes & Parts & Passing & Root & Simple & Title from kinds
+Applied & Cases & FirstKind & Glossary & Inferred & Kind & Kinds & Mapping & Outcomes & Parts & Root & Simple & Title from kinds
 Barred & IsMissing & Refused from core
 Node & Nodes from written
 
 Accepted & Glossary -> Takings
   Takings = Accepted
-    when Length(Accepted) = 1 & Opted(Glossary & Kind = Foremost(Kinds = Accepted)) = Nothing
+    when Length(Accepted) = 1 & Opted(Glossary & Kind = FirstKind(Kinds = Accepted)) = Nothing
   Takings = Accepted when Length(Accepted) != 1
   Takings = Opted
-    when Length(Accepted) = 1 & Opted(Glossary & Kind = Foremost(Kinds = Accepted)) = Opted
+    when Length(Accepted) = 1 & Opted(Glossary & Kind = FirstKind(Kinds = Accepted)) = Opted
 
 Glossary & Kind & Node & State -> IsGone
   IsGone
@@ -37,7 +37,7 @@ IsClimbing = Bool
 IsGone = Bool
 
 Kinds -> Refusal
-  Refusal = Foremost(Kinds) when Length(Kinds) = 1
+  Refusal = FirstKind(Kinds) when Length(Kinds) = 1
   Refusal = Simple(Title = Refused(Kinds)) when Length(Kinds) != 1
 
 Opted = Kinds

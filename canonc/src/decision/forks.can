@@ -1,4 +1,4 @@
-Applied & Asking & Cases & Coined & Foremost & Glossary & Head & IsAny & IsPrimitive & Kind & Kinds & Outcomes & Parts & Passing & Root & Simple & Spelled & Title from kinds
+Applied & Cases & Coined & FirstKind & Glossary & Head & IsLetter & IsPrimitive & Kind & KindText & Kinds & Mapping & Outcomes & Parts & Root & Simple & Success & Title from kinds
 Arguments & Expr & Pattern & Stem & Type & Types from canonc
 Barred & Built & Cored & IsMissing & Plain & Refused & Shaped & Worded from core
 Flat & Laws & Node & Word from written
@@ -21,7 +21,7 @@ Expr & Kind & Laws & Node & State -> Baptized
 
 Expr & Kind & Node & State -> Informed
   Informed = State(
-    State = Steered(State & Text = "{Flat(Node)} = {Spelled(Kind = Asking(Kind))}")
+    State = Steered(State & Text = "{Flat(Node)} = {KindText(Kind = Success(Kind))}")
     & Tellings = (Tellings(State) then Telling(Expr & Kind & Node))
   )
 
@@ -104,7 +104,7 @@ Glossary & Kind -> Hollow
   Hollow
     = (((Bottom = Kind(Kind) & IsPrimitive(Title = Title(Head(Kind))) = False) | Bottom = Nil)
          & Head(Kind) != ""
-         & IsAny(Title = Title(Head(Kind))) = False)
+         & IsLetter(Title = Title(Head(Kind))) = False)
 
 Glossary & Kinds & Laws & Node & State -> Outcome
   Outcome
@@ -115,11 +115,11 @@ Glossary & Kinds & Laws & Node & State -> Outcome
         )
         then Fork(
                Glossary
-               & Kind = Foremost(Kinds)
+               & Kind = FirstKind(Kinds)
                & Laws
                & Node
                & State
-               & Type = Shaped(Kind = Foremost(Kinds))
+               & Type = Shaped(Kind = FirstKind(Kinds))
                & Wrap = "Some"
              )
     when Length(Barred(Kinds)) = 0
@@ -172,8 +172,8 @@ Kind & Laws & Node & State -> IsWritten
   IsWritten = True when Reading(State & Title = Title(Head(Kind))) = Nothing
 
 Kinds -> Main
-  Main = Foremost(Kinds) when IsMissing(Kinds) = False
-  Main = Kind(Outcomes(Foremost(Kinds) then Kind(Nil))) when IsMissing(Kinds)
+  Main = FirstKind(Kinds) when IsMissing(Kinds) = False
+  Main = Kind(Outcomes(FirstKind(Kinds) then Kind(Nil))) when IsMissing(Kinds)
 
 Kinds -> Ranged
   Ranged = List(

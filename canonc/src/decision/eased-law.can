@@ -1,4 +1,4 @@
-Answering & Glossary & Known & Title from kinds
+AnswerName & Glossary & Known & Title from kinds
 Asked & Called & Choice & Condition & Head & Law & Laws & Node & Nodes & Passage & Together from written
 
 EasedLaw = Law
@@ -37,7 +37,7 @@ Glossary & Passage -> EasedPassage
     Passage
     & Laws = List(
         Laws(Passage)
-        & (Law -> Law = EasedLaw(Glossary & Law & Title = Title(Answering(Passage))))
+        & (Law -> Law = EasedLaw(Glossary & Law & Title = Title(AnswerName(Passage))))
       )
   )
 

@@ -1,4 +1,4 @@
-Answering & Foremost & Glossary & Head & Inferred & IsLoose & Kind & Kinds & Outcomes & Root & Scope & Title & Wanted from kinds
+AnswerName & FirstKind & Glossary & Head & Inferred & IsLenient & Kind & Kinds & Outcomes & Root & Scope & Title & Wanted from kinds
 Arguments & Body & Call & Expr & Field & Hole & Match & Method & Named & Piece & Pieces & Step & Steps from canonc
 Asked & Datum & Decimal & Fault & Given & Head & Law & Laws & Markup & Node & Nodes & Numbered & Passage & Quoted & Word from written
 Asserted & Cased & Casts & Decision & IsFree & State from decision
@@ -22,9 +22,9 @@ Avowal & Glossary & Passage -> Alleged
         & IsLaw = True
         & IsProperty = True
         & IsTelling = False
-        & Title = Answering(Passage)
+        & Title = AnswerName(Passage)
       )
-    & State(IsFree = True & IsLoose = True)
+    & State(IsFree = True & IsLenient = True)
   )
 
 Badge = Step
@@ -44,12 +44,12 @@ Casts & Congruent & Setting & State & Valued -> Settling
     Equation(Tenor = Expr(Valued) & Upshot = Expr(Finial))
     & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
   )
-    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) != "Bool"
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) != "Bool"
   Settling = Tenet(
     Equation(Tenor = Expr(Valued) & Upshot = Unbadged(Expr(Finial) & Title(Setting)))
     & Traces = (Traces(Valued) then Traces(Decision) then Traces(Finial))
   )
-    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = Foremost(Kinds = Goal(Setting)))) = "Bool"
+    when kinds.Head(Kind = Root(Glossary(Setting) & Kind = FirstKind(Kinds = Goal(Setting)))) = "Bool"
 
 Closing = Expr
 Congruent = Laws
@@ -60,7 +60,7 @@ Congruent & Expr & Setting & State & Tenor -> Finial
     & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
     & Node
     & Setting
-    & Wanted = Foremost(Kinds = Goal(Setting))
+    & Wanted = FirstKind(Kinds = Goal(Setting))
   )
     when Predicated(Congruent) = Node
   Finial = Adjusted
@@ -72,14 +72,14 @@ Congruent & Expr & Setting & State & Tenor -> Finial
       & Suiting(
           Glossary(Setting)
           & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
-          & Wanted = Foremost(Kinds = Goal(Setting))
+          & Wanted = FirstKind(Kinds = Goal(Setting))
         ) != "outright"
   Finial = Coerced(Expr & Traces = List())
     when (Length(Goal(Setting)) != 1
          | Suiting(
              Glossary(Setting)
              & Kind = Inferred(Glossary(Setting) & Node & Scope(State))
-             & Wanted = Foremost(Kinds = Goal(Setting))
+             & Wanted = FirstKind(Kinds = Goal(Setting))
            ) = "outright")
       & IsProperty(Setting)
       & IsWoven(Expr = Tenor)
@@ -102,7 +102,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
     & IsLaw = True
     & IsProperty = True
     & IsTelling = False
-    & Title = Answering(Passage)
+    & Title = AnswerName(Passage)
   )
   Posited = Posited(Setting = Asserting & Theme)
   Reasoned = Setting(
@@ -111,7 +111,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
     & IsLaw = True
     & IsProperty = False
     & IsTelling = False
-    & Title = Answering(Passage)
+    & Title = AnswerName(Passage)
   )
   Tenet = Alleged(Avowal(Node = Theme) & Glossary & Passage) when IsAlleged(Congruent & Passage)
   Tenet = Settling(
@@ -131,7 +131,7 @@ Congruent & Glossary & IsMethodical & Passage & Theme -> Tenet
         Setting = Asserting
         & Goal = List(Promises(Kind(Posited)) & (Kind -> Kind = Unlettered(Kind)))
       )
-    & State(IsFree = True & IsLoose = True)
+    & State(IsFree = True & IsLenient = True)
     & Valued = Posited
   )
     when IsAlleged(Congruent & Passage) = False & IsLawful(Congruent & Passage)
@@ -231,7 +231,7 @@ Passage -> Subjected
       Filtered(Inputs(Passage) & written.Head(Node) != ("" | "Nothing"))
       & (Node -> Node = Unsized(Node))
     )
-    & Word = Answering(Passage)
+    & Word = AnswerName(Passage)
   )
 
 Passage -> Themes
@@ -248,17 +248,17 @@ Reasoned = Setting
 
 Setting & Theme -> Posited
   Posited = Replying(
-    Kind = Inferred(Glossary(Setting) & Node = Theme & Scope(State(IsFree = True & IsLoose = True)))
+    Kind = Inferred(Glossary(Setting) & Node = Theme & Scope(State(IsFree = True & IsLenient = True)))
     & Node = Theme
     & Nodes(Asked)
     & Setting
-    & State(IsFree = True & IsLoose = True)
+    & State(IsFree = True & IsLenient = True)
     & Title = Title(Word(Asked))
   )
     when Text(Word(Asked)) = Text(Title(Setting)) & Theme = Asked
-  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
+  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLenient = True))
     when Text(Word(Asked)) != Text(Title(Setting)) & Theme = Asked
-  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLoose = True))
+  Posited = Valued(Node = Theme & Setting & State(IsFree = True & IsLenient = True))
     when Theme != Asked
 
 Settling = Tenet

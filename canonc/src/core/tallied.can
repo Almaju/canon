@@ -1,6 +1,6 @@
 Amount from decision
 Fault & Flat & Measurand & Measure & Message & Node from written
-Head & Kind & Measured & Title from kinds
+Head & Kind & Title & UnitKind from kinds
 Number from canonc
 
 Miscounted = Text
@@ -15,7 +15,7 @@ Node & Setting -> Tallied
     & Node
     & Offered = List()
     & Setting
-    & Title = Title(Head(Kind = Measured(Measure)))
+    & Title = Title(Head(Kind = UnitKind(Measure)))
   )
     when Amount(Node) = Amount & Node = Measure
 

@@ -1,4 +1,4 @@
-Foremost & Glossary & Inferences & IsAlready & IsListed & Kind & Kinds & Scope & Taker & Takers & Title & Wanted from kinds
+FirstKind & Glossary & Inferences & IsConversion & IsList & Kind & Kinds & Scope & Taker & Takers & Title & Wanted from kinds
 Node & Nodes from written
 State from decision
 
@@ -7,8 +7,8 @@ Garnered = Valued
 
 Glossary & Kind & Valued -> Garnered
   Garnered = Valued(Valued & Expr = Yielded(Expr(Valued) & Title = "Gathered") & Kind)
-    when IsListed(Glossary & Kind) = False
-  Garnered = Valued(Valued & Kind) when IsListed(Glossary & Kind)
+    when IsList(Glossary & Kind) = False
+  Garnered = Valued(Valued & Kind) when IsList(Glossary & Kind)
 
 IsStamped = Bool
 
@@ -20,7 +20,7 @@ Kind & Node & Nodes & Setting & State & Title -> Appointed
   Appointed = Valued(Principal & Expr = Parted(Expr(Principal) & Title = Cored(Title)) & Kind)
     when IsStamped
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
-  IsStamped = (IsAlready(Glossary(Setting) & Kinds(Inferences) & Title) & IsLaw(Setting) = False)
+  IsStamped = (IsConversion(Glossary(Setting) & Kinds(Inferences) & Title) & IsLaw(Setting) = False)
   Principal = Principal(Node = Lone(Nodes) & Setting & State)
   Takers = Takers(Glossary(Setting) & Kinds(Inferences) & Title)
 
@@ -28,7 +28,7 @@ Kind & Node & Nodes & Setting & State & Title -> Replying
   Inferences = Inferences(Glossary(Setting) & Nodes & Scope(State))
   Overweight = List() when Length(Nodes) != 1 | Title != "Int"
   Overweight = Overweight(
-    Metered = Metered(Glossary(Setting) & Kind = Foremost(Kinds(Inferences)) & Wanted = Kind)
+    Metered = Metered(Glossary(Setting) & Kind = FirstKind(Kinds(Inferences)) & Wanted = Kind)
     & Node
   )
     when Length(Nodes) = 1 & Title = "Int"

@@ -1,18 +1,21 @@
 Node & Nodes & Passage from written
 
-Assembly = Int
+AnswerKinds = List(Kind)
 
-Bindings & Glossary & Pass -> Responses
-  Responses
-    = Filled(Kind = Performed(Glossary & Kind & Title = Answering(Passage(Pass))) & Bindings)
+Bindings & Glossary & Pass -> AnswerKinds
+  AnswerKinds
+    = WithBindings(
+          Kind = ConversionInput(Glossary & Kind & Title = AnswerName(Passage(Pass)))
+          & Bindings
+        )
         then List(
                Skipped(Unwrapped(Kinds = Kind(Nodes = Answers(Passage(Pass)))) & 1)
-               & (Kind -> Kind = Filled(Kind & Bindings))
+               & (Kind -> Kind = WithBindings(Kind & Bindings))
              )
     when Operation(Pass) = Kind
-  Responses = List(
+  AnswerKinds = List(
     Unwrapped(Kinds = Kind(Nodes = Answers(Passage(Pass))))
-    & (Kind -> Kind = Filled(Kind & Bindings))
+    & (Kind -> Kind = WithBindings(Kind & Bindings))
   )
     when Operation(Pass) = Nothing
 
@@ -24,92 +27,102 @@ Chain & Far & Title -> Depth
     when First(Chain) = Kind & Head(Kind) != Head(Title)
   Depth = Far when First(Chain) = Kind & Head(Kind) = Head(Title)
 
+ChainDistance = Int
+ConversionInput = Kind
 Depth = Int
-Descent = Int
-Entrances = List(Kind)
 
 Far & Glossary & Kinds & Title -> IsNear
-  IsNear = (Far < Descent(Glossary & Kinds & Title) & Far <= Assembly(Glossary & Kinds & Title))
+  IsNear
+    = (Far < ChainDistance(Glossary & Kinds & Title)
+         & Far <= PartsDistance(Glossary & Kinds & Title))
 
 Filling & Glossary & Kinds & Pass & Title -> IsPassedOver
   IsPassedOver
-    = (Contains(Contained = Naming & List(Fills(Filling) & (Fill -> Manner = Manner(Fill))))
+    = (Contains(Contained = ByRoot & List(Fills(Filling) & (Fill -> Manner = Manner(Fill))))
            & Title = "Html")
         | (Far(Filling) != 0
-             & IsRead(Glossary & Kind = Foremost(Kinds) & Title)
-             & IsReading(Glossary & Kinds = Entrances(Passage(Pass))) = False)
+             & IsReadFromJson(Glossary & Kind = FirstKind(Kinds) & Title)
+             & ReadsJson(Glossary & Kinds = InputKinds(Passage(Pass))) = False)
     when Length(Kinds) = 1
   IsPassedOver = False when Length(Kinds) != 1
 
-Glossary & Kind & Title -> Performed
-  Performed = Beneath(Glossary & Kind) when Head(Kind) = Head(Title)
-  Performed = Kind when Head(Kind) != Head(Title)
+Glossary & Kind & Title -> ConversionInput
+  ConversionInput = Kind when Head(Kind) != Head(Title)
+  ConversionInput = Underlying(Glossary & Kind) when Head(Kind) = Head(Title)
 
 Glossary & Kinds & Pass & Title -> Candidate
-  Assigned = Assigned(Glossary & Offered = Kinds & Sought = Entrances(Passage(Pass)))
+  Assignment = Assignment(Glossary & Offered = Kinds & WantedKinds = InputKinds(Passage(Pass)))
   Candidate = Nobody
-    when Assigned = Filling & IsPassedOver(Filling & Glossary & Kinds & Pass & Title)
-  Candidate = Nobody when Assigned = Unfilled
+    when Assignment = Filling & IsPassedOver(Filling & Glossary & Kinds & Pass & Title)
+  Candidate = Nobody when Assignment = Unfilled
   Candidate = Taker(
     Far(Filling)
     & Fills(Filling)
-    & Outcomes = Responses(Glossary & Bindings(Filling) & Pass)
+    & Outcomes = AnswerKinds(Glossary & Bindings(Filling) & Pass)
     & Pass
-    & Sought = List(Entrances(Passage(Pass)) & (Kind -> Kind = Filled(Kind & Bindings(Filling))))
+    & WantedKinds = List(InputKinds(Passage(Pass)) & (Kind -> Kind = WithBindings(Kind & Bindings(Filling))))
   )
-    when Assigned = Filling & IsPassedOver(Filling & Glossary & Kinds & Pass & Title) = False
+    when Assignment = Filling & IsPassedOver(Filling & Glossary & Kinds & Pass & Title) = False
 
 Glossary & Kinds & Passes & Title -> Nearest
   Candidate = Candidate(Glossary & Kinds & Pass & Title) when First(Passes) = Pass
   Nearest = Candidate
-    when First(Passes) = Pass & Remoteness(Takers = Candidate) <= Remoteness(Takers = Others)
+    when First(Passes) = Pass & TakerDistance(Takers = Candidate) <= TakerDistance(Takers = Others)
   Nearest = Nobody when First(Passes) = Nothing
   Nearest = Others
-    when First(Passes) = Pass & Remoteness(Takers = Candidate) > Remoteness(Takers = Others)
+    when First(Passes) = Pass & TakerDistance(Takers = Candidate) > TakerDistance(Takers = Others)
   Others = Nearest(Glossary & Kinds & Passes = Skipped(Passes & 1) & Title)
 
-Glossary & Kinds & Title -> Assembly
-  Assembly = 1000000000 when Length(Kinds) = 0
-  Assembly = Distance when Distance != 1000000000 & Length(Kinds) != 0
-  Assembly = Remade(Glossary & Kinds & Title) when Distance = 1000000000 & Length(Kinds) != 0
-  Distance = Distance(
-    Fillings = Assigned(Glossary & Offered = Kinds & Sought = Components(Glossary & Kind = Simple(Title)))
-  )
-
-Glossary & Kinds & Title -> Descent
-  Descent = 1000000000 when Length(Kinds) != 1
-  Descent = Depth(Chain = Chain(Glossary & Kind = Foremost(Kinds)) & Far = 0 & Title)
+Glossary & Kinds & Title -> ChainDistance
+  ChainDistance = 1000000000 when Length(Kinds) != 1
+  ChainDistance = Depth(Chain = Chain(Glossary & Kind = FirstKind(Kinds)) & Far = 0 & Title)
     when Length(Kinds) = 1
 
-Glossary & Kinds & Title -> Remade
-  Remade = 1000000000 when Length(Kinds) = 1 | Length(Wholes) != 1
-  Remade = Descent(Glossary & Kinds = Wholes & Title) when Length(Kinds) != 1 & Length(Wholes) = 1
-  Wholes = Filtered(
+Glossary & Kinds & Title -> PartsDistance
+  Distance = Distance(
+    Fillings = Assignment(
+      Glossary
+      & Offered = Kinds
+      & WantedKinds = Components(Glossary & Kind = Simple(Title))
+    )
+  )
+  PartsDistance = 1000000000 when Length(Kinds) = 0
+  PartsDistance = Distance when Distance != 1000000000 & Length(Kinds) != 0
+  PartsDistance = RemakingDistance(Glossary & Kinds & Title)
+    when Distance = 1000000000 & Length(Kinds) != 0
+
+Glossary & Kinds & Title -> RemakingDistance
+  RemakingDistance = 1000000000 when Length(Kinds) = 1 | Length(WholeKinds) != 1
+  RemakingDistance = ChainDistance(Glossary & Kinds = WholeKinds & Title)
+    when Length(Kinds) != 1 & Length(WholeKinds) = 1
+  WholeKinds = Filtered(
     Kinds
     & Contains(Contained = Head(Kind) & Head(Components(Glossary & Kind = Simple(Title)))) = False
   )
 
 Glossary & Kinds & Title -> Takers
   Nearest = Nearest(Glossary & Kinds & Passes(Known(Title & Vocabulary(Glossary))) & Title)
-  Takers = Nearest when IsNear(Far = Remoteness(Takers = Nearest) & Glossary & Kinds & Title)
-  Takers = Nobody when IsNear(Far = Remoteness(Takers = Nearest) & Glossary & Kinds & Title) = False
+  Takers = Nearest when IsNear(Far = TakerDistance(Takers = Nearest) & Glossary & Kinds & Title)
+  Takers = Nobody
+    when IsNear(Far = TakerDistance(Takers = Nearest) & Glossary & Kinds & Title) = False
 
-Glossary & Kinds -> IsReading
-  IsReading = (Length(Filtered(Kinds & IsJson(Glossary & Kind))) != 0)
+Glossary & Kinds -> ReadsJson
+  ReadsJson = (Length(Filtered(Kinds & IsJson(Glossary & Kind))) != 0)
 
+InputKinds = List(Kind)
 IsNear = Bool
 IsPassedOver = Bool
-IsReading = Bool
 
 Kinds -> Unwrapped
   Unwrapped
-    = Within(Kind = Foremost(Kinds = Within(Kind))) then Unwrapped(Kinds = Skipped(Kinds & 1))
+    = InnerKinds(Kind = FirstKind(Kinds = InnerKinds(Kind)))
+        then Unwrapped(Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind
-      & Form(Kind = Foremost(Kinds = Within(Kind))) = "outcomes"
+      & Form(Kind = FirstKind(Kinds = InnerKinds(Kind))) = "outcomes"
       & Head(Kind) = "Future"
-  Unwrapped = Foremost(Kinds = Within(Kind)) then Unwrapped(Kinds = Skipped(Kinds & 1))
+  Unwrapped = FirstKind(Kinds = InnerKinds(Kind)) then Unwrapped(Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind
-      & Form(Kind = Foremost(Kinds = Within(Kind))) != "outcomes"
+      & Form(Kind = FirstKind(Kinds = InnerKinds(Kind))) != "outcomes"
       & Head(Kind) = "Future"
   Unwrapped = Kind then Unwrapped(Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind & Head(Kind) != "Future"
@@ -117,24 +130,24 @@ Kinds -> Unwrapped
 
 Nearest = Takers
 Others = Takers
+PartsDistance = Int
 
-Passage -> Entrances
-  Entrances = Kind(Nodes = Inputs(Passage))
-    when Foremost(Kinds = Kind(Nodes = Inputs(Passage))) != Nil | Length(Inputs(Passage)) != 1
-  Entrances = List()
-    when Foremost(Kinds = Kind(Nodes = Inputs(Passage))) = Nil & Length(Inputs(Passage)) = 1
+Passage -> InputKinds
+  InputKinds = Kind(Nodes = Inputs(Passage))
+    when FirstKind(Kinds = Kind(Nodes = Inputs(Passage))) != Nil | Length(Inputs(Passage)) != 1
+  InputKinds = List()
+    when FirstKind(Kinds = Kind(Nodes = Inputs(Passage))) = Nil & Length(Inputs(Passage)) = 1
 
-Performed = Kind
-Remade = Int
-Remoteness = Int
-Responses = List(Kind)
-Sought = Kinds
-Taker = Far & Fills & Outcomes & Pass & Sought
+ReadsJson = Bool
+RemakingDistance = Int
+Taker = Far & Fills & Outcomes & Pass & WantedKinds
+TakerDistance = Int
 Takers = Nobody | Taker
 
-Takers -> Remoteness
-  Remoteness = 1000000000 when Takers = Nobody
-  Remoteness = Far(Taker) when Takers = Taker
+Takers -> TakerDistance
+  TakerDistance = 1000000000 when Takers = Nobody
+  TakerDistance = Far(Taker) when Takers = Taker
 
 Unwrapped = List(Kind)
-Wholes = Kinds
+WantedKinds = Kinds
+WholeKinds = Kinds

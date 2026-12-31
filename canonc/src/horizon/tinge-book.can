@@ -1,4 +1,4 @@
-Answering & Known & Pass & Title from kinds
+AnswerName & Known & Pass & Title from kinds
 Berth & Homestead & IsQualified & Lodging & Titles & Volume & Volumes from loaded
 Cored from core
 Declared & Example & Item & Passage from written
@@ -11,11 +11,11 @@ HomeTable & Item & TingeBook & Volume -> TingedBook
     & TingeBook
     & (TingeBook & Title -> TingeBook
         TingeBook = Inserted(
-          Key = Text(ItemTitle(Item))
+          Key = Text(TingeKey(HomeTable & Title = ItemTitle(Item) & Volume))
           & Map = TingeBook
           & Value = Inserted(
               Key = "{Title} {Homestead(Lodging = NameHome)}"
-              & Map = NameTinges(TingeBook & Title = ItemTitle(Item))
+              & Map = NameTinges(TingeBook & TingeKey(HomeTable & Title = ItemTitle(Item) & Volume))
               & Value = NameTinge(Lodging = NameHome & Title)
             )
         )
@@ -58,7 +58,7 @@ HomeTable & TingeBook & Titles & Volume -> Prospects
     & Prospects = Map(Title & Homes)()
     & (Prospects & Title -> Prospects
         = Folded(
-            Values(NameTinges(TingeBook & Title))
+            Values(NameTinges(TingeBook & TingeKey(HomeTable & Title & Volume)))
             & Prospects
             & (NameTinge & Prospects -> Prospects
                 Prospects = Inserted(
@@ -73,6 +73,9 @@ HomeTable & TingeBook & Titles & Volume -> Prospects
           )
       )
   )
+
+HomeTable & Title & Volume -> TingeKey
+  TingeKey = "{Title} {HomeText(HomeTable & Title & Volume)}"
 
 HomeTable & Volumes -> TingeBook
   TingeBook = Folded(
@@ -100,7 +103,7 @@ IsTinged = Bool
 
 Item -> ItemTitle
   ItemTitle = "" when Item = Example
-  ItemTitle = Cored(Title = Answering(Passage)) when Item = Passage
+  ItemTitle = Cored(Title = AnswerName(Passage)) when Item = Passage
   ItemTitle = Cored(Title(Named(Declared))) when Item = Declared
 
 ItemTitle = Title
@@ -127,8 +130,9 @@ QualifiedTitles = List(Title)
 Settling = Homes
 TingeBook = Map(Text & NameTinges)
 
-TingeBook & Title -> NameTinges
-  NameTinges = Map(Text & NameTinge)() when Value(Key = Text(Title) & Map = TingeBook) = Nothing
-  NameTinges = Value when Value(Key = Text(Title) & Map = TingeBook) = Value
+TingeBook & TingeKey -> NameTinges
+  NameTinges = Map(Text & NameTinge)() when Value(Key = Text(TingeKey) & Map = TingeBook) = Nothing
+  NameTinges = Value when Value(Key = Text(TingeKey) & Map = TingeBook) = Value
 
+TingeKey = Text
 TingedBook = TingeBook

@@ -1,4 +1,4 @@
-Chain & Foremost & Form & Glossary & Head & Kind & Kinds & Root & Simple & Title & Wanted & Within from kinds
+Chain & FirstKind & Form & Glossary & Head & InnerKinds & Kind & Kinds & Root & Simple & Title & Wanted from kinds
 Expr from canonc
 Node from written
 
@@ -10,7 +10,7 @@ Coerced & Kinds & Node & Setting -> Retold
     & Node
     & Offered = List()
     & Setting
-    & Title = Title(Head(Kind = Foremost(Kinds)))
+    & Title = Title(Head(Kind = FirstKind(Kinds)))
   )
   Retold = Coerced when First(Kinds) = Nothing
   Retold = Retold(
@@ -52,7 +52,7 @@ Expr & Kind & Node & Setting & Wanted -> Elect
          & Head(Kind = Wanted) != ""
          & Kind != Kind(Wanted))
   Medials = Medials(Kind & Setting & Wanted)
-  Stage = Elect(Expr & Kind & Node & Setting & Wanted = Foremost(Kinds = Medials))
+  Stage = Elect(Expr & Kind & Node & Setting & Wanted = FirstKind(Kinds = Medials))
 
 Glossary & Kinds -> Deepest
   Deeper = Deepest(Glossary & Kinds = Skipped(Kinds & 1))
@@ -64,8 +64,8 @@ Glossary & Kinds -> Deepest
 Glossary & Kinds -> IsPaired
   IsPaired = IsTelling(
     Glossary
-    & Kind = Simple(Title = Title(Head(Kind = Foremost(Kinds = Skipped(Kinds & 1)))))
-    & Title = Title(Head(Kind = Foremost(Kinds)))
+    & Kind = Simple(Title = Title(Head(Kind = FirstKind(Kinds = Skipped(Kinds & 1)))))
+    & Title = Title(Head(Kind = FirstKind(Kinds)))
   )
 
 IsCalled = Bool
@@ -80,18 +80,18 @@ Kind & Setting & Wanted -> Medials
   Elected = Root(Glossary(Setting) & Kind = Wanted)
   Entitling = Chain(Glossary(Setting) & Kind)
   Medials
-    = Filtered(Entitling & Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))))
+    = Filtered(Entitling & Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = Elected))))
         then Filtered(
-               Within(Kind = Elected)
+               InnerKinds(Kind = Elected)
                & (Form(Kind = Root(Glossary(Setting) & Kind)) = "cases"
                     & Suiting(Glossary(Setting) & Kind = Pursued & Wanted = Kind) = "outright")
              )
-    when Contains(Contained = Head(Kind) & Head(Within(Kind = Elected))) = False
+    when Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = Elected))) = False
       & Contains(Contained = Kind(Wanted) & Kinds = Entitling) = False
       & Form(Kind = Elected) = "cases"
       & IsLaw(Setting) = False
   Medials = List()
-    when Contains(Contained = Head(Kind) & Head(Within(Kind = Elected)))
+    when Contains(Contained = Head(Kind) & Head(InnerKinds(Kind = Elected)))
       | Contains(Contained = Kind(Wanted) & Kinds = Entitling)
       | Form(Kind = Elected) != "cases"
       | IsLaw(Setting)

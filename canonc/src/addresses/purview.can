@@ -1,4 +1,4 @@
-Binding & Bindings & Divisors & IsLoose & Kind & Notes & Scope & Simple & Title from kinds
+Binding & Bindings & Divisors & IsLenient & Kind & Notes & Scope & Simple & Title from kinds
 
 Purview = Scope
 
@@ -9,6 +9,6 @@ View -> Purview
       & (Title -> Binding = Binding(Kind = Simple(Title) & Title))
     )
     & Divisors = List()
-    & IsLoose = False
+    & IsLenient = False
     & Notes = List()
   )

@@ -1,0 +1,120 @@
+Body from wrapped
+Dotless & Title from checked
+
+Context & MemberName & TypeTable -> WithMember
+  MemberTable = WithFunctionType(
+    KeyShape(Shapes(Context) & TypeKey = "{CurrentInterface(Context)}#{MemberName}")
+    & Context
+    & TypeTable
+  )
+  WithMember = TypeTable(
+    MemberTable
+    & TableHex = "{TableHex(TypeTable = MemberTable)}04{
+        RowHex(
+          Index = TableSize(TypeTable = MemberTable) - 1
+          & RowKind = "01"
+          & RowName = Text(MemberName)
+          & RowPrefix = "00"
+        )
+      }"
+  )
+
+Draft & InterfaceName & TypeKeys -> WithTypeAliases
+  WithTypeAliases = Folded(
+    TypeKeys
+    & Draft
+    & (Draft & Text -> Draft
+        = Draft(
+            Draft
+            & TypeTable = WithType(
+                Index = TableSize(TypeTable(Draft))
+                & TypeKey = Text
+                & TypeTable = WithEntry(
+                    Body = SectionHex(
+                      Body = "010300{LebHex(Int = Length(Instances(Draft)) - 1)}{
+                        NameHex(Text = Dotless(Title = Text))
+                      }"
+                      & SectionId = "06"
+                    )
+                    & TypeTable(Draft)
+                  )
+              )
+          )
+      )
+  )
+
+Draft & InterfaceName & World -> WithImportedInstance
+  WithImportedInstance = WithSection(
+    Body = "01{
+      RowHex(
+        Index = TableSize(TypeTable(Draft))
+        & RowKind = "05"
+        & RowName = Text(InterfaceName)
+        & RowPrefix = "00"
+      )
+    }"
+    & Draft = Draft(
+        Draft
+        & Instances = (Instances(Draft) then Text(InterfaceName))
+        & TypeTable = WithInstanceType(InterfaceName & TypeTable(Draft) & World)
+      )
+    & SectionId = "0a"
+  )
+
+Draft & InterfaceName & World -> WithInstance
+  WithInstance = Draft when Contains(Contained = Text(InterfaceName) & Instances(Draft))
+  WithInstance = WithTypeAliases(
+    TypeKeys(InterfaceName & World)
+    & InterfaceName
+    & Draft = LinkedComponent(InterfaceName & ComponentIndex & World & Draft)
+  )
+    when ComponentIndex(InterfaceName & ShippedComponents(World)) = ComponentIndex
+      & Contains(Contained = Text(InterfaceName) & Instances(Draft)) = False
+  WithInstance = WithTypeAliases(
+    TypeKeys(InterfaceName & World)
+    & InterfaceName
+    & Draft = WithImportedInstance(InterfaceName & World & Draft = WithUsed)
+  )
+    when ComponentIndex(InterfaceName & ShippedComponents(World)) = Nothing
+      & Contains(Contained = Text(InterfaceName) & Instances(Draft)) = False
+  WithUsed = Folded(
+    UsedInterfaces(InterfaceName & World)
+    & Draft
+    & (Draft & Text -> Draft = WithInstance(InterfaceName = Text & World & Draft))
+  )
+
+InterfaceName & TypeTable & World -> InterfaceTable
+  InterfaceContext = Context(CurrentInterface = InterfaceName & Shapes(World) & OuterIndexes = TypeIndexes(TypeTable))
+  InterfaceTable = Folded(
+    MemberNames(InterfaceName & World)
+    & TypeTable = KeysTable
+    & (Text & TypeTable -> TypeTable
+        = WithMember(Context = InterfaceContext & MemberName = Text & TypeTable)
+      )
+  )
+  KeysTable = Folded(
+    TypeKeys(InterfaceName & World)
+    & TypeTable = TypeTable(TableHex = "" & TableSize = 0 & TypeIndexes = Map(Text & Int)())
+    & (Text & TypeTable -> TypeTable
+        = WithType(Context = InterfaceContext & TypeKey = Text & TypeTable)
+      )
+  )
+
+InterfaceName & TypeTable & World -> WithInstanceType
+  InterfaceTable = InterfaceTable(InterfaceName & TypeTable & World)
+  WithInstanceType = WithDefinition(
+    Body = "42{LebHex(Int = TableSize(InterfaceTable) + Length(MemberNames(InterfaceName & World)))}{
+      TableHex(InterfaceTable)
+    }"
+    & Context = Context(CurrentInterface = "" & Shapes(World) & OuterIndexes = Map(Text & Int)())
+    & TypeTable
+  )
+
+InterfaceTable = TypeTable
+MemberName = Text
+WithImportedInstance = Draft
+WithInstance = Draft
+WithInstanceType = TypeTable
+WithMember = TypeTable
+WithTypeAliases = Draft
+WithUsed = Draft

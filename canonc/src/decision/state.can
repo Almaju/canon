@@ -1,5 +1,5 @@
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Head & Joint & Left & Mark & Markup & Measure & Moment & Named & Node & Numbered & Passage & Quoted & Right & Sequence & Table & Texts & Together & Whole & Word from written
-Binding & Bindings & Divisors & IsEntry & IsLoose & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
+Binding & Bindings & Divisors & IsEntry & IsLenient & Kind & Kinds & Note & Notes & Scope & Simple & Title from kinds
 Cored & Parted & Worded from core
 Expr from canonc
 
@@ -38,13 +38,13 @@ Forgotten = State
 Introduced = State
 IsFree = Bool
 
-IsFree & IsLoose -> State
+IsFree & IsLenient -> State
   State = State(
     Accepted = List()
     & Checks = List()
     & Counts = List()
     & IsFree
-    & IsLoose
+    & IsLenient
     & Loans = List()
     & Readings = List()
     & Relations = List()
@@ -135,12 +135,12 @@ Passage -> State
   State = Entered(
     Passage
     & State = State(
-        State(IsFree = False & IsLoose = False)
+        State(IsFree = False & IsLenient = False)
         & Accepted = List(Answers(Passage) & (Node -> Kind = Kind(Node)))
       )
   )
     when IsEntry(Passage) = False
-  State = Entered(Passage & State = State(IsFree = False & IsLoose = False)) when IsEntry(Passage)
+  State = Entered(Passage & State = State(IsFree = False & IsLenient = False)) when IsEntry(Passage)
 
 Reading = Expr & Kind & Title
 
@@ -159,7 +159,7 @@ State
       & Checks
       & Counts
       & IsFree
-      & IsLoose
+      & IsLenient
       & Loans
       & Readings
       & Relations
@@ -201,7 +201,7 @@ State -> Scope
   Scope = Scope(
     Bindings = List(Readings(State) & (Reading -> Binding = Binding(Kind(Reading) & Title(Reading))))
     & Divisors = List(Filtered(Counts(State) & IsSparing(Count)) & (Count -> Node = Node(Count)))
-    & IsLoose(State)
+    & IsLenient(State)
     & Notes = List(Tellings(State) & (Telling -> Note = Note(Kind(Telling) & Node(Telling))))
   )
 

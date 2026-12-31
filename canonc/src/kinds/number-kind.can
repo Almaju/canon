@@ -1,0 +1,48 @@
+Declared & Yardstick & Yardsticks from written
+
+Glossary & Head -> IsMeasure
+  IsMeasure = (Length(Units(Glossary & Head)) != 0)
+
+Glossary & Head -> SmallestUnit
+  SmallerUnit = Folded(
+    Units(Glossary & Head)
+    & SmallerUnit = Yardstick
+    & (SmallerUnit & Yardstick -> SmallerUnit
+        SmallerUnit = SmallerUnit when Holds(SmallerUnit) <= Holds(Yardstick)
+        SmallerUnit = Yardstick when Holds(SmallerUnit) > Holds(Yardstick)
+      )
+  )
+    when First(Units(Glossary & Head)) = Yardstick
+  SmallestUnit = "" when First(Units(Glossary & Head)) = Nothing
+  SmallestUnit = Unit(SmallerUnit) when First(Units(Glossary & Head)) = Yardstick
+
+Glossary & Head -> Units
+  Units = List() when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Nothing
+  Units = Yardsticks(Declared) when Stated(Known(Title(Head) & Vocabulary(Glossary))) = Declared
+
+Glossary & Kind -> IsMarkup
+  IsMarkup = (Length(Filtered(Chain(Glossary & Kind = Unrefused(Glossary & Kind)) & Head(Kind) = "Html")) != 0)
+
+Glossary & Kind -> MeasureKind
+  MeasureKind = FirstKind(
+    Kinds = Filtered(Chain(Glossary & Kind = Unrefused(Glossary & Kind)) & IsMeasure(Glossary & Head(Kind)))
+  )
+
+Glossary & Kind -> NumberKind
+  NumberKind = Root(Glossary & Kind = Unrefused(Glossary & Kind))
+    when MeasureKind(Glossary & Kind) = Unknown
+  NumberKind = Simple(Title = Title(Head(Kind = MeasureKind(Glossary & Kind))))
+    when MeasureKind(Glossary & Kind) != Unknown
+
+Glossary & Kind -> Unrefused
+  Unrefused = Kind when Form(Kind = Root(Glossary & Kind)) != "outcomes"
+  Unrefused = Success(Root(Glossary & Kind)) when Form(Kind = Root(Glossary & Kind)) = "outcomes"
+
+IsMarkup = Bool
+IsMeasure = Bool
+MeasureKind = Kind
+NumberKind = Kind
+SmallerUnit = Yardstick
+SmallestUnit = Text
+Units = Yardsticks
+Unrefused = Kind

@@ -1,6 +1,6 @@
 Arguments & Call & Expr & Operand & Steps & Type & Types from canonc
 Arithmetic & Asked & Called & Change & Choice & Comparison & Datum & Decimal & Emptied & Flat & Markup & Measure & Message & Moment & Node & Nodes & Numbered & Numeral & Operator & Passage & Pieces & Quoted & Sequence & Side & Table & Together & Whole & Word from written
-Asking & Division & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Title & Wanted from kinds
+DivisionName & Glossary & Head & Inferred & Kind & Root & Scope & Simple & Success & Title & Wanted from kinds
 EasedPassage & State & Uttered from decision
 
 Base = Valued
@@ -11,9 +11,9 @@ Comparison & Setting & State -> Pronounced
          & IsFactual(Glossary(Setting) & Node = Subject(Comparison) & Scope(State))
          & IsLaw(Setting) = False
          & Length(Sides(Comparison)) = 1)
-  Pronounced = Asking(Kind = Inferred(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
-    when IsAffirmed
   Pronounced = Simple(Title = "Bool") when IsAffirmed = False
+  Pronounced = Success(Kind = Inferred(Glossary(Setting) & Node = Subject(Comparison) & Scope(State)))
+    when IsAffirmed
 
 Emptied -> Vacant
   Vacant = Expr(
@@ -60,10 +60,10 @@ Node & Setting & State -> Worthy
     & Nodes(Asked)
     & Setting
     & State
-    & Title = Division(Asked & Glossary(Setting) & Scope(State))
+    & Title = DivisionName(Asked & Glossary(Setting) & Scope(State))
   )
     when Node = Asked
-  Worthy = Lengthened(Nodes = Sequence & Setting & State & Wanted = Untold) when Node = Sequence
+  Worthy = Lengthened(Nodes = Sequence & Setting & State & Wanted = Unknown) when Node = Sequence
   Worthy = Plainly(Expr = Fractioned(Numeral = Decimal) & Kind = Unlabelled) when Node = Decimal
   Worthy = Plainly(Expr = Vacant(Emptied) & Kind = Unlabelled) when Node = Emptied
   Worthy = Plainly(Expr = Worded(Title = "Unit") & Kind = Unlabelled)
@@ -92,7 +92,7 @@ Numbered & Setting & State -> Base
     when Given(Numbered) != (Asked | Word)
   Base = Barren(Message = "only a name is numbered" & Node = Numbered)
     when Given(Numbered) = Asked & Length(Nodes(Asked)) != 1
-  Base = Plainly(Expr = Uttered(State & Title = Title(Word)) & Kind = Untold)
+  Base = Plainly(Expr = Uttered(State & Title = Title(Word)) & Kind = Unknown)
     when Given(Numbered) = Word
   Base = Principal(Node = Lone(Nodes(Asked)) & Setting & State)
     when Given(Numbered) = Asked & Length(Nodes(Asked)) = 1

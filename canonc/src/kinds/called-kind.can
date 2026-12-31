@@ -1,0 +1,36 @@
+Declared & Named & Parameters from written
+
+Bindings & Parameters -> BoundKinds
+  BoundKinds = List(Parameters & (Named -> Kind = BoundOrNil(Bindings & Title = Named)))
+
+Bindings & Title -> BoundOrNil
+  BoundOrNil = BoundKind when BoundKind(Bindings & Title) = BoundKind
+  BoundOrNil = Kind(Nil) when BoundKind(Bindings & Title) = Nothing
+
+BoundKinds = List(Kind)
+BoundOrNil = Kind
+CalledKind = Kind
+
+Declared & Glossary & Kind & Title -> ParameterKinds
+  BoundKinds = BoundKinds(Bindings(Fitted) & Parameters(Declared)) when Fit = Fitted
+  Fit = Fit(
+    Bindings = List()
+    & Glossary
+    & Kind
+    & Wanted = Applied(Kinds = List(Parameters(Declared) & (Named -> Kind = Simple(Title = Named))) & Title)
+  )
+  ParameterKinds = BoundKinds
+    when Contains(Contained = Kind(Nil) & BoundKinds) = False & Fit = Fitted
+  ParameterKinds = List() when Contains(Contained = Kind(Nil) & BoundKinds) & Fit = Fitted
+  ParameterKinds = List() when Fit = Unfit
+
+Glossary & Kind & Title -> CalledKind
+  CalledKind = Applied(Kinds = ParameterKinds(Declared & Glossary & Kind & Title) & Title)
+    when Length(OwnKind) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Declared
+  CalledKind = FirstKind(Kinds = OwnKind) when Length(OwnKind) != 0
+  CalledKind = Simple(Title)
+    when Length(OwnKind) = 0 & Stated(Known(Title & Vocabulary(Glossary))) = Nothing
+  OwnKind = Filtered(Chain(Glossary & Kind) & Head(Kind) = Title)
+
+OwnKind = List(Kind)
+ParameterKinds = List(Kind)

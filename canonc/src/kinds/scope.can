@@ -1,44 +1,44 @@
 Declared & Node & Nodes & Passage from written
 
-Bindings & Glossary & Kind -> Lending
-  Lending = List()
-    when Reach(Bindings = List() & Glossary & Kind = Standing & Wanted = Kind) = Unreached
-      & Standing(Bindings & Title = Title(Head(Kind))) = Standing
-  Lending = List() when Standing(Bindings & Title = Title(Head(Kind))) = Nothing
-  Lending = List(Owner(Head(Kind)))
-    when Reach(Bindings = List() & Glossary & Kind = Standing & Wanted = Kind) = Widened
-      & Standing(Bindings & Title = Title(Head(Kind))) = Standing
+AnswersKind = Kind
+
+Bindings & Glossary & Kind -> InputOwner
+  InputOwner = List()
+    when BoundKind(Bindings & Title = Title(Head(Kind))) = BoundKind
+      & Reach(Bindings = List() & Glossary & Kind = BoundKind & Wanted = Kind) = Unreached
+  InputOwner = List() when BoundKind(Bindings & Title = Title(Head(Kind))) = Nothing
+  InputOwner = List(Owner(Head(Kind)))
+    when BoundKind(Bindings & Title = Title(Head(Kind))) = BoundKind
+      & Reach(Bindings = List() & Glossary & Kind = BoundKind & Wanted = Kind) = Reachable
 
 Bindings & Glossary & Kinds -> Owners
   Owners
-    = Lending(Bindings & Glossary & Kind)
+    = InputOwner(Bindings & Glossary & Kind)
         then Owners(Bindings & Glossary & Kinds = Skipped(Kinds & 1))
     when First(Kinds) = Kind
   Owners = List() when First(Kinds) = Nothing
 
 Bindings & Glossary & Passes -> Replies
-  Entrances = Entrances(Passage(Pass)) when First(Passes) = Pass
-  Owners = Owners(Bindings & Glossary & Kinds = Entrances)
+  InputKinds = InputKinds(Passage(Pass)) when First(Passes) = Pass
+  Owners = Owners(Bindings & Glossary & Kinds = InputKinds)
   Replies
-    = Reply(Kind = Several(Passage(Pass)) & Owners)
+    = Reply(Kind = AnswersKind(Passage(Pass)) & Owners)
         then Replies(Bindings & Glossary & Passes = Skipped(Passes & 1))
-    when First(Passes) = Pass & Length(Entrances) != 0 & Length(Owners) = Length(Entrances)
+    when First(Passes) = Pass & Length(InputKinds) != 0 & Length(Owners) = Length(InputKinds)
   Replies = List() when First(Passes) = Nothing
   Replies = Replies(Bindings & Glossary & Passes = Skipped(Passes & 1))
-    when (Length(Entrances) = 0 | Length(Owners) != Length(Entrances)) & First(Passes) = Pass
+    when (Length(InputKinds) = 0 | Length(Owners) != Length(InputKinds)) & First(Passes) = Pass
 
-Bindings & Glossary & Title -> Lenders
-  Lenders
+Bindings & Glossary & Title -> PartOwners
+  PartOwners
     = List(
           Portion(Glossary & Kind(Binding) & Title)
-          & (Kind -> Lender = Lender(Kind & Title = Title(Binding)))
+          & (Kind -> PartOwner = PartOwner(Kind & Title = Title(Binding)))
         )
-        then Lenders(Bindings = Skipped(Bindings & 1) & Glossary & Title)
+        then PartOwners(Bindings = Skipped(Bindings & 1) & Glossary & Title)
     when First(Bindings) = Binding
-  Lenders = List() when First(Bindings) = Nothing
+  PartOwners = List() when First(Bindings) = Nothing
 
-Bounded = Kind
-Broad = Said
 Divisors = List(Node)
 
 Glossary & Kind & Title -> Portion
@@ -47,39 +47,46 @@ Glossary & Kind & Title -> Portion
   Portion = Taken(Filtered(Components(Glossary & Kind) & IsNamesake(Kind & Title)) & 1)
     when Length(Filtered(Components(Glossary & Kind) & Head(Kind) = Head(Title))) = 0
 
-Glossary & Lenders & Scope & Title -> Narrow
+Glossary & PartOwners & Scope & Title -> StrictMeaning
   Known = Known(Title & Vocabulary(Glossary))
-  Narrow = Constant
-    when IsAny(Title) = False
-      & IsHolding(Known) = False
-      & Length(Lenders) != 1
+  StrictMeaning = Constant
+    when HoldsValue(Known) = False
+      & IsLetter(Title) = False
+      & Length(PartOwners) != 1
       & Length(Passes(Known)) = 0
-  Narrow = Lent(Kind(Lender) & Owner = Title(Lender))
-    when First(Lenders) = Lender & Length(Lenders) = 1
-  Narrow = Loose
-    when (IsAny(Title) | IsHolding(Known)) & Length(Lenders) != 1 & Length(Passes(Known)) = 0
-  Narrow = Loose when First(Lenders) = Nothing & Length(Lenders) = 1
-  Narrow = Unique(Replies = Replies(Bindings(Scope) & Glossary & Passes(Known)))
-    when Length(Lenders) != 1 & Length(Passes(Known)) != 0
+  StrictMeaning = OnlyReply(Replies = Replies(Bindings(Scope) & Glossary & Passes(Known)))
+    when Length(PartOwners) != 1 & Length(Passes(Known)) != 0
+  StrictMeaning = PartOf(Kind(PartOwner) & Owner = Title(PartOwner))
+    when First(PartOwners) = PartOwner & Length(PartOwners) = 1
+  StrictMeaning = Unclear
+    when (HoldsValue(Known) | IsLetter(Title)) & Length(PartOwners) != 1 & Length(Passes(Known)) = 0
+  StrictMeaning = Unclear when First(PartOwners) = Nothing & Length(PartOwners) = 1
 
 Glossary & Scope & Title -> Said
-  Said = Bounded(Standing) when Standing(Bindings(Scope) & Title) = Standing
-  Said = Broad(Glossary & Title) when IsLoose(Scope) & Standing(Bindings(Scope) & Title) = Nothing
-  Said = Narrow(Glossary & Lenders = Lenders(Bindings(Scope) & Glossary & Title) & Scope & Title)
-    when IsLoose(Scope) = False & Standing(Bindings(Scope) & Title) = Nothing
+  Said = LetterKind(BoundKind) when BoundKind(Bindings(Scope) & Title) = BoundKind
+  Said = LooseMeaning(Glossary & Title)
+    when BoundKind(Bindings(Scope) & Title) = Nothing & IsLenient(Scope)
+  Said = StrictMeaning(
+    Glossary
+    & PartOwners = PartOwners(Bindings(Scope) & Glossary & Title)
+    & Scope
+    & Title
+  )
+    when BoundKind(Bindings(Scope) & Title) = Nothing & IsLenient(Scope) = False
 
-Glossary & Title -> Broad
-  Broad = Constant when IsHeld = False
-  Broad = Loose when IsHeld
-  IsHeld
+Glossary & Title -> LooseMeaning
+  IsKnownName
     = (IsStated(Known(Title & Vocabulary(Glossary)))
            & Root(Glossary & Kind = Simple(Title)) != Nil)
-        | IsAny(Title)
+        | IsLetter(Title)
         | IsPrimitive(Title)
+  LooseMeaning = Constant when IsKnownName = False
+  LooseMeaning = Unclear when IsKnownName
 
-IsHeld = Bool
-IsHolding = Bool
-IsLoose = Bool
+HoldsValue = Bool
+InputOwner = List(Owner)
+IsKnownName = Bool
+IsLenient = Bool
 IsNamesake = Bool
 IsStated = Bool
 
@@ -90,40 +97,40 @@ Kind & Title -> PartTitle
   PartTitle = Title when IsNamesake(Kind & Title) = False
   PartTitle = Title(Head(Kind)) when IsNamesake(Kind & Title)
 
-Known -> IsHolding
-  IsHolding = (Kind(Node(Declared)) != Nil) when Stated(Known) = Declared
-  IsHolding = False when Stated(Known) = Nothing
+Known -> HoldsValue
+  HoldsValue = (Kind(Node(Declared)) != Nil) when Stated(Known) = Declared
+  HoldsValue = False when Stated(Known) = Nothing
 
 Known -> IsStated
   IsStated = False when Stated(Known) = Nothing
   IsStated = True when Stated(Known) = Declared
 
-Lender = Kind & Title
-Lenders = List(Lender)
-Lending = List(Owner)
-Lent = Kind & Owner
-Narrow = Said
+LetterKind = Kind
+LooseMeaning = Said
 Note = Kind & Node
 Notes = List(Note)
+OnlyReply = Said
 Owner = Text
 Owners = List(Owner)
+PartOf = Kind & Owner
+PartOwner = Kind & Title
+PartOwners = List(PartOwner)
 PartTitle = Title
 
-Passage -> Several
-  Several = Answered(Passage) when Length(Answers(Passage)) = 1
-  Several = Outcomes(Kind(Nodes = Answers(Passage))) when Length(Answers(Passage)) != 1
+Passage -> AnswersKind
+  AnswersKind = AnswerKind(Passage) when Length(Answers(Passage)) = 1
+  AnswersKind = Outcomes(Kind(Nodes = Answers(Passage))) when Length(Answers(Passage)) != 1
 
 Portion = List(Kind)
 Replied = Kind & Owners
 Replies = List(Reply)
 
-Replies -> Unique
-  Unique = Loose when First(Replies) = Nothing & Length(Replies) = 1
-  Unique = Loose when Length(Replies) != 1
-  Unique = Replied(Reply) when First(Replies) = Reply & Length(Replies) = 1
+Replies -> OnlyReply
+  OnlyReply = Replied(Reply) when First(Replies) = Reply & Length(Replies) = 1
+  OnlyReply = Unclear when First(Replies) = Nothing & Length(Replies) = 1
+  OnlyReply = Unclear when Length(Replies) != 1
 
 Reply = Replied
-Said = Bounded | Constant | Lent | Loose | Replied
-Scope = Bindings & Divisors & IsLoose & Notes
-Several = Kind
-Unique = Said
+Said = Constant | LetterKind | PartOf | Replied | Unclear
+Scope = Bindings & Divisors & IsLenient & Notes
+StrictMeaning = Said

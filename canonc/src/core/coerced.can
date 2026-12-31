@@ -1,4 +1,4 @@
-Applied & Cases & Components & Foremost & Glossary & Head & IsPrimitive & IsStated & Kind & Kinds & Known & Outcomes & Parts & Passing & Root & Title & Wanted from kinds
+Applied & Cases & Components & FirstKind & Glossary & Head & IsPrimitive & IsStated & Kind & Kinds & Known & Mapping & Outcomes & Parts & Root & Title & Wanted from kinds
 Arguments & Call & Expr & Field & Match & Method & Named & Step from canonc
 Node from written
 
@@ -103,7 +103,7 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
   )
     when IsAimed = False & IsGiven = False & IsSame = False
   Coerced = Augmented(
-    Coerced = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Climbers) & Node & Setting & Wanted)
+    Coerced = Coerced(Expr = Raised(Expr) & Kind = FirstKind(Kinds = Climbers) & Node & Setting & Wanted)
     & Traces = List(Trace(Escaping = Climbers))
   )
     when IsAimed = False & IsGiven & IsSame = False
@@ -117,7 +117,7 @@ Expr & Kind & Node & Setting & Wanted -> Coerced
   Distributed = Distributed(Expr & Kind & Node & Setting & Wanted)
   IsAimed = IsSeveral(Glossary(Setting) & Kind = Wanted)
   IsGiven = (Length(Climbers) != 0)
-  IsSame = (Kind = Kind(Wanted) | Kind(Wanted) = Untold)
+  IsSame = (Kind = Kind(Wanted) | Kind(Wanted) = Unknown)
 
 Expr & Kind & Node & Setting & Wanted -> Recalled
   Recalled = Coerced(Expr = Stripped(Expr & Kind & Setting) & Traces = List())
@@ -138,7 +138,7 @@ Expr & Kind & Node & Setting & Wanted -> Rejoined
   IsAlike
     = (Agreeing(Glossary(Setting) & Provided & Demanded) & Length(Provided) = Length(Demanded))
   Provided = Possibilities(Glossary(Setting) & Kind)
-  Rejoined = Coerced(Expr = Raised(Expr) & Kind = Foremost(Kinds = Provided) & Node & Setting & Wanted)
+  Rejoined = Coerced(Expr = Raised(Expr) & Kind = FirstKind(Kinds = Provided) & Node & Setting & Wanted)
     when IsAlike = False
   Rejoined = Renaming(Coerced = Coerced(Expr & Traces = List()) & Kind & Node & Setting & Wanted)
     when IsAlike
@@ -146,7 +146,7 @@ Expr & Kind & Node & Setting & Wanted -> Rejoined
 Expr & Kind & Node & Setting & Wanted -> Ushered
   Berth = Berth(Demanded & Glossary(Setting) & Kind)
   Demanded = Possibilities(Glossary(Setting) & Kind = Wanted)
-  Seated = Coerced(Expr & Kind & Node & Setting & Wanted = Foremost(Kinds = Demanded))
+  Seated = Coerced(Expr & Kind & Node & Setting & Wanted = FirstKind(Kinds = Demanded))
     when Berth = 1
   Seated = Coerced(Expr & Traces = List()) when Berth != 1
   Ushered = Renaming(

@@ -1,4 +1,4 @@
-Form & Glossary & Head & Kind & Root & Within from kinds
+Form & Glossary & Head & InnerKinds & Kind & Root from kinds
 
 Depth = Int
 
@@ -6,7 +6,7 @@ Depth & Glossary & Kind -> IsShown
   IsShown = (Contains(
      Contained = False
      & List(
-         Within(Kind = Root(Glossary & Kind))
+         InnerKinds(Kind = Root(Glossary & Kind))
          & (Kind -> Bool = IsSpelt(Depth & Glossary & Kind))
        )
    ) = False)

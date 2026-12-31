@@ -1,11 +1,11 @@
-Applied & Cases & Chain & Foremost & Glossary & Head & Kind & Kinds & Outcomes & Parts & Passing & Root & Title & Within from kinds
+Applied & Cases & Chain & FirstKind & Glossary & Head & InnerKinds & Kind & Kinds & Mapping & Outcomes & Parts & Root & Title from kinds
 Node from written
 
 Akins = Kinds
 Beginning = Kinds
 
 Chain & Kinds -> Nominee | Nothing
-  Nominee = Foremost(Kinds = Akins(Kinds & Quarry = Kind))
+  Nominee = FirstKind(Kinds = Akins(Kinds & Quarry = Kind))
     when First(Chain) = Kind & Length(Akins(Kinds & Quarry = Kind)) != 0
   Nominee = Nominee(Chain = Skipped(Chain & 1) & Kinds)
     when First(Chain) = Kind & Length(Akins(Kinds & Quarry = Kind)) = 0
@@ -65,22 +65,25 @@ Glossary & Kind & Quarry & State -> IsUnbound
   IsUnbound
     = (Head(Kind = Quarry) != ""
          & IsAmong(
-             Kinds = Filtered(Chain(Glossary & Kind) & Length(Within(Kind)) = Length(Within(Kind = Quarry)))
+             Kinds = Filtered(
+               Chain(Glossary & Kind)
+               & Length(InnerKinds(Kind)) = Length(InnerKinds(Kind = Quarry))
+             )
              & Quarry
            )
          & IsBound(State & Title = Title(Head(Kind = Quarry))) = False
-         & IsLoose(State) = False)
+         & IsLenient(State) = False)
 
 Glossary & Kind -> Lineage
   Lineage = Sifting(Found = List() & Glossary & Pending = List(Kind))
 
 Glossary & Kind -> Varied
   Root = Root(Glossary & Kind)
+  Varied = InnerKinds(Kind = Root) when Root = (Cases | Outcomes)
   Varied = List() when Root != (Cases | Outcomes)
-  Varied = Within(Kind = Root) when Root = (Cases | Outcomes)
 
 Glossary & Kinds & Quarry -> Matching | Nothing
-  Matching = Foremost(Kinds = Ones)
+  Matching = FirstKind(Kinds = Ones)
     when Length(Ones) = 1 & Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nothing
   Matching = Nominee when Nominee(Chain = Chain(Glossary & Kind = Quarry) & Kinds) = Nominee
   Ones = Filtered(Kinds & IsAmong(Kinds = Chain(Glossary & Kind) & Quarry))

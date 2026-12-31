@@ -9,7 +9,7 @@ Source -> Response | Unread
 
 Takers -> Outlined
   Outlined = "nobody" when Takers = Nobody
-  Outlined = "{Far(Taker)} {Spelled(Kind = Kind(Outcomes(Taker)))}" when Takers = Taker
+  Outlined = "{Far(Taker)} {KindText(Kind = Kind(Outcomes(Taker)))}" when Takers = Taker
 
 Response(Source = "From = Int\nInt -> Future(Into | Late)\n  \"wait\"\nInto = Text")
   = "1 Into | Late"
